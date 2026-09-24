@@ -235,8 +235,9 @@ const FX = {
     const k = Math.exp(-p.drag * dt); p.vx *= k; p.vy *= k; p.vz *= k; p.vy -= p.grav * dt;
     p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
     const H = World.HALF + 0.4;
-    if (Math.abs(p.x) > H || Math.abs(p.z) > H) return; // off the edge of the roof: keep falling
+    if (World.edge && (Math.abs(p.x) > H || Math.abs(p.z) > H)) return; // off the edge of the roof: keep falling
     const gy = World.groundAt(p.x, p.z, p.y + 0.4);
+    if (!World.edge && gy <= World.floorY) return;
     if (p.y > gy + 0.005) return;
     p.y = gy + 0.005;
     const v = -p.vy;

@@ -71,7 +71,7 @@ const HUD = {
   draw() {
     const ctx = hctx, W = hudCanvas.width, H = hudCanvas.height, s = U;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
-    if (Game.state === 'title' || FX.impact) return; // impact frames stay pure ink
+    if (Game.state === 'title' || Game.state === 'victory' || FX.impact) return; // impact frames stay pure ink
     const sp = [0, 0, 0];
     const proj = (x, y, z) => { R.toScreen(x, y, z, sp); return sp[2] < 1 ? [sp[0] * DPR, sp[1] * DPR] : null; };
     ctx.save(); ctx.textBaseline = 'middle';
@@ -156,8 +156,10 @@ const HUD = {
     ctx.fillStyle = Player.hp < 30 ? (Math.sin(Time.real * 10) > 0 ? '#fff' : COL.red) : COL.paper; ctx.fillRect(hx, hy - 3 * s, hw * clamp01(this.hpShown / Player.maxHp), 6 * s);
     ctx.font = `${11 * s}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.6)'; ctx.textAlign = 'left'; ctx.fillText('RESOLVE', hx, hy + 18 * s);
     ctx.textAlign = 'right'; ctx.font = `${13 * s}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.7)';
-    ctx.fillText(`WAVE ${Game.wave}`, W - 34 * s, 34 * s);
-    const left = Game.remaining(); ctx.fillStyle = 'rgba(244,239,228,0.45)';
+    const story = Game.mode === 'story';
+    const f = story && Level.fight, left = story ? (f ? f.queue.length + Enemies.list.length : 0) : Game.remaining();
+    ctx.fillText(story ? (f ? NIGHT_ONE.rooms[f.i].name : `${NIGHT_ONE.title} · ${Level.cleared}/${NIGHT_ONE.rooms.length}`) : `WAVE ${Game.wave}`, W - 34 * s, 34 * s);
+    ctx.fillStyle = 'rgba(244,239,228,0.45)';
     ctx.fillText(left > 0 ? `${left} REMAIN` : '', W - 34 * s, 54 * s);
     ctx.fillText(Sound.muted ? 'SOUND OFF' : '', W - 34 * s, 74 * s);
     // streak
@@ -201,26 +203,36 @@ const HUD = {
         ctx.save(); ctx.translate(x, y); ctx.rotate(0.35); ctx.fillRect(-1.5 * s, -6 * s, 3 * s, 12 * s); ctx.restore();
       }
       ctx.textAlign = 'center'; ctx.font = `${12 * s}px ${FONT.mono}`;
-      const ready = d >= RELEASE_MIN_DEBT, key = Input.lastDevice === 'pad' ? 'Y' : 'E';
+      const ready = d >= RELEASE_MIN_DEBT, key = Input.label('release');
       ctx.fillStyle = ready ? (Math.sin(Time.real * 5) > -0.3 ? COL.gold : 'rgba(255,207,90,0.6)') : 'rgba(244,239,228,0.5)';
       ctx.fillText(ready ? `DEBT ${d} · HOLD [${key}] TO COLLECT` : `DEBT ${d}`, cx, by - rows * 12 * s - 8 * s);
     }
     ctx.textAlign = 'center';
     this.notes.forEach((n, i) => { ctx.globalAlpha = clamp01(2 - n.t); ctx.font = `${13 * s}px ${FONT.mono}`; ctx.fillStyle = n.color; ctx.fillText(n.text, cx, H - 150 * s - i * 20 * s - n.t * 10 * s); });
     ctx.globalAlpha = 1;
-    if (Game.wave <= 3 && Game.state === 'play') {
+    if ((story ? Level.cleared <= 1 : Game.wave <= 3) && Game.state === 'play') {
       ctx.textAlign = 'left'; ctx.font = `${11 * s}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.42)';
-      const pad = Input.lastDevice === 'pad';
-      const lines = pad ? ['STICKS move/look · A jump ×2 · LB dash', 'X attack (hold: draw-cut) · RB parry (hold: guard) · Y collect']
-        : [`WASD move · mouse look${Input.locked ? '' : ' (click to capture)'} · SPACE jump ×2 · SHIFT dash · C slide`, 'L-click attack (hold: draw-cut) · R-click parry (hold: guard) · E collect'];
+      const L = (a) => Input.label(a), pad = Input.lastDevice === 'pad';
+      const mv = pad ? 'STICKS move · look' : `${L('fwd')}${L('left')}${L('back')}${L('right')} move · mouse look${Input.locked ? '' : ' (click to capture)'}`;
+      const lines = [`${mv} · ${L('jump')} jump ×2 · ${L('dash')} dash (hold: sprint) · ${L('slide')} slide`, `${L('attack')} attack (hold: draw-cut) · ${L('parry')} parry (hold: guard) · ${L('release')} collect`];
       ctx.fillText(lines[0], 34 * s, H - 42 * s); ctx.fillText(lines[1], 34 * s, H - 24 * s);
+    }
+    // the duel: his resolve along the bottom
+    const boss = story && Level.boss;
+    if (boss && boss.alive) {
+      const bw = Math.min(W * 0.5, 520 * s), bx = W / 2 - bw / 2, by = H - 96 * s;
+      ctx.textAlign = 'left'; ctx.font = `800 ${16 * s}px ${FONT.serif}`; ctx.fillStyle = COL.paper; ctx.fillText('Kagerō', bx, by - 14 * s);
+      ctx.textAlign = 'right'; ctx.font = `${10 * s}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.55)'; ctx.fillText('THE SWORD THAT WAITS', bx + bw, by - 14 * s);
+      ctx.fillStyle = 'rgba(8,6,12,0.7)'; ctx.fillRect(bx - 3 * s, by - 4 * s, bw + 6 * s, 11 * s);
+      ctx.fillStyle = boss.hp < boss.maxHp * 0.5 ? COL.red : '#f4e2b0'; ctx.fillRect(bx, by - 1 * s, bw * clamp01(boss.hp / boss.maxHp), 5 * s);
+      for (let i = 0; i < boss.postureMax; i++) { ctx.fillStyle = i < Math.floor(boss.posture) ? COL.gold : 'rgba(255,255,255,0.18)'; ctx.fillRect(bx + i * 14 * s, by + 9 * s, 11 * s, 3 * s); }
     }
     // wave banner
     const b = Game.banner;
     if (b && Game.state === 'play') {
-      const a = Math.min(1, b.t * 3, (2.4 - b.t) * 2);
+      const a = b.hold ? Math.min(1, b.t * 2) : Math.min(1, b.t * 3, (2.4 - b.t) * 2);
       ctx.globalAlpha = a; ctx.textAlign = 'center';
-      ctx.font = `${13 * s}px ${FONT.mono}`; ctx.fillStyle = COL.red; ctx.fillText(`WAVE ${b.n}`, W / 2, H * 0.34 - 36 * s);
+      ctx.font = `${13 * s}px ${FONT.mono}`; ctx.fillStyle = COL.red; ctx.fillText(b.over || `WAVE ${b.n}`, W / 2, H * 0.34 - 36 * s);
       ctx.font = `800 ${46 * s}px ${FONT.serif}`; ctx.fillStyle = COL.paper;
       ctx.fillText(b.text, W / 2 + (1 - Ease.outCubic(Math.min(1, b.t * 2))) * 40 * s, H * 0.34);
       ctx.globalAlpha = 1;

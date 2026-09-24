@@ -1,53 +1,111 @@
 // ─── Counterstance 3D · input (keyboard, mouse-look, gamepad) ───────────────
+// One binding per action per device. A keyboard binding is a KeyboardEvent.code
+// or 'Mouse0' / 'Mouse1' / 'Mouse2'; a gamepad binding is a standard-mapping
+// button index. Bindings are remapped from the Controls menu and persisted.
+// Escape (pause / back) and Enter (confirm) are fixed so a bad remap can't lock
+// anyone out of the menus.
 'use strict';
+
+const ACTIONS = [
+  // [id, label, group]
+  ['fwd', 'Move forward', 'Move'], ['back', 'Move back', 'Move'], ['left', 'Move left', 'Move'], ['right', 'Move right', 'Move'],
+  ['jump', 'Jump · wall-run', 'Move'], ['dash', 'Dash · dodge (hold: sprint)', 'Move'], ['slide', 'Slide', 'Move'],
+  ['attack', 'Attack (hold: draw-cut)', 'Fight'], ['parry', 'Parry (hold: guard)', 'Fight'], ['release', 'Collect debt (hold)', 'Fight'],
+  ['camL', 'Turn camera left', 'Camera'], ['camR', 'Turn camera right', 'Camera'],
+  ['mute', 'Mute', 'Other'],
+];
+const DEFAULT_BINDS = {
+  kb: { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', dash: 'ShiftLeft', slide: 'KeyC', attack: 'Mouse0', parry: 'Mouse2', release: 'KeyE', camL: 'ArrowLeft', camR: 'ArrowRight', mute: 'KeyM' },
+  // standard mapping: 0 A · 1 B · 2 X · 3 Y · 4 LB · 5 RB · 6 LT · 7 RT · 10 LS · 11 RS
+  pad: { jump: 0, slide: 1, attack: 2, release: 3, parry: 5, dash: 7, mute: null, fwd: null, back: null, left: null, right: null, camL: null, camR: null },
+};
+const PAD_NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'LS', 'RS', 'D-Up', 'D-Down', 'D-Left', 'D-Right', 'Home'];
+const PAD_PAUSE = 9, PAD_BACK = 1, PAD_CONFIRM = 0;
+
+function keyLabel(code) {
+  if (code == null) return '—';
+  if (code === 'Mouse0') return 'L-Click';
+  if (code === 'Mouse1') return 'M-Click';
+  if (code === 'Mouse2') return 'R-Click';
+  if (code.startsWith('Key')) return code.slice(3);
+  if (code.startsWith('Digit')) return code.slice(5);
+  if (code.startsWith('Arrow')) return { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' }[code];
+  if (code.startsWith('Numpad')) return 'Num ' + code.slice(6);
+  return { ShiftLeft: 'L-Shift', ShiftRight: 'R-Shift', ControlLeft: 'L-Ctrl', ControlRight: 'R-Ctrl', AltLeft: 'L-Alt', AltRight: 'R-Alt', MetaLeft: 'L-Cmd', MetaRight: 'R-Cmd', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', CapsLock: 'Caps', Backspace: 'Bksp' }[code] || code;
+}
 
 const Input = {
   keys: new Set(),
   pressed: new Map(),
   released: new Map(),
-  mouse: { l: false, r: false, m: false, dx: 0, dy: 0 },
+  mouse: { dx: 0, dy: 0, b: [false, false, false] },
   locked: false,
-  pad: null, padPrev: {},
+  pad: null, padPrev: {}, padUiPrev: [],
   lastDevice: 'kb',
+  binds: null,
+  capture: null, // (binding) => void while the Controls menu waits for a key
+  ui: null,      // (uiAction) => bool — menus consume Escape / Enter / arrows / pad nav here
 
-  MAP: {
-    fwd: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'], left: ['KeyA'], right: ['KeyD'],
-    camL: ['ArrowLeft'], camR: ['ArrowRight'],
-    jump: ['Space'], dash: ['ShiftLeft', 'ShiftRight'], slide: ['KeyC', 'ControlLeft'],
-    attack: ['KeyJ'], parry: ['KeyK'], release: ['KeyE', 'KeyL', 'KeyQ'],
-    pause: ['Escape', 'KeyP'], retry: ['KeyR'], mute: ['KeyM'], confirm: ['Enter'],
+  loadBinds() {
+    const saved = store.get('binds_v1', null);
+    this.binds = { kb: { ...DEFAULT_BINDS.kb }, pad: { ...DEFAULT_BINDS.pad } };
+    if (saved) for (const dev of ['kb', 'pad']) for (const [a] of ACTIONS) if (saved[dev] && a in saved[dev]) this.binds[dev][a] = saved[dev][a];
   },
+  saveBinds() { store.set('binds_v1', this.binds); },
+  resetBinds() { this.binds = { kb: { ...DEFAULT_BINDS.kb }, pad: { ...DEFAULT_BINDS.pad } }; this.saveBinds(); },
+  // Assigning a binding another action already owns swaps them, so no binding is
+  // ever shared and no action is ever silently left without one.
+  bind(dev, action, value) {
+    const b = this.binds[dev];
+    const owner = Object.keys(b).find((a) => a !== action && b[a] === value && value != null);
+    if (owner) b[owner] = b[action];
+    b[action] = value;
+    this.saveBinds();
+    return owner || null;
+  },
+  label(action, dev = this.lastDevice) {
+    if (dev === 'pad') { const i = this.binds.pad[action]; return i == null ? '—' : PAD_NAMES[i] || `B${i}`; }
+    return keyLabel(this.binds.kb[action]);
+  },
+  actionsFor(code) { const b = this.binds.kb, out = []; for (const a in b) if (b[a] === code) out.push(a); return out; },
 
   init(target) {
-    const actionsFor = (code) => Object.keys(this.MAP).filter((a) => this.MAP[a].includes(code));
-    window.addEventListener('keydown', (e) => {
-      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();
+    this.loadBinds();
+    const down = (code, e) => {
       this.lastDevice = 'kb';
-      if (e.repeat) return;
-      this.keys.add(e.code);
-      for (const a of actionsFor(e.code)) this.press(a);
+      if (this.capture) { const c = this.capture; this.capture = null; c(code); return true; }
+      if (this.ui && this.ui(code)) return true;
+      if (code === 'Escape') this.press('pause');
+      if (this.keys.has(code)) return false;
+      this.keys.add(code);
+      for (const a of this.actionsFor(code)) this.press(a);
+      return false;
+    };
+    const up = (code) => {
+      this.keys.delete(code);
+      for (const a of this.actionsFor(code)) if (!this.held(a)) this.release(a);
+    };
+    window.addEventListener('keydown', (e) => {
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code) && !(e.target && e.target.tagName === 'INPUT')) e.preventDefault();
+      if (e.repeat && !this.ui) return;
+      if (e.repeat && this.ui) { if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) this.ui(e.code); return; }
+      if (down(e.code, e)) e.preventDefault();
     });
-    window.addEventListener('keyup', (e) => {
-      this.keys.delete(e.code);
-      for (const a of actionsFor(e.code)) if (!this.held(a)) this.release(a);
-    });
-    window.addEventListener('blur', () => { this.keys.clear(); this.mouse.l = this.mouse.r = this.mouse.m = false; });
+    window.addEventListener('keyup', (e) => up(e.code));
+    window.addEventListener('blur', () => { this.keys.clear(); this.mouse.b = [false, false, false]; });
     target.addEventListener('mousedown', (e) => {
       this.lastDevice = 'kb';
       if (!this.locked && Game.state === 'play') this.lock(target);
-      if (e.button === 0) { this.mouse.l = true; this.press('attack'); }
-      if (e.button === 2) { this.mouse.r = true; this.press('parry'); }
-      if (e.button === 1) { this.mouse.m = true; this.press('release'); e.preventDefault(); }
+      if (e.button === 1) e.preventDefault();
+      this.mouse.b[e.button] = true;
+      down('Mouse' + e.button, e);
     });
-    window.addEventListener('mouseup', (e) => {
-      if (e.button === 0) { this.mouse.l = false; if (!this.held('attack')) this.release('attack'); }
-      if (e.button === 2) { this.mouse.r = false; if (!this.held('parry')) this.release('parry'); }
-      if (e.button === 1) { this.mouse.m = false; if (!this.held('release')) this.release('release'); }
-    });
+    window.addEventListener('mousedown', (e) => { if (this.capture && e.target !== target) { e.preventDefault(); e.stopPropagation(); const c = this.capture; this.capture = null; c('Mouse' + e.button); } }, true);
+    window.addEventListener('mouseup', (e) => { if (e.button < 3) this.mouse.b[e.button] = false; up('Mouse' + e.button); });
     window.addEventListener('mousemove', (e) => {
       if (this.locked) { this.mouse.dx += e.movementX || 0; this.mouse.dy += e.movementY || 0; }
     });
-    target.addEventListener('contextmenu', (e) => e.preventDefault());
+    window.addEventListener('contextmenu', (e) => { if (e.target === target || this.capture) e.preventDefault(); });
     document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === target; });
   },
   lock(target) {
@@ -56,13 +114,8 @@ const Input = {
   unlock() { try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) { /* fine */ } },
   press(a) { this.pressed.set(a, Time.real); },
   release(a) { this.released.set(a, Time.real); },
-  held(a) {
-    if (this.MAP[a] && this.MAP[a].some((k) => this.keys.has(k))) return true;
-    if (a === 'attack' && this.mouse.l) return true;
-    if (a === 'parry' && this.mouse.r) return true;
-    if (a === 'release' && this.mouse.m) return true;
-    return this.padHeld(a);
-  },
+  keyHeld(code) { if (code == null) return false; if (code.startsWith('Mouse')) return !!this.mouse.b[+code[5]]; return this.keys.has(code); },
+  held(a) { return this.keyHeld(this.binds.kb[a]) || this.padHeld(a); },
   take(a, buffer = 0.12) {
     const t = this.pressed.get(a);
     if (t !== undefined && Time.real - t <= buffer) { this.pressed.delete(a); return true; }
@@ -73,10 +126,10 @@ const Input = {
   // movement stick in camera space: x = right, y = forward
   stick() {
     let x = 0, y = 0;
-    if (this.MAP.right.some((k) => this.keys.has(k))) x += 1;
-    if (this.MAP.left.some((k) => this.keys.has(k))) x -= 1;
-    if (this.MAP.fwd.some((k) => this.keys.has(k))) y += 1;
-    if (this.MAP.back.some((k) => this.keys.has(k))) y -= 1;
+    if (this.held('right')) x += 1;
+    if (this.held('left')) x -= 1;
+    if (this.held('fwd')) y += 1;
+    if (this.held('back')) y -= 1;
     if (this.pad) {
       const ax = this.pad.axes[0] || 0, ay = this.pad.axes[1] || 0;
       if (Math.hypot(ax, ay) > 0.2) { x = ax; y = -ay; }
@@ -86,30 +139,61 @@ const Input = {
   },
   // camera look delta (radians) consumed per frame
   look(dt) {
-    let yaw = -this.mouse.dx * 0.0024, pitch = -this.mouse.dy * 0.002;
+    const sens = Settings.get('sens'), inv = Settings.get('invertY') ? -1 : 1;
+    let yaw = -this.mouse.dx * 0.0024 * sens, pitch = -this.mouse.dy * 0.002 * sens * inv;
     this.mouse.dx = 0; this.mouse.dy = 0;
-    if (this.MAP.camL.some((k) => this.keys.has(k))) yaw += 2.6 * dt;
-    if (this.MAP.camR.some((k) => this.keys.has(k))) yaw -= 2.6 * dt;
+    if (this.held('camL')) yaw += 2.6 * dt;
+    if (this.held('camR')) yaw -= 2.6 * dt;
     if (this.pad) {
       const rx = this.pad.axes[2] || 0, ry = this.pad.axes[3] || 0;
-      if (Math.abs(rx) > 0.15) yaw -= rx * 3 * dt;
-      if (Math.abs(ry) > 0.15) pitch -= ry * 2 * dt;
+      if (Math.abs(rx) > 0.15) yaw -= rx * 3 * dt * sens;
+      if (Math.abs(ry) > 0.15) pitch -= ry * 2 * dt * sens * inv;
     }
     return [yaw, pitch];
   },
-  // gamepad: A jump · X attack · RB/B parry · Y release · LB/RT dash · LS click slide
-  PADMAP: { jump: [0], attack: [2], parry: [5, 1], release: [3], dash: [4, 7], slide: [10, 6], pause: [9], retry: [8] },
-  padHeld(a) { if (!this.pad || !this.PADMAP[a]) return false; return this.PADMAP[a].some((i) => this.pad.buttons[i]?.pressed); },
+  padHeld(a) {
+    if (!this.pad) return false;
+    const i = this.binds.pad[a];
+    return i != null && !!this.pad.buttons[i]?.pressed;
+  },
   pollPad() {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     this.pad = null;
     for (const p of pads) if (p && p.connected) { this.pad = p; break; }
     if (!this.pad) return;
-    for (const a in this.PADMAP) {
+    const btn = this.pad.buttons;
+    // edges for the menus, the remap capture and the fixed pause button
+    for (let i = 0; i < btn.length; i++) {
+      const h = !!btn[i]?.pressed;
+      if (h && !this.padUiPrev[i]) {
+        this.lastDevice = 'pad';
+        if (this.capture && i !== PAD_PAUSE) { const c = this.capture; this.capture = null; c(i); }
+        else if (this.ui) this.ui('pad:' + i);
+        else if (i === PAD_PAUSE) this.press('pause');
+      }
+      this.padUiPrev[i] = h;
+    }
+    // the stick drives menus too, with a repeat
+    if (this.ui) {
+      const ay = this.pad.axes[1] || 0, ax = this.pad.axes[0] || 0, dir = ay < -0.6 ? 'pad:12' : ay > 0.6 ? 'pad:13' : ax < -0.6 ? 'pad:14' : ax > 0.6 ? 'pad:15' : null;
+      if (dir && (dir !== this.stickDir || Time.real > this.stickRepeat)) { this.ui(dir); this.stickRepeat = Time.real + (dir === this.stickDir ? 0.12 : 0.35); }
+      this.stickDir = dir;
+      return;
+    }
+    for (const [a] of ACTIONS) {
       const h = this.padHeld(a);
       if (h && !this.padPrev[a]) { this.press(a); this.lastDevice = 'pad'; }
       if (!h && this.padPrev[a] && !this.held(a)) this.release(a);
       this.padPrev[a] = h;
     }
   },
+};
+
+// ─── player settings (persisted) ─────────────────────────────────────────────
+const Settings = {
+  DEFAULTS: { sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1 },
+  v: null,
+  load() { this.v = { ...this.DEFAULTS, ...store.get('settings_v1', {}) }; },
+  get(k) { if (!this.v) this.load(); return this.v[k]; },
+  set(k, val) { if (!this.v) this.load(); this.v[k] = val; store.set('settings_v1', this.v); },
 };

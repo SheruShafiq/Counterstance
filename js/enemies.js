@@ -45,7 +45,11 @@ const ETYPES = {
   brute: { build: 'brute', hp: 220, posture: 4, speed: 2.4, scale: 1.25, rim: '#ffb040', stance: A.B_STANCE, weapon: 'club', acc: ['horns'], rope: { at: 'hip', n: 5, seg: 0.12, w0: 0.26, w1: 0.1, col: '#3a1010' } },
   dancer: { build: 'dancer', hp: 80, posture: 3, speed: 7, scale: 1, rim: '#ff3aa0', stance: A.D_STANCE, weapon: 'twin', acc: ['mask'], rope: { at: 'head', n: 12, seg: 0.09, w0: 0.1, w1: 0.02, col: '#c01840' } },
   caster: { build: 'caster', hp: 55, posture: 2, speed: 3, scale: 1, rim: '#ff8a2a', stance: A.C_STANCE, weapon: 'none', acc: ['halo', 'robe'], ranged: true, fly: true },
+  // Kagerō: a named swordsman built around barrages. Every tool the crowd has, in one body.
+  duelist: { build: 'ronin', hp: 560, posture: 7, speed: 6, scale: 1.12, rim: '#f4e2b0', stance: A.R_STANCE, weapon: 'katana', acc: ['kasa'], boss: true, rope: { at: 'head', n: 12, seg: 0.1, w0: 0.12, w1: 0.03, col: '#e8dcc0' } },
 };
+// the duelist's cross: five fast cuts from alternating sides, one read
+const CROSS = { wind: A.R_WIND_S, hits: [0, 1, 2, 3, 4].map((i) => ({ t: 0.66 + i * 0.13, clip: i % 2 ? 'H' : 'S', st: 0.06, dmg: 9, weight: i === 4 ? 'medium' : 'light', range: 2.6, half: 70, lunge: 3, yOff: i % 2 ? 0.35 : 0 })), end: 0.66 + 5 * 0.13 + 0.6 };
 
 class Enemy {
   constructor(type, x, z, opts = {}) {
@@ -65,10 +69,10 @@ class Enemy {
     this.seed = Math.random() * 100; this.side = chance(0.5) ? 1 : -1; this.time = 0; this.runPhase = 0;
     this.atk = null; this.glintT = 0; this.glintHeavy = false; this.hitFlash = 0; this.frozenT = 0; this.shownHpT = 0;
     this.attackCount = 0; this.simple = !!opts.simple;
-    this.hoverY = 4.5;
+    const gy = World.groundAt(x, z); this.hoverY = gy + 4.5; this.leash = opts.leash || null;
     if (cfg.rope) { const ro = cfg.rope; this.rope = new Rope3(ro.n, ro.seg, x, 1, z); this.ribbon = new Ribbon(ro.n, ro.w0 * cfg.scale, ro.w1 * cfg.scale, ro.col); }
     this.spawnMode = opts.spawn || (cfg.fly ? 'fade' : 'drop');
-    if (this.spawnMode === 'drop') { this.y = 14; this.vy = -6; }
+    if (this.spawnMode === 'drop') { this.y = gy + 13; this.vy = -6; } else this.y = gy;
     if (cfg.fly) { this.y = this.hoverY; this.fadeT = 0; }
     solveRig(this, this.J);
   }
@@ -107,6 +111,7 @@ class Enemy {
       if (this.state !== 'spawn') this.vy = (this.hoverY + Math.sin(this.time * 1.4 + this.seed) * 0.2 - this.y) * 3;
       this.x += this.vx * dt; this.y += this.vy * dt; this.z += this.vz * dt;
       [this.x, this.z] = World.clampInside(this.x, this.z, 1);
+      if (this.leash) this.keepIn();
       return;
     }
     this.vy = Math.max(-32, this.vy - 30 * dt);
@@ -120,8 +125,18 @@ class Enemy {
     const pvy = this.vy;
     const res = World.moveBody(b, dt);
     this.x = b.x; this.y = b.y; this.z = b.z; this.vx = b.vx; this.vy = b.vy; this.vz = b.vz;
+    if (this.leash) this.keepIn();
     const was = this.onGround; this.onGround = res.ground; this.wallN = res.wall ? res.wallN : null;
     if (this.onGround && !was && pvy < -8) { FX.dust(this.x, this.y, this.z, 8 * this.scale, { speed: 3 }); Sound.land(this.scale > 1.1); if (this.scale > 1.1) Cam.addTrauma(0.2); FX.ring(this.x, this.y + 0.03, this.z, 0.2, 1.6 * this.scale, { color: this.cfg.rim, life: 0.3, thick: 0.05, ground: true }); }
+  }
+
+  // In a level each enemy belongs to its room: it never steps off the roof it was sent to.
+  keepIn() {
+    const L = this.leash, m = this.r + 0.2;
+    if (this.x < L.x0 + m) { this.x = L.x0 + m; if (this.vx < 0) this.vx = 0; }
+    if (this.x > L.x1 - m) { this.x = L.x1 - m; if (this.vx > 0) this.vx = 0; }
+    if (this.z < L.z0 + m) { this.z = L.z0 + m; if (this.vz < 0) this.vz = 0; }
+    if (this.z > L.z1 - m) { this.z = L.z1 - m; if (this.vz > 0) this.vz = 0; }
   }
 
   stateSpawn(dt) {
@@ -144,7 +159,7 @@ class Enemy {
     if (this.type === 'gunner') return this.thinkGunner(dt, d, dy);
     if (this.type === 'caster') return this.thinkCaster(dt, d, dy);
     const T = this.type;
-    const reach = T === 'brute' ? 2.8 : T === 'dancer' ? 7 : 2.1;
+    const reach = T === 'brute' ? 2.8 : T === 'dancer' || T === 'duelist' ? 7 : 2.1;
     const ready = this.cooldown <= 0 && d < 14;
     let token = false;
     if (ready) token = Combat.requestToken(this, 'melee');
@@ -204,6 +219,13 @@ class Enemy {
     }
     if (T === 'brute') return this.startMelee(MELEE[chance(0.55) ? 'slam' : 'sweep']);
     if (T === 'dancer') { if (this.attackCount % 2 === 0 || chance(0.4)) return this.startHundred(); return this.startBlink(); }
+    if (T === 'duelist') {
+      const late = this.hp < this.maxHp * 0.5; // the second half: faster, longer, heavier
+      if (d > 3) return chance(0.5) ? this.startBlink(late) : this.startHundred(late ? 20 : 14);
+      const move = weighted([['combo', 3], ['thrust', 1.5], ['cross', late ? 3 : 1.5], ['hundred', late ? 2 : 1]]);
+      if (move === 'hundred') return this.startHundred(late ? 20 : 14);
+      return this.startMelee(move === 'cross' ? CROSS : MELEE[move]);
+    }
   }
 
   // ── melee runner ───────────────────────────────────────────────────────────
@@ -257,7 +279,9 @@ class Enemy {
   resolveHit(h, idx, at) {
     const P = Player;
     if (h.wave) this.pendingWave = { x: this.x + Math.sin(this.yaw) * 2.2 * this.scale, z: this.z + Math.cos(this.yaw) * 2.2 * this.scale, y: this.y };
-    if (!this.inArc(P, h.range, h.half) || P.state === 'dead') {
+    const under = P.state === 'slide' && (h.yOff || 0) >= 0.3 && h.weight !== 'heavy'; // a high cut passes over a slide
+    if (under && this.inArc(P, h.range, h.half)) FX.text(P.x, P.y + 1.4, P.z, 'UNDER', { size: 16, color: '#cfefff', life: 0.6, pop: 1.3 });
+    if (under || !this.inArc(P, h.range, h.half) || P.state === 'dead') {
       if (h.wave) this.spawnWave();
       if (h.weight === 'heavy') { Cam.addTrauma(0.2); FX.dust(this.J.tip.x, this.y, this.J.tip.z, 8, { speed: 3 }); }
       return;
@@ -282,7 +306,7 @@ class Enemy {
   endAttack() {
     if (this.atk && this.atk.barrage) Combat.finish(this.atk.barrage);
     this.atk = null;
-    this.cooldown = this.type === 'brute' ? rand(1.6, 2.6) : this.type === 'dancer' ? rand(1.8, 2.8) : rand(1.1, 2.2);
+    this.cooldown = this.type === 'brute' ? rand(1.6, 2.6) : this.type === 'dancer' ? rand(1.8, 2.8) : this.type === 'duelist' ? (this.hp < this.maxHp * 0.5 ? rand(0.5, 1) : rand(0.9, 1.6)) : rand(1.1, 2.2);
     if (this.simple) this.cooldown += 0.8;
     Combat.releaseToken(this);
     this.toIdle();
@@ -438,9 +462,9 @@ class Enemy {
   }
 
   // ── dancer ─────────────────────────────────────────────────────────────────
-  startHundred() {
+  startHundred(count) {
     const P = Player;
-    const n = Game.wave >= 9 ? 16 : Game.wave >= 7 ? 14 : 12;
+    const n = count || (Game.wave >= 9 ? 16 : Game.wave >= 7 ? 14 : 12);
     // blink to the player's side — sometimes behind them
     const a = P.yaw + (chance(0.45) ? Math.PI : (chance(0.5) ? 1 : -1) * Math.PI / 2) + rand(-0.3, 0.3);
     let tx = P.x + Math.sin(a) * 1.7, tz = P.z + Math.cos(a) * 1.7;
@@ -453,7 +477,7 @@ class Enemy {
     Sound.dash();
     this.startMelee(hundredCuts(n));
   }
-  startBlink() {
+  startBlink(heavy = false) {
     this.state = 'attack'; this.stateT = 0; this.attackCount++;
     this.anim.play(windClip(A.D_WIND, 0.5), 1);
     const at = { t: 0 }, HIT = 0.72;
@@ -461,7 +485,7 @@ class Enemy {
       at.t += dt; this.brake(dt, 20);
       const P = Player;
       if (at.t < HIT - GLINT_LEAD) this.face(P.x, P.z, 12, dt);
-      if (at.t >= HIT - GLINT_LEAD && !at.glinted) { at.glinted = true; this.glint(false, 1); const d = this.distTo(P) + 2; at.tx = this.x + Math.sin(this.yaw) * d; at.tz = this.z + Math.cos(this.yaw) * d; }
+      if (at.t >= HIT - GLINT_LEAD && !at.glinted) { at.glinted = true; this.glint(heavy, 1); const d = this.distTo(P) + 2; at.tx = this.x + Math.sin(this.yaw) * d; at.tz = this.z + Math.cos(this.yaw) * d; }
       if (at.t >= HIT - 0.06 && !at.dashed) {
         at.dashed = true; at.x0 = this.x; at.z0 = this.z;
         [at.tx, at.tz] = World.clampInside(at.tx, at.tz, 0.6);
@@ -471,7 +495,7 @@ class Enemy {
         this.anim.play(E_CLIPS.D[0], 1);
         if (segDist2D(at.x0, at.z0, this.x, this.z, P.x, P.z) < 1 && Math.abs(P.y - this.y) < 1.6) {
           this.yaw = Math.atan2(P.x - this.x, P.z - this.z);
-          Combat.strike({ src: this, kind: 'melee', weight: 'medium', dmg: 14, x: P.x, y: P.y + 1.2, z: P.z, fx: at.x0, fy: this.y + 1.2, fz: at.z0, onParry: (info) => this.onParried(info, {}) });
+          Combat.strike({ src: this, kind: 'melee', weight: heavy ? 'heavy' : 'medium', dmg: heavy ? 22 : 14, x: P.x, y: P.y + 1.2, z: P.z, fx: at.x0, fy: this.y + 1.2, fz: at.z0, onParry: (info) => this.onParried(info, {}) });
         }
       }
       if (at.t >= 1.3 && this.state === 'attack') this.endAttack();
@@ -615,13 +639,13 @@ const Enemies = {
       halves.push({ grp, local, mats, v: new V3(swing.x * 2 * sgn + n.x * 1.5 * sgn, 2 + rand(0, 2), swing.z * 2 * sgn + n.z * 1.5 * sgn), w: new V3(rand(-3, 3), rand(-2, 2), rand(-3, 3)), off: new V3(), rot: new THREE.Quaternion(), pivot: cp.clone() });
     }
     e.fig.shadow.visible = false;
-    const self = { t: 0, life: 2.2, hold: 0.1, halves, rim: e.cfg.rim, cp };
+    const self = { t: 0, life: 2.2, hold: 0.1, halves, rim: e.cfg.rim, cp, gy: World.groundAt(cp.x, cp.z, e.y + 0.5) };
     self.update = (dt) => {
       self.t += dt;
       for (const h of halves) {
         if (self.t > self.hold) {
           h.v.y -= 22 * dt; h.off.addScaledVector(h.v, dt);
-          if (h.pivot.y + h.off.y < 0.3) { h.off.y = 0.3 - h.pivot.y; h.v.y *= -0.25; h.v.x *= 0.6; h.v.z *= 0.6; h.w.multiplyScalar(0.5); }
+          if (h.pivot.y + h.off.y < self.gy + 0.3) { h.off.y = self.gy + 0.3 - h.pivot.y; h.v.y *= -0.25; h.v.x *= 0.6; h.v.z *= 0.6; h.w.multiplyScalar(0.5); }
           const dq = new THREE.Quaternion().setFromEuler(new THREE.Euler(h.w.x * dt, h.w.y * dt, h.w.z * dt)); h.rot.premultiply(dq);
           if (chance(dt * 25) && self.t < self.hold + 0.6) FX.ink(h.pivot.x + h.off.x, h.pivot.y + h.off.y, h.pivot.z + h.off.z, 1, { speed: [0.5, 2], size: [0.02, 0.05] });
         }

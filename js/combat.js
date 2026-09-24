@@ -1,7 +1,8 @@
 // ─── Counterstance 3D · the rules of answering ──────────────────────────────
 // Every threat — blade, bullet, beam, bolt, slab — reports contact through
 // Combat.strike(). It resolves exactly one way: parried, blocked, dodged, or
-// taken. A parry is a parry whether the button caught it or the Wall carried
+// taken. A dodge is a dash whose opening 160ms caught a blow: it's evaded, and
+// the first one each dash is a read (Player.onPerfectDodge). A parry is a parry whether the button caught it or the Wall carried
 // it: one function, one sound, one look, one freeze.
 //
 //   PARRY_WINDOW 150ms · PARRY_GRACE 70ms (a hit just before the press still
@@ -78,12 +79,19 @@ const Combat = {
     if (this.flow.active) { this.autoParry(s); return 'auto'; }
     if (Time.game <= this.chainUntil && this.chainable(s)) { this.autoParry(s); return 'auto'; }
     if (P.parryActive()) { this.parry(s); return 'parry'; }
+    if (P.dodgeWin > 0) { this.dodge(s); return 'dodge'; }
     if (P.dashIframes > 0) { s.onDodge && s.onDodge(); return 'dodge'; }
     if (s.proj) s.proj.held = true;
     this.pending.push({ s, t: PARRY_GRACE });
     return 'pending';
   },
   onParryOpened() { if (!this.pending.length) return; const list = this.pending.splice(0); for (const p of list) this.parry(p.s); },
+  // the same grace as the parry: a dash pressed a hair after contact still reads it
+  onDodgeOpened() { if (!this.pending.length) return; const list = this.pending.splice(0); for (const p of list) { if (p.s.proj) p.s.proj.held = false; this.dodge(p.s); } },
+  dodge(s) {
+    if (s.onDodge) s.onDodge();
+    if (!Player.dodgeCredited && Player.state !== 'dead') Player.onPerfectDodge(s);
+  },
 
   update(dtReal) {
     for (let i = this.pending.length - 1; i >= 0; i--) {

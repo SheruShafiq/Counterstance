@@ -107,6 +107,17 @@ A.releaseOut = clip(1.15, [
   K(0.64, A.IAI, 'snap', 1), // the click of the sheath
   K(1.15, A.STANCE),
 ]);
+// over a ledge: hands planted on the edge, knees tucked, then up and through
+A.MANTLE = PD({ hy: -0.3, lean: 34, hdP: -14, rR: 0.36, aR: 40, yR: -0.78, bY: 160, bP: -30, rL: 0.34, aL: -40, yL: -0.8, grip: 0, fRx: 0.14, fRz: -0.12, fRy: 0.55, fLx: -0.14, fLz: 0.06, fLy: 0.4 });
+A.mantle = clip(0.3, [K(0.06, A.MANTLE, 'outQuad'), K(0.2, P({ hy: A.MANTLE.hy + 0.1, lean: d2r(20), fRy: 0.2, fRz: 0.25, fLy: 0.3 }, A.MANTLE), 'outCubic'), K(0.3, A.STANCE, 'outCubic')]);
+// the superhero landing: one knee, a fist in the roof, the blade held out behind
+A.HERO = PD({ hy: -0.66, lean: 40, yaw: 12, cYaw: 6, hdP: -24, rR: 0.64, aR: 104, yR: -0.3, bY: 160, bP: -6, bR: 20, rL: 0.3, aL: -6, yL: -1.02, grip: 0, fRx: 0.2, fRz: 0.36, fLx: -0.17, fLz: -0.3 });
+A.heroLand = clip(0.62, [
+  K(0.035, P({ sq: 0.8 }, A.HERO), 'snap'),
+  K(0.34, P({ hy: A.HERO.hy + 0.02, hdP: A.HERO.hdP + d2r(8) }, A.HERO), 'outCubic'),
+  K(0.62, A.STANCE, 'outCubic'),
+]);
+A.BACKSTEP = PD({ hy: -0.16, hz: -0.08, lean: -14, hdP: 10, rR: 0.34, aR: 28, yR: -0.3, bY: 18, bP: 30, rL: 0.3, aL: -14, yL: -0.34, grip: 0.8, fRx: 0.14, fRz: 0.34, fRy: 0.1, fLx: -0.14, fLz: -0.1, fLy: 0.04 });
 A.death = clip(1.2, [K(0.08, PD({ hz: -0.1, lean: -24, hdP: -30, rR: 0.38, aR: 90, yR: 0.1, bY: 100, bP: 60, rL: 0.3, aL: -90 }), 'snap'), K(0.55, A.KNEEL, 'outCubic'), K(1.2, P({ hy: A.KNEEL.hy - 0.02 }, A.KNEEL), 'linear')]);
 
 // ─── procedural locomotion ───────────────────────────────────────────────────
@@ -147,7 +158,14 @@ function procAir(e, out) {
   return out;
 }
 const procStatic = (pose) => (e, out) => copyPose(pose, out);
-const PROC_SLIDE = procStatic(A.SLIDE), PROC_DASH = procStatic(A.DASH);
+const PROC_SLIDE = procStatic(A.SLIDE), PROC_DASH = procStatic(A.DASH), PROC_BACKSTEP = procStatic(A.BACKSTEP);
+// running along a wall: the sprint, tilted away from the wall so the feet are on it
+function procWallRun(e, out) {
+  procRun(e, out);
+  out.roll = e.wallRoll || 0; out.hx = -Math.sign(e.wallRoll || 0) * 0.12;
+  out.lean += d2r(6); out.hdP -= d2r(4);
+  return out;
+}
 function procGather(e, out) {
   copyPose(A.GATHER, out);
   const L = e.gatherLevel || 0, t = e.time, tr = 0.012 + L * 0.008; // trembles harder as the debt compounds

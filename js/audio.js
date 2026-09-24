@@ -70,7 +70,7 @@ const Sound = (() => {
     startAmbience();
   }
   function buildGraph() {
-    master = ctx.createGain(); master.gain.value = 0.85;
+    master = ctx.createGain(); master.gain.value = muted ? 0 : Settings.get('volume');
     duck = ctx.createGain(); duck.gain.value = 1;
     comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -12; comp.knee.value = 8; comp.ratio.value = 4;
@@ -516,6 +516,14 @@ const Sound = (() => {
     tone({ type: 'sine', f: 200, f2: 700, t, a: 0.005, d: 0.12, gain: 0.1, dest: d });
   }
   function flip() { if (!ok()) return; noise({ t: now(), a: 0.02, d: 0.25, gain: 0.18, dest: out('sfx', 0), filter: 'bandpass', f: 1200, f2: 500, q: 1.5 }); }
+  // a read dodge: the air torn backwards past you, then a thin high ring
+  function dodgeRead() {
+    if (!ok()) return; const t = now(); const d = out('sfx', 0);
+    noise({ t, a: 0.08, d: 0.06, gain: 0.32, dest: d, filter: 'bandpass', f: 4200, f2: 900, q: 1.2 });
+    tone({ type: 'sine', f: 2600, f2: 2400, t: t + 0.02, a: 0.004, d: 0.5, gain: 0.05, dest: d });
+    tone({ type: 'sine', f: 3900, f2: 3700, t: t + 0.02, a: 0.004, d: 0.35, gain: 0.03, dest: d });
+    tone({ type: 'sine', f: 90, f2: 45, t, a: 0.005, d: 0.25, gain: 0.2, dest: d });
+  }
   function wallKick() { if (!ok()) return; const t = now(); const d = out('sfx', 0); noise({ buf: brown, t, d: 0.1, gain: 0.4, dest: d, filter: 'lowpass', f: 700 }); crack({ t, gain: 0.2, dest: d, f: 3000 }); }
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -627,15 +635,16 @@ const Sound = (() => {
   function ui() { if (!ok()) return; tone({ type: 'sine', f: 1320, t: now(), a: 0.002, d: 0.1, gain: 0.06, dest: out('sfx', 0) }); }
 
   function _force(v) { force = v; }
-  function setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : 0.85; }
+  function setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : Settings.get('volume'); }
+  function setVolume(v) { Settings.set('volume', v); if (master && !muted) master.gain.value = v; }
 
   return {
-    init, _force, _measure, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, now,
+    init, _force, _measure, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, setVolume, now,
     muffle, unmuffle, hush, tickAmbience, taiko,
     parry, whiff, rust, block, swing, slashHit, chargeTick, iaiRelease, delayedCut,
     hurt, breakCharge, death, glint, enemySwing, gunshot, barrageCharge, reflect, enemyHit, stagger, enemyDeath,
     thunderWarn, thunder, explosion, whistle, debrisBreak, rumble, beamCharge, beamFire, fireball,
-    step, jump, land, dash, flip, wallKick, flowEnd,
+    step, jump, land, dash, flip, wallKick, dodgeRead, flowEnd,
     gatherStart, gatherTick, gatherStop, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
   };
 })();

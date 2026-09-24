@@ -2,102 +2,32 @@
 'use strict';
 
 const World = {
-  HALF: 22,            // playable half-extent (metres)
-  boxes: [],           // solid AABBs {x0,x1,y0,y1,z0,z1}
+  HALF: 22,            // arena half-extent (metres)
+  boxes: [],           // solid AABBs {x0,x1,y0,y1,z0,z1}; a ward sets `off` once its room is cleared
+  cells: new Map(),    // z-buckets of boxes: the level is long, the queries are local
+  edge: true,          // the arena has walls at ±HALF; the level has only drops
+  floorY: 0,           // what's under everything: the arena floor, or the streets far below
+  area: { x0: -22, x1: 22, z0: -22, z1: 22 }, // where enemies, blinks and strikes are kept
+  layout: null,
   wind: -1.2, windTarget: -1.2,
   lightning: 0, storm: 0, time: 0, fogDensity: 0.011, fogColor: new THREE.Color(0.16, 0.08, 0.13),
+  fogBase: new THREE.Color(0.16, 0.08, 0.13), fogBaseTarget: new THREE.Color(0.16, 0.08, 0.13), fogDensityTarget: 0.011,
   moonCut: 0,
   fires: [], lanterns: [],
   sky: null, rain: null, moon: null, moonB: null, clouds: [], tear: null,
 
+  // sky, moon, rain and the shared materials: built once
   build() {
-    const G = R.world;
-    this.boxes = [];
-    const H = this.HALF;
-    // ── the rooftop floor
-    const floorTex = this.roofTexture();
-    floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(10, 10);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(H * 2 + 6, H * 2 + 6), new THREE.MeshStandardMaterial({ color: '#5a4a5c', map: floorTex, roughness: 0.7, metalness: 0.0 }));
-    floor.rotation.x = -Math.PI / 2; G.add(floor);
-    // parapet
-    const wallMat = new THREE.MeshLambertMaterial({ color: '#241a26' });
-    const capMat = Lit.track(new THREE.MeshLambertMaterial({ color: '#3a2a34', emissive: '#40140a' }), 'emissive');
-    for (const [x, z, w, d] of [[0, -H - 0.4, H * 2 + 1.6, 0.8], [0, H + 0.4, H * 2 + 1.6, 0.8], [-H - 0.4, 0, 0.8, H * 2 + 1.6], [H + 0.4, 0, 0.8, H * 2 + 1.6]]) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 1.1, d), wallMat); m.position.set(x, 0.55, z); G.add(m);
-      const c = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 0.12, d + 0.2), capMat); c.position.set(x, 1.16, z); G.add(c);
-    }
-    for (let i = -H; i <= H; i += 4) for (const [x, z] of [[i, -H - 0.4], [i, H + 0.4], [-H - 0.4, i], [H + 0.4, i]]) {
-      const p = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.2, 0.25), wallMat); p.position.set(x, 1.1, z); G.add(p);
-    }
-    // ── structures you can fight on
-    const defs = [
-      { x: -9, z: -6, w: 5, d: 5, h: 2.4 },
-      { x: 10, z: 5, w: 6, d: 4, h: 3.2 },
-      { x: 4, z: -14, w: 8, d: 3, h: 1.6 },
-      { x: -12, z: 12, w: 4, d: 4, h: 4.2 },
-      { x: 14, z: -12, w: 3.5, d: 3.5, h: 5.2 },
-    ];
-    const winTex = null;
     this.cityMats = { body: makeCityMat('#261c2a', 1), far: makeCityMat('#1c1420', 1), roof: makeCityMat('#140e16', 0) };
-    for (const d of defs) this.structure(G, d, winTex);
-    // ── lanterns strung between posts
-    for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * TAU, r = 16 + (i % 3) * 3;
-      const x = Math.cos(a) * r, z = Math.sin(a) * r;
-      if (this.boxes.some((b) => x > b.x0 - 1 && x < b.x1 + 1 && z > b.z0 - 1 && z < b.z1 + 1)) continue;
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.4, 0.18), wallMat); post.position.set(x, 1.7, z); G.add(post);
-      const lan = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), Lit.track(new THREE.MeshBasicMaterial({ color: '#ff5a3a' }), 'color')); lan.scale.y = 1.3; lan.position.set(x, 3.0, z); G.add(lan);
-      this.lanterns.push(lan);
-    }
-    // ── the city
-    this.city(G, winTex);
-    this.skyAndWeather();
-  },
-
-  structure(G, d, winTex) {
-    const body = new THREE.Mesh(new THREE.BoxGeometry(d.w, d.h, d.d), this.cityMats.body); body.position.set(d.x, d.h / 2, d.z); G.add(body);
-    // flat walkable top with flared eaves
-    const top = new THREE.Mesh(new THREE.BoxGeometry(d.w + 0.2, 0.16, d.d + 0.2), new THREE.MeshLambertMaterial({ color: '#3a2a36' })); top.position.set(d.x, d.h - 0.08, d.z); G.add(top);
-    const eave = new THREE.Mesh(new THREE.CylinderGeometry(Math.max(d.w, d.d) * 0.78, Math.max(d.w, d.d) * 0.62, 0.35, 4, 1, true), new THREE.MeshLambertMaterial({ color: '#281c26', side: THREE.DoubleSide }));
-    eave.rotation.y = Math.PI / 4; eave.scale.set(d.w / Math.max(d.w, d.d), 1, d.d / Math.max(d.w, d.d)); eave.position.set(d.x, d.h - 0.35, d.z); G.add(eave);
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(d.w + 0.24, 0.03, d.d + 0.24), Lit.track(new THREE.MeshBasicMaterial({ color: '#e0703a' }), 'color')); trim.position.set(d.x, d.h + 0.005, d.z); G.add(trim);
-    this.boxes.push({ x0: d.x - d.w / 2, x1: d.x + d.w / 2, y0: 0, y1: d.h, z0: d.z - d.d / 2, z1: d.z + d.d / 2 });
-  },
-
-  city(G, winTex) {
-    // instanced towers & pagodas at street level, far below and around
-    const N = 380;
-    const bg = new THREE.BoxGeometry(1, 1, 1); bg.translate(0, 0.5, 0);
-    const inst = new THREE.InstancedMesh(bg, this.cityMats.far, N);
-    const roofG = new THREE.ConeGeometry(0.75, 0.45, 4); roofG.rotateY(Math.PI / 4); roofG.translate(0, 0.225, 0);
-    const roofs = new THREE.InstancedMesh(roofG, this.cityMats.roof, N * 3);
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new V3(), p = new V3();
-    let ri = 0;
-    for (let i = 0; i < N; i++) {
-      const a = rand(0, TAU), r = rand(34, 240);
-      const x = Math.cos(a) * r, z = Math.sin(a) * r;
-      const w = rand(4, 14), d = rand(4, 14);
-      const top = rand(-26, 12) + (r > 120 ? rand(0, 24) : 0);
-      const base = -40;
-      q.setFromAxisAngle(new V3(0, 1, 0), rand(-0.3, 0.3));
-      p.set(x, base, z); s.set(w, top - base, d);
-      m.compose(p, q, s); inst.setMatrixAt(i, m);
-      // pagoda tiers on some
-      const tiers = chance(0.35) ? randi(2, 4) : 1;
-      let tw = Math.max(w, d) * 1.15, ty = top;
-      for (let k = 0; k < tiers && ri < N * 3; k++) {
-        p.set(x, ty, z); s.set(tw, tw * 0.34, tw); m.compose(p, q, s); roofs.setMatrixAt(ri++, m);
-        ty += tw * 0.2; tw *= 0.74;
-      }
-      if (r > 70 && chance(0.14)) this.fires.push({ x, y: top + 0.3, z, s: rand(3, 6) });
-    }
-    roofs.count = ri;
-    G.add(inst, roofs);
-    // the burning streets: a glow sheet far below, seen past the parapet
-    const street = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), Lit.track(new THREE.MeshBasicMaterial({ color: '#ff5a24', transparent: true, opacity: 0.35, fog: true }), 'color'));
-    street.rotation.x = -Math.PI / 2; street.position.y = -38; G.add(street);
-    // fires: flame billboards + a couple of real lights
-    const flameMat = Lit.shader(new THREE.ShaderMaterial({
+    this.wallMat = new THREE.MeshLambertMaterial({ color: '#241a26' });
+    this.topMat = new THREE.MeshLambertMaterial({ color: '#3a2a36' });
+    this.roofTex = this.roofTexture(); this.roofTex.wrapS = this.roofTex.wrapT = THREE.RepeatWrapping;
+    this.eaveMat = new THREE.MeshLambertMaterial({ color: '#281c26', side: THREE.DoubleSide });
+    this.trimMat = Lit.track(new THREE.MeshBasicMaterial({ color: '#e0703a' }), 'color');
+    this.capMat = Lit.track(new THREE.MeshLambertMaterial({ color: '#3a2a34', emissive: '#40140a' }), 'emissive');
+    this.lanternMat = Lit.track(new THREE.MeshBasicMaterial({ color: '#ff5a3a' }), 'color');
+    this.wardMat = new THREE.MeshBasicMaterial({ color: '#ff2d4a', transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    this.flameMat = Lit.shader(new THREE.ShaderMaterial({
       uniforms: { uTime: { value: 0 } },
       vertexShader: `varying vec2 vUv; void main(){ vUv = uv; vec3 camR = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]); vec4 c = modelMatrix * vec4(0.0,0.0,0.0,1.0); vec3 sc = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), 1.0); vec3 wp = c.xyz + camR * position.x * sc.x + vec3(0.0,1.0,0.0) * position.y * sc.y; gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0); }`,
       fragmentShader: `uniform float uTime, uLit; varying vec2 vUv;
@@ -111,10 +41,182 @@ const World = {
           gl_FragColor = vec4(col * 1.5 * uLit, a); }`,
       transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
     }));
-    this.flameMat = flameMat;
-    const fg = new THREE.PlaneGeometry(1, 1); fg.translate(0, 0.5, 0);
-    for (const f of this.fires) { const fm = new THREE.Mesh(fg, flameMat); fm.position.set(f.x, f.y - 0.5, f.z); fm.scale.set(f.s * 1.4, f.s * 2.2, 1); G.add(fm); }
     this.fireLights = []; // fire glow comes from the flames, windows and street sheet — point lights hot-spotted the parapet
+    this.skyAndWeather();
+  },
+
+  // Swap the walkable world: 'arena' (the wave rooftop) or a level definition.
+  load(layout) {
+    if (this.layout === layout) return;
+    this.layout = layout;
+    if (this.G) { R.world.remove(this.G); this.G.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
+    this.G = new THREE.Group(); R.world.add(this.G);
+    this.boxes = []; this.fires = []; this.lanterns = []; this.wards = [];
+    if (layout === 'arena') this.buildArena(this.G);
+    else this.buildLevel(this.G, layout);
+    this.index();
+  },
+  index() {
+    this.cells.clear();
+    for (const b of this.boxes) for (let c = Math.floor((b.z0 - 1) / 8); c <= Math.floor((b.z1 + 1) / 8); c++) { if (!this.cells.has(c)) this.cells.set(c, []); this.cells.get(c).push(b); }
+  },
+  near(z) { return this.cells.get(Math.floor(z / 8)) || NO_BOXES; },
+
+  buildArena(G) {
+    const H = this.HALF;
+    this.edge = true; this.floorY = 0; this.area = { x0: -H, x1: H, z0: -H, z1: H };
+    this.fogBaseTarget.setRGB(0.16, 0.08, 0.13); this.fogDensityTarget = 0.011;
+    // ── the rooftop floor
+    const floorTex = this.roofTexture();
+    floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(10, 10);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(H * 2 + 6, H * 2 + 6), new THREE.MeshStandardMaterial({ color: '#5a4a5c', map: floorTex, roughness: 0.7, metalness: 0.0 }));
+    floor.rotation.x = -Math.PI / 2; G.add(floor);
+    // parapet
+    for (const [x, z, w, d] of [[0, -H - 0.4, H * 2 + 1.6, 0.8], [0, H + 0.4, H * 2 + 1.6, 0.8], [-H - 0.4, 0, 0.8, H * 2 + 1.6], [H + 0.4, 0, 0.8, H * 2 + 1.6]]) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 1.1, d), this.wallMat); m.position.set(x, 0.55, z); G.add(m);
+      const c = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 0.12, d + 0.2), this.capMat); c.position.set(x, 1.16, z); G.add(c);
+    }
+    for (let i = -H; i <= H; i += 4) for (const [x, z] of [[i, -H - 0.4], [i, H + 0.4], [-H - 0.4, i], [H + 0.4, i]]) {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.2, 0.25), this.wallMat); p.position.set(x, 1.1, z); G.add(p);
+    }
+    // ── structures you can fight on
+    const defs = [
+      { x: -9, z: -6, w: 5, d: 5, h: 2.4 },
+      { x: 10, z: 5, w: 6, d: 4, h: 3.2 },
+      { x: 4, z: -14, w: 8, d: 3, h: 1.6 },
+      { x: -12, z: 12, w: 4, d: 4, h: 4.2 },
+      { x: 14, z: -12, w: 3.5, d: 3.5, h: 5.2 },
+    ];
+    for (const d of defs) this.structure(G, d);
+    // ── lanterns strung between posts
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * TAU, r = 16 + (i % 3) * 3;
+      const x = Math.cos(a) * r, z = Math.sin(a) * r;
+      if (this.boxes.some((b) => x > b.x0 - 1 && x < b.x1 + 1 && z > b.z0 - 1 && z < b.z1 + 1)) continue;
+      this.lantern(G, x, 0, z);
+    }
+    // ── the city
+    this.city(G, (x, z) => Math.hypot(x, z) > 34, 0, 0, 240);
+  },
+
+  // A level: rooftops standing on towers that go all the way down to the fire.
+  buildLevel(G, L) {
+    this.edge = false; this.floorY = -80;
+    this.area = { x0: -12, x1: 12, z0: -12, z1: 12 };
+    for (const r of L.roofs) this.roof(G, r);
+    for (const w of L.walls || []) this.solid(G, w);
+    for (const p of L.planks || []) this.plank(G, p);
+    for (const o of L.props || []) this.prop(G, o);
+    for (const w of L.wards || []) this.ward(G, w);
+    // the city, kept clear of the route
+    const path = L.path;
+    const clearOf = (x, z) => { for (let i = 0; i < path.length - 1; i++) if (segDist2D(path[i][0], path[i][1], path[i + 1][0], path[i + 1][1], x, z) < 22) return false; return true; };
+    let cx = 0, cz = 0; for (const p of path) { cx += p[0]; cz += p[1]; } cx /= path.length; cz /= path.length;
+    this.city(G, clearOf, cx, cz, 320, 620);
+  },
+  box(b) { this.boxes.push(b); return b; },
+  roof(G, r) {
+    const y = r.y, base = -60, h = y - base;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(r.w, h, r.d), this.cityMats.body); body.position.set(r.x, base + h / 2, r.z); G.add(body);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(r.w + 0.2, 0.16, r.d + 0.2), this.topMat); top.position.set(r.x, y - 0.08, r.z); G.add(top);
+    // the tiled surface, repeated per metre so every roof reads at the same scale
+    const tex = this.roofTex.clone(); tex.repeat.set(r.w / 4.4, r.d / 4.4); tex.needsUpdate = true;
+    const tiles = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.d), new THREE.MeshStandardMaterial({ color: '#5a4a5c', map: tex, roughness: 0.7, metalness: 0 }));
+    tiles.rotation.x = -Math.PI / 2; tiles.position.set(r.x, y + 0.002, r.z); G.add(tiles);
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(r.w + 0.24, 0.03, r.d + 0.24), this.trimMat); trim.position.set(r.x, y - 0.02, r.z); G.add(trim);
+    if (r.eave) {
+      const m = Math.max(r.w, r.d), eave = new THREE.Mesh(new THREE.CylinderGeometry(m * 0.78, m * 0.62, 0.35, 4, 1, true), this.eaveMat);
+      eave.rotation.y = Math.PI / 4; eave.scale.set(r.w / m, 1, r.d / m); eave.position.set(r.x, y - 0.6, r.z); G.add(eave);
+    }
+    this.box({ x0: r.x - r.w / 2, x1: r.x + r.w / 2, y0: base, y1: y, z0: r.z - r.d / 2, z1: r.z + r.d / 2, roof: r });
+  },
+  solid(G, w) { // walls and blocks: {x,z,w,d,y0,y1}
+    const h = w.y1 - w.y0;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w.w, h, w.d), w.plain ? this.wallMat : this.cityMats.body); m.position.set(w.x, w.y0 + h / 2, w.z); G.add(m);
+    if (w.trim) { const t = new THREE.Mesh(new THREE.BoxGeometry(w.w + 0.1, 0.05, w.d + 0.1), this.trimMat); t.position.set(w.x, w.y1, w.z); G.add(t); }
+    this.box({ x0: w.x - w.w / 2, x1: w.x + w.w / 2, y0: w.y0, y1: w.y1, z0: w.z - w.d / 2, z1: w.z + w.d / 2 });
+  },
+  plank(G, p) { // a beam or board across a gap: {x,z,w,d,y}
+    const m = new THREE.Mesh(new THREE.BoxGeometry(p.w, 0.22, p.d), this.topMat); m.position.set(p.x, p.y - 0.11, p.z); G.add(m);
+    this.box({ x0: p.x - p.w / 2, x1: p.x + p.w / 2, y0: p.y - 0.22, y1: p.y, z0: p.z - p.d / 2, z1: p.z + p.d / 2 });
+  },
+  prop(G, o) {
+    if (o.k === 'lantern') return this.lantern(G, o.x, o.y, o.z);
+    if (o.k === 'fire') { const fm = new THREE.Mesh(this.flameGeo || (this.flameGeo = (() => { const g = new THREE.PlaneGeometry(1, 1); g.translate(0, 0.5, 0); return g; })()), this.flameMat); fm.position.set(o.x, o.y - 0.2, o.z); fm.scale.set((o.s || 2) * 1.4, (o.s || 2) * 2.2, 1); G.add(fm); return; }
+    if (o.k === 'tank') { // a water tank on legs: solid, and tall enough to wall-kick off
+      const r = o.r || 1.1, h = o.h || 2.2;
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 12), this.wallMat); m.position.set(o.x, o.y + 0.6 + h / 2, o.z); G.add(m);
+      const c = new THREE.Mesh(new THREE.ConeGeometry(r * 1.05, 0.5, 12), this.eaveMat); c.position.set(o.x, o.y + 0.6 + h + 0.25, o.z); G.add(c);
+      this.box({ x0: o.x - r * 0.85, x1: o.x + r * 0.85, y0: o.y, y1: o.y + 0.6 + h, z0: o.z - r * 0.85, z1: o.z + r * 0.85 });
+      return;
+    }
+    if (o.k === 'sign') { // a hanging sign: slide under it or climb over it
+      const h = o.y1 - o.y0, m = new THREE.Mesh(new THREE.BoxGeometry(o.w, h, o.d), this.wallMat); m.position.set(o.x, o.y0 + h / 2, o.z); G.add(m);
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(o.w * 0.9, h * 0.7), Lit.track(new THREE.MeshBasicMaterial({ color: o.color || '#ff3a55' }), 'color'));
+      face.position.set(o.x, o.y0 + h / 2, o.z + o.d / 2 + 0.01); G.add(face);
+      const back = face.clone(); back.rotation.y = Math.PI; back.position.z = o.z - o.d / 2 - 0.01; G.add(back);
+      this.box({ x0: o.x - o.w / 2, x1: o.x + o.w / 2, y0: o.y0, y1: o.y1, z0: o.z - o.d / 2, z1: o.z + o.d / 2 });
+    }
+  },
+  lantern(G, x, y, z) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.4, 0.18), this.wallMat); post.position.set(x, y + 1.7, z); G.add(post);
+    const lan = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), this.lanternMat); lan.scale.y = 1.3; lan.position.set(x, y + 3.0, z); G.add(lan);
+    this.lanterns.push(lan);
+  },
+  // A ward holds a room shut until it's cleared: a red sheet of light you can't pass.
+  ward(G, w) {
+    const h = w.y1 - w.y0, m = new THREE.Mesh(new THREE.BoxGeometry(w.w, h, w.d), this.wardMat); m.position.set(w.x, w.y0 + h / 2, w.z); G.add(m);
+    const b = this.box({ x0: w.x - w.w / 2, x1: w.x + w.w / 2, y0: w.y0, y1: w.y1, z0: w.z - w.d / 2, z1: w.z + w.d / 2, ward: w.room, mesh: m, off: false });
+    this.wards.push(b);
+  },
+  setWard(room, on) { for (const b of this.wards) if (b.ward === room) { b.off = !on; b.mesh.visible = on; } },
+  boxUnder(x, z, fromY) { let best = null; for (const b of this.near(z)) if (!b.off && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 <= fromY + 0.05 && (!best || b.y1 > best.y1)) best = b; return best; },
+
+  structure(G, d) {
+    const body = new THREE.Mesh(new THREE.BoxGeometry(d.w, d.h, d.d), this.cityMats.body); body.position.set(d.x, d.h / 2, d.z); G.add(body);
+    // flat walkable top with flared eaves
+    const top = new THREE.Mesh(new THREE.BoxGeometry(d.w + 0.2, 0.16, d.d + 0.2), this.topMat); top.position.set(d.x, d.h - 0.08, d.z); G.add(top);
+    const eave = new THREE.Mesh(new THREE.CylinderGeometry(Math.max(d.w, d.d) * 0.78, Math.max(d.w, d.d) * 0.62, 0.35, 4, 1, true), this.eaveMat);
+    eave.rotation.y = Math.PI / 4; eave.scale.set(d.w / Math.max(d.w, d.d), 1, d.d / Math.max(d.w, d.d)); eave.position.set(d.x, d.h - 0.35, d.z); G.add(eave);
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(d.w + 0.24, 0.03, d.d + 0.24), this.trimMat); trim.position.set(d.x, d.h + 0.005, d.z); G.add(trim);
+    this.box({ x0: d.x - d.w / 2, x1: d.x + d.w / 2, y0: 0, y1: d.h, z0: d.z - d.d / 2, z1: d.z + d.d / 2 });
+  },
+
+  city(G, keep, cx, cz, rMax, N = 380) {
+    // instanced towers & pagodas at street level, far below and around
+    const bg = new THREE.BoxGeometry(1, 1, 1); bg.translate(0, 0.5, 0);
+    const inst = new THREE.InstancedMesh(bg, this.cityMats.far, N);
+    const roofG = new THREE.ConeGeometry(0.75, 0.45, 4); roofG.rotateY(Math.PI / 4); roofG.translate(0, 0.225, 0);
+    const roofs = new THREE.InstancedMesh(roofG, this.cityMats.roof, N * 3);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new V3(), p = new V3();
+    let ri = 0, n = 0;
+    for (let tries = 0; n < N && tries < N * 6; tries++) {
+      const a = rand(0, TAU), r = Math.sqrt(rand(0.02, 1)) * rMax;
+      const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+      if (!keep(x, z)) continue;
+      const w = rand(4, 14), d = rand(4, 14);
+      const top = rand(-26, 12) + (r > rMax * 0.5 ? rand(0, 24) : 0);
+      const base = -40;
+      q.setFromAxisAngle(new V3(0, 1, 0), rand(-0.3, 0.3));
+      p.set(x, base, z); s.set(w, top - base, d);
+      m.compose(p, q, s); inst.setMatrixAt(n++, m);
+      // pagoda tiers on some
+      const tiers = chance(0.35) ? randi(2, 4) : 1;
+      let tw = Math.max(w, d) * 1.15, ty = top;
+      for (let k = 0; k < tiers && ri < N * 3; k++) {
+        p.set(x, ty, z); s.set(tw, tw * 0.34, tw); m.compose(p, q, s); roofs.setMatrixAt(ri++, m);
+        ty += tw * 0.2; tw *= 0.74;
+      }
+      if (r > 50 && chance(0.14)) this.fires.push({ x, y: top + 0.3, z, s: rand(3, 6) });
+    }
+    inst.count = n; roofs.count = ri;
+    G.add(inst, roofs);
+    // the burning streets: a glow sheet far below, seen past the parapet
+    const street = new THREE.Mesh(new THREE.PlaneGeometry(rMax * 2.6, rMax * 2.6), Lit.track(new THREE.MeshBasicMaterial({ color: '#ff5a24', transparent: true, opacity: 0.35, fog: true }), 'color'));
+    street.rotation.x = -Math.PI / 2; street.position.set(cx, -38, cz); G.add(street);
+    // fires: flame billboards
+    const fg = new THREE.PlaneGeometry(1, 1); fg.translate(0, 0.5, 0);
+    for (const f of this.fires) { const fm = new THREE.Mesh(fg, this.flameMat); fm.position.set(f.x, f.y - 0.5, f.z); fm.scale.set(f.s * 1.4, f.s * 2.2, 1); G.add(fm); }
   },
 
   skyAndWeather() {
@@ -180,18 +282,19 @@ const World = {
 
   // ── collision ─────────────────────────────────────────────────────────────
   groundAt(x, z, fromY = 1e9) {
-    let best = 0;
-    for (const b of this.boxes) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 <= fromY + 0.05 && b.y1 > best) best = b.y1;
+    let best = this.floorY;
+    for (const b of this.near(z)) if (!b.off && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 <= fromY + 0.05 && b.y1 > best) best = b.y1;
     return best;
   },
+  solidAt(x, y, z) { for (const b of this.near(z)) if (!b.off && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && y > b.y0 && y < b.y1) return true; return false; },
   // move a vertical cylinder {x,y,z,vx,vy,vz,r,h}; returns contact flags
   moveBody(b, dt) {
-    const res = { ground: false, wall: false, wallN: [0, 0], ceil: false };
+    const res = { ground: false, wall: false, wallN: [0, 0], wallBox: null, ceil: false };
     const H = this.HALF;
     // horizontal
     b.x += b.vx * dt; b.z += b.vz * dt;
-    for (const k of this.boxes) {
-      if (b.y + b.h <= k.y0 || b.y >= k.y1 - 0.02) continue;
+    for (const k of this.near(b.z)) {
+      if (k.off || b.y + b.h <= k.y0 || b.y >= k.y1 - 0.02) continue;
       const cx = clamp(b.x, k.x0, k.x1), cz = clamp(b.z, k.z0, k.z1);
       let dx = b.x - cx, dz = b.z - cz; const d = Math.hypot(dx, dz);
       if (d < b.r) {
@@ -201,21 +304,21 @@ const World = {
           b.x += dx * (px + b.r); b.z += dz * (pz + b.r);
         } else { const push = (b.r - d) / d; b.x += dx * push; b.z += dz * push; dx /= d; dz /= d; }
         const vn = b.vx * dx + b.vz * dz; if (vn < 0) { b.vx -= dx * vn; b.vz -= dz * vn; }
-        res.wall = true; res.wallN = [dx, dz];
+        res.wall = true; res.wallN = [dx, dz]; res.wallBox = k;
       }
     }
     // arena edge
-    for (const [ax, sgn] of [['x', 1], ['x', -1], ['z', 1], ['z', -1]]) {
+    if (this.edge) for (const [ax, sgn] of [['x', 1], ['x', -1], ['z', 1], ['z', -1]]) {
       const lim = H - b.r;
-      if (sgn * b[ax] > lim) { b[ax] = sgn * lim; const vk = 'v' + ax; if (sgn * b[vk] > 0) b[vk] = 0; res.wall = true; res.wallN = ax === 'x' ? [-sgn, 0] : [0, -sgn]; }
+      if (sgn * b[ax] > lim) { b[ax] = sgn * lim; const vk = 'v' + ax; if (sgn * b[vk] > 0) b[vk] = 0; res.wall = true; res.wallN = ax === 'x' ? [-sgn, 0] : [0, -sgn]; res.wallBox = null; }
     }
     // vertical
     const prevY = b.y;
     b.y += b.vy * dt;
     const gy = this.groundAt(b.x, b.z, prevY);
     if (b.y <= gy && b.vy <= 0) { b.y = gy; b.vy = 0; res.ground = true; }
-    for (const k of this.boxes) { // head bump
-      if (b.vy > 0 && b.x > k.x0 && b.x < k.x1 && b.z > k.z0 && b.z < k.z1 && prevY + b.h <= k.y0 && b.y + b.h > k.y0) { b.y = k.y0 - b.h; b.vy = 0; res.ceil = true; }
+    for (const k of this.near(b.z)) { // head bump
+      if (!k.off && b.vy > 0 && b.x > k.x0 && b.x < k.x1 && b.z > k.z0 && b.z < k.z1 && prevY + b.h <= k.y0 && b.y + b.h > k.y0) { b.y = k.y0 - b.h; b.vy = 0; res.ceil = true; }
     }
     return res;
   },
@@ -223,12 +326,18 @@ const World = {
   losClear(x1, y1, z1, x2, y2, z2) {
     const n = Math.ceil(Math.hypot(x2 - x1, y2 - y1, z2 - z1) / 0.4);
     for (let i = 1; i < n; i++) {
-      const u = i / n, x = lerp(x1, x2, u), y = lerp(y1, y2, u), z = lerp(z1, z2, u);
-      for (const b of this.boxes) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && y > b.y0 && y < b.y1) return false;
+      const u = i / n;
+      if (this.solidAt(lerp(x1, x2, u), lerp(y1, y2, u), lerp(z1, z2, u))) return false;
     }
     return true;
   },
-  clampInside(x, z, m = 1) { const H = this.HALF - m; return [clamp(x, -H, H), clamp(z, -H, H)]; },
+  // how far along a segment before it enters something solid (0..1) — for the camera
+  rayFrac(x1, y1, z1, x2, y2, z2, step = 0.25) {
+    const n = Math.max(2, Math.ceil(Math.hypot(x2 - x1, y2 - y1, z2 - z1) / step));
+    for (let i = 1; i <= n; i++) { const u = i / n; if (this.solidAt(lerp(x1, x2, u), lerp(y1, y2, u), lerp(z1, z2, u))) return (i - 1) / n; }
+    return 1;
+  },
+  clampInside(x, z, m = 1) { const a = this.area; return [clamp(x, a.x0 + m, a.x1 - m), clamp(z, a.z0 + m, a.z1 - m)]; },
 
   update(dt, intensity) {
     this.time += dt;
@@ -249,7 +358,8 @@ const World = {
     for (const l of this.lanterns) l.rotation.z = Math.sin(this.time * 1.7 + l.position.x) * 0.15 + this.wind * 0.02;
     this.tear.material.opacity = FX.skyTear; this.tear.position.copy(cam);
     // lightning also lights the ground
-    this.fogColor.setRGB(0.16 + this.lightning * 0.25, 0.08 + this.lightning * 0.25, 0.13 + this.lightning * 0.35);
+    this.fogBase.lerp(this.fogBaseTarget, 1 - Math.exp(-0.8 * dt)); this.fogDensity = damp(this.fogDensity, this.fogDensityTarget, 0.8, dt);
+    this.fogColor.setRGB(this.fogBase.r + this.lightning * 0.25, this.fogBase.g + this.lightning * 0.25, this.fogBase.b + this.lightning * 0.35);
     // embers rise from the streets, smoke drifts from the fires
     for (let i = 0; i < 2 + intensity * 3; i++) if (chance(dt * 22)) FX.ember(cam.x + rand(-18, 18), rand(-2, 1), cam.z + rand(-18, 18), { vy: rand(1.2, 3.2), color: chance(0.8) ? COL.ember : COL.gold });
   },
@@ -287,3 +397,4 @@ const World = {
     return new THREE.CanvasTexture(c);
   },
 };
+const NO_BOXES = [];

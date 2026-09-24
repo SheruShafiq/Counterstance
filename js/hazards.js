@@ -58,7 +58,7 @@ const Threats = {
     Sound.rumble({ dur: 1.2 });
   },
   artillery() {
-    const a = rand(0, TAU), fx = Math.cos(a) * 140, fz = Math.sin(a) * 140;
+    const a = rand(0, TAU), fx = Player.x + Math.cos(a) * 140, fz = Player.z + Math.sin(a) * 140;
     FX.glow(fx, 8, fz, 40, COL.ember, 0.7); FX.glow(fx, 8, fz, 14, '#ffffff', 0.4);
     Sound.explosion({ pan: panOf(fx, fz), far: true });
     this.hazards.push({ k: 'artillery', t: 0, T: 0.6, fx, fz, fired: false });
@@ -119,10 +119,10 @@ const Threats = {
       if (p.kind !== 'crescent' && !(p.reflected && p.target && p.target.alive)) {
         const gy = World.groundAt(p.x, p.z, p.y + 0.3);
         let hit = p.y - p.r * 0.5 <= gy && p.vy <= 0;
-        for (const b of World.boxes) if (p.x > b.x0 && p.x < b.x1 && p.z > b.z0 && p.z < b.z1 && p.y > b.y0 && p.y < b.y1 - 0.05) hit = true;
+        if (World.solidAt(p.x, p.y + 0.05, p.z)) hit = true;
         if (hit) { this.impact(p); continue; }
       }
-      if (Math.abs(p.x) > 80 || Math.abs(p.z) > 80 || p.y < -30) { this.kill(p); continue; }
+      if (Math.abs(p.x - P.x) > 80 || Math.abs(p.z - P.z) > 80 || p.y < P.y - 40) { this.kill(p); continue; }
       // player contact
       if (!p.reflected && p.ignoreT <= 0 && P.state !== 'dead') {
         const dxy = Math.hypot(p.x - P.x, p.z - P.z);
@@ -155,7 +155,7 @@ const Threats = {
       if (!b.owner.alive || b.t > b.dur) { b.dead = true; continue; }
       const [px, py, pz] = b.p, [dx, dy, dz] = b.dir;
       let len = 40;
-      for (let s = 0.5; s < 40; s += 0.4) { const x = px + dx * s, y = py + dy * s, z = pz + dz * s; if (y <= World.groundAt(x, z, y + 0.2) || World.boxes.some((k) => x > k.x0 && x < k.x1 && z > k.z0 && z < k.z1 && y < k.y1)) { len = s; break; } }
+      for (let s = 0.5; s < 40; s += 0.4) { const x = px + dx * s, y = py + dy * s, z = pz + dz * s; if (y <= World.groundAt(x, z, y + 0.2) || World.solidAt(x, y, z)) { len = s; break; } }
       // contact: closest approach between the beam and the player's axis
       const hit = segSegClosest(px, py, pz, px + dx * len, py + dy * len, pz + dz * len, P.x, P.y + 0.2, P.z, P.x, P.y + P.hurtH(), P.z);
       b.contact = hit.d < 0.55 && P.state !== 'dead' ? [px + dx * len * hit.s, py + dy * len * hit.s, pz + dz * len * hit.s] : null;

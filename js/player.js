@@ -5,8 +5,17 @@ const PL = {
   RUN: 8.5, ACCEL: 70, DECEL: 80, AIR: 32, TURN: 16,
   GRAV: 30, FALL_MULT: 1.25, MAX_FALL: 32,
   JUMP: 11, DJUMP: 10, WALL_J: 8.5,
-  DASH: 24, DASH_T: 0.15, DASH_KEEP: 10, DASH_IFRAMES: 0.08, DASH_CD: 0.28,
-  SLIDE_T: 0.55, COYOTE: 0.1,
+  DASH: 24, DASH_T: 0.15, DASH_KEEP: 10, DASH_CD: 0.28, SPRINT: 11.5,
+  BACKSTEP: 15, BACKSTEP_T: 0.17,
+  // Every dash opens the dodge window (Ashina's rule, NieR's feel): a blow that
+  // would have landed inside it is read, not taken. The world slows and greys
+  // for a beat, and an attack inside that beat cuts back through whoever swung.
+  DODGE_WIN: 0.16, DODGE_REWARD: 0.9, DODGE_SLOW: 0.3, RIPOSTE_DMG: 34,
+  // The slide keeps and builds momentum: tap for a short one, hold to ride it.
+  // The boost only comes back after a beat on your feet, so it can't be chained into flight.
+  SLIDE_MIN: 0.4, SLIDE_MAX: 1.15, SLIDE_FRIC: 7, SLIDE_START: 11, SLIDE_CAP: 17, SLIDE_BOOST_CD: 0.6, SLIDE_JUMP: 10.5,
+  WALLRUN_MIN: 4.5, WALLRUN_T: 1.5, WALLRUN_SPEED: [9.5, 13], WALL_J_OUT: 7.5,
+  HERO_V: 19, COYOTE: 0.1,
   IAI_LEVELS: [0.25, 0.65, 1.15], IAI_DIST: [0, 4, 7, 10.5], IAI_DMG: [0, 30, 55, 95],
   GATHER_LEVELS: (() => { const a = [0.45]; let inc = 0.65; for (let i = 0; i < 30; i++) { a.push(a[a.length - 1] + inc); inc += 0.18; } return a; })(),
 };
@@ -18,6 +27,8 @@ const ATTACKS = {
   s2: { clip: 'slash2', active: [0.08, 0.16], range: 2.4, half: 72, dmg: 12, lunge: 6, cancel: 0.23, power: 1 },
   s3: { clip: 'slash3', active: [0.16, 0.26], range: 2.8, half: 50, dmg: 24, lunge: 8, cancel: 0.42, power: 1.8 },
   air: { clip: 'airSlash', active: [0.08, 0.17], range: 2.3, half: 80, dmg: 14, lunge: 0, cancel: 0.2, power: 1 },
+  // out of a slide: a rising cut that keeps the slide's speed and lifts them off their feet
+  slideCut: { clip: 'slash2', active: [0.06, 0.16], range: 2.7, half: 75, dmg: 16, lunge: 0, cancel: 0.3, power: 1.3, launch: 8, carry: true },
 };
 
 const Player = {
@@ -25,7 +36,8 @@ const Player = {
   onGround: true, wasGround: true, coyote: 0, airJumps: 1, airDash: 1, dashCD: 0,
   state: 'free', stateT: 0, hp: 100, maxHp: 100,
   parryWin: 0, rust: 0, caught: false, rustFlash: 0,
-  guarding: false, guardShake: 0, iframes: 0, dashIframes: 0,
+  guarding: false, guardShake: 0, iframes: 0, dashIframes: 0, dodgeWin: 0, dodgeCredited: false, dodgeRewardT: 0, riposteTarget: null,
+  sprint: false, slideCD: 0, slideAirAt: -9, wallCD: 0, wallN: null, wallBox: null, wallT: null, wallSpeed: 0, wallRoll: 0, mantle: null, backstep: false,
   attack: null, combo: 0, comboQueued: false, attackDownAt: -1, attackHeld: false,
   iaiT: 0, iaiLevel: 0, iaiPath: null, gatherT: 0, gatherLevel: 0, releaseQueued: false,
   dashDir: [0, 1], jumpCut: false, flipT: 0, runPhase: 0, time: 0, accelLean: 0, prevVy: 0,
@@ -36,7 +48,8 @@ const Player = {
   init(x, z) {
     this.x = x; this.y = 0; this.z = z; this.vx = this.vy = this.vz = 0; this.yaw = Math.PI;
     this.state = 'free'; this.stateT = 0; this.hp = this.maxHp;
-    this.parryWin = 0; this.rust = 0; this.iframes = 0; this.dashIframes = 0;
+    this.parryWin = 0; this.rust = 0; this.iframes = 0; this.dashIframes = 0; this.dodgeWin = 0; this.dodgeRewardT = 0; this.riposteTarget = null;
+    this.sprint = false; this.slideCD = 0; this.wallCD = 0; this.mantle = null; this.onGround = true; this.airJumps = 1; this.airDash = 1;
     this.attack = null; this.combo = 0; this.gatherT = 0; this.gatherLevel = 0; this.releaseQueued = false;
     this.hyperarmor = 0; this.visible = true; this.guarding = false; this.target = null;
     this.anim = new Animator(); this.anim.setProc(procIdle, 0.001);
@@ -55,7 +68,7 @@ const Player = {
   parryActive() { return this.parryWin > 0; },
   heal(n) { if (this.state !== 'dead') this.hp = Math.min(this.maxHp, this.hp + n); },
   get chestY() { return this.y + 1.25; },
-  hurtH() { return this.state === 'slide' ? 0.9 : this.state === 'iaiCharge' ? 1.4 : this.h; },
+  hurtH() { return this.state === 'slide' ? 0.9 : this.state === 'iaiCharge' || this.state === 'heroLand' ? 1.3 : this.h; },
 
   // ═══ real-time half: parry is read every frame, even inside hit-stop ═══════
   realUpdate(dtReal) {
@@ -66,6 +79,7 @@ const Player = {
       this.rust = Math.max(0, this.rust - dtReal);
     }
     this.rustFlash = Math.max(0, this.rustFlash - dtReal * 4);
+    if (Time.hitstop <= 0) this.dodgeRewardT = Math.max(0, this.dodgeRewardT - dtReal);
     if (this.state !== 'dead' && this.state !== 'release' && Input.take('parry', 0.1)) this.tryParry();
     if (this.state === 'gather') this.gatherReal(dtReal);
   },
@@ -73,7 +87,7 @@ const Player = {
   // ═══ simulation half ═══════════════════════════════════════════════════════
   update(dt) {
     this.time += dt; this.stateT += dt;
-    for (const k of ['iframes', 'dashIframes', 'dashCD', 'coyote', 'hyperarmor']) this[k] = Math.max(0, this[k] - dt);
+    for (const k of ['iframes', 'dashIframes', 'dodgeWin', 'dashCD', 'coyote', 'hyperarmor', 'slideCD', 'wallCD']) this[k] = Math.max(0, this[k] - dt);
     this.bladeFlash = Math.max(0, this.bladeFlash - dt * 3);
     this.guardShake = Math.max(0, this.guardShake - dt * 4);
     if (this.state === 'dead') { this.physics(dt, [0, 0]); this.animate(dt); return; }
@@ -85,28 +99,48 @@ const Player = {
     this.pickTarget(mv);
 
     if (Input.take('release', 0.1)) {
-      if (Combat.debt >= RELEASE_MIN_DEBT && (canAct || this.state === 'attack' || (this.state === 'hurt' && this.stateT > 0.15))) this.startGather();
+      if (Combat.debt >= RELEASE_MIN_DEBT && (canAct || this.state === 'attack' || this.state === 'slide' || (this.state === 'hurt' && this.stateT > 0.15))) this.startGather();
       else if (Combat.debt < RELEASE_MIN_DEBT) { HUD.notEnough(); Sound.rust(); }
     }
+    // The dash cancels anything ordinary — a swing mid-cut, a charge, a slide, a
+    // wall-run. Not being hit, a parry's strain or a counter already thrown.
     if (Input.take('dash', 0.1)) {
       if (this.state === 'gather') this.abandonGather('dash');
-      if ((canAct || (this.state === 'attack' && this.attack && this.attack.t > 0.1) || this.state === 'slide' || this.state === 'iaiCharge') && this.dashCD <= 0 && (this.onGround || this.airDash > 0)) this.startDash(mv);
+      const cancels = canAct || this.state === 'attack' || this.state === 'slide' || this.state === 'iaiCharge' || this.state === 'wallrun' || (this.state === 'heroLand' && this.stateT > 0.1) || (this.state === 'dash' && this.stateT > 0.1);
+      if (cancels && this.dashCD <= 0 && (this.onGround || this.airDash > 0 || this.state === 'wallrun')) this.startDash(mv);
+    }
+    // a read dodge leaves a beat to cut back in
+    if (this.dodgeRewardT > 0 && Input.peek('attack', 0.16) && ['free', 'dash', 'slide', 'attack'].includes(this.state)) {
+      const t = this.riposteTarget && this.riposteTarget.alive ? this.riposteTarget : this.target;
+      if (t && Math.hypot(t.x - this.x, t.z - this.z) < 11) { Input.take('attack'); this.startRiposte(t); }
     }
     if (Input.take('attack', 0.16)) {
       this.attackDownAt = this.time;
-      if (canAct || (this.state === 'attack' && this.attack && this.attack.t >= this.attack.def.cancel) || this.state === 'slide') {
+      const atCancel = this.state === 'attack' && this.attack && this.attack.t >= this.attack.def.cancel;
+      if (this.state === 'slide') this.startAttack('slideCut', mv);
+      else if (this.state === 'wallrun') { this.leaveWall(3); this.startAttack('air', mv); }
+      else if (canAct || atCancel || this.state === 'dash') {
         if (!this.onGround && Input.held('slide')) this.startPlunge();
         else if (!this.onGround) this.startAttack('air', mv);
         else this.startAttack(this.state === 'attack' ? (this.combo === 1 ? 's2' : this.combo === 2 ? 's3' : 's1') : 's1', mv);
       } else if (this.state === 'attack') this.comboQueued = true;
     }
     this.attackHeld = Input.held('attack');
+    // slide: pressed on the ground it cancels straight in; pressed in the air it
+    // waits for the landing and turns the fall into speed
+    if (Input.peek('slide', 0.12)) {
+      if (this.onGround && this.canSlideFrom()) { Input.take('slide'); this.startSlide(mv, 0); }
+      else if (!this.onGround && this.state !== 'plunge') { Input.take('slide'); this.slideAirAt = Time.real; }
+    }
 
     switch (this.state) {
       case 'free': this.stateFree(dt, mv); break;
       case 'attack': this.stateAttack(dt, mv); break;
-      case 'dash': this.stateDash(dt); break;
-      case 'slide': this.stateSlide(dt); break;
+      case 'dash': this.stateDash(dt, mv); break;
+      case 'slide': this.stateSlide(dt, mv); break;
+      case 'wallrun': this.stateWallRun(dt, mv); break;
+      case 'mantle': this.stateMantle(dt); break;
+      case 'heroLand': this.stateHeroLand(dt, mv); break;
       case 'hurt': this.physics(dt, [0, 0], 18); if (this.stateT > 0.32) this.state = 'free'; break;
       case 'strain': this.stateStrain(dt); break;
       case 'iaiCharge': this.stateIaiCharge(dt); break;
@@ -117,6 +151,15 @@ const Player = {
     if (this.attackHeld && this.onGround && (this.state === 'attack' || this.state === 'free') && this.attackDownAt >= 0 && this.time - this.attackDownAt > 0.3) this.startIaiCharge();
     if (!this.attackHeld) this.attackDownAt = -1;
     this.animate(dt);
+  },
+  canSlideFrom() {
+    const s = this.state, at = this.attack;
+    if (s === 'free' || s === 'dash' || s === 'iaiCharge') return true;
+    if (s === 'heroLand') return this.stateT > 0.06;
+    if (s === 'iai') return this.stateT > 0.36;
+    // mid-swing, but never inside the frames that cut
+    if (s === 'attack' && at && at.def) return at.t < at.def.active[0] - 0.03 || at.t > at.def.active[1];
+    return false;
   },
 
   worldMove(st) {
@@ -163,14 +206,22 @@ const Player = {
   },
   move(dt) {
     this.prevVy = this.vy;
-    const b = { x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, r: this.r, h: this.h };
+    const b = { x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, r: this.r, h: this.state === 'slide' ? 0.9 : this.h };
     const res = World.moveBody(b, dt);
     this.x = b.x; this.y = b.y; this.z = b.z; this.vx = b.vx; this.vy = b.vy; this.vz = b.vz;
-    this.wasGround = this.onGround; this.onGround = res.ground; this.wall = res.wall ? res.wallN : null;
+    this.wasGround = this.onGround; this.onGround = res.ground; this.wall = res.wall ? res.wallN : null; this.wallBox = res.wall ? res.wallBox : null;
     if (this.onGround) { this.coyote = PL.COYOTE; this.airJumps = 1; this.airDash = 1; this.jumpCut = false; this.flipT = 0; }
     if (this.onGround && !this.wasGround) this.onLand(-this.prevVy);
   },
   onLand(v) {
+    // a slide pressed on the way down (or held through the landing) turns the fall into speed
+    const wantSlide = Input.held('slide') || Time.real - this.slideAirAt < 0.3;
+    if (wantSlide && (this.state === 'free' || this.state === 'dash') && (Math.hypot(this.vx, this.vz) > 2.5 || v > 8)) {
+      this.slideAirAt = -9; this.startSlide(this.worldMove(Input.stick()), Math.min(6, Math.max(0, v - 6) * 0.35));
+      if (v > 12) { FX.dust(this.x, this.y, this.z, 10, { speed: 4 }); Sound.land(true); }
+      return;
+    }
+    if (v > PL.HERO_V && (this.state === 'free' || this.state === 'dash')) { this.startHeroLand(v); return; }
     if (v < 6) return;
     const hard = v > 16;
     FX.dust(this.x, this.y, this.z, hard ? 14 : 6, { speed: 3 });
@@ -181,7 +232,9 @@ const Player = {
   },
 
   stateFree(dt, mv) {
-    const speed = this.guarding ? PL.RUN * 0.45 : PL.RUN;
+    const moving = Math.hypot(mv[0], mv[1]) > 0.3;
+    if (this.sprint && (!Input.held('dash') || !moving || this.guarding)) this.sprint = false;
+    const speed = this.guarding ? PL.RUN * 0.45 : this.sprint && this.onGround ? PL.SPRINT : PL.RUN;
     if (Input.peek('jump', 0.12)) {
       if (this.onGround || this.coyote > 0) { Input.take('jump'); this.jump(PL.JUMP); }
       else if (this.wall) {
@@ -197,14 +250,9 @@ const Player = {
         Sound.flip(); FX.ring(this.x, this.y + 0.1, this.z, 0.1, 1.1, { color: '#fff', life: 0.25, thick: 0.08, ground: true });
       }
     }
-    if (this.onGround && Input.take('slide', 0.1) && Math.hypot(this.vx, this.vz) > 4) {
-      this.state = 'slide'; this.stateT = 0;
-      const s = Math.max(Math.hypot(this.vx, this.vz), 12), L = Math.hypot(this.vx, this.vz) || 1;
-      this.vx = this.vx / L * s; this.vz = this.vz / L * s; this.yaw = Math.atan2(this.vx, this.vz);
-      FX.dust(this.x, this.y, this.z, 6, { dir: [-this.vx / s, -this.vz / s], speed: 3 }); Sound.dash();
-      return;
-    }
     this.physics(dt, mv, PL.DECEL, speed);
+    if (this.tryMantle(mv)) return;
+    if (this.tryWallRun(mv)) return;
     if (this.guarding && this.target) this.yaw += wrapAngle(Math.atan2(this.target.x - this.x, this.target.z - this.z) - this.yaw) * Math.min(1, 10 * dt);
     // wall slide: slow the fall while pressing into a wall
     if (!this.onGround && this.wall && this.vy < 0 && (mv[0] * -this.wall[0] + mv[1] * -this.wall[1]) > 0.3) {
@@ -212,12 +260,125 @@ const Player = {
       if (chance(dt * 40)) FX.spark(this.x - this.wall[0] * 0.35, this.y + 1.2, this.z - this.wall[1] * 0.35, rand(-1, 1), rand(1, 3), rand(-1, 1), { color: COL.gold, life: 0.25 });
     }
     const sp = Math.hypot(this.vx, this.vz);
-    if (this.onGround && sp > 0.8) {
-      const s = clamp01(sp / PL.RUN), A_ = 0.42 * (0.35 + 0.65 * s);
-      const prev = this.runPhase;
-      this.runPhase += (Math.PI * sp / (2 * A_)) * dt * 0.5;
-      if (Math.floor(prev / Math.PI) !== Math.floor(this.runPhase / Math.PI)) { Sound.step(0); if (s > 0.8 && chance(0.4)) FX.dust(this.x, this.y, this.z, 1, { speed: 1, size: [0.12, 0.25] }); }
+    if (this.onGround && sp > 0.8) this.stride(dt, sp);
+    if (this.sprint && this.onGround && chance(dt * 20)) FX.dust(this.x, this.y, this.z, 1, { dir: [-this.vx / (sp || 1), -this.vz / (sp || 1)], speed: 2, size: [0.15, 0.3] });
+  },
+  stride(dt, sp) {
+    const s = clamp01(sp / PL.RUN), A_ = 0.42 * (0.35 + 0.65 * s);
+    const prev = this.runPhase;
+    this.runPhase += (Math.PI * sp / (2 * A_)) * dt * 0.5;
+    if (Math.floor(prev / Math.PI) !== Math.floor(this.runPhase / Math.PI)) { Sound.step(0); if (s > 0.8 && chance(0.4)) FX.dust(this.x, this.y, this.z, 1, { speed: 1, size: [0.12, 0.25] }); }
+  },
+
+  // ── vault & mantle ─────────────────────────────────────────────────────────
+  // Walk into anything waist-high and you're over it; jump at a ledge up to a
+  // storey above your feet and you pull yourself onto it.
+  tryMantle(mv) {
+    const n = this.wall, b = this.wallBox;
+    if (!n || !b || b.ward !== undefined || b.off) return false;
+    if (mv[0] * -n[0] + mv[1] * -n[1] < 0.5) return false;
+    const dh = b.y1 - this.y;
+    const reach = this.onGround ? 1.25 : 2.35;
+    if (dh < 0.35 || dh > reach || (!this.onGround && this.vy > 7)) return false;
+    const tx = this.x - n[0] * 0.6, tz = this.z - n[1] * 0.6;
+    if (World.solidAt(tx, b.y1 + 0.9, tz) || World.solidAt(tx, b.y1 + 1.6, tz)) return false; // no room to stand
+    const exit = Math.max(Math.hypot(this.vx, this.vz), this.sprint ? PL.SPRINT : 5);
+    const T = dh < 1.3 ? 0.2 : 0.3;
+    this.mantle = { x0: this.x, y0: this.y, z0: this.z, x1: tx, y1: b.y1, z1: tz, T, nx: -n[0], nz: -n[1], exit, vault: dh < 1.3 };
+    this.state = 'mantle'; this.stateT = 0; this.vx = this.vy = this.vz = 0; this.yaw = Math.atan2(-n[0], -n[1]);
+    this.anim.play(A.mantle, 0.3 / T);
+    Sound.wallKick(); FX.dust(tx, b.y1, tz, 4, { speed: 1.5 });
+    return true;
+  },
+  stateMantle(dt) {
+    const m = this.mantle, u = clamp01(this.stateT / m.T);
+    // up first, then over: the body lifts before it travels
+    this.y = lerp(m.y0, m.y1, Ease.outCubic(clamp01(u * 1.4)));
+    const h = Ease.inOutSine(clamp01((u - 0.25) / 0.75));
+    this.x = lerp(m.x0, m.x1, h); this.z = lerp(m.z0, m.z1, h);
+    if (u >= 1) {
+      this.state = 'free'; this.onGround = true; this.vy = 0; this.airJumps = 1; this.airDash = 1;
+      this.vx = m.nx * m.exit; this.vz = m.nz * m.exit;
+      if (m.vault && Input.held('slide')) this.startSlide([m.nx, m.nz], 0);
     }
+  },
+
+  // ── wall-run ───────────────────────────────────────────────────────────────
+  // Hit a tall wall at a glancing angle with speed and you run along it. It
+  // gives back your air jump and dash. Jump to kick off; let go of it to drop.
+  tryWallRun(mv) {
+    const n = this.wall, b = this.wallBox;
+    if (this.onGround || !n || !b || b.ward !== undefined || this.wallCD > 0 || this.vy > 8) return false;
+    if (b.y1 < this.y + 1.7) return false; // not tall enough to run on
+    let tx = -n[1], tz = n[0];
+    const along = this.vx * tx + this.vz * tz;
+    if (Math.abs(along) < PL.WALLRUN_MIN || Math.hypot(mv[0], mv[1]) < 0.3) return false;
+    if (along < 0) { tx = -tx; tz = -tz; }
+    this.state = 'wallrun'; this.stateT = 0; this.sprint = false;
+    this.wallN = n; this.wallT = [tx, tz]; this.wallBox = b;
+    this.wallSpeed = clamp(Math.abs(along), PL.WALLRUN_SPEED[0], PL.WALLRUN_SPEED[1]);
+    this.vy = Math.max(this.vy, 3.4);
+    this.airJumps = 1; this.airDash = 1;
+    this.yaw = Math.atan2(tx, tz);
+    const rt = [-Math.cos(this.yaw), Math.sin(this.yaw)];
+    this.wallRoll = d2r(26) * Math.sign(n[0] * rt[0] + n[1] * rt[1]); // lean away from the wall
+    this.anim.setProc(procWallRun, 0.08);
+    Sound.wallKick();
+    return true;
+  },
+  stateWallRun(dt, mv) {
+    const [nx, nz] = this.wallN, [tx, tz] = this.wallT;
+    this.wallSpeed = Math.max(PL.WALLRUN_SPEED[0] * 0.8, this.wallSpeed - 1.5 * dt);
+    this.vx = tx * this.wallSpeed - nx * 1.5; this.vz = tz * this.wallSpeed - nz * 1.5; // lean into it to keep the contact
+    this.vy = this.vy > 0 ? this.vy - PL.GRAV * 0.45 * dt : Math.max(this.vy - PL.GRAV * 0.12 * dt, -2.2);
+    this.move(dt);
+    this.stride(dt, this.wallSpeed);
+    const b = this.wallBox, J = this.J;
+    if (chance(dt * 30)) FX.spark(this.x - nx * 0.35, this.y + 0.2, this.z - nz * 0.35, rand(-1, 1) - tx * 2, rand(0, 2), rand(-1, 1) - tz * 2, { color: COL.gold, life: 0.2 });
+    if (chance(dt * 18)) FX.dust(J.ftR.x - nx * 0.1, J.ftR.y, J.ftR.z - nz * 0.1, 1, { speed: 1, size: [0.1, 0.22] });
+    if (Input.peek('jump', 0.14)) { Input.take('jump'); this.wallJump(); return; }
+    if (this.onGround) { this.state = 'free'; return; }
+    const off = !this.wall || (this.wall[0] * nx + this.wall[1] * nz) < 0.9;
+    if (this.y + 1.1 > b.y1) { this.leaveWall(0); this.vy = Math.max(this.vy, 6.5); return; } // ran out of wall upward: pop over
+    if (off || this.stateT > PL.WALLRUN_T || (mv[0] * nx + mv[1] * nz) > 0.7) this.leaveWall(2);
+  },
+  leaveWall(push) {
+    const [nx, nz] = this.wallN;
+    this.state = 'free'; this.wallCD = 0.35;
+    this.vx = this.wallT[0] * this.wallSpeed + nx * push; this.vz = this.wallT[1] * this.wallSpeed + nz * push;
+  },
+  wallJump() {
+    const [nx, nz] = this.wallN, [tx, tz] = this.wallT, sp = this.wallSpeed * 0.85;
+    this.state = 'free'; this.wallCD = 0.25;
+    this.vx = tx * sp + nx * PL.WALL_J_OUT; this.vz = tz * sp + nz * PL.WALL_J_OUT;
+    this.jump(PL.JUMP * 0.95); this.flipT = 0.0001;
+    this.yaw = Math.atan2(this.vx, this.vz);
+    Sound.wallKick(); Sound.flip();
+    FX.ring(this.x - nx * 0.35, this.y + 1, this.z - nz * 0.35, 0.05, 0.8, { color: '#fff', life: 0.2, thick: 0.1 });
+    FX.dust(this.x - nx * 0.3, this.y + 0.6, this.z - nz * 0.3, 6, { dir: [nx, nz], speed: 2.5 });
+  },
+
+  // ── the superhero landing ─────────────────────────────────────────────────
+  // Come down from high enough and you land on one knee with a fist in the
+  // roof. It knocks back anyone close. Slide or dash out of it early.
+  startHeroLand(v) {
+    this.state = 'heroLand'; this.stateT = 0; this.vx *= 0.1; this.vz *= 0.1; this.sprint = false;
+    this.anim.play(A.heroLand, 1);
+    const Rr = 3.4;
+    for (const e of Enemies.list) if (e.alive && e.state !== 'spawn' && Math.hypot(e.x - this.x, e.z - this.z) < Rr && Math.abs(e.y - this.y) < 1.5) e.takeHit({ dmg: 10, dir: [e.x - this.x, e.z - this.z], power: 1.3, kind: 'landing', launch: 5 });
+    Time.freeze(0.06); Cam.addTrauma(0.5 + Math.min(0.3, (v - PL.HERO_V) * 0.03)); Cam.punchZoom(0.05);
+    FX.ring(this.x, this.y + 0.04, this.z, 0.2, Rr + 0.8, { color: '#fff', life: 0.4, thick: 0.07, ground: true });
+    FX.ring(this.x, this.y + 0.04, this.z, 0.2, Rr * 0.6, { color: COL.gold, life: 0.25, thick: 0.1, ground: true });
+    FX.shockwave(this.x, this.y + 0.3, this.z, 1.1, 1.4);
+    FX.dust(this.x, this.y, this.z, 28, { speed: 7, size: [0.3, 0.8] });
+    for (let i = 0; i < 14; i++) FX.shard(this.x, this.y + 0.05, this.z, rand(-5, 5), rand(3, 7), rand(-5, 5), { size: rand(0.05, 0.12), color: '#3a2a30', life: 0.8 });
+    Sound.land(true); Sound.explosion({ pan: 0, far: false });
+  },
+  stateHeroLand(dt, mv) {
+    this.physics(dt, [0, 0], 40, 0, false);
+    if (this.stateT > 0.32 && Math.hypot(mv[0], mv[1]) > 0.3) { this.state = 'free'; this.anim.setProc(procRun, 0.15); return; }
+    if (Input.peek('jump', 0.12) && this.stateT > 0.15) { Input.take('jump'); this.state = 'free'; this.jump(PL.JUMP); return; }
+    if (this.anim.done) this.state = 'free';
   },
   jump(v) { this.vy = v; this.onGround = false; this.coyote = 0; this.jumpCut = false; Sound.jump(); FX.dust(this.x, this.y, this.z, 5, { speed: 1.5, size: [0.15, 0.35] }); },
 
@@ -227,7 +388,13 @@ const Player = {
     this.state = 'attack'; this.stateT = 0;
     this.attack = { def, key, t: 0, hits: new Set(), swung: false, lungeV: def.lunge };
     this.combo = key === 's1' ? 1 : key === 's2' ? 2 : key === 's3' ? 3 : 0;
-    this.comboQueued = false;
+    this.comboQueued = false; this.sprint = false;
+    if (def.carry) { // keep the slide's line and speed: the cut rides it
+      this.anim.play(A[def.clip], 1.15);
+      Sound.swing({ power: def.power }); this.attack.swung = true;
+      FX.slashLine(this.x, this.y + 0.4, this.z, this.x + this.vx * 0.12, this.y + 2, this.z + this.vz * 0.12, { color: '#fff', width: 0.05, life: 0.18 });
+      return;
+    }
     // aim: the locked target if close, else where you're pushing, else the camera
     const t = this.target;
     if (t && Math.hypot(t.x - this.x, t.z - this.z) < 7.5) {
@@ -247,11 +414,12 @@ const Player = {
       Sound.swing({ power: def.power });
     }
     if (at.t >= def.active[0] && at.t <= def.active[1]) this.hitScan(def, at);
-    if (this.onGround) { const s = Math.hypot(this.vx, this.vz), ns = Math.max(0, s - 55 * dt); if (s > 0) { this.vx *= ns / s; this.vz *= ns / s; } }
+    if (this.onGround) { const s = Math.hypot(this.vx, this.vz), ns = Math.max(0, s - (def.carry ? 16 : 55) * dt); if (s > 0) { this.vx *= ns / s; this.vz *= ns / s; } }
     else { this.vx = approach(this.vx, mv[0] * PL.RUN, 12 * dt); this.vz = approach(this.vz, mv[1] * PL.RUN, 12 * dt); }
     this.gravity(dt, this.onGround ? 1 : 0.55);
     this.move(dt);
     if (this.comboQueued && at.t >= def.cancel && this.combo > 0 && this.combo < 3 && this.onGround) { this.startAttack(this.combo === 1 ? 's2' : 's3', mv); return; }
+    if (at.t > def.active[1] && this.onGround && Input.peek('jump', 0.12)) { Input.take('jump'); this.state = 'free'; this.attack = null; this.jump(PL.JUMP); return; }
     if (at.t >= def.cancel && Math.hypot(mv[0], mv[1]) > 0.3 && !this.comboQueued) { this.state = 'free'; this.attack = null; this.anim.setProc(procRun, 0.12); return; }
     if (this.anim.done) { this.state = 'free'; this.attack = null; this.combo = 0; }
   },
@@ -268,7 +436,7 @@ const Player = {
       if (!e.alive || at.hits.has(e) || e.state === 'spawn') continue;
       if (this.inSector(e, def.range, def.half)) {
         at.hits.add(e);
-        e.takeHit({ dmg: def.dmg, dir: [e.x - this.x, e.z - this.z], power: def.power, kind: 'slash' });
+        e.takeHit({ dmg: def.dmg, dir: [e.x - this.x, e.z - this.z], power: def.power, kind: 'slash', launch: def.launch });
         this.onHitEnemy(e, def.power);
       }
     }
@@ -304,36 +472,111 @@ const Player = {
     }
   },
 
-  // ── dash & slide ───────────────────────────────────────────────────────────
+  // ── dash, dodge & slide ───────────────────────────────────────────────────
+  // Pushing a direction, the dash goes that way; standing still it's a short
+  // step back that keeps you facing the fight. Either one opens the dodge window.
   startDash(mv) {
     let dx = mv[0], dz = mv[1];
-    if (Math.hypot(dx, dz) < 0.2) { dx = Math.sin(this.yaw); dz = Math.cos(this.yaw); }
+    const back = Math.hypot(dx, dz) < 0.2 && this.onGround && this.state !== 'wallrun';
+    if (this.state === 'wallrun' && Math.hypot(dx, dz) < 0.2) { dx = this.wallT[0] + this.wallN[0] * 0.6; dz = this.wallT[1] + this.wallN[1] * 0.6; }
+    else if (Math.hypot(dx, dz) < 0.2) { dx = Math.sin(this.yaw); dz = Math.cos(this.yaw); }
+    if (back) { dx = -dx; dz = -dz; }
     const L = Math.hypot(dx, dz); dx /= L; dz /= L;
-    this.yaw = Math.atan2(dx, dz); this.dashDir = [dx, dz];
-    this.state = 'dash'; this.stateT = 0;
-    this.vx = dx * PL.DASH; this.vz = dz * PL.DASH; this.vy = 0;
-    this.dashIframes = PL.DASH_IFRAMES; this.dashCD = PL.DASH_CD;
+    if (!back) this.yaw = Math.atan2(dx, dz);
+    this.dashDir = [dx, dz]; this.backstep = back;
+    if (this.state === 'wallrun') this.wallCD = 0.35;
+    this.state = 'dash'; this.stateT = 0; this.sprint = false;
+    const sp = back ? PL.BACKSTEP : PL.DASH;
+    this.vx = dx * sp; this.vz = dz * sp; this.vy = 0;
+    this.dodgeWin = PL.DODGE_WIN; this.dodgeCredited = false; this.dashCD = PL.DASH_CD;
     if (!this.onGround) this.airDash--;
     this.attack = null;
-    this.anim.setProc(PROC_DASH, 0.04);
+    this.anim.setProc(back ? PROC_BACKSTEP : PROC_DASH, 0.04);
     Sound.dash();
     FX.dust(this.x, this.y, this.z, 5, { dir: [-dx, -dz], speed: 3 });
     FX.ring(this.x, this.y + 1, this.z, 0.1, 1.2, { color: '#cdefff', life: 0.18, thick: 0.08 });
+    Combat.onDodgeOpened(); // a blow that landed a hair before the press is still read
   },
-  stateDash(dt) {
+  stateDash(dt, mv) {
     this.vy = 0; this.move(dt);
-    if (Math.floor(this.stateT / 0.022) !== Math.floor((this.stateT - dt) / 0.022)) FX.ghost(this, Combat.tier >= 2 ? tierColor(Combat.tier) : '#aae6ff', 0.2, 0.2);
-    if (Input.peek('jump', 0.1) && this.onGround) { Input.take('jump'); this.state = 'free'; this.vx = this.dashDir[0] * 13; this.vz = this.dashDir[1] * 13; this.jump(PL.JUMP * 0.92); return; }
-    if (this.stateT >= PL.DASH_T) { this.state = 'free'; this.vx = this.dashDir[0] * PL.DASH_KEEP; this.vz = this.dashDir[1] * PL.DASH_KEEP; }
+    if (Math.floor(this.stateT / 0.022) !== Math.floor((this.stateT - dt) / 0.022)) FX.ghost(this, this.dodgeRewardT > 0 ? '#ffffff' : Combat.tier >= 2 ? tierColor(Combat.tier) : '#aae6ff', 0.2, 0.2);
+    if (Input.peek('jump', 0.1) && (this.onGround || this.coyote > 0)) { Input.take('jump'); this.state = 'free'; const k = this.backstep ? 6 : 13; this.vx = this.dashDir[0] * k; this.vz = this.dashDir[1] * k; this.jump(PL.JUMP * 0.92); return; }
+    if (!this.onGround && this.tryWallRun(mv)) return;
+    if (this.stateT >= (this.backstep ? PL.BACKSTEP_T : PL.DASH_T)) {
+      this.state = 'free';
+      const k = this.backstep ? 2 : PL.DASH_KEEP; this.vx = this.dashDir[0] * k; this.vz = this.dashDir[1] * k;
+      // keep holding it and the dash opens into a sprint
+      if (!this.backstep && this.onGround && Input.held('dash')) { this.sprint = true; this.vx = this.dashDir[0] * PL.SPRINT; this.vz = this.dashDir[1] * PL.SPRINT; }
+    }
   },
-  stateSlide(dt) {
-    const s = Math.hypot(this.vx, this.vz), ns = Math.max(0, s - 12 * dt); if (s > 0) { this.vx *= ns / s; this.vz *= ns / s; }
+  // A blow that would have landed inside the dodge window. The world gives you
+  // a moment back: it slows and drains of colour, and an attack inside that
+  // moment is a counter. It is worth less than a parry on purpose — no streak,
+  // no debt — because the parry is the game and the dodge is the way out.
+  onPerfectDodge(s) {
+    this.dodgeCredited = true;
+    this.dodgeRewardT = PL.DODGE_REWARD;
+    const src = s.src && s.src.alive && s.src !== this ? s.src : null;
+    this.riposteTarget = src || this.target;
+    Time.slowmo(PL.DODGE_SLOW, 0.45, 0.4);
+    for (let i = 0; i < 3; i++) FX.ghost(this, '#e8f6ff', 0.55 - i * 0.12, 0.35 + i * 0.1);
+    FX.ring(this.x, this.y + 1, this.z, 0.2, 2.2, { color: '#e8f6ff', life: 0.3, thick: 0.05 });
+    FX.text(this.x, this.y + 2.3, this.z, 'READ', { size: 20, color: '#e8f6ff', life: 0.9, pop: 1.6 });
+    Cam.punchZoom(-0.04);
+    Sound.dodgeRead();
+    Game.onPerfectDodge();
+  },
+  // The counter a dodge buys: a draw-cut straight through whoever swung.
+  startRiposte(t) {
+    this.dodgeRewardT = 0;
+    this.faceTo(t.x, t.z);
+    const dx = Math.sin(this.yaw), dz = Math.cos(this.yaw);
+    let d = Math.hypot(t.x - this.x, t.z - this.z) + 1.8;
+    const [ex, ez] = World.clampInside(this.x + dx * d, this.z + dz * d, 0.6);
+    d = Math.max(1.5, Math.hypot(ex - this.x, ez - this.z));
+    this.launchCut(2, d, PL.RIPOSTE_DMG, true);
+  },
+  startSlide(mv, bonus) {
+    let sp = Math.hypot(this.vx, this.vz), dx, dz;
+    if (sp > 2) { dx = this.vx / sp; dz = this.vz / sp; }
+    else if (Math.hypot(mv[0], mv[1]) > 0.2) { const L = Math.hypot(mv[0], mv[1]); dx = mv[0] / L; dz = mv[1] / L; }
+    else { dx = Math.sin(this.yaw); dz = Math.cos(this.yaw); }
+    sp = this.slideCD <= 0 ? Math.min(PL.SLIDE_CAP, Math.max(sp + 2.5, PL.SLIDE_START) + bonus) : Math.min(PL.SLIDE_CAP, Math.max(sp, 7) + bonus * 0.5);
+    this.state = 'slide'; this.stateT = 0; this.attack = null; this.sprint = false; this.combo = 0;
+    this.vx = dx * sp; this.vz = dz * sp; this.yaw = Math.atan2(dx, dz);
+    this.anim.setProc(PROC_SLIDE, 0.06);
+    FX.dust(this.x, this.y, this.z, 6, { dir: [-dx, -dz], speed: 3 }); Sound.dash();
+  },
+  stateSlide(dt, mv) {
+    let s = Math.hypot(this.vx, this.vz);
+    const ns = Math.max(0, s - PL.SLIDE_FRIC * dt);
+    if (s > 0) { this.vx *= ns / s; this.vz *= ns / s; s = ns; }
+    // a little steer, like leaning on a board
+    if (Math.hypot(mv[0], mv[1]) > 0.3 && s > 1) {
+      const cur = Math.atan2(this.vx, this.vz), want = Math.atan2(mv[0], mv[1]);
+      const a = cur + clamp(wrapAngle(want - cur), -1.3 * dt, 1.3 * dt);
+      this.vx = Math.sin(a) * s; this.vz = Math.cos(a) * s; this.yaw = a;
+    }
     this.gravity(dt); this.move(dt);
     if (chance(dt * 50)) { const b = toBackPoint(this); FX.spark(b[0], this.y + 0.05, b[1], rand(-2, 2), rand(1, 3), rand(-2, 2), { color: COL.gold, life: 0.25 }); }
     if (chance(dt * 25)) FX.dust(this.x, this.y, this.z, 1, { speed: 1.5, size: [0.15, 0.3] });
-    if (Input.peek('jump', 0.12)) { Input.take('jump'); this.state = 'free'; const L = s || 1; this.vx = this.vx / L * 14; this.vz = this.vz / L * 14; this.jump(10); return; }
-    if (this.stateT > PL.SLIDE_T || s < 2.5 || !this.onGround) this.state = 'free';
+    // slide-jump: the long jump — it keeps (and adds to) everything the slide had
+    if (Input.peek('jump', 0.12)) {
+      Input.take('jump'); this.endSlide();
+      const L = s || 1, k = Math.min(16, Math.max(s * 1.08, 9)); this.vx = this.vx / L * k; this.vz = this.vz / L * k;
+      this.jump(PL.SLIDE_JUMP); Sound.flip();
+      return;
+    }
+    if (!this.onGround) { this.endSlide(); return; } // off an edge: the momentum goes with you
+    const low = World.solidAt(this.x, this.y + 1.4, this.z) || World.solidAt(this.x + this.vx * 0.08, this.y + 1.4, this.z + this.vz * 0.08);
+    if (low) { // under something: keep going until there's room to stand
+      if (s < 4.5) { const L = s || 1; this.vx = this.vx / L * 4.5; this.vz = this.vz / L * 4.5; }
+      return;
+    }
+    const letGo = this.stateT > PL.SLIDE_MIN && !Input.held('slide');
+    if (letGo || s < 3.5 || this.stateT > PL.SLIDE_MAX) this.endSlide();
   },
+  endSlide() { this.state = 'free'; this.slideCD = PL.SLIDE_BOOST_CD; },
 
   // ── the charged draw-cut ───────────────────────────────────────────────────
   startIaiCharge() { this.state = 'iaiCharge'; this.stateT = 0; this.iaiT = 0; this.iaiLevel = 0; this.attack = null; this.attackDownAt = -1; this.anim.setProc(procIai, 0.1); },
@@ -351,10 +594,10 @@ const Player = {
     if (chance(dt * 30 * (this.iaiLevel + 1))) { const a = rand(0, TAU), rr = rand(1, 2); FX.spark(this.x + Math.cos(a) * rr, this.y + rand(0.3, 1.8), this.z + Math.sin(a) * rr, -Math.cos(a) * rr * 4, 0, -Math.sin(a) * rr * 4, { color: this.iaiLevel >= 3 ? COL.gold : '#bdf', life: 0.2, grav: 0 }); }
     if (!this.attackHeld) { if (this.iaiLevel >= 1) this.releaseIai(); else { this.state = 'free'; this.anim.setProc(procIdle, 0.12); } }
   },
-  releaseIai() {
-    const L = this.iaiLevel, d = PL.IAI_DIST[L];
+  releaseIai() { const L = this.iaiLevel; this.launchCut(L, PL.IAI_DIST[L], PL.IAI_DMG[L], false); },
+  launchCut(L, d, dmg, riposte) {
     const dx = Math.sin(this.yaw), dz = Math.cos(this.yaw);
-    this.iaiPath = { x0: this.x, z0: this.z, L, done: false, victims: [], dx, dz };
+    this.iaiPath = { x0: this.x, z0: this.z, L, done: false, victims: [], dx, dz, dmg, riposte };
     this.state = 'iai'; this.stateT = 0;
     this.vx = dx * d / 0.1; this.vz = dz * d / 0.1; this.vy = 0;
     this.dashIframes = 0.12;
@@ -384,7 +627,8 @@ const Player = {
           for (const e of p.victims) {
             const cx = e.x, cy = e.y + 1.1 * e.scale, cz = e.z, a = rand(-0.6, 0.6), rr = 1.2;
             FX.slashLine(cx - p.dz * rr, cy - a, cz + p.dx * rr, cx + p.dz * rr, cy + a, cz - p.dx * rr, { color: '#fff', width: 0.07, life: 0.3 });
-            e.takeHit({ dmg: PL.IAI_DMG[p.L], dir: [p.dx, p.dz], power: 1 + p.L * 0.5, kind: 'iai' });
+            e.takeHit({ dmg: p.dmg, dir: [p.dx, p.dz], power: 1 + p.L * 0.5, kind: 'iai' });
+            if (p.riposte && e.alive && e.state !== 'broken') { e.posture += 2; if (e.posture >= e.postureMax) e.breakPosture(); }
           }
         }
       }
@@ -401,6 +645,7 @@ const Player = {
     if (this.parryWin > 0 && !this.caught) { this.parryWin = 0; this.rust = PARRY_RUST; this.rustFlash = 1; Sound.rust(); return; }
     this.parryWin = PARRY_WINDOW; this.caught = false;
     if (this.state === 'attack' || this.state === 'iaiCharge' || this.state === 'slide') { this.state = 'free'; this.attack = null; this.anim.setProc(procIdle, 0.05); }
+    this.sprint = false;
     if (this.state === 'free' || this.state === 'hurt') this.anim.playOverlay(A.whiff);
     Combat.onParryOpened();
   },
@@ -472,7 +717,7 @@ const Player = {
   },
   takeHit(s) {
     if (this.state === 'gather') this.breakGather();
-    this.hp -= s.dmg;
+    this.hp -= Settings.get('oneHit') ? this.hp : s.dmg;
     Combat.breakStreak();
     if (this.hyperarmor > 0) { FX.glow(this.x, this.y + 1, this.z, 0.8, COL.red, 0.2); if (this.hp <= 0) this.die(); return; }
     this.iframes = 0.35;
@@ -557,8 +802,9 @@ const Player = {
       let proc = null;
       if (this.state === 'gather') proc = procGather;
       else if (this.state === 'iaiCharge') proc = procIai;
-      else if (this.state === 'dash' || this.state === 'dead') proc = null;
+      else if (this.state === 'dash' || this.state === 'dead' || this.state === 'mantle' || this.state === 'heroLand') proc = null;
       else if (this.state === 'slide') proc = PROC_SLIDE;
+      else if (this.state === 'wallrun') proc = procWallRun;
       else if (!this.onGround) proc = procAir;
       else if (Math.hypot(this.vx, this.vz) > 0.8 && this.state === 'free') proc = procRun;
       else proc = procIdle;

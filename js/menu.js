@@ -1,0 +1,211 @@
+// ─── Counterstance 3D · menus: title, pause, death, victory, options ────────
+// Every overlay is driven the same way by mouse, keyboard or pad: up/down
+// moves between entries, Enter / A selects, Esc / B goes back. The options
+// overlay opens over whichever menu asked for it and returns there.
+'use strict';
+
+const $ = (id) => document.getElementById(id);
+
+const Menu = {
+  cur: null, back: null, ready: false, capturing: null, swallowUntil: 0,
+  OVERLAYS: ['title', 'pause', 'dead', 'victory', 'options'],
+
+  init() {
+    const on = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', (e) => { e.stopPropagation(); if (performance.now() < this.swallowUntil) return; Sound.ui(); fn(); }); };
+    on('m-continue', () => Game.startStory(store.get('night1_cp', 0)));
+    on('m-story', () => { store.set('night1_cp', 0); Game.startStory(0); });
+    on('m-arcade', () => Game.start(1));
+    on('m-controls', () => this.options('controls'));
+    on('m-settings', () => this.options('settings'));
+    on('p-resume', () => Game.resume());
+    on('p-restart', () => (Game.mode === 'story' ? Game.retry() : Game.start(Game.wave)));
+    on('p-options', () => this.options('controls'));
+    on('p-quit', () => Game.toTitle());
+    on('d-retry', () => Game.retry());
+    on('d-top', () => (Game.mode === 'story' ? Game.toTitle() : Game.start(1)));
+    on('v-title', () => Game.toTitle());
+    on('v-arcade', () => Game.start(1));
+    on('opt-back', () => this.goBack());
+    on('tab-controls', () => this.tab('controls'));
+    on('tab-settings', () => this.tab('settings'));
+    on('bind-reset', () => { Input.resetBinds(); this.renderBinds(); this.msg('Every binding is back to its default.'); });
+    // hovering an entry selects it, so the keyboard picks up where the mouse left off
+    document.addEventListener('mouseover', (e) => { const el = e.target.closest && e.target.closest('.mi, .bind:not(.fixed)'); if (el && this.cur && !this.capturing) el.focus({ preventScroll: true }); });
+    window.addEventListener('contextmenu', (e) => { if (this.cur === 'options') e.preventDefault(); });
+    // the selection is drawn from a class, so it shows even when the window itself isn't focused
+    document.addEventListener('focusin', (e) => { for (const el of document.querySelectorAll('.focus')) el.classList.remove('focus'); if (this.cur && e.target.closest && e.target.closest('.overlay')) e.target.classList.add('focus'); });
+    this.initSettings();
+    this.renderBinds();
+    this.open('title');
+  },
+  setReady() {
+    this.ready = true;
+    for (const b of document.querySelectorAll('#title .mi')) b.disabled = false;
+    this.refreshTitle();
+    if (this.cur === 'title') this.focusFirst();
+  },
+  refreshTitle() {
+    const cp = store.get('night1_cp', 0), done = store.get('night1_done', false), room = NIGHT_ONE.rooms[cp - 1];
+    $('m-continue').hidden = !(cp > 0);
+    $('m-continue-s').textContent = cp > 0 ? `Night One · after ${room ? titleCase(room.name) : 'the last room'}` : '';
+    $('m-story').querySelector('.mi-k').textContent = cp > 0 ? 'New night' : 'Night One';
+    $('m-story-s').textContent = `${NIGHT_ONE.name} — five rooms and a duel${done ? ' · answered' : ''}`;
+    $('m-arcade-s').textContent = `Endless waves on one rooftop${Game.bestWave ? ` · best wave ${Game.bestWave}` : ''}`;
+  },
+
+  // ── overlays ───────────────────────────────────────────────────────────────
+  open(id) {
+    for (const o of this.OVERLAYS) $(o).hidden = o !== id;
+    this.cur = id;
+    Input.ui = (code) => this.onUi(code);
+    if (id === 'title') this.refreshTitle();
+    if (id === 'pause') {
+      const story = Game.mode === 'story';
+      $('p-restart-k').textContent = story ? 'Restart from checkpoint' : `Restart wave ${Game.wave}`;
+      $('p-restart-s').textContent = story ? (Level.checkpoint > 0 ? `After ${titleCase(NIGHT_ONE.rooms[Level.checkpoint - 1].name)}` : 'The start of the night') : '';
+    }
+    requestAnimationFrame(() => this.focusFirst());
+  },
+  close() {
+    for (const o of this.OVERLAYS) $(o).hidden = true;
+    this.cur = null; this.cancelCapture(); Input.ui = null;
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  },
+  options(tab) { this.back = this.cur; this.open('options'); this.tab(tab); },
+  goBack() {
+    if (this.cur === 'options') { this.cancelCapture(); this.open(this.back || 'title'); return; }
+    if (this.cur === 'pause') { Game.resume(); return; }
+  },
+  tab(which) {
+    const c = which === 'controls';
+    $('tab-controls').setAttribute('aria-selected', c); $('tab-settings').setAttribute('aria-selected', !c);
+    $('pane-controls').hidden = !c; $('pane-settings').hidden = c;
+    requestAnimationFrame(() => { const first = this.items()[1]; if (first) first.focus({ preventScroll: true }); });
+  },
+  showDead() {
+    const story = Game.mode === 'story';
+    $('d-h').textContent = story ? (Level.fight ? `You fell in ${titleCase(NIGHT_ONE.rooms[Level.fight.i].name)}.` : 'You fell between rooms.') : `You fell on wave ${Game.wave}.`;
+    $('d-streak').textContent = Combat.best; $('d-wall').textContent = Combat.stats.bestWall; $('d-rel').textContent = Combat.stats.releases;
+    $('d-best').textContent = `Best streak ever: ${Game.bestStreak}${Game.bestWave ? ` · furthest wave: ${Game.bestWave}` : ''}`;
+    $('d-retry-k').textContent = story ? 'Retry' : `Retry wave ${Game.wave}`;
+    $('d-retry-s').textContent = story ? (Level.checkpoint > 0 ? `From after ${titleCase(NIGHT_ONE.rooms[Level.checkpoint - 1].name)}` : 'From the start of the night') : '';
+    $('d-top-k').textContent = story ? 'Quit to title' : 'From the top';
+    this.open('dead');
+  },
+  showVictory() {
+    const t = Math.round(Game.runT), m = Math.floor(t / 60);
+    $('v-time').textContent = `${m}:${String(t % 60).padStart(2, '0')}`;
+    $('v-streak').textContent = Combat.best; $('v-wall').textContent = Combat.stats.bestWall; $('v-rel').textContent = Combat.stats.releases;
+    this.open('victory');
+  },
+
+  // ── navigation ─────────────────────────────────────────────────────────────
+  items() {
+    const root = $(this.cur); if (!root) return [];
+    return [...root.querySelectorAll('.mi, .tabs button, .bind:not(.fixed), #bind-reset, #opt-back, input')].filter((el) => !el.disabled && el.offsetParent !== null);
+  },
+  focusFirst() { const it = this.items(); if (it.length) it[0].focus({ preventScroll: true }); },
+  move(d) {
+    const it = this.items(); if (!it.length) return;
+    let i = it.indexOf(document.activeElement);
+    // in the bindings table, up/down stays in the column you're in
+    const a = document.activeElement;
+    if (a && a.classList.contains('bind')) {
+      const col = a.dataset.dev, rows = it.filter((el) => el.classList.contains('bind') && el.dataset.dev === col);
+      const j = rows.indexOf(a) + d;
+      if (j >= 0 && j < rows.length) { rows[j].focus(); rows[j].scrollIntoView({ block: 'nearest' }); return; }
+    }
+    i = i < 0 ? 0 : clamp(i + d, 0, it.length - 1);
+    it[i].focus(); it[i].scrollIntoView({ block: 'nearest' });
+  },
+  side(d) {
+    const a = document.activeElement;
+    if (!a) return false;
+    if (a.type === 'range') { if (Input.lastDevice === 'pad') { a.value = +a.value + d * +a.step; a.dispatchEvent(new Event('input')); } return Input.lastDevice === 'pad'; }
+    if (a.getAttribute('role') === 'tab') { this.tab(d > 0 ? 'settings' : 'controls'); return true; }
+    if (a.classList.contains('bind')) {
+      const row = a.closest('tr'), other = row && row.querySelector(`.bind:not(.fixed)[data-dev="${a.dataset.dev === 'kb' ? 'pad' : 'kb'}"]`);
+      if (other) other.focus();
+      return true;
+    }
+    return false;
+  },
+  onUi(code) {
+    if (!this.ready && this.cur === 'title') return false;
+    if (this.capturing) { if (code === 'pad:9') { this.cancelCapture(); this.msg('Cancelled.'); } return true; }
+    const up = code === 'ArrowUp' || code === 'pad:12', down = code === 'ArrowDown' || code === 'pad:13';
+    const left = code === 'ArrowLeft' || code === 'pad:14', right = code === 'ArrowRight' || code === 'pad:15';
+    if (up || down) { this.move(up ? -1 : 1); return true; }
+    if (left || right) return this.side(left ? -1 : 1);
+    if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space' || code === 'pad:0') {
+      const a = document.activeElement;
+      if (!a || !$(this.cur).contains(a)) { this.focusFirst(); return true; }
+      if (a.type === 'checkbox') { a.checked = !a.checked; a.dispatchEvent(new Event('change')); return true; }
+      if (a.type === 'range') return false;
+      a.click(); return true;
+    }
+    if (code === 'Escape' || code === 'pad:1') { this.goBack(); return true; }
+    if (code === 'pad:9' && this.cur === 'pause') { Game.resume(); return true; }
+    return false;
+  },
+
+  // ── controls ───────────────────────────────────────────────────────────────
+  renderBinds() {
+    const body = $('binds-body'); body.textContent = '';
+    let grp = null;
+    for (const [a, label, g] of ACTIONS) {
+      if (g !== grp) { grp = g; const tr = document.createElement('tr'); tr.className = 'grp'; tr.innerHTML = `<td colspan="3">${g}</td>`; body.appendChild(tr); }
+      const tr = document.createElement('tr');
+      const name = document.createElement('td'); name.textContent = label; tr.appendChild(name);
+      for (const dev of ['kb', 'pad']) {
+        const td = document.createElement('td'), b = document.createElement('button');
+        b.type = 'button'; b.className = 'bind'; b.dataset.action = a; b.dataset.dev = dev;
+        const fixed = dev === 'pad' && ['fwd', 'back', 'left', 'right', 'camL', 'camR'].includes(a);
+        if (fixed) { b.classList.add('fixed'); b.textContent = ['camL', 'camR'].includes(a) ? 'Right stick' : 'Left stick'; b.tabIndex = -1; }
+        else { b.textContent = Input.label(a, dev); b.setAttribute('aria-label', `${label}, ${dev === 'kb' ? 'keyboard' : 'gamepad'}: ${b.textContent}. Select to change.`); b.addEventListener('click', (e) => { e.stopPropagation(); if (performance.now() < this.swallowUntil) return; this.startCapture(b); }); }
+        td.appendChild(b); tr.appendChild(td);
+      }
+      body.appendChild(tr);
+    }
+  },
+  msg(t, warn = false) { const m = $('bind-msg'); m.textContent = t; m.classList.toggle('warn', warn); },
+  startCapture(btn) {
+    this.cancelCapture();
+    const a = btn.dataset.action, dev = btn.dataset.dev, label = ACTIONS.find((q) => q[0] === a)[1];
+    this.capturing = btn; btn.classList.add('wait'); btn.textContent = dev === 'kb' ? 'Press a key…' : 'Press a button…';
+    this.msg(dev === 'kb' ? `${label}: press a key or mouse button. Esc cancels.` : `${label}: press a pad button. Esc or the Menu button cancels.`);
+    const arm = () => {
+      Input.capture = (code) => {
+        const isPad = typeof code === 'number';
+        if (code === 'Escape' || code === PAD_BACK && dev === 'kb') { this.cancelCapture(); this.msg('Cancelled.'); return; }
+        if ((dev === 'kb') === isPad) { arm(); return; } // wrong device: keep waiting
+        if (typeof code === 'string' && code.startsWith('Mouse')) this.swallowUntil = performance.now() + 250;
+        const swapped = Input.bind(dev, a, code);
+        this.capturing = null; this.renderBinds();
+        const again = document.querySelector(`.bind[data-action="${a}"][data-dev="${dev}"]`); if (again) again.focus();
+        this.msg(swapped ? `${label} is now ${Input.label(a, dev)}. ${ACTIONS.find((q) => q[0] === swapped)[1]} took its old binding (${Input.label(swapped, dev)}).` : `${label} is now ${Input.label(a, dev)}.`, !!swapped);
+        Sound.ui();
+      };
+    };
+    arm();
+  },
+  cancelCapture() {
+    Input.capture = null;
+    if (this.capturing) { const b = this.capturing; this.capturing = null; b.classList.remove('wait'); b.textContent = Input.label(b.dataset.action, b.dataset.dev); }
+  },
+
+  // ── settings ───────────────────────────────────────────────────────────────
+  initSettings() {
+    const range = (id, key, fmt, apply) => {
+      const el = $('s-' + id), o = $('o-' + id);
+      el.value = Settings.get(key); o.textContent = fmt(+el.value);
+      el.addEventListener('input', () => { const v = +el.value; o.textContent = fmt(v); if (apply) apply(v); else Settings.set(key, v); });
+    };
+    const check = (id, key) => { const el = $('s-' + id); el.checked = !!Settings.get(key); el.addEventListener('change', () => Settings.set(key, el.checked)); };
+    range('sens', 'sens', (v) => `×${v.toFixed(2)}`);
+    range('vol', 'volume', (v) => `${Math.round(v * 100)}%`, (v) => Sound.setVolume(v));
+    range('shake', 'shake', (v) => `${Math.round(v * 100)}%`);
+    check('inv', 'invertY'); check('one', 'oneHit');
+  },
+};
+function titleCase(s) { return s.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()); }

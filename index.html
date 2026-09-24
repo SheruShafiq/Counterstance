@@ -45,27 +45,59 @@
   .title-grid { width: min(1100px, 100%); grid-template-columns: 1fr; align-items: center; gap: clamp(20px, 4vw, 56px); }
   @media (min-width: 900px) { .title-grid { grid-template-columns: 1.05fr 1fr; } }
   .t-left, .t-right { display: grid; gap: 20px; align-content: center; }
-  .keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; margin: 0; font-size: 12px; color: var(--paper-dim); }
-  .keys div { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid rgba(244, 239, 228, 0.1); padding-block: 7px; }
-  .keys dt { color: var(--paper); }
-  .keys dt i { font-style: normal; color: var(--paper-dim); font-size: 11px; margin-left: 4px; }
-  .keys dd { margin: 0; white-space: nowrap; display: flex; gap: 4px; align-items: center; }
-  @media (max-width: 520px) { .keys { grid-template-columns: 1fr; } }
   kbd { font: 600 11px/1 var(--mono); color: var(--ink); background: var(--paper); padding: 3px 6px; border-radius: 2px; }
   .start { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
   button { font: 600 14px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink); background: var(--paper); border: 0; border-radius: 2px; padding: 14px 20px; cursor: pointer; transition: transform 0.08s ease, background 0.15s ease; }
   button:hover { background: #fff; transform: translateY(-1px); }
   button:active { transform: translateY(1px); }
-  button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+  button:focus-visible, button.focus { outline: 2px solid var(--gold); outline-offset: 3px; }
   button:disabled { opacity: 0.5; cursor: progress; }
   button.ghost { background: transparent; color: var(--paper); box-shadow: inset 0 0 0 1px rgba(244, 239, 228, 0.4); }
   .hint { font-size: 12px; color: var(--paper-dim); letter-spacing: 0.06em; }
+  /* the main menu: one column of large entries, the selected one marked in red */
+  .menu { display: grid; gap: 2px; max-width: 460px; }
+  .mi { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 1fr; gap: 3px; padding: 11px 14px 11px 18px; cursor: pointer; border-left: 3px solid transparent; transition: background 0.12s ease, border-color 0.12s ease; }
+  .mi[hidden] { display: none; }
+  .mi .mi-k { font: 800 clamp(22px, 2.6vw, 28px)/1.05 var(--serif); color: var(--paper); }
+  .mi .mi-s { font: 400 12px/1.3 var(--mono); color: var(--paper-dim); letter-spacing: 0.04em; }
+  .mi:hover, .mi:focus, .mi.focus { background: rgba(244, 239, 228, 0.07); border-left-color: var(--red); outline: none; }
+  .mi:focus .mi-k, .mi.focus .mi-k { color: #fff; }
+  .mi:disabled { opacity: 0.45; cursor: progress; }
+  .menu.small .mi .mi-k { font-size: 20px; }
   .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
   .stat { display: grid; gap: 4px; }
   .stat .v { font: 400 44px/1 var(--num); color: var(--paper); font-variant-numeric: tabular-nums; }
   .stat .l { font-size: 11px; letter-spacing: 0.2em; color: var(--paper-dim); text-transform: uppercase; }
-  .dead h2 { margin: 0; font: 800 clamp(40px, 7vw, 76px)/1 var(--serif); color: var(--paper); }
+  .dead h2 { margin: 0; font: 800 clamp(40px, 7vw, 76px)/1 var(--serif); color: var(--paper); text-wrap: balance; }
   .dead .sub { margin: 0; font: 600 18px/1.4 var(--serif); color: var(--paper-dim); }
+  /* controls & settings */
+  #options { background: rgba(7, 6, 10, 0.9); }
+  .opt-panel { width: min(820px, 100%); gap: 16px; }
+  .opt-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .tabs { display: flex; gap: 4px; }
+  .tabs button { background: transparent; color: var(--paper-dim); padding: 10px 14px; box-shadow: inset 0 -2px 0 rgba(244, 239, 228, 0.15); }
+  .tabs button[aria-selected="true"] { color: var(--paper); box-shadow: inset 0 -2px 0 var(--red); }
+  .binds { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .binds th { text-align: left; font: 600 11px/1 var(--mono); letter-spacing: 0.2em; color: var(--paper-dim); text-transform: uppercase; padding: 0 8px 10px; }
+  .binds td { padding: 3px 8px; border-top: 1px solid rgba(244, 239, 228, 0.08); }
+  .binds td:first-child { color: var(--paper); width: 44%; }
+  .binds tr.grp td { border-top: 0; padding-top: 14px; font: 600 11px/1 var(--mono); letter-spacing: 0.22em; color: var(--red); text-transform: uppercase; }
+  .bind { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; min-width: 96px; padding: 7px 10px; border-radius: 2px; cursor: pointer; font: 600 12px/1 var(--mono); color: var(--paper); background: rgba(244, 239, 228, 0.07); box-shadow: inset 0 0 0 1px rgba(244, 239, 228, 0.16); }
+  .bind:hover, .bind:focus, .bind.focus { background: rgba(244, 239, 228, 0.16); box-shadow: inset 0 0 0 1px var(--gold); outline: none; }
+  .bind.wait { color: var(--ink); background: var(--gold); }
+  .bind.fixed { cursor: default; color: var(--paper-dim); background: transparent; box-shadow: none; }
+  .opt-scroll { max-height: min(58vh, 560px); overflow-y: auto; padding-right: 6px; }
+  .opt-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  #bind-msg.warn { color: var(--gold); }
+  .set { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px 20px; align-items: center; padding: 12px 0; border-top: 1px solid rgba(244, 239, 228, 0.08); }
+  .set label { color: var(--paper); font-size: 13px; }
+  .set .d { grid-column: 1 / -1; font-size: 12px; color: var(--paper-dim); line-height: 1.5; margin: -2px 0 0; }
+  .set .ctl { display: flex; align-items: center; gap: 10px; justify-self: end; width: 100%; max-width: 280px; }
+  .set output { font: 600 12px/1 var(--mono); color: var(--gold); min-width: 3.5em; text-align: right; }
+  input[type="range"] { flex: 1; accent-color: var(--red); }
+  input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--red); margin-left: auto; }
+  input:focus-visible, input.focus { outline: 2px solid var(--gold); outline-offset: 3px; }
+  @media (max-width: 560px) { .set { grid-template-columns: 1fr; } .set .ctl { justify-self: stretch; max-width: none; } .binds td:first-child { width: auto; } .bind { min-width: 72px; } }
   #boot-err { color: var(--red); font-size: 13px; }
   @media (prefers-reduced-motion: reduce) { button { transition: none; } }
 </style>
@@ -80,10 +112,14 @@
       <div class="eyebrow">A game about answering</div>
       <h1 id="t-h"><span class="seal" aria-hidden="true">応</span>Counterstance <small>3D</small></h1>
       <p class="tagline">Everything that can hurt you can be answered — the crowd, the storm, the city falling on your head. One verb, at the right moment.</p>
-      <div class="start">
-        <button id="btn-start" type="button" disabled>Loading…</button>
-        <span class="hint">click captures the mouse · headphones on · <kbd>M</kbd> mutes</span>
-      </div>
+      <nav class="menu" aria-label="Main menu">
+        <button class="mi" id="m-continue" type="button" hidden disabled><span class="mi-k">Continue</span><span class="mi-s" id="m-continue-s">Night One</span></button>
+        <button class="mi" id="m-story" type="button" disabled><span class="mi-k">Night One</span><span class="mi-s" id="m-story-s">Loading…</span></button>
+        <button class="mi" id="m-arcade" type="button" disabled><span class="mi-k">Arcade</span><span class="mi-s" id="m-arcade-s">Endless waves on one rooftop</span></button>
+        <button class="mi" id="m-controls" type="button" disabled><span class="mi-k">Controls</span><span class="mi-s">Remap every key and button</span></button>
+        <button class="mi" id="m-settings" type="button" disabled><span class="mi-k">Settings</span><span class="mi-s">Camera, sound, difficulty</span></button>
+      </nav>
+      <span class="hint"><kbd>↑</kbd> <kbd>↓</kbd> choose · <kbd>Enter</kbd> select · headphones on</span>
       <div id="boot-err" hidden></div>
     </div>
     <div class="t-right">
@@ -91,45 +127,87 @@
         <li><span class="k">GLINT</span><span><b>Parry when it flashes.</b> Red: it lands on the next beat. Gold: heavy — parry it anyway. A parry that catches nothing leaves you open for a moment. Read, don't mash.</span></li>
         <li><span class="k">THE WALL</span><span><b>Parry the front of a barrage</b> and your blade answers everything after it, from any side, on its own.</span></li>
         <li><span class="k">DEBT</span><span><b>Every parry is owed back.</b> Hold collect to gather, let go to cash in. Hold longer, hit harder — if nobody interrupts you.</span></li>
+        <li><span class="k">DODGE</span><span><b>Dash through a blow at the last moment</b> and the world slows for a beat. Attack inside it to cut back through them.</span></li>
+        <li><span class="k">MOVE</span><span><b>Slide under, run along walls, climb over.</b> Hold dash to sprint. Slide into a jump to go further. Come down hard and land like you meant it.</span></li>
       </ul>
-      <dl class="keys" aria-label="Controls">
-        <div><dt>Move · look</dt><dd><kbd>WASD</kbd> mouse</dd></div>
-        <div><dt>Jump ×2 · dash</dt><dd><kbd>Space</kbd> <kbd>Shift</kbd></dd></div>
-        <div><dt>Attack <i>hold: draw-cut</i></dt><dd>L-click <kbd>J</kbd></dd></div>
-        <div><dt>Parry <i>hold: guard</i></dt><dd>R-click <kbd>K</kbd></dd></div>
-        <div><dt>Collect debt <i>hold</i></dt><dd><kbd>E</kbd> <kbd>L</kbd></dd></div>
-        <div><dt>Slide · plunge</dt><dd><kbd>C</kbd> <i>air: C+attack</i></dd></div>
-        <div><dt>Turn camera</dt><dd><kbd>←</kbd><kbd>→</kbd></dd></div>
-        <div><dt>Gamepad</dt><dd>A · LB · X · RB · Y</dd></div>
-      </dl>
     </div>
   </div>
 </section>
 
-<section id="pause" class="overlay" hidden aria-label="Paused">
+<section id="pause" class="overlay" hidden aria-labelledby="p-h">
   <div class="panel">
-    <div class="eyebrow">Paused</div>
-    <div class="start">
-      <button id="btn-resume" type="button">Resume</button>
-      <button id="btn-restart" class="ghost" type="button">From wave 1</button>
-      <span class="hint"><kbd>Esc</kbd> resume · <kbd>R</kbd> restart</span>
-    </div>
+    <div class="eyebrow" id="p-h">Paused</div>
+    <nav class="menu small" aria-label="Pause menu">
+      <button class="mi" id="p-resume" type="button"><span class="mi-k">Resume</span></button>
+      <button class="mi" id="p-restart" type="button"><span class="mi-k" id="p-restart-k">Restart room</span><span class="mi-s" id="p-restart-s"></span></button>
+      <button class="mi" id="p-options" type="button"><span class="mi-k">Controls &amp; settings</span></button>
+      <button class="mi" id="p-quit" type="button"><span class="mi-k">Quit to title</span></button>
+    </nav>
   </div>
 </section>
 
 <section id="dead" class="overlay dead" hidden aria-labelledby="d-h">
   <div class="panel">
     <div class="eyebrow">Unanswered</div>
-    <h2 id="d-h">You fell on wave <span id="d-wave">1</span>.</h2>
+    <h2 id="d-h">You fell.</h2>
     <div class="stats">
       <div class="stat"><span class="v" id="d-streak">0</span><span class="l">Best streak</span></div>
       <div class="stat"><span class="v" id="d-wall">0</span><span class="l">Biggest wall</span></div>
       <div class="stat"><span class="v" id="d-rel">0</span><span class="l">Debts collected</span></div>
     </div>
     <p class="sub" id="d-best"></p>
-    <div class="start">
-      <button id="btn-retry" type="button">Retry wave <span id="d-retry-wave">1</span> <kbd style="margin-left:6px">K</kbd></button>
-      <button id="btn-top" class="ghost" type="button">From the top <kbd style="margin-left:6px">R</kbd></button>
+    <nav class="menu small" aria-label="Retry">
+      <button class="mi" id="d-retry" type="button"><span class="mi-k" id="d-retry-k">Retry</span><span class="mi-s" id="d-retry-s"></span></button>
+      <button class="mi" id="d-top" type="button"><span class="mi-k" id="d-top-k">Quit to title</span></button>
+    </nav>
+  </div>
+</section>
+
+<section id="victory" class="overlay dead" hidden aria-labelledby="v-h">
+  <div class="panel">
+    <div class="eyebrow">Night One · The Burning Ward</div>
+    <h2 id="v-h">Answered.</h2>
+    <p class="sub">Kagerō is down. The ward still burns, but it burns without him.</p>
+    <div class="stats">
+      <div class="stat"><span class="v" id="v-time">0:00</span><span class="l">Time</span></div>
+      <div class="stat"><span class="v" id="v-streak">0</span><span class="l">Best streak</span></div>
+      <div class="stat"><span class="v" id="v-wall">0</span><span class="l">Biggest wall</span></div>
+      <div class="stat"><span class="v" id="v-rel">0</span><span class="l">Debts collected</span></div>
+    </div>
+    <nav class="menu small" aria-label="After the night">
+      <button class="mi" id="v-title" type="button"><span class="mi-k">Back to the title</span></button>
+      <button class="mi" id="v-arcade" type="button"><span class="mi-k">Arcade</span><span class="mi-s">Endless waves on one rooftop</span></button>
+    </nav>
+  </div>
+</section>
+
+<section id="options" class="overlay" hidden aria-label="Controls and settings">
+  <div class="panel opt-panel">
+    <div class="opt-head">
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tab-controls" type="button" aria-selected="true" aria-controls="pane-controls">Controls</button>
+        <button role="tab" id="tab-settings" type="button" aria-selected="false" aria-controls="pane-settings">Settings</button>
+      </div>
+      <button class="ghost" id="opt-back" type="button">Back <kbd style="margin-left:6px">Esc</kbd></button>
+    </div>
+    <div id="pane-controls" role="tabpanel">
+      <div class="opt-scroll">
+        <table class="binds">
+          <thead><tr><th scope="col">Action</th><th scope="col">Keyboard · mouse</th><th scope="col">Gamepad</th></tr></thead>
+          <tbody id="binds-body"></tbody>
+        </table>
+      </div>
+      <div class="opt-foot">
+        <span class="hint" id="bind-msg">Pick a binding, then press the new key, mouse button or pad button. Esc cancels.</span>
+        <button class="ghost" id="bind-reset" type="button">Reset to defaults</button>
+      </div>
+    </div>
+    <div id="pane-settings" role="tabpanel" hidden>
+      <div class="set"><label for="s-sens">Look sensitivity</label><div class="ctl"><input type="range" id="s-sens" min="0.3" max="2.5" step="0.05"><output id="o-sens"></output></div></div>
+      <div class="set"><label for="s-inv">Invert vertical look</label><div class="ctl"><input type="checkbox" id="s-inv"></div></div>
+      <div class="set"><label for="s-vol">Volume</label><div class="ctl"><input type="range" id="s-vol" min="0" max="1" step="0.05"><output id="o-vol"></output></div></div>
+      <div class="set"><label for="s-shake">Screen shake</label><div class="ctl"><input type="range" id="s-shake" min="0" max="1" step="0.05"><output id="o-shake"></output></div></div>
+      <div class="set"><label for="s-one">One cut</label><div class="ctl"><input type="checkbox" id="s-one"></div><p class="d">Any blow that lands kills you. Parries, the Wall and the dodge work exactly the same.</p></div>
     </div>
   </div>
 </section>
@@ -149,7 +227,7 @@
   import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
   Object.assign(window, { THREE, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass });
-  const files = ['util', 'audio', 'input', 'time', 'render', 'fx', 'rig', 'anims', 'world', 'combat', 'player', 'enemies', 'hazards', 'hud', 'game', 'main'];
+  const files = ['util', 'audio', 'input', 'time', 'render', 'fx', 'rig', 'anims', 'world', 'level', 'combat', 'player', 'enemies', 'hazards', 'hud', 'menu', 'game', 'main'];
   const load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = `js/${f}.js`; s.onload = res; s.onerror = () => rej(new Error('failed to load ' + f)); document.body.appendChild(s); });
   try { for (const f of files) await load(f); }
   catch (e) { const el = document.getElementById('boot-err'); el.hidden = false; el.textContent = e.message; }

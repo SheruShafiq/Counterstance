@@ -1,4 +1,4 @@
-// ─── Counterstance 3D · loop, waves, the release ─────────────────────────────
+// ─── Counterstance 3D · loop, modes (the night · arcade waves), the release ─
 'use strict';
 
 const STEP = 1 / 120;
@@ -25,7 +25,7 @@ function proceduralWave(n) {
 }
 
 const Game = {
-  state: 'title', wave: 1, queue: [], waveT: 0, interT: 0, hz: {}, hzT: {}, deathT: 0, release: null, banner: null,
+  state: 'title', mode: 'story', wave: 1, queue: [], waveT: 0, interT: 0, hz: {}, hzT: {}, deathT: 0, release: null, banner: null, runT: 0,
   bestStreak: store.get('bestStreak', 0), bestWave: store.get('bestWave', 0), firstDebtShown: false, gatherK: 0,
 
   init() {
@@ -34,12 +34,14 @@ const Game = {
     FX.init();
     Threats.init();
     World.build();
+    Level.load(NIGHT_ONE); // the title looks down the night's first roofs
     Input.init(document.getElementById('gl'));
     window.addEventListener('resize', () => { R.resize(); HUD.resize(); });
     window.addEventListener('blur', () => { if (this.state === 'play') this.pause(); });
-    document.addEventListener('pointerlockchange', () => { if (!Input.locked && this.state === 'play' && this.wantLock) { /* keep playing: arrows still turn */ } });
-    Player.init(0, 6);
-    Cam.yaw = Math.PI * 0.85; Cam.look.set(0, 1.3, 6);
+    // losing the mouse (Esc in the browser) mid-fight is a pause, not a dead camera
+    document.addEventListener('pointerlockchange', () => { if (!Input.locked && this.state === 'play' && this.hadLock) this.pause(); this.hadLock = Input.locked; });
+    Player.init(NIGHT_ONE.start.x, NIGHT_ONE.start.z);
+    Cam.yaw = Math.PI * 0.85; Cam.look.set(0, 1.3, NIGHT_ONE.start.z);
     requestAnimationFrame((t) => this.frame(t));
   },
   camDist() {
@@ -48,21 +50,48 @@ const Game = {
     return clamp(5.2 + spread * 0.3, 5.6, 10);
   },
 
-  start(fromWave = 1) {
+  // shared by both modes: a clean slate for the fight
+  begin(fullReset) {
     Sound.init();
     this.state = 'play';
-    Combat.reset(fromWave === 1);
-    Enemies.reset(); Threats.reset(); FX.reset(); Time.reset();
+    Combat.reset(fullReset);
+    Enemies.reset(); Threats.reset(); FX.reset(); Time.reset(); Input.clear();
     HUD.texts.length = 0; HUD.kanjis.length = 0;
-    Player.init(0, 6); Player.fig.setVisible(true);
-    Cam.cine = null; Cam.yaw = Math.PI; Cam.pitch = 0.2; Cam.distTarget = 5.8; Cam.look.set(0, 1.3, 6);
-    this.release = null; World.moonCut = 0;
-    this.startWave(fromWave);
-    UI.hideAll();
-    this.wantLock = true; Input.lock(document.getElementById('gl'));
+    this.release = null; this.interT = 0; this.queue = []; this.hz = {}; World.moonCut = 0;
+    Cam.cine = null; Cam.pitch = 0.2; Cam.distTarget = 5.8;
+    Menu.close();
+    Input.lock(document.getElementById('gl'));
   },
-  pause() { this.state = 'paused'; UI.show('pause'); Sound.muffle(400, 0.1); Input.unlock(); },
-  resume() { this.state = 'play'; UI.hideAll(); Sound.unmuffle(0.2); this.lastT = performance.now(); Input.lock(document.getElementById('gl')); },
+  // The night: checkpoint k means rooms before k are already cleared.
+  startStory(k = 0) {
+    this.mode = 'story';
+    Level.load(NIGHT_ONE);
+    this.begin(k === 0);
+    if (k === 0) this.runT = 0;
+    Level.start(k); Player.fig.setVisible(true);
+    Cam.yaw = 0; Cam.look.set(Player.x, Player.y + 1.3, Player.z);
+  },
+  // Arcade: the endless waves on one rooftop.
+  start(fromWave = 1) {
+    this.mode = 'arcade';
+    World.load('arena');
+    this.begin(fromWave === 1);
+    Player.init(0, 6); Player.fig.setVisible(true);
+    Cam.yaw = Math.PI; Cam.look.set(0, 1.3, 6);
+    this.startWave(fromWave);
+  },
+  retry() { if (this.mode === 'story') this.startStory(Level.checkpoint); else this.start(this.wave); },
+  toTitle() {
+    this.state = 'title'; this.mode = 'story';
+    Enemies.reset(); Threats.reset(); FX.reset(); Time.reset(); Combat.reset(true);
+    this.release = null; Cam.cine = null; Sound.gatherStop(true); Sound.unmuffle(0.2);
+    Level.load(NIGHT_ONE);
+    Player.init(NIGHT_ONE.start.x, NIGHT_ONE.start.z); Player.fig.setVisible(true);
+    Cam.yaw = Math.PI * 0.85; Cam.look.set(0, 1.3, NIGHT_ONE.start.z);
+    Input.unlock(); Menu.open('title');
+  },
+  pause() { this.state = 'paused'; Menu.open('pause'); Sound.muffle(400, 0.1); Input.unlock(); },
+  resume() { this.state = 'play'; Menu.close(); Sound.unmuffle(0.2); this.lastT = performance.now(); Input.clear(); Input.lock(document.getElementById('gl')); },
   startWave(n) {
     this.wave = n;
     const def = WAVES[n] || proceduralWave(n);
@@ -72,7 +101,7 @@ const Game = {
     Combat.tokens.melee = n >= 8 ? 3 : 2;
     Sound.waveStart();
     this.banner = { text: n < BANNERS.length ? BANNERS[n] : `WAVE ${n}`, t: 0, n };
-    if (def.prompt) setTimeout(() => { if (this.wave === n && this.state === 'play') Prompt.show(def.prompt[0], { sub: def.prompt[1] === 'PARRY' ? (Input.lastDevice === 'pad' ? 'RB — PARRY' : 'RIGHT-CLICK  or  K — PARRY') : null, dur: 5.5 }); }, 1400);
+    if (def.prompt) setTimeout(() => { if (this.wave === n && this.state === 'play') Prompt.show(def.prompt[0], { sub: def.prompt[1] === 'PARRY' ? `${Input.label('parry')} — PARRY` : null, dur: 5.5 }); }, 2300);
   },
   remaining() { return this.queue.length + Enemies.list.filter((e) => e.alive).length; },
   spawnEnemy(q) {
@@ -87,10 +116,10 @@ const Game = {
 
   // ── events ─────────────────────────────────────────────────────────────────
   onParry(s, manual) {
-    if (this.wave === 1 && manual) Prompt.show('Answered.', { dur: 1.6, key: 'answered' });
+    if ((this.mode === 'arcade' ? this.wave === 1 : Level.cleared === 0) && manual) Prompt.show('Answered.', { dur: 1.6, key: 'answered' });
     if (Combat.debt >= RELEASE_MIN_DEBT && !this.firstDebtShown) {
       this.firstDebtShown = true;
-      setTimeout(() => Prompt.show('Every parry is a debt they owe you.', { sub: Input.lastDevice === 'pad' ? 'HOLD Y TO GATHER · LET GO TO COLLECT' : 'HOLD E TO GATHER · LET GO TO COLLECT', dur: 6, key: 'debt' }), 900);
+      setTimeout(() => Prompt.show('Every parry is a debt they owe you.', { sub: `HOLD ${Input.label('release')} TO GATHER · LET GO TO COLLECT`, dur: 6, key: 'debt' }), 900);
     }
     if (s.weight === 'heavy') Prompt.show('Heavy — held. That cost you ground, not blood.', { dur: 3, key: 'heavyDone' });
   },
@@ -112,10 +141,26 @@ const Game = {
   },
   onGatherStart() {},
   onEnemyKilled() {},
+  onPerfectDodge() {
+    Prompt.show('Read. Cut back while the world is slow.', { sub: `${Input.label('attack')} — COUNTER`, dur: 3.2, key: 'dodge' });
+  },
   onPlayerDeath() { this.state = 'dead'; this.deathT = 0; this.saveBests(); Sound.gatherStop(true); },
+  onVictory() {
+    if (this.state !== 'play') return;
+    this.state = 'victory'; this.saveBests(); Input.unlock();
+    Menu.showVictory();
+  },
   saveBests() {
     if (Combat.best > this.bestStreak) { this.bestStreak = Combat.best; store.set('bestStreak', this.bestStreak); }
-    if (this.wave > this.bestWave) { this.bestWave = this.wave; store.set('bestWave', this.bestWave); }
+    if (this.mode === 'arcade' && this.wave > this.bestWave) { this.bestWave = this.wave; store.set('bestWave', this.bestWave); }
+  },
+  fireHazard(k) {
+    const P = Player;
+    if (k === 'lightning') { const [x, z] = World.clampInside(P.x + P.vx * 0.5 + rand(-0.6, 0.6), P.z + P.vz * 0.5 + rand(-0.6, 0.6), 1); Threats.lightning(x, z); }
+    if (k === 'rain') Threats.debrisRain(randi(5, 7 + Math.floor(this.wave / 4)), 0.1 + this.wave * 0.01);
+    if (k === 'artillery') Threats.artillery();
+    if (k === 'gust') Threats.gust();
+    if (k === 'collapse') { Threats.collapse(); Prompt.show('Look up.', { dur: 1.6, key: 'collapse' }); }
   },
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -136,6 +181,7 @@ const Game = {
     let ex = x0 + Math.sin(P.yaw) * 4, ez = z0 + Math.cos(P.yaw) * 4;
     if (targets.length) { const l = targets[targets.length - 1], dx = l.x - x0, dz = l.z - z0, d = Math.hypot(dx, dz) || 1; ex = l.x + dx / d * 1.8; ez = l.z + dz / d * 1.8; }
     [ex, ez] = World.clampInside(ex, ez, 1);
+    if (World.groundAt(ex, ez, y0 + 1) < y0 - 1) { ex = x0; ez = z0; } // never reappear over a drop
     let cx = x0, cz = z0; for (const t of targets) { cx += t.x; cz += t.z; } cx /= targets.length + 1; cz /= targets.length + 1;
     this.release = { t: 0, phase: 'draw', debt, L, power: debt * lvMult, R: Rr, x0, y0, z0, ex, ez, cx, cz, targets, dmg, nSlash, slashes: 0, lines: [], orbit: Math.atan2(Cam.pos.x - cx, Cam.pos.z - cz) };
     Time.ambientTarget = 1; Time.ambient = 1;
@@ -224,21 +270,11 @@ const Game = {
     if (R.sizeKey !== window.innerWidth + 'x' + window.innerHeight) { R.resize(); HUD.resize(); }
     Input.pollPad();
     if (Input.take('mute', 1)) Sound.setMuted(!Sound.muted);
-    if (this.state === 'title' || this.state === 'paused' || this.state === 'deadmenu') this.menuInput();
     if (this.state === 'play' && Input.take('pause', 1)) this.pause();
     if (this.state === 'play' || this.state === 'dead') this.tick(dtReal);
     else this.idle(dtReal);
     this.draw(dtReal);
     requestAnimationFrame((t) => this.frame(t));
-  },
-  menuInput() {
-    if (this.state === 'title' && UI.ready && (Input.take('parry', 1) || Input.take('confirm', 1) || Input.take('jump', 1))) { Sound.init(); Sound.ui(); this.start(1); }
-    else if (this.state === 'paused' && (Input.take('pause', 1) || Input.take('confirm', 1))) this.resume();
-    else if (this.state === 'paused' && Input.take('retry', 1)) this.start(1);
-    else if (this.state === 'deadmenu') {
-      if (Input.take('parry', 1) || Input.take('confirm', 1)) { Sound.ui(); this.start(this.wave); }
-      else if (Input.take('retry', 1)) { Sound.ui(); this.start(1); }
-    }
   },
   idle(dtReal) { // title / pause: the world keeps breathing
     if (this.state === 'title') {
@@ -261,13 +297,14 @@ const Game = {
     if (frozen) { FX.update(dtReal * 0.25); World.update(dtReal * 0.2, World.storm); }
     FX.realTick(dtReal); // flashes, shockwaves and the blackout run on real time, every frame
     HUD.update(dtReal); Prompt.update(dtReal);
-    if (this.banner) { this.banner.t += dtReal; if (this.banner.t > 2.4) this.banner = null; }
+    if (this.banner) { this.banner.t += dtReal; if (this.banner.t > 2.4 && !this.banner.hold) this.banner = null; }
     this.gatherK = damp(this.gatherK, Player.state === 'gather' ? 1 : 0, 6, dtReal);
     if (Player.state !== 'gather' && !this.release) Cam.distTarget = this.camDist();
     Cam.update(dtReal, Input.look(dtReal));
     Sound.setPulse(Player.state === 'dead' ? 0 : Combat.tier, Player.state === 'gather' || this.release ? 'gather' : 'normal');
     Sound.tickAmbience(dtReal, World.storm);
-    if (this.state === 'dead') { this.deathT += dtReal; if (this.deathT > 1.1 && !UI.visible('dead')) { this.state = 'deadmenu'; UI.showDead(); Input.unlock(); } }
+    if (this.state === 'play' && this.mode === 'story' && !Level.done) this.runT += dtReal;
+    if (this.state === 'dead') { this.deathT += dtReal; if (this.deathT > 1.1) { this.state = 'deadmenu'; Menu.showDead(); Input.unlock(); } }
   },
   simulate(dt) {
     Time.game += dt;
@@ -277,17 +314,14 @@ const Game = {
     Enemies.update(dt);
     Threats.update(dt);
     FX.update(dt);
+    if (this.mode === 'story') { if (this.state === 'play') Level.update(dt); return; }
     for (let i = this.queue.length - 1; i >= 0; i--) { const q = this.queue[i]; if (this.waveT >= q.t && Enemies.list.length < 7) { this.queue.splice(i, 1); this.spawnEnemy(q); } }
     if (this.state === 'play' && this.waveT > 3 && this.remaining() > 0) {
       for (const k in this.hz) {
         this.hzT[k] -= dt;
         if (this.hzT[k] > 0) continue;
         this.hzT[k] = this.hz[k] * rand(0.8, 1.25);
-        if (k === 'lightning') { const [x, z] = World.clampInside(Player.x + Player.vx * 0.5 + rand(-0.6, 0.6), Player.z + Player.vz * 0.5 + rand(-0.6, 0.6), 1); Threats.lightning(x, z); }
-        if (k === 'rain') Threats.debrisRain(randi(5, 7 + Math.floor(this.wave / 4)), 0.1 + this.wave * 0.01);
-        if (k === 'artillery') Threats.artillery();
-        if (k === 'gust') Threats.gust();
-        if (k === 'collapse') { Threats.collapse(); Prompt.show('Look up.', { dur: 1.6, key: 'collapse' }); }
+        this.fireHazard(k);
       }
     }
     if (this.state === 'play' && this.queue.length === 0 && Enemies.list.length === 0 && this.waveT > 2 && !this.interT && !this.release && Time.real - (this.lastPayAt || -9) > 1.4) {
@@ -304,22 +338,5 @@ const Game = {
     FX.sync();
     R.render();
     HUD.draw();
-  },
-};
-
-// ─── DOM overlays ───────────────────────────────────────────────────────────
-const UI = {
-  ready: false,
-  show(id) { this.hideAll(); const el = document.getElementById(id); if (el) el.hidden = false; },
-  hideAll() { for (const id of ['title', 'pause', 'dead']) { const el = document.getElementById(id); if (el) el.hidden = true; } },
-  visible(id) { const el = document.getElementById(id); return el && !el.hidden; },
-  showDead() {
-    document.getElementById('d-wave').textContent = Game.wave;
-    document.getElementById('d-streak').textContent = Combat.best;
-    document.getElementById('d-wall').textContent = Combat.stats.bestWall;
-    document.getElementById('d-rel').textContent = Combat.stats.releases;
-    document.getElementById('d-best').textContent = `Best streak ever: ${Game.bestStreak} · furthest wave: ${Game.bestWave}`;
-    document.getElementById('d-retry-wave').textContent = Game.wave;
-    this.show('dead');
   },
 };
