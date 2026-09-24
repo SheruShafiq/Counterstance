@@ -17,6 +17,10 @@
 
 const PARRY_WINDOW = 0.15, PARRY_GRACE = 0.07, PARRY_RUST = 0.38, CATCH_EXTEND = 0.1;
 const PARRY_FREEZE = 0.045, PARRY_FREEZE_HEAVY = 0.1; // the same short freeze on every contact
+// The chain: after any parry, a blow that arrives within CHAIN seconds (game
+// time) is answered too, and extends the chain. Two separate attackers
+// swinging a beat apart need one read, not two impossible ones.
+const CHAIN = 0.3;
 const GLINT_LEAD = 0.42, GLINT_LEAD_HEAVY = 0.55;
 const RELEASE_MIN_DEBT = 3;
 
@@ -37,14 +41,14 @@ const Combat = {
   barrages: new Map(), nextId: 1,
   pending: [],
   flow: { active: false, set: new Set(), lastLive: 0, count: 0, t: 0 },
-  streak: 0, best: 0, debt: 0, tier: 0, perkAt: -9,
+  streak: 0, best: 0, debt: 0, tier: 0, perkAt: -9, chainUntil: -9,
   tokens: { melee: 2, ranged: 2 },
   used: { melee: new Set(), ranged: new Set() },
   stats: { parries: 0, walls: 0, bestWall: 0, releases: 0, kills: 0 },
 
   reset(full = true) {
     this.barrages.clear(); this.pending.length = 0;
-    this.flow.active = false; this.flow.set.clear(); this.flow.count = 0;
+    this.flow.active = false; this.flow.set.clear(); this.flow.count = 0; this.chainUntil = -9;
     this.used.melee.clear(); this.used.ranged.clear();
     this.streak = 0; this.tier = 0; this.debt = 0;
     if (full) { this.best = 0; this.stats = { parries: 0, walls: 0, bestWall: 0, releases: 0, kills: 0 }; }
@@ -72,6 +76,7 @@ const Combat = {
     s.weight = s.weight || 'light';
     if (P.state === 'dead') { s.onHit && s.onHit(true); return 'dead'; }
     if (this.flow.active) { this.autoParry(s); return 'auto'; }
+    if (Time.game <= this.chainUntil && this.chainable(s)) { this.autoParry(s); return 'auto'; }
     if (P.parryActive()) { this.parry(s); return 'parry'; }
     if (P.dashIframes > 0) { s.onDodge && s.onDodge(); return 'dodge'; }
     if (s.proj) s.proj.held = true;
@@ -123,6 +128,12 @@ const Combat = {
   // ═════════════════════════════════════════════════════════════════════════
   //  THE ANSWER — pressed or carried, it is the same parry
   // ═════════════════════════════════════════════════════════════════════════
+  // The chain carries any blow except the middle of a barrage nobody read from
+  // the front: fluking cut five of twelve must not buy the other seven.
+  chainable(s) {
+    const b = s.barrage && this.barrages.get(s.barrage);
+    return !b || b.reached === 0 || s.index <= 1;
+  },
   parry(s) { this.answer(s, false); },
   autoParry(s) { this.answer(s, true); },
   answer(s, carried) {
@@ -132,6 +143,7 @@ const Combat = {
     if (b) b.reached++;
     const heavy = s.weight === 'heavy';
     this.gain(1, heavy ? 1 : 0);
+    this.chainUntil = Time.game + CHAIN;
     Player.onParry(s, heavy);
     if (s.onParry) s.onParry({ manual: !carried, auto: carried, heavy });
     this.snapFX(s, heavy);

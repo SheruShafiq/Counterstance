@@ -130,3 +130,22 @@ Parry windows are 150 ms, the same order as network latency, so the model has to
 6. **Health or one-hit deaths?** *Recommend health plus the downed state.*
 7. **Ashina's command menu:** keep or drop? *Recommend drop.* Slowing time doesn't work online.
 8. **Scaling for two:** more enemies, or tougher ones? *Recommend more enemies with per-player tokens,* so both of you are always answering.
+
+---
+
+## Decided (2026-09-24)
+
+- **Co-op:** same-screen first, online later. Two players total.
+- **Platforms:** Mac and Windows (desktop builds, likely Steam).
+- **Structure:** a full linear story, with level design and enemy distribution inspired by Sifu. The user especially wants a level in the spirit of Sifu's Club.
+- **Art:** the user wants Sifu's art style. This replaces the ink-silhouette look and is still being worked out (see open questions).
+- **Death:** health and the current system by default. One-hit death is a difficulty option. A one-hit-kill boss is welcome.
+- **Command menu:** keep it. How it fits the escalating counters is still open.
+- **Scaling for two:** more enemies, not tougher ones.
+
+## Still open
+
+- Solo play: one hero alone, an AI partner, or switching between the two heroes?
+- What the command menu is for, now that counters escalate with debt.
+- How far to take Sifu's look, given the animation-quality bar.
+- Story, setting and characters.
