@@ -1,0 +1,326 @@
+// ─── Counterstance 3D · loop, waves, the release ─────────────────────────────
+'use strict';
+
+const STEP = 1 / 120;
+
+const WAVES = [
+  null,
+  { spawns: [['ronin', 0, { simple: true }]], hazards: {}, prompt: ['A red glint means it lands on the next beat.', 'PARRY'] },
+  { spawns: [['ronin', 0], ['ronin', 1.5]], hazards: {}, prompt: ['Parry works in every direction. Even behind you.'] },
+  { spawns: [['gunner', 0, { barrageFirst: true }], ['ronin', 6]], hazards: {}, prompt: ['A gunner. Watch the barrel.'] },
+  { spawns: [['brute', 0], ['ronin', 2.5]], hazards: {}, prompt: ['Something heavy.'] },
+  { spawns: [['ronin', 0], ['ronin', 1], ['gunner', 3]], hazards: { lightning: 7, rain: 11 }, prompt: ['The storm joins in. It can be answered too.'] },
+  { spawns: [['dancer', 0], ['ronin', 1.5], ['gunner', 5]], hazards: { lightning: 9, gust: 12 }, prompt: ['A hundred cuts. One answer.'] },
+  { spawns: [['caster', 0], ['brute', 1], ['gunner', 4], ['ronin', 8]], hazards: { artillery: 9, rain: 12 }, prompt: ['Even fire. Even light.'] },
+  { spawns: [['dancer', 0], ['gunner', 0.5], ['gunner', 3], ['ronin', 5], ['brute', 9]], hazards: { lightning: 8, rain: 10, gust: 14, collapse: 6 }, prompt: ['The city is coming down.'] },
+];
+const BANNERS = ['', 'THE FIRST QUESTION', 'FROM EVERY SIDE', 'LEAD', 'WEIGHT', 'WEATHER', 'A HUNDRED CUTS', 'FIRE AND LIGHT', 'THE CITY FALLS'];
+function proceduralWave(n) {
+  const budget = 8 + (n - 8) * 2.2, pool = [['ronin', 2], ['gunner', 2], ['brute', 4], ['dancer', 3], ['caster', 3]], spawns = [];
+  let b = budget, t = 0;
+  while (b > 1.5) { const p = pick(pool.filter((q) => q[1] <= b)); spawns.push([p[0], t, { hpMult: 1 + (n - 8) * 0.06 }]); b -= p[1]; t += rand(0.8, 2.6); }
+  const hz = { lightning: Math.max(4, 9 - n * 0.2), rain: Math.max(5, 11 - n * 0.3), artillery: Math.max(5, 11 - n * 0.3), gust: Math.max(6, 14 - n * 0.3) };
+  if (n % 3 === 0) hz.collapse = 7;
+  return { spawns, hazards: hz, prompt: null };
+}
+
+const Game = {
+  state: 'title', wave: 1, queue: [], waveT: 0, interT: 0, hz: {}, hzT: {}, deathT: 0, release: null, banner: null,
+  bestStreak: store.get('bestStreak', 0), bestWave: store.get('bestWave', 0), firstDebtShown: false, flowK: 0, gatherK: 0,
+
+  init() {
+    R.init(document.getElementById('gl'));
+    HUD.init();
+    FX.init();
+    Threats.init();
+    World.build();
+    Input.init(document.getElementById('gl'));
+    window.addEventListener('resize', () => { R.resize(); HUD.resize(); });
+    window.addEventListener('blur', () => { if (this.state === 'play') this.pause(); });
+    document.addEventListener('pointerlockchange', () => { if (!Input.locked && this.state === 'play' && this.wantLock) { /* keep playing: arrows still turn */ } });
+    Player.init(0, 6);
+    Cam.yaw = Math.PI * 0.85; Cam.look.set(0, 1.3, 6);
+    requestAnimationFrame((t) => this.frame(t));
+  },
+  camDist() {
+    let spread = 0;
+    for (const e of Enemies.list) if (e.alive) { const d = Math.hypot(e.x - Player.x, e.z - Player.z); if (d < 16) spread = Math.max(spread, d); }
+    return clamp(5.2 + spread * 0.3, 5.6, 10);
+  },
+
+  start(fromWave = 1) {
+    Sound.init();
+    this.state = 'play';
+    Combat.reset(fromWave === 1);
+    Enemies.reset(); Threats.reset(); FX.reset(); Time.reset();
+    HUD.texts.length = 0; HUD.kanjis.length = 0;
+    Player.init(0, 6); Player.fig.setVisible(true);
+    Cam.cine = null; Cam.yaw = Math.PI; Cam.pitch = 0.2; Cam.distTarget = 5.8; Cam.look.set(0, 1.3, 6);
+    this.release = null; World.moonCut = 0;
+    this.startWave(fromWave);
+    UI.hideAll();
+    this.wantLock = true; Input.lock(document.getElementById('gl'));
+  },
+  pause() { this.state = 'paused'; UI.show('pause'); Sound.muffle(400, 0.1); Input.unlock(); },
+  resume() { this.state = 'play'; UI.hideAll(); Sound.unmuffle(0.2); this.lastT = performance.now(); Input.lock(document.getElementById('gl')); },
+  startWave(n) {
+    this.wave = n;
+    const def = WAVES[n] || proceduralWave(n);
+    this.queue = def.spawns.map((s) => ({ type: s[0], t: s[1] + 1.2, opts: s[2] || {} }));
+    this.hz = def.hazards || {}; this.hzT = {}; for (const k in this.hz) this.hzT[k] = this.hz[k] * rand(0.5, 0.9) + 2;
+    this.waveT = 0; World.storm = clamp01((n - 3) / 6);
+    Combat.tokens.melee = n >= 8 ? 3 : 2;
+    Sound.waveStart();
+    this.banner = { text: n < BANNERS.length ? BANNERS[n] : `WAVE ${n}`, t: 0, n };
+    if (def.prompt) setTimeout(() => { if (this.wave === n && this.state === 'play') Prompt.show(def.prompt[0], { sub: def.prompt[1] === 'PARRY' ? (Input.lastDevice === 'pad' ? 'RB — PARRY' : 'RIGHT-CLICK  or  K — PARRY') : null, dur: 5.5 }); }, 1400);
+  },
+  remaining() { return this.queue.length + Enemies.list.filter((e) => e.alive).length; },
+  spawnEnemy(q) {
+    const P = Player;
+    const f = Cam.forward(_v1);
+    // arrive where you can see them: in front, spread across the view
+    const a = Math.atan2(f.x, f.z) + rand(-1.1, 1.1), r = rand(8, 13);
+    let [x, z] = World.clampInside(P.x + Math.sin(a) * r, P.z + Math.cos(a) * r, 1.5);
+    const e = Enemies.spawn(q.type, x, z, { ...q.opts, spawn: q.type === 'caster' ? 'fade' : 'drop' });
+    FX.ring(x, World.groundAt(x, z) + 0.04, z, 1.6, 0.2, { color: e.cfg.rim, life: 0.6, thick: 0.06, ground: true, ease: 'inCubic' });
+  },
+
+  // ── events ─────────────────────────────────────────────────────────────────
+  onParry(s, manual) {
+    if (this.wave === 1 && manual) Prompt.show('Answered.', { dur: 1.6, key: 'answered' });
+    if (Combat.debt >= RELEASE_MIN_DEBT && !this.firstDebtShown) {
+      this.firstDebtShown = true;
+      setTimeout(() => Prompt.show('Every parry is a debt they owe you.', { sub: Input.lastDevice === 'pad' ? 'HOLD Y TO GATHER · LET GO TO COLLECT' : 'HOLD E TO GATHER · LET GO TO COLLECT', dur: 6, key: 'debt' }), 900);
+    }
+    if (s.weight === 'heavy') Prompt.show('Heavy — held. That cost you ground, not blood.', { dur: 3, key: 'heavyDone' });
+  },
+  onFlowStart() {},
+  onFlowEnd(n) {
+    if (n >= 3) FX.text(Player.x, Player.y + 2.5, Player.z, `THE WALL  ×${n}`, { size: n >= 10 ? 30 : 24, color: '#fff', life: 1.6, pop: 1.8 });
+    Prompt.show('That was one decision.', { dur: 3.2, key: 'wall' });
+  },
+  onBarrageTell(e) {
+    if (e.type === 'gunner') Prompt.show('BARRAGE — parry only the FIRST shot.', { sub: 'YOUR BLADE ANSWERS THE REST', dur: 3.2, key: 'barrage' });
+    if (e.type === 'dancer') Prompt.show('Read the front of it.', { dur: 2.4, key: 'hundred' });
+    if (e.type === 'caster') Prompt.show('A beam is a barrage too. Meet the front of it.', { dur: 3, key: 'beam' });
+  },
+  onTierUp(t) {
+    Sound.tierUp(t);
+    if (t > HUD.seenTiers) { HUD.seenTiers = t; store.set('seenTiers', t); }
+    FX.text(Player.x, Player.y + 2.8, Player.z, tierName(t), { size: 24, color: tierColor(t, 78), life: 1.4, pop: 2 });
+    FX.ring(Player.x, Player.y + 0.05, Player.z, 0.4, 6, { color: tierColor(t, 70), life: 0.6, thick: 0.05, ground: true });
+  },
+  onGatherStart() {},
+  onEnemyKilled() {},
+  onPlayerDeath() { this.state = 'dead'; this.deathT = 0; this.saveBests(); Sound.gatherStop(true); },
+  saveBests() {
+    if (Combat.best > this.bestStreak) { this.bestStreak = Combat.best; store.set('bestStreak', this.bestStreak); }
+    if (this.wave > this.bestWave) { this.bestWave = this.wave; store.set('bestWave', this.bestWave); }
+  },
+
+  // ═════════════════════════════════════════════════════════════════════════
+  //  THE DEBT COMES DUE
+  // ═════════════════════════════════════════════════════════════════════════
+  startRelease(level) {
+    const P = Player, debt = Combat.debt, L = Math.max(1, level), lvMult = 1 + 0.35 * (L - 1);
+    Combat.debt = 0; Combat.stats.releases++;
+    Sound.gatherStop(true);
+    P.state = 'release'; P.hyperarmor = 99; P.vx = P.vy = P.vz = 0;
+    const Rr = (9 + 0.6 * debt) * (0.85 + 0.15 * L);
+    const x0 = P.x, y0 = P.y, z0 = P.z;
+    const targets = Enemies.list.filter((e) => e.alive && e.state !== 'spawn' && Math.hypot(e.x - x0, e.z - z0) < Rr);
+    targets.sort((a, b) => Math.hypot(a.x - x0, a.z - z0) - Math.hypot(b.x - x0, b.z - z0));
+    const dmg = (40 + 12 * debt) * lvMult * (1 + 0.12 * Combat.tier);
+    const nSlash = Math.min(48, Math.max(targets.length * 2, 3 + Math.floor(debt * 0.9)));
+    // where you reappear: past the farthest target
+    let ex = x0 + Math.sin(P.yaw) * 4, ez = z0 + Math.cos(P.yaw) * 4;
+    if (targets.length) { const l = targets[targets.length - 1], dx = l.x - x0, dz = l.z - z0, d = Math.hypot(dx, dz) || 1; ex = l.x + dx / d * 1.8; ez = l.z + dz / d * 1.8; }
+    [ex, ez] = World.clampInside(ex, ez, 1);
+    let cx = x0, cz = z0; for (const t of targets) { cx += t.x; cz += t.z; } cx /= targets.length + 1; cz /= targets.length + 1;
+    this.release = { t: 0, phase: 'draw', debt, L, power: debt * lvMult, R: Rr, x0, y0, z0, ex, ez, cx, cz, targets, dmg, nSlash, slashes: 0, lines: [], orbit: Math.atan2(Cam.pos.x - cx, Cam.pos.z - cz) };
+    Time.ambientTarget = 1; Time.ambient = 1;
+    FX.impactFrame(x0, y0 + 1.1, z0, { dur: 0.12, mode: 'release', color: COL.gold });
+    Sound.releaseSlash(0);
+    Cam.punchZoom(0.08);
+  },
+  updateRelease(dtReal) {
+    const r = this.release, P = Player, SL = 0.048;
+    r.t += dtReal;
+    if (r.phase === 'draw' && r.t >= 0.12) { r.phase = 'slash'; r.t = 0; P.visible = false; FX.ghost(P, COL.gold, 0.9, 0.6); }
+    if (r.phase === 'slash') {
+      // the camera circles the fight while the web is drawn
+      r.orbit += dtReal * 0.9;
+      const rad = 8 + r.R * 0.25;
+      Cam.cine = { pos: new V3(r.cx + Math.sin(r.orbit) * rad, P.y + 3.4, r.cz + Math.cos(r.orbit) * rad), look: new V3(r.cx, P.y + 1.1, r.cz), k: 5, fovAdd: 6 };
+      while (r.slashes < r.nSlash && r.t >= r.slashes * SL) {
+        const i = r.slashes, tg = r.targets.length ? r.targets[i % r.targets.length] : null;
+        let c;
+        if (tg && i < r.targets.length * 2) { c = tg.center; tg.hitFlash = 1; }
+        else { const a = rand(0, TAU), d = rand(1, r.R * 0.7); c = [r.x0 + Math.cos(a) * d, r.y0 + rand(0.5, 3.5), r.z0 + Math.sin(a) * d]; }
+        const d = norm3(rand(-1, 1), rand(-0.7, 0.7), rand(-1, 1)), len = rand(3, 5.5) + r.debt * 0.08;
+        const ln = [c[0] - d[0] * len / 2, c[1] - d[1] * len / 2, c[2] - d[2] * len / 2, c[0] + d[0] * len / 2, c[1] + d[1] * len / 2, c[2] + d[2] * len / 2];
+        r.lines.push(ln);
+        FX.slashLine(...ln, { color: '#fff', width: 0.07, life: 1.6 });
+        FX.slashLine(...ln, { color: COL.gold, width: 0.18, life: 0.25 });
+        FX.burst(c[0], c[1], c[2], 8, { speed: [3, 9], colors: ['#fff', COL.gold], life: [0.1, 0.3], grav: 0 });
+        Sound.releaseSlash(i);
+        Cam.addTrauma(0.1);
+        r.slashes++;
+      }
+      if (r.slashes >= r.nSlash && r.t >= r.nSlash * SL + 0.08) {
+        r.phase = 'appear'; r.t = 0;
+        P.x = r.ex; P.z = r.ez; P.y = World.groundAt(r.ex, r.ez, r.y0 + 1); P.visible = true;
+        P.yaw = Math.atan2(r.ex - r.x0, r.ez - r.z0);
+        P.anim.play(A.releaseOut, 1); P.anim.clipStart = copyPose(A.ZANSHIN);
+        P.scarf.reset(P.x, P.y + 1.5, P.z); P.hair.reset(P.x, P.y + 1.7, P.z); P.tails[0].reset(P.x, P.y + 0.9, P.z); P.tails[1].reset(P.x, P.y + 0.9, P.z); P.smear.hist.length = 0;
+        FX.ring(P.x, P.y + 1, P.z, 1.6, 0.1, { color: COL.gold, life: 0.3 });
+        // the hero shot: low, in front of them, the web hanging behind
+        const f = [Math.sin(P.yaw), Math.cos(P.yaw)], rt = [-Math.cos(P.yaw), Math.sin(P.yaw)];
+        Cam.cine = { pos: new V3(P.x + f[0] * 3.6 + rt[0] * 1.4, P.y + 0.7, P.z + f[1] * 3.6 + rt[1] * 1.4), look: new V3(P.x - f[0] * 1.5, P.y + 1.4, P.z - f[1] * 1.5), k: 9, fovAdd: -6 };
+        Sound.muffle(300, 0.1);
+      }
+    }
+    if (r.phase === 'appear') {
+      P.time += dtReal; P.animate(dtReal * 0.9);
+      if (r.t >= 0.6 && !r.clicked) { r.clicked = true; Sound.flowEnd(0); FX.star(P.J.pom.x, P.J.pom.y, P.J.pom.z, 1, { color: '#fff', life: 0.2 }); }
+      if (r.t >= 0.62) { r.phase = 'due'; r.t = 0; Sound.release({ power: r.power / 8 }); FX.impactFrame(P.x, P.y + 1.1, P.z, { dur: 0.16, mode: 'due', color: COL.red }); }
+    }
+    if (r.phase === 'due' && r.t >= 0.16 && !r.paid) { r.paid = true; this.payDebt(r); }
+    if (r.phase === 'due' && r.t >= 0.55) { P.state = 'free'; P.hyperarmor = 0.8; P.anim.done = true; Cam.cine = null; Cam.distTarget = this.camDist(); this.release = null; }
+  },
+  payDebt(r) {
+    const P = Player, big = r.debt >= 12, huge = r.debt >= 22;
+    for (const ln of r.lines) { FX.slashLine(...ln, { color: '#fff', width: 0.11, life: 0.6 }); FX.slashLine(...ln, { color: COL.gold, width: 0.22, life: 0.3 }); }
+    for (const e of r.targets) {
+      if (!e.alive) continue;
+      const c = e.center;
+      e.takeHit({ dmg: r.dmg, dir: [e.x - r.x0, e.z - r.z0], power: 3, kind: 'release', launch: 9 });
+      FX.glow(c[0], c[1], c[2], 1.6, COL.gold, 0.3);
+      FX.burst(c[0], c[1], c[2], 34, { speed: [5, 18], colors: ['#fff', COL.gold, COL.red], life: [0.2, 0.7] });
+    }
+    for (const p of Threats.projs) if (!p.reflected && Math.hypot(p.x - P.x, p.z - P.z) < r.R + 4) { Threats.kill(p); FX.burst(p.x, p.y, p.z, 6, { colors: [COL.gold, '#fff'], speed: [1, 5], life: [0.2, 0.5] }); }
+    for (const b of Threats.beams) b.dead = true;
+    // the world bends
+    FX.split = { t: 0, dur: 0.75 + Math.min(1, r.debt / 30) * 0.5, ang: rand(-0.35, 0.35), x: P.x, y: P.y + 1.2, z: P.z, count: huge ? 3 : big ? 2 : 1 };
+    FX.shockwave(P.x, P.y + 1, P.z, 2.2, 1.1);
+    FX.screenFlash(0.5, '#fff8e8'); FX.chroma = 1.4;
+    FX.keyLight(P.x, P.y + 1.5, P.z, 4, COL.gold);
+    Cam.addTrauma(1.1); Cam.punchZoom(-0.14);
+    Time.slowmo(0.12, 0.25, 1.1);
+    for (let i = 0; i < Math.min(5, 2 + Math.floor(r.debt / 8)); i++) FX.ring(P.x, P.y + 0.06, P.z, 0.5 + i * 0.6, r.R * (0.6 + i * 0.3), { color: i % 2 ? COL.gold : '#fff', life: 0.6 + i * 0.15, thick: 0.05, ground: true });
+    FX.dust(P.x, P.y, P.z, 30, { speed: 9, size: [0.4, 1.1] });
+    for (let i = 0; i < 50 + r.debt * 3; i++) FX.ember(P.x + rand(-r.R, r.R), P.y + rand(0, 6), P.z + rand(-r.R, r.R), { vx: rand(-3, 3), vy: rand(1, 6), vz: rand(-3, 3), life: rand(1, 2.5), size: rand(0.04, 0.09), color: pick([COL.gold, COL.ember, '#fff']) });
+    if (big) World.moonCut = Math.min(1.5, (r.debt - 8) / 16);
+    if (huge) FX.skyTear = 1;
+    FX.text(P.x, P.y + 2.2, P.z, huge ? 'PAID IN FULL' : big ? 'COLLECTED' : 'PAID', { size: huge ? 34 : big ? 28 : 24, color: COL.gold, life: 1.8, pop: 2.2 });
+    this.lastPayAt = Time.real;
+    Prompt.show(r.debt >= 20 ? 'How much more was there?' : 'One more parry would have made that bigger.', { dur: 3, key: r.debt >= 20 ? 'more' : 'onemore' });
+  },
+
+  // ═════════════════════════════════════════════════════════════════════════
+  frame(now) {
+    const dtReal = clamp((now - (this.lastT || now)) / 1000, 0, 0.05);
+    this.lastT = now;
+    if (R.sizeKey !== window.innerWidth + 'x' + window.innerHeight) { R.resize(); HUD.resize(); }
+    Input.pollPad();
+    if (Input.take('mute', 1)) Sound.setMuted(!Sound.muted);
+    if (this.state === 'title' || this.state === 'paused' || this.state === 'deadmenu') this.menuInput();
+    if (this.state === 'play' && Input.take('pause', 1)) this.pause();
+    if (this.state === 'play' || this.state === 'dead') this.tick(dtReal);
+    else this.idle(dtReal);
+    this.draw(dtReal);
+    requestAnimationFrame((t) => this.frame(t));
+  },
+  menuInput() {
+    if (this.state === 'title' && UI.ready && (Input.take('parry', 1) || Input.take('confirm', 1) || Input.take('jump', 1))) { Sound.init(); Sound.ui(); this.start(1); }
+    else if (this.state === 'paused' && (Input.take('pause', 1) || Input.take('confirm', 1))) this.resume();
+    else if (this.state === 'paused' && Input.take('retry', 1)) this.start(1);
+    else if (this.state === 'deadmenu') {
+      if (Input.take('parry', 1) || Input.take('confirm', 1)) { Sound.ui(); this.start(this.wave); }
+      else if (Input.take('retry', 1)) { Sound.ui(); this.start(1); }
+    }
+  },
+  idle(dtReal) { // title / pause: the world keeps breathing
+    if (this.state === 'title') {
+      Player.time += dtReal; Player.animate(dtReal);
+      Cam.yaw += dtReal * 0.06;
+      Cam.update(dtReal, null);
+    }
+    World.update(this.state === 'title' ? dtReal : 0, 0.3);
+    FX.update(this.state === 'title' ? dtReal : 0, dtReal);
+  },
+  tick(dtReal) {
+    Time.update(dtReal);
+    Player.realUpdate(dtReal);
+    Combat.update(dtReal);
+    if (this.release) this.updateRelease(dtReal);
+    const frozen = !!this.release;
+    this.acc = (this.acc || 0) + (frozen ? 0 : dtReal * Time.scale);
+    let steps = 0;
+    while (this.acc >= STEP && steps < 8) { this.acc -= STEP; steps++; this.simulate(STEP); }
+    if (frozen) { FX.update(dtReal * 0.25, dtReal); World.update(dtReal * 0.2, World.storm); }
+    else if (Time.hitstop > 0) FX.update(0, dtReal);
+    HUD.update(dtReal); Prompt.update(dtReal);
+    if (this.banner) { this.banner.t += dtReal; if (this.banner.t > 2.4) this.banner = null; }
+    this.flowK = damp(this.flowK, Combat.flow.active ? 1 : 0, 10, dtReal);
+    this.gatherK = damp(this.gatherK, Player.state === 'gather' ? 1 : 0, 6, dtReal);
+    if (Player.state !== 'gather' && !this.release) Cam.distTarget = this.camDist();
+    Cam.update(dtReal, Input.look(dtReal));
+    Sound.setPulse(Player.state === 'dead' ? 0 : Combat.tier, Combat.flow.active ? 'flow' : Player.state === 'gather' || this.release ? 'gather' : 'normal');
+    Sound.tickAmbience(dtReal, World.storm);
+    if (this.state === 'dead') { this.deathT += dtReal; if (this.deathT > 1.1 && !UI.visible('dead')) { this.state = 'deadmenu'; UI.showDead(); Input.unlock(); } }
+  },
+  simulate(dt) {
+    Time.game += dt;
+    this.waveT += dt;
+    World.update(dt, World.storm);
+    if (!this.release) Player.update(dt);
+    Enemies.update(dt);
+    Threats.update(dt);
+    FX.update(dt, 0);
+    for (let i = this.queue.length - 1; i >= 0; i--) { const q = this.queue[i]; if (this.waveT >= q.t && Enemies.list.length < 7) { this.queue.splice(i, 1); this.spawnEnemy(q); } }
+    if (this.state === 'play' && this.waveT > 3 && this.remaining() > 0) {
+      for (const k in this.hz) {
+        this.hzT[k] -= dt;
+        if (this.hzT[k] > 0) continue;
+        this.hzT[k] = this.hz[k] * rand(0.8, 1.25);
+        if (k === 'lightning') { const [x, z] = World.clampInside(Player.x + Player.vx * 0.5 + rand(-0.6, 0.6), Player.z + Player.vz * 0.5 + rand(-0.6, 0.6), 1); Threats.lightning(x, z); }
+        if (k === 'rain') Threats.debrisRain(randi(5, 7 + Math.floor(this.wave / 4)), 0.1 + this.wave * 0.01);
+        if (k === 'artillery') Threats.artillery();
+        if (k === 'gust') Threats.gust();
+        if (k === 'collapse') { Threats.collapse(); Prompt.show('Look up.', { dur: 1.6, key: 'collapse' }); }
+      }
+    }
+    if (this.state === 'play' && this.queue.length === 0 && Enemies.list.length === 0 && this.waveT > 2 && !this.interT && !this.release && Time.real - (this.lastPayAt || -9) > 1.4) {
+      this.interT = 0.001; this.banner = { text: 'CLEARED', t: 0, n: this.wave };
+      Sound.taiko(Sound.now(), 1.2); Player.heal(35);
+      if (Combat.flow.active) Combat.endFlow();
+    }
+    if (this.interT) { this.interT += dt; if (this.interT > 2.6) { this.interT = 0; this.saveBests(); this.startWave(this.wave + 1); } }
+  },
+  draw(dtReal) {
+    Player.render();
+    Enemies.render();
+    Threats.render();
+    FX.sync();
+    R.render();
+    HUD.draw();
+  },
+};
+
+// ─── DOM overlays ───────────────────────────────────────────────────────────
+const UI = {
+  ready: false,
+  show(id) { this.hideAll(); const el = document.getElementById(id); if (el) el.hidden = false; },
+  hideAll() { for (const id of ['title', 'pause', 'dead']) { const el = document.getElementById(id); if (el) el.hidden = true; } },
+  visible(id) { const el = document.getElementById(id); return el && !el.hidden; },
+  showDead() {
+    document.getElementById('d-wave').textContent = Game.wave;
+    document.getElementById('d-streak').textContent = Combat.best;
+    document.getElementById('d-wall').textContent = Combat.stats.bestWall;
+    document.getElementById('d-rel').textContent = Combat.stats.releases;
+    document.getElementById('d-best').textContent = `Best streak ever: ${Game.bestStreak} · furthest wave: ${Game.bestWave}`;
+    document.getElementById('d-retry-wave').textContent = Game.wave;
+    this.show('dead');
+  },
+};

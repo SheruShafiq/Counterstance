@@ -1,0 +1,130 @@
+// ─── Counterstance · shared math & helpers ───────────────────────────────────
+'use strict';
+
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const invLerp = (a, b, v) => (v - a) / (b - a);
+const remap = (v, a, b, c, d) => c + (d - c) * clamp01((v - a) / (b - a));
+const sign = (v) => (v < 0 ? -1 : 1);
+const rand = (a = 0, b = 1) => a + Math.random() * (b - a);
+const randi = (a, b) => Math.floor(rand(a, b + 1));
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const chance = (p) => Math.random() < p;
+const dist = (ax, ay, bx, by) => Math.hypot(bx - ax, by - ay);
+const angleTo = (ax, ay, bx, by) => Math.atan2(by - ay, bx - ax);
+const wrapAngle = (a) => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };
+const approach = (v, target, step) => (v < target ? Math.min(v + step, target) : Math.max(v - step, target));
+// Frame-rate independent exponential smoothing
+const damp = (a, b, lambda, dt) => lerp(a, b, 1 - Math.exp(-lambda * dt));
+
+// ─── Easing ──────────────────────────────────────────────────────────────────
+const Ease = {
+  linear: (t) => t,
+  inQuad: (t) => t * t,
+  outQuad: (t) => 1 - (1 - t) * (1 - t),
+  inOutQuad: (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2),
+  inCubic: (t) => t * t * t,
+  outCubic: (t) => 1 - Math.pow(1 - t, 3),
+  inOutCubic: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+  outQuart: (t) => 1 - Math.pow(1 - t, 4),
+  outQuint: (t) => 1 - Math.pow(1 - t, 5),
+  inQuint: (t) => t * t * t * t * t,
+  outExpo: (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t)),
+  inExpo: (t) => (t <= 0 ? 0 : Math.pow(2, 10 * t - 10)),
+  inOutSine: (t) => -(Math.cos(Math.PI * t) - 1) / 2,
+  outSine: (t) => Math.sin((t * Math.PI) / 2),
+  inSine: (t) => 1 - Math.cos((t * Math.PI) / 2),
+  outBack: (t) => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); },
+  outBackSoft: (t) => { const c1 = 1.2, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); },
+  inBack: (t) => { const c1 = 1.7, c3 = c1 + 1; return c3 * t * t * t - c1 * t * t; },
+  outElastic: (t) => (t === 0 ? 0 : t === 1 ? 1 : Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * (TAU / 3)) + 1),
+  // Snap: very fast arrival that settles — the "strike" curve
+  snap: (t) => 1 - Math.pow(1 - t, 6),
+};
+
+// ─── Tiny value noise for shake/wobble ───────────────────────────────────────
+const Noise = (() => {
+  const P = new Float32Array(512);
+  for (let i = 0; i < 512; i++) P[i] = Math.random() * 2 - 1;
+  const n1 = (x) => {
+    const i = Math.floor(x), f = x - i;
+    const a = P[i & 511], b = P[(i + 1) & 511];
+    const u = f * f * (3 - 2 * f);
+    return a + (b - a) * u;
+  };
+  return { n1 };
+})();
+
+// ─── Axis-aligned rectangles ─────────────────────────────────────────────────
+const rectsOverlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+// Segment vs circle — used by beams and fast projectiles
+function segCircle(x1, y1, x2, y2, cx, cy, r) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const l2 = dx * dx + dy * dy || 1;
+  const t = clamp01(((cx - x1) * dx + (cy - y1) * dy) / l2);
+  const px = x1 + dx * t, py = y1 + dy * t;
+  return (px - cx) * (px - cx) + (py - cy) * (py - cy) <= r * r ? t : -1;
+}
+function rectCircle(r, cx, cy, rad) {
+  const nx = clamp(cx, r.x, r.x + r.w), ny = clamp(cy, r.y, r.y + r.h);
+  return (nx - cx) * (nx - cx) + (ny - cy) * (ny - cy) <= rad * rad;
+}
+
+// Pentatonic ladder used for parry pitch — each consecutive parry climbs.
+const PENTA = [0, 3, 5, 7, 10];
+function pentaSemis(n) {
+  const oct = Math.floor(n / 5);
+  return PENTA[n % 5] + 12 * (oct % 3); // cycles over three octaves; layers get added above that
+}
+
+// ─── Colours ─────────────────────────────────────────────────────────────────
+const COL = {
+  ink: '#0c0b12',
+  ink2: '#15131d',
+  bone: '#efe8d8',
+  paper: '#f4efe4',
+  steel: '#d9ecff',
+  cyan: '#8ff4ff',
+  cyanDeep: '#2fd4ff',
+  red: '#ff2d4a',
+  redDeep: '#b3122b',
+  gold: '#ffcf5a',
+  ember: '#ff7a2e',
+  emberDeep: '#c4401a',
+  sky0: '#07070f',
+  sky1: '#1a0f22',
+  sky2: '#3a1522',
+};
+
+const _rgbCache = new Map();
+let _colCtx = null;
+// accepts any CSS colour (hex, rgb(a), hsl(a), names) — returns [r,g,b]
+function hexToRgb(h) {
+  let v = _rgbCache.get(h);
+  if (v) return v;
+  if (h[0] === '#' && (h.length === 7 || h.length === 4)) {
+    const s = h.length === 4 ? h[1] + h[1] + h[2] + h[2] + h[3] + h[3] : h.slice(1);
+    const n = parseInt(s, 16);
+    v = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  } else {
+    if (!_colCtx) _colCtx = document.createElement('canvas').getContext('2d');
+    _colCtx.fillStyle = '#000'; _colCtx.fillStyle = h;
+    const f = _colCtx.fillStyle;
+    if (f[0] === '#') { const n = parseInt(f.slice(1), 16); v = [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+    else { const m = f.match(/[\d.]+/g) || [0, 0, 0]; v = [+m[0], +m[1], +m[2]]; }
+  }
+  _rgbCache.set(h, v);
+  return v;
+}
+function rgba(h, a) {
+  const [r, g, b] = hexToRgb(h);
+  return `rgba(${r},${g},${b},${a})`;
+}
+function mixHex(a, b, t) {
+  const A = hexToRgb(a), B = hexToRgb(b);
+  const r = Math.round(lerp(A[0], B[0], t)), g = Math.round(lerp(A[1], B[1], t)), bl = Math.round(lerp(A[2], B[2], t));
+  return `rgb(${r},${g},${bl})`;
+}
+function hsl(h, s, l, a = 1) { return `hsla(${h},${s}%,${l}%,${a})`; }

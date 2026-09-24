@@ -1,0 +1,374 @@
+// ─── Counterstance 3D · renderer, lighting, character shader, camera, post ─
+'use strict';
+
+const V3 = THREE.Vector3;
+const _v1 = new V3(), _v2 = new V3(), _v3 = new V3();
+
+// Shared lighting state every ink figure reads from
+const LightRig = {
+  moonDir: new V3(-0.45, 0.75, -0.5).normalize(),
+  fireDir: new V3(0.2, -0.6, 0.75).normalize(),
+  flashPos: new V3(), flashColor: new THREE.Color('#8ff4ff'), flashI: 0,
+};
+
+// ─── Ink figure material: near-black body, lit only at its edges ─────────────
+// Rim = fresnel × (how much the edge faces a light). A parry flash becomes a
+// moving point light that swings every rim in the scene toward the contact.
+const InkShader = {
+  uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
+    uBase: { value: new THREE.Color('#0a0910') },
+    uRim: { value: new THREE.Color('#efe8d8') },
+    uRimI: { value: 1.0 },
+    uFlat: { value: 0 }, uFlatColor: { value: new THREE.Color('#000') },
+    uHit: { value: 0 },
+    uAlpha: { value: 1 },
+    uMoonDir: { value: LightRig.moonDir }, uFireDir: { value: LightRig.fireDir },
+    uFlashPos: { value: LightRig.flashPos }, uFlashColor: { value: LightRig.flashColor }, uFlashI: { value: 0 },
+  }]),
+  vertexShader: /* glsl */`
+    #include <common>
+    #include <fog_pars_vertex>
+    #include <clipping_planes_pars_vertex>
+    varying vec3 vN; varying vec3 vW; varying vec3 vV;
+    void main() {
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      #ifdef USE_INSTANCING
+        wp = modelMatrix * instanceMatrix * vec4(position, 1.0);
+        vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
+      #else
+        vN = normalize(mat3(modelMatrix) * normal);
+      #endif
+      vW = wp.xyz;
+      vV = normalize(cameraPosition - wp.xyz);
+      vec4 mvPosition = viewMatrix * wp;
+      gl_Position = projectionMatrix * mvPosition;
+      #include <clipping_planes_vertex>
+      #include <fog_vertex>
+    }`,
+  fragmentShader: /* glsl */`
+    #include <common>
+    #include <fog_pars_fragment>
+    #include <clipping_planes_pars_fragment>
+    uniform vec3 uBase, uRim, uFlatColor, uMoonDir, uFireDir, uFlashPos, uFlashColor;
+    uniform float uRimI, uFlat, uHit, uFlashI, uAlpha;
+    varying vec3 vN; varying vec3 vW; varying vec3 vV;
+    void main() {
+      #include <clipping_planes_fragment>
+      if (uFlat > 0.5) { gl_FragColor = vec4(uFlatColor, 1.0); return; }
+      vec3 n = normalize(vN);
+      float edge = 1.0 - clamp(dot(n, vV), 0.0, 1.0);
+      float band = smoothstep(0.64, 0.9, edge) * (1.0 - 0.6 * smoothstep(0.55, 0.95, n.y)); // a crisp anime rim, not a glow
+      float moon = clamp(dot(n, uMoonDir) * 0.75 + 0.35, 0.0, 1.0);
+      float fire = clamp(dot(n, -uFireDir) * 1.2 - 0.1, 0.0, 1.0);
+      vec3 toF = uFlashPos - vW; float fd = length(toF);
+      float flash = uFlashI * clamp(dot(n, toF / fd) * 0.8 + 0.2, 0.0, 1.0) / (1.0 + fd * fd * 0.6);
+      vec3 col = uBase * (0.8 + 0.4 * moon);
+      col += uRim * uRimI * band * (0.1 + 1.0 * moon * moon);
+      col += vec3(1.0, 0.36, 0.14) * band * fire * 0.7;
+      col += uFlashColor * flash * (0.04 + 1.4 * band);
+      col = mix(col, vec3(1.0), uHit * (0.15 + 0.85 * band));
+      gl_FragColor = vec4(col, uAlpha);
+      #include <fog_fragment>
+    }`,
+};
+const inkMats = [];
+function makeInk(rim = '#efe8d8', base = '#0a0910', rimI = 1) {
+  const m = new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.clone(InkShader.uniforms), vertexShader: InkShader.vertexShader, fragmentShader: InkShader.fragmentShader, fog: true, clipping: true });
+  m.uniforms.uBase.value.set(base); m.uniforms.uRim.value.set(rim); m.uniforms.uRimI.value = rimI;
+  m.uniforms.uMoonDir.value = LightRig.moonDir; m.uniforms.uFireDir.value = LightRig.fireDir;
+  m.uniforms.uFlashPos.value = LightRig.flashPos; m.uniforms.uFlashColor.value = LightRig.flashColor;
+  inkMats.push(m);
+  return m;
+}
+
+// ─── City: dark masses with procedural lit windows (world-space, never stretched)
+function makeCityMat(color, windows = 1, glow = '#ff8a40') {
+  return new THREE.ShaderMaterial({
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uColor: { value: new THREE.Color(color) }, uWin: { value: windows }, uGlow: { value: new THREE.Color(glow) }, uTime: { value: 0 }, uMoonDir: { value: LightRig.moonDir } }]),
+    fog: true,
+    vertexShader: /* glsl */`
+      #include <common>
+      #include <fog_pars_vertex>
+      varying vec3 vW; varying vec3 vN; varying float vSeed;
+      void main(){
+        mat4 m = modelMatrix;
+        #ifdef USE_INSTANCING
+          m = modelMatrix * instanceMatrix;
+          vSeed = instanceMatrix[3][0] * 0.013 + instanceMatrix[3][2] * 0.029;
+        #else
+          vSeed = 0.0;
+        #endif
+        vec4 wp = m * vec4(position, 1.0); vW = wp.xyz; vN = normalize(mat3(m) * normal);
+        vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: /* glsl */`
+      #include <common>
+      #include <fog_pars_fragment>
+      uniform vec3 uColor, uGlow, uMoonDir; uniform float uWin, uTime;
+      varying vec3 vW; varying vec3 vN; varying float vSeed;
+      float h2(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 45758.5453); }
+      void main(){
+        vec3 n = normalize(vN);
+        float lit = 0.55 + 0.45 * clamp(dot(n, uMoonDir), 0.0, 1.0);
+        vec3 col = uColor * lit + vec3(0.06, 0.02, 0.01) * clamp(-n.y, 0.0, 1.0);
+        col += vec3(0.35, 0.1, 0.04) * smoothstep(-20.0, -40.0, vW.y);
+        if (uWin > 0.5 && abs(n.y) < 0.5) {
+          vec2 c = vec2(abs(n.x) > 0.5 ? vW.z : vW.x, vW.y) / vec2(1.5, 2.0);
+          vec2 cell = floor(c), f = fract(c);
+          float inWin = step(0.28, f.x) * step(f.x, 0.72) * step(0.3, f.y) * step(f.y, 0.72);
+          float on = step(0.83, h2(cell + vSeed));
+          float flick = 0.7 + 0.3 * sin(uTime * (2.0 + h2(cell) * 6.0) + h2(cell.yx) * 20.0);
+          col += uGlow * inWin * on * flick * (0.9 + 1.4 * h2(cell * 1.7));
+        }
+        gl_FragColor = vec4(col, 1.0);
+        #include <fog_fragment>
+      }`,
+  });
+}
+
+// ─── Post: impact frames, speed lines, shockwave, split, grade ───────────────
+const PostShader = {
+  uniforms: {
+    tDiffuse: { value: null }, uTime: { value: 0 }, uAspect: { value: 1.7 },
+    uImpact: { value: 0 }, uImpactC: { value: new THREE.Vector2(0.5, 0.5) }, uImpactCol: { value: new THREE.Color('#8ff4ff') }, uSeed: { value: 0 }, uAccentAng: { value: 0.3 },
+    uSpeed: { value: 0 }, uSpeedC: { value: new THREE.Vector2(0.5, 0.5) }, uSpeedInner: { value: 0.35 },
+    uFlow: { value: 0 }, uGather: { value: 0 }, uRed: { value: 0 },
+    uFlash: { value: 0 }, uFlashCol: { value: new THREE.Color('#fff') },
+    uShock: { value: 0 }, uShockR: { value: 0 }, uShockC: { value: new THREE.Vector2(0.5, 0.5) },
+    uChroma: { value: 0 },
+    uSplit: { value: 0 }, uSplitAng: { value: 0 }, uSplitC: { value: new THREE.Vector2(0.5, 0.5) }, uSplitN: { value: 1 },
+    uVig: { value: 0.55 },
+  },
+  vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader: /* glsl */`
+    uniform sampler2D tDiffuse; uniform float uTime, uAspect, uImpact, uSeed, uAccentAng, uSpeed, uSpeedInner, uFlow, uGather, uRed, uFlash, uShock, uShockR, uChroma, uSplit, uSplitAng, uSplitN, uVig;
+    uniform vec2 uImpactC, uSpeedC, uShockC, uSplitC; uniform vec3 uImpactCol, uFlashCol;
+    varying vec2 vUv;
+    float h1(float x){ return fract(sin(x * 127.1 + uSeed) * 43758.5453); }
+    float vnoise(float x){ float i = floor(x), f = fract(x); return mix(h1(i), h1(i + 1.0), f * f * (3.0 - 2.0 * f)); }
+    float speedLines(vec2 uv, vec2 c, float inner, float dens){
+      vec2 d = (uv - c) * vec2(uAspect, 1.0);
+      float a = atan(d.y, d.x), r = length(d);
+      float n = vnoise(a * dens);
+      float w = smoothstep(0.62, 0.9, n);
+      float reach = inner + (1.0 - n) * 0.35;
+      return w * smoothstep(reach, reach + 0.25, r);
+    }
+    vec3 sampleC(vec2 uv, float ch){
+      vec2 dir = (uv - 0.5) * ch;
+      return vec3(texture2D(tDiffuse, uv + dir).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - dir).b);
+    }
+    void main(){
+      vec2 uv = vUv;
+      // world split: everything on one side of the cut slides along it
+      float seam = 0.0;
+      if (uSplit > 0.0) {
+        for (int i = 0; i < 3; i++) {
+          if (float(i) >= uSplitN) break;
+          float ang = uSplitAng + float(i) * 0.5 - (uSplitN - 1.0) * 0.25;
+          vec2 dir = vec2(cos(ang), sin(ang));
+          vec2 nrm = vec2(-dir.y, dir.x);
+          vec2 c = uSplitC + vec2(0.0, (float(i) - (uSplitN - 1.0) * 0.5) * 0.12);
+          float side = dot((uv - c) * vec2(uAspect, 1.0), nrm);
+          if (side > 0.0) uv -= dir * uSplit * 0.06 / vec2(uAspect, 1.0);
+          seam += (1.0 - smoothstep(0.0, 0.004 + uSplit * 0.01, abs(side))) * uSplit;
+        }
+      }
+      // shockwave refraction ring
+      if (uShock > 0.0) {
+        vec2 d = (uv - uShockC) * vec2(uAspect, 1.0);
+        float r = length(d);
+        float band = exp(-pow((r - uShockR) / 0.035, 2.0));
+        uv -= normalize(d + 1e-5) / vec2(uAspect, 1.0) * band * uShock * 0.03;
+      }
+      vec3 col = uChroma > 0.0 ? sampleC(uv, uChroma * 0.012) : texture2D(tDiffuse, uv).rgb;
+      // grade: flow cools and drains colour except the brightest things; gather darkens
+      float l = dot(col, vec3(0.299, 0.587, 0.114));
+      vec3 cool = mix(vec3(l) * vec3(0.7, 0.9, 1.15), col, smoothstep(0.55, 1.2, l));
+      col = mix(col, cool, uFlow * 0.75);
+      col = mix(col, col * vec3(1.05, 0.85, 0.7) * 0.55, uGather * (1.0 - smoothstep(0.6, 1.4, l)));
+      // speed lines
+      if (uSpeed > 0.0) col = mix(col, vec3(1.0), speedLines(vUv, uSpeedC, uSpeedInner, 90.0) * uSpeed * 0.55);
+      if (uFlow > 0.0) col = mix(col, vec3(0.56, 0.96, 1.0), speedLines(vUv, vec2(0.5), 0.55, 60.0 + sin(uTime * 3.0)) * uFlow * 0.18);
+      // impact frames: ink or paper, speed lines, one accent stroke
+      if (uImpact > 0.5) {
+        vec3 paper = vec3(0.957, 0.937, 0.894), ink = vec3(0.0);
+        float isInk = step(0.5, 1.0 - l);
+        vec3 a = uImpact < 1.5 ? mix(ink, paper, 1.0 - isInk) : mix(paper, ink, 1.0 - isInk);
+        vec3 lineCol = uImpact < 1.5 ? ink : paper;
+        a = mix(a, lineCol, speedLines(vUv, uImpactC, 0.16, 110.0) * 0.95);
+        vec2 dd = (vUv - uImpactC) * vec2(uAspect, 1.0);
+        vec2 ad = vec2(cos(uAccentAng), sin(uAccentAng));
+        float acc = 1.0 - smoothstep(0.003, 0.007, abs(dot(dd, vec2(-ad.y, ad.x))));
+        a = mix(a, uImpactCol * 1.6, acc);
+        gl_FragColor = vec4(a * 4.0, 1.0); // pre-exposed so tone mapping keeps paper white
+        return;
+      }
+      col += uFlashCol * uFlash;
+      col += vec3(1.0, 0.94, 0.82) * seam * 1.5;
+      // vignette (+ red when hurt)
+      vec2 q = (vUv - 0.5) * vec2(uAspect, 1.0);
+      float v = smoothstep(0.35, 1.05, length(q));
+      col = mix(col, mix(vec3(0.0), vec3(0.35, 0.0, 0.03), uRed), v * (uVig + uRed * 0.4));
+      gl_FragColor = vec4(col, 1.0);
+    }`,
+};
+
+// ─── Render singleton ────────────────────────────────────────────────────────
+const R = {
+  renderer: null, scene: null, camera: null, composer: null, post: null, bloom: null,
+  world: null,     // static world group (hidden during impact frames)
+  actors: null,    // characters & projectiles
+  fxGroup: null,   // particles
+  flashLight: null,
+  w: 1, h: 1,
+
+  init(canvas) {
+    const r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+    r.localClippingEnabled = true;
+    this.renderer = r;
+    const s = new THREE.Scene();
+    s.background = new THREE.Color('#1a0f1e');
+    s.fog = new THREE.FogExp2('#2a1422', 0.011);
+    this.scene = s;
+    this.camera = new THREE.PerspectiveCamera(58, 1, 0.1, 1200);
+    this.world = new THREE.Group(); this.actors = new THREE.Group(); this.fxGroup = new THREE.Group();
+    s.add(this.world, this.actors, this.fxGroup);
+    // lights for the environment (figures use their own ink shader)
+    s.add(new THREE.HemisphereLight('#7a5c96', '#3a1418', 2.4));
+    const moon = new THREE.DirectionalLight('#c4ccff', 2.6); moon.position.copy(LightRig.moonDir).multiplyScalar(100); this.world.add(moon);
+    const fire = new THREE.DirectionalLight('#ff7a3a', 1.3); fire.position.set(20, 5, 30); this.world.add(fire);
+    this.flashLight = new THREE.PointLight('#8ff4ff', 0, 12, 2); s.add(this.flashLight);
+    // post
+    const comp = new EffectComposer(r);
+    comp.addPass(new RenderPass(s, this.camera));
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.7, 0.5, 0.86);
+    comp.addPass(this.bloom);
+    this.post = new ShaderPass(PostShader);
+    comp.addPass(this.post);
+    comp.addPass(new OutputPass());
+    this.composer = comp;
+    this.resize();
+  },
+  resize() {
+    const w = Math.max(1, window.innerWidth || 1280), h = Math.max(1, window.innerHeight || 720);
+    this.w = w; this.h = h;
+    this.renderer.setSize(w, h, false);
+    this.composer.setSize(w, h);
+    this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
+    this.post.uniforms.uAspect.value = w / h;
+    this.sizeKey = window.innerWidth + 'x' + window.innerHeight;
+  },
+  // project a world point to CSS pixels
+  toScreen(x, y, z, out = [0, 0, 0]) {
+    _v1.set(x, y, z).project(this.camera);
+    out[0] = (_v1.x * 0.5 + 0.5) * this.w; out[1] = (-_v1.y * 0.5 + 0.5) * this.h; out[2] = _v1.z;
+    return out;
+  },
+  toUV(x, y, z) { _v1.set(x, y, z).project(this.camera); return [_v1.x * 0.5 + 0.5, _v1.y * 0.5 + 0.5, _v1.z < 1]; },
+
+  render() {
+    const P = this.post.uniforms;
+    P.uTime.value = Time.real;
+    // impact frames: strip the world away, figures go flat ink, then invert
+    const im = FX.impact;
+    if (im) {
+      const phase = im.t / im.dur;
+      const mode = im.mode === 'release' ? 2 : im.mode === 'due' ? (phase < 0.5 ? 2 : 1) : (phase < 0.5 ? 1 : 2);
+      this.world.visible = false; this.fxGroup.visible = false;
+      this.scene.background.set('#f4efe4'); this.scene.fog.density = 0;
+      for (const m of inkMats) { m.uniforms.uFlat.value = 1; m.uniforms.uFlatColor.value.set('#050407'); }
+      P.uImpact.value = mode; P.uImpactCol.value.set(im.color); P.uSeed.value = im.seed; P.uAccentAng.value = im.ang;
+      const uv = this.toUV(im.x, im.y, im.z); P.uImpactC.value.set(uv[0], uv[1]);
+      this.bloom.enabled = false;
+    } else {
+      this.world.visible = true; this.fxGroup.visible = true;
+      this.scene.background.set('#1a0f1e'); this.scene.fog.density = World.fogDensity;
+      for (const m of inkMats) m.uniforms.uFlat.value = 0;
+      P.uImpact.value = 0;
+      this.bloom.enabled = true;
+    }
+    // transient flash light
+    const fi = LightRig.flashI;
+    this.flashLight.intensity = fi * 6; this.flashLight.position.copy(LightRig.flashPos); this.flashLight.color.copy(LightRig.flashColor);
+    for (const m of inkMats) m.uniforms.uFlashI.value = fi * 1.4;
+    // speed lines / shock / chroma / split
+    P.uSpeed.value = FX.speedLines;
+    if (FX.speedLines > 0) { const uv = this.toUV(FX.speedCenter[0], FX.speedCenter[1], FX.speedCenter[2]); P.uSpeedC.value.set(uv[0], uv[1]); }
+    P.uShock.value = FX.shock ? FX.shock.a : 0;
+    if (FX.shock) { const uv = this.toUV(FX.shock.x, FX.shock.y, FX.shock.z); P.uShockC.value.set(uv[0], uv[1]); P.uShockR.value = FX.shock.r; }
+    P.uChroma.value = FX.chroma;
+    if (FX.split) {
+      const s = FX.split, u = s.t / s.dur;
+      P.uSplit.value = u < 0.12 ? Ease.outExpo(u / 0.12) : 1 - Ease.inOutCubic((u - 0.12) / 0.88);
+      P.uSplitAng.value = s.ang; P.uSplitN.value = s.count;
+      const uv = this.toUV(s.x, s.y, s.z); P.uSplitC.value.set(uv[0], uv[1]);
+    } else P.uSplit.value = 0;
+    P.uFlow.value = Game.flowK || 0; P.uGather.value = Game.gatherK || 0;
+    P.uRed.value = Math.max(FX.redFlash, Player.hp < 30 && Game.state === 'play' ? 0.4 + Math.sin(Time.real * 6) * 0.12 : 0);
+    P.uFlash.value = Math.min(1, FX.flash); P.uFlashCol.value.set(FX.flashColor);
+    this.composer.render();
+  },
+};
+
+// ─── Camera rig: third-person orbit with trauma shake, punch and kicks ───────
+const Cam = {
+  yaw: Math.PI, pitch: 0.2, dist: 6, distTarget: 6,
+  pos: new V3(0, 3, 8), look: new V3(), lookTarget: new V3(),
+  trauma: 0, punch: 0, punchV: 0, kick: new V3(), kickV: new V3(), roll: 0, rollV: 0,
+  fovBase: 58, idleT: 0, cine: null,
+  addTrauma(t) { this.trauma = Math.min(1.2, this.trauma + t); },
+  punchZoom(a) { this.punchV += a * 30; },
+  kickDir(dx, dy, dz, s) { this.kickV.x += dx * s; this.kickV.y += dy * s; this.kickV.z += dz * s; },
+  tilt(r) { this.rollV += r; },
+  forward(out = new V3()) { return out.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)); },
+  right(out = new V3()) { return out.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw)); },
+  snapBehind(yaw) { this.yaw = yaw; },
+  update(dt, look) {
+    const P = Player;
+    // input look (mouse / arrows / right stick)
+    if (look && !this.cine) {
+      this.yaw += look[0]; this.pitch = clamp(this.pitch - look[1], -0.25, 0.95);
+      if (Math.abs(look[0]) + Math.abs(look[1]) > 0.0005) this.idleT = 0;
+    }
+    this.idleT += dt;
+    // gentle auto-follow when the player isn't steering the camera and is moving
+    const sp = Math.hypot(P.vx, P.vz);
+    if (!this.cine && this.idleT > 1.4 && sp > 3 && P.state !== 'gather') {
+      const want = Math.atan2(-P.vx, -P.vz);
+      this.yaw += wrapAngle(want - this.yaw) * Math.min(1, dt * 0.6);
+    }
+    // springs
+    this.punchV += (-300 * this.punch - 22 * this.punchV) * dt; this.punch += this.punchV * dt;
+    this.kickV.addScaledVector(this.kick, -240 * dt).multiplyScalar(Math.exp(-16 * dt)); this.kick.addScaledVector(this.kickV, dt);
+    this.rollV += (-200 * this.roll - 16 * this.rollV) * dt; this.roll += this.rollV * dt;
+    this.trauma = Math.max(0, this.trauma - dt * 1.5);
+    this.dist = damp(this.dist, this.distTarget, 3, dt);
+    const cam = R.camera;
+    if (this.cine) {
+      this.pos.lerp(this.cine.pos, 1 - Math.exp(-this.cine.k * dt));
+      this.look.lerp(this.cine.look, 1 - Math.exp(-this.cine.k * dt));
+    } else {
+      this.lookTarget.set(P.x, P.y + 1.35, P.z);
+      this.look.x = damp(this.look.x, this.lookTarget.x, 10, dt);
+      this.look.y = damp(this.look.y, this.lookTarget.y, 6, dt);
+      this.look.z = damp(this.look.z, this.lookTarget.z, 10, dt);
+      const cp = Math.cos(this.pitch), d = this.dist;
+      const r = this.right(_v2);
+      this.pos.set(this.look.x + Math.sin(this.yaw) * cp * d, this.look.y + Math.sin(this.pitch) * d + 0.4, this.look.z + Math.cos(this.yaw) * cp * d).addScaledVector(r, 0.55);
+      if (this.pos.y < 0.5) this.pos.y = 0.5;
+    }
+    const s = this.trauma * this.trauma, t = Time.real * 34;
+    cam.position.copy(this.pos).add(this.kick);
+    cam.position.x += Noise.n1(t) * 0.35 * s; cam.position.y += Noise.n1(t + 50) * 0.3 * s; cam.position.z += Noise.n1(t + 90) * 0.35 * s;
+    _v3.copy(this.look).add(this.kick);
+    if (!this.cine) _v3.addScaledVector(this.right(_v2), 0.55);
+    cam.lookAt(_v3);
+    cam.rotateZ(this.roll + Noise.n1(t + 200) * 0.04 * s);
+    const fov = this.fovBase * (1 - this.punch) + (this.cine ? this.cine.fovAdd || 0 : 0);
+    if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
+  },
+};

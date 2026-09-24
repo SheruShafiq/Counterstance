@@ -1,0 +1,286 @@
+// ─── Counterstance 3D · particles & screen effects ──────────────────────────
+// One instanced quad engine draws every particle type. Each quad is either a
+// camera-facing billboard, a streak stretched along a world direction (sparks,
+// slash lines), or a flat ring lying on the ground. Types are shaped in the
+// fragment shader, so there are no textures.
+'use strict';
+
+const T_GLOW = 0, T_STAR = 1, T_SOFT = 2, T_BLOB = 3, T_RING = 4, T_GROUND_RING = 5, T_STREAK = 6, T_EMBER = 7;
+
+const QuadShader = {
+  vertexShader: /* glsl */`
+    attribute vec3 iPos; attribute vec3 iDir; attribute vec2 iSize; attribute vec4 iCol; attribute vec3 iMisc;
+    varying vec2 vUv; varying vec4 vCol; varying float vType; varying float vThick;
+    #include <fog_pars_vertex>
+    void main(){
+      vUv = uv; vCol = iCol; vType = iMisc.x; vThick = iMisc.z;
+      vec3 camR = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
+      vec3 camU = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+      vec3 wp;
+      vec2 p = position.xy; // -0.5..0.5
+      if (iMisc.x > 4.5 && iMisc.x < 5.5) { // ground ring: flat on XZ
+        wp = iPos + vec3(p.x, 0.0, p.y) * iSize.x * 2.0;
+      } else if (dot(iDir, iDir) > 0.0001) { // streak along a direction
+        vec3 toCam = normalize(cameraPosition - iPos);
+        vec3 side = normalize(cross(iDir, toCam));
+        wp = iPos + iDir * (p.x * iSize.x) + side * (p.y * iSize.y);
+      } else { // billboard, rotated
+        float c = cos(iMisc.y), s = sin(iMisc.y);
+        vec2 q = vec2(c * p.x - s * p.y, s * p.x + c * p.y) * iSize.x * 2.0;
+        wp = iPos + camR * q.x + camU * q.y;
+      }
+      vec4 mvPosition = viewMatrix * vec4(wp, 1.0);
+      gl_Position = projectionMatrix * mvPosition;
+      #include <fog_vertex>
+    }`,
+  fragmentShader: /* glsl */`
+    varying vec2 vUv; varying vec4 vCol; varying float vType; varying float vThick;
+    #include <fog_pars_fragment>
+    void main(){
+      vec2 c = vUv - 0.5; float r = length(c) * 2.0; float a = 0.0;
+      int t = int(vType + 0.5);
+      if (t == 0) a = exp(-r * r * 5.0) + 0.6 * exp(-r * r * 40.0);
+      else if (t == 1) { float x = abs(c.x) * 2.0, y = abs(c.y) * 2.0; a = max(exp(-y * 90.0) * (1.0 - x), exp(-x * 90.0) * (1.0 - y)) + exp(-r * r * 60.0); }
+      else if (t == 2) a = smoothstep(1.0, 0.0, r) * 0.8;
+      else if (t == 3) a = smoothstep(1.0, 0.7, r);
+      else if (t == 4 || t == 5) { float th = max(vThick, 0.02); a = smoothstep(th, 0.0, abs(r - (1.0 - th))) * step(r, 1.0); }
+      else if (t == 6) { float along = 1.0 - abs(c.x) * 2.0; float across = abs(c.y) * 2.0; a = smoothstep(1.0, 0.0, across) * pow(max(along, 0.0), 0.6) ; a += smoothstep(0.35, 0.0, across) * along; }
+      else a = exp(-r * r * 8.0);
+      if (a < 0.003) discard;
+      gl_FragColor = vec4(vCol.rgb * (t == 6 ? 1.6 : 1.0), vCol.a * a);
+      #include <fog_fragment>
+    }`,
+};
+
+function makeQuadSystem(cap, blending) {
+  const base = new THREE.PlaneGeometry(1, 1);
+  const g = new THREE.InstancedBufferGeometry();
+  g.index = base.index; g.setAttribute('position', base.getAttribute('position')); g.setAttribute('uv', base.getAttribute('uv'));
+  const A = (n) => new THREE.InstancedBufferAttribute(new Float32Array(cap * n), n).setUsage(THREE.DynamicDrawUsage);
+  const at = { iPos: A(3), iDir: A(3), iSize: A(2), iCol: A(4), iMisc: A(3) };
+  for (const k in at) g.setAttribute(k, at[k]);
+  g.instanceCount = 0;
+  const m = new THREE.ShaderMaterial({
+    uniforms: THREE.UniformsUtils.clone(THREE.UniformsLib.fog), vertexShader: QuadShader.vertexShader, fragmentShader: QuadShader.fragmentShader,
+    transparent: true, depthWrite: false, blending, fog: true, side: THREE.DoubleSide,
+  });
+  const mesh = new THREE.Mesh(g, m);
+  mesh.frustumCulled = false;
+  return { mesh, g, at, cap, n: 0 };
+}
+
+const _c = new THREE.Color();
+const FX = {
+  list: [],       // particles
+  ghosts: [],
+  texts: [],      // HUD world texts
+  kanjis: [],
+  add_: null, norm_: null, shardMesh: null, ghostMesh: null,
+  flash: 0, flashColor: '#ffffff', redFlash: 0, chroma: 0,
+  impact: null, split: null, shock: null, skyTear: 0,
+  speedLines: 0, speedCenter: [0, 0, 0],
+
+  init() {
+    this.add_ = makeQuadSystem(6000, THREE.AdditiveBlending);
+    this.norm_ = makeQuadSystem(2500, THREE.NormalBlending);
+    this.norm_.mesh.renderOrder = 1; this.add_.mesh.renderOrder = 2;
+    R.fxGroup.add(this.norm_.mesh, this.add_.mesh);
+    // shards: lit little wedges
+    const sg = new THREE.TetrahedronGeometry(0.5);
+    this.shardMesh = new THREE.InstancedMesh(sg, new THREE.MeshLambertMaterial({ color: '#ffffff' }), 500);
+    this.shardMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(500 * 3), 3);
+    this.shardMesh.count = 0; this.shardMesh.frustumCulled = false;
+    R.fxGroup.add(this.shardMesh);
+    // ghosts: additive capsules per limb
+    const cg = new THREE.CylinderGeometry(1, 1, 1, 8);
+    this.ghostMesh = new THREE.InstancedMesh(cg, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: true }), 1400);
+    this.ghostMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(1400 * 3), 3);
+    this.ghostMesh.count = 0; this.ghostMesh.frustumCulled = false;
+    R.fxGroup.add(this.ghostMesh);
+  },
+  reset() { this.list.length = 0; this.ghosts.length = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.chroma = 0; },
+
+  // ── emitters ────────────────────────────────────────────────────────────
+  p(o) { this.list.push(o); return o; },
+  // a quad drawn for this frame only (projectiles, beams, telegraphs)
+  now: [],
+  quad(type, x, y, z, color, alpha, sx, { dir = null, sy = 0, rot = 0, thick = 0, add = true } = {}) {
+    this.now.push({ type, x, y, z, color, alpha, sx, sy, dir, rot, thick, add });
+  },
+  beamQuad(x1, y1, z1, x2, y2, z2, width, color, alpha = 1) {
+    let dx = x2 - x1, dy = y2 - y1, dz = z2 - z1; const L = Math.hypot(dx, dy, dz) || 1e-4; dx /= L; dy /= L; dz /= L;
+    this.now.push({ type: T_STREAK, x: (x1 + x2) / 2, y: (y1 + y2) / 2, z: (z1 + z2) / 2, color, alpha, sx: L, sy: width, dir: [dx, dy, dz], rot: 0, thick: 0, add: true });
+  },
+  spark(x, y, z, vx, vy, vz, { color = '#fff', life = 0.35, width = 0.03, drag = 3, grav = 12, len = 0.04, add = true } = {}) {
+    return this.p({ t: T_STREAK, x, y, z, vx, vy, vz, life, max: life, color, width, drag, grav, len, add, spark: true });
+  },
+  // n sparks in a cone around (dx,dy,dz) with half-angle `spread` (radians)
+  burst(x, y, z, n, { dir = null, spread = Math.PI, speed = [4, 12], colors = ['#fff'], life = [0.15, 0.45], width = [0.02, 0.05], grav = 14, drag = 3.5, len = 0.035 } = {}) {
+    for (let i = 0; i < n; i++) {
+      const d = randomCone(dir, spread), s = rand(speed[0], speed[1]);
+      this.spark(x, y, z, d[0] * s, d[1] * s, d[2] * s, { color: pick(colors), life: rand(life[0], life[1]), width: rand(width[0], width[1]), grav, drag, len });
+    }
+  },
+  glow(x, y, z, r, color, life = 0.2, { grow = 0 } = {}) { return this.p({ t: T_GLOW, x, y, z, r, color, life, max: life, grow, add: true }); },
+  star(x, y, z, size, { color = '#fff', life = 0.2, rot = 0 } = {}) { return this.p({ t: T_STAR, x, y, z, r: size, color, life, max: life, rot, add: true }); },
+  ring(x, y, z, r0, r1, { color = '#fff', life = 0.35, thick = 0.06, ground = false, ease = 'outCubic', add = true } = {}) {
+    return this.p({ t: ground ? T_GROUND_RING : T_RING, x, y, z, r0, r1, r: r0, color, life, max: life, thick, ease, add });
+  },
+  dust(x, y, z, n, { dir = [0, 0], speed = 2, color = '#a08c96', size = [0.25, 0.6], life = [0.4, 0.9], up = 0.8 } = {}) {
+    for (let i = 0; i < n; i++) {
+      const a = rand(0, TAU);
+      this.p({ t: T_SOFT, x: x + rand(-0.15, 0.15), y: y + rand(0, 0.1), z: z + rand(-0.15, 0.15), vx: dir[0] * speed * rand(0.3, 1) + Math.cos(a) * rand(0, 0.8), vy: rand(0, up), vz: dir[1] * speed * rand(0.3, 1) + Math.sin(a) * rand(0, 0.8), r: rand(size[0], size[1]), grow: 0.8, life: 0, max: 0, color, alpha: 0.35, drag: 3, add: false });
+      const q = this.list[this.list.length - 1]; q.life = q.max = rand(life[0], life[1]);
+    }
+  },
+  smoke(x, y, z, { r = 1, life = 2, color = '#1a1018', vy = 1.2, alpha = 0.3 } = {}) { return this.p({ t: T_SOFT, x, y, z, vx: World.wind * 0.1, vy, vz: 0, r, grow: 0.9, life, max: life, color, alpha, drag: 0.3, add: false }); },
+  ink(x, y, z, n, { dir = null, spread = 0.8, speed = [2, 6], size = [0.03, 0.08], color = '#07060a', accent = COL.red } = {}) {
+    for (let i = 0; i < n; i++) {
+      const d = randomCone(dir, spread), s = rand(speed[0], speed[1]), l = rand(0.4, 0.9);
+      this.p({ t: T_BLOB, x, y, z, vx: d[0] * s, vy: d[1] * s, vz: d[2] * s, r: rand(size[0], size[1]), life: l, max: l, color: chance(0.3) ? accent : color, alpha: 1, grav: 14, drag: 1, add: false, floor: true });
+    }
+  },
+  ember(x, y, z, { vx = rand(-0.3, 0.3), vy = rand(0.5, 1.5), vz = rand(-0.3, 0.3), life = rand(1, 3), size = rand(0.03, 0.07), color = COL.ember } = {}) {
+    return this.p({ t: T_EMBER, x, y, z, vx, vy, vz, r: size, life, max: life, color, seed: Math.random() * 100, add: true, ember: true });
+  },
+  shard(x, y, z, vx, vy, vz, { size = 0.12, color = '#2a2230', life = 1.4, grav = 20 } = {}) {
+    return this.p({ shard: true, x, y, z, vx, vy, vz, size, color, life, max: life, grav, rx: rand(0, TAU), ry: rand(0, TAU), vr: rand(-12, 12) });
+  },
+  // a slash hanging in space: grows from p1 toward p2, then fades
+  slashLine(x1, y1, z1, x2, y2, z2, { color = '#fff', width = 0.06, life = 0.3, delay = 0 } = {}) {
+    return this.p({ t: T_STREAK, slash: true, x1, y1, z1, x2, y2, z2, color, width, life: life + delay, max: life, delay, add: true });
+  },
+  text(x, y, z, str, opts = {}) { HUD.worldText(x, y, z, str, opts); },
+  kanji(x, y, z, ch, opts = {}) { HUD.worldKanji(x, y, z, ch, opts); },
+  keyLight(x, y, z, i, color = '#8ff4ff') {
+    if (i >= LightRig.flashI) { LightRig.flashPos.set(x, y, z); LightRig.flashColor.set(color); }
+    LightRig.flashI = Math.max(LightRig.flashI, i);
+  },
+  screenFlash(a, color = '#ffffff') { this.flash = Math.max(this.flash, a); this.flashColor = color; },
+  impactFrame(x, y, z, { dur = 0.06, mode = 'parry', color = COL.cyan, ang = rand(-0.6, 0.6) } = {}) {
+    this.impact = { x, y, z, t: 0, dur, mode, color, seed: Math.random() * 100, ang };
+  },
+  shockwave(x, y, z, strength = 1, speed = 1.4) { this.shock = { x, y, z, r: 0, a: strength, speed }; },
+  ghost(ent, color, alpha = 0.5, life = 0.25) {
+    if (!ent.fig || !ent.fig.segs) return;
+    this.ghosts.push({ segs: ent.fig.segs.map((s) => [s[0].clone(), s[1].clone(), s[2]]), color: new THREE.Color(color), a0: alpha, alpha, life, max: life });
+    if (this.ghosts.length > 60) this.ghosts.shift();
+  },
+
+  // ── simulation ──────────────────────────────────────────────────────────
+  update(dt, dtReal) {
+    const L = this.list;
+    for (let i = L.length - 1; i >= 0; i--) {
+      const p = L[i];
+      p.life -= dt;
+      if (p.life <= 0) { L[i] = L[L.length - 1]; L.pop(); continue; }
+      if (p.vx !== undefined) {
+        if (p.drag) { const k = Math.exp(-p.drag * dt); p.vx *= k; p.vy *= k; p.vz *= k; }
+        if (p.grav) p.vy -= p.grav * dt;
+        if (p.ember) { p.vx += Math.sin((Time.game + p.seed) * 3) * 0.6 * dt + World.wind * 0.02 * dt; }
+        p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+        if (p.floor || p.shard) { const gy = World.groundAt(p.x, p.z, p.y + 0.3); if (p.y < gy) { p.y = gy + 0.01; p.vy *= -0.3; p.vx *= 0.5; p.vz *= 0.5; if (p.vr) p.vr *= 0.5; if (p.floor) { p.vx = p.vz = p.vy = 0; p.grav = 0; } } }
+        if (p.shard) { p.rx += p.vr * dt; p.ry += p.vr * 0.7 * dt; }
+      }
+      if (p.grow) p.r += p.grow * dt;
+    }
+    for (let i = this.ghosts.length - 1; i >= 0; i--) { const g = this.ghosts[i]; g.life -= dt; g.alpha = g.a0 * Math.max(0, g.life / g.max); if (g.life <= 0) this.ghosts.splice(i, 1); }
+    // real-time decays
+    this.flash = Math.max(0, this.flash - dtReal * 4);
+    this.redFlash = Math.max(0, this.redFlash - dtReal * 2.5);
+    this.chroma = Math.max(0, this.chroma - dtReal * 3);
+    LightRig.flashI = Math.max(0, LightRig.flashI - dtReal * 9);
+    this.speedLines = Math.max(0, this.speedLines - dtReal * 3);
+    this.skyTear = Math.max(0, this.skyTear - dtReal * 0.45);
+    if (this.impact) { this.impact.t += dtReal; if (this.impact.t >= this.impact.dur) this.impact = null; }
+    if (this.split) { this.split.t += dtReal; if (this.split.t >= this.split.dur) this.split = null; }
+    if (this.shock) { this.shock.r += dtReal * this.shock.speed; this.shock.a *= Math.exp(-dtReal * 3.5); if (this.shock.r > 1.6 || this.shock.a < 0.02) this.shock = null; }
+  },
+
+  // ── upload to GPU ────────────────────────────────────────────────────────
+  sync() {
+    const A = this.add_, N = this.norm_;
+    A.n = 0; N.n = 0;
+    const push = (S, x, y, z, dx, dy, dz, sx, sy, col, alpha, type, rot, thick) => {
+      if (S.n >= S.cap) return;
+      const i = S.n++, a = S.at;
+      a.iPos.array[i * 3] = x; a.iPos.array[i * 3 + 1] = y; a.iPos.array[i * 3 + 2] = z;
+      a.iDir.array[i * 3] = dx; a.iDir.array[i * 3 + 1] = dy; a.iDir.array[i * 3 + 2] = dz;
+      a.iSize.array[i * 2] = sx; a.iSize.array[i * 2 + 1] = sy;
+      _c.set(col);
+      a.iCol.array[i * 4] = _c.r; a.iCol.array[i * 4 + 1] = _c.g; a.iCol.array[i * 4 + 2] = _c.b; a.iCol.array[i * 4 + 3] = alpha;
+      a.iMisc.array[i * 3] = type; a.iMisc.array[i * 3 + 1] = rot; a.iMisc.array[i * 3 + 2] = thick;
+    };
+    let sh = 0;
+    const SM = this.shardMesh, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new V3(), ps = new V3();
+    for (const p of this.list) {
+      const a = clamp01(p.life / p.max);
+      if (p.shard) {
+        if (sh >= 500) continue;
+        e.set(p.rx, p.ry, 0); q.setFromEuler(e); sc.setScalar(p.size * Math.min(1, a * 3)); ps.set(p.x, p.y, p.z);
+        m4.compose(ps, q, sc); SM.setMatrixAt(sh, m4); _c.set(p.color); SM.setColorAt(sh, _c); sh++;
+        continue;
+      }
+      const S = p.add ? A : N;
+      switch (p.t) {
+        case T_STREAK: {
+          if (p.slash) {
+            if (p.life > p.max) break; // delayed
+            const u = 1 - p.life / p.max, grow = Ease.outExpo(Math.min(1, u * 5));
+            const x2 = lerp(p.x1, p.x2, grow), y2 = lerp(p.y1, p.y2, grow), z2 = lerp(p.z1, p.z2, grow);
+            let dx = x2 - p.x1, dy = y2 - p.y1, dz = z2 - p.z1; const L = Math.hypot(dx, dy, dz) || 0.001; dx /= L; dy /= L; dz /= L;
+            push(S, (p.x1 + x2) / 2, (p.y1 + y2) / 2, (p.z1 + z2) / 2, dx, dy, dz, L, p.width * (0.3 + a * 0.7), p.color, a, T_STREAK, 0, 0);
+            push(S, (p.x1 + x2) / 2, (p.y1 + y2) / 2, (p.z1 + z2) / 2, dx, dy, dz, L * 1.02, p.width * 4 * a, p.color, a * 0.25, T_STREAK, 0, 0);
+          } else {
+            const sp = Math.hypot(p.vx, p.vy, p.vz) || 0.001;
+            const L = Math.max(0.04, sp * p.len);
+            push(S, p.x - p.vx / sp * L / 2, p.y - p.vy / sp * L / 2, p.z - p.vz / sp * L / 2, p.vx / sp, p.vy / sp, p.vz / sp, L, p.width * (0.4 + 0.6 * a), p.color, a, T_STREAK, 0, 0);
+          }
+          break;
+        }
+        case T_RING: case T_GROUND_RING: {
+          const u = Ease[p.ease](1 - a);
+          push(S, p.x, p.y, p.z, 0, 0, 0, lerp(p.r0, p.r1, u), 0, p.color, a, p.t, 0, p.thick * (0.4 + a * 0.6));
+          break;
+        }
+        case T_STAR: { const s = p.r * (0.4 + 0.6 * Ease.outCubic(a)); push(S, p.x, p.y, p.z, 0, 0, 0, s, 0, p.color, a, T_STAR, p.rot, 0); break; }
+        case T_EMBER: { const fl = 0.6 + 0.4 * Math.sin((Time.game + p.seed) * 20); push(S, p.x, p.y, p.z, 0, 0, 0, p.r, 0, p.color, a * fl, T_EMBER, 0, 0); break; }
+        case T_SOFT: push(S, p.x, p.y, p.z, 0, 0, 0, p.r, 0, p.color, (p.alpha || 0.3) * Math.min(1, a * 1.5), T_SOFT, 0, 0); break;
+        case T_BLOB: push(S, p.x, p.y, p.z, 0, 0, 0, p.r, 0, p.color, Math.min(1, a * 2), T_BLOB, 0, 0); break;
+        default: push(S, p.x, p.y, p.z, 0, 0, 0, p.r, 0, p.color, a, p.t, p.rot || 0, 0);
+      }
+    }
+    for (const q of this.now) push(q.add ? A : N, q.x, q.y, q.z, q.dir ? q.dir[0] : 0, q.dir ? q.dir[1] : 0, q.dir ? q.dir[2] : 0, q.sx, q.sy, q.color, q.alpha, q.type, q.rot, q.thick);
+    this.now.length = 0;
+    for (const S of [A, N]) { S.g.instanceCount = S.n; for (const k in S.at) { S.at[k].needsUpdate = true; S.at[k].addUpdateRange ? (S.at[k].clearUpdateRanges(), S.at[k].addUpdateRange(0, S.n * S.at[k].itemSize)) : null; } }
+    SM.count = sh; SM.instanceMatrix.needsUpdate = true; if (SM.instanceColor) SM.instanceColor.needsUpdate = true;
+    // ghosts
+    const G = this.ghostMesh; let gi = 0;
+    const up = new V3(0, 1, 0), dir = new V3(), mid = new V3();
+    for (const g of this.ghosts) {
+      for (const s of g.segs) {
+        if (gi >= 1400) break;
+        dir.subVectors(s[1], s[0]); const L = dir.length() || 0.001; dir.divideScalar(L);
+        mid.addVectors(s[0], s[1]).multiplyScalar(0.5);
+        q.setFromUnitVectors(up, dir);
+        sc.set(s[2] * 0.8, L * 0.92, s[2] * 0.8);
+        m4.compose(mid, q, sc); G.setMatrixAt(gi, m4);
+        _c.copy(g.color).multiplyScalar(g.alpha); G.setColorAt(gi, _c); gi++;
+      }
+    }
+    G.count = gi; G.instanceMatrix.needsUpdate = true; if (G.instanceColor) G.instanceColor.needsUpdate = true;
+  },
+};
+
+// random unit vector in a cone around dir (null = sphere)
+function randomCone(dir, spread) {
+  let x, y, z;
+  do { x = rand(-1, 1); y = rand(-1, 1); z = rand(-1, 1); } while (x * x + y * y + z * z > 1 || x * x + y * y + z * z < 0.01);
+  const l = Math.hypot(x, y, z); x /= l; y /= l; z /= l;
+  if (!dir || spread >= Math.PI) return [x, y, z];
+  // blend toward dir by spread
+  const k = spread / Math.PI;
+  let rx = dir[0] + x * k * 1.6, ry = dir[1] + y * k * 1.6, rz = dir[2] + z * k * 1.6;
+  const L = Math.hypot(rx, ry, rz) || 1;
+  return [rx / L, ry / L, rz / L];
+}

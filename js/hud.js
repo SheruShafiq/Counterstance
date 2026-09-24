@@ -1,0 +1,231 @@
+// ─── Counterstance 3D · HUD & captions (2D canvas over the 3D view) ─────────
+'use strict';
+
+let hudCanvas, hctx, U = 1, DPR = 1;
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('cs3_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('cs3_' + k, JSON.stringify(v)); } catch (e) { /* storage blocked: fine */ } },
+};
+const FONT = { num: '"Anton", Impact, "Arial Narrow", sans-serif', mono: '"Chivo Mono", Consolas, monospace', serif: '"Shippori Mincho B1", "Yu Mincho", Georgia, serif' };
+
+const Prompt = {
+  cur: null, seen: new Set(),
+  show(text, { sub = null, dur = 4, key = null } = {}) {
+    if (key && this.seen.has(key)) return;
+    if (key) this.seen.add(key);
+    this.cur = { text, sub, t: 0, dur };
+  },
+  update(dt) { if (this.cur) { this.cur.t += dt; if (this.cur.t > this.cur.dur) this.cur = null; } },
+  draw(ctx, W, H) {
+    const c = this.cur; if (!c) return;
+    const a = Math.min(1, c.t * 4, (c.dur - c.t) * 2), y = 250 * U;
+    ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `600 ${22 * U}px ${FONT.serif}`;
+    const tw = ctx.measureText(c.text).width, h = c.sub ? 76 * U : 44 * U;
+    ctx.fillStyle = 'rgba(8,6,12,0.72)'; ctx.fillRect(W / 2 - tw / 2 - 26 * U, y - 22 * U, tw + 52 * U, h);
+    ctx.fillStyle = COL.red; ctx.fillRect(W / 2 - tw / 2 - 26 * U, y - 22 * U, 3 * U, h);
+    ctx.fillStyle = '#f4efe4'; ctx.fillText(c.text, W / 2, y);
+    if (c.sub) { ctx.font = `${15 * U}px ${FONT.mono}`; ctx.fillStyle = COL.gold; ctx.fillText(c.sub, W / 2, y + 32 * U); }
+    ctx.restore();
+  },
+};
+
+const HUD = {
+  hpShown: 100, hpTrail: 100, streakPop: 0, broken: null, notes: [], edges: [], gatherLT: 0, seenTiers: store.get('seenTiers', 0),
+  texts: [], kanjis: [],
+  init() {
+    hudCanvas = document.getElementById('hud'); hctx = hudCanvas.getContext('2d');
+    this.resize();
+  },
+  resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, window.innerWidth || 1280), h = Math.max(1, window.innerHeight || 720);
+    hudCanvas.width = Math.floor(w * DPR); hudCanvas.height = Math.floor(h * DPR);
+    U = Math.min(hudCanvas.height / 720, hudCanvas.width / 1100);
+  },
+  bumpStreak() { this.streakPop = 1; },
+  streakBroken(n) { this.broken = { n, t: 0 }; },
+  debtLost(n, reason) { if (n > 0) this.notes.push({ text: reason === 'broken' ? `CHARGE BROKEN  −${n} DEBT` : reason ? `DEBT ABANDONED  −${n}` : `−${n} DEBT`, t: 0, color: COL.red }); },
+  notEnough() { this.notes.push({ text: `NEED ${RELEASE_MIN_DEBT} DEBT — PARRY TO EARN IT`, t: 0, color: '#aaa' }); },
+  gatherLevel() { this.gatherLT = 0; },
+  edgeWarn(e, heavy) { this.edges.push({ e, t: 0, heavy }); },
+  edgeWarnAt(x, y, z) { this.edges.push({ p: [x, y, z], t: 0 }); },
+  worldText(x, y, z, str, { size = 22, color = '#fff', life = 1.2, vy = 30, pop = 1.6 } = {}) {
+    for (let k = 0; k < 5; k++) { if (!this.texts.some((t) => Math.hypot(t.x - x, t.z - z) < 1.5 && Math.abs(t.y - y) < 0.4)) break; y += 0.45; }
+    this.texts.push({ x, y, z, str, size, color, life, max: life, rise: 0, vy, pop });
+  },
+  worldKanji(x, y, z, ch, { size = 48, life = 0.3 } = {}) { this.kanjis.push({ x, y, z, ch, size, life, max: life, rot: rand(-0.2, 0.2) }); },
+
+  update(dt) {
+    this.hpShown = damp(this.hpShown, Player.hp, 20, dt);
+    this.hpTrail = this.hpTrail > this.hpShown ? Math.max(this.hpShown, this.hpTrail - dt * 40) : this.hpShown;
+    this.streakPop = Math.max(0, this.streakPop - dt * 5);
+    if (this.broken) { this.broken.t += dt; if (this.broken.t > 1) this.broken = null; }
+    for (const n of this.notes) n.t += dt; this.notes = this.notes.filter((n) => n.t < 2);
+    for (const e of this.edges) e.t += dt; this.edges = this.edges.filter((e) => e.t < 0.6);
+    for (const t of this.texts) { t.life -= dt; t.rise += t.vy * dt * U; t.vy *= Math.exp(-3 * dt); } this.texts = this.texts.filter((t) => t.life > 0);
+    for (const k of this.kanjis) k.life -= dt; this.kanjis = this.kanjis.filter((k) => k.life > 0);
+    this.gatherLT += dt;
+  },
+
+  draw() {
+    const ctx = hctx, W = hudCanvas.width, H = hudCanvas.height, s = U;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
+    if (Game.state === 'title' || FX.impact) return; // impact frames stay pure ink
+    const sp = [0, 0, 0];
+    const proj = (x, y, z) => { R.toScreen(x, y, z, sp); return sp[2] < 1 ? [sp[0] * DPR, sp[1] * DPR] : null; };
+    ctx.save(); ctx.textBaseline = 'middle';
+    // world texts & the written answer
+    for (const k of this.kanjis) {
+      const p = proj(k.x, k.y, k.z); if (!p) continue;
+      const a = k.life / k.max, u = 1 - a, sc = (1.25 - Ease.outCubic(Math.min(1, u * 4)) * 0.25) * s;
+      ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(k.rot); ctx.scale(sc, sc);
+      ctx.globalAlpha = a < 0.4 ? a / 0.4 : 1; ctx.textAlign = 'center';
+      ctx.font = `800 ${k.size}px ${FONT.serif}`;
+      ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(8,6,12,0.85)'; ctx.strokeText(k.ch, 0, 0);
+      ctx.fillStyle = '#fff'; ctx.fillText(k.ch, 0, 0); ctx.restore();
+    }
+    for (const t of this.texts) {
+      const p = proj(t.x, t.y, t.z); if (!p) continue;
+      const a = clamp01(t.life / t.max * 3), u = 1 - t.life / t.max, sc = 1 + (t.pop - 1) * (1 - Ease.outCubic(Math.min(1, u * 6)));
+      ctx.save(); ctx.translate(p[0], p[1] - t.rise); ctx.scale(sc, sc); ctx.globalAlpha = a; ctx.textAlign = 'center';
+      ctx.font = `${t.size * s}px ${FONT.num}`; ctx.lineJoin = 'round'; ctx.lineWidth = t.size * s * 0.16; ctx.strokeStyle = '#0b0a10';
+      ctx.strokeText(t.str, 0, 0); ctx.fillStyle = t.color; ctx.fillText(t.str, 0, 0); ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+    // target brackets — who your blade is pointed at
+    const tg = Player.target;
+    if (tg && tg.alive && Game.state === 'play') {
+      const top = proj(tg.x, tg.y + tg.h + 0.15, tg.z), bot = proj(tg.x, tg.y - 0.05, tg.z);
+      if (top && bot) {
+        const hh = bot[1] - top[1], ww = hh * 0.42, cx = (top[0] + bot[0]) / 2, L = Math.min(14 * s, hh * 0.18);
+        ctx.strokeStyle = 'rgba(244,239,228,0.6)'; ctx.lineWidth = 1.5 * s; ctx.beginPath();
+        const x0 = cx - ww / 2, x1 = cx + ww / 2, y0 = top[1], y1 = bot[1];
+        ctx.moveTo(x0, y0 + L); ctx.lineTo(x0, y0); ctx.lineTo(x0 + L, y0); ctx.moveTo(x1 - L, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1, y0 + L);
+        ctx.moveTo(x0, y1 - L); ctx.lineTo(x0, y1); ctx.lineTo(x0 + L, y1); ctx.moveTo(x1 - L, y1); ctx.lineTo(x1, y1); ctx.lineTo(x1, y1 - L);
+        ctx.stroke();
+      }
+    }
+    // enemy health & posture
+    for (const e of Enemies.list) {
+      if (!e.alive || e.shownHpT <= 0) continue;
+      const p = proj(e.x, e.y + e.h + 0.35, e.z); if (!p) continue;
+      const w = 46 * s * e.scale; ctx.globalAlpha = clamp01(e.shownHpT);
+      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(p[0] - w / 2 - 1, p[1] - 1, w + 2, 5 * s);
+      ctx.fillStyle = e.cfg.rim; ctx.fillRect(p[0] - w / 2, p[1], w * clamp01(e.hp / e.maxHp), 3 * s);
+      for (let i = 0; i < e.postureMax; i++) { ctx.fillStyle = i < Math.floor(e.posture) ? COL.gold : 'rgba(255,255,255,0.2)'; ctx.fillRect(p[0] - w / 2 + i * 8 * s, p[1] + 6 * s, 6 * s, 2.5 * s); }
+    }
+    ctx.globalAlpha = 1;
+    // rust: parry locked out
+    if (Player.rust > 0 || Player.rustFlash > 0) {
+      const p = proj(Player.x, Player.y + 2.25, Player.z);
+      if (p) { ctx.strokeStyle = `rgba(150,150,170,${0.4 + Player.rustFlash * 0.6})`; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.arc(p[0], p[1], 9 * s, -Math.PI / 2, -Math.PI / 2 + TAU * (Player.rust / PARRY_RUST)); ctx.stroke(); }
+    }
+    // gather level numeral
+    if (Player.state === 'gather' && Player.gatherLevel > 0) {
+      const p = proj(Player.x, Player.y + 2.6, Player.z);
+      if (p) {
+        const Rn = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'], t = Rn[Player.gatherLevel - 1] || `${Player.gatherLevel}`;
+        ctx.textAlign = 'center'; ctx.font = `${(40 + Math.max(0, 1 - this.gatherLT * 4) * 12) * s}px ${FONT.num}`;
+        ctx.lineWidth = 6 * s; ctx.strokeStyle = 'rgba(8,6,12,0.8)'; ctx.strokeText(t, p[0], p[1]); ctx.fillStyle = COL.gold; ctx.fillText(t, p[0], p[1]);
+      }
+    }
+    // off-screen / behind-you threat chevrons
+    for (const w of this.edges) {
+      const q = w.e ? (w.e.alive ? [w.e.x, w.e.y + 1.2, w.e.z] : null) : w.p;
+      if (!q) continue;
+      R.toScreen(q[0], q[1], q[2], sp);
+      const behind = sp[2] >= 1;
+      let x = sp[0] * DPR, y = sp[1] * DPR;
+      const onScreen = !behind && x > 0 && x < W && y > 0 && y < H;
+      if (onScreen) continue;
+      let dx = x - W / 2, dy = y - H / 2; if (behind) { dx = -dx; dy = -dy; }
+      const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
+      const k = Math.min((W / 2 - 34 * s) / Math.abs(dx || 1e-4), (H / 2 - 34 * s) / Math.abs(dy || 1e-4));
+      x = W / 2 + dx * k; y = H / 2 + dy * k;
+      const a = 1 - w.t / 0.6, ang = Math.atan2(dy, dx);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+      ctx.fillStyle = w.heavy ? rgba(COL.gold, a) : rgba(COL.red, a);
+      ctx.beginPath(); ctx.moveTo(16 * s, 0); ctx.lineTo(-8 * s, -18 * s); ctx.lineTo(-8 * s, 18 * s); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    // ── fixed HUD
+    const hx = 34 * s, hy = 36 * s, hw = 280 * s;
+    ctx.fillStyle = 'rgba(8,6,12,0.6)'; ctx.fillRect(hx - 4 * s, hy - 6 * s, hw + 8 * s, 12 * s);
+    ctx.fillStyle = COL.red; ctx.fillRect(hx, hy - 3 * s, hw * clamp01(this.hpTrail / Player.maxHp), 6 * s);
+    ctx.fillStyle = Player.hp < 30 ? (Math.sin(Time.real * 10) > 0 ? '#fff' : COL.red) : COL.paper; ctx.fillRect(hx, hy - 3 * s, hw * clamp01(this.hpShown / Player.maxHp), 6 * s);
+    ctx.font = `${11 * s}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.6)'; ctx.textAlign = 'left'; ctx.fillText('RESOLVE', hx, hy + 18 * s);
+    ctx.textAlign = 'right'; ctx.font = `${13 * s}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.7)';
+    ctx.fillText(`WAVE ${Game.wave}`, W - 34 * s, 34 * s);
+    const left = Game.remaining(); ctx.fillStyle = 'rgba(244,239,228,0.45)';
+    ctx.fillText(left > 0 ? `${left} REMAIN` : '', W - 34 * s, 54 * s);
+    ctx.fillText(Sound.muted ? 'SOUND OFF' : '', W - 34 * s, 74 * s);
+    // streak
+    const st = Combat.streak, tier = Combat.tier, cx = W / 2, cy = 62 * s;
+    if (st > 0 || this.broken) {
+      const pop = 1 + this.streakPop * 0.35;
+      ctx.save(); ctx.translate(cx, cy); ctx.scale(pop, pop); ctx.textAlign = 'center';
+      ctx.font = `${54 * s}px ${FONT.num}`; ctx.lineWidth = 7 * s; ctx.strokeStyle = 'rgba(8,6,12,0.85)'; ctx.lineJoin = 'round';
+      if (this.broken && st === 0) {
+        const u = this.broken.t, txt = `${this.broken.n}`; ctx.globalAlpha = 1 - u;
+        for (const [y0, sg] of [[-80, -1], [0, 1]]) { ctx.save(); ctx.beginPath(); ctx.rect(-200 * s, y0 * s, 400 * s, 80 * s); ctx.clip(); ctx.translate(sg * u * 30 * s, sg * u * 16 * s); ctx.rotate(sg * u * 0.2); ctx.strokeText(txt, 0, 0); ctx.fillStyle = COL.red; ctx.fillText(txt, 0, 0); ctx.restore(); }
+      } else {
+        const txt = `${st}`; ctx.strokeText(txt, 0, 0); ctx.fillStyle = tier > 0 ? tierColor(tier, 78) : COL.paper; ctx.fillText(txt, 0, 0);
+        if (this.streakPop > 0.3) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = this.streakPop - 0.3; ctx.fillStyle = '#fff'; ctx.fillText(txt, 0, 0); }
+      }
+      ctx.restore();
+      if (st > 0) {
+        ctx.textAlign = 'center';
+        const next = tierThreshold(tier + 1), prev = tier > 0 ? tierThreshold(tier) : 0;
+        const nextName = tier + 1 <= this.seenTiers ? tierName(tier + 1) : '? ? ?';
+        ctx.font = `${12 * s}px ${FONT.mono}`; ctx.fillStyle = tier > 0 ? tierColor(tier, 75) : 'rgba(244,239,228,0.6)';
+        ctx.fillText(tier > 0 ? `RESONANCE · ${tierName(tier)}` : 'RESONANCE', cx, cy + 42 * s);
+        const bw = 150 * s;
+        ctx.fillStyle = 'rgba(244,239,228,0.15)'; ctx.fillRect(cx - bw / 2, cy + 56 * s, bw, 2 * s);
+        ctx.fillStyle = tier > 0 ? tierColor(tier, 70) : COL.paper; ctx.fillRect(cx - bw / 2, cy + 56 * s, bw * clamp01((st - prev) / (next - prev)), 2 * s);
+        ctx.fillStyle = 'rgba(244,239,228,0.35)'; ctx.font = `${10 * s}px ${FONT.mono}`; ctx.fillText(`${nextName}  ${next}`, cx, cy + 70 * s);
+      }
+    }
+    if (Combat.flow.active && Combat.flow.count > 0) {
+      ctx.textAlign = 'center'; ctx.font = `${22 * s}px ${FONT.num}`; ctx.fillStyle = COL.cyan; ctx.globalAlpha = 0.9;
+      ctx.fillText(`THE WALL  ×${Combat.flow.count}`, cx, cy + 96 * s); ctx.globalAlpha = 1;
+    }
+    // debt marks
+    const d = Combat.debt;
+    if (d > 0) {
+      const by = H - 40 * s, per = 30, rows = Math.ceil(d / per);
+      for (let i = 0; i < d; i++) {
+        const row = Math.floor(i / per), col = i % per, inRow = row === rows - 1 ? d - row * per : per;
+        const x = cx + (col - (inRow - 1) / 2) * 9 * s, y = by - row * 12 * s;
+        ctx.fillStyle = d >= RELEASE_MIN_DEBT ? COL.gold : 'rgba(255,207,90,0.5)';
+        ctx.save(); ctx.translate(x, y); ctx.rotate(0.35); ctx.fillRect(-1.5 * s, -6 * s, 3 * s, 12 * s); ctx.restore();
+      }
+      ctx.textAlign = 'center'; ctx.font = `${12 * s}px ${FONT.mono}`;
+      const ready = d >= RELEASE_MIN_DEBT, key = Input.lastDevice === 'pad' ? 'Y' : 'E';
+      ctx.fillStyle = ready ? (Math.sin(Time.real * 5) > -0.3 ? COL.gold : 'rgba(255,207,90,0.6)') : 'rgba(244,239,228,0.5)';
+      ctx.fillText(ready ? `DEBT ${d} · HOLD [${key}] TO COLLECT` : `DEBT ${d}`, cx, by - rows * 12 * s - 8 * s);
+    }
+    ctx.textAlign = 'center';
+    this.notes.forEach((n, i) => { ctx.globalAlpha = clamp01(2 - n.t); ctx.font = `${13 * s}px ${FONT.mono}`; ctx.fillStyle = n.color; ctx.fillText(n.text, cx, H - 150 * s - i * 20 * s - n.t * 10 * s); });
+    ctx.globalAlpha = 1;
+    if (Game.wave <= 3 && Game.state === 'play') {
+      ctx.textAlign = 'left'; ctx.font = `${11 * s}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.42)';
+      const pad = Input.lastDevice === 'pad';
+      const lines = pad ? ['STICKS move/look · A jump ×2 · LB dash', 'X attack (hold: draw-cut) · RB parry (hold: guard) · Y collect']
+        : [`WASD move · mouse look${Input.locked ? '' : ' (click to capture)'} · SPACE jump ×2 · SHIFT dash · C slide`, 'L-click attack (hold: draw-cut) · R-click parry (hold: guard) · E collect'];
+      ctx.fillText(lines[0], 34 * s, H - 42 * s); ctx.fillText(lines[1], 34 * s, H - 24 * s);
+    }
+    // wave banner
+    const b = Game.banner;
+    if (b && Game.state === 'play') {
+      const a = Math.min(1, b.t * 3, (2.4 - b.t) * 2);
+      ctx.globalAlpha = a; ctx.textAlign = 'center';
+      ctx.font = `${13 * s}px ${FONT.mono}`; ctx.fillStyle = COL.red; ctx.fillText(`WAVE ${b.n}`, W / 2, H * 0.34 - 36 * s);
+      ctx.font = `800 ${46 * s}px ${FONT.serif}`; ctx.fillStyle = COL.paper;
+      ctx.fillText(b.text, W / 2 + (1 - Ease.outCubic(Math.min(1, b.t * 2))) * 40 * s, H * 0.34);
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+    Prompt.draw(ctx, W, H);
+  },
+};

@@ -1,0 +1,24 @@
+// Bundles index.html + js/*.js into one self-contained page (dist/counterstance3d.html).
+// Three.js and its post-processing add-ons still load from the jsDelivr CDN via the
+// import map; the game code is inlined into a single module after those imports.
+// The output omits <!doctype>/<html>/<head>/<body> so it can be published as an Artifact.
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const html = readFileSync(join(root, 'index.html'), 'utf8');
+
+const head = html.slice(html.indexOf('<title>'), html.indexOf('</head>'));
+const body = html.slice(html.indexOf('<body>') + 6, html.indexOf('<!--BOOT-->'));
+const boot = html.slice(html.indexOf('<!--BOOT-->'), html.indexOf('<!--/BOOT-->'));
+const imports = [...boot.matchAll(/^\s*import .*$/gm)].map((m) => m[0].trim()).join('\n');
+const files = JSON.parse(boot.match(/const files = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
+const code = files.map((f) => `// ── js/${f}.js ──\n` + readFileSync(join(root, 'js', f + '.js'), 'utf8').replace(/^'use strict';$/m, '')).join('\n');
+
+// debug handles: the bundle is one module, so its bindings aren't globals otherwise
+const expose = '\nObject.assign(window, { Game, Player, Combat, Enemies, Threats, FX, R, Cam, Input, Time, World, Sound, V3, T_GLOW, T_STREAK, T_STAR, T_RING, PARRY_WINDOW, tierFor, wrapAngle });\n';
+const out = `${head.trim()}\n${body.trim()}\n<script type="module">\n${imports}\n${code}${expose}</script>\n`;
+mkdirSync(join(root, 'dist'), { recursive: true });
+writeFileSync(join(root, 'dist', 'counterstance3d.html'), out);
+console.log(`dist/counterstance3d.html — ${(out.length / 1024).toFixed(1)} KB from ${files.length} scripts`);
