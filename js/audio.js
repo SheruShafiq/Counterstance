@@ -209,11 +209,10 @@ const Sound = (() => {
     if (nextStep < t0) nextStep = t0 + 0.05;
     while (nextStep < t0 + 0.15) {
       const s = stepN % 16, T = pulseTier, t = nextStep;
-      const half = pulseMode === 'flow';
       if (pulseMode !== 'gather' && T >= 1) {
         const d = out('sfx', 0);
-        if (s % (half ? 8 : 4) === 0) sub({ t, f: 110, f2: 42, d: 0.22, gain: 0.34 + T * 0.03, dest: d });              // heart
-        if (T >= 2 && s % 8 === 4 && !half) taiko(t, 0.35 + Math.min(0.3, T * 0.04), 0.2);                                 // taiko
+        if (s % 4 === 0) sub({ t, f: 110, f2: 42, d: 0.22, gain: 0.34 + T * 0.03, dest: d });                             // heart
+        if (T >= 2 && s % 8 === 4) taiko(t, 0.35 + Math.min(0.3, T * 0.04), 0.2);                                          // taiko
         if (T >= 3 && s % 2 === 1) noise({ t, d: 0.03, gain: 0.05 + (s % 4 === 3 ? 0.03 : 0), dest: d, filter: 'highpass', f: 7000 }); // hats
         if (T >= 4 && s === 0) tone({ type: 'sawtooth', f: 55, t, a: 0.3, d: BEAT * 3.5, gain: 0.05, dest: d });           // drone swell
         if (T >= 5 && s % 4 === 2) { const arp = [0, 3, 7, 10, 12, 15]; tone({ type: 'sine', f: 440 * Math.pow(2, (arp[(stepN >> 2) % arp.length] + (T % 3) * 2) / 12), t, a: 0.004, d: 0.5, gain: 0.035, dest: d, verbAmt: 0.6 }); }
@@ -236,9 +235,13 @@ const Sound = (() => {
   }
 
   // ═════════════════════════════════════════════════════════════════════════
-  //  THE SNAP — built like a miniature of the Release: an instant razor
-  //  transient, then the world ducks out of the way while a sub-drop and a
-  //  steel ring bloom in the space it left. Everything else steps aside.
+  //  THE PARRY — one voice for every answer, pressed or carried.
+  //  The struck-steel ring is Ashina's, the parry that was already right:
+  //  eight inharmonic partials near 2 kHz that sing for almost two seconds,
+  //  a hard contact transient, a "shing" rising as the blades slide apart and
+  //  a small thump for mass. The world ducks while the lights are out, a new
+  //  clang chokes the last one's tail so a barrage stays a rhythm, and the
+  //  sparks tick as they land.
   // ═════════════════════════════════════════════════════════════════════════
   function duckWorld(depth, hold, rel) {
     const t = now();
@@ -248,39 +251,41 @@ const Sound = (() => {
     world.gain.setValueAtTime(depth, t + hold);
     world.gain.linearRampToValueAtTime(1, t + hold + rel);
   }
-  function snapCore({ t, d, pan, base, weight, tier, scale = 1, ringLen = 1.4 }) {
-    const heavy = weight === 'heavy';
-    // 1 — the razor: contact, no latency
-    crack({ t, gain: 1.3 * scale, dest: d, f: 3200, d: 0.022 });
-    tone({ type: 'square', f: 3100, t, a: 0.0005, d: 0.012, gain: 0.32 * scale, dest: d });
-    noise({ t, a: 0.0008, d: 0.05, gain: 0.5 * scale, dest: d, filter: 'bandpass', f: 1600, q: 1.2, shaper: hardCurve }); // crunch
-    // 2 — the drop: a pocket-sized version of the Release's
-    sub({ t, f: heavy ? 130 : 118, f2: heavy ? 24 : 30, d: (heavy ? 0.9 : 0.55) * scale + 0.1, gain: 1.25 * scale, dest: d });
-    noise({ buf: brown, t, a: 0.002, d: heavy ? 0.8 : 0.45, gain: 0.95 * scale, dest: d, filter: 'lowpass', f: 3200, f2: 110, q: 0.9, shaper: softCurve, fTime: heavy ? 0.6 : 0.35 });
-    // 3 — steel that keeps ringing after the world goes quiet
-    ring({ f: base, t, gain: 0.46 * scale, d: ringLen, dest: d, verbAmt: 0.7, bright: 1.25 });
-    ring({ f: base * 1.498, t: t + 0.003, gain: 0.16 * scale, d: ringLen * 0.6, dest: d, verbAmt: 0.5 });
-    ring({ f: base * 2.002, t: t + 0.012, gain: 0.07 * scale, d: ringLen * 1.3, dest: d, verbAmt: 1, partials: [1, 2, 3.01] });
-    noise({ t, a: 0.001, d: 0.12, gain: 0.5 * scale, dest: d, filter: 'bandpass', f: 2600, f2: 900, q: 1.4 }); // blade-on-blade shhk
-    // 4 — the echo: a slap off the rooftops on the far side
-    const e = out('sfx', -pan * 0.9);
-    crack({ t: t + 0.038, gain: 0.42 * scale, dest: e, f: 2600, d: 0.02 });
-    crack({ t: t + 0.085, gain: 0.18 * scale, dest: e, f: 2200, d: 0.02 });
-    // 5 — air into the reverb
-    noise({ t: t + 0.01, a: 0.01, d: 0.6, gain: 0.14 * scale, dest: d, filter: 'highpass', f: 6000, verbAmt: 0.9 });
-    if (tier >= 3) ring({ f: base * 3, t: t + 0.02, gain: 0.05 + tier * 0.01, d: 1.8, dest: d, verbAmt: 1, partials: [1, 1.5, 2.01] });
-  }
-  function parry({ pan = 0, streak = 0, weight = 'light', tier = 0 }) {
-    if (!ok()) return;
-    const t = now();
-    const d = out('sfx', pan * 0.6);
-    const base = 1180 * Math.pow(2, pentaSemis(streak) / 12);
-    duckWorld(0.06, weight === 'heavy' ? 0.2 : 0.13, 0.35);
-    snapCore({ t, d, pan, base, weight, tier, scale: 1, ringLen: 1.5 });
-    if (weight === 'heavy') {
-      ring({ f: base * 0.5, t, gain: 0.38, d: 1.6, dest: d, verbAmt: 0.8, partials: [1, 1.51, 2.76, 4.1] });
-      scrape(t + 0.03, 0.42, pan);
+  const RING_R = [1, 1.412, 1.847, 2.36, 3.09, 4.02, 5.31, 6.84];
+  const RING_A = [0.30, 0.24, 0.19, 0.15, 0.11, 0.085, 0.06, 0.04];
+  const RING_D = [1.75, 1.42, 1.15, 0.92, 0.7, 0.52, 0.36, 0.25];
+  let lastRing = null;
+  function steelRing(t, f0, amp, dest, len = 1) {
+    const bus = ctx.createGain(); bus.connect(dest);
+    const wet = ctx.createGain(); wet.gain.value = 0.55; bus.connect(wet); wet.connect(verbSend);
+    for (let i = 0; i < RING_R.length; i++) {
+      const o = ctx.createOscillator(), g = ctx.createGain(), dl = RING_D[i] * len;
+      const f = f0 * RING_R[i] * (1 + (Math.random() - 0.5) * 0.012);
+      o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.985, t + dl); // struck metal sags as it rings down
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(RING_A[i] * amp, t + 0.0016); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.0016 + dl);
+      o.connect(g); g.connect(bus); o.start(t); o.stop(t + dl + 0.06);
     }
+    return bus;
+  }
+  function parry({ pan = 0, weight = 'light', tier = 0 }) {
+    if (!ok()) return;
+    const t = now() + 0.001, heavy = weight === 'heavy';
+    const d = out('sfx', pan * 0.6);
+    duckWorld(0.18, heavy ? 0.2 : 0.12, 0.3); // the world goes quiet while the lights are out
+    // a new clang chokes the last one's tail, so every hit of a barrage lands clean
+    if (lastRing) { const g = lastRing.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(g.value * 0.3, t + 0.03); }
+    const f0 = 2040 * (0.94 + Math.random() * 0.12) * Math.pow(2, Math.min(tier, 7) / 12); // deeper streaks ring brighter
+    const L = 1.6; // sits the parry where the old one sat in this mix (~-3.5 dBFS peak)
+    lastRing = steelRing(t, f0, 0.62 * L, d, heavy ? 1.2 : 1);
+    // the instant of contact
+    noise({ t, a: 0.0012, d: 0.055, gain: 0.47 * L, dest: d, filter: 'bandpass', f: 4300, q: 0.85, verbAmt: 0.66 });
+    // shing: a band of noise rising as the blades slide apart
+    noise({ t: t + 0.004, a: 0.012, d: 0.16, gain: 0.17 * L, dest: d, filter: 'bandpass', f: 1500, f2: 7200, q: 4.2, fTime: 0.13, verbAmt: 1 });
+    // mass, on anything with low end
+    tone({ type: 'sine', f: 165, f2: 58, t, a: 0.002, d: 0.15, gain: 0.3 * L, dest: d, fEnd: 0.11 });
+    if (heavy) { steelRing(t, f0 * 0.5, 0.4 * L, d, 1.1); sub({ t, f: 120, f2: 34, d: 0.5, gain: 0.8, dest: d }); scrape(t + 0.03, 0.42, pan); }
+    // welding spatter: the sparks tick as they land
+    for (let i = 0, n = heavy ? 14 : 9; i < n; i++) crack({ t: t + rand(0.14, 0.85), gain: rand(0.012, 0.045), dest: out('sfx', clamp(pan + rand(-0.4, 0.4), -1, 1)), f: rand(3500, 9000), d: rand(0.002, 0.006) });
   }
   function scrape(t, dur, pan) {
     const d = out('sfx', pan);
@@ -291,17 +296,6 @@ const Sound = (() => {
     const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.4, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(f); f.connect(g); g.connect(d);
     s.start(t); s.stop(t + dur + 0.05); lfo.start(t); lfo.stop(t + dur + 0.05);
-  }
-  // Flow's answers carry the same weight as a manual parry — every one of them
-  // is a real snap, climbing the scale. Only the ring is shorter so a chain of
-  // fourteen stays a rhythm instead of a smear.
-  function autoParry({ pan = 0, n = 0, streak = 0, weight = 'light', tier = 0 }) {
-    if (!ok()) return;
-    const t = now();
-    const d = out('sfx', pan * 0.7);
-    const base = 1180 * Math.pow(2, pentaSemis(streak) / 12);
-    duckWorld(0.12, 0.07, 0.18);
-    snapCore({ t, d, pan, base, weight, tier, scale: 0.92, ringLen: 0.75 });
   }
   function whiff() {
     if (!ok()) return;
@@ -527,15 +521,6 @@ const Sound = (() => {
   // ═════════════════════════════════════════════════════════════════════════
   //  FLOW — the wall
   // ═════════════════════════════════════════════════════════════════════════
-  function flowStart() {
-    if (!ok()) return;
-    const t = now(); const d = out('sfx', 0);
-    // time-stop: a reversed swell that sucks the air out, then a deep bloom
-    noise({ t, a: 0.16, d: 0.02, gain: 0.22, dest: d, filter: 'highpass', f: 2000 });
-    tone({ type: 'sine', f: 55, f2: 38, t: t + 0.12, a: 0.06, d: 1.4, gain: 0.32, dest: d });
-    ring({ f: 440, t: t + 0.12, gain: 0.07, d: 2.2, dest: d, verbAmt: 1, partials: [1, 1.5, 2, 3] });
-    muffle(700, 0.1);
-  }
   function flowEnd(count) {
     if (!ok()) return;
     const t = now(); const d = out('sfx', 0);
@@ -647,10 +632,10 @@ const Sound = (() => {
   return {
     init, _force, _measure, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, now,
     muffle, unmuffle, hush, tickAmbience, taiko,
-    parry, autoParry, whiff, rust, block, swing, slashHit, chargeTick, iaiRelease, delayedCut,
+    parry, whiff, rust, block, swing, slashHit, chargeTick, iaiRelease, delayedCut,
     hurt, breakCharge, death, glint, enemySwing, gunshot, barrageCharge, reflect, enemyHit, stagger, enemyDeath,
     thunderWarn, thunder, explosion, whistle, debrisBreak, rumble, beamCharge, beamFire, fireball,
-    step, jump, land, dash, flip, wallKick, flowStart, flowEnd,
+    step, jump, land, dash, flip, wallKick, flowEnd,
     gatherStart, gatherTick, gatherStop, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
   };
 })();

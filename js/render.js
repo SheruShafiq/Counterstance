@@ -11,6 +11,26 @@ const LightRig = {
   flashPos: new V3(), flashColor: new THREE.Color('#8ff4ff'), flashI: 0,
 };
 
+// ─── Lights out ──────────────────────────────────────────────────────────────
+// A parry cuts the world's light for a beat (FX.blackout drives FX.lit). Shader
+// materials read the shared uLit uniform; plain materials and lights register
+// their resting values here and are scaled from them. The parry's own light,
+// the sparks, every threat and every tell are left alone: they are what is
+// still lit in the dark.
+const Lit = {
+  k: 1, u: { value: 1 }, items: [],
+  shader(m) { m.uniforms.uLit = this.u; return m; },
+  track(o, prop) { const v = o[prop]; this.items.push({ o, prop, base: typeof v === 'number' ? v : v.clone() }); return o; },
+  apply(k) {
+    if (k === this.k) return;
+    this.k = k; this.u.value = k;
+    for (const it of this.items) {
+      if (typeof it.base === 'number') it.o[it.prop] = it.base * k;
+      else it.o[it.prop].copy(it.base).multiplyScalar(k);
+    }
+  },
+};
+
 // ─── Ink figure material: near-black body, lit only at its edges ─────────────
 // Rim = fresnel × (how much the edge faces a light). A parry flash becomes a
 // moving point light that swings every rim in the scene toward the contact.
@@ -21,7 +41,7 @@ const InkShader = {
     uRimI: { value: 1.0 },
     uFlat: { value: 0 }, uFlatColor: { value: new THREE.Color('#000') },
     uHit: { value: 0 },
-    uAlpha: { value: 1 },
+    uAlpha: { value: 1 }, uLit: { value: 1 },
     uMoonDir: { value: LightRig.moonDir }, uFireDir: { value: LightRig.fireDir },
     uFlashPos: { value: LightRig.flashPos }, uFlashColor: { value: LightRig.flashColor }, uFlashI: { value: 0 },
   }]),
@@ -50,7 +70,7 @@ const InkShader = {
     #include <fog_pars_fragment>
     #include <clipping_planes_pars_fragment>
     uniform vec3 uBase, uRim, uFlatColor, uMoonDir, uFireDir, uFlashPos, uFlashColor;
-    uniform float uRimI, uFlat, uHit, uFlashI, uAlpha;
+    uniform float uRimI, uFlat, uHit, uFlashI, uAlpha, uLit;
     varying vec3 vN; varying vec3 vW; varying vec3 vV;
     void main() {
       #include <clipping_planes_fragment>
@@ -65,6 +85,7 @@ const InkShader = {
       vec3 col = uBase * (0.8 + 0.4 * moon);
       col += uRim * uRimI * band * (0.1 + 1.0 * moon * moon);
       col += vec3(1.0, 0.36, 0.14) * band * fire * 0.7;
+      col *= uLit; // lights out takes the moon and the fires; the flash below survives it
       col += uFlashColor * flash * (0.04 + 1.4 * band);
       col = mix(col, vec3(1.0), uHit * (0.15 + 0.85 * band));
       gl_FragColor = vec4(col, uAlpha);
@@ -77,13 +98,14 @@ function makeInk(rim = '#efe8d8', base = '#0a0910', rimI = 1) {
   m.uniforms.uBase.value.set(base); m.uniforms.uRim.value.set(rim); m.uniforms.uRimI.value = rimI;
   m.uniforms.uMoonDir.value = LightRig.moonDir; m.uniforms.uFireDir.value = LightRig.fireDir;
   m.uniforms.uFlashPos.value = LightRig.flashPos; m.uniforms.uFlashColor.value = LightRig.flashColor;
+  Lit.shader(m);
   inkMats.push(m);
   return m;
 }
 
 // ─── City: dark masses with procedural lit windows (world-space, never stretched)
 function makeCityMat(color, windows = 1, glow = '#ff8a40') {
-  return new THREE.ShaderMaterial({
+  return Lit.shader(new THREE.ShaderMaterial({
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uColor: { value: new THREE.Color(color) }, uWin: { value: windows }, uGlow: { value: new THREE.Color(glow) }, uTime: { value: 0 }, uMoonDir: { value: LightRig.moonDir } }]),
     fog: true,
     vertexShader: /* glsl */`
@@ -105,7 +127,7 @@ function makeCityMat(color, windows = 1, glow = '#ff8a40') {
     fragmentShader: /* glsl */`
       #include <common>
       #include <fog_pars_fragment>
-      uniform vec3 uColor, uGlow, uMoonDir; uniform float uWin, uTime;
+      uniform vec3 uColor, uGlow, uMoonDir; uniform float uWin, uTime, uLit;
       varying vec3 vW; varying vec3 vN; varying float vSeed;
       float h2(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 45758.5453); }
       void main(){
@@ -121,10 +143,10 @@ function makeCityMat(color, windows = 1, glow = '#ff8a40') {
           float flick = 0.7 + 0.3 * sin(uTime * (2.0 + h2(cell) * 6.0) + h2(cell.yx) * 20.0);
           col += uGlow * inWin * on * flick * (0.9 + 1.4 * h2(cell * 1.7));
         }
-        gl_FragColor = vec4(col, 1.0);
+        gl_FragColor = vec4(col * uLit, 1.0);
         #include <fog_fragment>
       }`,
-  });
+  }));
 }
 
 // ─── Post: impact frames, speed lines, shockwave, split, grade ───────────────
@@ -133,7 +155,7 @@ const PostShader = {
     tDiffuse: { value: null }, uTime: { value: 0 }, uAspect: { value: 1.7 },
     uImpact: { value: 0 }, uImpactC: { value: new THREE.Vector2(0.5, 0.5) }, uImpactCol: { value: new THREE.Color('#8ff4ff') }, uSeed: { value: 0 }, uAccentAng: { value: 0.3 },
     uSpeed: { value: 0 }, uSpeedC: { value: new THREE.Vector2(0.5, 0.5) }, uSpeedInner: { value: 0.35 },
-    uFlow: { value: 0 }, uGather: { value: 0 }, uRed: { value: 0 },
+    uGather: { value: 0 }, uRed: { value: 0 },
     uFlash: { value: 0 }, uFlashCol: { value: new THREE.Color('#fff') },
     uShock: { value: 0 }, uShockR: { value: 0 }, uShockC: { value: new THREE.Vector2(0.5, 0.5) },
     uChroma: { value: 0 },
@@ -142,7 +164,7 @@ const PostShader = {
   },
   vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
   fragmentShader: /* glsl */`
-    uniform sampler2D tDiffuse; uniform float uTime, uAspect, uImpact, uSeed, uAccentAng, uSpeed, uSpeedInner, uFlow, uGather, uRed, uFlash, uShock, uShockR, uChroma, uSplit, uSplitAng, uSplitN, uVig;
+    uniform sampler2D tDiffuse; uniform float uTime, uAspect, uImpact, uSeed, uAccentAng, uSpeed, uSpeedInner, uGather, uRed, uFlash, uShock, uShockR, uChroma, uSplit, uSplitAng, uSplitN, uVig;
     uniform vec2 uImpactC, uSpeedC, uShockC, uSplitC; uniform vec3 uImpactCol, uFlashCol;
     varying vec2 vUv;
     float h1(float x){ return fract(sin(x * 127.1 + uSeed) * 43758.5453); }
@@ -183,14 +205,11 @@ const PostShader = {
         uv -= normalize(d + 1e-5) / vec2(uAspect, 1.0) * band * uShock * 0.03;
       }
       vec3 col = uChroma > 0.0 ? sampleC(uv, uChroma * 0.012) : texture2D(tDiffuse, uv).rgb;
-      // grade: flow cools and drains colour except the brightest things; gather darkens
+      // grade: gathering darkens everything but the brightest things
       float l = dot(col, vec3(0.299, 0.587, 0.114));
-      vec3 cool = mix(vec3(l) * vec3(0.7, 0.9, 1.15), col, smoothstep(0.55, 1.2, l));
-      col = mix(col, cool, uFlow * 0.75);
       col = mix(col, col * vec3(1.05, 0.85, 0.7) * 0.55, uGather * (1.0 - smoothstep(0.6, 1.4, l)));
       // speed lines
       if (uSpeed > 0.0) col = mix(col, vec3(1.0), speedLines(vUv, uSpeedC, uSpeedInner, 90.0) * uSpeed * 0.55);
-      if (uFlow > 0.0) col = mix(col, vec3(0.56, 0.96, 1.0), speedLines(vUv, vec2(0.5), 0.55, 60.0 + sin(uTime * 3.0)) * uFlow * 0.18);
       // impact frames: ink or paper, speed lines, one accent stroke
       if (uImpact > 0.5) {
         vec3 paper = vec3(0.957, 0.937, 0.894), ink = vec3(0.0);
@@ -219,6 +238,7 @@ const PostShader = {
 const R = {
   renderer: null, scene: null, camera: null, composer: null, post: null, bloom: null,
   world: null,     // static world group (hidden during impact frames)
+  bg: new THREE.Color('#1a0f1e'),
   actors: null,    // characters & projectiles
   fxGroup: null,   // particles
   flashLight: null,
@@ -238,9 +258,9 @@ const R = {
     this.world = new THREE.Group(); this.actors = new THREE.Group(); this.fxGroup = new THREE.Group();
     s.add(this.world, this.actors, this.fxGroup);
     // lights for the environment (figures use their own ink shader)
-    s.add(new THREE.HemisphereLight('#7a5c96', '#3a1418', 2.4));
-    const moon = new THREE.DirectionalLight('#c4ccff', 2.6); moon.position.copy(LightRig.moonDir).multiplyScalar(100); this.world.add(moon);
-    const fire = new THREE.DirectionalLight('#ff7a3a', 1.3); fire.position.set(20, 5, 30); this.world.add(fire);
+    s.add(Lit.track(new THREE.HemisphereLight('#7a5c96', '#3a1418', 2.4), 'intensity'));
+    const moon = Lit.track(new THREE.DirectionalLight('#c4ccff', 2.6), 'intensity'); moon.position.copy(LightRig.moonDir).multiplyScalar(100); this.world.add(moon);
+    const fire = Lit.track(new THREE.DirectionalLight('#ff7a3a', 1.3), 'intensity'); fire.position.set(20, 5, 30); this.world.add(fire);
     this.flashLight = new THREE.PointLight('#8ff4ff', 0, 12, 2); s.add(this.flashLight);
     // post
     const comp = new EffectComposer(r);
@@ -286,14 +306,16 @@ const R = {
       this.bloom.enabled = false;
     } else {
       this.world.visible = true; this.fxGroup.visible = true;
-      this.scene.background.set('#1a0f1e'); this.scene.fog.density = World.fogDensity;
+      this.scene.background.copy(this.bg).multiplyScalar(FX.lit); this.scene.fog.density = World.fogDensity;
+      this.scene.fog.color.copy(World.fogColor).multiplyScalar(FX.lit);
       for (const m of inkMats) m.uniforms.uFlat.value = 0;
       P.uImpact.value = 0;
       this.bloom.enabled = true;
     }
+    Lit.apply(FX.lit);
     // transient flash light
     const fi = LightRig.flashI;
-    this.flashLight.intensity = fi * 6; this.flashLight.position.copy(LightRig.flashPos); this.flashLight.color.copy(LightRig.flashColor);
+    this.flashLight.intensity = fi * 10; this.flashLight.position.copy(LightRig.flashPos); this.flashLight.color.copy(LightRig.flashColor);
     for (const m of inkMats) m.uniforms.uFlashI.value = fi * 1.4;
     // speed lines / shock / chroma / split
     P.uSpeed.value = FX.speedLines;
@@ -307,7 +329,7 @@ const R = {
       P.uSplitAng.value = s.ang; P.uSplitN.value = s.count;
       const uv = this.toUV(s.x, s.y, s.z); P.uSplitC.value.set(uv[0], uv[1]);
     } else P.uSplit.value = 0;
-    P.uFlow.value = Game.flowK || 0; P.uGather.value = Game.gatherK || 0;
+    P.uGather.value = Game.gatherK || 0;
     P.uRed.value = Math.max(FX.redFlash, Player.hp < 30 && Game.state === 'play' ? 0.4 + Math.sin(Time.real * 6) * 0.12 : 0);
     P.uFlash.value = Math.min(1, FX.flash); P.uFlashCol.value.set(FX.flashColor);
     this.composer.render();

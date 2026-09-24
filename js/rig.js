@@ -226,7 +226,7 @@ class Figure {
     g.add(this.eye);
     // weapons
     this.weapon = weapon;
-    this.bladeMat = new THREE.MeshBasicMaterial({ color: blade, side: THREE.DoubleSide, fog: true });
+    this.bladeMat = new THREE.MeshBasicMaterial({ color: blade, side: THREE.DoubleSide, fog: true }); this.bladeBase = new THREE.Color(blade);
     this.edgeMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false });
     const hiltMat = new THREE.MeshBasicMaterial({ color: '#1a1016' });
     this.weaponParts = [];
@@ -312,7 +312,9 @@ class Figure {
     if (this.acc.kasa) { this.acc.kasa.position.copy(J.head).addScaledVector(J.torsoUp, b.headR * 0.9 * s); this.acc.kasa.quaternion.copy(hq); }
     if (this.acc.cap) { this.acc.cap.position.copy(J.head).addScaledVector(J.torsoUp, b.headR * 0.85 * s); this.acc.cap.quaternion.setFromUnitVectors(new V3(0, 0, 1), J.faceF); }
     if (this.acc.horns) { this.acc.horns.position.copy(J.head); this.acc.horns.quaternion.setFromUnitVectors(new V3(0, 0, 1), J.faceF); this.acc.horns.scale.setScalar(s); }
-    if (this.acc.mask) { this.acc.mask.position.copy(J.head).addScaledVector(J.faceF, 0.015); this.acc.mask.quaternion.setFromUnitVectors(new V3(0, 0, 1), J.faceF); this.acc.mask.rotateY(-Math.PI / 2); }
+    if (this.acc.mask) { this.acc.mask.position.copy(J.head).addScaledVector(J.faceF, 0.015); this.acc.mask.quaternion.setFromUnitVectors(new V3(0, 0, 1), J.faceF); this.acc.mask.rotateY(-Math.PI / 2); this.acc.mask.material.color.set('#e8e0d8').multiplyScalar(FX.lit); }
+    // lights out: steel is the one thing that still catches light (the player sets its own blade)
+    if (ent !== Player) glintBlade(this, this.bladeMat.color.copy(this.bladeBase));
     if (this.acc.halo) { this.acc.halo.position.copy(J.head).addScaledVector(J.faceF, -0.1); this.acc.halo.quaternion.setFromUnitVectors(new V3(0, 0, 1), J.faceF); }
     if (this.acc.robe) { this.acc.robe.position.copy(J.hip).addScaledVector(_U, -0.42); this.acc.robe.quaternion.identity(); this.acc.robe.rotation.y = ent.yaw; }
     if (this.acc.headband) { this.acc.headband.position.copy(J.head).addScaledVector(J.torsoUp, 0.03); this.acc.headband.quaternion.setFromUnitVectors(new V3(0, 0, 1), J.torsoUp); }
@@ -361,6 +363,13 @@ class Rope3 {
     }
   }
 }
+const GLINT = new THREE.Color(2.6, 2.5, 2.3);
+function glintBlade(fig, col, rest = 0.35) {
+  const g = 1 - FX.lit;
+  if (g > 0.001) col.lerp(GLINT, g * 0.85);
+  fig.edgeMat.opacity = Math.max(rest, 0.35 + g * 0.65);
+}
+
 class Ribbon {
   constructor(n, w0, w1, color, { additive = false, opacity = 1 } = {}) {
     this.n = n; this.w0 = w0; this.w1 = w1;

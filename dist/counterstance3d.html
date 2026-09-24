@@ -215,13 +215,6 @@ function rectCircle(r, cx, cy, rad) {
   return (nx - cx) * (nx - cx) + (ny - cy) * (ny - cy) <= rad * rad;
 }
 
-// Pentatonic ladder used for parry pitch — each consecutive parry climbs.
-const PENTA = [0, 3, 5, 7, 10];
-function pentaSemis(n) {
-  const oct = Math.floor(n / 5);
-  return PENTA[n % 5] + 12 * (oct % 3); // cycles over three octaves; layers get added above that
-}
-
 // ─── Colours ─────────────────────────────────────────────────────────────────
 const COL = {
   ink: '#0c0b12',
@@ -484,11 +477,10 @@ const Sound = (() => {
     if (nextStep < t0) nextStep = t0 + 0.05;
     while (nextStep < t0 + 0.15) {
       const s = stepN % 16, T = pulseTier, t = nextStep;
-      const half = pulseMode === 'flow';
       if (pulseMode !== 'gather' && T >= 1) {
         const d = out('sfx', 0);
-        if (s % (half ? 8 : 4) === 0) sub({ t, f: 110, f2: 42, d: 0.22, gain: 0.34 + T * 0.03, dest: d });              // heart
-        if (T >= 2 && s % 8 === 4 && !half) taiko(t, 0.35 + Math.min(0.3, T * 0.04), 0.2);                                 // taiko
+        if (s % 4 === 0) sub({ t, f: 110, f2: 42, d: 0.22, gain: 0.34 + T * 0.03, dest: d });                             // heart
+        if (T >= 2 && s % 8 === 4) taiko(t, 0.35 + Math.min(0.3, T * 0.04), 0.2);                                          // taiko
         if (T >= 3 && s % 2 === 1) noise({ t, d: 0.03, gain: 0.05 + (s % 4 === 3 ? 0.03 : 0), dest: d, filter: 'highpass', f: 7000 }); // hats
         if (T >= 4 && s === 0) tone({ type: 'sawtooth', f: 55, t, a: 0.3, d: BEAT * 3.5, gain: 0.05, dest: d });           // drone swell
         if (T >= 5 && s % 4 === 2) { const arp = [0, 3, 7, 10, 12, 15]; tone({ type: 'sine', f: 440 * Math.pow(2, (arp[(stepN >> 2) % arp.length] + (T % 3) * 2) / 12), t, a: 0.004, d: 0.5, gain: 0.035, dest: d, verbAmt: 0.6 }); }
@@ -511,9 +503,13 @@ const Sound = (() => {
   }
 
   // ═════════════════════════════════════════════════════════════════════════
-  //  THE SNAP — built like a miniature of the Release: an instant razor
-  //  transient, then the world ducks out of the way while a sub-drop and a
-  //  steel ring bloom in the space it left. Everything else steps aside.
+  //  THE PARRY — one voice for every answer, pressed or carried.
+  //  The struck-steel ring is Ashina's, the parry that was already right:
+  //  eight inharmonic partials near 2 kHz that sing for almost two seconds,
+  //  a hard contact transient, a "shing" rising as the blades slide apart and
+  //  a small thump for mass. The world ducks while the lights are out, a new
+  //  clang chokes the last one's tail so a barrage stays a rhythm, and the
+  //  sparks tick as they land.
   // ═════════════════════════════════════════════════════════════════════════
   function duckWorld(depth, hold, rel) {
     const t = now();
@@ -523,39 +519,41 @@ const Sound = (() => {
     world.gain.setValueAtTime(depth, t + hold);
     world.gain.linearRampToValueAtTime(1, t + hold + rel);
   }
-  function snapCore({ t, d, pan, base, weight, tier, scale = 1, ringLen = 1.4 }) {
-    const heavy = weight === 'heavy';
-    // 1 — the razor: contact, no latency
-    crack({ t, gain: 1.3 * scale, dest: d, f: 3200, d: 0.022 });
-    tone({ type: 'square', f: 3100, t, a: 0.0005, d: 0.012, gain: 0.32 * scale, dest: d });
-    noise({ t, a: 0.0008, d: 0.05, gain: 0.5 * scale, dest: d, filter: 'bandpass', f: 1600, q: 1.2, shaper: hardCurve }); // crunch
-    // 2 — the drop: a pocket-sized version of the Release's
-    sub({ t, f: heavy ? 130 : 118, f2: heavy ? 24 : 30, d: (heavy ? 0.9 : 0.55) * scale + 0.1, gain: 1.25 * scale, dest: d });
-    noise({ buf: brown, t, a: 0.002, d: heavy ? 0.8 : 0.45, gain: 0.95 * scale, dest: d, filter: 'lowpass', f: 3200, f2: 110, q: 0.9, shaper: softCurve, fTime: heavy ? 0.6 : 0.35 });
-    // 3 — steel that keeps ringing after the world goes quiet
-    ring({ f: base, t, gain: 0.46 * scale, d: ringLen, dest: d, verbAmt: 0.7, bright: 1.25 });
-    ring({ f: base * 1.498, t: t + 0.003, gain: 0.16 * scale, d: ringLen * 0.6, dest: d, verbAmt: 0.5 });
-    ring({ f: base * 2.002, t: t + 0.012, gain: 0.07 * scale, d: ringLen * 1.3, dest: d, verbAmt: 1, partials: [1, 2, 3.01] });
-    noise({ t, a: 0.001, d: 0.12, gain: 0.5 * scale, dest: d, filter: 'bandpass', f: 2600, f2: 900, q: 1.4 }); // blade-on-blade shhk
-    // 4 — the echo: a slap off the rooftops on the far side
-    const e = out('sfx', -pan * 0.9);
-    crack({ t: t + 0.038, gain: 0.42 * scale, dest: e, f: 2600, d: 0.02 });
-    crack({ t: t + 0.085, gain: 0.18 * scale, dest: e, f: 2200, d: 0.02 });
-    // 5 — air into the reverb
-    noise({ t: t + 0.01, a: 0.01, d: 0.6, gain: 0.14 * scale, dest: d, filter: 'highpass', f: 6000, verbAmt: 0.9 });
-    if (tier >= 3) ring({ f: base * 3, t: t + 0.02, gain: 0.05 + tier * 0.01, d: 1.8, dest: d, verbAmt: 1, partials: [1, 1.5, 2.01] });
-  }
-  function parry({ pan = 0, streak = 0, weight = 'light', tier = 0 }) {
-    if (!ok()) return;
-    const t = now();
-    const d = out('sfx', pan * 0.6);
-    const base = 1180 * Math.pow(2, pentaSemis(streak) / 12);
-    duckWorld(0.06, weight === 'heavy' ? 0.2 : 0.13, 0.35);
-    snapCore({ t, d, pan, base, weight, tier, scale: 1, ringLen: 1.5 });
-    if (weight === 'heavy') {
-      ring({ f: base * 0.5, t, gain: 0.38, d: 1.6, dest: d, verbAmt: 0.8, partials: [1, 1.51, 2.76, 4.1] });
-      scrape(t + 0.03, 0.42, pan);
+  const RING_R = [1, 1.412, 1.847, 2.36, 3.09, 4.02, 5.31, 6.84];
+  const RING_A = [0.30, 0.24, 0.19, 0.15, 0.11, 0.085, 0.06, 0.04];
+  const RING_D = [1.75, 1.42, 1.15, 0.92, 0.7, 0.52, 0.36, 0.25];
+  let lastRing = null;
+  function steelRing(t, f0, amp, dest, len = 1) {
+    const bus = ctx.createGain(); bus.connect(dest);
+    const wet = ctx.createGain(); wet.gain.value = 0.55; bus.connect(wet); wet.connect(verbSend);
+    for (let i = 0; i < RING_R.length; i++) {
+      const o = ctx.createOscillator(), g = ctx.createGain(), dl = RING_D[i] * len;
+      const f = f0 * RING_R[i] * (1 + (Math.random() - 0.5) * 0.012);
+      o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.985, t + dl); // struck metal sags as it rings down
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(RING_A[i] * amp, t + 0.0016); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.0016 + dl);
+      o.connect(g); g.connect(bus); o.start(t); o.stop(t + dl + 0.06);
     }
+    return bus;
+  }
+  function parry({ pan = 0, weight = 'light', tier = 0 }) {
+    if (!ok()) return;
+    const t = now() + 0.001, heavy = weight === 'heavy';
+    const d = out('sfx', pan * 0.6);
+    duckWorld(0.18, heavy ? 0.2 : 0.12, 0.3); // the world goes quiet while the lights are out
+    // a new clang chokes the last one's tail, so every hit of a barrage lands clean
+    if (lastRing) { const g = lastRing.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(g.value * 0.3, t + 0.03); }
+    const f0 = 2040 * (0.94 + Math.random() * 0.12) * Math.pow(2, Math.min(tier, 7) / 12); // deeper streaks ring brighter
+    const L = 1.6; // sits the parry where the old one sat in this mix (~-3.5 dBFS peak)
+    lastRing = steelRing(t, f0, 0.62 * L, d, heavy ? 1.2 : 1);
+    // the instant of contact
+    noise({ t, a: 0.0012, d: 0.055, gain: 0.47 * L, dest: d, filter: 'bandpass', f: 4300, q: 0.85, verbAmt: 0.66 });
+    // shing: a band of noise rising as the blades slide apart
+    noise({ t: t + 0.004, a: 0.012, d: 0.16, gain: 0.17 * L, dest: d, filter: 'bandpass', f: 1500, f2: 7200, q: 4.2, fTime: 0.13, verbAmt: 1 });
+    // mass, on anything with low end
+    tone({ type: 'sine', f: 165, f2: 58, t, a: 0.002, d: 0.15, gain: 0.3 * L, dest: d, fEnd: 0.11 });
+    if (heavy) { steelRing(t, f0 * 0.5, 0.4 * L, d, 1.1); sub({ t, f: 120, f2: 34, d: 0.5, gain: 0.8, dest: d }); scrape(t + 0.03, 0.42, pan); }
+    // welding spatter: the sparks tick as they land
+    for (let i = 0, n = heavy ? 14 : 9; i < n; i++) crack({ t: t + rand(0.14, 0.85), gain: rand(0.012, 0.045), dest: out('sfx', clamp(pan + rand(-0.4, 0.4), -1, 1)), f: rand(3500, 9000), d: rand(0.002, 0.006) });
   }
   function scrape(t, dur, pan) {
     const d = out('sfx', pan);
@@ -566,17 +564,6 @@ const Sound = (() => {
     const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.4, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(f); f.connect(g); g.connect(d);
     s.start(t); s.stop(t + dur + 0.05); lfo.start(t); lfo.stop(t + dur + 0.05);
-  }
-  // Flow's answers carry the same weight as a manual parry — every one of them
-  // is a real snap, climbing the scale. Only the ring is shorter so a chain of
-  // fourteen stays a rhythm instead of a smear.
-  function autoParry({ pan = 0, n = 0, streak = 0, weight = 'light', tier = 0 }) {
-    if (!ok()) return;
-    const t = now();
-    const d = out('sfx', pan * 0.7);
-    const base = 1180 * Math.pow(2, pentaSemis(streak) / 12);
-    duckWorld(0.12, 0.07, 0.18);
-    snapCore({ t, d, pan, base, weight, tier, scale: 0.92, ringLen: 0.75 });
   }
   function whiff() {
     if (!ok()) return;
@@ -802,15 +789,6 @@ const Sound = (() => {
   // ═════════════════════════════════════════════════════════════════════════
   //  FLOW — the wall
   // ═════════════════════════════════════════════════════════════════════════
-  function flowStart() {
-    if (!ok()) return;
-    const t = now(); const d = out('sfx', 0);
-    // time-stop: a reversed swell that sucks the air out, then a deep bloom
-    noise({ t, a: 0.16, d: 0.02, gain: 0.22, dest: d, filter: 'highpass', f: 2000 });
-    tone({ type: 'sine', f: 55, f2: 38, t: t + 0.12, a: 0.06, d: 1.4, gain: 0.32, dest: d });
-    ring({ f: 440, t: t + 0.12, gain: 0.07, d: 2.2, dest: d, verbAmt: 1, partials: [1, 1.5, 2, 3] });
-    muffle(700, 0.1);
-  }
   function flowEnd(count) {
     if (!ok()) return;
     const t = now(); const d = out('sfx', 0);
@@ -922,10 +900,10 @@ const Sound = (() => {
   return {
     init, _force, _measure, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, now,
     muffle, unmuffle, hush, tickAmbience, taiko,
-    parry, autoParry, whiff, rust, block, swing, slashHit, chargeTick, iaiRelease, delayedCut,
+    parry, whiff, rust, block, swing, slashHit, chargeTick, iaiRelease, delayedCut,
     hurt, breakCharge, death, glint, enemySwing, gunshot, barrageCharge, reflect, enemyHit, stagger, enemyDeath,
     thunderWarn, thunder, explosion, whistle, debrisBreak, rumble, beamCharge, beamFire, fireball,
-    step, jump, land, dash, flip, wallKick, flowStart, flowEnd,
+    step, jump, land, dash, flip, wallKick, flowEnd,
     gatherStart, gatherTick, gatherStop, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
   };
 })();
@@ -1090,6 +1068,26 @@ const LightRig = {
   flashPos: new V3(), flashColor: new THREE.Color('#8ff4ff'), flashI: 0,
 };
 
+// ─── Lights out ──────────────────────────────────────────────────────────────
+// A parry cuts the world's light for a beat (FX.blackout drives FX.lit). Shader
+// materials read the shared uLit uniform; plain materials and lights register
+// their resting values here and are scaled from them. The parry's own light,
+// the sparks, every threat and every tell are left alone: they are what is
+// still lit in the dark.
+const Lit = {
+  k: 1, u: { value: 1 }, items: [],
+  shader(m) { m.uniforms.uLit = this.u; return m; },
+  track(o, prop) { const v = o[prop]; this.items.push({ o, prop, base: typeof v === 'number' ? v : v.clone() }); return o; },
+  apply(k) {
+    if (k === this.k) return;
+    this.k = k; this.u.value = k;
+    for (const it of this.items) {
+      if (typeof it.base === 'number') it.o[it.prop] = it.base * k;
+      else it.o[it.prop].copy(it.base).multiplyScalar(k);
+    }
+  },
+};
+
 // ─── Ink figure material: near-black body, lit only at its edges ─────────────
 // Rim = fresnel × (how much the edge faces a light). A parry flash becomes a
 // moving point light that swings every rim in the scene toward the contact.
@@ -1100,7 +1098,7 @@ const InkShader = {
     uRimI: { value: 1.0 },
     uFlat: { value: 0 }, uFlatColor: { value: new THREE.Color('#000') },
     uHit: { value: 0 },
-    uAlpha: { value: 1 },
+    uAlpha: { value: 1 }, uLit: { value: 1 },
     uMoonDir: { value: LightRig.moonDir }, uFireDir: { value: LightRig.fireDir },
     uFlashPos: { value: LightRig.flashPos }, uFlashColor: { value: LightRig.flashColor }, uFlashI: { value: 0 },
   }]),
@@ -1129,7 +1127,7 @@ const InkShader = {
     #include <fog_pars_fragment>
     #include <clipping_planes_pars_fragment>
     uniform vec3 uBase, uRim, uFlatColor, uMoonDir, uFireDir, uFlashPos, uFlashColor;
-    uniform float uRimI, uFlat, uHit, uFlashI, uAlpha;
+    uniform float uRimI, uFlat, uHit, uFlashI, uAlpha, uLit;
     varying vec3 vN; varying vec3 vW; varying vec3 vV;
     void main() {
       #include <clipping_planes_fragment>
@@ -1144,6 +1142,7 @@ const InkShader = {
       vec3 col = uBase * (0.8 + 0.4 * moon);
       col += uRim * uRimI * band * (0.1 + 1.0 * moon * moon);
       col += vec3(1.0, 0.36, 0.14) * band * fire * 0.7;
+      col *= uLit; // lights out takes the moon and the fires; the flash below survives it
       col += uFlashColor * flash * (0.04 + 1.4 * band);
       col = mix(col, vec3(1.0), uHit * (0.15 + 0.85 * band));
       gl_FragColor = vec4(col, uAlpha);
@@ -1156,13 +1155,14 @@ function makeInk(rim = '#efe8d8', base = '#0a0910', rimI = 1) {
   m.uniforms.uBase.value.set(base); m.uniforms.uRim.value.set(rim); m.uniforms.uRimI.value = rimI;
   m.uniforms.uMoonDir.value = LightRig.moonDir; m.uniforms.uFireDir.value = LightRig.fireDir;
   m.uniforms.uFlashPos.value = LightRig.flashPos; m.uniforms.uFlashColor.value = LightRig.flashColor;
+  Lit.shader(m);
   inkMats.push(m);
   return m;
 }
 
 // ─── City: dark masses with procedural lit windows (world-space, never stretched)
 function makeCityMat(color, windows = 1, glow = '#ff8a40') {
-  return new THREE.ShaderMaterial({
+  return Lit.shader(new THREE.ShaderMaterial({
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uColor: { value: new THREE.Color(color) }, uWin: { value: windows }, uGlow: { value: new THREE.Color(glow) }, uTime: { value: 0 }, uMoonDir: { value: LightRig.moonDir } }]),
     fog: true,
     vertexShader: /* glsl */`
@@ -1184,7 +1184,7 @@ function makeCityMat(color, windows = 1, glow = '#ff8a40') {
     fragmentShader: /* glsl */`
       #include <common>
       #include <fog_pars_fragment>
-      uniform vec3 uColor, uGlow, uMoonDir; uniform float uWin, uTime;
+      uniform vec3 uColor, uGlow, uMoonDir; uniform float uWin, uTime, uLit;
       varying vec3 vW; varying vec3 vN; varying float vSeed;
       float h2(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 45758.5453); }
       void main(){
@@ -1200,10 +1200,10 @@ function makeCityMat(color, windows = 1, glow = '#ff8a40') {
           float flick = 0.7 + 0.3 * sin(uTime * (2.0 + h2(cell) * 6.0) + h2(cell.yx) * 20.0);
           col += uGlow * inWin * on * flick * (0.9 + 1.4 * h2(cell * 1.7));
         }
-        gl_FragColor = vec4(col, 1.0);
+        gl_FragColor = vec4(col * uLit, 1.0);
         #include <fog_fragment>
       }`,
-  });
+  }));
 }
 
 // ─── Post: impact frames, speed lines, shockwave, split, grade ───────────────
@@ -1212,7 +1212,7 @@ const PostShader = {
     tDiffuse: { value: null }, uTime: { value: 0 }, uAspect: { value: 1.7 },
     uImpact: { value: 0 }, uImpactC: { value: new THREE.Vector2(0.5, 0.5) }, uImpactCol: { value: new THREE.Color('#8ff4ff') }, uSeed: { value: 0 }, uAccentAng: { value: 0.3 },
     uSpeed: { value: 0 }, uSpeedC: { value: new THREE.Vector2(0.5, 0.5) }, uSpeedInner: { value: 0.35 },
-    uFlow: { value: 0 }, uGather: { value: 0 }, uRed: { value: 0 },
+    uGather: { value: 0 }, uRed: { value: 0 },
     uFlash: { value: 0 }, uFlashCol: { value: new THREE.Color('#fff') },
     uShock: { value: 0 }, uShockR: { value: 0 }, uShockC: { value: new THREE.Vector2(0.5, 0.5) },
     uChroma: { value: 0 },
@@ -1221,7 +1221,7 @@ const PostShader = {
   },
   vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
   fragmentShader: /* glsl */`
-    uniform sampler2D tDiffuse; uniform float uTime, uAspect, uImpact, uSeed, uAccentAng, uSpeed, uSpeedInner, uFlow, uGather, uRed, uFlash, uShock, uShockR, uChroma, uSplit, uSplitAng, uSplitN, uVig;
+    uniform sampler2D tDiffuse; uniform float uTime, uAspect, uImpact, uSeed, uAccentAng, uSpeed, uSpeedInner, uGather, uRed, uFlash, uShock, uShockR, uChroma, uSplit, uSplitAng, uSplitN, uVig;
     uniform vec2 uImpactC, uSpeedC, uShockC, uSplitC; uniform vec3 uImpactCol, uFlashCol;
     varying vec2 vUv;
     float h1(float x){ return fract(sin(x * 127.1 + uSeed) * 43758.5453); }
@@ -1262,14 +1262,11 @@ const PostShader = {
         uv -= normalize(d + 1e-5) / vec2(uAspect, 1.0) * band * uShock * 0.03;
       }
       vec3 col = uChroma > 0.0 ? sampleC(uv, uChroma * 0.012) : texture2D(tDiffuse, uv).rgb;
-      // grade: flow cools and drains colour except the brightest things; gather darkens
+      // grade: gathering darkens everything but the brightest things
       float l = dot(col, vec3(0.299, 0.587, 0.114));
-      vec3 cool = mix(vec3(l) * vec3(0.7, 0.9, 1.15), col, smoothstep(0.55, 1.2, l));
-      col = mix(col, cool, uFlow * 0.75);
       col = mix(col, col * vec3(1.05, 0.85, 0.7) * 0.55, uGather * (1.0 - smoothstep(0.6, 1.4, l)));
       // speed lines
       if (uSpeed > 0.0) col = mix(col, vec3(1.0), speedLines(vUv, uSpeedC, uSpeedInner, 90.0) * uSpeed * 0.55);
-      if (uFlow > 0.0) col = mix(col, vec3(0.56, 0.96, 1.0), speedLines(vUv, vec2(0.5), 0.55, 60.0 + sin(uTime * 3.0)) * uFlow * 0.18);
       // impact frames: ink or paper, speed lines, one accent stroke
       if (uImpact > 0.5) {
         vec3 paper = vec3(0.957, 0.937, 0.894), ink = vec3(0.0);
@@ -1298,6 +1295,7 @@ const PostShader = {
 const R = {
   renderer: null, scene: null, camera: null, composer: null, post: null, bloom: null,
   world: null,     // static world group (hidden during impact frames)
+  bg: new THREE.Color('#1a0f1e'),
   actors: null,    // characters & projectiles
   fxGroup: null,   // particles
   flashLight: null,
@@ -1317,9 +1315,9 @@ const R = {
     this.world = new THREE.Group(); this.actors = new THREE.Group(); this.fxGroup = new THREE.Group();
     s.add(this.world, this.actors, this.fxGroup);
     // lights for the environment (figures use their own ink shader)
-    s.add(new THREE.HemisphereLight('#7a5c96', '#3a1418', 2.4));
-    const moon = new THREE.DirectionalLight('#c4ccff', 2.6); moon.position.copy(LightRig.moonDir).multiplyScalar(100); this.world.add(moon);
-    const fire = new THREE.DirectionalLight('#ff7a3a', 1.3); fire.position.set(20, 5, 30); this.world.add(fire);
+    s.add(Lit.track(new THREE.HemisphereLight('#7a5c96', '#3a1418', 2.4), 'intensity'));
+    const moon = Lit.track(new THREE.DirectionalLight('#c4ccff', 2.6), 'intensity'); moon.position.copy(LightRig.moonDir).multiplyScalar(100); this.world.add(moon);
+    const fire = Lit.track(new THREE.DirectionalLight('#ff7a3a', 1.3), 'intensity'); fire.position.set(20, 5, 30); this.world.add(fire);
     this.flashLight = new THREE.PointLight('#8ff4ff', 0, 12, 2); s.add(this.flashLight);
     // post
     const comp = new EffectComposer(r);
@@ -1365,14 +1363,16 @@ const R = {
       this.bloom.enabled = false;
     } else {
       this.world.visible = true; this.fxGroup.visible = true;
-      this.scene.background.set('#1a0f1e'); this.scene.fog.density = World.fogDensity;
+      this.scene.background.copy(this.bg).multiplyScalar(FX.lit); this.scene.fog.density = World.fogDensity;
+      this.scene.fog.color.copy(World.fogColor).multiplyScalar(FX.lit);
       for (const m of inkMats) m.uniforms.uFlat.value = 0;
       P.uImpact.value = 0;
       this.bloom.enabled = true;
     }
+    Lit.apply(FX.lit);
     // transient flash light
     const fi = LightRig.flashI;
-    this.flashLight.intensity = fi * 6; this.flashLight.position.copy(LightRig.flashPos); this.flashLight.color.copy(LightRig.flashColor);
+    this.flashLight.intensity = fi * 10; this.flashLight.position.copy(LightRig.flashPos); this.flashLight.color.copy(LightRig.flashColor);
     for (const m of inkMats) m.uniforms.uFlashI.value = fi * 1.4;
     // speed lines / shock / chroma / split
     P.uSpeed.value = FX.speedLines;
@@ -1386,7 +1386,7 @@ const R = {
       P.uSplitAng.value = s.ang; P.uSplitN.value = s.count;
       const uv = this.toUV(s.x, s.y, s.z); P.uSplitC.value.set(uv[0], uv[1]);
     } else P.uSplit.value = 0;
-    P.uFlow.value = Game.flowK || 0; P.uGather.value = Game.gatherK || 0;
+    P.uGather.value = Game.gatherK || 0;
     P.uRed.value = Math.max(FX.redFlash, Player.hp < 30 && Game.state === 'play' ? 0.4 + Math.sin(Time.real * 6) * 0.12 : 0);
     P.uFlash.value = Math.min(1, FX.flash); P.uFlashCol.value.set(FX.flashColor);
     this.composer.render();
@@ -1534,6 +1534,9 @@ const FX = {
   flash: 0, flashColor: '#ffffff', redFlash: 0, chroma: 0,
   impact: null, split: null, shock: null, skyTear: 0,
   speedLines: 0, speedCenter: [0, 0, 0],
+  // lights out: FX.lit is how much of the world's light is on (1 = all of it)
+  lit: 1, dark: 0, darkFloor: 0.035, darkFade: 0.3,
+  sparkPos: new V3(), sparkI: 0,
 
   init() {
     this.add_ = makeQuadSystem(6000, THREE.AdditiveBlending);
@@ -1553,7 +1556,7 @@ const FX = {
     this.ghostMesh.count = 0; this.ghostMesh.frustumCulled = false;
     R.fxGroup.add(this.ghostMesh);
   },
-  reset() { this.list.length = 0; this.ghosts.length = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.chroma = 0; },
+  reset() { this.list.length = 0; this.ghosts.length = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.chroma = 0; this.dark = 0; this.lit = 1; this.sparkI = 0; LightRig.flashI = 0; },
 
   // ── emitters ────────────────────────────────────────────────────────────
   p(o) { this.list.push(o); return o; },
@@ -1576,6 +1579,38 @@ const FX = {
       this.spark(x, y, z, d[0] * s, d[1] * s, d[2] * s, { color: pick(colors), life: rand(life[0], life[1]), width: rand(width[0], width[1]), grav, drag, len });
     }
   },
+  // Welding spatter: white-hot beads that arc out of the contact, hit the
+  // ground, bounce, break up and cool where they land — yellow, orange, red,
+  // gone. In a blackout they are most of the light there is.
+  weld(x, y, z, n, { dir = null, spread = 1.2, speed = [3, 10] } = {}) {
+    for (let i = 0; i < n; i++) {
+      const wild = chance(0.22);
+      const d = randomCone(wild ? null : dir, wild ? Math.PI : spread);
+      const s = rand(speed[0], speed[1]) * (wild ? 0.55 : 1), life = rand(0.8, 1.6);
+      // born already on their way out: the hit-stop holds them as a starburst, where
+      // eighty beads stacked on the contact would bloom into one white ball
+      const pre = rand(0.012, 0.055);
+      this.p({ t: T_STREAK, weld: true, x: x + d[0] * s * pre, y: y + d[1] * s * pre, z: z + d[2] * s * pre, vx: d[0] * s, vy: d[1] * s + rand(0.5, 2.2), vz: d[2] * s, T: rand(0.62, 0.9), cool: rand(0.8, 1.5), life, max: life, width: rand(0.011, 0.022), drag: 0.9, grav: 15, gen: 0, add: true });
+    }
+    // a few burning globules: fatter, slower, flickering — the little flames
+    for (let i = 0, m = Math.max(1, Math.round(n / 14)); i < m; i++) {
+      const d = randomCone(dir, 1.6), s = rand(1.2, 4), life = rand(0.9, 1.5);
+      this.p({ t: T_GLOW, weld: true, glob: true, x, y, z, vx: d[0] * s, vy: d[1] * s + rand(0.5, 1.5), vz: d[2] * s, T: 1, cool: rand(0.7, 1.05), life, max: life, r: rand(0.035, 0.06), drag: 1.8, grav: 9, gen: 1, seed: Math.random() * 100, add: true });
+    }
+  },
+  // The glint where steel meets steel: a hot core, a four-point star and the
+  // long horizontal flare of anime steel. HDR and additive, so it blooms.
+  clash(x, y, z, k = 1, accent = '#ffffff') {
+    this.p({ t: T_GLOW, x, y, z, r: 0.05 * k, color: [2.2, 2.1, 1.9], life: 0.08, max: 0.08, add: true });
+    this.p({ t: T_STAR, x, y, z, r: 0.6 * k, color: [1.5, 1.45, 1.3], life: 0.1, max: 0.1, rot: rand(-0.25, 0.25), add: true });
+    this.p({ t: T_STAR, x, y, z, r: 0.25 * k, color: accent, life: 0.16, max: 0.16, rot: Math.PI / 4, add: true });
+    const r = Cam.right(_v3);
+    this.p({ t: T_STREAK, flare: true, x, y, z, dx: r.x, dy: 0, dz: r.z, len: 2.4 * k, width: 0.012, color: [1.8, 1.6, 1.3], life: 0.1, max: 0.1, add: true });
+  },
+  // Snap the world's light off; it comes back over the last `darkFade` seconds
+  // of `sec`. Another parry while it is still dark keeps it dark, so a barrage
+  // is fought in the dark, lit by nothing but its own sparks.
+  blackout(sec = 0.4) { this.dark = Math.max(this.dark, sec); },
   glow(x, y, z, r, color, life = 0.2, { grow = 0 } = {}) { return this.p({ t: T_GLOW, x, y, z, r, color, life, max: life, grow, add: true }); },
   star(x, y, z, size, { color = '#fff', life = 0.2, rot = 0 } = {}) { return this.p({ t: T_STAR, x, y, z, r: size, color, life, max: life, rot, add: true }); },
   ring(x, y, z, r0, r1, { color = '#fff', life = 0.35, thick = 0.06, ground = false, ease = 'outCubic', add = true } = {}) {
@@ -1623,12 +1658,19 @@ const FX = {
   },
 
   // ── simulation ──────────────────────────────────────────────────────────
-  update(dt, dtReal) {
+  update(dt, dtReal = 0) {
     const L = this.list;
+    let heat = 0, hx = 0, hy = 0, hz = 0;
     for (let i = L.length - 1; i >= 0; i--) {
       const p = L[i];
       p.life -= dt;
-      if (p.life <= 0) { L[i] = L[L.length - 1]; L.pop(); continue; }
+      if (p.weld) p.T -= p.cool * dt;
+      if (p.life <= 0 || (p.weld && p.T <= 0)) { L[i] = L[L.length - 1]; L.pop(); continue; }
+      if (p.weld) {
+        if (!p.rest) this.weldStep(p, dt);
+        const w = p.T * p.T; heat += w; hx += p.x * w; hy += p.y * w; hz += p.z * w;
+        continue;
+      }
       if (p.vx !== undefined) {
         if (p.drag) { const k = Math.exp(-p.drag * dt); p.vx *= k; p.vy *= k; p.vz *= k; }
         if (p.grav) p.vy -= p.grav * dt;
@@ -1640,7 +1682,32 @@ const FX = {
       if (p.grow) p.r += p.grow * dt;
     }
     for (let i = this.ghosts.length - 1; i >= 0; i--) { const g = this.ghosts[i]; g.life -= dt; g.alpha = g.a0 * Math.max(0, g.life / g.max); if (g.life <= 0) this.ghosts.splice(i, 1); }
-    // real-time decays
+    // the sparks are a light: it follows them down and dims as they cool
+    if (dt > 0) { if (heat > 0.05) { this.sparkPos.set(hx / heat, hy / heat, hz / heat); this.sparkI = Math.min(1.3, heat * 0.018); } else this.sparkI = 0; }
+    if (dtReal) this.realTick(dtReal);
+  },
+  weldStep(p, dt) {
+    const k = Math.exp(-p.drag * dt); p.vx *= k; p.vy *= k; p.vz *= k; p.vy -= p.grav * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+    const H = World.HALF + 0.4;
+    if (Math.abs(p.x) > H || Math.abs(p.z) > H) return; // off the edge of the roof: keep falling
+    const gy = World.groundAt(p.x, p.z, p.y + 0.4);
+    if (p.y > gy + 0.005) return;
+    p.y = gy + 0.005;
+    const v = -p.vy;
+    if (v > 1.2 && !p.glob) {
+      p.vy = v * rand(0.22, 0.42); p.vx *= 0.6; p.vz *= 0.6;
+      if (p.gen === 0 && v > 3 && chance(0.4)) { // a hot bead breaks up when it lands
+        for (let j = 0, m = randi(2, 3); j < m; j++) {
+          const a = rand(0, TAU), s = rand(0.8, 2.6), life = p.life * 0.7;
+          this.p({ t: T_STREAK, weld: true, x: p.x, y: p.y, z: p.z, vx: p.vx * 0.4 + Math.cos(a) * s, vy: rand(0.6, 2.2), vz: p.vz * 0.4 + Math.sin(a) * s, T: p.T * 0.9, cool: p.cool * 1.3, life, max: life, width: p.width * 0.7, drag: 1.2, grav: 15, gen: 1, add: true });
+        }
+        p.width *= 0.8;
+      }
+    } else { p.rest = true; p.vx = p.vy = p.vz = 0; p.t = T_GLOW; p.r = p.glob ? p.r * 0.8 : p.width * 1.3; }
+  },
+  // Real-time half: decays that must run every frame, frozen or not.
+  realTick(dtReal) {
     this.flash = Math.max(0, this.flash - dtReal * 4);
     this.redFlash = Math.max(0, this.redFlash - dtReal * 2.5);
     this.chroma = Math.max(0, this.chroma - dtReal * 3);
@@ -1650,6 +1717,13 @@ const FX = {
     if (this.impact) { this.impact.t += dtReal; if (this.impact.t >= this.impact.dur) this.impact = null; }
     if (this.split) { this.split.t += dtReal; if (this.split.t >= this.split.dur) this.split = null; }
     if (this.shock) { this.shock.r += dtReal * this.shock.speed; this.shock.a *= Math.exp(-dtReal * 3.5); if (this.shock.r > 1.6 || this.shock.a < 0.02) this.shock = null; }
+    // lights out: snap into the dark, ease back out of it
+    this.dark = Math.max(0, this.dark - dtReal);
+    const fade = this.darkFade, lo = this.darkFloor;
+    const want = this.dark <= 0 ? 1 : this.dark > fade ? lo : lo + (1 - lo) * Ease.inOutSine(1 - this.dark / fade);
+    this.lit = want < this.lit ? want : Math.min(want, this.lit + dtReal / 0.06);
+    // once the contact flash has faded, the falling sparks are the light
+    if (this.sparkI > LightRig.flashI) { LightRig.flashI = this.sparkI; LightRig.flashPos.copy(this.sparkPos); LightRig.flashColor.setRGB(1, 0.5, 0.2); }
   },
 
   // ── upload to GPU ────────────────────────────────────────────────────────
@@ -1662,8 +1736,9 @@ const FX = {
       a.iPos.array[i * 3] = x; a.iPos.array[i * 3 + 1] = y; a.iPos.array[i * 3 + 2] = z;
       a.iDir.array[i * 3] = dx; a.iDir.array[i * 3 + 1] = dy; a.iDir.array[i * 3 + 2] = dz;
       a.iSize.array[i * 2] = sx; a.iSize.array[i * 2 + 1] = sy;
-      _c.set(col);
-      a.iCol.array[i * 4] = _c.r; a.iCol.array[i * 4 + 1] = _c.g; a.iCol.array[i * 4 + 2] = _c.b; a.iCol.array[i * 4 + 3] = alpha;
+      if (typeof col === 'string') { _c.set(col); a.iCol.array[i * 4] = _c.r; a.iCol.array[i * 4 + 1] = _c.g; a.iCol.array[i * 4 + 2] = _c.b; }
+      else { a.iCol.array[i * 4] = col[0]; a.iCol.array[i * 4 + 1] = col[1]; a.iCol.array[i * 4 + 2] = col[2]; } // linear HDR
+      a.iCol.array[i * 4 + 3] = alpha;
       a.iMisc.array[i * 3] = type; a.iMisc.array[i * 3 + 1] = rot; a.iMisc.array[i * 3 + 2] = thick;
     };
     let sh = 0;
@@ -1677,6 +1752,16 @@ const FX = {
         continue;
       }
       const S = p.add ? A : N;
+      if (p.weld) {
+        const c = weldColor(p.T), al = Math.min(1, p.T * 4);
+        if (p.t === T_GLOW) push(S, p.x, p.y, p.z, 0, 0, 0, p.glob ? p.r * (0.5 + 0.5 * p.T) : p.r, 0, c, al * (p.glob ? 0.7 + 0.3 * Math.sin((Time.game + p.seed) * 40) : 1), T_GLOW, 0, 0);
+        else {
+          const sp = Math.hypot(p.vx, p.vy, p.vz) || 0.001, Lz = clamp(sp * 0.03, 0.03, 0.45);
+          push(S, p.x - p.vx / sp * Lz / 2, p.y - p.vy / sp * Lz / 2, p.z - p.vz / sp * Lz / 2, p.vx / sp, p.vy / sp, p.vz / sp, Lz, p.width * (0.5 + 0.5 * p.T), c, al, T_STREAK, 0, 0);
+        }
+        continue;
+      }
+      if (p.flare) { push(S, p.x, p.y, p.z, p.dx, p.dy, p.dz, p.len * (0.6 + 0.4 * a), p.width * a, p.color, a, T_STREAK, 0, 0); continue; }
       switch (p.t) {
         case T_STREAK: {
           if (p.slash) {
@@ -1700,7 +1785,7 @@ const FX = {
         }
         case T_STAR: { const s = p.r * (0.4 + 0.6 * Ease.outCubic(a)); push(S, p.x, p.y, p.z, 0, 0, 0, s, 0, p.color, a, T_STAR, p.rot, 0); break; }
         case T_EMBER: { const fl = 0.6 + 0.4 * Math.sin((Time.game + p.seed) * 20); push(S, p.x, p.y, p.z, 0, 0, 0, p.r, 0, p.color, a * fl, T_EMBER, 0, 0); break; }
-        case T_SOFT: push(S, p.x, p.y, p.z, 0, 0, 0, p.r, 0, p.color, (p.alpha || 0.3) * Math.min(1, a * 1.5), T_SOFT, 0, 0); break;
+        case T_SOFT: push(S, p.x, p.y, p.z, 0, 0, 0, p.r, 0, p.color, (p.alpha || 0.3) * Math.min(1, a * 1.5) * (p.add ? 1 : 0.2 + 0.8 * this.lit), T_SOFT, 0, 0); break; // dust is lit, not a light
         case T_BLOB: push(S, p.x, p.y, p.z, 0, 0, 0, p.r, 0, p.color, Math.min(1, a * 2), T_BLOB, 0, 0); break;
         default: push(S, p.x, p.y, p.z, 0, 0, 0, p.r, 0, p.color, a, p.t, p.rot || 0, 0);
       }
@@ -1726,6 +1811,16 @@ const FX = {
     G.count = gi; G.instanceMatrix.needsUpdate = true; if (G.instanceColor) G.instanceColor.needsUpdate = true;
   },
 };
+
+// blackbody-ish cooling ramp for weld sparks, in linear HDR (bloom does the rest)
+const WELD_RAMP = [[0, 0, 0, 0], [0.12, 0.5, 0.07, 0.02], [0.3, 1.4, 0.35, 0.06], [0.55, 2.6, 1.1, 0.25], [0.8, 3, 2.2, 0.9], [1, 3.2, 3, 2.6]];
+const _wc = [0, 0, 0];
+function weldColor(T) {
+  let i = 1; while (i < WELD_RAMP.length - 1 && T > WELD_RAMP[i][0]) i++;
+  const a = WELD_RAMP[i - 1], b = WELD_RAMP[i], u = clamp01((T - a[0]) / (b[0] - a[0]));
+  _wc[0] = a[1] + (b[1] - a[1]) * u; _wc[1] = a[2] + (b[2] - a[2]) * u; _wc[2] = a[3] + (b[3] - a[3]) * u;
+  return _wc;
+}
 
 // random unit vector in a cone around dir (null = sphere)
 function randomCone(dir, spread) {
@@ -1969,7 +2064,7 @@ class Figure {
     g.add(this.eye);
     // weapons
     this.weapon = weapon;
-    this.bladeMat = new THREE.MeshBasicMaterial({ color: blade, side: THREE.DoubleSide, fog: true });
+    this.bladeMat = new THREE.MeshBasicMaterial({ color: blade, side: THREE.DoubleSide, fog: true }); this.bladeBase = new THREE.Color(blade);
     this.edgeMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false });
     const hiltMat = new THREE.MeshBasicMaterial({ color: '#1a1016' });
     this.weaponParts = [];
@@ -2055,7 +2150,9 @@ class Figure {
     if (this.acc.kasa) { this.acc.kasa.position.copy(J.head).addScaledVector(J.torsoUp, b.headR * 0.9 * s); this.acc.kasa.quaternion.copy(hq); }
     if (this.acc.cap) { this.acc.cap.position.copy(J.head).addScaledVector(J.torsoUp, b.headR * 0.85 * s); this.acc.cap.quaternion.setFromUnitVectors(new V3(0, 0, 1), J.faceF); }
     if (this.acc.horns) { this.acc.horns.position.copy(J.head); this.acc.horns.quaternion.setFromUnitVectors(new V3(0, 0, 1), J.faceF); this.acc.horns.scale.setScalar(s); }
-    if (this.acc.mask) { this.acc.mask.position.copy(J.head).addScaledVector(J.faceF, 0.015); this.acc.mask.quaternion.setFromUnitVectors(new V3(0, 0, 1), J.faceF); this.acc.mask.rotateY(-Math.PI / 2); }
+    if (this.acc.mask) { this.acc.mask.position.copy(J.head).addScaledVector(J.faceF, 0.015); this.acc.mask.quaternion.setFromUnitVectors(new V3(0, 0, 1), J.faceF); this.acc.mask.rotateY(-Math.PI / 2); this.acc.mask.material.color.set('#e8e0d8').multiplyScalar(FX.lit); }
+    // lights out: steel is the one thing that still catches light (the player sets its own blade)
+    if (ent !== Player) glintBlade(this, this.bladeMat.color.copy(this.bladeBase));
     if (this.acc.halo) { this.acc.halo.position.copy(J.head).addScaledVector(J.faceF, -0.1); this.acc.halo.quaternion.setFromUnitVectors(new V3(0, 0, 1), J.faceF); }
     if (this.acc.robe) { this.acc.robe.position.copy(J.hip).addScaledVector(_U, -0.42); this.acc.robe.quaternion.identity(); this.acc.robe.rotation.y = ent.yaw; }
     if (this.acc.headband) { this.acc.headband.position.copy(J.head).addScaledVector(J.torsoUp, 0.03); this.acc.headband.quaternion.setFromUnitVectors(new V3(0, 0, 1), J.torsoUp); }
@@ -2104,6 +2201,13 @@ class Rope3 {
     }
   }
 }
+const GLINT = new THREE.Color(2.6, 2.5, 2.3);
+function glintBlade(fig, col, rest = 0.35) {
+  const g = 1 - FX.lit;
+  if (g > 0.001) col.lerp(GLINT, g * 0.85);
+  fig.edgeMat.opacity = Math.max(rest, 0.35 + g * 0.65);
+}
+
 class Ribbon {
   constructor(n, w0, w1, color, { additive = false, opacity = 1 } = {}) {
     this.n = n; this.w0 = w0; this.w1 = w1;
@@ -2260,15 +2364,15 @@ A.parryHeavy = clip(0.8, [ // brace, get driven back, strain, then shove it off
   K(0.43, PD({ hy: -0.1, hz: 0.12, lean: 28, yaw: 10, hdP: 8, rR: 0.54, aR: 6, yR: 0, bY: -30, bP: 46, rL: 0.46, aL: -6, yL: 0, grip: 1, fRx: 0.2, fRz: 0.34, fLx: -0.22, fLz: -0.3 }), 'snap', 1),
   K(0.8, A.STANCE),
 ]);
-// Flow answers: upper-body overlays. Three front variants and a no-look backhand.
-const ov = (p, q) => clip(0.22, [K(0.03, PD(p), 'snap', 0.4), K(0.22, PD(q), 'outCubic')]);
-A.auto = [
-  ov({ lean: -6, cYaw: -10, rR: 0.32, aR: 16, yR: -0.2, bY: 22, bP: 80, rL: 0.3, aL: -6, yL: -0.24, grip: 0.8 }, { lean: -4, cYaw: -6, rR: 0.32, aR: 18, yR: -0.22, bY: 26, bP: 74, rL: 0.3, aL: -6, yL: -0.24, grip: 0.8 }),
-  ov({ lean: -4, cYaw: 14, hdP: -14, rR: 0.2, aR: 22, yR: 0.26, bY: -76, bP: 12, rL: 0.22, aL: -30, yL: 0.24, grip: 0.4 }, { lean: -2, cYaw: 10, rR: 0.22, aR: 24, yR: 0.2, bY: -70, bP: 18, rL: 0.22, aL: -30, yL: 0.2, grip: 0.4 }),
-  ov({ lean: 14, cYaw: 20, hdP: 12, rR: 0.42, aR: 10, yR: -0.5, bY: -12, bP: -58, rL: 0.34, aL: -10, yL: -0.5, grip: 0.7 }, { lean: 10, cYaw: 14, rR: 0.4, aR: 14, yR: -0.48, bY: -20, bP: -50, rL: 0.32, aL: -10, yL: -0.48, grip: 0.7 }),
-  ov({ lean: 2, cYaw: -30, rR: 0.44, aR: 62, yR: -0.1, bY: 80, bP: 50, rL: 0.3, aL: -40, yL: -0.3, grip: 0 }, { lean: 2, cYaw: -24, rR: 0.42, aR: 58, yR: -0.12, bY: 74, bP: 46, rL: 0.3, aL: -40, yL: -0.3, grip: 0 }),
-];
-A.autoBack = ov({ lean: -8, cYaw: -38, hdY: -70, rR: 0.3, aR: 150, yR: -0.1, bY: 168, bP: 62, rL: 0.3, aL: -60, yL: -0.3, grip: 0 }, { lean: -6, cYaw: -30, hdY: -50, rR: 0.3, aR: 142, yR: -0.12, bY: 160, bP: 56, rL: 0.3, aL: -60, yL: -0.3, grip: 0 });
+// Each height has a forehand and its mirror (the backhand), so quick answers
+// flick the blade side to side. The same clip plays whole-body when planted
+// and as an upper-body overlay when moving — one parry, whatever the legs do.
+const MIRRORED = ['yaw', 'roll', 'cYaw', 'hdY', 'aR', 'bY', 'bR', 'aL', 'lY'];
+const mirrorPose = (p) => { const q = copyPose(p); for (const c of MIRRORED) q[c] = -p[c]; return q; };
+const mirrorParry = (c) => ({ ...c, keys: c.keys.map((k, i) => (i < c.keys.length - 1 ? { ...k, p: mirrorPose(k.p) } : k)) });
+A.parryMids = [A.parryMid, mirrorParry(A.parryMid)];
+A.parryHighs = [A.parryHigh, mirrorParry(A.parryHigh)];
+A.parryLows = [A.parryLow, mirrorParry(A.parryLow)];
 A.whiff = clip(0.22, [K(0.04, PD({ rR: 0.32, aR: 18, yR: -0.24, bY: 20, bP: 60, grip: 0.6 }), 'outQuad'), K(0.22, PD({ rR: 0.34, aR: 26, yR: -0.42, bY: 14, bP: 32, grip: 0.55 }))]);
 A.hurt = clip(0.44, [
   K(0.05, PD({ hy: -0.04, hz: -0.1, lean: -24, hdP: -24, rR: 0.38, aR: 90, yR: 0.12, bY: 100, bP: 60, rL: 0.34, aL: -90, yL: 0.05, fRx: 0.13, fRz: 0.1, fLx: -0.15, fLz: -0.26, sq: 1.05 }), 'snap'),
@@ -2409,7 +2513,7 @@ const World = {
   HALF: 22,            // playable half-extent (metres)
   boxes: [],           // solid AABBs {x0,x1,y0,y1,z0,z1}
   wind: -1.2, windTarget: -1.2,
-  lightning: 0, storm: 0, time: 0, fogDensity: 0.011,
+  lightning: 0, storm: 0, time: 0, fogDensity: 0.011, fogColor: new THREE.Color(0.16, 0.08, 0.13),
   moonCut: 0,
   fires: [], lanterns: [],
   sky: null, rain: null, moon: null, moonB: null, clouds: [], tear: null,
@@ -2425,7 +2529,7 @@ const World = {
     floor.rotation.x = -Math.PI / 2; G.add(floor);
     // parapet
     const wallMat = new THREE.MeshLambertMaterial({ color: '#241a26' });
-    const capMat = new THREE.MeshLambertMaterial({ color: '#3a2a34', emissive: '#40140a' });
+    const capMat = Lit.track(new THREE.MeshLambertMaterial({ color: '#3a2a34', emissive: '#40140a' }), 'emissive');
     for (const [x, z, w, d] of [[0, -H - 0.4, H * 2 + 1.6, 0.8], [0, H + 0.4, H * 2 + 1.6, 0.8], [-H - 0.4, 0, 0.8, H * 2 + 1.6], [H + 0.4, 0, 0.8, H * 2 + 1.6]]) {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, 1.1, d), wallMat); m.position.set(x, 0.55, z); G.add(m);
       const c = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 0.12, d + 0.2), capMat); c.position.set(x, 1.16, z); G.add(c);
@@ -2450,7 +2554,7 @@ const World = {
       const x = Math.cos(a) * r, z = Math.sin(a) * r;
       if (this.boxes.some((b) => x > b.x0 - 1 && x < b.x1 + 1 && z > b.z0 - 1 && z < b.z1 + 1)) continue;
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.4, 0.18), wallMat); post.position.set(x, 1.7, z); G.add(post);
-      const lan = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), new THREE.MeshBasicMaterial({ color: '#ff5a3a' })); lan.scale.y = 1.3; lan.position.set(x, 3.0, z); G.add(lan);
+      const lan = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), Lit.track(new THREE.MeshBasicMaterial({ color: '#ff5a3a' }), 'color')); lan.scale.y = 1.3; lan.position.set(x, 3.0, z); G.add(lan);
       this.lanterns.push(lan);
     }
     // ── the city
@@ -2464,7 +2568,7 @@ const World = {
     const top = new THREE.Mesh(new THREE.BoxGeometry(d.w + 0.2, 0.16, d.d + 0.2), new THREE.MeshLambertMaterial({ color: '#3a2a36' })); top.position.set(d.x, d.h - 0.08, d.z); G.add(top);
     const eave = new THREE.Mesh(new THREE.CylinderGeometry(Math.max(d.w, d.d) * 0.78, Math.max(d.w, d.d) * 0.62, 0.35, 4, 1, true), new THREE.MeshLambertMaterial({ color: '#281c26', side: THREE.DoubleSide }));
     eave.rotation.y = Math.PI / 4; eave.scale.set(d.w / Math.max(d.w, d.d), 1, d.d / Math.max(d.w, d.d)); eave.position.set(d.x, d.h - 0.35, d.z); G.add(eave);
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(d.w + 0.24, 0.03, d.d + 0.24), new THREE.MeshBasicMaterial({ color: '#e0703a' })); trim.position.set(d.x, d.h + 0.005, d.z); G.add(trim);
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(d.w + 0.24, 0.03, d.d + 0.24), Lit.track(new THREE.MeshBasicMaterial({ color: '#e0703a' }), 'color')); trim.position.set(d.x, d.h + 0.005, d.z); G.add(trim);
     this.boxes.push({ x0: d.x - d.w / 2, x1: d.x + d.w / 2, y0: 0, y1: d.h, z0: d.z - d.d / 2, z1: d.z + d.d / 2 });
   },
 
@@ -2498,13 +2602,13 @@ const World = {
     roofs.count = ri;
     G.add(inst, roofs);
     // the burning streets: a glow sheet far below, seen past the parapet
-    const street = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshBasicMaterial({ color: '#ff5a24', transparent: true, opacity: 0.35, fog: true }));
+    const street = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), Lit.track(new THREE.MeshBasicMaterial({ color: '#ff5a24', transparent: true, opacity: 0.35, fog: true }), 'color'));
     street.rotation.x = -Math.PI / 2; street.position.y = -38; G.add(street);
     // fires: flame billboards + a couple of real lights
-    const flameMat = new THREE.ShaderMaterial({
+    const flameMat = Lit.shader(new THREE.ShaderMaterial({
       uniforms: { uTime: { value: 0 } },
       vertexShader: `varying vec2 vUv; void main(){ vUv = uv; vec3 camR = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]); vec4 c = modelMatrix * vec4(0.0,0.0,0.0,1.0); vec3 sc = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), 1.0); vec3 wp = c.xyz + camR * position.x * sc.x + vec3(0.0,1.0,0.0) * position.y * sc.y; gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0); }`,
-      fragmentShader: `uniform float uTime; varying vec2 vUv;
+      fragmentShader: `uniform float uTime, uLit; varying vec2 vUv;
         float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
         float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
         void main(){ vec2 uv = vUv; float t = uTime;
@@ -2512,9 +2616,9 @@ const World = {
           float shape = smoothstep(0.5, 0.0, abs(uv.x - 0.5) * (1.0 + uv.y * 1.6)) * (1.0 - uv.y);
           float a = smoothstep(0.25, 0.75, f * shape * 1.8);
           vec3 col = mix(vec3(1.0, 0.25, 0.05), vec3(1.0, 0.85, 0.4), smoothstep(0.4, 1.0, a));
-          gl_FragColor = vec4(col * 1.5, a); }`,
+          gl_FragColor = vec4(col * 1.5 * uLit, a); }`,
       transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
-    });
+    }));
     this.flameMat = flameMat;
     const fg = new THREE.PlaneGeometry(1, 1); fg.translate(0, 0.5, 0);
     for (const f of this.fires) { const fm = new THREE.Mesh(fg, flameMat); fm.position.set(f.x, f.y - 0.5, f.z); fm.scale.set(f.s * 1.4, f.s * 2.2, 1); G.add(fm); }
@@ -2524,11 +2628,11 @@ const World = {
   skyAndWeather() {
     const S = R.world; // hidden during impact frames along with everything else
     // sky dome
-    this.sky = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), new THREE.ShaderMaterial({
+    this.sky = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), Lit.shader(new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
       uniforms: { uTime: { value: 0 }, uFlash: { value: 0 }, uHot: { value: 0 } },
       vertexShader: `varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-      fragmentShader: `uniform float uTime, uFlash, uHot; varying vec3 vD;
+      fragmentShader: `uniform float uTime, uFlash, uHot, uLit; varying vec3 vD;
         float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
         float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
         float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++){ s += a * n(p); p *= 2.03; a *= 0.5; } return s; }
@@ -2542,19 +2646,19 @@ const World = {
           float cl = smoothstep(0.45, 0.85, c) * smoothstep(0.02, 0.35, y);
           col = mix(col, vec3(0.05,0.03,0.07) + hor * 0.08 * (1.0 - y), cl * 0.85);
           col += vec3(0.6,0.7,1.0) * uFlash * (0.4 + cl) * smoothstep(-0.1, 0.5, y);
-          gl_FragColor = vec4(col, 1.0); }`,
-    }));
+          gl_FragColor = vec4(col * uLit, 1.0); }`,
+    })));
     S.add(this.sky);
     // moon: two halves so a big enough release can cut it
     const moonTex = this.moonTexture();
-    const mk = (flip) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: moonTex, color: '#f3dccb', fog: false, depthWrite: false })); m.scale.set(120, 120, 1); m.center.set(0.5, flip ? 1 : 0); return m; };
+    const mk = (flip) => { const m = new THREE.Sprite(Lit.track(new THREE.SpriteMaterial({ map: moonTex, color: '#f3dccb', fog: false, depthWrite: false }), 'color')); m.scale.set(120, 120, 1); m.center.set(0.5, flip ? 1 : 0); return m; };
     this.moonDir = new V3(-0.55, 0.42, -0.72).normalize();
     this.moon = new THREE.Group(); const top = mk(false), bot = mk(true);
     top.material.map = moonTex.clone(); top.material.map.offset.set(0, 0.5); top.material.map.repeat.set(1, 0.5); top.material.map.needsUpdate = true; top.scale.set(120, 60, 1);
     bot.material.map = moonTex.clone(); bot.material.map.repeat.set(1, 0.5); bot.material.map.needsUpdate = true; bot.scale.set(120, 60, 1);
     this.moonTop = top; this.moonBot = bot;
     this.moon.add(top, bot);
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTexture(), color: '#ff9a7a', transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, fog: false, depthWrite: false })); halo.scale.set(420, 420, 1);
+    const halo = new THREE.Sprite(Lit.track(new THREE.SpriteMaterial({ map: this.glowTexture(), color: '#ff9a7a', transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, fog: false, depthWrite: false }), 'color')); halo.scale.set(420, 420, 1);
     this.moon.add(halo);
     S.add(this.moon);
     // rain: GPU-animated streaks in a box that follows the camera
@@ -2562,7 +2666,7 @@ const World = {
     for (let i = 0; i < N; i++) { const x = rand(-30, 30), y = rand(0, 30), z = rand(-30, 30); pos.set([x, y, z, x, y, z], i * 6); seed[i * 2] = 0; seed[i * 2 + 1] = 1; }
     const end = new Float32Array(N * 2); for (let i = 0; i < N; i++) { end[i * 2] = 0; end[i * 2 + 1] = 1; }
     const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); rg.setAttribute('aEnd', new THREE.BufferAttribute(end, 1));
-    this.rainMat = new THREE.ShaderMaterial({
+    this.rainMat = Lit.shader(new THREE.ShaderMaterial({
       uniforms: { uTime: { value: 0 }, uCam: { value: new V3() }, uWind: { value: 0 }, uAmt: { value: 0.5 } },
       vertexShader: `attribute float aEnd; uniform float uTime; uniform vec3 uCam; uniform float uWind, uAmt; varying float vA;
         void main(){ vec3 p = position; float sp = 22.0 + fract(p.x * 13.1) * 8.0;
@@ -2571,9 +2675,9 @@ const World = {
           p += aEnd * vec3(uWind * 0.03, 0.55, 0.0);
           vA = step(fract(position.z * 7.31), uAmt) * (0.25 + aEnd * 0.35);
           gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
-      fragmentShader: `varying float vA; void main(){ if (vA <= 0.0) discard; gl_FragColor = vec4(0.72, 0.74, 0.9, vA); }`,
+      fragmentShader: `uniform float uLit; varying float vA; void main(){ if (vA <= 0.0) discard; gl_FragColor = vec4(0.72, 0.74, 0.9, vA * uLit); }`,
       transparent: true, depthWrite: false,
-    });
+    }));
     this.rain = new THREE.LineSegments(rg, this.rainMat); this.rain.frustumCulled = false; R.fxGroup.add(this.rain);
     // sky tear (big releases)
     const tg = new THREE.BufferGeometry(); const tp = []; for (let i = 0; i <= 40; i++) { const u = i / 40; tp.push(-700 + u * 1400, 180 + u * 60 + (Math.random() - 0.5) * 20, -600); }
@@ -2653,7 +2757,7 @@ const World = {
     for (const l of this.lanterns) l.rotation.z = Math.sin(this.time * 1.7 + l.position.x) * 0.15 + this.wind * 0.02;
     this.tear.material.opacity = FX.skyTear; this.tear.position.copy(cam);
     // lightning also lights the ground
-    R.scene.fog.color.setRGB(0.16 + this.lightning * 0.25, 0.08 + this.lightning * 0.25, 0.13 + this.lightning * 0.35);
+    this.fogColor.setRGB(0.16 + this.lightning * 0.25, 0.08 + this.lightning * 0.25, 0.13 + this.lightning * 0.35);
     // embers rise from the streets, smoke drifts from the fires
     for (let i = 0; i < 2 + intensity * 3; i++) if (chance(dt * 22)) FX.ember(cam.x + rand(-18, 18), rand(-2, 1), cam.z + rand(-18, 18), { vy: rand(1.2, 3.2), color: chance(0.8) ? COL.ember : COL.gold });
   },
@@ -2695,18 +2799,23 @@ const World = {
 // ── js/combat.js ──
 // ─── Counterstance 3D · the rules of answering ──────────────────────────────
 // Every threat — blade, bullet, beam, bolt, slab — reports contact through
-// Combat.strike(). It resolves exactly one way: parried, auto-parried (Flow),
-// blocked, dodged, or taken.
+// Combat.strike(). It resolves exactly one way: parried, blocked, dodged, or
+// taken. A parry is a parry whether the button caught it or the Wall carried
+// it: one function, one sound, one look, one freeze.
 //
 //   PARRY_WINDOW 150ms · PARRY_GRACE 70ms (a hit just before the press still
 //   counts) · PARRY_RUST 380ms (a press that catches nothing, or re-pressing
-//   inside an open window, locks parry out) · GLINT_LEAD 420ms / heavy 550ms.
+//   inside an open window, locks parry out; a press that catches something
+//   gives the guard straight back) · GLINT_LEAD 420ms / heavy 550ms.
 //
-// Flow runs at FULL SPEED. Each auto-parry is a real snap — same sound family,
-// same sparks and flash — with a short rhythmic hit-stop instead of slow motion.
+// The Wall: read the front of a barrage and every blow after it is answered
+// for you, from any direction and any attacker, for as long as the blows keep
+// coming. Each of those answers is the same parry, one after the other —
+// Rengoku meeting every one of Akaza's fists. Nothing slows down.
 
 
 const PARRY_WINDOW = 0.15, PARRY_GRACE = 0.07, PARRY_RUST = 0.38, CATCH_EXTEND = 0.1;
+const PARRY_FREEZE = 0.045, PARRY_FREEZE_HEAVY = 0.1; // the same short freeze on every contact
 const GLINT_LEAD = 0.42, GLINT_LEAD_HEAVY = 0.55;
 const RELEASE_MIN_DEBT = 3;
 
@@ -2727,7 +2836,7 @@ const Combat = {
   barrages: new Map(), nextId: 1,
   pending: [],
   flow: { active: false, set: new Set(), lastLive: 0, count: 0, t: 0 },
-  streak: 0, best: 0, debt: 0, tier: 0,
+  streak: 0, best: 0, debt: 0, tier: 0, perkAt: -9,
   tokens: { melee: 2, ranged: 2 },
   used: { melee: new Set(), ranged: new Set() },
   stats: { parries: 0, walls: 0, bestWall: 0, releases: 0, kills: 0 },
@@ -2811,91 +2920,61 @@ const Combat = {
   },
 
   // ═════════════════════════════════════════════════════════════════════════
-  //  THE SNAP
+  //  THE ANSWER — pressed or carried, it is the same parry
   // ═════════════════════════════════════════════════════════════════════════
-  parry(s) {
-    const P = Player;
+  parry(s) { this.answer(s, false); },
+  autoParry(s) { this.answer(s, true); },
+  answer(s, carried) {
+    const f = this.flow;
     const b = s.barrage && this.barrages.get(s.barrage);
     const front = !!b && b.total >= 3 && (b.reached === 0 || s.index <= 1);
     if (b) b.reached++;
     const heavy = s.weight === 'heavy';
     this.gain(1, heavy ? 1 : 0);
-    P.onParry(s, heavy);
-    if (s.onParry) s.onParry({ manual: true, auto: false, heavy });
-    this.snapFX(s, heavy, false);
-    this.tierPerks(s, true);
-    if (front && !this.flow.active) this.startFlow(b);
-    else if (front && this.flow.active) this.flow.set.add(b.id);
-    Game.onParry(s, true);
+    Player.onParry(s, heavy);
+    if (s.onParry) s.onParry({ manual: !carried, auto: carried, heavy });
+    this.snapFX(s, heavy);
+    this.tierPerks(s);
+    if (f.active) { f.count++; f.lastLive = Time.real; if (front) f.set.add(b.id); } // any answered blow keeps the Wall up
+    else if (front) this.startFlow(b);
+    Game.onParry(s, !carried);
   },
 
-  // One impact vocabulary for manual and auto parries — manual adds the
-  // impact frame, the written answer and the biggest camera punch.
-  snapFX(s, heavy, auto) {
+  // What a parry looks like. Every one of them, one after the other.
+  snapFX(s, heavy) {
     const x = s.x, y = s.y, z = s.z;
     let ix = x - s.fx, iy = y - s.fy, iz = z - s.fz; const il = Math.hypot(ix, iy, iz) || 1; ix /= il; iy /= il; iz /= il; // incoming dir
-    const tier = this.tier, accent = tierColor(tier);
-    const k = heavy ? 1.35 : 1;
-    // time: freeze on contact — no slow motion afterward in Flow
-    Time.freeze(auto ? 0.035 : heavy ? 0.13 : 0.09);
-    if (!auto) Time.slowmo(0.35, 0.0, heavy ? 0.3 : 0.18);
-    if (!auto) FX.impactFrame(x, y, z, { dur: heavy ? 0.08 : 0.06, color: accent, ang: Math.atan2(iy, Math.hypot(ix, iz)) + rand(-0.4, 0.4) });
-    FX.keyLight(x, y, z, heavy ? 1.6 : auto ? 0.9 : 1.2, accent);
-    FX.screenFlash(auto ? 0.05 : heavy ? 0.14 : 0.09, auto ? accent : '#ffffff');
-    FX.shockwave(x, y, z, auto ? 0.6 : heavy ? 1.6 : 1.1, auto ? 1.8 : 1.4);
-    FX.chroma = Math.max(FX.chroma, auto ? 0.4 : heavy ? 1.2 : 0.8);
-    Cam.addTrauma(auto ? 0.2 : heavy ? 0.62 : 0.36);
-    Cam.punchZoom(auto ? 0.012 : heavy ? 0.07 : 0.045);
-    Cam.kickDir(ix, iy * 0.5, iz, auto ? 0.8 : heavy ? 2.4 : 1.4);
-    Cam.tilt((chance(0.5) ? -1 : 1) * (auto ? 0.01 : heavy ? 0.04 : 0.022));
-    // light & steel
-    FX.glow(x, y, z, 0.42 * k, accent, 0.14);
-    FX.glow(x, y, z, 0.12 * k, '#ffffff', 0.06);
-    FX.star(x, y, z, 1.05 * k, { color: '#ffffff', life: 0.11, rot: rand(0, 3) });
-    FX.star(x, y, z, 0.5 * k, { color: accent, life: 0.18, rot: rand(0, 3) });
-    FX.ring(x, y, z, 0.08, 1.0 * k, { color: accent, life: 0.26, thick: 0.06 });
-    FX.ring(x, y, z, 0.04, 0.45 * k, { color: '#ffffff', life: 0.13, thick: 0.1 });
-    if (!auto) FX.ring(Player.x, Player.y + 0.02, Player.z, 0.3, 3.2 * k, { color: accent, life: 0.4, thick: 0.05, ground: true });
-    // sparks fan back along the reflection, plus sprays off the blade face
-    FX.burst(x, y, z, (heavy ? 52 : 34) * (auto ? 0.8 : 1), { dir: [-ix, -iy + 0.2, -iz], spread: 1.3, speed: [5, heavy ? 18 : 14], colors: ['#ffffff', accent, COL.gold], life: [0.14, 0.5], width: [0.02, 0.05] });
-    FX.burst(x, y, z, 12, { speed: [3, 8], colors: ['#fff', accent], life: [0.1, 0.25], width: [0.015, 0.03] });
-    if (!auto) {
-      FX.kanji(x, y + 0.9, z, '応', { size: heavy ? 64 : 48, life: heavy ? 0.42 : 0.3 });
-      FX.speedLines = Math.max(FX.speedLines, heavy ? 1 : 0.6); FX.speedCenter = [x, y, z];
-    }
-    const pan = panOf(x, z);
-    if (auto) Sound.autoParry({ pan, n: this.flow.count, streak: this.streak, weight: s.weight, tier });
-    else Sound.parry({ pan, streak: this.streak, weight: heavy ? 'heavy' : 'light', tier });
+    const accent = tierColor(this.tier);
+    const k = heavy ? 1.3 : 1;
+    // a short freeze on contact — never slow motion
+    Time.freeze(heavy ? PARRY_FREEZE_HEAVY : PARRY_FREEZE);
+    // lights out: the world goes dark; the contact, the steel and the sparks stay lit
+    FX.blackout(heavy ? 0.65 : 0.55);
+    FX.keyLight(x, y, z, heavy ? 1.6 : 1.2, '#fff2dc');
+    FX.clash(x, y, z, k, accent);
+    FX.weld(x, y, z, heavy ? 120 : 85, { dir: [-ix, -iy * 0.3 + 0.25, -iz], spread: 1.15, speed: [3, heavy ? 12 : 10] });
+    FX.shockwave(x, y, z, heavy ? 1.2 : 0.7, 1.6);
+    FX.chroma = Math.max(FX.chroma, heavy ? 0.9 : 0.5);
+    Cam.addTrauma(heavy ? 0.55 : 0.3);
+    Cam.punchZoom(heavy ? 0.05 : 0.03);
+    Cam.kickDir(ix, iy * 0.5, iz, heavy ? 2 : 1.1);
+    Cam.tilt((chance(0.5) ? -1 : 1) * (heavy ? 0.035 : 0.018));
+    if (heavy) FX.ring(Player.x, Player.y + 0.02, Player.z, 0.3, 3.2, { color: accent, life: 0.4, thick: 0.05, ground: true });
+    Sound.parry({ pan: panOf(x, z), weight: s.weight, tier: this.tier });
   },
 
   // ═════════════════════════════════════════════════════════════════════════
-  //  THE WALL — real time, every answer full weight
+  //  THE WALL — one read at the front of a barrage; the rest are answered
   // ═════════════════════════════════════════════════════════════════════════
   startFlow(b) {
     const f = this.flow;
-    f.active = true; f.set.clear(); f.set.add(b.id); f.count = 0; f.t = 0; f.lastLive = Time.real;
-    Sound.flowStart();
-    FX.ring(Player.x, Player.y + 0.02, Player.z, 0.4, 9, { color: COL.cyan, life: 0.7, thick: 0.04, ground: true });
-    FX.ring(Player.x, Player.y + 1, Player.z, 0.2, 4, { color: '#fff', life: 0.4, thick: 0.05 });
-    Player.flowing = true;
+    f.active = true; f.set.clear(); f.set.add(b.id); f.count = 1; f.t = 0; f.lastLive = Time.real;
     Game.onFlowStart(b);
-  },
-  autoParry(s) {
-    const P = Player, f = this.flow;
-    const b = s.barrage && this.barrages.get(s.barrage);
-    if (b) { if (!f.set.has(b.id) && b.total >= 3 && (b.reached === 0 || s.index <= 1)) f.set.add(b.id); b.reached++; }
-    f.count++;
-    this.gain(1, s.weight === 'heavy' ? 1 : 0);
-    P.onAutoParry(s);
-    if (s.onParry) s.onParry({ manual: false, auto: true, heavy: s.weight === 'heavy' });
-    this.snapFX(s, s.weight === 'heavy', true);
-    this.tierPerks(s, false);
-    Game.onParry(s, false);
   },
   endFlow() {
     const f = this.flow;
     if (!f.active) return;
-    f.active = false; Player.flowing = false;
+    f.active = false;
     this.stats.walls++; this.stats.bestWall = Math.max(this.stats.bestWall, f.count);
     Sound.flowEnd(f.count);
     Player.onFlowEnd(f.count);
@@ -2904,14 +2983,16 @@ const Combat = {
     f.set.clear();
   },
 
-  tierPerks(s, manual) {
+  // Deep streaks make every parry more violent — at most once every 0.35s, so
+  // a Wall of twenty answers doesn't become twenty explosions.
+  tierPerks(s) {
     const t = this.tier, P = Player;
-    if (t >= 3 && manual) { // parries burst outward
-      const r = 2.6 + t * 0.2;
-      FX.ring(P.x, P.y + 0.05, P.z, 0.2, r, { color: tierColor(t), life: 0.3, thick: 0.06, ground: true });
-      for (const e of Enemies.list) if (e.alive && Math.hypot(e.x - P.x, e.z - P.z) < r + 0.5) e.takeHit({ dmg: 8 + t * 3, dir: [e.x - P.x, e.z - P.z], power: 0.8, kind: 'burst' });
-    }
-    if (t >= 5 && manual && s.src && s.src.alive) Threats.crescent(P.x, P.y + 1.1, P.z, s.src, t);
+    if (t < 3 || Time.real - this.perkAt < 0.35) return;
+    this.perkAt = Time.real;
+    const r = 2.6 + t * 0.2; // parries burst outward
+    FX.ring(P.x, P.y + 0.05, P.z, 0.2, r, { color: tierColor(t), life: 0.3, thick: 0.06, ground: true });
+    for (const e of Enemies.list) if (e.alive && Math.hypot(e.x - P.x, e.z - P.z) < r + 0.5) e.takeHit({ dmg: 8 + t * 3, dir: [e.x - P.x, e.z - P.z], power: 0.8, kind: 'burst' });
+    if (t >= 5 && s.src && s.src.alive) Threats.crescent(P.x, P.y + 1.1, P.z, s.src, t);
   },
 
   block(s) {
@@ -2967,18 +3048,18 @@ const Player = {
   onGround: true, wasGround: true, coyote: 0, airJumps: 1, airDash: 1, dashCD: 0,
   state: 'free', stateT: 0, hp: 100, maxHp: 100,
   parryWin: 0, rust: 0, caught: false, rustFlash: 0,
-  guarding: false, guardShake: 0, iframes: 0, dashIframes: 0, flowing: false,
+  guarding: false, guardShake: 0, iframes: 0, dashIframes: 0,
   attack: null, combo: 0, comboQueued: false, attackDownAt: -1, attackHeld: false,
   iaiT: 0, iaiLevel: 0, iaiPath: null, gatherT: 0, gatherLevel: 0, releaseQueued: false,
   dashDir: [0, 1], jumpCut: false, flipT: 0, runPhase: 0, time: 0, accelLean: 0, prevVy: 0,
   anim: null, build: BUILD.player, J: null, fig: null, scale: 1,
   scarf: null, hair: null, tails: null, ribbons: null, smear: null,
-  bladeFlash: 0, autoI: 0, hyperarmor: 0, visible: true, target: null, wall: null,
+  bladeFlash: 0, parrySide: 0, lastParryAt: -9, hyperarmor: 0, visible: true, target: null, wall: null,
 
   init(x, z) {
     this.x = x; this.y = 0; this.z = z; this.vx = this.vy = this.vz = 0; this.yaw = Math.PI;
     this.state = 'free'; this.stateT = 0; this.hp = this.maxHp;
-    this.parryWin = 0; this.rust = 0; this.iframes = 0; this.dashIframes = 0; this.flowing = false;
+    this.parryWin = 0; this.rust = 0; this.iframes = 0; this.dashIframes = 0;
     this.attack = null; this.combo = 0; this.gatherT = 0; this.gatherLevel = 0; this.releaseQueued = false;
     this.hyperarmor = 0; this.visible = true; this.guarding = false; this.target = null;
     this.anim = new Animator(); this.anim.setProc(procIdle, 0.001);
@@ -3346,30 +3427,40 @@ const Player = {
     if (this.state === 'free' || this.state === 'hurt') this.anim.playOverlay(A.whiff);
     Combat.onParryOpened();
   },
+  // Every answer — pressed, or carried inside the Wall — is the same parry.
+  // The body snaps onto the blow (the blade has already met it; easing would
+  // have the body arrive after the thing it did) and plays the same deflect,
+  // alternating sides when they come quick. Planted, it's the whole body;
+  // moving or airborne, the same pose rides on top of the legs.
   onParry(s, heavy) {
     this.caught = true; this.parryWin = Math.max(this.parryWin, CATCH_EXTEND); this.rust = 0; this.bladeFlash = 1;
+    const was = this.yaw;
     this.faceTo(s.fx, s.fz);
+    const turn = Math.abs(wrapAngle(this.yaw - was));
     const bx = -Math.sin(this.yaw), bz = -Math.cos(this.yaw);
-    if (heavy && this.onGround) {
+    this.parrySide = this.time - this.lastParryAt < 0.6 ? 1 - this.parrySide : (chance(0.5) ? 1 : 0);
+    this.lastParryAt = this.time;
+    if (this.state === 'attack' || this.state === 'iaiCharge') { this.state = 'free'; this.attack = null; }
+    if (heavy && this.onGround && this.state === 'free') {
       this.state = 'strain'; this.stateT = 0; this.vx = bx * 9; this.vz = bz * 9;
       this.anim.play(A.parryHeavy, 1);
     } else {
       const dy = s.y - (this.y + 1.25);
-      const clipP = dy > 0.4 ? A.parryHigh : dy < -0.45 ? A.parryLow : A.parryMid;
-      if (this.onGround) { if (this.state !== 'strain') { this.state = 'free'; this.anim.play(clipP, 1); const k = s.weight === 'medium' ? 4 : 2.2; this.vx = bx * k; this.vz = bz * k; } }
+      const clipP = (dy > 0.4 ? A.parryHighs : dy < -0.45 ? A.parryLows : A.parryMids)[this.parrySide];
+      const moving = Math.hypot(this.vx, this.vz) > 3 || Math.hypot(...Input.stick()) > 0.3;
+      if (this.onGround && this.state === 'free' && !moving) { this.anim.play(clipP, 1); const k = s.weight === 'medium' ? 4 : 2.2; this.vx = bx * k; this.vz = bz * k; }
       else this.anim.playOverlay(clipP);
-      this.attack = null;
     }
-    if (!this.onGround) { this.vy = Math.max(this.vy, 7); this.airJumps = 1; this.airDash = 1; this.jumpCut = true; }
-  },
-  onAutoParry(s) {
-    const tx = s.fx - this.x, tz = s.fz - this.z;
-    const behind = (tx * Math.sin(this.yaw) + tz * Math.cos(this.yaw)) < 0;
-    this.anim.playOverlay(behind ? A.autoBack : A.auto[this.autoI++ % A.auto.length]);
-    this.bladeFlash = 1;
-    if (!this.onGround) this.vy = Math.max(this.vy, 3.5);
-    if (this.state === 'free' && this.onGround) { const L = Math.hypot(tx, tz) || 1; this.vx -= tx / L * 0.8; this.vz -= tz / L * 0.8; }
-    FX.ghost(this, COL.cyan, 0.12, 0.22);
+    // a blow from behind: the blade came round faster than the eye — draw the path it took
+    if (turn > 1.6) {
+      const r = 1.05, y = this.y + 1.2, n = 6;
+      for (let i = 0; i < n; i++) {
+        const a0 = was + wrapAngle(this.yaw - was) * (i / n), a1 = was + wrapAngle(this.yaw - was) * ((i + 1) / n);
+        FX.slashLine(this.x + Math.sin(a0) * r, y, this.z + Math.cos(a0) * r, this.x + Math.sin(a1) * r, y, this.z + Math.cos(a1) * r, { color: '#ffffff', width: 0.016, life: 0.12, delay: i * 0.008 });
+      }
+      Sound.swing({ power: 1.4 });
+    }
+    if (!this.onGround) { this.vy = Math.max(this.vy, heavy ? 7 : 5); this.airJumps = 1; this.airDash = 1; this.jumpCut = true; }
   },
   onFlowEnd(n) {
     if (this.state === 'free' && this.onGround) this.anim.play(A.chiburi, 1);
@@ -3527,17 +3618,18 @@ const Player = {
     // debt stains the scarf gold
     const dk = clamp01(Combat.debt / 18), sc = this.ribbons.scarf.mat.color;
     if (this.state === 'gather') sc.set(COL.gold).multiplyScalar(1.5); else sc.set(mixHex('#d9d4c8', '#ffc94a', dk)).multiplyScalar(0.8 + dk * 0.7);
-    let rim = COL.bone;
-    if (this.flowing) rim = COL.cyan; else if (this.state === 'gather') rim = COL.gold;
-    f.setRim(rim, this.flowing || this.state === 'gather' ? 1.6 : 1);
+    sc.multiplyScalar(FX.lit);
+    const gathering = this.state === 'gather';
+    f.setRim(gathering ? COL.gold : COL.bone, gathering ? 1.6 : 1);
     f.setHit(this.iframes > 0 && Math.floor(this.time * 30) % 2 === 0 ? 0.35 : 0);
     // the blade: steel, glowing while a parry window is open
     const glow = this.parryWin > 0 ? 1 : this.bladeFlash;
     if (this.rust > 0) f.bladeMat.color.set('#6d7080');
-    else if (glow > 0.01) f.bladeMat.color.set(this.flowing ? '#b8e8f0' : '#8e9aac').lerp(_c.setRGB(1.6, 3.2, 3.4), glow * 0.8);
-    else f.bladeMat.color.set(this.flowing ? '#b8e8f0' : '#8e9aac');
+    else if (glow > 0.01) f.bladeMat.color.set('#8e9aac').lerp(_c.setRGB(1.6, 3.2, 3.4), glow * 0.8);
+    else f.bladeMat.color.set('#8e9aac');
     f.edgeMat.opacity = 0.3 + glow * 0.7;
-    this.smear.update(this.flowing ? COL.cyan : Combat.tier >= 1 ? tierColor(Combat.tier, 80) : '#e6f6ff');
+    glintBlade(f, f.bladeMat.color, f.edgeMat.opacity);
+    this.smear.update(Combat.tier >= 1 ? tierColor(Combat.tier, 80) : '#e6f6ff');
     // aura on deep streaks & gathering
     const tier = Combat.tier;
     if ((tier >= 3 || this.state === 'gather') && chance(0.5)) {
@@ -3730,12 +3822,13 @@ class Enemy {
   }
   steer(dx, dz, speed, dt) {
     const L = Math.hypot(dx, dz) || 1;
+    this.want = [dx / L, dz / L]; // intent, for the rooftop hop: a wall zeroes velocity every step
     this.vx = approach(this.vx, dx / L * speed, 30 * dt); this.vz = approach(this.vz, dz / L * speed, 30 * dt);
   }
   walk(dt) {
     if (this.onGround && this.wallN && !this.cfg.fly) { // hop onto rooftops in the way
       const nx = this.wallN[0], nz = this.wallN[1];
-      if (this.vx * -nx + this.vz * -nz > 0.5) {
+      if (this.want && this.want[0] * -nx + this.want[1] * -nz > 0.5) {
         const px = this.x - nx * 0.6, pz = this.z - nz * 0.6;
         const top = World.groundAt(px, pz);
         if (top > this.y + 0.3 && top - this.y < 6) { this.vy = Math.sqrt(2 * 30 * (top - this.y + 0.8)); this.onGround = false; FX.dust(this.x, this.y, this.z, 4, { speed: 2 }); }
@@ -3866,13 +3959,14 @@ class Enemy {
   onParried(info, h) {
     if (!this.alive) return;
     FX.burst(this.J.tip.x, this.J.tip.y, this.J.tip.z, 6, { speed: [2, 6], colors: ['#fff', this.cfg.rim], life: [0.1, 0.2] });
-    const at = this.atk, more = at && at.next < at.def.hits.length - 1;
-    this.hp -= 3 + Combat.tier * 3; this.hitFlash = 0.6; this.shownHpT = 2;
+    const at = this.atk, more = !!(at && at.def && at.next < at.def.hits.length - 1); // custom attacks (blink, volleys) are single blows
+    this.hp -= 3 + Combat.tier * 3; this.hitFlash = 0.35; this.shownHpT = 2;
     if (this.hp <= 0) { this.die({ dir: [this.x - Player.x, this.z - Player.z], power: 1.5, kind: 'recoil' }); return; }
-    if (info.auto) { this.vx -= Math.sin(this.yaw) * 1.2; this.vz -= Math.cos(this.yaw) * 1.2; return; }
     this.posture += info.heavy ? 2 : 1;
+    // mid-string the string doesn't stop — the blow just rebounds and the next one comes
+    if (more && !info.heavy) { this.vx -= Math.sin(this.yaw) * 1.2; this.vz -= Math.cos(this.yaw) * 1.2; return; }
     if (this.posture >= this.postureMax && !more) { this.breakPosture(false); return; }
-    if (info.heavy || !more) this.stagger(info.heavy ? 0.85 : 0.55, info.heavy ? 7 : 5);
+    this.stagger(info.heavy ? 0.85 : 0.55, info.heavy ? 7 : 5);
   }
   stagger(dur, knock) {
     this.cancelAttack();
@@ -4918,7 +5012,7 @@ function proceduralWave(n) {
 
 const Game = {
   state: 'title', wave: 1, queue: [], waveT: 0, interT: 0, hz: {}, hzT: {}, deathT: 0, release: null, banner: null,
-  bestStreak: store.get('bestStreak', 0), bestWave: store.get('bestWave', 0), firstDebtShown: false, flowK: 0, gatherK: 0,
+  bestStreak: store.get('bestStreak', 0), bestWave: store.get('bestWave', 0), firstDebtShown: false, gatherK: 0,
 
   init() {
     R.init(document.getElementById('gl'));
@@ -5150,15 +5244,14 @@ const Game = {
     this.acc = (this.acc || 0) + (frozen ? 0 : dtReal * Time.scale);
     let steps = 0;
     while (this.acc >= STEP && steps < 8) { this.acc -= STEP; steps++; this.simulate(STEP); }
-    if (frozen) { FX.update(dtReal * 0.25, dtReal); World.update(dtReal * 0.2, World.storm); }
-    else if (Time.hitstop > 0) FX.update(0, dtReal);
+    if (frozen) { FX.update(dtReal * 0.25); World.update(dtReal * 0.2, World.storm); }
+    FX.realTick(dtReal); // flashes, shockwaves and the blackout run on real time, every frame
     HUD.update(dtReal); Prompt.update(dtReal);
     if (this.banner) { this.banner.t += dtReal; if (this.banner.t > 2.4) this.banner = null; }
-    this.flowK = damp(this.flowK, Combat.flow.active ? 1 : 0, 10, dtReal);
     this.gatherK = damp(this.gatherK, Player.state === 'gather' ? 1 : 0, 6, dtReal);
     if (Player.state !== 'gather' && !this.release) Cam.distTarget = this.camDist();
     Cam.update(dtReal, Input.look(dtReal));
-    Sound.setPulse(Player.state === 'dead' ? 0 : Combat.tier, Combat.flow.active ? 'flow' : Player.state === 'gather' || this.release ? 'gather' : 'normal');
+    Sound.setPulse(Player.state === 'dead' ? 0 : Combat.tier, Player.state === 'gather' || this.release ? 'gather' : 'normal');
     Sound.tickAmbience(dtReal, World.storm);
     if (this.state === 'dead') { this.deathT += dtReal; if (this.deathT > 1.1 && !UI.visible('dead')) { this.state = 'deadmenu'; UI.showDead(); Input.unlock(); } }
   },
@@ -5169,7 +5262,7 @@ const Game = {
     if (!this.release) Player.update(dt);
     Enemies.update(dt);
     Threats.update(dt);
-    FX.update(dt, 0);
+    FX.update(dt);
     for (let i = this.queue.length - 1; i >= 0; i--) { const q = this.queue[i]; if (this.waveT >= q.t && Enemies.list.length < 7) { this.queue.splice(i, 1); this.spawnEnemy(q); } }
     if (this.state === 'play' && this.waveT > 3 && this.remaining() > 0) {
       for (const k in this.hz) {

@@ -5,7 +5,7 @@ const World = {
   HALF: 22,            // playable half-extent (metres)
   boxes: [],           // solid AABBs {x0,x1,y0,y1,z0,z1}
   wind: -1.2, windTarget: -1.2,
-  lightning: 0, storm: 0, time: 0, fogDensity: 0.011,
+  lightning: 0, storm: 0, time: 0, fogDensity: 0.011, fogColor: new THREE.Color(0.16, 0.08, 0.13),
   moonCut: 0,
   fires: [], lanterns: [],
   sky: null, rain: null, moon: null, moonB: null, clouds: [], tear: null,
@@ -21,7 +21,7 @@ const World = {
     floor.rotation.x = -Math.PI / 2; G.add(floor);
     // parapet
     const wallMat = new THREE.MeshLambertMaterial({ color: '#241a26' });
-    const capMat = new THREE.MeshLambertMaterial({ color: '#3a2a34', emissive: '#40140a' });
+    const capMat = Lit.track(new THREE.MeshLambertMaterial({ color: '#3a2a34', emissive: '#40140a' }), 'emissive');
     for (const [x, z, w, d] of [[0, -H - 0.4, H * 2 + 1.6, 0.8], [0, H + 0.4, H * 2 + 1.6, 0.8], [-H - 0.4, 0, 0.8, H * 2 + 1.6], [H + 0.4, 0, 0.8, H * 2 + 1.6]]) {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, 1.1, d), wallMat); m.position.set(x, 0.55, z); G.add(m);
       const c = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 0.12, d + 0.2), capMat); c.position.set(x, 1.16, z); G.add(c);
@@ -46,7 +46,7 @@ const World = {
       const x = Math.cos(a) * r, z = Math.sin(a) * r;
       if (this.boxes.some((b) => x > b.x0 - 1 && x < b.x1 + 1 && z > b.z0 - 1 && z < b.z1 + 1)) continue;
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.4, 0.18), wallMat); post.position.set(x, 1.7, z); G.add(post);
-      const lan = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), new THREE.MeshBasicMaterial({ color: '#ff5a3a' })); lan.scale.y = 1.3; lan.position.set(x, 3.0, z); G.add(lan);
+      const lan = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), Lit.track(new THREE.MeshBasicMaterial({ color: '#ff5a3a' }), 'color')); lan.scale.y = 1.3; lan.position.set(x, 3.0, z); G.add(lan);
       this.lanterns.push(lan);
     }
     // ── the city
@@ -60,7 +60,7 @@ const World = {
     const top = new THREE.Mesh(new THREE.BoxGeometry(d.w + 0.2, 0.16, d.d + 0.2), new THREE.MeshLambertMaterial({ color: '#3a2a36' })); top.position.set(d.x, d.h - 0.08, d.z); G.add(top);
     const eave = new THREE.Mesh(new THREE.CylinderGeometry(Math.max(d.w, d.d) * 0.78, Math.max(d.w, d.d) * 0.62, 0.35, 4, 1, true), new THREE.MeshLambertMaterial({ color: '#281c26', side: THREE.DoubleSide }));
     eave.rotation.y = Math.PI / 4; eave.scale.set(d.w / Math.max(d.w, d.d), 1, d.d / Math.max(d.w, d.d)); eave.position.set(d.x, d.h - 0.35, d.z); G.add(eave);
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(d.w + 0.24, 0.03, d.d + 0.24), new THREE.MeshBasicMaterial({ color: '#e0703a' })); trim.position.set(d.x, d.h + 0.005, d.z); G.add(trim);
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(d.w + 0.24, 0.03, d.d + 0.24), Lit.track(new THREE.MeshBasicMaterial({ color: '#e0703a' }), 'color')); trim.position.set(d.x, d.h + 0.005, d.z); G.add(trim);
     this.boxes.push({ x0: d.x - d.w / 2, x1: d.x + d.w / 2, y0: 0, y1: d.h, z0: d.z - d.d / 2, z1: d.z + d.d / 2 });
   },
 
@@ -94,13 +94,13 @@ const World = {
     roofs.count = ri;
     G.add(inst, roofs);
     // the burning streets: a glow sheet far below, seen past the parapet
-    const street = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshBasicMaterial({ color: '#ff5a24', transparent: true, opacity: 0.35, fog: true }));
+    const street = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), Lit.track(new THREE.MeshBasicMaterial({ color: '#ff5a24', transparent: true, opacity: 0.35, fog: true }), 'color'));
     street.rotation.x = -Math.PI / 2; street.position.y = -38; G.add(street);
     // fires: flame billboards + a couple of real lights
-    const flameMat = new THREE.ShaderMaterial({
+    const flameMat = Lit.shader(new THREE.ShaderMaterial({
       uniforms: { uTime: { value: 0 } },
       vertexShader: `varying vec2 vUv; void main(){ vUv = uv; vec3 camR = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]); vec4 c = modelMatrix * vec4(0.0,0.0,0.0,1.0); vec3 sc = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), 1.0); vec3 wp = c.xyz + camR * position.x * sc.x + vec3(0.0,1.0,0.0) * position.y * sc.y; gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0); }`,
-      fragmentShader: `uniform float uTime; varying vec2 vUv;
+      fragmentShader: `uniform float uTime, uLit; varying vec2 vUv;
         float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
         float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
         void main(){ vec2 uv = vUv; float t = uTime;
@@ -108,9 +108,9 @@ const World = {
           float shape = smoothstep(0.5, 0.0, abs(uv.x - 0.5) * (1.0 + uv.y * 1.6)) * (1.0 - uv.y);
           float a = smoothstep(0.25, 0.75, f * shape * 1.8);
           vec3 col = mix(vec3(1.0, 0.25, 0.05), vec3(1.0, 0.85, 0.4), smoothstep(0.4, 1.0, a));
-          gl_FragColor = vec4(col * 1.5, a); }`,
+          gl_FragColor = vec4(col * 1.5 * uLit, a); }`,
       transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
-    });
+    }));
     this.flameMat = flameMat;
     const fg = new THREE.PlaneGeometry(1, 1); fg.translate(0, 0.5, 0);
     for (const f of this.fires) { const fm = new THREE.Mesh(fg, flameMat); fm.position.set(f.x, f.y - 0.5, f.z); fm.scale.set(f.s * 1.4, f.s * 2.2, 1); G.add(fm); }
@@ -120,11 +120,11 @@ const World = {
   skyAndWeather() {
     const S = R.world; // hidden during impact frames along with everything else
     // sky dome
-    this.sky = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), new THREE.ShaderMaterial({
+    this.sky = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), Lit.shader(new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
       uniforms: { uTime: { value: 0 }, uFlash: { value: 0 }, uHot: { value: 0 } },
       vertexShader: `varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-      fragmentShader: `uniform float uTime, uFlash, uHot; varying vec3 vD;
+      fragmentShader: `uniform float uTime, uFlash, uHot, uLit; varying vec3 vD;
         float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
         float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
         float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++){ s += a * n(p); p *= 2.03; a *= 0.5; } return s; }
@@ -138,19 +138,19 @@ const World = {
           float cl = smoothstep(0.45, 0.85, c) * smoothstep(0.02, 0.35, y);
           col = mix(col, vec3(0.05,0.03,0.07) + hor * 0.08 * (1.0 - y), cl * 0.85);
           col += vec3(0.6,0.7,1.0) * uFlash * (0.4 + cl) * smoothstep(-0.1, 0.5, y);
-          gl_FragColor = vec4(col, 1.0); }`,
-    }));
+          gl_FragColor = vec4(col * uLit, 1.0); }`,
+    })));
     S.add(this.sky);
     // moon: two halves so a big enough release can cut it
     const moonTex = this.moonTexture();
-    const mk = (flip) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: moonTex, color: '#f3dccb', fog: false, depthWrite: false })); m.scale.set(120, 120, 1); m.center.set(0.5, flip ? 1 : 0); return m; };
+    const mk = (flip) => { const m = new THREE.Sprite(Lit.track(new THREE.SpriteMaterial({ map: moonTex, color: '#f3dccb', fog: false, depthWrite: false }), 'color')); m.scale.set(120, 120, 1); m.center.set(0.5, flip ? 1 : 0); return m; };
     this.moonDir = new V3(-0.55, 0.42, -0.72).normalize();
     this.moon = new THREE.Group(); const top = mk(false), bot = mk(true);
     top.material.map = moonTex.clone(); top.material.map.offset.set(0, 0.5); top.material.map.repeat.set(1, 0.5); top.material.map.needsUpdate = true; top.scale.set(120, 60, 1);
     bot.material.map = moonTex.clone(); bot.material.map.repeat.set(1, 0.5); bot.material.map.needsUpdate = true; bot.scale.set(120, 60, 1);
     this.moonTop = top; this.moonBot = bot;
     this.moon.add(top, bot);
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTexture(), color: '#ff9a7a', transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, fog: false, depthWrite: false })); halo.scale.set(420, 420, 1);
+    const halo = new THREE.Sprite(Lit.track(new THREE.SpriteMaterial({ map: this.glowTexture(), color: '#ff9a7a', transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, fog: false, depthWrite: false }), 'color')); halo.scale.set(420, 420, 1);
     this.moon.add(halo);
     S.add(this.moon);
     // rain: GPU-animated streaks in a box that follows the camera
@@ -158,7 +158,7 @@ const World = {
     for (let i = 0; i < N; i++) { const x = rand(-30, 30), y = rand(0, 30), z = rand(-30, 30); pos.set([x, y, z, x, y, z], i * 6); seed[i * 2] = 0; seed[i * 2 + 1] = 1; }
     const end = new Float32Array(N * 2); for (let i = 0; i < N; i++) { end[i * 2] = 0; end[i * 2 + 1] = 1; }
     const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); rg.setAttribute('aEnd', new THREE.BufferAttribute(end, 1));
-    this.rainMat = new THREE.ShaderMaterial({
+    this.rainMat = Lit.shader(new THREE.ShaderMaterial({
       uniforms: { uTime: { value: 0 }, uCam: { value: new V3() }, uWind: { value: 0 }, uAmt: { value: 0.5 } },
       vertexShader: `attribute float aEnd; uniform float uTime; uniform vec3 uCam; uniform float uWind, uAmt; varying float vA;
         void main(){ vec3 p = position; float sp = 22.0 + fract(p.x * 13.1) * 8.0;
@@ -167,9 +167,9 @@ const World = {
           p += aEnd * vec3(uWind * 0.03, 0.55, 0.0);
           vA = step(fract(position.z * 7.31), uAmt) * (0.25 + aEnd * 0.35);
           gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
-      fragmentShader: `varying float vA; void main(){ if (vA <= 0.0) discard; gl_FragColor = vec4(0.72, 0.74, 0.9, vA); }`,
+      fragmentShader: `uniform float uLit; varying float vA; void main(){ if (vA <= 0.0) discard; gl_FragColor = vec4(0.72, 0.74, 0.9, vA * uLit); }`,
       transparent: true, depthWrite: false,
-    });
+    }));
     this.rain = new THREE.LineSegments(rg, this.rainMat); this.rain.frustumCulled = false; R.fxGroup.add(this.rain);
     // sky tear (big releases)
     const tg = new THREE.BufferGeometry(); const tp = []; for (let i = 0; i <= 40; i++) { const u = i / 40; tp.push(-700 + u * 1400, 180 + u * 60 + (Math.random() - 0.5) * 20, -600); }
@@ -249,7 +249,7 @@ const World = {
     for (const l of this.lanterns) l.rotation.z = Math.sin(this.time * 1.7 + l.position.x) * 0.15 + this.wind * 0.02;
     this.tear.material.opacity = FX.skyTear; this.tear.position.copy(cam);
     // lightning also lights the ground
-    R.scene.fog.color.setRGB(0.16 + this.lightning * 0.25, 0.08 + this.lightning * 0.25, 0.13 + this.lightning * 0.35);
+    this.fogColor.setRGB(0.16 + this.lightning * 0.25, 0.08 + this.lightning * 0.25, 0.13 + this.lightning * 0.35);
     // embers rise from the streets, smoke drifts from the fires
     for (let i = 0; i < 2 + intensity * 3; i++) if (chance(dt * 22)) FX.ember(cam.x + rand(-18, 18), rand(-2, 1), cam.z + rand(-18, 18), { vy: rand(1.2, 3.2), color: chance(0.8) ? COL.ember : COL.gold });
   },

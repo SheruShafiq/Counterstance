@@ -79,15 +79,15 @@ A.parryHeavy = clip(0.8, [ // brace, get driven back, strain, then shove it off
   K(0.43, PD({ hy: -0.1, hz: 0.12, lean: 28, yaw: 10, hdP: 8, rR: 0.54, aR: 6, yR: 0, bY: -30, bP: 46, rL: 0.46, aL: -6, yL: 0, grip: 1, fRx: 0.2, fRz: 0.34, fLx: -0.22, fLz: -0.3 }), 'snap', 1),
   K(0.8, A.STANCE),
 ]);
-// Flow answers: upper-body overlays. Three front variants and a no-look backhand.
-const ov = (p, q) => clip(0.22, [K(0.03, PD(p), 'snap', 0.4), K(0.22, PD(q), 'outCubic')]);
-A.auto = [
-  ov({ lean: -6, cYaw: -10, rR: 0.32, aR: 16, yR: -0.2, bY: 22, bP: 80, rL: 0.3, aL: -6, yL: -0.24, grip: 0.8 }, { lean: -4, cYaw: -6, rR: 0.32, aR: 18, yR: -0.22, bY: 26, bP: 74, rL: 0.3, aL: -6, yL: -0.24, grip: 0.8 }),
-  ov({ lean: -4, cYaw: 14, hdP: -14, rR: 0.2, aR: 22, yR: 0.26, bY: -76, bP: 12, rL: 0.22, aL: -30, yL: 0.24, grip: 0.4 }, { lean: -2, cYaw: 10, rR: 0.22, aR: 24, yR: 0.2, bY: -70, bP: 18, rL: 0.22, aL: -30, yL: 0.2, grip: 0.4 }),
-  ov({ lean: 14, cYaw: 20, hdP: 12, rR: 0.42, aR: 10, yR: -0.5, bY: -12, bP: -58, rL: 0.34, aL: -10, yL: -0.5, grip: 0.7 }, { lean: 10, cYaw: 14, rR: 0.4, aR: 14, yR: -0.48, bY: -20, bP: -50, rL: 0.32, aL: -10, yL: -0.48, grip: 0.7 }),
-  ov({ lean: 2, cYaw: -30, rR: 0.44, aR: 62, yR: -0.1, bY: 80, bP: 50, rL: 0.3, aL: -40, yL: -0.3, grip: 0 }, { lean: 2, cYaw: -24, rR: 0.42, aR: 58, yR: -0.12, bY: 74, bP: 46, rL: 0.3, aL: -40, yL: -0.3, grip: 0 }),
-];
-A.autoBack = ov({ lean: -8, cYaw: -38, hdY: -70, rR: 0.3, aR: 150, yR: -0.1, bY: 168, bP: 62, rL: 0.3, aL: -60, yL: -0.3, grip: 0 }, { lean: -6, cYaw: -30, hdY: -50, rR: 0.3, aR: 142, yR: -0.12, bY: 160, bP: 56, rL: 0.3, aL: -60, yL: -0.3, grip: 0 });
+// Each height has a forehand and its mirror (the backhand), so quick answers
+// flick the blade side to side. The same clip plays whole-body when planted
+// and as an upper-body overlay when moving — one parry, whatever the legs do.
+const MIRRORED = ['yaw', 'roll', 'cYaw', 'hdY', 'aR', 'bY', 'bR', 'aL', 'lY'];
+const mirrorPose = (p) => { const q = copyPose(p); for (const c of MIRRORED) q[c] = -p[c]; return q; };
+const mirrorParry = (c) => ({ ...c, keys: c.keys.map((k, i) => (i < c.keys.length - 1 ? { ...k, p: mirrorPose(k.p) } : k)) });
+A.parryMids = [A.parryMid, mirrorParry(A.parryMid)];
+A.parryHighs = [A.parryHigh, mirrorParry(A.parryHigh)];
+A.parryLows = [A.parryLow, mirrorParry(A.parryLow)];
 A.whiff = clip(0.22, [K(0.04, PD({ rR: 0.32, aR: 18, yR: -0.24, bY: 20, bP: 60, grip: 0.6 }), 'outQuad'), K(0.22, PD({ rR: 0.34, aR: 26, yR: -0.42, bY: 14, bP: 32, grip: 0.55 }))]);
 A.hurt = clip(0.44, [
   K(0.05, PD({ hy: -0.04, hz: -0.1, lean: -24, hdP: -24, rR: 0.38, aR: 90, yR: 0.12, bY: 100, bP: 60, rL: 0.34, aL: -90, yL: 0.05, fRx: 0.13, fRz: 0.1, fLx: -0.15, fLz: -0.26, sq: 1.05 }), 'snap'),

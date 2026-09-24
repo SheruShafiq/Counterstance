@@ -26,7 +26,7 @@ function proceduralWave(n) {
 
 const Game = {
   state: 'title', wave: 1, queue: [], waveT: 0, interT: 0, hz: {}, hzT: {}, deathT: 0, release: null, banner: null,
-  bestStreak: store.get('bestStreak', 0), bestWave: store.get('bestWave', 0), firstDebtShown: false, flowK: 0, gatherK: 0,
+  bestStreak: store.get('bestStreak', 0), bestWave: store.get('bestWave', 0), firstDebtShown: false, gatherK: 0,
 
   init() {
     R.init(document.getElementById('gl'));
@@ -258,15 +258,14 @@ const Game = {
     this.acc = (this.acc || 0) + (frozen ? 0 : dtReal * Time.scale);
     let steps = 0;
     while (this.acc >= STEP && steps < 8) { this.acc -= STEP; steps++; this.simulate(STEP); }
-    if (frozen) { FX.update(dtReal * 0.25, dtReal); World.update(dtReal * 0.2, World.storm); }
-    else if (Time.hitstop > 0) FX.update(0, dtReal);
+    if (frozen) { FX.update(dtReal * 0.25); World.update(dtReal * 0.2, World.storm); }
+    FX.realTick(dtReal); // flashes, shockwaves and the blackout run on real time, every frame
     HUD.update(dtReal); Prompt.update(dtReal);
     if (this.banner) { this.banner.t += dtReal; if (this.banner.t > 2.4) this.banner = null; }
-    this.flowK = damp(this.flowK, Combat.flow.active ? 1 : 0, 10, dtReal);
     this.gatherK = damp(this.gatherK, Player.state === 'gather' ? 1 : 0, 6, dtReal);
     if (Player.state !== 'gather' && !this.release) Cam.distTarget = this.camDist();
     Cam.update(dtReal, Input.look(dtReal));
-    Sound.setPulse(Player.state === 'dead' ? 0 : Combat.tier, Combat.flow.active ? 'flow' : Player.state === 'gather' || this.release ? 'gather' : 'normal');
+    Sound.setPulse(Player.state === 'dead' ? 0 : Combat.tier, Player.state === 'gather' || this.release ? 'gather' : 'normal');
     Sound.tickAmbience(dtReal, World.storm);
     if (this.state === 'dead') { this.deathT += dtReal; if (this.deathT > 1.1 && !UI.visible('dead')) { this.state = 'deadmenu'; UI.showDead(); Input.unlock(); } }
   },
@@ -277,7 +276,7 @@ const Game = {
     if (!this.release) Player.update(dt);
     Enemies.update(dt);
     Threats.update(dt);
-    FX.update(dt, 0);
+    FX.update(dt);
     for (let i = this.queue.length - 1; i >= 0; i--) { const q = this.queue[i]; if (this.waveT >= q.t && Enemies.list.length < 7) { this.queue.splice(i, 1); this.spawnEnemy(q); } }
     if (this.state === 'play' && this.waveT > 3 && this.remaining() > 0) {
       for (const k in this.hz) {

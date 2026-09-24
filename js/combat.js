@@ -1,17 +1,22 @@
 // ─── Counterstance 3D · the rules of answering ──────────────────────────────
 // Every threat — blade, bullet, beam, bolt, slab — reports contact through
-// Combat.strike(). It resolves exactly one way: parried, auto-parried (Flow),
-// blocked, dodged, or taken.
+// Combat.strike(). It resolves exactly one way: parried, blocked, dodged, or
+// taken. A parry is a parry whether the button caught it or the Wall carried
+// it: one function, one sound, one look, one freeze.
 //
 //   PARRY_WINDOW 150ms · PARRY_GRACE 70ms (a hit just before the press still
 //   counts) · PARRY_RUST 380ms (a press that catches nothing, or re-pressing
-//   inside an open window, locks parry out) · GLINT_LEAD 420ms / heavy 550ms.
+//   inside an open window, locks parry out; a press that catches something
+//   gives the guard straight back) · GLINT_LEAD 420ms / heavy 550ms.
 //
-// Flow runs at FULL SPEED. Each auto-parry is a real snap — same sound family,
-// same sparks and flash — with a short rhythmic hit-stop instead of slow motion.
+// The Wall: read the front of a barrage and every blow after it is answered
+// for you, from any direction and any attacker, for as long as the blows keep
+// coming. Each of those answers is the same parry, one after the other —
+// Rengoku meeting every one of Akaza's fists. Nothing slows down.
 'use strict';
 
 const PARRY_WINDOW = 0.15, PARRY_GRACE = 0.07, PARRY_RUST = 0.38, CATCH_EXTEND = 0.1;
+const PARRY_FREEZE = 0.045, PARRY_FREEZE_HEAVY = 0.1; // the same short freeze on every contact
 const GLINT_LEAD = 0.42, GLINT_LEAD_HEAVY = 0.55;
 const RELEASE_MIN_DEBT = 3;
 
@@ -32,7 +37,7 @@ const Combat = {
   barrages: new Map(), nextId: 1,
   pending: [],
   flow: { active: false, set: new Set(), lastLive: 0, count: 0, t: 0 },
-  streak: 0, best: 0, debt: 0, tier: 0,
+  streak: 0, best: 0, debt: 0, tier: 0, perkAt: -9,
   tokens: { melee: 2, ranged: 2 },
   used: { melee: new Set(), ranged: new Set() },
   stats: { parries: 0, walls: 0, bestWall: 0, releases: 0, kills: 0 },
@@ -116,91 +121,61 @@ const Combat = {
   },
 
   // ═════════════════════════════════════════════════════════════════════════
-  //  THE SNAP
+  //  THE ANSWER — pressed or carried, it is the same parry
   // ═════════════════════════════════════════════════════════════════════════
-  parry(s) {
-    const P = Player;
+  parry(s) { this.answer(s, false); },
+  autoParry(s) { this.answer(s, true); },
+  answer(s, carried) {
+    const f = this.flow;
     const b = s.barrage && this.barrages.get(s.barrage);
     const front = !!b && b.total >= 3 && (b.reached === 0 || s.index <= 1);
     if (b) b.reached++;
     const heavy = s.weight === 'heavy';
     this.gain(1, heavy ? 1 : 0);
-    P.onParry(s, heavy);
-    if (s.onParry) s.onParry({ manual: true, auto: false, heavy });
-    this.snapFX(s, heavy, false);
-    this.tierPerks(s, true);
-    if (front && !this.flow.active) this.startFlow(b);
-    else if (front && this.flow.active) this.flow.set.add(b.id);
-    Game.onParry(s, true);
+    Player.onParry(s, heavy);
+    if (s.onParry) s.onParry({ manual: !carried, auto: carried, heavy });
+    this.snapFX(s, heavy);
+    this.tierPerks(s);
+    if (f.active) { f.count++; f.lastLive = Time.real; if (front) f.set.add(b.id); } // any answered blow keeps the Wall up
+    else if (front) this.startFlow(b);
+    Game.onParry(s, !carried);
   },
 
-  // One impact vocabulary for manual and auto parries — manual adds the
-  // impact frame, the written answer and the biggest camera punch.
-  snapFX(s, heavy, auto) {
+  // What a parry looks like. Every one of them, one after the other.
+  snapFX(s, heavy) {
     const x = s.x, y = s.y, z = s.z;
     let ix = x - s.fx, iy = y - s.fy, iz = z - s.fz; const il = Math.hypot(ix, iy, iz) || 1; ix /= il; iy /= il; iz /= il; // incoming dir
-    const tier = this.tier, accent = tierColor(tier);
-    const k = heavy ? 1.35 : 1;
-    // time: freeze on contact — no slow motion afterward in Flow
-    Time.freeze(auto ? 0.035 : heavy ? 0.13 : 0.09);
-    if (!auto) Time.slowmo(0.35, 0.0, heavy ? 0.3 : 0.18);
-    if (!auto) FX.impactFrame(x, y, z, { dur: heavy ? 0.08 : 0.06, color: accent, ang: Math.atan2(iy, Math.hypot(ix, iz)) + rand(-0.4, 0.4) });
-    FX.keyLight(x, y, z, heavy ? 1.6 : auto ? 0.9 : 1.2, accent);
-    FX.screenFlash(auto ? 0.05 : heavy ? 0.14 : 0.09, auto ? accent : '#ffffff');
-    FX.shockwave(x, y, z, auto ? 0.6 : heavy ? 1.6 : 1.1, auto ? 1.8 : 1.4);
-    FX.chroma = Math.max(FX.chroma, auto ? 0.4 : heavy ? 1.2 : 0.8);
-    Cam.addTrauma(auto ? 0.2 : heavy ? 0.62 : 0.36);
-    Cam.punchZoom(auto ? 0.012 : heavy ? 0.07 : 0.045);
-    Cam.kickDir(ix, iy * 0.5, iz, auto ? 0.8 : heavy ? 2.4 : 1.4);
-    Cam.tilt((chance(0.5) ? -1 : 1) * (auto ? 0.01 : heavy ? 0.04 : 0.022));
-    // light & steel
-    FX.glow(x, y, z, 0.42 * k, accent, 0.14);
-    FX.glow(x, y, z, 0.12 * k, '#ffffff', 0.06);
-    FX.star(x, y, z, 1.05 * k, { color: '#ffffff', life: 0.11, rot: rand(0, 3) });
-    FX.star(x, y, z, 0.5 * k, { color: accent, life: 0.18, rot: rand(0, 3) });
-    FX.ring(x, y, z, 0.08, 1.0 * k, { color: accent, life: 0.26, thick: 0.06 });
-    FX.ring(x, y, z, 0.04, 0.45 * k, { color: '#ffffff', life: 0.13, thick: 0.1 });
-    if (!auto) FX.ring(Player.x, Player.y + 0.02, Player.z, 0.3, 3.2 * k, { color: accent, life: 0.4, thick: 0.05, ground: true });
-    // sparks fan back along the reflection, plus sprays off the blade face
-    FX.burst(x, y, z, (heavy ? 52 : 34) * (auto ? 0.8 : 1), { dir: [-ix, -iy + 0.2, -iz], spread: 1.3, speed: [5, heavy ? 18 : 14], colors: ['#ffffff', accent, COL.gold], life: [0.14, 0.5], width: [0.02, 0.05] });
-    FX.burst(x, y, z, 12, { speed: [3, 8], colors: ['#fff', accent], life: [0.1, 0.25], width: [0.015, 0.03] });
-    if (!auto) {
-      FX.kanji(x, y + 0.9, z, '応', { size: heavy ? 64 : 48, life: heavy ? 0.42 : 0.3 });
-      FX.speedLines = Math.max(FX.speedLines, heavy ? 1 : 0.6); FX.speedCenter = [x, y, z];
-    }
-    const pan = panOf(x, z);
-    if (auto) Sound.autoParry({ pan, n: this.flow.count, streak: this.streak, weight: s.weight, tier });
-    else Sound.parry({ pan, streak: this.streak, weight: heavy ? 'heavy' : 'light', tier });
+    const accent = tierColor(this.tier);
+    const k = heavy ? 1.3 : 1;
+    // a short freeze on contact — never slow motion
+    Time.freeze(heavy ? PARRY_FREEZE_HEAVY : PARRY_FREEZE);
+    // lights out: the world goes dark; the contact, the steel and the sparks stay lit
+    FX.blackout(heavy ? 0.65 : 0.55);
+    FX.keyLight(x, y, z, heavy ? 1.6 : 1.2, '#fff2dc');
+    FX.clash(x, y, z, k, accent);
+    FX.weld(x, y, z, heavy ? 120 : 85, { dir: [-ix, -iy * 0.3 + 0.25, -iz], spread: 1.15, speed: [3, heavy ? 12 : 10] });
+    FX.shockwave(x, y, z, heavy ? 1.2 : 0.7, 1.6);
+    FX.chroma = Math.max(FX.chroma, heavy ? 0.9 : 0.5);
+    Cam.addTrauma(heavy ? 0.55 : 0.3);
+    Cam.punchZoom(heavy ? 0.05 : 0.03);
+    Cam.kickDir(ix, iy * 0.5, iz, heavy ? 2 : 1.1);
+    Cam.tilt((chance(0.5) ? -1 : 1) * (heavy ? 0.035 : 0.018));
+    if (heavy) FX.ring(Player.x, Player.y + 0.02, Player.z, 0.3, 3.2, { color: accent, life: 0.4, thick: 0.05, ground: true });
+    Sound.parry({ pan: panOf(x, z), weight: s.weight, tier: this.tier });
   },
 
   // ═════════════════════════════════════════════════════════════════════════
-  //  THE WALL — real time, every answer full weight
+  //  THE WALL — one read at the front of a barrage; the rest are answered
   // ═════════════════════════════════════════════════════════════════════════
   startFlow(b) {
     const f = this.flow;
-    f.active = true; f.set.clear(); f.set.add(b.id); f.count = 0; f.t = 0; f.lastLive = Time.real;
-    Sound.flowStart();
-    FX.ring(Player.x, Player.y + 0.02, Player.z, 0.4, 9, { color: COL.cyan, life: 0.7, thick: 0.04, ground: true });
-    FX.ring(Player.x, Player.y + 1, Player.z, 0.2, 4, { color: '#fff', life: 0.4, thick: 0.05 });
-    Player.flowing = true;
+    f.active = true; f.set.clear(); f.set.add(b.id); f.count = 1; f.t = 0; f.lastLive = Time.real;
     Game.onFlowStart(b);
-  },
-  autoParry(s) {
-    const P = Player, f = this.flow;
-    const b = s.barrage && this.barrages.get(s.barrage);
-    if (b) { if (!f.set.has(b.id) && b.total >= 3 && (b.reached === 0 || s.index <= 1)) f.set.add(b.id); b.reached++; }
-    f.count++;
-    this.gain(1, s.weight === 'heavy' ? 1 : 0);
-    P.onAutoParry(s);
-    if (s.onParry) s.onParry({ manual: false, auto: true, heavy: s.weight === 'heavy' });
-    this.snapFX(s, s.weight === 'heavy', true);
-    this.tierPerks(s, false);
-    Game.onParry(s, false);
   },
   endFlow() {
     const f = this.flow;
     if (!f.active) return;
-    f.active = false; Player.flowing = false;
+    f.active = false;
     this.stats.walls++; this.stats.bestWall = Math.max(this.stats.bestWall, f.count);
     Sound.flowEnd(f.count);
     Player.onFlowEnd(f.count);
@@ -209,14 +184,16 @@ const Combat = {
     f.set.clear();
   },
 
-  tierPerks(s, manual) {
+  // Deep streaks make every parry more violent — at most once every 0.35s, so
+  // a Wall of twenty answers doesn't become twenty explosions.
+  tierPerks(s) {
     const t = this.tier, P = Player;
-    if (t >= 3 && manual) { // parries burst outward
-      const r = 2.6 + t * 0.2;
-      FX.ring(P.x, P.y + 0.05, P.z, 0.2, r, { color: tierColor(t), life: 0.3, thick: 0.06, ground: true });
-      for (const e of Enemies.list) if (e.alive && Math.hypot(e.x - P.x, e.z - P.z) < r + 0.5) e.takeHit({ dmg: 8 + t * 3, dir: [e.x - P.x, e.z - P.z], power: 0.8, kind: 'burst' });
-    }
-    if (t >= 5 && manual && s.src && s.src.alive) Threats.crescent(P.x, P.y + 1.1, P.z, s.src, t);
+    if (t < 3 || Time.real - this.perkAt < 0.35) return;
+    this.perkAt = Time.real;
+    const r = 2.6 + t * 0.2; // parries burst outward
+    FX.ring(P.x, P.y + 0.05, P.z, 0.2, r, { color: tierColor(t), life: 0.3, thick: 0.06, ground: true });
+    for (const e of Enemies.list) if (e.alive && Math.hypot(e.x - P.x, e.z - P.z) < r + 0.5) e.takeHit({ dmg: 8 + t * 3, dir: [e.x - P.x, e.z - P.z], power: 0.8, kind: 'burst' });
+    if (t >= 5 && s.src && s.src.alive) Threats.crescent(P.x, P.y + 1.1, P.z, s.src, t);
   },
 
   block(s) {

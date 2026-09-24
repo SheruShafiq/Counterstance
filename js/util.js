@@ -72,13 +72,6 @@ function rectCircle(r, cx, cy, rad) {
   return (nx - cx) * (nx - cx) + (ny - cy) * (ny - cy) <= rad * rad;
 }
 
-// Pentatonic ladder used for parry pitch — each consecutive parry climbs.
-const PENTA = [0, 3, 5, 7, 10];
-function pentaSemis(n) {
-  const oct = Math.floor(n / 5);
-  return PENTA[n % 5] + 12 * (oct % 3); // cycles over three octaves; layers get added above that
-}
-
 // ─── Colours ─────────────────────────────────────────────────────────────────
 const COL = {
   ink: '#0c0b12',

@@ -79,6 +79,9 @@ const FX = {
   flash: 0, flashColor: '#ffffff', redFlash: 0, chroma: 0,
   impact: null, split: null, shock: null, skyTear: 0,
   speedLines: 0, speedCenter: [0, 0, 0],
+  // lights out: FX.lit is how much of the world's light is on (1 = all of it)
+  lit: 1, dark: 0, darkFloor: 0.035, darkFade: 0.3,
+  sparkPos: new V3(), sparkI: 0,
 
   init() {
     this.add_ = makeQuadSystem(6000, THREE.AdditiveBlending);
@@ -98,7 +101,7 @@ const FX = {
     this.ghostMesh.count = 0; this.ghostMesh.frustumCulled = false;
     R.fxGroup.add(this.ghostMesh);
   },
-  reset() { this.list.length = 0; this.ghosts.length = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.chroma = 0; },
+  reset() { this.list.length = 0; this.ghosts.length = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.chroma = 0; this.dark = 0; this.lit = 1; this.sparkI = 0; LightRig.flashI = 0; },
 
   // ── emitters ────────────────────────────────────────────────────────────
   p(o) { this.list.push(o); return o; },
@@ -121,6 +124,38 @@ const FX = {
       this.spark(x, y, z, d[0] * s, d[1] * s, d[2] * s, { color: pick(colors), life: rand(life[0], life[1]), width: rand(width[0], width[1]), grav, drag, len });
     }
   },
+  // Welding spatter: white-hot beads that arc out of the contact, hit the
+  // ground, bounce, break up and cool where they land — yellow, orange, red,
+  // gone. In a blackout they are most of the light there is.
+  weld(x, y, z, n, { dir = null, spread = 1.2, speed = [3, 10] } = {}) {
+    for (let i = 0; i < n; i++) {
+      const wild = chance(0.22);
+      const d = randomCone(wild ? null : dir, wild ? Math.PI : spread);
+      const s = rand(speed[0], speed[1]) * (wild ? 0.55 : 1), life = rand(0.8, 1.6);
+      // born already on their way out: the hit-stop holds them as a starburst, where
+      // eighty beads stacked on the contact would bloom into one white ball
+      const pre = rand(0.012, 0.055);
+      this.p({ t: T_STREAK, weld: true, x: x + d[0] * s * pre, y: y + d[1] * s * pre, z: z + d[2] * s * pre, vx: d[0] * s, vy: d[1] * s + rand(0.5, 2.2), vz: d[2] * s, T: rand(0.62, 0.9), cool: rand(0.8, 1.5), life, max: life, width: rand(0.011, 0.022), drag: 0.9, grav: 15, gen: 0, add: true });
+    }
+    // a few burning globules: fatter, slower, flickering — the little flames
+    for (let i = 0, m = Math.max(1, Math.round(n / 14)); i < m; i++) {
+      const d = randomCone(dir, 1.6), s = rand(1.2, 4), life = rand(0.9, 1.5);
+      this.p({ t: T_GLOW, weld: true, glob: true, x, y, z, vx: d[0] * s, vy: d[1] * s + rand(0.5, 1.5), vz: d[2] * s, T: 1, cool: rand(0.7, 1.05), life, max: life, r: rand(0.035, 0.06), drag: 1.8, grav: 9, gen: 1, seed: Math.random() * 100, add: true });
+    }
+  },
+  // The glint where steel meets steel: a hot core, a four-point star and the
+  // long horizontal flare of anime steel. HDR and additive, so it blooms.
+  clash(x, y, z, k = 1, accent = '#ffffff') {
+    this.p({ t: T_GLOW, x, y, z, r: 0.05 * k, color: [2.2, 2.1, 1.9], life: 0.08, max: 0.08, add: true });
+    this.p({ t: T_STAR, x, y, z, r: 0.6 * k, color: [1.5, 1.45, 1.3], life: 0.1, max: 0.1, rot: rand(-0.25, 0.25), add: true });
+    this.p({ t: T_STAR, x, y, z, r: 0.25 * k, color: accent, life: 0.16, max: 0.16, rot: Math.PI / 4, add: true });
+    const r = Cam.right(_v3);
+    this.p({ t: T_STREAK, flare: true, x, y, z, dx: r.x, dy: 0, dz: r.z, len: 2.4 * k, width: 0.012, color: [1.8, 1.6, 1.3], life: 0.1, max: 0.1, add: true });
+  },
+  // Snap the world's light off; it comes back over the last `darkFade` seconds
+  // of `sec`. Another parry while it is still dark keeps it dark, so a barrage
+  // is fought in the dark, lit by nothing but its own sparks.
+  blackout(sec = 0.4) { this.dark = Math.max(this.dark, sec); },
   glow(x, y, z, r, color, life = 0.2, { grow = 0 } = {}) { return this.p({ t: T_GLOW, x, y, z, r, color, life, max: life, grow, add: true }); },
   star(x, y, z, size, { color = '#fff', life = 0.2, rot = 0 } = {}) { return this.p({ t: T_STAR, x, y, z, r: size, color, life, max: life, rot, add: true }); },
   ring(x, y, z, r0, r1, { color = '#fff', life = 0.35, thick = 0.06, ground = false, ease = 'outCubic', add = true } = {}) {
@@ -168,12 +203,19 @@ const FX = {
   },
 
   // ── simulation ──────────────────────────────────────────────────────────
-  update(dt, dtReal) {
+  update(dt, dtReal = 0) {
     const L = this.list;
+    let heat = 0, hx = 0, hy = 0, hz = 0;
     for (let i = L.length - 1; i >= 0; i--) {
       const p = L[i];
       p.life -= dt;
-      if (p.life <= 0) { L[i] = L[L.length - 1]; L.pop(); continue; }
+      if (p.weld) p.T -= p.cool * dt;
+      if (p.life <= 0 || (p.weld && p.T <= 0)) { L[i] = L[L.length - 1]; L.pop(); continue; }
+      if (p.weld) {
+        if (!p.rest) this.weldStep(p, dt);
+        const w = p.T * p.T; heat += w; hx += p.x * w; hy += p.y * w; hz += p.z * w;
+        continue;
+      }
       if (p.vx !== undefined) {
         if (p.drag) { const k = Math.exp(-p.drag * dt); p.vx *= k; p.vy *= k; p.vz *= k; }
         if (p.grav) p.vy -= p.grav * dt;
@@ -185,7 +227,32 @@ const FX = {
       if (p.grow) p.r += p.grow * dt;
     }
     for (let i = this.ghosts.length - 1; i >= 0; i--) { const g = this.ghosts[i]; g.life -= dt; g.alpha = g.a0 * Math.max(0, g.life / g.max); if (g.life <= 0) this.ghosts.splice(i, 1); }
-    // real-time decays
+    // the sparks are a light: it follows them down and dims as they cool
+    if (dt > 0) { if (heat > 0.05) { this.sparkPos.set(hx / heat, hy / heat, hz / heat); this.sparkI = Math.min(1.3, heat * 0.018); } else this.sparkI = 0; }
+    if (dtReal) this.realTick(dtReal);
+  },
+  weldStep(p, dt) {
+    const k = Math.exp(-p.drag * dt); p.vx *= k; p.vy *= k; p.vz *= k; p.vy -= p.grav * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+    const H = World.HALF + 0.4;
+    if (Math.abs(p.x) > H || Math.abs(p.z) > H) return; // off the edge of the roof: keep falling
+    const gy = World.groundAt(p.x, p.z, p.y + 0.4);
+    if (p.y > gy + 0.005) return;
+    p.y = gy + 0.005;
+    const v = -p.vy;
+    if (v > 1.2 && !p.glob) {
+      p.vy = v * rand(0.22, 0.42); p.vx *= 0.6; p.vz *= 0.6;
+      if (p.gen === 0 && v > 3 && chance(0.4)) { // a hot bead breaks up when it lands
+        for (let j = 0, m = randi(2, 3); j < m; j++) {
+          const a = rand(0, TAU), s = rand(0.8, 2.6), life = p.life * 0.7;
+          this.p({ t: T_STREAK, weld: true, x: p.x, y: p.y, z: p.z, vx: p.vx * 0.4 + Math.cos(a) * s, vy: rand(0.6, 2.2), vz: p.vz * 0.4 + Math.sin(a) * s, T: p.T * 0.9, cool: p.cool * 1.3, life, max: life, width: p.width * 0.7, drag: 1.2, grav: 15, gen: 1, add: true });
+        }
+        p.width *= 0.8;
+      }
+    } else { p.rest = true; p.vx = p.vy = p.vz = 0; p.t = T_GLOW; p.r = p.glob ? p.r * 0.8 : p.width * 1.3; }
+  },
+  // Real-time half: decays that must run every frame, frozen or not.
+  realTick(dtReal) {
     this.flash = Math.max(0, this.flash - dtReal * 4);
     this.redFlash = Math.max(0, this.redFlash - dtReal * 2.5);
     this.chroma = Math.max(0, this.chroma - dtReal * 3);
@@ -195,6 +262,13 @@ const FX = {
     if (this.impact) { this.impact.t += dtReal; if (this.impact.t >= this.impact.dur) this.impact = null; }
     if (this.split) { this.split.t += dtReal; if (this.split.t >= this.split.dur) this.split = null; }
     if (this.shock) { this.shock.r += dtReal * this.shock.speed; this.shock.a *= Math.exp(-dtReal * 3.5); if (this.shock.r > 1.6 || this.shock.a < 0.02) this.shock = null; }
+    // lights out: snap into the dark, ease back out of it
+    this.dark = Math.max(0, this.dark - dtReal);
+    const fade = this.darkFade, lo = this.darkFloor;
+    const want = this.dark <= 0 ? 1 : this.dark > fade ? lo : lo + (1 - lo) * Ease.inOutSine(1 - this.dark / fade);
+    this.lit = want < this.lit ? want : Math.min(want, this.lit + dtReal / 0.06);
+    // once the contact flash has faded, the falling sparks are the light
+    if (this.sparkI > LightRig.flashI) { LightRig.flashI = this.sparkI; LightRig.flashPos.copy(this.sparkPos); LightRig.flashColor.setRGB(1, 0.5, 0.2); }
   },
 
   // ── upload to GPU ────────────────────────────────────────────────────────
@@ -207,8 +281,9 @@ const FX = {
       a.iPos.array[i * 3] = x; a.iPos.array[i * 3 + 1] = y; a.iPos.array[i * 3 + 2] = z;
       a.iDir.array[i * 3] = dx; a.iDir.array[i * 3 + 1] = dy; a.iDir.array[i * 3 + 2] = dz;
       a.iSize.array[i * 2] = sx; a.iSize.array[i * 2 + 1] = sy;
-      _c.set(col);
-      a.iCol.array[i * 4] = _c.r; a.iCol.array[i * 4 + 1] = _c.g; a.iCol.array[i * 4 + 2] = _c.b; a.iCol.array[i * 4 + 3] = alpha;
+      if (typeof col === 'string') { _c.set(col); a.iCol.array[i * 4] = _c.r; a.iCol.array[i * 4 + 1] = _c.g; a.iCol.array[i * 4 + 2] = _c.b; }
+      else { a.iCol.array[i * 4] = col[0]; a.iCol.array[i * 4 + 1] = col[1]; a.iCol.array[i * 4 + 2] = col[2]; } // linear HDR
+      a.iCol.array[i * 4 + 3] = alpha;
       a.iMisc.array[i * 3] = type; a.iMisc.array[i * 3 + 1] = rot; a.iMisc.array[i * 3 + 2] = thick;
     };
     let sh = 0;
@@ -222,6 +297,16 @@ const FX = {
         continue;
       }
       const S = p.add ? A : N;
+      if (p.weld) {
+        const c = weldColor(p.T), al = Math.min(1, p.T * 4);
+        if (p.t === T_GLOW) push(S, p.x, p.y, p.z, 0, 0, 0, p.glob ? p.r * (0.5 + 0.5 * p.T) : p.r, 0, c, al * (p.glob ? 0.7 + 0.3 * Math.sin((Time.game + p.seed) * 40) : 1), T_GLOW, 0, 0);
+        else {
+          const sp = Math.hypot(p.vx, p.vy, p.vz) || 0.001, Lz = clamp(sp * 0.03, 0.03, 0.45);
+          push(S, p.x - p.vx / sp * Lz / 2, p.y - p.vy / sp * Lz / 2, p.z - p.vz / sp * Lz / 2, p.vx / sp, p.vy / sp, p.vz / sp, Lz, p.width * (0.5 + 0.5 * p.T), c, al, T_STREAK, 0, 0);
+        }
+        continue;
+      }
+      if (p.flare) { push(S, p.x, p.y, p.z, p.dx, p.dy, p.dz, p.len * (0.6 + 0.4 * a), p.width * a, p.color, a, T_STREAK, 0, 0); continue; }
       switch (p.t) {
         case T_STREAK: {
           if (p.slash) {
@@ -245,7 +330,7 @@ const FX = {
         }
         case T_STAR: { const s = p.r * (0.4 + 0.6 * Ease.outCubic(a)); push(S, p.x, p.y, p.z, 0, 0, 0, s, 0, p.color, a, T_STAR, p.rot, 0); break; }
         case T_EMBER: { const fl = 0.6 + 0.4 * Math.sin((Time.game + p.seed) * 20); push(S, p.x, p.y, p.z, 0, 0, 0, p.r, 0, p.color, a * fl, T_EMBER, 0, 0); break; }
-        case T_SOFT: push(S, p.x, p.y, p.z, 0, 0, 0, p.r, 0, p.color, (p.alpha || 0.3) * Math.min(1, a * 1.5), T_SOFT, 0, 0); break;
+        case T_SOFT: push(S, p.x, p.y, p.z, 0, 0, 0, p.r, 0, p.color, (p.alpha || 0.3) * Math.min(1, a * 1.5) * (p.add ? 1 : 0.2 + 0.8 * this.lit), T_SOFT, 0, 0); break; // dust is lit, not a light
         case T_BLOB: push(S, p.x, p.y, p.z, 0, 0, 0, p.r, 0, p.color, Math.min(1, a * 2), T_BLOB, 0, 0); break;
         default: push(S, p.x, p.y, p.z, 0, 0, 0, p.r, 0, p.color, a, p.t, p.rot || 0, 0);
       }
@@ -271,6 +356,16 @@ const FX = {
     G.count = gi; G.instanceMatrix.needsUpdate = true; if (G.instanceColor) G.instanceColor.needsUpdate = true;
   },
 };
+
+// blackbody-ish cooling ramp for weld sparks, in linear HDR (bloom does the rest)
+const WELD_RAMP = [[0, 0, 0, 0], [0.12, 0.5, 0.07, 0.02], [0.3, 1.4, 0.35, 0.06], [0.55, 2.6, 1.1, 0.25], [0.8, 3, 2.2, 0.9], [1, 3.2, 3, 2.6]];
+const _wc = [0, 0, 0];
+function weldColor(T) {
+  let i = 1; while (i < WELD_RAMP.length - 1 && T > WELD_RAMP[i][0]) i++;
+  const a = WELD_RAMP[i - 1], b = WELD_RAMP[i], u = clamp01((T - a[0]) / (b[0] - a[0]));
+  _wc[0] = a[1] + (b[1] - a[1]) * u; _wc[1] = a[2] + (b[2] - a[2]) * u; _wc[2] = a[3] + (b[3] - a[3]) * u;
+  return _wc;
+}
 
 // random unit vector in a cone around dir (null = sphere)
 function randomCone(dir, spread) {

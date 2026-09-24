@@ -43,4 +43,27 @@ window.__sheet = (name, cols = 6) => {
 const orig = Combat.strike.bind(Combat);
 window.__auto = false;
 Combat.strike = function (s) { if (window.__auto && Player.state !== 'gather') { Player.caught = false; Player.rust = 0; Player.parryWin = PARRY_WINDOW; } return orig(s); };
+// Staged scenes. Each clears the wave, places one enemy and records every answer.
+//   __stageWall()   the dancer's hundred cuts; the player reads only the first blow
+//   __stageSingle() one ronin cut, parried on contact
+window.__stage = (type, ex, ez) => {
+  Game.start(1); __run(0.3);
+  for (const e of Enemies.list.slice()) { e.alive = false; e.dispose && e.dispose(); }
+  Enemies.list.length = 0; Game.queue.length = 0;
+  Player.x = 0; Player.z = 4; Player.yaw = Math.PI; Cam.yaw = 0; Cam.pitch = 0.18;
+  const e = Enemies.spawn(type, ex, ez, { spawn: 'drop' });
+  __run(1.2);
+  e.state = 'idle'; e.cooldown = 0;
+  window.__log = []; window.__frame = 0;
+  if (!Combat.__answer) Combat.__answer = Combat.answer;
+  Combat.answer = function (s, c) { __log.push({ f: __frame, carried: c, lit: +FX.lit.toFixed(2) }); return Combat.__answer.call(Combat, s, c); };
+  return e;
+};
+window.__readFirst = () => {
+  if (!Combat.__strike) Combat.__strike = Combat.strike;
+  let done = false;
+  Combat.strike = function (s) { if (!done) { done = true; Player.caught = false; Player.rust = 0; Player.parryWin = PARRY_WINDOW; } return Combat.__strike.call(Combat, s); };
+};
+window.__stageWall = () => { const d = __stage('dancer', 0, -2); __readFirst(); d.startHundred(); Cam.yaw = Math.atan2(Player.x - d.x, Player.z - d.z) + 0.9; return d; };
+window.__stageSingle = () => { const r = __stage('ronin', 0, 1.2); __readFirst(); Cam.yaw = 0.9; return r; };
 export default true;

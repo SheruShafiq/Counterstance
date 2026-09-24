@@ -172,12 +172,13 @@ class Enemy {
   }
   steer(dx, dz, speed, dt) {
     const L = Math.hypot(dx, dz) || 1;
+    this.want = [dx / L, dz / L]; // intent, for the rooftop hop: a wall zeroes velocity every step
     this.vx = approach(this.vx, dx / L * speed, 30 * dt); this.vz = approach(this.vz, dz / L * speed, 30 * dt);
   }
   walk(dt) {
     if (this.onGround && this.wallN && !this.cfg.fly) { // hop onto rooftops in the way
       const nx = this.wallN[0], nz = this.wallN[1];
-      if (this.vx * -nx + this.vz * -nz > 0.5) {
+      if (this.want && this.want[0] * -nx + this.want[1] * -nz > 0.5) {
         const px = this.x - nx * 0.6, pz = this.z - nz * 0.6;
         const top = World.groundAt(px, pz);
         if (top > this.y + 0.3 && top - this.y < 6) { this.vy = Math.sqrt(2 * 30 * (top - this.y + 0.8)); this.onGround = false; FX.dust(this.x, this.y, this.z, 4, { speed: 2 }); }
@@ -308,13 +309,14 @@ class Enemy {
   onParried(info, h) {
     if (!this.alive) return;
     FX.burst(this.J.tip.x, this.J.tip.y, this.J.tip.z, 6, { speed: [2, 6], colors: ['#fff', this.cfg.rim], life: [0.1, 0.2] });
-    const at = this.atk, more = at && at.next < at.def.hits.length - 1;
-    this.hp -= 3 + Combat.tier * 3; this.hitFlash = 0.6; this.shownHpT = 2;
+    const at = this.atk, more = !!(at && at.def && at.next < at.def.hits.length - 1); // custom attacks (blink, volleys) are single blows
+    this.hp -= 3 + Combat.tier * 3; this.hitFlash = 0.35; this.shownHpT = 2;
     if (this.hp <= 0) { this.die({ dir: [this.x - Player.x, this.z - Player.z], power: 1.5, kind: 'recoil' }); return; }
-    if (info.auto) { this.vx -= Math.sin(this.yaw) * 1.2; this.vz -= Math.cos(this.yaw) * 1.2; return; }
     this.posture += info.heavy ? 2 : 1;
+    // mid-string the string doesn't stop — the blow just rebounds and the next one comes
+    if (more && !info.heavy) { this.vx -= Math.sin(this.yaw) * 1.2; this.vz -= Math.cos(this.yaw) * 1.2; return; }
     if (this.posture >= this.postureMax && !more) { this.breakPosture(false); return; }
-    if (info.heavy || !more) this.stagger(info.heavy ? 0.85 : 0.55, info.heavy ? 7 : 5);
+    this.stagger(info.heavy ? 0.85 : 0.55, info.heavy ? 7 : 5);
   }
   stagger(dur, knock) {
     this.cancelAttack();

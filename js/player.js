@@ -25,18 +25,18 @@ const Player = {
   onGround: true, wasGround: true, coyote: 0, airJumps: 1, airDash: 1, dashCD: 0,
   state: 'free', stateT: 0, hp: 100, maxHp: 100,
   parryWin: 0, rust: 0, caught: false, rustFlash: 0,
-  guarding: false, guardShake: 0, iframes: 0, dashIframes: 0, flowing: false,
+  guarding: false, guardShake: 0, iframes: 0, dashIframes: 0,
   attack: null, combo: 0, comboQueued: false, attackDownAt: -1, attackHeld: false,
   iaiT: 0, iaiLevel: 0, iaiPath: null, gatherT: 0, gatherLevel: 0, releaseQueued: false,
   dashDir: [0, 1], jumpCut: false, flipT: 0, runPhase: 0, time: 0, accelLean: 0, prevVy: 0,
   anim: null, build: BUILD.player, J: null, fig: null, scale: 1,
   scarf: null, hair: null, tails: null, ribbons: null, smear: null,
-  bladeFlash: 0, autoI: 0, hyperarmor: 0, visible: true, target: null, wall: null,
+  bladeFlash: 0, parrySide: 0, lastParryAt: -9, hyperarmor: 0, visible: true, target: null, wall: null,
 
   init(x, z) {
     this.x = x; this.y = 0; this.z = z; this.vx = this.vy = this.vz = 0; this.yaw = Math.PI;
     this.state = 'free'; this.stateT = 0; this.hp = this.maxHp;
-    this.parryWin = 0; this.rust = 0; this.iframes = 0; this.dashIframes = 0; this.flowing = false;
+    this.parryWin = 0; this.rust = 0; this.iframes = 0; this.dashIframes = 0;
     this.attack = null; this.combo = 0; this.gatherT = 0; this.gatherLevel = 0; this.releaseQueued = false;
     this.hyperarmor = 0; this.visible = true; this.guarding = false; this.target = null;
     this.anim = new Animator(); this.anim.setProc(procIdle, 0.001);
@@ -404,30 +404,40 @@ const Player = {
     if (this.state === 'free' || this.state === 'hurt') this.anim.playOverlay(A.whiff);
     Combat.onParryOpened();
   },
+  // Every answer — pressed, or carried inside the Wall — is the same parry.
+  // The body snaps onto the blow (the blade has already met it; easing would
+  // have the body arrive after the thing it did) and plays the same deflect,
+  // alternating sides when they come quick. Planted, it's the whole body;
+  // moving or airborne, the same pose rides on top of the legs.
   onParry(s, heavy) {
     this.caught = true; this.parryWin = Math.max(this.parryWin, CATCH_EXTEND); this.rust = 0; this.bladeFlash = 1;
+    const was = this.yaw;
     this.faceTo(s.fx, s.fz);
+    const turn = Math.abs(wrapAngle(this.yaw - was));
     const bx = -Math.sin(this.yaw), bz = -Math.cos(this.yaw);
-    if (heavy && this.onGround) {
+    this.parrySide = this.time - this.lastParryAt < 0.6 ? 1 - this.parrySide : (chance(0.5) ? 1 : 0);
+    this.lastParryAt = this.time;
+    if (this.state === 'attack' || this.state === 'iaiCharge') { this.state = 'free'; this.attack = null; }
+    if (heavy && this.onGround && this.state === 'free') {
       this.state = 'strain'; this.stateT = 0; this.vx = bx * 9; this.vz = bz * 9;
       this.anim.play(A.parryHeavy, 1);
     } else {
       const dy = s.y - (this.y + 1.25);
-      const clipP = dy > 0.4 ? A.parryHigh : dy < -0.45 ? A.parryLow : A.parryMid;
-      if (this.onGround) { if (this.state !== 'strain') { this.state = 'free'; this.anim.play(clipP, 1); const k = s.weight === 'medium' ? 4 : 2.2; this.vx = bx * k; this.vz = bz * k; } }
+      const clipP = (dy > 0.4 ? A.parryHighs : dy < -0.45 ? A.parryLows : A.parryMids)[this.parrySide];
+      const moving = Math.hypot(this.vx, this.vz) > 3 || Math.hypot(...Input.stick()) > 0.3;
+      if (this.onGround && this.state === 'free' && !moving) { this.anim.play(clipP, 1); const k = s.weight === 'medium' ? 4 : 2.2; this.vx = bx * k; this.vz = bz * k; }
       else this.anim.playOverlay(clipP);
-      this.attack = null;
     }
-    if (!this.onGround) { this.vy = Math.max(this.vy, 7); this.airJumps = 1; this.airDash = 1; this.jumpCut = true; }
-  },
-  onAutoParry(s) {
-    const tx = s.fx - this.x, tz = s.fz - this.z;
-    const behind = (tx * Math.sin(this.yaw) + tz * Math.cos(this.yaw)) < 0;
-    this.anim.playOverlay(behind ? A.autoBack : A.auto[this.autoI++ % A.auto.length]);
-    this.bladeFlash = 1;
-    if (!this.onGround) this.vy = Math.max(this.vy, 3.5);
-    if (this.state === 'free' && this.onGround) { const L = Math.hypot(tx, tz) || 1; this.vx -= tx / L * 0.8; this.vz -= tz / L * 0.8; }
-    FX.ghost(this, COL.cyan, 0.12, 0.22);
+    // a blow from behind: the blade came round faster than the eye — draw the path it took
+    if (turn > 1.6) {
+      const r = 1.05, y = this.y + 1.2, n = 6;
+      for (let i = 0; i < n; i++) {
+        const a0 = was + wrapAngle(this.yaw - was) * (i / n), a1 = was + wrapAngle(this.yaw - was) * ((i + 1) / n);
+        FX.slashLine(this.x + Math.sin(a0) * r, y, this.z + Math.cos(a0) * r, this.x + Math.sin(a1) * r, y, this.z + Math.cos(a1) * r, { color: '#ffffff', width: 0.016, life: 0.12, delay: i * 0.008 });
+      }
+      Sound.swing({ power: 1.4 });
+    }
+    if (!this.onGround) { this.vy = Math.max(this.vy, heavy ? 7 : 5); this.airJumps = 1; this.airDash = 1; this.jumpCut = true; }
   },
   onFlowEnd(n) {
     if (this.state === 'free' && this.onGround) this.anim.play(A.chiburi, 1);
@@ -585,17 +595,18 @@ const Player = {
     // debt stains the scarf gold
     const dk = clamp01(Combat.debt / 18), sc = this.ribbons.scarf.mat.color;
     if (this.state === 'gather') sc.set(COL.gold).multiplyScalar(1.5); else sc.set(mixHex('#d9d4c8', '#ffc94a', dk)).multiplyScalar(0.8 + dk * 0.7);
-    let rim = COL.bone;
-    if (this.flowing) rim = COL.cyan; else if (this.state === 'gather') rim = COL.gold;
-    f.setRim(rim, this.flowing || this.state === 'gather' ? 1.6 : 1);
+    sc.multiplyScalar(FX.lit);
+    const gathering = this.state === 'gather';
+    f.setRim(gathering ? COL.gold : COL.bone, gathering ? 1.6 : 1);
     f.setHit(this.iframes > 0 && Math.floor(this.time * 30) % 2 === 0 ? 0.35 : 0);
     // the blade: steel, glowing while a parry window is open
     const glow = this.parryWin > 0 ? 1 : this.bladeFlash;
     if (this.rust > 0) f.bladeMat.color.set('#6d7080');
-    else if (glow > 0.01) f.bladeMat.color.set(this.flowing ? '#b8e8f0' : '#8e9aac').lerp(_c.setRGB(1.6, 3.2, 3.4), glow * 0.8);
-    else f.bladeMat.color.set(this.flowing ? '#b8e8f0' : '#8e9aac');
+    else if (glow > 0.01) f.bladeMat.color.set('#8e9aac').lerp(_c.setRGB(1.6, 3.2, 3.4), glow * 0.8);
+    else f.bladeMat.color.set('#8e9aac');
     f.edgeMat.opacity = 0.3 + glow * 0.7;
-    this.smear.update(this.flowing ? COL.cyan : Combat.tier >= 1 ? tierColor(Combat.tier, 80) : '#e6f6ff');
+    glintBlade(f, f.bladeMat.color, f.edgeMat.opacity);
+    this.smear.update(Combat.tier >= 1 ? tierColor(Combat.tier, 80) : '#e6f6ff');
     // aura on deep streaks & gathering
     const tier = Combat.tier;
     if ((tier >= 3 || this.state === 'gather') && chance(0.5)) {

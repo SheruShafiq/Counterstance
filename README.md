@@ -10,6 +10,8 @@ python -m http.server 8000
 
 Then open http://localhost:8000. Or run `node tools/build.mjs` to get the single-file `dist/counterstance3d.html`.
 
+Where the game goes next (co-op, platforms, structure, open decisions): [docs/VISION.md](docs/VISION.md).
+
 ## Controls
 
 | | Keyboard / mouse | Gamepad |
@@ -21,11 +23,12 @@ Then open http://localhost:8000. Or run `node tools/build.mjs` to get the single
 | **Parry** (hold to guard) | **Right click / K** | **RB / B** |
 | Collect debt (hold, then release) | E / L / Q / middle click | Y |
 
-## Changes from the 2D build (from playtest feedback)
+## The parry
 
-- **Flow runs at full speed.** There's no slow motion when the wall starts and no slow time while it lasts.
-- **Auto-parries are full-weight snaps.** Each one uses the same sound family as a manual parry, pitched up the streak's scale, with the world ducking around it. It also gets the same sparks, key light, shockwave and camera kick. A short 35ms hit-stop gives the chain a rhythm without slowing the fight.
-- **The parry is built like a miniature of the counter.** The razor transient lands instantly. Then the world bus ducks almost to silence while a sub drop, a distorted low sweep and a long steel ring bloom in the gap, with a slap-back echo off the far rooftops. On screen there's a two-frame ink impact frame, a screen-space shockwave, chromatic aberration and a light that swings every rim in the scene toward the contact.
+- **One parry.** Every answer is the same parry, one after the other, whether you pressed the button or the Wall carried it: the same function, sound, look and freeze. The body snaps onto each blow and plays the same deflect, flicking forehand and backhand when blows come quickly. A blow from behind draws the path the blade took to get there.
+- **The Wall.** Read the front of a barrage and every blow after it is answered for you, from any attacker and any direction, for as long as the blows keep coming. Nothing slows down. Each contact freezes for 45 ms (100 ms heavy), the same as any parry.
+- **Lights out.** On every parry the world's light is cut: moon, fires, windows, sky and rain. Only a hot glint at the contact, the steel and a spray of welding sparks stay lit. The sparks arc out, bounce, break up and cool on the roof, and they light the fighters and the floor as they fall. The lights come back over about half a second. Another parry while it's dark keeps it dark, so a barrage is fought in the dark, lit only by its own sparks.
+- **The sound** is Ashina's struck-steel parry: eight inharmonic partials near 2 kHz ringing for almost two seconds, a hard contact transient, a rising "shing" and a small thump. The rest of the world ducks while the lights are out. Each new clang cuts off the previous ring so a barrage stays a rhythm, and the sparks tick as they land.
 
 ## How it's built
 
@@ -34,6 +37,7 @@ Then open http://localhost:8000. Or run `node tools/build.mjs` to get the single
 - **Hitboxes never read the art.** Attacks are angular sectors authored in gameplay code.
 - `js/fx.js`: one instanced quad engine draws all particles (billboards, velocity-stretched streaks, ground rings).
 - `js/render.js`: one post pass handles impact frames, speed lines, shockwave distortion, the world split, grading and the vignette.
-- `js/combat.js`: the same rules and numbers as the 2D build (150ms window, 70ms grace, 380ms rust, 420/550ms glints), plus the Flow changes above.
+- `js/combat.js`: the same rules and numbers as the 2D build (150ms window, 70ms grace, 380ms rust, 420/550ms glints). A press that catches something gives the guard straight back; a press that catches nothing locks it out.
+- `js/render.js` `Lit`: the lights-out switch. Shader materials share one `uLit` uniform; lights and plain materials register their resting values and are scaled from them.
 
 `dev/` holds a test harness and a scripted player. They drive the game on a fake clock and capture frames, and they aren't part of the build.
