@@ -17,10 +17,10 @@
 
 const PARRY_WINDOW = 0.15, PARRY_GRACE = 0.07, PARRY_RUST = 0.38, CATCH_EXTEND = 0.1;
 const PARRY_FREEZE = 0.045, PARRY_FREEZE_HEAVY = 0.1; // the same short freeze on every contact
-// The chain: after any parry, a blow that arrives within CHAIN seconds (game
+// The chain: after any parry, a blow that arrives within CHAIN_GRACE seconds (game
 // time) is answered too, and extends the chain. Two separate attackers
 // swinging a beat apart need one read, not two impossible ones.
-const CHAIN = 0.3;
+const CHAIN_GRACE = 0.3;
 const GLINT_LEAD = 0.42, GLINT_LEAD_HEAVY = 0.55;
 const RELEASE_MIN_DEBT = 3;
 
@@ -143,7 +143,7 @@ const Combat = {
     if (b) b.reached++;
     const heavy = s.weight === 'heavy';
     this.gain(1, heavy ? 1 : 0);
-    this.chainUntil = Time.game + CHAIN;
+    this.chainUntil = Time.game + CHAIN_GRACE;
     Player.onParry(s, heavy);
     if (s.onParry) s.onParry({ manual: !carried, auto: carried, heavy });
     this.snapFX(s, heavy);

@@ -135,17 +135,20 @@ Parry windows are 150 ms, the same order as network latency, so the model has to
 
 ## Decided (2026-09-24)
 
-- **Co-op:** same-screen first, online later. Two players total.
-- **Platforms:** Mac and Windows (desktop builds, likely Steam).
-- **Structure:** a full linear story, with level design and enemy distribution inspired by Sifu. The user especially wants a level in the spirit of Sifu's Club.
-- **Art:** the user wants Sifu's art style. This replaces the ink-silhouette look and is still being worked out (see open questions).
+These override anything above that disagrees.
+
+- **Co-op:** same-screen first, online later. Two players.
+- **The party is always two heroes.** The story needs both, so a hero can't disappear in solo play. Solo play therefore means an AI partner or switching between the two. Still open.
+- **Platforms:** Mac and Windows (desktop builds).
+- **Structure:** a full linear story. Level design and enemy distribution follow Sifu's *philosophy*: long levels, each one place, rooms of small enemy groups, a boss at the end. We make our own levels. We don't copy Sifu's, but we do make a club level in its spirit.
+- **Art:** keep the current characters (ink silhouettes, crisp rim light). The stylisation is what hides the simple animation. Levels take Sifu's lighting language: a strong painterly palette and mood per location, and a neon club.
 - **Death:** health and the current system by default. One-hit death is a difficulty option. A one-hit-kill boss is welcome.
-- **Command menu:** keep it. How it fits the escalating counters is still open.
+- **Command menu:** keep it, fused with the counter ladder. The menu is where debt is spent on counters. The charged counter's risk must survive: holding to charge, getting greedy, getting interrupted.
 - **Scaling for two:** more enemies, not tougher ones.
+- **Parry chain:** independent attacks arriving close together must be covered. Implemented as a 0.3 s chain after every parry.
 
 ## Still open
 
-- Solo play: one hero alone, an AI partner, or switching between the two heroes?
-- What the command menu is for, now that counters escalate with debt.
-- How far to take Sifu's look, given the animation-quality bar.
-- Story, setting and characters.
+- **Solo:** an AI partner, or switching between the two heroes?
+- **How the menu and the charge fuse.** Working idea: holding the counter button *is* the menu. As you charge, the ladder rungs light up one by one (limited by debt), and a direction picks the technique at that rung. Release takes what you've charged; a hit takes it all. Time slows for both players while it's open. Online will need a different answer.
+- **Story, setting and the two heroes.**
