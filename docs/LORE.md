@@ -170,21 +170,19 @@ Starting points to react to, not proposals to accept. Mixing them is expected.
 
 ## SETTLED (2026-09-25, round 5): the finale
 
-22. **Every suit is permanently powered by a mini black hole** (the user). That's how every suit always runs.
-    - *Note:* Project_0's own notes (World.md) have plant-scale black holes for power and fusion micro-reactors in the fighter suits. For Counterstance, the mini black hole in the suit is canon.
-    - Being the thing every suit carries is exactly what makes the finale land: the survivor takes out the one thing no one ever takes out.
+22. **Every suit is permanently powered by a fusion micro-reactor**, as in Project_0 (World.md). The user corrected their first "mini black hole"; black holes power the plants, not the suits. Being the thing every suit carries is what makes the finale land: the survivor pulls out the one thing no one ever takes out, and feeds it **raw into their Weight output unit**.
 23. **Who survives:** canonically the wife (Vee). Either is fine; the story works the same, so "his" and "her" can be used freely.
 24. **The finale is semi-scripted:**
     1. After the duel, "I'll never stop loving you" plays, over the walk toward the source and the reveal of the alien.
     2. **The barrage:** the alien opens by hitting the survivor with a million attacks, and **every one is auto-parried**. The sorrow song keeps playing **until it finishes**.
     3. **The prompt:** when the song ends (it slams shut at 4:42), the player is **hard-prompted to Counter**.
-    4. **The hold:** the player holds the Counter button **for the length of "Absolute Rage"** while the cutscene plays:
+    4. **The hold:** the player holds the Counter button **for the length of the rage song** while the cutscene plays. **Let go while the hold is still prompting and the reactor overloads: the survivor dies** (the user). The beats:
        - the hands shaking, the body shivering with sorrow;
        - the endless charge in deep red and black corruption;
        - the blade leaving the sheath ever so slowly;
        - thunder cracking the ground open;
        - the alien, confused;
-       - the mini black hole pulled from the suit and put raw into the Weight output unit;
+       - the micro-reactor pulled from the suit and put raw into the Weight output unit;
        - the almost-instant move that warps space-time, the survivor bleeding from everywhere.
     5. **The grand Counter:** the strike, and the top half of Pluto turned to dust. The alien dies.
     6. **After:** the survivor, their revenge done, is left empty and broken, and walks into nothingness. **The credits roll.**
@@ -202,12 +200,12 @@ The user has carried this one "for a long time". It's used once, to kill the ali
    - The blade leaves the sheath ever so slowly as they charge, seemingly endlessly.
    - Thunder cracks the ground open around them; the earth shatters apart.
    - The alien is confused. It has never seen anything like this.
-4. **The black hole:** the survivor pulls the **mini black hole out of their suit** and inserts it **raw into their Weight output unit**. So much energy.
+4. **The reactor:** the survivor pulls the **micro-reactor out of their suit** (the user first said "mini black hole", then corrected it) and inserts it **raw into their Weight output unit**. So much energy.
 5. **The move:** almost instant, warping all space-time around them. The survivor bleeds from everywhere; the body can't keep up with the pressure.
 6. **The strike:** it releases such immense energy that **the top half of the planet is turned to dust**. Nothing from that area exists any more.
 
 **How it sits with what's settled** (to confirm; see QUESTIONS 27–31):
-- It's the "everything at maximum" revenge (item 20). The survivor carries the partner's Weight too ("Carrying their Weight"), so the power is already in the fiction. The black hole is the step past even that.
+- It's the "everything at maximum" revenge (item 20). The survivor carries the partner's Weight too ("Carrying their Weight"), so the power is already in the fiction. The raw reactor is the step past even that.
 - The alien is the priest who married them, which makes the confrontation personal from the first frame.
 - Canon says Vee survives (item 17). The user's description says "his lover", which would be the alternate ending where Clyde wins the duel. The scene works for either.
 - The ending (item 14) has the survivor fleeing in a stolen craft. Half of Pluto turned to dust is the thing they flee from, and possibly the first thing Earth sees on those screens.

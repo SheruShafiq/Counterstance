@@ -22,8 +22,9 @@ Design: [docs/GDD.md](docs/GDD.md) (source of truth) and [docs/OVERVIEW.md](docs
 | Slide (tap; tap again to stand) · in the air: tap to land sliding, hold to dive | C | B |
 | Grapple (hold to aim, let go to fire) · walk toggle | R · Left Alt | LT |
 | Playground: stations · +10 Weight · movement readout | 1–9, 0 · G · F3 | |
+| Playground: the ending music (off → Vow → The End) | J | |
 | The dojo (station 0): call a swordsman · brute · gunner · caster · dancer · duelist · clear | T · Y · U · I · O · P · H | |
-| Counter: Weight picks it (6 Release · 12 Flame Dance · 22 the Star); hold to charge it bigger, let go to unleash. The Star: the mouse or A/D turn its aim while you hold | E | Y |
+| Counter: Weight picks it (6 Release · 12 Flame Dance · 22 the Star); hold to charge it bigger, let go to unleash. The Star: the mouse or A/D turn its aim while you hold. The Flame Dance: after letting go, each attack press is one cut (the stick picks the enemy) | E | Y |
 | Attack (hold for a charged draw-cut) | Left click / J | X |
 | **Parry** (hold to guard) | **Right click / K** | **RB / B** |
 | Collect debt (hold, then release) | E / L / Q / middle click | Y |

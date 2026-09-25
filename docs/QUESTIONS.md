@@ -30,10 +30,10 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 26. The ending and the credits.
 
 ## The last Counter and its songs (raised by the user, 2026-09-25; LORE.md)
-27. **The songs' rights:** are "Absolute Rage" and "I'll never stop loving you" yours, licensed, or placeholders? They stay out of the repo and the build until this is known.
+27. **Answered 2026-09-25:** there are no rights to the two songs, so they are references only. Two original pieces with the same shape are in `js/music.js`: **Vow** (for "I'll never stop loving you") and **The End** (for "Absolute Rage").
 28. **Answered 2026-09-25** (LORE 22–24): the finale is semi-scripted (auto-parried barrage, then a hard prompt, then a hold for the length of "Absolute Rage"). Every suit runs on a mini black hole. The wife survives canonically, though either works. The credits show the flight to Earth.
-32. **If the player lets go during the finale hold:** does the charge stall and wait (the shaking hands, the song carrying on) until they press again, or is there some other answer? It should never fail, but letting go should be felt.
-33. **When the strike lands:** the song's silence (2:00.4) and hit (2:01.3) come about 50 s before its end. Should the strike land on the hit, with the planet turning to dust over the last 50 s, or at the very end of the track?
+32. **Answered 2026-09-25:** letting go while the hold is still prompting overloads the reactor, and the survivor dies.
+33. **The exact timings** (when the strike lands against the song) will be worked out later (the user).
 
 ## Found in testing (no decision needed now)
 - Enemies per room, bosses per level, the total number of abilities, the game's length.

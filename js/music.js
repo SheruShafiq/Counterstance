@@ -40,7 +40,8 @@ const Music = (() => {
 
   const I = {
     piano(c, o, t, m, d, v) { // three partials, a hammer, a brightness that fades, a damper at note-off
-      const f = hz(m), T = clamp(3.2 * Math.pow(261 / f, 0.35), 0.9, 6), off = t + d, end = Math.min(t + T, off + 0.35) + 0.05;
+      v *= 0.55 + 0.45 * clamp01((m - 40) / 30); // the low strings are felt, not heard over everything
+      const f = hz(m), T = clamp(3.2 * Math.pow(261 / f, 0.35), 0.9, 4.5), off = t + d, end = Math.min(t + T, off + 0.35) + 0.05;
       const g = amp(c, o, t, 0.35), lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.3; lp.connect(g);
       lp.frequency.setValueAtTime(Math.min(16000, f * 9), t); lp.frequency.exponentialRampToValueAtTime(Math.min(12000, f * 3), t + T * 0.6);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.32 * v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.12 * v, t + 0.25); g.gain.exponentialRampToValueAtTime(0.0008, t + T);
@@ -75,15 +76,15 @@ const Music = (() => {
     },
     chug(c, o, t, m, d, v, { mute = true } = {}) { // a distorted power chord (root, fifth, octave)
       const L = mute ? 0.13 : d, end = t + L + 0.12, g = amp(c, o, t, 0.08), pre = c.createGain(); pre.gain.value = 0.5;
-      const sh = c.createWaveShaper(); sh.curve = HARD; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = mute ? 1400 : 2600; const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 70;
+      const sh = c.createWaveShaper(); sh.curve = HARD; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = mute ? 1400 : 2600; const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 110;
       pre.connect(sh); sh.connect(hp); hp.connect(lp); lp.connect(g);
       for (const [k, det] of [[0, -7], [0, 7], [7, 0], [12, -4]]) osc(c, 'sawtooth', hz(m + k), t, end, pre, det);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.06 * v, t + 0.004); g.gain.setValueAtTime(0.06 * v, t + L - 0.03); g.gain.linearRampToValueAtTime(0, t + L + 0.08);
     },
     bass(c, o, t, m, d, v) {
       const f = hz(m), end = t + d + 0.1, g = amp(c, o, t, 0), lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420; lp.connect(g);
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16 * v, t + 0.006); g.gain.setValueAtTime(0.13 * v, t + d - 0.03); g.gain.linearRampToValueAtTime(0, t + d + 0.05);
-      osc(c, 'sawtooth', f, t, end, lp); osc(c, 'sine', f / 2, t, end, lp);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.1 * v, t + 0.006); g.gain.setValueAtTime(0.085 * v, t + d - 0.03); g.gain.linearRampToValueAtTime(0, t + d + 0.05);
+      osc(c, 'sawtooth', f, t, end, lp); const sb = c.createGain(); sb.gain.value = 0.6; sb.connect(lp); osc(c, 'sine', f / 2, t, end, sb);
     },
     bell(c, o, t, m, d, v) { // the high figure: a sine with two bell partials, long decay
       const f = hz(m), T = 2.2, g = amp(c, o, t, 0.6);
@@ -91,7 +92,7 @@ const Music = (() => {
       osc(c, 'sine', f, t, t + T, g); const p = c.createGain(); p.gain.value = 0.3; p.connect(g); osc(c, 'sine', f * 2.76, t, t + T * 0.5, p); const q = c.createGain(); q.gain.value = 0.12; q.connect(g); osc(c, 'sine', f * 5.4, t, t + T * 0.3, q);
     },
     kick(c, o, t, m, d, v) {
-      const g = amp(c, o, t, 0.05); g.gain.setValueAtTime(0.9 * v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+      const g = amp(c, o, t, 0.05); g.gain.setValueAtTime(0.7 * v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
       const x = osc(c, 'sine', 130, t, t + 0.4, g); x.frequency.setValueAtTime(130, t); x.frequency.exponentialRampToValueAtTime(42, t + 0.12);
       const k = c.createGain(); k.gain.setValueAtTime(0.4 * v, t); k.gain.exponentialRampToValueAtTime(0.001, t + 0.012); k.connect(o.dry); noise(c, t, t + 0.015, k);
     },
@@ -123,7 +124,7 @@ const Music = (() => {
       const end = t + d + 0.6, g = amp(c, o, t, 0.5), pre = c.createGain(); pre.gain.value = 0.4;
       const sh = c.createWaveShaper(); sh.curve = SOFT; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2; pre.connect(sh); sh.connect(lp); lp.connect(g);
       lp.frequency.setValueAtTime(250, t); lp.frequency.exponentialRampToValueAtTime(1800, t + 0.25); lp.frequency.exponentialRampToValueAtTime(500, t + d);
-      for (const [k, det] of [[-12, 0], [0, -8], [0, 8], [7, 0], [12, 4]]) osc(c, 'sawtooth', hz(m + k), t, end, pre, det);
+      for (const [k, det, w] of [[-12, 0, 0.5], [0, -8, 1], [0, 8, 1], [7, 0, 1], [12, 4, 1]]) { const x = c.createGain(); x.gain.value = w; x.connect(pre); osc(c, 'sawtooth', hz(m + k), t, end, x, det); }
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16 * v, t + 0.05); g.gain.exponentialRampToValueAtTime(0.05 * v, t + d); g.gain.linearRampToValueAtTime(0, t + d + 0.5);
     },
     riser(c, o, t, m, d, v) { // noise rising into the hit, cut dead at the end
@@ -143,7 +144,7 @@ const Music = (() => {
 
   // ── composing ──────────────────────────────────────────────────────────────
   function Song(bpm, len) {
-    const S = { bpm, len, spb: 60 / bpm, ev: [] };
+    const S = { bpm, len, spb: 60 / bpm, ev: [], levels: [[0, 0]], cuts: [] }; // levels: [seconds, dB] ramped between; cuts: [from, to] of true silence
     S.at = (bar, beat = 0) => (bar * 4 + beat) * S.spb;
     S.add = (fn, bar, beat, m, beats, v, opt) => { const j = fn === 'piano' || fn === 'stacc' ? (rnd() - 0.5) * 0.012 : 0; S.ev.push({ t: Math.max(0, S.at(bar, beat) + j), fn, m, d: beats * S.spb, v: v * (0.92 + rnd() * 0.16), opt }); };
     S.play = (fn, bar, notes, v, shift = 0, opt) => { let b = 0; for (const n of notes) { if (n.m != null) S.add(fn, bar, b, n.m + shift, n.d * 0.97, v, opt); b += n.d; } };
@@ -214,6 +215,10 @@ const Music = (() => {
     // the end: Bb, C, then D minor held, and it falls away
     full(92, 'Bb', 1.1); full(93, 'C', 1.1); S.play('strings', 92, line('D5:2 F5:2 | E5:2 G5:2'), 1.3, 12);
     S.add('braam', 94, 0, 38, 8, 1.2); S.add('crash', 94, 0, 0, 1, 1.2); S.add('taiko', 94, 0, 0, 1, 1.3); S.add('timp', 94, 0, 38, 1, 1.2);
+    // the shape: full from the start, quieter for the thinning, climbing through the build, a true
+    // silence (everything, reverb included) for the last two beats of bar 67, then louder than before
+    S.levels = [[0, 0], [S.at(49), 0], [S.at(49) + 0.3, -5], [S.at(51), -6], [S.at(67, 2), 0], [S.at(68), 1.5], [S.at(94), 1.5]];
+    S.cuts = [[S.at(67, 2), S.at(68)]];
     for (const n of [62, 65, 69, 74, 77, 81]) { S.add('strings', 94, 0, n, 7, 1.2, { a: 0.05, r: 2 }); S.add('choir', 94, 0, n, 7, 0.8, { a: 0.1, r: 2 }); }
     S.add('bass', 94, 0, 26, 7, 1);
     return S;
@@ -273,17 +278,27 @@ const Music = (() => {
     // the door: one last chord on the downbeat, cut almost at once
     S.add('timp', 87, 0, 45, 1, 1.2); S.add('taiko', 87, 0, 0, 1, 1.2);
     for (const n of [45, 57, 60, 64, 69, 72]) S.add('strings', 87, 0, n, 0.35, 1.3, { a: 0.01, r: 0.08 });
+    // the shape: a quiet piano, the strings lifting it, the big section, the breath, the accents, the peak, the door
+    S.levels = [[0, -12], [S.at(20), -12], [S.at(22), -7], [S.at(36), -6], [S.at(39), 0], [S.at(55), 0], [S.at(57), -12], [S.at(61), -11], [S.at(62), 0], [S.at(82), 1.5], [S.at(87) + 0.3, 1.5], [S.at(87) + 1.2, -40]];
     return S;
   };
 
   // ── playing ────────────────────────────────────────────────────────────────
+  const db = (x) => Math.pow(10, x / 20);
+  function shape(S, lvl, cut, t0, from = 0) { // the song's volume shape and its silences, on the context's clock (t0 = song time 0)
+    const L = S.levels, at = (t) => { let i = 0; while (i < L.length - 1 && L[i + 1][0] <= t) i++; if (i >= L.length - 1) return L[L.length - 1][1]; const [ta, a] = L[i], [tb, b] = L[i + 1]; return a + (b - a) * clamp01((t - ta) / (tb - ta)); };
+    lvl.gain.setValueAtTime(db(at(from)), t0 + from);
+    for (const [t, v] of L) if (t > from) lvl.gain.linearRampToValueAtTime(db(v), t0 + t);
+    cut.gain.setValueAtTime(1, t0 + from);
+    for (const [a, b] of S.cuts) if (b > from) { cut.gain.setValueAtTime(1, t0 + Math.max(from, a)); cut.gain.linearRampToValueAtTime(0, t0 + Math.max(from, a) + 0.012); cut.gain.setValueAtTime(0, t0 + b); cut.gain.linearRampToValueAtTime(1, t0 + b + 0.004); }
+  }
   function chain(c, dest) { // the music's own room and glue
-    const dry = c.createGain(), wet = c.createGain(), comp = c.createDynamicsCompressor(), out = c.createGain();
+    const dry = c.createGain(), wet = c.createGain(), comp = c.createDynamicsCompressor(), out = c.createGain(), lvl = c.createGain(), cut = c.createGain();
     comp.threshold.value = -16; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.25; comp.knee.value = 10;
     const cv = c.createConvolver(), L = Math.floor(c.sampleRate * 3), b = c.createBuffer(2, L, c.sampleRate);
     for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 3.5); }
-    cv.buffer = b; wet.gain.value = 0.35; wet.connect(cv); cv.connect(comp); dry.connect(comp); comp.connect(out); out.connect(dest);
-    return { dry, wet, out };
+    cv.buffer = b; wet.gain.value = 0.35; wet.connect(cv); cv.connect(comp); dry.connect(comp); comp.connect(lvl); lvl.connect(cut); cut.connect(out); out.connect(dest);
+    return { dry, wet, out, lvl, cut };
   }
   const cache = {};
   const song = (name) => (cache[name] ||= (() => { const S = mk[name](); S.ev.sort((a, b) => a.t - b.t); return S; })());
@@ -291,8 +306,8 @@ const Music = (() => {
   function play(name, { at = 0 } = {}) {
     const c = Sound.ctx, dest = Sound.musicIn(); if (!c || !dest) return;
     stop(0.05);
-    const S = song(name), o = chain(c, dest); o.out.gain.value = 0.9;
-    live = { name, S, o, t0: c.currentTime + 0.1 - at, i: 0 };
+    const S = song(name), o = chain(c, dest); o.out.gain.value = 0.7;
+    live = { name, S, o, t0: c.currentTime + 0.1 - at, i: 0 }; shape(S, o.lvl, o.cut, live.t0, at);
     while (live.i < S.ev.length && S.ev[live.i].t < at) live.i++;
   }
   function stop(fade = 1.5) {
@@ -305,10 +320,10 @@ const Music = (() => {
     while (live.i < S.ev.length && t0 + S.ev[live.i].t < ahead) { const e = S.ev[live.i++]; I[e.fn](c, o, Math.max(c.currentTime, t0 + e.t), e.m, e.d, e.v, e.opt); }
     if (live.i >= S.ev.length && c.currentTime > t0 + S.len) live = null;
   }
-  async function render(name, from = 0, secs = null) { // the whole song, offline
-    const S = song(name), len = secs ?? S.len - from, sr = 44100, c = new OfflineAudioContext(2, Math.ceil(sr * len), sr);
-    const lim = c.createDynamicsCompressor(); lim.threshold.value = -3; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.1; lim.connect(c.destination);
-    const o = chain(c, lim);
+  async function render(name, from = 0, secs = null, sr = 44100) { // the whole song (or a stretch of it), offline
+    const S = song(name), len = secs ?? S.len - from, c = new OfflineAudioContext(2, Math.ceil(sr * len), sr);
+    const lim = c.createDynamicsCompressor(); lim.threshold.value = -6; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.1; lim.knee.value = 0; lim.connect(c.destination);
+    const o = chain(c, lim); o.out.gain.value = 0.6; shape(S, o.lvl, o.cut, -from, Math.max(0, from));
     for (const e of S.ev) if (e.t >= from && e.t < from + len) I[e.fn](c, o, e.t - from, e.m, e.d, e.v, e.opt);
     return c.startRendering();
   }

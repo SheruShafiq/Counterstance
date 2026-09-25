@@ -2,6 +2,47 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-09-25 · The Flame Dance, played: you make every cut
+
+- **Asked:** "The flame dance or dragon dance, whatever it's called, also needs a lot of work, it's not nearly as satisfying as one would want." Offered three drivers, the user chose "you make every cut". On returned shots: "bullets do damage, blades don't" (which is how it already worked).
+- **Why it fell flat:**
+  - The hero teleported between enemies every 0.12 s (no travel to follow).
+  - The cuts didn't touch anyone (all damage waited for the end).
+  - The dragon was a still drawing of fire lines.
+  - Automatic camera orbits and two dark silences took about a second.
+- **Change** (`js/counters.js`, GDD 6.2): `kaguraDance`, `kaguraCut`, `kaguraHit`, `kaguraKindle` and `kaguraDragon` replace the old sequence.
+  - A cut per attack press: a visible dash through the target, afterimages, a hanging ribbon of fire, and a real hit.
+  - A kindle beat (the ribbon igniting tail to head).
+  - A dragon that flies the danced path (`spineAt` walks it) and burns what it touches.
+  - A side glide for the dragon shot, and the camera's blend home. `Cam.fovX` now also serves the Flame Dance.
+- **Checked:**
+  - 15 Weight, 5 dojo enemies, a press every 0.3 s. At 45% per cut every cut killed (even the brute), leaving the dragon nothing, so cuts went to 30%.
+  - Frames of the cuts (colour frames on kills), the dragon at 14%, 45% and 80% of its flight (seen side-on, snaking across the arena), and the camera home.
+  - With no presses at all, it gives up after 2.5 s and still sends the dragon (3.9 s total).
+  - No errors. Sound unheard.
+
+## 2026-09-25 · Original ending music, no damage from parries, a new bullet parry
+
+- **Asked:**
+  - The user has no rights to the two ending songs: "remake something similar". Suits run on fusion micro-reactors (a correction). Letting go of the finale hold overloads the reactor and kills the survivor. Timings come later.
+  - "Why are enemies taking damage while I'm auto parrying them?"
+  - They don't like the bullet-parry sound.
+  - They loved the varied parry animations and the ground cracks under a charged jump.
+- **Change:**
+  - **`js/music.js`** (new): a synthesised orchestra, a sequencer and an offline renderer. The instruments are piano, strings, a staccato ostinato, choir, brass, a distorted power-chord chug, bass, bell, kick, snare, hat, taiko, timpani, crash, a braam, a riser, a heartbeat and a drone. Two original songs are written to the references' shape (RESEARCH): **Vow** (4:47) and **The End** (2:55).
+    - In the playground, J cycles off, Vow, The End.
+    - `Sound.ctx` and `Sound.musicIn()` are exposed for it.
+  - **Parries do no damage** (GDD 6.1b). The attacker's recoil chip, the beam owner's chip and the tier-3+ damaging burst and tier-5 crescent are gone (the burst's ring stays as a flourish). Parries still stagger and break posture.
+  - **The bullet parry, rebuilt:** a short, bright steel ring, a hard crack, sparks, a small punch, and the round tearing away as a falling noise whizz. The two thin sine whistles are gone. The "returned" sound (`reflect`) is now a torn-air fwip, not a sine "pew".
+  - LORE 22 and 24 corrected; QUESTIONS 27, 32 and 33 answered.
+- **Checked:**
+  - **Music:** rendered offline in 20 s chunks, then checked.
+    - The first render had no dynamics (−9 dB throughout), a "silence" that wasn't (held notes and reverb rang through it), clipping, and half its energy below 120 Hz. That's why the songs gained a volume shape, hard cuts on the bus, a lighter low end and headroom.
+    - Now: Vow runs −25 → −18 → −10 → −25 (the breath) → −10 → −9 dB RMS. The End runs −11 → −16 (the thinning) → −9, with true silence (−120 dB) from 1:59.1 to 2:00.0.
+    - The MP3s sent to the user peak at −4.4 dB.
+  - **Parries:** 14 s of auto-parried barrages from a dancer, a ronin and a brute (43 parries, up to tier 4) left all three at full health. A gunner still died of its own knocked-back rounds (open question above).
+  - `ricochet` peaks at −13 dB, next to the light parry's −6 dB. No errors. The music is unheard by me.
+
 ## 2026-09-25 · The Star: a bigger end and steering
 
 - **Asked:** the user loves the Star ("absolutely in love"). Two wishes:

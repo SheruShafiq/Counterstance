@@ -423,13 +423,17 @@ const Sound = (() => {
     slam({ t, size: 0.55, dest: d });
   }
   // A bullet off the blade: a bright ping and the zing of it going somewhere else.
+  // A bullet taken on the edge (rebuilt 2026-09-25; the first one's sine whistles read as a toy):
+  // the steel ring, short and bright; a hard crack; a spit of sparks; a small punch of weight;
+  // and the round tearing away, a real supersonic whizz (noise falling in pitch, off to one side).
   function ricochet({ pan = 0 }) {
     if (!ok()) return;
-    const t = now(), d = out('sfx', pan * 0.7);
-    crack({ t, gain: 0.35, dest: d, f: 5000, d: 0.01 });
-    tone({ type: 'sine', f: 4300, f2: 3700, t, a: 0.001, d: 0.28, gain: 0.14, dest: d, verbAmt: 0.3 });
-    tone({ type: 'sine', f: 6200, f2: 5800, t, a: 0.001, d: 0.16, gain: 0.07, dest: d });
-    flange({ t: t + 0.01, d: 0.32, f0: 2600, f1: 500, gain: 0.35, dest: out('sfx', clamp(pan + (Math.random() < 0.5 ? -0.6 : 0.6), -1, 1)), fb: 0.8 });
+    const t = now(), d = out('sfx', pan * 0.6), side = clamp(pan + (Math.random() < 0.5 ? -0.7 : 0.7), -1, 1);
+    crack({ t, gain: 0.9, dest: d, f: 6500, d: 0.008 });
+    steelRing(t, 2300 + Math.random() * 400, 0.55, d, 0.35);
+    crackle({ t: t + 0.005, d: 0.12, n: 7, gain: 0.22, dest: d });
+    sub({ t, f: 170, f2: 60, d: 0.09, gain: 0.45, dest: d });
+    noise({ t: t + 0.015, a: 0.004, d: 0.2, gain: 0.5, dest: out('sfx', side), filter: 'bandpass', f: 6000, f2: 1400, q: 2.5, fTime: 0.18 });
   }
   // A fireball cut in two: the shing of the cut, then it bursts behind you.
   function cleave({ pan = 0 }) {
@@ -729,10 +733,10 @@ const Sound = (() => {
     o.connect(f); f.connect(g); g.connect(d);
     o.start(t); o.stop(t + dur + 0.05); trem.start(t); trem.stop(t + dur + 0.05);
   }
-  function reflect({ pan = 0 }) {
+  function reflect({ pan = 0 }) { // something sent back where it came from: a torn-air fwip, no whistle
     if (!ok()) return;
     const t = now(); const d = out('sfx', pan);
-    tone({ type: 'sine', f: 2600, f2: 900, t, a: 0.001, d: 0.16, gain: 0.32, dest: d });
+    noise({ t, a: 0.003, d: 0.16, gain: 0.35, dest: d, filter: 'bandpass', f: 3500, f2: 900, q: 1.8, fTime: 0.15 });
     crack({ t, gain: 0.2, dest: d, f: 5000, d: 0.006 });
   }
   function enemyHit({ pan = 0 }) {
@@ -1135,7 +1139,10 @@ const Sound = (() => {
   function setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : Settings.get('volume'); }
   function setVolume(v) { Settings.set('volume', v); if (master && !muted) master.gain.value = v; }
 
+  let musicBus = null;
+  function musicIn() { if (!ctx || ctx instanceof OfflineAudioContext) return null; if (!musicBus) { musicBus = ctx.createGain(); musicBus.connect(master); } return musicBus; }
   return {
+    get ctx() { return ctx; }, musicIn,
     init, _force, _measure, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, setVolume, now,
     muffle, unmuffle, hush, tickAmbience, taiko,
     parry, whiff, rust, block, swing, slashHit, chargeTick, iaiRelease, delayedCut,

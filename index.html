@@ -228,7 +228,7 @@
   import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
   Object.assign(window, { THREE, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass });
-  const files = ['util', 'audio', 'input', 'time', 'render', 'fx', 'rig', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'deflect', 'enemies', 'hazards', 'hud', 'menu', 'game', 'counters', 'main'];
+  const files = ['util', 'audio', 'music', 'input', 'time', 'render', 'fx', 'rig', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'deflect', 'enemies', 'hazards', 'hud', 'menu', 'game', 'counters', 'main'];
   const load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = `js/${f}.js`; s.onload = res; s.onerror = () => rej(new Error('failed to load ' + f)); document.body.appendChild(s); });
   try { for (const f of files) await load(f); }
   catch (e) { const el = document.getElementById('boot-err'); el.hidden = false; el.textContent = e.message; }

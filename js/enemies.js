@@ -334,8 +334,9 @@ class Enemy {
     if (!this.alive) return;
     FX.burst(this.J.tip.x, this.J.tip.y, this.J.tip.z, 6, { speed: [2, 6], colors: ['#fff', this.cfg.rim], life: [0.1, 0.2] });
     const at = this.atk, more = !!(at && at.def && at.next < at.def.hits.length - 1); // custom attacks (blink, volleys) are single blows
-    this.hp -= 3 + Combat.tier * 3; this.hitFlash = 0.35; this.shownHpT = 2;
-    if (this.hp <= 0) { this.die({ dir: [this.x - Player.x, this.z - Player.z], power: 1.5, kind: 'recoil' }); return; }
+    // A parry costs them posture, never health (the user, 2026-09-25): the Weight is the reward,
+    // and damage comes from attacks and Counters. The prototype's recoil chip is gone.
+    this.hitFlash = 0.2;
     this.posture += info.heavy ? 2 : 1;
     // mid-string the string doesn't stop — the blow just rebounds and the next one comes
     if (more && !info.heavy) { this.vx -= Math.sin(this.yaw) * 1.2; this.vz -= Math.cos(this.yaw) * 1.2; return; }

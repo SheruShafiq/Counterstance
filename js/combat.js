@@ -212,10 +212,8 @@ const Combat = {
     const t = this.tier, P = Player;
     if (t < 3 || Time.real - this.perkAt < 0.35) return;
     this.perkAt = Time.real;
-    const r = 2.6 + t * 0.2; // parries burst outward
-    FX.ring(P.x, P.y + 0.05, P.z, 0.2, r, { color: tierColor(t), life: 0.3, thick: 0.06, ground: true });
-    for (const e of Enemies.list) if (e.alive && Math.hypot(e.x - P.x, e.z - P.z) < r + 0.5) e.takeHit({ dmg: 8 + t * 3, dir: [e.x - P.x, e.z - P.z], power: 0.8, kind: 'burst' });
-    if (t >= 5 && s.src && s.src.alive) Threats.crescent(P.x, P.y + 1.1, P.z, s.src, t);
+    const r = 2.6 + t * 0.2; // deep in a streak, parries ring outward: a flourish only. A parry never costs
+    FX.ring(P.x, P.y + 0.05, P.z, 0.2, r, { color: tierColor(t), life: 0.3, thick: 0.06, ground: true }); // the attacker health (GDD 6.1b); the prototype's damaging burst and crescent are gone
   },
 
   block(s) {

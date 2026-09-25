@@ -242,6 +242,10 @@ Studied as spectrograms and loudness envelopes (0.1–2 s windows); tempo is est
 - **4:26–4:40:** the peak, the loudest of the song (about −7 dB).
 - **4:42:** **it ends like a door closing**, falling 40 dB in about a second. That's the cut to the monster's reveal and the vow.
 - **The handoff:** this song slams shut at 4:42, and "Absolute Rage" opens at full level with no intro. Played back to back, the silence between them is the reveal.
+- **Key and harmony** (chroma analysis): "Absolute Rage" is in D minor at about 136 BPM, mostly i, v and VI with a borrowed major V. Its climax lifts through chromatic mediants. "I'll never stop loving you" is in A minor at about 74 BPM, circling i, VI and v.
+- **No rights (2026-09-25),** so these are references only. The originals written to the same shape are in `js/music.js`:
+  - **Vow:** a new melody and arrangement, in A minor at 74 BPM, with the section turns at 1:05, 2:06, 3:05, 3:21, 4:26 and 4:42.
+  - **The End:** new melodies, in D minor at 136 BPM, full from the first beat. A thinning at 1:26, the build, the silence at 1:59.1, the hit at 2:00.0, and the lift a semitone up at 2:14.
 - **As settled** (LORE 24): the sorrow song covers the walk, the reveal and the auto-parried barrage. Its end at 4:42 is the hard prompt to Counter, and the hold runs for the length of "Absolute Rage".
   - That gives the barrage's parries 3:20–4:25 of heavy accents to land on, and the 4:26 peak.
   - In "Absolute Rage", the cutscene beats map onto the song: the cue and the shaking in 0:00–0:33, the charge and thunder on the beat to 1:28, the black hole at the 1:28 thinning, the build to 2:00, the move in the 2:00.4 silence, and the strike on the 2:01.3 hit.

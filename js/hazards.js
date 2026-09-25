@@ -166,7 +166,7 @@ const Threats = {
         if (b.contact) {
           Combat.strike({
             src: b.owner, kind: 'beam', weight: 'light', dmg: 4, x: b.contact[0], y: b.contact[1], z: b.contact[2], fx: px, fy: py, fz: pz, barrage: b.barrage, index: idx,
-            onParry: () => { b.reflectT = 0.2; const o = b.owner; if (o.alive) { o.hp -= 6; o.hitFlash = 1; o.shownHpT = 2; if (o.hp <= 0) o.die({ dir: [o.x - P.x, o.z - P.z], power: 1, kind: 'beam' }); } },
+            onParry: () => { b.reflectT = 0.2; const o = b.owner; if (o.alive) o.hitFlash = 0.5; }, // held, not returned: no damage (a parry never hurts)
           });
         }
       }

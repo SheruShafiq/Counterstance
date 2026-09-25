@@ -140,6 +140,11 @@ window.addEventListener('keydown', (e) => {
     if (who && Enemies.list.filter((q) => q.alive).length < 6) Dojo.call(who);
     if (e.code === 'KeyH') Dojo.clear();
   }
+  if (e.code === 'KeyJ') { // the jukebox: the two ending songs (music.js), off, Vow, The End
+    const nx = { null: 'vow', vow: 'theEnd', theEnd: null }[Music.playing];
+    if (nx) Music.play(nx); else Music.stop(1);
+    HUD.notes.push({ text: nx ? `MUSIC · ${nx === 'vow' ? 'VOW' : 'THE END'}` : 'MUSIC OFF', t: 0, color: COL.gold });
+  }
   if (e.code === 'KeyG') { Combat.debt += 10; HUD.notes.push({ text: '+10 WEIGHT', t: 0, color: COL.gold }); }
   if (e.code === 'F3') { Game.moveDebug = !Game.moveDebug; e.preventDefault(); }
 });
