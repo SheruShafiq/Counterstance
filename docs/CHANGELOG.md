@@ -2,6 +2,119 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-09-25 · Co-op, a first test: two machines, peer to peer
+
+- **Asked:** co-op to play tonight on two MacBooks: "local peer to peer would be the best and simplest approach right?", with the same hero on screen twice. Then, when I said enemies would only chase the host and effects wouldn't cross: "Why?? Can't the enemies just target the closest possible target? And why won't the effects translate??" They were cuts for time, not limits, so both are in.
+- **Change** (GDD 14.0):
+  - **`js/net.js`** (new): the WebRTC link with a hand-pasted, compressed handshake (F2, or a title-screen button).
+    - `Partner`: the partner's hero, as a puppet.
+    - Mode following, and host-owned enemies mirrored to the guest (hits forwarded, deaths mirrored).
+    - Nearest-hero targeting: `nearestHero`, then the blow sent to the guest (`strikeRemote`, `onStrike`, `onStrikeResult`).
+    - Projectiles, beams and waves mirrored, each real only where aimed (`ghost`).
+    - FX, sound and camera-shake capture and replay.
+  - **`js/enemies.js`:** the AI's `Player` becomes `this.P` (its current target). New pieces: `strikeTo`, the puppet mode (`remote`), and `netId`. The guest's own spawns are blocked.
+  - **`js/hazards.js`:** mirroring hooks, and ghost copies that never touch anyone.
+  - **`js/game.js`:** the net frame; the partner drawn; render-time FX never sent; the guest's hazards and wave-clear logic off.
+- **Checked:** two tabs linked by real codes: connection, mode following, mirrored enemies, a forwarded hit, the swing at the guest resolved on the guest, the mirrored bullet, the Star's effects arriving (numbers in GDD 14.0). One fix came out of it: the world's ambient embers were being sent, so the world's own update now stays local. No errors. Not yet played on two real machines.
+
+## 2026-09-25 · Combo pass 2: launchers, the juggle, the charge loop
+
+- **Asked:** the user parked the Counters ("good enough ... Good job!"), and wants to "play around" with launchers and the charged attack loop.
+- **Change** (`js/player.js`, `js/anims.js`, `js/enemies.js`, `js/audio.js`, GDD 3.2):
+  - **Launchers:** a new `riseCut` clip, and two attacks on it: `riseCut` (holding mid-string) and `launcher` (charge level 2).
+  - **The follow:** `followT`/`followTarget`, then `startFollow`/`stateFollow`.
+  - **The drag-slam:** `juggleT`, then `startDragSlam`/`stateDragSlam`.
+  - **The beam and blink:** `fireBeam`/`updateBeams`/`drawBeams`, then `startBlink`/`stateBlink` with the finisher. There's a new sound, `bladeBeam`.
+  - **Enemies:** launched enemies stay in hitstun until they land.
+- **Checked:**
+  - Every path, traced state by state, against a 400 HP swordsman. Frames of the rising-cut launch, the follow with an air cut, the drag-down, the slam, the beam, and blink into launch.
+  - No errors. Sound unheard.
+
+## 2026-09-25 · Combo pass 1: a five-cut string, the air string, the dash-slash, the sprint lunge
+
+- **Asked:** start the basic attack combos with the proposed first pass. No reference clips: "use your creative liberties based off of my taste that you have learned."
+- **Change** (`js/player.js`, `js/anims.js`, `js/audio.js`, GDD 3.1):
+  - **The ground string** grows from 3 cuts to 5: Draw, Return, and new clips `thrust`, `wheel` and `fallCut` (the finisher).
+  - **The air string:** `air`, a new `airSlash2`, and the plummet (the old unused `plunge` clip, now with its own state `statePlummet`).
+  - **New moves:** `dashCut` and `sprintLunge` carry their speed.
+  - **Routing:** `nextStringKey` decides the next cut; a buffered press chains at each cut's cancel point.
+  - **Hit feel:** `onHitEnemy` follows the tip's motion (`cutDir`), with per-cut hit-stop (`stop`), a frame lean, squash, and a chain count. There's an ink frame on the finisher and the plummet only. Airborne hits juggle. `groundSlam` handles the ground impacts.
+  - **Sounds:** `cut(i)` gives five distinct swings; `groundSlam` is the slam.
+- **Checked:**
+  - Against a frozen brute: s1 through s5 all connect, for 12, 12, 15, 14 and 30 damage, with 5 chain hits.
+  - The air string runs air, air2, plummet, and lands.
+  - Dash-slash and sprint lunge connect (16 and 18).
+  - A close frame of each cut. The dash and lunge afterimages first piled into a white crowd, so they were thinned.
+  - Levels: a swing peaks at −23 dB; the slam peaked at −0.5 dB and was trimmed.
+  - No errors. Sound unheard.
+- **Next (proposed):** the launcher and juggles (charged level 2), holding mid-combo versus from the start, and the timed follow-ups (3.2b).
+
+## 2026-09-25 · The level-10 flurry, the dive wave costs Weight
+
+- **Asked:**
+  - Level 10 of Thunderclap "feels like dragon dance again". Instead, strike every enemy ten times by rapid clicking, or it fails; warn the player at 10.
+  - The dive's charged wave is "waaay too visually impactful for requiring essentially nothing": only chargeable with 10 Weight, spending all of it.
+  - The user liked the dragon ("much much better") and the poses.
+- **Change:**
+  - **The flurry** (GDD 6.2): `THUNDER_MASH_GAP` 0.34 s. Each click fires two flashes. The closing ring on the ground is the timer. The damage is held until the end (`thunderOwed`). BROKEN if too slow. There's a light flash variant (thin lines that pile into a web) and a new sound, `flashTick`.
+  - **The dive wave** (GDD 1.6): `DIVE_WAVE_COST` 10. It spends everything held, with a small size bonus per Weight past 10.
+- **Checked:**
+  - Flurry at one click per 0.14 s: 50 flashes, everyone alive at the rise and dead after the drop, 5.4 s. At one click per 0.5 s: broken after 2 clicks, with only those hits landing.
+  - Dive with 4 Weight: plain pull-out, Weight kept. With 14: charge, dig, pull, Weight 0.
+  - A frame of the web. No errors.
+
+## 2026-09-25 · Counter pass: stances, Thunderclap reworked, the dragon's ending
+
+- **Asked:**
+  - The charge poses (all but the Star) still need work.
+  - Thunderclap copied the clips too closely, down to the moon shot: "it was just supposed to be a point of reference".
+  - Level 10 lacked control, as the Star's first version did.
+  - It's too fast to tell what happened: "we want the action to remain clear, even if it isn't literally fast we need to give the player incredible speed perception."
+  - The dragon redraw is good, but the Flame Dance doesn't have a satisfying conclusion.
+  - After this: enough Counters, movement is fine for now, start on basic attack combos.
+- **Change** (GDD 6.2):
+  - **Stances** (`js/anims.js`), judged from clean side and three-quarter renders with particles cleared. The first crouch collapsed onto the ground; now it's a poised lunge, both hands on the hilt. The Flame Dance is a coiled low stance with the blade behind.
+  - **A scabbard** (`js/rig.js`): shown when `ent.sheathed`.
+  - **Thunderclap** (`js/counters.js`):
+    - Instant flashes with a readable hold at every corner (`thunderFlash`), and a side shot of the whole path (`thunderShot`).
+    - The moon shot is gone.
+    - Level 10 is played: flashes by click, then rise, aim a ring, click to drop.
+    - A backhand pose, `ZEN_DRAWN_L`.
+  - **The Flame Dance's ending:** the rear-up breath, the dive and the crash (`kaguraCrash`, `Sound.dragonCrash`), then the sheath click.
+- **Checked:**
+  - Thunderclap at 18 Weight: 3 strikes, the phases in order, 2 s. Frames of each corner hold and of the lull.
+  - Level 10: 4 clicked flashes, then rise, aim with the stick, drop; all 5 enemies down, 3.9 s. Frames of a flash and the aim view.
+  - Flame Dance: dance, kindle, fly, rear, dive, after; all 5 down, 4.6 s. Frames of the rear-up, the crash colour frame and the fire pillar.
+  - No errors. Sound unheard.
+
+## 2026-09-25 · Thunderclap and Flash, a stance for every Counter, a real dragon
+
+- **Asked:**
+  - "The actual mechanic of clicking yourself is so fun", but "the final dragon drawing is still lackluster".
+  - Every Counter's charge pose should be its own. Tier one should hold Zenitsu's pose before Thunderclap and Flash (two stills attached).
+  - A Thunderclap and Flash Counter. One target by default, one more strike for every spare parry (six-fold like Zenitsu), and at max charge (about 10 levels) a god-like variant that strikes everyone, then goes up into the air and drops with lightning. "Maybe this should be tier 3, not tier 2." Two Zenitsu clips attached.
+- **Change:**
+  - **Thunderclap and Flash** (`js/counters.js`, GDD 6.2) at **16 Weight**, between the Flame Dance and the Star.
+    - One strike plus one per spare Weight, so 21 is six-fold, right before the Star.
+    - `THUNDER_GOD_LEVEL = 10`.
+    - `thunderPlan` picks the targets: whoever you face first, then the nearest each time.
+    - `startThunder` and `updateThunder` run: glint, flash, lull, land, sheath (and rise, hang, fall for the god variant).
+    - New sounds: `thunderHum`, `thunderclap`, `thunderRoll`, `sheathClick`.
+    - The gather draws the path, stars and "×n" (or GOD), with lightning out of the ground.
+  - **Stances** (`js/anims.js`): `ZEN` (Release), `ZEN_DEEP` (Thunderclap), `KASUMI` (Flame Dance), plus `ZEN_DRAWN` and `zenSheath`. `procGatherStance` adds breathing and a tremble. There's a breath of steam for the Zenitsu stances.
+  - **The dragon** (`drawDragon`):
+    - a crimson body with a bright outline, scales, a hot spine line, and flames off the back;
+    - two pairs of clawed legs;
+    - a head with open jaws, teeth, eyes, swept horns, trailing whiskers, and a mane;
+    - a ripple down the body.
+    - During its flight the camera runs beside the head.
+- **Checked:**
+  - Stances from the side and front, with particles cleared. The first crouch was hunched, so it went lower and longer.
+  - Thunderclap at 16, 18 and 21 Weight gave 1, 3 and 5 strikes (5 enemies), each about 1.8 s. The god variant at level 10 hit all 5 (2.8 s).
+  - Frames of every phase. The first flash washed the screen white and the lights-out hid the moon; both were fixed.
+  - Dragon frames at 30%, 55% and 80% of its flight, before and after the camera change.
+  - No errors. Sound unheard.
+
 ## 2026-09-25 · The Flame Dance, played: you make every cut
 
 - **Asked:** "The flame dance or dragon dance, whatever it's called, also needs a lot of work, it's not nearly as satisfying as one would want." Offered three drivers, the user chose "you make every cut". On returned shots: "bullets do damage, blades don't" (which is how it already worked).

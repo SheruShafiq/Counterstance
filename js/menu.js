@@ -16,6 +16,7 @@ const Menu = {
     on('m-story', () => { store.set('night1_cp', 0); Game.startStory(0); });
     on('m-arcade', () => Game.start(1));
     on('m-playground', () => Game.startPlayground(0));
+    on('m-coop', () => CoopUI.open());
     on('m-controls', () => this.options('controls'));
     on('m-settings', () => this.options('settings'));
     on('p-resume', () => Game.resume());

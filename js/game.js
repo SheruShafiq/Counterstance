@@ -183,6 +183,7 @@ const Game = {
     if (this.mode === 'arcade' && this.wave > this.bestWave) { this.bestWave = this.wave; store.set('bestWave', this.bestWave); }
   },
   fireHazard(k) {
+    if (Net.guest_) return; // co-op: the host's world, the host's hazards
     const P = Player;
     if (k === 'lightning') { const [x, z] = World.clampInside(P.x + P.vx * 0.5 + rand(-0.6, 0.6), P.z + P.vz * 0.5 + rand(-0.6, 0.6), 1); Threats.lightning(x, z); }
     if (k === 'rain') Threats.debrisRain(randi(5, 7 + Math.floor(this.wave / 4)), 0.1 + this.wave * 0.01);
@@ -195,6 +196,7 @@ const Game = {
   //  THE DEBT COMES DUE
   // ═════════════════════════════════════════════════════════════════════════
   startRelease(level) {
+    Player.sheathed = false; // drawn
     const P = Player, debt = Combat.debt, L = Math.max(1, level), lvMult = 1 + 0.35 * (L - 1);
     Combat.debt = 0; Combat.stats.releases++;
     Sound.gatherStop(true);
@@ -220,6 +222,7 @@ const Game = {
   updateRelease(dtReal) {
     if (this.release.form === 'kagura') return this.updateKagura(dtReal); // the other Counters (counters.js)
     if (this.release.form === 'star') return this.updateStar(dtReal);
+    if (this.release.form === 'thunder') return this.updateThunder(dtReal);
     const r = this.release, P = Player, SL = 0.048;
     r.t += dtReal;
     if (r.phase === 'draw' && r.t >= 0.12) { r.phase = 'slash'; r.t = 0; P.visible = false; FX.ghost(P, COL.gold, 0.9, 0.6); }
@@ -332,7 +335,7 @@ const Game = {
     if (Player.state !== 'gather' && !this.release) Cam.distTarget = this.camDist();
     Cam.update(dtReal, Input.look(dtReal));
     Sound.setPulse(Player.state === 'dead' ? 0 : Combat.tier, Player.state === 'gather' || this.release ? 'gather' : 'normal');
-    Sound.tickAmbience(dtReal, World.storm); Music.update();
+    Sound.tickAmbience(dtReal, World.storm); Music.update(); Net.tick(dtReal);
     if (this.state === 'play' && this.mode === 'story' && !Level.done) this.runT += dtReal;
     if (this.state === 'dead') {
       this.deathT += dtReal;
@@ -359,7 +362,7 @@ const Game = {
         this.fireHazard(k);
       }
     }
-    if (this.state === 'play' && this.queue.length === 0 && Enemies.list.length === 0 && this.waveT > 2 && !this.interT && !this.release && Time.real - (this.lastPayAt || -9) > 1.4) {
+    if (this.state === 'play' && !Net.guest_ && this.queue.length === 0 && Enemies.list.length === 0 && this.waveT > 2 && !this.interT && !this.release && Time.real - (this.lastPayAt || -9) > 1.4) {
       this.interT = 0.001; this.banner = { text: 'CLEARED', t: 0, n: this.wave };
       Sound.taiko(Sound.now(), 1.2); Player.heal(35);
       if (Combat.flow.active) Combat.endFlow();
@@ -367,7 +370,12 @@ const Game = {
     if (this.interT) { this.interT += dt; if (this.interT > 2.6) { this.interT = 0; this.saveBests(); this.startWave(this.wave + 1); } }
   },
   draw(dtReal) {
+    Net.muted++; // what's drawn every frame here is drawn on both machines already: don't send it
+    try { this.drawScene(dtReal); } finally { Net.muted--; }
+  },
+  drawScene(dtReal) {
     Player.render();
+    Partner.render();
     Enemies.render();
     Threats.render();
     FX.sync();

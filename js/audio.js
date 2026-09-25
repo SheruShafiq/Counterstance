@@ -526,6 +526,78 @@ const Sound = (() => {
     shL.frequency.setTargetAtTime(1.1 + 2.6 * w, t, 0.3);
     for (const [o, f] of shO) o.frequency.setTargetAtTime(f * (1 + 0.12 * w), t, 0.3); // the chord climbs with it
   }
+  // THUNDERCLAP AND FLASH (the user's Zenitsu clips, RESEARCH.md): near silence while the thumb pushes
+  // the guard, then a clap ~20 dB up; a short lull (they haven't noticed yet); then the roar as the cuts land.
+  let thG = null, thB = null, thL = null;
+  function thunderHum(v) { // under the gather: a mains buzz, trembling faster as it builds
+    if (!ctx || !started) return;
+    if (!thG) {
+      thG = ctx.createGain(); thG.gain.value = 0; thG.connect(sfx);
+      const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 55;
+      thB = ctx.createBiquadFilter(); thB.type = 'bandpass'; thB.frequency.value = 700; thB.Q.value = 1.6;
+      const am = ctx.createGain(); am.gain.value = 0.5; thL = ctx.createOscillator(); thL.frequency.value = 9; const lg = ctx.createGain(); lg.gain.value = 0.5; thL.connect(lg); lg.connect(am.gain);
+      o.connect(thB); thB.connect(am); am.connect(thG); o.start(); thL.start();
+    }
+    const t = now(), w = clamp(v, 0, 1), on = !muted && v > 0;
+    thG.gain.setTargetAtTime(on ? 0.05 + 0.12 * w : 0, t, 0.15); thB.frequency.setTargetAtTime(500 + 1800 * w, t, 0.3); thL.frequency.setTargetAtTime(7 + 25 * w, t, 0.3);
+  }
+  function thunderclap(i = 0, v = 1) { // one flash: the clap, a sizzle racing off, a sub under it
+    if (!ok()) return; const t = now(), d = out('sfx', (i % 2 ? 0.35 : -0.35) * Math.min(1, i));
+    crack({ t, gain: 1, dest: d, f: 6000, d: 0.012 });
+    crack({ t: t + 0.004, gain: 0.8, dest: d, f: 1500, d: 0.05 });
+    noise({ t, a: 0.002, d: 0.3, gain: 0.55 * v, dest: d, filter: 'highpass', f: 2500, shaper: hardCurve });
+    sub({ t, f: 110, f2: 32, d: 0.35, gain: 0.8 * v, dest: d });
+    crackle({ t: t + 0.02, d: 0.35, n: 12, gain: 0.25, dest: d });
+  }
+  function thunderRoll(v = 1) { // the cuts land: a long roll that holds, highs dying first
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    explode({ t, size: 0.6 + 0.5 * v, dest: d });
+    noise({ buf: brown, t: t + 0.03, a: 0.02, d: 2.2 + v, gain: 0.9, dest: d, filter: 'lowpass', f: 700, f2: 80, verbAmt: 0.4, rate: 0.7, shaper: softCurve });
+    tail({ t: t + 0.05, d: 2.5, gain: 0.3, dest: d, f: 1800 });
+  }
+  function dragonCrash(v = 1) { // the dragon hits the ground (after the silence): a drop-boom, the held sub, fire crackling out, a long tail
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    chirp({ t, f0: 2400, f1: 34, d: 0.6, gain: 0.6, dest: d, verbAmt: 0.3 });
+    explode({ t, size: 0.9 + 0.5 * v, dest: d });
+    crackle({ t: t + 0.05, d: 1.4, n: 40, gain: 0.3, dest: d });
+    noise({ buf: brown, t: t + 0.05, a: 0.02, d: 2.2, gain: 0.8, dest: d, filter: 'lowpass', f: 900, f2: 90, verbAmt: 0.4, shaper: softCurve });
+    tail({ t: t + 0.05, d: 2.8, gain: 0.35, dest: d, f: 2000 });
+  }
+  // the five cuts of the string, each its own swing (combo pass 1): a falling tear, a rising one, a thrust's
+  // hiss and snap, a whirl for the wheel, a heavy drop for the fall
+  const CUTS = [{ f0: 3200, f1: 700, d: 0.11, q: 1.6 }, { f0: 800, f1: 3600, d: 0.12, q: 1.6 }, { f0: 6000, f1: 2400, d: 0.07, q: 3 }, { f0: 1600, f1: 900, d: 0.26, q: 1.1 }, { f0: 2600, f1: 280, d: 0.22, q: 1.2 }];
+  function cut(i = 0, power = 1) {
+    if (!ok()) return; const t = now(), d = out('sfx', 0), V = CUTS[i % CUTS.length];
+    noise({ t, a: 0.005, d: V.d, gain: 0.45 + 0.15 * power, dest: d, filter: 'bandpass', f: V.f0, f2: V.f1, q: V.q, fTime: V.d });
+    if (i === 2) crack({ t: t + 0.03, gain: 0.35, dest: d, f: 6500, d: 0.008 });
+    if (i === 3) flange({ t, d: 0.28, f0: 1800, f1: 600, gain: 0.35, dest: d, fb: 0.8, buf: pink });
+    if (i === 4) sub({ t: t + 0.05, f: 95, f2: 40, d: 0.2, gain: 0.35 * power, dest: d });
+  }
+  function bladeBeam() { // charge level 3: a crescent off the blade, a comb sweep tearing away into the distance
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    crack({ t, gain: 0.8, dest: d, f: 3000, d: 0.02 });
+    flange({ t, d: 0.45, f0: 2400, f1: 500, gain: 0.7, dest: d, fb: 0.85, buf: pink });
+    sub({ t, f: 140, f2: 45, d: 0.25, gain: 0.6, dest: d });
+  }
+  function groundSlam(k = 1) { // the blade into the ground: the cut before it, a drop, the crack and the grit
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    hush(0.03);
+    chirp({ t: t + 0.03, f0: 1600, f1: 45, d: 0.3 + 0.1 * k, gain: 0.38 + 0.08 * k, dest: d });
+    explode({ t: t + 0.03, size: 0.2 + 0.1 * k, dest: d });
+    crackle({ t: t + 0.04, d: 0.3, n: 10, gain: 0.25, dest: d });
+  }
+  function flashTick(i = 0) { // one flash of the flurry: light enough to come thirty times a second
+    if (!ok()) return; const t = now(), d = out('sfx', (i % 2 ? 0.4 : -0.4));
+    crack({ t, gain: 0.55, dest: d, f: 5000 + (i % 4) * 400, d: 0.008 });
+    noise({ t, a: 0.002, d: 0.07, gain: 0.3, dest: d, filter: 'bandpass', f: 4000, f2: 1500, q: 2, fTime: 0.06 });
+    if (i % 3 === 0) sub({ t, f: 120, f2: 50, d: 0.08, gain: 0.35, dest: d });
+  }
+  function sheathClick() { // "chin": the guard meets the mouth of the scabbard
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    crack({ t, gain: 0.6, dest: d, f: 5000, d: 0.006 });
+    steelRing(t, 3200, 0.25, d, 0.25);
+    tone({ type: 'sine', f: 180, f2: 120, t, a: 0.002, d: 0.06, gain: 0.25, dest: d });
+  }
   function starBlast(delay = 0.2, v = 1) { // the far end going up: it arrives late, the way distance does
     if (!ok()) return; const t = now() + delay, d = out('sfx', 0);
     explode({ t, size: 0.6 + 0.5 * v, dest: d });
@@ -1150,7 +1222,7 @@ const Sound = (() => {
     thunderWarn, thunder, explosion, whistle, debrisBreak, rumble, beamCharge, beamFire, fireball,
     step, jump, land, dash, flip, wallKick, dodgeRead, flowEnd,
     wind, rushLaunch, rushBurn, rushLost, rushHum, rushBreak, jumpTier, jumpLaunch, dashTear, slideStart, slideScrape, diveSwell, slam, jet, chirp, flange, explode, diveDrone,
-    parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast,
+    parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, dragonCrash, flashTick, cut, groundSlam, bladeBeam,
     starChord, starHum, kaguraSun, kaguraSlash, kaguraBed, dragon, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
     gatherStart, gatherTick, gatherStop, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
   };

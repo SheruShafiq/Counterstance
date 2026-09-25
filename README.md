@@ -23,9 +23,10 @@ Design: [docs/GDD.md](docs/GDD.md) (source of truth) and [docs/OVERVIEW.md](docs
 | Grapple (hold to aim, let go to fire) · walk toggle | R · Left Alt | LT |
 | Playground: stations · +10 Weight · movement readout | 1–9, 0 · G · F3 | |
 | Playground: the ending music (off → Vow → The End) | J | |
+| Co-op (host or join; the codes are pasted by hand) | F2 · or Co-op on the title | |
 | The dojo (station 0): call a swordsman · brute · gunner · caster · dancer · duelist · clear | T · Y · U · I · O · P · H | |
-| Counter: Weight picks it (6 Release · 12 Flame Dance · 22 the Star); hold to charge it bigger, let go to unleash. The Star: the mouse or A/D turn its aim while you hold. The Flame Dance: after letting go, each attack press is one cut (the stick picks the enemy) | E | Y |
-| Attack (hold for a charged draw-cut) | Left click / J | X |
+| Attack: a five-cut string (the fifth slams); hold from the start to charge (1 pass-through, 2 launcher, 3 beam, then press to blink behind them); hold mid-string for a quick launcher; after any launch press to follow them up, and in the air C drags them down; in the air two cuts then a plummet; right after a dash a dash-slash; out of a sprint a lunge | Left click | X |
+| Counter: Weight picks it (6 Release · 12 Flame Dance · 16 Thunderclap and Flash, +1 strike per spare Weight; charged to level 10, rapid-click to strike everyone ten times, then stick to aim and click to drop · 22 the Star); hold to charge it bigger, let go to unleash. The Star: the mouse or A/D turn its aim while you hold. The Flame Dance: after letting go, each attack press is one cut (the stick picks the enemy) | E | Y |
 | **Parry** (hold to guard) | **Right click / K** | **RB / B** |
 | Collect debt (hold, then release) | E / L / Q / middle click | Y |
 

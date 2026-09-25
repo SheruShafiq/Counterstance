@@ -26,6 +26,7 @@ const Threats = {
       R.actors.add(p.mesh);
     }
     this.projs.push(p);
+    if (typeof Net !== 'undefined') Net.mirrorProj(p); // co-op: made on both machines, real only where it's aimed
     return p;
   },
   bullet(x, y, z, d, owner, barrage, index) { const sp = 22; return this.proj({ x, y, z, vx: d[0] * sp, vy: d[1] * sp, vz: d[2] * sp, r: 0.1, kind: 'bullet', dmg: 7, owner, barrage, index, color: '#ff4a5a' }); },
@@ -43,10 +44,10 @@ const Threats = {
     const d = [target.x - x, target.y + 1 - y, target.z - z], L = Math.hypot(...d) || 1;
     return this.proj({ x, y, z, vx: d[0] / L * 26, vy: d[1] / L * 26, vz: d[2] / L * 26, r: 0.6, kind: 'crescent', dmg: 26 + tier * 3, owner: Player, reflected: true, target, life: 0.8, color: tierColor(tier, 72), pierced: new Set() });
   },
-  groundWave(x, y, z, owner) { this.waves.push({ x, y, z, r: 0.4, speed: 9, max: 13, hit: false, shattered: false, owner }); },
+  groundWave(x, y, z, owner) { const w = { x, y, z, r: 0.4, speed: 9, max: 13, hit: false, shattered: false, owner }; this.waves.push(w); if (typeof Net !== 'undefined') Net.mirrorWave(w); },
 
   // ─── beams & scripted hazards ───────────────────────────────────────────────
-  beam(owner, p, dir, dur, tick, barrage) { const b = { owner, p, dir, dur, tick, t: 0, tickT: 0, barrage, dead: false, contact: null, reflectT: 0, end: [0, 0, 0] }; this.beams.push(b); return b; },
+  beam(owner, p, dir, dur, tick, barrage) { const b = { owner, p, dir, dur, tick, t: 0, tickT: 0, barrage, dead: false, contact: null, reflectT: 0, end: [0, 0, 0] }; this.beams.push(b); if (typeof Net !== 'undefined') Net.mirrorBeam(b); return b; },
   lightning(x, z) {
     const gy = World.groundAt(x, z, Player.y + 0.5);
     Sound.thunderWarn({ pan: panOf(x, z) });
@@ -109,7 +110,7 @@ const Threats = {
       if (p.dead || p.held) continue;
       p.t += dt; p.life -= dt; p.ignoreT = Math.max(0, p.ignoreT - dt);
       if (p.life <= 0) { this.kill(p); continue; }
-      if (p.home && !p.reflected && p.t < 1.2) steerToward(p, P.x, P.y + 1.2, P.z, p.home * dt);
+      if (p.home && !p.reflected && !p.ghost && p.t < 1.2) steerToward(p, P.x, P.y + 1.2, P.z, p.home * dt);
       if (p.reflected && p.target && p.target.alive && p.kind !== 'crescent') { const c = p.target.center; steerToward(p, c[0], c[1], c[2], 9 * dt); }
       if (p.kind === 'crescent' && p.target && p.target.alive) { const c = p.target.center; steerToward(p, c[0], c[1], c[2], 4 * dt); }
       p.vy -= p.grav * dt;
@@ -124,7 +125,7 @@ const Threats = {
       }
       if (Math.abs(p.x - P.x) > 80 || Math.abs(p.z - P.z) > 80 || p.y < P.y - 40) { this.kill(p); continue; }
       // player contact
-      if (!p.reflected && p.ignoreT <= 0 && P.state !== 'dead') {
+      if (!p.reflected && !p.ghost && p.ignoreT <= 0 && P.state !== 'dead') {
         const dxy = Math.hypot(p.x - P.x, p.z - P.z);
         if (dxy < p.r + P.r + REACH && p.y > P.y - p.r && p.y < P.y + P.hurtH() + p.r) this.touchPlayer(p);
       }
@@ -142,7 +143,7 @@ const Threats = {
         }
       }
       // falling debris hits enemies too — the sky doesn't take sides
-      if (!p.reflected && (p.kind === 'tile' || p.kind === 'beam' || p.kind === 'shell' || p.kind === 'slab')) {
+      if (!p.reflected && !p.ghost && (p.kind === 'tile' || p.kind === 'beam' || p.kind === 'shell' || p.kind === 'slab')) {
         for (const e of Enemies.list) if (e.alive && e.state !== 'spawn' && Math.hypot(p.x - e.x, p.z - e.z) < p.r + e.r && p.y > e.y && p.y < e.y + e.h) { e.takeHit({ dmg: p.dmg, dir: [p.vx, p.vz], power: 1, kind: 'hazard' }); this.impact(p); break; }
       }
     }
@@ -158,7 +159,7 @@ const Threats = {
       for (let s = 0.5; s < 40; s += 0.4) { const x = px + dx * s, y = py + dy * s, z = pz + dz * s; if (y <= World.groundAt(x, z, y + 0.2) || World.solidAt(x, y, z)) { len = s; break; } }
       // contact: closest approach between the beam and the player's axis
       const hit = segSegClosest(px, py, pz, px + dx * len, py + dy * len, pz + dz * len, P.x, P.y + 0.2, P.z, P.x, P.y + P.hurtH(), P.z);
-      b.contact = hit.d < 0.55 && P.state !== 'dead' ? [px + dx * len * hit.s, py + dy * len * hit.s, pz + dz * len * hit.s] : null;
+      b.contact = hit.d < 0.55 && P.state !== 'dead' && !b.ghost ? [px + dx * len * hit.s, py + dy * len * hit.s, pz + dz * len * hit.s] : null;
       b.end = b.contact || [px + dx * len, py + dy * len, pz + dz * len];
       if (b.tickT >= b.tick) {
         b.tickT -= b.tick;
@@ -179,13 +180,13 @@ const Threats = {
       w.r += w.speed * dt;
       if (chance(dt * 30)) { const a = rand(0, TAU); FX.shard(w.x + Math.cos(a) * w.r, w.y + 0.05, w.z + Math.sin(a) * w.r, Math.cos(a) * 2, rand(3, 6), Math.sin(a) * 2, { size: rand(0.05, 0.12), color: '#3a2a30', life: 0.6 }); }
       const d = Math.hypot(P.x - w.x, P.z - w.z);
-      if (!w.hit && Math.abs(d - w.r) < 0.45 + P.r && P.y - World.groundAt(P.x, P.z, P.y + 0.3) < 0.45 && P.state !== 'dead') {
+      if (!w.hit && !w.ghost && Math.abs(d - w.r) < 0.45 + P.r && P.y - World.groundAt(P.x, P.z, P.y + 0.3) < 0.45 && P.state !== 'dead') {
         w.hit = true;
         const ux = (P.x - w.x) / (d || 1), uz = (P.z - w.z) / (d || 1);
         Combat.strike({ src: w.owner && w.owner.alive ? w.owner : null, kind: 'wave', weight: 'medium', dmg: 12, x: P.x - ux * 0.4, y: P.y + 0.4, z: P.z - uz * 0.4, fx: w.x, fy: w.y + 0.3, fz: w.z,
           onParry: () => { w.shattered = true; for (let i = 0; i < 12; i++) FX.shard(P.x - ux * 0.5, P.y + 0.3, P.z - uz * 0.5, rand(-4, 4), rand(3, 8), rand(-4, 4), { size: rand(0.06, 0.14), color: '#3a2a30' }); } });
       }
-      for (const e of Enemies.list) if (e.alive && e !== w.owner && Math.abs(Math.hypot(e.x - w.x, e.z - w.z) - w.r) < 0.4 && !((w.hitE ||= new Set()).has(e))) { w.hitE.add(e); e.takeHit({ dmg: 10, dir: [e.x - w.x, e.z - w.z], power: 1, kind: 'hazard' }); }
+      if (!w.ghost) for (const e of Enemies.list) if (e.alive && e !== w.owner && Math.abs(Math.hypot(e.x - w.x, e.z - w.z) - w.r) < 0.4 && !((w.hitE ||= new Set()).has(e))) { w.hitE.add(e); e.takeHit({ dmg: 10, dir: [e.x - w.x, e.z - w.z], power: 1, kind: 'hazard' }); }
     }
     this.waves = this.waves.filter((w) => w.r < w.max);
 

@@ -45,6 +45,43 @@ A.airSlash = clip(0.36, [
   K(0.22, PD({ lean: 16, yaw: 34, cYaw: 26, rR: 0.44, aR: -70, yR: -0.28, bY: -130, bP: -12, bR: 80, rL: 0.3, aL: -80, yL: -0.3, fRx: 0.12, fRz: 0.1, fRy: 0.12, fLx: -0.12, fLz: -0.12, fLy: 0.14 }), 'outCubic'),
   K(0.36, A.AIR_DOWN),
 ]);
+// ── the ground string, cuts 3 to 5 (combo pass 1, 2026-09-25) ──────────────
+// 3 THE THRUST: chambered at the right hip, point forward; then everything in a line behind it.
+A.thrust = clip(0.5, [
+  K(0.07, PD({ hy: -0.14, hz: -0.08, lean: 2, yaw: -40, cYaw: -24, hdP: 4, hdY: 30, rR: 0.2, aR: 70, yR: -0.3, bY: 0, bP: 4, rL: 0.3, aL: -40, yL: -0.3, grip: 0.4, fRx: 0.14, fRz: 0.26, fLx: -0.16, fLz: -0.26, sq: 1.04 }), 'outQuad'),
+  K(0.13, PD({ hy: -0.26, hz: 0.4, lean: 30, yaw: 10, cYaw: 12, hdP: 8, hdY: -6, rR: 0.74, aR: 4, yR: -0.1, bY: 0, bP: 0, rL: 0.3, aL: -120, yL: -0.3, grip: 0, fRx: 0.14, fRz: 0.64, fLx: -0.16, fLz: -0.48, sq: 0.94 }), 'snap', 1),
+  K(0.3, PD({ hy: -0.27, hz: 0.38, lean: 28, yaw: 8, cYaw: 10, hdP: 8, rR: 0.7, aR: 6, yR: -0.14, bY: 0, bP: -4, rL: 0.3, aL: -110, yL: -0.32, grip: 0, fRx: 0.14, fRz: 0.62, fLx: -0.16, fLz: -0.46 }), 'outCubic'),
+  K(0.5, A.STANCE),
+]);
+// 4 THE WHEEL: wound up, then the arm flung out and the whole body turns once (the turn is the entity's yaw, player.js)
+A.wheel = clip(0.56, [
+  K(0.06, PD({ hy: -0.16, lean: 10, yaw: -60, cYaw: -40, hdP: 4, hdY: 40, rR: 0.34, aR: 110, yR: -0.2, bY: 150, bP: 6, bR: 80, rL: 0.26, aL: -20, yL: -0.3, grip: 0, fRx: 0.18, fRz: 0.2, fLx: -0.18, fLz: -0.2, sq: 1.04 }), 'outQuad'),
+  K(0.12, PD({ hy: -0.24, lean: 16, yaw: 0, cYaw: 10, hdP: 6, rR: 0.66, aR: 40, yR: -0.16, bY: 64, bP: 2, bR: 80, rL: 0.3, aL: -70, yL: -0.3, grip: 0, fRx: 0.22, fRz: 0.26, fLx: -0.22, fLz: -0.26, sq: 0.95 }), 'snap', 1),
+  K(0.3, PD({ hy: -0.24, lean: 16, yaw: 4, cYaw: 12, hdP: 6, rR: 0.66, aR: 40, yR: -0.18, bY: 64, bP: 0, bR: 80, rL: 0.3, aL: -70, yL: -0.3, grip: 0, fRx: 0.22, fRz: 0.26, fLx: -0.22, fLz: -0.26 }), 'linear'),
+  K(0.56, A.STANCE),
+]);
+// 5 THE FALL (finisher): a crouch, a hop with the blade raised back over the head, then down into the ground ahead
+A.fallCut = clip(0.85, [
+  K(0.1, PD({ hy: -0.3, lean: -4, hdP: -8, rR: 0.1, aR: 0, yR: 0.42, bY: 180, bP: 50, rL: 0.1, aL: 0, yL: 0.4, grip: 1, fRx: 0.16, fRz: 0.16, fLx: -0.16, fLz: -0.16, sq: 0.9 }), 'outQuad'),
+  K(0.2, PD({ hy: -0.02, lean: -12, hdP: -10, rR: 0.08, aR: 0, yR: 0.5, bY: 180, bP: 36, rL: 0.08, aL: 0, yL: 0.48, grip: 1, fRx: 0.14, fRz: 0.18, fRy: 0.2, fLx: -0.14, fLz: -0.12, fLy: 0.3, sq: 1.08 }), 'outQuad'),
+  K(0.29, PD({ hy: -0.44, hz: 0.3, lean: 46, hdP: 18, rR: 0.6, aR: 0, yR: -0.6, bY: 0, bP: -56, rL: 0.52, aL: 0, yL: -0.6, grip: 1, fRx: 0.18, fRz: 0.5, fLx: -0.18, fLz: -0.4, sq: 0.86 }), 'snap', 1),
+  K(0.55, PD({ hy: -0.42, hz: 0.28, lean: 42, hdP: 16, rR: 0.58, aR: 0, yR: -0.58, bY: 0, bP: -58, rL: 0.5, aL: 0, yL: -0.58, grip: 1, fRx: 0.18, fRz: 0.5, fLx: -0.18, fLz: -0.4 }), 'outCubic'),
+  K(0.85, A.STANCE),
+]);
+// THE RISING CUT (the launcher): low, the blade trailing behind; then up onto the toes, the blade overhead
+A.riseCut = clip(0.55, [
+  K(0.06, PD({ hy: -0.34, lean: 26, yaw: 24, cYaw: 16, hdP: 10, rR: 0.34, aR: -30, yR: -0.62, bY: -150, bP: -40, bR: -60, rL: 0.3, aL: -30, yL: -0.6, grip: 0.6, fRx: 0.18, fRz: 0.36, fLx: -0.18, fLz: -0.3, sq: 0.9 }), 'outQuad'),
+  K(0.13, PD({ hy: 0.02, lean: -10, yaw: -10, cYaw: -12, hdP: -14, rR: 0.3, aR: 20, yR: 0.55, bY: 10, bP: 80, bR: -60, rL: 0.3, aL: -40, yL: 0.2, grip: 0.5, fRx: 0.16, fRz: 0.2, fRy: 0.12, fLx: -0.16, fLz: -0.2, sq: 1.1 }), 'snap', 1),
+  K(0.32, PD({ hy: -0.02, lean: -8, yaw: -10, cYaw: -12, hdP: -12, rR: 0.3, aR: 20, yR: 0.5, bY: 10, bP: 82, bR: -60, rL: 0.3, aL: -40, yL: 0.18, grip: 0.5, fRx: 0.16, fRz: 0.2, fLx: -0.16, fLz: -0.2 }), 'outCubic'),
+  K(0.55, A.STANCE),
+]);
+// the second air cut: a rising backhand, so the air string alternates like the ground one
+A.airSlash2 = clip(0.36, [
+  K(0.05, PD({ lean: 4, yaw: 30, cYaw: 24, rR: 0.34, aR: -60, yR: -0.3, bY: -140, bP: -20, bR: -60, rL: 0.3, aL: -70, yL: -0.3, fRx: 0.12, fRz: 0.14, fRy: 0.3, fLx: -0.12, fLz: -0.08, fLy: 0.18 }), 'outQuad'),
+  K(0.12, PD({ lean: 14, yaw: -30, cYaw: -22, rR: 0.5, aR: 60, yR: 0.2, bY: 70, bP: 50, bR: -60, rL: 0.3, aL: -40, yL: -0.3, fRx: 0.12, fRz: 0.18, fRy: 0.26, fLx: -0.12, fLz: -0.1, fLy: 0.18 }), 'snap', 1),
+  K(0.22, PD({ lean: 12, yaw: -34, cYaw: -26, rR: 0.46, aR: 70, yR: 0.3, bY: 100, bP: 60, bR: -60, rL: 0.3, aL: -40, yL: -0.3, fRx: 0.12, fRz: 0.14, fRy: 0.2, fLx: -0.12, fLz: -0.1, fLy: 0.16 }), 'outCubic'),
+  K(0.36, A.AIR_DOWN),
+]);
 A.plunge = clip(0.3, [
   K(0.08, PD({ lean: -10, hdP: -10, rR: 0.1, aR: 0, yR: 0.42, bY: 0, bP: -80, rL: 0.1, aL: 0, yL: 0.4, grip: 1, fRx: 0.12, fRz: 0.1, fRy: 0.36, fLx: -0.12, fLz: -0.05, fLy: 0.3 }), 'outQuad'),
   K(0.16, PD({ lean: 14, hdP: 14, rR: 0.3, aR: 0, yR: -0.35, bY: 0, bP: -84, rL: 0.3, aL: 0, yL: -0.35, grip: 1, fRx: 0.12, fRz: 0.12, fRy: 0.34, fLx: -0.12, fLz: -0.06, fLy: 0.28 }), 'snap', 1),
@@ -340,8 +377,37 @@ function procWallRun(e, out) {
   out.lean += d2r(6); out.hdP -= d2r(4);
   return out;
 }
+// Every Counter gathers in its own stance (the user, 2026-09-25):
+//  RELEASE: Zenitsu before Thunderclap and Flash. Folded almost flat over the front knee, the rear
+//           leg long behind, head down, the right hand on the hilt at the left hip and the blade laid
+//           back along the hip as if still sheathed.
+//  THUNDER: the same, lower still: the one it really belongs to.
+//  FLAME DANCE: coiled low, turned away, the burning blade held low behind, tip back: one big sweep loaded.
+//  THE STAR: Saber's raise (above).
+A.ZEN = PD({ hy: -0.34, lean: 70, yaw: -18, cYaw: -8, hdP: 18, hdY: 6, rR: 0.2, aR: -52, yR: -0.46, bY: -176, bP: 26, rL: 0.2, aL: -40, yL: -0.48, grip: 1, fRx: 0.2, fRz: 0.56, fLx: -0.2, fLz: -0.8 });
+A.ZEN_DEEP = PD({ hy: -0.4, lean: 76, yaw: -20, cYaw: -10, hdP: 22, hdY: 6, rR: 0.2, aR: -54, yR: -0.44, bY: -176, bP: 30, rL: 0.2, aL: -42, yL: -0.46, grip: 1, fRx: 0.22, fRz: 0.6, fLx: -0.22, fLz: -0.86 });
+A.KASUMI = PD({ hy: -0.36, lean: 26, yaw: -44, cYaw: -30, hdP: 6, hdY: 44, rR: 0.34, aR: 104, yR: -0.46, bY: 166, bP: -22, bR: 80, rL: 0.3, aL: 90, yL: -0.46, grip: 1, fRx: 0.2, fRz: -0.42, fLx: -0.2, fLz: 0.46 });
+// the flash: already past them, low, the arm long and the blade out level behind the cut
+A.ZEN_DRAWN = PD({ hy: -0.52, lean: 38, yaw: 34, cYaw: 22, hdP: 18, rR: 0.62, aR: 24, yR: -0.3, bY: 76, bP: -2, bR: 80, rL: 0.2, aL: -64, yL: -0.62, grip: 0, fRx: 0.24, fRz: 0.62, fLx: -0.2, fLz: -0.66, sq: 0.92 });
+A.ZEN_DRAWN_L = PD({ hy: -0.5, lean: 34, yaw: -30, cYaw: -24, hdP: 16, rR: 0.6, aR: -70, yR: -0.2, bY: -96, bP: 4, bR: -80, rL: 0.2, aL: 60, yL: -0.62, grip: 0, fRx: 0.24, fRz: -0.6, fLx: -0.22, fLz: 0.62, sq: 0.92 }); // the backhand: the next corner comes the other way
+A.zenSheath = clip(0.9, [ // hold the cut a breath, then the blade goes home with a click
+  K(0.02, A.ZEN_DRAWN, 'linear'),
+  K(0.3, P({ hy: A.ZEN_DRAWN.hy - 0.02 }, A.ZEN_DRAWN), 'linear'),
+  K(0.4, A.ZEN, 'snap', 1),
+  K(0.9, A.ZEN),
+]);
+function procGatherStance(e, out, pose) {
+  const k = Ease.outCubic(clamp01((e.gatherT || 0) / 0.3)), t = e.time;
+  lerpPose(A.GATHER, pose, k, out);
+  out.hy += Math.sin(t * 2.2) * 0.012 * k; out.lean += Math.sin(t * 2.2) * d2r(1.2) * k; // it breathes
+  const tr = (0.002 + (e.gatherLevel || 0) * 0.002) * k; out.bP += Math.sin(t * 61) * tr; out.bY += Math.sin(t * 47) * tr;
+  return out;
+}
 function procGather(e, out) {
   if (e.gatherForm === 'star') return procGatherStar(e, out);
+  if (e.gatherForm === 'release') return procGatherStance(e, out, A.ZEN);
+  if (e.gatherForm === 'thunder') return procGatherStance(e, out, A.ZEN_DEEP);
+  if (e.gatherForm === 'kagura') return procGatherStance(e, out, A.KASUMI);
   copyPose(A.GATHER, out);
   const L = e.gatherLevel || 0, t = e.time, tr = 0.012 + L * 0.008; // trembles harder as the debt compounds
   out.bP += Math.sin(t * 61) * tr; out.bY += Math.sin(t * 47) * tr;

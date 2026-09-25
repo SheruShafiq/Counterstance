@@ -18,12 +18,16 @@
 const COUNTER_FORMS = {
   release: { name: 'RELEASE', debt: RELEASE_MIN_DEBT, color: COL.gold },
   kagura: { name: 'FLAME DANCE', debt: 12, color: '#ff3a55' },
+  thunder: { name: 'THUNDERCLAP AND FLASH', debt: 16, color: '#bfe8ff' },
   star: { name: 'THE STAR', debt: 22, color: '#ffe7a8' },
 };
+const THUNDER_GOD_LEVEL = 10; // charge this far and it becomes the god-like variant (the user)
+const THUNDER_MASH_GAP = 0.34; // in the flurry, a gap longer than this between clicks breaks it
 
 Object.assign(Game, {
   counterForm(level, debt = Combat.debt) { // the Weight decides; the charge only makes it bigger
     if (debt >= COUNTER_FORMS.star.debt) return 'star';
+    if (debt >= COUNTER_FORMS.thunder.debt) return 'thunder';
     if (debt >= COUNTER_FORMS.kagura.debt) return 'kagura';
     return 'release';
   },
@@ -35,6 +39,7 @@ Object.assign(Game, {
   startCounter(level) {
     const form = this.counterForm(level);
     if (form === 'kagura') this.startKagura(level);
+    else if (form === 'thunder') this.startThunder(level);
     else if (form === 'star') this.startStar(level);
     else this.startRelease(level);
   },
@@ -42,7 +47,7 @@ Object.assign(Game, {
   beginCounter(form, level) {
     const P = Player, debt = Combat.debt, L = Math.max(1, level);
     Combat.debt = 0; Combat.stats.releases++;
-    Sound.gatherStop(true); Sound.starHum(0);
+    Sound.gatherStop(true); Sound.starHum(0); Sound.thunderHum(0);
     P.state = 'release'; P.hyperarmor = 99; P.vx = P.vy = P.vz = 0;
     const R = 12 + debt * 0.5;
     const x0 = P.x, y0 = P.y, z0 = P.z;
@@ -54,7 +59,7 @@ Object.assign(Game, {
   },
   endCounter() {
     const P = Player;
-    P.state = 'free'; P.hyperarmor = 0.8; P.visible = true; P.anim.done = true;
+    P.state = 'free'; P.hyperarmor = 0.8; P.visible = true; P.anim.done = true; P.sheathed = false;
     Cam.cine = null; Cam.distTarget = this.camDist(); this.release = null; P.starCam = null;
     Sound.unmuffle(0.3);
   },
@@ -108,7 +113,7 @@ Object.assign(Game, {
     FX.blackout(0.3); FX.keyLight(J.tip.x, J.tip.y, J.tip.z, 1.3, '#ff5a2a');
     for (let i = 0; i < dtReal * 70; i++) { const m = rand(0, 1); FX.spark(lerp(J.haR.x, J.tip.x, m), lerp(J.haR.y, J.tip.y, m), lerp(J.haR.z, J.tip.z, m), rand(-0.6, 0.6), rand(1, 3.5), rand(-0.6, 0.6), { color: pick(['#ff2a55', '#ff8a2a', '#ffe28a']), life: 0.3, grav: -3, width: 0.03 }); } // the blade burns
     if (r.phase === 'dance') return this.kaguraDance(r, dtReal);
-    if (r.phase === 'kindle' || r.phase === 'fly' || r.phase === 'after') return this.kaguraDragon(r, dtReal);
+    if (r.phase === 'kindle' || r.phase === 'fly' || r.phase === 'rear' || r.phase === 'dive' || r.phase === 'after') return this.kaguraDragon(r, dtReal);
   },
   kaguraDance(r, dtReal) {
     const P = Player, J = P.J;
@@ -179,9 +184,77 @@ Object.assign(Game, {
     const a = spine[0], z = spine[spine.length - 1]; let ax = z[0] - a[0], az = z[2] - a[2]; const al = Math.hypot(ax, az); if (al < 1) { ax = Math.sin(P.yaw); az = Math.cos(P.yaw); } else { ax /= al; az /= al; }
     let px = -az, pz = ax; if ((Cam.pos.x - cx) * px + (Cam.pos.z - cz) * pz < 0) { px = -px; pz = -pz; }
     const D = ext * 1.3 + 7;
-    r.shot = { pos: new V3(cx + px * D, cy + 2 + D * 0.4, cz + pz * D), look: new V3(cx, cy + 0.5, cz), fovAdd: 6 };
+    r.shot = { pos: new V3(cx + px * D, cy + 2 + D * 0.4, cz + pz * D), look: new V3(cx, cy + 0.5, cz), fovAdd: 6 }; r.side = [px, pz];
     P.anim.play(A.releaseOut, 1); P.anim.clipStart = copyPose(A.ZANSHIN);
     Sound.hush(0.2);
+  },
+  // The dragon, drawn fresh each frame (redrawn 2026-09-25: the user found the first "lackluster").
+  // Ukiyo-e fire: a dark crimson body with a bright outline, chevron scales, flames licking off the
+  // back, two pairs of clawed legs, and a head with open jaws and teeth, swept horns, long whiskers
+  // trailing back, burning eyes and a mane. A ripple runs down the body, side to side and up and down.
+  drawDragon(r, s, body) {
+    const t = r.t, cam = Cam.pos, step = 0.45, pts = [];
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const add = (p, ...vs) => { const o = [p[0], p[1], p[2]]; for (const [v, k] of vs) { o[0] += v[0] * k; o[1] += v[1] * k; o[2] += v[2] * k; } return o; };
+    const L = (a, b, w, c, al = 1) => FX.beamQuad(a[0], a[1], a[2], b[0], b[1], b[2], w, c, al);
+    for (let k = 0; k <= body; k += step) {
+      const p = this.spineAt(r, s - k), q = this.spineAt(r, s - k - 0.3), T = norm3(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+      let S = norm3(T[2], 0, -T[0]); if (!Number.isFinite(S[0])) S = [1, 0, 0];
+      const U = norm3(...cross(S, T)), ph = t * 9 - k * 0.55, amp = 0.2 + 0.8 * Math.min(1, k / 3);
+      pts.push({ p: add(p, [S, Math.sin(ph) * 0.45 * amp], [[0, 1, 0], Math.cos(ph * 0.7) * 0.35 * amp]), T, S, U, k });
+    }
+    if (pts.length < 3) return;
+    const W = (k) => { const u = k / body; return 1.3 * (u < 0.1 ? 1.1 + u * 5 : 1.7 * (1 - u) + 0.14); };
+    for (let i = 0; i < pts.length - 1; i++) {
+      const A = pts[i], B = pts[i + 1], w = W(A.k), a = A.p, b = B.p;
+      L(a, b, w * 1.3, '#ff2a2a', 0.22); // the heat around it
+      L(a, b, w, '#d8401a', 0.8); // the body
+      L(a, b, w * 0.22, '#ffb050', 0.9); // a hot line down the spine
+      const V = norm3(a[0] - cam.x, a[1] - cam.y, a[2] - cam.z), N = norm3(...cross(A.T, V));
+      for (const sg of [-1, 1]) L(add(a, [N, sg * w * 0.5]), add(b, [N, sg * W(B.k) * 0.5]), 0.07, '#ffd08a', 1); // the ink line, in fire
+      if (i % 2 === 0) { const m = add(a, [A.T, -0.3]); L(add(a, [N, w * 0.32]), m, 0.05, '#ff9a40', 0.9); L(add(a, [N, -w * 0.32]), m, 0.05, '#ff9a40', 0.9); } // scales
+      if (i % 3 === 1) { const f = w * (0.7 + 0.5 * Math.sin(t * 23 + i * 1.7)), base = add(a, [A.U, w * 0.4]), mid = add(base, [A.U, f * 0.6], [A.T, -f * 0.2], [A.S, Math.sin(t * 17 + i) * 0.2]), tip = add(mid, [A.U, f * 0.5], [A.T, -f * 0.6]); L(base, mid, 0.2, '#ff8a2a', 0.9); L(mid, tip, 0.08, '#ffe28a', 1); } // flames off the back
+    }
+    for (const f of [0.22, 0.55]) { // two pairs of legs, three claws each
+      const A = pts[Math.round(f * (pts.length - 1))], w = W(A.k), sw = Math.sin(t * 10 + f * 9) * 0.3;
+      for (const sg of [-1, 1]) {
+        const hip = add(A.p, [A.S, sg * w * 0.45]), knee = add(hip, [A.S, sg * 0.7], [A.U, -0.35], [A.T, 0.3 + sw * sg]), foot = add(knee, [A.U, -0.45], [A.T, 0.45]);
+        L(hip, knee, 0.2, '#ff8a2a', 0.95); L(knee, foot, 0.15, '#ff8a2a', 0.95);
+        for (const c of [-0.18, 0, 0.18]) L(foot, add(foot, [A.T, 0.35], [A.S, c], [A.U, -0.12]), 0.05, '#fff3c8', 1);
+      }
+    }
+    // the head
+    const H = pts[0], h = H.p, T = H.T, S = H.S, U = H.U, g = 0.35 + 0.22 * Math.sin(t * 14);
+    L(add(h, [T, -0.5]), add(h, [T, 1.3]), 1.9, '#d8401a', 0.85); L(add(h, [T, -0.5]), add(h, [T, 1.3]), 1.8, '#ff2a2a', 0.2);
+    const up0 = add(h, [U, 0.45]), upT = add(h, [T, 2.7], [U, 0.2 + g * 0.45]), lo0 = add(h, [U, -0.2]), loT = add(h, [T, 2.2], [U, -0.2 - g * 0.65]);
+    L(up0, upT, 0.5, '#ff6a2a', 0.9); L(up0, upT, 0.12, '#ffd08a', 1); L(lo0, loT, 0.36, '#ff6a2a', 0.9); L(lo0, loT, 0.1, '#ffd08a', 1);
+    for (let i = 1; i <= 4; i++) { const u = i / 5, pu = add(up0, [[upT[0] - up0[0], upT[1] - up0[1], upT[2] - up0[2]], u]), pl = add(lo0, [[loT[0] - lo0[0], loT[1] - lo0[1], loT[2] - lo0[2]], u]); L(pu, add(pu, [U, -0.28]), 0.06, '#ffffff', 1); L(pl, add(pl, [U, 0.24]), 0.06, '#ffffff', 1); } // teeth
+    FX.quad(T_GLOW, ...add(h, [T, 1.6], [U, 0.1]), '#ffd08a', 0.8, 0.6); // fire in the throat
+    for (const sg of [-1, 1]) {
+      const eye = add(h, [T, 0.9], [U, 0.55], [S, sg * 0.42]); FX.quad(T_GLOW, eye[0], eye[1], eye[2], '#fff8d0', 1, 0.32); L(add(eye, [T, -0.2]), add(eye, [T, 0.25]), 0.05, '#ffffff', 1);
+      const base = add(h, [U, 0.6], [S, sg * 0.35]), mid = add(base, [T, -1], [U, 0.9], [S, sg * 0.4]), tip = add(mid, [T, -1.3], [U, 0.3]);
+      L(base, mid, 0.17, '#ffb050', 1); L(mid, tip, 0.1, '#ffe28a', 1); L(mid, add(mid, [U, 0.6], [T, -0.2]), 0.07, '#ffe28a', 1); // horns
+      let prev = add(h, [T, 2.1], [S, sg * 0.35]); // whiskers, trailing the path it came along
+      for (const [back, off] of [[1, 1.1], [2.5, 1.6], [4, 1.9], [5.5, 2]]) { const q = this.spineAt(r, s - back), n = add(q, [S, sg * off], [U, 0.4 + Math.sin(t * 6 + back) * 0.4]); L(prev, n, 0.06, '#ffe28a', 1); prev = n; }
+    }
+    for (let i = 0; i < 9; i++) { const base = add(h, [T, -0.3], [U, 0.35]), f = 1 + 0.4 * Math.sin(t * 19 + i * 2.1), tip = add(base, [T, -(1.2 + i * 0.12) * f], [U, 0.7 + 0.5 * Math.sin(i * 1.3)], [S, (i / 8 - 0.5) * 1.8]); L(base, tip, 0.22, '#ff8a2a', 0.85); L(base, tip, 0.07, '#ffe28a', 1); } // the mane
+    FX.quad(T_GLOW, h[0], h[1], h[2], '#ffb070', 0.5, 1.4);
+    if (chance(0.8)) { const q = pts[randi(0, pts.length - 1)].p; FX.ember(q[0], q[1], q[2], { vy: rand(1, 3), life: rand(0.5, 1.1), color: pick(['#ff8a2a', '#ffe28a', '#ff2a55']) }); }
+  },
+  // It hits the ground in the middle of them: the ending the dance was building to.
+  kaguraCrash(r) {
+    const P = Player, [x, y, z] = r.hit, R = 7 + r.debt * 0.25;
+    r.phase = 'after'; r.t = 0; r.shot = { pos: new V3(x + r.side2[0] * 16, y + 5, z + r.side2[1] * 16), look: new V3(x, y + 3, z), fovAdd: 10 };
+    FX.impactFrame(x, y + 1, z, { dur: 0.16, mode: 'color', color: '#ff2a3a' }); FX.screenFlash(0.6, '#ffb070'); FX.zoomBlur(x, y + 1, z, 0.8);
+    FX.slashLine(x, y, z, x, y + 16, z, { color: '#ff8a2a', width: 3, life: 1.1 }); FX.slashLine(x, y, z, x, y + 14, z, { color: '#fff3c8', width: 0.9, life: 0.9 }); // a pillar of fire
+    FX.shockwave(x, y + 1, z, 2, 1.2); FX.ring(x, y + 0.05, z, 0.5, R * 1.3, { color: '#ff8a2a', life: 0.7, thick: 0.14, ground: true }); FX.ring(x, y + 0.05, z, 0.5, R * 0.8, { color: '#fff3c8', life: 0.5, thick: 0.08, ground: true });
+    FX.burst(x, y + 0.5, z, 140, { dir: [0, 1, 0], spread: 1.4, speed: [6, 22], colors: ['#fff3c8', '#ffb050', '#ff8a2a', '#ff2a55'], life: [0.4, 1.2], width: [0.04, 0.09], grav: 7 });
+    P.groundCracks(x, y, z, 14, R * 0.8, { color: '#ff8a2a', width: 0.07, life: 2 });
+    for (let i = 0; i < 12; i++) { const a = rand(0, TAU), rr = rand(0, R * 0.6); FX.smoke(x + Math.cos(a) * rr, y, z + Math.sin(a) * rr, { r: rand(1.2, 2.2), life: rand(2, 3), color: '#2a1410', vy: rand(1.5, 3), alpha: 0.4 }); }
+    for (let i = 0; i < 30; i++) FX.ember(x + rand(-R, R) * 0.5, y + rand(0, 3), z + rand(-R, R) * 0.5, { vy: rand(2, 6), life: rand(1, 2.2), color: pick(['#ff8a2a', '#ffe28a', '#ff2a55']) });
+    FX.keyLight(x, y + 3, z, 5, '#ff8a2a'); Cam.addTrauma(1.2); Cam.kickDir(0, -1, 0, 4);
+    for (const e of Enemies.list) if (e.alive && e.state !== 'spawn' && Math.hypot(e.x - x, e.z - z) < R) { e.takeHit({ dmg: r.dmg, dir: [e.x - x, e.z - z], power: 4, kind: 'release', launch: 13 }); const c = e.center; FX.burst(c[0], c[1], c[2], 24, { speed: [5, 16], colors: ['#fff3c8', '#ff8a2a', '#ff2a55'], life: [0.2, 0.7] }); }
+    Sound.dragonCrash(Math.min(1.5, 0.7 + r.debt / 25)); P.starCam = { fov: 0, lift: 0 };
   },
   // a point on the dragon's path, s metres along it
   spineAt(r, s) {
@@ -204,21 +277,14 @@ Object.assign(Game, {
       }
       return;
     }
-    if (r.phase === 'fly' || r.phase === 'after') Cam.cine = { ...r.shot, k: 4 };
+    if (r.phase === 'after') Cam.cine = { ...r.shot, k: 3 };
     if (r.phase === 'fly') { // a living dragon: the head runs the path, the body follows, it burns what it touches
       const u = Math.min(1, r.t / r.fly), s = r.pathLen * Ease.inOutSine(u), body = Math.min(16, r.pathLen * 0.6), head = this.spineAt(r, s), nx = this.spineAt(r, s - 0.6);
-      for (let k = 0, step = 0.5; k < body; k += step) { // thick at the head, a whip at the tail
-        const p0 = this.spineAt(r, s - k), p1 = this.spineAt(r, s - k - step), w = 1.5 * (1 - k / body) + 0.15, wav = Math.sin(r.t * 18 - k * 0.8) * 0.15;
-        FX.beamQuad(p0[0], p0[1] + wav, p0[2], p1[0], p1[1] + wav, p1[2], w * 1.6, '#ff2a55', 0.5);
-        FX.beamQuad(p0[0], p0[1] + wav, p0[2], p1[0], p1[1] + wav, p1[2], w, '#ff8a2a', 0.8);
-        FX.beamQuad(p0[0], p0[1] + wav, p0[2], p1[0], p1[1] + wav, p1[2], w * 0.35, '#fff3c8', 1);
-      }
-      const d = norm3(head[0] - nx[0], head[1] - nx[1], head[2] - nx[2]), side = norm3(-d[2], 0, d[0]), gape = 0.25 + 0.15 * Math.sin(r.t * 20);
-      for (const [upv, sp, len] of [[gape, 0.22, 1.9], [-gape, 0.22, 1.7], [gape, -0.22, 1.9], [-gape, -0.22, 1.7], [0.9, 0.5, 1.5], [0.9, -0.5, 1.5]]) { // jaws and horns
-        const e = [head[0] + (d[0] + side[0] * sp) * len, head[1] + upv * len, head[2] + (d[2] + side[2] * sp) * len];
-        FX.beamQuad(head[0], head[1], head[2], e[0], e[1], e[2], 0.35, '#ff8a2a', 0.9); FX.beamQuad(head[0], head[1], head[2], e[0], e[1], e[2], 0.12, '#fff3c8', 1);
-      }
-      FX.quad(T_GLOW, head[0], head[1], head[2], '#ffb070', 0.6, 1.1); FX.keyLight(head[0], head[1], head[2], 3, '#ff8a2a');
+      const d = norm3(head[0] - nx[0], head[1] - nx[1], head[2] - nx[2]);
+      // the camera runs beside the head (the side it was already on), so the dragon fills the frame
+      Cam.cine = { pos: new V3(head[0] + r.side[0] * 10 - d[0] * 3, head[1] + 3.5, head[2] + r.side[1] * 10 - d[2] * 3), look: new V3(head[0] + d[0] * 2, head[1], head[2] + d[2] * 2), k: 3.5, fovAdd: 6 };
+      this.drawDragon(r, s, body);
+      FX.keyLight(head[0], head[1], head[2], 3, '#ff8a2a');
       while (r.trailAt < s) { const q0 = this.spineAt(r, r.trailAt), q1 = this.spineAt(r, r.trailAt + 0.8); this.fireLine(q0, q1, 1.4, 1.4); FX.ember(q0[0], q0[1], q0[2], { vy: rand(1, 3), life: rand(0.6, 1.2), color: pick(['#ff8a2a', '#ffe28a', '#ff2a55']) }); r.trailAt += 0.8; } // it leaves the path burning
       for (const e of Enemies.list) if (e.alive && e.state !== 'spawn' && !r.burned.has(e) && Math.hypot(e.x - head[0], e.z - head[2]) < 2.6) { // what it touches burns
         r.burned.add(e); e.takeHit({ dmg: r.dmg, dir: [d[0], d[2]], power: 3, kind: 'release', launch: 9 });
@@ -226,15 +292,226 @@ Object.assign(Game, {
         Cam.addTrauma(0.35); Sound.slashHit({ power: 2 });
       }
       Cam.addTrauma(dtReal * 0.6);
-      if (u >= 1) { // it rears up and bursts
-        r.phase = 'after'; r.t = 0;
-        FX.glow(head[0], head[1] + 1, head[2], 5, '#ffb070', 0.5); FX.ring(head[0], head[1] + 1, head[2], 0.5, 9, { color: '#ff8a2a', life: 0.5, thick: 0.1 });
-        FX.burst(head[0], head[1], head[2], 60, { dir: [0, 1, 0], spread: 1.2, speed: [6, 18], colors: ['#fff3c8', '#ff8a2a', '#ff2a55'], life: [0.3, 0.9], grav: 5 });
-        FX.shockwave(head[0], head[1], head[2], 1.6, 1); Cam.addTrauma(0.7); P.starCam = { fov: 0, lift: 0 };
+      if (u >= 1) { // the end of the path: it climbs over them
+        const tg = r.targets.filter((e) => e.alive), all = tg.length ? tg : Enemies.list.filter((e) => e.alive);
+        let cx = r.cx, cz = r.cz; if (all.length) { cx = all.reduce((q, e) => q + e.x, 0) / all.length; cz = all.reduce((q, e) => q + e.z, 0) / all.length; }
+        const gy = this.groundY(cx, cz, r.y0), apex = [cx - d[0] * 3, gy + 10, cz - d[2] * 3], hit = [cx, gy, cz];
+        const L0 = r.pathLen, ext = [head, [lerp(head[0], apex[0], 0.5), apex[1] - 2, lerp(head[2], apex[2], 0.5)], apex, [lerp(apex[0], hit[0], 0.5), gy + 5, lerp(apex[2], hit[2], 0.5)], hit];
+        for (const q of this.spline(ext, 8).slice(1)) { const l = r.spine[r.spine.length - 1]; r.spine.push(q); r.cum.push(r.cum[r.cum.length - 1] + Math.hypot(q[0] - l[0], q[1] - l[1], q[2] - l[2])); }
+        r.pathLen = r.cum[r.cum.length - 1]; r.s0 = L0; r.apexS = L0 + (r.pathLen - L0) * 0.5; r.hit = hit;
+        r.side2 = r.side; r.phase = 'rear'; r.t = 0;
       }
       return;
     }
-    if (r.phase === 'after' && r.t >= 0.45) this.endCounter();
+    if (r.phase === 'rear' || r.phase === 'dive') { // it rears up over them and hangs a breath, gathering, then comes down
+      const C = r.hit, sd = r.side2;
+      Cam.cine = { pos: new V3(C[0] + sd[0] * 15, C[1] + 6, C[2] + sd[1] * 15), look: new V3(C[0], C[1] + 4.5, C[2]), k: 4, fovAdd: 8 };
+      let s;
+      if (r.phase === 'rear') {
+        const u = Math.min(1, r.t / 0.4); s = lerp(r.s0, r.apexS, Ease.outCubic(u));
+        if (r.t >= 0.4 && !r.hushed) { r.hushed = true; Sound.hush(0.26); } // the breath before it falls: silence, and the head blazing
+        if (r.t >= 0.4) { const a = this.spineAt(r, r.apexS), k = (r.t - 0.4) / 0.26; FX.quad(T_GLOW, a[0], a[1], a[2], '#ffd08a', 0.9, 1.5 + k * 3); FX.keyLight(a[0], a[1], a[2], 3 + k * 4, '#ff8a2a'); FX.blackout(0.3); }
+        if (r.t >= 0.66) { r.phase = 'dive'; r.t = 0; Sound.swing({ power: 2 }); }
+      } else s = lerp(r.apexS, r.pathLen, Ease.inCubic(Math.min(1, r.t / 0.14)));
+      this.drawDragon(r, s, Math.min(16, r.pathLen * 0.6));
+      if (r.phase === 'dive' && r.t >= 0.14) this.kaguraCrash(r);
+      return;
+    }
+    if (r.phase === 'after') {
+      if (!r.clicked && r.t >= 0.55) { r.clicked = true; const h = P.J.haR; FX.star(h.x, h.y, h.z, 1.2, { color: [2.4, 1.6, 1], life: 0.35 }); Sound.sheathClick(); } // and it's over
+      if (r.t >= 0.95) this.endCounter();
+    }
+  },
+
+  // ═════════════════════════════════════════════════════════════════════════
+  //  THUNDERCLAP AND FLASH (Zenitsu; the user's clips, RESEARCH.md)
+  // ═════════════════════════════════════════════════════════════════════════
+  // 16+ Weight. One strike, plus one more for every spare parry (up to six-fold at 21; at 22 it
+  // becomes the Star). The first goes at whoever you face; each next one chains to the nearest.
+  // Charge it to level 10 and it becomes the god-like variant: every enemy struck ten times, as
+  // fast as you can click (two flashes a click; a gap over 0.34 s and it breaks), then you rise,
+  // steer a mark on the ground, and click to bring the sky down there. The Zenitsu clips are a reference, not a script: we kept
+  // the near-silent glint at the guard, straight lines with stars at the corners, lightning on
+  // the floor, the beat where they haven't noticed, the roar, the click.
+  thunderPlan(L, debt = Combat.debt) {
+    const P = Player, god = L >= THUNDER_GOD_LEVEL, n = god ? 99 : 1 + clamp(debt - COUNTER_FORMS.thunder.debt, 0, 5);
+    const pool = Enemies.list.filter((e) => e.alive && e.state !== 'spawn'), out = [];
+    let x = P.x, z = P.z, dx = Math.sin(P.yaw), dz = Math.cos(P.yaw);
+    while (out.length < n && pool.length) {
+      let best = null, bs = Infinity;
+      for (const e of pool) { const ex = e.x - x, ez = e.z - z, d = Math.hypot(ex, ez) || 0.01, face = (ex * dx + ez * dz) / d, sc = out.length ? d : d * (face > 0.6 ? 1 : 5); if (sc < bs) { bs = sc; best = e; } }
+      pool.splice(pool.indexOf(best), 1); out.push(best);
+      const ex = best.x - x, ez = best.z - z, d = Math.hypot(ex, ez) || 1; dx = ex / d; dz = ez / d; x = best.x + dx * 2.2; z = best.z + dz * 2.2;
+    }
+    const pts = [[P.x, P.z]]; x = P.x; z = P.z;
+    for (const e of out) { let ex = e.x - x, ez = e.z - z; const d = Math.hypot(ex, ez) || 1; ex /= d; ez /= d; x = e.x + ex * 2.2; z = e.z + ez * 2.2; pts.push([x, z]); }
+    if (!out.length) pts.push([P.x + Math.sin(P.yaw) * 12, P.z + Math.cos(P.yaw) * 12]); // nobody there: one flash straight ahead
+    return { targets: out, pts, god, n };
+  },
+  groundY(x, z, y0) { const g = World.groundAt(x, z, y0 + 4); return Number.isFinite(g) ? g : y0; },
+  // Speed you can read (the user, 2026-09-25: "too fast to tell what the hell just happened ...
+  // we need to give the player incredible speed perception" while the action stays clear): the
+  // travel is instant (one frame, an afterimage left behind, the dust erupting a beat later),
+  // but the hero HOLDS at every corner in the drawn cut while the one just struck flashes, and a
+  // side shot keeps the whole path in frame.
+  thunderShot(r) { // one glide out to the side of the whole path
+    const P = Player, pts = r.pts; let cx = 0, cz = 0; for (const q of pts) { cx += q[0]; cz += q[1]; } cx /= pts.length; cz /= pts.length;
+    let ext = 3; for (const q of pts) ext = Math.max(ext, Math.hypot(q[0] - cx, q[1] - cz));
+    const a = pts[0], z = pts[pts.length - 1]; let ax = z[0] - a[0], az = z[1] - a[1]; const al = Math.hypot(ax, az) || 1; ax /= al; az /= al;
+    let px = -az, pz = ax; if ((Cam.pos.x - cx) * px + (Cam.pos.z - cz) * pz < 0) { px = -px; pz = -pz; }
+    const D = ext * 1.1 + 7, gy = this.groundY(cx, cz, r.y0);
+    return { pos: new V3(cx + px * D, gy + 2.5 + D * 0.3, cz + pz * D), look: new V3(cx, gy + 0.9, cz), k: 5, fovAdd: 4 };
+  },
+  startThunder(level) {
+    const P = Player, plan = this.thunderPlan(level), r = this.beginCounter('thunder', level);
+    Object.assign(r, plan); r.seg = 0; r.cut = []; r.hold = 0; r.struck = new Map();
+    this.release = r;
+    P.sheathed = true; P.anim.play(clip(0.3, [K(0.01, A.ZEN_DEEP, 'linear'), K(0.3, A.ZEN_DEEP)]), 1);
+    if (r.god) { // at the top of the charge: every enemy ten times, driven by your clicks; then you choose where the sky falls
+      r.phase = 'draw'; r.gap = 0; r.clicks = 0; r.queued = 0; r.next = 0; r.done = 0; r.owed = new Map();
+      r.left = new Map(Enemies.list.filter((e) => e.alive && e.state !== 'spawn').map((e) => [e, 10]));
+      r.pts = [[P.x, P.z], ...[...r.left.keys()].map((e) => [e.x, e.z])]; r.shot = this.thunderShot(r);
+      HUD.notes.push({ text: `RAPID CLICK · ${Input.label('attack')}`, t: 0, color: '#dff4ff' });
+    } else { r.phase = 'draw'; r.shot = this.thunderShot(r); }
+    Sound.hush(0.17); // the thumb on the guard: near silence
+  },
+  // one flash: from where the hero is to a point past the target, instant, and the world catches up after
+  thunderFlash(r, a, b, i, tg, light = false) {
+    const P = Player, ga = this.groundY(a[0], a[1], r.y0), gb = this.groundY(b[0], b[1], r.y0), len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 0.01;
+    if (light) { // the flurry: a thin line each, and they pile up into a web over them
+      if (i % 3 === 0) FX.ghost(P, '#bfe8ff', 0.5, 0.3);
+      const hy = 0.6 + (i % 5) * 0.2;
+      FX.slashLine(a[0], ga + hy, a[1], b[0], gb + hy, b[1], { color: [0.9, 1.5, 2], width: 0.08, life: 1.6 }); FX.slashLine(a[0], ga + hy, a[1], b[0], gb + hy, b[1], { color: [2, 2, 1.9], width: 0.02, life: 1.2 });
+      FX.star(b[0], gb + hy, b[1], 0.6, { color: [2, 2, 1.8], life: 0.3 });
+      if (i % 2 === 0) P.bolt(a[0], ga + 0.1, a[1], b[0], gb + 0.1, b[1], { color: '#dff4ff', width: 0.03, life: 0.5, jag: 0.4, n: 4 });
+      P.x = b[0]; P.z = b[1]; P.y = gb; P.yaw = Math.atan2(b[0] - a[0], b[1] - a[1]); P.sheathed = false;
+      P.anim.play(clip(0.2, [K(0.01, i % 2 ? A.ZEN_DRAWN_L : A.ZEN_DRAWN, 'snap'), K(0.2, i % 2 ? A.ZEN_DRAWN_L : A.ZEN_DRAWN)]), 1);
+      if (tg) { tg.hitFlash = 1; const c = tg.center; FX.clash(c[0], c[1], c[2], 0.8, '#bfe8ff'); }
+      Sound.flashTick(i); Cam.addTrauma(0.1);
+      return;
+    }
+    FX.ghost(P, '#bfe8ff', 0.7, 0.6); // what's left where they were
+    FX.slashLine(a[0], ga + 1, a[1], b[0], gb + 1, b[1], { color: [0.8, 1.4, 1.9], width: 0.2, life: 1.4 });
+    FX.slashLine(a[0], ga + 1, a[1], b[0], gb + 1, b[1], { color: [2, 2, 1.9], width: 0.045, life: 1.1 });
+    FX.star(b[0], gb + 1, b[1], 1.4, { color: [2, 2, 1.8], life: 0.6 }); FX.star(b[0], gb + 1, b[1], 0.7, { color: '#ffe7a8', life: 0.8, rot: Math.PI / 4 });
+    for (let k = 0; k < 2; k++) P.bolt(a[0], ga + 0.1, a[1], b[0], gb + 0.1, b[1], { color: '#dff4ff', width: 0.045, life: 1 + k * 0.3, jag: 0.5, n: Math.max(4, Math.round(len / 1.4)) }); // lightning crawling the floor
+    const px = -(b[1] - a[1]) / len, pz = (b[0] - a[0]) / len;
+    for (let m = 1; m < len; m += 2.4) { const x = lerp(a[0], b[0], m / len), z = lerp(a[1], b[1], m / len), gy = this.groundY(x, z, r.y0); for (const sg of [-1, 1]) { const d = FX.dust(x, gy, z, 1, { dir: [px * sg, pz * sg], speed: 6, color: '#4a4248', size: [0.4, 0.9], life: [0.9, 1.5], up: 1 }); } } // the dust, a beat behind
+    P.groundCracks(b[0], gb, b[1], 3, 1.6, { color: '#bfe8ff', width: 0.04, life: 1.4 });
+    P.x = b[0]; P.z = b[1]; P.y = gb; P.yaw = Math.atan2(b[0] - a[0], b[1] - a[1]);
+    P.sheathed = false; P.anim.play(clip(0.3, [K(0.01, i % 2 ? A.ZEN_DRAWN_L : A.ZEN_DRAWN, 'snap'), K(0.3, i % 2 ? A.ZEN_DRAWN_L : A.ZEN_DRAWN)]), 1);
+    if (tg) { tg.hitFlash = 1; r.struck.set(tg, (r.struck.get(tg) || 0) + 1); const c = tg.center; FX.clash(c[0], c[1], c[2], 1.2, '#bfe8ff'); FX.burst(c[0], c[1], c[2], 10, { dir: [b[0] - a[0], 0, b[1] - a[1]], spread: 0.5, speed: [6, 16], colors: ['#ffffff', '#bfe8ff'], life: [0.1, 0.3] }); }
+    Sound.thunderclap(i, 1); Cam.addTrauma(0.3); Cam.punchZoom(-0.05); Cam.kickDir(px, 0, pz, 1);
+  },
+  thunderOwed(r) { // the flurry's strikes, landing all at once
+    if (!r.owed) return;
+    for (const [e, dmg] of r.owed) if (e.alive) { e.takeHit({ dmg, dir: [e.x - Player.x, e.z - Player.z], power: 3, kind: 'release', launch: 6 }); const c = e.center; FX.burst(c[0], c[1], c[2], 30, { speed: [4, 14], colors: ['#ffffff', '#bfe8ff', '#ff3a55'], life: [0.2, 0.6] }); }
+    r.owed = null;
+  },
+  updateThunder(dtReal) {
+    const r = this.release, P = Player, J = P.J;
+    r.t += dtReal; P.time += dtReal; P.animate(dtReal);
+    if (r.shot) Cam.cine = { ...r.shot };
+    if (r.phase === 'draw') { // a glint grows where the blade leaves the scabbard
+      const k = r.t / 0.17; FX.blackout(0.3); FX.keyLight(J.haR.x, J.haR.y, J.haR.z, 1 + k * 3, '#fff3c8');
+      FX.quad(T_GLOW, J.haR.x, J.haR.y, J.haR.z, '#ffe7a8', 0.9, 0.2 + k * 0.8);
+      if (r.t >= 0.17) { r.phase = r.god ? 'god' : 'flash'; r.t = 0; FX.screenFlash(0.3, '#ffffff'); }
+      return;
+    }
+    if (r.phase === 'flash') { // instant, then a held beat at the corner so you can see who was cut
+      if (r.hold > 0) { r.hold -= dtReal; FX.blackout(0.2); return; }
+      if (r.seg < r.pts.length - 1) {
+        const i = r.seg++; this.thunderFlash(r, r.pts[i], r.pts[i + 1], i, r.targets[i]);
+        if (r.targets[i]) r.cut.push(r.targets[i]);
+        r.hold = r.pts.length > 3 ? 0.14 : 0.2;
+        return;
+      }
+      r.phase = 'lull'; r.t = 0; return;
+    }
+    if (r.phase === 'god') { // the flurry: every enemy struck ten times, as fast as you can click; slow down and it breaks
+      const live = Enemies.list.filter((e) => e.alive && e.state !== 'spawn' && e.hp > 0);
+      r.gap += dtReal;
+      if (Input.take('attack', 0.15)) { r.queued += 2; r.clicks++; r.gap = 0; }
+      const limit = r.clicks ? THUNDER_MASH_GAP : 1.2; // the first click gets a moment
+      // the meter: a ring on the ground that closes in as the gap grows
+      FX.quad(T_GROUND_RING, P.x, P.y + 0.05, P.z, r.gap > limit * 0.6 ? '#ff5a5a' : '#dff4ff', 0.8, 2.6 * (1 - Math.min(1, r.gap / limit)) + 0.3, { thick: 0.08 });
+      if (r.t - (r.cue || 0) > 0.45) { r.cue = r.t; FX.text(P.x, P.y + 2.4, P.z, 'CLICK', { size: 22, color: '#dff4ff', life: 0.35, pop: 1.6 }); }
+      r.next -= dtReal;
+      while (r.queued > 0 && r.next <= 0 && r.left.size) { // two flashes a click, criss-crossing through whoever still owes strikes
+        r.queued--; r.next += 0.035;
+        const owed = [...r.left.keys()].filter((e) => e.alive), tg = owed.length ? owed[r.done % owed.length] : null;
+        if (!tg) { r.left.clear(); break; }
+        const a = rand(0, TAU), far = 2.2 + rand(0, 1.5), c = [tg.x, tg.z], from = [P.x, P.z], to = [c[0] + Math.sin(a) * far, c[1] + Math.cos(a) * far];
+        this.thunderFlash(r, from, to, r.done, tg, true);
+        r.owed.set(tg, (r.owed.get(tg) || 0) + r.dmg * 0.14); // it lands later, all at once: they haven't noticed yet
+        const n = r.left.get(tg) - 1; if (n <= 0 || !tg.alive) r.left.delete(tg); else r.left.set(tg, n);
+        const cc = tg.center; FX.text(cc[0], cc[1] + 1.3, cc[2], String(10 - Math.max(0, n)), { size: 14 + (10 - n), color: '#dff4ff', life: 0.3, pop: 1.3 });
+        r.done++;
+      }
+      for (const e of [...r.left.keys()]) if (!e.alive) r.left.delete(e);
+      if (!r.left.size || !live.length) { // every one of them, ten times: now up
+        r.phase = 'rise'; r.t = 0; r.gx = P.x; r.gz = P.z; r.gy = P.y; r.shot = null;
+        const al = Enemies.list.filter((e) => e.alive && e.state !== 'spawn'); r.aim = al.length ? [al.reduce((q, e) => q + e.x, 0) / al.length, al.reduce((q, e) => q + e.z, 0) / al.length] : [P.x, P.z];
+        FX.slashLine(P.x, P.y, P.z, P.x, P.y + 24, P.z, { color: [0.8, 1.4, 1.9], width: 0.3, life: 0.9 }); FX.slashLine(P.x, P.y, P.z, P.x, P.y + 24, P.z, { color: [2, 2, 1.9], width: 0.07, life: 0.7 });
+        Sound.thunderclap(0, 1.3); P.anim.play(clip(0.3, [K(0.05, A.ZEN, 'snap'), K(0.3, A.ZEN)]), 1); P.sheathed = true;
+        HUD.notes.push({ text: `STICK · AIM   ${Input.label('attack')} · FALL`, t: 0, color: '#dff4ff' });
+      } else if (r.gap > limit) { // too slow: the body can't keep it up; what you landed lands
+        r.phase = 'broken'; r.t = 0; r.shot = null; Cam.cine = null; this.thunderOwed(r);
+        FX.text(P.x, P.y + 2.4, P.z, 'BROKEN', { size: 26, color: '#ff5a5a', life: 1.2, pop: 1.6 }); Sound.breakCharge(); Cam.addTrauma(0.4);
+        P.anim.play(clip(0.6, [K(0.08, A.STAGGER || A.ZEN, 'snap'), K(0.6, A.STANCE)]), 1); P.sheathed = false;
+        for (let i = 0; i < 20; i++) FX.spark(P.x, P.y + 1, P.z, rand(-4, 4), rand(1, 5), rand(-4, 4), { color: '#dff4ff', life: 0.4 });
+      }
+      return;
+    }
+    if (r.phase === 'broken') { if (r.t >= 0.7) this.endCounter(); return; }
+    if (r.phase === 'rise' || r.phase === 'aim') { // up high; the ground below, a mark you steer; click and the sky falls there
+      const top = r.gy + 24;
+      if (r.phase === 'rise') { P.y = lerp(r.gy, top, Ease.outCubic(Math.min(1, r.t / 0.2))); if (r.t >= 0.2) { r.phase = 'aim'; r.t = 0; } }
+      else P.y = top + Math.sin(r.t * 3) * 0.1;
+      const st = Input.stick(), f = Cam.forward(_v2), rt = Cam.right(_v3);
+      r.aim[0] += (rt.x * st[0] + f.x * st[1]) * 14 * dtReal; r.aim[1] += (rt.z * st[0] + f.z * st[1]) * 14 * dtReal;
+      const gy = this.groundY(r.aim[0], r.aim[1], r.gy), R = 9;
+      FX.quad(T_GROUND_RING, r.aim[0], gy + 0.06, r.aim[1], '#dff4ff', 0.8, R, { thick: 0.07 }); FX.quad(T_GROUND_RING, r.aim[0], gy + 0.06, r.aim[1], '#ffffff', 0.9, 0.8 + 0.3 * Math.sin(r.t * 12), { thick: 0.1 });
+      for (const e of Enemies.list) if (e.alive && Math.hypot(e.x - r.aim[0], e.z - r.aim[1]) < R) FX.quad(T_GROUND_RING, e.x, e.y + 0.05, e.z, '#dff4ff', 0.7, 1, { thick: 0.08 });
+      if (chance(dtReal * 14)) { const a = rand(0, TAU), rr = rand(2, 5); P.bolt(P.x + Math.cos(a) * rr, P.y + rand(-2, 2), P.z + Math.sin(a) * rr, P.x, P.y + 1, P.z, { color: '#dff4ff', width: 0.04, life: 0.15, jag: 0.6 }); }
+      r.shot = { pos: new V3(P.x - Math.sin(P.yaw) * 10, top + 8, P.z - Math.cos(P.yaw) * 10), look: new V3(r.aim[0], gy, r.aim[1]), k: 4, fovAdd: 6 }; // from above and behind: you can see where it will fall
+      if (r.phase === 'aim' && (Input.take('attack', 0.3) || r.t > 3)) { // down
+        r.phase = 'fall'; r.t = 0; r.fx = r.aim[0]; r.fz = r.aim[1]; r.fgy = gy; r.fromX = P.x; r.fromZ = P.z; r.fromY = P.y; this.thunderOwed(r);
+        for (const e of Enemies.list) if (e.alive && e.state !== 'spawn' && Math.hypot(e.x - r.fx, e.z - r.fz) < R) { const c = e.center; P.bolt(c[0] + rand(-2, 2), c[1] + 40, c[2] + rand(-2, 2), c[0], c[1] - 1, c[2], { color: '#ffffff', width: 0.16, life: 0.5, jag: 1.5, n: 9 }); P.bolt(c[0], c[1] + 40, c[2], c[0], c[1] - 1, c[2], { color: '#bfe8ff', width: 0.06, life: 0.7, jag: 2, n: 9 }); FX.glow(c[0], c[1], c[2], 3, '#dff4ff', 0.4); e.takeHit({ dmg: r.dmg, dir: [e.x - r.fx, e.z - r.fz], power: 4, kind: 'release', launch: 12 }); }
+        for (let i = 0; i < 7; i++) { const a = rand(0, TAU), rr = rand(2, R), x = r.fx + Math.cos(a) * rr, z = r.fz + Math.sin(a) * rr, g2 = this.groundY(x, z, r.gy); P.bolt(x, g2 + 40, z, x, g2, z, { color: '#dff4ff', width: 0.1, life: 0.5, jag: 1.5, n: 9 }); P.groundCracks(x, g2, z, 3, 2, { color: '#bfe8ff', width: 0.05, life: 1.4 }); }
+        FX.screenFlash(0.8, '#ffffff'); FX.impactFrame(r.fx, gy + 1, r.fz, { dur: 0.16, mode: 'release', color: '#bfe8ff' }); Sound.thunder({ near: true }); Sound.thunderRoll(1.5); Cam.addTrauma(1.1);
+      }
+      return;
+    }
+    if (r.phase === 'fall') {
+      const k = Ease.inCubic(Math.min(1, r.t / 0.2)); P.x = lerp(r.fromX, r.fx, k); P.z = lerp(r.fromZ, r.fz, k); P.y = lerp(r.fromY, r.fgy, k);
+      if (r.t >= 0.2) { // the landing
+        r.phase = 'sheath'; r.t = 0; r.shot = null; Cam.cine = null; P.anim.play(A.zenSheath, 1);
+        FX.shockwave(P.x, P.y + 0.5, P.z, 2, 1.2); FX.ring(P.x, P.y + 0.05, P.z, 0.5, 14, { color: '#bfe8ff', life: 0.6, thick: 0.12, ground: true });
+        P.groundCracks(P.x, P.y, P.z, 10, 5, { color: '#bfe8ff', width: 0.06, life: 1.6 }); FX.dust(P.x, P.y, P.z, 30, { speed: 9, size: [0.5, 1.2], life: [0.8, 1.6] });
+        Sound.explosion({ far: false }); Sound.thunderclap(0, 1.4); Cam.addTrauma(1);
+      }
+      return;
+    }
+    if (r.phase === 'lull') { // they haven't noticed yet: everything still, the lines hanging
+      FX.blackout(0.2);
+      if (r.t >= 0.3) { r.phase = 'land'; r.t = 0; r.landed = 0; Sound.thunderRoll(Math.min(1.5, 0.6 + r.cut.length * 0.15)); Cam.addTrauma(0.8); if (r.cut.length) { const c = r.cut[0].center; FX.impactFrame(c[0], c[1], c[2], { dur: 0.12, mode: 'color', color: '#bfe8ff' }); } }
+      return;
+    }
+    if (r.phase === 'land') { // now they have
+      while (r.landed < r.cut.length && r.t >= r.landed * 0.05) {
+        const e = r.cut[r.landed++]; if (!e.alive) continue;
+        e.takeHit({ dmg: r.dmg * 0.8, dir: [e.x - r.x0, e.z - r.z0], power: 3, kind: 'release', launch: 7 });
+        const c = e.center; FX.burst(c[0], c[1], c[2], 26, { speed: [4, 14], colors: ['#ffffff', '#bfe8ff', '#ff3a55'], life: [0.2, 0.6] });
+        P.bolt(c[0], c[1] + 2.5, c[2], c[0], c[1] - 0.9, c[2], { color: '#dff4ff', width: 0.06, life: 0.3, jag: 0.4 });
+      }
+      if (r.landed >= r.cut.length && r.t >= 0.25) { r.phase = 'sheath'; r.t = 0; r.shot = null; Cam.cine = null; P.anim.play(A.zenSheath, 1); }
+      return;
+    }
+    if (r.phase === 'sheath') { // the click
+      if (!r.clicked && r.t >= 0.4) { r.clicked = true; P.sheathed = true; const h = J.haR; FX.star(h.x, h.y, h.z, 1.4, { color: [2.4, 2, 1.2], life: 0.35 }); FX.star(h.x, h.y, h.z, 0.6, { color: '#ffffff', life: 0.3, rot: Math.PI / 4 }); Sound.sheathClick(); }
+      if (r.t >= 0.8) this.endCounter();
+    }
   },
 
   // ═════════════════════════════════════════════════════════════════════════

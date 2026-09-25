@@ -249,3 +249,28 @@ Studied as spectrograms and loudness envelopes (0.1–2 s windows); tempo is est
 - **As settled** (LORE 24): the sorrow song covers the walk, the reveal and the auto-parried barrage. Its end at 4:42 is the hard prompt to Counter, and the hold runs for the length of "Absolute Rage".
   - That gives the barrage's parries 3:20–4:25 of heavy accents to land on, and the 4:26 peak.
   - In "Absolute Rage", the cutscene beats map onto the song: the cue and the shaking in 0:00–0:33, the charge and thunder on the beat to 1:28, the black hole at the 1:28 thinning, the build to 2:00, the move in the 2:00.4 silence, and the strike on the 2:01.3 hit.
+
+## Zenitsu's Thunderclap and Flash (Demon Slayer S1 ep 12 and ep 17; the user's clips and stills, 2026-09-25)
+
+Studied as frame sheets (1 fps overviews, and 3–6 fps around the strikes) and loudness envelopes.
+
+- **The pose (the user's stills):** folded almost flat over a deep front knee, the rear leg long behind, head down. The right hand is on the hilt at the left hip, the left thumb on the guard, the blade still in its scabbard laid back along the hip. Asleep, eyes closed. A breath of steam before the move.
+- **Ep 12 (one strike), the rhythm:**
+  - About 2 s on a tight close-up of the hand and guard, a glow flaring where the blade leaves the scabbard: the anticipation has something to look at.
+  - A wide shot, then one white frame.
+  - Dust bursting, lightning crawling along the floor under it.
+  - The enemy, still: it hasn't registered. A shocked face, a cyan flash across the neck, another white frame.
+  - Wide: a dead-straight horizontal line of light from where he was to past the enemy. The head falls, dust rolls out along the line, lightning crawls it for about 1.3 s.
+  - Close on him, low, the blade going home: a gold four-point star at the guard (the click).
+- **Ep 12, the sound:** near silence during the close-up (−25 to −32 dB). The strike jumps about 20 dB (−9 dB), a 0.3 s dip (the lull), then a second, longer roar as the cut lands (−7 dB for 2 s).
+- **Ep 17 (six-fold):**
+  - White ink frames of the face.
+  - Lightning erupting out of the ground around him as he charges.
+  - Each strike a straight line of light, with a four-point star at every corner of the zigzag.
+  - A cut through the air, and a silhouette against the full moon.
+- **What we took** (GDD 6.2):
+  - The Release's gather stance, and Thunderclap's.
+  - The glint and near-silence before; the white beat.
+  - Straight lines with stars at the corners; lightning on the floor and rolling dust.
+  - The lull, then the roar; the click and gold star.
+  - For the god variant (the user's idea of Zenitsu going up and down with lightning), the moon silhouette.

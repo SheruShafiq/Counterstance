@@ -236,8 +236,11 @@ class Figure {
       const edge = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0025, len * 0.92, 4), this.edgeMat); edge.position.y = len * 0.46;
       const tsuba = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.012, 12), hiltMat);
       const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.02, build.hilt, 6), hiltMat); hilt.position.y = -build.hilt / 2;
-      bg.add(bm, edge, tsuba, hilt); g.add(bg);
-      this.weaponParts.push({ g: bg, key });
+      // the scabbard (saya): shown when the entity is sheathed (the iai stances, the sheath click)
+      const saya = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.026, len + 0.04, 8), new THREE.MeshBasicMaterial({ color: '#15101a' })); saya.position.y = (len + 0.04) / 2; saya.scale.z = 0.62; saya.visible = false;
+      const kojiri = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.031, 0.05, 8), new THREE.MeshBasicMaterial({ color: '#c8a050' })); kojiri.position.y = len + 0.02; kojiri.visible = false; // the gold end cap
+      bg.add(bm, edge, tsuba, hilt, saya, kojiri); g.add(bg);
+      this.weaponParts.push({ g: bg, key, saya, kojiri, bm, edge });
     };
     if (weapon === 'katana') addBlade(build.blade, 'R');
     if (weapon === 'twin') { addBlade(build.blade, 'R'); addBlade(build.blade * 0.72, 'L'); }
@@ -306,6 +309,7 @@ class Figure {
       // edge faces away from the body a little: roll around the blade
       w.g.rotateY((ent.anim.pose.bR || 0) + Math.PI / 2);
       w.g.scale.setScalar(s);
+      if (w.saya) { const sh = w.key === 'R' && ent.sheathed; w.saya.visible = w.kojiri.visible = !!sh; w.bm.visible = w.edge.visible = !sh; }
     }
     // accessories
     const hq = new THREE.Quaternion().setFromUnitVectors(_up, J.torsoUp);

@@ -388,7 +388,7 @@ const Cam = {
     const shakeK = Settings.get('shake');
     this.dist = damp(this.dist, this.distTarget, 3, dt);
     // the Star's blade of light: the view widens and rises with it (the whole camera moves up; it never tilts)
-    const sc = P.starCam && ((P.state === 'gather' && P.gatherForm === 'star') || (Game.release && (Game.release.form === 'star' || Game.release.form === 'kagura'))) ? P.starCam : null;
+    const sc = P.starCam && ((P.state === 'gather' && P.gatherForm === 'star') || (Game.release && (Game.release.form === 'star' || Game.release.form === 'kagura' || Game.release.form === 'thunder'))) ? P.starCam : null;
     this.fovX = damp(this.fovX, sc ? sc.fov : 0, sc && sc.fast ? 14 : 3, dt); this.lift = damp(this.lift, sc ? sc.lift : 0, 3, dt);
     const cam = R.camera;
     if (this.cine) {

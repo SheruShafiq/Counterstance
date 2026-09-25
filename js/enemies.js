@@ -77,12 +77,17 @@ class Enemy {
     solveRig(this, this.J);
   }
   get center() { return [this.x, this.y + 1.1 * this.scale, this.z]; }
+  // who this one is going for: the nearer hero (co-op, net.js); alone, always the player
+  get P() { return this.tgt && Net.connected ? this.tgt : Player; }
+  strikeTo(s) { return this.P === Partner ? Net.strikeRemote(this, s) : Combat.strike(s); }
   get pan() { return panOf(this.x, this.z); }
   freezeFor(t) { this.frozenT = Math.max(this.frozenT, t); }
   distTo(P) { return Math.hypot(P.x - this.x, P.z - this.z); }
 
   update(dt) {
     if (!this.alive) return;
+    if (this.remote) return Net.drive(this, dt); // a puppet of the host's enemy (co-op guest)
+    if ((this.tgtT = (this.tgtT || 0) - dt) <= 0 && this.state !== 'attack') { this.tgtT = 0.4; this.tgt = Net.nearestHero(this); }
     this.time += dt; this.stateT += dt;
     this.glintT = Math.max(0, this.glintT - dt); this.hitFlash = Math.max(0, this.hitFlash - dt * 5); this.shownHpT = Math.max(0, this.shownHpT - dt);
     if (this.frozenT > 0) { this.frozenT -= dt; this.animate(0); return; }
@@ -92,7 +97,7 @@ class Enemy {
       case 'spawn': this.stateSpawn(dt); break;
       case 'idle': this.think(dt); break;
       case 'attack': this.runAttack(dt); break;
-      case 'stagger': case 'hitstun': this.brake(dt, 16); if (this.stateT > this.stunDur) this.toIdle(); break;
+      case 'stagger': case 'hitstun': this.brake(dt, 16); if (this.stateT > this.stunDur && (this.onGround || this.cfg.fly)) this.toIdle(); break; // launched: helpless until they land
       case 'broken':
         this.brake(dt, 20);
         if (chance(dt * 6)) FX.star(this.x + rand(-0.3, 0.3), this.y + 2.2 * this.scale, this.z + rand(-0.3, 0.3), 0.3, { color: this.cfg.rim, life: 0.4 });
@@ -116,7 +121,7 @@ class Enemy {
     }
     this.vy = Math.max(-32, this.vy - 30 * dt);
     // never lunge through the player
-    const P = Player, gap = 0.95 * this.scale, pdx = P.x - this.x, pdz = P.z - this.z, pd = Math.hypot(pdx, pdz);
+    const P = this.P, gap = 0.95 * this.scale, pdx = P.x - this.x, pdz = P.z - this.z, pd = Math.hypot(pdx, pdz);
     if (pd < gap + 0.8 && Math.abs(P.y - this.y) < 1.5 && P.state !== 'dead') {
       const vn = (this.vx * pdx + this.vz * pdz) / (pd || 1);
       if (vn > 0) { const allow = Math.max(0, (pd - gap) / dt); if (vn > allow) { const k = (vn - allow) / (pd || 1); this.vx -= pdx * k; this.vz -= pdz * k; } }
@@ -152,7 +157,7 @@ class Enemy {
 
   // ── AI ─────────────────────────────────────────────────────────────────────
   think(dt) {
-    const P = Player;
+    const P = this.P;
     if (P.state === 'dead') { this.brake(dt, 10); Combat.releaseToken(this); return; }
     const d = this.distTo(P), dy = P.y - this.y;
     this.face(P.x, P.z, 8, dt);
@@ -239,7 +244,7 @@ class Enemy {
     const at = this.atk;
     if (!at) { this.toIdle(); return; }
     if (at.custom) return at.custom(dt);
-    const def = at.def, P = Player;
+    const def = at.def, P = this.P;
     at.t += dt;
     const first = def.hits[0], lead = first.weight === 'heavy' ? GLINT_LEAD_HEAVY : GLINT_LEAD;
     if (!at.locked) this.face(P.x, P.z, 12, dt);
@@ -277,7 +282,7 @@ class Enemy {
     return (dx * Math.sin(this.yaw) + dz * Math.cos(this.yaw)) / d > Math.cos(d2r(half));
   }
   resolveHit(h, idx, at) {
-    const P = Player;
+    const P = this.P;
     if (h.wave) this.pendingWave = { x: this.x + Math.sin(this.yaw) * 2.2 * this.scale, z: this.z + Math.cos(this.yaw) * 2.2 * this.scale, y: this.y };
     const under = P.state === 'slide' && (h.yOff || 0) >= 0.3 && h.weight !== 'heavy'; // a high cut passes over a slide
     if (under && this.inArc(P, h.range, h.half)) FX.text(P.x, P.y + 1.4, P.z, 'UNDER', { size: 16, color: '#cfefff', life: 0.6, pop: 1.3 });
@@ -287,7 +292,7 @@ class Enemy {
       return;
     }
     const dx = this.x - P.x, dz = this.z - P.z, L = Math.hypot(dx, dz) || 1;
-    Combat.strike({
+    this.strikeTo({
       src: this, kind: 'melee', weight: h.weight, dmg: h.dmg,
       x: P.x + dx / L * 0.5, y: P.y + 1.2 + (h.yOff || 0), z: P.z + dz / L * 0.5,
       fx: this.x, fy: this.y + 1.2 * this.scale, fz: this.z,
@@ -362,6 +367,7 @@ class Enemy {
   }
   takeHit(h) {
     if (!this.alive || (this.state === 'spawn' && this.spawnMode === 'fade')) return;
+    if (this.remote) { Net.forwardHit(this, h); this.hitFlash = 1; this.shownHpT = 2.5; return; } // the host decides what it does
     const broken = this.state === 'broken';
     this.hp -= h.dmg * (broken ? 2 : 1); this.hitFlash = 1; this.shownHpT = 2.5;
     const [dx, dz] = h.dir || [0, 1]; const L = Math.hypot(dx, dz) || 1;
@@ -386,6 +392,7 @@ class Enemy {
     Combat.releaseToken(this); Combat.stats.kills++;
     const [cx, cy, cz] = this.center;
     const [dx, dz] = h.dir || [0, 1]; const L = Math.hypot(dx, dz) || 1;
+    if (Net.host_ && this.netId) Net.send('ev', { t: 'die', id: this.netId, dir: [dx / L, dz / L] });
     FX.ink(cx, cy, cz, 30, { dir: [dx / L, 0.4, dz / L], spread: 1.6, speed: [3, 10], size: [0.03, 0.1] });
     FX.glow(cx, cy, cz, 1.6, this.cfg.rim, 0.25);
     Sound.enemyDeath({ pan: this.pan });
@@ -397,7 +404,7 @@ class Enemy {
 
   // ── gunner ─────────────────────────────────────────────────────────────────
   thinkGunner(dt, d, dy) {
-    const P = Player, sp = this.cfg.speed;
+    const P = this.P, sp = this.cfg.speed;
     const los = World.losClear(this.x, this.y + 1.5, this.z, P.x, P.y + 1.2, P.z);
     const desired = 11 + (this.seed % 1) * 4;
     let tx = 0, tz = 0;
@@ -413,7 +420,7 @@ class Enemy {
       if (wantBarrage) this.startVolley(); else this.startShot();
     }
   }
-  aimDir(from) { const P = Player; const dx = P.x - from[0], dy = P.y + 1.2 - from[1], dz = P.z - from[2], L = Math.hypot(dx, dy, dz) || 1; return [dx / L, dy / L, dz / L]; }
+  aimDir(from) { const P = this.P; const dx = P.x - from[0], dy = P.y + 1.2 - from[1], dz = P.z - from[2], L = Math.hypot(dx, dy, dz) || 1; return [dx / L, dy / L, dz / L]; }
   muzzle() { return [this.J.tip.x, this.J.tip.y, this.J.tip.z]; }
   startShot() {
     this.state = 'attack'; this.stateT = 0; this.attackCount++;
@@ -421,7 +428,7 @@ class Enemy {
     const at = { t: 0, fired: false, aim: null };
     at.custom = (dt) => {
       at.t += dt; this.brake(dt, 20);
-      if (at.t < 0.55) { this.face(Player.x, Player.z, 14, dt); at.aim = this.aimDir(this.muzzle()); this.aiming = at; }
+      if (at.t < 0.55) { this.face(this.P.x, this.P.z, 14, dt); at.aim = this.aimDir(this.muzzle()); this.aiming = at; }
       if (at.t >= 0.55 && !at.glinted) { at.glinted = true; this.glint(false, 0.8); }
       if (at.t >= 0.82 && !at.fired) {
         at.fired = true; this.aiming = null;
@@ -445,7 +452,7 @@ class Enemy {
     const at = { t: 0, shots: 0, glinted: false };
     at.custom = (dt) => {
       at.t += dt; this.brake(dt, 30);
-      if (at.t < CH - 0.1) this.face(Player.x, Player.z, 14, dt);
+      if (at.t < CH - 0.1) this.face(this.P.x, this.P.z, 14, dt);
       this.volleyCharge = clamp01(at.t / CH);
       if (at.t >= CH - GLINT_LEAD * 0.9 && !at.glinted) { at.glinted = true; this.glint(false, 1); }
       while (at.shots < n && at.t >= CH + at.shots * IV) {
@@ -464,7 +471,7 @@ class Enemy {
 
   // ── dancer ─────────────────────────────────────────────────────────────────
   startHundred(count) {
-    const P = Player;
+    const P = this.P;
     const n = count || (Game.wave >= 9 ? 16 : Game.wave >= 7 ? 14 : 12);
     // blink to the player's side — sometimes behind them
     const a = P.yaw + (chance(0.45) ? Math.PI : (chance(0.5) ? 1 : -1) * Math.PI / 2) + rand(-0.3, 0.3);
@@ -484,7 +491,7 @@ class Enemy {
     const at = { t: 0 }, HIT = 0.72;
     at.custom = (dt) => {
       at.t += dt; this.brake(dt, 20);
-      const P = Player;
+      const P = this.P;
       if (at.t < HIT - GLINT_LEAD) this.face(P.x, P.z, 12, dt);
       if (at.t >= HIT - GLINT_LEAD && !at.glinted) { at.glinted = true; this.glint(heavy, 1); const d = this.distTo(P) + 2; at.tx = this.x + Math.sin(this.yaw) * d; at.tz = this.z + Math.cos(this.yaw) * d; }
       if (at.t >= HIT - 0.06 && !at.dashed) {
@@ -496,7 +503,7 @@ class Enemy {
         this.anim.play(E_CLIPS.D[0], 1);
         if (segDist2D(at.x0, at.z0, this.x, this.z, P.x, P.z) < 1 && Math.abs(P.y - this.y) < 1.6) {
           this.yaw = Math.atan2(P.x - this.x, P.z - this.z);
-          Combat.strike({ src: this, kind: 'melee', weight: heavy ? 'heavy' : 'medium', dmg: heavy ? 22 : 14, x: P.x, y: P.y + 1.2, z: P.z, fx: at.x0, fy: this.y + 1.2, fz: at.z0, onParry: (info) => this.onParried(info, {}) });
+          this.strikeTo({ src: this, kind: 'melee', weight: heavy ? 'heavy' : 'medium', dmg: heavy ? 22 : 14, x: P.x, y: P.y + 1.2, z: P.z, fx: at.x0, fy: this.y + 1.2, fz: at.z0, onParry: (info) => this.onParried(info, {}) });
         }
       }
       if (at.t >= 1.3 && this.state === 'attack') this.endAttack();
@@ -506,7 +513,7 @@ class Enemy {
 
   // ── caster ─────────────────────────────────────────────────────────────────
   thinkCaster(dt, d) {
-    const P = Player, sp = this.cfg.speed, desired = 10 + (this.seed % 1) * 3;
+    const P = this.P, sp = this.cfg.speed, desired = 10 + (this.seed % 1) * 3;
     const ux = (P.x - this.x) / (d || 1), uz = (P.z - this.z) / (d || 1);
     let tx = -uz * this.side * 0.5, tz = ux * this.side * 0.5;
     if (d < desired - 2) { tx -= ux; tz -= uz; } else if (d > desired + 3) { tx += ux; tz += uz; }
@@ -522,7 +529,7 @@ class Enemy {
     const n = 3, barrage = Combat.newBarrage(this, n, 'ranged');
     const at = { t: 0, thrown: 0 };
     at.custom = (dt) => {
-      at.t += dt; this.brake(dt, 10); this.face(Player.x, Player.z, 10, dt);
+      at.t += dt; this.brake(dt, 10); this.face(this.P.x, this.P.z, 10, dt);
       this.castGlow = clamp01(at.t / 0.8);
       if (at.t >= 0.8 - GLINT_LEAD && !at.glinted) { at.glinted = true; this.glint(false, 1); }
       while (at.thrown < n && at.t >= 0.8 + at.thrown * 0.32) {
@@ -548,7 +555,7 @@ class Enemy {
     at.custom = (dt) => {
       at.t += dt; this.brake(dt, 10);
       const h = this.hands();
-      if (at.t < CH - 0.35) { this.face(Player.x, Player.z, 10, dt); at.dir = this.aimDir(h); }
+      if (at.t < CH - 0.35) { this.face(this.P.x, this.P.z, 10, dt); at.dir = this.aimDir(h); }
       this.beamAim = at.t < CH ? { p: h, dir: at.dir, charge: at.t / CH } : null;
       if (at.t >= CH - GLINT_LEAD && !at.glinted) { at.glinted = true; this.glint(false, 1); }
       if (at.t >= CH && !at.beam) { at.beam = Threats.beam(this, h, at.dir, DUR, TICK, barrage); Sound.beamFire({ pan: this.pan, dur: DUR }); }
@@ -561,7 +568,7 @@ class Enemy {
 
   // ── animation & rendering ─────────────────────────────────────────────────
   animate(dt) {
-    this.anim.update(dt, this);
+    if (!this.remote) this.anim.update(dt, this); // a puppet's pose comes from the host
     solveRig(this, this.J);
     if (this.rope) {
       const J = this.J, at = this.cfg.rope.at === 'head' ? J.head : J.hip;
@@ -609,7 +616,11 @@ function weighted(opts) {
 const Enemies = {
   list: [], corpses: [],
   reset() { for (const e of this.list) e.dispose(); for (const c of this.corpses) c.dispose(); this.list.length = 0; this.corpses.length = 0; },
-  spawn(type, x, z, opts) { const e = new Enemy(type, x, z, opts); this.list.push(e); return e; },
+  spawn(type, x, z, opts) {
+    const e = new Enemy(type, x, z, opts);
+    if (Net.guest_ && !(opts && opts.remote)) { e.alive = false; e.dispose(); return e; } // co-op: the host's enemies are the only enemies
+    e.netId = Net.nextId++; this.list.push(e); return e;
+  },
   update(dt) {
     for (const e of this.list) e.update(dt);
     this.list = this.list.filter((e) => e.alive);

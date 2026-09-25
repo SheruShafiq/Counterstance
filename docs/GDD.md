@@ -179,6 +179,7 @@ NieR-style: a variable-height jump, then a flip double jump, keeping horizontal 
   - **Hold C** (still held from the dive, or pressed again) to charge the second wave. The deathly growl rises, energy streams into the blade, it glows brighter, and each of 6 levels cracks the ground wider.
   - **Let go:** the blade is dug in deeper, and the wave erupts as big as the charge (ink from level 2).
   - **Either way,** a slow, stylish pull-out follows: the head lifts, the blade drags up out of the ground in sparks, a flick, stance. Jump, run or dash can still cut it short after a moment.
+- **The second wave costs** (the user, 2026-09-25: "waaay too visually impactful for requiring essentially nothing"): it can only be charged with **10+ Weight** (`DIVE_WAVE_COST`), and letting it go **spends all the Weight you hold**. Each Weight past 10 adds a little size. Without enough, holding C shows "WAVE · 10 WEIGHT" and the blade is simply pulled out.
 - **Hold C in the air to dive.** **Tap C in the air** and you land already sliding, as in Apex (toggle crouch): it stays armed however long the fall is; tap again to disarm. Sliding off an edge keeps it armed too.
 
 ### 1.7 Dash · SETTLED
@@ -237,6 +238,21 @@ Inspired by Cloud in FF7 Rebirth (see RESEARCH.md): the same button does differe
 - **Attacking right after a dash** is a **dash-slash**. SETTLED
 - **Holding attack mid-combo** gives a different result from **holding it from the start**.
 - **With a soft or hard lock,** a basic attack lunges to the target (Cloud's gap-closer).
+- **As built, pass 1** (2026-09-25; no clips this time, so it's built from the user's taste: stylised Demon Slayer sword work, readable speed, a weighty conclusion, a unique sound per action, ink only on weighty moments):
+
+  | Cut | Shape | Hit | Sound |
+  |---|---|---|---|
+  | **1 Draw** | Horizontal, right to left | 12, a 0.045 s hit-stop | A falling tear |
+  | **2 Return** | A rising backhand, left-low to right-high | 12, 0.05 s | A rising tear |
+  | **3 Thrust** | Chambered at the hip, then the full extension, the other arm flung back. Long and narrow (3.5 m, 24°): it pierces a line | 15, 0.06 s | A hiss and a snap |
+  | **4 Wheel** | Wound up, the arm flung out, the whole body turns once. Hits all round | 14, 0.05 s | A whirl (a comb sweep) |
+  | **5 Fall** (finisher) | A crouch, a hop with the blade raised back over the head, then down into the ground ahead | 30, 0.1 s, launches a little. **The ink frame**, a zoom blur, the ground cracks and dust (`groundSlam`) | A heavy drop, then the slam (a cut of silence, a drop-boom, grit) |
+
+  - **Every hit reads along the blade's real motion:** the cut mark (white, with a red line under it), the spray, the camera's kick and a slight lean of the frame all follow the direction the tip was travelling. The hero squashes on each swing and each hit. From the fourth hit of a chain, the count shows over the enemy (gold from 8).
+  - **The air string:** two cuts (a horizontal, then a rising backhand), each lifting the hero a little so the string can finish in the air. Then the **plummet**: a hitch at the top, straight down cutting whatever is under you, and the ground pops everyone within 3.2 m up (an ink frame). Air hits on an airborne enemy hold both of you up: a juggle.
+  - **Out of a dash** (during it, or within 0.18 s after): the **dash-slash**. The dash carries on through them (16, afterimages).
+  - **Out of a sprint:** the **sprint lunge**, a flying thrust at the sprint's speed or 15 m/s, whichever is more. It pierces (18, afterimages, dust).
+  - **Out of a slide:** the slide cut, as before (it launches).
 
 ### 3.2 The charged attack · SETTLED
 Hold attack to charge. Each level is a different move:
@@ -245,6 +261,15 @@ Hold attack to charge. Each level is a different move:
 - **Level 3: a beam fired from the blade.**
 - **The beam's follow-up:** if the beam hits, another attack input takes you behind the enemy so fast it's almost a teleport (but it isn't one). If the beam left them low enough, you get a quick finisher; otherwise you launch them into the air. SETTLED
 - **Beyond:** no ceiling is the rule; later levels are OPEN.
+- **As built** (2026-09-25; the user: "I can't play around much without launchers and charge attack loop working in"):
+  - **Holding attack:** held from the first cut, it's the charge (0.3 s, then levels at 0.25, 0.65 and 1.15 s). Held on a later cut of the string (0.2 s), it's the **rising cut**: a quick launcher (14 damage, launch 15), no charge needed.
+  - **Level 1:** the pass-through cut, as before.
+  - **Level 2:** the **heavy launcher** (30 damage, launch 16.5, an ink frame).
+  - **Level 3:** the **beam**, a gold crescent off the blade (48 m/s, about 24 m, 45 damage, it pierces). If it finds someone, **BLINK** shows over them. A press within 0.9 s puts you behind them in 0.08 s (not a teleport, nearly). Under 35% health: a finisher, one cut, and they find out after (an ink frame). Otherwise: the heavy launcher.
+  - **Follow:** any launcher that lands opens a 0.7 s window (**FOLLOW** shows over them). A press takes you up after them in 0.16 s with afterimages, and the first air cut comes with you.
+  - **The juggle:** launched enemies stay helpless until they land. Air cuts on them hold both of you up, and each air cut lifts you a little.
+  - **The drag-slam:** in a juggle (1.2–1.4 s after an air hit or a follow), **C** grabs whoever is up there with you and drives them into the ground (DOWN). A slam (an ink frame): 40 to them and a bounce, 15 and a pop-up to anyone within 3.8 m. Without anyone to grab, it's still a plummet-slam.
+  - Measured: two cuts, a hold (rising cut, the enemy 3.8 m up), follow, two air cuts, drag-slam: 106 damage. Charge 2: launcher, follow. Charge 3: beam, blink, launcher (4 m up); on a low-health enemy, blink and finisher.
 
 ### 3.2b Just-time continuations · SETTLED (details OPEN)
 After an attack lands, pressing the right input at exactly the right moment chains into another attack. It's a timing read on offence, the same skill as the parry. This echoes Ashina's "Flash Counter" idea (a chain of up to six just-timed chases). Which attacks chain, into what, and how the timing is shown are OPEN.
@@ -348,7 +373,7 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
 | **Lightning** | Blade raised to take it | A **pale-blue colour frame**; the bolt crawls down the blade and body (the Fate veins), grounds out in cracks; veins keep crawling for a second | Thunder and buzz |
 | **Ground wave** | Driven down into the ground | Cracks and shards | A drop and a crack |
 
-- **A parry never costs the attacker health** (the user, 2026-09-25: "why are enemies taking damage while I'm auto parrying them?"). It costs them posture (staggers, posture breaks) and gives you Weight. Damage comes from attacks, Counters and returned projectiles. Removed, all prototype carry-overs that were never designed: the recoil chip (`3 + 3×tier` per parry), the beam owner's chip, and the streak "perks" (from tier 3 every parry burst outward for `8 + 3×tier` damage; from tier 5 it also threw a crescent at the attacker). The burst's ring stays as a flourish. **Still open:** knocked-back bullets and fireballs still hit whoever they reach (a gunner can die of its own rounds). Asked the user.
+- **A parry never costs the attacker health** (the user, 2026-09-25: "why are enemies taking damage while I'm auto parrying them?"). It costs them posture (staggers, posture breaks) and gives you Weight. Damage comes from attacks, Counters and returned projectiles. Removed, all prototype carry-overs that were never designed: the recoil chip (`3 + 3×tier` per parry), the beam owner's chip, and the streak "perks" (from tier 3 every parry burst outward for `8 + 3×tier` damage; from tier 5 it also threw a crescent at the attacker). The burst's ring stays as a flourish. Knocked-back bullets and fireballs still hit whoever they reach, by the user's call (below).
 
 ### 6.2 The Counter · SETTLED
 - Its own button. Hold to charge, **with no limit on how long**.
@@ -363,8 +388,9 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
 
   | Counter | Weight | What charging does | What the gather shows |
   |---|---|---|---|
-  | **Release** | 6+ | Reach from about 14 m to about 20 m and more; damage grows | A dome of gold rings at the exact reach; the blade gets brighter with every level |
+  | **Release** | 6+ | Reach from about 14 m to about 20 m and more; damage grows | Zenitsu's crouch (the user's pick): folded low over the front knee, the hand on the hilt at the left hip, a breath of steam. A dome of gold rings at the exact reach; the blade brighter with every level |
   | **Flame Dance** (the Hinokami approach) | 12+ | Cuts `4 + 2×level` and targets `2 + level`, nearest first **at any distance** (6 cuts on 3 targets at level 1, 12 on 5 at level 4) | A pulsing crimson ring under every enemy it will hit; the blade on fire |
+  | **Thunderclap and Flash** (Zenitsu; added 2026-09-25) | 16+ | One strike, **plus one per spare Weight** (16 → 1, 21 → six-fold; 22 is the Star). Damage grows with the charge. **Charge to level 10: the god-like variant** (everyone, then into the sky and down with the lightning) | The same crouch, lower still, the guard glinting a hair out; lightning answering out of the ground around the hero, more with every level; the path ahead drawn on the ground with a star at every corner and "×n" (or GOD). It goes where you look |
   | **The Star** (Saber's Excalibur, played) | 22+ | The blade of light grows for as long as you hold: out of the steel to 12 m in a quarter second, then `12 + 24u + 5u²` m (u = seconds after that), up to 260 m; width 1.2 → 7 m; louder | The hero raises the blade overhead and it *is* the indicator: it grows in front of you. Its reach lies on the ground ahead, with a marker where the tip will land |
 
   - **Flame Dance, played: you make every cut** (rebuilt 2026-09-25; the user chose this over an automatic dance):
@@ -372,6 +398,31 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
     - **Every attack press is one cut.** The hero visibly dashes to the next marked enemy and through it, 0.07–0.2 s by distance, with afterimages and the blade drawing a ribbon of fire that hangs in the air. The stick picks which enemy; with no stick, it's the least-cut nearest. The hit is real and lands now: 30% of the Counter's damage (one cut fells a ronin, a brute takes two), a hit-stop (0.055 s, 0.1 s on a kill), a spray of fire, an arc of fire through them, and a cut count. A red colour frame on the first cut and on every kill only.
     - **It ends when** the cuts run out, everyone marked is down, or you stop pressing (0.9 s; 2.5 s before the first cut).
     - **The dragon:** the ribbon catches from tail to head in a 0.2 s breath of silence (the glow crossing it is what to watch). Then a living dragon (a head with jaws and horns, and a body that tapers into a whip) flies the path you danced, burning everything within 2.6 m of its head for the full Counter damage. It leaves the path on fire, then rears up and bursts. The camera glides out to the side of the whole path for it (no cuts) and glides home after.
+- **Thunderclap and Flash, as played** (reworked 2026-09-25). The user: the Zenitsu clips are "a point of reference", not a script (the moon shot went). "Too fast to tell what just happened": the action must stay clear while the speed is *perceived*. And level 10 must be player-driven, like the Star.
+  - Let go: a 0.17 s near-silence while a glint grows where the blade leaves the scabbard, then a short white beat.
+  - **Speed you can read:**
+    - Every flash is instant: one frame, an afterimage left where the hero was, the dust erupting a beat after.
+    - The hero then **holds 0.14–0.2 s at the corner** in the drawn cut (alternating fore- and backhand), the enemy just struck flashing.
+    - A side shot glides out to keep the whole path in frame.
+    - The lines of light (a star at each corner) and the lightning on the floor stay.
+  - A 0.3 s lull where they haven't noticed; the cuts land 0.05 s apart with a roar; the blade goes home with a click and a gold star. About 2 s for three strikes.
+  - **Level 10, the flurry** (the user, 2026-09-25: the click-per-flash version "feels like dragon dance again"):
+    - Reaching level 10 while gathering flashes **RAPID CLICK**.
+    - Let go and **every enemy is struck ten times**, driven by your clicks: each click fires two flashes, 0.035 s apart. They criss-cross through whoever still owes strikes and pile up into a web of light, with a count on each.
+    - A ring on the ground closes in (red when close) as the gap since your last click grows. **Over 0.34 s between clicks** (1.2 s before the first) **and it breaks**: BROKEN, a stumble, and only what you landed counts.
+    - The flashes' damage (14% of the Counter's each) is held until the end, when it lands all at once: they haven't noticed yet.
+    - Finish them all and you rise 24 m, steer a 9 m ring on the ground with the stick, and click to bring the sky down there (bolts on everyone inside, the held damage, the landing). It never waits more than 3 s.
+    - Measured: 5 enemies, a click every 0.14 s: 50 flashes, 25 clicks, 5.4 s in all.
+- **The scabbard:** the katana has a saya (dark lacquer, a gold end cap), shown while sheathed: the iai stances, and after the sheath click.
+- **Every Counter gathers in its own stance** (the user: "I don't know why we are reusing the same one"; first pass "still need work"):
+  - **Release:** Zenitsu's lunge, torso level over a bent front knee, rear leg long and straight, both hands at the hilt at the left hip, the scabbard angled up behind.
+  - **Thunderclap:** the same, deeper.
+  - **Flame Dance:** coiled low and turned away, the burning blade held low behind with its tip back, one big sweep loaded.
+  - **The Star:** Saber's raise.
+- **The Flame Dance's ending** (the user: the dragon "isn't a very satisfying conclusion considering how satisfying the clicks before that are ... tier one and Star have such a satisfying ending"):
+  - After flying your path, the dragon rears up over the enemies and hangs a breath: silence, the head blazing.
+  - Then it dives and crashes into the middle of them: a pillar of fire, a red colour frame, shock rings, cracks, smoke and embers, and a drop-boom with a held sub (`dragonCrash`). Everyone within `7 + 0.25×Weight` m takes the full Counter damage and is launched.
+  - Then the sheath click.
 - **Returned shots do damage; blades don't** (the user, 2026-09-25). Bullets and fireballs knocked back by a parry are the enemy's own attack coming back, and they hurt whoever they reach. A parried blade never costs the attacker health.
   - **The Star, played, not watched** (rebuilt 2026-09-25 after the user's test: "all actions are player driven"):
     - **Hold:** a red command frame, the hero faces where the camera looks and raises the blade overhead in both hands, feet planted wide (Saber's stance). At 0.35 s the light catches and shoots out of the steel; from then on it grows, widens and brightens for as long as you hold. Motes rise off the ground and stream into it, light races up it, every level cracks the ground under the hero. **You steer it while it charges:** the mouse turns the aim (the side shot swings round with it) and so do A/D, at about 100° a second. The camera comes home behind wherever you aimed.
@@ -496,89 +547,19 @@ The lore session is running in `LORE.md`: its constraints, the starting pitches,
 
 ## 14. Co-op
 
-- **Two players, online only.** There's no split screen, at least for now. SETTLED
-- **Timing:** co-op comes much later, once the single-player basics are done. SETTLED
-- **Kept:**
-  - cover (parry a blow aimed at your partner);
-  - your Wall protects your partner;
-  - Counters merge, with co-op-only tiers;
-  - relay;
-  - **the downed state:** a downed player gets back up only when their partner uses the **revive ability** (around 12 parries). This replaces the earlier "parry from your knees" idea;
-  - both down means a retry.
-- **No time effects in co-op,** with co-op alternatives (18.2). SETTLED
-- **Join and leave** at any time. The players push each other softly.
-- **A merged camera** maybe for cinematics.
-- **HUD:** a small view of your partner's status.
-
----
-
-## 15. Solo: the AI partner · SETTLED
-
-- The second hero is **always present**, controlled by an AI.
-- **You can take control of either hero at any time,** FF7 Remake-style. Control passes over mid-action, with no tag attack and no cooldown: you pick up exactly where the AI was.
-- The AI does **basic attacks and blocks every blow** (it never parries, and never uses abilities or Counters). It can still be knocked down and killed: chip damage, guard breaks and unblockables get through. A downed AI partner needs the revive ability. When the hero you control goes down, control switches to the other hero: both are equally main characters. SETTLED
-- **Heroes:** the same moveset, but **one is ranged-focused and one is a close-quarters melee machine.**
-
----
-
-## 16. Art direction · SETTLED
-- **Characters:** the current style: silhouettes with rim light, no faces. Simplicity that looks good.
-- **Levels:** Sifu's lighting language, with a palette per level.
-- **Player colours and hero designs:** LORE.
-
-## 17. Animation · SETTLED
-- **Keep the current workflow:** procedural animation authored as code. No Cascadeur.
-- **Pending feedback:** more varied deflects, and heavy parries that look heavy.
-
-## 18. Effects
-
-### 18.1 Principles · SETTLED
-- Everything scales procedurally with commitment (pillar 3).
-- The strobing lights-out barrage stays as it is.
-
-### 18.2 Co-op alternatives to time effects · PROPOSED (see RESEARCH.md)
-- **Local hit-stop:** only the two bodies in the exchange freeze for a few frames. The world and your partner keep running (the Monster Hunter-style approach).
-- Punch-in camera, a directional shake, chromatic aberration, speed lines, an audio duck plus a bass hit, and a stronger lights-out. Together these carry the weight a global freeze would.
-- **"Slow motion" becomes a visual:** motion trails, afterimages and smeared frames on the slowed character, while the clock runs normally.
-
-## 19. Audio and music · SETTLED
-- **All sound effects synthesized. No voice acting.**
-- **Music:** made in-house, with remixes or tracks inspired by references the user will provide.
-- **Dynamic music:** the club level's music syncs to the fighting.
-
-## 20. HUD, UI and menus
-- **HUD:** health, streak, stored parries, ability gauge, target posture, a small partner view, and damage numbers. SETTLED for now.
-
-### 20.1 Showing an endless count · SETTLED
-1. **The number itself is the hero:** big numerals that get heavier (weight, size, glow) as they grow. Never a bar, because a bar promises a maximum.
-2. **A ring that fills and laps:** one lap for every 6 parries (the Counter minimum). Each full lap leaves a stacked band in a new colour, so the count visibly piles up without a cap. Past about ten bands, the stack compresses into a band marked ×10.
-3. **It shows on the body:** the **sword glows** and the aura grows brighter with the count, so you can read it without the HUD.
-
-SETTLED: all three together.
-- **Title screen:** minimal, like Sifu's. SETTLED, not built.
-- **Pause menu:** resume, restart room, options, quit. SETTLED
-- **A separate tutorial mode.** SETTLED
-
-## 21. Difficulty and options · SETTLED
-- **One difficulty,** plus the one-hit-death option.
-- **No assist mode and no colour-blind options yet.**
-- **The strobe stays** as it is.
-- **Options for shake and effects,** which can go down to calm or up to crazy.
-- A one-line photosensitivity notice at first boot. It isn't a setting. SETTLED
-
-## 22. Platforms and tech
-- **Web tech** (Three.js, WebAudio). SETTLED
-- **A custom ultra-light wrapper, purpose-built for high-fidelity web games** (controller drivers and input handling done properly, which general-purpose wrappers don't do well), so the game launches like a native app on every platform. SETTLED as a goal; how to build it is later.
-- **Stay on JavaScript and the web:** LLM-driven development does its best work there. SETTLED
-- **Performance target:** at least **120 fps on hardware like an iPhone 15 Pro**. That's a benchmark, not a platform; the platforms are Mac and Windows. SETTLED
-- **Co-op:** much later. Single-player basics first.
-- **Steam, achievements, cloud saves, price, release date:** not our concern now.
-- **The team:** the user and Claude.
-
-## 23. Glossary
-- **The chain:** a blow within 0.3 s of a parry is answered too.
-- **The Wall:** answer the front of a barrage and everything after it is answered while it lasts.
-- **Lights out:** the world's light cut on every parry.
-- **Stored parries:** the currency ("debt" in the prototype; the name is LORE).
-- **The Counter:** the tiered, uncapped payoff, charged by holding.
-- **Rust:** the short lockout after a missed parry.
+### 14.0 The first test, as built (2026-09-25) · `js/net.js`
+The user: "two MacBooks ... me and my wife want to play it together tonight ... local peer to peer". For the test: "the same player character on screen twice". Then: "can't the enemies just target the closest possible target? and why won't the effects translate?" So they do.
+- **The link:** WebRTC data channels, peer to peer, no server. The handshake is by hand: **Host** makes a code (about 770 characters), the partner pastes it and makes a reply, and the host pastes that back. On the same Wi-Fi the machines then talk directly; a public STUN server helps otherwise. It's in **F2**, or **Co-op** on the title screen. A badge shows the role and ping.
+- **Both heroes:** each machine runs its own hero. The partner's is drawn from 30 snapshots a second (position, the full rig pose, sheathed, blade glow, state), smoothed. It has a crimson scarf and a pink marker over the head.
+- **The host owns the world:** the guest follows the host's mode and station. The host's enemies are the only enemies, mirrored on the guest as puppets 20 times a second (poses, HP, telegraphs, broken). The guest's hits go to the host, who applies them. Deaths come across as the body splitting. The guest's own hazards and wave logic are off.
+- **Enemies go for the nearer hero** (re-chosen every 0.4 s, never mid-attack).
+  - A melee blow at the guest is sent to the guest and judged there, so the parry is judged on the machine of the one parrying. The answer comes back: the enemy staggers, or the guest takes the hit.
+  - Shots, beams and shockwaves are made on both machines, and each is real only on the machine of the hero it's aimed at. A parried shot still flies back and hits.
+- **Effects and sounds travel:** every world-space FX call and every sound either machine makes is sent to the other each frame and replayed there, so each sees the other's Counters. They stay personal: the screen flash, ink frames, lights-out, zoom blur, looping hums and footsteps, and the world's own ambience. A partner's camera shake arrives at 35%. Partner sounds past 60 m are dropped (a replayed sound has no falloff).
+- **Measured** (two browser tabs, linked by real codes):
+  - The guest followed the host into the dojo and saw both enemies.
+  - The guest's cuts took the host's swordsman from 60 to 7 HP, and it switched to the guest as the nearer hero.
+  - Its swing at the guest was judged on the guest (14 damage) and "Hit" came back.
+  - A gunner's bullet at the guest was a copy on the host and real on the guest.
+  - The guest's whole Star arrived on the host as 4,340 effect calls, about 100 KB/s at peak.
+- **Not yet:** hazards (lightning, debris) only go for the host; each player's own screen effects stay theirs; story mode's room logic runs on both machines (the playground and arcade are the safe test).

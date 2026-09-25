@@ -793,7 +793,7 @@ Object.assign(Player, {
     for (let i = 0; i < 20 + v * 0.5; i++) FX.ember(x + rand(-Rr, Rr) * 0.6, y + 0.1, z + rand(-Rr, Rr) * 0.6, { vy: rand(1, 5), life: rand(0.6, 1.6), color: heat > 0 ? (chance(0.4) ? '#ffe28a' : '#ff6a2a') : '#e8f2ff' });
     if (Game.mode === 'playground') FX.text(x, y + 2.6, z, `${Math.round(v * 3.6)} km/h`, { size: 22 + Math.min(40, v * 0.2), color: heat > 0 ? '#ff9a5a' : '#ffffff', life: 1.6, pop: 2 });
     this.state = 'heroLand'; this.stateT = 0; this.vx *= 0.1; this.vz *= 0.1;
-    this.landPhase = 'buried'; this.waveCharge = 0; this.waveLevel = 0;
+    this.landPhase = 'buried'; this.waveCharge = 0; this.waveLevel = 0; this.waveHint = false;
     this.anim.play(A.heroHold, 1);
   },
   secondWave() { // the energy wave off the buried blade, as big as the charge made it
@@ -856,8 +856,11 @@ Object.assign(Player, {
       return false;
     };
     if (ph === 'buried') {
-      if (Input.held('slide') && this.diveWave) { this.landPhase = 'charge'; this.stateT = 0; return; }
-      if (t > 0.45 && this.diveWave && Input.take('slide', 0.1)) { this.landPhase = 'charge'; this.stateT = 0; return; }
+      // the second wave costs: 10 Weight to charge it, and letting it go spends everything you hold (the user, 2026-09-25)
+      const can = this.diveWave && Combat.debt >= DIVE_WAVE_COST;
+      if (this.diveWave && !can && Input.held('slide') && !this.waveHint) { this.waveHint = true; FX.text(this.x, this.y + 2.2, this.z, `WAVE · ${DIVE_WAVE_COST} WEIGHT`, { size: 14, color: '#8a8290', life: 1, pop: 1.1 }); }
+      if (can && Input.held('slide')) { this.landPhase = 'charge'; this.stateT = 0; return; }
+      if (t > 0.45 && can && Input.take('slide', 0.1)) { this.landPhase = 'charge'; this.stateT = 0; return; }
       if (t > 0.6) { this.landPhase = 'pull'; this.stateT = 0; this.diveWave = null; this.anim.play(A.swordPull, 1); this.pullFX = false; return; }
       if (t > 0.4 && cancel()) { this.diveWave = null; return; }
       return;
@@ -882,7 +885,8 @@ Object.assign(Player, {
       if (chance(dt * 20)) FX.shard(this.x + rand(-1, 1), this.y + 0.05, this.z + rand(-1, 1), rand(-0.3, 0.3), rand(1, 3), rand(-0.3, 0.3), { size: rand(0.03, 0.07), color: '#3a3042', life: 0.8 }); // grit lifting
       if (!Input.held('slide')) { // let it go
         this.landPhase = 'dig'; this.stateT = 0; this.anim.play(A.heroDig, 1);
-        this.pendingWave = { ...this.diveWave, t: 0.1, k: 1 + this.waveLevel * 0.5 }; this.diveWave = null;
+        const spent = Combat.debt; Combat.debt = 0; HUD.notes.push({ text: `WAVE · −${spent} WEIGHT`, t: 0, color: COL.gold }); // it takes all of it
+        this.pendingWave = { ...this.diveWave, t: 0.1, k: 1 + this.waveLevel * 0.5 + Math.max(0, spent - DIVE_WAVE_COST) * 0.03 }; this.diveWave = null;
         Cam.kickDir(0, -1, 0, 0.8);
       }
       return;

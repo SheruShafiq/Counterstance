@@ -117,6 +117,7 @@
         <button class="mi" id="m-story" type="button" disabled><span class="mi-k">Night One</span><span class="mi-s" id="m-story-s">Loading…</span></button>
         <button class="mi" id="m-arcade" type="button" disabled><span class="mi-k">Arcade</span><span class="mi-s" id="m-arcade-s">Endless waves on one rooftop</span></button>
         <button class="mi" id="m-playground" type="button" disabled><span class="mi-k">Playground</span><span class="mi-s">Every move, a place to try it</span></button>
+        <button class="mi" id="m-coop" type="button" disabled><span class="mi-k">Co-op</span><span class="mi-s">Two computers, peer to peer (F2 any time)</span></button>
         <button class="mi" id="m-controls" type="button" disabled><span class="mi-k">Controls</span><span class="mi-s">Remap every key and button</span></button>
         <button class="mi" id="m-settings" type="button" disabled><span class="mi-k">Settings</span><span class="mi-s">Camera, sound, difficulty</span></button>
       </nav>
@@ -228,7 +229,7 @@
   import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
   Object.assign(window, { THREE, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass });
-  const files = ['util', 'audio', 'music', 'input', 'time', 'render', 'fx', 'rig', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'deflect', 'enemies', 'hazards', 'hud', 'menu', 'game', 'counters', 'main'];
+  const files = ['util', 'audio', 'music', 'input', 'time', 'render', 'fx', 'rig', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'deflect', 'enemies', 'hazards', 'hud', 'menu', 'game', 'counters', 'net', 'main'];
   const load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = `js/${f}.js`; s.onload = res; s.onerror = () => rej(new Error('failed to load ' + f)); document.body.appendChild(s); });
   try { for (const f of files) await load(f); }
   catch (e) { const el = document.getElementById('boot-err'); el.hidden = false; el.textContent = e.message; }
