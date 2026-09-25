@@ -2,6 +2,24 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-09-25 · Catch-up: another model's pass (commit bf22746)
+
+Recorded after the fact, from the diff. Not re-verified in play.
+
+- **Story mode, "Night One: The Burning Ward"** (`js/level.js`): a linear line of rooftops. Six rooms whose gates (wards) stay shut until the room is clear: The First Question, Lead, Weight, A Hundred Cuts, Fire and Light, and a boss duel with **Kagerō, the sword that waits** (a new `duelist` enemy). Hazard zones between rooms, checkpoints per room, and a fall off the roof costs 15 HP and returns you to the last safe footing.
+- **Menus** (`js/menu.js`): title, pause, death, victory and options screens, fully navigable by mouse, keyboard or pad, with key rebinding. The title offers Continue, Night One, Arcade, Controls and Settings.
+- **Movement:** sprint (hold dash), a backstep, a slide that keeps and builds momentum (with slide-jump and a rising slide-cut), vault and mantle, wall-run (it triggers on touching a tall wall at speed), a superhero landing from high falls, and a slide on landing that turns the fall into speed.
+- **Perfect dodge:** every dash opens a 0.16 s dodge window. A blow read inside it slows and greys the world, and an attack inside that beat is a riposte. This brings back Ashina's dodge reward, which VISION.md had proposed dropping. It's now an open design question.
+
+## 2026-09-25 · Feedback waiting for implementation
+
+Held until the design baseline in `docs/GDD.md` is agreed:
+- **Camera:** closer by default; pull back for fast or cinematic moments (sprint, slide, dashes, the Release).
+- **Title screen:** far too much text. Make it minimal, like Sifu's main menu.
+- **Deflects:** the animations need more variety, and a heavier parry must *look* heavier.
+- **Wall-run:** make it player-driven like Titanfall; right now it feels automated.
+- **Slide:** has little purpose yet; levels need slopes.
+
 ## 2026-09-24 · The chain
 
 - **Asked:** can two independent attacks at very short intervals be covered by one read?

@@ -10,7 +10,7 @@ python -m http.server 8000
 
 Then open http://localhost:8000. Or run `node tools/build.mjs` to get the single-file `dist/counterstance3d.html`.
 
-Where the game goes next (co-op, platforms, structure, open decisions): [docs/VISION.md](docs/VISION.md).
+Design: [docs/GDD.md](docs/GDD.md) (source of truth) and [docs/OVERVIEW.md](docs/OVERVIEW.md) (the whole game start to finish, plus open questions). Every pass: [docs/CHANGELOG.md](docs/CHANGELOG.md). [docs/VISION.md](docs/VISION.md) is historical.
 
 ## Controls
 

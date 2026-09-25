@@ -1,5 +1,7 @@
 # Counterstance: where it goes from here
 
+> **Historical (2026-09-24).** This was the first proposal after studying the earlier builds. It is kept for its reasoning, but it is no longer maintained, and several of its recommendations were overruled (the command menu stays, Nights became a linear story, and more). **`GDD.md` is the source of truth.**
+
 Written 2026-09-24, after studying every earlier build: the Unity project, the two web locomotion ports, Ashina, and the 2D and 3D Opus builds. This is a proposal to react to, not a spec. Anything marked **Decision** is yours to make. My recommendation is next to it.
 
 ---
