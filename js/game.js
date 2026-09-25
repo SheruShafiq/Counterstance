@@ -25,7 +25,7 @@ function proceduralWave(n) {
 }
 
 const Game = {
-  state: 'title', mode: 'story', wave: 1, queue: [], waveT: 0, interT: 0, hz: {}, hzT: {}, deathT: 0, release: null, banner: null, runT: 0,
+  state: 'title', mode: 'story', coop: false, moveDebug: false, pgStation: 0, wave: 1, queue: [], waveT: 0, interT: 0, hz: {}, hzT: {}, deathT: 0, release: null, banner: null, runT: 0,
   bestStreak: store.get('bestStreak', 0), bestWave: store.get('bestWave', 0), firstDebtShown: false, gatherK: 0,
 
   init() {
@@ -44,10 +44,20 @@ const Game = {
     Cam.yaw = Math.PI * 0.85; Cam.look.set(0, 1.3, NIGHT_ONE.start.z);
     requestAnimationFrame((t) => this.frame(t));
   },
+  // Close by default (Elden Ring); speed, falls and crowds pull it back (GDD 2).
   camDist() {
+    const P = Player;
+    if (P.aiming) return 3.1;
     let spread = 0;
-    for (const e of Enemies.list) if (e.alive) { const d = Math.hypot(e.x - Player.x, e.z - Player.z); if (d < 16) spread = Math.max(spread, d); }
-    return clamp(5.2 + spread * 0.3, 5.6, 10);
+    for (const e of Enemies.list) if (e.alive) { const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < 16) spread = Math.max(spread, d); }
+    const fight = spread > 0 ? clamp(4.6 + spread * 0.3, 4.6, 9) : 4.2;
+    const hs = Math.hypot(P.vx, P.vz), fall = Math.max(0, -P.vy);
+    let d = Math.max(fight, 4.2 + clamp((hs - 7.5) * 0.22, 0, 4) + clamp((fall - 12) * 0.05, 0, 5));
+    if (P.waveCamT > 0) d = Math.max(d, 7.5 + (P.waveCamK || 1) * 1.3); // pulled back to watch the dive's wave roll out
+    if (P.rush && P.coilT < 0) d = Math.max(d + 1.6, 8.4) + P.rushBonus * 0.12; // the rush: far back, and it holds for as long as the rush does
+    d -= (P.rushCharge || 0) * 0.7;                     // the coil draws the camera in, so the break can throw it out
+    if (P.state === 'grapple') d += 1;
+    return d;
   },
 
   // shared by both modes: a clean slate for the fight
@@ -58,7 +68,7 @@ const Game = {
     Enemies.reset(); Threats.reset(); FX.reset(); Time.reset(); Input.clear();
     HUD.texts.length = 0; HUD.kanjis.length = 0;
     this.release = null; this.interT = 0; this.queue = []; this.hz = {}; World.moonCut = 0;
-    Cam.cine = null; Cam.pitch = 0.2; Cam.distTarget = 5.8;
+    Cam.cine = null; Cam.pitch = 0.2; Cam.distTarget = 4.2; Cam.dist = 4.2; this.moveDebug = false;
     Menu.close();
     Input.lock(document.getElementById('gl'));
   },
@@ -80,7 +90,24 @@ const Game = {
     Cam.yaw = Math.PI; Cam.look.set(0, 1.3, 6);
     this.startWave(fromWave);
   },
-  retry() { if (this.mode === 'story') this.startStory(Level.checkpoint); else this.start(this.wave); },
+  // The movement playground: stations for every move, no enemies (playground.js).
+  startPlayground(k = 0) {
+    const debug = this.moveDebug;
+    this.mode = 'playground';
+    World.load(PLAYGROUND);
+    const keepWeight = this.state === 'play' ? Combat.debt : 30;
+    this.begin(true);
+    this.moveDebug = debug;
+    const st = PLAYGROUND.stations[k]; this.pgStation = k;
+    Player.init(st.x, st.z); Player.y = st.y; Player.yaw = st.yaw; Player.apexY = st.y; Player.fig.setVisible(true);
+    Player.scarf.reset(st.x, st.y + 1.5, st.z); Player.hair.reset(st.x, st.y + 1.7, st.z); Player.tails[0].reset(st.x, st.y + 0.9, st.z); Player.tails[1].reset(st.x, st.y + 0.9, st.z);
+    Cam.yaw = st.yaw + Math.PI; Cam.look.set(st.x, st.y + 1.3, st.z);
+    Combat.debt = Math.max(keepWeight, 30);
+    this.banner = { text: st.name, over: `STATION ${k + 1} OF 10`, t: 0 };
+    Prompt.cur = null;
+    if (st.note) Prompt.show(st.note, { dur: 4, delay: 2.2 });
+  },
+  retry() { if (this.mode === 'story') this.startStory(Level.checkpoint); else if (this.mode === 'playground') this.startPlayground(this.pgStation); else this.start(this.wave); },
   toTitle() {
     this.state = 'title'; this.mode = 'story';
     Enemies.reset(); Threats.reset(); FX.reset(); Time.reset(); Combat.reset(true);
@@ -90,7 +117,7 @@ const Game = {
     Cam.yaw = Math.PI * 0.85; Cam.look.set(0, 1.3, NIGHT_ONE.start.z);
     Input.unlock(); Menu.open('title');
   },
-  pause() { this.state = 'paused'; Menu.open('pause'); Sound.muffle(400, 0.1); Input.unlock(); },
+  pause() { this.state = 'paused'; Menu.open('pause'); Sound.muffle(400, 0.1); Sound.wind(0, false, 0); Input.unlock(); },
   resume() { this.state = 'play'; Menu.close(); Sound.unmuffle(0.2); this.lastT = performance.now(); Input.clear(); Input.lock(document.getElementById('gl')); },
   startWave(n) {
     this.wave = n;
@@ -116,6 +143,7 @@ const Game = {
 
   // ── events ─────────────────────────────────────────────────────────────────
   onParry(s, manual) {
+    if (this.mode === 'playground') return;
     if ((this.mode === 'arcade' ? this.wave === 1 : Level.cleared === 0) && manual) Prompt.show('Answered.', { dur: 1.6, key: 'answered' });
     if (Combat.debt >= RELEASE_MIN_DEBT && !this.firstDebtShown) {
       this.firstDebtShown = true;
@@ -190,6 +218,8 @@ const Game = {
     Cam.punchZoom(0.08);
   },
   updateRelease(dtReal) {
+    if (this.release.form === 'kagura') return this.updateKagura(dtReal); // the other Counters (counters.js)
+    if (this.release.form === 'star') return this.updateStar(dtReal);
     const r = this.release, P = Player, SL = 0.048;
     r.t += dtReal;
     if (r.phase === 'draw' && r.t >= 0.12) { r.phase = 'slash'; r.t = 0; P.visible = false; FX.ghost(P, COL.gold, 0.9, 0.6); }
@@ -294,7 +324,7 @@ const Game = {
     this.acc = (this.acc || 0) + (frozen ? 0 : dtReal * Time.scale);
     let steps = 0;
     while (this.acc >= STEP && steps < 8) { this.acc -= STEP; steps++; this.simulate(STEP); }
-    if (frozen) { FX.update(dtReal * 0.25); World.update(dtReal * 0.2, World.storm); }
+    if (frozen) { FX.update(dtReal * (this.release.fxRate ?? 0.25)); World.update(dtReal * 0.2, World.storm); }
     FX.realTick(dtReal); // flashes, shockwaves and the blackout run on real time, every frame
     HUD.update(dtReal); Prompt.update(dtReal);
     if (this.banner) { this.banner.t += dtReal; if (this.banner.t > 2.4 && !this.banner.hold) this.banner = null; }
@@ -304,7 +334,11 @@ const Game = {
     Sound.setPulse(Player.state === 'dead' ? 0 : Combat.tier, Player.state === 'gather' || this.release ? 'gather' : 'normal');
     Sound.tickAmbience(dtReal, World.storm);
     if (this.state === 'play' && this.mode === 'story' && !Level.done) this.runT += dtReal;
-    if (this.state === 'dead') { this.deathT += dtReal; if (this.deathT > 1.1) { this.state = 'deadmenu'; Menu.showDead(); Input.unlock(); } }
+    if (this.state === 'dead') {
+      this.deathT += dtReal;
+      if (this.mode === 'playground' && this.deathT > 1.2) this.startPlayground(this.pgStation); // the playground just puts you back
+      else if (this.deathT > 1.1 && this.mode !== 'playground') { this.state = 'deadmenu'; Menu.showDead(); Input.unlock(); }
+    }
   },
   simulate(dt) {
     Time.game += dt;
@@ -315,6 +349,7 @@ const Game = {
     Threats.update(dt);
     FX.update(dt);
     if (this.mode === 'story') { if (this.state === 'play') Level.update(dt); return; }
+    if (this.mode === 'playground') return;
     for (let i = this.queue.length - 1; i >= 0; i--) { const q = this.queue[i]; if (this.waveT >= q.t && Enemies.list.length < 7) { this.queue.splice(i, 1); this.spawnEnemy(q); } }
     if (this.state === 'play' && this.waveT > 3 && this.remaining() > 0) {
       for (const k in this.hz) {

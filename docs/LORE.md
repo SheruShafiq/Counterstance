@@ -167,3 +167,47 @@ Starting points to react to, not proposals to accept. Mixing them is expected.
 **Stored parries**
 
 9. What are they in the world, and what are they called?
+
+## SETTLED (2026-09-25, round 5): the finale
+
+22. **Every suit is permanently powered by a mini black hole** (the user). That's how every suit always runs.
+    - *Note:* Project_0's own notes (World.md) have plant-scale black holes for power and fusion micro-reactors in the fighter suits. For Counterstance, the mini black hole in the suit is canon.
+    - Being the thing every suit carries is exactly what makes the finale land: the survivor takes out the one thing no one ever takes out.
+23. **Who survives:** canonically the wife (Vee). Either is fine; the story works the same, so "his" and "her" can be used freely.
+24. **The finale is semi-scripted:**
+    1. After the duel, "I'll never stop loving you" plays, over the walk toward the source and the reveal of the alien.
+    2. **The barrage:** the alien opens by hitting the survivor with a million attacks, and **every one is auto-parried**. The sorrow song keeps playing **until it finishes**.
+    3. **The prompt:** when the song ends (it slams shut at 4:42), the player is **hard-prompted to Counter**.
+    4. **The hold:** the player holds the Counter button **for the length of "Absolute Rage"** while the cutscene plays:
+       - the hands shaking, the body shivering with sorrow;
+       - the endless charge in deep red and black corruption;
+       - the blade leaving the sheath ever so slowly;
+       - thunder cracking the ground open;
+       - the alien, confused;
+       - the mini black hole pulled from the suit and put raw into the Weight output unit;
+       - the almost-instant move that warps space-time, the survivor bleeding from everywhere.
+    5. **The grand Counter:** the strike, and the top half of Pluto turned to dust. The alien dies.
+    6. **After:** the survivor, their revenge done, is left empty and broken, and walks into nothingness. **The credits roll.**
+    7. **During the credits:** snap cuts of what happened next: they find a ship, rush to Earth, arrive in tatters, and break the dire news to humanity. This fills in item 14; its broadcast-on-every-screen pull-back can be the last cut.
+
+## The last Counter (the user's, 2026-09-25)
+
+The user has carried this one "for a long time". It's used once, to kill the alien agent at the very end (item 20), with its own song. A vision, not yet a design; nothing below is built.
+
+1. **The walk** (after the duel): the survivor has just killed their partner, and walks toward the source of it all. A sorrow song (**"I'll never stop loving you"**) plays, possibly over a cutscene of their memories together. It ends dramatically, and that ending is the cut to the reveal: the monster responsible, and the survivor promising their lover revenge.
+2. **The cue:** the survivor sees it, and the song (**"Absolute Rage"**) starts. The user: its opening "really does feel like THE END".
+3. **The charge:**
+   - Cut to their hands shaking, their body shivering with endless sorrow.
+   - They begin charging, no one knows what. The energy around them keeps growing: dark, deep red, black, corrupted, so much hate.
+   - The blade leaves the sheath ever so slowly as they charge, seemingly endlessly.
+   - Thunder cracks the ground open around them; the earth shatters apart.
+   - The alien is confused. It has never seen anything like this.
+4. **The black hole:** the survivor pulls the **mini black hole out of their suit** and inserts it **raw into their Weight output unit**. So much energy.
+5. **The move:** almost instant, warping all space-time around them. The survivor bleeds from everywhere; the body can't keep up with the pressure.
+6. **The strike:** it releases such immense energy that **the top half of the planet is turned to dust**. Nothing from that area exists any more.
+
+**How it sits with what's settled** (to confirm; see QUESTIONS 27–31):
+- It's the "everything at maximum" revenge (item 20). The survivor carries the partner's Weight too ("Carrying their Weight"), so the power is already in the fiction. The black hole is the step past even that.
+- The alien is the priest who married them, which makes the confrontation personal from the first frame.
+- Canon says Vee survives (item 17). The user's description says "his lover", which would be the alternate ending where Clyde wins the duel. The scene works for either.
+- The ending (item 14) has the survivor fleeing in a stolen craft. Half of Pluto turned to dust is the thing they flee from, and possibly the first thing Earth sees on those screens.

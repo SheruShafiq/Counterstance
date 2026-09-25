@@ -78,7 +78,7 @@ const FX = {
   add_: null, norm_: null, shardMesh: null, ghostMesh: null,
   flash: 0, flashColor: '#ffffff', redFlash: 0, chroma: 0,
   impact: null, split: null, shock: null, skyTear: 0,
-  speedLines: 0, speedCenter: [0, 0, 0],
+  speedLines: 0, speedCenter: [0, 0, 0], blur: 0, blurCenter: [0, 0, 0],
   // lights out: FX.lit is how much of the world's light is on (1 = all of it)
   lit: 1, dark: 0, darkFloor: 0.035, darkFade: 0.3,
   sparkPos: new V3(), sparkI: 0,
@@ -101,7 +101,7 @@ const FX = {
     this.ghostMesh.count = 0; this.ghostMesh.frustumCulled = false;
     R.fxGroup.add(this.ghostMesh);
   },
-  reset() { this.list.length = 0; this.ghosts.length = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.chroma = 0; this.dark = 0; this.lit = 1; this.sparkI = 0; LightRig.flashI = 0; },
+  reset() { this.list.length = 0; this.ghosts.length = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.blur = 0; this.chroma = 0; this.dark = 0; this.lit = 1; this.sparkI = 0; LightRig.flashI = 0; },
 
   // ── emitters ────────────────────────────────────────────────────────────
   p(o) { this.list.push(o); return o; },
@@ -195,6 +195,20 @@ const FX = {
   impactFrame(x, y, z, { dur = 0.06, mode = 'parry', color = COL.cyan, ang = rand(-0.6, 0.6) } = {}) {
     this.impact = { x, y, z, t: 0, dur, mode, color, seed: Math.random() * 100, ang };
   },
+  // A zoom blur toward a point in the world: a beat of it on the biggest moments.
+  zoomBlur(x, y, z, a) { if (a > this.blur) { this.blur = Math.min(1, a); this.blurCenter = [x, y, z]; } },
+  // Anime impact lines: thin bright strokes flung out from a point (optionally in a cone).
+  impactLines(x, y, z, { n = 10, len = [0.8, 2], color = '#ffffff', life = 0.12, width = 0.025, dir = null, spread = Math.PI, r0 = 0.3, flat = false } = {}) {
+    for (let i = 0; i < n; i++) {
+      let dx, dy, dz;
+      if (flat) { const a = Math.random() * TAU; dx = Math.sin(a); dy = 0; dz = Math.cos(a); }
+      else { dx = rand(-1, 1); dy = rand(-1, 1); dz = rand(-1, 1); }
+      if (dir) { const k = Math.cos(spread); dx = dir[0] + dx * (1 - k); dy = dir[1] + dy * (1 - k); dz = dir[2] + dz * (1 - k); }
+      const L = Math.hypot(dx, dy, dz) || 1; dx /= L; dy /= L; dz /= L;
+      const l = rand(len[0], len[1]), r = r0 * rand(0.6, 1.4);
+      this.slashLine(x + dx * r, y + dy * r, z + dz * r, x + dx * (r + l), y + dy * (r + l), z + dz * (r + l), { color, width, life: life * rand(0.7, 1.2) });
+    }
+  },
   shockwave(x, y, z, strength = 1, speed = 1.4) { this.shock = { x, y, z, r: 0, a: strength, speed }; },
   ghost(ent, color, alpha = 0.5, life = 0.25) {
     if (!ent.fig || !ent.fig.segs) return;
@@ -259,6 +273,7 @@ const FX = {
     this.chroma = Math.max(0, this.chroma - dtReal * 3);
     LightRig.flashI = Math.max(0, LightRig.flashI - dtReal * 9);
     this.speedLines = Math.max(0, this.speedLines - dtReal * 3);
+    this.blur = Math.max(0, this.blur - dtReal * 3.5);
     this.skyTear = Math.max(0, this.skyTear - dtReal * 0.45);
     if (this.impact) { this.impact.t += dtReal; if (this.impact.t >= this.impact.dur) this.impact = null; }
     if (this.split) { this.split.t += dtReal; if (this.split.t >= this.split.dur) this.split = null; }

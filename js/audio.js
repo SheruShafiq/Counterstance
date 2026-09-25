@@ -160,6 +160,123 @@ const Sound = (() => {
     noise({ t, a: 0.0005, d, gain, dest, filter: 'highpass', f, q: 0.7 });
   }
 
+  // ── the heavy toolkit (Fire Force, read off the spectrogram of the user's compilation) ──
+  // A falling tone: a big hit is a pitch that plunges from ~3 kHz to ~40 Hz in half a second.
+  function chirp({ t = now(), f0 = 2800, f1 = 40, d = 0.5, gain = 0.6, dest, type = 'triangle', shaper = softCurve, verbAmt = 0 }) {
+    const o = ctx.createOscillator(); o.type = type;
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(f1, 20), t + d * 0.6);
+    const ws = ctx.createWaveShaper(); ws.curve = shaper;
+    const g = ctx.createGain(); env(g, t, 0.002, gain, d);
+    o.connect(ws); ws.connect(g); g.connect(dest);
+    if (verbAmt) { const s = ctx.createGain(); s.gain.value = verbAmt; g.connect(s); s.connect(verbSend); }
+    o.start(t); o.stop(t + d + 0.05);
+  }
+  // The long rumble after: highs die first, the lows hang on for seconds.
+  function tail({ t = now(), d = 2, gain = 0.5, dest, f = 2400 }) {
+    noise({ buf: brown, t, a: 0.01, d, gain, dest, filter: 'lowpass', f, f2: 45, fTime: d * 0.9, shaper: softCurve, verbAmt: 0.35 });
+  }
+  // Fire crackle: a scatter of tiny bright cracks.
+  function crackle({ t = now(), d = 0.4, n = 10, gain = 0.2, dest }) {
+    for (let i = 0; i < n; i++) crack({ t: t + Math.random() * d * Math.random(), gain: gain * (0.3 + Math.random() * 0.7), dest, f: 1500 + Math.random() * 5500, d: 0.003 + Math.random() * 0.01 });
+  }
+  // Speed, the Fire Force way: noise through a comb filter (a short delay fed back on
+  // itself), which rings as a pitched, flanged whoosh. Sweep the delay and the pitch moves.
+  // (The first version stacked distorted saws; the user disliked it: it read as harsh.)
+  function flange({ t = now(), d = 0.3, f0 = 600, f1 = 300, gain = 0.3, dest, fb = 0.82, shape = 'decay', buf = white, hp = 180 }) {
+    const s = ctx.createBufferSource(); s.buffer = buf;
+    const dl = ctx.createDelay(0.05);
+    dl.delayTime.setValueAtTime(1 / f0, t); dl.delayTime.exponentialRampToValueAtTime(1 / Math.max(20, f1), t + d);
+    const loop = ctx.createGain(); loop.gain.value = fb;
+    const mix = ctx.createGain(); mix.gain.value = 0.5;
+    const hi = ctx.createBiquadFilter(); hi.type = 'highpass'; hi.frequency.value = hp;
+    const g = ctx.createGain();
+    if (shape === 'swell') { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + d * 0.75); g.gain.exponentialRampToValueAtTime(0.0001, t + d); }
+    else env(g, t, 0.003, gain, d);
+    s.connect(mix); s.connect(dl); dl.connect(loop); loop.connect(dl); dl.connect(mix);
+    mix.connect(hi); hi.connect(g); g.connect(dest);
+    s.start(t, Math.random()); s.stop(t + d + 0.1);
+  }
+  // Kept as a name: a rising flanged roar with a sub under it, for breaks and launches.
+  function jet({ t = now(), d = 0.6, f0 = 150, glide = 1.3, gain = 0.2, dest }) {
+    flange({ t, d, f0: f0 * 2, f1: f0 * 2 * glide * 1.6, gain: gain * 1.6, dest, shape: 'swell', buf: pink, fb: 0.85 });
+    tone({ type: 'sine', f: f0 * 0.4, f2: f0 * 0.4 * glide, t, a: 0.01, d, gain: gain * 1.1, dest });
+  }
+  // The deathly growl: a ~60 Hz buzz with its whole ladder of harmonics, steady and
+  // sinking, under noise (the compilation's opening, 2.3-4.9 s). A loop set every frame.
+  let drA = null, drB, drF, drG, drN;
+  function diveDrone(v) {
+    if (!ctx || !started) return;
+    if (!drA) {
+      drF = ctx.createBiquadFilter(); drF.type = 'lowpass'; drF.frequency.value = 400; drF.Q.value = 0.9;
+      const ws = ctx.createWaveShaper(); ws.curve = softCurve;
+      drG = ctx.createGain(); drG.gain.value = 0;
+      drA = ctx.createOscillator(); drA.type = 'sawtooth'; drA.frequency.value = 62;
+      drB = ctx.createOscillator(); drB.type = 'sawtooth'; drB.frequency.value = 62.4;
+      drA.connect(drF); drB.connect(drF); drF.connect(ws); ws.connect(drG); drG.connect(sfx); drA.start(); drB.start();
+      const n = ctx.createBufferSource(); n.buffer = brown; n.loop = true;
+      const nf = ctx.createBiquadFilter(); nf.type = 'lowpass'; nf.frequency.value = 500;
+      drN = ctx.createGain(); drN.gain.value = 0; n.connect(nf); nf.connect(drN); drN.connect(sfx); n.start();
+    }
+    const t = now(), on = !muted && v > 0;
+    drG.gain.setTargetAtTime(on ? Math.min(0.35, 0.08 + v * 0.004) : 0, t, on ? 0.08 : 0.02);
+    drN.gain.setTargetAtTime(on ? Math.min(0.5, 0.1 + v * 0.006) : 0, t, on ? 0.08 : 0.02);
+    const f = 62 - Math.min(10, v * 0.06);
+    drA.frequency.setTargetAtTime(f, t, 0.1); drB.frequency.setTargetAtTime(f * 1.007, t, 0.1);
+    drF.frequency.setTargetAtTime(Math.min(2400, 300 + v * 22), t, 0.1);
+  }
+  // An explosion (the compilation, 22.9 s): everything at once, then a sub boom that
+  // HOLDS for a second or two, fluttering, while the highs close off above it.
+  function explode({ t = now(), size = 0.5, dest }) {
+    const s = size, hold = 0.6 + s * 1.4;
+    crack({ t, gain: 0.9, dest, f: 1800, d: 0.04 });
+    noise({ t, a: 0.001, d: 0.3, gain: 0.6, dest, filter: 'lowpass', f: 9000, f2: 800, fTime: 0.3, shaper: hardCurve });
+    const flut = ctx.createGain(); flut.gain.value = 0.55;                   // the flutter: a fast tremolo on the boom
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 26 + Math.random() * 8;
+    const lg = ctx.createGain(); lg.gain.value = 0.45; lfo.connect(lg); lg.connect(flut.gain);
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(58, t); o.frequency.exponentialRampToValueAtTime(34, t + hold);
+    const og = ctx.createGain(); og.gain.setValueAtTime(0.0001, t); og.gain.linearRampToValueAtTime(0.9 + s * 0.4, t + 0.01);
+    og.gain.setValueAtTime(0.9 + s * 0.4, t + hold * 0.6); og.gain.exponentialRampToValueAtTime(0.0001, t + hold);
+    o.connect(og); og.connect(flut); flut.connect(dest);
+    o.start(t); lfo.start(t); o.stop(t + hold + 0.05); lfo.stop(t + hold + 0.05);
+    noise({ buf: brown, t, a: 0.005, d: hold * 1.3, gain: 0.6 + s * 0.3, dest, filter: 'lowpass', f: 8000, f2: 150, fTime: hold, shaper: softCurve, verbAmt: 0.4 });
+    crackle({ t: t + 0.05, d: hold * 1.5, n: Math.floor(10 + s * 30), gain: 0.28, dest });
+  }
+  // A reverse swell: rushing up into a hit, cut dead at the moment of impact.
+  function swell({ t = now(), d = 0.4, gain = 0.3, dest }) {
+    const s = ctx.createBufferSource(); s.buffer = pink;
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 0.8;
+    f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(7000, t + d);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + d); g.gain.setValueAtTime(0, t + d + 0.001);
+    s.connect(f); f.connect(g); g.connect(dest); s.start(t, Math.random()); s.stop(t + d + 0.02);
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(60, t); o.frequency.exponentialRampToValueAtTime(320, t + d);
+    const og = ctx.createGain(); og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(gain * 0.6, t + d); og.gain.setValueAtTime(0, t + d + 0.001);
+    o.connect(og); og.connect(dest); o.start(t); o.stop(t + d + 0.02);
+  }
+  // The slam: every band at once, then the drop, the sub, the crackle and the long tail.
+  function slam({ t = now(), size = 0.5, dest }) {
+    const s = size;
+    crack({ t, gain: 0.9, dest, f: 2200, d: 0.03 });
+    noise({ t, a: 0.001, d: 0.14 + s * 0.1, gain: 0.5, dest, filter: 'bandpass', f: 1400, f2: 250, q: 0.8, shaper: hardCurve });
+    chirp({ t, f0: 2600 + s * 900, f1: 36, d: 0.35 + s * 0.35, gain: 0.5 + s * 0.35, dest, verbAmt: 0.3 });
+    sub({ t, f: 100, f2: 24, d: 0.4 + s * 0.6, gain: 0.7 + s * 0.4, dest });
+    tail({ t: t + 0.02, d: 0.8 + s * 2.4, gain: 0.35 + s * 0.35, dest });
+    crackle({ t, d: 0.3 + s * 0.7, n: Math.floor(5 + s * 22), gain: 0.25, dest });
+  }
+  // The slide's scrape: a loop that follows your speed.
+  let scrG = null, scrF;
+  function slideScrape(v) {
+    if (!ctx || !started) return;
+    if (!scrG) {
+      const s = ctx.createBufferSource(); s.buffer = pink; s.loop = true;
+      scrF = ctx.createBiquadFilter(); scrF.type = 'bandpass'; scrF.Q.value = 1.4; scrF.frequency.value = 900;
+      scrG = ctx.createGain(); scrG.gain.value = 0; s.connect(scrF); scrF.connect(scrG); scrG.connect(sfx); s.start();
+    }
+    const t = now();
+    scrG.gain.setTargetAtTime(muted || v <= 0 ? 0 : Math.min(0.32, 0.05 + v * 0.016), t, v <= 0 ? 0.05 : 0.04);
+    scrF.frequency.setTargetAtTime(500 + v * 110, t, 0.05);
+    if (v > 6 && ok() && Math.random() < 0.25) crack({ t, gain: 0.05 + Math.random() * 0.08, dest: out('sfx', (Math.random() - 0.5) * 0.4), f: 3000 + Math.random() * 4000, d: 0.004 });
+  }
+
   let force = false; // test hook: schedule sounds even while the context is suspended
   const ok = () => started && !muted && ctx && (ctx.state === 'running' || force);
 
@@ -267,9 +384,9 @@ const Sound = (() => {
     }
     return bus;
   }
-  function parry({ pan = 0, weight = 'light', tier = 0 }) {
+  function parry({ pan = 0, weight = 'light', tier = 0, at = null }) {
     if (!ok()) return;
-    const t = now() + 0.001, heavy = weight === 'heavy';
+    const t = (at === null ? now() : at) + 0.001, heavy = weight === 'heavy';
     const d = out('sfx', pan * 0.6);
     duckWorld(0.18, heavy ? 0.2 : 0.12, 0.3); // the world goes quiet while the lights are out
     // a new clang chokes the last one's tail, so every hit of a barrage lands clean
@@ -286,6 +403,193 @@ const Sound = (() => {
     if (heavy) { steelRing(t, f0 * 0.5, 0.4 * L, d, 1.1); sub({ t, f: 120, f2: 34, d: 0.5, gain: 0.8, dest: d }); scrape(t + 0.03, 0.42, pan); }
     // welding spatter: the sparks tick as they land
     for (let i = 0, n = heavy ? 14 : 9; i < n; i++) crack({ t: t + rand(0.14, 0.85), gain: rand(0.012, 0.045), dest: out('sfx', clamp(pan + rand(-0.4, 0.4), -1, 1)), f: rand(3500, 9000), d: rand(0.002, 0.006) });
+  }
+  // A bind: the ring, a thud of bodies bracing, a short drop.
+  function parryMedium({ pan = 0, tier = 0 }) {
+    if (!ok()) return;
+    parry({ pan, weight: 'light', tier });
+    const t = now(), d = out('sfx', pan * 0.6);
+    noise({ buf: brown, t, d: 0.12, gain: 0.9, dest: d, filter: 'lowpass', f: 600 });
+    chirp({ t, f0: 1200, f1: 90, d: 0.2, gain: 0.35, dest: d });
+    scrape(t + 0.02, 0.22, pan);
+  }
+  // Heavy: the cut to silence, then the clang lands with the whole weight under it.
+  function parryHeavy({ pan = 0, tier = 0 }) {
+    if (!ok()) return;
+    hush(0.045);
+    const t = now() + 0.05, d = out('sfx', pan * 0.6);
+    parry({ pan, weight: 'heavy', tier, at: t });
+    steelRing(t, 700 * (0.95 + Math.random() * 0.1), 0.35, d, 1.4); // a lower, longer bell under it
+    slam({ t, size: 0.55, dest: d });
+  }
+  // A bullet off the blade: a bright ping and the zing of it going somewhere else.
+  function ricochet({ pan = 0 }) {
+    if (!ok()) return;
+    const t = now(), d = out('sfx', pan * 0.7);
+    crack({ t, gain: 0.35, dest: d, f: 5000, d: 0.01 });
+    tone({ type: 'sine', f: 4300, f2: 3700, t, a: 0.001, d: 0.28, gain: 0.14, dest: d, verbAmt: 0.3 });
+    tone({ type: 'sine', f: 6200, f2: 5800, t, a: 0.001, d: 0.16, gain: 0.07, dest: d });
+    flange({ t: t + 0.01, d: 0.32, f0: 2600, f1: 500, gain: 0.35, dest: out('sfx', clamp(pan + (Math.random() < 0.5 ? -0.6 : 0.6), -1, 1)), fb: 0.8 });
+  }
+  // A fireball cut in two: the shing of the cut, then it bursts behind you.
+  function cleave({ pan = 0 }) {
+    if (!ok()) return;
+    const t = now(), d = out('sfx', pan * 0.6);
+    noise({ t, a: 0.003, d: 0.22, gain: 0.45, dest: d, filter: 'bandpass', f: 1800, f2: 8000, q: 3, fTime: 0.18, verbAmt: 0.6 });
+    crack({ t, gain: 0.5, dest: d, f: 3000, d: 0.015 });
+    explode({ t: t + 0.08, size: 0.25, dest: d });
+  }
+  // Holding a beam apart: a grinding, flanged roar while it lasts; a tick per contact.
+  let bgS = null, bgG, bgD, bgL;
+  function beamGrind(v) {
+    if (!ctx || !started) return;
+    if (!bgS) {
+      bgS = ctx.createBufferSource(); bgS.buffer = pink; bgS.loop = true;
+      bgD = ctx.createDelay(0.05); bgD.delayTime.value = 1 / 320;
+      const fb = ctx.createGain(); fb.gain.value = 0.82;
+      bgL = ctx.createOscillator(); bgL.frequency.value = 2.6; const lg = ctx.createGain(); lg.gain.value = 0.0012; bgL.connect(lg); lg.connect(bgD.delayTime);
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 0.8;
+      bgG = ctx.createGain(); bgG.gain.value = 0;
+      bgS.connect(bgD); bgD.connect(fb); fb.connect(bgD); bgD.connect(bp); bgS.connect(bp); bp.connect(bgG); bgG.connect(sfx);
+      bgS.start(); bgL.start();
+    }
+    bgG.gain.setTargetAtTime(muted || v <= 0 ? 0 : 0.4 * v, now(), v <= 0 ? 0.06 : 0.03);
+    if (v > 0 && ok() && Math.random() < 0.3) crack({ t: now(), gain: 0.08 + Math.random() * 0.1, dest: sfx, f: 2500 + Math.random() * 5000, d: 0.006 });
+  }
+  function beamTick({ pan = 0 }) {
+    if (!ok()) return;
+    steelRing(now(), 2900 * (0.95 + Math.random() * 0.1), 0.12, out('sfx', pan * 0.6), 0.3);
+  }
+  // Lightning caught: the thunder crack, the buzz of it crawling through you.
+  function zap({ pan = 0 }) {
+    if (!ok()) return;
+    const t = now(), d = out('sfx', pan * 0.5);
+    crack({ t, gain: 0.95, dest: d, f: 2000, d: 0.04 });
+    noise({ buf: brown, t, a: 0.002, d: 0.8, gain: 0.8, dest: d, filter: 'lowpass', f: 3500, f2: 90, fTime: 0.7, shaper: softCurve, verbAmt: 0.5 });
+    const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 55;
+    const am = ctx.createOscillator(); am.frequency.value = 31; const ag = ctx.createGain(); ag.gain.value = 0.5; am.connect(ag);
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 1.4;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.2, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+    ag.connect(g.gain); o.connect(bp); bp.connect(g); g.connect(d);
+    o.start(t); am.start(t); o.stop(t + 1); am.stop(t + 1);
+    crackle({ t, d: 0.9, n: 22, gain: 0.25, dest: d });
+  }
+  // A ground wave cleaved: the drop, the crack, a small slam.
+  function cleaveGround({ pan = 0 }) {
+    if (!ok()) return;
+    const t = now(), d = out('sfx', pan * 0.6);
+    chirp({ t, f0: 1800, f1: 50, d: 0.4, gain: 0.5, dest: d });
+    crack({ t, gain: 0.6, dest: d, f: 2400, d: 0.02 });
+    slam({ t, size: 0.35, dest: d });
+  }
+  // ── the Counters' sounds ──
+  // A chord that sings: soft triangles, slow attack, a little vibrato, into the reverb.
+  function starChord({ d = 2, gain = 0.15, freqs = [900, 1300, 1600, 2000, 2800], attack = 0.6, t = now() }) {
+    if (!ok()) return;
+    const bus = ctx.createGain(); bus.connect(sfx); const wet = ctx.createGain(); wet.gain.value = 0.8; bus.connect(wet); wet.connect(verbSend);
+    freqs.forEach((f, i) => {
+      const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = f * (1 + (Math.random() - 0.5) * 0.004);
+      const v = ctx.createOscillator(); v.frequency.value = 4 + i * 0.7; const vg = ctx.createGain(); vg.gain.value = f * 0.004; v.connect(vg); vg.connect(o.frequency);
+      const g = ctx.createGain(), a = gain / (1 + i * 0.35);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(a, t + attack); g.gain.setValueAtTime(a, t + d * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(bus); o.start(t); v.start(t); o.stop(t + d + 0.05); v.stop(t + d + 0.05);
+    });
+    noise({ buf: brown, t, a: attack, d, gain: gain * 1.5, dest: bus, filter: 'lowpass', f: 180 }); // the rumble under it
+  }
+  // While THE STAR is armed in the gather: a low shimmering hum that follows you.
+  let shG = null;
+  // The Star's charge, one layer per thing you see: the singing chord (the blade),
+  // light rushing into it (pink noise through a band that climbs as it grows), and
+  // a heartbeat throb underneath that quickens (the Fate build).
+  let shN = null, shF = null, shT = null, shL = null, shO = [];
+  function starHum(v) {
+    if (!ctx || !started) return;
+    if (!shG) {
+      shG = ctx.createGain(); shG.gain.value = 0; shG.connect(sfx);
+      for (const f of [450, 675, 900]) { const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = f; const g = ctx.createGain(); g.gain.value = 0.25 / (f / 450); o.connect(g); g.connect(shG); o.start(); shO.push([o, f]); }
+      const s = ctx.createBufferSource(); s.buffer = pink; s.loop = true;
+      shF = ctx.createBiquadFilter(); shF.type = 'bandpass'; shF.frequency.value = 400; shF.Q.value = 2.2;
+      shN = ctx.createGain(); shN.gain.value = 0; s.connect(shF); shF.connect(shN); shN.connect(sfx); s.start();
+      const o = ctx.createOscillator(); o.frequency.value = 52; const amp = ctx.createGain(); amp.gain.value = 0.5;
+      shL = ctx.createOscillator(); shL.frequency.value = 1.2; const lg = ctx.createGain(); lg.gain.value = 0.5; shL.connect(lg); lg.connect(amp.gain);
+      shT = ctx.createGain(); shT.gain.value = 0; o.connect(amp); amp.connect(shT); shT.connect(sfx); o.start(); shL.start();
+    }
+    const t = now(), on = !muted && v > 0, w = Math.min(1, Math.max(0, v));
+    shG.gain.setTargetAtTime(on ? 0.12 * w : 0, t, 0.3);
+    shN.gain.setTargetAtTime(on ? 0.06 + 0.2 * w : 0, t, 0.2);
+    shF.frequency.setTargetAtTime(300 + 2600 * w * w, t, 0.3);
+    shT.gain.setTargetAtTime(on ? 0.18 + 0.3 * w : 0, t, 0.2);
+    shL.frequency.setTargetAtTime(1.1 + 2.6 * w, t, 0.3);
+    for (const [o, f] of shO) o.frequency.setTargetAtTime(f * (1 + 0.12 * w), t, 0.3); // the chord climbs with it
+  }
+  function starBlast(delay = 0.2, v = 1) { // the far end going up: it arrives late, the way distance does
+    if (!ok()) return; const t = now() + delay, d = out('sfx', 0);
+    explode({ t, size: 0.6 + 0.5 * v, dest: d });
+    noise({ buf: brown, t, a: 0.03, d: 2.2, gain: 0.7, dest: d, filter: 'lowpass', f: 300, f2: 60, verbAmt: 0.5, shaper: softCurve });
+    tail({ t: t + 0.05, d: 2.5, gain: 0.3, dest: d, f: 1200 });
+  }
+  function starSwing(v = 1) { // the blade of light coming down: a comb sweep falling from the sky, then the weight
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    flange({ t, d: 0.24, f0: 2800, f1: 240, gain: 0.8 + 0.3 * v, dest: d, fb: 0.86, buf: pink });
+    noise({ t, a: 0.01, d: 0.2, gain: 0.55, dest: d, filter: 'bandpass', f: 3200, f2: 300, q: 0.9 });
+    sub({ t: t + 0.06, f: 90, f2: 32, d: 0.3, gain: 0.7, dest: d });
+  }
+  // FLAME DANCE: the sun flash, a cut per stroke, the roar under the dance, the dragon.
+  function kaguraSun() {
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    crack({ t, gain: 0.8, dest: d, f: 2400, d: 0.03 });
+    chirp({ t, f0: 2600, f1: 80, d: 0.4, gain: 0.5, dest: d, verbAmt: 0.4 });
+    steelRing(t, 1400, 0.25, d, 1.2);
+  }
+  function kaguraSlash(i) {
+    if (!ok()) return; const t = now(), d = out('sfx', (Math.random() - 0.5) * 0.8);
+    noise({ t, a: 0.003, d: 0.14, gain: 0.5, dest: d, filter: 'bandpass', f: 900, f2: 5000, q: 1.2, fTime: 0.12 });
+    crack({ t, gain: 0.45, dest: d, f: 3000, d: 0.012 });
+    flange({ t, d: 0.22, f0: 900 + (i % 4) * 150, f1: 300, gain: 0.35, dest: d, fb: 0.78, buf: pink });
+    crackle({ t, d: 0.2, n: 5, gain: 0.18, dest: d });
+  }
+  function kaguraBed(dur) {
+    if (!ok()) return; const d = out('sfx', 0);
+    jet({ t: now(), d: dur, f0: 110, glide: 1.5, gain: 0.22, dest: d });
+    noise({ buf: brown, t: now(), a: 0.1, d: dur, gain: 0.5, dest: d, filter: 'lowpass', f: 300 });
+  }
+  function dragon(k = 1) {
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    explode({ t, size: k, dest: d });
+    slam({ t, size: Math.min(1.2, k), dest: d });
+    jet({ t, d: 1.6, f0: 90, glide: 1.8, gain: 0.25, dest: d });
+    crackle({ t, d: 2.5, n: 40, gain: 0.3, dest: d });
+  }
+  // THE STAR: the command, the kindling, the pillar, the name's whistle, the beam, the shimmer.
+  function starCommand() {
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    crack({ t, gain: 0.8, dest: d, f: 1800, d: 0.03 });
+    sub({ t, f: 90, f2: 30, d: 0.6, gain: 0.8, dest: d });
+  }
+  function starIgnite() {
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    steelRing(t, 1800, 0.18, d, 1.6);
+    noise({ t, a: 0.6, d: 0.9, gain: 0.3, dest: d, filter: 'bandpass', f: 600, f2: 3000, q: 0.8, fTime: 0.8 }); // rising
+  }
+  function starPillar() {
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    chirp({ t, f0: 900, f1: 200, d: 0.5, gain: 0.5, dest: d });
+    explode({ t, size: 0.7, dest: d });
+    for (let i = 0; i < 5; i++) sub({ t: t + 0.2 + i * 0.2, f: 70, f2: 45, d: 0.18, gain: 0.5, dest: d }); // the throb
+  }
+  function starWhistle() {
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    tone({ type: 'sine', f: 6000, f2: 6600, t, a: 0.15, d: 0.55, gain: 0.05, dest: d, verbAmt: 0.5 });
+  }
+  function starBeam(v = 1) { // the charge sets how long and how loud
+    if (!ok()) return; const t = now(), d = out('sfx', 0), dur = 0.9 + v * 0.5;
+    flange({ t, d: dur, f0: 200, f1: 1400, gain: 0.55 + 0.35 * v, dest: d, fb: 0.86, shape: 'swell', buf: pink }); // the crossing lattice: one sweep up,
+    flange({ t, d: dur, f0: 1400, f1: 200, gain: 0.55 + 0.35 * v, dest: d, fb: 0.86, shape: 'swell', buf: pink }); // one sweep down
+    explode({ t, size: 0.8 + 0.6 * v, dest: d });
+    slam({ t, size: 0.7 + 0.4 * v, dest: d });
+  }
+  function starShimmer() {
+    starChord({ d: 2.8, gain: 0.2, freqs: [1200, 1700, 2200, 3300], attack: 0.05 });
   }
   function scrape(t, dur, pan) {
     const d = out('sfx', pan);
@@ -504,18 +808,55 @@ const Sound = (() => {
   }
 
   // ── movement ────────────────────────────────────────────────────────────────
-  function step(pan) { if (!ok()) return; noise({ t: now(), d: 0.03, gain: 0.22, dest: out('sfx', pan), filter: 'lowpass', f: 900 }); }
-  function jump() { if (!ok()) return; noise({ t: now(), a: 0.01, d: 0.12, gain: 0.12, dest: out('sfx', 0), filter: 'bandpass', f: 600, f2: 1600, q: 1 }); }
-  function land(hard) {
+  // a footfall on a wet roof: the scuff, a thump that grows with pace, the splash
+  function step(pan, heavy = 0) {
+    if (!ok()) return; const t = now(), d = out('sfx', pan);
+    noise({ t, d: 0.03, gain: 0.22, dest: d, filter: 'lowpass', f: 900 });
+    if (heavy > 0) tone({ type: 'sine', f: 130, f2: 50, t, a: 0.002, d: 0.09, gain: 0.12 + heavy * 0.12, dest: d });
+    noise({ t: t + 0.005, d: 0.045, gain: 0.05 + heavy * 0.03, dest: d, filter: 'highpass', f: 4200 });
+  }
+  // the push-off: a thud under the feet and the air rushing up past you
+  function jump() {
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    noise({ buf: brown, t, d: 0.08, gain: 1.1, dest: d, filter: 'lowpass', f: 480 });
+    noise({ t, a: 0.002, d: 0.06, gain: 0.25, dest: d, filter: 'highpass', f: 2200 }); // cloth and grit
+    tone({ type: 'sine', f: 140, f2: 55, t, a: 0.002, d: 0.1, gain: 0.7, dest: d });
+    crack({ t, gain: 0.3, dest: d, f: 3500, d: 0.008 });
+  }
+  function land(hard, v = 0) {
     if (!ok()) return; const t = now(); const d = out('sfx', 0);
     noise({ buf: brown, t, d: hard ? 0.18 : 0.08, gain: hard ? 0.7 : 0.45, dest: d, filter: 'lowpass', f: 500 });
+    noise({ t, d: 0.06, gain: 0.08, dest: d, filter: 'highpass', f: 3800 }); // the splash
+    if (hard) slam({ t, size: Math.min(0.7, Math.max(0, (v - 16) / 40)), dest: d });
+    if (v > 28) explode({ t, size: Math.min(0.6, (v - 28) / 30), dest: d });
   }
   function dash() {
     if (!ok()) return; const t = now(); const d = out('sfx', 0);
     noise({ t, a: 0.005, d: 0.2, gain: 0.35, dest: d, filter: 'bandpass', f: 500, f2: 3000, q: 0.9 });
     tone({ type: 'sine', f: 200, f2: 700, t, a: 0.005, d: 0.12, gain: 0.1, dest: d });
   }
-  function flip() { if (!ok()) return; noise({ t: now(), a: 0.02, d: 0.25, gain: 0.18, dest: out('sfx', 0), filter: 'bandpass', f: 1200, f2: 500, q: 1.5 }); }
+  // the double jump: a fwump of air kicked down, a little drop under it
+  function flip() {
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    chirp({ t, f0: 640, f1: 100, d: 0.22, gain: 0.45, dest: d });
+    noise({ t, a: 0.01, d: 0.28, gain: 0.5, dest: d, filter: 'bandpass', f: 2200, f2: 500, q: 1.2 });
+    crack({ t, gain: 0.2, dest: d, f: 3000, d: 0.01 });
+  }
+  // the player's dash: the air torn open, a short burst of jet, a thump
+  // the dash: on the frame you press it, a snap, a flanged tear falling in pitch as the air goes by, a thump
+  function dashTear() {
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    crack({ t, gain: 0.7, dest: d, f: 3200, d: 0.012 });
+    flange({ t, d: 0.17, f0: 1400, f1: 380, gain: 1.2, dest: d, fb: 0.78 });
+    tone({ type: 'sine', f: 120, f2: 48, t, a: 0.002, d: 0.12, gain: 0.7, dest: d });
+  }
+  // dropping into a slide: a thud, a burst of scrape, grit
+  function slideStart() {
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    noise({ buf: brown, t, d: 0.1, gain: 1.1, dest: d, filter: 'lowpass', f: 500 });
+    noise({ t, a: 0.005, d: 0.28, gain: 0.6, dest: d, filter: 'bandpass', f: 2400, f2: 1200, q: 1.2 });
+    crackle({ t, d: 0.25, n: 8, gain: 0.3, dest: d });
+  }
   // a read dodge: the air torn backwards past you, then a thin high ring
   function dodgeRead() {
     if (!ok()) return; const t = now(); const d = out('sfx', 0);
@@ -524,7 +865,25 @@ const Sound = (() => {
     tone({ type: 'sine', f: 3900, f2: 3700, t: t + 0.02, a: 0.004, d: 0.35, gain: 0.03, dest: d });
     tone({ type: 'sine', f: 90, f2: 45, t, a: 0.005, d: 0.25, gain: 0.2, dest: d });
   }
-  function wallKick() { if (!ok()) return; const t = now(); const d = out('sfx', 0); noise({ buf: brown, t, d: 0.1, gain: 0.4, dest: d, filter: 'lowpass', f: 700 }); crack({ t, gain: 0.2, dest: d, f: 3000 }); }
+  function wallKick() {
+    if (!ok()) return; const t = now(); const d = out('sfx', 0);
+    noise({ buf: brown, t, d: 0.12, gain: 1.1, dest: d, filter: 'lowpass', f: 700 });
+    crack({ t, gain: 0.6, dest: d, f: 2600, d: 0.02 });
+    chirp({ t, f0: 900, f1: 110, d: 0.22, gain: 0.5, dest: d });
+    noise({ t: t + 0.01, a: 0.01, d: 0.22, gain: 0.4, dest: d, filter: 'bandpass', f: 800, f2: 2600, q: 1 });
+  }
+  // the dive's last half-second: a swell rushing up, cut dead at the ground
+  function diveSwell(dur, v) {
+    if (!ok()) return;
+    const t = now(), cut = Math.min(0.15, dur * 0.35);
+    swell({ t, d: Math.max(0.08, dur - cut), gain: Math.min(0.55, 0.18 + v * 0.004), dest: out('sfx', 0) });
+    // silence for the last beat before the ground: the growl, the wind, everything
+    duck.gain.cancelScheduledValues(t); duck.gain.setValueAtTime(duck.gain.value, t);
+    duck.gain.setValueAtTime(1, t + dur - cut); duck.gain.linearRampToValueAtTime(0.0001, t + dur - cut + 0.012);
+    duck.gain.setValueAtTime(0.0001, t + dur - 0.004); duck.gain.linearRampToValueAtTime(1, t + dur);
+    diveCutAt = t + dur;
+  }
+  let diveCutAt = -1;
 
   // ═════════════════════════════════════════════════════════════════════════
   //  FLOW — the wall
@@ -634,6 +993,144 @@ const Sound = (() => {
   function waveStart() { if (!ok()) return; const t = now(); taiko(t, 1); taiko(t + 0.18, 0.8); taiko(t + 0.3, 1.1); }
   function ui() { if (!ok()) return; tone({ type: 'sine', f: 1320, t: now(), a: 0.002, d: 0.1, gain: 0.06, dest: out('sfx', 0) }); }
 
+  // ═════════════════════════════════════════════════════════════════════════
+  //  MOVEMENT — wind that rises with a fall, the rush, the grapple, the dive
+  // ═════════════════════════════════════════════════════════════════════════
+  let windG = null, windF = null, roarG = null;
+  // Called every step. The wind rises with speed and keeps rising; a dive adds
+  // a low roar and the crackle of burning air (Tanjiro's fall).
+  function wind(fallV, diving, hs) {
+    if (!ctx || !started) return;
+    if (!windG) {
+      const a = ctx.createBufferSource(); a.buffer = pink; a.loop = true;
+      windF = ctx.createBiquadFilter(); windF.type = 'bandpass'; windF.Q.value = 0.6; windF.frequency.value = 400;
+      windG = ctx.createGain(); windG.gain.value = 0; a.connect(windF); windF.connect(windG); windG.connect(sfx); a.start();
+      const b = ctx.createBufferSource(); b.buffer = brown; b.loop = true;
+      const lf = ctx.createBiquadFilter(); lf.type = 'lowpass'; lf.frequency.value = 180;
+      roarG = ctx.createGain(); roarG.gain.value = 0; b.connect(lf); lf.connect(roarG); roarG.connect(sfx); b.start();
+    }
+    const t = now(), k = Math.max(0, Math.max(fallV, hs * 0.35) - 8);
+    windG.gain.setTargetAtTime(muted ? 0 : Math.min(0.55, k * 0.008) * (diving ? 1.3 : 1), t, 0.08);
+    windF.frequency.setTargetAtTime(Math.min(9000, 350 + k * 28), t, 0.1);
+    roarG.gain.setTargetAtTime(muted || !diving ? 0 : Math.min(0.8, Math.max(0, fallV - 22) * 0.012), t, 0.1);
+    if (diving && fallV > 26 && ok() && Math.random() < Math.min(0.5, (fallV - 26) * 0.01)) crack({ t, gain: rand(0.02, 0.07), dest: out('sfx', rand(-0.6, 0.6)), f: rand(2000, 6000), d: rand(0.003, 0.01) });
+  }
+  function rushLaunch(bonus = 0) { // the launching step: a boom under the feet
+    if (!ok()) return;
+    const t = now(), d = out('sfx', 0), k = 1 + bonus * 0.06;
+    sub({ t, f: 95, f2: 32, d: 0.35, gain: 0.9 * k, dest: d });
+    noise({ buf: brown, t, a: 0.004, d: 0.3, gain: 0.7 * k, dest: d, filter: 'lowpass', f: 1400, f2: 120, fTime: 0.25, shaper: softCurve });
+    noise({ t, a: 0.01, d: 0.25, gain: 0.3, dest: d, filter: 'bandpass', f: 600, f2: 3200, q: 1.1, verbAmt: 0.3 });
+    crack({ t, gain: 0.35, dest: d, f: 2600, d: 0.02 });
+  }
+  // The coil's hum: a rising, tightening buzz while the charged sprint winds up.
+  let humO = null, humF, humG;
+  function rushHum(k, bonus = 0) {
+    if (!ctx || !started) return;
+    if (!humO) {
+      humO = ctx.createOscillator(); humO.type = 'sawtooth'; humO.frequency.value = 80;
+      humF = ctx.createBiquadFilter(); humF.type = 'bandpass'; humF.Q.value = 3; humF.frequency.value = 400;
+      humG = ctx.createGain(); humG.gain.value = 0; humO.connect(humF); humF.connect(humG); humG.connect(sfx); humO.start();
+    }
+    const t = now();
+    humG.gain.setTargetAtTime(muted || k <= 0 ? 0 : 0.02 + k * 0.07, t, k <= 0 ? 0.03 : 0.05);
+    humO.frequency.setTargetAtTime(70 + k * 150 + bonus * 6, t, 0.05);
+    humF.frequency.setTargetAtTime(300 + k * 2400, t, 0.05);
+  }
+  // Through the barrier: a sonic crack, the air tearing past, a drop underneath.
+  function rushBreak(k = 1, bonus = 0) {
+    if (!ok()) return;
+    hush(0.035);                                      // the cut before the slam
+    const t = now() + 0.04, d = out('sfx', 0), g = 0.6 + 0.4 * k;
+    jet({ t, d: 0.6 + 0.6 * k, f0: 130 + bonus * 3, glide: 1.4, gain: 0.16 + 0.1 * k, dest: d });
+    explode({ t, size: 0.3 + 0.4 * k + bonus * 0.04, dest: d });
+    chirp({ t, f0: 3200, f1: 35, d: 0.45 + 0.3 * k, gain: 0.45 + 0.3 * k, dest: d, verbAmt: 0.3 });
+    tail({ t: t + 0.02, d: 1.2 + 2 * k, gain: 0.3 + 0.2 * k, dest: d });
+    crack({ t, gain: 0.9 * g, dest: d, f: 3200, d: 0.03 });
+    crack({ t: t + 0.012, gain: 0.5 * g, dest: d, f: 7000, d: 0.015 });
+    sub({ t, f: 70, f2: 24, d: 0.6, gain: 1 * g, dest: d });
+    noise({ t, a: 0.003, d: 0.55 + 0.3 * k, gain: 0.55 * g, dest: d, filter: 'bandpass', f: 6000, f2: 300, q: 0.8, fTime: 0.5, verbAmt: 0.45 }); // the tear
+    tone({ type: 'triangle', f: 1400 + bonus * 40, f2: 260, t, a: 0.002, d: 0.35, gain: 0.08 * g, dest: d, verbAmt: 0.5 });
+  }
+  // A tier of Weight poured into the jump: a heavy clunk, a rising bell.
+  function jumpTier(tier) {
+    if (!ok()) return;
+    const t = now(), d = out('sfx', 0);
+    sub({ t, f: 110 - tier * 8, f2: 45, d: 0.2, gain: 0.5 + tier * 0.06, dest: d });
+    tone({ type: 'triangle', f: 392 * Math.pow(2, tier * 3 / 12), t, a: 0.002, d: 0.3, gain: 0.12, dest: d, verbAmt: 0.4 });
+    crack({ t, gain: 0.2, dest: d, f: 3000, d: 0.012 });
+  }
+  // The charged jump leaving the ground: a thump for free, a detonation for Weight.
+  function jumpLaunch(c, tier) {
+    if (!ok()) return;
+    if (tier > 0) hush(0.03);
+    const t = now() + (tier > 0 ? 0.035 : 0), d = out('sfx', 0), k = c * 0.5 + tier * 0.4;
+    if (tier > 0) { slam({ t, size: Math.min(1.2, tier / 4), dest: d }); jet({ t, d: 0.35 + tier * 0.12, f0: 120, glide: 1.6, gain: 0.12 + tier * 0.04, dest: d }); }
+    if (tier >= 3) explode({ t, size: (tier - 2) * 0.3, dest: d });
+    sub({ t, f: 90, f2: 30, d: 0.3 + tier * 0.08, gain: 0.5 + k * 0.4, dest: d });
+    noise({ buf: brown, t, a: 0.003, d: 0.25 + tier * 0.06, gain: 0.4 + k * 0.3, dest: d, filter: 'lowpass', f: 1800, f2: 150, fTime: 0.25, shaper: softCurve });
+    noise({ t: t + 0.02, a: 0.02, d: 0.35 + tier * 0.1, gain: 0.15 + tier * 0.06, dest: d, filter: 'bandpass', f: 500, f2: 4000, q: 0.9, fTime: 0.35, verbAmt: 0.35 }); // the air rushing past, upward
+    if (tier > 0) crack({ t, gain: 0.3 + tier * 0.1, dest: d, f: 2400, d: 0.025 });
+  }
+  function rushBurn(bonus) { // Weight poured into the step: each one a notch higher
+    if (!ok()) return;
+    const t = now(), d = out('sfx', 0);
+    tone({ type: 'triangle', f: 330 * Math.pow(2, Math.min(36, bonus) / 12 / 1.2), t, a: 0.002, d: 0.12, gain: 0.12, dest: d, verbAmt: 0.3 });
+    crack({ t, gain: 0.15, dest: d, f: 4000, d: 0.01 });
+  }
+  function rushLost() { // the Weight's raise runs out: a falling note, a breath of air
+    if (!ok()) return;
+    const t = now(), d = out('sfx', 0);
+    tone({ type: 'triangle', f: 520, f2: 180, t, a: 0.005, d: 0.28, gain: 0.1, dest: d, verbAmt: 0.25 });
+    noise({ t, a: 0.01, d: 0.2, gain: 0.08, dest: d, filter: 'bandpass', f: 1800, f2: 500, q: 1.2 });
+  }
+  function grappleFire() {
+    if (!ok()) return;
+    const t = now(), d = out('sfx', 0.2);
+    noise({ t, a: 0.005, d: 0.14, gain: 0.35, dest: d, filter: 'bandpass', f: 700, f2: 4500, q: 2 });
+    crack({ t, gain: 0.25, dest: d, f: 3500, d: 0.015 });
+  }
+  function grappleAttach() {
+    if (!ok()) return;
+    const t = now(), d = out('sfx', 0.2);
+    ring({ f: 1100, t, gain: 0.12, d: 0.35, dest: d, verbAmt: 0.3, partials: [1, 2.4, 3.9] });
+    noise({ buf: brown, t, d: 0.08, gain: 0.35, dest: d, filter: 'lowpass', f: 900 });
+    tone({ type: 'sine', f: 180, f2: 90, t, a: 0.002, d: 0.12, gain: 0.25, dest: d });
+  }
+  function grappleRelease() { if (!ok()) return; const t = now(); noise({ t, a: 0.01, d: 0.12, gain: 0.12, dest: out('sfx', 0), filter: 'bandpass', f: 2200, f2: 800, q: 1.4 }); }
+  function grappleFail() { rust(); }
+  function diveStart() {
+    if (!ok()) return;
+    const t = now(), d = out('sfx', 0);
+    crack({ t, gain: 0.7, dest: d, f: 2600, d: 0.015 });
+    chirp({ t, f0: 1400, f1: 62, d: 0.2, gain: 0.9, dest: d }); // the fast dive into the growl
+  }
+  // The landing: every layer grows with the speed at impact, and nothing stops it growing.
+  function diveImpact(v) {
+    if (!ok()) return;
+    const pre = Math.abs(now() - diveCutAt) < 0.12; diveCutAt = -1;  // the cut already happened before the ground
+    duck.gain.cancelScheduledValues(now()); duck.gain.setValueAtTime(1, now());
+    if (!pre) hush(0.05);
+    const t = now() - (pre ? 0.05 : 0), d = out('sfx', 0), s = 0.6 + v / 40, len = 0.5 + Math.log2(1 + v / 20) * 0.35;
+    explode({ t: t + 0.05, size: Math.min(1.5, v / 60), dest: d });
+    crack({ t: t + 0.05, gain: 0.8, dest: d, f: 2400, d: 0.03 });
+    sub({ t: t + 0.05, f: 120, f2: 22, d: len, gain: Math.min(1.4, 0.7 * s), dest: d });
+    noise({ buf: brown, t: t + 0.05, a: 0.003, d: len * 1.2, gain: Math.min(1.3, 0.6 * s), dest: d, filter: 'lowpass', f: 2600, f2: 90, fTime: len, shaper: softCurve, verbAmt: 0.4 });
+    noise({ t: t + 0.05, a: 0.004, d: 0.35, gain: 0.4, dest: d, filter: 'bandpass', f: 1600, f2: 300, q: 0.9, shaper: hardCurve });
+    ring({ f: 140, t: t + 0.06, gain: Math.min(0.5, 0.15 * s), d: len * 1.6, dest: d, verbAmt: 0.8, partials: [1, 1.51, 2.3] });
+    chirp({ t: t + 0.05, f0: 3200, f1: 30, d: 0.5 + Math.min(0.6, v * 0.006), gain: Math.min(0.9, 0.4 + v * 0.006), dest: d, verbAmt: 0.3 });
+    tail({ t: t + 0.08, d: 1.5 + Math.min(4, v * 0.04), gain: Math.min(0.7, 0.3 + v * 0.005), dest: d });
+    crackle({ t: t + 0.05, d: 0.8 + v * 0.01, n: Math.floor(10 + Math.min(40, v * 0.4)), gain: 0.3, dest: d });
+    if (v > 45) noise({ buf: brown, t: t + 0.2, a: 0.2, d: 1 + v * 0.01, gain: Math.min(0.6, v * 0.006), dest: out('world', 0), filter: 'lowpass', f: 300, f2: 60, verbAmt: 0.5 }); // the building answers
+  }
+  function waveBoom(v) {
+    if (!ok()) return;
+    const t = now(), d = out('sfx', 0);
+    explode({ t, size: Math.min(0.8, v / 120), dest: d });
+    noise({ t, a: 0.02, d: 0.4, gain: 0.35, dest: d, filter: 'bandpass', f: 300, f2: 2400, q: 0.8, verbAmt: 0.5 });
+    tone({ type: 'sine', f: 70, f2: 40, t, a: 0.01, d: 0.5, gain: Math.min(0.7, 0.3 + v * 0.004), dest: d });
+  }
+
   function _force(v) { force = v; }
   function setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : Settings.get('volume'); }
   function setVolume(v) { Settings.set('volume', v); if (master && !muted) master.gain.value = v; }
@@ -645,6 +1142,9 @@ const Sound = (() => {
     hurt, breakCharge, death, glint, enemySwing, gunshot, barrageCharge, reflect, enemyHit, stagger, enemyDeath,
     thunderWarn, thunder, explosion, whistle, debrisBreak, rumble, beamCharge, beamFire, fireball,
     step, jump, land, dash, flip, wallKick, dodgeRead, flowEnd,
+    wind, rushLaunch, rushBurn, rushLost, rushHum, rushBreak, jumpTier, jumpLaunch, dashTear, slideStart, slideScrape, diveSwell, slam, jet, chirp, flange, explode, diveDrone,
+    parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast,
+    starChord, starHum, kaguraSun, kaguraSlash, kaguraBed, dragon, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
     gatherStart, gatherTick, gatherStop, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
   };
 })();

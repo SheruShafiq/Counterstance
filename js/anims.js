@@ -88,6 +88,71 @@ const mirrorParry = (c) => ({ ...c, keys: c.keys.map((k, i) => (i < c.keys.lengt
 A.parryMids = [A.parryMid, mirrorParry(A.parryMid)];
 A.parryHighs = [A.parryHigh, mirrorParry(A.parryHigh)];
 A.parryLows = [A.parryLow, mirrorParry(A.parryLow)];
+// ── the wider parry library (stylised, 2D-anime logic: poses first, the in-betweens are one frame) ──
+// Light: a rising flick, a backhand cross, and a calm tip-down guard (effort hidden: mastery).
+A.parryRise = parryClip(
+  PD({ hy: -0.08, lean: -4, yaw: -14, cYaw: -6, hdP: -4, rR: 0.36, aR: 32, yR: -0.1, bY: 40, bP: 55, rL: 0.26, aL: -20, yL: -0.3, grip: 0.3, fRx: 0.15, fRz: 0.2, fLx: -0.17, fLz: -0.2 }),
+  PD({ hy: -0.1, hz: -0.06, lean: -8, yaw: -18, cYaw: -8, hdP: -6, rR: 0.36, aR: 36, yR: 0.04, bY: 52, bP: 66, rL: 0.26, aL: -24, yL: -0.3, grip: 0.3, fRx: 0.15, fRz: 0.2, fLx: -0.17, fLz: -0.2 }));
+A.parryCross = parryClip(
+  PD({ hy: -0.1, lean: 4, yaw: 16, cYaw: 10, hdP: 2, rR: 0.3, aR: -22, yR: -0.18, bY: -40, bP: 60, rL: 0.26, aL: -30, yL: -0.26, grip: 0.6, fRx: 0.16, fRz: 0.16, fLx: -0.16, fLz: -0.22 }),
+  PD({ hy: -0.12, hz: -0.06, lean: 0, yaw: 20, cYaw: 12, hdP: 0, rR: 0.3, aR: -28, yR: -0.2, bY: -52, bP: 50, rL: 0.26, aL: -30, yL: -0.26, grip: 0.6, fRx: 0.16, fRz: 0.16, fLx: -0.16, fLz: -0.22 }));
+A.parryHang = parryClip(
+  PD({ hy: -0.05, lean: 3, yaw: -4, hdP: 4, rR: 0.3, aR: 6, yR: -0.1, bY: 4, bP: -78, rL: 0.26, aL: -4, yL: -0.12, grip: 0.9, fRx: 0.14, fRz: 0.14, fLx: -0.14, fLz: -0.16 }),
+  PD({ hy: -0.06, hz: -0.04, lean: 1, yaw: -6, hdP: 3, rR: 0.3, aR: 8, yR: -0.08, bY: 8, bP: -72, rL: 0.26, aL: -4, yL: -0.1, grip: 0.9, fRx: 0.14, fRz: 0.14, fLx: -0.14, fLz: -0.16 }));
+A.parryMids.push(A.parryRise, mirrorParry(A.parryRise), A.parryCross, A.parryHang);
+A.parryLows.push(A.parryHang);
+// Medium: a two-handed bind that knocks the other blade aside, and a low cross-body cut-off.
+A.parryBind = parryClip(
+  PD({ hy: -0.16, hz: -0.08, lean: 6, yaw: -22, cYaw: -10, hdP: 6, rR: 0.34, aR: 14, yR: -0.2, bY: -30, bP: 62, rL: 0.3, aL: -6, yL: -0.22, grip: 1, fRx: 0.2, fRz: 0.28, fLx: -0.22, fLz: -0.34 }),
+  PD({ hy: -0.14, hz: -0.14, lean: 2, yaw: 12, cYaw: 8, hdP: 4, rR: 0.42, aR: 52, yR: -0.22, bY: 44, bP: 28, rL: 0.34, aL: 20, yL: -0.24, grip: 0.9, fRx: 0.2, fRz: 0.28, fLx: -0.22, fLz: -0.34 }), A.STANCE, 0.5);
+A.parryCut = parryClip(
+  PD({ hy: -0.22, hz: -0.06, lean: 18, yaw: -10, hdP: 14, rR: 0.38, aR: 20, yR: -0.42, bY: -50, bP: -20, rL: 0.32, aL: 6, yL: -0.42, grip: 1, fRx: 0.2, fRz: 0.3, fLx: -0.22, fLz: -0.34 }),
+  PD({ hy: -0.2, hz: -0.1, lean: 14, yaw: 8, hdP: 10, rR: 0.44, aR: 56, yR: -0.36, bY: 40, bP: -8, rL: 0.34, aL: 20, yL: -0.4, grip: 0.9, fRx: 0.2, fRz: 0.3, fLx: -0.22, fLz: -0.34 }), A.STANCE, 0.5);
+A.parryMediums = [A.parryBind, mirrorParry(A.parryBind), A.parryCut, mirrorParry(A.parryCut)];
+// Heavy: three answers to the same weight. Braced and driven back (parryHeavy), a roof that
+// lets it slide off overhead, and a guide that drives it into the ground beside you.
+A.parryRoof = clip(0.8, [
+  K(0.04, PD({ hy: -0.3, hz: -0.06, lean: 20, yaw: -10, hdP: 20, rR: 0.28, aR: 18, yR: 0.22, bY: -70, bP: 20, bR: -30, rL: 0.24, aL: 8, yL: 0.2, grip: 1, fRx: 0.24, fRz: 0.3, fLx: -0.26, fLz: -0.38, sq: 0.9 }), 'snap', 0.4),
+  K(0.3, PD({ hy: -0.34, hz: -0.08, lean: 24, yaw: 6, hdP: 24, rR: 0.28, aR: 26, yR: 0.16, bY: -54, bP: 14, bR: -30, rL: 0.24, aL: 14, yL: 0.14, grip: 1, fRx: 0.24, fRz: 0.3, fLx: -0.26, fLz: -0.38, sq: 0.94 }), 'linear'),
+  K(0.43, PD({ hy: -0.18, hz: 0.1, lean: 26, yaw: 24, cYaw: 10, hdP: 8, rR: 0.56, aR: 72, yR: -0.44, bY: 120, bP: -30, rL: 0.3, aL: -30, yL: -0.4, grip: 0.4, fRx: 0.22, fRz: 0.34, fLx: -0.24, fLz: -0.32 }), 'snap', 1),
+  K(0.8, A.STANCE),
+]);
+A.parryGround = clip(0.8, [
+  K(0.04, PD({ hy: -0.3, hz: 0.02, lean: 26, yaw: 14, cYaw: 8, hdP: 18, rR: 0.36, aR: 10, yR: -0.45, bY: -40, bP: -45, rL: 0.3, aL: 4, yL: -0.45, grip: 1, fRx: 0.3, fRz: 0.18, fLx: -0.12, fLz: -0.36, sq: 0.9 }), 'snap', 0.4),
+  K(0.3, PD({ hy: -0.34, hz: 0.02, lean: 30, yaw: 18, cYaw: 10, hdP: 22, rR: 0.38, aR: 6, yR: -0.52, bY: -46, bP: -55, rL: 0.3, aL: 0, yL: -0.52, grip: 1, fRx: 0.3, fRz: 0.18, fLx: -0.12, fLz: -0.36, sq: 0.94 }), 'linear'),
+  K(0.43, PD({ hy: -0.12, hz: 0.1, lean: 10, yaw: -20, cYaw: -10, hdP: 0, rR: 0.5, aR: 44, yR: -0.02, bY: 34, bP: 44, rL: 0.3, aL: -20, yL: -0.3, grip: 0.4, fRx: 0.24, fRz: 0.3, fLx: -0.2, fLz: -0.3 }), 'snap', 1),
+  K(0.8, A.STANCE),
+]);
+// Bullets: a flick of the wrist, nothing else (the defender barely moves; the bullet pays).
+A.parryFlick = clip(0.26, [
+  K(0.03, PD({ rR: 0.42, aR: 42, yR: -0.14, bY: 62, bP: 70, rL: 0.3, aL: -10, yL: -0.4, grip: 0 }), 'snap', 0.5),
+  K(0.1, PD({ rR: 0.42, aR: 50, yR: -0.18, bY: 84, bP: 48, rL: 0.3, aL: -10, yL: -0.4, grip: 0 }), 'outCubic'),
+  K(0.26, PD({ rR: 0.34, aR: 28, yR: -0.46, bY: 12, bP: 26, grip: 0.55 })),
+]);
+A.parryFlicks = [A.parryFlick, mirrorParry(A.parryFlick)];
+// Fireballs and shells: raised, then one cut straight through.
+A.parryCleave = clip(0.45, [
+  K(0.03, PD({ hy: -0.06, lean: -4, hdP: -8, rR: 0.2, aR: 20, yR: 0.22, bY: 20, bP: 72, rL: 0.2, aL: 10, yL: 0.18, grip: 0.8, fRx: 0.15, fRz: 0.2, fLx: -0.17, fLz: -0.2 }), 'snap', 0.5),
+  K(0.07, PD({ hy: -0.18, hz: 0.08, lean: 22, hdP: 12, rR: 0.5, aR: 12, yR: -0.52, bY: -12, bP: -58, rL: 0.4, aL: 4, yL: -0.5, grip: 0.8, fRx: 0.16, fRz: 0.32, fLx: -0.18, fLz: -0.28 }), 'snap', 1),
+  K(0.2, PD({ hy: -0.2, hz: 0.08, lean: 24, hdP: 14, rR: 0.5, aR: 14, yR: -0.56, bY: -14, bP: -62, rL: 0.4, aL: 4, yL: -0.54, grip: 0.8, fRx: 0.16, fRz: 0.32, fLx: -0.18, fLz: -0.28 }), 'outCubic'),
+  K(0.45, A.STANCE),
+]);
+// Lightning: the blade raised to take it, then flung down and away as it grounds out.
+A.parryBolt = clip(0.62, [
+  K(0.03, PD({ hy: -0.12, lean: -6, hdP: -30, rR: 0.12, aR: 0, yR: 0.46, bY: 0, bP: 88, rL: 0.12, aL: 0, yL: 0.42, grip: 1, fRx: 0.18, fRz: 0.2, fLx: -0.2, fLz: -0.24 }), 'snap', 0.5),
+  K(0.26, PD({ hy: -0.18, lean: -4, hdP: -26, rR: 0.12, aR: 0, yR: 0.42, bY: 0, bP: 86, rL: 0.12, aL: 0, yL: 0.38, grip: 1, fRx: 0.2, fRz: 0.2, fLx: -0.22, fLz: -0.24, sq: 0.96 }), 'linear'),
+  K(0.36, PD({ hy: -0.2, hz: 0.06, lean: 20, yaw: 20, hdP: 10, rR: 0.56, aR: 80, yR: -0.4, bY: 110, bP: -40, rL: 0.3, aL: -30, yL: -0.4, grip: 0.3, fRx: 0.2, fRz: 0.3, fLx: -0.22, fLz: -0.3 }), 'snap', 1),
+  K(0.62, A.STANCE),
+]);
+// Ground waves: raised, then driven down into the earth ahead so the wave splits on it.
+A.parryWave = clip(0.5, [
+  K(0.03, PD({ hy: -0.06, lean: -6, hdP: -6, rR: 0.2, aR: 10, yR: 0.2, bY: 0, bP: 80, rL: 0.2, aL: 6, yL: 0.16, grip: 1, fRx: 0.16, fRz: 0.2, fLx: -0.18, fLz: -0.22 }), 'snap', 0.5),
+  K(0.07, PD({ hy: -0.32, hz: 0.12, lean: 32, hdP: 20, rR: 0.52, aR: 6, yR: -0.62, bY: 0, bP: -70, rL: 0.44, aL: 2, yL: -0.6, grip: 1, fRx: 0.18, fRz: 0.36, fLx: -0.2, fLz: -0.34, sq: 0.9 }), 'snap', 1),
+  K(0.24, PD({ hy: -0.3, hz: 0.12, lean: 30, hdP: 18, rR: 0.52, aR: 6, yR: -0.62, bY: 0, bP: -72, rL: 0.44, aL: 2, yL: -0.6, grip: 1, fRx: 0.18, fRz: 0.36, fLx: -0.2, fLz: -0.34 }), 'outCubic'),
+  K(0.5, A.STANCE),
+]);
+// Holding a beam apart: blade upright in front, both hands, braced wide, leaning into it.
+A.BEAM_HOLD = PD({ hy: -0.22, hz: 0.04, lean: 20, hdP: 12, rR: 0.36, aR: 4, yR: -0.1, bY: 0, bP: 82, rL: 0.32, aL: -2, yL: -0.12, grip: 1, fRx: 0.22, fRz: 0.36, fLx: -0.24, fLz: -0.42 });
 A.whiff = clip(0.22, [K(0.04, PD({ rR: 0.32, aR: 18, yR: -0.24, bY: 20, bP: 60, grip: 0.6 }), 'outQuad'), K(0.22, PD({ rR: 0.34, aR: 26, yR: -0.42, bY: 14, bP: 32, grip: 0.55 }))]);
 A.hurt = clip(0.44, [
   K(0.05, PD({ hy: -0.04, hz: -0.1, lean: -24, hdP: -24, rR: 0.38, aR: 90, yR: 0.12, bY: 100, bP: 60, rL: 0.34, aL: -90, yL: 0.05, fRx: 0.13, fRz: 0.1, fLx: -0.15, fLz: -0.26, sq: 1.05 }), 'snap'),
@@ -117,6 +182,18 @@ A.heroLand = clip(0.62, [
   K(0.34, P({ hy: A.HERO.hy + 0.02, hdP: A.HERO.hdP + d2r(8) }, A.HERO), 'outCubic'),
   K(0.62, A.STANCE, 'outCubic'),
 ]);
+// After a dive: the hold (kneeling over the buried blade), the dig (driven deeper to let the
+// wave out), and the pull (slow, stylish: the head lifts, the blade drags up out of the ground,
+// a flick, and back). A dive is a hard stop, so nothing about getting up is hurried.
+A.HERO_BURIED = PD({ hy: -0.6, lean: 34, yaw: 8, cYaw: 4, hdP: 16, rR: 0.42, aR: 4, yR: -0.5, bY: 0, bP: -84, rL: 0.38, aL: -2, yL: -0.52, grip: 1, fRx: 0.2, fRz: 0.36, fLx: -0.17, fLz: -0.3 }); // kneeling, both hands on the hilt, blade point-first in the ground
+A.heroHold = clip(0.34, [K(0.035, P({ sq: 0.8 }, A.HERO_BURIED), 'snap'), K(0.34, P({ hy: A.HERO_BURIED.hy + 0.02, hdP: A.HERO_BURIED.hdP + d2r(6) }, A.HERO_BURIED), 'outCubic')]);
+A.heroDig = clip(0.2, [K(0.05, P({ hy: A.HERO_BURIED.hy - 0.08, lean: A.HERO_BURIED.lean + d2r(10), yR: A.HERO_BURIED.yR - 0.12, sq: 0.86 }, A.HERO_BURIED), 'snap', 1), K(0.2, P({ hy: A.HERO_BURIED.hy - 0.06, lean: A.HERO_BURIED.lean + d2r(8), yR: A.HERO_BURIED.yR - 0.1 }, A.HERO_BURIED), 'outCubic')]);
+A.swordPull = clip(1.0, [
+  K(0.3, P({ hy: A.HERO_BURIED.hy + 0.02, hdP: A.HERO_BURIED.hdP - d2r(26) }, A.HERO_BURIED), 'inOutSine'),      // a still beat; the head comes up
+  K(0.55, PD({ hy: -0.3, lean: 22, hdP: 0, rR: 0.3, aR: 20, yR: -0.3, bY: 10, bP: -84, rL: 0.28, aL: 10, yL: -0.36, grip: 0.6, fRx: 0.18, fRz: 0.26, fLx: -0.18, fLz: -0.28 }), 'inOutCubic'), // rising, dragging the blade up
+  K(0.68, PD({ hy: -0.08, lean: 6, yaw: 18, cYaw: 10, hdP: 4, rR: 0.56, aR: 84, yR: -0.3, bY: 112, bP: -20, rL: 0.26, aL: -40, yL: -0.4, grip: 0, fRx: 0.15, fRz: 0.22, fLx: -0.17, fLz: -0.2 }), 'snap', 1), // out, and flicked clean
+  K(1.0, A.STANCE, 'outCubic'),
+]);
 A.BACKSTEP = PD({ hy: -0.16, hz: -0.08, lean: -14, hdP: 10, rR: 0.34, aR: 28, yR: -0.3, bY: 18, bP: 30, rL: 0.3, aL: -14, yL: -0.34, grip: 0.8, fRx: 0.14, fRz: 0.34, fRy: 0.1, fLx: -0.14, fLz: -0.1, fLy: 0.04 });
 A.death = clip(1.2, [K(0.08, PD({ hz: -0.1, lean: -24, hdP: -30, rR: 0.38, aR: 90, yR: 0.1, bY: 100, bP: 60, rL: 0.3, aL: -90 }), 'snap'), K(0.55, A.KNEEL, 'outCubic'), K(1.2, P({ hy: A.KNEEL.hy - 0.02 }, A.KNEEL), 'linear')]);
 
@@ -136,19 +213,85 @@ function gait(out, ph, s, stride, lift, base) {
   out.fRx = 0.11; out.fLx = -0.11;
   return A_;
 }
+// ─── the hero's locomotion ───────────────────────────────────────────────────
+// One gait model from a walk to the rush, so the feet never skate. The leg only
+// reaches about ±0.35 m under the hip, so speed comes from *cadence and flight*,
+// as it does for real runners: a walk always has a foot down; a run, a sprint and
+// the rush spend more and more of each stride in the air.
+//   A     half the stance: how far a planted foot travels under the hip (m)
+//   duty  the share of a stride each foot is on the ground
+//   lift  how high the swinging foot rises; over: heel kick behind, knee drive ahead
+//   bob   hip rise at mid-stance (+, a walk vaults over the leg) or dip (−, a run loads it)
+//   fly   hip rise in the flight between steps
+const GAITS = [
+  { v: 0.8, A: 0.2, duty: 0.62, lift: 0.07, over: 0, bob: 0.012, fly: 0, hy: -0.02, off: 0 },
+  { v: 1.8, A: 0.33, duty: 0.56, lift: 0.12, over: 0, bob: 0.022, fly: 0, hy: -0.025, off: 0 },          // walk
+  { v: 7.2, A: 0.34, duty: 0.2, lift: 0.32, over: 0.1, bob: -0.045, fly: 0.05, hy: -0.05, off: -0.04 },   // run
+  { v: 10.5, A: 0.35, duty: 0.155, lift: 0.44, over: 0.17, bob: -0.05, fly: 0.07, hy: -0.055, off: -0.06 }, // sprint
+  // the rush (Iansan, measured off the user's clip): about double a sprint's cadence, ~9.5 steps/s at 17 m/s
+  // and climbing with speed, in short snappy contacts, with the feet whipping round in smear arcs
+  { v: 17, A: 0.3, duty: 0.17, lift: 0.46, over: 0.2, bob: -0.04, fly: 0.05, hy: -0.05, off: -0.06 },
+];
+const _gait = {};
+function gaitAt(v) {
+  const G = GAITS; let a = G[0], b = G[0], u = 0;
+  if (v >= G[G.length - 1].v) a = b = G[G.length - 1];
+  else for (let i = 0; i < G.length - 1; i++) if (v < G[i + 1].v) { a = G[i]; b = G[i + 1]; u = clamp01((v - a.v) / (b.v - a.v)); break; }
+  for (const k in a) _gait[k] = lerp(a[k], b[k], u);
+  return _gait;
+}
+// Phase speed so a planted foot moves exactly with the ground.
+function gaitRate(v) { const g = gaitAt(Math.max(v, 0.8)); return Math.min(46, Math.PI * g.duty * v / g.A); } // capped at ~14.6 steps/s
+// One foot at phase p: [z, y, stanceProgress or −1 while swinging]
+function footAt(p, g) {
+  p = ((p % TAU) + TAU) % TAU;
+  const st = TAU * g.duty;
+  if (p < st) { const u = p / st; return [g.off + g.A - 2 * g.A * u, 0, u]; }
+  const u = (p - st) / (TAU - st);
+  return [g.off - g.A + 2 * g.A * Ease.inOutSine(u) - g.over * Math.sin(TAU * u), g.lift * Math.pow(Math.sin(Math.PI * u), 0.8), -1];
+}
+// Upper bodies for the three gaits, blended by speed: the sword is carried, not brandished.
+const CARRY = {
+  // walking into the fight: blade lowered at the side, tip forward and down
+  walk:   { lean: 4, hdP: -2, rR: 0.22, aR: 96, yR: -0.6, bY: 24, bP: -48, rL: 0.2, aL: -85, yL: -0.58, armR: 6, armL: 24, pumpY: 0.03, grip: 0 },
+  // the run: one hand, blade trailing low behind, the free arm pumping
+  run:    { lean: 18, hdP: -9, rR: 0.26, aR: 114, yR: -0.56, bY: 172, bP: -22, rL: 0.26, aL: -60, yL: -0.42, armR: 8, armL: 60, pumpY: 0.1, grip: 0 },
+  // the charge (waki-gamae on the move): both hands low at the right hip, blade flat behind, deep lean
+  sprint: { lean: 38, hdP: -22, rR: 0.3, aR: 122, yR: -0.5, bY: 178, bP: -6, rL: 0.28, aL: -40, yL: -0.4, armR: 4, armL: 0, pumpY: 0, grip: 1 },
+};
+function carryAt(v) {
+  const W = CARRY.walk, Rn = CARRY.run, S = CARRY.sprint, o = {};
+  const [a, b, u] = v < 7.2 ? [W, Rn, clamp01((v - 1.8) / 5.4)] : [Rn, S, clamp01((v - 7.2) / 3.3)];
+  for (const k in a) o[k] = lerp(a[k], b[k], u);
+  return o;
+}
 function procRun(e, out) {
-  const s = clamp01(Math.hypot(e.vx, e.vz) / 8.5), ph = e.runPhase;
+  const v = Math.hypot(e.vx, e.vz), g = gaitAt(v), ph = e.runPhase;
   copyPose(e.guarding ? A.GUARD : A.STANCE, out);
-  gait(out, ph, s, 0.42, 0.28, 0.04);
-  out.hy = -0.04 - 0.05 * s - Math.cos(2 * ph) * 0.045 * s;
-  out.lean = d2r(8 + 26 * s) + (e.accelLean || 0);
-  out.yaw = Math.sin(ph) * d2r(10) * s; out.cYaw = -out.yaw * 1.4;
-  out.hdP = -out.lean * 0.4; out.hdY = 0;
-  if (!e.guarding) { // the ninja run: blade trails low behind
-    out.rR = lerp(A.STANCE.rR, 0.3, s); out.aR = lerp(A.STANCE.aR, d2r(118), s); out.yR = lerp(A.STANCE.yR, -0.52, s);
-    out.bY = lerp(A.STANCE.bY, d2r(168), s); out.bP = lerp(A.STANCE.bP, d2r(-22), s); out.grip = lerp(A.STANCE.grip, 0, s);
-    out.aL = d2r(-40) + Math.cos(ph) * d2r(60) * s; out.rL = 0.32; out.yL = -0.42 + Math.max(0, Math.cos(ph)) * 0.12 * s;
-  }
+  const R = footAt(ph, g), L = footAt(ph + Math.PI, g);
+  out.fRx = 0.1; out.fLx = -0.1; out.fRz = R[0]; out.fRy = R[1]; out.fLz = L[0]; out.fLy = L[1];
+  // the hips: rise or dip over the planted foot, float in the flight between steps
+  let hy = g.hy;
+  const stanceU = R[2] >= 0 ? R[2] : L[2] >= 0 ? L[2] : -1;
+  if (stanceU >= 0) hy += g.bob * Math.sin(Math.PI * stanceU);
+  else { const st = TAU * g.duty, q = (((ph - st) % Math.PI) + Math.PI) % Math.PI; hy += g.fly * Math.sin(Math.PI * clamp01(q / (Math.PI - st))); }
+  out.hy = hy - (e.rushCharge || 0) * 0.08; // the coil: sinking into it
+  // hips swing with the legs, the chest counters them
+  const k = clamp01(v / 4);
+  out.yaw = Math.sin(ph) * d2r(9) * (0.5 + 0.5 * k); out.cYaw = -out.yaw * 1.3;
+  if (e.guarding) return out;
+  const c = carryAt(v), sw = Math.cos(ph); // sw = +1 when the right foot is forward: the left arm leads
+  out.lean = d2r(c.lean) + (e.accelLean || 0) + (e.rushCharge || 0) * 0.16;
+  out.hdP = d2r(c.hdP); out.hdY = 0;
+  out.rR = c.rR; out.aR = d2r(c.aR + c.armR * sw); out.yR = c.yR; // the sword arm swings a little, opposite the left
+  out.bY = d2r(c.bY); out.bP = d2r(c.bP); out.bR = 0; out.grip = c.grip;
+  out.rL = c.rL + Math.max(0, sw) * 0.08; out.aL = d2r(c.aL + c.armL * 0.5 * sw); out.yL = c.yL + c.pumpY * sw; // the free arm pumps
+  return out;
+}
+// The rush: the same body, bounding (the gait table does the flight), leaning further in.
+function procRush(e, out) {
+  procRun(e, out);
+  out.lean += d2r(6); out.hdP = -out.lean * 0.45;
   return out;
 }
 function procAir(e, out) {
@@ -160,6 +303,37 @@ function procAir(e, out) {
 const procStatic = (pose) => (e, out) => copyPose(pose, out);
 const PROC_SLIDE = procStatic(A.SLIDE), PROC_DASH = procStatic(A.DASH), PROC_BACKSTEP = procStatic(A.BACKSTEP);
 // running along a wall: the sprint, tilted away from the wall so the feet are on it
+// The dive: upright over the blade, point down, knees drawn up: ready to bury it (GDD 1.6)
+A.DIVE = PD({ hy: 0, lean: 16, hdP: 22, rR: 0.3, aR: 4, yR: -0.12, bY: 0, bP: -88, rL: 0.28, aL: -4, yL: -0.08, grip: 1, fRx: 0.14, fRz: 0.06, fRy: 0.46, fLx: -0.14, fLz: -0.2, fLy: 0.26 });
+// The rush: coiled low before the step, then stretched out in a flying leap
+A.CROUCH = PD({ hy: -0.34, lean: 30, hdP: -18, rR: 0.3, aR: 130, yR: -0.55, bY: 170, bP: -25, rL: 0.3, aL: -70, yL: -0.45, fRx: 0.16, fRz: 0.3, fLx: -0.16, fLz: -0.35, sq: 0.9 });
+A.LEAP = PD({ hy: 0, lean: 34, hdP: -14, rR: 0.32, aR: 125, yR: -0.45, bY: 170, bP: -20, rL: 0.3, aL: -60, yL: -0.3, fRx: 0.12, fRz: 0.38, fRy: 0.42, fLx: -0.12, fLz: -0.45, fLy: 0.28 });
+const PROC_DIVE = procStatic(A.DIVE), PROC_LEAP = procStatic(A.LEAP);
+function PROC_CROUCH(e, out) { // deeper with the charge, deeper still with every tier of Weight
+  const c = Math.max(e.rushCharge || 0, e.jumpCharge || 0) + (e.jumpTier || 0) * 0.15;
+  copyPose(A.CROUCH, out); out.hy -= c * 0.07; out.sq -= c * 0.04;
+  out.hy += Math.sin(e.time * 40) * 0.004 * c; // trembling with it
+  return out;
+}
+function procBeamHold(e, out) { copyPose(A.BEAM_HOLD, out); out.hz += Math.sin(e.time * 60) * 0.006; out.bY += Math.sin(e.time * 47) * 0.03; return out; } // trembling against it
+// Climbing: hand over hand, feet walking up the wall
+A.CLIMB = PD({ hy: 0, lean: -4, hdP: -25, rR: 0.3, aR: 20, yR: 0.3, bY: 0, bP: 60, rL: 0.3, aL: -20, yL: 0.2, grip: 0, fRx: 0.12, fRz: 0.15, fRy: 0.3, fLx: -0.12, fLz: 0.1, fLy: 0.1 });
+function procClimb(e, out) {
+  copyPose(A.CLIMB, out);
+  const s = Math.sin(e.climbPhase || 0);
+  out.yR = 0.18 + 0.2 * s; out.yL = 0.18 - 0.2 * s; out.fRy = 0.28 - 0.18 * s; out.fLy = 0.28 + 0.18 * s;
+  return out;
+}
+// On the rope: the free hand points at the anchor, the body hangs under it
+function procGrapple(e, out) {
+  procAir(e, out);
+  const g = e.grapple; if (!g) return out;
+  const dx = g.x - e.x, dy = g.y - (e.y + 1.4), dz = g.z - e.z, d = Math.hypot(dx, dy, dz) || 1;
+  const fx = Math.sin(e.yaw), fz = Math.cos(e.yaw), rx = -Math.cos(e.yaw), rz = Math.sin(e.yaw); // the rig's own frame
+  out.rL = 0.58; out.aL = Math.atan2((dx * rx + dz * rz) / d, (dx * fx + dz * fz) / d); out.yL = clamp(dy / d * 0.6, -0.3, 0.55); out.grip = 0;
+  out.lean -= d2r(10); out.hdP -= clamp(dy / d, 0, 1) * d2r(20);
+  return out;
+}
 function procWallRun(e, out) {
   procRun(e, out);
   out.roll = e.wallRoll || 0; out.hx = -Math.sign(e.wallRoll || 0) * 0.12;
@@ -167,12 +341,31 @@ function procWallRun(e, out) {
   return out;
 }
 function procGather(e, out) {
+  if (e.gatherForm === 'star') return procGatherStar(e, out);
   copyPose(A.GATHER, out);
   const L = e.gatherLevel || 0, t = e.time, tr = 0.012 + L * 0.008; // trembles harder as the debt compounds
   out.bP += Math.sin(t * 61) * tr; out.bY += Math.sin(t * 47) * tr;
   out.hy -= Math.min(0.12, L * 0.03);
   return out;
 }
+// The Star: Saber's stance. Both hands high over the head, the blade straight up,
+// feet planted wide; it leans back and sinks lower as the blade of light grows.
+A.STAR_RAISE = PD({ hy: -0.16, lean: -6, hdP: -2, rR: 0.08, aR: 0, yR: 0.6, bY: 0, bP: 89, rL: 0.08, aL: 0, yL: 0.56, grip: 1, fRx: 0.2, fRz: 0.26, fLx: -0.22, fLz: -0.32 });
+function procGatherStar(e, out) {
+  const k = Ease.outCubic(clamp01((e.gatherT || 0) / 0.35)), g = e.starGrow || 0; // the raise, then the strain
+  lerpPose(A.GATHER, A.STAR_RAISE, k, out);
+  const t = e.time, tr = (0.004 + g * 0.01) * k;
+  out.lean -= d2r(4) * g; out.hy -= 0.08 * g; out.hdP -= d2r(3) * g;
+  out.yR += Math.sin(t * 53) * tr; out.yL += Math.sin(t * 53) * tr; out.hx = Math.sin(t * 41) * tr * 0.6;
+  return out;
+}
+// The swing: a breath at the top (up on the toes, arched), then everything comes down at once.
+A.starSwing = clip(1.2, [
+  K(0.14, PD({ hy: -0.08, lean: -12, hdP: -6, rR: 0.06, aR: 0, yR: 0.66, bY: 0, bP: 86, rL: 0.06, aL: 0, yL: 0.62, grip: 1, fRx: 0.2, fRz: 0.26, fLx: -0.22, fLz: -0.32, sq: 1.06 }), 'outQuad'),
+  K(0.3, PD({ hy: -0.34, hz: 0.3, lean: 40, hdP: 12, rR: 0.62, aR: 0, yR: -0.34, bY: 0, bP: -4, rL: 0.54, aL: 0, yL: -0.34, grip: 1, fRx: 0.2, fRz: 0.56, fLx: -0.22, fLz: -0.4, sq: 0.9 }), 'inQuad'),
+  K(0.8, PD({ hy: -0.38, hz: 0.3, lean: 44, hdP: 16, rR: 0.6, aR: 0, yR: -0.42, bY: 0, bP: -12, rL: 0.54, aL: 0, yL: -0.42, grip: 1, fRx: 0.2, fRz: 0.56, fLx: -0.22, fLz: -0.4 }), 'outCubic'),
+  K(1.2, A.STANCE),
+]);
 function procIai(e, out) { copyPose(A.IAI, out); const L = e.iaiLevel || 0; out.hy -= L * 0.03; out.lean += L * 0.03; out.bP += Math.sin(e.time * 55) * 0.006 * L; return out; }
 
 // ─── enemies ─────────────────────────────────────────────────────────────────

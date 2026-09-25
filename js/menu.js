@@ -15,10 +15,11 @@ const Menu = {
     on('m-continue', () => Game.startStory(store.get('night1_cp', 0)));
     on('m-story', () => { store.set('night1_cp', 0); Game.startStory(0); });
     on('m-arcade', () => Game.start(1));
+    on('m-playground', () => Game.startPlayground(0));
     on('m-controls', () => this.options('controls'));
     on('m-settings', () => this.options('settings'));
     on('p-resume', () => Game.resume());
-    on('p-restart', () => (Game.mode === 'story' ? Game.retry() : Game.start(Game.wave)));
+    on('p-restart', () => Game.retry());
     on('p-options', () => this.options('controls'));
     on('p-quit', () => Game.toTitle());
     on('d-retry', () => Game.retry());

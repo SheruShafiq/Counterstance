@@ -1,0 +1,1058 @@
+// ─── Counterstance 3D · movement: a weighty toy ─────────────────────────────
+// GDD chapter 1. NieR's ground and air (walk, run, dash, jump, double jump,
+// all cancelling into each other), Apex's slide and climb, Pathfinder's
+// grapple, Titanfall's wall-run, Iansan's rush, and a dive that ends in a
+// landing with no ceiling.
+//
+// Two rules hold everywhere:
+//   momentum is sacred: no move throws away speed you've earned. The ground
+//     only bleeds the excess slowly, and the air never brakes you.
+//   direction is a contract: a committed move (dash, slide, wall-run, dive)
+//     owns its direction until it ends.
+// Touching any surface (ground, wall, ledge) gives back the double jump, the
+// air dash and the grapple.
+'use strict';
+
+const MV = {
+  WALK: 1.8, RUN: 7.2, SPRINT: 10.5,
+  ACCEL: 46, DECEL: 50, BLEED: 6, TURN: 14, SKID: 6.5,
+  GRAV: 30, FALL_MULT: 1.3,            // no terminal velocity: a long fall keeps getting faster
+  JUMP: 10, DJUMP: 12, RUSH_JUMP: 13, COYOTE: 0.1, AIR_ACCEL: 18,
+  DASH: 22, DASH_T: 0.15, DASH_KEEP: 9, DASH_CD: 0.28, BACKSTEP: 14, BACKSTEP_T: 0.17,
+  // Iansan's charged sprint: tap to sprint, hold while sprinting to coil, let go to burst.
+  // Weight poured in past a full coil raises the sprint itself, until the momentum breaks.
+  RUSH_TAP: 0.15, RUSH_CHARGE: 0.9, RUSH_BURST: 8.5, RUSH_BURN_T: 0.3, RUSH_GAIN: 1.2, RUSH_MAX_BURNS: 5, RUSH_BLEED: 1.5, MOMENTUM_LOST: 0.8, MOMENTUM_GRACE: 0.12,
+  // Apex's slide (apexmovement.tech, converted at sprint 300 hu/s = 10.5 m/s): no timer, it
+  // lasts as long as the speed does. Entering gives +150 hu/s (5.25) up to 400 hu/s (14),
+  // once every two seconds. Friction scales with speed, so it tails off like Source's.
+  SLIDE_ENTER: 4, SLIDE_AIR_ENTER: 3, SLIDE_BOOST: 5.25, SLIDE_CAP: 14, SLIDE_BOOST_CD: 2,
+  SLIDE_FRIC: 0.9, SLIDE_STOP: 4, SLIDE_END: 3.2, SLIDE_STEER: 0.9, SLIDE_GRAV: 0.95, SLIDE_JUMP: 10.5,
+  WALLRUN_T: 1.75, WALLRUN_MIN: 8.5, WALLRUN_BOOST: 1.6, KICK_OUT: 9.5, KICK_UP: 10, KICK_BOOST: 1,
+  CLIMB_SPEED: 5, CLIMB_T: 1.2,        // Apex: about six metres of wall, then a mantle or a fall
+  GRAPPLE_RANGE: 25, HOOK_SPEED: 110, GRAPPLE_PULL: 42, GRAPPLE_REEL: 10, GRAPPLE_T: 2.2, GRAPPLE_JUMP: 7,
+  DIVE_HOLD: 0.16, DIVE_GRAV: 1.6,
+  // The charged jump: on the ground, Space jumps when you let go. A tap is a full
+  // jump; held, it winds up: a free charge adds a little, and past full every tier
+  // burns 3 Weight and adds a lot.
+  JC_DELAY: 0.2, JC_CHARGE: 0.6, JC_BURN_T: 0.4, JC_COST: 3, JC_MAX_TIER: 5, JC_FREE: 0.35, JC_TIER_V: 2.6,
+  FALL_SAFE: 30, FALL_DMG: 3,          // an undived fall is free up to 30 m/s (about 11 m), then it hurts, and past ~50 m it kills
+};
+
+Object.assign(Player, {
+  resetMove() {
+    this.sprint = false; this.rush = false; this.rushCharge = 0; this.rushBonus = 0; this.rushBurnT = 0; this.coilT = -1; this.lostT = 0; this.broke = false;
+    this.jcT = -1; this.jumpCharge = 0; this.jumpTier = 0; this.jcBurnT = 0;
+    this.sqFx = 1; this.sqV = 0; this.swelled = false;
+    this.airJumps = 1; this.airDash = 1; this.grappleCharge = 1; this.slideCD = 0; this.wallCD = 0; this.climbUsed = false;
+    this.aiming = false; this.aim = null; this.hook = null; this.grapple = null; this.padLock = null;
+    this.cDownAt = -1; this.slideArmed = false; this.mantle = null; this.pendingWave = null; this.apexY = this.y; this.climbPhase = 0;
+    if (this.walkToggle === undefined) this.walkToggle = false;
+  },
+
+  // ── input: everything movement reads from the controls, once per step ──────
+  moveInput(dt, mv, canAct) {
+    if (Input.take('walk', 0.2)) { this.walkToggle = !this.walkToggle; if (this.walkToggle) this.stopSprint(); }
+    // SHIFT. Moving on the ground: a tap dashes and latches the sprint (it keeps going
+    // without holding). Already sprinting: a tap is a dash, a hold coils the rush.
+    // Standing still it's a step back; in the air, the air dash.
+    if (Input.take('dash', 0.1)) {
+      if (this.state === 'gather') this.abandonGather('dash');
+      const cancels = canAct || ['attack', 'slide', 'iaiCharge', 'wallrun', 'climb', 'grapple', 'heroLand', 'launch'].includes(this.state) || (this.state === 'dash' && this.stateT > 0.1);
+      const moving = Math.hypot(mv[0], mv[1]) > 0.3;
+      if (this.sprint && this.onGround && this.state === 'free' && moving && !this.guarding) { this.coilT = 0; this.rushCharge = 0; this.rushBurnT = 0; }
+      else if (cancels && this.dashCD <= 0 && (this.onGround || this.airDash > 0 || this.state === 'wallrun' || this.state === 'climb')) {
+        this.leaveMoveState();
+        if (this.onGround && moving && !this.guarding) { this.sprint = true; this.walkToggle = false; this.lostT = 0; }
+        this.startDash(mv);
+      }
+    }
+    this.updateRush(dt, mv);
+    // C (Apex, toggle crouch): a tap slides, and the slide lasts as long as its speed; tap
+    // again to stand. In the air a tap arms the slide for the landing and a hold dives.
+    if (Input.take('slide', 0.12)) {
+      if (this.state === 'slide') this.endSlide(true);
+      else if (this.onGround && this.canSlideFrom() && Math.hypot(this.vx, this.vz) > MV.SLIDE_ENTER) this.startSlide(mv);
+      else if (!this.onGround) { this.cDownAt = this.time; this.slideArmed = !this.slideArmed; }
+    }
+    if (this.cDownAt >= 0) {
+      if (this.onGround || !Input.held('slide')) this.cDownAt = -1;
+      else if (this.time - this.cDownAt >= MV.DIVE_HOLD && this.canDive()) { this.cDownAt = -1; this.slideArmed = false; this.startDive(); }
+    }
+    this.updateJumpCharge(dt);
+    // the grapple: hold to aim, let go to fire
+    if (Input.take('grapple', 0.1) && this.state !== 'dead' && this.state !== 'release') this.aiming = true;
+    if (this.aiming) {
+      this.updateAim();
+      if (!Input.held('grapple')) { this.aiming = false; this.fireHook(); }
+    }
+  },
+  // anything movement does after the state machine, every step
+  moveAfter(dt) {
+    Deflect.frame(dt);
+    // squash and stretch: snapped to a shape, then sprung back with an overshoot
+    this.sqV += (-420 * (this.sqFx - 1) - 15 * this.sqV) * dt; this.sqFx += this.sqV * dt;
+    Sound.slideScrape(this.state === 'slide' ? Math.hypot(this.vx, this.vz) : 0);
+    this.updateWaveFront(dt);
+    Sound.diveDrone(this.state === 'dive' ? Math.max(1, -this.vy) : this.state === 'heroLand' && this.landPhase === 'charge' ? 18 + this.waveCharge * 22 : 0);
+    this.updateHook(dt);
+    if (this.pendingWave) { this.pendingWave.t -= dt; if (this.pendingWave.t <= 0) this.secondWave(); }
+    if (!this.onGround) this.apexY = Math.max(this.apexY, this.y); else this.apexY = this.y;
+    // launch pads (the playground's stand-in for being thrown skyward)
+    if (World.pads.length) {
+      if (this.padLock && Math.hypot(this.x - this.padLock.x, this.z - this.padLock.z) > this.padLock.r + 0.6) this.padLock = null;
+      if (this.onGround && !this.padLock && this.state !== 'dead') for (const p of World.pads) if (Math.hypot(this.x - p.x, this.z - p.z) < p.r && Math.abs(this.y - p.y) < 0.3) { this.padLaunch(p); break; }
+    }
+    Sound.wind(Math.max(0, -this.vy), this.state === 'dive', Math.hypot(this.vx, this.vz));
+  },
+  squash(s) { this.sqFx = s; this.sqV = 0; },
+  // Glowing fissures run out across the ground from a point.
+  groundCracks(x, y, z, n, R, { color = '#ff6a2a', width = 0.05, life = 1.2 } = {}) {
+    for (let i = 0; i < n; i++) {
+      let a = rand(0, TAU), px = x, pz = z;
+      const L = R * rand(0.6, 1.1);
+      for (let k = 0; k < 3; k++) {
+        a += rand(-0.5, 0.5); const s = L / 3, qx = px + Math.sin(a) * s, qz = pz + Math.cos(a) * s;
+        FX.slashLine(px, y + 0.03, pz, qx, y + 0.03, qz, { color, width: width * (1 - k * 0.25), life, delay: k * 0.03 });
+        px = qx; pz = qz;
+      }
+    }
+  },
+  // The ink frame: the world stripped to paper and ink for a beat. The user's favourite:
+  // used generously on the big moments, and it lingers (0.08-0.24 s).
+  ink(x, y, z, k = 0.5, color = COL.cyan) {
+    if (FX.impact) return;
+    FX.impactFrame(x, y, z, { dur: 0.08 + 0.16 * clamp01(k), mode: k > 0.6 ? 'due' : 'release', color });
+  },
+  // Cracks in a wall: fissures spreading out in the wall's plane from the contact.
+  wallCracks(x, y, z, nx, nz, n, R, { color = COL.gold, width = 0.035, life = 1 } = {}) {
+    const tx = -nz, tz = nx;
+    for (let i = 0; i < n; i++) {
+      let a = rand(0, TAU), pu = 0, pv = 0;
+      const L = R * rand(0.5, 1.1);
+      for (let k = 0; k < 3; k++) {
+        a += rand(-0.6, 0.6); const s = L / 3, qu = pu + Math.cos(a) * s, qv = pv + Math.sin(a) * s;
+        FX.slashLine(x + tx * pu - nx * 0.02, y + pv, z + tz * pu - nz * 0.02, x + tx * qu - nx * 0.02, y + qv, z + tz * qu - nz * 0.02, { color, width: width * (1 - k * 0.25), life, delay: k * 0.025 });
+        pu = qu; pv = qv;
+      }
+    }
+  },
+  // A glowing footprint: a small star of cracks where a foot came down hard.
+  footprint(x, y, z, color = COL.gold, R = 0.5) { this.groundCracks(x, y, z, 3, R, { color, width: 0.025, life: 0.7 }); },
+  // Rain on the roof: every footfall throws up a little crown of water.
+  splash(x, y, z, n = 3, k = 1) {
+    for (let i = 0; i < n; i++) FX.spark(x + rand(-0.12, 0.12), y + 0.03, z + rand(-0.12, 0.12), rand(-1, 1) * k, rand(1.5, 3.5) * k, rand(-1, 1) * k, { color: '#cfe0ff', life: 0.22, grav: 18, width: 0.012, len: 0.03 });
+  },
+  leaveMoveState() {
+    if (this.state === 'grapple') this.releaseGrapple(false);
+    else if (this.state === 'wallrun') { this.state = 'free'; this.wallCD = 0.3; }
+    else if (this.state === 'climb') this.state = 'free';
+  },
+  touchSurface() {
+    this.airJumps = 1; this.airDash = 1;
+    if (!this.grapple && !this.hook) this.grappleCharge = 1;
+  },
+  intoWall(mv) {
+    const m = Math.hypot(mv[0], mv[1]);
+    return m < 0.2 || !this.wall ? 0 : -(mv[0] * this.wall[0] + mv[1] * this.wall[1]) / m;
+  },
+  gaitSpeed() {
+    if (this.guarding) return MV.RUN * 0.45;
+    if (this.jumpCharging() && !this.sprint) return MV.WALK * 0.7; // crouched, winding the jump (a sprint keeps running while it winds)
+    if (this.sprint) return MV.SPRINT + this.rushBonus;
+    if (this.walkToggle) return MV.WALK;
+    return MV.RUN;
+  },
+
+  // ── the core: ground, air, gravity, collision ─────────────────────────────
+  physics(dt, mv, decel = MV.DECEL, speed = this.gaitSpeed(), turn = true) {
+    const mag = Math.hypot(mv[0], mv[1]), moving = mag > 0.1;
+    const sp = Math.hypot(this.vx, this.vz);
+    if (this.onGround) {
+      if (moving) {
+        const ux = mv[0] / mag, uz = mv[1] / mag, want = speed * Math.min(1, mag);
+        if (sp > want + 0.5) {
+          // carrying more than the gait: keep it, bleed it slowly, steer it (the rush's burst bleeds slower still)
+          const ns = Math.max(want, sp - (this.broke ? MV.RUSH_BLEED : MV.BLEED) * dt), cur = Math.atan2(this.vx, this.vz);
+          const a = cur + clamp(wrapAngle(Math.atan2(ux, uz) - cur), -4 * dt, 4 * dt);
+          this.vx = Math.sin(a) * ns; this.vz = Math.cos(a) * ns;
+        } else {
+          // reversing at speed skids instead of flipping on the spot
+          const back = sp > MV.SKID && (this.vx * ux + this.vz * uz) / sp < -0.3;
+          const acc = back ? decel * 1.2 : MV.ACCEL;
+          if (back && chance(dt * 40)) FX.dust(this.x, this.y, this.z, 1, { dir: [this.vx / sp, this.vz / sp], speed: 2, size: [0.12, 0.28] });
+          this.vx = approach(this.vx, ux * want, acc * dt); this.vz = approach(this.vz, uz * want, acc * dt);
+        }
+      } else { const ns = Math.max(0, sp - decel * dt); if (sp > 0) { this.vx *= ns / sp; this.vz *= ns / sp; } }
+    } else if (moving) {
+      // the air trims the line you jumped on; it never brakes you and never adds past the gait
+      const ux = mv[0] / mag, uz = mv[1] / mag;
+      this.vx += ux * MV.AIR_ACCEL * dt; this.vz += uz * MV.AIR_ACCEL * dt;
+      const ns = Math.hypot(this.vx, this.vz), cap = Math.max(sp, speed * 0.85);
+      if (ns > cap) { this.vx *= cap / ns; this.vz *= cap / ns; }
+    }
+    if (turn && moving && !this.guarding) this.yaw += wrapAngle(Math.atan2(mv[0], mv[1]) - this.yaw) * Math.min(1, MV.TURN * dt);
+    this.gravity(dt);
+    this.move(dt);
+  },
+  gravity(dt, mult = 1) {
+    this.vy -= MV.GRAV * (this.vy < 0 ? MV.FALL_MULT : 1) * mult * dt;
+    if (!this.jumpCut && this.vy > 5 && !Input.held('jump') && this.state === 'free') { this.vy *= 0.5; this.jumpCut = true; }
+  },
+  // Fast bodies move in sub-steps so nothing tunnels through a wall.
+  move(dt) {
+    this.prevVy = this.vy;
+    const sp = Math.hypot(this.vx, this.vy, this.vz), n = Math.min(12, Math.max(1, Math.ceil(sp * dt / 0.25)));
+    const h = this.state === 'slide' ? 0.9 : this.h, wasGround = this.onGround;
+    let ground = false, wall = null, wallBox = null;
+    for (let i = 0; i < n; i++) {
+      const b = { x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, r: this.r, h, snap: (wasGround || ground) && this.vy <= 0.5 && this.state !== 'grapple' };
+      const res = World.moveBody(b, dt / n);
+      this.x = b.x; this.y = b.y; this.z = b.z; this.vx = b.vx; this.vy = b.vy; this.vz = b.vz;
+      if (res.ground) ground = true;
+      if (res.wall) { wall = res.wallN; wallBox = res.wallBox; }
+    }
+    this.wasGround = wasGround; this.onGround = ground; this.wall = wall; this.wallBox = wallBox;
+    if (ground) { this.coyote = MV.COYOTE; this.jumpCut = false; this.flipT = 0; this.climbUsed = false; this.kickChain = 0; this.touchSurface(); }
+    else if (wall) this.touchSurface();
+    if (ground && !wasGround) this.onLand(-this.prevVy);
+  },
+  jump(v) { this.vy = v; this.onGround = false; this.coyote = 0; this.jumpCut = !!this.chargedJump; this.chargedJump = false; /* a charged jump is never cut short */ Sound.jump(); FX.dust(this.x, this.y, this.z, 5, { speed: 1.5, size: [0.15, 0.35] });
+    this.squash(1.12 + Math.min(0.2, Math.max(0, v - 10) * 0.02)); Cam.punchZoom(-0.006);
+    FX.ring(this.x, this.y + 0.03, this.z, 0.15, 0.9 + Math.max(0, v - 10) * 0.08, { color: '#ffffff', life: 0.2, thick: 0.04, ground: true });
+    this.splash(this.x, this.y, this.z, 5, 1.2);
+  },
+  stride(dt, sp) {
+    const s = clamp01(sp / MV.RUN);
+    const prev = this.runPhase;
+    this.runPhase += gaitRate(sp) * dt; // the cadence that keeps a planted foot planted (anims.js)
+    if (Math.floor(prev / Math.PI) !== Math.floor(this.runPhase / Math.PI)) {
+      Sound.step(0, clamp01((sp - 6) / 10));
+      if (this.onGround && sp > 3) this.splash(this.x, this.y, this.z, sp > 9 ? 4 : 2, 0.8 + sp * 0.04);
+      if (this.state === 'wallrun' && this.wallN) { // a foot on the wall: grit and a spark
+        const [nx, nz] = this.wallN;
+        FX.dust(this.x - nx * 0.35, this.y + 0.3, this.z - nz * 0.35, 2, { dir: [nx, nz], speed: 1.5, size: [0.12, 0.25] });
+        FX.spark(this.x - nx * 0.35, this.y + 0.3, this.z - nz * 0.35, nx * 2, rand(0.5, 2), nz * 2, { color: COL.gold, life: 0.18 });
+      }
+      if (this.rush) { // every push-off kicks up a puff; every other one a ring and a glowing footprint (Iansan, clip 3)
+        const vx = this.vx / (sp || 1), vz = this.vz / (sp || 1);
+        FX.dust(this.x, this.y, this.z, 3, { dir: [-vx, -vz], speed: 3, size: [0.25, 0.55], life: [0.3, 0.6] });
+        this.stepN = (this.stepN || 0) + 1;
+        if (this.stepN % 2 === 0) {
+        FX.ring(this.x, this.y + 0.03, this.z, 0.2, 1.1 + this.rushBonus * 0.05, { color: this.rushBonus > 0 ? COL.gold : '#cfefff', life: 0.22, thick: 0.05, ground: true });
+        this.footprint(this.x, this.y, this.z, this.rushBonus > 0 ? COL.gold : '#bfe9ff', 0.45 + this.rushBonus * 0.04);
+        }
+      } else if (s > 0.8 && chance(0.4)) FX.dust(this.x, this.y, this.z, 1, { speed: 1, size: [0.12, 0.25] });
+    }
+  },
+
+  // ── landing ─────────────────────────────────────────────────────────────────
+  onLand(v) {
+    if (this.state === 'dive') { this.diveImpact(v); return; }
+    const armed = this.slideArmed; this.slideArmed = false;
+    if (armed && ['free', 'dash', 'attack', 'launch'].includes(this.state) && Math.hypot(this.vx, this.vz) > MV.SLIDE_AIR_ENTER) {
+      this.cDownAt = -1;
+      if (this.fallHurt(v)) return;
+      this.startSlide(this.worldMove(Input.stick())); // Apex: you land already sliding
+      if (v > 12) { FX.dust(this.x, this.y, this.z, 10, { speed: 4 }); Sound.land(true); }
+      return;
+    }
+    if (this.fallHurt(v)) return;
+    if (v < 6) return;
+    const hard = v > 16;
+    FX.dust(this.x, this.y, this.z, hard ? 14 : 6, { speed: 3 });
+    FX.ring(this.x, this.y + 0.03, this.z, 0.2, hard ? 2.2 : 1.2, { color: '#ffffff', life: 0.25, thick: 0.05, ground: true });
+    Sound.land(hard, v);
+    // the body takes it: squash, the camera dips with you, water everywhere
+    this.squash(1 - clamp((v - 4) / 40, 0.06, 0.34)); Cam.kickDir(0, -1, 0, 0.1 + v * 0.02);
+    this.splash(this.x, this.y, this.z, Math.floor(4 + v * 0.4), 1 + v * 0.03);
+    if (hard) {
+      FX.impactLines(this.x, this.y + 0.05, this.z, { n: 10, len: [0.8, 2 + v * 0.03], flat: true, life: 0.14, r0: 0.4 });
+      for (let i = 0; i < 4 + v * 0.2; i++) FX.shard(this.x + rand(-0.4, 0.4), this.y + 0.05, this.z + rand(-0.4, 0.4), rand(-3, 3), rand(2, 5), rand(-3, 3), { size: rand(0.04, 0.1), color: '#3a3042', life: 0.8 });
+      FX.zoomBlur(this.x, this.y + 0.3, this.z, Math.min(0.3, (v - 16) * 0.012));
+      this.groundCracks(this.x, this.y, this.z, 3 + Math.floor((v - 16) / 4), 1 + v * 0.045, { color: v > 26 ? '#ff8a3a' : '#e8d8c0', width: 0.03 + v * 0.0006, life: 0.9 + v * 0.01 });
+      FX.dust(this.x, this.y, this.z, Math.floor(v * 0.6), { speed: 2 + v * 0.1, size: [0.3, 0.8] });
+      if (v > 24) { this.ink(this.x, this.y + 0.8, this.z, (v - 24) / 30, '#ffffff'); FX.shockwave(this.x, this.y + 0.3, this.z, 0.3 + v * 0.01, 1.6); }
+    }
+    if (this.state === 'free') this.anim.play(A.land, 1);
+    if (hard) Cam.addTrauma(0.15);
+  },
+  // A fall is free up to a point. Past it, it hurts, and it can kill. Only the dive is safe.
+  fallHurt(v) {
+    if (v <= MV.FALL_SAFE) return false;
+    const dmg = (v - MV.FALL_SAFE) * MV.FALL_DMG;
+    this.hp -= dmg;
+    FX.redFlash = Math.max(FX.redFlash, 0.7); Cam.addTrauma(0.45); Cam.punchZoom(0.04);
+    this.ink(this.x, this.y + 0.8, this.z, 0.7, COL.red); this.groundCracks(this.x, this.y, this.z, 6, 2.2, { color: '#d8d0c8', width: 0.04 });
+    FX.dust(this.x, this.y, this.z, 18, { speed: 4, size: [0.3, 0.7] });
+    Sound.hurt({ pan: 0, big: dmg > 30 }); Sound.land(true);
+    if (this.hp <= 0) { this.die(); return true; }
+    if (dmg < 25) return false; // a sting, not a stagger: keep moving
+    this.state = 'hurt'; this.stateT = 0; this.anim.play(A.hurt, 1.2); this.vx *= 0.3; this.vz *= 0.3;
+    return true;
+  },
+
+  // ── free movement: jumps, vaults, climbs, wall-runs ────────────────────────
+  stateFree(dt, mv) {
+    if (Input.peek('jump', 0.12)) {
+      if (this.onGround) {
+        Input.take('jump');
+        if (this.tryVault(mv, true)) return; // a jump at a ledge is still the vault, at once
+        this.jcT = 0;                          // the jump itself leaves on the release (updateJumpCharge)
+      } else if (this.coyote > 0) {
+        Input.take('jump'); this.jump(this.rush ? MV.RUSH_JUMP : MV.JUMP); // just off an edge: no time to wind up
+      } else if (this.wall && this.intoWall(mv) > 0.6 && !this.climbUsed && this.wallBox && this.wallBox.y1 > this.y + 1) {
+        Input.take('jump'); this.startClimb(); return;
+      } else if (this.wall) { Input.take('jump'); this.wallKickOff(); }
+      else if (this.airJumps > 0) {
+        Input.take('jump');
+        this.airJumps--; this.vy = MV.DJUMP; this.jumpCut = false; this.flipT = 0.0001;
+        // NieR's double jump redirects without losing a step of speed
+        const m = Math.hypot(mv[0], mv[1]);
+        if (m > 0.1) { const sp = Math.max(Math.hypot(this.vx, this.vz), MV.RUN * 0.9); this.vx = mv[0] / m * sp; this.vz = mv[1] / m * sp; }
+        Sound.flip(); FX.ring(this.x, this.y + 0.1, this.z, 0.1, 1.1, { color: '#ffffff', life: 0.25, thick: 0.08, ground: true });
+        // air kicked downward: a stretch, a ghost left behind, strokes flung down, a blink of blur
+        this.squash(1.24); FX.ghost(this, '#e8f2ff', 0.35, 0.22);
+        FX.impactLines(this.x, this.y + 0.1, this.z, { n: 8, len: [0.6, 1.6], dir: [0, -1, 0], spread: 0.7, life: 0.12, r0: 0.2 });
+        FX.dust(this.x, this.y + 0.05, this.z, 4, { speed: 2.5, size: [0.2, 0.45], up: 0.2 });
+        FX.zoomBlur(this.x, this.y + 0.8, this.z, 0.1); Cam.punchZoom(-0.012); Cam.tilt(chance(0.5) ? 0.9 : -0.9); Cam.kickDir(0, 1, 0, 0.25);
+      }
+    }
+    this.physics(dt, mv);
+    if (this.tryVault(mv, false)) return;
+    // Apex's climb: jump into a wall and keep holding jump
+    if (!this.onGround && Input.held('jump') && this.wall && this.intoWall(mv) > 0.6 && !this.climbUsed && this.vy < 7 && this.wallBox && this.wallBox.y1 > this.y + 1) { this.startClimb(); return; }
+    if (this.tryWallRun(mv)) return;
+    if (this.guarding && this.target) this.yaw += wrapAngle(Math.atan2(this.target.x - this.x, this.target.z - this.z) - this.yaw) * Math.min(1, 10 * dt);
+    // wall slide: pressing into a wall slows the fall
+    if (!this.onGround && this.wall && this.vy < 0 && this.intoWall(mv) > 0.3) {
+      this.vy = Math.max(this.vy, -4.5);
+      if (chance(dt * 40)) FX.spark(this.x - this.wall[0] * 0.35, this.y + 1.2, this.z - this.wall[1] * 0.35, rand(-1, 1), rand(1, 3), rand(-1, 1), { color: COL.gold, life: 0.25 });
+    }
+    const sp = Math.hypot(this.vx, this.vz);
+    if (this.onGround && sp > 0.8) this.stride(dt, sp);
+    if ((this.sprint || this.rush) && this.onGround && chance(dt * (this.rush ? 45 : 20))) FX.dust(this.x, this.y, this.z, 1, { dir: [-this.vx / (sp || 1), -this.vz / (sp || 1)], speed: 2, size: [0.15, 0.3] });
+    if (this.rush) this.rushTrail(dt, sp);
+    if (this.rush && chance(dt * 30)) FX.spark(this.x + rand(-0.3, 0.3), this.y + rand(0.2, 1.6), this.z + rand(-0.3, 0.3), -this.vx * 0.6, 0, -this.vz * 0.6, { color: '#cfefff', life: 0.18, grav: 0, width: 0.015, len: 0.02 });
+  },
+  wallKickOff() { // a plain kick off any wall you're touching in the air
+    const [nx, nz] = this.wall;
+    this.vx = this.vx * 0.5 + nx * 8; this.vz = this.vz * 0.5 + nz * 8; this.jump(MV.JUMP); this.yaw = Math.atan2(this.vx, this.vz);
+    Sound.wallKick(); FX.dust(this.x - nx * 0.3, this.y + 1, this.z - nz * 0.3, 6, { dir: [nx, nz], speed: 2 });
+    FX.ring(this.x - nx * 0.35, this.y + 1, this.z - nz * 0.35, 0.05, 0.6, { color: '#ffffff', life: 0.2, thick: 0.1 });
+  },
+
+  // ── vault and mantle: automatic while sprinting, the jump button otherwise ─
+  tryVault(mv, jumped) {
+    const n = this.wall, b = this.wallBox;
+    if (!n || !b || b.ward !== undefined || b.off) return false;
+    if (this.intoWall(mv) < 0.5) return false;
+    if (this.onGround && !jumped && !(this.sprint || this.rush)) return false;
+    const dh = b.y1 - this.y, reach = this.onGround ? 1.3 : 2.4;
+    if (dh < 0.35 || dh > reach || (!this.onGround && this.vy > 7)) return false;
+    const tx = this.x - n[0] * 0.6, tz = this.z - n[1] * 0.6;
+    if (World.solidAt(tx, b.y1 + 0.9, tz) || World.solidAt(tx, b.y1 + 1.6, tz)) return false; // no room to stand
+    const exit = Math.max(Math.hypot(this.vx, this.vz), this.sprint ? MV.SPRINT + this.rushBonus : 5);
+    const T = dh < 1.3 ? 0.2 : 0.3;
+    this.mantle = { x0: this.x, y0: this.y, z0: this.z, x1: tx, y1: b.y1, z1: tz, T, nx: -n[0], nz: -n[1], exit, vault: dh < 1.3 };
+    this.state = 'mantle'; this.stateT = 0; this.vx = this.vy = this.vz = 0; this.yaw = Math.atan2(-n[0], -n[1]);
+    Cam.kickDir(0, -1, 0, 0.25); this.squash(0.9);
+    this.anim.play(A.mantle, 0.3 / T);
+    Sound.wallKick(); FX.dust(tx, b.y1, tz, 4, { speed: 1.5 });
+    return true;
+  },
+  stateMantle(dt) {
+    const m = this.mantle, u = clamp01(this.stateT / m.T);
+    this.y = lerp(m.y0, m.y1, Ease.outCubic(clamp01(u * 1.4))); // up first, then over
+    const h = Ease.inOutSine(clamp01((u - 0.25) / 0.75));
+    this.x = lerp(m.x0, m.x1, h); this.z = lerp(m.z0, m.z1, h);
+    if (u >= 1) {
+      this.state = 'free'; this.onGround = true; this.vy = 0; this.touchSurface();
+      this.vx = m.nx * m.exit; this.vz = m.nz * m.exit;
+      if (m.vault && (this.slideArmed || Input.held('slide'))) { this.slideArmed = false; this.startSlide([m.nx, m.nz]); }
+    }
+  },
+
+  // ── climb (Apex): hold jump into a wall, about six metres, then over or off ─
+  startClimb() {
+    const n = this.wall;
+    this.state = 'climb'; this.stateT = 0; this.climbUsed = true; this.stopSprint(); // a climb is a stop
+    this.climbN = n; this.climbBox = this.wallBox;
+    this.vx = this.vz = 0; this.vy = MV.CLIMB_SPEED;
+    this.yaw = Math.atan2(-n[0], -n[1]);
+    this.anim.setProc(procClimb, 0.08);
+    Sound.wallKick();
+  },
+  stateClimb(dt, mv) {
+    const [nx, nz] = this.climbN, tx = -nz, tz = nx;
+    const side = mv[0] * tx + mv[1] * tz; // you can shuffle sideways without letting go
+    this.vx = tx * side * 2.5 - nx * 1.2; this.vz = tz * side * 2.5 - nz * 1.2;
+    this.vy = MV.CLIMB_SPEED * (1 - 0.35 * this.stateT / MV.CLIMB_T);
+    this.move(dt);
+    const prev = this.climbPhase; this.climbPhase += dt * 9;
+    if (Math.floor(prev / Math.PI) !== Math.floor(this.climbPhase / Math.PI)) { Sound.step(0); FX.dust(this.x - nx * 0.35, this.y + 0.6, this.z - nz * 0.35, 1, { speed: 0.8, size: [0.08, 0.18] }); }
+    if (this.wall && this.wallBox && this.y + 1.25 >= this.wallBox.y1 && this.tryVault([-nx, -nz], true)) return; // over the top
+    if (!Input.held('jump') || this.stateT > MV.CLIMB_T || !this.wall) {
+      this.state = 'free'; this.vy = Math.min(this.vy, 2.5); this.vx = nx * 1.5; this.vz = nz * 1.5;
+    }
+  },
+
+  // ── wall-run (Titanfall): steer along a wall while airborne ────────────────
+  tryWallRun(mv) {
+    const n = this.wall, b = this.wallBox;
+    if (this.onGround || !n || !b || b.ward !== undefined || b.off || this.wallCD > 0 || this.vy > 7) return false;
+    if (b.y1 < this.y + 2 || b.y0 > this.y + 0.4) return false; // too short to run on
+    const mag = Math.hypot(mv[0], mv[1]); if (mag < 0.3) return false;
+    const ux = mv[0] / mag, uz = mv[1] / mag;
+    let tx = -n[1], tz = n[0];
+    const along = ux * tx + uz * tz, into = -(ux * n[0] + uz * n[1]);
+    if (Math.abs(along) < 0.4 || into < -0.2) return false; // straight in is a climb; steering away is a fall
+    if (along < 0) { tx = -tx; tz = -tz; }
+    const vAlong = this.vx * tx + this.vz * tz;
+    if (vAlong < 2.5) return false;
+    this.state = 'wallrun'; this.stateT = 0;
+    this.wallN = n; this.wallT = [tx, tz]; this.wallBox = b;
+    this.wallSpeed = Math.max(vAlong, MV.WALLRUN_MIN) + MV.WALLRUN_BOOST; // every wall gives a little
+    this.vy = Math.max(this.vy * 0.25, 2.6); // Titanfall's little lift as you catch the wall
+    this.touchSurface();
+    this.yaw = Math.atan2(tx, tz);
+    const rt = [-Math.cos(this.yaw), Math.sin(this.yaw)];
+    this.wallRoll = d2r(26) * Math.sign(n[0] * rt[0] + n[1] * rt[1]); // lean away from the wall
+    this.anim.setProc(procWallRun, 0.08);
+    Sound.wallKick();
+    return true;
+  },
+  stateWallRun(dt, mv) {
+    const [nx, nz] = this.wallN, [tx, tz] = this.wallT, T = MV.WALLRUN_T;
+    this.wallSpeed = Math.max(MV.WALLRUN_MIN * 0.8, this.wallSpeed - 0.7 * dt);
+    // gravity comes back slowly: you sink as the run goes on
+    const g = this.stateT < T * 0.6 ? 0.1 : 0.1 + 0.9 * (this.stateT - T * 0.6) / (T * 0.4);
+    this.vy = Math.max(this.vy - MV.GRAV * g * dt, -6);
+    this.vx = tx * this.wallSpeed - nx * 2; this.vz = tz * this.wallSpeed - nz * 2;
+    this.move(dt);
+    this.stride(dt, this.wallSpeed);
+    const J = this.J;
+    if (chance(dt * 30)) FX.spark(this.x - nx * 0.35, this.y + 0.2, this.z - nz * 0.35, rand(-1, 1) - tx * 2, rand(0, 2), rand(-1, 1) - tz * 2, { color: COL.gold, life: 0.2 });
+    if (chance(dt * 18)) FX.dust(J.ftR.x - nx * 0.1, J.ftR.y, J.ftR.z - nz * 0.1, 1, { speed: 1, size: [0.1, 0.22] });
+    { const f = J.ftR, px = f.x - nx * 0.05, pz = f.z - nz * 0.05; if (this.wallPt) FX.slashLine(this.wallPt[0], this.wallPt[1], this.wallPt[2], px, f.y, pz, { color: '#ffb35a', width: 0.02, life: 0.45 }); this.wallPt = [px, f.y, pz]; }
+    if (Input.peek('jump', 0.14)) { Input.take('jump'); this.wallKick(); return; }
+    if (this.onGround) { this.state = 'free'; return; }
+    const off = !this.wall || (this.wall[0] * nx + this.wall[1] * nz) < 0.9;
+    const m = Math.hypot(mv[0], mv[1]), away = m > 0.3 && (mv[0] * nx + mv[1] * nz) / m > 0.6;
+    if (off || away || this.stateT > T) this.leaveWall(off ? 0 : 1.5);
+  },
+  leaveWall(push) {
+    const [nx, nz] = this.wallN; this.wallPt = null;
+    this.state = 'free'; this.wallCD = 0.3;
+    this.vx = this.wallT[0] * this.wallSpeed + nx * push; this.vz = this.wallT[1] * this.wallSpeed + nz * push;
+  },
+  // Off the wall at an angle, faster than you arrived: chaining walls is how speed is built.
+  wallKick() {
+    const [nx, nz] = this.wallN, [tx, tz] = this.wallT, sp = this.wallSpeed + MV.KICK_BOOST;
+    this.state = 'free'; this.wallCD = 0.22;
+    this.vx = tx * sp + nx * MV.KICK_OUT; this.vz = tz * sp + nz * MV.KICK_OUT;
+    this.jump(MV.KICK_UP); this.flipT = 0.0001; this.airJumps = 1;
+    this.yaw = Math.atan2(this.vx, this.vz);
+    Sound.wallKick(); Sound.flip();
+    this.squash(1.18); Cam.kickDir(nx, 0.3, nz, 0.5); Cam.tilt(0.6 * (chance(0.5) ? 1 : -1));
+    this.kickChain = (this.kickChain || 0) + 1;
+    this.wallCracks(this.x - nx * 0.4, this.y + 0.9, this.z - nz * 0.4, nx, nz, 4 + this.kickChain * 2, 0.7 + this.kickChain * 0.2, { color: this.kickChain >= 3 ? '#ff8a3a' : COL.gold });
+    FX.impactLines(this.x - nx * 0.35, this.y + 1, this.z - nz * 0.35, { n: 9, len: [0.5, 1.4], dir: [-nx, 0, -nz], spread: 1.3, life: 0.12, r0: 0.1 });
+    FX.ring(this.x - nx * 0.35, this.y + 1, this.z - nz * 0.35, 0.05, 0.8, { color: '#ffffff', life: 0.2, thick: 0.1 });
+    FX.dust(this.x - nx * 0.3, this.y + 0.6, this.z - nz * 0.3, 6, { dir: [nx, nz], speed: 2.5 });
+  },
+
+  // ── dash, sprint and the rush ──────────────────────────────────────────────
+  // Pushing a direction, the dash goes that way; standing still it's a short
+  // step back that keeps you facing the fight. Either one opens the dodge window.
+  startDash(mv) {
+    let dx = mv[0], dz = mv[1];
+    const back = Math.hypot(dx, dz) < 0.2 && this.onGround;
+    if (Math.hypot(dx, dz) < 0.2) { dx = Math.sin(this.yaw); dz = Math.cos(this.yaw); }
+    if (back) { dx = -dx; dz = -dz; }
+    const L = Math.hypot(dx, dz); dx /= L; dz /= L;
+    if (!back) this.yaw = Math.atan2(dx, dz);
+    this.dashDir = [dx, dz]; this.backstep = back; this.preDashSpeed = Math.hypot(this.vx, this.vz);
+    this.state = 'dash'; this.stateT = 0;
+    this.squash(0.86);
+    { const r = Cam.right(_v1), lat = dx * r.x + dz * r.z; Cam.tilt(-0.05 * lat); } // the camera leans into a sideways dash
+    for (let i = 0; i < 8; i++) { const o = rand(-0.5, 0.5), h = rand(0.3, 1.7); FX.spark(this.x - dz * o, this.y + h, this.z + dx * o, -dx * rand(6, 12), 0, -dz * rand(6, 12), { color: '#e8f2ff', life: rand(0.12, 0.22), grav: 0, drag: 2, width: 0.012, len: 0.06 }); }
+    const sp = back ? MV.BACKSTEP : Math.max(MV.DASH, this.preDashSpeed + 4);
+    this.vx = dx * sp; this.vz = dz * sp; this.vy = 0;
+    this.dodgeWin = PL.DODGE_WIN; this.dodgeCredited = false; this.dashCD = MV.DASH_CD;
+    if (!this.onGround) this.airDash--;
+    this.attack = null;
+    this.anim.setProc(back ? PROC_BACKSTEP : PROC_DASH, 0.04);
+    Sound.dashTear();
+    FX.dust(this.x, this.y, this.z, 5, { dir: [-dx, -dz], speed: 3 });
+    if (this.onGround) for (const side of [-0.12, 0.12]) FX.slashLine(this.x - dz * side, this.y + 0.03, this.z + dx * side, this.x - dx * 1.4 - dz * side, this.y + 0.03, this.z - dz * 1.4 + dx * side, { color: '#ffb35a', width: 0.03, life: 0.5 });
+    FX.ring(this.x, this.y + 1, this.z, 0.1, 1.2, { color: '#cdefff', life: 0.18, thick: 0.08 });
+    Combat.onDodgeOpened(); // a blow that landed a hair before the press is still read
+  },
+  stateDash(dt, mv) {
+    this.vy = 0; this.move(dt);
+    if (Math.floor(this.stateT / 0.022) !== Math.floor((this.stateT - dt) / 0.022)) FX.ghost(this, this.dodgeRewardT > 0 ? '#ffffff' : Combat.tier >= 2 ? tierColor(Combat.tier) : '#aae6ff', 0.2, 0.2);
+    if (Input.peek('jump', 0.1) && (this.onGround || this.coyote > 0)) {
+      Input.take('jump'); this.state = 'free';
+      const k = this.backstep ? 6 : Math.max(13, this.preDashSpeed); this.vx = this.dashDir[0] * k; this.vz = this.dashDir[1] * k;
+      this.jump(this.rush ? MV.RUSH_JUMP : MV.JUMP * 0.92); return;
+    }
+    if (!this.onGround && this.tryWallRun(mv)) return;
+    if (this.stateT >= (this.backstep ? MV.BACKSTEP_T : MV.DASH_T)) {
+      this.state = 'free';
+      // momentum is sacred: a dash never leaves you slower than it found you
+      const k = this.backstep ? 2 : Math.max(MV.DASH_KEEP, this.preDashSpeed); this.vx = this.dashDir[0] * k; this.vz = this.dashDir[1] * k;
+      // a dash on the ground opens straight into the sprint it latched
+      if (!this.backstep && this.onGround && this.sprint) { const s = Math.max(k, this.gaitSpeed()); this.vx = this.dashDir[0] * s; this.vz = this.dashDir[1] * s; }
+    }
+  },
+  // Iansan's charged sprint. The sprint is latched (see moveInput); holding SHIFT
+  // while sprinting coils it without slowing you. Let go: a burst sized by the
+  // coil. Held past full, the coil burns Weight, and each one raises the sprint
+  // itself by RUSH_GAIN. That raise lasts exactly as long as the momentum: stop,
+  // hit a wall, get slowed by anything, and it's gone.
+  stopSprint() { if (this.rushBonus > 0 || this.broke) Sound.rushLost(); this.bonusLostT = 0; this.broke = false; this.sprint = false; this.rush = false; this.rushBonus = 0; this.coilT = -1; this.rushCharge = 0; this.lostT = 0; },
+  updateRush(dt, mv) {
+    const moving = Math.hypot(mv[0], mv[1]) > 0.3, sp = Math.hypot(this.vx, this.vz);
+    Sound.rushHum(this.coilT >= MV.RUSH_TAP ? this.rushCharge : 0, this.rushBonus);
+    if (this.sprint) {
+      // the momentum check: every state that keeps your speed keeps the sprint
+      const stopped = this.guarding || this.state === 'hurt' || this.state === 'dead' || (this.onGround && this.state === 'free' && !moving);
+      const exempt = ['dash', 'launch', 'mantle', 'grapple'].includes(this.state);
+      this.lostT = !exempt && sp < MV.RUN * MV.MOMENTUM_LOST ? this.lostT + dt : 0;
+      if (stopped || this.lostT > MV.MOMENTUM_GRACE) this.stopSprint();
+      // the Weight's raise breaks sooner: slowed below 80% of it (a wall, a scrape, a long slide) and it's spent
+      else if (this.rushBonus > 0) {
+        this.bonusLostT = !exempt && this.state !== 'slide' && sp < (MV.SPRINT + this.rushBonus) * MV.MOMENTUM_LOST ? (this.bonusLostT || 0) + dt : 0;
+        if (this.bonusLostT > MV.MOMENTUM_GRACE) { this.rushBonus = 0; this.bonusLostT = 0; Sound.rushLost(); }
+      }
+    }
+    this.rush = this.sprint && (this.broke || this.rushBonus > 0 || sp > MV.SPRINT + 1); // once through the barrier, the rush holds until the momentum breaks
+    if (this.coilT < 0) return;
+    if (!this.sprint || this.state !== 'free' || !this.onGround) { this.coilT = -1; this.rushCharge = 0; return; } // the coil needs the sprint under it
+    if (Input.held('dash')) {
+      this.coilT += dt;
+      if (this.coilT < MV.RUSH_TAP) return;
+      if (this.rushCharge < 1) {
+        this.rushCharge = Math.min(1, this.rushCharge + dt / MV.RUSH_CHARGE);
+        if (this.rushCharge >= 1) Sound.chargeTick(1);
+      } else if (Combat.debt > 0 && this.rushBonus < MV.RUSH_GAIN * MV.RUSH_MAX_BURNS - 0.01) { // past full: pour Weight into the sprint, five at most
+        this.rushBurnT += dt;
+        if (this.rushBurnT >= MV.RUSH_BURN_T) {
+          this.rushBurnT = 0; Combat.debt--; this.rushBonus += MV.RUSH_GAIN;
+          Sound.rushBurn(this.rushBonus); FX.ring(this.x, this.y + 0.05, this.z, 1.6, 0.3, { color: COL.gold, life: 0.25, thick: 0.06, ground: true, ease: 'inCubic' });
+          if (this.rushBonus >= MV.RUSH_GAIN * MV.RUSH_MAX_BURNS - 0.01) { Sound.chargeTick(2); FX.ring(this.x, this.y + 1, this.z, 0.2, 1.4, { color: COL.gold, life: 0.3, thick: 0.08 }); } // full: it can't take more
+        }
+      }
+      this.chargeCrackle(dt);
+      return;
+    }
+    // let go
+    const tap = this.coilT < MV.RUSH_TAP, c = this.rushCharge;
+    this.coilT = -1; this.rushCharge = 0; this.rushBurnT = 0;
+    if (tap) { if (this.dashCD <= 0) this.startDash(mv); } // a tap while sprinting is still the dash (and the dodge)
+    else this.launchRush(mv, c);
+  },
+  launchRush(mv, charge) {
+    let dx = mv[0], dz = mv[1];
+    if (Math.hypot(dx, dz) < 0.2) { dx = Math.sin(this.yaw); dz = Math.cos(this.yaw); }
+    const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+    this.rush = true; this.broke = true;
+    // the burst sits on top of the raised sprint and bleeds back down to it
+    const sp = Math.max(Math.hypot(this.vx, this.vz), this.gaitSpeed() + MV.RUSH_BURST * (0.25 + 0.75 * charge));
+    this.vx = dx * sp; this.vz = dz * sp; this.yaw = Math.atan2(dx, dz);
+    this.state = 'launch'; this.stateT = 0;
+    const big = (0.5 + 0.5 * charge) * (1 + this.rushBonus * 0.08);
+    this.breakBarrier(dx, dz, charge, big);
+    FX.ring(this.x, this.y + 0.04, this.z, 0.3, 2.6 * big, { color: '#ffffff', life: 0.3, thick: 0.06, ground: true });
+    FX.dust(this.x, this.y, this.z, 12, { dir: [-dx, -dz], speed: 5 * big, size: [0.25, 0.6] });
+
+    FX.burst(this.x, this.y + 0.2, this.z, 16, { dir: [-dx, 0.4, -dz], spread: 1, speed: [3, 9], colors: ['#ffffff', '#cfefff'], life: [0.1, 0.3] });
+    Cam.kickDir(-dx, 0, -dz, 1.2); Cam.addTrauma(0.15 + 0.2 * charge);
+    Sound.rushLaunch(this.rushBonus);
+  },
+  stateLaunch(dt) { // the step itself: a beat of full commitment
+    this.gravity(dt); this.move(dt);
+    if (Math.floor(this.stateT / 0.03) !== Math.floor((this.stateT - dt) / 0.03)) FX.ghost(this, '#cfefff', 0.25, 0.2);
+    if (this.stateT > 0.14) this.state = 'free';
+  },
+
+  // ── slide (Apex): keeps momentum, and slopes feed it ───────────────────────
+  canSlideFrom() {
+    const s = this.state, at = this.attack;
+    if (s === 'free' || s === 'dash' || s === 'iaiCharge' || s === 'launch') return true;
+    if (s === 'heroLand') return this.stateT > 0.06;
+    if (s === 'iai') return this.stateT > 0.36;
+    if (s === 'attack' && at && at.def) return at.t < at.def.active[0] - 0.03 || at.t > at.def.active[1]; // never inside the frames that cut
+    return false;
+  },
+  startSlide(mv) {
+    let sp = Math.hypot(this.vx, this.vz), dx, dz;
+    if (sp > 1) { dx = this.vx / sp; dz = this.vz / sp; }
+    else if (Math.hypot(mv[0], mv[1]) > 0.2) { const L = Math.hypot(mv[0], mv[1]); dx = mv[0] / L; dz = mv[1] / L; }
+    else { dx = Math.sin(this.yaw); dz = Math.cos(this.yaw); }
+    // Apex's slide boost: +5.25 m/s but never past 14 from the boost itself, once every two seconds
+    if (this.slideCD <= 0) { sp = Math.max(sp, Math.min(sp + MV.SLIDE_BOOST, MV.SLIDE_CAP)); this.slideCD = MV.SLIDE_BOOST_CD; }
+    this.state = 'slide'; this.stateT = 0; this.attack = null; this.combo = 0;
+    this.vx = dx * sp; this.vz = dz * sp; this.yaw = Math.atan2(dx, dz);
+    this.anim.setProc(PROC_SLIDE, 0.06);
+    FX.dust(this.x, this.y, this.z, 6, { dir: [-dx, -dz], speed: 3 }); Sound.slideStart();
+    this.squash(0.84); Cam.tilt(0.02 * (chance(0.5) ? 1 : -1));
+    FX.burst(this.x, this.y + 0.05, this.z, 10, { dir: [-dx, 0.3, -dz], spread: 0.6, speed: [3, 7], colors: [COL.gold, '#fff3c8'], life: [0.15, 0.35] });
+  },
+  stateSlide(dt, mv) {
+    // gravity along the slope: downhill it feeds the slide, uphill it drains it
+    const g = World.slopeAt(this.x, this.z, this.y), gl = Math.hypot(g[0], g[1]);
+    if (gl > 0.01) { const a = MV.GRAV * gl / Math.sqrt(1 + gl * gl) * MV.SLIDE_GRAV; this.vx -= g[0] / gl * a * dt; this.vz -= g[1] / gl * a * dt; }
+    let s = Math.hypot(this.vx, this.vz);
+    const downhill = gl > 0.05 && (this.vx * g[0] + this.vz * g[1]) < 0;
+    // Source-style friction: proportional to speed, so a fast slide sheds fast and then tails off
+    let drag = Math.max(s, MV.SLIDE_STOP) * MV.SLIDE_FRIC * (downhill ? 0.25 : 1);
+    // Apex steering: very slight, and it costs speed; pushing against the slide costs a lot
+    if (Math.hypot(mv[0], mv[1]) > 0.3 && s > 1) {
+      const cur = Math.atan2(this.vx, this.vz), off = wrapAngle(Math.atan2(mv[0], mv[1]) - cur);
+      const a = cur + clamp(off, -MV.SLIDE_STEER * dt, MV.SLIDE_STEER * dt);
+      this.vx = Math.sin(a) * s; this.vz = Math.cos(a) * s; this.yaw = a;
+      drag += Math.abs(off) > 2 ? 8 : Math.abs(off) * 1.5;
+    }
+    const ns = Math.max(0, s - drag * dt);
+    if (s > 0) { this.vx *= ns / s; this.vz *= ns / s; s = ns; }
+    this.gravity(dt); this.move(dt);
+    if (chance(dt * (50 + s * 3))) { const b = toBackPoint(this); FX.spark(b[0], this.y + 0.05, b[1], rand(-2, 2), rand(1, 3), rand(-2, 2), { color: COL.gold, life: 0.25 }); }
+    if (chance(dt * 25)) FX.dust(this.x, this.y, this.z, 1, { speed: 1.5, size: [0.15, 0.3] });
+    // a hot scrape line drawn on the roof behind the heel, and water sprayed off it
+    { const f = this.J.ftR; if (this.scrapePt && s > 3) FX.slashLine(this.scrapePt[0], this.y + 0.03, this.scrapePt[1], f.x, this.y + 0.03, f.z, { color: '#ffb35a', width: 0.025, life: 0.3 }); this.scrapePt = [f.x, f.z]; }
+    if (chance(dt * (10 + s * 2))) this.splash(this.x, this.y, this.z, 2, 0.8 + s * 0.05);
+    // slide-jump: the long jump keeps (and adds to) everything the slide had
+    if (Input.peek('jump', 0.12)) {
+      Input.take('jump'); this.endSlide();
+      const L = s || 1, k = Math.max(s * 1.05, 9); this.vx = this.vx / L * k; this.vz = this.vz / L * k;
+      this.jump(this.takeJumpCharge(MV.SLIDE_JUMP)); Sound.flip();
+      return;
+    }
+    // off an edge: the momentum goes with you, and you're still crouched, so you land sliding
+    if (!this.onGround) { this.endSlide(); this.slideArmed = true; return; }
+    const low = World.solidAt(this.x, this.y + 1.4, this.z) || World.solidAt(this.x + this.vx * 0.08, this.y + 1.4, this.z + this.vz * 0.08);
+    if (low) { if (s < 4.5) { const L = s || 1; this.vx = this.vx / L * 4.5; this.vz = this.vz / L * 4.5; } return; } // under something: keep going
+    if (s < MV.SLIDE_END && !downhill) this.endSlide(); // no timer: it ends when the speed does
+  },
+  endSlide(stand) { this.state = 'free'; this.scrapePt = null; if (stand) FX.dust(this.x, this.y, this.z, 3, { speed: 1 }); },
+
+  // ── the grapple (Pathfinder) ───────────────────────────────────────────────
+  // Hold to aim: a dot at the centre of the screen, blue when it can bite.
+  // Aim straight at something and it pulls you in; aim beside it and you swing.
+  // The rope lets go once you swing past the anchor, and you keep every bit of
+  // speed. Jump as the hook bites and you arc instead of being dragged.
+  updateAim() {
+    const cam = R.camera, o = cam.position;
+    cam.getWorldDirection(_v3);
+    const hit = World.raycast(o.x, o.y, o.z, _v3.x, _v3.y, _v3.z, 90);
+    let ok = false;
+    if (hit) { const d = Math.hypot(hit.x - this.x, hit.y - (this.y + 1.3), hit.z - this.z); ok = d <= MV.GRAPPLE_RANGE && d > 1.5 && this.grappleCharge > 0; hit.dist = d; }
+    this.aim = hit ? Object.assign(hit, { ok }) : null;
+  },
+  fireHook() {
+    const a = this.aim; this.aim = null;
+    if (!a || !a.ok) { Sound.grappleFail(); return; }
+    this.grappleCharge = 0;
+    const J = this.J;
+    this.hook = { x0: J.haL.x, y0: J.haL.y, z0: J.haL.z, tx: a.x, ty: a.y, tz: a.z, t: 0, T: a.dist / MV.HOOK_SPEED };
+    Sound.grappleFire();
+  },
+  updateHook(dt) {
+    const h = this.hook; if (!h) return;
+    h.t += dt;
+    if (h.t >= h.T) { this.hook = null; this.attachGrapple(h); }
+  },
+  attachGrapple(h) {
+    if (['dead', 'release', 'gather', 'strain', 'hurt', 'iai', 'mantle'].includes(this.state)) return; // too late: it just lets go
+    this.leaveMoveState();
+    if (this.state === 'attack') this.attack = null;
+    const d = Math.hypot(h.tx - this.x, h.ty - (this.y + 1.2), h.tz - this.z);
+    this.grapple = { x: h.tx, y: h.ty, z: h.tz, L: d, arc: false };
+    if (this.onGround) this.vy = Math.max(this.vy, 4); // the bite lifts you off your feet
+    this.state = 'grapple'; this.stateT = 0; this.onGround = false;
+    if (Input.peek('jump', 0.18)) { Input.take('jump'); this.grappleArc(); }
+    this.anim.setProc(procGrapple, 0.06);
+    Sound.grappleAttach();
+    { const L = Math.hypot(h.tx - this.x, h.ty - this.y, h.tz - this.z) || 1; Cam.kickDir((h.tx - this.x) / L, (h.ty - this.y) / L, (h.tz - this.z) / L, 0.6); Cam.punchZoom(-0.02); }
+    FX.impactLines(h.tx, h.ty, h.tz, { n: 8, len: [0.3, 0.9], life: 0.12, r0: 0.1, color: '#cfefff' });
+    FX.star(h.tx, h.ty, h.tz, 0.6, { color: '#8ff4ff', life: 0.2 });
+    FX.burst(h.tx, h.ty, h.tz, 10, { speed: [2, 6], colors: ['#ffffff', '#8ff4ff'], life: [0.1, 0.25] });
+  },
+  grappleArc() { this.vy = Math.max(this.vy, 0) + MV.GRAPPLE_JUMP; this.grapple.arc = true; Sound.flip(); FX.ring(this.x, this.y + 0.2, this.z, 0.1, 1, { color: '#8ff4ff', life: 0.2, thick: 0.08 }); },
+  stateGrapple(dt, mv) {
+    const g = this.grapple;
+    let dx = g.x - this.x, dy = g.y - (this.y + 1.2), dz = g.z - this.z;
+    const d = Math.hypot(dx, dy, dz) || 1e-4; dx /= d; dy /= d; dz /= d;
+    if (!g.arc && this.stateT < 0.18 && Input.peek('jump', 0.05)) { Input.take('jump'); this.grappleArc(); }
+    // the pull, and the rope reeling in
+    this.vx += dx * MV.GRAPPLE_PULL * dt; this.vy += dy * MV.GRAPPLE_PULL * dt; this.vz += dz * MV.GRAPPLE_PULL * dt;
+    g.L = Math.max(1.4, Math.min(g.L, d) - MV.GRAPPLE_REEL * dt);
+    const m = Math.hypot(mv[0], mv[1]); if (m > 0.2) { this.vx += mv[0] / m * 8 * dt; this.vz += mv[1] / m * 8 * dt; }
+    this.gravity(dt, 0.7);
+    // a rope is a rope: at full length it takes away any speed pulling away from the anchor
+    const vr = this.vx * dx + this.vy * dy + this.vz * dz;
+    if (d >= g.L && vr < 0) { this.vx -= dx * vr; this.vy -= dy * vr; this.vz -= dz * vr; }
+    this.move(dt);
+    if (chance(dt * 30)) FX.spark(this.x, this.y + 1, this.z, -this.vx * 0.3, -this.vy * 0.3, -this.vz * 0.3, { color: '#8ff4ff', life: 0.15, grav: 0, width: 0.012 });
+    // let go: swung past it (Pathfinder's snap past 90°), arrived, jumped off, or out of rope
+    if (this.stateT > 0.15 && vr < 0 && d > 2 && d < g.L + 0.5) return this.releaseGrapple(false);
+    if (d < 1.6) return this.releaseGrapple(true);
+    if (this.stateT > MV.GRAPPLE_T) return this.releaseGrapple(false);
+    if (this.stateT > 0.2 && Input.peek('jump', 0.1)) { Input.take('jump'); this.releaseGrapple(false); this.vy = Math.max(this.vy, 6); this.flipT = 0.0001; Sound.flip(); return; }
+    if (this.onGround && Math.hypot(g.x - this.x, g.z - this.z) < 2) this.releaseGrapple(false);
+  },
+  releaseGrapple(arrived) {
+    this.grapple = null;
+    if (this.state === 'grapple') this.state = 'free';
+    if (arrived) this.vy = Math.max(this.vy, 4);
+    Sound.grappleRelease();
+  },
+
+  // ── the dive and the landing (Tanjiro's fall) ──────────────────────────────
+  canDive() {
+    if (this.onGround || !['free', 'dash', 'attack', 'wallrun', 'climb', 'grapple', 'launch'].includes(this.state)) return false;
+    return this.y - World.groundAt(this.x, this.z, this.y) > 1.2;
+  },
+  startDive() {
+    this.swelled = false;
+    this.leaveMoveState();
+    this.state = 'dive'; this.stateT = 0; this.attack = null; this.stopSprint();
+    this.vy = Math.min(this.vy, -3);
+    this.anim.setProc(PROC_DIVE, 0.08);
+    Sound.diveStart();
+    FX.ring(this.x, this.y + 1, this.z, 0.2, 1.4, { color: '#ffffff', life: 0.25, thick: 0.06 });
+  },
+  stateDive(dt, mv) {
+    // half a second out, the swell starts rushing up to meet the ground (it ends on the impact)
+    if (!this.swelled) {
+      const a = MV.GRAV * (MV.DIVE_GRAV + MV.FALL_MULT), h = this.y - World.groundAt(this.x, this.z, this.y), v = -this.vy;
+      const tHit = (-v + Math.sqrt(Math.max(0, v * v + 2 * a * h))) / a;
+      if (tHit < 0.55 && v > 12) { this.swelled = true; Sound.diveSwell(tHit, v); }
+    }
+    this.vy -= MV.GRAV * MV.DIVE_GRAV * dt; // the dive pulls harder than falling
+    this.vy -= MV.GRAV * MV.FALL_MULT * dt;
+    const m = Math.hypot(mv[0], mv[1]); if (m > 0.2) { this.vx += mv[0] / m * 6 * dt; this.vz += mv[1] / m * 6 * dt; }
+    this.move(dt);
+    if (this.state === 'dive') this.diveFX(-this.vy, dt);
+  },
+  // Everything grows with speed, and nothing caps it: wind, streaks, then fire.
+  diveFX(v, dt) {
+    const J = this.J;
+    for (let i = 0, n = Math.floor(v * dt * 1.2 + Math.random()); i < n; i++) FX.spark(this.x + rand(-1.2, 1.2), this.y + rand(-0.5, 2.5), this.z + rand(-1.2, 1.2), 0, v * 0.5, 0, { color: '#e8f2ff', life: 0.12, grav: 0, width: 0.012, len: 0.02, drag: 0 });
+    const heat = Math.max(0, (v - 26) / 40); // past ~95 km/h the air starts to burn, and it never stops getting hotter
+    if (heat > 0) {
+      for (let i = 0, n = Math.floor(dt * 60 * Math.min(6, 1 + heat * 2) + Math.random()); i < n; i++) {
+        const f = chance(0.5) ? J.ftR : J.ftL;
+        FX.ember(f.x + rand(-0.15, 0.15), f.y + rand(-0.1, 0.3), f.z + rand(-0.15, 0.15), { vx: rand(-1, 1), vy: v * 0.35 + rand(0, 3), vz: rand(-1, 1), life: rand(0.15, 0.35), size: rand(0.05, 0.1) * (1 + heat * 0.5), color: chance(0.3) ? '#ffe28a' : '#ff6a2a' });
+      }
+      FX.glow(J.hip.x, J.hip.y - 0.4, J.hip.z, 0.5 + heat * 0.6, '#ff6a2a', 0.04);
+      FX.keyLight(this.x, this.y + 0.3, this.z, Math.min(2.5, heat * 1.2), '#ff7a2a');
+      FX.chroma = Math.max(FX.chroma, Math.min(1, heat * 0.4));
+      Cam.trauma = Math.max(Cam.trauma, Math.min(0.6, heat * 0.25));
+    }
+  },
+  diveImpact(v) {
+    const x = this.x, y = this.y, z = this.z, heat = Math.max(0, (v - 26) / 40);
+    const Rr = 2.5 + v * 0.1, dmg = 10 + v * 1.4;
+    for (const e of Enemies.list) {
+      if (!e.alive || e.state === 'spawn') continue;
+      const d = Math.hypot(e.x - x, e.z - z);
+      if (d < Rr && Math.abs(e.y - y) < 2.5) e.takeHit({ dmg: dmg * (1 - 0.5 * d / Rr), dir: [e.x - x, e.z - z], power: 1.5 + v * 0.02, kind: 'dive', launch: 6 + v * 0.1 });
+    }
+    Time.freeze(Math.min(0.3, 0.05 + v * 0.002));
+    if (!Game.coop && v > 40) Time.slowmo(0.35, 0.08, 0.35); // solo only (GDD pillar 8)
+    Cam.addTrauma(0.35 + v * 0.01); Cam.punchZoom(0.03 + v * 0.0006); Cam.kickDir(0, -1, 0, 1 + v * 0.04);
+    FX.shockwave(x, y + 0.2, z, 0.8 + v * 0.015, 1.3);
+    FX.ring(x, y + 0.04, z, 0.2, Rr, { color: '#ffffff', life: 0.45, thick: 0.07, ground: true });
+    FX.ring(x, y + 0.04, z, 0.2, Rr * 0.6, { color: heat > 0 ? '#ff8a3a' : COL.gold, life: 0.3, thick: 0.1, ground: true });
+    // the ground cracks, and the cracks glow if the fall was hot enough
+    for (let i = 0, n = 6 + Math.floor(v / 8); i < n; i++) {
+      let a = rand(0, TAU), px = x, pz = z;
+      const L = Rr * rand(0.6, 1.1);
+      for (let k = 0; k < 3; k++) {
+        a += rand(-0.5, 0.5); const s = L / 3, qx = px + Math.sin(a) * s, qz = pz + Math.cos(a) * s;
+        FX.slashLine(px, y + 0.03, pz, qx, y + 0.03, qz, { color: heat > 0 ? '#ff6a2a' : '#d8d0c8', width: 0.05 + v * 0.001, life: 1.2 + v * 0.01, delay: k * 0.03 });
+        px = qx; pz = qz;
+      }
+    }
+    FX.dust(x, y, z, Math.floor(20 + v * 0.6), { speed: 4 + v * 0.08, size: [0.3, 0.8 + v * 0.01] });
+    for (let i = 0, n = Math.floor(10 + v * 0.3); i < n; i++) FX.shard(x, y + 0.05, z, rand(-5, 5) * (1 + v * 0.02), rand(3, 7) * (1 + v * 0.015), rand(-5, 5) * (1 + v * 0.02), { size: rand(0.05, 0.14), color: '#3a2a30', life: 0.9 });
+    FX.weld(x, y + 0.3, z, Math.floor(30 + v), { dir: [0, 1, 0], spread: 1.4, speed: [4, 8 + v * 0.1] });
+    FX.screenFlash(Math.min(0.5, 0.1 + v * 0.003), heat > 0 ? '#ffd2a0' : '#ffffff');
+    this.diveWave = { x, y, z, R: Rr * 1.7, dmg: dmg * 0.5, v, heat }; // held in the ground: C sets it free (stateHeroLand)
+    // it isn't free: the harder the landing, the more it costs you, but never the last point
+    const pct = clamp01((v - 35) / 160); // small dives nearly free; the biggest leave exactly 1 HP
+    if (pct > 0) { this.hp = Math.max(1, this.hp - this.maxHp * pct); FX.redFlash = Math.max(FX.redFlash, pct); }
+    Sound.diveImpact(v); this.swelled = false;
+    this.squash(Math.max(0.55, 0.8 - v * 0.004));
+    FX.impactLines(x, y + 0.2, z, { n: 14 + Math.floor(v * 0.2), len: [1.5, 3 + v * 0.05], flat: true, life: 0.16, r0: 0.8, color: heat > 0 ? '#ffd2a0' : '#ffffff', width: 0.035 });
+    FX.impactLines(x, y + 0.5, z, { n: 8, len: [1, 2.5], dir: [0, 1, 0], spread: 0.5, life: 0.14, r0: 0.3 });
+    FX.zoomBlur(x, y + 0.3, z, Math.min(0.8, 0.2 + v * 0.008));
+    if (v > 25) this.ink(x, y + 0.6, z, (v - 25) / 50, heat > 0 ? '#ff8a3a' : COL.cyan);
+    for (let i = 0; i < 20 + v * 0.5; i++) FX.ember(x + rand(-Rr, Rr) * 0.6, y + 0.1, z + rand(-Rr, Rr) * 0.6, { vy: rand(1, 5), life: rand(0.6, 1.6), color: heat > 0 ? (chance(0.4) ? '#ffe28a' : '#ff6a2a') : '#e8f2ff' });
+    if (Game.mode === 'playground') FX.text(x, y + 2.6, z, `${Math.round(v * 3.6)} km/h`, { size: 22 + Math.min(40, v * 0.2), color: heat > 0 ? '#ff9a5a' : '#ffffff', life: 1.6, pop: 2 });
+    this.state = 'heroLand'; this.stateT = 0; this.vx *= 0.1; this.vz *= 0.1;
+    this.landPhase = 'buried'; this.waveCharge = 0; this.waveLevel = 0;
+    this.anim.play(A.heroHold, 1);
+  },
+  secondWave() { // the energy wave off the buried blade, as big as the charge made it
+    const w0 = this.pendingWave; this.pendingWave = null;
+    const k = w0.k || 1, w = { ...w0, R: w0.R * (0.8 + 0.35 * k), dmg: w0.dmg * k, v: w0.v * (0.7 + 0.3 * k) };
+    if (k >= 2) this.ink(w.x, w.y + 0.8, w.z, Math.min(1, (k - 1) / 3), w.heat > 0 ? '#ff8a3a' : COL.gold);
+    this.groundCracks(w.x, w.y, w.z, 6 + Math.floor(k * 3), w.R * 0.7, { color: w.heat > 0 ? '#ff6a2a' : COL.gold, width: 0.045 + k * 0.006, life: 1.4 });
+    FX.impactLines(w.x, w.y + 0.3, w.z, { n: 10 + Math.floor(k * 4), len: [1.5, 2.5 + k], flat: true, life: 0.16, r0: 0.6 });
+    FX.zoomBlur(w.x, w.y + 0.3, w.z, Math.min(0.7, 0.15 + k * 0.1)); Cam.punchZoom(-0.02 * k);
+    for (let i = 0; i < 10 + k * 8; i++) FX.shard(w.x + rand(-1, 1), w.y + 0.05, w.z + rand(-1, 1), rand(-6, 6), rand(4, 10), rand(-6, 6), { size: rand(0.05, 0.14), color: '#3a2a30', life: 1 });
+    FX.shockwave(w.x, w.y + 0.5, w.z, 0.6 + w.v * 0.01, 1.6);
+    Cam.addTrauma(0.2 + w.v * 0.004);
+    // make it READ: a hitch, a flash, a column of light off the blade, and a wall of light that
+    // rolls out across the ground for most of a second, with the camera pulled back to watch it
+    Time.freeze(0.04 + 0.02 * k);
+    FX.screenFlash(0.25 + 0.07 * k, w.heat > 0 ? '#ffd2a0' : '#fff3c8');
+    this.waveFront = { x: w.x, y: w.y, z: w.z, R: w.R * (1 + 0.15 * k), k, t: 0, dur: 1 + 0.15 * k, heat: w.heat, dmg: w.dmg, hit: new Set() };
+    this.waveColumn = { x: w.x, y: w.y, z: w.z, t: 0, k };
+    this.waveCamT = 1.6 + 0.2 * k; this.waveCamK = k; Cam.dist += 1.5 + k * 0.4;
+    if (Game.mode === 'playground') FX.text(w.x, w.y + 3.2, w.z, `WAVE · LEVEL ${Math.round((k - 1) / 0.5)}`, { size: 20 + k * 3, color: w.heat > 0 ? '#ffb070' : '#ffe7a8', life: 1.6, pop: 2 });
+    Sound.waveBoom(w.v);
+  },
+  // The wave, every frame: a wall of light rolling outward, the ground bursting up along its front,
+  // hitting what it reaches as it reaches it.
+  updateWaveFront(dt) {
+    if (this.waveCamT > 0) this.waveCamT -= dt;
+    const c = this.waveColumn;
+    if (c) { // the column of light off the blade
+      c.t += dt; const u = c.t / 0.6;
+      if (u >= 1) this.waveColumn = null;
+      else { const w = (0.5 + c.k * 0.3) * (1 - u); FX.beamQuad(c.x, c.y, c.z, c.x, c.y + 18 + c.k * 6, c.z, w, '#fff3c8', 1 - u); FX.beamQuad(c.x, c.y, c.z, c.x, c.y + 18 + c.k * 6, c.z, w * 0.3, '#ffffff', 1 - u); }
+    }
+    const f = this.waveFront; if (!f) return;
+    f.t += dt; const u = Math.min(1, f.t / f.dur), r = f.R * (0.15 + 0.85 * Ease.outQuad(u)), /* a steady sweep, readable near you */ a = u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3;
+    const col = f.heat > 0 ? '#ffb070' : '#ffe7a8', hW = 0.3 + f.k * 0.08;
+    for (let i = 0; i < 5; i++) FX.quad(T_GROUND_RING, f.x, f.y + 0.05 + i * hW, f.z, i === 0 ? '#ffffff' : col, a * (1 - i / 5.5), r, { thick: i === 0 ? 0.1 : 0.06 }); // a wall, not a line
+    for (let i = 0, n = Math.floor(dt * (70 + f.k * 45) + Math.random()); i < n; i++) { // the ground bursts up along the front
+      const ang = rand(0, TAU), px = f.x + Math.cos(ang) * r, pz = f.z + Math.sin(ang) * r;
+      FX.shard(px, f.y + 0.05, pz, Math.cos(ang) * rand(1, 4), rand(3, 7 + f.k), Math.sin(ang) * rand(1, 4), { size: rand(0.05, 0.13), color: '#3a2a30', life: 0.8 });
+      if (chance(0.4)) FX.dust(px, f.y, pz, 1, { dir: [Math.cos(ang), Math.sin(ang)], speed: 3, size: [0.3, 0.7] });
+      if (chance(0.3)) FX.spark(px, f.y + 0.1, pz, Math.cos(ang) * 3, rand(2, 6), Math.sin(ang) * 3, { color: col, life: 0.3 });
+    }
+    for (const e of Enemies.list) { // it hits you when it reaches you
+      if (!e.alive || e.state === 'spawn' || f.hit.has(e)) continue;
+      const d = Math.hypot(e.x - f.x, e.z - f.z);
+      if (d <= r && Math.abs(e.y - f.y) < 3) { f.hit.add(e); e.takeHit({ dmg: f.dmg, dir: [e.x - f.x, e.z - f.z], power: 1.2 + f.k * 0.2, kind: 'dive', launch: 4 + f.k }); }
+    }
+    if (u >= 1) this.waveFront = null;
+  },
+  // After a dive: kneeling over the buried blade. Hold C (still held from the dive, or pressed
+  // again) and the second charge builds: the growl rises, energy streams into the blade, and
+  // each level cracks the ground wider. Let go: the blade is dug in deeper and the wave comes
+  // out as big as you made it. Either way, getting up is a slow, stylish pull of the sword.
+  stateHeroLand(dt, mv) {
+    this.physics(dt, [0, 0], 40, 0, false);
+    const t = this.stateT, ph = this.landPhase || 'pull', J = this.J;
+    const cancel = () => { // you can always leave, just not in a hurry
+      if (Input.peek('jump', 0.12)) { Input.take('jump'); this.state = 'free'; this.jump(MV.JUMP); return true; }
+      if (Math.hypot(mv[0], mv[1]) > 0.3) { this.state = 'free'; this.anim.setProc(procRun, 0.2); return true; }
+      return false;
+    };
+    if (ph === 'buried') {
+      if (Input.held('slide') && this.diveWave) { this.landPhase = 'charge'; this.stateT = 0; return; }
+      if (t > 0.45 && this.diveWave && Input.take('slide', 0.1)) { this.landPhase = 'charge'; this.stateT = 0; return; }
+      if (t > 0.6) { this.landPhase = 'pull'; this.stateT = 0; this.diveWave = null; this.anim.play(A.swordPull, 1); this.pullFX = false; return; }
+      if (t > 0.4 && cancel()) { this.diveWave = null; return; }
+      return;
+    }
+    if (ph === 'charge') {
+      this.waveCharge += dt;
+      const lv = [0.35, 0.8, 1.35, 2, 2.8, 3.8].filter((x) => this.waveCharge >= x).length;
+      const tip = [J.tip.x, J.tip.y, J.tip.z];
+      if (lv > this.waveLevel) { // a level: the ground gives a little more
+        this.waveLevel = lv;
+        Sound.jumpTier(lv); Cam.addTrauma(0.08 + lv * 0.03); Cam.punchZoom(0.01); this.squash(0.94);
+        this.groundCracks(this.x, this.y, this.z, 2 + lv, 0.8 + lv * 0.45, { color: lv >= 4 ? '#ff8a3a' : COL.gold, width: 0.035, life: 2.5 });
+        FX.ring(this.x, this.y + 0.04, this.z, 2 + lv * 0.5, 0.3, { color: COL.gold, life: 0.35, thick: 0.06, ground: true, ease: 'inCubic' });
+      }
+      const k = Math.min(1, this.waveCharge / 2);
+      this.bladeFlash = Math.max(this.bladeFlash, 0.3 + k * 0.7);
+      FX.keyLight(tip[0], this.y + 0.3, tip[2], 0.4 + this.waveLevel * 0.25, COL.gold);
+      for (let i = 0; i < dt * (30 + this.waveLevel * 25); i++) { // energy streams in to the blade
+        const a = rand(0, TAU), rr = rand(2, 4 + this.waveLevel), px = this.x + Math.cos(a) * rr, pz = this.z + Math.sin(a) * rr, py = this.y + rand(0, 2.5);
+        FX.spark(px, py, pz, (tip[0] - px) * 3, (this.y + 0.2 - py) * 3, (tip[2] - pz) * 3, { color: chance(0.7) ? COL.gold : '#ffffff', life: 0.3, grav: 0, drag: 0.5, width: 0.02, len: 0.02 });
+      }
+      if (chance(dt * 20)) FX.shard(this.x + rand(-1, 1), this.y + 0.05, this.z + rand(-1, 1), rand(-0.3, 0.3), rand(1, 3), rand(-0.3, 0.3), { size: rand(0.03, 0.07), color: '#3a3042', life: 0.8 }); // grit lifting
+      if (!Input.held('slide')) { // let it go
+        this.landPhase = 'dig'; this.stateT = 0; this.anim.play(A.heroDig, 1);
+        this.pendingWave = { ...this.diveWave, t: 0.1, k: 1 + this.waveLevel * 0.5 }; this.diveWave = null;
+        Cam.kickDir(0, -1, 0, 0.8);
+      }
+      return;
+    }
+    if (ph === 'dig') { if (t > 0.45) { this.landPhase = 'pull'; this.stateT = 0; this.anim.play(A.swordPull, 1); this.pullFX = false; } return; }
+    // the pull: the blade drags up out of the ground, then a flick
+    if (!this.pullFX && t > 0.42) {
+      this.pullFX = true;
+      FX.burst(J.tip.x, this.y + 0.05, J.tip.z, 14, { dir: [0, 1, 0], spread: 0.8, speed: [2, 6], colors: ['#fff3c8', COL.gold], life: [0.2, 0.5] });
+      for (let i = 0; i < 8; i++) FX.shard(J.tip.x, this.y + 0.05, J.tip.z, rand(-2, 2), rand(2, 5), rand(-2, 2), { size: rand(0.04, 0.1), color: '#3a3042', life: 0.8 });
+      Sound.slideStart();
+    }
+    if (t > 0.62 && t - dt <= 0.62) { FX.star(J.tip.x, J.tip.y, J.tip.z, 0.7, { color: '#fff', life: 0.2 }); Sound.swing({ power: 1.2 }); }
+    if (t > 0.35 && cancel()) return;
+    if (this.anim.done) this.state = 'free';
+  },
+  padLaunch(p) {
+    this.leaveMoveState();
+    if (this.state !== 'dead') this.state = 'free';
+    this.padLock = p;
+    this.vy = Math.sqrt(2 * MV.GRAV * p.h); this.onGround = false; this.jumpCut = true; // the pad decides the height, not the button
+    FX.ring(p.x, p.y + 0.05, p.z, 0.2, p.r * 2.2, { color: '#8ff4ff', life: 0.35, thick: 0.08, ground: true });
+    FX.burst(this.x, this.y + 0.2, this.z, 18, { dir: [0, 1, 0], spread: 0.6, speed: [6, 14], colors: ['#ffffff', '#8ff4ff'], life: [0.15, 0.4] });
+    Cam.addTrauma(0.2); Sound.rushLaunch(4);
+  },
+  // Drawn every frame: the rope, the hook in flight, the coil of the rush.
+  // ── the charged jump ─────────────────────────────────────────────────────
+  jumpCharging() { return this.jcT >= MV.JC_DELAY; },
+  updateJumpCharge(dt) {
+    if (this.jcT < 0) return;
+    const free = this.state === 'free' && !this.guarding;
+    if (!free || (!this.onGround && this.coyote <= 0)) { this.jcT = -1; this.jumpCharge = 0; this.jumpTier = 0; this.jcBurnT = 0; return; } // interrupted: the charge, and its Weight, are gone
+    if (!Input.held('jump')) { // let go: jump with whatever's wound up
+      const charged = this.jumpCharging();
+      const v = this.takeJumpCharge(this.rush ? MV.RUSH_JUMP : MV.JUMP);
+      if (!charged) this.chargedJump = true; // a tap is a full jump (it can't be cut: the button is already up)
+      this.jcT = -1; this.jump(v);
+      return;
+    }
+    this.jcT += dt;
+    if (this.jcT < MV.JC_DELAY) return;
+    if (this.jumpCharge < 1) { this.jumpCharge = Math.min(1, this.jumpCharge + dt / MV.JC_CHARGE); if (this.jumpCharge >= 1) Sound.chargeTick(1); }
+    else if (this.jumpTier < MV.JC_MAX_TIER && Combat.debt >= MV.JC_COST) {
+      this.jcBurnT += dt;
+      if (this.jcBurnT >= MV.JC_BURN_T) {
+        this.jcBurnT = 0; Combat.debt -= MV.JC_COST; this.jumpTier++;
+        Sound.jumpTier(this.jumpTier); Cam.addTrauma(0.06 + this.jumpTier * 0.02);
+        FX.ring(this.x, this.y + 0.04, this.z, 2.4, 0.4, { color: COL.gold, life: 0.3, thick: 0.08, ground: true, ease: 'inCubic' });
+        FX.burst(this.x, this.y + 0.1, this.z, 6 + this.jumpTier * 2, { dir: [0, 1, 0], spread: 0.6, speed: [2, 5], colors: [COL.gold, '#fff3c8'], life: [0.2, 0.4], grav: 0 });
+        this.groundCracks(this.x, this.y, this.z, 2 + this.jumpTier, 0.6 + this.jumpTier * 0.35, { color: COL.gold, width: 0.03, life: 1.6 });
+        for (let i = 0; i < 4 + this.jumpTier * 2; i++) FX.shard(this.x + rand(-0.8, 0.8), this.y + 0.05, this.z + rand(-0.8, 0.8), rand(-0.5, 0.5), rand(2, 4), rand(-0.5, 0.5), { size: rand(0.03, 0.07), color: '#3a3042', life: 0.7 }); // grit lifting off the ground
+      }
+    }
+    const c = this.jumpCharge, col = this.jumpTier > 0 ? COL.gold : '#e8f2ff';
+    if (chance(dt * (15 + 40 * c + this.jumpTier * 15))) FX.spark(this.x + rand(-0.35, 0.35), this.y + 0.05, this.z + rand(-0.35, 0.35), rand(-0.5, 0.5), rand(2, 5 + this.jumpTier), rand(-0.5, 0.5), { color: col, life: 0.2, grav: 0, width: 0.015 });
+  },
+  // The jump takes whatever's wound up: a little for free, a lot for Weight.
+  takeJumpCharge(v) {
+    if (!this.jumpCharging() || this.jumpCharge <= 0) return v;
+    const c = this.jumpCharge, tier = this.jumpTier;
+    const out = v * (1 + MV.JC_FREE * c) + tier * MV.JC_TIER_V;
+    this.jcT = -1; this.jumpCharge = 0; this.jumpTier = 0; this.jcBurnT = 0; this.chargedJump = true;
+    const k = c + tier * 0.6, x = this.x, y = this.y, z = this.z;
+    FX.ring(x, y + 0.04, z, 0.3, 1.6 + tier * 0.9, { color: tier ? COL.gold : '#ffffff', life: 0.35, thick: 0.07, ground: true });
+    FX.dust(x, y, z, 8 + tier * 5, { speed: 3 + tier, size: [0.3, 0.7 + tier * 0.1] });
+    if (tier > 0) {
+      for (let i = 0; i < tier * 4; i++) FX.shard(x + rand(-0.6, 0.6), y + 0.05, z + rand(-0.6, 0.6), rand(-4, 4), rand(4, 8 + tier), rand(-4, 4), { size: rand(0.06, 0.15), color: '#3a3042', life: 1.3 });
+      FX.shockwave(x, y + 0.3, z, 0.3 + tier * 0.15, 1.8);
+      FX.ring(x, y + 1, z, 0.2, 1.2 + tier * 0.4, { color: COL.gold, life: 0.25, thick: 0.1 });
+      FX.chroma = Math.max(FX.chroma, 0.3 + tier * 0.15);
+    }
+    Cam.kickDir(0, -1, 0, 0.6 + k * 0.5); Cam.punchZoom(-0.015 * (1 + tier)); Cam.addTrauma(0.08 + tier * 0.06);
+    this.squash(1.16 + c * 0.06 + tier * 0.05);
+    if (tier >= 1) { FX.impactLines(x, y + 0.1, z, { n: 8 + tier * 3, len: [1, 2.2 + tier * 0.4], flat: true, life: 0.15, r0: 0.5, color: tier >= 3 ? '#ffe7a8' : '#ffffff' }); FX.zoomBlur(x, y + 0.5, z, 0.1 + tier * 0.07); Time.freeze(0.02 + tier * 0.012); }
+    if (tier >= 2) this.groundCracks(x, y, z, 3 + tier * 2, 1.5 + tier * 0.6, { color: tier >= 4 ? '#ff6a2a' : COL.gold, width: 0.04 + tier * 0.006 });
+    if (tier >= 2) this.ink(x, y + 1, z, (tier - 1) / 4, COL.gold);
+    if (tier >= 3) for (let i = 0; i < 12 + tier * 4; i++) FX.ember(x + rand(-1.5, 1.5), y + 0.1, z + rand(-1.5, 1.5), { vy: rand(1, 4), life: rand(0.6, 1.4), color: chance(0.4) ? '#ffe28a' : '#ff8a3a' });
+    Sound.jumpLaunch(c, tier);
+    return out;
+  },
+  // ── the charged sprint's look and feel (studied from Iansan's clips, RESEARCH.md) ──
+  rushColor() { return this.rushBonus > 0 ? COL.gold : '#bfe9ff'; },
+  // A jagged bolt, drawn as short straight strokes.
+  bolt(x0, y0, z0, x1, y1, z1, { color = '#cfefff', width = 0.035, life = 0.14, jag = 0.35, n = 5 } = {}) {
+    let px = x0, py = y0, pz = z0;
+    for (let i = 1; i <= n; i++) {
+      const u = i / n, j = i < n ? jag : 0;
+      const qx = lerp(x0, x1, u) + rand(-j, j), qy = lerp(y0, y1, u) + rand(-j, j) * 0.6, qz = lerp(z0, z1, u) + rand(-j, j);
+      FX.slashLine(px, py, pz, qx, qy, qz, { color, width, life });
+      px = qx; py = qy; pz = qz;
+    }
+  },
+  // The coil: crackle climbs the body and the rim light builds.
+  chargeCrackle(dt) {
+    const c = this.rushCharge, J = this.J, col = this.rushColor(), pts = [J.hip, J.head, J.haL, J.haR, J.ftL, J.ftR];
+    if (chance(dt * (20 + 70 * c))) { const p = pts[randi(0, pts.length - 1)]; FX.spark(p.x, p.y, p.z, rand(-2, 2), rand(0.5, 3), rand(-2, 2), { color: col, life: 0.14, grav: 0, width: 0.014, len: 0.05 }); }
+    if (c > 0.3 && chance(dt * 10 * c)) { const a = pts[randi(0, pts.length - 1)], b = pts[randi(0, pts.length - 1)]; if (a !== b) this.bolt(a.x, a.y, a.z, b.x, b.y, b.z, { color: col, width: 0.02, life: 0.08, jag: 0.15, n: 3 }); }
+    if (chance(dt * 40 * c)) FX.spark(this.x + rand(-0.4, 0.4), this.y + 0.05, this.z + rand(-0.4, 0.4), rand(-1, 1), rand(1, 4), rand(-1, 1), { color: col, life: 0.2, grav: 0, width: 0.015 });
+  },
+  // The break: the moment the sprint goes through the barrier.
+  breakBarrier(dx, dz, charge, big) {
+    const x = this.x, y = this.y, z = this.z, col = this.rushColor();
+    Time.freeze(0.03 + 0.04 * charge);                      // a hitch, not slow motion: the world catches on it
+    FX.screenFlash(0.12 + 0.16 * charge, '#dff0ff'); // bright, but the hero stays visible at its heart
+    FX.chroma = Math.max(FX.chroma, 0.7 + 0.9 * charge);
+    FX.speedLines = 0.5; FX.speedCenter = [x + dx * 40, y + 1.2, z + dz * 40]; // a blink of it, at the break only
+    FX.shockwave(x, y + 1, z, 0.7 + 0.9 * charge, 1.7);
+    FX.keyLight(x, y + 1.2, z, 0.35 + 0.35 * charge, '#cfefff');
+    // the barrier: a ring around the body, broken through
+    FX.ring(x + dx * 0.5, y + 1.1, z + dz * 0.5, 0.3, 2.4 * big, { color: '#ffffff', life: 0.2, thick: 0.14 });
+    FX.ring(x + dx * 0.9, y + 1.1, z + dz * 0.9, 0.2, 3.6 * big, { color: col, life: 0.32, thick: 0.05 });
+    FX.ring(x, y + 0.04, z, 0.3, 4 * big, { color: col, life: 0.4, thick: 0.05, ground: true });
+    // the ground gives: shards thrown up and back
+    for (let i = 0; i < 6 + 10 * charge; i++) FX.shard(x + rand(-0.6, 0.6), y + 0.05, z + rand(-0.6, 0.6), -dx * rand(2, 7) + rand(-2.5, 2.5), rand(3, 9) * (0.6 + 0.4 * charge), -dz * rand(2, 7) + rand(-2.5, 2.5), { size: rand(0.06, 0.16), color: '#3a3042', life: 1.2 });
+    // lightning off the body
+    for (let i = 0; i < 2 + 3 * charge; i++) this.bolt(x, y + rand(0.4, 1.6), z, x - dx * rand(2, 5) + rand(-1.5, 1.5), y + rand(0, 2.5), z - dz * rand(2, 5) + rand(-1.5, 1.5), { color: i ? col : '#ffffff', width: 0.04, life: 0.18 });
+    FX.zoomBlur(x + dx * 2, y + 1.1, z + dz * 2, 0.25 + 0.35 * charge);
+    FX.impactLines(x, y + 1.1, z, { n: 10 + Math.floor(10 * charge), len: [1.2, 3], life: 0.14, r0: 0.6, color: col });
+    if (this.rushBonus > 0) this.groundCracks(x, y, z, 3 + Math.floor(this.rushBonus), 2 + this.rushBonus * 0.2, { color: COL.gold, width: 0.04 });
+    this.squash(1.1 + 0.06 * charge);
+    if (charge > 0.7) this.ink(x, y + 1.1, z, 0.35 + this.rushBonus * 0.06, col);
+    // the camera snaps back and wide
+    Cam.dist += 1.2 * charge + 0.3; Cam.punchZoom(-0.06 * big);
+    Sound.rushBreak(charge, this.rushBonus);
+  },
+  // Holding the rush: lightning trails the heels, the world streams toward one point.
+  rushTrail(dt, sp) {
+    const J = this.J, col = this.rushColor();
+    // wind streaks held in the world, not on the screen: you run past them
+    const ux = this.vx / (sp || 1), uz = this.vz / (sp || 1);
+    for (let i = 0, n = Math.floor(dt * (sp - 8) * 7 + Math.random()); i < n; i++) {
+      const ahead = rand(3, 10), side = rand(1, 4) * (chance(0.5) ? 1 : -1);
+      FX.spark(this.x + ux * ahead - uz * side, this.y + rand(0.15, 2.8), this.z + uz * ahead + ux * side, -ux * 4, 0, -uz * 4, { color: '#e8f2ff', life: rand(0.25, 0.45), grav: 0, drag: 0, width: 0.01, len: 0.18 });
+    }
+    // the feet whip round too fast to follow: each leaves a short smear arc (Iansan's wheel-blur)
+    for (const [k, f] of [['sL', J.ftL], ['sR', J.ftR]]) {
+      const p = this[k];
+      if (p && Math.hypot(f.x - p[0], f.y - p[1], f.z - p[2]) < 1.5) FX.slashLine(p[0], p[1] + 0.05, p[2], f.x, f.y + 0.05, f.z, { color: this.rushBonus > 0 ? '#ffe7a8' : '#dff3ff', width: 0.03, life: 0.07 });
+      this[k] = [f.x, f.y, f.z];
+    }
+    const foot = Math.floor(this.time / 0.05) % 2 ? J.ftL : J.ftR;
+    if (this.trailPt && Math.floor(this.time / 0.05) !== Math.floor((this.time - dt) / 0.05)) {
+      this.bolt(this.trailPt[0], this.trailPt[1], this.trailPt[2], foot.x, foot.y + 0.1, foot.z, { color: col, width: 0.03, life: 0.16, jag: 0.12, n: 3 });
+    }
+    if (!this.trailPt || Math.floor(this.time / 0.05) !== Math.floor((this.time - dt) / 0.05)) this.trailPt = [foot.x, foot.y + 0.1, foot.z];
+  },
+  renderMove() {
+    const J = this.J;
+    // the rim light carries the charge and the rush
+    if (this.rushCharge > 0.02) this.fig.setRim(this.rushColor(), 1 + this.rushCharge * 1.8);
+    else if (this.rush) this.fig.setRim(this.rushColor(), 1.5 + this.rushBonus * 0.05);
+    if (this.hook) {
+      const h = this.hook, u = clamp01(h.t / h.T), x = lerp(J.haL.x, h.tx, u), y = lerp(J.haL.y, h.ty, u), z = lerp(J.haL.z, h.tz, u);
+      FX.beamQuad(J.haL.x, J.haL.y, J.haL.z, x, y, z, 0.022, '#cfefff', 0.9);
+      FX.quad(T_GLOW, x, y, z, '#8ff4ff', 0.9, 0.12);
+    }
+    if (this.grapple) {
+      const g = this.grapple;
+      FX.beamQuad(J.haL.x, J.haL.y, J.haL.z, g.x, g.y, g.z, 0.026, '#cfefff', 0.95);
+      FX.quad(T_GLOW, g.x, g.y, g.z, '#8ff4ff', 0.8, 0.18);
+    }
+    if (this.aiming && this.aim && this.aim.ok) FX.quad(T_GLOW, this.aim.x, this.aim.y, this.aim.z, '#8ff4ff', 0.7, 0.2);
+    if (this.jumpCharging()) { // the jump's ring closes in on the feet as it winds; gold once Weight is in it
+      const c = this.jumpCharge, t = this.jumpTier;
+      FX.quad(T_GROUND_RING, this.x, this.y + 0.03, this.z, t ? COL.gold : '#e8f2ff', 0.3 + c * 0.5, 1.6 - c * 0.9 + t * 0.12, { thick: 0.07 + t * 0.015 });
+      this.fig.setRim(t ? COL.gold : '#e8f2ff', 1 + c * 0.8 + t * 0.3);
+    }
+    if (this.rushCharge > 0.02 && this.onGround) {
+      const c = this.rushCharge, col = this.rushBonus > 0 ? COL.gold : '#cfefff';
+      FX.quad(T_GROUND_RING, this.x, this.y + 0.03, this.z, col, 0.35 + c * 0.5, 0.5 + c * 0.9 + this.rushBonus * 0.05, { thick: 0.08 });
+    }
+  },
+});

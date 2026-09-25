@@ -51,10 +51,197 @@ Sources: [Attack of the Fanboy: mission select](https://attackofthefanboy.com/gu
 
 - Holding the sprint button switches her into **Thunderbolt Rush**: much higher movement speed and jumping power for a while.
 - In the rush she makes **flying leaps off the terrain**, with their own animations, and can spend extra resource (Nightsoul points) to cross water or lava.
-- **What this means for us:** GDD 1.3, the rush. Hold Shift to launch into it from a standstill or mid-sprint, jumps get their own animations, and stored parries play the part Nightsoul points do.
+- **What this means for us:** GDD 1.3, the charged sprint. Tap Shift to sprint, hold it while sprinting to charge, let go to burst; stored parries (Weight) play the part Nightsoul points do, raising the sprint until the momentum breaks. The user offered a video of the charged sprint: frames can be pulled with ffmpeg for a closer look.
+
+**Studied from the user's clips (2026-09-25, three screen recordings, pulled into frame sheets with ffmpeg).** What sells "breaking through a barrier of speed":
+1. **The charge** (about a second): she keeps running while violet crackle climbs her body. There's no stopping to charge.
+2. **The break:** a one-frame bright flash (she stays visible at its centre), a burst of energy around the body, and in one clip the ground erupting into shards. Heavy radial blur and lightning streaking off her.
+3. **The cut:** the camera snaps far back, low to the ground and wide. She becomes small in frame with lightning trailing her, and the ground streams toward one vanishing point. This is what implies the extra speed.
+4. **The run:** bounding strides, each one a leap with knees high, both feet off the ground between push-offs, hair streaming, and a puff and ring at every push-off.
+- **What we built from it:** GDD 1.3 "How the charged sprint feels".
 
 Sources: [Genshin Impact Wiki: Iansan](https://genshin-impact.fandom.com/wiki/Iansan) · [esports.gg: Iansan kit](https://esports.gg/news/genshin-impact/genshin-impact-iansan-kit-skills-and-more/) · [Prydwen: Iansan](https://www.prydwen.gg/genshin-impact/characters/iansan)
+
+## Apex Legends' slide (for GDD 1.8)
+
+The user asked for the slide to work exactly like Apex's. From the community movement wiki (hu/s = Source units; we convert at sprint 300 hu/s = 10.5 m/s, so 1 hu/s is about 0.035 m/s):
+- **The slide has no timer.** It lasts until ground friction takes the speed away. On flat ground you always stop; a downward slope can cancel the friction out.
+- **Entering:** a ground slide needs more than 200 hu/s of horizontal speed. From the air, the landing slides if you're crouched with 90 hu/s horizontal and 200 hu/s downward.
+- **Slide boost:** +150 hu/s on the first frame, but only up to 400 hu/s, with a **2 s cooldown from the last time you entered a slide**.
+- **Steering:** short inputs are almost ignored; held inputs steer very slightly and slow you; opposite inputs slow you drastically.
+- Sliding drops you to the crouched collision height at once.
+- **What this means for us:** GDD 1.8. The boost, the cap, the cooldown, the no-timer rule and the steering are taken as they are; friction is Source-style (proportional to speed). Crouch is a toggle, so a tap is enough and the slide stays armed through the air.
+
+Sources: [Apex Movement Wiki: Fundamental Slide Tech](https://apexmovement.tech/wiki/tech/General_Tech%3EFundamentals%3ESlide%3EFundamental_Slide_Tech_Article) · [Apex Legends Wiki: Movement](https://apexlegends.fandom.com/wiki/Movement)
+
+## Demon Slayer as the animation reference (for GDD 1.1 onwards)
+
+The user set the direction on 2026-09-25: posing and animation should be extremely stylised samurai and katana work, cool rather than realistic, with Demon Slayer as the primary reference. The user offered to supply clips; the first gait pass (a lowered-blade walk, a one-handed run with the blade trailing, a two-handed *waki-gamae* charge) is a starting point to be checked against them.
+
+## Fire Force's sound (the user's compilation, studied as spectrograms)
+
+The user sent "Best Fire Force Sound Effects Compilation (Part 1)" as audio (176 s). I can't listen, so I read it with ffmpeg as spectrograms and waveforms. What the pictures show:
+- **A sub bed that never lets up:** 20–400 Hz stays saturated through almost everything. Every hit sits on a rumble.
+- **The drop-boom:** a big hit is a tone plunging from about 3 kHz to about 40 Hz in half a second (a falling "pew" turning into a boom), on a full-band burst. Then a rumble tail of six seconds or more, with the highs dying first.
+- **The cut:** right before a slam there's 0.1–0.3 s of near silence, sometimes after a fade where the highs vanish first. Then everything, every band at once.
+- **Shinra's jet:** a stack of harmonics (about 300, 450, 600, 900, 1100 and 1700 Hz) that slowly *rises* in pitch, over sub rumble and granular fire crackle.
+- **Round 2** (the user: the dash and jet sounded wrong, and asked where the "loud deathly" opening sound and the explosions and speed sounds were):
+  - **The deathly sound** (the opening clip, 5.4–18 s): a pulsing roar builds, then a very fast pitch dive (above 3 kHz to 60 Hz in 0.15 s). Then **a deep harmonic drone**: a buzz at about 60 Hz with its full ladder (60, 120, 180, 240, 300 Hz and up), steady and sinking slightly, under noise, for 2.6 s. Then a broadband burst, **0.2 s of total silence**, the loudest hit (a pitch dive from above 3 kHz to 40 Hz in 0.35 s), and a six-second tail of low rumble and thinning crackle.
+  - **Explosions** (22.9 s): an instant full-band hit, then **a sub boom at 20–80 Hz that holds for about two seconds** with a fast flutter, while the highs close off above it.
+  - **Speed** (19.3–21 s): evenly spaced tonal lines across the spectrum, the fingerprint of **a comb filter** (noise through a short feedback delay, a flanged jet). It isn't stacked saws. My first "jet" used saws at 150 Hz pitched *up*, which is why it read as harsh.
+  - **The rule:** the silence cut comes *before* the hit, never after it.
+- **What this means for us** (`js/audio.js`, the heavy toolkit; round 2 added `flange`, `explode` and `diveDrone`, and rebuilt `jet` on `flange`):
+  - `chirp`: the drop-boom tone.
+  - `tail`: the long rumble.
+  - `crackle`: a scatter of fire cracks.
+  - `jet`: rising distorted saw harmonics.
+  - `swell`: a reverse riser cut dead at impact.
+  - `slam`: all of them at once.
+  - `hush`: the cut before the biggest hits (the rush break, charged jumps from tier 1, the dive).
+
+## Hinokami Kagura (Demon Slayer season 3; the user's clip, dialogue removed)
+
+The user shared this **as a study of their approach to animation, effects and sound, not as a build request** (their clarification, 2026-09-25). When a Counter like it is built, their picks are Demon Slayer's palette (crimson and magenta turning to sun gold) and **the ribbon becoming a dragon** (the strokes' trail shaped into serpentine curves with a stylised head). I read 28 s of video as frame sheets, and the sound as a spectrogram and waveform. The beats:
+1. **Ignition (0–2 s):** a tiny figure in fog, and only the blade glows. Then it catches, in jagged crimson-magenta flame with a white core, licking up the blade in close-up.
+2. **The world becomes fire (2–7 s):** the background is replaced by pillars of yellow-orange flame; he raises the blazing sword overhead. Whiteout.
+3. **The breath (7.5–8.5 s):** a hard cut to near-dark, the hero tiny in the frame with only the blade lit. Then a giant sun-disc flash.
+4. **The dance (9–16 s):** one razor-thin line of light across the whole frame (the cut). Then flowing flame ribbons tracing every stroke as he spins through cut after cut, debris bursting, the demon torn apart. The sound is a sustained, sub-heavy roar.
+5. **The dragon (19.5 s onward):** a black band of total silence, then the impact. Then the strokes' trails hang in the air as a huge serpentine dragon of fire (S-curves, crimson into gold), over a long crackling tail.
+- **Palette:** two fires, demon-slaying crimson and magenta, and sun yellow and orange.
+- **Structure:** dark, then light, then dark, then flash, then continuous motion, then silence, then the frozen shape.
+- **The approach it teaches** (what to apply everywhere):
+  - Contrast before payoff: darkness and silence before light and sound.
+  - The world is replaced by the effect: fire backdrops, ink frames.
+  - Motion leaves shapes that persist: ribbons, trails.
+  - Every beat has its own sound layer.
+  - The biggest moment is framed as a still image to linger on.
+
+## Fate/stay night: Heaven's Feel II, Saber Alter vs Rider (ufotable)
+
+The user: "one of my favourite fight scenes and sfx work. Ideally this is what the game looks and feels like." I studied 154 s as frame sheets (1 fps, plus 4 fps on the peaks), a cut count, spectrograms and a waveform. (A steady tonal band at about 570 Hz runs under the whole clip. It's probably score or an extraction artifact, so I left it out.)
+
+**Pace.** 359 cuts in 154 s: the mean shot is 0.42 s, and 275 shots are under half a second. A game can't cut like that; its equivalents are camera snaps, impact frames, colour flashes and hit-stops.
+
+**The look:**
+- **A dark baseline:** murky teal-green night, fog and rain, desaturated. The energy is the only real light, rim-lighting bodies red, magenta and electric blue.
+- **Colour takes the frame:**
+  - a single solid red frame;
+  - a white frame with ink shards (an impact frame in colour);
+  - whiteouts on the biggest clash;
+  - the whole world flooding red or violet for a beat.
+- **Energy as line:** jagged lightning (magenta, violet, blue), and crimson veins crawling across the ground *and across Saber Alter's armour and face*.
+- **Motion as shape:** Rider's enormous hair and her chains whip across the frame as ribbons, and bodies smear into streaks. Debris hangs suspended; the ground erupts in chunks; shock domes.
+- **Camera:**
+  - extreme angles: upside-down, dutch tilts;
+  - rotated about 90° while Rider runs up a cliff face;
+  - whip pans that smear the frame;
+  - extreme eye close-ups with ink speckle;
+  - wide shots where the fighters are tiny against the dark.
+
+**The sound** (the peaks at 22 s and 112 s, and the build around 33 s):
+- **A storm bed under everything:** dense granular rain and wind noise across the whole spectrum.
+- **The vacuum** (Fate's version of the cut): before the big hits, the lows *and* highs drop away for about 0.5–1 s, leaving a thin mid band hanging. Then the slam. It isn't full silence like Fire Force; the air is sucked out instead.
+- **A ringing shimmer:** during tension, sustained metallic lines from 400 Hz to 4 kHz (a blade or energy singing) hold for seconds.
+- **The heartbeat:** a low throb at about 120 and 280 Hz, pulsing about every 0.33 s under the build.
+- **Power-up sweeps:** thin whistles rising through 3–4 kHz.
+- **Dense transients:** clashes, and chain rattles as bright ticks at 6–10 kHz, packed tight.
+
+**What it means for us** (candidates):
+1. **Colour impact frames:** a solid red, white or violet frame with ink shards, alongside our paper-and-ink frame.
+2. **The vacuum:** band-limit the master before the biggest hits, as a second kind of cut next to `hush`.
+3. **A heartbeat and a shimmer** under every held charge: the rush coil, the charged jump, and later the Counter.
+4. **Power-up sweeps** on tier-ups.
+5. **Energy veins** crawling over the hero's body as charge and Weight build.
+6. **Camera:**
+   - a much stronger wall-run roll, toward Fate's 90°;
+   - dutch angles on big moments;
+   - a whip smear (a roll kick plus a directional blur) on dashes;
+   - wide shots that make the hero tiny on the biggest moments.
+7. **Longer motion ribbons** (scarf, hair, sword trail) at speed.
+8. **A storm bed:** rain and wind that rise with the action.
+
+## "Demon Slayer-Inspired Movement, Posing & FX Bible" (a ChatGPT study the user shared, 64 pages)
+
+It's a generated reference, grounded mainly in JB Siraudin's breakdown "The visual design of Demon Slayer's combats" and in ufotable production interviews. It's useful: it's written as instructions a game can follow. The parts that matter to us, in brief:
+- **Contrast is the core rule:** prepare long, strike short, recover long. The strongest moments are rare and short against visual quiet. (Our clips agree: Hinokami's dark before the light, Fate's teal murk before the colour.)
+- **Superhuman speed is a different grammar, not a faster run.** Don't raise the cadence past a point. Lengthen displacement, cut the number of readable contacts, and move from a treadmill to discrete bursts: launch, stretched transit, one or two recontacts, arrival.
+- **Charged dashes in four phases:**
+  1. Compression: the body goes almost still.
+  2. Launch: the sharpest spacing; debris *opposite* the vector; the camera lags a few frames as if outrun.
+  3. Travel: deliberately under-described.
+  4. Arrival: a crisp pose, braking, a dust crescent, cloth overshoot.
+- **The environment is the speedometer:** directional dust cones rather than radial bursts, scrape decals that outlast the particles, ground streaks.
+- **Camera:** encode force direction. Short *directional* impulses, very little rotation, quick decay; avoid random noise shake. Keep the action core near the centre. Use lag as a designed beat, then recover framing at once.
+- **Secondary motion:** lead, lag, snap, settle, with each material damped differently. (Ours already staggers scarf, hair and tails.)
+- **Feet and root must agree;** sliding feet cheapen everything. (Our gait model already locks cadence to the stance.)
+- **Impact is layered:** body, contact, camera, world, aftermath, all on one force vector. The brightest frame lands on the exact contact frame.
+- **Trails:** fast rise, fast decay; keep the torso and face clear.
+- **Deflects** (for combat later): the defender barely moves, the attacker pays the recoil, and all feedback converges on one contact point.
+- **Useful process:** a 60 fps timing table (a perfect deflect is 0–4 frames of prep, 1–2 frames of correction and 1 frame of contact; a charged dash is 12–24 frames of compression and 1–3 frames of launch), a 17-point diagnostic checklist, a per-animation work packet, and an intensity-tier ladder (0 locomotion to 5 finisher).
+
+**Where it disagrees with the user, and the user wins:**
+- It says to keep impact frames rare and one frame long, and to keep baseline locomotion quiet with a stable camera. The user asked for *more* ink frames, *longer*, and a fun camera on everything.
+- We keep the user's taste, but take the document's *hierarchy*: the biggest moments must still be the most extreme, so the ladder keeps its top rungs clear.
+
+## Excalibur: the top Counter's reference (Fate/stay night UBW; the user's clip, "Total Sound Re-Design")
+
+The user: "this is what I had in my mind when I wrote down god counter". That's the top rung of the Counter ladder, formerly "God Slayer"; LORE.md retired the name, and the new one is open. I studied 52 s (a 60 fps source) as frame sheets, cut times, spectrograms and a waveform.
+
+**Structure (the pacing is the lesson):**
+- **Slow, then fast, then strobing, then stillness.** Only five cuts in the first 20 s, the cuts speeding up at 23–26 s, a strobe at 38–39 s (a flash every 2–3 frames), then long, still, silent shots to the end.
+1. **The command (0–4 s):** a single order; a red flash floods the frame.
+2. **The ignition (4–9 s):** close-ups of the grip and face; the blade kindles gold, lighting her from below.
+3. **The pillar (9–13 s):** a column of gold light erupts from the ground where she stands, bigger than her by orders of magnitude.
+4. **The gathering (13–18 s):** calm and dark. The blade is a colossal shaft of light pointing at the sky, and motes of gold rise *from the ground toward it*, like fireflies. This is the charge, and it's beautiful rather than violent.
+5. **The target (18–21 s):** the enemy, huge, on magenta.
+6. **The name (21–23 s):** she raises the sword overhead and shouts the name.
+7. **The release (23–35 s):** the swing and a gold whiteout. The beam tears through the enemy in inverted, overexposed colour (negative magenta and white frames), fire, and the core destroyed.
+8. **The star (35–43 s):** a thin horizontal line of light with a ring, red ribbons spiralling, then an **extreme wide shot of the whole city at night: a four-pointed star cross on the horizon with concentric rings expanding**.
+9. **The quiet (43–52 s):** the rings dissipate, the star fades, night, black.
+
+**The sound** (read off the spectrogram):
+- **Before the charge:** the lows are sucked out (the vacuum) and small tonal chirps hang.
+- **The charge:** the full band returns with **a sustained shimmering chord** (about 900, 1300, 1600, 2000 and 2800 Hz), the sword singing, for almost four seconds over rumble.
+- **The pillar:** a pitch dive (from about 900 Hz to 200 Hz) drops into a throbbing roar (pulses about every 0.2 s).
+- **The beam:** a huge **flanged roar**, a crossing diagonal lattice from 500 Hz to 6 kHz. It's a comb filter sweeping up and down at once (our `flange`, massively scaled), with a low throb.
+- **Before the star:** the highs drain away and a thin, high sine whistle hangs alone. A hard cut to near-silence, then the star lands on **a sustained chord, not a boom**, shimmering.
+- **The end:** everything fades, highs first, into silence.
+- **Levels:** heavily compressed and sustained, with no single giant peak. The power is in *duration and density*; the dips before each escalation are the punctuation.
+
+**What it means for the top Counter** (a concept only; nothing is built):
+1. **Charge = gathering.** The world goes dark and still. Motes of light rise from the ground (and from every parry you've stored) toward the blade, and the blade grows into a pillar that dwarfs the hero. The sound is the singing chord over rumble, with the vacuum first.
+2. **The name:** a held pose, the blade raised, the camera close on the face.
+3. **The release:** a whiteout, inverted-colour frames, the beam (a flanged roar), and the strobe.
+4. **The star:** the camera cuts to an extreme wide shot of the whole area. A four-pointed star cross with expanding rings marks where the beam landed, carried by the shimmering chord.
+5. **The quiet:** the rings fade, silence, and the world back to night. The damage numbers land in that silence.
 
 ## Tanjiro's fall (Demon Slayer)
 
 The user's reference for the dive: a long fall onto a demon, where the wind grows louder and louder until his surroundings and feet ignite from the speed. It's the model for GDD 1.5–1.6: sound that rises with speed, fire that appears past a threshold, and an impact that pays it all off.
+
+## The two songs for the ending (the user's files, 2026-09-25)
+
+Studied as spectrograms and loudness envelopes (0.1–2 s windows); tempo is estimated from onset autocorrelation. The files stay in the user's uploads, and nothing is in the repo or the build until the rights question is answered (QUESTIONS 27).
+
+**"Absolute Rage"** (2:57.7), for the last Counter:
+- **0:00.5:** it starts at full level. There's no intro: from the first beat it sits around −12 dB RMS. That's why it feels like "THE END": there's no ramp, the world is already over.
+- **0:00–0:33:** the opening figure, four phrases of about 8 s, each topped with a bright figure around 2–3.5 kHz. This is where the cue, the shaking hands and the first charge sit.
+- **0:33–1:28:** development at a steady level, about 136 BPM (a beat every 0.44 s, a bar every 1.76 s). Thunder cracks can land on the beat.
+- **1:28–1:31:** a thinning (down to about −24 dB). A natural place for the black hole: a beat where something is taken out and put in.
+- **1:31–2:00:** the last build.
+- **2:00.4–2:01.2:** **the song's own pre-hit silence**: about 0.8 s, down to −29 dB. It's the Fire Force cut before the slam, already written into the music. **The instant move belongs here.**
+- **2:01.3:** the loudest section starts (about −9 dB RMS, denser in every band), exactly where the strike should land.
+- **2:01–2:50:** about 50 s at full force, enough for the top of the planet turning to dust. Then a short fall to silence at 2:54.
+
+**"I'll never stop loving you"** (4:48.6), for the walk and the memories:
+- **0:00–1:05:** piano alone, quiet (about −25 dB), about 74 BPM. At 0:28 a high repeating figure joins (around 2 kHz).
+- **1:05:** strings and body enter (about −17 dB).
+- **2:04.8–2:07.4:** a rise into the big section (about −12 dB).
+- **3:04–3:18:** a softer passage, a breath.
+- **3:20–4:25:** heavy accents about every 6–8 s (3:20, 3:28, 3:36, 3:42, 3:48, …). Memory cuts can land on them.
+- **4:26–4:40:** the peak, the loudest of the song (about −7 dB).
+- **4:42:** **it ends like a door closing**, falling 40 dB in about a second. That's the cut to the monster's reveal and the vow.
+- **The handoff:** this song slams shut at 4:42, and "Absolute Rage" opens at full level with no intro. Played back to back, the silence between them is the reveal.
+- **As settled** (LORE 24): the sorrow song covers the walk, the reveal and the auto-parried barrage. Its end at 4:42 is the hard prompt to Counter, and the hold runs for the length of "Absolute Rage".
+  - That gives the barrage's parries 3:20–4:25 of heavy accents to land on, and the 4:26 peak.
+  - In "Absolute Rage", the cutscene beats map onto the song: the cue and the shaking in 0:00–0:33, the charge and thunder on the beat to 1:28, the black hole at the 1:28 thinning, the build to 2:00, the move in the 2:00.4 silence, and the strike on the 2:01.3 hit.

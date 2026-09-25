@@ -23,7 +23,7 @@ const PARRY_FREEZE = 0.045, PARRY_FREEZE_HEAVY = 0.1; // the same short freeze o
 // swinging a beat apart need one read, not two impossible ones.
 const CHAIN_GRACE = 0.3;
 const GLINT_LEAD = 0.42, GLINT_LEAD_HEAVY = 0.55;
-const RELEASE_MIN_DEBT = 3;
+const RELEASE_MIN_DEBT = 6; // the Counter needs 6 stored parries (GDD 6.2)
 
 const TIER_NAMES = ['', 'EMBER', 'TIDE', 'GALE', 'THUNDER', 'ECLIPSE', 'HEAVEN', 'VOID'];
 function tierThreshold(k) { let t = 5, inc = 7; for (let i = 1; i < k; i++) { t += inc; inc += 2; } return t; }
@@ -85,7 +85,7 @@ const Combat = {
     this.pending.push({ s, t: PARRY_GRACE });
     return 'pending';
   },
-  onParryOpened() { if (!this.pending.length) return; const list = this.pending.splice(0); for (const p of list) this.parry(p.s); },
+  onParryOpened() { if (!this.pending.length) return; const list = this.pending.splice(0); for (const p of list) { p.s.lateBy = PARRY_GRACE - p.t; this.parry(p.s); } }, // lateBy: how far after the blow the press came
   // the same grace as the parry: a dash pressed a hair after contact still reads it
   onDodgeOpened() { if (!this.pending.length) return; const list = this.pending.splice(0); for (const p of list) { if (p.s.proj) p.s.proj.held = false; this.dodge(p.s); } },
   dodge(s) {
@@ -149,19 +149,21 @@ const Combat = {
     const b = s.barrage && this.barrages.get(s.barrage);
     const front = !!b && b.total >= 3 && (b.reached === 0 || s.index <= 1);
     if (b) b.reached++;
-    const heavy = s.weight === 'heavy';
+    const heavy = s.weight === 'heavy', cls = Deflect.classify(s);
     this.gain(1, heavy ? 1 : 0);
     this.chainUntil = Time.game + CHAIN_GRACE;
-    Player.onParry(s, heavy);
+    Player.onParry(s, heavy, cls);
     if (s.onParry) s.onParry({ manual: !carried, auto: carried, heavy });
-    this.snapFX(s, heavy);
+    Deflect.fx(s, cls); // the look and sound of the answer, by what was answered (deflect.js)
+    if (Game.mode === 'playground' && Game.pgStation === 9) Dojo.report(cls, s, carried);
     this.tierPerks(s);
     if (f.active) { f.count++; f.lastLive = Time.real; if (front) f.set.add(b.id); } // any answered blow keeps the Wall up
     else if (front) this.startFlow(b);
     Game.onParry(s, !carried);
   },
 
-  // What a parry looks like. Every one of them, one after the other.
+  // The first version of the parry look (one look for everything); kept for reference.
+  // Deflect.fx replaced it: every class of blow gets its own answer now.
   snapFX(s, heavy) {
     const x = s.x, y = s.y, z = s.z;
     let ix = x - s.fx, iy = y - s.fy, iz = z - s.fz; const il = Math.hypot(ix, iy, iz) || 1; ix /= il; iy /= il; iz /= il; // incoming dir

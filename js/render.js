@@ -160,12 +160,12 @@ const PostShader = {
     uShock: { value: 0 }, uShockR: { value: 0 }, uShockC: { value: new THREE.Vector2(0.5, 0.5) },
     uChroma: { value: 0 },
     uSplit: { value: 0 }, uSplitAng: { value: 0 }, uSplitC: { value: new THREE.Vector2(0.5, 0.5) }, uSplitN: { value: 1 },
-    uVig: { value: 0.55 },
+    uVig: { value: 0.55 }, uBlur: { value: 0 }, uBlurC: { value: new THREE.Vector2(0.5, 0.5) },
   },
   vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
   fragmentShader: /* glsl */`
-    uniform sampler2D tDiffuse; uniform float uTime, uAspect, uImpact, uSeed, uAccentAng, uSpeed, uSpeedInner, uGather, uRed, uGrey, uFlash, uShock, uShockR, uChroma, uSplit, uSplitAng, uSplitN, uVig;
-    uniform vec2 uImpactC, uSpeedC, uShockC, uSplitC; uniform vec3 uImpactCol, uFlashCol;
+    uniform sampler2D tDiffuse; uniform float uTime, uAspect, uImpact, uSeed, uAccentAng, uSpeed, uSpeedInner, uGather, uRed, uGrey, uFlash, uShock, uShockR, uChroma, uSplit, uSplitAng, uSplitN, uVig, uBlur;
+    uniform vec2 uImpactC, uSpeedC, uShockC, uSplitC, uBlurC; uniform vec3 uImpactCol, uFlashCol;
     varying vec2 vUv;
     float h1(float x){ return fract(sin(x * 127.1 + uSeed) * 43758.5453); }
     float vnoise(float x){ float i = floor(x), f = fract(x); return mix(h1(i), h1(i + 1.0), f * f * (3.0 - 2.0 * f)); }
@@ -205,6 +205,8 @@ const PostShader = {
         uv -= normalize(d + 1e-5) / vec2(uAspect, 1.0) * band * uShock * 0.03;
       }
       vec3 col = uChroma > 0.0 ? sampleC(uv, uChroma * 0.012) : texture2D(tDiffuse, uv).rgb;
+      // zoom blur: the frame smeared toward the point of impact
+      if (uBlur > 0.0) { vec3 acc = col; for (int i = 1; i < 10; i++) acc += texture2D(tDiffuse, uv + (uBlurC - uv) * (float(i) / 10.0) * uBlur * 0.16).rgb; col = acc / 10.0; }
       // grade: gathering darkens everything but the brightest things
       float l = dot(col, vec3(0.299, 0.587, 0.114));
       col = mix(col, col * vec3(1.05, 0.85, 0.7) * 0.55, uGather * (1.0 - smoothstep(0.6, 1.4, l)));
@@ -218,12 +220,13 @@ const PostShader = {
         float isInk = step(0.5, 1.0 - l);
         vec3 a = uImpact < 1.5 ? mix(ink, paper, 1.0 - isInk) : mix(paper, ink, 1.0 - isInk);
         vec3 lineCol = uImpact < 1.5 ? ink : paper;
+        if (uImpact > 2.5) { a = mix(ink, uImpactCol, 1.0 - isInk); lineCol = vec3(1.0); } // colour: the world one flat colour, figures ink, white lines
         a = mix(a, lineCol, speedLines(vUv, uImpactC, 0.16, 110.0) * 0.95);
         vec2 dd = (vUv - uImpactC) * vec2(uAspect, 1.0);
         vec2 ad = vec2(cos(uAccentAng), sin(uAccentAng));
         float acc = 1.0 - smoothstep(0.003, 0.007, abs(dot(dd, vec2(-ad.y, ad.x))));
         a = mix(a, uImpactCol * 1.6, acc);
-        gl_FragColor = vec4(a * 4.0, 1.0); // pre-exposed so tone mapping keeps paper white
+        gl_FragColor = vec4(a * (uImpact > 2.5 ? 1.5 : 4.0), 1.0); // pre-exposed so tone mapping keeps paper white (and colour saturated)
         return;
       }
       col += uFlashCol * uFlash;
@@ -299,7 +302,7 @@ const R = {
     const im = FX.impact;
     if (im) {
       const phase = im.t / im.dur;
-      const mode = im.mode === 'release' ? 2 : im.mode === 'due' ? (phase < 0.5 ? 2 : 1) : (phase < 0.5 ? 1 : 2);
+      const mode = im.mode === 'color' ? 3 : im.mode === 'release' ? 2 : im.mode === 'due' ? (phase < 0.5 ? 2 : 1) : (phase < 0.5 ? 1 : 2);
       this.world.visible = false; this.fxGroup.visible = false;
       this.scene.background.set('#f4efe4'); this.scene.fog.density = 0;
       for (const m of inkMats) { m.uniforms.uFlat.value = 1; m.uniforms.uFlatColor.value.set('#050407'); }
@@ -325,6 +328,8 @@ const R = {
     P.uShock.value = FX.shock ? FX.shock.a : 0;
     if (FX.shock) { const uv = this.toUV(FX.shock.x, FX.shock.y, FX.shock.z); P.uShockC.value.set(uv[0], uv[1]); P.uShockR.value = FX.shock.r; }
     P.uChroma.value = FX.chroma;
+    P.uBlur.value = FX.blur;
+    if (FX.blur > 0) { const uv = this.toUV(FX.blurCenter[0], FX.blurCenter[1], FX.blurCenter[2]); P.uBlurC.value.set(uv[0], uv[1]); }
     if (FX.split) {
       const s = FX.split, u = s.t / s.dur;
       P.uSplit.value = u < 0.12 ? Ease.outExpo(u / 0.12) : 1 - Ease.inOutCubic((u - 0.12) / 0.88);
@@ -341,10 +346,10 @@ const R = {
 
 // ─── Camera rig: third-person orbit with trauma shake, punch and kicks ───────
 const Cam = {
-  yaw: Math.PI, pitch: 0.2, dist: 6, distTarget: 6,
+  yaw: Math.PI, pitch: 0.2, dist: 4.2, distTarget: 4.2, fovSpeed: 0, shoulder: 0.55,
   pos: new V3(0, 3, 8), look: new V3(), lookTarget: new V3(),
   trauma: 0, punch: 0, punchV: 0, kick: new V3(), kickV: new V3(), roll: 0, rollV: 0,
-  fovBase: 58, idleT: 0, cine: null,
+  fovBase: 58, idleT: 0, cine: null, rushDrop: 0, rollBias: 0, slideDrop: 0, fovX: 0, lift: 0,
   addTrauma(t) { this.trauma = Math.min(1.2, this.trauma + t); },
   punchZoom(a) { this.punchV += a * 30; },
   kickDir(dx, dy, dz, s) { this.kickV.x += dx * s; this.kickV.y += dy * s; this.kickV.z += dz * s; },
@@ -356,49 +361,65 @@ const Cam = {
     const P = Player;
     // input look (mouse / arrows / right stick)
     if (look && !this.cine) {
-      this.yaw += look[0]; this.pitch = clamp(this.pitch - look[1], -0.25, 0.95);
+      this.yaw += look[0]; this.pitch = clamp(this.pitch - look[1], -0.85, 0.95); // far enough up to aim a grapple at a rooftop
       if (Math.abs(look[0]) + Math.abs(look[1]) > 0.0005) this.idleT = 0;
-    }
+    } else if (look && P.state === 'gather' && P.gatherForm === 'star') P.yaw += look[0]; // the Star's aim: the mouse turns it
     this.idleT += dt;
-    // gentle auto-follow when the player isn't steering the camera and is moving
-    const sp = Math.hypot(P.vx, P.vz);
-    if (!this.cine && this.idleT > 1.4 && sp > 3 && P.state !== 'gather') {
-      const want = Math.atan2(-P.vx, -P.vz);
-      this.yaw += wrapAngle(want - this.yaw) * Math.min(1, dt * 0.6);
-    }
+    // The camera never turns on its own: it's always the player's (GDD 2).
+    // Speed widens the view instead: running, rushing, falling.
+    const sp = Math.hypot(P.vx, P.vz), fall = Math.max(0, -P.vy);
+    const rushF = (P.rush && P.coilT < 0 ? 6 + Math.min(10, P.rushBonus * 0.6) : 0) + (P.state === 'slide' ? 5 : 0) + (P.state === 'wallrun' ? 4 : 0) + (P.waveCamT > 0 ? 8 + (P.waveCamK || 1) * 2 : 0), coilF = -(P.rushCharge || 0) * 5;
+    const spF = rushF ? Math.max(9, clamp((sp - 8) * 0.8, 0, 16)) : clamp((sp - 8) * 0.8, 0, 16); // the rush keeps its wide view as the burst bleeds
+    this.fovSpeed = damp(this.fovSpeed, spF + clamp((fall - 15) * 0.25, 0, 12) + rushF + coilF, 4, dt);
+    this.rushDrop = damp(this.rushDrop, P.rush && P.onGround && P.coilT < 0 ? 0.75 : 0, 3, dt); // low to the ground while rushing
+    this.shoulder = damp(this.shoulder, P.aiming ? 0.85 : 0.55, 10, dt);
     // springs
     this.punchV += (-300 * this.punch - 22 * this.punchV) * dt; this.punch += this.punchV * dt;
     this.kickV.addScaledVector(this.kick, -240 * dt).multiplyScalar(Math.exp(-16 * dt)); this.kick.addScaledVector(this.kickV, dt);
-    this.rollV += (-200 * this.roll - 16 * this.rollV) * dt; this.roll += this.rollV * dt;
+    // a roll the camera leans into and holds: away from a wall you run on (Titanfall), into a slide's steer, with a swing
+    let rb = 0;
+    if (P.state === 'wallrun' && P.wallN) { const r = this.right(_v2); rb = 0.13 * Math.sign(P.wallN[0] * r.x + P.wallN[1] * r.z); }
+    else if (P.state === 'slide') rb = clamp(-(P.vx * this.right(_v2).x + P.vz * this.right(_v2).z) * 0.006, -0.06, 0.06);
+    else if (P.state === 'grapple') rb = clamp(-(P.vx * this.right(_v2).x + P.vz * this.right(_v2).z) * 0.008, -0.12, 0.12);
+    this.rollBias = damp(this.rollBias, rb, 6, dt);
+    this.slideDrop = damp(this.slideDrop, P.state === 'slide' ? 0.55 : 0, 6, dt);
+    this.rollV += (-200 * (this.roll - this.rollBias) - 16 * this.rollV) * dt; this.roll += this.rollV * dt;
     this.trauma = Math.max(0, this.trauma - dt * 1.5);
     const shakeK = Settings.get('shake');
     this.dist = damp(this.dist, this.distTarget, 3, dt);
+    // the Star's blade of light: the view widens and rises with it (the whole camera moves up; it never tilts)
+    const sc = P.starCam && ((P.state === 'gather' && P.gatherForm === 'star') || (Game.release && Game.release.form === 'star')) ? P.starCam : null;
+    this.fovX = damp(this.fovX, sc ? sc.fov : 0, sc && sc.fast ? 14 : 3, dt); this.lift = damp(this.lift, sc ? sc.lift : 0, 3, dt);
     const cam = R.camera;
     if (this.cine) {
       this.pos.lerp(this.cine.pos, 1 - Math.exp(-this.cine.k * dt));
       this.look.lerp(this.cine.look, 1 - Math.exp(-this.cine.k * dt));
+      this.fromCine = true;
     } else {
-      this.lookTarget.set(P.x, P.y + 1.35, P.z);
-      this.look.x = damp(this.look.x, this.lookTarget.x, 10, dt);
-      this.look.y = damp(this.look.y, this.lookTarget.y, 6, dt);
-      this.look.z = damp(this.look.z, this.lookTarget.z, 10, dt);
+      if (this.fromCine) { this.fromCine = false; this.blendT = 0.7; this.blendPos = (this.blendPos || new V3()).copy(this.pos); } // glide home from a composed shot, never cut
+      this.lookTarget.set(P.x, P.y + 1.35 + this.lift, P.z);
+      const kf = 10 + sp * 0.8, ky = 6 + fall * 0.5; // at speed the camera keeps up instead of trailing
+      this.look.x = damp(this.look.x, this.lookTarget.x, kf, dt);
+      this.look.y = damp(this.look.y, this.lookTarget.y, ky, dt);
+      this.look.z = damp(this.look.z, this.lookTarget.z, kf, dt);
       const cp = Math.cos(this.pitch), d = this.dist;
       const r = this.right(_v2);
-      this.pos.set(this.look.x + Math.sin(this.yaw) * cp * d, this.look.y + Math.sin(this.pitch) * d + 0.4, this.look.z + Math.cos(this.yaw) * cp * d).addScaledVector(r, 0.55);
+      this.pos.set(this.look.x + Math.sin(this.yaw) * cp * d, this.look.y + Math.sin(this.pitch) * d + 0.4 - this.rushDrop - this.slideDrop, this.look.z + Math.cos(this.yaw) * cp * d).addScaledVector(r, this.shoulder);
       // never through a wall or under the roof: pull in along the line from the player
       const k = World.rayFrac(this.look.x, this.look.y, this.look.z, this.pos.x, this.pos.y, this.pos.z);
       if (k < 1) this.pos.lerpVectors(this.look, this.pos, Math.max(0.12, k - 0.06));
       const gy = World.groundAt(this.pos.x, this.pos.z, this.look.y + 0.5);
       if (this.pos.y < gy + 0.5) this.pos.y = gy + 0.5;
+      if (this.blendT > 0) { this.blendT = Math.max(0, this.blendT - dt); this.pos.lerpVectors(this.blendPos, this.pos, Ease.inOutSine(1 - this.blendT / 0.7)); }
     }
     const s = this.trauma * this.trauma * shakeK, t = Time.real * 34;
     cam.position.copy(this.pos).add(this.kick);
     cam.position.x += Noise.n1(t) * 0.35 * s; cam.position.y += Noise.n1(t + 50) * 0.3 * s; cam.position.z += Noise.n1(t + 90) * 0.35 * s;
     _v3.copy(this.look).add(this.kick);
-    if (!this.cine) _v3.addScaledVector(this.right(_v2), 0.55);
+    if (!this.cine) _v3.addScaledVector(this.right(_v2), this.shoulder * (this.blendT > 0 ? 1 - this.blendT / 0.7 : 1));
     cam.lookAt(_v3);
     cam.rotateZ(this.roll + Noise.n1(t + 200) * 0.04 * s);
-    const fov = this.fovBase * (1 - this.punch) + (this.cine ? this.cine.fovAdd || 0 : 0);
+    const fov = (this.fovBase + this.fovSpeed + this.fovX) * (1 - this.punch) + (this.cine ? this.cine.fovAdd || 0 : 0);
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
   },
 };

@@ -10,14 +10,14 @@ const FONT = { num: '"Anton", Impact, "Arial Narrow", sans-serif', mono: '"Chivo
 
 const Prompt = {
   cur: null, seen: new Set(),
-  show(text, { sub = null, dur = 4, key = null } = {}) {
+  show(text, { sub = null, dur = 4, key = null, delay = 0 } = {}) {
     if (key && this.seen.has(key)) return;
     if (key) this.seen.add(key);
-    this.cur = { text, sub, t: 0, dur };
+    this.cur = { text, sub, t: -delay, dur }; // a delay lets a banner clear first
   },
   update(dt) { if (this.cur) { this.cur.t += dt; if (this.cur.t > this.cur.dur) this.cur = null; } },
   draw(ctx, W, H) {
-    const c = this.cur; if (!c) return;
+    const c = this.cur; if (!c || c.t < 0) return;
     const a = Math.min(1, c.t * 4, (c.dur - c.t) * 2), y = 250 * U;
     ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.font = `600 ${22 * U}px ${FONT.serif}`;
@@ -45,8 +45,8 @@ const HUD = {
   },
   bumpStreak() { this.streakPop = 1; },
   streakBroken(n) { this.broken = { n, t: 0 }; },
-  debtLost(n, reason) { if (n > 0) this.notes.push({ text: reason === 'broken' ? `CHARGE BROKEN  −${n} DEBT` : reason ? `DEBT ABANDONED  −${n}` : `−${n} DEBT`, t: 0, color: COL.red }); },
-  notEnough() { this.notes.push({ text: `NEED ${RELEASE_MIN_DEBT} DEBT — PARRY TO EARN IT`, t: 0, color: '#aaa' }); },
+  debtLost(n, reason) { if (n > 0) this.notes.push({ text: reason === 'broken' ? `CHARGE BROKEN  −${n} WEIGHT` : reason ? `WEIGHT ABANDONED  −${n}` : `−${n} WEIGHT`, t: 0, color: COL.red }); },
+  notEnough() { this.notes.push({ text: `NEED ${RELEASE_MIN_DEBT} WEIGHT — PARRY TO EARN IT`, t: 0, color: '#aaa' }); },
   gatherLevel() { this.gatherLT = 0; },
   edgeWarn(e, heavy) { this.edges.push({ e, t: 0, heavy }); },
   edgeWarnAt(x, y, z) { this.edges.push({ p: [x, y, z], t: 0 }); },
@@ -156,9 +156,9 @@ const HUD = {
     ctx.fillStyle = Player.hp < 30 ? (Math.sin(Time.real * 10) > 0 ? '#fff' : COL.red) : COL.paper; ctx.fillRect(hx, hy - 3 * s, hw * clamp01(this.hpShown / Player.maxHp), 6 * s);
     ctx.font = `${11 * s}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.6)'; ctx.textAlign = 'left'; ctx.fillText('RESOLVE', hx, hy + 18 * s);
     ctx.textAlign = 'right'; ctx.font = `${13 * s}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.7)';
-    const story = Game.mode === 'story';
-    const f = story && Level.fight, left = story ? (f ? f.queue.length + Enemies.list.length : 0) : Game.remaining();
-    ctx.fillText(story ? (f ? NIGHT_ONE.rooms[f.i].name : `${NIGHT_ONE.title} · ${Level.cleared}/${NIGHT_ONE.rooms.length}`) : `WAVE ${Game.wave}`, W - 34 * s, 34 * s);
+    const story = Game.mode === 'story', pg = Game.mode === 'playground';
+    const f = story && Level.fight, left = story || pg ? (f ? f.queue.length + Enemies.list.length : 0) : Game.remaining();
+    ctx.fillText(pg ? `PLAYGROUND · ${PLAYGROUND.stations[Game.pgStation].name}` : story ? (f ? NIGHT_ONE.rooms[f.i].name : `${NIGHT_ONE.title} · ${Level.cleared}/${NIGHT_ONE.rooms.length}`) : `WAVE ${Game.wave}`, W - 34 * s, 34 * s);
     ctx.fillStyle = 'rgba(244,239,228,0.45)';
     ctx.fillText(left > 0 ? `${left} REMAIN` : '', W - 34 * s, 54 * s);
     ctx.fillText(Sound.muted ? 'SOUND OFF' : '', W - 34 * s, 74 * s);
@@ -205,17 +205,20 @@ const HUD = {
       ctx.textAlign = 'center'; ctx.font = `${12 * s}px ${FONT.mono}`;
       const ready = d >= RELEASE_MIN_DEBT, key = Input.label('release');
       ctx.fillStyle = ready ? (Math.sin(Time.real * 5) > -0.3 ? COL.gold : 'rgba(255,207,90,0.6)') : 'rgba(244,239,228,0.5)';
-      ctx.fillText(ready ? `DEBT ${d} · HOLD [${key}] TO COLLECT` : `DEBT ${d}`, cx, by - rows * 12 * s - 8 * s);
+      ctx.fillText(ready && !pg ? `WEIGHT ${d} · HOLD [${key}] TO COLLECT` : `WEIGHT ${d}`, cx, by - rows * 12 * s - 8 * s);
     }
     ctx.textAlign = 'center';
     this.notes.forEach((n, i) => { ctx.globalAlpha = clamp01(2 - n.t); ctx.font = `${13 * s}px ${FONT.mono}`; ctx.fillStyle = n.color; ctx.fillText(n.text, cx, H - 150 * s - i * 20 * s - n.t * 10 * s); });
     ctx.globalAlpha = 1;
-    if ((story ? Level.cleared <= 1 : Game.wave <= 3) && Game.state === 'play') {
+    if ((pg || (story ? Level.cleared <= 1 : Game.wave <= 3)) && Game.state === 'play') {
       ctx.textAlign = 'left'; ctx.font = `${11 * s}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.42)';
       const L = (a) => Input.label(a), pad = Input.lastDevice === 'pad';
       const mv = pad ? 'STICKS move · look' : `${L('fwd')}${L('left')}${L('back')}${L('right')} move · mouse look${Input.locked ? '' : ' (click to capture)'}`;
-      const lines = [`${mv} · ${L('jump')} jump ×2 · ${L('dash')} dash (hold: sprint) · ${L('slide')} slide`, `${L('attack')} attack (hold: draw-cut) · ${L('parry')} parry (hold: guard) · ${L('release')} collect`];
-      ctx.fillText(lines[0], 34 * s, H - 42 * s); ctx.fillText(lines[1], 34 * s, H - 24 * s);
+      const lines = pg // short lines, kept in the left column clear of the Weight tally
+        ? Game.pgStation === 9 ? [mv, `${L('attack')} attack · ${L('parry')} parry (hold: guard) · ${L('release')} hold: gather, let go: Counter`, 'T sword · Y brute · U gunner · I caster · O dancer · P duelist', 'H clear · G +10 weight · 1–9, 0 stations']
+        : [mv, `${L('jump')} jump ×2 · hold: charge · into a wall, hold: climb`, `${L('dash')} sprint · sprinting: tap dash, hold charge`, `${L('slide')} slide / stand · air: tap slide, hold dive`, `${L('grapple')} grapple (hold: aim) · ${L('walk')} walk`, '1–9 stations · G +10 weight · F3 readout']
+        : [`${mv} · ${L('jump')} jump ×2 · ${L('dash')} dash (hold: sprint) · ${L('slide')} slide`, `${L('attack')} attack (hold: draw-cut) · ${L('parry')} parry (hold: guard) · ${L('release')} collect`];
+      lines.forEach((ln, i) => ctx.fillText(ln, 34 * s, H - 24 * s - (lines.length - 1 - i) * 17 * s));
     }
     // the duel: his resolve along the bottom
     const boss = story && Level.boss;
@@ -237,7 +240,33 @@ const HUD = {
       ctx.fillText(b.text, W / 2 + (1 - Ease.outCubic(Math.min(1, b.t * 2))) * 40 * s, H * 0.34);
       ctx.globalAlpha = 1;
     }
+    this.drawMove(ctx, W, H, s);
     ctx.restore();
     Prompt.draw(ctx, W, H);
+  },
+  // The grapple's crosshair, and the playground's movement readout (F3).
+  drawMove(ctx, W, H, s) {
+    const P = Player;
+    if (P.aiming && Game.state === 'play') {
+      const a = P.aim, ok = a && a.ok, cx = W / 2, cy = H / 2;
+      ctx.globalAlpha = 1; ctx.lineWidth = 2 * s;
+      ctx.strokeStyle = ok ? '#8ff4ff' : P.grappleCharge > 0 ? 'rgba(244,239,228,0.55)' : 'rgba(255,60,80,0.7)';
+      ctx.beginPath(); ctx.arc(cx, cy, 9 * s, 0, TAU); ctx.stroke();
+      ctx.fillStyle = ok ? '#8ff4ff' : 'rgba(244,239,228,0.7)'; ctx.beginPath(); ctx.arc(cx, cy, 2.5 * s, 0, TAU); ctx.fill();
+      if (a && a.dist !== undefined) { ctx.textAlign = 'center'; ctx.font = `${11 * s}px ${FONT.mono}`; ctx.fillText(`${a.dist.toFixed(1)} m`, cx, cy + 24 * s); }
+    }
+    if (!Game.moveDebug || Game.mode !== 'playground') return;
+    const hs = Math.hypot(P.vx, P.vz), gy = World.groundAt(P.x, P.z, P.y + 0.1);
+    const lines = [
+      `STATE   ${P.state}${P.onGround ? '' : ' · air'}${P.rush ? ' · RUSH' : P.sprint ? ' · sprint' : ''}${P.walkToggle ? ' · walk' : ''}`,
+      `SPEED   ${hs.toFixed(1)} m/s  (${(hs * 3.6).toFixed(0)} km/h)`,
+      `VERT    ${P.vy.toFixed(1)} m/s   height ${(P.y - gy).toFixed(1)} m   apex ${(P.apexY - gy).toFixed(1)} m`,
+      `AIR     jumps ${P.airJumps} · dash ${P.airDash} · grapple ${P.grappleCharge}${P.climbUsed ? ' · climbed' : ''}`,
+      `RUSH    coil ${(P.rushCharge * 100).toFixed(0)}% · bonus +${P.rushBonus.toFixed(1)} m/s`,
+      `WEIGHT  ${Combat.debt}   HP ${Math.round(P.hp)}`,
+    ];
+    ctx.textAlign = 'left'; ctx.font = `${12 * s}px ${FONT.mono}`;
+    ctx.fillStyle = 'rgba(8,6,12,0.6)'; ctx.fillRect(18 * s, 70 * s, 430 * s, (lines.length * 17 + 14) * s);
+    ctx.fillStyle = '#cfefff'; lines.forEach((l, i) => ctx.fillText(l, 28 * s, (86 + i * 17) * s));
   },
 };

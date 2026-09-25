@@ -319,7 +319,7 @@ class Figure {
     if (this.acc.robe) { this.acc.robe.position.copy(J.hip).addScaledVector(_U, -0.42); this.acc.robe.quaternion.identity(); this.acc.robe.rotation.y = ent.yaw; }
     if (this.acc.headband) { this.acc.headband.position.copy(J.head).addScaledVector(J.torsoUp, 0.03); this.acc.headband.quaternion.setFromUnitVectors(new V3(0, 0, 1), J.torsoUp); }
     // squash & stretch (decorative only) about the feet
-    const sq = ent.anim.pose.sq || 1;
+    const sq = clamp((ent.anim.pose.sq || 1) * (ent.sqFx || 1), 0.5, 1.6);
     this.group.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
     this.group.position.set(ent.x * (1 - 1 / Math.sqrt(sq)), ent.y * (1 - sq), ent.z * (1 - 1 / Math.sqrt(sq)));
     // shadow

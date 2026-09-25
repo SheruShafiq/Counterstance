@@ -94,18 +94,73 @@ Last full update: 2026-09-25 (the answers to the 131 questions).
 
 ### 1.1 Walk · SETTLED
 A light stick tilt walks; the keyboard has a walk key. It blends into the run.
+- **Animation direction** (the user, 2026-09-25): **extremely stylised samurai and katana work, cool rather than realistic, with Demon Slayer as the primary reference.** The user offered clips; stills and clips of walking, running and charging with a drawn blade are wanted.
+- **The gaits** (`procRun`, `GAITS` in anims.js): one model from walk to rush, and the feet never skate. A planted foot only reaches about ±0.35 m under the hip, so speed comes from cadence and flight: a walk always has a foot down; a run, a sprint and the rush spend more and more of each stride airborne, with knee drive and heel kick.
+  - **Walk (1.8 m/s):** upright, the blade lowered at the side with the tip forward and down (walking into the fight).
+  - **Run:** one hand, the blade trailing low behind, the free arm pumping.
+  - **Sprint:** a charge in *waki-gamae*: both hands at the right hip, the blade flat behind, a deep lean.
+  - **The rush:** the same charge, at about double the sprint's cadence (9–10 steps/s, rising with speed, measured off Iansan). The feet whip round in smear arcs.
 
 ### 1.2 Run · SETTLED
 The default gait. Responsive with weight: a skid when stopping and a pivot when reversing, both cancellable. The speed is tuned in play (around 6.5–7 m/s).
 
 ### 1.3 Sprint and the charged sprint · SETTLED
-- **Sprint:** hold dash after a dash. It works anywhere, including fights. Attacking out of a sprint is a lunge. Parry plants your feet.
-- **The rush** (SETTLED, modelled on Iansan's Thunderbolt Rush in Genshin Impact, see RESEARCH.md): **hold Shift**, from a standstill or mid-sprint, and the hero charges a step and launches into a rush. The rush is much faster, jumps are much higher, and the jumps use their own animations (flying leaps off terrain). Keep holding Shift to keep rushing.
-- **Burning parries for speed** (SETTLED): holding past the full charge converts stored parries into more launch speed, one at a time, and the count ticks down on screen. It's greed again: how much will you burn to get there faster?
+- **Sprint (latched):** moving on the ground, **tap Shift**: a dash, and the hero keeps sprinting without holding anything. It works anywhere, including fights. Attacking out of a sprint is a lunge. Parry plants your feet. (The user, 2026-09-25, replacing "hold dash after a dash".)
+- **The charged sprint** (modelled on Iansan's Thunderbolt Rush in Genshin Impact, see RESEARCH.md): **while sprinting, press and hold Shift.** The hero keeps running and coils (about half a second to full). **Let go:** a burst of speed sized by the charge, which bleeds back down to the sprint. A quick tap while sprinting is still the dash, so the dodge is never lost.
+- **Burning parries for speed:** held past the full charge, the coil burns stored Weight one at a time, and **each one raises the sprint itself** (+1.2 m/s each; the burst rides on top). **Five at most** (the user, 2026-09-25): a gold ring and a tick say it's full. It's greed again: how much will you burn?
+- **Once through the barrier, the rush holds** as long as the momentum does: the burst bleeds away slowly (1.5 m/s² instead of 6), and the far, low, wide camera stays put instead of following the speed back down.
+- **The raise lasts exactly as long as the momentum.** Stop, let go of the stick, hit a wall, get slowed below 80% of the raised speed, climb, attack, parry, get hit: the invested Weight is spent (a falling note says so). Jumps, wall-runs, grapples, vaults and slide-hops carry it. Riding a slide out to a stop loses it.
+- Standing still, Shift is a step back (the dodge); in the air, the air dash.
+- **How the charged sprint feels** (from the user's Iansan clips, see RESEARCH.md): the hero must seem to *break through a barrier*.
+  - **The charge:** about 0.9 s to full. Crackle climbs the body and the rim light builds. A hum rises and tightens. The hero sinks into a lower, leaning run. The camera draws in and narrows, so the break can throw it out.
+  - **The break:** a short hitch (a hit-stop, not slow motion). A bright flash that leaves the hero visible, a ring around the body, lightning off it, and ground shards thrown up and back. Then chromatic split, speed lines toward the vanishing point, a refraction shockwave, and a sonic crack with a tearing whoosh and a low drop. Everything scales with the charge.
+  - **The rush:** the camera snaps back and then holds far, low and wide (the FOV grows with the Weight invested). Bounding strides with the knees high, lightning trailing the heels, a puff and ring at every push-off, and the world streaming toward one point. Invested Weight turns the glow gold.
 - The camera pulls back as you sprint.
 
+### 1.0 Juice: how every move is sold · SETTLED as a principle
+The user: "a lot of our feel is sold by perceived speed, impact and weight rather than the actual implementation", and they want tons of diverse effects and sounds, a unique sound for every action. Every move gets a layered response from this kit:
+- **Squash and stretch** (`Player.squash`, a spring on the rig's scale): jumps stretch, landings squash by impact, dashes crouch, kicks stretch.
+- **Camera:** dips on landings, leans into sideways dashes, kicks on wall kicks, punches its zoom, snaps back on breaks.
+- **Post:** a zoom blur toward the impact (`FX.zoomBlur`), chroma, flash, shockwave refraction, and ink impact frames for the very biggest (a tier-5 jump, a dive over 45 m/s).
+- **Anime marks:** impact lines (`FX.impactLines`) and glowing ground cracks (`Player.groundCracks`).
+- **Particles:** dust, shards, sparks, ghosts, torn-air streaks, rain splashes on every footfall, and a hot scrape line under a slide.
+- **Sound, Fire Force style** (RESEARCH.md):
+  - the drop-boom;
+  - the silence cut *before* big hits (the dive's is scheduled ahead from the predicted landing);
+  - comb-filtered speed whooshes;
+  - explosions whose sub holds and flutters;
+  - the deathly 60 Hz growl under a dive;
+  - fire crackle;
+  - long rumble tails.
+
+  Levels are tiered: small moves at about −17 to −34 dB peak, explosions and the biggest moments at the limiter with a held RMS of about −12 to −16 dB.
+- **The ink frame** is a favourite (the user: "MORE PLEASE, and last a bit longer"). It lasts 0.08–0.24 s, scaling with the moment. It fires on:
+  - dives over 25 m/s;
+  - landings over 24 m/s;
+  - fall damage (red);
+  - charged jumps from tier 2;
+  - rush breaks over 70% charge.
+
+  Not on wall kicks: they're flow, not impact (the user, 2026-09-25). Ink is for weight.
+- **Cracks** are a favourite too (the user: "BEAUTIFUL"). They appear:
+  - on the ground for hard landings, dives and fall damage;
+  - spreading while a charged jump winds up, a ring wider per tier;
+  - in walls on wall kicks, hotter as the chain grows;
+  - as glowing footprints in the rush.
+
+  Scorch lines are drawn under dashes, slides and wall-runs.
+- **The camera is fun everywhere** (never turning on its own; only roll, FOV, distance, height and kicks):
+  - it rolls away from the wall on wall-runs (Titanfall);
+  - leans into a slide's steer and a grapple swing;
+  - drops low and widens on slides;
+  - twists with the double jump's flip;
+  - kicks toward the grapple's bite;
+  - dips on mantles and landings;
+  - leans into sideways dashes.
+
 ### 1.4 Jump and double jump · SETTLED
-NieR-style: a variable-height jump, then a flip double jump, keeping horizontal momentum. **One double jump and one air dash**, both reset by touching *any* surface (ground, wall, ledge, grapple point).
+NieR-style: a variable-height jump, then a flip double jump, keeping horizontal momentum. The double jump is the stronger of the two (12 m/s against 10; about 2.3 m more height).
+- **The charged jump** (the user, 2026-09-25: "a lot more expensive, three parry stacks for each tier"; on **Space**, not C, by the user's call): on the ground, **a jump leaves when you let go of Space**. A tap is a full jump. Held, the hero winds up (crouching when slow; a sprint or rush keeps running while it winds). A free charge (0.6 s) adds a little. Past full, every 0.4 s burns **3 Weight for a tier**, up to 5 tiers. The cost: ground jumps wait for the release (a tap's length). Jumps just off an edge (coyote), in the air, off walls and out of slides and dashes still leave on the press, and a jump at a ledge is still an instant vault. Measured: 1.6 m plain, 3.0 m fully charged, then 4.3, 7.5 and 11.6 m at tiers 1, 3 and 5. Being interrupted (hit, attacking, dashing, leaving the ground) wastes the charge and its Weight. Tiers get a gold ring, a clunk and a rising bell; the launch gets dust, then shards, a shockwave and a detonation as the tiers climb. **One double jump and one air dash**, both reset by touching *any* surface (ground, wall, ledge, grapple point).
 
 ### 1.5 Falling · SETTLED
 - **No cap on fall speed.** A long fall keeps getting faster.
@@ -119,13 +174,21 @@ NieR-style: a variable-height jump, then a flip double jump, keeping horizontal 
 - **Height has many sources:** grapple up, parry lightning to go higher, double jump, a known Counter that launches you, the charged-attack launcher, explosions. They stack.
 - **It isn't free:** a superhero landing damages *you* by a percentage of your health that grows with the impact, capped so it can leave you at 1 HP but never kills you.
 - **Without the dive,** you just fall, and a fall from high enough **can kill you**. A dive never kills: the strongest dive leaves you at 1 HP. SETTLED
-- **Hold C in the air to dive.** **Tap C in the air** to slide the moment you land, as in Apex, turning the fall into speed.
+- **After the dive** (2026-09-25, the user): a dive is a hard stop, so nothing about getting up is hurried.
+  - The hero kneels with the blade buried point-first.
+  - **Hold C** (still held from the dive, or pressed again) to charge the second wave. The deathly growl rises, energy streams into the blade, it glows brighter, and each of 6 levels cracks the ground wider.
+  - **Let go:** the blade is dug in deeper, and the wave erupts as big as the charge (ink from level 2).
+  - **Either way,** a slow, stylish pull-out follows: the head lifts, the blade drags up out of the ground in sparks, a flick, stance. Jump, run or dash can still cut it short after a moment.
+- **Hold C in the air to dive.** **Tap C in the air** and you land already sliding, as in Apex (toggle crouch): it stays armed however long the fall is; tap again to disarm. Sliding off an edge keeps it armed too.
 
 ### 1.7 Dash · SETTLED
 The NieR dash: short, fast, in any direction, one in the air, cancelling ordinary actions. Its defensive role is in chapter 4.
 
 ### 1.8 Slide · SETTLED
-- Apex's slide. Its main job is the *feeling* of momentum: speed builds down slopes, and jumping out keeps the speed. Levels are built with slopes.
+- **Exactly Apex's slide** (the user, 2026-09-25; numbers from apexmovement.tech in RESEARCH.md). **Tap C** above about 4 m/s: you slide, and you *keep* sliding with nothing held, until the slide runs out of speed (about 3.2 m/s). There's no timer. Tap C again to stand up; jump for a slide-jump that keeps the speed.
+- **Slide boost:** entering adds 5.25 m/s but the boost can't take you past 14 m/s, and it only comes once every two seconds. Faster than that, you just keep what you had.
+- **Friction** grows with speed, Source-style, so a fast slide sheds quickly and then tails off (from a sprint: about 1.6 s and 11-12 m on the flat). Downhill gravity feeds it (the steep hill in the playground reaches about 23 m/s). **Steering** is very slight and costs speed; pushing against the slide costs a lot.
+- Its main job is the *feeling* of momentum. Levels are built with slopes.
 - Sliding gets you under some head-height attacks, but it isn't a defence system.
 
 ### 1.9 Grapple · SETTLED (from the Pathfinder research, see RESEARCH.md)
@@ -268,6 +331,23 @@ Parrying a hazard counts toward your streak. If you're locked on, the parried th
 Parries are the currency. The prototype's words "debt" and "answer" will be replaced once the lore is settled.
 - **How to show a count that feels infinite** (PROPOSED, see 20.1). It has to be clear how many you have, and also clear that there's no maximum.
 
+### 6.1b The deflect: one parry, answered in the right hand · BUILT (2026-09-25)
+Pressed or carried, a parry is still one parry (one resolution, pressed identical to carried). What it *looks and sounds like* depends on what was parried (`js/deflect.js`). The rules come from the studies:
+- the defender barely moves and the attacker pays;
+- every layer (camera, sparks, dust) agrees on the blow's direction;
+- heavy things get silence before the clang and a colour impact frame.
+
+| Class | Pose | Effects | Sound |
+|---|---|---|---|
+| **Light** (sword) | Flicks by height: forehand and backhand, high and low, a rising flick, a backhand cross, a calm tip-down guard. Chains alternate through them | Lights-out, welding sparks | The steel ring |
+| **Medium** | A two-handed bind that knocks the other blade aside, or a low cut-off. A small slide back | Scorch lines under the feet, impact lines | Ring, thud, a short drop |
+| **Heavy** | Braced and driven back; a roof that lets it slide off overhead; or guiding it into the ground beside you (picked by height) | A **red colour impact frame**, ground cracks, a dust crescent, zoom blur | A silence cut, then the clang, a low bell, a slam |
+| **Bullet** | Only the wrist flicks | A tangent spark fan, a tracer, the lights only blink | A ricochet ping and a zing away |
+| **Fireball or shell** | One cut through it | A cut line, fire | A shing, then it bursts behind you |
+| **Beam** | Braced, blade upright, pushed back through it | The beam **splits in two around the blade**, sparks spray, it stays dark while held; a flick when it ends | A grinding flanged roar |
+| **Lightning** | Blade raised to take it | A **pale-blue colour frame**; the bolt crawls down the blade and body (the Fate veins), grounds out in cracks; veins keep crawling for a second | Thunder and buzz |
+| **Ground wave** | Driven down into the ground | Cracks and shards | A drop and a crack |
+
 ### 6.2 The Counter · SETTLED
 - Its own button. Hold to charge, **with no limit on how long**.
 - **Minimum 6** stored parries to use it.
@@ -277,6 +357,32 @@ Parries are the currency. The prototype's words "debt" and "answer" will be repl
 - **Once released,** the Counter can take damage but can't be interrupted.
 - **Co-op:** Counters merge. There are also co-op-only tiers that can only be reached together.
 - **There will be several Counters, and every one can be charged.** SETTLED. How they relate to the tiers and stored parries is detailed when we design the Counter list.
+- **The ladder, as built** (2026-09-25, `js/counters.js`; the names are working titles for LORE). **The Weight you hold picks the form, and how long you gather makes it bigger.** This is the user's design; the first build wrongly tied the form to gather time. The form's name shows the moment you start gathering.
+
+  | Counter | Weight | What charging does | What the gather shows |
+  |---|---|---|---|
+  | **Release** | 6+ | Reach from about 14 m to about 20 m and more; damage grows | A dome of gold rings at the exact reach; the blade gets brighter with every level |
+  | **Flame Dance** (the Hinokami approach) | 12+ | Cuts `4 + 2×level` and targets `2 + level`, nearest first **at any distance** (6 cuts on 3 targets at level 1, 12 on 5 at level 4) | A pulsing crimson ring under every enemy it will hit; the blade on fire |
+  | **The Star** (Saber's Excalibur, played) | 22+ | The blade of light grows for as long as you hold: out of the steel to 12 m in a quarter second, then `12 + 24u + 5u²` m (u = seconds after that), up to 260 m; width 1.2 → 7 m; louder | The hero raises the blade overhead and it *is* the indicator: it grows in front of you. Its reach lies on the ground ahead, with a marker where the tip will land |
+
+  - **Flame Dance, as a sequence:** the breath (dark, silence, the hero tiny, the blade alight), a sun flash, the dance (the first cut a razor line across the world) whose trail hangs as fire, silence, then the trail ignites as a snaking fire dragon with a head.
+  - **The Star, played, not watched** (rebuilt 2026-09-25 after the user's test: "all actions are player driven"):
+    - **Hold:** a red command frame, the hero faces where the camera looks and raises the blade overhead in both hands, feet planted wide (Saber's stance). At 0.35 s the light catches and shoots out of the steel; from then on it grows, widens and brightens for as long as you hold. Motes rise off the ground and stream into it, light races up it, every level cracks the ground under the hero. **You steer it while it charges:** the mouse turns the aim (the side shot swings round with it) and so do A/D, at about 100° a second. The camera comes home behind wherever you aimed.
+    - **Camera:** one slow glide out to the side (no cuts), pulling back as the blade grows, so the tower of light and the field it will land on are both in frame.
+    - **Let go:** it fires at once. One breath at the top (0.14 s: the sound drops out while the blade blazes and the world goes black: a silence paired with something to look at), then the swing (0.16 s, an arc that hangs), and the blade of light lands along the whole field ahead. The ground erupts down its length as a travelling front (pillars, spray, dust thrown sideways, cracks), enemies are hit as the front reaches them, a strobe, and **a nuke goes up where the tip came down**. It's sized by its distance from the camera, so a 200 m Star still reads, and it rises high enough to clear the walls and roofs in between: a climbing fireball, a four-pointed star, shock rings in the sky and on the ground, a column, and debris and smoke. Its boom arrives late, the way distance does. The shot drifts down the line to take it in. The line keeps burning after you have control back (about a second, start to finish). The camera glides home.
+    - **Numbers:** a tap (0.5 s) is 11 m; 2.5 s is 75 m by 3.4 m; 5 s is 213 m. Hit width is `0.7 × width + 1.5` m either side of the line.
+- **Enemies sense a charge:** two extra attackers get a token while you gather, so a long gather for the Star is a real risk.
+- **The top tier** (formerly "God Slayer"; name open, LORE.md): its look and sound reference is the user's Excalibur clip (RESEARCH.md). The shape is:
+  1. a command;
+  2. ignition;
+  3. a pillar of light;
+  4. a slow *gathering* (motes rising to the blade, a singing chord, the vacuum first);
+  5. the name;
+  6. a whiteout and inverted-colour beam with a flanged roar and a strobe;
+  7. **an extreme wide shot of a four-pointed star cross with expanding rings on the horizon**;
+  8. silence.
+
+  The power comes from duration and scale, not one peak.
 
 ### 6.3 Abilities · SETTLED in shape, list OPEN
 - A gauge per player, filled by parries and landed hits (parries at about 2:1). Abilities differ per hero.
@@ -304,8 +410,9 @@ Parries are the currency. The prototype's words "debt" and "answer" will be repl
   |---|---|
   | WASD | Move |
   | Space | Jump and double jump |
-  | Shift | Dash, sprint and dodge (hold to charge the sprint) |
-  | C | Slide. In the air: tap to slide on landing, hold to dive |
+  | Shift | Tap: dash and latch the sprint. Sprinting: tap to dash, hold to charge. Standing: step back |
+  | C | Slide; tap again to stand. In the air: tap to land sliding, hold to dive |
+  | Space | Jump; on the ground it leaves on the release, and holding charges it (3 Weight a tier) |
   | R | Grapple (hold to aim, release to fire) |
   | Middle mouse | Hard lock |
   | Left Alt | Toggle walk and jog |

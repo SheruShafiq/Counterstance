@@ -8,7 +8,7 @@ To run it, serve the folder over HTTP, since ES modules don't load from `file://
 python -m http.server 8000
 ```
 
-Then open http://localhost:8000. Or run `node tools/build.mjs` to get the single-file `dist/counterstance3d.html`.
+Then open http://localhost:8000. **Playground** on the title screen is the movement test range: nine stations, one per move. Or run `node tools/build.mjs` to get the single-file `dist/counterstance3d.html`.
 
 Design: [docs/GDD.md](docs/GDD.md) (source of truth) and [docs/OVERVIEW.md](docs/OVERVIEW.md) (the whole game start to finish, plus open questions). Every pass: [docs/CHANGELOG.md](docs/CHANGELOG.md). [docs/VISION.md](docs/VISION.md) is historical.
 
@@ -17,8 +17,13 @@ Design: [docs/GDD.md](docs/GDD.md) (source of truth) and [docs/OVERVIEW.md](docs
 | | Keyboard / mouse | Gamepad |
 |---|---|---|
 | Move / look | WASD + mouse (click to capture), ← → to turn | Left / right stick |
-| Jump ×2 / wall-jump · dash | Space · Shift | A · LB/RT |
-| Slide · plunge | C while running · C + attack in the air | LS click |
+| Jump ×2 (on the ground: hold to charge, let go to jump) · climb (hold into a wall) · wall-run kick | Space | A |
+| Sprint (tap while moving) · sprinting: tap to dash, hold to charge · standing: step back | Shift | RT |
+| Slide (tap; tap again to stand) · in the air: tap to land sliding, hold to dive | C | B |
+| Grapple (hold to aim, let go to fire) · walk toggle | R · Left Alt | LT |
+| Playground: stations · +10 Weight · movement readout | 1–9, 0 · G · F3 | |
+| The dojo (station 0): call a swordsman · brute · gunner · caster · dancer · duelist · clear | T · Y · U · I · O · P · H | |
+| Counter: Weight picks it (6 Release · 12 Flame Dance · 22 the Star); hold to charge it bigger, let go to unleash. The Star: the mouse or A/D turn its aim while you hold | E | Y |
 | Attack (hold for a charged draw-cut) | Left click / J | X |
 | **Parry** (hold to guard) | **Right click / K** | **RB / B** |
 | Collect debt (hold, then release) | E / L / Q / middle click | Y |

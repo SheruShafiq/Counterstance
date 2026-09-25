@@ -4,6 +4,8 @@
 const World = {
   HALF: 22,            // arena half-extent (metres)
   boxes: [],           // solid AABBs {x0,x1,y0,y1,z0,z1}; a ward sets `off` once its room is cleared
+  ramps: [],           // slopes: walkable, slidable, solid underneath (see ramp())
+  pads: [],            // launch pads {x,y,z,r,h}: the playground's way of throwing you skyward
   cells: new Map(),    // z-buckets of boxes: the level is long, the queries are local
   edge: true,          // the arena has walls at ±HALF; the level has only drops
   floorY: 0,           // what's under everything: the arena floor, or the streets far below
@@ -51,8 +53,9 @@ const World = {
     this.layout = layout;
     if (this.G) { R.world.remove(this.G); this.G.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
     this.G = new THREE.Group(); R.world.add(this.G);
-    this.boxes = []; this.fires = []; this.lanterns = []; this.wards = [];
+    this.boxes = []; this.ramps = []; this.pads = []; this.fires = []; this.lanterns = []; this.wards = [];
     if (layout === 'arena') this.buildArena(this.G);
+    else if (layout.kind === 'playground') this.buildPlayground(this.G, layout);
     else this.buildLevel(this.G, layout);
     this.index();
   },
@@ -64,7 +67,7 @@ const World = {
 
   buildArena(G) {
     const H = this.HALF;
-    this.edge = true; this.floorY = 0; this.area = { x0: -H, x1: H, z0: -H, z1: H };
+    this.edge = true; this.floorY = 0; this.area = { x0: -H, x1: H, z0: -H, z1: H }; this.floorSolid = true;
     this.fogBaseTarget.setRGB(0.16, 0.08, 0.13); this.fogDensityTarget = 0.011;
     // ── the rooftop floor
     const floorTex = this.roofTexture();
@@ -101,7 +104,7 @@ const World = {
 
   // A level: rooftops standing on towers that go all the way down to the fire.
   buildLevel(G, L) {
-    this.edge = false; this.floorY = -80;
+    this.edge = false; this.floorY = -80; this.floorSolid = false;
     this.area = { x0: -12, x1: 12, z0: -12, z1: 12 };
     for (const r of L.roofs) this.roof(G, r);
     for (const w of L.walls || []) this.solid(G, w);
@@ -284,9 +287,78 @@ const World = {
   groundAt(x, z, fromY = 1e9) {
     let best = this.floorY;
     for (const b of this.near(z)) if (!b.off && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 <= fromY + 0.05 && b.y1 > best) best = b.y1;
+    for (const R of this.ramps) if (x > R.x0 && x < R.x1 && z > R.z0 && z < R.z1) { const h = this.rampY(R, x, z); if (h <= fromY + 0.6 && h > best) best = h; } // walking uphill steps up onto the slope
     return best;
   },
-  solidAt(x, y, z) { for (const b of this.near(z)) if (!b.off && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && y > b.y0 && y < b.y1) return true; return false; },
+  solidAt(x, y, z) {
+    for (const b of this.near(z)) if (!b.off && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && y > b.y0 && y < b.y1) return true;
+    for (const R of this.ramps) if (x > R.x0 && x < R.x1 && z > R.z0 && z < R.z1 && y < this.rampY(R, x, z) && y > R.base) return true;
+    return false;
+  },
+  // ── slopes ─────────────────────────────────────────────────────────────────
+  // {x, z, w, d, lo, hi, up}: the surface rises from `lo` to `hi` toward `up`
+  // ('+z' | '-z' | '+x' | '-x'). Solid from `base` up to the surface.
+  ramp(G, r) {
+    const R = { x0: r.x - r.w / 2, x1: r.x + r.w / 2, z0: r.z - r.d / 2, z1: r.z + r.d / 2, lo: r.lo, hi: r.hi, up: r.up, base: r.base ?? Math.min(r.lo, r.hi) - 0.5 };
+    // the wedge: six corners, surface on top
+    const c = (x, z) => [x, this.rampY(R, x, z), z], b = R.base;
+    const T = [c(R.x0, R.z0), c(R.x1, R.z0), c(R.x1, R.z1), c(R.x0, R.z1)], B = [[R.x0, b, R.z0], [R.x1, b, R.z0], [R.x1, b, R.z1], [R.x0, b, R.z1]];
+    const quad = (a, b2, c2, d) => [...a, ...b2, ...c2, ...a, ...c2, ...d];
+    const pos = [...quad(T[3], T[2], T[1], T[0]), ...quad(B[0], B[1], T[1], T[0]), ...quad(B[1], B[2], T[2], T[1]), ...quad(B[2], B[3], T[3], T[2]), ...quad(B[3], B[0], T[0], T[3])];
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: r.color || '#5a4a5c', roughness: 0.75, metalness: 0, side: THREE.DoubleSide }));
+    G.add(m);
+    this.ramps.push(R); return R;
+  },
+  rampY(R, x, z) {
+    const u = R.up === '+z' ? (z - R.z0) / (R.z1 - R.z0) : R.up === '-z' ? (R.z1 - z) / (R.z1 - R.z0) : R.up === '+x' ? (x - R.x0) / (R.x1 - R.x0) : (R.x1 - x) / (R.x1 - R.x0);
+    return R.lo + (R.hi - R.lo) * clamp01(u);
+  },
+  // The slope under (x, z) as [dy/dx, dy/dz]: zero on the flat. Only counts if you're on it.
+  slopeAt(x, z, y) {
+    for (const R of this.ramps) {
+      if (x <= R.x0 || x >= R.x1 || z <= R.z0 || z >= R.z1 || Math.abs(this.rampY(R, x, z) - y) > 0.3) continue;
+      const k = R.up === '+z' || R.up === '-z' ? (R.hi - R.lo) / (R.z1 - R.z0) : (R.hi - R.lo) / (R.x1 - R.x0);
+      return R.up === '+z' ? [0, k] : R.up === '-z' ? [0, -k] : R.up === '+x' ? [k, 0] : [-k, 0];
+    }
+    return [0, 0];
+  },
+  // ── rays (the grapple's aim) ───────────────────────────────────────────────
+  // The first solid thing along a ray: boxes, slopes and the floor. Returns
+  // {d, x, y, z, nx, ny, nz} or null. The direction must be normalised.
+  raycast(ox, oy, oz, dx, dy, dz, maxD) {
+    let best = maxD, n = null;
+    const O = [ox, oy, oz], D = [dx, dy, dz];
+    const slab = (lo, hi) => {
+      let t0 = -Infinity, t1 = Infinity, ax = -1;
+      for (let i = 0; i < 3; i++) {
+        if (Math.abs(D[i]) < 1e-9) { if (O[i] < lo[i] || O[i] > hi[i]) return null; continue; }
+        let a = (lo[i] - O[i]) / D[i], b = (hi[i] - O[i]) / D[i];
+        if (a > b) { const t = a; a = b; b = t; }
+        if (a > t0) { t0 = a; ax = i; }
+        if (b < t1) t1 = b;
+        if (t0 > t1) return null;
+      }
+      return t0 > 0.01 && ax >= 0 ? [t0, ax] : null;
+    };
+    for (const k of this.boxes) {
+      if (k.off) continue;
+      const h = slab([k.x0, k.y0, k.z0], [k.x1, k.y1, k.z1]);
+      if (h && h[0] < best) { best = h[0]; n = [0, 0, 0]; n[h[1]] = -Math.sign(D[h[1]]); }
+    }
+    for (const R of this.ramps) { // the sloped top as a plane, inside the footprint
+      const g = this.slopeAt((R.x0 + R.x1) / 2, (R.z0 + R.z1) / 2, this.rampY(R, (R.x0 + R.x1) / 2, (R.z0 + R.z1) / 2));
+      const cx = (R.x0 + R.x1) / 2, cz = (R.z0 + R.z1) / 2, cy = this.rampY(R, cx, cz);
+      const denom = dy - g[0] * dx - g[1] * dz; if (Math.abs(denom) < 1e-6) continue;
+      const t = (cy - oy + g[0] * (ox - cx) + g[1] * (oz - cz)) / denom;
+      if (t <= 0.01 || t >= best) continue;
+      const hx = ox + dx * t, hz = oz + dz * t;
+      if (hx < R.x0 || hx > R.x1 || hz < R.z0 || hz > R.z1) continue;
+      best = t; const L = Math.hypot(g[0], 1, g[1]); n = [-g[0] / L, 1 / L, -g[1] / L];
+    }
+    if (dy < -1e-6) { const t = (this.floorY - oy) / dy; if (t > 0.01 && t < best && this.floorSolid) { best = t; n = [0, 1, 0]; } }
+    return n ? { d: best, x: ox + dx * best, y: oy + dy * best, z: oz + dz * best, nx: n[0], ny: n[1], nz: n[2] } : null;
+  },
   // move a vertical cylinder {x,y,z,vx,vy,vz,r,h}; returns contact flags
   moveBody(b, dt) {
     const res = { ground: false, wall: false, wallN: [0, 0], wallBox: null, ceil: false };
@@ -307,6 +379,14 @@ const World = {
         res.wall = true; res.wallN = [dx, dz]; res.wallBox = k;
       }
     }
+    // the sides of a slope are walls; its surface is ground
+    for (const R of this.ramps) {
+      if (b.y + b.h <= R.base) continue;
+      const cx = clamp(b.x, R.x0, R.x1), cz = clamp(b.z, R.z0, R.z1);
+      if (b.y >= this.rampY(R, cx, cz) - 0.45) continue;
+      let dx = b.x - cx, dz = b.z - cz; const d = Math.hypot(dx, dz);
+      if (d < b.r && d > 1e-5) { const push = (b.r - d) / d; b.x += dx * push; b.z += dz * push; dx /= d; dz /= d; const vn = b.vx * dx + b.vz * dz; if (vn < 0) { b.vx -= dx * vn; b.vz -= dz * vn; } res.wall = true; res.wallN = [dx, dz]; res.wallBox = { x0: R.x0, x1: R.x1, z0: R.z0, z1: R.z1, y0: R.base, y1: this.rampY(R, cx, cz), ramp: R }; }
+    }
     // arena edge
     if (this.edge) for (const [ax, sgn] of [['x', 1], ['x', -1], ['z', 1], ['z', -1]]) {
       const lim = H - b.r;
@@ -317,6 +397,10 @@ const World = {
     b.y += b.vy * dt;
     const gy = this.groundAt(b.x, b.z, prevY);
     if (b.y <= gy && b.vy <= 0) { b.y = gy; b.vy = 0; res.ground = true; }
+    else if (b.snap && b.vy <= 0.5) { // walking down a slope keeps your feet on it instead of skipping off
+      const g2 = this.groundAt(b.x, b.z, b.y + 0.05);
+      if (b.y - g2 < 0.4 && b.y >= g2) { b.y = g2; b.vy = 0; res.ground = true; }
+    }
     for (const k of this.near(b.z)) { // head bump
       if (!k.off && b.vy > 0 && b.x > k.x0 && b.x < k.x1 && b.z > k.z0 && b.z < k.z1 && prevY + b.h <= k.y0 && b.y + b.h > k.y0) { b.y = k.y0 - b.h; b.vy = 0; res.ceil = true; }
     }
