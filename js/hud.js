@@ -52,7 +52,8 @@ const HUD = {
   edgeWarnAt(x, y, z) { this.edges.push({ p: [x, y, z], t: 0 }); },
   worldText(x, y, z, str, { size = 22, color = '#fff', life = 1.2, vy = 30, pop = 1.6 } = {}) {
     for (let k = 0; k < 5; k++) { if (!this.texts.some((t) => Math.hypot(t.x - x, t.z - z) < 1.5 && Math.abs(t.y - y) < 0.4)) break; y += 0.45; }
-    this.texts.push({ x, y, z, str, size, color, life, max: life, rise: 0, vy, pop });
+    const t = { x, y, z, str, size, color, life, max: life, rise: 0, vy, pop };
+    this.texts.push(t); return t;
   },
   worldKanji(x, y, z, ch, { size = 48, life = 0.3 } = {}) { this.kanjis.push({ x, y, z, ch, size, life, max: life, rot: rand(-0.2, 0.2) }); },
 
@@ -106,6 +107,17 @@ const HUD = {
         ctx.stroke();
       }
     }
+    // the hard lock: a turning red diamond on it
+    const hl = Player.hardLock;
+    if (hl && hl.alive && Game.state === 'play') {
+      const p = proj(hl.x, hl.y + hl.h * 0.55, hl.z);
+      if (p) {
+        const r = 15 * s, a = Time.real * 1.6;
+        ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(a); ctx.lineWidth = 2 * s; ctx.strokeStyle = COL.red;
+        ctx.beginPath(); for (let i = 0; i < 4; i++) { const q = i * Math.PI / 2; ctx.moveTo(Math.cos(q) * r * 0.55, Math.sin(q) * r * 0.55); ctx.lineTo(Math.cos(q) * r, Math.sin(q) * r); } ctx.stroke();
+        ctx.rotate(-a); ctx.fillStyle = COL.red; ctx.beginPath(); ctx.moveTo(0, -4 * s); ctx.lineTo(4 * s, 0); ctx.lineTo(0, 4 * s); ctx.lineTo(-4 * s, 0); ctx.closePath(); ctx.fill(); ctx.restore();
+      }
+    }
     // enemy health & posture
     for (const e of Enemies.list) {
       if (!e.alive || e.shownHpT <= 0) continue;
@@ -154,7 +166,10 @@ const HUD = {
     ctx.fillStyle = 'rgba(8,6,12,0.6)'; ctx.fillRect(hx - 4 * s, hy - 6 * s, hw + 8 * s, 12 * s);
     ctx.fillStyle = COL.red; ctx.fillRect(hx, hy - 3 * s, hw * clamp01(this.hpTrail / Player.maxHp), 6 * s);
     ctx.fillStyle = Player.hp < 30 ? (Math.sin(Time.real * 10) > 0 ? '#fff' : COL.red) : COL.paper; ctx.fillRect(hx, hy - 3 * s, hw * clamp01(this.hpShown / Player.maxHp), 6 * s);
+    if (Player.over > 0.5) { ctx.fillStyle = COL.gold; ctx.fillRect(hx, hy - 8 * s, hw * clamp01(Player.over / Player.maxHp), 3 * s); } // overflow: a gold line above the bar
+    if (Player.mending) { ctx.font = `${11 * s}px ${FONT.mono}`; ctx.textAlign = 'left'; ctx.fillStyle = COL.gold; ctx.fillText(Player.mendTarget() === 'self' ? 'MENDING' : Player.mendTarget() === 'revive' ? 'REVIVING YOUR PARTNER' : 'MENDING YOUR PARTNER', hx + hw + 14 * s, hy); }
     ctx.font = `${11 * s}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.6)'; ctx.textAlign = 'left'; ctx.fillText('RESOLVE', hx, hy + 18 * s);
+    if (typeof Net !== 'undefined' && Net.connected) { ctx.save(); try { Net.drawHUD(ctx, s, proj, W, H); } finally { ctx.restore(); } } // co-op: your partner's bar, where they are, who's down
     ctx.textAlign = 'right'; ctx.font = `${13 * s}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.7)';
     const story = Game.mode === 'story', pg = Game.mode === 'playground';
     const f = story && Level.fight, left = story || pg ? (f ? f.queue.length + Enemies.list.length : 0) : Game.remaining();
@@ -215,9 +230,10 @@ const HUD = {
       const L = (a) => Input.label(a), pad = Input.lastDevice === 'pad';
       const mv = pad ? 'STICKS move · look' : `${L('fwd')}${L('left')}${L('back')}${L('right')} move · mouse look${Input.locked ? '' : ' (click to capture)'}`;
       const lines = pg // short lines, kept in the left column clear of the Weight tally
-        ? Game.pgStation === 9 ? [mv, `${L('attack')} attack · ${L('parry')} parry (hold: guard) · ${L('release')} hold: gather, let go: Counter`, 'T sword · Y brute · U gunner · I caster · O dancer · P duelist', 'H clear · G +10 weight · 1–9, 0 stations']
+        ? Game.pgStation === 9 ? [mv, `${L('attack')} attack · ${L('parry')} parry (hold: guard) · ${L('release')} hold: gather, let go: Counter`, 'T sword · Y brute · U gunner · I caster · O dancer · P duelist · K the one cut', 'H clear · G +10 weight · 1–9, 0 stations']
         : [mv, `${L('jump')} jump ×2 · hold: charge · into a wall, hold: climb`, `${L('dash')} sprint · sprinting: tap dash, hold charge`, `${L('slide')} slide / stand · air: tap slide, hold dive`, `${L('grapple')} grapple (hold: aim) · ${L('walk')} walk`, '1–9 stations · G +10 weight · F3 readout']
-        : [`${mv} · ${L('jump')} jump ×2 · ${L('dash')} dash (hold: sprint) · ${L('slide')} slide`, `${L('attack')} attack (hold: draw-cut) · ${L('parry')} parry (hold: guard) · ${L('release')} collect`];
+        : [`${mv} · ${L('jump')} jump ×2 · ${L('dash')} dash (hold: sprint) · ${L('slide')} slide`, `${L('attack')} attack (hold: draw-cut; beside an opened enemy: finish) · ${L('parry')} parry (hold: guard) · ${L('release')} collect · ${L('lock')} lock`];
+      if (typeof Net !== 'undefined' && Net.connected) lines.push(`${L('mend')} hold: mend (you, or your partner beside you) · stand by a fallen partner: revive`);
       lines.forEach((ln, i) => ctx.fillText(ln, 34 * s, H - 24 * s - (lines.length - 1 - i) * 17 * s));
     }
     // the duel: his resolve along the bottom
@@ -230,6 +246,7 @@ const HUD = {
       ctx.fillStyle = boss.hp < boss.maxHp * 0.5 ? COL.red : '#f4e2b0'; ctx.fillRect(bx, by - 1 * s, bw * clamp01(boss.hp / boss.maxHp), 5 * s);
       for (let i = 0; i < boss.postureMax; i++) { ctx.fillStyle = i < Math.floor(boss.posture) ? COL.gold : 'rgba(255,255,255,0.18)'; ctx.fillRect(bx + i * 14 * s, by + 9 * s, 11 * s, 3 * s); }
     }
+    ctx.save(); try { Arcade.drawHUD(ctx, s, W, H); } finally { ctx.restore(); }
     // wave banner
     const b = Game.banner;
     if (b && Game.state === 'play') {
@@ -250,9 +267,10 @@ const HUD = {
     if (P.aiming && Game.state === 'play') {
       const a = P.aim, ok = a && a.ok, cx = W / 2, cy = H / 2;
       ctx.globalAlpha = 1; ctx.lineWidth = 2 * s;
-      ctx.strokeStyle = ok ? '#8ff4ff' : P.grappleCharge > 0 ? 'rgba(244,239,228,0.55)' : 'rgba(255,60,80,0.7)';
+      const act = a && a.actor, tint = !act ? '#8ff4ff' : act === Partner ? '#ff8fb0' : P.grappleHeavy(act) ? '#ffb040' : '#ff5a6e'; // blue: a place · pink: your partner · amber: it pulls you · red: you pull it
+      ctx.strokeStyle = ok ? tint : P.grappleCharge > 0 ? 'rgba(244,239,228,0.55)' : 'rgba(255,60,80,0.7)';
       ctx.beginPath(); ctx.arc(cx, cy, 9 * s, 0, TAU); ctx.stroke();
-      ctx.fillStyle = ok ? '#8ff4ff' : 'rgba(244,239,228,0.7)'; ctx.beginPath(); ctx.arc(cx, cy, 2.5 * s, 0, TAU); ctx.fill();
+      ctx.fillStyle = ok ? tint : 'rgba(244,239,228,0.7)'; ctx.beginPath(); ctx.arc(cx, cy, 2.5 * s, 0, TAU); ctx.fill();
       if (a && a.dist !== undefined) { ctx.textAlign = 'center'; ctx.font = `${11 * s}px ${FONT.mono}`; ctx.fillText(`${a.dist.toFixed(1)} m`, cx, cy + 24 * s); }
     }
     if (!Game.moveDebug || Game.mode !== 'playground') return;

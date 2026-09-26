@@ -2,6 +2,202 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-09-26 · Checking off the design doc: settled but unbuilt pieces
+- **Asked:** "continue checking off whatever you can from the design doc, and keep going." The user can't test for now.
+- **What I left alone, and why:**
+  - The Counters are parked.
+  - The basic combo's cuts wait on the user's feedback.
+  - Parked for decisions (QUESTIONS 36–38):
+    - Removing the glints (GDD 4.2) changes how every fight reads.
+    - Enemies guarding basic attacks (8) changes the combo the user has notes on.
+    - The ability menu (6.3) has its list OPEN.
+- **Built:**
+  - **Time effects are solo-only (pillar 8, 4.7, 4.8):**
+    - In co-op there's no slow motion and the world never stops. A hit-stop is local: your hero and the enemies within 4 m of you hold.
+    - A puppet on the guest's screen holds too, then catches up.
+    - The gather's slowing is off. The perfect dodge runs in real time.
+    - `Time.coop`; `Game.coop` (never set) is gone.
+  - **Damage numbers (3.8, pillar 11):**
+    - On by default (a setting).
+    - Quick hits on one enemy add up into one number.
+    - Numbers run plain to 99,999, then K, M, B, T, then scientific.
+    - Colours: Counters in gold and larger; returns in cyan; hazards in amber; opened enemies in pale gold.
+    - A guest sees its own hits at once.
+  - **The hard lock (1.12, 2):**
+    - Middle mouse (R3) locks onto the enemy nearest the middle of the screen, with a turning red diamond on it.
+    - The camera turns to frame you both; it's your choice, so the camera rule allows it. It pulls back with the distance.
+    - Cuts go to the locked enemy.
+    - A flick of the mouse or stick moves the lock to the next enemy on that side. Press again to let go.
+    - When the target falls, the lock moves to the nearest other.
+    - Parried hazards (lightning, debris, the sky's shots) go to the locked enemy (4.6).
+  - **Camera settings (2):**
+    - Field of view (45–90°) and camera distance (×0.7–1.6).
+    - Soft lock can be switched off (1.12).
+    - Cinematic cameras can be switched off (with the Star's aim still turning with the view).
+  - **Things between you and the camera fade (2):** lamp posts that block the view fade to 12%. Walls and roofs already pull the camera in front of them.
+  - **The grapple on actors (1.9):**
+    - Aim at an enemy or your partner, and the crosshair tints: pink for your partner, amber for a heavy enemy, red for a light one.
+    - A **light enemy is yanked** to just in front of you, landing helpless.
+    - A **heavy one** (a brute, a boss, a caster) **pulls you** to its feet, and a cut on arrival is the dash-slash.
+    - **Your partner** is an anchor you fly to.
+    - Everything the hook follows moves with it.
+  - **Parry-only blows (4.4):**
+    - Some single blows can't be guarded: 14% of swordsmen's, 30% of brutes' and the duelist's, more for elites.
+    - The tell is a very quiet low breath at the start of the wind-up, and a wind-up that sinks lower and coils further.
+    - Guarding one: GUARD PIERCED, and the full hit.
+  - **Finishers (3.5):**
+    - Attack beside an opened (posture-broken) enemy: three beats, to half, to 1 HP, then the kill (an ink frame, FINISHED).
+    - A dash, jump, parry or hit cancels it, and whatever landed stays. A cancel at the last moment leaves them at 1 HP.
+    - Bosses take a chunk (about a quarter) instead.
+  - **The one-hit boss (9): The One Cut** (`herald`):
+    - Every blow kills.
+    - The cleave and the reap are slow and obvious (the parry-only wind-up).
+    - A very quick thrust comes at a random moment every 4–10 s. Parry it and it's worth **100 Weight** (to whoever read it, in co-op).
+    - 3,200 health. Arcade wave 20's boss, and K in the dojo.
+  - **New hazards (10):**
+    - **A sniper** on a far roof, read by ear: the bolt worked, then the shot (72 m/s), sometimes two. Arcade from wave 6, and in CROSSFIRE.
+    - **Burning shingles:** slow fireballs drifting after you, each can be cut back. Arcade from wave 8, and in STORM.
+    - Both work on either hero in co-op.
+  - **Co-op: cover and merged Counters (6.2):**
+    - While you carry a Wall, a blow at your partner (within 3.5 m) is yours: COVERED.
+    - Let your Counter go within 1.5 s of your partner's and both hit ×1.5 (TOGETHER).
+- **Checked:**
+  - **Local hit-stop in co-op:** the hero held and the world stayed at speed.
+  - **Damage numbers:** 12 for a cut, 44 and 22 for returned bullets, a 9,999 Counter hit in gold.
+  - **The lock:** the camera framed the target within 0.02 rad; a flick moved it; the fall moved it on.
+  - **A blocking lamp post:** faded to 0.14.
+  - **The grapple:**
+    - A swordsman 10 m away was yanked in, and a gunner at 18 m landed 1.7 m away.
+    - A brute pulled the hero to 2.2 m.
+    - The guest flew to her partner from 16 m to 1.5 m.
+  - **Parry-only:** a guarded normal slam cost 11; a pierced one, 26 (GUARD PIERCED), with its wind-up twice as deep.
+  - **Finishers:**
+    - A brute went 220 → 110 → 1 → dead.
+    - A swordsman cancelled with a dash after the second beat stayed at 1 HP.
+    - The duelist lost 134 of 560.
+  - **The One Cut:**
+    - In 25 s: cleaves, reaps and three random quick thrusts. Parrying them paid 313 Weight.
+    - Unparried, one blow killed.
+  - **The hazards:** sniper shots parried or hitting for 12; all 7 embers parried (+7 Weight), or 24 damage unanswered.
+  - **Co-op (two tabs):**
+    - Cover both ways, including the guest's Wall carrying a blow at the host.
+    - A merged Counter hit 150 against 100, while a cut stayed at 100.
+    - The new hazards aimed at the guest were real on her machine and copies on the host's.
+  - **The single-file build:** 60 s of Arcade with a bot (to wave 4, the lock toggling), then the dojo with the new boss. No errors.
+  - **Not played by a person.**
+
+## 2026-09-26 · Co-op pass 3: a review for two people side by side (Arcade and the Playground)
+
+- **Asked:** "Do extensive review of the CO OP mode, I want it as polished as possible for the arcade and practice mode... the best possible CO OP experience me and my wife can have while sitting next to each other with our macbooks." Not played yet.
+- **Found and fixed:**
+  - **Connecting:**
+    - One **Connect** button: the first machine to press it hosts, the second joins. Host and Join remain as small buttons.
+    - Pressing Connect before the host is there keeps trying until the room opens.
+    - A **name** field shows your name over your hero, on their HUD and in the badge.
+    - The panel closes itself once you're connected.
+    - Both machines check they have the same version of the game, and warn if not.
+  - **Reconnecting:**
+    - A guest that loses the host reconnects by itself.
+    - A partner who reloads replaces their stale link: the host used to refuse them while the old link still looked open.
+    - A watchdog (15 s of silence) catches a link that died without saying so.
+    - The ping now runs on a timer, so a tab in the background isn't dropped.
+    - The host keeps its room name if it loses the matchmaker.
+    - A reconnect mid-wave doesn't restart the guest's wave.
+  - **The link runs on every screen:** the title, the menus and death. Before, the host sat silent at the title, and a partner in the menus stayed a target.
+  - **Where each of you is:** the partner counts as present only when they're in the same mode and not at the title. An absent partner isn't drawn, isn't a target for enemies or the storm, and can't be friendly-fired; their bar says "IN THE MENU" or "ELSEWHERE".
+  - **Notes that say what happened:**
+    - "WIFE IS DOWN · STAND BESIDE THEM", with a two-note cue, then "IS BACK UP".
+    - Arriving and leaving are noted once a change has held for 1.5 s, so a mode change doesn't flash notes.
+    - The partner's bar shows their Weight (for deciding who mends) and PAUSED.
+  - **The Playground, for practice:**
+    - Stations are each your own: number keys and "Restart the station" move only you, and the host's world isn't reset.
+    - The guest's dojo keys (T to P, and H) ask the host, who drops the sparring partners in front of the guest.
+    - The dojo holds 8 enemies in co-op.
+    - A downed hero is up again after 3 s.
+  - **The Arcade:**
+    - The wave card arrives after the guest's world has loaded (it was sent first and then wiped).
+    - The guest gets the storm level, the true "REMAIN" count and the host's score (the authority).
+    - Clearing a wave revives a downed partner.
+    - The boss's fall ("FELLED") plays on both machines.
+    - The host sitting in the pause menu no longer stops the waves or the storm.
+    - Each machine plays its own wave card and tally sound, so nothing doubles.
+  - **Shots and hazards:**
+    - Every mirrored shot has an ID: when the real one is parried, cut or lands, its copy on the other machine turns round or disappears. Before, a bullet you returned flew on through you on your partner's screen.
+    - A copy never hurts or explodes; homing copies follow the hero they're really after.
+    - The guest's own returns and cut halves now show on the host.
+    - **Lightning and collapses** are drawn on both machines: the guest used to see a burst but no telegraph and no bolt. The host judges them.
+    - **Artillery and gusts** now aim at either of you (they only aimed at the host), with the gust's edge warning on the target's screen.
+  - **Fairness at a distance:**
+    - A blow the host aims where it last saw the guest is a miss if the guest has already moved more than 2.6 m clear on their own screen.
+    - You can't be touched mid-Counter, and enemies prefer the other hero while you're in one.
+    - A friendly cut is a miss if you're more than 4.5 m away on your own screen.
+  - **Friendly fire is kinder:** a partner's cut costs health and a shove, but no streak, no Weight and no UNTOUCHED (it used to halve your Weight). It happens only when both of you have it on.
+  - **Sound for two laptops:**
+    - Your partner's own moves play through a quieter bus. A new setting, "Partner's sounds", defaults to 60% and fades further with distance: side by side, you hear their laptop too.
+    - The world's sounds (enemies, the storm) stay at full.
+    - A partner's hits shake your camera only when you're close.
+  - **Together:**
+    - **IN STEP:** parry within 0.45 s of each other and you each gain a Weight, with a pink thread between you and a two-bell chime. In the Arcade it's worth 80 × the multiplier.
+    - A one-time tip explains mending and reviving.
+    - The HUD's control lines include the mend.
+    - The pause menu says what a restart does in co-op.
+  - **The night is one player for now:** it's greyed out on the title while connected, and says so.
+  - **A load-order bug caught in testing:** the new station function first sat in `playground.js`, which loads before `game.js`. In the single-file build that would have stopped the whole game from starting. It's in `game.js` now.
+- **Change:**
+  - `js/net.js`: largely rewritten.
+  - `js/hazards.js`: shot IDs and copies, hazards aimed at either hero, lightning and collapse drawn on both.
+  - `js/arcade.js`: `card0`, `bossDown`, the revive on clear, the wave card sent after the mode.
+  - `js/game.js`: `toStation`, the link on every screen, `live` while the host is paused, the guest's `remaining`.
+  - `js/playground.js`: dojo requests.
+  - `js/player.js`: friendly fire.
+  - `js/audio.js`: `partner`, `partnerDown`, `inStep`.
+  - `js/menu.js`: title and pause in co-op.
+  - `js/hud.js`: the mend line.
+  - `index.html`: the Partner's sounds setting.
+  - `tools/build.mjs`: exposes `Net`, `Partner`, `Arcade`, `CoopUI` and `Dojo` for testing.
+- **Checked:**
+  - **Two tabs linked through a room, on the dev files and again on the single-file build**, by clicking Co-op, typing the room and pressing Enter.
+  - **Arcade:**
+    - Guest followed with the wave card and stepped aside. Enemies split between the heroes.
+    - Wave 1 cleared with the same score on both. Wave 2 carded on the guest.
+    - Down and revived (1.6 s, 50 HP). Both down: wave 3 restarted for both.
+    - Mending the partner: 40 → 72 for 4 Weight.
+  - **Everything aimed at the guest:** a bolt, a shell, debris, wind shards and a slab were all real on the guest and copies on the host, parried on the guest, and every copy cleared.
+  - **A returned bullet:** hit the gunner on the host for 12.
+  - **Friendly fire:** 100 → 94 for the victim.
+  - **IN STEP:** +1 Weight and +100, once.
+  - **Playground:**
+    - The guest went to the dojo alone, and her T and U put a swordsman and a gunner in front of her, both after her.
+    - Her "Restart the station" and her number keys moved only her.
+  - **Reconnecting:** the host went silent for 19 s, the guest reconnected by itself, the host swapped the link, and the guest stayed at her station.
+  - **The partner's sounds:** at 30% they measure 7 dB quieter, and the level is back after.
+  - **Not tested:** two real Macs.
+
+## 2026-09-26 · Co-op pass 2: rooms, sync, deaths, mending and overflow, friendly fire, a rebuilt Arcade, quieter rain
+
+- **Asked** (after playing it that night on two MacBooks):
+  - "Insanely stable" and "loads of fun", but sometimes shockingly out of sync, one freeze that never recovered, too much friction connecting, the UI blind to co-op, deaths confusing, and enemies hurting the guest unseen.
+  - Then: friendly fire, always knowing where each other are, a proper heal and revive system with overflow, seeing each other's health, and a more extravagant Arcade.
+  - The constant rain noise is too loud: a way to turn it off.
+  - "Make as good of a co-op pass as you can."
+- **Change** (GDD 14.0 and 14.A):
+  - `js/net.js`: rooms through PeerJS, sequence numbers, backpressure, the spark cap, guest requests, down and revive (`onDown`, `revive`, `coopDeath`), the HUD (`drawHUD`), and new messages (`pts`, `wave`, `clr`, `hurt`, `heal`, `mendRev`, `ff`, `req`).
+  - `js/arcade.js` (new).
+  - `js/player.js`: `over`, `gainOver`, `gainHp`, `updateMend`, `mendTarget`, overflow in `takeHit`, friendly fire in `hitScan`.
+  - `js/game.js`: the loop can't die; pausing and dying in co-op; hazards pick either hero.
+  - `js/enemies.js`: elites, frenzy, and a reset that clears the puppets.
+  - `js/hazards.js`: debris aimed at a hero, lightning finding the partner.
+  - `js/combat.js`: a friendly parry pays no Weight.
+  - `js/audio.js`: `setAmbience`, `mendTick`, and the rain setting.
+  - Controls: Q / LB mend.
+  - Settings: "Rain and wind" (default 30%) and "Friendly fire (co-op)".
+- **Checked** (two tabs, linked through a room):
+  - Co-op death and revive: the host stood beside the downed guest, who was up in 1.6 s with 50 HP.
+  - Arcade solo to wave 6 and the boss.
+  - Mending: 60 HP to full, then into overflow.
+  - Co-op Arcade: wave card on the guest, a shared kill (score on both), the guest mending the host from 50 to 82 for 4 Weight, the guest's cut hitting the host for 6.
+  - No errors. Not yet played on two real machines.
+
 ## 2026-09-25 · Co-op, a first test: two machines, peer to peer
 
 - **Asked:** co-op to play tonight on two MacBooks: "local peer to peer would be the best and simplest approach right?", with the same hero on screen twice. Then, when I said enemies would only chase the host and effects wouldn't cross: "Why?? Can't the enemies just target the closest possible target? And why won't the effects translate??" They were cuts for time, not limits, so both are in.

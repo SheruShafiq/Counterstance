@@ -185,7 +185,7 @@ const FX = {
   slashLine(x1, y1, z1, x2, y2, z2, { color = '#fff', width = 0.06, life = 0.3, delay = 0 } = {}) {
     return this.p({ t: T_STREAK, slash: true, x1, y1, z1, x2, y2, z2, color, width, life: life + delay, max: life, delay, add: true });
   },
-  text(x, y, z, str, opts = {}) { HUD.worldText(x, y, z, str, opts); },
+  text(x, y, z, str, opts = {}) { return HUD.worldText(x, y, z, str, opts); },
   kanji(x, y, z, ch, opts = {}) { HUD.worldKanji(x, y, z, ch, opts); },
   keyLight(x, y, z, i, color = '#8ff4ff') {
     if (i >= LightRig.flashI) { LightRig.flashPos.set(x, y, z); LightRig.flashColor.set(color); }

@@ -35,6 +35,15 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 32. **Answered 2026-09-25:** letting go while the hold is still prompting overloads the reactor, and the survivor dies.
 33. **The exact timings** (when the strike lands against the song) will be worked out later (the user).
 
+## Co-op (raised in the pass 3 review, 2026-09-26)
+34. **Should both of you going down end an Arcade run?** Now it restarts the wave with the score kept (like the solo "Retry wave"), so a run never ends. A run that ends would make the best score mean more.
+35. **Should friendly fire hit harder, or stay a sting?** Now it's half damage and a shove, with no streak or Weight lost.
+
+## Settled in the GDD, but held back from building (2026-09-26)
+36. **No glints (GDD 4.2).** The game still flashes a glint before every blow (and the Arcade's BLACKOUT wave is built on reading them). Taking them out changes how every fight reads, so it waits for you. It's a one-line switch once enemies' wind-ups and sounds carry the read. Parry-only blows already work without a glint.
+37. **Enemies guard basic attacks (GDD 8).** Mashing gets deflected and countered. This reshapes the combo you have notes on, so it waits for those notes.
+38. **The ability menu (GDD 6.3).** Its shape is settled but the list is OPEN, and E is the Counter in the build while GDD 7 lists Q (Q is the co-op mend now).
+
 ## Found in testing (no decision needed now)
 - Enemies per room, bosses per level, the total number of abilities, the game's length.
 

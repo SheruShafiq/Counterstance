@@ -313,8 +313,50 @@ const Sound = (() => {
     droneGain = ctx.createGain(); droneGain.gain.value = 0.0;
     dn.connect(df); df.connect(droneGain); droneGain.connect(world);
     dn.start();
-    rainGain.gain.linearRampToValueAtTime(0.09, now() + 2);
-    droneGain.gain.linearRampToValueAtTime(0.25, now() + 2);
+    const v = Settings.get('rain') ?? 0.3; // the hiss was too loud (the user): it has its own level now, and 0 is off
+    rainGain.gain.linearRampToValueAtTime(0.09 * v, now() + 2);
+    droneGain.gain.linearRampToValueAtTime(0.25 * Math.min(1, v * 1.5), now() + 2);
+  }
+  function setAmbience(v) {
+    if (!ctx || !rainGain) return; const t = now();
+    rainGain.gain.setTargetAtTime(0.09 * v, t, 0.2); droneGain.gain.setTargetAtTime(0.25 * Math.min(1, v * 1.5), t, 0.2);
+  }
+  // Co-op: your partner's sounds (replayed from their machine) go through their own, quieter pair of
+  // buses. Sitting side by side you hear their laptop too, so at full level everything doubles.
+  let pSfx = null, pWorld = null, realSfx = null, realWorld = null;
+  function partner(on, gain = 1) {
+    if (!ctx) return;
+    if (on) {
+      if (realSfx) return;
+      if (!pSfx || pSfx.context !== ctx) { pSfx = ctx.createGain(); pSfx.connect(sfx); pWorld = ctx.createGain(); pWorld.connect(world); }
+      pSfx.gain.value = pWorld.gain.value = gain;
+      realSfx = sfx; realWorld = world; sfx = pSfx; world = pWorld;
+    } else if (realSfx) { sfx = realSfx; world = realWorld; realSfx = realWorld = null; }
+  }
+  function boltAction({ pan = 0 } = {}) { // far off: a rifle's bolt worked, back and home
+    if (!ok()) return; const t = now(), d = out('world', pan);
+    for (const [dt, f] of [[0, 2600], [0.13, 1900]]) { noise({ t: t + dt, a: 0.001, d: 0.03, gain: 0.16, dest: d, filter: 'bandpass', f, q: 6, verbAmt: 0.6 }); tone({ type: 'square', f: f / 4, t: t + dt, a: 0.001, d: 0.02, gain: 0.03, dest: d }); }
+  }
+  function pierceTell({ pan = 0 } = {}) { // a parry-only blow is coming: very quiet, very low, a breath drawn in
+    if (!ok()) return; const t = now(), d = out('sfx', pan);
+    tone({ type: 'sine', f: 58, f2: 44, t, a: 0.25, d: 0.45, gain: 0.09, dest: d });
+    noise({ buf: brown, t, a: 0.3, d: 0.35, gain: 0.05, dest: d, filter: 'lowpass', f: 420 });
+    tone({ type: 'triangle', f: 1760, f2: 1900, t: t + 0.12, a: 0.2, d: 0.3, gain: 0.012, dest: d, verbAmt: 0.6 });
+  }
+  function partnerDown() { // your partner fell: two low notes, falling
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    tone({ type: 'triangle', f: 392, t, a: 0.01, d: 0.4, gain: 0.12, dest: d, verbAmt: 0.6 });
+    tone({ type: 'triangle', f: 294, t: t + 0.16, a: 0.01, d: 0.7, gain: 0.12, dest: d, verbAmt: 0.6 });
+  }
+  function inStep() { // both of you answered at once: two bells a fifth apart, together
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    for (const [f, g] of [[1046.5, 0.08], [1568, 0.06], [2093, 0.03]]) tone({ type: 'sine', f, t, a: 0.003, d: 0.9, gain: g, dest: d, verbAmt: 0.7 });
+    noise({ t, a: 0.002, d: 0.08, gain: 0.08, dest: d, filter: 'highpass', f: 5000 });
+  }
+  function mendTick(i = 0, partner = false) { // Weight into health: a small bell, rising as it goes
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    tone({ type: 'sine', f: (partner ? 880 : 660) * Math.pow(2, (i % 5) / 12), t, a: 0.004, d: 0.35, gain: 0.07, dest: d, verbAmt: 0.5 });
+    noise({ t, a: 0.01, d: 0.12, gain: 0.05, dest: d, filter: 'bandpass', f: 3000, q: 2 });
   }
   // ── the pulse: a percussion bed that only exists while you're answering well.
   // Each tier adds a layer; deep streaks sound like territory you haven't heard.
@@ -347,7 +389,8 @@ const Sound = (() => {
     crackleT -= dt;
     if (crackleT <= 0) {
       crackleT = rand(0.03, 0.2);
-      noise({ d: rand(0.004, 0.02), gain: rand(0.01, 0.05) * (0.6 + intensity), dest: out('world', rand(-1, 1)), filter: 'highpass', f: rand(1500, 5000) });
+      const v = Settings.get('rain') ?? 0.3;
+      if (v > 0) noise({ d: rand(0.004, 0.02), gain: rand(0.01, 0.05) * (0.6 + intensity) * v, dest: out('world', rand(-1, 1)), filter: 'highpass', f: rand(1500, 5000) });
     }
   }
 
@@ -1222,7 +1265,7 @@ const Sound = (() => {
     thunderWarn, thunder, explosion, whistle, debrisBreak, rumble, beamCharge, beamFire, fireball,
     step, jump, land, dash, flip, wallKick, dodgeRead, flowEnd,
     wind, rushLaunch, rushBurn, rushLost, rushHum, rushBreak, jumpTier, jumpLaunch, dashTear, slideStart, slideScrape, diveSwell, slam, jet, chirp, flange, explode, diveDrone,
-    parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, dragonCrash, flashTick, cut, groundSlam, bladeBeam,
+    parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, dragonCrash, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, pierceTell, boltAction,
     starChord, starHum, kaguraSun, kaguraSlash, kaguraBed, dragon, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
     gatherStart, gatherTick, gatherStop, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
   };

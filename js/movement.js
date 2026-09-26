@@ -57,7 +57,7 @@ Object.assign(Player, {
     // Standing still it's a step back; in the air, the air dash.
     if (Input.take('dash', 0.1)) {
       if (this.state === 'gather') this.abandonGather('dash');
-      const cancels = canAct || ['attack', 'slide', 'iaiCharge', 'wallrun', 'climb', 'grapple', 'heroLand', 'launch'].includes(this.state) || (this.state === 'dash' && this.stateT > 0.1);
+      const cancels = canAct || ['attack', 'slide', 'iaiCharge', 'wallrun', 'climb', 'grapple', 'heroLand', 'launch', 'finisher'].includes(this.state) || (this.state === 'dash' && this.stateT > 0.1);
       const moving = Math.hypot(mv[0], mv[1]) > 0.3;
       if (this.sprint && this.onGround && this.state === 'free' && moving && !this.guarding) { this.coilT = 0; this.rushCharge = 0; this.rushBurnT = 0; }
       else if (cancels && this.dashCD <= 0 && (this.onGround || this.airDash > 0 || this.state === 'wallrun' || this.state === 'climb')) {
@@ -642,33 +642,60 @@ Object.assign(Player, {
   // Aim straight at something and it pulls you in; aim beside it and you swing.
   // The rope lets go once you swing past the anchor, and you keep every bit of
   // speed. Jump as the hook bites and you arc instead of being dragged.
+  // Actors can be hooked too (GDD 1.9): a light enemy is yanked to you; a heavy one (a brute, the duelist,
+  // a boss) pulls YOU to it; and your partner is an anchor, so you can always get back to each other.
   updateAim() {
     const cam = R.camera, o = cam.position;
     cam.getWorldDirection(_v3);
     const hit = World.raycast(o.x, o.y, o.z, _v3.x, _v3.y, _v3.z, 90);
     let ok = false;
     if (hit) { const d = Math.hypot(hit.x - this.x, hit.y - (this.y + 1.3), hit.z - this.z); ok = d <= MV.GRAPPLE_RANGE && d > 1.5 && this.grappleCharge > 0; hit.dist = d; }
+    // the actor nearest the aim line, if it's in front of whatever the line hits first (a little forgiving)
+    const tWall = hit ? Math.hypot(hit.x - o.x, hit.y - o.y, hit.z - o.z) : 1e9, cands = Enemies.list.filter((e) => e.alive && e.state !== 'spawn');
+    if (typeof Partner !== 'undefined' && Partner.here && Partner.net && Partner.net.v !== 0) cands.push(Partner);
+    let best = null, bd = 1e9;
+    for (const e of cands) {
+      const c = e === Partner ? [Partner.x, Partner.y + 1.1, Partner.z] : e.center, rx = c[0] - o.x, ry = c[1] - o.y, rz = c[2] - o.z;
+      const t = rx * _v3.x + ry * _v3.y + rz * _v3.z; if (t < 1 || t > tWall + 0.5) continue;
+      const miss = Math.hypot(rx - _v3.x * t, ry - _v3.y * t, rz - _v3.z * t), d = Math.hypot(c[0] - this.x, c[1] - (this.y + 1.3), c[2] - this.z);
+      if (miss < (e.r || 0.4) + 0.55 && d <= MV.GRAPPLE_RANGE && d > 1.8 && miss + t * 0.01 < bd) { bd = miss + t * 0.01; best = { x: c[0], y: c[1], z: c[2], dist: d, actor: e }; }
+    }
+    if (best) { this.aim = Object.assign(best, { ok: this.grappleCharge > 0 }); return; }
     this.aim = hit ? Object.assign(hit, { ok }) : null;
   },
+  grappleHeavy(e) { return e === Partner || e.type === 'brute' || !!e.cfg.boss || !!(e.opts && e.opts.boss) || !!e.cfg.fly; },
   fireHook() {
     const a = this.aim; this.aim = null;
     if (!a || !a.ok) { Sound.grappleFail(); return; }
     this.grappleCharge = 0;
     const J = this.J;
-    this.hook = { x0: J.haL.x, y0: J.haL.y, z0: J.haL.z, tx: a.x, ty: a.y, tz: a.z, t: 0, T: a.dist / MV.HOOK_SPEED };
+    this.hook = { x0: J.haL.x, y0: J.haL.y, z0: J.haL.z, tx: a.x, ty: a.y, tz: a.z, t: 0, T: a.dist / MV.HOOK_SPEED, actor: a.actor || null };
     Sound.grappleFire();
   },
   updateHook(dt) {
     const h = this.hook; if (!h) return;
     h.t += dt;
-    if (h.t >= h.T) { this.hook = null; this.attachGrapple(h); }
+    const e = h.actor;
+    if (e) { // it follows a moving target
+      if (e === Partner ? !Partner.here : !e.alive) { this.hook = null; Sound.grappleFail(); return; }
+      const c = e === Partner ? [Partner.x, Partner.y + 1.1, Partner.z] : e.center; h.tx = c[0]; h.ty = c[1]; h.tz = c[2];
+    }
+    if (h.t >= h.T) { this.hook = null; if (e && !this.grappleHeavy(e)) this.yank(e); else this.attachGrapple(h); }
+  },
+  yank(e) { // a light enemy: it comes to you, helpless, and lands in front of your blade
+    const f = [Math.sin(this.yaw), Math.cos(this.yaw)], to = [this.x + f[0] * 1.6, this.z + f[1] * 1.6];
+    e.takeHit({ dmg: 0, dir: [to[0] - e.x, to[1] - e.z], power: 1, kind: 'yank', to });
+    Sound.grappleAttach(); Time.freeze(0.05); Cam.addTrauma(0.15);
+    const c = e.center; FX.impactLines(c[0], c[1], c[2], { n: 8, len: [0.3, 0.9], life: 0.12, r0: 0.1, color: '#cfefff' });
+    FX.text(c[0], c[1] + 1.2, c[2], 'YANKED', { size: 15, color: '#cfefff', life: 0.7, pop: 1.3 });
+    this.yankLine = { e, t: 0.3 };
   },
   attachGrapple(h) {
     if (['dead', 'release', 'gather', 'strain', 'hurt', 'iai', 'mantle'].includes(this.state)) return; // too late: it just lets go
     this.leaveMoveState();
     if (this.state === 'attack') this.attack = null;
     const d = Math.hypot(h.tx - this.x, h.ty - (this.y + 1.2), h.tz - this.z);
-    this.grapple = { x: h.tx, y: h.ty, z: h.tz, L: d, arc: false };
+    this.grapple = { x: h.tx, y: h.ty, z: h.tz, L: d, arc: false, actor: h.actor || null };
     if (this.onGround) this.vy = Math.max(this.vy, 4); // the bite lifts you off your feet
     this.state = 'grapple'; this.stateT = 0; this.onGround = false;
     if (Input.peek('jump', 0.18)) { Input.take('jump'); this.grappleArc(); }
@@ -682,6 +709,11 @@ Object.assign(Player, {
   grappleArc() { this.vy = Math.max(this.vy, 0) + MV.GRAPPLE_JUMP; this.grapple.arc = true; Sound.flip(); FX.ring(this.x, this.y + 0.2, this.z, 0.1, 1, { color: '#8ff4ff', life: 0.2, thick: 0.08 }); },
   stateGrapple(dt, mv) {
     const g = this.grapple;
+    if (g.actor) { // a moving anchor: an enemy that pulls you in, or your partner
+      const e = g.actor;
+      if (e === Partner ? !Partner.here : !e.alive) return this.releaseGrapple(false);
+      const c = e === Partner ? [Partner.x, Partner.y + 1.1, Partner.z] : e.center; g.x = c[0]; g.y = c[1]; g.z = c[2];
+    }
     let dx = g.x - this.x, dy = g.y - (this.y + 1.2), dz = g.z - this.z;
     const d = Math.hypot(dx, dy, dz) || 1e-4; dx /= d; dy /= d; dz /= d;
     if (!g.arc && this.stateT < 0.18 && Input.peek('jump', 0.05)) { Input.take('jump'); this.grappleArc(); }
@@ -697,15 +729,16 @@ Object.assign(Player, {
     if (chance(dt * 30)) FX.spark(this.x, this.y + 1, this.z, -this.vx * 0.3, -this.vy * 0.3, -this.vz * 0.3, { color: '#8ff4ff', life: 0.15, grav: 0, width: 0.012 });
     // let go: swung past it (Pathfinder's snap past 90°), arrived, jumped off, or out of rope
     if (this.stateT > 0.15 && vr < 0 && d > 2 && d < g.L + 0.5) return this.releaseGrapple(false);
-    if (d < 1.6) return this.releaseGrapple(true);
+    if (d < (g.actor ? 2.3 : 1.6)) return this.releaseGrapple(true);
     if (this.stateT > MV.GRAPPLE_T) return this.releaseGrapple(false);
     if (this.stateT > 0.2 && Input.peek('jump', 0.1)) { Input.take('jump'); this.releaseGrapple(false); this.vy = Math.max(this.vy, 6); this.flipT = 0.0001; Sound.flip(); return; }
     if (this.onGround && Math.hypot(g.x - this.x, g.z - this.z) < 2) this.releaseGrapple(false);
   },
   releaseGrapple(arrived) {
-    this.grapple = null;
+    const g = this.grapple; this.grapple = null;
     if (this.state === 'grapple') this.state = 'free';
     if (arrived) this.vy = Math.max(this.vy, 4);
+    if (arrived && g && g.actor) { this.vx *= 0.06; this.vz *= 0.06; this.vy = Math.min(this.vy, 3); if (g.actor !== Partner) this.lastDashAt = this.time; } // at their feet, not past them; at an enemy, a cut now is the dash-slash
     Sound.grappleRelease();
   },
 
@@ -761,7 +794,7 @@ Object.assign(Player, {
       if (d < Rr && Math.abs(e.y - y) < 2.5) e.takeHit({ dmg: dmg * (1 - 0.5 * d / Rr), dir: [e.x - x, e.z - z], power: 1.5 + v * 0.02, kind: 'dive', launch: 6 + v * 0.1 });
     }
     Time.freeze(Math.min(0.3, 0.05 + v * 0.002));
-    if (!Game.coop && v > 40) Time.slowmo(0.35, 0.08, 0.35); // solo only (GDD pillar 8)
+    if (!Time.coop && v > 40) Time.slowmo(0.35, 0.08, 0.35); // solo only (GDD pillar 8)
     Cam.addTrauma(0.35 + v * 0.01); Cam.punchZoom(0.03 + v * 0.0006); Cam.kickDir(0, -1, 0, 1 + v * 0.04);
     FX.shockwave(x, y + 0.2, z, 0.8 + v * 0.015, 1.3);
     FX.ring(x, y + 0.04, z, 0.2, Rr, { color: '#ffffff', life: 0.45, thick: 0.07, ground: true });
@@ -1043,6 +1076,7 @@ Object.assign(Player, {
       FX.beamQuad(J.haL.x, J.haL.y, J.haL.z, x, y, z, 0.022, '#cfefff', 0.9);
       FX.quad(T_GLOW, x, y, z, '#8ff4ff', 0.9, 0.12);
     }
+    if (this.yankLine && (this.yankLine.t -= 1 / 60) > 0 && this.yankLine.e.alive) { const c = this.yankLine.e.center; FX.beamQuad(J.haL.x, J.haL.y, J.haL.z, c[0], c[1], c[2], 0.024, '#cfefff', this.yankLine.t * 3); }
     if (this.grapple) {
       const g = this.grapple;
       FX.beamQuad(J.haL.x, J.haL.y, J.haL.z, g.x, g.y, g.z, 0.026, '#cfefff', 0.95);

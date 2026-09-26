@@ -25,7 +25,7 @@ function proceduralWave(n) {
 }
 
 const Game = {
-  state: 'title', mode: 'story', coop: false, moveDebug: false, pgStation: 0, wave: 1, queue: [], waveT: 0, interT: 0, hz: {}, hzT: {}, deathT: 0, release: null, banner: null, runT: 0,
+  state: 'title', mode: 'story', moveDebug: false, pgStation: 0, wave: 1, queue: [], waveT: 0, interT: 0, hz: {}, hzT: {}, deathT: 0, release: null, banner: null, runT: 0,
   bestStreak: store.get('bestStreak', 0), bestWave: store.get('bestWave', 0), firstDebtShown: false, gatherK: 0,
 
   init() {
@@ -57,6 +57,7 @@ const Game = {
     if (P.rush && P.coilT < 0) d = Math.max(d + 1.6, 8.4) + P.rushBonus * 0.12; // the rush: far back, and it holds for as long as the rush does
     d -= (P.rushCharge || 0) * 0.7;                     // the coil draws the camera in, so the break can throw it out
     if (P.state === 'grapple') d += 1;
+    if (P.hardLock && P.hardLock.alive) d = Math.max(d, clamp(4.6 + Math.hypot(P.hardLock.x - P.x, P.hardLock.z - P.z) * 0.35, 4.6, 11)); // locked: far enough to hold you both
     return d;
   },
 
@@ -84,6 +85,7 @@ const Game = {
   // Arcade: the endless waves on one rooftop.
   start(fromWave = 1) {
     this.mode = 'arcade';
+    if (fromWave === 1) { Arcade.score = 0; Arcade.shown = 0; }
     World.load('arena');
     this.begin(fromWave === 1);
     Player.init(0, 6); Player.fig.setVisible(true);
@@ -106,6 +108,21 @@ const Game = {
     this.banner = { text: st.name, over: `STATION ${k + 1} OF 10`, t: 0 };
     Prompt.cur = null;
     if (st.note) Prompt.show(st.note, { dur: 4, delay: 2.2 });
+  },
+  // Co-op: the playground's stations are each of yours alone. A number key takes only you there (no
+  // reload, and the other's world doesn't move), so one of you can drill wall runs while the other spars.
+  toStation(k) {
+    if (this.release || Player.state === 'gather') return; // not mid-Counter
+    const st = PLAYGROUND.stations[k]; this.pgStation = k;
+    const side = Net.guest_ ? 1.6 : 0, ox = -Math.cos(st.yaw) * side, oz = Math.sin(st.yaw) * side; // the guest arrives a step to the side
+    const P = Player, x = st.x + ox, z = st.z + oz;
+    P.init(x, z); P.y = st.y; P.yaw = st.yaw; P.apexY = st.y; P.fig.setVisible(true);
+    P.scarf.reset(x, st.y + 1.5, z); P.hair.reset(x, st.y + 1.7, z); P.tails[0].reset(x, st.y + 0.9, z); P.tails[1].reset(x, st.y + 0.9, z);
+    Cam.yaw = st.yaw + Math.PI; Cam.look.set(x, st.y + 1.3, z); Cam.cine = null;
+    Combat.debt = Math.max(Combat.debt, 30);
+    this.banner = { text: st.name, over: `STATION ${k + 1} OF 10`, t: 0 };
+    FX.ring(x, st.y + 0.05, z, 0.3, 3, { color: '#e8e0d8', life: 0.5, thick: 0.06, ground: true });
+    Prompt.cur = null; if (st.note) Prompt.show(st.note, { dur: 4, delay: 1.2 });
   },
   retry() { if (this.mode === 'story') this.startStory(Level.checkpoint); else if (this.mode === 'playground') this.startPlayground(this.pgStation); else this.start(this.wave); },
   toTitle() {
@@ -130,7 +147,7 @@ const Game = {
     this.banner = { text: n < BANNERS.length ? BANNERS[n] : `WAVE ${n}`, t: 0, n };
     if (def.prompt) setTimeout(() => { if (this.wave === n && this.state === 'play') Prompt.show(def.prompt[0], { sub: def.prompt[1] === 'PARRY' ? `${Input.label('parry')} — PARRY` : null, dur: 5.5 }); }, 2300);
   },
-  remaining() { return this.queue.length + Enemies.list.filter((e) => e.alive).length; },
+  remaining() { return (Net.guest_ ? Net.rem : this.queue.length) + Enemies.list.filter((e) => e.alive).length; }, // co-op guest: the host's queue, as it says
   spawnEnemy(q) {
     const P = Player;
     const f = Cam.forward(_v1);
@@ -143,7 +160,9 @@ const Game = {
 
   // ── events ─────────────────────────────────────────────────────────────────
   onParry(s, manual) {
+    if (!s.friendly) Net.onParry(); // co-op: answering together (IN STEP)
     if (this.mode === 'playground') return;
+    if (!s.friendly) Arcade.onParry();
     if ((this.mode === 'arcade' ? this.wave === 1 : Level.cleared === 0) && manual) Prompt.show('Answered.', { dur: 1.6, key: 'answered' });
     if (Combat.debt >= RELEASE_MIN_DEBT && !this.firstDebtShown) {
       this.firstDebtShown = true;
@@ -168,11 +187,15 @@ const Game = {
     FX.ring(Player.x, Player.y + 0.05, Player.z, 0.4, 6, { color: tierColor(t, 70), life: 0.6, thick: 0.05, ground: true });
   },
   onGatherStart() {},
-  onEnemyKilled() {},
+  onEnemyKilled(e) { if (e) Arcade.onKill(e); },
   onPerfectDodge() {
     Prompt.show('Read. Cut back while the world is slow.', { sub: `${Input.label('attack')} — COUNTER`, dur: 3.2, key: 'dodge' });
   },
-  onPlayerDeath() { this.state = 'dead'; this.deathT = 0; this.saveBests(); Sound.gatherStop(true); },
+  onPlayerDeath() {
+    Sound.gatherStop(true);
+    if (Net.connected) { Net.onDown(); return; } // co-op: down, not out (net.js revives you)
+    this.state = 'dead'; this.deathT = 0; this.saveBests();
+  },
   onVictory() {
     if (this.state !== 'play') return;
     this.state = 'victory'; this.saveBests(); Input.unlock();
@@ -184,12 +207,15 @@ const Game = {
   },
   fireHazard(k) {
     if (Net.guest_) return; // co-op: the host's world, the host's hazards
-    const P = Player;
+    const heroes = [Player]; if (Net.host_ && Partner.here && Partner.state !== 'dead') heroes.push(Partner); // co-op: the sky picks either of you
+    const P = Player.state === 'dead' && heroes.length > 1 ? Partner : pick(heroes);
     if (k === 'lightning') { const [x, z] = World.clampInside(P.x + P.vx * 0.5 + rand(-0.6, 0.6), P.z + P.vz * 0.5 + rand(-0.6, 0.6), 1); Threats.lightning(x, z); }
-    if (k === 'rain') Threats.debrisRain(randi(5, 7 + Math.floor(this.wave / 4)), 0.1 + this.wave * 0.01);
-    if (k === 'artillery') Threats.artillery();
-    if (k === 'gust') Threats.gust();
-    if (k === 'collapse') { Threats.collapse(); Prompt.show('Look up.', { dur: 1.6, key: 'collapse' }); }
+    if (k === 'rain') Threats.debrisRain(randi(5, 7 + Math.floor(this.wave / 4)), 0.1 + this.wave * 0.01, P);
+    if (k === 'artillery') Threats.artillery(P);
+    if (k === 'sniper') Threats.sniper(P);
+    if (k === 'embers') Threats.emberFall(P, randi(6, 8 + Math.floor(this.wave / 5)));
+    if (k === 'gust') Threats.gust(P);
+    if (k === 'collapse') { Threats.collapse(P); if (P === Player) Prompt.show('Look up.', { dur: 1.6, key: 'collapse' }); }
   },
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -298,16 +324,19 @@ const Game = {
 
   // ═════════════════════════════════════════════════════════════════════════
   frame(now) {
-    const dtReal = clamp((now - (this.lastT || now)) / 1000, 0, 0.05);
-    this.lastT = now;
-    if (R.sizeKey !== window.innerWidth + 'x' + window.innerHeight) { R.resize(); HUD.resize(); }
-    Input.pollPad();
-    if (Input.take('mute', 1)) Sound.setMuted(!Sound.muted);
-    if (this.state === 'play' && Input.take('pause', 1)) this.pause();
-    if (this.state === 'play' || this.state === 'dead') this.tick(dtReal);
-    else this.idle(dtReal);
-    this.draw(dtReal);
-    requestAnimationFrame((t) => this.frame(t));
+    requestAnimationFrame((t) => this.frame(t)); // first: one bad frame must never stop the game (it froze once in co-op)
+    try {
+      const dtReal = clamp((now - (this.lastT || now)) / 1000, 0, 0.05);
+      this.lastT = now;
+      if (R.sizeKey !== window.innerWidth + 'x' + window.innerHeight) { R.resize(); HUD.resize(); }
+      Input.pollPad();
+      if (Input.take('mute', 1)) Sound.setMuted(!Sound.muted);
+      if (this.state === 'play' && Input.take('pause', 1)) this.pause();
+      if (this.state === 'play' || this.state === 'dead' || (this.state === 'paused' && Net.connected)) this.tick(dtReal); // co-op: the world doesn't stop for a menu
+      else this.idle(dtReal);
+      Net.tick(dtReal); // co-op: the link runs whatever the screen (title, menus, death)
+      this.draw(dtReal);
+    } catch (e) { if (!this.errAt || now - this.errAt > 3000) { this.errAt = now; console.error('frame', e); } }
   },
   idle(dtReal) { // title / pause: the world keeps breathing
     if (this.state === 'title') {
@@ -335,7 +364,7 @@ const Game = {
     if (Player.state !== 'gather' && !this.release) Cam.distTarget = this.camDist();
     Cam.update(dtReal, Input.look(dtReal));
     Sound.setPulse(Player.state === 'dead' ? 0 : Combat.tier, Player.state === 'gather' || this.release ? 'gather' : 'normal');
-    Sound.tickAmbience(dtReal, World.storm); Music.update(); Net.tick(dtReal);
+    Sound.tickAmbience(dtReal, World.storm); Music.update(); Arcade.tick(dtReal);
     if (this.state === 'play' && this.mode === 'story' && !Level.done) this.runT += dtReal;
     if (this.state === 'dead') {
       this.deathT += dtReal;
@@ -347,14 +376,15 @@ const Game = {
     Time.game += dt;
     this.waveT += dt;
     World.update(dt, World.storm);
-    if (!this.release) Player.update(dt);
+    if (!this.release && this.state !== 'paused' && !(Time.coop && Time.hitstop > 0)) Player.update(dt); // paused in co-op: the hero waits, the world goes on; a co-op hit-stop holds only you
     Enemies.update(dt);
     Threats.update(dt);
     FX.update(dt);
     if (this.mode === 'story') { if (this.state === 'play') Level.update(dt); return; }
     if (this.mode === 'playground') return;
     for (let i = this.queue.length - 1; i >= 0; i--) { const q = this.queue[i]; if (this.waveT >= q.t && Enemies.list.length < 7) { this.queue.splice(i, 1); this.spawnEnemy(q); } }
-    if (this.state === 'play' && this.waveT > 3 && this.remaining() > 0) {
+    const live = this.state === 'play' || (this.state === 'paused' && Net.connected);
+    if (live && this.waveT > 3 && this.remaining() > 0) {
       for (const k in this.hz) {
         this.hzT[k] -= dt;
         if (this.hzT[k] > 0) continue;
@@ -362,10 +392,8 @@ const Game = {
         this.fireHazard(k);
       }
     }
-    if (this.state === 'play' && !Net.guest_ && this.queue.length === 0 && Enemies.list.length === 0 && this.waveT > 2 && !this.interT && !this.release && Time.real - (this.lastPayAt || -9) > 1.4) {
-      this.interT = 0.001; this.banner = { text: 'CLEARED', t: 0, n: this.wave };
-      Sound.taiko(Sound.now(), 1.2); Player.heal(35);
-      if (Combat.flow.active) Combat.endFlow();
+    if (live && !Net.guest_ && this.queue.length === 0 && Enemies.list.length === 0 && this.waveT > 2 && !this.interT && !this.release && Time.real - (this.lastPayAt || -9) > 1.4) {
+      Arcade.onCleared(); // the tally, the rewards (arcade.js)
     }
     if (this.interT) { this.interT += dt; if (this.interT > 2.6) { this.interT = 0; this.saveBests(); this.startWave(this.wave + 1); } }
   },

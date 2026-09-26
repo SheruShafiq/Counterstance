@@ -18,6 +18,7 @@ const E_CLIPS = {
 // anticipation: snap most of the way into the wind-up, then keep coiling like a spring until release
 const windClip = (pose, dur) => clip(dur, [K(dur * 0.45, pose, 'outCubic'), K(dur, P({ hz: pose.hz - 0.05, hy: pose.hy - 0.03, lean: pose.lean - 0.06, yR: pose.yR + 0.04, bP: pose.bP + 0.08 }, pose), 'inSine')]);
 
+const PIERCE_CHANCE = { ronin: 0.14, brute: 0.3, duelist: 0.3 }; // how often a single blow is parry-only
 // t = seconds from start · range metres · half = half-angle of the arc (deg) · yOff = contact height vs chest
 const MELEE = {
   slash: { wind: A.R_WIND_H, hits: [{ t: 0.72, clip: 'H', st: 0.08, dmg: 12, weight: 'light', range: 2.3, half: 60, lunge: 6, yOff: 0.35 }], end: 1.25 },
@@ -47,6 +48,14 @@ const ETYPES = {
   caster: { build: 'caster', hp: 55, posture: 2, speed: 3, scale: 1, rim: '#ff8a2a', stance: A.C_STANCE, weapon: 'none', acc: ['halo', 'robe'], ranged: true, fly: true },
   // Kagerō: a named swordsman built around barrages. Every tool the crowd has, in one body.
   duelist: { build: 'ronin', hp: 560, posture: 7, speed: 6, scale: 1.12, rim: '#f4e2b0', stance: A.R_STANCE, weapon: 'katana', acc: ['kasa'], boss: true, rope: { at: 'head', n: 12, seg: 0.1, w0: 0.12, w1: 0.03, col: '#e8dcc0' } },
+  // The One Cut (GDD 9, the one-hit boss): every blow kills. The big ones are slow and obvious; one is
+  // very quick and comes at a random moment. Parry that one and it's worth a hundred parries.
+  herald: { build: 'ronin', hp: 3200, posture: 10, speed: 3.4, scale: 1.45, rim: '#dff0ff', stance: A.R_STANCE, weapon: 'katana', acc: ['kasa'], boss: true, rope: { at: 'head', n: 14, seg: 0.12, w0: 0.14, w1: 0.03, col: '#f4f8ff' } },
+};
+const HERALD = {
+  cleave: { wind: A.R_WIND_H, hits: [{ t: 1.55, clip: 'H', st: 0.1, dmg: 999, weight: 'heavy', range: 3.2, half: 75, lunge: 9, yOff: 0.3 }], end: 2.5, obvious: true },
+  reap: { wind: A.R_WIND_S, hits: [{ t: 1.35, clip: 'S', st: 0.1, dmg: 999, weight: 'heavy', range: 3.6, half: 110, lunge: 6, yOff: 0 }], end: 2.3, obvious: true },
+  quick: { wind: A.R_THRUST_W, hits: [{ t: 0.26, clip: 'T', st: 0.04, dmg: 999, weight: 'medium', range: 3.8, half: 35, lunge: 18, yOff: 0, jackpot: true }], end: 0.9 },
 };
 // the duelist's cross: five fast cuts from alternating sides, one read
 const CROSS = { wind: A.R_WIND_S, hits: [0, 1, 2, 3, 4].map((i) => ({ t: 0.66 + i * 0.13, clip: i % 2 ? 'H' : 'S', st: 0.06, dmg: 9, weight: i === 4 ? 'medium' : 'light', range: 2.6, half: 70, lunge: 3, yOff: i % 2 ? 0.35 : 0 })), end: 0.66 + 5 * 0.13 + 0.6 };
@@ -63,7 +72,9 @@ class Enemy {
     this.J = newJoints();
     this.fig = new Figure(this.build, { rim: cfg.rim, weapon: cfg.weapon, accessories: cfg.acc });
     this.hp = cfg.hp * (opts.hpMult || 1); this.maxHp = this.hp;
-    this.posture = 0; this.postureMax = cfg.posture;
+    if (opts.elite) { this.elite = true; this.hp *= opts.boss ? 1 : 2.2; this.maxHp = this.hp; this.scale *= opts.boss ? 1.25 : 1.12; this.r *= opts.boss ? 1.25 : 1.12; this.h *= opts.boss ? 1.25 : 1.12; } // arcade: gold-rimmed, tougher
+    this.frenzy = !!opts.frenzy;
+    this.posture = 0; this.postureMax = cfg.posture + (this.elite ? 2 : 0);
     this.alive = true; this.state = 'spawn'; this.stateT = 0;
     this.onGround = false; this.cooldown = rand(0.6, 1.4) + (opts.delay || 0);
     this.seed = Math.random() * 100; this.side = chance(0.5) ? 1 : -1; this.time = 0; this.runPhase = 0;
@@ -79,7 +90,16 @@ class Enemy {
   get center() { return [this.x, this.y + 1.1 * this.scale, this.z]; }
   // who this one is going for: the nearer hero (co-op, net.js); alone, always the player
   get P() { return this.tgt && Net.connected ? this.tgt : Player; }
-  strikeTo(s) { return this.P === Partner ? Net.strikeRemote(this, s) : Combat.strike(s); }
+  strikeTo(s) {
+    const to = Net.coverTarget(this.P); // co-op cover: a partner carrying a Wall beside you takes it for you
+    if (to !== this.P) {
+      const w = to === Partner ? Partner : Player, o = to === Partner ? Player : Partner;
+      s.x += w.x - o.x; s.y += w.y - o.y; s.z += w.z - o.z; // it meets the covering blade, not the one it was aimed at
+      FX.slashLine(w.x, w.y + 1.2, w.z, o.x, o.y + 1.2, o.z, { color: '#ff8fb0', width: 0.04, life: 0.25 });
+      FX.text(o.x, o.y + 2.4, o.z, 'COVERED', { size: 14, color: '#ff8fb0', life: 0.7, pop: 1.3 });
+    }
+    return to === Partner ? Net.strikeRemote(this, s) : Combat.strike(s);
+  }
   get pan() { return panOf(this.x, this.z); }
   freezeFor(t) { this.frozenT = Math.max(this.frozenT, t); }
   distTo(P) { return Math.hypot(P.x - this.x, P.z - this.z); }
@@ -164,7 +184,11 @@ class Enemy {
     if (this.type === 'gunner') return this.thinkGunner(dt, d, dy);
     if (this.type === 'caster') return this.thinkCaster(dt, d, dy);
     const T = this.type;
-    const reach = T === 'brute' ? 2.8 : T === 'dancer' || T === 'duelist' ? 7 : 2.1;
+    if (T === 'herald') { // the one that comes without warning: at a random moment, whenever you're in reach
+      if (this.quickAt === undefined) this.quickAt = this.time + rand(3, 7);
+      if (this.time >= this.quickAt && d < 4.6 && this.onGround && Math.abs(dy) < 1.2) { this.quickAt = this.time + rand(4, 10); return this.startMelee(HERALD.quick); }
+    }
+    const reach = T === 'brute' ? 2.8 : T === 'herald' ? 3 : T === 'dancer' || T === 'duelist' ? 7 : 2.1;
     const ready = this.cooldown <= 0 && d < 14;
     let token = false;
     if (ready) token = Combat.requestToken(this, 'melee');
@@ -223,6 +247,7 @@ class Enemy {
       return this.startMelee(MELEE[weighted(opts)]);
     }
     if (T === 'brute') return this.startMelee(MELEE[chance(0.55) ? 'slam' : 'sweep']);
+    if (T === 'herald') return this.startMelee(chance(0.5) ? HERALD.cleave : HERALD.reap);
     if (T === 'dancer') { if (this.attackCount % 2 === 0 || chance(0.4)) return this.startHundred(); return this.startBlink(); }
     if (T === 'duelist') {
       const late = this.hp < this.maxHp * 0.5; // the second half: faster, longer, heavier
@@ -237,8 +262,12 @@ class Enemy {
   startMelee(def) {
     this.state = 'attack'; this.stateT = 0; this.attackCount++;
     const barrage = def.hits.length >= 3 ? Combat.newBarrage(this, def.hits.length, 'melee') : null;
-    this.atk = { def, t: 0, played: 0, next: 0, glinted: 0, locked: false, barrage };
+    // Parry-only blows (GDD 4.4): some single blows can't be guarded, only parried. You learn them from a very
+    // subtle sound as the wind-up starts and a wind-up that sinks deeper and coils harder than usual.
+    const pierce = def.obvious || (!this.simple && !def.flurry && def.hits.length <= 2 && chance((PIERCE_CHANCE[this.type] || 0) + (this.elite ? 0.12 : 0)));
+    this.atk = { def, t: 0, played: 0, next: 0, glinted: 0, locked: false, barrage, pierce };
     this.anim.play(windClip(def.wind, def.hits[0].t - def.hits[0].st), 1);
+    if (pierce) Sound.pierceTell({ pan: this.pan });
   }
   runAttack(dt) {
     const at = this.atk;
@@ -296,7 +325,7 @@ class Enemy {
       src: this, kind: 'melee', weight: h.weight, dmg: h.dmg,
       x: P.x + dx / L * 0.5, y: P.y + 1.2 + (h.yOff || 0), z: P.z + dz / L * 0.5,
       fx: this.x, fy: this.y + 1.2 * this.scale, fz: this.z,
-      barrage: at.barrage, index: idx,
+      barrage: at.barrage, index: idx, pierce: !!at.pierce,
       onParry: (info) => this.onParried(info, h),
       onHit: () => { if (h.wave) this.spawnWave(); }, onBlock: () => { if (h.wave) this.spawnWave(); }, onDodge: () => { if (h.wave) this.spawnWave(); },
     });
@@ -313,6 +342,7 @@ class Enemy {
     this.atk = null;
     this.cooldown = this.type === 'brute' ? rand(1.6, 2.6) : this.type === 'dancer' ? rand(1.8, 2.8) : this.type === 'duelist' ? (this.hp < this.maxHp * 0.5 ? rand(0.5, 1) : rand(0.9, 1.6)) : rand(1.1, 2.2);
     if (this.simple) this.cooldown += 0.8;
+    if (this.frenzy) this.cooldown *= 0.45; // arcade FRENZY: no breath between blows
     Combat.releaseToken(this);
     this.toIdle();
   }
@@ -337,6 +367,7 @@ class Enemy {
   // ── consequences ───────────────────────────────────────────────────────────
   onParried(info, h) {
     if (!this.alive) return;
+    if (h && h.jackpot) this.jackpot();
     FX.burst(this.J.tip.x, this.J.tip.y, this.J.tip.z, 6, { speed: [2, 6], colors: ['#fff', this.cfg.rim], life: [0.1, 0.2] });
     const at = this.atk, more = !!(at && at.def && at.next < at.def.hits.length - 1); // custom attacks (blink, volleys) are single blows
     // A parry costs them posture, never health (the user, 2026-09-25): the Weight is the reward,
@@ -347,6 +378,15 @@ class Enemy {
     if (more && !info.heavy) { this.vx -= Math.sin(this.yaw) * 1.2; this.vz -= Math.cos(this.yaw) * 1.2; return; }
     if (this.posture >= this.postureMax && !more) { this.breakPosture(false); return; }
     this.stagger(info.heavy ? 0.85 : 0.55, info.heavy ? 7 : 5);
+  }
+  jackpot() { // the one-hit boss's quick cut, parried: a hundred parries' worth (to whoever read it)
+    const c = this.center, to = this.P;
+    if (to === Partner) Net.send('ev', { t: 'gift', n: 100 }); else Combat.debt += 100;
+    FX.impactFrame(c[0], c[1], c[2], { dur: 0.2, mode: 'parry', color: COL.gold }); FX.zoomBlur(c[0], c[1], c[2], 0.8);
+    FX.text(to.x, to.y + 2.8, to.z, 'READ · +100 WEIGHT', { size: 28, color: COL.gold, life: 2, pop: 2.2 });
+    FX.ring(to.x, to.y + 0.05, to.z, 0.4, 7, { color: COL.gold, life: 0.8, thick: 0.1, ground: true });
+    Sound.starShimmer(); Cam.addTrauma(0.7);
+    this.cooldown = Math.max(this.cooldown, 2); this.posture = Math.min(this.postureMax, this.posture + 4); // it reels
   }
   stagger(dur, knock) {
     this.cancelAttack();
@@ -367,9 +407,12 @@ class Enemy {
   }
   takeHit(h) {
     if (!this.alive || (this.state === 'spawn' && this.spawnMode === 'fade')) return;
-    if (this.remote) { Net.forwardHit(this, h); this.hitFlash = 1; this.shownHpT = 2.5; return; } // the host decides what it does
+    if (this.remote) { Net.forwardHit(this, h); this.hitFlash = 1; this.shownHpT = 2.5; Net.muted++; try { dmgNumber(this, h.dmg * (this.netBroken ? 2 : 1), h.kind, this.netBroken); } finally { Net.muted--; } return; } // the host decides what it does (the number is shown here at once)
     const broken = this.state === 'broken';
-    this.hp -= h.dmg * (broken ? 2 : 1); this.hitFlash = 1; this.shownHpT = 2.5;
+    if (h.kind === 'yank') return this.yanked(h);
+    const dm = h.dmg * (broken ? 2 : 1) * (h.kind === 'release' && Net.merged() ? 1.5 : 1); // co-op: merged Counters hit half again as hard
+    this.hp -= dm; this.hitFlash = 1; this.shownHpT = 2.5;
+    dmgNumber(this, dm, h.kind, broken);
     const [dx, dz] = h.dir || [0, 1]; const L = Math.hypot(dx, dz) || 1;
     FX.ink(this.x, this.y + 1.1 * this.scale, this.z, broken ? 16 : 8, { dir: [dx / L, 0.3, dz / L], spread: 1.2, speed: [2, 7] });
     if (broken) { Time.freeze(0.06); FX.star(this.x, this.y + 1.1, this.z, 1.4, { color: COL.gold, life: 0.25 }); Cam.addTrauma(0.2); }
@@ -385,6 +428,14 @@ class Enemy {
     if (h.launch && !this.cfg.fly) { this.vy = h.launch / this.scale; this.onGround = false; }
     this.anim.play(E_CLIPS.FLINCH, 1);
     Sound.enemyHit({ pan: this.pan });
+  }
+  yanked(h) { // grappled by a hero (GDD 1.9): flies to the point in front of them and lands helpless
+    this.cancelAttack();
+    const dx = h.to[0] - this.x, dz = h.to[1] - this.z, d = Math.hypot(dx, dz) || 1;
+    const v = Math.sqrt(32 * d), T = v / 16; // the hit-stun brakes at 16 m/s²: it comes to rest right there
+    this.vx = dx / d * v; this.vz = dz / d * v; this.vy = Math.min(9, 15 * T); this.onGround = false;
+    this.state = 'hitstun'; this.stateT = 0; this.stunDur = T + 0.55; this.hitFlash = 0.6;
+    this.anim.play(E_CLIPS.FLINCH, 1);
   }
   die(h) {
     if (!this.alive) return;
@@ -569,6 +620,11 @@ class Enemy {
   // ── animation & rendering ─────────────────────────────────────────────────
   animate(dt) {
     if (!this.remote) this.anim.update(dt, this); // a puppet's pose comes from the host
+    const at = this.atk;
+    if (!this.remote && at && at.pierce && at.def && at.t < at.def.hits[0].t) { // the parry-only wind-up: lower, further back, more
+      const k = Math.sin(clamp01(at.t / at.def.hits[0].t) * Math.PI * 0.5), p = this.anim.pose;
+      p.hy = (p.hy || 0) - 0.12 * k; p.lean = (p.lean || 0) - 0.14 * k; p.bP = (p.bP || 0) + 0.12 * k; p.yR = (p.yR || 0) + 0.1 * k;
+    }
     solveRig(this, this.J);
     if (this.rope) {
       const J = this.J, at = this.cfg.rope.at === 'head' ? J.head : J.hip;
@@ -581,7 +637,7 @@ class Enemy {
     else f.setVisible(true);
     f.update(this.J, this);
     if (this.ribbon) this.ribbon.update(this.rope.pts);
-    f.setRim(this.hitFlash > 0 ? '#ffffff' : this.state === 'broken' ? COL.gold : this.cfg.rim, 1 + this.hitFlash);
+    f.setRim(this.hitFlash > 0 ? '#ffffff' : this.state === 'broken' ? COL.gold : this.elite ? '#ffcf5a' : this.cfg.rim, 1 + this.hitFlash + (this.elite ? 0.6 : 0));
     f.setHit(this.hitFlash * 0.6);
     // glint: the promise that something is about to land
     if (this.glintT > 0) {
@@ -612,10 +668,31 @@ function weighted(opts) {
   return opts[0][0];
 }
 
+// ─── damage numbers (GDD 3.8, pillar 11): on by default, and allowed to become absurd ─────
+// Plain up to 99,999; then K, M, B, T; past that, scientific (a big enough Counter can deal 1.2e13).
+function fmtDmg(n) {
+  n = Math.round(n);
+  if (n < 1e5) return n.toLocaleString('en-US');
+  for (const [v, s] of [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']]) if (n >= v && n < v * 1000) return (n / v).toFixed(n / v < 10 ? 2 : n / v < 100 ? 1 : 0) + s;
+  return n.toExponential(1).replace('+', '');
+}
+// Hits that land on one enemy in quick succession add up into one number (a flurry reads as a total).
+function dmgNumber(e, dmg, kind, broken) {
+  if (!Settings.get('dmgNumbers') || !(dmg > 0)) return;
+  const counter = !['slash', 'reflect', 'hazard', 'blast', 'bolt', 'recoil', 'iai'].includes(kind);
+  const col = counter ? COL.gold : broken ? '#ffe08a' : kind === 'reflect' ? COL.cyan : kind === 'hazard' || kind === 'blast' || kind === 'bolt' ? '#ffb070' : '#f4efe4';
+  const size = (n) => (counter ? 19 : 13) + 3.4 * Math.log10(Math.max(1, n));
+  const t = e.numT;
+  if (t && t.life > t.max - 0.35 && t.color === col && HUD.texts.includes(t)) { t.sum += dmg; t.str = fmtDmg(t.sum); t.size = size(t.sum); t.life = t.max; return; }
+  const c = e.center;
+  const nt = FX.text(c[0] + rand(-0.35, 0.35), c[1] + 0.9 * e.scale, c[2] + rand(-0.35, 0.35), fmtDmg(dmg), { size: size(dmg), color: col, life: counter ? 1.4 : 0.9, pop: counter ? 1.9 : 1.35, vy: counter ? 40 : 26 });
+  if (nt) { nt.sum = dmg; e.numT = nt; }
+}
+
 // ─── the crowd & the dead ───────────────────────────────────────────────────
 const Enemies = {
   list: [], corpses: [],
-  reset() { for (const e of this.list) e.dispose(); for (const c of this.corpses) c.dispose(); this.list.length = 0; this.corpses.length = 0; },
+  reset() { for (const e of this.list) e.dispose(); for (const c of this.corpses) c.dispose(); this.list.length = 0; this.corpses.length = 0; if (typeof Net !== 'undefined') Net.remote.clear(); }, // co-op: the guest's puppets go too, and come back from the next snapshot
   spawn(type, x, z, opts) {
     const e = new Enemy(type, x, z, opts);
     if (Net.guest_ && !(opts && opts.remote)) { e.alive = false; e.dispose(); return e; } // co-op: the host's enemies are the only enemies

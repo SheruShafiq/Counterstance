@@ -7,9 +7,17 @@ const Time = {
   slow: 1,             // transient slow-mo multiplier
   slowHold: 0, slowRecover: 0.2, slowFrom: 1, slowT: 0,
   ambient: 1, ambientTarget: 1, // gather only — Flow runs at full speed
-  get scale() { return this.hitstop > 0 ? 0 : this.slow * this.ambient; },
-  freeze(sec) { this.hitstop = Math.max(this.hitstop, sec); },
+  // Co-op (GDD pillar 8, 4.8): time effects are solo-only. The world is shared, so it never slows or
+  // stops; a hit-stop becomes LOCAL: your hero and the enemies in the exchange hold (game.js, net.js),
+  // with the camera and sound doing the rest. Slow motion and the gather's slowing are simply off.
+  get coop() { return typeof Net !== 'undefined' && Net.connected; },
+  get scale() { if (this.coop) return 1; return this.hitstop > 0 ? 0 : this.slow * this.ambient; },
+  freeze(sec) {
+    this.hitstop = Math.max(this.hitstop, sec);
+    if (this.coop && sec > 0) for (const e of Enemies.list) if (e.alive && Math.hypot(e.x - Player.x, e.z - Player.z) < 4) e.freezeFor(sec); // the enemy in the exchange holds with you
+  },
   slowmo(scale, hold, recover) {
+    if (this.coop) return;
     if (scale > this.slow && this.slowT < this.slowRecover) return; // don't override deeper slow
     this.slow = scale; this.slowFrom = scale; this.slowHold = hold; this.slowRecover = recover; this.slowT = 0;
   },

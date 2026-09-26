@@ -19,7 +19,7 @@ const PLAYGROUND = {
     { name: 'THE GARDEN', note: 'hold R to aim the grapple, let go to fire', x: 55, y: 0, z: -40, yaw: Math.PI * 0.8 },
     { name: 'THE DROPS', note: 'hold C in the air to dive', x: -60, y: 0, z: 44, yaw: 0 },
     { name: 'THE GAPS', note: 'jump, double jump, air dash', x: 18, y: 0, z: 65, yaw: Math.PI / 2 },
-    { name: 'THE DOJO', note: 'T sword · Y brute · U gunner · I caster · O dancer · P duelist · H clear', x: -95, y: 0, z: 8, yaw: Math.PI },
+    { name: 'THE DOJO', note: 'T sword · Y brute · U gunner · I caster · O dancer · P duelist · K the one cut · H clear', x: -95, y: 0, z: 8, yaw: Math.PI },
   ],
 };
 
@@ -109,16 +109,20 @@ Object.assign(World, {
   },
 });
 
-// The dojo: sparring partners on demand, dropped in where you can see them.
+// The dojo: sparring partners on demand, dropped in where you can see them. In co-op they're the
+// host's (like every enemy), so the guest's keys ask the host, who drops them in front of the guest.
 const Dojo = {
-  call(type) {
-    const P = Player, f = Cam.forward(_v1), a = Math.atan2(f.x, f.z) + rand(-0.7, 0.7), r = type === 'gunner' || type === 'caster' ? rand(11, 14) : rand(6, 9);
+  call(type, from) {
+    const f = Cam.forward(_v1);
+    if (Net.guest_) { Net.send('ev', { t: 'dojo', who: type, x: r3(Player.x), z: r3(Player.z), a: r3(Math.atan2(f.x, f.z)) }); return; }
+    const P = from || { x: Player.x, z: Player.z, a: Math.atan2(f.x, f.z) }, a = P.a + rand(-0.7, 0.7), r = type === 'gunner' || type === 'caster' ? rand(11, 14) : rand(6, 9);
     let x = P.x + Math.sin(a) * r, z = P.z + Math.cos(a) * r;
     const d = Math.hypot(x + 95, z); if (d > 13) { x = -95 + (x + 95) / d * 13; z = z / d * 13; } // stay in the ring
     const e = Enemies.spawn(type, x, z, { spawn: type === 'caster' ? 'fade' : 'drop' });
     FX.ring(x, 0.04, z, 1.6, 0.2, { color: e.cfg.rim, life: 0.6, thick: 0.06, ground: true, ease: 'inCubic' });
   },
   clear() {
+    if (Net.guest_) { Net.send('ev', { t: 'dojo', clear: 1 }); return; }
     for (const e of Enemies.list) if (e.alive) e.die({ dir: [e.x - Player.x, e.z - Player.z], power: 0.8, kind: 'recoil' });
     for (const p of Threats.projs) Threats.kill(p);
     for (const b of Threats.beams) b.dead = true;
@@ -134,10 +138,10 @@ const Dojo = {
 // Playground keys: stations, Weight, the readout. Only while playing the playground.
 window.addEventListener('keydown', (e) => {
   if (Game.mode !== 'playground' || Game.state !== 'play') return;
-  if (/^Digit[0-9]$/.test(e.code)) { const k = +e.code[5]; Game.startPlayground(k === 0 ? 9 : k - 1); e.preventDefault(); }
+  if (/^Digit[0-9]$/.test(e.code)) { const k = +e.code[5] === 0 ? 9 : +e.code[5] - 1; Game.startPlayground(k); e.preventDefault(); } // co-op: only you go (net.js)
   if (Game.pgStation === 9) { // the dojo: call a sparring partner, or clear the floor
-    const who = { KeyT: 'ronin', KeyY: 'brute', KeyU: 'gunner', KeyI: 'caster', KeyO: 'dancer', KeyP: 'duelist' }[e.code];
-    if (who && Enemies.list.filter((q) => q.alive).length < 6) Dojo.call(who);
+    const who = { KeyT: 'ronin', KeyY: 'brute', KeyU: 'gunner', KeyI: 'caster', KeyO: 'dancer', KeyP: 'duelist', KeyK: 'herald' }[e.code];
+    if (who && Enemies.list.filter((q) => q.alive).length < (Net.connected ? 8 : 6)) Dojo.call(who);
     if (e.code === 'KeyH') Dojo.clear();
   }
   if (e.code === 'KeyJ') { // the jukebox: the two ending songs (music.js), off, Vow, The End

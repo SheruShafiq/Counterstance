@@ -53,7 +53,7 @@ const World = {
     this.layout = layout;
     if (this.G) { R.world.remove(this.G); this.G.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
     this.G = new THREE.Group(); R.world.add(this.G);
-    this.boxes = []; this.ramps = []; this.pads = []; this.fires = []; this.lanterns = []; this.wards = [];
+    this.boxes = []; this.ramps = []; this.pads = []; this.fires = []; this.lanterns = []; this.wards = []; this.fades = [];
     if (layout === 'arena') this.buildArena(this.G);
     else if (layout.kind === 'playground') this.buildPlayground(this.G, layout);
     else this.buildLevel(this.G, layout);
@@ -162,9 +162,23 @@ const World = {
     }
   },
   lantern(G, x, y, z) {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.4, 0.18), this.wallMat); post.position.set(x, y + 1.7, z); G.add(post);
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.4, 0.18), this.wallMat.clone()); post.position.set(x, y + 1.7, z); G.add(post);
     const lan = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), this.lanternMat); lan.scale.y = 1.3; lan.position.set(x, y + 3.0, z); G.add(lan);
     this.lanterns.push(lan);
+    this.fades.push({ post, lan, x, z, y0: y, y1: y + 3.4, a: 1 });
+  },
+  // Thin things between the camera and the hero fade (GDD 2: "walls between you and the camera fade").
+  // Walls and roofs already pull the camera in front of them; posts are too thin for that, so they go.
+  fadeOccluders(from, to, dt) {
+    const sx = to.x - from.x, sz = to.z - from.z, L2 = sx * sx + sz * sz || 1;
+    for (const f of this.fades) {
+      const u = clamp01(((f.x - from.x) * sx + (f.z - from.z) * sz) / L2), px = from.x + sx * u, pz = from.z + sz * u, py = from.y + (to.y - from.y) * u;
+      const hit = u > 0.02 && u < 0.98 && Math.hypot(f.x - px, f.z - pz) < 0.6 && py > f.y0 - 0.3 && py < f.y1 + 0.5;
+      f.a = damp(f.a, hit ? 0.12 : 1, 12, dt);
+      const m = f.post.material, t = f.a < 0.99;
+      if (m.transparent !== t) { m.transparent = t; m.depthWrite = !t; m.needsUpdate = true; }
+      m.opacity = f.a; f.lan.visible = f.a > 0.4;
+    }
   },
   // A ward holds a room shut until it's cleared: a red sheet of light you can't pass.
   ward(G, w) {

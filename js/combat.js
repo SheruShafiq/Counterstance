@@ -103,7 +103,8 @@ const Combat = {
       if (s.proj) s.proj.held = false;
       if (P.state === 'dead') { s.onHit && s.onHit(true); continue; }
       const b = s.barrage && this.barrages.get(s.barrage); if (b) b.reached++;
-      if (P.guarding && P.state !== 'gather') this.block(s);
+      if (P.guarding && P.state !== 'gather' && s.pierce) { FX.text(P.x, P.y + 2.3, P.z, 'GUARD PIERCED', { size: 16, color: COL.red, life: 0.8, pop: 1.4 }); this.hit(s); } // parry-only (GDD 4.4)
+      else if (P.guarding && P.state !== 'gather') this.block(s);
       else if (P.iframes > 0 && P.state !== 'gather') { s.onAbsorb ? s.onAbsorb() : s.onHit && s.onHit(true); }
       else this.hit(s);
     }
@@ -150,7 +151,7 @@ const Combat = {
     const front = !!b && b.total >= 3 && (b.reached === 0 || s.index <= 1);
     if (b) b.reached++;
     const heavy = s.weight === 'heavy', cls = Deflect.classify(s);
-    this.gain(1, heavy ? 1 : 0);
+    if (!s.friendly) this.gain(1, heavy ? 1 : 0); // a partner's blade parried is worth no Weight: nothing to farm
     this.chainUntil = Time.game + CHAIN_GRACE;
     Player.onParry(s, heavy, cls);
     if (s.onParry) s.onParry({ manual: !carried, auto: carried, heavy });

@@ -208,6 +208,14 @@
       <div class="set"><label for="s-sens">Look sensitivity</label><div class="ctl"><input type="range" id="s-sens" min="0.3" max="2.5" step="0.05"><output id="o-sens"></output></div></div>
       <div class="set"><label for="s-inv">Invert vertical look</label><div class="ctl"><input type="checkbox" id="s-inv"></div></div>
       <div class="set"><label for="s-vol">Volume</label><div class="ctl"><input type="range" id="s-vol" min="0" max="1" step="0.05"><output id="o-vol"></output></div></div>
+      <div class="set"><label for="s-rain">Rain and wind</label><div class="ctl"><input type="range" id="s-rain" min="0" max="1" step="0.05"><output id="o-rain"></output></div><p class="d">The storm's constant hiss. All the way down turns it off.</p></div>
+      <div class="set"><label for="s-pvol">Partner's sounds (co-op)</label><div class="ctl"><input type="range" id="s-pvol" min="0" max="1" step="0.05"><output id="o-pvol"></output></div><p class="d">How loud your partner's moves are on your machine. Sitting side by side you hear their laptop too.</p></div>
+      <div class="set"><label for="s-ff">Friendly fire (co-op)</label><div class="ctl"><input type="checkbox" id="s-ff"></div><p class="d">Your basic attacks can hit your partner (at half damage). They can parry you, but it's worth no Weight.</p></div>
+      <div class="set"><label for="s-dmg">Damage numbers</label><div class="ctl"><input type="checkbox" id="s-dmg"></div><p class="d">Every hit's damage over the enemy. Quick hits on one enemy add up.</p></div>
+      <div class="set"><label for="s-fov">Field of view</label><div class="ctl"><input type="range" id="s-fov" min="45" max="90" step="1"><output id="o-fov"></output></div></div>
+      <div class="set"><label for="s-camd">Camera distance</label><div class="ctl"><input type="range" id="s-camd" min="0.7" max="1.6" step="0.05"><output id="o-camd"></output></div></div>
+      <div class="set"><label for="s-soft">Soft lock</label><div class="ctl"><input type="checkbox" id="s-soft"></div><p class="d">Cuts turn toward the enemy you're pushing at. Off: they go exactly where you face. The hard lock (middle mouse) works either way.</p></div>
+      <div class="set"><label for="s-cine">Cinematic cameras</label><div class="ctl"><input type="checkbox" id="s-cine"></div><p class="d">The composed shots in Counters. Off: the camera stays behind you.</p></div>
       <div class="set"><label for="s-shake">Screen shake</label><div class="ctl"><input type="range" id="s-shake" min="0" max="1" step="0.05"><output id="o-shake"></output></div></div>
       <div class="set"><label for="s-one">One cut</label><div class="ctl"><input type="checkbox" id="s-one"></div><p class="d">Any blow that lands kills you. Parries, the Wall and the dodge work exactly the same.</p></div>
     </div>
@@ -229,7 +237,7 @@
   import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
   Object.assign(window, { THREE, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass });
-  const files = ['util', 'audio', 'music', 'input', 'time', 'render', 'fx', 'rig', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'deflect', 'enemies', 'hazards', 'hud', 'menu', 'game', 'counters', 'net', 'main'];
+  const files = ['util', 'audio', 'music', 'input', 'time', 'render', 'fx', 'rig', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'deflect', 'enemies', 'hazards', 'hud', 'menu', 'game', 'counters', 'arcade', 'net', 'main'];
   const load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = `js/${f}.js`; s.onload = res; s.onerror = () => rej(new Error('failed to load ' + f)); document.body.appendChild(s); });
   try { for (const f of files) await load(f); }
   catch (e) { const el = document.getElementById('boot-err'); el.hidden = false; el.textContent = e.message; }

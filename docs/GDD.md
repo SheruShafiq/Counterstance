@@ -200,6 +200,10 @@ The NieR dash: short, fast, in any direction, one in the air, cancelling ordinar
 - **Range:** about 21–25 m, tuned in play.
 - **Recharge:** one charge, reset by touching any surface. SETTLED
 - **Targets:** an enemy pulls you to them (a heavy enemy pulls *you*), and you can grapple to your partner.
+  - **As built** (2026-09-26): the crosshair tints for actors (pink for your partner, amber for heavy, red for light).
+    - A light enemy is yanked to 1.6 m in front of you and lands helpless.
+    - A brute, a boss or a caster pulls you to its feet, and a cut on arrival is the dash-slash.
+    - Your partner is a moving anchor.
 
 ### 1.10 Wall-run and climbing · SETTLED
 - **Wall-run:** Titanfall-style, player-driven. You steer into a wall while airborne. You keep your speed and sink slowly, and chaining walls builds speed. There's no running straight up.
@@ -212,6 +216,12 @@ Automatic while sprinting. Otherwise, the jump button vaults.
 ### 1.12 Targeting · SETTLED
 - **Soft lock:** only for aiming combos. The camera stays free, and it can be switched off in settings.
 - **Hard lock:** on its own key, the standard action-RPG lock-on that frames you and the target.
+- **As built** (2026-09-26):
+  - Middle mouse (R3) takes the enemy nearest the middle of the screen, with a turning red diamond on it.
+  - The camera turns to frame you both and pulls back with the distance, and cuts go to the target.
+  - A flick of the mouse or stick moves the lock sideways. Press again to let go.
+  - When the target falls, the lock moves to the nearest other.
+  - Soft lock can be switched off in the settings.
 - **Abilities and Counters** pick their target in the menu (chapter 6).
 
 ---
@@ -222,11 +232,11 @@ Automatic while sprinting. Otherwise, the jump button vaults.
 - **Pull-back:** the camera pulls back or closes in with what you're doing: sprint, the charged sprint, big falls and dives, Counters, big abilities.
 - **Never turns on its own.** The camera is always in the player's hands.
 - **Cinematic cameras** for flashy moments (Counters, big abilities) can be switched off in settings.
-- **In tight rooms,** walls between you and the camera fade.
+- **In tight rooms,** walls between you and the camera fade. (As built: walls and roofs pull the camera in front of them; lamp posts in the way fade to 12%.)
 - **Drone shots through walls:** the biggest abilities and Counters get a see-through-walls shot, watching the character blend through the whole room.
 - **Off-screen threat arrows:** kept.
 - **Hard lock:** frames you and the target.
-- **Options:** Last of Us-level configurability (FOV, shake, motion blur, distances, cinematic toggles). Every effect can be turned down, and also turned *up* to crazy.
+- **Options:** Last of Us-level configurability (FOV, shake, motion blur, distances, cinematic toggles). Every effect can be turned down, and also turned *up* to crazy. (Built so far: FOV, camera distance, shake, soft lock, cinematic cameras, damage numbers, rain, partner's sounds.)
 
 ---
 
@@ -285,6 +295,10 @@ The charged attack *is* the heavy attack (pillar 10), and every face button and 
 - Opened enemies can be finished with a contextual finisher.
 - Finishers **never lock you in:** you can cancel out at any moment, which leaves the enemy alive at 1 HP if you cancelled at the last second.
 - You can be hit during a finisher.
+- **As built** (2026-09-26):
+  - Attack beside an opened enemy: three beats (to half, to 1 HP, the kill).
+  - A dash, jump, parry or hit cancels it, and what landed stays.
+  - Bosses take about a quarter of their health instead.
 
 ### 3.6 Environment · SETTLED
 Knock enemies into walls and off roofs. There are **no invisible walls**, and no throwable objects.
@@ -294,6 +308,10 @@ One sword per hero. (A buster sword was a wish, but it doesn't fit deflection.)
 
 ### 3.8 Damage numbers · SETTLED
 On by default, optional off. Numbers scale without limit. Big Counters produce absurd numbers on purpose.
+- **As built** (2026-09-26):
+  - Quick hits on one enemy add up into one number.
+  - Numbers run plain to 99,999, then K, M, B, T, then scientific.
+  - Counters are gold and larger, returns cyan, hazards amber.
 
 ### 3.9 Friendly fire · SETTLED
 In co-op, **basic attacks only** can hit your partner.
@@ -322,6 +340,10 @@ Hold parry to guard. It covers the front, takes chip damage, and heavy blows bre
 
 ### 4.4 Parry-only blows · SETTLED
 Some blows can be parried but never blocked. You learn them from a very subtle sound cue and an animation that implies more power than usual.
+- **As built** (2026-09-26):
+  - How often a single blow is parry-only: 14% of swordsmen's, 30% of brutes' and the duelist's, plus 12% for elites.
+  - The cue is a quiet low breath as the wind-up starts, and a wind-up that sinks and coils further.
+  - Guarding one is GUARD PIERCED, and the full blow lands.
 
 ### 4.5 Projectiles · SETTLED
 Parried projectiles fly back at whoever shot them.
@@ -383,6 +405,7 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
 - **A hit while charging:** you lose the charge, **all** your stored parries and your streak.
 - **Once released,** the Counter can take damage but can't be interrupted.
 - **Co-op:** Counters merge. There are also co-op-only tiers that can only be reached together.
+  - **As built** (2026-09-26): let Counters go within 1.5 s of each other and both hit ×1.5 (TOGETHER). The co-op-only tiers are still to design.
 - **There will be several Counters, and every one can be charged.** SETTLED. How they relate to the tiers and stored parries is detailed when we design the Counter list.
 - **The ladder, as built** (2026-09-25, `js/counters.js`; the names are working titles for LORE). **The Weight you hold picks the form, and how long you gather makes it bigger.** This is the user's design; the first build wrongly tied the form to gather time. The form's name shows the moment you start gathering.
 
@@ -505,6 +528,10 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
 - **How many:** found in testing. If one isn't hard enough, add a second.
 - **Phases:** yes, sometimes as many as five, each with a short intro scene.
 - **The one-hit boss:** very obvious attacks, plus **one very quick, randomly timed attack**. Parrying it gives **100 parries' worth** to the gauge. It has a lot of health: two or three tier-10 Counters before it goes down.
+  - **As built** (2026-09-26): **The One Cut** (`herald`), every blow lethal.
+    - A cleave and a wide reap, both slow, with the parry-only wind-up.
+    - A 0.26 s thrust at a random moment every 4–10 s, worth 100 Weight when parried.
+    - 3,200 health. Arcade wave 20, and K in the dojo.
 - **The barrage boss** (the Akaza fight): yes.
 - **Kagerō:** LORE.
 
@@ -513,6 +540,9 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
 ## 10. Hazards and the environment · SETTLED
 - Hazards are level-dependent: lightning, debris, artillery, gusts, collapses, and more. **Be as creative as possible here.**
 - Every hazard can be parried; see 4.6.
+- **Added 2026-09-26:**
+  - **A sniper**, read by ear only: a bolt worked on the side it's coming from, then a 72 m/s round, sometimes two.
+  - **Burning shingles:** slow fireballs drifting after you.
 
 ---
 
@@ -547,6 +577,29 @@ The lore session is running in `LORE.md`: its constraints, the starting pitches,
 
 ## 14. Co-op
 
+### 14.A Arcade, rebuilt for co-op (2026-09-26) · `js/arcade.js`
+The user: "the arcade mode needs to be more extravagant, cuz that's kinda the only mode worth playing in CO OP."
+- **Every wave has a name and a twist**, in a ten-wave cycle (after wave 10, some twists come at random):
+  - **Swarm:** many quick swordsmen.
+  - **Crossfire:** gunners and casters.
+  - **Elites:** gold-rimmed enemies with more health, posture and score.
+  - **Storm:** lightning every 2.6 s, debris, gusts, collapses.
+  - **Frenzy:** enemies barely pause between attacks, and more come at once.
+  - **Blackout:** the lights stay out; read the glints.
+- **Every fifth wave is a boss**: the Duelist, the Dancer, the Wall (a brute), in turn, tougher each time round.
+  - **The entrance:** lightning where it lands, its name, a red colour frame, the lights out.
+  - **A health bar** across the top.
+  - A little company.
+- **Wave cards:** the name large, the twist and a line on what it means above, a ring across the whole roof, a taiko hit.
+- **Score, shared in co-op:**
+  - Kills (by toughness, elites ×3, a boss 1,500), parries, and wave bonuses.
+  - Everything is multiplied by the parry streak (+0.25 a tier, +0.25 together).
+  - The best score is kept.
+- **The tally** after each wave: kills, parries, time. **Untouched** (nobody hit) and **Swift** pay extra.
+- **Rewards:** everyone heals 35, and untouched pays 30 overflow.
+- **Scaling for two:** about 1.55× the enemies, 1.25× their health, more attack tokens, spawns in front of either hero.
+- **Measured:** waves 1–5 solo, each named and twisted, the tallies paying out, score 13,882 by wave 6. The wave-5 Duelist entered at 793 HP, scale 1.4, with its bar. In co-op the guest followed into Arcade, got the wave card, and killed a puppet (the score rose on both).
+
 ### 14.0 The first test, as built (2026-09-25) · `js/net.js`
 The user: "two MacBooks ... me and my wife want to play it together tonight ... local peer to peer". For the test: "the same player character on screen twice". Then: "can't the enemies just target the closest possible target? and why won't the effects translate?" So they do.
 - **The link:** WebRTC data channels, peer to peer, no server. The handshake is by hand: **Host** makes a code (about 770 characters), the partner pastes it and makes a reply, and the host pastes that back. On the same Wi-Fi the machines then talk directly; a public STUN server helps otherwise. It's in **F2**, or **Co-op** on the title screen. A badge shows the role and ping.
@@ -562,4 +615,33 @@ The user: "two MacBooks ... me and my wife want to play it together tonight ... 
   - Its swing at the guest was judged on the guest (14 damage) and "Hit" came back.
   - A gunner's bullet at the guest was a copy on the host and real on the guest.
   - The guest's whole Star arrived on the host as 4,340 effect calls, about 100 KB/s at peak.
-- **Not yet:** hazards (lightning, debris) only go for the host; each player's own screen effects stay theirs; story mode's room logic runs on both machines (the playground and arcade are the safe test).
+- **After the first night's play** (2026-09-26; the user: "insanely stable, more or less seamless", but "shockingly out of sync sometimes", one freeze that needed a reconnect, "too much friction in connecting", death "very confused", enemies hitting the guest that the guest couldn't see, and "the constant rain noise is too loud"). Pass 2:
+  - **Rooms, not codes:** both type the same short room name (one is suggested and remembered). The host presses Host, the partner presses Join or Enter. A free public matchmaker (PeerJS, loaded on demand) introduces the machines, then they talk directly. The manual codes remain under "No internet? Manual codes".
+  - **Out of sync:** the likely cause was the effects stream queueing ahead of positions during big moves. Now state and effects are dropped, not queued, when the link is backed up (over 16 KB and 64 KB). Snapshots carry sequence numbers, so a late, stale one is never applied over a newer one. Sparks are capped at 60 a frame.
+  - **The freeze:** the game loop asks for its next frame first and catches any error in a frame, so one bad frame can never stop the game again.
+  - **Invisible enemies:** a reset on the guest (a death, a station change) removed its puppets from the scene but kept them in the map, so the host's enemies went on attacking an unseen guest. Now resets clear the map and a missing puppet is remade. The guest's own station changes go to the host as a request, so the two worlds can't split.
+  - **Down, not out:** a co-op death leaves you down where you fell, with no restart and no death menu. Your partner stands beside you for 1.6 s and you're up with half your resolve. Alone, you're up beside them after 15 s. Both down: the host restarts the wave or station for both. A death no longer slows the shared world, and pausing no longer stops it (your hero just waits).
+  - **Mend** (hold **Q**, or LB): every 0.2 s, 1 Weight becomes 8 health. It goes to you, or to your partner if they're within 4 m and worse off. Beside a downed partner it revives them in about half a second. It plants your feet.
+  - **Overflow:** health mended past full becomes a gold layer, up to another full bar. It takes hits first and fades 1.5 a second. An untouched wave pays 30 of it to both.
+  - **Friendly fire** (a setting, on by default): basic attacks catch your partner at half damage. They can parry it, but a friendly parry is worth no Weight, so there's nothing to farm.
+  - **Seeing each other:** your partner's bar (with overflow) under yours. Over them, always, through walls: a pink diamond, their health and overflow, and the distance once past 14 m. Off screen, an arrow at the edge with the distance. Down, a pulsing marker and the revive ring filling.
+  - **Hazards find either of you:** lightning and debris pick either hero. A strike near the partner is judged on their machine, and debris over them is real there.
+  - **Rain and wind:** a new settings slider, default 30% of before; all the way down is off.
+- **Pass 3, a review for two people side by side** (2026-09-26; the user: "as polished as possible for the arcade and practice mode"; CHANGELOG has the full list):
+  - **One Connect button:** the first to press it hosts. A name field. It keeps trying until the room opens, and closes once connected.
+  - **Reconnecting on its own:** a lost guest rejoins, a reloaded partner replaces the stale link, and a 15 s watchdog catches a silent one. A version check warns about mismatched files.
+  - **Present or not:** a partner is "here" only in the same mode and not at the title. Absent partners are hidden, untargeted and immune to friendly fire.
+  - **The Playground is personal:** stations and restarts move only you. The guest's dojo calls go through the host, and a downed hero is up after 3 s.
+  - **Shots have IDs:** a copy follows its real shot (turned round or gone). Lightning and collapses are drawn on both machines, and artillery and gusts aim at either hero.
+  - **Fairness:** a blow that reaches the guest after they've moved clear on their own screen is a miss, and nobody can be hit mid-Counter.
+  - **Kind friendly fire:** health and a shove only (no streak, Weight or UNTOUCHED lost). It happens only when both have it on.
+  - **Two laptops' sound:** the partner's moves go through their own quieter bus (a setting, "Partner's sounds", 60%) that fades with distance.
+  - **IN STEP:** two parries within 0.45 s pay a Weight each (and Arcade points).
+  - **Waves:** a cleared wave revives the fallen, and the boss's fall shows on both machines.
+- **Not yet:** each player's own screen effects stay theirs; the night (story) is one player only, and greyed out while connected.
+- **After pass 3** (2026-09-26, from the design doc):
+  - **Time effects are solo-only:** in co-op a hit-stop holds only your hero and the enemies within 4 m, and slow motion and the gather's slowing are off.
+  - **Cover:** your Wall carries blows aimed at a partner within 3.5 m.
+  - **Merged Counters:** see 6.2.
+  - **The grapple** can take you to your partner.
+

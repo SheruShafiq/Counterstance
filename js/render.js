@@ -360,8 +360,12 @@ const Cam = {
   update(dt, look) {
     const P = Player;
     // input look (mouse / arrows / right stick)
-    if (look && !this.cine) {
-      this.yaw += look[0]; this.pitch = clamp(this.pitch - look[1], -0.85, 0.95); // far enough up to aim a grapple at a rooftop
+    const cine = Settings.get('cinematic') ? this.cine : null; // cinematic cameras can be switched off (GDD 2)
+    const HL = P.hardLock && P.hardLock.alive && !cine && P.state !== 'gather' && !Game.release ? P.hardLock : null;
+    if (look && !cine) {
+      if (HL) P.flickLock(look[0], dt); else this.yaw += look[0]; // locked: the camera frames you both, a flick moves the lock
+      if (P.state === 'gather' && P.gatherForm === 'star') P.yaw += look[0]; // cinematic cameras off: the Star's aim turns with the view
+      this.pitch = clamp(this.pitch - look[1], -0.85, 0.95); // far enough up to aim a grapple at a rooftop
       if (Math.abs(look[0]) + Math.abs(look[1]) > 0.0005) this.idleT = 0;
     } else if (look && P.state === 'gather' && P.gatherForm === 'star') P.yaw += look[0]; // the Star's aim: the mouse turns it
     this.idleT += dt;
@@ -386,18 +390,21 @@ const Cam = {
     this.rollV += (-200 * (this.roll - this.rollBias) - 16 * this.rollV) * dt; this.roll += this.rollV * dt;
     this.trauma = Math.max(0, this.trauma - dt * 1.5);
     const shakeK = Settings.get('shake');
-    this.dist = damp(this.dist, this.distTarget, 3, dt);
+    this.dist = damp(this.dist, this.distTarget * Settings.get('camDist'), 3, dt);
     // the Star's blade of light: the view widens and rises with it (the whole camera moves up; it never tilts)
     const sc = P.starCam && ((P.state === 'gather' && P.gatherForm === 'star') || (Game.release && (Game.release.form === 'star' || Game.release.form === 'kagura' || Game.release.form === 'thunder'))) ? P.starCam : null;
     this.fovX = damp(this.fovX, sc ? sc.fov : 0, sc && sc.fast ? 14 : 3, dt); this.lift = damp(this.lift, sc ? sc.lift : 0, 3, dt);
     const cam = R.camera;
-    if (this.cine) {
-      this.pos.lerp(this.cine.pos, 1 - Math.exp(-this.cine.k * dt));
-      this.look.lerp(this.cine.look, 1 - Math.exp(-this.cine.k * dt));
+    this.fovBase = Settings.get('fov');
+    if (HL) { const want = Math.atan2(P.x - HL.x, P.z - HL.z); this.yaw += wrapAngle(want - this.yaw) * (1 - Math.exp(-5 * dt)); } // behind you, facing it
+    if (cine) {
+      this.pos.lerp(cine.pos, 1 - Math.exp(-cine.k * dt));
+      this.look.lerp(cine.look, 1 - Math.exp(-cine.k * dt));
       this.fromCine = true;
     } else {
       if (this.fromCine) { this.fromCine = false; this.blendT = 0.7; this.blendPos = (this.blendPos || new V3()).copy(this.pos); } // glide home from a composed shot, never cut
       this.lookTarget.set(P.x, P.y + 1.35 + this.lift, P.z);
+      if (HL) { const k = Math.min(0.3, 4 / (Math.hypot(HL.x - P.x, HL.z - P.z) || 1)); this.lookTarget.x += (HL.x - P.x) * k; this.lookTarget.z += (HL.z - P.z) * k; } // a little toward it, so you're both in frame
       const kf = 10 + sp * 0.8, ky = 6 + fall * 0.5; // at speed the camera keeps up instead of trailing
       this.look.x = damp(this.look.x, this.lookTarget.x, kf, dt);
       this.look.y = damp(this.look.y, this.lookTarget.y, ky, dt);
@@ -416,10 +423,11 @@ const Cam = {
     cam.position.copy(this.pos).add(this.kick);
     cam.position.x += Noise.n1(t) * 0.35 * s; cam.position.y += Noise.n1(t + 50) * 0.3 * s; cam.position.z += Noise.n1(t + 90) * 0.35 * s;
     _v3.copy(this.look).add(this.kick);
-    if (!this.cine) _v3.addScaledVector(this.right(_v2), this.shoulder * (this.blendT > 0 ? 1 - this.blendT / 0.7 : 1));
+    if (!cine) _v3.addScaledVector(this.right(_v2), this.shoulder * (this.blendT > 0 ? 1 - this.blendT / 0.7 : 1));
     cam.lookAt(_v3);
     cam.rotateZ(this.roll + Noise.n1(t + 200) * 0.04 * s);
-    const fov = (this.fovBase + this.fovSpeed + this.fovX) * (1 - this.punch) + (this.cine ? this.cine.fovAdd || 0 : 0);
+    const fov = (this.fovBase + this.fovSpeed + this.fovX) * (1 - this.punch) + (cine ? cine.fovAdd || 0 : 0);
+    World.fadeOccluders(cam.position, this.look, dt);
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
   },
 };

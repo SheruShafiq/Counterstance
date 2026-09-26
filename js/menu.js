@@ -53,6 +53,14 @@ const Menu = {
     $('m-story').querySelector('.mi-k').textContent = cp > 0 ? 'New night' : 'Night One';
     $('m-story-s').textContent = `${NIGHT_ONE.name} — five rooms and a duel${done ? ' · answered' : ''}`;
     $('m-arcade-s').textContent = `Endless waves on one rooftop${Game.bestWave ? ` · best wave ${Game.bestWave}` : ''}`;
+    // co-op: the night isn't shared yet; the other two are, and join the partner where they are
+    const co = typeof Net !== 'undefined' && Net.connected;
+    $('m-story').disabled = co || !this.ready; $('m-continue').disabled = co || !this.ready;
+    if (co) {
+      $('m-story-s').textContent = 'One player only, for now';
+      $('m-arcade-s').textContent = Net.role === 'guest' ? 'Together · join your partner, or start a run' : 'Together · waves scale for two';
+    }
+    $('m-coop').querySelector('.mi-s').textContent = co ? `Connected${Partner.name ? ' with ' + titleCase(Partner.name) : ''} · F2` : 'Two computers, one room name (F2 any time)';
   },
 
   // ── overlays ───────────────────────────────────────────────────────────────
@@ -62,9 +70,10 @@ const Menu = {
     Input.ui = (code) => this.onUi(code);
     if (id === 'title') this.refreshTitle();
     if (id === 'pause') {
-      const story = Game.mode === 'story';
-      $('p-restart-k').textContent = story ? 'Restart from checkpoint' : `Restart wave ${Game.wave}`;
-      $('p-restart-s').textContent = story ? (Level.checkpoint > 0 ? `After ${titleCase(NIGHT_ONE.rooms[Level.checkpoint - 1].name)}` : 'The start of the night') : '';
+      const story = Game.mode === 'story', pg = Game.mode === 'playground', co = typeof Net !== 'undefined' && Net.connected;
+      $('p-restart-k').textContent = story ? 'Restart from checkpoint' : pg ? 'Restart the station' : `Restart wave ${Game.wave}`;
+      $('p-restart-s').textContent = story ? (Level.checkpoint > 0 ? `After ${titleCase(NIGHT_ONE.rooms[Level.checkpoint - 1].name)}` : 'The start of the night') : co && !pg ? 'For both of you' : '';
+      $('p-quit').querySelector('.mi-k').textContent = co ? 'Quit to title (still connected)' : 'Quit to title';
     }
     requestAnimationFrame(() => this.focusFirst());
   },
@@ -207,7 +216,12 @@ const Menu = {
     range('sens', 'sens', (v) => `×${v.toFixed(2)}`);
     range('vol', 'volume', (v) => `${Math.round(v * 100)}%`, (v) => Sound.setVolume(v));
     range('shake', 'shake', (v) => `${Math.round(v * 100)}%`);
-    check('inv', 'invertY'); check('one', 'oneHit');
+    range('rain', 'rain', (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`), (v) => { Settings.set('rain', v); Sound.setAmbience(v); });
+    range('fov', 'fov', (v) => `${Math.round(v)}°`);
+    range('camd', 'camDist', (v) => `×${v.toFixed(2)}`);
+    check('soft', 'softLock'); check('cine', 'cinematic');
+    range('pvol', 'partnerVol', (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`));
+    check('inv', 'invertY'); check('one', 'oneHit'); check('ff', 'friendlyFire'); check('dmg', 'dmgNumbers');
   },
 };
 function titleCase(s) { return s.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()); }

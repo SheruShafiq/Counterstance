@@ -23,7 +23,11 @@ Design: [docs/GDD.md](docs/GDD.md) (source of truth) and [docs/OVERVIEW.md](docs
 | Grapple (hold to aim, let go to fire) · walk toggle | R · Left Alt | LT |
 | Playground: stations · +10 Weight · movement readout | 1–9, 0 · G · F3 | |
 | Playground: the ending music (off → Vow → The End) | J | |
-| Co-op (host or join; the codes are pasted by hand) | F2 · or Co-op on the title | |
+| Co-op: both type the same room name and press Connect (the first to connect hosts). In the Playground, number keys take only you | F2 · or Co-op on the title | |
+| Hard lock: frames you and the enemy nearest the middle of the screen; a flick of the mouse or stick moves it; press again to let go | Middle mouse | R3 |
+| Finisher: attack beside an opened (posture-broken) enemy. A dash, jump or parry cancels it | Left click | X |
+| Grapple an enemy (a light one is yanked to you, a heavy one pulls you in) or your partner | R (aim at them) | LT |
+| Mend: Weight into health (yours, or your partner's within 4 m; beside a downed partner, a fast revive). Past full it becomes overflow | Q (hold) | LB |
 | The dojo (station 0): call a swordsman · brute · gunner · caster · dancer · duelist · clear | T · Y · U · I · O · P · H | |
 | Attack: a five-cut string (the fifth slams); hold from the start to charge (1 pass-through, 2 launcher, 3 beam, then press to blink behind them); hold mid-string for a quick launcher; after any launch press to follow them up, and in the air C drags them down; in the air two cuts then a plummet; right after a dash a dash-slash; out of a sprint a lunge | Left click | X |
 | Counter: Weight picks it (6 Release · 12 Flame Dance · 16 Thunderclap and Flash, +1 strike per spare Weight; charged to level 10, rapid-click to strike everyone ten times, then stick to aim and click to drop · 22 the Star); hold to charge it bigger, let go to unleash. The Star: the mouse or A/D turn its aim while you hold. The Flame Dance: after letting go, each attack press is one cut (the stick picks the enemy) | E | Y |

@@ -55,11 +55,11 @@ const Player = {
 
   init(x, z) {
     this.x = x; this.y = 0; this.z = z; this.vx = this.vy = this.vz = 0; this.yaw = Math.PI;
-    this.state = 'free'; this.stateT = 0; this.hp = this.maxHp;
+    this.state = 'free'; this.stateT = 0; this.hp = this.maxHp; this.over = 0;
     this.parryWin = 0; this.rust = 0; this.iframes = 0; this.dashIframes = 0; this.dodgeWin = 0; this.dodgeRewardT = 0; this.riposteTarget = null;
     this.onGround = true; this.resetMove();
     this.attack = null; this.combo = 0; this.gatherT = 0; this.gatherLevel = 0; this.releaseQueued = false;
-    this.hyperarmor = 0; this.visible = true; this.guarding = false; this.target = null;
+    this.hyperarmor = 0; this.visible = true; this.guarding = false; this.target = null; this.hardLock = null;
     this.anim = new Animator(); this.anim.setProc(procIdle, 0.001);
     if (!this.fig) {
       this.fig = new Figure(this.build, { rim: '#efe8d8', weapon: 'katana', accessories: ['headband'] });
@@ -75,6 +75,38 @@ const Player = {
   },
   parryActive() { return this.parryWin > 0; },
   heal(n) { if (this.state !== 'dead') this.hp = Math.min(this.maxHp, this.hp + n); },
+  // Overflow (the user, 2026-09-26): health mended past full isn't wasted; it becomes a gold layer
+  // on top (up to another full bar) that takes hits first and fades slowly.
+  over: 0,
+  gainOver(n) { if (this.state !== 'dead') this.over = Math.min(this.maxHp, this.over + n); },
+  gainHp(n) { if (this.state === 'dead') return; const room = this.maxHp - this.hp; if (n <= room) this.hp += n; else { this.hp = this.maxHp; this.gainOver(n - room); } },
+  // Mend: hold Q (LB). Every 0.2 s, 1 Weight becomes 8 health: yours, or your partner's if they're within
+  // 4 m and worse off than you; beside a downed partner it revives them in about half a second.
+  updateMend(dt) {
+    const want = Input.held('mend') && this.state === 'free' && this.onGround;
+    if (!want) { this.mendT = 0; this.mending = false; return; }
+    this.mending = true; this.vx = approach(this.vx, 0, 50 * dt); this.vz = approach(this.vz, 0, 50 * dt); // it plants your feet
+    const tgt = this.mendTarget(), J = this.J, dest = tgt === 'self' ? [this.x, this.y + 1.1, this.z] : [Partner.x, Partner.y + 1.1, Partner.z];
+    if (chance(dt * 40)) { const m = rand(0, 1), hx = lerp(J.haL.x, J.haR.x, m), hy = lerp(J.haL.y, J.haR.y, m), hz = lerp(J.haL.z, J.haR.z, m); FX.spark(hx, hy, hz, (dest[0] - hx) * 3 + rand(-1, 1), (dest[1] - hy) * 3 + rand(0, 2), (dest[2] - hz) * 3 + rand(-1, 1), { color: tgt === 'self' ? COL.gold : '#ff8fb0', life: 0.35, grav: 0, drag: 1, width: 0.03 }); }
+    this.mendT = (this.mendT || 0) + dt;
+    while (this.mendT >= 0.2) {
+      this.mendT -= 0.2;
+      if (Combat.debt <= 0) { if (!this.mendDryAt || this.time - this.mendDryAt > 1.5) { this.mendDryAt = this.time; HUD.notEnough(); Sound.rust(); } break; }
+      Combat.debt -= 1; this.mendN = (this.mendN || 0) + 1;
+      if (tgt === 'revive') { Net.send('ev', { t: 'mendRev', amt: 0.6 }); FX.ring(Partner.x, Partner.y + 0.05, Partner.z, 0.3, 1.8, { color: '#ff8fb0', life: 0.3, thick: 0.06, ground: true }); }
+      else if (tgt === 'partner') { Net.send('ev', { t: 'heal', n: 8 }); FX.ring(Partner.x, Partner.y + 1, Partner.z, 0.2, 1.2, { color: '#ff8fb0', life: 0.25, thick: 0.04 }); }
+      else { this.gainHp(8); FX.ring(this.x, this.y + 1, this.z, 0.2, 1.2, { color: this.hp >= this.maxHp ? COL.gold : '#fff3c8', life: 0.25, thick: 0.04 }); }
+      Sound.mendTick(this.mendN, tgt !== 'self');
+    }
+  },
+  mendTarget() {
+    if (!Net.connected || !Partner.here) return 'self';
+    const d = Math.hypot(Partner.x - this.x, Partner.z - this.z);
+    if (d > 4) return 'self';
+    if (Partner.state === 'dead') return 'revive';
+    const pf = (Partner.net.hp ?? 100) / (Partner.net.mhp || 100), mf = this.hp / this.maxHp;
+    return pf < mf || (mf >= 1 && pf < 1) ? 'partner' : 'self';
+  },
   get chestY() { return this.y + 1.25; },
   hurtH() { return this.state === 'slide' ? 0.9 : this.state === 'iaiCharge' || this.state === 'heroLand' ? 1.3 : this.h; },
 
@@ -105,6 +137,7 @@ const Player = {
     const mv = this.worldMove(st);
     const canAct = this.state === 'free';
     this.guarding = Input.held('parry') && this.parryWin <= 0 && canAct;
+    this.updateLock(dt);
     this.pickTarget(mv);
 
     if (Input.take('release', 0.1)) {
@@ -125,7 +158,9 @@ const Player = {
       this.attackDownAt = this.time;
       const atCancel = this.state === 'attack' && this.attack && this.attack.t >= this.attack.def.cancel;
       const ft = this.followTarget, bf = this.beamFollow;
-      if (bf && bf.e.alive && ['free', 'attack', 'iai'].includes(this.state)) this.startBlink(bf.e); // the beam found them: behind them before they know
+      const fin = ['free', 'attack', 'dash'].includes(this.state) && this.onGround ? this.finishTarget() : null;
+      if (fin) this.startFinisher(fin); // an opened enemy in reach: the finisher (GDD 3.5)
+      else if (bf && bf.e.alive && ['free', 'attack', 'iai'].includes(this.state)) this.startBlink(bf.e); // the beam found them: behind them before they know
       else if (this.followT > 0 && ft && ft.alive && !ft.onGround && ['free', 'attack'].includes(this.state)) this.startFollow(ft); // after whoever went up
       else if (this.state === 'slide') this.startAttack('slideCut', mv);
       else if (this.state === 'wallrun' || this.state === 'climb' || this.state === 'grapple') { this.leaveMoveState(); this.startAttack('air', mv); }
@@ -141,6 +176,7 @@ const Player = {
     switch (this.state) {
       case 'follow': this.stateFollow(dt); break;
       case 'blink': this.stateBlink(dt); break;
+      case 'finisher': this.stateFinisher(dt); break;
       case 'dragSlam': this.stateDragSlam(dt); break;
       case 'free': this.stateFree(dt, mv); break;
       case 'attack': this.stateAttack(dt, mv); break;
@@ -161,6 +197,8 @@ const Player = {
     }
     this.moveAfter(dt);
     this.updateBeams(dt);
+    this.updateMend(dt);
+    if (this.over > 0) this.over = Math.max(0, this.over - 1.5 * dt); // overflow fades, slowly
     // holding: from the start of a string, the charge; held on a later cut of the string, a quick launcher (GDD 3.1)
     if (this.attackHeld && this.onGround && this.attackDownAt >= 0) {
       const midString = this.state === 'attack' && this.attack && GROUND_STRING.includes(this.attack.key) && this.attack.key !== 's1';
@@ -177,6 +215,8 @@ const Player = {
   },
   // soft lock: the enemy in the direction you're pushing (or looking), never a random one
   pickTarget(mv) {
+    if (this.hardLock && this.hardLock.alive) { this.target = this.hardLock; return; } // the hard lock decides
+    if (!Settings.get('softLock')) { this.target = null; return; } // soft lock off (GDD 1.12): your cuts go where you face
     let dx = mv[0], dz = mv[1];
     if (Math.hypot(dx, dz) < 0.2) { const f = Cam.forward(_v1); dx = f.x; dz = f.z; }
     const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
@@ -193,6 +233,45 @@ const Player = {
     this.target = best;
   },
   faceTo(x, z) { this.yaw = Math.atan2(x - this.x, z - this.z); },
+  // The hard lock (GDD 1.12, 2): its own key (middle mouse · R3). It takes the enemy nearest the middle
+  // of the screen; the camera frames you both (your choice, so it may turn) and your cuts go to it. A flick
+  // of the mouse or the stick moves it to the next enemy on that side; press again to let go. When it
+  // falls, the lock moves to the nearest other, so a fight flows on.
+  hardLock: null, lockFlick: 0, lockCD: 0,
+  updateLock(dt) {
+    this.lockCD = Math.max(0, this.lockCD - dt);
+    if (Input.take('lock', 0.1)) {
+      if (this.hardLock) { this.hardLock = null; Sound.ui(); }
+      else {
+        const f = Cam.forward(_v1); let best = null, bs = 1e8;
+        for (const e of Enemies.list) {
+          if (!e.alive || e.state === 'spawn') continue;
+          const dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz); if (d > 30) continue;
+          const s = (1 - (dx * f.x + dz * f.z) / (d || 1)) * 12 + d * 0.25; if (s < bs) { bs = s; best = e; }
+        }
+        if (best) { this.hardLock = best; this.target = best; this.lockFlick = 0; Sound.ui(); } else HUD.notes.push({ text: 'NOTHING TO LOCK ON TO', t: 0, color: '#aaa' });
+      }
+    }
+    const L = this.hardLock;
+    if (L && (!L.alive || Math.hypot(L.x - this.x, L.z - this.z) > 40)) { // it fell, or got away: the nearest other
+      let best = null, bd = 20;
+      for (const e of Enemies.list) { if (!e.alive || e === L || e.state === 'spawn') continue; const d = Math.hypot(e.x - this.x, e.z - this.z); if (d < bd) { bd = d; best = e; } }
+      this.hardLock = best; if (best) this.target = best;
+    }
+  },
+  flickLock(look, dt) { // from the camera: sideways look input moves the lock instead of the view
+    this.lockFlick = this.lockFlick * Math.exp(-6 * dt) + look;
+    if (Math.abs(this.lockFlick) < 0.2 || this.lockCD > 0) return;
+    const dir = -Math.sign(this.lockFlick); this.lockFlick = 0; this.lockCD = 0.35; // mouse right turns right
+    const L = this.hardLock, r = Cam.right(_v2); let best = null, bs = 1e9;
+    for (const e of Enemies.list) {
+      if (!e.alive || e === L || e.state === 'spawn') continue;
+      const side = ((e.x - L.x) * r.x + (e.z - L.z) * r.z) * dir, d = Math.hypot(e.x - this.x, e.z - this.z);
+      if (side <= 0.3 || d > 30) continue;
+      const s = side + d * 0.3; if (s < bs) { bs = s; best = e; }
+    }
+    if (best) { this.hardLock = best; this.target = best; Sound.ui(); }
+  },
 
   // Movement (physics, jumps, vault, climb, wall-run, dash, rush, slide, grapple,
   // dive) lives in movement.js.
@@ -280,6 +359,12 @@ const Player = {
         if (def.follow && e.alive && !this.followT) { this.followTarget = e; this.followT = 0.7; e.vx *= 0.2; e.vz *= 0.2; FX.text(e.x, e.y + 2.4, e.z, `${Input.label('attack')} · FOLLOW`, { size: 13, color: '#e8e0d8', life: 0.6, pop: 1.1 }); }
         this.onHitEnemy(e, def.power, def, at);
       }
+    }
+    // friendly fire (co-op, GDD 14): basic attacks can catch your partner, at half damage; they can parry it
+    if (Net.ffOn() && Partner.here && Partner.state !== 'dead' && Partner.state !== 'release' && !at.hits.has(Partner) && this.inSector({ x: Partner.x, y: Partner.y, z: Partner.z, r: 0.35, h: 1.8 }, def.range, def.half)) {
+      at.hits.add(Partner);
+      Net.send('ev', { t: 'ff', dmg: Math.round(def.dmg * 0.5), w: def.power >= 2 ? 'heavy' : def.power >= 1.3 ? 'medium' : 'light', fx: r3(this.x), fz: r3(this.z) });
+      FX.clash(Partner.x, Partner.y + 1.2, Partner.z, 0.8, '#ff8fb0'); Time.freeze(0.03);
     }
     Threats.cutInSector(this, def.range, def.half);
   },
@@ -470,6 +555,51 @@ const Player = {
     }
   },
   // The blink: behind them faster than they can turn (it isn't a teleport, just nearly). Low on health, a finisher; otherwise up they go.
+  // ── finishers (GDD 3.5) ──
+  // An opened (posture-broken) enemy in reach: attack finishes it. Three beats: to half, to 1 HP, then the
+  // kill. It never locks you in: a dash, a jump, a parry or a hit ends it at once, and whatever beats
+  // landed stay landed (so a cancel at the last moment leaves them at 1 HP). Bosses take a chunk instead.
+  isOpen(e) { return e && e.alive && (e.remote ? e.netBroken : e.state === 'broken'); },
+  finishTarget() {
+    const cands = [this.target, ...Enemies.list];
+    for (const e of cands) {
+      if (!this.isOpen(e)) continue;
+      const dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz);
+      if (d > 3.6 || Math.abs(e.y - this.y) > 1.5) continue;
+      if (e !== this.target && d > 1.2 && (dx * Math.sin(this.yaw) + dz * Math.cos(this.yaw)) / d < 0.2) continue;
+      return e;
+    }
+    return null;
+  },
+  startFinisher(e) {
+    this.state = 'finisher'; this.stateT = 0; this.attack = null; this.stopSprint();
+    let dx = this.x - e.x, dz = this.z - e.z; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+    this.fin = { e, from: [this.x, this.z], to: [e.x + dx * 1.25 * e.scale, e.z + dz * 1.25 * e.scale], beat: 0 };
+    this.faceTo(e.x, e.z); Sound.dashTear(); FX.ghost(this, '#fff3c8', 0.45, 0.3);
+    FX.text(e.x, e.y + e.h + 0.6, e.z, 'FINISH', { size: 15, color: COL.gold, life: 0.6, pop: 1.3 });
+  },
+  stateFinisher(dt) {
+    const f = this.fin, e = f.e, u = Math.min(1, this.stateT / 0.07);
+    if (this.parryWin > 0 || Input.peek('jump', 0.05)) { this.state = 'free'; this.fin = null; return; } // cancelled: what landed stays
+    this.x = lerp(f.from[0], f.to[0], u); this.z = lerp(f.from[1], f.to[1], u); this.vx = this.vz = 0; this.move(0);
+    if (!e.alive && f.beat < 3) { this.state = 'free'; this.fin = null; return; }
+    this.faceTo(e.x, e.z);
+    const BEATS = [0.1, 0.32, 0.58], boss = !!(e.opts && e.opts.boss) || !!e.cfg.boss;
+    while (f.beat < 3 && this.stateT >= BEATS[f.beat]) {
+      const i = f.beat++, last = i === 2, mult = this.isOpen(e) ? 2 : 1; // an opened enemy takes double: the numbers are halved to land where they should
+      const want = boss ? e.maxHp * (last ? 0.12 : 0.06) : last ? e.hp + 5 : Math.max(0, e.hp - (i === 0 ? e.maxHp * 0.5 : 1));
+      this.anim.play(i === 0 ? A.slash1 : i === 1 ? A.slash2 : A.slash3, last ? 1.25 : 1.6);
+      const c = e.center, dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), s = last ? 1.9 : 1.3, up = i === 1 ? 1 : -1;
+      FX.slashLine(c[0] - dz * s, c[1] - up * 0.7, c[2] + dx * s, c[0] + dz * s, c[1] + up * 0.7, c[2] - dx * s, { color: '#fff', width: last ? 0.1 : 0.06, life: last ? 0.45 : 0.22 });
+      FX.burst(c[0], c[1], c[2], last ? 30 : 12, { speed: [3, last ? 14 : 8], colors: ['#fff', COL.gold, e.cfg.rim], life: [0.1, 0.4] });
+      Sound.cut(i === 2 ? 4 : i, last ? 2.2 : 1.3); Cam.kickDir(dx, 0, dz, last ? 0.9 : 0.4); Cam.addTrauma(last ? 0.5 : 0.18);
+      Time.freeze(last ? 0.12 : 0.05);
+      if (last) { FX.impactFrame(c[0], c[1], c[2], { dur: 0.14, mode: 'parry', color: COL.gold }); FX.zoomBlur(c[0], c[1], c[2], 0.6); Sound.delayedCut(1); }
+      if (want > 0) e.takeHit({ dmg: want / mult, dir: [dx, dz], power: last ? 3 : 0.4, kind: 'finisher', launch: last ? 6 : 0 });
+      if (last && !boss) FX.text(c[0], c[1] + 1.6, c[2], 'FINISHED', { size: 26, color: COL.gold, life: 1.2, pop: 2 });
+    }
+    if (this.stateT > 0.95) { this.state = 'free'; this.fin = null; }
+  },
   startBlink(e) {
     this.beamFollow = null; this.state = 'blink'; this.stateT = 0; this.attack = null;
     let dx = e.x - this.x, dz = e.z - this.z; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
@@ -629,8 +759,11 @@ const Player = {
   },
   takeHit(s) {
     if (this.state === 'gather') this.breakGather();
-    this.hp -= Settings.get('oneHit') ? this.hp : s.dmg;
-    Combat.breakStreak();
+    if (!s.friendly) Arcade.onHurt(); // a partner's stray cut stings (health, a shove) but costs no streak, no Weight, no UNTOUCHED
+    let dmg = Settings.get('oneHit') && !s.friendly ? this.hp + this.over : s.dmg;
+    if (this.over > 0) { const a = Math.min(this.over, dmg); this.over -= a; dmg -= a; FX.burst(this.x, this.y + 1.2, this.z, 10, { speed: [2, 6], colors: [COL.gold, '#fff'], life: [0.1, 0.3] }); } // the overflow takes it first
+    this.hp -= dmg;
+    if (!s.friendly) Combat.breakStreak();
     if (this.hyperarmor > 0) { FX.glow(this.x, this.y + 1, this.z, 0.8, COL.red, 0.2); if (this.hp <= 0) this.die(); return; }
     this.iframes = 0.35;
     const dx = this.x - s.fx, dz = this.z - s.fz, L = Math.hypot(dx, dz) || 1;
@@ -646,7 +779,7 @@ const Player = {
     this.hp = 0; this.state = 'dead'; this.stateT = 0;
     this.anim.play(A.death, 1);
     Sound.gatherStop(true); Sound.death();
-    Time.slowmo(0.2, 0.6, 1);
+    if (!Net.connected) Time.slowmo(0.2, 0.6, 1); // co-op: your death doesn't slow your partner's world
     FX.screenFlash(0.4, '#ff2040');
     Cam.punchZoom(0.08);
     Game.onPlayerDeath();
