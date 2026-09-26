@@ -25,6 +25,7 @@ const Menu = {
     on('p-resume', () => Game.resume());
     on('p-restart', () => Game.retry());
     on('p-options', () => this.options('controls'));
+    on('p-coop', () => CoopUI.open());
     on('p-quit', () => Game.toTitle());
     on('d-retry', () => Game.retry());
     on('d-top', () => (Game.mode === 'arcade' ? Game.toTitle() : Game.mode === 'story' ? Game.toTitle() : Game.start(1)));
@@ -45,6 +46,7 @@ const Menu = {
   },
   setReady() {
     this.ready = true;
+    if (Net.invited) setTimeout(() => { this.unsplash(); CoopUI.open(); Net.connectRoom(Net.invited).catch((e) => { Net.status = e.message; CoopUI.refresh(); }); CoopUI.refresh(); }, 300); // arrived by an invite link: straight in
     for (const b of document.querySelectorAll('#title .mi')) b.disabled = false;
     this.refreshTitle();
     if (this.cur === 'title') this.focusFirst();

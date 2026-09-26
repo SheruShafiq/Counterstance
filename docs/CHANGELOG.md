@@ -2,6 +2,23 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-09-26 · Co-op on two iPhones: joining fixed
+
+- **Asked:** "I tried co-op with my wife on both our iPhones but she couldn't join for some reason."
+- **Likely causes, and what changed:**
+  - **A different room on each phone.** A fresh device suggested a *random* room name (the Macs had saved the same one), so pressing Connect on each opened two rooms, and each phone sat waiting. Every new device now suggests the same room, **LOVETOWN**, so both press Connect and they're together.
+  - **The iPhone's Go key did nothing.** It sends the Enter key with no key code, which the room box ignored. It now connects.
+  - **Autocorrect** could change the room name; it's off now (capitals on, no correction).
+  - **Switching apps pauses the page on iOS.** Texting the room name from the host's phone dropped its room at the matchmaker. Coming back now reopens it at once, and a waiting guest knocks again straight away. The host is told to keep the screen open.
+  - **Mobile data:** two phones on cellular usually can't reach each other directly. The connection now also offers public relays (PeerJS's TURN), plus more ways to find each other (Google and Cloudflare STUN). On the same Wi-Fi it's still direct.
+- **Easier:**
+  - An **Invite** button shares a link (the iPhone share sheet, e.g. Messages). Opening it fills in the room and connects on its own.
+  - Co-op is in the pause menu too (a phone has no F2).
+  - The panel is compact on a phone on its side.
+- **Clearer errors:**
+  - After 12 s the guest is told either "room X isn't answering: is the host's game open and in front?", or "found the room, but the two devices can't reach each other: same Wi-Fi, or a hotspot".
+- **Checked:** two tabs. A fresh device showed LOVETOWN; Enter (sent the iPhone's way) opened the room; the invite link joined it by itself, over the new relay-enabled settings. **Not tried on iPhones.**
+
 ## 2026-09-26 · Phones: touch controls, full screen, an installable app, assists
 
 - **Asked:**

@@ -200,6 +200,12 @@ const Net = {
     await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'; sc.onload = res; sc.onerror = () => { sc.remove(); rej(new Error("Couldn't reach the matchmaker (no internet?). Try again, or use the manual codes below.")); }; document.head.appendChild(sc); });
   },
   roomId(room) { return 'counterstance-' + room.toLowerCase().replace(/[^a-z0-9]/g, ''); },
+  // Phones on mobile data usually can't reach each other directly: public relays carry it then (the user,
+  // 2026-09-26: two iPhones, "she couldn't join"). On the same Wi-Fi they still talk directly.
+  PEER_OPTS: { debug: 0, config: { iceServers: [
+    { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
+    { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' },
+  ] } },
   adapt(conn) { return { conn, label: conn.label, send: (x) => conn.send(x), get readyState() { return conn.open ? 'open' : 'connecting'; }, get bufferedAmount() { return conn.dataChannel ? conn.dataChannel.bufferedAmount : 0; } }; },
   attachConn(conn) {
     const cur = this[conn.label];
@@ -232,30 +238,38 @@ const Net = {
     if (!room) throw new Error('Give the room a name first.');
     this.close(); await this.loadPeerJS(); this.role = 'host'; this.room = room;
     this.status = 'Opening the room…'; CoopUI.refresh();
-    const peer = new Peer(this.roomId(room), { debug: 0 }); this.peer = peer;
+    const peer = new Peer(this.roomId(room), this.PEER_OPTS); this.peer = peer;
     try { await this.peerOpen(peer); } catch (e) { if (this.peer === peer) { try { peer.destroy(); } catch (x) { /* gone */ } this.peer = null; this.role = null; } throw e; }
     peer.on('connection', (conn) => { if (this.peer === peer) this.attachConn(conn); });
     peer.on('disconnected', () => setTimeout(() => { if (this.peer === peer && !peer.destroyed) try { peer.reconnect(); } catch (e) { /* next time */ } }, 1500)); // lost the matchmaker (not the partner): keep the room's name
-    this.status = `Room ${room} is open. Waiting for your partner…`;
+    this.status = `Room ${room} is open. Your partner presses Connect with the same name, or opens your invite link. Keep this screen open.`;
   },
   async joinRoom(room) {
     if (!room) throw new Error("Type the host's room name.");
     this.close(); await this.loadPeerJS(); this.role = 'guest'; this.room = room;
     this.status = 'Finding the room…'; CoopUI.refresh();
-    const peer = new Peer({ debug: 0 }); this.peer = peer;
+    const peer = new Peer(this.PEER_OPTS); this.peer = peer;
     await this.peerOpen(peer);
     peer.on('error', (e) => { // the room isn't there (yet): keep trying until it is
       if (this.peer !== peer || this.connected) return;
       this.status = e && e.type === 'peer-unavailable' ? `Waiting for room ${room} to open…` : "Couldn't reach the room. Trying again…";
       CoopUI.refresh(); this.scheduleRejoin(2500);
     });
-    for (const [label, reliable] of [['ev', true], ['st', false], ['fx', false]]) this.attachConn(peer.connect(this.roomId(room), { label, reliable, serialization: 'raw' }));
-    this.status = 'Connecting…';
+    const conns = [['ev', true], ['st', false], ['fx', false]].map(([label, reliable]) => peer.connect(this.roomId(room), { label, reliable, serialization: 'raw' }));
+    for (const c of conns) this.attachConn(c);
+    this.status = `Knocking on room ${room}…`;
     clearTimeout(this.joinTO);
-    this.joinTO = setTimeout(() => { if (this.peer === peer && !this.connected) { this.status = "The room isn't answering. Trying again…"; CoopUI.refresh(); this.scheduleRejoin(500); } }, 9000);
+    this.joinTO = setTimeout(() => {
+      if (this.peer !== peer || this.connected) return;
+      const pc = conns[0].peerConnection, ice = pc && pc.iceConnectionState;
+      this.status = !pc || ice === 'new' ? `Room ${room} isn't answering. Is the host's game open and in front? Trying again…`
+        : `Found room ${room}, but the two devices can't reach each other. Put both on the same Wi-Fi (or one on the other's hotspot). Trying again…`;
+      CoopUI.refresh(); this.scheduleRejoin(500);
+    }, 12000);
   },
   // The one button: host the room if it's free, join it if someone's there first.
   async connectRoom(room) {
+    if (!room) throw new Error('Give the room a name first.');
     this.autoRoom = true;
     try { await this.hostRoom(room); }
     catch (e) { if (e.code !== 'unavailable-id') throw e; await this.joinRoom(room); }
@@ -764,6 +778,15 @@ const Net = {
     // the world's own ambience (embers round the camera, rain) is made on each machine: keep it local
     const wu = World.update; World.update = function (...a) { Net.muted++; try { return wu.apply(World, a); } finally { Net.muted--; } };
     setInterval(() => this.watch(), 1000); // the ping and the watchdog: timers still run when the tab is in the background
+    document.addEventListener('visibilitychange', () => { // a phone that switched apps comes back: reopen the room, or knock again
+      if (document.hidden) return;
+      const p = this.peer;
+      if (p && p.disconnected && !p.destroyed) try { p.reconnect(); } catch (e) { /* next time */ }
+      if (this.role === 'guest' && this.room && !this.connected) { clearTimeout(this.rejoinT); this.rejoinT = null; this.scheduleRejoin(300); }
+    });
+    // an invite link (?room=NAME): the room's filled in and it connects on its own
+    const invited = new URLSearchParams(location.search).get('room');
+    if (invited) { const r = invited.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16); try { localStorage.setItem('coop_room', r); } catch (e) { /* fine */ } this.invited = r; }
     window.addEventListener('keydown', (e) => { if (e.code === 'F2') { e.preventDefault(); CoopUI.toggle(); } });
   },
 };
@@ -797,16 +820,17 @@ const CoopUI = {
       #coop .how { margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(244,239,228,0.12); color: rgba(244,239,228,0.6); font-size: 12px; }
       #coop .how b { color: #ff8fb0; font-weight: 600; }
       #co-badge { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); font: 600 11px/1 var(--mono, monospace); letter-spacing: 0.14em; color: #ff8fb0; background: rgba(7,6,10,0.55); padding: 6px 10px; z-index: 40; pointer-events: none; }
-      #co-badge[hidden] { display: none; }`;
+      #co-badge[hidden] { display: none; }
+      @media (max-height: 520px) { #coop .box { padding: 14px; } #coop .how, #coop #co-manual, #coop > .box > p { display: none; } #coop .row { margin: 8px 0; } #coop input.field { font-size: 17px; padding: 8px 10px; } }`;
     document.head.appendChild(st);
     const el = document.createElement('div'); el.id = 'coop'; el.hidden = true;
     el.innerHTML = `
       <div class="box" role="dialog" aria-labelledby="co-h">
         <h2 id="co-h">Co-op <b>· two machines</b></h2>
         <p>Type the same room name on both machines and press Connect on each. Whoever connects first hosts: the host's world is the one you both play in.</p>
-        <div class="row"><label class="lab" for="co-room">Room</label><input id="co-room" class="field" maxlength="16" spellcheck="false" autocomplete="off"></div>
-        <div class="row"><label class="lab" for="co-name">You</label><input id="co-name" class="field name" maxlength="14" spellcheck="false" autocomplete="off" placeholder="Your name (optional)"></div>
-        <div class="row"><button id="co-connect-room" type="button">Connect</button><button id="co-leave" type="button" class="alt" hidden>Disconnect</button>
+        <div class="row"><label class="lab" for="co-room">Room</label><input id="co-room" class="field" maxlength="16" spellcheck="false" autocomplete="off" autocapitalize="characters" autocorrect="off" enterkeyhint="go"></div>
+        <div class="row"><label class="lab" for="co-name">You</label><input id="co-name" class="field name" maxlength="14" spellcheck="false" autocomplete="off" autocorrect="off" enterkeyhint="done" placeholder="Your name (optional)"></div>
+        <div class="row"><button id="co-connect-room" type="button">Connect</button><button id="co-invite" type="button" class="alt">Invite</button><button id="co-leave" type="button" class="alt" hidden>Disconnect</button>
           <span style="flex:1"></span><button id="co-hostroom" type="button" class="alt small" title="Open the room yourself">Host</button><button id="co-joinroom" type="button" class="alt small" title="Join a room that's already open">Join</button></div>
         <div class="status" id="co-status" aria-live="polite"></div>
         <div class="row"><label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" id="co-ff"> Friendly fire <span id="co-ff-s" style="color:rgba(244,239,228,0.5);font-size:12px"></span></label></div>
@@ -828,9 +852,8 @@ const CoopUI = {
     const $ = (id) => el.querySelector('#' + id), show = (id, on) => { $(id).hidden = !on; };
     const run = async (fn) => { try { await fn(); } catch (err) { Net.status = err.message || String(err); } this.refresh(); };
     const copy = async (ta) => { ta.select(); try { await navigator.clipboard.writeText(ta.value); Net.status = 'Copied.'; } catch (e) { try { document.execCommand('copy'); Net.status = 'Copied.'; } catch (e2) { Net.status = 'Select the code and copy it by hand.'; } } this.refresh(); };
-    const WORDS = ['KAZE', 'MOON', 'RAIN', 'NEON', 'ASH', 'VEE', 'CLYDE', 'LOVE', 'TIDE', 'HAZE', 'EMBER', 'PLUTO'];
     let saved = null; try { saved = localStorage.getItem('coop_room'); } catch (e) { /* no storage */ }
-    $('co-room').value = saved || `${WORDS[randi(0, WORDS.length - 1)]}${randi(10, 99)}`;
+    $('co-room').value = saved || 'LOVETOWN'; // the same on every new device: both press Connect and you're together (a random suggestion put two phones in two rooms)
     $('co-name').value = this.myName();
     $('co-name').addEventListener('input', () => { try { localStorage.setItem('coop_name', $('co-name').value.trim()); } catch (e) { /* fine */ } if (Net.connected) Net.send('ev', { t: 'hi', v: NET_PROTO, name: this.myName() }); });
     const room = () => { const v = $('co-room').value.trim().toUpperCase(); try { localStorage.setItem('coop_room', v); } catch (e) { /* fine */ } return v; };
@@ -838,7 +861,15 @@ const CoopUI = {
     $('co-connect-room').onclick = () => go('auto');
     $('co-hostroom').onclick = () => go('host');
     $('co-joinroom').onclick = () => go('join');
-    $('co-room').addEventListener('keydown', (e) => { if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); go('auto'); } });
+    $('co-room').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); $('co-room').blur(); go('auto'); } }); // (an iPhone's Go key has no code, only the key)
+    $('co-invite').onclick = async () => { // a link that fills in the room and connects: send it by Messages
+      const r = room(); if (!r) return;
+      const url = `${location.origin}${location.pathname}?room=${encodeURIComponent(r)}`;
+      try { if (navigator.share) { await navigator.share({ title: 'Counterstance', text: `Play with me: room ${r}`, url }); Net.status = 'Invite sent. Press Connect here too.'; } else { await navigator.clipboard.writeText(url); Net.status = 'Invite link copied. Send it, then press Connect here.'; } }
+      catch (e) { Net.status = `Send them this: ${url}`; }
+      this.refresh();
+    };
+    if (Net.invited) { $('co-room').value = Net.invited; }
     $('co-host').onclick = () => run(async () => { show('co-j1', false); show('co-j2', false); show('co-h1', true); $('co-offer').value = ''; $('co-offer').value = await Net.host(); });
     $('co-join').onclick = () => { Net.leave(true); show('co-h1', false); show('co-j2', false); show('co-j1', true); Net.status = 'Paste the code the host sent you.'; this.refresh(); $('co-offer-in').focus(); };
     $('co-reply').onclick = () => run(async () => { $('co-answer').value = await Net.join($('co-offer-in').value); show('co-j2', true); });
