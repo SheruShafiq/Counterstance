@@ -166,6 +166,24 @@ NieR-style: a variable-height jump, then a flip double jump, keeping horizontal 
 - **No cap on fall speed.** A long fall keeps getting faster.
 - Wind noise rises with speed, and nothing happens visually until you **dive**.
 - The reference is Tanjiro's fall onto the demon in Demon Slayer: the wind gets louder and louder, then his surroundings and feet ignite from the speed.
+- **Big air** (2026-09-26, the user: "going up in the sky doesn't feel as high or impactful as it needs to ... should feel so weighty and heavy in Gs, same with diving, I am dropping to ground too fast ... prolong it, use animation, timing and imaging tricks"):
+  - **A stretched clock:** a big flight's vertical (higher than about 8 m and faster than about 14 m/s) runs slower than its speed: down to 0.45× falling and 0.6× climbing, fully so past about 50 m.
+    - The speed itself (the damage, the heat, the wave, the km/h) is the real one, and the height reached is unchanged.
+    - Near the ground the clock is back to real, so the last metres rush up and the landing hits as hard as before.
+    - Measured, from the 250 m pad: 6.1 s up (was 4.1), a 4.75 s dive (was 2.4), 746 km/h at impact as before. A 120 m dive takes 3.0 s (was 1.7); 30 m is almost unchanged (0.88 s).
+  - **Everything that reads as speed runs at the full speed:**
+    - fine threads of air rushing past at your true speed;
+    - faint radial lines out of where you're headed, and a little zoom blur;
+    - afterimages strung along the line, and the body drawn out;
+    - a wider view, and a camera that lags a launch so you tear away from it (about a metre at most, never losing you);
+    - a constant rumble.
+  - **The G on a hard climb:** tunnel vision (the vignette closes and the edges grey) and a sub pressing down with a roar climbing under it.
+  - **The distance, counted:**
+    - a cloud deck every 40 m, punched through with a burst of mist, a ring and a whoosh;
+    - an altimeter tape on the right edge with the height scrolling past and the km/h.
+  - **The barrier:** past 216 km/h, a vapour cone snaps round you with a whip-crack boom, once each way.
+  - **The top:** the world goes quiet for a breath (muffled, one high note of air), weightless, then the fall.
+  - **The pads:** a big one leaves like a shell out of a gun. You're pressed flat, the roof cracks, and there's a shockwave, an ink frame and a boom, all scaled to the height.
 
 ### 1.6 The dive and the superhero landing · SETTLED
 - **The dive:** in the air, press the landing button. The pose changes from falling to a landing pose, sword held point-down, ready to bury in the ground. The dive speeds you up further.

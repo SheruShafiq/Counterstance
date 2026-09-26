@@ -2,6 +2,23 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-09-26 · Big air: climbs with G, dives that last
+
+- **Asked:** "Going up in the sky doesn't feel as high or impactful as it needs to, a flight going up ... should feel so weighty and heavy in Gs, same with diving, I am dropping to ground too fast ... I want to prolong it, use animation, timing and imaging tricks to make it look like you are going up with much more speed and coming down with immense speed, while conveying the distance ... without it necessarily feeling too slow or detached."
+- **Built** (GDD 1.5, Big air):
+  - **A stretched vertical clock** for big flights, down to 0.45× falling and 0.6× climbing. The heights, speeds and damage are unchanged, and it's real speed again near the ground.
+  - **Cues at the full speed:** threads of rushing air, faint radial lines and a little blur, afterimages, a wider view, a camera that lags the launch, a rumble.
+  - **The G:** tunnel vision and a sub roar.
+  - **The distance:** cloud decks every 40 m and an altimeter with km/h.
+  - **Beats:** a vapour-cone boom past 216 km/h, and a hush at the top.
+  - **Pads scale their launch** to the height (cracks, a shockwave, an ink frame, a boom, a press-down).
+  - New sounds: `lift`, `sonicBoom`, `cloudPass`, `apex`.
+- **Checked:**
+  - The 250 m pad: 6.1 s up (was 4.1), a 4.75 s dive (was 2.4), 746 km/h at impact either way.
+  - 120 m: a 3.0 s dive (was 1.7). 60 m: 1.75 s. 30 m: 0.88 s (was 0.83; small hops stay snappy).
+  - Six cloud decks each way and the apex hush fired.
+  - Frames of the climb, the apex and the dive. The first pass had the radial lines far too strong, so they're now faint.
+
 ## 2026-09-26 · Air combat that comes down, abilities on a tap, the playground's menu, phone loading and the Dynamic Island
 
 - **Asked** (after playing):

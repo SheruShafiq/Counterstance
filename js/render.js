@@ -337,7 +337,8 @@ const R = {
       const uv = this.toUV(s.x, s.y, s.z); P.uSplitC.value.set(uv[0], uv[1]);
     } else P.uSplit.value = 0;
     P.uGather.value = Game.gatherK || 0;
-    P.uGrey.value = Player.dodgeRewardT > 0 ? 0.85 * clamp01(Player.dodgeRewardT / 0.3) : 0;
+    P.uGrey.value = Math.max(Player.dodgeRewardT > 0 ? 0.85 * clamp01(Player.dodgeRewardT / 0.3) : 0, FX.gForce * 0.3 * Settings.get('motionFx')); // the G greys the edges
+    P.uVig.value = 0.55 + FX.gForce * 0.9 * Settings.get('motionFx'); // and closes the view in: tunnel vision on a hard climb
     P.uRed.value = Math.max(FX.redFlash, Player.hp < 30 && Game.state === 'play' ? 0.4 + Math.sin(Time.real * 6) * 0.12 : 0);
     P.uFlash.value = Math.min(1, FX.flash); P.uFlashCol.value.set(FX.flashColor);
     this.composer.render();
@@ -412,10 +413,11 @@ const Cam = {
       if (this.fromCine) { this.fromCine = false; this.blendT = 0.7; this.blendPos = (this.blendPos || new V3()).copy(this.pos); } // glide home from a composed shot, never cut
       this.lookTarget.set(P.x, P.y + 1.35 + this.lift + (this.aimK || 0) * 0.3, P.z); // aiming: pivot about the head
       if (HL) { const k = Math.min(0.3, 4 / (Math.hypot(HL.x - P.x, HL.z - P.z) || 1)); this.lookTarget.x += (HL.x - P.x) * k; this.lookTarget.z += (HL.z - P.z) * k; } // a little toward it, so you're both in frame
-      const kf = 10 + sp * 0.8, ky = 6 + fall * 0.5; // at speed the camera keeps up instead of trailing
+      const airK = P.airK || 0, kf = 10 + sp * 0.8, ky = lerp(6 + fall * 0.5, 2.5, airK); // at speed the camera keeps up instead of trailing; in big air it lags, so a launch tears away from it
       this.look.x = damp(this.look.x, this.lookTarget.x, kf, dt);
       this.look.y = damp(this.look.y, this.lookTarget.y, ky, dt);
       this.look.z = damp(this.look.z, this.lookTarget.z, kf, dt);
+      if (airK > 0) { const lim = 0.4 + 1.2 * airK; this.look.y = clamp(this.look.y, this.lookTarget.y - lim, this.lookTarget.y + lim); } // but never loses you
       const cp = Math.cos(this.pitch), d = this.dist * (1 - (this.aimK || 0) * clamp((-this.pitch - 0.45) / 0.95, 0, 0.6)); // looking steeply up while aiming: in close, so the view clears the roof
       const r = this.right(_v2);
       this.pos.set(this.look.x + Math.sin(this.yaw) * cp * d, this.look.y + Math.sin(this.pitch) * d + 0.4 - this.rushDrop - this.slideDrop, this.look.z + Math.cos(this.yaw) * cp * d).addScaledVector(r, this.shoulder);
@@ -433,7 +435,8 @@ const Cam = {
     if (!cine) _v3.addScaledVector(this.right(_v2), this.shoulder * (this.blendT > 0 ? 1 - this.blendT / 0.7 : 1));
     cam.lookAt(_v3);
     cam.rotateZ(this.roll + Noise.n1(t + 200) * 0.04 * s);
-    const fov = (this.fovBase + this.fovSpeed + this.fovX - (this.aimK || 0) * 7) * (1 - this.punch) + (cine ? cine.fovAdd || 0 : 0); // aiming: a touch of zoom
+    this.airFov = damp(this.airFov || 0, (P.airK || 0) * 16, 4, dt); // big air: wide
+    const fov = (this.fovBase + this.fovSpeed + this.fovX + this.airFov - (this.aimK || 0) * 7) * (1 - this.punch) + (cine ? cine.fovAdd || 0 : 0); // aiming: a touch of zoom
     World.fadeOccluders(cam.position, this.look, dt);
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
   },

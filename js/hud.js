@@ -271,10 +271,28 @@ const HUD = {
       ctx.fillText(b.text, W / 2 + (1 - Ease.outCubic(Math.min(1, b.t * 2))) * 40 * s, H * 0.34);
       ctx.globalAlpha = 1;
     }
+    this.drawAltimeter(ctx, W, H, s);
     ctx.restore(); ox = oy = 0; W = W0; H = H0; // back to the whole screen: the crosshair sits at its true middle
     this.drawMove(ctx, W, H, s);
     ctx.restore();
     Prompt.draw(ctx, W, H);
+  },
+  // Big air: a tape on the right edge with the height scrolling past, and the speed (the distance, conveyed)
+  drawAltimeter(ctx, W, H, s) {
+    const P = Player, K = P.airK || 0; if (K < 0.08 || Game.state !== 'play' || !Settings.get('hints') && Game.mode === 'story') return;
+    const h = Math.max(0, P.y - World.groundAt(P.x, P.z, P.y)), up = P.vy > 0, x = W - 44 * s, cy = H * 0.5, ppm = 6 * s, span = 20;
+    ctx.save(); ctx.globalAlpha = Math.min(1, K * 2);
+    ctx.strokeStyle = 'rgba(244,239,228,0.35)'; ctx.lineWidth = 1 * s; ctx.beginPath(); ctx.moveTo(x, cy - span * ppm); ctx.lineTo(x, cy + span * ppm); ctx.stroke();
+    for (let m = Math.ceil((h - span) / 5) * 5; m <= h + span; m += 5) {
+      if (m < 0) continue; const y = cy - (m - h) * ppm, big = m % 50 === 0, a = 1 - Math.abs(m - h) / span;
+      ctx.globalAlpha = Math.min(1, K * 2) * a; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (big ? 14 : m % 10 === 0 ? 8 : 4) * s, y); ctx.stroke();
+      if (big) { ctx.font = `${9 * s}px ${FONT.mono}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(244,239,228,0.6)'; ctx.fillText(`${m}`, x + 17 * s, y); }
+    }
+    ctx.globalAlpha = Math.min(1, K * 2);
+    ctx.fillStyle = up ? '#cfe8ff' : '#ffd9a0'; ctx.beginPath(); ctx.moveTo(x - 3 * s, cy); ctx.lineTo(x - 11 * s, cy - 5 * s); ctx.lineTo(x - 11 * s, cy + 5 * s); ctx.closePath(); ctx.fill();
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.font = `${20 * s}px ${FONT.num}`; ctx.fillStyle = '#f4efe4'; ctx.fillText(`${Math.round(h)} M`, x - 16 * s, cy);
+    ctx.font = `${10 * s}px ${FONT.mono}`; ctx.fillStyle = up ? '#cfe8ff' : '#ffd9a0'; ctx.fillText(`${up ? '▲' : '▼'} ${Math.round(Math.abs(P.vy) * 3.6)} KM/H`, x - 16 * s, cy + 20 * s);
+    ctx.restore();
   },
   // Damage numbers (GDD 3.8): slammed in huge, white for a frame, then their colour; skewed forward, with a
   // dark offset shadow; thrown aside as they rise. A hit that adds to one re-slams it.

@@ -13,6 +13,8 @@
 // air dash and the grapple.
 'use strict';
 
+// Big air: the states that own their vertical motion (or are on something), so the stretch below leaves them be.
+const AIR_SKIP = ['grapple', 'follow', 'blink', 'dragSlam', 'climb', 'wallrun', 'mantle', 'heroLand', 'finisher', 'strain', 'release', 'gather', 'dead'];
 const MV = {
   WALK: 1.8, RUN: 7.2, SPRINT: 10.5,
   ACCEL: 46, DECEL: 50, BLEED: 6, TURN: 14, SKID: 6.5,
@@ -103,7 +105,69 @@ Object.assign(Player, {
       if (this.padLock && Math.hypot(this.x - this.padLock.x, this.z - this.padLock.z) > this.padLock.r + 0.6) this.padLock = null;
       if (this.onGround && !this.padLock && this.state !== 'dead') for (const p of World.pads) if (Math.hypot(this.x - p.x, this.z - p.z) < p.r && Math.abs(this.y - p.y) < 0.3) { this.padLaunch(p); break; }
     }
-    Sound.wind(Math.max(0, -this.vy), this.state === 'dive', Math.hypot(this.vx, this.vz));
+    this.bigAir(dt);
+    const climbing = this.vy > 0 && (this.airK || 0) > 0.1;
+    Sound.wind(Math.max(0, climbing ? this.vy : -this.vy), this.state === 'dive' || (climbing && this.airK > 0.3), Math.hypot(this.vx, this.vz));
+  },
+
+  // ── big air (the user, 2026-09-26: "going up in the sky doesn't feel as high or impactful as it needs to ...
+  // should feel so weighty and heavy in Gs, same with diving, I am dropping to ground too fast ... I want to
+  // prolong it, use animation, timing and imaging tricks to make it look like you are going up with much more
+  // speed and coming down with immense speed, while conveying the distance") ──
+  // The trick is film's: the flight's vertical runs on a stretched clock high up (down to 0.45 of real time
+  // falling, 0.6 climbing), so it lasts about twice as long, while everything that reads as speed (the
+  // streaks, the lines, the wind, the numbers, the damage) runs at the full speed. Near the ground the clock
+  // is back to real, so the last few metres rush up at you and the landing hits as hard as ever. The apex
+  // of a flight is slow anyway: that's the weightless beat.
+  airScale() {
+    if (this.onGround || AIR_SKIP.includes(this.state)) return 1;
+    const h = this.y - World.groundAt(this.x, this.z, this.y), v = Math.abs(this.vy);
+    const k = clamp01((h - 8) / 40) * clamp01((v - 14) / 16);
+    return 1 - k * (this.vy < 0 ? 0.55 : 0.4);
+  },
+  bigAir(dt) {
+    const skip = this.onGround || AIR_SKIP.includes(this.state);
+    const gy = World.groundAt(this.x, this.z, this.y), h = this.y - gy, vy = this.vy, v = Math.abs(vy), up = vy > 0;
+    const want = skip ? 0 : clamp01((h - 6) / 30) * clamp01((v - 12) / 24);
+    this.airK = skip ? 0 : damp(this.airK || 0, want, 5, dt); const K = this.airK;
+    const g = up ? K * clamp01((vy - 12) / 30) : 0; // the G: climbing hard
+    FX.gForce = g; Sound.lift(g);
+    // the top of a big climb: the world goes quiet for a breath, then the fall
+    if (this.airPeak && !up && h > 25) { this.airPeak = false; Sound.muffle(600, 0.1); setTimeout(() => Sound.unmuffle(0.7), 380); Sound.apex(); }
+    if (up && K > 0.4) this.airPeak = true; else if (skip) this.airPeak = false;
+    const deck = Math.floor(Math.max(0, h) / 40);
+    if (K < 0.03) { this.airDeck = deck; if (v < 40) this.boomed = false; return; }
+    const x = this.x, y = this.y, z = this.z, dir = up ? 1 : -1, mfx = Settings.get('motionFx');
+    // the air rushing past at the speed you're really doing (you only move at the stretched one)
+    const cp = R.camera.position;
+    for (let i = 0, n = Math.floor(dt * (24 + 90 * K) + Math.random()); i < n; i++) {
+      const a = rand(0, TAU), r = rand(2.5, 11), px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+      if (Math.hypot(px - cp.x, pz - cp.z) < 3) continue; // never through the lens: fine threads, not bars
+      FX.spark(px, y + 1 + dir * rand(4, 18), pz, 0, -dir * (v * 1.3 + 25), 0, { color: up ? '#e8f2ff' : '#f2eee8', life: rand(0.1, 0.22), grav: 0, drag: 0, width: rand(0.004, 0.011), len: 0.012 + K * 0.012 });
+    }
+    if (mfx > 0) { FX.speedLines = Math.max(FX.speedLines, K * K * 0.12); FX.speedCenter = [x, y + dir * 90, z]; } // lines out of where you're headed
+    FX.zoomBlur(x, y + 1, z, 0.04 + 0.16 * K * K);
+    Cam.trauma = Math.max(Cam.trauma, 0.1 + 0.25 * K + g * 0.2);
+    if (K > 0.3) this.sqFx = Math.max(this.sqFx, 1 + 0.12 * K); // drawn out along the flight
+    this.airGhostT = (this.airGhostT || 0) - dt;
+    if (this.airGhostT <= 0 && K > 0.25) { this.airGhostT = 0.05; FX.ghost(this, up ? '#cfe8ff' : '#fff0dc', 0.3 * K, 0.22); } // afterimages strung along the line
+    // cloud decks every 40 m: punched through, a burst of mist and a whoosh (the distance, counted)
+    if (this.airDeck !== undefined && deck !== this.airDeck && K > 0.3) {
+      const cy = gy + Math.max(deck, this.airDeck) * 40;
+      FX.dust(x, cy, z, 16 + Math.floor(K * 14), { speed: 4 + K * 8, size: [1.4, 3.6], life: [0.5, 1.1], color: '#9a90ac', up: 0 });
+      FX.ring(x, cy, z, 0.6, 7 + K * 7, { color: '#e8e0f0', life: 0.4, thick: 0.05, ground: true });
+      Sound.cloudPass(K);
+    }
+    this.airDeck = deck;
+    // the barrier: past 60 m/s (216 km/h), a vapour cone snaps round you and a boom, once each way
+    if (v > 60 && !this.boomed) {
+      this.boomed = true;
+      FX.ring(x, y + 1, z, 0.3, 3.4, { color: '#ffffff', life: 0.32, thick: 0.1, ground: true });
+      FX.ring(x, y + 1 - dir * 1.6, z, 0.3, 2.4, { color: '#dfe8ff', life: 0.42, thick: 0.06, ground: true });
+      FX.burst(x, y + 1, z, 20, { dir: [0, -dir, 0], spread: 0.9, speed: [8, 18], colors: ['#ffffff', '#cfe8ff'], life: [0.1, 0.3], grav: 0 });
+      FX.screenFlash(0.1, '#ffffff'); Cam.punchZoom(-0.035); Cam.kickDir(0, -dir, 0, 0.8); Sound.sonicBoom(Math.min(1, v / 120));
+    }
+    if (v < 40) this.boomed = false;
   },
   squash(s) { this.sqFx = s; this.sqV = 0; },
   // Glowing fissures run out across the ground from a point.
@@ -197,19 +261,20 @@ Object.assign(Player, {
     this.move(dt);
   },
   gravity(dt, mult = 1) {
-    this.vy -= MV.GRAV * (this.vy < 0 ? MV.FALL_MULT : 1) * mult * dt;
+    this.vy -= MV.GRAV * (this.vy < 0 ? MV.FALL_MULT : 1) * mult * dt * this.airScale();
     if (!this.jumpCut && this.vy > 5 && !Input.held('jump') && this.state === 'free') { this.vy *= 0.5; this.jumpCut = true; }
   },
   // Fast bodies move in sub-steps so nothing tunnels through a wall.
   move(dt) {
     this.prevVy = this.vy;
-    const sp = Math.hypot(this.vx, this.vy, this.vz), n = Math.min(12, Math.max(1, Math.ceil(sp * dt / 0.25)));
+    const S = this.airScale(); // big air: the vertical runs slower than its speed (see airScale)
+    const sp = Math.hypot(this.vx, this.vy * S, this.vz), n = Math.min(12, Math.max(1, Math.ceil(sp * dt / 0.25)));
     const h = this.state === 'slide' ? 0.9 : this.h, wasGround = this.onGround;
     let ground = false, wall = null, wallBox = null;
     for (let i = 0; i < n; i++) {
-      const b = { x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, r: this.r, h, snap: (wasGround || ground) && this.vy <= 0.5 && this.state !== 'grapple' };
+      const b = { x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy * S, vz: this.vz, r: this.r, h, snap: (wasGround || ground) && this.vy <= 0.5 && this.state !== 'grapple' };
       const res = World.moveBody(b, dt / n);
-      this.x = b.x; this.y = b.y; this.z = b.z; this.vx = b.vx; this.vy = b.vy; this.vz = b.vz;
+      this.x = b.x; this.y = b.y; this.z = b.z; this.vx = b.vx; this.vy = b.vy / S; this.vz = b.vz;
       if (res.ground) ground = true;
       if (res.wall) { wall = res.wallN; wallBox = res.wallBox; }
     }
@@ -845,11 +910,12 @@ Object.assign(Player, {
     // half a second out, the swell starts rushing up to meet the ground (it ends on the impact)
     if (!this.swelled) {
       const a = MV.GRAV * (MV.DIVE_GRAV + MV.FALL_MULT), h = this.y - World.groundAt(this.x, this.z, this.y), v = -this.vy;
-      const tHit = (-v + Math.sqrt(Math.max(0, v * v + 2 * a * h))) / a;
+      const tHit = (-v + Math.sqrt(Math.max(0, v * v + 2 * a * h))) / a / this.airScale(); // (big air runs the drop slower up high)
       if (tHit < 0.55 && v > 12) { this.swelled = true; Sound.diveSwell(tHit, v); }
     }
-    this.vy -= MV.GRAV * MV.DIVE_GRAV * dt; // the dive pulls harder than falling
-    this.vy -= MV.GRAV * MV.FALL_MULT * dt;
+    const S = this.airScale();
+    this.vy -= MV.GRAV * MV.DIVE_GRAV * dt * S; // the dive pulls harder than falling
+    this.vy -= MV.GRAV * MV.FALL_MULT * dt * S;
     const m = Math.hypot(mv[0], mv[1]); if (m > 0.2) { this.vx += mv[0] / m * 6 * dt; this.vz += mv[1] / m * 6 * dt; }
     this.move(dt);
     if (this.state === 'dive') this.diveFX(-this.vy, dt);
@@ -1030,9 +1096,15 @@ Object.assign(Player, {
     if (this.state !== 'dead') this.state = 'free';
     this.padLock = p;
     this.vy = Math.sqrt(2 * MV.GRAV * p.h); this.onGround = false; this.jumpCut = true; // the pad decides the height, not the button
-    FX.ring(p.x, p.y + 0.05, p.z, 0.2, p.r * 2.2, { color: '#8ff4ff', life: 0.35, thick: 0.08, ground: true });
-    FX.burst(this.x, this.y + 0.2, this.z, 18, { dir: [0, 1, 0], spread: 0.6, speed: [6, 14], colors: ['#ffffff', '#8ff4ff'], life: [0.15, 0.4] });
-    Cam.addTrauma(0.2); Sound.rushLaunch(4);
+    const k = clamp01(p.h / 250); // a big one leaves like a shell out of a gun: pressed flat first, the roof cracking under it
+    FX.ring(p.x, p.y + 0.05, p.z, 0.2, p.r * 2.2 + k * 6, { color: '#8ff4ff', life: 0.35 + k * 0.2, thick: 0.08, ground: true });
+    FX.burst(this.x, this.y + 0.2, this.z, 18 + Math.floor(k * 30), { dir: [0, 1, 0], spread: 0.6, speed: [6, 14 + k * 20], colors: ['#ffffff', '#8ff4ff'], life: [0.15, 0.4] });
+    this.groundCracks(p.x, p.y, p.z, 4 + Math.floor(k * 8), 1.5 + k * 5, { color: '#8ff4ff', width: 0.03 + k * 0.03, life: 1.2 });
+    FX.dust(p.x, p.y, p.z, 10 + Math.floor(k * 30), { speed: 4 + k * 8, size: [0.3, 0.9] });
+    if (k > 0.1) { FX.shockwave(p.x, p.y + 0.3, p.z, 0.5 + k, 1.4); FX.zoomBlur(this.x, this.y + 1, this.z, 0.2 + k * 0.4); }
+    if (k > 0.35) this.ink(this.x, this.y + 1, this.z, 0.3 + k * 0.4, '#8ff4ff');
+    this.squash(0.8 - k * 0.1); Cam.kickDir(0, -1, 0, 0.6 + k * 1.6); Cam.punchZoom(-0.03 - k * 0.04);
+    Cam.addTrauma(0.2 + k * 0.4); Sound.rushLaunch(4 + k * 10); if (k > 0.2) Sound.sonicBoom(0.3 + k * 0.5);
   },
   // Drawn every frame: the rope, the hook in flight, the coil of the rush.
   // ── the charged jump ─────────────────────────────────────────────────────

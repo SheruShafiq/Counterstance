@@ -76,7 +76,7 @@ const FX = {
   texts: [],      // HUD world texts
   kanjis: [],
   add_: null, norm_: null, shardMesh: null, ghostMesh: null,
-  flash: 0, flashColor: '#ffffff', redFlash: 0, chroma: 0,
+  flash: 0, flashColor: '#ffffff', redFlash: 0, chroma: 0, gForce: 0,
   impact: null, split: null, shock: null, skyTear: 0,
   speedLines: 0, speedCenter: [0, 0, 0], blur: 0, blurCenter: [0, 0, 0],
   // lights out: FX.lit is how much of the world's light is on (1 = all of it)
