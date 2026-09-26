@@ -29,6 +29,7 @@ const MV = {
   SLIDE_FRIC: 0.9, SLIDE_STOP: 4, SLIDE_END: 3.2, SLIDE_STEER: 0.9, SLIDE_GRAV: 0.95, SLIDE_JUMP: 10.5,
   WALLRUN_T: 1.75, WALLRUN_MIN: 8.5, WALLRUN_BOOST: 1.6, KICK_OUT: 9.5, KICK_UP: 10, KICK_BOOST: 1,
   CLIMB_SPEED: 5, CLIMB_T: 1.2,        // Apex: about six metres of wall, then a mantle or a fall
+  GRAPPLE_CHARGES: 2, // hooks per trip through the air (a wall or the ground gives them back); a miss costs nothing
   GRAPPLE_RANGE: 25, HOOK_SPEED: 170, GRAPPLE_PULL: 56, GRAPPLE_REEL: 14, GRAPPLE_T: 2.2, GRAPPLE_JUMP: 7, // pass 2 (the user: "nowhere near Pathfinder"): a faster hook, a harder pull
   DIVE_HOLD: 0.16, DIVE_GRAV: 1.6,
   // The charged jump: on the ground, Space jumps when you let go. A tap is a full
@@ -43,7 +44,7 @@ Object.assign(Player, {
     this.sprint = false; this.rush = false; this.rushCharge = 0; this.rushBonus = 0; this.rushBurnT = 0; this.coilT = -1; this.lostT = 0; this.broke = false;
     this.jcT = -1; this.jumpCharge = 0; this.jumpTier = 0; this.jcBurnT = 0;
     this.sqFx = 1; this.sqV = 0; this.swelled = false;
-    this.airJumps = 1; this.airDash = 1; this.grappleCharge = 1; this.slideCD = 0; this.wallCD = 0; this.climbUsed = false;
+    this.airJumps = 1; this.airDash = 1; this.grappleCharge = MV.GRAPPLE_CHARGES; this.slideCD = 0; this.wallCD = 0; this.climbUsed = false;
     this.aiming = false; this.aim = null; this.hook = null; this.grapple = null; this.padLock = null;
     this.cDownAt = -1; this.slideArmed = false; this.mantle = null; this.pendingWave = null; this.apexY = this.y; this.climbPhase = 0;
     if (this.walkToggle === undefined) this.walkToggle = false;
@@ -149,7 +150,7 @@ Object.assign(Player, {
   },
   touchSurface() {
     this.airJumps = 1; this.airDash = 1;
-    if (!this.grapple && !this.hook) this.grappleCharge = 1;
+    if (!this.grapple && !(this.hook && !this.hook.miss)) this.grappleCharge = MV.GRAPPLE_CHARGES;
   },
   intoWall(mv) {
     const m = Math.hypot(mv[0], mv[1]);
@@ -255,7 +256,7 @@ Object.assign(Player, {
       if (this.fallHurt(v)) return;
       this.kneeT = 0; // rolled out of it: a slide landing spares the knees (not the damage)
       this.startSlide(this.worldMove(Input.stick())); // Apex: you land already sliding
-      if (v > 12) { FX.dust(this.x, this.y, this.z, 10, { speed: 4 }); Sound.land(true); }
+      if (v > 12) { FX.dust(this.x, this.y, this.z, 10, { speed: 4 }); Sound.land(v > 30, v); }
       return;
     }
     if (this.fallHurt(v)) return;
@@ -265,7 +266,7 @@ Object.assign(Player, {
     // weight shows in the knees (fallHurt), and only a big one cracks the roof.
     const firm = v > 13, big = v > 30;
     FX.dust(this.x, this.y, this.z, firm ? 8 : 3, { speed: firm ? 2.4 : 1.4 });
-    Sound.land(firm && v > 19, Math.min(v, 22));
+    Sound.land(v > 30, v);
     this.squash(1 - clamp((v - 4) / 60, 0.04, 0.2)); Cam.kickDir(0, -1, 0, 0.06 + Math.min(v, 22) * 0.008);
     this.splash(this.x, this.y, this.z, Math.floor(3 + v * 0.2), 0.8 + v * 0.02);
     if (big) { // a real fall: the roof shows it
@@ -672,7 +673,8 @@ Object.assign(Player, {
   // One-tap grapple (a touch assist): what's under the middle of the screen if it can bite; otherwise a
   // look round ahead, high first, for something to hook (a lip over a wall is best).
   autoGrapple() {
-    if (this.grappleCharge <= 0 || this.hook || this.state === 'grapple' || ['dead', 'release', 'gather'].includes(this.state)) { Sound.grappleFail(); return; }
+    if (this.hook || this.state === 'grapple' || ['dead', 'release', 'gather'].includes(this.state)) return;
+    if (this.grappleCharge <= 0) { this.aim = null; return this.fireHook(); } // the dry throw says why
     this.updateAim();
     if (this.aim && this.aim.ok && (this.aim.actor || this.aim.ledge || Math.abs(this.aim.ny) < 0.5)) return this.fireHook(); // an enemy, your partner, a wall (the floor ahead is no use)
     const f = Cam.forward(_v1), base = Math.atan2(f.x, f.z);
@@ -685,29 +687,59 @@ Object.assign(Player, {
       const score = (hit.ledge ? 10 : 0) + hit.y - this.y - Math.abs(dy) * 3;
       if (!best || score > best.score) best = { ...hit, score };
     }
-    if (!best) { Sound.grappleFail(); return; }
+    if (!best) { this.aim = null; return this.fireHook(); } // nothing to bite: it flies out and comes back
     best.dist = Math.hypot(best.x - this.x, best.y - (this.y + 1.3), best.z - this.z); best.ok = best.dist <= MV.GRAPPLE_RANGE;
     this.aim = best; this.fireHook();
   },
   grappleHeavy(e) { return e === Partner || e.type === 'brute' || !!e.cfg.boss || !!(e.opts && e.opts.boss); }, // a flyer is light: it's pulled out of the air
+  // Pathfinder's hook (the user, 2026-09-26: "I wish the grapple shot like path finder, and if it failed then
+  // it simply returned"): a press always throws it. Something to bite, it bites; otherwise it flies out along
+  // your aim and reels back (a miss costs no charge). Out of charges, it coughs out a few metres and drops back.
   fireHook() {
     const a = this.aim; this.aim = null;
-    if (!a || !a.ok) { Sound.grappleFail(); return; }
-    this.grappleCharge = 0;
+    if (this.hook || ['dead', 'release', 'gather'].includes(this.state)) return; // one line out at a time
+    if (!a || !a.ok) return this.missHook(a);
+    this.grappleCharge = Math.max(0, this.grappleCharge - 1);
     const J = this.J;
     this.hook = { x0: J.haL.x, y0: J.haL.y, z0: J.haL.z, tx: a.x, ty: a.y, tz: a.z, t: 0, T: a.dist / MV.HOOK_SPEED, actor: a.actor || null, ledge: a.ledge || null };
     Sound.grappleFire(a.dist / MV.HOOK_SPEED);
     FX.burst(J.haL.x, J.haL.y, J.haL.z, 6, { dir: norm3(a.x - J.haL.x, a.y - J.haL.y, a.z - J.haL.z), spread: 0.4, speed: [4, 10], colors: ['#ffffff', '#8ff4ff'], life: [0.05, 0.15] }); // the launcher's puff
   },
+  missHook(a) {
+    const J = this.J, hx = J.haL.x, hy = J.haL.y, hz = J.haL.z, dry = this.grappleCharge <= 0;
+    let tx, ty, tz;
+    if (a) { tx = a.x; ty = a.y; tz = a.z; } // what the crosshair is on, out of range (or too close)
+    else { const cam = R.camera, o = cam.position; cam.getWorldDirection(_v3); tx = o.x + _v3.x * 60; ty = o.y + _v3.y * 60; tz = o.z + _v3.z * 60; } // open sky
+    const L = Math.hypot(tx - hx, ty - hy, tz - hz) || 1, reach = Math.min(L, dry ? 3.5 : MV.GRAPPLE_RANGE);
+    const bit = !dry && L <= MV.GRAPPLE_RANGE; // it reached something, just nothing it can hold
+    tx = hx + (tx - hx) / L * reach; ty = hy + (ty - hy) / L * reach; tz = hz + (tz - hz) / L * reach;
+    this.hook = { x0: hx, y0: hy, z0: hz, tx, ty, tz, t: 0, T: reach / (dry ? 40 : MV.HOOK_SPEED), miss: true, dry, bit, back: false };
+    if (dry) { Sound.grappleDry(); FX.burst(hx, hy, hz, 4, { speed: [1, 3], colors: ['#8a8290'], life: [0.1, 0.2] }); }
+    else { Sound.grappleFire(this.hook.T); FX.burst(hx, hy, hz, 6, { dir: norm3(tx - hx, ty - hy, tz - hz), spread: 0.4, speed: [4, 10], colors: ['#ffffff', '#8ff4ff'], life: [0.05, 0.15] }); }
+  },
+  retractHook(h) { // the line comes home: a miss, a target gone, or no way to take the pull right now
+    h.miss = true; h.back = true; h.t = 0; h.T = Math.max(0.12, Math.hypot(h.tx - this.J.haL.x, h.ty - this.J.haL.y, h.tz - this.J.haL.z) / (h.dry ? 30 : MV.HOOK_SPEED * 0.8));
+    this.hook = h;
+    if (h.dry) return;
+    Sound.grappleMiss();
+    if (h.bit) { FX.burst(h.tx, h.ty, h.tz, 6, { speed: [2, 5], colors: ['#ffffff', '#8ff4ff'], life: [0.08, 0.18] }); FX.star(h.tx, h.ty, h.tz, 0.3, { color: '#cfefff', life: 0.12 }); } // a spark where it glanced off
+  },
   updateHook(dt) {
     const h = this.hook; if (!h) return;
     h.t += dt;
+    if (h.miss) { // out and back
+      if (h.t < h.T) return;
+      if (!h.back) this.retractHook(h); else { this.hook = null; if (!h.dry) Sound.grappleStow(); }
+      return;
+    }
     const e = h.actor;
     if (e) { // it follows a moving target
-      if (e === Partner ? !Partner.here : !e.alive) { this.hook = null; Sound.grappleFail(); return; }
+      if (e === Partner ? !Partner.here : !e.alive) { this.grappleCharge = Math.min(MV.GRAPPLE_CHARGES, this.grappleCharge + 1); this.retractHook(h); return; } // gone: the charge comes back
       const c = e === Partner ? [Partner.x, Partner.y + 1.1, Partner.z] : e.center; h.tx = c[0]; h.ty = c[1]; h.tz = c[2];
     }
-    if (h.t >= h.T) { this.hook = null; if (e && !this.grappleHeavy(e)) this.yank(e); else this.attachGrapple(h); }
+    if (h.t < h.T) return;
+    if (['strain', 'hurt', 'iai', 'mantle'].includes(this.state)) { this.grappleCharge = Math.min(MV.GRAPPLE_CHARGES, this.grappleCharge + 1); this.retractHook(h); return; } // can't take the pull now: it comes back, and so does the charge
+    this.hook = null; if (e && !this.grappleHeavy(e)) this.yank(e); else this.attachGrapple(h);
   },
   yank(e) { // a light enemy: it comes to you, helpless, and lands in front of your blade
     const f = [Math.sin(this.yaw), Math.cos(this.yaw)], to = [this.x + f[0] * 1.6, this.z + f[1] * 1.6];
@@ -884,23 +916,27 @@ Object.assign(Player, {
   },
   secondWave() { // the energy wave off the buried blade, as big as the charge made it
     const w0 = this.pendingWave; this.pendingWave = null;
-    const k = w0.k || 1, w = { ...w0, R: w0.R * (0.8 + 0.35 * k), dmg: w0.dmg * k, v: w0.v * (0.7 + 0.3 * k) };
-    if (k >= 2) this.ink(w.x, w.y + 0.8, w.z, Math.min(1, (k - 1) / 3), w.heat > 0 ? '#ff8a3a' : COL.gold);
-    this.groundCracks(w.x, w.y, w.z, 6 + Math.floor(k * 3), w.R * 0.7, { color: w.heat > 0 ? '#ff6a2a' : COL.gold, width: 0.045 + k * 0.006, life: 1.4 });
-    FX.impactLines(w.x, w.y + 0.3, w.z, { n: 10 + Math.floor(k * 4), len: [1.5, 2.5 + k], flat: true, life: 0.16, r0: 0.6 });
-    FX.zoomBlur(w.x, w.y + 0.3, w.z, Math.min(0.7, 0.15 + k * 0.1)); Cam.punchZoom(-0.02 * k);
-    for (let i = 0; i < 10 + k * 8; i++) FX.shard(w.x + rand(-1, 1), w.y + 0.05, w.z + rand(-1, 1), rand(-6, 6), rand(4, 10), rand(-6, 6), { size: rand(0.05, 0.14), color: '#3a2a30', life: 1 });
-    FX.shockwave(w.x, w.y + 0.5, w.z, 0.6 + w.v * 0.01, 1.6);
-    Cam.addTrauma(0.2 + w.v * 0.004);
-    // make it READ: a hitch, a flash, a column of light off the blade, and a wall of light that
-    // rolls out across the ground for most of a second, with the camera pulled back to watch it
-    Time.freeze(0.04 + 0.02 * k);
-    FX.screenFlash(0.25 + 0.07 * k, w.heat > 0 ? '#ffd2a0' : '#fff3c8');
-    this.waveFront = { x: w.x, y: w.y, z: w.z, R: w.R * (1 + 0.15 * k), k, t: 0, dur: 1 + 0.15 * k, heat: w.heat, dmg: w.dmg, hit: new Set() };
-    this.waveColumn = { x: w.x, y: w.y, z: w.z, t: 0, k };
-    this.waveCamT = 1.6 + 0.2 * k; this.waveCamK = k; Cam.dist += 1.5 + k * 0.4;
-    if (Game.mode === 'playground') FX.text(w.x, w.y + 3.2, w.z, `WAVE · LEVEL ${Math.round((k - 1) / 0.5)}`, { size: 20 + k * 3, color: w.heat > 0 ? '#ffb070' : '#ffe7a8', life: 1.6, pop: 2 });
-    Sound.waveBoom(w.v);
+    // It grows with the level you charged (the user, 2026-09-26: "waaay too crazy by default ... maybe it can be
+    // that strong eventually if u level the wave up enough"). s runs 0 (let go at once) to 1 (level 6 and past),
+    // squared, so the low levels are a modest ring and the old spectacle is what a full charge earns.
+    const k = w0.k || 1, s = Math.min(1, (k - 1) / 3), s2 = s * s;
+    const w = { ...w0, R: w0.R * lerp(0.55, 2.2, s2), dmg: w0.dmg * k, v: w0.v * (0.7 + 0.3 * k) };
+    if (s >= 0.5) this.ink(w.x, w.y + 0.8, w.z, Math.min(1, (k - 1) / 3), w.heat > 0 ? '#ff8a3a' : COL.gold);
+    this.groundCracks(w.x, w.y, w.z, 3 + Math.floor(s * 12), w.R * 0.7, { color: w.heat > 0 ? '#ff6a2a' : COL.gold, width: 0.03 + s * 0.04, life: 1 + s * 0.4 });
+    if (s > 0.2) FX.impactLines(w.x, w.y + 0.3, w.z, { n: 6 + Math.floor(s * 18), len: [1, 1.5 + 3 * s], flat: true, life: 0.16, r0: 0.6 });
+    if (s > 0.3) { FX.zoomBlur(w.x, w.y + 0.3, w.z, 0.05 + 0.6 * s2); Cam.punchZoom(-0.08 * s2); }
+    for (let i = 0; i < 6 + s2 * 36; i++) FX.shard(w.x + rand(-1, 1), w.y + 0.05, w.z + rand(-1, 1), rand(-6, 6) * (0.5 + s), rand(3, 10) * (0.5 + s * 0.5), rand(-6, 6) * (0.5 + s), { size: rand(0.05, 0.14), color: '#3a2a30', life: 1 });
+    FX.shockwave(w.x, w.y + 0.5, w.z, (0.6 + w.v * 0.01) * (0.4 + 0.6 * s), 1.6);
+    Cam.addTrauma(0.06 + (0.14 + w.v * 0.004) * s2);
+    // make it READ: a hitch, a flash, a column of light off the blade, and a wall of light that rolls out
+    // across the ground, with the camera pulled back to watch it (all of it growing with the level)
+    Time.freeze(0.02 + 0.08 * s2);
+    FX.screenFlash(0.06 + 0.47 * s2, w.heat > 0 ? '#ffd2a0' : '#fff3c8');
+    this.waveFront = { x: w.x, y: w.y, z: w.z, R: w.R * (1 + 0.15 * k * s), k, s, t: 0, dur: lerp(0.5, 1.6, s), heat: w.heat, dmg: w.dmg, hit: new Set() };
+    this.waveColumn = { x: w.x, y: w.y, z: w.z, t: 0, k, s };
+    if (s > 0.3) { this.waveCamT = (1.6 + 0.2 * k) * s; this.waveCamK = k * s; Cam.dist += (1.5 + k * 0.4) * s2; }
+    if (Game.mode === 'playground') FX.text(w.x, w.y + 3.2, w.z, `WAVE · LEVEL ${Math.round((k - 1) / 0.5)}`, { size: 16 + s * 18, color: w.heat > 0 ? '#ffb070' : '#ffe7a8', life: 1.4, pop: 1.3 + s * 0.7 });
+    Sound.waveBoom(w.v * (0.35 + 0.75 * s));
   },
   // The wave, every frame: a wall of light rolling outward, the ground bursting up along its front,
   // hitting what it reaches as it reaches it.
@@ -910,13 +946,13 @@ Object.assign(Player, {
     if (c) { // the column of light off the blade
       c.t += dt; const u = c.t / 0.6;
       if (u >= 1) this.waveColumn = null;
-      else { const w = (0.5 + c.k * 0.3) * (1 - u); FX.beamQuad(c.x, c.y, c.z, c.x, c.y + 18 + c.k * 6, c.z, w, '#fff3c8', 1 - u); FX.beamQuad(c.x, c.y, c.z, c.x, c.y + 18 + c.k * 6, c.z, w * 0.3, '#ffffff', 1 - u); }
+      else { const s = c.s ?? 1, w = (0.5 + c.k * 0.3) * (0.35 + 0.65 * s) * (1 - u), H = lerp(3, 18 + c.k * 6, s * s); FX.beamQuad(c.x, c.y, c.z, c.x, c.y + H, c.z, w, '#fff3c8', 1 - u); FX.beamQuad(c.x, c.y, c.z, c.x, c.y + H, c.z, w * 0.3, '#ffffff', 1 - u); } // a blade's glint at level 0, a pillar at full
     }
     const f = this.waveFront; if (!f) return;
     f.t += dt; const u = Math.min(1, f.t / f.dur), r = f.R * (0.15 + 0.85 * Ease.outQuad(u)), /* a steady sweep, readable near you */ a = u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3;
-    const col = f.heat > 0 ? '#ffb070' : '#ffe7a8', hW = 0.3 + f.k * 0.08;
-    for (let i = 0; i < 5; i++) FX.quad(T_GROUND_RING, f.x, f.y + 0.05 + i * hW, f.z, i === 0 ? '#ffffff' : col, a * (1 - i / 5.5), r, { thick: i === 0 ? 0.1 : 0.06 }); // a wall, not a line
-    for (let i = 0, n = Math.floor(dt * (70 + f.k * 45) + Math.random()); i < n; i++) { // the ground bursts up along the front
+    const fs = f.s ?? 1, col = f.heat > 0 ? '#ffb070' : '#ffe7a8', hW = (0.3 + f.k * 0.08) * (0.25 + 0.75 * fs); // a low ring at level 0, a wall at full
+    for (let i = 0; i < 5; i++) FX.quad(T_GROUND_RING, f.x, f.y + 0.05 + i * hW, f.z, i === 0 ? '#ffffff' : col, a * (0.4 + 0.6 * fs) * (1 - i / 5.5), r, { thick: i === 0 ? 0.1 : 0.06 }); // a wall, not a line
+    for (let i = 0, n = Math.floor(dt * (70 + f.k * 45) * (0.25 + 0.75 * fs) + Math.random()); i < n; i++) { // the ground bursts up along the front
       const ang = rand(0, TAU), px = f.x + Math.cos(ang) * r, pz = f.z + Math.sin(ang) * r;
       FX.shard(px, f.y + 0.05, pz, Math.cos(ang) * rand(1, 4), rand(3, 7 + f.k), Math.sin(ang) * rand(1, 4), { size: rand(0.05, 0.13), color: '#3a2a30', life: 0.8 });
       if (chance(0.4)) FX.dust(px, f.y, pz, 1, { dir: [Math.cos(ang), Math.sin(ang)], speed: 3, size: [0.3, 0.7] });
@@ -1133,9 +1169,9 @@ Object.assign(Player, {
       }
     };
     if (this.hook) {
-      const h = this.hook, u = clamp01(h.t / h.T), x = lerp(J.haL.x, h.tx, u), y = lerp(J.haL.y, h.ty, u), z = lerp(J.haL.z, h.tz, u);
-      cable(J.haL.x, J.haL.y, J.haL.z, x, y, z, 0.35 * (1 - u) + 0.05, Time.real * 40, 0.02, 0.9);
-      FX.quad(T_GLOW, x, y, z, '#8ff4ff', 0.9, 0.16); FX.quad(T_STAR, x, y, z, '#ffffff', 0.9, 0.12);
+      const h = this.hook, u = h.back ? 1 - clamp01(h.t / h.T) : clamp01(h.t / h.T), x = lerp(J.haL.x, h.tx, u), y = lerp(J.haL.y, h.ty, u), z = lerp(J.haL.z, h.tz, u);
+      cable(J.haL.x, J.haL.y, J.haL.z, x, y, z, h.back ? 0.3 * u + 0.08 : 0.35 * (1 - u) + 0.05, Time.real * (h.back ? 25 : 40), 0.02, h.miss ? 0.6 : 0.9); // a miss hangs slack on the way home
+      FX.quad(T_GLOW, x, y, z, h.miss ? '#8a8290' : '#8ff4ff', 0.9, h.dry ? 0.1 : 0.16); FX.quad(T_STAR, x, y, z, '#ffffff', h.miss ? 0.5 : 0.9, 0.12);
     }
     if (this.yankLine && (this.yankLine.t -= 1 / 60) > 0 && this.yankLine.e.alive) { const c = this.yankLine.e.center; FX.beamQuad(J.haL.x, J.haL.y, J.haL.z, c[0], c[1], c[2], 0.024, '#cfefff', this.yankLine.t * 3); }
     if (this.grapple) {

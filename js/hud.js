@@ -291,7 +291,8 @@ const HUD = {
       ctx.strokeStyle = ok ? tint : P.grappleCharge > 0 ? 'rgba(244,239,228,0.55)' : 'rgba(255,60,80,0.7)';
       ctx.beginPath(); ctx.arc(cx, cy, 9 * s, 0, TAU); ctx.stroke();
       ctx.fillStyle = ok ? tint : 'rgba(244,239,228,0.7)'; ctx.beginPath(); ctx.arc(cx, cy, 2.5 * s, 0, TAU); ctx.fill();
-      if (a && a.dist !== undefined) { ctx.textAlign = 'center'; ctx.font = `${11 * s}px ${FONT.mono}`; ctx.fillText(`${a.dist.toFixed(1)} m`, cx, cy + 24 * s); }
+      for (let i = 0; i < MV.GRAPPLE_CHARGES; i++) { ctx.beginPath(); ctx.arc(cx + (i - (MV.GRAPPLE_CHARGES - 1) / 2) * 8 * s, cy - 17 * s, 2.2 * s, 0, TAU); if (i < P.grappleCharge) { ctx.fillStyle = '#8ff4ff'; ctx.fill(); } else { ctx.strokeStyle = 'rgba(244,239,228,0.4)'; ctx.lineWidth = 1 * s; ctx.stroke(); } } // the charges left
+      if (a && a.dist !== undefined) { ctx.textAlign = 'center'; ctx.font = `${11 * s}px ${FONT.mono}`; ctx.fillStyle = ok ? tint : a.dist > MV.GRAPPLE_RANGE ? 'rgba(255,90,110,0.85)' : 'rgba(244,239,228,0.7)'; ctx.fillText(a.dist > MV.GRAPPLE_RANGE ? `${a.dist.toFixed(0)} m · too far` : `${a.dist.toFixed(1)} m`, cx, cy + 24 * s); }
     }
     if (!Game.moveDebug || Game.mode !== 'playground') return;
     const hs = Math.hypot(P.vx, P.vz), gy = World.groundAt(P.x, P.z, P.y + 0.1);

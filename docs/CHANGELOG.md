@@ -2,6 +2,42 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-09-26 · A quiet landing sound, a grapple that always fires, a dive wave that grows
+
+- **Asked:**
+  - "There's still an explosive sound effect on the smallest landing."
+  - "The grapple hook sometimes just doesnt fire, even if the reticle reports a valid target. I wish the grapple shot like path finder, and if it failed then it simply returned."
+  - "That wave, energy wave that u release upon diving is waaay too crazy by default, maybe it can be that strong eventually if u level the wave up enough."
+- **The landing sound:**
+  - It was a boosted brown-noise thud (the same boom as a jump's push-off, at half gain), and a landing already sliding played a slam.
+  - Now it's two quick footfalls and the wet grit. The body's weight shows only past a real drop, and a slam only past about 11 m. The booms belong to the dive.
+  - A small landing peaks about 3 dB under a jump now. Enemies' landings use the same sound.
+- **The grapple:**
+  - **Why it didn't fire:**
+    - It had one hook per trip through the air, so a second hook in the air did nothing.
+    - A hook that arrived while you were hurt or mantling just vanished.
+    - Out of range or at open sky, it only clicked. The crosshair still showed a distance, so it looked valid.
+  - **Now a press always throws it:**
+    - It bites if it can.
+    - Otherwise it flies out along your aim, glances off with a spark and is reeled back (a ratchet, then a stow click). A miss costs nothing.
+    - It has **two charges per trip through the air**, shown as two dots over the crosshair.
+    - Empty, the launcher coughs and the hook drops out and back.
+    - Past 25 m the distance reads red, "too far".
+    - A target that dies in flight, or a pull you can't take (hurt, mantling), sends it back and refunds the charge.
+    - The Modern one-tap Hook does the same instead of failing silently.
+- **The dive's wave** now scales with the level you charged. Level 0 is a low ring about 7 m out (it was about 19 m) that lasts 0.6 s, with a 3 m glint instead of a 26 m pillar, a small flash, no camera pull-back, and a whump instead of the blast. It grows steeply with each level, and level 6 is the old spectacle (a ring about 38 m out).
+- **Checked:**
+  - Landings:
+    - The only sound played on a plain jump's landing is `land(false, v)`.
+    - Measured peaks: a jump −23.5 dB, a small landing −26 dB, a 16 m fall's slam −7 dB.
+  - Grapple:
+    - Fired at open sky and at a wall 60 m off: out, back and stowed in 0.35 s, with the charges untouched.
+    - Two hooks in one trip through the air both attached, and the third was a dry cough.
+    - Standing, jumping, dashing, attacking, sprinting and against a wall: all attached.
+  - The wave:
+    - Level 0: a 7.3 m ring over 0.6 s, no camera pull-back, the whump at −16 dB (it was at the limiter).
+    - Level 2: 12.5 m. Level 5: 38.4 m, with the pull-back and the blast.
+
 ## 2026-09-26 · Landings that hurt, and the grapple's aiming camera
 
 - **Asked:**

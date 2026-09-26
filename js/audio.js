@@ -1079,12 +1079,15 @@ const Sound = (() => {
     tone({ type: 'sine', f: 140, f2: 55, t, a: 0.002, d: 0.1, gain: 0.7, dest: d });
     crack({ t, gain: 0.3, dest: d, f: 3500, d: 0.008 });
   }
+  // A landing is two feet and the wet grit under them, with the body's weight in it only after a real
+  // drop (the user, 2026-09-26: an explosive sound "on the smallest landing"). The booms belong to the dive.
   function land(hard, v = 0) {
-    if (!ok()) return; const t = now(); const d = out('sfx', 0);
-    noise({ buf: brown, t, d: hard ? 0.18 : 0.08, gain: hard ? 0.7 : 0.45, dest: d, filter: 'lowpass', f: 500 });
-    noise({ t, d: 0.06, gain: 0.08, dest: d, filter: 'highpass', f: 3800 }); // the splash
-    if (hard) slam({ t, size: Math.min(0.7, Math.max(0, (v - 16) / 40)), dest: d });
-    if (v > 28) explode({ t, size: Math.min(0.6, (v - 28) / 30), dest: d });
+    if (!ok()) return; const t = now(), d = out('sfx', 0), k = Math.min(1, Math.max(0, (v - 6) / 18));
+    noise({ t, d: 0.035 + k * 0.03, gain: 0.2 + k * 0.16, dest: d, filter: 'lowpass', f: 950 - k * 250 }); // the first foot
+    noise({ t: t + 0.045, d: 0.03 + k * 0.02, gain: 0.13 + k * 0.1, dest: d, filter: 'lowpass', f: 1050 - k * 250 }); // the second
+    if (k > 0.3) tone({ type: 'sine', f: 120, f2: 55, t, a: 0.002, d: 0.08 + k * 0.05, gain: 0.06 + k * 0.12, dest: d }); // the body's weight
+    noise({ t: t + 0.005, d: 0.05, gain: 0.05 + k * 0.04, dest: d, filter: 'highpass', f: 4200 }); // the splash
+    if (hard && v > 30) slam({ t, size: Math.min(0.5, (v - 30) / 40), dest: d }); // a long fall
   }
   function dash() {
     if (!ok()) return; const t = now(); const d = out('sfx', 0);
@@ -1373,6 +1376,19 @@ const Sound = (() => {
     reelG.gain.setTargetAtTime(k > 0 ? 0.025 + k * 0.05 : 0, t, k > 0 ? 0.04 : 0.06);
     if (k <= 0) { const o = reelO, g = reelG; reelO = null; setTimeout(() => { try { o.stop(); o.disconnect(); g.disconnect(); } catch (e) { /* gone */ } }, 400); }
   }
+  function grappleMiss() { // nothing to bite: a clink at the end of the line and the ratchet hauling it home
+    if (!ok()) return; const t = now(), d = out('sfx', 0.2);
+    tone({ type: 'triangle', f: 2400, f2: 2100, t, a: 0.001, d: 0.06, gain: 0.08, dest: d });
+    for (let i = 0; i < 6; i++) noise({ t: t + 0.03 + i * 0.028, a: 0.001, d: 0.012, gain: 0.16 - i * 0.015, dest: d, filter: 'bandpass', f: 2600 - i * 120, q: 5 }); // the ratchet
+    tone({ type: 'sawtooth', f: 500, f2: 1500, t: t + 0.02, a: 0.01, d: 0.18, gain: 0.04, dest: d }); // the winch, quick
+  }
+  function grappleStow() { if (!ok()) return; const t = now(), d = out('sfx', 0.2); noise({ t, a: 0.001, d: 0.025, gain: 0.3, dest: d, filter: 'bandpass', f: 1500, q: 3 }); tone({ type: 'sine', f: 330, f2: 250, t, a: 0.002, d: 0.06, gain: 0.08, dest: d }); } // back in the launcher
+  function grappleDry() { // out of charges: the launcher coughs, and the hook just drops out and back
+    if (!ok()) return; const t = now(), d = out('sfx', 0.2);
+    noise({ buf: brown, t, a: 0.002, d: 0.05, gain: 0.12, dest: d, filter: 'lowpass', f: 400 });
+    noise({ t, a: 0.001, d: 0.02, gain: 0.12, dest: d, filter: 'bandpass', f: 1200, q: 4 });
+    noise({ t: t + 0.05, a: 0.02, d: 0.12, gain: 0.08, dest: d, filter: 'highpass', f: 3000 }); // a hiss of air, nothing behind it
+  }
   function grappleRelease(k = 0.3) {
     if (!ok()) return; const t = now(), d = out('sfx', 0);
     crack({ t, gain: 0.2 + k * 0.2, dest: d, f: 4200, d: 0.01 }); // the snap
@@ -1406,9 +1422,11 @@ const Sound = (() => {
   function waveBoom(v) {
     if (!ok()) return;
     const t = now(), d = out('sfx', 0);
-    explode({ t, size: Math.min(0.8, v / 120), dest: d });
-    noise({ t, a: 0.02, d: 0.4, gain: 0.35, dest: d, filter: 'bandpass', f: 300, f2: 2400, q: 0.8, verbAmt: 0.5 });
-    tone({ type: 'sine', f: 70, f2: 40, t, a: 0.01, d: 0.5, gain: Math.min(0.7, 0.3 + v * 0.004), dest: d });
+    const k = Math.min(1, v / 55); // a low-level wave is a heavy whump; the blast is for a charged one
+    if (k > 0.6) explode({ t, size: Math.min(0.8, v / 120), dest: d });
+    else noise({ buf: brown, t, a: 0.005, d: 0.25 + k * 0.3, gain: 0.12 + k * 0.3, dest: d, filter: 'lowpass', f: 600 });
+    noise({ t, a: 0.02, d: 0.4, gain: 0.12 + 0.23 * k, dest: d, filter: 'bandpass', f: 300, f2: 2400, q: 0.8, verbAmt: 0.5 });
+    tone({ type: 'sine', f: 70, f2: 40, t, a: 0.01, d: 0.5, gain: Math.min(0.7, 0.1 + v * 0.01), dest: d });
   }
 
   function _force(v) { force = v; }
@@ -1426,7 +1444,7 @@ const Sound = (() => {
     thunderWarn, thunder, explosion, whistle, debrisBreak, rumble, beamCharge, beamFire, fireball,
     step, jump, land, dash, flip, wallKick, dodgeRead, flowEnd,
     wind, rushLaunch, rushBurn, rushLost, rushHum, rushBreak, jumpTier, jumpLaunch, dashTear, slideStart, slideScrape, diveSwell, slam, jet, chirp, flange, explode, diveDrone,
-    parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, dragonCrash, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, pierceTell, boltAction, enemyBlock, deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, kneeLand, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
+    parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, dragonCrash, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, pierceTell, boltAction, enemyBlock, deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, kneeLand, grappleMiss, grappleStow, grappleDry, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
     starChord, starHum, kaguraSun, kaguraSlash, kaguraBed, dragon, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
     gatherStart, gatherTick, gatherStop, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
   };

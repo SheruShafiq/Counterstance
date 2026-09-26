@@ -183,7 +183,11 @@ NieR-style: a variable-height jump, then a flip double jump, keeping horizontal 
 - **After the dive** (2026-09-25, the user): a dive is a hard stop, so nothing about getting up is hurried.
   - The hero kneels with the blade buried point-first.
   - **Hold C** (still held from the dive, or pressed again) to charge the second wave. The deathly growl rises, energy streams into the blade, it glows brighter, and each of 6 levels cracks the ground wider.
-  - **Let go:** the blade is dug in deeper, and the wave erupts as big as the charge (ink from level 2).
+  - **Let go:** the blade is dug in deeper, and the wave erupts as big as the charge (ink from level 3).
+  - **It grows with the level** (2026-09-26, the user: "waaay too crazy by default, maybe it can be that strong eventually if u level the wave up enough"):
+    - **Level 0:** a low glowing ring about 7 m out, a 3 m glint off the blade, a small flash, a heavy whump. No camera pull-back.
+    - **The middle levels** grow the ring, the pillar, the flash, the camera pull-back and the sound, rising steeply.
+    - **Level 6** (and Weight past 10) is the full spectacle as before: a wall of light about 40 m out, a pillar, the camera pulled back to watch it, and the blast.
   - **Either way,** a slow, stylish pull-out follows: the head lifts, the blade drags up out of the ground in sparks, a flick, stance. Jump, run or dash can still cut it short after a moment.
 - **The second wave costs** (the user, 2026-09-25: "waaay too visually impactful for requiring essentially nothing"): it can only be charged with **10+ Weight** (`DIVE_WAVE_COST`), and letting it go **spends all the Weight you hold**. Each Weight past 10 adds a little size. Without enough, holding C shows "WAVE · 10 WEIGHT" and the blade is simply pulled out.
 - **Hold C in the air to dive.** **Tap C in the air** and you land already sliding, as in Apex (toggle crouch): it stays armed however long the fall is; tap again to disarm. Sliding off an edge keeps it armed too.
@@ -200,6 +204,12 @@ The NieR dash: short, fast, in any direction, one in the air, cancelling ordinar
 
 ### 1.9 Grapple · SETTLED (from the Pathfinder research, see RESEARCH.md)
 - **Aim:** hold the grapple button and a crosshair dot appears; you aim like a shooter. In range, the dot turns blue.
+  - **A press always throws it** (2026-09-26, the user: "if it failed then it simply returned"):
+    - If there's something to bite, it bites.
+    - Otherwise (open sky, too far, a target that dies in flight, or you're hurt or mantling when it lands) it flies out along your aim, glances off with a spark, and is reeled back with a ratchet sound. A miss costs no charge.
+  - **Charges:** two hooks per trip through the air. Touching the ground or a wall gives them back. Two dots over the crosshair show what's left.
+  - **Out of charges,** the launcher coughs and the hook drops a few metres out and back, so you know why.
+  - The crosshair's distance turns red with "too far" past 25 m.
   - **The aiming camera** (2026-09-26, the user: "sometimes I wanna grapple on to something much higher but can't look as high"):
     - While you hold to aim, the view can tip to about 80° up (the normal camera stops near 50°).
     - The camera comes in close over the shoulder, closer still the steeper you look, and zooms in slightly (−7° of view). The mouse is 20% finer.

@@ -3,6 +3,9 @@
 Play at **https://counterstance.vercel.app**. Every push to `main` redeploys it. This covers everything from co-op pass 3 onward (CHANGELOG.md has the details). It was checked with scripts, and with two linked tabs for co-op; none of it has been played by hand. The co-op-only items are at the end.
 
 ## Newest (this pass)
+- [ ] **The landing sound:** small hops and drops should be two soft footfalls, with no boom.
+- [ ] **The grapple always fires:** aim at the sky or something too far and press. The hook flies out, sparks and reels back. You get two hooks per trip through the air (the dots over the crosshair); with none left it coughs and drops out and back.
+- [ ] **The dive wave:** dive and let C go straight away for a small ring. Hold C longer (with Weight) and it grows level by level, back to the full spectacle at level 6.
 - [ ] **Landings:** drop off a 2–4 m ledge without diving. It should be just a puff of dust now, with no cracks or blur.
 - [ ] **Falls that hurt:** drop from about 6 m or more. You take damage (about 9 HP at 8 m, 21 at 12 m), there's a knee-crunch sound, and for up to 1.4 s you limp: no sprint, and your speed builds from a crawl back to a run. Land already sliding (tap C in the air) and you take the damage but skip the limp.
 - [ ] **The grapple aiming camera:** stand at the foot of a tall wall and hold R. You can now look almost straight up (about 80°); the camera comes in over the shoulder and zooms slightly. Aim at the lip and let go. On a phone this is the Classic scheme's Hook (held); Modern's one-tap Hook picks for you.
