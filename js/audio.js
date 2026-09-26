@@ -382,6 +382,13 @@ const Sound = (() => {
     noise({ t: t + 0.05, a: 0.05, d: 0.4, gain: 0.06, dest: d, filter: 'bandpass', f: 2500, q: 1 });
   }
   // ── unique voices for things that were borrowing someone else's (the user: "a unique sfx for everything") ──
+  function kneeLand(k = 0.3) { // a fall taken in the legs: a dull thud, the knees giving, a breath knocked out
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    noise({ buf: brown, t, a: 0.002, d: 0.22 + k * 0.2, gain: 0.55 + k * 0.3, dest: d, filter: 'lowpass', f: 380 });
+    tone({ type: 'sine', f: 95, f2: 50, t, a: 0.003, d: 0.25, gain: 0.3 + k * 0.2, dest: d });
+    noise({ t: t + 0.03, a: 0.01, d: 0.07, gain: 0.08 + k * 0.08, dest: d, filter: 'bandpass', f: 1100, q: 2 }); // the joints
+    noise({ t: t + 0.08, a: 0.04, d: 0.25, gain: 0.05 + k * 0.06, dest: d, filter: 'bandpass', f: 700, f2: 400, q: 1.2 }); // the breath out
+  }
   function titleCut() { // the menu opens: a blade drawn clean, and the city answering low
     if (!ok()) return; const t = now(), d = out('sfx', 0);
     noise({ t, a: 0.08, d: 0.25, gain: 0.25, dest: d, filter: 'bandpass', f: 1800, f2: 7000, q: 3, verbAmt: 0.5 });
@@ -1419,7 +1426,7 @@ const Sound = (() => {
     thunderWarn, thunder, explosion, whistle, debrisBreak, rumble, beamCharge, beamFire, fireball,
     step, jump, land, dash, flip, wallKick, dodgeRead, flowEnd,
     wind, rushLaunch, rushBurn, rushLost, rushHum, rushBreak, jumpTier, jumpLaunch, dashTear, slideStart, slideScrape, diveSwell, slam, jet, chirp, flange, explode, diveDrone,
-    parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, dragonCrash, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, pierceTell, boltAction, enemyBlock, deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
+    parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, dragonCrash, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, pierceTell, boltAction, enemyBlock, deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, kneeLand, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
     starChord, starHum, kaguraSun, kaguraSlash, kaguraBed, dragon, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
     gatherStart, gatherTick, gatherStop, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
   };

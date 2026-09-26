@@ -174,6 +174,12 @@ NieR-style: a variable-height jump, then a flip double jump, keeping horizontal 
 - **Height has many sources:** grapple up, parry lightning to go higher, double jump, a known Counter that launches you, the charged-attack launcher, explosions. They stack.
 - **It isn't free:** a superhero landing damages *you* by a percentage of your health that grows with the impact, capped so it can leave you at 1 HP but never kills you.
 - **Without the dive,** you just fall, and a fall from high enough **can kill you**. A dive never kills: the strongest dive leaves you at 1 HP. SETTLED
+  - **An undived landing is quiet** (2026-09-26, the user: small drops felt "far too impactful"): a puff of dust and a small dip. The cracks, blur and ink belong to the dive; only a very long fall marks the roof.
+  - **Past about 5.5 m it hurts, and the knees need a moment:**
+    - The damage: about 4 HP at 6.5 m, 9 at 8 m, 21 at 12 m and 41 at 20 m.
+    - For 0.6 to 1.4 s (longer the further you fell) you can't sprint, and your speed starts near half a walk and eases back to a run. You can still parry and attack.
+    - Past about 13.5 m the fall also staggers you.
+    - Landing already sliding (C in the air) rolls it off: the damage but not the knees.
 - **After the dive** (2026-09-25, the user): a dive is a hard stop, so nothing about getting up is hurried.
   - The hero kneels with the blade buried point-first.
   - **Hold C** (still held from the dive, or pressed again) to charge the second wave. The deathly growl rises, energy streams into the blade, it glows brighter, and each of 6 levels cracks the ground wider.
@@ -194,6 +200,10 @@ The NieR dash: short, fast, in any direction, one in the air, cancelling ordinar
 
 ### 1.9 Grapple · SETTLED (from the Pathfinder research, see RESEARCH.md)
 - **Aim:** hold the grapple button and a crosshair dot appears; you aim like a shooter. In range, the dot turns blue.
+  - **The aiming camera** (2026-09-26, the user: "sometimes I wanna grapple on to something much higher but can't look as high"):
+    - While you hold to aim, the view can tip to about 80° up (the normal camera stops near 50°).
+    - The camera comes in close over the shoulder, closer still the steeper you look, and zooms in slightly (−7° of view). The mouse is 20% finer.
+    - When you let go, the range closes back smoothly.
 - **Physics:** a rope with real swing. Aim at the target and you're pulled straight in. Aim to the side and you swing. The rope lets go once you swing past 90°, and you keep all your momentum.
 - **Jump timing:** jump just as the hook lands and you get extra momentum and an arc instead of a flat pull.
 - **The slingshot:** hook the ground just ahead, jump and look up, and you're launched forward, faster than a sprint.

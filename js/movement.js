@@ -35,7 +35,7 @@ const MV = {
   // jump; held, it winds up: a free charge adds a little, and past full every tier
   // burns 3 Weight and adds a lot.
   JC_DELAY: 0.2, JC_CHARGE: 0.6, JC_BURN_T: 0.4, JC_COST: 3, JC_MAX_TIER: 5, JC_FREE: 0.35, JC_TIER_V: 2.6,
-  FALL_SAFE: 30, FALL_DMG: 3,          // an undived fall is free up to 30 m/s (about 11 m), then it hurts, and past ~50 m it kills
+  FALL_SAFE: 21, FALL_DMG: 2.2,        // an undived fall is free up to 21 m/s (about 5.5 m); past that it hurts and the knees need a moment; past ~50 m it kills (the user, 2026-09-26)
 };
 
 Object.assign(Player, {
@@ -157,6 +157,7 @@ Object.assign(Player, {
   },
   gaitSpeed() {
     if (this.guarding) return MV.RUN * 0.45;
+    if (this.kneeT > 0) return lerp(MV.WALK * 0.5, MV.RUN, 1 - this.kneeT / (this.kneeMax || 1)); // the knees, after a fall: a limp that eases
     if (this.jumpCharging() && !this.sprint) return MV.WALK * 0.7; // crouched, winding the jump (a sprint keeps running while it winds)
     if (this.sprint) return MV.SPRINT + this.rushBonus;
     if (this.walkToggle) return MV.WALK;
@@ -252,39 +253,41 @@ Object.assign(Player, {
     if (armed && ['free', 'dash', 'attack', 'launch'].includes(this.state) && Math.hypot(this.vx, this.vz) > MV.SLIDE_AIR_ENTER) {
       this.cDownAt = -1;
       if (this.fallHurt(v)) return;
+      this.kneeT = 0; // rolled out of it: a slide landing spares the knees (not the damage)
       this.startSlide(this.worldMove(Input.stick())); // Apex: you land already sliding
       if (v > 12) { FX.dust(this.x, this.y, this.z, 10, { speed: 4 }); Sound.land(true); }
       return;
     }
     if (this.fallHurt(v)) return;
     if (v < 6) return;
-    const hard = v > 16;
-    FX.dust(this.x, this.y, this.z, hard ? 14 : 6, { speed: 3 });
-    FX.ring(this.x, this.y + 0.03, this.z, 0.2, hard ? 2.2 : 1.2, { color: '#ffffff', life: 0.25, thick: 0.05, ground: true });
-    Sound.land(hard, v);
-    // the body takes it: squash, the camera dips with you, water everywhere
-    this.squash(1 - clamp((v - 4) / 40, 0.06, 0.34)); Cam.kickDir(0, -1, 0, 0.1 + v * 0.02);
-    this.splash(this.x, this.y, this.z, Math.floor(4 + v * 0.4), 1 + v * 0.03);
-    if (hard) {
-      FX.impactLines(this.x, this.y + 0.05, this.z, { n: 10, len: [0.8, 2 + v * 0.03], flat: true, life: 0.14, r0: 0.4 });
-      for (let i = 0; i < 4 + v * 0.2; i++) FX.shard(this.x + rand(-0.4, 0.4), this.y + 0.05, this.z + rand(-0.4, 0.4), rand(-3, 3), rand(2, 5), rand(-3, 3), { size: rand(0.04, 0.1), color: '#3a3042', life: 0.8 });
-      FX.zoomBlur(this.x, this.y + 0.3, this.z, Math.min(0.3, (v - 16) * 0.012));
-      this.groundCracks(this.x, this.y, this.z, 3 + Math.floor((v - 16) / 4), 1 + v * 0.045, { color: v > 26 ? '#ff8a3a' : '#e8d8c0', width: 0.03 + v * 0.0006, life: 0.9 + v * 0.01 });
-      FX.dust(this.x, this.y, this.z, Math.floor(v * 0.6), { speed: 2 + v * 0.1, size: [0.3, 0.8] });
-      if (v > 24) { this.ink(this.x, this.y + 0.8, this.z, (v - 24) / 30, '#ffffff'); FX.shockwave(this.x, this.y + 0.3, this.z, 0.3 + v * 0.01, 1.6); }
+    // Without the dive, a landing is a body arriving, not an event (the user, 2026-09-26: "the slightest little
+    // height upon landing has far too impactful of a landing"). The spectacle is the dive's; a real fall's
+    // weight shows in the knees (fallHurt), and only a big one cracks the roof.
+    const firm = v > 13, big = v > 30;
+    FX.dust(this.x, this.y, this.z, firm ? 8 : 3, { speed: firm ? 2.4 : 1.4 });
+    Sound.land(firm && v > 19, Math.min(v, 22));
+    this.squash(1 - clamp((v - 4) / 60, 0.04, 0.2)); Cam.kickDir(0, -1, 0, 0.06 + Math.min(v, 22) * 0.008);
+    this.splash(this.x, this.y, this.z, Math.floor(3 + v * 0.2), 0.8 + v * 0.02);
+    if (big) { // a real fall: the roof shows it
+      this.groundCracks(this.x, this.y, this.z, 3 + Math.floor((v - 30) / 5), 0.9 + v * 0.03, { color: '#d8ccbc', width: 0.03, life: 0.8 });
+      FX.dust(this.x, this.y, this.z, Math.floor(v * 0.4), { speed: 2 + v * 0.06, size: [0.3, 0.7] });
+      if (v > 42) this.ink(this.x, this.y + 0.8, this.z, Math.min(0.8, (v - 42) / 30), '#ffffff');
+      Cam.addTrauma(0.12);
     }
-    if (this.state === 'free') this.anim.play(A.land, 1);
-    if (hard) Cam.addTrauma(0.15);
+    if (this.state === 'free') this.anim.play(A.land, v > MV.FALL_SAFE ? 0.6 : 1); // a heavy landing stays down longer
   },
   // A fall is free up to a point. Past it, it hurts, and it can kill. Only the dive is safe.
   fallHurt(v) {
     if (v <= MV.FALL_SAFE) return false;
     const dmg = (v - MV.FALL_SAFE) * MV.FALL_DMG;
     this.hp -= dmg;
-    FX.redFlash = Math.max(FX.redFlash, 0.7); Cam.addTrauma(0.45); Cam.punchZoom(0.04);
-    this.ink(this.x, this.y + 0.8, this.z, 0.7, COL.red); this.groundCracks(this.x, this.y, this.z, 6, 2.2, { color: '#d8d0c8', width: 0.04 });
-    FX.dust(this.x, this.y, this.z, 18, { speed: 4, size: [0.3, 0.7] });
-    Sound.hurt({ pan: 0, big: dmg > 30 }); Sound.land(true);
+    // the knees: slow and no sprint for a moment, longer the further you fell (a slide landing rolls it off)
+    this.kneeMax = this.kneeT = Math.min(1.4, 0.55 + (v - MV.FALL_SAFE) * 0.045); this.stopSprint(); this.vx *= 0.35; this.vz *= 0.35;
+    FX.redFlash = Math.max(FX.redFlash, Math.min(0.7, 0.25 + dmg * 0.01)); Cam.addTrauma(Math.min(0.45, 0.12 + dmg * 0.006)); Cam.kickDir(0, -1, 0, 0.5);
+    if (v > 42) this.ink(this.x, this.y + 0.8, this.z, 0.7, COL.red);
+    FX.dust(this.x, this.y, this.z, 10 + Math.floor(dmg * 0.3), { speed: 3, size: [0.3, 0.6] });
+    if (Settings.get('playerNumbers')) FX.text(this.x, this.y + 2, this.z, `-${Math.round(dmg)}`, { size: 20 + 4 * Math.log10(dmg), color: '#ff4058', life: 1, vy: 90, num: true });
+    Sound.kneeLand(Math.min(1, dmg / 40)); if (dmg > 12) Sound.hurt({ pan: 0, big: dmg > 30 });
     if (this.hp <= 0) { this.die(); return true; }
     if (dmg < 25) return false; // a sting, not a stagger: keep moving
     this.state = 'hurt'; this.stateT = 0; this.anim.play(A.hurt, 1.2); this.vx *= 0.3; this.vz *= 0.3;

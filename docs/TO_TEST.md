@@ -1,40 +1,68 @@
-# To test (2026-09-26, after the second night)
+# To test: everything new since "I can't test it yet" (2026-09-26)
 
-Play at **https://counterstance.vercel.app** (both Macs, Chrome). Every push to `main` redeploys it. Checked with scripts and two linked tabs; none of it played by hand yet. Details in CHANGELOG.md.
+Play at **https://counterstance.vercel.app**. Every push to `main` redeploys it. This covers everything from co-op pass 3 onward (CHANGELOG.md has the details). It was checked with scripts, and with two linked tabs for co-op; none of it has been played by hand. The co-op-only items are at the end.
 
-## Co-op on two iPhones (fixed, please retry)
-- [ ] Both open the game, go to Co-op (on the title, or in the pause menu) and press **Connect** with the same room (**LOVETOWN** by default). Or one presses **Invite** and sends the link; the other just opens it.
-- [ ] If it still fails, tell me the gold status line on her phone: it now says whether the room wasn't found, or the phones couldn't reach each other (then try the same Wi-Fi, or a hotspot).
+## Newest (this pass)
+- [ ] **Landings:** drop off a 2–4 m ledge without diving. It should be just a puff of dust now, with no cracks or blur.
+- [ ] **Falls that hurt:** drop from about 6 m or more. You take damage (about 9 HP at 8 m, 21 at 12 m), there's a knee-crunch sound, and for up to 1.4 s you limp: no sprint, and your speed builds from a crawl back to a run. Land already sliding (tap C in the air) and you take the damage but skip the limp.
+- [ ] **The grapple aiming camera:** stand at the foot of a tall wall and hold R. You can now look almost straight up (about 80°); the camera comes in over the shoulder and zooms slightly. Aim at the lip and let go. On a phone this is the Classic scheme's Hook (held); Modern's one-tap Hook picks for you.
 
-## Phone controls, pass 2 (new)
-- [ ] The first time, you're asked: **Modern** or **Classic**. Try both (Settings → Touch → Control scheme).
-- [ ] **Modern:** hold Attack beside an enemy (the auto combo; it waits while they guard). Watch the **Parry button flash** red when a blow is coming. The **context button** (pink or gold or blue) turns into Finish, Revive, Dive, Slide or Hook. Tap Counter to have it gathered for you.
-- [ ] **Tap an enemy** to lock on; tap empty ground to let go.
-- [ ] Do the buttons look right now, and does a press feel instant? Is the stick better?
+## Combat
+- [ ] **Enemies guard** your basic cuts. Mash into a guarding swordsman and you're DEFLECTED and counter-attacked (parry it). Ways in: parry them first, hit from the side, or use a guard breaker (the charged launcher, C from the air, or the slide cut).
+- [ ] **Parry-only blows:** a very quiet low breath, and a wind-up that sinks lower and coils further. Guarding it gives GUARD PIERCED; parry it instead.
+- [ ] **Finishers:** attack beside a posture-broken enemy. There are three beats, then the kill. A dash, jump or parry cancels it, and what landed stays. Bosses lose about a quarter instead.
+- [ ] **The hard lock:** middle mouse. The camera frames you both, a flick moves the lock, and it moves on when the target falls. Parried hazards go to the locked enemy.
+- [ ] **Air combat:** attack at the floating caster, from the ground or the air. You blink up and knock it onto the roof for about 3 s. Air strings keep going as long as you keep cutting, with no auto-slam; C slams.
+- [ ] **Damage numbers:** bigger and punchier, on every hit (cuts white, Counters gold, returns cyan, abilities violet, ×2 on opened enemies), and a red number over you when you're hit.
+- [ ] **PARRY STREAK** (was "Resonance"): parries in a row without being hit.
 
-## On your phone
-- [ ] Open **counterstance.vercel.app** with the phone sideways. **iPhone:** Share → **Add to Home Screen**, then open it from the icon for true full screen. **Android:** the first tap goes full screen (or install it from the menu).
-- [ ] Stick (left thumb, anywhere on the left), drag to look (right side), and the buttons. Too big or small? Settings → Touch → Button size or opacity.
-- [ ] The assists (Settings → Touch): parry (wider timing by default; try Automatic), camera follow, lock on attack, sprint at full tilt, one-tap Hook, tap-to-use abilities. Which feel right, and which get in the way?
-- [ ] Frame rate. If it stutters, Settings → Touch → Render resolution (lower).
+## Abilities (hold Q)
+- [ ] The wheel: move the mouse to pick an ability and its target; F or a click uses it, and holding pours more in.
+- [ ] Solo: **Heal**, **Lance**, **Launch** (an enemy, or yourself 8–9 m up), **Surge** (doubles the Weight you gain for a while). Revive and Shield need a partner.
 
-## The big new things
-- [ ] **The title:** the logo cut, "Press any key", the menu. Does it feel like a landing page now?
-- [ ] **Enemies guard:** mash into a swordsman and you get DEFLECTED and countered (parry the counter). Ways in: parry them first, come at their side (easy in co-op: whoever they aren't facing), or a guard breaker (the charged launcher, C from the air, the slide cut). Does it stop the mashing without killing the fun?
-- [ ] **Abilities, hold Q:** the wheel picks, the mouse picks the target, F or a click uses it, hold to pour in more. Heal your partner from across the roof; revive them from 40 m; Shield to flash to their side; Lance, Launch, Surge. Is Q plus the wheel comfortable while fighting?
-- [ ] **Air combat:** attack at the floating caster (from the ground or the air): you blink up and knock it onto the roof for about 3 s. Air combos now go on as long as you keep cutting, and C slams.
-- [ ] **The grapple:** the new sounds (launch, bite, the winch whining with speed, the snap), the cable, the camera. Hook high on a wall and you're pulled over the top.
+## Movement and grapple
+- [ ] **Grapple pass 2:** the new sounds (launch, bite, the winch whining with speed, the snap), the trembling cable, the wider view in flight. Hook high on a wall and you're pulled over the top.
+- [ ] **The grapple on enemies:** a light enemy is yanked to you; a heavy one (brute, boss, caster) pulls you to it, and a cut on arrival is the dash-slash. The crosshair tints by what it's on.
 
-## Fixes from your list
-- [ ] **Friendly fire** off by default; the switch is in the co-op panel (F2), and the host decides.
-- [ ] **Hazards:** Settings → Arcade → Hazards (default CALM), and a parry a bit early or late now counts. Parryable now?
-- [ ] **IN STEP:** when your partner parries, a pink ring appears on you: parry then. **Cover:** guard beside your partner (a pink arc says COVERING).
-- [ ] **Both down ends the run** (the results card), and a new run starts from Settings → Arcade → Start at wave.
-- [ ] **Damage numbers:** bigger and punchier, on every hit (cuts white, Counters gold, returns cyan, abilities violet, ×2 on opened enemies), plus a red number over you when you're hit. Better?
-- [ ] **PARRY STREAK** (was "Resonance"): the big number is parries in a row without being hit. Each tier adds to the score multiplier and the music.
-- [ ] **The new settings:** flashes, ink frames, blur, hit-stop, HUD size, number size, damage you take, hints, the start wave, enemies, hazards.
-- [ ] **Sounds:** each of these has its own now: the lock, the yank, the finisher, reviving, merged Counters, a boss felled, the jackpot, the sniper, the embers, the guard. Anything still sounding borrowed?
+## Enemies and the Arcade
+- [ ] **The One Cut** (Arcade wave 20's boss, or K in the dojo): every blow kills. It has slow, obvious cleaves and a random very quick thrust; parrying the thrust is worth 100 Weight.
+- [ ] **New hazards:** a **sniper** you read by ear (the bolt working, then a far crack; Arcade from wave 6) and **burning shingles** you can cut back (from wave 8).
+- [ ] **Hazards are calmer:** the default is CALM, and a parry a bit early or late now counts (Settings → Arcade → Hazards: off, calm, normal or wild).
+- [ ] **The run ends** when you die: a results card (score, wave, best streak). A new run starts from Settings → Arcade → Start at wave.
+
+## Title, menus, settings
+- [ ] **The title:** the live roof shot, the logo sliced by a red cut, "Press any key" with a blade-draw sound, the numbered menu, and **How it plays**.
+- [ ] **Settings, regrouped.** New ones:
+  - camera: field of view, camera distance, soft lock, cinematic cameras;
+  - effects: flashes, ink frames, blur, hit-stop;
+  - HUD: HUD size, number size, damage you take, hints;
+  - Arcade: start wave, enemies, hazards.
+- [ ] **Things between you and the camera** (lamp posts) fade out.
+- [ ] **Sounds:** each has its own now: the lock and lock switch, the yank, the finisher beats and kill, a boss felled, the jackpot, the sniper, the embers, the guard's block, deflected, the guard counter, the six abilities, the air lunge, a flyer downed, and the title's cut. Does anything still sound borrowed?
+
+## On the phone
+- [ ] **Install:** iPhone: Share → **Add to Home Screen**, then open it from the icon (true full screen). Android: the first tap goes full screen. Held upright, the game asks you to turn the phone.
+- [ ] **The scheme chooser** on the first run: **Modern** or **Classic** (you can switch later in Settings → Touch).
+  - **Modern:** seven buttons. Hold Attack beside an enemy for the **auto combo** (it waits while they guard). The **context button** becomes Finish, Revive, Dive, Slide or Hook. A tap on Counter gathers for you.
+  - **Classic:** nine buttons and no help.
+- [ ] **Both schemes:**
+  - The Parry button **flashes red** when a blow is coming.
+  - Tap an enemy to lock on; tap empty ground to let go.
+  - The stick floats and turns gold at sprint speed.
+- [ ] **The assists** (Settings → Touch; each has its own switch): parry (wider, or automatic), camera follow, lock on attack, sprint at full tilt, one-tap Hook, tap-to-use abilities.
+- [ ] **The look:** the icons, the glass buttons, a press that responds instantly, and the meter rings. Settings → Touch has size, opacity and look speed.
+- [ ] **Frame rate:** the resolution drops by itself when frames run long. Settings → Touch → Render resolution if it still stutters.
+
+## Co-op only (for when you're both on)
+- **Connecting:** Connect (the same room, LOVETOWN by default), Invite links, the name field, the version check, and reconnecting by itself, including after switching apps on an iPhone. The gold status line says why a join failed.
+- **Friendly fire** is off by default; the host decides (co-op panel, F2).
+- **IN STEP:** your partner parries, a pink ring appears on you, and you parry then. **Cover:** guard beside your partner (a COVERING arc). **Merged Counters:** let go within 1.5 s of each other for ×1.5 each.
+- **Abilities on your partner:** Heal from across the roof, Revive from 40 m, Shield (flash to their side).
+- **Both down ends the run.** The results card appears for both, and either of you can start the new run.
+- **The partner's sounds** (a setting, 60%), and the notes when they go down, get back up, arrive or leave.
+- **The Playground:** stations are your own, and the guest's dojo keys ask the host.
+- **Hazards and shots aimed at either of you** show on both screens. No slow motion in co-op; hit-stop is local.
 
 ## Still open (QUESTIONS.md)
-- More abilities for the menu (the list is open).
+- More abilities for the wheel (the list is open).
 - The co-op-only Counter tiers (GDD 6.2).

@@ -131,7 +131,7 @@ const Player = {
   // ═══ simulation half ═══════════════════════════════════════════════════════
   update(dt) {
     this.time += dt; this.stateT += dt;
-    for (const k of ['iframes', 'dashIframes', 'dodgeWin', 'dashCD', 'coyote', 'hyperarmor', 'slideCD', 'wallCD', 'shieldT']) this[k] = Math.max(0, (this[k] || 0) - dt);
+    for (const k of ['iframes', 'dashIframes', 'dodgeWin', 'dashCD', 'coyote', 'hyperarmor', 'slideCD', 'wallCD', 'shieldT', 'kneeT']) this[k] = Math.max(0, (this[k] || 0) - dt);
     this.bladeFlash = Math.max(0, this.bladeFlash - dt * 3);
     this.guardShake = Math.max(0, this.guardShake - dt * 4);
     if (this.state === 'dead') { this.physics(dt, [0, 0]); this.animate(dt); return; }

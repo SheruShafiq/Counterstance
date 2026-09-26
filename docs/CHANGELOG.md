@@ -2,6 +2,29 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-09-26 · Landings that hurt, and the grapple's aiming camera
+
+- **Asked:**
+  - Landings: "the slightest little height upon landing has faarr too impactful of a landing even if I don't dive, tone that down a bit, actually make it hurtful ... the knees need a second to recover."
+  - Grapple: "sometimes I wanna grapple on to something much higher but can't look as high due to the camera limiting me ... a secondary camera mode exclusive to when holding to hold grapple."
+- **An undived landing is quiet now.**
+  - Before, anything above about 2.5 m brought impact lines, shards, a zoom blur, cracks and a shockwave.
+  - Now a landing is a puff of dust, a small squash and a small camera dip. Only a very long fall (about 11 m and more) cracks the roof, and past about 22 m there's an ink frame. The spectacle is the dive's.
+- **Falls hurt from about 5.5 m** (it was 11 m):
+  - The damage: 4 HP at 6.5 m, 9 at 8 m, 21 at 12 m, 41 at 20 m. It still kills from a great height; a dive still never does.
+  - **The knees:** 0.6 to 1.4 s (longer for a longer fall) with no sprint. Your speed drops to near half a walk and eases back to a run. You can still parry and attack. Past about 13.5 m you're also staggered, as before.
+  - A red number, a light red flash, and a new sound: a dull thud, the joints, a breath knocked out.
+  - Landing already sliding (C in the air) keeps the damage but spares the knees.
+- **The grapple's aiming camera:** while you hold the grapple:
+  - The view tips to about 80° up (the normal camera stops near 50°), and a little further down.
+  - The camera comes in over the shoulder, closer the steeper you look (so it stays clear of the ground), with a slight zoom and 20% finer mouse.
+  - When you let go, it eases back to the normal range.
+- **Checked:**
+  - Drops of 1, 3 and 5 m: no damage, no slowdown.
+  - A drop of 8 m with W held: 9 HP, and the speed ran 2.1 → 3.3 → 5.7 → 7.2 m/s over about half a second (the old walk-in speed is 7.2).
+  - Beside a 12 m wall, the old camera's highest aim hit the wall 2.3 m up. With the aiming camera it found the lip at 76° up, and the hook pulled the hero onto the roof.
+  - The camera stays 1 m above the ground at full tilt.
+
 ## 2026-09-26 · Phone controls, pass 2: Modern and Classic, and a better feel
 
 - **Asked:** the phone controls "don't look visually great and aren't very responsive". There was "no simplification": "yk how fighting games have a classic mode and modern mode, or even cod mobile has ... simplified ... hand holdy ... obviously with a fully available option to play it with full raw control like our kbm setup, but it needs to be more intuitive." (RESEARCH.md: SF6 Modern, CoD Mobile.)

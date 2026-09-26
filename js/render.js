@@ -366,7 +366,10 @@ const Cam = {
       if (Abilities.open) Abilities.look(look[0]); // the ability menu: a sideways move picks the target
       else if (HL) P.flickLock(look[0], dt); else this.yaw += look[0]; // locked: the camera frames you both, a flick moves the lock
       if (P.state === 'gather' && P.gatherForm === 'star') P.yaw += look[0]; // cinematic cameras off: the Star's aim turns with the view
-      this.pitch = clamp(this.pitch - look[1], -0.85, 0.95); // far enough up to aim a grapple at a rooftop
+      // the grapple's aiming camera (the user: "sometimes I wanna grapple onto something much higher but can't
+      // look as high"): while you hold to aim, the view can tip almost straight up (and further down)
+      const lo = lerp(-0.85, -1.4, this.aimK || 0), hi = lerp(0.95, 1.15, this.aimK || 0);
+      this.pitch = clamp(this.pitch - look[1] * (P.aiming ? 0.8 : 1), lo, hi);
       if (Math.abs(look[0]) + Math.abs(look[1]) > 0.0005) this.idleT = 0;
     } else if (look && P.state === 'gather' && P.gatherForm === 'star') P.yaw += look[0]; // the Star's aim: the mouse turns it
     this.idleT += dt;
@@ -377,7 +380,9 @@ const Cam = {
     const spF = rushF ? Math.max(9, clamp((sp - 8) * 0.8, 0, 16)) : clamp((sp - 8) * 0.8, 0, 16); // the rush keeps its wide view as the burst bleeds
     this.fovSpeed = damp(this.fovSpeed, spF + clamp((fall - 15) * 0.25, 0, 12) + rushF + coilF, 4, dt);
     this.rushDrop = damp(this.rushDrop, P.rush && P.onGround && P.coilT < 0 ? 0.75 : 0, 3, dt); // low to the ground while rushing
-    this.shoulder = damp(this.shoulder, P.aiming ? 0.85 : 0.55, 10, dt);
+    this.aimK = damp(this.aimK || 0, P.aiming ? 1 : 0, 9, dt);
+    if (!P.aiming && this.aimK < 0.98) this.pitch = clamp(this.pitch, lerp(-0.85, -1.4, this.aimK), lerp(0.95, 1.15, this.aimK)); // the range closes back smoothly
+    this.shoulder = damp(this.shoulder, P.aiming ? 0.8 : 0.55, 10, dt);
     // springs
     this.punchV += (-300 * this.punch - 22 * this.punchV) * dt; this.punch += this.punchV * dt;
     this.kickV.addScaledVector(this.kick, -240 * dt).multiplyScalar(Math.exp(-16 * dt)); this.kick.addScaledVector(this.kickV, dt);
@@ -405,13 +410,13 @@ const Cam = {
       this.fromCine = true;
     } else {
       if (this.fromCine) { this.fromCine = false; this.blendT = 0.7; this.blendPos = (this.blendPos || new V3()).copy(this.pos); } // glide home from a composed shot, never cut
-      this.lookTarget.set(P.x, P.y + 1.35 + this.lift, P.z);
+      this.lookTarget.set(P.x, P.y + 1.35 + this.lift + (this.aimK || 0) * 0.3, P.z); // aiming: pivot about the head
       if (HL) { const k = Math.min(0.3, 4 / (Math.hypot(HL.x - P.x, HL.z - P.z) || 1)); this.lookTarget.x += (HL.x - P.x) * k; this.lookTarget.z += (HL.z - P.z) * k; } // a little toward it, so you're both in frame
       const kf = 10 + sp * 0.8, ky = 6 + fall * 0.5; // at speed the camera keeps up instead of trailing
       this.look.x = damp(this.look.x, this.lookTarget.x, kf, dt);
       this.look.y = damp(this.look.y, this.lookTarget.y, ky, dt);
       this.look.z = damp(this.look.z, this.lookTarget.z, kf, dt);
-      const cp = Math.cos(this.pitch), d = this.dist;
+      const cp = Math.cos(this.pitch), d = this.dist * (1 - (this.aimK || 0) * clamp((-this.pitch - 0.45) / 0.95, 0, 0.6)); // looking steeply up while aiming: in close, so the view clears the roof
       const r = this.right(_v2);
       this.pos.set(this.look.x + Math.sin(this.yaw) * cp * d, this.look.y + Math.sin(this.pitch) * d + 0.4 - this.rushDrop - this.slideDrop, this.look.z + Math.cos(this.yaw) * cp * d).addScaledVector(r, this.shoulder);
       // never through a wall or under the roof: pull in along the line from the player
@@ -428,7 +433,7 @@ const Cam = {
     if (!cine) _v3.addScaledVector(this.right(_v2), this.shoulder * (this.blendT > 0 ? 1 - this.blendT / 0.7 : 1));
     cam.lookAt(_v3);
     cam.rotateZ(this.roll + Noise.n1(t + 200) * 0.04 * s);
-    const fov = (this.fovBase + this.fovSpeed + this.fovX) * (1 - this.punch) + (cine ? cine.fovAdd || 0 : 0);
+    const fov = (this.fovBase + this.fovSpeed + this.fovX - (this.aimK || 0) * 7) * (1 - this.punch) + (cine ? cine.fovAdd || 0 : 0); // aiming: a touch of zoom
     World.fadeOccluders(cam.position, this.look, dt);
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
   },

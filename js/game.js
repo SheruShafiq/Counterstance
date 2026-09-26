@@ -47,7 +47,7 @@ const Game = {
   // Close by default (Elden Ring); speed, falls and crowds pull it back (GDD 2).
   camDist() {
     const P = Player;
-    if (P.aiming) return 3.1;
+    if (P.aiming) return 2.5; // the grapple's aiming camera: in over the shoulder
     let spread = 0;
     for (const e of Enemies.list) if (e.alive) { const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < 16) spread = Math.max(spread, d); }
     const fight = spread > 0 ? clamp(4.6 + spread * 0.3, 4.6, 9) : 4.2;
