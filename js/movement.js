@@ -666,6 +666,26 @@ Object.assign(Player, {
     if (best) { this.aim = Object.assign(best, { ok: this.grappleCharge > 0 }); return; }
     this.aim = hit ? Object.assign(hit, { ok }) : null;
   },
+  // One-tap grapple (a touch assist): what's under the middle of the screen if it can bite; otherwise a
+  // look round ahead, high first, for something to hook (a lip over a wall is best).
+  autoGrapple() {
+    if (this.grappleCharge <= 0 || this.hook || this.state === 'grapple' || ['dead', 'release', 'gather'].includes(this.state)) { Sound.grappleFail(); return; }
+    this.updateAim();
+    if (this.aim && this.aim.ok && (this.aim.actor || this.aim.ledge || Math.abs(this.aim.ny) < 0.5)) return this.fireHook(); // an enemy, your partner, a wall (the floor ahead is no use)
+    const f = Cam.forward(_v1), base = Math.atan2(f.x, f.z);
+    let best = null;
+    for (const pitch of [0.85, 0.6, 0.38, 0.18]) for (const dy of [0, -0.3, 0.3, -0.6, 0.6]) {
+      const yaw = base + dy, dx = Math.sin(yaw) * Math.cos(pitch), dz = Math.cos(yaw) * Math.cos(pitch), hy = Math.sin(pitch);
+      const hit = World.raycast(this.x, this.y + 1.6, this.z, dx, hy, dz, MV.GRAPPLE_RANGE);
+      if (!hit || hit.d < 4) continue;
+      if (hit.box && Math.abs(hit.ny) < 0.5 && hit.box.y1 - hit.y < 3.5 && hit.box.y1 > this.y + 0.5) { hit.y = hit.box.y1 + 0.15; hit.x -= hit.nx * 0.35; hit.z -= hit.nz * 0.35; hit.ledge = [-hit.nx, -hit.nz]; }
+      const score = (hit.ledge ? 10 : 0) + hit.y - this.y - Math.abs(dy) * 3;
+      if (!best || score > best.score) best = { ...hit, score };
+    }
+    if (!best) { Sound.grappleFail(); return; }
+    best.dist = Math.hypot(best.x - this.x, best.y - (this.y + 1.3), best.z - this.z); best.ok = best.dist <= MV.GRAPPLE_RANGE;
+    this.aim = best; this.fireHook();
+  },
   grappleHeavy(e) { return e === Partner || e.type === 'brute' || !!e.cfg.boss || !!(e.opts && e.opts.boss); }, // a flyer is light: it's pulled out of the air
   fireHook() {
     const a = this.aim; this.aim = null;

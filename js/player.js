@@ -141,6 +141,10 @@ const Player = {
     const mv = this.worldMove(st);
     const canAct = this.state === 'free';
     this.guarding = Input.held('parry') && this.parryWin <= 0 && canAct;
+    if (Touch.a('tLock') && !this.hardLock && Input.peek('attack', 0.05)) { // touch assist: attacking locks on to the nearest enemy
+      let best = null, bd = 14; for (const e of Enemies.list) { if (!e.alive || e.state === 'spawn') continue; const d = Math.hypot(e.x - this.x, e.z - this.z); if (d < bd) { bd = d; best = e; } }
+      if (best) { this.hardLock = best; this.target = best; }
+    }
     this.updateLock(dt);
     this.pickTarget(mv);
 
@@ -153,6 +157,7 @@ const Player = {
     if (this.onGround) this.airCuts = 0;
     if ((this.juggleT > 0 || (this.state === 'attack' && this.attack && AIR_STRING.includes(this.attack.key))) && !this.onGround && ['free', 'attack'].includes(this.state) && Input.peek('slide', 0.12)) { Input.take('slide'); this.startDragSlam(); } // in a juggle or an air string, C drags them down with you (or slams alone)
     this.moveInput(dt, mv, canAct); // dash, sprint and rush, slide and dive, grapple, walk (movement.js)
+    Touch.assistSprint(this, st, dt); // touch assist: full tilt sprints
     // a read dodge leaves a beat to cut back in
     if (this.dodgeRewardT > 0 && Input.peek('attack', 0.16) && ['free', 'dash', 'slide', 'attack'].includes(this.state)) {
       const t = this.riposteTarget && this.riposteTarget.alive ? this.riposteTarget : this.target;
@@ -734,7 +739,7 @@ const Player = {
     if (this.rust > 0) { this.rustFlash = 1; Sound.rust(); return; }
     // pressing again while an unanswered window is still open is a guess, not a read
     if (this.parryWin > 0 && !this.caught) { this.parryWin = 0; this.rust = PARRY_RUST; this.rustFlash = 1; Sound.rust(); return; }
-    this.parryWin = PARRY_WINDOW; this.caught = false; this.parryPressAt = Time.real;
+    this.parryWin = PARRY_WINDOW * (Touch.a('tParry') ? 2 : 1); this.caught = false; this.parryPressAt = Time.real; // touch assist: twice the window
     if (this.state === 'attack' || this.state === 'iaiCharge' || this.state === 'slide') { this.state = 'free'; this.attack = null; this.anim.setProc(procIdle, 0.05); }
     this.stopSprint();
     if (this.state === 'free' || this.state === 'hurt') this.anim.playOverlay(A.whiff);

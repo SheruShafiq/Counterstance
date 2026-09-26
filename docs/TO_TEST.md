@@ -2,6 +2,12 @@
 
 Play at **https://counterstance.vercel.app** (both Macs, Chrome). Every push to `main` redeploys it. Checked with scripts and two linked tabs; none of it played by hand yet. Details in CHANGELOG.md.
 
+## On your phone (new)
+- [ ] Open **counterstance.vercel.app** with the phone sideways. **iPhone:** Share → **Add to Home Screen**, then open it from the icon for true full screen. **Android:** the first tap goes full screen (or install it from the menu).
+- [ ] Stick (left thumb, anywhere on the left), drag to look (right side), and the buttons. Too big or small? Settings → Touch → Button size or opacity.
+- [ ] The assists (Settings → Touch): parry (wider timing by default; try Automatic), camera follow, lock on attack, sprint at full tilt, one-tap Hook, tap-to-use abilities. Which feel right, and which get in the way?
+- [ ] Frame rate. If it stutters, Settings → Touch → Render resolution (lower).
+
 ## The big new things
 - [ ] **The title:** the logo cut, "Press any key", the menu. Does it feel like a landing page now?
 - [ ] **Enemies guard:** mash into a swordsman and you get DEFLECTED and countered (parry the counter). Ways in: parry them first, come at their side (easy in co-op: whoever they aren't facing), or a guard breaker (the charged launcher, C from the air, the slide cut). Does it stop the mashing without killing the fun?

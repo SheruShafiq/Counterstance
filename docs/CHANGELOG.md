@@ -2,6 +2,42 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-09-26 · Phones: touch controls, full screen, an installable app, assists
+
+- **Asked:**
+  - "Any shot we could get mobile controls live so that I can test it on my phone on the go?"
+  - "Make sure you can enter full screen mode on phone."
+  - "Maybe a PWA? Idk if that's a good call yet."
+  - "Quite a bit of assistance/simplification ... with an option to turn those assistances off."
+- **Built** (`js/touch.js`, GDD 7):
+  - **Touch controls** (Settings → Touch: auto, on or off; auto means a phone or tablet):
+    - A floating stick on the left 45% of the screen (it appears where your thumb lands); drag anywhere else to look.
+    - A thumb cluster: PARRY and ATTACK big, JUMP, DASH, SLIDE, COUNTER (gold, dim below 6 Weight), ABILITY, HOOK and LOCK. Holds work like the keys.
+    - Pause and full-screen buttons.
+    - The buttons scale with the screen, with size, opacity and look-speed settings on top.
+    - They show only while playing; menus take taps themselves.
+  - **Full screen:** the first tap on the title asks for it and locks to landscape (Android, and iPads). An iPhone can't go full screen in Safari, so there the title says "Share → Add to Home Screen". Held upright, the game says to turn the phone sideways.
+  - **The installable app (PWA), which is the right call:**
+    - `manifest.webmanifest` (full screen, landscape, the 応 seal icon in `icons/`), plus Apple's full-screen and status-bar meta.
+    - A service worker (`sw.js`) that keeps **no offline copy**, so every push is live the next time it opens.
+  - **Assists** (touch only; each has an off switch):
+    - **Parry assist:** wider timing (a doubled window, and a late press counts ×3), or automatic.
+    - **Camera follows you:** it eases in behind you when you move without dragging.
+    - **Lock on when you attack.**
+    - **Sprint at full tilt.**
+    - **One-tap grapple:** Hook bites the best thing ahead (an enemy, your partner, a wall's lip; never the floor).
+    - **Abilities by tap:** the radial's buttons; tap to use on the obvious target, hold to pour, arrows for the target.
+  - **Performance:** render resolution is a setting (auto: 70% on touch, full elsewhere).
+  - **The title on a phone:** a compact layout (two columns, no descriptions) on screens under 520 px tall. The key hints are hidden on touch.
+- **Checked** (a phone emulated at 740×360, landscape and portrait):
+  - Touch was detected and the controls appeared only in play, every button on screen.
+  - The stick moved the hero 9 m with auto-sprint; a drag turned the camera; Attack attacked.
+  - Heal by tap: 40 → 48.
+  - One-tap Hook: onto 4, 5 and 9 m walls.
+  - Portrait: the turn-sideways screen. The title fits at 360 px tall.
+  - On a desktop nothing changes (no touch layer, full resolution).
+  - **Not tried on a real phone.**
+
 ## 2026-09-26 · After the second night: settings, guard, abilities, air combat, the grapple, the title, Vercel
 
 - **Asked** (after playing it together; the user: "CO OP is phenomenal ... we had more or less a perfect time"):

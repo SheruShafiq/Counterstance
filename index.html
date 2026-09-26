@@ -2,7 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#07060a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Counterstance">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
 <title>Counterstance</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -139,6 +147,19 @@
   @media (max-width: 700px) { .t-foot { display: none; } }
   @media (prefers-reduced-motion: reduce) { .logo-seal, .lw-b, .logo-cut line, .t-eyebrow, .menu.main .mi, .press { animation-duration: 0.01s !important; animation-delay: 0s !important; } }
   #howto .rules { max-width: 70ch; }
+  @media (max-height: 520px) { /* a phone on its side: everything tighter, two columns if there's room */
+    #title { padding: 14px 24px; place-items: center start; }
+    .t-wrap { gap: 10px; }
+    .t-eyebrow { display: none; }
+    .logo-word { font-size: clamp(34px, 7vw, 64px); }
+    .logo-seal { width: 38px; font-size: 22px; }
+    .press { margin-top: 10px; }
+    .menu.main { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 620px; column-gap: 8px; }
+    .menu.main .mi { padding: 5px 10px; }
+    .menu.main .mi .mi-k { font-size: 20px; }
+    .menu.main .mi .mi-s { display: none; }
+    .overlay { padding-block: 10px; }
+  }
   #boot-err { color: var(--red); font-size: 13px; }
   @media (prefers-reduced-motion: reduce) { button { transition: none; } }
 </style>
@@ -284,6 +305,17 @@
       <div class="set"><label for="s-acount">Enemies</label><div class="ctl"><input type="range" id="s-acount" min="0" max="2" step="1"><output id="o-acount"></output></div></div>
       <div class="set"><label for="s-haz">Hazards</label><div class="ctl"><input type="range" id="s-haz" min="0" max="3" step="1"><output id="o-haz"></output></div><p class="d">Lightning, debris, wind, artillery, collapses, the sniper. In co-op the host's setting counts.</p></div>
       <div class="set"><label for="s-one">One cut</label><div class="ctl"><input type="checkbox" id="s-one"></div><p class="d">Any blow that lands kills you. Parries, the Wall and the dodge work exactly the same.</p></div>
+      <h4 class="sgrp">Touch (phones and tablets)</h4>
+      <div class="set"><label for="s-tmode">Touch controls</label><div class="ctl"><input type="range" id="s-tmode" min="0" max="2" step="1"><output id="o-tmode"></output></div><p class="d">Auto shows them on a phone or tablet.</p></div>
+      <div class="set"><label for="s-tsize">Button size</label><div class="ctl"><input type="range" id="s-tsize" min="0.7" max="1.4" step="0.05"><output id="o-tsize"></output></div></div>
+      <div class="set"><label for="s-topa">Button opacity</label><div class="ctl"><input type="range" id="s-topa" min="0.3" max="1" step="0.05"><output id="o-topa"></output></div></div>
+      <div class="set"><label for="s-tlook">Look speed (drag)</label><div class="ctl"><input type="range" id="s-tlook" min="0.4" max="2.5" step="0.05"><output id="o-tlook"></output></div></div>
+      <div class="set"><label for="s-tparry">Parry assist</label><div class="ctl"><input type="range" id="s-tparry" min="0" max="2" step="1"><output id="o-tparry"></output></div><p class="d">Wider timing doubles the window and lets a late press count. Automatic parries for you.</p></div>
+      <div class="set"><label for="s-tcam">Camera follows you</label><div class="ctl"><input type="checkbox" id="s-tcam"></div><p class="d">When you're moving and not dragging the view, it eases in behind you.</p></div>
+      <div class="set"><label for="s-tlock">Lock on when you attack</label><div class="ctl"><input type="checkbox" id="s-tlock"></div></div>
+      <div class="set"><label for="s-tsprint">Sprint at full tilt</label><div class="ctl"><input type="checkbox" id="s-tsprint"></div></div>
+      <div class="set"><label for="s-tgrap">One-tap grapple</label><div class="ctl"><input type="checkbox" id="s-tgrap"></div><p class="d">Tap Hook and it bites the best thing ahead (an enemy, your partner, a ledge). Off: hold to aim with the view.</p></div>
+      <div class="set"><label for="s-rscale">Render resolution</label><div class="ctl"><input type="range" id="s-rscale" min="0" max="1" step="0.05"><output id="o-rscale"></output></div><p class="d">Lower for smoother frames on a phone. Auto: 70% on touch, full elsewhere.</p></div>
       <h4 class="sgrp">Co-op</h4>
       <div class="set"><label for="s-ff">Friendly fire</label><div class="ctl"><input type="checkbox" id="s-ff"></div><p class="d">Your basic attacks can hit your partner (at half damage). The host's setting counts. Also in the co-op panel (F2).</p></div>
       <div class="set"><label for="s-pvol">Partner's sounds</label><div class="ctl"><input type="range" id="s-pvol" min="0" max="1" step="0.05"><output id="o-pvol"></output></div><p class="d">How loud your partner's moves are on your machine. Sitting side by side you hear their laptop too.</p></div>
@@ -307,7 +339,7 @@
   import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
   Object.assign(window, { THREE, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass });
-  const files = ['util', 'audio', 'music', 'input', 'time', 'render', 'fx', 'rig', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'deflect', 'enemies', 'hazards', 'hud', 'menu', 'game', 'counters', 'arcade', 'net', 'abilities', 'main'];
+  const files = ['util', 'audio', 'music', 'input', 'time', 'render', 'fx', 'rig', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'deflect', 'enemies', 'hazards', 'hud', 'menu', 'game', 'counters', 'arcade', 'net', 'abilities', 'touch', 'main'];
   const load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = `js/${f}.js`; s.onload = res; s.onerror = () => rej(new Error('failed to load ' + f)); document.body.appendChild(s); });
   try { for (const f of files) await load(f); }
   catch (e) { const el = document.getElementById('boot-err'); el.hidden = false; el.textContent = e.message; }

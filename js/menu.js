@@ -163,6 +163,7 @@ const Menu = {
   unsplash() {
     const t = $('title'); if (!t.classList.contains('splash')) return;
     t.classList.remove('splash'); Sound.init(); Sound.titleCut();
+    if (Touch.on) Touch.fullscreen(); // the first tap on a phone: full screen, sideways
     requestAnimationFrame(() => this.focusFirst());
   },
   onUi(code) {
@@ -246,6 +247,14 @@ const Menu = {
     range('astart', 'arcadeStart', (v) => `WAVE ${v}${v % 5 === 0 ? ' · BOSS' : ''}`, (v) => { Settings.set('arcadeStart', v); this.refreshTitle(); });
     range('acount', 'arcadeCount', (v) => ['FEWER', 'NORMAL', 'MORE'][v]);
     range('haz', 'hazards', (v) => ['OFF', 'CALM', 'NORMAL', 'WILD'][v]);
+    const tApply = () => Touch.apply();
+    range('tmode', 'touchMode', (v) => ['AUTO', 'ON', 'OFF'][v], (v) => { Settings.set('touchMode', v); tApply(); });
+    range('tsize', 'tSize', (v) => `${Math.round(v * 100)}%`, (v) => { Settings.set('tSize', v); tApply(); });
+    range('topa', 'tOpacity', (v) => `${Math.round(v * 100)}%`, (v) => { Settings.set('tOpacity', v); tApply(); });
+    range('tlook', 'tLook', (v) => `×${v.toFixed(2)}`);
+    range('tparry', 'tParry', (v) => ['OFF', 'WIDER TIMING', 'AUTOMATIC'][v]);
+    check('tcam', 'tCamera'); check('tlock', 'tLock'); check('tsprint', 'tSprint'); check('tgrap', 'tGrapple');
+    range('rscale', 'renderScale', (v) => (v <= 0 ? 'AUTO' : `${Math.round(v * 100)}%`), (v) => { Settings.set('renderScale', v); tApply(); });
     range('vol', 'volume', (v) => `${Math.round(v * 100)}%`, (v) => Sound.setVolume(v));
     range('shake', 'shake', pct);
     range('rain', 'rain', (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`), (v) => { Settings.set('rain', v); Sound.setAmbience(v); });

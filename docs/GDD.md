@@ -531,6 +531,11 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
   Every mouse input also gets a secondary keyboard binding.
   - **Choosing a target** is FF7 Remake's model: pick an ability, and you get a list of the targets it can currently reach (yourself, your partner, enemies). Scroll to choose. **Tap F** to use it at once, or **hold F** to charge it. While the menu is open, F never interacts with the world.
 - **Controllers:** all (Xbox, PlayStation, Switch Pro, generic).
+- **Touch, as built** (2026-09-26, `js/touch.js`; the user wants to test on a phone on the go):
+  - A floating stick on the left, drag to look, and a thumb cluster for the actions.
+  - Full screen on the first tap; on an iPhone, via Add to Home Screen (the PWA).
+  - Assists, each switchable: parry timing (wider, or automatic), a camera that follows, lock on attack, auto-sprint, one-tap grapple, tap-to-use abilities.
+  - The assists only apply to touch play.
 - **Hold or toggle** for sprint, guard, lock and aim: all configurable.
 
 ---

@@ -23,6 +23,7 @@ Design: [docs/GDD.md](docs/GDD.md) (source of truth) and [docs/OVERVIEW.md](docs
 | Grapple (hold to aim, let go to fire) · walk toggle | R · Left Alt | LT |
 | Playground: stations · +10 Weight · movement readout | 1–9, 0 · G · F3 | |
 | Playground: the ending music (off → Vow → The End) | J | |
+| **On a phone:** open counterstance.vercel.app sideways. On an iPhone, Share → Add to Home Screen for full screen. Stick on the left, drag to look, buttons on the right; assists in Settings → Touch | touch | |
 | Co-op: both type the same room name and press Connect (the first to connect hosts). In the Playground, number keys take only you | F2 · or Co-op on the title | |
 | Hard lock: frames you and the enemy nearest the middle of the screen; a flick of the mouse or stick moves it; press again to let go | Middle mouse | R3 |
 | Finisher: attack beside an opened (posture-broken) enemy. A dash, jump or parry cancels it | Left click | X |

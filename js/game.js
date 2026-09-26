@@ -335,6 +335,7 @@ const Game = {
       if (this.state === 'play' || this.state === 'dead' || (this.state === 'paused' && Net.connected)) this.tick(dtReal); // co-op: the world doesn't stop for a menu
       else this.idle(dtReal);
       Net.tick(dtReal); // co-op: the link runs whatever the screen (title, menus, death)
+      Touch.tick(dtReal); // phone controls: shown only while playing
       this.draw(dtReal);
     } catch (e) { if (!this.errAt || now - this.errAt > 3000) { this.errAt = now; console.error('frame', e); } }
   },

@@ -36,7 +36,7 @@ function keyLabel(code) {
 }
 
 const Input = {
-  keys: new Set(),
+  keys: new Set(), touchHeld: new Set(), touchStick: [0, 0], touchLook: [0, 0], // (touch.js)
   pressed: new Map(),
   released: new Map(),
   mouse: { dx: 0, dy: 0, b: [false, false, false] },
@@ -116,7 +116,7 @@ const Input = {
   press(a) { this.pressed.set(a, Time.real); },
   release(a) { this.released.set(a, Time.real); },
   keyHeld(code) { if (code == null) return false; if (code.startsWith('Mouse')) return !!this.mouse.b[+code[5]]; return this.keys.has(code); },
-  held(a) { return this.keyHeld(this.binds.kb[a]) || this.padHeld(a); },
+  held(a) { return this.keyHeld(this.binds.kb[a]) || this.padHeld(a) || this.touchHeld.has(a); },
   take(a, buffer = 0.12) {
     const t = this.pressed.get(a);
     if (t !== undefined && Time.real - t <= buffer) { this.pressed.delete(a); return true; }
@@ -135,6 +135,7 @@ const Input = {
       const ax = this.pad.axes[0] || 0, ay = this.pad.axes[1] || 0;
       if (Math.hypot(ax, ay) > 0.2) { x = ax; y = -ay; }
     }
+    const ts = this.touchStick; if (Math.hypot(ts[0], ts[1]) > 0.08) { x = ts[0]; y = ts[1]; } // the touch stick
     const L = Math.hypot(x, y);
     return L > 1 ? [x / L, y / L] : [x, y];
   },
@@ -150,6 +151,8 @@ const Input = {
       if (Math.abs(rx) > 0.15) yaw -= rx * 3 * dt * sens;
       if (Math.abs(ry) > 0.15) pitch -= ry * 2 * dt * sens * inv;
     }
+    const tl = this.touchLook; // a drag on the screen
+    if (tl[0] || tl[1]) { const k = Settings.get('tLook') * sens; yaw -= tl[0] * 0.0065 * k; pitch -= tl[1] * 0.0055 * k * inv; tl[0] = 0; tl[1] = 0; }
     return [yaw, pitch];
   },
   padHeld(a) {
@@ -195,6 +198,7 @@ const Settings = {
   DEFAULTS: {
     sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
     dmgSize: 1, hudScale: 1, hints: true, flashes: 1, inkFrames: true, motionFx: 1, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
+    touchMode: 0, tSize: 1, tOpacity: 0.75, tLook: 1, tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, renderScale: 0, // touch (touch.js); renderScale 0 = auto
   },
   v: null,
   load() {
