@@ -1,21 +1,56 @@
-// ─── Counterstance 3D · touch: phone controls, fullscreen, and the assists ──────
-// The user, 2026-09-26: "any shot we could get mobile controls live so that I can test it on my phone on the
-// go? ... make sure you can enter full screen mode on phone ... we are gonna need quite a bit of assistance/
-// simplification for it to be an easy enough experience on mobile. With an option to turn those off."
-//  - A floating stick on the left half (it appears where your thumb lands); drag anywhere else to look.
-//  - A thumb cluster on the right: PARRY and ATTACK big, JUMP and DASH next, then SLIDE, COUNTER,
-//    ABILITIES, GRAPPLE, LOCK. Holds work like the keys (hold parry = guard, hold attack = charge...).
-//  - Fullscreen from the first tap (Android). An iPhone can't go fullscreen in Safari: the page says to add
-//    it to the Home Screen (the manifest makes it open fullscreen, in landscape).
-//  - Assists (Settings → Touch; each can be switched off): parry timing (wider, or automatic), a camera
-//    that follows you, auto-lock when you attack, auto-sprint at full tilt, a one-tap grapple that finds
-//    something to bite, and abilities you just tap.
+// ─── Counterstance 3D · touch: phone controls, two schemes, and the assists ─────
+// The user, 2026-09-26: phone controls "don't look visually great and aren't very responsive", and "there's
+// no simplification on phones ... yk how fighting games have a classic mode and modern mode, or even cod
+// mobile has certain things simplified ... obviously with a fully available option to play it with full raw
+// control like our kbm setup, but it needs to be more intuitive." (RESEARCH.md: SF6 Modern, CoD Mobile.)
+//
+// MODERN (the default on a phone):
+//  - Seven buttons: PARRY, ATTACK, JUMP, DASH, COUNTER, ABILITY, and a CONTEXT button that becomes whatever
+//    you need: REVIVE a partner, FINISH an opened enemy, DIVE from high up, SLIDE out of a sprint, or HOOK.
+//  - Hold ATTACK beside an enemy: an auto combo (SF6's assist combo). It waits while they guard, and the
+//    PARRY button flashes when a blow is coming: that's how you open them. Held with no one near: the charge.
+//  - Tap COUNTER: it gathers for you and lets go. Hold it: yours to charge, as ever.
+//  - The camera follows you, attacking locks on, full tilt sprints, the hook finds its own anchor, and
+//    the parry timing is wider. (Each of these is also its own switch in Settings → Touch.)
+// CLASSIC: all nine buttons (SLIDE, HOOK and LOCK too), and no help unless you switch it on: the keyboard,
+// by thumb.
+// Either way: tap an enemy to lock onto it (tap empty ground to let go), and the resolution drops by itself
+// when the frame rate does.
 'use strict';
 
+const TOUCH_ICONS = { // 24×24, stroked
+  parry: '<path d="M12 3 20 12 12 21 4 12Z"/><path d="M12 8v8M8.5 12h7"/>',
+  attack: '<path d="M4.5 19.5 17 7"/><path d="M15 4.5l4.5 4.5"/><path d="M3 21l2.2-2.2"/>',
+  jump: '<path d="M6 13l6-6 6 6"/><path d="M6 19l6-6 6 6"/>',
+  dash: '<path d="M4 6l6 6-6 6"/><path d="M12 6l6 6-6 6"/>',
+  slide: '<path d="M5 5v7a6 6 0 0 0 6 6h8"/><path d="M15 14l4 4-4 4"/>',
+  release: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4M5.3 5.3l2.8 2.8M15.9 15.9l2.8 2.8M18.7 5.3l-2.8 2.8M8.1 15.9l-2.8 2.8"/>',
+  ability: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M7.5 12h9"/>',
+  grapple: '<path d="M12 3v9"/><path d="M6 10a6 6 0 0 0 12 0"/><path d="M6 10l-2 2M18 10l2 2"/>',
+  lock: '<circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
+  revive: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  finish: '<path d="M5 5l14 14M19 5L5 19"/><circle cx="12" cy="12" r="9.5"/>',
+  dive: '<path d="M12 3v14"/><path d="M6 12l6 7 6-7"/><path d="M5 22h14"/>',
+  stand: '<path d="M12 21V7"/><path d="M6 12l6-6 6 6"/>',
+  pause: '<path d="M8 5v14M16 5v14"/>',
+  fs: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+};
+// [action, label, right, bottom, size, accent]; positions in px at scale 1 from the bottom-right corner
+const TOUCH_LAYOUT = {
+  modern: [['parry', 'Parry', 72, 80, 100, '#8ff4ff'], ['attack', 'Attack', 192, 58, 90, '#f4efe4'], ['jump', 'Jump', 64, 204, 70, '#f4efe4'], ['dash', 'Dash', 172, 176, 64, '#f4efe4'],
+    ['context', 'Hook', 282, 128, 66, '#bfe0ff'], ['release', 'Counter', 296, 40, 58, '#ffcf5a'], ['ability', 'Ability', 158, 276, 54, '#8fffc8']],
+  classic: [['parry', 'Parry', 72, 80, 100, '#8ff4ff'], ['attack', 'Attack', 192, 58, 90, '#f4efe4'], ['jump', 'Jump', 64, 204, 70, '#f4efe4'], ['dash', 'Dash', 172, 176, 64, '#f4efe4'],
+    ['slide', 'Slide', 296, 40, 58, '#f4efe4'], ['release', 'Counter', 282, 126, 58, '#ffcf5a'], ['ability', 'Ability', 158, 276, 54, '#8fffc8'], ['grapple', 'Hook', 64, 306, 54, '#bfe0ff'], ['lock', 'Lock', 260, 236, 50, '#ff5a6e']],
+};
+const TOUCH_PRESETS = { // what each scheme switches on (each stays its own switch after)
+  modern: { tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true },
+  classic: { tParry: 0, tCamera: false, tLock: false, tSprint: false, tGrapple: false, tAutoCombo: false, tAutoCounter: false },
+};
+
 const Touch = {
-  on: false, el: null, stick: null, look: null, abilityEl: null, shown: false,
-  get assist() { return this.on; },
+  on: false, el: null, stick: null, look: null, abilityEl: null, shown: false, btn: {}, scheme: 'modern',
   a(k) { return this.on && Settings.get(k); }, // an assist, only while playing by touch
+  get modern() { return this.scheme === 'modern'; },
 
   detect() {
     const m = Settings.get('touchMode'); // 0 auto · 1 on · 2 off
@@ -31,162 +66,336 @@ const Touch = {
     try { const p = (d.requestFullscreen || d.webkitRequestFullscreen).call(d, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => {}); } catch (e) { /* not here */ }
     try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* not here */ }
   },
+  buzz(ms = 8) { if (this.on && Settings.get('tVibe') && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { /* not here */ } }, // Android; an iPhone's browser has no vibration
 
   init() {
-    this.on = this.detect();
     this.build();
     this.apply();
     matchMedia('(pointer: coarse)').addEventListener?.('change', () => this.apply());
+    window.addEventListener('resize', () => this.apply());
+    document.addEventListener('fullscreenchange', () => this.refreshHint()); document.addEventListener('webkitfullscreenchange', () => this.refreshHint());
   },
-  apply() { // (called again when the setting changes)
+  apply() { // (again whenever a setting changes)
     this.on = this.detect();
     document.body.classList.toggle('touch', this.on);
-    const q = Settings.get('renderScale') || (this.on ? 0.7 : 1); // phones: fewer pixels, steadier frames
-    if (R.renderer) { R.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5) * q); if (R.composer && R.composer.setPixelRatio) R.composer.setPixelRatio(R.renderer.getPixelRatio()); R.resize(); }
-    const size = Settings.get('tSize') * clamp(Math.min(window.innerHeight, window.innerWidth) / 430, 0.72, 1.15), op = Settings.get('tOpacity'); // a small phone gets smaller buttons
-    this.el.style.setProperty('--ts', size); this.el.style.setProperty('--to', op);
+    const scheme = Settings.get('tScheme') === 1 ? 'classic' : 'modern';
+    if (scheme !== this.scheme || !this.el.querySelector('.tb')) { this.scheme = scheme; this.layout(); }
+    this.applyScale();
+    const size = Settings.get('tSize') * clamp(Math.min(window.innerHeight, window.innerWidth) / 430, 0.72, 1.15); // a small phone gets smaller buttons
+    this.el.style.setProperty('--ts', size); this.el.style.setProperty('--to', Settings.get('tOpacity'));
     this.refreshHint();
   },
+  // Pick a control scheme: its assists switch on (or off) together.
+  setScheme(s) {
+    Settings.set('tScheme', s === 'classic' ? 1 : 0);
+    for (const [k, v] of Object.entries(TOUCH_PRESETS[s])) Settings.set(k, v);
+    store.set('tSchemeChosen', 1); this.apply();
+    if (typeof Menu !== 'undefined' && Menu.syncSettings) Menu.syncSettings();
+  },
+  dynScale: null, perf: { t: 0, n: 0 },
+  applyScale() {
+    if (!R.renderer) return;
+    const set = Settings.get('renderScale'), q = set > 0 ? set : this.on ? (this.dynScale ?? 0.7) : 1; // phones: fewer pixels, steadier frames
+    const pr = Math.min(window.devicePixelRatio || 1, 1.5) * q;
+    if (Math.abs(R.renderer.getPixelRatio() - pr) > 0.01) { R.renderer.setPixelRatio(pr); if (R.composer && R.composer.setPixelRatio) R.composer.setPixelRatio(pr); R.resize(); }
+  },
   refreshHint() {
-    const h = document.getElementById('t-fs');
-    if (!h) return;
-    const need = this.on && !this.standalone() && !(document.fullscreenElement || document.webkitFullscreenElement);
-    h.hidden = !need;
+    const h = document.getElementById('t-fs'); if (!h) return;
+    h.hidden = !(this.on && !this.standalone() && !(document.fullscreenElement || document.webkitFullscreenElement));
     h.textContent = this.isIOS() && !this.canFullscreen() ? 'For full screen: Share → Add to Home Screen' : 'Tap for full screen';
   },
 
   build() {
     const st = document.createElement('style');
     st.textContent = `
-      #touch { position: fixed; inset: 0; z-index: 20; display: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; --ts: 1; --to: 0.75; }
+      #touch { position: fixed; inset: 0; z-index: 20; display: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; --ts: 1; --to: 0.8; }
       body.touch #touch.live { display: block; }
-      #touch .tb { position: absolute; display: grid; place-items: center; border-radius: 50%; width: calc(var(--s) * var(--ts)); height: calc(var(--s) * var(--ts)); background: rgba(10,8,14,calc(0.55 * var(--to))); box-shadow: inset 0 0 0 2px rgba(244,239,228,calc(0.45 * var(--to))); color: rgba(244,239,228,calc(0.95 * var(--to))); font: 600 calc(10px * var(--ts))/1 var(--mono, monospace); letter-spacing: 0.12em; text-transform: uppercase; transform: translate(50%, 50%); }
-      #touch .tb b { display: block; font: 400 calc(var(--s) * 0.34 * var(--ts))/1 var(--num, sans-serif); letter-spacing: 0; margin-bottom: 2px; }
-      #touch .tb.on { background: rgba(255,45,74,0.55); box-shadow: inset 0 0 0 2px #ff2d4a; color: #fff; }
-      #touch .tb.big { box-shadow: inset 0 0 0 3px rgba(244,239,228,calc(0.6 * var(--to))); }
-      #touch .tb.gold { box-shadow: inset 0 0 0 2px rgba(255,207,90,calc(0.8 * var(--to))); color: rgba(255,207,90,var(--to)); }
-      #touch .sm { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 96px); width: 40px; height: 40px; border-radius: 8px; display: grid; place-items: center; background: rgba(10,8,14,0.5); box-shadow: inset 0 0 0 1px rgba(244,239,228,0.35); color: rgba(244,239,228,0.85); font: 600 16px/1 var(--mono, monospace); }
-      #touch .stick-base { position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(244,239,228,0.3); background: rgba(10,8,14,0.25); pointer-events: none; display: none; }
-      #touch .stick-knob { position: absolute; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: rgba(244,239,228,0.55); pointer-events: none; display: none; }
-      #touch .stick-hint { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 70px); bottom: 70px; width: 90px; height: 90px; margin: 0 0 -45px -45px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(244,239,228,0.14); pointer-events: none; }
+      #touch .tb { position: absolute; width: calc(var(--s) * var(--ts)); height: calc(var(--s) * var(--ts)); border-radius: 50%; display: grid; place-items: center; transform: translate(50%, 50%); transition: transform 0.14s cubic-bezier(0.3, 1.6, 0.5, 1), background 0.14s ease, box-shadow 0.14s ease, opacity 0.2s ease;
+        background: radial-gradient(circle at 50% 35%, rgba(46,38,56,calc(0.62 * var(--to))), rgba(9,7,13,calc(0.7 * var(--to))) 72%);
+        box-shadow: inset 0 0 0 1.5px rgba(244,239,228,calc(0.34 * var(--to))), inset 0 -6px 12px rgba(0,0,0,0.25), 0 6px 18px rgba(0,0,0,0.35);
+        color: rgba(244,239,228,calc(0.95 * var(--to))); }
+      #touch .tb::before { content: ""; position: absolute; inset: calc(-10px * var(--ts)); border-radius: 50%; } /* a hit area bigger than it looks */
+      #touch .tb svg.ic { width: 40%; height: 40%; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; margin-top: -10%; }
+      #touch .tb .lb { position: absolute; bottom: 15%; left: 4%; right: 4%; text-align: center; font: 600 calc(min(8px, var(--s) * 0.13) * var(--ts))/1 var(--mono, monospace); letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.75; white-space: nowrap; overflow: hidden; }
+      #touch .tb .mt { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); pointer-events: none; }
+      #touch .tb .mt circle { fill: none; stroke-width: 3; }
+      #touch .tb .mt .bg { stroke: rgba(244,239,228,0.1); }
+      #touch .tb .mt .fg { stroke: var(--acc); stroke-linecap: round; transition: stroke-dashoffset 0.15s ease; }
+      #touch .tb.acc { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--acc) 70%, transparent), inset 0 -6px 12px rgba(0,0,0,0.25), 0 6px 18px rgba(0,0,0,0.35); color: color-mix(in srgb, var(--acc) 90%, white); }
+      #touch .tb.on { transform: translate(50%, 50%) scale(0.88); transition: none; background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--acc) 55%, transparent), color-mix(in srgb, var(--acc) 22%, rgba(9,7,13,0.8)) 75%); box-shadow: inset 0 0 0 2px var(--acc), 0 0 26px color-mix(in srgb, var(--acc) 60%, transparent); color: #fff; }
+      #touch .tb.dim { opacity: 0.42; }
+      #touch .tb.warn { animation: t-warn 0.28s ease-in-out infinite alternate; }
+      @keyframes t-warn { from { box-shadow: inset 0 0 0 2px #ff2d4a, 0 0 10px rgba(255,45,74,0.5); } to { box-shadow: inset 0 0 0 3px #ff2d4a, 0 0 34px rgba(255,45,74,0.95); } }
+      #touch .tb.flip .ic { animation: t-flip 0.22s ease; }
+      @keyframes t-flip { from { transform: scale(0.4) rotate(-40deg); opacity: 0; } to { transform: none; opacity: 1; } }
+      #touch .tb .wt { position: absolute; top: 12%; right: 16%; font: 400 calc(11px * var(--ts))/1 var(--num, sans-serif); color: var(--acc); }
+      #touch .sm { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 96px); width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: rgba(12,10,16,0.55); box-shadow: inset 0 0 0 1px rgba(244,239,228,0.3); color: rgba(244,239,228,0.85); }
+      #touch .sm svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+      #touch .sm.on { background: rgba(255,45,74,0.5); }
+      #touch .stick-base { position: absolute; width: 132px; height: 132px; margin: -66px 0 0 -66px; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity 0.12s ease;
+        background: radial-gradient(circle, rgba(9,7,13,0.05) 45%, rgba(9,7,13,0.35) 70%); box-shadow: inset 0 0 0 1.5px rgba(244,239,228,0.28); }
+      #touch .stick-base.on { opacity: 1; }
+      #touch .stick-base::after { content: ""; position: absolute; inset: 8%; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(244,239,228,0.1); }
+      #touch .stick-knob { position: absolute; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; pointer-events: none; opacity: 0;
+        background: radial-gradient(circle at 45% 35%, rgba(255,255,255,0.85), rgba(210,204,196,0.6) 60%); box-shadow: 0 4px 14px rgba(0,0,0,0.4); }
+      #touch .stick-knob.on { opacity: 1; }
+      #touch .stick-knob.run { background: radial-gradient(circle at 45% 35%, #fff3c8, #ffcf5a 65%); box-shadow: 0 0 22px rgba(255,207,90,0.7); }
+      #touch .stick-hint { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 96px); bottom: 96px; width: 104px; height: 104px; margin: 0 0 -52px -52px; border-radius: 50%; pointer-events: none; box-shadow: inset 0 0 0 1.5px rgba(244,239,228,0.14); transition: opacity 0.2s ease; }
+      #touch .stick-hint::after { content: ""; position: absolute; inset: 34%; border-radius: 50%; background: rgba(244,239,228,0.12); }
+      #touch .stick-hint.off { opacity: 0; }
       #t-abil { position: fixed; inset: 0; z-index: 21; display: none; pointer-events: none; }
       #t-abil.live { display: block; }
-      #t-abil .ab { position: absolute; width: 74px; height: 74px; margin: -37px 0 0 -37px; border-radius: 50%; pointer-events: auto; display: grid; place-items: center; text-align: center; background: rgba(12,10,16,0.85); box-shadow: inset 0 0 0 2px var(--c); color: var(--c); font: 400 26px/1 var(--num, sans-serif); touch-action: none; }
-      #t-abil .ab small { display: block; font: 600 8px/1.2 var(--mono, monospace); letter-spacing: 0.1em; color: #f4efe4; margin-top: 2px; }
+      #t-abil .ab { position: absolute; width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%; pointer-events: auto; display: grid; place-items: center; text-align: center; background: radial-gradient(circle at 50% 35%, rgba(40,32,48,0.92), rgba(9,7,13,0.92) 72%); box-shadow: inset 0 0 0 2px var(--c), 0 6px 18px rgba(0,0,0,0.4); color: var(--c); font: 400 26px/1 var(--num, sans-serif); touch-action: none; transition: transform 0.12s ease; }
+      #t-abil .ab small { display: block; font: 600 8px/1.2 var(--mono, monospace); letter-spacing: 0.1em; color: #f4efe4; margin-top: 3px; }
       #t-abil .ab.off { opacity: 0.35; }
-      #t-abil .arr { position: absolute; top: 50%; width: 56px; height: 56px; margin-top: -28px; border-radius: 50%; pointer-events: auto; display: grid; place-items: center; background: rgba(12,10,16,0.8); box-shadow: inset 0 0 0 1px rgba(244,239,228,0.4); color: #f4efe4; font: 600 22px/1 var(--mono, monospace); touch-action: none; }
+      #t-abil .ab.sel { transform: scale(1.14); box-shadow: inset 0 0 0 3px var(--c), 0 0 24px var(--c); }
+      #t-abil .arr { position: absolute; top: 50%; width: 56px; height: 56px; margin-top: -28px; border-radius: 50%; pointer-events: auto; display: grid; place-items: center; background: rgba(12,10,16,0.85); box-shadow: inset 0 0 0 1px rgba(244,239,228,0.4); color: #f4efe4; font: 600 22px/1 var(--mono, monospace); touch-action: none; }
+      #t-scheme { position: fixed; inset: 0; z-index: 55; display: none; place-items: center; background: rgba(7,6,10,0.82); padding: 16px; }
+      #t-scheme.on { display: grid; }
+      #t-scheme .wrap { display: grid; gap: 14px; width: min(760px, 100%); }
+      #t-scheme h3 { margin: 0; font: 600 12px/1 var(--mono, monospace); letter-spacing: 0.34em; text-transform: uppercase; color: #ff2d4a; text-align: center; }
+      #t-scheme .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+      #t-scheme .card { all: unset; box-sizing: border-box; cursor: pointer; padding: 18px; border-radius: 6px; background: rgba(18,15,24,0.95); box-shadow: inset 0 0 0 1.5px rgba(244,239,228,0.25); display: grid; gap: 8px; align-content: start; }
+      #t-scheme .card.rec { box-shadow: inset 0 0 0 2px #ff2d4a; }
+      #t-scheme .card b { font: 400 30px/1 var(--num, sans-serif); letter-spacing: 0.06em; color: #f4efe4; }
+      #t-scheme .card i { font: normal 600 10px/1 var(--mono, monospace); letter-spacing: 0.2em; color: #ff2d4a; text-transform: uppercase; }
+      #t-scheme .card span { font: 12px/1.5 var(--mono, monospace); color: rgba(244,239,228,0.72); }
+      #t-scheme p { margin: 0; text-align: center; font: 11px/1.4 var(--mono, monospace); color: rgba(244,239,228,0.5); }
       #rotate { position: fixed; inset: 0; z-index: 60; display: none; place-items: center; background: #07060a; color: #f4efe4; font: 600 13px/1.6 var(--mono, monospace); letter-spacing: 0.2em; text-transform: uppercase; text-align: center; padding: 24px; }
       #rotate b { display: block; font: 400 64px/1 var(--num, sans-serif); color: #ff2d4a; margin-bottom: 16px; }
       @media (orientation: portrait) { body.touch #rotate { display: grid; } }
       #t-fs { margin-top: 14px; font: 600 11px/1.4 var(--mono, monospace); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold, #ffcf5a); }
       body.touch .t-foot, body.touch #title .hint { display: none; }`;
     document.head.appendChild(st);
-    const el = document.createElement('div'); el.id = 'touch';
-    const B = (a, label, glyph, r, b, s, cls = '') => `<div class="tb ${cls}" data-a="${a}" style="right:calc(env(safe-area-inset-right, 0px) + ${r}px * var(--ts));bottom:calc(${b}px * var(--ts));--s:${s}px"><div><b>${glyph}</b>${label}</div></div>`;
-    el.innerHTML = `<div class="stick-hint"></div><div class="stick-base"></div><div class="stick-knob"></div>` +
-      B('parry', 'Parry', '◆', 70, 76, 96, 'big') + B('attack', 'Attack', '✕', 178, 56, 86, 'big') +
-      B('jump', 'Jump', '▲', 64, 186, 70) + B('dash', 'Dash', '»', 166, 158, 62) +
-      B('slide', 'Slide', '▼', 268, 44, 58) + B('release', 'Counter', '✺', 262, 128, 58, 'gold') +
-      B('ability', 'Ability', '✚', 160, 244, 54) + B('grapple', 'Hook', '⌖', 64, 278, 54) + B('lock', 'Lock', '◎', 244, 214, 48) +
-      `<div class="sm" data-k="pause" style="left:calc(env(safe-area-inset-left, 0px) + 14px)">❚❚</div><div class="sm" data-k="fs" style="left:calc(env(safe-area-inset-left, 0px) + 62px)">⤢</div>`;
-    document.body.appendChild(el); this.el = el;
+    const el = document.createElement('div'); el.id = 'touch'; document.body.appendChild(el); this.el = el;
     const rot = document.createElement('div'); rot.id = 'rotate'; rot.innerHTML = '<div><b>⟳</b>Turn your phone sideways</div>'; document.body.appendChild(rot);
     const ab = document.createElement('div'); ab.id = 't-abil'; document.body.appendChild(ab); this.abilityEl = ab;
-    // the title: a line about full screen, under "press any key"
     const press = document.getElementById('t-press'); if (press) { const h = document.createElement('div'); h.id = 't-fs'; h.hidden = true; h.addEventListener('click', (e) => { e.stopPropagation(); this.fullscreen(); }); press.after(h); }
-    document.addEventListener('fullscreenchange', () => this.refreshHint()); document.addEventListener('webkitfullscreenchange', () => this.refreshHint());
-    // the buttons
-    for (const b of el.querySelectorAll('.tb')) {
-      const a = b.dataset.a;
-      const down = (e) => {
-        e.preventDefault(); e.stopPropagation(); try { b.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
-        b.classList.add('on'); Sound.init();
-        if (a === 'ability') { this.toggleAbilities(); return; }
-        if (a === 'grapple' && this.a('tGrapple')) { Player.autoGrapple(); return; } // one tap: it finds something
-        Input.lastDevice = 'touch'; Input.touchHeld.add(a); Input.press(a);
-      };
-      const up = (e) => { e.preventDefault(); b.classList.remove('on'); if (a === 'ability' || (a === 'grapple' && this.a('tGrapple'))) return; Input.touchHeld.delete(a); Input.release(a); };
-      b.addEventListener('pointerdown', down); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
-    }
-    for (const s of el.querySelectorAll('.sm')) s.addEventListener('pointerdown', (e) => {
-      e.preventDefault(); e.stopPropagation();
-      if (s.dataset.k === 'pause' && Game.state === 'play') Game.pause();
-      if (s.dataset.k === 'fs') this.fullscreen();
-    });
-    // the stick (left half) and looking (anywhere else)
-    const knob = el.querySelector('.stick-knob'), base = el.querySelector('.stick-base');
+    // the first time on a phone: which scheme?
+    const sc = document.createElement('div'); sc.id = 't-scheme';
+    sc.innerHTML = `<div class="wrap"><h3>How do you want to play?</h3><div class="cards">
+      <button class="card rec" data-s="modern" type="button"><i>Recommended on a phone</i><b>MODERN</b><span>Seven buttons. Hold Attack for auto combos. One button that becomes what you need: finish, revive, dive, hook. Parry help, a camera that follows, auto lock and sprint.</span></button>
+      <button class="card" data-s="classic" type="button"><i>Full control</i><b>CLASSIC</b><span>Every button, like the keyboard. No help unless you switch it on. Slide, hook and lock are yours.</span></button>
+      </div><p>Change it any time: Settings → Touch → Control scheme.</p></div>`;
+    document.body.appendChild(sc); this.schemeEl = sc;
+    for (const c of sc.querySelectorAll('.card')) c.addEventListener('click', (e) => { e.stopPropagation(); this.setScheme(c.dataset.s); sc.classList.remove('on'); Sound.ui(); });
+    // the stick (the left half) and looking (anywhere else); a quick tap on an enemy locks onto it
     el.addEventListener('pointerdown', (e) => {
       if (e.target.closest('.tb, .sm')) return;
       e.preventDefault(); Sound.init();
-      if (e.clientX < window.innerWidth * 0.45 && !this.stick) {
+      if (e.clientX < window.innerWidth * 0.48 && !this.stick) {
         this.stick = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0 };
-        base.style.left = knob.style.left = e.clientX + 'px'; base.style.top = knob.style.top = e.clientY + 'px'; base.style.display = knob.style.display = 'block';
-      } else if (!this.look) this.look = { id: e.pointerId, lx: e.clientX, ly: e.clientY };
+        this.place(this.base, e.clientX, e.clientY); this.place(this.knob, e.clientX, e.clientY);
+        this.base.classList.add('on'); this.knob.classList.add('on'); this.hint.classList.add('off');
+      } else if (!this.look) this.look = { id: e.pointerId, lx: e.clientX, ly: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), moved: 0 };
       try { el.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
     });
     el.addEventListener('pointermove', (e) => {
       const s = this.stick, l = this.look;
       if (s && e.pointerId === s.id) {
-        const R = 60, dx = e.clientX - s.ox, dy = e.clientY - s.oy, L = Math.hypot(dx, dy), k = L > R ? R / L : 1;
-        s.x = dx * k / R; s.y = -dy * k / R;
-        knob.style.left = s.ox + dx * k + 'px'; knob.style.top = s.oy + dy * k + 'px';
+        const R0 = 62, dx = e.clientX - s.ox, dy = e.clientY - s.oy, L = Math.hypot(dx, dy);
+        if (L > R0 * 1.35) { s.ox = e.clientX - dx / L * R0 * 1.35; s.oy = e.clientY - dy / L * R0 * 1.35; this.place(this.base, s.ox, s.oy); } // the base follows a thumb that drifts too far
+        const ddx = e.clientX - s.ox, ddy = e.clientY - s.oy, LL = Math.hypot(ddx, ddy), k = LL > R0 ? R0 / LL : 1;
+        const m = Math.min(1, LL / R0), dead = 0.12, mm = m < dead ? 0 : (m - dead) / (1 - dead); // a small dead zone, then the full range
+        s.x = LL ? ddx / LL * mm : 0; s.y = LL ? -ddy / LL * mm : 0;
+        this.place(this.knob, s.ox + ddx * k, s.oy + ddy * k);
+        this.knob.classList.toggle('run', mm > 0.92 && !!this.a('tSprint'));
         Input.touchStick = [s.x, s.y];
       } else if (l && e.pointerId === l.id) {
-        Input.touchLook[0] += e.clientX - l.lx; Input.touchLook[1] += e.clientY - l.ly; l.lx = e.clientX; l.ly = e.clientY;
+        const dx = e.clientX - l.lx, dy = e.clientY - l.ly;
+        Input.touchLook[0] += dx; Input.touchLook[1] += dy; l.moved += Math.abs(dx) + Math.abs(dy); l.lx = e.clientX; l.ly = e.clientY;
       }
     });
     const end = (e) => {
-      if (this.stick && e.pointerId === this.stick.id) { this.stick = null; Input.touchStick = [0, 0]; base.style.display = knob.style.display = 'none'; }
-      if (this.look && e.pointerId === this.look.id) this.look = null;
+      if (this.stick && e.pointerId === this.stick.id) { this.stick = null; Input.touchStick = [0, 0]; this.base.classList.remove('on'); this.knob.classList.remove('on', 'run'); this.hint.classList.remove('off'); }
+      if (this.look && e.pointerId === this.look.id) { const l = this.look; this.look = null; if (l.moved < 12 && performance.now() - l.t < 260) this.tapLock(l.sx, l.sy); }
     };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
-    window.addEventListener('resize', () => this.apply());
+    this.layout();
+  },
+  place(n, x, y) { n.style.left = x + 'px'; n.style.top = y + 'px'; },
+  // (re)build the buttons for the scheme
+  layout() {
+    const el = this.el; el.textContent = ''; this.btn = {};
+    el.insertAdjacentHTML('beforeend', '<div class="stick-hint"></div><div class="stick-base"></div><div class="stick-knob"></div>');
+    this.hint = el.querySelector('.stick-hint'); this.base = el.querySelector('.stick-base'); this.knob = el.querySelector('.stick-knob');
+    for (const [a, label, r, b, s, acc] of TOUCH_LAYOUT[this.scheme]) {
+      const d = document.createElement('div'); d.className = 'tb' + (acc !== '#f4efe4' ? ' acc' : ''); d.dataset.a = a;
+      d.style.cssText = `right:calc(env(safe-area-inset-right, 0px) + ${r}px * var(--ts));bottom:calc(env(safe-area-inset-bottom, 0px) + ${b}px * var(--ts));--s:${s}px;--acc:${acc}`;
+      const meter = a === 'release' || a === 'dash' || a === 'ability' ? `<svg class="mt" viewBox="0 0 40 40"><circle class="bg" cx="20" cy="20" r="18.5"/><circle class="fg" cx="20" cy="20" r="18.5" stroke-dasharray="116.2" stroke-dashoffset="116.2"/></svg>` : '';
+      d.innerHTML = `${meter}<svg class="ic" viewBox="0 0 24 24">${TOUCH_ICONS[a === 'context' ? 'grapple' : a]}</svg><span class="lb">${label}</span>${a === 'ability' ? '<span class="wt"></span>' : ''}`;
+      el.appendChild(d); this.btn[a] = d; this.wireButton(d, a);
+    }
+    for (const [k, left] of [['pause', 14], ['fs', 62]]) {
+      const s = document.createElement('div'); s.className = 'sm'; s.dataset.k = k; s.style.left = `calc(env(safe-area-inset-left, 0px) + ${left}px)`; s.innerHTML = `<svg viewBox="0 0 24 24">${TOUCH_ICONS[k]}</svg>`;
+      s.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); s.classList.add('on'); if (k === 'pause' && Game.state === 'play') Game.pause(); if (k === 'fs') this.fullscreen(); });
+      s.addEventListener('pointerup', () => s.classList.remove('on'));
+      el.appendChild(s);
+    }
+    this.ctxKind = null;
+  },
+  wireButton(d, a) {
+    const down = (e) => {
+      e.preventDefault(); e.stopPropagation(); try { d.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
+      d.classList.add('on'); Sound.init(); this.buzz(7); Input.lastDevice = 'touch';
+      d.downAt = performance.now();
+      if (a === 'ability') { this.toggleAbilities(); return; }
+      if (a === 'context') { this.useContext(true); return; }
+      if (a === 'grapple' && this.a('tGrapple')) { Player.autoGrapple(); return; } // one tap: it finds something
+      if (a === 'attack' && this.a('tAutoCombo')) { // Modern: beside an enemy, holding is the auto combo; on your own, the charge
+        const near = Enemies.list.some((q) => q.alive && q.state !== 'spawn' && Math.hypot(q.x - Player.x, q.z - Player.z) < 4.5);
+        this.combo = near ? { t: 0.14 } : null;
+        Input.press('attack'); if (!near) Input.touchHeld.add('attack');
+        return;
+      }
+      Input.touchHeld.add(a); Input.press(a);
+    };
+    const up = (e) => {
+      if (e && e.preventDefault) e.preventDefault();
+      if (!d.classList.contains('on')) return;
+      d.classList.remove('on');
+      const held = performance.now() - (d.downAt || 0);
+      if (a === 'ability' || (a === 'grapple' && this.a('tGrapple'))) return;
+      if (a === 'context') { this.useContext(false); return; }
+      if (a === 'attack') this.combo = null;
+      if (a === 'release' && this.a('tAutoCounter') && held < 260 && Combat.debt >= RELEASE_MIN_DEBT) { this.autoCounter = 0.95; return; } // Modern: a tap gathers for you, then lets go
+      Input.touchHeld.delete(a); Input.release(a);
+    };
+    d.addEventListener('pointerdown', down); d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up); d.addEventListener('lostpointercapture', up);
+  },
+  tapLock(x, y) { // a tap on an enemy locks onto it; a tap on nothing lets go
+    if (Game.state !== 'play' || Abilities.open) return;
+    let best = null, bd = 70;
+    for (const e of Enemies.list) {
+      if (!e.alive || e.state === 'spawn') continue;
+      const c = e.center, p = R.toScreen(c[0], c[1], c[2]); if (p[2] >= 1) continue;
+      const d = Math.hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; best = e; }
+    }
+    if (best) { Player.hardLock = best; Player.target = best; Sound.lockOn(true); this.buzz(10); }
+    else if (Player.hardLock) { Player.hardLock = null; Sound.lockOn(false); }
+  },
+
+  // ── Modern's context button: whatever you need right now ──
+  context() {
+    const P = Player;
+    if (Partner.here && Partner.state === 'dead' && Math.hypot(Partner.x - P.x, Partner.z - P.z) < 40 && Combat.debt >= 12) return ['revive', 'Revive'];
+    if (P.onGround && P.finishTarget && P.finishTarget()) return ['finish', 'Finish'];
+    if (!P.onGround && P.canDive() && P.y - World.groundAt(P.x, P.z, P.y) > 3) return ['dive', 'Dive'];
+    if (P.state === 'slide') return ['stand', 'Stand'];
+    if (P.onGround && P.sprint && Math.hypot(P.vx, P.vz) > MV.RUN) return ['slide', 'Slide'];
+    return ['grapple', 'Hook'];
+  },
+  useContext(down) {
+    const k = this.ctxKind || 'grapple', P = Player;
+    if (!down) { if (k === 'dive') { Input.touchHeld.delete('slide'); Input.release('slide'); } return; }
+    if (k === 'revive') { Abilities.quick('revive', Partner); return; }
+    if (k === 'finish') { const t = P.finishTarget(); if (t) P.startFinisher(t); return; }
+    if (k === 'dive') { Input.touchHeld.add('slide'); Input.press('slide'); return; } // held: the dive
+    if (k === 'slide' || k === 'stand') { Input.press('slide'); return; }
+    P.autoGrapple();
   },
 
   // ── abilities, by touch: tap the button to open the radial, then tap an ability (hold it to pour) ──
-  toggleAbilities() {
-    if (Abilities.open) { Input.touchHeld.delete('ability'); return; }
-    Input.touchHeld.add('ability');
-  },
+  toggleAbilities() { if (Abilities.open) Input.touchHeld.delete('ability'); else Input.touchHeld.add('ability'); },
   drawAbilities() {
     const el = this.abilityEl, want = this.on && Abilities.open && Game.state === 'play';
     el.classList.toggle('live', want);
     if (!want) { if (el.childElementCount) el.textContent = ''; return; }
     if (!el.childElementCount) {
-      const cx = window.innerWidth / 2, cy = window.innerHeight * 0.5, R = Math.min(130, window.innerHeight * 0.32);
+      const cx = window.innerWidth / 2, cy = window.innerHeight * 0.5, R0 = Math.min(130, window.innerHeight * 0.32);
       ABILITIES.forEach((ab, i) => {
         const a = -Math.PI / 2 + i / ABILITIES.length * TAU, b = document.createElement('div');
-        b.className = 'ab'; b.style.setProperty('--c', ab.color); b.style.left = cx + Math.cos(a) * R + 'px'; b.style.top = cy + Math.sin(a) * R + 'px';
+        b.className = 'ab'; b.style.setProperty('--c', ab.color); b.style.left = cx + Math.cos(a) * R0 + 'px'; b.style.top = cy + Math.sin(a) * R0 + 'px';
         b.innerHTML = `<div>${ab.glyph}<small>${ab.name} ${ab.cost}${ab.charge ? '+' : ''}</small></div>`;
         b.addEventListener('pointerdown', (e) => {
           e.preventDefault(); e.stopPropagation(); try { b.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
           if (Abilities.sel !== i) { Abilities.sel = i; Abilities.tgtI = Abilities.defaultTarget(ab, Abilities.targetsFor(ab)); }
-          Input.touchHeld.add('use'); Input.press('use'); // hold to pour
+          Input.touchHeld.add('use'); Input.press('use'); this.buzz(8); // hold to pour
         });
         const up = (e) => { e.preventDefault(); if (!Input.touchHeld.has('use')) return; Input.touchHeld.delete('use'); setTimeout(() => Input.touchHeld.delete('ability'), 60); }; // it fires on letting go, then the radial closes
         b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
         el.appendChild(b);
       });
       for (const [d, side] of [[-1, 'left'], [1, 'right']]) {
-        const b = document.createElement('div'); b.className = 'arr'; b.style[side] = `calc(50% - ${R + 120}px)`; b.textContent = d < 0 ? '◂' : '▸';
+        const b = document.createElement('div'); b.className = 'arr'; b.style[side] = `calc(50% - ${R0 + 120}px)`; b.textContent = d < 0 ? '◂' : '▸';
         b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); Abilities.cycleTarget(d); });
         el.appendChild(b);
       }
-      const close = document.createElement('div'); close.className = 'arr'; close.style.left = 'calc(50% - 28px)'; close.style.top = `calc(50% + ${R + 70}px)`; close.textContent = '✕';
+      const close = document.createElement('div'); close.className = 'arr'; close.style.left = 'calc(50% - 28px)'; close.style.top = `calc(50% + ${R0 + 70}px)`; close.textContent = '✕';
       close.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); Input.touchHeld.delete('ability'); });
       el.appendChild(close);
     }
-    ABILITIES.forEach((ab, i) => { const b = el.children[i]; if (b) { b.classList.toggle('off', !Abilities.usable(ab)); b.style.transform = i === Abilities.sel ? 'scale(1.15)' : ''; } });
+    ABILITIES.forEach((ab, i) => { const b = el.children[i]; if (b) { b.classList.toggle('off', !Abilities.usable(ab)); b.classList.toggle('sel', i === Abilities.sel); } });
   },
 
-  // every frame: show the controls only while playing (menus take taps themselves)
+  // every frame: show the controls only while playing (menus take taps themselves), and keep them honest
+  meter(a, k) { const b = this.btn[a]; if (!b) return; const fg = b.querySelector('.mt .fg'); if (fg) { const v = (116.2 * (1 - clamp01(k))).toFixed(1); if (fg.getAttribute('stroke-dashoffset') !== v) fg.setAttribute('stroke-dashoffset', v); } },
   tick(dt) {
     const live = this.on && (Game.state === 'play' || Game.state === 'dead') && !Menu.cur && !(typeof CoopUI !== 'undefined' && CoopUI.el && !CoopUI.el.hidden);
     if (live !== this.shown) {
       this.shown = live; this.el.classList.toggle('live', live);
-      if (!live) { Input.touchHeld.clear(); Input.touchStick = [0, 0]; this.stick = null; this.look = null; for (const b of this.el.querySelectorAll('.on')) b.classList.remove('on'); }
+      if (!live) { Input.touchHeld.clear(); Input.touchStick = [0, 0]; this.stick = null; this.look = null; this.combo = null; this.autoCounter = 0; for (const b of this.el.querySelectorAll('.on')) b.classList.remove('on'); this.base.classList.remove('on'); this.knob.classList.remove('on'); }
     }
-    if (this.on) { this.drawAbilities(); const cb = this.el.querySelector('[data-a="release"]'); if (cb) cb.style.opacity = Combat.debt >= RELEASE_MIN_DEBT ? 1 : 0.45; const lb = this.el.querySelector('[data-a="lock"]'); if (lb) lb.classList.toggle('on', !!Player.hardLock); }
+    if (this.on && Menu.cur === 'title' && !store.get('tSchemeChosen') && !document.getElementById('title').classList.contains('splash')) this.schemeEl.classList.add('on'); // once
+    if (!this.on) return;
+    this.drawAbilities();
+    if (!live) return;
+    const P = Player;
+    // Modern's auto combo: keep cutting while it's open, and wait while it's guarding
+    if (this.combo) {
+      this.combo.t -= dt;
+      const t = P.target && P.target.alive ? P.target : null, guarded = !!(t && t.guards && t.guards(P));
+      if (this.btn.attack) this.btn.attack.classList.toggle('dim', guarded);
+      if (guarded && !this.combo.told) { this.combo.told = true; Prompt.show('Guarded: the auto combo waits.', { sub: 'PARRY WHEN THE PARRY BUTTON FLASHES · THEN IT CUTS', dur: 3.5, key: 'modernGuard' }); }
+      if (!guarded && this.combo.t <= 0 && ['free', 'attack'].includes(P.state)) { Input.press('attack'); this.combo.t = 0.14; }
+    } else if (this.btn.attack) this.btn.attack.classList.remove('dim');
+    // Modern's tap on Counter: gathering for you, then letting go
+    if (this.autoCounter > 0) { this.autoCounter -= dt; if (this.autoCounter <= 0 || (P.state !== 'gather' && this.autoCounter < 0.8)) { this.autoCounter = 0; Input.touchHeld.delete('release'); Input.release('release'); } }
+    // the parry button flashes when a blow is on its way to you
+    if (this.btn.parry) this.btn.parry.classList.toggle('warn', this.threat());
+    // meters: Weight toward a Counter, the dash coming back, Weight for abilities
+    this.meter('release', Combat.debt / RELEASE_MIN_DEBT); if (this.btn.release) this.btn.release.classList.toggle('dim', Combat.debt < RELEASE_MIN_DEBT);
+    this.meter('dash', 1 - (P.dashCD || 0) / MV.DASH_CD);
+    this.meter('ability', Math.min(1, Combat.debt / 12)); const wt = this.btn.ability && this.btn.ability.querySelector('.wt'); if (wt) { const s = String(Combat.debt); if (wt.textContent !== s) wt.textContent = s; }
+    if (this.btn.lock) this.btn.lock.classList.toggle('on', !!P.hardLock);
+    // the context button
+    if (this.btn.context && (this.ctxT = (this.ctxT || 0) - dt) <= 0) {
+      this.ctxT = 0.12;
+      const [k, label] = this.context();
+      if (k !== this.ctxKind) {
+        this.ctxKind = k; const b = this.btn.context;
+        b.querySelector('.ic').innerHTML = TOUCH_ICONS[k]; b.querySelector('.lb').textContent = label;
+        b.classList.remove('flip'); void b.offsetWidth; b.classList.add('flip');
+        b.style.setProperty('--acc', { revive: '#ff8fb0', finish: '#ffcf5a', dive: '#ffd9a0', slide: '#f4efe4', stand: '#f4efe4', grapple: '#bfe0ff' }[k]);
+      }
+      this.btn.context.classList.toggle('dim', k === 'grapple' && (P.grappleCharge <= 0 || P.state === 'grapple'));
+    }
+    // performance: when frames run long on a phone, fewer pixels, until they don't (auto only)
+    if (Settings.get('renderScale') <= 0) {
+      const pf = this.perf; pf.t += dt; pf.n++;
+      if (pf.t >= 2) {
+        const avg = pf.t / pf.n; pf.t = 0; pf.n = 0;
+        const cur = this.dynScale ?? 0.7;
+        if (avg > 0.024 && cur > 0.46) { this.dynScale = Math.max(0.45, cur - 0.08); this.applyScale(); }
+        else if (avg < 0.0145 && cur < 0.85) { this.dynScale = Math.min(0.85, cur + 0.04); this.applyScale(); }
+      }
+    }
+  },
+  threat() { // a blow on its way to you (the same read as the glint, made louder)
+    const P = Player;
+    for (const e of Enemies.list) {
+      if (!e.alive || !(e.glintT > 0)) continue;
+      if (Math.hypot(e.x - P.x, e.z - P.z) > 7) continue;
+      if (!e.remote && Net.connected && e.tgt && e.tgt !== P) continue;
+      return true;
+    }
+    for (const p of Threats.projs) {
+      if (p.dead || p.reflected || p.ghost) continue;
+      const dx = P.x - p.x, dz = P.z - p.z, d = Math.hypot(dx, dz), sp = Math.hypot(p.vx, p.vz) || 1;
+      if (d < 9 && (dx * p.vx + dz * p.vz) / (d * sp || 1) > 0.7 && d / sp < 0.55) return true;
+    }
+    for (const h of Threats.hazards) if (h.k === 'lightning' && !h.struck && !h.ghost && h.T - h.t < 0.5 && Math.hypot(h.x - P.x, h.z - P.z) < 1.6) return true;
+    return false;
   },
 
   // ── the assists that live in the sim (called from player.js / render.js) ──

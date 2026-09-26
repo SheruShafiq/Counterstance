@@ -161,6 +161,7 @@ const Game = {
   // ── events ─────────────────────────────────────────────────────────────────
   onParry(s, manual) {
     if (!s.friendly) Net.onParry(); // co-op: answering together (IN STEP)
+    Touch.buzz(14);
     if (this.mode === 'playground') return;
     if (!s.friendly) Arcade.onParry();
     if ((this.mode === 'arcade' ? this.wave === 1 : Level.cleared === 0) && manual) Prompt.show('Answered.', { dur: 1.6, key: 'answered' });

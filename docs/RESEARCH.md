@@ -14,6 +14,22 @@ Notes on the games and scenes the user refers to, so designs are built on how th
 
 Sources: [TheGamer grapple guide](https://www.thegamer.com/apex-legends-pathfinder-grapple-guide/) · [Apex Legends Wiki: Pathfinder](https://apexlegends.fandom.com/wiki/Pathfinder#Grappling_Hook) · [Apex Movement Wiki: fundamental grapple tech](https://apexmovement.tech/wiki/tech/Legend%20Tech%3EPathfinder%3EFundamental%20Grapple%20Tech%3EBasic%20Grapple%20Tech%20page) · [esports.gg Pathfinder guide](https://esports.gg/news/apex-legends/pathfinder-guide/) · [Dexerto grapple tips](https://www.dexerto.com/apex-legends/best-tips-for-using-pathfinders-grapple-in-apex-legends-1417430/)
 
+## Simplified control schemes: Street Fighter 6's Modern, Call of Duty: Mobile's Simple
+
+- **SF6 Modern:**
+  - Three attack buttons plus Assist, Drive Impact and Parry.
+  - Specials on one button (plus a direction) instead of motion inputs.
+  - Holding Assist and tapping an attack repeatedly plays a preset **Assist Combo** (an auto combo).
+  - The price: a one-button special does 20% less damage, and you can't choose its strength.
+  - Classic (full manual) stays available.
+- **CoD Mobile:** Simple mode fires on its own when the crosshair is on an enemy; Advanced gives full manual control. Players trade precision for ease.
+- **What this means for us** (GDD 7, touch):
+  - A **Modern** scheme (seven buttons, an auto combo on held Attack, a context button, a tap-to-gather Counter, and the assists on).
+  - A **Classic** scheme (every button, no help).
+  - Each assist stays its own switch. Unlike SF6 we don't reduce damage, since this is about playing on glass, not a competitive handicap.
+
+Sources: [TheGamer: SF6 control types](https://www.thegamer.com/street-fighter-6-complete-control-guide-classic-modern-dynamic/) · [EventHubs: SF6 Classic, Modern and Dynamic](https://www.eventhubs.com/news/2023/may/04/sf6-modern-dynamic-controls-guide/) · [SuperCombo: SF6 controls](https://wiki.supercombo.gg/w/Street_Fighter_6/Controls) · [Capcom: assist combos](https://www.streetfighter.com/6/column/detail/wtb004) · [Activision: CoD Mobile controls](https://blog.activision.com/call-of-duty/2019-10/Getting-a-Grip-on-the-Call-of-Duty-Mobile-Controls) · [EGO: CoD Mobile fire modes](https://www.egamersonline.com/call-of-duty-mobile-fire-mode-settings/)
+
 ## Cloud's moveset (Final Fantasy VII Rebirth)
 
 - **Basic string:** five hits. The fourth, an upward slash, pops small enemies into the air.

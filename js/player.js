@@ -828,6 +828,7 @@ const Player = {
     let dmg = Settings.get('oneHit') && !s.friendly ? this.hp + this.over : s.dmg;
     if (this.over > 0) { const a = Math.min(this.over, dmg); this.over -= a; dmg -= a; FX.burst(this.x, this.y + 1.2, this.z, 10, { speed: [2, 6], colors: [COL.gold, '#fff'], life: [0.1, 0.3] }); } // the overflow takes it first
     this.hp -= dmg;
+    Touch.buzz(35);
     if (Settings.get('playerNumbers') && s.dmg > 0) FX.text(this.x, this.y + 2.1, this.z, `-${Math.round(s.dmg)}`, { size: 22 + 4 * Math.log10(s.dmg), color: '#ff4058', life: 1, vy: 110, num: true }); // what that cost you
     if (!s.friendly) Combat.breakStreak();
     if (this.hyperarmor > 0) { FX.glow(this.x, this.y + 1, this.z, 0.8, COL.red, 0.2); if (this.hp <= 0) this.die(); return; }

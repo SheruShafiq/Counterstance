@@ -80,6 +80,11 @@ const Abilities = {
     if (Math.abs(this.flick) > 0.12) { this.cycleTarget(this.flick < 0 ? 1 : -1); this.flick = 0; }
   },
   cycleTarget(d) { const n = this.targetsFor(this.ab).length; if (n > 1) { this.tgtI = (this.tgtI + d + n) % n; Sound.abilityTick(10 + this.tgtI); } },
+  quick(id, target) { // one ability at one target, now (Modern's context button): no menu
+    const ab = ABILITIES.find((a) => a.id === id); if (!ab) return;
+    if (Combat.debt < ab.cost) { HUD.notes.push({ text: `${ab.name} NEEDS ${ab.cost} WEIGHT`, t: 0, color: '#aaa' }); Sound.rust(); return; }
+    Combat.debt -= ab.cost; Sound.abilityBegin(ab.id); this['do_' + ab.id](target, ab.cost);
+  },
   begin() {
     const ab = this.ab, T = this.target;
     if (!T) { HUD.notes.push({ text: `${ab.name} · NO ONE IN REACH`, t: 0, color: '#aaa' }); Sound.grappleFail(); return; }

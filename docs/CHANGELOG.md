@@ -2,6 +2,40 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-09-26 · Phone controls, pass 2: Modern and Classic, and a better feel
+
+- **Asked:** the phone controls "don't look visually great and aren't very responsive". There was "no simplification": "yk how fighting games have a classic mode and modern mode, or even cod mobile has ... simplified ... hand holdy ... obviously with a fully available option to play it with full raw control like our kbm setup, but it needs to be more intuitive." (RESEARCH.md: SF6 Modern, CoD Mobile.)
+- **Two schemes** (Settings → Touch → Control scheme; a chooser the first time on a phone; switching sets the assists together, and each stays its own switch):
+  - **Modern** (the default):
+    - Seven buttons.
+    - Hold **Attack** beside an enemy: an **auto combo** (SF6's assist combo). It waits while they guard: the button dims and a tip says to parry first. Held with nobody near, it's the charge as before.
+    - A **context button** becomes REVIVE (a downed partner, 12 Weight), FINISH (an opened enemy in reach), DIVE (high in the air, held), STAND or SLIDE, or HOOK (one tap, it finds an anchor). It flips its icon as it changes.
+    - A tap on **Counter** gathers for about a second and lets go; holding is yours.
+    - Plus parry help, a camera that follows, lock on attack, auto-sprint and the one-tap hook.
+  - **Classic:** nine buttons (Slide, Hook and Lock too), every assist off. The keyboard, by thumb.
+- **Both schemes:**
+  - Tap an enemy to lock onto it; tap empty ground to let go.
+  - The **Parry button flashes red** when a blow is on its way to you (a glint within 7 m aimed at you, a shot about to land, a bolt about to strike).
+- **Looks and feel:**
+  - Drawn icons instead of letters.
+  - Glass buttons with each action's colour: parry cyan, Counter gold, abilities jade, the context button pink, gold or blue.
+  - A press shows at once, shrinking and filling, with a springy release.
+  - Hit areas are 10 px bigger than they look.
+  - Meter rings: Counter fills toward 6 Weight, Dash shows its recharge, Ability shows your Weight.
+  - The stick: a softer base that follows a drifting thumb, a dead zone, and a knob that turns gold at sprint speed.
+  - Vibration on presses, parries and hits (Android only).
+  - **Resolution drops by itself** when frames run long, and climbs back (auto).
+- **Checked** (a phone emulated at 740×360):
+  - The chooser appeared on the first run, and picking Modern gave seven buttons.
+  - Held Attack beside a staggered swordsman: s1 → s4, 53 damage.
+  - Against a guard: the opening cut blocked, then no more cuts, the button dimmed.
+  - The context button became FINISH beside an opened enemy and finished it.
+  - The Parry button flashed as a swordsman wound up.
+  - Tap to lock, tap empty ground to let go.
+  - Classic: nine buttons, the help off. Every label fits.
+  - Desktop unchanged.
+  - **Not tried on a real phone.**
+
 ## 2026-09-26 · Co-op on two iPhones: joining fixed
 
 - **Asked:** "I tried co-op with my wife on both our iPhones but she couldn't join for some reason."

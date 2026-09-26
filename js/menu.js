@@ -122,6 +122,7 @@ const Menu = {
     $('d-top-k').textContent = story ? 'Quit to title' : 'From the top';
     this.open('dead');
   },
+  syncSettings() { for (const f of this.syncers || []) f(); }, // after a preset (the touch scheme) changes several at once
   showVictory() {
     const t = Math.round(Game.runT), m = Math.floor(t / 60);
     $('v-time').textContent = `${m}:${String(t % 60).padStart(2, '0')}`;
@@ -235,12 +236,14 @@ const Menu = {
 
   // ── settings ───────────────────────────────────────────────────────────────
   initSettings() {
+    this.syncers = [];
     const range = (id, key, fmt, apply) => {
       const el = $('s-' + id), o = $('o-' + id);
       el.value = Settings.get(key); o.textContent = fmt(+el.value);
+      this.syncers.push(() => { el.value = Settings.get(key); o.textContent = fmt(+el.value); });
       el.addEventListener('input', () => { const v = +el.value; o.textContent = fmt(v); if (apply) apply(v); else Settings.set(key, v); });
     };
-    const check = (id, key) => { const el = $('s-' + id); el.checked = !!Settings.get(key); el.addEventListener('change', () => Settings.set(key, el.checked)); };
+    const check = (id, key) => { const el = $('s-' + id); el.checked = !!Settings.get(key); el.addEventListener('change', () => Settings.set(key, el.checked)); this.syncers.push(() => { el.checked = !!Settings.get(key); }); };
     range('sens', 'sens', (v) => `×${v.toFixed(2)}`);
     const pct = (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`);
     range('flash', 'flashes', pct); range('motion', 'motionFx', pct); range('stop', 'hitstop', pct);
@@ -251,6 +254,8 @@ const Menu = {
     range('haz', 'hazards', (v) => ['OFF', 'CALM', 'NORMAL', 'WILD'][v]);
     const tApply = () => Touch.apply();
     range('tmode', 'touchMode', (v) => ['AUTO', 'ON', 'OFF'][v], (v) => { Settings.set('touchMode', v); tApply(); });
+    range('tscheme', 'tScheme', (v) => ['MODERN', 'CLASSIC'][v], (v) => Touch.setScheme(v === 1 ? 'classic' : 'modern'));
+    check('tcombo', 'tAutoCombo'); check('tctr', 'tAutoCounter'); check('tvibe', 'tVibe');
     range('tsize', 'tSize', (v) => `${Math.round(v * 100)}%`, (v) => { Settings.set('tSize', v); tApply(); });
     range('topa', 'tOpacity', (v) => `${Math.round(v * 100)}%`, (v) => { Settings.set('tOpacity', v); tApply(); });
     range('tlook', 'tLook', (v) => `×${v.toFixed(2)}`);

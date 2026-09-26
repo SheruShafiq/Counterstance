@@ -6,7 +6,13 @@ Play at **https://counterstance.vercel.app** (both Macs, Chrome). Every push to 
 - [ ] Both open the game, go to Co-op (on the title, or in the pause menu) and press **Connect** with the same room (**LOVETOWN** by default). Or one presses **Invite** and sends the link; the other just opens it.
 - [ ] If it still fails, tell me the gold status line on her phone: it now says whether the room wasn't found, or the phones couldn't reach each other (then try the same Wi-Fi, or a hotspot).
 
-## On your phone (new)
+## Phone controls, pass 2 (new)
+- [ ] The first time, you're asked: **Modern** or **Classic**. Try both (Settings → Touch → Control scheme).
+- [ ] **Modern:** hold Attack beside an enemy (the auto combo; it waits while they guard). Watch the **Parry button flash** red when a blow is coming. The **context button** (pink or gold or blue) turns into Finish, Revive, Dive, Slide or Hook. Tap Counter to have it gathered for you.
+- [ ] **Tap an enemy** to lock on; tap empty ground to let go.
+- [ ] Do the buttons look right now, and does a press feel instant? Is the stick better?
+
+## On your phone
 - [ ] Open **counterstance.vercel.app** with the phone sideways. **iPhone:** Share → **Add to Home Screen**, then open it from the icon for true full screen. **Android:** the first tap goes full screen (or install it from the menu).
 - [ ] Stick (left thumb, anywhere on the left), drag to look (right side), and the buttons. Too big or small? Settings → Touch → Button size or opacity.
 - [ ] The assists (Settings → Touch): parry (wider timing by default; try Automatic), camera follow, lock on attack, sprint at full tilt, one-tap Hook, tap-to-use abilities. Which feel right, and which get in the way?

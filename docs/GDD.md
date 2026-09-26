@@ -536,6 +536,10 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
   - Full screen on the first tap; on an iPhone, via Add to Home Screen (the PWA).
   - Assists, each switchable: parry timing (wider, or automatic), a camera that follows, lock on attack, auto-sprint, one-tap grapple, tap-to-use abilities.
   - The assists only apply to touch play.
+  - **Pass 2, two schemes** (2026-09-26; after SF6's Modern and CoD Mobile's Simple, RESEARCH.md):
+    - **Modern:** seven buttons, an auto combo on held Attack that waits while they guard, a context button (revive, finish, dive, slide, hook), and a tap on Counter that gathers for you.
+    - **Classic:** nine buttons and no help.
+    - Both: tap an enemy to lock on, and a parry button that flashes when a blow is coming.
 - **Hold or toggle** for sprint, guard, lock and aim: all configurable.
 
 ---
