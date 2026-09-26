@@ -40,7 +40,7 @@ const Arcade = {
     const spawns = [], hz = {};
     const eliteChance = modKey === 'ELITES' ? 0.4 : n > 10 ? 0.15 : n > 5 ? 0.06 : 0;
     const hpScale = (1 + Math.max(0, n - 6) * 0.05) * (coop ? 1.25 : 1);
-    let budget = (3.5 + n * 1.5) * (coop ? 1.55 : 1) * (modKey === 'SWARM' ? 1.5 : 1);
+    let budget = (3.5 + n * 1.5) * (coop ? 1.55 : 1) * (modKey === 'SWARM' ? 1.5 : 1) * ([0.6, 1, 1.45][Settings.get('arcadeCount')] ?? 1); // Settings → Enemies
     let pool = n < 3 ? [['ronin', 3], ['gunner', 1]] : n < 5 ? [['ronin', 3], ['gunner', 2], ['brute', 1]] : [['ronin', 3], ['gunner', 2], ['brute', 1.5], ['dancer', 1], ['caster', 1.2]];
     if (modKey === 'SWARM') pool = [['ronin', 6], ['dancer', 0.5]];
     if (modKey === 'CROSSFIRE') pool = [['gunner', 4], ['caster', 2.5], ['ronin', 1]];
@@ -127,7 +127,7 @@ const Arcade = {
   bossDown(e) { // both machines (the guest hears of it from the host's 'die')
     if (e !== this.boss) return;
     this.boss = null;
-    Net.muted++; try { FX.screenFlash(0.4, '#fff3c8'); Sound.starShimmer(); Cam.addTrauma(0.6); FX.text(e.x, e.y + 3 * e.scale, e.z, 'FELLED', { size: 34, color: COL.gold, life: 2, pop: 2 }); } finally { Net.muted--; }
+    Net.muted++; try { FX.screenFlash(0.4, '#fff3c8'); Sound.bossFelled(); Cam.addTrauma(0.6); FX.text(e.x, e.y + 3 * e.scale, e.z, 'FELLED', { size: 34, color: COL.gold, life: 2, pop: 2 }); } finally { Net.muted--; }
   },
   onParry() { if (Game.mode !== 'arcade') return; if (this.stats) this.stats.parries++; this.add(10 * this.mult()); },
   onHurt() { if (Game.mode !== 'arcade' || !this.stats) return; if (!this.stats.hurt) { this.stats.hurt = true; if (Net.guest_) Net.send('ev', { t: 'hurt' }); } },

@@ -327,7 +327,7 @@ const R = {
     if (FX.speedLines > 0) { const uv = this.toUV(FX.speedCenter[0], FX.speedCenter[1], FX.speedCenter[2]); P.uSpeedC.value.set(uv[0], uv[1]); }
     P.uShock.value = FX.shock ? FX.shock.a : 0;
     if (FX.shock) { const uv = this.toUV(FX.shock.x, FX.shock.y, FX.shock.z); P.uShockC.value.set(uv[0], uv[1]); P.uShockR.value = FX.shock.r; }
-    P.uChroma.value = FX.chroma;
+    P.uChroma.value = FX.chroma * Settings.get('motionFx');
     P.uBlur.value = FX.blur;
     if (FX.blur > 0) { const uv = this.toUV(FX.blurCenter[0], FX.blurCenter[1], FX.blurCenter[2]); P.uBlurC.value.set(uv[0], uv[1]); }
     if (FX.split) {
@@ -360,10 +360,11 @@ const Cam = {
   update(dt, look) {
     const P = Player;
     // input look (mouse / arrows / right stick)
-    const cine = Settings.get('cinematic') ? this.cine : null; // cinematic cameras can be switched off (GDD 2)
+    const cine = Settings.get('cinematic') || (this.cine && this.cine.menu) ? this.cine : null; // cinematic cameras can be switched off (GDD 2); the title's shot stays
     const HL = P.hardLock && P.hardLock.alive && !cine && P.state !== 'gather' && !Game.release ? P.hardLock : null;
     if (look && !cine) {
-      if (HL) P.flickLock(look[0], dt); else this.yaw += look[0]; // locked: the camera frames you both, a flick moves the lock
+      if (Abilities.open) Abilities.look(look[0]); // the ability menu: a sideways move picks the target
+      else if (HL) P.flickLock(look[0], dt); else this.yaw += look[0]; // locked: the camera frames you both, a flick moves the lock
       if (P.state === 'gather' && P.gatherForm === 'star') P.yaw += look[0]; // cinematic cameras off: the Star's aim turns with the view
       this.pitch = clamp(this.pitch - look[1], -0.85, 0.95); // far enough up to aim a grapple at a rooftop
       if (Math.abs(look[0]) + Math.abs(look[1]) > 0.0005) this.idleT = 0;
@@ -372,7 +373,7 @@ const Cam = {
     // The camera never turns on its own: it's always the player's (GDD 2).
     // Speed widens the view instead: running, rushing, falling.
     const sp = Math.hypot(P.vx, P.vz), fall = Math.max(0, -P.vy);
-    const rushF = (P.rush && P.coilT < 0 ? 6 + Math.min(10, P.rushBonus * 0.6) : 0) + (P.state === 'slide' ? 5 : 0) + (P.state === 'wallrun' ? 4 : 0) + (P.waveCamT > 0 ? 8 + (P.waveCamK || 1) * 2 : 0), coilF = -(P.rushCharge || 0) * 5;
+    const rushF = (P.rush && P.coilT < 0 ? 6 + Math.min(10, P.rushBonus * 0.6) : 0) + (P.state === 'slide' ? 5 : 0) + (P.state === 'wallrun' ? 4 : 0) + (P.state === 'grapple' ? 5 + Math.min(10, Math.hypot(P.vx, P.vy, P.vz) * 0.3) : 0) + (P.waveCamT > 0 ? 8 + (P.waveCamK || 1) * 2 : 0), coilF = -(P.rushCharge || 0) * 5;
     const spF = rushF ? Math.max(9, clamp((sp - 8) * 0.8, 0, 16)) : clamp((sp - 8) * 0.8, 0, 16); // the rush keeps its wide view as the burst bleeds
     this.fovSpeed = damp(this.fovSpeed, spF + clamp((fall - 15) * 0.25, 0, 12) + rushF + coilF, 4, dt);
     this.rushDrop = damp(this.rushDrop, P.rush && P.onGround && P.coilT < 0 ? 0.75 : 0, 3, dt); // low to the ground while rushing

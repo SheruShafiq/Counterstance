@@ -19,6 +19,16 @@ const E_CLIPS = {
 const windClip = (pose, dur) => clip(dur, [K(dur * 0.45, pose, 'outCubic'), K(dur, P({ hz: pose.hz - 0.05, hy: pose.hy - 0.03, lean: pose.lean - 0.06, yR: pose.yR + 0.04, bP: pose.bP + 0.08 }, pose), 'inSine')]);
 
 const PIERCE_CHANCE = { ronin: 0.14, brute: 0.3, duelist: 0.3 }; // how often a single blow is parry-only
+// The guard (GDD 8; the user, 2026-09-26: "my wife's mashing her way through the game"): these block basic
+// cuts that come at their front while they aren't busy. Three blocked in quick succession and they throw you
+// off and counter at once.
+const GUARDS = { ronin: 1, duelist: 1, dancer: 1, brute: 1 };
+const GUARD_COUNTER = {
+  ronin: { wind: A.R_WIND_H, hits: [{ t: 0.36, clip: 'H', st: 0.07, dmg: 14, weight: 'medium', range: 3.2, half: 70, lunge: 11, yOff: 0.3 }], end: 0.95 },
+  brute: { wind: A.B_WIND_S, hits: [{ t: 0.5, clip: 'BSWEEP', st: 0.08, dmg: 18, weight: 'heavy', range: 3.4, half: 90, lunge: 5, yOff: 0 }], end: 1.2 },
+  dancer: { wind: A.D_WIND, hits: [{ t: 0.3, clip: 'D1', st: 0.035, dmg: 10, weight: 'light', range: 2.6, half: 80, lunge: 6, yOff: 0.15 }, { t: 0.42, clip: 'D2', st: 0.035, dmg: 10, weight: 'light', range: 2.6, half: 80, lunge: 3, yOff: -0.1 }], end: 0.95 },
+};
+GUARD_COUNTER.duelist = GUARD_COUNTER.ronin;
 // t = seconds from start · range metres · half = half-angle of the arc (deg) · yOff = contact height vs chest
 const MELEE = {
   slash: { wind: A.R_WIND_H, hits: [{ t: 0.72, clip: 'H', st: 0.08, dmg: 12, weight: 'light', range: 2.3, half: 60, lunge: 6, yOff: 0.35 }], end: 1.25 },
@@ -96,7 +106,7 @@ class Enemy {
       const w = to === Partner ? Partner : Player, o = to === Partner ? Player : Partner;
       s.x += w.x - o.x; s.y += w.y - o.y; s.z += w.z - o.z; // it meets the covering blade, not the one it was aimed at
       FX.slashLine(w.x, w.y + 1.2, w.z, o.x, o.y + 1.2, o.z, { color: '#ff8fb0', width: 0.04, life: 0.25 });
-      FX.text(o.x, o.y + 2.4, o.z, 'COVERED', { size: 14, color: '#ff8fb0', life: 0.7, pop: 1.3 });
+      FX.text(o.x, o.y + 2.4, o.z, 'COVERED', { size: 14, color: '#ff8fb0', life: 0.7, pop: 1.3 }); Sound.coverClang();
     }
     return to === Partner ? Net.strikeRemote(this, s) : Combat.strike(s);
   }
@@ -133,7 +143,9 @@ class Enemy {
 
   physics(dt) {
     if (this.cfg.fly) {
-      if (this.state !== 'spawn') this.vy = (this.hoverY + Math.sin(this.time * 1.4 + this.seed) * 0.2 - this.y) * 3;
+      this.groundedT = Math.max(0, (this.groundedT || 0) - dt);
+      const hoverTo = this.groundedT > 0 ? World.groundAt(this.x, this.z, this.y + 1) + (this.groundedT < 0.8 ? (0.8 - this.groundedT) * 5 : 0) : this.hoverY; // downed: on the ground, then rising back up
+      if (this.state !== 'spawn') this.vy = this.groundedT > 2.9 ? this.vy : (hoverTo + (this.groundedT > 0 ? 0 : Math.sin(this.time * 1.4 + this.seed) * 0.2) - this.y) * (this.groundedT > 0 ? 8 : 3);
       this.x += this.vx * dt; this.y += this.vy * dt; this.z += this.vz * dt;
       [this.x, this.z] = World.clampInside(this.x, this.z, 1);
       if (this.leash) this.keepIn();
@@ -379,13 +391,34 @@ class Enemy {
     if (this.posture >= this.postureMax && !more) { this.breakPosture(false); return; }
     this.stagger(info.heavy ? 0.85 : 0.55, info.heavy ? 7 : 5);
   }
+  guardUp() { return this.alive && !!GUARDS[this.type] && !this.simple && this.state === 'idle' && this.onGround && this.frozenT <= 0; }
+  guards(att) { // does this one's guard meet a cut from att? (its front, ±75°)
+    if (!(this.remote ? this.netGuard : this.guardUp())) return false;
+    const dx = att.x - this.x, dz = att.z - this.z, d = Math.hypot(dx, dz) || 1;
+    return (dx * Math.sin(this.yaw) + dz * Math.cos(this.yaw)) / d > Math.cos(d2r(75));
+  }
+  blocked(from) { // the host: a blocked cut (from = Player, or Partner for the guest's)
+    if (!this.alive) return;
+    this.hitFlash = Math.max(this.hitFlash, 0.25); this.shownHpT = 2.5;
+    this.posture = Math.min(this.postureMax - 0.05, this.posture + 0.45); // the guard wears, but a guard alone never opens them
+    this.yaw += wrapAngle(Math.atan2(from.x - this.x, from.z - this.z) - this.yaw) * 0.6;
+    this.vx -= Math.sin(this.yaw) * 1.4; this.vz -= Math.cos(this.yaw) * 1.4;
+    if (this.time - (this.blockAt ?? -9) > 1.3) this.blockN = 0;
+    this.blockAt = this.time; this.blockN = (this.blockN || 0) + 1;
+    if (this.blockN < 3) return;
+    this.blockN = 0; // mashed: thrown off, and the counter comes at once
+    if (from === Partner) Net.send('ev', { t: 'defl', fx: r3(this.x), fz: r3(this.z) }); else Player.deflected(this.x, this.z);
+    this.tgt = from; this.tgtT = 1.2; this.cancelAttack(); this.cooldown = 0;
+    this.startMelee(GUARD_COUNTER[this.type] || GUARD_COUNTER.ronin);
+    Sound.guardCounter({ pan: this.pan });
+  }
   jackpot() { // the one-hit boss's quick cut, parried: a hundred parries' worth (to whoever read it)
     const c = this.center, to = this.P;
     if (to === Partner) Net.send('ev', { t: 'gift', n: 100 }); else Combat.debt += 100;
     FX.impactFrame(c[0], c[1], c[2], { dur: 0.2, mode: 'parry', color: COL.gold }); FX.zoomBlur(c[0], c[1], c[2], 0.8);
     FX.text(to.x, to.y + 2.8, to.z, 'READ · +100 WEIGHT', { size: 28, color: COL.gold, life: 2, pop: 2.2 });
     FX.ring(to.x, to.y + 0.05, to.z, 0.4, 7, { color: COL.gold, life: 0.8, thick: 0.1, ground: true });
-    Sound.starShimmer(); Cam.addTrauma(0.7);
+    Sound.jackpot(); Cam.addTrauma(0.7);
     this.cooldown = Math.max(this.cooldown, 2); this.posture = Math.min(this.postureMax, this.posture + 4); // it reels
   }
   stagger(dur, knock) {
@@ -410,6 +443,11 @@ class Enemy {
     if (this.remote) { Net.forwardHit(this, h); this.hitFlash = 1; this.shownHpT = 2.5; Net.muted++; try { dmgNumber(this, h.dmg * (this.netBroken ? 2 : 1), h.kind, this.netBroken); } finally { Net.muted--; } return; } // the host decides what it does (the number is shown here at once)
     const broken = this.state === 'broken';
     if (h.kind === 'yank') return this.yanked(h);
+    if (h.kind === 'grounded') { // out of the sky: down it comes, and the damage is taken there
+      this.knockDown();
+      if (h.dmg > 0) { this.hp -= h.dmg; this.hitFlash = 1; this.shownHpT = 2.5; dmgNumber(this, h.dmg, 'grounded', false); if (this.hp <= 0) this.die(h); }
+      return;
+    }
     const dm = h.dmg * (broken ? 2 : 1) * (h.kind === 'release' && Net.merged() ? 1.5 : 1); // co-op: merged Counters hit half again as hard
     this.hp -= dm; this.hitFlash = 1; this.shownHpT = 2.5;
     dmgNumber(this, dm, h.kind, broken);
@@ -429,7 +467,17 @@ class Enemy {
     this.anim.play(E_CLIPS.FLINCH, 1);
     Sound.enemyHit({ pan: this.pan });
   }
+  knockDown() { // a flyer, cut or pulled out of the air: it hits the ground and stays there a while
+    if (!this.cfg.fly) return;
+    this.cancelAttack(); this.groundedT = 3.2; this.vy = -16;
+    this.state = 'stagger'; this.stateT = 0; this.stunDur = 1.3;
+    this.anim.play(E_CLIPS.STAGGER, 0.5);
+    const gy = World.groundAt(this.x, this.z);
+    FX.text(this.x, gy + 2.6, this.z, 'DOWNED', { size: 16, color: '#ffd9a0', life: 0.9, pop: 1.4 });
+    Sound.flyerDown({ pan: this.pan });
+  }
   yanked(h) { // grappled by a hero (GDD 1.9): flies to the point in front of them and lands helpless
+    if (this.cfg.fly) this.knockDown(); // a flyer comes down with it
     this.cancelAttack();
     const dx = h.to[0] - this.x, dz = h.to[1] - this.z, d = Math.hypot(dx, dz) || 1;
     const v = Math.sqrt(32 * d), T = v / 16; // the hit-stun brakes at 16 m/s²: it comes to rest right there
@@ -679,13 +727,13 @@ function fmtDmg(n) {
 // Hits that land on one enemy in quick succession add up into one number (a flurry reads as a total).
 function dmgNumber(e, dmg, kind, broken) {
   if (!Settings.get('dmgNumbers') || !(dmg > 0)) return;
-  const counter = !['slash', 'reflect', 'hazard', 'blast', 'bolt', 'recoil', 'iai'].includes(kind);
-  const col = counter ? COL.gold : broken ? '#ffe08a' : kind === 'reflect' ? COL.cyan : kind === 'hazard' || kind === 'blast' || kind === 'bolt' ? '#ffb070' : '#f4efe4';
-  const size = (n) => (counter ? 19 : 13) + 3.4 * Math.log10(Math.max(1, n));
+  const counter = !['slash', 'reflect', 'hazard', 'blast', 'bolt', 'recoil', 'iai', 'ability', 'grounded', 'finisher'].includes(kind);
+  const col = counter ? COL.gold : broken ? '#ffe08a' : kind === 'reflect' ? COL.cyan : kind === 'ability' ? '#d8b8ff' : kind === 'finisher' ? '#ffe08a' : kind === 'hazard' || kind === 'blast' || kind === 'bolt' ? '#ffb070' : '#f4efe4';
+  const size = (n) => (counter ? 28 : 21) + 5 * Math.log10(Math.max(1, n));
   const t = e.numT;
-  if (t && t.life > t.max - 0.35 && t.color === col && HUD.texts.includes(t)) { t.sum += dmg; t.str = fmtDmg(t.sum); t.size = size(t.sum); t.life = t.max; return; }
+  if (t && t.life > t.max - 0.45 && t.color === col && HUD.texts.includes(t)) { t.sum += dmg; t.str = fmtDmg(t.sum); t.size = size(t.sum); t.life = t.max; t.vy = Math.max(t.vy, 60); return; } // adds up, and slams again
   const c = e.center;
-  const nt = FX.text(c[0] + rand(-0.35, 0.35), c[1] + 0.9 * e.scale, c[2] + rand(-0.35, 0.35), fmtDmg(dmg), { size: size(dmg), color: col, life: counter ? 1.4 : 0.9, pop: counter ? 1.9 : 1.35, vy: counter ? 40 : 26 });
+  const nt = FX.text(c[0] + rand(-0.3, 0.3), c[1] + 0.8 * e.scale, c[2] + rand(-0.3, 0.3), fmtDmg(dmg), { size: size(dmg), color: col, life: counter ? 1.5 : 1.1, vy: counter ? 150 : 120, num: true, tag: broken ? '×2' : '' });
   if (nt) { nt.sum = dmg; e.numT = nt; }
 }
 

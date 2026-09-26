@@ -17,6 +17,9 @@
 'use strict';
 
 const PARRY_WINDOW = 0.15, PARRY_GRACE = 0.07, PARRY_RUST = 0.38, CATCH_EXTEND = 0.1;
+// The sky is kinder than a sword (the user, 2026-09-26: hazards were "pretty much impossible to parry"):
+// against a hazard, a press up to 0.45 s early or 0.3 s late still answers it.
+const HAZARD_EARLY = 0.45, HAZARD_GRACE = 0.3;
 const PARRY_FREEZE = 0.045, PARRY_FREEZE_HEAVY = 0.1; // the same short freeze on every contact
 // The chain: after any parry, a blow that arrives within CHAIN_GRACE seconds (game
 // time) is answered too, and extends the chain. Two separate attackers
@@ -81,8 +84,9 @@ const Combat = {
     if (P.parryActive()) { this.parry(s); return 'parry'; }
     if (P.dodgeWin > 0) { this.dodge(s); return 'dodge'; }
     if (P.dashIframes > 0) { s.onDodge && s.onDodge(); return 'dodge'; }
+    if (s.hazard && Time.real - (P.parryPressAt ?? -9) < HAZARD_EARLY) { P.rust = 0; P.caught = true; this.parry(s); return 'parry'; } // pressed a little early for the sky: still a read
     if (s.proj) s.proj.held = true;
-    this.pending.push({ s, t: PARRY_GRACE });
+    this.pending.push({ s, t: s.hazard ? HAZARD_GRACE : PARRY_GRACE });
     return 'pending';
   },
   onParryOpened() { if (!this.pending.length) return; const list = this.pending.splice(0); for (const p of list) { p.s.lateBy = PARRY_GRACE - p.t; this.parry(p.s); } }, // lateBy: how far after the blow the press came

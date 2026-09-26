@@ -73,7 +73,7 @@ const Partner = {
       this.flipAt = 0; this.hereShown = here;
       if (Game.state !== 'title') note(here ? `${this.label} IS HERE` : `${this.label} ${m.gs === 'title' ? 'WENT TO THE MENU' : 'IS ELSEWHERE'}`);
     }
-    if (here && Game.state === 'play') Prompt.show(`Hold ${Input.label('mend')}: Weight into health, yours or your partner's.`, { sub: 'STAND BESIDE A FALLEN PARTNER TO REVIVE THEM', dur: 5.5, delay: 3, key: 'coopMend' }); // once, the first time you're together
+    if (here && Game.state === 'play') Prompt.show(`Hold ${Input.label('ability')} for abilities: heal, revive, shield your partner.`, { sub: 'GUARD BESIDE YOUR PARTNER TO COVER THEM · PARRY TOGETHER TO BE IN STEP', dur: 6, delay: 3, key: 'coopMend' }); // once, the first time you're together
   },
   update(dt) {
     if (!this.visible || !this.net) return;
@@ -115,7 +115,7 @@ const Net = {
   peer: null, link: null, room: '', autoRoom: false, rejoinT: null, rejoins: 0, joinTO: null, lastHeard: 0, early: [],
   seqS: 0, seqE: 0, lastS: 0, lastE: 0, sparks: 0, dropped: 0, downT: 0, reviveT: 0, bothT: 0, rem: 0,
   ghosts: new Map(), projN: 0, myParryAt: -9, theirParryAt: -9, stepAt: -9, verWarned: false,
-  REVIVE_T: 1.6, SELF_REVIVE_T: 15, QUIET_T: 15,
+  REVIVE_T: 1.6, SELF_REVIVE_T: 15, QUIET_T: 15, STEP_T: 0.9, COVER_R: 4.5,
   ICE: [{ urls: 'stun:stun.l.google.com:19302' }], // for when the two aren't on the same network; on the same Wi-Fi they connect directly
 
   // ── manual codes (no internet): the handshake by hand ──
@@ -325,7 +325,8 @@ const Net = {
   },
   get host_() { return this.connected && this.role === 'host'; },
   get guest_() { return this.connected && this.role === 'guest'; },
-  ffOn() { return this.connected && Settings.get('friendlyFire') && !!Partner.net && Partner.net.ff !== 0; }, // both of you have it on
+  roomFF() { return this.role === 'host' ? !!Settings.get('friendlyFire') : !!(Partner.net && Partner.net.ff); }, // friendly fire: the host's setting counts for both
+  ffOn() { return this.connected && this.roomFF(); },
 
   // ── the world follows the host ──
   sendMode(fresh = true) {
@@ -372,7 +373,7 @@ const Net = {
   strikeRemote(e, s) {
     const key = this.strikeKey++;
     this.pending.set(key, s);
-    this.send('ev', { t: 'sk', key, id: e ? e.netId : null, s: { kind: s.kind, weight: s.weight, dmg: s.dmg, x: r3(s.x), y: r3(s.y), z: r3(s.z), fx: r3(s.fx), fy: r3(s.fy), fz: r3(s.fz), index: s.index || 0, pierce: s.pierce ? 1 : 0 } });
+    this.send('ev', { t: 'sk', key, id: e ? e.netId : null, s: { kind: s.kind, weight: s.weight, dmg: s.dmg, x: r3(s.x), y: r3(s.y), z: r3(s.z), fx: r3(s.fx), fy: r3(s.fy), fz: r3(s.fz), index: s.index || 0, pierce: s.pierce ? 1 : 0, hazard: s.hazard ? 1 : 0 } });
     return 'remote';
   },
   onStrike(m) { // the guest: a blow from the host's enemy, at me
@@ -479,11 +480,11 @@ const Net = {
     const P = Player;
     if ((this.sendT -= dtReal) <= 0) {
       this.sendT = 1 / 30;
-      this.send('st', { t: 's', q: ++this.seqS, hp: Math.round(P.hp), mhp: P.maxHp, ov: Math.round(P.over), rv: r3(this.reviveT), dn: r3(this.downT), x: r3(P.x), y: r3(P.y), z: r3(P.z), yaw: r3(P.yaw), p: poseArr(P.anim.pose), v: P.visible ? 1 : 0, sh: P.sheathed ? 1 : 0, bf: r3(P.parryWin > 0 ? 1 : P.bladeFlash), vx: r3(P.vx), vy: r3(P.vy), vz: r3(P.vz), st: Game.release ? 'release' : P.state, og: P.onGround ? 1 : 0, m: Game.mode, gs: Game.state, w: Combat.debt, ff: Settings.get('friendlyFire') ? 1 : 0, fl: Combat.flow.active ? 1 : 0 });
+      this.send('st', { t: 's', q: ++this.seqS, hp: Math.round(P.hp), mhp: P.maxHp, ov: Math.round(P.over), rv: r3(this.reviveT), dn: r3(this.downT), x: r3(P.x), y: r3(P.y), z: r3(P.z), yaw: r3(P.yaw), p: poseArr(P.anim.pose), v: P.visible ? 1 : 0, sh: P.sheathed ? 1 : 0, bf: r3(P.parryWin > 0 ? 1 : P.bladeFlash), vx: r3(P.vx), vy: r3(P.vy), vz: r3(P.vz), st: Game.release ? 'release' : P.state, og: P.onGround ? 1 : 0, m: Game.mode, gs: Game.state, w: Combat.debt, ff: Settings.get('friendlyFire') ? 1 : 0, fl: this.canCover() ? 1 : 0 });
     }
     if (this.role === 'host' && (this.enT -= dtReal) <= 0) {
       this.enT = 1 / 20;
-      this.send('st', { t: 'e', q: ++this.seqE, rem: Game.mode === 'arcade' ? Game.queue.length : 0, sc: Arcade.score, l: Enemies.list.filter((e) => e.alive && e.netId).map((e) => [e.netId, e.type, r3(e.x), r3(e.y), r3(e.z), r3(e.yaw), Math.round(e.hp), Math.round(e.maxHp), r3(e.glintT), e.glintHeavy ? 1 : 0, r3(e.hitFlash), e.state === 'broken' ? 1 : 0, e.onGround ? 1 : 0, poseArr(e.anim.pose), (e.elite ? 1 : 0) + (e.opts && e.opts.boss ? 2 : 0)]) });
+      this.send('st', { t: 'e', q: ++this.seqE, rem: Game.mode === 'arcade' ? Game.queue.length : 0, sc: Arcade.score, l: Enemies.list.filter((e) => e.alive && e.netId).map((e) => [e.netId, e.type, r3(e.x), r3(e.y), r3(e.z), r3(e.yaw), Math.round(e.hp), Math.round(e.maxHp), r3(e.glintT), e.glintHeavy ? 1 : 0, r3(e.hitFlash), e.state === 'broken' ? 1 : 0, e.onGround ? 1 : 0, poseArr(e.anim.pose), (e.elite ? 1 : 0) + (e.opts && e.opts.boss ? 2 : 0) + (e.guardUp() ? 4 : 0)]) });
     }
     if (this.role === 'guest') for (const b of Threats.beams) if (b.owner && b.owner.remote && b.owner.alive) b.p = b.owner.hands(); // a mirrored beam stays in the caster's hands
     Partner.update(dtReal);
@@ -520,18 +521,23 @@ const Net = {
       case 'wave': if (this.role === 'guest' && Game.mode === 'arcade' && Game.state !== 'title') { Arcade.stats = { t0: Time.game, kills: 0, parries: 0, hurt: false, elites: 0 }; Arcade.card = null; Arcade.bossName = m.boss ? [m.name, ''] : Arcade.bossName; Arcade.announce(m); } break;
       case 'clr': if (this.role === 'guest' && Game.mode === 'arcade' && Game.state !== 'title') { Arcade.cleared(m.card); Game.banner = { text: m.card.clean ? 'UNTOUCHED' : 'CLEARED', t: 0, n: m.card.n }; } break;
       case 'hurt': if (this.role === 'host' && Arcade.stats) Arcade.stats.hurt = true; break;
-      case 'heal': Player.gainHp(m.n); FX.ring(Player.x, Player.y + 1, Player.z, 0.2, 1.4, { color: PINK, life: 0.3, thick: 0.05 }); if (!this.healNoteAt || Time.real - this.healNoteAt > 2) { this.healNoteAt = Time.real; HUD.notes.push({ text: `${Partner.label} IS MENDING YOU`, t: 0, color: PINK }); } break;
+      case 'heal': Player.gainHp(m.n); FX.ring(Player.x, Player.y + 1, Player.z, 0.2, 1.4, { color: PINK, life: 0.3, thick: 0.05 }); if (!this.healNoteAt || Time.real - this.healNoteAt > 2) { this.healNoteAt = Time.real; HUD.notes.push({ text: `${Partner.label} IS HEALING YOU`, t: 0, color: PINK }); } break;
       case 'gift': Combat.debt += m.n; HUD.notes.push({ text: `+${m.n} WEIGHT`, t: 0, color: COL.gold }); break; // a read the host's enemy paid for
+      case 'over': if (this.role === 'guest') this.runOver(); break;
+      case 'reviveAb': if (Player.state === 'dead') this.revive(0.6, `${Partner.label} REVIVED YOU`); break;
+      case 'eheal': if (this.role === 'host') { const e = Enemies.list.find((q) => q.netId === m.id && q.alive); if (e) { e.hp = Math.min(e.maxHp, e.hp + m.n); e.shownHpT = 2.5; } } break;
+      case 'blk': if (this.role === 'host') { const e = Enemies.list.find((q) => q.netId === m.id && q.alive); if (e) { this.muted++; try { e.blocked(Partner); } finally { this.muted--; } } } break; // the guest's cut met a guard
+      case 'defl': Player.deflected(m.fx, m.fz); break;
       case 'mendRev': if (Player.state === 'dead') this.reviveT += m.amt; break;
       case 'ff': { // your partner's blade caught you (friendly fire): yours to parry
         const P = Player;
-        if (P.state === 'dead' || Game.release || !Settings.get('friendlyFire') || Math.hypot(m.fx - P.x, m.fz - P.z) > 4.5) break; // not on this screen: a miss
+        if (P.state === 'dead' || Game.release || !this.roomFF() || Math.hypot(m.fx - P.x, m.fz - P.z) > 4.5) break; // not on this screen: a miss
         Combat.strike({ src: null, kind: 'melee', weight: m.w, dmg: m.dmg, x: P.x, y: P.y + 1.2, z: P.z, fx: m.fx, fy: P.y + 1.2, fz: m.fz, friendly: true });
         break;
       }
       case 'dojo': if (this.role === 'host' && Game.mode === 'playground') { if (m.clear) Dojo.clear(); else if (Enemies.list.filter((q) => q.alive).length < 8) Dojo.call(m.who, { x: m.x, z: m.z, a: m.a }); } break;
       case 'ctr': this.theirCtrAt = performance.now() / 1000; if (this.theirCtrAt - this.myCtrAt < 1.5) this.merge(); break;
-      case 'par': this.theirParryAt = performance.now() / 1000; if (this.theirParryAt - this.myParryAt < 0.45) this.inStep(); break;
+      case 'par': this.theirParryAt = performance.now() / 1000; if (this.theirParryAt - this.myParryAt < this.STEP_T) this.inStep(); break;
       case 'ping': this.send('ev', { t: 'pong', s: m.s }); break;
       case 'pong': this.ping = Math.round(performance.now() - m.s); CoopUI.badge(); break;
     }
@@ -545,6 +551,7 @@ const Net = {
       if (e && !Enemies.list.includes(e)) { e = null; this.remote.delete(id); } // reset out of the scene: make it again
       if (!e) { e = Enemies.spawn(type, x, z, { remote: true, spawn: 'none', elite: !!(el & 1), boss: !!(el & 2) }); if (el & 2) Arcade.boss = e; e.remote = true; e.netId = id; e.x = x; e.y = y; e.z = z; e.yaw = yaw; e.state = 'idle'; if (pose) blendPose(e.anim.pose, pose, 1); this.remote.set(id, e); }
       if (hp < e.hp - 0.5) e.shownHpT = 2.5; // hurt (by either of you): show its bar
+      e.netGuard = !!(el & 4);
       e.net = { x, y, z, yaw, pose }; e.hp = hp; e.maxHp = maxHp; e.glintT = glint; e.glintHeavy = !!gh; e.netBroken = !!broken; e.onGround = !!og;
       if (hf > e.hitFlash) e.hitFlash = hf;
     }
@@ -567,7 +574,7 @@ const Net = {
   onParry() {
     if (!this.connected || !Partner.here) return;
     this.myParryAt = performance.now() / 1000; this.send('ev', { t: 'par' });
-    if (this.myParryAt - this.theirParryAt < 0.45) this.inStep();
+    if (this.myParryAt - this.theirParryAt < this.STEP_T) this.inStep();
   },
   // ── merged Counters (GDD 6.2: "in co-op, Counters merge"): let yours go within a second and a half of
   // your partner's and both of them hit half again as hard, with the two of you joined by a line of light.
@@ -587,16 +594,20 @@ const Net = {
       FX.text(P.x, P.y + 3.2, P.z, 'TOGETHER · ×1.5', { size: 30, color: '#ffd0e0', life: 2, pop: 2.2 });
       FX.ring(P.x, P.y + 0.05, P.z, 0.5, 9, { color: PINK, life: 0.9, thick: 0.1, ground: true });
       if (Partner.visible) { FX.slashLine(P.x, P.y + 1.3, P.z, Partner.x, Partner.y + 1.3, Partner.z, { color: '#fff', width: 0.08, life: 0.9 }); FX.slashLine(P.x, P.y + 1.3, P.z, Partner.x, Partner.y + 1.3, Partner.z, { color: PINK, width: 0.2, life: 0.5 }); }
-      Sound.inStep(); Sound.starShimmer();
+      Sound.merged();
     } finally { this.muted--; }
   },
   // ── cover (co-op, "your Wall protects your partner"): a blow at a partner beside you while you carry a
   // Wall is yours to carry. Decided on the host, which sees every blow.
+  // Widened after the first play (the user: cover "never really happened"): guarding beside your partner is
+  // enough, as are a parry that's open and the Wall.
+  canCover() { const P = Player; return P.state !== 'dead' && (Combat.flow.active || P.guarding || P.parryWin > 0 || (P.shieldT || 0) > 0); },
   coverTarget(to) {
     if (!this.connected || !Partner.here || Partner.state === 'dead' || Player.state === 'dead') return to;
-    if (Math.hypot(Partner.x - Player.x, Partner.z - Player.z) > 3.5) return to;
-    if (to === Partner && Combat.flow.active && !(Partner.net && Partner.net.fl)) return Player;
-    if (to === Player && !Combat.flow.active && Partner.net && Partner.net.fl) return Partner;
+    if (Math.hypot(Partner.x - Player.x, Partner.z - Player.z) > this.COVER_R) return to;
+    const me = this.canCover(), them = !!(Partner.net && Partner.net.fl);
+    if (to === Partner && me && !them) return Player;
+    if (to === Player && !me && them) return Partner;
     return to;
   },
   inStep() {
@@ -628,8 +639,9 @@ const Net = {
     P.anim.done = true; P.anim.setProc(procIdle, 0.25);
     this.downT = 0; this.reviveT = 0; this.bothT = 0;
     FX.ring(P.x, P.y + 0.05, P.z, 0.3, 3, { color: PINK, life: 0.6, thick: 0.08, ground: true }); FX.burst(P.x, P.y + 1, P.z, 24, { dir: [0, 1, 0], spread: 1, speed: [2, 7], colors: ['#ffffff', PINK], life: [0.2, 0.6], grav: 3 });
-    Sound.tierUp(1); HUD.notes.push({ text, t: 0, color: PINK });
+    Sound.reviveUp(); HUD.notes.push({ text, t: 0, color: PINK });
   },
+  runOver() { if (Game.state !== 'play' && Game.state !== 'paused') return; Menu.close(); Game.state = 'dead'; Game.deathT = 0; Game.saveBests(); Sound.gatherStop(true); }, // the death screen follows (game.js)
   get selfReviveT() { return Game.mode === 'playground' ? 3 : this.SELF_REVIVE_T; },
   coopDeath(dt) {
     const P = Player;
@@ -641,7 +653,7 @@ const Net = {
     if (Game.mode === 'playground') { if (this.downT >= this.selfReviveT) this.revive(1, 'BACK UP'); return; } // practice: no stakes
     if (!here) { if (this.downT >= 5) this.revive(0.5, 'BACK UP'); return; } // they're in the menus: alone for now
     if (up && this.downT >= this.selfReviveT) { P.x = Partner.x - Math.sin(Partner.yaw) * 1.4; P.z = Partner.z - Math.cos(Partner.yaw) * 1.4; P.y = Partner.y; return this.revive(0.35, 'BACK UP'); }
-    if (!up && this.host_ && (this.bothT += dt) > 2.5) { this.bothT = 0; Game.retry(); } // both down: the host takes you both back to the start of the wave
+    if (!up && this.host_ && Game.state === 'play' && (this.bothT += dt) > 2.5) { this.bothT = 0; this.runOver(); this.send('ev', { t: 'over' }); } // both down: the run is over (the user: "no retry from current wave")
   },
   // ── co-op HUD: your partner's bar, where they are when you can't see them, who's down ──
   drawHUD(ctx, s, proj, W, H) {
@@ -673,7 +685,7 @@ const Net = {
         ctx.lineWidth = 3 * s; ctx.strokeStyle = 'rgba(255,143,176,0.35)'; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, TAU); ctx.stroke();
         ctx.strokeStyle = PINK; ctx.beginPath(); ctx.arc(p[0], p[1], r, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.stroke();
         ctx.font = `${12 * s}px ${FONT.num}`; ctx.textAlign = 'center'; ctx.fillStyle = PINK;
-        ctx.fillText(k > 0 ? 'REVIVING' : Game.mode === 'playground' ? 'DOWN' : d > 4 ? `STAND BESIDE THEM · ${Math.round(d)} M` : `STAND BESIDE THEM · OR HOLD ${Input.label('mend')}`, p[0], p[1] - r - 12 * s);
+        ctx.fillText(k > 0 ? 'REVIVING' : Game.mode === 'playground' ? 'DOWN' : d > 4 ? `STAND BESIDE THEM · ${Math.round(d)} M` : `STAND BESIDE THEM · OR ${Input.label('ability')}: REVIVE`, p[0], p[1] - r - 12 * s);
       }
     } else { // an arrow at the edge, pointing to them, with how far
       const dx = Partner.x - Cam.pos.x, dz = Partner.z - Cam.pos.z, rt = Cam.right(_v1), fw = Cam.forward(_v2);
@@ -685,16 +697,29 @@ const Net = {
       ctx.beginPath(); ctx.moveTo(0, -14 * s * sc); ctx.lineTo(10 * s * sc, 8 * s * sc); ctx.lineTo(-10 * s * sc, 8 * s * sc); ctx.closePath(); ctx.fill(); ctx.restore();
       ctx.font = `${11 * s}px ${FONT.mono}`; ctx.textAlign = 'center'; ctx.fillStyle = PINK; ctx.fillText(`${down ? name + ' DOWN · ' : Partner.name ? name + ' · ' : ''}${Math.round(d)} M`, ax - Math.sin(a) * 26 * s, ay + Math.cos(a) * 26 * s);
     }
+    // IN STEP: your partner just parried; parry now and you're in step
+    const since = performance.now() / 1000 - this.theirParryAt;
+    if (since < this.STEP_T && Player.state !== 'dead') {
+      const q = proj(Player.x, Player.y + 1.1, Player.z);
+      if (q) { const k = 1 - since / this.STEP_T; ctx.lineWidth = 2.5 * s; ctx.strokeStyle = `rgba(255,143,176,${0.3 + 0.6 * k})`; ctx.beginPath(); ctx.arc(q[0], q[1], (26 + 50 * k) * s, 0, TAU); ctx.stroke(); ctx.font = `${11 * s}px ${FONT.mono}`; ctx.textAlign = 'center'; ctx.fillStyle = `rgba(255,143,176,${k})`; ctx.fillText(`${name} PARRIED · PARRY FOR IN STEP`, q[0], q[1] + (40 + 50 * k) * s); }
+    }
+    // cover: you're beside them and ready, so what's aimed at them is yours
+    if (on && !down && Math.hypot(Partner.x - Player.x, Partner.z - Player.z) < this.COVER_R) {
+      const cv = this.canCover();
+      ctx.lineWidth = (cv ? 3 : 1.5) * s; ctx.strokeStyle = cv ? PINK : 'rgba(255,143,176,0.25)'; ctx.beginPath(); ctx.arc(p[0], p[1] + 30 * s, 20 * s, Math.PI * 0.15, Math.PI * 0.85, true); ctx.stroke();
+      if (cv) { ctx.font = `${10 * s}px ${FONT.mono}`; ctx.textAlign = 'center'; ctx.fillStyle = PINK; ctx.fillText('COVERING', p[0], p[1] + 58 * s); }
+    }
     // me, down
     if (Player.state === 'dead') {
       ctx.textAlign = 'center'; ctx.fillStyle = PINK; ctx.font = `${34 * s}px ${FONT.num}`; ctx.fillText('DOWN', W / 2, H * 0.36);
       ctx.font = `${13 * s}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.8)';
       const left = Math.max(0, Math.ceil(this.selfReviveT - this.downT));
-      const line = Game.mode === 'playground' ? `UP IN ${left}` : down ? 'BOTH DOWN · THE WAVE STARTS AGAIN' : this.reviveT > 0 ? `REVIVING ${Math.round(clamp01(this.reviveT / this.REVIVE_T) * 100)}%` : `${name} CAN REVIVE YOU · UP ON YOUR OWN IN ${left}`;
+      const line = Game.mode === 'playground' ? `UP IN ${left}` : down ? 'BOTH DOWN · THE RUN IS OVER' : this.reviveT > 0 ? `REVIVING ${Math.round(clamp01(this.reviveT / this.REVIVE_T) * 100)}%` : `${name} CAN REVIVE YOU · UP ON YOUR OWN IN ${left}`;
       ctx.fillText(line, W / 2, H * 0.36 + 30 * s);
     }
   },
   forwardHit(e, h) { this.send('ev', { t: 'hit', id: e.netId, h: { dmg: h.dmg, dir: h.dir, power: h.power, kind: h.kind, launch: h.launch, to: h.to } }); },
+  // (a guest's 'grounded' and 'ability' hits travel as kinds: the host's takeHit does the rest)
 
   init() {
     // the host's changes of mode go to the guest; the guest's choices go to the host
@@ -728,7 +753,7 @@ const Net = {
     const FX_SKIP = new Set(['init', 'reset', 'update', 'realTick', 'sync', 'p', 'screenFlash', 'impactFrame', 'blackout', 'zoomBlur']);
     for (const k of Object.keys(FX)) if (typeof FX[k] === 'function' && !FX_SKIP.has(k)) this.capture(FX, k);
     for (const k of ['screenFlash', 'impactFrame', 'blackout', 'zoomBlur']) this.capture(FX, k, true); // run, never sent (but silenced when silent)
-    const SND_SKIP = new Set(['init', '_force', '_measure', 'setPulse', 'setMuted', 'setVolume', 'now', 'musicIn', 'muffle', 'unmuffle', 'hush', 'tickAmbience', 'wind', 'ui', 'starHum', 'thunderHum', 'rushHum', 'diveDrone', 'gatherStart', 'gatherTick', 'gatherStop', 'beamGrind', 'slideScrape', 'step', 'setAmbience', 'partner', 'partnerDown', 'inStep']);
+    const SND_SKIP = new Set(['init', '_force', '_measure', 'setPulse', 'setMuted', 'setVolume', 'now', 'musicIn', 'muffle', 'unmuffle', 'hush', 'tickAmbience', 'wind', 'ui', 'starHum', 'thunderHum', 'rushHum', 'diveDrone', 'gatherStart', 'gatherTick', 'gatherStop', 'beamGrind', 'slideScrape', 'step', 'setAmbience', 'partner', 'partnerDown', 'inStep', 'abilityOpen', 'abilityTick', 'abilityPour', 'grappleReel']);
     for (const k of Object.keys(Sound)) { const d = Object.getOwnPropertyDescriptor(Sound, k); if (d && typeof d.value === 'function' && !SND_SKIP.has(k)) this.capture(Sound, k); }
     this.capture(Cam, 'addTrauma');
     // what the hero does (as opposed to the world) is marked, so the partner's machine can play it on the partner's bus
@@ -784,7 +809,8 @@ const CoopUI = {
         <div class="row"><button id="co-connect-room" type="button">Connect</button><button id="co-leave" type="button" class="alt" hidden>Disconnect</button>
           <span style="flex:1"></span><button id="co-hostroom" type="button" class="alt small" title="Open the room yourself">Host</button><button id="co-joinroom" type="button" class="alt small" title="Join a room that's already open">Join</button></div>
         <div class="status" id="co-status" aria-live="polite"></div>
-        <div class="how"><b>Together:</b> hold <span class="k" id="co-mendkey">Q</span> to turn Weight into health, yours or your partner's (past full it becomes gold overflow) · stand beside a downed partner to revive them · parry at the same moment for <b>IN STEP</b> · Arcade scales for two · in the Playground, number keys take only you.</div>
+        <div class="row"><label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" id="co-ff"> Friendly fire <span id="co-ff-s" style="color:rgba(244,239,228,0.5);font-size:12px"></span></label></div>
+        <div class="how"><b>Together:</b> hold <span class="k" id="co-mendkey">Q</span> for abilities: heal anyone from afar (past full it's gold overflow), revive from 40 m, shield your partner · stand beside a downed partner to revive them · guard beside your partner to <b>COVER</b> them · parry within a breath of each other for <b>IN STEP</b> · Arcade scales for two · in the Playground, number keys take only you.</div>
         <details id="co-manual" style="margin-top:14px"><summary style="cursor:pointer;color:rgba(244,239,228,0.6)">No internet? Manual codes</summary>
           <div class="row"><button id="co-host" type="button" class="alt">Host with a code</button><button id="co-join" type="button" class="alt">Join with a code</button></div>
           <div class="step" id="co-h1" hidden><p><span class="k">1.</span> Send this code to your partner:</p><textarea id="co-offer" readonly></textarea><div class="row"><button id="co-copy1" type="button" class="alt">Copy</button></div>
@@ -820,10 +846,18 @@ const CoopUI = {
     $('co-copy1').onclick = () => copy($('co-offer')); $('co-copy2').onclick = () => copy($('co-answer'));
     $('co-leave').onclick = () => { Net.leave(); show('co-h1', false); show('co-j1', false); show('co-j2', false); this.refresh(); };
     $('co-close').onclick = () => this.close();
+    $('co-ff').addEventListener('change', () => { Settings.set('friendlyFire', $('co-ff').checked); this.syncFF(); });
+  },
+  syncFF() { // the room's friendly fire: the host's box decides; the guest's shows it
+    if (!this.el) return;
+    const box = this.el.querySelector('#co-ff'), note = this.el.querySelector('#co-ff-s'), guest = Net.guest_;
+    box.checked = guest ? Net.roomFF() : !!Settings.get('friendlyFire'); box.disabled = guest;
+    note.textContent = guest ? '(the host decides)' : Net.host_ ? '(for both of you)' : '(off by default)';
+    const s = document.getElementById('s-ff'); if (s) s.checked = !!Settings.get('friendlyFire');
   },
   open() {
     this.build(); this.el.hidden = false; Input.unlock(); Input.clear();
-    const k = this.el.querySelector('#co-mendkey'); if (k) k.textContent = Input.label('mend');
+    const k = this.el.querySelector('#co-mendkey'); if (k) k.textContent = Input.label('ability');
     this.refresh();
     requestAnimationFrame(() => { const b = this.el.querySelector(Net.connected ? '#co-close' : '#co-connect-room'); if (b) b.focus(); });
   },
@@ -836,7 +870,7 @@ const CoopUI = {
   flash(text) { Net.status = text; this.refresh(); },
   refresh() {
     if (!this.el) { this.badge(); return; }
-    this.el.querySelector('#co-status').textContent = Net.status;
+    this.el.querySelector('#co-status').textContent = Net.status; this.syncFF();
     const live = !!(Net.pc || Net.peer || Net.rejoinT);
     this.el.querySelector('#co-leave').hidden = !live;
     this.el.querySelector('#co-connect-room').textContent = Net.connected ? 'Connected' : live ? 'Connecting…' : 'Connect';

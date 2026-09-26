@@ -8,25 +8,28 @@ const $ = (id) => document.getElementById(id);
 
 const Menu = {
   cur: null, back: null, ready: false, capturing: null, swallowUntil: 0,
-  OVERLAYS: ['title', 'pause', 'dead', 'victory', 'options'],
+  OVERLAYS: ['title', 'pause', 'dead', 'victory', 'options', 'howto'],
 
   init() {
     const on = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', (e) => { e.stopPropagation(); if (performance.now() < this.swallowUntil) return; Sound.ui(); fn(); }); };
     on('m-continue', () => Game.startStory(store.get('night1_cp', 0)));
     on('m-story', () => { store.set('night1_cp', 0); Game.startStory(0); });
-    on('m-arcade', () => Game.start(1));
+    on('m-arcade', () => Game.start(Settings.get('arcadeStart')));
     on('m-playground', () => Game.startPlayground(0));
     on('m-coop', () => CoopUI.open());
     on('m-controls', () => this.options('controls'));
+    on('m-howto', () => this.open('howto'));
+    on('h-back', () => this.open('title'));
+    $('title').addEventListener('click', () => { if ($('title').classList.contains('splash') && this.ready) this.unsplash(); });
     on('m-settings', () => this.options('settings'));
     on('p-resume', () => Game.resume());
     on('p-restart', () => Game.retry());
     on('p-options', () => this.options('controls'));
     on('p-quit', () => Game.toTitle());
     on('d-retry', () => Game.retry());
-    on('d-top', () => (Game.mode === 'story' ? Game.toTitle() : Game.start(1)));
+    on('d-top', () => (Game.mode === 'arcade' ? Game.toTitle() : Game.mode === 'story' ? Game.toTitle() : Game.start(1)));
     on('v-title', () => Game.toTitle());
-    on('v-arcade', () => Game.start(1));
+    on('v-arcade', () => Game.start(Settings.get('arcadeStart')));
     on('opt-back', () => this.goBack());
     on('tab-controls', () => this.tab('controls'));
     on('tab-settings', () => this.tab('settings'));
@@ -52,7 +55,8 @@ const Menu = {
     $('m-continue-s').textContent = cp > 0 ? `Night One · after ${room ? titleCase(room.name) : 'the last room'}` : '';
     $('m-story').querySelector('.mi-k').textContent = cp > 0 ? 'New night' : 'Night One';
     $('m-story-s').textContent = `${NIGHT_ONE.name} — five rooms and a duel${done ? ' · answered' : ''}`;
-    $('m-arcade-s').textContent = `Endless waves on one rooftop${Game.bestWave ? ` · best wave ${Game.bestWave}` : ''}`;
+    const sw = Settings.get('arcadeStart');
+    $('m-arcade-s').textContent = `Endless waves on one rooftop${sw > 1 ? ` · from wave ${sw}` : ''}${Game.bestWave ? ` · best wave ${Game.bestWave}` : ''}`;
     // co-op: the night isn't shared yet; the other two are, and join the partner where they are
     const co = typeof Net !== 'undefined' && Net.connected;
     $('m-story').disabled = co || !this.ready; $('m-continue').disabled = co || !this.ready;
@@ -71,7 +75,7 @@ const Menu = {
     if (id === 'title') this.refreshTitle();
     if (id === 'pause') {
       const story = Game.mode === 'story', pg = Game.mode === 'playground', co = typeof Net !== 'undefined' && Net.connected;
-      $('p-restart-k').textContent = story ? 'Restart from checkpoint' : pg ? 'Restart the station' : `Restart wave ${Game.wave}`;
+      $('p-restart-k').textContent = story ? 'Restart from checkpoint' : pg ? 'Restart the station' : `Restart the run${Settings.get('arcadeStart') > 1 ? ` (wave ${Settings.get('arcadeStart')})` : ''}`;
       $('p-restart-s').textContent = story ? (Level.checkpoint > 0 ? `After ${titleCase(NIGHT_ONE.rooms[Level.checkpoint - 1].name)}` : 'The start of the night') : co && !pg ? 'For both of you' : '';
       $('p-quit').querySelector('.mi-k').textContent = co ? 'Quit to title (still connected)' : 'Quit to title';
     }
@@ -86,6 +90,7 @@ const Menu = {
   goBack() {
     if (this.cur === 'options') { this.cancelCapture(); this.open(this.back || 'title'); return; }
     if (this.cur === 'pause') { Game.resume(); return; }
+    if (this.cur === 'howto') { this.open('title'); return; }
   },
   tab(which) {
     const c = which === 'controls';
@@ -95,6 +100,18 @@ const Menu = {
   },
   showDead() {
     const story = Game.mode === 'story';
+    if (Game.mode === 'arcade') { // the run is over (no retrying the wave: the score has to mean something)
+      const co = typeof Net !== 'undefined' && Net.connected, sw = Settings.get('arcadeStart');
+      $('d-h').textContent = co ? `You both fell on wave ${Game.wave}.` : `The run ended on wave ${Game.wave}.`;
+      $('d-streak').textContent = Math.round(Arcade.score).toLocaleString('en-US'); $('d-streak').nextElementSibling.textContent = 'Score';
+      $('d-wall').textContent = Game.wave; $('d-wall').nextElementSibling.textContent = 'Wave reached';
+      $('d-rel').textContent = Combat.best; $('d-rel').nextElementSibling.textContent = 'Best streak';
+      $('d-best').textContent = `Best score: ${Arcade.best.toLocaleString('en-US')}${Game.bestWave ? ` · furthest wave: ${Game.bestWave}` : ''}`;
+      $('d-retry-k').textContent = `A new run${sw > 1 ? ` from wave ${sw}` : ''}`; $('d-retry-s').textContent = co ? 'For both of you' : '';
+      $('d-top-k').textContent = 'Quit to title';
+      this.open('dead'); return;
+    }
+    $('d-streak').nextElementSibling.textContent = 'Best streak'; $('d-wall').nextElementSibling.textContent = 'Biggest wall'; $('d-rel').nextElementSibling.textContent = 'Debts collected';
     $('d-h').textContent = story ? (Level.fight ? `You fell in ${titleCase(NIGHT_ONE.rooms[Level.fight.i].name)}.` : 'You fell between rooms.') : `You fell on wave ${Game.wave}.`;
     $('d-streak').textContent = Combat.best; $('d-wall').textContent = Combat.stats.bestWall; $('d-rel').textContent = Combat.stats.releases;
     $('d-best').textContent = `Best streak ever: ${Game.bestStreak}${Game.bestWave ? ` · furthest wave: ${Game.bestWave}` : ''}`;
@@ -141,8 +158,16 @@ const Menu = {
     }
     return false;
   },
+  // The splash: the logo, and "press any key". The first key (or click, or button) draws the blade and
+  // opens the menu; it's also the gesture that lets the browser start the sound.
+  unsplash() {
+    const t = $('title'); if (!t.classList.contains('splash')) return;
+    t.classList.remove('splash'); Sound.init(); Sound.titleCut();
+    requestAnimationFrame(() => this.focusFirst());
+  },
   onUi(code) {
     if (!this.ready && this.cur === 'title') return false;
+    if (this.cur === 'title' && $('title').classList.contains('splash')) { if (!code.startsWith('Arrow')) this.unsplash(); return true; }
     if (this.capturing) { if (code === 'pad:9') { this.cancelCapture(); this.msg('Cancelled.'); } return true; }
     const up = code === 'ArrowUp' || code === 'pad:12', down = code === 'ArrowDown' || code === 'pad:13';
     const left = code === 'ArrowLeft' || code === 'pad:14', right = code === 'ArrowRight' || code === 'pad:15';
@@ -214,14 +239,22 @@ const Menu = {
     };
     const check = (id, key) => { const el = $('s-' + id); el.checked = !!Settings.get(key); el.addEventListener('change', () => Settings.set(key, el.checked)); };
     range('sens', 'sens', (v) => `×${v.toFixed(2)}`);
+    const pct = (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`);
+    range('flash', 'flashes', pct); range('motion', 'motionFx', pct); range('stop', 'hitstop', pct);
+    range('hud', 'hudScale', (v) => `${Math.round(v * 100)}%`); range('dmgs', 'dmgSize', (v) => `${Math.round(v * 100)}%`);
+    check('ink', 'inkFrames'); check('pnum', 'playerNumbers'); check('hints', 'hints');
+    range('astart', 'arcadeStart', (v) => `WAVE ${v}${v % 5 === 0 ? ' · BOSS' : ''}`, (v) => { Settings.set('arcadeStart', v); this.refreshTitle(); });
+    range('acount', 'arcadeCount', (v) => ['FEWER', 'NORMAL', 'MORE'][v]);
+    range('haz', 'hazards', (v) => ['OFF', 'CALM', 'NORMAL', 'WILD'][v]);
     range('vol', 'volume', (v) => `${Math.round(v * 100)}%`, (v) => Sound.setVolume(v));
-    range('shake', 'shake', (v) => `${Math.round(v * 100)}%`);
+    range('shake', 'shake', pct);
     range('rain', 'rain', (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`), (v) => { Settings.set('rain', v); Sound.setAmbience(v); });
     range('fov', 'fov', (v) => `${Math.round(v)}°`);
     range('camd', 'camDist', (v) => `×${v.toFixed(2)}`);
     check('soft', 'softLock'); check('cine', 'cinematic');
     range('pvol', 'partnerVol', (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`));
-    check('inv', 'invertY'); check('one', 'oneHit'); check('ff', 'friendlyFire'); check('dmg', 'dmgNumbers');
+    check('inv', 'invertY'); check('one', 'oneHit'); check('dmg', 'dmgNumbers');
+    check('ff', 'friendlyFire'); $('s-ff').addEventListener('change', () => CoopUI.syncFF());
   },
 };
 function titleCase(s) { return s.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()); }

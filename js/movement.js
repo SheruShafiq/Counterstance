@@ -29,7 +29,7 @@ const MV = {
   SLIDE_FRIC: 0.9, SLIDE_STOP: 4, SLIDE_END: 3.2, SLIDE_STEER: 0.9, SLIDE_GRAV: 0.95, SLIDE_JUMP: 10.5,
   WALLRUN_T: 1.75, WALLRUN_MIN: 8.5, WALLRUN_BOOST: 1.6, KICK_OUT: 9.5, KICK_UP: 10, KICK_BOOST: 1,
   CLIMB_SPEED: 5, CLIMB_T: 1.2,        // Apex: about six metres of wall, then a mantle or a fall
-  GRAPPLE_RANGE: 25, HOOK_SPEED: 110, GRAPPLE_PULL: 42, GRAPPLE_REEL: 10, GRAPPLE_T: 2.2, GRAPPLE_JUMP: 7,
+  GRAPPLE_RANGE: 25, HOOK_SPEED: 170, GRAPPLE_PULL: 56, GRAPPLE_REEL: 14, GRAPPLE_T: 2.2, GRAPPLE_JUMP: 7, // pass 2 (the user: "nowhere near Pathfinder"): a faster hook, a harder pull
   DIVE_HOLD: 0.16, DIVE_GRAV: 1.6,
   // The charged jump: on the ground, Space jumps when you let go. A tap is a full
   // jump; held, it winds up: a free charge adds a little, and past full every tier
@@ -649,6 +649,9 @@ Object.assign(Player, {
     cam.getWorldDirection(_v3);
     const hit = World.raycast(o.x, o.y, o.z, _v3.x, _v3.y, _v3.z, 90);
     let ok = false;
+    if (hit && hit.box && Math.abs(hit.ny) < 0.5 && hit.box.y1 - hit.y < 3.5 && hit.box.y1 > this.y + 0.5) { // near a wall's top: take the lip, you'll be pulled up and over
+      hit.y = hit.box.y1 + 0.15; hit.x -= hit.nx * 0.35; hit.z -= hit.nz * 0.35; hit.ledge = [-hit.nx, -hit.nz]; // (the way onto the roof)
+    }
     if (hit) { const d = Math.hypot(hit.x - this.x, hit.y - (this.y + 1.3), hit.z - this.z); ok = d <= MV.GRAPPLE_RANGE && d > 1.5 && this.grappleCharge > 0; hit.dist = d; }
     // the actor nearest the aim line, if it's in front of whatever the line hits first (a little forgiving)
     const tWall = hit ? Math.hypot(hit.x - o.x, hit.y - o.y, hit.z - o.z) : 1e9, cands = Enemies.list.filter((e) => e.alive && e.state !== 'spawn');
@@ -663,14 +666,15 @@ Object.assign(Player, {
     if (best) { this.aim = Object.assign(best, { ok: this.grappleCharge > 0 }); return; }
     this.aim = hit ? Object.assign(hit, { ok }) : null;
   },
-  grappleHeavy(e) { return e === Partner || e.type === 'brute' || !!e.cfg.boss || !!(e.opts && e.opts.boss) || !!e.cfg.fly; },
+  grappleHeavy(e) { return e === Partner || e.type === 'brute' || !!e.cfg.boss || !!(e.opts && e.opts.boss); }, // a flyer is light: it's pulled out of the air
   fireHook() {
     const a = this.aim; this.aim = null;
     if (!a || !a.ok) { Sound.grappleFail(); return; }
     this.grappleCharge = 0;
     const J = this.J;
-    this.hook = { x0: J.haL.x, y0: J.haL.y, z0: J.haL.z, tx: a.x, ty: a.y, tz: a.z, t: 0, T: a.dist / MV.HOOK_SPEED, actor: a.actor || null };
-    Sound.grappleFire();
+    this.hook = { x0: J.haL.x, y0: J.haL.y, z0: J.haL.z, tx: a.x, ty: a.y, tz: a.z, t: 0, T: a.dist / MV.HOOK_SPEED, actor: a.actor || null, ledge: a.ledge || null };
+    Sound.grappleFire(a.dist / MV.HOOK_SPEED);
+    FX.burst(J.haL.x, J.haL.y, J.haL.z, 6, { dir: norm3(a.x - J.haL.x, a.y - J.haL.y, a.z - J.haL.z), spread: 0.4, speed: [4, 10], colors: ['#ffffff', '#8ff4ff'], life: [0.05, 0.15] }); // the launcher's puff
   },
   updateHook(dt) {
     const h = this.hook; if (!h) return;
@@ -685,7 +689,7 @@ Object.assign(Player, {
   yank(e) { // a light enemy: it comes to you, helpless, and lands in front of your blade
     const f = [Math.sin(this.yaw), Math.cos(this.yaw)], to = [this.x + f[0] * 1.6, this.z + f[1] * 1.6];
     e.takeHit({ dmg: 0, dir: [to[0] - e.x, to[1] - e.z], power: 1, kind: 'yank', to });
-    Sound.grappleAttach(); Time.freeze(0.05); Cam.addTrauma(0.15);
+    Sound.yank({ pan: e.pan }); Time.freeze(0.05); Cam.addTrauma(0.15);
     const c = e.center; FX.impactLines(c[0], c[1], c[2], { n: 8, len: [0.3, 0.9], life: 0.12, r0: 0.1, color: '#cfefff' });
     FX.text(c[0], c[1] + 1.2, c[2], 'YANKED', { size: 15, color: '#cfefff', life: 0.7, pop: 1.3 });
     this.yankLine = { e, t: 0.3 };
@@ -695,7 +699,9 @@ Object.assign(Player, {
     this.leaveMoveState();
     if (this.state === 'attack') this.attack = null;
     const d = Math.hypot(h.tx - this.x, h.ty - (this.y + 1.2), h.tz - this.z);
-    this.grapple = { x: h.tx, y: h.ty, z: h.tz, L: d, arc: false, actor: h.actor || null };
+    this.grapple = { x: h.tx, y: h.ty, z: h.tz, L: d, arc: false, actor: h.actor || null, ledge: h.ledge, ghostT: 0 };
+    Cam.punchZoom(-0.05); Cam.addTrauma(0.12);
+    if (!h.actor) { FX.dust(h.tx, h.ty, h.tz, 8, { speed: 3 }); for (let i = 0; i < 8; i++) FX.shard(h.tx, h.ty, h.tz, rand(-3, 3), rand(0, 4), rand(-3, 3), { size: rand(0.03, 0.08), color: '#3a3040', life: 0.6 }); } // the hook bites stone
     if (this.onGround) this.vy = Math.max(this.vy, 4); // the bite lifts you off your feet
     this.state = 'grapple'; this.stateT = 0; this.onGround = false;
     if (Input.peek('jump', 0.18)) { Input.take('jump'); this.grappleArc(); }
@@ -720,7 +726,11 @@ Object.assign(Player, {
     // the pull, and the rope reeling in
     this.vx += dx * MV.GRAPPLE_PULL * dt; this.vy += dy * MV.GRAPPLE_PULL * dt; this.vz += dz * MV.GRAPPLE_PULL * dt;
     g.L = Math.max(1.4, Math.min(g.L, d) - MV.GRAPPLE_REEL * dt);
-    const m = Math.hypot(mv[0], mv[1]); if (m > 0.2) { this.vx += mv[0] / m * 8 * dt; this.vz += mv[1] / m * 8 * dt; }
+    const m = Math.hypot(mv[0], mv[1]); if (m > 0.2) { this.vx += mv[0] / m * 13 * dt; this.vz += mv[1] / m * 13 * dt; } // you steer the swing
+    const sp = Math.hypot(this.vx, this.vy, this.vz);
+    Sound.grappleReel(Math.min(1, sp / 32)); // the winch, winding faster with you
+    if (sp > 15 && (g.ghostT -= dt) <= 0) { g.ghostT = 0.05; FX.ghost(this, '#8ff4ff', 0.28, 0.18); } // afterimages at speed
+    if (sp > 12 && chance(dt * 40)) { const a = rand(0, TAU), r = 0.9; FX.spark(this.x + Math.cos(a) * r, this.y + 1 + rand(-0.8, 0.8), this.z + Math.sin(a) * r, -this.vx * 0.8, -this.vy * 0.8, -this.vz * 0.8, { color: '#dff8ff', life: 0.12, grav: 0, width: 0.015 }); } // air tearing past
     this.gravity(dt, 0.7);
     // a rope is a rope: at full length it takes away any speed pulling away from the anchor
     const vr = this.vx * dx + this.vy * dy + this.vz * dz;
@@ -732,12 +742,32 @@ Object.assign(Player, {
     if (d < (g.actor ? 2.3 : 1.6)) return this.releaseGrapple(true);
     if (this.stateT > MV.GRAPPLE_T) return this.releaseGrapple(false);
     if (this.stateT > 0.2 && Input.peek('jump', 0.1)) { Input.take('jump'); this.releaseGrapple(false); this.vy = Math.max(this.vy, 6); this.flipT = 0.0001; Sound.flip(); return; }
-    if (this.onGround && Math.hypot(g.x - this.x, g.z - this.z) < 2) this.releaseGrapple(false);
+    if (this.onGround && Math.hypot(g.x - this.x, g.z - this.z) < 2 && g.y - this.y < 2.5) this.releaseGrapple(false); // (an anchor high above: keep hauling you up the wall)
+  },
+  updateLedgePop(dt) { // after a ledge grapple: once you're above the lip, onto the roof you go
+    const L = this.ledgePop; if (!L) return;
+    L.t -= dt;
+    const past = (this.x - L.lx) * L.dx + (this.z - L.lz) * L.dz; // how far onto the roof
+    if (this.y > L.y - 0.35) { if (past < 0.45) { this.vx = L.dx * 4.5; this.vz = L.dz * 4.5; } else { this.vx *= 0.2; this.vz *= 0.2; this.ledgePop = null; return; } } // just past the lip: stop, and land there
+    if (L.t <= 0 || (this.onGround && this.y > L.y - 0.5)) this.ledgePop = null;
   },
   releaseGrapple(arrived) {
     const g = this.grapple; this.grapple = null;
     if (this.state === 'grapple') this.state = 'free';
+    Sound.grappleReel(0); this.jumpCut = true; // the rope's momentum is never cut short by the jump button
+    const sp = Math.hypot(this.vx, this.vy, this.vz);
     if (arrived) this.vy = Math.max(this.vy, 4);
+    if (arrived && g && g.ledge) { // up and over the lip: exactly high enough to clear it, and a nudge onto the roof
+      this.vy = Math.max(this.vy, Math.sqrt(2 * MV.GRAV * Math.max(0.5, g.y - this.y + 0.6)));
+      this.ledgePop = { t: 1, dx: g.ledge[0], dz: g.ledge[1], y: g.y, lx: g.x, lz: g.z };
+      FX.dust(this.x, this.y, this.z, 6, { speed: 3 }); Sound.flip();
+    }
+    if (!arrived && sp > 14) { // flung: the rope snaps and you fly on
+      FX.ring(this.x, this.y + 1, this.z, 0.2, 1.4, { color: '#dff8ff', life: 0.22, thick: 0.05 });
+      FX.impactLines(this.x, this.y + 1, this.z, { n: 8, len: [0.6, 1.6], life: 0.14, r0: 0.4, color: '#dff8ff' });
+      Cam.punchZoom(0.04);
+    }
+    Sound.grappleRelease(Math.min(1, sp / 30));
     if (arrived && g && g.actor) { this.vx *= 0.06; this.vz *= 0.06; this.vy = Math.min(this.vy, 3); if (g.actor !== Partner) this.lastDashAt = this.time; } // at their feet, not past them; at an enemy, a cut now is the dash-slash
     Sound.grappleRelease();
   },
@@ -1071,16 +1101,24 @@ Object.assign(Player, {
     // the rim light carries the charge and the rush
     if (this.rushCharge > 0.02) this.fig.setRim(this.rushColor(), 1 + this.rushCharge * 1.8);
     else if (this.rush) this.fig.setRim(this.rushColor(), 1.5 + this.rushBonus * 0.05);
+    const cable = (x0, y0, z0, x1, y1, z1, amp, ph, w, a) => { // a cable with a wave running down it
+      const N = 14, dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, L = Math.hypot(dx, dz) || 1, px = -dz / L, pz = dx / L;
+      let lx = x0, ly = y0, lz = z0;
+      for (let i = 1; i <= N; i++) {
+        const u = i / N, off = amp * Math.sin(u * Math.PI) * Math.sin(u * 9 - ph), x = x0 + dx * u + px * off, y = y0 + dy * u + off * 0.6, z = z0 + dz * u + pz * off;
+        FX.beamQuad(lx, ly, lz, x, y, z, w, '#cfefff', a); lx = x; ly = y; lz = z;
+      }
+    };
     if (this.hook) {
       const h = this.hook, u = clamp01(h.t / h.T), x = lerp(J.haL.x, h.tx, u), y = lerp(J.haL.y, h.ty, u), z = lerp(J.haL.z, h.tz, u);
-      FX.beamQuad(J.haL.x, J.haL.y, J.haL.z, x, y, z, 0.022, '#cfefff', 0.9);
-      FX.quad(T_GLOW, x, y, z, '#8ff4ff', 0.9, 0.12);
+      cable(J.haL.x, J.haL.y, J.haL.z, x, y, z, 0.35 * (1 - u) + 0.05, Time.real * 40, 0.02, 0.9);
+      FX.quad(T_GLOW, x, y, z, '#8ff4ff', 0.9, 0.16); FX.quad(T_STAR, x, y, z, '#ffffff', 0.9, 0.12);
     }
     if (this.yankLine && (this.yankLine.t -= 1 / 60) > 0 && this.yankLine.e.alive) { const c = this.yankLine.e.center; FX.beamQuad(J.haL.x, J.haL.y, J.haL.z, c[0], c[1], c[2], 0.024, '#cfefff', this.yankLine.t * 3); }
     if (this.grapple) {
-      const g = this.grapple;
-      FX.beamQuad(J.haL.x, J.haL.y, J.haL.z, g.x, g.y, g.z, 0.026, '#cfefff', 0.95);
-      FX.quad(T_GLOW, g.x, g.y, g.z, '#8ff4ff', 0.8, 0.18);
+      const g = this.grapple, sp = Math.hypot(this.vx, this.vy, this.vz);
+      cable(J.haL.x, J.haL.y, J.haL.z, g.x, g.y, g.z, 0.02 + sp * 0.002, Time.real * 70, 0.024 + sp * 0.0006, 0.95); // taut, and trembling with the pull
+      FX.quad(T_GLOW, g.x, g.y, g.z, '#8ff4ff', 0.6 + 0.3 * Math.sin(Time.real * 30), 0.22);
     }
     if (this.aiming && this.aim && this.aim.ok) FX.quad(T_GLOW, this.aim.x, this.aim.y, this.aim.z, '#8ff4ff', 0.7, 0.2);
     if (this.jumpCharging()) { // the jump's ring closes in on the feet as it winds; gold once Weight is in it

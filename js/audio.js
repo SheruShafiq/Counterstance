@@ -333,15 +333,145 @@ const Sound = (() => {
       realSfx = sfx; realWorld = world; sfx = pSfx; world = pWorld;
     } else if (realSfx) { sfx = realSfx; world = realWorld; realSfx = realWorld = null; }
   }
+  // ── the abilities (abilities.js): each its own voice ──
+  function abilityOpen() { if (!ok()) return; const t = now(), d = out('sfx', 0); tone({ type: 'sine', f: 520, f2: 780, t, a: 0.01, d: 0.12, gain: 0.05, dest: d }); noise({ t, a: 0.01, d: 0.1, gain: 0.04, dest: d, filter: 'highpass', f: 5000 }); }
+  function abilityTick(i = 0) { if (!ok()) return; const t = now(); tone({ type: 'triangle', f: 700 + (i % 6) * 90, t, a: 0.002, d: 0.05, gain: 0.04, dest: out('sfx', 0) }); }
+  function abilityBegin(id) { if (!ok()) return; const t = now(), d = out('sfx', 0), f = { heal: 660, revive: 523, shield: 880, lance: 392, launch: 330, surge: 440 }[id] || 500; tone({ type: 'sine', f, f2: f * 1.5, t, a: 0.02, d: 0.25, gain: 0.07, dest: d, verbAmt: 0.4 }); }
+  function abilityPour(w = 1, id = '') { if (!ok()) return; const t = now(), base = { heal: 660, lance: 392, launch: 330 }[id] || 500; tone({ type: 'sine', f: base * Math.pow(2, Math.min(24, w) / 24), t, a: 0.003, d: 0.1, gain: 0.035, dest: out('sfx', 0) }); }
+  function abilityHeal(w = 1) { // a rising chord of glass, bigger with the Weight
+    if (!ok()) return; const t = now(), d = out('sfx', 0), g = Math.min(0.1, 0.05 + w * 0.004);
+    [523.3, 659.3, 784, 1046.5].forEach((f, i) => tone({ type: 'sine', f, t: t + i * 0.05, a: 0.01, d: 0.9, gain: g * (1 - i * 0.15), dest: d, verbAmt: 0.8 }));
+    noise({ t, a: 0.05, d: 0.5, gain: 0.05, dest: d, filter: 'bandpass', f: 6000, f2: 9000, q: 3, verbAmt: 0.6 });
+  }
+  function abilityRevive() { // a long bell and a breath taken
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    ring({ f: 392, t, gain: 0.14, d: 2.2, dest: d, verbAmt: 0.8, partials: [1, 2.01, 2.76, 4.1] });
+    noise({ t: t + 0.1, a: 0.4, d: 0.5, gain: 0.08, dest: d, filter: 'bandpass', f: 900, f2: 2200, q: 1 });
+  }
+  function abilityShield() { // a flash across: a tight whip and a glassy stop
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    noise({ t, a: 0.005, d: 0.14, gain: 0.3, dest: d, filter: 'bandpass', f: 1800, f2: 5000, q: 2 });
+    tone({ type: 'triangle', f: 1320, t: t + 0.12, a: 0.002, d: 0.4, gain: 0.08, dest: d, verbAmt: 0.5 });
+  }
+  function abilityLance(w = 1) { // a spear of light: a charged hum that snaps into a long ringing zing
+    if (!ok()) return; const t = now(), d = out('sfx', 0), k = Math.min(1, 0.5 + w * 0.03);
+    tone({ type: 'sawtooth', f: 2400, f2: 600, t, a: 0.002, d: 0.35, gain: 0.07 * k, dest: d, verbAmt: 0.4 });
+    tone({ type: 'sine', f: 96, f2: 48, t, a: 0.003, d: 0.4, gain: 0.3 * k, dest: d });
+    noise({ t, a: 0.001, d: 0.25, gain: 0.25 * k, dest: d, filter: 'highpass', f: 3500 });
+  }
+  function abilityLaunch(w = 1) { // a spring let go: a rising thump
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    tone({ type: 'sine', f: 80, f2: 260, t, a: 0.004, d: 0.3, gain: 0.35, dest: d });
+    noise({ buf: brown, t, a: 0.002, d: 0.2, gain: 0.4, dest: d, filter: 'lowpass', f: 400 });
+    noise({ t: t + 0.03, a: 0.01, d: 0.3 + w * 0.01, gain: 0.12, dest: d, filter: 'bandpass', f: 900, f2: 3000, q: 1.5 });
+  }
+  function abilitySurge() { // gold: a low swell that opens into a shimmer
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    tone({ type: 'sawtooth', f: 110, f2: 220, t, a: 0.3, d: 0.8, gain: 0.08, dest: d, verbAmt: 0.5 });
+    [880, 1318.5, 1760].forEach((f, i) => tone({ type: 'sine', f, t: t + 0.3 + i * 0.07, a: 0.01, d: 0.8, gain: 0.04, dest: d, verbAmt: 0.8 }));
+  }
+  function airLunge() { // up at them: a rising tear
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    noise({ t, a: 0.005, d: 0.18, gain: 0.9, dest: d, filter: 'bandpass', f: 700, f2: 4000, q: 2 });
+    tone({ type: 'sine', f: 300, f2: 900, t, a: 0.005, d: 0.16, gain: 0.24, dest: d });
+  }
+  function flyerDown({ pan = 0 } = {}) { // a flyer hits the roof: a hollow crunch and its robes settling
+    if (!ok()) return; const t = now(), d = out('world', pan);
+    noise({ buf: brown, t, a: 0.002, d: 0.3, gain: 0.55, dest: d, filter: 'lowpass', f: 500, f2: 120 });
+    tone({ type: 'sine', f: 140, f2: 60, t, a: 0.003, d: 0.35, gain: 0.3, dest: d });
+    noise({ t: t + 0.05, a: 0.05, d: 0.4, gain: 0.06, dest: d, filter: 'bandpass', f: 2500, q: 1 });
+  }
+  // ── unique voices for things that were borrowing someone else's (the user: "a unique sfx for everything") ──
+  function titleCut() { // the menu opens: a blade drawn clean, and the city answering low
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    noise({ t, a: 0.08, d: 0.25, gain: 0.25, dest: d, filter: 'bandpass', f: 1800, f2: 7000, q: 3, verbAmt: 0.5 });
+    ring({ f: 2637, t: t + 0.2, gain: 0.07, d: 1.6, dest: d, verbAmt: 0.8, partials: [1, 2.76, 5.4] });
+    tone({ type: 'sine', f: 62, f2: 40, t: t + 0.2, a: 0.01, d: 1.6, gain: 0.35, dest: d });
+    noise({ buf: brown, t: t + 0.2, a: 0.01, d: 1.4, gain: 0.3, dest: d, filter: 'lowpass', f: 200, verbAmt: 0.6 });
+  }
+  function lockOn(on = true) { if (!ok()) return; const t = now(), d = out('sfx', 0); if (on) { tone({ type: 'square', f: 1480, t, a: 0.001, d: 0.03, gain: 0.054, dest: d }); tone({ type: 'square', f: 1975, t: t + 0.045, a: 0.001, d: 0.05, gain: 0.054, dest: d }); } else tone({ type: 'square', f: 1200, f2: 800, t, a: 0.001, d: 0.06, gain: 0.045, dest: d }); }
+  function lockSwitch() { if (!ok()) return; const t = now(); noise({ t, a: 0.001, d: 0.04, gain: 0.08, dest: out('sfx', 0), filter: 'bandpass', f: 3500, f2: 5000, q: 5 }); }
+  function yank({ pan = 0 } = {}) { // the hook bites flesh and hauls: a whip crack and a heavy drag
+    if (!ok()) return; const t = now(), d = out('world', pan);
+    crack({ t, gain: 0.45, dest: d, f: 3000, d: 0.012 });
+    noise({ buf: brown, t: t + 0.02, a: 0.02, d: 0.35, gain: 0.5, dest: d, filter: 'lowpass', f: 600, f2: 150 });
+    tone({ type: 'sawtooth', f: 240, f2: 90, t, a: 0.005, d: 0.3, gain: 0.05, dest: d });
+  }
+  function finisherBeat(i = 0) { // the finisher's cuts: drier, closer and heavier than a string's, a step down each time
+    if (!ok()) return; const t = now(), d = out('sfx', 0), f = [2400, 1900, 1400][i] || 1600;
+    noise({ t, a: 0.002, d: 0.09, gain: 1.2, dest: d, filter: 'bandpass', f, f2: f * 0.4, q: 3 });
+    noise({ buf: brown, t: t + 0.01, a: 0.002, d: 0.12, gain: 1.05, dest: d, filter: 'lowpass', f: 380 });
+    tone({ type: 'sine', f: 110 - i * 15, f2: 55, t, a: 0.002, d: 0.14, gain: 0.75, dest: d });
+  }
+  function finisherKill() { // the last one: a held breath of nothing, then the blade home and the body knowing
+    if (!ok()) return; const t = now() + 0.12, d = out('sfx', 0);
+    tone({ type: 'sine', f: 2637, t: t - 0.12, a: 0.001, d: 0.1, gain: 0.02, dest: d });
+    noise({ buf: brown, t, a: 0.002, d: 0.6, gain: 0.8, dest: d, filter: 'lowpass', f: 900, f2: 90 });
+    tone({ type: 'sine', f: 70, f2: 38, t, a: 0.003, d: 0.7, gain: 0.5, dest: d });
+    ring({ f: 740, t: t + 0.05, gain: 0.08, d: 1.2, dest: d, verbAmt: 0.7, partials: [1, 2.7, 4.4] });
+  }
+  function reviveUp() { // back on your feet: a rising fifth and a breath
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    tone({ type: 'triangle', f: 330, t, a: 0.02, d: 0.5, gain: 0.1, dest: d, verbAmt: 0.5 }); tone({ type: 'triangle', f: 494, t: t + 0.14, a: 0.02, d: 0.8, gain: 0.1, dest: d, verbAmt: 0.6 });
+    noise({ t, a: 0.25, d: 0.3, gain: 0.06, dest: d, filter: 'bandpass', f: 1200, f2: 2600, q: 1 });
+  }
+  function merged() { // two Counters as one: two low bells a fifth apart, and the air between them tearing
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    ring({ f: 196, t, gain: 0.16, d: 2.4, dest: d, verbAmt: 0.8, partials: [1, 2.02, 3.1] }); ring({ f: 294, t: t + 0.06, gain: 0.12, d: 2.4, dest: d, verbAmt: 0.8, partials: [1, 2.02, 3.1] });
+    noise({ t, a: 0.1, d: 0.6, gain: 0.15, dest: d, filter: 'bandpass', f: 800, f2: 5000, q: 1.5 });
+  }
+  function bossFelled() { // a boss goes down: a gong struck once, and a long low fall
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    ring({ f: 110, t, gain: 0.3, d: 4, dest: d, verbAmt: 0.9, partials: [1, 1.48, 2.1, 2.9, 3.6] });
+    tone({ type: 'sine', f: 55, f2: 30, t, a: 0.01, d: 2.5, gain: 0.4, dest: d });
+  }
+  function jackpot() { // the one-hit boss's quick cut, read: a bright bell tree tumbling upward
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    [1046.5, 1318.5, 1568, 2093, 2637, 3136].forEach((f, i) => tone({ type: 'sine', f, t: t + i * 0.045, a: 0.002, d: 0.7, gain: 0.06, dest: d, verbAmt: 0.7 }));
+    noise({ buf: brown, t, a: 0.002, d: 0.3, gain: 0.5, dest: d, filter: 'lowpass', f: 300 });
+  }
+  function sniperShot({ pan = 0 } = {}) { // far off: a thin crack, then the echo coming back off the towers
+    if (!ok()) return; const t = now(), d = out('world', pan);
+    crack({ t, gain: 0.5, dest: d, f: 5200, d: 0.008 });
+    noise({ t, a: 0.001, d: 0.12, gain: 0.25, dest: d, filter: 'highpass', f: 2500 });
+    for (let i = 1; i <= 3; i++) noise({ buf: brown, t: t + 0.18 * i, a: 0.01, d: 0.5, gain: 0.25 / i, dest: d, filter: 'lowpass', f: 700 / i, verbAmt: 0.8 });
+  }
+  function emberFall() { // a roof on fire lets go: a crackling hiss coming down
+    if (!ok()) return; const t = now(), d = out('world', 0);
+    noise({ t, a: 0.3, d: 0.9, gain: 0.12, dest: d, filter: 'bandpass', f: 1500, f2: 600, q: 0.8 });
+    crackle({ t, d: 1.2, n: 16, gain: 0.15, dest: d });
+  }
+  function coverClang() { // a blow taken for your partner: a brighter, doubled ring
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    ring({ f: 1320, t, gain: 0.08, d: 0.5, dest: d, verbAmt: 0.5, partials: [1, 2.3] }); ring({ f: 1760, t: t + 0.03, gain: 0.06, d: 0.5, dest: d, verbAmt: 0.5, partials: [1, 2.3] });
+  }
+  function enemyBlock({ pan = 0, n = 0 } = {}) { // their blade meets yours, square: a flat clank, higher each time (they're counting)
+    if (!ok()) return; const t = now(), d = out('world', pan), f = 620 * Math.pow(1.12, n);
+    noise({ t, a: 0.001, d: 0.05, gain: 1.225, dest: d, filter: 'bandpass', f: 2400, q: 2.5 });
+    tone({ type: 'square', f, t, a: 0.001, d: 0.09, gain: 0.175, dest: d });
+    tone({ type: 'triangle', f: f * 1.51, t, a: 0.001, d: 0.22, gain: 0.175, dest: d, verbAmt: 0.3 });
+    noise({ buf: brown, t, a: 0.002, d: 0.08, gain: 0.875, dest: d, filter: 'lowpass', f: 300 });
+  }
+  function deflected() { // thrown off: a screech along the blade and a shove
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    noise({ t, a: 0.002, d: 0.3, gain: 0.3, dest: d, filter: 'bandpass', f: 3200, f2: 1200, q: 4 });
+    tone({ type: 'sawtooth', f: 900, f2: 260, t, a: 0.003, d: 0.26, gain: 0.05, dest: d });
+    noise({ buf: brown, t: t + 0.02, a: 0.005, d: 0.2, gain: 0.45, dest: d, filter: 'lowpass', f: 220 });
+  }
+  function guardCounter({ pan = 0 } = {}) { // the counter coming off the guard: a sharp intake of steel
+    if (!ok()) return; const t = now(), d = out('world', pan);
+    noise({ t, a: 0.12, d: 0.05, gain: 0.18, dest: d, filter: 'highpass', f: 4000, fTime: 0.12 });
+    tone({ type: 'sine', f: 180, f2: 420, t, a: 0.1, d: 0.08, gain: 0.08, dest: d });
+  }
   function boltAction({ pan = 0 } = {}) { // far off: a rifle's bolt worked, back and home
     if (!ok()) return; const t = now(), d = out('world', pan);
     for (const [dt, f] of [[0, 2600], [0.13, 1900]]) { noise({ t: t + dt, a: 0.001, d: 0.03, gain: 0.16, dest: d, filter: 'bandpass', f, q: 6, verbAmt: 0.6 }); tone({ type: 'square', f: f / 4, t: t + dt, a: 0.001, d: 0.02, gain: 0.03, dest: d }); }
   }
   function pierceTell({ pan = 0 } = {}) { // a parry-only blow is coming: very quiet, very low, a breath drawn in
     if (!ok()) return; const t = now(), d = out('sfx', pan);
-    tone({ type: 'sine', f: 58, f2: 44, t, a: 0.25, d: 0.45, gain: 0.09, dest: d });
-    noise({ buf: brown, t, a: 0.3, d: 0.35, gain: 0.05, dest: d, filter: 'lowpass', f: 420 });
-    tone({ type: 'triangle', f: 1760, f2: 1900, t: t + 0.12, a: 0.2, d: 0.3, gain: 0.012, dest: d, verbAmt: 0.6 });
+    tone({ type: 'sine', f: 58, f2: 44, t, a: 0.25, d: 0.45, gain: 0.027, dest: d });
+    noise({ buf: brown, t, a: 0.3, d: 0.35, gain: 0.015, dest: d, filter: 'lowpass', f: 420 });
+    tone({ type: 'triangle', f: 1760, f2: 1900, t: t + 0.12, a: 0.2, d: 0.3, gain: 0.0036, dest: d, verbAmt: 0.6 });
   }
   function partnerDown() { // your partner fell: two low notes, falling
     if (!ok()) return; const t = now(), d = out('sfx', 0);
@@ -1203,21 +1333,45 @@ const Sound = (() => {
     tone({ type: 'triangle', f: 520, f2: 180, t, a: 0.005, d: 0.28, gain: 0.1, dest: d, verbAmt: 0.25 });
     noise({ t, a: 0.01, d: 0.2, gain: 0.08, dest: d, filter: 'bandpass', f: 1800, f2: 500, q: 1.2 });
   }
-  function grappleFire() {
+  // The grapple, pass 2 (the user: "the sfx, the fx, the camera work... nowhere near Pathfinder"):
+  // a pneumatic launch and the cable singing out; a bite with a twang of tension; a winch that winds up with
+  // your speed for as long as you ride it; a snap and a rush when it lets go; a dry clack when it can't reach.
+  function grappleFire(flight = 0.1) {
     if (!ok()) return;
     const t = now(), d = out('sfx', 0.2);
-    noise({ t, a: 0.005, d: 0.14, gain: 0.35, dest: d, filter: 'bandpass', f: 700, f2: 4500, q: 2 });
-    crack({ t, gain: 0.25, dest: d, f: 3500, d: 0.015 });
+    noise({ buf: brown, t, a: 0.002, d: 0.08, gain: 1.65, dest: d, filter: 'lowpass', f: 700 }); // the pneumatic thump
+    noise({ t, a: 0.001, d: 0.05, gain: 0.9, dest: d, filter: 'bandpass', f: 3000, q: 2 });
+    tone({ type: 'sawtooth', f: 1900, f2: 700, t, a: 0.004, d: flight + 0.08, gain: 0.105, dest: d }); // the cable paying out
+    noise({ t, a: 0.01, d: flight + 0.05, gain: 0.36, dest: d, filter: 'bandpass', f: 5000, f2: 2000, q: 4 });
   }
   function grappleAttach() {
     if (!ok()) return;
     const t = now(), d = out('sfx', 0.2);
-    ring({ f: 1100, t, gain: 0.12, d: 0.35, dest: d, verbAmt: 0.3, partials: [1, 2.4, 3.9] });
-    noise({ buf: brown, t, d: 0.08, gain: 0.35, dest: d, filter: 'lowpass', f: 900 });
-    tone({ type: 'sine', f: 180, f2: 90, t, a: 0.002, d: 0.12, gain: 0.25, dest: d });
+    noise({ buf: brown, t, a: 0.001, d: 0.1, gain: 0.5, dest: d, filter: 'lowpass', f: 1200 }); // the bite
+    crack({ t, gain: 0.35, dest: d, f: 2600, d: 0.012 });
+    tone({ type: 'triangle', f: 196, f2: 262, t: t + 0.01, a: 0.003, d: 0.45, gain: 0.14, dest: d, verbAmt: 0.3 }); // the twang as it goes taut
+    tone({ type: 'sine', f: 392, f2: 523, t: t + 0.01, a: 0.003, d: 0.3, gain: 0.05, dest: d });
   }
-  function grappleRelease() { if (!ok()) return; const t = now(); noise({ t, a: 0.01, d: 0.12, gain: 0.12, dest: out('sfx', 0), filter: 'bandpass', f: 2200, f2: 800, q: 1.4 }); }
-  function grappleFail() { rust(); }
+  let reelO = null, reelG = null, reelF = null;
+  function grappleReel(k = 0) { // the winch: a held motor whine that climbs with your speed
+    if (!ctx || !started) return;
+    if (!reelO && k > 0) {
+      reelO = ctx.createOscillator(); reelO.type = 'sawtooth'; reelO.frequency.value = 120;
+      reelF = ctx.createBiquadFilter(); reelF.type = 'bandpass'; reelF.Q.value = 5; reelF.frequency.value = 800;
+      reelG = ctx.createGain(); reelG.gain.value = 0; reelO.connect(reelF); reelF.connect(reelG); reelG.connect(sfx); reelO.start();
+    }
+    if (!reelO) return;
+    const t = now();
+    reelO.frequency.setTargetAtTime(110 + k * 380, t, 0.05); reelF.frequency.setTargetAtTime(600 + k * 2600, t, 0.05);
+    reelG.gain.setTargetAtTime(k > 0 ? 0.025 + k * 0.05 : 0, t, k > 0 ? 0.04 : 0.06);
+    if (k <= 0) { const o = reelO, g = reelG; reelO = null; setTimeout(() => { try { o.stop(); o.disconnect(); g.disconnect(); } catch (e) { /* gone */ } }, 400); }
+  }
+  function grappleRelease(k = 0.3) {
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    crack({ t, gain: 0.2 + k * 0.2, dest: d, f: 4200, d: 0.01 }); // the snap
+    noise({ t, a: 0.01, d: 0.2 + k * 0.3, gain: 0.1 + k * 0.25, dest: d, filter: 'bandpass', f: 1800, f2: 500, q: 1.2 }); // the rush after
+  }
+  function grappleFail() { if (!ok()) return; const t = now(), d = out('sfx', 0.2); noise({ t, a: 0.001, d: 0.03, gain: 0.25, dest: d, filter: 'bandpass', f: 2200, q: 6 }); noise({ t: t + 0.07, a: 0.001, d: 0.03, gain: 0.18, dest: d, filter: 'bandpass', f: 1700, q: 6 }); }
   function diveStart() {
     if (!ok()) return;
     const t = now(), d = out('sfx', 0);
@@ -1265,7 +1419,7 @@ const Sound = (() => {
     thunderWarn, thunder, explosion, whistle, debrisBreak, rumble, beamCharge, beamFire, fireball,
     step, jump, land, dash, flip, wallKick, dodgeRead, flowEnd,
     wind, rushLaunch, rushBurn, rushLost, rushHum, rushBreak, jumpTier, jumpLaunch, dashTear, slideStart, slideScrape, diveSwell, slam, jet, chirp, flange, explode, diveDrone,
-    parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, dragonCrash, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, pierceTell, boltAction,
+    parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, dragonCrash, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, pierceTell, boltAction, enemyBlock, deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
     starChord, starHum, kaguraSun, kaguraSlash, kaguraBed, dragon, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
     gatherStart, gatherTick, gatherStop, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
   };

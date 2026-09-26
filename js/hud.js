@@ -50,9 +50,9 @@ const HUD = {
   gatherLevel() { this.gatherLT = 0; },
   edgeWarn(e, heavy) { this.edges.push({ e, t: 0, heavy }); },
   edgeWarnAt(x, y, z) { this.edges.push({ p: [x, y, z], t: 0 }); },
-  worldText(x, y, z, str, { size = 22, color = '#fff', life = 1.2, vy = 30, pop = 1.6 } = {}) {
-    for (let k = 0; k < 5; k++) { if (!this.texts.some((t) => Math.hypot(t.x - x, t.z - z) < 1.5 && Math.abs(t.y - y) < 0.4)) break; y += 0.45; }
-    const t = { x, y, z, str, size, color, life, max: life, rise: 0, vy, pop };
+  worldText(x, y, z, str, { size = 22, color = '#fff', life = 1.2, vy = 30, pop = 1.6, num = false, tag = '' } = {}) {
+    if (!num) for (let k = 0; k < 5; k++) { if (!this.texts.some((t) => Math.hypot(t.x - x, t.z - z) < 1.5 && Math.abs(t.y - y) < 0.4)) break; y += 0.45; }
+    const t = { x, y, z, str, size, color, life, max: life, rise: 0, vy, pop, num, tag, vx: num ? rand(-55, 55) : 0, dx: 0, tilt: num ? rand(-0.12, 0.12) : 0 };
     this.texts.push(t); return t;
   },
   worldKanji(x, y, z, ch, { size = 48, life = 0.3 } = {}) { this.kanjis.push({ x, y, z, ch, size, life, max: life, rot: rand(-0.2, 0.2) }); },
@@ -64,13 +64,17 @@ const HUD = {
     if (this.broken) { this.broken.t += dt; if (this.broken.t > 1) this.broken = null; }
     for (const n of this.notes) n.t += dt; this.notes = this.notes.filter((n) => n.t < 2);
     for (const e of this.edges) e.t += dt; this.edges = this.edges.filter((e) => e.t < 0.6);
-    for (const t of this.texts) { t.life -= dt; t.rise += t.vy * dt * U; t.vy *= Math.exp(-3 * dt); } this.texts = this.texts.filter((t) => t.life > 0);
+    for (const t of this.texts) {
+      t.life -= dt; t.rise += t.vy * dt * U; t.vy *= Math.exp(-3 * dt);
+      if (t.num) { t.dx += t.vx * dt * U; t.vx *= Math.exp(-4 * dt); t.vy -= 40 * dt; } // a number is thrown: out, up, and settling back
+    }
+    this.texts = this.texts.filter((t) => t.life > 0);
     for (const k of this.kanjis) k.life -= dt; this.kanjis = this.kanjis.filter((k) => k.life > 0);
     this.gatherLT += dt;
   },
 
   draw() {
-    const ctx = hctx, W = hudCanvas.width, H = hudCanvas.height, s = U;
+    const ctx = hctx, W = hudCanvas.width, H = hudCanvas.height, s = U * Settings.get('hudScale');
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
     if (Game.state === 'title' || Game.state === 'victory' || FX.impact) return; // impact frames stay pure ink
     const sp = [0, 0, 0];
@@ -88,6 +92,7 @@ const HUD = {
     }
     for (const t of this.texts) {
       const p = proj(t.x, t.y, t.z); if (!p) continue;
+      if (t.num) { this.drawNumber(ctx, t, p, s); continue; }
       const a = clamp01(t.life / t.max * 3), u = 1 - t.life / t.max, sc = 1 + (t.pop - 1) * (1 - Ease.outCubic(Math.min(1, u * 6)));
       ctx.save(); ctx.translate(p[0], p[1] - t.rise); ctx.scale(sc, sc); ctx.globalAlpha = a; ctx.textAlign = 'center';
       ctx.font = `${t.size * s}px ${FONT.num}`; ctx.lineJoin = 'round'; ctx.lineWidth = t.size * s * 0.16; ctx.strokeStyle = '#0b0a10';
@@ -167,7 +172,7 @@ const HUD = {
     ctx.fillStyle = COL.red; ctx.fillRect(hx, hy - 3 * s, hw * clamp01(this.hpTrail / Player.maxHp), 6 * s);
     ctx.fillStyle = Player.hp < 30 ? (Math.sin(Time.real * 10) > 0 ? '#fff' : COL.red) : COL.paper; ctx.fillRect(hx, hy - 3 * s, hw * clamp01(this.hpShown / Player.maxHp), 6 * s);
     if (Player.over > 0.5) { ctx.fillStyle = COL.gold; ctx.fillRect(hx, hy - 8 * s, hw * clamp01(Player.over / Player.maxHp), 3 * s); } // overflow: a gold line above the bar
-    if (Player.mending) { ctx.font = `${11 * s}px ${FONT.mono}`; ctx.textAlign = 'left'; ctx.fillStyle = COL.gold; ctx.fillText(Player.mendTarget() === 'self' ? 'MENDING' : Player.mendTarget() === 'revive' ? 'REVIVING YOUR PARTNER' : 'MENDING YOUR PARTNER', hx + hw + 14 * s, hy); }
+    if (Abilities.surgeT > 0) { ctx.font = `${11 * s}px ${FONT.mono}`; ctx.textAlign = 'left'; ctx.fillStyle = COL.gold; ctx.fillText(`SURGE ×2 WEIGHT · ${Math.ceil(Abilities.surgeT)}`, hx + hw + 14 * s, hy); }
     ctx.font = `${11 * s}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.6)'; ctx.textAlign = 'left'; ctx.fillText('RESOLVE', hx, hy + 18 * s);
     if (typeof Net !== 'undefined' && Net.connected) { ctx.save(); try { Net.drawHUD(ctx, s, proj, W, H); } finally { ctx.restore(); } } // co-op: your partner's bar, where they are, who's down
     ctx.textAlign = 'right'; ctx.font = `${13 * s}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.7)';
@@ -196,7 +201,7 @@ const HUD = {
         const next = tierThreshold(tier + 1), prev = tier > 0 ? tierThreshold(tier) : 0;
         const nextName = tier + 1 <= this.seenTiers ? tierName(tier + 1) : '? ? ?';
         ctx.font = `${12 * s}px ${FONT.mono}`; ctx.fillStyle = tier > 0 ? tierColor(tier, 75) : 'rgba(244,239,228,0.6)';
-        ctx.fillText(tier > 0 ? `RESONANCE · ${tierName(tier)}` : 'RESONANCE', cx, cy + 42 * s);
+        ctx.fillText(tier > 0 ? `PARRY STREAK · ${tierName(tier)}` : 'PARRY STREAK', cx, cy + 42 * s); // parries in a row without being hit; each tier adds to the score and the music
         const bw = 150 * s;
         ctx.fillStyle = 'rgba(244,239,228,0.15)'; ctx.fillRect(cx - bw / 2, cy + 56 * s, bw, 2 * s);
         ctx.fillStyle = tier > 0 ? tierColor(tier, 70) : COL.paper; ctx.fillRect(cx - bw / 2, cy + 56 * s, bw * clamp01((st - prev) / (next - prev)), 2 * s);
@@ -225,7 +230,7 @@ const HUD = {
     ctx.textAlign = 'center';
     this.notes.forEach((n, i) => { ctx.globalAlpha = clamp01(2 - n.t); ctx.font = `${13 * s}px ${FONT.mono}`; ctx.fillStyle = n.color; ctx.fillText(n.text, cx, H - 150 * s - i * 20 * s - n.t * 10 * s); });
     ctx.globalAlpha = 1;
-    if ((pg || (story ? Level.cleared <= 1 : Game.wave <= 3)) && Game.state === 'play') {
+    if (Settings.get('hints') && (pg || (story ? Level.cleared <= 1 : Game.wave <= 3 || Net.connected)) && Game.state === 'play') {
       ctx.textAlign = 'left'; ctx.font = `${11 * s}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.42)';
       const L = (a) => Input.label(a), pad = Input.lastDevice === 'pad';
       const mv = pad ? 'STICKS move · look' : `${L('fwd')}${L('left')}${L('back')}${L('right')} move · mouse look${Input.locked ? '' : ' (click to capture)'}`;
@@ -233,7 +238,7 @@ const HUD = {
         ? Game.pgStation === 9 ? [mv, `${L('attack')} attack · ${L('parry')} parry (hold: guard) · ${L('release')} hold: gather, let go: Counter`, 'T sword · Y brute · U gunner · I caster · O dancer · P duelist · K the one cut', 'H clear · G +10 weight · 1–9, 0 stations']
         : [mv, `${L('jump')} jump ×2 · hold: charge · into a wall, hold: climb`, `${L('dash')} sprint · sprinting: tap dash, hold charge`, `${L('slide')} slide / stand · air: tap slide, hold dive`, `${L('grapple')} grapple (hold: aim) · ${L('walk')} walk`, '1–9 stations · G +10 weight · F3 readout']
         : [`${mv} · ${L('jump')} jump ×2 · ${L('dash')} dash (hold: sprint) · ${L('slide')} slide`, `${L('attack')} attack (hold: draw-cut; beside an opened enemy: finish) · ${L('parry')} parry (hold: guard) · ${L('release')} collect · ${L('lock')} lock`];
-      if (typeof Net !== 'undefined' && Net.connected) lines.push(`${L('mend')} hold: mend (you, or your partner beside you) · stand by a fallen partner: revive`);
+      lines.push(`${L('ability')} hold: abilities (heal, revive, shield, lance, launch, surge) · ${L('use')} use`);
       lines.forEach((ln, i) => ctx.fillText(ln, 34 * s, H - 24 * s - (lines.length - 1 - i) * 17 * s));
     }
     // the duel: his resolve along the bottom
@@ -247,6 +252,7 @@ const HUD = {
       for (let i = 0; i < boss.postureMax; i++) { ctx.fillStyle = i < Math.floor(boss.posture) ? COL.gold : 'rgba(255,255,255,0.18)'; ctx.fillRect(bx + i * 14 * s, by + 9 * s, 11 * s, 3 * s); }
     }
     ctx.save(); try { Arcade.drawHUD(ctx, s, W, H); } finally { ctx.restore(); }
+    ctx.save(); try { Abilities.drawHUD(ctx, s, W, H, proj); } finally { ctx.restore(); }
     // wave banner
     const b = Game.banner;
     if (b && Game.state === 'play') {
@@ -260,6 +266,20 @@ const HUD = {
     this.drawMove(ctx, W, H, s);
     ctx.restore();
     Prompt.draw(ctx, W, H);
+  },
+  // Damage numbers (GDD 3.8): slammed in huge, white for a frame, then their colour; skewed forward, with a
+  // dark offset shadow; thrown aside as they rise. A hit that adds to one re-slams it.
+  drawNumber(ctx, t, p, s) {
+    const age = t.max - t.life, a = clamp01(t.life / t.max * 2.5), k = Settings.get('dmgSize');
+    const slam = age < 0.07 ? lerp(2.3, 1.2, age / 0.07) : age < 0.16 ? lerp(1.2, 1, (age - 0.07) / 0.09) : 1;
+    const sz = t.size * s * k;
+    ctx.save(); ctx.translate(p[0] + t.dx, p[1] - t.rise); ctx.rotate(t.tilt); ctx.scale(slam, slam); ctx.transform(1, 0, -0.16, 1, 0, 0); ctx.globalAlpha = a;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `${sz}px ${FONT.num}`; ctx.lineJoin = 'round';
+    ctx.fillStyle = 'rgba(5,4,8,0.85)'; ctx.fillText(t.str, sz * 0.07, sz * 0.09); // the shadow
+    ctx.lineWidth = sz * 0.2; ctx.strokeStyle = '#07060a'; ctx.strokeText(t.str, 0, 0);
+    ctx.fillStyle = age < 0.05 ? '#ffffff' : t.color; ctx.fillText(t.str, 0, 0);
+    if (t.tag) { const w = ctx.measureText(t.str).width; ctx.font = `${sz * 0.45}px ${FONT.num}`; ctx.lineWidth = sz * 0.1; ctx.strokeText(t.tag, w / 2 + sz * 0.35, -sz * 0.35); ctx.fillStyle = COL.gold; ctx.fillText(t.tag, w / 2 + sz * 0.35, -sz * 0.35); }
+    ctx.restore();
   },
   // The grapple's crosshair, and the playground's movement readout (F3).
   drawMove(ctx, W, H, s) {

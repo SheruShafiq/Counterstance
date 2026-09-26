@@ -36,13 +36,13 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 33. **The exact timings** (when the strike lands against the song) will be worked out later (the user).
 
 ## Co-op (raised in the pass 3 review, 2026-09-26)
-34. **Should both of you going down end an Arcade run?** Now it restarts the wave with the score kept (like the solo "Retry wave"), so a run never ends. A run that ends would make the best score mean more.
-35. **Should friendly fire hit harder, or stay a sting?** Now it's half damage and a shove, with no streak or Weight lost.
+34. **Answered 2026-09-26:** both down ends the run (no retrying the wave). Solo, a death ends it too. A new run starts from Settings → Arcade → Start at wave.
+35. **Answered 2026-09-26:** friendly fire is off by default ("far too much chaos"). It's a switch in the co-op panel, and the host's setting counts for both.
 
 ## Settled in the GDD, but held back from building (2026-09-26)
-36. **No glints (GDD 4.2).** The game still flashes a glint before every blow (and the Arcade's BLACKOUT wave is built on reading them). Taking them out changes how every fight reads, so it waits for you. It's a one-line switch once enemies' wind-ups and sounds carry the read. Parry-only blows already work without a glint.
-37. **Enemies guard basic attacks (GDD 8).** Mashing gets deflected and countered. This reshapes the combo you have notes on, so it waits for those notes.
-38. **The ability menu (GDD 6.3).** Its shape is settled but the list is OPEN, and E is the Counter in the build while GDD 7 lists Q (Q is the co-op mend now).
+36. **Answered 2026-09-26:** the glints stay ("it's whatever").
+37. **Answered 2026-09-26 and built:** enemies guard ("my wife's mashing her way through the game").
+38. **Answered 2026-09-26 and built:** the ability menu ("we desperately need it, for revives and healing from a distance"). It's on Q (hold) with F to use, and E stays the Counter. The first six abilities are in; the list is still open to more.
 
 ## Found in testing (no decision needed now)
 - Enemies per room, bosses per level, the total number of abilities, the game's length.

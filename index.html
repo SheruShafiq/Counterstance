@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Counterstance 3D</title>
+<title>Counterstance</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Chivo+Mono:wght@400;600&family=Shippori+Mincho+B1:wght@600;800&display=swap">
@@ -91,6 +91,8 @@
   #bind-msg.warn { color: var(--gold); }
   .set { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px 20px; align-items: center; padding: 12px 0; border-top: 1px solid rgba(244, 239, 228, 0.08); }
   .set label { color: var(--paper); font-size: 13px; }
+  .sgrp { margin: 22px 0 2px; font: 600 11px/1 var(--mono, monospace); letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold, #ffcf5a); }
+  .sgrp:first-child { margin-top: 4px; }
   .set .d { grid-column: 1 / -1; font-size: 12px; color: var(--paper-dim); line-height: 1.5; margin: -2px 0 0; }
   .set .ctl { display: flex; align-items: center; gap: 10px; justify-self: end; width: 100%; max-width: 280px; }
   .set output { font: 600 12px/1 var(--mono); color: var(--gold); min-width: 3.5em; text-align: right; }
@@ -98,6 +100,45 @@
   input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--red); margin-left: auto; }
   input:focus-visible, input.focus { outline: 2px solid var(--gold); outline-offset: 3px; }
   @media (max-width: 560px) { .set { grid-template-columns: 1fr; } .set .ctl { justify-self: stretch; max-width: none; } .binds td:first-child { width: auto; } .bind { min-width: 72px; } }
+  /* ── the title (2026-09-26 revamp: Sifu-minimal, the user: "the game isn't a very pleasant landing page") ── */
+  #title { place-items: end start; padding: clamp(24px, 6vh, 72px) clamp(20px, 6vw, 96px); background: linear-gradient(90deg, rgba(7,6,10,0.94) 0%, rgba(7,6,10,0.7) 34%, rgba(7,6,10,0.08) 64%, rgba(7,6,10,0) 100%), radial-gradient(ellipse at 70% 45%, rgba(7,6,10,0) 40%, rgba(7,6,10,0.55) 100%); }
+  .t-wrap { display: grid; gap: clamp(22px, 5vh, 48px); align-content: end; width: min(980px, 100%); }
+  .t-eyebrow { font: 600 11px/1 var(--mono); letter-spacing: 0.42em; text-transform: uppercase; color: var(--red); margin-bottom: 14px; opacity: 0; animation: t-in 0.8s 0.9s ease forwards; }
+  .logo { margin: 0; display: flex; flex-wrap: nowrap; align-items: center; gap: clamp(12px, 1.6vw, 22px); font: inherit; }
+  .logo-seal { display: grid; place-items: center; width: clamp(46px, 5.4vw, 78px); aspect-ratio: 1; flex: none; background: var(--red); color: var(--paper); font: 800 clamp(28px, 3.4vw, 48px)/1 var(--serif); border-radius: 3px; transform: rotate(-5deg) scale(0.6); opacity: 0; box-shadow: 0 0 40px rgba(255,45,74,0.35); animation: t-seal 0.5s 0.15s cubic-bezier(0.2, 1.6, 0.4, 1) forwards; }
+  .logo-word { position: relative; display: inline-block; font: 400 clamp(48px, 8.4vw, 124px)/0.86 var(--num); letter-spacing: 0.035em; color: var(--paper); }
+  .lw { display: block; white-space: nowrap; }
+  .lw-a { clip-path: polygon(0 0, 100% 0, 100% 29%, 0 76%); }
+  .lw-b { position: absolute; inset: 0; clip-path: polygon(0 76%, 100% 29%, 100% 100%, 0 100%); color: #e6ddcd; animation: t-slide 0.5s 0.62s cubic-bezier(0.2, 0.9, 0.3, 1) forwards; }
+  .logo-cut { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .logo-cut line { stroke: var(--red); stroke-width: 0.9; vector-effect: non-scaling-stroke; stroke-width: 3px; stroke-linecap: round; stroke-dasharray: 120; stroke-dashoffset: 120; filter: drop-shadow(0 0 6px rgba(255,45,74,0.8)); animation: t-cut 0.34s 0.45s cubic-bezier(0.7, 0, 0.3, 1) forwards; }
+  @keyframes t-cut { to { stroke-dashoffset: 0; } }
+  @keyframes t-slide { to { transform: translate(0.07em, 0.035em); } }
+  @keyframes t-seal { to { transform: rotate(-5deg) scale(1); opacity: 1; } }
+  @keyframes t-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .press { margin-top: 22px; font: 600 12px/1 var(--mono); letter-spacing: 0.4em; text-transform: uppercase; color: var(--paper-dim); animation: t-blink 1.6s 1.2s ease-in-out infinite both; }
+  @keyframes t-blink { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+  #title:not(.splash) .press { display: none; }
+  #title.splash .menu.main, #title.splash .t-foot { opacity: 0; pointer-events: none; }
+  #title.splash { cursor: pointer; }
+  .menu.main { gap: 0; max-width: 520px; }
+  .menu.main .mi { grid-template-columns: 2.6em 1fr; column-gap: 6px; row-gap: 0; padding: 7px 12px 7px 14px; border-left: 0; position: relative; opacity: 0; animation: t-in 0.4s ease forwards; }
+  .menu.main .mi:nth-child(1) { animation-delay: 0.02s; } .menu.main .mi:nth-child(2) { animation-delay: 0.06s; } .menu.main .mi:nth-child(3) { animation-delay: 0.1s; } .menu.main .mi:nth-child(4) { animation-delay: 0.14s; } .menu.main .mi:nth-child(5) { animation-delay: 0.18s; } .menu.main .mi:nth-child(6) { animation-delay: 0.22s; } .menu.main .mi:nth-child(7) { animation-delay: 0.26s; } .menu.main .mi:nth-child(8) { animation-delay: 0.3s; }
+  #title.splash .menu.main .mi { animation: none; }
+  .menu.main .mi::before { content: ""; position: absolute; left: 0; top: 50%; width: 3px; height: 0; background: var(--red); transform: translateY(-50%); transition: height 0.15s ease; }
+  .menu.main .mi-n { grid-row: 1 / span 2; align-self: center; font: 600 11px/1 var(--mono); letter-spacing: 0.12em; color: rgba(255,45,74,0.55); transition: color 0.15s ease; }
+  .menu.main .mi .mi-k { font: 400 clamp(24px, 2.7vw, 32px)/1.08 var(--num); letter-spacing: 0.07em; text-transform: uppercase; color: rgba(244,239,228,0.72); transition: color 0.15s ease, transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1); }
+  .menu.main .mi .mi-s { grid-column: 2; max-height: 0; opacity: 0; overflow: hidden; transition: max-height 0.2s ease, opacity 0.2s ease; }
+  .menu.main .mi:hover, .menu.main .mi:focus, .menu.main .mi.focus { background: linear-gradient(90deg, rgba(255,45,74,0.12), rgba(255,45,74,0) 70%); }
+  .menu.main .mi:hover::before, .menu.main .mi:focus::before, .menu.main .mi.focus::before { height: 72%; }
+  .menu.main .mi:hover .mi-k, .menu.main .mi:focus .mi-k, .menu.main .mi.focus .mi-k { color: #fff; transform: translateX(8px); }
+  .menu.main .mi:hover .mi-n, .menu.main .mi:focus .mi-n, .menu.main .mi.focus .mi-n { color: var(--red); }
+  .menu.main .mi:focus .mi-s, .menu.main .mi.focus .mi-s, .menu.main .mi:hover .mi-s { max-height: 2.6em; opacity: 1; transform: translateX(8px); padding-top: 3px; }
+  .menu.main .mi:disabled { opacity: 0.35; }
+  .t-foot { position: fixed; right: clamp(20px, 4vw, 48px); bottom: clamp(16px, 3vh, 32px); display: flex; gap: 22px; font: 600 10px/1 var(--mono); letter-spacing: 0.3em; text-transform: uppercase; color: rgba(244,239,228,0.4); transition: opacity 0.4s ease; }
+  @media (max-width: 700px) { .t-foot { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .logo-seal, .lw-b, .logo-cut line, .t-eyebrow, .menu.main .mi, .press { animation-duration: 0.01s !important; animation-delay: 0s !important; } }
+  #howto .rules { max-width: 70ch; }
   #boot-err { color: var(--red); font-size: 13px; }
   @media (prefers-reduced-motion: reduce) { button { transition: none; } }
 </style>
@@ -106,33 +147,43 @@
 <canvas id="gl" aria-label="Counterstance 3D"></canvas>
 <canvas id="hud" aria-hidden="true"></canvas>
 
-<section id="title" class="overlay" aria-labelledby="t-h">
-  <div class="panel title-grid">
-    <div class="t-left">
-      <div class="eyebrow">A game about answering</div>
-      <h1 id="t-h"><span class="seal" aria-hidden="true">応</span>Counterstance <small>3D</small></h1>
-      <p class="tagline">Everything that can hurt you can be answered — the crowd, the storm, the city falling on your head. One verb, at the right moment.</p>
-      <nav class="menu" aria-label="Main menu">
-        <button class="mi" id="m-continue" type="button" hidden disabled><span class="mi-k">Continue</span><span class="mi-s" id="m-continue-s">Night One</span></button>
-        <button class="mi" id="m-story" type="button" disabled><span class="mi-k">Night One</span><span class="mi-s" id="m-story-s">Loading…</span></button>
-        <button class="mi" id="m-arcade" type="button" disabled><span class="mi-k">Arcade</span><span class="mi-s" id="m-arcade-s">Endless waves on one rooftop</span></button>
-        <button class="mi" id="m-playground" type="button" disabled><span class="mi-k">Playground</span><span class="mi-s">Every move, a place to try it</span></button>
-        <button class="mi" id="m-coop" type="button" disabled><span class="mi-k">Co-op</span><span class="mi-s">Two computers, peer to peer (F2 any time)</span></button>
-        <button class="mi" id="m-controls" type="button" disabled><span class="mi-k">Controls</span><span class="mi-s">Remap every key and button</span></button>
-        <button class="mi" id="m-settings" type="button" disabled><span class="mi-k">Settings</span><span class="mi-s">Camera, sound, difficulty</span></button>
-      </nav>
-      <span class="hint"><kbd>↑</kbd> <kbd>↓</kbd> choose · <kbd>Enter</kbd> select · headphones on</span>
-      <div id="boot-err" hidden></div>
+<section id="title" class="overlay splash" aria-labelledby="t-h">
+  <div class="t-wrap">
+    <div class="t-brand">
+      <div class="t-eyebrow">A game about answering</div>
+      <h1 id="t-h" class="logo" aria-label="Counterstance">
+        <span class="logo-seal" aria-hidden="true">応</span>
+        <span class="logo-word" aria-hidden="true"><span class="lw lw-a">COUNTERSTANCE</span><span class="lw lw-b">COUNTERSTANCE</span><svg class="logo-cut" viewBox="0 0 100 20" preserveAspectRatio="none"><line x1="-3" y1="15.2" x2="103" y2="5.8"/></svg></span>
+      </h1>
+      <div class="press" id="t-press">Press any key</div>
     </div>
-    <div class="t-right">
-      <ul class="rules">
-        <li><span class="k">GLINT</span><span><b>Parry when it flashes.</b> Red: it lands on the next beat. Gold: heavy — parry it anyway. A parry that catches nothing leaves you open for a moment. Read, don't mash.</span></li>
-        <li><span class="k">THE WALL</span><span><b>Parry the front of a barrage</b> and your blade answers everything after it, from any side, on its own.</span></li>
-        <li><span class="k">DEBT</span><span><b>Every parry is owed back.</b> Hold collect to gather, let go to cash in. Hold longer, hit harder — if nobody interrupts you.</span></li>
-        <li><span class="k">DODGE</span><span><b>Dash through a blow at the last moment</b> and the world slows for a beat. Attack inside it to cut back through them.</span></li>
-        <li><span class="k">MOVE</span><span><b>Slide under, run along walls, climb over.</b> Hold dash to sprint. Slide into a jump to go further. Come down hard and land like you meant it.</span></li>
-      </ul>
-    </div>
+    <nav class="menu main" aria-label="Main menu">
+      <button class="mi" id="m-continue" type="button" hidden disabled><span class="mi-n">00</span><span class="mi-k">Continue</span><span class="mi-s" id="m-continue-s">Night One</span></button>
+      <button class="mi" id="m-story" type="button" disabled><span class="mi-n">01</span><span class="mi-k">Night One</span><span class="mi-s" id="m-story-s">Loading…</span></button>
+      <button class="mi" id="m-arcade" type="button" disabled><span class="mi-n">02</span><span class="mi-k">Arcade</span><span class="mi-s" id="m-arcade-s">Endless waves on one rooftop</span></button>
+      <button class="mi" id="m-playground" type="button" disabled><span class="mi-n">03</span><span class="mi-k">Playground</span><span class="mi-s">Every move, a place to try it</span></button>
+      <button class="mi" id="m-coop" type="button" disabled><span class="mi-n">04</span><span class="mi-k">Co-op</span><span class="mi-s">Two computers, one room name (F2 any time)</span></button>
+      <button class="mi" id="m-howto" type="button" disabled><span class="mi-n">05</span><span class="mi-k">How it plays</span><span class="mi-s">The glint, the Wall, Weight, the dodge</span></button>
+      <button class="mi" id="m-settings" type="button" disabled><span class="mi-n">06</span><span class="mi-k">Settings</span><span class="mi-s">Camera, effects, HUD, sound, Arcade, co-op</span></button>
+      <button class="mi" id="m-controls" type="button" disabled><span class="mi-n">07</span><span class="mi-k">Controls</span><span class="mi-s">Remap every key and button</span></button>
+    </nav>
+    <div id="boot-err" hidden></div>
+  </div>
+  <div class="t-foot"><span>Headphones on</span><span><kbd>↑</kbd> <kbd>↓</kbd> choose · <kbd>Enter</kbd> select</span></div>
+</section>
+
+<section id="howto" class="overlay" hidden aria-labelledby="h-h">
+  <div class="panel">
+    <div class="eyebrow" id="h-h">How it plays</div>
+    <ul class="rules">
+      <li><span class="k">GLINT</span><span><b>Parry when it flashes.</b> Red: it lands on the next beat. Gold: heavy — parry it anyway. A parry that catches nothing leaves you open for a moment. Read, don't mash.</span></li>
+      <li><span class="k">GUARD</span><span><b>They block what they see coming.</b> Mash into a guard and you're thrown off and countered. Parry them to open them up, or come at their side.</span></li>
+      <li><span class="k">THE WALL</span><span><b>Parry the front of a barrage</b> and your blade answers everything after it, from any side, on its own.</span></li>
+      <li><span class="k">WEIGHT</span><span><b>Every parry is owed back.</b> Hold collect to gather a Counter, let go to cash it in. Or hold Q: heal, revive, shield, lance, launch, surge.</span></li>
+      <li><span class="k">DODGE</span><span><b>Dash through a blow at the last moment</b> and the world slows for a beat. Attack inside it to cut back through them.</span></li>
+      <li><span class="k">MOVE</span><span><b>Slide under, run along walls, climb over, grapple.</b> Hook high on a wall and you're pulled over the top. Come down hard and land like you meant it.</span></li>
+    </ul>
+    <nav class="menu small" aria-label="Back"><button class="mi" id="h-back" type="button"><span class="mi-k">Back</span></button></nav>
   </div>
 </section>
 
@@ -205,19 +256,38 @@
       </div>
     </div>
     <div id="pane-settings" role="tabpanel" hidden>
+      <div class="opt-scroll">
+      <h4 class="sgrp">Look and camera</h4>
       <div class="set"><label for="s-sens">Look sensitivity</label><div class="ctl"><input type="range" id="s-sens" min="0.3" max="2.5" step="0.05"><output id="o-sens"></output></div></div>
       <div class="set"><label for="s-inv">Invert vertical look</label><div class="ctl"><input type="checkbox" id="s-inv"></div></div>
-      <div class="set"><label for="s-vol">Volume</label><div class="ctl"><input type="range" id="s-vol" min="0" max="1" step="0.05"><output id="o-vol"></output></div></div>
-      <div class="set"><label for="s-rain">Rain and wind</label><div class="ctl"><input type="range" id="s-rain" min="0" max="1" step="0.05"><output id="o-rain"></output></div><p class="d">The storm's constant hiss. All the way down turns it off.</p></div>
-      <div class="set"><label for="s-pvol">Partner's sounds (co-op)</label><div class="ctl"><input type="range" id="s-pvol" min="0" max="1" step="0.05"><output id="o-pvol"></output></div><p class="d">How loud your partner's moves are on your machine. Sitting side by side you hear their laptop too.</p></div>
-      <div class="set"><label for="s-ff">Friendly fire (co-op)</label><div class="ctl"><input type="checkbox" id="s-ff"></div><p class="d">Your basic attacks can hit your partner (at half damage). They can parry you, but it's worth no Weight.</p></div>
-      <div class="set"><label for="s-dmg">Damage numbers</label><div class="ctl"><input type="checkbox" id="s-dmg"></div><p class="d">Every hit's damage over the enemy. Quick hits on one enemy add up.</p></div>
       <div class="set"><label for="s-fov">Field of view</label><div class="ctl"><input type="range" id="s-fov" min="45" max="90" step="1"><output id="o-fov"></output></div></div>
       <div class="set"><label for="s-camd">Camera distance</label><div class="ctl"><input type="range" id="s-camd" min="0.7" max="1.6" step="0.05"><output id="o-camd"></output></div></div>
       <div class="set"><label for="s-soft">Soft lock</label><div class="ctl"><input type="checkbox" id="s-soft"></div><p class="d">Cuts turn toward the enemy you're pushing at. Off: they go exactly where you face. The hard lock (middle mouse) works either way.</p></div>
       <div class="set"><label for="s-cine">Cinematic cameras</label><div class="ctl"><input type="checkbox" id="s-cine"></div><p class="d">The composed shots in Counters. Off: the camera stays behind you.</p></div>
-      <div class="set"><label for="s-shake">Screen shake</label><div class="ctl"><input type="range" id="s-shake" min="0" max="1" step="0.05"><output id="o-shake"></output></div></div>
+      <div class="set"><label for="s-shake">Screen shake</label><div class="ctl"><input type="range" id="s-shake" min="0" max="1.5" step="0.05"><output id="o-shake"></output></div></div>
+      <h4 class="sgrp">Effects</h4>
+      <div class="set"><label for="s-flash">Flashes</label><div class="ctl"><input type="range" id="s-flash" min="0" max="1.5" step="0.05"><output id="o-flash"></output></div><p class="d">Full-screen flashes (lightning, big hits). Turn down if they're uncomfortable.</p></div>
+      <div class="set"><label for="s-ink">Ink impact frames</label><div class="ctl"><input type="checkbox" id="s-ink"></div><p class="d">The black-and-white frames on the heaviest moments.</p></div>
+      <div class="set"><label for="s-motion">Zoom blur and colour split</label><div class="ctl"><input type="range" id="s-motion" min="0" max="1.5" step="0.05"><output id="o-motion"></output></div></div>
+      <div class="set"><label for="s-stop">Hit-stop</label><div class="ctl"><input type="range" id="s-stop" min="0" max="1.5" step="0.05"><output id="o-stop"></output></div><p class="d">How long everything holds on a hit.</p></div>
+      <h4 class="sgrp">HUD</h4>
+      <div class="set"><label for="s-hud">HUD size</label><div class="ctl"><input type="range" id="s-hud" min="0.75" max="1.4" step="0.05"><output id="o-hud"></output></div></div>
+      <div class="set"><label for="s-dmg">Damage numbers</label><div class="ctl"><input type="checkbox" id="s-dmg"></div></div>
+      <div class="set"><label for="s-dmgs">Damage number size</label><div class="ctl"><input type="range" id="s-dmgs" min="0.6" max="2" step="0.05"><output id="o-dmgs"></output></div></div>
+      <div class="set"><label for="s-pnum">Damage you take</label><div class="ctl"><input type="checkbox" id="s-pnum"></div><p class="d">A red number over your hero when you're hit.</p></div>
+      <div class="set"><label for="s-hints">Control hints</label><div class="ctl"><input type="checkbox" id="s-hints"></div><p class="d">The key reminders along the bottom.</p></div>
+      <h4 class="sgrp">Sound</h4>
+      <div class="set"><label for="s-vol">Volume</label><div class="ctl"><input type="range" id="s-vol" min="0" max="1" step="0.05"><output id="o-vol"></output></div></div>
+      <div class="set"><label for="s-rain">Rain and wind</label><div class="ctl"><input type="range" id="s-rain" min="0" max="1" step="0.05"><output id="o-rain"></output></div><p class="d">The storm's constant hiss. All the way down turns it off.</p></div>
+      <h4 class="sgrp">Arcade</h4>
+      <div class="set"><label for="s-astart">Start at wave</label><div class="ctl"><input type="range" id="s-astart" min="1" max="60" step="1"><output id="o-astart"></output></div><p class="d">Where a new run begins. Every fifth wave is a boss.</p></div>
+      <div class="set"><label for="s-acount">Enemies</label><div class="ctl"><input type="range" id="s-acount" min="0" max="2" step="1"><output id="o-acount"></output></div></div>
+      <div class="set"><label for="s-haz">Hazards</label><div class="ctl"><input type="range" id="s-haz" min="0" max="3" step="1"><output id="o-haz"></output></div><p class="d">Lightning, debris, wind, artillery, collapses, the sniper. In co-op the host's setting counts.</p></div>
       <div class="set"><label for="s-one">One cut</label><div class="ctl"><input type="checkbox" id="s-one"></div><p class="d">Any blow that lands kills you. Parries, the Wall and the dodge work exactly the same.</p></div>
+      <h4 class="sgrp">Co-op</h4>
+      <div class="set"><label for="s-ff">Friendly fire</label><div class="ctl"><input type="checkbox" id="s-ff"></div><p class="d">Your basic attacks can hit your partner (at half damage). The host's setting counts. Also in the co-op panel (F2).</p></div>
+      <div class="set"><label for="s-pvol">Partner's sounds</label><div class="ctl"><input type="range" id="s-pvol" min="0" max="1" step="0.05"><output id="o-pvol"></output></div><p class="d">How loud your partner's moves are on your machine. Sitting side by side you hear their laptop too.</p></div>
+      </div>
     </div>
   </div>
 </section>
@@ -237,7 +307,7 @@
   import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
   Object.assign(window, { THREE, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass });
-  const files = ['util', 'audio', 'music', 'input', 'time', 'render', 'fx', 'rig', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'deflect', 'enemies', 'hazards', 'hud', 'menu', 'game', 'counters', 'arcade', 'net', 'main'];
+  const files = ['util', 'audio', 'music', 'input', 'time', 'render', 'fx', 'rig', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'deflect', 'enemies', 'hazards', 'hud', 'menu', 'game', 'counters', 'arcade', 'net', 'abilities', 'main'];
   const load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = `js/${f}.js`; s.onload = res; s.onerror = () => rej(new Error('failed to load ' + f)); document.body.appendChild(s); });
   try { for (const f of files) await load(f); }
   catch (e) { const el = document.getElementById('boot-err'); el.hidden = false; el.textContent = e.message; }

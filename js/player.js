@@ -36,8 +36,11 @@ const ATTACKS = {
 // the launchers: held mid-combo, a quick rising cut; the charge's second level, a heavy one. Either
 // leaves a window to leap after whoever went up (GDD 3.2).
 ATTACKS.riseCut = { clip: 'riseCut', active: [0.08, 0.17], range: 2.7, half: 70, dmg: 14, lunge: 3, cancel: 0.3, power: 1.4, launch: 15, stop: 0.07, cut: 1, follow: true };
-ATTACKS.launcher = { clip: 'riseCut', active: [0.08, 0.18], range: 3.1, half: 85, dmg: 30, lunge: 5, cancel: 0.34, power: 2, launch: 16.5, stop: 0.09, cut: 1, follow: true, heavy: true };
-const GROUND_STRING = ['s1', 's2', 's3', 's4', 's5'], AIR_STRING = ['air', 'air2', 'plummet'];
+// What gets through an enemy's guard (GDD 8): from above (the plummet), from below (the slide cut), and the
+// charge's heavy launcher. Every other basic cut is blocked by an enemy that's facing you and not busy.
+ATTACKS.plummet.guardBreak = true; ATTACKS.slideCut.guardBreak = true;
+ATTACKS.launcher = { guardBreak: true, clip: 'riseCut', active: [0.08, 0.18], range: 3.1, half: 85, dmg: 30, lunge: 5, cancel: 0.34, power: 2, launch: 16.5, stop: 0.09, cut: 1, follow: true, heavy: true };
+const GROUND_STRING = ['s1', 's2', 's3', 's4', 's5'], AIR_STRING = ['air', 'air2', 'plummet']; // the air string alternates air/air2 for as long as you keep cutting; the plummet is C
 
 const Player = {
   x: 0, y: 0, z: 8, vx: 0, vy: 0, vz: 0, yaw: Math.PI, r: 0.35, h: 1.8,
@@ -128,11 +131,12 @@ const Player = {
   // ═══ simulation half ═══════════════════════════════════════════════════════
   update(dt) {
     this.time += dt; this.stateT += dt;
-    for (const k of ['iframes', 'dashIframes', 'dodgeWin', 'dashCD', 'coyote', 'hyperarmor', 'slideCD', 'wallCD']) this[k] = Math.max(0, this[k] - dt);
+    for (const k of ['iframes', 'dashIframes', 'dodgeWin', 'dashCD', 'coyote', 'hyperarmor', 'slideCD', 'wallCD', 'shieldT']) this[k] = Math.max(0, (this[k] || 0) - dt);
     this.bladeFlash = Math.max(0, this.bladeFlash - dt * 3);
     this.guardShake = Math.max(0, this.guardShake - dt * 4);
     if (this.state === 'dead') { this.physics(dt, [0, 0]); this.animate(dt); return; }
     if (this.state === 'release') { this.animate(dt); return; }
+    Abilities.update(dt); // the radial (abilities.js): while it's open, the attack button uses the ability instead
     const st = Input.stick();
     const mv = this.worldMove(st);
     const canAct = this.state === 'free';
@@ -146,7 +150,8 @@ const Player = {
     }
     this.followT = Math.max(0, (this.followT || 0) - dt); this.juggleT = Math.max(0, (this.juggleT || 0) - dt);
     if (this.beamFollow) { this.beamFollow.t -= dt; if (this.beamFollow.t <= 0) this.beamFollow = null; }
-    if (this.juggleT > 0 && !this.onGround && ['free', 'attack'].includes(this.state) && Input.peek('slide', 0.12)) { Input.take('slide'); this.startDragSlam(); } // in a juggle, C drags them down with you
+    if (this.onGround) this.airCuts = 0;
+    if ((this.juggleT > 0 || (this.state === 'attack' && this.attack && AIR_STRING.includes(this.attack.key))) && !this.onGround && ['free', 'attack'].includes(this.state) && Input.peek('slide', 0.12)) { Input.take('slide'); this.startDragSlam(); } // in a juggle or an air string, C drags them down with you (or slams alone)
     this.moveInput(dt, mv, canAct); // dash, sprint and rush, slide and dive, grapple, walk (movement.js)
     // a read dodge leaves a beat to cut back in
     if (this.dodgeRewardT > 0 && Input.peek('attack', 0.16) && ['free', 'dash', 'slide', 'attack'].includes(this.state)) {
@@ -154,12 +159,14 @@ const Player = {
       if (t && Math.hypot(t.x - this.x, t.z - this.z) < 11) { Input.take('attack'); this.startRiposte(t); }
     }
     if (this.state === 'dash') this.lastDashAt = this.time;
-    if (Input.take('attack', 0.16)) {
+    if (!Abilities.open && Input.take('attack', 0.16)) {
       this.attackDownAt = this.time;
       const atCancel = this.state === 'attack' && this.attack && this.attack.t >= this.attack.def.cancel;
       const ft = this.followTarget, bf = this.beamFollow;
       const fin = ['free', 'attack', 'dash'].includes(this.state) && this.onGround ? this.finishTarget() : null;
+      const lunge = !fin && ['free', 'attack', 'dash', 'wallrun'].includes(this.state) ? this.airLungeTarget() : null;
       if (fin) this.startFinisher(fin); // an opened enemy in reach: the finisher (GDD 3.5)
+      else if (lunge) this.startAirLunge(lunge); // up at something in the air: close the gap (GDD 3.4)
       else if (bf && bf.e.alive && ['free', 'attack', 'iai'].includes(this.state)) this.startBlink(bf.e); // the beam found them: behind them before they know
       else if (this.followT > 0 && ft && ft.alive && !ft.onGround && ['free', 'attack'].includes(this.state)) this.startFollow(ft); // after whoever went up
       else if (this.state === 'slide') this.startAttack('slideCut', mv);
@@ -171,7 +178,7 @@ const Player = {
         if (next) this.startAttack(next, mv);
       } else if (this.state === 'attack') this.comboQueued = true;
     }
-    this.attackHeld = Input.held('attack');
+    this.attackHeld = Input.held('attack') && !Abilities.open;
 
     switch (this.state) {
       case 'follow': this.stateFollow(dt); break;
@@ -190,14 +197,16 @@ const Player = {
       case 'mantle': this.stateMantle(dt); break;
       case 'heroLand': this.stateHeroLand(dt, mv); break;
       case 'hurt': this.physics(dt, [0, 0], 18); if (this.stateT > 0.32) this.state = 'free'; break;
+      case 'deflected': this.physics(dt, [0, 0], 16); if (this.stateT > 0.45) this.state = 'free'; break;
       case 'strain': this.stateStrain(dt); break;
       case 'iaiCharge': this.stateIaiCharge(dt); break;
       case 'iai': this.stateIai(dt); break;
       case 'gather': this.stateGather(dt); break;
     }
     this.moveAfter(dt);
+    if (this.state !== 'grapple') Sound.grappleReel(0); // the winch never outlives the rope
+    this.updateLedgePop(dt);
     this.updateBeams(dt);
-    this.updateMend(dt);
     if (this.over > 0) this.over = Math.max(0, this.over - 1.5 * dt); // overflow fades, slowly
     // holding: from the start of a string, the charge; held on a later cut of the string, a quick launcher (GDD 3.1)
     if (this.attackHeld && this.onGround && this.attackDownAt >= 0) {
@@ -241,7 +250,7 @@ const Player = {
   updateLock(dt) {
     this.lockCD = Math.max(0, this.lockCD - dt);
     if (Input.take('lock', 0.1)) {
-      if (this.hardLock) { this.hardLock = null; Sound.ui(); }
+      if (this.hardLock) { this.hardLock = null; Sound.lockOn(false); }
       else {
         const f = Cam.forward(_v1); let best = null, bs = 1e8;
         for (const e of Enemies.list) {
@@ -249,7 +258,7 @@ const Player = {
           const dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz); if (d > 30) continue;
           const s = (1 - (dx * f.x + dz * f.z) / (d || 1)) * 12 + d * 0.25; if (s < bs) { bs = s; best = e; }
         }
-        if (best) { this.hardLock = best; this.target = best; this.lockFlick = 0; Sound.ui(); } else HUD.notes.push({ text: 'NOTHING TO LOCK ON TO', t: 0, color: '#aaa' });
+        if (best) { this.hardLock = best; this.target = best; this.lockFlick = 0; Sound.lockOn(true); } else HUD.notes.push({ text: 'NOTHING TO LOCK ON TO', t: 0, color: '#aaa' });
       }
     }
     const L = this.hardLock;
@@ -270,7 +279,7 @@ const Player = {
       if (side <= 0.3 || d > 30) continue;
       const s = side + d * 0.3; if (s < bs) { bs = s; best = e; }
     }
-    if (best) { this.hardLock = best; this.target = best; Sound.ui(); }
+    if (best) { this.hardLock = best; this.target = best; Sound.lockSwitch(); }
   },
 
   // Movement (physics, jumps, vault, climb, wall-run, dash, rush, slide, grapple,
@@ -280,6 +289,7 @@ const Player = {
   // the next cut of whichever string you're in (ground or air); null after a finisher
   nextStringKey() {
     const S = this.onGround ? GROUND_STRING : AIR_STRING, at = this.state === 'attack' && this.attack ? this.attack.key : null, i = S.indexOf(at);
+    if (!this.onGround) return at === 'air' ? 'air2' : 'air'; // in the air it never ends by itself
     if (i < 0) return S[0];
     return i + 1 < S.length ? S[i + 1] : null;
   },
@@ -322,7 +332,7 @@ const Player = {
       at.swung = true;
       if (this.onGround) { this.vx = Math.sin(this.yaw) * at.lungeV; this.vz = Math.cos(this.yaw) * at.lungeV; }
       Sound.cut(def.cut, def.power); this.squash(def.finisher ? 0.86 : 0.93);
-      if (!this.onGround && AIR_STRING.includes(at.key)) this.vy = Math.max(this.vy, 3.2); // each air cut lifts you a little: the string can finish up there
+      if (!this.onGround && AIR_STRING.includes(at.key)) { this.airCuts = (this.airCuts || 0) + 1; this.vy = Math.max(this.vy, 3.2 * Math.pow(0.82, Math.max(0, this.airCuts - 5))); } // each air cut lifts you a little, less and less after five: you come down on your own time
     }
     if (def.hop && !at.hopped && at.t >= def.hop) { at.hopped = true; this.vy = 5.5; this.onGround = false; }
     if (def.slam && at.hopped && at.t >= def.slam - 0.07 && !this.onGround) this.vy = Math.min(this.vy, -20); // driven down
@@ -353,7 +363,9 @@ const Player = {
       if (!e.alive || at.hits.has(e) || e.state === 'spawn') continue;
       if (this.inSector(e, def.range, def.half)) {
         at.hits.add(e);
+        if (!def.guardBreak && e.guards(this)) { this.onBlocked(e, def, at); continue; } // met the guard (GDD 8)
         const airborne = !e.onGround && !this.onGround;
+        if (e.cfg.fly && !this.onGround && !e.groundedT) { e.takeHit({ dmg: def.dmg, dir: [e.x - this.x, e.z - this.z], power: def.power, kind: 'grounded' }); this.onHitEnemy(e, def.power, def, at); this.vy = Math.max(this.vy, 2); continue; } // cut out of the sky
         e.takeHit({ dmg: def.dmg, dir: [e.x - this.x, e.z - this.z], power: def.power, kind: 'slash', launch: def.launch });
         if (airborne && e.alive) { e.vy = Math.max(e.vy, 3.5); e.vx *= 0.3; e.vz *= 0.3; this.vy = Math.max(this.vy, 1.5); this.juggleT = 1.2; } // a juggle: both of you stay up
         if (def.follow && e.alive && !this.followT) { this.followTarget = e; this.followT = 0.7; e.vx *= 0.2; e.vz *= 0.2; FX.text(e.x, e.y + 2.4, e.z, `${Input.label('attack')} · FOLLOW`, { size: 13, color: '#e8e0d8', life: 0.6, pop: 1.1 }); }
@@ -367,6 +379,33 @@ const Player = {
       FX.clash(Partner.x, Partner.y + 1.2, Partner.z, 0.8, '#ff8fb0'); Time.freeze(0.03);
     }
     Threats.cutInSector(this, def.range, def.half);
+  },
+  // A cut that met a guard: steel on steel, a jolt back up your arms, and it ends the cut's lunge. The enemy
+  // counts them: a third in quick succession and you're thrown off and countered (enemies.js).
+  onBlocked(e, def, at) {
+    const c = e.center, fx = Math.sin(e.yaw), fz = Math.cos(e.yaw), hx = c[0] + fx * 0.45 * e.scale, hy = c[1] + 0.2, hz = c[2] + fz * 0.45 * e.scale;
+    FX.burst(hx, hy, hz, 14, { dir: [-fx, 0.3, -fz], spread: 1.1, speed: [3, 9], colors: ['#ffffff', '#bfe0ff', '#7fa8d8'], life: [0.06, 0.2] });
+    FX.star(hx, hy, hz, 0.7, { color: '#dff0ff', life: 0.08 });
+    FX.slashLine(hx - fz * 0.5, hy + 0.35, hz + fx * 0.5, hx + fz * 0.5, hy - 0.35, hz - fx * 0.5, { color: '#bfe0ff', width: 0.035, life: 0.12 }); // their blade, where it caught yours
+    Sound.enemyBlock({ pan: e.pan, n: (e.blockN || 0) });
+    Time.freeze(0.035); Cam.kickDir(-Math.sin(this.yaw), 0, -Math.cos(this.yaw), 0.25);
+    if (at) at.lungeV = 0; this.vx *= 0.3; this.vz *= 0.3;
+    if (!e.blockTipped) { e.blockTipped = true; FX.text(c[0], c[1] + 1.3, c[2], 'GUARDED', { size: 13, color: '#bfe0ff', life: 0.6, pop: 1.2 }); }
+    Prompt.show('Guarded. They block what they see coming.', { sub: 'PARRY THEM TO OPEN THEM UP · OR CUT FROM THE SIDE', dur: 4, key: 'guard' });
+    if (e.remote) Net.send('ev', { t: 'blk', id: e.netId }); else e.blocked(Player);
+  },
+  // Mashed into a guard: thrown off. You're never locked out of the parry, and their counter is coming.
+  deflected(fx, fz) {
+    if (this.state === 'dead' || this.state === 'release') return;
+    if (this.state === 'gather') this.breakGather();
+    this.state = 'deflected'; this.stateT = 0; this.attack = null; this.comboQueued = false; this.stopSprint();
+    const dx = this.x - fx, dz = this.z - fz, L = Math.hypot(dx, dz) || 1;
+    this.vx = dx / L * 3.5; this.vz = dz / L * 3.5; this.faceTo(fx, fz);
+    this.anim.play(A.hurt, 1.6);
+    FX.text(this.x, this.y + 2.3, this.z, 'DEFLECTED', { size: 17, color: '#bfe0ff', life: 0.8, pop: 1.5 });
+    FX.burst(this.J.haR.x, this.J.haR.y, this.J.haR.z, 18, { speed: [3, 10], colors: ['#ffffff', '#bfe0ff'], life: [0.08, 0.25] });
+    Sound.deflected(); Cam.addTrauma(0.3); Cam.kickDir(dx / L, 0.2, dz / L, 0.6);
+    Prompt.show('Deflected. Mashing into a guard gets you thrown off.', { sub: 'THEIR COUNTER IS COMING · PARRY IT', dur: 3.5, key: 'deflected' });
   },
   // Every hit reads along the blade's real motion: the cut mark, the spray and the camera's kick all
   // follow the direction the tip was travelling, so each cut of the string lands differently.
@@ -479,6 +518,27 @@ const Player = {
   },
   // ── the charged loop: follow a launch, slam them down, the beam and the blink ──
   // After a launcher lands: a press takes you up after them, fast, and the first air cut comes with you.
+  // The air lunge (the user: "we also need better air combat, that stupid floating mage is horror to fight"):
+  // attack at an enemy that's above you (a flyer, or one you launched) and you cross to it in a blink, a
+  // rising crescent behind you, and the first air cut comes with you. A cut from the air knocks a flyer down.
+  airLungeTarget() {
+    const cands = [this.hardLock, this.target, ...Enemies.list];
+    for (const e of cands) {
+      if (!e || !e.alive || e.state === 'spawn') continue;
+      const up = e.y - this.y, d = Math.hypot(e.x - this.x, e.z - this.z);
+      if (!(e.cfg.fly || !e.onGround) || up < 1.3 || d > (e.cfg.fly ? 14 : 8) || up > 9) continue; // a flyer keeps its distance, so the reach to it is longer
+      if (e !== this.hardLock && e !== this.target && d > 2) { const f = [Math.sin(this.yaw), Math.cos(this.yaw)]; if (((e.x - this.x) * f[0] + (e.z - this.z) * f[1]) / d < 0.3) continue; }
+      return e;
+    }
+    return null;
+  },
+  startAirLunge(e) {
+    this.startFollow(e);
+    const c = e.center;
+    FX.slashLine(this.x, this.y + 0.3, this.z, c[0], c[1], c[2], { color: '#cfe8ff', width: 0.06, life: 0.3 });
+    FX.ring(this.x, this.y + 0.05, this.z, 0.2, 1.8, { color: '#cfe8ff', life: 0.3, thick: 0.08, ground: true });
+    Sound.airLunge();
+  },
   startFollow(e) {
     this.followT = 0; this.state = 'follow'; this.stateT = 0; this.attack = null;
     this.fol = { e, from: [this.x, this.y, this.z] };
@@ -575,7 +635,7 @@ const Player = {
     this.state = 'finisher'; this.stateT = 0; this.attack = null; this.stopSprint();
     let dx = this.x - e.x, dz = this.z - e.z; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
     this.fin = { e, from: [this.x, this.z], to: [e.x + dx * 1.25 * e.scale, e.z + dz * 1.25 * e.scale], beat: 0 };
-    this.faceTo(e.x, e.z); Sound.dashTear(); FX.ghost(this, '#fff3c8', 0.45, 0.3);
+    this.faceTo(e.x, e.z); Sound.finisherBeat(0); FX.ghost(this, '#fff3c8', 0.45, 0.3);
     FX.text(e.x, e.y + e.h + 0.6, e.z, 'FINISH', { size: 15, color: COL.gold, life: 0.6, pop: 1.3 });
   },
   stateFinisher(dt) {
@@ -592,9 +652,9 @@ const Player = {
       const c = e.center, dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), s = last ? 1.9 : 1.3, up = i === 1 ? 1 : -1;
       FX.slashLine(c[0] - dz * s, c[1] - up * 0.7, c[2] + dx * s, c[0] + dz * s, c[1] + up * 0.7, c[2] - dx * s, { color: '#fff', width: last ? 0.1 : 0.06, life: last ? 0.45 : 0.22 });
       FX.burst(c[0], c[1], c[2], last ? 30 : 12, { speed: [3, last ? 14 : 8], colors: ['#fff', COL.gold, e.cfg.rim], life: [0.1, 0.4] });
-      Sound.cut(i === 2 ? 4 : i, last ? 2.2 : 1.3); Cam.kickDir(dx, 0, dz, last ? 0.9 : 0.4); Cam.addTrauma(last ? 0.5 : 0.18);
+      if (last) Sound.finisherKill(); else Sound.finisherBeat(i); Cam.kickDir(dx, 0, dz, last ? 0.9 : 0.4); Cam.addTrauma(last ? 0.5 : 0.18);
       Time.freeze(last ? 0.12 : 0.05);
-      if (last) { FX.impactFrame(c[0], c[1], c[2], { dur: 0.14, mode: 'parry', color: COL.gold }); FX.zoomBlur(c[0], c[1], c[2], 0.6); Sound.delayedCut(1); }
+      if (last) { FX.impactFrame(c[0], c[1], c[2], { dur: 0.14, mode: 'parry', color: COL.gold }); FX.zoomBlur(c[0], c[1], c[2], 0.6); for (let k = 0; k < 3; k++) FX.slashLine(c[0] + rand(-1, 1), c[1] + rand(-1, 1), c[2] + rand(-1, 1), c[0] + rand(-1, 1), c[1] + rand(-1, 1), c[2] + rand(-1, 1), { color: COL.gold, width: 0.04, life: 0.5 }); } // the kill: gold scratches hang where the cuts went
       if (want > 0) e.takeHit({ dmg: want / mult, dir: [dx, dz], power: last ? 3 : 0.4, kind: 'finisher', launch: last ? 6 : 0 });
       if (last && !boss) FX.text(c[0], c[1] + 1.6, c[2], 'FINISHED', { size: 26, color: COL.gold, life: 1.2, pop: 2 });
     }
@@ -763,6 +823,7 @@ const Player = {
     let dmg = Settings.get('oneHit') && !s.friendly ? this.hp + this.over : s.dmg;
     if (this.over > 0) { const a = Math.min(this.over, dmg); this.over -= a; dmg -= a; FX.burst(this.x, this.y + 1.2, this.z, 10, { speed: [2, 6], colors: [COL.gold, '#fff'], life: [0.1, 0.3] }); } // the overflow takes it first
     this.hp -= dmg;
+    if (Settings.get('playerNumbers') && s.dmg > 0) FX.text(this.x, this.y + 2.1, this.z, `-${Math.round(s.dmg)}`, { size: 22 + 4 * Math.log10(s.dmg), color: '#ff4058', life: 1, vy: 110, num: true }); // what that cost you
     if (!s.friendly) Combat.breakStreak();
     if (this.hyperarmor > 0) { FX.glow(this.x, this.y + 1, this.z, 0.8, COL.red, 0.2); if (this.hp <= 0) this.die(); return; }
     this.iframes = 0.35;

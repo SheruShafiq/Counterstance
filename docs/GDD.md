@@ -200,6 +200,12 @@ The NieR dash: short, fast, in any direction, one in the air, cancelling ordinar
 - **Range:** about 21–25 m, tuned in play.
 - **Recharge:** one charge, reset by touching any surface. SETTLED
 - **Targets:** an enemy pulls you to them (a heavy enemy pulls *you*), and you can grapple to your partner.
+  - **Pass 2** (2026-09-26; the user: the physics "feel nice" but the sound, effects, camera and utility were "nowhere near Pathfinder"; RESEARCH.md):
+    - **Speed:** the hook is faster (170 m/s) and the pull harder (56), and you steer the swing harder.
+    - **Ledges:** hook a wall within 3.5 m of its top and the bite takes the lip. You're hauled up and popped over onto the roof (checked on 4, 5 and 7 m walls).
+    - **Sound:** a pneumatic launch with the cable paying out; a bite with a twang of tension; a winch that winds up with your speed while you ride it; a snap and a rush when it lets go; a dry double clack when it can't reach.
+    - **Effects:** the cable has a wave running down it in flight and trembles taut under load, and the hook bites stone in dust and chips. At speed there are afterimages and tearing air, and a ring and lines where it lets go.
+    - **Camera:** it pulls back and widens with the speed, punches in on the bite, and kicks out on the release.
   - **As built** (2026-09-26): the crosshair tints for actors (pink for your partner, amber for heavy, red for light).
     - A light enemy is yanked to 1.6 m in front of you and lands helpless.
     - A brute, a boss or a caster pulls you to its feet, and a cut on arrival is the dash-slash.
@@ -288,6 +294,10 @@ After an attack lands, pressing the right input at exactly the right moment chai
 The charged attack *is* the heavy attack (pillar 10), and every face button and bumper is already taken. Revisit only if a spare input turns up.
 
 ### 3.4 Air combat · SETTLED
+- **As built** (2026-09-26; the user: "we also need better air combat, that stupid floating mage is horror to fight", and "I don't like how abruptly the air combos end by themselves into a slam"):
+  - **The air string never ends by itself:** air and air2 alternate for as long as you cut. Each cut lifts you a little, less after the fifth, so you come down on your own time. The plummet (the slam) is C.
+  - **The air lunge:** attack at an enemy above you (a flyer, or one you launched) and you blink to it with the first air cut. It reaches 8 m, or 14 m for a flyer, which keeps its distance.
+  - **Flyers come down:** a cut from the air, the grapple, or Launch knocks a caster onto the roof, stunned, for about 3 s before it rises again (DOWNED).
 - Launch, follow up, keep it going. Once the basic air string ends, **abilities** extend it, so you stay up until the ability gauge runs dry.
 - **Later:** a mechanic that gives near-infinite abilities for a short time, for extended air play.
 
@@ -466,6 +476,18 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
   The power comes from duration and scale, not one peak.
 
 ### 6.3 Abilities · SETTLED in shape, list OPEN
+- **As built** (2026-09-26, `js/abilities.js`):
+  - **Hold Q** (LB) for a real-time radial: no slow motion, and you can still move and parry.
+  - The **wheel** (d-pad up/down) picks the ability; a **sideways mouse move** (d-pad left/right) picks the target. Anyone in reach can be a target, including an enemy you heal by mistake.
+  - **F** or a click (X) uses it; **holding pours in more Weight**, one every 0.15 s, and the effect grows with no ceiling.
+  - A parry or a hit while pouring wastes it (pillar 1).
+  - **Heal** (1+): 8 HP a Weight, from 25 m; past full it's gold overflow.
+  - **Revive** (12): a downed partner, from 40 m.
+  - **Shield** (3): a flash to your partner's side, between them and the nearest threat, able to cover them.
+  - **Lance** (3+): a spear of light through a line, 25 + 18 a Weight.
+  - **Launch** (2+): yourself (higher with more), an enemy (a juggle, with the follow open), or a flyer (knocked down).
+  - **Surge** (10): 12 s of double Weight from parries.
+  - Standing beside a downed partner still revives them. The old Q mend is gone; Heal replaces it.
 - A gauge per player, filled by parries and landed hits (parries at about 2:1). Abilities differ per hero.
 - **Abilities scale with investment:** most let you put in as many parries as you like, and the effect grows with it.
 - **Any ability can target anyone:** yourself, your partner, or an enemy. Players are allowed to make mistakes, like healing an enemy.
@@ -514,6 +536,10 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
 ---
 
 ## 8. Enemies
+- **The guard, as built** (2026-09-26): ronin, dancers, the duelist and brutes guard their front (±75°) against basic cuts while they aren't busy (idle, on the ground).
+  - A blocked cut sparks, ends your lunge, and wears their posture a little, but a guard alone never opens them.
+  - **Three blocked in 1.3 s: DEFLECTED.** You're shoved back, and they counter at once with a fast cut. You can parry it: you're never locked out.
+  - **Ways in:** parry them (a stagger lets a whole string land); hit from the side or behind (in co-op, whoever they aren't facing); cut them while they're attacking; or use a guard breaker: the charged launcher, the plummet from above, or the slide cut from below.
 
 - **Keep** ronin, gunner, brute, dancer and caster, with tweaks to come.
 - **New types, elites, and whether they're human or supernatural:** LORE / later.
@@ -576,6 +602,13 @@ The lore session is running in `LORE.md`: its constraints, the starting pitches,
 ---
 
 ## 14. Co-op
+- **After the second night's play** (2026-09-26; the user: "CO OP is phenomenal, all connection issues are resolved"):
+  - **Friendly fire:** off by default; the host decides.
+  - **IN STEP:** the window is now 0.9 s, and a pink ring on you says your partner just parried: "PARRY FOR IN STEP".
+  - **Cover:** now works by guarding, an open parry, a Wall or Shield within 4.5 m, and a pink arc under your partner says "COVERING".
+  - **The run ends when you're both down.**
+  - **Revive and heal from afar:** the abilities.
+  - **Hazards:** calmer (Settings → Hazards, default CALM, one at a time), and far easier to parry: 0.45 s early or 0.3 s late still counts.
 
 ### 14.A Arcade, rebuilt for co-op (2026-09-26) · `js/arcade.js`
 The user: "the arcade mode needs to be more extravagant, cuz that's kinda the only mode worth playing in CO OP."

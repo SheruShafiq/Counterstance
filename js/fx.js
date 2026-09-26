@@ -191,12 +191,13 @@ const FX = {
     if (i >= LightRig.flashI) { LightRig.flashPos.set(x, y, z); LightRig.flashColor.set(color); }
     LightRig.flashI = Math.max(LightRig.flashI, i);
   },
-  screenFlash(a, color = '#ffffff') { this.flash = Math.max(this.flash, a); this.flashColor = color; },
+  screenFlash(a, color = '#ffffff') { a *= Settings.get('flashes'); if (a <= 0) return; this.flash = Math.max(this.flash, a); this.flashColor = color; },
   impactFrame(x, y, z, { dur = 0.06, mode = 'parry', color = COL.cyan, ang = rand(-0.6, 0.6) } = {}) {
+    if (!Settings.get('inkFrames')) return;
     this.impact = { x, y, z, t: 0, dur, mode, color, seed: Math.random() * 100, ang };
   },
   // A zoom blur toward a point in the world: a beat of it on the biggest moments.
-  zoomBlur(x, y, z, a) { if (a > this.blur) { this.blur = Math.min(1, a); this.blurCenter = [x, y, z]; } },
+  zoomBlur(x, y, z, a) { a *= Settings.get('motionFx'); if (a > this.blur) { this.blur = Math.min(1, a); this.blurCenter = [x, y, z]; } },
   // Anime impact lines: thin bright strokes flung out from a point (optionally in a cone).
   impactLines(x, y, z, { n = 10, len = [0.8, 2], color = '#ffffff', life = 0.12, width = 0.025, dir = null, spread = Math.PI, r0 = 0.3, flat = false } = {}) {
     for (let i = 0; i < n; i++) {

@@ -89,7 +89,7 @@ const Threats = {
   emberFall(at = Player, n = 7) {
     const barrage = Combat.newBarrage(null, n, 'hazard');
     this.hazards.push({ k: 'embers', n, i: 0, t: 0, iv: 0.24, barrage, at, cx: at.x + at.vx * 0.4, cz: at.z + at.vz * 0.4 });
-    Sound.fireball({ pan: 0 });
+    Sound.emberFall();
   },
   collapse(at = Player, ghost = false, xz = null) { // ghost: drawn on the guest's machine; the slab itself comes as a mirrored shot
     const [x, z] = xz || World.clampInside(at.x + at.vx * 0.3, at.z + at.vz * 0.3, 2);
@@ -217,7 +217,7 @@ const Threats = {
 
   touchPlayer(p) {
     Combat.strike({
-      src: p.owner && p.owner !== Player ? p.owner : null, kind: 'projectile', proj: p, weight: p.weight, dmg: p.dmg,
+      src: p.owner && p.owner !== Player ? p.owner : null, kind: 'projectile', proj: p, weight: p.weight, dmg: p.dmg, hazard: !p.owner,
       x: p.x, y: p.y, z: p.z, fx: p.x - p.vx * 0.2, fy: p.y - p.vy * 0.2, fz: p.z - p.vz * 0.2, barrage: p.barrage, index: p.index,
       onParry: (info) => this.onProjParried(p, info),
       onHit: () => { if (p.explodes) this.explode(p.x, p.y, p.z, false, true); this.kill(p); FX.burst(p.x, p.y, p.z, 6, { speed: [1, 4], colors: [p.color], life: [0.1, 0.2] }); },
@@ -288,7 +288,7 @@ const Threats = {
     for (const e of Enemies.list) if (e.alive && Math.hypot(e.x - x, e.z - z) < Rr + 0.5 && Math.abs(e.y - y) < 2) e.takeHit({ dmg: friendly ? 50 : 22, dir: [e.x - x, e.z - z], power: 1.6, kind: 'blast', launch: 8 });
     const P = Player;
     if (!friendly && !noPlayer && Math.hypot(P.x - x, P.z - z) < Rr && Math.abs(P.y - y) < 2 && P.state !== 'dead') {
-      Combat.strike({ src: null, kind: 'blast', weight: 'medium', dmg: 14, x: lerp(P.x, x, 0.3), y: P.y + 1, z: lerp(P.z, z, 0.3), fx: x, fy: y, fz: z,
+      Combat.strike({ src: null, kind: 'blast', weight: 'medium', dmg: 14, hazard: true, x: lerp(P.x, x, 0.3), y: P.y + 1, z: lerp(P.z, z, 0.3), fx: x, fy: y, fz: z,
         onParry: () => FX.slashLine(P.x - 1.6, P.y + 1, P.z, P.x + 1.6, P.y + 1, P.z, { color: '#fff', width: 0.08, life: 0.3 }) }); // the blast itself can be cut
     }
   },
@@ -315,9 +315,9 @@ const Threats = {
         if (!h.struck && h.t >= h.T) {
           h.struck = true;
           for (const e of Enemies.list) if (e.alive && Math.hypot(e.x - h.x, e.z - h.z) < 1.2) e.takeHit({ dmg: 35, dir: [0, 1], power: 1.6, kind: 'bolt' });
-          if (Net.host_ && Partner.here && Partner.state !== 'dead' && Math.hypot(Partner.x - h.x, Partner.z - h.z) < 1.15) Net.strikeRemote(null, { kind: 'bolt', weight: 'heavy', dmg: 24, x: Partner.x, y: Partner.y + 2, z: Partner.z, fx: h.x, fy: Partner.y + 20, fz: h.z }); // it found the partner: theirs to answer
+          if (Net.host_ && Partner.here && Partner.state !== 'dead' && Math.hypot(Partner.x - h.x, Partner.z - h.z) < 1.15) Net.strikeRemote(null, { kind: 'bolt', weight: 'heavy', dmg: 24, x: Partner.x, y: Partner.y + 2, z: Partner.z, fx: h.x, fy: Partner.y + 20, fz: h.z, hazard: true }); // it found the partner: theirs to answer
           if (Math.hypot(P.x - h.x, P.z - h.z) < 1.15 && P.y < h.y + 6 && P.state !== 'dead') {
-            Combat.strike({ src: null, kind: 'bolt', weight: 'heavy', dmg: 24, x: P.x, y: P.y + 2, z: P.z, fx: h.x, fy: P.y + 20, fz: h.z,
+            Combat.strike({ src: null, kind: 'bolt', weight: 'heavy', dmg: 24, x: P.x, y: P.y + 2, z: P.z, fx: h.x, fy: P.y + 20, fz: h.z, hazard: true,
               onParry: () => { // caught on the blade, thrown at the nearest enemy
                 const tip = P.J.tip;
                 h.bolt = makeBolt(h.x + rand(-4, 4), h.y + 40, h.z, tip.x, tip.y, tip.z);
@@ -374,7 +374,7 @@ const Threats = {
           const lead = 0.5, tx = A.x + A.vx * lead, ty = A.y + 1.2, tz = A.z + A.vz * lead, d = norm3(tx - h.sx, ty - h.sy, tz - h.sz), sp = 72;
           this.aiming = A; this.proj({ x: h.sx, y: h.sy, z: h.sz, vx: d[0] * sp, vy: d[1] * sp, vz: d[2] * sp, r: 0.12, kind: 'bullet', dmg: 16, weight: 'medium', life: 2.5, color: '#ffb070' }); this.aiming = null;
           FX.glow(h.sx, h.sy, h.sz, 3, '#ffd9a0', 0.12); FX.star(h.sx, h.sy, h.sz, 1.4, { color: '#fff', life: 0.1 });
-          Sound.gunshot({ pan: panOf(h.sx, h.sz) });
+          Sound.sniperShot({ pan: panOf(h.sx, h.sz) });
         }
         if (h.fired >= h.shots) h.done = true;
         break;

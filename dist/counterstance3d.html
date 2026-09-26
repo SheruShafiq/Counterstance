@@ -1,4 +1,4 @@
-<title>Counterstance 3D</title>
+<title>Counterstance</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Chivo+Mono:wght@400;600&family=Shippori+Mincho+B1:wght@600;800&display=swap">
@@ -86,6 +86,8 @@
   #bind-msg.warn { color: var(--gold); }
   .set { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px 20px; align-items: center; padding: 12px 0; border-top: 1px solid rgba(244, 239, 228, 0.08); }
   .set label { color: var(--paper); font-size: 13px; }
+  .sgrp { margin: 22px 0 2px; font: 600 11px/1 var(--mono, monospace); letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold, #ffcf5a); }
+  .sgrp:first-child { margin-top: 4px; }
   .set .d { grid-column: 1 / -1; font-size: 12px; color: var(--paper-dim); line-height: 1.5; margin: -2px 0 0; }
   .set .ctl { display: flex; align-items: center; gap: 10px; justify-self: end; width: 100%; max-width: 280px; }
   .set output { font: 600 12px/1 var(--mono); color: var(--gold); min-width: 3.5em; text-align: right; }
@@ -93,39 +95,88 @@
   input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--red); margin-left: auto; }
   input:focus-visible, input.focus { outline: 2px solid var(--gold); outline-offset: 3px; }
   @media (max-width: 560px) { .set { grid-template-columns: 1fr; } .set .ctl { justify-self: stretch; max-width: none; } .binds td:first-child { width: auto; } .bind { min-width: 72px; } }
+  /* ── the title (2026-09-26 revamp: Sifu-minimal, the user: "the game isn't a very pleasant landing page") ── */
+  #title { place-items: end start; padding: clamp(24px, 6vh, 72px) clamp(20px, 6vw, 96px); background: linear-gradient(90deg, rgba(7,6,10,0.94) 0%, rgba(7,6,10,0.7) 34%, rgba(7,6,10,0.08) 64%, rgba(7,6,10,0) 100%), radial-gradient(ellipse at 70% 45%, rgba(7,6,10,0) 40%, rgba(7,6,10,0.55) 100%); }
+  .t-wrap { display: grid; gap: clamp(22px, 5vh, 48px); align-content: end; width: min(980px, 100%); }
+  .t-eyebrow { font: 600 11px/1 var(--mono); letter-spacing: 0.42em; text-transform: uppercase; color: var(--red); margin-bottom: 14px; opacity: 0; animation: t-in 0.8s 0.9s ease forwards; }
+  .logo { margin: 0; display: flex; flex-wrap: nowrap; align-items: center; gap: clamp(12px, 1.6vw, 22px); font: inherit; }
+  .logo-seal { display: grid; place-items: center; width: clamp(46px, 5.4vw, 78px); aspect-ratio: 1; flex: none; background: var(--red); color: var(--paper); font: 800 clamp(28px, 3.4vw, 48px)/1 var(--serif); border-radius: 3px; transform: rotate(-5deg) scale(0.6); opacity: 0; box-shadow: 0 0 40px rgba(255,45,74,0.35); animation: t-seal 0.5s 0.15s cubic-bezier(0.2, 1.6, 0.4, 1) forwards; }
+  .logo-word { position: relative; display: inline-block; font: 400 clamp(48px, 8.4vw, 124px)/0.86 var(--num); letter-spacing: 0.035em; color: var(--paper); }
+  .lw { display: block; white-space: nowrap; }
+  .lw-a { clip-path: polygon(0 0, 100% 0, 100% 29%, 0 76%); }
+  .lw-b { position: absolute; inset: 0; clip-path: polygon(0 76%, 100% 29%, 100% 100%, 0 100%); color: #e6ddcd; animation: t-slide 0.5s 0.62s cubic-bezier(0.2, 0.9, 0.3, 1) forwards; }
+  .logo-cut { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .logo-cut line { stroke: var(--red); stroke-width: 0.9; vector-effect: non-scaling-stroke; stroke-width: 3px; stroke-linecap: round; stroke-dasharray: 120; stroke-dashoffset: 120; filter: drop-shadow(0 0 6px rgba(255,45,74,0.8)); animation: t-cut 0.34s 0.45s cubic-bezier(0.7, 0, 0.3, 1) forwards; }
+  @keyframes t-cut { to { stroke-dashoffset: 0; } }
+  @keyframes t-slide { to { transform: translate(0.07em, 0.035em); } }
+  @keyframes t-seal { to { transform: rotate(-5deg) scale(1); opacity: 1; } }
+  @keyframes t-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .press { margin-top: 22px; font: 600 12px/1 var(--mono); letter-spacing: 0.4em; text-transform: uppercase; color: var(--paper-dim); animation: t-blink 1.6s 1.2s ease-in-out infinite both; }
+  @keyframes t-blink { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+  #title:not(.splash) .press { display: none; }
+  #title.splash .menu.main, #title.splash .t-foot { opacity: 0; pointer-events: none; }
+  #title.splash { cursor: pointer; }
+  .menu.main { gap: 0; max-width: 520px; }
+  .menu.main .mi { grid-template-columns: 2.6em 1fr; column-gap: 6px; row-gap: 0; padding: 7px 12px 7px 14px; border-left: 0; position: relative; opacity: 0; animation: t-in 0.4s ease forwards; }
+  .menu.main .mi:nth-child(1) { animation-delay: 0.02s; } .menu.main .mi:nth-child(2) { animation-delay: 0.06s; } .menu.main .mi:nth-child(3) { animation-delay: 0.1s; } .menu.main .mi:nth-child(4) { animation-delay: 0.14s; } .menu.main .mi:nth-child(5) { animation-delay: 0.18s; } .menu.main .mi:nth-child(6) { animation-delay: 0.22s; } .menu.main .mi:nth-child(7) { animation-delay: 0.26s; } .menu.main .mi:nth-child(8) { animation-delay: 0.3s; }
+  #title.splash .menu.main .mi { animation: none; }
+  .menu.main .mi::before { content: ""; position: absolute; left: 0; top: 50%; width: 3px; height: 0; background: var(--red); transform: translateY(-50%); transition: height 0.15s ease; }
+  .menu.main .mi-n { grid-row: 1 / span 2; align-self: center; font: 600 11px/1 var(--mono); letter-spacing: 0.12em; color: rgba(255,45,74,0.55); transition: color 0.15s ease; }
+  .menu.main .mi .mi-k { font: 400 clamp(24px, 2.7vw, 32px)/1.08 var(--num); letter-spacing: 0.07em; text-transform: uppercase; color: rgba(244,239,228,0.72); transition: color 0.15s ease, transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1); }
+  .menu.main .mi .mi-s { grid-column: 2; max-height: 0; opacity: 0; overflow: hidden; transition: max-height 0.2s ease, opacity 0.2s ease; }
+  .menu.main .mi:hover, .menu.main .mi:focus, .menu.main .mi.focus { background: linear-gradient(90deg, rgba(255,45,74,0.12), rgba(255,45,74,0) 70%); }
+  .menu.main .mi:hover::before, .menu.main .mi:focus::before, .menu.main .mi.focus::before { height: 72%; }
+  .menu.main .mi:hover .mi-k, .menu.main .mi:focus .mi-k, .menu.main .mi.focus .mi-k { color: #fff; transform: translateX(8px); }
+  .menu.main .mi:hover .mi-n, .menu.main .mi:focus .mi-n, .menu.main .mi.focus .mi-n { color: var(--red); }
+  .menu.main .mi:focus .mi-s, .menu.main .mi.focus .mi-s, .menu.main .mi:hover .mi-s { max-height: 2.6em; opacity: 1; transform: translateX(8px); padding-top: 3px; }
+  .menu.main .mi:disabled { opacity: 0.35; }
+  .t-foot { position: fixed; right: clamp(20px, 4vw, 48px); bottom: clamp(16px, 3vh, 32px); display: flex; gap: 22px; font: 600 10px/1 var(--mono); letter-spacing: 0.3em; text-transform: uppercase; color: rgba(244,239,228,0.4); transition: opacity 0.4s ease; }
+  @media (max-width: 700px) { .t-foot { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .logo-seal, .lw-b, .logo-cut line, .t-eyebrow, .menu.main .mi, .press { animation-duration: 0.01s !important; animation-delay: 0s !important; } }
+  #howto .rules { max-width: 70ch; }
   #boot-err { color: var(--red); font-size: 13px; }
   @media (prefers-reduced-motion: reduce) { button { transition: none; } }
 </style>
 <canvas id="gl" aria-label="Counterstance 3D"></canvas>
 <canvas id="hud" aria-hidden="true"></canvas>
 
-<section id="title" class="overlay" aria-labelledby="t-h">
-  <div class="panel title-grid">
-    <div class="t-left">
-      <div class="eyebrow">A game about answering</div>
-      <h1 id="t-h"><span class="seal" aria-hidden="true">応</span>Counterstance <small>3D</small></h1>
-      <p class="tagline">Everything that can hurt you can be answered — the crowd, the storm, the city falling on your head. One verb, at the right moment.</p>
-      <nav class="menu" aria-label="Main menu">
-        <button class="mi" id="m-continue" type="button" hidden disabled><span class="mi-k">Continue</span><span class="mi-s" id="m-continue-s">Night One</span></button>
-        <button class="mi" id="m-story" type="button" disabled><span class="mi-k">Night One</span><span class="mi-s" id="m-story-s">Loading…</span></button>
-        <button class="mi" id="m-arcade" type="button" disabled><span class="mi-k">Arcade</span><span class="mi-s" id="m-arcade-s">Endless waves on one rooftop</span></button>
-        <button class="mi" id="m-playground" type="button" disabled><span class="mi-k">Playground</span><span class="mi-s">Every move, a place to try it</span></button>
-        <button class="mi" id="m-coop" type="button" disabled><span class="mi-k">Co-op</span><span class="mi-s">Two computers, peer to peer (F2 any time)</span></button>
-        <button class="mi" id="m-controls" type="button" disabled><span class="mi-k">Controls</span><span class="mi-s">Remap every key and button</span></button>
-        <button class="mi" id="m-settings" type="button" disabled><span class="mi-k">Settings</span><span class="mi-s">Camera, sound, difficulty</span></button>
-      </nav>
-      <span class="hint"><kbd>↑</kbd> <kbd>↓</kbd> choose · <kbd>Enter</kbd> select · headphones on</span>
-      <div id="boot-err" hidden></div>
+<section id="title" class="overlay splash" aria-labelledby="t-h">
+  <div class="t-wrap">
+    <div class="t-brand">
+      <div class="t-eyebrow">A game about answering</div>
+      <h1 id="t-h" class="logo" aria-label="Counterstance">
+        <span class="logo-seal" aria-hidden="true">応</span>
+        <span class="logo-word" aria-hidden="true"><span class="lw lw-a">COUNTERSTANCE</span><span class="lw lw-b">COUNTERSTANCE</span><svg class="logo-cut" viewBox="0 0 100 20" preserveAspectRatio="none"><line x1="-3" y1="15.2" x2="103" y2="5.8"/></svg></span>
+      </h1>
+      <div class="press" id="t-press">Press any key</div>
     </div>
-    <div class="t-right">
-      <ul class="rules">
-        <li><span class="k">GLINT</span><span><b>Parry when it flashes.</b> Red: it lands on the next beat. Gold: heavy — parry it anyway. A parry that catches nothing leaves you open for a moment. Read, don't mash.</span></li>
-        <li><span class="k">THE WALL</span><span><b>Parry the front of a barrage</b> and your blade answers everything after it, from any side, on its own.</span></li>
-        <li><span class="k">DEBT</span><span><b>Every parry is owed back.</b> Hold collect to gather, let go to cash in. Hold longer, hit harder — if nobody interrupts you.</span></li>
-        <li><span class="k">DODGE</span><span><b>Dash through a blow at the last moment</b> and the world slows for a beat. Attack inside it to cut back through them.</span></li>
-        <li><span class="k">MOVE</span><span><b>Slide under, run along walls, climb over.</b> Hold dash to sprint. Slide into a jump to go further. Come down hard and land like you meant it.</span></li>
-      </ul>
-    </div>
+    <nav class="menu main" aria-label="Main menu">
+      <button class="mi" id="m-continue" type="button" hidden disabled><span class="mi-n">00</span><span class="mi-k">Continue</span><span class="mi-s" id="m-continue-s">Night One</span></button>
+      <button class="mi" id="m-story" type="button" disabled><span class="mi-n">01</span><span class="mi-k">Night One</span><span class="mi-s" id="m-story-s">Loading…</span></button>
+      <button class="mi" id="m-arcade" type="button" disabled><span class="mi-n">02</span><span class="mi-k">Arcade</span><span class="mi-s" id="m-arcade-s">Endless waves on one rooftop</span></button>
+      <button class="mi" id="m-playground" type="button" disabled><span class="mi-n">03</span><span class="mi-k">Playground</span><span class="mi-s">Every move, a place to try it</span></button>
+      <button class="mi" id="m-coop" type="button" disabled><span class="mi-n">04</span><span class="mi-k">Co-op</span><span class="mi-s">Two computers, one room name (F2 any time)</span></button>
+      <button class="mi" id="m-howto" type="button" disabled><span class="mi-n">05</span><span class="mi-k">How it plays</span><span class="mi-s">The glint, the Wall, Weight, the dodge</span></button>
+      <button class="mi" id="m-settings" type="button" disabled><span class="mi-n">06</span><span class="mi-k">Settings</span><span class="mi-s">Camera, effects, HUD, sound, Arcade, co-op</span></button>
+      <button class="mi" id="m-controls" type="button" disabled><span class="mi-n">07</span><span class="mi-k">Controls</span><span class="mi-s">Remap every key and button</span></button>
+    </nav>
+    <div id="boot-err" hidden></div>
+  </div>
+  <div class="t-foot"><span>Headphones on</span><span><kbd>↑</kbd> <kbd>↓</kbd> choose · <kbd>Enter</kbd> select</span></div>
+</section>
+
+<section id="howto" class="overlay" hidden aria-labelledby="h-h">
+  <div class="panel">
+    <div class="eyebrow" id="h-h">How it plays</div>
+    <ul class="rules">
+      <li><span class="k">GLINT</span><span><b>Parry when it flashes.</b> Red: it lands on the next beat. Gold: heavy — parry it anyway. A parry that catches nothing leaves you open for a moment. Read, don't mash.</span></li>
+      <li><span class="k">GUARD</span><span><b>They block what they see coming.</b> Mash into a guard and you're thrown off and countered. Parry them to open them up, or come at their side.</span></li>
+      <li><span class="k">THE WALL</span><span><b>Parry the front of a barrage</b> and your blade answers everything after it, from any side, on its own.</span></li>
+      <li><span class="k">WEIGHT</span><span><b>Every parry is owed back.</b> Hold collect to gather a Counter, let go to cash it in. Or hold Q: heal, revive, shield, lance, launch, surge.</span></li>
+      <li><span class="k">DODGE</span><span><b>Dash through a blow at the last moment</b> and the world slows for a beat. Attack inside it to cut back through them.</span></li>
+      <li><span class="k">MOVE</span><span><b>Slide under, run along walls, climb over, grapple.</b> Hook high on a wall and you're pulled over the top. Come down hard and land like you meant it.</span></li>
+    </ul>
+    <nav class="menu small" aria-label="Back"><button class="mi" id="h-back" type="button"><span class="mi-k">Back</span></button></nav>
   </div>
 </section>
 
@@ -198,19 +249,38 @@
       </div>
     </div>
     <div id="pane-settings" role="tabpanel" hidden>
+      <div class="opt-scroll">
+      <h4 class="sgrp">Look and camera</h4>
       <div class="set"><label for="s-sens">Look sensitivity</label><div class="ctl"><input type="range" id="s-sens" min="0.3" max="2.5" step="0.05"><output id="o-sens"></output></div></div>
       <div class="set"><label for="s-inv">Invert vertical look</label><div class="ctl"><input type="checkbox" id="s-inv"></div></div>
-      <div class="set"><label for="s-vol">Volume</label><div class="ctl"><input type="range" id="s-vol" min="0" max="1" step="0.05"><output id="o-vol"></output></div></div>
-      <div class="set"><label for="s-rain">Rain and wind</label><div class="ctl"><input type="range" id="s-rain" min="0" max="1" step="0.05"><output id="o-rain"></output></div><p class="d">The storm's constant hiss. All the way down turns it off.</p></div>
-      <div class="set"><label for="s-pvol">Partner's sounds (co-op)</label><div class="ctl"><input type="range" id="s-pvol" min="0" max="1" step="0.05"><output id="o-pvol"></output></div><p class="d">How loud your partner's moves are on your machine. Sitting side by side you hear their laptop too.</p></div>
-      <div class="set"><label for="s-ff">Friendly fire (co-op)</label><div class="ctl"><input type="checkbox" id="s-ff"></div><p class="d">Your basic attacks can hit your partner (at half damage). They can parry you, but it's worth no Weight.</p></div>
-      <div class="set"><label for="s-dmg">Damage numbers</label><div class="ctl"><input type="checkbox" id="s-dmg"></div><p class="d">Every hit's damage over the enemy. Quick hits on one enemy add up.</p></div>
       <div class="set"><label for="s-fov">Field of view</label><div class="ctl"><input type="range" id="s-fov" min="45" max="90" step="1"><output id="o-fov"></output></div></div>
       <div class="set"><label for="s-camd">Camera distance</label><div class="ctl"><input type="range" id="s-camd" min="0.7" max="1.6" step="0.05"><output id="o-camd"></output></div></div>
       <div class="set"><label for="s-soft">Soft lock</label><div class="ctl"><input type="checkbox" id="s-soft"></div><p class="d">Cuts turn toward the enemy you're pushing at. Off: they go exactly where you face. The hard lock (middle mouse) works either way.</p></div>
       <div class="set"><label for="s-cine">Cinematic cameras</label><div class="ctl"><input type="checkbox" id="s-cine"></div><p class="d">The composed shots in Counters. Off: the camera stays behind you.</p></div>
-      <div class="set"><label for="s-shake">Screen shake</label><div class="ctl"><input type="range" id="s-shake" min="0" max="1" step="0.05"><output id="o-shake"></output></div></div>
+      <div class="set"><label for="s-shake">Screen shake</label><div class="ctl"><input type="range" id="s-shake" min="0" max="1.5" step="0.05"><output id="o-shake"></output></div></div>
+      <h4 class="sgrp">Effects</h4>
+      <div class="set"><label for="s-flash">Flashes</label><div class="ctl"><input type="range" id="s-flash" min="0" max="1.5" step="0.05"><output id="o-flash"></output></div><p class="d">Full-screen flashes (lightning, big hits). Turn down if they're uncomfortable.</p></div>
+      <div class="set"><label for="s-ink">Ink impact frames</label><div class="ctl"><input type="checkbox" id="s-ink"></div><p class="d">The black-and-white frames on the heaviest moments.</p></div>
+      <div class="set"><label for="s-motion">Zoom blur and colour split</label><div class="ctl"><input type="range" id="s-motion" min="0" max="1.5" step="0.05"><output id="o-motion"></output></div></div>
+      <div class="set"><label for="s-stop">Hit-stop</label><div class="ctl"><input type="range" id="s-stop" min="0" max="1.5" step="0.05"><output id="o-stop"></output></div><p class="d">How long everything holds on a hit.</p></div>
+      <h4 class="sgrp">HUD</h4>
+      <div class="set"><label for="s-hud">HUD size</label><div class="ctl"><input type="range" id="s-hud" min="0.75" max="1.4" step="0.05"><output id="o-hud"></output></div></div>
+      <div class="set"><label for="s-dmg">Damage numbers</label><div class="ctl"><input type="checkbox" id="s-dmg"></div></div>
+      <div class="set"><label for="s-dmgs">Damage number size</label><div class="ctl"><input type="range" id="s-dmgs" min="0.6" max="2" step="0.05"><output id="o-dmgs"></output></div></div>
+      <div class="set"><label for="s-pnum">Damage you take</label><div class="ctl"><input type="checkbox" id="s-pnum"></div><p class="d">A red number over your hero when you're hit.</p></div>
+      <div class="set"><label for="s-hints">Control hints</label><div class="ctl"><input type="checkbox" id="s-hints"></div><p class="d">The key reminders along the bottom.</p></div>
+      <h4 class="sgrp">Sound</h4>
+      <div class="set"><label for="s-vol">Volume</label><div class="ctl"><input type="range" id="s-vol" min="0" max="1" step="0.05"><output id="o-vol"></output></div></div>
+      <div class="set"><label for="s-rain">Rain and wind</label><div class="ctl"><input type="range" id="s-rain" min="0" max="1" step="0.05"><output id="o-rain"></output></div><p class="d">The storm's constant hiss. All the way down turns it off.</p></div>
+      <h4 class="sgrp">Arcade</h4>
+      <div class="set"><label for="s-astart">Start at wave</label><div class="ctl"><input type="range" id="s-astart" min="1" max="60" step="1"><output id="o-astart"></output></div><p class="d">Where a new run begins. Every fifth wave is a boss.</p></div>
+      <div class="set"><label for="s-acount">Enemies</label><div class="ctl"><input type="range" id="s-acount" min="0" max="2" step="1"><output id="o-acount"></output></div></div>
+      <div class="set"><label for="s-haz">Hazards</label><div class="ctl"><input type="range" id="s-haz" min="0" max="3" step="1"><output id="o-haz"></output></div><p class="d">Lightning, debris, wind, artillery, collapses, the sniper. In co-op the host's setting counts.</p></div>
       <div class="set"><label for="s-one">One cut</label><div class="ctl"><input type="checkbox" id="s-one"></div><p class="d">Any blow that lands kills you. Parries, the Wall and the dodge work exactly the same.</p></div>
+      <h4 class="sgrp">Co-op</h4>
+      <div class="set"><label for="s-ff">Friendly fire</label><div class="ctl"><input type="checkbox" id="s-ff"></div><p class="d">Your basic attacks can hit your partner (at half damage). The host's setting counts. Also in the co-op panel (F2).</p></div>
+      <div class="set"><label for="s-pvol">Partner's sounds</label><div class="ctl"><input type="range" id="s-pvol" min="0" max="1" step="0.05"><output id="o-pvol"></output></div><p class="d">How loud your partner's moves are on your machine. Sitting side by side you hear their laptop too.</p></div>
+      </div>
     </div>
   </div>
 </section>
@@ -689,15 +759,145 @@ const Sound = (() => {
       realSfx = sfx; realWorld = world; sfx = pSfx; world = pWorld;
     } else if (realSfx) { sfx = realSfx; world = realWorld; realSfx = realWorld = null; }
   }
+  // ── the abilities (abilities.js): each its own voice ──
+  function abilityOpen() { if (!ok()) return; const t = now(), d = out('sfx', 0); tone({ type: 'sine', f: 520, f2: 780, t, a: 0.01, d: 0.12, gain: 0.05, dest: d }); noise({ t, a: 0.01, d: 0.1, gain: 0.04, dest: d, filter: 'highpass', f: 5000 }); }
+  function abilityTick(i = 0) { if (!ok()) return; const t = now(); tone({ type: 'triangle', f: 700 + (i % 6) * 90, t, a: 0.002, d: 0.05, gain: 0.04, dest: out('sfx', 0) }); }
+  function abilityBegin(id) { if (!ok()) return; const t = now(), d = out('sfx', 0), f = { heal: 660, revive: 523, shield: 880, lance: 392, launch: 330, surge: 440 }[id] || 500; tone({ type: 'sine', f, f2: f * 1.5, t, a: 0.02, d: 0.25, gain: 0.07, dest: d, verbAmt: 0.4 }); }
+  function abilityPour(w = 1, id = '') { if (!ok()) return; const t = now(), base = { heal: 660, lance: 392, launch: 330 }[id] || 500; tone({ type: 'sine', f: base * Math.pow(2, Math.min(24, w) / 24), t, a: 0.003, d: 0.1, gain: 0.035, dest: out('sfx', 0) }); }
+  function abilityHeal(w = 1) { // a rising chord of glass, bigger with the Weight
+    if (!ok()) return; const t = now(), d = out('sfx', 0), g = Math.min(0.1, 0.05 + w * 0.004);
+    [523.3, 659.3, 784, 1046.5].forEach((f, i) => tone({ type: 'sine', f, t: t + i * 0.05, a: 0.01, d: 0.9, gain: g * (1 - i * 0.15), dest: d, verbAmt: 0.8 }));
+    noise({ t, a: 0.05, d: 0.5, gain: 0.05, dest: d, filter: 'bandpass', f: 6000, f2: 9000, q: 3, verbAmt: 0.6 });
+  }
+  function abilityRevive() { // a long bell and a breath taken
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    ring({ f: 392, t, gain: 0.14, d: 2.2, dest: d, verbAmt: 0.8, partials: [1, 2.01, 2.76, 4.1] });
+    noise({ t: t + 0.1, a: 0.4, d: 0.5, gain: 0.08, dest: d, filter: 'bandpass', f: 900, f2: 2200, q: 1 });
+  }
+  function abilityShield() { // a flash across: a tight whip and a glassy stop
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    noise({ t, a: 0.005, d: 0.14, gain: 0.3, dest: d, filter: 'bandpass', f: 1800, f2: 5000, q: 2 });
+    tone({ type: 'triangle', f: 1320, t: t + 0.12, a: 0.002, d: 0.4, gain: 0.08, dest: d, verbAmt: 0.5 });
+  }
+  function abilityLance(w = 1) { // a spear of light: a charged hum that snaps into a long ringing zing
+    if (!ok()) return; const t = now(), d = out('sfx', 0), k = Math.min(1, 0.5 + w * 0.03);
+    tone({ type: 'sawtooth', f: 2400, f2: 600, t, a: 0.002, d: 0.35, gain: 0.07 * k, dest: d, verbAmt: 0.4 });
+    tone({ type: 'sine', f: 96, f2: 48, t, a: 0.003, d: 0.4, gain: 0.3 * k, dest: d });
+    noise({ t, a: 0.001, d: 0.25, gain: 0.25 * k, dest: d, filter: 'highpass', f: 3500 });
+  }
+  function abilityLaunch(w = 1) { // a spring let go: a rising thump
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    tone({ type: 'sine', f: 80, f2: 260, t, a: 0.004, d: 0.3, gain: 0.35, dest: d });
+    noise({ buf: brown, t, a: 0.002, d: 0.2, gain: 0.4, dest: d, filter: 'lowpass', f: 400 });
+    noise({ t: t + 0.03, a: 0.01, d: 0.3 + w * 0.01, gain: 0.12, dest: d, filter: 'bandpass', f: 900, f2: 3000, q: 1.5 });
+  }
+  function abilitySurge() { // gold: a low swell that opens into a shimmer
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    tone({ type: 'sawtooth', f: 110, f2: 220, t, a: 0.3, d: 0.8, gain: 0.08, dest: d, verbAmt: 0.5 });
+    [880, 1318.5, 1760].forEach((f, i) => tone({ type: 'sine', f, t: t + 0.3 + i * 0.07, a: 0.01, d: 0.8, gain: 0.04, dest: d, verbAmt: 0.8 }));
+  }
+  function airLunge() { // up at them: a rising tear
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    noise({ t, a: 0.005, d: 0.18, gain: 0.9, dest: d, filter: 'bandpass', f: 700, f2: 4000, q: 2 });
+    tone({ type: 'sine', f: 300, f2: 900, t, a: 0.005, d: 0.16, gain: 0.24, dest: d });
+  }
+  function flyerDown({ pan = 0 } = {}) { // a flyer hits the roof: a hollow crunch and its robes settling
+    if (!ok()) return; const t = now(), d = out('world', pan);
+    noise({ buf: brown, t, a: 0.002, d: 0.3, gain: 0.55, dest: d, filter: 'lowpass', f: 500, f2: 120 });
+    tone({ type: 'sine', f: 140, f2: 60, t, a: 0.003, d: 0.35, gain: 0.3, dest: d });
+    noise({ t: t + 0.05, a: 0.05, d: 0.4, gain: 0.06, dest: d, filter: 'bandpass', f: 2500, q: 1 });
+  }
+  // ── unique voices for things that were borrowing someone else's (the user: "a unique sfx for everything") ──
+  function titleCut() { // the menu opens: a blade drawn clean, and the city answering low
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    noise({ t, a: 0.08, d: 0.25, gain: 0.25, dest: d, filter: 'bandpass', f: 1800, f2: 7000, q: 3, verbAmt: 0.5 });
+    ring({ f: 2637, t: t + 0.2, gain: 0.07, d: 1.6, dest: d, verbAmt: 0.8, partials: [1, 2.76, 5.4] });
+    tone({ type: 'sine', f: 62, f2: 40, t: t + 0.2, a: 0.01, d: 1.6, gain: 0.35, dest: d });
+    noise({ buf: brown, t: t + 0.2, a: 0.01, d: 1.4, gain: 0.3, dest: d, filter: 'lowpass', f: 200, verbAmt: 0.6 });
+  }
+  function lockOn(on = true) { if (!ok()) return; const t = now(), d = out('sfx', 0); if (on) { tone({ type: 'square', f: 1480, t, a: 0.001, d: 0.03, gain: 0.054, dest: d }); tone({ type: 'square', f: 1975, t: t + 0.045, a: 0.001, d: 0.05, gain: 0.054, dest: d }); } else tone({ type: 'square', f: 1200, f2: 800, t, a: 0.001, d: 0.06, gain: 0.045, dest: d }); }
+  function lockSwitch() { if (!ok()) return; const t = now(); noise({ t, a: 0.001, d: 0.04, gain: 0.08, dest: out('sfx', 0), filter: 'bandpass', f: 3500, f2: 5000, q: 5 }); }
+  function yank({ pan = 0 } = {}) { // the hook bites flesh and hauls: a whip crack and a heavy drag
+    if (!ok()) return; const t = now(), d = out('world', pan);
+    crack({ t, gain: 0.45, dest: d, f: 3000, d: 0.012 });
+    noise({ buf: brown, t: t + 0.02, a: 0.02, d: 0.35, gain: 0.5, dest: d, filter: 'lowpass', f: 600, f2: 150 });
+    tone({ type: 'sawtooth', f: 240, f2: 90, t, a: 0.005, d: 0.3, gain: 0.05, dest: d });
+  }
+  function finisherBeat(i = 0) { // the finisher's cuts: drier, closer and heavier than a string's, a step down each time
+    if (!ok()) return; const t = now(), d = out('sfx', 0), f = [2400, 1900, 1400][i] || 1600;
+    noise({ t, a: 0.002, d: 0.09, gain: 1.2, dest: d, filter: 'bandpass', f, f2: f * 0.4, q: 3 });
+    noise({ buf: brown, t: t + 0.01, a: 0.002, d: 0.12, gain: 1.05, dest: d, filter: 'lowpass', f: 380 });
+    tone({ type: 'sine', f: 110 - i * 15, f2: 55, t, a: 0.002, d: 0.14, gain: 0.75, dest: d });
+  }
+  function finisherKill() { // the last one: a held breath of nothing, then the blade home and the body knowing
+    if (!ok()) return; const t = now() + 0.12, d = out('sfx', 0);
+    tone({ type: 'sine', f: 2637, t: t - 0.12, a: 0.001, d: 0.1, gain: 0.02, dest: d });
+    noise({ buf: brown, t, a: 0.002, d: 0.6, gain: 0.8, dest: d, filter: 'lowpass', f: 900, f2: 90 });
+    tone({ type: 'sine', f: 70, f2: 38, t, a: 0.003, d: 0.7, gain: 0.5, dest: d });
+    ring({ f: 740, t: t + 0.05, gain: 0.08, d: 1.2, dest: d, verbAmt: 0.7, partials: [1, 2.7, 4.4] });
+  }
+  function reviveUp() { // back on your feet: a rising fifth and a breath
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    tone({ type: 'triangle', f: 330, t, a: 0.02, d: 0.5, gain: 0.1, dest: d, verbAmt: 0.5 }); tone({ type: 'triangle', f: 494, t: t + 0.14, a: 0.02, d: 0.8, gain: 0.1, dest: d, verbAmt: 0.6 });
+    noise({ t, a: 0.25, d: 0.3, gain: 0.06, dest: d, filter: 'bandpass', f: 1200, f2: 2600, q: 1 });
+  }
+  function merged() { // two Counters as one: two low bells a fifth apart, and the air between them tearing
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    ring({ f: 196, t, gain: 0.16, d: 2.4, dest: d, verbAmt: 0.8, partials: [1, 2.02, 3.1] }); ring({ f: 294, t: t + 0.06, gain: 0.12, d: 2.4, dest: d, verbAmt: 0.8, partials: [1, 2.02, 3.1] });
+    noise({ t, a: 0.1, d: 0.6, gain: 0.15, dest: d, filter: 'bandpass', f: 800, f2: 5000, q: 1.5 });
+  }
+  function bossFelled() { // a boss goes down: a gong struck once, and a long low fall
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    ring({ f: 110, t, gain: 0.3, d: 4, dest: d, verbAmt: 0.9, partials: [1, 1.48, 2.1, 2.9, 3.6] });
+    tone({ type: 'sine', f: 55, f2: 30, t, a: 0.01, d: 2.5, gain: 0.4, dest: d });
+  }
+  function jackpot() { // the one-hit boss's quick cut, read: a bright bell tree tumbling upward
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    [1046.5, 1318.5, 1568, 2093, 2637, 3136].forEach((f, i) => tone({ type: 'sine', f, t: t + i * 0.045, a: 0.002, d: 0.7, gain: 0.06, dest: d, verbAmt: 0.7 }));
+    noise({ buf: brown, t, a: 0.002, d: 0.3, gain: 0.5, dest: d, filter: 'lowpass', f: 300 });
+  }
+  function sniperShot({ pan = 0 } = {}) { // far off: a thin crack, then the echo coming back off the towers
+    if (!ok()) return; const t = now(), d = out('world', pan);
+    crack({ t, gain: 0.5, dest: d, f: 5200, d: 0.008 });
+    noise({ t, a: 0.001, d: 0.12, gain: 0.25, dest: d, filter: 'highpass', f: 2500 });
+    for (let i = 1; i <= 3; i++) noise({ buf: brown, t: t + 0.18 * i, a: 0.01, d: 0.5, gain: 0.25 / i, dest: d, filter: 'lowpass', f: 700 / i, verbAmt: 0.8 });
+  }
+  function emberFall() { // a roof on fire lets go: a crackling hiss coming down
+    if (!ok()) return; const t = now(), d = out('world', 0);
+    noise({ t, a: 0.3, d: 0.9, gain: 0.12, dest: d, filter: 'bandpass', f: 1500, f2: 600, q: 0.8 });
+    crackle({ t, d: 1.2, n: 16, gain: 0.15, dest: d });
+  }
+  function coverClang() { // a blow taken for your partner: a brighter, doubled ring
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    ring({ f: 1320, t, gain: 0.08, d: 0.5, dest: d, verbAmt: 0.5, partials: [1, 2.3] }); ring({ f: 1760, t: t + 0.03, gain: 0.06, d: 0.5, dest: d, verbAmt: 0.5, partials: [1, 2.3] });
+  }
+  function enemyBlock({ pan = 0, n = 0 } = {}) { // their blade meets yours, square: a flat clank, higher each time (they're counting)
+    if (!ok()) return; const t = now(), d = out('world', pan), f = 620 * Math.pow(1.12, n);
+    noise({ t, a: 0.001, d: 0.05, gain: 1.225, dest: d, filter: 'bandpass', f: 2400, q: 2.5 });
+    tone({ type: 'square', f, t, a: 0.001, d: 0.09, gain: 0.175, dest: d });
+    tone({ type: 'triangle', f: f * 1.51, t, a: 0.001, d: 0.22, gain: 0.175, dest: d, verbAmt: 0.3 });
+    noise({ buf: brown, t, a: 0.002, d: 0.08, gain: 0.875, dest: d, filter: 'lowpass', f: 300 });
+  }
+  function deflected() { // thrown off: a screech along the blade and a shove
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    noise({ t, a: 0.002, d: 0.3, gain: 0.3, dest: d, filter: 'bandpass', f: 3200, f2: 1200, q: 4 });
+    tone({ type: 'sawtooth', f: 900, f2: 260, t, a: 0.003, d: 0.26, gain: 0.05, dest: d });
+    noise({ buf: brown, t: t + 0.02, a: 0.005, d: 0.2, gain: 0.45, dest: d, filter: 'lowpass', f: 220 });
+  }
+  function guardCounter({ pan = 0 } = {}) { // the counter coming off the guard: a sharp intake of steel
+    if (!ok()) return; const t = now(), d = out('world', pan);
+    noise({ t, a: 0.12, d: 0.05, gain: 0.18, dest: d, filter: 'highpass', f: 4000, fTime: 0.12 });
+    tone({ type: 'sine', f: 180, f2: 420, t, a: 0.1, d: 0.08, gain: 0.08, dest: d });
+  }
   function boltAction({ pan = 0 } = {}) { // far off: a rifle's bolt worked, back and home
     if (!ok()) return; const t = now(), d = out('world', pan);
     for (const [dt, f] of [[0, 2600], [0.13, 1900]]) { noise({ t: t + dt, a: 0.001, d: 0.03, gain: 0.16, dest: d, filter: 'bandpass', f, q: 6, verbAmt: 0.6 }); tone({ type: 'square', f: f / 4, t: t + dt, a: 0.001, d: 0.02, gain: 0.03, dest: d }); }
   }
   function pierceTell({ pan = 0 } = {}) { // a parry-only blow is coming: very quiet, very low, a breath drawn in
     if (!ok()) return; const t = now(), d = out('sfx', pan);
-    tone({ type: 'sine', f: 58, f2: 44, t, a: 0.25, d: 0.45, gain: 0.09, dest: d });
-    noise({ buf: brown, t, a: 0.3, d: 0.35, gain: 0.05, dest: d, filter: 'lowpass', f: 420 });
-    tone({ type: 'triangle', f: 1760, f2: 1900, t: t + 0.12, a: 0.2, d: 0.3, gain: 0.012, dest: d, verbAmt: 0.6 });
+    tone({ type: 'sine', f: 58, f2: 44, t, a: 0.25, d: 0.45, gain: 0.027, dest: d });
+    noise({ buf: brown, t, a: 0.3, d: 0.35, gain: 0.015, dest: d, filter: 'lowpass', f: 420 });
+    tone({ type: 'triangle', f: 1760, f2: 1900, t: t + 0.12, a: 0.2, d: 0.3, gain: 0.0036, dest: d, verbAmt: 0.6 });
   }
   function partnerDown() { // your partner fell: two low notes, falling
     if (!ok()) return; const t = now(), d = out('sfx', 0);
@@ -1559,21 +1759,45 @@ const Sound = (() => {
     tone({ type: 'triangle', f: 520, f2: 180, t, a: 0.005, d: 0.28, gain: 0.1, dest: d, verbAmt: 0.25 });
     noise({ t, a: 0.01, d: 0.2, gain: 0.08, dest: d, filter: 'bandpass', f: 1800, f2: 500, q: 1.2 });
   }
-  function grappleFire() {
+  // The grapple, pass 2 (the user: "the sfx, the fx, the camera work... nowhere near Pathfinder"):
+  // a pneumatic launch and the cable singing out; a bite with a twang of tension; a winch that winds up with
+  // your speed for as long as you ride it; a snap and a rush when it lets go; a dry clack when it can't reach.
+  function grappleFire(flight = 0.1) {
     if (!ok()) return;
     const t = now(), d = out('sfx', 0.2);
-    noise({ t, a: 0.005, d: 0.14, gain: 0.35, dest: d, filter: 'bandpass', f: 700, f2: 4500, q: 2 });
-    crack({ t, gain: 0.25, dest: d, f: 3500, d: 0.015 });
+    noise({ buf: brown, t, a: 0.002, d: 0.08, gain: 1.65, dest: d, filter: 'lowpass', f: 700 }); // the pneumatic thump
+    noise({ t, a: 0.001, d: 0.05, gain: 0.9, dest: d, filter: 'bandpass', f: 3000, q: 2 });
+    tone({ type: 'sawtooth', f: 1900, f2: 700, t, a: 0.004, d: flight + 0.08, gain: 0.105, dest: d }); // the cable paying out
+    noise({ t, a: 0.01, d: flight + 0.05, gain: 0.36, dest: d, filter: 'bandpass', f: 5000, f2: 2000, q: 4 });
   }
   function grappleAttach() {
     if (!ok()) return;
     const t = now(), d = out('sfx', 0.2);
-    ring({ f: 1100, t, gain: 0.12, d: 0.35, dest: d, verbAmt: 0.3, partials: [1, 2.4, 3.9] });
-    noise({ buf: brown, t, d: 0.08, gain: 0.35, dest: d, filter: 'lowpass', f: 900 });
-    tone({ type: 'sine', f: 180, f2: 90, t, a: 0.002, d: 0.12, gain: 0.25, dest: d });
+    noise({ buf: brown, t, a: 0.001, d: 0.1, gain: 0.5, dest: d, filter: 'lowpass', f: 1200 }); // the bite
+    crack({ t, gain: 0.35, dest: d, f: 2600, d: 0.012 });
+    tone({ type: 'triangle', f: 196, f2: 262, t: t + 0.01, a: 0.003, d: 0.45, gain: 0.14, dest: d, verbAmt: 0.3 }); // the twang as it goes taut
+    tone({ type: 'sine', f: 392, f2: 523, t: t + 0.01, a: 0.003, d: 0.3, gain: 0.05, dest: d });
   }
-  function grappleRelease() { if (!ok()) return; const t = now(); noise({ t, a: 0.01, d: 0.12, gain: 0.12, dest: out('sfx', 0), filter: 'bandpass', f: 2200, f2: 800, q: 1.4 }); }
-  function grappleFail() { rust(); }
+  let reelO = null, reelG = null, reelF = null;
+  function grappleReel(k = 0) { // the winch: a held motor whine that climbs with your speed
+    if (!ctx || !started) return;
+    if (!reelO && k > 0) {
+      reelO = ctx.createOscillator(); reelO.type = 'sawtooth'; reelO.frequency.value = 120;
+      reelF = ctx.createBiquadFilter(); reelF.type = 'bandpass'; reelF.Q.value = 5; reelF.frequency.value = 800;
+      reelG = ctx.createGain(); reelG.gain.value = 0; reelO.connect(reelF); reelF.connect(reelG); reelG.connect(sfx); reelO.start();
+    }
+    if (!reelO) return;
+    const t = now();
+    reelO.frequency.setTargetAtTime(110 + k * 380, t, 0.05); reelF.frequency.setTargetAtTime(600 + k * 2600, t, 0.05);
+    reelG.gain.setTargetAtTime(k > 0 ? 0.025 + k * 0.05 : 0, t, k > 0 ? 0.04 : 0.06);
+    if (k <= 0) { const o = reelO, g = reelG; reelO = null; setTimeout(() => { try { o.stop(); o.disconnect(); g.disconnect(); } catch (e) { /* gone */ } }, 400); }
+  }
+  function grappleRelease(k = 0.3) {
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    crack({ t, gain: 0.2 + k * 0.2, dest: d, f: 4200, d: 0.01 }); // the snap
+    noise({ t, a: 0.01, d: 0.2 + k * 0.3, gain: 0.1 + k * 0.25, dest: d, filter: 'bandpass', f: 1800, f2: 500, q: 1.2 }); // the rush after
+  }
+  function grappleFail() { if (!ok()) return; const t = now(), d = out('sfx', 0.2); noise({ t, a: 0.001, d: 0.03, gain: 0.25, dest: d, filter: 'bandpass', f: 2200, q: 6 }); noise({ t: t + 0.07, a: 0.001, d: 0.03, gain: 0.18, dest: d, filter: 'bandpass', f: 1700, q: 6 }); }
   function diveStart() {
     if (!ok()) return;
     const t = now(), d = out('sfx', 0);
@@ -1621,7 +1845,7 @@ const Sound = (() => {
     thunderWarn, thunder, explosion, whistle, debrisBreak, rumble, beamCharge, beamFire, fireball,
     step, jump, land, dash, flip, wallKick, dodgeRead, flowEnd,
     wind, rushLaunch, rushBurn, rushLost, rushHum, rushBreak, jumpTier, jumpLaunch, dashTear, slideStart, slideScrape, diveSwell, slam, jet, chirp, flange, explode, diveDrone,
-    parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, dragonCrash, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, pierceTell, boltAction,
+    parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, dragonCrash, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, pierceTell, boltAction, enemyBlock, deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
     starChord, starHum, kaguraSun, kaguraSlash, kaguraBed, dragon, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
     gatherStart, gatherTick, gatherStop, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
   };
@@ -1983,14 +2207,14 @@ const ACTIONS = [
   ['fwd', 'Move forward', 'Move'], ['back', 'Move back', 'Move'], ['left', 'Move left', 'Move'], ['right', 'Move right', 'Move'],
   ['jump', 'Jump (hold: charge) · climb', 'Move'], ['dash', 'Dash · sprint (sprinting: hold to charge)', 'Move'], ['slide', 'Slide · stand (air: tap slide, hold dive)', 'Move'],
   ['grapple', 'Grapple (hold: aim)', 'Move'], ['walk', 'Walk / jog', 'Move'],
-  ['attack', 'Attack (hold: draw-cut)', 'Fight'], ['parry', 'Parry (hold: guard)', 'Fight'], ['release', 'Counter (hold to charge)', 'Fight'], ['mend', 'Mend (hold): Weight into health, yours or your partner\'s', 'Fight'], ['lock', 'Hard lock (flick to move it)', 'Fight'],
+  ['attack', 'Attack (hold: draw-cut)', 'Fight'], ['parry', 'Parry (hold: guard)', 'Fight'], ['release', 'Counter (hold to charge)', 'Fight'], ['ability', 'Abilities (hold): heal, revive, shield, lance, launch, surge', 'Fight'], ['use', 'Use an ability (in the menu; hold to pour more)', 'Fight'], ['lock', 'Hard lock (flick to move it)', 'Fight'],
   ['camL', 'Turn camera left', 'Camera'], ['camR', 'Turn camera right', 'Camera'],
   ['mute', 'Mute', 'Other'],
 ];
 const DEFAULT_BINDS = {
-  kb: { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', dash: 'ShiftLeft', slide: 'KeyC', grapple: 'KeyR', walk: 'AltLeft', attack: 'Mouse0', parry: 'Mouse2', release: 'KeyE', camL: 'ArrowLeft', camR: 'ArrowRight', mute: 'KeyM', mend: 'KeyQ', lock: 'Mouse1' },
+  kb: { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', dash: 'ShiftLeft', slide: 'KeyC', grapple: 'KeyR', walk: 'AltLeft', attack: 'Mouse0', parry: 'Mouse2', release: 'KeyE', camL: 'ArrowLeft', camR: 'ArrowRight', mute: 'KeyM', ability: 'KeyQ', use: 'KeyF', lock: 'Mouse1' },
   // standard mapping: 0 A · 1 B · 2 X · 3 Y · 4 LB · 5 RB · 6 LT · 7 RT · 10 LS · 11 RS
-  pad: { jump: 0, slide: 1, attack: 2, release: 3, parry: 5, dash: 7, grapple: 6, walk: null, mute: null, fwd: null, back: null, left: null, right: null, camL: null, camR: null, mend: 4, lock: 11 },
+  pad: { jump: 0, slide: 1, attack: 2, release: 3, parry: 5, dash: 7, grapple: 6, walk: null, mute: null, fwd: null, back: null, left: null, right: null, camL: null, camR: null, ability: 4, use: 2, lock: 11 },
 };
 const PAD_NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'LS', 'RS', 'D-Up', 'D-Down', 'D-Left', 'D-Right', 'Home'];
 const PAD_PAUSE = 9, PAD_BACK = 1, PAD_CONFIRM = 0;
@@ -2164,9 +2388,16 @@ const Input = {
 
 // ─── player settings (persisted) ─────────────────────────────────────────────
 const Settings = {
-  DEFAULTS: { sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: true, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1 },
+  DEFAULTS: {
+    sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
+    dmgSize: 1, hudScale: 1, hints: true, flashes: 1, inkFrames: true, motionFx: 1, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
+  },
   v: null,
-  load() { this.v = { ...this.DEFAULTS, ...store.get('settings_v1', {}) }; },
+  load() {
+    const saved = store.get('settings_v1', {});
+    if (!saved._m2) { saved.friendlyFire = false; saved._m2 = 1; } // 2026-09-26: friendly fire is off unless you turn it on ("far too much chaos")
+    this.v = { ...this.DEFAULTS, ...saved };
+  },
   get(k) { if (!this.v) this.load(); return this.v[k]; },
   set(k, val) { if (!this.v) this.load(); this.v[k] = val; store.set('settings_v1', this.v); },
 };
@@ -2187,6 +2418,7 @@ const Time = {
   get coop() { return typeof Net !== 'undefined' && Net.connected; },
   get scale() { if (this.coop) return 1; return this.hitstop > 0 ? 0 : this.slow * this.ambient; },
   freeze(sec) {
+    sec *= Settings.get('hitstop'); if (sec <= 0) return;
     this.hitstop = Math.max(this.hitstop, sec);
     if (this.coop && sec > 0) for (const e of Enemies.list) if (e.alive && Math.hypot(e.x - Player.x, e.z - Player.z) < 4) e.freezeFor(sec); // the enemy in the exchange holds with you
   },
@@ -2538,7 +2770,7 @@ const R = {
     if (FX.speedLines > 0) { const uv = this.toUV(FX.speedCenter[0], FX.speedCenter[1], FX.speedCenter[2]); P.uSpeedC.value.set(uv[0], uv[1]); }
     P.uShock.value = FX.shock ? FX.shock.a : 0;
     if (FX.shock) { const uv = this.toUV(FX.shock.x, FX.shock.y, FX.shock.z); P.uShockC.value.set(uv[0], uv[1]); P.uShockR.value = FX.shock.r; }
-    P.uChroma.value = FX.chroma;
+    P.uChroma.value = FX.chroma * Settings.get('motionFx');
     P.uBlur.value = FX.blur;
     if (FX.blur > 0) { const uv = this.toUV(FX.blurCenter[0], FX.blurCenter[1], FX.blurCenter[2]); P.uBlurC.value.set(uv[0], uv[1]); }
     if (FX.split) {
@@ -2571,10 +2803,11 @@ const Cam = {
   update(dt, look) {
     const P = Player;
     // input look (mouse / arrows / right stick)
-    const cine = Settings.get('cinematic') ? this.cine : null; // cinematic cameras can be switched off (GDD 2)
+    const cine = Settings.get('cinematic') || (this.cine && this.cine.menu) ? this.cine : null; // cinematic cameras can be switched off (GDD 2); the title's shot stays
     const HL = P.hardLock && P.hardLock.alive && !cine && P.state !== 'gather' && !Game.release ? P.hardLock : null;
     if (look && !cine) {
-      if (HL) P.flickLock(look[0], dt); else this.yaw += look[0]; // locked: the camera frames you both, a flick moves the lock
+      if (Abilities.open) Abilities.look(look[0]); // the ability menu: a sideways move picks the target
+      else if (HL) P.flickLock(look[0], dt); else this.yaw += look[0]; // locked: the camera frames you both, a flick moves the lock
       if (P.state === 'gather' && P.gatherForm === 'star') P.yaw += look[0]; // cinematic cameras off: the Star's aim turns with the view
       this.pitch = clamp(this.pitch - look[1], -0.85, 0.95); // far enough up to aim a grapple at a rooftop
       if (Math.abs(look[0]) + Math.abs(look[1]) > 0.0005) this.idleT = 0;
@@ -2583,7 +2816,7 @@ const Cam = {
     // The camera never turns on its own: it's always the player's (GDD 2).
     // Speed widens the view instead: running, rushing, falling.
     const sp = Math.hypot(P.vx, P.vz), fall = Math.max(0, -P.vy);
-    const rushF = (P.rush && P.coilT < 0 ? 6 + Math.min(10, P.rushBonus * 0.6) : 0) + (P.state === 'slide' ? 5 : 0) + (P.state === 'wallrun' ? 4 : 0) + (P.waveCamT > 0 ? 8 + (P.waveCamK || 1) * 2 : 0), coilF = -(P.rushCharge || 0) * 5;
+    const rushF = (P.rush && P.coilT < 0 ? 6 + Math.min(10, P.rushBonus * 0.6) : 0) + (P.state === 'slide' ? 5 : 0) + (P.state === 'wallrun' ? 4 : 0) + (P.state === 'grapple' ? 5 + Math.min(10, Math.hypot(P.vx, P.vy, P.vz) * 0.3) : 0) + (P.waveCamT > 0 ? 8 + (P.waveCamK || 1) * 2 : 0), coilF = -(P.rushCharge || 0) * 5;
     const spF = rushF ? Math.max(9, clamp((sp - 8) * 0.8, 0, 16)) : clamp((sp - 8) * 0.8, 0, 16); // the rush keeps its wide view as the burst bleeds
     this.fovSpeed = damp(this.fovSpeed, spF + clamp((fall - 15) * 0.25, 0, 12) + rushF + coilF, 4, dt);
     this.rushDrop = damp(this.rushDrop, P.rush && P.onGround && P.coilT < 0 ? 0.75 : 0, 3, dt); // low to the ground while rushing
@@ -2837,12 +3070,13 @@ const FX = {
     if (i >= LightRig.flashI) { LightRig.flashPos.set(x, y, z); LightRig.flashColor.set(color); }
     LightRig.flashI = Math.max(LightRig.flashI, i);
   },
-  screenFlash(a, color = '#ffffff') { this.flash = Math.max(this.flash, a); this.flashColor = color; },
+  screenFlash(a, color = '#ffffff') { a *= Settings.get('flashes'); if (a <= 0) return; this.flash = Math.max(this.flash, a); this.flashColor = color; },
   impactFrame(x, y, z, { dur = 0.06, mode = 'parry', color = COL.cyan, ang = rand(-0.6, 0.6) } = {}) {
+    if (!Settings.get('inkFrames')) return;
     this.impact = { x, y, z, t: 0, dur, mode, color, seed: Math.random() * 100, ang };
   },
   // A zoom blur toward a point in the world: a beat of it on the biggest moments.
-  zoomBlur(x, y, z, a) { if (a > this.blur) { this.blur = Math.min(1, a); this.blurCenter = [x, y, z]; } },
+  zoomBlur(x, y, z, a) { a *= Settings.get('motionFx'); if (a > this.blur) { this.blur = Math.min(1, a); this.blurCenter = [x, y, z]; } },
   // Anime impact lines: thin bright strokes flung out from a point (optionally in a cone).
   impactLines(x, y, z, { n = 10, len = [0.8, 2], color = '#ffffff', life = 0.12, width = 0.025, dir = null, spread = Math.PI, r0 = 0.3, flat = false } = {}) {
     for (let i = 0; i < n; i++) {
@@ -4351,10 +4585,11 @@ const World = {
       }
       return t0 > 0.01 && ax >= 0 ? [t0, ax] : null;
     };
+    let box = null;
     for (const k of this.boxes) {
       if (k.off) continue;
       const h = slab([k.x0, k.y0, k.z0], [k.x1, k.y1, k.z1]);
-      if (h && h[0] < best) { best = h[0]; n = [0, 0, 0]; n[h[1]] = -Math.sign(D[h[1]]); }
+      if (h && h[0] < best) { best = h[0]; n = [0, 0, 0]; n[h[1]] = -Math.sign(D[h[1]]); box = k; }
     }
     for (const R of this.ramps) { // the sloped top as a plane, inside the footprint
       const g = this.slopeAt((R.x0 + R.x1) / 2, (R.z0 + R.z1) / 2, this.rampY(R, (R.x0 + R.x1) / 2, (R.z0 + R.z1) / 2));
@@ -4364,10 +4599,10 @@ const World = {
       if (t <= 0.01 || t >= best) continue;
       const hx = ox + dx * t, hz = oz + dz * t;
       if (hx < R.x0 || hx > R.x1 || hz < R.z0 || hz > R.z1) continue;
-      best = t; const L = Math.hypot(g[0], 1, g[1]); n = [-g[0] / L, 1 / L, -g[1] / L];
+      best = t; box = null; const L = Math.hypot(g[0], 1, g[1]); n = [-g[0] / L, 1 / L, -g[1] / L];
     }
-    if (dy < -1e-6) { const t = (this.floorY - oy) / dy; if (t > 0.01 && t < best && this.floorSolid) { best = t; n = [0, 1, 0]; } }
-    return n ? { d: best, x: ox + dx * best, y: oy + dy * best, z: oz + dz * best, nx: n[0], ny: n[1], nz: n[2] } : null;
+    if (dy < -1e-6) { const t = (this.floorY - oy) / dy; if (t > 0.01 && t < best && this.floorSolid) { best = t; n = [0, 1, 0]; box = null; } }
+    return n ? { d: best, x: ox + dx * best, y: oy + dy * best, z: oz + dz * best, nx: n[0], ny: n[1], nz: n[2], box } : null;
   },
   // move a vertical cylinder {x,y,z,vx,vy,vz,r,h}; returns contact flags
   moveBody(b, dt) {
@@ -4892,6 +5127,9 @@ window.addEventListener('keydown', (e) => {
 
 
 const PARRY_WINDOW = 0.15, PARRY_GRACE = 0.07, PARRY_RUST = 0.38, CATCH_EXTEND = 0.1;
+// The sky is kinder than a sword (the user, 2026-09-26: hazards were "pretty much impossible to parry"):
+// against a hazard, a press up to 0.45 s early or 0.3 s late still answers it.
+const HAZARD_EARLY = 0.45, HAZARD_GRACE = 0.3;
 const PARRY_FREEZE = 0.045, PARRY_FREEZE_HEAVY = 0.1; // the same short freeze on every contact
 // The chain: after any parry, a blow that arrives within CHAIN_GRACE seconds (game
 // time) is answered too, and extends the chain. Two separate attackers
@@ -4956,8 +5194,9 @@ const Combat = {
     if (P.parryActive()) { this.parry(s); return 'parry'; }
     if (P.dodgeWin > 0) { this.dodge(s); return 'dodge'; }
     if (P.dashIframes > 0) { s.onDodge && s.onDodge(); return 'dodge'; }
+    if (s.hazard && Time.real - (P.parryPressAt ?? -9) < HAZARD_EARLY) { P.rust = 0; P.caught = true; this.parry(s); return 'parry'; } // pressed a little early for the sky: still a read
     if (s.proj) s.proj.held = true;
-    this.pending.push({ s, t: PARRY_GRACE });
+    this.pending.push({ s, t: s.hazard ? HAZARD_GRACE : PARRY_GRACE });
     return 'pending';
   },
   onParryOpened() { if (!this.pending.length) return; const list = this.pending.splice(0); for (const p of list) { p.s.lateBy = PARRY_GRACE - p.t; this.parry(p.s); } }, // lateBy: how far after the blow the press came
@@ -5156,8 +5395,11 @@ const ATTACKS = {
 // the launchers: held mid-combo, a quick rising cut; the charge's second level, a heavy one. Either
 // leaves a window to leap after whoever went up (GDD 3.2).
 ATTACKS.riseCut = { clip: 'riseCut', active: [0.08, 0.17], range: 2.7, half: 70, dmg: 14, lunge: 3, cancel: 0.3, power: 1.4, launch: 15, stop: 0.07, cut: 1, follow: true };
-ATTACKS.launcher = { clip: 'riseCut', active: [0.08, 0.18], range: 3.1, half: 85, dmg: 30, lunge: 5, cancel: 0.34, power: 2, launch: 16.5, stop: 0.09, cut: 1, follow: true, heavy: true };
-const GROUND_STRING = ['s1', 's2', 's3', 's4', 's5'], AIR_STRING = ['air', 'air2', 'plummet'];
+// What gets through an enemy's guard (GDD 8): from above (the plummet), from below (the slide cut), and the
+// charge's heavy launcher. Every other basic cut is blocked by an enemy that's facing you and not busy.
+ATTACKS.plummet.guardBreak = true; ATTACKS.slideCut.guardBreak = true;
+ATTACKS.launcher = { guardBreak: true, clip: 'riseCut', active: [0.08, 0.18], range: 3.1, half: 85, dmg: 30, lunge: 5, cancel: 0.34, power: 2, launch: 16.5, stop: 0.09, cut: 1, follow: true, heavy: true };
+const GROUND_STRING = ['s1', 's2', 's3', 's4', 's5'], AIR_STRING = ['air', 'air2', 'plummet']; // the air string alternates air/air2 for as long as you keep cutting; the plummet is C
 
 const Player = {
   x: 0, y: 0, z: 8, vx: 0, vy: 0, vz: 0, yaw: Math.PI, r: 0.35, h: 1.8,
@@ -5248,11 +5490,12 @@ const Player = {
   // ═══ simulation half ═══════════════════════════════════════════════════════
   update(dt) {
     this.time += dt; this.stateT += dt;
-    for (const k of ['iframes', 'dashIframes', 'dodgeWin', 'dashCD', 'coyote', 'hyperarmor', 'slideCD', 'wallCD']) this[k] = Math.max(0, this[k] - dt);
+    for (const k of ['iframes', 'dashIframes', 'dodgeWin', 'dashCD', 'coyote', 'hyperarmor', 'slideCD', 'wallCD', 'shieldT']) this[k] = Math.max(0, (this[k] || 0) - dt);
     this.bladeFlash = Math.max(0, this.bladeFlash - dt * 3);
     this.guardShake = Math.max(0, this.guardShake - dt * 4);
     if (this.state === 'dead') { this.physics(dt, [0, 0]); this.animate(dt); return; }
     if (this.state === 'release') { this.animate(dt); return; }
+    Abilities.update(dt); // the radial (abilities.js): while it's open, the attack button uses the ability instead
     const st = Input.stick();
     const mv = this.worldMove(st);
     const canAct = this.state === 'free';
@@ -5266,7 +5509,8 @@ const Player = {
     }
     this.followT = Math.max(0, (this.followT || 0) - dt); this.juggleT = Math.max(0, (this.juggleT || 0) - dt);
     if (this.beamFollow) { this.beamFollow.t -= dt; if (this.beamFollow.t <= 0) this.beamFollow = null; }
-    if (this.juggleT > 0 && !this.onGround && ['free', 'attack'].includes(this.state) && Input.peek('slide', 0.12)) { Input.take('slide'); this.startDragSlam(); } // in a juggle, C drags them down with you
+    if (this.onGround) this.airCuts = 0;
+    if ((this.juggleT > 0 || (this.state === 'attack' && this.attack && AIR_STRING.includes(this.attack.key))) && !this.onGround && ['free', 'attack'].includes(this.state) && Input.peek('slide', 0.12)) { Input.take('slide'); this.startDragSlam(); } // in a juggle or an air string, C drags them down with you (or slams alone)
     this.moveInput(dt, mv, canAct); // dash, sprint and rush, slide and dive, grapple, walk (movement.js)
     // a read dodge leaves a beat to cut back in
     if (this.dodgeRewardT > 0 && Input.peek('attack', 0.16) && ['free', 'dash', 'slide', 'attack'].includes(this.state)) {
@@ -5274,12 +5518,14 @@ const Player = {
       if (t && Math.hypot(t.x - this.x, t.z - this.z) < 11) { Input.take('attack'); this.startRiposte(t); }
     }
     if (this.state === 'dash') this.lastDashAt = this.time;
-    if (Input.take('attack', 0.16)) {
+    if (!Abilities.open && Input.take('attack', 0.16)) {
       this.attackDownAt = this.time;
       const atCancel = this.state === 'attack' && this.attack && this.attack.t >= this.attack.def.cancel;
       const ft = this.followTarget, bf = this.beamFollow;
       const fin = ['free', 'attack', 'dash'].includes(this.state) && this.onGround ? this.finishTarget() : null;
+      const lunge = !fin && ['free', 'attack', 'dash', 'wallrun'].includes(this.state) ? this.airLungeTarget() : null;
       if (fin) this.startFinisher(fin); // an opened enemy in reach: the finisher (GDD 3.5)
+      else if (lunge) this.startAirLunge(lunge); // up at something in the air: close the gap (GDD 3.4)
       else if (bf && bf.e.alive && ['free', 'attack', 'iai'].includes(this.state)) this.startBlink(bf.e); // the beam found them: behind them before they know
       else if (this.followT > 0 && ft && ft.alive && !ft.onGround && ['free', 'attack'].includes(this.state)) this.startFollow(ft); // after whoever went up
       else if (this.state === 'slide') this.startAttack('slideCut', mv);
@@ -5291,7 +5537,7 @@ const Player = {
         if (next) this.startAttack(next, mv);
       } else if (this.state === 'attack') this.comboQueued = true;
     }
-    this.attackHeld = Input.held('attack');
+    this.attackHeld = Input.held('attack') && !Abilities.open;
 
     switch (this.state) {
       case 'follow': this.stateFollow(dt); break;
@@ -5310,14 +5556,16 @@ const Player = {
       case 'mantle': this.stateMantle(dt); break;
       case 'heroLand': this.stateHeroLand(dt, mv); break;
       case 'hurt': this.physics(dt, [0, 0], 18); if (this.stateT > 0.32) this.state = 'free'; break;
+      case 'deflected': this.physics(dt, [0, 0], 16); if (this.stateT > 0.45) this.state = 'free'; break;
       case 'strain': this.stateStrain(dt); break;
       case 'iaiCharge': this.stateIaiCharge(dt); break;
       case 'iai': this.stateIai(dt); break;
       case 'gather': this.stateGather(dt); break;
     }
     this.moveAfter(dt);
+    if (this.state !== 'grapple') Sound.grappleReel(0); // the winch never outlives the rope
+    this.updateLedgePop(dt);
     this.updateBeams(dt);
-    this.updateMend(dt);
     if (this.over > 0) this.over = Math.max(0, this.over - 1.5 * dt); // overflow fades, slowly
     // holding: from the start of a string, the charge; held on a later cut of the string, a quick launcher (GDD 3.1)
     if (this.attackHeld && this.onGround && this.attackDownAt >= 0) {
@@ -5361,7 +5609,7 @@ const Player = {
   updateLock(dt) {
     this.lockCD = Math.max(0, this.lockCD - dt);
     if (Input.take('lock', 0.1)) {
-      if (this.hardLock) { this.hardLock = null; Sound.ui(); }
+      if (this.hardLock) { this.hardLock = null; Sound.lockOn(false); }
       else {
         const f = Cam.forward(_v1); let best = null, bs = 1e8;
         for (const e of Enemies.list) {
@@ -5369,7 +5617,7 @@ const Player = {
           const dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz); if (d > 30) continue;
           const s = (1 - (dx * f.x + dz * f.z) / (d || 1)) * 12 + d * 0.25; if (s < bs) { bs = s; best = e; }
         }
-        if (best) { this.hardLock = best; this.target = best; this.lockFlick = 0; Sound.ui(); } else HUD.notes.push({ text: 'NOTHING TO LOCK ON TO', t: 0, color: '#aaa' });
+        if (best) { this.hardLock = best; this.target = best; this.lockFlick = 0; Sound.lockOn(true); } else HUD.notes.push({ text: 'NOTHING TO LOCK ON TO', t: 0, color: '#aaa' });
       }
     }
     const L = this.hardLock;
@@ -5390,7 +5638,7 @@ const Player = {
       if (side <= 0.3 || d > 30) continue;
       const s = side + d * 0.3; if (s < bs) { bs = s; best = e; }
     }
-    if (best) { this.hardLock = best; this.target = best; Sound.ui(); }
+    if (best) { this.hardLock = best; this.target = best; Sound.lockSwitch(); }
   },
 
   // Movement (physics, jumps, vault, climb, wall-run, dash, rush, slide, grapple,
@@ -5400,6 +5648,7 @@ const Player = {
   // the next cut of whichever string you're in (ground or air); null after a finisher
   nextStringKey() {
     const S = this.onGround ? GROUND_STRING : AIR_STRING, at = this.state === 'attack' && this.attack ? this.attack.key : null, i = S.indexOf(at);
+    if (!this.onGround) return at === 'air' ? 'air2' : 'air'; // in the air it never ends by itself
     if (i < 0) return S[0];
     return i + 1 < S.length ? S[i + 1] : null;
   },
@@ -5442,7 +5691,7 @@ const Player = {
       at.swung = true;
       if (this.onGround) { this.vx = Math.sin(this.yaw) * at.lungeV; this.vz = Math.cos(this.yaw) * at.lungeV; }
       Sound.cut(def.cut, def.power); this.squash(def.finisher ? 0.86 : 0.93);
-      if (!this.onGround && AIR_STRING.includes(at.key)) this.vy = Math.max(this.vy, 3.2); // each air cut lifts you a little: the string can finish up there
+      if (!this.onGround && AIR_STRING.includes(at.key)) { this.airCuts = (this.airCuts || 0) + 1; this.vy = Math.max(this.vy, 3.2 * Math.pow(0.82, Math.max(0, this.airCuts - 5))); } // each air cut lifts you a little, less and less after five: you come down on your own time
     }
     if (def.hop && !at.hopped && at.t >= def.hop) { at.hopped = true; this.vy = 5.5; this.onGround = false; }
     if (def.slam && at.hopped && at.t >= def.slam - 0.07 && !this.onGround) this.vy = Math.min(this.vy, -20); // driven down
@@ -5473,7 +5722,9 @@ const Player = {
       if (!e.alive || at.hits.has(e) || e.state === 'spawn') continue;
       if (this.inSector(e, def.range, def.half)) {
         at.hits.add(e);
+        if (!def.guardBreak && e.guards(this)) { this.onBlocked(e, def, at); continue; } // met the guard (GDD 8)
         const airborne = !e.onGround && !this.onGround;
+        if (e.cfg.fly && !this.onGround && !e.groundedT) { e.takeHit({ dmg: def.dmg, dir: [e.x - this.x, e.z - this.z], power: def.power, kind: 'grounded' }); this.onHitEnemy(e, def.power, def, at); this.vy = Math.max(this.vy, 2); continue; } // cut out of the sky
         e.takeHit({ dmg: def.dmg, dir: [e.x - this.x, e.z - this.z], power: def.power, kind: 'slash', launch: def.launch });
         if (airborne && e.alive) { e.vy = Math.max(e.vy, 3.5); e.vx *= 0.3; e.vz *= 0.3; this.vy = Math.max(this.vy, 1.5); this.juggleT = 1.2; } // a juggle: both of you stay up
         if (def.follow && e.alive && !this.followT) { this.followTarget = e; this.followT = 0.7; e.vx *= 0.2; e.vz *= 0.2; FX.text(e.x, e.y + 2.4, e.z, `${Input.label('attack')} · FOLLOW`, { size: 13, color: '#e8e0d8', life: 0.6, pop: 1.1 }); }
@@ -5487,6 +5738,33 @@ const Player = {
       FX.clash(Partner.x, Partner.y + 1.2, Partner.z, 0.8, '#ff8fb0'); Time.freeze(0.03);
     }
     Threats.cutInSector(this, def.range, def.half);
+  },
+  // A cut that met a guard: steel on steel, a jolt back up your arms, and it ends the cut's lunge. The enemy
+  // counts them: a third in quick succession and you're thrown off and countered (enemies.js).
+  onBlocked(e, def, at) {
+    const c = e.center, fx = Math.sin(e.yaw), fz = Math.cos(e.yaw), hx = c[0] + fx * 0.45 * e.scale, hy = c[1] + 0.2, hz = c[2] + fz * 0.45 * e.scale;
+    FX.burst(hx, hy, hz, 14, { dir: [-fx, 0.3, -fz], spread: 1.1, speed: [3, 9], colors: ['#ffffff', '#bfe0ff', '#7fa8d8'], life: [0.06, 0.2] });
+    FX.star(hx, hy, hz, 0.7, { color: '#dff0ff', life: 0.08 });
+    FX.slashLine(hx - fz * 0.5, hy + 0.35, hz + fx * 0.5, hx + fz * 0.5, hy - 0.35, hz - fx * 0.5, { color: '#bfe0ff', width: 0.035, life: 0.12 }); // their blade, where it caught yours
+    Sound.enemyBlock({ pan: e.pan, n: (e.blockN || 0) });
+    Time.freeze(0.035); Cam.kickDir(-Math.sin(this.yaw), 0, -Math.cos(this.yaw), 0.25);
+    if (at) at.lungeV = 0; this.vx *= 0.3; this.vz *= 0.3;
+    if (!e.blockTipped) { e.blockTipped = true; FX.text(c[0], c[1] + 1.3, c[2], 'GUARDED', { size: 13, color: '#bfe0ff', life: 0.6, pop: 1.2 }); }
+    Prompt.show('Guarded. They block what they see coming.', { sub: 'PARRY THEM TO OPEN THEM UP · OR CUT FROM THE SIDE', dur: 4, key: 'guard' });
+    if (e.remote) Net.send('ev', { t: 'blk', id: e.netId }); else e.blocked(Player);
+  },
+  // Mashed into a guard: thrown off. You're never locked out of the parry, and their counter is coming.
+  deflected(fx, fz) {
+    if (this.state === 'dead' || this.state === 'release') return;
+    if (this.state === 'gather') this.breakGather();
+    this.state = 'deflected'; this.stateT = 0; this.attack = null; this.comboQueued = false; this.stopSprint();
+    const dx = this.x - fx, dz = this.z - fz, L = Math.hypot(dx, dz) || 1;
+    this.vx = dx / L * 3.5; this.vz = dz / L * 3.5; this.faceTo(fx, fz);
+    this.anim.play(A.hurt, 1.6);
+    FX.text(this.x, this.y + 2.3, this.z, 'DEFLECTED', { size: 17, color: '#bfe0ff', life: 0.8, pop: 1.5 });
+    FX.burst(this.J.haR.x, this.J.haR.y, this.J.haR.z, 18, { speed: [3, 10], colors: ['#ffffff', '#bfe0ff'], life: [0.08, 0.25] });
+    Sound.deflected(); Cam.addTrauma(0.3); Cam.kickDir(dx / L, 0.2, dz / L, 0.6);
+    Prompt.show('Deflected. Mashing into a guard gets you thrown off.', { sub: 'THEIR COUNTER IS COMING · PARRY IT', dur: 3.5, key: 'deflected' });
   },
   // Every hit reads along the blade's real motion: the cut mark, the spray and the camera's kick all
   // follow the direction the tip was travelling, so each cut of the string lands differently.
@@ -5599,6 +5877,27 @@ const Player = {
   },
   // ── the charged loop: follow a launch, slam them down, the beam and the blink ──
   // After a launcher lands: a press takes you up after them, fast, and the first air cut comes with you.
+  // The air lunge (the user: "we also need better air combat, that stupid floating mage is horror to fight"):
+  // attack at an enemy that's above you (a flyer, or one you launched) and you cross to it in a blink, a
+  // rising crescent behind you, and the first air cut comes with you. A cut from the air knocks a flyer down.
+  airLungeTarget() {
+    const cands = [this.hardLock, this.target, ...Enemies.list];
+    for (const e of cands) {
+      if (!e || !e.alive || e.state === 'spawn') continue;
+      const up = e.y - this.y, d = Math.hypot(e.x - this.x, e.z - this.z);
+      if (!(e.cfg.fly || !e.onGround) || up < 1.3 || d > (e.cfg.fly ? 14 : 8) || up > 9) continue; // a flyer keeps its distance, so the reach to it is longer
+      if (e !== this.hardLock && e !== this.target && d > 2) { const f = [Math.sin(this.yaw), Math.cos(this.yaw)]; if (((e.x - this.x) * f[0] + (e.z - this.z) * f[1]) / d < 0.3) continue; }
+      return e;
+    }
+    return null;
+  },
+  startAirLunge(e) {
+    this.startFollow(e);
+    const c = e.center;
+    FX.slashLine(this.x, this.y + 0.3, this.z, c[0], c[1], c[2], { color: '#cfe8ff', width: 0.06, life: 0.3 });
+    FX.ring(this.x, this.y + 0.05, this.z, 0.2, 1.8, { color: '#cfe8ff', life: 0.3, thick: 0.08, ground: true });
+    Sound.airLunge();
+  },
   startFollow(e) {
     this.followT = 0; this.state = 'follow'; this.stateT = 0; this.attack = null;
     this.fol = { e, from: [this.x, this.y, this.z] };
@@ -5695,7 +5994,7 @@ const Player = {
     this.state = 'finisher'; this.stateT = 0; this.attack = null; this.stopSprint();
     let dx = this.x - e.x, dz = this.z - e.z; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
     this.fin = { e, from: [this.x, this.z], to: [e.x + dx * 1.25 * e.scale, e.z + dz * 1.25 * e.scale], beat: 0 };
-    this.faceTo(e.x, e.z); Sound.dashTear(); FX.ghost(this, '#fff3c8', 0.45, 0.3);
+    this.faceTo(e.x, e.z); Sound.finisherBeat(0); FX.ghost(this, '#fff3c8', 0.45, 0.3);
     FX.text(e.x, e.y + e.h + 0.6, e.z, 'FINISH', { size: 15, color: COL.gold, life: 0.6, pop: 1.3 });
   },
   stateFinisher(dt) {
@@ -5712,9 +6011,9 @@ const Player = {
       const c = e.center, dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), s = last ? 1.9 : 1.3, up = i === 1 ? 1 : -1;
       FX.slashLine(c[0] - dz * s, c[1] - up * 0.7, c[2] + dx * s, c[0] + dz * s, c[1] + up * 0.7, c[2] - dx * s, { color: '#fff', width: last ? 0.1 : 0.06, life: last ? 0.45 : 0.22 });
       FX.burst(c[0], c[1], c[2], last ? 30 : 12, { speed: [3, last ? 14 : 8], colors: ['#fff', COL.gold, e.cfg.rim], life: [0.1, 0.4] });
-      Sound.cut(i === 2 ? 4 : i, last ? 2.2 : 1.3); Cam.kickDir(dx, 0, dz, last ? 0.9 : 0.4); Cam.addTrauma(last ? 0.5 : 0.18);
+      if (last) Sound.finisherKill(); else Sound.finisherBeat(i); Cam.kickDir(dx, 0, dz, last ? 0.9 : 0.4); Cam.addTrauma(last ? 0.5 : 0.18);
       Time.freeze(last ? 0.12 : 0.05);
-      if (last) { FX.impactFrame(c[0], c[1], c[2], { dur: 0.14, mode: 'parry', color: COL.gold }); FX.zoomBlur(c[0], c[1], c[2], 0.6); Sound.delayedCut(1); }
+      if (last) { FX.impactFrame(c[0], c[1], c[2], { dur: 0.14, mode: 'parry', color: COL.gold }); FX.zoomBlur(c[0], c[1], c[2], 0.6); for (let k = 0; k < 3; k++) FX.slashLine(c[0] + rand(-1, 1), c[1] + rand(-1, 1), c[2] + rand(-1, 1), c[0] + rand(-1, 1), c[1] + rand(-1, 1), c[2] + rand(-1, 1), { color: COL.gold, width: 0.04, life: 0.5 }); } // the kill: gold scratches hang where the cuts went
       if (want > 0) e.takeHit({ dmg: want / mult, dir: [dx, dz], power: last ? 3 : 0.4, kind: 'finisher', launch: last ? 6 : 0 });
       if (last && !boss) FX.text(c[0], c[1] + 1.6, c[2], 'FINISHED', { size: 26, color: COL.gold, life: 1.2, pop: 2 });
     }
@@ -5883,6 +6182,7 @@ const Player = {
     let dmg = Settings.get('oneHit') && !s.friendly ? this.hp + this.over : s.dmg;
     if (this.over > 0) { const a = Math.min(this.over, dmg); this.over -= a; dmg -= a; FX.burst(this.x, this.y + 1.2, this.z, 10, { speed: [2, 6], colors: [COL.gold, '#fff'], life: [0.1, 0.3] }); } // the overflow takes it first
     this.hp -= dmg;
+    if (Settings.get('playerNumbers') && s.dmg > 0) FX.text(this.x, this.y + 2.1, this.z, `-${Math.round(s.dmg)}`, { size: 22 + 4 * Math.log10(s.dmg), color: '#ff4058', life: 1, vy: 110, num: true }); // what that cost you
     if (!s.friendly) Combat.breakStreak();
     if (this.hyperarmor > 0) { FX.glow(this.x, this.y + 1, this.z, 0.8, COL.red, 0.2); if (this.hp <= 0) this.die(); return; }
     this.iframes = 0.35;
@@ -6154,7 +6454,7 @@ const MV = {
   SLIDE_FRIC: 0.9, SLIDE_STOP: 4, SLIDE_END: 3.2, SLIDE_STEER: 0.9, SLIDE_GRAV: 0.95, SLIDE_JUMP: 10.5,
   WALLRUN_T: 1.75, WALLRUN_MIN: 8.5, WALLRUN_BOOST: 1.6, KICK_OUT: 9.5, KICK_UP: 10, KICK_BOOST: 1,
   CLIMB_SPEED: 5, CLIMB_T: 1.2,        // Apex: about six metres of wall, then a mantle or a fall
-  GRAPPLE_RANGE: 25, HOOK_SPEED: 110, GRAPPLE_PULL: 42, GRAPPLE_REEL: 10, GRAPPLE_T: 2.2, GRAPPLE_JUMP: 7,
+  GRAPPLE_RANGE: 25, HOOK_SPEED: 170, GRAPPLE_PULL: 56, GRAPPLE_REEL: 14, GRAPPLE_T: 2.2, GRAPPLE_JUMP: 7, // pass 2 (the user: "nowhere near Pathfinder"): a faster hook, a harder pull
   DIVE_HOLD: 0.16, DIVE_GRAV: 1.6,
   // The charged jump: on the ground, Space jumps when you let go. A tap is a full
   // jump; held, it winds up: a free charge adds a little, and past full every tier
@@ -6774,6 +7074,9 @@ Object.assign(Player, {
     cam.getWorldDirection(_v3);
     const hit = World.raycast(o.x, o.y, o.z, _v3.x, _v3.y, _v3.z, 90);
     let ok = false;
+    if (hit && hit.box && Math.abs(hit.ny) < 0.5 && hit.box.y1 - hit.y < 3.5 && hit.box.y1 > this.y + 0.5) { // near a wall's top: take the lip, you'll be pulled up and over
+      hit.y = hit.box.y1 + 0.15; hit.x -= hit.nx * 0.35; hit.z -= hit.nz * 0.35; hit.ledge = [-hit.nx, -hit.nz]; // (the way onto the roof)
+    }
     if (hit) { const d = Math.hypot(hit.x - this.x, hit.y - (this.y + 1.3), hit.z - this.z); ok = d <= MV.GRAPPLE_RANGE && d > 1.5 && this.grappleCharge > 0; hit.dist = d; }
     // the actor nearest the aim line, if it's in front of whatever the line hits first (a little forgiving)
     const tWall = hit ? Math.hypot(hit.x - o.x, hit.y - o.y, hit.z - o.z) : 1e9, cands = Enemies.list.filter((e) => e.alive && e.state !== 'spawn');
@@ -6788,14 +7091,15 @@ Object.assign(Player, {
     if (best) { this.aim = Object.assign(best, { ok: this.grappleCharge > 0 }); return; }
     this.aim = hit ? Object.assign(hit, { ok }) : null;
   },
-  grappleHeavy(e) { return e === Partner || e.type === 'brute' || !!e.cfg.boss || !!(e.opts && e.opts.boss) || !!e.cfg.fly; },
+  grappleHeavy(e) { return e === Partner || e.type === 'brute' || !!e.cfg.boss || !!(e.opts && e.opts.boss); }, // a flyer is light: it's pulled out of the air
   fireHook() {
     const a = this.aim; this.aim = null;
     if (!a || !a.ok) { Sound.grappleFail(); return; }
     this.grappleCharge = 0;
     const J = this.J;
-    this.hook = { x0: J.haL.x, y0: J.haL.y, z0: J.haL.z, tx: a.x, ty: a.y, tz: a.z, t: 0, T: a.dist / MV.HOOK_SPEED, actor: a.actor || null };
-    Sound.grappleFire();
+    this.hook = { x0: J.haL.x, y0: J.haL.y, z0: J.haL.z, tx: a.x, ty: a.y, tz: a.z, t: 0, T: a.dist / MV.HOOK_SPEED, actor: a.actor || null, ledge: a.ledge || null };
+    Sound.grappleFire(a.dist / MV.HOOK_SPEED);
+    FX.burst(J.haL.x, J.haL.y, J.haL.z, 6, { dir: norm3(a.x - J.haL.x, a.y - J.haL.y, a.z - J.haL.z), spread: 0.4, speed: [4, 10], colors: ['#ffffff', '#8ff4ff'], life: [0.05, 0.15] }); // the launcher's puff
   },
   updateHook(dt) {
     const h = this.hook; if (!h) return;
@@ -6810,7 +7114,7 @@ Object.assign(Player, {
   yank(e) { // a light enemy: it comes to you, helpless, and lands in front of your blade
     const f = [Math.sin(this.yaw), Math.cos(this.yaw)], to = [this.x + f[0] * 1.6, this.z + f[1] * 1.6];
     e.takeHit({ dmg: 0, dir: [to[0] - e.x, to[1] - e.z], power: 1, kind: 'yank', to });
-    Sound.grappleAttach(); Time.freeze(0.05); Cam.addTrauma(0.15);
+    Sound.yank({ pan: e.pan }); Time.freeze(0.05); Cam.addTrauma(0.15);
     const c = e.center; FX.impactLines(c[0], c[1], c[2], { n: 8, len: [0.3, 0.9], life: 0.12, r0: 0.1, color: '#cfefff' });
     FX.text(c[0], c[1] + 1.2, c[2], 'YANKED', { size: 15, color: '#cfefff', life: 0.7, pop: 1.3 });
     this.yankLine = { e, t: 0.3 };
@@ -6820,7 +7124,9 @@ Object.assign(Player, {
     this.leaveMoveState();
     if (this.state === 'attack') this.attack = null;
     const d = Math.hypot(h.tx - this.x, h.ty - (this.y + 1.2), h.tz - this.z);
-    this.grapple = { x: h.tx, y: h.ty, z: h.tz, L: d, arc: false, actor: h.actor || null };
+    this.grapple = { x: h.tx, y: h.ty, z: h.tz, L: d, arc: false, actor: h.actor || null, ledge: h.ledge, ghostT: 0 };
+    Cam.punchZoom(-0.05); Cam.addTrauma(0.12);
+    if (!h.actor) { FX.dust(h.tx, h.ty, h.tz, 8, { speed: 3 }); for (let i = 0; i < 8; i++) FX.shard(h.tx, h.ty, h.tz, rand(-3, 3), rand(0, 4), rand(-3, 3), { size: rand(0.03, 0.08), color: '#3a3040', life: 0.6 }); } // the hook bites stone
     if (this.onGround) this.vy = Math.max(this.vy, 4); // the bite lifts you off your feet
     this.state = 'grapple'; this.stateT = 0; this.onGround = false;
     if (Input.peek('jump', 0.18)) { Input.take('jump'); this.grappleArc(); }
@@ -6845,7 +7151,11 @@ Object.assign(Player, {
     // the pull, and the rope reeling in
     this.vx += dx * MV.GRAPPLE_PULL * dt; this.vy += dy * MV.GRAPPLE_PULL * dt; this.vz += dz * MV.GRAPPLE_PULL * dt;
     g.L = Math.max(1.4, Math.min(g.L, d) - MV.GRAPPLE_REEL * dt);
-    const m = Math.hypot(mv[0], mv[1]); if (m > 0.2) { this.vx += mv[0] / m * 8 * dt; this.vz += mv[1] / m * 8 * dt; }
+    const m = Math.hypot(mv[0], mv[1]); if (m > 0.2) { this.vx += mv[0] / m * 13 * dt; this.vz += mv[1] / m * 13 * dt; } // you steer the swing
+    const sp = Math.hypot(this.vx, this.vy, this.vz);
+    Sound.grappleReel(Math.min(1, sp / 32)); // the winch, winding faster with you
+    if (sp > 15 && (g.ghostT -= dt) <= 0) { g.ghostT = 0.05; FX.ghost(this, '#8ff4ff', 0.28, 0.18); } // afterimages at speed
+    if (sp > 12 && chance(dt * 40)) { const a = rand(0, TAU), r = 0.9; FX.spark(this.x + Math.cos(a) * r, this.y + 1 + rand(-0.8, 0.8), this.z + Math.sin(a) * r, -this.vx * 0.8, -this.vy * 0.8, -this.vz * 0.8, { color: '#dff8ff', life: 0.12, grav: 0, width: 0.015 }); } // air tearing past
     this.gravity(dt, 0.7);
     // a rope is a rope: at full length it takes away any speed pulling away from the anchor
     const vr = this.vx * dx + this.vy * dy + this.vz * dz;
@@ -6857,12 +7167,32 @@ Object.assign(Player, {
     if (d < (g.actor ? 2.3 : 1.6)) return this.releaseGrapple(true);
     if (this.stateT > MV.GRAPPLE_T) return this.releaseGrapple(false);
     if (this.stateT > 0.2 && Input.peek('jump', 0.1)) { Input.take('jump'); this.releaseGrapple(false); this.vy = Math.max(this.vy, 6); this.flipT = 0.0001; Sound.flip(); return; }
-    if (this.onGround && Math.hypot(g.x - this.x, g.z - this.z) < 2) this.releaseGrapple(false);
+    if (this.onGround && Math.hypot(g.x - this.x, g.z - this.z) < 2 && g.y - this.y < 2.5) this.releaseGrapple(false); // (an anchor high above: keep hauling you up the wall)
+  },
+  updateLedgePop(dt) { // after a ledge grapple: once you're above the lip, onto the roof you go
+    const L = this.ledgePop; if (!L) return;
+    L.t -= dt;
+    const past = (this.x - L.lx) * L.dx + (this.z - L.lz) * L.dz; // how far onto the roof
+    if (this.y > L.y - 0.35) { if (past < 0.45) { this.vx = L.dx * 4.5; this.vz = L.dz * 4.5; } else { this.vx *= 0.2; this.vz *= 0.2; this.ledgePop = null; return; } } // just past the lip: stop, and land there
+    if (L.t <= 0 || (this.onGround && this.y > L.y - 0.5)) this.ledgePop = null;
   },
   releaseGrapple(arrived) {
     const g = this.grapple; this.grapple = null;
     if (this.state === 'grapple') this.state = 'free';
+    Sound.grappleReel(0); this.jumpCut = true; // the rope's momentum is never cut short by the jump button
+    const sp = Math.hypot(this.vx, this.vy, this.vz);
     if (arrived) this.vy = Math.max(this.vy, 4);
+    if (arrived && g && g.ledge) { // up and over the lip: exactly high enough to clear it, and a nudge onto the roof
+      this.vy = Math.max(this.vy, Math.sqrt(2 * MV.GRAV * Math.max(0.5, g.y - this.y + 0.6)));
+      this.ledgePop = { t: 1, dx: g.ledge[0], dz: g.ledge[1], y: g.y, lx: g.x, lz: g.z };
+      FX.dust(this.x, this.y, this.z, 6, { speed: 3 }); Sound.flip();
+    }
+    if (!arrived && sp > 14) { // flung: the rope snaps and you fly on
+      FX.ring(this.x, this.y + 1, this.z, 0.2, 1.4, { color: '#dff8ff', life: 0.22, thick: 0.05 });
+      FX.impactLines(this.x, this.y + 1, this.z, { n: 8, len: [0.6, 1.6], life: 0.14, r0: 0.4, color: '#dff8ff' });
+      Cam.punchZoom(0.04);
+    }
+    Sound.grappleRelease(Math.min(1, sp / 30));
     if (arrived && g && g.actor) { this.vx *= 0.06; this.vz *= 0.06; this.vy = Math.min(this.vy, 3); if (g.actor !== Partner) this.lastDashAt = this.time; } // at their feet, not past them; at an enemy, a cut now is the dash-slash
     Sound.grappleRelease();
   },
@@ -7196,16 +7526,24 @@ Object.assign(Player, {
     // the rim light carries the charge and the rush
     if (this.rushCharge > 0.02) this.fig.setRim(this.rushColor(), 1 + this.rushCharge * 1.8);
     else if (this.rush) this.fig.setRim(this.rushColor(), 1.5 + this.rushBonus * 0.05);
+    const cable = (x0, y0, z0, x1, y1, z1, amp, ph, w, a) => { // a cable with a wave running down it
+      const N = 14, dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, L = Math.hypot(dx, dz) || 1, px = -dz / L, pz = dx / L;
+      let lx = x0, ly = y0, lz = z0;
+      for (let i = 1; i <= N; i++) {
+        const u = i / N, off = amp * Math.sin(u * Math.PI) * Math.sin(u * 9 - ph), x = x0 + dx * u + px * off, y = y0 + dy * u + off * 0.6, z = z0 + dz * u + pz * off;
+        FX.beamQuad(lx, ly, lz, x, y, z, w, '#cfefff', a); lx = x; ly = y; lz = z;
+      }
+    };
     if (this.hook) {
       const h = this.hook, u = clamp01(h.t / h.T), x = lerp(J.haL.x, h.tx, u), y = lerp(J.haL.y, h.ty, u), z = lerp(J.haL.z, h.tz, u);
-      FX.beamQuad(J.haL.x, J.haL.y, J.haL.z, x, y, z, 0.022, '#cfefff', 0.9);
-      FX.quad(T_GLOW, x, y, z, '#8ff4ff', 0.9, 0.12);
+      cable(J.haL.x, J.haL.y, J.haL.z, x, y, z, 0.35 * (1 - u) + 0.05, Time.real * 40, 0.02, 0.9);
+      FX.quad(T_GLOW, x, y, z, '#8ff4ff', 0.9, 0.16); FX.quad(T_STAR, x, y, z, '#ffffff', 0.9, 0.12);
     }
     if (this.yankLine && (this.yankLine.t -= 1 / 60) > 0 && this.yankLine.e.alive) { const c = this.yankLine.e.center; FX.beamQuad(J.haL.x, J.haL.y, J.haL.z, c[0], c[1], c[2], 0.024, '#cfefff', this.yankLine.t * 3); }
     if (this.grapple) {
-      const g = this.grapple;
-      FX.beamQuad(J.haL.x, J.haL.y, J.haL.z, g.x, g.y, g.z, 0.026, '#cfefff', 0.95);
-      FX.quad(T_GLOW, g.x, g.y, g.z, '#8ff4ff', 0.8, 0.18);
+      const g = this.grapple, sp = Math.hypot(this.vx, this.vy, this.vz);
+      cable(J.haL.x, J.haL.y, J.haL.z, g.x, g.y, g.z, 0.02 + sp * 0.002, Time.real * 70, 0.024 + sp * 0.0006, 0.95); // taut, and trembling with the pull
+      FX.quad(T_GLOW, g.x, g.y, g.z, '#8ff4ff', 0.6 + 0.3 * Math.sin(Time.real * 30), 0.22);
     }
     if (this.aiming && this.aim && this.aim.ok) FX.quad(T_GLOW, this.aim.x, this.aim.y, this.aim.z, '#8ff4ff', 0.7, 0.2);
     if (this.jumpCharging()) { // the jump's ring closes in on the feet as it winds; gold once Weight is in it
@@ -7385,6 +7723,16 @@ const E_CLIPS = {
 const windClip = (pose, dur) => clip(dur, [K(dur * 0.45, pose, 'outCubic'), K(dur, P({ hz: pose.hz - 0.05, hy: pose.hy - 0.03, lean: pose.lean - 0.06, yR: pose.yR + 0.04, bP: pose.bP + 0.08 }, pose), 'inSine')]);
 
 const PIERCE_CHANCE = { ronin: 0.14, brute: 0.3, duelist: 0.3 }; // how often a single blow is parry-only
+// The guard (GDD 8; the user, 2026-09-26: "my wife's mashing her way through the game"): these block basic
+// cuts that come at their front while they aren't busy. Three blocked in quick succession and they throw you
+// off and counter at once.
+const GUARDS = { ronin: 1, duelist: 1, dancer: 1, brute: 1 };
+const GUARD_COUNTER = {
+  ronin: { wind: A.R_WIND_H, hits: [{ t: 0.36, clip: 'H', st: 0.07, dmg: 14, weight: 'medium', range: 3.2, half: 70, lunge: 11, yOff: 0.3 }], end: 0.95 },
+  brute: { wind: A.B_WIND_S, hits: [{ t: 0.5, clip: 'BSWEEP', st: 0.08, dmg: 18, weight: 'heavy', range: 3.4, half: 90, lunge: 5, yOff: 0 }], end: 1.2 },
+  dancer: { wind: A.D_WIND, hits: [{ t: 0.3, clip: 'D1', st: 0.035, dmg: 10, weight: 'light', range: 2.6, half: 80, lunge: 6, yOff: 0.15 }, { t: 0.42, clip: 'D2', st: 0.035, dmg: 10, weight: 'light', range: 2.6, half: 80, lunge: 3, yOff: -0.1 }], end: 0.95 },
+};
+GUARD_COUNTER.duelist = GUARD_COUNTER.ronin;
 // t = seconds from start · range metres · half = half-angle of the arc (deg) · yOff = contact height vs chest
 const MELEE = {
   slash: { wind: A.R_WIND_H, hits: [{ t: 0.72, clip: 'H', st: 0.08, dmg: 12, weight: 'light', range: 2.3, half: 60, lunge: 6, yOff: 0.35 }], end: 1.25 },
@@ -7462,7 +7810,7 @@ class Enemy {
       const w = to === Partner ? Partner : Player, o = to === Partner ? Player : Partner;
       s.x += w.x - o.x; s.y += w.y - o.y; s.z += w.z - o.z; // it meets the covering blade, not the one it was aimed at
       FX.slashLine(w.x, w.y + 1.2, w.z, o.x, o.y + 1.2, o.z, { color: '#ff8fb0', width: 0.04, life: 0.25 });
-      FX.text(o.x, o.y + 2.4, o.z, 'COVERED', { size: 14, color: '#ff8fb0', life: 0.7, pop: 1.3 });
+      FX.text(o.x, o.y + 2.4, o.z, 'COVERED', { size: 14, color: '#ff8fb0', life: 0.7, pop: 1.3 }); Sound.coverClang();
     }
     return to === Partner ? Net.strikeRemote(this, s) : Combat.strike(s);
   }
@@ -7499,7 +7847,9 @@ class Enemy {
 
   physics(dt) {
     if (this.cfg.fly) {
-      if (this.state !== 'spawn') this.vy = (this.hoverY + Math.sin(this.time * 1.4 + this.seed) * 0.2 - this.y) * 3;
+      this.groundedT = Math.max(0, (this.groundedT || 0) - dt);
+      const hoverTo = this.groundedT > 0 ? World.groundAt(this.x, this.z, this.y + 1) + (this.groundedT < 0.8 ? (0.8 - this.groundedT) * 5 : 0) : this.hoverY; // downed: on the ground, then rising back up
+      if (this.state !== 'spawn') this.vy = this.groundedT > 2.9 ? this.vy : (hoverTo + (this.groundedT > 0 ? 0 : Math.sin(this.time * 1.4 + this.seed) * 0.2) - this.y) * (this.groundedT > 0 ? 8 : 3);
       this.x += this.vx * dt; this.y += this.vy * dt; this.z += this.vz * dt;
       [this.x, this.z] = World.clampInside(this.x, this.z, 1);
       if (this.leash) this.keepIn();
@@ -7745,13 +8095,34 @@ class Enemy {
     if (this.posture >= this.postureMax && !more) { this.breakPosture(false); return; }
     this.stagger(info.heavy ? 0.85 : 0.55, info.heavy ? 7 : 5);
   }
+  guardUp() { return this.alive && !!GUARDS[this.type] && !this.simple && this.state === 'idle' && this.onGround && this.frozenT <= 0; }
+  guards(att) { // does this one's guard meet a cut from att? (its front, ±75°)
+    if (!(this.remote ? this.netGuard : this.guardUp())) return false;
+    const dx = att.x - this.x, dz = att.z - this.z, d = Math.hypot(dx, dz) || 1;
+    return (dx * Math.sin(this.yaw) + dz * Math.cos(this.yaw)) / d > Math.cos(d2r(75));
+  }
+  blocked(from) { // the host: a blocked cut (from = Player, or Partner for the guest's)
+    if (!this.alive) return;
+    this.hitFlash = Math.max(this.hitFlash, 0.25); this.shownHpT = 2.5;
+    this.posture = Math.min(this.postureMax - 0.05, this.posture + 0.45); // the guard wears, but a guard alone never opens them
+    this.yaw += wrapAngle(Math.atan2(from.x - this.x, from.z - this.z) - this.yaw) * 0.6;
+    this.vx -= Math.sin(this.yaw) * 1.4; this.vz -= Math.cos(this.yaw) * 1.4;
+    if (this.time - (this.blockAt ?? -9) > 1.3) this.blockN = 0;
+    this.blockAt = this.time; this.blockN = (this.blockN || 0) + 1;
+    if (this.blockN < 3) return;
+    this.blockN = 0; // mashed: thrown off, and the counter comes at once
+    if (from === Partner) Net.send('ev', { t: 'defl', fx: r3(this.x), fz: r3(this.z) }); else Player.deflected(this.x, this.z);
+    this.tgt = from; this.tgtT = 1.2; this.cancelAttack(); this.cooldown = 0;
+    this.startMelee(GUARD_COUNTER[this.type] || GUARD_COUNTER.ronin);
+    Sound.guardCounter({ pan: this.pan });
+  }
   jackpot() { // the one-hit boss's quick cut, parried: a hundred parries' worth (to whoever read it)
     const c = this.center, to = this.P;
     if (to === Partner) Net.send('ev', { t: 'gift', n: 100 }); else Combat.debt += 100;
     FX.impactFrame(c[0], c[1], c[2], { dur: 0.2, mode: 'parry', color: COL.gold }); FX.zoomBlur(c[0], c[1], c[2], 0.8);
     FX.text(to.x, to.y + 2.8, to.z, 'READ · +100 WEIGHT', { size: 28, color: COL.gold, life: 2, pop: 2.2 });
     FX.ring(to.x, to.y + 0.05, to.z, 0.4, 7, { color: COL.gold, life: 0.8, thick: 0.1, ground: true });
-    Sound.starShimmer(); Cam.addTrauma(0.7);
+    Sound.jackpot(); Cam.addTrauma(0.7);
     this.cooldown = Math.max(this.cooldown, 2); this.posture = Math.min(this.postureMax, this.posture + 4); // it reels
   }
   stagger(dur, knock) {
@@ -7776,6 +8147,11 @@ class Enemy {
     if (this.remote) { Net.forwardHit(this, h); this.hitFlash = 1; this.shownHpT = 2.5; Net.muted++; try { dmgNumber(this, h.dmg * (this.netBroken ? 2 : 1), h.kind, this.netBroken); } finally { Net.muted--; } return; } // the host decides what it does (the number is shown here at once)
     const broken = this.state === 'broken';
     if (h.kind === 'yank') return this.yanked(h);
+    if (h.kind === 'grounded') { // out of the sky: down it comes, and the damage is taken there
+      this.knockDown();
+      if (h.dmg > 0) { this.hp -= h.dmg; this.hitFlash = 1; this.shownHpT = 2.5; dmgNumber(this, h.dmg, 'grounded', false); if (this.hp <= 0) this.die(h); }
+      return;
+    }
     const dm = h.dmg * (broken ? 2 : 1) * (h.kind === 'release' && Net.merged() ? 1.5 : 1); // co-op: merged Counters hit half again as hard
     this.hp -= dm; this.hitFlash = 1; this.shownHpT = 2.5;
     dmgNumber(this, dm, h.kind, broken);
@@ -7795,7 +8171,17 @@ class Enemy {
     this.anim.play(E_CLIPS.FLINCH, 1);
     Sound.enemyHit({ pan: this.pan });
   }
+  knockDown() { // a flyer, cut or pulled out of the air: it hits the ground and stays there a while
+    if (!this.cfg.fly) return;
+    this.cancelAttack(); this.groundedT = 3.2; this.vy = -16;
+    this.state = 'stagger'; this.stateT = 0; this.stunDur = 1.3;
+    this.anim.play(E_CLIPS.STAGGER, 0.5);
+    const gy = World.groundAt(this.x, this.z);
+    FX.text(this.x, gy + 2.6, this.z, 'DOWNED', { size: 16, color: '#ffd9a0', life: 0.9, pop: 1.4 });
+    Sound.flyerDown({ pan: this.pan });
+  }
   yanked(h) { // grappled by a hero (GDD 1.9): flies to the point in front of them and lands helpless
+    if (this.cfg.fly) this.knockDown(); // a flyer comes down with it
     this.cancelAttack();
     const dx = h.to[0] - this.x, dz = h.to[1] - this.z, d = Math.hypot(dx, dz) || 1;
     const v = Math.sqrt(32 * d), T = v / 16; // the hit-stun brakes at 16 m/s²: it comes to rest right there
@@ -8045,13 +8431,13 @@ function fmtDmg(n) {
 // Hits that land on one enemy in quick succession add up into one number (a flurry reads as a total).
 function dmgNumber(e, dmg, kind, broken) {
   if (!Settings.get('dmgNumbers') || !(dmg > 0)) return;
-  const counter = !['slash', 'reflect', 'hazard', 'blast', 'bolt', 'recoil', 'iai'].includes(kind);
-  const col = counter ? COL.gold : broken ? '#ffe08a' : kind === 'reflect' ? COL.cyan : kind === 'hazard' || kind === 'blast' || kind === 'bolt' ? '#ffb070' : '#f4efe4';
-  const size = (n) => (counter ? 19 : 13) + 3.4 * Math.log10(Math.max(1, n));
+  const counter = !['slash', 'reflect', 'hazard', 'blast', 'bolt', 'recoil', 'iai', 'ability', 'grounded', 'finisher'].includes(kind);
+  const col = counter ? COL.gold : broken ? '#ffe08a' : kind === 'reflect' ? COL.cyan : kind === 'ability' ? '#d8b8ff' : kind === 'finisher' ? '#ffe08a' : kind === 'hazard' || kind === 'blast' || kind === 'bolt' ? '#ffb070' : '#f4efe4';
+  const size = (n) => (counter ? 28 : 21) + 5 * Math.log10(Math.max(1, n));
   const t = e.numT;
-  if (t && t.life > t.max - 0.35 && t.color === col && HUD.texts.includes(t)) { t.sum += dmg; t.str = fmtDmg(t.sum); t.size = size(t.sum); t.life = t.max; return; }
+  if (t && t.life > t.max - 0.45 && t.color === col && HUD.texts.includes(t)) { t.sum += dmg; t.str = fmtDmg(t.sum); t.size = size(t.sum); t.life = t.max; t.vy = Math.max(t.vy, 60); return; } // adds up, and slams again
   const c = e.center;
-  const nt = FX.text(c[0] + rand(-0.35, 0.35), c[1] + 0.9 * e.scale, c[2] + rand(-0.35, 0.35), fmtDmg(dmg), { size: size(dmg), color: col, life: counter ? 1.4 : 0.9, pop: counter ? 1.9 : 1.35, vy: counter ? 40 : 26 });
+  const nt = FX.text(c[0] + rand(-0.3, 0.3), c[1] + 0.8 * e.scale, c[2] + rand(-0.3, 0.3), fmtDmg(dmg), { size: size(dmg), color: col, life: counter ? 1.5 : 1.1, vy: counter ? 150 : 120, num: true, tag: broken ? '×2' : '' });
   if (nt) { nt.sum = dmg; e.numT = nt; }
 }
 
@@ -8215,7 +8601,7 @@ const Threats = {
   emberFall(at = Player, n = 7) {
     const barrage = Combat.newBarrage(null, n, 'hazard');
     this.hazards.push({ k: 'embers', n, i: 0, t: 0, iv: 0.24, barrage, at, cx: at.x + at.vx * 0.4, cz: at.z + at.vz * 0.4 });
-    Sound.fireball({ pan: 0 });
+    Sound.emberFall();
   },
   collapse(at = Player, ghost = false, xz = null) { // ghost: drawn on the guest's machine; the slab itself comes as a mirrored shot
     const [x, z] = xz || World.clampInside(at.x + at.vx * 0.3, at.z + at.vz * 0.3, 2);
@@ -8343,7 +8729,7 @@ const Threats = {
 
   touchPlayer(p) {
     Combat.strike({
-      src: p.owner && p.owner !== Player ? p.owner : null, kind: 'projectile', proj: p, weight: p.weight, dmg: p.dmg,
+      src: p.owner && p.owner !== Player ? p.owner : null, kind: 'projectile', proj: p, weight: p.weight, dmg: p.dmg, hazard: !p.owner,
       x: p.x, y: p.y, z: p.z, fx: p.x - p.vx * 0.2, fy: p.y - p.vy * 0.2, fz: p.z - p.vz * 0.2, barrage: p.barrage, index: p.index,
       onParry: (info) => this.onProjParried(p, info),
       onHit: () => { if (p.explodes) this.explode(p.x, p.y, p.z, false, true); this.kill(p); FX.burst(p.x, p.y, p.z, 6, { speed: [1, 4], colors: [p.color], life: [0.1, 0.2] }); },
@@ -8414,7 +8800,7 @@ const Threats = {
     for (const e of Enemies.list) if (e.alive && Math.hypot(e.x - x, e.z - z) < Rr + 0.5 && Math.abs(e.y - y) < 2) e.takeHit({ dmg: friendly ? 50 : 22, dir: [e.x - x, e.z - z], power: 1.6, kind: 'blast', launch: 8 });
     const P = Player;
     if (!friendly && !noPlayer && Math.hypot(P.x - x, P.z - z) < Rr && Math.abs(P.y - y) < 2 && P.state !== 'dead') {
-      Combat.strike({ src: null, kind: 'blast', weight: 'medium', dmg: 14, x: lerp(P.x, x, 0.3), y: P.y + 1, z: lerp(P.z, z, 0.3), fx: x, fy: y, fz: z,
+      Combat.strike({ src: null, kind: 'blast', weight: 'medium', dmg: 14, hazard: true, x: lerp(P.x, x, 0.3), y: P.y + 1, z: lerp(P.z, z, 0.3), fx: x, fy: y, fz: z,
         onParry: () => FX.slashLine(P.x - 1.6, P.y + 1, P.z, P.x + 1.6, P.y + 1, P.z, { color: '#fff', width: 0.08, life: 0.3 }) }); // the blast itself can be cut
     }
   },
@@ -8441,9 +8827,9 @@ const Threats = {
         if (!h.struck && h.t >= h.T) {
           h.struck = true;
           for (const e of Enemies.list) if (e.alive && Math.hypot(e.x - h.x, e.z - h.z) < 1.2) e.takeHit({ dmg: 35, dir: [0, 1], power: 1.6, kind: 'bolt' });
-          if (Net.host_ && Partner.here && Partner.state !== 'dead' && Math.hypot(Partner.x - h.x, Partner.z - h.z) < 1.15) Net.strikeRemote(null, { kind: 'bolt', weight: 'heavy', dmg: 24, x: Partner.x, y: Partner.y + 2, z: Partner.z, fx: h.x, fy: Partner.y + 20, fz: h.z }); // it found the partner: theirs to answer
+          if (Net.host_ && Partner.here && Partner.state !== 'dead' && Math.hypot(Partner.x - h.x, Partner.z - h.z) < 1.15) Net.strikeRemote(null, { kind: 'bolt', weight: 'heavy', dmg: 24, x: Partner.x, y: Partner.y + 2, z: Partner.z, fx: h.x, fy: Partner.y + 20, fz: h.z, hazard: true }); // it found the partner: theirs to answer
           if (Math.hypot(P.x - h.x, P.z - h.z) < 1.15 && P.y < h.y + 6 && P.state !== 'dead') {
-            Combat.strike({ src: null, kind: 'bolt', weight: 'heavy', dmg: 24, x: P.x, y: P.y + 2, z: P.z, fx: h.x, fy: P.y + 20, fz: h.z,
+            Combat.strike({ src: null, kind: 'bolt', weight: 'heavy', dmg: 24, x: P.x, y: P.y + 2, z: P.z, fx: h.x, fy: P.y + 20, fz: h.z, hazard: true,
               onParry: () => { // caught on the blade, thrown at the nearest enemy
                 const tip = P.J.tip;
                 h.bolt = makeBolt(h.x + rand(-4, 4), h.y + 40, h.z, tip.x, tip.y, tip.z);
@@ -8500,7 +8886,7 @@ const Threats = {
           const lead = 0.5, tx = A.x + A.vx * lead, ty = A.y + 1.2, tz = A.z + A.vz * lead, d = norm3(tx - h.sx, ty - h.sy, tz - h.sz), sp = 72;
           this.aiming = A; this.proj({ x: h.sx, y: h.sy, z: h.sz, vx: d[0] * sp, vy: d[1] * sp, vz: d[2] * sp, r: 0.12, kind: 'bullet', dmg: 16, weight: 'medium', life: 2.5, color: '#ffb070' }); this.aiming = null;
           FX.glow(h.sx, h.sy, h.sz, 3, '#ffd9a0', 0.12); FX.star(h.sx, h.sy, h.sz, 1.4, { color: '#fff', life: 0.1 });
-          Sound.gunshot({ pan: panOf(h.sx, h.sz) });
+          Sound.sniperShot({ pan: panOf(h.sx, h.sz) });
         }
         if (h.fired >= h.shots) h.done = true;
         break;
@@ -8693,9 +9079,9 @@ const HUD = {
   gatherLevel() { this.gatherLT = 0; },
   edgeWarn(e, heavy) { this.edges.push({ e, t: 0, heavy }); },
   edgeWarnAt(x, y, z) { this.edges.push({ p: [x, y, z], t: 0 }); },
-  worldText(x, y, z, str, { size = 22, color = '#fff', life = 1.2, vy = 30, pop = 1.6 } = {}) {
-    for (let k = 0; k < 5; k++) { if (!this.texts.some((t) => Math.hypot(t.x - x, t.z - z) < 1.5 && Math.abs(t.y - y) < 0.4)) break; y += 0.45; }
-    const t = { x, y, z, str, size, color, life, max: life, rise: 0, vy, pop };
+  worldText(x, y, z, str, { size = 22, color = '#fff', life = 1.2, vy = 30, pop = 1.6, num = false, tag = '' } = {}) {
+    if (!num) for (let k = 0; k < 5; k++) { if (!this.texts.some((t) => Math.hypot(t.x - x, t.z - z) < 1.5 && Math.abs(t.y - y) < 0.4)) break; y += 0.45; }
+    const t = { x, y, z, str, size, color, life, max: life, rise: 0, vy, pop, num, tag, vx: num ? rand(-55, 55) : 0, dx: 0, tilt: num ? rand(-0.12, 0.12) : 0 };
     this.texts.push(t); return t;
   },
   worldKanji(x, y, z, ch, { size = 48, life = 0.3 } = {}) { this.kanjis.push({ x, y, z, ch, size, life, max: life, rot: rand(-0.2, 0.2) }); },
@@ -8707,13 +9093,17 @@ const HUD = {
     if (this.broken) { this.broken.t += dt; if (this.broken.t > 1) this.broken = null; }
     for (const n of this.notes) n.t += dt; this.notes = this.notes.filter((n) => n.t < 2);
     for (const e of this.edges) e.t += dt; this.edges = this.edges.filter((e) => e.t < 0.6);
-    for (const t of this.texts) { t.life -= dt; t.rise += t.vy * dt * U; t.vy *= Math.exp(-3 * dt); } this.texts = this.texts.filter((t) => t.life > 0);
+    for (const t of this.texts) {
+      t.life -= dt; t.rise += t.vy * dt * U; t.vy *= Math.exp(-3 * dt);
+      if (t.num) { t.dx += t.vx * dt * U; t.vx *= Math.exp(-4 * dt); t.vy -= 40 * dt; } // a number is thrown: out, up, and settling back
+    }
+    this.texts = this.texts.filter((t) => t.life > 0);
     for (const k of this.kanjis) k.life -= dt; this.kanjis = this.kanjis.filter((k) => k.life > 0);
     this.gatherLT += dt;
   },
 
   draw() {
-    const ctx = hctx, W = hudCanvas.width, H = hudCanvas.height, s = U;
+    const ctx = hctx, W = hudCanvas.width, H = hudCanvas.height, s = U * Settings.get('hudScale');
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
     if (Game.state === 'title' || Game.state === 'victory' || FX.impact) return; // impact frames stay pure ink
     const sp = [0, 0, 0];
@@ -8731,6 +9121,7 @@ const HUD = {
     }
     for (const t of this.texts) {
       const p = proj(t.x, t.y, t.z); if (!p) continue;
+      if (t.num) { this.drawNumber(ctx, t, p, s); continue; }
       const a = clamp01(t.life / t.max * 3), u = 1 - t.life / t.max, sc = 1 + (t.pop - 1) * (1 - Ease.outCubic(Math.min(1, u * 6)));
       ctx.save(); ctx.translate(p[0], p[1] - t.rise); ctx.scale(sc, sc); ctx.globalAlpha = a; ctx.textAlign = 'center';
       ctx.font = `${t.size * s}px ${FONT.num}`; ctx.lineJoin = 'round'; ctx.lineWidth = t.size * s * 0.16; ctx.strokeStyle = '#0b0a10';
@@ -8810,7 +9201,7 @@ const HUD = {
     ctx.fillStyle = COL.red; ctx.fillRect(hx, hy - 3 * s, hw * clamp01(this.hpTrail / Player.maxHp), 6 * s);
     ctx.fillStyle = Player.hp < 30 ? (Math.sin(Time.real * 10) > 0 ? '#fff' : COL.red) : COL.paper; ctx.fillRect(hx, hy - 3 * s, hw * clamp01(this.hpShown / Player.maxHp), 6 * s);
     if (Player.over > 0.5) { ctx.fillStyle = COL.gold; ctx.fillRect(hx, hy - 8 * s, hw * clamp01(Player.over / Player.maxHp), 3 * s); } // overflow: a gold line above the bar
-    if (Player.mending) { ctx.font = `${11 * s}px ${FONT.mono}`; ctx.textAlign = 'left'; ctx.fillStyle = COL.gold; ctx.fillText(Player.mendTarget() === 'self' ? 'MENDING' : Player.mendTarget() === 'revive' ? 'REVIVING YOUR PARTNER' : 'MENDING YOUR PARTNER', hx + hw + 14 * s, hy); }
+    if (Abilities.surgeT > 0) { ctx.font = `${11 * s}px ${FONT.mono}`; ctx.textAlign = 'left'; ctx.fillStyle = COL.gold; ctx.fillText(`SURGE ×2 WEIGHT · ${Math.ceil(Abilities.surgeT)}`, hx + hw + 14 * s, hy); }
     ctx.font = `${11 * s}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.6)'; ctx.textAlign = 'left'; ctx.fillText('RESOLVE', hx, hy + 18 * s);
     if (typeof Net !== 'undefined' && Net.connected) { ctx.save(); try { Net.drawHUD(ctx, s, proj, W, H); } finally { ctx.restore(); } } // co-op: your partner's bar, where they are, who's down
     ctx.textAlign = 'right'; ctx.font = `${13 * s}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.7)';
@@ -8839,7 +9230,7 @@ const HUD = {
         const next = tierThreshold(tier + 1), prev = tier > 0 ? tierThreshold(tier) : 0;
         const nextName = tier + 1 <= this.seenTiers ? tierName(tier + 1) : '? ? ?';
         ctx.font = `${12 * s}px ${FONT.mono}`; ctx.fillStyle = tier > 0 ? tierColor(tier, 75) : 'rgba(244,239,228,0.6)';
-        ctx.fillText(tier > 0 ? `RESONANCE · ${tierName(tier)}` : 'RESONANCE', cx, cy + 42 * s);
+        ctx.fillText(tier > 0 ? `PARRY STREAK · ${tierName(tier)}` : 'PARRY STREAK', cx, cy + 42 * s); // parries in a row without being hit; each tier adds to the score and the music
         const bw = 150 * s;
         ctx.fillStyle = 'rgba(244,239,228,0.15)'; ctx.fillRect(cx - bw / 2, cy + 56 * s, bw, 2 * s);
         ctx.fillStyle = tier > 0 ? tierColor(tier, 70) : COL.paper; ctx.fillRect(cx - bw / 2, cy + 56 * s, bw * clamp01((st - prev) / (next - prev)), 2 * s);
@@ -8868,7 +9259,7 @@ const HUD = {
     ctx.textAlign = 'center';
     this.notes.forEach((n, i) => { ctx.globalAlpha = clamp01(2 - n.t); ctx.font = `${13 * s}px ${FONT.mono}`; ctx.fillStyle = n.color; ctx.fillText(n.text, cx, H - 150 * s - i * 20 * s - n.t * 10 * s); });
     ctx.globalAlpha = 1;
-    if ((pg || (story ? Level.cleared <= 1 : Game.wave <= 3)) && Game.state === 'play') {
+    if (Settings.get('hints') && (pg || (story ? Level.cleared <= 1 : Game.wave <= 3 || Net.connected)) && Game.state === 'play') {
       ctx.textAlign = 'left'; ctx.font = `${11 * s}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.42)';
       const L = (a) => Input.label(a), pad = Input.lastDevice === 'pad';
       const mv = pad ? 'STICKS move · look' : `${L('fwd')}${L('left')}${L('back')}${L('right')} move · mouse look${Input.locked ? '' : ' (click to capture)'}`;
@@ -8876,7 +9267,7 @@ const HUD = {
         ? Game.pgStation === 9 ? [mv, `${L('attack')} attack · ${L('parry')} parry (hold: guard) · ${L('release')} hold: gather, let go: Counter`, 'T sword · Y brute · U gunner · I caster · O dancer · P duelist · K the one cut', 'H clear · G +10 weight · 1–9, 0 stations']
         : [mv, `${L('jump')} jump ×2 · hold: charge · into a wall, hold: climb`, `${L('dash')} sprint · sprinting: tap dash, hold charge`, `${L('slide')} slide / stand · air: tap slide, hold dive`, `${L('grapple')} grapple (hold: aim) · ${L('walk')} walk`, '1–9 stations · G +10 weight · F3 readout']
         : [`${mv} · ${L('jump')} jump ×2 · ${L('dash')} dash (hold: sprint) · ${L('slide')} slide`, `${L('attack')} attack (hold: draw-cut; beside an opened enemy: finish) · ${L('parry')} parry (hold: guard) · ${L('release')} collect · ${L('lock')} lock`];
-      if (typeof Net !== 'undefined' && Net.connected) lines.push(`${L('mend')} hold: mend (you, or your partner beside you) · stand by a fallen partner: revive`);
+      lines.push(`${L('ability')} hold: abilities (heal, revive, shield, lance, launch, surge) · ${L('use')} use`);
       lines.forEach((ln, i) => ctx.fillText(ln, 34 * s, H - 24 * s - (lines.length - 1 - i) * 17 * s));
     }
     // the duel: his resolve along the bottom
@@ -8890,6 +9281,7 @@ const HUD = {
       for (let i = 0; i < boss.postureMax; i++) { ctx.fillStyle = i < Math.floor(boss.posture) ? COL.gold : 'rgba(255,255,255,0.18)'; ctx.fillRect(bx + i * 14 * s, by + 9 * s, 11 * s, 3 * s); }
     }
     ctx.save(); try { Arcade.drawHUD(ctx, s, W, H); } finally { ctx.restore(); }
+    ctx.save(); try { Abilities.drawHUD(ctx, s, W, H, proj); } finally { ctx.restore(); }
     // wave banner
     const b = Game.banner;
     if (b && Game.state === 'play') {
@@ -8903,6 +9295,20 @@ const HUD = {
     this.drawMove(ctx, W, H, s);
     ctx.restore();
     Prompt.draw(ctx, W, H);
+  },
+  // Damage numbers (GDD 3.8): slammed in huge, white for a frame, then their colour; skewed forward, with a
+  // dark offset shadow; thrown aside as they rise. A hit that adds to one re-slams it.
+  drawNumber(ctx, t, p, s) {
+    const age = t.max - t.life, a = clamp01(t.life / t.max * 2.5), k = Settings.get('dmgSize');
+    const slam = age < 0.07 ? lerp(2.3, 1.2, age / 0.07) : age < 0.16 ? lerp(1.2, 1, (age - 0.07) / 0.09) : 1;
+    const sz = t.size * s * k;
+    ctx.save(); ctx.translate(p[0] + t.dx, p[1] - t.rise); ctx.rotate(t.tilt); ctx.scale(slam, slam); ctx.transform(1, 0, -0.16, 1, 0, 0); ctx.globalAlpha = a;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `${sz}px ${FONT.num}`; ctx.lineJoin = 'round';
+    ctx.fillStyle = 'rgba(5,4,8,0.85)'; ctx.fillText(t.str, sz * 0.07, sz * 0.09); // the shadow
+    ctx.lineWidth = sz * 0.2; ctx.strokeStyle = '#07060a'; ctx.strokeText(t.str, 0, 0);
+    ctx.fillStyle = age < 0.05 ? '#ffffff' : t.color; ctx.fillText(t.str, 0, 0);
+    if (t.tag) { const w = ctx.measureText(t.str).width; ctx.font = `${sz * 0.45}px ${FONT.num}`; ctx.lineWidth = sz * 0.1; ctx.strokeText(t.tag, w / 2 + sz * 0.35, -sz * 0.35); ctx.fillStyle = COL.gold; ctx.fillText(t.tag, w / 2 + sz * 0.35, -sz * 0.35); }
+    ctx.restore();
   },
   // The grapple's crosshair, and the playground's movement readout (F3).
   drawMove(ctx, W, H, s) {
@@ -8943,25 +9349,28 @@ const $ = (id) => document.getElementById(id);
 
 const Menu = {
   cur: null, back: null, ready: false, capturing: null, swallowUntil: 0,
-  OVERLAYS: ['title', 'pause', 'dead', 'victory', 'options'],
+  OVERLAYS: ['title', 'pause', 'dead', 'victory', 'options', 'howto'],
 
   init() {
     const on = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', (e) => { e.stopPropagation(); if (performance.now() < this.swallowUntil) return; Sound.ui(); fn(); }); };
     on('m-continue', () => Game.startStory(store.get('night1_cp', 0)));
     on('m-story', () => { store.set('night1_cp', 0); Game.startStory(0); });
-    on('m-arcade', () => Game.start(1));
+    on('m-arcade', () => Game.start(Settings.get('arcadeStart')));
     on('m-playground', () => Game.startPlayground(0));
     on('m-coop', () => CoopUI.open());
     on('m-controls', () => this.options('controls'));
+    on('m-howto', () => this.open('howto'));
+    on('h-back', () => this.open('title'));
+    $('title').addEventListener('click', () => { if ($('title').classList.contains('splash') && this.ready) this.unsplash(); });
     on('m-settings', () => this.options('settings'));
     on('p-resume', () => Game.resume());
     on('p-restart', () => Game.retry());
     on('p-options', () => this.options('controls'));
     on('p-quit', () => Game.toTitle());
     on('d-retry', () => Game.retry());
-    on('d-top', () => (Game.mode === 'story' ? Game.toTitle() : Game.start(1)));
+    on('d-top', () => (Game.mode === 'arcade' ? Game.toTitle() : Game.mode === 'story' ? Game.toTitle() : Game.start(1)));
     on('v-title', () => Game.toTitle());
-    on('v-arcade', () => Game.start(1));
+    on('v-arcade', () => Game.start(Settings.get('arcadeStart')));
     on('opt-back', () => this.goBack());
     on('tab-controls', () => this.tab('controls'));
     on('tab-settings', () => this.tab('settings'));
@@ -8987,7 +9396,8 @@ const Menu = {
     $('m-continue-s').textContent = cp > 0 ? `Night One · after ${room ? titleCase(room.name) : 'the last room'}` : '';
     $('m-story').querySelector('.mi-k').textContent = cp > 0 ? 'New night' : 'Night One';
     $('m-story-s').textContent = `${NIGHT_ONE.name} — five rooms and a duel${done ? ' · answered' : ''}`;
-    $('m-arcade-s').textContent = `Endless waves on one rooftop${Game.bestWave ? ` · best wave ${Game.bestWave}` : ''}`;
+    const sw = Settings.get('arcadeStart');
+    $('m-arcade-s').textContent = `Endless waves on one rooftop${sw > 1 ? ` · from wave ${sw}` : ''}${Game.bestWave ? ` · best wave ${Game.bestWave}` : ''}`;
     // co-op: the night isn't shared yet; the other two are, and join the partner where they are
     const co = typeof Net !== 'undefined' && Net.connected;
     $('m-story').disabled = co || !this.ready; $('m-continue').disabled = co || !this.ready;
@@ -9006,7 +9416,7 @@ const Menu = {
     if (id === 'title') this.refreshTitle();
     if (id === 'pause') {
       const story = Game.mode === 'story', pg = Game.mode === 'playground', co = typeof Net !== 'undefined' && Net.connected;
-      $('p-restart-k').textContent = story ? 'Restart from checkpoint' : pg ? 'Restart the station' : `Restart wave ${Game.wave}`;
+      $('p-restart-k').textContent = story ? 'Restart from checkpoint' : pg ? 'Restart the station' : `Restart the run${Settings.get('arcadeStart') > 1 ? ` (wave ${Settings.get('arcadeStart')})` : ''}`;
       $('p-restart-s').textContent = story ? (Level.checkpoint > 0 ? `After ${titleCase(NIGHT_ONE.rooms[Level.checkpoint - 1].name)}` : 'The start of the night') : co && !pg ? 'For both of you' : '';
       $('p-quit').querySelector('.mi-k').textContent = co ? 'Quit to title (still connected)' : 'Quit to title';
     }
@@ -9021,6 +9431,7 @@ const Menu = {
   goBack() {
     if (this.cur === 'options') { this.cancelCapture(); this.open(this.back || 'title'); return; }
     if (this.cur === 'pause') { Game.resume(); return; }
+    if (this.cur === 'howto') { this.open('title'); return; }
   },
   tab(which) {
     const c = which === 'controls';
@@ -9030,6 +9441,18 @@ const Menu = {
   },
   showDead() {
     const story = Game.mode === 'story';
+    if (Game.mode === 'arcade') { // the run is over (no retrying the wave: the score has to mean something)
+      const co = typeof Net !== 'undefined' && Net.connected, sw = Settings.get('arcadeStart');
+      $('d-h').textContent = co ? `You both fell on wave ${Game.wave}.` : `The run ended on wave ${Game.wave}.`;
+      $('d-streak').textContent = Math.round(Arcade.score).toLocaleString('en-US'); $('d-streak').nextElementSibling.textContent = 'Score';
+      $('d-wall').textContent = Game.wave; $('d-wall').nextElementSibling.textContent = 'Wave reached';
+      $('d-rel').textContent = Combat.best; $('d-rel').nextElementSibling.textContent = 'Best streak';
+      $('d-best').textContent = `Best score: ${Arcade.best.toLocaleString('en-US')}${Game.bestWave ? ` · furthest wave: ${Game.bestWave}` : ''}`;
+      $('d-retry-k').textContent = `A new run${sw > 1 ? ` from wave ${sw}` : ''}`; $('d-retry-s').textContent = co ? 'For both of you' : '';
+      $('d-top-k').textContent = 'Quit to title';
+      this.open('dead'); return;
+    }
+    $('d-streak').nextElementSibling.textContent = 'Best streak'; $('d-wall').nextElementSibling.textContent = 'Biggest wall'; $('d-rel').nextElementSibling.textContent = 'Debts collected';
     $('d-h').textContent = story ? (Level.fight ? `You fell in ${titleCase(NIGHT_ONE.rooms[Level.fight.i].name)}.` : 'You fell between rooms.') : `You fell on wave ${Game.wave}.`;
     $('d-streak').textContent = Combat.best; $('d-wall').textContent = Combat.stats.bestWall; $('d-rel').textContent = Combat.stats.releases;
     $('d-best').textContent = `Best streak ever: ${Game.bestStreak}${Game.bestWave ? ` · furthest wave: ${Game.bestWave}` : ''}`;
@@ -9076,8 +9499,16 @@ const Menu = {
     }
     return false;
   },
+  // The splash: the logo, and "press any key". The first key (or click, or button) draws the blade and
+  // opens the menu; it's also the gesture that lets the browser start the sound.
+  unsplash() {
+    const t = $('title'); if (!t.classList.contains('splash')) return;
+    t.classList.remove('splash'); Sound.init(); Sound.titleCut();
+    requestAnimationFrame(() => this.focusFirst());
+  },
   onUi(code) {
     if (!this.ready && this.cur === 'title') return false;
+    if (this.cur === 'title' && $('title').classList.contains('splash')) { if (!code.startsWith('Arrow')) this.unsplash(); return true; }
     if (this.capturing) { if (code === 'pad:9') { this.cancelCapture(); this.msg('Cancelled.'); } return true; }
     const up = code === 'ArrowUp' || code === 'pad:12', down = code === 'ArrowDown' || code === 'pad:13';
     const left = code === 'ArrowLeft' || code === 'pad:14', right = code === 'ArrowRight' || code === 'pad:15';
@@ -9149,14 +9580,22 @@ const Menu = {
     };
     const check = (id, key) => { const el = $('s-' + id); el.checked = !!Settings.get(key); el.addEventListener('change', () => Settings.set(key, el.checked)); };
     range('sens', 'sens', (v) => `×${v.toFixed(2)}`);
+    const pct = (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`);
+    range('flash', 'flashes', pct); range('motion', 'motionFx', pct); range('stop', 'hitstop', pct);
+    range('hud', 'hudScale', (v) => `${Math.round(v * 100)}%`); range('dmgs', 'dmgSize', (v) => `${Math.round(v * 100)}%`);
+    check('ink', 'inkFrames'); check('pnum', 'playerNumbers'); check('hints', 'hints');
+    range('astart', 'arcadeStart', (v) => `WAVE ${v}${v % 5 === 0 ? ' · BOSS' : ''}`, (v) => { Settings.set('arcadeStart', v); this.refreshTitle(); });
+    range('acount', 'arcadeCount', (v) => ['FEWER', 'NORMAL', 'MORE'][v]);
+    range('haz', 'hazards', (v) => ['OFF', 'CALM', 'NORMAL', 'WILD'][v]);
     range('vol', 'volume', (v) => `${Math.round(v * 100)}%`, (v) => Sound.setVolume(v));
-    range('shake', 'shake', (v) => `${Math.round(v * 100)}%`);
+    range('shake', 'shake', pct);
     range('rain', 'rain', (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`), (v) => { Settings.set('rain', v); Sound.setAmbience(v); });
     range('fov', 'fov', (v) => `${Math.round(v)}°`);
     range('camd', 'camDist', (v) => `×${v.toFixed(2)}`);
     check('soft', 'softLock'); check('cine', 'cinematic');
     range('pvol', 'partnerVol', (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`));
-    check('inv', 'invertY'); check('one', 'oneHit'); check('ff', 'friendlyFire'); check('dmg', 'dmgNumbers');
+    check('inv', 'invertY'); check('one', 'oneHit'); check('dmg', 'dmgNumbers');
+    check('ff', 'friendlyFire'); $('s-ff').addEventListener('change', () => CoopUI.syncFF());
   },
 };
 function titleCase(s) { return s.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()); }
@@ -9220,7 +9659,7 @@ const Game = {
     if (P.waveCamT > 0) d = Math.max(d, 7.5 + (P.waveCamK || 1) * 1.3); // pulled back to watch the dive's wave roll out
     if (P.rush && P.coilT < 0) d = Math.max(d + 1.6, 8.4) + P.rushBonus * 0.12; // the rush: far back, and it holds for as long as the rush does
     d -= (P.rushCharge || 0) * 0.7;                     // the coil draws the camera in, so the break can throw it out
-    if (P.state === 'grapple') d += 1;
+    if (P.state === 'grapple') d += 1.6; // pulled back: you see the swing
     if (P.hardLock && P.hardLock.alive) d = Math.max(d, clamp(4.6 + Math.hypot(P.hardLock.x - P.x, P.hardLock.z - P.z) * 0.35, 4.6, 11)); // locked: far enough to hold you both
     return d;
   },
@@ -9249,7 +9688,7 @@ const Game = {
   // Arcade: the endless waves on one rooftop.
   start(fromWave = 1) {
     this.mode = 'arcade';
-    if (fromWave === 1) { Arcade.score = 0; Arcade.shown = 0; }
+    Arcade.score = 0; Arcade.shown = 0; // every start is a new run (a guest joining mid-run gets the host's score after)
     World.load('arena');
     this.begin(fromWave === 1);
     Player.init(0, 6); Player.fig.setVisible(true);
@@ -9288,7 +9727,7 @@ const Game = {
     FX.ring(x, st.y + 0.05, z, 0.3, 3, { color: '#e8e0d8', life: 0.5, thick: 0.06, ground: true });
     Prompt.cur = null; if (st.note) Prompt.show(st.note, { dur: 4, delay: 1.2 });
   },
-  retry() { if (this.mode === 'story') this.startStory(Level.checkpoint); else if (this.mode === 'playground') this.startPlayground(this.pgStation); else this.start(this.wave); },
+  retry() { if (this.mode === 'story') this.startStory(Level.checkpoint); else if (this.mode === 'playground') this.startPlayground(this.pgStation); else this.start(Settings.get('arcadeStart')); }, // the arcade: a new run, never the same wave again
   toTitle() {
     this.state = 'title'; this.mode = 'story';
     Enemies.reset(); Threats.reset(); FX.reset(); Time.reset(); Combat.reset(true);
@@ -9503,9 +9942,11 @@ const Game = {
     } catch (e) { if (!this.errAt || now - this.errAt > 3000) { this.errAt = now; console.error('frame', e); } }
   },
   idle(dtReal) { // title / pause: the world keeps breathing
-    if (this.state === 'title') {
-      Player.time += dtReal; Player.animate(dtReal);
-      Cam.yaw += dtReal * 0.06;
+    if (this.state === 'title') { // the title shot: low, close, the hero standing to the right, the city behind, a slow drift
+      const P = Player, t = performance.now() / 1000, a = (this.titleYaw ?? (this.titleYaw = Math.PI * 0.85)) + Math.sin(t * 0.06) * 0.2;
+      P.time += dtReal; P.yaw = a - 0.55; P.animate(dtReal);
+      const rx = Math.cos(a), rz = -Math.sin(a);
+      Cam.cine = { menu: true, k: 1.4, fovAdd: -10, pos: new V3(P.x + Math.sin(a) * 4.4, P.y + 0.95 + Math.sin(t * 0.13) * 0.08, P.z + Math.cos(a) * 4.4), look: new V3(P.x - rx * 1.6, P.y + 1.45, P.z - rz * 1.6) };
       Cam.update(dtReal, null);
     }
     World.update(this.state === 'title' ? dtReal : 0, 0.3);
@@ -9548,11 +9989,14 @@ const Game = {
     if (this.mode === 'playground') return;
     for (let i = this.queue.length - 1; i >= 0; i--) { const q = this.queue[i]; if (this.waveT >= q.t && Enemies.list.length < 7) { this.queue.splice(i, 1); this.spawnEnemy(q); } }
     const live = this.state === 'play' || (this.state === 'paused' && Net.connected);
-    if (live && this.waveT > 3 && this.remaining() > 0) {
+    const hzK = [0, 0.55, 1, 1.6][Settings.get('hazards')] ?? 1; // Settings → Hazards: off, calm, normal, wild
+    this.hzGap = Math.max(0, (this.hzGap || 0) - dt);
+    if (live && hzK > 0 && this.waveT > 3 && this.remaining() > 0) {
       for (const k in this.hz) {
-        this.hzT[k] -= dt;
-        if (this.hzT[k] > 0) continue;
+        this.hzT[k] -= dt * hzK;
+        if (this.hzT[k] > 0 || this.hzGap > 0) continue;
         this.hzT[k] = this.hz[k] * rand(0.8, 1.25);
+        this.hzGap = 2.6 / hzK; // one at a time: a breath between them
         this.fireHazard(k);
       }
     }
@@ -10268,7 +10712,7 @@ const Arcade = {
     const spawns = [], hz = {};
     const eliteChance = modKey === 'ELITES' ? 0.4 : n > 10 ? 0.15 : n > 5 ? 0.06 : 0;
     const hpScale = (1 + Math.max(0, n - 6) * 0.05) * (coop ? 1.25 : 1);
-    let budget = (3.5 + n * 1.5) * (coop ? 1.55 : 1) * (modKey === 'SWARM' ? 1.5 : 1);
+    let budget = (3.5 + n * 1.5) * (coop ? 1.55 : 1) * (modKey === 'SWARM' ? 1.5 : 1) * ([0.6, 1, 1.45][Settings.get('arcadeCount')] ?? 1); // Settings → Enemies
     let pool = n < 3 ? [['ronin', 3], ['gunner', 1]] : n < 5 ? [['ronin', 3], ['gunner', 2], ['brute', 1]] : [['ronin', 3], ['gunner', 2], ['brute', 1.5], ['dancer', 1], ['caster', 1.2]];
     if (modKey === 'SWARM') pool = [['ronin', 6], ['dancer', 0.5]];
     if (modKey === 'CROSSFIRE') pool = [['gunner', 4], ['caster', 2.5], ['ronin', 1]];
@@ -10355,7 +10799,7 @@ const Arcade = {
   bossDown(e) { // both machines (the guest hears of it from the host's 'die')
     if (e !== this.boss) return;
     this.boss = null;
-    Net.muted++; try { FX.screenFlash(0.4, '#fff3c8'); Sound.starShimmer(); Cam.addTrauma(0.6); FX.text(e.x, e.y + 3 * e.scale, e.z, 'FELLED', { size: 34, color: COL.gold, life: 2, pop: 2 }); } finally { Net.muted--; }
+    Net.muted++; try { FX.screenFlash(0.4, '#fff3c8'); Sound.bossFelled(); Cam.addTrauma(0.6); FX.text(e.x, e.y + 3 * e.scale, e.z, 'FELLED', { size: 34, color: COL.gold, life: 2, pop: 2 }); } finally { Net.muted--; }
   },
   onParry() { if (Game.mode !== 'arcade') return; if (this.stats) this.stats.parries++; this.add(10 * this.mult()); },
   onHurt() { if (Game.mode !== 'arcade' || !this.stats) return; if (!this.stats.hurt) { this.stats.hurt = true; if (Net.guest_) Net.send('ev', { t: 'hurt' }); } },
@@ -10498,7 +10942,7 @@ const Partner = {
       this.flipAt = 0; this.hereShown = here;
       if (Game.state !== 'title') note(here ? `${this.label} IS HERE` : `${this.label} ${m.gs === 'title' ? 'WENT TO THE MENU' : 'IS ELSEWHERE'}`);
     }
-    if (here && Game.state === 'play') Prompt.show(`Hold ${Input.label('mend')}: Weight into health, yours or your partner's.`, { sub: 'STAND BESIDE A FALLEN PARTNER TO REVIVE THEM', dur: 5.5, delay: 3, key: 'coopMend' }); // once, the first time you're together
+    if (here && Game.state === 'play') Prompt.show(`Hold ${Input.label('ability')} for abilities: heal, revive, shield your partner.`, { sub: 'GUARD BESIDE YOUR PARTNER TO COVER THEM · PARRY TOGETHER TO BE IN STEP', dur: 6, delay: 3, key: 'coopMend' }); // once, the first time you're together
   },
   update(dt) {
     if (!this.visible || !this.net) return;
@@ -10540,7 +10984,7 @@ const Net = {
   peer: null, link: null, room: '', autoRoom: false, rejoinT: null, rejoins: 0, joinTO: null, lastHeard: 0, early: [],
   seqS: 0, seqE: 0, lastS: 0, lastE: 0, sparks: 0, dropped: 0, downT: 0, reviveT: 0, bothT: 0, rem: 0,
   ghosts: new Map(), projN: 0, myParryAt: -9, theirParryAt: -9, stepAt: -9, verWarned: false,
-  REVIVE_T: 1.6, SELF_REVIVE_T: 15, QUIET_T: 15,
+  REVIVE_T: 1.6, SELF_REVIVE_T: 15, QUIET_T: 15, STEP_T: 0.9, COVER_R: 4.5,
   ICE: [{ urls: 'stun:stun.l.google.com:19302' }], // for when the two aren't on the same network; on the same Wi-Fi they connect directly
 
   // ── manual codes (no internet): the handshake by hand ──
@@ -10750,7 +11194,8 @@ const Net = {
   },
   get host_() { return this.connected && this.role === 'host'; },
   get guest_() { return this.connected && this.role === 'guest'; },
-  ffOn() { return this.connected && Settings.get('friendlyFire') && !!Partner.net && Partner.net.ff !== 0; }, // both of you have it on
+  roomFF() { return this.role === 'host' ? !!Settings.get('friendlyFire') : !!(Partner.net && Partner.net.ff); }, // friendly fire: the host's setting counts for both
+  ffOn() { return this.connected && this.roomFF(); },
 
   // ── the world follows the host ──
   sendMode(fresh = true) {
@@ -10797,7 +11242,7 @@ const Net = {
   strikeRemote(e, s) {
     const key = this.strikeKey++;
     this.pending.set(key, s);
-    this.send('ev', { t: 'sk', key, id: e ? e.netId : null, s: { kind: s.kind, weight: s.weight, dmg: s.dmg, x: r3(s.x), y: r3(s.y), z: r3(s.z), fx: r3(s.fx), fy: r3(s.fy), fz: r3(s.fz), index: s.index || 0, pierce: s.pierce ? 1 : 0 } });
+    this.send('ev', { t: 'sk', key, id: e ? e.netId : null, s: { kind: s.kind, weight: s.weight, dmg: s.dmg, x: r3(s.x), y: r3(s.y), z: r3(s.z), fx: r3(s.fx), fy: r3(s.fy), fz: r3(s.fz), index: s.index || 0, pierce: s.pierce ? 1 : 0, hazard: s.hazard ? 1 : 0 } });
     return 'remote';
   },
   onStrike(m) { // the guest: a blow from the host's enemy, at me
@@ -10904,11 +11349,11 @@ const Net = {
     const P = Player;
     if ((this.sendT -= dtReal) <= 0) {
       this.sendT = 1 / 30;
-      this.send('st', { t: 's', q: ++this.seqS, hp: Math.round(P.hp), mhp: P.maxHp, ov: Math.round(P.over), rv: r3(this.reviveT), dn: r3(this.downT), x: r3(P.x), y: r3(P.y), z: r3(P.z), yaw: r3(P.yaw), p: poseArr(P.anim.pose), v: P.visible ? 1 : 0, sh: P.sheathed ? 1 : 0, bf: r3(P.parryWin > 0 ? 1 : P.bladeFlash), vx: r3(P.vx), vy: r3(P.vy), vz: r3(P.vz), st: Game.release ? 'release' : P.state, og: P.onGround ? 1 : 0, m: Game.mode, gs: Game.state, w: Combat.debt, ff: Settings.get('friendlyFire') ? 1 : 0, fl: Combat.flow.active ? 1 : 0 });
+      this.send('st', { t: 's', q: ++this.seqS, hp: Math.round(P.hp), mhp: P.maxHp, ov: Math.round(P.over), rv: r3(this.reviveT), dn: r3(this.downT), x: r3(P.x), y: r3(P.y), z: r3(P.z), yaw: r3(P.yaw), p: poseArr(P.anim.pose), v: P.visible ? 1 : 0, sh: P.sheathed ? 1 : 0, bf: r3(P.parryWin > 0 ? 1 : P.bladeFlash), vx: r3(P.vx), vy: r3(P.vy), vz: r3(P.vz), st: Game.release ? 'release' : P.state, og: P.onGround ? 1 : 0, m: Game.mode, gs: Game.state, w: Combat.debt, ff: Settings.get('friendlyFire') ? 1 : 0, fl: this.canCover() ? 1 : 0 });
     }
     if (this.role === 'host' && (this.enT -= dtReal) <= 0) {
       this.enT = 1 / 20;
-      this.send('st', { t: 'e', q: ++this.seqE, rem: Game.mode === 'arcade' ? Game.queue.length : 0, sc: Arcade.score, l: Enemies.list.filter((e) => e.alive && e.netId).map((e) => [e.netId, e.type, r3(e.x), r3(e.y), r3(e.z), r3(e.yaw), Math.round(e.hp), Math.round(e.maxHp), r3(e.glintT), e.glintHeavy ? 1 : 0, r3(e.hitFlash), e.state === 'broken' ? 1 : 0, e.onGround ? 1 : 0, poseArr(e.anim.pose), (e.elite ? 1 : 0) + (e.opts && e.opts.boss ? 2 : 0)]) });
+      this.send('st', { t: 'e', q: ++this.seqE, rem: Game.mode === 'arcade' ? Game.queue.length : 0, sc: Arcade.score, l: Enemies.list.filter((e) => e.alive && e.netId).map((e) => [e.netId, e.type, r3(e.x), r3(e.y), r3(e.z), r3(e.yaw), Math.round(e.hp), Math.round(e.maxHp), r3(e.glintT), e.glintHeavy ? 1 : 0, r3(e.hitFlash), e.state === 'broken' ? 1 : 0, e.onGround ? 1 : 0, poseArr(e.anim.pose), (e.elite ? 1 : 0) + (e.opts && e.opts.boss ? 2 : 0) + (e.guardUp() ? 4 : 0)]) });
     }
     if (this.role === 'guest') for (const b of Threats.beams) if (b.owner && b.owner.remote && b.owner.alive) b.p = b.owner.hands(); // a mirrored beam stays in the caster's hands
     Partner.update(dtReal);
@@ -10945,18 +11390,23 @@ const Net = {
       case 'wave': if (this.role === 'guest' && Game.mode === 'arcade' && Game.state !== 'title') { Arcade.stats = { t0: Time.game, kills: 0, parries: 0, hurt: false, elites: 0 }; Arcade.card = null; Arcade.bossName = m.boss ? [m.name, ''] : Arcade.bossName; Arcade.announce(m); } break;
       case 'clr': if (this.role === 'guest' && Game.mode === 'arcade' && Game.state !== 'title') { Arcade.cleared(m.card); Game.banner = { text: m.card.clean ? 'UNTOUCHED' : 'CLEARED', t: 0, n: m.card.n }; } break;
       case 'hurt': if (this.role === 'host' && Arcade.stats) Arcade.stats.hurt = true; break;
-      case 'heal': Player.gainHp(m.n); FX.ring(Player.x, Player.y + 1, Player.z, 0.2, 1.4, { color: PINK, life: 0.3, thick: 0.05 }); if (!this.healNoteAt || Time.real - this.healNoteAt > 2) { this.healNoteAt = Time.real; HUD.notes.push({ text: `${Partner.label} IS MENDING YOU`, t: 0, color: PINK }); } break;
+      case 'heal': Player.gainHp(m.n); FX.ring(Player.x, Player.y + 1, Player.z, 0.2, 1.4, { color: PINK, life: 0.3, thick: 0.05 }); if (!this.healNoteAt || Time.real - this.healNoteAt > 2) { this.healNoteAt = Time.real; HUD.notes.push({ text: `${Partner.label} IS HEALING YOU`, t: 0, color: PINK }); } break;
       case 'gift': Combat.debt += m.n; HUD.notes.push({ text: `+${m.n} WEIGHT`, t: 0, color: COL.gold }); break; // a read the host's enemy paid for
+      case 'over': if (this.role === 'guest') this.runOver(); break;
+      case 'reviveAb': if (Player.state === 'dead') this.revive(0.6, `${Partner.label} REVIVED YOU`); break;
+      case 'eheal': if (this.role === 'host') { const e = Enemies.list.find((q) => q.netId === m.id && q.alive); if (e) { e.hp = Math.min(e.maxHp, e.hp + m.n); e.shownHpT = 2.5; } } break;
+      case 'blk': if (this.role === 'host') { const e = Enemies.list.find((q) => q.netId === m.id && q.alive); if (e) { this.muted++; try { e.blocked(Partner); } finally { this.muted--; } } } break; // the guest's cut met a guard
+      case 'defl': Player.deflected(m.fx, m.fz); break;
       case 'mendRev': if (Player.state === 'dead') this.reviveT += m.amt; break;
       case 'ff': { // your partner's blade caught you (friendly fire): yours to parry
         const P = Player;
-        if (P.state === 'dead' || Game.release || !Settings.get('friendlyFire') || Math.hypot(m.fx - P.x, m.fz - P.z) > 4.5) break; // not on this screen: a miss
+        if (P.state === 'dead' || Game.release || !this.roomFF() || Math.hypot(m.fx - P.x, m.fz - P.z) > 4.5) break; // not on this screen: a miss
         Combat.strike({ src: null, kind: 'melee', weight: m.w, dmg: m.dmg, x: P.x, y: P.y + 1.2, z: P.z, fx: m.fx, fy: P.y + 1.2, fz: m.fz, friendly: true });
         break;
       }
       case 'dojo': if (this.role === 'host' && Game.mode === 'playground') { if (m.clear) Dojo.clear(); else if (Enemies.list.filter((q) => q.alive).length < 8) Dojo.call(m.who, { x: m.x, z: m.z, a: m.a }); } break;
       case 'ctr': this.theirCtrAt = performance.now() / 1000; if (this.theirCtrAt - this.myCtrAt < 1.5) this.merge(); break;
-      case 'par': this.theirParryAt = performance.now() / 1000; if (this.theirParryAt - this.myParryAt < 0.45) this.inStep(); break;
+      case 'par': this.theirParryAt = performance.now() / 1000; if (this.theirParryAt - this.myParryAt < this.STEP_T) this.inStep(); break;
       case 'ping': this.send('ev', { t: 'pong', s: m.s }); break;
       case 'pong': this.ping = Math.round(performance.now() - m.s); CoopUI.badge(); break;
     }
@@ -10970,6 +11420,7 @@ const Net = {
       if (e && !Enemies.list.includes(e)) { e = null; this.remote.delete(id); } // reset out of the scene: make it again
       if (!e) { e = Enemies.spawn(type, x, z, { remote: true, spawn: 'none', elite: !!(el & 1), boss: !!(el & 2) }); if (el & 2) Arcade.boss = e; e.remote = true; e.netId = id; e.x = x; e.y = y; e.z = z; e.yaw = yaw; e.state = 'idle'; if (pose) blendPose(e.anim.pose, pose, 1); this.remote.set(id, e); }
       if (hp < e.hp - 0.5) e.shownHpT = 2.5; // hurt (by either of you): show its bar
+      e.netGuard = !!(el & 4);
       e.net = { x, y, z, yaw, pose }; e.hp = hp; e.maxHp = maxHp; e.glintT = glint; e.glintHeavy = !!gh; e.netBroken = !!broken; e.onGround = !!og;
       if (hf > e.hitFlash) e.hitFlash = hf;
     }
@@ -10992,7 +11443,7 @@ const Net = {
   onParry() {
     if (!this.connected || !Partner.here) return;
     this.myParryAt = performance.now() / 1000; this.send('ev', { t: 'par' });
-    if (this.myParryAt - this.theirParryAt < 0.45) this.inStep();
+    if (this.myParryAt - this.theirParryAt < this.STEP_T) this.inStep();
   },
   // ── merged Counters (GDD 6.2: "in co-op, Counters merge"): let yours go within a second and a half of
   // your partner's and both of them hit half again as hard, with the two of you joined by a line of light.
@@ -11012,16 +11463,20 @@ const Net = {
       FX.text(P.x, P.y + 3.2, P.z, 'TOGETHER · ×1.5', { size: 30, color: '#ffd0e0', life: 2, pop: 2.2 });
       FX.ring(P.x, P.y + 0.05, P.z, 0.5, 9, { color: PINK, life: 0.9, thick: 0.1, ground: true });
       if (Partner.visible) { FX.slashLine(P.x, P.y + 1.3, P.z, Partner.x, Partner.y + 1.3, Partner.z, { color: '#fff', width: 0.08, life: 0.9 }); FX.slashLine(P.x, P.y + 1.3, P.z, Partner.x, Partner.y + 1.3, Partner.z, { color: PINK, width: 0.2, life: 0.5 }); }
-      Sound.inStep(); Sound.starShimmer();
+      Sound.merged();
     } finally { this.muted--; }
   },
   // ── cover (co-op, "your Wall protects your partner"): a blow at a partner beside you while you carry a
   // Wall is yours to carry. Decided on the host, which sees every blow.
+  // Widened after the first play (the user: cover "never really happened"): guarding beside your partner is
+  // enough, as are a parry that's open and the Wall.
+  canCover() { const P = Player; return P.state !== 'dead' && (Combat.flow.active || P.guarding || P.parryWin > 0 || (P.shieldT || 0) > 0); },
   coverTarget(to) {
     if (!this.connected || !Partner.here || Partner.state === 'dead' || Player.state === 'dead') return to;
-    if (Math.hypot(Partner.x - Player.x, Partner.z - Player.z) > 3.5) return to;
-    if (to === Partner && Combat.flow.active && !(Partner.net && Partner.net.fl)) return Player;
-    if (to === Player && !Combat.flow.active && Partner.net && Partner.net.fl) return Partner;
+    if (Math.hypot(Partner.x - Player.x, Partner.z - Player.z) > this.COVER_R) return to;
+    const me = this.canCover(), them = !!(Partner.net && Partner.net.fl);
+    if (to === Partner && me && !them) return Player;
+    if (to === Player && !me && them) return Partner;
     return to;
   },
   inStep() {
@@ -11053,8 +11508,9 @@ const Net = {
     P.anim.done = true; P.anim.setProc(procIdle, 0.25);
     this.downT = 0; this.reviveT = 0; this.bothT = 0;
     FX.ring(P.x, P.y + 0.05, P.z, 0.3, 3, { color: PINK, life: 0.6, thick: 0.08, ground: true }); FX.burst(P.x, P.y + 1, P.z, 24, { dir: [0, 1, 0], spread: 1, speed: [2, 7], colors: ['#ffffff', PINK], life: [0.2, 0.6], grav: 3 });
-    Sound.tierUp(1); HUD.notes.push({ text, t: 0, color: PINK });
+    Sound.reviveUp(); HUD.notes.push({ text, t: 0, color: PINK });
   },
+  runOver() { if (Game.state !== 'play' && Game.state !== 'paused') return; Menu.close(); Game.state = 'dead'; Game.deathT = 0; Game.saveBests(); Sound.gatherStop(true); }, // the death screen follows (game.js)
   get selfReviveT() { return Game.mode === 'playground' ? 3 : this.SELF_REVIVE_T; },
   coopDeath(dt) {
     const P = Player;
@@ -11066,7 +11522,7 @@ const Net = {
     if (Game.mode === 'playground') { if (this.downT >= this.selfReviveT) this.revive(1, 'BACK UP'); return; } // practice: no stakes
     if (!here) { if (this.downT >= 5) this.revive(0.5, 'BACK UP'); return; } // they're in the menus: alone for now
     if (up && this.downT >= this.selfReviveT) { P.x = Partner.x - Math.sin(Partner.yaw) * 1.4; P.z = Partner.z - Math.cos(Partner.yaw) * 1.4; P.y = Partner.y; return this.revive(0.35, 'BACK UP'); }
-    if (!up && this.host_ && (this.bothT += dt) > 2.5) { this.bothT = 0; Game.retry(); } // both down: the host takes you both back to the start of the wave
+    if (!up && this.host_ && Game.state === 'play' && (this.bothT += dt) > 2.5) { this.bothT = 0; this.runOver(); this.send('ev', { t: 'over' }); } // both down: the run is over (the user: "no retry from current wave")
   },
   // ── co-op HUD: your partner's bar, where they are when you can't see them, who's down ──
   drawHUD(ctx, s, proj, W, H) {
@@ -11098,7 +11554,7 @@ const Net = {
         ctx.lineWidth = 3 * s; ctx.strokeStyle = 'rgba(255,143,176,0.35)'; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, TAU); ctx.stroke();
         ctx.strokeStyle = PINK; ctx.beginPath(); ctx.arc(p[0], p[1], r, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.stroke();
         ctx.font = `${12 * s}px ${FONT.num}`; ctx.textAlign = 'center'; ctx.fillStyle = PINK;
-        ctx.fillText(k > 0 ? 'REVIVING' : Game.mode === 'playground' ? 'DOWN' : d > 4 ? `STAND BESIDE THEM · ${Math.round(d)} M` : `STAND BESIDE THEM · OR HOLD ${Input.label('mend')}`, p[0], p[1] - r - 12 * s);
+        ctx.fillText(k > 0 ? 'REVIVING' : Game.mode === 'playground' ? 'DOWN' : d > 4 ? `STAND BESIDE THEM · ${Math.round(d)} M` : `STAND BESIDE THEM · OR ${Input.label('ability')}: REVIVE`, p[0], p[1] - r - 12 * s);
       }
     } else { // an arrow at the edge, pointing to them, with how far
       const dx = Partner.x - Cam.pos.x, dz = Partner.z - Cam.pos.z, rt = Cam.right(_v1), fw = Cam.forward(_v2);
@@ -11110,16 +11566,29 @@ const Net = {
       ctx.beginPath(); ctx.moveTo(0, -14 * s * sc); ctx.lineTo(10 * s * sc, 8 * s * sc); ctx.lineTo(-10 * s * sc, 8 * s * sc); ctx.closePath(); ctx.fill(); ctx.restore();
       ctx.font = `${11 * s}px ${FONT.mono}`; ctx.textAlign = 'center'; ctx.fillStyle = PINK; ctx.fillText(`${down ? name + ' DOWN · ' : Partner.name ? name + ' · ' : ''}${Math.round(d)} M`, ax - Math.sin(a) * 26 * s, ay + Math.cos(a) * 26 * s);
     }
+    // IN STEP: your partner just parried; parry now and you're in step
+    const since = performance.now() / 1000 - this.theirParryAt;
+    if (since < this.STEP_T && Player.state !== 'dead') {
+      const q = proj(Player.x, Player.y + 1.1, Player.z);
+      if (q) { const k = 1 - since / this.STEP_T; ctx.lineWidth = 2.5 * s; ctx.strokeStyle = `rgba(255,143,176,${0.3 + 0.6 * k})`; ctx.beginPath(); ctx.arc(q[0], q[1], (26 + 50 * k) * s, 0, TAU); ctx.stroke(); ctx.font = `${11 * s}px ${FONT.mono}`; ctx.textAlign = 'center'; ctx.fillStyle = `rgba(255,143,176,${k})`; ctx.fillText(`${name} PARRIED · PARRY FOR IN STEP`, q[0], q[1] + (40 + 50 * k) * s); }
+    }
+    // cover: you're beside them and ready, so what's aimed at them is yours
+    if (on && !down && Math.hypot(Partner.x - Player.x, Partner.z - Player.z) < this.COVER_R) {
+      const cv = this.canCover();
+      ctx.lineWidth = (cv ? 3 : 1.5) * s; ctx.strokeStyle = cv ? PINK : 'rgba(255,143,176,0.25)'; ctx.beginPath(); ctx.arc(p[0], p[1] + 30 * s, 20 * s, Math.PI * 0.15, Math.PI * 0.85, true); ctx.stroke();
+      if (cv) { ctx.font = `${10 * s}px ${FONT.mono}`; ctx.textAlign = 'center'; ctx.fillStyle = PINK; ctx.fillText('COVERING', p[0], p[1] + 58 * s); }
+    }
     // me, down
     if (Player.state === 'dead') {
       ctx.textAlign = 'center'; ctx.fillStyle = PINK; ctx.font = `${34 * s}px ${FONT.num}`; ctx.fillText('DOWN', W / 2, H * 0.36);
       ctx.font = `${13 * s}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.8)';
       const left = Math.max(0, Math.ceil(this.selfReviveT - this.downT));
-      const line = Game.mode === 'playground' ? `UP IN ${left}` : down ? 'BOTH DOWN · THE WAVE STARTS AGAIN' : this.reviveT > 0 ? `REVIVING ${Math.round(clamp01(this.reviveT / this.REVIVE_T) * 100)}%` : `${name} CAN REVIVE YOU · UP ON YOUR OWN IN ${left}`;
+      const line = Game.mode === 'playground' ? `UP IN ${left}` : down ? 'BOTH DOWN · THE RUN IS OVER' : this.reviveT > 0 ? `REVIVING ${Math.round(clamp01(this.reviveT / this.REVIVE_T) * 100)}%` : `${name} CAN REVIVE YOU · UP ON YOUR OWN IN ${left}`;
       ctx.fillText(line, W / 2, H * 0.36 + 30 * s);
     }
   },
   forwardHit(e, h) { this.send('ev', { t: 'hit', id: e.netId, h: { dmg: h.dmg, dir: h.dir, power: h.power, kind: h.kind, launch: h.launch, to: h.to } }); },
+  // (a guest's 'grounded' and 'ability' hits travel as kinds: the host's takeHit does the rest)
 
   init() {
     // the host's changes of mode go to the guest; the guest's choices go to the host
@@ -11153,7 +11622,7 @@ const Net = {
     const FX_SKIP = new Set(['init', 'reset', 'update', 'realTick', 'sync', 'p', 'screenFlash', 'impactFrame', 'blackout', 'zoomBlur']);
     for (const k of Object.keys(FX)) if (typeof FX[k] === 'function' && !FX_SKIP.has(k)) this.capture(FX, k);
     for (const k of ['screenFlash', 'impactFrame', 'blackout', 'zoomBlur']) this.capture(FX, k, true); // run, never sent (but silenced when silent)
-    const SND_SKIP = new Set(['init', '_force', '_measure', 'setPulse', 'setMuted', 'setVolume', 'now', 'musicIn', 'muffle', 'unmuffle', 'hush', 'tickAmbience', 'wind', 'ui', 'starHum', 'thunderHum', 'rushHum', 'diveDrone', 'gatherStart', 'gatherTick', 'gatherStop', 'beamGrind', 'slideScrape', 'step', 'setAmbience', 'partner', 'partnerDown', 'inStep']);
+    const SND_SKIP = new Set(['init', '_force', '_measure', 'setPulse', 'setMuted', 'setVolume', 'now', 'musicIn', 'muffle', 'unmuffle', 'hush', 'tickAmbience', 'wind', 'ui', 'starHum', 'thunderHum', 'rushHum', 'diveDrone', 'gatherStart', 'gatherTick', 'gatherStop', 'beamGrind', 'slideScrape', 'step', 'setAmbience', 'partner', 'partnerDown', 'inStep', 'abilityOpen', 'abilityTick', 'abilityPour', 'grappleReel']);
     for (const k of Object.keys(Sound)) { const d = Object.getOwnPropertyDescriptor(Sound, k); if (d && typeof d.value === 'function' && !SND_SKIP.has(k)) this.capture(Sound, k); }
     this.capture(Cam, 'addTrauma');
     // what the hero does (as opposed to the world) is marked, so the partner's machine can play it on the partner's bus
@@ -11209,7 +11678,8 @@ const CoopUI = {
         <div class="row"><button id="co-connect-room" type="button">Connect</button><button id="co-leave" type="button" class="alt" hidden>Disconnect</button>
           <span style="flex:1"></span><button id="co-hostroom" type="button" class="alt small" title="Open the room yourself">Host</button><button id="co-joinroom" type="button" class="alt small" title="Join a room that's already open">Join</button></div>
         <div class="status" id="co-status" aria-live="polite"></div>
-        <div class="how"><b>Together:</b> hold <span class="k" id="co-mendkey">Q</span> to turn Weight into health, yours or your partner's (past full it becomes gold overflow) · stand beside a downed partner to revive them · parry at the same moment for <b>IN STEP</b> · Arcade scales for two · in the Playground, number keys take only you.</div>
+        <div class="row"><label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" id="co-ff"> Friendly fire <span id="co-ff-s" style="color:rgba(244,239,228,0.5);font-size:12px"></span></label></div>
+        <div class="how"><b>Together:</b> hold <span class="k" id="co-mendkey">Q</span> for abilities: heal anyone from afar (past full it's gold overflow), revive from 40 m, shield your partner · stand beside a downed partner to revive them · guard beside your partner to <b>COVER</b> them · parry within a breath of each other for <b>IN STEP</b> · Arcade scales for two · in the Playground, number keys take only you.</div>
         <details id="co-manual" style="margin-top:14px"><summary style="cursor:pointer;color:rgba(244,239,228,0.6)">No internet? Manual codes</summary>
           <div class="row"><button id="co-host" type="button" class="alt">Host with a code</button><button id="co-join" type="button" class="alt">Join with a code</button></div>
           <div class="step" id="co-h1" hidden><p><span class="k">1.</span> Send this code to your partner:</p><textarea id="co-offer" readonly></textarea><div class="row"><button id="co-copy1" type="button" class="alt">Copy</button></div>
@@ -11245,10 +11715,18 @@ const CoopUI = {
     $('co-copy1').onclick = () => copy($('co-offer')); $('co-copy2').onclick = () => copy($('co-answer'));
     $('co-leave').onclick = () => { Net.leave(); show('co-h1', false); show('co-j1', false); show('co-j2', false); this.refresh(); };
     $('co-close').onclick = () => this.close();
+    $('co-ff').addEventListener('change', () => { Settings.set('friendlyFire', $('co-ff').checked); this.syncFF(); });
+  },
+  syncFF() { // the room's friendly fire: the host's box decides; the guest's shows it
+    if (!this.el) return;
+    const box = this.el.querySelector('#co-ff'), note = this.el.querySelector('#co-ff-s'), guest = Net.guest_;
+    box.checked = guest ? Net.roomFF() : !!Settings.get('friendlyFire'); box.disabled = guest;
+    note.textContent = guest ? '(the host decides)' : Net.host_ ? '(for both of you)' : '(off by default)';
+    const s = document.getElementById('s-ff'); if (s) s.checked = !!Settings.get('friendlyFire');
   },
   open() {
     this.build(); this.el.hidden = false; Input.unlock(); Input.clear();
-    const k = this.el.querySelector('#co-mendkey'); if (k) k.textContent = Input.label('mend');
+    const k = this.el.querySelector('#co-mendkey'); if (k) k.textContent = Input.label('ability');
     this.refresh();
     requestAnimationFrame(() => { const b = this.el.querySelector(Net.connected ? '#co-close' : '#co-connect-room'); if (b) b.focus(); });
   },
@@ -11261,7 +11739,7 @@ const CoopUI = {
   flash(text) { Net.status = text; this.refresh(); },
   refresh() {
     if (!this.el) { this.badge(); return; }
-    this.el.querySelector('#co-status').textContent = Net.status;
+    this.el.querySelector('#co-status').textContent = Net.status; this.syncFF();
     const live = !!(Net.pc || Net.peer || Net.rejoinT);
     this.el.querySelector('#co-leave').hidden = !live;
     this.el.querySelector('#co-connect-room').textContent = Net.connected ? 'Connected' : live ? 'Connecting…' : 'Connect';
@@ -11278,6 +11756,230 @@ const CoopUI = {
   },
 };
 
+// ── js/abilities.js ──
+// ─── Counterstance 3D · abilities (GDD 6.3) ───────────────────────────────────
+// The user, 2026-09-26: "we desperately need the ability menu too, for revives and healing from a distance".
+// Hold Q (LB) and a radial opens, in real time (no slow motion, GDD 6.3): the world goes on and you can
+// still move and parry. The wheel (or the d-pad up/down) picks an ability; moving the mouse sideways (or
+// the d-pad left/right) picks its target, and any ability can target anyone it reaches, even an enemy with
+// a heal (players are allowed mistakes). F or a click (X on a pad) uses it; holding pours more Weight in,
+// and the effect grows with no ceiling (pillar 10). A parry or a hit while pouring wastes what's in it.
+
+
+const ABILITIES = [
+  { id: 'heal', name: 'HEAL', glyph: '✚', cost: 1, charge: true, targets: ['self', 'partner', 'enemy'], range: 25, color: '#8fffc8', desc: 'Weight into health: anyone within 25 m. Past full, it becomes gold overflow.' },
+  { id: 'revive', name: 'REVIVE', glyph: '✦', cost: 12, targets: ['downed'], range: 40, color: '#ff8fb0', desc: 'Your fallen partner, from up to 40 m, back on their feet.' },
+  { id: 'shield', name: 'SHIELD', glyph: '◈', cost: 3, targets: ['partner'], range: 30, color: '#bfe0ff', desc: 'A flash to your partner\'s side, facing the nearest threat. You still have to parry.' },
+  { id: 'lance', name: 'LANCE', glyph: '➶', cost: 3, charge: true, targets: ['enemy'], range: 35, color: '#d8b8ff', desc: 'A spear of light through everything in line. More Weight, more damage.' },
+  { id: 'launch', name: 'LAUNCH', glyph: '⇡', cost: 2, charge: true, targets: ['self', 'enemy'], range: 20, color: '#ffd9a0', desc: 'Throw yourself up, or an enemy. A flyer is knocked out of the air instead.' },
+  { id: 'surge', name: 'SURGE', glyph: '✺', cost: 10, targets: ['self'], range: 0, color: COL.gold, desc: 'For 12 seconds, every parry is worth double Weight.' },
+];
+
+const Abilities = {
+  open: false, sel: 0, tgtI: 0, flick: 0, cd: 0, cast: null, surgeT: 0, wheel: 0, padPrev: {},
+
+  targetsFor(ab) {
+    const P = Player, out = [];
+    for (const k of ab.targets) {
+      if (k === 'self') out.push(P);
+      if (k === 'partner' && typeof Partner !== 'undefined' && Partner.here && Partner.state !== 'dead' && this.dist(Partner) <= ab.range) out.push(Partner);
+      if (k === 'downed' && typeof Partner !== 'undefined' && Partner.here && Partner.state === 'dead' && this.dist(Partner) <= ab.range) out.push(Partner);
+      if (k === 'enemy') {
+        const f = Cam.forward(_v1), es = Enemies.list.filter((e) => e.alive && e.state !== 'spawn' && this.dist(e) <= ab.range);
+        const score = (e) => { const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz) || 1; return (1 - (dx * f.x + dz * f.z) / d) * 10 + d * 0.15 - (e === P.hardLock ? 5 : 0); };
+        es.sort((a, b) => score(a) - score(b)); out.push(...es);
+      }
+    }
+    return out;
+  },
+  dist(a) { return Math.hypot(a.x - Player.x, a.z - Player.z); },
+  defaultTarget(ab, list) { // the obvious one: heal whoever's hurt worst; the rest, the first on the list
+    if (ab.id === 'heal') { let best = 0, bf = 9; list.forEach((t, i) => { const f = t === Player ? Player.hp / Player.maxHp : t === Partner ? (Partner.net.hp ?? 100) / (Partner.net.mhp || 100) : 9; if (f < bf) { bf = f; best = i; } }); return best; }
+    return 0;
+  },
+  get ab() { return ABILITIES[this.sel]; },
+  get target() { const l = this.targetsFor(this.ab); return l[Math.min(this.tgtI, l.length - 1)] || null; },
+  usable(ab) { return Combat.debt >= ab.cost && this.targetsFor(ab).length > 0; },
+
+  // every simulation step (Player.update calls this first)
+  update(dt) {
+    const P = Player;
+    this.surgeT = Math.max(0, this.surgeT - dt); this.cd = Math.max(0, this.cd - dt);
+    if (this.surgeT > 0 && chance(dt * 30)) FX.ember(P.x + rand(-0.4, 0.4), P.y + rand(0.2, 1.8), P.z + rand(-0.4, 0.4), { vy: rand(1, 3), life: 0.6, size: 0.05, color: COL.gold });
+    const can = !['dead', 'release', 'gather'].includes(P.state) && Game.state === 'play';
+    const held = Input.held('ability') && can;
+    if (held && !this.open) { this.open = true; this.tgtI = this.defaultTarget(this.ab, this.targetsFor(this.ab)); this.flick = 0; this.wheel = 0; Sound.abilityOpen(); }
+    if (!held && this.open) { this.open = false; if (this.cast) this.fire(); }
+    if (!this.open) { this.cast = null; return; }
+    // choosing: the wheel / d-pad for the ability, a sideways move of the mouse / d-pad for the target
+    const pad = Input.pad, pb = (i) => !!(pad && pad.buttons[i] && pad.buttons[i].pressed), edge = (i) => { const v = pb(i), was = this.padPrev[i]; this.padPrev[i] = v; return v && !was; };
+    let step = Math.sign(this.wheel); this.wheel = 0;
+    if (edge(12)) step = -1; if (edge(13)) step = 1;
+    if (step && !this.cast) { this.sel = (this.sel + step + ABILITIES.length) % ABILITIES.length; this.tgtI = this.defaultTarget(this.ab, this.targetsFor(this.ab)); Sound.abilityTick(this.sel); }
+    let tstep = 0; if (edge(14)) tstep = -1; if (edge(15)) tstep = 1;
+    if (tstep) this.cycleTarget(tstep);
+    // using: F, a click, or X on a pad
+    const use = Input.take('use', 0.1) || Input.take('attack', 0.1);
+    const useHeld = Input.held('use') || Input.held('attack');
+    if (use && !this.cast) this.begin();
+    if (this.cast) {
+      const c = this.cast;
+      if (!c.target || (c.target.alive === false) || (c.target === Partner && !Partner.here)) { this.cast = null; return; }
+      if (P.parryWin > 0 || P.state === 'hurt' || P.state === 'deflected') { HUD.notes.push({ text: `${c.ab.name} WASTED · −${c.w} WEIGHT`, t: 0, color: COL.red }); Sound.rust(); this.cast = null; return; } // pillar 1: greed has a price
+      if (c.ab.charge && useHeld) { // pouring: a Weight every 0.15 s, for as long as you hold and have it
+        c.t += dt;
+        while (c.t >= 0.15 && Combat.debt > 0) { c.t -= 0.15; Combat.debt--; c.w++; Sound.abilityPour(c.w, c.ab.id); }
+        const T = c.target, tp = T === Player ? P : T; if (chance(dt * 30)) FX.spark(P.J.haR.x, P.J.haR.y, P.J.haR.z, (tp.x - P.x) * 1.5, 1.5, (tp.z - P.z) * 1.5, { color: c.ab.color, life: 0.3, grav: 0, width: 0.02 });
+      } else this.fire();
+    }
+  },
+  look(dx) { // the mouse's sideways move, while the menu is open: through the targets
+    if (!this.open || this.cast) return;
+    this.flick = this.flick * 0.9 + dx;
+    if (Math.abs(this.flick) > 0.12) { this.cycleTarget(this.flick < 0 ? 1 : -1); this.flick = 0; }
+  },
+  cycleTarget(d) { const n = this.targetsFor(this.ab).length; if (n > 1) { this.tgtI = (this.tgtI + d + n) % n; Sound.abilityTick(10 + this.tgtI); } },
+  begin() {
+    const ab = this.ab, T = this.target;
+    if (!T) { HUD.notes.push({ text: `${ab.name} · NO ONE IN REACH`, t: 0, color: '#aaa' }); Sound.grappleFail(); return; }
+    if (Combat.debt < ab.cost) { HUD.notes.push({ text: `${ab.name} NEEDS ${ab.cost} WEIGHT`, t: 0, color: '#aaa' }); Sound.rust(); return; }
+    Combat.debt -= ab.cost;
+    this.cast = { ab, target: T, w: ab.cost, t: 0 };
+    Sound.abilityBegin(ab.id);
+  },
+  fire() {
+    const c = this.cast; this.cast = null; if (!c) return;
+    const P = Player, T = c.target, w = c.w;
+    this['do_' + c.ab.id](T, w);
+    this.cd = 0.25;
+  },
+
+  // ── what each one does, with its own look and sound ──
+  do_heal(T, w) {
+    const n = 8 * w, tp = T === Player ? Player : T;
+    if (T === Player) Player.gainHp(n);
+    else if (T === Partner) Net.send('ev', { t: 'heal', n });
+    else if (T.remote) Net.send('ev', { t: 'eheal', id: T.netId, n }); // healing an enemy: allowed, and a mistake
+    else { T.hp = Math.min(T.maxHp, T.hp + n); T.shownHpT = 2.5; FX.text(T.x, T.y + T.h + 0.6, T.z, 'HEALED?', { size: 14, color: '#8fffc8', life: 1 }); }
+    const y = tp.y;
+    FX.ring(tp.x, y + 0.05, tp.z, 0.2, 1.8 + w * 0.05, { color: '#8fffc8', life: 0.6, thick: 0.08, ground: true });
+    for (let i = 0; i < 10 + w * 2; i++) FX.ember(tp.x + rand(-0.6, 0.6), y + rand(0, 0.6), tp.z + rand(-0.6, 0.6), { vy: rand(2, 5), life: rand(0.6, 1.2), size: rand(0.04, 0.08), color: pick(['#8fffc8', '#e8fff4']) });
+    FX.glow(tp.x, y + 1.1, tp.z, 1.4, '#8fffc8', 0.3);
+    if (T !== Player) FX.slashLine(Player.J.haR.x, Player.J.haR.y, Player.J.haR.z, tp.x, y + 1.1, tp.z, { color: '#8fffc8', width: 0.03, life: 0.35 });
+    FX.text(tp.x, y + 2.4, tp.z, `+${n}`, { size: 22 + 4 * Math.log10(n), color: '#8fffc8', life: 1.1, vy: 110, num: true });
+    Sound.abilityHeal(w);
+  },
+  do_revive(T) {
+    Net.send('ev', { t: 'reviveAb' });
+    const P = Player;
+    FX.slashLine(P.J.haR.x, P.J.haR.y, P.J.haR.z, T.x, T.y + 1, T.z, { color: '#ffffff', width: 0.07, life: 0.6 });
+    FX.slashLine(P.J.haR.x, P.J.haR.y, P.J.haR.z, T.x, T.y + 1, T.z, { color: '#ff8fb0', width: 0.2, life: 0.4 });
+    for (let i = 0; i < 20; i++) FX.ember(T.x + rand(-0.3, 0.3), T.y + rand(0, 3), T.z + rand(-0.3, 0.3), { vy: rand(3, 8), life: rand(0.5, 1), size: 0.06, color: pick(['#ff8fb0', '#ffffff']) });
+    FX.ring(T.x, T.y + 0.05, T.z, 0.3, 4, { color: '#ff8fb0', life: 0.8, thick: 0.1, ground: true });
+    Sound.abilityRevive();
+  },
+  do_shield(T) {
+    const P = Player; let nx = T.x, nz = T.z, best = null, bd = 1e9;
+    for (const e of Enemies.list) { if (!e.alive) continue; const d = Math.hypot(e.x - T.x, e.z - T.z); if (d < bd) { bd = d; best = e; } }
+    const a = best ? Math.atan2(best.x - T.x, best.z - T.z) : Math.atan2(P.x - T.x, P.z - T.z); // between them and the nearest threat
+    nx += Math.sin(a) * 1.3; nz += Math.cos(a) * 1.3;
+    FX.ghost(P, '#bfe0ff', 0.6, 0.4);
+    FX.slashLine(P.x, P.y + 1, P.z, nx, T.y + 1, nz, { color: '#bfe0ff', width: 0.09, life: 0.35 });
+    P.leaveMoveState && P.leaveMoveState(); P.attack = null;
+    P.x = nx; P.z = nz; P.y = World.groundAt(nx, nz, T.y + 1); P.vx = P.vz = 0; P.state = 'free'; P.yaw = a; P.shieldT = 1.8;
+    P.scarf.reset(P.x, P.y + 1.5, P.z); P.hair.reset(P.x, P.y + 1.7, P.z); P.tails[0].reset(P.x, P.y + 0.9, P.z); P.tails[1].reset(P.x, P.y + 0.9, P.z); P.smear.hist.length = 0;
+    FX.ring(P.x, P.y + 1.1, P.z, 0.3, 1.6, { color: '#bfe0ff', life: 0.35, thick: 0.06 });
+    FX.text(P.x, P.y + 2.4, P.z, 'SHIELD', { size: 16, color: '#bfe0ff', life: 0.8 });
+    Sound.abilityShield(); Cam.addTrauma(0.2);
+  },
+  do_lance(T, w) {
+    const P = Player, J = P.J, c = T.center, sx = J.tip.x, sy = J.tip.y, sz = J.tip.z;
+    const d = norm3(c[0] - sx, c[1] - sy, c[2] - sz), L = Math.hypot(c[0] - sx, c[1] - sy, c[2] - sz) + 6;
+    const ex = sx + d[0] * L, ey = sy + d[1] * L, ez = sz + d[2] * L, dmg = 25 + 18 * w;
+    P.faceTo(c[0], c[2]);
+    for (const e of Enemies.list) {
+      if (!e.alive) continue; const q = e.center;
+      const t = clamp01(((q[0] - sx) * d[0] + (q[1] - sy) * d[1] + (q[2] - sz) * d[2]) / L), px = sx + d[0] * L * t, py = sy + d[1] * L * t, pz = sz + d[2] * L * t;
+      if (Math.hypot(q[0] - px, q[1] - py, q[2] - pz) < 0.9 + e.r) e.takeHit({ dmg, dir: [d[0], d[2]], power: 1.6, kind: 'ability' });
+    }
+    FX.slashLine(sx, sy, sz, ex, ey, ez, { color: '#ffffff', width: 0.08 + w * 0.006, life: 0.5 });
+    FX.slashLine(sx, sy, sz, ex, ey, ez, { color: '#d8b8ff', width: 0.3 + w * 0.02, life: 0.3 });
+    for (let i = 0; i < 16; i++) { const u = Math.random(); FX.spark(sx + d[0] * L * u, sy + d[1] * L * u, sz + d[2] * L * u, rand(-3, 3), rand(-1, 4), rand(-3, 3), { color: '#d8b8ff', life: 0.35, width: 0.02 }); }
+    FX.glow(c[0], c[1], c[2], 1.6 + w * 0.05, '#d8b8ff', 0.3); FX.star(c[0], c[1], c[2], 1.2, { color: '#ffffff', life: 0.15 });
+    Cam.kickDir(-d[0], 0, -d[2], 0.5); Cam.addTrauma(0.25 + w * 0.01); Time.freeze(0.05);
+    Sound.abilityLance(w);
+  },
+  do_launch(T, w) {
+    const P = Player;
+    if (T === P) { // up you go: it feeds the dive
+      P.leaveMoveState && P.leaveMoveState(); P.attack = null; P.state = 'free';
+      P.vy = 11 + 2.4 * w; P.onGround = false; P.airJumps = 1; P.airDash = 1; P.jumpCut = true; // never cut short: the Weight decides the height
+      FX.ring(P.x, P.y + 0.05, P.z, 0.3, 2.4 + w * 0.1, { color: '#ffd9a0', life: 0.5, thick: 0.1, ground: true });
+      FX.dust(P.x, P.y, P.z, 14, { speed: 6 }); FX.slashLine(P.x, P.y, P.z, P.x, P.y + 4 + w * 0.3, P.z, { color: '#ffd9a0', width: 0.08, life: 0.3 });
+      Cam.punchZoom(-0.05);
+    } else if (T.cfg.fly) { // a flyer is knocked out of the air instead (GDD 3.4: bring them down to you)
+      T.takeHit({ dmg: 4 * w, dir: [T.x - P.x, T.z - P.z], power: 1, kind: 'grounded' });
+      const c = T.center; FX.slashLine(c[0], c[1] + 3, c[2], c[0], c[1] - 1, c[2], { color: '#ffd9a0', width: 0.1, life: 0.3 });
+    } else {
+      T.takeHit({ dmg: 6 * w, dir: [T.x - P.x, T.z - P.z], power: 0.5, kind: 'ability', launch: 13 + w * 0.8 });
+      FX.ring(T.x, T.y + 0.05, T.z, 0.3, 2, { color: '#ffd9a0', life: 0.4, thick: 0.08, ground: true });
+      P.followTarget = T; P.followT = 0.8; // and you can go up after them
+    }
+    Sound.abilityLaunch(w);
+  },
+  do_surge() {
+    this.surgeT = 12;
+    const P = Player;
+    FX.ring(P.x, P.y + 0.05, P.z, 0.4, 5, { color: COL.gold, life: 0.8, thick: 0.1, ground: true }); FX.glow(P.x, P.y + 1, P.z, 2.4, COL.gold, 0.4);
+    FX.text(P.x, P.y + 2.6, P.z, 'SURGE · ×2 WEIGHT', { size: 20, color: COL.gold, life: 1.4 });
+    Sound.abilitySurge();
+  },
+
+  // ── the radial ──
+  drawHUD(ctx, s, W, H, proj) {
+    if (!this.open) return;
+    const cx = W / 2, cy = H * 0.5, R = 118 * s, n = ABILITIES.length, now = Time.real;
+    ctx.save();
+    ctx.fillStyle = 'rgba(6,5,9,0.45)'; ctx.beginPath(); ctx.arc(cx, cy, R + 52 * s, 0, TAU); ctx.fill();
+    ABILITIES.forEach((ab, i) => {
+      const a = -Math.PI / 2 + i / n * TAU, x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R, on = i === this.sel, ok = this.usable(ab);
+      ctx.globalAlpha = ok ? 1 : 0.35;
+      ctx.fillStyle = on ? 'rgba(20,16,26,0.95)' : 'rgba(12,10,16,0.8)'; ctx.beginPath(); ctx.arc(x, y, (on ? 34 : 27) * s, 0, TAU); ctx.fill();
+      ctx.lineWidth = (on ? 3 : 1.5) * s; ctx.strokeStyle = on ? ab.color : 'rgba(244,239,228,0.3)'; ctx.stroke();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = ab.color; ctx.font = `${(on ? 26 : 20) * s}px ${FONT.num}`; ctx.fillText(ab.glyph, x, y - 2 * s);
+      ctx.font = `${10 * s}px ${FONT.mono}`; ctx.fillStyle = on ? '#f4efe4' : 'rgba(244,239,228,0.6)'; ctx.fillText(`${ab.name} · ${ab.cost}${ab.charge ? '+' : ''}`, x, y + (on ? 48 : 40) * s);
+    });
+    ctx.globalAlpha = 1;
+    // the middle: what it does, who it's for, what's in it
+    const ab = this.ab, T = this.target, c = this.cast;
+    ctx.textAlign = 'center'; ctx.fillStyle = ab.color; ctx.font = `${22 * s}px ${FONT.num}`; ctx.fillText(ab.name, cx, cy - 16 * s);
+    const tname = !T ? 'NO ONE IN REACH' : T === Player ? 'YOU' : T === Partner ? Partner.label : `${T.type.toUpperCase()}${T.elite ? ' · ELITE' : ''} · ${Math.round(this.dist(T))} M`;
+    const nT = this.targetsFor(ab).length;
+    ctx.font = `${11 * s}px ${FONT.mono}`; ctx.fillStyle = '#f4efe4'; ctx.fillText(nT > 1 ? `◂ ${tname} ▸` : tname, cx, cy + 6 * s);
+    if (c) {
+      const pre = ab.id === 'heal' ? `+${8 * c.w} HP` : ab.id === 'lance' ? `${25 + 18 * c.w} DAMAGE` : ab.id === 'launch' ? `${c.w} WEIGHT UP` : '';
+      ctx.fillStyle = COL.gold; ctx.font = `${16 * s}px ${FONT.num}`; ctx.fillText(`${c.w} WEIGHT · ${pre}`, cx, cy + 28 * s);
+      ctx.lineWidth = 4 * s; ctx.strokeStyle = ab.color; ctx.beginPath(); ctx.arc(cx, cy, R - 44 * s, -Math.PI / 2, -Math.PI / 2 + TAU * ((c.w % 10) / 10 || 1)); ctx.stroke();
+    } else {
+      ctx.fillStyle = 'rgba(244,239,228,0.55)'; ctx.font = `${10 * s}px ${FONT.mono}`;
+      const lines = wrapWords(ab.desc, 34); lines.forEach((l, i) => ctx.fillText(l, cx, cy + (26 + i * 13) * s));
+      ctx.fillStyle = COL.gold; ctx.fillText(`${Input.label('use')} / CLICK${ab.charge ? ' · HOLD TO POUR MORE' : ''} · WHEEL: ABILITY · MOUSE: TARGET`, cx, cy + R + 66 * s);
+    }
+    // the target, in the world
+    if (T && T !== Player) {
+      const tp = T === Partner ? [Partner.x, Partner.y + 1.1, Partner.z] : T.center, p = proj(tp[0], tp[1], tp[2]);
+      if (p) { const r = (20 + 4 * Math.sin(now * 8)) * s; ctx.lineWidth = 2.5 * s; ctx.strokeStyle = ab.color; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.moveTo(p[0] - r - 6 * s, p[1]); ctx.lineTo(p[0] - r + 4 * s, p[1]); ctx.moveTo(p[0] + r - 4 * s, p[1]); ctx.lineTo(p[0] + r + 6 * s, p[1]); ctx.stroke(); }
+    }
+    ctx.restore();
+  },
+  init() {
+    // surge: parries are worth double Weight while it lasts
+    const g0 = Combat.gain; Combat.gain = function (n = 1, bonus = 0) { return g0.call(this, n, bonus + (Abilities.surgeT > 0 ? n : 0)); };
+    window.addEventListener('wheel', (e) => { if (this.open) { this.wheel += Math.sign(e.deltaY); e.preventDefault(); } }, { passive: false });
+  },
+};
+function wrapWords(s, n) { const out = []; let line = ''; for (const w of s.split(' ')) { if ((line + ' ' + w).trim().length > n) { out.push(line.trim()); line = w; } else line += ' ' + w; } if (line.trim()) out.push(line.trim()); return out; }
+
 // ── js/main.js ──
 // ─── Counterstance 3D · boot ────────────────────────────────────────────────
 
@@ -11285,7 +11987,7 @@ const CoopUI = {
 (function boot() {
   window.addEventListener('pointerdown', () => Sound.init());
   window.addEventListener('keydown', () => Sound.init());
-  try { Game.init(); Menu.init(); Net.init(); }
+  try { Game.init(); Menu.init(); Net.init(); Abilities.init(); }
   catch (e) { const el = document.getElementById('boot-err'); el.hidden = false; el.textContent = 'WebGL failed to start: ' + e.message; console.error(e); return; }
   const fontsReady = document.fonts && document.fonts.load
     ? Promise.all(['40px "Anton"', '600 20px "Shippori Mincho B1"', '12px "Chivo Mono"'].map((f) => document.fonts.load(f)).concat(document.fonts.load('800 80px "Shippori Mincho B1"', '応'))).catch(() => {})
@@ -11293,5 +11995,5 @@ const CoopUI = {
   Promise.race([fontsReady, new Promise((r) => setTimeout(r, 1500))]).then(() => Menu.setReady());
 })();
 
-Object.assign(window, { Net, Partner, Arcade, CoopUI, Dojo, Game, Player, Combat, Enemies, Threats, FX, R, Cam, Input, Time, World, Level, NIGHT_ONE, Menu, Settings, Sound, V3, T_GLOW, T_STREAK, T_STAR, T_RING, PARRY_WINDOW, tierFor, wrapAngle });
+Object.assign(window, { Net, Partner, Arcade, CoopUI, Dojo, Abilities, ABILITIES, HERALD, Game, Player, Combat, Enemies, Threats, FX, R, Cam, Input, Time, World, Level, NIGHT_ONE, Menu, Settings, Sound, V3, T_GLOW, T_STREAK, T_STAR, T_RING, PARRY_WINDOW, tierFor, wrapAngle });
 </script>

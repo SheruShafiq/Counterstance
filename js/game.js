@@ -56,7 +56,7 @@ const Game = {
     if (P.waveCamT > 0) d = Math.max(d, 7.5 + (P.waveCamK || 1) * 1.3); // pulled back to watch the dive's wave roll out
     if (P.rush && P.coilT < 0) d = Math.max(d + 1.6, 8.4) + P.rushBonus * 0.12; // the rush: far back, and it holds for as long as the rush does
     d -= (P.rushCharge || 0) * 0.7;                     // the coil draws the camera in, so the break can throw it out
-    if (P.state === 'grapple') d += 1;
+    if (P.state === 'grapple') d += 1.6; // pulled back: you see the swing
     if (P.hardLock && P.hardLock.alive) d = Math.max(d, clamp(4.6 + Math.hypot(P.hardLock.x - P.x, P.hardLock.z - P.z) * 0.35, 4.6, 11)); // locked: far enough to hold you both
     return d;
   },
@@ -85,7 +85,7 @@ const Game = {
   // Arcade: the endless waves on one rooftop.
   start(fromWave = 1) {
     this.mode = 'arcade';
-    if (fromWave === 1) { Arcade.score = 0; Arcade.shown = 0; }
+    Arcade.score = 0; Arcade.shown = 0; // every start is a new run (a guest joining mid-run gets the host's score after)
     World.load('arena');
     this.begin(fromWave === 1);
     Player.init(0, 6); Player.fig.setVisible(true);
@@ -124,7 +124,7 @@ const Game = {
     FX.ring(x, st.y + 0.05, z, 0.3, 3, { color: '#e8e0d8', life: 0.5, thick: 0.06, ground: true });
     Prompt.cur = null; if (st.note) Prompt.show(st.note, { dur: 4, delay: 1.2 });
   },
-  retry() { if (this.mode === 'story') this.startStory(Level.checkpoint); else if (this.mode === 'playground') this.startPlayground(this.pgStation); else this.start(this.wave); },
+  retry() { if (this.mode === 'story') this.startStory(Level.checkpoint); else if (this.mode === 'playground') this.startPlayground(this.pgStation); else this.start(Settings.get('arcadeStart')); }, // the arcade: a new run, never the same wave again
   toTitle() {
     this.state = 'title'; this.mode = 'story';
     Enemies.reset(); Threats.reset(); FX.reset(); Time.reset(); Combat.reset(true);
@@ -339,9 +339,11 @@ const Game = {
     } catch (e) { if (!this.errAt || now - this.errAt > 3000) { this.errAt = now; console.error('frame', e); } }
   },
   idle(dtReal) { // title / pause: the world keeps breathing
-    if (this.state === 'title') {
-      Player.time += dtReal; Player.animate(dtReal);
-      Cam.yaw += dtReal * 0.06;
+    if (this.state === 'title') { // the title shot: low, close, the hero standing to the right, the city behind, a slow drift
+      const P = Player, t = performance.now() / 1000, a = (this.titleYaw ?? (this.titleYaw = Math.PI * 0.85)) + Math.sin(t * 0.06) * 0.2;
+      P.time += dtReal; P.yaw = a - 0.55; P.animate(dtReal);
+      const rx = Math.cos(a), rz = -Math.sin(a);
+      Cam.cine = { menu: true, k: 1.4, fovAdd: -10, pos: new V3(P.x + Math.sin(a) * 4.4, P.y + 0.95 + Math.sin(t * 0.13) * 0.08, P.z + Math.cos(a) * 4.4), look: new V3(P.x - rx * 1.6, P.y + 1.45, P.z - rz * 1.6) };
       Cam.update(dtReal, null);
     }
     World.update(this.state === 'title' ? dtReal : 0, 0.3);
@@ -384,11 +386,14 @@ const Game = {
     if (this.mode === 'playground') return;
     for (let i = this.queue.length - 1; i >= 0; i--) { const q = this.queue[i]; if (this.waveT >= q.t && Enemies.list.length < 7) { this.queue.splice(i, 1); this.spawnEnemy(q); } }
     const live = this.state === 'play' || (this.state === 'paused' && Net.connected);
-    if (live && this.waveT > 3 && this.remaining() > 0) {
+    const hzK = [0, 0.55, 1, 1.6][Settings.get('hazards')] ?? 1; // Settings → Hazards: off, calm, normal, wild
+    this.hzGap = Math.max(0, (this.hzGap || 0) - dt);
+    if (live && hzK > 0 && this.waveT > 3 && this.remaining() > 0) {
       for (const k in this.hz) {
-        this.hzT[k] -= dt;
-        if (this.hzT[k] > 0) continue;
+        this.hzT[k] -= dt * hzK;
+        if (this.hzT[k] > 0 || this.hzGap > 0) continue;
         this.hzT[k] = this.hz[k] * rand(0.8, 1.25);
+        this.hzGap = 2.6 / hzK; // one at a time: a breath between them
         this.fireHazard(k);
       }
     }

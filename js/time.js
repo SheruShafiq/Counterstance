@@ -13,6 +13,7 @@ const Time = {
   get coop() { return typeof Net !== 'undefined' && Net.connected; },
   get scale() { if (this.coop) return 1; return this.hitstop > 0 ? 0 : this.slow * this.ambient; },
   freeze(sec) {
+    sec *= Settings.get('hitstop'); if (sec <= 0) return;
     this.hitstop = Math.max(this.hitstop, sec);
     if (this.coop && sec > 0) for (const e of Enemies.list) if (e.alive && Math.hypot(e.x - Player.x, e.z - Player.z) < 4) e.freezeFor(sec); // the enemy in the exchange holds with you
   },

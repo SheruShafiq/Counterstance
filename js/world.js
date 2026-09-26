@@ -355,10 +355,11 @@ const World = {
       }
       return t0 > 0.01 && ax >= 0 ? [t0, ax] : null;
     };
+    let box = null;
     for (const k of this.boxes) {
       if (k.off) continue;
       const h = slab([k.x0, k.y0, k.z0], [k.x1, k.y1, k.z1]);
-      if (h && h[0] < best) { best = h[0]; n = [0, 0, 0]; n[h[1]] = -Math.sign(D[h[1]]); }
+      if (h && h[0] < best) { best = h[0]; n = [0, 0, 0]; n[h[1]] = -Math.sign(D[h[1]]); box = k; }
     }
     for (const R of this.ramps) { // the sloped top as a plane, inside the footprint
       const g = this.slopeAt((R.x0 + R.x1) / 2, (R.z0 + R.z1) / 2, this.rampY(R, (R.x0 + R.x1) / 2, (R.z0 + R.z1) / 2));
@@ -368,10 +369,10 @@ const World = {
       if (t <= 0.01 || t >= best) continue;
       const hx = ox + dx * t, hz = oz + dz * t;
       if (hx < R.x0 || hx > R.x1 || hz < R.z0 || hz > R.z1) continue;
-      best = t; const L = Math.hypot(g[0], 1, g[1]); n = [-g[0] / L, 1 / L, -g[1] / L];
+      best = t; box = null; const L = Math.hypot(g[0], 1, g[1]); n = [-g[0] / L, 1 / L, -g[1] / L];
     }
-    if (dy < -1e-6) { const t = (this.floorY - oy) / dy; if (t > 0.01 && t < best && this.floorSolid) { best = t; n = [0, 1, 0]; } }
-    return n ? { d: best, x: ox + dx * best, y: oy + dy * best, z: oz + dz * best, nx: n[0], ny: n[1], nz: n[2] } : null;
+    if (dy < -1e-6) { const t = (this.floorY - oy) / dy; if (t > 0.01 && t < best && this.floorSolid) { best = t; n = [0, 1, 0]; box = null; } }
+    return n ? { d: best, x: ox + dx * best, y: oy + dy * best, z: oz + dz * best, nx: n[0], ny: n[1], nz: n[2], box } : null;
   },
   // move a vertical cylinder {x,y,z,vx,vy,vz,r,h}; returns contact flags
   moveBody(b, dt) {

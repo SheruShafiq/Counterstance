@@ -2,6 +2,76 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-09-26 · After the second night: settings, guard, abilities, air combat, the grapple, the title, Vercel
+
+- **Asked** (after playing it together; the user: "CO OP is phenomenal ... we had more or less a perfect time"):
+  1. Friendly fire off, as a co-op toggle; many more settings, including the Arcade's starting wave.
+  2. Hazards were near impossible to parry: easier, or fewer.
+  3. IN STEP and cover never really happened.
+  4. The grapple feels nice physically but not to use (sound, effects, camera, utility); in general, too much reused sound and effects.
+  5. Damage numbers weren't impactful, and seemed to show only on Counters.
+  6. What is Resonance?
+  7. Deploy to Vercel instead of HTML files.
+  8. The menu and branding.
+  9. Both down ends the run.
+  10. Glints can stay.
+  11. Enemies guard basics.
+  12. The ability menu, for reviving and healing from a distance.
+  13. Better air combat (the floating mage).
+  14. Air combos end abruptly in a slam.
+- **Built:**
+  - **Deploy:** the Vercel project "counterstance" was already linked to this repository's `main`, so a push is a deploy. The HTML files are retired: https://counterstance.vercel.app. The GitHub repository has moved to SheruShafiq/Counterstance, and the remote is updated.
+  - **Settings, regrouped** (look and camera · effects · HUD · sound · Arcade · co-op). New:
+    - flashes, ink frames, zoom blur and colour split, hit-stop
+    - HUD size, damage number size, damage you take, control hints
+    - Arcade start wave (1–60), enemies (fewer, normal, more), hazards (off, calm, normal, wild)
+    - friendly fire, which is also in the co-op panel. A one-time migration switches off the friendly fire your saved settings still had on.
+  - **Hazards:**
+    - Default CALM (0.55× as often), never two within 2.6 s.
+    - Against the sky, a parry 0.45 s early or 0.3 s late still answers (`HAZARD_EARLY`, `HAZARD_GRACE`).
+  - **The run ends:** both down in co-op (solo too). A results card shows the score, the wave reached and the best streak. A new run starts from the chosen wave, for both of you. The pause menu's "Restart" is a new run.
+  - **IN STEP** and **cover:** made easier to trigger, and shown on screen (GDD 14).
+  - **Damage numbers:**
+    - Slammed in huge and white for a frame, then their colour.
+    - Skewed forward, with an offset shadow, thrown aside as they rise.
+    - Re-slammed as a flurry adds up; ×2 tags on opened enemies.
+    - Bigger (21 + 5·log₁₀ for cuts, 28 + for Counters).
+    - A red number over you when you're hit.
+    - They were always on every hit, just small and white.
+  - **Resonance** is now labelled **PARRY STREAK**.
+  - **The guard** (GDD 8), **the abilities** (GDD 6.3), **air combat** (GDD 3.4), **the grapple, pass 2** (GDD 1.9): see the GDD.
+  - **Unique sounds** for things that were borrowing others':
+    - the lock, the lock switch, the yank
+    - three finisher beats and the finisher's kill
+    - reviving, merged Counters, a boss felled, the jackpot
+    - the sniper (a far crack and its echoes off the towers), the ember fall, cover
+    - a guard's block (it climbs as they count), deflected, the guard counter
+    - six abilities, the air lunge, a flyer downed
+    - the whole grapple
+    - the title's blade draw
+    - Levels were measured; the quiet ones were brought up and the parry-only tell brought down.
+  - **The title** (GDD 20: minimal, Sifu's style):
+    - A live composed shot of the hero on the roof (slow drift, hero to the right).
+    - The seal 応 and a **COUNTERSTANCE** wordmark in Anton, sliced by a red cut that draws itself, with the lower half sliding along it.
+    - "Press any key" opens the menu with a blade-draw sound.
+    - A numbered menu whose descriptions only show on the chosen entry.
+    - The rules moved to **How it plays**. The tab title is now "Counterstance".
+- **Checked:**
+  - **Solo:**
+    - 60 s of Arcade with a bot (to wave 4, guards blocking, abilities used). Death ended the run on the results card.
+    - The guard: mashing got deflected and the counter hit for 14, or was parried. After a stagger a string landed 39.
+    - Abilities: heal 40 → 48, then poured to full plus overflow; a lance of 151; an enemy launched 3.5 m up; you launched 8.7 m; surge doubled Weight.
+    - A caster 8.5 m away and 4.4 m up: attack → blink → cut → downed on the roof, rising again after 3.2 s.
+    - The air string: air, air2, air… eight cuts, no slam.
+    - The grapple: onto 4, 5 and 7 m walls, landing on top.
+  - **Co-op (two tabs):**
+    - Friendly fire followed the host.
+    - The guest's cuts met a host enemy's guard and she was deflected by the host's decision.
+    - Revive from 12 m: up at 60%. A heal from 12 m: 30 → 78.
+    - Both down: the results card on both, and the guest's "A new run" started a new run for both.
+  - **The single-file build:** the splash, Arcade, and the dojo with the new boss and a caster. No errors.
+  - **Not played by a person.**
+
 ## 2026-09-26 · Checking off the design doc: settled but unbuilt pieces
 - **Asked:** "continue checking off whatever you can from the design doc, and keep going." The user can't test for now.
 - **What I left alone, and why:**
