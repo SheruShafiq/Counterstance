@@ -2,6 +2,49 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-09-26 · Air combat that comes down, abilities on a tap, the playground's menu, phone loading and the Dynamic Island
+
+- **Asked** (after playing):
+  - "Player just keeps floating in the air when mashing and never comes back down."
+  - "I don't like that it knocks the caster to the ground, just let me kill the bastard as he's floating and if he floats away then chase him down."
+  - Abilities: "not very intuitive ... I don't know if the scroll is over sensitive ... holding Q selects the ability and then pressing Q executes it."
+  - "Instead of bound keys in the playground, just give me a menu to go wherever I wanna go and enemies I want to summon. I love spamming T."
+  - On a phone: "we need better loading screen, sometimes the app is obv loading but it looks frozen and it doesnt account for iPhone's dynamic island."
+  - Loved: enemies guarding, the One Cut, the sound work, the grapple, the follow-through lunge, the new menu, the PWA.
+  - Open: finishers aren't very satisfying, and the numbers may be too arcade for the story (QUESTIONS 39 and 40).
+- **Why you floated:** each air cut and each juggle hit lifted you, and a hit halved gravity. The caster's hover also followed *your* height, so every lunge up to it raised it again, and the next lunge raised you both.
+- **Air combat:**
+  - The air now has a budget. After four cuts the lift and the hang fade out over the next four, and gravity comes back.
+  - Two air lunges a trip.
+  - A caster floats above where you stand, not where you jump.
+  - Cuts from the air hit the caster where it floats, with a small knockback to chase (no more DOWNED from a cut). The grapple's yank and Launch still bring it down.
+- **Abilities, pass 2:**
+  - Hold Q for the wheel. The mouse moves a small cursor that points at an ability, and the camera holds still.
+  - Scroll picks the target, one notch at a time.
+  - Let go and it's READY (a chip in the bottom right). Tap Q to use it; F uses it too, and holding F pours.
+  - The phone's radial is unchanged.
+- **The playground's menu:**
+  - Tab, or "Go to · summon" in the pause menu.
+  - 10 stations, 7 enemies (×1, ×3, ×5, Elite) and 7 hazards, including the sniper and the shingles, anywhere in the playground.
+  - T repeats the last summon from anywhere; H clears. Up to 10 enemies at once (it was 6).
+  - In co-op the guest's summons and hazards go through the host, and hazards are aimed at the guest.
+- **Loading:**
+  - A veil (the 応 seal and a running bar) covers the boot until the game is ready, and the title's logo cut waits for it.
+  - Starting a mode or changing station raises it while the level builds and its shaders compile.
+  - The bar is a compositor animation, so it keeps moving even while the page is busy.
+- **The Dynamic Island and the home bar:**
+  - The fixed HUD (health, the top-right labels, the Weight bar, the hints, the ability chip) now draws inside the iPhone's safe area. The crosshair stays at the true middle.
+  - Every menu and the title pad themselves clear of it.
+  - The touch buttons already did.
+- **Checked:**
+  - Mashing attack at a 5,000-HP caster for 10 s: two air trips of 4.1 s and 3.4 s, never above 6.5 m, the caster never downed. A normal caster died in the air.
+  - Tap Q healed (50 → 58 for 1 Weight). Holding Q opened the wheel, and pointing down chose Lance. Letting go made it READY, and a tap hit a swordsman for 79.
+  - The phone's radial still healed.
+  - The menu: Tab opened it; ×3 Brute gave 3 brutes; Sniper fired; four T presses gave four swordsmen.
+  - The veil hid after boot and showed while the playground built.
+  - With a simulated 120 px inset, the HUD moved inside it.
+  - **Not tried on a real iPhone.**
+
 ## 2026-09-26 · A quiet landing sound, a grapple that always fires, a dive wave that grows
 
 - **Asked:**

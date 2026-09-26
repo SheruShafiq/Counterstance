@@ -209,7 +209,9 @@ const Game = {
   fireHazard(k) {
     if (Net.guest_) return; // co-op: the host's world, the host's hazards
     const heroes = [Player]; if (Net.host_ && Partner.here && Partner.state !== 'dead') heroes.push(Partner); // co-op: the sky picks either of you
-    const P = Player.state === 'dead' && heroes.length > 1 ? Partner : pick(heroes);
+    this.hazardAt(k, Player.state === 'dead' && heroes.length > 1 ? Partner : pick(heroes));
+  },
+  hazardAt(k, P) { // one hazard, aimed at one hero (the arcade's timers, and the playground's menu)
     if (k === 'lightning') { const [x, z] = World.clampInside(P.x + P.vx * 0.5 + rand(-0.6, 0.6), P.z + P.vz * 0.5 + rand(-0.6, 0.6), 1); Threats.lightning(x, z); }
     if (k === 'rain') Threats.debrisRain(randi(5, 7 + Math.floor(this.wave / 4)), 0.1 + this.wave * 0.01, P);
     if (k === 'artillery') Threats.artillery(P);

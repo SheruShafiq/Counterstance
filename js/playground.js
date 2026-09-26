@@ -2,8 +2,10 @@
 // A test range for every move in GDD chapter 1, one station each. No enemies,
 // a solid floor, Weight to spend, and labels on everything.
 //
+//   TAB  the menu: go to any station, summon any enemy or hazard, anywhere (the user, 2026-09-26)
+//   T    again: the last thing you summoned (a swordsman to start with)    H  clear
 //   1–9, 0  jump to a station       G  +10 Weight          F3  movement readout
-//   In the dojo (0): T swordsman · Y brute · U gunner · I caster · O dancer · P duelist · H clear
+//   In the dojo (0) the old keys still work: Y brute · U gunner · I caster · O dancer · P duelist · K the one cut
 'use strict';
 
 const PLAYGROUND = {
@@ -19,7 +21,7 @@ const PLAYGROUND = {
     { name: 'THE GARDEN', note: 'hold R to aim the grapple, let go to fire', x: 55, y: 0, z: -40, yaw: Math.PI * 0.8 },
     { name: 'THE DROPS', note: 'hold C in the air to dive', x: -60, y: 0, z: 44, yaw: 0 },
     { name: 'THE GAPS', note: 'jump, double jump, air dash', x: 18, y: 0, z: 65, yaw: Math.PI / 2 },
-    { name: 'THE DOJO', note: 'T sword · Y brute · U gunner · I caster · O dancer · P duelist · K the one cut · H clear', x: -95, y: 0, z: 8, yaw: Math.PI },
+    { name: 'THE DOJO', note: 'TAB: summon anything · T: again · H: clear', x: -95, y: 0, z: 8, yaw: Math.PI },
   ],
 };
 
@@ -112,13 +114,17 @@ Object.assign(World, {
 // The dojo: sparring partners on demand, dropped in where you can see them. In co-op they're the
 // host's (like every enemy), so the guest's keys ask the host, who drops them in front of the guest.
 const Dojo = {
-  call(type, from) {
+  MAX: 10, // alive at once
+  call(type, from, elite = false) {
     const f = Cam.forward(_v1);
-    if (Net.guest_) { Net.send('ev', { t: 'dojo', who: type, x: r3(Player.x), z: r3(Player.z), a: r3(Math.atan2(f.x, f.z)) }); return; }
+    if (Net.guest_) { Net.send('ev', { t: 'dojo', who: type, elite, x: r3(Player.x), z: r3(Player.z), a: r3(Math.atan2(f.x, f.z)) }); return; }
+    if (Enemies.list.filter((q) => q.alive).length >= this.MAX) { HUD.notes.push({ text: `${this.MAX} AT ONCE · H CLEARS`, t: 0, color: '#aaa' }); return; }
     const P = from || { x: Player.x, z: Player.z, a: Math.atan2(f.x, f.z) }, a = P.a + rand(-0.7, 0.7), r = type === 'gunner' || type === 'caster' ? rand(11, 14) : rand(6, 9);
     let x = P.x + Math.sin(a) * r, z = P.z + Math.cos(a) * r;
-    const d = Math.hypot(x + 95, z); if (d > 13) { x = -95 + (x + 95) / d * 13; z = z / d * 13; } // stay in the ring
-    const e = Enemies.spawn(type, x, z, { spawn: type === 'caster' ? 'fade' : 'drop' });
+    const d = Math.hypot(x + 95, z);
+    if (Math.hypot(P.x + 95, P.z) < 16 && d > 13) { x = -95 + (x + 95) / d * 13; z = z / d * 13; } // in the dojo: stay in the ring
+    else [x, z] = World.clampInside(x, z, 2); // anywhere else: in front of you, inside the walls
+    const e = Enemies.spawn(type, x, z, { spawn: type === 'caster' ? 'fade' : 'drop', elite: elite && !ETYPES[type].boss });
     FX.ring(x, 0.04, z, 1.6, 0.2, { color: e.cfg.rim, life: 0.6, thick: 0.06, ground: true, ease: 'inCubic' });
   },
   clear() {
@@ -135,14 +141,65 @@ const Dojo = {
   },
 };
 
-// Playground keys: stations, Weight, the readout. Only while playing the playground.
+// The playground's menu (TAB, or "Go to · summon" in the pause menu): every station, every enemy, every
+// hazard, from anywhere (the user: "instead of bound keys in the playground, just give me a menu to go
+// wherever I wanna go and enemies I want to summon. I love spamming T"). T repeats the last summon.
+const PG_SUMMON = [
+  ['ronin', 'Swordsman'], ['brute', 'Brute'], ['gunner', 'Gunner'], ['caster', 'Caster'], ['dancer', 'Dancer'],
+  ['duelist', 'Kagerō', 'the duelist'], ['herald', 'The One Cut', 'every blow kills'],
+];
+const PG_HAZARDS = [
+  ['sniper', 'Sniper', 'the bolt, then the shot'], ['embers', 'Burning shingles', 'cut them back'], ['lightning', 'Lightning'],
+  ['rain', 'Falling debris'], ['artillery', 'Artillery'], ['gust', 'Wind shards'], ['collapse', 'Roof collapse'],
+];
+const PG = {
+  last: { k: 'enemy', id: 'ronin' }, n: 1, elite: false, built: false,
+  open() {
+    if (Game.mode !== 'playground' || !['play', 'paused'].includes(Game.state)) return;
+    this.build(); this.sync();
+    Game.state = 'paused'; Sound.muffle(400, 0.1); Input.unlock(); Menu.open('pgmenu');
+  },
+  build() {
+    if (this.built) return; this.built = true;
+    const btn = (label, sub, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'mi pgb'; b.innerHTML = `<span class="mi-k"></span>${sub ? '<span class="mi-s"></span>' : ''}`; b.querySelector('.mi-k').textContent = label; if (sub) b.querySelector('.mi-s').textContent = sub; b.addEventListener('click', () => { Sound.ui(); fn(); }); return b; };
+    const go = document.getElementById('pg-go'), en = document.getElementById('pg-en'), hz = document.getElementById('pg-hz');
+    PLAYGROUND.stations.forEach((s, i) => go.appendChild(btn(`${i === 9 ? 0 : i + 1} · ${titleCase(s.name)}`, null, () => { Game.resume(); Loading.run(() => Game.startPlayground(i)); })));
+    PG_SUMMON.forEach(([id, label, sub]) => en.appendChild(btn(label, sub, () => this.fire({ k: 'enemy', id }))));
+    PG_HAZARDS.forEach(([id, label, sub]) => hz.appendChild(btn(label, sub, () => this.fire({ k: 'hazard', id }))));
+    document.querySelectorAll('#pg-n button').forEach((b) => b.addEventListener('click', () => { this.n = +b.dataset.n; this.sync(); }));
+    document.getElementById('pg-elite').addEventListener('change', (e) => { this.elite = e.target.checked; });
+    document.getElementById('pg-clear').addEventListener('click', () => { Dojo.clear(); this.sync(); });
+    document.getElementById('pg-weight').addEventListener('click', () => { Combat.debt += 10; HUD.notes.push({ text: '+10 WEIGHT', t: 0, color: COL.gold }); });
+    document.getElementById('pg-back').addEventListener('click', () => Game.resume());
+  },
+  sync() {
+    document.querySelectorAll('#pg-n button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.n === this.n));
+    const el = document.getElementById('pg-elite'); if (el) el.checked = this.elite;
+    const alive = Enemies.list.filter((q) => q.alive).length, st = document.getElementById('pg-state');
+    if (st) st.textContent = `${alive} up · ${Dojo.MAX} at most · T summons again`;
+  },
+  fire(what) { this.last = what; if (Game.state === 'paused') Game.resume(); setTimeout(() => this.again(), 60); }, // back in the game first, so you see them arrive
+  again() {
+    const w = this.last;
+    for (let i = 0; i < this.n; i++) {
+      if (w.k === 'enemy') Dojo.call(w.id, null, this.elite);
+      else if (Net.guest_) Net.send('ev', { t: 'dojo', hz: w.id });
+      else setTimeout(() => Game.hazardAt(w.id, Player), i * 450); // hazards one after another, not on top of each other
+    }
+  },
+};
+
+// Playground keys: the menu, stations, Weight, the readout. Only while playing the playground.
 window.addEventListener('keydown', (e) => {
-  if (Game.mode !== 'playground' || Game.state !== 'play') return;
+  if (Game.mode !== 'playground') return;
+  if (e.code === 'Tab' && !e.repeat) { if (Menu.cur === 'pgmenu') Game.resume(); else if (Game.state === 'play') PG.open(); e.preventDefault(); return; }
+  if (Game.state !== 'play') return;
   if (/^Digit[0-9]$/.test(e.code)) { const k = +e.code[5] === 0 ? 9 : +e.code[5] - 1; Game.startPlayground(k); e.preventDefault(); } // co-op: only you go (net.js)
-  if (Game.pgStation === 9) { // the dojo: call a sparring partner, or clear the floor
-    const who = { KeyT: 'ronin', KeyY: 'brute', KeyU: 'gunner', KeyI: 'caster', KeyO: 'dancer', KeyP: 'duelist', KeyK: 'herald' }[e.code];
-    if (who && Enemies.list.filter((q) => q.alive).length < (Net.connected ? 8 : 6)) Dojo.call(who);
-    if (e.code === 'KeyH') Dojo.clear();
+  if (e.code === 'KeyT') PG.again(); // anywhere: whatever you summoned last
+  if (e.code === 'KeyH') Dojo.clear();
+  if (Game.pgStation === 9) { // the dojo's old keys
+    const who = { KeyY: 'brute', KeyU: 'gunner', KeyI: 'caster', KeyO: 'dancer', KeyP: 'duelist', KeyK: 'herald' }[e.code];
+    if (who) { PG.last = { k: 'enemy', id: who }; Dojo.call(who); }
   }
   if (e.code === 'KeyJ') { // the jukebox: the two ending songs (music.js), off, Vow, The End
     const nx = { null: 'vow', vow: 'theEnd', theEnd: null }[Music.playing];

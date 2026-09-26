@@ -315,9 +315,16 @@ The charged attack *is* the heavy attack (pillar 10), and every face button and 
 
 ### 3.4 Air combat · SETTLED
 - **As built** (2026-09-26; the user: "we also need better air combat, that stupid floating mage is horror to fight", and "I don't like how abruptly the air combos end by themselves into a slam"):
-  - **The air string never ends by itself:** air and air2 alternate for as long as you cut. Each cut lifts you a little, less after the fifth, so you come down on your own time. The plummet (the slam) is C.
-  - **The air lunge:** attack at an enemy above you (a flyer, or one you launched) and you blink to it with the first air cut. It reaches 8 m, or 14 m for a flyer, which keeps its distance.
-  - **Flyers come down:** a cut from the air, the grapple, or Launch knocks a caster onto the roof, stunned, for about 3 s before it rises again (DOWNED).
+  - **The air string never ends by itself:** air and air2 alternate for as long as you cut. The plummet (the slam) is C.
+  - **But the air has a budget** (2026-09-26, the user: "player just keeps floating in the air when mashing and never comes back down"):
+    - The first four air cuts lift you and hold you up. From the fifth to the eighth the lift and the hang fade out, and gravity comes back.
+    - After that you fall while you cut, and the juggle comes down with you. The ground resets it.
+    - Mashing at a caster now keeps you up about 3–4 s a trip, peaking about 6 m.
+  - **The air lunge:** attack at an enemy above you (a flyer, or one you launched) and you blink to it with the first air cut. It reaches 8 m, or 14 m for a flyer, which keeps its distance. **Two per trip through the air**, so you can't climb on them.
+  - **A caster stays up** (2026-09-26, the user: "just let me kill the bastard as he's floating, and if he floats away then chase him down"):
+    - A cut from the air hits it where it floats, knocking it back a little. You chase it with the next lunge.
+    - It floats above where you *stand*, not where you jump to, so cutting at it can't carry you both up.
+    - The grapple's yank and Launch still bring a flyer down (DOWNED, about 3 s).
 - Launch, follow up, keep it going. Once the basic air string ends, **abilities** extend it, so you stay up until the ability gauge runs dry.
 - **Later:** a mechanic that gives near-infinite abilities for a short time, for extended air play.
 
@@ -497,9 +504,15 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
 
 ### 6.3 Abilities · SETTLED in shape, list OPEN
 - **As built** (2026-09-26, `js/abilities.js`):
-  - **Hold Q** (LB) for a real-time radial: no slow motion, and you can still move and parry.
-  - The **wheel** (d-pad up/down) picks the ability; a **sideways mouse move** (d-pad left/right) picks the target. Anyone in reach can be a target, including an enemy you heal by mistake.
-  - **F** or a click (X) uses it; **holding pours in more Weight**, one every 0.15 s, and the effect grows with no ceiling.
+  - **Pass 2** (2026-09-26, the user: "not very intuitive ... holding Q selects the ability and then pressing Q executes it"):
+    - **Hold Q** (LB) past a tap (0.22 s) for a real-time radial: no slow motion, and you can still move and parry. The camera holds still.
+    - **Point with the mouse:** a cursor in the wheel, about 50 px to the rim, picks the ability it points at (or use the d-pad up/down).
+    - **Scroll** picks the target, one notch at a time (a trackpad's flood of tiny scrolls no longer races; d-pad left/right on a pad).
+    - **Let go of Q:** that ability is READY. A chip in the bottom right shows it.
+    - **Tap Q:** the ready ability, now, at its base cost, on the target you scrolled to (if still in reach) or the obvious one.
+    - **F** uses it too, and **holding F pours in more Weight**, one every 0.15 s; the effect grows with no ceiling. In the open wheel a click works like F.
+    - On a phone the Ability button opens the radial at once, as before.
+  - Anyone in reach can be a target, including an enemy you heal by mistake.
   - A parry or a hit while pouring wastes it (pillar 1).
   - **Heal** (1+): 8 HP a Weight, from 25 m; past full it's gold overflow.
   - **Revive** (12): a downed partner, from 40 m.
@@ -694,6 +707,12 @@ The user: "two MacBooks ... me and my wife want to play it together tonight ... 
   - **Reconnecting on its own:** a lost guest rejoins, a reloaded partner replaces the stale link, and a 15 s watchdog catches a silent one. A version check warns about mismatched files.
   - **Present or not:** a partner is "here" only in the same mode and not at the title. Absent partners are hidden, untargeted and immune to friendly fire.
   - **The Playground is personal:** stations and restarts move only you. The guest's dojo calls go through the host, and a downed hero is up after 3 s.
+- **The Playground's menu** (2026-09-26, the user: "instead of bound keys in the playground, just give me a menu to go wherever I wanna go and enemies I want to summon. I love spamming T"):
+  - **Tab** (or "Go to · summon" in the pause menu, which is how a phone gets there) opens three columns: every station, every enemy, every hazard.
+  - The enemies are the swordsman, brute, gunner, caster, dancer, Kagerō and The One Cut. The hazards are the sniper, burning shingles, lightning, falling debris, artillery, wind shards and a roof collapse.
+  - ×1, ×3 or ×5 at a time, and Elite.
+  - Anywhere, not just the dojo: they arrive in front of you, inside the walls. Up to 10 at once.
+  - **T repeats the last summon**, from anywhere; H clears. The dojo's old letter keys still work.
   - **Shots have IDs:** a copy follows its real shot (turned round or gone). Lightning and collapses are drawn on both machines, and artillery and gusts aim at either hero.
   - **Fairness:** a blow that reaches the guest after they've moved clear on their own screen is a miss, and nobody can be hit mid-Counter.
   - **Kind friendly fire:** health and a shove only (no streak, Weight or UNTOUCHED lost). It happens only when both have it on.

@@ -8,14 +8,14 @@ const $ = (id) => document.getElementById(id);
 
 const Menu = {
   cur: null, back: null, ready: false, capturing: null, swallowUntil: 0,
-  OVERLAYS: ['title', 'pause', 'dead', 'victory', 'options', 'howto'],
+  OVERLAYS: ['title', 'pause', 'dead', 'victory', 'options', 'howto', 'pgmenu'],
 
   init() {
     const on = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', (e) => { e.stopPropagation(); if (performance.now() < this.swallowUntil) return; Sound.ui(); fn(); }); };
-    on('m-continue', () => Game.startStory(store.get('night1_cp', 0)));
-    on('m-story', () => { store.set('night1_cp', 0); Game.startStory(0); });
-    on('m-arcade', () => Game.start(Settings.get('arcadeStart')));
-    on('m-playground', () => Game.startPlayground(0));
+    on('m-continue', () => Loading.run(() => Game.startStory(store.get('night1_cp', 0))));
+    on('m-story', () => Loading.run(() => { store.set('night1_cp', 0); Game.startStory(0); }));
+    on('m-arcade', () => Loading.run(() => Game.start(Settings.get('arcadeStart'))));
+    on('m-playground', () => Loading.run(() => Game.startPlayground(0)));
     on('m-coop', () => CoopUI.open());
     on('m-controls', () => this.options('controls'));
     on('m-howto', () => this.open('howto'));
@@ -27,6 +27,7 @@ const Menu = {
     on('p-options', () => this.options('controls'));
     on('p-coop', () => CoopUI.open());
     on('p-quit', () => Game.toTitle());
+    on('p-pg', () => PG.open());
     on('d-retry', () => Game.retry());
     on('d-top', () => (Game.mode === 'arcade' ? Game.toTitle() : Game.mode === 'story' ? Game.toTitle() : Game.start(1)));
     on('v-title', () => Game.toTitle());
@@ -45,7 +46,7 @@ const Menu = {
     this.open('title');
   },
   setReady() {
-    this.ready = true;
+    this.ready = true; Loading.hide(); // the boot veil lifts, and the title's cut plays
     if (Net.invited) setTimeout(() => { this.unsplash(); CoopUI.open(); Net.connectRoom(Net.invited).catch((e) => { Net.status = e.message; CoopUI.refresh(); }); CoopUI.refresh(); }, 300); // arrived by an invite link: straight in
     for (const b of document.querySelectorAll('#title .mi')) b.disabled = false;
     this.refreshTitle();
@@ -80,6 +81,7 @@ const Menu = {
       $('p-restart-k').textContent = story ? 'Restart from checkpoint' : pg ? 'Restart the station' : `Restart the run${Settings.get('arcadeStart') > 1 ? ` (wave ${Settings.get('arcadeStart')})` : ''}`;
       $('p-restart-s').textContent = story ? (Level.checkpoint > 0 ? `After ${titleCase(NIGHT_ONE.rooms[Level.checkpoint - 1].name)}` : 'The start of the night') : co && !pg ? 'For both of you' : '';
       $('p-quit').querySelector('.mi-k').textContent = co ? 'Quit to title (still connected)' : 'Quit to title';
+      $('p-pg').hidden = !pg;
     }
     requestAnimationFrame(() => this.focusFirst());
   },
@@ -91,7 +93,7 @@ const Menu = {
   options(tab) { this.back = this.cur; this.open('options'); this.tab(tab); },
   goBack() {
     if (this.cur === 'options') { this.cancelCapture(); this.open(this.back || 'title'); return; }
-    if (this.cur === 'pause') { Game.resume(); return; }
+    if (this.cur === 'pause' || this.cur === 'pgmenu') { Game.resume(); return; }
     if (this.cur === 'howto') { this.open('title'); return; }
   },
   tab(which) {
@@ -271,6 +273,21 @@ const Menu = {
     range('pvol', 'partnerVol', (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`));
     check('inv', 'invertY'); check('one', 'oneHit'); check('dmg', 'dmgNumbers');
     check('ff', 'friendlyFire'); $('s-ff').addEventListener('change', () => CoopUI.syncFF());
+  },
+};
+// The loading veil (the user, 2026-09-26: on a phone "sometimes the app is obv loading but it looks frozen").
+// Building a level and compiling its shaders holds the page for a moment; the veil is up first, and its bar
+// is a compositor animation, so it keeps moving while the page is busy.
+const Loading = {
+  el() { return document.getElementById('loadveil'); },
+  show(text = 'Loading') { const v = this.el(); if (!v) return; clearTimeout(this.hT); document.getElementById('lv-t').textContent = text; v.hidden = false; v.classList.remove('gone'); },
+  hide() { const v = this.el(); document.body.classList.remove('loading'); if (!v || v.hidden) return; v.classList.add('gone'); clearTimeout(this.hT); this.hT = setTimeout(() => { v.hidden = true; }, 380); },
+  run(fn, text) { // the veil, a beat for it to paint, the work, the shaders compiled, then away
+    this.show(text);
+    setTimeout(() => {
+      try { fn(); try { R.renderer.compile(R.scene, R.camera); } catch (e) { /* compiled on the first frame instead */ } }
+      finally { setTimeout(() => this.hide(), 120); }
+    }, 50);
   },
 };
 function titleCase(s) { return s.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()); }

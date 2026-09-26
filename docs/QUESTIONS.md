@@ -6,6 +6,18 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 1. **Split screen:** parked. Co-op is online only for now.
 2. **The Counter list:** how several chargeable Counters relate to the tiers and to stored parries (its own session, after lore).
 
+39. **Finishers** (the user, 2026-09-26: "nice, albeit not very satisfying"): what's missing? Candidates:
+   - a longer, more cinematic kill;
+   - a unique kill per enemy type;
+   - Weight or health back;
+   - a slow cut with a held beat before the last stroke;
+   - a camera cut to a composed angle.
+40. **The tone and the numbers** (the user: "I am getting worried that our game is getting too arcady for a seriously toned story"). Options:
+   - a quieter number style for the story (small, white, no slam);
+   - numbers off in the story by default and on in the Arcade;
+   - leave it.
+   Settings → Damage numbers already turns them off.
+
 ## Progression (its own session)
 8. What unlocks over the game: which movement, which systems, in what order?
 9. The currency or system that unlocks things: collectibles, secrets, challenges, records?
@@ -42,7 +54,7 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 ## Settled in the GDD, but held back from building (2026-09-26)
 36. **Answered 2026-09-26:** the glints stay ("it's whatever").
 37. **Answered 2026-09-26 and built:** enemies guard ("my wife's mashing her way through the game").
-38. **Answered 2026-09-26 and built:** the ability menu ("we desperately need it, for revives and healing from a distance"). It's on Q (hold) with F to use, and E stays the Counter. The first six abilities are in; the list is still open to more.
+38. **Answered 2026-09-26 and built:** the ability menu ("we desperately need it, for revives and healing from a distance"). It's on Q (hold) with F to use, and E stays the Counter. Pass 2 (2026-09-26): hold Q to choose, tap Q to use. The first six abilities are in; the list is still open to more.
 
 ## Found in testing (no decision needed now)
 - Enemies per room, bosses per level, the total number of abilities, the game's length.

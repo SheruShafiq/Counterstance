@@ -3,6 +3,10 @@
 Play at **https://counterstance.vercel.app**. Every push to `main` redeploys it. This covers everything from co-op pass 3 onward (CHANGELOG.md has the details). It was checked with scripts, and with two linked tabs for co-op; none of it has been played by hand. The co-op-only items are at the end.
 
 ## Newest (this pass)
+- [ ] **Air combat:** mash at a caster (Tab → Caster). You should come down after a few seconds, and the caster stays up while you cut it; chase it when it drifts.
+- [ ] **Abilities:** tap Q to use the ready one (bottom right). Hold Q, point with the mouse, scroll for the target, let go. F still works, and holding F pours more.
+- [ ] **The playground's menu:** Tab (or pause → Go to · summon on the phone). Summon the sniper and the shingles; T repeats; H clears.
+- [ ] **iPhone:** the loading veil at start and between stations, and nothing hidden behind the Dynamic Island (health bar, labels, menus).
 - [ ] **The landing sound:** small hops and drops should be two soft footfalls, with no boom.
 - [ ] **The grapple always fires:** aim at the sky or something too far and press. The hook flies out, sparks and reels back. You get two hooks per trip through the air (the dots over the crosshair); with none left it coughs and drops out and back.
 - [ ] **The dive wave:** dive and let C go straight away for a small ring. Hold C longer (with Weight) and it grows level by level, back to the full spectacle at level 6.

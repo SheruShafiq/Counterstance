@@ -1,10 +1,12 @@
 // ─── Counterstance 3D · abilities (GDD 6.3) ───────────────────────────────────
 // The user, 2026-09-26: "we desperately need the ability menu too, for revives and healing from a distance".
-// Hold Q (LB) and a radial opens, in real time (no slow motion, GDD 6.3): the world goes on and you can
-// still move and parry. The wheel (or the d-pad up/down) picks an ability; moving the mouse sideways (or
-// the d-pad left/right) picks its target, and any ability can target anyone it reaches, even an enemy with
-// a heal (players are allowed mistakes). F or a click (X on a pad) uses it; holding pours more Weight in,
-// and the effect grows with no ceiling (pillar 10). A parry or a hit while pouring wastes what's in it.
+// Pass 2 (the user, 2026-09-26: "not very intuitive ... holding Q selects the ability and then pressing Q
+// executes it"): HOLD Q (LB) and the radial opens, in real time (no slow motion, GDD 6.3). Point at an
+// ability with the mouse (a little cursor in the wheel; or the d-pad up/down), scroll (or d-pad left/right)
+// for its target, let go of Q and it's the one READY. TAP Q uses the ready one on the obvious target.
+// F uses it too, and holding F pours more Weight in: the effect grows with no ceiling (pillar 10). A parry
+// or a hit while pouring wastes what's in it. Any ability can target anyone it reaches, even an enemy with
+// a heal (players are allowed mistakes).
 'use strict';
 
 const ABILITIES = [
@@ -17,7 +19,7 @@ const ABILITIES = [
 ];
 
 const Abilities = {
-  open: false, sel: 0, tgtI: 0, flick: 0, cd: 0, cast: null, surgeT: 0, wheel: 0, padPrev: {},
+  open: false, sel: 0, tgtI: 0, cd: 0, cast: null, surgeT: 0, wheel: 0, wheelCD: 0, padPrev: {}, cur: [0, 0], qDown: false, qT: 0, pin: null, TAP: 0.22,
 
   targetsFor(ab) {
     const P = Player, out = [];
@@ -45,24 +47,23 @@ const Abilities = {
   // every simulation step (Player.update calls this first)
   update(dt) {
     const P = Player;
-    this.surgeT = Math.max(0, this.surgeT - dt); this.cd = Math.max(0, this.cd - dt);
+    this.surgeT = Math.max(0, this.surgeT - dt); this.cd = Math.max(0, this.cd - dt); this.wheelCD = Math.max(0, this.wheelCD - dt);
     if (this.surgeT > 0 && chance(dt * 30)) FX.ember(P.x + rand(-0.4, 0.4), P.y + rand(0.2, 1.8), P.z + rand(-0.4, 0.4), { vy: rand(1, 3), life: 0.6, size: 0.05, color: COL.gold });
     const can = !['dead', 'release', 'gather'].includes(P.state) && Game.state === 'play';
-    const held = Input.held('ability') && can;
-    if (held && !this.open) { this.open = true; this.tgtI = this.defaultTarget(this.ab, this.targetsFor(this.ab)); this.flick = 0; this.wheel = 0; Sound.abilityOpen(); }
-    if (!held && this.open) { this.open = false; if (this.cast) this.fire(); }
-    if (!this.open) { this.cast = null; return; }
-    // choosing: the wheel / d-pad for the ability, a sideways move of the mouse / d-pad for the target
-    const pad = Input.pad, pb = (i) => !!(pad && pad.buttons[i] && pad.buttons[i].pressed), edge = (i) => { const v = pb(i), was = this.padPrev[i]; this.padPrev[i] = v; return v && !was; };
-    let step = Math.sign(this.wheel); this.wheel = 0;
-    if (edge(12)) step = -1; if (edge(13)) step = 1;
-    if (step && !this.cast) { this.sel = (this.sel + step + ABILITIES.length) % ABILITIES.length; this.tgtI = this.defaultTarget(this.ab, this.targetsFor(this.ab)); Sound.abilityTick(this.sel); }
-    let tstep = 0; if (edge(14)) tstep = -1; if (edge(15)) tstep = 1;
-    if (tstep) this.cycleTarget(tstep);
-    // using: F, a click, or X on a pad
-    const use = Input.take('use', 0.1) || Input.take('attack', 0.1);
-    const useHeld = Input.held('use') || Input.held('attack');
-    if (use && !this.cast) this.begin();
+    const held = Input.held('ability') && can, touch = Input.touchHeld && Input.touchHeld.has('ability');
+    if (held && !this.qDown) { this.qDown = true; this.qT = 0; }
+    if (held) { this.qT += dt; if (!this.open && (touch || this.qT >= this.TAP)) this.openWheel(); } // held past a tap: the wheel (a touch opens it at once)
+    if (!held && this.qDown) {
+      this.qDown = false;
+      if (this.open) { this.open = false; if (this.cast) this.fire(); else if (!(typeof Touch !== 'undefined' && Touch.on)) { Sound.abilityTick(this.sel); HUD.notes.push({ text: `${this.ab.name} READY · TAP ${Input.label('ability')}`, t: 0, color: this.ab.color }); } } // let go: that one's ready
+      else if (can) this.useNow(); // a tap: the ready one, now
+    }
+    if (!can) { this.cast = null; return; }
+    if (this.open) this.choose();
+    // using: F (hold to pour) any time; in the open wheel a click too (X on a pad)
+    const use = Input.take('use', 0.1) || (this.open && Input.take('attack', 0.1));
+    const useHeld = Input.held('use') || (this.open && Input.held('attack'));
+    if (use && !this.cast) { this.aim(); this.begin(); }
     if (this.cast) {
       const c = this.cast;
       if (!c.target || (c.target.alive === false) || (c.target === Partner && !Partner.here)) { this.cast = null; return; }
@@ -74,12 +75,26 @@ const Abilities = {
       } else this.fire();
     }
   },
-  look(dx) { // the mouse's sideways move, while the menu is open: through the targets
-    if (!this.open || this.cast) return;
-    this.flick = this.flick * 0.9 + dx;
-    if (Math.abs(this.flick) > 0.12) { this.cycleTarget(this.flick < 0 ? 1 : -1); this.flick = 0; }
+  openWheel() { this.open = true; this.cur = [0, 0]; this.wheel = 0; this.aim(); Sound.abilityOpen(); },
+  // the target for the ready ability: the one you scrolled to if it's still in reach, else the obvious one
+  aim() { const l = this.targetsFor(this.ab), i = this.pin ? l.indexOf(this.pin) : -1; this.tgtI = i >= 0 ? i : this.defaultTarget(this.ab, l); },
+  useNow() { if (this.cast || this.cd > 0) return; this.aim(); this.begin(); if (this.cast) this.fire(); this.pin = null; },
+  choose() { // in the open wheel: the cursor (or the d-pad) for the ability, the scroll (or d-pad sideways) for its target
+    const pad = Input.pad, pb = (i) => !!(pad && pad.buttons[i] && pad.buttons[i].pressed), edge = (i) => { const v = pb(i), was = this.padPrev[i]; this.padPrev[i] = v; return v && !was; };
+    let step = 0; if (edge(12)) step = -1; if (edge(13)) step = 1;
+    if (step && !this.cast) this.pick((this.sel + step + ABILITIES.length) % ABILITIES.length);
+    let tstep = 0; if (edge(14)) tstep = -1; if (edge(15)) tstep = 1;
+    if (Math.abs(this.wheel) >= 60 && this.wheelCD <= 0) { tstep = Math.sign(this.wheel); this.wheel = 0; this.wheelCD = 0.16; } // a notch at a time (a trackpad sends a flood of tiny ones)
+    if (tstep && !this.cast) this.cycleTarget(tstep);
   },
-  cycleTarget(d) { const n = this.targetsFor(this.ab).length; if (n > 1) { this.tgtI = (this.tgtI + d + n) % n; Sound.abilityTick(10 + this.tgtI); } },
+  pick(i) { if (i === this.sel) return; this.sel = i; this.pin = null; this.aim(); Sound.abilityTick(i); },
+  look(lx, ly) { // the mouse, while the wheel is open: a cursor that points at an ability (screen-space; it doesn't turn the camera)
+    if (!this.open || this.cast) return;
+    const c = this.cur; c[0] -= lx / 0.12; c[1] -= ly / 0.12; // about 50 px of mouse to the rim
+    const L = Math.hypot(c[0], c[1]); if (L > 1) { c[0] /= L; c[1] /= L; }
+    if (L > 0.45) { const n = ABILITIES.length, a = Math.atan2(c[1], c[0]) + Math.PI / 2; this.pick(((Math.round(a / TAU * n) % n) + n) % n); }
+  },
+  cycleTarget(d) { const l = this.targetsFor(this.ab), n = l.length; if (n > 1) { this.tgtI = (this.tgtI + d + n) % n; this.pin = l[this.tgtI]; Sound.abilityTick(10 + this.tgtI); } },
   quick(id, target) { // one ability at one target, now (Modern's context button): no menu
     const ab = ABILITIES.find((a) => a.id === id); if (!ab) return;
     if (Combat.debt < ab.cost) { HUD.notes.push({ text: `${ab.name} NEEDS ${ab.cost} WEIGHT`, t: 0, color: '#aaa' }); Sound.rust(); return; }
@@ -183,7 +198,7 @@ const Abilities = {
 
   // ── the radial ──
   drawHUD(ctx, s, W, H, proj) {
-    if (!this.open) return;
+    if (!this.open) { this.drawReady(ctx, s, W, H, proj); return; }
     const cx = W / 2, cy = H * 0.5, R = 118 * s, n = ABILITIES.length, now = Time.real;
     ctx.save();
     ctx.fillStyle = 'rgba(6,5,9,0.45)'; ctx.beginPath(); ctx.arc(cx, cy, R + 52 * s, 0, TAU); ctx.fill();
@@ -196,6 +211,11 @@ const Abilities = {
       ctx.font = `${10 * s}px ${FONT.mono}`; ctx.fillStyle = on ? '#f4efe4' : 'rgba(244,239,228,0.6)'; ctx.fillText(`${ab.name} · ${ab.cost}${ab.charge ? '+' : ''}`, x, y + (on ? 48 : 40) * s);
     });
     ctx.globalAlpha = 1;
+    if (!this.cast && !(Input.touchHeld && Input.touchHeld.has('ability'))) { // the pointer: where the mouse is pointing
+      const px = cx + this.cur[0] * (R - 50 * s), py = cy + this.cur[1] * (R - 50 * s);
+      ctx.strokeStyle = 'rgba(244,239,228,0.25)'; ctx.lineWidth = 1.5 * s; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke();
+      ctx.fillStyle = this.ab.color; ctx.beginPath(); ctx.arc(px, py, 4 * s, 0, TAU); ctx.fill();
+    }
     // the middle: what it does, who it's for, what's in it
     const ab = this.ab, T = this.target, c = this.cast;
     ctx.textAlign = 'center'; ctx.fillStyle = ab.color; ctx.font = `${22 * s}px ${FONT.num}`; ctx.fillText(ab.name, cx, cy - 16 * s);
@@ -209,7 +229,7 @@ const Abilities = {
     } else {
       ctx.fillStyle = 'rgba(244,239,228,0.55)'; ctx.font = `${10 * s}px ${FONT.mono}`;
       const lines = wrapWords(ab.desc, 34); lines.forEach((l, i) => ctx.fillText(l, cx, cy + (26 + i * 13) * s));
-      ctx.fillStyle = COL.gold; ctx.fillText(`${Input.label('use')} / CLICK${ab.charge ? ' · HOLD TO POUR MORE' : ''} · WHEEL: ABILITY · MOUSE: TARGET`, cx, cy + R + 66 * s);
+      ctx.fillStyle = COL.gold; ctx.fillText(`MOUSE: POINT · SCROLL: TARGET · LET GO: READY · TAP ${Input.label('ability')}: USE · ${Input.label('use')}${ab.charge ? ' HOLD: POUR MORE' : ': USE'}`, cx, cy + R + 66 * s);
     }
     // the target, in the world
     if (T && T !== Player) {
@@ -218,10 +238,23 @@ const Abilities = {
     }
     ctx.restore();
   },
+  // closed: the ready ability, bottom right, with the key and who it would go to
+  drawReady(ctx, s, W, H, proj) {
+    if (Game.state !== 'play' || Game.mode === 'story' && !Settings.get('hints') || (typeof Touch !== 'undefined' && Touch.on)) return;
+    const ab = this.ab, ok = this.usable(ab), x = W - 34 * s, y = H - 34 * s, r = 17 * s;
+    ctx.save(); ctx.globalAlpha = ok ? 1 : 0.45;
+    ctx.fillStyle = 'rgba(12,10,16,0.75)'; ctx.beginPath(); ctx.arc(x - r, y - r, r, 0, TAU); ctx.fill();
+    ctx.lineWidth = 1.5 * s; ctx.strokeStyle = ab.color; ctx.stroke();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = ab.color; ctx.font = `${16 * s}px ${FONT.num}`; ctx.fillText(ab.glyph, x - r, y - r);
+    ctx.textAlign = 'right'; ctx.font = `${10 * s}px ${FONT.mono}`; ctx.fillStyle = '#f4efe4';
+    ctx.fillText(`${ab.name} · ${ab.cost}${ab.charge ? '+' : ''}`, x - 2 * r - 8 * s, y - r - 6 * s);
+    ctx.fillStyle = 'rgba(244,239,228,0.55)'; ctx.fillText(`TAP ${Input.label('ability')} · HOLD: CHOOSE`, x - 2 * r - 8 * s, y - r + 8 * s);
+    ctx.restore();
+  },
   init() {
     // surge: parries are worth double Weight while it lasts
     const g0 = Combat.gain; Combat.gain = function (n = 1, bonus = 0) { return g0.call(this, n, bonus + (Abilities.surgeT > 0 ? n : 0)); };
-    window.addEventListener('wheel', (e) => { if (this.open) { this.wheel += Math.sign(e.deltaY); e.preventDefault(); } }, { passive: false });
+    window.addEventListener('wheel', (e) => { if (this.open) { this.wheel += e.deltaMode ? Math.sign(e.deltaY) * 100 : e.deltaY; e.preventDefault(); } }, { passive: false });
   },
 };
 function wrapWords(s, n) { const out = []; let line = ''; for (const w of s.split(' ')) { if ((line + ' ' + w).trim().length > n) { out.push(line.trim()); line = w; } else line += ' ' + w; } if (line.trim()) out.push(line.trim()); return out; }

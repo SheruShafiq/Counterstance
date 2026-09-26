@@ -148,8 +148,44 @@
     .overlay { padding-block: 10px; }
   }
   #boot-err { color: var(--red); font-size: 13px; }
+  /* the playground's menu (TAB) */
+  .pg-panel { width: min(1100px, 100%); gap: 14px; }
+  .pg-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .pg-state { font: 600 11px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--paper-dim); }
+  .pg-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 28px; }
+  .pg-cols .sgrp { margin: 0 0 6px; }
+  .pg-list { gap: 0; }
+  .pg-list .mi { padding: 6px 10px 6px 12px; }
+  .pg-list .mi .mi-k { font-size: 17px; }
+  .pg-list .mi .mi-s { font-size: 10px; color: var(--paper-dim); letter-spacing: 0.08em; }
+  .pg-opts { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+  .pg-seg { display: inline-flex; gap: 2px; }
+  .pg-seg button { padding: 8px 12px; font-size: 12px; background: rgba(244,239,228,0.1); color: var(--paper); }
+  .pg-seg button[aria-pressed="true"] { background: var(--red); color: #fff; }
+  .pg-el { display: flex; align-items: center; gap: 8px; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
+  .pg-el input { margin: 0; }
+  .pg-foot { display: flex; flex-wrap: wrap; gap: 0 12px; }
+  @media (max-width: 760px), (max-height: 520px) { .pg-cols { gap: 4px 14px; } .pg-list .mi { padding: 3px 8px; } .pg-list .mi .mi-k { font-size: 14px; } .pg-list .mi .mi-s { display: none; } .pg-panel { gap: 8px; } .pg-foot .mi .mi-k { font-size: 16px; } }
+  /* iPhone: the Dynamic Island and the home bar (the user: "it doesnt account for iPhone's dynamic island") */
+  .overlay { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); padding-top: max(24px, env(safe-area-inset-top)); padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+  #title { padding-left: max(clamp(20px, 6vw, 96px), calc(env(safe-area-inset-left) + 12px)); padding-right: max(clamp(20px, 6vw, 96px), calc(env(safe-area-inset-right) + 12px)); }
+  .t-foot { right: max(clamp(20px, 4vw, 48px), calc(env(safe-area-inset-right) + 12px)); bottom: max(clamp(16px, 3vh, 32px), calc(env(safe-area-inset-bottom) + 8px)); }
+  @media (max-height: 520px) { .overlay { padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(10px, env(safe-area-inset-bottom)); } #title { padding-top: 14px; padding-bottom: 14px; } }
+  /* loading: a veil that keeps moving even while the page is busy (a compositor-only animation) */
+  #loadveil { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: var(--ink); transition: opacity 0.35s ease; }
+  #loadveil.gone { opacity: 0; pointer-events: none; }
+  #loadveil[hidden] { display: none; }
+  .lv-in { display: grid; justify-items: center; gap: 18px; }
+  .lv-seal { display: grid; place-items: center; width: 64px; height: 64px; background: var(--red); color: var(--paper); font: 800 38px/1 var(--serif); border-radius: 3px; transform: rotate(-5deg); box-shadow: 0 0 40px rgba(255,45,74,0.35); }
+  .lv-bar { position: relative; width: 180px; height: 2px; background: rgba(244,239,228,0.12); overflow: hidden; }
+  .lv-bar::after { content: ""; position: absolute; inset: 0; width: 40%; background: var(--red); animation: lv-run 0.9s cubic-bezier(0.6, 0, 0.4, 1) infinite; will-change: transform; }
+  @keyframes lv-run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  body.loading #title, body.loading #title * { animation-play-state: paused !important; } /* the logo's cut waits for the veil to lift */
+  .lv-t { font: 600 11px/1 var(--mono); letter-spacing: 0.4em; text-transform: uppercase; color: var(--paper-dim); }
   @media (prefers-reduced-motion: reduce) { button { transition: none; } }
 </style>
+<script>document.body.classList.add('loading');</script>
+<div id="loadveil"><div class="lv-in"><div class="lv-seal">応</div><div class="lv-bar"></div><div class="lv-t" id="lv-t">Loading</div></div></div>
 <canvas id="gl" aria-label="Counterstance 3D"></canvas>
 <canvas id="hud" aria-hidden="true"></canvas>
 
@@ -200,8 +236,27 @@
       <button class="mi" id="p-resume" type="button"><span class="mi-k">Resume</span></button>
       <button class="mi" id="p-restart" type="button"><span class="mi-k" id="p-restart-k">Restart room</span><span class="mi-s" id="p-restart-s"></span></button>
       <button class="mi" id="p-options" type="button"><span class="mi-k">Controls &amp; settings</span></button>
+      <button class="mi" id="p-pg" type="button" hidden><span class="mi-k">Go to · summon</span><span class="mi-s">Any station, any enemy, any hazard (Tab)</span></button>
       <button class="mi" id="p-coop" type="button"><span class="mi-k">Co-op</span></button>
       <button class="mi" id="p-quit" type="button"><span class="mi-k">Quit to title</span></button>
+    </nav>
+  </div>
+</section>
+
+<section id="pgmenu" class="overlay" hidden aria-labelledby="pg-h">
+  <div class="panel pg-panel">
+    <div class="pg-top"><div class="eyebrow" id="pg-h">Playground</div><span class="pg-state" id="pg-state"></span></div>
+    <div class="pg-cols">
+      <div><div class="sgrp">Go to</div><nav class="menu small pg-list" id="pg-go" aria-label="Stations"></nav></div>
+      <div><div class="sgrp">Summon</div><nav class="menu small pg-list" id="pg-en" aria-label="Enemies"></nav>
+        <div class="pg-opts"><span class="pg-seg" id="pg-n" role="group" aria-label="How many"><button type="button" data-n="1">×1</button><button type="button" data-n="3">×3</button><button type="button" data-n="5">×5</button></span>
+        <label class="pg-el"><input type="checkbox" id="pg-elite"> Elite</label></div></div>
+      <div><div class="sgrp">Hazards</div><nav class="menu small pg-list" id="pg-hz" aria-label="Hazards"></nav></div>
+    </div>
+    <nav class="menu small pg-foot" aria-label="Playground">
+      <button class="mi" id="pg-clear" type="button"><span class="mi-k">Clear the floor</span></button>
+      <button class="mi" id="pg-weight" type="button"><span class="mi-k">+10 Weight</span></button>
+      <button class="mi" id="pg-back" type="button"><span class="mi-k">Back</span></button>
     </nav>
   </div>
 </section>
@@ -2261,7 +2316,7 @@ const ACTIONS = [
   ['fwd', 'Move forward', 'Move'], ['back', 'Move back', 'Move'], ['left', 'Move left', 'Move'], ['right', 'Move right', 'Move'],
   ['jump', 'Jump (hold: charge) · climb', 'Move'], ['dash', 'Dash · sprint (sprinting: hold to charge)', 'Move'], ['slide', 'Slide · stand (air: tap slide, hold dive)', 'Move'],
   ['grapple', 'Grapple (hold: aim)', 'Move'], ['walk', 'Walk / jog', 'Move'],
-  ['attack', 'Attack (hold: draw-cut)', 'Fight'], ['parry', 'Parry (hold: guard)', 'Fight'], ['release', 'Counter (hold to charge)', 'Fight'], ['ability', 'Abilities (hold): heal, revive, shield, lance, launch, surge', 'Fight'], ['use', 'Use an ability (in the menu; hold to pour more)', 'Fight'], ['lock', 'Hard lock (flick to move it)', 'Fight'],
+  ['attack', 'Attack (hold: draw-cut)', 'Fight'], ['parry', 'Parry (hold: guard)', 'Fight'], ['release', 'Counter (hold to charge)', 'Fight'], ['ability', 'Abilities: tap to use the ready one, hold to choose', 'Fight'], ['use', 'Use the ready ability (hold to pour more)', 'Fight'], ['lock', 'Hard lock (flick to move it)', 'Fight'],
   ['camL', 'Turn camera left', 'Camera'], ['camR', 'Turn camera right', 'Camera'],
   ['mute', 'Mute', 'Other'],
 ];
@@ -2864,13 +2919,13 @@ const Cam = {
     const cine = Settings.get('cinematic') || (this.cine && this.cine.menu) ? this.cine : null; // cinematic cameras can be switched off (GDD 2); the title's shot stays
     const HL = P.hardLock && P.hardLock.alive && !cine && P.state !== 'gather' && !Game.release ? P.hardLock : null;
     if (look && !cine) {
-      if (Abilities.open) Abilities.look(look[0]); // the ability menu: a sideways move picks the target
+      if (Abilities.open) Abilities.look(look[0], look[1]); // the ability wheel: the mouse points at an ability, and the camera holds still
       else if (HL) P.flickLock(look[0], dt); else this.yaw += look[0]; // locked: the camera frames you both, a flick moves the lock
       if (P.state === 'gather' && P.gatherForm === 'star') P.yaw += look[0]; // cinematic cameras off: the Star's aim turns with the view
       // the grapple's aiming camera (the user: "sometimes I wanna grapple onto something much higher but can't
       // look as high"): while you hold to aim, the view can tip almost straight up (and further down)
       const lo = lerp(-0.85, -1.4, this.aimK || 0), hi = lerp(0.95, 1.15, this.aimK || 0);
-      this.pitch = clamp(this.pitch - look[1] * (P.aiming ? 0.8 : 1), lo, hi);
+      if (!Abilities.open) this.pitch = clamp(this.pitch - look[1] * (P.aiming ? 0.8 : 1), lo, hi);
       if (Math.abs(look[0]) + Math.abs(look[1]) > 0.0005) this.idleT = 0;
     } else if (look && P.state === 'gather' && P.gatherForm === 'star') P.yaw += look[0]; // the Star's aim: the mouse turns it
     this.idleT += dt;
@@ -5020,8 +5075,10 @@ const Level = {
 // A test range for every move in GDD chapter 1, one station each. No enemies,
 // a solid floor, Weight to spend, and labels on everything.
 //
+//   TAB  the menu: go to any station, summon any enemy or hazard, anywhere (the user, 2026-09-26)
+//   T    again: the last thing you summoned (a swordsman to start with)    H  clear
 //   1–9, 0  jump to a station       G  +10 Weight          F3  movement readout
-//   In the dojo (0): T swordsman · Y brute · U gunner · I caster · O dancer · P duelist · H clear
+//   In the dojo (0) the old keys still work: Y brute · U gunner · I caster · O dancer · P duelist · K the one cut
 
 
 const PLAYGROUND = {
@@ -5037,7 +5094,7 @@ const PLAYGROUND = {
     { name: 'THE GARDEN', note: 'hold R to aim the grapple, let go to fire', x: 55, y: 0, z: -40, yaw: Math.PI * 0.8 },
     { name: 'THE DROPS', note: 'hold C in the air to dive', x: -60, y: 0, z: 44, yaw: 0 },
     { name: 'THE GAPS', note: 'jump, double jump, air dash', x: 18, y: 0, z: 65, yaw: Math.PI / 2 },
-    { name: 'THE DOJO', note: 'T sword · Y brute · U gunner · I caster · O dancer · P duelist · K the one cut · H clear', x: -95, y: 0, z: 8, yaw: Math.PI },
+    { name: 'THE DOJO', note: 'TAB: summon anything · T: again · H: clear', x: -95, y: 0, z: 8, yaw: Math.PI },
   ],
 };
 
@@ -5130,13 +5187,17 @@ Object.assign(World, {
 // The dojo: sparring partners on demand, dropped in where you can see them. In co-op they're the
 // host's (like every enemy), so the guest's keys ask the host, who drops them in front of the guest.
 const Dojo = {
-  call(type, from) {
+  MAX: 10, // alive at once
+  call(type, from, elite = false) {
     const f = Cam.forward(_v1);
-    if (Net.guest_) { Net.send('ev', { t: 'dojo', who: type, x: r3(Player.x), z: r3(Player.z), a: r3(Math.atan2(f.x, f.z)) }); return; }
+    if (Net.guest_) { Net.send('ev', { t: 'dojo', who: type, elite, x: r3(Player.x), z: r3(Player.z), a: r3(Math.atan2(f.x, f.z)) }); return; }
+    if (Enemies.list.filter((q) => q.alive).length >= this.MAX) { HUD.notes.push({ text: `${this.MAX} AT ONCE · H CLEARS`, t: 0, color: '#aaa' }); return; }
     const P = from || { x: Player.x, z: Player.z, a: Math.atan2(f.x, f.z) }, a = P.a + rand(-0.7, 0.7), r = type === 'gunner' || type === 'caster' ? rand(11, 14) : rand(6, 9);
     let x = P.x + Math.sin(a) * r, z = P.z + Math.cos(a) * r;
-    const d = Math.hypot(x + 95, z); if (d > 13) { x = -95 + (x + 95) / d * 13; z = z / d * 13; } // stay in the ring
-    const e = Enemies.spawn(type, x, z, { spawn: type === 'caster' ? 'fade' : 'drop' });
+    const d = Math.hypot(x + 95, z);
+    if (Math.hypot(P.x + 95, P.z) < 16 && d > 13) { x = -95 + (x + 95) / d * 13; z = z / d * 13; } // in the dojo: stay in the ring
+    else [x, z] = World.clampInside(x, z, 2); // anywhere else: in front of you, inside the walls
+    const e = Enemies.spawn(type, x, z, { spawn: type === 'caster' ? 'fade' : 'drop', elite: elite && !ETYPES[type].boss });
     FX.ring(x, 0.04, z, 1.6, 0.2, { color: e.cfg.rim, life: 0.6, thick: 0.06, ground: true, ease: 'inCubic' });
   },
   clear() {
@@ -5153,14 +5214,65 @@ const Dojo = {
   },
 };
 
-// Playground keys: stations, Weight, the readout. Only while playing the playground.
+// The playground's menu (TAB, or "Go to · summon" in the pause menu): every station, every enemy, every
+// hazard, from anywhere (the user: "instead of bound keys in the playground, just give me a menu to go
+// wherever I wanna go and enemies I want to summon. I love spamming T"). T repeats the last summon.
+const PG_SUMMON = [
+  ['ronin', 'Swordsman'], ['brute', 'Brute'], ['gunner', 'Gunner'], ['caster', 'Caster'], ['dancer', 'Dancer'],
+  ['duelist', 'Kagerō', 'the duelist'], ['herald', 'The One Cut', 'every blow kills'],
+];
+const PG_HAZARDS = [
+  ['sniper', 'Sniper', 'the bolt, then the shot'], ['embers', 'Burning shingles', 'cut them back'], ['lightning', 'Lightning'],
+  ['rain', 'Falling debris'], ['artillery', 'Artillery'], ['gust', 'Wind shards'], ['collapse', 'Roof collapse'],
+];
+const PG = {
+  last: { k: 'enemy', id: 'ronin' }, n: 1, elite: false, built: false,
+  open() {
+    if (Game.mode !== 'playground' || !['play', 'paused'].includes(Game.state)) return;
+    this.build(); this.sync();
+    Game.state = 'paused'; Sound.muffle(400, 0.1); Input.unlock(); Menu.open('pgmenu');
+  },
+  build() {
+    if (this.built) return; this.built = true;
+    const btn = (label, sub, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'mi pgb'; b.innerHTML = `<span class="mi-k"></span>${sub ? '<span class="mi-s"></span>' : ''}`; b.querySelector('.mi-k').textContent = label; if (sub) b.querySelector('.mi-s').textContent = sub; b.addEventListener('click', () => { Sound.ui(); fn(); }); return b; };
+    const go = document.getElementById('pg-go'), en = document.getElementById('pg-en'), hz = document.getElementById('pg-hz');
+    PLAYGROUND.stations.forEach((s, i) => go.appendChild(btn(`${i === 9 ? 0 : i + 1} · ${titleCase(s.name)}`, null, () => { Game.resume(); Loading.run(() => Game.startPlayground(i)); })));
+    PG_SUMMON.forEach(([id, label, sub]) => en.appendChild(btn(label, sub, () => this.fire({ k: 'enemy', id }))));
+    PG_HAZARDS.forEach(([id, label, sub]) => hz.appendChild(btn(label, sub, () => this.fire({ k: 'hazard', id }))));
+    document.querySelectorAll('#pg-n button').forEach((b) => b.addEventListener('click', () => { this.n = +b.dataset.n; this.sync(); }));
+    document.getElementById('pg-elite').addEventListener('change', (e) => { this.elite = e.target.checked; });
+    document.getElementById('pg-clear').addEventListener('click', () => { Dojo.clear(); this.sync(); });
+    document.getElementById('pg-weight').addEventListener('click', () => { Combat.debt += 10; HUD.notes.push({ text: '+10 WEIGHT', t: 0, color: COL.gold }); });
+    document.getElementById('pg-back').addEventListener('click', () => Game.resume());
+  },
+  sync() {
+    document.querySelectorAll('#pg-n button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.n === this.n));
+    const el = document.getElementById('pg-elite'); if (el) el.checked = this.elite;
+    const alive = Enemies.list.filter((q) => q.alive).length, st = document.getElementById('pg-state');
+    if (st) st.textContent = `${alive} up · ${Dojo.MAX} at most · T summons again`;
+  },
+  fire(what) { this.last = what; if (Game.state === 'paused') Game.resume(); setTimeout(() => this.again(), 60); }, // back in the game first, so you see them arrive
+  again() {
+    const w = this.last;
+    for (let i = 0; i < this.n; i++) {
+      if (w.k === 'enemy') Dojo.call(w.id, null, this.elite);
+      else if (Net.guest_) Net.send('ev', { t: 'dojo', hz: w.id });
+      else setTimeout(() => Game.hazardAt(w.id, Player), i * 450); // hazards one after another, not on top of each other
+    }
+  },
+};
+
+// Playground keys: the menu, stations, Weight, the readout. Only while playing the playground.
 window.addEventListener('keydown', (e) => {
-  if (Game.mode !== 'playground' || Game.state !== 'play') return;
+  if (Game.mode !== 'playground') return;
+  if (e.code === 'Tab' && !e.repeat) { if (Menu.cur === 'pgmenu') Game.resume(); else if (Game.state === 'play') PG.open(); e.preventDefault(); return; }
+  if (Game.state !== 'play') return;
   if (/^Digit[0-9]$/.test(e.code)) { const k = +e.code[5] === 0 ? 9 : +e.code[5] - 1; Game.startPlayground(k); e.preventDefault(); } // co-op: only you go (net.js)
-  if (Game.pgStation === 9) { // the dojo: call a sparring partner, or clear the floor
-    const who = { KeyT: 'ronin', KeyY: 'brute', KeyU: 'gunner', KeyI: 'caster', KeyO: 'dancer', KeyP: 'duelist', KeyK: 'herald' }[e.code];
-    if (who && Enemies.list.filter((q) => q.alive).length < (Net.connected ? 8 : 6)) Dojo.call(who);
-    if (e.code === 'KeyH') Dojo.clear();
+  if (e.code === 'KeyT') PG.again(); // anywhere: whatever you summoned last
+  if (e.code === 'KeyH') Dojo.clear();
+  if (Game.pgStation === 9) { // the dojo's old keys
+    const who = { KeyY: 'brute', KeyU: 'gunner', KeyI: 'caster', KeyO: 'dancer', KeyP: 'duelist', KeyK: 'herald' }[e.code];
+    if (who) { PG.last = { k: 'enemy', id: who }; Dojo.call(who); }
   }
   if (e.code === 'KeyJ') { // the jukebox: the two ending songs (music.js), off, Vow, The End
     const nx = { null: 'vow', vow: 'theEnd', theEnd: null }[Music.playing];
@@ -5761,7 +5873,7 @@ const Player = {
       at.swung = true;
       if (this.onGround) { this.vx = Math.sin(this.yaw) * at.lungeV; this.vz = Math.cos(this.yaw) * at.lungeV; }
       Sound.cut(def.cut, def.power); this.squash(def.finisher ? 0.86 : 0.93);
-      if (!this.onGround && AIR_STRING.includes(at.key)) { this.airCuts = (this.airCuts || 0) + 1; this.vy = Math.max(this.vy, 3.2 * Math.pow(0.82, Math.max(0, this.airCuts - 5))); } // each air cut lifts you a little, less and less after five: you come down on your own time
+      if (!this.onGround && AIR_STRING.includes(at.key)) { this.airCuts = (this.airCuts || 0) + 1; this.vy = Math.max(this.vy, 3.2 * (1 - this.airTired())); } // each air cut lifts you a little, then less, then not at all: the air string ends on the ground
     }
     if (def.hop && !at.hopped && at.t >= def.hop) { at.hopped = true; this.vy = 5.5; this.onGround = false; }
     if (def.slam && at.hopped && at.t >= def.slam - 0.07 && !this.onGround) this.vy = Math.min(this.vy, -20); // driven down
@@ -5772,7 +5884,7 @@ const Player = {
     this.tipPrev = [this.J.tip.x, this.J.tip.y, this.J.tip.z];
     if (this.onGround) { const s = Math.hypot(this.vx, this.vz), ns = Math.max(0, s - (def.carry ? (def.boost ? 22 : 16) : 55) * dt); if (s > 0) { this.vx *= ns / s; this.vz *= ns / s; } }
     else { this.vx = approach(this.vx, mv[0] * MV.RUN, 12 * dt); this.vz = approach(this.vz, mv[1] * MV.RUN, 12 * dt); }
-    this.gravity(dt, this.onGround ? 1 : (at.hits.size ? 0.3 : 0.55)); // a hit in the air holds you up there
+    this.gravity(dt, this.onGround ? 1 : lerp(at.hits.size ? 0.3 : 0.55, 1, this.airTired())); // a hit in the air holds you up there, for a while
     this.move(dt);
     if (this.comboQueued && at.t >= def.cancel) { const next = this.nextStringKey(); if (next && (this.onGround === GROUND_STRING.includes(next))) { this.startAttack(next, mv); return; } }
     if (at.t > def.active[1] && this.onGround && Input.peek('jump', 0.12)) { Input.take('jump'); this.state = 'free'; this.attack = null; this.jump(MV.JUMP); return; }
@@ -5794,9 +5906,9 @@ const Player = {
         at.hits.add(e);
         if (!def.guardBreak && e.guards(this)) { this.onBlocked(e, def, at); continue; } // met the guard (GDD 8)
         const airborne = !e.onGround && !this.onGround;
-        if (e.cfg.fly && !this.onGround && !e.groundedT) { e.takeHit({ dmg: def.dmg, dir: [e.x - this.x, e.z - this.z], power: def.power, kind: 'grounded' }); this.onHitEnemy(e, def.power, def, at); this.vy = Math.max(this.vy, 2); continue; } // cut out of the sky
+        if (e.cfg.fly && !this.onGround) { e.takeHit({ dmg: def.dmg, dir: [e.x - this.x, e.z - this.z], power: def.power * 0.6, kind: 'slash' }); this.onHitEnemy(e, def.power, def, at); this.vy = Math.max(this.vy, 2 * (1 - this.airTired())); continue; } // cut where it floats (the user: "just let me kill the bastard as he's floating, and if he floats away then chase him down")
         e.takeHit({ dmg: def.dmg, dir: [e.x - this.x, e.z - this.z], power: def.power, kind: 'slash', launch: def.launch });
-        if (airborne && e.alive) { e.vy = Math.max(e.vy, 3.5); e.vx *= 0.3; e.vz *= 0.3; this.vy = Math.max(this.vy, 1.5); this.juggleT = 1.2; } // a juggle: both of you stay up
+        if (airborne && e.alive) { const k = 1 - this.airTired(); e.vy = Math.max(e.vy, 3.5 * k); e.vx *= 0.3; e.vz *= 0.3; this.vy = Math.max(this.vy, 1.5 * k); this.juggleT = 1.2; } // a juggle: both of you stay up (and come down together)
         if (def.follow && e.alive && !this.followT) { this.followTarget = e; this.followT = 0.7; e.vx *= 0.2; e.vz *= 0.2; FX.text(e.x, e.y + 2.4, e.z, `${Input.label('attack')} · FOLLOW`, { size: 13, color: '#e8e0d8', life: 0.6, pop: 1.1 }); }
         this.onHitEnemy(e, def.power, def, at);
       }
@@ -5950,7 +6062,12 @@ const Player = {
   // The air lunge (the user: "we also need better air combat, that stupid floating mage is horror to fight"):
   // attack at an enemy that's above you (a flyer, or one you launched) and you cross to it in a blink, a
   // rising crescent behind you, and the first air cut comes with you. A cut from the air knocks a flyer down.
+  // The air's budget (the user, 2026-09-26: "player just keeps floating in the air when mashing and never comes
+  // back down"): 0 for the first four air cuts, rising to 1 by the eighth. It takes the lift out of the cuts and
+  // the juggle and gives gravity back; the ground resets it. Two air lunges a trip, so you can't climb on them.
+  airTired() { return clamp01(((this.airCuts || 0) - 4) / 4); },
   airLungeTarget() {
+    if ((this.airLunges || 0) >= 2 && !this.onGround) return null;
     const cands = [this.hardLock, this.target, ...Enemies.list];
     for (const e of cands) {
       if (!e || !e.alive || e.state === 'spawn') continue;
@@ -5962,6 +6079,7 @@ const Player = {
     return null;
   },
   startAirLunge(e) {
+    this.airLunges = (this.airLunges || 0) + 1;
     this.startFollow(e);
     const c = e.center;
     FX.slashLine(this.x, this.y + 0.3, this.z, c[0], c[1], c[2], { color: '#cfe8ff', width: 0.06, life: 0.3 });
@@ -6645,7 +6763,7 @@ Object.assign(Player, {
     else if (this.state === 'climb') this.state = 'free';
   },
   touchSurface() {
-    this.airJumps = 1; this.airDash = 1;
+    this.airJumps = 1; this.airDash = 1; this.airLunges = 0;
     if (!this.grapple && !(this.hook && !this.hook.miss)) this.grappleCharge = MV.GRAPPLE_CHARGES;
   },
   intoWall(mv) {
@@ -8451,7 +8569,8 @@ class Enemy {
     let tx = -uz * this.side * 0.5, tz = ux * this.side * 0.5;
     if (d < desired - 2) { tx -= ux; tz -= uz; } else if (d > desired + 3) { tx += ux; tz += uz; }
     this.steer(tx, tz, sp, dt);
-    this.hoverY = damp(this.hoverY, P.y + 4.2, 1, dt);
+    if (P.onGround) this.hoverT = P.y + 4.2; // it floats above where you stand, not where you jump to: cutting at it can't carry you both up forever
+    this.hoverY = damp(this.hoverY, Math.max(World.groundAt(this.x, this.z, this.y) + 3, this.hoverT ?? this.hoverY), 1, dt);
     this.anim.setProc(procEnemyIdle, 0.3);
     if (this.cooldown <= 0 && d < 24 && Combat.requestToken(this, 'ranged')) { if (this.attackCount % 2 === 1 || chance(0.25)) this.startBeam(); else this.startFireballs(); }
   }
@@ -9201,7 +9320,13 @@ const HUD = {
     const w = Math.max(1, window.innerWidth || 1280), h = Math.max(1, window.innerHeight || 720);
     hudCanvas.width = Math.floor(w * DPR); hudCanvas.height = Math.floor(h * DPR);
     U = Math.min(hudCanvas.height / 720, hudCanvas.width / 1100);
+    // iPhone: the Dynamic Island and the home bar. The fixed HUD keeps inside the safe area (canvas pixels).
+    let pr = document.getElementById('safe-probe');
+    if (!pr) { pr = document.createElement('div'); pr.id = 'safe-probe'; pr.style.cssText = 'position:fixed;inset:0;pointer-events:none;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'; document.body.appendChild(pr); }
+    const cs = getComputedStyle(pr), px = (v) => (parseFloat(v) || 0) * DPR;
+    this.safe = { t: px(cs.paddingTop), r: px(cs.paddingRight), b: px(cs.paddingBottom), l: px(cs.paddingLeft) };
   },
+  safe: { t: 0, r: 0, b: 0, l: 0 },
   bumpStreak() { this.streakPop = 1; },
   streakBroken(n) { this.broken = { n, t: 0 }; },
   debtLost(n, reason) { if (n > 0) this.notes.push({ text: reason === 'broken' ? `CHARGE BROKEN  −${n} WEIGHT` : reason ? `WEIGHT ABANDONED  −${n}` : `−${n} WEIGHT`, t: 0, color: COL.red }); },
@@ -9233,11 +9358,12 @@ const HUD = {
   },
 
   draw() {
-    const ctx = hctx, W = hudCanvas.width, H = hudCanvas.height, s = U * Settings.get('hudScale');
+    const ctx = hctx, W0 = hudCanvas.width, H0 = hudCanvas.height, s = U * Settings.get('hudScale');
+    let W = W0, H = H0, ox = 0, oy = 0; // the fixed HUD below draws inside the safe area (ox, oy: its offset)
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
     if (Game.state === 'title' || Game.state === 'victory' || FX.impact) return; // impact frames stay pure ink
     const sp = [0, 0, 0];
-    const proj = (x, y, z) => { R.toScreen(x, y, z, sp); return sp[2] < 1 ? [sp[0] * DPR, sp[1] * DPR] : null; };
+    const proj = (x, y, z) => { R.toScreen(x, y, z, sp); return sp[2] < 1 ? [sp[0] * DPR - ox, sp[1] * DPR - oy] : null; };
     ctx.save(); ctx.textBaseline = 'middle';
     // world texts & the written answer
     for (const k of this.kanjis) {
@@ -9325,7 +9451,8 @@ const HUD = {
       ctx.beginPath(); ctx.moveTo(16 * s, 0); ctx.lineTo(-8 * s, -18 * s); ctx.lineTo(-8 * s, 18 * s); ctx.closePath(); ctx.fill();
       ctx.restore();
     }
-    // ── fixed HUD
+    // ── fixed HUD (inside the safe area)
+    const sf = this.safe; ctx.save(); ctx.translate(sf.l, sf.t); ox = sf.l; oy = sf.t; W = W0 - sf.l - sf.r; H = H0 - sf.t - sf.b;
     const hx = 34 * s, hy = 36 * s, hw = 280 * s;
     ctx.fillStyle = 'rgba(8,6,12,0.6)'; ctx.fillRect(hx - 4 * s, hy - 6 * s, hw + 8 * s, 12 * s);
     ctx.fillStyle = COL.red; ctx.fillRect(hx, hy - 3 * s, hw * clamp01(this.hpTrail / Player.maxHp), 6 * s);
@@ -9394,10 +9521,10 @@ const HUD = {
       const L = (a) => Input.label(a), pad = Input.lastDevice === 'pad';
       const mv = pad ? 'STICKS move · look' : `${L('fwd')}${L('left')}${L('back')}${L('right')} move · mouse look${Input.locked ? '' : ' (click to capture)'}`;
       const lines = pg // short lines, kept in the left column clear of the Weight tally
-        ? Game.pgStation === 9 ? [mv, `${L('attack')} attack · ${L('parry')} parry (hold: guard) · ${L('release')} hold: gather, let go: Counter`, 'T sword · Y brute · U gunner · I caster · O dancer · P duelist · K the one cut', 'H clear · G +10 weight · 1–9, 0 stations']
-        : [mv, `${L('jump')} jump ×2 · hold: charge · into a wall, hold: climb`, `${L('dash')} sprint · sprinting: tap dash, hold charge`, `${L('slide')} slide / stand · air: tap slide, hold dive`, `${L('grapple')} grapple (hold: aim) · ${L('walk')} walk`, '1–9 stations · G +10 weight · F3 readout']
+        ? Game.pgStation === 9 ? [mv, `${L('attack')} attack · ${L('parry')} parry (hold: guard) · ${L('release')} hold: gather, let go: Counter`, 'TAB go anywhere, summon anything · T again · H clear', 'G +10 weight · 1–9, 0 stations']
+        : [mv, `${L('jump')} jump ×2 · hold: charge · into a wall, hold: climb`, `${L('dash')} sprint · sprinting: tap dash, hold charge`, `${L('slide')} slide / stand · air: tap slide, hold dive`, `${L('grapple')} grapple (hold: aim) · ${L('walk')} walk`, 'TAB go anywhere, summon anything · T again · 1–9 stations · G +10 weight · F3 readout']
         : [`${mv} · ${L('jump')} jump ×2 · ${L('dash')} dash (hold: sprint) · ${L('slide')} slide`, `${L('attack')} attack (hold: draw-cut; beside an opened enemy: finish) · ${L('parry')} parry (hold: guard) · ${L('release')} collect · ${L('lock')} lock`];
-      lines.push(`${L('ability')} hold: abilities (heal, revive, shield, lance, launch, surge) · ${L('use')} use`);
+      lines.push(`${L('ability')} tap: ability · hold: choose · ${L('use')} hold: pour more`);
       lines.forEach((ln, i) => ctx.fillText(ln, 34 * s, H - 24 * s - (lines.length - 1 - i) * 17 * s));
     }
     // the duel: his resolve along the bottom
@@ -9422,6 +9549,7 @@ const HUD = {
       ctx.fillText(b.text, W / 2 + (1 - Ease.outCubic(Math.min(1, b.t * 2))) * 40 * s, H * 0.34);
       ctx.globalAlpha = 1;
     }
+    ctx.restore(); ox = oy = 0; W = W0; H = H0; // back to the whole screen: the crosshair sits at its true middle
     this.drawMove(ctx, W, H, s);
     ctx.restore();
     Prompt.draw(ctx, W, H);
@@ -9480,14 +9608,14 @@ const $ = (id) => document.getElementById(id);
 
 const Menu = {
   cur: null, back: null, ready: false, capturing: null, swallowUntil: 0,
-  OVERLAYS: ['title', 'pause', 'dead', 'victory', 'options', 'howto'],
+  OVERLAYS: ['title', 'pause', 'dead', 'victory', 'options', 'howto', 'pgmenu'],
 
   init() {
     const on = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', (e) => { e.stopPropagation(); if (performance.now() < this.swallowUntil) return; Sound.ui(); fn(); }); };
-    on('m-continue', () => Game.startStory(store.get('night1_cp', 0)));
-    on('m-story', () => { store.set('night1_cp', 0); Game.startStory(0); });
-    on('m-arcade', () => Game.start(Settings.get('arcadeStart')));
-    on('m-playground', () => Game.startPlayground(0));
+    on('m-continue', () => Loading.run(() => Game.startStory(store.get('night1_cp', 0))));
+    on('m-story', () => Loading.run(() => { store.set('night1_cp', 0); Game.startStory(0); }));
+    on('m-arcade', () => Loading.run(() => Game.start(Settings.get('arcadeStart'))));
+    on('m-playground', () => Loading.run(() => Game.startPlayground(0)));
     on('m-coop', () => CoopUI.open());
     on('m-controls', () => this.options('controls'));
     on('m-howto', () => this.open('howto'));
@@ -9499,6 +9627,7 @@ const Menu = {
     on('p-options', () => this.options('controls'));
     on('p-coop', () => CoopUI.open());
     on('p-quit', () => Game.toTitle());
+    on('p-pg', () => PG.open());
     on('d-retry', () => Game.retry());
     on('d-top', () => (Game.mode === 'arcade' ? Game.toTitle() : Game.mode === 'story' ? Game.toTitle() : Game.start(1)));
     on('v-title', () => Game.toTitle());
@@ -9517,7 +9646,7 @@ const Menu = {
     this.open('title');
   },
   setReady() {
-    this.ready = true;
+    this.ready = true; Loading.hide(); // the boot veil lifts, and the title's cut plays
     if (Net.invited) setTimeout(() => { this.unsplash(); CoopUI.open(); Net.connectRoom(Net.invited).catch((e) => { Net.status = e.message; CoopUI.refresh(); }); CoopUI.refresh(); }, 300); // arrived by an invite link: straight in
     for (const b of document.querySelectorAll('#title .mi')) b.disabled = false;
     this.refreshTitle();
@@ -9552,6 +9681,7 @@ const Menu = {
       $('p-restart-k').textContent = story ? 'Restart from checkpoint' : pg ? 'Restart the station' : `Restart the run${Settings.get('arcadeStart') > 1 ? ` (wave ${Settings.get('arcadeStart')})` : ''}`;
       $('p-restart-s').textContent = story ? (Level.checkpoint > 0 ? `After ${titleCase(NIGHT_ONE.rooms[Level.checkpoint - 1].name)}` : 'The start of the night') : co && !pg ? 'For both of you' : '';
       $('p-quit').querySelector('.mi-k').textContent = co ? 'Quit to title (still connected)' : 'Quit to title';
+      $('p-pg').hidden = !pg;
     }
     requestAnimationFrame(() => this.focusFirst());
   },
@@ -9563,7 +9693,7 @@ const Menu = {
   options(tab) { this.back = this.cur; this.open('options'); this.tab(tab); },
   goBack() {
     if (this.cur === 'options') { this.cancelCapture(); this.open(this.back || 'title'); return; }
-    if (this.cur === 'pause') { Game.resume(); return; }
+    if (this.cur === 'pause' || this.cur === 'pgmenu') { Game.resume(); return; }
     if (this.cur === 'howto') { this.open('title'); return; }
   },
   tab(which) {
@@ -9743,6 +9873,21 @@ const Menu = {
     range('pvol', 'partnerVol', (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`));
     check('inv', 'invertY'); check('one', 'oneHit'); check('dmg', 'dmgNumbers');
     check('ff', 'friendlyFire'); $('s-ff').addEventListener('change', () => CoopUI.syncFF());
+  },
+};
+// The loading veil (the user, 2026-09-26: on a phone "sometimes the app is obv loading but it looks frozen").
+// Building a level and compiling its shaders holds the page for a moment; the veil is up first, and its bar
+// is a compositor animation, so it keeps moving while the page is busy.
+const Loading = {
+  el() { return document.getElementById('loadveil'); },
+  show(text = 'Loading') { const v = this.el(); if (!v) return; clearTimeout(this.hT); document.getElementById('lv-t').textContent = text; v.hidden = false; v.classList.remove('gone'); },
+  hide() { const v = this.el(); document.body.classList.remove('loading'); if (!v || v.hidden) return; v.classList.add('gone'); clearTimeout(this.hT); this.hT = setTimeout(() => { v.hidden = true; }, 380); },
+  run(fn, text) { // the veil, a beat for it to paint, the work, the shaders compiled, then away
+    this.show(text);
+    setTimeout(() => {
+      try { fn(); try { R.renderer.compile(R.scene, R.camera); } catch (e) { /* compiled on the first frame instead */ } }
+      finally { setTimeout(() => this.hide(), 120); }
+    }, 50);
   },
 };
 function titleCase(s) { return s.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()); }
@@ -9959,7 +10104,9 @@ const Game = {
   fireHazard(k) {
     if (Net.guest_) return; // co-op: the host's world, the host's hazards
     const heroes = [Player]; if (Net.host_ && Partner.here && Partner.state !== 'dead') heroes.push(Partner); // co-op: the sky picks either of you
-    const P = Player.state === 'dead' && heroes.length > 1 ? Partner : pick(heroes);
+    this.hazardAt(k, Player.state === 'dead' && heroes.length > 1 ? Partner : pick(heroes));
+  },
+  hazardAt(k, P) { // one hazard, aimed at one hero (the arcade's timers, and the playground's menu)
     if (k === 'lightning') { const [x, z] = World.clampInside(P.x + P.vx * 0.5 + rand(-0.6, 0.6), P.z + P.vz * 0.5 + rand(-0.6, 0.6), 1); Threats.lightning(x, z); }
     if (k === 'rain') Threats.debrisRain(randi(5, 7 + Math.floor(this.wave / 4)), 0.1 + this.wave * 0.01, P);
     if (k === 'artillery') Threats.artillery(P);
@@ -11091,7 +11238,7 @@ const Partner = {
       this.flipAt = 0; this.hereShown = here;
       if (Game.state !== 'title') note(here ? `${this.label} IS HERE` : `${this.label} ${m.gs === 'title' ? 'WENT TO THE MENU' : 'IS ELSEWHERE'}`);
     }
-    if (here && Game.state === 'play') Prompt.show(`Hold ${Input.label('ability')} for abilities: heal, revive, shield your partner.`, { sub: 'GUARD BESIDE YOUR PARTNER TO COVER THEM · PARRY TOGETHER TO BE IN STEP', dur: 6, delay: 3, key: 'coopMend' }); // once, the first time you're together
+    if (here && Game.state === 'play') Prompt.show(`Hold ${Input.label('ability')} to choose an ability (heal, revive, shield your partner), tap it to use.`, { sub: 'GUARD BESIDE YOUR PARTNER TO COVER THEM · PARRY TOGETHER TO BE IN STEP', dur: 6, delay: 3, key: 'coopMend' }); // once, the first time you're together
   },
   update(dt) {
     if (!this.visible || !this.net) return;
@@ -11567,7 +11714,7 @@ const Net = {
         Combat.strike({ src: null, kind: 'melee', weight: m.w, dmg: m.dmg, x: P.x, y: P.y + 1.2, z: P.z, fx: m.fx, fy: P.y + 1.2, fz: m.fz, friendly: true });
         break;
       }
-      case 'dojo': if (this.role === 'host' && Game.mode === 'playground') { if (m.clear) Dojo.clear(); else if (Enemies.list.filter((q) => q.alive).length < 8) Dojo.call(m.who, { x: m.x, z: m.z, a: m.a }); } break;
+      case 'dojo': if (this.role === 'host' && Game.mode === 'playground') { if (m.clear) Dojo.clear(); else if (m.hz) Game.hazardAt(m.hz, Partner.here ? Partner : Player); else Dojo.call(m.who, { x: m.x, z: m.z, a: m.a }, !!m.elite); } break;
       case 'ctr': this.theirCtrAt = performance.now() / 1000; if (this.theirCtrAt - this.myCtrAt < 1.5) this.merge(); break;
       case 'par': this.theirParryAt = performance.now() / 1000; if (this.theirParryAt - this.myParryAt < this.STEP_T) this.inStep(); break;
       case 'ping': this.send('ev', { t: 'pong', s: m.s }); break;
@@ -11939,11 +12086,13 @@ const CoopUI = {
 // ── js/abilities.js ──
 // ─── Counterstance 3D · abilities (GDD 6.3) ───────────────────────────────────
 // The user, 2026-09-26: "we desperately need the ability menu too, for revives and healing from a distance".
-// Hold Q (LB) and a radial opens, in real time (no slow motion, GDD 6.3): the world goes on and you can
-// still move and parry. The wheel (or the d-pad up/down) picks an ability; moving the mouse sideways (or
-// the d-pad left/right) picks its target, and any ability can target anyone it reaches, even an enemy with
-// a heal (players are allowed mistakes). F or a click (X on a pad) uses it; holding pours more Weight in,
-// and the effect grows with no ceiling (pillar 10). A parry or a hit while pouring wastes what's in it.
+// Pass 2 (the user, 2026-09-26: "not very intuitive ... holding Q selects the ability and then pressing Q
+// executes it"): HOLD Q (LB) and the radial opens, in real time (no slow motion, GDD 6.3). Point at an
+// ability with the mouse (a little cursor in the wheel; or the d-pad up/down), scroll (or d-pad left/right)
+// for its target, let go of Q and it's the one READY. TAP Q uses the ready one on the obvious target.
+// F uses it too, and holding F pours more Weight in: the effect grows with no ceiling (pillar 10). A parry
+// or a hit while pouring wastes what's in it. Any ability can target anyone it reaches, even an enemy with
+// a heal (players are allowed mistakes).
 
 
 const ABILITIES = [
@@ -11956,7 +12105,7 @@ const ABILITIES = [
 ];
 
 const Abilities = {
-  open: false, sel: 0, tgtI: 0, flick: 0, cd: 0, cast: null, surgeT: 0, wheel: 0, padPrev: {},
+  open: false, sel: 0, tgtI: 0, cd: 0, cast: null, surgeT: 0, wheel: 0, wheelCD: 0, padPrev: {}, cur: [0, 0], qDown: false, qT: 0, pin: null, TAP: 0.22,
 
   targetsFor(ab) {
     const P = Player, out = [];
@@ -11984,24 +12133,23 @@ const Abilities = {
   // every simulation step (Player.update calls this first)
   update(dt) {
     const P = Player;
-    this.surgeT = Math.max(0, this.surgeT - dt); this.cd = Math.max(0, this.cd - dt);
+    this.surgeT = Math.max(0, this.surgeT - dt); this.cd = Math.max(0, this.cd - dt); this.wheelCD = Math.max(0, this.wheelCD - dt);
     if (this.surgeT > 0 && chance(dt * 30)) FX.ember(P.x + rand(-0.4, 0.4), P.y + rand(0.2, 1.8), P.z + rand(-0.4, 0.4), { vy: rand(1, 3), life: 0.6, size: 0.05, color: COL.gold });
     const can = !['dead', 'release', 'gather'].includes(P.state) && Game.state === 'play';
-    const held = Input.held('ability') && can;
-    if (held && !this.open) { this.open = true; this.tgtI = this.defaultTarget(this.ab, this.targetsFor(this.ab)); this.flick = 0; this.wheel = 0; Sound.abilityOpen(); }
-    if (!held && this.open) { this.open = false; if (this.cast) this.fire(); }
-    if (!this.open) { this.cast = null; return; }
-    // choosing: the wheel / d-pad for the ability, a sideways move of the mouse / d-pad for the target
-    const pad = Input.pad, pb = (i) => !!(pad && pad.buttons[i] && pad.buttons[i].pressed), edge = (i) => { const v = pb(i), was = this.padPrev[i]; this.padPrev[i] = v; return v && !was; };
-    let step = Math.sign(this.wheel); this.wheel = 0;
-    if (edge(12)) step = -1; if (edge(13)) step = 1;
-    if (step && !this.cast) { this.sel = (this.sel + step + ABILITIES.length) % ABILITIES.length; this.tgtI = this.defaultTarget(this.ab, this.targetsFor(this.ab)); Sound.abilityTick(this.sel); }
-    let tstep = 0; if (edge(14)) tstep = -1; if (edge(15)) tstep = 1;
-    if (tstep) this.cycleTarget(tstep);
-    // using: F, a click, or X on a pad
-    const use = Input.take('use', 0.1) || Input.take('attack', 0.1);
-    const useHeld = Input.held('use') || Input.held('attack');
-    if (use && !this.cast) this.begin();
+    const held = Input.held('ability') && can, touch = Input.touchHeld && Input.touchHeld.has('ability');
+    if (held && !this.qDown) { this.qDown = true; this.qT = 0; }
+    if (held) { this.qT += dt; if (!this.open && (touch || this.qT >= this.TAP)) this.openWheel(); } // held past a tap: the wheel (a touch opens it at once)
+    if (!held && this.qDown) {
+      this.qDown = false;
+      if (this.open) { this.open = false; if (this.cast) this.fire(); else if (!(typeof Touch !== 'undefined' && Touch.on)) { Sound.abilityTick(this.sel); HUD.notes.push({ text: `${this.ab.name} READY · TAP ${Input.label('ability')}`, t: 0, color: this.ab.color }); } } // let go: that one's ready
+      else if (can) this.useNow(); // a tap: the ready one, now
+    }
+    if (!can) { this.cast = null; return; }
+    if (this.open) this.choose();
+    // using: F (hold to pour) any time; in the open wheel a click too (X on a pad)
+    const use = Input.take('use', 0.1) || (this.open && Input.take('attack', 0.1));
+    const useHeld = Input.held('use') || (this.open && Input.held('attack'));
+    if (use && !this.cast) { this.aim(); this.begin(); }
     if (this.cast) {
       const c = this.cast;
       if (!c.target || (c.target.alive === false) || (c.target === Partner && !Partner.here)) { this.cast = null; return; }
@@ -12013,12 +12161,26 @@ const Abilities = {
       } else this.fire();
     }
   },
-  look(dx) { // the mouse's sideways move, while the menu is open: through the targets
-    if (!this.open || this.cast) return;
-    this.flick = this.flick * 0.9 + dx;
-    if (Math.abs(this.flick) > 0.12) { this.cycleTarget(this.flick < 0 ? 1 : -1); this.flick = 0; }
+  openWheel() { this.open = true; this.cur = [0, 0]; this.wheel = 0; this.aim(); Sound.abilityOpen(); },
+  // the target for the ready ability: the one you scrolled to if it's still in reach, else the obvious one
+  aim() { const l = this.targetsFor(this.ab), i = this.pin ? l.indexOf(this.pin) : -1; this.tgtI = i >= 0 ? i : this.defaultTarget(this.ab, l); },
+  useNow() { if (this.cast || this.cd > 0) return; this.aim(); this.begin(); if (this.cast) this.fire(); this.pin = null; },
+  choose() { // in the open wheel: the cursor (or the d-pad) for the ability, the scroll (or d-pad sideways) for its target
+    const pad = Input.pad, pb = (i) => !!(pad && pad.buttons[i] && pad.buttons[i].pressed), edge = (i) => { const v = pb(i), was = this.padPrev[i]; this.padPrev[i] = v; return v && !was; };
+    let step = 0; if (edge(12)) step = -1; if (edge(13)) step = 1;
+    if (step && !this.cast) this.pick((this.sel + step + ABILITIES.length) % ABILITIES.length);
+    let tstep = 0; if (edge(14)) tstep = -1; if (edge(15)) tstep = 1;
+    if (Math.abs(this.wheel) >= 60 && this.wheelCD <= 0) { tstep = Math.sign(this.wheel); this.wheel = 0; this.wheelCD = 0.16; } // a notch at a time (a trackpad sends a flood of tiny ones)
+    if (tstep && !this.cast) this.cycleTarget(tstep);
   },
-  cycleTarget(d) { const n = this.targetsFor(this.ab).length; if (n > 1) { this.tgtI = (this.tgtI + d + n) % n; Sound.abilityTick(10 + this.tgtI); } },
+  pick(i) { if (i === this.sel) return; this.sel = i; this.pin = null; this.aim(); Sound.abilityTick(i); },
+  look(lx, ly) { // the mouse, while the wheel is open: a cursor that points at an ability (screen-space; it doesn't turn the camera)
+    if (!this.open || this.cast) return;
+    const c = this.cur; c[0] -= lx / 0.12; c[1] -= ly / 0.12; // about 50 px of mouse to the rim
+    const L = Math.hypot(c[0], c[1]); if (L > 1) { c[0] /= L; c[1] /= L; }
+    if (L > 0.45) { const n = ABILITIES.length, a = Math.atan2(c[1], c[0]) + Math.PI / 2; this.pick(((Math.round(a / TAU * n) % n) + n) % n); }
+  },
+  cycleTarget(d) { const l = this.targetsFor(this.ab), n = l.length; if (n > 1) { this.tgtI = (this.tgtI + d + n) % n; this.pin = l[this.tgtI]; Sound.abilityTick(10 + this.tgtI); } },
   quick(id, target) { // one ability at one target, now (Modern's context button): no menu
     const ab = ABILITIES.find((a) => a.id === id); if (!ab) return;
     if (Combat.debt < ab.cost) { HUD.notes.push({ text: `${ab.name} NEEDS ${ab.cost} WEIGHT`, t: 0, color: '#aaa' }); Sound.rust(); return; }
@@ -12122,7 +12284,7 @@ const Abilities = {
 
   // ── the radial ──
   drawHUD(ctx, s, W, H, proj) {
-    if (!this.open) return;
+    if (!this.open) { this.drawReady(ctx, s, W, H, proj); return; }
     const cx = W / 2, cy = H * 0.5, R = 118 * s, n = ABILITIES.length, now = Time.real;
     ctx.save();
     ctx.fillStyle = 'rgba(6,5,9,0.45)'; ctx.beginPath(); ctx.arc(cx, cy, R + 52 * s, 0, TAU); ctx.fill();
@@ -12135,6 +12297,11 @@ const Abilities = {
       ctx.font = `${10 * s}px ${FONT.mono}`; ctx.fillStyle = on ? '#f4efe4' : 'rgba(244,239,228,0.6)'; ctx.fillText(`${ab.name} · ${ab.cost}${ab.charge ? '+' : ''}`, x, y + (on ? 48 : 40) * s);
     });
     ctx.globalAlpha = 1;
+    if (!this.cast && !(Input.touchHeld && Input.touchHeld.has('ability'))) { // the pointer: where the mouse is pointing
+      const px = cx + this.cur[0] * (R - 50 * s), py = cy + this.cur[1] * (R - 50 * s);
+      ctx.strokeStyle = 'rgba(244,239,228,0.25)'; ctx.lineWidth = 1.5 * s; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke();
+      ctx.fillStyle = this.ab.color; ctx.beginPath(); ctx.arc(px, py, 4 * s, 0, TAU); ctx.fill();
+    }
     // the middle: what it does, who it's for, what's in it
     const ab = this.ab, T = this.target, c = this.cast;
     ctx.textAlign = 'center'; ctx.fillStyle = ab.color; ctx.font = `${22 * s}px ${FONT.num}`; ctx.fillText(ab.name, cx, cy - 16 * s);
@@ -12148,7 +12315,7 @@ const Abilities = {
     } else {
       ctx.fillStyle = 'rgba(244,239,228,0.55)'; ctx.font = `${10 * s}px ${FONT.mono}`;
       const lines = wrapWords(ab.desc, 34); lines.forEach((l, i) => ctx.fillText(l, cx, cy + (26 + i * 13) * s));
-      ctx.fillStyle = COL.gold; ctx.fillText(`${Input.label('use')} / CLICK${ab.charge ? ' · HOLD TO POUR MORE' : ''} · WHEEL: ABILITY · MOUSE: TARGET`, cx, cy + R + 66 * s);
+      ctx.fillStyle = COL.gold; ctx.fillText(`MOUSE: POINT · SCROLL: TARGET · LET GO: READY · TAP ${Input.label('ability')}: USE · ${Input.label('use')}${ab.charge ? ' HOLD: POUR MORE' : ': USE'}`, cx, cy + R + 66 * s);
     }
     // the target, in the world
     if (T && T !== Player) {
@@ -12157,10 +12324,23 @@ const Abilities = {
     }
     ctx.restore();
   },
+  // closed: the ready ability, bottom right, with the key and who it would go to
+  drawReady(ctx, s, W, H, proj) {
+    if (Game.state !== 'play' || Game.mode === 'story' && !Settings.get('hints') || (typeof Touch !== 'undefined' && Touch.on)) return;
+    const ab = this.ab, ok = this.usable(ab), x = W - 34 * s, y = H - 34 * s, r = 17 * s;
+    ctx.save(); ctx.globalAlpha = ok ? 1 : 0.45;
+    ctx.fillStyle = 'rgba(12,10,16,0.75)'; ctx.beginPath(); ctx.arc(x - r, y - r, r, 0, TAU); ctx.fill();
+    ctx.lineWidth = 1.5 * s; ctx.strokeStyle = ab.color; ctx.stroke();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = ab.color; ctx.font = `${16 * s}px ${FONT.num}`; ctx.fillText(ab.glyph, x - r, y - r);
+    ctx.textAlign = 'right'; ctx.font = `${10 * s}px ${FONT.mono}`; ctx.fillStyle = '#f4efe4';
+    ctx.fillText(`${ab.name} · ${ab.cost}${ab.charge ? '+' : ''}`, x - 2 * r - 8 * s, y - r - 6 * s);
+    ctx.fillStyle = 'rgba(244,239,228,0.55)'; ctx.fillText(`TAP ${Input.label('ability')} · HOLD: CHOOSE`, x - 2 * r - 8 * s, y - r + 8 * s);
+    ctx.restore();
+  },
   init() {
     // surge: parries are worth double Weight while it lasts
     const g0 = Combat.gain; Combat.gain = function (n = 1, bonus = 0) { return g0.call(this, n, bonus + (Abilities.surgeT > 0 ? n : 0)); };
-    window.addEventListener('wheel', (e) => { if (this.open) { this.wheel += Math.sign(e.deltaY); e.preventDefault(); } }, { passive: false });
+    window.addEventListener('wheel', (e) => { if (this.open) { this.wheel += e.deltaMode ? Math.sign(e.deltaY) * 100 : e.deltaY; e.preventDefault(); } }, { passive: false });
   },
 };
 function wrapWords(s, n) { const out = []; let line = ''; for (const w of s.split(' ')) { if ((line + ' ' + w).trim().length > n) { out.push(line.trim()); line = w; } else line += ' ' + w; } if (line.trim()) out.push(line.trim()); return out; }
@@ -12591,7 +12771,7 @@ const Touch = {
   window.addEventListener('pointerdown', () => Sound.init());
   window.addEventListener('keydown', () => Sound.init());
   try { Game.init(); Menu.init(); Net.init(); Abilities.init(); Touch.init(); }
-  catch (e) { const el = document.getElementById('boot-err'); el.hidden = false; el.textContent = 'WebGL failed to start: ' + e.message; console.error(e); return; }
+  catch (e) { Loading.hide(); const el = document.getElementById('boot-err'); el.hidden = false; el.textContent = 'WebGL failed to start: ' + e.message; console.error(e); return; }
   // the installable app (manifest.webmanifest): on an iPhone, the only way to a truly full screen
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   const fontsReady = document.fonts && document.fonts.load

@@ -363,13 +363,13 @@ const Cam = {
     const cine = Settings.get('cinematic') || (this.cine && this.cine.menu) ? this.cine : null; // cinematic cameras can be switched off (GDD 2); the title's shot stays
     const HL = P.hardLock && P.hardLock.alive && !cine && P.state !== 'gather' && !Game.release ? P.hardLock : null;
     if (look && !cine) {
-      if (Abilities.open) Abilities.look(look[0]); // the ability menu: a sideways move picks the target
+      if (Abilities.open) Abilities.look(look[0], look[1]); // the ability wheel: the mouse points at an ability, and the camera holds still
       else if (HL) P.flickLock(look[0], dt); else this.yaw += look[0]; // locked: the camera frames you both, a flick moves the lock
       if (P.state === 'gather' && P.gatherForm === 'star') P.yaw += look[0]; // cinematic cameras off: the Star's aim turns with the view
       // the grapple's aiming camera (the user: "sometimes I wanna grapple onto something much higher but can't
       // look as high"): while you hold to aim, the view can tip almost straight up (and further down)
       const lo = lerp(-0.85, -1.4, this.aimK || 0), hi = lerp(0.95, 1.15, this.aimK || 0);
-      this.pitch = clamp(this.pitch - look[1] * (P.aiming ? 0.8 : 1), lo, hi);
+      if (!Abilities.open) this.pitch = clamp(this.pitch - look[1] * (P.aiming ? 0.8 : 1), lo, hi);
       if (Math.abs(look[0]) + Math.abs(look[1]) > 0.0005) this.idleT = 0;
     } else if (look && P.state === 'gather' && P.gatherForm === 'star') P.yaw += look[0]; // the Star's aim: the mouse turns it
     this.idleT += dt;

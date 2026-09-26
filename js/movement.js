@@ -149,7 +149,7 @@ Object.assign(Player, {
     else if (this.state === 'climb') this.state = 'free';
   },
   touchSurface() {
-    this.airJumps = 1; this.airDash = 1;
+    this.airJumps = 1; this.airDash = 1; this.airLunges = 0;
     if (!this.grapple && !(this.hook && !this.hook.miss)) this.grappleCharge = MV.GRAPPLE_CHARGES;
   },
   intoWall(mv) {

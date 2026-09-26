@@ -161,10 +161,46 @@
     .overlay { padding-block: 10px; }
   }
   #boot-err { color: var(--red); font-size: 13px; }
+  /* the playground's menu (TAB) */
+  .pg-panel { width: min(1100px, 100%); gap: 14px; }
+  .pg-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .pg-state { font: 600 11px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--paper-dim); }
+  .pg-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 28px; }
+  .pg-cols .sgrp { margin: 0 0 6px; }
+  .pg-list { gap: 0; }
+  .pg-list .mi { padding: 6px 10px 6px 12px; }
+  .pg-list .mi .mi-k { font-size: 17px; }
+  .pg-list .mi .mi-s { font-size: 10px; color: var(--paper-dim); letter-spacing: 0.08em; }
+  .pg-opts { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+  .pg-seg { display: inline-flex; gap: 2px; }
+  .pg-seg button { padding: 8px 12px; font-size: 12px; background: rgba(244,239,228,0.1); color: var(--paper); }
+  .pg-seg button[aria-pressed="true"] { background: var(--red); color: #fff; }
+  .pg-el { display: flex; align-items: center; gap: 8px; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
+  .pg-el input { margin: 0; }
+  .pg-foot { display: flex; flex-wrap: wrap; gap: 0 12px; }
+  @media (max-width: 760px), (max-height: 520px) { .pg-cols { gap: 4px 14px; } .pg-list .mi { padding: 3px 8px; } .pg-list .mi .mi-k { font-size: 14px; } .pg-list .mi .mi-s { display: none; } .pg-panel { gap: 8px; } .pg-foot .mi .mi-k { font-size: 16px; } }
+  /* iPhone: the Dynamic Island and the home bar (the user: "it doesnt account for iPhone's dynamic island") */
+  .overlay { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); padding-top: max(24px, env(safe-area-inset-top)); padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+  #title { padding-left: max(clamp(20px, 6vw, 96px), calc(env(safe-area-inset-left) + 12px)); padding-right: max(clamp(20px, 6vw, 96px), calc(env(safe-area-inset-right) + 12px)); }
+  .t-foot { right: max(clamp(20px, 4vw, 48px), calc(env(safe-area-inset-right) + 12px)); bottom: max(clamp(16px, 3vh, 32px), calc(env(safe-area-inset-bottom) + 8px)); }
+  @media (max-height: 520px) { .overlay { padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(10px, env(safe-area-inset-bottom)); } #title { padding-top: 14px; padding-bottom: 14px; } }
+  /* loading: a veil that keeps moving even while the page is busy (a compositor-only animation) */
+  #loadveil { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: var(--ink); transition: opacity 0.35s ease; }
+  #loadveil.gone { opacity: 0; pointer-events: none; }
+  #loadveil[hidden] { display: none; }
+  .lv-in { display: grid; justify-items: center; gap: 18px; }
+  .lv-seal { display: grid; place-items: center; width: 64px; height: 64px; background: var(--red); color: var(--paper); font: 800 38px/1 var(--serif); border-radius: 3px; transform: rotate(-5deg); box-shadow: 0 0 40px rgba(255,45,74,0.35); }
+  .lv-bar { position: relative; width: 180px; height: 2px; background: rgba(244,239,228,0.12); overflow: hidden; }
+  .lv-bar::after { content: ""; position: absolute; inset: 0; width: 40%; background: var(--red); animation: lv-run 0.9s cubic-bezier(0.6, 0, 0.4, 1) infinite; will-change: transform; }
+  @keyframes lv-run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  body.loading #title, body.loading #title * { animation-play-state: paused !important; } /* the logo's cut waits for the veil to lift */
+  .lv-t { font: 600 11px/1 var(--mono); letter-spacing: 0.4em; text-transform: uppercase; color: var(--paper-dim); }
   @media (prefers-reduced-motion: reduce) { button { transition: none; } }
 </style>
 </head>
 <body>
+<script>document.body.classList.add('loading');</script>
+<div id="loadveil"><div class="lv-in"><div class="lv-seal">応</div><div class="lv-bar"></div><div class="lv-t" id="lv-t">Loading</div></div></div>
 <canvas id="gl" aria-label="Counterstance 3D"></canvas>
 <canvas id="hud" aria-hidden="true"></canvas>
 
@@ -215,8 +251,27 @@
       <button class="mi" id="p-resume" type="button"><span class="mi-k">Resume</span></button>
       <button class="mi" id="p-restart" type="button"><span class="mi-k" id="p-restart-k">Restart room</span><span class="mi-s" id="p-restart-s"></span></button>
       <button class="mi" id="p-options" type="button"><span class="mi-k">Controls &amp; settings</span></button>
+      <button class="mi" id="p-pg" type="button" hidden><span class="mi-k">Go to · summon</span><span class="mi-s">Any station, any enemy, any hazard (Tab)</span></button>
       <button class="mi" id="p-coop" type="button"><span class="mi-k">Co-op</span></button>
       <button class="mi" id="p-quit" type="button"><span class="mi-k">Quit to title</span></button>
+    </nav>
+  </div>
+</section>
+
+<section id="pgmenu" class="overlay" hidden aria-labelledby="pg-h">
+  <div class="panel pg-panel">
+    <div class="pg-top"><div class="eyebrow" id="pg-h">Playground</div><span class="pg-state" id="pg-state"></span></div>
+    <div class="pg-cols">
+      <div><div class="sgrp">Go to</div><nav class="menu small pg-list" id="pg-go" aria-label="Stations"></nav></div>
+      <div><div class="sgrp">Summon</div><nav class="menu small pg-list" id="pg-en" aria-label="Enemies"></nav>
+        <div class="pg-opts"><span class="pg-seg" id="pg-n" role="group" aria-label="How many"><button type="button" data-n="1">×1</button><button type="button" data-n="3">×3</button><button type="button" data-n="5">×5</button></span>
+        <label class="pg-el"><input type="checkbox" id="pg-elite"> Elite</label></div></div>
+      <div><div class="sgrp">Hazards</div><nav class="menu small pg-list" id="pg-hz" aria-label="Hazards"></nav></div>
+    </div>
+    <nav class="menu small pg-foot" aria-label="Playground">
+      <button class="mi" id="pg-clear" type="button"><span class="mi-k">Clear the floor</span></button>
+      <button class="mi" id="pg-weight" type="button"><span class="mi-k">+10 Weight</span></button>
+      <button class="mi" id="pg-back" type="button"><span class="mi-k">Back</span></button>
     </nav>
   </div>
 </section>

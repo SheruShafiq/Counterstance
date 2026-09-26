@@ -337,7 +337,7 @@ const Player = {
       at.swung = true;
       if (this.onGround) { this.vx = Math.sin(this.yaw) * at.lungeV; this.vz = Math.cos(this.yaw) * at.lungeV; }
       Sound.cut(def.cut, def.power); this.squash(def.finisher ? 0.86 : 0.93);
-      if (!this.onGround && AIR_STRING.includes(at.key)) { this.airCuts = (this.airCuts || 0) + 1; this.vy = Math.max(this.vy, 3.2 * Math.pow(0.82, Math.max(0, this.airCuts - 5))); } // each air cut lifts you a little, less and less after five: you come down on your own time
+      if (!this.onGround && AIR_STRING.includes(at.key)) { this.airCuts = (this.airCuts || 0) + 1; this.vy = Math.max(this.vy, 3.2 * (1 - this.airTired())); } // each air cut lifts you a little, then less, then not at all: the air string ends on the ground
     }
     if (def.hop && !at.hopped && at.t >= def.hop) { at.hopped = true; this.vy = 5.5; this.onGround = false; }
     if (def.slam && at.hopped && at.t >= def.slam - 0.07 && !this.onGround) this.vy = Math.min(this.vy, -20); // driven down
@@ -348,7 +348,7 @@ const Player = {
     this.tipPrev = [this.J.tip.x, this.J.tip.y, this.J.tip.z];
     if (this.onGround) { const s = Math.hypot(this.vx, this.vz), ns = Math.max(0, s - (def.carry ? (def.boost ? 22 : 16) : 55) * dt); if (s > 0) { this.vx *= ns / s; this.vz *= ns / s; } }
     else { this.vx = approach(this.vx, mv[0] * MV.RUN, 12 * dt); this.vz = approach(this.vz, mv[1] * MV.RUN, 12 * dt); }
-    this.gravity(dt, this.onGround ? 1 : (at.hits.size ? 0.3 : 0.55)); // a hit in the air holds you up there
+    this.gravity(dt, this.onGround ? 1 : lerp(at.hits.size ? 0.3 : 0.55, 1, this.airTired())); // a hit in the air holds you up there, for a while
     this.move(dt);
     if (this.comboQueued && at.t >= def.cancel) { const next = this.nextStringKey(); if (next && (this.onGround === GROUND_STRING.includes(next))) { this.startAttack(next, mv); return; } }
     if (at.t > def.active[1] && this.onGround && Input.peek('jump', 0.12)) { Input.take('jump'); this.state = 'free'; this.attack = null; this.jump(MV.JUMP); return; }
@@ -370,9 +370,9 @@ const Player = {
         at.hits.add(e);
         if (!def.guardBreak && e.guards(this)) { this.onBlocked(e, def, at); continue; } // met the guard (GDD 8)
         const airborne = !e.onGround && !this.onGround;
-        if (e.cfg.fly && !this.onGround && !e.groundedT) { e.takeHit({ dmg: def.dmg, dir: [e.x - this.x, e.z - this.z], power: def.power, kind: 'grounded' }); this.onHitEnemy(e, def.power, def, at); this.vy = Math.max(this.vy, 2); continue; } // cut out of the sky
+        if (e.cfg.fly && !this.onGround) { e.takeHit({ dmg: def.dmg, dir: [e.x - this.x, e.z - this.z], power: def.power * 0.6, kind: 'slash' }); this.onHitEnemy(e, def.power, def, at); this.vy = Math.max(this.vy, 2 * (1 - this.airTired())); continue; } // cut where it floats (the user: "just let me kill the bastard as he's floating, and if he floats away then chase him down")
         e.takeHit({ dmg: def.dmg, dir: [e.x - this.x, e.z - this.z], power: def.power, kind: 'slash', launch: def.launch });
-        if (airborne && e.alive) { e.vy = Math.max(e.vy, 3.5); e.vx *= 0.3; e.vz *= 0.3; this.vy = Math.max(this.vy, 1.5); this.juggleT = 1.2; } // a juggle: both of you stay up
+        if (airborne && e.alive) { const k = 1 - this.airTired(); e.vy = Math.max(e.vy, 3.5 * k); e.vx *= 0.3; e.vz *= 0.3; this.vy = Math.max(this.vy, 1.5 * k); this.juggleT = 1.2; } // a juggle: both of you stay up (and come down together)
         if (def.follow && e.alive && !this.followT) { this.followTarget = e; this.followT = 0.7; e.vx *= 0.2; e.vz *= 0.2; FX.text(e.x, e.y + 2.4, e.z, `${Input.label('attack')} · FOLLOW`, { size: 13, color: '#e8e0d8', life: 0.6, pop: 1.1 }); }
         this.onHitEnemy(e, def.power, def, at);
       }
@@ -526,7 +526,12 @@ const Player = {
   // The air lunge (the user: "we also need better air combat, that stupid floating mage is horror to fight"):
   // attack at an enemy that's above you (a flyer, or one you launched) and you cross to it in a blink, a
   // rising crescent behind you, and the first air cut comes with you. A cut from the air knocks a flyer down.
+  // The air's budget (the user, 2026-09-26: "player just keeps floating in the air when mashing and never comes
+  // back down"): 0 for the first four air cuts, rising to 1 by the eighth. It takes the lift out of the cuts and
+  // the juggle and gives gravity back; the ground resets it. Two air lunges a trip, so you can't climb on them.
+  airTired() { return clamp01(((this.airCuts || 0) - 4) / 4); },
   airLungeTarget() {
+    if ((this.airLunges || 0) >= 2 && !this.onGround) return null;
     const cands = [this.hardLock, this.target, ...Enemies.list];
     for (const e of cands) {
       if (!e || !e.alive || e.state === 'spawn') continue;
@@ -538,6 +543,7 @@ const Player = {
     return null;
   },
   startAirLunge(e) {
+    this.airLunges = (this.airLunges || 0) + 1;
     this.startFollow(e);
     const c = e.center;
     FX.slashLine(this.x, this.y + 0.3, this.z, c[0], c[1], c[2], { color: '#cfe8ff', width: 0.06, life: 0.3 });

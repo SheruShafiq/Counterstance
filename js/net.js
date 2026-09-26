@@ -73,7 +73,7 @@ const Partner = {
       this.flipAt = 0; this.hereShown = here;
       if (Game.state !== 'title') note(here ? `${this.label} IS HERE` : `${this.label} ${m.gs === 'title' ? 'WENT TO THE MENU' : 'IS ELSEWHERE'}`);
     }
-    if (here && Game.state === 'play') Prompt.show(`Hold ${Input.label('ability')} for abilities: heal, revive, shield your partner.`, { sub: 'GUARD BESIDE YOUR PARTNER TO COVER THEM · PARRY TOGETHER TO BE IN STEP', dur: 6, delay: 3, key: 'coopMend' }); // once, the first time you're together
+    if (here && Game.state === 'play') Prompt.show(`Hold ${Input.label('ability')} to choose an ability (heal, revive, shield your partner), tap it to use.`, { sub: 'GUARD BESIDE YOUR PARTNER TO COVER THEM · PARRY TOGETHER TO BE IN STEP', dur: 6, delay: 3, key: 'coopMend' }); // once, the first time you're together
   },
   update(dt) {
     if (!this.visible || !this.net) return;
@@ -549,7 +549,7 @@ const Net = {
         Combat.strike({ src: null, kind: 'melee', weight: m.w, dmg: m.dmg, x: P.x, y: P.y + 1.2, z: P.z, fx: m.fx, fy: P.y + 1.2, fz: m.fz, friendly: true });
         break;
       }
-      case 'dojo': if (this.role === 'host' && Game.mode === 'playground') { if (m.clear) Dojo.clear(); else if (Enemies.list.filter((q) => q.alive).length < 8) Dojo.call(m.who, { x: m.x, z: m.z, a: m.a }); } break;
+      case 'dojo': if (this.role === 'host' && Game.mode === 'playground') { if (m.clear) Dojo.clear(); else if (m.hz) Game.hazardAt(m.hz, Partner.here ? Partner : Player); else Dojo.call(m.who, { x: m.x, z: m.z, a: m.a }, !!m.elite); } break;
       case 'ctr': this.theirCtrAt = performance.now() / 1000; if (this.theirCtrAt - this.myCtrAt < 1.5) this.merge(); break;
       case 'par': this.theirParryAt = performance.now() / 1000; if (this.theirParryAt - this.myParryAt < this.STEP_T) this.inStep(); break;
       case 'ping': this.send('ev', { t: 'pong', s: m.s }); break;

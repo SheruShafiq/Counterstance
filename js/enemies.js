@@ -617,7 +617,8 @@ class Enemy {
     let tx = -uz * this.side * 0.5, tz = ux * this.side * 0.5;
     if (d < desired - 2) { tx -= ux; tz -= uz; } else if (d > desired + 3) { tx += ux; tz += uz; }
     this.steer(tx, tz, sp, dt);
-    this.hoverY = damp(this.hoverY, P.y + 4.2, 1, dt);
+    if (P.onGround) this.hoverT = P.y + 4.2; // it floats above where you stand, not where you jump to: cutting at it can't carry you both up forever
+    this.hoverY = damp(this.hoverY, Math.max(World.groundAt(this.x, this.z, this.y) + 3, this.hoverT ?? this.hoverY), 1, dt);
     this.anim.setProc(procEnemyIdle, 0.3);
     if (this.cooldown <= 0 && d < 24 && Combat.requestToken(this, 'ranged')) { if (this.attackCount % 2 === 1 || chance(0.25)) this.startBeam(); else this.startFireballs(); }
   }
