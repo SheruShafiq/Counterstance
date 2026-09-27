@@ -543,7 +543,7 @@ Object.assign(Player, {
     this.dashDir = [dx, dz]; this.backstep = back; this.preDashSpeed = Math.hypot(this.vx, this.vz);
     this.state = 'dash'; this.stateT = 0;
     this.squash(0.86);
-    { const r = Cam.right(_v1), lat = dx * r.x + dz * r.z; Cam.tilt(-0.05 * lat); } // the camera leans into a sideways dash
+    { const r = Cam.right(_v1), lat = dx * r.x + dz * r.z; Cam.tilt(-0.05 * lat); if (Math.abs(lat) > 0.5) FX.whip(lat, 0, 0.35 * Math.abs(lat)); } // the camera leans into a sideways dash, the frame smeared along it
     for (let i = 0; i < 8; i++) { const o = rand(-0.5, 0.5), h = rand(0.3, 1.7); FX.spark(this.x - dz * o, this.y + h, this.z + dx * o, -dx * rand(6, 12), 0, -dz * rand(6, 12), { color: '#e8f2ff', life: rand(0.12, 0.22), grav: 0, drag: 2, width: 0.012, len: 0.06 }); }
     const sp = back ? MV.BACKSTEP : Math.max(MV.DASH, this.preDashSpeed + 4);
     this.vx = dx * sp; this.vz = dz * sp; this.vy = 0;

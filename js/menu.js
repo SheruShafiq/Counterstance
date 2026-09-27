@@ -248,7 +248,7 @@ const Menu = {
     const check = (id, key) => { const el = $('s-' + id); el.checked = !!Settings.get(key); el.addEventListener('change', () => Settings.set(key, el.checked)); this.syncers.push(() => { el.checked = !!Settings.get(key); }); };
     range('sens', 'sens', (v) => `×${v.toFixed(2)}`);
     const pct = (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`);
-    range('flash', 'flashes', pct); range('motion', 'motionFx', pct); range('stop', 'hitstop', pct);
+    range('flash', 'flashes', pct); range('motion', 'motionFx', pct); range('stop', 'hitstop', pct); range('grade', 'grade', pct);
     range('hud', 'hudScale', (v) => `${Math.round(v * 100)}%`); range('dmgs', 'dmgSize', (v) => `${Math.round(v * 100)}%`);
     check('ink', 'inkFrames'); check('pnum', 'playerNumbers'); check('hints', 'hints');
     range('astart', 'arcadeStart', (v) => `WAVE ${v}${v % 5 === 0 ? ' · BOSS' : ''}`, (v) => { Settings.set('arcadeStart', v); this.refreshTitle(); });

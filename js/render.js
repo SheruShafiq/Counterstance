@@ -161,11 +161,15 @@ const PostShader = {
     uChroma: { value: 0 },
     uSplit: { value: 0 }, uSplitAng: { value: 0 }, uSplitC: { value: new THREE.Vector2(0.5, 0.5) }, uSplitN: { value: 1 },
     uVig: { value: 0.55 }, uBlur: { value: 0 }, uBlurC: { value: new THREE.Vector2(0.5, 0.5) },
+    uMurk: { value: 0 }, uFlood: { value: 0 }, uFloodCol: { value: new THREE.Color('#b0101e') },
+    uWhip: { value: new THREE.Vector2(1, 0) }, uWhipA: { value: 0 }, uRes: { value: new THREE.Vector2(1280, 720) }, uGrain: { value: 0 },
   },
   vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
   fragmentShader: /* glsl */`
     uniform sampler2D tDiffuse; uniform float uTime, uAspect, uImpact, uSeed, uAccentAng, uSpeed, uSpeedInner, uGather, uRed, uGrey, uFlash, uShock, uShockR, uChroma, uSplit, uSplitAng, uSplitN, uVig, uBlur;
     uniform vec2 uImpactC, uSpeedC, uShockC, uSplitC, uBlurC; uniform vec3 uImpactCol, uFlashCol;
+    uniform float uMurk, uFlood, uWhipA, uGrain; uniform vec3 uFloodCol; uniform vec2 uWhip, uRes;
+    float h2(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     varying vec2 vUv;
     float h1(float x){ return fract(sin(x * 127.1 + uSeed) * 43758.5453); }
     float vnoise(float x){ float i = floor(x), f = fract(x); return mix(h1(i), h1(i + 1.0), f * f * (3.0 - 2.0 * f)); }
@@ -207,9 +211,16 @@ const PostShader = {
       vec3 col = uChroma > 0.0 ? sampleC(uv, uChroma * 0.012) : texture2D(tDiffuse, uv).rgb;
       // zoom blur: the frame smeared toward the point of impact
       if (uBlur > 0.0) { vec3 acc = col; for (int i = 1; i < 10; i++) acc += texture2D(tDiffuse, uv + (uBlurC - uv) * (float(i) / 10.0) * uBlur * 0.16).rgb; col = acc / 10.0; }
+      else if (uWhipA > 0.0) { vec3 acc = col; vec2 off = uWhip * uWhipA * 0.05; for (int i = 1; i < 10; i++) acc += texture2D(tDiffuse, uv + off * (float(i) / 10.0 - 0.5)).rgb; col = acc / 10.0; } // a whip pan's smear, along the move
       // grade: gathering darkens everything but the brightest things
       float l = dot(col, vec3(0.299, 0.587, 0.114));
       col = mix(col, col * vec3(1.05, 0.85, 0.7) * 0.55, uGather * (1.0 - smoothstep(0.6, 1.4, l)));
+      // the murk (Fate HF): shadows and mids drained to a cold teal; anything bright (rims, sparks, fire, blades) is untouched,
+      // so energy is the only colour left in the frame
+      float sh = 1.0 - smoothstep(0.04, 0.45, l);
+      col = mix(col, vec3(l) * vec3(0.62, 0.95, 1.0) + vec3(0.0, 0.010, 0.012), uMurk * sh * 0.8);
+      // a flood: the whole world one colour for a beat (hurt, a kill, a Counter), bright energy surviving it
+      if (uFlood > 0.0) col = mix(col, uFloodCol * (0.18 + 1.4 * l), uFlood * (1.0 - smoothstep(0.7, 1.3, l)));
       // a read dodge drains the colour for the beat it buys
       col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))) * 1.1, uGrey);
       // speed lines
@@ -231,6 +242,7 @@ const PostShader = {
       }
       col += uFlashCol * uFlash;
       col += vec3(1.0, 0.94, 0.82) * seam * 1.5;
+      if (uGrain > 0.0) col += (h2(vUv * uRes + fract(uTime * 13.0) * 97.0) - 0.5) * uGrain * (1.0 - smoothstep(0.0, 0.5, l)); // film grain, in the dark only
       // vignette (+ red when hurt)
       vec2 q = (vUv - 0.5) * vec2(uAspect, 1.0);
       float v = smoothstep(0.35, 1.05, length(q));
@@ -338,6 +350,10 @@ const R = {
       const uv = this.toUV(s.x, s.y, s.z); P.uSplitC.value.set(uv[0], uv[1]);
     } else P.uSplit.value = 0;
     P.uGather.value = Game.gatherK || 0;
+    P.uMurk.value = Settings.get('grade'); P.uGrain.value = Settings.get('grade') > 0 ? 0.035 * (Settings.get('renderScale') > 0 && Settings.get('renderScale') < 0.6 ? 0.5 : 1) : 0;
+    P.uFlood.value = FX.flood; if (FX.flood > 0) P.uFloodCol.value.set(FX.floodCol);
+    P.uWhipA.value = FX.whipA; if (FX.whipA > 0) P.uWhip.value.set(FX.whipDir[0], FX.whipDir[1]);
+    P.uRes.value.set(this.renderer.domElement.width || 1280, this.renderer.domElement.height || 720);
     P.uGrey.value = Math.max(Player.dodgeRewardT > 0 ? 0.85 * clamp01(Player.dodgeRewardT / 0.3) : 0, FX.gForce * 0.3 * Settings.get('motionFx')); // the G greys the edges
     P.uVig.value = 0.55 + FX.gForce * 0.9 * Settings.get('motionFx'); // and closes the view in: tunnel vision on a hard climb
     P.uRed.value = Math.max(FX.redFlash * Math.max(0.35, flz), Player.hp < 30 && Game.state === 'play' ? (0.4 + Math.sin(Time.real * 6) * 0.12) * flz : 0);

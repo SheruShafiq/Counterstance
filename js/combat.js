@@ -239,7 +239,7 @@ const Combat = {
     P.takeHit(s);
     if (s.onHit) s.onHit(false);
     Time.freeze(0.09); Time.slowmo(0.45, 0.04, 0.25);
-    FX.redFlash = 1; FX.chroma = Math.max(FX.chroma, 0.8);
+    FX.redFlash = 1; FX.chroma = Math.max(FX.chroma, 0.8); FX.floodTo('#b0101e', 0.55);
     { const bx = P.x - s.fx, bz = P.z - s.fz, L = Math.hypot(bx, bz) || 1, r = Cam.right(_v1), lat = (bx * r.x + bz * r.z) / L;
       Cam.addTrauma(0.55); Cam.kickDir(bx / L, 0, bz / L, 1.6); Cam.tilt(-Math.sign(lat || 1) * 0.05); Cam.snapKick(lat, 0.3, 0.035); P.ribbonKick([bx / L, 0.3, bz / L], 0.12); }
     FX.ink(P.x, P.y + 1.1, P.z, 18, { dir: [s.x - s.fx, 0.4, s.z - s.fz], spread: 1.2, speed: [2, 6], color: COL.redDeep, accent: COL.red });

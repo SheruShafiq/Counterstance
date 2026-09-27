@@ -76,7 +76,7 @@ const FX = {
   texts: [],      // HUD world texts
   kanjis: [],
   add_: null, norm_: null, shardMesh: null, ghostMesh: null,
-  flash: 0, flashColor: '#ffffff', redFlash: 0, chroma: 0, gForce: 0,
+  flash: 0, flashColor: '#ffffff', redFlash: 0, chroma: 0, gForce: 0, flood: 0, floodCol: '#b0101e', whipA: 0, whipDir: [1, 0], impactQ: [], lastColorFrame: -9,
   impact: null, split: null, shock: null, skyTear: 0,
   speedLines: 0, speedCenter: [0, 0, 0], blur: 0, blurCenter: [0, 0, 0],
   // lights out: FX.lit is how much of the world's light is on (1 = all of it)
@@ -192,10 +192,17 @@ const FX = {
     LightRig.flashI = Math.max(LightRig.flashI, i);
   },
   screenFlash(a, color = '#ffffff') { a *= Settings.get('flashes'); if (a <= 0) return; this.flash = Math.max(this.flash, a); this.flashColor = color; },
-  impactFrame(x, y, z, { dur = 0.06, mode = 'parry', color = COL.cyan, ang = rand(-0.6, 0.6) } = {}) {
+  impactFrame(x, y, z, { dur = 0.06, mode = 'parry', color = COL.cyan, ang = rand(-0.6, 0.6), chain = false } = {}) {
     if (!Settings.get('inkFrames')) return;
-    this.impact = { x, y, z, t: 0, dur, mode, color, seed: Math.random() * 100, ang };
+    if (mode === 'color') { if (Settings.get('flashes') < 0.5 || Time.real - this.lastColorFrame < 0.34) return; this.lastColorFrame = Time.real; } // a solid-colour frame: never more than ~3 a second, and none with flashes turned down
+    const f = { x, y, z, t: 0, dur, mode, color, seed: Math.random() * 100, ang };
+    if (chain && this.impact) { if (this.impactQ.length < 3) this.impactQ.push(f); return; } // a sequence: colour flash, then ink
+    this.impact = f;
   },
+  // A world flood: the whole frame one colour for a beat (hurt, kills, Counters; never a parry, whose signature is the dark)
+  floodTo(color, a) { a *= Settings.get('flashes'); if (a <= this.flood) return; this.flood = Math.min(0.85, a); this.floodCol = color; },
+  // A whip pan's smear along a screen direction (x right, y up)
+  whip(sx, sy, a) { a *= Settings.get('motionFx'); if (a <= this.whipA) return; const L = Math.hypot(sx, sy) || 1; this.whipA = Math.min(1, a); this.whipDir = [sx / L / (R.camera ? R.camera.aspect : 1.7), sy / L]; },
   // A zoom blur toward a point in the world: a beat of it on the biggest moments.
   zoomBlur(x, y, z, a) { a *= Settings.get('motionFx'); if (a > this.blur) { this.blur = Math.min(1, a); this.blurCenter = [x, y, z]; } },
   // Anime impact lines: thin bright strokes flung out from a point (optionally in a cone).
@@ -276,12 +283,13 @@ const FX = {
     this.speedLines = Math.max(0, this.speedLines - dtReal * 3);
     this.blur = Math.max(0, this.blur - dtReal * 3.5);
     this.skyTear = Math.max(0, this.skyTear - dtReal * 0.45);
-    if (this.impact) { this.impact.t += dtReal; if (this.impact.t >= this.impact.dur) this.impact = null; }
+    if (this.impact) { this.impact.t += dtReal; if (this.impact.t >= this.impact.dur) this.impact = this.impactQ.length ? this.impactQ.shift() : null; }
+    this.flood = Math.max(0, this.flood - dtReal * 4); this.whipA = Math.max(0, this.whipA - dtReal * 12);
     if (this.split) { this.split.t += dtReal; if (this.split.t >= this.split.dur) this.split = null; }
     if (this.shock) { this.shock.r += dtReal * this.shock.speed; this.shock.a *= Math.exp(-dtReal * 3.5); if (this.shock.r > 1.6 || this.shock.a < 0.02) this.shock = null; }
     // lights out: snap into the dark, ease back out of it
     this.dark = Math.max(0, this.dark - dtReal);
-    const fade = this.darkFade, lo = this.darkFloor;
+    const fade = this.darkFade, lo = lerp(0.6, this.darkFloor, clamp01(Settings.get('flashes')));
     const want = this.dark <= 0 ? 1 : this.dark > fade ? lo : lo + (1 - lo) * Ease.inOutSine(1 - this.dark / fade);
     this.lit = want < this.lit ? want : Math.min(want, this.lit + dtReal / 0.06);
     // once the contact flash has faded, the falling sparks are the light
