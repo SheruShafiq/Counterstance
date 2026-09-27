@@ -2,6 +2,52 @@
 
 Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
 
+## The presentation pass (2026-09-27)
+
+Five research sweeps behind the presentation pass (CHANGELOG 2026-09-27). The techniques that were built, with where they come from:
+
+- **Hit-stop:**
+  - **Hold the key pose.** Freeze the most extended silhouette, not the wind-up (Sakurai's hit-stop columns). [sourcegaming.info](https://sourcegaming.info/2015/11/11/thoughts-on-hitstop-sakurais-famitsu-column-vol-490-1/)
+  - **The victim holds longer than the attacker:** 2-4 extra frames of per-body freeze while the blade carries on (Guilty Gear, Capcom). [dustloop: GGST mechanics](https://www.dustloop.com/w/GGST/Mechanics) · [Sicienski on hit-stop](https://shane-sicienski.com/blog/blog-post-title-one-55pmn)
+  - **The victim vibrates during the freeze:** horizontal on the ground, vertical in the air, decaying (Smash). [nintendowire: This Week in Sakurai](https://nintendowire.com/news/2022/12/12/this-week-in-sakurai-12-5-12-11-fine-tuning-hit-stop-and-cheating-the-system/)
+  - **A punish reads as its own event:** colour and sound (SF6 Punish Counter, GGST Counter). [dustloop](https://www.dustloop.com/w/GGST/Mechanics)
+- **Camera:**
+  - **Rotation-first trauma shake,** clamped, with noise, not sine (Squirrel Eiserloh, GDC 2016 "Juicing Your Cameras With Math"). [archive.org transcript](https://archive.org/stream/GDC2016Eiserloh/GDC2016-Eiserloh_djvu.txt)
+  - **A wall-run roll that anticipates and unwinds** (Titanfall 2). [Footnotes for the Future](https://www.footnotesforthefuture.com/words/wall-running-1/)
+  - **FOV and dolly on speed events** (Spider-Man). [jbsiraudin: Spider-Man dolly](https://jbsiraudin.github.io/blog/spiderman-dolly)
+  - **A canonical FOV for cinematic beats** (DOOM Eternal).
+  - **Off-screen threat indicators** (God of War 2018, GDC). [Sheth, "Evolving Combat"](https://media.gdcvault.com/gdc2019/presentations/Sheth_Mihir_EvolvingCombat.pdf)
+- **Anime (ufotable, Arc System Works):**
+  - **Held poses at 12-15 fps with strikes on ones** (Guilty Gear Xrd, FighterZ; Demon Slayer's visual grammar). [jbsiraudin: Demon Slayer visual grammar](https://jbsiraudin.github.io/blog/demon-slayer-visual-grammar/)
+  - **A long wind-up, a one-frame strike, a long hold, then a delayed kill** (Demon Slayer, Ghost of Tsushima standoffs). [NME on Ghost of Tsushima](https://www.nme.com/news/gaming-news/stances-parrying-and-combat-mechanics-in-ghost-of-tsushima-revealed-2694405)
+  - **Sequenced contrast frames:** silhouette, then inverted, then a colour flash.
+  - **A calligraphic kill stamp instead of floating words** (Sekiro's 忍殺).
+  - **A grey-out with only the energy keeping its colour** (ZZZ Perfect Assist), which is the basis of the murk grade. [ZZZ wiki](https://zenless-zone-zero.fandom.com/wiki/Tutorial/Perfect_Assists_and_Assist_Follow-Ups)
+- **Sound:**
+  - **The four-layer hit grammar:** transient, body, tail, sweetener. [sfxengine](https://sfxengine.com/blog/impact-sound-effect)
+  - **A synthesized tear for blades** (Ghost of Tsushima's sound team). [Bradley Meyer](https://bradleymeyer.com/wp-core/2022/09/10/test-3/)
+  - **Sekiro's hierarchy:** the bright ring is only for deflects. [Medium: Sifu, Sekiro and the anatomy of a perfect parry](https://medium.com/@gatherer286/song-of-sword-and-fist-sifu-sekiro-and-the-anatomy-of-a-perfect-parry-2f9c4c26867a)
+  - **Pitch as information:** ±cents and a combo ladder. [Game Developer](https://www.gamedeveloper.com/audio/the-power-of-pitch-shifting)
+  - **Last-kill braams** (DOOM). [GDC Vault: DOOM behind the music](https://www.gdcvault.com/play/1024068/-DOOM-Behind-the)
+  - **Missing-fundamental bass for small speakers.** [Wikipedia](https://en.wikipedia.org/wiki/Missing_fundamental)
+  - **HDR loudness priority** (Frostbite, Wwise) is on the menu, not built. [Designing Sound](https://designingsound.org/2013/06/21/finding-your-way-with-high-dynamic-range-audio-in-wwise/)
+- **Mobile:**
+  - **Threat colour on the answering button:** parryable vs unparryable (ZZZ, Wuthering Waves). [Game8](https://game8.co/games/Zenless-Zone-Zero/archives/435747)
+  - **Anti-ghost-touch gaps and big hit halos** (Wuthering Waves mobile patch). [Sportskeeda](https://www.sportskeeda.com/esports/wuthering-waves-addresses-ghost-touch-issues-mobile-controller-issues-custom-keybinding-features)
+  - **Haptic vocabularies.** [web-haptics-polyfill](https://github.com/doublej/web-haptics-polyfill)
+  - **Ready pops on filled meters** (Genshin) is on the menu.
+- **Not built (listed in QUESTIONS as choices):**
+  - one kill-beat director;
+  - a full shot vocabulary for Counters;
+  - an HDR mix bus and voice budget;
+  - an adaptive score;
+  - encounter valleys;
+  - a phone quality tier and layout editor;
+  - a diegetic story HUD;
+  - light shafts and ink speckle;
+  - God of War's Strike Assist;
+  - ToTK's height marker.
+
 ## Pathfinder's grapple (Apex Legends)
 
 - **Aim and range:** fires a hook at a surface. A crosshair dot turns blue when the target is in range. The maximum range is about 21 m.

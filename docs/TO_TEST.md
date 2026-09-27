@@ -2,7 +2,15 @@
 
 Play at **https://counterstance.vercel.app**. Every push to `main` redeploys it. This covers everything from co-op pass 3 onward (CHANGELOG.md has the details). It was checked with scripts, and with two linked tabs for co-op; none of it has been played by hand. The co-op-only items are at the end.
 
-## Newest (this pass)
+## Newest (this pass): the presentation pass
+- [ ] **Hits:** cut a swordsman in the dojo. The frozen frame should show the blade through them, with them trembling and holding a beat longer than you. Does the shake feel like a struck lens?
+- [ ] **Finisher:** break a guard (parry until OPEN), then attack. Ta-ta, a held draw in the dark and silence, the kill, and they stand until the sheath clicks. Satisfying now?
+- [ ] **Kills:** the last enemy of an arcade wave (a full stop and a swell), and a boss (the still with letterbox bars and 斬).
+- [ ] **The grade:** Settings → Effects → Colour grade. 50% is the new default and 0% is the old look. Which do you want?
+- [ ] **Parries:** still identical pressed and carried? Heavy ones now stop for 55 ms and hit harder in the dark and the sound. Is the weight still there?
+- [ ] **Enemies:** blade smears (gold heavy, crimson parry-only), the crimson slit glint, and wind-ups on twos.
+- [ ] **Phone:** the parry button colours, vibration (Android), heavier hits through the speaker, readable HUD text.
+- [ ] **Death:** the world greys and closes in before the menu arrives.
 - [ ] **Big air:** The Drops (station 8), the 120 m and 250 m pads. The climb should feel like G (tunnel vision, the rumble, clouds punched through, the altimeter), the top should go quiet, and the dive should last while still feeling fast. Too long, too short, or too much blur?
 - [ ] **Air combat:** mash at a caster (Tab → Caster). You should come down after a few seconds, and the caster stays up while you cut it; chase it when it drifts.
 - [ ] **Abilities:** tap Q to use the ready one (bottom right). Hold Q, point with the mouse, scroll for the target, let go. F still works, and holding F pours more.

@@ -2,6 +2,94 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-09-27 · The presentation pass: impact, finishers, kills, the grade, the camera, sound, phones
+
+- **Asked:** "a visual fidelity pass, absolutely make the game jaw dropping ... polished animation, post processing tricks, camera tricks, sound effects, timing, visualisation, pacing ... do plenty of research on what the most popular and visually satisfying [games] have done and put them in ... a presentation pass, not a mechanical pass."
+- **How it was done:**
+  - Six code audits (render and camera, combat and animation, FX and enemies, audio, movement, UI and pacing) and five research sweeps.
+  - The research covered character action, anime action, movement and camera, feel theory, and sound plus mobile UX (RESEARCH.md: "The presentation pass").
+  - Two design plans, 79 items in all, merged by hand into six batches.
+  - The multi-agent runs hit the plan's session limit, so the build was done inline.
+- **Batch 1, impact:**
+  - **The hit-stop holds the contact frame.** The held frame used to show the blade still cocked back. Now the pose jumps to the clip's strike key, so the freeze shows the blade through the body. This is Sakurai's key-pose rule, and it is the biggest single perceived-impact gain.
+  - **The victim holds longer than the blade** (+30-50 ms, +40 on a punish): the cut carries on through a stopped body (GG/Capcom).
+  - **The victim trembles through the hold,** side to side on the ground and up and down in the air (Smash). This is render-only.
+  - **The camera shake is rotational:**
+    - little position noise, most of it in the look point and the roll;
+    - trauma is capped at 1 and shaped as trauma² × (0.6 + 0.4 trauma);
+    - an **angular snap kick** springs along each cut and back in ~150 ms. It never touches yaw, so it's a shake, not a turn.
+  - **Banks are deterministic:** double jump, wall kick, slide and getting hit bank the way you went, never at random.
+  - **The ribbons react:** scarf, hair and tails whip along a cut, blow back on a parry, and are thrown by a kill.
+  - **Follow-through overshoots and settles** (outBackSoft on the post-strike keys; the blade settles after the body).
+  - **Cut sounds:**
+    - a crack and a synthesized "tear" (a click train) at contact;
+    - the body and sub land as time resumes;
+    - a voice per cut, ±40 cents of variation, and pitch that climbs with the chain;
+    - a punish layer (a crimson star) for hits on a wind-up;
+    - several hits in one tick ratatat.
+- **Batch 1, parries** (still one identical path for pressed and carried, no slow-mo):
+  - The whiff overlay is cleared when the answer lands, so both kinds hold the same pose.
+  - Every parry freeze is capped at 55 ms. Heavy weight is sold instead by a deeper blackout, a hotter key light, a punch, and the view snapping along the blow.
+  - The hero's rim pulses with the tier colour.
+  - Rain catches the contact light in the blackout, and bloom swells in the dark.
+  - A posture break gets its own beat (a tink, cracked ceramic, a thump, gold shards).
+- **Batch 2, the grade:**
+  - **The HF murk** (Settings → Effects → Colour grade, default 50%): shadows and mids are drained to a cold teal, and anything bright (rims, sparks, fire, blades) is untouched, so energy is the only colour. 0% is the original warm dusk.
+  - Film grain in the dark.
+  - **World floods:** the whole frame goes red when you're hit and crimson on a finisher kill. Never on a parry.
+  - A directional **whip smear** on sideways dashes and cinematic cuts.
+  - Impact frames can chain (colour into ink). Solid-colour frames are limited to ~3 a second and switched off with flashes below 50%.
+  - The blackout dims instead of strobing at low flashes.
+  - Every post effect now honours motionFx, flashes and shake.
+- **Batch 3, finishers and kills** (the user: finishers "nice, albeit not very satisfying"):
+  - **The finisher is ta-ta ... TAAN.**
+    - Two quick contact-frame cuts.
+    - A held draw (the iai pose, animated on twos) in the dark and total silence, lit only by the blade and their rim.
+    - The kill: a crimson frame into ink, a 140 ms hold, and gold scratches.
+    - **The body stands whole** until the sheath's chin (~0.45 s), then the seam opens: a 斬 stamp, a crimson flood, the halves part.
+    - The enemy's own hit and death voices stay out of it. The sound is a crack and a shing, the mix hanging on one ring through the freeze, then a Fire Force drop-boom with a held sub.
+    - The English FINISH/FINISHED text is gone.
+    - Opened enemies visibly answer every beat.
+  - **Every blade kill confirms:** a longer hold, a shing and low drop, and the seam opening as a white line before the halves part.
+  - **The last enemy of a wave or room is a full stop:** a freeze, the lights out, an ink frame, a hush, then a detuned-saw swell. Solo gets a touch of slow motion. The tally waits a beat.
+  - **A boss kill is a still:** crimson into ink, the lights out, the world split once along the cut, a large 斬 stamp, the sheath's chin, letterbox bars.
+  - **Letterbox bars** (2.35:1) also frame Counter cinematics, with the cinematic setting on.
+- **Batch 4, readability and camera:**
+  - **Enemy blades smear** (pooled, 6 at most): their rim colour, gold for heavy blows, crimson for parry-only ones.
+  - **The parry-only tell:**
+    - ink wisps drawn in to the blade;
+    - the glint becomes a vertical crimson slit;
+    - a breath a phone speaker can play (still quiet).
+  - Struck bodies **twist away from the cut.**
+  - **Counter cameras:** a dutch on the release orbit and hero shot, a hard cut with a whip smear into the Kagura dragon's rear, a wider lens.
+  - A deeper wall-run dutch that gives up before gravity does, camera lag on dashes, and kicks on climbs, mantles and vaults.
+- **Batch 5, sound, pacing, phones, tone:**
+  - Co-op: your partner's replayed big moments no longer hush, muffle or duck *your* mix.
+  - A **phone-speaker exciter** (missing fundamental), so the sub-heavy hits keep their weight on a phone.
+  - **Low health is a heartbeat** (1.1 Hz lub-dub), not a strobe, and it follows flashes.
+  - **Wave intros** are silence, then one drop-boom slam as the title lands (no flash). Boss waves get the letterbox.
+  - **The touch PARRY button says what's coming:** red for a normal blow, gold for heavy, a crimson double pulse and a buzz for parry-only.
+  - **A haptic vocabulary:** phone vibration patterns and pad dual-rumble for parries, heavy parries, getting hit, finisher kills and boss kills.
+  - **Story tone:** verb pop-ups (GUARDED, DEFLECTED, OPEN, READ, DOWN...) show three times a session in the story, then the body language carries them. Arcade and the playground keep them.
+  - Half the rain on phones, and one grapple-release sound instead of two.
+- **Batch 6, style:**
+  - **Animating on twos:** enemy wind-ups and the finisher's draw hold each drawing at 15/12 Hz. Strikes stay on ones, and hits still read every frame.
+  - **Crimson veins** crawl over the hero as the Counter tier climbs (HF), glowing in the dark.
+  - **Death in three beats:** a crimson frame, then the world greys and closes in and the sound muffles, and the menu arrives at 1.9 s.
+  - Menus slide in instead of popping.
+  - **Phones:** a readable floor for small HUD text (~10 CSS px) and touch buttons never under 44 px.
+- **Checked (harness):**
+  - The string still chains s1 → s5.
+  - Parry freezes measured 0.055 s.
+  - The finisher timeline: dark at the draw, the kill at 0.58 s, the brute standing at 1 HP until ~1.3 s, then split.
+  - Boss kill: letterbox, split, stamp.
+  - The last kill held the tally, and waves 1 → 3 progressed.
+  - The wind-up pose holds 4 frames per step. Veins show at tier 4.
+  - Death reached the menu after 1.9 s. The grade was compared on and off.
+  - The story's verbs stop after 3. dropBoom peaks at -12 dBFS.
+  - No errors.
+  - **Not played by hand yet.**
+
 ## 2026-09-27 · Fix: the phone's dive button left the wave charging forever
 
 - **Reported:** "on mobile on dive landing it endlessly charges the energy wave and there's no input I can do to actually pull it off or cancel out of it (modern controls)." Also: "the flight up and down are incredibly impactful, love 'em."

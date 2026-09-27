@@ -270,6 +270,20 @@ Automatic while sprinting. Otherwise, the jump button vaults.
 
 ---
 
+
+### The presentation grammar (2026-09-27, the presentation pass)
+- **The hit-stop** holds the contact frame (the clip's strike key). The victim holds 30-50 ms longer than the blade and trembles through it (render-only).
+- **Parries** stay one identical path, capped at 55 ms, and never slow-mo. Weight is sold by the dark, the key light, the sound and an angular snap of the view.
+- **The camera shakes by rotation,** kicks angularly along blows (a spring back to zero, never a turn), and banks the way you went. Counter shots may dutch and hard-cut behind a whip smear.
+- **Kills have tiers:**
+  - a blade kill confirms (a longer hold, the seam opening);
+  - the last of a wave or room is a full stop;
+  - the finisher is ta-ta ... TAAN with the body standing until the sheath's chin;
+  - a boss is a still with letterbox bars and a 斬 stamp.
+- **The grade:** the HF teal murk (a setting), floods for hurt, kills and Counters, never parries. Grain in the dark, crimson veins by tier.
+- **Tone:** in the story, verbs speak three times and then the body language carries them. Arcade keeps its shouts.
+- **Phones:** the parry button colours the threat, a haptic vocabulary, a bass exciter, a text floor and 44 px buttons.
+
 ## 2. Camera · SETTLED
 
 - **Default:** close, like Elden Ring.

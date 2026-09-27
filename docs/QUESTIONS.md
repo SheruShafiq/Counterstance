@@ -18,6 +18,47 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
    - leave it.
    Settings → Damage numbers already turns them off.
 
+## Presentation directions to choose from (2026-09-27)
+These are the bigger or taste-dependent directions from the presentation pass research, not built. Pick any and I'll build it.
+
+41. **One kill ritual in four sizes (Zanshin):**
+    - One sequencer for every death: a string kill, the last of a fight, the finisher, a boss.
+    - Every kill goes cut → the victim stands → the sheath's chin → it falls.
+    - The finisher and boss versions are already in. This would unify the rest and add the in-between sizes.
+    - Cost: slower pacing at the top tiers.
+42. **Anime frame rate everywhere:**
+    - Enemy wind-ups are on twos now. This would extend it to Counter poses, hurt and landing holds, and the camera shake held at 24 Hz.
+    - Risk: over-applied, it reads as a low frame rate on phones.
+43. **The full cinematic shot vocabulary for Counters:**
+    - 0.42 s shots, cut behind whip smears, composed lenses;
+    - payoffs quantized to the music beat;
+    - a whip back to gameplay.
+    - Authoring time per Counter.
+44. **An HDR mix and a sound hierarchy:**
+    - Every sound declares a loudness, and the loudest event sets the window, so impacts punch through crowds (Frostbite/Wwise HDR).
+    - A voice budget, and parries keeping the only bright ring.
+    - It rebalances sounds you like, so each needs A/B approval.
+45. **An adaptive score:**
+    - Drone, taiko pulse, a koto ostinato and a choir braam that enter with the fight's heat on bar lines.
+    - They drop when you're hit and cut one beat before a Counter.
+    - VOW as the story's leitmotif.
+    - High taste risk: you'd audition renders first.
+46. **Fights with valleys:**
+    - Arcade intensity in sawtooth blocks with AFTERMATH waves, sequenced tallies, and boss intros from darkness.
+    - Story rooms with a rain-only rest beat after each clear.
+    - About 1.5 s more downtime per wave.
+47. **Ink mode vs Shout mode as a setting:** the story's quiet presentation (kanji stamps, no English shouts, a muted streak, a murk music bed) vs the arcade's loud one, switchable anywhere.
+48. **A diegetic HUD for the story:**
+    - health appears after damage and fades;
+    - Weight glows on the scarf;
+    - the streak reads from the blade;
+    - posture shows as cracks on their blade.
+    - 'Full' stays the phone default.
+49. **The phone tier and a layout editor:**
+    - one automatic quality tier (half-res bloom, a lighter sky, FX density);
+    - a CoD-Mobile-style drag-to-arrange button editor.
+50. **The last of the grade:** light shafts from heavy parries and Counter apexes, and ink speckle in the paper frames.
+
 ## Progression (its own session)
 8. What unlocks over the game: which movement, which systems, in what order?
 9. The currency or system that unlocks things: collectibles, secrets, challenges, records?
