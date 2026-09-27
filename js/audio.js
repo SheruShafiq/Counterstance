@@ -405,17 +405,37 @@ const Sound = (() => {
     tone({ type: 'sawtooth', f: 240, f2: 90, t, a: 0.005, d: 0.3, gain: 0.05, dest: d });
   }
   function finisherBeat(i = 0) { // the finisher's cuts: drier, closer and heavier than a string's, a step down each time
-    if (!ok()) return; const t = now(), d = out('sfx', 0), f = [2400, 1900, 1400][i] || 1600;
-    noise({ t, a: 0.002, d: 0.09, gain: 1.2, dest: d, filter: 'bandpass', f, f2: f * 0.4, q: 3 });
+    if (!ok()) return; const t = now(), d = out('sfx', 0), f = ([2400, 1900, 1400][i] || 1600) * rand(0.97, 1.03);
+    crack({ t, gain: 0.6, dest: d, f: 3500 - i * 500, d: 0.018 });
+    noise({ t, a: 0.002, d: 0.09, gain: 0.8, dest: d, filter: 'bandpass', f, f2: f * 0.4, q: 3 });
     noise({ buf: brown, t: t + 0.01, a: 0.002, d: 0.12, gain: 1.05, dest: d, filter: 'lowpass', f: 380 });
     tone({ type: 'sine', f: 110 - i * 15, f2: 55, t, a: 0.002, d: 0.14, gain: 0.75, dest: d });
   }
-  function finisherKill() { // the last one: a held breath of nothing, then the blade home and the body knowing
-    if (!ok()) return; const t = now() + 0.12, d = out('sfx', 0);
-    tone({ type: 'sine', f: 2637, t: t - 0.12, a: 0.001, d: 0.1, gain: 0.02, dest: d });
-    noise({ buf: brown, t, a: 0.002, d: 0.6, gain: 0.8, dest: d, filter: 'lowpass', f: 900, f2: 90 });
-    tone({ type: 'sine', f: 70, f2: 38, t, a: 0.003, d: 0.7, gain: 0.5, dest: d });
-    ring({ f: 740, t: t + 0.05, gain: 0.08, d: 1.2, dest: d, verbAmt: 0.7, partials: [1, 2.7, 4.4] });
+  // The finisher's kill: a crack and a shing at contact, the mix hanging on one thin ring through the freeze (the
+  // vacuum), then a Fire Force drop-boom with a held sub as time comes back, and a long tail.
+  function finisherKill(hold = 0.14) {
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    crack({ t, gain: 0.9, dest: d, f: 3000, d: 0.025 });
+    noise({ t, a: 0.002, d: 0.22, gain: 0.35, dest: d, filter: 'bandpass', f: 1800, f2: 8000, q: 3 });
+    ring({ f: 740, t: t + 0.01, gain: 0.14, d: hold + 0.4, dest: d, verbAmt: 0.6, partials: [1, 2.7, 4.4] });
+    duckWorld(0.2, Math.max(0.06, hold), 0.35);
+    const r = t + Math.max(0.06, hold);
+    chirp({ t: r, f0: 2600, f1: 36, d: 0.55, gain: 0.6, dest: d });
+    sub({ t: r, f: 90, f2: 24, d: 1.2, gain: 1.0, dest: d });
+    noise({ buf: brown, t: r, a: 0.004, d: 2.2, gain: 0.4, dest: d, filter: 'lowpass', f: 900, f2: 60, fTime: 1.5, verbAmt: 0.5 });
+  }
+  let lastKC = -1;
+  function killConfirm({ pan = 0 } = {}) { // every kill: a short shing and a low drop, the world ducking under it
+    if (!ok()) return; const t = now(); if (t - lastKC < 0.12) return; lastKC = t; const d = out('sfx', pan);
+    noise({ t, a: 0.001, d: 0.06, gain: 0.3, dest: d, filter: 'bandpass', f: 3200, q: 4 });
+    sub({ t, f: 80, f2: 28, d: 0.4, gain: 0.35, dest: d });
+    duckWorld(0.5, 0.04, 0.15);
+  }
+  function lastKill() { // the room's last body: after the hush, a low swell that opens and closes
+    if (!ok()) return; const t = now() + 0.35, d = out('sfx', 0);
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(150, t); f.frequency.exponentialRampToValueAtTime(2500, t + 0.35); f.frequency.exponentialRampToValueAtTime(260, t + 2.8); f.connect(d);
+    for (const [hz, c] of [[55, 0], [110, 8], [110, -8], [165, 5]]) tone({ type: 'sawtooth', f: hz * Math.pow(2, c / 1200), t, a: 0.06, d: 2.8, gain: 0.07, dest: f });
+    sub({ t, f: 60, f2: 40, d: 1.2, gain: 0.5, dest: d });
   }
   function reviveUp() { // back on your feet: a rising fifth and a breath
     if (!ok()) return; const t = now(), d = out('sfx', 0);
@@ -1489,7 +1509,7 @@ const Sound = (() => {
     thunderWarn, thunder, explosion, whistle, debrisBreak, rumble, beamCharge, beamFire, fireball,
     step, jump, land, dash, flip, wallKick, dodgeRead, flowEnd,
     wind, rushLaunch, rushBurn, rushLost, rushHum, rushBreak, jumpTier, jumpLaunch, dashTear, slideStart, slideScrape, diveSwell, slam, jet, chirp, flange, explode, diveDrone,
-    parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, dragonCrash, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, pierceTell, boltAction, enemyBlock, deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, kneeLand, postureBreak, lift, sonicBoom, cloudPass, apex, grappleMiss, grappleStow, grappleDry, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
+    parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, dragonCrash, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, pierceTell, boltAction, enemyBlock, deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, kneeLand, postureBreak, killConfirm, lastKill, lift, sonicBoom, cloudPass, apex, grappleMiss, grappleStow, grappleDry, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
     starChord, starHum, kaguraSun, kaguraSlash, kaguraBed, dragon, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
     gatherStart, gatherTick, gatherStop, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
   };

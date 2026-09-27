@@ -160,6 +160,7 @@ const Game = {
 
   // ── events ─────────────────────────────────────────────────────────────────
   onParry(s, manual) {
+    this.lastParryAt = Time.real;
     if (!s.friendly) Net.onParry(); // co-op: answering together (IN STEP)
     Touch.buzz(14);
     if (this.mode === 'playground') return;
@@ -188,7 +189,35 @@ const Game = {
     FX.ring(Player.x, Player.y + 0.05, Player.z, 0.4, 6, { color: tierColor(t, 70), life: 0.6, thick: 0.05, ground: true });
   },
   onGatherStart() {},
-  onEnemyKilled(e) { if (e) Arcade.onKill(e); },
+  onEnemyKilled(e) {
+    if (e) Arcade.onKill(e);
+    this.lastKillAt = Time.real;
+    // the last body of a wave or a room: a full stop (not after a parried shot's kill, so no parry ever looks different)
+    const last = (this.mode === 'arcade' || this.mode === 'story') && this.queue.length === 0 && !Enemies.list.some((q) => q.alive && q !== e);
+    if (last && Time.real - (this.lastParryAt || -9) > 0.15) {
+      Net.muted++;
+      try {
+        Time.freeze(0.08); FX.blackout(0.5); Cam.punchZoom(0.05); Sound.hush(0.3); Sound.lastKill();
+        if (e) FX.impactFrame(e.x, e.y + 1.1 * e.scale, e.z, { dur: 0.12, mode: 'due', color: '#ffffff', chain: true });
+        Time.slowmo(0.35, 0.2, 0.5); // solo only (a no-op in co-op)
+      } finally { Net.muted--; }
+    }
+  },
+  // A boss falls: one still. Crimson into ink, the lights out, the world split once along the cut, the name stamped,
+  // the sheath's chin, then the halves part (enemies.js corpse holds 0.55 s). Letterbox bars while it holds.
+  bossKill(e, h, dir) {
+    Net.muted++;
+    try {
+      const c = e.center;
+      Time.freeze(0.16); FX.blackout(1.4); Sound.hush(0.35); Sound.finisherKill(0.16);
+      FX.impactFrame(c[0], c[1], c[2], { dur: 0.09, mode: 'color', color: '#b0001e' }); FX.impactFrame(c[0], c[1], c[2], { dur: 0.18, mode: 'due', color: '#ffffff', chain: true });
+      FX.split = { t: 0, dur: 1.1, ang: Math.atan2(dir[1], dir[0]) * 0.3, x: c[0], y: c[1], z: c[2], count: 1 };
+      FX.kanji(c[0], c[1] + 1, c[2], '斬', { size: 150, life: 1.6 });
+      setTimeout(() => Sound.sheathClick(), 350);
+      Time.slowmo(0.35, 0.3, 0.4); // solo only
+      this.tableauT = 2.4;
+    } finally { Net.muted--; }
+  },
   onPerfectDodge() {
     Prompt.show('Read. Cut back while the world is slow.', { sub: `${Input.label('attack')} — COUNTER`, dur: 3.2, key: 'dodge' });
   },
@@ -401,7 +430,7 @@ const Game = {
         this.fireHazard(k);
       }
     }
-    if (live && !Net.guest_ && this.queue.length === 0 && Enemies.list.length === 0 && this.waveT > 2 && !this.interT && !this.release && Time.real - (this.lastPayAt || -9) > 1.4) {
+    if (live && !Net.guest_ && this.queue.length === 0 && Enemies.list.length === 0 && this.waveT > 2 && !this.interT && !this.release && Time.real - (this.lastPayAt || -9) > 1.4 && Time.real - (this.lastKillAt || -9) > 0.8) { // the last kill holds a beat before the tally
       Arcade.onCleared(); // the tally, the rewards (arcade.js)
     }
     if (this.interT) { this.interT += dt; if (this.interT > 2.6) { this.interT = 0; this.saveBests(); this.startWave(this.wave + 1); } }

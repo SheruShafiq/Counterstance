@@ -137,6 +137,7 @@ const Player = {
     if (this.state === 'dead') { this.physics(dt, [0, 0]); this.animate(dt); return; }
     if (this.state === 'release') { this.animate(dt); return; }
     Abilities.update(dt); // the radial (abilities.js): while it's open, the attack button uses the ability instead
+    this.updatePendingCuts(dt);
     const st = Input.stick();
     const mv = this.worldMove(st);
     const canAct = this.state === 'free';
@@ -665,30 +666,61 @@ const Player = {
     this.state = 'finisher'; this.stateT = 0; this.attack = null; this.stopSprint();
     let dx = this.x - e.x, dz = this.z - e.z; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
     this.fin = { e, from: [this.x, this.z], to: [e.x + dx * 1.25 * e.scale, e.z + dz * 1.25 * e.scale], beat: 0 };
-    this.faceTo(e.x, e.z); Sound.finisherBeat(0); FX.ghost(this, '#fff3c8', 0.45, 0.3);
-    FX.text(e.x, e.y + e.h + 0.6, e.z, 'FINISH', { size: 15, color: COL.gold, life: 0.6, pop: 1.3 });
+    this.faceTo(e.x, e.z); Sound.dashTear(); FX.ghost(this, '#fff3c8', 0.45, 0.3);
   },
+  // The finisher (presentation pass; the user: finishers "nice, albeit not very satisfying"): ta-ta … TAAN.
+  // Two quick cuts, then a held draw in the dark with the air sucked out, then the kill, and the body stays
+  // standing, whole, until the sheath's chin: they find out after.
   stateFinisher(dt) {
-    const f = this.fin, e = f.e, u = Math.min(1, this.stateT / 0.07);
+    const f = this.fin, e = f.e, u = Ease.outCubic(Math.min(1, this.stateT / 0.06));
     if (this.parryWin > 0 || Input.peek('jump', 0.05)) { this.state = 'free'; this.fin = null; return; } // cancelled: what landed stays
     this.x = lerp(f.from[0], f.to[0], u); this.z = lerp(f.from[1], f.to[1], u); this.vx = this.vz = 0; this.move(0);
+    if (this.stateT < 0.07 && this.stateT - (f.ghostAt ?? -1) > 0.015) { f.ghostAt = this.stateT; FX.ghost(this, '#fff3c8', 0.4, 0.2); }
     if (!e.alive && f.beat < 3) { this.state = 'free'; this.fin = null; return; }
-    this.faceTo(e.x, e.z);
-    const BEATS = [0.1, 0.32, 0.58], boss = !!(e.opts && e.opts.boss) || !!e.cfg.boss;
+    if (f.beat < 3) this.faceTo(e.x, e.z);
+    const BEATS = [0.08, 0.2, 0.58], boss = !!(e.opts && e.opts.boss) || !!e.cfg.boss;
+    if (!f.wh && this.stateT >= BEATS[1] - 0.04) { f.wh = true; Sound.cut(1, 1.2); }
+    if (!f.drawn && f.beat >= 2 && this.stateT >= 0.3) { // the held draw: dark and quiet, only the blade and their rim lit
+      f.drawn = true; this.anim.play(A.finDraw, 1);
+      FX.blackout(0.36); Sound.hush(0.24); const J = this.J; FX.keyLight(J.tip.x, J.tip.y, J.tip.z, 1.5, '#fff3c8');
+      e.hitFlash = 0.8; Cam.punchZoom(0.04);
+    }
     while (f.beat < 3 && this.stateT >= BEATS[f.beat]) {
       const i = f.beat++, last = i === 2, mult = this.isOpen(e) ? 2 : 1; // an opened enemy takes double: the numbers are halved to land where they should
       const want = boss ? e.maxHp * (last ? 0.12 : 0.06) : last ? e.hp + 5 : Math.max(0, e.hp - (i === 0 ? e.maxHp * 0.5 : 1));
-      this.anim.play(i === 0 ? A.slash1 : i === 1 ? A.slash2 : A.slash3, last ? 1.25 : 1.6);
+      const clp = i === 0 ? A.slash1 : i === 1 ? A.slash2 : A.slash3; this.anim.play(clp, last ? 1.25 : 1.6); this.anim.clipT = (strikeT(clp) || 0) + 0.008; // held on the contact frame
       const c = e.center, dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), s = last ? 1.9 : 1.3, up = i === 1 ? 1 : -1;
       FX.slashLine(c[0] - dz * s, c[1] - up * 0.7, c[2] + dx * s, c[0] + dz * s, c[1] + up * 0.7, c[2] - dx * s, { color: '#fff', width: last ? 0.1 : 0.06, life: last ? 0.45 : 0.22 });
       FX.burst(c[0], c[1], c[2], last ? 30 : 12, { speed: [3, last ? 14 : 8], colors: ['#fff', COL.gold, e.cfg.rim], life: [0.1, 0.4] });
-      if (last) Sound.finisherKill(); else Sound.finisherBeat(i); Cam.kickDir(dx, 0, dz, last ? 0.9 : 0.4); Cam.addTrauma(last ? 0.5 : 0.18);
-      Time.freeze(last ? 0.12 : 0.05);
-      if (last) { FX.impactFrame(c[0], c[1], c[2], { dur: 0.14, mode: 'parry', color: COL.gold }); FX.zoomBlur(c[0], c[1], c[2], 0.6); for (let k = 0; k < 3; k++) FX.slashLine(c[0] + rand(-1, 1), c[1] + rand(-1, 1), c[2] + rand(-1, 1), c[0] + rand(-1, 1), c[1] + rand(-1, 1), c[2] + rand(-1, 1), { color: COL.gold, width: 0.04, life: 0.5 }); } // the kill: gold scratches hang where the cuts went
-      if (want > 0) e.takeHit({ dmg: want / mult, dir: [dx, dz], power: last ? 3 : 0.4, kind: 'finisher', launch: last ? 6 : 0 });
-      if (last && !boss) FX.text(c[0], c[1] + 1.6, c[2], 'FINISHED', { size: 26, color: COL.gold, life: 1.2, pop: 2 });
+      if (last) Sound.finisherKill(0.14 * Settings.get('hitstop')); else Sound.finisherBeat(i); Cam.kickDir(dx, 0, dz, last ? 0.9 : 0.4); Cam.addTrauma(last ? 0.5 : 0.18);
+      Cam.snapKick(1, 0, last ? 0.03 : 0.012); this.ribbonKick([dx, 0.2, dz], last ? 0.14 : 0.07);
+      Time.freeze(last ? 0.14 : 0.05);
+      if (last) { // the kill: a crimson flash into ink, and gold scratches hang where the cuts went
+        FX.impactFrame(c[0], c[1], c[2], { dur: 0.06, mode: 'color', color: '#ff2440' }); FX.impactFrame(c[0], c[1], c[2], { dur: 0.12, mode: 'parry', color: COL.gold, chain: true });
+        FX.zoomBlur(c[0], c[1], c[2], 0.6); for (let k = 0; k < 3; k++) FX.slashLine(c[0] + rand(-1, 1), c[1] + rand(-1, 1), c[2] + rand(-1, 1), c[0] + rand(-1, 1), c[1] + rand(-1, 1), c[2] + rand(-1, 1), { color: COL.gold, width: 0.04, life: 0.5 });
+      }
+      if (want > 0) {
+        if (last && !boss) { e.freezeFor(0.6); e.hitFlash = 1; (this.pendingCuts || (this.pendingCuts = [])).push({ e, t: 0.45, dir: [dx, dz], c }); } // they find out after
+        else e.takeHit({ dmg: want / mult, dir: [dx, dz], power: last ? 3 : 0.4, kind: 'finisher', launch: last ? 6 : 0 });
+      }
     }
-    if (this.stateT > 0.95) { this.state = 'free'; this.fin = null; }
+    if (this.stateT > 1.05) { this.state = 'free'; this.fin = null; }
+  },
+  // A kill that lands after the cut: the body stands whole, the sheath chins, then it falls apart. Kept at the
+  // hero's level so a cancel can't lose it.
+  updatePendingCuts(dt) {
+    if (!this.pendingCuts || !this.pendingCuts.length) return;
+    for (const p of this.pendingCuts) {
+      p.t -= dt; const e = p.e;
+      if (!p.clicked && p.t <= 0.15) { p.clicked = true; Sound.sheathClick(); }
+      if (p.t <= 0) {
+        p.done = true; if (!e.alive) continue;
+        e.frozenT = 0; Sound.delayedCut(2);
+        e.takeHit({ dmg: e.hp + 5, dir: p.dir, power: 3, kind: 'finisher', launch: 6 });
+        FX.floodTo('#ff2440', 0.35); FX.kanji(p.c[0], p.c[1] + 0.7, p.c[2], '斬', { size: 64, life: 0.55 }); Cam.addTrauma(0.3);
+      }
+    }
+    this.pendingCuts = this.pendingCuts.filter((p) => !p.done);
   },
   startBlink(e) {
     this.beamFollow = null; this.state = 'blink'; this.stateT = 0; this.attack = null;

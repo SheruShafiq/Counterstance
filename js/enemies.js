@@ -462,13 +462,13 @@ class Enemy {
     if (h.kind === 'burst' && committed) return;
     if (committed && h.power < 1.4) { this.vx += dx / L; this.vz += dz / L; return; } // the blade is coming regardless — answer it
     if (h.kind === 'recoil') return;
-    if (broken) { this.vx = dx / L * 2; this.vz = dz / L * 2; return; }
+    if (broken) { this.vx = dx / L * 2; this.vz = dz / L * 2; this.anim.playOverlay(E_CLIPS.FLINCH); this.hitFlash = 1; this.x += dx / L * 0.06; this.z += dz / L * 0.06; return; } // opened: the body still answers every cut
     this.cancelAttack();
     this.state = 'hitstun'; this.stateT = 0; this.stunDur = 0.22 + h.power * 0.12;
     this.vx = dx / L * 4.5 * h.power / this.scale; this.vz = dz / L * 4.5 * h.power / this.scale;
     if (h.launch && !this.cfg.fly) { this.vy = h.launch / this.scale; this.onGround = false; }
     this.anim.play(E_CLIPS.FLINCH, 1);
-    Sound.enemyHit({ pan: this.pan });
+    if (h.kind !== 'finisher') Sound.enemyHit({ pan: this.pan });
   }
   knockDown() { // a flyer, cut or pulled out of the air: it hits the ground and stays there a while
     if (!this.cfg.fly) return;
@@ -497,9 +497,12 @@ class Enemy {
     if (Net.host_ && this.netId) Net.send('ev', { t: 'die', id: this.netId, dir: [dx / L, dz / L] });
     FX.ink(cx, cy, cz, 30, { dir: [dx / L, 0.4, dz / L], spread: 1.6, speed: [3, 10], size: [0.03, 0.1] });
     FX.glow(cx, cy, cz, 1.6, this.cfg.rim, 0.25);
-    Sound.enemyDeath({ pan: this.pan });
-    Time.freeze(0.035);
-    Enemies.corpse(this, [dx / L, dz / L]);
+    const blade = h.kind === 'slash' || h.kind === 'finisher' || h.kind === 'dive', boss = !!(this.cfg.boss || (this.opts && this.opts.boss));
+    if (h.kind !== 'finisher') Sound.enemyDeath({ pan: this.pan });
+    if (blade) Sound.killConfirm({ pan: this.pan });
+    Time.freeze(blade ? 0.09 : 0.05);
+    Enemies.corpse(this, [dx / L, dz / L], boss ? 0.55 : 0.16);
+    if (boss) Game.bossKill(this, h, [dx / L, dz / L]);
     if (this.ribbon) this.ribbon.dispose();
     Game.onEnemyKilled(this);
   }
@@ -762,7 +765,7 @@ const Enemies = {
   },
   render() { for (const e of this.list) e.render(); },
   // cut the figure in two along a plane through the chest and let the halves fall apart
-  corpse(e, dir) {
+  corpse(e, dir, hold = 0.1) {
     const g0 = e.fig.group;
     g0.updateMatrixWorld(true);
     const c = e.center, cp = new V3(c[0], c[1], c[2]);
@@ -785,9 +788,14 @@ const Enemies = {
       halves.push({ grp, local, mats, v: new V3(swing.x * 2 * sgn + n.x * 1.5 * sgn, 2 + rand(0, 2), swing.z * 2 * sgn + n.z * 1.5 * sgn), w: new V3(rand(-3, 3), rand(-2, 2), rand(-3, 3)), off: new V3(), rot: new THREE.Quaternion(), pivot: cp.clone() });
     }
     e.fig.shadow.visible = false;
-    const self = { t: 0, life: 2.2, hold: 0.1, halves, rim: e.cfg.rim, cp, gy: World.groundAt(cp.x, cp.z, e.y + 0.5) };
+    const self = { t: 0, life: 2.2 + hold, hold, halves, rim: e.cfg.rim, cp, gy: World.groundAt(cp.x, cp.z, e.y + 0.5) };
     self.update = (dt) => {
       self.t += dt;
+      if (!self.seamed && self.t > self.hold) { // the seam opens: a white line along the cut, then the halves part
+        self.seamed = true;
+        FX.slashLine(cp.x - swing.x * 0.9, cp.y, cp.z - swing.z * 0.9, cp.x + swing.x * 0.9, cp.y, cp.z + swing.z * 0.9, { color: '#fff', width: 0.03, life: 0.25 });
+        for (let i = 0; i < 6; i++) FX.ember(cp.x + rand(-0.4, 0.4), cp.y + rand(-0.2, 0.2), cp.z + rand(-0.4, 0.4), { vy: rand(1, 3), life: rand(0.4, 0.9), color: self.rim });
+      }
       for (const h of halves) {
         if (self.t > self.hold) {
           h.v.y -= 22 * dt; h.off.addScaledVector(h.v, dt);
