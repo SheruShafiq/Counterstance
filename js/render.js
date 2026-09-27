@@ -282,6 +282,9 @@ const R = {
     this.flashLight = new THREE.PointLight('#8ff4ff', 0, 12, 2); s.add(this.flashLight);
     // post
     const comp = new EffectComposer(r);
+    // antialiasing: the canvas's own MSAA never reaches a composer, so the scene target gets it (4×, WebGL2). The second,
+    // flat target stays single-sampled (render() makes sure the scene lands in this one).
+    if (r.capabilities.isWebGL2) comp.renderTarget1.samples = 4;
     comp.addPass(new RenderPass(s, this.camera));
     this.bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.7, 0.5, 0.86);
     comp.addPass(this.bloom);
@@ -351,7 +354,7 @@ const R = {
       const uv = this.toUV(s.x, s.y, s.z); P.uSplitC.value.set(uv[0], uv[1]);
     } else P.uSplit.value = 0;
     P.uGather.value = Game.gatherK || 0;
-    P.uMurk.value = Settings.get('grade'); P.uGrain.value = Settings.get('grade') > 0 ? 0.035 * (Settings.get('renderScale') > 0 && Settings.get('renderScale') < 0.6 ? 0.5 : 1) : 0;
+    P.uMurk.value = Settings.get('grade'); P.uGrain.value = 0.035 * Settings.get('grain'); // off by default (the user: the noise over the whole image isn't great)
     P.uFlood.value = FX.flood; if (FX.flood > 0) P.uFloodCol.value.set(FX.floodCol);
     P.uWhipA.value = FX.whipA; if (FX.whipA > 0) P.uWhip.value.set(FX.whipDir[0], FX.whipDir[1]);
     P.uRes.value.set(this.renderer.domElement.width || 1280, this.renderer.domElement.height || 720);
@@ -361,6 +364,7 @@ const R = {
     P.uRed.value = Math.max(FX.redFlash * Math.max(0.35, flz), Player.hp < 30 && Game.state === 'play' ? (0.2 + 0.15 * heartbeat()) * flz : 0);
     P.uFlash.value = Math.min(1, FX.flash); P.uFlashCol.value.set(FX.flashColor);
     if (this.bloom) { const dk = 1 - FX.lit; this.bloom.strength = Math.min(1.25, (this.bloomBase ?? (this.bloomBase = this.bloom.strength)) + dk * 0.55); this.bloom.threshold = (this.bloomThr ?? (this.bloomThr = this.bloom.threshold)) - dk * 0.2; } // the blackout makes the light that's left bloom
+    if (this.composer.readBuffer !== this.composer.renderTarget1) this.composer.swapBuffers(); // the scene always draws into the antialiased target
     this.composer.render();
   },
 };

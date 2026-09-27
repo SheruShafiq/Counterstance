@@ -103,8 +103,8 @@ const Touch = {
   dynScale: null, perf: { t: 0, n: 0 },
   applyScale() {
     if (!R.renderer) return;
-    const set = Settings.get('renderScale'), q = set > 0 ? set : this.on ? (this.dynScale ?? 0.7) : 1; // phones: fewer pixels, steadier frames
-    const pr = Math.min(window.devicePixelRatio || 1, 1.5) * q;
+    const set = Settings.get('renderScale'), q = set > 0 ? set : this.on ? (this.dynScale ?? 0.85) : 1; // phones: as sharp as the frames allow
+    const pr = Math.min(window.devicePixelRatio || 1, this.on ? 2 : 1.5) * q;
     if (Math.abs(R.renderer.getPixelRatio() - pr) > 0.01) { R.renderer.setPixelRatio(pr); if (R.composer && R.composer.setPixelRatio) R.composer.setPixelRatio(pr); R.resize(); }
   },
   refreshHint() {
@@ -392,9 +392,9 @@ const Touch = {
       const pf = this.perf; pf.t += dt; pf.n++;
       if (pf.t >= 2) {
         const avg = pf.t / pf.n; pf.t = 0; pf.n = 0;
-        const cur = this.dynScale ?? 0.7;
-        if (avg > 0.024 && cur > 0.46) { this.dynScale = Math.max(0.45, cur - 0.08); this.applyScale(); }
-        else if (avg < 0.0145 && cur < 0.85) { this.dynScale = Math.min(0.85, cur + 0.04); this.applyScale(); }
+        const cur = this.dynScale ?? 0.85; pf.hold = Math.max(0, (pf.hold || 0) - 2);
+        if (avg > 0.024 && cur > 0.46) { this.dynScale = Math.max(0.45, cur - 0.08); pf.hold = 12; this.applyScale(); } // slow: fewer pixels, and no climbing back for a while
+        else if (avg < 0.019 && !pf.hold && cur < 1) { this.dynScale = Math.min(1, cur + 0.05); this.applyScale(); } // holding 60: sharper (a 60 Hz screen never reads faster than 16.7 ms)
       }
     }
   },

@@ -2,7 +2,16 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
-## 2026-09-28 · From the first real playtest: the Thunder map, the wheel, a Star that clears the room, fixes
+## 2026-09-28 · No grain, sharper phones
+
+- **The film grain is off** (the user: "not a fan of this weird white noise"). It's now a Film grain slider under Graphics, off by default.
+- **Antialiasing actually works now.** The canvas's MSAA never reached the post-processing chain, so every edge was aliased on every platform. The scene now draws into a 4× multisampled target (WebGL2).
+- **Phones render sharper:**
+  - Auto resolution starts at 85% of a 2× pixel ratio (about 1.7×, was about 1.05×) and can climb to the full 2×.
+  - It still steps down when frames run long.
+  - The old upscale rule could never fire on a 60 Hz screen (it waited for frames faster than 14.5 ms). It now climbs while holding 60, and after a drop it waits 12 s before climbing again.
+
+ the Thunder map, the wheel, a Star that clears the room, fixes
 
 - **Loved:** the cinema aspect ratio during Counters, diving and high jumps, the spin cut during grapple.
 - **Fixed:**
