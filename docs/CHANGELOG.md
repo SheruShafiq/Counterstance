@@ -2,6 +2,17 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-09-27 · Fix: the phone's dive button left the wave charging forever
+
+- **Reported:** "on mobile on dive landing it endlessly charges the energy wave and there's no input I can do to actually pull it off or cancel out of it (modern controls)." Also: "the flight up and down are incredibly impactful, love 'em."
+- **Cause:** Modern's context button decided what letting go meant by its *current* label. Pressed as DIVE, it held C. Mid-dive the button turned back into HOOK, so letting go never released C, and the wave after the landing kept charging while C still read as held.
+- **Fixed:**
+  - The release now answers the press it belongs to.
+  - While charging, **jump or dash drops the charge** (nothing spent) on every device.
+  - A full charge held about 1.4 s past the top level lets itself go.
+  - A failsafe lets go of any touch-held move when no thumb is on a button for 0.25 s.
+- **Checked:** pressed as DIVE, relabelled, released: C let go. Charging, then Space: back on your feet with the Weight kept. Held forever: the wave fired by itself.
+
 ## 2026-09-26 · Big air: climbs with G, dives that last
 
 - **Asked:** "Going up in the sky doesn't feel as high or impactful as it needs to, a flight going up ... should feel so weighty and heavy in Gs, same with diving, I am dropping to ground too fast ... I want to prolong it, use animation, timing and imaging tricks to make it look like you are going up with much more speed and coming down with immense speed, while conveying the distance ... without it necessarily feeling too slow or detached."
