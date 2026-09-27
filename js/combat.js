@@ -20,7 +20,7 @@ const PARRY_WINDOW = 0.15, PARRY_GRACE = 0.07, PARRY_RUST = 0.38, CATCH_EXTEND =
 // The sky is kinder than a sword (the user, 2026-09-26: hazards were "pretty much impossible to parry"):
 // against a hazard, a press up to 0.45 s early or 0.3 s late still answers it.
 const HAZARD_EARLY = 0.45, HAZARD_GRACE = 0.3;
-const PARRY_FREEZE = 0.045, PARRY_FREEZE_HEAVY = 0.1; // the same short freeze on every contact
+const PARRY_FREEZE = 0.045, PARRY_FREEZE_HEAVY = 0.1, PARRY_FREEZE_CAP = 0.055; // the same short freeze on every contact (capped: weight is read from the dark, the light and the sound)
 // The chain: after any parry, a blow that arrives within CHAIN_GRACE seconds (game
 // time) is answered too, and extends the chain. Two separate attackers
 // swinging a beat apart need one read, not two impossible ones.
@@ -240,7 +240,8 @@ const Combat = {
     if (s.onHit) s.onHit(false);
     Time.freeze(0.09); Time.slowmo(0.45, 0.04, 0.25);
     FX.redFlash = 1; FX.chroma = Math.max(FX.chroma, 0.8);
-    Cam.addTrauma(0.55); Cam.kickDir(s.x - s.fx, 0, s.z - s.fz, 0.1); Cam.tilt(0.03);
+    { const bx = P.x - s.fx, bz = P.z - s.fz, L = Math.hypot(bx, bz) || 1, r = Cam.right(_v1), lat = (bx * r.x + bz * r.z) / L;
+      Cam.addTrauma(0.55); Cam.kickDir(bx / L, 0, bz / L, 1.6); Cam.tilt(-Math.sign(lat || 1) * 0.05); Cam.snapKick(lat, 0.3, 0.035); P.ribbonKick([bx / L, 0.3, bz / L], 0.12); }
     FX.ink(P.x, P.y + 1.1, P.z, 18, { dir: [s.x - s.fx, 0.4, s.z - s.fz], spread: 1.2, speed: [2, 6], color: COL.redDeep, accent: COL.red });
     FX.star(s.x, s.y, s.z, 0.8, { color: COL.red, life: 0.18 });
     Sound.hurt({ pan: 0, big: s.dmg >= 20 });

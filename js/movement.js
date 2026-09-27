@@ -383,7 +383,7 @@ Object.assign(Player, {
         this.squash(1.24); FX.ghost(this, '#e8f2ff', 0.35, 0.22);
         FX.impactLines(this.x, this.y + 0.1, this.z, { n: 8, len: [0.6, 1.6], dir: [0, -1, 0], spread: 0.7, life: 0.12, r0: 0.2 });
         FX.dust(this.x, this.y + 0.05, this.z, 4, { speed: 2.5, size: [0.2, 0.45], up: 0.2 });
-        FX.zoomBlur(this.x, this.y + 0.8, this.z, 0.1); Cam.punchZoom(-0.012); Cam.tilt(chance(0.5) ? 0.9 : -0.9); Cam.kickDir(0, 1, 0, 0.25);
+        FX.zoomBlur(this.x, this.y + 0.8, this.z, 0.1); Cam.punchZoom(-0.012); { const r = Cam.right(_v1), lat = this.vx * r.x + this.vz * r.z; if (Math.abs(lat) > 1) Cam.tilt(-Math.sign(lat) * 0.9); } Cam.kickDir(0, 1, 0, 0.25);
       }
     }
     this.physics(dt, mv);
@@ -522,7 +522,7 @@ Object.assign(Player, {
     this.jump(MV.KICK_UP); this.flipT = 0.0001; this.airJumps = 1;
     this.yaw = Math.atan2(this.vx, this.vz);
     Sound.wallKick(); Sound.flip();
-    this.squash(1.18); Cam.kickDir(nx, 0.3, nz, 0.5); Cam.tilt(0.6 * (chance(0.5) ? 1 : -1));
+    this.squash(1.18); Cam.kickDir(nx, 0.3, nz, 0.5); { const r = Cam.right(_v1), lat = nx * r.x + nz * r.z; Cam.tilt(-0.6 * Math.sign(lat || 1)); }
     this.kickChain = (this.kickChain || 0) + 1;
     this.wallCracks(this.x - nx * 0.4, this.y + 0.9, this.z - nz * 0.4, nx, nz, 4 + this.kickChain * 2, 0.7 + this.kickChain * 0.2, { color: this.kickChain >= 3 ? '#ff8a3a' : COL.gold });
     FX.impactLines(this.x - nx * 0.35, this.y + 1, this.z - nz * 0.35, { n: 9, len: [0.5, 1.4], dir: [-nx, 0, -nz], spread: 1.3, life: 0.12, r0: 0.1 });
@@ -665,7 +665,7 @@ Object.assign(Player, {
     this.vx = dx * sp; this.vz = dz * sp; this.yaw = Math.atan2(dx, dz);
     this.anim.setProc(PROC_SLIDE, 0.06);
     FX.dust(this.x, this.y, this.z, 6, { dir: [-dx, -dz], speed: 3 }); Sound.slideStart();
-    this.squash(0.84); Cam.tilt(0.02 * (chance(0.5) ? 1 : -1));
+    this.squash(0.84); { const r = Cam.right(_v1), lat = this.vx * r.x + this.vz * r.z; if (Math.abs(lat) > 1) Cam.tilt(-0.02 * Math.sign(lat)); }
     FX.burst(this.x, this.y + 0.05, this.z, 10, { dir: [-dx, 0.3, -dz], spread: 0.6, speed: [3, 7], colors: [COL.gold, '#fff3c8'], life: [0.15, 0.35] });
   },
   stateSlide(dt, mv) {

@@ -24,25 +24,25 @@ A.KNEEL = PD({ hy: -0.46, lean: 38, hdP: 40, rR: 0.36, aR: 20, yR: -0.7, bY: 10,
 A.slash1 = clip(0.46, [ // horizontal, right to left
   K(0.07, PD({ hy: -0.1, lean: 6, yaw: -38, cYaw: -26, hdP: 4, hdY: 30, rR: 0.3, aR: 92, yR: -0.22, bY: 152, bP: 12, bR: 80, rL: 0.26, aL: -30, yL: -0.35, grip: 0.3, fRx: 0.14, fRz: 0.22, fLx: -0.16, fLz: -0.2 }), 'outQuad'),
   K(0.14, PD({ hy: -0.12, hz: 0.12, lean: 16, yaw: 26, cYaw: 22, hdP: 6, rR: 0.56, aR: -30, yR: -0.26, bY: -84, bP: -2, bR: 80, rL: 0.3, aL: -70, yL: -0.35, grip: 0, fRx: 0.14, fRz: 0.36, fLx: -0.16, fLz: -0.2 }), 'snap', 1),
-  K(0.25, PD({ hy: -0.13, hz: 0.14, lean: 14, yaw: 36, cYaw: 30, hdP: 6, rR: 0.46, aR: -70, yR: -0.3, bY: -134, bP: -6, bR: 80, rL: 0.3, aL: -90, yL: -0.35, fRx: 0.14, fRz: 0.36, fLx: -0.16, fLz: -0.2 }), 'outCubic'),
-  K(0.46, A.STANCE),
+  K(0.25, PD({ hy: -0.13, hz: 0.14, lean: 14, yaw: 36, cYaw: 30, hdP: 6, rR: 0.46, aR: -70, yR: -0.3, bY: -134, bP: -6, bR: 80, rL: 0.3, aL: -90, yL: -0.35, fRx: 0.14, fRz: 0.36, fLx: -0.16, fLz: -0.2 }), 'outBackSoft'),
+  K(0.46, A.STANCE, 'inOutSine', 0.5),
 ]);
 A.slash2 = clip(0.46, [ // rising backhand, left-low to right-high
   K(0.06, PD({ hy: -0.14, lean: 18, yaw: 30, cYaw: 26, hdP: 8, rR: 0.36, aR: -64, yR: -0.55, bY: -140, bP: -30, bR: -60, rL: 0.3, aL: -80, yL: -0.4, fRx: 0.14, fRz: 0.3, fLx: -0.16, fLz: -0.2 }), 'outQuad'),
   K(0.13, PD({ hy: -0.06, hz: 0.1, lean: 4, yaw: -24, cYaw: -18, hdP: -4, rR: 0.46, aR: 58, yR: 0.2, bY: 64, bP: 58, bR: -60, rL: 0.3, aL: -40, yL: -0.3, fRx: 0.14, fRz: 0.38, fLx: -0.16, fLz: -0.2 }), 'snap', 1),
-  K(0.25, PD({ hy: -0.05, hz: 0.1, lean: 0, yaw: -30, cYaw: -24, hdP: -6, rR: 0.36, aR: 76, yR: 0.34, bY: 110, bP: 64, bR: -60, rL: 0.3, aL: -40, yL: -0.28, fRx: 0.14, fRz: 0.38, fLx: -0.16, fLz: -0.2 }), 'outCubic'),
-  K(0.46, A.STANCE),
+  K(0.25, PD({ hy: -0.05, hz: 0.1, lean: 0, yaw: -30, cYaw: -24, hdP: -6, rR: 0.36, aR: 76, yR: 0.34, bY: 110, bP: 64, bR: -60, rL: 0.3, aL: -40, yL: -0.28, fRx: 0.14, fRz: 0.38, fLx: -0.16, fLz: -0.2 }), 'outBackSoft'),
+  K(0.46, A.STANCE, 'inOutSine', 0.5),
 ]);
 A.slash3 = clip(0.7, [ // overhead two-hander, the finisher
   K(0.11, PD({ hy: -0.04, lean: -12, yaw: -8, hdP: -10, rR: 0.1, aR: 0, yR: 0.42, bY: 180, bP: 40, rL: 0.1, aL: 0, yL: 0.4, grip: 1, fRx: 0.14, fRz: 0.2, fLx: -0.16, fLz: -0.24, sq: 1.05 }), 'outQuad'),
   K(0.21, PD({ hy: -0.24, hz: 0.24, lean: 38, yaw: 0, hdP: 14, rR: 0.58, aR: 4, yR: -0.46, bY: 0, bP: -30, rL: 0.5, aL: -4, yL: -0.46, grip: 1, fRx: 0.14, fRz: 0.48, fLx: -0.16, fLz: -0.26, sq: 0.94 }), 'snap', 1),
-  K(0.37, PD({ hy: -0.27, hz: 0.25, lean: 42, hdP: 16, rR: 0.56, aR: 4, yR: -0.58, bY: 0, bP: -52, rL: 0.5, aL: -4, yL: -0.58, grip: 1, fRx: 0.14, fRz: 0.48, fLx: -0.16, fLz: -0.26 }), 'outCubic'),
-  K(0.7, A.STANCE),
+  K(0.37, PD({ hy: -0.27, hz: 0.25, lean: 42, hdP: 16, rR: 0.56, aR: 4, yR: -0.58, bY: 0, bP: -52, rL: 0.5, aL: -4, yL: -0.58, grip: 1, fRx: 0.14, fRz: 0.48, fLx: -0.16, fLz: -0.26 }), 'outBackSoft'),
+  K(0.7, A.STANCE, 'inOutSine', 0.5),
 ]);
 A.airSlash = clip(0.36, [
   K(0.05, PD({ lean: -4, yaw: -34, cYaw: -24, rR: 0.3, aR: 94, yR: -0.1, bY: 150, bP: 20, bR: 80, rL: 0.26, aL: -40, yL: -0.3, fRx: 0.12, fRz: 0.14, fRy: 0.3, fLx: -0.12, fLz: -0.08, fLy: 0.18 }), 'outQuad'),
   K(0.12, PD({ lean: 18, yaw: 26, cYaw: 20, rR: 0.54, aR: -30, yR: -0.24, bY: -86, bP: -10, bR: 80, rL: 0.3, aL: -70, yL: -0.3, fRx: 0.12, fRz: 0.18, fRy: 0.26, fLx: -0.12, fLz: -0.1, fLy: 0.18 }), 'snap', 1),
-  K(0.22, PD({ lean: 16, yaw: 34, cYaw: 26, rR: 0.44, aR: -70, yR: -0.28, bY: -130, bP: -12, bR: 80, rL: 0.3, aL: -80, yL: -0.3, fRx: 0.12, fRz: 0.1, fRy: 0.12, fLx: -0.12, fLz: -0.12, fLy: 0.14 }), 'outCubic'),
+  K(0.22, PD({ lean: 16, yaw: 34, cYaw: 26, rR: 0.44, aR: -70, yR: -0.28, bY: -130, bP: -12, bR: 80, rL: 0.3, aL: -80, yL: -0.3, fRx: 0.12, fRz: 0.1, fRy: 0.12, fLx: -0.12, fLz: -0.12, fLy: 0.14 }), 'outBackSoft'),
   K(0.36, A.AIR_DOWN),
 ]);
 // ── the ground string, cuts 3 to 5 (combo pass 1, 2026-09-25) ──────────────
@@ -50,36 +50,36 @@ A.airSlash = clip(0.36, [
 A.thrust = clip(0.5, [
   K(0.07, PD({ hy: -0.14, hz: -0.08, lean: 2, yaw: -40, cYaw: -24, hdP: 4, hdY: 30, rR: 0.2, aR: 70, yR: -0.3, bY: 0, bP: 4, rL: 0.3, aL: -40, yL: -0.3, grip: 0.4, fRx: 0.14, fRz: 0.26, fLx: -0.16, fLz: -0.26, sq: 1.04 }), 'outQuad'),
   K(0.13, PD({ hy: -0.26, hz: 0.4, lean: 30, yaw: 10, cYaw: 12, hdP: 8, hdY: -6, rR: 0.74, aR: 4, yR: -0.1, bY: 0, bP: 0, rL: 0.3, aL: -120, yL: -0.3, grip: 0, fRx: 0.14, fRz: 0.64, fLx: -0.16, fLz: -0.48, sq: 0.94 }), 'snap', 1),
-  K(0.3, PD({ hy: -0.27, hz: 0.38, lean: 28, yaw: 8, cYaw: 10, hdP: 8, rR: 0.7, aR: 6, yR: -0.14, bY: 0, bP: -4, rL: 0.3, aL: -110, yL: -0.32, grip: 0, fRx: 0.14, fRz: 0.62, fLx: -0.16, fLz: -0.46 }), 'outCubic'),
-  K(0.5, A.STANCE),
+  K(0.3, PD({ hy: -0.27, hz: 0.38, lean: 28, yaw: 8, cYaw: 10, hdP: 8, rR: 0.7, aR: 6, yR: -0.14, bY: 0, bP: -4, rL: 0.3, aL: -110, yL: -0.32, grip: 0, fRx: 0.14, fRz: 0.62, fLx: -0.16, fLz: -0.46 }), 'outBackSoft'),
+  K(0.5, A.STANCE, 'inOutSine', 0.5),
 ]);
 // 4 THE WHEEL: wound up, then the arm flung out and the whole body turns once (the turn is the entity's yaw, player.js)
 A.wheel = clip(0.56, [
   K(0.06, PD({ hy: -0.16, lean: 10, yaw: -60, cYaw: -40, hdP: 4, hdY: 40, rR: 0.34, aR: 110, yR: -0.2, bY: 150, bP: 6, bR: 80, rL: 0.26, aL: -20, yL: -0.3, grip: 0, fRx: 0.18, fRz: 0.2, fLx: -0.18, fLz: -0.2, sq: 1.04 }), 'outQuad'),
   K(0.12, PD({ hy: -0.24, lean: 16, yaw: 0, cYaw: 10, hdP: 6, rR: 0.66, aR: 40, yR: -0.16, bY: 64, bP: 2, bR: 80, rL: 0.3, aL: -70, yL: -0.3, grip: 0, fRx: 0.22, fRz: 0.26, fLx: -0.22, fLz: -0.26, sq: 0.95 }), 'snap', 1),
   K(0.3, PD({ hy: -0.24, lean: 16, yaw: 4, cYaw: 12, hdP: 6, rR: 0.66, aR: 40, yR: -0.18, bY: 64, bP: 0, bR: 80, rL: 0.3, aL: -70, yL: -0.3, grip: 0, fRx: 0.22, fRz: 0.26, fLx: -0.22, fLz: -0.26 }), 'linear'),
-  K(0.56, A.STANCE),
+  K(0.56, A.STANCE, 'inOutSine', 0.5),
 ]);
 // 5 THE FALL (finisher): a crouch, a hop with the blade raised back over the head, then down into the ground ahead
 A.fallCut = clip(0.85, [
   K(0.1, PD({ hy: -0.3, lean: -4, hdP: -8, rR: 0.1, aR: 0, yR: 0.42, bY: 180, bP: 50, rL: 0.1, aL: 0, yL: 0.4, grip: 1, fRx: 0.16, fRz: 0.16, fLx: -0.16, fLz: -0.16, sq: 0.9 }), 'outQuad'),
   K(0.2, PD({ hy: -0.02, lean: -12, hdP: -10, rR: 0.08, aR: 0, yR: 0.5, bY: 180, bP: 36, rL: 0.08, aL: 0, yL: 0.48, grip: 1, fRx: 0.14, fRz: 0.18, fRy: 0.2, fLx: -0.14, fLz: -0.12, fLy: 0.3, sq: 1.08 }), 'outQuad'),
   K(0.29, PD({ hy: -0.44, hz: 0.3, lean: 46, hdP: 18, rR: 0.6, aR: 0, yR: -0.6, bY: 0, bP: -56, rL: 0.52, aL: 0, yL: -0.6, grip: 1, fRx: 0.18, fRz: 0.5, fLx: -0.18, fLz: -0.4, sq: 0.86 }), 'snap', 1),
-  K(0.55, PD({ hy: -0.42, hz: 0.28, lean: 42, hdP: 16, rR: 0.58, aR: 0, yR: -0.58, bY: 0, bP: -58, rL: 0.5, aL: 0, yL: -0.58, grip: 1, fRx: 0.18, fRz: 0.5, fLx: -0.18, fLz: -0.4 }), 'outCubic'),
-  K(0.85, A.STANCE),
+  K(0.55, PD({ hy: -0.42, hz: 0.28, lean: 42, hdP: 16, rR: 0.58, aR: 0, yR: -0.58, bY: 0, bP: -58, rL: 0.5, aL: 0, yL: -0.58, grip: 1, fRx: 0.18, fRz: 0.5, fLx: -0.18, fLz: -0.4 }), 'outBackSoft'),
+  K(0.85, A.STANCE, 'inOutSine', 0.5),
 ]);
 // THE RISING CUT (the launcher): low, the blade trailing behind; then up onto the toes, the blade overhead
 A.riseCut = clip(0.55, [
   K(0.06, PD({ hy: -0.34, lean: 26, yaw: 24, cYaw: 16, hdP: 10, rR: 0.34, aR: -30, yR: -0.62, bY: -150, bP: -40, bR: -60, rL: 0.3, aL: -30, yL: -0.6, grip: 0.6, fRx: 0.18, fRz: 0.36, fLx: -0.18, fLz: -0.3, sq: 0.9 }), 'outQuad'),
   K(0.13, PD({ hy: 0.02, lean: -10, yaw: -10, cYaw: -12, hdP: -14, rR: 0.3, aR: 20, yR: 0.55, bY: 10, bP: 80, bR: -60, rL: 0.3, aL: -40, yL: 0.2, grip: 0.5, fRx: 0.16, fRz: 0.2, fRy: 0.12, fLx: -0.16, fLz: -0.2, sq: 1.1 }), 'snap', 1),
-  K(0.32, PD({ hy: -0.02, lean: -8, yaw: -10, cYaw: -12, hdP: -12, rR: 0.3, aR: 20, yR: 0.5, bY: 10, bP: 82, bR: -60, rL: 0.3, aL: -40, yL: 0.18, grip: 0.5, fRx: 0.16, fRz: 0.2, fLx: -0.16, fLz: -0.2 }), 'outCubic'),
-  K(0.55, A.STANCE),
+  K(0.32, PD({ hy: -0.02, lean: -8, yaw: -10, cYaw: -12, hdP: -12, rR: 0.3, aR: 20, yR: 0.5, bY: 10, bP: 82, bR: -60, rL: 0.3, aL: -40, yL: 0.18, grip: 0.5, fRx: 0.16, fRz: 0.2, fLx: -0.16, fLz: -0.2 }), 'outBackSoft'),
+  K(0.55, A.STANCE, 'inOutSine', 0.5),
 ]);
 // the second air cut: a rising backhand, so the air string alternates like the ground one
 A.airSlash2 = clip(0.36, [
   K(0.05, PD({ lean: 4, yaw: 30, cYaw: 24, rR: 0.34, aR: -60, yR: -0.3, bY: -140, bP: -20, bR: -60, rL: 0.3, aL: -70, yL: -0.3, fRx: 0.12, fRz: 0.14, fRy: 0.3, fLx: -0.12, fLz: -0.08, fLy: 0.18 }), 'outQuad'),
   K(0.12, PD({ lean: 14, yaw: -30, cYaw: -22, rR: 0.5, aR: 60, yR: 0.2, bY: 70, bP: 50, bR: -60, rL: 0.3, aL: -40, yL: -0.3, fRx: 0.12, fRz: 0.18, fRy: 0.26, fLx: -0.12, fLz: -0.1, fLy: 0.18 }), 'snap', 1),
-  K(0.22, PD({ lean: 12, yaw: -34, cYaw: -26, rR: 0.46, aR: 70, yR: 0.3, bY: 100, bP: 60, bR: -60, rL: 0.3, aL: -40, yL: -0.3, fRx: 0.12, fRz: 0.14, fRy: 0.2, fLx: -0.12, fLz: -0.1, fLy: 0.16 }), 'outCubic'),
+  K(0.22, PD({ lean: 12, yaw: -34, cYaw: -26, rR: 0.46, aR: 70, yR: 0.3, bY: 100, bP: 60, bR: -60, rL: 0.3, aL: -40, yL: -0.3, fRx: 0.12, fRz: 0.14, fRy: 0.2, fLx: -0.12, fLz: -0.1, fLy: 0.16 }), 'outBackSoft'),
   K(0.36, A.AIR_DOWN),
 ]);
 A.plunge = clip(0.3, [
@@ -90,13 +90,13 @@ A.plunge = clip(0.3, [
 A.plungeLand = clip(0.5, [
   K(0.04, PD({ hy: -0.46, lean: 36, hdP: 16, rR: 0.36, aR: 0, yR: -0.78, bY: 0, bP: -86, rL: 0.36, aL: 0, yL: -0.78, grip: 1, fRx: 0.18, fRz: 0.28, fLx: -0.18, fLz: -0.24, sq: 0.84 }), 'outQuad'),
   K(0.22, PD({ hy: -0.4, lean: 32, hdP: 20, rR: 0.36, aR: 0, yR: -0.74, bY: 0, bP: -84, rL: 0.36, aL: 0, yL: -0.74, grip: 1, fRx: 0.18, fRz: 0.28, fLx: -0.18, fLz: -0.24 }), 'outCubic'),
-  K(0.5, A.STANCE),
+  K(0.5, A.STANCE, 'inOutSine', 0.5),
 ]);
 A.iaiRelease = clip(0.9, [
   K(0.05, PD({ hy: -0.22, hz: 0.2, lean: 30, yaw: 26, cYaw: 12, hdP: 10, rR: 0.6, aR: 60, yR: -0.3, bY: 86, bP: -2, bR: 80, rL: 0.2, aL: -60, yL: -0.5, fRx: 0.16, fRz: 0.4, fLx: -0.2, fLz: -0.32 }), 'snap', 1),
-  K(0.15, A.ZANSHIN, 'outCubic'),
+  K(0.15, A.ZANSHIN, 'outBackSoft'),
   K(0.52, P({ hy: A.ZANSHIN.hy + 0.01 }, A.ZANSHIN), 'linear'),
-  K(0.9, A.STANCE),
+  K(0.9, A.STANCE, 'inOutSine', 0.5),
 ]);
 
 // Parries: the first key lands in ~35ms — the answer must look instantaneous.

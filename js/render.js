@@ -323,24 +323,26 @@ const R = {
     this.flashLight.intensity = fi * 10; this.flashLight.position.copy(LightRig.flashPos); this.flashLight.color.copy(LightRig.flashColor);
     for (const m of inkMats) m.uniforms.uFlashI.value = fi * 1.4;
     // speed lines / shock / chroma / split
-    P.uSpeed.value = FX.speedLines;
+    const mfx = Settings.get('motionFx'), flz = Settings.get('flashes');
+    P.uSpeed.value = FX.speedLines * mfx;
     if (FX.speedLines > 0) { const uv = this.toUV(FX.speedCenter[0], FX.speedCenter[1], FX.speedCenter[2]); P.uSpeedC.value.set(uv[0], uv[1]); }
-    P.uShock.value = FX.shock ? FX.shock.a : 0;
+    P.uShock.value = FX.shock ? FX.shock.a * mfx : 0;
     if (FX.shock) { const uv = this.toUV(FX.shock.x, FX.shock.y, FX.shock.z); P.uShockC.value.set(uv[0], uv[1]); P.uShockR.value = FX.shock.r; }
     P.uChroma.value = FX.chroma * Settings.get('motionFx');
     P.uBlur.value = FX.blur;
     if (FX.blur > 0) { const uv = this.toUV(FX.blurCenter[0], FX.blurCenter[1], FX.blurCenter[2]); P.uBlurC.value.set(uv[0], uv[1]); }
     if (FX.split) {
       const s = FX.split, u = s.t / s.dur;
-      P.uSplit.value = u < 0.12 ? Ease.outExpo(u / 0.12) : 1 - Ease.inOutCubic((u - 0.12) / 0.88);
+      P.uSplit.value = (u < 0.12 ? Ease.outExpo(u / 0.12) : 1 - Ease.inOutCubic((u - 0.12) / 0.88)) * mfx;
       P.uSplitAng.value = s.ang; P.uSplitN.value = s.count;
       const uv = this.toUV(s.x, s.y, s.z); P.uSplitC.value.set(uv[0], uv[1]);
     } else P.uSplit.value = 0;
     P.uGather.value = Game.gatherK || 0;
     P.uGrey.value = Math.max(Player.dodgeRewardT > 0 ? 0.85 * clamp01(Player.dodgeRewardT / 0.3) : 0, FX.gForce * 0.3 * Settings.get('motionFx')); // the G greys the edges
     P.uVig.value = 0.55 + FX.gForce * 0.9 * Settings.get('motionFx'); // and closes the view in: tunnel vision on a hard climb
-    P.uRed.value = Math.max(FX.redFlash, Player.hp < 30 && Game.state === 'play' ? 0.4 + Math.sin(Time.real * 6) * 0.12 : 0);
+    P.uRed.value = Math.max(FX.redFlash * Math.max(0.35, flz), Player.hp < 30 && Game.state === 'play' ? (0.4 + Math.sin(Time.real * 6) * 0.12) * flz : 0);
     P.uFlash.value = Math.min(1, FX.flash); P.uFlashCol.value.set(FX.flashColor);
+    if (this.bloom) { const dk = 1 - FX.lit; this.bloom.strength = Math.min(1.25, (this.bloomBase ?? (this.bloomBase = this.bloom.strength)) + dk * 0.55); this.bloom.threshold = (this.bloomThr ?? (this.bloomThr = this.bloom.threshold)) - dk * 0.2; } // the blackout makes the light that's left bloom
     this.composer.render();
   },
 };
@@ -351,10 +353,14 @@ const Cam = {
   pos: new V3(0, 3, 8), look: new V3(), lookTarget: new V3(),
   trauma: 0, punch: 0, punchV: 0, kick: new V3(), kickV: new V3(), roll: 0, rollV: 0,
   fovBase: 58, idleT: 0, cine: null, rushDrop: 0, rollBias: 0, slideDrop: 0, fovX: 0, lift: 0,
-  addTrauma(t) { this.trauma = Math.min(1.2, this.trauma + t); },
+  addTrauma(t) { this.trauma = Math.min(1, this.trauma + t); },
+  // an angular kick: the view snaps along a blow and springs back (~150 ms). It moves only the look point and
+  // never touches yaw, so it's a shake, not a turn.
+  aimKick: { x: 0, y: 0, vx: 0, vy: 0 },
+  snapKick(sx, sy, a) { const k = a * Settings.get('shake') * 30, L = Math.hypot(sx, sy) || 1; this.aimKick.vx += sx / L * k; this.aimKick.vy += sy / L * k; },
   punchZoom(a) { this.punchV += a * 30; },
   kickDir(dx, dy, dz, s) { this.kickV.x += dx * s; this.kickV.y += dy * s; this.kickV.z += dz * s; },
-  tilt(r) { this.rollV += r; },
+  tilt(r) { this.rollV += r * Settings.get('shake'); },
   forward(out = new V3()) { return out.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)); },
   right(out = new V3()) { return out.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw)); },
   snapBehind(yaw) { this.yaw = yaw; },
@@ -387,6 +393,7 @@ const Cam = {
     // springs
     this.punchV += (-300 * this.punch - 22 * this.punchV) * dt; this.punch += this.punchV * dt;
     this.kickV.addScaledVector(this.kick, -240 * dt).multiplyScalar(Math.exp(-16 * dt)); this.kick.addScaledVector(this.kickV, dt);
+    { const k = this.aimKick; k.vx += (-420 * k.x - 26 * k.vx) * dt; k.vy += (-420 * k.y - 26 * k.vy) * dt; k.x += k.vx * dt; k.y += k.vy * dt; }
     // a roll the camera leans into and holds: away from a wall you run on (Titanfall), into a slide's steer, with a swing
     let rb = 0;
     if (P.state === 'wallrun' && P.wallN) { const r = this.right(_v2); rb = 0.13 * Math.sign(P.wallN[0] * r.x + P.wallN[1] * r.z); }
@@ -428,15 +435,19 @@ const Cam = {
       if (this.pos.y < gy + 0.5) this.pos.y = gy + 0.5;
       if (this.blendT > 0) { this.blendT = Math.max(0, this.blendT - dt); this.pos.lerpVectors(this.blendPos, this.pos, Ease.inOutSine(1 - this.blendT / 0.7)); }
     }
-    const s = this.trauma * this.trauma * shakeK, t = Time.real * 34;
-    cam.position.copy(this.pos).add(this.kick);
-    cam.position.x += Noise.n1(t) * 0.35 * s; cam.position.y += Noise.n1(t + 50) * 0.3 * s; cam.position.z += Noise.n1(t + 90) * 0.35 * s;
-    _v3.copy(this.look).add(this.kick);
-    if (!cine) _v3.addScaledVector(this.right(_v2), this.shoulder * (this.blendT > 0 ? 1 - this.blendT / 0.7 : 1));
+    // the shake is rotational (a struck lens, not a wobbling rig): little position noise, most of it in the look
+    // point and the roll; light cuts stay crisp and big blows rattle (trauma^2 * (0.6 + 0.4 trauma))
+    const s = this.trauma * this.trauma * (0.6 + 0.4 * this.trauma) * shakeK, t = Time.real * 34;
+    cam.position.copy(this.pos).addScaledVector(this.kick, shakeK);
+    cam.position.x += Noise.n1(t) * 0.07 * s; cam.position.y += Noise.n1(t + 50) * 0.06 * s; cam.position.z += Noise.n1(t + 90) * 0.07 * s;
+    _v3.copy(this.look).addScaledVector(this.kick, shakeK);
+    const rr = this.right(_v2);
+    if (!cine) _v3.addScaledVector(rr, this.shoulder * (this.blendT > 0 ? 1 - this.blendT / 0.7 : 1));
+    _v3.addScaledVector(rr, (Noise.n1(t + 300) * 0.028 * s + this.aimKick.x) * this.dist); _v3.y += (Noise.n1(t + 400) * 0.022 * s + this.aimKick.y) * this.dist;
     cam.lookAt(_v3);
-    cam.rotateZ(this.roll + Noise.n1(t + 200) * 0.04 * s);
+    cam.rotateZ(this.roll + Noise.n1(t + 200) * 0.055 * s);
     this.airFov = damp(this.airFov || 0, (P.airK || 0) * 16, 4, dt); // big air: wide
-    const fov = (this.fovBase + this.fovSpeed + this.fovX + this.airFov - (this.aimK || 0) * 7) * (1 - this.punch) + (cine ? cine.fovAdd || 0 : 0); // aiming: a touch of zoom
+    const fov = (this.fovBase + this.fovSpeed + this.fovX + this.airFov - (this.aimK || 0) * 7) * (1 - this.punch * Math.max(0.25, Settings.get('motionFx'))) + (cine ? cine.fovAdd || 0 : 0); // aiming: a touch of zoom
     World.fadeOccluders(cam.position, this.look, dt);
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
   },

@@ -884,18 +884,30 @@ const Sound = (() => {
     noise({ t, a: 0.012, d: 0.1 + power * 0.05, gain: 0.55 + power * 0.15, dest: d, filter: 'bandpass', f: 2800, f2: 500, q: 1.6 });
     tone({ type: 'sine', f: 900, f2: 300, t, a: 0.005, d: 0.08, gain: 0.05, dest: d });
   }
-  function slashHit({ pan = 0, power = 1 }) {
+  const CUT_VOICE = [1, 1.12, 0.9, 1.06, 0.8]; let crackRR = 0;
+  function slashHit({ pan = 0, power = 1, stop = 0, cut = 0, chain = 0, punish = false, seq = 0 }) {
     if (!ok()) return;
-    const t = now(); const d = out('sfx', pan);
-    crack({ t, gain: 0.9, dest: d, f: 2500, d: 0.02 });
-    noise({ t, d: 0.09, gain: 0.85, dest: d, filter: 'lowpass', f: 2200, f2: 400 });
-    noise({ t, d: 0.07, gain: 0.35 * power, dest: d, filter: 'bandpass', f: 900, q: 3, shaper: hardCurve });
-    sub({ t, f: 120, f2: 36, d: 0.16 + power * 0.08, gain: 0.8, dest: d });
-    tone({ type: 'sawtooth', f: 180, f2: 60, t, a: 0.001, d: 0.06, gain: 0.12 * power, dest: d });
+    const t0 = now() + seq * 0.014, g = (seq ? 0.5 : 1) * Math.pow(10, rand(-1.5, 1.5) / 20), d = out('sfx', pan);
+    const semi = Math.min(5, Math.floor(chain / 2)), pitch = CUT_VOICE[cut % 5] * Math.pow(2, (semi + rand(-0.4, 0.4)) / 12); // a voice per cut, rising with the chain
+    const cf = [2200, 2600, 3000][crackRR++ % 3] * pitch;
+    crack({ t: t0, gain: 0.9 * g, dest: d, f: cf, d: 0.02 }); // contact: the crack...
+    for (let i = 0, tt = t0; i < 14; i++, tt += rand(0.003, 0.006)) noise({ t: tt, a: 0.0005, d: 0.0008, gain: 0.16 * g * (1 - i / 16), dest: d, filter: 'bandpass', f: 6000 - i * 280, q: 2 }); // ...and the tear through the body
+    if (punish) { crack({ t: t0, gain: 0.4, dest: d, f: 3400, d: 0.006 }); sub({ t: t0, f: 140, f2: 60, d: 0.1, gain: 0.5, dest: d }); }
+    const t = t0 + stop * 0.8; // the weight lands as time resumes, not into the frozen frame
+    noise({ t, d: 0.09, gain: 0.85 * g, dest: d, filter: 'lowpass', f: 2200 * pitch, f2: 400 });
+    noise({ t, d: 0.07, gain: 0.35 * power * g, dest: d, filter: 'bandpass', f: 900, q: 3, shaper: hardCurve });
+    sub({ t, f: 120, f2: 36, d: 0.16 + power * 0.08, gain: 0.8 * g, dest: d });
+    tone({ type: 'sawtooth', f: 180 * pitch, f2: 60, t, a: 0.001, d: 0.06, gain: 0.12 * power * g, dest: d });
     if (power > 1.5) {
       noise({ buf: brown, t, d: 0.5, gain: 0.7, dest: d, filter: 'lowpass', f: 300, verbAmt: 0.3 });
       ring({ f: 820, t, gain: 0.12, d: 0.6, dest: d, verbAmt: 0.5 });
     }
+  }
+  function postureBreak({ pan = 0 } = {}) { // the guard gives: a bright tink, cracked ceramic, a thump (under the parry ring)
+    if (!ok()) return; const t = now() + 0.02, d = out('sfx', pan);
+    ring({ f: 2400, t, gain: 0.08, d: 0.3, dest: d, verbAmt: 0.4, partials: [1, 2.76, 5.4] });
+    for (let i = 0; i < 5; i++) noise({ t: t + i * 0.008, a: 0.0005, d: 0.006, gain: 0.14, dest: d, filter: 'bandpass', f: 3500, q: 6 });
+    sub({ t, f: 70, f2: 40, d: 0.2, gain: 0.45, dest: d });
   }
   function chargeTick(level) {
     if (!ok()) return;
@@ -1477,7 +1489,7 @@ const Sound = (() => {
     thunderWarn, thunder, explosion, whistle, debrisBreak, rumble, beamCharge, beamFire, fireball,
     step, jump, land, dash, flip, wallKick, dodgeRead, flowEnd,
     wind, rushLaunch, rushBurn, rushLost, rushHum, rushBreak, jumpTier, jumpLaunch, dashTear, slideStart, slideScrape, diveSwell, slam, jet, chirp, flange, explode, diveDrone,
-    parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, dragonCrash, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, pierceTell, boltAction, enemyBlock, deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, kneeLand, lift, sonicBoom, cloudPass, apex, grappleMiss, grappleStow, grappleDry, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
+    parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, dragonCrash, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, pierceTell, boltAction, enemyBlock, deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, kneeLand, postureBreak, lift, sonicBoom, cloudPass, apex, grappleMiss, grappleStow, grappleDry, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
     starChord, starHum, kaguraSun, kaguraSlash, kaguraBed, dragon, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
     gatherStart, gatherTick, gatherStop, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
   };

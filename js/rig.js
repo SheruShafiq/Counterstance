@@ -74,6 +74,9 @@ class Animator {
   }
 }
 function clip(dur, keys, loop = false) { return { dur, loop, keys }; }
+// The moment a clip's blade lands: its first 'snap' key (cached). A hit-stop holds THIS frame, the blade
+// already through the body, not the frame before it with the blade still cocked (presentation pass, CI-01).
+function strikeT(c) { if (!c) return null; if (c._strikeT === undefined) { const k = c.keys.find((q) => q.e === 'snap'); c._strikeT = k ? k.t : null; } return c._strikeT; }
 const K = (t, p, e = 'inOutSine', chain = 0) => ({ t, p, e, chain });
 
 // ─── Builds (meters) ─────────────────────────────────────────────────────────

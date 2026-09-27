@@ -112,6 +112,7 @@ class Enemy {
   }
   get pan() { return panOf(this.x, this.z); }
   freezeFor(t) { this.frozenT = Math.max(this.frozenT, t); }
+  shake(t, a, air = false) { if (!(t > 0)) return; this.shakeT = this.shakeMax = t; this.shakeA = a * (this.state === 'guard' ? 0.5 : 1); this.shakeAir = air; }
   distTo(P) { return Math.hypot(P.x - this.x, P.z - this.z); }
 
   update(dt) {
@@ -434,8 +435,10 @@ class Enemy {
     this.state = 'broken'; this.stateT = 0; this.posture = this.postureMax;
     this.vx = -Math.sin(this.yaw) * 5; this.vz = -Math.cos(this.yaw) * 5;
     this.anim.play(E_CLIPS.BROKEN, 1);
-    Sound.stagger({ pan: this.pan });
+    Sound.stagger({ pan: this.pan }); Sound.postureBreak({ pan: this.pan });
     FX.ring(this.x, this.y + 1.1 * this.scale, this.z, 0.2, 1.8, { color: this.cfg.rim, life: 0.4, thick: 0.06 });
+    FX.impactLines(this.x, this.y + 1.1 * this.scale, this.z, { n: 14, len: [0.6, 1.6], flat: true, life: 0.2, r0: 0.4, color: COL.gold });
+    for (let i = 0; i < 10; i++) FX.shard(this.x, this.y + 1.2 * this.scale, this.z, rand(-3, 3), rand(1, 4), rand(-3, 3), { size: rand(0.03, 0.07), color: COL.gold, life: 0.6 }); // the guard shatters
     FX.text(this.x, this.y + 2.4 * this.scale, this.z, 'OPEN', { size: 20, color: COL.gold, life: 1.1 });
   }
   takeHit(h) {
@@ -685,6 +688,11 @@ class Enemy {
     if (this.cfg.fly && this.state === 'spawn') { f.setVisible(this.fadeT > 0.1 && Math.random() < this.fadeT); }
     else f.setVisible(true);
     f.update(this.J, this);
+    { const now = Time.real, dtr = now - (this.shakeLast ?? now); this.shakeLast = now; // the hit's tremble: side to side (up and down in the air), on real time, decaying over the hold
+      if (this.shakeT > 0 && this.alive) {
+        this.shakeT -= dtr; const k = Math.max(0, this.shakeT / this.shakeMax), off = ((Math.floor(now * 60) & 1) ? 1 : -1) * this.shakeA * k * Settings.get('shake');
+        if (this.shakeAir) f.group.position.y += off; else { const r = Cam.right(_v1); f.group.position.x += r.x * off; f.group.position.z += r.z * off; }
+      } }
     if (this.ribbon) this.ribbon.update(this.rope.pts);
     f.setRim(this.hitFlash > 0 ? '#ffffff' : this.state === 'broken' ? COL.gold : this.elite ? '#ffcf5a' : this.cfg.rim, 1 + this.hitFlash + (this.elite ? 0.6 : 0));
     f.setHit(this.hitFlash * 0.6);

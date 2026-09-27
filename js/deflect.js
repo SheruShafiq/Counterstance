@@ -26,10 +26,11 @@ const Deflect = {
     const P = Player, x = s.x, y = s.y, z = s.z, tier = Combat.tier, accent = tierColor(tier), pan = panOf(x, z);
     let ix = x - s.fx, iy = y - s.fy, iz = z - s.fz; const il = Math.hypot(ix, iy, iz) || 1; ix /= il; iy /= il; iz /= il; // the blow's direction
     const back = [-ix, -iy * 0.3 + 0.25, -iz];
-    const kick = (k) => Cam.kickDir(ix, iy * 0.4, iz, k); // the camera moves with the force, not at random
+    const kick = (k) => { Cam.kickDir(ix, iy * 0.4, iz, k); const r = Cam.right(_v1); Cam.snapKick(ix * r.x + iz * r.z, iy * 0.5, 0.008 + k * 0.008); }; // the camera moves with the force, not at random, and the view snaps with it
+    const _freeze = Time.freeze.bind(Time), freeze = (t) => _freeze(Math.min(t, PARRY_FREEZE_CAP)); // one short stop for every parry: never a hitch in the rhythm
     switch (cls) {
       case 'light': {
-        Time.freeze(PARRY_FREEZE); FX.blackout(0.5); FX.keyLight(x, y, z, 1.1, '#fff2dc');
+        freeze(PARRY_FREEZE); FX.blackout(0.5); FX.keyLight(x, y, z, 1.1, '#fff2dc');
         FX.clash(x, y, z, 1, accent);
         FX.weld(x, y, z, 75, { dir: back, spread: 1.15, speed: [3, 10] });
         FX.shockwave(x, y, z, 0.6, 1.6); FX.chroma = Math.max(FX.chroma, 0.45);
@@ -38,7 +39,7 @@ const Deflect = {
         break;
       }
       case 'medium': { // a bind: the blades meet and the enemy's is knocked aside
-        Time.freeze(0.06); FX.blackout(0.58); FX.keyLight(x, y, z, 1.35, '#fff2dc');
+        freeze(0.06); FX.blackout(0.58); FX.keyLight(x, y, z, 1.35, '#fff2dc');
         FX.clash(x, y, z, 1.15, accent);
         FX.weld(x, y, z, 105, { dir: back, spread: 1.2, speed: [3, 11] });
         FX.impactLines(x, y, z, { n: 7, len: [0.4, 1.1], dir: [-ix, -iy, -iz], spread: 1.1, life: 0.1, r0: 0.15 });
@@ -49,7 +50,7 @@ const Deflect = {
         break;
       }
       case 'heavy': { // silence, a colour frame, then the whole weight of it
-        Time.freeze(PARRY_FREEZE_HEAVY); FX.blackout(0.75); FX.keyLight(x, y, z, 1.8, '#fff2dc');
+        freeze(PARRY_FREEZE_HEAVY); FX.blackout(0.85); FX.keyLight(x, y, z, 2.1, '#fff2dc'); Cam.punchZoom(0.05);
         FX.impactFrame(x, y, z, { dur: 0.1, mode: 'color', color: tier > 0 ? accent : '#ff2440' });
         FX.clash(x, y, z, 1.5, accent);
         FX.weld(x, y, z, 150, { dir: back, spread: 1.2, speed: [3, 13] });
@@ -63,7 +64,7 @@ const Deflect = {
         break;
       }
       case 'bullet': { // a flick of the wrist; the bullet goes somewhere else entirely
-        Time.freeze(0.02); FX.blackout(0.26); FX.keyLight(x, y, z, 0.8, '#fff2dc');
+        freeze(0.02); FX.blackout(0.26); FX.keyLight(x, y, z, 0.8, '#fff2dc');
         FX.clash(x, y, z, 0.6, accent);
         const p = s.proj, v = p && Math.hypot(p.vx, p.vy, p.vz) > 1 ? norm3(p.vx, p.vy, p.vz) : [-ix, -iy, -iz]; // already sent back by now
         FX.weld(x, y, z, 26, { dir: v, spread: 0.5, speed: [4, 11] });
@@ -73,7 +74,7 @@ const Deflect = {
         break;
       }
       case 'shell': { // cut it in two and let it burst behind the blade
-        Time.freeze(0.07); FX.blackout(0.5); FX.keyLight(x, y, z, 1.4, '#ffd9a8');
+        freeze(0.07); FX.blackout(0.5); FX.keyLight(x, y, z, 1.4, '#ffd9a8');
         const r = Cam.right(_v3), a = [r.x * 0.9, 0.6, r.z * 0.9];
         FX.slashLine(x - a[0], y - a[1], z - a[2], x + a[0], y + a[1], z + a[2], { color: '#ffffff', width: 0.06, life: 0.18 });
         FX.burst(x, y, z, 24, { speed: [3, 10], colors: ['#ffe28a', '#ff7a2a', '#ffffff'], life: [0.15, 0.5] });
@@ -86,13 +87,13 @@ const Deflect = {
       case 'beam': { // the beam splits on the edge and the hero is pushed back through it
         const first = !(P.beamHold > 0);
         P.beamHold = 0.22; P.beamAt = [x, y, z]; P.beamDir = [ix, iy, iz];
-        if (first) { Time.freeze(0.05); FX.blackout(0.45); FX.clash(x, y, z, 1.1, accent); kick(1); Cam.addTrauma(0.2); Sound.parry({ pan, weight: 'light', tier }); }
+        if (first) { freeze(0.05); FX.blackout(0.45); FX.clash(x, y, z, 1.1, accent); kick(1); Cam.addTrauma(0.2); Sound.parry({ pan, weight: 'light', tier }); }
         else { FX.blackout(0.3); Sound.beamTick({ pan }); } // it stays dark while you hold it
         FX.weld(x, y, z, 14, { dir: [-ix, 0.3, -iz], spread: 1.4, speed: [3, 9] });
         break;
       }
       case 'bolt': { // lightning caught on the blade: it crawls down the body and grounds out
-        Time.freeze(0.09); FX.blackout(0.8); FX.keyLight(x, y, z, 2, '#cfefff');
+        freeze(0.09); FX.blackout(0.8); FX.keyLight(x, y, z, 2, '#cfefff');
         FX.impactFrame(x, y, z, { dur: 0.09, mode: 'color', color: '#bfe9ff' });
         const J = P.J;
         P.bolt(s.fx, s.fy, s.fz, J.tip.x, J.tip.y, J.tip.z, { color: '#ffffff', width: 0.07, life: 0.22, jag: 0.8, n: 7 });
@@ -107,7 +108,7 @@ const Deflect = {
         break;
       }
       case 'wave': { // the ground itself came at you: cleave it and it splits around you
-        Time.freeze(0.07); FX.blackout(0.55); FX.clash(x, y, z, 1.1, accent);
+        freeze(0.07); FX.blackout(0.55); FX.clash(x, y, z, 1.1, accent);
         P.groundCracks(x - ix * 0.5, P.y, z - iz * 0.5, 5, 2.4, { color: COL.gold, width: 0.045 });
         for (let i = 0; i < 10; i++) FX.shard(x, P.y + 0.1, z, rand(-4, 4), rand(3, 7), rand(-4, 4), { size: rand(0.06, 0.13), color: '#3a3042', life: 0.9 });
         kick(1.4); Cam.addTrauma(0.28);

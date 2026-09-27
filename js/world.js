@@ -278,15 +278,16 @@ const World = {
     const end = new Float32Array(N * 2); for (let i = 0; i < N; i++) { end[i * 2] = 0; end[i * 2 + 1] = 1; }
     const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); rg.setAttribute('aEnd', new THREE.BufferAttribute(end, 1));
     this.rainMat = Lit.shader(new THREE.ShaderMaterial({
-      uniforms: { uTime: { value: 0 }, uCam: { value: new V3() }, uWind: { value: 0 }, uAmt: { value: 0.5 } },
-      vertexShader: `attribute float aEnd; uniform float uTime; uniform vec3 uCam; uniform float uWind, uAmt; varying float vA;
+      uniforms: { uTime: { value: 0 }, uCam: { value: new V3() }, uWind: { value: 0 }, uAmt: { value: 0.5 }, uFlashPos: { value: new V3() }, uFlashI: { value: 0 }, uFlashCol: { value: new THREE.Color('#fff2dc') } },
+      vertexShader: `attribute float aEnd; uniform float uTime; uniform vec3 uCam; uniform float uWind, uAmt; uniform vec3 uFlashPos; uniform float uFlashI; varying float vA; varying float vL;
         void main(){ vec3 p = position; float sp = 22.0 + fract(p.x * 13.1) * 8.0;
           p.y = mod(p.y - uTime * sp, 30.0) - 12.0; p.x += uWind * (p.y + 12.0) * 0.05;
           p.x = mod(p.x - uCam.x + 30.0, 60.0) - 30.0 + uCam.x; p.z = mod(p.z - uCam.z + 30.0, 60.0) - 30.0 + uCam.z; p.y += uCam.y;
           p += aEnd * vec3(uWind * 0.03, 0.55, 0.0);
           vA = step(fract(position.z * 7.31), uAmt) * (0.25 + aEnd * 0.35);
+          float fd = distance(p, uFlashPos); vL = uFlashI / (1.0 + fd * fd * 0.06); // the parry's light catches the rain round it
           gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
-      fragmentShader: `uniform float uLit; varying float vA; void main(){ if (vA <= 0.0) discard; gl_FragColor = vec4(0.72, 0.74, 0.9, vA * uLit); }`,
+      fragmentShader: `uniform float uLit; uniform vec3 uFlashCol; varying float vA; varying float vL; void main(){ if (vA <= 0.0) discard; float l = clamp(vL, 0.0, 1.0); gl_FragColor = vec4(mix(vec3(0.72, 0.74, 0.9) * max(uLit, 0.2), uFlashCol * 1.6, l), vA * min(1.0, uLit + 1.8 * l)); }`,
       transparent: true, depthWrite: false,
     }));
     this.rain = new THREE.LineSegments(rg, this.rainMat); this.rain.frustumCulled = false; R.fxGroup.add(this.rain);
@@ -453,6 +454,7 @@ const World = {
     this.flameMat.uniforms.uTime.value = this.time;
     for (const k in this.cityMats) this.cityMats[k].uniforms.uTime.value = this.time;
     this.rainMat.uniforms.uTime.value = this.time; this.rainMat.uniforms.uCam.value.copy(cam); this.rainMat.uniforms.uWind.value = this.wind; this.rainMat.uniforms.uAmt.value = 0.35 + this.storm * 0.65;
+    { const u = this.rainMat.uniforms; u.uFlashPos.value.copy(LightRig.flashPos); u.uFlashI.value = LightRig.flashI * 0.9; u.uFlashCol.value.copy(LightRig.flashColor); } // a blackout leaves the rain lit only where the contact is
     for (const L of this.fireLights) L.intensity = 800 + Math.sin(this.time * 7 + L.position.x) * 150 + Math.random() * 120;
     for (const l of this.lanterns) l.rotation.z = Math.sin(this.time * 1.7 + l.position.x) * 0.15 + this.wind * 0.02;
     this.tear.material.opacity = FX.skyTear; this.tear.position.copy(cam);

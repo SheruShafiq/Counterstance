@@ -422,14 +422,24 @@ const Player = {
   },
   onHitEnemy(e, power, def = {}, at = null) {
     const big = power > 1.5, d = this.cutDir();
-    Time.freeze(def.stop ?? (big ? 0.085 : 0.05));
+    // the held frame shows the blade through them (its strike key), not still cocked back
+    const an = this.anim, sT = strikeT(an.clip);
+    if (this.state === 'attack' && sT !== null && an.clipT < sT && sT - an.clipT < 0.1) an.clipT = sT + 0.008;
+    const stop = def.stop ?? (big ? 0.085 : 0.05), hs = Settings.get('hitstop');
+    // caught mid-wind-up: a punish (it reads as the interrupt it is)
+    const punish = e.state === 'attack' && e.atk && e.atk.def && e.atk.def.hits && e.atk.t < e.atk.def.hits[0].t;
+    Time.freeze(stop);
+    e.freezeFor((stop + (big || !e.alive ? 0.05 : 0.03) + (punish ? 0.04 : 0)) * hs); // the victim holds longer than the blade: the cut carries on through a body that's still stopped
+    e.shake(stop * hs + 0.02, (0.03 + 0.025 * power) * (Cam.dist / 4.2), !e.onGround); // and trembles with the force going through it
     Cam.addTrauma(0.08 + power * 0.1); Cam.kickDir(d[0], d[1] * 0.6, d[2], 0.35 + power * 0.35);
-    const r = Cam.right(_v1); Cam.tilt(-Math.sign(d[0] * r.x + d[2] * r.z) * 0.012 * power); // the frame leans with the cut
+    const r = Cam.right(_v1), lat = d[0] * r.x + d[2] * r.z; Cam.tilt(-Math.sign(lat) * 0.012 * power); // the frame leans with the cut
+    Cam.snapKick(lat, d[1], 0.012 * power); // and the view snaps along it, then settles
+    this.ribbonKick(d, 0.06 * Math.min(1.6, power)); // the scarf and hair whip with the cut
     const hx = e.x, hy = e.y + 1.1 * e.scale, hz = e.z, L = 0.9 + power * 0.2;
     FX.slashLine(hx - d[0] * L, hy - d[1] * L, hz - d[2] * L, hx + d[0] * L, hy + d[1] * L, hz + d[2] * L, { color: '#fff', width: 0.05 + power * 0.02, life: 0.18 });
     FX.slashLine(hx - d[0] * L * 0.8, hy - d[1] * L * 0.8 - 0.04, hz - d[2] * L * 0.8, hx + d[0] * L * 0.8, hy + d[1] * L * 0.8 - 0.04, hz + d[2] * L * 0.8, { color: COL.red, width: 0.02, life: 0.22 });
     FX.burst(hx, hy, hz, big ? 22 : 12, { dir: d, spread: 0.7, speed: [4, 12], colors: ['#fff', COL.gold], life: [0.08, 0.25] });
-    FX.star(hx, hy, hz, big ? 1.1 : 0.7, { color: '#fff', life: 0.12, rot: Math.atan2(d[1], Math.hypot(d[0], d[2])) });
+    FX.star(hx, hy, hz, big ? 1.1 : 0.7, { color: punish ? '#ff4058' : '#fff', life: 0.12, rot: Math.atan2(d[1], Math.hypot(d[0], d[2])) });
     this.squash(big ? 0.9 : 0.95);
     if (def.launch >= 15) { // a launch: a column of dust and air off the ground under them
       FX.ring(e.x, e.y + 0.05, e.z, 0.3, 2.4, { color: '#e8e0d8', life: 0.3, thick: 0.06, ground: true });
@@ -440,7 +450,16 @@ const Player = {
     if (def.finisher && at && !at.inked) { at.inked = true; FX.impactFrame(hx, hy, hz, { dur: 0.1, mode: 'parry', color: COL.gold }); FX.zoomBlur(hx, hy, hz, 0.5); } // the finisher is the weighty one
     this.chainHits = (this.chainHits || 0) + 1;
     if (this.chainHits >= 4) FX.text(hx, hy + 1.2, hz, `${this.chainHits}`, { size: 14 + Math.min(12, this.chainHits), color: this.chainHits >= 8 ? COL.gold : '#e8e0d8', life: 0.45, pop: 1.3 });
-    Sound.slashHit({ pan: panOf(e.x, e.z), power });
+    this.hitsThisTick = this.hitTick === this.time ? (this.hitsThisTick || 0) + 1 : 0; this.hitTick = this.time; // the wheel: several in one tick ratatat instead of piling up
+    Sound.slashHit({ pan: panOf(e.x, e.z), power, stop: stop * hs, cut: def.cut || 0, chain: this.chainHits, punish, seq: this.hitsThisTick });
+  },
+  // The motion ribbons react to force: a hit flicks them along the cut, a parry blows them back, a kill throws them.
+  ribbonKick(d, k) {
+    k = Math.min(0.15, k) * Settings.get('motionFx');
+    for (const rope of [this.scarf, this.hair, this.tails[0], this.tails[1]]) {
+      if (!rope) continue; const n = rope.pts.length;
+      for (let i = 1; i < n; i++) { const p = rope.pts[i], w = k * (i / n); p.px -= d[0] * w; p.py -= d[1] * w; p.pz -= d[2] * w; }
+    }
   },
   // the fall and the plummet land: the ground takes it
   groundSlam(k, dir) {
@@ -758,6 +777,8 @@ const Player = {
   // moving or airborne, the same pose rides on top of the legs.
   onParry(s, heavy, cls = heavy ? 'heavy' : 'light') {
     this.caught = true; this.parryWin = Math.max(this.parryWin, CATCH_EXTEND); this.rust = 0; this.bladeFlash = 1;
+    this.anim.overlay = null; this.anim.ovW = 0; // a pressed parry's whiff arms go: pressed and carried are the same pose
+    this.rimPulse = 1; // the hero's rim carries the parry's energy for a beat
     const was = this.yaw;
     this.faceTo(s.fx, s.fz);
     const turn = Math.abs(wrapAngle(this.yaw - was));
@@ -796,6 +817,7 @@ const Player = {
       Sound.swing({ power: 1.4 });
     }
     if (!this.onGround) { this.vy = Math.max(this.vy, heavy ? 7 : 5); this.airJumps = 1; this.airDash = 1; this.jumpCut = true; }
+    { const L = Math.hypot(this.x - s.fx, this.z - s.fz) || 1; this.ribbonKick([(this.x - s.fx) / L, 0.2, (this.z - s.fz) / L], heavy ? 0.12 : 0.08); } // blown back by the blow
   },
   onFlowEnd(n) {
     if (this.state === 'free' && this.onGround) this.anim.play(A.chiburi, 1);
@@ -1047,7 +1069,8 @@ const Player = {
     if (this.state === 'gather') sc.set(COL.gold).multiplyScalar(1.5); else sc.set(mixHex('#d9d4c8', '#ffc94a', dk)).multiplyScalar(0.8 + dk * 0.7);
     sc.multiplyScalar(FX.lit);
     const gathering = this.state === 'gather';
-    f.setRim(gathering ? COL.gold : COL.bone, gathering ? 1.6 : 1);
+    this.rimPulse = Math.max(0, (this.rimPulse || 0) - (Time.real - (this.rimT ?? Time.real)) * 5); this.rimT = Time.real;
+    f.setRim(gathering ? COL.gold : this.rimPulse > 0.01 ? mixHex(COL.bone, tierColor(Combat.tier), this.rimPulse) : COL.bone, gathering ? 1.6 : 1 + 1.4 * this.rimPulse);
     f.setHit(this.iframes > 0 && Math.floor(this.time * 30) % 2 === 0 ? 0.35 : 0);
     // the blade: steel, glowing while a parry window is open
     const glow = this.parryWin > 0 ? 1 : this.bladeFlash;
