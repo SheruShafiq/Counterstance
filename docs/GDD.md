@@ -381,6 +381,12 @@ The charged attack *is* the heavy attack (pillar 10), and every face button and 
     - A cut from the air hits it where it floats, knocking it back a little. You chase it with the next lunge.
     - It floats above where you *stand*, not where you jump to, so cutting at it can't carry you both up.
     - The grapple's yank and Launch still bring a flyer down (DOWNED, about 3 s).
+  - **No hover** (2026-09-28, the user: "the character slowly hovering downwards doesn't feel very great"): air cuts run on full gravity, and each cut is a small hop (3.6 m/s, fading with the budget). A string bobs instead of drifting down.
+  - **The wheel** (2026-09-28, Levi's spin, and explicitly not a copy of any scene):
+    - From 2.5 m or more above an enemy (up to 24 m away, in front of you or locked), attack in the air.
+    - You hurl yourself in at 38 m/s, spinning like a bladed wheel. Anything you pass is cut once.
+    - On contact, 12 fast cuts and a throw (about 100 damage), then you spring off.
+    - Once per trip through the air.
 - Launch, follow up, keep it going. Once the basic air string ends, **abilities** extend it, so you stay up until the ability gauge runs dry.
 - **Later:** a mechanic that gives near-infinite abilities for a short time, for extended air play.
 
@@ -514,6 +520,11 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
     - **Every attack press is one cut.** The hero visibly dashes to the next marked enemy and through it, 0.07–0.2 s by distance, with afterimages and the blade drawing a ribbon of fire that hangs in the air. The stick picks which enemy; with no stick, it's the least-cut nearest. The hit is real and lands now: 30% of the Counter's damage (one cut fells a ronin, a brute takes two), a hit-stop (0.055 s, 0.1 s on a kill), a spray of fire, an arc of fire through them, and a cut count. A red colour frame on the first cut and on every kill only.
     - **It ends when** the cuts run out, everyone marked is down, or you stop pressing (0.9 s; 2.5 s before the first cut).
     - **The dragon:** the ribbon catches from tail to head in a 0.2 s breath of silence (the glow crossing it is what to watch). Then a living dragon (a head with jaws and horns, and a body that tapers into a whip) flies the path you danced, burning everything within 2.6 m of its head for the full Counter damage. It leaves the path on fire, then rears up and bursts. The camera glides out to the side of the whole path for it (no cuts) and glides home after.
+- **Thunderclap and Flash, the map** (2026-09-28, the user's design; it replaces the "goes where you look" path below):
+  - Let the charge go and the camera rises to a near-isometric map.
+  - Put down points: one per level, up to 9, and 10 at level 10. Each leg is at most 18 m.
+  - The hero flashes through them, and everything within 2.4 m of a leg is cut.
+  - **Level 10:** a hundred flashes along the path, then up, and the sky comes down where you choose.
 - **Thunderclap and Flash, as played** (reworked 2026-09-25). The user: the Zenitsu clips are "a point of reference", not a script (the moon shot went). "Too fast to tell what just happened": the action must stay clear while the speed is *perceived*. And level 10 must be player-driven, like the Star.
   - Let go: a 0.17 s near-silence while a glint grows where the blade leaves the scabbard, then a short white beat.
   - **Speed you can read:**
