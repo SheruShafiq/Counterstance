@@ -498,7 +498,8 @@ const Sound = (() => {
     if (!ok()) return; const t = now(), d = out('sfx', pan);
     tone({ type: 'sine', f: 58, f2: 44, t, a: 0.25, d: 0.45, gain: 0.027, dest: d });
     noise({ buf: brown, t, a: 0.3, d: 0.35, gain: 0.015, dest: d, filter: 'lowpass', f: 420 });
-    tone({ type: 'triangle', f: 1760, f2: 1900, t: t + 0.12, a: 0.2, d: 0.3, gain: 0.0036, dest: d, verbAmt: 0.6 });
+    tone({ type: 'triangle', f: 1760, f2: 1900, t: t + 0.12, a: 0.2, d: 0.3, gain: 0.008, dest: d, verbAmt: 0.6 });
+    noise({ buf: pink, t, a: 0.25, d: 0.25, gain: 0.012, dest: d, filter: 'bandpass', f: 800, q: 2 }); // a breath a phone speaker can play
   }
   function partnerDown() { // your partner fell: two low notes, falling
     if (!ok()) return; const t = now(), d = out('sfx', 0);

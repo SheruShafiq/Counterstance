@@ -434,9 +434,10 @@ Object.assign(Player, {
     this.y = lerp(m.y0, m.y1, Ease.outCubic(clamp01(u * 1.4))); // up first, then over
     const h = Ease.inOutSine(clamp01((u - 0.25) / 0.75));
     this.x = lerp(m.x0, m.x1, h); this.z = lerp(m.z0, m.z1, h);
+    if (!m.pulled && u > 0.35) { m.pulled = true; Cam.kickDir(0, 0.35, 0, 0.35); if (m.vault) FX.ghost(this, '#e8f6ff', 0.25, 0.15); } // the pull over: felt in the camera
     if (u >= 1) {
       this.state = 'free'; this.onGround = true; this.vy = 0; this.touchSurface();
-      this.vx = m.nx * m.exit; this.vz = m.nz * m.exit;
+      this.vx = m.nx * m.exit; this.vz = m.nz * m.exit; Cam.kickDir(m.vault ? m.nx : 0, -1, m.vault ? m.nz : 0, 0.12); // and the feet landing
       if (m.vault && (this.slideArmed || Input.held('slide'))) { this.slideArmed = false; this.startSlide([m.nx, m.nz]); }
     }
   },
@@ -447,7 +448,7 @@ Object.assign(Player, {
     this.state = 'climb'; this.stateT = 0; this.climbUsed = true; this.stopSprint(); // a climb is a stop
     this.climbN = n; this.climbBox = this.wallBox;
     this.vx = this.vz = 0; this.vy = MV.CLIMB_SPEED;
-    this.yaw = Math.atan2(-n[0], -n[1]);
+    this.yaw = Math.atan2(-n[0], -n[1]); Cam.kickDir(0, 0.3, 0, 0.3); // the first reach up
     this.anim.setProc(procClimb, 0.08);
     Sound.wallKick();
   },

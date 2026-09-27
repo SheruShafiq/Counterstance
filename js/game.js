@@ -288,7 +288,7 @@ const Game = {
       // the camera circles the fight while the web is drawn
       r.orbit += dtReal * 0.9;
       const rad = 8 + r.R * 0.25;
-      Cam.cine = { pos: new V3(r.cx + Math.sin(r.orbit) * rad, P.y + 3.4, r.cz + Math.cos(r.orbit) * rad), look: new V3(r.cx, P.y + 1.1, r.cz), k: 5, fovAdd: 6 };
+      Cam.cine = { pos: new V3(r.cx + Math.sin(r.orbit) * rad, P.y + 3.4, r.cz + Math.cos(r.orbit) * rad), look: new V3(r.cx, P.y + 1.1, r.cz), k: 5, fovAdd: 6, roll: 0.08 + Math.sin(Time.real * 3.1) * 0.04 };
       while (r.slashes < r.nSlash && r.t >= r.slashes * SL) {
         const i = r.slashes, tg = r.targets.length ? r.targets[i % r.targets.length] : null;
         let c;
@@ -313,7 +313,7 @@ const Game = {
         FX.ring(P.x, P.y + 1, P.z, 1.6, 0.1, { color: COL.gold, life: 0.3 });
         // the hero shot: low, in front of them, the web hanging behind
         const f = [Math.sin(P.yaw), Math.cos(P.yaw)], rt = [-Math.cos(P.yaw), Math.sin(P.yaw)];
-        Cam.cine = { pos: new V3(P.x + f[0] * 3.6 + rt[0] * 1.4, P.y + 0.7, P.z + f[1] * 3.6 + rt[1] * 1.4), look: new V3(P.x - f[0] * 1.5, P.y + 1.4, P.z - f[1] * 1.5), k: 9, fovAdd: -6 };
+        Cam.cine = { pos: new V3(P.x + f[0] * 3.6 + rt[0] * 1.4, P.y + 0.7, P.z + f[1] * 3.6 + rt[1] * 1.4), look: new V3(P.x - f[0] * 1.5, P.y + 1.4, P.z - f[1] * 1.5), k: 9, fovAdd: -6, roll: 0.2, cut: 'hero' + (r.uid || (r.uid = Math.random())) };
         Sound.muffle(300, 0.1);
       }
     }

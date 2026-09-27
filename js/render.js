@@ -412,9 +412,10 @@ const Cam = {
     { const k = this.aimKick; k.vx += (-420 * k.x - 26 * k.vx) * dt; k.vy += (-420 * k.y - 26 * k.vy) * dt; k.x += k.vx * dt; k.y += k.vy * dt; }
     // a roll the camera leans into and holds: away from a wall you run on (Titanfall), into a slide's steer, with a swing
     let rb = 0;
-    if (P.state === 'wallrun' && P.wallN) { const r = this.right(_v2); rb = 0.13 * Math.sign(P.wallN[0] * r.x + P.wallN[1] * r.z); }
+    if (P.state === 'wallrun' && P.wallN) { const r = this.right(_v2); rb = (P.stateT > MV.WALLRUN_T * 0.6 ? 0.08 : 0.22) * Math.sign(P.wallN[0] * r.x + P.wallN[1] * r.z); } // a real dutch on the wall, giving up before gravity does
     else if (P.state === 'slide') rb = clamp(-(P.vx * this.right(_v2).x + P.vz * this.right(_v2).z) * 0.006, -0.06, 0.06);
     else if (P.state === 'grapple') rb = clamp(-(P.vx * this.right(_v2).x + P.vz * this.right(_v2).z) * 0.008, -0.12, 0.12);
+    if (cine && cine.roll) rb = cine.roll * Settings.get('motionFx'); // a composed shot can be dutched
     this.rollBias = damp(this.rollBias, rb, 6, dt);
     this.slideDrop = damp(this.slideDrop, P.state === 'slide' ? 0.55 : 0, 6, dt);
     this.rollV += (-200 * (this.roll - this.rollBias) - 16 * this.rollV) * dt; this.roll += this.rollV * dt;
@@ -429,6 +430,7 @@ const Cam = {
     if (!cine) Touch.camFollow(this, P, dt); // touch assist: the camera follows you
     if (HL) { const want = Math.atan2(P.x - HL.x, P.z - HL.z); this.yaw += wrapAngle(want - this.yaw) * (1 - Math.exp(-5 * dt)); } // behind you, facing it
     if (cine) {
+      if (cine.cut && cine.cut !== this.lastCut) { this.lastCut = cine.cut; const ox = this.pos.x; this.pos.copy(cine.pos); this.look.copy(cine.look); FX.whip(Math.sign(cine.pos.x - ox) || 1, 0, 0.6); } // a hard cut, sold with a whip smear
       this.pos.lerp(cine.pos, 1 - Math.exp(-cine.k * dt));
       this.look.lerp(cine.look, 1 - Math.exp(-cine.k * dt));
       this.fromCine = true;
@@ -436,7 +438,8 @@ const Cam = {
       if (this.fromCine) { this.fromCine = false; this.blendT = 0.7; this.blendPos = (this.blendPos || new V3()).copy(this.pos); } // glide home from a composed shot, never cut
       this.lookTarget.set(P.x, P.y + 1.35 + this.lift + (this.aimK || 0) * 0.3, P.z); // aiming: pivot about the head
       if (HL) { const k = Math.min(0.3, 4 / (Math.hypot(HL.x - P.x, HL.z - P.z) || 1)); this.lookTarget.x += (HL.x - P.x) * k; this.lookTarget.z += (HL.z - P.z) * k; } // a little toward it, so you're both in frame
-      const airK = P.airK || 0, kf = 10 + sp * 0.8, ky = lerp(6 + fall * 0.5, 2.5, airK); // at speed the camera keeps up instead of trailing; in big air it lags, so a launch tears away from it
+      this.dashLag = damp(this.dashLag || 0, P.state === 'dash' ? 1 : 0, P.state === 'dash' ? 30 : 5, dt);
+      const airK = P.airK || 0, kf = lerp(10 + sp * 0.8, 7, this.dashLag), ky = lerp(6 + fall * 0.5, 2.5, airK); // at speed the camera keeps up instead of trailing; in big air it lags, so a launch tears away from it
       this.look.x = damp(this.look.x, this.lookTarget.x, kf, dt);
       this.look.y = damp(this.look.y, this.lookTarget.y, ky, dt);
       this.look.z = damp(this.look.z, this.lookTarget.z, kf, dt);

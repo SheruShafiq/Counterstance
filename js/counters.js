@@ -305,7 +305,7 @@ Object.assign(Game, {
     }
     if (r.phase === 'rear' || r.phase === 'dive') { // it rears up over them and hangs a breath, gathering, then comes down
       const C = r.hit, sd = r.side2;
-      Cam.cine = { pos: new V3(C[0] + sd[0] * 15, C[1] + 6, C[2] + sd[1] * 15), look: new V3(C[0], C[1] + 4.5, C[2]), k: 4, fovAdd: 8 };
+      Cam.cine = { pos: new V3(C[0] + sd[0] * 15, C[1] + 6, C[2] + sd[1] * 15), look: new V3(C[0], C[1] + 4.5, C[2]), k: 4, fovAdd: 14, roll: -0.26, cut: 'kagura' + (r.uid || (r.uid = Math.random())) };
       let s;
       if (r.phase === 'rear') {
         const u = Math.min(1, r.t / 0.4); s = lerp(r.s0, r.apexS, Ease.outCubic(u));

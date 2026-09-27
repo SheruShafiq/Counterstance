@@ -50,6 +50,12 @@ function hundredCuts(n) {
   return { wind: A.D_WIND, hits, end: 0.62 + n * 0.088 + 0.5, flurry: true };
 }
 
+// A small pool of blade smears for enemies (at most 6 extra draw calls)
+const EnemySmears = {
+  free: [], made: 0,
+  take() { if (this.free.length) return this.free.pop(); if (this.made >= 6) return null; this.made++; return new Smear('#ffffff', 18); },
+  give(s) { s.hist.length = 0; s.mesh.visible = false; this.free.push(s); },
+};
 const ETYPES = {
   ronin: { build: 'ronin', hp: 60, posture: 3, speed: 4.2, scale: 1, rim: '#ff3a55', stance: A.R_STANCE, weapon: 'katana', acc: ['kasa'], rope: { at: 'hip', n: 6, seg: 0.1, w0: 0.1, w1: 0.03, col: '#b3122b' } },
   gunner: { build: 'gunner', hp: 40, posture: 2, speed: 3.6, scale: 1, rim: '#ff5a3a', stance: A.G_STANCE, weapon: 'rifle', acc: ['cap'], ranged: true, rope: { at: 'hip', n: 5, seg: 0.14, w0: 0.28, w1: 0.18, col: '#0b0a10' } },
@@ -468,6 +474,7 @@ class Enemy {
     this.vx = dx / L * 4.5 * h.power / this.scale; this.vz = dz / L * 4.5 * h.power / this.scale;
     if (h.launch && !this.cfg.fly) { this.vy = h.launch / this.scale; this.onGround = false; }
     this.anim.play(E_CLIPS.FLINCH, 1);
+    { const s = Math.sin(this.yaw), c = Math.cos(this.yaw), side = (dx / L) * c - (dz / L) * s; this.twist = (side >= 0 ? 1 : -1) * (0.2 + 0.1 * Math.min(2, h.power || 1)); } // twisted away from the cut
     if (h.kind !== 'finisher') Sound.enemyHit({ pan: this.pan });
   }
   knockDown() { // a flyer, cut or pulled out of the air: it hits the ground and stays there a while
@@ -679,6 +686,10 @@ class Enemy {
     if (!this.remote && at && at.pierce && at.def && at.t < at.def.hits[0].t) { // the parry-only wind-up: lower, further back, more
       const k = Math.sin(clamp01(at.t / at.def.hits[0].t) * Math.PI * 0.5), p = this.anim.pose;
       p.hy = (p.hy || 0) - 0.12 * k; p.lean = (p.lean || 0) - 0.14 * k; p.bP = (p.bP || 0) + 0.12 * k; p.yR = (p.yR || 0) + 0.1 * k;
+      if (dt > 0 && this.J.tip && (at.wispT = (at.wispT || 0) - dt) <= 0) { // dark wisps drawn in to the blade: a blow the guard won't stop
+        at.wispT = 0.06; const tp = this.J.tip, a = rand(0, TAU), r = 0.8;
+        FX.spark(tp.x + Math.cos(a) * r, tp.y + rand(-0.4, 0.4), tp.z + Math.sin(a) * r, -Math.cos(a) * r / 0.12, 0, -Math.sin(a) * r / 0.12, { color: '#5a0018', life: 0.12, grav: 0, drag: 0, width: 0.03, len: 0.03, add: false });
+      }
     }
     solveRig(this, this.J);
     if (this.rope) {
@@ -696,6 +707,12 @@ class Enemy {
         this.shakeT -= dtr; const k = Math.max(0, this.shakeT / this.shakeMax), off = ((Math.floor(now * 60) & 1) ? 1 : -1) * this.shakeA * k * Settings.get('shake');
         if (this.shakeAir) f.group.position.y += off; else { const r = Cam.right(_v1); f.group.position.x += r.x * off; f.group.position.z += r.z * off; }
       } }
+    if (this.twist) { const now = Time.real, dtt = Math.min(0.05, now - (this.twistT ?? now)); this.twistT = now; f.group.rotation.y += this.twist; this.twist *= Math.exp(-dtt * 12); if (Math.abs(this.twist) < 0.005) this.twist = 0; } else this.twistT = Time.real;
+    // the enemy's blade leaves a smear while it swings (gold for heavy, crimson for a parry-only blow)
+    if (this.state === 'attack' && this.alive && this.J.tip) {
+      if (!this.smear) this.smear = EnemySmears.take();
+      if (this.smear) { this.smear.push(this.J.haR, this.J.tip, this, this.time); const at = this.atk; this.smear.update(at && at.pierce ? '#ff1030' : at && at.def && at.def.hits && at.def.hits[0].weight === 'heavy' ? COL.gold : mixHex(this.cfg.rim, '#000000', 0.4)); }
+    } else if (this.smear) { EnemySmears.give(this.smear); this.smear = null; }
     if (this.ribbon) this.ribbon.update(this.rope.pts);
     f.setRim(this.hitFlash > 0 ? '#ffffff' : this.state === 'broken' ? COL.gold : this.elite ? '#ffcf5a' : this.cfg.rim, 1 + this.hitFlash + (this.elite ? 0.6 : 0));
     f.setHit(this.hitFlash * 0.6);
@@ -703,8 +720,10 @@ class Enemy {
     if (this.glintT > 0) {
       const p = this.glintPoint(), u = this.glintT / (0.32 * (this.glintStr || 1) + 0.05);
       const col = this.glintHeavy ? COL.gold : COL.red, size = (this.glintHeavy ? 1.3 : 0.9) * (this.glintStr || 1) * (0.3 + 0.7 * Math.sin(u * Math.PI));
-      FX.star(p[0], p[1], p[2], size, { color: '#ffffff', life: 0.02, rot: this.time * 2 });
-      FX.glow(p[0], p[1], p[2], size * 0.8, col, 0.02);
+      if (this.atk && this.atk.pierce) { // parry-only: a vertical crimson slit, not the white star
+        FX.slashLine(p[0], p[1] - 0.28 * size, p[2], p[0], p[1] + 0.28 * size, p[2], { color: '#ff1030', width: 0.03, life: 0.02 });
+        FX.glow(p[0], p[1], p[2], size * 0.6, '#ff1030', 0.02);
+      } else { FX.star(p[0], p[1], p[2], size, { color: '#ffffff', life: 0.02, rot: this.time * 2 }); FX.glow(p[0], p[1], p[2], size * 0.8, col, 0.02); }
     }
     if (this.aiming) { const m = this.muzzle(), a = this.aiming.aim; FX.slashLine(m[0], m[1], m[2], m[0] + a[0] * 30, m[1] + a[1] * 30, m[2] + a[2] * 30, { color: '#ff3048', width: 0.012, life: 0.02 }); }
     if (this.volleyCharge > 0) {
@@ -763,7 +782,7 @@ const Enemies = {
     this.list = this.list.filter((e) => e.alive);
     for (let i = this.corpses.length - 1; i >= 0; i--) { const c = this.corpses[i]; c.update(dt); if (c.t > c.life) { c.dispose(); this.corpses.splice(i, 1); } }
   },
-  render() { for (const e of this.list) e.render(); },
+  render() { for (const e of this.list) e.render(); for (const e of this.list) if (!e.alive && e.smear) { EnemySmears.give(e.smear); e.smear = null; } },
   // cut the figure in two along a plane through the chest and let the halves fall apart
   corpse(e, dir, hold = 0.1) {
     const g0 = e.fig.group;
