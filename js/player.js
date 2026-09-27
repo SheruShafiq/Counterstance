@@ -39,6 +39,9 @@ ATTACKS.riseCut = { clip: 'riseCut', active: [0.08, 0.17], range: 2.7, half: 70,
 // What gets through an enemy's guard (GDD 8): from above (the plummet), from below (the slide cut), and the
 // charge's heavy launcher. Every other basic cut is blocked by an enemy that's facing you and not busy.
 ATTACKS.plummet.guardBreak = true; ATTACKS.slideCut.guardBreak = true;
+// The spin cut (Arifumi Imai's ODM sequences in Attack on Titan): out of a grapple swing, or just after letting go at speed,
+// the body spins twice through everything round it and keeps all its momentum. It comes in too fast to guard.
+ATTACKS.spinCut = { clip: 'wheel', active: [0.03, 0.44], range: 2.9, half: 180, dmg: 16, lunge: 0, cancel: 0.46, power: 1.5, momentum: true, spin: [0.02, 0.44], spinN: 2, ghosts: true, stop: 0.04, cut: 3, guardBreak: true, rehit: 0.22 };
 ATTACKS.launcher = { guardBreak: true, clip: 'riseCut', active: [0.08, 0.18], range: 3.1, half: 85, dmg: 30, lunge: 5, cancel: 0.34, power: 2, launch: 16.5, stop: 0.09, cut: 1, follow: true, heavy: true };
 const GROUND_STRING = ['s1', 's2', 's3', 's4', 's5'], AIR_STRING = ['air', 'air2', 'plummet']; // the air string alternates air/air2 for as long as you keep cutting; the plummet is C
 
@@ -176,6 +179,7 @@ const Player = {
       else if (bf && bf.e.alive && ['free', 'attack', 'iai'].includes(this.state)) this.startBlink(bf.e); // the beam found them: behind them before they know
       else if (this.followT > 0 && ft && ft.alive && !ft.onGround && ['free', 'attack'].includes(this.state)) this.startFollow(ft); // after whoever went up
       else if (this.state === 'slide') this.startAttack('slideCut', mv);
+      else if ((this.state === 'grapple' || (this.state === 'free' && !this.onGround && this.time - (this.relAt ?? -9) < 0.6)) && Math.hypot(this.vx, this.vy, this.vz) > 12) { this.leaveMoveState(); this.startSpinCut(); } // the ODM spin
       else if (this.state === 'wallrun' || this.state === 'climb' || this.state === 'grapple') { this.leaveMoveState(); this.startAttack('air', mv); }
       else if (this.onGround && (this.state === 'dash' || (canAct && this.time - (this.lastDashAt ?? -9) < 0.18))) this.startAttack('dashCut', mv); // right out of a dash
       else if (this.onGround && canAct && this.sprint && Math.hypot(this.vx, this.vz) > MV.RUN + 1) this.startAttack('sprintLunge', mv); // out of a sprint
@@ -299,6 +303,18 @@ const Player = {
     if (i < 0) return S[0];
     return i + 1 < S.length ? S[i + 1] : null;
   },
+  startSpinCut() {
+    const sp = Math.hypot(this.vx, this.vz); if (sp > 1) this.yaw = Math.atan2(this.vx, this.vz);
+    this.startAttack('spinCut', null);
+    Sound.gasBurst(1); Sound.cut(3, 1.6); this.gasPuff(1.2); Cam.punchZoom(-0.04); FX.whip(1, 0, 0.3);
+    FX.ring(this.x, this.y + 1, this.z, 0.4, 2.8, { color: '#e8f6ff', life: 0.3, thick: 0.05, ground: true });
+  },
+  // a burst of gas off the rig (ODM): a white puff thrown back along the move
+  gasPuff(k = 1) {
+    const sp = Math.hypot(this.vx, this.vy, this.vz) || 1, bx = -this.vx / sp, by = -this.vy / sp, bz = -this.vz / sp;
+    FX.dust(this.x, this.y + 0.9, this.z, Math.round(6 + 8 * k), { dir: [bx, bz], speed: 3 + 5 * k, color: '#dfe6ee', size: [0.2, 0.55], life: [0.25, 0.55], up: by * 3 });
+    for (let i = 0; i < 6 * k; i++) FX.spark(this.x, this.y + 0.9, this.z, bx * rand(6, 14) + rand(-2, 2), by * rand(6, 14) + rand(-1, 2), bz * rand(6, 14) + rand(-2, 2), { color: '#f4f8ff', life: 0.18, grav: 0, drag: 4, width: 0.02 });
+  },
   startAttack(key, mv) {
     const def = ATTACKS[key];
     const chained = this.state === 'attack' && this.attack && (GROUND_STRING.includes(this.attack.key) || AIR_STRING.includes(this.attack.key));
@@ -343,13 +359,16 @@ const Player = {
     if (def.hop && !at.hopped && at.t >= def.hop) { at.hopped = true; this.vy = 5.5; this.onGround = false; }
     if (def.slam && at.hopped && at.t >= def.slam - 0.07 && !this.onGround) this.vy = Math.min(this.vy, -20); // driven down
     if (def.slam && !at.slammed && at.t >= def.slam) { at.slammed = true; this.groundSlam(1, [Math.sin(this.yaw), Math.cos(this.yaw)]); }
-    if (def.spin && at.t >= def.spin[0] && at.t <= def.spin[1]) this.yaw += TAU * dt / (def.spin[1] - def.spin[0]); // the whole body turns once
+    if (def.spin && at.t >= def.spin[0] && at.t <= def.spin[1]) this.yaw += TAU * (def.spinN || 1) * dt / (def.spin[1] - def.spin[0]); // the whole body turns (once, or twice for the spin cut)
+    if (def.rehit && !at.rehitDone && at.t >= def.rehit) { at.rehitDone = true; at.hits.clear(); } // the second turn cuts them again
+    if (def.momentum && at.t - (at.spiralAt ?? -1) > 0.03) { at.spiralAt = at.t; const a = this.yaw, r = 1.5; FX.slashLine(this.x + Math.sin(a) * r * 0.4, this.y + 1.05, this.z + Math.cos(a) * r * 0.4, this.x + Math.sin(a) * r, this.y + 1.0, this.z + Math.cos(a) * r, { color: '#ffffff', width: 0.03, life: 0.18 }); } // the spiral it cuts through the air
     if (def.ghosts && at.t - (at.ghostAt ?? -1) > 0.045) { at.ghostAt = at.t; FX.ghost(this, '#e8f6ff', 0.22, 0.16); }
     if (at.t >= def.active[0] && at.t <= def.active[1]) this.hitScan(def, at);
     this.tipPrev = [this.J.tip.x, this.J.tip.y, this.J.tip.z];
     if (this.onGround) { const s = Math.hypot(this.vx, this.vz), ns = Math.max(0, s - (def.carry ? (def.boost ? 22 : 16) : 55) * dt); if (s > 0) { this.vx *= ns / s; this.vz *= ns / s; } }
+    else if (def.momentum) { const k = Math.exp(-0.6 * dt); this.vx *= k; this.vz *= k; } // the swing's speed carries the whole spin
     else { this.vx = approach(this.vx, mv[0] * MV.RUN, 12 * dt); this.vz = approach(this.vz, mv[1] * MV.RUN, 12 * dt); }
-    this.gravity(dt, this.onGround ? 1 : lerp(at.hits.size ? 0.3 : 0.55, 1, this.airTired())); // a hit in the air holds you up there, for a while
+    this.gravity(dt, this.onGround ? 1 : def.momentum ? 0.35 : lerp(at.hits.size ? 0.3 : 0.55, 1, this.airTired())); // a hit in the air holds you up there, for a while
     this.move(dt);
     if (this.comboQueued && at.t >= def.cancel) { const next = this.nextStringKey(); if (next && (this.onGround === GROUND_STRING.includes(next))) { this.startAttack(next, mv); return; } }
     if (at.t > def.active[1] && this.onGround && Input.peek('jump', 0.12)) { Input.take('jump'); this.state = 'free'; this.attack = null; this.jump(MV.JUMP); return; }

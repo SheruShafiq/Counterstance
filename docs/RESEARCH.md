@@ -2,6 +2,39 @@
 
 Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
 
+## Arifumi Imai's action in Attack on Titan: the standard (2026-09-27)
+
+The user, 2026-09-27: "fights in anime, especially animated cuts done by Arifumi Imai in Attack on Titan, there's something so awe inducing, the sounds, the timing, the way the whole scene and background flows. I want you to hold that up as our standard to visual, audio feel."
+
+- **Who:** the action animation director of Attack on Titan seasons 1-3 (Wit Studio).
+  - He conceived how the ODM gear moves together with director Tetsurō Araki, CG director Shūhei Yabuta and animator Yasuyuki Ebara.
+  - He storyboarded and animated many of its set pieces.
+  - Fans treat him as synonymous with ODM-gear sakuga.
+- **How:**
+  - He draws the characters in 2D (in Adobe Animate/Flash) against **3D backgrounds that move with the camera**, and does the composition and camera work himself.
+  - So the **whole scene flows**: the city turns and falls away in true perspective while the drawn body flies through it.
+  - He studied parkour videos all day and went **bungee jumping** himself to feel a human flying.
+- **The grammar** (from his ODM cuts):
+  - long continuous shots that travel *with* the body through space;
+  - bursts (a puff of gas, a wire firing, a snap of acceleration), then a weightless hang at the top, then the fall;
+  - spins through the target with blades out;
+  - cloaks and hair as motion trails;
+  - speed and scale read from the city rushing past.
+  - The sound is a pressurised gas hiss per burst, a wire's zip and bite, the blade's shing, and wind that rises with speed.
+- **What we took (built 2026-09-27):**
+  - the **spin cut** out of a grapple swing (two turns, momentum kept, a spiral cut through the air);
+  - **gas bursts** (a hiss and a white puff) on the swing's arc, the air dash and the spin;
+  - a **weightless beat** at the top after letting go of a swing;
+  - the camera **pulling back with speed**, so the space opens round a fast body.
+  - The big-air pass (vertical flow, cloud decks, the stretched clock) was already in this spirit.
+- **What the standard asks of everything after this:**
+  - the camera moves *with* the action through space (inside our no-auto-turn rule: position, roll, FOV, lag);
+  - every burst of speed has a sound and a puff;
+  - a hang before every fall;
+  - backgrounds that visibly rush.
+
+Sources: [AniList: Arifumi Imai](https://anilist.co/staff/126915/Arifumi-Imai) · [E-SAKUGA: Attack on Titan · Arifumi Imai](https://www.esakuga.net/en/press-release-en/anime-attackontitan-arifumiimai-e-sakuga-released/) · [NamuWiki: Arifumi Imai](https://en.namu.wiki/w/%EC%9D%B4%EB%A7%88%EC%9D%B4%20%EC%95%84%EB%A6%AC%ED%9B%84%EB%AF%B8) · [Sakugabooru: Imai, The Final Season](https://www.sakugabooru.com/post/show/241417)
+
 ## The presentation pass (2026-09-27)
 
 Five research sweeps behind the presentation pass (CHANGELOG 2026-09-27). The techniques that were built, with where they come from:

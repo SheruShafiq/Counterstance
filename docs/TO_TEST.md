@@ -2,7 +2,13 @@
 
 Play at **https://counterstance.vercel.app**. Every push to `main` redeploys it. This covers everything from co-op pass 3 onward (CHANGELOG.md has the details). It was checked with scripts, and with two linked tabs for co-op; none of it has been played by hand. The co-op-only items are at the end.
 
-## Newest (this pass): the presentation pass
+## Newest: the HUD, the spin cut, story mode
+- [ ] **The HUD:** take a hit (the bar jolts and cracks, ink at the edges), earn Weight (marks slash in), reach 6 (READY), spend it (the marks fly off), reach a new streak tier (the burst).
+- [ ] **The spin cut:** grapple toward a group and press attack mid-swing (or right after letting go). Two turns through them, keeping your speed.
+- [ ] **The hang and the gas:** let go of a swing (a floaty beat at the top), jump mid-swing and air-dash (the hiss and puff).
+- [ ] **Story mode:** read docs/STORY.md and answer its six questions.
+
+## The presentation pass
 - [ ] **Hits:** cut a swordsman in the dojo. The frozen frame should show the blade through them, with them trembling and holding a beat longer than you. Does the shake feel like a struck lens?
 - [ ] **Finisher:** break a guard (parry until OPEN), then attack. Ta-ta, a held draw in the dark and silence, the kill, and they stand until the sheath clicks. Satisfying now?
 - [ ] **Kills:** the last enemy of an arcade wave (a full stop and a swell), and a boss (the still with letterbox bars and 斬).

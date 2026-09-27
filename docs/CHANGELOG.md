@@ -2,6 +2,36 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-09-27 · A HUD that moves, the Imai standard (the spin cut, gas, the hang), and the story mode proposal
+
+- **Asked:**
+  - "Our HUD isn't very animated or visually spectacular."
+  - Hold Arifumi Imai's Attack on Titan cuts up "as our standard to visual, audio feel".
+  - Add to combat or movement "if you have any cool or creative ideas".
+  - "Begin working on our actual story mode": the opening, dialogue, skill trees, unlocks.
+- **The HUD moves:**
+  - **Resolve** is a slanted brush-stroke bar. A hit jolts it, the chunk that was lost flashes white and cracks away, and ink spatters the screen's edges. A heal sweeps light along it.
+  - **Weight marks** slash in one by one (white, overshooting), and **fly off** when spent. When the Counter becomes live, a gold sweep runs through them and **READY** stamps in. The prompt breathes instead of blinking.
+  - **The streak** sits on an ink swipe that draws itself, and a new tier bursts a ring and rays.
+  - **Notes** slide in with an ink underline. **Wave titles** slam down with a red brush rule drawing under them.
+- **Imai's standard** (RESEARCH.md: "Arifumi Imai's action in Attack on Titan"):
+  - **The spin cut:** attack during a grapple swing, or within 0.6 s of letting go while fast (over 12 m/s). The body spins twice through everything around it (180° reach, each body cut twice) and **keeps its momentum**, cutting a spiral through the air. It breaks guards. It comes with a gas burst, a ring and a whip smear.
+  - **Gas bursts:** a pressurised hiss and a white puff on the swing's arc, the air dash and the spin.
+  - **The hang:** for 1.4 s after letting go of a swing, gravity halves near the top. A weightless beat before the fall.
+  - **The camera pulls back with speed** (up to +1.4 m in the air), so a fast body gets the space around it.
+- **Story mode:** a design proposal in the new **docs/STORY.md**:
+  - a cold open that shows the ending without explaining it;
+  - "Two Tickets", a playable montage of six vignettes that is the tutorial and the romance;
+  - seven chapters from the club to the Answer;
+  - world-spoken breath lines and held interactions instead of dialogue boxes or trees;
+  - no skill tree: story unlocks, technique scrolls earned by doing, Clyde's workbench of sidegrade field mods, and the ticket fund as the story's own number;
+  - solo options.
+  - Six questions for the user.
+- **Checked:**
+  - From a fast release, attack gave spinCut: two swordsmen took 32 each (two cuts), a third out of reach took none.
+  - HUD frames of a hit (the chunk and the splats), Weight slashing in, READY, and the fly-off.
+  - No errors.
+
 ## 2026-09-27 · The presentation pass: impact, finishers, kills, the grade, the camera, sound, phones
 
 - **Asked:** "a visual fidelity pass, absolutely make the game jaw dropping ... polished animation, post processing tricks, camera tricks, sound effects, timing, visualisation, pacing ... do plenty of research on what the most popular and visually satisfying [games] have done and put them in ... a presentation pass, not a mechanical pass."

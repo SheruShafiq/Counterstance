@@ -59,6 +59,14 @@ These are the bigger or taste-dependent directions from the presentation pass re
     - a CoD-Mobile-style drag-to-arrange button editor.
 50. **The last of the grade:** light shafts from heavy parries and Counter apexes, and ink speckle in the paper frames.
 
+## Story mode (2026-09-27, see STORY.md)
+51. **The opening:** a 40-second cold open, then "Two Tickets" (a playable montage that is the tutorial), or a longer world-building cutscene?
+52. **Solo:** play Vee with an AI Clyde you can swap to, one hero only, or free switching?
+53. **Progression:** story unlocks, technique scrolls earned by doing, and Clyde's workbench of sidegrade mods (no skill tree)?
+54. **Dialogue:** world-spoken breath lines and held interactions, no dialogue trees?
+55. **The chapters:** the club, quarantine, the resorts, the spaceport, the wound, the duel, the Answer. What's missing, and where does the club sit?
+56. **Night One:** re-skin it as Chapter 2's first night, or retire it?
+
 ## Progression (its own session)
 8. What unlocks over the game: which movement, which systems, in what order?
 9. The currency or system that unlocks things: collectibles, secrets, challenges, records?

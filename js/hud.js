@@ -51,7 +51,39 @@ const HUD = {
     this.safe = { t: px(cs.paddingTop), r: px(cs.paddingRight), b: px(cs.paddingBottom), l: px(cs.paddingLeft) };
   },
   safe: { t: 0, r: 0, b: 0, l: 0 },
-  bumpStreak() { this.streakPop = 1; },
+  bumpStreak() { this.streakPop = 1; if (Combat.streak <= 1) this.anim.streakAt = Time.real; },
+  // ── the HUD's own motion: it watches health, Weight and the streak, and animates every change ──
+  anim: { t: 0, hpPrev: null, hurtT: 0, hurtChunk: null, splats: [], healT: 0, debtPrev: 0, births: [], fly: [], readyAt: -9, tierPrev: 0, tierAt: -9, shake: 0 },
+  watch(W, H, s, cx) {
+    const a = this.anim, now = Time.real, dt = Math.min(0.1, now - (a.t || now)); a.t = now;
+    const hp = Player.hp, mh = Player.maxHp;
+    if (a.hpPrev === null) a.hpPrev = hp;
+    if (hp < a.hpPrev - 0.5) { // hurt: the bar jolts and cracks where it lost, ink spatters the edges
+      const lost = (a.hpPrev - hp) / mh; a.hurtT = 1; a.hurtChunk = [hp / mh, a.hpPrev / mh, now]; a.shake = Math.min(1, 0.4 + lost * 4);
+      for (let i = 0; i < 3 + Math.min(4, Math.round(lost * 20)); i++) { const edge = Math.random() < 0.5; a.splats.push({ x: edge ? rand(0, W * 0.3) : rand(0, W), y: edge ? rand(0, H * 0.25) : H - rand(0, H * 0.12), r: rand(10, 34) * s, t: now, n: 5 + Math.floor(rand(0, 5)), seed: Math.random() * 10 }); }
+      if (a.splats.length > 14) a.splats.splice(0, a.splats.length - 14);
+    } else if (hp > a.hpPrev + 0.5) a.healT = 1;
+    a.hpPrev = hp;
+    a.hurtT = Math.max(0, a.hurtT - dt * 2.2); a.healT = Math.max(0, a.healT - dt * 1.4); a.shake = Math.max(0, a.shake - dt * 3);
+    const d = Combat.debt;
+    if (d > a.debtPrev) { for (let i = a.debtPrev; i < d; i++) a.births[i] = now + (i - a.debtPrev) * 0.025; } // each new mark slashes in, a stagger apart
+    else if (d < a.debtPrev) { // spent: the marks fly off
+      const lay = this.markLayout(a.debtPrev, W, H, s, cx);
+      for (let i = d; i < a.debtPrev && a.fly.length < 60; i++) { const p = lay[i]; a.fly.push({ x: p[0], y: p[1], vx: rand(-80, 80) * s, vy: rand(-260, -120) * s, rot: 0.35, vr: rand(-12, 12), t: now }); }
+      a.births.length = d;
+    }
+    if (a.debtPrev < RELEASE_MIN_DEBT && d >= RELEASE_MIN_DEBT) a.readyAt = now; // the Counter is ready: a gold sweep and a stamp
+    a.debtPrev = d;
+    if (Combat.tier > a.tierPrev) a.tierAt = now; a.tierPrev = Combat.tier;
+    a.fly = a.fly.filter((f) => now - f.t < 0.7); a.splats = a.splats.filter((q) => now - q.t < 0.9);
+  },
+  markLayout(d, W, H, s, cx) {
+    const by = H - 40 * s, per = 30, rows = Math.ceil(d / per), out = [];
+    for (let i = 0; i < d; i++) { const row = Math.floor(i / per), col = i % per, inRow = row === rows - 1 ? d - row * per : per; out.push([cx + (col - (inRow - 1) / 2) * 9 * s, by - row * 12 * s]); }
+    return out;
+  },
+  // a slanted bar, like a brush stroke laid down fast
+  slant(ctx, x, y, w, h, k = 0.45) { if (w <= 0) return; const sk = h * k; ctx.beginPath(); ctx.moveTo(x + sk, y); ctx.lineTo(x + w + sk, y); ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath(); ctx.fill(); },
   streakBroken(n) { this.broken = { n, t: 0 }; },
   debtLost(n, reason) { if (n > 0) this.notes.push({ text: reason === 'broken' ? `CHARGE BROKEN  −${n} WEIGHT` : reason ? `WEIGHT ABANDONED  −${n}` : `−${n} WEIGHT`, t: 0, color: COL.red }); },
   notEnough() { this.notes.push({ text: `NEED ${RELEASE_MIN_DEBT} WEIGHT — PARRY TO EARN IT`, t: 0, color: '#aaa' }); },
@@ -177,10 +209,22 @@ const HUD = {
     }
     // ── fixed HUD (inside the safe area)
     const sf = this.safe; ctx.save(); ctx.translate(sf.l, sf.t); ox = sf.l; oy = sf.t; W = W0 - sf.l - sf.r; H = H0 - sf.t - sf.b;
-    const hx = 34 * s, hy = 36 * s, hw = 280 * s;
-    ctx.fillStyle = 'rgba(8,6,12,0.6)'; ctx.fillRect(hx - 4 * s, hy - 6 * s, hw + 8 * s, 12 * s);
-    ctx.fillStyle = COL.red; ctx.fillRect(hx, hy - 3 * s, hw * clamp01(this.hpTrail / Player.maxHp), 6 * s);
-    ctx.fillStyle = Player.hp < 30 ? mixHex('#b0102a', COL.red, heartbeat() * Math.min(1, Settings.get('flashes'))) : COL.paper; ctx.fillRect(hx, hy - 3 * s, hw * clamp01(this.hpShown / Player.maxHp), 6 * s);
+    const cxw = W / 2; this.watch(W, H, s, cxw); const an = this.anim, now = Time.real, shk = Settings.get('shake');
+    // ink spatter at the edges when you're hurt
+    for (const q of an.splats) { const u = (now - q.t) / 0.9, al = (1 - u) * 0.55 * Math.min(1, Settings.get('flashes') + 0.3); ctx.fillStyle = `rgba(90,4,16,${al})`; for (let k = 0; k < q.n; k++) { const a2 = q.seed + k * 2.39, rr = q.r * (k ? 0.35 + 0.3 * Math.sin(q.seed * 3 + k) : 1), dd = k ? q.r * (0.9 + 0.5 * Math.sin(q.seed + k * 5)) * Math.min(1, u * 6) : 0; ctx.beginPath(); ctx.arc(q.x + Math.cos(a2) * dd, q.y + Math.sin(a2) * dd, Math.max(1, rr), 0, TAU); ctx.fill(); } }
+    const jx = (Math.random() - 0.5) * 10 * s * an.shake * shk, jy = (Math.random() - 0.5) * 5 * s * an.shake * shk;
+    const hx = 34 * s + jx, hy = 36 * s + jy, hw = 280 * s;
+    ctx.fillStyle = 'rgba(8,6,12,0.6)'; this.slant(ctx, hx - 5 * s, hy - 7 * s, hw + 10 * s, 14 * s);
+    ctx.fillStyle = COL.red; this.slant(ctx, hx, hy - 3 * s, hw * clamp01(this.hpTrail / Player.maxHp), 6 * s);
+    ctx.fillStyle = Player.hp < 30 ? mixHex('#b0102a', COL.red, heartbeat() * Math.min(1, Settings.get('flashes'))) : COL.paper; this.slant(ctx, hx, hy - 3 * s, hw * clamp01(this.hpShown / Player.maxHp), 6 * s);
+    if (an.hurtChunk && now - an.hurtChunk[2] < 0.5) { // the chunk that was lost: white, then cracking away
+      const [a0, a1, t0] = an.hurtChunk, u = (now - t0) / 0.5, x0 = hx + hw * a0, x1 = hx + hw * a1;
+      ctx.fillStyle = `rgba(255,255,255,${(1 - u) * 0.9})`; this.slant(ctx, x0, hy - 3 * s - u * 4 * s, (x1 - x0) * (1 - u * 0.3), 6 * s);
+      ctx.strokeStyle = `rgba(20,4,8,${1 - u})`; ctx.lineWidth = 1.5 * s; ctx.beginPath();
+      for (let k = 0; k < 3; k++) { const px = x0 + (x1 - x0) * (0.2 + k * 0.3); ctx.moveTo(px + 3 * s, hy - 5 * s); ctx.lineTo(px - 2 * s, hy); ctx.lineTo(px + 2 * s, hy + 5 * s); }
+      ctx.stroke();
+    }
+    if (an.healT > 0) { const u = 1 - an.healT, gx = hx + hw * clamp01(this.hpShown / Player.maxHp) * u; const g = ctx.createLinearGradient(gx - 40 * s, 0, gx + 10 * s, 0); g.addColorStop(0, 'rgba(143,255,200,0)'); g.addColorStop(1, `rgba(143,255,200,${an.healT})`); ctx.fillStyle = g; this.slant(ctx, gx - 40 * s, hy - 4 * s, 50 * s, 8 * s); } // a heal sweeps light along it
     if (Player.over > 0.5) { ctx.fillStyle = COL.gold; ctx.fillRect(hx, hy - 8 * s, hw * clamp01(Player.over / Player.maxHp), 3 * s); } // overflow: a gold line above the bar
     if (Abilities.surgeT > 0) { ctx.font = `${txs(11, s)}px ${FONT.mono}`; ctx.textAlign = 'left'; ctx.fillStyle = COL.gold; ctx.fillText(`SURGE ×2 WEIGHT · ${Math.ceil(Abilities.surgeT)}`, hx + hw + 14 * s, hy); }
     ctx.font = `${txs(11, s)}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.6)'; ctx.textAlign = 'left'; ctx.fillText('RESOLVE', hx, hy + 18 * s);
@@ -196,6 +240,8 @@ const HUD = {
     const st = Combat.streak, tier = Combat.tier, cx = W / 2, cy = 62 * s;
     if (st > 0 || this.broken) {
       const pop = 1 + this.streakPop * 0.35;
+      if (st > 0) { ctx.save(); ctx.translate(cx, cy - 4 * s); ctx.fillStyle = 'rgba(8,6,12,0.55)'; const sw = (90 + this.streakPop * 40) * s; this.slant(ctx, -sw / 2, -24 * s, sw, 40 * s, 0.35); ctx.fillStyle = tier > 0 ? tierColor(tier, 60) : 'rgba(244,239,228,0.5)'; this.slant(ctx, -sw / 2, 16 * s, sw * (0.4 + 0.6 * clamp01((Time.real - (this.anim.streakAt || 0)) * 6)), 2 * s, 0.35); ctx.restore(); } // an ink swipe under the number
+      { const u = (Time.real - this.anim.tierAt) / 0.45; if (u >= 0 && u < 1) { ctx.save(); ctx.translate(cx, cy - 6 * s); ctx.globalAlpha = 1 - u; ctx.strokeStyle = tierColor(tier, 70); ctx.lineWidth = (6 - u * 5) * s; ctx.beginPath(); ctx.arc(0, 0, (30 + u * 110) * s, 0, TAU); ctx.stroke(); for (let k = 0; k < 10; k++) { const a2 = k / 10 * TAU + 0.2; ctx.beginPath(); ctx.moveTo(Math.cos(a2) * (40 + u * 90) * s, Math.sin(a2) * (40 + u * 90) * s); ctx.lineTo(Math.cos(a2) * (60 + u * 150) * s, Math.sin(a2) * (60 + u * 150) * s); ctx.stroke(); } ctx.restore(); } } // a tier: a ring and rays burst out of it
       ctx.save(); ctx.translate(cx, cy); ctx.scale(pop, pop); ctx.textAlign = 'center';
       ctx.font = `${54 * s}px ${FONT.num}`; ctx.lineWidth = 7 * s; ctx.strokeStyle = 'rgba(8,6,12,0.85)'; ctx.lineJoin = 'round';
       if (this.broken && st === 0) {
@@ -226,19 +272,26 @@ const HUD = {
     const d = Combat.debt;
     if (d > 0) {
       const by = H - 40 * s, per = 30, rows = Math.ceil(d / per);
+      const sweepU = (Time.real - this.anim.readyAt) / 0.35, sweepX = cx + (sweepU - 0.5) * per * 9 * s * 1.2;
       for (let i = 0; i < d; i++) {
         const row = Math.floor(i / per), col = i % per, inRow = row === rows - 1 ? d - row * per : per;
         const x = cx + (col - (inRow - 1) / 2) * 9 * s, y = by - row * 12 * s;
-        ctx.fillStyle = d >= RELEASE_MIN_DEBT ? COL.gold : 'rgba(255,207,90,0.5)';
-        ctx.save(); ctx.translate(x, y); ctx.rotate(0.35); ctx.fillRect(-1.5 * s, -6 * s, 3 * s, 12 * s); ctx.restore();
+        const age = Time.real - (this.anim.births[i] ?? -9), k = age < 0 ? 0 : age < 0.18 ? Ease.outBack(age / 0.18) : 1; // each new mark slashes in
+        if (k <= 0) continue;
+        const lit = sweepU >= 0 && sweepU < 1 && Math.abs(x - sweepX) < 18 * s;
+        ctx.fillStyle = age < 0.08 || lit ? '#ffffff' : d >= RELEASE_MIN_DEBT ? COL.gold : 'rgba(255,207,90,0.5)';
+        ctx.save(); ctx.translate(x, y - (1 - k) * 8 * s); ctx.rotate(0.35 + (1 - k) * 0.8); ctx.scale(1, k); ctx.fillRect(-1.5 * s, -6 * s, 3 * s, 12 * s); ctx.restore();
       }
+      if (sweepU >= 0 && sweepU < 1.6) { const u = Math.min(1, sweepU / 1.6); ctx.save(); ctx.textAlign = 'center'; ctx.globalAlpha = 1 - u; ctx.font = `${(26 + (1 - Math.min(1, sweepU * 5)) * 14) * s}px ${FONT.num}`; ctx.fillStyle = COL.gold; ctx.fillText('READY', cx, by - rows * 12 * s - 34 * s); ctx.restore(); } // the Counter is live
       ctx.textAlign = 'center'; ctx.font = `${txs(12, s)}px ${FONT.mono}`;
       const ready = d >= RELEASE_MIN_DEBT, key = Input.label('release');
-      ctx.fillStyle = ready ? (Math.sin(Time.real * 5) > -0.3 ? COL.gold : 'rgba(255,207,90,0.6)') : 'rgba(244,239,228,0.5)';
+      ctx.fillStyle = ready ? mixHex('#b08a3a', COL.gold, 0.55 + 0.45 * Math.sin(Time.real * 4)) : 'rgba(244,239,228,0.5)'; // it breathes, not blinks
       ctx.fillText(ready && !pg ? `WEIGHT ${d} · HOLD [${key}] TO COLLECT` : `WEIGHT ${d}`, cx, by - rows * 12 * s - 8 * s);
     }
+    for (const f of this.anim.fly) { const u = (Time.real - f.t) / 0.7, tt = Time.real - f.t; ctx.save(); ctx.globalAlpha = 1 - u; ctx.fillStyle = COL.gold; ctx.translate(f.x + f.vx * tt, f.y + f.vy * tt + 600 * s * tt * tt); ctx.rotate(f.rot + f.vr * tt); ctx.fillRect(-1.5 * s, -6 * s, 3 * s, 12 * s); ctx.restore(); } // spent Weight flies off
     ctx.textAlign = 'center';
-    this.notes.forEach((n, i) => { ctx.globalAlpha = clamp01(2 - n.t); ctx.font = `${txs(13, s)}px ${FONT.mono}`; ctx.fillStyle = n.color; ctx.fillText(n.text, cx, H - 150 * s - i * 20 * s - n.t * 10 * s); });
+    this.notes.forEach((n, i) => { const inK = Ease.outCubic(clamp01(n.t / 0.16)), y = H - 150 * s - i * 20 * s - n.t * 10 * s; ctx.globalAlpha = clamp01(2 - n.t) * inK; ctx.font = `${txs(13, s)}px ${FONT.mono}`; ctx.fillStyle = n.color; ctx.fillText(n.text, cx + (1 - inK) * 26 * s, y);
+      const w = ctx.measureText(n.text).width * Ease.outCubic(clamp01((n.t - 0.05) / 0.22)); ctx.fillRect(cx - w / 2, y + 9 * s, w, 1.5 * s); }); // slid in, and underlined in ink
     ctx.globalAlpha = 1;
     if (Settings.get('hints') && !Touch.on && (pg || (story ? Level.cleared <= 1 : Game.wave <= 3 || Net.connected)) && Game.state === 'play') {
       ctx.textAlign = 'left'; ctx.font = `${txs(11, s)}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.42)';
@@ -269,8 +322,9 @@ const HUD = {
       const a = b.hold ? Math.min(1, b.t * 2) : Math.min(1, b.t * 3, (2.4 - b.t) * 2);
       ctx.globalAlpha = a; ctx.textAlign = 'center';
       ctx.font = `${txs(13, s)}px ${FONT.mono}`; ctx.fillStyle = COL.red; ctx.fillText(b.over || `WAVE ${b.n}`, W / 2, H * 0.34 - 36 * s);
-      ctx.font = `800 ${46 * s}px ${FONT.serif}`; ctx.fillStyle = COL.paper;
-      ctx.fillText(b.text, W / 2 + (1 - Ease.outCubic(Math.min(1, b.t * 2))) * 40 * s, H * 0.34);
+      const slam = 1 + (1 - Ease.outCubic(Math.min(1, b.t * 8))) * 0.25; ctx.save(); ctx.translate(W / 2 + (1 - Ease.outCubic(Math.min(1, b.t * 2))) * 40 * s, H * 0.34); ctx.scale(slam, slam);
+      ctx.font = `800 ${46 * s}px ${FONT.serif}`; ctx.fillStyle = COL.paper; ctx.fillText(b.text, 0, 0); ctx.restore();
+      { const tw = Math.min(W * 0.6, 420 * s) * Ease.outCubic(clamp01((b.t - 0.1) / 0.25)); ctx.fillStyle = COL.red; this.slant(ctx, W / 2 - tw / 2, H * 0.34 + 26 * s, tw, 3 * s, 1.5); } // a red brush rule draws itself under it
       ctx.globalAlpha = 1;
     }
     this.drawAltimeter(ctx, W, H, s);

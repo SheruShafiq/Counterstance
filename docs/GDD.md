@@ -271,6 +271,21 @@ Automatic while sprinting. Otherwise, the jump button vaults.
 ---
 
 
+### The Imai standard (2026-09-27)
+- Arifumi Imai's Attack on Titan action is the reference for flow: the camera travels with the body, every burst of speed has a hiss and a puff, and there's a hang before every fall (RESEARCH.md).
+- **The spin cut:**
+  - Attack during a grapple swing, or within 0.6 s of letting go at over 12 m/s.
+  - Two turns, 180° reach, each body cut twice, momentum kept, guard-breaking.
+- **Gas bursts** on the swing's arc, the air dash and the spin.
+- **A weightless beat** after letting go of a swing: half gravity near the top for 1.4 s.
+- **A speed dolly:** the camera pulls back up to 1.4 m as you go fast.
+- **The HUD moves with the fight:**
+  - the resolve bar jolts and cracks when hit, with ink at the edges;
+  - Weight marks slash in and fly off when spent, and READY stamps on;
+  - tier bursts;
+  - notes and titles draw themselves in.
+- **Story mode:** see STORY.md.
+
 ### The presentation grammar (2026-09-27, the presentation pass)
 - **The hit-stop** holds the contact frame (the clip's strike key). The victim holds 30-50 ms longer than the blade and trembles through it (render-only).
 - **Parries** stay one identical path, capped at 55 ms, and never slow-mo. Weight is sold by the dark, the key light, the sound and an angular snap of the view.

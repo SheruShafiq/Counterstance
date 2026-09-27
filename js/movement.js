@@ -261,6 +261,7 @@ Object.assign(Player, {
     this.move(dt);
   },
   gravity(dt, mult = 1) {
+    if (!this.onGround && this.time - (this.relAt ?? -9) < 1.4 && Math.abs(this.vy) < 3.5) mult *= 0.5; // let go of a swing: a weightless beat at the top (Imai's ODM hang)
     this.vy -= MV.GRAV * (this.vy < 0 ? MV.FALL_MULT : 1) * mult * dt * this.airScale();
     if (!this.jumpCut && this.vy > 5 && !Input.held('jump') && this.state === 'free') { this.vy *= 0.5; this.jumpCut = true; }
   },
@@ -542,6 +543,7 @@ Object.assign(Player, {
     const L = Math.hypot(dx, dz); dx /= L; dz /= L;
     if (!back) this.yaw = Math.atan2(dx, dz);
     this.dashDir = [dx, dz]; this.backstep = back; this.preDashSpeed = Math.hypot(this.vx, this.vz);
+    if (!this.onGround) { Sound.gasBurst(0.5); this.gasPuff(0.6); } // an air dash is a burst off the rig
     this.state = 'dash'; this.stateT = 0;
     this.squash(0.86);
     { const r = Cam.right(_v1), lat = dx * r.x + dz * r.z; Cam.tilt(-0.05 * lat); if (Math.abs(lat) > 0.5) FX.whip(lat, 0, 0.35 * Math.abs(lat)); } // the camera leans into a sideways dash, the frame smeared along it
@@ -833,7 +835,7 @@ Object.assign(Player, {
     FX.star(h.tx, h.ty, h.tz, 0.6, { color: '#8ff4ff', life: 0.2 });
     FX.burst(h.tx, h.ty, h.tz, 10, { speed: [2, 6], colors: ['#ffffff', '#8ff4ff'], life: [0.1, 0.25] });
   },
-  grappleArc() { this.vy = Math.max(this.vy, 0) + MV.GRAPPLE_JUMP; this.grapple.arc = true; Sound.flip(); FX.ring(this.x, this.y + 0.2, this.z, 0.1, 1, { color: '#8ff4ff', life: 0.2, thick: 0.08 }); },
+  grappleArc() { this.vy = Math.max(this.vy, 0) + MV.GRAPPLE_JUMP; this.grapple.arc = true; Sound.flip(); Sound.gasBurst(0.7); this.gasPuff(0.8); FX.ring(this.x, this.y + 0.2, this.z, 0.1, 1, { color: '#8ff4ff', life: 0.2, thick: 0.08 }); },
   stateGrapple(dt, mv) {
     const g = this.grapple;
     if (g.actor) { // a moving anchor: an enemy that pulls you in, or your partner
@@ -873,7 +875,7 @@ Object.assign(Player, {
     if (L.t <= 0 || (this.onGround && this.y > L.y - 0.5)) this.ledgePop = null;
   },
   releaseGrapple(arrived) {
-    const g = this.grapple; this.grapple = null;
+    const g = this.grapple; this.grapple = null; this.relAt = this.time;
     if (this.state === 'grapple') this.state = 'free';
     Sound.grappleReel(0); this.jumpCut = true; // the rope's momentum is never cut short by the jump button
     const sp = Math.hypot(this.vx, this.vy, this.vz);
