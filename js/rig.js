@@ -32,7 +32,7 @@ class Animator {
     this.overlay = null; this.ovT = 0; this.ovStart = basePose(); this.ovW = 0;
     this.done = true; this._tmp = basePose();
   }
-  play(clip, speed = 1) { copyPose(this.pose, this.clipStart); this.clip = clip; this.clipT = 0; this.speed = speed; this.proc = null; this.done = false; }
+  play(clip, speed = 1) { copyPose(this.pose, this.clipStart); this.clip = clip; this.clipT = 0; this.speed = speed; this.proc = null; this.done = false; this.stepHz = clip.stepHz || 0; }
   setProc(fn, blend = 0.12) {
     if (this.proc === fn && !this.clip) return;
     copyPose(this.pose, this.procFrom); this.proc = fn; this.clip = null; this.procBlend = 0; this.procBlendDur = blend; this.done = true;
@@ -70,6 +70,8 @@ class Animator {
       lerpPose(this.pose, ov, this.ovW, this.pose, UPPER);
       if (this.ovW <= 0) this.overlay = null;
     }
+    // animating on twos (anime's limited animation): hold each drawing for a step instead of every frame
+    if (this.stepHz > 0) { const f = Math.floor((this.clip ? this.clipT : performance.now() / 1000) * this.stepHz); if (f !== this.stepF || !this.held) { this.stepF = f; this.held = copyPose(this.pose, this.held || {}); } else copyPose(this.held, this.pose); }
     return this.pose;
   }
 }
@@ -280,6 +282,7 @@ class Figure {
   }
   setRim(c, i) { this.mat.uniforms.uRim.value.set(c); this.backMat.uniforms.uRim.value.set(c); if (i !== undefined) { this.mat.uniforms.uRimI.value = i; this.backMat.uniforms.uRimI.value = i * 0.6; } }
   setHit(v) { this.mat.uniforms.uHit.value = v; this.backMat.uniforms.uHit.value = v * 0.7; }
+  setVein(v, t) { this.mat.uniforms.uVein.value = v; this.mat.uniforms.uVeinT.value = t; }
   setVisible(v) { this.group.visible = v; }
   dispose() { R.actors.remove(this.group); this.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { const i = inkMats.indexOf(o.material); if (i >= 0) inkMats.splice(i, 1); } }); }
 

@@ -40,6 +40,11 @@
     overflow-y: auto;
   }
   .overlay[hidden] { display: none !important; }
+  .overlay:not([hidden]) { animation: ov-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1); } /* menus arrive, they don't pop */
+  .overlay:not([hidden]) > .panel { animation: pn-in 0.34s cubic-bezier(0.2, 0.9, 0.3, 1); }
+  @keyframes ov-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes pn-in { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .overlay:not([hidden]), .overlay:not([hidden]) > .panel { animation: none; } }
   .panel { width: min(760px, 100%); display: grid; gap: 22px; }
   .eyebrow { font: 600 12px/1 var(--mono); letter-spacing: 0.32em; color: var(--red); text-transform: uppercase; }
   h1 { margin: 0; font: 800 clamp(44px, 7.4vw, 96px)/0.95 var(--serif); letter-spacing: 0.01em; text-wrap: balance; display: flex; align-items: center; gap: 0.18em; flex-wrap: wrap; }

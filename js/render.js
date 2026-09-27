@@ -40,7 +40,7 @@ const InkShader = {
     uRim: { value: new THREE.Color('#efe8d8') },
     uRimI: { value: 1.0 },
     uFlat: { value: 0 }, uFlatColor: { value: new THREE.Color('#000') },
-    uHit: { value: 0 },
+    uHit: { value: 0 }, uVein: { value: 0 }, uVeinT: { value: 0 },
     uAlpha: { value: 1 }, uLit: { value: 1 },
     uMoonDir: { value: LightRig.moonDir }, uFireDir: { value: LightRig.fireDir },
     uFlashPos: { value: LightRig.flashPos }, uFlashColor: { value: LightRig.flashColor }, uFlashI: { value: 0 },
@@ -70,7 +70,7 @@ const InkShader = {
     #include <fog_pars_fragment>
     #include <clipping_planes_pars_fragment>
     uniform vec3 uBase, uRim, uFlatColor, uMoonDir, uFireDir, uFlashPos, uFlashColor;
-    uniform float uRimI, uFlat, uHit, uFlashI, uAlpha, uLit;
+    uniform float uRimI, uFlat, uHit, uFlashI, uAlpha, uLit, uVein, uVeinT;
     varying vec3 vN; varying vec3 vW; varying vec3 vV;
     void main() {
       #include <clipping_planes_fragment>
@@ -87,6 +87,7 @@ const InkShader = {
       col += vec3(1.0, 0.36, 0.14) * band * fire * 0.7;
       col *= uLit; // lights out takes the moon and the fires; the flash below survives it
       col += uFlashColor * flash * (0.04 + 1.4 * band);
+      if (uVein > 0.0) { float vn = abs(sin(vW.x * 7.0 + sin(vW.y * 11.0 + uVeinT * 1.5) * 1.6) * sin(vW.z * 9.0 + vW.y * 5.0)); col += vec3(1.0, 0.16, 0.22) * uVein * smoothstep(0.06, 0.0, vn) * (0.4 + band); } // crimson veins, glowing in the dark
       col = mix(col, vec3(1.0), uHit * (0.15 + 0.85 * band));
       gl_FragColor = vec4(col, uAlpha);
       #include <fog_fragment>
@@ -354,8 +355,9 @@ const R = {
     P.uFlood.value = FX.flood; if (FX.flood > 0) P.uFloodCol.value.set(FX.floodCol);
     P.uWhipA.value = FX.whipA; if (FX.whipA > 0) P.uWhip.value.set(FX.whipDir[0], FX.whipDir[1]);
     P.uRes.value.set(this.renderer.domElement.width || 1280, this.renderer.domElement.height || 720);
-    P.uGrey.value = Math.max(Player.dodgeRewardT > 0 ? 0.85 * clamp01(Player.dodgeRewardT / 0.3) : 0, FX.gForce * 0.3 * Settings.get('motionFx')); // the G greys the edges
-    P.uVig.value = 0.55 + FX.gForce * 0.9 * Settings.get('motionFx'); // and closes the view in: tunnel vision on a hard climb
+    const deathK = (Game.state === 'dead' || Game.state === 'deadmenu') && Game.deathAt ? clamp01((Time.real - Game.deathAt - 0.12) / 1.6) : 0; // dying: the colour drains, the view closes
+    P.uGrey.value = Math.max(Player.dodgeRewardT > 0 ? 0.85 * clamp01(Player.dodgeRewardT / 0.3) : 0, FX.gForce * 0.3 * Settings.get('motionFx'), deathK * 0.9); // the G greys the edges
+    P.uVig.value = 0.55 + FX.gForce * 0.9 * Settings.get('motionFx') + deathK * 0.6; // and closes the view in: tunnel vision on a hard climb
     P.uRed.value = Math.max(FX.redFlash * Math.max(0.35, flz), Player.hp < 30 && Game.state === 'play' ? (0.2 + 0.15 * heartbeat()) * flz : 0);
     P.uFlash.value = Math.min(1, FX.flash); P.uFlashCol.value.set(FX.flashColor);
     if (this.bloom) { const dk = 1 - FX.lit; this.bloom.strength = Math.min(1.25, (this.bloomBase ?? (this.bloomBase = this.bloom.strength)) + dk * 0.55); this.bloom.threshold = (this.bloomThr ?? (this.bloomThr = this.bloom.threshold)) - dk * 0.2; } // the blackout makes the light that's left bloom

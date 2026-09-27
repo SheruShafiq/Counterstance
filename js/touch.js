@@ -118,7 +118,7 @@ const Touch = {
     st.textContent = `
       #touch { position: fixed; inset: 0; z-index: 20; display: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; --ts: 1; --to: 0.8; }
       body.touch #touch.live { display: block; }
-      #touch .tb { position: absolute; width: calc(var(--s) * var(--ts)); height: calc(var(--s) * var(--ts)); border-radius: 50%; display: grid; place-items: center; transform: translate(50%, 50%); transition: transform 0.14s cubic-bezier(0.3, 1.6, 0.5, 1), background 0.14s ease, box-shadow 0.14s ease, opacity 0.2s ease;
+      #touch .tb { position: absolute; width: max(44px, calc(var(--s) * var(--ts))); height: max(44px, calc(var(--s) * var(--ts))); border-radius: 50%; display: grid; place-items: center; transform: translate(50%, 50%); transition: transform 0.14s cubic-bezier(0.3, 1.6, 0.5, 1), background 0.14s ease, box-shadow 0.14s ease, opacity 0.2s ease;
         background: radial-gradient(circle at 50% 35%, rgba(46,38,56,calc(0.62 * var(--to))), rgba(9,7,13,calc(0.7 * var(--to))) 72%);
         box-shadow: inset 0 0 0 1.5px rgba(244,239,228,calc(0.34 * var(--to))), inset 0 -6px 12px rgba(0,0,0,0.25), 0 6px 18px rgba(0,0,0,0.35);
         color: rgba(244,239,228,calc(0.95 * var(--to))); }

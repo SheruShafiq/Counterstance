@@ -2,6 +2,8 @@
 'use strict';
 
 let hudCanvas, hctx, U = 1, DPR = 1;
+// a readable floor for small mono text: at least ~10 CSS px on a phone, 9 elsewhere
+const txs = (n, s) => Math.max(n * s, (typeof Touch !== 'undefined' && Touch.on ? 10.5 : 9) * DPR);
 const store = {
   get(k, d) { try { const v = localStorage.getItem('cs3_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('cs3_' + k, JSON.stringify(v)); } catch (e) { /* storage blocked: fine */ } },
@@ -180,10 +182,10 @@ const HUD = {
     ctx.fillStyle = COL.red; ctx.fillRect(hx, hy - 3 * s, hw * clamp01(this.hpTrail / Player.maxHp), 6 * s);
     ctx.fillStyle = Player.hp < 30 ? mixHex('#b0102a', COL.red, heartbeat() * Math.min(1, Settings.get('flashes'))) : COL.paper; ctx.fillRect(hx, hy - 3 * s, hw * clamp01(this.hpShown / Player.maxHp), 6 * s);
     if (Player.over > 0.5) { ctx.fillStyle = COL.gold; ctx.fillRect(hx, hy - 8 * s, hw * clamp01(Player.over / Player.maxHp), 3 * s); } // overflow: a gold line above the bar
-    if (Abilities.surgeT > 0) { ctx.font = `${11 * s}px ${FONT.mono}`; ctx.textAlign = 'left'; ctx.fillStyle = COL.gold; ctx.fillText(`SURGE ×2 WEIGHT · ${Math.ceil(Abilities.surgeT)}`, hx + hw + 14 * s, hy); }
-    ctx.font = `${11 * s}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.6)'; ctx.textAlign = 'left'; ctx.fillText('RESOLVE', hx, hy + 18 * s);
+    if (Abilities.surgeT > 0) { ctx.font = `${txs(11, s)}px ${FONT.mono}`; ctx.textAlign = 'left'; ctx.fillStyle = COL.gold; ctx.fillText(`SURGE ×2 WEIGHT · ${Math.ceil(Abilities.surgeT)}`, hx + hw + 14 * s, hy); }
+    ctx.font = `${txs(11, s)}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.6)'; ctx.textAlign = 'left'; ctx.fillText('RESOLVE', hx, hy + 18 * s);
     if (typeof Net !== 'undefined' && Net.connected) { ctx.save(); try { Net.drawHUD(ctx, s, proj, W, H); } finally { ctx.restore(); } } // co-op: your partner's bar, where they are, who's down
-    ctx.textAlign = 'right'; ctx.font = `${13 * s}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.7)';
+    ctx.textAlign = 'right'; ctx.font = `${txs(13, s)}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.7)';
     const story = Game.mode === 'story', pg = Game.mode === 'playground';
     const f = story && Level.fight, left = story || pg ? (f ? f.queue.length + Enemies.list.length : 0) : Game.remaining();
     ctx.fillText(pg ? `PLAYGROUND · ${PLAYGROUND.stations[Game.pgStation].name}` : story ? (f ? NIGHT_ONE.rooms[f.i].name : `${NIGHT_ONE.title} · ${Level.cleared}/${NIGHT_ONE.rooms.length}`) : `WAVE ${Game.wave}`, W - 34 * s, 34 * s);
@@ -208,12 +210,12 @@ const HUD = {
         ctx.textAlign = 'center';
         const next = tierThreshold(tier + 1), prev = tier > 0 ? tierThreshold(tier) : 0;
         const nextName = tier + 1 <= this.seenTiers ? tierName(tier + 1) : '? ? ?';
-        ctx.font = `${12 * s}px ${FONT.mono}`; ctx.fillStyle = tier > 0 ? tierColor(tier, 75) : 'rgba(244,239,228,0.6)';
+        ctx.font = `${txs(12, s)}px ${FONT.mono}`; ctx.fillStyle = tier > 0 ? tierColor(tier, 75) : 'rgba(244,239,228,0.6)';
         ctx.fillText(tier > 0 ? `PARRY STREAK · ${tierName(tier)}` : 'PARRY STREAK', cx, cy + 42 * s); // parries in a row without being hit; each tier adds to the score and the music
         const bw = 150 * s;
         ctx.fillStyle = 'rgba(244,239,228,0.15)'; ctx.fillRect(cx - bw / 2, cy + 56 * s, bw, 2 * s);
         ctx.fillStyle = tier > 0 ? tierColor(tier, 70) : COL.paper; ctx.fillRect(cx - bw / 2, cy + 56 * s, bw * clamp01((st - prev) / (next - prev)), 2 * s);
-        ctx.fillStyle = 'rgba(244,239,228,0.35)'; ctx.font = `${10 * s}px ${FONT.mono}`; ctx.fillText(`${nextName}  ${next}`, cx, cy + 70 * s);
+        ctx.fillStyle = 'rgba(244,239,228,0.35)'; ctx.font = `${txs(10, s)}px ${FONT.mono}`; ctx.fillText(`${nextName}  ${next}`, cx, cy + 70 * s);
       }
     }
     if (Combat.flow.active && Combat.flow.count > 0) {
@@ -230,16 +232,16 @@ const HUD = {
         ctx.fillStyle = d >= RELEASE_MIN_DEBT ? COL.gold : 'rgba(255,207,90,0.5)';
         ctx.save(); ctx.translate(x, y); ctx.rotate(0.35); ctx.fillRect(-1.5 * s, -6 * s, 3 * s, 12 * s); ctx.restore();
       }
-      ctx.textAlign = 'center'; ctx.font = `${12 * s}px ${FONT.mono}`;
+      ctx.textAlign = 'center'; ctx.font = `${txs(12, s)}px ${FONT.mono}`;
       const ready = d >= RELEASE_MIN_DEBT, key = Input.label('release');
       ctx.fillStyle = ready ? (Math.sin(Time.real * 5) > -0.3 ? COL.gold : 'rgba(255,207,90,0.6)') : 'rgba(244,239,228,0.5)';
       ctx.fillText(ready && !pg ? `WEIGHT ${d} · HOLD [${key}] TO COLLECT` : `WEIGHT ${d}`, cx, by - rows * 12 * s - 8 * s);
     }
     ctx.textAlign = 'center';
-    this.notes.forEach((n, i) => { ctx.globalAlpha = clamp01(2 - n.t); ctx.font = `${13 * s}px ${FONT.mono}`; ctx.fillStyle = n.color; ctx.fillText(n.text, cx, H - 150 * s - i * 20 * s - n.t * 10 * s); });
+    this.notes.forEach((n, i) => { ctx.globalAlpha = clamp01(2 - n.t); ctx.font = `${txs(13, s)}px ${FONT.mono}`; ctx.fillStyle = n.color; ctx.fillText(n.text, cx, H - 150 * s - i * 20 * s - n.t * 10 * s); });
     ctx.globalAlpha = 1;
     if (Settings.get('hints') && !Touch.on && (pg || (story ? Level.cleared <= 1 : Game.wave <= 3 || Net.connected)) && Game.state === 'play') {
-      ctx.textAlign = 'left'; ctx.font = `${11 * s}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.42)';
+      ctx.textAlign = 'left'; ctx.font = `${txs(11, s)}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.42)';
       const L = (a) => Input.label(a), pad = Input.lastDevice === 'pad';
       const mv = pad ? 'STICKS move · look' : `${L('fwd')}${L('left')}${L('back')}${L('right')} move · mouse look${Input.locked ? '' : ' (click to capture)'}`;
       const lines = pg // short lines, kept in the left column clear of the Weight tally
@@ -254,7 +256,7 @@ const HUD = {
     if (boss && boss.alive) {
       const bw = Math.min(W * 0.5, 520 * s), bx = W / 2 - bw / 2, by = H - 96 * s;
       ctx.textAlign = 'left'; ctx.font = `800 ${16 * s}px ${FONT.serif}`; ctx.fillStyle = COL.paper; ctx.fillText('Kagerō', bx, by - 14 * s);
-      ctx.textAlign = 'right'; ctx.font = `${10 * s}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.55)'; ctx.fillText('THE SWORD THAT WAITS', bx + bw, by - 14 * s);
+      ctx.textAlign = 'right'; ctx.font = `${txs(10, s)}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.55)'; ctx.fillText('THE SWORD THAT WAITS', bx + bw, by - 14 * s);
       ctx.fillStyle = 'rgba(8,6,12,0.7)'; ctx.fillRect(bx - 3 * s, by - 4 * s, bw + 6 * s, 11 * s);
       ctx.fillStyle = boss.hp < boss.maxHp * 0.5 ? COL.red : '#f4e2b0'; ctx.fillRect(bx, by - 1 * s, bw * clamp01(boss.hp / boss.maxHp), 5 * s);
       for (let i = 0; i < boss.postureMax; i++) { ctx.fillStyle = i < Math.floor(boss.posture) ? COL.gold : 'rgba(255,255,255,0.18)'; ctx.fillRect(bx + i * 14 * s, by + 9 * s, 11 * s, 3 * s); }
@@ -266,7 +268,7 @@ const HUD = {
     if (b && Game.state === 'play') {
       const a = b.hold ? Math.min(1, b.t * 2) : Math.min(1, b.t * 3, (2.4 - b.t) * 2);
       ctx.globalAlpha = a; ctx.textAlign = 'center';
-      ctx.font = `${13 * s}px ${FONT.mono}`; ctx.fillStyle = COL.red; ctx.fillText(b.over || `WAVE ${b.n}`, W / 2, H * 0.34 - 36 * s);
+      ctx.font = `${txs(13, s)}px ${FONT.mono}`; ctx.fillStyle = COL.red; ctx.fillText(b.over || `WAVE ${b.n}`, W / 2, H * 0.34 - 36 * s);
       ctx.font = `800 ${46 * s}px ${FONT.serif}`; ctx.fillStyle = COL.paper;
       ctx.fillText(b.text, W / 2 + (1 - Ease.outCubic(Math.min(1, b.t * 2))) * 40 * s, H * 0.34);
       ctx.globalAlpha = 1;
@@ -290,12 +292,12 @@ const HUD = {
     for (let m = Math.ceil((h - span) / 5) * 5; m <= h + span; m += 5) {
       if (m < 0) continue; const y = cy - (m - h) * ppm, big = m % 50 === 0, a = 1 - Math.abs(m - h) / span;
       ctx.globalAlpha = Math.min(1, K * 2) * a; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (big ? 14 : m % 10 === 0 ? 8 : 4) * s, y); ctx.stroke();
-      if (big) { ctx.font = `${9 * s}px ${FONT.mono}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(244,239,228,0.6)'; ctx.fillText(`${m}`, x + 17 * s, y); }
+      if (big) { ctx.font = `${txs(9, s)}px ${FONT.mono}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(244,239,228,0.6)'; ctx.fillText(`${m}`, x + 17 * s, y); }
     }
     ctx.globalAlpha = Math.min(1, K * 2);
     ctx.fillStyle = up ? '#cfe8ff' : '#ffd9a0'; ctx.beginPath(); ctx.moveTo(x - 3 * s, cy); ctx.lineTo(x - 11 * s, cy - 5 * s); ctx.lineTo(x - 11 * s, cy + 5 * s); ctx.closePath(); ctx.fill();
     ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.font = `${20 * s}px ${FONT.num}`; ctx.fillStyle = '#f4efe4'; ctx.fillText(`${Math.round(h)} M`, x - 16 * s, cy);
-    ctx.font = `${10 * s}px ${FONT.mono}`; ctx.fillStyle = up ? '#cfe8ff' : '#ffd9a0'; ctx.fillText(`${up ? '▲' : '▼'} ${Math.round(Math.abs(P.vy) * 3.6)} KM/H`, x - 16 * s, cy + 20 * s);
+    ctx.font = `${txs(10, s)}px ${FONT.mono}`; ctx.fillStyle = up ? '#cfe8ff' : '#ffd9a0'; ctx.fillText(`${up ? '▲' : '▼'} ${Math.round(Math.abs(P.vy) * 3.6)} KM/H`, x - 16 * s, cy + 20 * s);
     ctx.restore();
   },
   // Damage numbers (GDD 3.8): slammed in huge, white for a frame, then their colour; skewed forward, with a
@@ -323,7 +325,7 @@ const HUD = {
       ctx.beginPath(); ctx.arc(cx, cy, 9 * s, 0, TAU); ctx.stroke();
       ctx.fillStyle = ok ? tint : 'rgba(244,239,228,0.7)'; ctx.beginPath(); ctx.arc(cx, cy, 2.5 * s, 0, TAU); ctx.fill();
       for (let i = 0; i < MV.GRAPPLE_CHARGES; i++) { ctx.beginPath(); ctx.arc(cx + (i - (MV.GRAPPLE_CHARGES - 1) / 2) * 8 * s, cy - 17 * s, 2.2 * s, 0, TAU); if (i < P.grappleCharge) { ctx.fillStyle = '#8ff4ff'; ctx.fill(); } else { ctx.strokeStyle = 'rgba(244,239,228,0.4)'; ctx.lineWidth = 1 * s; ctx.stroke(); } } // the charges left
-      if (a && a.dist !== undefined) { ctx.textAlign = 'center'; ctx.font = `${11 * s}px ${FONT.mono}`; ctx.fillStyle = ok ? tint : a.dist > MV.GRAPPLE_RANGE ? 'rgba(255,90,110,0.85)' : 'rgba(244,239,228,0.7)'; ctx.fillText(a.dist > MV.GRAPPLE_RANGE ? `${a.dist.toFixed(0)} m · too far` : `${a.dist.toFixed(1)} m`, cx, cy + 24 * s); }
+      if (a && a.dist !== undefined) { ctx.textAlign = 'center'; ctx.font = `${txs(11, s)}px ${FONT.mono}`; ctx.fillStyle = ok ? tint : a.dist > MV.GRAPPLE_RANGE ? 'rgba(255,90,110,0.85)' : 'rgba(244,239,228,0.7)'; ctx.fillText(a.dist > MV.GRAPPLE_RANGE ? `${a.dist.toFixed(0)} m · too far` : `${a.dist.toFixed(1)} m`, cx, cy + 24 * s); }
     }
     if (!Game.moveDebug || Game.mode !== 'playground') return;
     const hs = Math.hypot(P.vx, P.vz), gy = World.groundAt(P.x, P.z, P.y + 0.1);
@@ -335,7 +337,7 @@ const HUD = {
       `RUSH    coil ${(P.rushCharge * 100).toFixed(0)}% · bonus +${P.rushBonus.toFixed(1)} m/s`,
       `WEIGHT  ${Combat.debt}   HP ${Math.round(P.hp)}`,
     ];
-    ctx.textAlign = 'left'; ctx.font = `${12 * s}px ${FONT.mono}`;
+    ctx.textAlign = 'left'; ctx.font = `${txs(12, s)}px ${FONT.mono}`;
     ctx.fillStyle = 'rgba(8,6,12,0.6)'; ctx.fillRect(18 * s, 70 * s, 430 * s, (lines.length * 17 + 14) * s);
     ctx.fillStyle = '#cfefff'; lines.forEach((l, i) => ctx.fillText(l, 28 * s, (86 + i * 17) * s));
   },

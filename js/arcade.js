@@ -166,13 +166,13 @@ const Arcade = {
     ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
     ctx.font = `${30 * s}px ${FONT.num}`; ctx.fillStyle = COL.paper; ctx.fillText(Math.round(this.shown).toLocaleString('en-US'), W - 34 * s, 98 * s);
     const m = this.mult();
-    ctx.font = `${12 * s}px ${FONT.mono}`; ctx.fillStyle = m > 1.4 ? COL.gold : 'rgba(244,239,228,0.6)'; ctx.fillText(`SCORE ×${m.toFixed(2)}${Net.connected ? ' · TOGETHER' : ''}`, W - 34 * s, 122 * s);
+    ctx.font = `${txs(12, s)}px ${FONT.mono}`; ctx.fillStyle = m > 1.4 ? COL.gold : 'rgba(244,239,228,0.6)'; ctx.fillText(`SCORE ×${m.toFixed(2)}${Net.connected ? ' · TOGETHER' : ''}`, W - 34 * s, 122 * s);
     ctx.fillStyle = 'rgba(244,239,228,0.4)'; ctx.fillText(`BEST ${this.best.toLocaleString('en-US')}`, W - 34 * s, 140 * s);
     // the boss's bar
     const b = this.boss;
     if (b && b.alive) {
       const bw = 420 * s, bx = W / 2 - bw / 2, by = 60 * s;
-      ctx.textAlign = 'center'; ctx.font = `${13 * s}px ${FONT.mono}`; ctx.fillStyle = COL.red; ctx.fillText(this.bossName ? this.bossName[0] : 'BOSS', W / 2, by - 14 * s);
+      ctx.textAlign = 'center'; ctx.font = `${txs(13, s)}px ${FONT.mono}`; ctx.fillStyle = COL.red; ctx.fillText(this.bossName ? this.bossName[0] : 'BOSS', W / 2, by - 14 * s);
       ctx.fillStyle = 'rgba(8,6,12,0.7)'; ctx.fillRect(bx - 3 * s, by - 5 * s, bw + 6 * s, 10 * s);
       ctx.fillStyle = b.hp < b.maxHp * 0.3 ? COL.red : '#f4e2b0'; ctx.fillRect(bx, by - 2 * s, bw * clamp01(b.hp / b.maxHp), 4 * s);
     }
@@ -182,7 +182,7 @@ const Arcade = {
       const a = Math.min(1, c.t * 4, (2.6 - c.t) * 2), cx = W / 2, cy = H * 0.5;
       ctx.globalAlpha = a; ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(8,6,12,0.55)'; ctx.fillRect(cx - 170 * s, cy - 20 * s, 340 * s, (46 + c.lines.length * 20) * s);
-      c.lines.forEach(([k, v], i) => { ctx.font = `${13 * s}px ${FONT.mono}`; ctx.textAlign = 'left'; ctx.fillStyle = k === 'UNTOUCHED' || k === 'SWIFT' ? COL.gold : 'rgba(244,239,228,0.75)'; ctx.fillText(k, cx - 150 * s, cy + i * 20 * s); ctx.textAlign = 'right'; ctx.fillText(String(v), cx + 150 * s, cy + i * 20 * s); });
+      c.lines.forEach(([k, v], i) => { ctx.font = `${txs(13, s)}px ${FONT.mono}`; ctx.textAlign = 'left'; ctx.fillStyle = k === 'UNTOUCHED' || k === 'SWIFT' ? COL.gold : 'rgba(244,239,228,0.75)'; ctx.fillText(k, cx - 150 * s, cy + i * 20 * s); ctx.textAlign = 'right'; ctx.fillText(String(v), cx + 150 * s, cy + i * 20 * s); });
       ctx.textAlign = 'center'; ctx.font = `${22 * s}px ${FONT.num}`; ctx.fillStyle = COL.gold; ctx.fillText(`+${c.bonus.toLocaleString('en-US')}`, cx, cy + (c.lines.length * 20 + 8) * s);
       ctx.globalAlpha = 1;
     }

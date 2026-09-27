@@ -224,7 +224,8 @@ const Game = {
   onPlayerDeath() {
     Sound.gatherStop(true);
     if (Net.connected) { Net.onDown(); return; } // co-op: down, not out (net.js revives you)
-    this.state = 'dead'; this.deathT = 0; this.saveBests();
+    this.state = 'dead'; this.deathT = 0; this.deathAt = Time.real; this.saveBests();
+    Net.muted++; try { FX.impactFrame(Player.x, Player.y + 1.1, Player.z, { dur: 0.1, mode: 'color', color: '#ff2040' }); Sound.muffle(260, 0.8); } finally { Net.muted--; }
   },
   onVictory() {
     if (this.state !== 'play') return;
@@ -404,7 +405,7 @@ const Game = {
     if (this.state === 'dead') {
       this.deathT += dtReal;
       if (this.mode === 'playground' && this.deathT > 1.2) this.startPlayground(this.pgStation); // the playground just puts you back
-      else if (this.deathT > 1.1 && this.mode !== 'playground') { this.state = 'deadmenu'; Menu.showDead(); Input.unlock(); }
+      else if (this.deathT > 1.9 && this.mode !== 'playground') { this.state = 'deadmenu'; Menu.showDead(); Input.unlock(); } // the fall is given its time before the menu
     }
   },
   simulate(dt) {
