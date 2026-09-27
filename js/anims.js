@@ -20,6 +20,8 @@ A.SLIDE = PD({ hy: -0.52, lean: -18, hdP: 10, rR: 0.32, aR: 128, yR: -0.72, bY: 
 A.AIR_UP = PD({ hy: 0, lean: 6, hdP: -4, rR: 0.34, aR: 40, yR: -0.3, bY: 30, bP: 10, rL: 0.3, aL: -50, yL: -0.25, fRx: 0.12, fRz: 0.14, fRy: 0.3, fLx: -0.12, fLz: -0.08, fLy: 0.16 });
 A.AIR_DOWN = PD({ hy: 0, lean: 2, hdP: 6, rR: 0.36, aR: 60, yR: -0.2, bY: 60, bP: 0, rL: 0.34, aL: -70, yL: -0.15, fRx: 0.13, fRz: 0.08, fRy: 0.04, fLx: -0.13, fLz: -0.14, fLy: 0.12 });
 A.ZANSHIN = PD({ hy: -0.2, lean: 22, yaw: 30, cYaw: 15, hdP: 26, rR: 0.58, aR: 78, yR: -0.28, bY: 104, bP: -6, rL: 0.2, aL: -60, yL: -0.5, fRx: 0.16, fRz: 0.36, fLx: -0.2, fLz: -0.3 });
+// the idle glance: a look over one shoulder, then the other, while nothing is happening
+A.glance = clip(2.3, [K(0.45, P({ hdY: 0.6, hdP: 0.06, cYaw: 0.12 }, A.STANCE)), K(1.15, P({ hdY: 0.62, hdP: 0.04, cYaw: 0.12 }, A.STANCE), 'linear'), K(1.6, P({ hdY: -0.35, cYaw: -0.06 }, A.STANCE)), K(2.3, A.STANCE)]);
 A.KNEEL = PD({ hy: -0.46, lean: 38, hdP: 40, rR: 0.36, aR: 20, yR: -0.7, bY: 10, bP: -82, rL: 0.2, aL: -30, yL: -0.6, fRx: 0.14, fRz: 0.3, fLx: -0.14, fLz: -0.2, fLy: 0 });
 
 A.slash1 = clip(0.46, [ // horizontal, right to left

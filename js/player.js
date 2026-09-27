@@ -141,6 +141,7 @@ const Player = {
     if (this.state === 'release') { this.animate(dt); return; }
     Abilities.update(dt); // the radial (abilities.js): while it's open, the attack button uses the ability instead
     this.updatePendingCuts(dt);
+    this.details(dt);
     const st = Input.stick();
     const mv = this.worldMove(st);
     const canAct = this.state === 'free';
@@ -173,8 +174,10 @@ const Player = {
       const atCancel = this.state === 'attack' && this.attack && this.attack.t >= this.attack.def.cancel;
       const ft = this.followTarget, bf = this.beamFollow;
       const fin = ['free', 'attack', 'dash'].includes(this.state) && this.onGround ? this.finishTarget() : null;
-      const lunge = !fin && ['free', 'attack', 'dash', 'wallrun'].includes(this.state) ? this.airLungeTarget() : null;
+      const wheel = !fin && !this.onGround && ['free', 'attack', 'dash', 'grapple', 'wallrun'].includes(this.state) ? this.wheelTarget() : null;
+      const lunge = !fin && !wheel && ['free', 'attack', 'dash', 'wallrun'].includes(this.state) ? this.airLungeTarget() : null;
       if (fin) this.startFinisher(fin); // an opened enemy in reach: the finisher (GDD 3.5)
+      else if (wheel) { this.leaveMoveState(); this.startWheel(wheel); } // from above: the wheel
       else if (lunge) this.startAirLunge(lunge); // up at something in the air: close the gap (GDD 3.4)
       else if (bf && bf.e.alive && ['free', 'attack', 'iai'].includes(this.state)) this.startBlink(bf.e); // the beam found them: behind them before they know
       else if (this.followT > 0 && ft && ft.alive && !ft.onGround && ['free', 'attack'].includes(this.state)) this.startFollow(ft); // after whoever went up
@@ -192,6 +195,7 @@ const Player = {
 
     switch (this.state) {
       case 'follow': this.stateFollow(dt); break;
+      case 'wheel': this.stateWheel(dt); break;
       case 'blink': this.stateBlink(dt); break;
       case 'finisher': this.stateFinisher(dt); break;
       case 'dragSlam': this.stateDragSlam(dt); break;
@@ -303,6 +307,69 @@ const Player = {
     if (i < 0) return S[0];
     return i + 1 < S.length ? S[i + 1] : null;
   },
+  // The wheel: an enemy well below you (2.5 m+), up to 24 m off and in front of the camera (or locked): once per trip
+  // through the air.
+  wheelTarget() {
+    if (this.wheelUsed) return null;
+    const f = Cam.forward(_v1); let best = null, bs = -1e9;
+    for (const e of [this.hardLock, ...Enemies.list]) {
+      if (!e || !e.alive || e.state === 'spawn') continue;
+      const dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz), below = this.y - e.y;
+      if (below < 2.5 || d > 24 || Math.hypot(d, below) < 3) continue;
+      const facing = (dx * f.x + dz * f.z) / (d || 1);
+      if (e !== this.hardLock && facing < 0.55) continue;
+      const sc = (e === this.hardLock ? 5 : 0) + facing * 3 - d * 0.08;
+      if (sc > bs) { bs = sc; best = e; }
+    }
+    return best;
+  },
+  startWheel(e) {
+    this.wheelUsed = true; this.state = 'wheel'; this.stateT = 0; this.attack = null; this.target = e; this.stopSprint();
+    this.whl = { e, phase: 'fly', hits: 0, next: 0, passed: new Set(), cutAt: 0 };
+    this.faceTo(e.x, e.z); this.anim.play(A.wheel, 0); this.anim.clipT = (strikeT(A.wheel) || 0.1) + 0.02; // blades out
+    Sound.gasBurst(1.2); Sound.dashTear(); this.gasPuff(1.4); Cam.punchZoom(-0.06); Cam.addTrauma(0.2);
+    const c = e.center; FX.speedLines = Math.max(FX.speedLines, 0.3); FX.speedCenter = [c[0], c[1], c[2]];
+  },
+  stateWheel(dt) {
+    const w = this.whl, e = w.e;
+    if (!e.alive && w.phase === 'fly') { this.state = 'free'; this.whl = null; return; }
+    const c = e.center;
+    if (w.phase === 'fly') { // hyper speed at them, spinning; anything on the way is cut once
+      let dx = c[0] - this.x, dy = c[1] - 0.9 - this.y, dz = c[2] - this.z; const d = Math.hypot(dx, dy, dz) || 1; dx /= d; dy /= d; dz /= d;
+      const sp = 38; this.vx = dx * sp; this.vy = dy * sp; this.vz = dz * sp; this.faceTo(e.x, e.z);
+      this.move(dt);
+      if ((w.gh = (w.gh || 0) - dt) <= 0) { w.gh = 0.025; FX.ghost(this, '#e8f6ff', 0.4, 0.2); }
+      if ((w.cutAt -= dt) <= 0) { w.cutAt = 0.07; Sound.cut(3, 1.3); }
+      this.wheelDisc(1.3);
+      for (const o of Enemies.list) if (o !== e && o.alive && !w.passed.has(o) && Math.hypot(o.x - this.x, o.z - this.z) < 2.2 && Math.abs(o.y - this.y) < 2.2) { w.passed.add(o); o.takeHit({ dmg: 14, dir: [o.x - this.x, o.z - this.z], power: 1.4, kind: 'slash', launch: 6 }); this.onHitEnemy(o, 1.4, { stop: 0.03, cut: 3 }, null); }
+      if (d < 1.6 || this.stateT > 1.2) { w.phase = 'grind'; w.t = 0; this.vx = this.vy = this.vz = 0; Cam.addTrauma(0.35); Cam.punchZoom(0.04); FX.impactFrame(c[0], c[1], c[2], { dur: 0.05, mode: 'parry', color: '#e8f6ff' }); }
+      return;
+    }
+    // the grind: the wheel sits on them and cuts, over and over, then one last cut throws them and you spring off
+    w.t += dt; this.vx = this.vy = this.vz = 0;
+    const f = [Math.sin(this.yaw), Math.cos(this.yaw)];
+    this.x = lerp(this.x, e.x - f[0] * 1.1, 0.3); this.z = lerp(this.z, e.z - f[1] * 1.1, 0.3); this.y = lerp(this.y, e.y + 0.4, 0.3);
+    if (e.alive) e.freezeFor(0.1);
+    this.wheelDisc(1.45);
+    const N = 12;
+    while (w.hits < N && w.t >= w.hits * 0.04 && e.alive) {
+      w.hits++; const last = w.hits === N;
+      e.takeHit({ dmg: last ? 24 : 7, dir: f, power: last ? 3 : 0.3, kind: 'slash', launch: last ? 14 : 0 });
+      const a = rand(0, TAU), r = 0.8; FX.slashLine(c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r * 0.8, c[2] + f[1] * Math.cos(a) * 0.2, c[0] - Math.cos(a) * r, c[1] - Math.sin(a) * r * 0.8, c[2], { color: w.hits % 2 ? '#ffffff' : '#cfefff', width: 0.03, life: 0.16 });
+      FX.burst(c[0], c[1], c[2], 6, { speed: [4, 10], colors: ['#fff', COL.gold], life: [0.06, 0.18] });
+      Sound.slashHit({ pan: panOf(e.x, e.z), power: last ? 2 : 0.8, cut: w.hits % 5, chain: w.hits, seq: 0 }); e.shake(0.05, 0.05, !e.onGround);
+      if (w.hits % 3 === 0) { Time.freeze(0.02); Cam.addTrauma(0.1); }
+      if (last) { Time.freeze(0.1); Cam.snapKick(1, 0, 0.03); FX.impactFrame(c[0], c[1], c[2], { dur: 0.08, mode: 'color', color: '#e8f6ff' }); FX.impactFrame(c[0], c[1], c[2], { dur: 0.1, mode: 'parry', color: COL.gold, chain: true }); e.sqAt = Time.real; }
+    }
+    if (w.hits >= N || !e.alive) { // spring off
+      this.state = 'free'; this.whl = null; this.vy = 9; this.vx = -f[0] * 6; this.vz = -f[1] * 6; this.onGround = false; this.flipT = 0.0001; Sound.flip(); this.gasPuff(0.8);
+    }
+  },
+  // the spinning disc of blades round the body (the wheel's own light), in the plane of the spin
+  wheelDisc(r) {
+    const f = [Math.sin(this.yaw), Math.cos(this.yaw)], t = this.stateT * 22, cy = this.y + 1;
+    for (let i = 0; i < 4; i++) { const a0 = t + i * Math.PI / 2, a1 = a0 + 0.7; FX.slashLine(this.x + f[0] * Math.cos(a0) * r, cy + Math.sin(a0) * r, this.z + f[1] * Math.cos(a0) * r, this.x + f[0] * Math.cos(a1) * r, cy + Math.sin(a1) * r, this.z + f[1] * Math.cos(a1) * r, { color: '#ffffff', width: 0.035, life: 0.06 }); }
+  },
   startSpinCut() {
     const sp = Math.hypot(this.vx, this.vz); if (sp > 1) this.yaw = Math.atan2(this.vx, this.vz);
     this.startAttack('spinCut', null);
@@ -354,7 +421,7 @@ const Player = {
       at.swung = true;
       if (this.onGround) { this.vx = Math.sin(this.yaw) * at.lungeV; this.vz = Math.cos(this.yaw) * at.lungeV; }
       Sound.cut(def.cut, def.power); this.squash(def.finisher ? 0.86 : 0.93);
-      if (!this.onGround && AIR_STRING.includes(at.key)) { this.airCuts = (this.airCuts || 0) + 1; this.vy = Math.max(this.vy, 3.2 * (1 - this.airTired())); } // each air cut lifts you a little, then less, then not at all: the air string ends on the ground
+      if (!this.onGround && AIR_STRING.includes(at.key)) { this.airCuts = (this.airCuts || 0) + 1; this.vy = Math.max(this.vy, 3.6 * (1 - this.airTired())); } // each air cut hops you (a bob that holds your height), then less, then not at all: the air string ends on the ground
     }
     if (def.hop && !at.hopped && at.t >= def.hop) { at.hopped = true; this.vy = 5.5; this.onGround = false; }
     if (def.slam && at.hopped && at.t >= def.slam - 0.07 && !this.onGround) this.vy = Math.min(this.vy, -20); // driven down
@@ -368,7 +435,7 @@ const Player = {
     if (this.onGround) { const s = Math.hypot(this.vx, this.vz), ns = Math.max(0, s - (def.carry ? (def.boost ? 22 : 16) : 55) * dt); if (s > 0) { this.vx *= ns / s; this.vz *= ns / s; } }
     else if (def.momentum) { const k = Math.exp(-0.6 * dt); this.vx *= k; this.vz *= k; } // the swing's speed carries the whole spin
     else { this.vx = approach(this.vx, mv[0] * MV.RUN, 12 * dt); this.vz = approach(this.vz, mv[1] * MV.RUN, 12 * dt); }
-    this.gravity(dt, this.onGround ? 1 : def.momentum ? 0.35 : lerp(at.hits.size ? 0.3 : 0.55, 1, this.airTired())); // a hit in the air holds you up there, for a while
+    this.gravity(dt, this.onGround ? 1 : def.momentum ? 0.35 : at.hits.size ? 0.85 : 1); // the air string is a crisp hop per cut on real gravity, not a slow hover (the user, 2026-09-28)
     this.move(dt);
     if (this.comboQueued && at.t >= def.cancel) { const next = this.nextStringKey(); if (next && (this.onGround === GROUND_STRING.includes(next))) { this.startAttack(next, mv); return; } }
     if (at.t > def.active[1] && this.onGround && Input.peek('jump', 0.12)) { Input.take('jump'); this.state = 'free'; this.attack = null; this.jump(MV.JUMP); return; }
@@ -732,6 +799,19 @@ const Player = {
   },
   // A kill that lands after the cut: the body stands whole, the sheath chins, then it falls apart. Kept at the
   // hero's level so a cancel can't lose it.
+  // Small things the body does on its own: the chiburi flick after a fight, a glance round when nothing is happening
+  details(dt) {
+    const idle = this.state === 'free' && this.onGround && Math.hypot(this.vx, this.vz) < 0.5 && !this.guarding;
+    if (this.chiburiAt && this.time >= this.chiburiAt) {
+      this.chiburiAt = 0;
+      if (idle || (this.state === 'free' && this.onGround)) {
+        this.anim.playOverlay(A.chiburi); const J = this.J, s = Math.sin(this.yaw + 1.2), c = Math.cos(this.yaw + 1.2);
+        setTimeout(() => { const t = this.J.tip; for (let i = 0; i < 9; i++) FX.spark(t.x, t.y, t.z, s * rand(3, 7), rand(-1, 2), c * rand(3, 7), { color: '#3a0612', life: 0.45, grav: 22, width: 0.03, add: false }); Sound.swing({ power: 0.5 }); }, 70); // the drops flung off the edge
+      }
+    }
+    this.idleT = idle ? (this.idleT || 0) + dt : 0;
+    if (this.idleT > 5.5 && !Enemies.list.some((q) => q.alive && Math.hypot(q.x - this.x, q.z - this.z) < 14)) { this.idleT = -rand(2, 5); this.anim.playOverlay(A.glance); }
+  },
   updatePendingCuts(dt) {
     if (!this.pendingCuts || !this.pendingCuts.length) return;
     for (const p of this.pendingCuts) {
@@ -1093,7 +1173,9 @@ const Player = {
       if (proc && proc !== a.proc) a.setProc(proc, this.onGround ? 0.12 : 0.1);
     }
     a.update(dt, this);
-    if (this.flipT > 0) {
+    if (this.hp < 30 && this.state === 'free' && this.onGround && Math.hypot(this.vx, this.vz) < 3) { const b = heartbeat(this.time); a.pose.lean += 0.12; a.pose.hy -= 0.04 + 0.03 * b; a.pose.hdP += 0.1 * b; } // hurt: hunched, the breath heaving
+    if (this.state === 'wheel') a.pose.flip = (this.stateT * 22) % TAU;
+    else if (this.flipT > 0) {
       this.flipT += dt; const u = clamp01(this.flipT / 0.4);
       a.pose.flip = Ease.outCubic(u) * TAU;
       if (u < 1) { a.pose.fRy = Math.max(a.pose.fRy, 0.4); a.pose.fLy = Math.max(a.pose.fLy, 0.3); }

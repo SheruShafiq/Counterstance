@@ -213,7 +213,7 @@ Object.assign(Player, {
     else if (this.state === 'climb') this.state = 'free';
   },
   touchSurface() {
-    this.airJumps = 1; this.airDash = 1; this.airLunges = 0;
+    this.airJumps = 1; this.airDash = 1; this.airLunges = 0; this.wheelUsed = false;
     if (!this.grapple && !(this.hook && !this.hook.miss)) this.grappleCharge = MV.GRAPPLE_CHARGES;
   },
   intoWall(mv) {
@@ -316,6 +316,7 @@ Object.assign(Player, {
 
   // ── landing ─────────────────────────────────────────────────────────────────
   onLand(v) {
+    if (this.state === 'wheel') return; // the wheel meets the ground on purpose: no fall, no landing
     if (this.state === 'dive') { this.diveImpact(v); return; }
     const armed = this.slideArmed; this.slideArmed = false;
     if (armed && ['free', 'dash', 'attack', 'launch'].includes(this.state) && Math.hypot(this.vx, this.vz) > MV.SLIDE_AIR_ENTER) {
@@ -870,8 +871,12 @@ Object.assign(Player, {
     if (chance(dt * 30)) FX.spark(this.x, this.y + 1, this.z, -this.vx * 0.3, -this.vy * 0.3, -this.vz * 0.3, { color: '#8ff4ff', life: 0.15, grav: 0, width: 0.012 });
     // let go: swung past it (Pathfinder's snap past 90°), arrived, jumped off, or out of rope
     if (this.stateT > 0.15 && vr < 0 && d > 2 && d < g.L + 0.5) return this.releaseGrapple(false);
-    if (d < (g.actor ? 2.3 : 1.6)) return this.releaseGrapple(true);
-    if (this.stateT > MV.GRAPPLE_T) return this.releaseGrapple(false);
+    if (d < (g.actor ? 2.3 : 2.1)) return this.releaseGrapple(true);
+    // never hang on the line (the user: "the grapple doesn't let go on time ... my whole flow is killed"): stalled against a wall
+    // or crawling for a beat, it lets go and keeps what speed there is
+    g.stall = sp < 4 && this.stateT > 0.2 ? (g.stall || 0) + dt : 0;
+    if (g.stall > 0.18 && !g.ledge) return this.releaseGrapple(d < 3.5);
+    if (this.stateT > 1.6) return this.releaseGrapple(false);
     if (this.stateT > 0.2 && Input.peek('jump', 0.1)) { Input.take('jump'); this.releaseGrapple(false); this.vy = Math.max(this.vy, 6); this.flipT = 0.0001; Sound.flip(); return; }
     if (this.onGround && Math.hypot(g.x - this.x, g.z - this.z) < 2 && g.y - this.y < 2.5) this.releaseGrapple(false); // (an anchor high above: keep hauling you up the wall)
   },
@@ -996,7 +1001,7 @@ Object.assign(Player, {
     // that strong eventually if u level the wave up enough"). s runs 0 (let go at once) to 1 (level 6 and past),
     // squared, so the low levels are a modest ring and the old spectacle is what a full charge earns.
     const k = w0.k || 1, s = Math.min(1, (k - 1) / 3), s2 = s * s;
-    const w = { ...w0, R: w0.R * lerp(0.55, 2.2, s2), dmg: w0.dmg * k, v: w0.v * (0.7 + 0.3 * k) };
+    const w = { ...w0, R: w0.R * lerp(0.35, 2.2, s2), dmg: w0.dmg * k, v: w0.v * (0.7 + 0.3 * k) }; // level 0 is a small ring (the user: still "way bigger and cooler than it should" by default)
     if (s >= 0.5) this.ink(w.x, w.y + 0.8, w.z, Math.min(1, (k - 1) / 3), w.heat > 0 ? '#ff8a3a' : COL.gold);
     this.groundCracks(w.x, w.y, w.z, 3 + Math.floor(s * 12), w.R * 0.7, { color: w.heat > 0 ? '#ff6a2a' : COL.gold, width: 0.03 + s * 0.04, life: 1 + s * 0.4 });
     if (s > 0.2) FX.impactLines(w.x, w.y + 0.3, w.z, { n: 6 + Math.floor(s * 18), len: [1, 1.5 + 3 * s], flat: true, life: 0.16, r0: 0.6 });
@@ -1007,9 +1012,9 @@ Object.assign(Player, {
     // make it READ: a hitch, a flash, a column of light off the blade, and a wall of light that rolls out
     // across the ground, with the camera pulled back to watch it (all of it growing with the level)
     Time.freeze(0.02 + 0.08 * s2);
-    FX.screenFlash(0.06 + 0.47 * s2, w.heat > 0 ? '#ffd2a0' : '#fff3c8');
+    if (s > 0.2) FX.screenFlash(0.06 + 0.47 * s2, w.heat > 0 ? '#ffd2a0' : '#fff3c8');
     this.waveFront = { x: w.x, y: w.y, z: w.z, R: w.R * (1 + 0.15 * k * s), k, s, t: 0, dur: lerp(0.5, 1.6, s), heat: w.heat, dmg: w.dmg, hit: new Set() };
-    this.waveColumn = { x: w.x, y: w.y, z: w.z, t: 0, k, s };
+    if (s > 0.2) this.waveColumn = { x: w.x, y: w.y, z: w.z, t: 0, k, s };
     if (s > 0.3) { this.waveCamT = (1.6 + 0.2 * k) * s; this.waveCamK = k * s; Cam.dist += (1.5 + k * 0.4) * s2; }
     if (Game.mode === 'playground') FX.text(w.x, w.y + 3.2, w.z, `WAVE · LEVEL ${Math.round((k - 1) / 0.5)}`, { size: 16 + s * 18, color: w.heat > 0 ? '#ffb070' : '#ffe7a8', life: 1.4, pop: 1.3 + s * 0.7 });
     Sound.waveBoom(w.v * (0.35 + 0.75 * s));
@@ -1064,8 +1069,12 @@ Object.assign(Player, {
       return;
     }
     if (ph === 'charge') {
+      // each level costs Weight (10 to charge, 5 more a level): the charge stops at the level you can pay for (the user,
+      // 2026-09-28: "it doesn't seem to stop charging if the available parries are lower than how much you're charging")
+      const TH = [0.35, 0.8, 1.35, 2, 2.8, 3.8], cap = Math.max(0, Math.min(6, Math.floor((Combat.debt - DIVE_WAVE_COST) / 5)));
       this.waveCharge += dt;
-      const lv = [0.35, 0.8, 1.35, 2, 2.8, 3.8].filter((x) => this.waveCharge >= x).length;
+      if (cap < 6 && this.waveCharge >= TH[cap] - 0.001) { this.waveCharge = TH[cap] - 0.001; this.waveCapT = (this.waveCapT || 0) + dt; if (!this.waveCapHint) { this.waveCapHint = true; FX.text(this.x, this.y + 2.2, this.z, `NO MORE WEIGHT · LEVEL ${cap}`, { size: 14, color: '#8a8290', life: 1, pop: 1.1 }); Sound.rust(); } }
+      const lv = TH.filter((x) => this.waveCharge >= x).length;
       const tip = [J.tip.x, J.tip.y, J.tip.z];
       if (lv > this.waveLevel) { // a level: the ground gives a little more
         this.waveLevel = lv;
@@ -1089,10 +1098,10 @@ Object.assign(Player, {
         this.state = 'free'; this.anim.setProc(procRun, 0.15); if (j) this.jump(MV.JUMP);
         return;
       }
-      if (!Input.held('slide') || this.waveCharge > 3.8 + 1.4) { // let it go
-        this.landPhase = 'dig'; this.stateT = 0; this.anim.play(A.heroDig, 1);
-        const spent = Combat.debt; Combat.debt = 0; HUD.notes.push({ text: `WAVE · −${spent} WEIGHT`, t: 0, color: COL.gold }); // it takes all of it
-        this.pendingWave = { ...this.diveWave, t: 0.1, k: 1 + this.waveLevel * 0.5 + Math.max(0, spent - DIVE_WAVE_COST) * 0.03 }; this.diveWave = null;
+      if (!Input.held('slide') || this.waveCharge > 3.8 + 1.4 || (this.waveCapT || 0) > 1) { // let it go (a charge that can't grow goes by itself)
+        this.landPhase = 'dig'; this.stateT = 0; this.anim.play(A.heroDig, 1); this.waveCapT = 0; this.waveCapHint = false;
+        const spent = Math.min(Combat.debt, DIVE_WAVE_COST + 5 * this.waveLevel); Combat.debt -= spent; HUD.notes.push({ text: `WAVE · LEVEL ${this.waveLevel} · −${spent} WEIGHT`, t: 0, color: COL.gold }); // the level's price, no more
+        this.pendingWave = { ...this.diveWave, t: 0.1, k: 1 + this.waveLevel * 0.5 }; this.diveWave = null;
         Cam.kickDir(0, -1, 0, 0.8);
       }
       return;

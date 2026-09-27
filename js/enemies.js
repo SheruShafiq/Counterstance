@@ -721,7 +721,10 @@ class Enemy {
         this.shakeT -= dtr; const k = Math.max(0, this.shakeT / this.shakeMax), off = ((Math.floor(now * 60) & 1) ? 1 : -1) * this.shakeA * k * Settings.get('shake');
         if (this.shakeAir) f.group.position.y += off; else { const r = Cam.right(_v1); f.group.position.x += r.x * off; f.group.position.z += r.z * off; }
       } }
-    if (this.twist) { const now = Time.real, dtt = Math.min(0.05, now - (this.twistT ?? now)); this.twistT = now; f.group.rotation.y += this.twist; this.twist *= Math.exp(-dtt * 12); if (Math.abs(this.twist) < 0.005) this.twist = 0; } else this.twistT = Time.real;
+    { // twisted away from the cut: rotate the figure about its own feet (the group sits at the world origin), absolute, decaying
+      const now = Time.real, dtt = Math.min(0.05, now - (this.twistT ?? now)); this.twistT = now;
+      const t = this.twist || 0; f.group.rotation.y = t;
+      if (t) { const c = Math.cos(t), sn = Math.sin(t), px = this.x, pz = this.z; f.group.position.x += px - (c * px + sn * pz); f.group.position.z += pz - (-sn * px + c * pz); this.twist *= Math.exp(-dtt * 12); if (Math.abs(this.twist) < 0.005) this.twist = 0; } }
     // the enemy's blade leaves a smear while it swings (gold for heavy, crimson for a parry-only blow)
     if (this.state === 'attack' && this.alive && this.J.tip) {
       if (!this.smear) this.smear = EnemySmears.take();

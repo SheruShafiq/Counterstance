@@ -2,6 +2,15 @@
 
 Play at **https://counterstance.vercel.app**. Every push to `main` redeploys it. This covers everything from co-op pass 3 onward (CHANGELOG.md has the details). It was checked with scripts, and with two linked tabs for co-op; none of it has been played by hand. The co-op-only items are at the end.
 
+## Newest: from your playtest
+- [ ] **Thunderclap map:** charge Thunderclap (16+ Weight), let go. Move the cursor, click points, and press E or place the last one. Try level 10.
+- [ ] **The wheel:** jump high or grapple up, look at an enemy below, and attack.
+- [ ] **The Star:** does the whole crowd around the line go down now?
+- [ ] **Air combat:** a crisp bob per cut instead of the hover?
+- [ ] **Grapple:** does it let go when it should now?
+- [ ] **Dive wave:** it stops at what you can pay for, and a level-0 wave is small.
+- [ ] **Details:** the blade flick after a fight, the idle glance, the hunch at low health.
+
 ## Newest: the Imai standard, applied
 - [ ] **Swing camera:** grapple and swing sideways. Does the city swing past around you?
 - [ ] **Landings:** come down fast from a sprint jump or a grapple (a skid, spray, a settle).

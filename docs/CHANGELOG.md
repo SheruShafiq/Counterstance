@@ -2,6 +2,45 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-09-28 · From the first real playtest: the Thunder map, the wheel, a Star that clears the room, fixes
+
+- **Loved:** the cinema aspect ratio during Counters, diving and high jumps, the spin cut during grapple.
+- **Fixed:**
+  - **Enemies vanishing when hit** (the catch combo showed it). The "twist away from the cut" rotated the enemy's figure about the world origin and added to it every frame. It now rotates about the enemy's feet, absolutely.
+  - **The grapple hanging on:** it now lets go when it stalls (under 4 m/s for 0.18 s, say against a wall below the anchor), arrives from 2.1 m, and times out at 1.6 s (was 2.2).
+  - **The dive's wave:**
+    - Each level now costs Weight: 10 to charge, plus 5 per level. The charge stops at the level you can pay for (NO MORE WEIGHT · LEVEL n), and a capped charge lets itself go after a second.
+    - It spends only its price, not all your Weight.
+    - Level 0 is smaller (0.35× the ring), with no flash or pillar below level 2.
+- **Air combat without the hover:** air cuts run on full gravity, and each cut hops you (3.6 m/s), so a string bobs at about constant height, then drops once the air budget runs out. It no longer drifts slowly down.
+- **The wheel (new, Levi's spin):**
+  - From 2.5 m or more above an enemy (up to 24 m off, in front of you or locked), attack in the air or from the grapple.
+  - You hurl yourself in at 38 m/s as a spinning, bladed wheel: the body spins, with a disc of blade light, afterimages and gas. Anything on the way is cut once.
+  - On contact, a storm of 12 fast cuts, then a last cut that throws them (about 100 damage in all). You spring off.
+  - Once per trip through the air. It breaks guards and never takes fall damage.
+- **The Star clears the room:**
+  - The line itself does full damage.
+  - Everything within its reach of the line takes a falloff share, never under 35%. The reach is 6 m plus 2× the blade's width, plus up to 12 m with the charge.
+  - A ground ring shows the zone.
+- **Thunderclap and Flash, the map (the user's design):**
+  - Let the charge go and the view rises to a near-isometric map, a high diagonal with a long lens.
+  - Move the cursor (mouse or stick) and click to put down points: one per charge level, up to 9, and 10 at level 10. Legs reach up to 18 m.
+  - The plan draws live: the legs, the points, and a ring under everyone the path will cut.
+  - E, jump, or the last point sends it. The hero flashes through the path, and everything within 2.4 m of a leg is cut (twice if two legs pass it).
+  - **Level 10:** the path is run as a storm of 100 criss-crossing flashes (a flash and a jolt every 10, an impact frame every 25), then you rise and bring the sky down as before. The click-mashing is gone.
+- **Small details:**
+  - The blade is flicked clean (chiburi, drops flung off the edge) after the last enemy near you falls.
+  - A glance over each shoulder after 5.5 s standing idle.
+  - At low health the body hunches and heaves with the heartbeat.
+- **Checked:**
+  - The wheel from 8 m did 101 damage, with no self-damage.
+  - Air cuts bobbed between 3.0 and 3.3 m.
+  - A Thunder level 4 plan cut 4 swordsmen along 4 legs.
+  - Level 10 went 10 points → storm → sky.
+  - The wave with 16 Weight capped at level 1 and spent 15.
+  - Chiburi and the glance fire.
+  - No errors.
+
 ## 2026-09-27 · The Imai standard, applied: the swing camera, settles, lingering arcs, speed as hierarchy, the catch cut
 
 - **Asked:** "Good, now based off of that, how can we improve our action, movement etc." These are built from the in-depth study (RESEARCH.md: "Arifumi Imai's action in Attack on Titan: an in-depth study").

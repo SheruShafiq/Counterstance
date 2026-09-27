@@ -371,7 +371,6 @@ Object.assign(Game, {
       r.phase = 'draw'; r.gap = 0; r.clicks = 0; r.queued = 0; r.next = 0; r.done = 0; r.owed = new Map();
       r.left = new Map(Enemies.list.filter((e) => e.alive && e.state !== 'spawn').map((e) => [e, 10]));
       r.pts = [[P.x, P.z], ...[...r.left.keys()].map((e) => [e.x, e.z])]; r.shot = this.thunderShot(r);
-      HUD.notes.push({ text: `RAPID CLICK · ${Input.label('attack')}`, t: 0, color: '#dff4ff' });
     } else { r.phase = 'draw'; r.shot = this.thunderShot(r); }
     Sound.hush(0.17); // the thumb on the guard: near silence
   },
@@ -403,6 +402,65 @@ Object.assign(Game, {
     if (tg) { tg.hitFlash = 1; r.struck.set(tg, (r.struck.get(tg) || 0) + 1); const c = tg.center; FX.clash(c[0], c[1], c[2], 1.2, '#bfe8ff'); FX.burst(c[0], c[1], c[2], 10, { dir: [b[0] - a[0], 0, b[1] - a[1]], spread: 0.5, speed: [6, 16], colors: ['#ffffff', '#bfe8ff'], life: [0.1, 0.3] }); }
     Sound.thunderclap(i, 1); Cam.addTrauma(0.3); Cam.punchZoom(-0.05); Cam.kickDir(px, 0, pz, 1);
   },
+  // ── The map (the user, 2026-09-28): let the charge go and the view rises to an isometric map of the fight; you put down
+  // the points the flashes will run through, one per charge level (up to 10). Everything on the path is cut. At level 10
+  // the path is run as a storm of a hundred slashes, and then you bring the sky down.
+  thunderPlanStart(r) {
+    const P = Player;
+    r.maxPts = r.god ? 10 : Math.max(1, Math.min(9, r.L)); r.marks = []; r.aim = [P.x + Math.sin(P.yaw) * 6, P.z + Math.cos(P.yaw) * 6];
+    HUD.notes.push({ text: `THE MAP · ${r.maxPts} POINT${r.maxPts > 1 ? 'S' : ''} · ${Input.label('attack')} PLACE · ${Input.label('release')} GO`, t: 0, color: '#dff4ff' });
+    Sound.thunderHum && Sound.thunderHum(0.4);
+  },
+  thunderPlanTick(r, dt) {
+    const P = Player, look = Cam.lastLook || [0, 0], st = Input.stick();
+    const cx = (P.x + r.aim[0]) / 2, cz = (P.z + r.aim[1]) / 2, gy = this.groundY(cx, cz, r.y0);
+    r.shot = { pos: new V3(cx + 17, gy + 27, cz + 17), look: new V3(cx, gy, cz), k: 6, fovAdd: -24 }; // high on the diagonal, a long lens: near-isometric
+    const f = [-Math.SQRT1_2, -Math.SQRT1_2], rt = [Math.SQRT1_2, -Math.SQRT1_2];
+    const mx = st[0] * 18 * dt - look[0] * 14, mz = st[1] * 18 * dt + look[1] * 14;
+    r.aim[0] += rt[0] * mx + f[0] * mz; r.aim[1] += rt[1] * mx + f[1] * mz;
+    const last = r.marks.length ? r.marks[r.marks.length - 1] : [P.x, P.z]; let ax = r.aim[0] - last[0], az = r.aim[1] - last[1]; const al = Math.hypot(ax, az);
+    if (al > 18) { r.aim[0] = last[0] + ax / al * 18; r.aim[1] = last[1] + az / al * 18; } // each leg reaches 18 m
+    [r.aim[0], r.aim[1]] = World.clampInside(r.aim[0], r.aim[1], 1);
+    // draw the plan: the points so far, the legs between them, the cursor, and who the path will cut
+    const pts = [[P.x, P.z], ...r.marks, r.aim];
+    for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], ga = this.groundY(a[0], a[1], r.y0) + 0.1, gb = this.groundY(b[0], b[1], r.y0) + 0.1, live = i === pts.length - 2; FX.slashLine(a[0], ga, a[1], b[0], gb, b[1], { color: live ? '#8fb4c8' : '#dff4ff', width: live ? 0.05 : 0.09, life: 0.02 }); }
+    r.marks.forEach((m, i) => { const g = this.groundY(m[0], m[1], r.y0); FX.quad(T_GROUND_RING, m[0], g + 0.06, m[1], '#dff4ff', 0.9, 1.1, { thick: 0.12 }); });
+    { const g = this.groundY(r.aim[0], r.aim[1], r.y0); FX.quad(T_GROUND_RING, r.aim[0], g + 0.06, r.aim[1], '#ffffff', 0.9, 0.8 + 0.25 * Math.sin(r.t * 10), { thick: 0.1 }); }
+    for (const e of Enemies.list) if (e.alive && e.state !== 'spawn') { let near = false; for (let i = 0; i < pts.length - 1 && !near; i++) near = this.segDist(e, pts[i], pts[i + 1]) < 2.4; if (near) FX.quad(T_GROUND_RING, e.x, e.y + 0.05, e.z, '#bfe8ff', 0.8, 1.2, { thick: 0.08 }); }
+    if (chance(dt * 10)) { const a = rand(0, TAU), rr = rand(1, 3); P.bolt(P.x + Math.cos(a) * rr, P.y + rand(0, 2), P.z + Math.sin(a) * rr, P.x, P.y + 1, P.z, { color: '#dff4ff', width: 0.03, life: 0.12, jag: 0.6 }); }
+    if (Input.take('attack', 0.2)) { r.marks.push([r.aim[0], r.aim[1]]); Sound.flashTick(r.marks.length); FX.ring(r.aim[0], this.groundY(r.aim[0], r.aim[1], r.y0) + 0.06, r.aim[1], 0.2, 1.6, { color: '#ffffff', life: 0.25, thick: 0.08, ground: true }); }
+    const go = r.marks.length >= r.maxPts || (r.marks.length && (Input.take('release', 0.2) || Input.take('jump', 0.2))) || r.t > 12;
+    if (go) { if (!r.marks.length) r.marks.push([r.aim[0], r.aim[1]]); this.thunderRun(r); }
+  },
+  segDist(e, a, b) { const abx = b[0] - a[0], abz = b[1] - a[1], L2 = abx * abx + abz * abz || 1, u = clamp01(((e.x - a[0]) * abx + (e.z - a[1]) * abz) / L2); return Math.hypot(e.x - (a[0] + abx * u), e.z - (a[1] + abz * u)); },
+  thunderRun(r) {
+    const P = Player; r.pts = [[P.x, P.z], ...r.marks]; r.targets = []; r.cut = []; r.seg = 0; r.hold = 0;
+    const live = Enemies.list.filter((e) => e.alive && e.state !== 'spawn');
+    r.near = []; for (let i = 0; i < r.pts.length - 1; i++) { const hit = live.filter((e) => this.segDist(e, r.pts[i], r.pts[i + 1]) < 2.4); r.near.push(hit); r.targets.push(hit[0] || null); r.cut.push(...hit); } // an enemy on two legs is cut twice
+    r.shot = this.thunderShot(r); Sound.thunderHum && Sound.thunderHum(0); Sound.hush(0.12);
+    if (r.god) { r.phase = 'storm'; r.t = 0; r.si = 0; r.next = 0; r.done = 0; r.owed = new Map(); HUD.notes.push({ text: 'A HUNDRED', t: 0, color: '#dff4ff' }); }
+    else { r.phase = 'flash'; r.t = 0; }
+  },
+  thunderStorm(r, dt) { // level 10: the path, run as a hundred flashes criss-crossing whoever is on it, then up
+    const P = Player, N = 100, legs = r.pts.length - 1, per = Math.ceil(N / legs);
+    r.next -= dt;
+    while (r.done < N && r.next <= 0) {
+      r.next += 0.022; const leg = Math.min(legs - 1, Math.floor(r.done / per)), a = r.pts[leg], b = r.pts[leg + 1], on = r.near[leg].filter((e) => e.alive);
+      const tg = on.length ? on[r.done % on.length] : null, u = rand(0, 1), c = tg ? [tg.x, tg.z] : [lerp(a[0], b[0], u), lerp(a[1], b[1], u)], ang = rand(0, TAU), far = 2 + rand(0, 1.8);
+      this.thunderFlash(r, [P.x, P.z], [c[0] + Math.sin(ang) * far, c[1] + Math.cos(ang) * far], r.done, tg, true);
+      if (tg) r.owed.set(tg, (r.owed.get(tg) || 0) + r.dmg * 0.09);
+      r.done++;
+      if (r.done % 10 === 0) { FX.screenFlash(0.18, '#dff4ff'); Cam.addTrauma(0.25); Sound.thunderclap(r.done / 10, 0.8); }
+      if (r.done % 25 === 0 && tg) { const cc = tg.center; FX.impactFrame(cc[0], cc[1], cc[2], { dur: 0.04, mode: (r.done / 25) % 2 ? 'color' : 'release', color: '#bfe8ff' }); }
+    }
+    if (r.done >= N) { // every leg, a hundred times: now up, and choose where the sky falls
+      r.phase = 'rise'; r.t = 0; r.gx = P.x; r.gz = P.z; r.gy = P.y; r.shot = null;
+      const al = Enemies.list.filter((e) => e.alive && e.state !== 'spawn'); r.aim = al.length ? [al.reduce((q, e) => q + e.x, 0) / al.length, al.reduce((q, e) => q + e.z, 0) / al.length] : [P.x, P.z];
+      FX.slashLine(P.x, P.y, P.z, P.x, P.y + 24, P.z, { color: [0.8, 1.4, 1.9], width: 0.3, life: 0.9 }); FX.slashLine(P.x, P.y, P.z, P.x, P.y + 24, P.z, { color: [2, 2, 1.9], width: 0.07, life: 0.7 });
+      Sound.thunderclap(0, 1.3); P.anim.play(clip(0.3, [K(0.05, A.ZEN, 'snap'), K(0.3, A.ZEN)]), 1); P.sheathed = true;
+      HUD.notes.push({ text: `STICK · AIM   ${Input.label('attack')} · FALL`, t: 0, color: '#dff4ff' });
+    }
+  },
   thunderOwed(r) { // the flurry's strikes, landing all at once
     if (!r.owed) return;
     for (const [e, dmg] of r.owed) if (e.alive) { e.takeHit({ dmg, dir: [e.x - Player.x, e.z - Player.z], power: 3, kind: 'release', launch: 6 }); const c = e.center; FX.burst(c[0], c[1], c[2], 30, { speed: [4, 14], colors: ['#ffffff', '#bfe8ff', '#ff3a55'], life: [0.2, 0.6] }); }
@@ -415,14 +473,15 @@ Object.assign(Game, {
     if (r.phase === 'draw') { // a glint grows where the blade leaves the scabbard
       const k = r.t / 0.17; FX.blackout(0.3); FX.keyLight(J.haR.x, J.haR.y, J.haR.z, 1 + k * 3, '#fff3c8');
       FX.quad(T_GLOW, J.haR.x, J.haR.y, J.haR.z, '#ffe7a8', 0.9, 0.2 + k * 0.8);
-      if (r.t >= 0.17) { r.phase = r.god ? 'god' : 'flash'; r.t = 0; FX.screenFlash(0.3, '#ffffff'); }
+      if (r.t >= 0.17) { r.phase = 'plan'; r.t = 0; FX.screenFlash(0.3, '#ffffff'); this.thunderPlanStart(r); }
       return;
     }
+    if (r.phase === 'plan') return this.thunderPlanTick(r, dtReal);
+    if (r.phase === 'storm') return this.thunderStorm(r, dtReal);
     if (r.phase === 'flash') { // instant, then a held beat at the corner so you can see who was cut
       if (r.hold > 0) { r.hold -= dtReal; FX.blackout(0.2); return; }
       if (r.seg < r.pts.length - 1) {
-        const i = r.seg++; this.thunderFlash(r, r.pts[i], r.pts[i + 1], i, r.targets[i]);
-        if (r.targets[i]) r.cut.push(r.targets[i]);
+        const i = r.seg++; this.thunderFlash(r, r.pts[i], r.pts[i + 1], i, r.targets[i]); // (the cut list was drawn with the path)
         r.hold = r.pts.length > 3 ? 0.14 : 0.2;
         return;
       }
@@ -597,10 +656,17 @@ Object.assign(Game, {
         for (const sg of [-1, 1]) FX.dust(px + rt[0] * sg * r.width * 0.5, gy, pz + rt[1] * sg * r.width * 0.5, 2, { dir: [rt[0] * sg, rt[1] * sg], speed: 7, color: '#8a7a70', size: [0.4, 0.9], life: [0.6, 1.2] });
         if (Math.round(d / sp) % 3 === 0) P.groundCracks(px, gy, pz, 2, r.width * 0.8 + 1, { color: '#ffe7a8', width: 0.05, life: 1.6 });
       }
+      // the blast zones outward from the line (the user, 2026-09-28: "it really sucks when one guy survives out of the 20 cuz he
+      // was a cm away"): the line itself does full damage; everything within the charge's reach of it takes a falloff share
+      // (never under 35%), reached as the front passes it
+      const half = r.width * 0.7 + 1.5;
       for (const e of Enemies.list) if (e.alive && e.state !== 'spawn' && !r.hit.has(e)) {
         const t = (e.x - P.x) * dx + (e.z - P.z) * dz, side = Math.abs((e.x - P.x) * rt[0] + (e.z - P.z) * rt[1]);
-        if (t > -1 && t <= r.front && side < r.width * 0.7 + 1.5) {
-          r.hit.add(e); e.takeHit({ dmg: r.dmg, dir: [dx, dz], power: 4, kind: 'release', launch: 12 });
+        const dLine = t < 0 ? Math.hypot(e.x - P.x, e.z - P.z) : t > r.len ? Math.hypot(e.x - (P.x + dx * r.len), e.z - (P.z + dz * r.len)) : side;
+        if (Math.min(Math.max(t, 0), r.len) <= r.front && dLine < half + r.aoe && Math.abs(e.y - P.y) < 8) {
+          const k = dLine <= half ? 1 : Math.max(0.35, 1 - (dLine - half) / r.aoe);
+          r.hit.add(e); e.takeHit({ dmg: r.dmg * k, dir: [e.x - P.x, e.z - P.z], power: 1.5 + 2.5 * k, kind: 'release', launch: 4 + 8 * k });
+          if (k < 1) { FX.ring(e.x, e.y + 0.05, e.z, 0.2, 2.2, { color: '#ffe7a8', life: 0.35, thick: 0.06, ground: true }); continue; }
           const c = e.center; FX.burst(c[0], c[1], c[2], 30, { speed: [5, 16], colors: ['#ffffff', '#ffe7a8'], life: [0.2, 0.8] });
         }
       }
@@ -633,6 +699,8 @@ Object.assign(Game, {
   starStrike(r, b) { // the blade of light hits the ground
     const P = Player, [dx, dz] = r.dir, ex = P.x + dx * r.len, ez = P.z + dz * r.len, y = P.y + 0.05;
     r.phase = 'strike'; r.t = 0; r.front = 0; r.hit = new Set(); r.strobe = 0;
+    r.aoe = 6 + r.width * 2 + (r.g || 0) * 12; // how far either side the blast reaches, with the charge
+    FX.ring(P.x + dx * r.len * 0.5, y, P.z + dz * r.len * 0.5, 1, r.len * 0.5 + r.aoe, { color: '#ffe7a8', life: 0.7, thick: 0.08, ground: true }); FX.shockwave(P.x, P.y + 0.5, P.z, 1.2, 1.6);
     FX.impactFrame(P.x + dx * 3, P.y + 0.5, P.z + dz * 3, { dur: 0.16, mode: 'color', color: '#ffe7a8' });
     FX.screenFlash(0.55, '#fff8e8'); FX.zoomBlur(P.x + dx * 12, P.y, P.z + dz * 12, 0.8);
     Cam.addTrauma(1.2); Cam.punchZoom(-0.1); Cam.kickDir(0, -1, 0, 3);

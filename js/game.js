@@ -191,6 +191,8 @@ const Game = {
   onGatherStart() {},
   onEnemyKilled(e) {
     if (e) Arcade.onKill(e);
+    // chiburi: the last one near you down, the blade is flicked clean (a beat later, if you're standing and free)
+    if (e && !Enemies.list.some((q) => q.alive && q !== e && Math.hypot(q.x - Player.x, q.z - Player.z) < 11)) Player.chiburiAt = Player.time + 0.45;
     this.lastKillAt = Time.real;
     // the last body of a wave or a room: a full stop (not after a parried shot's kill, so no parry ever looks different)
     const last = (this.mode === 'arcade' || this.mode === 'story') && this.queue.length === 0 && !Enemies.list.some((q) => q.alive && q !== e);

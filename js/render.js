@@ -383,6 +383,7 @@ const Cam = {
   right(out = new V3()) { return out.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw)); },
   snapBehind(yaw) { this.yaw = yaw; },
   update(dt, look) {
+    this.lastLook = look; // (a Counter's planning map reads the mouse while the camera is composed)
     const P = Player;
     // input look (mouse / arrows / right stick)
     const cine = Settings.get('cinematic') || (this.cine && this.cine.menu) ? this.cine : null; // cinematic cameras can be switched off (GDD 2); the title's shot stays
