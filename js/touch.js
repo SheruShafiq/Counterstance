@@ -66,6 +66,14 @@ const Touch = {
     try { const p = (d.requestFullscreen || d.webkitRequestFullscreen).call(d, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => {}); } catch (e) { /* not here */ }
     try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* not here */ }
   },
+  // a vocabulary of touch: presses tick, parries tap, heavy blows thud, kills roll (phones that can vibrate; pads rumble)
+  haptic(kind) {
+    const PH = { parry: 16, heavy: [16, 30, 22], hit: 45, finisher: [10, 30, 10, 30, 40], lock: 10, boss: [20, 60, 80], pierce: 12 };
+    const PAD = { parry: [60, 1, 1], heavy: [250, 0, 0.7], hit: [180, 0.4, 0.9], finisher: [300, 0.3, 1], boss: [600, 0.5, 1], land: [500, 0, 1] };
+    if (PH[kind] !== undefined) this.buzz(PH[kind]);
+    const pad = Input.pad, pr = PAD[kind];
+    if (pr && pad && pad.vibrationActuator && Settings.get('tVibe') !== false) try { pad.vibrationActuator.playEffect('dual-rumble', { duration: pr[0], weakMagnitude: pr[1], strongMagnitude: pr[2] }); } catch (e) { /* no rumble */ }
+  },
   buzz(ms = 8) { if (this.on && Settings.get('tVibe') && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { /* not here */ } }, // Android; an iPhone's browser has no vibration
 
   init() {
@@ -125,6 +133,9 @@ const Touch = {
       #touch .tb.on { transform: translate(50%, 50%) scale(0.88); transition: none; background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--acc) 55%, transparent), color-mix(in srgb, var(--acc) 22%, rgba(9,7,13,0.8)) 75%); box-shadow: inset 0 0 0 2px var(--acc), 0 0 26px color-mix(in srgb, var(--acc) 60%, transparent); color: #fff; }
       #touch .tb.dim { opacity: 0.42; }
       #touch .tb.warn { animation: t-warn 0.28s ease-in-out infinite alternate; }
+      #touch .tb.warn.w-heavy { animation-name: t-warn-h; } #touch .tb.warn.w-pierce { animation: t-warn-p 0.42s steps(1, end) infinite; }
+      @keyframes t-warn-h { from { box-shadow: inset 0 0 0 2px #ffcf5a, 0 0 10px rgba(255,207,90,0.5); } to { box-shadow: inset 0 0 0 3px #ffcf5a, 0 0 34px rgba(255,207,90,0.95); } }
+      @keyframes t-warn-p { 0%, 30% { box-shadow: inset 0 0 0 3px #ff1030, 0 0 30px rgba(255,16,48,0.95); } 15%, 45%, 100% { box-shadow: inset 0 0 0 2px #5a0018, 0 0 6px rgba(255,16,48,0.3); } }
       @keyframes t-warn { from { box-shadow: inset 0 0 0 2px #ff2d4a, 0 0 10px rgba(255,45,74,0.5); } to { box-shadow: inset 0 0 0 3px #ff2d4a, 0 0 34px rgba(255,45,74,0.95); } }
       #touch .tb.flip .ic { animation: t-flip 0.22s ease; }
       @keyframes t-flip { from { transform: scale(0.4) rotate(-40deg); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -358,7 +369,7 @@ const Touch = {
     if (!this.el.querySelector('.tb.on')) { this.idleHeldT = (this.idleHeldT || 0) + dt; if (this.idleHeldT > 0.25) for (const k of ['slide', 'attack', 'parry', 'dash', 'jump', 'grapple', 'lock']) if (Input.touchHeld.has(k)) { Input.touchHeld.delete(k); Input.release(k); } } else this.idleHeldT = 0;
     if (this.autoCounter > 0) { this.autoCounter -= dt; if (this.autoCounter <= 0 || (P.state !== 'gather' && this.autoCounter < 0.8)) { this.autoCounter = 0; Input.touchHeld.delete('release'); Input.release('release'); } }
     // the parry button flashes when a blow is on its way to you
-    if (this.btn.parry) this.btn.parry.classList.toggle('warn', this.threat());
+    if (this.btn.parry) { const k = this.threat(), b = this.btn.parry; b.classList.toggle('warn', !!k); b.classList.toggle('w-heavy', k === 'heavy'); b.classList.toggle('w-pierce', k === 'pierce'); if (k === 'pierce' && this.lastThreat !== 'pierce') this.buzz(12); this.lastThreat = k; }
     // meters: Weight toward a Counter, the dash coming back, Weight for abilities
     this.meter('release', Combat.debt / RELEASE_MIN_DEBT); if (this.btn.release) this.btn.release.classList.toggle('dim', Combat.debt < RELEASE_MIN_DEBT);
     this.meter('dash', 1 - (P.dashCD || 0) / MV.DASH_CD);
@@ -393,15 +404,15 @@ const Touch = {
       if (!e.alive || !(e.glintT > 0)) continue;
       if (Math.hypot(e.x - P.x, e.z - P.z) > 7) continue;
       if (!e.remote && Net.connected && e.tgt && e.tgt !== P) continue;
-      return true;
+      return e.atk && e.atk.pierce ? 'pierce' : e.glintHeavy ? 'heavy' : 'light';
     }
     for (const p of Threats.projs) {
       if (p.dead || p.reflected || p.ghost) continue;
       const dx = P.x - p.x, dz = P.z - p.z, d = Math.hypot(dx, dz), sp = Math.hypot(p.vx, p.vz) || 1;
-      if (d < 9 && (dx * p.vx + dz * p.vz) / (d * sp || 1) > 0.7 && d / sp < 0.55) return true;
+      if (d < 9 && (dx * p.vx + dz * p.vz) / (d * sp || 1) > 0.7 && d / sp < 0.55) return p.weight === 'heavy' ? 'heavy' : 'light';
     }
-    for (const h of Threats.hazards) if (h.k === 'lightning' && !h.struck && !h.ghost && h.T - h.t < 0.5 && Math.hypot(h.x - P.x, h.z - P.z) < 1.6) return true;
-    return false;
+    for (const h of Threats.hazards) if (h.k === 'lightning' && !h.struck && !h.ghost && h.T - h.t < 0.5 && Math.hypot(h.x - P.x, h.z - P.z) < 1.6) return 'heavy';
+    return null;
   },
 
   // ── the assists that live in the sim (called from player.js / render.js) ──

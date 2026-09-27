@@ -186,6 +186,12 @@ const FX = {
     return this.p({ t: T_STREAK, slash: true, x1, y1, z1, x2, y2, z2, color, width, life: life + delay, max: life, delay, add: true });
   },
   text(x, y, z, str, opts = {}) { return HUD.worldText(x, y, z, str, opts); },
+  // A verb (GUARDED, OPEN, READ...): the story shows each only its first three times a session, and never with hints off;
+  // after that the pose, the rim and the sound carry it (the user worried the game was getting too arcade for its story)
+  word(key, x, y, z, str, opts = {}) {
+    if (Game.mode === 'story') { this.wordN = this.wordN || {}; if (!Settings.get('hints') || (this.wordN[key] = (this.wordN[key] || 0) + 1) > 3) return null; }
+    return this.text(x, y, z, str, opts);
+  },
   kanji(x, y, z, ch, opts = {}) { HUD.worldKanji(x, y, z, ch, opts); },
   keyLight(x, y, z, i, color = '#8ff4ff') {
     if (i >= LightRig.flashI) { LightRig.flashPos.set(x, y, z); LightRig.flashColor.set(color); }

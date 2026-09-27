@@ -112,7 +112,7 @@ class Enemy {
       const w = to === Partner ? Partner : Player, o = to === Partner ? Player : Partner;
       s.x += w.x - o.x; s.y += w.y - o.y; s.z += w.z - o.z; // it meets the covering blade, not the one it was aimed at
       FX.slashLine(w.x, w.y + 1.2, w.z, o.x, o.y + 1.2, o.z, { color: '#ff8fb0', width: 0.04, life: 0.25 });
-      FX.text(o.x, o.y + 2.4, o.z, 'COVERED', { size: 14, color: '#ff8fb0', life: 0.7, pop: 1.3 }); Sound.coverClang();
+      FX.word('COVERED', o.x, o.y + 2.4, o.z, 'COVERED', { size: 14, color: '#ff8fb0', life: 0.7, pop: 1.3 }); Sound.coverClang();
     }
     return to === Partner ? Net.strikeRemote(this, s) : Combat.strike(s);
   }
@@ -333,7 +333,7 @@ class Enemy {
     const P = this.P;
     if (h.wave) this.pendingWave = { x: this.x + Math.sin(this.yaw) * 2.2 * this.scale, z: this.z + Math.cos(this.yaw) * 2.2 * this.scale, y: this.y };
     const under = P.state === 'slide' && (h.yOff || 0) >= 0.3 && h.weight !== 'heavy'; // a high cut passes over a slide
-    if (under && this.inArc(P, h.range, h.half)) FX.text(P.x, P.y + 1.4, P.z, 'UNDER', { size: 16, color: '#cfefff', life: 0.6, pop: 1.3 });
+    if (under && this.inArc(P, h.range, h.half)) FX.word('UNDER', P.x, P.y + 1.4, P.z, 'UNDER', { size: 16, color: '#cfefff', life: 0.6, pop: 1.3 });
     if (under || !this.inArc(P, h.range, h.half) || P.state === 'dead') {
       if (h.wave) this.spawnWave();
       if (h.weight === 'heavy') { Cam.addTrauma(0.2); FX.dust(this.J.tip.x, this.y, this.J.tip.z, 8, { speed: 3 }); }
@@ -445,7 +445,7 @@ class Enemy {
     FX.ring(this.x, this.y + 1.1 * this.scale, this.z, 0.2, 1.8, { color: this.cfg.rim, life: 0.4, thick: 0.06 });
     FX.impactLines(this.x, this.y + 1.1 * this.scale, this.z, { n: 14, len: [0.6, 1.6], flat: true, life: 0.2, r0: 0.4, color: COL.gold });
     for (let i = 0; i < 10; i++) FX.shard(this.x, this.y + 1.2 * this.scale, this.z, rand(-3, 3), rand(1, 4), rand(-3, 3), { size: rand(0.03, 0.07), color: COL.gold, life: 0.6 }); // the guard shatters
-    FX.text(this.x, this.y + 2.4 * this.scale, this.z, 'OPEN', { size: 20, color: COL.gold, life: 1.1 });
+    FX.word('OPEN', this.x, this.y + 2.4 * this.scale, this.z, 'OPEN', { size: 20, color: COL.gold, life: 1.1 });
   }
   takeHit(h) {
     if (!this.alive || (this.state === 'spawn' && this.spawnMode === 'fade')) return;
@@ -483,7 +483,7 @@ class Enemy {
     this.state = 'stagger'; this.stateT = 0; this.stunDur = 1.3;
     this.anim.play(E_CLIPS.STAGGER, 0.5);
     const gy = World.groundAt(this.x, this.z);
-    FX.text(this.x, gy + 2.6, this.z, 'DOWNED', { size: 16, color: '#ffd9a0', life: 0.9, pop: 1.4 });
+    FX.word('DOWNED', this.x, gy + 2.6, this.z, 'DOWNED', { size: 16, color: '#ffd9a0', life: 0.9, pop: 1.4 });
     Sound.flyerDown({ pan: this.pan });
   }
   yanked(h) { // grappled by a hero (GDD 1.9): flies to the point in front of them and lands helpless

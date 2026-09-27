@@ -178,7 +178,7 @@ const HUD = {
     const hx = 34 * s, hy = 36 * s, hw = 280 * s;
     ctx.fillStyle = 'rgba(8,6,12,0.6)'; ctx.fillRect(hx - 4 * s, hy - 6 * s, hw + 8 * s, 12 * s);
     ctx.fillStyle = COL.red; ctx.fillRect(hx, hy - 3 * s, hw * clamp01(this.hpTrail / Player.maxHp), 6 * s);
-    ctx.fillStyle = Player.hp < 30 ? (Math.sin(Time.real * 10) > 0 ? '#fff' : COL.red) : COL.paper; ctx.fillRect(hx, hy - 3 * s, hw * clamp01(this.hpShown / Player.maxHp), 6 * s);
+    ctx.fillStyle = Player.hp < 30 ? mixHex('#b0102a', COL.red, heartbeat() * Math.min(1, Settings.get('flashes'))) : COL.paper; ctx.fillRect(hx, hy - 3 * s, hw * clamp01(this.hpShown / Player.maxHp), 6 * s);
     if (Player.over > 0.5) { ctx.fillStyle = COL.gold; ctx.fillRect(hx, hy - 8 * s, hw * clamp01(Player.over / Player.maxHp), 3 * s); } // overflow: a gold line above the bar
     if (Abilities.surgeT > 0) { ctx.font = `${11 * s}px ${FONT.mono}`; ctx.textAlign = 'left'; ctx.fillStyle = COL.gold; ctx.fillText(`SURGE ×2 WEIGHT · ${Math.ceil(Abilities.surgeT)}`, hx + hw + 14 * s, hy); }
     ctx.font = `${11 * s}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.6)'; ctx.textAlign = 'left'; ctx.fillText('RESOLVE', hx, hy + 18 * s);

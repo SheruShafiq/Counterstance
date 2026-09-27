@@ -356,7 +356,7 @@ const R = {
     P.uRes.value.set(this.renderer.domElement.width || 1280, this.renderer.domElement.height || 720);
     P.uGrey.value = Math.max(Player.dodgeRewardT > 0 ? 0.85 * clamp01(Player.dodgeRewardT / 0.3) : 0, FX.gForce * 0.3 * Settings.get('motionFx')); // the G greys the edges
     P.uVig.value = 0.55 + FX.gForce * 0.9 * Settings.get('motionFx'); // and closes the view in: tunnel vision on a hard climb
-    P.uRed.value = Math.max(FX.redFlash * Math.max(0.35, flz), Player.hp < 30 && Game.state === 'play' ? (0.4 + Math.sin(Time.real * 6) * 0.12) * flz : 0);
+    P.uRed.value = Math.max(FX.redFlash * Math.max(0.35, flz), Player.hp < 30 && Game.state === 'play' ? (0.2 + 0.15 * heartbeat()) * flz : 0);
     P.uFlash.value = Math.min(1, FX.flash); P.uFlashCol.value.set(FX.flashColor);
     if (this.bloom) { const dk = 1 - FX.lit; this.bloom.strength = Math.min(1.25, (this.bloomBase ?? (this.bloomBase = this.bloom.strength)) + dk * 0.55); this.bloom.threshold = (this.bloomThr ?? (this.bloomThr = this.bloom.threshold)) - dk * 0.2; } // the blackout makes the light that's left bloom
     this.composer.render();

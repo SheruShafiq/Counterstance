@@ -396,7 +396,7 @@ const Player = {
     Sound.enemyBlock({ pan: e.pan, n: (e.blockN || 0) });
     Time.freeze(0.035); Cam.kickDir(-Math.sin(this.yaw), 0, -Math.cos(this.yaw), 0.25);
     if (at) at.lungeV = 0; this.vx *= 0.3; this.vz *= 0.3;
-    if (!e.blockTipped) { e.blockTipped = true; FX.text(c[0], c[1] + 1.3, c[2], 'GUARDED', { size: 13, color: '#bfe0ff', life: 0.6, pop: 1.2 }); }
+    if (!e.blockTipped) { e.blockTipped = true; FX.word('GUARDED', c[0], c[1] + 1.3, c[2], 'GUARDED', { size: 13, color: '#bfe0ff', life: 0.6, pop: 1.2 }); }
     Prompt.show('Guarded. They block what they see coming.', { sub: 'PARRY THEM TO OPEN THEM UP · OR CUT FROM THE SIDE', dur: 4, key: 'guard' });
     if (e.remote) Net.send('ev', { t: 'blk', id: e.netId }); else e.blocked(Player);
   },
@@ -408,7 +408,7 @@ const Player = {
     const dx = this.x - fx, dz = this.z - fz, L = Math.hypot(dx, dz) || 1;
     this.vx = dx / L * 3.5; this.vz = dz / L * 3.5; this.faceTo(fx, fz);
     this.anim.play(A.hurt, 1.6);
-    FX.text(this.x, this.y + 2.3, this.z, 'DEFLECTED', { size: 17, color: '#bfe0ff', life: 0.8, pop: 1.5 });
+    FX.word('DEFLECTED', this.x, this.y + 2.3, this.z, 'DEFLECTED', { size: 17, color: '#bfe0ff', life: 0.8, pop: 1.5 });
     FX.burst(this.J.haR.x, this.J.haR.y, this.J.haR.z, 18, { speed: [3, 10], colors: ['#ffffff', '#bfe0ff'], life: [0.08, 0.25] });
     Sound.deflected(); Cam.addTrauma(0.3); Cam.kickDir(dx / L, 0.2, dz / L, 0.6);
     Prompt.show('Deflected. Mashing into a guard gets you thrown off.', { sub: 'THEIR COUNTER IS COMING · PARRY IT', dur: 3.5, key: 'deflected' });
@@ -503,7 +503,7 @@ const Player = {
     Time.slowmo(PL.DODGE_SLOW, 0.45, 0.4);
     for (let i = 0; i < 3; i++) FX.ghost(this, '#e8f6ff', 0.55 - i * 0.12, 0.35 + i * 0.1);
     FX.ring(this.x, this.y + 1, this.z, 0.2, 2.2, { color: '#e8f6ff', life: 0.3, thick: 0.05 });
-    FX.text(this.x, this.y + 2.3, this.z, 'READ', { size: 20, color: '#e8f6ff', life: 0.9, pop: 1.6 });
+    FX.word('READ', this.x, this.y + 2.3, this.z, 'READ', { size: 20, color: '#e8f6ff', life: 0.9, pop: 1.6 });
     Cam.punchZoom(-0.04);
     Sound.dodgeRead();
     Game.onPerfectDodge();
@@ -589,7 +589,7 @@ const Player = {
     for (const e of Enemies.list) if (e.alive && !e.onGround && !e.cfg.fly) { const d = Math.hypot(e.x - this.x, e.y - this.y, e.z - this.z); if (d < bd) { bd = d; best = e; } }
     this.juggleT = 0; this.state = 'dragSlam'; this.stateT = 0; this.attack = null; this.dragged = best; this.dragLanded = false;
     this.anim.play(A.plunge, 1); Sound.cut(4, 1.6); Cam.punchZoom(-0.05);
-    if (best) FX.text(best.x, best.y + 2, best.z, 'DOWN', { size: 16, color: COL.gold, life: 0.5, pop: 1.3 });
+    if (best) FX.word('DOWN', best.x, best.y + 2, best.z, 'DOWN', { size: 16, color: COL.gold, life: 0.5, pop: 1.3 });
   },
   stateDragSlam(dt) {
     const e = this.dragged, dx = Math.sin(this.yaw), dz = Math.cos(this.yaw);
@@ -717,7 +717,7 @@ const Player = {
         p.done = true; if (!e.alive) continue;
         e.frozenT = 0; Sound.delayedCut(2);
         e.takeHit({ dmg: e.hp + 5, dir: p.dir, power: 3, kind: 'finisher', launch: 6 });
-        FX.floodTo('#ff2440', 0.35); FX.kanji(p.c[0], p.c[1] + 0.7, p.c[2], '斬', { size: 64, life: 0.55 }); Cam.addTrauma(0.3);
+        FX.floodTo('#ff2440', 0.35); FX.kanji(p.c[0], p.c[1] + 0.7, p.c[2], '斬', { size: 64, life: 0.55 }); Cam.addTrauma(0.3); Touch.haptic('finisher');
       }
     }
     this.pendingCuts = this.pendingCuts.filter((p) => !p.done);

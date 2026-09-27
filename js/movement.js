@@ -812,7 +812,7 @@ Object.assign(Player, {
     e.takeHit({ dmg: 0, dir: [to[0] - e.x, to[1] - e.z], power: 1, kind: 'yank', to });
     Sound.yank({ pan: e.pan }); Time.freeze(0.05); Cam.addTrauma(0.15);
     const c = e.center; FX.impactLines(c[0], c[1], c[2], { n: 8, len: [0.3, 0.9], life: 0.12, r0: 0.1, color: '#cfefff' });
-    FX.text(c[0], c[1] + 1.2, c[2], 'YANKED', { size: 15, color: '#cfefff', life: 0.7, pop: 1.3 });
+    FX.word('YANKED', c[0], c[1] + 1.2, c[2], 'YANKED', { size: 15, color: '#cfefff', life: 0.7, pop: 1.3 });
     this.yankLine = { e, t: 0.3 };
   },
   attachGrapple(h) {
@@ -888,9 +888,8 @@ Object.assign(Player, {
       FX.impactLines(this.x, this.y + 1, this.z, { n: 8, len: [0.6, 1.6], life: 0.14, r0: 0.4, color: '#dff8ff' });
       Cam.punchZoom(0.04);
     }
-    Sound.grappleRelease(Math.min(1, sp / 30));
+    Sound.grappleRelease(Math.min(1, sp / 30)); // (one release sound, not two)
     if (arrived && g && g.actor) { this.vx *= 0.06; this.vz *= 0.06; this.vy = Math.min(this.vy, 3); if (g.actor !== Partner) this.lastDashAt = this.time; } // at their feet, not past them; at an enemy, a cut now is the dash-slash
-    Sound.grappleRelease();
   },
 
   // ── the dive and the landing (Tanjiro's fall) ──────────────────────────────

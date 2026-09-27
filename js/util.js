@@ -20,6 +20,8 @@ const approach = (v, target, step) => (v < target ? Math.min(v + step, target) :
 const damp = (a, b, lambda, dt) => lerp(a, b, 1 - Math.exp(-lambda * dt));
 
 // ─── Easing ──────────────────────────────────────────────────────────────────
+// a 1.1 Hz heartbeat envelope, 0..1: lub at 0, dub at 0.18 s (low health pulses with it instead of strobing)
+function heartbeat(t = Time.real) { const u = (t * 1.1) % 1 / 1.1, b = (x) => (x < 0 ? 0 : x < 0.08 ? x / 0.08 : Math.exp(-(x - 0.08) / 0.1)); return Math.min(1, b(u) + 0.7 * b(u - 0.18)); }
 const Ease = {
   linear: (t) => t,
   inQuad: (t) => t * t,

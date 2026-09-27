@@ -215,7 +215,7 @@ const Game = {
       FX.kanji(c[0], c[1] + 1, c[2], '斬', { size: 150, life: 1.6 });
       setTimeout(() => Sound.sheathClick(), 350);
       Time.slowmo(0.35, 0.3, 0.4); // solo only
-      this.tableauT = 2.4;
+      this.tableauT = 2.4; Touch.haptic('boss');
     } finally { Net.muted--; }
   },
   onPerfectDodge() {

@@ -79,6 +79,16 @@ const Sound = (() => {
     limiter.threshold.value = -2; limiter.knee.value = 0; limiter.ratio.value = 20;
     limiter.attack.value = 0.001; limiter.release.value = 0.08;
     master.connect(duck); duck.connect(comp); comp.connect(limiter); limiter.connect(ctx.destination);
+    // phones: a missing-fundamental exciter. A phone speaker can't play the 24-70 Hz subs every hit's weight lives
+    // in, so their 2nd-4th harmonics are made in parallel and the ear fills the fundamental back in.
+    if (window.matchMedia && matchMedia('(pointer: coarse)').matches && !(ctx instanceof OfflineAudioContext)) {
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 70; bp.Q.value = 0.7;
+      const ws = ctx.createWaveShaper(); ws.curve = distCurve(8);
+      const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 160;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
+      const g = ctx.createGain(); g.gain.value = 0.35;
+      duck.connect(bp); bp.connect(ws); ws.connect(hp); hp.connect(lp); lp.connect(g); g.connect(limiter);
+    }
 
     sfx = ctx.createGain(); sfx.gain.value = 1; sfx.connect(master);
     world = ctx.createGain(); world.gain.value = 1;
@@ -282,7 +292,7 @@ const Sound = (() => {
 
   // ── world muffling (Flow / Release / Hurt) ──────────────────────────────────
   function muffle(freq, time = 0.12) {
-    if (!ctx) return;
+    if (!ctx || realSfx) return; // (nor muffles it)
     const t = now();
     worldLP.frequency.cancelScheduledValues(t);
     worldLP.frequency.setValueAtTime(worldLP.frequency.value, t);
@@ -290,7 +300,7 @@ const Sound = (() => {
   }
   function unmuffle(time = 0.5) { muffle(20000, time); }
   function hush(seconds) { // total silence — the breath before the boom
-    if (!ctx) return;
+    if (!ctx || realSfx) return; // a partner's replayed moment never silences your mix
     const t = now();
     duck.gain.cancelScheduledValues(t);
     duck.gain.setValueAtTime(duck.gain.value, t);
@@ -425,6 +435,11 @@ const Sound = (() => {
     noise({ buf: brown, t: r, a: 0.004, d: 2.2, gain: 0.4, dest: d, filter: 'lowpass', f: 900, f2: 60, fTime: 1.5, verbAmt: 0.5 });
   }
   let lastKC = -1;
+  function dropBoom(t = now()) { // a Fire Force drop: a falling chirp into a held sub
+    if (!ok()) return; const d = out('sfx', 0);
+    chirp({ t, f0: 2000, f1: 45, d: 0.4, gain: 0.4, dest: d });
+    sub({ t, f: 70, f2: 30, d: 0.6, gain: 0.6, dest: d });
+  }
   function killConfirm({ pan = 0 } = {}) { // every kill: a short shing and a low drop, the world ducking under it
     if (!ok()) return; const t = now(); if (t - lastKC < 0.12) return; lastKC = t; const d = out('sfx', pan);
     noise({ t, a: 0.001, d: 0.06, gain: 0.3, dest: d, filter: 'bandpass', f: 3200, q: 4 });
@@ -562,6 +577,7 @@ const Sound = (() => {
   //  sparks tick as they land.
   // ═════════════════════════════════════════════════════════════════════════
   function duckWorld(depth, hold, rel) {
+    if (!ctx || realSfx) return;
     const t = now();
     world.gain.cancelScheduledValues(t);
     world.gain.setValueAtTime(world.gain.value, t);
@@ -1510,7 +1526,7 @@ const Sound = (() => {
     thunderWarn, thunder, explosion, whistle, debrisBreak, rumble, beamCharge, beamFire, fireball,
     step, jump, land, dash, flip, wallKick, dodgeRead, flowEnd,
     wind, rushLaunch, rushBurn, rushLost, rushHum, rushBreak, jumpTier, jumpLaunch, dashTear, slideStart, slideScrape, diveSwell, slam, jet, chirp, flange, explode, diveDrone,
-    parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, dragonCrash, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, pierceTell, boltAction, enemyBlock, deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, kneeLand, postureBreak, killConfirm, lastKill, lift, sonicBoom, cloudPass, apex, grappleMiss, grappleStow, grappleDry, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
+    parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, dragonCrash, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, pierceTell, boltAction, enemyBlock, deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, kneeLand, postureBreak, killConfirm, lastKill, dropBoom, lift, sonicBoom, cloudPass, apex, grappleMiss, grappleStow, grappleDry, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
     starChord, starHum, kaguraSun, kaguraSlash, kaguraBed, dragon, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
     gatherStart, gatherTick, gatherStop, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
   };

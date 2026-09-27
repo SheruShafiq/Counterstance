@@ -23,6 +23,7 @@ const Deflect = {
 
   // The look and sound of the answer. Called for pressed and carried parries alike.
   fx(s, cls) {
+    Touch.haptic(cls === 'heavy' || cls === 'shell' || cls === 'bolt' ? 'heavy' : 'parry'); // (one path for every parry)
     const P = Player, x = s.x, y = s.y, z = s.z, tier = Combat.tier, accent = tierColor(tier), pan = panOf(x, z);
     let ix = x - s.fx, iy = y - s.fy, iz = z - s.fz; const il = Math.hypot(ix, iy, iz) || 1; ix /= il; iy /= il; iz /= il; // the blow's direction
     const back = [-ix, -iy * 0.3 + 0.25, -iz];

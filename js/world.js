@@ -273,7 +273,7 @@ const World = {
     this.moon.add(halo);
     S.add(this.moon);
     // rain: GPU-animated streaks in a box that follows the camera
-    const N = 5000, pos = new Float32Array(N * 6), seed = new Float32Array(N * 2);
+    const N = window.matchMedia && matchMedia('(pointer: coarse)').matches ? 2500 : 5000, pos = new Float32Array(N * 6), seed = new Float32Array(N * 2); // phones: half the rain
     for (let i = 0; i < N; i++) { const x = rand(-30, 30), y = rand(0, 30), z = rand(-30, 30); pos.set([x, y, z, x, y, z], i * 6); seed[i * 2] = 0; seed[i * 2 + 1] = 1; }
     const end = new Float32Array(N * 2); for (let i = 0; i < N; i++) { end[i * 2] = 0; end[i * 2 + 1] = 1; }
     const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); rg.setAttribute('aEnd', new THREE.BufferAttribute(end, 1));

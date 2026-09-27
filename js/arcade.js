@@ -92,10 +92,11 @@ const Arcade = {
     Game.banner = { text: w.name, over: w.over, t: 0, n: w.n, boss: w.boss };
     Net.muted++;
     try {
-      Sound.waveStart(); Sound.taiko(Sound.now(), 1.3); if (w.boss) setTimeout(() => { Net.muted++; try { Sound.thunder({ near: false }); } finally { Net.muted--; } }, 300);
+      Sound.hush(w.boss ? 0.5 : 0.18); const t0 = Sound.now() + (w.boss ? 0.5 : 0.18); // silence, then one slam as the title lands
+      Sound.taiko(t0, 1.3); Sound.dropBoom(t0); if (w.boss) setTimeout(() => { Net.muted++; try { Sound.thunder({ near: false }); } finally { Net.muted--; } }, 500);
       const P = Player;
       FX.ring(P.x, P.y + 0.05, P.z, 0.5, 34, { color: w.boss ? COL.red : w.modKey === 'ELITES' ? COL.gold : '#e8e0d8', life: 1.2, thick: 0.1, ground: true });
-      FX.screenFlash(w.boss ? 0.35 : 0.15, w.boss ? '#ff2040' : '#fff3e0'); Cam.addTrauma(w.boss ? 0.6 : 0.25);
+      if (w.boss) { FX.screenFlash(0.35, '#ff2040'); Game.tableauT = 1.6; } Cam.addTrauma(w.boss ? 0.6 : 0.12);
       if (w.boss) { World.moonCut = 0; FX.blackout(1.2); }
     } finally { Net.muted--; }
   },
