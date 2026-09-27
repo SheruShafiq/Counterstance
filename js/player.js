@@ -455,6 +455,11 @@ const Player = {
     const r = Cam.right(_v1), lat = d[0] * r.x + d[2] * r.z; Cam.tilt(-Math.sign(lat) * 0.012 * power); // the frame leans with the cut
     Cam.snapKick(lat, d[1], 0.012 * power); // and the view snaps along it, then settles
     this.ribbonKick(d, 0.06 * Math.min(1.6, power)); // the scarf and hair whip with the cut
+    this.smear.holdUntil = this.time + 0.09; // the blade's arc lingers
+    { const H = this.smear.hist, n = H.length; for (let i = Math.max(1, n - 7); i < n; i++) FX.slashLine(H[i - 1].tx, H[i - 1].ty, H[i - 1].tz, H[i].tx, H[i].ty, H[i].tz, { color: '#ffffff', width: 0.012 + 0.012 * (i / n), life: 0.28 }); } // and its curve hangs in the air a moment
+    if (big || def.finisher || def.launch >= 15) e.sqAt = Time.real; // two frames of an extreme squash on the body (Imai: 1-2 frames of 24)
+    // the catch cut: a light enemy still flying in on your line, cut as it arrives
+    if (e.yankUntil && Time.real < e.yankUntil && !e.caught) { e.caught = true; const c = e.center; FX.impactFrame(c[0], c[1], c[2], { dur: 0.07, mode: 'parry', color: '#cfefff' }); Time.freeze(0.08); Sound.gasBurst(0.8); FX.word('CATCH', c[0], c[1] + 1.6, c[2], 'CAUGHT', { size: 18, color: '#cfefff', life: 0.7, pop: 1.5 }); Cam.addTrauma(0.25); }
     const hx = e.x, hy = e.y + 1.1 * e.scale, hz = e.z, L = 0.9 + power * 0.2;
     FX.slashLine(hx - d[0] * L, hy - d[1] * L, hz - d[2] * L, hx + d[0] * L, hy + d[1] * L, hz + d[2] * L, { color: '#fff', width: 0.05 + power * 0.02, life: 0.18 });
     FX.slashLine(hx - d[0] * L * 0.8, hy - d[1] * L * 0.8 - 0.04, hz - d[2] * L * 0.8, hx + d[0] * L * 0.8, hy + d[1] * L * 0.8 - 0.04, hz + d[2] * L * 0.8, { color: COL.red, width: 0.02, life: 0.22 });

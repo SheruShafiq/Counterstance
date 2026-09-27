@@ -2,6 +2,30 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-09-27 · The Imai standard, applied: the swing camera, settles, lingering arcs, speed as hierarchy, the catch cut
+
+- **Asked:** "Good, now based off of that, how can we improve our action, movement etc." These are built from the in-depth study (RESEARCH.md: "Arifumi Imai's action in Attack on Titan: an in-depth study").
+- **The swing camera:** on the rope, in a spin cut or in big air, the camera trails the sideways (up to 1.3 m) and vertical (0.8 m) motion, so the city visibly swings past. Position lag only, never a turn; scaled by motionFx.
+- **Motion gets its ending:** a fast arrival (over 9 m/s) skids.
+  - Spray thrown along the move, a glowing footprint, a squash, a scrape.
+  - The speed bleeds to 82%.
+- **Two frames of an extreme squash** (0.72) on the body for big hits, finishers and launchers (Imai: "one or two frames out of 24").
+- **Blade arcs linger:**
+  - a strike freezes the smear's history for 90 ms, so the curve the blade drew stays drawn;
+  - thin white slash lines trace the arc's last few samples for 0.28 s.
+- **Speed as hierarchy:**
+  - An elite swordsman or brute 3-9 m away doesn't walk the last metres. It blinks to striking range at the start of its wind-up, in 0.1 s, with a gold afterimage trail and a tear.
+  - The glint keeps its timing (measured at 0.31 s into the wind-up, as before).
+  - The duelist and dancer already blink.
+- **Precise shake:** big air's constant rumble is down to a hum. The vapour-cone boom (+0.35 trauma) and each cloud deck (+0.12-0.22 and a punch) jolt on their beat.
+- **A hang at every jump's peak:** gravity at 0.72 while |vy| < 2.2 m/s. It is felt more than seen (about 3 cm of extra height).
+- **The catch cut (new):** cut a light enemy you've grappled while it is still flying in (until 0.45 s after it arrives). You get an ink frame, an extra hold, a gas burst, CAUGHT, and a two-frame squash.
+- **Checked:**
+  - An elite at 5.1 m blinked to 1.9 m, and its glint came at 0.31 s.
+  - A yanked gunner was CAUGHT.
+  - A 14 m/s landing skidded to 11.5.
+  - No errors.
+
 ## 2026-09-27 · A HUD that moves, the Imai standard (the spin cut, gas, the hang), and the story mode proposal
 
 - **Asked:**

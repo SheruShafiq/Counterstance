@@ -2,6 +2,14 @@
 
 Play at **https://counterstance.vercel.app**. Every push to `main` redeploys it. This covers everything from co-op pass 3 onward (CHANGELOG.md has the details). It was checked with scripts, and with two linked tabs for co-op; none of it has been played by hand. The co-op-only items are at the end.
 
+## Newest: the Imai standard, applied
+- [ ] **Swing camera:** grapple and swing sideways. Does the city swing past around you?
+- [ ] **Landings:** come down fast from a sprint jump or a grapple (a skid, spray, a settle).
+- [ ] **Hits:** big hits and finishers squash the body for two frames; the blade's arc hangs in the air.
+- [ ] **Elites:** Tab → Elite on → Swordsman ×3, and back off. They blink in instead of walking. Still readable?
+- [ ] **Catch cut:** hook a gunner or swordsman and cut it as it flies in.
+- [ ] **Big air:** the rumble is gone; the sonic boom and cloud layers jolt instead. Better?
+
 ## Newest: the HUD, the spin cut, story mode
 - [ ] **The HUD:** take a hit (the bar jolts and cracks, ink at the edges), earn Weight (marks slash in), reach 6 (READY), spend it (the marks fly off), reach a new streak tier (the burst).
 - [ ] **The spin cut:** grapple toward a group and press attack mid-swing (or right after letting go). Two turns through them, keeping your speed.

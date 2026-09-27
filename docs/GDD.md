@@ -284,6 +284,15 @@ Automatic while sprinting. Otherwise, the jump button vaults.
   - Weight marks slash in and fly off when spent, and READY stamps on;
   - tier bursts;
   - notes and titles draw themselves in.
+- **Applied (the in-depth study):**
+  - a swing camera that trails the motion;
+  - fast arrivals that skid and settle;
+  - 2-frame extreme squash on big hits;
+  - blade arcs that linger;
+  - elites blink in at the start of the wind-up (the glint's timing unchanged);
+  - shake only on the beats;
+  - a hang at every jump's peak;
+  - the catch cut on a yanked enemy.
 - **Story mode:** see STORY.md.
 
 ### The presentation grammar (2026-09-27, the presentation pass)

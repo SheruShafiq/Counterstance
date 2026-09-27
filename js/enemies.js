@@ -218,6 +218,12 @@ class Enemy {
         this.vy = Math.sqrt(2 * 30 * (dy + 1.2)); const t = this.vy / 30 * 1.6; this.vx = (P.x - this.x) / t; this.vz = (P.z - this.z) / t; this.onGround = false;
         FX.dust(this.x, this.y, this.z, 4, { speed: 2 }); return;
       }
+      // speed as hierarchy (Imai: who can outrun the camera tells you who matters): an elite swordsman or brute doesn't walk
+      // the last few metres, it's simply there, already winding up (the glint keeps its timing)
+      if (this.elite && (T === 'ronin' || T === 'brute') && d > reach + 1.2 && d < 9 && Math.abs(dy) < 1.2 && this.onGround && !this.remote) {
+        const ux = (P.x - this.x) / d, uz = (P.z - this.z) / d, tx = P.x - ux * (reach - 0.2), tz = P.z - uz * (reach - 0.2);
+        if (!World.solidAt(tx, this.y + 1, tz)) { const x0 = this.x, z0 = this.z; this.brake(dt, 20); this.pickAttack(reach); if (this.atk && this.atk.def) this.atk.blink = { t: 0, x0, z0, x1: tx, z1: tz }; return; }
+      }
       if (d > reach || Math.abs(dy) > 1.2) { this.steer(P.x - this.x, P.z - this.z, sp * 1.15, dt); this.walk(dt); return; }
       this.brake(dt, 20);
       this.pickAttack(d);
@@ -295,6 +301,11 @@ class Enemy {
     const def = at.def, P = this.P;
     at.t += dt;
     const first = def.hits[0], lead = first.weight === 'heavy' ? GLINT_LEAD_HEAVY : GLINT_LEAD;
+    // an elite too fast for the camera: it closes the distance in a blink at the start of its wind-up
+    if (at.blink) { const b = at.blink; b.t += dt; const u = Math.min(1, b.t / 0.1); this.x = lerp(b.x0, b.x1, Ease.outCubic(u)); this.z = lerp(b.z0, b.z1, Ease.outCubic(u)); this.vx = this.vz = 0;
+      if (!b.fx) { b.fx = true; Sound.dashTear(); FX.slashLine(b.x0, this.y + 1, b.z0, b.x1, this.y + 1, b.z1, { color: this.elite ? '#ffcf5a' : '#f4e2b0', width: 0.05, life: 0.22 }); }
+      if (b.t - (b.g ?? -1) > 0.025) { b.g = b.t; FX.ghost(this, this.elite ? '#ffcf5a' : '#f4e2b0', 0.35, 0.2); }
+      if (u >= 1) at.blink = null; }
     if (!at.locked) this.face(P.x, P.z, 12, dt);
     if (at.t >= first.t - lead) at.locked = true;
     for (let i = at.glinted; i < def.hits.length; i++) {
@@ -487,12 +498,13 @@ class Enemy {
     Sound.flyerDown({ pan: this.pan });
   }
   yanked(h) { // grappled by a hero (GDD 1.9): flies to the point in front of them and lands helpless
+    this.yankedAt = Time.real; this.caught = false; // (the catch window runs to its arrival, set below)
     if (this.cfg.fly) this.knockDown(); // a flyer comes down with it
     this.cancelAttack();
     const dx = h.to[0] - this.x, dz = h.to[1] - this.z, d = Math.hypot(dx, dz) || 1;
     const v = Math.sqrt(32 * d), T = v / 16; // the hit-stun brakes at 16 m/s²: it comes to rest right there
     this.vx = dx / d * v; this.vz = dz / d * v; this.vy = Math.min(9, 15 * T); this.onGround = false;
-    this.state = 'hitstun'; this.stateT = 0; this.stunDur = T + 0.55; this.hitFlash = 0.6;
+    this.state = 'hitstun'; this.stateT = 0; this.stunDur = T + 0.55; this.hitFlash = 0.6; this.yankUntil = Time.real + T + 0.45;
     this.anim.play(E_CLIPS.FLINCH, 1);
   }
   die(h) {
@@ -700,6 +712,7 @@ class Enemy {
   }
   render() {
     const f = this.fig;
+    this.sqFx = Time.real - (this.sqAt ?? -9) < 0.075 ? 0.72 : 1;
     if (this.cfg.fly && this.state === 'spawn') { f.setVisible(this.fadeT > 0.1 && Math.random() < this.fadeT); }
     else f.setVisible(true);
     f.update(this.J, this);

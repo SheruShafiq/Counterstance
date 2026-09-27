@@ -449,6 +449,11 @@ const Cam = {
       const cp = Math.cos(this.pitch), d = this.dist * (1 - (this.aimK || 0) * clamp((-this.pitch - 0.45) / 0.95, 0, 0.6)); // looking steeply up while aiming: in close, so the view clears the roof
       const r = this.right(_v2);
       this.pos.set(this.look.x + Math.sin(this.yaw) * cp * d, this.look.y + Math.sin(this.pitch) * d + 0.4 - this.rushDrop - this.slideDrop, this.look.z + Math.cos(this.yaw) * cp * d).addScaledVector(r, this.shoulder);
+      // the swing camera (Imai's ODM cuts: the world turns round a flying body): on the rope, or flying fast, the camera
+      // trails behind the sideways and vertical motion, so the city visibly swings past. Position lag, never a turn.
+      { const flying = P.state === 'grapple' || (P.attack && P.attack.def && P.attack.def.momentum) || (P.airK || 0) > 0.2, lat = P.vx * r.x + P.vz * r.z, mfx = Settings.get('motionFx');
+        this.swingX = damp(this.swingX || 0, flying ? clamp(-lat * 0.06, -1.3, 1.3) * mfx : 0, 3.5, dt); this.swingY = damp(this.swingY || 0, P.state === 'grapple' ? clamp(-P.vy * 0.04, -0.8, 0.8) * mfx : 0, 3.5, dt);
+        this.pos.addScaledVector(r, this.swingX); this.pos.y += this.swingY; }
       // never through a wall or under the roof: pull in along the line from the player
       const k = World.rayFrac(this.look.x, this.look.y, this.look.z, this.pos.x, this.pos.y, this.pos.z);
       if (k < 1) this.pos.lerpVectors(this.look, this.pos, Math.max(0.12, k - 0.06));

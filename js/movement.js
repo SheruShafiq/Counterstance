@@ -147,7 +147,7 @@ Object.assign(Player, {
     }
     if (mfx > 0) { FX.speedLines = Math.max(FX.speedLines, K * K * 0.12); FX.speedCenter = [x, y + dir * 90, z]; } // lines out of where you're headed
     FX.zoomBlur(x, y + 1, z, 0.04 + 0.16 * K * K);
-    Cam.trauma = Math.max(Cam.trauma, 0.1 + 0.25 * K + g * 0.2);
+    Cam.trauma = Math.max(Cam.trauma, 0.03 + 0.06 * K + g * 0.1); // barely a hum: the jolts belong to the beats (Imai: shake only where it counts)
     if (K > 0.3) this.sqFx = Math.max(this.sqFx, 1 + 0.12 * K); // drawn out along the flight
     this.airGhostT = (this.airGhostT || 0) - dt;
     if (this.airGhostT <= 0 && K > 0.25) { this.airGhostT = 0.05; FX.ghost(this, up ? '#cfe8ff' : '#fff0dc', 0.3 * K, 0.22); } // afterimages strung along the line
@@ -156,7 +156,7 @@ Object.assign(Player, {
       const cy = gy + Math.max(deck, this.airDeck) * 40;
       FX.dust(x, cy, z, 16 + Math.floor(K * 14), { speed: 4 + K * 8, size: [1.4, 3.6], life: [0.5, 1.1], color: '#9a90ac', up: 0 });
       FX.ring(x, cy, z, 0.6, 7 + K * 7, { color: '#e8e0f0', life: 0.4, thick: 0.05, ground: true });
-      Sound.cloudPass(K);
+      Sound.cloudPass(K); Cam.addTrauma(0.12 + 0.1 * K); Cam.punchZoom(-0.015);
     }
     this.airDeck = deck;
     // the barrier: past 60 m/s (216 km/h), a vapour cone snaps round you and a boom, once each way
@@ -165,7 +165,7 @@ Object.assign(Player, {
       FX.ring(x, y + 1, z, 0.3, 3.4, { color: '#ffffff', life: 0.32, thick: 0.1, ground: true });
       FX.ring(x, y + 1 - dir * 1.6, z, 0.3, 2.4, { color: '#dfe8ff', life: 0.42, thick: 0.06, ground: true });
       FX.burst(x, y + 1, z, 20, { dir: [0, -dir, 0], spread: 0.9, speed: [8, 18], colors: ['#ffffff', '#cfe8ff'], life: [0.1, 0.3], grav: 0 });
-      FX.screenFlash(0.1, '#ffffff'); Cam.punchZoom(-0.035); Cam.kickDir(0, -dir, 0, 0.8); Sound.sonicBoom(Math.min(1, v / 120));
+      FX.screenFlash(0.1, '#ffffff'); Cam.punchZoom(-0.035); Cam.kickDir(0, -dir, 0, 0.8); Cam.addTrauma(0.35); Sound.sonicBoom(Math.min(1, v / 120));
     }
     if (v < 40) this.boomed = false;
   },
@@ -262,6 +262,7 @@ Object.assign(Player, {
   },
   gravity(dt, mult = 1) {
     if (!this.onGround && this.time - (this.relAt ?? -9) < 1.4 && Math.abs(this.vy) < 3.5) mult *= 0.5; // let go of a swing: a weightless beat at the top (Imai's ODM hang)
+    else if (!this.onGround && this.state === 'free' && Math.abs(this.vy) < 2.2) mult *= 0.72; // every jump: a little hang at the peak before the fall
     this.vy -= MV.GRAV * (this.vy < 0 ? MV.FALL_MULT : 1) * mult * dt * this.airScale();
     if (!this.jumpCut && this.vy > 5 && !Input.held('jump') && this.state === 'free') { this.vy *= 0.5; this.jumpCut = true; }
   },
@@ -326,6 +327,13 @@ Object.assign(Player, {
       return;
     }
     if (this.fallHurt(v)) return;
+    { const hs = Math.hypot(this.vx, this.vz); // a fast arrival skids and settles (the landing given as much care as the flight)
+      if (hs > 9 && this.state === 'free') {
+        const ux = this.vx / hs, uz = this.vz / hs;
+        FX.dust(this.x, this.y, this.z, 6 + Math.round(hs * 0.4), { dir: [ux, uz], speed: 2 + hs * 0.25, size: [0.25, 0.6] });
+        this.splash(this.x + ux * 0.4, this.y, this.z + uz * 0.4, 6, 1.4); this.footprint(this.x, this.y, this.z, '#e8f2ff', 0.35);
+        this.vx *= 0.82; this.vz *= 0.82; this.squash(0.86); Sound.slideStart(); Cam.kickDir(ux, -0.6, uz, 0.25);
+      } }
     if (v < 6) return;
     // Without the dive, a landing is a body arriving, not an event (the user, 2026-09-26: "the slightest little
     // height upon landing has far too impactful of a landing"). The spectacle is the dive's; a real fall's

@@ -3101,6 +3101,11 @@ const Cam = {
       const cp = Math.cos(this.pitch), d = this.dist * (1 - (this.aimK || 0) * clamp((-this.pitch - 0.45) / 0.95, 0, 0.6)); // looking steeply up while aiming: in close, so the view clears the roof
       const r = this.right(_v2);
       this.pos.set(this.look.x + Math.sin(this.yaw) * cp * d, this.look.y + Math.sin(this.pitch) * d + 0.4 - this.rushDrop - this.slideDrop, this.look.z + Math.cos(this.yaw) * cp * d).addScaledVector(r, this.shoulder);
+      // the swing camera (Imai's ODM cuts: the world turns round a flying body): on the rope, or flying fast, the camera
+      // trails behind the sideways and vertical motion, so the city visibly swings past. Position lag, never a turn.
+      { const flying = P.state === 'grapple' || (P.attack && P.attack.def && P.attack.def.momentum) || (P.airK || 0) > 0.2, lat = P.vx * r.x + P.vz * r.z, mfx = Settings.get('motionFx');
+        this.swingX = damp(this.swingX || 0, flying ? clamp(-lat * 0.06, -1.3, 1.3) * mfx : 0, 3.5, dt); this.swingY = damp(this.swingY || 0, P.state === 'grapple' ? clamp(-P.vy * 0.04, -0.8, 0.8) * mfx : 0, 3.5, dt);
+        this.pos.addScaledVector(r, this.swingX); this.pos.y += this.swingY; }
       // never through a wall or under the roof: pull in along the line from the player
       const k = World.rayFrac(this.look.x, this.look.y, this.look.z, this.pos.x, this.pos.y, this.pos.z);
       if (k < 1) this.pos.lerpVectors(this.look, this.pos, Math.max(0.12, k - 0.06));
@@ -3970,6 +3975,7 @@ class Smear {
     R.actors.add(this.mesh);
   }
   push(hilt, tip, body, t) {
+    if (this.holdUntil > t) return; // holding the arc after a strike: the curve the blade drew stays drawn
     this.hist.push({ hx: hilt.x, hy: hilt.y, hz: hilt.z, tx: tip.x, ty: tip.y, tz: tip.z, bx: body.x, by: body.y, bz: body.z, t });
     while (this.hist.length > this.max || (this.hist.length && t - this.hist[0].t > 0.09)) this.hist.shift();
   }
@@ -6146,6 +6152,11 @@ const Player = {
     const r = Cam.right(_v1), lat = d[0] * r.x + d[2] * r.z; Cam.tilt(-Math.sign(lat) * 0.012 * power); // the frame leans with the cut
     Cam.snapKick(lat, d[1], 0.012 * power); // and the view snaps along it, then settles
     this.ribbonKick(d, 0.06 * Math.min(1.6, power)); // the scarf and hair whip with the cut
+    this.smear.holdUntil = this.time + 0.09; // the blade's arc lingers
+    { const H = this.smear.hist, n = H.length; for (let i = Math.max(1, n - 7); i < n; i++) FX.slashLine(H[i - 1].tx, H[i - 1].ty, H[i - 1].tz, H[i].tx, H[i].ty, H[i].tz, { color: '#ffffff', width: 0.012 + 0.012 * (i / n), life: 0.28 }); } // and its curve hangs in the air a moment
+    if (big || def.finisher || def.launch >= 15) e.sqAt = Time.real; // two frames of an extreme squash on the body (Imai: 1-2 frames of 24)
+    // the catch cut: a light enemy still flying in on your line, cut as it arrives
+    if (e.yankUntil && Time.real < e.yankUntil && !e.caught) { e.caught = true; const c = e.center; FX.impactFrame(c[0], c[1], c[2], { dur: 0.07, mode: 'parry', color: '#cfefff' }); Time.freeze(0.08); Sound.gasBurst(0.8); FX.word('CATCH', c[0], c[1] + 1.6, c[2], 'CAUGHT', { size: 18, color: '#cfefff', life: 0.7, pop: 1.5 }); Cam.addTrauma(0.25); }
     const hx = e.x, hy = e.y + 1.1 * e.scale, hz = e.z, L = 0.9 + power * 0.2;
     FX.slashLine(hx - d[0] * L, hy - d[1] * L, hz - d[2] * L, hx + d[0] * L, hy + d[1] * L, hz + d[2] * L, { color: '#fff', width: 0.05 + power * 0.02, life: 0.18 });
     FX.slashLine(hx - d[0] * L * 0.8, hy - d[1] * L * 0.8 - 0.04, hz - d[2] * L * 0.8, hx + d[0] * L * 0.8, hy + d[1] * L * 0.8 - 0.04, hz + d[2] * L * 0.8, { color: COL.red, width: 0.02, life: 0.22 });
@@ -6991,7 +7002,7 @@ Object.assign(Player, {
     }
     if (mfx > 0) { FX.speedLines = Math.max(FX.speedLines, K * K * 0.12); FX.speedCenter = [x, y + dir * 90, z]; } // lines out of where you're headed
     FX.zoomBlur(x, y + 1, z, 0.04 + 0.16 * K * K);
-    Cam.trauma = Math.max(Cam.trauma, 0.1 + 0.25 * K + g * 0.2);
+    Cam.trauma = Math.max(Cam.trauma, 0.03 + 0.06 * K + g * 0.1); // barely a hum: the jolts belong to the beats (Imai: shake only where it counts)
     if (K > 0.3) this.sqFx = Math.max(this.sqFx, 1 + 0.12 * K); // drawn out along the flight
     this.airGhostT = (this.airGhostT || 0) - dt;
     if (this.airGhostT <= 0 && K > 0.25) { this.airGhostT = 0.05; FX.ghost(this, up ? '#cfe8ff' : '#fff0dc', 0.3 * K, 0.22); } // afterimages strung along the line
@@ -7000,7 +7011,7 @@ Object.assign(Player, {
       const cy = gy + Math.max(deck, this.airDeck) * 40;
       FX.dust(x, cy, z, 16 + Math.floor(K * 14), { speed: 4 + K * 8, size: [1.4, 3.6], life: [0.5, 1.1], color: '#9a90ac', up: 0 });
       FX.ring(x, cy, z, 0.6, 7 + K * 7, { color: '#e8e0f0', life: 0.4, thick: 0.05, ground: true });
-      Sound.cloudPass(K);
+      Sound.cloudPass(K); Cam.addTrauma(0.12 + 0.1 * K); Cam.punchZoom(-0.015);
     }
     this.airDeck = deck;
     // the barrier: past 60 m/s (216 km/h), a vapour cone snaps round you and a boom, once each way
@@ -7009,7 +7020,7 @@ Object.assign(Player, {
       FX.ring(x, y + 1, z, 0.3, 3.4, { color: '#ffffff', life: 0.32, thick: 0.1, ground: true });
       FX.ring(x, y + 1 - dir * 1.6, z, 0.3, 2.4, { color: '#dfe8ff', life: 0.42, thick: 0.06, ground: true });
       FX.burst(x, y + 1, z, 20, { dir: [0, -dir, 0], spread: 0.9, speed: [8, 18], colors: ['#ffffff', '#cfe8ff'], life: [0.1, 0.3], grav: 0 });
-      FX.screenFlash(0.1, '#ffffff'); Cam.punchZoom(-0.035); Cam.kickDir(0, -dir, 0, 0.8); Sound.sonicBoom(Math.min(1, v / 120));
+      FX.screenFlash(0.1, '#ffffff'); Cam.punchZoom(-0.035); Cam.kickDir(0, -dir, 0, 0.8); Cam.addTrauma(0.35); Sound.sonicBoom(Math.min(1, v / 120));
     }
     if (v < 40) this.boomed = false;
   },
@@ -7106,6 +7117,7 @@ Object.assign(Player, {
   },
   gravity(dt, mult = 1) {
     if (!this.onGround && this.time - (this.relAt ?? -9) < 1.4 && Math.abs(this.vy) < 3.5) mult *= 0.5; // let go of a swing: a weightless beat at the top (Imai's ODM hang)
+    else if (!this.onGround && this.state === 'free' && Math.abs(this.vy) < 2.2) mult *= 0.72; // every jump: a little hang at the peak before the fall
     this.vy -= MV.GRAV * (this.vy < 0 ? MV.FALL_MULT : 1) * mult * dt * this.airScale();
     if (!this.jumpCut && this.vy > 5 && !Input.held('jump') && this.state === 'free') { this.vy *= 0.5; this.jumpCut = true; }
   },
@@ -7170,6 +7182,13 @@ Object.assign(Player, {
       return;
     }
     if (this.fallHurt(v)) return;
+    { const hs = Math.hypot(this.vx, this.vz); // a fast arrival skids and settles (the landing given as much care as the flight)
+      if (hs > 9 && this.state === 'free') {
+        const ux = this.vx / hs, uz = this.vz / hs;
+        FX.dust(this.x, this.y, this.z, 6 + Math.round(hs * 0.4), { dir: [ux, uz], speed: 2 + hs * 0.25, size: [0.25, 0.6] });
+        this.splash(this.x + ux * 0.4, this.y, this.z + uz * 0.4, 6, 1.4); this.footprint(this.x, this.y, this.z, '#e8f2ff', 0.35);
+        this.vx *= 0.82; this.vz *= 0.82; this.squash(0.86); Sound.slideStart(); Cam.kickDir(ux, -0.6, uz, 0.25);
+      } }
     if (v < 6) return;
     // Without the dive, a landing is a body arriving, not an event (the user, 2026-09-26: "the slightest little
     // height upon landing has far too impactful of a landing"). The spectacle is the dive's; a real fall's
@@ -8484,6 +8503,12 @@ class Enemy {
         this.vy = Math.sqrt(2 * 30 * (dy + 1.2)); const t = this.vy / 30 * 1.6; this.vx = (P.x - this.x) / t; this.vz = (P.z - this.z) / t; this.onGround = false;
         FX.dust(this.x, this.y, this.z, 4, { speed: 2 }); return;
       }
+      // speed as hierarchy (Imai: who can outrun the camera tells you who matters): an elite swordsman or brute doesn't walk
+      // the last few metres, it's simply there, already winding up (the glint keeps its timing)
+      if (this.elite && (T === 'ronin' || T === 'brute') && d > reach + 1.2 && d < 9 && Math.abs(dy) < 1.2 && this.onGround && !this.remote) {
+        const ux = (P.x - this.x) / d, uz = (P.z - this.z) / d, tx = P.x - ux * (reach - 0.2), tz = P.z - uz * (reach - 0.2);
+        if (!World.solidAt(tx, this.y + 1, tz)) { const x0 = this.x, z0 = this.z; this.brake(dt, 20); this.pickAttack(reach); if (this.atk && this.atk.def) this.atk.blink = { t: 0, x0, z0, x1: tx, z1: tz }; return; }
+      }
       if (d > reach || Math.abs(dy) > 1.2) { this.steer(P.x - this.x, P.z - this.z, sp * 1.15, dt); this.walk(dt); return; }
       this.brake(dt, 20);
       this.pickAttack(d);
@@ -8561,6 +8586,11 @@ class Enemy {
     const def = at.def, P = this.P;
     at.t += dt;
     const first = def.hits[0], lead = first.weight === 'heavy' ? GLINT_LEAD_HEAVY : GLINT_LEAD;
+    // an elite too fast for the camera: it closes the distance in a blink at the start of its wind-up
+    if (at.blink) { const b = at.blink; b.t += dt; const u = Math.min(1, b.t / 0.1); this.x = lerp(b.x0, b.x1, Ease.outCubic(u)); this.z = lerp(b.z0, b.z1, Ease.outCubic(u)); this.vx = this.vz = 0;
+      if (!b.fx) { b.fx = true; Sound.dashTear(); FX.slashLine(b.x0, this.y + 1, b.z0, b.x1, this.y + 1, b.z1, { color: this.elite ? '#ffcf5a' : '#f4e2b0', width: 0.05, life: 0.22 }); }
+      if (b.t - (b.g ?? -1) > 0.025) { b.g = b.t; FX.ghost(this, this.elite ? '#ffcf5a' : '#f4e2b0', 0.35, 0.2); }
+      if (u >= 1) at.blink = null; }
     if (!at.locked) this.face(P.x, P.z, 12, dt);
     if (at.t >= first.t - lead) at.locked = true;
     for (let i = at.glinted; i < def.hits.length; i++) {
@@ -8753,12 +8783,13 @@ class Enemy {
     Sound.flyerDown({ pan: this.pan });
   }
   yanked(h) { // grappled by a hero (GDD 1.9): flies to the point in front of them and lands helpless
+    this.yankedAt = Time.real; this.caught = false; // (the catch window runs to its arrival, set below)
     if (this.cfg.fly) this.knockDown(); // a flyer comes down with it
     this.cancelAttack();
     const dx = h.to[0] - this.x, dz = h.to[1] - this.z, d = Math.hypot(dx, dz) || 1;
     const v = Math.sqrt(32 * d), T = v / 16; // the hit-stun brakes at 16 m/s²: it comes to rest right there
     this.vx = dx / d * v; this.vz = dz / d * v; this.vy = Math.min(9, 15 * T); this.onGround = false;
-    this.state = 'hitstun'; this.stateT = 0; this.stunDur = T + 0.55; this.hitFlash = 0.6;
+    this.state = 'hitstun'; this.stateT = 0; this.stunDur = T + 0.55; this.hitFlash = 0.6; this.yankUntil = Time.real + T + 0.45;
     this.anim.play(E_CLIPS.FLINCH, 1);
   }
   die(h) {
@@ -8966,6 +8997,7 @@ class Enemy {
   }
   render() {
     const f = this.fig;
+    this.sqFx = Time.real - (this.sqAt ?? -9) < 0.075 ? 0.72 : 1;
     if (this.cfg.fly && this.state === 'spawn') { f.setVisible(this.fadeT > 0.1 && Math.random() < this.fadeT); }
     else f.setVisible(true);
     f.update(this.J, this);

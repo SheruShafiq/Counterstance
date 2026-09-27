@@ -427,6 +427,7 @@ class Smear {
     R.actors.add(this.mesh);
   }
   push(hilt, tip, body, t) {
+    if (this.holdUntil > t) return; // holding the arc after a strike: the curve the blade drew stays drawn
     this.hist.push({ hx: hilt.x, hy: hilt.y, hz: hilt.z, tx: tip.x, ty: tip.y, tz: tip.z, bx: body.x, by: body.y, bz: body.z, t });
     while (this.hist.length > this.max || (this.hist.length && t - this.hist[0].t > 0.09)) this.hist.shift();
   }
