@@ -7721,7 +7721,15 @@ Object.assign(Player, {
         FX.spark(px, py, pz, (tip[0] - px) * 3, (this.y + 0.2 - py) * 3, (tip[2] - pz) * 3, { color: chance(0.7) ? COL.gold : '#ffffff', life: 0.3, grav: 0, drag: 0.5, width: 0.02, len: 0.02 });
       }
       if (chance(dt * 20)) FX.shard(this.x + rand(-1, 1), this.y + 0.05, this.z + rand(-1, 1), rand(-0.3, 0.3), rand(1, 3), rand(-0.3, 0.3), { size: rand(0.03, 0.07), color: '#3a3042', life: 0.8 }); // grit lifting
-      if (!Input.held('slide')) { // let it go
+      // a way out on every device: jump or dash drops the charge (nothing spent) and you're up; and a full charge
+      // held past a beat lets itself go, so it can never hang
+      if (Input.peek('jump', 0.12) || Input.peek('dash', 0.12)) {
+        const j = Input.peek('jump', 0.12); Input.take(j ? 'jump' : 'dash');
+        this.diveWave = null; this.waveLevel = 0; HUD.notes.push({ text: 'WAVE DROPPED', t: 0, color: '#8a8290' });
+        this.state = 'free'; this.anim.setProc(procRun, 0.15); if (j) this.jump(MV.JUMP);
+        return;
+      }
+      if (!Input.held('slide') || this.waveCharge > 3.8 + 1.4) { // let it go
         this.landPhase = 'dig'; this.stateT = 0; this.anim.play(A.heroDig, 1);
         const spent = Combat.debt; Combat.debt = 0; HUD.notes.push({ text: `WAVE · −${spent} WEIGHT`, t: 0, color: COL.gold }); // it takes all of it
         this.pendingWave = { ...this.diveWave, t: 0.1, k: 1 + this.waveLevel * 0.5 + Math.max(0, spent - DIVE_WAVE_COST) * 0.03 }; this.diveWave = null;
@@ -12760,8 +12768,12 @@ const Touch = {
     return ['grapple', 'Hook'];
   },
   useContext(down) {
-    const k = this.ctxKind || 'grapple', P = Player;
-    if (!down) { if (k === 'dive') { Input.touchHeld.delete('slide'); Input.release('slide'); } return; }
+    // the release answers the press it belongs to, not whatever the button shows by then (the user, 2026-09-27:
+    // pressed as DIVE, the button turned back into HOOK mid-dive, so letting go never let go of C, and the wave
+    // after the landing charged forever)
+    const P = Player, k = down ? (this.ctxKind || 'grapple') : this.ctxDown;
+    if (down) this.ctxDown = k;
+    if (!down) { this.ctxDown = null; if (k === 'dive') { Input.touchHeld.delete('slide'); Input.release('slide'); } return; }
     if (k === 'revive') { Abilities.quick('revive', Partner); return; }
     if (k === 'finish') { const t = P.finishTarget(); if (t) P.startFinisher(t); return; }
     if (k === 'dive') { Input.touchHeld.add('slide'); Input.press('slide'); return; } // held: the dive
@@ -12824,6 +12836,8 @@ const Touch = {
       if (!guarded && this.combo.t <= 0 && ['free', 'attack'].includes(P.state)) { Input.press('attack'); this.combo.t = 0.14; }
     } else if (this.btn.attack) this.btn.attack.classList.remove('dim');
     // Modern's tap on Counter: gathering for you, then letting go
+    // a failsafe: a held move with no thumb on any button (a lost pointer-up) is let go after a moment
+    if (!this.el.querySelector('.tb.on')) { this.idleHeldT = (this.idleHeldT || 0) + dt; if (this.idleHeldT > 0.25) for (const k of ['slide', 'attack', 'parry', 'dash', 'jump', 'grapple', 'lock']) if (Input.touchHeld.has(k)) { Input.touchHeld.delete(k); Input.release(k); } } else this.idleHeldT = 0;
     if (this.autoCounter > 0) { this.autoCounter -= dt; if (this.autoCounter <= 0 || (P.state !== 'gather' && this.autoCounter < 0.8)) { this.autoCounter = 0; Input.touchHeld.delete('release'); Input.release('release'); } }
     // the parry button flashes when a blow is on its way to you
     if (this.btn.parry) this.btn.parry.classList.toggle('warn', this.threat());

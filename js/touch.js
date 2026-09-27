@@ -286,8 +286,12 @@ const Touch = {
     return ['grapple', 'Hook'];
   },
   useContext(down) {
-    const k = this.ctxKind || 'grapple', P = Player;
-    if (!down) { if (k === 'dive') { Input.touchHeld.delete('slide'); Input.release('slide'); } return; }
+    // the release answers the press it belongs to, not whatever the button shows by then (the user, 2026-09-27:
+    // pressed as DIVE, the button turned back into HOOK mid-dive, so letting go never let go of C, and the wave
+    // after the landing charged forever)
+    const P = Player, k = down ? (this.ctxKind || 'grapple') : this.ctxDown;
+    if (down) this.ctxDown = k;
+    if (!down) { this.ctxDown = null; if (k === 'dive') { Input.touchHeld.delete('slide'); Input.release('slide'); } return; }
     if (k === 'revive') { Abilities.quick('revive', Partner); return; }
     if (k === 'finish') { const t = P.finishTarget(); if (t) P.startFinisher(t); return; }
     if (k === 'dive') { Input.touchHeld.add('slide'); Input.press('slide'); return; } // held: the dive
@@ -350,6 +354,8 @@ const Touch = {
       if (!guarded && this.combo.t <= 0 && ['free', 'attack'].includes(P.state)) { Input.press('attack'); this.combo.t = 0.14; }
     } else if (this.btn.attack) this.btn.attack.classList.remove('dim');
     // Modern's tap on Counter: gathering for you, then letting go
+    // a failsafe: a held move with no thumb on any button (a lost pointer-up) is let go after a moment
+    if (!this.el.querySelector('.tb.on')) { this.idleHeldT = (this.idleHeldT || 0) + dt; if (this.idleHeldT > 0.25) for (const k of ['slide', 'attack', 'parry', 'dash', 'jump', 'grapple', 'lock']) if (Input.touchHeld.has(k)) { Input.touchHeld.delete(k); Input.release(k); } } else this.idleHeldT = 0;
     if (this.autoCounter > 0) { this.autoCounter -= dt; if (this.autoCounter <= 0 || (P.state !== 'gather' && this.autoCounter < 0.8)) { this.autoCounter = 0; Input.touchHeld.delete('release'); Input.release('release'); } }
     // the parry button flashes when a blow is on its way to you
     if (this.btn.parry) this.btn.parry.classList.toggle('warn', this.threat());

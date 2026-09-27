@@ -1071,7 +1071,15 @@ Object.assign(Player, {
         FX.spark(px, py, pz, (tip[0] - px) * 3, (this.y + 0.2 - py) * 3, (tip[2] - pz) * 3, { color: chance(0.7) ? COL.gold : '#ffffff', life: 0.3, grav: 0, drag: 0.5, width: 0.02, len: 0.02 });
       }
       if (chance(dt * 20)) FX.shard(this.x + rand(-1, 1), this.y + 0.05, this.z + rand(-1, 1), rand(-0.3, 0.3), rand(1, 3), rand(-0.3, 0.3), { size: rand(0.03, 0.07), color: '#3a3042', life: 0.8 }); // grit lifting
-      if (!Input.held('slide')) { // let it go
+      // a way out on every device: jump or dash drops the charge (nothing spent) and you're up; and a full charge
+      // held past a beat lets itself go, so it can never hang
+      if (Input.peek('jump', 0.12) || Input.peek('dash', 0.12)) {
+        const j = Input.peek('jump', 0.12); Input.take(j ? 'jump' : 'dash');
+        this.diveWave = null; this.waveLevel = 0; HUD.notes.push({ text: 'WAVE DROPPED', t: 0, color: '#8a8290' });
+        this.state = 'free'; this.anim.setProc(procRun, 0.15); if (j) this.jump(MV.JUMP);
+        return;
+      }
+      if (!Input.held('slide') || this.waveCharge > 3.8 + 1.4) { // let it go
         this.landPhase = 'dig'; this.stateT = 0; this.anim.play(A.heroDig, 1);
         const spent = Combat.debt; Combat.debt = 0; HUD.notes.push({ text: `WAVE · −${spent} WEIGHT`, t: 0, color: COL.gold }); // it takes all of it
         this.pendingWave = { ...this.diveWave, t: 0.1, k: 1 + this.waveLevel * 0.5 + Math.max(0, spent - DIVE_WAVE_COST) * 0.03 }; this.diveWave = null;
