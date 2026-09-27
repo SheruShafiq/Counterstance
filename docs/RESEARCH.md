@@ -2,38 +2,96 @@
 
 Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
 
-## Arifumi Imai's action in Attack on Titan: the standard (2026-09-27)
+## Arifumi Imai's action in Attack on Titan: an in-depth study (2026-09-27)
 
-The user, 2026-09-27: "fights in anime, especially animated cuts done by Arifumi Imai in Attack on Titan, there's something so awe inducing, the sounds, the timing, the way the whole scene and background flows. I want you to hold that up as our standard to visual, audio feel."
+The user, 2026-09-27: hold "animated cuts done by Arifumi Imai in Attack on Titan" up as "our standard to visual, audio feel": "there's something so awe inducing, the sounds, the timing, the way the whole scene and background flows." Then: "I'm not satisfied with your research ... Please do an in depth research." This replaces the first, thin note.
 
-- **Who:** the action animation director of Attack on Titan seasons 1-3 (Wit Studio).
-  - He conceived how the ODM gear moves together with director Tetsurō Araki, CG director Shūhei Yabuta and animator Yasuyuki Ebara.
-  - He storyboarded and animated many of its set pieces.
-  - Fans treat him as synonymous with ODM-gear sakuga.
-- **How:**
-  - He draws the characters in 2D (in Adobe Animate/Flash) against **3D backgrounds that move with the camera**, and does the composition and camera work himself.
-  - So the **whole scene flows**: the city turns and falls away in true perspective while the drawn body flies through it.
-  - He studied parkour videos all day and went **bungee jumping** himself to feel a human flying.
-- **The grammar** (from his ODM cuts):
-  - long continuous shots that travel *with* the body through space;
-  - bursts (a puff of gas, a wire firing, a snap of acceleration), then a weightless hang at the top, then the fall;
-  - spins through the target with blades out;
-  - cloaks and hair as motion trails;
-  - speed and scale read from the city rushing past.
-  - The sound is a pressurised gas hiss per burst, a wire's zip and bite, the blade's shing, and wind that rises with speed.
-- **What we took (built 2026-09-27):**
-  - the **spin cut** out of a grapple swing (two turns, momentum kept, a spiral cut through the air);
-  - **gas bursts** (a hiss and a white puff) on the swing's arc, the air dash and the spin;
-  - a **weightless beat** at the top after letting go of a swing;
-  - the camera **pulling back with speed**, so the space opens round a fast body.
-  - The big-air pass (vertical flow, cloud decks, the stretched clock) was already in this spirit.
-- **What the standard asks of everything after this:**
-  - the camera moves *with* the action through space (inside our no-auto-turn rule: position, roll, FOV, lag);
-  - every burst of speed has a sound and a puff;
-  - a hang before every fall;
-  - backgrounds that visibly rush.
+### Who he is
+- **Arifumi Imai (今井有文)** graduated from Musashino Art University.
+  - He came up at **Production I.G** and is now freelance, with strong ties to **WIT STUDIO**.
+  - He worked on Guilty Crown and Sengoku Basara before Attack on Titan. [Sakugabooru wiki](https://www.sakugabooru.com/wiki/show?title=arifumi_imai) · [XD interview](https://exp-d.com/interview/18653/)
+- **Action animation director** of Attack on Titan seasons 1-3.
+  - He co-conceived *how the ODM gear moves in animation* with director Tetsurō Araki, CG director Shūhei Yabuta and animator Yasuyuki Ebara.
+  - He storyboarded and key-animated many of the set pieces himself. [AniList](https://anilist.co/staff/126915/Arifumi-Imai) · [Sakugabooru wiki](https://www.sakugabooru.com/wiki/show?title=arifumi_imai)
+- **The first ODM ever animated is his:** the 2012 promotional video, Eren chasing the Titan that ate Thomas. [note: the line-art book launch talk](https://note.com/ynkl/n/n2ec12da1a797)
+- **His signature sequences:**
+  - **Levi vs Kenny's squad** (S3 ep. 2, "Pain"): he storyboarded the entire chase and then spent **about a month key-animating it alone**. [Sakuga Blog](https://blog.sakugabooru.com/2018/07/30/attack-on-titan-season-3-02-episode-39-production-highlights/)
+  - **Levi vs the Beast Titan** (S3 ep. 54). [AnimeSenpai](https://www.animesenpai.net/renowned-attack-on-titan-animator-joins-jujutsu-kaisen-season-2-team/)
+  - Eren vs the Colossal Titan (S3), in his line-art book. [Tokyo Otaku Mode](https://otakumode.com/shop/5d673ae3c9f2d0191bcb25c9/Attack-on-Titan-Omni-Directional-Mobility-Animation-Artbook-Arifumi-Imai-1)
+  - Season 2's titan-slaying and transformation cuts as action animation director. [Sakuga Blog, S2 notes 3-4](https://blog.sakugabooru.com/2017/04/26/attack-on-titan-season-2-production-notes-3-4/)
+- **Beyond Attack on Titan:**
+  - One Punch Man's Saitama vs Boros (the opening and episodes 5, 8 and 12), where he emphasised "trails of energy and sonic booms";
+  - Boruto: Naruto the Movie (Naruto and Sasuke vs Momoshiki);
+  - Vinland Saga (Thorfinn vs Thorkell);
+  - key animation on Jujutsu Kaisen season 2;
+  - assistant director, episode direction and key animation on Ranking of Kings. [ANN](https://www.animenewsnetwork.com/encyclopedia/people.php?id=70938) · [AnimeSenpai](https://www.animesenpai.net/renowned-attack-on-titan-animator-joins-jujutsu-kaisen-season-2-team/) · [XD interview](https://exp-d.com/interview/18653/)
+- **His standing:**
+  - The Sakuga Blog: he "more or less defined the show's action", "essentially defined the visual vocabulary of this show's battles", and "without him, Attack on Titan definitely wouldn't be what it is".
+  - Other animators "began looking up to him as the right way to handle the show's most frenetic sequences".
+  - The producers had him **storyboard sequences ahead of the normal production flow** so the promotional footage for new seasons would be his. [Sakuga Blog: At Its WIT's End](https://blog.sakugabooru.com/2019/05/19/attack-on-titan-at-its-wits-end/)
+  - WIT published two 400-page books of his ODM line art, "Omni-Directional Mobility", and a digital edition with his X-sheets. [E-SAKUGA](https://www.esakuga.net/en/press-release-en/anime-attackontitan-arifumiimai-e-sakuga-released/)
 
-Sources: [AniList: Arifumi Imai](https://anilist.co/staff/126915/Arifumi-Imai) · [E-SAKUGA: Attack on Titan · Arifumi Imai](https://www.esakuga.net/en/press-release-en/anime-attackontitan-arifumiimai-e-sakuga-released/) · [NamuWiki: Arifumi Imai](https://en.namu.wiki/w/%EC%9D%B4%EB%A7%88%EC%9D%B4%20%EC%95%84%EB%A6%AC%ED%9B%84%EB%AF%B8) · [Sakugabooru: Imai, The Final Season](https://www.sakugabooru.com/post/show/241417)
+### How the ODM action is made
+- **Hand-drawn bodies, a 3D world and a moving camera.**
+  - The production named "how to visualize the spatial movement during ODM use" as **"the most important point"**.
+  - The backgrounds and camera paths are 3DCG (MADBOX with Production I.G), and the characters are drawn by hand into them. [Japanese Wikipedia, production](https://ja.wikipedia.org/wiki/%E9%80%B2%E6%92%83%E3%81%AE%E5%B7%A8%E4%BA%BA_(%E3%82%A2%E3%83%8B%E3%83%A1))
+  - Imai does the **composition and camera work himself**, drawing digitally in Adobe Animate (Flash).
+  - The city therefore turns, recedes and rushes past in true perspective *around* a drawn body, which is the "whole scene and background flows" feeling. [ANN/AniList summaries](https://anilist.co/staff/126915/Arifumi-Imai)
+- **The coexistence is brute-forced with speed.**
+  - Of Levi vs Kenny: it "bruteforces the coexistence between 3D backgrounds and 2D animation by going fast enough that you won't pay much mind to questionable details but also **not so nimble that it's impossible to follow**".
+  - It has "immersive dynamism with Levi **constantly sliding towards and away from the viewer**". [Sakuga Blog](https://blog.sakugabooru.com/2018/07/30/attack-on-titan-season-3-02-episode-39-production-highlights/)
+- **Movement from the real world:**
+  - The ODM movement is modelled on **parkour**. He spent whole days analysing parkour videos, and **went bungee jumping** to feel a human flying.
+  - He studied **GoPro footage** for the first-person sense of velocity. [XD interview](https://exp-d.com/interview/18653/) · [Japanese Wikipedia](https://ja.wikipedia.org/wiki/%E9%80%B2%E6%92%83%E3%81%AE%E5%B7%A8%E4%BA%BA_(%E3%82%A2%E3%83%8B%E3%83%A1))
+- **His visual tells** (Sakuga Blog, S2):
+  - "the arcs left by the blades";
+  - "striking impact frames";
+  - "unmistakable bolts" on transformations;
+  - effects prioritised "over everything else";
+  - and "the attention put at the end of it, giving **just as much care as the landing and movement dying down**". [Sakuga Blog](https://blog.sakugabooru.com/2017/04/26/attack-on-titan-season-2-production-notes-3-4/)
+
+### In his own words (XD interview, translated)
+- **Speed says who someone is.** Levi moves faster than the frame can hold and **leaves the frame**, while ordinary soldiers stay centred. The power hierarchy is felt without a word of exposition.
+- **Screen shake (画ブレ) is placed with precision.** Impacts and a giant's footfalls get it; used everywhere, it looks exaggerated.
+- **Squash and stretch for one or two frames out of 24:** a crushed face at the impact, a stretch before the compression. "Unrealistic but visually impactful."
+- **Motion blur over real drawings.** The eye blurs fast things, so he blurs them too, but the full drawing is still made underneath.
+- **"Characters are alive."** Each body type moves in its own way, and emotion must come through even in action. The **whole body acts**: "hands are as expressive as faces: angry hands tense, sad hands droop."
+- **Stillness is expression.** His formative influence is Takahata's *3000 Leagues in Search of Mother* (layouts by Miyazaki): a boy silently taking in his mother's departure, the camera slowly pushing in over ambient sound. "Emotion doesn't require constant motion."
+- **3D gives "spatial conviction and depth".** The young generation's 3D foundations plus 2D final drawings widen what can be expressed.
+
+[XD interview](https://exp-d.com/interview/18653/)
+
+### Why it lands (the synthesis)
+1. **The camera is a participant in real space.** It travels with the body through a solid, turning city. You always know where you are, how high, how fast, so the danger and the freedom are both real.
+2. **Fast, but never illegible.** Every cut is tuned so the eye can follow the body even while the world smears. Awe needs comprehension.
+3. **Real physics, stylised peaks.** Parkour and bungee-true momentum, then a 1-2 frame exaggeration at the hit: believable bodies make the impossible moments land.
+4. **Motion is given its ending.** Landings, skids and the movement dying down get as much care as the strike, so there's weight and follow-through, not just speed.
+5. **Speed is characterisation.** Who can outrun the camera, and who can't, tells you who matters.
+6. **Precision over noise.** Shake, impact frames and blade arcs are placed on the beats that matter, which is why they hit.
+7. **Contrast: stillness against motion.** The quiet push-in makes the storm read, and vice versa.
+8. **One author per sequence.** He storyboarded and animated whole sequences himself, so the rhythm (burst, hang, fall, strike, settle) is one continuous musical line.
+9. **The sound and score carry the flow** (a WIT/Sawano hallmark rather than an Imai credit): the gas hiss per burst, the wire's zip and bite, the blade's shing, the wind rising with speed, the score swelling under the flight.
+
+### What it asks of Counterstance (the standard, made concrete)
+- **Space you can read at speed:**
+  - the camera moves *with* the body (position, roll, FOV and lag; never an auto-turn);
+  - the city rushes visibly past (streaks, parallax, cloud decks);
+  - the hero stays readable (rim light, the smear) however fast.
+  - *Built:* big air, the speed dolly, streaks.
+  - *Next:* a swing camera that lags along the grapple's tangent so the city turns around you; readable silhouettes at the top speeds.
+- **Rhythm, not constant intensity:**
+  - burst (gas and a whip smear), hang (the weightless beat), fall, strike (1-2 frames of extreme squash, an impact frame), settle (the landing given its own care).
+  - *Built:* gas bursts, the hang after a swing, the spin cut, contact-frame hit-stop.
+  - *Next:* a settle on every arrival (grapple landings skid, the cloth and hair settling after), and a 1-2 frame extreme squash on big hits.
+- **Precision shake:**
+  - shake only on impacts and heavy footfalls.
+  - *To revisit:* the constant rumble during big air contradicts this; replace it with pulses on the beats (the vapour boom, cloud decks).
+- **Speed as hierarchy:**
+  - elite enemies and bosses visibly outrun ordinary ones, sometimes leaving the frame for a beat before striking;
+  - the hero at full rush can leave the frame in cinematics and finishers.
+- **Blade arcs that linger:** the smear holds its arc for a beat after a strike (the presentation pass's CI-15, not yet built).
+- **Stillness:** every big moment gets a quiet push-in before it (the finisher's draw and the boss still already do; the story's scenes should).
+- **Sound per beat:** hiss per burst, zip and bite per wire, shing per blade, wind with speed, and the score lifting under flight (on the menu: the adaptive score).
 
 ## The presentation pass (2026-09-27)
 
