@@ -65,17 +65,45 @@ Last full update: 2026-09-25 (the answers to the 131 questions).
 
 ---
 
+## Reconciled 2026-09-28: where this document had drifted
+
+An outside review (another Claude Code session, 2026-09-28) found places where this document contradicts itself, the code, or the user's later answers. This table is the current truth, and **it overrides any older line below.** Lines marked **CONFLICT** wait for the user (QUESTIONS 68-70), and until then the code's behaviour stands.
+
+| Topic | Current truth | Supersedes |
+|---|---|---|
+| Glints | **They stay** (QUESTIONS 36: "it's whatever"); the in-game guide teaches them | Pillar 5, 4.2 ("no glints") |
+| Missing a parry | A press that catches nothing rusts the guard for 380 ms; a catch gives it back at once | 4.1 "Nothing ever locks it out" |
+| Parrying while charging a Counter | Costs the charge and **all** Weight, whether you press parry or a blow reaches you. The Wall **doesn't** carry you while you're charging (fixed 2026-09-28; before, a carried parry kept the charge and added Weight) | — |
+| Counters in co-op | They **never freeze the shared world.** The caster is armoured (can be hurt, can't be interrupted), and the Thunderclap map closes after 6 s (12 in solo). Fixed 2026-09-28 | — |
+| The guard | **CONFLICT:** 4.3 says front only; the code blocks from every side (QUESTIONS 68) | |
+| Healing | **CONFLICT:** section 5 says no healing except the ability; the code heals 1 HP per parry and 35 HP per cleared Arcade wave (QUESTIONS 69) | |
+| The dodge vs the parry | **CONFLICT:** measured by the review, mashing backsteps takes less damage than any imperfect parrying (QUESTIONS 70) | |
+| Controls | **E** Counter (hold), **Q** abilities (hold to choose, tap to use), **F** use and pour, **arrow keys** turn the camera. There is no hero switching. Gamepad: X attack, Y Counter, LB abilities, **L3 use and pour** (moved off X on 2026-09-28: it made every cut cast the ready ability) | 7's keyboard table (Q Counter, E abilities, arrows switch heroes) |
+| Solo | Your partner is on **autopilot**, always present, no switching (STORY v2) | Pillar 9 ("an AI you can take control of"), OVERVIEW |
+| Weapons | Vee: one sword. Clyde: ranged (gun combat still to design) | 3.7 "one sword per hero" |
+| Tone | Much less edgy than before (STORY v2) | LORE 8 "Yoko Taro all the way" |
+| Revive | Any of: the Revive ability (12 Weight, from 40 m), standing beside a downed partner (about 1.6 s), getting up alone after 15 s, and a cleared Arcade wave (co-op passes 2-3, at the user's request) | 6.3 "only the revive ability" |
+| Abilities | Spend Weight (no separate gauge) | 6.3 "a gauge per player" |
+| Friendly fire | Off by default; the host's setting decides for both | 3.9 and 14's three versions |
+| In Step and cover | 0.9 s, within 4.5 m | 14's 0.45 s / 3.5 m |
+| The grapple | Two charges per trip through the air; touching the ground or a wall gives them back | 1.9 "one charge" |
+| The charged sprint | About 0.9 s to full | 1.3 "about half a second" |
+| The dive wave | Costs 10 Weight, plus 5 per level; spends only that; the charge stops at what you can pay | 1.6 "spends all your Weight" |
+| Thunderclap at level 10 | The map: 10 points, run as a hundred flashes, then the sky (the click flurry is gone) | 6.2's flurry lines |
+| Assists | No assist *mode* and no difficulty levels. The phone's touch schemes carry optional assists (a wider parry window, and more), each switchable | Pillar 7 read strictly |
+| Suit power | A fusion micro-reactor (LORE 22) | QUESTIONS 28's "mini black hole" |
+
 ## 0. Pillars and global rules · SETTLED
 
 1. **Timing is everything.** Anything that can hurt or hinder you can be parried, and at no point in the game are you unable to parry. **Parrying while charging anything is allowed, but it wastes everything you poured into that charge:** the resources spent to start it and the charge built up. That's the price of greed. (SETTLED 2026-09-25)
 2. **One read, many answers.** The chain and the Wall carry you through blows that come too fast to answer one by one.
 3. **Never satisfied.** The player never feels they got as far as they could: "what if I'd held out a little longer: would that counter, attack, sprint or landing be even crazier?" Anything that grows with commitment has **no ceiling**, and its effects, sound, damage and camera scale with it procedurally.
 4. **The animation is the game.** Hitboxes never read the art.
-5. **Learn it the hard way.** There are no glints or telegraph markers. You read enemies from their bodies and their sounds.
+5. **Learn it the hard way.** You read enemies from their bodies and their sounds. (The glints stayed after all: QUESTIONS 36, and the table above.)
 6. **Maximum player control.** The camera is always yours. Every automatic assist (cinematic cameras, soft lock) can be switched off.
-7. **One difficulty.** Plus an optional one-hit-death setting. There are no difficulty levels, no assist mode and no New Game+.
+7. **One difficulty.** Plus an optional one-hit-death setting. There are no difficulty levels, no assist mode and no New Game+. (The phone's touch assists are optional controls, not a mode: see the table above.)
 8. **Time effects are solo-only.** Slow motion, freezes and time-stops all exist in solo. In co-op they're switched off and replaced by co-op alternatives (see 18.2).
-9. **Together.** Two heroes, always both present. In solo, the other hero is an AI you can take control of.
+9. **Together.** Two heroes, always both present. In solo, the other hero is on autopilot, with no switching (STORY v2, 2026-09-28).
 10. **Everything can be charged.** Attacks, sprints, Counters (there will be several), abilities: holding makes it bigger, with no ceiling.
 11. **Numbers are impact.** Damage numbers are on by default, and they're allowed to become absurd (a big enough Counter can deal 1.2e13).
 
@@ -236,7 +264,7 @@ The NieR dash: short, fast, in any direction, one in the air, cancelling ordinar
 - **Jump timing:** jump just as the hook lands and you get extra momentum and an arc instead of a flat pull.
 - **The slingshot:** hook the ground just ahead, jump and look up, and you're launched forward, faster than a sprint.
 - **Range:** about 21–25 m, tuned in play.
-- **Recharge:** one charge, reset by touching any surface. SETTLED
+- **Recharge:** two charges per trip through the air, given back by touching any surface (as built; the one-charge line is superseded).
 - **Targets:** an enemy pulls you to them (a heavy enemy pulls *you*), and you can grapple to your partner.
   - **Pass 2** (2026-09-26; the user: the physics "feel nice" but the sound, effects, camera and utility were "nowhere near Pathfinder"; RESEARCH.md):
     - **Speed:** the hook is faster (170 m/s) and the pull harder (56), and you steer the swing harder.
@@ -431,7 +459,7 @@ The charged attack *is* the heavy attack (pillar 10), and every face button and 
 Knock enemies into walls and off roofs. There are **no invisible walls**, and no throwable objects.
 
 ### 3.7 Weapons · SETTLED
-One sword per hero. (A buster sword was a wish, but it doesn't fit deflection.)
+One sword for Vee (a buster sword was a wish, but it doesn't fit deflection). Clyde is ranged (LORE 17, STORY v2); gun combat is still to design.
 
 ### 3.8 Damage numbers · SETTLED
 On by default, optional off. Numbers scale without limit. Big Counters produce absurd numbers on purpose.
@@ -454,10 +482,10 @@ In co-op, **basic attacks only** can hit your partner.
 - One parry, pressed or carried.
 - The chain (0.3 s) and the Wall.
 - Lights out with welding sparks.
-- **You can always parry. Nothing ever locks it out.**
+- **You can always parry.** Only your own miss locks it, for the rust's 380 ms (see the table above).
 
-### 4.2 No telegraph markers · SETTLED
-The glints are removed. You read the enemy's body and its sounds, and the player learns the hard way. Consequences:
+### 4.2 Telegraph markers · SUPERSEDED (the glints stay, QUESTIONS 36)
+Originally: the glints are removed. You read the enemy's body and its sounds, and the player learns the hard way. Consequences:
 - Animation quality and readable wind-ups become the whole telegraph.
 - Audio tells matter more.
 - Unblockable blows get a very subtle sound cue, and an animation that implies more power than usual. SETTLED
@@ -491,7 +519,7 @@ Parrying a hazard counts toward your streak. If you're locked on, the parried th
 
 ## 5. Health, death and retry
 
-- **Health:** no healing from parries, no healing items, no automatic healing, and no heal on clearing a room. The only healing is the **heal ability**, which spends parries on yourself (or anyone). SETTLED
+- **Health:** no healing items and no automatic healing. The healing **ability** spends Weight on yourself (or anyone). **CONFLICT:** this line also said no healing from parries or cleared rooms, but the code heals 1 HP per parry and 35 per cleared Arcade wave (QUESTIONS 69).
 - **Death costs nothing** beyond the retry. There's no aging and no penalty.
 - **Retry at the start of the room** you died in. SETTLED
 - **Falling off the level** costs health and returns you to the last firm ground.
@@ -616,7 +644,7 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
   - **Launch** (2+): yourself (higher with more), an enemy (a juggle, with the follow open), or a flyer (knocked down).
   - **Surge** (10): 12 s of double Weight from parries.
   - Standing beside a downed partner still revives them. The old Q mend is gone; Heal replaces it.
-- A gauge per player, filled by parries and landed hits (parries at about 2:1). Abilities differ per hero.
+- Abilities spend Weight (no separate gauge, as built). Abilities differ per hero.
 - **Abilities scale with investment:** most let you put in as many parries as you like, and the effect grows with it.
 - **Any ability can target anyone:** yourself, your partner, or an enemy. Players are allowed to make mistakes, like healing an enemy.
 - **Known abilities so far:**
@@ -627,7 +655,7 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
   - **Utility supers:** for example, double parry value for a set time.
   - **Synergy abilities:** big moves with your partner, including joint Counters.
 - **Investing:** the longer you hold an ability, the more parries go into it, shown by a charging-up animation. SETTLED
-- **Revive:** your partner, once downed, only gets back up if you use the **revive ability** (around 12 parries). SETTLED
+- **Revive:** the revive ability (12 Weight, from 40 m), or standing beside them, or they get up alone after 15 s, or a cleared Arcade wave (see the table above; the ability-only rule was superseded in co-op pass 2).
 - The total number of abilities will emerge as we go.
 
 ---
@@ -650,11 +678,11 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
   | Esc | Pause |
   | Left click | Attack |
   | Right click | Parry and guard |
-  | Q | Counter (hold to charge) |
-  | E (hold) | Open the ability menu |
+  | E | Counter (hold to charge) |
+  | Q | Abilities: hold to choose, tap to use |
   | Mouse scroll | Choose an ability, then choose a target |
   | F | Interact. In the menu: tap to use now, hold to charge |
-  | Arrow keys | Switch between the heroes |
+  | Arrow keys | Turn the camera (there's no hero switching: solo's partner is on autopilot) |
 
   Every mouse input also gets a secondary keyboard binding.
   - **Choosing a target** is FF7 Remake's model: pick an ability, and you get a list of the targets it can currently reach (yourself, your partner, enemies). Scroll to choose. **Tap F** to use it at once, or **hold F** to charge it. While the menu is open, F never interacts with the world.

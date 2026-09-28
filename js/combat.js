@@ -79,8 +79,9 @@ const Combat = {
     const P = Player;
     s.weight = s.weight || 'light';
     if (P.state === 'dead') { s.onHit && s.onHit(true); return 'dead'; }
-    if (this.flow.active) { this.autoParry(s); return 'auto'; }
-    if (Time.game <= this.chainUntil && this.chainable(s)) { this.autoParry(s); return 'auto'; }
+    const charging = P.state === 'gather'; // gathering a Counter is a commitment (GDD 6: a hit while charging costs the charge): the Wall doesn't carry you, just as a press would cancel it
+    if (this.flow.active && !charging) { this.autoParry(s); return 'auto'; }
+    if (Time.game <= this.chainUntil && this.chainable(s) && !charging) { this.autoParry(s); return 'auto'; }
     if (P.parryActive()) { this.parry(s); return 'parry'; }
     if (P.dodgeWin > 0) { this.dodge(s); return 'dodge'; }
     if (P.dashIframes > 0) { s.onDodge && s.onDodge(); return 'dodge'; }

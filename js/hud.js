@@ -286,7 +286,7 @@ const HUD = {
       ctx.textAlign = 'center'; ctx.font = `${txs(12, s)}px ${FONT.mono}`;
       const ready = d >= RELEASE_MIN_DEBT, key = Input.label('release');
       ctx.fillStyle = ready ? mixHex('#b08a3a', COL.gold, 0.55 + 0.45 * Math.sin(Time.real * 4)) : 'rgba(244,239,228,0.5)'; // it breathes, not blinks
-      ctx.fillText(ready && !pg ? `WEIGHT ${d} · HOLD [${key}] TO COLLECT` : `WEIGHT ${d}`, cx, by - rows * 12 * s - 8 * s);
+      ctx.fillText(ready && !pg ? `WEIGHT ${d} · HOLD [${key}] · COUNTER` : `WEIGHT ${d}`, cx, by - rows * 12 * s - 8 * s);
     }
     for (const f of this.anim.fly) { const u = (Time.real - f.t) / 0.7, tt = Time.real - f.t; ctx.save(); ctx.globalAlpha = 1 - u; ctx.fillStyle = COL.gold; ctx.translate(f.x + f.vx * tt, f.y + f.vy * tt + 600 * s * tt * tt); ctx.rotate(f.rot + f.vr * tt); ctx.fillRect(-1.5 * s, -6 * s, 3 * s, 12 * s); ctx.restore(); } // spent Weight flies off
     ctx.textAlign = 'center';

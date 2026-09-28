@@ -168,7 +168,7 @@ const Game = {
     if ((this.mode === 'arcade' ? this.wave === 1 : Level.cleared === 0) && manual) Prompt.show('Answered.', { dur: 1.6, key: 'answered' });
     if (Combat.debt >= RELEASE_MIN_DEBT && !this.firstDebtShown) {
       this.firstDebtShown = true;
-      setTimeout(() => Prompt.show('Every parry is a debt they owe you.', { sub: `HOLD ${Input.label('release')} TO GATHER · LET GO TO COLLECT`, dur: 6, key: 'debt' }), 900);
+      setTimeout(() => Prompt.show('Every parry is Weight.', { sub: `HOLD ${Input.label('release')} TO GATHER A COUNTER · LET GO TO UNLEASH IT`, dur: 6, key: 'debt' }), 900);
     }
     if (s.weight === 'heavy') Prompt.show('Heavy — held. That cost you ground, not blood.', { dur: 3, key: 'heavyDone' });
   },
@@ -390,7 +390,7 @@ const Game = {
     Player.realUpdate(dtReal);
     Combat.update(dtReal);
     if (this.release) this.updateRelease(dtReal);
-    const frozen = !!this.release;
+    const frozen = !!this.release && !Time.coop; // solo: a Counter holds the world. Co-op: never (the partner's world is the same world); the caster is armoured, not frozen in time
     this.acc = (this.acc || 0) + (frozen ? 0 : dtReal * Time.scale);
     let steps = 0;
     while (this.acc >= STEP && steps < 8) { this.acc -= STEP; steps++; this.simulate(STEP); }

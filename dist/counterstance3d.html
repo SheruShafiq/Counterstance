@@ -226,7 +226,7 @@
       <li><span class="k">GLINT</span><span><b>Parry when it flashes.</b> Red: it lands on the next beat. Gold: heavy — parry it anyway. A parry that catches nothing leaves you open for a moment. Read, don't mash.</span></li>
       <li><span class="k">GUARD</span><span><b>They block what they see coming.</b> Mash into a guard and you're thrown off and countered. Parry them to open them up, or come at their side.</span></li>
       <li><span class="k">THE WALL</span><span><b>Parry the front of a barrage</b> and your blade answers everything after it, from any side, on its own.</span></li>
-      <li><span class="k">WEIGHT</span><span><b>Every parry is owed back.</b> Hold collect to gather a Counter, let go to cash it in. Or hold Q: heal, revive, shield, lance, launch, surge.</span></li>
+      <li><span class="k">WEIGHT</span><span><b>Every parry is Weight.</b> Hold E to gather a Counter, let go to unleash it. Or hold Q: heal, revive, shield, lance, launch, surge.</span></li>
       <li><span class="k">DODGE</span><span><b>Dash through a blow at the last moment</b> and the world slows for a beat. Attack inside it to cut back through them.</span></li>
       <li><span class="k">MOVE</span><span><b>Slide under, run along walls, climb over, grapple.</b> Hook high on a wall and you're pulled over the top. Come down hard and land like you meant it.</span></li>
     </ul>
@@ -273,7 +273,7 @@
     <div class="stats">
       <div class="stat"><span class="v" id="d-streak">0</span><span class="l">Best streak</span></div>
       <div class="stat"><span class="v" id="d-wall">0</span><span class="l">Biggest wall</span></div>
-      <div class="stat"><span class="v" id="d-rel">0</span><span class="l">Debts collected</span></div>
+      <div class="stat"><span class="v" id="d-rel">0</span><span class="l">Counters</span></div>
     </div>
     <p class="sub" id="d-best"></p>
     <nav class="menu small" aria-label="Retry">
@@ -292,7 +292,7 @@
       <div class="stat"><span class="v" id="v-time">0:00</span><span class="l">Time</span></div>
       <div class="stat"><span class="v" id="v-streak">0</span><span class="l">Best streak</span></div>
       <div class="stat"><span class="v" id="v-wall">0</span><span class="l">Biggest wall</span></div>
-      <div class="stat"><span class="v" id="v-rel">0</span><span class="l">Debts collected</span></div>
+      <div class="stat"><span class="v" id="v-rel">0</span><span class="l">Counters</span></div>
     </div>
     <nav class="menu small" aria-label="After the night">
       <button class="mi" id="v-title" type="button"><span class="mi-k">Back to the title</span></button>
@@ -337,7 +337,8 @@
       <div class="set"><label for="s-ink">Ink impact frames</label><div class="ctl"><input type="checkbox" id="s-ink"></div><p class="d">The black-and-white frames on the heaviest moments.</p></div>
       <div class="set"><label for="s-speckle">Ink speckle</label><div class="ctl"><input type="checkbox" id="s-speckle"></div><p class="d">Brush-pen spatters in the ink frames, thicker near the blow.</p></div>
       <div class="set"><label for="s-shafts">Light shafts</label><div class="ctl"><input type="range" id="s-shafts" min="0" max="1" step="0.05"><output id="o-shafts"></output></div><p class="d">Beams of light through the rain from a heavy parry or a Counter's peak.</p></div>
-      <div class="set"><label for="s-twos">Animate on twos</label><div class="ctl"><input type="checkbox" id="s-twos"></div><p class="d">Enemy wind-ups and the finisher's draw hold each pose for two frames, like anime. Off by default: the game runs at a normal frame rate.</p></div>
+      <div class="set"><label for="s-twos">Animate on twos</label><div class="ctl"><input type="checkbox" id="s-twos"></div><p class="d">Enemy wind-ups hold each pose for two frames, like anime. Off by default: the game runs at a normal frame rate.</p></div>
+      <div class="set"><label for="s-sighold">Held poses on signature moves</label><div class="ctl"><input type="checkbox" id="s-sighold"></div><p class="d">Only the Thunderclap and Release crouch, the charged draw's coil and the finisher's draw hold their poses (at 12 a second), so what comes after feels instant. Everything else stays smooth.</p></div>
       <div class="set"><label for="s-motion">Zoom blur and colour split</label><div class="ctl"><input type="range" id="s-motion" min="0" max="1.5" step="0.05"><output id="o-motion"></output></div></div>
       <div class="set"><label for="s-grade">Colour grade</label><div class="ctl"><input type="range" id="s-grade" min="0" max="1" step="0.05"><output id="o-grade"></output></div><p class="d">The cold teal murk where only energy has colour (Fate HF). Off is the original warm dusk.</p></div>
       <div class="set"><label for="s-grain">Film grain</label><div class="ctl"><input type="range" id="s-grain" min="0" max="1" step="0.05"><output id="o-grain"></output></div><p class="d">A fine moving noise over the dark parts of the picture. Off by default.</p></div>
@@ -2423,7 +2424,7 @@ const ACTIONS = [
 const DEFAULT_BINDS = {
   kb: { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', dash: 'ShiftLeft', slide: 'KeyC', grapple: 'KeyR', walk: 'AltLeft', attack: 'Mouse0', parry: 'Mouse2', release: 'KeyE', camL: 'ArrowLeft', camR: 'ArrowRight', mute: 'KeyM', ability: 'KeyQ', use: 'KeyF', lock: 'Mouse1' },
   // standard mapping: 0 A · 1 B · 2 X · 3 Y · 4 LB · 5 RB · 6 LT · 7 RT · 10 LS · 11 RS
-  pad: { jump: 0, slide: 1, attack: 2, release: 3, parry: 5, dash: 7, grapple: 6, walk: null, mute: null, fwd: null, back: null, left: null, right: null, camL: null, camR: null, ability: 4, use: 2, lock: 11 },
+  pad: { jump: 0, slide: 1, attack: 2, release: 3, parry: 5, dash: 7, grapple: 6, walk: null, mute: null, fwd: null, back: null, left: null, right: null, camL: null, camR: null, ability: 4, use: 10, lock: 11 }, // use (hold to pour) is L3: it used to share X with attack, so every cut cast the ready ability
 };
 const PAD_NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'LS', 'RS', 'D-Up', 'D-Down', 'D-Left', 'D-Right', 'Home'];
 const PAD_PAUSE = 9, PAD_BACK = 1, PAD_CONFIRM = 0;
@@ -2456,6 +2457,7 @@ const Input = {
     const saved = store.get('binds_v1', null);
     this.binds = { kb: { ...DEFAULT_BINDS.kb }, pad: { ...DEFAULT_BINDS.pad } };
     if (saved) for (const dev of ['kb', 'pad']) for (const [a] of ACTIONS) if (saved[dev] && a in saved[dev]) this.binds[dev][a] = saved[dev][a];
+    if (this.binds.pad.use === this.binds.pad.attack) this.binds.pad.use = DEFAULT_BINDS.pad.use; // saved before the fix: X was attack and use at once
   },
   saveBinds() { store.set('binds_v1', this.binds); },
   resetBinds() { this.binds = { kb: { ...DEFAULT_BINDS.kb }, pad: { ...DEFAULT_BINDS.pad } }; this.saveBinds(); },
@@ -2602,7 +2604,7 @@ const Input = {
 const Settings = {
   DEFAULTS: {
     sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
-    dmgSize: 1, hudScale: 1, hints: true, flashes: 1, inkFrames: true, motionFx: 1, grade: 0.5, grain: 0, onTwos: false, shafts: 1, speckle: true, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
+    dmgSize: 1, hudScale: 1, hints: true, flashes: 1, inkFrames: true, motionFx: 1, grade: 0.5, grain: 0, onTwos: false, sigHolds: true, shafts: 1, speckle: true, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
     touchMode: 0, tScheme: 0, tSize: 1, tOpacity: 0.8, tLook: 1.15, tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true, tVibe: true, renderScale: 0, // touch (touch.js): tScheme 0 modern · 1 classic; renderScale 0 = auto
   },
   v: null,
@@ -3626,9 +3628,10 @@ class Animator {
     this.overlay = null; this.ovT = 0; this.ovStart = basePose(); this.ovW = 0;
     this.done = true; this._tmp = basePose();
   }
-  play(clip, speed = 1) { copyPose(this.pose, this.clipStart); this.clip = clip; this.clipT = 0; this.speed = speed; this.proc = null; this.done = false; this.stepHz = Settings.get('onTwos') ? clip.stepHz || 0 : 0; }
-  setProc(fn, blend = 0.12) {
+  play(clip, speed = 1) { copyPose(this.pose, this.clipStart); this.clip = clip; this.clipT = 0; this.speed = speed; this.proc = null; this.done = false; this.stepHz = clip.stepHz && (Settings.get('onTwos') || (clip.sig && Settings.get('sigHolds'))) ? clip.stepHz : 0; } // on twos: everything (a setting, off), or only a signature move's held pose (on)
+  setProc(fn, blend = 0.12, stepHz = 0) {
     if (this.proc === fn && !this.clip) return;
+    this.stepHz = stepHz && Settings.get('sigHolds') ? stepHz : 0; // a signature hold (the charged draw's coil) steps; every other procedural pose is smooth
     copyPose(this.pose, this.procFrom); this.proc = fn; this.clip = null; this.procBlend = 0; this.procBlendDur = blend; this.done = true;
   }
   playOverlay(clip) { copyPose(this.pose, this.ovStart); this.overlay = clip; this.ovT = 0; this.ovW = 1; }
@@ -4066,7 +4069,7 @@ A.STANCE = PD({ hy: -0.07, lean: 10, yaw: -18, cYaw: 8, hdP: 4, hdY: 12, rR: 0.3
 A.GUARD = PD({ hy: -0.1, lean: 8, yaw: -10, cYaw: 5, hdP: 6, rR: 0.34, aR: 28, yR: -0.14, bY: -72, bP: 24, rL: 0.3, aL: -20, yL: -0.2, grip: 1, fRx: 0.15, fRz: 0.2, fLx: -0.17, fLz: -0.2 });
 A.GATHER = PD({ hy: -0.12, lean: 2, hdP: 10, rR: 0.24, aR: 2, yR: -0.2, bY: 0, bP: 88, rL: 0.24, aL: -2, yL: -0.2, grip: 1, fRx: 0.18, fRz: 0.12, fLx: -0.18, fLz: -0.12 });
 A.IAI = PD({ hy: -0.24, lean: 24, yaw: -32, cYaw: -12, hdP: 8, hdY: 30, rR: 0.2, aR: -42, yR: -0.58, bY: -168, bP: -14, rL: 0.18, aL: -34, yL: -0.6, grip: 0, fRx: 0.16, fRz: 0.32, fLx: -0.2, fLz: -0.26 });
-A.finDraw = { ...clip(0.32, [K(0.1, A.IAI, 'outCubic'), K(0.32, P({ hy: A.IAI.hy - 0.03, lean: A.IAI.lean + 0.07 }, A.IAI), 'linear')]), stepHz: 12 }; // the finisher's held draw: low, coiled, still (on twos)
+A.finDraw = { ...clip(0.32, [K(0.1, A.IAI, 'outCubic'), K(0.32, P({ hy: A.IAI.hy - 0.03, lean: A.IAI.lean + 0.07 }, A.IAI), 'linear')]), stepHz: 12, sig: true }; // the finisher's held draw: low, coiled, still (on twos)
 A.DASH = PD({ hy: -0.14, lean: 38, hdP: -12, rR: 0.3, aR: 118, yR: -0.52, bY: 168, bP: -22, rL: 0.3, aL: -80, yL: -0.4, fRx: 0.12, fRz: 0.3, fRy: 0.08, fLx: -0.12, fLz: -0.4, fLy: 0.05 });
 A.SLIDE = PD({ hy: -0.52, lean: -18, hdP: 10, rR: 0.32, aR: 128, yR: -0.72, bY: 172, bP: -34, rL: 0.3, aL: -100, yL: -0.55, fRx: 0.1, fRz: 0.62, fLx: -0.12, fLz: 0.02 });
 A.AIR_UP = PD({ hy: 0, lean: 6, hdP: -4, rR: 0.34, aR: 40, yR: -0.3, bY: 30, bP: 10, rL: 0.3, aL: -50, yL: -0.25, fRx: 0.12, fRz: 0.14, fRy: 0.3, fLx: -0.12, fLz: -0.08, fLy: 0.16 });
@@ -5611,8 +5614,9 @@ const Combat = {
     const P = Player;
     s.weight = s.weight || 'light';
     if (P.state === 'dead') { s.onHit && s.onHit(true); return 'dead'; }
-    if (this.flow.active) { this.autoParry(s); return 'auto'; }
-    if (Time.game <= this.chainUntil && this.chainable(s)) { this.autoParry(s); return 'auto'; }
+    const charging = P.state === 'gather'; // gathering a Counter is a commitment (GDD 6: a hit while charging costs the charge): the Wall doesn't carry you, just as a press would cancel it
+    if (this.flow.active && !charging) { this.autoParry(s); return 'auto'; }
+    if (Time.game <= this.chainUntil && this.chainable(s) && !charging) { this.autoParry(s); return 'auto'; }
     if (P.parryActive()) { this.parry(s); return 'parry'; }
     if (P.dodgeWin > 0) { this.dodge(s); return 'dodge'; }
     if (P.dashIframes > 0) { s.onDodge && s.onDodge(); return 'dodge'; }
@@ -6479,7 +6483,7 @@ const Player = {
     this.launchCut(2, d, PL.RIPOSTE_DMG, true);
   },
   // ── the charged draw-cut ───────────────────────────────────────────────────
-  startIaiCharge() { this.state = 'iaiCharge'; this.stateT = 0; this.iaiT = 0; this.iaiLevel = 0; this.attack = null; this.attackDownAt = -1; this.anim.setProc(procIai, 0.1); },
+  startIaiCharge() { this.state = 'iaiCharge'; this.stateT = 0; this.iaiT = 0; this.iaiLevel = 0; this.attack = null; this.attackDownAt = -1; this.anim.setProc(procIai, 0.1, 12); }, // the coil holds each drawing (a signature hold, Q64)
   stateIaiCharge(dt) {
     this.iaiT += dt;
     this.vx = approach(this.vx, 0, 60 * dt); this.vz = approach(this.vz, 0, 60 * dt); this.gravity(dt); this.move(dt);
@@ -6972,6 +6976,7 @@ const Player = {
       }
     }
     this.sheathed = form === 'release' || form === 'thunder'; // the iai stances: the blade waits in its scabbard
+    this.anim.stepHz = this.sheathed && Settings.get('sigHolds') ? 12 : 0; // and the crouch holds each drawing, so the flash after it is instant by contrast (Q64: Miles Morales' selective sampling)
     this.bladeFlash = Math.max(this.bladeFlash, Math.min(1, 0.25 + CL * 0.1)); // brighter with every level
     if ((form === 'release' || form === 'thunder') && this.gatherT % 1.3 < dtReal) { const h = this.J.head, f = [Math.sin(this.yaw), Math.cos(this.yaw)]; for (let i = 0; i < 3; i++) FX.smoke(h.x + f[0] * 0.18, h.y - 0.05, h.z + f[1] * 0.18, { r: 0.08, life: 0.9, color: '#d8d0c8', vy: 0.25, alpha: 0.35 }); } // the breath, Zenitsu's
     if (form === 'release') { // a dome: the reach, growing with the charge
@@ -6984,8 +6989,9 @@ const Player = {
       FX.blackout(0.25); FX.keyLight(J.haR.x, J.haR.y, J.haR.z, 0.8 + CL * 0.12, '#bfe8ff');
       FX.quad(T_GLOW, J.haR.x, J.haR.y, J.haR.z, '#ffe7a8', 0.5 + 0.3 * Math.sin(this.time * 9), 0.25); // the guard, a hair out
       if (chance(dtReal * (2 + CL * 1.3))) { const a = rand(0, TAU), rr = rand(0.9, 2.6 + CL * 0.2), x = this.x + Math.cos(a) * rr, z = this.z + Math.sin(a) * rr; this.bolt(x, this.y, z, x + rand(-0.5, 0.5), this.y + rand(1.5, 3 + CL * 0.3), z + rand(-0.5, 0.5), { color: '#dff4ff', width: 0.035, life: 0.12, jag: 0.4 }); }
-      for (let i = 0; i < plan.pts.length - 1; i++) { const a = plan.pts[i], b = plan.pts[i + 1]; FX.beamQuad(a[0], this.y + 0.06, a[1], b[0], this.y + 0.06, b[1], 0.07, gold ? '#ffe7a8' : '#bfe8ff', 0.55); FX.quad(T_STAR, b[0], this.y + 0.6, b[1], gold ? '#ffe7a8' : '#bfe8ff', 0.7, 0.5 + 0.1 * Math.sin(this.time * 8 + i)); }
-      if (this.thunderN !== plan.targets.length + (gold ? 100 : 0)) { this.thunderN = plan.targets.length + (gold ? 100 : 0); FX.text(this.x, this.y + 2.3, this.z, gold ? 'RAPID CLICK' : `×${Math.max(1, plan.targets.length)}`, { size: gold ? 24 : 20, color: gold ? '#ffe7a8' : '#bfe8ff', life: gold ? 1.8 : 1, pop: 1.5 }); if (gold) { FX.screenFlash(0.4, '#dff4ff'); Sound.thunder({ near: false }); HUD.notes.push({ text: `LEVEL ${THUNDER_GOD_LEVEL} · LET GO, THEN RAPID CLICK ${Input.label('attack')}`, t: 0, color: '#ffe7a8' }); } }
+      // (the path is planned on the map after you let go, 2026-09-28: the charge shows how many points you'll get)
+      const nPts = gold ? 10 : Math.max(1, Math.min(9, this.gatherLevel));
+      if (this.thunderN !== nPts + (gold ? 100 : 0)) { this.thunderN = nPts + (gold ? 100 : 0); FX.text(this.x, this.y + 2.3, this.z, gold ? '10 POINTS · A HUNDRED' : `${nPts} POINT${nPts > 1 ? 'S' : ''}`, { size: gold ? 24 : 20, color: gold ? '#ffe7a8' : '#bfe8ff', life: gold ? 1.8 : 1, pop: 1.5 }); if (gold) { FX.screenFlash(0.4, '#dff4ff'); Sound.thunder({ near: false }); HUD.notes.push({ text: `LEVEL ${THUNDER_GOD_LEVEL} · LET GO, THEN RAPID CLICK ${Input.label('attack')}`, t: 0, color: '#ffe7a8' }); } }
     } else if (form === 'kagura') { // the blade catches crimson flame; every enemy it will reach is marked, near or far
       FX.keyLight(J.tip.x, J.tip.y, J.tip.z, 0.6 + CL * 0.1, '#ff3a55');
       for (let i = 0; i < dtReal * (40 + CL * 12); i++) { const m = rand(0, 1); FX.spark(lerp(J.haR.x, J.tip.x, m), lerp(J.haR.y, J.tip.y, m), lerp(J.haR.z, J.tip.z, m), rand(-0.6, 0.6), rand(1, 3.5), rand(-0.6, 0.6), { color: pick(['#ff2a55', '#ff8a2a', '#ffe28a']), life: 0.3, grav: -3, width: 0.03 }); }
@@ -10286,7 +10292,7 @@ const HUD = {
       ctx.textAlign = 'center'; ctx.font = `${txs(12, s)}px ${FONT.mono}`;
       const ready = d >= RELEASE_MIN_DEBT, key = Input.label('release');
       ctx.fillStyle = ready ? mixHex('#b08a3a', COL.gold, 0.55 + 0.45 * Math.sin(Time.real * 4)) : 'rgba(244,239,228,0.5)'; // it breathes, not blinks
-      ctx.fillText(ready && !pg ? `WEIGHT ${d} · HOLD [${key}] TO COLLECT` : `WEIGHT ${d}`, cx, by - rows * 12 * s - 8 * s);
+      ctx.fillText(ready && !pg ? `WEIGHT ${d} · HOLD [${key}] · COUNTER` : `WEIGHT ${d}`, cx, by - rows * 12 * s - 8 * s);
     }
     for (const f of this.anim.fly) { const u = (Time.real - f.t) / 0.7, tt = Time.real - f.t; ctx.save(); ctx.globalAlpha = 1 - u; ctx.fillStyle = COL.gold; ctx.translate(f.x + f.vx * tt, f.y + f.vy * tt + 600 * s * tt * tt); ctx.rotate(f.rot + f.vr * tt); ctx.fillRect(-1.5 * s, -6 * s, 3 * s, 12 * s); ctx.restore(); } // spent Weight flies off
     ctx.textAlign = 'center';
@@ -10515,7 +10521,7 @@ const Menu = {
       $('d-top-k').textContent = 'Quit to title';
       this.open('dead'); return;
     }
-    $('d-streak').nextElementSibling.textContent = 'Best streak'; $('d-wall').nextElementSibling.textContent = 'Biggest wall'; $('d-rel').nextElementSibling.textContent = 'Debts collected';
+    $('d-streak').nextElementSibling.textContent = 'Best streak'; $('d-wall').nextElementSibling.textContent = 'Biggest wall'; $('d-rel').nextElementSibling.textContent = 'Counters';
     $('d-h').textContent = story ? (Level.fight ? `You fell in ${titleCase(NIGHT_ONE.rooms[Level.fight.i].name)}.` : 'You fell between rooms.') : `You fell on wave ${Game.wave}.`;
     $('d-streak').textContent = Combat.best; $('d-wall').textContent = Combat.stats.bestWall; $('d-rel').textContent = Combat.stats.releases;
     $('d-best').textContent = `Best streak ever: ${Game.bestStreak}${Game.bestWave ? ` · furthest wave: ${Game.bestWave}` : ''}`;
@@ -10650,7 +10656,7 @@ const Menu = {
     const pct = (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`);
     range('flash', 'flashes', pct); range('motion', 'motionFx', pct); range('stop', 'hitstop', pct); range('grade', 'grade', pct); range('grain', 'grain', pct);
     range('hud', 'hudScale', (v) => `${Math.round(v * 100)}%`); range('dmgs', 'dmgSize', (v) => `${Math.round(v * 100)}%`);
-    check('ink', 'inkFrames'); check('speckle', 'speckle'); range('shafts', 'shafts', pct); check('twos', 'onTwos'); check('pnum', 'playerNumbers'); check('hints', 'hints');
+    check('ink', 'inkFrames'); check('speckle', 'speckle'); range('shafts', 'shafts', pct); check('twos', 'onTwos'); check('sighold', 'sigHolds'); check('pnum', 'playerNumbers'); check('hints', 'hints');
     range('astart', 'arcadeStart', (v) => `WAVE ${v}${v % 5 === 0 ? ' · BOSS' : ''}`, (v) => { Settings.set('arcadeStart', v); this.refreshTitle(); });
     range('acount', 'arcadeCount', (v) => ['FEWER', 'NORMAL', 'MORE'][v]);
     range('haz', 'hazards', (v) => ['OFF', 'CALM', 'NORMAL', 'WILD'][v]);
@@ -10863,7 +10869,7 @@ const Game = {
     if ((this.mode === 'arcade' ? this.wave === 1 : Level.cleared === 0) && manual) Prompt.show('Answered.', { dur: 1.6, key: 'answered' });
     if (Combat.debt >= RELEASE_MIN_DEBT && !this.firstDebtShown) {
       this.firstDebtShown = true;
-      setTimeout(() => Prompt.show('Every parry is a debt they owe you.', { sub: `HOLD ${Input.label('release')} TO GATHER · LET GO TO COLLECT`, dur: 6, key: 'debt' }), 900);
+      setTimeout(() => Prompt.show('Every parry is Weight.', { sub: `HOLD ${Input.label('release')} TO GATHER A COUNTER · LET GO TO UNLEASH IT`, dur: 6, key: 'debt' }), 900);
     }
     if (s.weight === 'heavy') Prompt.show('Heavy — held. That cost you ground, not blood.', { dur: 3, key: 'heavyDone' });
   },
@@ -11085,7 +11091,7 @@ const Game = {
     Player.realUpdate(dtReal);
     Combat.update(dtReal);
     if (this.release) this.updateRelease(dtReal);
-    const frozen = !!this.release;
+    const frozen = !!this.release && !Time.coop; // solo: a Counter holds the world. Co-op: never (the partner's world is the same world); the caster is armoured, not frozen in time
     this.acc = (this.acc || 0) + (frozen ? 0 : dtReal * Time.scale);
     let steps = 0;
     while (this.acc >= STEP && steps < 8) { this.acc -= STEP; steps++; this.simulate(STEP); }
@@ -11587,8 +11593,9 @@ Object.assign(Game, {
     { const g = this.groundY(r.aim[0], r.aim[1], r.y0); FX.quad(T_GROUND_RING, r.aim[0], g + 0.06, r.aim[1], '#ffffff', 0.9, 0.8 + 0.25 * Math.sin(r.t * 10), { thick: 0.1 }); }
     for (const e of Enemies.list) if (e.alive && e.state !== 'spawn') { let near = false; for (let i = 0; i < pts.length - 1 && !near; i++) near = this.segDist(e, pts[i], pts[i + 1]) < 2.4; if (near) FX.quad(T_GROUND_RING, e.x, e.y + 0.05, e.z, '#bfe8ff', 0.8, 1.2, { thick: 0.08 }); }
     if (chance(dt * 10)) { const a = rand(0, TAU), rr = rand(1, 3); P.bolt(P.x + Math.cos(a) * rr, P.y + rand(0, 2), P.z + Math.sin(a) * rr, P.x, P.y + 1, P.z, { color: '#dff4ff', width: 0.03, life: 0.12, jag: 0.6 }); }
-    if (Input.take('attack', 0.2)) { r.marks.push([r.aim[0], r.aim[1]]); Sound.flashTick(r.marks.length); FX.ring(r.aim[0], this.groundY(r.aim[0], r.aim[1], r.y0) + 0.06, r.aim[1], 0.2, 1.6, { color: '#ffffff', life: 0.25, thick: 0.08, ground: true }); }
-    const go = r.marks.length >= r.maxPts || (r.marks.length && (Input.take('release', 0.2) || Input.take('jump', 0.2))) || r.t > 12;
+    const lastM = r.marks.length ? r.marks[r.marks.length - 1] : [P.x, P.z], far = Math.hypot(r.aim[0] - lastM[0], r.aim[1] - lastM[1]) > 1.5; // a click on the same spot is ignored: points must make a path
+    if (Input.take('attack', 0.2) && far) { r.marks.push([r.aim[0], r.aim[1]]); Sound.flashTick(r.marks.length); FX.ring(r.aim[0], this.groundY(r.aim[0], r.aim[1], r.y0) + 0.06, r.aim[1], 0.2, 1.6, { color: '#ffffff', life: 0.25, thick: 0.08, ground: true }); }
+    const go = r.marks.length >= r.maxPts || (r.marks.length && (Input.take('release', 0.2) || Input.take('jump', 0.2))) || r.t > (Time.coop ? 6 : 12); // co-op: the world doesn't wait, so neither does the map
     if (go) { if (!r.marks.length) r.marks.push([r.aim[0], r.aim[1]]); this.thunderRun(r); }
   },
   segDist(e, a, b) { const abx = b[0] - a[0], abz = b[1] - a[1], L2 = abx * abx + abz * abz || 1, u = clamp01(((e.x - a[0]) * abx + (e.z - a[1]) * abz) / L2); return Math.hypot(e.x - (a[0] + abx * u), e.z - (a[1] + abz * u)); },
@@ -12284,7 +12291,8 @@ const Net = {
   attachConn(conn) {
     const cur = this[conn.label];
     if (cur && cur.readyState === 'open' && this.link === conn.peer) { conn.close(); return; } // a duplicate
-    if (this.link && this.link !== conn.peer) this.dropLink(); // someone new: the partner came back (a reload), so the old link is stale
+    if (this.link && this.link !== conn.peer && this.connected && performance.now() - (this.lastHeard || -1e9) < 2500) { conn.on('open', () => setTimeout(() => { try { conn.close(); } catch (e) { /* gone */ } }, 200)); return; } // the room is full: a live partner is never dropped for a newcomer (a stranger who picked the same room name)
+    if (this.link && this.link !== conn.peer) this.dropLink(); // someone new while the old link is silent: the partner came back (a reload), so the old link is stale
     this.link = conn.peer;
     const a = this[conn.label] = this.adapt(conn);
     const mine = () => this[conn.label] === a; // events from a link we've since replaced are ignored
@@ -12530,6 +12538,8 @@ const Net = {
   },
   capture(target, name, skip) {
     const orig = target[name];
+    if (!this.repOK) this.repOK = { f: new Set(), s: new Set() };
+    if (!skip && target === FX) this.repOK.f.add(name); else if (!skip && target === Sound) this.repOK.s.add(name); // only what we send ourselves may be replayed
     target[name] = function (...args) {
       if (Net.silent) return undefined;
       if (Net.connected && !Net.replaying && !Net.muted && Net.depth === 0 && !skip && (name !== 'spark' || ++Net.sparks <= 60)) Net.fxq.push([target === FX ? 'f' : target === Sound ? 's' : 'c', name, args.map((a) => Net.enc(a)), Net.hero > 0 ? 1 : 0]); // sparks capped per frame: they're the bulk
@@ -12551,6 +12561,7 @@ const Net = {
       for (const [k, name, args, hero] of q) {
         const a = args.map((x) => this.dec(x));
         if (args.some((x, i) => x && typeof x === 'object' && '@E' in x && !a[i])) continue; // an enemy this side doesn't have
+        if ((k === 'f' || k === 's') && !(this.repOK && this.repOK[k].has(name))) continue; // an allow-list: a remote machine can only replay the effects and sounds this build sends
         try {
           if (k === 'f') FX[name](...a);
           else if (k === 's') {

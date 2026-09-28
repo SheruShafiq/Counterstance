@@ -210,7 +210,8 @@ const Net = {
   attachConn(conn) {
     const cur = this[conn.label];
     if (cur && cur.readyState === 'open' && this.link === conn.peer) { conn.close(); return; } // a duplicate
-    if (this.link && this.link !== conn.peer) this.dropLink(); // someone new: the partner came back (a reload), so the old link is stale
+    if (this.link && this.link !== conn.peer && this.connected && performance.now() - (this.lastHeard || -1e9) < 2500) { conn.on('open', () => setTimeout(() => { try { conn.close(); } catch (e) { /* gone */ } }, 200)); return; } // the room is full: a live partner is never dropped for a newcomer (a stranger who picked the same room name)
+    if (this.link && this.link !== conn.peer) this.dropLink(); // someone new while the old link is silent: the partner came back (a reload), so the old link is stale
     this.link = conn.peer;
     const a = this[conn.label] = this.adapt(conn);
     const mine = () => this[conn.label] === a; // events from a link we've since replaced are ignored
@@ -456,6 +457,8 @@ const Net = {
   },
   capture(target, name, skip) {
     const orig = target[name];
+    if (!this.repOK) this.repOK = { f: new Set(), s: new Set() };
+    if (!skip && target === FX) this.repOK.f.add(name); else if (!skip && target === Sound) this.repOK.s.add(name); // only what we send ourselves may be replayed
     target[name] = function (...args) {
       if (Net.silent) return undefined;
       if (Net.connected && !Net.replaying && !Net.muted && Net.depth === 0 && !skip && (name !== 'spark' || ++Net.sparks <= 60)) Net.fxq.push([target === FX ? 'f' : target === Sound ? 's' : 'c', name, args.map((a) => Net.enc(a)), Net.hero > 0 ? 1 : 0]); // sparks capped per frame: they're the bulk
@@ -477,6 +480,7 @@ const Net = {
       for (const [k, name, args, hero] of q) {
         const a = args.map((x) => this.dec(x));
         if (args.some((x, i) => x && typeof x === 'object' && '@E' in x && !a[i])) continue; // an enemy this side doesn't have
+        if ((k === 'f' || k === 's') && !(this.repOK && this.repOK[k].has(name))) continue; // an allow-list: a remote machine can only replay the effects and sounds this build sends
         try {
           if (k === 'f') FX[name](...a);
           else if (k === 's') {

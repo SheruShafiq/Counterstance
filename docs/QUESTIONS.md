@@ -26,6 +26,17 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 62. **The character redesign:** its own session. When?
 63. **Progression order:** the proposed unlock table in STORY.md v2. React to the order.
 
+## Open: from the outside review (2026-09-28)
+An outside review measured the defence in the dojo (45 s against 3 swordsmen and a brute, never attacking, 3 seeds). Damage taken: standing still 333, holding guard 242, mashing parry 227, mashing sideways dashes 75, **mashing backsteps 13**, perfect reads 0. Mindless dodging beats reading, which undermines the parry, the heart of the game.
+68. **The guard:** the GDD says it covers the front; the code blocks from every side. Front only (as designed), or all round (as built)?
+69. **Healing:** the GDD says no healing from parries or cleared rooms; the code heals 1 HP per parry and 35 per cleared Arcade wave. Keep either, both, or neither?
+70. **The dodge:** my recommendation is that a dodge that dodges nothing rusts you, like a missed parry (it costs a beat), and that dashing has no dodge window unless it's timed (the perfect dodge stays, the free i-frames go). Options:
+    - (a) that;
+    - (b) no reward for the perfect dodge, just movement;
+    - (c) leave it.
+71. **Co-op room names:** every device suggests "LOVETOWN" on a public server, so a stranger who types it could join. It's now impossible for them to kick your partner out (fixed), but they could still take an empty room. Keep the easy shared name, or use a private code you share once?
+72. **The ending music:** "they sound absolutely nothing like the inspiration tracks". See the note in STORY v2 / the reply of 2026-09-28: the synth can copy structure (key, tempo, sections) but not the sound of an orchestra or a vocal track. Real composed or licensed music is the honest answer for the two finale songs.
+
 ## Open (2026-09-28, evening)
 64. **Stepped poses on chosen moves only?**
     - You said no to an anime frame rate, and that stands: the game runs smooth.
@@ -73,7 +84,7 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 10. Stats: which ones, and how do they grow without becoming a gear treadmill?
 11. What secret rooms give ("bonuses or powers").
 
-## Lore session (parked until then)
+## Lore session (mostly answered in LORE.md and STORY v2: names, roles, the resource's name "Weight", Night One retired; what's left is the character redesign and the chapter list)
 12. Tone: grounded revenge like Sifu, or an anime shōnen epic?
 13. Setting and era (katanas, rifles and fire magic in a burning city right now).
 14. Who the two heroes are to each other; which one is ranged and which is melee.
@@ -92,7 +103,7 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 
 ## The last Counter and its songs (raised by the user, 2026-09-25; LORE.md)
 27. **Answered 2026-09-25:** there are no rights to the two songs, so they are references only. Two original pieces with the same shape are in `js/music.js`: **Vow** (for "I'll never stop loving you") and **The End** (for "Absolute Rage").
-28. **Answered 2026-09-25** (LORE 22–24): the finale is semi-scripted (auto-parried barrage, then a hard prompt, then a hold for the length of "Absolute Rage"). Every suit runs on a mini black hole. The wife survives canonically, though either works. The credits show the flight to Earth.
+28. **Answered 2026-09-25** (LORE 22–24): the finale is semi-scripted (auto-parried barrage, then a hard prompt, then a hold for the length of "Absolute Rage"). Every suit runs on a fusion micro-reactor (the user corrected "mini black hole"). The wife survives canonically, though either works. The credits show the flight to Earth.
 32. **Answered 2026-09-25:** letting go while the hold is still prompting overloads the reactor, and the survivor dies.
 33. **The exact timings** (when the strike lands against the song) will be worked out later (the user).
 

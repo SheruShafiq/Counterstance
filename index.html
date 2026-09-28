@@ -241,7 +241,7 @@
       <li><span class="k">GLINT</span><span><b>Parry when it flashes.</b> Red: it lands on the next beat. Gold: heavy — parry it anyway. A parry that catches nothing leaves you open for a moment. Read, don't mash.</span></li>
       <li><span class="k">GUARD</span><span><b>They block what they see coming.</b> Mash into a guard and you're thrown off and countered. Parry them to open them up, or come at their side.</span></li>
       <li><span class="k">THE WALL</span><span><b>Parry the front of a barrage</b> and your blade answers everything after it, from any side, on its own.</span></li>
-      <li><span class="k">WEIGHT</span><span><b>Every parry is owed back.</b> Hold collect to gather a Counter, let go to cash it in. Or hold Q: heal, revive, shield, lance, launch, surge.</span></li>
+      <li><span class="k">WEIGHT</span><span><b>Every parry is Weight.</b> Hold E to gather a Counter, let go to unleash it. Or hold Q: heal, revive, shield, lance, launch, surge.</span></li>
       <li><span class="k">DODGE</span><span><b>Dash through a blow at the last moment</b> and the world slows for a beat. Attack inside it to cut back through them.</span></li>
       <li><span class="k">MOVE</span><span><b>Slide under, run along walls, climb over, grapple.</b> Hook high on a wall and you're pulled over the top. Come down hard and land like you meant it.</span></li>
     </ul>
@@ -288,7 +288,7 @@
     <div class="stats">
       <div class="stat"><span class="v" id="d-streak">0</span><span class="l">Best streak</span></div>
       <div class="stat"><span class="v" id="d-wall">0</span><span class="l">Biggest wall</span></div>
-      <div class="stat"><span class="v" id="d-rel">0</span><span class="l">Debts collected</span></div>
+      <div class="stat"><span class="v" id="d-rel">0</span><span class="l">Counters</span></div>
     </div>
     <p class="sub" id="d-best"></p>
     <nav class="menu small" aria-label="Retry">
@@ -307,7 +307,7 @@
       <div class="stat"><span class="v" id="v-time">0:00</span><span class="l">Time</span></div>
       <div class="stat"><span class="v" id="v-streak">0</span><span class="l">Best streak</span></div>
       <div class="stat"><span class="v" id="v-wall">0</span><span class="l">Biggest wall</span></div>
-      <div class="stat"><span class="v" id="v-rel">0</span><span class="l">Debts collected</span></div>
+      <div class="stat"><span class="v" id="v-rel">0</span><span class="l">Counters</span></div>
     </div>
     <nav class="menu small" aria-label="After the night">
       <button class="mi" id="v-title" type="button"><span class="mi-k">Back to the title</span></button>
@@ -352,7 +352,8 @@
       <div class="set"><label for="s-ink">Ink impact frames</label><div class="ctl"><input type="checkbox" id="s-ink"></div><p class="d">The black-and-white frames on the heaviest moments.</p></div>
       <div class="set"><label for="s-speckle">Ink speckle</label><div class="ctl"><input type="checkbox" id="s-speckle"></div><p class="d">Brush-pen spatters in the ink frames, thicker near the blow.</p></div>
       <div class="set"><label for="s-shafts">Light shafts</label><div class="ctl"><input type="range" id="s-shafts" min="0" max="1" step="0.05"><output id="o-shafts"></output></div><p class="d">Beams of light through the rain from a heavy parry or a Counter's peak.</p></div>
-      <div class="set"><label for="s-twos">Animate on twos</label><div class="ctl"><input type="checkbox" id="s-twos"></div><p class="d">Enemy wind-ups and the finisher's draw hold each pose for two frames, like anime. Off by default: the game runs at a normal frame rate.</p></div>
+      <div class="set"><label for="s-twos">Animate on twos</label><div class="ctl"><input type="checkbox" id="s-twos"></div><p class="d">Enemy wind-ups hold each pose for two frames, like anime. Off by default: the game runs at a normal frame rate.</p></div>
+      <div class="set"><label for="s-sighold">Held poses on signature moves</label><div class="ctl"><input type="checkbox" id="s-sighold"></div><p class="d">Only the Thunderclap and Release crouch, the charged draw's coil and the finisher's draw hold their poses (at 12 a second), so what comes after feels instant. Everything else stays smooth.</p></div>
       <div class="set"><label for="s-motion">Zoom blur and colour split</label><div class="ctl"><input type="range" id="s-motion" min="0" max="1.5" step="0.05"><output id="o-motion"></output></div></div>
       <div class="set"><label for="s-grade">Colour grade</label><div class="ctl"><input type="range" id="s-grade" min="0" max="1" step="0.05"><output id="o-grade"></output></div><p class="d">The cold teal murk where only energy has colour (Fate HF). Off is the original warm dusk.</p></div>
       <div class="set"><label for="s-grain">Film grain</label><div class="ctl"><input type="range" id="s-grain" min="0" max="1" step="0.05"><output id="o-grain"></output></div><p class="d">A fine moving noise over the dark parts of the picture. Off by default.</p></div>

@@ -2,6 +2,44 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-09-28 · The outside review: privacy, four real bugs, co-op, the docs reconciled, signature holds
+
+- **Asked:**
+  - The user had another Claude Code session review the repo, and shared its report.
+  - Q64: "let's give it a shot". Q65: yes, and SFX should grow with the charge.
+  - The ending music "sounds absolutely nothing like" the references.
+  - The sheathing idea comes after the character designs.
+  - "What are our technical limits for the character design?"
+- **Privacy (urgent, confirmed):**
+  - https://counterstance.vercel.app/docs/PROJECT0.md was publicly readable, with Project_0's twist and the user's personal character notes. Every doc in the repo was served.
+  - **Fixed:** a `.vercelignore` keeps `*.md`, `docs/`, `dev/`, `tools/`, `dist/` and the package files off the site.
+  - PROJECT0.md no longer holds the story's acts, twist, ending or personal notes (the private GitHub history still does).
+  - AGENTS and BOARD no longer name the twist.
+- **Bugs the review found, confirmed and fixed:**
+  - **Gamepad X was attack *and* use:** every cut cast the ready ability, and a held charge drained Weight (20 → 6 in the review). Use and pour moved to **L3**, with a migration for saved bindings.
+  - **Level-10 Thunderclap said "RAPID CLICK"**, which put all ten points on one spot on the map. The charge now says "N POINTS" (or "10 POINTS · A HUNDRED"), the obsolete path preview is gone, and a click on the same spot (within 1.5 m of the last point) is ignored.
+  - **The Wall carried parries while you charged a Counter**, keeping the charge and adding Weight, while a pressed parry cost everything. Now the Wall doesn't carry you while charging, so a blow costs the charge, as GDD 6 and pillar 1 say.
+  - **Counters froze the shared world in co-op**, for up to 12 s with the Thunderclap map open. In co-op the world keeps running: the caster is armoured, and the map closes after 6 s.
+  - **Co-op robustness:** a live partner is never dropped for a newcomer to the room (only a silent link is replaced, as on a reload), and a remote machine can only replay the effects and sounds this build itself sends (an allow-list).
+  - **Old words on screen:** "HOLD [E] TO COLLECT", "Every parry is a debt", "Debts collected" and the guide's "owed back" are now Weight and Counter.
+- **The docs reconciled:**
+  - a "Reconciled 2026-09-28" table at the top of the GDD overrides every stale line (glints, rust, controls, solo, weapons, tone, revive, abilities, friendly fire, grapple, sprint, dive wave, Thunderclap, assists, suit power), with inline fixes on the SETTLED lines;
+  - three **CONFLICT**s go to the user (the guard's facing, healing on parry and wave clear, the dodge): QUESTIONS 68-70;
+  - also 71 (room names) and 72 (the music);
+  - README: the stale parry-on-K and "Collect debt" rows are gone, and pad use is L3.
+- **Signature holds** (Q64):
+  - Only three moves hold each pose at 12 a second: the Thunderclap and Release crouch, the charged draw's coil, and the finisher's draw.
+  - Everything else stays smooth.
+  - Settings → Held poses on signature moves (on).
+- **Checked (harness):**
+  - pad use 10 is no longer attack 2;
+  - with the Wall active, a blow during a gather hit (100 → 90 HP) and cost the charge (Weight 20 → 0);
+  - faked co-op: the simulation ran 1.0 s per second with the Thunderclap map open (solo: 0);
+  - the gather's stepHz is 12 while crouched and 0 after;
+  - PROJECT0.md was served before the fix (confirmed with the Vercel tool);
+  - no errors.
+  - **Not checked:** a real two-machine session after the net changes.
+
 ## 2026-09-28 · Light shafts, ink speckle, mercy and brutal kills, the Arcade's skippable break, the second GPT paper
 
 - **Asked:**

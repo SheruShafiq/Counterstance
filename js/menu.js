@@ -115,7 +115,7 @@ const Menu = {
       $('d-top-k').textContent = 'Quit to title';
       this.open('dead'); return;
     }
-    $('d-streak').nextElementSibling.textContent = 'Best streak'; $('d-wall').nextElementSibling.textContent = 'Biggest wall'; $('d-rel').nextElementSibling.textContent = 'Debts collected';
+    $('d-streak').nextElementSibling.textContent = 'Best streak'; $('d-wall').nextElementSibling.textContent = 'Biggest wall'; $('d-rel').nextElementSibling.textContent = 'Counters';
     $('d-h').textContent = story ? (Level.fight ? `You fell in ${titleCase(NIGHT_ONE.rooms[Level.fight.i].name)}.` : 'You fell between rooms.') : `You fell on wave ${Game.wave}.`;
     $('d-streak').textContent = Combat.best; $('d-wall').textContent = Combat.stats.bestWall; $('d-rel').textContent = Combat.stats.releases;
     $('d-best').textContent = `Best streak ever: ${Game.bestStreak}${Game.bestWave ? ` · furthest wave: ${Game.bestWave}` : ''}`;
@@ -250,7 +250,7 @@ const Menu = {
     const pct = (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`);
     range('flash', 'flashes', pct); range('motion', 'motionFx', pct); range('stop', 'hitstop', pct); range('grade', 'grade', pct); range('grain', 'grain', pct);
     range('hud', 'hudScale', (v) => `${Math.round(v * 100)}%`); range('dmgs', 'dmgSize', (v) => `${Math.round(v * 100)}%`);
-    check('ink', 'inkFrames'); check('speckle', 'speckle'); range('shafts', 'shafts', pct); check('twos', 'onTwos'); check('pnum', 'playerNumbers'); check('hints', 'hints');
+    check('ink', 'inkFrames'); check('speckle', 'speckle'); range('shafts', 'shafts', pct); check('twos', 'onTwos'); check('sighold', 'sigHolds'); check('pnum', 'playerNumbers'); check('hints', 'hints');
     range('astart', 'arcadeStart', (v) => `WAVE ${v}${v % 5 === 0 ? ' · BOSS' : ''}`, (v) => { Settings.set('arcadeStart', v); this.refreshTitle(); });
     range('acount', 'arcadeCount', (v) => ['FEWER', 'NORMAL', 'MORE'][v]);
     range('haz', 'hazards', (v) => ['OFF', 'CALM', 'NORMAL', 'WILD'][v]);

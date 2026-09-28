@@ -2,7 +2,15 @@
 
 Play at **https://counterstance.vercel.app**. Every push to `main` redeploys it. This covers everything from co-op pass 3 onward (CHANGELOG.md has the details). It was checked with scripts, and with two linked tabs for co-op; none of it has been played by hand. The co-op-only items are at the end.
 
-## Newest: light shafts, ink speckle, kills by faction, the Arcade's break (2026-09-28, evening)
+## Newest: after the outside review (2026-09-28)
+- [ ] **Gamepad:** attacking no longer spends Weight. Abilities: hold LB to choose, tap LB to use, L3 to use and hold to pour.
+- [ ] **Charging a Counter under attack:** the Wall no longer saves you mid-charge. A blow costs the charge (that's the risk).
+- [ ] **Thunderclap level 10:** the charge says "10 POINTS · A HUNDRED". On the map, clicking the same spot twice does nothing: spread the points out.
+- [ ] **Co-op:** a Counter no longer freezes your partner's world, and the map closes after 6 s. Do Counters still feel good with the world moving?
+- [ ] **Held poses:** the Thunderclap crouch, the charged draw's coil, the finisher's draw. Settings → Held poses on signature moves.
+- [ ] **The live site:** counterstance.vercel.app/docs/PROJECT0.md should now be a 404.
+
+## Light shafts, ink speckle, kills by faction, the Arcade's break (2026-09-28, evening)
 - [ ] **Light shafts:** take a heavy blow on your parry (a brute), or bring any Counter to its peak (the Release, the dragon's apex and crash, the Star's apex and strike, Thunderclap's fall). Beams through the rain from the contact? Settings → Effects → Light shafts scales them.
 - [ ] **Ink speckle:** any black-and-white impact frame should now carry a few ink spatters flung from the blow. Settings → Effects → Ink speckle.
 - [ ] **Mercy kills:** in the dojo, break a swordsman's guard and finish it. Quiet cut; the glow leaves them; the body is laid down, not split.

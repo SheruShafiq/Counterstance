@@ -428,8 +428,9 @@ Object.assign(Game, {
     { const g = this.groundY(r.aim[0], r.aim[1], r.y0); FX.quad(T_GROUND_RING, r.aim[0], g + 0.06, r.aim[1], '#ffffff', 0.9, 0.8 + 0.25 * Math.sin(r.t * 10), { thick: 0.1 }); }
     for (const e of Enemies.list) if (e.alive && e.state !== 'spawn') { let near = false; for (let i = 0; i < pts.length - 1 && !near; i++) near = this.segDist(e, pts[i], pts[i + 1]) < 2.4; if (near) FX.quad(T_GROUND_RING, e.x, e.y + 0.05, e.z, '#bfe8ff', 0.8, 1.2, { thick: 0.08 }); }
     if (chance(dt * 10)) { const a = rand(0, TAU), rr = rand(1, 3); P.bolt(P.x + Math.cos(a) * rr, P.y + rand(0, 2), P.z + Math.sin(a) * rr, P.x, P.y + 1, P.z, { color: '#dff4ff', width: 0.03, life: 0.12, jag: 0.6 }); }
-    if (Input.take('attack', 0.2)) { r.marks.push([r.aim[0], r.aim[1]]); Sound.flashTick(r.marks.length); FX.ring(r.aim[0], this.groundY(r.aim[0], r.aim[1], r.y0) + 0.06, r.aim[1], 0.2, 1.6, { color: '#ffffff', life: 0.25, thick: 0.08, ground: true }); }
-    const go = r.marks.length >= r.maxPts || (r.marks.length && (Input.take('release', 0.2) || Input.take('jump', 0.2))) || r.t > 12;
+    const lastM = r.marks.length ? r.marks[r.marks.length - 1] : [P.x, P.z], far = Math.hypot(r.aim[0] - lastM[0], r.aim[1] - lastM[1]) > 1.5; // a click on the same spot is ignored: points must make a path
+    if (Input.take('attack', 0.2) && far) { r.marks.push([r.aim[0], r.aim[1]]); Sound.flashTick(r.marks.length); FX.ring(r.aim[0], this.groundY(r.aim[0], r.aim[1], r.y0) + 0.06, r.aim[1], 0.2, 1.6, { color: '#ffffff', life: 0.25, thick: 0.08, ground: true }); }
+    const go = r.marks.length >= r.maxPts || (r.marks.length && (Input.take('release', 0.2) || Input.take('jump', 0.2))) || r.t > (Time.coop ? 6 : 12); // co-op: the world doesn't wait, so neither does the map
     if (go) { if (!r.marks.length) r.marks.push([r.aim[0], r.aim[1]]); this.thunderRun(r); }
   },
   segDist(e, a, b) { const abx = b[0] - a[0], abz = b[1] - a[1], L2 = abx * abx + abz * abz || 1, u = clamp01(((e.x - a[0]) * abx + (e.z - a[1]) * abz) / L2); return Math.hypot(e.x - (a[0] + abx * u), e.z - (a[1] + abz * u)); },

@@ -1,6 +1,6 @@
 # Counterstance: the board
 
-**Last updated:** 2026-09-28, evening (shafts, speckle, faction kills, the Arcade break, the GPT bible).
+**Last updated:** 2026-09-28, night (the outside review: privacy, bugs, reconciliation; signature holds).
 
 This is the single place that says where everything stands. **Every session updates it before it ends.** It works like a Jira board in one file:
 - a card has an ID (`CS-###`), a status column, an area, and links to the docs;
@@ -90,8 +90,10 @@ This is the single place that says where everything stands. **Every session upda
 | CS-003 | The grade becomes pitch OLED black, but only once the final visual direction is settled (deferred, 2026-09-28) | Visuals | QUESTIONS 59 |
 | CS-005 | Gun combat for Clyde: later ("we'll get to that eventually") | Combat | QUESTIONS 61 |
 | CS-006 | The character redesign: schedule its session | Art | QUESTIONS 62 |
-| CS-014 | Stepped poses on chosen moves only (the wind-up on twos, the contact smooth; Miles Morales' "Vibe the Verse"), or leave it | Animation | QUESTIONS 64 (the GPT bible; the user said no to a global anime frame rate) |
-| CS-015 | A sound priority system (ranks, voice limits, spectral ducking; Monster Hunter Wilds). It rebalances sounds the user likes: now, later or never? | Sound | QUESTIONS 65 |
+| CS-016 | Guard facing: front only (GDD) or all round (code)? | Combat | QUESTIONS 68 (the review) |
+| CS-017 | Healing: 1 HP per parry and 35 per cleared wave (code) vs none (GDD) | Combat | QUESTIONS 69 |
+| CS-018 | **The dodge beats the parry:** mashing backsteps took 13 damage vs 227 for mashing parry (the review's measurements). Make a dodge that dodges nothing rust you? | Combat | QUESTIONS 70; the most important open design question |
+| CS-019 | Co-op room names: the shared "LOVETOWN" default, or a private code | Co-op | QUESTIONS 71 |
 | CS-008 | React to the world-building-in-the-montage proposal and the co-op synergy ideas | Story | STORY v2 |
 | CS-009 | The ending music drafts "Vow" and "The End" wait for the user's ear (J in the Playground) | Music | QUESTIONS 27 |
 | CS-010 | Sheathing and carrying the sword (a parry as an iai deflect?) | Combat, animation | QUESTIONS (sheathing) |
@@ -130,6 +132,16 @@ This is the single place that says where everything stands. **Every session upda
 | CS-047 | Directional VFX (spark fans along the meeting angle, dust along the ground) and persistent marks (scars, seams) | VFX | GPT bible |
 | CS-048 | Presentation-only holds in co-op (hold the local render pose, not the shared clock) | Co-op, feel | GPT bible; needs CS-044 |
 | CS-049 | The mercy body: fade the hat and accessory rims too, and check every enemy build lies down cleanly | Combat | Found 2026-09-28 |
+| CS-050 | **A sound pass** (Q65, the user: yes): a priority system (ranks, voice limits, ducking) and **hits that grow with the charge** ("independent of how much you charge an attack the sfx is roughly always the same") | Sound | The user unlocked touching sounds for this |
+| CS-051 | **Heroes as instances:** Player and Combat become per-hero objects with their own parry state, streak and Weight, each driven by a controller (keyboard, pad, touch, AI, network) | Architecture | The review, 1.5. Needed before the autopilot partner (CS-033), Clyde and the duel |
+| CS-052 | **Automated tests before deploy:** a headless Node suite (three from npm) with the review's checks: reading beats mashing, no binding shared on a device, the co-op world never stops, on-screen prompts match their actions. Deploy `main` only when green | Tools | The review, 4 and 5.7 |
+| CS-053 | The duel's netcode: both machines judge their own parries, so a player-vs-player duel needs one authority (a host-judged duel with lag compensation, or rollback) | Co-op | The review, 1.3. Decide before the duel chapter |
+| CS-054 | The world vs the lore: Pluto has no rain, lightning or open fire. The review's fix: Love Town is domed, and its honeymoon weather engine, hacked, is the hazard system | World, story | The review, 1.6. For the story's world pass |
+| CS-055 | Photosensitivity: a boot warning, and rate-limit the ink frames too (only colour frames are limited; the Star fires one every 70 ms) | Accessibility | The review, 4 |
+| CS-056 | Audio latency calibration (Bluetooth headphones add more than the 150 ms window) | Settings | The review, 4 |
+| CS-057 | Self-host three.js and the fonts (no CDN at runtime) | Tech | The review, 4 |
+| CS-058 | Dead code: the old waves (game.js), `updateMend`, `Threats.crescent`, the click flurry, `snapFX` | Code | The review, 2 |
+| CS-059 | The finale's hold: survive a focus loss (don't clear held keys or kill the survivor on a notification), and offer the hold-or-toggle option | Story, input | The review, 2 and 4; build with CS-039 |
 | CS-040 | README controls table: the rest of it is stale in places (the Counter row predates the Thunderclap map) | Docs | README.md |
 
 ## 3. IN PROGRESS
@@ -142,6 +154,7 @@ The full checklist with steps is `docs/TO_TEST.md`. By batch:
 
 | ID | Batch | Date | Items |
 |---|---|---|---|
+| CS-107 | **After the outside review** | 09-28 | Pad use on L3; the Wall no longer carries you mid-charge; the Thunderclap prompt and same-spot clicks; co-op Counters don't freeze the world; signature held poses; the site no longer serves the docs |
 | CS-106 | **Light shafts, ink speckle, kills by faction, the Arcade's skippable break** | 09-28 | Shafts on heavy parries and Counter peaks; spatter in the ink frames (both with settings); mercy finishers on townsfolk, brutal ones on aliens (Tab → Alien); attack to start the next Arcade wave |
 | CS-100 | **Air combat pass 3 and the wheel as the air game** | 09-28 | The wheel from the ground at a flyer (kick 8 m, drop); in the air at anyone; charged (level 1 free, then 5 Weight a level); with no target (down into the ground); hyperarmor. The air string (rise, turn, split, send-off); the hang by connecting; the send-off earns a wheel; **Enemy Step**. **New poses not checked by eye.** Animate on twos is now a setting, off. |
 | CS-101 | The playtest batch | 09-28 | The Thunderclap map (isometric, points per level, 100 flashes at level 10); the Star's damage zones; the grapple letting go on a stall; the dive wave's Weight cap; the invisible-enemy fix; the blade flick, idle glance and low-health hunch; phones (4× MSAA, higher resolution, no grain) |
@@ -225,6 +238,7 @@ The full checklist with steps is `docs/TO_TEST.md`. By batch:
 
 ## 8. The session log (newest first; the CHANGELOG has the detail)
 
+- **2026-09-28 (night):** the outside review: privacy fixed (.vercelignore, PROJECT0 trimmed), four bugs fixed, co-op robustness, the GDD reconciled (a truth table), signature held poses; READY cards CS-050 to CS-059; decisions CS-016 to CS-019.
 - **2026-09-28 (evening):** light shafts and ink speckle; mercy and brutal kills (factions); the Arcade's skippable break; the second GPT paper (the Action Director and friends, as READY cards); QUESTIONS 64-67.
 - **2026-09-28 (last):** AGENTS.md (the detailed guide for any agent) and CLAUDE.md (which imports it).
 - **2026-09-28 (late):** the wheel as the air game; air combat pass 3 (research-led); animate on twos off; research (the Odyssey's bow, finishers, air combat, openings, the GPT paper, upscaling); story v2; QUESTIONS 57-63; this board.

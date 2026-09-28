@@ -696,7 +696,7 @@ const Player = {
     this.launchCut(2, d, PL.RIPOSTE_DMG, true);
   },
   // ── the charged draw-cut ───────────────────────────────────────────────────
-  startIaiCharge() { this.state = 'iaiCharge'; this.stateT = 0; this.iaiT = 0; this.iaiLevel = 0; this.attack = null; this.attackDownAt = -1; this.anim.setProc(procIai, 0.1); },
+  startIaiCharge() { this.state = 'iaiCharge'; this.stateT = 0; this.iaiT = 0; this.iaiLevel = 0; this.attack = null; this.attackDownAt = -1; this.anim.setProc(procIai, 0.1, 12); }, // the coil holds each drawing (a signature hold, Q64)
   stateIaiCharge(dt) {
     this.iaiT += dt;
     this.vx = approach(this.vx, 0, 60 * dt); this.vz = approach(this.vz, 0, 60 * dt); this.gravity(dt); this.move(dt);
@@ -1189,6 +1189,7 @@ const Player = {
       }
     }
     this.sheathed = form === 'release' || form === 'thunder'; // the iai stances: the blade waits in its scabbard
+    this.anim.stepHz = this.sheathed && Settings.get('sigHolds') ? 12 : 0; // and the crouch holds each drawing, so the flash after it is instant by contrast (Q64: Miles Morales' selective sampling)
     this.bladeFlash = Math.max(this.bladeFlash, Math.min(1, 0.25 + CL * 0.1)); // brighter with every level
     if ((form === 'release' || form === 'thunder') && this.gatherT % 1.3 < dtReal) { const h = this.J.head, f = [Math.sin(this.yaw), Math.cos(this.yaw)]; for (let i = 0; i < 3; i++) FX.smoke(h.x + f[0] * 0.18, h.y - 0.05, h.z + f[1] * 0.18, { r: 0.08, life: 0.9, color: '#d8d0c8', vy: 0.25, alpha: 0.35 }); } // the breath, Zenitsu's
     if (form === 'release') { // a dome: the reach, growing with the charge
@@ -1201,8 +1202,9 @@ const Player = {
       FX.blackout(0.25); FX.keyLight(J.haR.x, J.haR.y, J.haR.z, 0.8 + CL * 0.12, '#bfe8ff');
       FX.quad(T_GLOW, J.haR.x, J.haR.y, J.haR.z, '#ffe7a8', 0.5 + 0.3 * Math.sin(this.time * 9), 0.25); // the guard, a hair out
       if (chance(dtReal * (2 + CL * 1.3))) { const a = rand(0, TAU), rr = rand(0.9, 2.6 + CL * 0.2), x = this.x + Math.cos(a) * rr, z = this.z + Math.sin(a) * rr; this.bolt(x, this.y, z, x + rand(-0.5, 0.5), this.y + rand(1.5, 3 + CL * 0.3), z + rand(-0.5, 0.5), { color: '#dff4ff', width: 0.035, life: 0.12, jag: 0.4 }); }
-      for (let i = 0; i < plan.pts.length - 1; i++) { const a = plan.pts[i], b = plan.pts[i + 1]; FX.beamQuad(a[0], this.y + 0.06, a[1], b[0], this.y + 0.06, b[1], 0.07, gold ? '#ffe7a8' : '#bfe8ff', 0.55); FX.quad(T_STAR, b[0], this.y + 0.6, b[1], gold ? '#ffe7a8' : '#bfe8ff', 0.7, 0.5 + 0.1 * Math.sin(this.time * 8 + i)); }
-      if (this.thunderN !== plan.targets.length + (gold ? 100 : 0)) { this.thunderN = plan.targets.length + (gold ? 100 : 0); FX.text(this.x, this.y + 2.3, this.z, gold ? 'RAPID CLICK' : `×${Math.max(1, plan.targets.length)}`, { size: gold ? 24 : 20, color: gold ? '#ffe7a8' : '#bfe8ff', life: gold ? 1.8 : 1, pop: 1.5 }); if (gold) { FX.screenFlash(0.4, '#dff4ff'); Sound.thunder({ near: false }); HUD.notes.push({ text: `LEVEL ${THUNDER_GOD_LEVEL} · LET GO, THEN RAPID CLICK ${Input.label('attack')}`, t: 0, color: '#ffe7a8' }); } }
+      // (the path is planned on the map after you let go, 2026-09-28: the charge shows how many points you'll get)
+      const nPts = gold ? 10 : Math.max(1, Math.min(9, this.gatherLevel));
+      if (this.thunderN !== nPts + (gold ? 100 : 0)) { this.thunderN = nPts + (gold ? 100 : 0); FX.text(this.x, this.y + 2.3, this.z, gold ? '10 POINTS · A HUNDRED' : `${nPts} POINT${nPts > 1 ? 'S' : ''}`, { size: gold ? 24 : 20, color: gold ? '#ffe7a8' : '#bfe8ff', life: gold ? 1.8 : 1, pop: 1.5 }); if (gold) { FX.screenFlash(0.4, '#dff4ff'); Sound.thunder({ near: false }); HUD.notes.push({ text: `LEVEL ${THUNDER_GOD_LEVEL} · LET GO, THEN RAPID CLICK ${Input.label('attack')}`, t: 0, color: '#ffe7a8' }); } }
     } else if (form === 'kagura') { // the blade catches crimson flame; every enemy it will reach is marked, near or far
       FX.keyLight(J.tip.x, J.tip.y, J.tip.z, 0.6 + CL * 0.1, '#ff3a55');
       for (let i = 0; i < dtReal * (40 + CL * 12); i++) { const m = rand(0, 1); FX.spark(lerp(J.haR.x, J.tip.x, m), lerp(J.haR.y, J.tip.y, m), lerp(J.haR.z, J.tip.z, m), rand(-0.6, 0.6), rand(1, 3.5), rand(-0.6, 0.6), { color: pick(['#ff2a55', '#ff8a2a', '#ffe28a']), life: 0.3, grav: -3, width: 0.03 }); }
