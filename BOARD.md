@@ -1,6 +1,6 @@
 # Counterstance: the board
 
-**Last updated:** 2026-09-28, night (the outside review: privacy, bugs, reconciliation; signature holds).
+**Last updated:** 2026-09-28, late night (notes for the character redesign: docs/CHARACTERS.md).
 
 This is the single place that says where everything stands. **Every session updates it before it ends.** It works like a Jira board in one file:
 - a card has an ID (`CS-###`), a status column, an area, and links to the docs;
@@ -89,7 +89,7 @@ This is the single place that says where everything stands. **Every session upda
 |---|---|---|---|
 | CS-003 | The grade becomes pitch OLED black, but only once the final visual direction is settled (deferred, 2026-09-28) | Visuals | QUESTIONS 59 |
 | CS-005 | Gun combat for Clyde: later ("we'll get to that eventually") | Combat | QUESTIONS 61 |
-| CS-006 | The character redesign: schedule its session | Art | QUESTIONS 62 |
+| CS-006 | The character redesign: schedule its session. **Read docs/CHARACTERS.md first:** the constraints (no modelling or keyframing by the user; sketches as input; the silhouette stays), the sketch-to-game pipeline, a continuous body, clothing, motion and lighting tricks, the technical checklist and the questions for the session | Art | QUESTIONS 62, docs/CHARACTERS.md |
 | CS-016 | Guard facing: front only (GDD) or all round (code)? | Combat | QUESTIONS 68 (the review) |
 | CS-017 | Healing: 1 HP per parry and 35 per cleared wave (code) vs none (GDD) | Combat | QUESTIONS 69 |
 | CS-018 | **The dodge beats the parry:** mashing backsteps took 13 damage vs 227 for mashing parry (the review's measurements). Make a dodge that dodges nothing rust you? | Combat | QUESTIONS 70; the most important open design question |
@@ -238,6 +238,7 @@ The full checklist with steps is `docs/TO_TEST.md`. By batch:
 
 ## 8. The session log (newest first; the CHANGELOG has the detail)
 
+- **2026-09-28 (late night):** docs/CHARACTERS.md: everything to account for in the character redesign (CS-006), from a conversation about the stickman look; GDD 16 points to it. Nothing built.
 - **2026-09-28 (night):** the outside review: privacy fixed (.vercelignore, PROJECT0 trimmed), four bugs fixed, co-op robustness, the GDD reconciled (a truth table), signature held poses; READY cards CS-050 to CS-059; decisions CS-016 to CS-019.
 - **2026-09-28 (evening):** light shafts and ink speckle; mercy and brutal kills (factions); the Arcade's skippable break; the second GPT paper (the Action Director and friends, as READY cards); QUESTIONS 64-67.
 - **2026-09-28 (last):** AGENTS.md (the detailed guide for any agent) and CLAUDE.md (which imports it).

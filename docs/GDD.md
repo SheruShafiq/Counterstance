@@ -849,3 +849,12 @@ The user: "two MacBooks ... me and my wife want to play it together tonight ... 
   - **Merged Counters:** see 6.2.
   - **The grapple** can take you to your partner.
 
+---
+
+## 16. Art direction
+
+### 16.1 Characters · current SETTLED, redesign PROPOSED
+- **Now (SETTLED):** rim-lit ink silhouettes with no faces, built from primitives placed on the procedurally solved joints. The dark silhouette "makes the animations look WAY better than they are" (the user, 2026-09-28).
+- **The redesign** (BOARD CS-006) keeps the silhouette and the procedural animation. The user doesn't model or keyframe; they draw sketches, and the LLM builds everything in code.
+- **Everything to account for is in [CHARACTERS.md](CHARACTERS.md):** the sketch-to-game pipeline, a continuous body through the joints, clothing as the main "looks better than it is" trick, motion and lighting tricks, the technical checklist (afterimages, the kill split, co-op, phones, settings) and the questions for the design session.
+

@@ -23,7 +23,7 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
     - Proposal: the visual pass makes true black the floor and amber/fire the only warm light. Parries stay steel-white. Keep the teal as an option or drop it?
 60. **Kills, violence and tone:** bloodier, or soft and merciful (they're killing people they know)? This decides how the finisher variants look (RESEARCH.md: "Finishers that don't take the controller away").
 61. **Gun combat for Clyde:** its own design session. When?
-62. **The character redesign:** its own session. When?
+62. **The character redesign:** its own session. When? The notes to prepare it (constraints, the sketch pipeline, clothing, the body, the questions to answer) are in docs/CHARACTERS.md.
 63. **Progression order:** the proposed unlock table in STORY.md v2. React to the order.
 
 ## Open: from the outside review (2026-09-28)

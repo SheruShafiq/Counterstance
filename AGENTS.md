@@ -57,7 +57,7 @@ js/*.js             the game, as classic scripts sharing globals (see load order
 dev/                test harness, scripted driver, dev server (not shipped)
 tools/build.mjs     bundles everything into dist/counterstance3d.html
 dist/               the single-file build (commit it with each pass)
-docs/               GDD, STORY, LORE, RESEARCH, QUESTIONS, TO_TEST, CHANGELOG, OVERVIEW, VISION, PROJECT0
+docs/               GDD, STORY, LORE, CHARACTERS, RESEARCH, QUESTIONS, TO_TEST, CHANGELOG, OVERVIEW, VISION, PROJECT0
 BOARD.md            the project board (update it every pass)
 sw.js, manifest.webmanifest, icons/   the PWA (the service worker keeps no offline copy on purpose)
 ```
@@ -265,6 +265,7 @@ Style for docs: plain, specific English. Absolute dates (2026-09-28, never "yest
 - `docs/GDD.md`: every system's design
 - `docs/OVERVIEW.md`: the game start to finish
 - `docs/STORY.md`, `docs/LORE.md`: the story (v2 is current; LORE holds settled lore)
+- `docs/CHARACTERS.md`: what to account for in the character redesign (CS-006): the user draws, the LLM builds; the silhouette stays
 - `docs/RESEARCH.md`: every reference, with sources
 - `docs/QUESTIONS.md`: what's undecided
 - `docs/TO_TEST.md`: what the user still has to play

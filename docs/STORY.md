@@ -121,7 +121,7 @@ It works the same whether the partner is a player or the autopilot:
 ### Still open (story)
 - The tone of kills (soft and merciful, or bloodier).
 - Gun combat for Clyde: its own session.
-- The character redesign: its own session.
+- The character redesign: its own session (notes: docs/CHARACTERS.md).
 - The chapter list after the club: v1's list (below) is now a draft to redo with the less edgy tone.
 
 ---
