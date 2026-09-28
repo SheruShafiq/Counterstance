@@ -621,7 +621,7 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
     - it's scaled by Flashes (never below 40%);
     - screen-only: a co-op partner doesn't get it, like the other flashes.
   - **The coil that stays** (the clip's last shot):
-    - after the crash, the ribbon unrolls head first into three loops, about 12 m across, just over their heads, facing the camera;
+    - after the crash, the dragon wraps round the ones it hit: its tail a ring on the ground through them (the farthest target +1.2 m, kept to 2.5-6.5 m), the body climbing 1.6 turns, the head rearing 3.2-4 m over the crash and looking down. The head leads the climb. (Was: three loops facing the camera over the fight, which the user called "a big little spiraling red scarf on top of the quick kills".)
     - it hangs in the world for 0.8 s, then burns out over 0.5 s (1.6 s in all, with the rise; it was 4.35 s until the user: "the dragon lingers a bit too long");
     - the Counter still ends 0.95 s after the crash, so you play on under it;
     - it deals no damage.

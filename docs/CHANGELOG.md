@@ -2,6 +2,18 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-09-28 · The Flame Dance's coil wraps the ones it hit
+
+- **Asked** (on QUESTIONS 77 b): "The three rings are drawn in a shape and position that has nothing to do with the strike or the enemies. It's just a big little spiraling red scarf on top of the quick kills."
+- **Built:** the coil is now the dragon wrapped round the enemies the crash hit.
+  - Its tail is a ring on the ground through them. The radius is the farthest target from the crash, +1.2 m, kept between 2.5 and 6.5 m.
+  - The body climbs 1.6 turns round them, the ring tightening to 30%.
+  - The head rears 3.2-4 m over the crash and turns in to look down.
+  - The head leads the climb (0.35 s), holds 0.75 s, and fades 0.5 s: 1.6 s in all.
+  - The old looped-cycloid rings facing the camera are gone.
+- **Checked:** the new version in the dojo with no errors; the coil lives 1.6 s. Frames looked at: the ring on the ground round the crash and the body spiralling up to the head.
+- **Not checked:** played by hand; how it reads with a crowd of 20+.
+
 ## 2026-09-28 · The Flame Dance: the look and the sound split, the coil shortened
 
 - **Asked:** "I like the sound quite a bit, the dragon lingers a bit too long though, also in the wrong shape. And because of that, it feels worse than the original too...."

@@ -11486,19 +11486,24 @@ Object.assign(Game, {
     return out;
   },
   drawKagura(r, s, body) { if (!Settings.get('kaguraRibbon')) return this.drawDragon(r, s, body); FX.flameRibbon(this.kaguraRibbonPts(r, s, body), r.t, 1, 1.8); },
-  // The coil that stays (the clip's last shot, 24.5-28 s: the dragon wound into three loops, held still). It unrolls out of the
-  // crash head first, hangs in the world over the fight while you play on (no cutscene: the Counter has already ended), and burns out.
+  // The coil (the clip's last shot: the dragon wound round, held). Rebuilt 2026-09-28 after the user: the three rings were "drawn
+  // in a shape and position that has nothing to do with the strike or the enemies. It's just a big little spiraling red scarf on
+  // top of the quick kills". Now it's the dragon wrapped round the ones it just hit: its tail on the ground in a ring through
+  // them, the body climbing round them, the head rearing over the crash, looking down. The head leads the climb.
   tickCoil(dtReal) {
-    const c = this.coil; c.t += dtReal; const RISE = 0.3, HOLD = 0.8, OUT = 0.5; // 1.6 s (was 4.35: the user, 2026-09-28: "the dragon lingers a bit too long")
+    const c = this.coil; c.t += dtReal; const RISE = 0.35, HOLD = 0.75, OUT = 0.5; // 1.6 s (was 4.35: "the dragon lingers a bit too long")
     if (c.t > RISE + HOLD + OUT || !Settings.get('kaguraRibbon')) { this.coil = null; return; }
-    const unroll = Ease.outCubic(Math.min(1, c.t / RISE)), a = c.t < RISE + HOLD ? 1 : 1 - (c.t - RISE - HOLD) / OUT;
-    const k = c.k, A = 0.62 * k, B = 1.5 * k, span = A * 6 * Math.PI, [rx, rz] = c.right, fx = -rz, fz = rx, cy = c.y + 2.6 * k + B; // just over their heads, about 12 m across
-    const at = (px, py, pd) => [+(c.x + rx * px + fx * pd).toFixed(2), +(cy + py).toFixed(2), +(c.z + rz * px + fz * pd).toFixed(2)];
-    const pts = [at(-span / 2 - 0.8 * k, B + 1.5 * k, 0), at(-span / 2 - 0.45 * k, B + 0.75 * k, 0)]; // the head rears up at the left, over the loops
-    const n = 60, m = Math.max(2, Math.round(n * unroll));
-    for (let i = 0; i < m; i++) { const tau = (i / (n - 1)) * 6 * Math.PI; pts.push(at(A * tau - B * Math.sin(tau) - span / 2, B * Math.cos(tau), 0.5 * k * Math.sin(tau))); } // three loops (a looped cycloid)
-    FX.flameRibbon(pts, c.t, a, 1.15 * k);
-    FX.keyLight(c.x, cy, c.z, 1.4 * a, '#ff6a2a');
+    const climb = Ease.outCubic(Math.min(1, c.t / RISE)), a = c.t < RISE + HOLD ? 1 : 1 - (c.t - RISE - HOLD) / OUT;
+    const n = 64, TURNS = 1.6, R0 = c.ring, top = 3.2 + 0.6 * c.k;
+    const at = (u) => { // u: 0 the tail (on the ground, the widest ring), 1 the head (high over the crash)
+      const th = c.a0 + u * TURNS * TAU, rr = R0 * (1 - 0.7 * Math.pow(u, 1.4)), h = 0.35 + top * Math.pow(u, 1.6);
+      return [+(c.x + Math.sin(th) * rr).toFixed(2), +(c.y + h).toFixed(2), +(c.z + Math.cos(th) * rr).toFixed(2)];
+    };
+    const lead = Math.max(3, Math.round(n * climb)), pts = [];
+    for (let i = lead - 1; i >= 0; i--) pts.push(at(i / (n - 1))); // head first: the leading end, climbing
+    if (climb >= 1) { const h = at(1); pts.unshift([+(c.x + (h[0] - c.x) * 0.2).toFixed(2), +(h[1] + 0.9).toFixed(2), +(c.z + (h[2] - c.z) * 0.2).toFixed(2)]); } // at the top it turns in over the crash, looking down
+    FX.flameRibbon(pts, c.t, a, 1.0 * c.k);
+    FX.keyLight(c.x, c.y + 1.5, c.z, 1.4 * a, '#ff6a2a');
   },
   kaguraCut(r, live) { // pick the target (the stick, else the least-cut nearest), and go
     const P = Player, st = Input.stick();
@@ -11627,7 +11632,8 @@ Object.assign(Game, {
     if (Settings.get('kaguraSound')) Sound.dragonCrash2(Math.min(1.5, 0.7 + r.debt / 25)); else Sound.dragonCrash(Math.min(1.5, 0.7 + r.debt / 25));
     P.starCam = { fov: 0, lift: 0 };
     this.kaguraBurnWounds(r, null);
-    if (Settings.get('kaguraRibbon')) { const rt = Cam.right(_v3), L = Math.hypot(rt.x, rt.z) || 1; this.coil = { x, y, z, t: 0, k: clamp(R / 11, 0.8, 1.5), right: [rt.x / L, rt.z / L] }; if (Settings.get('kaguraSound')) Sound.dragonCoil(Math.min(1.3, 0.7 + r.debt / 30)); } // the coil that stays
+    if (Settings.get('kaguraRibbon')) { const rt = Cam.right(_v3), L = Math.hypot(rt.x, rt.z) || 1; let far = 0; for (const e of r.targets) if (e.alive || e.hp <= 0) far = Math.max(far, Math.hypot(e.x - x, e.z - z)); // the ring goes round the ones it hit
+      this.coil = { x, y, z, t: 0, k: clamp(R / 11, 0.8, 1.5), ring: clamp(far + 1.2, 2.5, 6.5), a0: Math.atan2(Cam.pos.x - x, Cam.pos.z - z) + Math.PI * 0.5, right: [rt.x / L, rt.z / L] }; if (Settings.get('kaguraSound')) Sound.dragonCoil(Math.min(1.3, 0.7 + r.debt / 30)); } // the coil that stays
   },
   // a point on the dragon's path, s metres along it
   spineAt(r, s) {
