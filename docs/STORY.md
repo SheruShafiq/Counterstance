@@ -1,4 +1,111 @@
-# Counterstance: story mode (design proposal, 2026-09-27)
+# Counterstance: story mode
+
+## v2: the user's answers and the direction now (2026-09-28)
+
+**Status:**
+- The current story mode is a **proof of concept to be scrapped**: Night One, the Burning Ward, Kagerō, and every current level and enemy.
+- The story is rebuilt from scratch with a **much less edgy tone** (v1 said "Yoko Taro dark": that's gone).
+- The heroes' **looks get redesigned** in a pass of their own.
+
+v1 (below) stays for reference. Where they disagree, v2 wins.
+
+### Decided (the user, 2026-09-28)
+
+1. **The opening must be playable.** It's a life, as a playable montage:
+   - they meet as kids;
+   - they grow up next to each other, but not quite together;
+   - they get closer, close enough to open a shop together;
+   - both carry it inside, neither has the guts to say it, and each feels like the only one who has feelings;
+   - it breaks when **she gets down on one knee and asks him**. He picks her up at once, kisses her, and pulls out a ring of his own;
+   - they marry;
+   - cut to them walking into the club.
+2. **Solo:**
+   - Vee and Clyde are always together. Playing alone, the other is on **autopilot**, with **no switching**.
+   - The FF7 Rebirth synergy system is being dropped: it relies on time, which doesn't fit co-op. The user is open to a co-op-friendly alternative (ideas below).
+   - **Gun combat** (Clyde) still needs designing.
+3. **Progression:**
+   - The player starts with **walk, sprint, basic attacks with a level-1 charge, and a tier-1 Counter**. Maybe an even smaller Counter comes first.
+   - Everything else (the dive, the charged jump, the wheel...) is unlocked, and **every unlock has to blow the player's mind**.
+   - The game is short: **4-5 hours at most**.
+4. **Dialogue:** very linear, **no trees**, but definitely dialogue. **The Hollow Knight approach.**
+5. **Chapter 1 is the club.** The user's scene:
+   - you more or less spawn in it and dance along with everyone;
+   - slowly the music starts getting weird, and you hear a scream or two in the distance;
+   - one of them jokes: "damn, we clearly aren't the happiest ones here", assuming someone is just partying hard;
+   - the screams increase and the dance floor's rumble keeps dropping;
+   - then all black, all lights out, and a crowd of glowing eyes in the dark (the colour that means the aliens have taken over), like wolves' eyes in a cartoon;
+   - straight into combat.
+   - The fight is **20-50 enemies**, but very chill, slow and non-aggressive: it teaches the combat's flow.
+   - Mid-fight, one ability is **upgraded or unlocked** to show how much crazier combat can get.
+6. **Night One is retired**, with everything else in the current story mode.
+7. **Kills (Q39-40):** finishers are "oke, not great". More blood and violence, "or maybe not, maybe the characters kill everyone very softly cuz they are essentially their known people". Open, and tied to the tone.
+
+### Recommendation: building the world inside the montage
+
+The montage builds *them*. The world comes in through what they do and where they are, never a narrator. This follows the research (RESEARCH.md: "Openings, and building a world without exposition": *Florence*, "What Happened Here?", *Hollow Knight*).
+
+| Beat | Where | How the world gets in (the player pulls it, nothing is told) |
+|---|---|---|
+| **Kids** | The colony's playground, new and bright, honeymoon posters everywhere | Tourists everywhere, adverts for "Love Town, the honeymoon on the heart of Pluto". Their parents work *for* the resorts. One line from a kid about the ship that brings the couples. |
+| **Growing up** | School roofs, the glacier's edge | The first closed resort. Fewer ships on the arrivals board. A broadcast on a radio about "the market cooling". |
+| **Closer** | Salvage runs in a dead hotel | They strip what the rich left behind. The world's decline *is* the playground: this vignette is the movement tutorial. |
+| **The shop** | Their repair shop, over several scenes | The shelves say what the economy is: things repaired because nobody can buy new. The same **three customers return, older each time**, with short Hollow Knight-style lines that change per visit (the priest who later marries them is one). The shop radio's broadcasts change year by year. The ticket-fund tin fills slowly. |
+| **The proposal** | The shop roof, the whole town below | The town is quieter than in the kids' scene. The player can see it without being told. |
+| **The wedding** | The old chapel | A handful of guests, the priest, the town's last good night. |
+| **The club** | The club | Everyone who's left, dancing. The last normal minutes. |
+
+The rules:
+- nothing is required reading;
+- every piece can be missed ("it has to be possible to miss some things to make finding them meaningful", Harvey Smith);
+- each vignette teaches **one** mechanic (the Titanfall 2 and *Florence* rule), and teaches it as part of their life.
+
+### Recommendation: progression in a 4-5 hour game
+
+**The problem:** a short game with a lot of verbs, where each unlock must feel huge.
+
+**Recommendation: one new verb every ~20 minutes, each with a set piece built around it.**
+
+1. **Unlocks come from the story, at a set pace.**
+   - About 12-14 unlocks across ~4.5 hours: one every 20-25 minutes, a little denser early.
+   - Each arrives in a **showcase room** built so the new verb is *the answer*. Titanfall 2's rule is one mechanic per level, used at its peak. Ours: introduce it at its peak, then keep it.
+2. **The first use is staged, and never a cutscene.** The unlock happens *during* play: the music does the bowstring (RESEARCH.md: Metal Gear Rising's vocal starting on Raiden's parry) and the room gives you the perfect target. It feels mind-blowing because the game set the stage and you pulled the trigger.
+3. **Depth after the unlock is optional** (v1's technique scrolls, earned by doing): a second level for the dedicated player. The first level is always enough.
+4. **No currency, no skill tree** (v1's reasoning holds): nothing to grind, so a short game never has to pad.
+
+**A proposed order (to react to).** The montage and the club are ~40 min; each later chapter is ~35-45 min.
+
+| When | Unlock | Its showcase |
+|---|---|---|
+| Montage | Walk, sprint, the basic string, the parry, the level-1 charge, a tier-1 Counter | Each taught as a piece of their life (see above) |
+| The club, mid-fight | **The Flame Dance** (tier 2) | The second blackout; the music drops its bowstring as you let go; a slow crowd to carve through |
+| Ch 2, early | Slide and dash | A collapsing rooftop chase |
+| Ch 2, late | **The grapple** | A gap too far to jump, then a flyer you can only reach by rope |
+| Ch 3, early | Charge level 2 (the launcher) and the follow-up | A heavy enemy that only goes down in the air |
+| Ch 3, late | **The wheel** | A courtyard seen from a tower: everyone below, one button |
+| Ch 4, early | The charged jump and big air | A spire climb |
+| Ch 4, late | **The dive** and the dive wave | The fall back down, into a crowd |
+| Ch 5 | Thunderclap and Flash (the map) | A fight across a wide plaza |
+| Ch 5, late | Charge level 3 (the beam) and the blink | A long hall |
+| Ch 6 | The Star | The duel's arena (dark, the Star's light) |
+| Ch 7 | The last Counter (the finale's) | The finale |
+
+### Ideas: co-op synergy without time (the FF7 replacement)
+
+It works the same whether the partner is a player or the autopilot:
+- **In Step (already built):** parry together and it pays more. It could grow into the main synergy.
+- **Handoffs:** your send-off, kick or launcher throws an enemy toward your partner, and their next hit on it is a guaranteed heavy.
+- **Merged Counters (built):** both release within a window and it's one bigger Counter.
+- **Covering fire:** Clyde's rounds break the guard of whoever Vee is fighting, so the melee player gets through (this ties into gun combat).
+
+### Still open (story)
+- The tone of kills (soft and merciful, or bloodier).
+- Gun combat for Clyde: its own session.
+- The character redesign: its own session.
+- The chapter list after the club: v1's list (below) is now a draft to redo with the less edgy tone.
+
+---
+
+## v1: design proposal (2026-09-27, partly superseded)
 
 The user, 2026-09-27: "begin working on our actual story mode, how we are gonna do that, do we start with a long cutscene building the world up, do we start with a little playable montage of our main characters growing together, how do we handle dialogue, skill trees, unlocking mechanics etc."
 

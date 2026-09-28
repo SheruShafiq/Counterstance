@@ -2,6 +2,172 @@
 
 Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
 
+## Music that waits for the player: the Odyssey's bow (2026-09-28)
+
+**Asked:** "whenever Odysseus strung his bow ... a soft background music would start playing, with no strings playing in it, a constant build up ... and then the heavy string would finally play perfectly synced with the bow ... I want more so than ever, music that perfectly syncs with the gameplay."
+
+**What the film did** (Christopher Nolan's *The Odyssey*, 2026; score by Ludwig Göransson, his third film with Nolan):
+- **No orchestra, by instruction.** Nolan asked Göransson not to use one. The score is built from 35 bronze gongs (a Bronze Age metal), synths layered with them, found percussion (railings, scrap metal, air-conditioning units), a lyre and an aulos.
+- **The bow is a musical instrument.** Nolan suggested the lyre's sound to represent the pluck of Odysseus's bow; the lyre is played on the soundtrack by musicologist Rosa Fragorapti. One review puts it as treating the bowstring's snap "not merely as a sound effect, but as a central musical leitmotif". Audiences picked the cue out on their own: social media praised the sound that "triggers every time Odysseus plucked the bow".
+- **The build is a Shepard tone.** Nolan: "a rhythmic pattern appears to accelerate continuously, creating an escalating sense of anxiety and tension". He developed the technique with Hans Zimmer on *Dunkirk*. The Shepard illusion stacks the same material in several octaves, fading the top out as a new bottom fades in, so it rises forever and never arrives.
+
+**Why it works** (my analysis, not a quote):
+1. **The absence.** The bed withholds a whole family of sound (anything plucked or string-like), so the ear keeps the slot open without knowing it.
+2. **A build with no scheduled end.** A normal crescendo tells you when it will peak (the bar count). A Shepard build doesn't, so the anxiety has nowhere to go.
+3. **The missing sound arrives exactly on the action.** The withheld timbre lands on the frame the bowstring moves. When a sound and an image land together, the brain fuses them into one event (film sound theory calls this *synchresis*, Michel Chion's term). The release is the string itself.
+4. **Rarity.** It only happens when the bow comes out, so the first note of the build already means "something is about to happen".
+
+**The game problem, and the answer.** A film can sync because the editor knows the frame. A game doesn't know when the player will let go. Music normally solves that by *quantising*: the game waits for the next beat or bar. That delays the player's action or its payoff, and **the user rejects that** (Q43: the player must never feel they lost agency). The Shepard build solves it, because it has no bar lines to wait for:
+- the build runs, endlessly, while the player charges;
+- the resolution fires on the exact frame of the player's release (no quantising);
+- the music's grid then **restarts from that frame**, so everything after is in time with the player's hit, not the other way round.
+
+**Game precedents:**
+- *Metal Gear Rising: Revengeance* (PlatinumGames; composer Jamie Christopherson). PlatinumGames mixed his stems in Wwise and made sure "the lyrics would kick in at the height of the boss battles". The vocal of "Rules of Nature" is scripted to begin at the moment Raiden parries Metal Gear Ray. In the Jetstream Sam fight the vocal thins as the fight intensifies, to represent his thoughts "being overtaken by concentration". It's the closest game version of the bow: the song's biggest entry lands on the player's own action.
+- **Vertical layering** (*Dead Space 2*): four stereo layers, one per level of fear, mixed live from game variables such as the distance to enemies.
+- **Horizontal resequencing** (*Final Fantasy XV* bosses; Winifred Phillips, GDC 2021): sections are re-ordered on the fly, intensity rising as a boss nears its end.
+- **Stingers:** short phrases played over the music for instant reactions, without breaking its flow.
+- **Quantised input** (*Tetris Effect*): the player's inputs trigger samples on the beat. It's the opposite of what we want for Counters, but fine for small decoration.
+- *Doom* (2016, Mick Gordon): the score is modular layers and loops combined on the fly; calm while exploring, a new phase as soon as you engage.
+- From the GPT paper (kept): **don't beat-sync routine combat**, or it becomes a music video. Keep sync for phase changes, finishers, parry climaxes, boss entrances and Counters. **Silence is a weapon**: the music drops out before the biggest blow and returns after it.
+
+**For Counterstance ("the bowstring"), proposed:**
+- **The combat score** is procedural (js/music.js already has a synth orchestra and sequencer): a gong and drone bed, a taiko pulse, a low ostinato, and one **withheld voice**. The withheld voice is a struck or plucked low string (a koto or shamisen-like pluck, doubled by a bass string and a gong). Layers enter and leave with the fight's heat, on the score's own grid.
+- **The Counter gather is the drawn bow.**
+  - The withheld voice never plays in the bed.
+  - While you hold E, a Shepard pulse and riser climb, accelerating with each tier. Each tier adds a layer, never a resolution.
+  - The instant you let go, the string lands (pluck, bass string, gong, sub) on that exact frame, and the score restarts its bar from it.
+- **The same idea smaller:** the finisher's held draw, the wheel's charge, the charged draw-cut (iai) at level 3, and a boss's last phase.
+- **Never:** quantising a player action, cutting the player's control to play a cue, or syncing ordinary hits.
+
+Sources: [Wikipedia, The Odyssey (soundtrack)](https://en.wikipedia.org/wiki/The_Odyssey_(soundtrack)) · [Classic FM](https://www.classicfm.com/discover-music/periods-genres/film-tv/ludwig-goransson-score-odyssey/) · [Variety](https://variety.com/2026/artisans/news/the-odyssey-ludwig-goransson-film-score-1236813153/) · [Charlie Parkin, "Texture Over Tradition"](https://www.charlieparkin.co.uk/post/g%C3%B6ransson-s-odyssey-texture-over-tradition) · [NME, Metal Gear Rising's composer](https://www.nme.com/features/gaming-features/metal-gear-rising-composer-talks-meme-resurgence-and-lyrical-boss-fights-3248193) · [Wikipedia, Music of MGR](https://en.wikipedia.org/wiki/Music_of_Metal_Gear_Rising:_Revengeance) · [Game Developer, horizontal resequencing (Phillips, GDC 2021)](https://www.gamedeveloper.com/audio/horizontal-resequencing-and-dynamic-transitions-for-game-music-composers-from-spyder-to-sackboy-gdc-2021-) · [Wikipedia, Adaptive music](https://en.wikipedia.org/wiki/Adaptive_music) · [iZotope, the Shepard tone](https://www.izotope.com/en/learn/shepard-tone) · [Ensigame, Doom's adaptive score](https://ensigame.com/articles/gaming/secrets-of-dooms-music-mick-gordons-adaptive-soundtrack-and-its-impact-on-gameplay-2)
+
+## Finishers that don't take the controller away (2026-09-28)
+
+**Asked (Q41):** "varying finishers for all normal characters, and like Sifu, special finishers for significant characters, and somehow not take player agency away ... it must feel like the player's actions were the finisher, like a basic hit that automatically does a special something, or a counter that has a special variant when done to a certain boss if it kills him."
+
+- **Sifu (Sloclap):** about 56 takedowns. They are short canned finishers that change with context: they use nearby items, furniture and architecture, so they rarely repeat. The motion capture was reworked by hand, about 80%, to match the hand-animated game.
+- ***Doom Eternal*'s glory kills:** each demon has several, chosen by the **angle you approach from** and **where you aim** (a Hell Razer's right leg gives a leg sweep). "Death From Above" needs you to be in the air, above them.
+- ***Doom: The Dark Ages* dropped fixed glory kills for exactly the user's reason.**
+  - Long canned kills let the other stunned enemies recover mid-animation.
+  - So id made "asynchronous" executions: quick melee finishers chosen by the enemy's type and size, the weapon, and the player's position. Several staggered enemies can be finished in quick succession.
+  - Director Hugo Martin on the goal: "Leonidas at the Hot Gates — you really feel like him because you're flowing through enemies and are unstoppable."
+- ***Metal Gear Rising*'s Zandatsu** (general knowledge, no source fetched): in Blade Mode the player aims the cut themselves. The kill is literally the player's input.
+
+**For Counterstance, proposed:**
+1. **The killing blow is the finisher.** Whatever move kills gets a kill version of itself, chosen by context: the move, the angle, your height, the enemy type, a wall or ledge nearby. A cut that kills from above is an overhead that splits; a sprint lunge that kills runs through them; the wheel's last hit on a killing grind throws the halves apart.
+2. **Asynchronous and short** (Dark Ages): under ~0.4 s, never a camera cut, never a lockout. The world keeps running, and you can cancel into the next enemy.
+3. **Significant characters get their own verb-specific ending.** A named enemy or boss has a special death for each thing that can kill it: parried to death (its signature counter-kill), a Counter, the wheel, a finisher. The player chose the verb, so the player "did" the finisher.
+4. **Tone** (Q39): "maybe the characters kill everyone very softly cuz they are essentially their known people". The kill versions can be merciful: a clean cut and a catch, the body lowered rather than thrown. This depends on the story's tone pass.
+
+Sources: [Game Rant, Sifu interview](https://gamerant.com/sifu-interview-sloclap-cultural-sensitivity-inspiration-brawler/) · [Point'n Think, Kevin Roger (Sifu's animation director)](https://www.pointnthink.fr/en/interview-kevin-roger-sifu/) · [DoomWiki, glory kill](https://doomwiki.org/wiki/Glory_kill) · [Fextralife, The Dark Ages has fewer glory kills](https://fextralife.com/doom-the-dark-ages-has-fewer-glory-kills/) · [Game Rant, The Dark Ages' parries and glory strikes](https://gamerant.com/doom-dark-ages-glory-kill-strike-parry-shield-combat-gameplay-good/) · [VideoGamer, glory strikes and executions](https://www.videogamer.com/guides/doom-the-dark-ages-glory-strikes-executions-explained-glory-kills/)
+
+## Air combat (2026-09-28)
+
+**Asked:** "normal air combat is still not researched and thought out, I really don't like the tumbling down basic left and right crisscross slashes." Earlier: "the character slowly hovering downwards doesn't feel very great", "player just keeps floating", and (2026-09-26) "I don't like how abruptly the air combos end by themselves into a slam". The wheel is "our answer to all air combat".
+
+- ***Devil May Cry 5* (Dante):**
+  - **Aerial Rave** is a fixed **four-hit** air combo that ends in a knockback; jump-cancelling extends it.
+  - **Helm Breaker** is the slam from the air: in DMC5 it hits several times on the way down (the first hit only stuns), and it lands instantly with near-instant recovery.
+  - **Enemy Step:** jump next to an enemy in the air and you kick off them. It cancels your current action and your falling speed, which is how a player stays up for a long time. Moves that keep the enemy close (Aerial Rave) widen the window to step.
+- ***Bayonetta*** (the Aztez combat analysis): the air game "feels just as good as the ground game". What makes it remarkable is a way to cancel an air attack into jumping off an enemy's head: "a way to stay in the air forever once you've nailed the execution". It's accessible, with a hidden depth for skilled players.
+- ***Kingdom Hearts II*:**
+  - **Aerial Sweep** is a spinning jump at enemies directly above you from the ground (up to three hits).
+  - **Aerial Spiral** is an air-dash to flying targets with spinning swipes. It's the same idea as our wheel.
+  - **Aerial Finish** is a distinct air combo finisher.
+- ***Attack on Titan 2* (Koei Tecmo), the ODM game:** lock on, pick the limb or the nape, anchor, boost, and press strike before you collide. **Damage depends on speed and distance.** An attack is a pass, not a hover.
+- ***NieR: Automata* (Takahisa Taura, PlatinumGames):** "If pressing a button doesn't cause an immediate action, then the player will become frustrated." Basic attacks register within about ten frames (0.16 s). A "track enemy" flag turns the body toward the enemy in the early frames, but for a limited time so it doesn't look robotic.
+- ***Marvel's Spider-Man* (Insomniac):** launch them, keep them up as long as you can (like DMC), then hold to send them plummeting. The slam knocks nearby enemies down too.
+
+**What that says about ours:**
+- The old string was two mirrored cuts alternating forever (air, air2), each giving a 3.6 m/s hop. That produces the "tumbling" left-right bob. Every reference instead has **distinct cuts with an ending** (Aerial Rave's 4 with a knockback, KH's finisher).
+- In every reference, **staying up is earned by connecting or by stepping off enemies**, never by pressing attack at nothing. Whiffing falls.
+- **Gap-closing is its own move** (Aerial Spiral; Helm Breaker going down; AoT's pass). That's the wheel.
+- The ending shouldn't be a forced slam (the user's earlier note), but a knockback that the player can choose to chase.
+
+**Built from this (air combat pass 3), in GDD 3.4:**
+1. **A four-cut air string, each with its own shape:** a rising cut, a flat full-body turn, an overhead split, and a send-off thrust (they fly ~7 m, you flip back). Then it starts over. The body stays upright with the legs tucked: no tumbling.
+2. **You hang by connecting:** a cut that lands holds you nearly still (gravity ×0.12, fading with the air budget); a miss falls at full gravity. No more hop per cut.
+3. **The send-off earns another wheel,** so the natural rhythm is: wheel in → four cuts → send-off → wheel after them → kick → drop.
+4. **Enemy Step:** jump beside an enemy in the air (within ~3 m) to kick off them: +9.5 m/s up, your double jump back, three cuts of the air budget back, the wheel back, and they're stunned for a beat. It's the skill route to staying up.
+5. **The wheel** is the gap-closer: up at flyers from the ground, and at anything from the air (see GDD).
+
+Sources: [DMC Wiki, Aerial Rave](https://devilmaycry.fandom.com/wiki/Aerial_Rave) · [Game Rant, DMC5 Dante combos](https://gamerant.com/devil-may-cry-5-best-dante-combos/) · [DMC Wiki, Jump Cancel / Enemy Step](https://devilmaycry.fandom.com/wiki/Jump_Cancel) · [Aztez, Combat Analysis: Bayonetta](https://aztez.com/blog/2012/02/08/combat-analysis-bayonetta/) · [KH Wiki, Aerial Sweep](https://www.khwiki.com/Aerial_Sweep) · [KH Wiki, Aerial Finish](https://www.khwiki.com/Aerial_Finish) · [KH Wiki, Air Spiral](https://www.khwiki.com/Air_Spiral) · [player.one, AoT combat guide](https://www.player.one/attack-titan-combat-guide-how-subjugate-titans-ease-553150) · [Koei Tecmo, AoT 2 system](https://www.koeitecmoamerica.com/attackontitan2/system.html) · [Game Developer, how Platinum tuned NieR: Automata](https://www.gamedeveloper.com/design/how-platinum-designed-and-tuned-i-nier-automata-i-to-feel-good) · [SUPERJUMP, Thinking like Spider-Man](https://medium.com/super-jump/thinking-like-spider-man-ac13fe7c2cc7)
+
+## Openings, and building a world without exposition (2026-09-28)
+
+**Asked:** "I need you to do research on what players enjoy more. I personally am the playable kinda guy." And: the montage "builds our characters, not the world, and I don't know how to build the world here ... NPC dialogue? Stray pieces of text? Dedicated cutscenes? ... it never feels like exposition."
+
+**Playable vs cutscene, honestly:**
+- I found **no public data** comparing retention for games that open playable versus with a cutscene.
+- What exists points one way:
+  - Tutorial completion is a leading indicator of retention. One analytics example: 25% day-30 retention for players who finished the tutorial, against 8% for those who skipped it.
+  - First-session guidance says to get to core play in about 60 seconds and a "this is fun" moment in about 90.
+  - A mobile study found that watching more story didn't by itself predict retention.
+- The user's instinct (playable) matches all of it.
+
+**Precedents for the user's opening (a life together as playable vignettes):**
+- ***Florence*** (Ken Wong, Mountains; 2018 Apple Design Award) is almost exactly it.
+  - A relationship from meeting to its end, told as short playable vignettes, each with its own tiny mechanic: scrubbing to brush teeth, dragging a rice cooker into a box to make room when he moves in, conversation as jigsaw pieces that get easier as they grow closer.
+  - Wong's goal: "explore emotions not achieve goals".
+- The montage-of-a-life form is also Pixar's *Up* ("Married Life"), which the user's arc resembles; the playable version is Florence.
+
+**Building a world without exposition:**
+- **"What Happened Here?"** (Harvey Smith and Matthias Worch, GDC 2010) is the standard talk.
+  - The player **pulls** information and interprets it ("what happened here?"), instead of being told.
+  - The tools: props, scripted events, texturing, lighting, composition, and **game systems reacting** to the world.
+  - Smith: "It has to be possible to miss some things to make finding them meaningful."
+- ***Hollow Knight*** (the user's dialogue model) layers it: short NPC dialogue that changes each time you meet them, item descriptions, lore tablets in the world. Nothing is required reading.
+- ***Titanfall 2*:** one new mechanic per level, used at its peak, then retired. It's the pacing model for a short game.
+
+**For Counterstance, proposed (in STORY.md):**
+- the world comes through **their work**: what people bring to their repair shop, what's on the shelves, what they can't afford;
+- through **the same NPCs aging across the montage** (Hollow Knight-style short lines that change each visit);
+- through **the shop radio** (broadcasts that change year by year), posters, prices and the ticket fund;
+- through **places**: each vignette in a different corner of Love Town, visibly declining over the years.
+- Never a narrator, never a codex you must read.
+
+Sources: [Game Developer, how vignettes inspired Florence](https://www.gamedeveloper.com/design/how-simple-mechanics-and-vignettes-inspired-i-florence-i-) · [Wikipedia, Florence](https://en.wikipedia.org/wiki/Florence_(video_game)) · [GamesBeat on Florence](https://gamesbeat.com/florence-uses-clever-interactions-to-create-a-relatable-mobile-game-about-romance/) · [GDC Vault, What Happened Here?](https://gdcvault.com/play/1012647/What-Happened-Here-Environmental) · [Nieman Storyboard, Harvey Smith](https://niemanstoryboard.org/2011/01/14/harvey-smith-on-environmental-storytelling-and-embedding-narrative/) · [Wikipedia, Hollow Knight](https://en.wikipedia.org/wiki/Hollow_Knight) · [Medium, Effect and Cause](https://medium.com/@CaseyEvans_/effect-cause-titanfall-2-masterclass-in-videogame-level-design-9ba31a0bf8a8) · [Game Developer, analysis of Effect and Cause](https://www.gamedeveloper.com/design/a-close-analysis-of-i-titanfall-2-s-i-level-effect-and-cause) · [Countly, retention metrics](https://countly.com/blog/player-retention-analytics-the-metrics-that-predict-long-term-game-success) · [ScienceDirect, storytelling in mobile games](https://www.sciencedirect.com/science/article/pii/S1875952125000746)
+
+## The GPT research paper (the user's, 2026-09-28)
+
+A ChatGPT study the user shared on animation, VFX and SFX feel ("Downloads/GPT Research.txt"). What I kept, what we already have, and what I dropped:
+
+- **Kept, new:**
+  - **Masayuki Kunihiro and Yuichi Terao** as references alongside Imai. Verified: for *Infinity Castle*, director Haruo Sotozaki says key frames went to the 3D team, who matched the 3D environments to the 2D animation before it came back for polish. Kunihiro animated Giyu's fight after his Mark appears.
+    - The paper's "roughly 100 metres between drawings" and "80% of the fight" claims were **not** verified.
+    - The lesson holds: the world conforms to the action, not the other way round.
+  - **Terao's compositing view:** the biggest effects should change the world's **lighting**, not sit on top as sprites. Our lights-out parry already does this; the Counters should too.
+  - **An explicit impact hierarchy:** light, medium, heavy, critical, narrative. Each tier gets set values for hit-stop, camera, deformation, audio priority and music ducking. We have most of it spread across the code; it should become one table.
+  - **Delayed consequence:** a hit, then the target moves, then debris, then dust, then a distant object falls. Stylised animation loves cascades; real physics likes everything at once.
+  - **Camera settle:** impulse → overshoot → damp → rest, never continuous noise. Sometimes no shake at all for something catastrophic.
+  - ***Monster Hunter Wilds*:** Capcom cut hit-stop from *World*, players said it felt light, and Capcom put it back with extra impact SFX. Evidence that animation alone doesn't make weight.
+  - **Music:** duck it on major strikes, and don't beat-sync routine hits (used above).
+- **Already built:**
+  - anticipation vs action contrast;
+  - holds;
+  - smears;
+  - impact frames used as punctuation;
+  - one-to-two-frame squash (the Imai pass);
+  - layered hit audio;
+  - silence before the biggest blows.
+- **Dropped:** "stepped timing inside a 60/120 fps renderer" (animating on twos). The user answered Q42: "frame rate remains standard game. We aren't trying to make an anime here." It's now an optional setting, off.
+
+Sources: [Deadline, Sotozaki interview](https://deadline.com/2025/12/demon-slayer-infinity-castle-director-interview-1236648170/) · [Gizmodo, how ufotable broke anime physics](https://gizmodo.com/demon-slayer-infinity-castle-anime-ufotable-trilogy-akaza-tanjiro-2000703501) · [Variety, Sotozaki](https://variety.com/2026/artisans/news/demon-slayer-infinity-castle-director-haruo-sotozaki-1236625206/)
+
+## Upscaling on phones: MetalFX and the web (2026-09-28)
+
+**Asked (Q49):** "if somehow we can leverage iPhone's metal upscaler that'd be awesome".
+- **MetalFX isn't reachable from a web page.** Safari 26 (iOS 26, macOS Tahoe) ships WebGPU on by default, mapping closely onto Metal, but nothing I found exposes MetalFX upscaling to WebGPU or WebGL.
+- **What works in a browser: AMD FSR 1** (EASU, an edge-adaptive Lanczos upscale, then RCAS sharpening). It's MIT-licensed, spatial-only and cheap (12 + 5 samples). It has WebGL ports (Shadertoy, Godot), and three.js ships an FSR1 node for its WebGPU renderer (TSL). pmndrs/upscaler ports FSR 2/3's temporal path to WebGPU.
+- **Plan:**
+  - render the 3D scene at a lower internal resolution on phones;
+  - upscale with EASU and sharpen with RCAS in the post chain;
+  - offer it as the "Upscaler" setting (off, FSR 1 plus a sharpness slider).
+- A native iOS wrapper could use MetalFX later, if the game ships natively.
+
+Sources: [DEV, WWDC 2025 WebGPU on Apple platforms](https://dev.to/arshtechpro/wwdc-2025-webgpu-on-apple-platforms-16pa) · [gpuweb implementation status](https://github.com/gpuweb/gpuweb/wiki/Implementation-Status) · [Apple, MetalFX](https://developer.apple.com/documentation/metalfx) · [pmndrs/upscaler](https://github.com/pmndrs/upscaler) · [AMD FSR 1 demystified](https://jntesteves.github.io/shadesofnoice/graphics/shaders/upscaling/2021/09/11/amd-fsr-demystified.html)
+
 ## Arifumi Imai's action in Attack on Titan: an in-depth study (2026-09-27)
 
 The user, 2026-09-27: hold "animated cuts done by Arifumi Imai in Attack on Titan" up as "our standard to visual, audio feel": "there's something so awe inducing, the sounds, the timing, the way the whole scene and background flows." Then: "I'm not satisfied with your research ... Please do an in depth research." This replaces the first, thin note.

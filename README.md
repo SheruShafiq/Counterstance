@@ -10,7 +10,7 @@ python -m http.server 8000
 
 Then open http://localhost:8000. **Playground** on the title screen is the movement test range: nine stations, one per move. Or run `node tools/build.mjs` to get the single-file `dist/counterstance3d.html`.
 
-Design: [docs/GDD.md](docs/GDD.md) (source of truth) and [docs/OVERVIEW.md](docs/OVERVIEW.md) (the whole game start to finish, plus open questions). Every pass: [docs/CHANGELOG.md](docs/CHANGELOG.md). [docs/VISION.md](docs/VISION.md) is historical.
+**Where everything stands, and how to resume in a new session: [BOARD.md](BOARD.md).** Design: [docs/GDD.md](docs/GDD.md) (source of truth) and [docs/OVERVIEW.md](docs/OVERVIEW.md) (the whole game start to finish, plus open questions). Every pass: [docs/CHANGELOG.md](docs/CHANGELOG.md). [docs/VISION.md](docs/VISION.md) is historical.
 
 ## Controls
 
@@ -31,7 +31,7 @@ Design: [docs/GDD.md](docs/GDD.md) (source of truth) and [docs/OVERVIEW.md](docs
 | Abilities (hold): heal anyone from afar (past full: gold overflow), revive a downed partner from 40 m, shield (flash to your partner), lance, launch, surge. The wheel picks the ability, a sideways mouse move the target | Q (hold) | LB (d-pad picks) |
 | Use the ability (hold to pour more Weight in) | F · or click | X |
 | The dojo (station 0): call a swordsman · brute · gunner · caster · dancer · duelist · clear | T · Y · U · I · O · P · H | |
-| Attack: a five-cut string (the fifth slams); hold from the start to charge (1 pass-through, 2 launcher, 3 beam, then press to blink behind them); hold mid-string for a quick launcher; after any launch press to follow them up, and in the air C drags them down; in the air two cuts then a plummet; right after a dash a dash-slash; out of a sprint a lunge | Left click | X |
+| Attack: a five-cut string (the fifth slams); hold from the start to charge (1 pass-through, 2 launcher, 3 beam, then press to blink behind them); hold mid-string for a quick launcher; after any launch press to follow them up, and in the air C drags them down; in the air four cuts (rise, turn, split, send-off) and C plummets; the wheel: attack at a flyer from the ground, or at anyone from the air (hold in the air to charge it, Weight past level 1); jump beside an enemy in the air to step off them; right after a dash a dash-slash; out of a sprint a lunge | Left click | X |
 | Counter: Weight picks it (6 Release · 12 Flame Dance · 16 Thunderclap and Flash, +1 strike per spare Weight; charged to level 10, rapid-click to strike everyone ten times, then stick to aim and click to drop · 22 the Star); hold to charge it bigger, let go to unleash. The Star: the mouse or A/D turn its aim while you hold. The Flame Dance: after letting go, each attack press is one cut (the stick picks the enemy) | E | Y |
 | **Parry** (hold to guard) | **Right click / K** | **RB / B** |
 | Collect debt (hold, then release) | E / L / Q / middle click | Y |

@@ -2,6 +2,42 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-09-28 · The wheel is the air game, air combat pass 3, research, story v2, and the board
+
+- **Asked:**
+  - The wheel is "extremely fun ... our answer to all air combat": from the ground at a soft-locked caster, wheel up and end with a kick that pushes it a set distance, then drop back down; in the air, wheel to the focused target or down to the ground; charged like everything else (a free base charge for more hits on landing, then Weight for more hits and speed).
+  - "Normal air combat is still not researched ... I really don't like the tumbling down basic left and right crisscross slashes."
+  - Answers to QUESTIONS 39-56, the Odyssey bowstring as the dream for the score, a GPT research paper to use, and a single-file board ("a makeshift Jira board") so any session can pick the work up.
+- **The wheel, rebuilt** (GDD 3.4):
+  - From the ground at a flyer: up, a storm of cuts, a kick that sends it ~8 m, and you drop.
+  - In the air: at anyone focused (above, level or below), or held with no target, down into the ground.
+  - Charged in the air: level 1 free, levels 2-4 cost 5 Weight each, with more hits (12 + 6 a level), faster, faster flight, a wider landing. It stops at what you can pay.
+  - Landing cuts everyone around. Hyperarmor while it spins. A new kick pose.
+- **Air combat pass 3** (research: RESEARCH.md "Air combat"):
+  - Four cuts with their own shapes: rise, turn, split, send-off. The body is upright, with no tumbling.
+  - You hang by connecting (a miss falls) instead of hopping.
+  - The send-off throws them ~7 m and earns another wheel.
+  - **Enemy Step:** jump beside an enemy in the air to kick off them.
+- **Animate on twos is a setting, off** (Q42: "frame rate remains standard game").
+- **Research** (RESEARCH.md):
+  - the Odyssey's bow (Göransson's lyre-as-bowstring and Nolan's Shepard tones) and how a game can do it without quantising the player (the resolution fires on the release frame, and the score's grid restarts from it); Metal Gear Rising's vocal starting on Raiden's parry;
+  - finishers that don't take the controller away (Sifu, Doom Eternal, Doom: The Dark Ages' asynchronous executions);
+  - air combat;
+  - openings and world-building (Florence, "What Happened Here?", Hollow Knight, Titanfall 2);
+  - the GPT paper (kept, built, dropped);
+  - MetalFX vs FSR 1 on the web.
+- **Story v2** (STORY.md): the user's answers; the current story mode is a proof of concept to scrap; a less edgy tone; world-building inside the montage; a progression plan for 4-5 hours; co-op synergy without time.
+- **QUESTIONS 57-63:** 46 and 50 asked again in plain words, the OLED direction vs the teal grade, violence, gun combat, the redesign, the unlock order.
+- **BOARD.md (new):** the whole project's state in one file (done, in progress, to do, blocked on the user, to test), plus how to resume in a new session.
+- **Checked (harness):**
+  - A caster from the ground: 12 hits (95 damage) and kicked ~8 m, with the player back on the ground at 1.3 s.
+  - The air string ran rise → turn → split → send-off, holding ~2.4 → 1.7 m over four connected cuts. The send-off threw the swordsman to 5.5 m and the next press wheeled after it.
+  - A held wheel with 16 Weight reached level 3 (-10 Weight), landed 30 hits and cut 3 of 4 swordsmen around the landing.
+  - Enemy Step: +1.5 m, double jump and the wheel back.
+  - Animate on twos off: enemy stepHz 0.
+  - No errors.
+  - **Not checked by eye:** the new air poses.
+
 ## 2026-09-28 · No grain, sharper phones
 
 - **The film grain is off** (the user: "not a fan of this weird white noise"). It's now a Film grain slider under Graphics, off by default.

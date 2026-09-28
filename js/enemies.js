@@ -694,7 +694,7 @@ class Enemy {
   // ── animation & rendering ─────────────────────────────────────────────────
   animate(dt) {
     const at = this.atk;
-    this.anim.stepHz = at && at.def && at.def.hits && at.t < at.def.hits[0].t - 0.05 && Settings.get('motionFx') > 0 ? 15 : 0; // the wind-up on twos, the blow on ones
+    this.anim.stepHz = at && at.def && at.def.hits && at.t < at.def.hits[0].t - 0.05 && Settings.get('onTwos') ? 15 : 0; // the wind-up on twos, the blow on ones (a setting, off: the user, Q42, "frame rate remains standard game")
     if (!this.remote) this.anim.update(dt, this); // a puppet's pose comes from the host
     if (!this.remote && at && at.pierce && at.def && at.t < at.def.hits[0].t) { // the parry-only wind-up: lower, further back, more
       const k = Math.sin(clamp01(at.t / at.def.hits[0].t) * Math.PI * 0.5), p = this.anim.pose;

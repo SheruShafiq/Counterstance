@@ -369,26 +369,49 @@ After an attack lands, pressing the right input at exactly the right moment chai
 ### 3.3 A heavy-attack button? · SETTLED: no
 The charged attack *is* the heavy attack (pillar 10), and every face button and bumper is already taken. Revisit only if a spare input turns up.
 
-### 3.4 Air combat · SETTLED
-- **As built** (2026-09-26; the user: "we also need better air combat, that stupid floating mage is horror to fight", and "I don't like how abruptly the air combos end by themselves into a slam"):
-  - **The air string never ends by itself:** air and air2 alternate for as long as you cut. The plummet (the slam) is C.
-  - **But the air has a budget** (2026-09-26, the user: "player just keeps floating in the air when mashing and never comes back down"):
-    - The first four air cuts lift you and hold you up. From the fifth to the eighth the lift and the hang fade out, and gravity comes back.
-    - After that you fall while you cut, and the juggle comes down with you. The ground resets it.
-    - Mashing at a caster now keeps you up about 3–4 s a trip, peaking about 6 m.
-  - **The air lunge:** attack at an enemy above you (a flyer, or one you launched) and you blink to it with the first air cut. It reaches 8 m, or 14 m for a flyer, which keeps its distance. **Two per trip through the air**, so you can't climb on them.
-  - **A caster stays up** (2026-09-26, the user: "just let me kill the bastard as he's floating, and if he floats away then chase him down"):
-    - A cut from the air hits it where it floats, knocking it back a little. You chase it with the next lunge.
-    - It floats above where you *stand*, not where you jump to, so cutting at it can't carry you both up.
-    - The grapple's yank and Launch still bring a flyer down (DOWNED, about 3 s).
-  - **No hover** (2026-09-28, the user: "the character slowly hovering downwards doesn't feel very great"): air cuts run on full gravity, and each cut is a small hop (3.6 m/s, fading with the budget). A string bobs instead of drifting down.
-  - **The wheel** (2026-09-28, Levi's spin, and explicitly not a copy of any scene):
-    - From 2.5 m or more above an enemy (up to 24 m away, in front of you or locked), attack in the air.
-    - You hurl yourself in at 38 m/s, spinning like a bladed wheel. Anything you pass is cut once.
-    - On contact, 12 fast cuts and a throw (about 100 damage), then you spring off.
-    - Once per trip through the air.
-- Launch, follow up, keep it going. Once the basic air string ends, **abilities** extend it, so you stay up until the ability gauge runs dry.
+### 3.4 Air combat · SETTLED (pass 3, 2026-09-28)
+**Pass 3 as built** (the user, 2026-09-28: the wheel is "extremely fun ... our answer to all air combat"; "I really don't like the tumbling down basic left and right crisscross slashes"). Research: RESEARCH.md "Air combat" (DMC, Bayonetta, KH2, AoT 2, NieR, Spider-Man).
+
+- **The wheel is the gap-closer** (Levi's spin; explicitly not a copy of any scene):
+  - **From the ground:** attack with a **flyer** as your target (up to 16 m, at least 1.3 m up) and you wheel up to it.
+  - **In the air:** attack at whoever you're focused on:
+    - someone up there with you, 3-22 m away (closer than 3 m is the air string's);
+    - or someone at least 2.5 m below you, up to 24 m away.
+    - With no target, **hold attack** (0.25 s) and the wheel goes down into the ground in front of you.
+  - **The flight:** 38 m/s, spinning, with afterimages. Anything on the way is cut once.
+  - **On contact, a storm of cuts:** 12 hits 0.04 s apart, then a last one.
+    - **Up there, the last blow is a kick:** it sends them ~8 m off, and you drop straight back down (-14 m/s).
+    - **On the ground, it lands:** every hit also cuts everyone within 2.6 m (+0.8 m a level), and the last hit launches them. Then you spring up and away.
+  - **Charged:** a hold in the air winds it. The body curls and turns over faster with each level, in a slow hang (-2.5 m/s, then gravity after 1.6 s).
+    - Level 1 at 0.3 s is free.
+    - Past it, each level costs **5 Weight** (level 2 at 0.65 s, 3 at 1.0 s, 4 at 1.35 s). Each level is 6 more hits, faster (0.035 → 0.02 s apart), 8 m/s more speed, and a wider landing.
+    - It stops at what you can pay ("NO MORE WEIGHT · LEVEL n") and lets itself go a second later. A tap throws a level-0 wheel at once.
+  - **Hyperarmor while it spins:** a blow still hurts, but can't stop the wheel. The charge *can* be interrupted.
+  - **Once per trip through the air.** The air string's send-off and an Enemy Step earn it back.
+  - **Later:** the wheel could inspire a Counter (the user).
+- **The air string: four cuts with their own shapes,** body upright and legs tucked (no tumbling):
+  1. **the rising cut:** low left to high right;
+  2. **the turn:** chambered at the hip, then the whole body round once, flat (hits all round);
+  3. **the split:** both hands over the head, then straight down (heavier);
+  4. **the send-off:** point first. They fly ~7 m, you flip back, and it **earns another wheel** to go after them.
+  - Then it starts over. The natural rhythm: wheel in → four cuts → send-off → wheel after them → kick → drop.
+- **You hang by connecting:** a cut that lands holds you nearly still (gravity ×0.12, fading with the air budget), and a miss falls at full gravity. No hop per cut, no hover. The juggled enemy is kept up as before.
+- **The air budget** stays: after four cuts the hang fades over the next four, then you come down with them. The ground resets it.
+- **Enemy Step** (DMC, Bayonetta): jump beside an enemy in the air (within ~3 m) and you kick off them.
+  - You get +9.5 m/s up, a fresh double jump, three cuts of the air budget back, and the wheel back.
+  - They're stunned for a beat and pushed down a little.
+  - Not the same enemy twice within 0.5 s. It's how a skilled player stays up.
+- **Kept from earlier passes:**
+  - C is the plummet and drags the juggled enemy down.
+  - The launcher's follow-up ("after whoever went up") keeps priority over the wheel.
+  - The air lunge (two a trip) is the fallback when the wheel is spent.
+  - A caster is cut where it floats and floats above where you stand.
+  - The grapple's yank and Launch bring a flyer down.
 - **Later:** a mechanic that gives near-infinite abilities for a short time, for extended air play.
+
+**History (superseded):**
+- 2026-09-26: air and air2 alternated forever, lifting you on the first four cuts.
+- 2026-09-28 (morning): a 3.6 m/s hop per cut, and the first wheel (from above only, 12 hits and a throw, spring off).
 
 ### 3.5 Finishers · SETTLED
 - Opened enemies can be finished with a contextual finisher.

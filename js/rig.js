@@ -32,7 +32,7 @@ class Animator {
     this.overlay = null; this.ovT = 0; this.ovStart = basePose(); this.ovW = 0;
     this.done = true; this._tmp = basePose();
   }
-  play(clip, speed = 1) { copyPose(this.pose, this.clipStart); this.clip = clip; this.clipT = 0; this.speed = speed; this.proc = null; this.done = false; this.stepHz = clip.stepHz || 0; }
+  play(clip, speed = 1) { copyPose(this.pose, this.clipStart); this.clip = clip; this.clipT = 0; this.speed = speed; this.proc = null; this.done = false; this.stepHz = Settings.get('onTwos') ? clip.stepHz || 0 : 0; }
   setProc(fn, blend = 0.12) {
     if (this.proc === fn && !this.clip) return;
     copyPose(this.pose, this.procFrom); this.proc = fn; this.clip = null; this.procBlend = 0; this.procBlendDur = blend; this.done = true;

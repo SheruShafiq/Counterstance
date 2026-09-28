@@ -6,66 +6,40 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 1. **Split screen:** parked. Co-op is online only for now.
 2. **The Counter list:** how several chargeable Counters relate to the tiers and to stored parries (its own session, after lore).
 
-39. **Finishers** (the user, 2026-09-26: "nice, albeit not very satisfying"): what's missing? Candidates:
-   - a longer, more cinematic kill;
-   - a unique kill per enemy type;
-   - Weight or health back;
-   - a slow cut with a held beat before the last stroke;
-   - a camera cut to a composed angle.
-40. **The tone and the numbers** (the user: "I am getting worried that our game is getting too arcady for a seriously toned story"). Options:
-   - a quieter number style for the story (small, white, no slam);
-   - numbers off in the story by default and on in the Arcade;
-   - leave it.
-   Settings → Damage numbers already turns them off.
+## Open now (2026-09-28)
 
-## Presentation directions to choose from (2026-09-27)
-These are the bigger or taste-dependent directions from the presentation pass research, not built. Pick any and I'll build it.
+57. **Q46, asked again in plain words: should fights breathe?**
+    - Right now Arcade waves come back to back.
+    - The idea: after each wave, a few seconds of calm (just the rain, the score tallied on screen) before the next one starts.
+    - In story rooms, a short quiet beat after every cleared room.
+    - Like a song with quiet verses between loud choruses: the loud parts feel louder.
+    - It costs ~1.5 s per wave. Yes or no?
+58. **Q50, asked again in plain words: two small visual extras.**
+    - (a) **Light shafts:** when you land a heavy parry or a Counter peaks, visible beams of light cut through the rain and fog from the impact, like sunlight through clouds but from the blow. This fits your pitch-black OLED look: the only light in the scene comes *from the fight*.
+    - (b) **Ink speckle:** in the black-and-white impact frames, add a few spatters of ink, like a brush-pen drawing.
+    - Which, if any?
+59. **The visual direction** (Q47's answer): pitch black with small, very bright amber and flame highlights, always night, as dark as possible, made for OLED.
+    - The current default colour grade drains shadows to a teal murk (from Fate HF).
+    - Proposal: the visual pass makes true black the floor and amber/fire the only warm light. Parries stay steel-white. Keep the teal as an option or drop it?
+60. **Kills, violence and tone:** bloodier, or soft and merciful (they're killing people they know)? This decides how the finisher variants look (RESEARCH.md: "Finishers that don't take the controller away").
+61. **Gun combat for Clyde:** its own design session. When?
+62. **The character redesign:** its own session. When?
+63. **Progression order:** the proposed unlock table in STORY.md v2. React to the order.
 
-41. **One kill ritual in four sizes (Zanshin):**
-    - One sequencer for every death: a string kill, the last of a fight, the finisher, a boss.
-    - Every kill goes cut → the victim stands → the sheath's chin → it falls.
-    - The finisher and boss versions are already in. This would unify the rest and add the in-between sizes.
-    - Cost: slower pacing at the top tiers.
-42. **Anime frame rate everywhere:**
-    - Enemy wind-ups are on twos now. This would extend it to Counter poses, hurt and landing holds, and the camera shake held at 24 Hz.
-    - Risk: over-applied, it reads as a low frame rate on phones.
-43. **The full cinematic shot vocabulary for Counters:**
-    - 0.42 s shots, cut behind whip smears, composed lenses;
-    - payoffs quantized to the music beat;
-    - a whip back to gameplay.
-    - Authoring time per Counter.
-44. **An HDR mix and a sound hierarchy:**
-    - Every sound declares a loudness, and the loudest event sets the window, so impacts punch through crowds (Frostbite/Wwise HDR).
-    - A voice budget, and parries keeping the only bright ring.
-    - It rebalances sounds you like, so each needs A/B approval.
-45. **An adaptive score:**
-    - Drone, taiko pulse, a koto ostinato and a choir braam that enter with the fight's heat on bar lines.
-    - They drop when you're hit and cut one beat before a Counter.
-    - VOW as the story's leitmotif.
-    - High taste risk: you'd audition renders first.
-46. **Fights with valleys:**
-    - Arcade intensity in sawtooth blocks with AFTERMATH waves, sequenced tallies, and boss intros from darkness.
-    - Story rooms with a rain-only rest beat after each clear.
-    - About 1.5 s more downtime per wave.
-47. **Ink mode vs Shout mode as a setting:** the story's quiet presentation (kanji stamps, no English shouts, a muted streak, a murk music bed) vs the arcade's loud one, switchable anywhere.
-48. **A diegetic HUD for the story:**
-    - health appears after damage and fades;
-    - Weight glows on the scarf;
-    - the streak reads from the blade;
-    - posture shows as cracks on their blade.
-    - 'Full' stays the phone default.
-49. **The phone tier and a layout editor:**
-    - one automatic quality tier (half-res bloom, a lighter sky, FX density);
-    - a CoD-Mobile-style drag-to-arrange button editor.
-50. **The last of the grade:** light shafts from heavy parries and Counter apexes, and ink speckle in the paper frames.
-
-## Story mode (2026-09-27, see STORY.md)
-51. **The opening:** a 40-second cold open, then "Two Tickets" (a playable montage that is the tutorial), or a longer world-building cutscene?
-52. **Solo:** play Vee with an AI Clyde you can swap to, one hero only, or free switching?
-53. **Progression:** story unlocks, technique scrolls earned by doing, and Clyde's workbench of sidegrade mods (no skill tree)?
-54. **Dialogue:** world-spoken breath lines and held interactions, no dialogue trees?
-55. **The chapters:** the club, quarantine, the resorts, the spaceport, the wound, the duel, the Answer. What's missing, and where does the club sit?
-56. **Night One:** re-skin it as Chapter 2's first night, or retire it?
+## Answered 2026-09-28 (recorded in STORY.md v2, GDD and BOARD.md)
+- **39-40, finishers and tone:** finishers are "oke, not great". Violence is open (60 above).
+- **41, finishers:** varied finishers for every normal enemy, special ones for significant characters like Sifu, and never taking agency away: the player's own action must be the finisher. Researched (RESEARCH.md); to design.
+- **42, anime frame rate:** no. "Frame rate remains standard game. We aren't trying to make an anime here." The existing on-twos became a setting, off by default.
+- **43, cinematic Counters:** music synced to a Counter's intensity, yes. "A whip back to gameplay", never: the player must never feel they lost agency.
+- **44, the sound mix:** don't touch the sounds for now. The visuals get their own pass.
+- **45, an adaptive score:** "VERY important". Procedural is fine. Every combat and game moment synced with the music, with the Odyssey bowstring as the dream (RESEARCH.md: "Music that waits for the player").
+- **47:** answered as the visual direction (59 above).
+- **48, the diegetic story HUD:** yes. The scarf may change, or only one hero wears one.
+- **49, phones:** yes to the phone quality tier and the layout editor. Also wanted:
+  - every setting a PC game has, on every platform (The Last of Us Part I as the benchmark);
+  - the upscaler (MetalFX isn't reachable from the web; FSR 1 is);
+  - a safety net: if the game crashes or drops under 10 fps, it resets to the best defaults for the hardware.
+- **51-56, story:** all answered; see STORY.md v2.
 
 ## Progression (its own session)
 8. What unlocks over the game: which movement, which systems, in what order?

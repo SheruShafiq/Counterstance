@@ -23,8 +23,11 @@ const ATTACKS = {
   s3: { clip: 'thrust', active: [0.1, 0.17], range: 3.5, half: 24, dmg: 15, lunge: 10, cancel: 0.26, power: 1.3, stop: 0.06, cut: 2 },
   s4: { clip: 'wheel', active: [0.08, 0.28], range: 2.7, half: 180, dmg: 14, lunge: 3, cancel: 0.3, power: 1.3, stop: 0.05, cut: 3, spin: [0.08, 0.28] },
   s5: { clip: 'fallCut', active: [0.27, 0.35], range: 3.1, half: 70, dmg: 30, lunge: 5, cancel: 0.6, power: 2.2, stop: 0.1, cut: 4, hop: 0.1, slam: 0.27, launch: 4, finisher: true },
-  air: { clip: 'airSlash', active: [0.08, 0.17], range: 2.3, half: 80, dmg: 14, lunge: 0, cancel: 0.2, power: 1, stop: 0.05, cut: 0 },
-  air2: { clip: 'airSlash2', active: [0.07, 0.16], range: 2.3, half: 80, dmg: 14, lunge: 0, cancel: 0.2, power: 1, stop: 0.05, cut: 1 },
+  // the air string (pass 3): four cuts that each have their own shape, the last one sending them off
+  air: { clip: 'airRise', active: [0.07, 0.16], range: 2.4, half: 80, dmg: 14, lunge: 0, cancel: 0.2, power: 1, stop: 0.05, cut: 0 },      // 1 the rising cut: low left to high right
+  air2: { clip: 'airTurn', active: [0.06, 0.26], range: 2.7, half: 180, dmg: 13, lunge: 0, cancel: 0.28, power: 1.1, stop: 0.04, cut: 3, spin: [0.06, 0.26] }, // 2 the turn: the whole body round once, flat
+  air3: { clip: 'airSplit', active: [0.1, 0.18], range: 2.5, half: 70, dmg: 20, lunge: 0, cancel: 0.26, power: 1.6, stop: 0.07, cut: 1 },   // 3 the split: straight down from over the head
+  airEnd: { clip: 'airSend', active: [0.09, 0.17], range: 2.8, half: 50, dmg: 22, lunge: 0, cancel: 0.34, power: 2.4, stop: 0.09, cut: 2, send: 15 }, // 4 the send-off: point first, and they go ~7 m
   plummet: { clip: 'plunge', active: [0.05, 9], range: 1.7, half: 180, dmg: 16, lunge: 0, cancel: 99, power: 1.6, stop: 0.06, cut: 4, plummet: true },
   // out of a slide: a rising cut that keeps the slide's speed and lifts them off their feet
   slideCut: { clip: 'slash2', active: [0.06, 0.16], range: 2.7, half: 75, dmg: 16, lunge: 0, cancel: 0.3, power: 1.3, launch: 8, carry: true, stop: 0.05, cut: 1 },
@@ -41,9 +44,10 @@ ATTACKS.riseCut = { clip: 'riseCut', active: [0.08, 0.17], range: 2.7, half: 70,
 ATTACKS.plummet.guardBreak = true; ATTACKS.slideCut.guardBreak = true;
 // The spin cut (Arifumi Imai's ODM sequences in Attack on Titan): out of a grapple swing, or just after letting go at speed,
 // the body spins twice through everything round it and keeps all its momentum. It comes in too fast to guard.
+const WHEEL_LEVELS = [0.3, 0.65, 1.0, 1.35], WHEEL_COST = 5; // the wheel's charge: level 1 free, each one past it costs Weight
 ATTACKS.spinCut = { clip: 'wheel', active: [0.03, 0.44], range: 2.9, half: 180, dmg: 16, lunge: 0, cancel: 0.46, power: 1.5, momentum: true, spin: [0.02, 0.44], spinN: 2, ghosts: true, stop: 0.04, cut: 3, guardBreak: true, rehit: 0.22 };
 ATTACKS.launcher = { guardBreak: true, clip: 'riseCut', active: [0.08, 0.18], range: 3.1, half: 85, dmg: 30, lunge: 5, cancel: 0.34, power: 2, launch: 16.5, stop: 0.09, cut: 1, follow: true, heavy: true };
-const GROUND_STRING = ['s1', 's2', 's3', 's4', 's5'], AIR_STRING = ['air', 'air2', 'plummet']; // the air string alternates air/air2 for as long as you keep cutting; the plummet is C
+const GROUND_STRING = ['s1', 's2', 's3', 's4', 's5'], AIR_STRING = ['air', 'air2', 'air3', 'airEnd', 'plummet'], AIR_SEQ = ['air', 'air2', 'air3', 'airEnd']; // the air string: four cuts, then round again (the air budget brings you down); the plummet is C
 
 const Player = {
   x: 0, y: 0, z: 8, vx: 0, vy: 0, vz: 0, yaw: Math.PI, r: 0.35, h: 1.8,
@@ -160,6 +164,7 @@ const Player = {
     this.followT = Math.max(0, (this.followT || 0) - dt); this.juggleT = Math.max(0, (this.juggleT || 0) - dt);
     if (this.beamFollow) { this.beamFollow.t -= dt; if (this.beamFollow.t <= 0) this.beamFollow = null; }
     if (this.onGround) this.airCuts = 0;
+    if (!this.onGround && (this.state === 'free' || (this.state === 'attack' && this.attack && AIR_STRING.includes(this.attack.key))) && Input.peek('jump', 0.12)) { const se = this.enemyStepTarget(); if (se) { Input.take('jump'); this.enemyStep(se); } } // in the air, jump beside an enemy: step off them
     if ((this.juggleT > 0 || (this.state === 'attack' && this.attack && AIR_STRING.includes(this.attack.key))) && !this.onGround && ['free', 'attack'].includes(this.state) && Input.peek('slide', 0.12)) { Input.take('slide'); this.startDragSlam(); } // in a juggle or an air string, C drags them down with you (or slams alone)
     this.moveInput(dt, mv, canAct); // dash, sprint and rush, slide and dive, grapple, walk (movement.js)
     Touch.assistSprint(this, st, dt); // touch assist: full tilt sprints
@@ -174,10 +179,13 @@ const Player = {
       const atCancel = this.state === 'attack' && this.attack && this.attack.t >= this.attack.def.cancel;
       const ft = this.followTarget, bf = this.beamFollow;
       const fin = ['free', 'attack', 'dash'].includes(this.state) && this.onGround ? this.finishTarget() : null;
-      const wheel = !fin && !this.onGround && ['free', 'attack', 'dash', 'grapple', 'wallrun'].includes(this.state) ? this.wheelTarget() : null;
+      const juggling = this.followT > 0 && ft && ft.alive && !ft.onGround; // a launched one is the follow's, not the wheel's
+      const wheel = fin || juggling ? null : !this.onGround && ['free', 'attack', 'dash', 'grapple', 'wallrun'].includes(this.state) ? this.wheelTarget(false)
+        : this.onGround && (canAct || atCancel || this.state === 'dash') ? this.wheelTarget(true) : null;
       const lunge = !fin && !wheel && ['free', 'attack', 'dash', 'wallrun'].includes(this.state) ? this.airLungeTarget() : null;
       if (fin) this.startFinisher(fin); // an opened enemy in reach: the finisher (GDD 3.5)
-      else if (wheel) { this.leaveMoveState(); this.startWheel(wheel); } // from above: the wheel
+      else if (wheel && this.onGround) { this.leaveMoveState(); this.startWheel(wheel, 0); } // up at a flyer: the wheel
+      else if (wheel) { this.leaveMoveState(); this.startWheelCharge(wheel); } // in the air: the wheel (a tap throws it, a hold charges it)
       else if (lunge) this.startAirLunge(lunge); // up at something in the air: close the gap (GDD 3.4)
       else if (bf && bf.e.alive && ['free', 'attack', 'iai'].includes(this.state)) this.startBlink(bf.e); // the beam found them: behind them before they know
       else if (this.followT > 0 && ft && ft.alive && !ft.onGround && ['free', 'attack'].includes(this.state)) this.startFollow(ft); // after whoever went up
@@ -196,6 +204,7 @@ const Player = {
     switch (this.state) {
       case 'follow': this.stateFollow(dt); break;
       case 'wheel': this.stateWheel(dt); break;
+      case 'wheelCharge': this.stateWheelCharge(dt); break;
       case 'blink': this.stateBlink(dt); break;
       case 'finisher': this.stateFinisher(dt); break;
       case 'dragSlam': this.stateDragSlam(dt); break;
@@ -228,6 +237,7 @@ const Player = {
       if (midString && this.time - this.attackDownAt > 0.2) { this.attackDownAt = -1; this.startAttack('riseCut', mv); }
       else if ((this.state === 'attack' || this.state === 'free') && !midString && this.time - this.attackDownAt > 0.3) this.startIaiCharge();
     }
+    if (this.attackHeld && !this.onGround && this.attackDownAt >= 0 && !this.wheelUsed && this.time - this.attackDownAt > 0.25 && (this.state === 'free' || (this.state === 'attack' && this.attack && AIR_STRING.includes(this.attack.key)))) { this.leaveMoveState(); this.startWheelCharge(null); } // held in the air: the wheel, down into the ground
     if (!this.attackHeld) this.attackDownAt = -1;
     this.animate(dt);
   },
@@ -303,72 +313,147 @@ const Player = {
   // the next cut of whichever string you're in (ground or air); null after a finisher
   nextStringKey() {
     const S = this.onGround ? GROUND_STRING : AIR_STRING, at = this.state === 'attack' && this.attack ? this.attack.key : null, i = S.indexOf(at);
-    if (!this.onGround) return at === 'air' ? 'air2' : 'air'; // in the air it never ends by itself
+    if (!this.onGround) { const j = AIR_SEQ.indexOf(at); return j < 0 || j === AIR_SEQ.length - 1 ? 'air' : AIR_SEQ[j + 1]; } // in the air it never ends by itself
     if (i < 0) return S[0];
     return i + 1 < S.length ? S[i + 1] : null;
   },
-  // The wheel: an enemy well below you (2.5 m+), up to 24 m off and in front of the camera (or locked): once per trip
-  // through the air.
-  wheelTarget() {
+  // ── The wheel (the user, 2026-09-28: "extremely fun ... our answer to all air combat") ──────────────────────
+  // Levi's spin, not a copy of any scene: you hurl yourself at them as a spinning, bladed wheel, and on contact it's
+  // not one hit but a storm of them.
+  //   From the ground: attack with a flyer as your target and you wheel up to it. It ends in a kick that sends it
+  //   8 m off, and you drop back down.
+  //   In the air: attack at whoever you're focused on. Someone up there with you (not already beside you) gets the
+  //   same kick. Someone below takes the landing. With nobody, hold attack and the wheel goes down into the ground
+  //   in front of you, cutting everything round where it lands.
+  //   Charged, like everything else: hold attack in the air. Level 1 is free (more hits on landing); past it, each
+  //   level costs WHEEL_COST Weight and gives more hits, faster, and more speed. It stops at what you can pay.
+  //   Once per trip through the air.
+  wheelTarget(fromGround) {
     if (this.wheelUsed) return null;
     const f = Cam.forward(_v1); let best = null, bs = -1e9;
-    for (const e of [this.hardLock, ...Enemies.list]) {
+    for (const e of [this.hardLock, this.target, ...Enemies.list]) {
       if (!e || !e.alive || e.state === 'spawn') continue;
-      const dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz), below = this.y - e.y;
-      if (below < 2.5 || d > 24 || Math.hypot(d, below) < 3) continue;
-      const facing = (dx * f.x + dz * f.z) / (d || 1);
-      if (e !== this.hardLock && facing < 0.55) continue;
-      const sc = (e === this.hardLock ? 5 : 0) + facing * 3 - d * 0.08;
+      const dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz), dy = e.y - this.y, up = e.cfg.fly || !e.onGround;
+      if (fromGround) { if (!e.cfg.fly || dy < 1.3 || d > 16) continue; } // from the ground, only up at a flyer (a launched one is the follow's)
+      else if (up) { const r = Math.hypot(d, dy); if (r < 3 || r > 22) continue; } // up here with you, but not already beside you (the air string's)
+      else if (-dy < 2.5 || d > 24) continue; // below you: from a height
+      const facing = (dx * f.x + dz * f.z) / (d || 1), mine = e === this.hardLock || e === this.target;
+      if (!mine && facing < 0.55) continue;
+      const sc = (e === this.hardLock ? 5 : 0) + (e === this.target ? 3 : 0) + facing * 3 - d * 0.08;
       if (sc > bs) { bs = sc; best = e; }
     }
     return best;
   },
-  startWheel(e) {
-    this.wheelUsed = true; this.state = 'wheel'; this.stateT = 0; this.attack = null; this.target = e; this.stopSprint();
-    this.whl = { e, phase: 'fly', hits: 0, next: 0, passed: new Set(), cutAt: 0 };
-    this.faceTo(e.x, e.z); this.anim.play(A.wheel, 0); this.anim.clipT = (strikeT(A.wheel) || 0.1) + 0.02; // blades out
-    Sound.gasBurst(1.2); Sound.dashTear(); this.gasPuff(1.4); Cam.punchZoom(-0.06); Cam.addTrauma(0.2);
-    const c = e.center; FX.speedLines = Math.max(FX.speedLines, 0.3); FX.speedCenter = [c[0], c[1], c[2]];
+  // Hold attack in the air: the body curls and turns over, faster with each level; letting go throws the wheel.
+  startWheelCharge(e) {
+    this.state = 'wheelCharge'; this.stateT = 0; this.attack = null; this.attackDownAt = -1; this.stopSprint();
+    this.wc = { e, L: 0, capT: 0, hint: false };
+    this.anim.play(A.wheel, 0); this.anim.clipT = (strikeT(A.wheel) || 0.1) + 0.02;
+    Sound.gasBurst(0.5); this.gasPuff(0.6);
+  },
+  stateWheelCharge(dt) {
+    const w = this.wc, TH = WHEEL_LEVELS;
+    this.vx = approach(this.vx, 0, 30 * dt); this.vz = approach(this.vz, 0, 30 * dt);
+    this.vy = approach(this.vy, this.stateT < 1.6 ? -2.5 : -12, (this.vy > -2.5 ? 22 : 14) * dt); // a hang while it winds, then gravity takes it back
+    this.move(dt);
+    if (w.e && !w.e.alive) w.e = null;
+    if (w.e) this.faceTo(w.e.x, w.e.z); else { const f = Cam.forward(_v1); this.yaw = Math.atan2(f.x, f.z); }
+    const can = Math.min(TH.length, 1 + Math.floor(Math.max(0, Combat.debt) / WHEEL_COST)); // level 1 is free, each one past it costs Weight
+    const want = TH.filter((t) => this.stateT >= t).length;
+    if (want > w.L && w.L < can) {
+      w.L = Math.min(want, can); Sound.chargeTick(w.L);
+      FX.ring(this.x, this.y + 1, this.z, 0.4, 1.6 + w.L * 0.35, { color: w.L >= 3 ? COL.gold : '#e8f6ff', life: 0.25, thick: 0.06 });
+      if (w.L >= 2) HUD.notes.push({ text: `WHEEL · LEVEL ${w.L} · −${WHEEL_COST * (w.L - 1)} WEIGHT`, t: 0, color: w.L >= 3 ? COL.gold : '#e8f6ff' });
+    }
+    if (want > w.L) { w.capT += dt; if (!w.hint) { w.hint = true; FX.text(this.x, this.y + 2.2, this.z, `NO MORE WEIGHT · LEVEL ${w.L}`, { size: 14, color: '#8a8290', life: 1, pop: 1.1 }); Sound.rust(); } }
+    this.wheelDisc(0.8 + 0.15 * w.L, 0.5 + 0.5 * Math.min(1, this.stateT / 0.3));
+    if (chance(dt * 20 * (w.L + 1))) { const a = rand(0, TAU), rr = rand(1, 2); FX.spark(this.x + Math.cos(a) * rr, this.y + 1 + rand(-1, 1), this.z + Math.sin(a) * rr, -Math.cos(a) * rr * 4, 0, -Math.sin(a) * rr * 4, { color: w.L >= 3 ? COL.gold : '#cfe8ff', life: 0.2, grav: 0 }); }
+    const full = w.L >= TH.length && this.stateT > TH[TH.length - 1] + 1;
+    if (!this.attackHeld || this.onGround || w.capT > 1 || full) { // let it go
+      if (w.L >= 2) Combat.debt -= WHEEL_COST * (w.L - 1);
+      const e = w.e || this.wheelTarget(false);
+      this.wc = null; this.startWheel(e, w.L);
+    }
+  },
+  startWheel(e, L = 0) {
+    this.wheelUsed = true; this.state = 'wheel'; this.stateT = 0; this.attack = null; this.stopSprint();
+    if (e) this.target = e;
+    let aim = null;
+    if (!e) { // nobody: down into the ground in front of you
+      const f = Cam.forward(_v1), fl = Math.hypot(f.x, f.z) || 1, h = Math.max(0, this.y - World.groundAt(this.x, this.z, this.y)), run = clamp(h * 0.8, 1.5, 10);
+      const [ax, az] = World.clampInside(this.x + f.x / fl * run, this.z + f.z / fl * run, 0.6);
+      aim = [ax, World.groundAt(ax, az, this.y), az];
+    }
+    this.whl = { e, L, aim, phase: 'fly', hits: 0, passed: new Set(), cutAt: 0, N: 12 + 6 * L, iv: Math.max(0.02, 0.04 - 0.005 * L), sp: 38 + 8 * L, area: 2.6 + 0.8 * L };
+    if (e) this.faceTo(e.x, e.z); else this.faceTo(aim[0], aim[2]);
+    this.anim.play(A.wheel, 0); this.anim.clipT = (strikeT(A.wheel) || 0.1) + 0.02; // blades out
+    Sound.gasBurst(1.2 + 0.2 * L); Sound.dashTear(); this.gasPuff(1.4 + 0.3 * L); Cam.punchZoom(-0.06 - 0.01 * L); Cam.addTrauma(0.2 + 0.05 * L);
+    const c = e ? e.center : aim; FX.speedLines = Math.max(FX.speedLines, 0.3 + 0.08 * L); FX.speedCenter = [c[0], c[1], c[2]];
   },
   stateWheel(dt) {
     const w = this.whl, e = w.e;
-    if (!e.alive && w.phase === 'fly') { this.state = 'free'; this.whl = null; return; }
-    const c = e.center;
+    this.hyperarmor = Math.max(this.hyperarmor, 0.1); // mid-spin, a blow still hurts but can't stop the wheel
+    if (e && !e.alive && w.phase === 'fly') { this.state = 'free'; this.whl = null; return; }
+    const c = e ? e.center : [w.aim[0], w.aim[1] + 0.9, w.aim[2]];
     if (w.phase === 'fly') { // hyper speed at them, spinning; anything on the way is cut once
       let dx = c[0] - this.x, dy = c[1] - 0.9 - this.y, dz = c[2] - this.z; const d = Math.hypot(dx, dy, dz) || 1; dx /= d; dy /= d; dz /= d;
-      const sp = 38; this.vx = dx * sp; this.vy = dy * sp; this.vz = dz * sp; this.faceTo(e.x, e.z);
+      this.vx = dx * w.sp; this.vy = dy * w.sp; this.vz = dz * w.sp; if (e) this.faceTo(e.x, e.z);
       this.move(dt);
       if ((w.gh = (w.gh || 0) - dt) <= 0) { w.gh = 0.025; FX.ghost(this, '#e8f6ff', 0.4, 0.2); }
       if ((w.cutAt -= dt) <= 0) { w.cutAt = 0.07; Sound.cut(3, 1.3); }
-      this.wheelDisc(1.3);
+      this.wheelDisc(1.3 + 0.12 * w.L);
       for (const o of Enemies.list) if (o !== e && o.alive && !w.passed.has(o) && Math.hypot(o.x - this.x, o.z - this.z) < 2.2 && Math.abs(o.y - this.y) < 2.2) { w.passed.add(o); o.takeHit({ dmg: 14, dir: [o.x - this.x, o.z - this.z], power: 1.4, kind: 'slash', launch: 6 }); this.onHitEnemy(o, 1.4, { stop: 0.03, cut: 3 }, null); }
-      if (d < 1.6 || this.stateT > 1.2) { w.phase = 'grind'; w.t = 0; this.vx = this.vy = this.vz = 0; Cam.addTrauma(0.35); Cam.punchZoom(0.04); FX.impactFrame(c[0], c[1], c[2], { dur: 0.05, mode: 'parry', color: '#e8f6ff' }); }
+      const arrived = e ? d < 1.6 : this.onGround || d < 0.9;
+      if (arrived || this.stateT > 1.2) {
+        w.phase = 'grind'; w.t = 0; this.vx = this.vy = this.vz = 0; Cam.addTrauma(0.35 + 0.05 * w.L); Cam.punchZoom(0.04);
+        FX.impactFrame(c[0], c[1], c[2], { dur: 0.05, mode: 'parry', color: '#e8f6ff' });
+        w.ground = !e || !(e.cfg.fly || !e.onGround); // it lands: the ground takes it too
+        if (w.ground) { const gx = e ? e.x : w.aim[0], gz = e ? e.z : w.aim[2], gy = World.groundAt(gx, gz, this.y + 1); FX.ring(gx, gy + 0.06, gz, 0.4, w.area + 1, { color: '#e8f6ff', life: 0.35, thick: 0.1, ground: true }); FX.dust(gx, gy, gz, 14 + 4 * w.L, { speed: 6, up: 2 }); Sound.kneeLand(0.5 + 0.1 * w.L); }
+      }
       return;
     }
-    // the grind: the wheel sits on them and cuts, over and over, then one last cut throws them and you spring off
+    // the grind: the wheel sits on them (or the ground) and cuts, over and over
     w.t += dt; this.vx = this.vy = this.vz = 0;
     const f = [Math.sin(this.yaw), Math.cos(this.yaw)];
-    this.x = lerp(this.x, e.x - f[0] * 1.1, 0.3); this.z = lerp(this.z, e.z - f[1] * 1.1, 0.3); this.y = lerp(this.y, e.y + 0.4, 0.3);
-    if (e.alive) e.freezeFor(0.1);
-    this.wheelDisc(1.45);
-    const N = 12;
-    while (w.hits < N && w.t >= w.hits * 0.04 && e.alive) {
-      w.hits++; const last = w.hits === N;
-      e.takeHit({ dmg: last ? 24 : 7, dir: f, power: last ? 3 : 0.3, kind: 'slash', launch: last ? 14 : 0 });
+    if (e) { this.x = lerp(this.x, e.x - f[0] * 1.1, 0.3); this.z = lerp(this.z, e.z - f[1] * 1.1, 0.3); this.y = lerp(this.y, e.y + 0.4, 0.3); if (e.alive) e.freezeFor(0.1); }
+    else { this.x = lerp(this.x, w.aim[0], 0.3); this.z = lerp(this.z, w.aim[2], 0.3); this.y = lerp(this.y, w.aim[1] + 0.4, 0.3); }
+    this.wheelDisc(1.45 + 0.12 * w.L);
+    const around = w.ground ? Enemies.list.filter((o) => o !== e && o.alive && o.state !== 'spawn' && Math.hypot(o.x - this.x, o.z - this.z) < w.area + o.r && Math.abs(o.y - this.y) < 3) : [];
+    while (w.hits < w.N && w.t >= w.hits * w.iv) {
+      w.hits++; const last = w.hits === w.N;
+      if (e && e.alive) {
+        const kick = last && !w.ground;
+        e.takeHit({ dmg: last ? (kick ? 18 + 4 * w.L : 24) : 7, dir: f, power: last ? 3 : 0.3, kind: 'slash', launch: last && !kick ? 14 : 0 });
+        Sound.slashHit({ pan: panOf(e.x, e.z), power: last ? 2 : 0.8, cut: w.hits % 5, chain: w.hits, seq: 0 }); e.shake(0.05, 0.05, !e.onGround);
+      }
+      for (const o of around) if (o.alive) { o.takeHit({ dmg: last ? 12 : 4, dir: [o.x - this.x, o.z - this.z], power: last ? 1.8 : 0.2, kind: 'slash', launch: last ? 9 : 0 }); if (w.hits % 3 === 0) o.freezeFor(0.06); }
+      if (!e && !around.length && w.hits % 2) Sound.cut(3, 1.2); // cutting air and stone
       const a = rand(0, TAU), r = 0.8; FX.slashLine(c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r * 0.8, c[2] + f[1] * Math.cos(a) * 0.2, c[0] - Math.cos(a) * r, c[1] - Math.sin(a) * r * 0.8, c[2], { color: w.hits % 2 ? '#ffffff' : '#cfefff', width: 0.03, life: 0.16 });
       FX.burst(c[0], c[1], c[2], 6, { speed: [4, 10], colors: ['#fff', COL.gold], life: [0.06, 0.18] });
-      Sound.slashHit({ pan: panOf(e.x, e.z), power: last ? 2 : 0.8, cut: w.hits % 5, chain: w.hits, seq: 0 }); e.shake(0.05, 0.05, !e.onGround);
+      if (w.ground && w.hits % 4 === 0) { const gy = w.aim ? w.aim[1] : World.groundAt(this.x, this.z, this.y + 1); FX.ring(this.x, gy + 0.05, this.z, 0.3, w.area, { color: '#cfefff', life: 0.18, thick: 0.05, ground: true }); FX.dust(this.x, gy, this.z, 4, { speed: 5, up: 1 }); }
       if (w.hits % 3 === 0) { Time.freeze(0.02); Cam.addTrauma(0.1); }
-      if (last) { Time.freeze(0.1); Cam.snapKick(1, 0, 0.03); FX.impactFrame(c[0], c[1], c[2], { dur: 0.08, mode: 'color', color: '#e8f6ff' }); FX.impactFrame(c[0], c[1], c[2], { dur: 0.1, mode: 'parry', color: COL.gold, chain: true }); e.sqAt = Time.real; }
+      if (last) { Time.freeze(0.1); Cam.snapKick(1, 0, 0.03); FX.impactFrame(c[0], c[1], c[2], { dur: 0.08, mode: 'color', color: '#e8f6ff' }); FX.impactFrame(c[0], c[1], c[2], { dur: 0.1, mode: 'parry', color: COL.gold, chain: true }); if (e) e.sqAt = Time.real; }
     }
-    if (w.hits >= N || !e.alive) { // spring off
-      this.state = 'free'; this.whl = null; this.vy = 9; this.vx = -f[0] * 6; this.vz = -f[1] * 6; this.onGround = false; this.flipT = 0.0001; Sound.flip(); this.gasPuff(0.8);
+    if (w.hits >= w.N || (e && !e.alive && !around.length)) {
+      if (e && e.alive && !w.ground) return this.wheelKick(e);
+      // off the ground: spring up and away
+      this.state = 'free'; this.whl = null; this.vy = 7; this.vx = -f[0] * 4; this.vz = -f[1] * 4; this.onGround = false; this.flipT = 0.0001; Sound.flip(); this.gasPuff(0.8);
     }
   },
+  // Up there with them, the last blow is a kick: it sends them a set distance off, and you drop back down.
+  wheelKick(e) {
+    const f = [Math.sin(this.yaw), Math.cos(this.yaw)];
+    this.state = 'free'; this.whl = null; this.anim.play(A.wheelKick, 1);
+    e.vx = f[0] * 16; e.vz = f[1] * 16; if (!e.cfg.fly) e.vy = Math.max(e.vy, 3); // brakes at 16 m/s²: 8 m off
+    const c = e.center;
+    FX.ring(c[0], c[1], c[2], 0.3, 2.6, { color: '#ffffff', life: 0.25, thick: 0.08 }); FX.burst(c[0], c[1], c[2], 14, { speed: [6, 14], colors: ['#fff', '#cfefff'], life: [0.08, 0.25] });
+    Sound.kneeLand(0.8); Sound.gasBurst(0.9); Cam.kickDir(f[0], 0, f[1], 0.5); Cam.addTrauma(0.3);
+    this.vy = -14; this.vx = -f[0] * 3; this.vz = -f[1] * 3; this.onGround = false; this.gasPuff(0.8); // and down you go
+  },
   // the spinning disc of blades round the body (the wheel's own light), in the plane of the spin
-  wheelDisc(r) {
+  wheelDisc(r, alpha = 1) {
     const f = [Math.sin(this.yaw), Math.cos(this.yaw)], t = this.stateT * 22, cy = this.y + 1;
-    for (let i = 0; i < 4; i++) { const a0 = t + i * Math.PI / 2, a1 = a0 + 0.7; FX.slashLine(this.x + f[0] * Math.cos(a0) * r, cy + Math.sin(a0) * r, this.z + f[1] * Math.cos(a0) * r, this.x + f[0] * Math.cos(a1) * r, cy + Math.sin(a1) * r, this.z + f[1] * Math.cos(a1) * r, { color: '#ffffff', width: 0.035, life: 0.06 }); }
+    for (let i = 0; i < 4; i++) { if (alpha < 1 && i % 2) continue; const a0 = t + i * Math.PI / 2, a1 = a0 + 0.7; FX.slashLine(this.x + f[0] * Math.cos(a0) * r, cy + Math.sin(a0) * r, this.z + f[1] * Math.cos(a0) * r, this.x + f[0] * Math.cos(a1) * r, cy + Math.sin(a1) * r, this.z + f[1] * Math.cos(a1) * r, { color: '#ffffff', width: 0.035 * alpha, life: 0.06 }); }
   },
   startSpinCut() {
     const sp = Math.hypot(this.vx, this.vz); if (sp > 1) this.yaw = Math.atan2(this.vx, this.vz);
@@ -421,7 +506,7 @@ const Player = {
       at.swung = true;
       if (this.onGround) { this.vx = Math.sin(this.yaw) * at.lungeV; this.vz = Math.cos(this.yaw) * at.lungeV; }
       Sound.cut(def.cut, def.power); this.squash(def.finisher ? 0.86 : 0.93);
-      if (!this.onGround && AIR_STRING.includes(at.key)) { this.airCuts = (this.airCuts || 0) + 1; this.vy = Math.max(this.vy, 3.6 * (1 - this.airTired())); } // each air cut hops you (a bob that holds your height), then less, then not at all: the air string ends on the ground
+      if (!this.onGround && AIR_STRING.includes(at.key)) this.airCuts = (this.airCuts || 0) + 1; // no hop: you hang by connecting (below), and a miss falls
     }
     if (def.hop && !at.hopped && at.t >= def.hop) { at.hopped = true; this.vy = 5.5; this.onGround = false; }
     if (def.slam && at.hopped && at.t >= def.slam - 0.07 && !this.onGround) this.vy = Math.min(this.vy, -20); // driven down
@@ -435,7 +520,7 @@ const Player = {
     if (this.onGround) { const s = Math.hypot(this.vx, this.vz), ns = Math.max(0, s - (def.carry ? (def.boost ? 22 : 16) : 55) * dt); if (s > 0) { this.vx *= ns / s; this.vz *= ns / s; } }
     else if (def.momentum) { const k = Math.exp(-0.6 * dt); this.vx *= k; this.vz *= k; } // the swing's speed carries the whole spin
     else { this.vx = approach(this.vx, mv[0] * MV.RUN, 12 * dt); this.vz = approach(this.vz, mv[1] * MV.RUN, 12 * dt); }
-    this.gravity(dt, this.onGround ? 1 : def.momentum ? 0.35 : at.hits.size ? 0.85 : 1); // the air string is a crisp hop per cut on real gravity, not a slow hover (the user, 2026-09-28)
+    this.gravity(dt, this.onGround ? 1 : def.momentum ? 0.35 : at.hits.size ? lerp(0.12, 1, this.airTired()) : 1); // a cut that connects holds you where you are (DMC's hang on contact); a miss falls; the budget ends it
     this.move(dt);
     if (this.comboQueued && at.t >= def.cancel) { const next = this.nextStringKey(); if (next && (this.onGround === GROUND_STRING.includes(next))) { this.startAttack(next, mv); return; } }
     if (at.t > def.active[1] && this.onGround && Input.peek('jump', 0.12)) { Input.take('jump'); this.state = 'free'; this.attack = null; this.jump(MV.JUMP); return; }
@@ -457,9 +542,10 @@ const Player = {
         at.hits.add(e);
         if (!def.guardBreak && e.guards(this)) { this.onBlocked(e, def, at); continue; } // met the guard (GDD 8)
         const airborne = !e.onGround && !this.onGround;
-        if (e.cfg.fly && !this.onGround) { e.takeHit({ dmg: def.dmg, dir: [e.x - this.x, e.z - this.z], power: def.power * 0.6, kind: 'slash' }); this.onHitEnemy(e, def.power, def, at); this.vy = Math.max(this.vy, 2 * (1 - this.airTired())); continue; } // cut where it floats (the user: "just let me kill the bastard as he's floating, and if he floats away then chase him down")
+        if (e.cfg.fly && !this.onGround) { e.takeHit({ dmg: def.dmg, dir: [e.x - this.x, e.z - this.z], power: def.power * 0.6, kind: 'slash' }); this.onHitEnemy(e, def.power, def, at); this.vy = Math.max(this.vy, 0); this.airSend(e, def, at); continue; } // cut where it floats (the user: "just let me kill the bastard as he's floating, and if he floats away then chase him down")
         e.takeHit({ dmg: def.dmg, dir: [e.x - this.x, e.z - this.z], power: def.power, kind: 'slash', launch: def.launch });
-        if (airborne && e.alive) { const k = 1 - this.airTired(); e.vy = Math.max(e.vy, 3.5 * k); e.vx *= 0.3; e.vz *= 0.3; this.vy = Math.max(this.vy, 1.5 * k); this.juggleT = 1.2; } // a juggle: both of you stay up (and come down together)
+        if (airborne && e.alive) { const k = 1 - this.airTired(); e.vy = Math.max(e.vy, 3.5 * k); e.vx *= 0.3; e.vz *= 0.3; this.vy = Math.max(this.vy, 0); this.juggleT = 1.2; } // a juggle: the cut stops your fall (it doesn't lift you), and keeps them up
+        this.airSend(e, def, at);
         if (def.follow && e.alive && !this.followT) { this.followTarget = e; this.followT = 0.7; e.vx *= 0.2; e.vz *= 0.2; FX.text(e.x, e.y + 2.4, e.z, `${Input.label('attack')} · FOLLOW`, { size: 13, color: '#e8e0d8', life: 0.6, pop: 1.1 }); }
         this.onHitEnemy(e, def.power, def, at);
       }
@@ -641,6 +727,34 @@ const Player = {
   // back down"): 0 for the first four air cuts, rising to 1 by the eighth. It takes the lift out of the cuts and
   // the juggle and gives gravity back; the ground resets it. Two air lunges a trip, so you can't climb on them.
   airTired() { return clamp01(((this.airCuts || 0) - 4) / 4); },
+  // The send-off (the air string's fourth cut): they go ~7 m, you flip back, and it earns another wheel to go after them.
+  airSend(e, def, at) {
+    if (!def.send || !e.alive) return;
+    const f = [Math.sin(this.yaw), Math.cos(this.yaw)];
+    e.vx = f[0] * def.send; e.vz = f[1] * def.send; if (!e.cfg.fly) e.vy = Math.max(e.vy, 2.5);
+    if (at.sent) return; at.sent = true;
+    this.wheelUsed = false; this.vy = 5; this.vx = -f[0] * 3; this.vz = -f[1] * 3; this.flipT = 0.0001;
+    const c = e.center; FX.ring(c[0], c[1], c[2], 0.3, 2.2, { color: '#ffffff', life: 0.22, thick: 0.07 }); Cam.kickDir(f[0], 0, f[1], 0.4);
+  },
+  // Enemy Step (DMC, Bayonetta): jump beside someone in the air and you kick off them. It gives the height back,
+  // a fresh double jump, some of the air budget, and the wheel again. It's how a good player stays up.
+  enemyStepTarget() {
+    let best = null, bd = 3.2; // generous: a step is a skill move, missing it for a hand's width feels wrong
+    for (const e of Enemies.list) {
+      if (!e.alive || e.state === 'spawn' || (e === this.stepE && this.time - this.stepAt < 0.5)) continue;
+      const c = e.center, d = Math.hypot(c[0] - this.x, c[1] - (this.y + 0.9), c[2] - this.z);
+      if (d < bd) { bd = d; best = e; }
+    }
+    return best;
+  },
+  enemyStep(e) {
+    this.leaveMoveState(); this.state = 'free'; this.stateT = 0; this.attack = null; this.stepE = e; this.stepAt = this.time;
+    this.vy = 9.5; this.airJumps = 1; this.airCuts = Math.max(0, (this.airCuts || 0) - 3); this.wheelUsed = false; this.jumpCut = true; this.flipT = 0.0001;
+    const dx = this.x - e.x, dz = this.z - e.z, d = Math.hypot(dx, dz) || 1; this.vx = dx / d * 3; this.vz = dz / d * 3;
+    e.freezeFor(0.18); e.shake(0.1, 0.08, !e.onGround); if (!e.cfg.fly && !e.onGround) e.vy = Math.min(e.vy, -3); // stepped on: pushed down a little
+    const c = e.center; FX.ring(c[0], c[1] + 0.6, c[2], 0.2, 1.4, { color: '#ffffff', life: 0.22, thick: 0.08 }); FX.dust(c[0], c[1] + 0.6, c[2], 5, { speed: 2 });
+    this.squash(1.2); FX.ghost(this, '#e8f2ff', 0.3, 0.2); Sound.wallKick(); Sound.flip();
+  },
   airLungeTarget() {
     if ((this.airLunges || 0) >= 2 && !this.onGround) return null;
     const cands = [this.hardLock, this.target, ...Enemies.list];
@@ -1175,6 +1289,7 @@ const Player = {
     a.update(dt, this);
     if (this.hp < 30 && this.state === 'free' && this.onGround && Math.hypot(this.vx, this.vz) < 3) { const b = heartbeat(this.time); a.pose.lean += 0.12; a.pose.hy -= 0.04 + 0.03 * b; a.pose.hdP += 0.1 * b; } // hurt: hunched, the breath heaving
     if (this.state === 'wheel') a.pose.flip = (this.stateT * 22) % TAU;
+    else if (this.state === 'wheelCharge') a.pose.flip = (this.stateT * (5 + 3 * (this.wc ? this.wc.L : 0)) * Math.min(1, this.stateT * 4)) % TAU; // winding: the body turns over, faster with each level
     else if (this.flipT > 0) {
       this.flipT += dt; const u = clamp01(this.flipT / 0.4);
       a.pose.flip = Ease.outCubic(u) * TAU;

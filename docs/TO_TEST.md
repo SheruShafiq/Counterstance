@@ -2,12 +2,20 @@
 
 Play at **https://counterstance.vercel.app**. Every push to `main` redeploys it. This covers everything from co-op pass 3 onward (CHANGELOG.md has the details). It was checked with scripts, and with two linked tabs for co-op; none of it has been played by hand. The co-op-only items are at the end.
 
-## Newest: from your playtest
+## Newest: air combat pass 3 and the wheel as the air game (2026-09-28)
+- [ ] **The wheel from the ground:** Tab → Caster. With it as your target, press attack on the ground. Wheel up, a storm of cuts, a kick that sends it ~8 m, and you drop back down.
+- [ ] **The wheel in the air, charged:** jump high (or grapple), look at a group below, and **hold** attack. The body turns over faster each level; level 1 is free, levels 2-4 cost 5 Weight each. Let go. More hits, faster, wider on landing?
+- [ ] **The wheel with nobody:** jump high, hold attack, let go. It goes down into the ground in front of you.
+- [ ] **The air string:** launch a swordsman, follow, and cut 4 times: rising cut, turn, split, send-off. No left-right tumbling? The fourth sends them off; press attack again to wheel after them.
+- [ ] **Hang by connecting:** cuts that land keep you nearly still; whiffs fall. Better than the old bob?
+- [ ] **Enemy Step:** in the air beside an enemy, press jump. You kick off them, higher, with your double jump and the wheel back.
+- [ ] **New poses:** the air string's four poses and the wheel's kick weren't checked by eye (the harness camera framed them badly). Do they look right?
+- [ ] **Settings → Effects → Animate on twos** is off by default now (your Q42). Enemy wind-ups should look smooth.
+
+## From your playtest (2026-09-28; still to test, your list)
 - [ ] **Phone:** edges should be much cleaner and the grain gone. Do frames still hold? If not, Settings → Render resolution.
 - [ ] **Thunderclap map:** charge Thunderclap (16+ Weight), let go. Move the cursor, click points, and press E or place the last one. Try level 10.
-- [ ] **The wheel:** jump high or grapple up, look at an enemy below, and attack.
 - [ ] **The Star:** does the whole crowd around the line go down now?
-- [ ] **Air combat:** a crisp bob per cut instead of the hover?
 - [ ] **Grapple:** does it let go when it should now?
 - [ ] **Dive wave:** it stops at what you can pay for, and a level-0 wave is small.
 - [ ] **Details:** the blade flick after a fight, the idle glance, the hunch at low health.
