@@ -164,12 +164,14 @@ const PostShader = {
     uVig: { value: 0.55 }, uBlur: { value: 0 }, uBlurC: { value: new THREE.Vector2(0.5, 0.5) },
     uMurk: { value: 0 }, uFlood: { value: 0 }, uFloodCol: { value: new THREE.Color('#b0101e') },
     uWhip: { value: new THREE.Vector2(1, 0) }, uWhipA: { value: 0 }, uRes: { value: new THREE.Vector2(1280, 720) }, uGrain: { value: 0 },
+    uShaft: { value: 0 }, uShaftC: { value: new THREE.Vector2(0.5, 0.5) }, uShaftCol: { value: new THREE.Color('#fff2dc') }, uSpeckle: { value: 1 },
   },
   vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
   fragmentShader: /* glsl */`
     uniform sampler2D tDiffuse; uniform float uTime, uAspect, uImpact, uSeed, uAccentAng, uSpeed, uSpeedInner, uGather, uRed, uGrey, uFlash, uShock, uShockR, uChroma, uSplit, uSplitAng, uSplitN, uVig, uBlur;
     uniform vec2 uImpactC, uSpeedC, uShockC, uSplitC, uBlurC; uniform vec3 uImpactCol, uFlashCol;
     uniform float uMurk, uFlood, uWhipA, uGrain; uniform vec3 uFloodCol; uniform vec2 uWhip, uRes;
+    uniform float uShaft, uSpeckle; uniform vec2 uShaftC; uniform vec3 uShaftCol;
     float h2(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     varying vec2 vUv;
     float h1(float x){ return fract(sin(x * 127.1 + uSeed) * 43758.5453); }
@@ -181,6 +183,24 @@ const PostShader = {
       float w = smoothstep(0.62, 0.9, n);
       float reach = inner + (1.0 - n) * 0.35;
       return w * smoothstep(reach, reach + 0.25, r);
+    }
+    // ink speckle: brush-pen spatter in the paper frames. Few, irregular, flung outward from the blow (stretched along
+    // the direction away from it), with fine droplets only near it.
+    float speckle(vec2 uv, vec2 c, float scale, float thr, float nearOnly){
+      vec2 q = uv * vec2(uAspect, 1.0) * scale, cell = floor(q), cc = c * vec2(uAspect, 1.0) * scale; float s = 0.0;
+      for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+        vec2 id = cell + vec2(float(i), float(j));
+        float h = h2(id + uSeed), near = 1.0 - smoothstep(0.0, scale * 0.4, length(id - cc));
+        if (h > thr - 0.08 * near && (nearOnly < 0.5 || near > 0.25)) {
+          vec2 pos = id + vec2(h2(id + 3.1 + uSeed), h2(id + 7.7 + uSeed));
+          vec2 dir = normalize(pos - cc + 1e-4), off = q - pos;
+          float along = dot(off, dir), tail = along < 0.0 ? 2.2 + 2.0 * near : 1.0; // a teardrop: the tail points back at the blow
+          vec2 lo = vec2(along / tail, dot(off, vec2(-dir.y, dir.x)));
+          float ang = atan(lo.y, lo.x), r = (0.1 + 0.28 * h2(id + 11.3 + uSeed)) * (1.0 + 0.12 * sin(ang * 3.0 + h * 40.0) + 0.07 * sin(ang * 7.0 + h * 90.0)); // an uneven, not starry, edge
+          s = max(s, 1.0 - smoothstep(r * 0.8, r, length(lo)));
+        }
+      }
+      return s;
     }
     vec3 sampleC(vec2 uv, float ch){
       vec2 dir = (uv - 0.5) * ch;
@@ -222,6 +242,16 @@ const PostShader = {
       col = mix(col, vec3(l) * vec3(0.62, 0.95, 1.0) + vec3(0.0, 0.010, 0.012), uMurk * sh * 0.8);
       // a flood: the whole world one colour for a beat (hurt, a kill, a Counter), bright energy surviving it
       if (uFlood > 0.0) col = mix(col, uFloodCol * (0.18 + 1.4 * l), uFlood * (1.0 - smoothstep(0.7, 1.3, l)));
+      // light shafts (the user, 2026-09-28): from a heavy parry or a Counter's peak, beams through the rain and the dark.
+      // Screen-space scattering: every pixel looks back toward the source and gathers what's bright on the way.
+      if (uShaft > 0.0) {
+        vec2 st = (uShaftC - uv) / 28.0, p = uv; float acc = 0.0, w = 1.0;
+        for (int i = 0; i < 28; i++) { p += st; acc += max(0.0, dot(texture2D(tDiffuse, p).rgb, vec3(0.3, 0.59, 0.11)) - 0.8) * w; w *= 0.93; }
+        vec2 dd = (uv - uShaftC) * vec2(uAspect, 1.0); float r = length(dd);
+        float beams = smoothstep(0.55, 0.95, vnoise(atan(dd.y, dd.x) * 18.0 + 7.0)); // a few separate shafts, not a haze
+        float reach = 1.0 - smoothstep(0.0, 0.75, r); reach *= reach; // they die out before the screen's edges: the black stays black
+        col += uShaftCol * (acc / 28.0 * 1.6 + 0.05 * exp(-r * 6.0)) * beams * reach * uShaft;
+      }
       // a read dodge drains the colour for the beat it buys
       col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))) * 1.1, uGrey);
       // speed lines
@@ -234,6 +264,7 @@ const PostShader = {
         vec3 lineCol = uImpact < 1.5 ? ink : paper;
         if (uImpact > 2.5) { a = mix(ink, uImpactCol, 1.0 - isInk); lineCol = vec3(1.0); } // colour: the world one flat colour, figures ink, white lines
         a = mix(a, lineCol, speedLines(vUv, uImpactC, 0.16, 110.0) * 0.95);
+        if (uSpeckle > 0.5) a = mix(a, lineCol, max(speckle(vUv, uImpactC, 16.0, 0.975, 0.0), speckle(vUv, uImpactC, 50.0, 0.95, 1.0))); // spatter: a few big throws, fine droplets near the blow
         vec2 dd = (vUv - uImpactC) * vec2(uAspect, 1.0);
         vec2 ad = vec2(cos(uAccentAng), sin(uAccentAng));
         float acc = 1.0 - smoothstep(0.003, 0.007, abs(dot(dd, vec2(-ad.y, ad.x))));
@@ -356,6 +387,9 @@ const R = {
     P.uGather.value = Game.gatherK || 0;
     P.uMurk.value = Settings.get('grade'); P.uGrain.value = 0.035 * Settings.get('grain'); // off by default (the user: the noise over the whole image isn't great)
     P.uFlood.value = FX.flood; if (FX.flood > 0) P.uFloodCol.value.set(FX.floodCol);
+    P.uSpeckle.value = Settings.get('speckle') ? 1 : 0;
+    P.uShaft.value = 0;
+    if (FX.shaftA > 0 && FX.shaft) { const s = FX.shaft; _v1.set(s.x, s.y, s.z).project(this.camera); if (_v1.z < 1 && Math.abs(_v1.x) < 1.6 && Math.abs(_v1.y) < 1.6) { P.uShaft.value = FX.shaftA; P.uShaftC.value.set(_v1.x * 0.5 + 0.5, _v1.y * 0.5 + 0.5); P.uShaftCol.value.set(s.color); } } // only while the source is in front of the camera
     P.uWhipA.value = FX.whipA; if (FX.whipA > 0) P.uWhip.value.set(FX.whipDir[0], FX.whipDir[1]);
     P.uRes.value.set(this.renderer.domElement.width || 1280, this.renderer.domElement.height || 720);
     const deathK = (Game.state === 'dead' || Game.state === 'deadmenu') && Game.deathAt ? clamp01((Time.real - Game.deathAt - 0.12) / 1.6) : 0; // dying: the colour drains, the view closes

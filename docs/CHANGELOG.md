@@ -2,6 +2,42 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-09-28 · Light shafts, ink speckle, mercy and brutal kills, the Arcade's skippable break, the second GPT paper
+
+- **Asked:**
+  - Q50: "let's test it".
+  - Kills: "Aliens will be brutalised, and the towns folk will be quietly and softly put down, depending on if a finisher is possible".
+  - Q46: Arcade "should always prioritise and maximise the fun ... do what you see is best".
+  - A second GPT research doc.
+  - "Any other questions left?"
+- **Light shafts:**
+  - Screen-space light scattering in the post shader: each pixel looks back toward the source and gathers bright light on the way, broken into a few separate beams, dying out before the screen edge so the black stays black.
+  - They fire on heavy parries and on Counter peaks: the Release's sun, the dragon's apex and crash, Thunderclap's fall, the Star's apex and strike.
+  - About 0.7 s long. Settings → Light shafts (0-100%).
+  - The first version flooded the whole frame; it was cut down to the beams.
+- **Ink speckle:**
+  - Brush-pen spatter in the black-and-white impact frames: a few large teardrop throws pointing away from the blow, and fine droplets only near it.
+  - Settings → Ink speckle.
+  - The first two tries read as polka dots, then cartoon stars.
+- **Kills by faction** (GDD 3.5): enemies have a `faction`.
+  - Finishers on townsfolk are mercy kills: a quiet cut, the hack drawn out as a thread of light, the body laid down and later sunk away, with no split.
+  - Aliens get a brutal finisher: green ichor, a flood, a bigger 斬, a longer hold.
+  - Other kills are unchanged.
+  - The Playground's Tab menu has an **Alien** toggle.
+  - Co-op: the flag rides in the snapshot, and the guest sees the mercy death.
+- **The Arcade's break:** it stays (~2.6 s), but after 0.9 s "ATTACK · NEXT WAVE NOW", and any player's attack starts the next wave (the guest's goes through the host).
+- **The GPT "Action Direction" bible:**
+  - Summarised in RESEARCH.md and kept in full in `docs/refs/`, with the first GPT paper.
+  - New READY cards: an Action Director layer, sim vs render rig separation with smears, a frame-step debugger, A/B layer testing, directional VFX and persistent marks.
+  - Two conflicts with the user's answers became QUESTIONS 64-65.
+- **Checked (harness):**
+  - The shaft and speckle frames were captured and looked at (three rounds each).
+  - Arcade: an attack 1.1 s into the break started wave 3 at once.
+  - A mercy finisher: the body was laid down with no halves.
+  - An alien finisher: the spray, flood and 斬.
+  - No errors.
+  - **Not checked:** the shafts on a real heavy parry in play (they were triggered by hand); co-op; the mercy body in every enemy build (only the swordsman). Known: the swordsman's hat rim stays lit after the mercy kill.
+
 ## 2026-09-28 · AGENTS.md
 
 - **Asked:** "put down a detailed AGENTS.md to help guide the other agents".

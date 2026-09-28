@@ -26,6 +26,24 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 62. **The character redesign:** its own session. When?
 63. **Progression order:** the proposed unlock table in STORY.md v2. React to the order.
 
+## Open (2026-09-28, evening)
+64. **Stepped poses on chosen moves only?**
+    - You said no to an anime frame rate, and that stands: the game runs smooth.
+    - The new GPT paper suggests something narrower: just a few moves hold their poses for two frames, while the camera, your control and everything else stay smooth. *Spider-Man: Miles Morales* does this for Miles alone ("Vibe the Verse").
+    - Example: Thunderclap's crouch holds, and then the flash is instant.
+    - Try it on 2-3 moves, or leave it?
+65. **A sound priority system:**
+    - Each sound gets a rank, so in a crowded fight your own hits and the enemy warnings always cut through, and duplicate or far-away sounds step back (Monster Hunter Wilds does this).
+    - It would change the balance of sounds you're happy with. Now, later, or never?
+66. **The ending music** ("Vow" and "The End", J in the Playground) still waits for your ear.
+67. **Sheathing the sword** (the parry as a draw-cut from the scabbard): still open, no rush.
+
+## Answers of 2026-09-28 (evening)
+- **57:** "Arcade mode should always prioritise and maximise the fun ... do what you see is best". The break after a wave stays (~2.6 s: the tally, a revive), and any player can attack to start the next wave at once. The music valley comes with the adaptive score (CS-020).
+- **58:** "let's test it": light shafts and ink speckle are built, with settings (TO_TEST).
+- **60:** "Aliens will be brutalised, and the townsfolk will be quietly and softly put down, depending on if a finisher is possible ... no mercy if they get hit by the Star". Built: finishers on townsfolk are mercy kills; aliens get a brutal finisher; every other kill is unchanged. The Playground has an Alien toggle to try both.
+- **63:** "I agree with your unlock system."
+
 ## Answers of 2026-09-28 (later)
 - **57 (fights breathe):** the user asked "what difference does it make?". Explained: contrast makes the loud parts feel louder; it gives a beat to read the score, revive and regroup in co-op; and it's the natural place for the adaptive score to drop to its bed so the next wave's slam lands on a downbeat. Recommendation: yes, 2-3 s, skippable (attack to start the next wave at once). **Still the user's call.**
 - **58 (light shafts, ink speckle):** "sounds cool". **Not built yet**; now board card CS-041.

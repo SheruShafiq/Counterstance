@@ -100,7 +100,7 @@ Object.assign(Game, {
     r.cutDmg = r.dmg * 0.3; // a ronin falls to one cut, a brute takes two (or the dragon)
     r.pts = [[P.x, P.y + 1.1, P.z]]; r.phase = 'dance'; r.lastTip = [P.J.tip.x, P.J.tip.y, P.J.tip.z];
     this.release = r;
-    FX.screenFlash(0.5, '#ffd9a0'); FX.ring(P.x, P.y + 1.2, P.z, 0.2, 5, { color: '#ffd9a0', life: 0.35, thick: 0.08 }); // the sun
+    FX.screenFlash(0.5, '#ffd9a0'); FX.ring(P.x, P.y + 1.2, P.z, 0.2, 5, { color: '#ffd9a0', life: 0.35, thick: 0.08 }); FX.shafts(P.x, P.y + 1.2, P.z, 1.1, '#ffd9a0'); // the sun
     FX.impactFrame(P.x, P.y + 1.2, P.z, { dur: 0.08, mode: 'color', color: '#ff2a55' });
     Sound.kaguraSun();
     P.starCam = { fov: 6, lift: 0.3 }; Cam.distTarget = 6.5;
@@ -245,7 +245,7 @@ Object.assign(Game, {
   kaguraCrash(r) {
     const P = Player, [x, y, z] = r.hit, R = 7 + r.debt * 0.25;
     r.phase = 'after'; r.t = 0; r.shot = { pos: new V3(x + r.side2[0] * 16, y + 5, z + r.side2[1] * 16), look: new V3(x, y + 3, z), fovAdd: 10 };
-    FX.impactFrame(x, y + 1, z, { dur: 0.16, mode: 'color', color: '#ff2a3a' }); FX.screenFlash(0.6, '#ffb070'); FX.zoomBlur(x, y + 1, z, 0.8);
+    FX.impactFrame(x, y + 1, z, { dur: 0.16, mode: 'color', color: '#ff2a3a' }); FX.screenFlash(0.6, '#ffb070'); FX.zoomBlur(x, y + 1, z, 0.8); FX.shafts(x, y + 1, z, 1.3, '#ffb070');
     FX.slashLine(x, y, z, x, y + 16, z, { color: '#ff8a2a', width: 3, life: 1.1 }); FX.slashLine(x, y, z, x, y + 14, z, { color: '#fff3c8', width: 0.9, life: 0.9 }); // a pillar of fire
     FX.shockwave(x, y + 1, z, 2, 1.2); FX.ring(x, y + 0.05, z, 0.5, R * 1.3, { color: '#ff8a2a', life: 0.7, thick: 0.14, ground: true }); FX.ring(x, y + 0.05, z, 0.5, R * 0.8, { color: '#fff3c8', life: 0.5, thick: 0.08, ground: true });
     FX.burst(x, y + 0.5, z, 140, { dir: [0, 1, 0], spread: 1.4, speed: [6, 22], colors: ['#fff3c8', '#ffb050', '#ff8a2a', '#ff2a55'], life: [0.4, 1.2], width: [0.04, 0.09], grav: 7 });
@@ -310,7 +310,7 @@ Object.assign(Game, {
       if (r.phase === 'rear') {
         const u = Math.min(1, r.t / 0.4); s = lerp(r.s0, r.apexS, Ease.outCubic(u));
         if (r.t >= 0.4 && !r.hushed) { r.hushed = true; Sound.hush(0.26); } // the breath before it falls: silence, and the head blazing
-        if (r.t >= 0.4) { const a = this.spineAt(r, r.apexS), k = (r.t - 0.4) / 0.26; FX.quad(T_GLOW, a[0], a[1], a[2], '#ffd08a', 0.9, 1.5 + k * 3); FX.keyLight(a[0], a[1], a[2], 3 + k * 4, '#ff8a2a'); FX.blackout(0.3); }
+        if (r.t >= 0.4) { const a = this.spineAt(r, r.apexS), k = (r.t - 0.4) / 0.26; FX.quad(T_GLOW, a[0], a[1], a[2], '#ffd08a', 0.9, 1.5 + k * 3); FX.keyLight(a[0], a[1], a[2], 3 + k * 4, '#ff8a2a'); FX.blackout(0.3); FX.shafts(a[0], a[1], a[2], 0.6 + k * 0.6, '#ffb070'); }
         if (r.t >= 0.66) { r.phase = 'dive'; r.t = 0; Sound.swing({ power: 2 }); }
       } else s = lerp(r.apexS, r.pathLen, Ease.inCubic(Math.min(1, r.t / 0.14)));
       this.drawDragon(r, s, Math.min(16, r.pathLen * 0.6));
@@ -538,7 +538,7 @@ Object.assign(Game, {
         r.phase = 'fall'; r.t = 0; r.fx = r.aim[0]; r.fz = r.aim[1]; r.fgy = gy; r.fromX = P.x; r.fromZ = P.z; r.fromY = P.y; this.thunderOwed(r);
         for (const e of Enemies.list) if (e.alive && e.state !== 'spawn' && Math.hypot(e.x - r.fx, e.z - r.fz) < R) { const c = e.center; P.bolt(c[0] + rand(-2, 2), c[1] + 40, c[2] + rand(-2, 2), c[0], c[1] - 1, c[2], { color: '#ffffff', width: 0.16, life: 0.5, jag: 1.5, n: 9 }); P.bolt(c[0], c[1] + 40, c[2], c[0], c[1] - 1, c[2], { color: '#bfe8ff', width: 0.06, life: 0.7, jag: 2, n: 9 }); FX.glow(c[0], c[1], c[2], 3, '#dff4ff', 0.4); e.takeHit({ dmg: r.dmg, dir: [e.x - r.fx, e.z - r.fz], power: 4, kind: 'release', launch: 12 }); }
         for (let i = 0; i < 7; i++) { const a = rand(0, TAU), rr = rand(2, R), x = r.fx + Math.cos(a) * rr, z = r.fz + Math.sin(a) * rr, g2 = this.groundY(x, z, r.gy); P.bolt(x, g2 + 40, z, x, g2, z, { color: '#dff4ff', width: 0.1, life: 0.5, jag: 1.5, n: 9 }); P.groundCracks(x, g2, z, 3, 2, { color: '#bfe8ff', width: 0.05, life: 1.4 }); }
-        FX.screenFlash(0.8, '#ffffff'); FX.impactFrame(r.fx, gy + 1, r.fz, { dur: 0.16, mode: 'release', color: '#bfe8ff' }); Sound.thunder({ near: true }); Sound.thunderRoll(1.5); Cam.addTrauma(1.1);
+        FX.screenFlash(0.8, '#ffffff'); FX.impactFrame(r.fx, gy + 1, r.fz, { dur: 0.16, mode: 'release', color: '#bfe8ff' }); FX.shafts(r.fx, gy + 2, r.fz, 1.4, '#dff4ff'); Sound.thunder({ near: true }); Sound.thunderRoll(1.5); Cam.addTrauma(1.1);
       }
       return;
     }
@@ -625,7 +625,7 @@ Object.assign(Game, {
     if (r.phase === 'strike') { const k = Ease.inOutSine(Math.min(1, r.t / 0.3)), m = r.len * 0.4; Cam.cine.look.lerp(new V3(P.x + dx * m, P.y + 2 + m * 0.05, P.z + dz * m), k); } // follow the line out to where it ends
     if (r.phase === 'apex') { // one breath at the top: the sound drops out, the blade blazes, the world goes black
       const k = r.t / 0.14;
-      FX.blackout(0.5); FX.keyLight(b[0], b[1] + 1, b[2], 2.5 + 2 * k, '#fff3c8');
+      FX.blackout(0.5); FX.keyLight(b[0], b[1] + 1, b[2], 2.5 + 2 * k, '#fff3c8'); FX.shafts(b[0], b[1] + 1, b[2], 0.7 + 0.5 * k, '#fff3c8');
       this.starBlade(b, dirAt(r.ang), r.len, r.width * (1 + 0.5 * k), 1, P.time);
       if (!r.inhale) { r.inhale = true; FX.ring(b[0], b[1], b[2], 5 + r.width * 2, 0.3, { color: '#fff3c8', life: 0.14, thick: 0.1, ease: 'inCubic' }); }
       if (r.t >= 0.14) { r.phase = 'swing'; r.t = 0; Sound.starSwing(r.vol); P.starCam.fov = r.fov0 + 8; }
@@ -693,7 +693,7 @@ Object.assign(Game, {
     const wk = s / 20;
     FX.burst(ex, gy + 1, ez, 90, { dir: [0, 1, 0], spread: 1.3, speed: [s * 0.6, s * 1.8], colors: ['#ffffff', '#ffe7a8', '#ffb84a'], life: [0.6, 1.4], width: [0.08 * wk, 0.22 * wk], grav: 6, drag: 1.2, len: 0.03 });
     for (let i = 0; i < 10; i++) FX.smoke(ex + rand(-0.6, 0.6) * s, gy, ez + rand(-0.6, 0.6) * s, { r: s * rand(0.25, 0.45), life: rand(2, 3), color: '#6a5a50', vy: s * rand(0.08, 0.2), alpha: 0.35 });
-    FX.keyLight(ex, gy + s, ez, 4, '#fff3c8'); FX.screenFlash(0.3, '#fff3c8'); Cam.addTrauma(0.5);
+    FX.keyLight(ex, gy + s, ez, 4, '#fff3c8'); FX.screenFlash(0.3, '#fff3c8'); Cam.addTrauma(0.5); FX.shafts(ex, gy + s, ez, 1, '#fff3c8');
     Sound.starShimmer(); Sound.starBlast(Math.min(0.35, cd / 600), r.vol);
   },
   starStrike(r, b) { // the blade of light hits the ground

@@ -436,8 +436,16 @@ const Game = {
     if (live && !Net.guest_ && this.queue.length === 0 && Enemies.list.length === 0 && this.waveT > 2 && !this.interT && !this.release && Time.real - (this.lastPayAt || -9) > 1.4 && Time.real - (this.lastKillAt || -9) > 0.8) { // the last kill holds a beat before the tally
       Arcade.onCleared(); // the tally, the rewards (arcade.js)
     }
-    if (this.interT) { this.interT += dt; if (this.interT > 2.6) { this.interT = 0; this.saveBests(); this.startWave(this.wave + 1); } }
+    if (this.interT) {
+      this.interT += dt;
+      // Arcade is for fun first (the user, 2026-09-28): the break after a wave stays (the tally, a breath, a revive),
+      // but once the tally has shown, anyone who's ready attacks and the next wave comes at once
+      if (this.interT > 0.9 && !this.skipHinted) { this.skipHinted = true; HUD.notes.push({ text: `${Input.label('attack')} · NEXT WAVE NOW`, t: 0, color: '#e8e0d8' }); }
+      if (this.interT > 0.9 && this.interT <= 2.6 && Time.real - (Player.attackPressAt ?? -9) < 0.15) { Player.attackPressAt = -9; if (Net.guest_) Net.send('ev', { t: 'skip' }); else this.skipBreak(); }
+      if (this.interT > 2.6) this.skipBreak();
+    }
   },
+  skipBreak() { if (!this.interT) return; this.interT = 0; this.skipHinted = false; this.saveBests(); this.startWave(this.wave + 1); },
   draw(dtReal) {
     Net.muted++; // what's drawn every frame here is drawn on both machines already: don't send it
     try { this.drawScene(dtReal); } finally { Net.muted--; }

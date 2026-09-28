@@ -175,7 +175,7 @@ const Player = {
     }
     if (this.state === 'dash') this.lastDashAt = this.time;
     if (!Abilities.open && Input.take('attack', 0.16)) {
-      this.attackDownAt = this.time;
+      this.attackDownAt = this.time; this.attackPressAt = Time.real; // (the Arcade's break reads it: attack to start the next wave)
       const atCancel = this.state === 'attack' && this.attack && this.attack.t >= this.attack.def.cancel;
       const ft = this.followTarget, bf = this.beamFollow;
       const fin = ['free', 'attack', 'dash'].includes(this.state) && this.onGround ? this.finishTarget() : null;
@@ -897,15 +897,20 @@ const Player = {
       const c = e.center, dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), s = last ? 1.9 : 1.3, up = i === 1 ? 1 : -1;
       FX.slashLine(c[0] - dz * s, c[1] - up * 0.7, c[2] + dx * s, c[0] + dz * s, c[1] + up * 0.7, c[2] - dx * s, { color: '#fff', width: last ? 0.1 : 0.06, life: last ? 0.45 : 0.22 });
       FX.burst(c[0], c[1], c[2], last ? 30 : 12, { speed: [3, last ? 14 : 8], colors: ['#fff', COL.gold, e.cfg.rim], life: [0.1, 0.4] });
-      if (last) Sound.finisherKill(0.14 * Settings.get('hitstop')); else Sound.finisherBeat(i); Cam.kickDir(dx, 0, dz, last ? 0.9 : 0.4); Cam.addTrauma(last ? 0.5 : 0.18);
+      const soft = last && !boss && e.faction !== 'alien'; // a mercy kill: the plain cut, not the finisher's crash
+      if (soft) Sound.cut(0, 0.9); else if (last) Sound.finisherKill(0.14 * Settings.get('hitstop')); else Sound.finisherBeat(i); Cam.kickDir(dx, 0, dz, last ? (soft ? 0.4 : 0.9) : 0.4); Cam.addTrauma(last ? (soft ? 0.15 : 0.5) : 0.18);
       Cam.snapKick(1, 0, last ? 0.03 : 0.012); this.ribbonKick([dx, 0.2, dz], last ? 0.14 : 0.07);
       Time.freeze(last ? 0.14 : 0.05);
-      if (last) { // the kill: a crimson flash into ink, and gold scratches hang where the cuts went
-        FX.impactFrame(c[0], c[1], c[2], { dur: 0.06, mode: 'color', color: '#ff2440' }); FX.impactFrame(c[0], c[1], c[2], { dur: 0.12, mode: 'parry', color: COL.gold, chain: true });
+      const mercy = last && !boss && e.faction !== 'alien', alien = e.faction === 'alien';
+      if (mercy) { // one of the townsfolk: no colour, no crash, the cut and the dark (the user: "quietly and softly put down")
+        Sound.hush(0.2);
+      } else if (last) { // the kill: a crimson flash into ink (an alien's own green), and gold scratches hang where the cuts went
+        FX.impactFrame(c[0], c[1], c[2], { dur: alien ? 0.09 : 0.06, mode: 'color', color: alien ? ALIEN_RIM : '#ff2440' }); FX.impactFrame(c[0], c[1], c[2], { dur: alien ? 0.2 : 0.12, mode: 'parry', color: COL.gold, chain: true });
+        if (alien) { FX.ink(c[0], c[1], c[2], 70, { dir: [dx, 0.5, dz], spread: 1.4, speed: [4, 14], size: [0.04, 0.14], color: '#0a1a12', accent: ALIEN_RIM }); FX.floodTo('#0f3a24', 0.5); } // the brutal one: their insides everywhere
         FX.zoomBlur(c[0], c[1], c[2], 0.6); for (let k = 0; k < 3; k++) FX.slashLine(c[0] + rand(-1, 1), c[1] + rand(-1, 1), c[2] + rand(-1, 1), c[0] + rand(-1, 1), c[1] + rand(-1, 1), c[2] + rand(-1, 1), { color: COL.gold, width: 0.04, life: 0.5 });
       }
       if (want > 0) {
-        if (last && !boss) { e.freezeFor(0.6); e.hitFlash = 1; (this.pendingCuts || (this.pendingCuts = [])).push({ e, t: 0.45, dir: [dx, dz], c }); } // they find out after
+        if (last && !boss) { e.freezeFor(0.6); e.hitFlash = 1; (this.pendingCuts || (this.pendingCuts = [])).push({ e, t: 0.45, dir: [dx, dz], c, mercy }); } // they find out after
         else e.takeHit({ dmg: want / mult, dir: [dx, dz], power: last ? 3 : 0.4, kind: 'finisher', launch: last ? 6 : 0 });
       }
     }
@@ -933,9 +938,11 @@ const Player = {
       if (!p.clicked && p.t <= 0.15) { p.clicked = true; Sound.sheathClick(); }
       if (p.t <= 0) {
         p.done = true; if (!e.alive) continue;
-        e.frozenT = 0; Sound.delayedCut(2);
-        e.takeHit({ dmg: e.hp + 5, dir: p.dir, power: 3, kind: 'finisher', launch: 6 });
-        FX.floodTo('#ff2440', 0.35); FX.kanji(p.c[0], p.c[1] + 0.7, p.c[2], '斬', { size: 64, life: 0.55 }); Cam.addTrauma(0.3); Touch.haptic('finisher');
+        e.frozenT = 0;
+        if (p.mercy) { e.putDown(p.dir); Touch.haptic('parry'); continue; } // laid down, not cut apart
+        Sound.delayedCut(2);
+        e.takeHit({ dmg: e.hp + 5, dir: p.dir, power: 3, kind: 'finisher', launch: e.faction === 'alien' ? 12 : 6 });
+        FX.floodTo(e.faction === 'alien' ? '#0f3a24' : '#ff2440', e.faction === 'alien' ? 0.6 : 0.35); FX.kanji(p.c[0], p.c[1] + 0.7, p.c[2], '斬', { size: e.faction === 'alien' ? 96 : 64, life: e.faction === 'alien' ? 0.9 : 0.55 }); Cam.addTrauma(e.faction === 'alien' ? 0.6 : 0.3); Touch.haptic('finisher');
       }
     }
     this.pendingCuts = this.pendingCuts.filter((p) => !p.done);

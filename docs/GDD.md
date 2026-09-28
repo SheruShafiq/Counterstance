@@ -414,6 +414,11 @@ The charged attack *is* the heavy attack (pillar 10), and every face button and 
 - 2026-09-28 (morning): a 3.6 m/s hop per cut, and the first wheel (from above only, 12 hits and a throw, spring off).
 
 ### 3.5 Finishers · SETTLED
+- **By faction** (2026-09-28, the user; STORY v2): every enemy has a `faction`, either `hacked` (townsfolk, the default) or `alien`.
+  - **A finisher on a townsperson is a mercy kill.** The two quick cuts and the held draw stay. On the kill there's no colour frame and no crash: the plain cut, a hush. Then the hack leaves them (a thread of light drawn up out of them, motes rising, the rim going dark), the knees go, and the body is laid down toward the hero and later sinks away. No split, no 斬, no crimson.
+  - **A finisher on an alien is brutal.** A longer colour frame (their green) into a longer ink frame, a spray of their black and fluorescent insides, a green flood, a bigger 斬, a harder launch.
+  - **Every other kill is unchanged,** Counters and the Star included ("no mercy if they get hit by the star").
+  - In the Playground, the Tab menu's **Alien** toggle (beside Elite) summons aliens.
 - Opened enemies can be finished with a contextual finisher.
 - Finishers **never lock you in:** you can cancel out at any moment, which leaves the enemy alive at 1 HP if you cancelled at the last second.
 - You can be hit during a finisher.

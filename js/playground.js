@@ -115,16 +115,16 @@ Object.assign(World, {
 // host's (like every enemy), so the guest's keys ask the host, who drops them in front of the guest.
 const Dojo = {
   MAX: 10, // alive at once
-  call(type, from, elite = false) {
+  call(type, from, elite = false, alien = false) {
     const f = Cam.forward(_v1);
-    if (Net.guest_) { Net.send('ev', { t: 'dojo', who: type, elite, x: r3(Player.x), z: r3(Player.z), a: r3(Math.atan2(f.x, f.z)) }); return; }
+    if (Net.guest_) { Net.send('ev', { t: 'dojo', who: type, elite, alien, x: r3(Player.x), z: r3(Player.z), a: r3(Math.atan2(f.x, f.z)) }); return; }
     if (Enemies.list.filter((q) => q.alive).length >= this.MAX) { HUD.notes.push({ text: `${this.MAX} AT ONCE · H CLEARS`, t: 0, color: '#aaa' }); return; }
     const P = from || { x: Player.x, z: Player.z, a: Math.atan2(f.x, f.z) }, a = P.a + rand(-0.7, 0.7), r = type === 'gunner' || type === 'caster' ? rand(11, 14) : rand(6, 9);
     let x = P.x + Math.sin(a) * r, z = P.z + Math.cos(a) * r;
     const d = Math.hypot(x + 95, z);
     if (Math.hypot(P.x + 95, P.z) < 16 && d > 13) { x = -95 + (x + 95) / d * 13; z = z / d * 13; } // in the dojo: stay in the ring
     else [x, z] = World.clampInside(x, z, 2); // anywhere else: in front of you, inside the walls
-    const e = Enemies.spawn(type, x, z, { spawn: type === 'caster' ? 'fade' : 'drop', elite: elite && !ETYPES[type].boss });
+    const e = Enemies.spawn(type, x, z, { spawn: type === 'caster' ? 'fade' : 'drop', elite: elite && !ETYPES[type].boss, alien });
     FX.ring(x, 0.04, z, 1.6, 0.2, { color: e.cfg.rim, life: 0.6, thick: 0.06, ground: true, ease: 'inCubic' });
   },
   clear() {
@@ -153,7 +153,7 @@ const PG_HAZARDS = [
   ['rain', 'Falling debris'], ['artillery', 'Artillery'], ['gust', 'Wind shards'], ['collapse', 'Roof collapse'],
 ];
 const PG = {
-  last: { k: 'enemy', id: 'ronin' }, n: 1, elite: false, built: false,
+  last: { k: 'enemy', id: 'ronin' }, n: 1, elite: false, alien: false, built: false,
   open() {
     if (Game.mode !== 'playground' || !['play', 'paused'].includes(Game.state)) return;
     this.build(); this.sync();
@@ -168,6 +168,7 @@ const PG = {
     PG_HAZARDS.forEach(([id, label, sub]) => hz.appendChild(btn(label, sub, () => this.fire({ k: 'hazard', id }))));
     document.querySelectorAll('#pg-n button').forEach((b) => b.addEventListener('click', () => { this.n = +b.dataset.n; this.sync(); }));
     document.getElementById('pg-elite').addEventListener('change', (e) => { this.elite = e.target.checked; });
+    document.getElementById('pg-alien').addEventListener('change', (e) => { this.alien = e.target.checked; });
     document.getElementById('pg-clear').addEventListener('click', () => { Dojo.clear(); this.sync(); });
     document.getElementById('pg-weight').addEventListener('click', () => { Combat.debt += 10; HUD.notes.push({ text: '+10 WEIGHT', t: 0, color: COL.gold }); });
     document.getElementById('pg-back').addEventListener('click', () => Game.resume());
@@ -175,6 +176,7 @@ const PG = {
   sync() {
     document.querySelectorAll('#pg-n button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.n === this.n));
     const el = document.getElementById('pg-elite'); if (el) el.checked = this.elite;
+    const al = document.getElementById('pg-alien'); if (al) al.checked = this.alien;
     const alive = Enemies.list.filter((q) => q.alive).length, st = document.getElementById('pg-state');
     if (st) st.textContent = `${alive} up · ${Dojo.MAX} at most · T summons again`;
   },
@@ -182,7 +184,7 @@ const PG = {
   again() {
     const w = this.last;
     for (let i = 0; i < this.n; i++) {
-      if (w.k === 'enemy') Dojo.call(w.id, null, this.elite);
+      if (w.k === 'enemy') Dojo.call(w.id, null, this.elite, this.alien);
       else if (Net.guest_) Net.send('ev', { t: 'dojo', hz: w.id });
       else setTimeout(() => Game.hazardAt(w.id, Player), i * 450); // hazards one after another, not on top of each other
     }

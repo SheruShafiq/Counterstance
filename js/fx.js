@@ -76,6 +76,7 @@ const FX = {
   texts: [],      // HUD world texts
   kanjis: [],
   add_: null, norm_: null, shardMesh: null, ghostMesh: null,
+  shaftA: 0, shaft: null,
   flash: 0, flashColor: '#ffffff', redFlash: 0, chroma: 0, gForce: 0, flood: 0, floodCol: '#b0101e', whipA: 0, whipDir: [1, 0], impactQ: [], lastColorFrame: -9,
   impact: null, split: null, shock: null, skyTear: 0,
   speedLines: 0, speedCenter: [0, 0, 0], blur: 0, blurCenter: [0, 0, 0],
@@ -205,6 +206,8 @@ const FX = {
     if (chain && this.impact) { if (this.impactQ.length < 3) this.impactQ.push(f); return; } // a sequence: colour flash, then ink
     this.impact = f;
   },
+  // Light shafts from a point (heavy parries, a Counter's peak): beams through the rain for ~0.7 s. Settings → Light shafts.
+  shafts(x, y, z, a = 1, color = '#fff2dc') { a *= Settings.get('shafts'); if (a <= this.shaftA) return; this.shaftA = Math.min(1.4, a); this.shaft = { x, y, z, color }; },
   // A world flood: the whole frame one colour for a beat (hurt, kills, Counters; never a parry, whose signature is the dark)
   floodTo(color, a) { a *= Settings.get('flashes'); if (a <= this.flood) return; this.flood = Math.min(0.85, a); this.floodCol = color; },
   // A whip pan's smear along a screen direction (x right, y up)
@@ -290,7 +293,7 @@ const FX = {
     this.blur = Math.max(0, this.blur - dtReal * 3.5);
     this.skyTear = Math.max(0, this.skyTear - dtReal * 0.45);
     if (this.impact) { this.impact.t += dtReal; if (this.impact.t >= this.impact.dur) this.impact = this.impactQ.length ? this.impactQ.shift() : null; }
-    this.flood = Math.max(0, this.flood - dtReal * 4); this.whipA = Math.max(0, this.whipA - dtReal * 12);
+    this.flood = Math.max(0, this.flood - dtReal * 4); this.shaftA = Math.max(0, this.shaftA - dtReal * 1.6); this.whipA = Math.max(0, this.whipA - dtReal * 12);
     if (this.split) { this.split.t += dtReal; if (this.split.t >= this.split.dur) this.split = null; }
     if (this.shock) { this.shock.r += dtReal * this.shock.speed; this.shock.a *= Math.exp(-dtReal * 3.5); if (this.shock.r > 1.6 || this.shock.a < 0.02) this.shock = null; }
     // lights out: snap into the dark, ease back out of it

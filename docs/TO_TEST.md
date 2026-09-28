@@ -2,7 +2,13 @@
 
 Play at **https://counterstance.vercel.app**. Every push to `main` redeploys it. This covers everything from co-op pass 3 onward (CHANGELOG.md has the details). It was checked with scripts, and with two linked tabs for co-op; none of it has been played by hand. The co-op-only items are at the end.
 
-## Newest: air combat pass 3 and the wheel as the air game (2026-09-28)
+## Newest: light shafts, ink speckle, kills by faction, the Arcade's break (2026-09-28, evening)
+- [ ] **Light shafts:** take a heavy blow on your parry (a brute), or bring any Counter to its peak (the Release, the dragon's apex and crash, the Star's apex and strike, Thunderclap's fall). Beams through the rain from the contact? Settings → Effects → Light shafts scales them.
+- [ ] **Ink speckle:** any black-and-white impact frame should now carry a few ink spatters flung from the blow. Settings → Effects → Ink speckle.
+- [ ] **Mercy kills:** in the dojo, break a swordsman's guard and finish it. Quiet cut; the glow leaves them; the body is laid down, not split.
+- [ ] **Brutal kills:** Tab → tick **Alien** → Swordsman, then finish it. Green ichor, a harder, longer kill.
+- [ ] **Arcade:** clear a wave. After a beat, "ATTACK · NEXT WAVE NOW": attack and the next one comes at once (either player, in co-op).
+
 - [ ] **The wheel from the ground:** Tab → Caster. With it as your target, press attack on the ground. Wheel up, a storm of cuts, a kick that sends it ~8 m, and you drop back down.
 - [ ] **The wheel in the air, charged:** jump high (or grapple), look at a group below, and **hold** attack. The body turns over faster each level; level 1 is free, levels 2-4 cost 5 Weight each. Let go. More hits, faster, wider on landing?
 - [ ] **The wheel with nobody:** jump high, hold attack, let go. It goes down into the ground in front of you.

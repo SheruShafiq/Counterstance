@@ -255,7 +255,7 @@
       <div><div class="sgrp">Go to</div><nav class="menu small pg-list" id="pg-go" aria-label="Stations"></nav></div>
       <div><div class="sgrp">Summon</div><nav class="menu small pg-list" id="pg-en" aria-label="Enemies"></nav>
         <div class="pg-opts"><span class="pg-seg" id="pg-n" role="group" aria-label="How many"><button type="button" data-n="1">×1</button><button type="button" data-n="3">×3</button><button type="button" data-n="5">×5</button></span>
-        <label class="pg-el"><input type="checkbox" id="pg-elite"> Elite</label></div></div>
+        <label class="pg-el"><input type="checkbox" id="pg-elite"> Elite</label> <label class="pg-el"><input type="checkbox" id="pg-alien"> Alien</label></div></div>
       <div><div class="sgrp">Hazards</div><nav class="menu small pg-list" id="pg-hz" aria-label="Hazards"></nav></div>
     </div>
     <nav class="menu small pg-foot" aria-label="Playground">
@@ -335,6 +335,8 @@
       <h4 class="sgrp">Effects</h4>
       <div class="set"><label for="s-flash">Flashes</label><div class="ctl"><input type="range" id="s-flash" min="0" max="1.5" step="0.05"><output id="o-flash"></output></div><p class="d">Full-screen flashes (lightning, big hits). Turn down if they're uncomfortable.</p></div>
       <div class="set"><label for="s-ink">Ink impact frames</label><div class="ctl"><input type="checkbox" id="s-ink"></div><p class="d">The black-and-white frames on the heaviest moments.</p></div>
+      <div class="set"><label for="s-speckle">Ink speckle</label><div class="ctl"><input type="checkbox" id="s-speckle"></div><p class="d">Brush-pen spatters in the ink frames, thicker near the blow.</p></div>
+      <div class="set"><label for="s-shafts">Light shafts</label><div class="ctl"><input type="range" id="s-shafts" min="0" max="1" step="0.05"><output id="o-shafts"></output></div><p class="d">Beams of light through the rain from a heavy parry or a Counter's peak.</p></div>
       <div class="set"><label for="s-twos">Animate on twos</label><div class="ctl"><input type="checkbox" id="s-twos"></div><p class="d">Enemy wind-ups and the finisher's draw hold each pose for two frames, like anime. Off by default: the game runs at a normal frame rate.</p></div>
       <div class="set"><label for="s-motion">Zoom blur and colour split</label><div class="ctl"><input type="range" id="s-motion" min="0" max="1.5" step="0.05"><output id="o-motion"></output></div></div>
       <div class="set"><label for="s-grade">Colour grade</label><div class="ctl"><input type="range" id="s-grade" min="0" max="1" step="0.05"><output id="o-grade"></output></div><p class="d">The cold teal murk where only energy has colour (Fate HF). Off is the original warm dusk.</p></div>
@@ -2600,7 +2602,7 @@ const Input = {
 const Settings = {
   DEFAULTS: {
     sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
-    dmgSize: 1, hudScale: 1, hints: true, flashes: 1, inkFrames: true, motionFx: 1, grade: 0.5, grain: 0, onTwos: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
+    dmgSize: 1, hudScale: 1, hints: true, flashes: 1, inkFrames: true, motionFx: 1, grade: 0.5, grain: 0, onTwos: false, shafts: 1, speckle: true, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
     touchMode: 0, tScheme: 0, tSize: 1, tOpacity: 0.8, tLook: 1.15, tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true, tVibe: true, renderScale: 0, // touch (touch.js): tScheme 0 modern · 1 classic; renderScale 0 = auto
   },
   v: null,
@@ -2818,12 +2820,14 @@ const PostShader = {
     uVig: { value: 0.55 }, uBlur: { value: 0 }, uBlurC: { value: new THREE.Vector2(0.5, 0.5) },
     uMurk: { value: 0 }, uFlood: { value: 0 }, uFloodCol: { value: new THREE.Color('#b0101e') },
     uWhip: { value: new THREE.Vector2(1, 0) }, uWhipA: { value: 0 }, uRes: { value: new THREE.Vector2(1280, 720) }, uGrain: { value: 0 },
+    uShaft: { value: 0 }, uShaftC: { value: new THREE.Vector2(0.5, 0.5) }, uShaftCol: { value: new THREE.Color('#fff2dc') }, uSpeckle: { value: 1 },
   },
   vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
   fragmentShader: /* glsl */`
     uniform sampler2D tDiffuse; uniform float uTime, uAspect, uImpact, uSeed, uAccentAng, uSpeed, uSpeedInner, uGather, uRed, uGrey, uFlash, uShock, uShockR, uChroma, uSplit, uSplitAng, uSplitN, uVig, uBlur;
     uniform vec2 uImpactC, uSpeedC, uShockC, uSplitC, uBlurC; uniform vec3 uImpactCol, uFlashCol;
     uniform float uMurk, uFlood, uWhipA, uGrain; uniform vec3 uFloodCol; uniform vec2 uWhip, uRes;
+    uniform float uShaft, uSpeckle; uniform vec2 uShaftC; uniform vec3 uShaftCol;
     float h2(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     varying vec2 vUv;
     float h1(float x){ return fract(sin(x * 127.1 + uSeed) * 43758.5453); }
@@ -2835,6 +2839,24 @@ const PostShader = {
       float w = smoothstep(0.62, 0.9, n);
       float reach = inner + (1.0 - n) * 0.35;
       return w * smoothstep(reach, reach + 0.25, r);
+    }
+    // ink speckle: brush-pen spatter in the paper frames. Few, irregular, flung outward from the blow (stretched along
+    // the direction away from it), with fine droplets only near it.
+    float speckle(vec2 uv, vec2 c, float scale, float thr, float nearOnly){
+      vec2 q = uv * vec2(uAspect, 1.0) * scale, cell = floor(q), cc = c * vec2(uAspect, 1.0) * scale; float s = 0.0;
+      for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+        vec2 id = cell + vec2(float(i), float(j));
+        float h = h2(id + uSeed), near = 1.0 - smoothstep(0.0, scale * 0.4, length(id - cc));
+        if (h > thr - 0.08 * near && (nearOnly < 0.5 || near > 0.25)) {
+          vec2 pos = id + vec2(h2(id + 3.1 + uSeed), h2(id + 7.7 + uSeed));
+          vec2 dir = normalize(pos - cc + 1e-4), off = q - pos;
+          float along = dot(off, dir), tail = along < 0.0 ? 2.2 + 2.0 * near : 1.0; // a teardrop: the tail points back at the blow
+          vec2 lo = vec2(along / tail, dot(off, vec2(-dir.y, dir.x)));
+          float ang = atan(lo.y, lo.x), r = (0.1 + 0.28 * h2(id + 11.3 + uSeed)) * (1.0 + 0.12 * sin(ang * 3.0 + h * 40.0) + 0.07 * sin(ang * 7.0 + h * 90.0)); // an uneven, not starry, edge
+          s = max(s, 1.0 - smoothstep(r * 0.8, r, length(lo)));
+        }
+      }
+      return s;
     }
     vec3 sampleC(vec2 uv, float ch){
       vec2 dir = (uv - 0.5) * ch;
@@ -2876,6 +2898,16 @@ const PostShader = {
       col = mix(col, vec3(l) * vec3(0.62, 0.95, 1.0) + vec3(0.0, 0.010, 0.012), uMurk * sh * 0.8);
       // a flood: the whole world one colour for a beat (hurt, a kill, a Counter), bright energy surviving it
       if (uFlood > 0.0) col = mix(col, uFloodCol * (0.18 + 1.4 * l), uFlood * (1.0 - smoothstep(0.7, 1.3, l)));
+      // light shafts (the user, 2026-09-28): from a heavy parry or a Counter's peak, beams through the rain and the dark.
+      // Screen-space scattering: every pixel looks back toward the source and gathers what's bright on the way.
+      if (uShaft > 0.0) {
+        vec2 st = (uShaftC - uv) / 28.0, p = uv; float acc = 0.0, w = 1.0;
+        for (int i = 0; i < 28; i++) { p += st; acc += max(0.0, dot(texture2D(tDiffuse, p).rgb, vec3(0.3, 0.59, 0.11)) - 0.8) * w; w *= 0.93; }
+        vec2 dd = (uv - uShaftC) * vec2(uAspect, 1.0); float r = length(dd);
+        float beams = smoothstep(0.55, 0.95, vnoise(atan(dd.y, dd.x) * 18.0 + 7.0)); // a few separate shafts, not a haze
+        float reach = 1.0 - smoothstep(0.0, 0.75, r); reach *= reach; // they die out before the screen's edges: the black stays black
+        col += uShaftCol * (acc / 28.0 * 1.6 + 0.05 * exp(-r * 6.0)) * beams * reach * uShaft;
+      }
       // a read dodge drains the colour for the beat it buys
       col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))) * 1.1, uGrey);
       // speed lines
@@ -2888,6 +2920,7 @@ const PostShader = {
         vec3 lineCol = uImpact < 1.5 ? ink : paper;
         if (uImpact > 2.5) { a = mix(ink, uImpactCol, 1.0 - isInk); lineCol = vec3(1.0); } // colour: the world one flat colour, figures ink, white lines
         a = mix(a, lineCol, speedLines(vUv, uImpactC, 0.16, 110.0) * 0.95);
+        if (uSpeckle > 0.5) a = mix(a, lineCol, max(speckle(vUv, uImpactC, 16.0, 0.975, 0.0), speckle(vUv, uImpactC, 50.0, 0.95, 1.0))); // spatter: a few big throws, fine droplets near the blow
         vec2 dd = (vUv - uImpactC) * vec2(uAspect, 1.0);
         vec2 ad = vec2(cos(uAccentAng), sin(uAccentAng));
         float acc = 1.0 - smoothstep(0.003, 0.007, abs(dot(dd, vec2(-ad.y, ad.x))));
@@ -3010,6 +3043,9 @@ const R = {
     P.uGather.value = Game.gatherK || 0;
     P.uMurk.value = Settings.get('grade'); P.uGrain.value = 0.035 * Settings.get('grain'); // off by default (the user: the noise over the whole image isn't great)
     P.uFlood.value = FX.flood; if (FX.flood > 0) P.uFloodCol.value.set(FX.floodCol);
+    P.uSpeckle.value = Settings.get('speckle') ? 1 : 0;
+    P.uShaft.value = 0;
+    if (FX.shaftA > 0 && FX.shaft) { const s = FX.shaft; _v1.set(s.x, s.y, s.z).project(this.camera); if (_v1.z < 1 && Math.abs(_v1.x) < 1.6 && Math.abs(_v1.y) < 1.6) { P.uShaft.value = FX.shaftA; P.uShaftC.value.set(_v1.x * 0.5 + 0.5, _v1.y * 0.5 + 0.5); P.uShaftCol.value.set(s.color); } } // only while the source is in front of the camera
     P.uWhipA.value = FX.whipA; if (FX.whipA > 0) P.uWhip.value.set(FX.whipDir[0], FX.whipDir[1]);
     P.uRes.value.set(this.renderer.domElement.width || 1280, this.renderer.domElement.height || 720);
     const deathK = (Game.state === 'dead' || Game.state === 'deadmenu') && Game.deathAt ? clamp01((Time.real - Game.deathAt - 0.12) / 1.6) : 0; // dying: the colour drains, the view closes
@@ -3217,6 +3253,7 @@ const FX = {
   texts: [],      // HUD world texts
   kanjis: [],
   add_: null, norm_: null, shardMesh: null, ghostMesh: null,
+  shaftA: 0, shaft: null,
   flash: 0, flashColor: '#ffffff', redFlash: 0, chroma: 0, gForce: 0, flood: 0, floodCol: '#b0101e', whipA: 0, whipDir: [1, 0], impactQ: [], lastColorFrame: -9,
   impact: null, split: null, shock: null, skyTear: 0,
   speedLines: 0, speedCenter: [0, 0, 0], blur: 0, blurCenter: [0, 0, 0],
@@ -3346,6 +3383,8 @@ const FX = {
     if (chain && this.impact) { if (this.impactQ.length < 3) this.impactQ.push(f); return; } // a sequence: colour flash, then ink
     this.impact = f;
   },
+  // Light shafts from a point (heavy parries, a Counter's peak): beams through the rain for ~0.7 s. Settings → Light shafts.
+  shafts(x, y, z, a = 1, color = '#fff2dc') { a *= Settings.get('shafts'); if (a <= this.shaftA) return; this.shaftA = Math.min(1.4, a); this.shaft = { x, y, z, color }; },
   // A world flood: the whole frame one colour for a beat (hurt, kills, Counters; never a parry, whose signature is the dark)
   floodTo(color, a) { a *= Settings.get('flashes'); if (a <= this.flood) return; this.flood = Math.min(0.85, a); this.floodCol = color; },
   // A whip pan's smear along a screen direction (x right, y up)
@@ -3431,7 +3470,7 @@ const FX = {
     this.blur = Math.max(0, this.blur - dtReal * 3.5);
     this.skyTear = Math.max(0, this.skyTear - dtReal * 0.45);
     if (this.impact) { this.impact.t += dtReal; if (this.impact.t >= this.impact.dur) this.impact = this.impactQ.length ? this.impactQ.shift() : null; }
-    this.flood = Math.max(0, this.flood - dtReal * 4); this.whipA = Math.max(0, this.whipA - dtReal * 12);
+    this.flood = Math.max(0, this.flood - dtReal * 4); this.shaftA = Math.max(0, this.shaftA - dtReal * 1.6); this.whipA = Math.max(0, this.whipA - dtReal * 12);
     if (this.split) { this.split.t += dtReal; if (this.split.t >= this.split.dur) this.split = null; }
     if (this.shock) { this.shock.r += dtReal * this.shock.speed; this.shock.a *= Math.exp(-dtReal * 3.5); if (this.shock.r > 1.6 || this.shock.a < 0.02) this.shock = null; }
     // lights out: snap into the dark, ease back out of it
@@ -5393,16 +5432,16 @@ Object.assign(World, {
 // host's (like every enemy), so the guest's keys ask the host, who drops them in front of the guest.
 const Dojo = {
   MAX: 10, // alive at once
-  call(type, from, elite = false) {
+  call(type, from, elite = false, alien = false) {
     const f = Cam.forward(_v1);
-    if (Net.guest_) { Net.send('ev', { t: 'dojo', who: type, elite, x: r3(Player.x), z: r3(Player.z), a: r3(Math.atan2(f.x, f.z)) }); return; }
+    if (Net.guest_) { Net.send('ev', { t: 'dojo', who: type, elite, alien, x: r3(Player.x), z: r3(Player.z), a: r3(Math.atan2(f.x, f.z)) }); return; }
     if (Enemies.list.filter((q) => q.alive).length >= this.MAX) { HUD.notes.push({ text: `${this.MAX} AT ONCE · H CLEARS`, t: 0, color: '#aaa' }); return; }
     const P = from || { x: Player.x, z: Player.z, a: Math.atan2(f.x, f.z) }, a = P.a + rand(-0.7, 0.7), r = type === 'gunner' || type === 'caster' ? rand(11, 14) : rand(6, 9);
     let x = P.x + Math.sin(a) * r, z = P.z + Math.cos(a) * r;
     const d = Math.hypot(x + 95, z);
     if (Math.hypot(P.x + 95, P.z) < 16 && d > 13) { x = -95 + (x + 95) / d * 13; z = z / d * 13; } // in the dojo: stay in the ring
     else [x, z] = World.clampInside(x, z, 2); // anywhere else: in front of you, inside the walls
-    const e = Enemies.spawn(type, x, z, { spawn: type === 'caster' ? 'fade' : 'drop', elite: elite && !ETYPES[type].boss });
+    const e = Enemies.spawn(type, x, z, { spawn: type === 'caster' ? 'fade' : 'drop', elite: elite && !ETYPES[type].boss, alien });
     FX.ring(x, 0.04, z, 1.6, 0.2, { color: e.cfg.rim, life: 0.6, thick: 0.06, ground: true, ease: 'inCubic' });
   },
   clear() {
@@ -5431,7 +5470,7 @@ const PG_HAZARDS = [
   ['rain', 'Falling debris'], ['artillery', 'Artillery'], ['gust', 'Wind shards'], ['collapse', 'Roof collapse'],
 ];
 const PG = {
-  last: { k: 'enemy', id: 'ronin' }, n: 1, elite: false, built: false,
+  last: { k: 'enemy', id: 'ronin' }, n: 1, elite: false, alien: false, built: false,
   open() {
     if (Game.mode !== 'playground' || !['play', 'paused'].includes(Game.state)) return;
     this.build(); this.sync();
@@ -5446,6 +5485,7 @@ const PG = {
     PG_HAZARDS.forEach(([id, label, sub]) => hz.appendChild(btn(label, sub, () => this.fire({ k: 'hazard', id }))));
     document.querySelectorAll('#pg-n button').forEach((b) => b.addEventListener('click', () => { this.n = +b.dataset.n; this.sync(); }));
     document.getElementById('pg-elite').addEventListener('change', (e) => { this.elite = e.target.checked; });
+    document.getElementById('pg-alien').addEventListener('change', (e) => { this.alien = e.target.checked; });
     document.getElementById('pg-clear').addEventListener('click', () => { Dojo.clear(); this.sync(); });
     document.getElementById('pg-weight').addEventListener('click', () => { Combat.debt += 10; HUD.notes.push({ text: '+10 WEIGHT', t: 0, color: COL.gold }); });
     document.getElementById('pg-back').addEventListener('click', () => Game.resume());
@@ -5453,6 +5493,7 @@ const PG = {
   sync() {
     document.querySelectorAll('#pg-n button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.n === this.n));
     const el = document.getElementById('pg-elite'); if (el) el.checked = this.elite;
+    const al = document.getElementById('pg-alien'); if (al) al.checked = this.alien;
     const alive = Enemies.list.filter((q) => q.alive).length, st = document.getElementById('pg-state');
     if (st) st.textContent = `${alive} up · ${Dojo.MAX} at most · T summons again`;
   },
@@ -5460,7 +5501,7 @@ const PG = {
   again() {
     const w = this.last;
     for (let i = 0; i < this.n; i++) {
-      if (w.k === 'enemy') Dojo.call(w.id, null, this.elite);
+      if (w.k === 'enemy') Dojo.call(w.id, null, this.elite, this.alien);
       else if (Net.guest_) Net.send('ev', { t: 'dojo', hz: w.id });
       else setTimeout(() => Game.hazardAt(w.id, Player), i * 450); // hazards one after another, not on top of each other
     }
@@ -5917,7 +5958,7 @@ const Player = {
     }
     if (this.state === 'dash') this.lastDashAt = this.time;
     if (!Abilities.open && Input.take('attack', 0.16)) {
-      this.attackDownAt = this.time;
+      this.attackDownAt = this.time; this.attackPressAt = Time.real; // (the Arcade's break reads it: attack to start the next wave)
       const atCancel = this.state === 'attack' && this.attack && this.attack.t >= this.attack.def.cancel;
       const ft = this.followTarget, bf = this.beamFollow;
       const fin = ['free', 'attack', 'dash'].includes(this.state) && this.onGround ? this.finishTarget() : null;
@@ -6639,15 +6680,20 @@ const Player = {
       const c = e.center, dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), s = last ? 1.9 : 1.3, up = i === 1 ? 1 : -1;
       FX.slashLine(c[0] - dz * s, c[1] - up * 0.7, c[2] + dx * s, c[0] + dz * s, c[1] + up * 0.7, c[2] - dx * s, { color: '#fff', width: last ? 0.1 : 0.06, life: last ? 0.45 : 0.22 });
       FX.burst(c[0], c[1], c[2], last ? 30 : 12, { speed: [3, last ? 14 : 8], colors: ['#fff', COL.gold, e.cfg.rim], life: [0.1, 0.4] });
-      if (last) Sound.finisherKill(0.14 * Settings.get('hitstop')); else Sound.finisherBeat(i); Cam.kickDir(dx, 0, dz, last ? 0.9 : 0.4); Cam.addTrauma(last ? 0.5 : 0.18);
+      const soft = last && !boss && e.faction !== 'alien'; // a mercy kill: the plain cut, not the finisher's crash
+      if (soft) Sound.cut(0, 0.9); else if (last) Sound.finisherKill(0.14 * Settings.get('hitstop')); else Sound.finisherBeat(i); Cam.kickDir(dx, 0, dz, last ? (soft ? 0.4 : 0.9) : 0.4); Cam.addTrauma(last ? (soft ? 0.15 : 0.5) : 0.18);
       Cam.snapKick(1, 0, last ? 0.03 : 0.012); this.ribbonKick([dx, 0.2, dz], last ? 0.14 : 0.07);
       Time.freeze(last ? 0.14 : 0.05);
-      if (last) { // the kill: a crimson flash into ink, and gold scratches hang where the cuts went
-        FX.impactFrame(c[0], c[1], c[2], { dur: 0.06, mode: 'color', color: '#ff2440' }); FX.impactFrame(c[0], c[1], c[2], { dur: 0.12, mode: 'parry', color: COL.gold, chain: true });
+      const mercy = last && !boss && e.faction !== 'alien', alien = e.faction === 'alien';
+      if (mercy) { // one of the townsfolk: no colour, no crash, the cut and the dark (the user: "quietly and softly put down")
+        Sound.hush(0.2);
+      } else if (last) { // the kill: a crimson flash into ink (an alien's own green), and gold scratches hang where the cuts went
+        FX.impactFrame(c[0], c[1], c[2], { dur: alien ? 0.09 : 0.06, mode: 'color', color: alien ? ALIEN_RIM : '#ff2440' }); FX.impactFrame(c[0], c[1], c[2], { dur: alien ? 0.2 : 0.12, mode: 'parry', color: COL.gold, chain: true });
+        if (alien) { FX.ink(c[0], c[1], c[2], 70, { dir: [dx, 0.5, dz], spread: 1.4, speed: [4, 14], size: [0.04, 0.14], color: '#0a1a12', accent: ALIEN_RIM }); FX.floodTo('#0f3a24', 0.5); } // the brutal one: their insides everywhere
         FX.zoomBlur(c[0], c[1], c[2], 0.6); for (let k = 0; k < 3; k++) FX.slashLine(c[0] + rand(-1, 1), c[1] + rand(-1, 1), c[2] + rand(-1, 1), c[0] + rand(-1, 1), c[1] + rand(-1, 1), c[2] + rand(-1, 1), { color: COL.gold, width: 0.04, life: 0.5 });
       }
       if (want > 0) {
-        if (last && !boss) { e.freezeFor(0.6); e.hitFlash = 1; (this.pendingCuts || (this.pendingCuts = [])).push({ e, t: 0.45, dir: [dx, dz], c }); } // they find out after
+        if (last && !boss) { e.freezeFor(0.6); e.hitFlash = 1; (this.pendingCuts || (this.pendingCuts = [])).push({ e, t: 0.45, dir: [dx, dz], c, mercy }); } // they find out after
         else e.takeHit({ dmg: want / mult, dir: [dx, dz], power: last ? 3 : 0.4, kind: 'finisher', launch: last ? 6 : 0 });
       }
     }
@@ -6675,9 +6721,11 @@ const Player = {
       if (!p.clicked && p.t <= 0.15) { p.clicked = true; Sound.sheathClick(); }
       if (p.t <= 0) {
         p.done = true; if (!e.alive) continue;
-        e.frozenT = 0; Sound.delayedCut(2);
-        e.takeHit({ dmg: e.hp + 5, dir: p.dir, power: 3, kind: 'finisher', launch: 6 });
-        FX.floodTo('#ff2440', 0.35); FX.kanji(p.c[0], p.c[1] + 0.7, p.c[2], '斬', { size: 64, life: 0.55 }); Cam.addTrauma(0.3); Touch.haptic('finisher');
+        e.frozenT = 0;
+        if (p.mercy) { e.putDown(p.dir); Touch.haptic('parry'); continue; } // laid down, not cut apart
+        Sound.delayedCut(2);
+        e.takeHit({ dmg: e.hp + 5, dir: p.dir, power: 3, kind: 'finisher', launch: e.faction === 'alien' ? 12 : 6 });
+        FX.floodTo(e.faction === 'alien' ? '#0f3a24' : '#ff2440', e.faction === 'alien' ? 0.6 : 0.35); FX.kanji(p.c[0], p.c[1] + 0.7, p.c[2], '斬', { size: e.faction === 'alien' ? 96 : 64, life: e.faction === 'alien' ? 0.9 : 0.55 }); Cam.addTrauma(e.faction === 'alien' ? 0.6 : 0.3); Touch.haptic('finisher');
       }
     }
     this.pendingCuts = this.pendingCuts.filter((p) => !p.done);
@@ -8442,7 +8490,7 @@ const Deflect = {
         break;
       }
       case 'heavy': { // silence, a colour frame, then the whole weight of it
-        freeze(PARRY_FREEZE_HEAVY); FX.blackout(0.85); FX.keyLight(x, y, z, 2.1, '#fff2dc'); Cam.punchZoom(0.05);
+        freeze(PARRY_FREEZE_HEAVY); FX.blackout(0.85); FX.keyLight(x, y, z, 2.1, '#fff2dc'); Cam.punchZoom(0.05); FX.shafts(x, y, z, 1, '#fff2dc'); // beams from the contact through the dark
         FX.impactFrame(x, y, z, { dur: 0.1, mode: 'color', color: tier > 0 ? accent : '#ff2440' });
         FX.clash(x, y, z, 1.5, accent);
         FX.weld(x, y, z, 150, { dir: back, spread: 1.2, speed: [3, 13] });
@@ -8558,6 +8606,7 @@ const PIERCE_CHANCE = { ronin: 0.14, brute: 0.3, duelist: 0.3 }; // how often a 
 // The guard (GDD 8; the user, 2026-09-26: "my wife's mashing her way through the game"): these block basic
 // cuts that come at their front while they aren't busy. Three blocked in quick succession and they throw you
 // off and counter at once.
+const ALIEN_RIM = '#5dffb0'; // the aliens' own light (a placeholder until the redesign)
 const GUARDS = { ronin: 1, duelist: 1, dancer: 1, brute: 1 };
 const GUARD_COUNTER = {
   ronin: { wind: A.R_WIND_H, hits: [{ t: 0.36, clip: 'H', st: 0.07, dmg: 14, weight: 'medium', range: 3.2, half: 70, lunge: 11, yOff: 0.3 }], end: 0.95 },
@@ -8624,6 +8673,7 @@ class Enemy {
     this.J = newJoints();
     this.fig = new Figure(this.build, { rim: cfg.rim, weapon: cfg.weapon, accessories: cfg.acc });
     this.hp = cfg.hp * (opts.hpMult || 1); this.maxHp = this.hp;
+    this.faction = opts.alien ? 'alien' : 'hacked'; // who they are: townsfolk the aliens hacked, or the aliens themselves (STORY v2, kills)
     if (opts.elite) { this.elite = true; this.hp *= opts.boss ? 1 : 2.2; this.maxHp = this.hp; this.scale *= opts.boss ? 1.25 : 1.12; this.r *= opts.boss ? 1.25 : 1.12; this.h *= opts.boss ? 1.25 : 1.12; } // arcade: gold-rimmed, tougher
     this.frenzy = !!opts.frenzy;
     this.posture = 0; this.postureMax = cfg.posture + (this.elite ? 2 : 0);
@@ -9062,6 +9112,18 @@ class Enemy {
     Game.onEnemyKilled(this);
   }
 
+  // A mercy kill (a finisher on one of the hacked townsfolk): no split, no blood. The hack leaves them (a thread of
+  // light drawn up out of them, the glow going out), and the body gives way and is laid down.
+  putDown(dir) {
+    if (!this.alive) return;
+    this.alive = false; this.cancelAttack(); this.state = 'dead';
+    Combat.releaseToken(this); Combat.stats.kills++;
+    if (Net.host_ && this.netId) Net.send('ev', { t: 'die', id: this.netId, dir, soft: 1 });
+    Enemies.putDown(this, dir);
+    if (this.ribbon) this.ribbon.dispose();
+    Game.onEnemyKilled(this);
+  }
+
   // ── gunner ─────────────────────────────────────────────────────────────────
   thinkGunner(dt, d, dy) {
     const P = this.P, sp = this.cfg.speed;
@@ -9267,7 +9329,7 @@ class Enemy {
       if (this.smear) { this.smear.push(this.J.haR, this.J.tip, this, this.time); const at = this.atk; this.smear.update(at && at.pierce ? '#ff1030' : at && at.def && at.def.hits && at.def.hits[0].weight === 'heavy' ? COL.gold : mixHex(this.cfg.rim, '#000000', 0.4)); }
     } else if (this.smear) { EnemySmears.give(this.smear); this.smear = null; }
     if (this.ribbon) this.ribbon.update(this.rope.pts);
-    f.setRim(this.hitFlash > 0 ? '#ffffff' : this.state === 'broken' ? COL.gold : this.elite ? '#ffcf5a' : this.cfg.rim, 1 + this.hitFlash + (this.elite ? 0.6 : 0));
+    f.setRim(this.hitFlash > 0 ? '#ffffff' : this.state === 'broken' ? COL.gold : this.faction === 'alien' ? ALIEN_RIM : this.elite ? '#ffcf5a' : this.cfg.rim, 1 + this.hitFlash + (this.elite ? 0.6 : 0) + (this.faction === 'alien' ? 0.5 : 0));
     f.setHit(this.hitFlash * 0.6);
     // glint: the promise that something is about to land
     if (this.glintT > 0) {
@@ -9337,6 +9399,30 @@ const Enemies = {
   },
   render() { for (const e of this.list) e.render(); for (const e of this.list) if (!e.alive && e.smear) { EnemySmears.give(e.smear); e.smear = null; } },
   // cut the figure in two along a plane through the chest and let the halves fall apart
+  // The body of a mercy kill: the knees go, it tips toward the one who cut it (as if caught), is laid down, and
+  // after a while sinks away. The figure is moved about its feet (never about the world's origin).
+  putDown(e, dir) {
+    const g = e.fig.group, c = e.center, feet = new V3(e.x, e.y, e.z);
+    g.updateMatrix(); const base = g.matrix.clone(); g.matrixAutoUpdate = false;
+    const axis = new V3(-dir[1], 0, dir[0]).normalize(); // falls back toward the hero (dir points from the hero to them)
+    Sound.mendTick(0); // a small bell, not a crunch
+    FX.slashLine(c[0], c[1] + 0.4, c[2], c[0], c[1] + 2.4, c[2], { color: '#cfefff', width: 0.02, life: 0.6 }); // the hack, drawn out of them
+    for (let i = 0; i < 10; i++) FX.ember(c[0] + rand(-0.2, 0.2), c[1] + rand(0, 0.7), c[2] + rand(-0.2, 0.2), { vy: rand(1.2, 2.6), life: rand(0.7, 1.4), color: '#cfefff' });
+    const self = { t: 0, life: 4.2 };
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion();
+    self.update = (dt) => {
+      self.t += dt; const t = self.t;
+      const sink = 0.32 * Ease.outCubic(clamp01(t / 0.35)); // the knees go
+      const tip = 1.42 * Ease.inOutSine(clamp01((t - 0.3) / 0.9)); // then laid down, slowly
+      const away = t > 3.2 ? Ease.inCubic(clamp01((t - 3.2) / 1.0)) * 0.9 : 0; // and at the end, gone into the dark
+      q.setFromAxisAngle(axis, -tip);
+      m.makeTranslation(feet.x, feet.y - sink - away, feet.z).multiply(new THREE.Matrix4().makeRotationFromQuaternion(q)).multiply(new THREE.Matrix4().makeTranslation(-feet.x, -feet.y, -feet.z)).multiply(base);
+      g.matrix.copy(m); g.matrixWorldNeedsUpdate = true;
+      e.fig.setRim(e.cfg.rim, Math.max(0.05, 1 - t / 0.5)); // the glow goes out
+    };
+    self.dispose = () => { R.actors.remove(g); g.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); };
+    this.corpses.push(self);
+  },
   corpse(e, dir, hold = 0.1) {
     const g0 = e.fig.group;
     g0.updateMatrixWorld(true);
@@ -10564,7 +10650,7 @@ const Menu = {
     const pct = (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`);
     range('flash', 'flashes', pct); range('motion', 'motionFx', pct); range('stop', 'hitstop', pct); range('grade', 'grade', pct); range('grain', 'grain', pct);
     range('hud', 'hudScale', (v) => `${Math.round(v * 100)}%`); range('dmgs', 'dmgSize', (v) => `${Math.round(v * 100)}%`);
-    check('ink', 'inkFrames'); check('twos', 'onTwos'); check('pnum', 'playerNumbers'); check('hints', 'hints');
+    check('ink', 'inkFrames'); check('speckle', 'speckle'); range('shafts', 'shafts', pct); check('twos', 'onTwos'); check('pnum', 'playerNumbers'); check('hints', 'hints');
     range('astart', 'arcadeStart', (v) => `WAVE ${v}${v % 5 === 0 ? ' · BOSS' : ''}`, (v) => { Settings.set('arcadeStart', v); this.refreshTitle(); });
     range('acount', 'arcadeCount', (v) => ['FEWER', 'NORMAL', 'MORE'][v]);
     range('haz', 'hazards', (v) => ['OFF', 'CALM', 'NORMAL', 'WILD'][v]);
@@ -11045,8 +11131,16 @@ const Game = {
     if (live && !Net.guest_ && this.queue.length === 0 && Enemies.list.length === 0 && this.waveT > 2 && !this.interT && !this.release && Time.real - (this.lastPayAt || -9) > 1.4 && Time.real - (this.lastKillAt || -9) > 0.8) { // the last kill holds a beat before the tally
       Arcade.onCleared(); // the tally, the rewards (arcade.js)
     }
-    if (this.interT) { this.interT += dt; if (this.interT > 2.6) { this.interT = 0; this.saveBests(); this.startWave(this.wave + 1); } }
+    if (this.interT) {
+      this.interT += dt;
+      // Arcade is for fun first (the user, 2026-09-28): the break after a wave stays (the tally, a breath, a revive),
+      // but once the tally has shown, anyone who's ready attacks and the next wave comes at once
+      if (this.interT > 0.9 && !this.skipHinted) { this.skipHinted = true; HUD.notes.push({ text: `${Input.label('attack')} · NEXT WAVE NOW`, t: 0, color: '#e8e0d8' }); }
+      if (this.interT > 0.9 && this.interT <= 2.6 && Time.real - (Player.attackPressAt ?? -9) < 0.15) { Player.attackPressAt = -9; if (Net.guest_) Net.send('ev', { t: 'skip' }); else this.skipBreak(); }
+      if (this.interT > 2.6) this.skipBreak();
+    }
   },
+  skipBreak() { if (!this.interT) return; this.interT = 0; this.skipHinted = false; this.saveBests(); this.startWave(this.wave + 1); },
   draw(dtReal) {
     Net.muted++; // what's drawn every frame here is drawn on both machines already: don't send it
     try { this.drawScene(dtReal); } finally { Net.muted--; }
@@ -11165,7 +11259,7 @@ Object.assign(Game, {
     r.cutDmg = r.dmg * 0.3; // a ronin falls to one cut, a brute takes two (or the dragon)
     r.pts = [[P.x, P.y + 1.1, P.z]]; r.phase = 'dance'; r.lastTip = [P.J.tip.x, P.J.tip.y, P.J.tip.z];
     this.release = r;
-    FX.screenFlash(0.5, '#ffd9a0'); FX.ring(P.x, P.y + 1.2, P.z, 0.2, 5, { color: '#ffd9a0', life: 0.35, thick: 0.08 }); // the sun
+    FX.screenFlash(0.5, '#ffd9a0'); FX.ring(P.x, P.y + 1.2, P.z, 0.2, 5, { color: '#ffd9a0', life: 0.35, thick: 0.08 }); FX.shafts(P.x, P.y + 1.2, P.z, 1.1, '#ffd9a0'); // the sun
     FX.impactFrame(P.x, P.y + 1.2, P.z, { dur: 0.08, mode: 'color', color: '#ff2a55' });
     Sound.kaguraSun();
     P.starCam = { fov: 6, lift: 0.3 }; Cam.distTarget = 6.5;
@@ -11310,7 +11404,7 @@ Object.assign(Game, {
   kaguraCrash(r) {
     const P = Player, [x, y, z] = r.hit, R = 7 + r.debt * 0.25;
     r.phase = 'after'; r.t = 0; r.shot = { pos: new V3(x + r.side2[0] * 16, y + 5, z + r.side2[1] * 16), look: new V3(x, y + 3, z), fovAdd: 10 };
-    FX.impactFrame(x, y + 1, z, { dur: 0.16, mode: 'color', color: '#ff2a3a' }); FX.screenFlash(0.6, '#ffb070'); FX.zoomBlur(x, y + 1, z, 0.8);
+    FX.impactFrame(x, y + 1, z, { dur: 0.16, mode: 'color', color: '#ff2a3a' }); FX.screenFlash(0.6, '#ffb070'); FX.zoomBlur(x, y + 1, z, 0.8); FX.shafts(x, y + 1, z, 1.3, '#ffb070');
     FX.slashLine(x, y, z, x, y + 16, z, { color: '#ff8a2a', width: 3, life: 1.1 }); FX.slashLine(x, y, z, x, y + 14, z, { color: '#fff3c8', width: 0.9, life: 0.9 }); // a pillar of fire
     FX.shockwave(x, y + 1, z, 2, 1.2); FX.ring(x, y + 0.05, z, 0.5, R * 1.3, { color: '#ff8a2a', life: 0.7, thick: 0.14, ground: true }); FX.ring(x, y + 0.05, z, 0.5, R * 0.8, { color: '#fff3c8', life: 0.5, thick: 0.08, ground: true });
     FX.burst(x, y + 0.5, z, 140, { dir: [0, 1, 0], spread: 1.4, speed: [6, 22], colors: ['#fff3c8', '#ffb050', '#ff8a2a', '#ff2a55'], life: [0.4, 1.2], width: [0.04, 0.09], grav: 7 });
@@ -11375,7 +11469,7 @@ Object.assign(Game, {
       if (r.phase === 'rear') {
         const u = Math.min(1, r.t / 0.4); s = lerp(r.s0, r.apexS, Ease.outCubic(u));
         if (r.t >= 0.4 && !r.hushed) { r.hushed = true; Sound.hush(0.26); } // the breath before it falls: silence, and the head blazing
-        if (r.t >= 0.4) { const a = this.spineAt(r, r.apexS), k = (r.t - 0.4) / 0.26; FX.quad(T_GLOW, a[0], a[1], a[2], '#ffd08a', 0.9, 1.5 + k * 3); FX.keyLight(a[0], a[1], a[2], 3 + k * 4, '#ff8a2a'); FX.blackout(0.3); }
+        if (r.t >= 0.4) { const a = this.spineAt(r, r.apexS), k = (r.t - 0.4) / 0.26; FX.quad(T_GLOW, a[0], a[1], a[2], '#ffd08a', 0.9, 1.5 + k * 3); FX.keyLight(a[0], a[1], a[2], 3 + k * 4, '#ff8a2a'); FX.blackout(0.3); FX.shafts(a[0], a[1], a[2], 0.6 + k * 0.6, '#ffb070'); }
         if (r.t >= 0.66) { r.phase = 'dive'; r.t = 0; Sound.swing({ power: 2 }); }
       } else s = lerp(r.apexS, r.pathLen, Ease.inCubic(Math.min(1, r.t / 0.14)));
       this.drawDragon(r, s, Math.min(16, r.pathLen * 0.6));
@@ -11603,7 +11697,7 @@ Object.assign(Game, {
         r.phase = 'fall'; r.t = 0; r.fx = r.aim[0]; r.fz = r.aim[1]; r.fgy = gy; r.fromX = P.x; r.fromZ = P.z; r.fromY = P.y; this.thunderOwed(r);
         for (const e of Enemies.list) if (e.alive && e.state !== 'spawn' && Math.hypot(e.x - r.fx, e.z - r.fz) < R) { const c = e.center; P.bolt(c[0] + rand(-2, 2), c[1] + 40, c[2] + rand(-2, 2), c[0], c[1] - 1, c[2], { color: '#ffffff', width: 0.16, life: 0.5, jag: 1.5, n: 9 }); P.bolt(c[0], c[1] + 40, c[2], c[0], c[1] - 1, c[2], { color: '#bfe8ff', width: 0.06, life: 0.7, jag: 2, n: 9 }); FX.glow(c[0], c[1], c[2], 3, '#dff4ff', 0.4); e.takeHit({ dmg: r.dmg, dir: [e.x - r.fx, e.z - r.fz], power: 4, kind: 'release', launch: 12 }); }
         for (let i = 0; i < 7; i++) { const a = rand(0, TAU), rr = rand(2, R), x = r.fx + Math.cos(a) * rr, z = r.fz + Math.sin(a) * rr, g2 = this.groundY(x, z, r.gy); P.bolt(x, g2 + 40, z, x, g2, z, { color: '#dff4ff', width: 0.1, life: 0.5, jag: 1.5, n: 9 }); P.groundCracks(x, g2, z, 3, 2, { color: '#bfe8ff', width: 0.05, life: 1.4 }); }
-        FX.screenFlash(0.8, '#ffffff'); FX.impactFrame(r.fx, gy + 1, r.fz, { dur: 0.16, mode: 'release', color: '#bfe8ff' }); Sound.thunder({ near: true }); Sound.thunderRoll(1.5); Cam.addTrauma(1.1);
+        FX.screenFlash(0.8, '#ffffff'); FX.impactFrame(r.fx, gy + 1, r.fz, { dur: 0.16, mode: 'release', color: '#bfe8ff' }); FX.shafts(r.fx, gy + 2, r.fz, 1.4, '#dff4ff'); Sound.thunder({ near: true }); Sound.thunderRoll(1.5); Cam.addTrauma(1.1);
       }
       return;
     }
@@ -11690,7 +11784,7 @@ Object.assign(Game, {
     if (r.phase === 'strike') { const k = Ease.inOutSine(Math.min(1, r.t / 0.3)), m = r.len * 0.4; Cam.cine.look.lerp(new V3(P.x + dx * m, P.y + 2 + m * 0.05, P.z + dz * m), k); } // follow the line out to where it ends
     if (r.phase === 'apex') { // one breath at the top: the sound drops out, the blade blazes, the world goes black
       const k = r.t / 0.14;
-      FX.blackout(0.5); FX.keyLight(b[0], b[1] + 1, b[2], 2.5 + 2 * k, '#fff3c8');
+      FX.blackout(0.5); FX.keyLight(b[0], b[1] + 1, b[2], 2.5 + 2 * k, '#fff3c8'); FX.shafts(b[0], b[1] + 1, b[2], 0.7 + 0.5 * k, '#fff3c8');
       this.starBlade(b, dirAt(r.ang), r.len, r.width * (1 + 0.5 * k), 1, P.time);
       if (!r.inhale) { r.inhale = true; FX.ring(b[0], b[1], b[2], 5 + r.width * 2, 0.3, { color: '#fff3c8', life: 0.14, thick: 0.1, ease: 'inCubic' }); }
       if (r.t >= 0.14) { r.phase = 'swing'; r.t = 0; Sound.starSwing(r.vol); P.starCam.fov = r.fov0 + 8; }
@@ -11758,7 +11852,7 @@ Object.assign(Game, {
     const wk = s / 20;
     FX.burst(ex, gy + 1, ez, 90, { dir: [0, 1, 0], spread: 1.3, speed: [s * 0.6, s * 1.8], colors: ['#ffffff', '#ffe7a8', '#ffb84a'], life: [0.6, 1.4], width: [0.08 * wk, 0.22 * wk], grav: 6, drag: 1.2, len: 0.03 });
     for (let i = 0; i < 10; i++) FX.smoke(ex + rand(-0.6, 0.6) * s, gy, ez + rand(-0.6, 0.6) * s, { r: s * rand(0.25, 0.45), life: rand(2, 3), color: '#6a5a50', vy: s * rand(0.08, 0.2), alpha: 0.35 });
-    FX.keyLight(ex, gy + s, ez, 4, '#fff3c8'); FX.screenFlash(0.3, '#fff3c8'); Cam.addTrauma(0.5);
+    FX.keyLight(ex, gy + s, ez, 4, '#fff3c8'); FX.screenFlash(0.3, '#fff3c8'); Cam.addTrauma(0.5); FX.shafts(ex, gy + s, ez, 1, '#fff3c8');
     Sound.starShimmer(); Sound.starBlast(Math.min(0.35, cd / 600), r.vol);
   },
   starStrike(r, b) { // the blade of light hits the ground
@@ -12478,7 +12572,7 @@ const Net = {
     }
     if (this.role === 'host' && (this.enT -= dtReal) <= 0) {
       this.enT = 1 / 20;
-      this.send('st', { t: 'e', q: ++this.seqE, rem: Game.mode === 'arcade' ? Game.queue.length : 0, sc: Arcade.score, l: Enemies.list.filter((e) => e.alive && e.netId).map((e) => [e.netId, e.type, r3(e.x), r3(e.y), r3(e.z), r3(e.yaw), Math.round(e.hp), Math.round(e.maxHp), r3(e.glintT), e.glintHeavy ? 1 : 0, r3(e.hitFlash), e.state === 'broken' ? 1 : 0, e.onGround ? 1 : 0, poseArr(e.anim.pose), (e.elite ? 1 : 0) + (e.opts && e.opts.boss ? 2 : 0) + (e.guardUp() ? 4 : 0)]) });
+      this.send('st', { t: 'e', q: ++this.seqE, rem: Game.mode === 'arcade' ? Game.queue.length : 0, sc: Arcade.score, l: Enemies.list.filter((e) => e.alive && e.netId).map((e) => [e.netId, e.type, r3(e.x), r3(e.y), r3(e.z), r3(e.yaw), Math.round(e.hp), Math.round(e.maxHp), r3(e.glintT), e.glintHeavy ? 1 : 0, r3(e.hitFlash), e.state === 'broken' ? 1 : 0, e.onGround ? 1 : 0, poseArr(e.anim.pose), (e.elite ? 1 : 0) + (e.opts && e.opts.boss ? 2 : 0) + (e.guardUp() ? 4 : 0) + (e.faction === 'alien' ? 8 : 0)]) });
     }
     if (this.role === 'guest') for (const b of Threats.beams) if (b.owner && b.owner.remote && b.owner.alive) b.p = b.owner.hands(); // a mirrored beam stays in the caster's hands
     Partner.update(dtReal);
@@ -12497,10 +12591,11 @@ const Net = {
         if (m.join && Game.state !== 'title' && Game.mode === m.mode) this.sendMode(false); // they want in: bring them to where we are
         else if (m.mode === 'playground') Game.startPlayground(m.k); else Game.start(m.k); // we all go
       } break;
+      case 'skip': if (this.role === 'host' && Game.interT > 0.9) Game.skipBreak(); break; // the guest is ready for the next wave
       case 'solo': if (this.role === 'guest') HUD.notes.push({ text: 'YOUR PARTNER IS IN THE NIGHT (ONE PLAYER) · ARCADE OR THE PLAYGROUND ARE FOR TWO', t: 0, color: PINK }); break;
       case 'fx': this.replay(m.q); break;
       case 'hit': if (this.role === 'host') { const e = Enemies.list.find((q) => q.netId === m.id && q.alive); if (e) { this.muted++; try { e.takeHit(m.h); } finally { this.muted--; } } } break;
-      case 'die': if (this.role === 'guest') { const e = this.remote.get(m.id); if (e) { this.remote.delete(m.id); if (e.alive) { Arcade.bossDown(e); e.remote = false; this.silent = true; try { e.die({ dir: m.dir }); } finally { this.silent = false; } } } } break; // the host's death effects arrive as effects: here, only the body
+      case 'die': if (this.role === 'guest') { const e = this.remote.get(m.id); if (e) { this.remote.delete(m.id); if (e.alive) { Arcade.bossDown(e); e.remote = false; this.silent = true; try { if (m.soft) e.putDown(m.dir); else e.die({ dir: m.dir }); } finally { this.silent = false; } } } } break; // the host's death effects arrive as effects: here, only the body
       case 'mode': if (this.role === 'guest') this.applyMode(m); break;
       case 'sk': if (this.role === 'guest') this.onStrike(m); break;
       case 'sr': if (this.role === 'host') this.onStrikeResult(m); break;
@@ -12529,7 +12624,7 @@ const Net = {
         Combat.strike({ src: null, kind: 'melee', weight: m.w, dmg: m.dmg, x: P.x, y: P.y + 1.2, z: P.z, fx: m.fx, fy: P.y + 1.2, fz: m.fz, friendly: true });
         break;
       }
-      case 'dojo': if (this.role === 'host' && Game.mode === 'playground') { if (m.clear) Dojo.clear(); else if (m.hz) Game.hazardAt(m.hz, Partner.here ? Partner : Player); else Dojo.call(m.who, { x: m.x, z: m.z, a: m.a }, !!m.elite); } break;
+      case 'dojo': if (this.role === 'host' && Game.mode === 'playground') { if (m.clear) Dojo.clear(); else if (m.hz) Game.hazardAt(m.hz, Partner.here ? Partner : Player); else Dojo.call(m.who, { x: m.x, z: m.z, a: m.a }, !!m.elite, !!m.alien); } break;
       case 'ctr': this.theirCtrAt = performance.now() / 1000; if (this.theirCtrAt - this.myCtrAt < 1.5) this.merge(); break;
       case 'par': this.theirParryAt = performance.now() / 1000; if (this.theirParryAt - this.myParryAt < this.STEP_T) this.inStep(); break;
       case 'ping': this.send('ev', { t: 'pong', s: m.s }); break;
@@ -12543,7 +12638,7 @@ const Net = {
       const [id, type, x, y, z, yaw, hp, maxHp, glint, gh, hf, broken, og, pose, el] = a; seen.add(id);
       let e = this.remote.get(id);
       if (e && !Enemies.list.includes(e)) { e = null; this.remote.delete(id); } // reset out of the scene: make it again
-      if (!e) { e = Enemies.spawn(type, x, z, { remote: true, spawn: 'none', elite: !!(el & 1), boss: !!(el & 2) }); if (el & 2) Arcade.boss = e; e.remote = true; e.netId = id; e.x = x; e.y = y; e.z = z; e.yaw = yaw; e.state = 'idle'; if (pose) blendPose(e.anim.pose, pose, 1); this.remote.set(id, e); }
+      if (!e) { e = Enemies.spawn(type, x, z, { remote: true, spawn: 'none', elite: !!(el & 1), boss: !!(el & 2), alien: !!(el & 8) }); if (el & 2) Arcade.boss = e; e.remote = true; e.netId = id; e.x = x; e.y = y; e.z = z; e.yaw = yaw; e.state = 'idle'; if (pose) blendPose(e.anim.pose, pose, 1); this.remote.set(id, e); }
       if (hp < e.hp - 0.5) e.shownHpT = 2.5; // hurt (by either of you): show its bar
       e.netGuard = !!(el & 4);
       e.net = { x, y, z, yaw, pose }; e.hp = hp; e.maxHp = maxHp; e.glintT = glint; e.glintHeavy = !!gh; e.netBroken = !!broken; e.onGround = !!og;

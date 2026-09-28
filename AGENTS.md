@@ -267,4 +267,5 @@ Style for docs: plain, specific English. Absolute dates (2026-09-28, never "yest
 - `docs/RESEARCH.md`: every reference, with sources
 - `docs/QUESTIONS.md`: what's undecided
 - `docs/TO_TEST.md`: what the user still has to play
+- `docs/refs/`: research the user shared from other models (two GPT papers). They're leads, summarised and checked in RESEARCH.md; verify before relying on a claim.
 - `README.md`: running it, and the controls

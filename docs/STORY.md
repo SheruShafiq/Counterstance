@@ -97,7 +97,11 @@ It works the same whether the partner is a player or the autopilot:
 - **Merged Counters (built):** both release within a window and it's one bigger Counter.
 - **Covering fire:** Clyde's rounds break the guard of whoever Vee is fighting, so the melee player gets through (this ties into gun combat).
 
-### Proposal: kills, mercy for people, brutality for the alien (2026-09-28)
+### Decided and built: kills, mercy for people, brutality for the alien (2026-09-28)
+
+**The user:** "Aliens will be brutalised, and the towns folk will be quietly and softly put down, depending on if a finisher is possible, cuz yk, no mercy if they get hit by the star, but das oke, it's an easy suspension of disbelief." So: **finishers** on townsfolk are mercy kills; any other kill stays as it is. Built as a prototype: the Playground's Alien toggle; aliens have a green rim until the redesign.
+
+(The proposal as it was written:)
 
 **The user:** "soft and merciful ... with the alien kill being the brutalist thing ever, but I have no idea what that would work like."
 

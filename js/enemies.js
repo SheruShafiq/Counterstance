@@ -22,6 +22,7 @@ const PIERCE_CHANCE = { ronin: 0.14, brute: 0.3, duelist: 0.3 }; // how often a 
 // The guard (GDD 8; the user, 2026-09-26: "my wife's mashing her way through the game"): these block basic
 // cuts that come at their front while they aren't busy. Three blocked in quick succession and they throw you
 // off and counter at once.
+const ALIEN_RIM = '#5dffb0'; // the aliens' own light (a placeholder until the redesign)
 const GUARDS = { ronin: 1, duelist: 1, dancer: 1, brute: 1 };
 const GUARD_COUNTER = {
   ronin: { wind: A.R_WIND_H, hits: [{ t: 0.36, clip: 'H', st: 0.07, dmg: 14, weight: 'medium', range: 3.2, half: 70, lunge: 11, yOff: 0.3 }], end: 0.95 },
@@ -88,6 +89,7 @@ class Enemy {
     this.J = newJoints();
     this.fig = new Figure(this.build, { rim: cfg.rim, weapon: cfg.weapon, accessories: cfg.acc });
     this.hp = cfg.hp * (opts.hpMult || 1); this.maxHp = this.hp;
+    this.faction = opts.alien ? 'alien' : 'hacked'; // who they are: townsfolk the aliens hacked, or the aliens themselves (STORY v2, kills)
     if (opts.elite) { this.elite = true; this.hp *= opts.boss ? 1 : 2.2; this.maxHp = this.hp; this.scale *= opts.boss ? 1.25 : 1.12; this.r *= opts.boss ? 1.25 : 1.12; this.h *= opts.boss ? 1.25 : 1.12; } // arcade: gold-rimmed, tougher
     this.frenzy = !!opts.frenzy;
     this.posture = 0; this.postureMax = cfg.posture + (this.elite ? 2 : 0);
@@ -526,6 +528,18 @@ class Enemy {
     Game.onEnemyKilled(this);
   }
 
+  // A mercy kill (a finisher on one of the hacked townsfolk): no split, no blood. The hack leaves them (a thread of
+  // light drawn up out of them, the glow going out), and the body gives way and is laid down.
+  putDown(dir) {
+    if (!this.alive) return;
+    this.alive = false; this.cancelAttack(); this.state = 'dead';
+    Combat.releaseToken(this); Combat.stats.kills++;
+    if (Net.host_ && this.netId) Net.send('ev', { t: 'die', id: this.netId, dir, soft: 1 });
+    Enemies.putDown(this, dir);
+    if (this.ribbon) this.ribbon.dispose();
+    Game.onEnemyKilled(this);
+  }
+
   // ── gunner ─────────────────────────────────────────────────────────────────
   thinkGunner(dt, d, dy) {
     const P = this.P, sp = this.cfg.speed;
@@ -731,7 +745,7 @@ class Enemy {
       if (this.smear) { this.smear.push(this.J.haR, this.J.tip, this, this.time); const at = this.atk; this.smear.update(at && at.pierce ? '#ff1030' : at && at.def && at.def.hits && at.def.hits[0].weight === 'heavy' ? COL.gold : mixHex(this.cfg.rim, '#000000', 0.4)); }
     } else if (this.smear) { EnemySmears.give(this.smear); this.smear = null; }
     if (this.ribbon) this.ribbon.update(this.rope.pts);
-    f.setRim(this.hitFlash > 0 ? '#ffffff' : this.state === 'broken' ? COL.gold : this.elite ? '#ffcf5a' : this.cfg.rim, 1 + this.hitFlash + (this.elite ? 0.6 : 0));
+    f.setRim(this.hitFlash > 0 ? '#ffffff' : this.state === 'broken' ? COL.gold : this.faction === 'alien' ? ALIEN_RIM : this.elite ? '#ffcf5a' : this.cfg.rim, 1 + this.hitFlash + (this.elite ? 0.6 : 0) + (this.faction === 'alien' ? 0.5 : 0));
     f.setHit(this.hitFlash * 0.6);
     // glint: the promise that something is about to land
     if (this.glintT > 0) {
@@ -801,6 +815,30 @@ const Enemies = {
   },
   render() { for (const e of this.list) e.render(); for (const e of this.list) if (!e.alive && e.smear) { EnemySmears.give(e.smear); e.smear = null; } },
   // cut the figure in two along a plane through the chest and let the halves fall apart
+  // The body of a mercy kill: the knees go, it tips toward the one who cut it (as if caught), is laid down, and
+  // after a while sinks away. The figure is moved about its feet (never about the world's origin).
+  putDown(e, dir) {
+    const g = e.fig.group, c = e.center, feet = new V3(e.x, e.y, e.z);
+    g.updateMatrix(); const base = g.matrix.clone(); g.matrixAutoUpdate = false;
+    const axis = new V3(-dir[1], 0, dir[0]).normalize(); // falls back toward the hero (dir points from the hero to them)
+    Sound.mendTick(0); // a small bell, not a crunch
+    FX.slashLine(c[0], c[1] + 0.4, c[2], c[0], c[1] + 2.4, c[2], { color: '#cfefff', width: 0.02, life: 0.6 }); // the hack, drawn out of them
+    for (let i = 0; i < 10; i++) FX.ember(c[0] + rand(-0.2, 0.2), c[1] + rand(0, 0.7), c[2] + rand(-0.2, 0.2), { vy: rand(1.2, 2.6), life: rand(0.7, 1.4), color: '#cfefff' });
+    const self = { t: 0, life: 4.2 };
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion();
+    self.update = (dt) => {
+      self.t += dt; const t = self.t;
+      const sink = 0.32 * Ease.outCubic(clamp01(t / 0.35)); // the knees go
+      const tip = 1.42 * Ease.inOutSine(clamp01((t - 0.3) / 0.9)); // then laid down, slowly
+      const away = t > 3.2 ? Ease.inCubic(clamp01((t - 3.2) / 1.0)) * 0.9 : 0; // and at the end, gone into the dark
+      q.setFromAxisAngle(axis, -tip);
+      m.makeTranslation(feet.x, feet.y - sink - away, feet.z).multiply(new THREE.Matrix4().makeRotationFromQuaternion(q)).multiply(new THREE.Matrix4().makeTranslation(-feet.x, -feet.y, -feet.z)).multiply(base);
+      g.matrix.copy(m); g.matrixWorldNeedsUpdate = true;
+      e.fig.setRim(e.cfg.rim, Math.max(0.05, 1 - t / 0.5)); // the glow goes out
+    };
+    self.dispose = () => { R.actors.remove(g); g.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); };
+    this.corpses.push(self);
+  },
   corpse(e, dir, hold = 0.1) {
     const g0 = e.fig.group;
     g0.updateMatrixWorld(true);

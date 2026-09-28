@@ -1,6 +1,6 @@
 # Counterstance: the board
 
-**Last updated:** 2026-09-28 (air combat pass 3, the wheel as the air game, story v2).
+**Last updated:** 2026-09-28, evening (shafts, speckle, faction kills, the Arcade break, the GPT bible).
 
 This is the single place that says where everything stands. **Every session updates it before it ends.** It works like a Jira board in one file:
 - a card has an ID (`CS-###`), a status column, an area, and links to the docs;
@@ -87,12 +87,11 @@ This is the single place that says where everything stands. **Every session upda
 
 | ID | Card | Area | Where |
 |---|---|---|---|
-| CS-001 | Should fights breathe? A few seconds of calm between waves (explained 2026-09-28; recommended: 2-3 s, skippable) | Pacing | QUESTIONS 57 |
 | CS-003 | The grade becomes pitch OLED black, but only once the final visual direction is settled (deferred, 2026-09-28) | Visuals | QUESTIONS 59 |
-| CS-004 | Kills: the user wants mercy for people and brutality for the alien. React to the proposal (CS-042) | Story, combat | QUESTIONS 60, STORY v2 |
 | CS-005 | Gun combat for Clyde: later ("we'll get to that eventually") | Combat | QUESTIONS 61 |
 | CS-006 | The character redesign: schedule its session | Art | QUESTIONS 62 |
-| CS-007 | React to the proposed unlock order | Progression | QUESTIONS 63, STORY v2 |
+| CS-014 | Stepped poses on chosen moves only (the wind-up on twos, the contact smooth; Miles Morales' "Vibe the Verse"), or leave it | Animation | QUESTIONS 64 (the GPT bible; the user said no to a global anime frame rate) |
+| CS-015 | A sound priority system (ranks, voice limits, spectral ducking; Monster Hunter Wilds). It rebalances sounds the user likes: now, later or never? | Sound | QUESTIONS 65 |
 | CS-008 | React to the world-building-in-the-montage proposal and the co-op synergy ideas | Story | STORY v2 |
 | CS-009 | The ending music drafts "Vow" and "The End" wait for the user's ear (J in the Playground) | Music | QUESTIONS 27 |
 | CS-010 | Sheathing and carrying the sword (a parry as an iai deflect?) | Combat, animation | QUESTIONS (sheathing) |
@@ -116,7 +115,7 @@ This is the single place that says where everything stands. **Every session upda
 | CS-029 | **Visual pass: the OLED look** (true black, amber and fire highlights, always night) | Visuals | Q47. Blocked on CS-003 for the teal question. The user: "we'll work on them separately". |
 | CS-030 | **Story mode rebuild** from scratch (STORY v2): the montage, the club chapter, the chapters after | Story | Sub-cards CS-031 to CS-036. |
 | CS-031 | Dialogue system: linear lines, the Hollow Knight approach (short, NPCs changing per visit), plus hold interactions | Story | STORY v2 and v1 §4 |
-| CS-032 | Unlock gating: start with walk, sprint, the basic string, a level-1 charge and a tier-1 Counter; everything else unlocked by the story, each with a showcase room | Progression | STORY v2 (CS-007 for the order) |
+| CS-032 | Unlock gating: start with walk, sprint, the basic string, a level-1 charge and a tier-1 Counter; everything else unlocked by the story, each with a showcase room | Progression | STORY v2; the user agreed to the system and the order (2026-09-28) |
 | CS-033 | The solo partner on autopilot (always together, no switching) | AI | STORY v2 |
 | CS-034 | Co-op synergy without time (In Step grown up, handoffs, covering fire, merged Counters) | Co-op | STORY v2 ideas; needs CS-008 |
 | CS-035 | The club chapter (Chapter 1): the dance, the music turning, the screams, lights out, glowing eyes, 20-50 slow enemies, a mid-fight unlock | Story | STORY v2 |
@@ -124,8 +123,13 @@ This is the single place that says where everything stands. **Every session upda
 | CS-037 | A Counter inspired by the wheel | Counters | The user's idea (GDD 3.4) |
 | CS-038 | Near-infinite abilities for a short time, for extended air play | Combat | GDD 3.4 "Later" |
 | CS-039 | The finale (the last Counter, "Vow" and "The End") | Story | **Don't build until asked.** LORE.md, memory. |
-| CS-041 | Light shafts from heavy parries and Counter peaks, plus ink speckle in the black-and-white impact frames | Visuals | QUESTIONS 58: "sounds cool". Screen-space rays from the contact point, with a setting. |
-| CS-042 | Kill presentation by faction: mercy for the hacked townsfolk, brutality for the aliens (one `faction` flag) | Combat, story | STORY v2 proposal; needs the user's OK |
+| CS-043 | **The Action Director:** moves describe intent (kind, tier, point, one force vector, importance, kill), and one layer orchestrates hit-stop, camera, lighting, impact frames, sound, ducking, haptics, delayed debris and music on shared beats; presentation tiers P0-P6 | Architecture | GPT bible (RESEARCH). Absorbs CS-028. A foundation for CS-027 and CS-020. |
+| CS-044 | Sim body vs render body: render-only stretch, weapon scale, holds, root offsets; then smears (stretch, multiples, a silhouette proxy) prototyped on the dash-slash, a Thunderclap leg and the grapple spin only | Animation | GPT bible; Guilty Gear Xrd (GDC 2015) |
+| CS-045 | A frame-step presentation debugger (step frames; show the sim vs render root, hitboxes, force vector, action phase, hit-stop timers, music beat) | Tools | GPT bible: "more important than another effect" |
+| CS-046 | A/B layer toggles per action (animation only → + reaction → + hit-stop → + camera → + VFX → + audio → + music) | Tools | GPT bible |
+| CS-047 | Directional VFX (spark fans along the meeting angle, dust along the ground) and persistent marks (scars, seams) | VFX | GPT bible |
+| CS-048 | Presentation-only holds in co-op (hold the local render pose, not the shared clock) | Co-op, feel | GPT bible; needs CS-044 |
+| CS-049 | The mercy body: fade the hat and accessory rims too, and check every enemy build lies down cleanly | Combat | Found 2026-09-28 |
 | CS-040 | README controls table: the rest of it is stale in places (the Counter row predates the Thunderclap map) | Docs | README.md |
 
 ## 3. IN PROGRESS
@@ -138,6 +142,7 @@ The full checklist with steps is `docs/TO_TEST.md`. By batch:
 
 | ID | Batch | Date | Items |
 |---|---|---|---|
+| CS-106 | **Light shafts, ink speckle, kills by faction, the Arcade's skippable break** | 09-28 | Shafts on heavy parries and Counter peaks; spatter in the ink frames (both with settings); mercy finishers on townsfolk, brutal ones on aliens (Tab → Alien); attack to start the next Arcade wave |
 | CS-100 | **Air combat pass 3 and the wheel as the air game** | 09-28 | The wheel from the ground at a flyer (kick 8 m, drop); in the air at anyone; charged (level 1 free, then 5 Weight a level); with no target (down into the ground); hyperarmor. The air string (rise, turn, split, send-off); the hang by connecting; the send-off earns a wheel; **Enemy Step**. **New poses not checked by eye.** Animate on twos is now a setting, off. |
 | CS-101 | The playtest batch | 09-28 | The Thunderclap map (isometric, points per level, 100 flashes at level 10); the Star's damage zones; the grapple letting go on a stall; the dive wave's Weight cap; the invisible-enemy fix; the blade flick, idle glance and low-health hunch; phones (4× MSAA, higher resolution, no grain) |
 | CS-102 | The Imai standard | 09-27 | Swing camera, fast-landing skids, 2-frame squash, lingering arcs, elite blink, shake only on the beats, the jump-peak hang, gas bursts, the camera pulling back with speed, the catch cut |
@@ -220,6 +225,7 @@ The full checklist with steps is `docs/TO_TEST.md`. By batch:
 
 ## 8. The session log (newest first; the CHANGELOG has the detail)
 
+- **2026-09-28 (evening):** light shafts and ink speckle; mercy and brutal kills (factions); the Arcade's skippable break; the second GPT paper (the Action Director and friends, as READY cards); QUESTIONS 64-67.
 - **2026-09-28 (last):** AGENTS.md (the detailed guide for any agent) and CLAUDE.md (which imports it).
 - **2026-09-28 (late):** the wheel as the air game; air combat pass 3 (research-led); animate on twos off; research (the Odyssey's bow, finishers, air combat, openings, the GPT paper, upscaling); story v2; QUESTIONS 57-63; this board.
 - **2026-09-28:** no grain; real 4× MSAA; sharper phones.

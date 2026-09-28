@@ -2,6 +2,31 @@
 
 Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
 
+## The GPT "Action Direction" bible (the user's, 2026-09-28)
+
+A second ChatGPT study the user shared: "Counterstance — Action Direction, Animation, VFX, Sound and Combat-Feel Research Bible". It was written against commit 4224fcb. Kept in full at `docs/refs/GPT_ACTION_DIRECTION_RESEARCH.md`; the first paper is at `docs/refs/GPT_RESEARCH_ANIMATION_SFX.md`.
+
+**Its thesis:** "Preserve causality and agency. Break realism whenever doing so makes speed, force, emotion or intention more legible." The gap it names is **orchestration, not effects**. Every move calls freeze, trauma, flash, particles and sound on its own, so the effects inflate ("if every action gets all the tricks, no action is special").
+
+**New and worth doing** (board cards CS-043 to CS-048):
+- **An Action Director.** Moves describe intent (`ActionDirector.hit({ kind, tier, target, point, direction, importance, kill })`). One layer decides the hit-stop, holds, camera, impact-frame eligibility, lighting, sound layers, ducking, haptics, delayed debris and the music cue, all from **one force vector** and on shared beats (prepare, launch, transit, contact, hold, release, reaction, settle, aftermath). It's the same idea as CS-028 (the impact hierarchy), made structural. It proposes presentation tiers **P0-P6**, where "P6 is not P5 with more particles": each tier adds a new grammar.
+- **Separate the simulation body from the render body.** Hitboxes, positions and the network stay exact, while the rendered rig can cheat: limb and weapon stretch, torso stretch, smears, pose holds, render-only root offsets. It's the prerequisite for real smears. *Guilty Gear Xrd* (Junya Motomura, GDC 2015) is the primary source: interpolation off, a mesh deformed per key, limbs scaled toward the camera. It's the proof that this works in real-time 3D.
+- **Smears as symbolic in-betweens:** stretch, multiples, silhouette, pose-to-pose disappearance, secondary. It suggests prototyping on exactly three moves (the dash-slash, a Thunderclap leg, the grapple spin) before rolling it out.
+- **A frame-step presentation debugger:** pause, step a render frame, and show the sim root vs the render root, hitboxes, the force vector, the action phase, hit-stop timers and the music beat. "More important than another effect."
+- **A/B layer testing:** for each important action, test animation only, then add reaction, hit-stop, camera, VFX, audio and music. A layer that changes nothing shouldn't exist.
+- **Presentation-only holds for co-op:** hold the local render pose instead of freezing the shared simulation.
+- **Directional VFX** (spark fans along the meeting angle, dust along the ground on a downward smash), **persistent marks** (scars, seams, lingering arcs), and **light as an effect** (Guilty Gear Strive forces lighting per part: "what needs to be visible in this frame?").
+
+**Conflicts with the user's answers (not built without asking):**
+- **Per-move stepped poses** ("motion exposure": the wind-up on twos, the contact on ones), after *Spider-Man: Miles Morales*' "Vibe the Verse" option. The user said no to an anime frame rate (Q42). This version is narrower: only chosen moves, never the game. Now QUESTIONS 64.
+- **A sound priority / HDR mix** (Hideki Hosoi, Monster Hunter Wilds: categories, priorities, voice limits, spectral ducking). It would rebalance sounds the user is happy with (Q44: don't touch them). Now QUESTIONS 65.
+
+**Already true of Counterstance** (the doc says so itself): the parry's reserved signature, silence paired with something to watch, the Star's travelling front, Thunderclap's held corners, the Imai pass's settles, player-driven Counters.
+
+**Unverified claims:** "roughly 100 m between adjacent drawings" (Kunihiro) is cited to Gizmodo and a bangumi blog; I verified the pipeline (Sotozaki, Deadline) but not that number.
+
+Sources (from the doc, spot-checked): [Guilty Gear Xrd GDC 2015 (Motomura)](https://www.ggxrd.com/Motomura_Junya_GuiltyGearXrd.pdf) · [Guilty Gear Strive, Unreal interview](https://www.unrealengine.com/developer-interviews/how-guilty-gear--strive--hits-an-ultra-combo-with-groundbreaking-visuals-and-gameplay) · [Nixxes, Vibe the Verse](https://support.nixxes.com/hc/en-us/articles/48534761314963-Why-is-my-character-movement-choppy) · [Hi-Fi Rush music-synced animation](https://www.gameanim.com/2023/09/08/hi-fi-rush-music-synced-animation/) · [Impact-feel research](https://arxiv.org/abs/2208.06155) · [Riot VFX style guide](https://nexus.leagueoflegends.com/en-us/2017/10/dev-leagues-vfx-style-guide/) · [Hideki Hosoi, ESA](https://www.theesa.com/behind-the-scenes/designing-the-wilds-how-hideki-hosoi-created-the-soundscape-for-monster-hunter/) · [Monster Hunter Wilds hit-stop](https://mp1st.com/news/monster-hunter-wilds-interview-designing-the-game-to-welcome-newcomers) · [Squirrel Eiserloh, camera juice](https://gdcvault.com/play/1023146/Math-for-Game-Programmers-Juicing)
+
 ## Music that waits for the player: the Odyssey's bow (2026-09-28)
 
 **Asked:** "whenever Odysseus strung his bow ... a soft background music would start playing, with no strings playing in it, a constant build up ... and then the heavy string would finally play perfectly synced with the bow ... I want more so than ever, music that perfectly syncs with the gameplay."
