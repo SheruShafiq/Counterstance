@@ -625,7 +625,18 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
     - it hangs in the world for about 3.5 s, then burns out over 0.8 s (4.35 s in all);
     - the Counter still ends 0.95 s after the crash, so you play on under it;
     - it deals no damage.
-  - **Its sound, `dragonCoil` (new):** built on the second look's sound notes. A pitched fire drone on D that sinks, its highs dying first, with overtones a phone can play, a gliding whine and thinning crackle. The Counter's existing sounds are unchanged (QUESTIONS 44).
+  - **Its sound, `dragonCoil` (new):** built on the second look's sound notes. A pitched fire drone on D that sinks, its highs dying first, with overtones a phone can play, a gliding whine and thinning crackle.
+  - **New sounds for the new version** (the user, 2026-09-28: "Yeah sure add the new sound and let me try both versions side by side"). The original version keeps every original sound. The new one uses:
+    - `kaguraSun2`: falling pitched sweeps, the ring, a rising whine;
+    - `flameBed`: a low fire on D under the whole Counter;
+    - `dip` instead of `hush`: the breaths drop the mix about 25 dB instead of cutting it, and only the last 0.1 s before the dive is truly silent;
+    - `dragon2`: a roar and whine that climb as it flies;
+    - `dragonCrash2`: a falling "J" with overtones, then a 60-300 Hz boom that sinks and darkens for 5 s.
+  - **The A/B in the Playground:**
+    - N switches between the original (the creature dragon and its sounds) and the new version (ribbon, new sounds);
+    - B sets 14 Weight and brings three swordsmen;
+    - both are buttons in the Playground menu too (Tab);
+    - a note at the Counter's start says which version is playing.
   - **Co-op:** the ribbon and coil travel as one small call a frame (a handful of points); the partner draws them locally. NET_PROTO 4.
   - *History:* the creature dragon (clawed legs, jaws, horns, whiskers, mane; redrawn 2026-09-25) stays behind the setting.
 - **Returned shots do damage; blades don't** (the user, 2026-09-25). Bullets and fireballs knocked back by a parry are the enemy's own attack coming back, and they hurt whoever they reach. A parried blade never costs the attacker health.

@@ -1,6 +1,6 @@
 # Counterstance: the board
 
-**Last updated:** 2026-09-28, late night (the Flame Dance after the second look: ribbon dragon, wound marks, the black beat and the line of light, the coil that stays).
+**Last updated:** 2026-09-28, late night (the Flame Dance A/B: the original against the new version with new sounds; N and B in the Playground).
 
 This is the single place that says where everything stands. **Every session updates it before it ends.** It works like a Jira board in one file:
 - a card has an ID (`CS-###`), a status column, an area, and links to the docs;
@@ -155,7 +155,7 @@ The full checklist with steps is `docs/TO_TEST.md`. By batch:
 
 | ID | Batch | Date | Items |
 |---|---|---|---|
-| CS-113 | **The Flame Dance after the second look** | 09-28 | A ribbon of flat fire with a golden head; wound marks until the dragon burns them; a black beat and a line of light across the screen; the coil hangs ~4 s after the Counter while you play on; a new coil sound (phone-speaker loss 3.3 dB vs the crash's 11.4). Setting: Flame Dance: ribbon dragon |
+| CS-113 | **The Flame Dance after the second look** | 09-28 | A ribbon of flat fire with a golden head; wound marks until the dragon burns them; a black beat and a line of light across the screen; the coil hangs ~4 s after the Counter while you play on; a new coil sound (phone-speaker loss 3.3 dB vs the crash's 11.4). Setting: Flame Dance: ribbon dragon. **Plus new sounds for the new version** (a bed, dips, new ignition, flight and crash; phone-speaker loss about 2.5 dB vs 11) and **an A/B in the Playground: N switches, B sets it up** |
 | CS-108 | **The dodge and healing** | 09-28 | Backstep-only dodge with the winded penalty (spam 13 → 305 damage in the benchmark); parries don't heal; Arcade waves bring you up to 40% |
 | CS-107 | **After the outside review** | 09-28 | Pad use on L3; the Wall no longer carries you mid-charge; the Thunderclap prompt and same-spot clicks; co-op Counters don't freeze the world; signature held poses; the site no longer serves the docs |
 | CS-106 | **Light shafts, ink speckle, kills by faction, the Arcade's skippable break** | 09-28 | Shafts on heavy parries and Counter peaks; spatter in the ink frames (both with settings); mercy finishers on townsfolk, brutal ones on aliens (Tab → Alien); attack to start the next Arcade wave |
@@ -243,6 +243,7 @@ The full checklist with steps is `docs/TO_TEST.md`. By batch:
 
 ## 8. The session log (newest first; the CHANGELOG has the detail)
 
+- **2026-09-28 (late night):** the Flame Dance's new version gets new sounds (`kaguraSun2`, `flameBed`, `dip`, `dragon2`, `dragonCrash2`); the originals stay with the original; an A/B in the Playground (N, B, and menu buttons).
 - **2026-09-28 (late night):** the Flame Dance after the second look (CS-113): ribbon dragon, wound marks, the black beat, the line of light, the coil that stays, `dragonCoil`; a setting; NET_PROTO 4. RESEARCH: the sound takeaways.
 - **2026-09-28 (late night):** a second look at the user's references (Fate HF II, Excalibur, Hinokami Kagura, "Absolute Rage", Fire Force's sounds), measured from the files without the old notes; our "The End" and 17 sounds rendered and compared. RESEARCH "A second look", `dev/refs-analysis/`, `docs/figures/`; QUESTIONS 73-76; CS-109 to CS-112. Nothing built.
 - **2026-09-28 (late night):** docs/CHARACTERS.md: everything to account for in the character redesign (CS-006), from a conversation about the stickman look; GDD 16 points to it. Nothing built.

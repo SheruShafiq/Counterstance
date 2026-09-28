@@ -61,7 +61,7 @@ Object.assign(Game, {
     const P = Player;
     P.state = 'free'; P.hyperarmor = 0.8; P.visible = true; P.anim.done = true; P.sheathed = false;
     Cam.cine = null; Cam.distTarget = this.camDist(); this.release = null; P.starCam = null;
-    Sound.unmuffle(0.3);
+    Sound.unmuffle(0.3); Sound.flameBed(0);
   },
   // a smooth curve through points (Catmull-Rom), n samples per span
   spline(pts, n = 8) {
@@ -102,7 +102,8 @@ Object.assign(Game, {
     this.release = r;
     FX.screenFlash(0.5, '#ffd9a0'); FX.ring(P.x, P.y + 1.2, P.z, 0.2, 5, { color: '#ffd9a0', life: 0.35, thick: 0.08 }); FX.shafts(P.x, P.y + 1.2, P.z, 1.1, '#ffd9a0'); // the sun
     FX.impactFrame(P.x, P.y + 1.2, P.z, { dur: 0.08, mode: 'color', color: '#ff2a55' });
-    Sound.kaguraSun();
+    if (Settings.get('kaguraRibbon')) Sound.kaguraSun2(); else Sound.kaguraSun();
+    if (Game.mode === 'playground') HUD.notes.push({ text: `FLAME DANCE · ${Settings.get('kaguraRibbon') ? 'NEW' : 'ORIGINAL'}`, t: 0, color: '#ff8a2a' }); // the A/B (N in the Playground)
     P.starCam = { fov: 6, lift: 0.3 }; Cam.distTarget = 6.5;
     P.anim.play(A.parryHang, 1);
     HUD.notes.push({ text: `${Input.label('attack')} · CUT   ${r.strokes}`, t: 0, color: '#ff8a2a' });
@@ -113,6 +114,7 @@ Object.assign(Game, {
     FX.blackout(0.3); FX.keyLight(J.tip.x, J.tip.y, J.tip.z, 1.3, '#ff5a2a');
     for (let i = 0; i < dtReal * 70; i++) { const m = rand(0, 1); FX.spark(lerp(J.haR.x, J.tip.x, m), lerp(J.haR.y, J.tip.y, m), lerp(J.haR.z, J.tip.z, m), rand(-0.6, 0.6), rand(1, 3.5), rand(-0.6, 0.6), { color: pick(['#ff2a55', '#ff8a2a', '#ffe28a']), life: 0.3, grav: -3, width: 0.03 }); } // the blade burns
     if (r.wounds) this.kaguraWounds(r, dtReal);
+    if (Settings.get('kaguraRibbon')) Sound.flameBed(r.phase === 'after' ? 0.4 : r.phase === 'fly' ? 1.2 : 1); // the bed under the whole Counter
     if (r.phase === 'dance') return this.kaguraDance(r, dtReal);
     if (r.phase === 'kindle' || r.phase === 'fly' || r.phase === 'rear' || r.phase === 'dive' || r.phase === 'after') return this.kaguraDragon(r, dtReal);
   },
@@ -222,7 +224,7 @@ Object.assign(Game, {
     const D = ext * 1.3 + 7;
     r.shot = { pos: new V3(cx + px * D, cy + 2 + D * 0.4, cz + pz * D), look: new V3(cx, cy + 0.5, cz), fovAdd: 6 }; r.side = [px, pz];
     P.anim.play(A.releaseOut, 1); P.anim.clipStart = copyPose(A.ZANSHIN);
-    Sound.hush(0.2);
+    if (Settings.get('kaguraRibbon')) Sound.dip(0.2); else Sound.hush(0.2);
   },
   // The dragon, drawn fresh each frame (redrawn 2026-09-25: the user found the first "lackluster").
   // Ukiyo-e fire: a dark crimson body with a bright outline, chevron scales, flames licking off the
@@ -290,7 +292,8 @@ Object.assign(Game, {
     for (let i = 0; i < 30; i++) FX.ember(x + rand(-R, R) * 0.5, y + rand(0, 3), z + rand(-R, R) * 0.5, { vy: rand(2, 6), life: rand(1, 2.2), color: pick(['#ff8a2a', '#ffe28a', '#ff2a55']) });
     FX.keyLight(x, y + 3, z, 5, '#ff8a2a'); Cam.addTrauma(1.2); Cam.kickDir(0, -1, 0, 4);
     for (const e of Enemies.list) if (e.alive && e.state !== 'spawn' && Math.hypot(e.x - x, e.z - z) < R) { e.takeHit({ dmg: r.dmg, dir: [e.x - x, e.z - z], power: 4, kind: 'release', launch: 13 }); const c = e.center; FX.burst(c[0], c[1], c[2], 24, { speed: [5, 16], colors: ['#fff3c8', '#ff8a2a', '#ff2a55'], life: [0.2, 0.7] }); }
-    Sound.dragonCrash(Math.min(1.5, 0.7 + r.debt / 25)); P.starCam = { fov: 0, lift: 0 };
+    if (Settings.get('kaguraRibbon')) Sound.dragonCrash2(Math.min(1.5, 0.7 + r.debt / 25)); else Sound.dragonCrash(Math.min(1.5, 0.7 + r.debt / 25));
+    P.starCam = { fov: 0, lift: 0 };
     this.kaguraBurnWounds(r, null);
     if (Settings.get('kaguraRibbon')) { const rt = Cam.right(_v3), L = Math.hypot(rt.x, rt.z) || 1; this.coil = { x, y, z, t: 0, k: clamp(R / 11, 0.8, 1.5), right: [rt.x / L, rt.z / L] }; Sound.dragonCoil(Math.min(1.3, 0.7 + r.debt / 30)); } // the coil that stays
   },
@@ -309,7 +312,7 @@ Object.assign(Game, {
       for (let i = 0; i < r.spine.length - 1; i++) if (i / (r.spine.length - 1) <= u) { const q = r.spine[i], w = r.spine[i + 1]; FX.beamQuad(q[0], q[1], q[2], w[0], w[1], w[2], 0.35, '#ff8a2a', 0.5); }
       if (r.t >= 0.22) {
         r.phase = 'fly'; r.t = 0;
-        Sound.dragon(Math.min(1.5, 0.6 + r.debt / 30)); FX.screenFlash(0.35, '#ffb070');
+        if (Settings.get('kaguraRibbon')) Sound.dragon2(Math.min(1.5, 0.6 + r.debt / 30)); else Sound.dragon(Math.min(1.5, 0.6 + r.debt / 30)); FX.screenFlash(0.35, '#ffb070');
         FX.impactFrame(r.spine[0][0], r.spine[0][1], r.spine[0][2], { dur: 0.1, mode: 'color', color: '#ff2a55' });
         P.starCam = { fov: 6, lift: 0 };
       }
@@ -347,7 +350,7 @@ Object.assign(Game, {
       let s;
       if (r.phase === 'rear') {
         const u = Math.min(1, r.t / 0.4); s = lerp(r.s0, r.apexS, Ease.outCubic(u));
-        if (r.t >= 0.4 && !r.hushed) { r.hushed = true; Sound.hush(0.26); } // the breath before it falls: silence, and the head blazing
+        if (r.t >= 0.4 && !r.hushed) { r.hushed = true; if (Settings.get('kaguraRibbon')) Sound.dip(0.26, 0.06, 0.1); else Sound.hush(0.26); } // the breath before it falls (new: a dip, silent only for its last tenth): silence, and the head blazing
         if (r.t >= 0.4) { const a = this.spineAt(r, r.apexS), k = (r.t - 0.4) / 0.26; FX.quad(T_GLOW, a[0], a[1], a[2], '#ffd08a', 0.9, 1.5 + k * 3); FX.keyLight(a[0], a[1], a[2], 3 + k * 4, '#ff8a2a'); FX.blackout(0.3); FX.shafts(a[0], a[1], a[2], 0.6 + k * 0.6, '#ffb070'); }
         if (r.t >= 0.66) {
           r.phase = 'dive'; r.t = 0; Sound.swing({ power: 2 });

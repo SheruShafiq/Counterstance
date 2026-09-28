@@ -10,7 +10,7 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 The measurements behind these are in RESEARCH.md, "A second look at the user's references".
 
 73. **The Flame Dance and the Star, after the second look.** You agreed with the complaints ("I also have the exact same complaints").
-    - **Answered for the Flame Dance, 2026-09-28:** "the flame dance rework sounds the most interesting for now". Built: (a), (b), (c), (d), and the black beat from (e), plus a new sound for the coil. Still yours to decide: (h), the Counter's existing sounds, and (f)-(g), the Star.
+    - **Answered for the Flame Dance, 2026-09-28:** "the flame dance rework sounds the most interesting for now". Built: (a), (b), (c), (d), and the black beat from (e), plus a new sound for the coil. On (h): "Yeah sure add the new sound and let me try both versions side by side". The new version has its own sounds (a bed, dips, a new ignition, flight and crash); the original keeps its own; N switches in the Playground. Still yours: (f)-(g), the Star.
     - The options:
     - (a) **The dragon becomes a flame ribbon with a head,** drawn as flat shapes like the clip: a thick band (crimson outside, a white-pink core, ragged flame edges, dark smoke inside). No legs, teeth, horns, whiskers or scales.
     - (b) **It ends coiled and stays:** three loops, still, in the world for about 3.5 s, fading while you play on. No cutscene; you keep control.

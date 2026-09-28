@@ -2,6 +2,30 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-09-28 · The Flame Dance's new sounds, and an A/B against the original
+
+- **Asked:** "Yeah sure add the new sound and let me try both versions side by side, via a debug menu or something. So the original dragon and this new one with new sounds."
+- **Built (audio.js):** new sounds for the new version, from the sound takeaways (RESEARCH "A second look"). The original version keeps all its original sounds, which are unchanged.
+  - `kaguraSun2`: the ignition as falling pitched sweeps (4.2 kHz down to 200 Hz, three staggered), the ring, a body at 220 Hz, a rising whine.
+  - `flameBed(v)`: a low fire on D (sawtooths at 73 and 110 Hz with brown noise, soft-clipped under a 300-800 Hz lowpass). It's set every frame of the Counter and fades out when the Counter ends. It's local, not sent to a co-op partner.
+  - `dip(seconds, depth, silent)`: the kindle and the hang drop the mix to about −25 dB instead of silence. Only the last 0.1 s of the hang, right before the dive, is truly silent.
+  - `dragon2`: a roar (110/165 Hz sawtooths climbing ×1.5 over 1.6 s, the filter opening), a climbing whine, a 200 Hz launch, a smaller sub, crackle.
+  - `dragonCrash2`: a falling "J" with overtones, the blast, then a boom at 98/147 Hz that sinks and darkens for 5 s, a smaller sub, and a darkening brown rumble.
+- **The A/B (playground.js):**
+  - **N** switches the Flame Dance between original and new (the setting).
+  - **B** sets 14 Weight and brings three swordsmen.
+  - Both are buttons in the Playground menu too.
+  - A note at the Counter's start says which version is playing.
+- **Checked:**
+  - Offline levels:
+    - on full range, the new flight and crash are within about 1 LU of the originals, and the new ignition is 4.6 LU louder than the original (−23.7, the quietest);
+    - through the phone-speaker model, the new flight and crash are 7-9 LU louder.
+  - Both versions run in the dojo with no errors and in the same timing.
+    - New: `kaguraSun2`, `dip` ×2, `dragon2`, `dragonCrash2`, `dragonCoil`, and `flameBed` every frame.
+    - Original: `kaguraSun`, `hush` ×2, `dragon`, `dragonCrash`, and no coil.
+  - The menu button and N both flip the setting and the label. B gives 14 Weight (the Flame Dance form) and 3 swordsmen.
+- **Not checked:** heard by anyone; the mix against the music; a live co-op session (the new one-shot sounds are sent; the bed and the dips stay local).
+
 ## 2026-09-28 · The Flame Dance after the second look: a ribbon dragon, wound marks, the black beat and the line of light, the coil that stays
 
 - **Asked:** "the flame dance rework sounds the most interesting for now. Also no takeaway on sfx?" (after "I also have the exact same complaints").

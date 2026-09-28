@@ -2,7 +2,20 @@
 
 Play at **https://counterstance.vercel.app**. Every push to `main` redeploys it. This covers everything from co-op pass 3 onward (CHANGELOG.md has the details). It was checked with scripts, and with two linked tabs for co-op; none of it has been played by hand. The co-op-only items are at the end.
 
-## Newest: the Flame Dance after the second look (2026-09-28)
+## Newest: the Flame Dance, original against new, side by side (2026-09-28)
+- [ ] **Set up:** Playground. Press **B**, or Tab → "Flame Dance ready": 14 Weight and three swordsmen. Hold E, let go, attack for each cut.
+- [ ] **Switch:** press **N** (or Tab → "Flame Dance: new/original"), then B again, and do it again. A note at the start says NEW or ORIGINAL.
+- [ ] **The new version's sounds:**
+  - a sweeping ignition;
+  - a low fire under the whole Counter;
+  - the breaths dip instead of going dead silent, with a tenth of a second of real silence just before the dive;
+  - a roar that climbs as the dragon flies;
+  - a crash that rumbles and darkens for seconds;
+  - the coil's hum.
+- [ ] **Try both on the iPhone speaker and on headphones.** The new one should keep its weight on the speaker; on headphones the original has more of the deepest sub.
+- [ ] **Which do you prefer:** the look, the sound, or a mix?
+
+## The Flame Dance after the second look (2026-09-28)
 - [ ] **Get there:** Playground. Reach **12-15 Weight**: +10 WEIGHT (G, or the button in the Playground menu), then parry a blow or two. At 16 or more you get the Thunderclap instead. Hold E, let go, then attack for each cut.
 - [ ] **Wound marks:** each cut leaves a glowing red mark on them. It should stay lit until the dragon burns through it.
 - [ ] **The dragon:** a ribbon of flat fire (crimson edges, a white-pink core in pieces, ragged tongues) led by a golden head. No legs, jaws or whiskers. Does it read like the clip?

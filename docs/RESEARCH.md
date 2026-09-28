@@ -274,6 +274,18 @@ The user asked, 2026-09-28: "Also no takeaway on sfx?" Here they are, from the F
   | `dragonCoil` (new) | −18.1 LUFS | 1% | 66% | 3.3 dB |
   | `dragonCrash` (existing) | −9.5 LUFS | 84% | 8% | 11.4 dB |
 
+- **The Flame Dance's new sounds, built this way (2026-09-28)**, against the originals. Measured offline; "laptop" and "phone" are the speaker models, and every figure is loudness in LUFS:
+
+  | | Full range | Laptop | Phone |
+  |---|---|---|---|
+  | `kaguraSun` (original) | −23.7 | −23.7 | −23.7 |
+  | `kaguraSun2` (new) | −19.1 | −19.1 | −19.2 |
+  | `dragon` (original) | −9.7 | −17.2 | −20.4 |
+  | `dragon2` (new) | −8.6 | −8.7 | −11.2 |
+  | `dragonCrash` (original) | −9.4 | −18.2 | −20.9 |
+  | `dragonCrash2` (new) | −10.5 | −11.2 | −13.4 |
+
+  On full-range speakers the flight and crash are within about 1 LU of the originals; on a phone the new ones are 7-9 LU louder. The trade: the originals have more of the deepest sub on headphones.
 - **What the pass would touch** (only with the user's OK, QUESTIONS 44 and 76): `dragon`, `dragonCrash`, `starPillar`, `starBeam`, `starBlast`, `groundSlam` and `waveBoom` for points 2-3; `kaguraSun` and `starIgnite` for point 1.
 
 ### What it means for Counterstance (proposals; nothing built)

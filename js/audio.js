@@ -299,6 +299,18 @@ const Sound = (() => {
     worldLP.frequency.exponentialRampToValueAtTime(freq, t + time);
   }
   function unmuffle(time = 0.5) { muffle(20000, time); }
+  // A dip, not a silence (the second look, 2026-09-28: the Kagura clip's "silences" are ~25 dB dips under a bed that never
+  // stops; its one true silence is ~0.1 s). The mix drops to `depth`; `silent` makes only its last moment truly silent.
+  function dip(seconds, depth = 0.06, silent = 0) {
+    if (!ctx || realSfx) return;
+    const t = now();
+    duck.gain.cancelScheduledValues(t);
+    duck.gain.setValueAtTime(duck.gain.value, t);
+    duck.gain.linearRampToValueAtTime(depth, t + 0.015);
+    if (silent > 0) { duck.gain.setValueAtTime(depth, t + seconds - silent); duck.gain.linearRampToValueAtTime(0.0001, t + seconds - silent + 0.01); }
+    duck.gain.setValueAtTime(silent > 0 ? 0.0001 : depth, t + seconds);
+    duck.gain.linearRampToValueAtTime(1, t + seconds + 0.004);
+  }
   function hush(seconds) { // total silence — the breath before the boom
     if (!ctx || realSfx) return; // a partner's replayed moment never silences your mix
     const t = now();
@@ -865,6 +877,62 @@ const Sound = (() => {
     const vs = ctx.createGain(); vs.gain.value = 0.3; g.connect(vs); vs.connect(verbSend);
     flange({ t, d: D * 0.8, f0: 440, f1: 220, gain: 0.07 * v, dest: d, buf: pink, fb: 0.8, hp: 120 });
     crackle({ t, d: 3, n: 26, gain: 0.14, dest: d });
+  }
+  // ── The Flame Dance's new sounds (2026-09-28), built on the sound takeaways (RESEARCH "A second look"): fire with a pitch
+  // that moves, its weight in 80-500 Hz with overtones a phone speaker can play, long tails whose highs die first, a bed that
+  // never stops. The originals (kaguraSun, dragon, dragonCrash, hush) are untouched and still play with the original dragon.
+  function kaguraSun2() { // the ignition: falling pitched sweeps (the clip's, ~4 kHz down to 200 Hz), the ring, a rising whine
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    crack({ t, gain: 0.5, dest: d, f: 2400, d: 0.03 });
+    steelRing(t, 1400, 0.2, d, 1.2);
+    for (let i = 0; i < 3; i++) chirp({ t: t + i * 0.07, f0: 4200 - i * 600, f1: 200, d: 0.55, gain: 0.11, dest: d, type: 'sawtooth', verbAmt: 0.35 });
+    tone({ type: 'triangle', f: 220, f2: 110, t, a: 0.01, d: 0.7, gain: 0.14, dest: d }); // a body a phone can play
+    flange({ t, d: 0.9, f0: 300, f1: 900, gain: 0.07, dest: d, shape: 'swell', buf: pink }); // the flame catching
+  }
+  function dragon2(k = 1) { // the flight: a roar whose pitch climbs as it runs your path, a whine climbing with it
+    if (!ok()) return; const t = now(), d = out('sfx', 0), D = 1.6;
+    const ws = ctx.createWaveShaper(); ws.curve = softCurve;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.9; lp.frequency.setValueAtTime(900, t); lp.frequency.exponentialRampToValueAtTime(2600, t + D * 0.7);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.21 * k, t + 0.06); g.gain.setValueAtTime(0.21 * k, t + D * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + D);
+    for (const [f, det] of [[110, -10], [110, 10], [165, 0]]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.5, t + D); o.detune.value = det; o.connect(ws); o.start(t); o.stop(t + D + 0.05); }
+    ws.connect(lp); lp.connect(g); g.connect(d);
+    noise({ buf: pink, t, a: 0.02, d: D, gain: 0.25 * k, dest: d, filter: 'bandpass', f: 500, f2: 1800, q: 0.7, fTime: D }); // the roar's air
+    flange({ t, d: D, f0: 500, f1: 1400, gain: 0.1 * k, dest: d, shape: 'swell', buf: pink, fb: 0.84 });
+    tone({ type: 'triangle', f: 200, f2: 90, t, a: 0.005, d: 0.4, gain: 0.25 * k, dest: d }); // the launch, where a phone can play it
+    sub({ t, f: 90, f2: 40, d: 0.8, gain: 0.7, dest: d }); // and the depth, for headphones
+    crackle({ t, d: 2.2, n: 34, gain: 0.2, dest: d });
+  }
+  function dragonCrash2(v = 1) { // the crash: the falling "J" with overtones, the blast, then a boom in 60-300 Hz that sinks and darkens for 5 s
+    if (!ok()) return; const t = now(), d = out('sfx', 0), D = 5;
+    crack({ t, gain: 0.9, dest: d, f: 1800, d: 0.04 });
+    chirp({ t, f0: 2400, f1: 55, d: 0.7, gain: 0.5, dest: d, type: 'sawtooth', shaper: hardCurve, verbAmt: 0.3 });
+    noise({ t, a: 0.001, d: 0.35, gain: 0.55, dest: d, filter: 'lowpass', f: 8000, f2: 600, fTime: 0.35, shaper: hardCurve });
+    const ws = ctx.createWaveShaper(); ws.curve = softCurve;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(1400, t); lp.frequency.exponentialRampToValueAtTime(90, t + D);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5 * v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + D);
+    for (const [f, det] of [[98, -6], [98, 6], [147, 0]]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.6, t + D); o.detune.value = det; o.connect(ws); o.start(t); o.stop(t + D + 0.05); }
+    ws.connect(lp); lp.connect(g); g.connect(d);
+    const vs = ctx.createGain(); vs.gain.value = 0.35; g.connect(vs); vs.connect(verbSend);
+    sub({ t, f: 70, f2: 32, d: 1.2, gain: 0.7 * v, dest: d }); // the depth, smaller than before
+    noise({ buf: brown, t: t + 0.05, a: 0.02, d: D, gain: 0.7, dest: d, filter: 'lowpass', f: 1600, f2: 70, fTime: D * 0.9, shaper: softCurve, verbAmt: 0.4 });
+    crackle({ t: t + 0.05, d: 2.5, n: 50, gain: 0.3, dest: d });
+  }
+  // The bed under the whole Counter (the clip's sub bed never stops): a low fire on D, its weight in 80-400 Hz so a phone
+  // still plays it. A loop set every frame; 0 lets it fade.
+  let fbG = null, fbF;
+  function flameBed(v) {
+    if (!ctx || !started || (!fbG && !(v > 0))) return; // nothing to stop before it has ever played
+    if (!fbG) {
+      fbF = ctx.createBiquadFilter(); fbF.type = 'lowpass'; fbF.frequency.value = 600; fbF.Q.value = 0.7;
+      const ws = ctx.createWaveShaper(); ws.curve = softCurve; fbG = ctx.createGain(); fbG.gain.value = 0;
+      for (const [f, det] of [[73.4, -8], [73.4, 8], [110, 3]]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = det; o.connect(ws); o.start(); }
+      const n = ctx.createBufferSource(); n.buffer = brown; n.loop = true; const nf = ctx.createBiquadFilter(); nf.type = 'lowpass'; nf.frequency.value = 450; const ng = ctx.createGain(); ng.gain.value = 0.6;
+      n.connect(nf); nf.connect(ng); ng.connect(ws); n.start();
+      ws.connect(fbF); fbF.connect(fbG); fbG.connect(sfx);
+    }
+    const t = now(), on = !muted && v > 0;
+    fbG.gain.setTargetAtTime(on ? 0.09 * v : 0, t, on ? 0.15 : 0.6);
+    fbF.frequency.setTargetAtTime(300 + 500 * Math.min(1, v), t, 0.3);
   }
   function dragon(k = 1) {
     if (!ok()) return; const t = now(), d = out('sfx', 0);
@@ -1547,7 +1615,7 @@ const Sound = (() => {
     step, jump, land, dash, flip, wallKick, dodgeRead, flowEnd,
     wind, rushLaunch, rushBurn, rushLost, rushHum, rushBreak, jumpTier, jumpLaunch, dashTear, slideStart, slideScrape, diveSwell, slam, jet, chirp, flange, explode, diveDrone,
     parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, dragonCrash, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, pierceTell, boltAction, enemyBlock, deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, kneeLand, postureBreak, killConfirm, lastKill, dropBoom, gasBurst, lift, sonicBoom, cloudPass, apex, grappleMiss, grappleStow, grappleDry, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
-    starChord, starHum, kaguraSun, kaguraSlash, kaguraBed, dragon, dragonCoil, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
+    starChord, starHum, kaguraSun, kaguraSlash, kaguraBed, dragon, dragonCoil, kaguraSun2, dragon2, dragonCrash2, flameBed, dip, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
     gatherStart, gatherTick, gatherStop, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
   };
 })();
