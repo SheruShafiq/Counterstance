@@ -622,7 +622,7 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
     - screen-only: a co-op partner doesn't get it, like the other flashes.
   - **The coil that stays** (the clip's last shot):
     - after the crash, the ribbon unrolls head first into three loops, about 12 m across, just over their heads, facing the camera;
-    - it hangs in the world for about 3.5 s, then burns out over 0.8 s (4.35 s in all);
+    - it hangs in the world for 0.8 s, then burns out over 0.5 s (1.6 s in all, with the rise; it was 4.35 s until the user: "the dragon lingers a bit too long");
     - the Counter still ends 0.95 s after the crash, so you play on under it;
     - it deals no damage.
   - **Its sound, `dragonCoil` (new):** built on the second look's sound notes. A pitched fire drone on D that sinks, its highs dying first, with overtones a phone can play, a gliding whine and thinning crackle.
@@ -632,7 +632,8 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
     - `dip` instead of `hush`: the breaths drop the mix about 25 dB instead of cutting it, and only the last 0.1 s before the dive is truly silent;
     - `dragon2`: a roar and whine that climb as it flies;
     - `dragonCrash2`: a falling "J" with overtones, then a 60-300 Hz boom that sinks and darkens for 5 s.
-  - **The A/B in the Playground:**
+  - **Look and sound are separate settings** ("Flame Dance: ribbon dragon" and "Flame Dance: new sounds"), because the user liked the new sound but not the new dragon (QUESTIONS 77).
+  - **The A/B in the Playground** (N now cycles ORIGINAL, NEW, ORIGINAL DRAGON with NEW SOUND):
     - N switches between the original (the creature dragon and its sounds) and the new version (ribbon, new sounds);
     - B sets 14 Weight and brings three swordsmen;
     - both are buttons in the Playground menu too (Tab);

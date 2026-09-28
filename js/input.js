@@ -198,7 +198,7 @@ const Input = {
 const Settings = {
   DEFAULTS: {
     sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
-    dmgSize: 1, hudScale: 1, hints: true, flashes: 1, inkFrames: true, motionFx: 1, grade: 0.5, grain: 0, onTwos: false, sigHolds: true, shafts: 1, speckle: true, kaguraRibbon: true, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
+    dmgSize: 1, hudScale: 1, hints: true, flashes: 1, inkFrames: true, motionFx: 1, grade: 0.5, grain: 0, onTwos: false, sigHolds: true, shafts: 1, speckle: true, kaguraRibbon: true, kaguraSound: true, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
     touchMode: 0, tScheme: 0, tSize: 1, tOpacity: 0.8, tLook: 1.15, tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true, tVibe: true, renderScale: 0, // touch (touch.js): tScheme 0 modern · 1 classic; renderScale 0 = auto
   },
   v: null,

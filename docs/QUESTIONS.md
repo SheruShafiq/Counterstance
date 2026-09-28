@@ -7,6 +7,14 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 2. **The Counter list:** how several chargeable Counters relate to the tiers and to stored parries (its own session, after lore).
 
 ## Open (2026-09-28, the second look at your references)
+
+77. **The Flame Dance's dragon: "the wrong shape".** You liked the new sound, but not the new dragon ("lingers a bit too long ... also in the wrong shape"). The coil now lasts 1.6 s. What's wrong with the shape?
+    - (a) **The flying ribbon:** it reads as a flat band, not a dragon. Give it more of a body (a thicker head, a spine, a tail that thins)?
+    - (b) **The coil at the end:** three rings in a row over the fight don't read as a dragon. Instead:
+      - the dragon rearing out of the crash, head high, one S-curve, fading fast;
+      - or no coil at all (the original's ending, with the new sound).
+    - (c) **Both.**
+    - Meanwhile, "original dragon, new sound" is one press of N away in the Playground.
 The measurements behind these are in RESEARCH.md, "A second look at the user's references".
 
 73. **The Flame Dance and the Star, after the second look.** You agreed with the complaints ("I also have the exact same complaints").

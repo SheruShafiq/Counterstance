@@ -2,6 +2,23 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-09-28 · The Flame Dance: the look and the sound split, the coil shortened
+
+- **Asked:** "I like the sound quite a bit, the dragon lingers a bit too long though, also in the wrong shape. And because of that, it feels worse than the original too...."
+- **Built:**
+  - The sound has its own setting (Settings → Flame Dance: new sounds), separate from the look (Flame Dance: ribbon dragon).
+  - N in the Playground now cycles three versions: **ORIGINAL** → **NEW** → **ORIGINAL DRAGON, NEW SOUND**.
+    - The note at the Counter's start and the Playground button name the version.
+    - Setting the two switches by hand in Settings also gives the fourth mix.
+  - The coil now hangs **1.6 s** instead of 4.35 s: rise 0.3 s, hold 0.8 s, fade 0.5 s.
+  - The coil's hum plays only with the new sound.
+- **Open:** the dragon's "wrong shape" (QUESTIONS 77).
+- **Checked:** all three versions run in the dojo with no errors.
+  - Original: the original sounds.
+  - New: the new sounds, and a 1.6 s coil.
+  - Original dragon, new sound: the new sounds and no coil.
+- **Not checked:** played by hand.
+
 ## 2026-09-28 · The Flame Dance's new sounds, and an A/B against the original
 
 - **Asked:** "Yeah sure add the new sound and let me try both versions side by side, via a debug menu or something. So the original dragon and this new one with new sounds."

@@ -1,6 +1,6 @@
 # Counterstance: the board
 
-**Last updated:** 2026-09-28, late night (the Flame Dance A/B: the original against the new version with new sounds; N and B in the Playground).
+**Last updated:** 2026-09-28, late night (the Flame Dance: look and sound split, three versions on N, the coil shortened; the dragon's shape is QUESTIONS 77).
 
 This is the single place that says where everything stands. **Every session updates it before it ends.** It works like a Jira board in one file:
 - a card has an ID (`CS-###`), a status column, an area, and links to the docs;
@@ -243,6 +243,7 @@ The full checklist with steps is `docs/TO_TEST.md`. By batch:
 
 ## 8. The session log (newest first; the CHANGELOG has the detail)
 
+- **2026-09-28 (late night):** the user liked the new Flame Dance sound, not the new dragon: the look and the sound have separate settings, N cycles three versions, the coil is shortened to 1.6 s; the shape is QUESTIONS 77.
 - **2026-09-28 (late night):** the Flame Dance's new version gets new sounds (`kaguraSun2`, `flameBed`, `dip`, `dragon2`, `dragonCrash2`); the originals stay with the original; an A/B in the Playground (N, B, and menu buttons).
 - **2026-09-28 (late night):** the Flame Dance after the second look (CS-113): ribbon dragon, wound marks, the black beat, the line of light, the coil that stays, `dragonCoil`; a setting; NET_PROTO 4. RESEARCH: the sound takeaways.
 - **2026-09-28 (late night):** a second look at the user's references (Fate HF II, Excalibur, Hinokami Kagura, "Absolute Rage", Fire Force's sounds), measured from the files without the old notes; our "The End" and 17 sounds rendered and compared. RESEARCH "A second look", `dev/refs-analysis/`, `docs/figures/`; QUESTIONS 73-76; CS-109 to CS-112. Nothing built.

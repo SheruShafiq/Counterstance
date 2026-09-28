@@ -2,7 +2,11 @@
 
 Play at **https://counterstance.vercel.app**. Every push to `main` redeploys it. This covers everything from co-op pass 3 onward (CHANGELOG.md has the details). It was checked with scripts, and with two linked tabs for co-op; none of it has been played by hand. The co-op-only items are at the end.
 
-## Newest: the Flame Dance, original against new, side by side (2026-09-28)
+## Newest: the Flame Dance in three versions (2026-09-28)
+- [ ] Playground: **N** cycles ORIGINAL → NEW → ORIGINAL DRAGON, NEW SOUND (the note says which). **B** sets you up. Is "original dragon, new sound" the best of both?
+- [ ] NEW: the coil now hangs 1.6 s (it was 4.35 s). Better?
+
+## The Flame Dance, original against new, side by side (2026-09-28)
 - [ ] **Set up:** Playground. Press **B**, or Tab → "Flame Dance ready": 14 Weight and three swordsmen. Hold E, let go, attack for each cut.
 - [ ] **Switch:** press **N** (or Tab → "Flame Dance: new/original"), then B again, and do it again. A note at the start says NEW or ORIGINAL.
 - [ ] **The new version's sounds:**

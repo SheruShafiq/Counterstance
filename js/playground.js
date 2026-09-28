@@ -185,14 +185,21 @@ const PG = {
   },
   // The Flame Dance A/B: the original dragon and sounds, or the ribbon with the new sounds (the setting), and a quick setup
   // to try each: 14 Weight (the Flame Dance's range is 12-15) and three swordsmen to cut.
-  kaguraAB() { const on = !Settings.get('kaguraRibbon'); Settings.set('kaguraRibbon', on); HUD.notes.push({ text: `FLAME DANCE · ${on ? 'NEW (ribbon, new sounds)' : 'ORIGINAL'}`, t: 0, color: '#ff8a2a' }); this.syncAB(); },
+  // Three versions (2026-09-28, the user liked the new sound but not the new dragon): N cycles through them.
+  KAGURA_AB: [[false, false, 'ORIGINAL'], [true, true, 'NEW'], [false, true, 'ORIGINAL DRAGON, NEW SOUND']],
+  kaguraName() { const L = Settings.get('kaguraRibbon'), S = Settings.get('kaguraSound'), v = this.KAGURA_AB.find(([a, b]) => a === L && b === S); return v ? v[2] : 'NEW DRAGON, ORIGINAL SOUND'; },
+  kaguraAB() {
+    const L = Settings.get('kaguraRibbon'), S = Settings.get('kaguraSound'), i = this.KAGURA_AB.findIndex(([a, b]) => a === L && b === S), [a, b] = this.KAGURA_AB[(i + 1) % this.KAGURA_AB.length];
+    Settings.set('kaguraRibbon', a); Settings.set('kaguraSound', b);
+    HUD.notes.push({ text: `FLAME DANCE · ${this.kaguraName()}`, t: 0, color: '#ff8a2a' }); this.syncAB();
+  },
   kaguraReady() {
     if (Game.state === 'paused') Game.resume();
     Combat.debt = 14; const up = Enemies.list.filter((q) => q.alive).length;
     for (let i = up; i < 3; i++) setTimeout(() => Dojo.call('ronin'), i * 120);
-    HUD.notes.push({ text: `14 WEIGHT · FLAME DANCE ${Settings.get('kaguraRibbon') ? 'NEW' : 'ORIGINAL'} · HOLD ${Input.label('release')}`, t: 0, color: '#ff8a2a' });
+    HUD.notes.push({ text: `14 WEIGHT · FLAME DANCE ${this.kaguraName()} · HOLD ${Input.label('release')}`, t: 0, color: '#ff8a2a' });
   },
-  syncAB() { const b = document.getElementById('pg-kab'); if (b) b.querySelector('.mi-k').textContent = `Flame Dance: ${Settings.get('kaguraRibbon') ? 'new' : 'original'} (N)`; },
+  syncAB() { const b = document.getElementById('pg-kab'); if (b) b.querySelector('.mi-k').textContent = `Flame Dance: ${this.kaguraName().toLowerCase()} (N)`; },
   fire(what) { this.last = what; if (Game.state === 'paused') Game.resume(); setTimeout(() => this.again(), 60); }, // back in the game first, so you see them arrive
   again() {
     const w = this.last;
