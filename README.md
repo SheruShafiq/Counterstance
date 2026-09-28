@@ -10,7 +10,7 @@ python -m http.server 8000
 
 Then open http://localhost:8000. **Playground** on the title screen is the movement test range: nine stations, one per move. Or run `node tools/build.mjs` to get the single-file `dist/counterstance3d.html`.
 
-**Where everything stands, and how to resume in a new session: [BOARD.md](BOARD.md).** Design: [docs/GDD.md](docs/GDD.md) (source of truth) and [docs/OVERVIEW.md](docs/OVERVIEW.md) (the whole game start to finish, plus open questions). Every pass: [docs/CHANGELOG.md](docs/CHANGELOG.md). [docs/VISION.md](docs/VISION.md) is historical.
+**Where everything stands, and how to resume in a new session: [BOARD.md](BOARD.md). Agents (any model): read [AGENTS.md](AGENTS.md) first.** Design: [docs/GDD.md](docs/GDD.md) (source of truth) and [docs/OVERVIEW.md](docs/OVERVIEW.md) (the whole game start to finish, plus open questions). Every pass: [docs/CHANGELOG.md](docs/CHANGELOG.md). [docs/VISION.md](docs/VISION.md) is historical.
 
 ## Controls
 

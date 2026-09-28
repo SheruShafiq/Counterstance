@@ -18,6 +18,8 @@ This is the single place that says where everything stands. **Every session upda
 
 ## 0. How to resume (read this first in a new session or with another model)
 
+**Agents: [AGENTS.md](AGENTS.md) is the detailed working guide** (rules, architecture, the harness, how to make and document a change). This section is the short version.
+
 **The project:** Counterstance, a stylised 3D samurai parry-action game.
 - A lone swordsman (in the story, a newlywed pair, Vee and Clyde) on the night rooftops of Love Town, a dead honeymoon colony on Pluto.
 - Every threat can be parried; parries store **Weight**, and Weight is spent on **Counters** and **abilities**.
@@ -217,6 +219,7 @@ The full checklist with steps is `docs/TO_TEST.md`. By batch:
 
 ## 8. The session log (newest first; the CHANGELOG has the detail)
 
+- **2026-09-28 (last):** AGENTS.md (the detailed guide for any agent) and CLAUDE.md (which imports it).
 - **2026-09-28 (late):** the wheel as the air game; air combat pass 3 (research-led); animate on twos off; research (the Odyssey's bow, finishers, air combat, openings, the GPT paper, upscaling); story v2; QUESTIONS 57-63; this board.
 - **2026-09-28:** no grain; real 4× MSAA; sharper phones.
 - **2026-09-28:** the first playtest batch: the Thunderclap map, the first wheel, the Star AoE, air hops, the grapple stall release, the dive wave cap, the invisible-enemy fix, small details.

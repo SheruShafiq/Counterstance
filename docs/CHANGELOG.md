@@ -2,6 +2,22 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-09-28 · AGENTS.md
+
+- **Asked:** "put down a detailed AGENTS.md to help guide the other agents".
+- **AGENTS.md (new):**
+  - how to start a session;
+  - who the user is and how they work;
+  - the rules that override everything, with reasons;
+  - the repo and the script load order;
+  - the architecture (the singletons, the player state machine, attacks as data, the pose channels, enemies, units, co-op);
+  - research, change and test procedures (the harness, with its gotchas);
+  - performance and settings;
+  - the documentation rules;
+  - past mistakes not to repeat.
+- **CLAUDE.md (new)** imports it, so Claude Code sessions load it automatically.
+- README and BOARD link to it.
+
 ## 2026-09-28 · The wheel is the air game, air combat pass 3, research, story v2, and the board
 
 - **Asked:**
