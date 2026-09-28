@@ -151,6 +151,7 @@ function makeCityMat(color, windows = 1, glow = '#ff8a40') {
 }
 
 // ─── Post: impact frames, speed lines, shockwave, split, grade ───────────────
+const _lineC = new THREE.Color();
 const PostShader = {
   uniforms: {
     tDiffuse: { value: null }, uTime: { value: 0 }, uAspect: { value: 1.7 },
@@ -165,6 +166,7 @@ const PostShader = {
     uMurk: { value: 0 }, uFlood: { value: 0 }, uFloodCol: { value: new THREE.Color('#b0101e') },
     uWhip: { value: new THREE.Vector2(1, 0) }, uWhipA: { value: 0 }, uRes: { value: new THREE.Vector2(1280, 720) }, uGrain: { value: 0 },
     uShaft: { value: 0 }, uShaftC: { value: new THREE.Vector2(0.5, 0.5) }, uShaftCol: { value: new THREE.Color('#fff2dc') }, uSpeckle: { value: 1 },
+    uLine: { value: 0 }, uLineY: { value: 0.5 }, uLineCol: { value: new THREE.Color('#ffe6b0') },
   },
   vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
   fragmentShader: /* glsl */`
@@ -172,8 +174,11 @@ const PostShader = {
     uniform vec2 uImpactC, uSpeedC, uShockC, uSplitC, uBlurC; uniform vec3 uImpactCol, uFlashCol;
     uniform float uMurk, uFlood, uWhipA, uGrain; uniform vec3 uFloodCol; uniform vec2 uWhip, uRes;
     uniform float uShaft, uSpeckle; uniform vec2 uShaftC; uniform vec3 uShaftCol;
+    uniform float uLine, uLineY; uniform vec3 uLineCol;
     float h2(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     varying vec2 vUv;
+    // a line of light across the whole frame (the Kagura strike, 2026-09-28): a hot core a couple of pixels thick and a soft glow
+    vec3 lineLight(){ float dy = abs(vUv.y - uLineY) * uRes.y; return uLineCol * (exp(-dy * dy / 2.0) * 1.6 + exp(-dy / 14.0) * 0.35) * uLine; }
     float h1(float x){ return fract(sin(x * 127.1 + uSeed) * 43758.5453); }
     float vnoise(float x){ float i = floor(x), f = fract(x); return mix(h1(i), h1(i + 1.0), f * f * (3.0 - 2.0 * f)); }
     float speedLines(vec2 uv, vec2 c, float inner, float dens){
@@ -257,6 +262,7 @@ const PostShader = {
       // speed lines
       if (uSpeed > 0.0) col = mix(col, vec3(1.0), speedLines(vUv, uSpeedC, uSpeedInner, 90.0) * uSpeed * 0.55);
       // impact frames: ink or paper, speed lines, one accent stroke
+      if (uImpact > 3.5) { gl_FragColor = vec4(lineLight() * 2.0, 1.0); return; } // a black card: nothing but the line
       if (uImpact > 0.5) {
         vec3 paper = vec3(0.957, 0.937, 0.894), ink = vec3(0.0);
         float isInk = step(0.5, 1.0 - l);
@@ -269,9 +275,11 @@ const PostShader = {
         vec2 ad = vec2(cos(uAccentAng), sin(uAccentAng));
         float acc = 1.0 - smoothstep(0.003, 0.007, abs(dot(dd, vec2(-ad.y, ad.x))));
         a = mix(a, uImpactCol * 1.6, acc);
+        if (uLine > 0.0) a += lineLight() * (uImpact > 2.5 ? 0.7 : 0.25);
         gl_FragColor = vec4(a * (uImpact > 2.5 ? 1.5 : 4.0), 1.0); // pre-exposed so tone mapping keeps paper white (and colour saturated)
         return;
       }
+      if (uLine > 0.0) col += lineLight();
       col += uFlashCol * uFlash;
       col += vec3(1.0, 0.94, 0.82) * seam * 1.5;
       if (uGrain > 0.0) col += (h2(vUv * uRes + fract(uTime * 13.0) * 97.0) - 0.5) * uGrain * (1.0 - smoothstep(0.0, 0.5, l)); // film grain, in the dark only
@@ -349,7 +357,7 @@ const R = {
     const im = FX.impact;
     if (im) {
       const phase = im.t / im.dur;
-      const mode = im.mode === 'color' ? 3 : im.mode === 'release' ? 2 : im.mode === 'due' ? (phase < 0.5 ? 2 : 1) : (phase < 0.5 ? 1 : 2);
+      const mode = im.mode === 'black' ? 4 : im.mode === 'color' ? 3 : im.mode === 'release' ? 2 : im.mode === 'due' ? (phase < 0.5 ? 2 : 1) : (phase < 0.5 ? 1 : 2);
       this.world.visible = false; this.fxGroup.visible = false;
       this.scene.background.set('#f4efe4'); this.scene.fog.density = 0;
       for (const m of inkMats) { m.uniforms.uFlat.value = 1; m.uniforms.uFlatColor.value.set('#050407'); }
@@ -389,6 +397,11 @@ const R = {
     P.uFlood.value = FX.flood; if (FX.flood > 0) P.uFloodCol.value.set(FX.floodCol);
     P.uSpeckle.value = Settings.get('speckle') ? 1 : 0;
     P.uShaft.value = 0;
+    P.uLine.value = 0;
+    if (FX.line) { // the line: red on the black card, then white-gold, fading; it follows its world point up and down the screen
+      const L = FX.line, u = L.t / L.dur; _v1.set(L.x, L.y, L.z).project(this.camera);
+      if (_v1.z < 1) { P.uLine.value = (u < 0.6 ? 1 : 1 - (u - 0.6) / 0.4) * Math.max(0.4, Settings.get('flashes')); P.uLineY.value = clamp01(_v1.y * 0.5 + 0.5); P.uLineCol.value.set('#ff2a3a').lerp(_lineC.set('#ffe6b0'), clamp01((L.t - 0.06) / 0.15)); }
+    }
     if (FX.shaftA > 0 && FX.shaft) { const s = FX.shaft; _v1.set(s.x, s.y, s.z).project(this.camera); if (_v1.z < 1 && Math.abs(_v1.x) < 1.6 && Math.abs(_v1.y) < 1.6) { P.uShaft.value = FX.shaftA; P.uShaftC.value.set(_v1.x * 0.5 + 0.5, _v1.y * 0.5 + 0.5); P.uShaftCol.value.set(s.color); } } // only while the source is in front of the camera
     P.uWhipA.value = FX.whipA; if (FX.whipA > 0) P.uWhip.value.set(FX.whipDir[0], FX.whipDir[1]);
     P.uRes.value.set(this.renderer.domElement.width || 1280, this.renderer.domElement.height || 720);

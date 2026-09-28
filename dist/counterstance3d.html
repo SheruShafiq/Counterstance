@@ -336,6 +336,7 @@
       <div class="set"><label for="s-flash">Flashes</label><div class="ctl"><input type="range" id="s-flash" min="0" max="1.5" step="0.05"><output id="o-flash"></output></div><p class="d">Full-screen flashes (lightning, big hits). Turn down if they're uncomfortable.</p></div>
       <div class="set"><label for="s-ink">Ink impact frames</label><div class="ctl"><input type="checkbox" id="s-ink"></div><p class="d">The black-and-white frames on the heaviest moments.</p></div>
       <div class="set"><label for="s-speckle">Ink speckle</label><div class="ctl"><input type="checkbox" id="s-speckle"></div><p class="d">Brush-pen spatters in the ink frames, thicker near the blow.</p></div>
+      <div class="set"><label for="s-kribbon">Flame Dance: ribbon dragon</label><div class="ctl"><input type="checkbox" id="s-kribbon"></div><p class="d">The dragon as the Kagura clip draws it: a ribbon of flat fire with a golden head, glowing wounds on everyone you cut, a black beat and a line of light across the screen before the crash, and the coil it leaves hanging for a few seconds. Off: the older dragon with legs and jaws.</p></div>
       <div class="set"><label for="s-shafts">Light shafts</label><div class="ctl"><input type="range" id="s-shafts" min="0" max="1" step="0.05"><output id="o-shafts"></output></div><p class="d">Beams of light through the rain from a heavy parry or a Counter's peak.</p></div>
       <div class="set"><label for="s-twos">Animate on twos</label><div class="ctl"><input type="checkbox" id="s-twos"></div><p class="d">Enemy wind-ups hold each pose for two frames, like anime. Off by default: the game runs at a normal frame rate.</p></div>
       <div class="set"><label for="s-sighold">Held poses on signature moves</label><div class="ctl"><input type="checkbox" id="s-sighold"></div><p class="d">Only the Thunderclap and Release crouch, the charged draw's coil and the finisher's draw hold their poses (at 12 a second), so what comes after feels instant. Everything else stays smooth.</p></div>
@@ -1375,6 +1376,20 @@ const Sound = (() => {
     jet({ t: now(), d: dur, f0: 110, glide: 1.5, gain: 0.22, dest: d });
     noise({ buf: brown, t: now(), a: 0.1, d: dur, gain: 0.5, dest: d, filter: 'lowpass', f: 300 });
   }
+  // The coil that stays (2026-09-28, from the second look at the user's Fire Force compilation): fire with a pitch that
+  // sinks, its highs dying first, overtones a phone speaker can play (the D is felt through its harmonics), a pitched
+  // whine gliding down, the crackle thinning out. It sits under the held tableau, so the end never goes silent.
+  function dragonCoil(v = 1) {
+    if (!ok()) return; const t = now(), d = out('sfx', 0), D = 3.8;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.8; lp.frequency.setValueAtTime(2200, t); lp.frequency.exponentialRampToValueAtTime(160, t + D);
+    const ws = ctx.createWaveShaper(); ws.curve = softCurve;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16 * v, t + 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + D);
+    for (const [f, det] of [[73.4, -7], [73.4, 7], [110, 0]]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.8, t + D); o.detune.value = det; o.connect(ws); o.start(t); o.stop(t + D + 0.05); }
+    ws.connect(lp); lp.connect(g); g.connect(d);
+    const vs = ctx.createGain(); vs.gain.value = 0.3; g.connect(vs); vs.connect(verbSend);
+    flange({ t, d: D * 0.8, f0: 440, f1: 220, gain: 0.07 * v, dest: d, buf: pink, fb: 0.8, hp: 120 });
+    crackle({ t, d: 3, n: 26, gain: 0.14, dest: d });
+  }
   function dragon(k = 1) {
     if (!ok()) return; const t = now(), d = out('sfx', 0);
     explode({ t, size: k, dest: d });
@@ -2056,7 +2071,7 @@ const Sound = (() => {
     step, jump, land, dash, flip, wallKick, dodgeRead, flowEnd,
     wind, rushLaunch, rushBurn, rushLost, rushHum, rushBreak, jumpTier, jumpLaunch, dashTear, slideStart, slideScrape, diveSwell, slam, jet, chirp, flange, explode, diveDrone,
     parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, dragonCrash, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, pierceTell, boltAction, enemyBlock, deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, kneeLand, postureBreak, killConfirm, lastKill, dropBoom, gasBurst, lift, sonicBoom, cloudPass, apex, grappleMiss, grappleStow, grappleDry, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
-    starChord, starHum, kaguraSun, kaguraSlash, kaguraBed, dragon, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
+    starChord, starHum, kaguraSun, kaguraSlash, kaguraBed, dragon, dragonCoil, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
     gatherStart, gatherTick, gatherStop, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
   };
 })();
@@ -2604,7 +2619,7 @@ const Input = {
 const Settings = {
   DEFAULTS: {
     sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
-    dmgSize: 1, hudScale: 1, hints: true, flashes: 1, inkFrames: true, motionFx: 1, grade: 0.5, grain: 0, onTwos: false, sigHolds: true, shafts: 1, speckle: true, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
+    dmgSize: 1, hudScale: 1, hints: true, flashes: 1, inkFrames: true, motionFx: 1, grade: 0.5, grain: 0, onTwos: false, sigHolds: true, shafts: 1, speckle: true, kaguraRibbon: true, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
     touchMode: 0, tScheme: 0, tSize: 1, tOpacity: 0.8, tLook: 1.15, tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true, tVibe: true, renderScale: 0, // touch (touch.js): tScheme 0 modern · 1 classic; renderScale 0 = auto
   },
   v: null,
@@ -2809,6 +2824,7 @@ function makeCityMat(color, windows = 1, glow = '#ff8a40') {
 }
 
 // ─── Post: impact frames, speed lines, shockwave, split, grade ───────────────
+const _lineC = new THREE.Color();
 const PostShader = {
   uniforms: {
     tDiffuse: { value: null }, uTime: { value: 0 }, uAspect: { value: 1.7 },
@@ -2823,6 +2839,7 @@ const PostShader = {
     uMurk: { value: 0 }, uFlood: { value: 0 }, uFloodCol: { value: new THREE.Color('#b0101e') },
     uWhip: { value: new THREE.Vector2(1, 0) }, uWhipA: { value: 0 }, uRes: { value: new THREE.Vector2(1280, 720) }, uGrain: { value: 0 },
     uShaft: { value: 0 }, uShaftC: { value: new THREE.Vector2(0.5, 0.5) }, uShaftCol: { value: new THREE.Color('#fff2dc') }, uSpeckle: { value: 1 },
+    uLine: { value: 0 }, uLineY: { value: 0.5 }, uLineCol: { value: new THREE.Color('#ffe6b0') },
   },
   vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
   fragmentShader: /* glsl */`
@@ -2830,8 +2847,11 @@ const PostShader = {
     uniform vec2 uImpactC, uSpeedC, uShockC, uSplitC, uBlurC; uniform vec3 uImpactCol, uFlashCol;
     uniform float uMurk, uFlood, uWhipA, uGrain; uniform vec3 uFloodCol; uniform vec2 uWhip, uRes;
     uniform float uShaft, uSpeckle; uniform vec2 uShaftC; uniform vec3 uShaftCol;
+    uniform float uLine, uLineY; uniform vec3 uLineCol;
     float h2(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     varying vec2 vUv;
+    // a line of light across the whole frame (the Kagura strike, 2026-09-28): a hot core a couple of pixels thick and a soft glow
+    vec3 lineLight(){ float dy = abs(vUv.y - uLineY) * uRes.y; return uLineCol * (exp(-dy * dy / 2.0) * 1.6 + exp(-dy / 14.0) * 0.35) * uLine; }
     float h1(float x){ return fract(sin(x * 127.1 + uSeed) * 43758.5453); }
     float vnoise(float x){ float i = floor(x), f = fract(x); return mix(h1(i), h1(i + 1.0), f * f * (3.0 - 2.0 * f)); }
     float speedLines(vec2 uv, vec2 c, float inner, float dens){
@@ -2915,6 +2935,7 @@ const PostShader = {
       // speed lines
       if (uSpeed > 0.0) col = mix(col, vec3(1.0), speedLines(vUv, uSpeedC, uSpeedInner, 90.0) * uSpeed * 0.55);
       // impact frames: ink or paper, speed lines, one accent stroke
+      if (uImpact > 3.5) { gl_FragColor = vec4(lineLight() * 2.0, 1.0); return; } // a black card: nothing but the line
       if (uImpact > 0.5) {
         vec3 paper = vec3(0.957, 0.937, 0.894), ink = vec3(0.0);
         float isInk = step(0.5, 1.0 - l);
@@ -2927,9 +2948,11 @@ const PostShader = {
         vec2 ad = vec2(cos(uAccentAng), sin(uAccentAng));
         float acc = 1.0 - smoothstep(0.003, 0.007, abs(dot(dd, vec2(-ad.y, ad.x))));
         a = mix(a, uImpactCol * 1.6, acc);
+        if (uLine > 0.0) a += lineLight() * (uImpact > 2.5 ? 0.7 : 0.25);
         gl_FragColor = vec4(a * (uImpact > 2.5 ? 1.5 : 4.0), 1.0); // pre-exposed so tone mapping keeps paper white (and colour saturated)
         return;
       }
+      if (uLine > 0.0) col += lineLight();
       col += uFlashCol * uFlash;
       col += vec3(1.0, 0.94, 0.82) * seam * 1.5;
       if (uGrain > 0.0) col += (h2(vUv * uRes + fract(uTime * 13.0) * 97.0) - 0.5) * uGrain * (1.0 - smoothstep(0.0, 0.5, l)); // film grain, in the dark only
@@ -3007,7 +3030,7 @@ const R = {
     const im = FX.impact;
     if (im) {
       const phase = im.t / im.dur;
-      const mode = im.mode === 'color' ? 3 : im.mode === 'release' ? 2 : im.mode === 'due' ? (phase < 0.5 ? 2 : 1) : (phase < 0.5 ? 1 : 2);
+      const mode = im.mode === 'black' ? 4 : im.mode === 'color' ? 3 : im.mode === 'release' ? 2 : im.mode === 'due' ? (phase < 0.5 ? 2 : 1) : (phase < 0.5 ? 1 : 2);
       this.world.visible = false; this.fxGroup.visible = false;
       this.scene.background.set('#f4efe4'); this.scene.fog.density = 0;
       for (const m of inkMats) { m.uniforms.uFlat.value = 1; m.uniforms.uFlatColor.value.set('#050407'); }
@@ -3047,6 +3070,11 @@ const R = {
     P.uFlood.value = FX.flood; if (FX.flood > 0) P.uFloodCol.value.set(FX.floodCol);
     P.uSpeckle.value = Settings.get('speckle') ? 1 : 0;
     P.uShaft.value = 0;
+    P.uLine.value = 0;
+    if (FX.line) { // the line: red on the black card, then white-gold, fading; it follows its world point up and down the screen
+      const L = FX.line, u = L.t / L.dur; _v1.set(L.x, L.y, L.z).project(this.camera);
+      if (_v1.z < 1) { P.uLine.value = (u < 0.6 ? 1 : 1 - (u - 0.6) / 0.4) * Math.max(0.4, Settings.get('flashes')); P.uLineY.value = clamp01(_v1.y * 0.5 + 0.5); P.uLineCol.value.set('#ff2a3a').lerp(_lineC.set('#ffe6b0'), clamp01((L.t - 0.06) / 0.15)); }
+    }
     if (FX.shaftA > 0 && FX.shaft) { const s = FX.shaft; _v1.set(s.x, s.y, s.z).project(this.camera); if (_v1.z < 1 && Math.abs(_v1.x) < 1.6 && Math.abs(_v1.y) < 1.6) { P.uShaft.value = FX.shaftA; P.uShaftC.value.set(_v1.x * 0.5 + 0.5, _v1.y * 0.5 + 0.5); P.uShaftCol.value.set(s.color); } } // only while the source is in front of the camera
     P.uWhipA.value = FX.whipA; if (FX.whipA > 0) P.uWhip.value.set(FX.whipDir[0], FX.whipDir[1]);
     P.uRes.value.set(this.renderer.domElement.width || 1280, this.renderer.domElement.height || 720);
@@ -3257,7 +3285,7 @@ const FX = {
   add_: null, norm_: null, shardMesh: null, ghostMesh: null,
   shaftA: 0, shaft: null,
   flash: 0, flashColor: '#ffffff', redFlash: 0, chroma: 0, gForce: 0, flood: 0, floodCol: '#b0101e', whipA: 0, whipDir: [1, 0], impactQ: [], lastColorFrame: -9,
-  impact: null, split: null, shock: null, skyTear: 0,
+  impact: null, split: null, shock: null, skyTear: 0, line: null,
   speedLines: 0, speedCenter: [0, 0, 0], blur: 0, blurCenter: [0, 0, 0],
   // lights out: FX.lit is how much of the world's light is on (1 = all of it)
   lit: 1, dark: 0, darkFloor: 0.035, darkFade: 0.3,
@@ -3281,7 +3309,7 @@ const FX = {
     this.ghostMesh.count = 0; this.ghostMesh.frustumCulled = false;
     R.fxGroup.add(this.ghostMesh);
   },
-  reset() { this.list.length = 0; this.ghosts.length = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.blur = 0; this.chroma = 0; this.dark = 0; this.lit = 1; this.sparkI = 0; LightRig.flashI = 0; },
+  reset() { this.list.length = 0; this.ghosts.length = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.line = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.blur = 0; this.chroma = 0; this.dark = 0; this.lit = 1; this.sparkI = 0; LightRig.flashI = 0; },
 
   // ── emitters ────────────────────────────────────────────────────────────
   p(o) { this.list.push(o); return o; },
@@ -3293,6 +3321,40 @@ const FX = {
   beamQuad(x1, y1, z1, x2, y2, z2, width, color, alpha = 1) {
     let dx = x2 - x1, dy = y2 - y1, dz = z2 - z1; const L = Math.hypot(dx, dy, dz) || 1e-4; dx /= L; dy /= L; dz /= L;
     this.now.push({ type: T_STREAK, x: (x1 + x2) / 2, y: (y1 + y2) / 2, z: (z1 + z2) / 2, color, alpha, sx: L, sy: width, dir: [dx, dy, dz], rot: 0, thick: 0, add: true });
+  },
+  // The Flame Dance's dragon the way the clip draws it (the user's Kagura reference, RESEARCH "A second look", 2026-09-28: "I also
+  // have the exact same complaints"): not a creature but a ribbon of flat fire led by a golden head. A dark body (the smoke
+  // inside), a crimson band at each edge, a white-pink core in segments, ragged tongues off the edges. pts run head first;
+  // w is the widest width, t the flicker's clock. One call a frame, so co-op sends a handful of points, not hundreds of quads.
+  flameRibbon(pts, t, a = 1, w = 1.6) {
+    const n = pts.length; if (n < 3 || a <= 0) return;
+    const cam = Cam.pos, nrm = (v) => { const L = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / L, v[1] / L, v[2] / L]; };
+    const S = (p, q, wd, color, al, add = true) => { const dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], L = Math.hypot(dx, dy, dz) || 1e-4; this.now.push({ type: T_STREAK, x: (p[0] + q[0]) / 2, y: (p[1] + q[1]) / 2, z: (p[2] + q[2]) / 2, color, alpha: al, sx: L, sy: wd, dir: [dx / L, dy / L, dz / L], rot: 0, thick: 0, add }); };
+    const W = (u) => w * (u < 0.1 ? 0.55 + 4.5 * u : Math.pow(1 - u, 0.6) * 0.92 + 0.08);
+    const off = (p, N, k) => [p[0] + N[0] * k, p[1] + N[1] * k, p[2] + N[2] * k];
+    let N = [0, 1, 0];
+    for (let i = 0; i < n - 1; i++) {
+      const A = pts[i], B = pts[i + 1], u = i / (n - 1), wa = W(u), wb = W((i + 1) / (n - 1));
+      const T = nrm([A[0] - B[0], A[1] - B[1], A[2] - B[2]]), V = nrm([A[0] - cam.x, A[1] - cam.y, A[2] - cam.z]);
+      const c = [T[1] * V[2] - T[2] * V[1], T[2] * V[0] - T[0] * V[2], T[0] * V[1] - T[1] * V[0]]; if (Math.hypot(c[0], c[1], c[2]) > 1e-3) N = nrm(c);
+      S(A, B, wa * 1.05, '#0b0204', 0.75 * a, false); // the body: dark, the smoke inside (drawn under the fire)
+      S(A, B, wa * 1.7, '#ff1e3c', 0.05 * a); // the heat around it
+      for (const sg of [-1, 1]) {
+        S(off(A, N, sg * 0.4 * wa), off(B, N, sg * 0.4 * wb), wa * 0.2, '#e0102e', 0.75 * a); // the crimson band
+        S(off(A, N, sg * 0.27 * wa), off(B, N, sg * 0.27 * wb), wa * 0.06, '#ff7a2a', 0.5 * a); // orange inside it
+        if (i % 2 === 0) { // ragged tongues licking off the edge, swept back
+          const f = wa * (0.45 + 0.35 * Math.sin(t * 17 + i * 1.9 + sg)), base = off(A, N, sg * 0.45 * wa), tip = [base[0] + N[0] * sg * f * 0.5 - T[0] * f * 0.6, base[1] + N[1] * sg * f * 0.5 - T[1] * f * 0.6, base[2] + N[2] * sg * f * 0.5 - T[2] * f * 0.6];
+          S(base, tip, wa * 0.12, '#e8202a', 0.8 * a); S(off(tip, T, f * 0.15), tip, wa * 0.05, '#ff9050', 0.8 * a);
+        }
+      }
+      if ((i + Math.floor(t * 5)) % 3 !== 0) S(A, B, wa * 0.12, '#ffc8d8', 0.7 * a); // the white-pink core, in segments
+    }
+    // the golden head: a flat flame, its tongues swept back along the body
+    const h = pts[0], T0 = nrm([h[0] - pts[1][0], h[1] - pts[1][1], h[2] - pts[1][2]]), fw = (k) => [h[0] + T0[0] * k, h[1] + T0[1] * k, h[2] + T0[2] * k];
+    this.quad(T_GLOW, h[0], h[1], h[2], '#ffb040', 0.5 * a, 1.6 * w);
+    S(fw(-0.3 * w), fw(1.1 * w), 1.1 * w, '#ffa030', 0.7 * a); S(fw(0), fw(0.8 * w), 0.45 * w, '#fff0b0', 0.8 * a);
+    for (let i = 0; i < 5; i++) { const s = (i / 4 - 0.5) * 2, f = 1 + 0.25 * Math.sin(t * 15 + i * 2.3), b = off(fw(0.2 * w), N, s * 0.3 * w), e = off(fw(-(1.0 + 0.2 * Math.abs(s)) * w * f), N, s * 0.75 * w); S(b, e, 0.14 * w, '#ffc860', 0.9 * a); }
+    if (Math.random() < 0.6 * a) { const q = pts[Math.floor(Math.random() * n)]; this.ember(q[0], q[1], q[2], { vy: rand(1, 3), life: rand(0.5, 1.1), color: pick(['#ff8a2a', '#ffe28a', '#ff2a55']) }); }
   },
   spark(x, y, z, vx, vy, vz, { color = '#fff', life = 0.35, width = 0.03, drag = 3, grav = 12, len = 0.04, add = true } = {}) {
     return this.p({ t: T_STREAK, x, y, z, vx, vy, vz, life, max: life, color, width, drag, grav, len, add, spark: true });
@@ -3380,12 +3442,15 @@ const FX = {
   screenFlash(a, color = '#ffffff') { a *= Settings.get('flashes'); if (a <= 0) return; this.flash = Math.max(this.flash, a); this.flashColor = color; },
   impactFrame(x, y, z, { dur = 0.06, mode = 'parry', color = COL.cyan, ang = rand(-0.6, 0.6), chain = false } = {}) {
     if (!Settings.get('inkFrames')) return;
+    if (mode === 'black' && (Settings.get('flashes') < 0.5 || this.dark <= 0)) return; // a black card only drops an already dark world to black, so it's never a flash of its own
     if (mode === 'color') { if (Settings.get('flashes') < 0.5 || Time.real - this.lastColorFrame < 0.34) return; this.lastColorFrame = Time.real; } // a solid-colour frame: never more than ~3 a second, and none with flashes turned down
     const f = { x, y, z, t: 0, dur, mode, color, seed: Math.random() * 100, ang };
     if (chain && this.impact) { if (this.impactQ.length < 3) this.impactQ.push(f); return; } // a sequence: colour flash, then ink
     this.impact = f;
   },
   // Light shafts from a point (heavy parries, a Counter's peak): beams through the rain for ~0.7 s. Settings → Light shafts.
+  // a line of light across the whole frame through a world point (the Kagura strike, RESEARCH "A second look"); screen-only, never sent
+  horizon(x, y, z, dur = 0.9) { this.line = { x, y, z, t: 0, dur }; },
   shafts(x, y, z, a = 1, color = '#fff2dc') { a *= Settings.get('shafts'); if (a <= this.shaftA) return; this.shaftA = Math.min(1.4, a); this.shaft = { x, y, z, color }; },
   // A world flood: the whole frame one colour for a beat (hurt, kills, Counters; never a parry, whose signature is the dark)
   floodTo(color, a) { a *= Settings.get('flashes'); if (a <= this.flood) return; this.flood = Math.min(0.85, a); this.floodCol = color; },
@@ -3473,6 +3538,7 @@ const FX = {
     this.skyTear = Math.max(0, this.skyTear - dtReal * 0.45);
     if (this.impact) { this.impact.t += dtReal; if (this.impact.t >= this.impact.dur) this.impact = this.impactQ.length ? this.impactQ.shift() : null; }
     this.flood = Math.max(0, this.flood - dtReal * 4); this.shaftA = Math.max(0, this.shaftA - dtReal * 1.6); this.whipA = Math.max(0, this.whipA - dtReal * 12);
+    if (this.line) { this.line.t += dtReal; if (this.line.t >= this.line.dur) this.line = null; }
     if (this.split) { this.split.t += dtReal; if (this.split.t >= this.split.dur) this.split = null; }
     if (this.shock) { this.shock.r += dtReal * this.shock.speed; this.shock.a *= Math.exp(-dtReal * 3.5); if (this.shock.r > 1.6 || this.shock.a < 0.02) this.shock = null; }
     // lights out: snap into the dark, ease back out of it
@@ -10663,7 +10729,7 @@ const Menu = {
     const pct = (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`);
     range('flash', 'flashes', pct); range('motion', 'motionFx', pct); range('stop', 'hitstop', pct); range('grade', 'grade', pct); range('grain', 'grain', pct);
     range('hud', 'hudScale', (v) => `${Math.round(v * 100)}%`); range('dmgs', 'dmgSize', (v) => `${Math.round(v * 100)}%`);
-    check('ink', 'inkFrames'); check('speckle', 'speckle'); range('shafts', 'shafts', pct); check('twos', 'onTwos'); check('sighold', 'sigHolds'); check('pnum', 'playerNumbers'); check('hints', 'hints');
+    check('ink', 'inkFrames'); check('speckle', 'speckle'); check('kribbon', 'kaguraRibbon'); range('shafts', 'shafts', pct); check('twos', 'onTwos'); check('sighold', 'sigHolds'); check('pnum', 'playerNumbers'); check('hints', 'hints');
     range('astart', 'arcadeStart', (v) => `WAVE ${v}${v % 5 === 0 ? ' · BOSS' : ''}`, (v) => { Settings.set('arcadeStart', v); this.refreshTitle(); });
     range('acount', 'arcadeCount', (v) => ['FEWER', 'NORMAL', 'MORE'][v]);
     range('haz', 'hazards', (v) => ['OFF', 'CALM', 'NORMAL', 'WILD'][v]);
@@ -10776,7 +10842,7 @@ const Game = {
     Combat.reset(fullReset);
     Enemies.reset(); Threats.reset(); FX.reset(); Time.reset(); Input.clear();
     HUD.texts.length = 0; HUD.kanjis.length = 0;
-    this.release = null; this.interT = 0; this.queue = []; this.hz = {}; World.moonCut = 0;
+    this.release = null; this.coil = null; this.interT = 0; this.queue = []; this.hz = {}; World.moonCut = 0;
     Cam.cine = null; Cam.pitch = 0.2; Cam.distTarget = 4.2; Cam.dist = 4.2; this.moveDebug = false;
     Menu.close();
     Input.lock(document.getElementById('gl'));
@@ -11098,6 +11164,7 @@ const Game = {
     Player.realUpdate(dtReal);
     Combat.update(dtReal);
     if (this.release) this.updateRelease(dtReal);
+    if (this.coil) this.tickCoil(dtReal); // the Flame Dance's coil hangs on after the Counter (counters.js)
     const frozen = !!this.release && !Time.coop; // solo: a Counter holds the world. Co-op: never (the partner's world is the same world); the caster is armoured, not frozen in time
     this.acc = (this.acc || 0) + (frozen ? 0 : dtReal * Time.scale);
     let steps = 0;
@@ -11284,6 +11351,7 @@ Object.assign(Game, {
     r.t += dtReal; P.time += dtReal; P.animate(dtReal);
     FX.blackout(0.3); FX.keyLight(J.tip.x, J.tip.y, J.tip.z, 1.3, '#ff5a2a');
     for (let i = 0; i < dtReal * 70; i++) { const m = rand(0, 1); FX.spark(lerp(J.haR.x, J.tip.x, m), lerp(J.haR.y, J.tip.y, m), lerp(J.haR.z, J.tip.z, m), rand(-0.6, 0.6), rand(1, 3.5), rand(-0.6, 0.6), { color: pick(['#ff2a55', '#ff8a2a', '#ffe28a']), life: 0.3, grav: -3, width: 0.03 }); } // the blade burns
+    if (r.wounds) this.kaguraWounds(r, dtReal);
     if (r.phase === 'dance') return this.kaguraDance(r, dtReal);
     if (r.phase === 'kindle' || r.phase === 'fly' || r.phase === 'rear' || r.phase === 'dive' || r.phase === 'after') return this.kaguraDragon(r, dtReal);
   },
@@ -11302,6 +11370,40 @@ Object.assign(Game, {
     r.idle += dtReal;
     if (r.done < r.strokes && live.length && Input.take('attack', 0.3)) return this.kaguraCut(r, live);
     if (r.done >= r.strokes || !live.length || r.idle > (r.done ? 0.9 : 2.5)) this.kaguraKindle(r); // out of cuts, out of enemies, or you stopped
+  },
+  // The wound marks (the clip: glowing red cuts held about a second, 9.15-9.99 s). Each stays lit on whoever you cut,
+  // pulsing, until the dragon burns through them (a flare and gone); the fallen keep theirs for 0.9 s.
+  kaguraWounds(r, dtReal) {
+    for (let i = r.wounds.length - 1; i >= 0; i--) {
+      const w = r.wounds[i]; w.t += dtReal;
+      if (w.e.alive) { const c = w.e.center; w.x = c[0]; w.y = c[1]; w.z = c[2]; } else if (w.burn < 0 && w.t > 0.9) w.burn = 0;
+      if (w.burn >= 0) { w.burn += dtReal; if (w.burn > 0.18) { r.wounds.splice(i, 1); continue; } }
+      const fl = w.burn >= 0 ? 1 - w.burn / 0.18 : 0, k = w.burn >= 0 ? 1 + 2.5 * fl : 0.85 + 0.15 * Math.sin(w.t * 9 + i), al = w.burn >= 0 ? fl : Math.min(1, w.t / 0.05);
+      const ax = w.x + w.a[0], ay = w.y + w.a[1], az = w.z + w.a[2], bx = w.x + w.b[0], by = w.y + w.b[1], bz = w.z + w.b[2];
+      FX.beamQuad(ax, ay, az, bx, by, bz, 0.35 * k, '#ff1030', 0.18 * al); FX.beamQuad(ax, ay, az, bx, by, bz, 0.09 * k, '#ff1a30', 0.9 * al); FX.beamQuad(ax, ay, az, bx, by, bz, 0.03 * k, '#ff9a9a', 0.8 * al);
+    }
+  },
+  kaguraBurnWounds(r, e) { if (r.wounds) for (const w of r.wounds) if ((!e || w.e === e) && w.burn < 0) w.burn = 0; },
+  // the ribbon's points this frame, head first: the spine behind the head, a ripple running down it
+  kaguraRibbonPts(r, s, body) {
+    const out = [];
+    for (let k = 0; k <= body; k += 0.6) { const p = this.spineAt(r, s - k), ph = r.t * 9 - k * 0.55, amp = 0.15 + 0.6 * Math.min(1, k / 3); out.push([+(p[0] + Math.sin(ph) * 0.35 * amp).toFixed(2), +(p[1] + Math.cos(ph * 0.7) * 0.3 * amp).toFixed(2), +(p[2] + Math.cos(ph) * 0.2 * amp).toFixed(2)]); }
+    return out;
+  },
+  drawKagura(r, s, body) { if (!Settings.get('kaguraRibbon')) return this.drawDragon(r, s, body); FX.flameRibbon(this.kaguraRibbonPts(r, s, body), r.t, 1, 1.8); },
+  // The coil that stays (the clip's last shot, 24.5-28 s: the dragon wound into three loops, held still). It unrolls out of the
+  // crash head first, hangs in the world over the fight while you play on (no cutscene: the Counter has already ended), and burns out.
+  tickCoil(dtReal) {
+    const c = this.coil; c.t += dtReal; const RISE = 0.45, HOLD = 3.1, OUT = 0.8;
+    if (c.t > RISE + HOLD + OUT || !Settings.get('kaguraRibbon')) { this.coil = null; return; }
+    const unroll = Ease.outCubic(Math.min(1, c.t / RISE)), a = c.t < RISE + HOLD ? 1 : 1 - (c.t - RISE - HOLD) / OUT;
+    const k = c.k, A = 0.62 * k, B = 1.5 * k, span = A * 6 * Math.PI, [rx, rz] = c.right, fx = -rz, fz = rx, cy = c.y + 2.6 * k + B; // just over their heads, about 12 m across
+    const at = (px, py, pd) => [+(c.x + rx * px + fx * pd).toFixed(2), +(cy + py).toFixed(2), +(c.z + rz * px + fz * pd).toFixed(2)];
+    const pts = [at(-span / 2 - 0.8 * k, B + 1.5 * k, 0), at(-span / 2 - 0.45 * k, B + 0.75 * k, 0)]; // the head rears up at the left, over the loops
+    const n = 60, m = Math.max(2, Math.round(n * unroll));
+    for (let i = 0; i < m; i++) { const tau = (i / (n - 1)) * 6 * Math.PI; pts.push(at(A * tau - B * Math.sin(tau) - span / 2, B * Math.cos(tau), 0.5 * k * Math.sin(tau))); } // three loops (a looped cycloid)
+    FX.flameRibbon(pts, c.t, a, 1.15 * k);
+    FX.keyLight(c.x, cy, c.z, 1.4 * a, '#ff6a2a');
   },
   kaguraCut(r, live) { // pick the target (the stick, else the least-cut nearest), and go
     const P = Player, st = Input.stick();
@@ -11329,6 +11431,7 @@ Object.assign(Game, {
     r.pts.push([c[0], c[1], c[2]]);
     // the cut mark: an arc of fire through them, crimson, orange, a hot core
     const up = (i % 2 ? 1 : -1) * 0.9;
+    if (Settings.get('kaguraRibbon')) (r.wounds ||= []).push({ e: tg, a: [-rt[0] * 0.45, up * 0.35, -rt[1] * 0.45], b: [rt[0] * 0.45, -up * 0.35, rt[1] * 0.45], x: c[0], y: c[1], z: c[2], t: 0, burn: -1 }); // the wound mark: it stays lit
     this.fireLine([c[0] - rt[0] * 1.3, c[1] + up, c[2] - rt[1] * 1.3], [c[0] + rt[0] * 1.3, c[1] - up, c[2] + rt[1] * 1.3], 1.6, 1.8);
     FX.burst(c[0], c[1], c[2], kill ? 40 : 22, { dir: [dx, 0.2, dz], spread: 0.9, speed: [5, 15], colors: ['#fff3c8', '#ff8a2a', '#ff2a55'], life: [0.2, 0.6], grav: 4 });
     FX.clash(c[0], c[1], c[2], 1.2, '#ff3a55'); FX.glow(c[0], c[1], c[2], 1.4, '#ff8a2a', 0.2);
@@ -11427,6 +11530,8 @@ Object.assign(Game, {
     FX.keyLight(x, y + 3, z, 5, '#ff8a2a'); Cam.addTrauma(1.2); Cam.kickDir(0, -1, 0, 4);
     for (const e of Enemies.list) if (e.alive && e.state !== 'spawn' && Math.hypot(e.x - x, e.z - z) < R) { e.takeHit({ dmg: r.dmg, dir: [e.x - x, e.z - z], power: 4, kind: 'release', launch: 13 }); const c = e.center; FX.burst(c[0], c[1], c[2], 24, { speed: [5, 16], colors: ['#fff3c8', '#ff8a2a', '#ff2a55'], life: [0.2, 0.7] }); }
     Sound.dragonCrash(Math.min(1.5, 0.7 + r.debt / 25)); P.starCam = { fov: 0, lift: 0 };
+    this.kaguraBurnWounds(r, null);
+    if (Settings.get('kaguraRibbon')) { const rt = Cam.right(_v3), L = Math.hypot(rt.x, rt.z) || 1; this.coil = { x, y, z, t: 0, k: clamp(R / 11, 0.8, 1.5), right: [rt.x / L, rt.z / L] }; Sound.dragonCoil(Math.min(1.3, 0.7 + r.debt / 30)); } // the coil that stays
   },
   // a point on the dragon's path, s metres along it
   spineAt(r, s) {
@@ -11455,11 +11560,11 @@ Object.assign(Game, {
       const d = norm3(head[0] - nx[0], head[1] - nx[1], head[2] - nx[2]);
       // the camera runs beside the head (the side it was already on), so the dragon fills the frame
       Cam.cine = { pos: new V3(head[0] + r.side[0] * 10 - d[0] * 3, head[1] + 3.5, head[2] + r.side[1] * 10 - d[2] * 3), look: new V3(head[0] + d[0] * 2, head[1], head[2] + d[2] * 2), k: 3.5, fovAdd: 6 };
-      this.drawDragon(r, s, body);
+      this.drawKagura(r, s, body);
       FX.keyLight(head[0], head[1], head[2], 3, '#ff8a2a');
       while (r.trailAt < s) { const q0 = this.spineAt(r, r.trailAt), q1 = this.spineAt(r, r.trailAt + 0.8); this.fireLine(q0, q1, 1.4, 1.4); FX.ember(q0[0], q0[1], q0[2], { vy: rand(1, 3), life: rand(0.6, 1.2), color: pick(['#ff8a2a', '#ffe28a', '#ff2a55']) }); r.trailAt += 0.8; } // it leaves the path burning
       for (const e of Enemies.list) if (e.alive && e.state !== 'spawn' && !r.burned.has(e) && Math.hypot(e.x - head[0], e.z - head[2]) < 2.6) { // what it touches burns
-        r.burned.add(e); e.takeHit({ dmg: r.dmg, dir: [d[0], d[2]], power: 3, kind: 'release', launch: 9 });
+        r.burned.add(e); this.kaguraBurnWounds(r, e); e.takeHit({ dmg: r.dmg, dir: [d[0], d[2]], power: 3, kind: 'release', launch: 9 });
         const c = e.center; FX.burst(c[0], c[1], c[2], 30, { speed: [5, 16], colors: ['#fff3c8', '#ff8a2a', '#ff2a55'], life: [0.2, 0.7] });
         Cam.addTrauma(0.35); Sound.slashHit({ power: 2 });
       }
@@ -11483,9 +11588,12 @@ Object.assign(Game, {
         const u = Math.min(1, r.t / 0.4); s = lerp(r.s0, r.apexS, Ease.outCubic(u));
         if (r.t >= 0.4 && !r.hushed) { r.hushed = true; Sound.hush(0.26); } // the breath before it falls: silence, and the head blazing
         if (r.t >= 0.4) { const a = this.spineAt(r, r.apexS), k = (r.t - 0.4) / 0.26; FX.quad(T_GLOW, a[0], a[1], a[2], '#ffd08a', 0.9, 1.5 + k * 3); FX.keyLight(a[0], a[1], a[2], 3 + k * 4, '#ff8a2a'); FX.blackout(0.3); FX.shafts(a[0], a[1], a[2], 0.6 + k * 0.6, '#ffb070'); }
-        if (r.t >= 0.66) { r.phase = 'dive'; r.t = 0; Sound.swing({ power: 2 }); }
+        if (r.t >= 0.66) {
+          r.phase = 'dive'; r.t = 0; Sound.swing({ power: 2 });
+          if (Settings.get('kaguraRibbon')) { const [hx, hy, hz] = r.hit; FX.impactFrame(hx, hy + 1, hz, { dur: 0.05, mode: 'black' }); FX.horizon(hx, hy + 1.5, hz, 0.95); } // the clip's punctuation: black with one red line, then the line of light across the frame
+        }
       } else s = lerp(r.apexS, r.pathLen, Ease.inCubic(Math.min(1, r.t / 0.14)));
-      this.drawDragon(r, s, Math.min(16, r.pathLen * 0.6));
+      this.drawKagura(r, s, Math.min(16, r.pathLen * 0.6));
       if (r.phase === 'dive' && r.t >= 0.14) this.kaguraCrash(r);
       return;
     }
@@ -12110,7 +12218,7 @@ Object.assign(Game, {
 //    come through a quieter bus (a setting): side by side, you hear their laptop too.
 
 
-const NET_PROTO = 3; // bumped when the messages change: two different builds warn instead of misbehaving
+const NET_PROTO = 4; // bumped when the messages change: two different builds warn instead of misbehaving
 
 const b64u = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const unb64u = (s) => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
@@ -12857,9 +12965,9 @@ const Net = {
       };
     }
     // effects and sounds travel (world-space only: the flashes, ink frames and lights-out stay personal)
-    const FX_SKIP = new Set(['init', 'reset', 'update', 'realTick', 'sync', 'p', 'screenFlash', 'impactFrame', 'blackout', 'zoomBlur']);
+    const FX_SKIP = new Set(['init', 'reset', 'update', 'realTick', 'sync', 'p', 'screenFlash', 'impactFrame', 'blackout', 'zoomBlur', 'horizon']);
     for (const k of Object.keys(FX)) if (typeof FX[k] === 'function' && !FX_SKIP.has(k)) this.capture(FX, k);
-    for (const k of ['screenFlash', 'impactFrame', 'blackout', 'zoomBlur']) this.capture(FX, k, true); // run, never sent (but silenced when silent)
+    for (const k of ['screenFlash', 'impactFrame', 'blackout', 'zoomBlur', 'horizon']) this.capture(FX, k, true); // run, never sent (but silenced when silent)
     const SND_SKIP = new Set(['init', '_force', '_measure', 'setPulse', 'setMuted', 'setVolume', 'now', 'musicIn', 'muffle', 'unmuffle', 'hush', 'tickAmbience', 'wind', 'ui', 'starHum', 'thunderHum', 'rushHum', 'diveDrone', 'gatherStart', 'gatherTick', 'gatherStop', 'beamGrind', 'slideScrape', 'step', 'setAmbience', 'partner', 'partnerDown', 'inStep', 'abilityOpen', 'abilityTick', 'abilityPour', 'grappleReel']);
     for (const k of Object.keys(Sound)) { const d = Object.getOwnPropertyDescriptor(Sound, k); if (d && typeof d.value === 'function' && !SND_SKIP.has(k)) this.capture(Sound, k); }
     this.capture(Cam, 'addTrauma');

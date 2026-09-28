@@ -112,6 +112,7 @@ Object.assign(Game, {
     r.t += dtReal; P.time += dtReal; P.animate(dtReal);
     FX.blackout(0.3); FX.keyLight(J.tip.x, J.tip.y, J.tip.z, 1.3, '#ff5a2a');
     for (let i = 0; i < dtReal * 70; i++) { const m = rand(0, 1); FX.spark(lerp(J.haR.x, J.tip.x, m), lerp(J.haR.y, J.tip.y, m), lerp(J.haR.z, J.tip.z, m), rand(-0.6, 0.6), rand(1, 3.5), rand(-0.6, 0.6), { color: pick(['#ff2a55', '#ff8a2a', '#ffe28a']), life: 0.3, grav: -3, width: 0.03 }); } // the blade burns
+    if (r.wounds) this.kaguraWounds(r, dtReal);
     if (r.phase === 'dance') return this.kaguraDance(r, dtReal);
     if (r.phase === 'kindle' || r.phase === 'fly' || r.phase === 'rear' || r.phase === 'dive' || r.phase === 'after') return this.kaguraDragon(r, dtReal);
   },
@@ -130,6 +131,40 @@ Object.assign(Game, {
     r.idle += dtReal;
     if (r.done < r.strokes && live.length && Input.take('attack', 0.3)) return this.kaguraCut(r, live);
     if (r.done >= r.strokes || !live.length || r.idle > (r.done ? 0.9 : 2.5)) this.kaguraKindle(r); // out of cuts, out of enemies, or you stopped
+  },
+  // The wound marks (the clip: glowing red cuts held about a second, 9.15-9.99 s). Each stays lit on whoever you cut,
+  // pulsing, until the dragon burns through them (a flare and gone); the fallen keep theirs for 0.9 s.
+  kaguraWounds(r, dtReal) {
+    for (let i = r.wounds.length - 1; i >= 0; i--) {
+      const w = r.wounds[i]; w.t += dtReal;
+      if (w.e.alive) { const c = w.e.center; w.x = c[0]; w.y = c[1]; w.z = c[2]; } else if (w.burn < 0 && w.t > 0.9) w.burn = 0;
+      if (w.burn >= 0) { w.burn += dtReal; if (w.burn > 0.18) { r.wounds.splice(i, 1); continue; } }
+      const fl = w.burn >= 0 ? 1 - w.burn / 0.18 : 0, k = w.burn >= 0 ? 1 + 2.5 * fl : 0.85 + 0.15 * Math.sin(w.t * 9 + i), al = w.burn >= 0 ? fl : Math.min(1, w.t / 0.05);
+      const ax = w.x + w.a[0], ay = w.y + w.a[1], az = w.z + w.a[2], bx = w.x + w.b[0], by = w.y + w.b[1], bz = w.z + w.b[2];
+      FX.beamQuad(ax, ay, az, bx, by, bz, 0.35 * k, '#ff1030', 0.18 * al); FX.beamQuad(ax, ay, az, bx, by, bz, 0.09 * k, '#ff1a30', 0.9 * al); FX.beamQuad(ax, ay, az, bx, by, bz, 0.03 * k, '#ff9a9a', 0.8 * al);
+    }
+  },
+  kaguraBurnWounds(r, e) { if (r.wounds) for (const w of r.wounds) if ((!e || w.e === e) && w.burn < 0) w.burn = 0; },
+  // the ribbon's points this frame, head first: the spine behind the head, a ripple running down it
+  kaguraRibbonPts(r, s, body) {
+    const out = [];
+    for (let k = 0; k <= body; k += 0.6) { const p = this.spineAt(r, s - k), ph = r.t * 9 - k * 0.55, amp = 0.15 + 0.6 * Math.min(1, k / 3); out.push([+(p[0] + Math.sin(ph) * 0.35 * amp).toFixed(2), +(p[1] + Math.cos(ph * 0.7) * 0.3 * amp).toFixed(2), +(p[2] + Math.cos(ph) * 0.2 * amp).toFixed(2)]); }
+    return out;
+  },
+  drawKagura(r, s, body) { if (!Settings.get('kaguraRibbon')) return this.drawDragon(r, s, body); FX.flameRibbon(this.kaguraRibbonPts(r, s, body), r.t, 1, 1.8); },
+  // The coil that stays (the clip's last shot, 24.5-28 s: the dragon wound into three loops, held still). It unrolls out of the
+  // crash head first, hangs in the world over the fight while you play on (no cutscene: the Counter has already ended), and burns out.
+  tickCoil(dtReal) {
+    const c = this.coil; c.t += dtReal; const RISE = 0.45, HOLD = 3.1, OUT = 0.8;
+    if (c.t > RISE + HOLD + OUT || !Settings.get('kaguraRibbon')) { this.coil = null; return; }
+    const unroll = Ease.outCubic(Math.min(1, c.t / RISE)), a = c.t < RISE + HOLD ? 1 : 1 - (c.t - RISE - HOLD) / OUT;
+    const k = c.k, A = 0.62 * k, B = 1.5 * k, span = A * 6 * Math.PI, [rx, rz] = c.right, fx = -rz, fz = rx, cy = c.y + 2.6 * k + B; // just over their heads, about 12 m across
+    const at = (px, py, pd) => [+(c.x + rx * px + fx * pd).toFixed(2), +(cy + py).toFixed(2), +(c.z + rz * px + fz * pd).toFixed(2)];
+    const pts = [at(-span / 2 - 0.8 * k, B + 1.5 * k, 0), at(-span / 2 - 0.45 * k, B + 0.75 * k, 0)]; // the head rears up at the left, over the loops
+    const n = 60, m = Math.max(2, Math.round(n * unroll));
+    for (let i = 0; i < m; i++) { const tau = (i / (n - 1)) * 6 * Math.PI; pts.push(at(A * tau - B * Math.sin(tau) - span / 2, B * Math.cos(tau), 0.5 * k * Math.sin(tau))); } // three loops (a looped cycloid)
+    FX.flameRibbon(pts, c.t, a, 1.15 * k);
+    FX.keyLight(c.x, cy, c.z, 1.4 * a, '#ff6a2a');
   },
   kaguraCut(r, live) { // pick the target (the stick, else the least-cut nearest), and go
     const P = Player, st = Input.stick();
@@ -157,6 +192,7 @@ Object.assign(Game, {
     r.pts.push([c[0], c[1], c[2]]);
     // the cut mark: an arc of fire through them, crimson, orange, a hot core
     const up = (i % 2 ? 1 : -1) * 0.9;
+    if (Settings.get('kaguraRibbon')) (r.wounds ||= []).push({ e: tg, a: [-rt[0] * 0.45, up * 0.35, -rt[1] * 0.45], b: [rt[0] * 0.45, -up * 0.35, rt[1] * 0.45], x: c[0], y: c[1], z: c[2], t: 0, burn: -1 }); // the wound mark: it stays lit
     this.fireLine([c[0] - rt[0] * 1.3, c[1] + up, c[2] - rt[1] * 1.3], [c[0] + rt[0] * 1.3, c[1] - up, c[2] + rt[1] * 1.3], 1.6, 1.8);
     FX.burst(c[0], c[1], c[2], kill ? 40 : 22, { dir: [dx, 0.2, dz], spread: 0.9, speed: [5, 15], colors: ['#fff3c8', '#ff8a2a', '#ff2a55'], life: [0.2, 0.6], grav: 4 });
     FX.clash(c[0], c[1], c[2], 1.2, '#ff3a55'); FX.glow(c[0], c[1], c[2], 1.4, '#ff8a2a', 0.2);
@@ -255,6 +291,8 @@ Object.assign(Game, {
     FX.keyLight(x, y + 3, z, 5, '#ff8a2a'); Cam.addTrauma(1.2); Cam.kickDir(0, -1, 0, 4);
     for (const e of Enemies.list) if (e.alive && e.state !== 'spawn' && Math.hypot(e.x - x, e.z - z) < R) { e.takeHit({ dmg: r.dmg, dir: [e.x - x, e.z - z], power: 4, kind: 'release', launch: 13 }); const c = e.center; FX.burst(c[0], c[1], c[2], 24, { speed: [5, 16], colors: ['#fff3c8', '#ff8a2a', '#ff2a55'], life: [0.2, 0.7] }); }
     Sound.dragonCrash(Math.min(1.5, 0.7 + r.debt / 25)); P.starCam = { fov: 0, lift: 0 };
+    this.kaguraBurnWounds(r, null);
+    if (Settings.get('kaguraRibbon')) { const rt = Cam.right(_v3), L = Math.hypot(rt.x, rt.z) || 1; this.coil = { x, y, z, t: 0, k: clamp(R / 11, 0.8, 1.5), right: [rt.x / L, rt.z / L] }; Sound.dragonCoil(Math.min(1.3, 0.7 + r.debt / 30)); } // the coil that stays
   },
   // a point on the dragon's path, s metres along it
   spineAt(r, s) {
@@ -283,11 +321,11 @@ Object.assign(Game, {
       const d = norm3(head[0] - nx[0], head[1] - nx[1], head[2] - nx[2]);
       // the camera runs beside the head (the side it was already on), so the dragon fills the frame
       Cam.cine = { pos: new V3(head[0] + r.side[0] * 10 - d[0] * 3, head[1] + 3.5, head[2] + r.side[1] * 10 - d[2] * 3), look: new V3(head[0] + d[0] * 2, head[1], head[2] + d[2] * 2), k: 3.5, fovAdd: 6 };
-      this.drawDragon(r, s, body);
+      this.drawKagura(r, s, body);
       FX.keyLight(head[0], head[1], head[2], 3, '#ff8a2a');
       while (r.trailAt < s) { const q0 = this.spineAt(r, r.trailAt), q1 = this.spineAt(r, r.trailAt + 0.8); this.fireLine(q0, q1, 1.4, 1.4); FX.ember(q0[0], q0[1], q0[2], { vy: rand(1, 3), life: rand(0.6, 1.2), color: pick(['#ff8a2a', '#ffe28a', '#ff2a55']) }); r.trailAt += 0.8; } // it leaves the path burning
       for (const e of Enemies.list) if (e.alive && e.state !== 'spawn' && !r.burned.has(e) && Math.hypot(e.x - head[0], e.z - head[2]) < 2.6) { // what it touches burns
-        r.burned.add(e); e.takeHit({ dmg: r.dmg, dir: [d[0], d[2]], power: 3, kind: 'release', launch: 9 });
+        r.burned.add(e); this.kaguraBurnWounds(r, e); e.takeHit({ dmg: r.dmg, dir: [d[0], d[2]], power: 3, kind: 'release', launch: 9 });
         const c = e.center; FX.burst(c[0], c[1], c[2], 30, { speed: [5, 16], colors: ['#fff3c8', '#ff8a2a', '#ff2a55'], life: [0.2, 0.7] });
         Cam.addTrauma(0.35); Sound.slashHit({ power: 2 });
       }
@@ -311,9 +349,12 @@ Object.assign(Game, {
         const u = Math.min(1, r.t / 0.4); s = lerp(r.s0, r.apexS, Ease.outCubic(u));
         if (r.t >= 0.4 && !r.hushed) { r.hushed = true; Sound.hush(0.26); } // the breath before it falls: silence, and the head blazing
         if (r.t >= 0.4) { const a = this.spineAt(r, r.apexS), k = (r.t - 0.4) / 0.26; FX.quad(T_GLOW, a[0], a[1], a[2], '#ffd08a', 0.9, 1.5 + k * 3); FX.keyLight(a[0], a[1], a[2], 3 + k * 4, '#ff8a2a'); FX.blackout(0.3); FX.shafts(a[0], a[1], a[2], 0.6 + k * 0.6, '#ffb070'); }
-        if (r.t >= 0.66) { r.phase = 'dive'; r.t = 0; Sound.swing({ power: 2 }); }
+        if (r.t >= 0.66) {
+          r.phase = 'dive'; r.t = 0; Sound.swing({ power: 2 });
+          if (Settings.get('kaguraRibbon')) { const [hx, hy, hz] = r.hit; FX.impactFrame(hx, hy + 1, hz, { dur: 0.05, mode: 'black' }); FX.horizon(hx, hy + 1.5, hz, 0.95); } // the clip's punctuation: black with one red line, then the line of light across the frame
+        }
       } else s = lerp(r.apexS, r.pathLen, Ease.inCubic(Math.min(1, r.t / 0.14)));
-      this.drawDragon(r, s, Math.min(16, r.pathLen * 0.6));
+      this.drawKagura(r, s, Math.min(16, r.pathLen * 0.6));
       if (r.phase === 'dive' && r.t >= 0.14) this.kaguraCrash(r);
       return;
     }

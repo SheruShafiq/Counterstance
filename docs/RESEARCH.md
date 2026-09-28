@@ -251,6 +251,31 @@ Chart: `docs/figures/sfx-fire-force-vs-game.jpg`.
   - This is a model, not a measurement of the user's devices.
 - Existing sounds stay as they are (QUESTIONS 44) until the sound pass (CS-050); these are notes for it.
 
+### The sound takeaways (for the sound pass, CS-050)
+The user asked, 2026-09-28: "Also no takeaway on sfx?" Here they are, from the Fire Force measurements above:
+1. **Give fire a pitch that moves.**
+   - Their fire is engines and voices: harmonic whines that rise while something charges and dive when it's released.
+   - Ours is mostly hiss and a pure low tone.
+   - Build fire from pitched, gliding layers, with the hiss on top.
+2. **Put the weight where speakers can play it.**
+   - Our six biggest sounds are 83-85% below 60 Hz. A phone plays almost none of that.
+   - Fire Force's weight sits in 60-500 Hz.
+   - Move the body up to 80-500 Hz, and drive the deep tones into overtones (soft distortion) so the ear still hears the bass on small speakers (the "missing fundamental").
+3. **Let tails rumble and darken.**
+   - Their big hits ring for 5-7 s, with the highs dying first.
+   - Ours stop dead (the sub in `dragonCrash` at 2 s) or end in brighter hiss (the noise reverb).
+   - Use a long low-mid rumble under a closing filter.
+4. **Dip, don't go silent.** Keep a bed under big moments; at most one true silence of about 0.1 s.
+5. **Layer continuously.** Their big moments are several overlapping events; ours are mostly one event each.
+- **The first sound built this way:** `dragonCoil` (the Flame Dance's coil, 2026-09-28), measured against `dragonCrash`:
+
+  | | Level | Energy under 60 Hz | Energy at 80-500 Hz | Loss on the phone-speaker model |
+  |---|---|---|---|---|
+  | `dragonCoil` (new) | −18.1 LUFS | 1% | 66% | 3.3 dB |
+  | `dragonCrash` (existing) | −9.5 LUFS | 84% | 8% | 11.4 dB |
+
+- **What the pass would touch** (only with the user's OK, QUESTIONS 44 and 76): `dragon`, `dragonCrash`, `starPillar`, `starBeam`, `starBlast`, `groundSlam` and `waveBoom` for points 2-3; `kaguraSun` and `starIgnite` for point 1.
+
 ### What it means for Counterstance (proposals; nothing built)
 - **The Flame Dance and the Star:** a menu, in QUESTIONS 73 (BOARD CS-109):
   - a ribbon dragon that ends coiled and held in the world;

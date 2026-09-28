@@ -2,7 +2,18 @@
 
 Play at **https://counterstance.vercel.app**. Every push to `main` redeploys it. This covers everything from co-op pass 3 onward (CHANGELOG.md has the details). It was checked with scripts, and with two linked tabs for co-op; none of it has been played by hand. The co-op-only items are at the end.
 
-## Newest: listening checks from the second look at your references (2026-09-28)
+## Newest: the Flame Dance after the second look (2026-09-28)
+- [ ] **Get there:** Playground. Reach **12-15 Weight**: +10 WEIGHT (G, or the button in the Playground menu), then parry a blow or two. At 16 or more you get the Thunderclap instead. Hold E, let go, then attack for each cut.
+- [ ] **Wound marks:** each cut leaves a glowing red mark on them. It should stay lit until the dragon burns through it.
+- [ ] **The dragon:** a ribbon of flat fire (crimson edges, a white-pink core in pieces, ragged tongues) led by a golden head. No legs, jaws or whiskers. Does it read like the clip?
+- [ ] **The dive:** one black beat with a red line across it, then a line of light across the whole screen through the crash, for about a second.
+- [ ] **The coil:** after the crash, three loops hang over the fight for about 4 s while you're already playing again.
+  - Too big, too long, or in the way?
+  - Is its low rumble audible on the iPhone speaker?
+- [ ] **Compare:** Settings → Flame Dance: ribbon dragon. Off gives the old dragon.
+- [ ] **Co-op:** your partner should see the ribbon and the coil, but not the black beat or the line; those are yours alone, like the other flashes.
+
+## Listening checks from the second look at your references (2026-09-28)
 Nothing new to play. These confirm by ear what was only measured (RESEARCH.md, "A second look").
 - [ ] **"Absolute Rage", 1:55 to 2:05:**
   - Does it get faster after the big moment at about 2:01? The measurement says about 139 BPM before, 152 after.

@@ -1,6 +1,6 @@
 # Counterstance: the board
 
-**Last updated:** 2026-09-28, late night (a second look at the user's references, measured from the files: RESEARCH.md; nothing built).
+**Last updated:** 2026-09-28, late night (the Flame Dance after the second look: ribbon dragon, wound marks, the black beat and the line of light, the coil that stays).
 
 This is the single place that says where everything stands. **Every session updates it before it ends.** It works like a Jira board in one file:
 - a card has an ID (`CS-###`), a status column, an area, and links to the docs;
@@ -95,7 +95,7 @@ This is the single place that says where everything stands. **Every session upda
 | CS-010 | Sheathing and carrying the sword (a parry as an iai deflect?) | Combat, animation | QUESTIONS (sheathing) |
 | CS-011 | How several chargeable Counters relate to tiers and stored Weight | Counters | QUESTIONS 2 |
 | CS-012 | Split screen (parked; co-op is online only for now) | Co-op | QUESTIONS 1 |
-| CS-109 | **The Flame Dance and the Star, after the second look** (the user agreed with the complaints): a ribbon dragon that ends coiled and held, wound marks, a line of light across the screen, black and colour cards, the Star's aftermath held on the horizon, colour inversions in its release. Player driven: holds are the world's aftermath, never a cutscene | Counters | QUESTIONS 73; RESEARCH "A second look" |
+| CS-109 | **The Star after the second look:** its aftermath held on the horizon (the star turning into gun-sight rings, its flare a line across the screen) and colour inversions in its release. The Flame Dance half is built (CS-113). Also still open: the Flame Dance's existing sounds (Q73 h) | Counters | QUESTIONS 73 (f, g, h); RESEARCH "A second look" |
 | CS-110 | Fast colour cards against the flash limit (about 3 a second) | Accessibility, Counters | QUESTIONS 74; with CS-055 |
 | CS-111 | The finale music's route: fix what code can fix, real instrument recordings, or produced music in layers | Music | QUESTIONS 75; with CS-020 |
 | CS-112 | Small speakers: our biggest sounds are about 85% deep bass, about half as loud on a phone speaker | Sound | QUESTIONS 76; with CS-050; TO_TEST |
@@ -155,6 +155,7 @@ The full checklist with steps is `docs/TO_TEST.md`. By batch:
 
 | ID | Batch | Date | Items |
 |---|---|---|---|
+| CS-113 | **The Flame Dance after the second look** | 09-28 | A ribbon of flat fire with a golden head; wound marks until the dragon burns them; a black beat and a line of light across the screen; the coil hangs ~4 s after the Counter while you play on; a new coil sound (phone-speaker loss 3.3 dB vs the crash's 11.4). Setting: Flame Dance: ribbon dragon |
 | CS-108 | **The dodge and healing** | 09-28 | Backstep-only dodge with the winded penalty (spam 13 → 305 damage in the benchmark); parries don't heal; Arcade waves bring you up to 40% |
 | CS-107 | **After the outside review** | 09-28 | Pad use on L3; the Wall no longer carries you mid-charge; the Thunderclap prompt and same-spot clicks; co-op Counters don't freeze the world; signature held poses; the site no longer serves the docs |
 | CS-106 | **Light shafts, ink speckle, kills by faction, the Arcade's skippable break** | 09-28 | Shafts on heavy parries and Counter peaks; spatter in the ink frames (both with settings); mercy finishers on townsfolk, brutal ones on aliens (Tab → Alien); attack to start the next Arcade wave |
@@ -242,6 +243,7 @@ The full checklist with steps is `docs/TO_TEST.md`. By batch:
 
 ## 8. The session log (newest first; the CHANGELOG has the detail)
 
+- **2026-09-28 (late night):** the Flame Dance after the second look (CS-113): ribbon dragon, wound marks, the black beat, the line of light, the coil that stays, `dragonCoil`; a setting; NET_PROTO 4. RESEARCH: the sound takeaways.
 - **2026-09-28 (late night):** a second look at the user's references (Fate HF II, Excalibur, Hinokami Kagura, "Absolute Rage", Fire Force's sounds), measured from the files without the old notes; our "The End" and 17 sounds rendered and compared. RESEARCH "A second look", `dev/refs-analysis/`, `docs/figures/`; QUESTIONS 73-76; CS-109 to CS-112. Nothing built.
 - **2026-09-28 (late night):** docs/CHARACTERS.md: everything to account for in the character redesign (CS-006), from a conversation about the stickman look; GDD 16 points to it. Nothing built.
 - **2026-09-28 (late night):** the dodge (backstep only, winded), healing (none from parries; Arcade to at least 40%), the guard all round, `dev/bench-defence.js`; room names kept for now (security later).

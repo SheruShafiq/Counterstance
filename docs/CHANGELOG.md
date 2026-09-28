@@ -2,6 +2,47 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-09-28 · The Flame Dance after the second look: a ribbon dragon, wound marks, the black beat and the line of light, the coil that stays
+
+- **Asked:** "the flame dance rework sounds the most interesting for now. Also no takeaway on sfx?" (after "I also have the exact same complaints").
+- **Built** (Settings → Flame Dance: ribbon dragon, on; off gives the old dragon):
+  - **The dragon** is a ribbon of flat fire led by a golden head (`FX.flameRibbon`, fx.js): a dark body, crimson edge bands, a white-pink core in segments, ragged tongues. No legs, jaws or whiskers.
+  - **Wound marks** (counters.js `kaguraWounds`): each cut leaves a pulsing red mark on the enemy until the dragon burns through it (a 0.18 s flare). The fallen keep theirs for 0.9 s.
+  - **The black beat:** one black frame (50 ms) with a red line as the dragon dives. It only happens in an already dark world, with Flashes at 50% or more (fx.js `impactFrame` mode `black`, render.js mode 4).
+  - **The line of light** across the whole screen through the crash point (`FX.horizon`, the post shader's `lineLight`): red, then white-gold, 0.95 s. It follows its point, scales with Flashes, and is screen-only in co-op.
+  - **The coil that stays** (`Game.coil`, `tickCoil`): three loops about 12 m across, just over their heads. It hangs about 3.5 s after the crash, then burns out over 0.8 s. The Counter still ends 0.95 s after the crash, so you play on under it. No damage.
+  - **A new sound, `dragonCoil`**, built on the sound takeaways: a sinking pitched fire drone on D, highs dying first, overtones for small speakers, a gliding whine, thinning crackle. Existing sounds are unchanged.
+  - **Co-op:** the ribbon travels as one call a frame. `horizon` is screen-only. NET_PROTO 3 → 4.
+- **Docs:**
+  - RESEARCH has the **sound takeaways** (pitch that moves; weight in 80-500 Hz with overtones; long darkening tails; dips, not silence; layering).
+  - GDD 6.2 describes what was built; QUESTIONS 73 is answered for the Flame Dance.
+  - BOARD: CS-113 is in TO TEST, and CS-109 is now the Star.
+  - TO_TEST has the steps.
+- **Checked** (headless Chromium, software GL, the dojo, 3 swordsmen, 14 Weight, 6 cuts):
+  - The phases run in order: dance → kindle 1.53 s → fly 1.77 s → rear 2.48 s → dive 3.15 s → after 3.30 s → free 4.27 s.
+  - Wound marks: 6 made, all 6 burned in flight, 0 left after the crash.
+  - The black beat lasts 3 frames; the line lasts 0.95 s.
+  - The coil lives 4.35 s, and the player is free while it hangs. `__errs` is empty.
+  - With the setting off, the old dragon runs with no black beat, line or coil, and no errors.
+  - Co-op, in-page:
+    - `flameRibbon` is queued as one call (its inner quads aren't sent), and a replay draws 36 quads;
+    - `dragonCoil` is queued;
+    - `horizon` isn't sent.
+  - Frames captured and looked at: the black beat with its red line, the line across the dive and crash, the crimson ribbon, the coil over the fight. The coil was shrunk after the first look, because it ran off the top of the gameplay camera's frame.
+  - Sound (offline render):
+
+    | | Level | Energy at 80-500 Hz | Loss on the phone-speaker model |
+    |---|---|---|---|
+    | `dragonCoil` | −18.1 LUFS | 66% | 3.3 dB |
+    | `dragonCrash` | −9.5 LUFS | 8% | 11.4 dB |
+- **Not checked:**
+  - played by hand;
+  - the look on a real GPU (bloom differs from software GL);
+  - iPhone performance (the coil draws about 550 quads a frame for 4 s);
+  - a live two-machine co-op session;
+  - the sound heard;
+  - wound marks during the dance: in the harness frames the dance's own fire lines wash over them.
+
 ## 2026-09-28 · A second look at the user's references (analysis and docs only)
 
 - **Asked:**

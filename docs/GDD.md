@@ -607,15 +607,27 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
   - After flying your path, the dragon rears up over the enemies and hangs a breath: silence, the head blazing.
   - Then it dives and crashes into the middle of them: a pillar of fire, a red colour frame, shock rings, cracks, smoke and embers, and a drop-boom with a held sub (`dragonCrash`). Everyone within `7 + 0.25×Weight` m takes the full Counter damage and is launched.
   - Then the sheath click.
-- **The second look (2026-09-28) · PROPOSED, not built.** Measured against the Kagura clip (RESEARCH.md, "A second look"). The user agreed with every point ("I also have the exact same complaints"). In the clip:
-  - the dragon is a flame ribbon with a head, not a creature;
-  - it ends coiled in three loops and held still for 3.5 s;
-  - wound marks glow for about 0.9 s;
-  - a line of light crosses the whole frame;
-  - black and flat-colour cards punctuate the strike;
-  - the sound never fully stops (one silence of about 0.1 s).
-
-  The options are QUESTIONS 73-74 and BOARD CS-109.
+- **The Flame Dance after the second look · BUILT 2026-09-28** (to test).
+  - Why: measured against the Kagura clip (RESEARCH.md, "A second look"). The user agreed with the complaints ("I also have the exact same complaints"), then: "the flame dance rework sounds the most interesting for now".
+  - It sits behind Settings → **Flame Dance: ribbon dragon** (on by default; off gives the older dragon).
+  - **The dragon is a ribbon of flat fire led by a golden head** (`FX.flameRibbon`): a dark body (the smoke inside), a crimson band at each edge, a white-pink core in segments, ragged tongues off the edges. No legs, jaws, teeth, horns, whiskers or scales.
+  - **Wound marks:** every cut leaves a glowing red mark on the enemy, pulsing, until the dragon burns through it (a flare, 0.18 s). The fallen keep theirs for 0.9 s.
+  - **The black beat:** as the dragon dives, one black frame (50 ms, 3 frames at 60 fps) with a red line across it.
+    - It only happens in a world that's already dark (the hang's lights-out), and with Flashes at 50% or more.
+    - It never counts as a flash of its own: the colour-frame cap is unchanged (QUESTIONS 74).
+  - **The line of light across the whole screen**, through the crash point:
+    - red on the black beat, then white-gold, 0.95 s in all, fading over its last 40%;
+    - it follows its point as the camera moves;
+    - it's scaled by Flashes (never below 40%);
+    - screen-only: a co-op partner doesn't get it, like the other flashes.
+  - **The coil that stays** (the clip's last shot):
+    - after the crash, the ribbon unrolls head first into three loops, about 12 m across, just over their heads, facing the camera;
+    - it hangs in the world for about 3.5 s, then burns out over 0.8 s (4.35 s in all);
+    - the Counter still ends 0.95 s after the crash, so you play on under it;
+    - it deals no damage.
+  - **Its sound, `dragonCoil` (new):** built on the second look's sound notes. A pitched fire drone on D that sinks, its highs dying first, with overtones a phone can play, a gliding whine and thinning crackle. The Counter's existing sounds are unchanged (QUESTIONS 44).
+  - **Co-op:** the ribbon and coil travel as one small call a frame (a handful of points); the partner draws them locally. NET_PROTO 4.
+  - *History:* the creature dragon (clawed legs, jaws, horns, whiskers, mane; redrawn 2026-09-25) stays behind the setting.
 - **Returned shots do damage; blades don't** (the user, 2026-09-25). Bullets and fireballs knocked back by a parry are the enemy's own attack coming back, and they hurt whoever they reach. A parried blade never costs the attacker health.
   - **The Star, played, not watched** (rebuilt 2026-09-25 after the user's test: "all actions are player driven"):
     - **Hold:** a red command frame, the hero faces where the camera looks and raises the blade overhead in both hands, feet planted wide (Saber's stance). At 0.35 s the light catches and shoots out of the steel; from then on it grows, widens and brightens for as long as you hold. Motes rise off the ground and stream into it, light races up it, every level cracks the ground under the hero. **You steer it while it charges:** the mouse turns the aim (the side shot swings round with it) and so do A/D, at about 100° a second. The camera comes home behind wherever you aimed.

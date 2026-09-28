@@ -852,6 +852,20 @@ const Sound = (() => {
     jet({ t: now(), d: dur, f0: 110, glide: 1.5, gain: 0.22, dest: d });
     noise({ buf: brown, t: now(), a: 0.1, d: dur, gain: 0.5, dest: d, filter: 'lowpass', f: 300 });
   }
+  // The coil that stays (2026-09-28, from the second look at the user's Fire Force compilation): fire with a pitch that
+  // sinks, its highs dying first, overtones a phone speaker can play (the D is felt through its harmonics), a pitched
+  // whine gliding down, the crackle thinning out. It sits under the held tableau, so the end never goes silent.
+  function dragonCoil(v = 1) {
+    if (!ok()) return; const t = now(), d = out('sfx', 0), D = 3.8;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.8; lp.frequency.setValueAtTime(2200, t); lp.frequency.exponentialRampToValueAtTime(160, t + D);
+    const ws = ctx.createWaveShaper(); ws.curve = softCurve;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16 * v, t + 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + D);
+    for (const [f, det] of [[73.4, -7], [73.4, 7], [110, 0]]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.8, t + D); o.detune.value = det; o.connect(ws); o.start(t); o.stop(t + D + 0.05); }
+    ws.connect(lp); lp.connect(g); g.connect(d);
+    const vs = ctx.createGain(); vs.gain.value = 0.3; g.connect(vs); vs.connect(verbSend);
+    flange({ t, d: D * 0.8, f0: 440, f1: 220, gain: 0.07 * v, dest: d, buf: pink, fb: 0.8, hp: 120 });
+    crackle({ t, d: 3, n: 26, gain: 0.14, dest: d });
+  }
   function dragon(k = 1) {
     if (!ok()) return; const t = now(), d = out('sfx', 0);
     explode({ t, size: k, dest: d });
@@ -1533,7 +1547,7 @@ const Sound = (() => {
     step, jump, land, dash, flip, wallKick, dodgeRead, flowEnd,
     wind, rushLaunch, rushBurn, rushLost, rushHum, rushBreak, jumpTier, jumpLaunch, dashTear, slideStart, slideScrape, diveSwell, slam, jet, chirp, flange, explode, diveDrone,
     parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, dragonCrash, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, pierceTell, boltAction, enemyBlock, deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, kneeLand, postureBreak, killConfirm, lastKill, dropBoom, gasBurst, lift, sonicBoom, cloudPass, apex, grappleMiss, grappleStow, grappleDry, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
-    starChord, starHum, kaguraSun, kaguraSlash, kaguraBed, dragon, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
+    starChord, starHum, kaguraSun, kaguraSlash, kaguraBed, dragon, dragonCoil, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
     gatherStart, gatherTick, gatherStop, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
   };
 })();
