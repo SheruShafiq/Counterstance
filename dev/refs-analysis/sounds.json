@@ -1,0 +1,4 @@
+[["kaguraSun","Sound.kaguraSun()",4],["kaguraSlash","Sound.kaguraSlash(0)",2.5],["dragon","Sound.dragon(1)",5],["dragonCrash","Sound.dragonCrash(1)",7],
+ ["explosion","Sound.explosion({far:false})",5],["fireball","Sound.fireball({})",3],["starIgnite","Sound.starIgnite()",4],["starPillar","Sound.starPillar()",5],
+ ["starBeam","Sound.starBeam(1)",6],["starBlast","Sound.starBlast(0.2,1)",6],["parry","Sound.parry({weight:'light'})",2.5],["parryHeavy","Sound.parryHeavy({})",3],
+ ["thunderclap","Sound.thunderclap(0,1)",4],["groundSlam","Sound.groundSlam(1)",3],["slashHit","Sound.slashHit({power:1})",2],["waveBoom","Sound.waveBoom(1)",5],["rushBurn","Sound.rushBurn(1)",2.5]]

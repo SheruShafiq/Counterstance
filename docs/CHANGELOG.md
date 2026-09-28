@@ -2,6 +2,55 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-09-28 · A second look at the user's references (analysis and docs only)
+
+- **Asked:**
+  - "I'll provide you first with all the material I already fed you in another session, maybe you can understand it better this time. The true MP3s are inspirations I want for the finale, and I requested Claude to create soundtracks similar to them... but the generated tracks sounded nothing like it. The video clips are moments from Fate and inspiration for one of the counters. To learn the look, feel, timing, animation, camera, sfx and lighting of what I like."
+  - "The whole point is that you do a whole new analysis of your own and not look at the existing interpretation."
+  - On the first findings: "I agree with all the inconsistencies you described in the counter, I also have the exact same complaints."
+- **Measured from the raw files** (RESEARCH.md, "A second look", written without reading the earlier notes):
+  - **Hinokami Kagura:**
+    - The dragon is a flame ribbon with a head that ends coiled and held for 3.5 s.
+    - The strike is a string of 1-2 frame cards (black, crimson, a sun, white, flooded red, an ink frame, wound marks held 0.9 s, a line of light across the frame).
+    - 9 of 28 s are held shots.
+    - A sub bed never stops; the one true silence is about 0.1 s.
+  - **Excalibur:**
+    - A 25 s calm build.
+    - The release is colour inversions (pink-magenta, deep blue with red spirals).
+    - The longest shot is the aftermath: the star on the horizon, about 5.5 s.
+  - **Fate HF II:**
+    - The world is dark teal (median brightness 0.17), not black.
+    - Colour arrives as full-frame washes 36% of the time (median 133 ms).
+    - 22 single black frames act as punctuation.
+  - **"Absolute Rage" against our "The End"** (rendered offline):
+    - Ours is nearly mono: side 22-33 dB under the middle, against 2-7 dB.
+    - Ours is peaky and nasal: mids 55% against 29%.
+    - Ours plays the same rock beat every bar; the reference has no backbeat.
+    - Ours is flat at −8.5 LUFS from the start; the reference holds back at −12.5 and climbs to −5.
+    - Ours stays at 136 BPM; the reference is about 139 BPM, then about 152 after the drop.
+    - Ours changes chord every bar; the reference holds D with E-flat colour.
+    - Ours cuts to 0.79 s of digital silence; the reference dips 15 dB with a sweep.
+  - **Fire Force's sounds against 17 of ours:**
+    - Their fire is pitched and gliding, with long darkening tails; ours is noise bursts and sine subs.
+    - Our six biggest sounds are 83-85% under 60 Hz, and lose 9-14 dB through a phone-speaker model.
+- **New:**
+  - `dev/refs-analysis/`: the tools, with a README. They render the game's song in chunks and its sounds through an in-memory hook; the repo's `audio.js` is untouched.
+  - `docs/figures/`: 8 charts.
+  - QUESTIONS 73-76 (the Counters' look, flashes, the music route, small speakers), with notes on 59 and 72.
+  - BOARD CS-109 to CS-112; CS-009 updated.
+  - Proposed notes in GDD 6.2, a pointer in STORY v2, and listening checks in TO_TEST.
+- **Checked:**
+  - Every number above comes from scripted measurement.
+  - **Not checked:**
+    - nothing was listened to;
+    - the tempo comes from a beat tracker;
+    - the instruments are guessed from spectrograms;
+    - the chords per bar are approximate;
+    - the speaker loss is a filter model, not the user's devices;
+    - the source of "Absolute Rage" wasn't identified;
+    - the WCAG page couldn't be fetched.
+  - No game code changed.
+
 ## 2026-09-28 · Notes for the character redesign (docs only)
 
 - **Asked:**

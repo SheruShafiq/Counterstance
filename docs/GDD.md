@@ -607,6 +607,15 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
   - After flying your path, the dragon rears up over the enemies and hangs a breath: silence, the head blazing.
   - Then it dives and crashes into the middle of them: a pillar of fire, a red colour frame, shock rings, cracks, smoke and embers, and a drop-boom with a held sub (`dragonCrash`). Everyone within `7 + 0.25×Weight` m takes the full Counter damage and is launched.
   - Then the sheath click.
+- **The second look (2026-09-28) · PROPOSED, not built.** Measured against the Kagura clip (RESEARCH.md, "A second look"). The user agreed with every point ("I also have the exact same complaints"). In the clip:
+  - the dragon is a flame ribbon with a head, not a creature;
+  - it ends coiled in three loops and held still for 3.5 s;
+  - wound marks glow for about 0.9 s;
+  - a line of light crosses the whole frame;
+  - black and flat-colour cards punctuate the strike;
+  - the sound never fully stops (one silence of about 0.1 s).
+
+  The options are QUESTIONS 73-74 and BOARD CS-109.
 - **Returned shots do damage; blades don't** (the user, 2026-09-25). Bullets and fireballs knocked back by a parry are the enemy's own attack coming back, and they hurt whoever they reach. A parried blade never costs the attacker health.
   - **The Star, played, not watched** (rebuilt 2026-09-25 after the user's test: "all actions are player driven"):
     - **Hold:** a red command frame, the hero faces where the camera looks and raises the blade overhead in both hands, feet planted wide (Saber's stance). At 0.35 s the light catches and shoots out of the steel; from then on it grows, widens and brightens for as long as you hold. Motes rise off the ground and stream into it, light races up it, every level cracks the ground under the hero. **You steer it while it charges:** the mouse turns the aim (the side shot swings round with it) and so do A/D, at about 100° a second. The camera comes home behind wherever you aimed.
@@ -625,6 +634,11 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
   8. silence.
 
   The power comes from duration and scale, not one peak.
+- **The second look at the Excalibur clip (2026-09-28) · PROPOSED.**
+  - The longest, calmest shot is the aftermath: the star on the horizon for about 5.5 s, its flare a line across the whole frame, turning into gun-sight rings.
+  - The release runs through colour inversions (pink-magenta, then a deep blue night with red spirals), not white alone.
+  - The clip's sound fades over 3 s rather than cutting to silence.
+  - The Star as built ends about 1 s after the release. Options: QUESTIONS 73 (f, g).
 
 ### 6.3 Abilities · SETTLED in shape, list OPEN
 - **As built** (2026-09-26, `js/abilities.js`):

@@ -2,7 +2,21 @@
 
 Play at **https://counterstance.vercel.app**. Every push to `main` redeploys it. This covers everything from co-op pass 3 onward (CHANGELOG.md has the details). It was checked with scripts, and with two linked tabs for co-op; none of it has been played by hand. The co-op-only items are at the end.
 
-## Newest: the dodge, healing (2026-09-28, night)
+## Newest: listening checks from the second look at your references (2026-09-28)
+Nothing new to play. These confirm by ear what was only measured (RESEARCH.md, "A second look").
+- [ ] **"Absolute Rage", 1:55 to 2:05:**
+  - Does it get faster after the big moment at about 2:01? The measurement says about 139 BPM before, 152 after.
+  - At about 2:00.6, is it a quick sweep (a "suck-back") rather than silence?
+- [ ] **Our "The End" against it** (Playground, press J twice for "The End"):
+  - Does ours sound narrow, like it comes from one point in the middle, next to the reference's width? Headphones make this obvious.
+  - At about 1:59, ours goes fully silent. Which do you prefer?
+- [ ] **Phone speaker against headphones:**
+  - In the Playground, get to **12-15 Weight**: the +10 WEIGHT button in the Playground menu (G on a keyboard), then parry a blow or two. At 16 or more you get the Thunderclap instead.
+  - Use the Counter and cut until the dragon crashes.
+  - Do it on the iPhone's speaker, then with headphones. Does the crash lose most of its weight on the speaker?
+  - Then the Star (+10 Weight three times, then the Counter).
+
+## The dodge, healing (2026-09-28, night)
 - [ ] **The backstep:** standing still, Shift on a blow: it still dodges, with the slow beat and the riposte.
 - [ ] **Spam it:** backstep at nothing and you're winded (the rust flash); backsteps for the next 1.2 s are a stumble with no dodge. Does it feel fair, or too harsh?
 - [ ] **Dashing into a blow** now takes it.

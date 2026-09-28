@@ -1,6 +1,6 @@
 # Counterstance: the board
 
-**Last updated:** 2026-09-28, late night (notes for the character redesign: docs/CHARACTERS.md).
+**Last updated:** 2026-09-28, late night (a second look at the user's references, measured from the files: RESEARCH.md; nothing built).
 
 This is the single place that says where everything stands. **Every session updates it before it ends.** It works like a Jira board in one file:
 - a card has an ID (`CS-###`), a status column, an area, and links to the docs;
@@ -91,10 +91,14 @@ This is the single place that says where everything stands. **Every session upda
 | CS-005 | Gun combat for Clyde: later ("we'll get to that eventually") | Combat | QUESTIONS 61 |
 | CS-006 | The character redesign: schedule its session. **Read docs/CHARACTERS.md first:** the constraints (no modelling or keyframing by the user; sketches as input; the silhouette stays), the sketch-to-game pipeline, a continuous body, clothing, motion and lighting tricks, the technical checklist and the questions for the session | Art | QUESTIONS 62, docs/CHARACTERS.md |
 | CS-008 | React to the world-building-in-the-montage proposal and the co-op synergy ideas | Story | STORY v2 |
-| CS-009 | The ending music drafts "Vow" and "The End" wait for the user's ear (J in the Playground) | Music | QUESTIONS 27 |
+| CS-009 | The ending music: heard, "nothing like" the references (Q72). Why is now measured (RESEARCH "A second look"): nearly mono, a nasal middle, the same rock beat every bar, flat and loud, the wrong tempo after the drop, silence where the reference sweeps. Pick a route | Music | QUESTIONS 72, 75; CS-111 |
 | CS-010 | Sheathing and carrying the sword (a parry as an iai deflect?) | Combat, animation | QUESTIONS (sheathing) |
 | CS-011 | How several chargeable Counters relate to tiers and stored Weight | Counters | QUESTIONS 2 |
 | CS-012 | Split screen (parked; co-op is online only for now) | Co-op | QUESTIONS 1 |
+| CS-109 | **The Flame Dance and the Star, after the second look** (the user agreed with the complaints): a ribbon dragon that ends coiled and held, wound marks, a line of light across the screen, black and colour cards, the Star's aftermath held on the horizon, colour inversions in its release. Player driven: holds are the world's aftermath, never a cutscene | Counters | QUESTIONS 73; RESEARCH "A second look" |
+| CS-110 | Fast colour cards against the flash limit (about 3 a second) | Accessibility, Counters | QUESTIONS 74; with CS-055 |
+| CS-111 | The finale music's route: fix what code can fix, real instrument recordings, or produced music in layers | Music | QUESTIONS 75; with CS-020 |
+| CS-112 | Small speakers: our biggest sounds are about 85% deep bass, about half as loud on a phone speaker | Sound | QUESTIONS 76; with CS-050; TO_TEST |
 | CS-013 | Catch cut: the user said "kinda, not really". Keep, fold into the wheel, or retire? (Untested since the invisibility fix.) | Combat | TO_TEST |
 
 ## 2. READY (decided, not built), in rough priority order
@@ -233,9 +237,12 @@ The full checklist with steps is `docs/TO_TEST.md`. By batch:
 | `sw.js`, `manifest.webmanifest`, `icons/` | | The PWA |
 | `tools/build.mjs` | | The single-file build |
 | `dev/` | | The harness, the scripted driver, the dev server (not shipped) |
+| `dev/refs-analysis/` | | Measure reference clips and tracks, and render the game's music and sounds offline to compare (README inside) |
+| `docs/figures/` | | Charts from the analyses (the music and sound comparisons) |
 
 ## 8. The session log (newest first; the CHANGELOG has the detail)
 
+- **2026-09-28 (late night):** a second look at the user's references (Fate HF II, Excalibur, Hinokami Kagura, "Absolute Rage", Fire Force's sounds), measured from the files without the old notes; our "The End" and 17 sounds rendered and compared. RESEARCH "A second look", `dev/refs-analysis/`, `docs/figures/`; QUESTIONS 73-76; CS-109 to CS-112. Nothing built.
 - **2026-09-28 (late night):** docs/CHARACTERS.md: everything to account for in the character redesign (CS-006), from a conversation about the stickman look; GDD 16 points to it. Nothing built.
 - **2026-09-28 (late night):** the dodge (backstep only, winded), healing (none from parries; Arcade to at least 40%), the guard all round, `dev/bench-defence.js`; room names kept for now (security later).
 - **2026-09-28 (night):** the outside review: privacy fixed (.vercelignore, PROJECT0 trimmed), four bugs fixed, co-op robustness, the GDD reconciled (a truth table), signature held poses; READY cards CS-050 to CS-059; decisions CS-016 to CS-019.

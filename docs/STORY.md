@@ -188,6 +188,7 @@ Long opening cutscenes fight everything the game is good at, and Sifu (our struc
    - In co-op the two players fight for real; the loser's hero dies.
    - Solo, you fight the partner you've played beside all game.
 7. **Chapter 7, The Answer.** The walk (VOW), the priest revealed, the barrage, the held Counter (Absolute Rage), the credits flight (all settled).
+   - *Music note (2026-09-28):* why our "The End" sounds nothing like "Absolute Rage" is measured in RESEARCH.md ("A second look"). The routes are in QUESTIONS 75.
 
 The existing **Night One** (the Burning Ward, Kagerō) was built before the lore. It can be re-skinned as Chapter 2's first night: Kagerō becomes a hacked enforcer the authorities sent in.
 
