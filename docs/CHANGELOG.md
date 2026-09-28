@@ -2,6 +2,16 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-09-28 · Notes for the character redesign (docs only)
+
+- **Asked:**
+  - Was the stickman look really the best choice for procedural animation? (Partly: procedural animation doesn't need primitives; the real reasons were no art pipeline, forgiving deformation and cheap rendering.)
+  - "I want to continue the system and not have to create 3D models or keyframing, what I can really well is handdrawn sketches to pass onto Claude ... The dark silhouette is still an excellent call ... I want to continue using tricks like that, like clothing eventually."
+  - "Note all those down somewhere in our documentation as things to account for and consider when we are designing the characters properly."
+- **New: docs/CHARACTERS.md,** for the redesign session (CS-006): the user's constraints, where the figures are today and why the silhouette works, the sketch-to-game pipeline (pose sheets, costume outlines, phone videos, a pose library), a continuous body through the solved joints, clothing (hakama, sleeves, hair), shape tricks for motion, lighting and staging, what not to spend on, a technical checklist, and the questions to answer.
+- **Pointers:** GDD 16 (new section), BOARD CS-006, QUESTIONS 62, STORY v2, AGENTS.
+- **Checked:** nothing to run; no code changed.
+
 ## 2026-09-28 · The dodge fixed (backstep only, winded), healing settled, the guard settled
 
 - **Asked:**
