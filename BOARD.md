@@ -87,11 +87,10 @@ This is the single place that says where everything stands. **Every session upda
 
 | ID | Card | Area | Where |
 |---|---|---|---|
-| CS-001 | Should fights breathe? A few seconds of calm between Arcade waves and after story rooms (~1.5 s per wave) | Pacing | QUESTIONS 57 |
-| CS-002 | Light shafts from heavy parries and Counter peaks; ink speckle in the black-and-white impact frames | Visuals | QUESTIONS 58 |
-| CS-003 | The OLED look (pitch black, amber and flame highlights) vs the current teal grade: keep the teal as an option, or drop it? | Visuals | QUESTIONS 59 |
-| CS-004 | Violence and tone of kills: bloodier, or soft and merciful? | Story, combat | QUESTIONS 60 |
-| CS-005 | Gun combat for Clyde: schedule its design session | Combat | QUESTIONS 61 |
+| CS-001 | Should fights breathe? A few seconds of calm between waves (explained 2026-09-28; recommended: 2-3 s, skippable) | Pacing | QUESTIONS 57 |
+| CS-003 | The grade becomes pitch OLED black, but only once the final visual direction is settled (deferred, 2026-09-28) | Visuals | QUESTIONS 59 |
+| CS-004 | Kills: the user wants mercy for people and brutality for the alien. React to the proposal (CS-042) | Story, combat | QUESTIONS 60, STORY v2 |
+| CS-005 | Gun combat for Clyde: later ("we'll get to that eventually") | Combat | QUESTIONS 61 |
 | CS-006 | The character redesign: schedule its session | Art | QUESTIONS 62 |
 | CS-007 | React to the proposed unlock order | Progression | QUESTIONS 63, STORY v2 |
 | CS-008 | React to the world-building-in-the-montage proposal and the co-op synergy ideas | Story | STORY v2 |
@@ -125,6 +124,8 @@ This is the single place that says where everything stands. **Every session upda
 | CS-037 | A Counter inspired by the wheel | Counters | The user's idea (GDD 3.4) |
 | CS-038 | Near-infinite abilities for a short time, for extended air play | Combat | GDD 3.4 "Later" |
 | CS-039 | The finale (the last Counter, "Vow" and "The End") | Story | **Don't build until asked.** LORE.md, memory. |
+| CS-041 | Light shafts from heavy parries and Counter peaks, plus ink speckle in the black-and-white impact frames | Visuals | QUESTIONS 58: "sounds cool". Screen-space rays from the contact point, with a setting. |
+| CS-042 | Kill presentation by faction: mercy for the hacked townsfolk, brutality for the aliens (one `faction` flag) | Combat, story | STORY v2 proposal; needs the user's OK |
 | CS-040 | README controls table: the rest of it is stale in places (the Counter row predates the Thunderclap map) | Docs | README.md |
 
 ## 3. IN PROGRESS

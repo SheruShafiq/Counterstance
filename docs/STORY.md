@@ -70,7 +70,7 @@ The rules:
    - Each arrives in a **showcase room** built so the new verb is *the answer*. Titanfall 2's rule is one mechanic per level, used at its peak. Ours: introduce it at its peak, then keep it.
 2. **The first use is staged, and never a cutscene.** The unlock happens *during* play: the music does the bowstring (RESEARCH.md: Metal Gear Rising's vocal starting on Raiden's parry) and the room gives you the perfect target. It feels mind-blowing because the game set the stage and you pulled the trigger.
 3. **Depth after the unlock is optional** (v1's technique scrolls, earned by doing): a second level for the dedicated player. The first level is always enough.
-4. **No currency, no skill tree** (v1's reasoning holds): nothing to grind, so a short game never has to pad.
+4. **No currency, no skill tree** (v1's reasoning holds): nothing to grind, so a short game never has to pad. **Yes: the unlocks just happen as you go** (the user asked, 2026-09-28). The only extras: optional mastery (a second level earned by doing), and maybe a few small verbs found in secret rooms (QUESTIONS 11), for players who explore. v1's workbench and salvage are a currency, so I'd drop them for a game this short.
 
 **A proposed order (to react to).** The montage and the club are ~40 min; each later chapter is ~35-45 min.
 
@@ -96,6 +96,23 @@ It works the same whether the partner is a player or the autopilot:
 - **Handoffs:** your send-off, kick or launcher throws an enemy toward your partner, and their next hit on it is a guaranteed heavy.
 - **Merged Counters (built):** both release within a window and it's one bigger Counter.
 - **Covering fire:** Clyde's rounds break the guard of whoever Vee is fighting, so the melee player gets through (this ties into gun combat).
+
+### Proposal: kills, mercy for people, brutality for the alien (2026-09-28)
+
+**The user:** "soft and merciful ... with the alien kill being the brutalist thing ever, but I have no idea what that would work like."
+
+**The idea:** the same verbs, two presentations chosen by *what* you kill, so the whole game builds a contrast that the finale breaks.
+- **Hacked townsfolk (almost every fight): mercy.**
+  - No blood and no dismemberment.
+  - The killing cut severs the hack: the glow in their eyes and along the "thread" of the signal is what visibly breaks. A last human beat: the body goes slack and the hero catches them or lowers them.
+  - A soft, sad sound, not a crunch. Small white numbers, or none.
+  - The finisher variants (RESEARCH "Finishers") are all gentle: a cut and a catch, a cut and a hand on the shoulder.
+  - It makes every kill a little sad, which suits "they're killing people they know".
+- **The aliens (rare, saved for late): brutality.**
+  - Everything held back all game is let out: dismemberment, the alien's own black-and-fluorescent insides, long ink frames, the world split, crimson floods, environmental destruction, the longest holds.
+  - The first alien kill is a payoff the player has waited hours for. By then they've been gentle all game, so the violence *means* something.
+  - The finale's kill (the priest, the last Counter) is the most brutal moment in the game.
+- **Mechanically it's one flag:** each enemy has a `faction` (`hacked` / `alien`), and the kill presentation, sounds, numbers and finisher set read it. The combat itself is the same.
 
 ### Still open (story)
 - The tone of kills (soft and merciful, or bloodier).

@@ -26,6 +26,14 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 62. **The character redesign:** its own session. When?
 63. **Progression order:** the proposed unlock table in STORY.md v2. React to the order.
 
+## Answers of 2026-09-28 (later)
+- **57 (fights breathe):** the user asked "what difference does it make?". Explained: contrast makes the loud parts feel louder; it gives a beat to read the score, revive and regroup in co-op; and it's the natural place for the adaptive score to drop to its bed so the next wave's slam lands on a downbeat. Recommendation: yes, 2-3 s, skippable (attack to start the next wave at once). **Still the user's call.**
+- **58 (light shafts, ink speckle):** "sounds cool". **Not built yet**; now board card CS-041.
+- **59 (the grade):** it will end up pitch OLED black, but only once the final visual direction is settled. Deferred to the visual pass.
+- **60 (kills):** the user's idea is soft and merciful for the hacked townsfolk, and **the alien kill as the most brutal thing ever**. Proposal in STORY.md v2 ("Kills: mercy for people, brutality for the alien").
+- **61 (gun combat):** later ("we'll get to that eventually").
+- **63 (unlocks):** the user asked whether unlocks just happen as you proceed, with no currency. Yes (STORY.md v2 progression), with optional mastery on top and a few found in secret rooms.
+
 ## Answered 2026-09-28 (recorded in STORY.md v2, GDD and BOARD.md)
 - **39-40, finishers and tone:** finishers are "oke, not great". Violence is open (60 above).
 - **41, finishers:** varied finishers for every normal enemy, special ones for significant characters like Sifu, and never taking agency away: the player's own action must be the finisher. Researched (RESEARCH.md); to design.
