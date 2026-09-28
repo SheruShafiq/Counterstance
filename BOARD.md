@@ -1,6 +1,6 @@
 # Counterstance: the board
 
-**Last updated:** 2026-09-28, late night (notes for the character redesign: docs/CHARACTERS.md).
+**Last updated:** 2026-09-28, late night (merged to main: the new Flame Dance and Weight from force; the Star's beam, lighting and charge-up praised).
 
 This is the single place that says where everything stands. **Every session updates it before it ends.** It works like a Jira board in one file:
 - a card has an ID (`CS-###`), a status column, an area, and links to the docs;
@@ -91,10 +91,14 @@ This is the single place that says where everything stands. **Every session upda
 | CS-005 | Gun combat for Clyde: later ("we'll get to that eventually") | Combat | QUESTIONS 61 |
 | CS-006 | The character redesign: schedule its session. **Read docs/CHARACTERS.md first:** the constraints (no modelling or keyframing by the user; sketches as input; the silhouette stays), the sketch-to-game pipeline, a continuous body, clothing, motion and lighting tricks, the technical checklist and the questions for the session | Art | QUESTIONS 62, docs/CHARACTERS.md |
 | CS-008 | React to the world-building-in-the-montage proposal and the co-op synergy ideas | Story | STORY v2 |
-| CS-009 | The ending music drafts "Vow" and "The End" wait for the user's ear (J in the Playground) | Music | QUESTIONS 27 |
+| CS-009 | The ending music: heard, "nothing like" the references (Q72). Why is now measured (RESEARCH "A second look"): nearly mono, a nasal middle, the same rock beat every bar, flat and loud, the wrong tempo after the drop, silence where the reference sweeps. Pick a route | Music | QUESTIONS 72, 75; CS-111 |
 | CS-010 | Sheathing and carrying the sword (a parry as an iai deflect?) | Combat, animation | QUESTIONS (sheathing) |
 | CS-011 | How several chargeable Counters relate to tiers and stored Weight | Counters | QUESTIONS 2 |
 | CS-012 | Split screen (parked; co-op is online only for now) | Co-op | QUESTIONS 1 |
+| CS-109 | **The Star after the second look** (keep its giant beam, lighting and charge-up: the user loves them): its aftermath held on the horizon (the star turning into gun-sight rings, its flare a line across the screen) and colour inversions in its release. The Flame Dance half is built (CS-113). Also still open: the Flame Dance's existing sounds (Q73 h) | Counters | QUESTIONS 73 (f, g, h); RESEARCH "A second look" |
+| CS-110 | Fast colour cards against the flash limit (about 3 a second) | Accessibility, Counters | QUESTIONS 74; with CS-055 |
+| CS-111 | The finale music's route: fix what code can fix, real instrument recordings, or produced music in layers | Music | QUESTIONS 75; with CS-020 |
+| CS-112 | Small speakers: our biggest sounds are about 85% deep bass, about half as loud on a phone speaker | Sound | QUESTIONS 76; with CS-050; TO_TEST |
 | CS-013 | Catch cut: the user said "kinda, not really". Keep, fold into the wheel, or retire? (Untested since the invisibility fix.) | Combat | TO_TEST |
 
 ## 2. READY (decided, not built), in rough priority order
@@ -151,6 +155,7 @@ The full checklist with steps is `docs/TO_TEST.md`. By batch:
 
 | ID | Batch | Date | Items |
 |---|---|---|---|
+| CS-114 | **Weight from force** (the user: "Good job on the parries scoring") | 09-28 | A parried blow is worth (damage/12)^1.25 Weight: a beam 5 instead of 20, a brute slam 2.6, One Cut 5.7; the streak counts a beam by force too. Benchmark: perfect reads 70 Weight, mashing ~0 |
 | CS-108 | **The dodge and healing** | 09-28 | Backstep-only dodge with the winded penalty (spam 13 → 305 damage in the benchmark); parries don't heal; Arcade waves bring you up to 40% |
 | CS-107 | **After the outside review** | 09-28 | Pad use on L3; the Wall no longer carries you mid-charge; the Thunderclap prompt and same-spot clicks; co-op Counters don't freeze the world; signature held poses; the site no longer serves the docs |
 | CS-106 | **Light shafts, ink speckle, kills by faction, the Arcade's skippable break** | 09-28 | Shafts on heavy parries and Counter peaks; spatter in the ink frames (both with settings); mercy finishers on townsfolk, brutal ones on aliens (Tab → Alien); attack to start the next Arcade wave |
@@ -166,7 +171,7 @@ The full checklist with steps is `docs/TO_TEST.md`. By batch:
 | Area | What (the user's words where they gave them) |
 |---|---|
 | The parry | One identical parry, lights out, welding sparks, Ashina's ring; the varied parry animations; ground cracks under a charged jump |
-| Counters | The chargeable Counter ("translated sooo well into 3D"); **the letterbox during Counters** ("absolutely phenomenal"); the Star rebuilt as played ("PERFECT"); the Flame Dance, you make every cut |
+| Counters | The chargeable Counter ("translated sooo well into 3D"); **the letterbox during Counters** ("absolutely phenomenal"); the Star rebuilt as played ("PERFECT"), and again 2026-09-28: "There's something about the star's giant beam, lighting and chargeup that I love so much" (keep all three in any Star rework, CS-109); the Flame Dance, you make every cut; **the new Flame Dance** (2026-09-28: "10/10 the new dragon is FANTASTIC. Love it, love it, love it"): the ribbon dragon with its wound marks, black beat, line of light and the coil round the ones it hit, and its new sounds (the originals stay behind the two settings and N in the Playground) |
 | The wheel | "Extremely fun ... our answer to all air combat" (the first version; pass 3 is in TO TEST) |
 | The grapple | Pathfinder-style, always fires, misses reel back: "soo good, it's beautiful"; the spin cut during the grapple ("I do love the spinning swords") |
 | Big air | "The flight up and down are incredibly impactful, love 'em"; "I love the feeling of diving and high jumps" |
@@ -233,9 +238,19 @@ The full checklist with steps is `docs/TO_TEST.md`. By batch:
 | `sw.js`, `manifest.webmanifest`, `icons/` | | The PWA |
 | `tools/build.mjs` | | The single-file build |
 | `dev/` | | The harness, the scripted driver, the dev server (not shipped) |
+| `dev/refs-analysis/` | | Measure reference clips and tracks, and render the game's music and sounds offline to compare (README inside) |
+| `docs/figures/` | | Charts from the analyses (the music and sound comparisons) |
 
 ## 8. The session log (newest first; the CHANGELOG has the detail)
 
+- **2026-09-28 (late night):** merged to main at the user's word ("go ahead and merge the new dragon and scoring system"). The user on the Star: "something about the star's giant beam, lighting and chargeup that I love so much".
+- **2026-09-28 (late night):** Weight comes from the force you parry (CS-114): (damage/12)^1.25 per blow; beams by force; the benchmark still has reading beating every mash.
+- **2026-09-28 (late night):** the user on the new Flame Dance: "10/10 the new dragon is FANTASTIC". CS-113 → DONE.
+- **2026-09-28 (late night):** the Flame Dance's coil rebuilt: the dragon wrapped round the enemies it hit, climbing to the head over the crash (QUESTIONS 77 b).
+- **2026-09-28 (late night):** the user liked the new Flame Dance sound, not the new dragon: the look and the sound have separate settings, N cycles three versions, the coil is shortened to 1.6 s; the shape is QUESTIONS 77.
+- **2026-09-28 (late night):** the Flame Dance's new version gets new sounds (`kaguraSun2`, `flameBed`, `dip`, `dragon2`, `dragonCrash2`); the originals stay with the original; an A/B in the Playground (N, B, and menu buttons).
+- **2026-09-28 (late night):** the Flame Dance after the second look (CS-113): ribbon dragon, wound marks, the black beat, the line of light, the coil that stays, `dragonCoil`; a setting; NET_PROTO 4. RESEARCH: the sound takeaways.
+- **2026-09-28 (late night):** a second look at the user's references (Fate HF II, Excalibur, Hinokami Kagura, "Absolute Rage", Fire Force's sounds), measured from the files without the old notes; our "The End" and 17 sounds rendered and compared. RESEARCH "A second look", `dev/refs-analysis/`, `docs/figures/`; QUESTIONS 73-76; CS-109 to CS-112. Nothing built.
 - **2026-09-28 (late night):** docs/CHARACTERS.md: everything to account for in the character redesign (CS-006), from a conversation about the stickman look; GDD 16 points to it. Nothing built.
 - **2026-09-28 (late night):** the dodge (backstep only, winded), healing (none from parries; Arcade to at least 40%), the guard all round, `dev/bench-defence.js`; room names kept for now (security later).
 - **2026-09-28 (night):** the outside review: privacy fixed (.vercelignore, PROJECT0 trimmed), four bugs fixed, co-op robustness, the GDD reconciled (a truth table), signature held poses; READY cards CS-050 to CS-059; decisions CS-016 to CS-019.

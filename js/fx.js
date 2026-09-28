@@ -78,7 +78,7 @@ const FX = {
   add_: null, norm_: null, shardMesh: null, ghostMesh: null,
   shaftA: 0, shaft: null,
   flash: 0, flashColor: '#ffffff', redFlash: 0, chroma: 0, gForce: 0, flood: 0, floodCol: '#b0101e', whipA: 0, whipDir: [1, 0], impactQ: [], lastColorFrame: -9,
-  impact: null, split: null, shock: null, skyTear: 0,
+  impact: null, split: null, shock: null, skyTear: 0, line: null,
   speedLines: 0, speedCenter: [0, 0, 0], blur: 0, blurCenter: [0, 0, 0],
   // lights out: FX.lit is how much of the world's light is on (1 = all of it)
   lit: 1, dark: 0, darkFloor: 0.035, darkFade: 0.3,
@@ -102,7 +102,7 @@ const FX = {
     this.ghostMesh.count = 0; this.ghostMesh.frustumCulled = false;
     R.fxGroup.add(this.ghostMesh);
   },
-  reset() { this.list.length = 0; this.ghosts.length = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.blur = 0; this.chroma = 0; this.dark = 0; this.lit = 1; this.sparkI = 0; LightRig.flashI = 0; },
+  reset() { this.list.length = 0; this.ghosts.length = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.line = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.blur = 0; this.chroma = 0; this.dark = 0; this.lit = 1; this.sparkI = 0; LightRig.flashI = 0; },
 
   // ── emitters ────────────────────────────────────────────────────────────
   p(o) { this.list.push(o); return o; },
@@ -114,6 +114,40 @@ const FX = {
   beamQuad(x1, y1, z1, x2, y2, z2, width, color, alpha = 1) {
     let dx = x2 - x1, dy = y2 - y1, dz = z2 - z1; const L = Math.hypot(dx, dy, dz) || 1e-4; dx /= L; dy /= L; dz /= L;
     this.now.push({ type: T_STREAK, x: (x1 + x2) / 2, y: (y1 + y2) / 2, z: (z1 + z2) / 2, color, alpha, sx: L, sy: width, dir: [dx, dy, dz], rot: 0, thick: 0, add: true });
+  },
+  // The Flame Dance's dragon the way the clip draws it (the user's Kagura reference, RESEARCH "A second look", 2026-09-28: "I also
+  // have the exact same complaints"): not a creature but a ribbon of flat fire led by a golden head. A dark body (the smoke
+  // inside), a crimson band at each edge, a white-pink core in segments, ragged tongues off the edges. pts run head first;
+  // w is the widest width, t the flicker's clock. One call a frame, so co-op sends a handful of points, not hundreds of quads.
+  flameRibbon(pts, t, a = 1, w = 1.6) {
+    const n = pts.length; if (n < 3 || a <= 0) return;
+    const cam = Cam.pos, nrm = (v) => { const L = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / L, v[1] / L, v[2] / L]; };
+    const S = (p, q, wd, color, al, add = true) => { const dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], L = Math.hypot(dx, dy, dz) || 1e-4; this.now.push({ type: T_STREAK, x: (p[0] + q[0]) / 2, y: (p[1] + q[1]) / 2, z: (p[2] + q[2]) / 2, color, alpha: al, sx: L, sy: wd, dir: [dx / L, dy / L, dz / L], rot: 0, thick: 0, add }); };
+    const W = (u) => w * (u < 0.1 ? 0.55 + 4.5 * u : Math.pow(1 - u, 0.6) * 0.92 + 0.08);
+    const off = (p, N, k) => [p[0] + N[0] * k, p[1] + N[1] * k, p[2] + N[2] * k];
+    let N = [0, 1, 0];
+    for (let i = 0; i < n - 1; i++) {
+      const A = pts[i], B = pts[i + 1], u = i / (n - 1), wa = W(u), wb = W((i + 1) / (n - 1));
+      const T = nrm([A[0] - B[0], A[1] - B[1], A[2] - B[2]]), V = nrm([A[0] - cam.x, A[1] - cam.y, A[2] - cam.z]);
+      const c = [T[1] * V[2] - T[2] * V[1], T[2] * V[0] - T[0] * V[2], T[0] * V[1] - T[1] * V[0]]; if (Math.hypot(c[0], c[1], c[2]) > 1e-3) N = nrm(c);
+      S(A, B, wa * 1.05, '#0b0204', 0.75 * a, false); // the body: dark, the smoke inside (drawn under the fire)
+      S(A, B, wa * 1.7, '#ff1e3c', 0.05 * a); // the heat around it
+      for (const sg of [-1, 1]) {
+        S(off(A, N, sg * 0.4 * wa), off(B, N, sg * 0.4 * wb), wa * 0.2, '#e0102e', 0.75 * a); // the crimson band
+        S(off(A, N, sg * 0.27 * wa), off(B, N, sg * 0.27 * wb), wa * 0.06, '#ff7a2a', 0.5 * a); // orange inside it
+        if (i % 2 === 0) { // ragged tongues licking off the edge, swept back
+          const f = wa * (0.45 + 0.35 * Math.sin(t * 17 + i * 1.9 + sg)), base = off(A, N, sg * 0.45 * wa), tip = [base[0] + N[0] * sg * f * 0.5 - T[0] * f * 0.6, base[1] + N[1] * sg * f * 0.5 - T[1] * f * 0.6, base[2] + N[2] * sg * f * 0.5 - T[2] * f * 0.6];
+          S(base, tip, wa * 0.12, '#e8202a', 0.8 * a); S(off(tip, T, f * 0.15), tip, wa * 0.05, '#ff9050', 0.8 * a);
+        }
+      }
+      if ((i + Math.floor(t * 5)) % 3 !== 0) S(A, B, wa * 0.12, '#ffc8d8', 0.7 * a); // the white-pink core, in segments
+    }
+    // the golden head: a flat flame, its tongues swept back along the body
+    const h = pts[0], T0 = nrm([h[0] - pts[1][0], h[1] - pts[1][1], h[2] - pts[1][2]]), fw = (k) => [h[0] + T0[0] * k, h[1] + T0[1] * k, h[2] + T0[2] * k];
+    this.quad(T_GLOW, h[0], h[1], h[2], '#ffb040', 0.5 * a, 1.6 * w);
+    S(fw(-0.3 * w), fw(1.1 * w), 1.1 * w, '#ffa030', 0.7 * a); S(fw(0), fw(0.8 * w), 0.45 * w, '#fff0b0', 0.8 * a);
+    for (let i = 0; i < 5; i++) { const s = (i / 4 - 0.5) * 2, f = 1 + 0.25 * Math.sin(t * 15 + i * 2.3), b = off(fw(0.2 * w), N, s * 0.3 * w), e = off(fw(-(1.0 + 0.2 * Math.abs(s)) * w * f), N, s * 0.75 * w); S(b, e, 0.14 * w, '#ffc860', 0.9 * a); }
+    if (Math.random() < 0.6 * a) { const q = pts[Math.floor(Math.random() * n)]; this.ember(q[0], q[1], q[2], { vy: rand(1, 3), life: rand(0.5, 1.1), color: pick(['#ff8a2a', '#ffe28a', '#ff2a55']) }); }
   },
   spark(x, y, z, vx, vy, vz, { color = '#fff', life = 0.35, width = 0.03, drag = 3, grav = 12, len = 0.04, add = true } = {}) {
     return this.p({ t: T_STREAK, x, y, z, vx, vy, vz, life, max: life, color, width, drag, grav, len, add, spark: true });
@@ -201,12 +235,15 @@ const FX = {
   screenFlash(a, color = '#ffffff') { a *= Settings.get('flashes'); if (a <= 0) return; this.flash = Math.max(this.flash, a); this.flashColor = color; },
   impactFrame(x, y, z, { dur = 0.06, mode = 'parry', color = COL.cyan, ang = rand(-0.6, 0.6), chain = false } = {}) {
     if (!Settings.get('inkFrames')) return;
+    if (mode === 'black' && (Settings.get('flashes') < 0.5 || this.dark <= 0)) return; // a black card only drops an already dark world to black, so it's never a flash of its own
     if (mode === 'color') { if (Settings.get('flashes') < 0.5 || Time.real - this.lastColorFrame < 0.34) return; this.lastColorFrame = Time.real; } // a solid-colour frame: never more than ~3 a second, and none with flashes turned down
     const f = { x, y, z, t: 0, dur, mode, color, seed: Math.random() * 100, ang };
     if (chain && this.impact) { if (this.impactQ.length < 3) this.impactQ.push(f); return; } // a sequence: colour flash, then ink
     this.impact = f;
   },
   // Light shafts from a point (heavy parries, a Counter's peak): beams through the rain for ~0.7 s. Settings → Light shafts.
+  // a line of light across the whole frame through a world point (the Kagura strike, RESEARCH "A second look"); screen-only, never sent
+  horizon(x, y, z, dur = 0.9) { this.line = { x, y, z, t: 0, dur }; },
   shafts(x, y, z, a = 1, color = '#fff2dc') { a *= Settings.get('shafts'); if (a <= this.shaftA) return; this.shaftA = Math.min(1.4, a); this.shaft = { x, y, z, color }; },
   // A world flood: the whole frame one colour for a beat (hurt, kills, Counters; never a parry, whose signature is the dark)
   floodTo(color, a) { a *= Settings.get('flashes'); if (a <= this.flood) return; this.flood = Math.min(0.85, a); this.floodCol = color; },
@@ -294,6 +331,7 @@ const FX = {
     this.skyTear = Math.max(0, this.skyTear - dtReal * 0.45);
     if (this.impact) { this.impact.t += dtReal; if (this.impact.t >= this.impact.dur) this.impact = this.impactQ.length ? this.impactQ.shift() : null; }
     this.flood = Math.max(0, this.flood - dtReal * 4); this.shaftA = Math.max(0, this.shaftA - dtReal * 1.6); this.whipA = Math.max(0, this.whipA - dtReal * 12);
+    if (this.line) { this.line.t += dtReal; if (this.line.t >= this.line.dur) this.line = null; }
     if (this.split) { this.split.t += dtReal; if (this.split.t >= this.split.dur) this.split = null; }
     if (this.shock) { this.shock.r += dtReal * this.shock.speed; this.shock.a *= Math.exp(-dtReal * 3.5); if (this.shock.r > 1.6 || this.shock.a < 0.02) this.shock = null; }
     // lights out: snap into the dark, ease back out of it

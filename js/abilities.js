@@ -253,7 +253,7 @@ const Abilities = {
   },
   init() {
     // surge: parries are worth double Weight while it lasts
-    const g0 = Combat.gain; Combat.gain = function (n = 1, bonus = 0) { return g0.call(this, n, bonus + (Abilities.surgeT > 0 ? n : 0)); };
+    const g0 = Combat.gain; Combat.gain = function (n = 1, w = n) { return g0.call(this, n, w * (Abilities.surgeT > 0 ? 2 : 1)); };
     window.addEventListener('wheel', (e) => { if (this.open) { this.wheel += e.deltaMode ? Math.sign(e.deltaY) * 100 : e.deltaY; e.preventDefault(); } }, { passive: false });
   },
 };

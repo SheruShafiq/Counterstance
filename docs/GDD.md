@@ -532,6 +532,25 @@ Parrying a hazard counts toward your streak. If you're locked on, the parried th
 
 ### 6.1 The shared resource · SETTLED in principle, LORE for the names
 Parries are the currency. The prototype's words "debt" and "answer" will be replaced once the lore is settled.
+- **Weight is the force you convert (SETTLED 2026-09-28).** The user: "I just parried a beam and got like 20 parries... but then I parry this big fat hits and still get one... whereas the whole logic is converting incoming force into weapon."
+  - A parried blow is worth `(damage / 12) ^ 1.25` Weight (`weightOf`, combat.js). One-Cut blows (999) count as 48 damage. Fractions carry over to the next parry.
+  - What each blow is worth:
+
+    | Blow | Damage | Weight |
+    |---|---|---|
+    | A beam tick | 4 | 0.25 |
+    | A dancer's flurry hit | 5 | 0.33 |
+    | A light slash | 10 | 0.8 |
+    | A swordsman | 14 | 1.2 |
+    | A brute's sweep | 18 | 1.7 |
+    | A heavy | 22 | 2.1 |
+    | A sky bolt | 24 | 2.4 |
+    | A brute's slam | 26 | 2.6 |
+    | One Cut | 999, counted as 48 | 5.7 |
+
+  - The streak still counts parried blows, except a held beam, which counts by its force too (20 ticks: 5, not 20).
+  - Surge doubles the Weight. A partner's blade still pays nothing.
+  - *History:* every parry paid 1 Weight, heavy blows 2.
 - **How to show a count that feels infinite** (PROPOSED, see 20.1). It has to be clear how many you have, and also clear that there's no maximum.
 
 ### 6.1b The deflect: one parry, answered in the right hand · BUILT (2026-09-25)
@@ -607,6 +626,39 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
   - After flying your path, the dragon rears up over the enemies and hangs a breath: silence, the head blazing.
   - Then it dives and crashes into the middle of them: a pillar of fire, a red colour frame, shock rings, cracks, smoke and embers, and a drop-boom with a held sub (`dragonCrash`). Everyone within `7 + 0.25×Weight` m takes the full Counter damage and is launched.
   - Then the sheath click.
+- **The Flame Dance after the second look · SETTLED, approved 2026-09-28** ("10/10 the new dragon is FANTASTIC").
+  - Why: measured against the Kagura clip (RESEARCH.md, "A second look"). The user agreed with the complaints ("I also have the exact same complaints"), then: "the flame dance rework sounds the most interesting for now".
+  - It sits behind Settings → **Flame Dance: ribbon dragon** (on by default; off gives the older dragon).
+  - **The dragon is a ribbon of flat fire led by a golden head** (`FX.flameRibbon`): a dark body (the smoke inside), a crimson band at each edge, a white-pink core in segments, ragged tongues off the edges. No legs, jaws, teeth, horns, whiskers or scales.
+  - **Wound marks:** every cut leaves a glowing red mark on the enemy, pulsing, until the dragon burns through it (a flare, 0.18 s). The fallen keep theirs for 0.9 s.
+  - **The black beat:** as the dragon dives, one black frame (50 ms, 3 frames at 60 fps) with a red line across it.
+    - It only happens in a world that's already dark (the hang's lights-out), and with Flashes at 50% or more.
+    - It never counts as a flash of its own: the colour-frame cap is unchanged (QUESTIONS 74).
+  - **The line of light across the whole screen**, through the crash point:
+    - red on the black beat, then white-gold, 0.95 s in all, fading over its last 40%;
+    - it follows its point as the camera moves;
+    - it's scaled by Flashes (never below 40%);
+    - screen-only: a co-op partner doesn't get it, like the other flashes.
+  - **The coil that stays** (the clip's last shot):
+    - after the crash, the dragon wraps round the ones it hit: its tail a ring on the ground through them (the farthest target +1.2 m, kept to 2.5-6.5 m), the body climbing 1.6 turns, the head rearing 3.2-4 m over the crash and looking down. The head leads the climb. (Was: three loops facing the camera over the fight, which the user called "a big little spiraling red scarf on top of the quick kills".)
+    - it hangs in the world for 0.8 s, then burns out over 0.5 s (1.6 s in all, with the rise; it was 4.35 s until the user: "the dragon lingers a bit too long");
+    - the Counter still ends 0.95 s after the crash, so you play on under it;
+    - it deals no damage.
+  - **Its sound, `dragonCoil` (new):** built on the second look's sound notes. A pitched fire drone on D that sinks, its highs dying first, with overtones a phone can play, a gliding whine and thinning crackle.
+  - **New sounds for the new version** (the user, 2026-09-28: "Yeah sure add the new sound and let me try both versions side by side"). The original version keeps every original sound. The new one uses:
+    - `kaguraSun2`: falling pitched sweeps, the ring, a rising whine;
+    - `flameBed`: a low fire on D under the whole Counter;
+    - `dip` instead of `hush`: the breaths drop the mix about 25 dB instead of cutting it, and only the last 0.1 s before the dive is truly silent;
+    - `dragon2`: a roar and whine that climb as it flies;
+    - `dragonCrash2`: a falling "J" with overtones, then a 60-300 Hz boom that sinks and darkens for 5 s.
+  - **Look and sound are separate settings** ("Flame Dance: ribbon dragon" and "Flame Dance: new sounds"), because the user liked the new sound but not the new dragon (QUESTIONS 77).
+  - **The A/B in the Playground** (N now cycles ORIGINAL, NEW, ORIGINAL DRAGON with NEW SOUND):
+    - N switches between the original (the creature dragon and its sounds) and the new version (ribbon, new sounds);
+    - B sets 14 Weight and brings three swordsmen;
+    - both are buttons in the Playground menu too (Tab);
+    - a note at the Counter's start says which version is playing.
+  - **Co-op:** the ribbon and coil travel as one small call a frame (a handful of points); the partner draws them locally. NET_PROTO 4.
+  - *History:* the creature dragon (clawed legs, jaws, horns, whiskers, mane; redrawn 2026-09-25) stays behind the setting.
 - **Returned shots do damage; blades don't** (the user, 2026-09-25). Bullets and fireballs knocked back by a parry are the enemy's own attack coming back, and they hurt whoever they reach. A parried blade never costs the attacker health.
   - **The Star, played, not watched** (rebuilt 2026-09-25 after the user's test: "all actions are player driven"):
     - **Hold:** a red command frame, the hero faces where the camera looks and raises the blade overhead in both hands, feet planted wide (Saber's stance). At 0.35 s the light catches and shoots out of the steel; from then on it grows, widens and brightens for as long as you hold. Motes rise off the ground and stream into it, light races up it, every level cracks the ground under the hero. **You steer it while it charges:** the mouse turns the aim (the side shot swings round with it) and so do A/D, at about 100° a second. The camera comes home behind wherever you aimed.
@@ -625,6 +677,12 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
   8. silence.
 
   The power comes from duration and scale, not one peak.
+- **Approved, 2026-09-28:** "There's something about the star's giant beam, lighting and chargeup that I love so much." Any rework keeps all three as they are.
+- **The second look at the Excalibur clip (2026-09-28) · PROPOSED.**
+  - The longest, calmest shot is the aftermath: the star on the horizon for about 5.5 s, its flare a line across the whole frame, turning into gun-sight rings.
+  - The release runs through colour inversions (pink-magenta, then a deep blue night with red spirals), not white alone.
+  - The clip's sound fades over 3 s rather than cutting to silence.
+  - The Star as built ends about 1 s after the release. Options: QUESTIONS 73 (f, g).
 
 ### 6.3 Abilities · SETTLED in shape, list OPEN
 - **As built** (2026-09-26, `js/abilities.js`):

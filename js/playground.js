@@ -172,14 +172,34 @@ const PG = {
     document.getElementById('pg-clear').addEventListener('click', () => { Dojo.clear(); this.sync(); });
     document.getElementById('pg-weight').addEventListener('click', () => { Combat.debt += 10; HUD.notes.push({ text: '+10 WEIGHT', t: 0, color: COL.gold }); });
     document.getElementById('pg-back').addEventListener('click', () => Game.resume());
+    document.getElementById('pg-kab').addEventListener('click', () => this.kaguraAB());
+    document.getElementById('pg-kready').addEventListener('click', () => this.kaguraReady());
   },
   sync() {
+    this.syncAB();
     document.querySelectorAll('#pg-n button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.n === this.n));
     const el = document.getElementById('pg-elite'); if (el) el.checked = this.elite;
     const al = document.getElementById('pg-alien'); if (al) al.checked = this.alien;
     const alive = Enemies.list.filter((q) => q.alive).length, st = document.getElementById('pg-state');
     if (st) st.textContent = `${alive} up · ${Dojo.MAX} at most · T summons again`;
   },
+  // The Flame Dance A/B: the original dragon and sounds, or the ribbon with the new sounds (the setting), and a quick setup
+  // to try each: 14 Weight (the Flame Dance's range is 12-15) and three swordsmen to cut.
+  // Three versions (2026-09-28, the user liked the new sound but not the new dragon): N cycles through them.
+  KAGURA_AB: [[false, false, 'ORIGINAL'], [true, true, 'NEW'], [false, true, 'ORIGINAL DRAGON, NEW SOUND']],
+  kaguraName() { const L = Settings.get('kaguraRibbon'), S = Settings.get('kaguraSound'), v = this.KAGURA_AB.find(([a, b]) => a === L && b === S); return v ? v[2] : 'NEW DRAGON, ORIGINAL SOUND'; },
+  kaguraAB() {
+    const L = Settings.get('kaguraRibbon'), S = Settings.get('kaguraSound'), i = this.KAGURA_AB.findIndex(([a, b]) => a === L && b === S), [a, b] = this.KAGURA_AB[(i + 1) % this.KAGURA_AB.length];
+    Settings.set('kaguraRibbon', a); Settings.set('kaguraSound', b);
+    HUD.notes.push({ text: `FLAME DANCE · ${this.kaguraName()}`, t: 0, color: '#ff8a2a' }); this.syncAB();
+  },
+  kaguraReady() {
+    if (Game.state === 'paused') Game.resume();
+    Combat.debt = 14; const up = Enemies.list.filter((q) => q.alive).length;
+    for (let i = up; i < 3; i++) setTimeout(() => Dojo.call('ronin'), i * 120);
+    HUD.notes.push({ text: `14 WEIGHT · FLAME DANCE ${this.kaguraName()} · HOLD ${Input.label('release')}`, t: 0, color: '#ff8a2a' });
+  },
+  syncAB() { const b = document.getElementById('pg-kab'); if (b) b.querySelector('.mi-k').textContent = `Flame Dance: ${this.kaguraName().toLowerCase()} (N)`; },
   fire(what) { this.last = what; if (Game.state === 'paused') Game.resume(); setTimeout(() => this.again(), 60); }, // back in the game first, so you see them arrive
   again() {
     const w = this.last;
@@ -208,6 +228,8 @@ window.addEventListener('keydown', (e) => {
     if (nx) Music.play(nx); else Music.stop(1);
     HUD.notes.push({ text: nx ? `MUSIC · ${nx === 'vow' ? 'VOW' : 'THE END'}` : 'MUSIC OFF', t: 0, color: COL.gold });
   }
+  if (e.code === 'KeyN') PG.kaguraAB(); // the Flame Dance, original or new (2026-09-28: "let me try both versions side by side")
+  if (e.code === 'KeyB') PG.kaguraReady();
   if (e.code === 'KeyG') { Combat.debt += 10; HUD.notes.push({ text: '+10 WEIGHT', t: 0, color: COL.gold }); }
   if (e.code === 'F3') { Game.moveDebug = !Game.moveDebug; e.preventDefault(); }
 });

@@ -2,6 +2,324 @@
 
 Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
 
+## A second look at the user's references, measured from the files (2026-09-28)
+
+**Asked (the user, 2026-09-28):**
+- "I'll provide you first with all the material I already fed you in another session, maybe you can understand it better this time. The true MP3s are inspirations I want for the finale, and I requested Claude to create soundtracks similar to them... but the generated tracks sounded nothing like it. The video clips are moments from Fate and inspiration for one of the counters. To learn the look, feel, timing, animation, camera, sfx and lighting of what I like."
+- Then: "the whole point is that you do a whole new analysis of your own and not look at the existing interpretation." This section was written without reading the earlier notes on these references. Where the two disagree, this one is measured from the files.
+- After the first findings on the Flame Dance: "I agree with all the inconsistencies you described in the counter, I also have the exact same complaints."
+
+**The material** (the user's uploads; not stored in the repo, no rights):
+
+| File | Length | What it is |
+|---|---|---|
+| Fate.mp4 | 2:34, 30 fps | Heaven's Feel II: Saber Alter against Rider in the cave, up to Excalibur Morgan against Bellerophon |
+| Saber - Excalibur Total Sound Re-DESIGN.mp4 | 0:52, 60 fps | Saber's Excalibur. The sound is a fan's redesign, not the original track. |
+| Hinokami Kagura - SFX Only (Demon Slayer S3).mp4 | 0:28, 24 fps | Tanjiro's Hinokami Kagura, with sound effects only (no music) |
+| Absolute Rage.mp3 | 2:58 | The model for the finale song "The End". Its source isn't identified: two web searches found nothing, and the file carries no tags. |
+| Best Fire Force Sound Effects Compilation Part 1.mp3 | 2:56 | Fire Force's sound effects, back to back |
+
+**How it was measured.** The tools are in `dev/refs-analysis/` (with a README), and the charts in `docs/figures/`.
+- **Pictures:** every frame, measured for:
+  - brightness;
+  - the near-black and near-white shares;
+  - the share of the frame that is one saturated colour, and its hue;
+  - the change from the previous frame (for cuts and flashes).
+
+  Contact sheets at 1 frame a second, and 6 a second around the peaks.
+- **Sound:**
+  - loudness (ITU BS.1770, EBU loudness range);
+  - the long-term spectrum in third-octave bands;
+  - stereo width per band;
+  - the harmonic/percussive split and beat tracking;
+  - which notes are used, and the chords per bar;
+  - rhythm maps (every bar by 16th step, per band);
+  - spectrograms at several zooms.
+- **The game's own audio:**
+  - "The End" was rendered offline exactly as `Music.render` plays it: 12 s chunks, each with a 5 s pre-roll.
+  - 17 of the game's sounds were rendered through a test hook on a copy of `audio.js`; the repo's code wasn't changed.
+- **Nothing was listened to.** Audio is measured, never heard.
+
+### Hinokami Kagura (Demon Slayer): what the clip does
+- **The structure** (times in the clip):
+
+  | Time | What happens |
+  |---|---|
+  | 0-0.5 s | A grey fog world; only the blade has colour. |
+  | 1-3 s | The blade ignites in close-up. The flame is flat graphic shapes: magenta-pink with a white core and a dark outline, not particles. |
+  | 4-6 s | The blade raised against a wall of yellow-orange flame pillars, held about 2 s. |
+  | 6.5-7.7 s | **"The breath":** an extreme wide, near-black shot, a tiny figure with a glowing blade, held 1.2 s. |
+  | 8-24 s | The dance. |
+  | 24.5-28 s | **The final tableau,** held 3.5 s. |
+
+  About 9 of the 28 s are held shots.
+- **The strike is a string of 1-2 frame cards:**
+  - 7.57 s: black
+  - 7.65 s: flat crimson with the hero's silhouette
+  - 7.73 s: a huge sun-disc flash
+  - 7.82-8.32 s: the flame comet
+  - 8.40 s: a white flare
+  - 8.65-8.82 s: the demon, then the whole frame flooded red
+  - 8.9 s: slashes
+  - 9.07 s: an ink frame (white, the demon in black, one magenta line)
+  - 9.15-9.99 s: **glowing red wound marks held 0.9 s**
+  - 10.07 s: black with one red horizontal line
+  - 10.15-10.9 s: **a wide shot with a line of light across the whole frame**
+  - 10.99 s: black
+  - 11.07 s on: the debris explodes
+- **Reaction inserts:** extreme close-ups of the demon's eye at 15.0 s and 20.5 s.
+- **The dragon is not a creature.** A golden flame head (18.8-19.3 s) leads a thick ribbon. The last shot is the head at the left and the ribbon coiled into three loops:
+  - a crimson outer band;
+  - a white-pink core in segments;
+  - ragged flame edges;
+  - black smoke inside;
+  - held completely still.
+
+  There are no legs, teeth, horns, whiskers or scales.
+- **Numbers:**
+  - The frame is one saturated colour 47% of the time: orange-gold 9.2 s, crimson 3.9 s. The median run is 125 ms, the longest 4.1 s.
+  - Median brightness is 0.32: it's bright, not dark.
+  - 18 cuts, median shot 1.46 s.
+  - 16 flashes, at most 4 in any one second.
+  - 4 pure-black frames (84, 42, 42, 42 ms).
+- **Sound (effects only):**
+  - A sub-bass bed (30-100 Hz) runs under everything.
+  - The ignition is falling pitched sweeps (about 4 kHz down to 200 Hz).
+  - A full-spectrum hit lands on the 7.7 s cut, and the pitch dives at 15.6-16 s.
+  - **There is one true silence, 0.1-0.15 s at 19.4 s** (−70 dB), just after the golden head. Every other "silence" is a dip of about 25 dB.
+
+### Excalibur: what the clip does
+- **A 25 s calm build of slow shots** (1.5-5 s each):
+  - the command;
+  - a tiny figure in a wide night;
+  - Saber on a hill against a pink-purple sky;
+  - the grip bursting gold;
+  - a face lit gold from below;
+  - a gold pillar, held 2.3 s;
+  - the colossal blade of light with gold specks rising, calm, about 5 s;
+  - the target, a dark giant with red points on hot magenta;
+  - the name shouted.
+- **The release** (25.2-31 s):
+  - a push into the eye;
+  - a whiteout (25.8-26.2 s);
+  - the tiny silhouette inside the light, with a ring (26.3-26.5 s);
+  - the landscape lit gold (26.7 s);
+  - white-gold with black debris and orange fire (26.8-28.0 s);
+  - **an inverted, overexposed pink-magenta picture of the target breaking apart** (28.2-30.2 s);
+  - white again (30.3-31 s).
+- **The aftermath** (31-51 s):
+  - pink-red dust;
+  - flat magenta with a gold dot that becomes a gold orb in a pink ring (34-34.5 s);
+  - **a deep blue night with red ribbons spiralling** (36-37.5 s);
+  - an explosion (38-39 s);
+  - red streaks and a red gun-sight circle in a dark sky (39.5-41 s);
+  - a gold column spreading sideways (42-42.5 s);
+  - **one pure-black frame** (43.0 s);
+  - **a four-pointed gold star on the horizon over the dark city, its flare a line across the whole frame** (43.5-46 s);
+  - the star becomes gun-sight rings (46.5-48.5 s) and fades to a dark landscape (49-51 s).
+
+  The calmest, longest shot is the aftermath: about 5.5 s.
+- **Numbers:**
+  - The frame is one saturated colour 33% of the time: crimson-magenta 10.8 s (the longest run 4.7 s), gold 5.2 s.
+  - White frames last longer than in the other clips: median 325 ms, the longest 2.55 s. The sword's light is held, not flashed.
+  - Median brightness 0.33; 55 cuts.
+- **Sound (the fan's redesign):**
+  - a sustained chord over a continuous sub;
+  - a rising sweep into the name;
+  - a flanged, comb-like texture at 33-40 s;
+  - almost constant loudness;
+  - a 3 s fade.
+
+### Fate HF II (Saber Alter against Rider): what the clip does
+- **The world is dark teal, not black.**
+  - Median brightness is 0.17 and 59% of frames sit under 0.2, but only 5% are mostly black.
+  - The figures read as darker shapes against the lighter teal fog, with rim light and a few small bright accents: pale hair, red lines, violet eyes.
+- **Colour comes as full-frame washes, 36% of the clip:**
+
+  | Colour | Time on screen | Whose colour |
+  |---|---|---|
+  | Teal | 18.4 s | the world |
+  | Red | 14.7 s, in 57 runs | Saber Alter's power |
+  | Blue | 8.2 s | Rider |
+  | Violet | 8.1 s | Rider |
+  | Orange | 5.3 s | steel and fire |
+
+  The median run is 133 ms (4 frames); the longest are 2-3 s.
+- **Black frames as punctuation:** 22 pure-black frames of 1-2 frames each in 154 s, one every 7 s or so. In 13 of them, a much brighter frame (brightness 0.55-0.99) follows within 0.2 s.
+- **White frames:** 73 runs, median 67 ms (2 frames), the longest 1.6 s.
+- **Eye close-ups** at 6, 8, 36, 37, 50, 116 and 117 s, like Kagura's eye inserts.
+- **About 1-2 cuts a second:** 185 by the detector, median shot 0.53 s. The count depends on the threshold.
+- **The clash (124-151 s):**
+  - red eyes, red and blue lightning, fire;
+  - near-white frames;
+  - a white-green Pegasus in yellow rings;
+  - then the dark cave again with one silhouette, and black.
+- **Sound:**
+  - loudness almost constant around −15 dB, with a few deep dips (−40 to −45 dB at about 24 s and 29-34 s);
+  - a heavy sub with falling "J" sweeps on the big hits.
+
+### What the three clips share (analysis)
+1. **A calm, held build before the strike:** Excalibur's 25 s, Kagura's 1.2 s breath, Fate's shouting close-ups.
+2. **The release is a sequence of cards of 1-4 frames, not one flash:**
+   - black;
+   - a flat colour with a silhouette;
+   - a sun or a whiteout;
+   - an inverted or overexposed picture;
+   - a flooded colour.
+
+   The median card is 109-133 ms in all three clips.
+3. **Black frames are punctuation:** 1-2 frames, often right before the brightest moment (13 of Fate's 22, 2 of Kagura's 4).
+4. **The aftermath is the longest, calmest shot:**
+   - Kagura's coiled dragon, 3.5 s;
+   - Excalibur's star on the horizon, 5.5 s;
+   - wound marks glowing 0.9 s;
+   - **a line of light across the whole frame** in both Kagura (10.2-10.9 s) and Excalibur (43.5-48 s).
+5. **Colour says who is acting:** crimson and orange for fire and Saber Alter, violet and blue for Rider, gold for Excalibur. Fire is flat graphic shapes (a white core, a coloured band, a dark outline).
+6. **The sound never stops:**
+   - a sub bed runs under everything;
+   - the "silences" are dips of about 25 dB;
+   - the one true silence is about 0.1 s, at the most important moment;
+   - big moments open with a pitched sweep.
+
+### What the game does differently (read from the code, 2026-09-28)
+- **The Flame Dance (counters.js), after the dance:**
+  1. The ribbon kindles (0.22 s).
+  2. The dragon flies the path (0.7-1.6 s).
+  3. It rears (0.4 s) and hangs (0.26 s).
+  4. It dives (0.14 s) and crashes.
+  5. The Counter ends 0.95 s later.
+  - The dragon is drawn as a creature: clawed legs, jaws with teeth, horns, whiskers, a mane, scales. It's gone when the Counter ends.
+  - Two hushes (0.2 s and 0.26 s) cut every sound.
+- **The Star, "about a second, start to finish":**
+  - apex 0.14 s, swing 0.16 s, strike 0.75 s;
+  - the far-end star lives 1.5 s, the scar line 2 s;
+  - the release is white and gold only.
+- **Colour frames are capped at one per 0.34 s** (`FX.impactFrame`, fx.js), for players sensitive to flashing light (the three-flashes rule). Kagura's card sequence (three cards in 160 ms at 7.57-7.73 s) can't happen under that cap. The cap is deliberate, so this is a real tension (QUESTIONS 74).
+- **No pure-black frame is used as punctuation.** `FX.blackout` darkens the world, but not the whole frame.
+
+### The finale song: "Absolute Rage" against the game's "The End" (measured)
+Chart: `docs/figures/music-rage-vs-the-end.png`. Overviews, the build and the big moment, and close-ups of sustained notes are beside it.
+
+| | Absolute Rage | The End (game) |
+|---|---|---|
+| Key | D minor, coloured with E-flat and C-sharp (chroma, D = 1: E-flat 0.66, C-sharp 0.58), a darker, more exotic minor | D minor, plain (E-flat 0.38, C-sharp 0.44) |
+| Tempo | about 139 BPM for two minutes, **then about 152 after the drop** (beat tracker; confirm by ear) | 136 throughout |
+| Harmony | long stretches on D (7 bars at the start; the last 10 bars all on D), with E-flat chords and a turn through E-flat minor after the drop | a new chord nearly every bar (D minor, B-flat, C, G minor, A) |
+| Drums | accents on the first beat and moving syncopation; no steady backbeat; big drum hits whose pitch falls | the same rock beat in every bar for three minutes (snare on 2 and 4, kicks in the same places) |
+| Stereo | wide in every band: the side signal 2-7 dB under the middle; left/right correlation 0.61 | **nearly mono:** side 22-33 dB under the middle; correlation 0.99 |
+| Where the energy sits | smooth from 60 Hz to 4 kHz: bass 39%, low mids 18%, mids 29%, upper mids 6.9% | peaky: mids 55%, with humps near 630 Hz and 1.25 kHz (nasal); low mids 9% (hollow); upper mids 2.4% (no bite); a flat white-noise shelf above 4 kHz (fizz) |
+| Sustained notes | thick, wavering, noisy (many players in a room, real or sampled) | razor-thin, perfectly steady lines; every repeat identical |
+| Loudness shape | −12.5 LUFS. It holds back for two minutes, moves ±3 LU bar to bar, then steps up (+1 at about 1:55, +3.5 at 2:01) to −5 at the peak. Loudness range 7.3 LU. | −11.2 LUFS. Flat at −8.5 from the first second (4 LU louder than the reference's opening). Range 4.4 LU. |
+| 1:26 | a dip of about 1 LU | a dip of about 4 LU, with the brightness halved |
+| The build (1:55-2:00) | stuttering full-band bursts; the percussion doubles | a white-noise riser and a regular snare roll |
+| The big moment | **2:00.6: a 0.6 s dip of about 15 dB, with a sub dive and a noise sweep back up. No silence.** | 1:59.2: 0.79 s of digital silence |
+| The last 50 s | +3.5 LU, wider, brighter, faster; long chords, settling on D | +2.5 LU; the same width, the same beat |
+
+**What it means:**
+- **Some of the gap is writing and mixing, fixable in code:**
+  - the stereo image;
+  - the balance across the spectrum;
+  - the shape of the loudness;
+  - drums without a rock backbeat;
+  - harmony on a held D with E-flat colour;
+  - the jump in tempo at the drop;
+  - a sweep instead of silence.
+- **Some of it is timbre, which raw oscillators can't reach.** The reference's sustained sound is sections of real (or sampled) instruments in a room.
+- The earlier diagnosis (QUESTIONS 72: "the synth can copy structure (key, tempo, sections) but not the sound") was half right. The structure wasn't copied faithfully either: the tempo, the drums, the harmony, the silence and the 1:26 dip all differ.
+- The routes are in QUESTIONS 75.
+
+### Fire Force's sound effects against the game's (measured)
+Chart: `docs/figures/sfx-fire-force-vs-game.jpg`.
+- **The compilation is a continuous wall:** −6.4 LUFS (very loud), clipped (peaks of +3.2 dBFS in the MP3), and almost no silence (one 3.5 s gap at 2:28).
+- **Its fire is pitched and moving:**
+  - harmonic stacks, like engine whines (100 Hz-2 kHz), that glide: charge-ups rise over 1-4 s (for example 780 up to 1050 Hz), dives fall;
+  - crackle on top, and a strong 30-120 Hz roar under everything;
+  - long tails in which the highs die first. The big hit at 0:11 is a falling "J" boom, then a 7 s rumble in 60-500 Hz whose top edge sinks.
+- **The game's fire is noise and sine waves:**
+  - a noise burst, a pure sine sub, static sine partials (`kaguraSun`, `parryHeavy`) and crackle ticks;
+  - the tails either stop dead (the sub in `dragonCrash` stops at 2 s) or end brighter than they began (`dragon`, `dragonCrash`, `starPillar`: the noise reverb).
+- **Small speakers.**
+  - Our six biggest sounds keep 83-85% of their energy under 60 Hz: `dragon`, `dragonCrash`, `starPillar`, `starBeam`, `starBlast`, `groundSlam`.
+  - Through a crude speaker model (a steep high-pass at 90 Hz for a laptop, 200 Hz for a phone), they lose:
+
+    | | Laptop | Phone |
+    |---|---|---|
+    | The game's six biggest sounds | 7-10 dB | 9-14 dB |
+    | Fire Force's excerpts | 0.3-2.5 dB | 0.6-8.7 dB |
+
+  - The user plays on an iPhone and on MacBooks. On those speakers our biggest moments play at roughly a third to a half of their loudness.
+  - This is a model, not a measurement of the user's devices.
+- Existing sounds stay as they are (QUESTIONS 44) until the sound pass (CS-050); these are notes for it.
+
+### The sound takeaways (for the sound pass, CS-050)
+The user asked, 2026-09-28: "Also no takeaway on sfx?" Here they are, from the Fire Force measurements above:
+1. **Give fire a pitch that moves.**
+   - Their fire is engines and voices: harmonic whines that rise while something charges and dive when it's released.
+   - Ours is mostly hiss and a pure low tone.
+   - Build fire from pitched, gliding layers, with the hiss on top.
+2. **Put the weight where speakers can play it.**
+   - Our six biggest sounds are 83-85% below 60 Hz. A phone plays almost none of that.
+   - Fire Force's weight sits in 60-500 Hz.
+   - Move the body up to 80-500 Hz, and drive the deep tones into overtones (soft distortion) so the ear still hears the bass on small speakers (the "missing fundamental").
+3. **Let tails rumble and darken.**
+   - Their big hits ring for 5-7 s, with the highs dying first.
+   - Ours stop dead (the sub in `dragonCrash` at 2 s) or end in brighter hiss (the noise reverb).
+   - Use a long low-mid rumble under a closing filter.
+4. **Dip, don't go silent.** Keep a bed under big moments; at most one true silence of about 0.1 s.
+5. **Layer continuously.** Their big moments are several overlapping events; ours are mostly one event each.
+- **The first sound built this way:** `dragonCoil` (the Flame Dance's coil, 2026-09-28), measured against `dragonCrash`:
+
+  | | Level | Energy under 60 Hz | Energy at 80-500 Hz | Loss on the phone-speaker model |
+  |---|---|---|---|---|
+  | `dragonCoil` (new) | −18.1 LUFS | 1% | 66% | 3.3 dB |
+  | `dragonCrash` (existing) | −9.5 LUFS | 84% | 8% | 11.4 dB |
+
+- **The Flame Dance's new sounds, built this way (2026-09-28)**, against the originals. Measured offline; "laptop" and "phone" are the speaker models, and every figure is loudness in LUFS:
+
+  | | Full range | Laptop | Phone |
+  |---|---|---|---|
+  | `kaguraSun` (original) | −23.7 | −23.7 | −23.7 |
+  | `kaguraSun2` (new) | −19.1 | −19.1 | −19.2 |
+  | `dragon` (original) | −9.7 | −17.2 | −20.4 |
+  | `dragon2` (new) | −8.6 | −8.7 | −11.2 |
+  | `dragonCrash` (original) | −9.4 | −18.2 | −20.9 |
+  | `dragonCrash2` (new) | −10.5 | −11.2 | −13.4 |
+
+  On full-range speakers the flight and crash are within about 1 LU of the originals; on a phone the new ones are 7-9 LU louder. The trade: the originals have more of the deepest sub on headphones.
+- **What the pass would touch** (only with the user's OK, QUESTIONS 44 and 76): `dragon`, `dragonCrash`, `starPillar`, `starBeam`, `starBlast`, `groundSlam` and `waveBoom` for points 2-3; `kaguraSun` and `starIgnite` for point 1.
+
+### What it means for Counterstance (proposals; nothing built)
+- **The Flame Dance and the Star:** a menu, in QUESTIONS 73 (BOARD CS-109):
+  - a ribbon dragon that ends coiled and held in the world;
+  - wound marks;
+  - the line of light;
+  - black and colour cards;
+  - the Star's aftermath held on the horizon;
+  - colour inversions in the release.
+
+  Everything stays player driven: the holds are the world's aftermath while you keep control, never a cutscene.
+- **Flashes:** QUESTIONS 74 (CS-110).
+- **The finale music:** QUESTIONS 75 (CS-111).
+- **Small speakers:** QUESTIONS 76 (CS-112).
+- **The OLED direction (QUESTIONS 59, CS-029):** Fate isn't black, and a black figure on a black world disappears unless its rim carries it. If the grade goes pitch black, keep something lighter behind the figures: a faint fog, lit ground near them, a backlight (CHARACTERS 7).
+
+### Not verified
+- "Absolute Rage": the source wasn't identified.
+  - The instruments are guessed from spectrograms.
+  - The tempo comes from a beat tracker; the jump to about 152 should be confirmed by ear (TO_TEST).
+  - The chords per bar come from template matching and are approximate.
+- The cut counts depend on the detector's threshold.
+- The speaker figures come from a filter, not the user's devices.
+- The WCAG page couldn't be fetched (the network blocked it). The three-flashes rule is stated from knowledge.
+- Nothing was heard.
+
+### Sources
+- The user's five files (uploaded 2026-09-28; not stored).
+- The game's code at `e44ce47`: `js/music.js`, `js/audio.js`, `js/counters.js`, `js/fx.js`.
+- [ITU-R BS.1770, loudness measurement](https://www.itu.int/rec/R-REC-BS.1770); [EBU Tech 3342, loudness range](https://tech.ebu.ch/publications/tech3342).
+- [WCAG 2.1, 2.3.1 Three Flashes or Below Threshold](https://www.w3.org/WAI/WCAG21/Understanding/three-flashes-or-below-threshold.html) (not fetched this session).
+- Tools: [librosa](https://librosa.org/doc/latest/index.html), [pyloudnorm](https://github.com/csteinmetz1/pyloudnorm), ffmpeg 7.0.2.
+
 ## The GPT "Action Direction" bible (the user's, 2026-09-28)
 
 A second ChatGPT study the user shared: "Counterstance — Action Direction, Animation, VFX, Sound and Combat-Feel Research Bible". It was written against commit 4224fcb. Kept in full at `docs/refs/GPT_ACTION_DIRECTION_RESEARCH.md`; the first paper is at `docs/refs/GPT_RESEARCH_ANIMATION_SFX.md`.

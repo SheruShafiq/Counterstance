@@ -2,7 +2,55 @@
 
 Play at **https://counterstance.vercel.app**. Every push to `main` redeploys it. This covers everything from co-op pass 3 onward (CHANGELOG.md has the details). It was checked with scripts, and with two linked tabs for co-op; none of it has been played by hand. The co-op-only items are at the end.
 
-## Newest: the dodge, healing (2026-09-28, night)
+## Newest: Weight from force (2026-09-28)
+- [ ] **A caster's beam:** hold the parry through it. It should pay about 5 Weight, not 20.
+- [ ] **A brute's slam** (Tab → Brute): each one read should pay 2-3 marks at once.
+- [ ] **Swordsmen:** a little over 1 each.
+- [ ] Does the Weight you build now match how hard the fight felt?
+
+## The Flame Dance in three versions (2026-09-28): approved ("10/10")
+- [ ] Playground: **N** cycles ORIGINAL → NEW → ORIGINAL DRAGON, NEW SOUND (the note says which). **B** sets you up. Is "original dragon, new sound" the best of both?
+- [ ] NEW: the coil now hangs 1.6 s (it was 4.35 s). Better?
+
+## The Flame Dance, original against new, side by side (2026-09-28)
+- [ ] **Set up:** Playground. Press **B**, or Tab → "Flame Dance ready": 14 Weight and three swordsmen. Hold E, let go, attack for each cut.
+- [ ] **Switch:** press **N** (or Tab → "Flame Dance: new/original"), then B again, and do it again. A note at the start says NEW or ORIGINAL.
+- [ ] **The new version's sounds:**
+  - a sweeping ignition;
+  - a low fire under the whole Counter;
+  - the breaths dip instead of going dead silent, with a tenth of a second of real silence just before the dive;
+  - a roar that climbs as the dragon flies;
+  - a crash that rumbles and darkens for seconds;
+  - the coil's hum.
+- [ ] **Try both on the iPhone speaker and on headphones.** The new one should keep its weight on the speaker; on headphones the original has more of the deepest sub.
+- [ ] **Which do you prefer:** the look, the sound, or a mix?
+
+## The Flame Dance after the second look (2026-09-28)
+- [ ] **Get there:** Playground. Reach **12-15 Weight**: +10 WEIGHT (G, or the button in the Playground menu), then parry a blow or two. At 16 or more you get the Thunderclap instead. Hold E, let go, then attack for each cut.
+- [ ] **Wound marks:** each cut leaves a glowing red mark on them. It should stay lit until the dragon burns through it.
+- [ ] **The dragon:** a ribbon of flat fire (crimson edges, a white-pink core in pieces, ragged tongues) led by a golden head. No legs, jaws or whiskers. Does it read like the clip?
+- [ ] **The dive:** one black beat with a red line across it, then a line of light across the whole screen through the crash, for about a second.
+- [ ] **The coil:** after the crash, three loops hang over the fight for about 4 s while you're already playing again.
+  - Too big, too long, or in the way?
+  - Is its low rumble audible on the iPhone speaker?
+- [ ] **Compare:** Settings → Flame Dance: ribbon dragon. Off gives the old dragon.
+- [ ] **Co-op:** your partner should see the ribbon and the coil, but not the black beat or the line; those are yours alone, like the other flashes.
+
+## Listening checks from the second look at your references (2026-09-28)
+Nothing new to play. These confirm by ear what was only measured (RESEARCH.md, "A second look").
+- [ ] **"Absolute Rage", 1:55 to 2:05:**
+  - Does it get faster after the big moment at about 2:01? The measurement says about 139 BPM before, 152 after.
+  - At about 2:00.6, is it a quick sweep (a "suck-back") rather than silence?
+- [ ] **Our "The End" against it** (Playground, press J twice for "The End"):
+  - Does ours sound narrow, like it comes from one point in the middle, next to the reference's width? Headphones make this obvious.
+  - At about 1:59, ours goes fully silent. Which do you prefer?
+- [ ] **Phone speaker against headphones:**
+  - In the Playground, get to **12-15 Weight**: the +10 WEIGHT button in the Playground menu (G on a keyboard), then parry a blow or two. At 16 or more you get the Thunderclap instead.
+  - Use the Counter and cut until the dragon crashes.
+  - Do it on the iPhone's speaker, then with headphones. Does the crash lose most of its weight on the speaker?
+  - Then the Star (+10 Weight three times, then the Counter).
+
+## The dodge, healing (2026-09-28, night)
 - [ ] **The backstep:** standing still, Shift on a blow: it still dodges, with the slow beat and the riposte.
 - [ ] **Spam it:** backstep at nothing and you're winded (the rust flash); backsteps for the next 1.2 s are a stumble with no dodge. Does it feel fair, or too harsh?
 - [ ] **Dashing into a blow** now takes it.

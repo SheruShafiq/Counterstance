@@ -68,7 +68,7 @@ const Game = {
     Combat.reset(fullReset);
     Enemies.reset(); Threats.reset(); FX.reset(); Time.reset(); Input.clear();
     HUD.texts.length = 0; HUD.kanjis.length = 0;
-    this.release = null; this.interT = 0; this.queue = []; this.hz = {}; World.moonCut = 0;
+    this.release = null; this.coil = null; this.interT = 0; this.queue = []; this.hz = {}; World.moonCut = 0;
     Cam.cine = null; Cam.pitch = 0.2; Cam.distTarget = 4.2; Cam.dist = 4.2; this.moveDebug = false;
     Menu.close();
     Input.lock(document.getElementById('gl'));
@@ -390,6 +390,7 @@ const Game = {
     Player.realUpdate(dtReal);
     Combat.update(dtReal);
     if (this.release) this.updateRelease(dtReal);
+    if (this.coil) this.tickCoil(dtReal); // the Flame Dance's coil hangs on after the Counter (counters.js)
     const frozen = !!this.release && !Time.coop; // solo: a Counter holds the world. Co-op: never (the partner's world is the same world); the caster is armoured, not frozen in time
     this.acc = (this.acc || 0) + (frozen ? 0 : dtReal * Time.scale);
     let steps = 0;

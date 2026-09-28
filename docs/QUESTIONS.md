@@ -6,6 +6,73 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 1. **Split screen:** parked. Co-op is online only for now.
 2. **The Counter list:** how several chargeable Counters relate to the tiers and to stored parries (its own session, after lore).
 
+## Open (2026-09-28, the second look at your references)
+
+77. **Answered (b), 2026-09-28:** "The three rings are drawn in a shape and position that has nothing to do with the strike or the enemies." The coil is now the dragon wrapped round the ones it hit, climbing to the head over the crash. (a) closed too: after playing it, "10/10 the new dragon is FANTASTIC. Love it, love it, love it." **The Flame Dance's dragon: "the wrong shape".** You liked the new sound, but not the new dragon ("lingers a bit too long ... also in the wrong shape"). The coil now lasts 1.6 s. What's wrong with the shape?
+    - (a) **The flying ribbon:** it reads as a flat band, not a dragon. Give it more of a body (a thicker head, a spine, a tail that thins)?
+    - (b) **The coil at the end:** three rings in a row over the fight don't read as a dragon. Instead:
+      - the dragon rearing out of the crash, head high, one S-curve, fading fast;
+      - or no coil at all (the original's ending, with the new sound).
+    - (c) **Both.**
+    - Meanwhile, "original dragon, new sound" is one press of N away in the Playground.
+The measurements behind these are in RESEARCH.md, "A second look at the user's references".
+
+73. **The Flame Dance and the Star, after the second look.** You agreed with the complaints ("I also have the exact same complaints").
+    - **Answered for the Flame Dance, 2026-09-28:** "the flame dance rework sounds the most interesting for now". Built: (a), (b), (c), (d), and the black beat from (e), plus a new sound for the coil. On (h): "Yeah sure add the new sound and let me try both versions side by side". The new version has its own sounds (a bed, dips, a new ignition, flight and crash); the original keeps its own; N switches in the Playground. Still yours: (f)-(g), the Star.
+    - The options:
+    - (a) **The dragon becomes a flame ribbon with a head,** drawn as flat shapes like the clip: a thick band (crimson outside, a white-pink core, ragged flame edges, dark smoke inside). No legs, teeth, horns, whiskers or scales.
+    - (b) **It ends coiled and stays:** three loops, still, in the world for about 3.5 s, fading while you play on. No cutscene; you keep control.
+    - (c) **Wound marks:** every cut leaves a glowing red line on the enemy, held about a second until the dragon burns it.
+    - (d) **A line of light across the whole screen** at the end of the strike, held about 0.7 s. Both clips have one.
+    - (e) **Cards:**
+      - a black frame, 1-2 frames long, right before the brightest moment;
+      - a flat crimson frame with your silhouette.
+
+      Question 74 limits these.
+    - (f) **The Star's aftermath stays:** the four-pointed star on the horizon for about 5 s, turning into gun-sight rings, its flare a line across the screen, while you play on.
+    - (g) **The Star's release in colour:** a whiteout, then an inverted magenta picture, then gold, instead of white and gold only.
+    - (h) **Sound:**
+      - a low rumble under the whole Counter;
+      - the two total silences become deep dips;
+      - one true silence of about a tenth of a second stays, right before the crash.
+
+      This changes existing sounds, so only with your OK.
+74. **Fast flashes against flash safety.**
+    - The clips flash up to 4 different full-screen colours in one second (black, crimson, a sun, white).
+    - The game allows about 3 full-screen colour frames a second at most, and none when Flashes is turned down. That's the usual safety rule for people sensitive to flashing light.
+    - Options:
+      - (a) Keep the limit and build the cards from changes that aren't big flashes (dark red to black rather than white to black).
+      - (b) Allow the faster sequence only with Flashes at 100%, with a warning at the first start (CS-055).
+      - (c) Leave it as it is.
+    - My recommendation: (a) by default; (b) only if you want the exact look.
+75. **The finale music: which route?** (This follows 72.)
+    - I measured why "The End" sounds nothing like "Absolute Rage". Compared with the reference, ours:
+      - is nearly mono;
+      - has its sound bunched in a nasal middle, with no body and no bite;
+      - plays the same rock beat in every bar;
+      - is loud and flat from the first second;
+      - changes chord every bar, where the reference sits on one note;
+      - uses dead silence at its big moment, where the reference has a quick sweep.
+    - Part of that is the writing and the mix. The rest is the instruments: raw oscillators can't sound like an orchestra and a band in a room.
+    - Options:
+      - (a) **Fix what code can fix:**
+        - spread the instruments left and right, and rebalance them;
+        - write it the way the reference moves: a held D, drums on the first beat, faster after the drop, a sweep instead of silence;
+        - start quieter and climb.
+
+        Quick. It will sound better, but still like a synthesizer.
+      - (b) **Real instrument recordings** (freely licensed sample libraries: orchestra, choir, big drums, guitars), played by the same code. It stays synced to play and adaptive (CS-020). A few megabytes to download. The biggest step up that keeps the music in code.
+      - (c) **Produced music:** a track made in a music tool (by you, a composer, or licensed), delivered as separate layers (drums, bass, strings, choir, lead) that the game mixes live. The closest to the reference and the least flexible, and it needs the rights.
+    - My recommendation: (a) now for the measured gaps, then (b).
+76. **Small speakers.**
+    - Our biggest sounds (the dragon, the Star, the ground slam) put about 85% of their energy in deep bass that phone and laptop speakers can't play.
+    - Through a speaker model they sound about half as loud or less on a phone.
+    - Options:
+      - (a) a "Small speakers" setting, on by default on phones, that adds audible overtones to the deepest booms so the ear still hears the weight;
+      - (b) rebalance those sounds in the sound pass (CS-050);
+      - (c) leave it.
+    - Try it first: TO_TEST has a phone-speaker check.
+
 ## Open now (2026-09-28)
 
 57. **Q46, asked again in plain words: should fights breathe?**
@@ -21,6 +88,7 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 59. **The visual direction** (Q47's answer): pitch black with small, very bright amber and flame highlights, always night, as dark as possible, made for OLED.
     - The current default colour grade drains shadows to a teal murk (from Fate HF).
     - Proposal: the visual pass makes true black the floor and amber/fire the only warm light. Parries stay steel-white. Keep the teal as an option or drop it?
+    - Note from the second look (2026-09-28): the Fate reference isn't black. The cave is dark teal (median brightness 0.17), and the figures read as darker shapes against lighter fog. On pure black, a black figure disappears unless its rim or a backlight carries it. So if the grade goes pitch black, keep something lighter behind the figures.
 60. **Kills, violence and tone:** bloodier, or soft and merciful (they're killing people they know)? This decides how the finisher variants look (RESEARCH.md: "Finishers that don't take the controller away").
 61. **Gun combat for Clyde:** its own design session. When?
 62. **The character redesign:** its own session. When? The notes to prepare it (constraints, the sketch pipeline, clothing, the body, the questions to answer) are in docs/CHARACTERS.md.
@@ -41,7 +109,7 @@ An outside review measured the defence in the dojo (45 s against 3 swordsmen and
     - (b) no reward for the perfect dodge, just movement;
     - (c) leave it.
 71. **Co-op room names:** every device suggests "LOVETOWN" on a public server, so a stranger who types it could join. It's now impossible for them to kick your partner out (fixed), but they could still take an empty room. Keep the easy shared name, or use a private code you share once?
-72. **The ending music:** "they sound absolutely nothing like the inspiration tracks". See the note in STORY v2 / the reply of 2026-09-28: the synth can copy structure (key, tempo, sections) but not the sound of an orchestra or a vocal track. Real composed or licensed music is the honest answer for the two finale songs.
+72. **The ending music:** "they sound absolutely nothing like the inspiration tracks". See the note in STORY v2 / the reply of 2026-09-28: the synth can copy structure (key, tempo, sections) but not the sound of an orchestra or a vocal track. Real composed or licensed music is the honest answer for the two finale songs. **Measured 2026-09-28** (RESEARCH, "A second look"): the structure wasn't copied faithfully either (tempo, drums, harmony, the silence). The routes are in 75.
 
 ## Open (2026-09-28, evening)
 64. **Stepped poses on chosen moves only?**

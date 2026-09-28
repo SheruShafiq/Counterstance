@@ -2,6 +2,183 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-09-28 · Weight comes from the force you parry
+
+- **Asked:** "parries/weight should stack based off of the damage. Cuz I just parried a beam and got like 20 parries... but then I parry this big fat hits and still get one... whereas the whole logic is converting incoming force into weapon."
+- **Built** (combat.js):
+  - A parried blow is worth `(damage / 12) ^ 1.25` Weight. One-Cut blows (999) count as 48 damage. Fractions carry over to the next parry.
+  - A held beam feeds the streak by its force as well, not one per tick.
+  - The heavy +1 bonus is gone: the damage now carries it.
+  - Surge (abilities.js) doubles the Weight instead of adding one per parry.
+- **Checked** (every blow read, what it paid, before → now):
+
+  | Blow | Before | Now |
+  |---|---|---|
+  | A beam, 20 ticks | 20 | 5 (streak 5) |
+  | A dancer's 8-hit flurry | 8 | 2 |
+  | 10 light slashes | 10 | 7 |
+  | 10 swordsman hits | 10 | 12 |
+  | 10 brute sweeps | 20 | 16 |
+  | 10 brute slams | 20 | 26 |
+  | A sky bolt | 2 | 2 |
+  | One Cut | 2 | 5 |
+
+  - The defence benchmark (45 s, 3 seeds):
+    - perfect reads: 0 damage and **70 Weight** (it was 64);
+    - mashing parry: 329 damage and 1 Weight;
+    - mashing backsteps: 330 damage and 0 Weight.
+
+    Reading still beats every mash.
+- **Not checked:** played by hand; how fast Counters now come in Arcade (a swordsman-heavy fight pays about 20% more, a dancer-heavy one less).
+
+## 2026-09-28 · The new Flame Dance approved
+
+- **The user, after playing it:** "10/10 the new dragon is FANTASTIC. Love it, love it, love it."
+- It's now on the board's DONE list, so never dull it (AGENTS rule 12). The new look and new sounds stay the defaults. The originals stay reachable through the two settings and N in the Playground.
+
+## 2026-09-28 · The Flame Dance's coil wraps the ones it hit
+
+- **Asked** (on QUESTIONS 77 b): "The three rings are drawn in a shape and position that has nothing to do with the strike or the enemies. It's just a big little spiraling red scarf on top of the quick kills."
+- **Built:** the coil is now the dragon wrapped round the enemies the crash hit.
+  - Its tail is a ring on the ground through them. The radius is the farthest target from the crash, +1.2 m, kept between 2.5 and 6.5 m.
+  - The body climbs 1.6 turns round them, the ring tightening to 30%.
+  - The head rears 3.2-4 m over the crash and turns in to look down.
+  - The head leads the climb (0.35 s), holds 0.75 s, and fades 0.5 s: 1.6 s in all.
+  - The old looped-cycloid rings facing the camera are gone.
+- **Checked:** the new version in the dojo with no errors; the coil lives 1.6 s. Frames looked at: the ring on the ground round the crash and the body spiralling up to the head.
+- **Not checked:** played by hand; how it reads with a crowd of 20+.
+
+## 2026-09-28 · The Flame Dance: the look and the sound split, the coil shortened
+
+- **Asked:** "I like the sound quite a bit, the dragon lingers a bit too long though, also in the wrong shape. And because of that, it feels worse than the original too...."
+- **Built:**
+  - The sound has its own setting (Settings → Flame Dance: new sounds), separate from the look (Flame Dance: ribbon dragon).
+  - N in the Playground now cycles three versions: **ORIGINAL** → **NEW** → **ORIGINAL DRAGON, NEW SOUND**.
+    - The note at the Counter's start and the Playground button name the version.
+    - Setting the two switches by hand in Settings also gives the fourth mix.
+  - The coil now hangs **1.6 s** instead of 4.35 s: rise 0.3 s, hold 0.8 s, fade 0.5 s.
+  - The coil's hum plays only with the new sound.
+- **Open:** the dragon's "wrong shape" (QUESTIONS 77).
+- **Checked:** all three versions run in the dojo with no errors.
+  - Original: the original sounds.
+  - New: the new sounds, and a 1.6 s coil.
+  - Original dragon, new sound: the new sounds and no coil.
+- **Not checked:** played by hand.
+
+## 2026-09-28 · The Flame Dance's new sounds, and an A/B against the original
+
+- **Asked:** "Yeah sure add the new sound and let me try both versions side by side, via a debug menu or something. So the original dragon and this new one with new sounds."
+- **Built (audio.js):** new sounds for the new version, from the sound takeaways (RESEARCH "A second look"). The original version keeps all its original sounds, which are unchanged.
+  - `kaguraSun2`: the ignition as falling pitched sweeps (4.2 kHz down to 200 Hz, three staggered), the ring, a body at 220 Hz, a rising whine.
+  - `flameBed(v)`: a low fire on D (sawtooths at 73 and 110 Hz with brown noise, soft-clipped under a 300-800 Hz lowpass). It's set every frame of the Counter and fades out when the Counter ends. It's local, not sent to a co-op partner.
+  - `dip(seconds, depth, silent)`: the kindle and the hang drop the mix to about −25 dB instead of silence. Only the last 0.1 s of the hang, right before the dive, is truly silent.
+  - `dragon2`: a roar (110/165 Hz sawtooths climbing ×1.5 over 1.6 s, the filter opening), a climbing whine, a 200 Hz launch, a smaller sub, crackle.
+  - `dragonCrash2`: a falling "J" with overtones, the blast, then a boom at 98/147 Hz that sinks and darkens for 5 s, a smaller sub, and a darkening brown rumble.
+- **The A/B (playground.js):**
+  - **N** switches the Flame Dance between original and new (the setting).
+  - **B** sets 14 Weight and brings three swordsmen.
+  - Both are buttons in the Playground menu too.
+  - A note at the Counter's start says which version is playing.
+- **Checked:**
+  - Offline levels:
+    - on full range, the new flight and crash are within about 1 LU of the originals, and the new ignition is 4.6 LU louder than the original (−23.7, the quietest);
+    - through the phone-speaker model, the new flight and crash are 7-9 LU louder.
+  - Both versions run in the dojo with no errors and in the same timing.
+    - New: `kaguraSun2`, `dip` ×2, `dragon2`, `dragonCrash2`, `dragonCoil`, and `flameBed` every frame.
+    - Original: `kaguraSun`, `hush` ×2, `dragon`, `dragonCrash`, and no coil.
+  - The menu button and N both flip the setting and the label. B gives 14 Weight (the Flame Dance form) and 3 swordsmen.
+- **Not checked:** heard by anyone; the mix against the music; a live co-op session (the new one-shot sounds are sent; the bed and the dips stay local).
+
+## 2026-09-28 · The Flame Dance after the second look: a ribbon dragon, wound marks, the black beat and the line of light, the coil that stays
+
+- **Asked:** "the flame dance rework sounds the most interesting for now. Also no takeaway on sfx?" (after "I also have the exact same complaints").
+- **Built** (Settings → Flame Dance: ribbon dragon, on; off gives the old dragon):
+  - **The dragon** is a ribbon of flat fire led by a golden head (`FX.flameRibbon`, fx.js): a dark body, crimson edge bands, a white-pink core in segments, ragged tongues. No legs, jaws or whiskers.
+  - **Wound marks** (counters.js `kaguraWounds`): each cut leaves a pulsing red mark on the enemy until the dragon burns through it (a 0.18 s flare). The fallen keep theirs for 0.9 s.
+  - **The black beat:** one black frame (50 ms) with a red line as the dragon dives. It only happens in an already dark world, with Flashes at 50% or more (fx.js `impactFrame` mode `black`, render.js mode 4).
+  - **The line of light** across the whole screen through the crash point (`FX.horizon`, the post shader's `lineLight`): red, then white-gold, 0.95 s. It follows its point, scales with Flashes, and is screen-only in co-op.
+  - **The coil that stays** (`Game.coil`, `tickCoil`): three loops about 12 m across, just over their heads. It hangs about 3.5 s after the crash, then burns out over 0.8 s. The Counter still ends 0.95 s after the crash, so you play on under it. No damage.
+  - **A new sound, `dragonCoil`**, built on the sound takeaways: a sinking pitched fire drone on D, highs dying first, overtones for small speakers, a gliding whine, thinning crackle. Existing sounds are unchanged.
+  - **Co-op:** the ribbon travels as one call a frame. `horizon` is screen-only. NET_PROTO 3 → 4.
+- **Docs:**
+  - RESEARCH has the **sound takeaways** (pitch that moves; weight in 80-500 Hz with overtones; long darkening tails; dips, not silence; layering).
+  - GDD 6.2 describes what was built; QUESTIONS 73 is answered for the Flame Dance.
+  - BOARD: CS-113 is in TO TEST, and CS-109 is now the Star.
+  - TO_TEST has the steps.
+- **Checked** (headless Chromium, software GL, the dojo, 3 swordsmen, 14 Weight, 6 cuts):
+  - The phases run in order: dance → kindle 1.53 s → fly 1.77 s → rear 2.48 s → dive 3.15 s → after 3.30 s → free 4.27 s.
+  - Wound marks: 6 made, all 6 burned in flight, 0 left after the crash.
+  - The black beat lasts 3 frames; the line lasts 0.95 s.
+  - The coil lives 4.35 s, and the player is free while it hangs. `__errs` is empty.
+  - With the setting off, the old dragon runs with no black beat, line or coil, and no errors.
+  - Co-op, in-page:
+    - `flameRibbon` is queued as one call (its inner quads aren't sent), and a replay draws 36 quads;
+    - `dragonCoil` is queued;
+    - `horizon` isn't sent.
+  - Frames captured and looked at: the black beat with its red line, the line across the dive and crash, the crimson ribbon, the coil over the fight. The coil was shrunk after the first look, because it ran off the top of the gameplay camera's frame.
+  - Sound (offline render):
+
+    | | Level | Energy at 80-500 Hz | Loss on the phone-speaker model |
+    |---|---|---|---|
+    | `dragonCoil` | −18.1 LUFS | 66% | 3.3 dB |
+    | `dragonCrash` | −9.5 LUFS | 8% | 11.4 dB |
+- **Not checked:**
+  - played by hand;
+  - the look on a real GPU (bloom differs from software GL);
+  - iPhone performance (the coil draws about 550 quads a frame for 4 s);
+  - a live two-machine co-op session;
+  - the sound heard;
+  - wound marks during the dance: in the harness frames the dance's own fire lines wash over them.
+
+## 2026-09-28 · A second look at the user's references (analysis and docs only)
+
+- **Asked:**
+  - "I'll provide you first with all the material I already fed you in another session, maybe you can understand it better this time. The true MP3s are inspirations I want for the finale, and I requested Claude to create soundtracks similar to them... but the generated tracks sounded nothing like it. The video clips are moments from Fate and inspiration for one of the counters. To learn the look, feel, timing, animation, camera, sfx and lighting of what I like."
+  - "The whole point is that you do a whole new analysis of your own and not look at the existing interpretation."
+  - On the first findings: "I agree with all the inconsistencies you described in the counter, I also have the exact same complaints."
+- **Measured from the raw files** (RESEARCH.md, "A second look", written without reading the earlier notes):
+  - **Hinokami Kagura:**
+    - The dragon is a flame ribbon with a head that ends coiled and held for 3.5 s.
+    - The strike is a string of 1-2 frame cards (black, crimson, a sun, white, flooded red, an ink frame, wound marks held 0.9 s, a line of light across the frame).
+    - 9 of 28 s are held shots.
+    - A sub bed never stops; the one true silence is about 0.1 s.
+  - **Excalibur:**
+    - A 25 s calm build.
+    - The release is colour inversions (pink-magenta, deep blue with red spirals).
+    - The longest shot is the aftermath: the star on the horizon, about 5.5 s.
+  - **Fate HF II:**
+    - The world is dark teal (median brightness 0.17), not black.
+    - Colour arrives as full-frame washes 36% of the time (median 133 ms).
+    - 22 single black frames act as punctuation.
+  - **"Absolute Rage" against our "The End"** (rendered offline):
+    - Ours is nearly mono: side 22-33 dB under the middle, against 2-7 dB.
+    - Ours is peaky and nasal: mids 55% against 29%.
+    - Ours plays the same rock beat every bar; the reference has no backbeat.
+    - Ours is flat at −8.5 LUFS from the start; the reference holds back at −12.5 and climbs to −5.
+    - Ours stays at 136 BPM; the reference is about 139 BPM, then about 152 after the drop.
+    - Ours changes chord every bar; the reference holds D with E-flat colour.
+    - Ours cuts to 0.79 s of digital silence; the reference dips 15 dB with a sweep.
+  - **Fire Force's sounds against 17 of ours:**
+    - Their fire is pitched and gliding, with long darkening tails; ours is noise bursts and sine subs.
+    - Our six biggest sounds are 83-85% under 60 Hz, and lose 9-14 dB through a phone-speaker model.
+- **New:**
+  - `dev/refs-analysis/`: the tools, with a README. They render the game's song in chunks and its sounds through an in-memory hook; the repo's `audio.js` is untouched.
+  - `docs/figures/`: 8 charts.
+  - QUESTIONS 73-76 (the Counters' look, flashes, the music route, small speakers), with notes on 59 and 72.
+  - BOARD CS-109 to CS-112; CS-009 updated.
+  - Proposed notes in GDD 6.2, a pointer in STORY v2, and listening checks in TO_TEST.
+- **Checked:**
+  - Every number above comes from scripted measurement.
+  - **Not checked:**
+    - nothing was listened to;
+    - the tempo comes from a beat tracker;
+    - the instruments are guessed from spectrograms;
+    - the chords per bar are approximate;
+    - the speaker loss is a filter model, not the user's devices;
+    - the source of "Absolute Rage" wasn't identified;
+    - the WCAG page couldn't be fetched.
+  - No game code changed.
+
 ## 2026-09-28 · Notes for the character redesign (docs only)
 
 - **Asked:**

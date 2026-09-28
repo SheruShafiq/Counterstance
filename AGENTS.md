@@ -157,6 +157,7 @@ When the user names a game, show, film or artist:
 2. Write a section in **docs/RESEARCH.md**, newest first. Start with what the user asked (quoted), then what the reference actually does, then what it means for Counterstance, then **sources as links**.
 3. Separate verified facts from your own analysis, and say when you couldn't verify something.
 4. **Cite it** in the GDD and the changelog.
+5. **When the user sends clips or tracks, measure them** with `dev/refs-analysis/` (frame-by-frame colour and timing, loudness, spectrum, width, rhythm), and compare against the game's own audio rendered offline. Say what was measured and what was only guessed (see RESEARCH "A second look").
 
 The user shares research from other models too (the "Bible", the GPT paper). Treat it as a lead: verify it, keep what's useful, and say what you dropped and why.
 
@@ -270,5 +271,6 @@ Style for docs: plain, specific English. Absolute dates (2026-09-28, never "yest
 - `docs/RESEARCH.md`: every reference, with sources
 - `docs/QUESTIONS.md`: what's undecided
 - `docs/TO_TEST.md`: what the user still has to play
+- `dev/refs-analysis/` and `docs/figures/`: tools to measure the user's reference clips and tracks and compare the game's music and sounds, and the charts they made
 - `docs/refs/`: research the user shared from other models (two GPT papers). They're leads, summarised and checked in RESEARCH.md; verify before relying on a claim.
 - `README.md`: running it, and the controls
