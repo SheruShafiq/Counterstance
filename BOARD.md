@@ -1,6 +1,6 @@
 # Counterstance: the board
 
-**Last updated:** 2026-09-28, late night (the new Flame Dance approved: "10/10"; moved to DONE).
+**Last updated:** 2026-09-28, late night (Weight comes from the force you parry).
 
 This is the single place that says where everything stands. **Every session updates it before it ends.** It works like a Jira board in one file:
 - a card has an ID (`CS-###`), a status column, an area, and links to the docs;
@@ -155,6 +155,7 @@ The full checklist with steps is `docs/TO_TEST.md`. By batch:
 
 | ID | Batch | Date | Items |
 |---|---|---|---|
+| CS-114 | **Weight from force** | 09-28 | A parried blow is worth (damage/12)^1.25 Weight: a beam 5 instead of 20, a brute slam 2.6, One Cut 5.7; the streak counts a beam by force too. Benchmark: perfect reads 70 Weight, mashing ~0 |
 | CS-108 | **The dodge and healing** | 09-28 | Backstep-only dodge with the winded penalty (spam 13 → 305 damage in the benchmark); parries don't heal; Arcade waves bring you up to 40% |
 | CS-107 | **After the outside review** | 09-28 | Pad use on L3; the Wall no longer carries you mid-charge; the Thunderclap prompt and same-spot clicks; co-op Counters don't freeze the world; signature held poses; the site no longer serves the docs |
 | CS-106 | **Light shafts, ink speckle, kills by faction, the Arcade's skippable break** | 09-28 | Shafts on heavy parries and Counter peaks; spatter in the ink frames (both with settings); mercy finishers on townsfolk, brutal ones on aliens (Tab → Alien); attack to start the next Arcade wave |
@@ -242,6 +243,7 @@ The full checklist with steps is `docs/TO_TEST.md`. By batch:
 
 ## 8. The session log (newest first; the CHANGELOG has the detail)
 
+- **2026-09-28 (late night):** Weight comes from the force you parry (CS-114): (damage/12)^1.25 per blow; beams by force; the benchmark still has reading beating every mash.
 - **2026-09-28 (late night):** the user on the new Flame Dance: "10/10 the new dragon is FANTASTIC". CS-113 → DONE.
 - **2026-09-28 (late night):** the Flame Dance's coil rebuilt: the dragon wrapped round the enemies it hit, climbing to the head over the crash (QUESTIONS 77 b).
 - **2026-09-28 (late night):** the user liked the new Flame Dance sound, not the new dragon: the look and the sound have separate settings, N cycles three versions, the coil is shortened to 1.6 s; the shape is QUESTIONS 77.

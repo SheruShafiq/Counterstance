@@ -27,6 +27,12 @@ const PARRY_FREEZE = 0.045, PARRY_FREEZE_HEAVY = 0.1, PARRY_FREEZE_CAP = 0.055; 
 const CHAIN_GRACE = 0.3;
 const GLINT_LEAD = 0.42, GLINT_LEAD_HEAVY = 0.55;
 const RELEASE_MIN_DEBT = 6; // the Counter needs 6 stored parries (GDD 6.2)
+// Weight is force converted (the user, 2026-09-28: "I just parried a beam and got like 20 parries... but then I parry this big
+// fat hits and still get one... whereas the whole logic is converting incoming force into weapon"). A parried blow is worth its
+// damage, a little more than in proportion so a big telegraphed blow pays clearly more: 12 damage is one Weight, a beam's 4-damage
+// tick a quarter, a brute's 26 slam over two and a half. One-Cut blows (999) count as 48. Fractions carry over to the next parry.
+const WEIGHT_PER_DMG = 12, WEIGHT_CURVE = 1.25, WEIGHT_FORCE_CAP = 48;
+function weightOf(s) { const d = Math.min(WEIGHT_FORCE_CAP, Math.max(1, s.dmg || WEIGHT_PER_DMG)); return Math.pow(d / WEIGHT_PER_DMG, WEIGHT_CURVE); }
 
 const TIER_NAMES = ['', 'EMBER', 'TIDE', 'GALE', 'THUNDER', 'ECLIPSE', 'HEAVEN', 'VOID'];
 function tierThreshold(k) { let t = 5, inc = 7; for (let i = 1; i < k; i++) { t += inc; inc += 2; } return t; }
@@ -54,7 +60,7 @@ const Combat = {
     this.barrages.clear(); this.pending.length = 0;
     this.flow.active = false; this.flow.set.clear(); this.flow.count = 0; this.chainUntil = -9;
     this.used.melee.clear(); this.used.ranged.clear();
-    this.streak = 0; this.tier = 0; this.debt = 0;
+    this.streak = 0; this.tier = 0; this.debt = 0; this.carry = 0; this.beamCarry = 0;
     if (full) { this.best = 0; this.stats = { parries: 0, walls: 0, bestWall: 0, releases: 0, kills: 0 }; }
   },
 
@@ -125,13 +131,13 @@ const Combat = {
     if (this.barrages.size > 40) for (const [id, b] of this.barrages) if (!this.isLive(b) && Time.game - b.created > 8 && !f.set.has(id)) this.barrages.delete(id);
   },
 
-  gain(n = 1, debtBonus = 0) {
-    this.streak += n; this.debt += n + debtBonus;
+  gain(n = 1, w = n) { // n: parries for the streak; w: the Weight it's worth (fractions carry)
+    this.streak += n; this.carry = (this.carry || 0) + w; const whole = Math.floor(this.carry + 1e-6); this.carry -= whole; this.debt += whole;
     this.best = Math.max(this.best, this.streak);
     this.stats.parries += n;
     const t = tierFor(this.streak);
     if (t > this.tier) { this.tier = t; Game.onTierUp(t); }
-    HUD.bumpStreak();
+    if (n > 0) HUD.bumpStreak();
   },
   breakStreak() {
     if (this.streak >= 3) HUD.streakBroken(this.streak);
@@ -156,7 +162,11 @@ const Combat = {
     const front = !!b && b.total >= 3 && (b.reached === 0 || s.index <= 1);
     if (b) b.reached++;
     const heavy = s.weight === 'heavy', cls = Deflect.classify(s);
-    if (!s.friendly) this.gain(1, heavy ? 1 : 0); // a partner's blade parried is worth no Weight: nothing to farm
+    if (!s.friendly) { // a partner's blade parried is worth no Weight: nothing to farm
+      const w = weightOf(s);
+      if (s.kind === 'beam') { this.beamCarry = (this.beamCarry || 0) + w; const n = Math.floor(this.beamCarry + 1e-6); this.beamCarry -= n; this.gain(n, w); } // a held beam counts for the streak by its force too, not per tick
+      else this.gain(1, w);
+    }
     this.chainUntil = Time.game + CHAIN_GRACE;
     Player.onParry(s, heavy, cls);
     if (s.onParry) s.onParry({ manual: !carried, auto: carried, heavy });

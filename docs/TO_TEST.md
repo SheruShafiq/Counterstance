@@ -2,6 +2,12 @@
 
 Play at **https://counterstance.vercel.app**. Every push to `main` redeploys it. This covers everything from co-op pass 3 onward (CHANGELOG.md has the details). It was checked with scripts, and with two linked tabs for co-op; none of it has been played by hand. The co-op-only items are at the end.
 
+## Newest: Weight from force (2026-09-28)
+- [ ] **A caster's beam:** hold the parry through it. It should pay about 5 Weight, not 20.
+- [ ] **A brute's slam** (Tab → Brute): each one read should pay 2-3 marks at once.
+- [ ] **Swordsmen:** a little over 1 each.
+- [ ] Does the Weight you build now match how hard the fight felt?
+
 ## The Flame Dance in three versions (2026-09-28): approved ("10/10")
 - [ ] Playground: **N** cycles ORIGINAL → NEW → ORIGINAL DRAGON, NEW SOUND (the note says which). **B** sets you up. Is "original dragon, new sound" the best of both?
 - [ ] NEW: the coil now hangs 1.6 s (it was 4.35 s). Better?

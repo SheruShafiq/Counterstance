@@ -532,6 +532,25 @@ Parrying a hazard counts toward your streak. If you're locked on, the parried th
 
 ### 6.1 The shared resource · SETTLED in principle, LORE for the names
 Parries are the currency. The prototype's words "debt" and "answer" will be replaced once the lore is settled.
+- **Weight is the force you convert (SETTLED 2026-09-28).** The user: "I just parried a beam and got like 20 parries... but then I parry this big fat hits and still get one... whereas the whole logic is converting incoming force into weapon."
+  - A parried blow is worth `(damage / 12) ^ 1.25` Weight (`weightOf`, combat.js). One-Cut blows (999) count as 48 damage. Fractions carry over to the next parry.
+  - What each blow is worth:
+
+    | Blow | Damage | Weight |
+    |---|---|---|
+    | A beam tick | 4 | 0.25 |
+    | A dancer's flurry hit | 5 | 0.33 |
+    | A light slash | 10 | 0.8 |
+    | A swordsman | 14 | 1.2 |
+    | A brute's sweep | 18 | 1.7 |
+    | A heavy | 22 | 2.1 |
+    | A sky bolt | 24 | 2.4 |
+    | A brute's slam | 26 | 2.6 |
+    | One Cut | 999, counted as 48 | 5.7 |
+
+  - The streak still counts parried blows, except a held beam, which counts by its force too (20 ticks: 5, not 20).
+  - Surge doubles the Weight. A partner's blade still pays nothing.
+  - *History:* every parry paid 1 Weight, heavy blows 2.
 - **How to show a count that feels infinite** (PROPOSED, see 20.1). It has to be clear how many you have, and also clear that there's no maximum.
 
 ### 6.1b The deflect: one parry, answered in the right hand · BUILT (2026-09-25)

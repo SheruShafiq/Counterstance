@@ -2,6 +2,35 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-09-28 · Weight comes from the force you parry
+
+- **Asked:** "parries/weight should stack based off of the damage. Cuz I just parried a beam and got like 20 parries... but then I parry this big fat hits and still get one... whereas the whole logic is converting incoming force into weapon."
+- **Built** (combat.js):
+  - A parried blow is worth `(damage / 12) ^ 1.25` Weight. One-Cut blows (999) count as 48 damage. Fractions carry over to the next parry.
+  - A held beam feeds the streak by its force as well, not one per tick.
+  - The heavy +1 bonus is gone: the damage now carries it.
+  - Surge (abilities.js) doubles the Weight instead of adding one per parry.
+- **Checked** (every blow read, what it paid, before → now):
+
+  | Blow | Before | Now |
+  |---|---|---|
+  | A beam, 20 ticks | 20 | 5 (streak 5) |
+  | A dancer's 8-hit flurry | 8 | 2 |
+  | 10 light slashes | 10 | 7 |
+  | 10 swordsman hits | 10 | 12 |
+  | 10 brute sweeps | 20 | 16 |
+  | 10 brute slams | 20 | 26 |
+  | A sky bolt | 2 | 2 |
+  | One Cut | 2 | 5 |
+
+  - The defence benchmark (45 s, 3 seeds):
+    - perfect reads: 0 damage and **70 Weight** (it was 64);
+    - mashing parry: 329 damage and 1 Weight;
+    - mashing backsteps: 330 damage and 0 Weight.
+
+    Reading still beats every mash.
+- **Not checked:** played by hand; how fast Counters now come in Arcade (a swordsman-heavy fight pays about 20% more, a dancer-heavy one less).
+
 ## 2026-09-28 · The new Flame Dance approved
 
 - **The user, after playing it:** "10/10 the new dragon is FANTASTIC. Love it, love it, love it."
