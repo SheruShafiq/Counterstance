@@ -136,6 +136,7 @@ sw.js, manifest.webmanifest, icons/   the PWA (the service worker keeps no offli
 - Keep the body stylised: dramatic leans, clear silhouettes, blade lines that read.
 
 **Enemies:**
+- `e.faction` is `'hacked'` (townsfolk, the default) or `'alien'`. A finisher on townsfolk is a mercy kill (`putDown`); aliens get the brutal one; every other kill is unchanged (GDD 3.5).
 - An `Enemy` has `cfg` (from `ETYPES`), `state`, `hp`, `onGround`, `cfg.fly`, and `center` (the torso point).
 - Presentation hooks: `freezeFor(t)` (hit-stop), `shake(t, amp, air)`, `sqAt` (a 2-frame squash), `twist`, `knockDown()` for flyers, `yanked()` for the grapple.
 - **After a hit you may set `e.vx`, `e.vz` or `e.vy` for a push.** In hit-stun they brake at 16 m/s², so a push of `v` travels `v² / 32` metres.
