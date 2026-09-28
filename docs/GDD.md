@@ -677,6 +677,7 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
   8. silence.
 
   The power comes from duration and scale, not one peak.
+- **Approved, 2026-09-28:** "There's something about the star's giant beam, lighting and chargeup that I love so much." Any rework keeps all three as they are.
 - **The second look at the Excalibur clip (2026-09-28) · PROPOSED.**
   - The longest, calmest shot is the aftermath: the star on the horizon for about 5.5 s, its flare a line across the whole frame, turning into gun-sight rings.
   - The release runs through colour inversions (pink-magenta, then a deep blue night with red spirals), not white alone.

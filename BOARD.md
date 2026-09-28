@@ -1,6 +1,6 @@
 # Counterstance: the board
 
-**Last updated:** 2026-09-28, late night (Weight comes from the force you parry).
+**Last updated:** 2026-09-28, late night (merged to main: the new Flame Dance and Weight from force; the Star's beam, lighting and charge-up praised).
 
 This is the single place that says where everything stands. **Every session updates it before it ends.** It works like a Jira board in one file:
 - a card has an ID (`CS-###`), a status column, an area, and links to the docs;
@@ -95,7 +95,7 @@ This is the single place that says where everything stands. **Every session upda
 | CS-010 | Sheathing and carrying the sword (a parry as an iai deflect?) | Combat, animation | QUESTIONS (sheathing) |
 | CS-011 | How several chargeable Counters relate to tiers and stored Weight | Counters | QUESTIONS 2 |
 | CS-012 | Split screen (parked; co-op is online only for now) | Co-op | QUESTIONS 1 |
-| CS-109 | **The Star after the second look:** its aftermath held on the horizon (the star turning into gun-sight rings, its flare a line across the screen) and colour inversions in its release. The Flame Dance half is built (CS-113). Also still open: the Flame Dance's existing sounds (Q73 h) | Counters | QUESTIONS 73 (f, g, h); RESEARCH "A second look" |
+| CS-109 | **The Star after the second look** (keep its giant beam, lighting and charge-up: the user loves them): its aftermath held on the horizon (the star turning into gun-sight rings, its flare a line across the screen) and colour inversions in its release. The Flame Dance half is built (CS-113). Also still open: the Flame Dance's existing sounds (Q73 h) | Counters | QUESTIONS 73 (f, g, h); RESEARCH "A second look" |
 | CS-110 | Fast colour cards against the flash limit (about 3 a second) | Accessibility, Counters | QUESTIONS 74; with CS-055 |
 | CS-111 | The finale music's route: fix what code can fix, real instrument recordings, or produced music in layers | Music | QUESTIONS 75; with CS-020 |
 | CS-112 | Small speakers: our biggest sounds are about 85% deep bass, about half as loud on a phone speaker | Sound | QUESTIONS 76; with CS-050; TO_TEST |
@@ -155,7 +155,7 @@ The full checklist with steps is `docs/TO_TEST.md`. By batch:
 
 | ID | Batch | Date | Items |
 |---|---|---|---|
-| CS-114 | **Weight from force** | 09-28 | A parried blow is worth (damage/12)^1.25 Weight: a beam 5 instead of 20, a brute slam 2.6, One Cut 5.7; the streak counts a beam by force too. Benchmark: perfect reads 70 Weight, mashing ~0 |
+| CS-114 | **Weight from force** (the user: "Good job on the parries scoring") | 09-28 | A parried blow is worth (damage/12)^1.25 Weight: a beam 5 instead of 20, a brute slam 2.6, One Cut 5.7; the streak counts a beam by force too. Benchmark: perfect reads 70 Weight, mashing ~0 |
 | CS-108 | **The dodge and healing** | 09-28 | Backstep-only dodge with the winded penalty (spam 13 → 305 damage in the benchmark); parries don't heal; Arcade waves bring you up to 40% |
 | CS-107 | **After the outside review** | 09-28 | Pad use on L3; the Wall no longer carries you mid-charge; the Thunderclap prompt and same-spot clicks; co-op Counters don't freeze the world; signature held poses; the site no longer serves the docs |
 | CS-106 | **Light shafts, ink speckle, kills by faction, the Arcade's skippable break** | 09-28 | Shafts on heavy parries and Counter peaks; spatter in the ink frames (both with settings); mercy finishers on townsfolk, brutal ones on aliens (Tab → Alien); attack to start the next Arcade wave |
@@ -171,7 +171,7 @@ The full checklist with steps is `docs/TO_TEST.md`. By batch:
 | Area | What (the user's words where they gave them) |
 |---|---|
 | The parry | One identical parry, lights out, welding sparks, Ashina's ring; the varied parry animations; ground cracks under a charged jump |
-| Counters | The chargeable Counter ("translated sooo well into 3D"); **the letterbox during Counters** ("absolutely phenomenal"); the Star rebuilt as played ("PERFECT"); the Flame Dance, you make every cut; **the new Flame Dance** (2026-09-28: "10/10 the new dragon is FANTASTIC. Love it, love it, love it"): the ribbon dragon with its wound marks, black beat, line of light and the coil round the ones it hit, and its new sounds (the originals stay behind the two settings and N in the Playground) |
+| Counters | The chargeable Counter ("translated sooo well into 3D"); **the letterbox during Counters** ("absolutely phenomenal"); the Star rebuilt as played ("PERFECT"), and again 2026-09-28: "There's something about the star's giant beam, lighting and chargeup that I love so much" (keep all three in any Star rework, CS-109); the Flame Dance, you make every cut; **the new Flame Dance** (2026-09-28: "10/10 the new dragon is FANTASTIC. Love it, love it, love it"): the ribbon dragon with its wound marks, black beat, line of light and the coil round the ones it hit, and its new sounds (the originals stay behind the two settings and N in the Playground) |
 | The wheel | "Extremely fun ... our answer to all air combat" (the first version; pass 3 is in TO TEST) |
 | The grapple | Pathfinder-style, always fires, misses reel back: "soo good, it's beautiful"; the spin cut during the grapple ("I do love the spinning swords") |
 | Big air | "The flight up and down are incredibly impactful, love 'em"; "I love the feeling of diving and high jumps" |
@@ -243,6 +243,7 @@ The full checklist with steps is `docs/TO_TEST.md`. By batch:
 
 ## 8. The session log (newest first; the CHANGELOG has the detail)
 
+- **2026-09-28 (late night):** merged to main at the user's word ("go ahead and merge the new dragon and scoring system"). The user on the Star: "something about the star's giant beam, lighting and chargeup that I love so much".
 - **2026-09-28 (late night):** Weight comes from the force you parry (CS-114): (damage/12)^1.25 per blow; beams by force; the benchmark still has reading beating every mash.
 - **2026-09-28 (late night):** the user on the new Flame Dance: "10/10 the new dragon is FANTASTIC". CS-113 → DONE.
 - **2026-09-28 (late night):** the Flame Dance's coil rebuilt: the dragon wrapped round the enemies it hit, climbing to the head over the crash (QUESTIONS 77 b).
