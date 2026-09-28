@@ -210,6 +210,7 @@ __run(1.5)                        # step 1.5 s of game time at 60 steps/s
 | `__shot(name)` | Saves the current frame to `dev/shots/name.png` |
 | `__cell(label, x, y, z, size)`, `__sheet(name, cols)` | Contact sheets of frames around a point |
 | `Sound._measure(fn)` | Offline peak and RMS of a sound (you can't hear it here) |
+| `dev/bench-defence.js` | The defence benchmark: `(await import('/dev/bench-defence.js')).run(45, [1,2,3], 'mashBackstep')`. One strategy per call (each 45 s run takes ~3.5 s). **Rerun it after any change to the parry, guard, dodge or healing:** reading must beat every mash |
 
 **Gotchas:**
 - After editing JS, reload the page. Then wait until `typeof Game !== 'undefined'` before importing the harness.

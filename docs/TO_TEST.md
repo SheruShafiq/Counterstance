@@ -2,7 +2,13 @@
 
 Play at **https://counterstance.vercel.app**. Every push to `main` redeploys it. This covers everything from co-op pass 3 onward (CHANGELOG.md has the details). It was checked with scripts, and with two linked tabs for co-op; none of it has been played by hand. The co-op-only items are at the end.
 
-## Newest: after the outside review (2026-09-28)
+## Newest: the dodge, healing (2026-09-28, night)
+- [ ] **The backstep:** standing still, Shift on a blow: it still dodges, with the slow beat and the riposte.
+- [ ] **Spam it:** backstep at nothing and you're winded (the rust flash); backsteps for the next 1.2 s are a stumble with no dodge. Does it feel fair, or too harsh?
+- [ ] **Dashing into a blow** now takes it.
+- [ ] **Arcade:** after a wave you're brought up to at least 40%. Parries don't heal any more.
+
+## After the outside review (2026-09-28)
 - [ ] **Gamepad:** attacking no longer spends Weight. Abilities: hold LB to choose, tap LB to use, L3 to use and hold to pour.
 - [ ] **Charging a Counter under attack:** the Wall no longer saves you mid-charge. A blow costs the charge (that's the risk).
 - [ ] **Thunderclap level 10:** the charge says "10 POINTS · A HUNDRED". On the map, clicking the same spot twice does nothing: spread the points out.

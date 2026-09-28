@@ -26,7 +26,13 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 62. **The character redesign:** its own session. When?
 63. **Progression order:** the proposed unlock table in STORY.md v2. React to the order.
 
-## Open: from the outside review (2026-09-28)
+## Answered: the outside review's questions (2026-09-28, night)
+- **68, the guard:** every side, "that's the vision". The code already does it.
+- **69, healing:** "Arcade mode brings your HP to at least 40% after each wave ... Parry heals nothing. Story mode heals nothing." Built.
+- **70, the dodge:** "dodging is fine the way it is, just needs some measures/cooldowns to avoid spam ... a one off here and there life saver. And also dodging only works when stationary to backwards, so dashing into an attack does nothing." Built: backstep only, plus the winded penalty. Measured: mashing backsteps went from 13 damage to 305.
+- **71, room names:** keep "LOVETOWN" for now; proper security later.
+
+## (Superseded) Open: from the outside review (2026-09-28)
 An outside review measured the defence in the dojo (45 s against 3 swordsmen and a brute, never attacking, 3 seeds). Damage taken: standing still 333, holding guard 242, mashing parry 227, mashing sideways dashes 75, **mashing backsteps 13**, perfect reads 0. Mindless dodging beats reading, which undermines the parry, the heart of the game.
 68. **The guard:** the GDD says it covers the front; the code blocks from every side. Front only (as designed), or all round (as built)?
 69. **Healing:** the GDD says no healing from parries or cleared rooms; the code heals 1 HP per parry and 35 per cleared Arcade wave. Keep either, both, or neither?

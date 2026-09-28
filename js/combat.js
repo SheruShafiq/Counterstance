@@ -131,7 +131,6 @@ const Combat = {
     this.stats.parries += n;
     const t = tierFor(this.streak);
     if (t > this.tier) { this.tier = t; Game.onTierUp(t); }
-    Player.heal(1);
     HUD.bumpStreak();
   },
   breakStreak() {

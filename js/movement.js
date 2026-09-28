@@ -557,9 +557,12 @@ Object.assign(Player, {
     this.squash(0.86);
     { const r = Cam.right(_v1), lat = dx * r.x + dz * r.z; Cam.tilt(-0.05 * lat); if (Math.abs(lat) > 0.5) FX.whip(lat, 0, 0.35 * Math.abs(lat)); } // the camera leans into a sideways dash, the frame smeared along it
     for (let i = 0; i < 8; i++) { const o = rand(-0.5, 0.5), h = rand(0.3, 1.7); FX.spark(this.x - dz * o, this.y + h, this.z + dx * o, -dx * rand(6, 12), 0, -dz * rand(6, 12), { color: '#e8f2ff', life: rand(0.12, 0.22), grav: 0, drag: 2, width: 0.012, len: 0.06 }); }
-    const sp = back ? MV.BACKSTEP : Math.max(MV.DASH, this.preDashSpeed + 4);
+    const winded = back && this.windedT > 0; // winded: a stumble, no dodge in it, and pressing again only keeps you winded
+    if (winded) { this.windedT = PL.WINDED; this.rustFlash = 1; }
+    const sp = back ? MV.BACKSTEP * (winded ? 0.25 : 1) : Math.max(MV.DASH, this.preDashSpeed + 4);
     this.vx = dx * sp; this.vz = dz * sp; this.vy = 0;
-    this.dodgeWin = PL.DODGE_WIN; this.dodgeCredited = false; this.dashCD = MV.DASH_CD;
+    this.dashCD = MV.DASH_CD;
+    if (back && !winded) { this.dodgeWin = PL.DODGE_WIN; this.dodgeCredited = false; this.dodgeOpen = true; } // only the standing backstep dodges (a dash into a blow takes it)
     if (!this.onGround) this.airDash--;
     this.attack = null;
     this.anim.setProc(back ? PROC_BACKSTEP : PROC_DASH, 0.04);
@@ -567,7 +570,7 @@ Object.assign(Player, {
     FX.dust(this.x, this.y, this.z, 5, { dir: [-dx, -dz], speed: 3 });
     if (this.onGround) for (const side of [-0.12, 0.12]) FX.slashLine(this.x - dz * side, this.y + 0.03, this.z + dx * side, this.x - dx * 1.4 - dz * side, this.y + 0.03, this.z - dz * 1.4 + dx * side, { color: '#ffb35a', width: 0.03, life: 0.5 });
     FX.ring(this.x, this.y + 1, this.z, 0.1, 1.2, { color: '#cdefff', life: 0.18, thick: 0.08 });
-    Combat.onDodgeOpened(); // a blow that landed a hair before the press is still read
+    if (this.dodgeOpen) Combat.onDodgeOpened(); // a blow that landed a hair before the press is still read
   },
   stateDash(dt, mv) {
     this.vy = 0; this.move(dt);

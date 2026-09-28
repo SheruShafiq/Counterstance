@@ -148,7 +148,7 @@ const Arcade = {
     this.card = { ...card, t: 0 };
     Net.muted++; try { Sound.taiko(Sound.now(), 1.2); } finally { Net.muted--; }
     if (Player.state === 'dead' && Net.connected) Net.revive(0.5, 'UP FOR THE NEXT WAVE'); // a cleared wave brings the fallen back
-    Player.heal(35); if (card.clean) Player.gainOver(30); // going untouched pays in overflow
+    if (Player.state !== 'dead') Player.hp = Math.max(Player.hp, Player.maxHp * 0.4); if (card.clean) Player.gainOver(30); // a cleared wave brings you up to at least 40%, never beyond what you had (the user, 2026-09-28); going untouched pays in overflow
     if (Combat.flow.active) Combat.endFlow();
   },
 
