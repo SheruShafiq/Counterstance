@@ -1,0 +1,8 @@
+# The live site serves the game only. Design docs, notes, tools and the dev harness never deploy.
+*.md
+docs/
+dev/
+tools/
+dist/
+package.json
+package-lock.json

@@ -76,7 +76,7 @@ This is the single place that says where everything stands. **Every session upda
 10. **Design everything for co-op from the start.**
 11. **No multi-agent workflows or subagent fan-out.** The user's plan hits its session limit; work inline.
 12. **Privacy:** Counterstance is set in the universe of the user's story Project_0 (`D:\code\MeProjects\project_0`).
-    - Never spoil its God/GodTube reveal.
+    - Never spoil its central twist (it isn't written anywhere in this repo; keep it that way).
     - Never copy personal details from its README (it holds a home address) or from Report.md.
     - Nothing from Project_0 goes into this repo except the story study notes in `docs/PROJECT0.md`.
 13. **Commit and push** at the end of each pass (the user expects the live build to update). End commit messages with the co-author line the session asks for.

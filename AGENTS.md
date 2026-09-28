@@ -43,7 +43,7 @@ The user set each of these explicitly. They're not style preferences.
 | 11 | **Co-op first.** Design every system for two players from the start. | "My wife will kill me if it isn't." |
 | 12 | **Never remove or dull something the user approved** (BOARD.md → DONE). | Regressions cost the most trust. |
 | 13 | **No multi-agent workflows or subagent fan-out.** Work inline. | The user's plan hits its session limit. |
-| 14 | **Privacy.** Counterstance is set in the universe of the user's private story Project_0. Never spoil its God/GodTube reveal. Never copy personal details from its README (it holds a home address) or Report.md. Nothing from Project_0 goes into this repo except the story notes in `docs/PROJECT0.md`. | Non-negotiable. |
+| 14 | **Privacy.** Counterstance is set in the universe of the user's private story Project_0. Never spoil its central twist (it isn't written anywhere in this repo; keep it that way). Never copy personal details from its README (it holds a home address) or Report.md. Nothing from Project_0 goes into this repo except the story notes in `docs/PROJECT0.md`. | Non-negotiable. |
 
 **The visual direction now:** pitch black, with tiny, very bright amber and flame highlights; always night; made for OLED. The current teal "murk" grade may be dropped (QUESTIONS 59).
 
