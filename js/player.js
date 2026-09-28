@@ -7,6 +7,10 @@ const PL = {
   // would have landed inside it is read, not taken. The world slows and greys
   // for a beat, and an attack inside that beat cuts back through whoever swung.
   DODGE_WIN: 0.16, DODGE_REWARD: 0.9, DODGE_SLOW: 0.3, RIPOSTE_DMG: 34,
+  // The dodge (the user, 2026-09-28: "a one off here and there life saver", never "an actual good way out"): only the
+  // standing backstep dodges; a dash through a blow takes it. A backstep that dodges nothing leaves you WINDED: the
+  // next backsteps in that time are a short stumble with no dodge in them. A backstep that reads a blow costs nothing.
+  WINDED: 1.2,
   IAI_LEVELS: [0.25, 0.65, 1.15], IAI_DIST: [0, 4, 7, 10.5], IAI_DMG: [0, 30, 55, 95],
   GATHER_LEVELS: (() => { const a = [0.45]; let inc = 0.65; for (let i = 0; i < 30; i++) { a.push(a[a.length - 1] + inc); inc += 0.18; } return a; })(),
 };
@@ -138,7 +142,8 @@ const Player = {
   // ═══ simulation half ═══════════════════════════════════════════════════════
   update(dt) {
     this.time += dt; this.stateT += dt;
-    for (const k of ['iframes', 'dashIframes', 'dodgeWin', 'dashCD', 'coyote', 'hyperarmor', 'slideCD', 'wallCD', 'shieldT', 'kneeT']) this[k] = Math.max(0, (this[k] || 0) - dt);
+    for (const k of ['iframes', 'dashIframes', 'dodgeWin', 'dashCD', 'coyote', 'hyperarmor', 'slideCD', 'wallCD', 'shieldT', 'kneeT', 'windedT']) this[k] = Math.max(0, (this[k] || 0) - dt);
+    if (this.dodgeOpen && this.dodgeWin <= 0) { this.dodgeOpen = false; if (!this.dodgeCredited) { this.windedT = PL.WINDED; this.rustFlash = 1; Sound.rust(); } } // a backstep at nothing: winded
     this.bladeFlash = Math.max(0, this.bladeFlash - dt * 3);
     this.guardShake = Math.max(0, this.guardShake - dt * 4);
     if (this.state === 'dead') { this.physics(dt, [0, 0]); this.animate(dt); return; }

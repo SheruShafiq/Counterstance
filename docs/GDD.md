@@ -73,11 +73,12 @@ An outside review (another Claude Code session, 2026-09-28) found places where t
 |---|---|---|
 | Glints | **They stay** (QUESTIONS 36: "it's whatever"); the in-game guide teaches them | Pillar 5, 4.2 ("no glints") |
 | Missing a parry | A press that catches nothing rusts the guard for 380 ms; a catch gives it back at once | 4.1 "Nothing ever locks it out" |
+| Measured defence (dev/bench-defence.js, 45 s vs 3 swordsmen and a brute, 3 seeds, 2026-09-28) | Standing still 383 damage · holding guard 242 · mashing parry 307 · **mashing backsteps 305** (was 13) · mashing sideways dashes 159 (running away, no dodge, no Weight) · perfect reads **0** (+64 Weight) | |
 | Parrying while charging a Counter | Costs the charge and **all** Weight, whether you press parry or a blow reaches you. The Wall **doesn't** carry you while you're charging (fixed 2026-09-28; before, a carried parry kept the charge and added Weight) | — |
 | Counters in co-op | They **never freeze the shared world.** The caster is armoured (can be hurt, can't be interrupted), and the Thunderclap map closes after 6 s (12 in solo). Fixed 2026-09-28 | — |
-| The guard | **CONFLICT:** 4.3 says front only; the code blocks from every side (QUESTIONS 68) | |
-| Healing | **CONFLICT:** section 5 says no healing except the ability; the code heals 1 HP per parry and 35 HP per cleared Arcade wave (QUESTIONS 69) | |
-| The dodge vs the parry | **CONFLICT:** measured by the review, mashing backsteps takes less damage than any imperfect parrying (QUESTIONS 70) | |
+| The guard | **Every side** (the user, 2026-09-28: "that's the vision") | 4.3 "front only" |
+| Healing | **Parries heal nothing. The story heals nothing** (only the heal ability, with Weight). **Arcade:** a cleared wave brings you up to **at least 40%** (never down, never past what you had). The user, 2026-09-28 | 5, and the code's old +1 per parry and +35 per wave |
+| The dodge | **Only the standing backstep dodges**; a dash in any direction (or in the air) has no dodge in it, so dashing into a blow takes it. A backstep that dodges nothing leaves you **winded** for 1.2 s: another backstep then is a quarter-speed stumble with no dodge, and re-arms the winded state. A backstep that reads a blow costs nothing and keeps the reward (the slow beat and the riposte). The user, 2026-09-28: "a one off here and there life saver", never "an actual good way out" | 4.7 "every dash opens the dodge window" |
 | Controls | **E** Counter (hold), **Q** abilities (hold to choose, tap to use), **F** use and pour, **arrow keys** turn the camera. There is no hero switching. Gamepad: X attack, Y Counter, LB abilities, **L3 use and pour** (moved off X on 2026-09-28: it made every cut cast the ready ability) | 7's keyboard table (Q Counter, E abilities, arrows switch heroes) |
 | Solo | Your partner is on **autopilot**, always present, no switching (STORY v2) | Pillar 9 ("an AI you can take control of"), OVERVIEW |
 | Weapons | Vee: one sword. Clyde: ranged (gun combat still to design) | 3.7 "one sword per hero" |

@@ -12,6 +12,38 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **Pointers:** GDD 16 (new section), BOARD CS-006, QUESTIONS 62, STORY v2, AGENTS.
 - **Checked:** nothing to run; no code changed.
 
+## 2026-09-28 · The dodge fixed (backstep only, winded), healing settled, the guard settled
+
+- **Asked:**
+  - The dodge: "fine the way it is, just needs some measures/cooldowns to avoid spam, so that it's never an actual good way out and is punished for spamming, but a one off here and there life saver. And also dodging only works when stationary to backwards, so dashing into an attack etc, does nothing."
+  - The guard: every side.
+  - Healing: "Arcade mode brings your HP to at least 40% after each wave ... Parry heals nothing. Story mode heals nothing."
+  - Room names: keep for now.
+- **The dodge:**
+  - Only the standing backstep opens the dodge window. Dashes (any direction, the air) don't, so a dash into a blow takes it.
+  - A backstep that dodges nothing leaves you **winded** (1.2 s, with the rust's flash and sound).
+  - A backstep while winded is a quarter-speed stumble with no dodge, and re-arms the winded state, so spamming never recovers.
+  - A backstep that reads a blow costs nothing and still gets the slow beat and the riposte.
+- **Healing:**
+  - Parries no longer heal (the +1 is gone).
+  - A cleared Arcade wave now brings you up to at least 40% (never lower than you were), instead of +35.
+  - The story heals nothing but the ability.
+- **The guard** stays all round, as built; the GDD now agrees.
+- **The benchmark** is now in the repo: `dev/bench-defence.js`, the review's test (45 s against 3 swordsmen and a brute, never attacking, 3 seeds).
+- **Checked (the benchmark, damage taken):**
+
+  | Strategy | Before | Now |
+  |---|---|---|
+  | Standing still | 333 | 383 |
+  | Holding guard | 242 | 242 |
+  | Mashing parry | 227 | 307 (no healing now) |
+  | Mashing backsteps | **13** | **305** |
+  | Mashing sideways dashes | 75 | 159 (running away, no dodge, 0 Weight) |
+  | Perfect reads | 0 | 0 (+64 Weight) |
+
+  - A single well-timed backstep dodged a swordsman's blow, got the reward, and wasn't winded.
+  - No errors.
+
 ## 2026-09-28 · The outside review: privacy, four real bugs, co-op, the docs reconciled, signature holds
 
 - **Asked:**
