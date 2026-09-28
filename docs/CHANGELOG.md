@@ -2,6 +2,11 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-09-28 · The new Flame Dance approved
+
+- **The user, after playing it:** "10/10 the new dragon is FANTASTIC. Love it, love it, love it."
+- It's now on the board's DONE list, so never dull it (AGENTS rule 12). The new look and new sounds stay the defaults. The originals stay reachable through the two settings and N in the Playground.
+
 ## 2026-09-28 · The Flame Dance's coil wraps the ones it hit
 
 - **Asked** (on QUESTIONS 77 b): "The three rings are drawn in a shape and position that has nothing to do with the strike or the enemies. It's just a big little spiraling red scarf on top of the quick kills."

@@ -607,7 +607,7 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
   - After flying your path, the dragon rears up over the enemies and hangs a breath: silence, the head blazing.
   - Then it dives and crashes into the middle of them: a pillar of fire, a red colour frame, shock rings, cracks, smoke and embers, and a drop-boom with a held sub (`dragonCrash`). Everyone within `7 + 0.25×Weight` m takes the full Counter damage and is launched.
   - Then the sheath click.
-- **The Flame Dance after the second look · BUILT 2026-09-28** (to test).
+- **The Flame Dance after the second look · SETTLED, approved 2026-09-28** ("10/10 the new dragon is FANTASTIC").
   - Why: measured against the Kagura clip (RESEARCH.md, "A second look"). The user agreed with the complaints ("I also have the exact same complaints"), then: "the flame dance rework sounds the most interesting for now".
   - It sits behind Settings → **Flame Dance: ribbon dragon** (on by default; off gives the older dragon).
   - **The dragon is a ribbon of flat fire led by a golden head** (`FX.flameRibbon`): a dark body (the smoke inside), a crimson band at each edge, a white-pink core in segments, ragged tongues off the edges. No legs, jaws, teeth, horns, whiskers or scales.

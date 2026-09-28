@@ -2,7 +2,7 @@
 
 Play at **https://counterstance.vercel.app**. Every push to `main` redeploys it. This covers everything from co-op pass 3 onward (CHANGELOG.md has the details). It was checked with scripts, and with two linked tabs for co-op; none of it has been played by hand. The co-op-only items are at the end.
 
-## Newest: the Flame Dance in three versions (2026-09-28)
+## The Flame Dance in three versions (2026-09-28): approved ("10/10")
 - [ ] Playground: **N** cycles ORIGINAL → NEW → ORIGINAL DRAGON, NEW SOUND (the note says which). **B** sets you up. Is "original dragon, new sound" the best of both?
 - [ ] NEW: the coil now hangs 1.6 s (it was 4.35 s). Better?
 

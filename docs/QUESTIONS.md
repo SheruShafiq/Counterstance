@@ -8,7 +8,7 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 
 ## Open (2026-09-28, the second look at your references)
 
-77. **Answered (b), 2026-09-28:** "The three rings are drawn in a shape and position that has nothing to do with the strike or the enemies." The coil is now the dragon wrapped round the ones it hit, climbing to the head over the crash. (a), the flying ribbon's own shape, is still open. **The Flame Dance's dragon: "the wrong shape".** You liked the new sound, but not the new dragon ("lingers a bit too long ... also in the wrong shape"). The coil now lasts 1.6 s. What's wrong with the shape?
+77. **Answered (b), 2026-09-28:** "The three rings are drawn in a shape and position that has nothing to do with the strike or the enemies." The coil is now the dragon wrapped round the ones it hit, climbing to the head over the crash. (a) closed too: after playing it, "10/10 the new dragon is FANTASTIC. Love it, love it, love it." **The Flame Dance's dragon: "the wrong shape".** You liked the new sound, but not the new dragon ("lingers a bit too long ... also in the wrong shape"). The coil now lasts 1.6 s. What's wrong with the shape?
     - (a) **The flying ribbon:** it reads as a flat band, not a dragon. Give it more of a body (a thicker head, a spine, a tail that thins)?
     - (b) **The coil at the end:** three rings in a row over the fight don't read as a dragon. Instead:
       - the dragon rearing out of the crash, head high, one S-curve, fading fast;
