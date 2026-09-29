@@ -2,6 +2,13 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-09-29 · Storyboard formatting
+
+- **Asked:** "Improve formatting"
+- **Built:** Organized `Storyboard.md` with section headings, readable paragraphs, and nested menu options. The story beats and sequence are retained.
+- **Checked:** Reviewed the formatted draft for the existing menu, montage, and club beats. No gameplay checks apply.
+- **Not checked:** Story content against the settled story direction; this pass only reformats the draft.
+
 ## 2026-09-28 · Weight comes from the force you parry
 
 - **Asked:** "parries/weight should stack based off of the damage. Cuz I just parried a beam and got like 20 parries... but then I parry this big fat hits and still get one... whereas the whole logic is converting incoming force into weapon."
@@ -12,23 +19,23 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
   - Surge (abilities.js) doubles the Weight instead of adding one per parry.
 - **Checked** (every blow read, what it paid, before → now):
 
-  | Blow | Before | Now |
-  |---|---|---|
-  | A beam, 20 ticks | 20 | 5 (streak 5) |
-  | A dancer's 8-hit flurry | 8 | 2 |
-  | 10 light slashes | 10 | 7 |
-  | 10 swordsman hits | 10 | 12 |
-  | 10 brute sweeps | 20 | 16 |
-  | 10 brute slams | 20 | 26 |
-  | A sky bolt | 2 | 2 |
-  | One Cut | 2 | 5 |
-
+  | Blow                    | Before | Now          |
+  | ----------------------- | ------ | ------------ |
+  | A beam, 20 ticks        | 20     | 5 (streak 5) |
+  | A dancer's 8-hit flurry | 8      | 2            |
+  | 10 light slashes        | 10     | 7            |
+  | 10 swordsman hits       | 10     | 12           |
+  | 10 brute sweeps         | 20     | 16           |
+  | 10 brute slams          | 20     | 26           |
+  | A sky bolt              | 2      | 2            |
+  | One Cut                 | 2      | 5            |
   - The defence benchmark (45 s, 3 seeds):
     - perfect reads: 0 damage and **70 Weight** (it was 64);
     - mashing parry: 329 damage and 1 Weight;
     - mashing backsteps: 330 damage and 0 Weight.
 
     Reading still beats every mash.
+
 - **Not checked:** played by hand; how fast Counters now come in Arcade (a swordsman-heavy fight pays about 20% more, a dancer-heavy one less).
 
 ## 2026-09-28 · The new Flame Dance approved
@@ -118,10 +125,11 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
   - Frames captured and looked at: the black beat with its red line, the line across the dive and crash, the crimson ribbon, the coil over the fight. The coil was shrunk after the first look, because it ran off the top of the gameplay camera's frame.
   - Sound (offline render):
 
-    | | Level | Energy at 80-500 Hz | Loss on the phone-speaker model |
-    |---|---|---|---|
-    | `dragonCoil` | −18.1 LUFS | 66% | 3.3 dB |
-    | `dragonCrash` | −9.5 LUFS | 8% | 11.4 dB |
+    |               | Level      | Energy at 80-500 Hz | Loss on the phone-speaker model |
+    | ------------- | ---------- | ------------------- | ------------------------------- |
+    | `dragonCoil`  | −18.1 LUFS | 66%                 | 3.3 dB                          |
+    | `dragonCrash` | −9.5 LUFS  | 8%                  | 11.4 dB                         |
+
 - **Not checked:**
   - played by hand;
   - the look on a real GPU (bloom differs from software GL);
@@ -209,15 +217,14 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **The benchmark** is now in the repo: `dev/bench-defence.js`, the review's test (45 s against 3 swordsmen and a brute, never attacking, 3 seeds).
 - **Checked (the benchmark, damage taken):**
 
-  | Strategy | Before | Now |
-  |---|---|---|
-  | Standing still | 333 | 383 |
-  | Holding guard | 242 | 242 |
-  | Mashing parry | 227 | 307 (no healing now) |
-  | Mashing backsteps | **13** | **305** |
-  | Mashing sideways dashes | 75 | 159 (running away, no dodge, 0 Weight) |
-  | Perfect reads | 0 | 0 (+64 Weight) |
-
+  | Strategy                | Before | Now                                    |
+  | ----------------------- | ------ | -------------------------------------- |
+  | Standing still          | 333    | 383                                    |
+  | Holding guard           | 242    | 242                                    |
+  | Mashing parry           | 227    | 307 (no healing now)                   |
+  | Mashing backsteps       | **13** | **305**                                |
+  | Mashing sideways dashes | 75     | 159 (running away, no dodge, 0 Weight) |
+  | Perfect reads           | 0      | 0 (+64 Weight)                         |
   - A single well-timed backstep dodged a swordsman's blow, got the reward, and wasn't winded.
   - No errors.
 
@@ -235,7 +242,7 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
   - PROJECT0.md no longer holds the story's acts, twist, ending or personal notes (the private GitHub history still does).
   - AGENTS and BOARD no longer name the twist.
 - **Bugs the review found, confirmed and fixed:**
-  - **Gamepad X was attack *and* use:** every cut cast the ready ability, and a held charge drained Weight (20 → 6 in the review). Use and pour moved to **L3**, with a migration for saved bindings.
+  - **Gamepad X was attack _and_ use:** every cut cast the ready ability, and a held charge drained Weight (20 → 6 in the review). Use and pour moved to **L3**, with a migration for saved bindings.
   - **Level-10 Thunderclap said "RAPID CLICK"**, which put all ten points on one spot on the map. The charge now says "N POINTS" (or "10 POINTS · A HUNDRED"), the obsolete path preview is gone, and a click on the same spot (within 1.5 m of the last point) is ignored.
   - **The Wall carried parries while you charged a Counter**, keeping the charge and adding Weight, while a pressed parry cost everything. Now the Wall doesn't carry you while charging, so a blow costs the charge, as GDD 6 and pillar 1 say.
   - **Counters froze the shared world in co-op**, for up to 12 s with the Thunderclap map open. In co-op the world keeps running: the caster is armoured, and the map closes after 6 s.
@@ -356,7 +363,7 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
   - It still steps down when frames run long.
   - The old upscale rule could never fire on a 60 Hz screen (it waited for frames faster than 14.5 ms). It now climbs while holding 60, and after a drop it waits 12 s before climbing again.
 
- the Thunder map, the wheel, a Star that clears the room, fixes
+the Thunder map, the wheel, a Star that clears the room, fixes
 
 - **Loved:** the cinema aspect ratio during Counters, diving and high jumps, the spin cut during grapple.
 - **Fixed:**
@@ -511,7 +518,7 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
   - **Counter cameras:** a dutch on the release orbit and hero shot, a hard cut with a whip smear into the Kagura dragon's rear, a wider lens.
   - A deeper wall-run dutch that gives up before gravity does, camera lag on dashes, and kicks on climbs, mantles and vaults.
 - **Batch 5, sound, pacing, phones, tone:**
-  - Co-op: your partner's replayed big moments no longer hush, muffle or duck *your* mix.
+  - Co-op: your partner's replayed big moments no longer hush, muffle or duck _your_ mix.
   - A **phone-speaker exciter** (missing fundamental), so the sub-heavy hits keep their weight on a phone.
   - **Low health is a heartbeat** (1.1 Hz lub-dub), not a strobe, and it follows flashes.
   - **Wave intros** are silence, then one drop-boom slam as the title lands (no flash). Boss waves get the letterbox.
@@ -540,7 +547,7 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 ## 2026-09-27 · Fix: the phone's dive button left the wave charging forever
 
 - **Reported:** "on mobile on dive landing it endlessly charges the energy wave and there's no input I can do to actually pull it off or cancel out of it (modern controls)." Also: "the flight up and down are incredibly impactful, love 'em."
-- **Cause:** Modern's context button decided what letting go meant by its *current* label. Pressed as DIVE, it held C. Mid-dive the button turned back into HOOK, so letting go never released C, and the wave after the landing kept charging while C still read as held.
+- **Cause:** Modern's context button decided what letting go meant by its _current_ label. Pressed as DIVE, it held C. Mid-dive the button turned back into HOOK, so letting go never released C, and the wave after the landing kept charging while C still read as held.
 - **Fixed:**
   - The release now answers the press it belongs to.
   - While charging, **jump or dash drops the charge** (nothing spent) on every device.
@@ -575,7 +582,7 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
   - On a phone: "we need better loading screen, sometimes the app is obv loading but it looks frozen and it doesnt account for iPhone's dynamic island."
   - Loved: enemies guarding, the One Cut, the sound work, the grapple, the follow-through lunge, the new menu, the PWA.
   - Open: finishers aren't very satisfying, and the numbers may be too arcade for the story (QUESTIONS 39 and 40).
-- **Why you floated:** each air cut and each juggle hit lifted you, and a hit halved gravity. The caster's hover also followed *your* height, so every lunge up to it raised it again, and the next lunge raised you both.
+- **Why you floated:** each air cut and each juggle hit lifted you, and a hit halved gravity. The caster's hover also followed _your_ height, so every lunge up to it raised it again, and the next lunge raised you both.
 - **Air combat:**
   - The air now has a budget. After four cuts the lift and the hang fade out over the next four, and gravity comes back.
   - Two air lunges a trip.
@@ -705,7 +712,7 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 - **Asked:** "I tried co-op with my wife on both our iPhones but she couldn't join for some reason."
 - **Likely causes, and what changed:**
-  - **A different room on each phone.** A fresh device suggested a *random* room name (the Macs had saved the same one), so pressing Connect on each opened two rooms, and each phone sat waiting. Every new device now suggests the same room, **LOVETOWN**, so both press Connect and they're together.
+  - **A different room on each phone.** A fresh device suggested a _random_ room name (the Macs had saved the same one), so pressing Connect on each opened two rooms, and each phone sat waiting. Every new device now suggests the same room, **LOVETOWN**, so both press Connect and they're together.
   - **The iPhone's Go key did nothing.** It sends the Enter key with no key code, which the room box ignored. It now connects.
   - **Autocorrect** could change the room name; it's off now (capitals on, no correction).
   - **Switching apps pauses the page on iOS.** Texting the room name from the host's phone dropped its room at the matchmaker. Coming back now reopens it at once, and a waiting guest knocks again straight away. The host is told to keep the screen open.
@@ -825,6 +832,7 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
   - **Not played by a person.**
 
 ## 2026-09-26 · Checking off the design doc: settled but unbuilt pieces
+
 - **Asked:** "continue checking off whatever you can from the design doc, and keep going." The user can't test for now.
 - **What I left alone, and why:**
   - The Counters are parked.
@@ -1304,6 +1312,7 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 ## 2026-09-25 · Sound profile round 2, more ink, more cracks, a fun camera
 
 **Asked:**
+
 - The dash sound was ill-timed or ill-sounding.
 - The jump and dive sounds were too alike.
 - The "jet" was disliked.
@@ -1317,6 +1326,7 @@ The user loved the footsteps, the squash and stretch, the camera, the ink frames
 **Studied:** the compilation's opening (a deathly 60 Hz harmonic drone), an explosion (a held, fluttering sub) and a speed pass (comb-filtered noise). See RESEARCH.md, round 2.
 
 **Sound:**
+
 - **New tools:** `flange` (comb-filter speed), `explode` (a held, fluttering sub under closing highs) and `diveDrone` (the deathly growl, a loop that follows fall speed).
 - **The jet** is rebuilt on `flange`; there are no more saws.
 - **The dash:** a snap on the frame of the press, a flanged tear falling from 1.4 kHz to 380 Hz, and a thump (−17 dB).
@@ -1324,11 +1334,12 @@ The user loved the footsteps, the squash and stretch, the camera, the ink frames
 - **The dive:**
   - the start is a crack diving into the growl;
   - the growl runs the whole fall;
-  - the swell is now followed by a silence cut scheduled *before* the predicted impact;
+  - the swell is now followed by a silence cut scheduled _before_ the predicted impact;
   - the impact adds an explosion.
 - **Explosions** under the rush break, tier-3+ jumps, landings over 28 m/s and the dive's second wave.
 
 **Visual:**
+
 - **Ink frames** are longer (0.08–0.24 s) and on many more moments (GDD 1.0).
 - **Ground cracks** from 16 m/s landings and from fall damage, plus dust and shockwaves.
 - **Wall cracks** on wall kicks, hotter with the chain.
@@ -1338,6 +1349,7 @@ The user loved the footsteps, the squash and stretch, the camera, the ink frames
 - **Embers** on tier-3+ jumps and dives.
 
 **Camera:**
+
 - a held roll (away from the wall on wall-runs, into a slide's steer, into a grapple swing);
 - a slide drop and FOV;
 - a wall-run FOV;
@@ -1346,6 +1358,7 @@ The user loved the footsteps, the squash and stretch, the camera, the ink frames
 - a mantle dip.
 
 **Checked:**
+
 - Frames of the wall-run roll (about 0.12 rad), a wall kick, a winding tier-2 jump, its ink frame, a landing, and a 30 m dive. No errors.
 - Levels (peak dB): dash −17, dive start −20, a hard landing at 35 m/s −0.7 (RMS −16), explosion −0.8 (RMS −14), rush break −0.4 (RMS −12).
 - Unheard by me: the ear test is the user's.
@@ -1398,7 +1411,7 @@ The user loved the footsteps, the squash and stretch, the camera, the ink frames
 ## 2026-09-25 · The charged jump moves to Space
 
 - **Asked:** "make the input charged space bar, not charged C".
-- **Change:** on the ground, the jump leaves on the *release* of Space.
+- **Change:** on the ground, the jump leaves on the _release_ of Space.
   - A tap is a full-height jump.
   - Held, it charges (free to full, then 3 Weight a tier).
   - A sprint or rush keeps running while it charges; only a slow charge crouches.
@@ -1409,6 +1422,7 @@ The user loved the footsteps, the squash and stretch, the camera, the ink frames
 ## 2026-09-25 · Feedback pass: charge cap, the rush holds, charged jump, gaits, walls
 
 **Asked** (the user, after playing):
+
 - cap the sprint charge at 5;
 - the screen speed lines are distracting and move with the camera;
 - the walk and sprint animations are awkward;
@@ -1420,6 +1434,7 @@ The user loved the footsteps, the squash and stretch, the camera, the ink frames
 Also: animation should be stylised samurai work, with Demon Slayer as the reference. The user loved the effects, the sounds (a unique one per action), the wall-run and its carried speed, and the double jump.
 
 **Changes:**
+
 - **Charge cap:** five Weight at most (+6 m/s). A gold ring and a tick mark it full.
 - **Speed lines:**
   - The screen-space lines no longer run during the rush or the dive, only as a 0.2 s blink at the break.
@@ -1436,6 +1451,7 @@ Also: animation should be stylised samurai work, with Demon Slayer as the refere
   - A stylised carry at each speed. The walk is slowed to 1.8 m/s.
 
 **Checked:**
+
 - Burned 5, bonus +6, burst 25 m/s.
 - Rush timeline: over 7 s the speed bled 25 → 16.5 while the camera held at about 9 m and the FOV at about 77°.
 - Double jump: peak 3.95 m, up from 3.1.
@@ -1483,12 +1499,14 @@ The user sent three clips of Iansan's charged sprint. I pulled them into frame s
 **Movement** is now its own file (`js/movement.js`, constants in `MV`): walk, run, the latched sprint and the charged sprint, jump and double jump, dash and backstep, the Apex slide, the Titanfall wall-run and kicks, the Apex climb, the vault and mantle, Pathfinder's grapple, the dive and the scaling superhero landing, and fall damage. Slopes (`World.ramp`), rays (`World.raycast`, for the grapple) and launch pads were added to the world. The camera sits closer (4.2 m) and pulls back with speed, falls and the grapple, and zooms in (3.1 m) to aim.
 
 **The sprint, as the user described it:**
+
 - A tap of Shift while moving latches the sprint; nothing needs holding.
 - Holding Shift while sprinting charges; letting go bursts. A tap while sprinting is still the dash.
 - Held past full, the charge burns Weight and raises the sprint itself.
 - The raise is lost when the momentum is: a stop, a wall, slowing below 80%, a climb, an attack, a parry, a hit. The standing charge is gone.
 
 **The slide, as Apex's** (researched: see RESEARCH.md):
+
 - No timer: it lasts as long as its speed.
 - Tap C to slide and tap again to stand; nothing is held.
 - Entering adds +5.25 m/s, capped at 14, once every 2 s.
@@ -1497,10 +1515,12 @@ The user sent three clips of Iansan's charged sprint. I pulled them into frame s
 - The fall is no longer converted into slide speed (Apex doesn't); the dive's landing is where a fall pays out.
 
 **Fixed along the way:**
+
 - The grapple didn't lift you off the ground: ground snapping pinned you. The grapple is now excluded from snapping, and the hook gives a small lift when it bites.
 - The playground HUD showed arena leftovers (WAVE 1, "hold E to collect", arena hints). The station prompt now waits for the banner to clear, and the hints are stacked clear of the Weight tally.
 
 **Checked** (scripted runs with the fake clock, and captured frames):
+
 - **Ground:** run 7.2 m/s; jump apex 1.6 m; double jump 3.1 m.
 - **Jump distances** (running / sprinting):
   - jump: 4.7 / 9.4 m
@@ -1509,6 +1529,7 @@ The user sent three clips of Iansan's charged sprint. I pulled them into frame s
   - all three: 12.5 / 20.2 m
 
   The 4-14 m gaps grade from a running jump up to the full kit.
+
 - **Sprint:** a tap latches it at 10.5 m/s with Shift released. A full charge bursts to 19 and settles back to 10.5. Five Weight gives +6.0: a 25 m/s burst that holds at 16.5 through jumps, dashes and slide-hops. A diagonal scrape into a wall at 21 m/s spends the bonus. Stopping ends the sprint.
 - **Slide:**
   - From a sprint: enters at 13.8 m/s and lasts 1.6 s (11.6 m) with nothing held, with or without the stick.
@@ -1526,6 +1547,7 @@ The user sent three clips of Iansan's charged sprint. I pulled them into frame s
 - No console errors.
 
 **Not built yet:**
+
 - the hard lock and the interact key;
 - the flying-leap animation for jumps out of the charged sprint (it uses a placeholder leap pose);
 - sprint animations that differ with the raised speed.
@@ -1542,9 +1564,10 @@ Recorded after the fact, from the diff. Not re-verified in play.
 ## 2026-09-25 · Feedback waiting for implementation
 
 Held until the design baseline in `docs/GDD.md` is agreed:
+
 - **Camera:** closer by default; pull back for fast or cinematic moments (sprint, slide, dashes, the Release).
 - **Title screen:** far too much text. Make it minimal, like Sifu's main menu.
-- **Deflects:** the animations need more variety, and a heavier parry must *look* heavier.
+- **Deflects:** the animations need more variety, and a heavier parry must _look_ heavier.
 - **Wall-run:** make it player-driven like Titanfall; right now it feels automated.
 - **Slide:** has little purpose yet; levels need slopes.
 
