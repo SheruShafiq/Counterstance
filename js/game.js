@@ -187,6 +187,8 @@ const Game = {
     if (t > HUD.seenTiers) { HUD.seenTiers = t; store.set('seenTiers', t); }
     FX.text(Player.x, Player.y + 2.8, Player.z, tierName(t), { size: 24, color: tierColor(t, 78), life: 1.4, pop: 2 });
     FX.ring(Player.x, Player.y + 0.05, Player.z, 0.4, 6, { color: tierColor(t, 70), life: 0.6, thick: 0.05, ground: true });
+    // the streak isn't a currency (the user, 2026-09-29: "it feels like there's something I can use resonance on"): say what it does, once a session
+    if (!this.toldStreak) { this.toldStreak = true; HUD.notes.push({ text: `A STREAK ISN'T SPENT · EACH TIER: COUNTERS +12% · A HIT ENDS IT`, t: 0, color: tierColor(t, 78) }); }
   },
   onGatherStart() {},
   onEnemyKilled(e) {
@@ -205,7 +207,7 @@ const Game = {
       } finally { Net.muted--; }
     }
   },
-  // A boss falls: one still. Crimson into ink, the lights out, the world split once along the cut, the name stamped,
+  // A boss falls: one still. Crimson into ink, the lights out, the world split once along the cut,
   // the sheath's chin, then the halves part (enemies.js corpse holds 0.55 s). Letterbox bars while it holds.
   bossKill(e, h, dir) {
     Net.muted++;
@@ -214,7 +216,6 @@ const Game = {
       Time.freeze(0.16); FX.blackout(1.4); Sound.hush(0.35); Sound.finisherKill(0.16);
       FX.impactFrame(c[0], c[1], c[2], { dur: 0.09, mode: 'color', color: '#b0001e' }); FX.impactFrame(c[0], c[1], c[2], { dur: 0.18, mode: 'due', color: '#ffffff', chain: true });
       FX.split = { t: 0, dur: 1.1, ang: Math.atan2(dir[1], dir[0]) * 0.3, x: c[0], y: c[1], z: c[2], count: 1 };
-      FX.kanji(c[0], c[1] + 1, c[2], '斬', { size: 150, life: 1.6 });
       setTimeout(() => Sound.sheathClick(), 350);
       Time.slowmo(0.35, 0.3, 0.4); // solo only
       this.tableauT = 2.4; Touch.haptic('boss');
@@ -395,7 +396,7 @@ const Game = {
     this.acc = (this.acc || 0) + (frozen ? 0 : dtReal * Time.scale);
     let steps = 0;
     while (this.acc >= STEP && steps < 8) { this.acc -= STEP; steps++; this.simulate(STEP); }
-    if (frozen) { FX.update(dtReal * (this.release.fxRate ?? 0.25)); World.update(dtReal * 0.2, World.storm); }
+    if (frozen) { FX.update(dtReal * (this.release.fxRate ?? 0.25)); World.update(dtReal * 0.2, World.storm); Enemies.updateCorpses(dtReal); }
     FX.realTick(dtReal); // flashes, shockwaves and the blackout run on real time, every frame
     HUD.update(dtReal); Prompt.update(dtReal);
     if (this.banner) { this.banner.t += dtReal; if (this.banner.t > 2.4 && !this.banner.hold) this.banner = null; }

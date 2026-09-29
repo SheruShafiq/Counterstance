@@ -102,7 +102,7 @@ const FX = {
     this.ghostMesh.count = 0; this.ghostMesh.frustumCulled = false;
     R.fxGroup.add(this.ghostMesh);
   },
-  reset() { this.list.length = 0; this.ghosts.length = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.line = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.blur = 0; this.chroma = 0; this.dark = 0; this.lit = 1; this.sparkI = 0; LightRig.flashI = 0; },
+  reset() { Decals.clear(); this.list.length = 0; this.ghosts.length = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.line = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.blur = 0; this.chroma = 0; this.dark = 0; this.lit = 1; this.sparkI = 0; LightRig.flashI = 0; },
 
   // ── emitters ────────────────────────────────────────────────────────────
   p(o) { this.list.push(o); return o; },
@@ -322,6 +322,7 @@ const FX = {
   },
   // Real-time half: decays that must run every frame, frozen or not.
   realTick(dtReal) {
+    Decals.update(dtReal);
     this.flash = Math.max(0, this.flash - dtReal * 4);
     this.redFlash = Math.max(0, this.redFlash - dtReal * 2.5);
     this.chroma = Math.max(0, this.chroma - dtReal * 3);
@@ -451,3 +452,82 @@ function randomCone(dir, spread) {
   const L = Math.hypot(rx, ry, rz) || 1;
   return [rx / L, ry / L, rz / L];
 }
+
+// ─── marks on the world (decals) ─────────────────────────────────────────────
+// The first step toward the user's idea (2026-09-29: "the attacks, dives all the mechanics, should effect the
+// envoirnment"): flat marks that lie on the roof and stay a while. A splat (an alien's ichor, glowing, with
+// droplets) or a scorch (a dive's crater: dark, its rim hot, cooling). One instanced draw, a ring buffer of 160.
+// Settings → Effects → Marks on the world scales how long they stay (0 is off).
+const DecalShader = {
+  vertexShader: /* glsl */`
+    attribute vec3 iPos; attribute vec4 iCol; attribute vec4 iMisc; // misc: size, rotation, kind, seed
+    attribute float iHeat;
+    varying vec2 vUv; varying vec4 vCol; varying float vKind; varying float vSeed; varying float vHeat;
+    #include <fog_pars_vertex>
+    void main(){
+      vUv = uv; vCol = iCol; vKind = iMisc.z; vSeed = iMisc.w; vHeat = iHeat;
+      vec2 p = position.xy * iMisc.x * 2.0; float c = cos(iMisc.y), s = sin(iMisc.y);
+      vec3 wp = iPos + vec3(c * p.x - s * p.y, 0.0, s * p.x + c * p.y);
+      vec4 mvPosition = viewMatrix * vec4(wp, 1.0);
+      gl_Position = projectionMatrix * mvPosition;
+      #include <fog_vertex>
+    }`,
+  fragmentShader: /* glsl */`
+    varying vec2 vUv; varying vec4 vCol; varying float vKind; varying float vSeed; varying float vHeat;
+    #include <fog_pars_fragment>
+    float h1(float n){ return fract(sin(n) * 43758.5453); }
+    void main(){
+      vec2 c = (vUv - 0.5) * 2.0; float r = length(c), ang = atan(c.y, c.x), a = 0.0; vec3 col = vCol.rgb;
+      if (vKind < 0.5) { // splat: a lobed pool and droplets flung round it
+        float edge = 0.5 + 0.09 * sin(ang * 5.0 + vSeed * 6.0) + 0.06 * sin(ang * 11.0 + vSeed * 17.0);
+        a = smoothstep(edge + 0.04, edge - 0.04, r);
+        for (int i = 0; i < 7; i++) { float fi = float(i); float da = h1(vSeed * 13.1 + fi) * 6.2832, dr = 0.6 + 0.35 * h1(vSeed * 7.7 + fi * 3.1), rs = 0.03 + 0.06 * h1(vSeed + fi * 5.3);
+          a = max(a, smoothstep(rs, rs * 0.6, length(c - vec2(cos(da), sin(da)) * dr))); }
+        col *= 0.55 + 0.45 * smoothstep(0.0, edge, r) * (1.0 + vHeat); // a brighter lip where it thins
+      } else { // scorch: a dark crater, its rim glowing while it's hot
+        a = smoothstep(1.0, 0.55, r) * (0.75 + 0.25 * sin(ang * 7.0 + vSeed * 9.0) * smoothstep(0.4, 0.9, r));
+        float rim = exp(-pow((r - 0.62) * 7.0, 2.0)) * vHeat * vHeat * (0.55 + 0.45 * sin(ang * 13.0 + vSeed * 5.0)); // broken embers, cooling to nothing
+        col = mix(vCol.rgb, vec3(1.8, 0.6, 0.18), clamp(rim, 0.0, 1.0));
+        a = max(a * 0.85, rim);
+      }
+      a *= vCol.a; if (a < 0.004) discard;
+      gl_FragColor = vec4(col, a);
+      #include <fog_fragment>
+    }`,
+};
+const Decals = {
+  cap: 160, i: 0, list: [], sys: null,
+  init() {
+    const base = new THREE.PlaneGeometry(1, 1), g = new THREE.InstancedBufferGeometry();
+    g.index = base.index; g.setAttribute('position', base.getAttribute('position')); g.setAttribute('uv', base.getAttribute('uv'));
+    const A = (n) => new THREE.InstancedBufferAttribute(new Float32Array(this.cap * n), n).setUsage(THREE.DynamicDrawUsage);
+    const at = { iPos: A(3), iCol: A(4), iMisc: A(4), iHeat: A(1) }; for (const k in at) g.setAttribute(k, at[k]);
+    g.instanceCount = 0;
+    const m = new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.clone(THREE.UniformsLib.fog), vertexShader: DecalShader.vertexShader, fragmentShader: DecalShader.fragmentShader,
+      transparent: true, depthWrite: false, fog: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 0;
+    R.fxGroup.add(mesh); this.sys = { mesh, g, at };
+  },
+  // kind: 'splat' or 'scorch'; life in seconds (scaled by the setting)
+  add(x, z, y, { size = 1, color = '#0a1a12', alpha = 0.9, kind = 'splat', life = 30, heat = 0, cool = 0.4 } = {}) {
+    const k = Settings.get('decals'); if (!(k > 0)) return;
+    if (!this.sys) this.init();
+    const gy = y ?? World.groundAt(x, z, 50); if (!Number.isFinite(gy)) return;
+    const d = { x, y: gy + 0.015, z, size, rot: rand(0, TAU), kind: kind === 'scorch' ? 1 : 0, seed: Math.random() * 10, col: new THREE.Color(color), alpha, life: life * k, t: 0, heat, cool, grow: 0.12 };
+    if (this.list.length < this.cap) this.list.push(d); else { this.list[this.i] = d; this.i = (this.i + 1) % this.cap; }
+  },
+  update(dt) {
+    if (!this.sys) return;
+    const { at, g } = this.sys; let n = 0;
+    for (let j = 0; j < this.list.length; j++) {
+      const d = this.list[j]; d.t += dt; if (d.t > d.life) continue;
+      d.heat = Math.max(0, d.heat - d.cool * dt);
+      const s = d.size * (d.t < d.grow ? Ease.outCubic(d.t / d.grow) : 1), fade = Math.min(1, (d.life - d.t) / 3);
+      at.iPos.setXYZ(n, d.x, d.y, d.z); at.iCol.setXYZW(n, d.col.r, d.col.g, d.col.b, d.alpha * fade); at.iMisc.setXYZW(n, s, d.rot, d.kind, d.seed); at.iHeat.setX(n, d.heat);
+      n++;
+    }
+    this.list = this.list.filter((d) => d.t <= d.life); if (this.i >= this.list.length) this.i = 0;
+    g.instanceCount = n; for (const k in at) at[k].needsUpdate = true;
+  },
+  clear() { this.list.length = 0; this.i = 0; if (this.sys) this.sys.g.instanceCount = 0; },
+};

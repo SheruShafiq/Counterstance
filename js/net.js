@@ -525,7 +525,7 @@ const Net = {
       case 'solo': if (this.role === 'guest') HUD.notes.push({ text: 'YOUR PARTNER IS IN THE NIGHT (ONE PLAYER) · ARCADE OR THE PLAYGROUND ARE FOR TWO', t: 0, color: PINK }); break;
       case 'fx': this.replay(m.q); break;
       case 'hit': if (this.role === 'host') { const e = Enemies.list.find((q) => q.netId === m.id && q.alive); if (e) { this.muted++; try { e.takeHit(m.h); } finally { this.muted--; } } } break;
-      case 'die': if (this.role === 'guest') { const e = this.remote.get(m.id); if (e) { this.remote.delete(m.id); if (e.alive) { Arcade.bossDown(e); e.remote = false; this.silent = true; try { if (m.soft) e.putDown(m.dir); else e.die({ dir: m.dir }); } finally { this.silent = false; } } } } break; // the host's death effects arrive as effects: here, only the body
+      case 'die': if (this.role === 'guest') { const e = this.remote.get(m.id); if (e) { this.remote.delete(m.id); if (e.alive) { Arcade.bossDown(e); e.remote = false; this.silent = true; try { if (m.soft) e.putDown(m.dir); else e.die({ dir: m.dir, brutal: !!m.b }); } finally { this.silent = false; } } } } break; // the host's death effects arrive as effects: here, only the body
       case 'mode': if (this.role === 'guest') this.applyMode(m); break;
       case 'sk': if (this.role === 'guest') this.onStrike(m); break;
       case 'sr': if (this.role === 'host') this.onStrikeResult(m); break;

@@ -32,10 +32,9 @@ class Animator {
     this.overlay = null; this.ovT = 0; this.ovStart = basePose(); this.ovW = 0;
     this.done = true; this._tmp = basePose();
   }
-  play(clip, speed = 1) { copyPose(this.pose, this.clipStart); this.clip = clip; this.clipT = 0; this.speed = speed; this.proc = null; this.done = false; this.stepHz = clip.stepHz && (Settings.get('onTwos') || (clip.sig && Settings.get('sigHolds'))) ? clip.stepHz : 0; } // on twos: everything (a setting, off), or only a signature move's held pose (on)
-  setProc(fn, blend = 0.12, stepHz = 0) {
+  play(clip, speed = 1) { copyPose(this.pose, this.clipStart); this.clip = clip; this.clipT = 0; this.speed = speed; this.proc = null; this.done = false; }
+  setProc(fn, blend = 0.12) {
     if (this.proc === fn && !this.clip) return;
-    this.stepHz = stepHz && Settings.get('sigHolds') ? stepHz : 0; // a signature hold (the charged draw's coil) steps; every other procedural pose is smooth
     copyPose(this.pose, this.procFrom); this.proc = fn; this.clip = null; this.procBlend = 0; this.procBlendDur = blend; this.done = true;
   }
   playOverlay(clip) { copyPose(this.pose, this.ovStart); this.overlay = clip; this.ovT = 0; this.ovW = 1; }
@@ -71,8 +70,7 @@ class Animator {
       lerpPose(this.pose, ov, this.ovW, this.pose, UPPER);
       if (this.ovW <= 0) this.overlay = null;
     }
-    // animating on twos (anime's limited animation): hold each drawing for a step instead of every frame
-    if (this.stepHz > 0) { const f = Math.floor((this.clip ? this.clipT : performance.now() / 1000) * this.stepHz); if (f !== this.stepF || !this.held) { this.stepF = f; this.held = copyPose(this.pose, this.held || {}); } else copyPose(this.held, this.pose); }
+    // (animating on twos was removed 2026-09-29, the user: "Animation on twos sucks")
     return this.pose;
   }
 }

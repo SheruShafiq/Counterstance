@@ -251,11 +251,13 @@ const PostShader = {
       // Screen-space scattering: every pixel looks back toward the source and gathers what's bright on the way.
       if (uShaft > 0.0) {
         vec2 st = (uShaftC - uv) / 28.0, p = uv; float acc = 0.0, w = 1.0;
-        for (int i = 0; i < 28; i++) { p += st; acc += max(0.0, dot(texture2D(tDiffuse, p).rgb, vec3(0.3, 0.59, 0.11)) - 0.8) * w; w *= 0.93; }
+        for (int i = 0; i < 28; i++) { p += st; acc += max(0.0, dot(texture2D(tDiffuse, p).rgb, vec3(0.3, 0.59, 0.11)) - 0.55) * w; w *= 0.93; }
         vec2 dd = (uv - uShaftC) * vec2(uAspect, 1.0); float r = length(dd);
-        float beams = smoothstep(0.55, 0.95, vnoise(atan(dd.y, dd.x) * 18.0 + 7.0)); // a few separate shafts, not a haze
-        float reach = 1.0 - smoothstep(0.0, 0.75, r); reach *= reach; // they die out before the screen's edges: the black stays black
-        col += uShaftCol * (acc / 28.0 * 1.6 + 0.05 * exp(-r * 6.0)) * beams * reach * uShaft;
+        float beams = smoothstep(0.5, 0.9, vnoise(atan(dd.y, dd.x) * 18.0 + 7.0)); // a few separate shafts, not a haze
+        float reach = 1.0 - smoothstep(0.0, 0.85, r); reach *= reach; // they die out before the screen's edges: the black stays black
+        // the beams themselves, whatever the scene holds (2026-09-29, the user: "I dont see the light shafts u keep mentioning"):
+        // a parry puts the lights out, so there was almost nothing bright left for the gather to find
+        col += uShaftCol * (acc / 28.0 * 3.0 + 0.32 * exp(-r * 2.2) + 0.06 * exp(-r * 9.0)) * beams * reach * uShaft;
       }
       // a read dodge drains the colour for the beat it buys
       col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))) * 1.1, uGrey);

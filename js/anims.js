@@ -14,7 +14,7 @@ A.STANCE = PD({ hy: -0.07, lean: 10, yaw: -18, cYaw: 8, hdP: 4, hdY: 12, rR: 0.3
 A.GUARD = PD({ hy: -0.1, lean: 8, yaw: -10, cYaw: 5, hdP: 6, rR: 0.34, aR: 28, yR: -0.14, bY: -72, bP: 24, rL: 0.3, aL: -20, yL: -0.2, grip: 1, fRx: 0.15, fRz: 0.2, fLx: -0.17, fLz: -0.2 });
 A.GATHER = PD({ hy: -0.12, lean: 2, hdP: 10, rR: 0.24, aR: 2, yR: -0.2, bY: 0, bP: 88, rL: 0.24, aL: -2, yL: -0.2, grip: 1, fRx: 0.18, fRz: 0.12, fLx: -0.18, fLz: -0.12 });
 A.IAI = PD({ hy: -0.24, lean: 24, yaw: -32, cYaw: -12, hdP: 8, hdY: 30, rR: 0.2, aR: -42, yR: -0.58, bY: -168, bP: -14, rL: 0.18, aL: -34, yL: -0.6, grip: 0, fRx: 0.16, fRz: 0.32, fLx: -0.2, fLz: -0.26 });
-A.finDraw = { ...clip(0.32, [K(0.1, A.IAI, 'outCubic'), K(0.32, P({ hy: A.IAI.hy - 0.03, lean: A.IAI.lean + 0.07 }, A.IAI), 'linear')]), stepHz: 12, sig: true }; // the finisher's held draw: low, coiled, still (on twos)
+A.finDraw = { ...clip(0.32, [K(0.1, A.IAI, 'outCubic'), K(0.32, P({ hy: A.IAI.hy - 0.03, lean: A.IAI.lean + 0.07 }, A.IAI), 'linear')]) }; // the finisher's held draw: low, coiled, still
 A.DASH = PD({ hy: -0.14, lean: 38, hdP: -12, rR: 0.3, aR: 118, yR: -0.52, bY: 168, bP: -22, rL: 0.3, aL: -80, yL: -0.4, fRx: 0.12, fRz: 0.3, fRy: 0.08, fLx: -0.12, fLz: -0.4, fLy: 0.05 });
 A.SLIDE = PD({ hy: -0.52, lean: -18, hdP: 10, rR: 0.32, aR: 128, yR: -0.72, bY: 172, bP: -34, rL: 0.3, aL: -100, yL: -0.55, fRx: 0.1, fRz: 0.62, fLx: -0.12, fLz: 0.02 });
 A.AIR_UP = PD({ hy: 0, lean: 6, hdP: -4, rR: 0.34, aR: 40, yR: -0.3, bY: 30, bP: 10, rL: 0.3, aL: -50, yL: -0.25, fRx: 0.12, fRz: 0.14, fRy: 0.3, fLx: -0.12, fLz: -0.08, fLy: 0.16 });
@@ -236,6 +236,13 @@ A.hurt = clip(0.44, [
   K(0.44, A.STANCE),
 ]);
 A.land = clip(0.28, [K(0.05, P({ hy: A.STANCE.hy - 0.2, lean: A.STANCE.lean + d2r(10), sq: 0.86 }, A.STANCE), 'outQuad'), K(0.28, A.STANCE, 'outBackSoft')]);
+// Landings with a shape (the user, 2026-09-29: "The landing doesnt look great, the character just kinda shakes a little"):
+// a firm one takes it in the knees with the off hand thrown out for balance and the blade trailing, head up;
+// a heavy one goes all the way down, the off hand to the roof, and holds a beat before it stands
+A.LAND_FIRM = PD({ hy: -0.36, lean: 30, yaw: -10, cYaw: 10, hdP: -14, hdY: 6, rR: 0.42, aR: 38, yR: -0.2, bY: 150, bP: -8, bR: 16, rL: 0.46, aL: -62, yL: -0.1, grip: 0, fRx: 0.18, fRz: 0.34, fLx: -0.2, fLz: -0.28, sq: 0.88 });
+A.LAND_HEAVY = PD({ hy: -0.62, lean: 44, yaw: 8, cYaw: 8, hdP: -26, rR: 0.6, aR: 96, yR: -0.2, bY: 165, bP: -4, bR: 22, rL: 0.34, aL: -8, yL: -1.0, grip: 0, fRx: 0.22, fRz: 0.4, fLx: -0.18, fLz: -0.32, sq: 0.84 });
+A.landFirm = clip(0.5, [K(0.04, A.LAND_FIRM, 'outQuad'), K(0.2, P({ hy: A.LAND_FIRM.hy + 0.04 }, A.LAND_FIRM), 'linear'), K(0.5, A.STANCE, 'outBackSoft')]);
+A.landHeavy = clip(0.8, [K(0.04, A.LAND_HEAVY, 'outQuad'), K(0.42, P({ hy: A.LAND_HEAVY.hy + 0.03, hdP: A.LAND_HEAVY.hdP - d2r(6) }, A.LAND_HEAVY), 'linear'), K(0.8, A.STANCE, 'inOutSine')]);
 A.chiburi = clip(0.62, [ // flick the blade clean after the wall
   K(0.08, PD({ hy: -0.1, lean: 12, yaw: -20, hdP: 4, rR: 0.3, aR: 70, yR: 0.1, bY: 70, bP: 50, rL: 0.26, aL: -40, yL: -0.4, fRx: 0.14, fRz: 0.2, fLx: -0.16, fLz: -0.18 }), 'outQuad'),
   K(0.17, PD({ hy: -0.12, lean: 16, yaw: 10, hdP: 10, rR: 0.54, aR: 50, yR: -0.4, bY: 40, bP: -36, rL: 0.26, aL: -40, yL: -0.4, fRx: 0.14, fRz: 0.2, fLx: -0.16, fLz: -0.18 }), 'snap', 1),
@@ -440,6 +447,14 @@ function procGatherStance(e, out, pose) {
   lerpPose(A.GATHER, pose, k, out);
   out.hy += Math.sin(t * 2.2) * 0.012 * k; out.lean += Math.sin(t * 2.2) * d2r(1.2) * k; // it breathes
   const tr = (0.002 + (e.gatherLevel || 0) * 0.002) * k; out.bP += Math.sin(t * 61) * tr; out.bY += Math.sin(t * 47) * tr;
+  return out;
+}
+// Thunderclap's crouch held while you draw the points on the map (the user, 2026-09-29: "when am drawing the points
+// on the map the pose is back to default, which is a little immersion breaking"): the breath, and the sheath shaking
+function procThunderHold(e, out) {
+  copyPose(A.ZEN_DEEP, out); const t = e.time, L = Game.release ? Game.release.L || 1 : 1;
+  out.hy += Math.sin(t * 2.6) * 0.01; out.lean += Math.sin(t * 2.6) * d2r(1);
+  const tr = 0.006 + Math.min(10, L) * 0.0025; out.bP += Math.sin(t * 61) * tr; out.bY += Math.sin(t * 47) * tr;
   return out;
 }
 function procGather(e, out) {

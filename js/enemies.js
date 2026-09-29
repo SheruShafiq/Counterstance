@@ -515,14 +515,23 @@ class Enemy {
     Combat.releaseToken(this); Combat.stats.kills++;
     const [cx, cy, cz] = this.center;
     const [dx, dz] = h.dir || [0, 1]; const L = Math.hypot(dx, dz) || 1;
-    if (Net.host_ && this.netId) Net.send('ev', { t: 'die', id: this.netId, dir: [dx / L, dz / L] });
+    const brutal = h.brutal ?? (h.kind === 'finisher' && this.faction === 'alien'); // an alien, finished: torn apart (corpse)
+    if (Net.host_ && this.netId) Net.send('ev', { t: 'die', id: this.netId, dir: [dx / L, dz / L], b: brutal ? 1 : 0 });
     FX.ink(cx, cy, cz, 30, { dir: [dx / L, 0.4, dz / L], spread: 1.6, speed: [3, 10], size: [0.03, 0.1] });
+    if (brutal) { // the ichor: a burst out of both cuts, a spray along the swing, and the roof painted where it lands
+      FX.ink(cx, cy, cz, 90, { dir: [dx / L, 0.7, dz / L], spread: 1.2, speed: [5, 18], size: [0.04, 0.16], color: '#0a1a12', accent: ALIEN_RIM });
+      FX.ink(cx, cy, cz, 50, { dir: [-dx / L, 0.9, -dz / L], spread: 1.6, speed: [3, 10], size: [0.03, 0.12], color: '#0a1a12', accent: ALIEN_RIM });
+      FX.glow(cx, cy, cz, 2.6, ALIEN_RIM, 0.35);
+      const gy = World.groundAt(this.x, this.z, this.y + 0.5);
+      Decals.add(this.x, this.z, gy, { size: rand(1.3, 1.8), color: '#0c3a22', alpha: 0.95, heat: 0.7, cool: 0.04, life: 45 });
+      for (let i = 0; i < 4; i++) { const d = rand(1.5, 4.5), a = Math.atan2(dx, dz) + rand(-0.5, 0.5); Decals.add(this.x + Math.sin(a) * d, this.z + Math.cos(a) * d, gy, { size: rand(0.25, 0.6), color: '#0c3a22', alpha: 0.9, heat: 0.5, cool: 0.04, life: 40 }); } // the spray, along the cut
+    }
     FX.glow(cx, cy, cz, 1.6, this.cfg.rim, 0.25);
     const blade = h.kind === 'slash' || h.kind === 'finisher' || h.kind === 'dive', boss = !!(this.cfg.boss || (this.opts && this.opts.boss));
     if (h.kind !== 'finisher') Sound.enemyDeath({ pan: this.pan });
     if (blade) Sound.killConfirm({ pan: this.pan });
     Time.freeze(blade ? 0.09 : 0.05);
-    Enemies.corpse(this, [dx / L, dz / L], boss ? 0.55 : 0.16);
+    Enemies.corpse(this, [dx / L, dz / L], boss ? 0.55 : 0.16, brutal);
     if (boss) Game.bossKill(this, h, [dx / L, dz / L]);
     if (this.ribbon) this.ribbon.dispose();
     Game.onEnemyKilled(this);
@@ -708,7 +717,6 @@ class Enemy {
   // ── animation & rendering ─────────────────────────────────────────────────
   animate(dt) {
     const at = this.atk;
-    this.anim.stepHz = at && at.def && at.def.hits && at.t < at.def.hits[0].t - 0.05 && Settings.get('onTwos') ? 15 : 0; // the wind-up on twos, the blow on ones (a setting, off: the user, Q42, "frame rate remains standard game")
     if (!this.remote) this.anim.update(dt, this); // a puppet's pose comes from the host
     if (!this.remote && at && at.pierce && at.def && at.t < at.def.hits[0].t) { // the parry-only wind-up: lower, further back, more
       const k = Math.sin(clamp01(at.t / at.def.hits[0].t) * Math.PI * 0.5), p = this.anim.pose;
@@ -795,7 +803,8 @@ function dmgNumber(e, dmg, kind, broken) {
   const t = e.numT;
   if (t && t.life > t.max - 0.45 && t.color === col && HUD.texts.includes(t)) { t.sum += dmg; t.str = fmtDmg(t.sum); t.size = size(t.sum); t.life = t.max; t.vy = Math.max(t.vy, 60); return; } // adds up, and slams again
   const c = e.center;
-  const nt = FX.text(c[0] + rand(-0.3, 0.3), c[1] + 0.8 * e.scale, c[2] + rand(-0.3, 0.3), fmtDmg(dmg), { size: size(dmg), color: col, life: counter ? 1.5 : 1.1, vy: counter ? 150 : 120, num: true, tag: broken ? '×2' : '' });
+  const code = counter ? 'CTR' : kind === 'reflect' ? 'RET' : kind === 'ability' ? 'ABL' : kind === 'finisher' ? 'FIN' : kind === 'hazard' || kind === 'blast' || kind === 'bolt' ? 'ENV' : '';
+  const nt = FX.text(c[0] + rand(-0.3, 0.3), c[1] + 0.8 * e.scale, c[2] + rand(-0.3, 0.3), fmtDmg(dmg), { size: size(dmg), color: col, life: counter ? 1.5 : 1.1, vy: counter ? 150 : 120, num: true, tag: broken ? '×2' : '', code });
   if (nt) { nt.sum = dmg; e.numT = nt; }
 }
 
@@ -811,8 +820,11 @@ const Enemies = {
   update(dt) {
     for (const e of this.list) e.update(dt);
     this.list = this.list.filter((e) => e.alive);
-    for (let i = this.corpses.length - 1; i >= 0; i--) { const c = this.corpses[i]; c.update(dt); if (c.t > c.life) { c.dispose(); this.corpses.splice(i, 1); } }
+    this.updateCorpses(dt);
   },
+  // The dead fall apart even while a Counter holds the world (game.js), so a kill made during it lands in the shot,
+  // not all at once when it ends (the user, 2026-09-29: "the dead bodies appear out of no where right after the counter animation finishes")
+  updateCorpses(dt) { for (let i = this.corpses.length - 1; i >= 0; i--) { const c = this.corpses[i]; c.update(dt); if (c.t > c.life) { c.dispose(); this.corpses.splice(i, 1); } } },
   render() { for (const e of this.list) e.render(); for (const e of this.list) if (!e.alive && e.smear) { EnemySmears.give(e.smear); e.smear = null; } },
   // cut the figure in two along a plane through the chest and let the halves fall apart
   // The body of a mercy kill: the knees go, it tips toward the one who cut it (as if caught), is laid down, and
@@ -839,7 +851,9 @@ const Enemies = {
     self.dispose = () => { R.actors.remove(g); g.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); };
     this.corpses.push(self);
   },
-  corpse(e, dir, hold = 0.1) {
+  // brutal (an alien finished, GDD 3.5; the user, 2026-09-29: "feel free to make it brutalar, as brutal as you can"):
+  // a second cut across the first, four pieces flung hard, ichor pumping out of them and pooling on the roof
+  corpse(e, dir, hold = 0.1, brutal = false) {
     const g0 = e.fig.group;
     g0.updateMatrixWorld(true);
     const c = e.center, cp = new V3(c[0], c[1], c[2]);
@@ -847,22 +861,27 @@ const Enemies = {
     const swing = new V3(dir[0], 0, dir[1]).normalize();
     const tilt = rand(-0.8, 0.8);
     const n = new V3(-swing.z, 0, swing.x).multiplyScalar(Math.sin(tilt)).add(new V3(0, Math.cos(tilt), 0)).normalize();
-    const g1 = g0.clone(true); R.actors.add(g1);
+    const n2 = brutal ? new V3().crossVectors(n, new V3(0, 1, 0)).add(new V3(0, rand(-0.4, 0.4), 0)).normalize() : null; // the second cut, across the first
+    const signs = brutal ? [[1, 1], [1, -1], [-1, 1], [-1, -1]] : [[1], [-1]], fling = brutal ? 2.2 : 1;
     const halves = [];
-    for (const [grp, sgn] of [[g0, 1], [g1, -1]]) {
-      const local = new THREE.Plane().setFromNormalAndCoplanarPoint(n.clone().multiplyScalar(sgn), cp);
+    signs.forEach((sg, pi) => {
+      const grp = pi === 0 ? g0 : g0.clone(true); if (pi) R.actors.add(grp);
+      const locals = [new THREE.Plane().setFromNormalAndCoplanarPoint(n.clone().multiplyScalar(sg[0]), cp)];
+      if (n2) locals.push(new THREE.Plane().setFromNormalAndCoplanarPoint(n2.clone().multiplyScalar(sg[1]), cp));
       const mats = [];
       grp.traverse((o) => {
         if (!o.material || o === e.fig.shadow) return;
-        if (sgn < 0) { o.material = o.material.clone(); if (o.material.uniforms) inkMats.push(o.material); }
-        o.material.clippingPlanes = [new THREE.Plane()];
+        if (pi) { o.material = o.material.clone(); if (o.material.uniforms) inkMats.push(o.material); }
+        o.material.clippingPlanes = locals.map(() => new THREE.Plane());
         mats.push(o.material);
       });
-      if (sgn < 0) { g1.traverse((o) => { if (o.geometry === e.fig.shadow.geometry) o.visible = false; }); }
-      halves.push({ grp, local, mats, v: new V3(swing.x * 2 * sgn + n.x * 1.5 * sgn, 2 + rand(0, 2), swing.z * 2 * sgn + n.z * 1.5 * sgn), w: new V3(rand(-3, 3), rand(-2, 2), rand(-3, 3)), off: new V3(), rot: new THREE.Quaternion(), pivot: cp.clone() });
-    }
+      if (pi) grp.traverse((o) => { if (o.geometry === e.fig.shadow.geometry) o.visible = false; });
+      const out = n.clone().multiplyScalar(sg[0] * 1.5); if (n2) out.addScaledVector(n2, sg[1] * 1.5);
+      const v = new V3(swing.x * 2 * sg[0] + out.x, 2 + rand(0, 2), swing.z * 2 * sg[0] + out.z).multiplyScalar(fling); if (brutal) v.y = rand(4, 9);
+      halves.push({ grp, locals, mats, v, w: new V3(rand(-3, 3), rand(-2, 2), rand(-3, 3)).multiplyScalar(fling), off: new V3(), rot: new THREE.Quaternion(), pivot: cp.clone(), pooled: 0 });
+    });
     e.fig.shadow.visible = false;
-    const self = { t: 0, life: 2.2 + hold, hold, halves, rim: e.cfg.rim, cp, gy: World.groundAt(cp.x, cp.z, e.y + 0.5) };
+    const self = { t: 0, life: (brutal ? 3.2 : 2.2) + hold, hold, halves, rim: e.cfg.rim, cp, gy: World.groundAt(cp.x, cp.z, e.y + 0.5), brutal };
     self.update = (dt) => {
       self.t += dt;
       if (!self.seamed && self.t > self.hold) { // the seam opens: a white line along the cut, then the halves part
@@ -873,15 +892,18 @@ const Enemies = {
       for (const h of halves) {
         if (self.t > self.hold) {
           h.v.y -= 22 * dt; h.off.addScaledVector(h.v, dt);
-          if (h.pivot.y + h.off.y < self.gy + 0.3) { h.off.y = self.gy + 0.3 - h.pivot.y; h.v.y *= -0.25; h.v.x *= 0.6; h.v.z *= 0.6; h.w.multiplyScalar(0.5); }
+          if (h.pivot.y + h.off.y < self.gy + 0.3) {
+            if (self.brutal && h.pooled < 2 && Math.abs(h.v.y) > 1.5) { h.pooled++; Decals.add(h.pivot.x + h.off.x, h.pivot.z + h.off.z, self.gy, { size: rand(0.5, 0.9), color: '#0c3a22', alpha: 0.95, heat: 0.6, cool: 0.05, life: 40 }); } // where it lands, it pools
+            h.off.y = self.gy + 0.3 - h.pivot.y; h.v.y *= -0.25; h.v.x *= 0.6; h.v.z *= 0.6; h.w.multiplyScalar(0.5);
+          }
           const dq = new THREE.Quaternion().setFromEuler(new THREE.Euler(h.w.x * dt, h.w.y * dt, h.w.z * dt)); h.rot.premultiply(dq);
           if (chance(dt * 25) && self.t < self.hold + 0.6) FX.ink(h.pivot.x + h.off.x, h.pivot.y + h.off.y, h.pivot.z + h.off.z, 1, { speed: [0.5, 2], size: [0.02, 0.05] });
+          if (self.brutal && self.t < self.hold + 1.4 && chance(dt * 40)) { const px = h.pivot.x + h.off.x, py = h.pivot.y + h.off.y, pz = h.pivot.z + h.off.z; FX.ink(px, py, pz, 2, { dir: [rand(-1, 1), 1, rand(-1, 1)], spread: 0.6, speed: [2, 6], size: [0.03, 0.08], color: '#0a1a12', accent: ALIEN_RIM }); } // it keeps pumping
         }
         // transform: rotate about the cut point, then offset
         const m = new THREE.Matrix4().makeTranslation(h.pivot.x + h.off.x, h.pivot.y + h.off.y, h.pivot.z + h.off.z).multiply(new THREE.Matrix4().makeRotationFromQuaternion(h.rot)).multiply(new THREE.Matrix4().makeTranslation(-h.pivot.x, -h.pivot.y, -h.pivot.z));
         h.grp.matrixAutoUpdate = false; h.grp.matrix.copy(m); h.grp.matrixWorldNeedsUpdate = true;
-        const wp = h.local.clone().applyMatrix4(m);
-        for (const mt of h.mats) mt.clippingPlanes[0].copy(wp);
+        for (let k = 0; k < h.locals.length; k++) { const wp = h.locals[k].clone().applyMatrix4(m); for (const mt of h.mats) mt.clippingPlanes[k].copy(wp); }
         const fade = clamp01((self.life - self.t) / 0.6);
         if (fade < 1) { h.grp.scale.setScalar(1); h.grp.matrix.multiply(new THREE.Matrix4().makeTranslation(h.pivot.x, h.pivot.y, h.pivot.z).multiply(new THREE.Matrix4().makeScale(fade, fade, fade)).multiply(new THREE.Matrix4().makeTranslation(-h.pivot.x, -h.pivot.y, -h.pivot.z))); if (chance(dt * 30)) FX.ember(h.pivot.x + h.off.x, h.pivot.y + h.off.y, h.pivot.z + h.off.z, { color: self.rim, life: 0.8 }); }
         // the cut face glows for a moment

@@ -404,6 +404,15 @@ Object.assign(Game, {
   // travel is instant (one frame, an afterimage left behind, the dust erupting a beat later),
   // but the hero HOLDS at every corner in the drawn cut while the one just struck flashes, and a
   // side shot keeps the whole path in frame.
+  // The click, framed: over the hero's shoulder, with the ones they cut coming apart beyond them (the user, 2026-09-29:
+  // "in the cinematic aspect ratio the enemies aren't visible ... their dead bodies pop up out of nowhere right after")
+  sheathShot(cut) {
+    const P = Player, vs = cut.filter((e) => e.fig); if (!vs.length) return null;
+    let vx = 0, vz = 0; for (const e of vs) { vx += e.x; vz += e.z; } vx /= vs.length; vz /= vs.length;
+    let dx = P.x - vx, dz = P.z - vz; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
+    const back = 4.5 + Math.min(6, d * 0.35), side = 1.6;
+    return { pos: new V3(P.x + dx * back - dz * side, P.y + 1.9, P.z + dz * back + dx * side), look: new V3(lerp(P.x, vx, 0.55), P.y + 0.9, lerp(P.z, vz, 0.55)), k: 6, fovAdd: 4 };
+  },
   thunderShot(r) { // one glide out to the side of the whole path
     const P = Player, pts = r.pts; let cx = 0, cz = 0; for (const q of pts) { cx += q[0]; cz += q[1]; } cx /= pts.length; cz /= pts.length;
     let ext = 3; for (const q of pts) ext = Math.max(ext, Math.hypot(q[0] - cx, q[1] - cz));
@@ -615,7 +624,7 @@ Object.assign(Game, {
         const c = e.center; FX.burst(c[0], c[1], c[2], 26, { speed: [4, 14], colors: ['#ffffff', '#bfe8ff', '#ff3a55'], life: [0.2, 0.6] });
         P.bolt(c[0], c[1] + 2.5, c[2], c[0], c[1] - 0.9, c[2], { color: '#dff4ff', width: 0.06, life: 0.3, jag: 0.4 });
       }
-      if (r.landed >= r.cut.length && r.t >= 0.25) { r.phase = 'sheath'; r.t = 0; r.shot = null; Cam.cine = null; P.anim.play(A.zenSheath, 1); }
+      if (r.landed >= r.cut.length && r.t >= 0.25) { r.phase = 'sheath'; r.t = 0; r.shot = this.sheathShot(r.cut); if (!r.shot) Cam.cine = null; P.anim.play(A.zenSheath, 1); }
       return;
     }
     if (r.phase === 'sheath') { // the click

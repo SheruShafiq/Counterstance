@@ -114,7 +114,7 @@ Object.assign(World, {
 // The dojo: sparring partners on demand, dropped in where you can see them. In co-op they're the
 // host's (like every enemy), so the guest's keys ask the host, who drops them in front of the guest.
 const Dojo = {
-  MAX: 10, // alive at once
+  MAX: 60, // alive at once (it was 10; the user, 2026-09-29: "why's the max limit 10 in playground?")
   call(type, from, elite = false, alien = false) {
     const f = Cam.forward(_v1);
     if (Net.guest_) { Net.send('ev', { t: 'dojo', who: type, elite, alien, x: r3(Player.x), z: r3(Player.z), a: r3(Math.atan2(f.x, f.z)) }); return; }
@@ -166,7 +166,7 @@ const PG = {
     PLAYGROUND.stations.forEach((s, i) => go.appendChild(btn(`${i === 9 ? 0 : i + 1} · ${titleCase(s.name)}`, null, () => { Game.resume(); Loading.run(() => Game.startPlayground(i)); })));
     PG_SUMMON.forEach(([id, label, sub]) => en.appendChild(btn(label, sub, () => this.fire({ k: 'enemy', id }))));
     PG_HAZARDS.forEach(([id, label, sub]) => hz.appendChild(btn(label, sub, () => this.fire({ k: 'hazard', id }))));
-    document.querySelectorAll('#pg-n button').forEach((b) => b.addEventListener('click', () => { this.n = +b.dataset.n; this.sync(); }));
+    document.getElementById('pg-n').addEventListener('input', (e) => { this.n = +e.target.value; this.sync(); }); // a slider, 1-20 a summon (the user: "give me a slider instead")
     document.getElementById('pg-elite').addEventListener('change', (e) => { this.elite = e.target.checked; });
     document.getElementById('pg-alien').addEventListener('change', (e) => { this.alien = e.target.checked; });
     document.getElementById('pg-clear').addEventListener('click', () => { Dojo.clear(); this.sync(); });
@@ -177,7 +177,7 @@ const PG = {
   },
   sync() {
     this.syncAB();
-    document.querySelectorAll('#pg-n button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.n === this.n));
+    const n = document.getElementById('pg-n'); if (n) { n.value = this.n; document.getElementById('pg-n-o').textContent = `×${this.n}`; }
     const el = document.getElementById('pg-elite'); if (el) el.checked = this.elite;
     const al = document.getElementById('pg-alien'); if (al) al.checked = this.alien;
     const alive = Enemies.list.filter((q) => q.alive).length, st = document.getElementById('pg-state');
@@ -222,11 +222,6 @@ window.addEventListener('keydown', (e) => {
   if (Game.pgStation === 9) { // the dojo's old keys
     const who = { KeyY: 'brute', KeyU: 'gunner', KeyI: 'caster', KeyO: 'dancer', KeyP: 'duelist', KeyK: 'herald' }[e.code];
     if (who) { PG.last = { k: 'enemy', id: who }; Dojo.call(who); }
-  }
-  if (e.code === 'KeyJ') { // the jukebox: the two ending songs (music.js), off, Vow, The End
-    const nx = { null: 'vow', vow: 'theEnd', theEnd: null }[Music.playing];
-    if (nx) Music.play(nx); else Music.stop(1);
-    HUD.notes.push({ text: nx ? `MUSIC · ${nx === 'vow' ? 'VOW' : 'THE END'}` : 'MUSIC OFF', t: 0, color: COL.gold });
   }
   if (e.code === 'KeyN') PG.kaguraAB(); // the Flame Dance, original or new (2026-09-28: "let me try both versions side by side")
   if (e.code === 'KeyB') PG.kaguraReady();

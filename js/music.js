@@ -1,16 +1,8 @@
 // ─── Counterstance 3D · music ────────────────────────────────────────────────
-// A small synthesised orchestra and a sequencer, for the two ending songs (LORE 24).
-// Both are ORIGINAL compositions. The user's reference tracks can't be used (no
-// rights, 2026-09-25), so these keep only their shape: the key and mood, the tempo,
-// and where the sections turn (RESEARCH.md, "The two songs for the ending").
-// Melodies and arrangement are new.
-//
-//   VOW       A minor, 74 BPM, 4:42. Piano alone, strings enter (1:05), the big
-//             section (2:06), a breath (3:05), heavy accents (3:21), the peak (4:26),
-//             then it slams shut (4:42). Plays over the walk, the reveal and the barrage.
-//   THE END   D minor, 136 BPM, 2:55. Full force from the first beat. A thinning
-//             (1:26, the reactor), the build, the song's own silence (1:59.1), the hit
-//             (2:00.0, the strike), and fifty seconds at full force (the planet).
+// A small synthesised orchestra and a sequencer. It holds no songs right now: the two
+// generated ending songs were removed on 2026-09-29 (the user is making the soundtrack
+// with Suno; RESEARCH.md "The two songs for the ending" keeps the references' shape).
+// It stays as the base for the adaptive score (CS-020).
 //
 // Music.play(name) / Music.stop(fade) in the game; Music.render(name) renders it
 // offline to an AudioBuffer (for tests and for the user to listen to).
@@ -152,136 +144,11 @@ const Music = (() => {
   }
   const mk = {};
 
-  // THE END · D minor · 136 BPM
-  mk.theEnd = () => {
-    seed = 7; const S = Song(136, 176);
-    const A = ['Dm', 'Dm', 'Bb', 'C', 'Dm', 'Dm', 'Gm', 'A'], B = ['Dm', 'Bb', 'F', 'C', 'Dm', 'Bb', 'Gm', 'A'];
-    const THEME = line('D5:1.5 A4:.5 D5:.5 E5:.5 F5:1 | E5:1 D5:1 A4:2 | Bb4:1.5 C5:.5 D5:1 F5:1 | E5:1.5 D5:.5 C5:1 G4:1 | A4:1 D5:1 F5:1 A5:1 | G5:1.5 F5:.5 E5:1 D5:1 | Bb4:1 D5:1 G5:1.5 F5:.5 | E5:2 C#5:1 A4:1');
-    const COUNTER = line('F5:2 E5:1 D5:1 | D5:1.5 C5:.5 Bb4:2 | A4:1 C5:1 F5:1 A5:1 | G5:3 E5:1 | F5:1.5 E5:.5 D5:1 A4:1 | Bb4:1 D5:1 F5:1 Bb5:1 | A5:1.5 G5:.5 F5:1 E5:1 | E5:2 r:1 A4:1');
-    const full = (bar, name, k = 1, o = {}) => { // one bar of the whole band on a chord
-      const ch = chord(name), r2 = root(ch, 38), top = tones(ch, 62, 74);
-      if (!o.noDrums) {
-        for (const b of [0, 0.75, 2, 2.5]) S.add('kick', bar, b, 0, 0.2, k);
-        for (const b of [1, 3]) S.add('snare', bar, b, 0, 0.2, 0.9 * k);
-        for (let b = 0; b < 4; b += 0.5) S.add('hat', bar, b, 0, 0.1, (b % 1 ? 0.6 : 0.9) * k);
-      }
-      for (let b = 0; b < 4; b += 0.5) S.add('chug', bar, b, r2, 0.5, k, { mute: !(b === 0 || b === 2.5) });
-      for (let b = 0; b < 4; b += 0.5) S.add('bass', bar, b, r2 - 12, 0.45, 0.9 * k);
-      const cyc = [tones(ch, 62, 81)].flat(), pat = [0, 2, 1, 2]; // the 16th ostinato climbs the chord
-      for (let i = 0; i < 16; i++) S.add('stacc', bar, i * 0.25, cyc[(pat[i % 4] + (i >> 2)) % cyc.length], 0.25, (i % 4 ? 0.7 : 1) * k);
-      for (const n of top) S.add('choir', bar, 0, n, 4, 0.6 * k, { a: 0.3, r: 0.4 });
-      if (!o.noStabs) for (const b of [0, 2.5]) for (const n of tones(ch, 55, 67)) S.add('brass', bar, b, n, 0.4, 0.8 * k, { r: 0.12 });
-    };
-    const bells = (bar, name, k = 1) => { const ch = chord(name), t = tones(ch, 74, 88); const p = [0, 2, 1, 3, 2, 1, 3, 2]; for (let i = 0; i < 8; i++) S.add('bell', bar, i * 0.5, t[p[i] % t.length], 0.5, 0.8 * k); };
-    // 0:00, THE END: no intro. The first beat is the whole band and a braam.
-    S.add('braam', 0, 0, 38, 3, 1); S.add('crash', 0, 0, 0, 1, 1); S.add('taiko', 0, 0, 0, 1, 1);
-    for (let p = 0; p < 2; p++) for (let i = 0; i < 8; i++) { const bar = p * 8 + i; full(bar, A[i]); bells(bar, A[i]); if (i % 4 === 0) { S.add('taiko', bar, 0, 0, 1, 1); S.add('crash', bar, 0, 0, 1, 0.7); } }
-    S.play('strings', 0, THEME, 1.1); S.play('brass', 8, THEME, 0.9, -12); S.play('strings', 8, THEME, 1.1, 12);
-    full(16, 'Gm'); full(17, 'A'); S.add('braam', 17, 0, 45, 3, 0.9);
-    // 0:32, development (bars 18–48): the counter-theme low in the horns, then high
-    const dev = [...B, ...A, ...B, ...A];
-    for (let i = 0; i < 31; i++) { const bar = 18 + i, n = dev[i % dev.length]; full(bar, n, 0.9, { noStabs: i % 8 > 5 }); if (i % 8 === 0) { S.add('crash', bar, 0, 0, 1, 0.8); S.add('taiko', bar, 0, 0, 1, 1); } }
-    S.play('brass', 18, COUNTER, 1, -12); S.play('strings', 18, COUNTER, 0.9, -12);
-    S.play('strings', 26, THEME, 1.1); S.play('choir', 26, THEME, 0.6);
-    S.play('strings', 34, COUNTER, 1.1, 12); S.play('brass', 34, COUNTER, 0.9);
-    S.play('strings', 42, THEME.slice(0, 16), 1.1, 12); S.play('brass', 42, THEME.slice(0, 16), 1);
-    // 1:26, the thinning (bars 49–50): everything drops away; strings hold the A, a heart beats. (The reactor.)
-    for (const n of [57, 64, 69, 73]) S.add('strings', 49, 0, n, 8, 0.9, { a: 0.1, r: 0.3 });
-    S.add('drone', 49, 0, 33, 8, 1); for (let b = 0; b < 8; b += 1.5) S.add('heart', 49, b, 0, 1, 1);
-    // 1:30, the build (bars 51–67): stepping up, the snare rolling faster, rising to the silence
-    const BUILD = ['Dm', 'Dm', 'Eb', 'Eb', 'F', 'F', 'G', 'G', 'Bb', 'Bb', 'C', 'C', 'A', 'A', 'A', 'A', 'A'];
-    for (let i = 0; i < 17; i++) {
-      const bar = 51 + i, k = 0.55 + 0.45 * i / 16, ch = chord(BUILD[i]), r2 = root(ch, 38);
-      for (const b of [0, 2]) S.add('taiko', bar, b, 0, 1, k);
-      const cyc = tones(ch, 62, 81); for (let s = 0; s < 16; s++) S.add('stacc', bar, s * 0.25, cyc[(s + i) % cyc.length], 0.25, k);
-      for (const n of tones(ch, 55, 76)) S.add('choir', bar, 0, n, 4, 0.5 + 0.5 * k, { a: 0.4, r: 0.3 });
-      for (let b = 0; b < 4; b += 1) S.add('chug', bar, b, r2, 1, k * 0.9);
-      S.add('bass', bar, 0, r2 - 12, 4, k);
-      const div = i < 8 ? 1 : i < 12 ? 0.5 : i < 15 ? 0.25 : 0.125; // the roll tightens
-      if (i < 16) for (let b = 0; b < 4; b += div) S.add('snare', bar, b, 0, 0.1, (0.35 + 0.5 * k) * (0.7 + 0.3 * (b / 4)));
-    }
-    S.play('strings', 51, line('A4:4 | A4:4 | Bb4:4 | Bb4:4 | C5:4 | C5:4 | D5:4 | D5:4 | F5:4 | F5:4 | G5:4 | G5:4 | A5:4 | A5:4 | A5:4 | A5:2'), 1.2);
-    S.add('riser', 63, 0, 0, 17, 1);
-    // the song's own silence: bar 67, beats 2–4 are empty (1:59.1). Then the hit.
-    // 2:00, the hit (bar 68): everything, and fifty seconds at full force (the planet)
-    S.add('braam', 68, 0, 38, 6, 1.2); S.add('crash', 68, 0, 0, 1, 1.2); S.add('taiko', 68, 0, 0, 1, 1.3); S.add('timp', 68, 0, 38, 1, 1);
-    for (let i = 0; i < 8; i++) { const bar = 68 + i; full(bar, A[i], 1.1); bells(bar, A[i], 1.1); if (i % 2 === 0) S.add('crash', bar, 0, 0, 1, 0.8); if (i % 4 === 0) S.add('braam', bar, 0, 38, 3, 0.9); }
-    S.play('strings', 68, THEME, 1.3, 12); S.play('brass', 68, THEME, 1.1); S.play('choir', 68, THEME, 0.8);
-    const UP = ['Ebm', 'Ebm', 'Cb', 'Db', 'Ebm', 'Ebm', 'Abm', 'Bb']; // the lift: a semitone up
-    for (let i = 0; i < 8; i++) { const bar = 76 + i; full(bar, UP[i], 1.15); bells(bar, UP[i], 1.1); if (i % 2 === 0) S.add('crash', bar, 0, 0, 1, 0.9); if (i % 4 === 0) S.add('braam', bar, 0, 39, 3, 1); }
-    S.play('strings', 76, THEME, 1.3, 13); S.play('brass', 76, THEME, 1.15, 1); S.play('choir', 76, THEME, 0.85, 1);
-    for (let i = 0; i < 8; i++) { const bar = 84 + i; full(bar, A[i], 1.15, { noStabs: true }); if (i % 2 === 0) { S.add('crash', bar, 0, 0, 1, 1); S.add('braam', bar, 0, 38, 4, 0.9); S.add('timp', bar, 0, 38, 1, 1); } }
-    S.play('strings', 84, THEME.map((n) => ({ m: n.m, d: n.d })), 1.3, 12); S.play('choir', 84, THEME, 1, 0); S.play('brass', 84, COUNTER, 1.1, -12);
-    // the end: Bb, C, then D minor held, and it falls away
-    full(92, 'Bb', 1.1); full(93, 'C', 1.1); S.play('strings', 92, line('D5:2 F5:2 | E5:2 G5:2'), 1.3, 12);
-    S.add('braam', 94, 0, 38, 8, 1.2); S.add('crash', 94, 0, 0, 1, 1.2); S.add('taiko', 94, 0, 0, 1, 1.3); S.add('timp', 94, 0, 38, 1, 1.2);
-    // the shape: full from the start, quieter for the thinning, climbing through the build, a true
-    // silence (everything, reverb included) for the last two beats of bar 67, then louder than before
-    S.levels = [[0, 0], [S.at(49), 0], [S.at(49) + 0.3, -5], [S.at(51), -6], [S.at(67, 2), 0], [S.at(68), 1.5], [S.at(94), 1.5]];
-    S.cuts = [[S.at(67, 2), S.at(68)]];
-    for (const n of [62, 65, 69, 74, 77, 81]) { S.add('strings', 94, 0, n, 7, 1.2, { a: 0.05, r: 2 }); S.add('choir', 94, 0, n, 7, 0.8, { a: 0.1, r: 2 }); }
-    S.add('bass', 94, 0, 26, 7, 1);
-    return S;
-  };
-
-  // VOW · A minor · 74 BPM
-  mk.vow = () => {
-    seed = 3; const S = Song(74, 287);
-    const V = ['Am', 'F', 'C', 'G', 'Am', 'Em', 'F', 'E'];
-    const THEME = line('E5:2 D5:.5 C5:.5 B4:1 | C5:1.5 A4:.5 A4:2 | G4:1 C5:1 E5:1 D5:1 | D5:3 B4:1 | E5:1 A5:1.5 G5:.5 E5:1 | G5:1.5 E5:.5 B4:2 | C5:1 F5:1 E5:1 D5:1 | B4:2 G#4:1 E4:1');
-    const CELLO = line('A3:4 | A3:2 C4:2 | E4:2 G4:2 | D4:2 B3:2 | C4:2 E4:2 | B3:2 G3:2 | A3:2 C4:2 | G#3:2 B3:2');
-    const arps = (bar, name, k = 1) => { // the left hand: a broken chord, low to high and back
-      const ch = chord(name), r = root(ch, 45), t = tones(ch, r + 7, r + 19);
-      const seq = [r - 12, r - 5, r, t[0] ?? r + 7, t[1] ?? r + 12, t[2] ?? r + 16, t[1] ?? r + 12, t[0] ?? r + 7];
-      for (let i = 0; i < 8; i++) S.add('piano', bar, i * 0.5, seq[i], i === 0 ? 4 : 1.5, (i === 0 ? 0.75 : 0.5) * k);
-    };
-    const pad = (bar, name, k = 1, bars = 1) => { const ch = chord(name); for (const n of tones(ch, 52, 69)) S.add('strings', bar, 0, n, 4 * bars, 0.55 * k, { a: 0.8, r: 1.2 }); S.add('strings', bar, 0, root(ch, 33), 4 * bars, 0.7 * k, { a: 0.6, r: 1.2, bright: 900 }); };
-    const eight = (from, fn) => { for (let i = 0; i < 8; i++) fn(from + i, V[i], i); };
-    // 0:00, the piano alone
-    for (let i = 0; i < 4; i++) arps(i, V[i]);
-    eight(4, (b, n) => arps(b, n)); S.play('piano', 4, THEME, 0.85);
-    eight(12, (b, n) => arps(b, n)); S.play('piano', 12, THEME, 0.85); S.play('bell', 12, THEME, 0.6, 12); // the high layer joins (0:39)
-    // 1:05, the strings enter
-    eight(20, (b, n) => { arps(b, n, 0.9); pad(b, n, 0.8); }); S.play('strings', 20, CELLO, 0.9, 0, { bright: 1400 }); S.play('piano', 20, THEME, 0.8);
-    eight(28, (b, n) => { arps(b, n, 0.9); pad(b, n, 1); }); S.play('strings', 28, THEME, 1, 0, { a: 0.15, r: 0.5 }); S.play('strings', 28, CELLO, 1, 0, { bright: 1400 });
-    // 1:51, the rise (bars 36–38)
-    for (const [b, n] of [[36, 'F'], [37, 'G'], [38, 'Esus']]) { arps(b, n, 1); pad(b, n, 1.2); S.add('timp', b, 0, 40, 1, 0.5 + (b - 36) * 0.25); }
-    S.play('strings', 36, line('A4:2 C5:2 | B4:2 D5:2 | E5:3 G#5:1'), 1.2); S.add('crash', 38, 2, 0, 1, 0.4);
-    // 2:06, the big section (bars 39–54)
-    for (let p = 0; p < 2; p++) eight(39 + p * 8, (b, n, i) => {
-      arps(b, n, 1); pad(b, n, 1.3); const ch = chord(n); for (const x of tones(ch, 57, 72)) S.add('choir', b, 0, x, 4, 0.55, { a: 0.5, r: 0.8 });
-      for (const bt of [0, 2]) S.add('taiko', b, bt, 0, 1, bt ? 0.35 : 0.55); if (i % 4 === 0) { S.add('crash', b, 0, 0, 1, 0.5); S.add('timp', b, 0, root(ch, 38), 1, 0.7); }
-    });
-    S.play('strings', 39, THEME, 1.2, 12, { a: 0.12, r: 0.6 }); S.play('strings', 39, THEME, 1, 0, { a: 0.12, r: 0.6 }); S.play('piano', 39, THEME, 0.9, 12);
-    S.play('strings', 47, THEME, 1.25, 12, { a: 0.12, r: 0.6 }); S.play('brass', 47, CELLO, 0.7, 12); S.play('piano', 47, THEME, 0.9, 12);
-    for (const [b, n] of [[55, 'F'], [56, 'E']]) { arps(b, n, 0.8); pad(b, n, 0.8); }
-    // 3:05, the breath (bars 57–61): the piano alone again, and the theme's first words
-    for (let i = 0; i < 5; i++) arps(57 + i, ['Am', 'F', 'C', 'G', 'E'][i], 0.7);
-    S.play('piano', 57, THEME.slice(0, 7), 0.7); S.add('strings', 59, 0, 64, 12, 0.35, { a: 2, r: 1.5 });
-    // 3:21, the accents (bars 62–81): a heavy hit every two bars
-    for (let p = 0; p < 2; p++) eight(62 + p * 8, (b, n, i) => {
-      arps(b, n, 1.05); pad(b, n, 1.4); const ch = chord(n); for (const x of tones(ch, 57, 76)) S.add('choir', b, 0, x, 4, 0.65, { a: 0.4, r: 0.6 });
-      S.add('taiko', b, 0, 0, 1, 0.6); S.add('taiko', b, 2, 0, 1, 0.4);
-      if (i % 2 === 0) { S.add('timp', b, 0, root(ch, 38), 1, 1); S.add('crash', b, 0, 0, 1, 0.8); S.add('braam', b, 0, root(ch, 38), 2, 0.55); }
-    });
-    for (let i = 0; i < 4; i++) { const b = 78 + i, n = V[i]; arps(b, n, 1.05); pad(b, n, 1.4); S.add('taiko', b, 0, 0, 1, 0.6); if (i % 2 === 0) { S.add('timp', b, 0, root(chord(n), 38), 1, 1); S.add('crash', b, 0, 0, 1, 0.8); } }
-    S.play('strings', 62, THEME, 1.3, 12, { a: 0.1, r: 0.5 }); S.play('brass', 62, THEME, 0.8); S.play('strings', 62, CELLO, 1.1, 0, { bright: 1400 });
-    S.play('strings', 70, THEME, 1.35, 12, { a: 0.1, r: 0.5 }); S.play('choir', 70, THEME, 0.7, 12); S.play('brass', 70, CELLO, 0.9, 12);
-    S.play('strings', 78, THEME.slice(0, 11), 1.3, 12, { a: 0.1, r: 0.5 });
-    // 4:26, the peak (bars 82–86), then it slams shut on the downbeat of bar 87 (4:42.2)
-    for (const [i, n] of [[0, 'F'], [1, 'G'], [2, 'Em'], [3, 'Am'], [4, 'E']].map(([i, n]) => [i, n])) {
-      const b = 82 + i, ch = chord(n); arps(b, n, 1.15); pad(b, n, 1.6); for (const x of tones(ch, 57, 81)) S.add('choir', b, 0, x, 4, 0.8, { a: 0.3, r: 0.5 });
-      S.add('taiko', b, 0, 0, 1, 0.8); S.add('taiko', b, 2, 0, 1, 0.6); S.add('timp', b, 0, root(ch, 38), 1, 1.1); S.add('crash', b, 0, 0, 1, 0.9); S.add('braam', b, 0, root(ch, 38), 3.5, 0.7);
-    }
-    S.play('strings', 82, line('C6:2 A5:2 | D6:2 B5:2 | E6:3 D6:1 | C6:1 B5:1 A5:2 | B5:2 G#5:2'), 1.45, 0, { a: 0.08, r: 0.4 });
-    S.play('brass', 82, line('F5:4 | G5:4 | G5:4 | A5:4 | G#5:4'), 1);
-    // the door: one last chord on the downbeat, cut almost at once
-    S.add('timp', 87, 0, 45, 1, 1.2); S.add('taiko', 87, 0, 0, 1, 1.2);
-    for (const n of [45, 57, 60, 64, 69, 72]) S.add('strings', 87, 0, n, 0.35, 1.3, { a: 0.01, r: 0.08 });
-    // the shape: a quiet piano, the strings lifting it, the big section, the breath, the accents, the peak, the door
-    S.levels = [[0, -12], [S.at(20), -12], [S.at(22), -7], [S.at(36), -6], [S.at(39), 0], [S.at(55), 0], [S.at(57), -12], [S.at(61), -11], [S.at(62), 0], [S.at(82), 1.5], [S.at(87) + 0.3, 1.5], [S.at(87) + 1.2, -40]];
-    return S;
-  };
+  // The two generated songs ("Vow" and "The End") were removed on 2026-09-29, at the user's word:
+  // "remove the current generated renditions of the two tracks ... keep the inspo somewhere saved".
+  // The inspiration (the reference tracks' shape, measured) is in RESEARCH.md, "The two songs for the ending";
+  // the user is bringing produced tracks (Suno) for the menu and combat. The engine above stays for CS-020.
+  // A song is mk.name = () => { const S = Song(bpm, seconds); S.add(...) / S.play(...); S.levels = [...]; return S; }.
 
   // ── playing ────────────────────────────────────────────────────────────────
   const db = (x) => Math.pow(10, x / 20);
@@ -304,7 +171,7 @@ const Music = (() => {
   const song = (name) => (cache[name] ||= (() => { const S = mk[name](); S.ev.sort((a, b) => a.t - b.t); return S; })());
   let live = null;
   function play(name, { at = 0 } = {}) {
-    const c = Sound.ctx, dest = Sound.musicIn(); if (!c || !dest) return;
+    const c = Sound.ctx, dest = Sound.musicIn(); if (!c || !dest || !mk[name]) return;
     stop(0.05);
     const S = song(name), o = chain(c, dest); o.out.gain.value = 0.7;
     live = { name, S, o, t0: c.currentTime + 0.1 - at, i: 0 }; shape(S, o.lvl, o.cut, live.t0, at);

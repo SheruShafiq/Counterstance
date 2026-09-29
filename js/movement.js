@@ -350,7 +350,11 @@ Object.assign(Player, {
       if (v > 42) this.ink(this.x, this.y + 0.8, this.z, Math.min(0.8, (v - 42) / 30), '#ffffff');
       Cam.addTrauma(0.12);
     }
-    if (this.state === 'free') this.anim.play(A.land, v > MV.FALL_SAFE ? 0.6 : 1); // a heavy landing stays down longer
+    if (this.state === 'free') this.anim.play(v > MV.FALL_SAFE ? A.landHeavy : firm ? A.landFirm : A.land, 1); // soft clips: moving off cuts them short
+    if (firm) { // the air it pushes out: a flat ring of spray and dust along the roof, not a puff
+      FX.ring(this.x, this.y + 0.04, this.z, 0.3, 1.4 + v * 0.05, { color: '#cfd8e8', life: 0.25, thick: 0.05, ground: true });
+      for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + rand(-0.2, 0.2); FX.dust(this.x + Math.sin(a) * 0.3, this.y, this.z + Math.cos(a) * 0.3, 1, { dir: [Math.sin(a), Math.cos(a)], speed: 3 + v * 0.1, size: [0.2, 0.45], up: 0.4 }); }
+    }
   },
   // A fall is free up to a point. Past it, it hurts, and it can kill. Only the dive is safe.
   fallHurt(v) {
@@ -982,7 +986,8 @@ Object.assign(Player, {
     for (let i = 0, n = Math.floor(10 + v * 0.3); i < n; i++) FX.shard(x, y + 0.05, z, rand(-5, 5) * (1 + v * 0.02), rand(3, 7) * (1 + v * 0.015), rand(-5, 5) * (1 + v * 0.02), { size: rand(0.05, 0.14), color: '#3a2a30', life: 0.9 });
     FX.weld(x, y + 0.3, z, Math.floor(30 + v), { dir: [0, 1, 0], spread: 1.4, speed: [4, 8 + v * 0.1] });
     FX.screenFlash(Math.min(0.5, 0.1 + v * 0.003), heat > 0 ? '#ffd2a0' : '#ffffff');
-    this.diveWave = { x, y, z, R: Rr * 1.7, dmg: dmg * 0.5, v, heat }; // held in the ground: C sets it free (stateHeroLand)
+    Decals.add(x, z, y, { kind: 'scorch', size: Math.max(1, Rr * 0.35), color: '#040306', alpha: 0.9, heat: heat > 0 ? 1.1 : 0.6, cool: 0.4, life: 45 }); // the crater stays
+    this.diveWave = { x, y, z, R: Rr * 1.2, dmg: dmg * 0.5, v, heat }; // held in the ground: C sets it free (stateHeroLand)
     // it isn't free: the harder the landing, the more it costs you, but never the last point
     const pct = clamp01((v - 35) / 160); // small dives nearly free; the biggest leave exactly 1 HP
     if (pct > 0) { this.hp = Math.max(1, this.hp - this.maxHp * pct); FX.redFlash = Math.max(FX.redFlash, pct); }
@@ -1004,7 +1009,9 @@ Object.assign(Player, {
     // that strong eventually if u level the wave up enough"). s runs 0 (let go at once) to 1 (level 6 and past),
     // squared, so the low levels are a modest ring and the old spectacle is what a full charge earns.
     const k = w0.k || 1, s = Math.min(1, (k - 1) / 3), s2 = s * s;
-    const w = { ...w0, R: w0.R * lerp(0.35, 2.2, s2), dmg: w0.dmg * k, v: w0.v * (0.7 + 0.3 * k) }; // level 0 is a small ring (the user: still "way bigger and cooler than it should" by default)
+    // Smaller again (the user, 2026-09-29: "it feels too much for what it is, covers far too much area. It feels too OP"):
+    // a full charge off a 60 m/s dive now reaches ~15 m (it was ~40 m), and does 2.5× instead of 4×
+    const w = { ...w0, R: w0.R * lerp(0.4, 1.2, s2), dmg: w0.dmg * (1 + 0.5 * (k - 1)), v: w0.v * (0.7 + 0.3 * k) }; // level 0 is a small ring (the user: still "way bigger and cooler than it should" by default)
     if (s >= 0.5) this.ink(w.x, w.y + 0.8, w.z, Math.min(1, (k - 1) / 3), w.heat > 0 ? '#ff8a3a' : COL.gold);
     this.groundCracks(w.x, w.y, w.z, 3 + Math.floor(s * 12), w.R * 0.7, { color: w.heat > 0 ? '#ff6a2a' : COL.gold, width: 0.03 + s * 0.04, life: 1 + s * 0.4 });
     if (s > 0.2) FX.impactLines(w.x, w.y + 0.3, w.z, { n: 6 + Math.floor(s * 18), len: [1, 1.5 + 3 * s], flat: true, life: 0.16, r0: 0.6 });
@@ -1016,9 +1023,9 @@ Object.assign(Player, {
     // across the ground, with the camera pulled back to watch it (all of it growing with the level)
     Time.freeze(0.02 + 0.08 * s2);
     if (s > 0.2) FX.screenFlash(0.06 + 0.47 * s2, w.heat > 0 ? '#ffd2a0' : '#fff3c8');
-    this.waveFront = { x: w.x, y: w.y, z: w.z, R: w.R * (1 + 0.15 * k * s), k, s, t: 0, dur: lerp(0.5, 1.6, s), heat: w.heat, dmg: w.dmg, hit: new Set() };
+    this.waveFront = { x: w.x, y: w.y, z: w.z, R: w.R * (1 + 0.05 * k * s), k, s, t: 0, dur: lerp(0.5, 1.6, s), heat: w.heat, dmg: w.dmg, hit: new Set() };
     if (s > 0.2) this.waveColumn = { x: w.x, y: w.y, z: w.z, t: 0, k, s };
-    if (s > 0.3) { this.waveCamT = (1.6 + 0.2 * k) * s; this.waveCamK = k * s; Cam.dist += (1.5 + k * 0.4) * s2; }
+    if (s > 0.3) { this.waveCamT = (1.2 + 0.15 * k) * s; this.waveCamK = k * s * 0.6; Cam.dist += (0.8 + k * 0.2) * s2; }
     if (Game.mode === 'playground') FX.text(w.x, w.y + 3.2, w.z, `WAVE · LEVEL ${Math.round((k - 1) / 0.5)}`, { size: 16 + s * 18, color: w.heat > 0 ? '#ffb070' : '#ffe7a8', life: 1.4, pop: 1.3 + s * 0.7 });
     Sound.waveBoom(w.v * (0.35 + 0.75 * s));
   },
@@ -1030,11 +1037,11 @@ Object.assign(Player, {
     if (c) { // the column of light off the blade
       c.t += dt; const u = c.t / 0.6;
       if (u >= 1) this.waveColumn = null;
-      else { const s = c.s ?? 1, w = (0.5 + c.k * 0.3) * (0.35 + 0.65 * s) * (1 - u), H = lerp(3, 18 + c.k * 6, s * s); FX.beamQuad(c.x, c.y, c.z, c.x, c.y + H, c.z, w, '#fff3c8', 1 - u); FX.beamQuad(c.x, c.y, c.z, c.x, c.y + H, c.z, w * 0.3, '#ffffff', 1 - u); } // a blade's glint at level 0, a pillar at full
+      else { const s = c.s ?? 1, w = (0.5 + c.k * 0.3) * (0.35 + 0.65 * s) * (1 - u), H = lerp(2.5, 8 + c.k * 2, s * s); FX.beamQuad(c.x, c.y, c.z, c.x, c.y + H, c.z, w, '#fff3c8', 1 - u); FX.beamQuad(c.x, c.y, c.z, c.x, c.y + H, c.z, w * 0.3, '#ffffff', 1 - u); } // a blade's glint at level 0, a pillar at full
     }
     const f = this.waveFront; if (!f) return;
     f.t += dt; const u = Math.min(1, f.t / f.dur), r = f.R * (0.15 + 0.85 * Ease.outQuad(u)), /* a steady sweep, readable near you */ a = u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3;
-    const fs = f.s ?? 1, col = f.heat > 0 ? '#ffb070' : '#ffe7a8', hW = (0.3 + f.k * 0.08) * (0.25 + 0.75 * fs); // a low ring at level 0, a wall at full
+    const fs = f.s ?? 1, col = f.heat > 0 ? '#ffb070' : '#ffe7a8', hW = (0.2 + f.k * 0.05) * (0.25 + 0.75 * fs); // a low ring at level 0, a wall at full
     for (let i = 0; i < 5; i++) FX.quad(T_GROUND_RING, f.x, f.y + 0.05 + i * hW, f.z, i === 0 ? '#ffffff' : col, a * (0.4 + 0.6 * fs) * (1 - i / 5.5), r, { thick: i === 0 ? 0.1 : 0.06 }); // a wall, not a line
     for (let i = 0, n = Math.floor(dt * (70 + f.k * 45) * (0.25 + 0.75 * fs) + Math.random()); i < n; i++) { // the ground bursts up along the front
       const ang = rand(0, TAU), px = f.x + Math.cos(ang) * r, pz = f.z + Math.sin(ang) * r;
