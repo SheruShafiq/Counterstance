@@ -166,7 +166,7 @@ const Game = {
     if (this.mode === 'playground') return;
     if (!s.friendly) Arcade.onParry();
     if ((this.mode === 'arcade' ? this.wave === 1 : Level.cleared === 0) && manual) Prompt.show('Answered.', { dur: 1.6, key: 'answered' });
-    if (Combat.debt >= RELEASE_MIN_DEBT && !this.firstDebtShown) {
+    if (Combat.debt >= Tune.get('costRelease') && !this.firstDebtShown) {
       this.firstDebtShown = true;
       setTimeout(() => Prompt.show('Every parry is Weight.', { sub: `HOLD ${Input.label('release')} TO GATHER A COUNTER · LET GO TO UNLEASH IT`, dur: 6, key: 'debt' }), 900);
     }

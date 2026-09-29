@@ -170,8 +170,8 @@ const Player = {
     this.pickTarget(mv);
 
     if (Input.take('release', 0.1)) {
-      if (Combat.debt >= RELEASE_MIN_DEBT && (canAct || this.state === 'attack' || this.state === 'slide' || (this.state === 'hurt' && this.stateT > 0.15))) this.startGather();
-      else if (Combat.debt < RELEASE_MIN_DEBT) { HUD.notEnough(); Sound.rust(); }
+      if (Combat.debt >= Tune.get('costRelease') && (canAct || this.state === 'attack' || this.state === 'slide' || (this.state === 'hurt' && this.stateT > 0.15))) this.startGather();
+      else if (Combat.debt < Tune.get('costRelease')) { HUD.notEnough(); Sound.rust(); }
     }
     this.followT = Math.max(0, (this.followT || 0) - dt); this.juggleT = Math.max(0, (this.juggleT || 0) - dt);
     if (this.beamFollow) { this.beamFollow.t -= dt; if (this.beamFollow.t <= 0) this.beamFollow = null; }
@@ -650,6 +650,7 @@ const Player = {
     return d;
   },
   onHitEnemy(e, power, def = {}, at = null) {
+    if (Tune.get('weightPerHit') > 0) Combat.addWeight(Tune.get('weightPerHit'));
     const big = power > 1.5, d = this.cutDir();
     // the held frame shows the blade through them (its strike key), not still cocked back
     const an = this.anim, sT = strikeT(an.clip);
@@ -1176,7 +1177,7 @@ const Player = {
   takeHit(s) {
     if (this.state === 'gather') this.breakGather();
     if (!s.friendly) Arcade.onHurt(); // a partner's stray cut stings (health, a shove) but costs no streak, no Weight, no UNTOUCHED
-    let dmg = Settings.get('oneHit') && !s.friendly ? this.hp + this.over : s.dmg;
+    let dmg = Settings.get('oneHit') && !s.friendly ? this.hp + this.over : s.dmg * (s.friendly ? 1 : Tune.get('enemyDmg'));
     if (this.over > 0) { const a = Math.min(this.over, dmg); this.over -= a; dmg -= a; FX.burst(this.x, this.y + 1.2, this.z, 10, { speed: [2, 6], colors: [COL.gold, '#fff'], life: [0.1, 0.3] }); } // the overflow takes it first
     this.hp -= dmg;
     Touch.buzz(35);

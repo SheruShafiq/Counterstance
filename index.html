@@ -177,6 +177,7 @@
   .pg-list .mi .mi-k { font-size: 17px; }
   .pg-list .mi .mi-s { font-size: 10px; color: var(--paper-dim); letter-spacing: 0.08em; }
   .pg-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 10px; }
+  .tune-rows { max-height: 62vh; overflow-y: auto; padding-right: 8px; }
   .pg-count { flex-basis: 100%; }
   .pg-count input { flex: 1; min-width: 120px; accent-color: var(--red); }
   .pg-count output { min-width: 3ch; color: var(--paper); }
@@ -278,7 +279,19 @@
       <button class="mi" id="pg-weight" type="button"><span class="mi-k">+10 Weight</span></button>
       <button class="mi" id="pg-kab" type="button"><span class="mi-k">Flame Dance: new (N)</span></button>
       <button class="mi" id="pg-kready" type="button"><span class="mi-k">Flame Dance ready (B)</span></button>
+      <button class="mi" id="pg-tune" type="button"><span class="mi-k">Tuning</span><span class="mi-s">Weight, costs, enemies</span></button>
       <button class="mi" id="pg-back" type="button"><span class="mi-k">Back</span></button>
+    </nav>
+  </div>
+</section>
+
+<section id="tune" class="overlay" hidden aria-labelledby="tune-h">
+  <div class="panel pg-panel">
+    <div class="pg-top"><div class="eyebrow" id="tune-h">Tuning</div><span class="pg-state">The designer's numbers · saved in this browser · the host's run the enemies in co-op</span></div>
+    <div class="settings tune-rows" id="tune-rows"></div>
+    <nav class="menu small pg-foot" aria-label="Tuning">
+      <button class="mi" id="tune-reset" type="button"><span class="mi-k">Reset to defaults</span></button>
+      <button class="mi" id="tune-back" type="button"><span class="mi-k">Back</span></button>
     </nav>
   </div>
 </section>

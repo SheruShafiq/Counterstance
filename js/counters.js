@@ -16,10 +16,10 @@
 'use strict';
 
 const COUNTER_FORMS = {
-  release: { name: 'RELEASE', debt: RELEASE_MIN_DEBT, color: COL.gold },
-  kagura: { name: 'FLAME DANCE', debt: 12, color: '#ff3a55' },
-  thunder: { name: 'THUNDERCLAP AND FLASH', debt: 16, color: '#bfe8ff' },
-  star: { name: 'THE STAR', debt: 22, color: '#ffe7a8' },
+  release: { name: 'RELEASE', get debt() { return Tune.get('costRelease'); }, color: COL.gold }, // the costs are tunable (Tune, input.js)
+  kagura: { name: 'FLAME DANCE', get debt() { return Tune.get('costKagura'); }, color: '#ff3a55' },
+  thunder: { name: 'THUNDERCLAP AND FLASH', get debt() { return Tune.get('costThunder'); }, color: '#bfe8ff' },
+  star: { name: 'THE STAR', get debt() { return Tune.get('costStar'); }, color: '#ffe7a8' },
 };
 const THUNDER_GOD_LEVEL = 10; // charge this far and it becomes the god-like variant (the user)
 const THUNDER_MASH_GAP = 0.34; // in the flurry, a gap longer than this between clicks breaks it

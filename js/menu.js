@@ -8,7 +8,7 @@ const $ = (id) => document.getElementById(id);
 
 const Menu = {
   cur: null, back: null, ready: false, capturing: null, swallowUntil: 0,
-  OVERLAYS: ['title', 'pause', 'dead', 'victory', 'options', 'howto', 'pgmenu'],
+  OVERLAYS: ['title', 'pause', 'dead', 'victory', 'options', 'howto', 'pgmenu', 'tune'],
 
   init() {
     const on = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', (e) => { e.stopPropagation(); if (performance.now() < this.swallowUntil) return; Sound.ui(); fn(); }); };
@@ -95,6 +95,7 @@ const Menu = {
     if (this.cur === 'options') { this.cancelCapture(); this.open(this.back || 'title'); return; }
     if (this.cur === 'pause' || this.cur === 'pgmenu') { Game.resume(); return; }
     if (this.cur === 'howto') { this.open('title'); return; }
+    if (this.cur === 'tune') { this.open('pgmenu'); PG.sync(); return; }
   },
   tab(which) {
     const c = which === 'controls';

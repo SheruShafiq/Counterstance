@@ -72,7 +72,7 @@ const HUD = {
       for (let i = d; i < a.debtPrev && a.fly.length < 60; i++) { const p = lay[i]; a.fly.push({ x: p[0], y: p[1], vx: rand(-80, 80) * s, vy: rand(-260, -120) * s, rot: 0.35, vr: rand(-12, 12), t: now }); }
       a.births.length = d;
     }
-    if (a.debtPrev < RELEASE_MIN_DEBT && d >= RELEASE_MIN_DEBT) a.readyAt = now; // the Counter is ready: a gold sweep and a stamp
+    if (a.debtPrev < Tune.get('costRelease') && d >= Tune.get('costRelease')) a.readyAt = now; // the Counter is ready: a gold sweep and a stamp
     a.debtPrev = d;
     if (Combat.tier > a.tierPrev) a.tierAt = now; a.tierPrev = Combat.tier;
     a.fly = a.fly.filter((f) => now - f.t < 0.7); a.splats = a.splats.filter((q) => now - q.t < 0.9);
@@ -86,7 +86,7 @@ const HUD = {
   slant(ctx, x, y, w, h, k = 0.45) { if (w <= 0) return; const sk = h * k; ctx.beginPath(); ctx.moveTo(x + sk, y); ctx.lineTo(x + w + sk, y); ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath(); ctx.fill(); },
   streakBroken(n) { this.broken = { n, t: 0 }; },
   debtLost(n, reason) { if (n > 0) this.notes.push({ text: reason === 'broken' ? `CHARGE BROKEN  −${n} WEIGHT` : reason ? `WEIGHT ABANDONED  −${n}` : `−${n} WEIGHT`, t: 0, color: COL.red }); },
-  notEnough() { this.notes.push({ text: `NEED ${RELEASE_MIN_DEBT} WEIGHT — PARRY TO EARN IT`, t: 0, color: '#aaa' }); },
+  notEnough() { this.notes.push({ text: `NEED ${Tune.get('costRelease')} WEIGHT — PARRY TO EARN IT`, t: 0, color: '#aaa' }); },
   gatherLevel() { this.gatherLT = 0; },
   edgeWarn(e, heavy) { this.edges.push({ e, t: 0, heavy }); },
   edgeWarnAt(x, y, z) { this.edges.push({ p: [x, y, z], t: 0 }); },
@@ -279,12 +279,12 @@ const HUD = {
         const age = Time.real - (this.anim.births[i] ?? -9), k = age < 0 ? 0 : age < 0.18 ? Ease.outBack(age / 0.18) : 1; // each new mark slashes in
         if (k <= 0) continue;
         const lit = sweepU >= 0 && sweepU < 1 && Math.abs(x - sweepX) < 18 * s;
-        ctx.fillStyle = age < 0.08 || lit ? '#ffffff' : d >= RELEASE_MIN_DEBT ? COL.gold : 'rgba(255,207,90,0.5)';
+        ctx.fillStyle = age < 0.08 || lit ? '#ffffff' : d >= Tune.get('costRelease') ? COL.gold : 'rgba(255,207,90,0.5)';
         ctx.save(); ctx.translate(x, y - (1 - k) * 8 * s); ctx.rotate(0.35 + (1 - k) * 0.8); ctx.scale(1, k); ctx.fillRect(-1.5 * s, -6 * s, 3 * s, 12 * s); ctx.restore();
       }
       if (sweepU >= 0 && sweepU < 1.6) { const u = Math.min(1, sweepU / 1.6); ctx.save(); ctx.textAlign = 'center'; ctx.globalAlpha = 1 - u; ctx.font = `${(26 + (1 - Math.min(1, sweepU * 5)) * 14) * s}px ${FONT.num}`; ctx.fillStyle = COL.gold; ctx.fillText('READY', cx, by - rows * 12 * s - 34 * s); ctx.restore(); } // the Counter is live
       ctx.textAlign = 'center'; ctx.font = `${txs(12, s)}px ${FONT.mono}`;
-      const ready = d >= RELEASE_MIN_DEBT, key = Input.label('release');
+      const ready = d >= Tune.get('costRelease'), key = Input.label('release');
       ctx.fillStyle = ready ? mixHex('#b08a3a', COL.gold, 0.55 + 0.45 * Math.sin(Time.real * 4)) : 'rgba(244,239,228,0.5)'; // it breathes, not blinks
       ctx.fillText(ready && !pg ? `WEIGHT ${d} · HOLD [${key}] · COUNTER` : `WEIGHT ${d}`, cx, by - rows * 12 * s - 8 * s);
     }

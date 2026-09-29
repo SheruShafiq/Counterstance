@@ -170,10 +170,11 @@ const PG = {
     document.getElementById('pg-elite').addEventListener('change', (e) => { this.elite = e.target.checked; });
     document.getElementById('pg-alien').addEventListener('change', (e) => { this.alien = e.target.checked; });
     document.getElementById('pg-clear').addEventListener('click', () => { Dojo.clear(); this.sync(); });
-    document.getElementById('pg-weight').addEventListener('click', () => { Combat.debt += 10; HUD.notes.push({ text: '+10 WEIGHT', t: 0, color: COL.gold }); });
+    document.getElementById('pg-weight').addEventListener('click', () => { Combat.debt += Tune.get('gWeight'); HUD.notes.push({ text: `+${Tune.get('gWeight')} WEIGHT`, t: 0, color: COL.gold }); });
     document.getElementById('pg-back').addEventListener('click', () => Game.resume());
     document.getElementById('pg-kab').addEventListener('click', () => this.kaguraAB());
     document.getElementById('pg-kready').addEventListener('click', () => this.kaguraReady());
+    document.getElementById('pg-tune').addEventListener('click', () => this.openTune());
   },
   sync() {
     this.syncAB();
@@ -199,6 +200,40 @@ const PG = {
     for (let i = up; i < 3; i++) setTimeout(() => Dojo.call('ronin'), i * 120);
     HUD.notes.push({ text: `14 WEIGHT · FLAME DANCE ${this.kaguraName()} · HOLD ${Input.label('release')}`, t: 0, color: '#ff8a2a' });
   },
+  // Tuning (Tune, input.js): one slider per number, live
+  TUNE_ROWS: [
+    ['Weight', 'gWeight', 'G gives', 1, 50, 1, (v) => `+${v}`],
+    ['Weight', 'weightMult', 'Weight per parried blow', 0.25, 4, 0.05, (v) => `×${v.toFixed(2)}`, 'A blow is worth (damage / 12)^1.25: a swordsman ~1.2, a brute slam ~2.6, a beam ~5 in all. This multiplies it.'],
+    ['Weight', 'weightPerHit', 'Weight per cut that lands', 0, 1, 0.05, (v) => v ? `+${v.toFixed(2)}` : 'none', 'Fractions add up.'],
+    ['Counters', 'costRelease', 'Release needs', 1, 40, 1, (v) => `${v}`],
+    ['Counters', 'costKagura', 'Flame Dance needs', 1, 60, 1, (v) => `${v}`],
+    ['Counters', 'costThunder', 'Thunderclap needs', 1, 80, 1, (v) => `${v}`],
+    ['Counters', 'costStar', 'The Star needs', 1, 100, 1, (v) => `${v}`, 'The Weight you hold picks the Counter: the highest one you can pay for.'],
+    ['Enemies', 'enemyHp', 'Health', 0.25, 6, 0.05, (v) => `×${v.toFixed(2)}`, 'For enemies that arrive after the change.'],
+    ['Enemies', 'enemyDmg', 'Damage to you', 0, 4, 0.05, (v) => `×${v.toFixed(2)}`],
+    ['Enemies', 'aggression', 'Aggression', 0.25, 4, 0.05, (v) => `×${v.toFixed(2)}`, 'How often they attack: the breath between blows is divided by this.'],
+    ['Enemies', 'attackers', 'At you at once', 1, 8, 1, (v) => `${v}`, 'How many swordsmen and brutes may attack together (the rest circle and wait).'],
+    ['You', 'playerDmg', 'Your damage', 0.25, 4, 0.05, (v) => `×${v.toFixed(2)}`],
+  ],
+  openTune() {
+    const box = document.getElementById('tune-rows');
+    if (!this.tuneBuilt) {
+      this.tuneBuilt = true; let grp = null;
+      for (const [g, key, label, lo, hi, step, fmt, note] of this.TUNE_ROWS) {
+        if (g !== grp) { grp = g; const h = document.createElement('div'); h.className = 'sgrp'; h.textContent = g; box.appendChild(h); }
+        const row = document.createElement('div'); row.className = 'set';
+        row.innerHTML = `<label for="tn-${key}"></label><div class="ctl"><input type="range" id="tn-${key}" min="${lo}" max="${hi}" step="${step}"><output id="tno-${key}"></output></div>${note ? '<p class="d"></p>' : ''}`;
+        row.querySelector('label').textContent = label; if (note) row.querySelector('.d').textContent = note;
+        const el = row.querySelector('input'), o = row.querySelector('output');
+        el.addEventListener('input', () => { Tune.set(key, +el.value); o.textContent = fmt(+el.value); });
+        box.appendChild(row);
+      }
+      document.getElementById('tune-reset').addEventListener('click', () => { Tune.reset(); this.syncTune(); Sound.ui(); });
+      document.getElementById('tune-back').addEventListener('click', () => Menu.goBack());
+    }
+    this.syncTune(); Menu.open('tune');
+  },
+  syncTune() { for (const [, key, , , , , fmt] of this.TUNE_ROWS) { const el = document.getElementById('tn-' + key); if (el) { el.value = Tune.get(key); document.getElementById('tno-' + key).textContent = fmt(Tune.get(key)); } } },
   syncAB() { const b = document.getElementById('pg-kab'); if (b) b.querySelector('.mi-k').textContent = `Flame Dance: ${this.kaguraName().toLowerCase()} (N)`; },
   fire(what) { this.last = what; if (Game.state === 'paused') Game.resume(); setTimeout(() => this.again(), 60); }, // back in the game first, so you see them arrive
   again() {
@@ -225,6 +260,6 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.code === 'KeyN') PG.kaguraAB(); // the Flame Dance, original or new (2026-09-28: "let me try both versions side by side")
   if (e.code === 'KeyB') PG.kaguraReady();
-  if (e.code === 'KeyG') { Combat.debt += 10; HUD.notes.push({ text: '+10 WEIGHT', t: 0, color: COL.gold }); }
+  if (e.code === 'KeyG') { Combat.debt += Tune.get('gWeight'); HUD.notes.push({ text: `+${Tune.get('gWeight')} WEIGHT`, t: 0, color: COL.gold }); }
   if (e.code === 'F3') { Game.moveDebug = !Game.moveDebug; e.preventDefault(); }
 });

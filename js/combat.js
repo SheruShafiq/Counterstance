@@ -26,7 +26,7 @@ const PARRY_FREEZE = 0.045, PARRY_FREEZE_HEAVY = 0.1, PARRY_FREEZE_CAP = 0.055; 
 // swinging a beat apart need one read, not two impossible ones.
 const CHAIN_GRACE = 0.3;
 const GLINT_LEAD = 0.42, GLINT_LEAD_HEAVY = 0.55;
-const RELEASE_MIN_DEBT = 6; // the Counter needs 6 stored parries (GDD 6.2)
+// the Counter needs 6 Weight by default (GDD 6.2): Tune.get('costRelease')
 // Weight is force converted (the user, 2026-09-28: "I just parried a beam and got like 20 parries... but then I parry this big
 // fat hits and still get one... whereas the whole logic is converting incoming force into weapon"). A parried blow is worth its
 // damage, a little more than in proportion so a big telegraphed blow pays clearly more: 12 damage is one Weight, a beam's 4-damage
@@ -52,7 +52,7 @@ const Combat = {
   pending: [],
   flow: { active: false, set: new Set(), lastLive: 0, count: 0, t: 0 },
   streak: 0, best: 0, debt: 0, tier: 0, perkAt: -9, chainUntil: -9,
-  tokens: { melee: 2, ranged: 2 },
+  tokens: { get melee() { return Tune.get('attackers'); }, ranged: 2 },
   used: { melee: new Set(), ranged: new Set() },
   stats: { parries: 0, walls: 0, bestWall: 0, releases: 0, kills: 0 },
 
@@ -131,8 +131,9 @@ const Combat = {
     if (this.barrages.size > 40) for (const [id, b] of this.barrages) if (!this.isLive(b) && Time.game - b.created > 8 && !f.set.has(id)) this.barrages.delete(id);
   },
 
+  addWeight(w) { this.carry = (this.carry || 0) + w; const whole = Math.floor(this.carry + 1e-6); this.carry -= whole; this.debt += whole; }, // Weight with no parry behind it (Tune: Weight per hit)
   gain(n = 1, w = n) { // n: parries for the streak; w: the Weight it's worth (fractions carry)
-    this.streak += n; this.carry = (this.carry || 0) + w; const whole = Math.floor(this.carry + 1e-6); this.carry -= whole; this.debt += whole;
+    this.streak += n; this.carry = (this.carry || 0) + w * Tune.get('weightMult'); const whole = Math.floor(this.carry + 1e-6); this.carry -= whole; this.debt += whole;
     this.best = Math.max(this.best, this.streak);
     this.stats.parries += n;
     const t = tierFor(this.streak);
@@ -234,7 +235,7 @@ const Combat = {
 
   block(s) {
     const heavy = s.weight === 'heavy', med = s.weight === 'medium';
-    const dmg = Math.ceil(s.dmg * (heavy ? 0.4 : med ? 0.25 : 0.15));
+    const dmg = Math.ceil(s.dmg * (heavy ? 0.4 : med ? 0.25 : 0.15) * Tune.get('enemyDmg'));
     Player.onBlock(s, dmg, heavy);
     if (s.onBlock) s.onBlock(); else if (s.onHit) s.onHit(false);
     FX.burst(s.x, s.y, s.z, heavy ? 18 : 8, { dir: [s.fx - s.x, 0.3, s.fz - s.z], spread: 1.2, speed: [2, 6], colors: [COL.ember, COL.gold], life: [0.1, 0.3] });

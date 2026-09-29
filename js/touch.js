@@ -269,7 +269,7 @@ const Touch = {
       if (a === 'ability' || (a === 'grapple' && this.a('tGrapple'))) return;
       if (a === 'context') { this.useContext(false); return; }
       if (a === 'attack') this.combo = null;
-      if (a === 'release' && this.a('tAutoCounter') && held < 260 && Combat.debt >= RELEASE_MIN_DEBT) { this.autoCounter = 0.95; return; } // Modern: a tap gathers for you, then lets go
+      if (a === 'release' && this.a('tAutoCounter') && held < 260 && Combat.debt >= Tune.get('costRelease')) { this.autoCounter = 0.95; return; } // Modern: a tap gathers for you, then lets go
       Input.touchHeld.delete(a); Input.release(a);
     };
     d.addEventListener('pointerdown', down); d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up); d.addEventListener('lostpointercapture', up);
@@ -371,7 +371,7 @@ const Touch = {
     // the parry button flashes when a blow is on its way to you
     if (this.btn.parry) { const k = this.threat(), b = this.btn.parry; b.classList.toggle('warn', !!k); b.classList.toggle('w-heavy', k === 'heavy'); b.classList.toggle('w-pierce', k === 'pierce'); if (k === 'pierce' && this.lastThreat !== 'pierce') this.buzz(12); this.lastThreat = k; }
     // meters: Weight toward a Counter, the dash coming back, Weight for abilities
-    this.meter('release', Combat.debt / RELEASE_MIN_DEBT); if (this.btn.release) this.btn.release.classList.toggle('dim', Combat.debt < RELEASE_MIN_DEBT);
+    this.meter('release', Combat.debt / Tune.get('costRelease')); if (this.btn.release) this.btn.release.classList.toggle('dim', Combat.debt < Tune.get('costRelease'));
     this.meter('dash', 1 - (P.dashCD || 0) / MV.DASH_CD);
     this.meter('ability', Math.min(1, Combat.debt / 12)); const wt = this.btn.ability && this.btn.ability.querySelector('.wt'); if (wt) { const s = String(Combat.debt); if (wt.textContent !== s) wt.textContent = s; }
     if (this.btn.lock) this.btn.lock.classList.toggle('on', !!P.hardLock);

@@ -210,3 +210,26 @@ const Settings = {
   get(k) { if (!this.v) this.load(); return this.v[k]; },
   set(k, val) { if (!this.v) this.load(); this.v[k] = val; store.set('settings_v1', this.v); },
 };
+
+// ─── tuning (the user, 2026-09-29: "I need some tweaking pannel, like a place where I can assign how much weight G alots,
+// how many parries should a counter cost, how much weight is granted per attack, enemies health, agression etc") ──────
+// The designer's numbers, separate from the player's settings: Playground menu → Tuning. Saved in this browser.
+// In co-op the host's numbers run the enemies (their health, damage, aggression); Weight and costs are each player's own.
+const Tune = {
+  DEFAULTS: {
+    gWeight: 10,        // what G (and +WEIGHT in the Playground menu) gives
+    weightMult: 1,      // × the Weight a parried blow is worth ((damage/12)^1.25, combat.js)
+    weightPerHit: 0,    // Weight for each of your cuts that lands (fractions carry)
+    costRelease: 6, costKagura: 12, costThunder: 16, costStar: 22, // the Weight each Counter needs (GDD 6.2)
+    enemyHp: 1,         // × every enemy's health
+    enemyDmg: 1,        // × the damage their blows do to you (not what they're worth as Weight)
+    aggression: 1,      // × how often they attack (the breath between blows is divided by it)
+    attackers: 2,       // how many can come at you at once (melee)
+    playerDmg: 1,       // × the damage you do
+  },
+  v: null,
+  load() { this.v = { ...this.DEFAULTS, ...store.get('tune_v1', {}) }; },
+  get(k) { if (!this.v) this.load(); return this.v[k]; },
+  set(k, val) { if (!this.v) this.load(); this.v[k] = val; store.set('tune_v1', this.v); },
+  reset() { this.v = { ...this.DEFAULTS }; store.set('tune_v1', this.v); },
+};
