@@ -1,5 +1,88 @@
 # Counterstance: story mode
 
+## v3: the user's storyboard (2026-09-29, `Storyboard.md` in the repo root)
+
+**Status:** the user's own draft; `Storyboard.md` is the source, this section is a map of it and a first read. Nothing here is decided until the user says so.
+
+- **The user:** "I am not too too happy with the story, except the ending and the beginning, the middle part is meh." And: "I am well aware of the million flaws in the story. I'll get to them."
+- Where v3 and v2 disagree, v3 wins, except where the conflicts below are still open.
+
+### The shape, as written
+
+| Part | Beats | Teaches (as written) |
+|---|---|---|
+| **Title** | The solar system from far out; "press any key"; a warp down to Pluto. New Game → with the AI partner, or with a person (make or join a room) → play Clyde or Vee | |
+| **The montage** | Birth (the view upside down, black and white, shaking, controls reversed); first steps (wobbling; Vee drawing on the wall; he falls just short of her); 6-8 (a vending machine, a calculator, a screwdriver); 14-15 (their robot turns on them; Vee's hand cannon); 18-19 (the walk home, hands touching, she catches him); the proposal (she kneels; he spins her round); the wedding (the priest) | Movement, one step at a time |
+| **Ch 1: the club** | The long neon walk; the dance floor (cups and cans thrown at Clyde, parried with a fist); screams, the blue eyes, a hit you can parry; the suits back on at the bar; a body split on the table, the music turns to horror, lights out; separated | Sprint, jumps, wall-run; the parry |
+| | Two fights apart (Vee with the gun, Clyde with the blade); they find each other mid-fight | Each hero's basics; heal and revive at the reunion |
+| | The police arrive and turn blue: a harder wave | Counters |
+| | One big charged move through the wall; friends on the street (they act normal); home; the promise; **the oath** (a system in each other's body that defends the other even unconscious, absent or dead) | |
+| **The middle** | Morning at their Playground (testing the oath); the garage; the priest asks about the implants; the walk home; a street fight (a blue-eyed man who remembers nothing); **the ambush**: 20-50 and a hooded fighter with military implants, 4 phases; they take his implants; Clyde's console is destroyed | All mechanics (dive, spin cut...) |
+| | Home; **the roof boss** (drones like the summoners); Vee starts near death, Clyde with 20 Weight from a military implant he slotted in; they flee on the cycle to the frozen river; **the reveal:** someone is abusing the update sequence over radio to overwrite people; blue eyes mean "updating"; the victims remember nothing | Counter tiers above 1 |
+| | The release script (a hard restart, to save the taken instead of killing them); the icy Playground; **"the last one was intended"** | The grapple, all Counter tiers |
+| **The end** | The road to the hub: hordes of their own customers (the cheap parts made them the most vulnerable); Clyde fading and hiding it; he laughs and goes quiet; blue eyes; **the duel** (she hugs him, parries everything, one cut); the chapel; the priest summons the town; **Clyde's body keeps the oath** and parries for her; she takes his core (a small black hole) into her own; the shot that turns the top half of Pluto to dust | |
+
+### What's strongest (keep, whatever changes)
+
+1. **The oath is the Wall.** Clyde's system that defends the other "even if they are mentally or physically compromised or not present or unconscious" is the Wall (the auto-parry, AGENTS rule 1) given a reason. The ending pays it off with his body parrying for her. The mechanic the player has leaned on all game becomes the ending.
+2. **Stolen implants are the unlocks.** Every new power comes from parts taken from the people who attacked them. That answers "why do they keep growing" (CS-032), and "the last one was intended" turns the unlocks the player enjoys into what takes Clyde.
+3. **The ending already matches the settled lore:** the hidden damage ("he'll keep going and that he's just fine"), the eyes, the duel, the priest who married them, the survivor carrying the partner's Weight (the core).
+4. **Mercy made literal.** The release script ("a hardcut restart to help those who are overtaken rather than killing") can turn the mercy finisher (GDD 3.5) into the plot: after it, a finisher on townsfolk wakes them.
+5. **Their customers are the horde.** The cheap parts they sold to help people are why their own people fall first. It's the story's cruellest irony and it's already in the draft.
+
+### Where it disagrees with settled lore (LORE.md): QUESTIONS 78
+
+- **(a) Who fights how.** LORE 17: "He is ranged; she is melee." The storyboard gives Vee the hand cannon and Clyde the blade (the duel's wheel is Clyde's).
+- **(b) The co-op duel.** LORE 12: in co-op the two players really fight, and the loser's hero dies (with an alternate ending if he wins). The storyboard's duel is Vee hugging and parrying, then one cut.
+- **(c) After the duel.** LORE 20: a last fight against the priest, everything at maximum, a revenge song. The storyboard: the body keeps the oath, then the core and the shot. No fight with the priest himself.
+- **(d) The ending.** LORE 14: the survivor steals a craft, reaches Earth, and warns everyone (credits over the broadcasts). The storyboard ends on half of Pluto turned to dust.
+- **(e) Love Town.** LORE 21: the colony is Love Town on the heart-shaped glacier. The storyboard: "a distant frozen river, formerly known as Love town". Where do they live, then?
+- **(f) No aliens on screen.** LORE 19 says nobody knows it's aliens, so that fits; but the brutal kills (aliens only) then have nobody to land on except, maybe, the priest.
+
+### Why the middle feels meh (a read, to argue with)
+
+1. **The same loop, three times:** ambush → boss → take their parts → run. Two bosses back to back.
+2. **The bosses are strangers.** The beginning and the end work because every face is someone they love: each other, the priest, their customers. "A hooded figure" and "another boss" are nobody to them.
+3. **A loss that undoes itself:** the console is destroyed, then at home they analyse anyway.
+4. **Setups with no payoff:** the friends on the walk home; the priest's questions about the implants (one scene); the street fighter who remembers nothing.
+5. **The big reveal happens off screen** (an analysis at the river): told, not played.
+6. **The pacing lurches:** five quiet scenes in a row (home, the morning Playground, the garage, the priest, the walk), then two bosses back to back.
+
+### Ways to fix the middle: QUESTIONS 79 (pick, mix, or none)
+
+- **A. Every face is someone.** The bosses become people from the first hour: a regular customer (the military implants in him are ones *they* fitted: "that's our weld"), the club's bouncer, the friends from the walk home. The customers' horde then finishes something that began earlier.
+- **B. The priest in the middle.** With the console gone, the only other diagnostics terminal is the chapel's. The priest helps them, and he's the one who points them to the last implant. He's in every act, so the chapel lands harder.
+- **C. Clyde's tells, growing.** From the first military implant (the roof fight), small signs you can miss: a blue flicker on his HUD, a parry a frame late, shorter lines. In co-op only Clyde's player sees them, and can hide them, which is LORE's "hides it so as not to worry the other" made playable.
+- **D. Play the discovery.** The taken move in time with the broadcast (Vee's line in the finale: "a very obvious rhythm of command"). Set it up mid-game as something the player notices and uses, so the reveal is theirs. It's also a home for the adaptive score (CS-020): the broadcast is the beat, the enemies keep it, the player never has to.
+- **E. Tighten.** One quiet stretch (home and the oath, then the morning Playground, with the priest's visit there) and one ambush; keep the roof boss, because it's the first implant.
+
+**My recommendation:** A and C are the biggest gain for the least work; B turns the priest from a reveal into a character.
+
+### What the campaign needs built, and where to start: QUESTIONS 80-81
+
+In order of what depends on what:
+
+1. **Two heroes at once:** heroes as instances (CS-051), the partner on autopilot in solo (CS-033).
+2. **Vee's gun** (or Clyde's, per 78 a): CS-005.
+3. **The story frame:** chapters, spawn points, triggers, walk-and-talk lines (CS-031), save and load (the title's "Load Game").
+4. **The title:** the solar-system shot and the warp; New Game → partner (AI or a person) → Clyde or Vee.
+5. **The montage** vignettes.
+6. **The club:** the dance floor, the fist parry, the music turning, lights out, the split fights, the reunion, the police wave, the wall.
+7. **Long streets** for movement; their Playground (the current one becomes theirs); the icy one.
+8. **Bosses:** the hooded fighter (4 phases), the roof boss with drones, the cycle chase.
+9. **The finale** (CS-039): don't build until asked.
+
+Where to start (80):
+- (a) **The montage first:** self-contained, mostly movement, two characters but no combat AI; the birth gag is cheap and sets the tone.
+- (b) **The club first:** the heart of chapter 1 and the first real fights; needs 1-3.
+- (c) **Foundations first** (1 and 3, with a bare test chapter), then (a), then (b).
+
+**My recommendation:** (c) then (a). Nothing in the storyboard works solo without the partner, and the montage is the smallest real chapter to prove the story frame on.
+
+How scenes are told (81): the storyboard has many quiet scenes (the hug at home, the garage talk, the proposal). AGENTS rule 6 says everything is player driven, with the finale the only scripted exception. The proposal: every scene is walk-and-talk in the engine with the player in control, and the tender beats are **hold** interactions (hold to take her hand, hold to hug, hold to lift her in the proposal), the way v2 already planned "plus hold interactions".
+
+---
+
 ## v2: the user's answers and the direction now (2026-09-28)
 
 **Status:**

@@ -6,6 +6,26 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 1. **Split screen:** parked. Co-op is online only for now.
 2. **The Counter list:** how several chargeable Counters relate to the tiers and to stored parries (its own session, after lore).
 
+## Open (2026-09-30, the storyboard): details in STORY.md v3
+
+78. **Where the storyboard disagrees with settled lore.** Which one wins, for each?
+    - (a) Weapons: LORE says Clyde has the gun and Vee the sword. The storyboard gives Vee the hand cannon and Clyde the blade.
+    - (b) The duel in co-op: LORE says the two players really fight and the loser's hero dies. The storyboard has Vee hugging him and parrying, then one cut. Is the real player-vs-player duel still in?
+    - (c) After the duel: LORE has a last fight against the priest at full power. The storyboard has Clyde's body parrying for her, then the core and the shot, with no fight against the priest himself.
+    - (d) The very end: LORE has her escaping to Earth and warning everyone. The storyboard ends on half of Pluto turned to dust. Does the Earth part still come after?
+    - (e) Love Town: LORE says it's the colony they live in. The storyboard calls the frozen river "formerly known as Love town". Where do they live?
+    - (f) Aliens: nobody sees one in the storyboard. Is the priest the only one, and the only brutal kill?
+79. **The middle.** Which of these, if any? (A) the bosses become people they know; (B) the priest helps them mid-story and points them to the last implant; (C) Clyde's small warning signs grow after the first stolen implant, seen only by Clyde's player in co-op; (D) the enemies move in time with the broadcast, and the player works that out; (E) fewer quiet scenes in a row and one ambush instead of two. My pick: A and C, maybe B.
+80. **What to build first?** (a) the montage; (b) the club; (c) the foundations (two heroes at once, the partner on autopilot, chapters and dialogue) with a bare test chapter, then the montage. My pick: (c) then (a).
+81. **Quiet scenes:** you keep control in every scene (walk and talk), and the tender moments are "hold a button" moments (hold to take her hand, hold to hug)? The finale stays the one scripted exception.
+
+## Answered by the playtest feedback (TEST_FEEDBACK.md, 2026-09-29)
+
+- **58 (a), light shafts:** "I don't see the light shafts u describe" twice. They were redrawn on 2026-09-29 to be visible; waiting for another look.
+- **58 (b), ink speckle:** "Ink is cool, I barely see it, but it's cool." Kept.
+- **60, the tone of kills:** "The mercy kill should be one hit, not a flurry"; the brutal kill "was fun", "make it brutalar, as brutal as you can". Both built 2026-09-29. Still open: "Mercy kills don't look very mercy, but ehn, idk how to help u improve them" (CS-049).
+- **63, the unlock order:** superseded by the storyboard's order (stolen implants unlock the powers).
+
 ## Open (2026-09-28, the second look at your references)
 
 77. **Answered (b), 2026-09-28:** "The three rings are drawn in a shape and position that has nothing to do with the strike or the enemies." The coil is now the dragon wrapped round the ones it hit, climbing to the head over the crash. (a) closed too: after playing it, "10/10 the new dragon is FANTASTIC. Love it, love it, love it." **The Flame Dance's dragon: "the wrong shape".** You liked the new sound, but not the new dragon ("lingers a bit too long ... also in the wrong shape"). The coil now lasts 1.6 s. What's wrong with the shape?

@@ -89,7 +89,7 @@ An outside review (another Claude Code session, 2026-09-28) found places where t
 | In Step and cover | 0.9 s, within 4.5 m | 14's 0.45 s / 3.5 m |
 | The grapple | Two charges per trip through the air; touching the ground or a wall gives them back | 1.9 "one charge" |
 | The charged sprint | About 0.9 s to full | 1.3 "about half a second" |
-| The dive wave | Costs 10 Weight, plus 5 per level; spends only that; the charge stops at what you can pay | 1.6 "spends all your Weight" |
+| The dive wave | Costs 10 Weight, plus 5 per level; spends only that; the charge stops at what you can pay. Smaller again 2026-09-29 ("It feels too OP"): a full charge off a 60 m/s dive reaches ~15 m (was ~40 m) and does 2.5× (was 4×) | 1.6 "spends all your Weight" |
 | Thunderclap at level 10 | The map: 10 points, run as a hundred flashes, then the sky (the click flurry is gone) | 6.2's flurry lines |
 | Assists | No assist *mode* and no difficulty levels. The phone's touch schemes carry optional assists (a wider parry window, and more), each switchable | Pillar 7 read strictly |
 | Suit power | A fusion micro-reactor (LORE 22) | QUESTIONS 28's "mini black hole" |
@@ -444,8 +444,8 @@ The charged attack *is* the heavy attack (pillar 10), and every face button and 
 
 ### 3.5 Finishers · SETTLED
 - **By faction** (2026-09-28, the user; STORY v2): every enemy has a `faction`, either `hacked` (townsfolk, the default) or `alien`.
-  - **A finisher on a townsperson is a mercy kill.** The two quick cuts and the held draw stay. On the kill there's no colour frame and no crash: the plain cut, a hush. Then the hack leaves them (a thread of light drawn up out of them, motes rising, the rim going dark), the knees go, and the body is laid down toward the hero and later sinks away. No split, no 斬, no crimson.
-  - **A finisher on an alien is brutal.** A longer colour frame (their green) into a longer ink frame, a spray of their black and fluorescent insides, a green flood, a bigger 斬, a harder launch.
+  - **A finisher on a townsperson is a mercy kill.** **One breath, one cut** (2026-09-29: "The mercy kill should be one hit, not a flurry right?"; before, the two quick cuts and the held draw). On the kill there's no colour frame and no crash: the plain cut, a hush. Then the hack leaves them (a thread of light drawn up out of them, motes rising, the rim going dark), the knees go, and the body is laid down toward the hero and later sinks away. No split, no 斬, no crimson.
+  - **A finisher on an alien is brutal** (made harder 2026-09-29: "as brutal as you can make it"). A longer colour frame (their green) into a longer ink frame, a second cut across the first, **four pieces** flung hard, ichor pumping out and pooling on the roof (marks on the world), a green flood, a 55 ms freeze and a jolt. **No kanji** (2026-09-29: "it's not Edo period japan"; the 斬 is gone everywhere).
   - **Every other kill is unchanged,** Counters and the Star included ("no mercy if they get hit by the star").
   - In the Playground, the Tab menu's **Alien** toggle (beside Elite) summons aliens.
 - Opened enemies can be finished with a contextual finisher.
@@ -458,6 +458,7 @@ The charged attack *is* the heavy attack (pillar 10), and every face button and 
 
 ### 3.6 Environment · SETTLED
 Knock enemies into walls and off roofs. There are **no invisible walls**, and no throwable objects.
+- **Marks on the world** (2026-09-29, the first step toward "the attacks, dives all the mechanics, should effect the envoirnment"): dive craters and alien ichor lie on the roofs a while (`Decals`, fx.js; Settings → Marks on the world). Breakable things are CS-121.
 
 ### 3.7 Weapons · SETTLED
 One sword for Vee (a buster sword was a wish, but it doesn't fit deflection). Clyde is ranged (LORE 17, STORY v2); gun combat is still to design.
@@ -468,6 +469,7 @@ On by default, optional off. Numbers scale without limit. Big Counters produce a
   - Quick hits on one enemy add up into one number.
   - Numbers run plain to 99,999, then K, M, B, T, then scientific.
   - Counters are gold and larger, returns cyan, hazards amber.
+- **Numbers as data** (2026-09-29, the default: "more codey or cyberpunky, blade runner, cyberpunk2077"): a monospaced readout that decodes in left to right, splits red and cyan for a beat, rises straight and flickers out, with a small code (CTR, RET, ABL, FIN, ENV, ×2). Settings → Classic damage numbers gives the old ones.
 
 ### 3.9 Friendly fire · SETTLED
 In co-op, **basic attacks only** can hit your partner.
@@ -574,7 +576,8 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
 
 ### 6.2 The Counter · SETTLED
 - Its own button. Hold to charge, **with no limit on how long**.
-- **Minimum 6** stored parries to use it.
+- **Minimum 6** stored parries to use it. Every Counter's cost (6, 12, 16, 22) is now a slider in the Playground's **Tuning** panel (2026-09-29, `Tune`, input.js), along with Weight rates, enemy health, damage and aggression.
+- **The charge wears the Counter's colours** (2026-09-29: "flame dragon is red yet the charge remains golden"): red for the Flame Dance, pale blue with bolts for the Thunderclap, gold for Release and the Star.
 - **Tiers:** the tier sets what the Counter *is*. A tier-1 Counter hits only the enemy in front of you; the prototype's Release is roughly tier 5–9. The user has many animation ideas for the forms.
 - **Tier names and the ladder:** LORE.
 - **A hit while charging:** you lose the charge, **all** your stored parries and your streak.

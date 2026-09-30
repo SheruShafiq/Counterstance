@@ -2,6 +2,75 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-09-30 · Where we stand: the playtest feedback sorted, the 09-29 batch written up, a first read of the storyboard
+
+- **Asked:** "I have written up feedback for most if not all tests ... and have drafted roughly how I picture the campaign mode to go ... I am not too too happy with the story, except the ending and the beginning, the middle part is meh. But yeah, tell me where we stand, analyse the tests and let's continue working."
+- **Found:** the two code commits of 2026-09-29 (the playtest batch and the tuning panel, both below) were pushed with no docs. They're written up now, from the code.
+- **The feedback, sorted** (`TEST_FEEDBACK.md`, item by item):
+  - **Approved, to DONE:** the wheel pass 3 ("THE WHEEL IS SO GOOD. I WANT MORE THINGS LIKE THE WHEEL"), air combat and air combos, the Thunderclap's look (level 10: "PERFECTION"), the backstep dodge, the brute's parry, Weight from force (brutes pay more), the Arcade's wave-to-wave transition ("INCREDIBLE"), the high-jump, dive and fall effects and sounds ("10/10"), fall damage, the grapple camera, elites, the idle, guarding, the brutal kill, the phone's image, abilities (the menu and in use), the lance.
+  - **Fixed on 2026-09-29, waiting for your hands:** 16 items (below).
+  - **Still open, now cards:** the Thunderclap's sound (CS-117), a charge ladder on every Counter (CS-118), a grapple that aims itself on the phone (CS-119), the ability button (CS-120), things that break (CS-121), more moves like the wheel (CS-037), finishers that land (CS-027), mercy kills that read as mercy (CS-049).
+  - **Parked by you:** enemy health and Weight rates ("a topic for later, when we are fine tuning the story fights"; the tuning panel covers it meanwhile), the controller (a pass near the end), the music (your Suno tracks).
+  - **Not seen:** the Imai camera on the grapple ("I don't notice the Imai camera"). No change; the camera "in general is good".
+- **The storyboard:** STORY.md v3 maps `Storyboard.md`: what's strongest, six places it disagrees with settled lore (QUESTIONS 78), why the middle sags and five ways to fix it (QUESTIONS 79), the systems the campaign needs and where to start (QUESTIONS 80-81).
+- **Checked** (the harness, the dojo, `__errs` empty throughout):
+  - the tuning panel: 12 sliders; enemy health ×2 gave a swordsman 120 instead of 60; Weight ×2 turned one Weight into 2; Reset restores the defaults; Back returns to the Playground menu;
+  - a dash into three swordsmen, then attack: `spinCut`, all three hit (32 each);
+  - the catch cut: a yanked swordsman, attack pressed while it flew in: state `catch`, 34 damage, sent back 12.9 m;
+  - a Release with 7 Weight on three swordsmen: all three dead, no corpse left afterwards;
+  - `node --check` on every file; the single-file build rebuilt (it was stale since the tuning commit).
+- **Not checked:** the brutal and mercy finishers, the decals, the landings, the data-style numbers and the light shafts were not driven or looked at this session; nothing played by hand.
+
+## 2026-09-29 · A tuning panel (written up 2026-09-30)
+
+- **Asked** (`TEST_FEEDBACK.md`): "I need some tweaking pannel, like a place where I can assign how much weight G alots, how many parries should a counter cost, how much weight is granted per attack, enemies health, agression etc."
+- **Built** (commit f0039be; `Tune` in input.js, the rows in playground.js): **Playground → Tab → Tuning**, one slider each, live, saved in this browser, **Reset to defaults**.
+
+  | Group    | Slider                     | Default | Range        |
+  | -------- | -------------------------- | ------- | ------------ |
+  | Weight   | What G gives               | +10     | 1-50         |
+  | Weight   | Weight per parried blow    | ×1      | ×0.25-×4     |
+  | Weight   | Weight per cut that lands  | none    | 0-1          |
+  | Counters | Release needs              | 6       | 1-40         |
+  | Counters | Flame Dance needs          | 12      | 1-60         |
+  | Counters | Thunderclap needs          | 16      | 1-80         |
+  | Counters | The Star needs             | 22      | 1-100        |
+  | Enemies  | Health                     | ×1      | ×0.25-×6     |
+  | Enemies  | Damage to you              | ×1      | ×0-×4        |
+  | Enemies  | Aggression                 | ×1      | ×0.25-×4     |
+  | Enemies  | At you at once (melee)     | 2       | 1-8          |
+  | You      | Your damage                | ×1      | ×0.25-×4     |
+
+  - Health applies to enemies that arrive after the change. Aggression divides the breath between blows.
+  - In co-op the host's numbers run the enemies; Weight and costs are each player's own.
+  - `RELEASE_MIN_DEBT` is gone: everything reads `Tune.get('costRelease')`.
+- **Checked:** see 2026-09-30 above.
+
+## 2026-09-29 · The playtest batch (written up 2026-09-30)
+
+- **Asked:** the feedback in `TEST_FEEDBACK.md`. Built in commit 2638029, whose session ended before the docs.
+- **Built** (each with the user's words it answers):
+  - **Counter kills fall apart in the shot:** the dead now come apart while a Counter holds the world, not all at once when it ends ("the dead bodies appear out of no where right after the counter animation finishes"). The Thunderclap's last click is framed over your shoulder with the ones you cut beyond you ("in the cinematic aspect ratio the enemies aren't visible").
+  - **The mercy kill is one cut** ("The mercy kill should be one hit, not a flurry right?"): one breath, one cut.
+  - **The brutal kill, more brutal** ("as brutal as you can make it"): a second cut across the first, four pieces flung hard, ichor pumping out and pooling on the roof, a green flood, a 55 ms freeze and a jolt.
+  - **No kanji** on finishers ("it's not Edo period japan").
+  - **No animating on twos** ("Animation on twos sucks"): the setting is gone, and so is "Held poses on signature moves".
+  - **The wheel with nobody there has no ink frame** ("feels a bit redundant").
+  - **The charge in the Counter's colours** ("flame dragon is red yet the charge remains golden"): the Flame Dance charges red, the Thunderclap pale blue with bolts cracking in at each level.
+  - **The Thunderclap crouch holds while you draw the points on the map** ("the pose is back to default"): a breathing crouch, the sheath shaking harder with each level.
+  - **A smaller dive wave** ("covers far too much area. It feels too OP"): a full charge off a 60 m/s dive reaches ~15 m (was ~40 m) and does 2.5× (was 4×); the light column and the camera pull are smaller too.
+  - **Marks on the world**, a first step toward "the attacks, dives ... should effect the envoirnment": a dive leaves a scorched crater, an alien's ichor pools where it dies and where its pieces land. One instanced draw, 160 marks at most. Settings → Marks on the world (0-200%, 0 is off).
+  - **The spin cut when you run into a group** ("like a spinning beyblade entering the fight"): attack while dashing or sprinting at speed with 2+ enemies ahead within 7 m.
+  - **The catch cut, rebuilt** ("Nothing is happening for catch cut, it just says yanked"): press attack while a yanked enemy flies in; you plant your feet and meet it with one full swing (34 damage) that sends it ~12 m back the way it came, guard or not.
+  - **Landings** ("the character just kinda shakes a little and fars some smoke"): a firm landing takes it in the knees, off hand out for balance, with a flat ring of dust; a heavy one goes all the way down, a hand to the roof, and holds a beat.
+  - **Damage numbers as data** ("more codey or cyberpunky, blade runner, cyberpunk2077"): a monospaced readout that decodes in, splits red and cyan for a beat, rises straight and flickers out, with a small code (CTR a Counter, RET a return, ABL an ability, FIN a finisher, ENV the world, ×2 an opened enemy). Settings → Classic damage numbers brings back the old ones.
+  - **The streak explained** ("it feels like there's something I can use resonance on"): once a session, "A STREAK ISN'T SPENT · EACH TIER: COUNTERS +12% · A HIT ENDS IT".
+  - **Light shafts you can see** ("I dont see the light shafts u keep mentioning"): the shafts now draw their own beams instead of looking for bright pixels a parry had just put out.
+  - **The summon count is a slider**, 1-20 a summon, and up to 60 alive at once ("why's the max limit 10 in playground?").
+  - **The generated songs are removed** ("remove the current generated renditions ... keep the inspo somewhere saved"): "Vow" and "The End" and the J jukebox are gone; the references' shape stays in RESEARCH "The two songs for the ending"; the music engine stays for CS-020.
+- **Co-op:** a brutal death is sent to the guest (`die` carries `b`).
+- **Checked:** see 2026-09-30 above for what was driven. The batch's own session left no record of its checks.
+
 ## 2026-09-29 · Storyboard formatting
 
 - **Asked:** "Improve formatting"

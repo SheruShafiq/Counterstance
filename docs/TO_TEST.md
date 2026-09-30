@@ -2,7 +2,29 @@
 
 Play at **https://counterstance.vercel.app**. Every push to `main` redeploys it. This covers everything from co-op pass 3 onward (CHANGELOG.md has the details). It was checked with scripts, and with two linked tabs for co-op; none of it has been played by hand. The co-op-only items are at the end.
 
-## Newest: Weight from force (2026-09-28)
+## Newest: the fixes from your 2026-09-29 feedback, and the tuning panel
+
+Your `TEST_FEEDBACK.md` answered most of the blocks below this one (CHANGELOG 2026-09-30 sorts every item). These are the fixes made from it.
+
+- [ ] **Tuning:** Playground → Tab → **Tuning**. Move a slider (enemy health, Weight per blow, Counter costs, aggression...), summon, and feel it. **Reset to defaults** puts it back. Enemy health only changes enemies summoned after the change.
+- [ ] **Counter kills in the shot:** Tab → Swordsman ×5, G twice, hold E and let go on them. The dead should come apart while the Counter plays, not pop in when it ends. In the Thunderclap, the last click is framed over your shoulder with them beyond you.
+- [ ] **Charge colours:** charge to the Flame Dance (12+ Weight): the charge is red. To the Thunderclap (16+): pale blue, with bolts cracking in at each level.
+- [ ] **Thunderclap's crouch on the map:** it should hold the crouch while you draw the points, the sheath shaking harder at higher levels.
+- [ ] **Mercy kill:** open a swordsman (break the guard) and finish it: one breath, one cut.
+- [ ] **Brutal kill:** Tab → tick **Alien**, summon, open it and finish it: two cuts, four pieces, green ichor sprayed and pooling on the roof. No kanji anywhere.
+- [ ] **Light shafts:** a brute's heavy parry, and a Counter at its peak. You should now see beams from the impact.
+- [ ] **The wheel with nobody there:** no ink frame.
+- [ ] **Smaller dive wave:** a full charge off a big dive reaches ~15 m (was ~40 m). Too small now, or right?
+- [ ] **Marks on the world:** a dive leaves a scorched crater; an alien's ichor stays on the roof. Settings → Marks on the world sets how long (0 is off).
+- [ ] **Spin cut at speed:** dash or sprint at 2+ enemies and press attack: you spin into them.
+- [ ] **Catch cut:** grapple a swordsman (R on it), and press attack while it flies at you: you plant and swing, and it flies ~12 m back.
+- [ ] **Landings:** a normal landing takes it in the knees with a ring of dust; a big fall goes all the way down and holds a beat.
+- [ ] **Damage numbers:** they should read like data (monospaced, decoding in, a red/cyan split, a small code: CTR, RET, FIN...). Settings → Classic damage numbers brings the old ones back.
+- [ ] **Resonance:** once a session, a line says the streak isn't spent. Less confusing?
+- [ ] **Summon slider:** 1-20 at once, up to 60 alive.
+- [ ] **Animate on twos is gone** (and "Held poses on signature moves" with it). Tell me if a held pose you liked went with it.
+
+## Weight from force (2026-09-28): "Brute's attacks do in fact count as heavier ... good job"
 - [ ] **A caster's beam:** hold the parry through it. It should pay about 5 Weight, not 20.
 - [ ] **A brute's slam** (Tab → Brute): each one read should pay 2-3 marks at once.
 - [ ] **Swordsmen:** a little over 1 each.
