@@ -2,6 +2,16 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-10-01 · Project_0 brought in whole
+
+- **Asked:** "let's fully drag Project_0 into this, you have access to it yes? I want you to bring that entire plotline with us, so that we can never contradict it, and if need be modify Project_0 as well, as it's not exactly perfect and much like this story board is also another one of my mind ramblings commited inside Git."
+- **Checked first:** both GitHub repos are private (404 to anyone not logged in); the live site never serves `docs/`. The Mac's Project_0 copy matches GitHub (be68aab).
+- **docs/PROJECT0.md is now Project_0's canon:** the whole thing in a paragraph; the world (all of World.md); the timeline; the plot (the 7765 opening scene by scene, Acts I-III, the reveal, the twist, the epilogue, and the versions the draft leaves open); the characters; tone and craft; the rules Counterstance must respect (now with plot-level ones); where Counterstance sits and four echoes between the two stories; seven loose ends inside Project_0; and a log for changes we make to it.
+- **Left out:** Project_0's README (personal details), PLAN.md (personal plans), the website and the Unity project.
+- **Rules changed to match:** AGENTS 14 and board rule 12 (the twist now lives in PROJECT0.md; the game still never shows it; take the file out before the repo is ever made public or shared). The story memory updated.
+- **Corrected:** the old notes said combat-mode eyes glow red; Project_0 gives no colour.
+- **Not done:** the Project_0 repo itself is untouched.
+
 ## 2026-10-01 · The story, together; TO_TEST trimmed
 
 - **Asked:** "Remove items from TO_TEST or maybe put them somewhere else that have been already tested, I don't wanna waste time. Why did u just write proposal on the story, I asked you to help me understand what's going wrong and rewrite with me ... I thought it'd be cool yeah if the girl had the swords and the guy has guns ... rewrite the whole thing with you, one section at a time, back and forth ... it also especially needs to fit into Project_0's rules and boundaries."

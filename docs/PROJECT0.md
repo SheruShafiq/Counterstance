@@ -1,59 +1,106 @@
-# Project_0: study notes for Counterstance
+# Project_0: the canon
 
-Counterstance is not Project_0, but it takes place somewhere in Project_0's universe. These are notes on that universe, taken 2026-09-25 from the Project_0 repo (GitHub `main` at be68aab, plus uncommitted local drafts in `D:\code\MeProjects\project_0`, which are newer for the storyboard). The user owns the Project_0 source material; the Project_0 repo is the source of truth, and these notes only summarise it. Nothing personal or unrelated to the story is copied here.
+**What this is.** Counterstance happens inside Project_0's universe, before Project_0's war. On 2026-10-01 the user asked to bring the whole of Project_0 into this repo: "bring that entire plotline with us, so that we can never contradict it, and if need be modify Project_0 as well, as it's not exactly perfect and much like this story board is also another one of my mind ramblings commited inside Git."
+
+- **The source:** the Project_0 repo (GitHub `SheruShafiq/project_0`, private; on the Mac at `~/Documents/DEV_Personal/Project_0`, `main` at be68aab, identical to GitHub on 2026-10-01). Read in full: `PROJECT_0 Plot Summary.md`, `Docs/World.md`, `Story.md`, `StoryBoard.md`, `Characters.md`, `Protagonist.md`, `ChronoligicalTimeline.md`, `Ramblings.md`, `NarrativeToGame.md`, `StoryOutline.md`.
+- **Left out on purpose:** the repo's README (personal details), `Docs/PLAN.md` (personal plans), the website code, and the Unity project.
+- **This file is the working canon.** Anything we change in Project_0 is written here and logged in §10. The Project_0 repo stays the user's original draft, the way `Storyboard.md` is for Counterstance.
+- **Privacy, as it stands now:** both repos are private, and the live site never serves `docs/` (`.vercelignore`). **This file holds Project_0's twist.** If Counterstance is ever made public or shared with anyone, take this file out first.
+- **In the game, the old rule stands:** Counterstance never shows or states the twist; at most "the subtlest clues that a much larger play is at hand" (LORE 4).
+- **Copyright:** "Copyright © 2025 Metanoia Studios. All rights reserved." (Project_0's `Copyright.md`).
 
 ---
 
-## The universe at a glance
+## 1. The whole thing in one paragraph
 
-- **When and where:** the year 7777, Earth. Humanity is a Type II civilisation, with colonies on the Moon, Mars, Jupiter, Saturn and their moons.
-- **Energy:** the sun, plus captured micro black holes that radiate power (Hawking radiation), beamed home from plants far away. A Chernobyl-style black-hole plant disaster is planned as a world event.
-- **Everyone is half synthetic:** a neural implant fitted three months into pregnancy. Evolution has adapted to it, so a fully organic human now counts as disabled. Children know all of human knowledge by age 10, held as a knowledge bank rather than as active memories.
-- **Combat mode:** on command, soldiers go limp for a beat, their **eyes glow red**, emotions are suppressed, and the synthetic half fights. Human feeling "glitches" back through in pain or at death.
-- **Implants can be hacked:** a hacked soldier's eye glint changes and they turn on their own side. Part of humanity **sells access** to the aliens, because the war is profitable for arms dealers.
-- **Bodies are repairable:** wounds heal fast, ambulance pods bring spare limbs, eyes and ears, and **only destroying the head is certain death.** Nanobots handle repair.
-- **No true AGI:** narrow AI runs everything, and governance is AI-run: city AIs answer to planet AIs, which answer to a rotating solar-system AI.
-- **VR over everything:** buildings are purely functional, and a VR overlay built into the "common kit" implants paints every surface to taste. When the overlay flickers off, the real world underneath is bleak.
-- **"Unplugging"** (switching off augmented knowledge at home for a simpler life) is popular. Mental health is fragile, and bodies depend on drugs to cope with the tech.
-- **Magic is precise control of electromagnetic fields** through the implant: flight, beams, shields, teleporting, elemental effects. People take fireball classes like karate classes.
-- **Fighter suits** run on fusion micro-reactors: boosted strikes, energy blasts and **thrusters** (Tifa: "stop using the wrong thruster when you dodge").
-- **Society is unchanged underneath:** petty streamer drama, conspiracy theorists, a curated internet, religion struggling to stay relevant.
-- **The aliens:** a hive mind with no individuality. They all look like identical adult men with no differences at all; high-status ones dress differently purely for show. They can't lie, since everything is shared. They mean to exterminate humanity pre-emptively, as too selfish to be trusted with more power.
+In 7777, humanity is fighting an extinction war against a hive-mind alien species. It's an Attack on Titan / Expedition 33 war epic until the end of Act II, when the hero's wife, Tifa, dies and the camera cuts to **God**: an ordinary-looking man in a higher realm whose universe (ours) is a show on "GodTube". The war is content. His ratings were dying because humanity had become too peaceful, so he planted the war. He has grown attached to us and wants to save us, but he can only act through information that fits the universe's own logic, and **Tifa has been his vessel all along**. Her strange perfect timing was him. Her death means annihilation, her survival salvation. Humanity wins, transcends its realm and meets him; he resets the universe ("Cool run. Next time I'm giving you five hands"), and we zoom out to another god and human watching *him*. Final line: "Humanity's war wasn't against extinction. It was against irrelevance."
 
-## The story
+## 2. The world (from `Docs/World.md`)
 
-Kept out of this repo on purpose (2026-09-28): the story's acts, its central twist and its ending live only in the Project_0 repo. Counterstance must not spoil them, and this repo's files are not a safe place for them. What matters here: a war against a hacking alien hive mind, a couple at its heart, and humanity's persistence.
+- **When and where:** 7777, Earth. A Type II civilisation (Kardashev), with colonies on the Moon, Mars, Jupiter, Saturn and their moons.
+- **Energy:** the sun, and controlled micro black holes (a mountain's mass, millimetres wide), fed matter and wrapped in radiators, their Hawking radiation turned straight into electricity. Plants are built far from anyone, because black holes still aren't fully understood, and the power is beamed home. A Chernobyl-style black-hole plant disaster is planned as a world event.
+- **Augmentation:** a neural implant goes in about three months into pregnancy, so everyone is born half synthetic. Evolution has adapted, and a fully organic human now has disorders and disabilities. Children catch up with all human knowledge by about 10 (a university graduate at 10), held as a **knowledge bank** in the implant, not as active thoughts, for the sake of natural emotional growth.
+- **Combat mode** (no name yet): on command, people go limp for a beat, their eyes glow, fear is suppressed, and the synthetic half fights with no skill gap between a child and a veteran. Feeling "glitches" back through in pain or at death. A hacked implant shows as **a change in the eyes' glint**, its target priority flipped to humans. (Project_0 gives no colour for either.)
+- **No AGI:** very capable narrow AI runs everything from cities to companions, but has no creativity or understanding.
+- **Health:** nearly every illness is gone; algorithms and nanobots repair the body. In exchange: hypochondria, organs that don't sit well with the tech, suppressor drugs and constant maintenance, and fragile mental health from skipping the natural phases of life. **Unplugging** (switching the augmented knowledge off at home, for a simpler life) is popular.
+- **Bodies in war:** wounds close fast; ambulance pods bring hundreds of spare limbs, eyes and ears. **Only destroying the head is certain death.**
+- **Space travel:** as common as going to the next city: a pod warps you anywhere in the solar system. Not beyond: the gates need exact positions, which get harder to hold further from the sun, and there are no receivers outside the system.
+- **Government:** effectively gone. City AIs answer to planetary AIs, which answer to a solar-system AI that is regularly swapped for other models and strategies to stay unbiased.
+- **Society:** underneath, nothing has changed: streamer drama, tin-foil theories, a group on the Moon that thinks the Moon landing was faked.
+- **Religion:** still around, but struggling, because the old teachings make little sense unless they're adapted to the new world.
+- **VR:** built into the "common kit" (eye implants, neural connectors). Buildings are bare and functional; the overlay paints them as you like (a castle, a spaceship). Nature is kept in controlled preserves.
+- **Intimacy:** still the one private, awkward, taboo thing, despite humans being able to share sensation directly.
+- **The internet:** after centuries of junk, the first AI government wiped public data and built one curated, fact-checked gateway. People like it now. Small private networks exist on some moons, "like little cults".
+- **Magic** is precise electromagnetic control through the implant: flight, beams, shields, teleporting, elements. People take fireball classes the way they take karate.
+- **Suits:** fighter suits run on **fusion micro-reactors** (safe, stable, huge output) for strength, agility, energy blasts and boosted strikes, and they have thrusters ("stop using the wrong thruster when you dodge").
+- **The aliens:** essentially humans without individuality: one collective consciousness. All look like **identical male humans**, with no sexes or physical differences; high-ranking ones dress differently for show only. They have mastered interstellar travel. **They can't lie or betray** (everything is shared). **No pleasure or pain.** They make new members by manipulating genetic material, so they have no family or relationships. **Their reason:** humans are too selfish; one individual on a whim could wipe out planets or star systems, so humanity must be exterminated before its technology reaches beyond its own system. The user's image: "millions of [identical men] fighting human army".
+- **How humans get hacked:** some humans **sell access** to the aliens, because the war is profitable for arms dealers.
 
-## Characters
+## 3. The timeline (from `ChronoligicalTimeline.md`, condensed)
 
-- **The protagonist:** see the Project_0 repo (personal notes are kept out of this one).
-- **Tifa:** an extraordinarily gifted fighter, cool-headed, easily hurt underneath, fiercely protective of her little sister, slow-burn romance that becomes a marriage. Named after FF7's Tifa, with Huma as the alternative.
-- **The mother,** **the commander,** **a childhood friend** (the only one who knows the real protagonist), **a military friend** (an elder-brother figure), **Tifa's little sister,** the newbie.
-- The aliens.
+- 13.8 billion BCE: God creates the universe. Real history follows (the dinosaurs, Rome, the World Wars, COVID...), with the user's notes: 1942, "God has his biggest release yet, WW2 arc"; **2089, "the third world war that never took place because god messed up some calculations"**.
+- **7765:** the prologue (the war scene). **7777:** the playable part begins. **7778:** the game ends.
+- ∞: humanity reaches its peak and meets God; the loop goes back to the start "this time with 6 fingers on each hand and a single nostril".
+- **Counterstance:** before 7765, when the aliens are first creeping into the far colonies and nobody believes it (LORE 13). The exact year is open.
 
-## Tone, themes and craft
+## 4. The plot
 
-- **Tone:** an Attack on Titan / Expedition 33 war epic. Yoko Taro's cruelty (make you love people, then take them away), grounded by a real love story.
-- **Themes:**
-  - we stay human, whatever form we take;
-  - does it matter if we're in a simulation?;
-  - how far humanity could go if it doesn't destroy itself;
-  - **the couple's love, and depending on each other.**
-- **Final line:** "Humanity's war wasn't against extinction. It was against irrelevance."
-- **Storytelling:** show, don't tell; world-building in the background; seeds that are easy to dismiss (VR flickers, a cult that "spoils" the truth, the opening shot dropping to 480p for a moment).
-- **Look:**
-  - Sifu-like and low-poly, and it's **always night**;
-  - neon 80s cyberpunk with electric colours, high contrast for OLED;
-  - a later idea: **faces without detail, or never shown**, perhaps revealed at key moments.
-- **Sound:**
-  - Cyberpunk-style combat music, NieR / Expedition 33 vocal scores, doom metal for the big moments, lo-fi for downtime;
-  - **magic that sounds electronic and synthetic, not chimes.**
-- **Gameplay intent:** Sifu hand-to-hand plus John Wick gun-fu, an Expedition 33-quality parry, FF7-style slow-down for specials, elemental reactions, classes (Wick / RPG / Ironman / Mech), points rewarded for combos, speed, parries and stealth.
-- **Timeline:** started 2022; full development from 2028; the game spans 7765 (prologue) to 7778.
+### The opening (7765), as storyboarded (`StoryBoard.md`)
 
-## Rules the Counterstance story must respect (checked against Project_0's World.md, 2026-10-01)
+1. **Menu → loading → hard cut to black.** The frame crops to cinema; a shot of Earth from space, ringed with stations, the sun half covered in the distance. A timestamp in military font, **"2045-11-23 14:32:10 UTC"**, and the image renders at about 480p for a moment before snapping to full resolution: a seed for the reveal that can be dismissed. (`Ramblings.md`: "we pretend as if it's current day and age, until we cut to AI powers almost as a surprise".)
+2. **Ignition (playable).** The camera passes through the army while the commander speaks: every age and body, children crying, fathers holding their faces still. A pregnant woman whose young daughter lifts her belly (Tifa and her mother). The protagonist as a child, his mother comforting him with her face alone. The battle cry: everyone goes limp, eyes glow, and they fight with no skill gap. Gore, healing, the spare-limb pods. Then some soldiers' glint changes and they turn on their own.
+3. **Juvenile tragedy (playable; you are the mother).** After the battle, the mother finds the father's body torn apart, screaming. (In the background, Tifa's mother is giving birth to Tifa's sister.) Her son runs to her; a slight change in his glint just before his combat mode turns off. She switches her face to calm, and destroys the father's face so the child won't grieve. They embrace; he asks who the man is ("just an old friend"). **She starts bleeding.** Suppressors keep both their faces calm as she bleeds to death and he falls asleep in her arms. **The child, hacked, killed her mid-embrace; she knew, and kept smiling so he'd never know.** Hard cut to black.
+4. **Ghost of the past (a replayable tutorial fight against Tifa).** About 20 years old, he trains against Tifa and loses every exercise by the slightest margin. (An idea: if the player beats her anyway, she's teleported to the finish line at the last second, which should read as a bug.) Their banter ("6.38 cm"; "stop using the wrong thruster when you dodge"; "You apologized in your head before you made that joke"). In the shower, warm water brings back the feeling of warm blood; he thinks it's his own trauma from that battle. She notices his red eyes; he deflects with a joke; she's hurt that he won't let her in, and hides it.
+5. **How far we've come (playable: inventory, UI, the basics).** They show a dumb, innocent new recruit (who signed up for the bonus vehicle) around the camp; explaining things to him explains them to the player. An alarm: an attack on the Saturn base; they warp there.
+6. **Defend the base (playable: combat, cover, flanking, grenades, abilities).** Tifa holds the door; he and the recruit push for the data banks against a timer that always runs out. The base's people have already turned. He boosts back to see the recruit killed and Tifa's leg torn off; a second timer, with him boosted ("whenever Tifa is at stake, the protagonist has extremely high stats and extremely low health"), until she's safe. They nuke the base; she collapses from blood loss boarding the ship.
+7. **"Can we just talk?" (a cutscene).** Not written yet.
 
-World facts only. Project_0's plot and its twist stay out of this repo; nothing in Counterstance may hint at the twist beyond LORE 4's "subtlest clues".
+### Act I: the war for survival
+
+Learn the mechanics and the world through action, never exposition (the Attack on Titan way: nobody explains the wall carriages). By the end the player should understand: aliens bad, humanity good; humanity is near extinction; how far 7777 really is; that only the technology has changed. **And fall for Tifa**, more than for the hero. Through Act I she says things that don't add up and is always in the right place at the right time, which the player puts down to skill. Ends with **Earth compromised** (in the background, the signal to God that things are getting out of hand).
+
+### Act II: Mars and despair
+
+Humanity retreats to Mars (a new planet each act, for a clean break and small mechanical changes). Brutal bosses and survival missions; characters die one after another despite the hero's best efforts; player and hero go mad together. **Tifa dies at the end of Act II** (moved from Act I: "Our Tifa doesnt die at the end of Act I. She dies at the end of Act II!!!"). The saddest track plays to its end.
+
+### The reveal
+
+Cut to **God**: a regular-looking guy in casual clothes, freaking out at a monitor. Around him, beings in his world watch humanity's war like a streaming show and react: "PARRY THAT FOR FUCKS SAKE", people crying over Tifa, rednecks yelling "If only they believed in space John Jesus" (G is said like J there). (An idea: record the player's own gameplay and use it as the footage they're watching.) God is attached to humanity and hints at a plan to help: the first hope.
+
+### Act III: the truth (on Jupiter)
+
+- **God's story, in parallel:** teen God uploads Season 1 (the "Caribbean explosion", see §9) to GodTube to 10 subscribers and bot comments; young-adult God's Roman Empire season reaches 100K ("GodPlatinum"); WWI and WWII back to back are his peak (his Mr. Beast moment); after the crypto arc he falls off to 10K views ("Like to give one prayer to a starving family"). His competitors run Game of Thrones- and FF7-like shows.
+- **Why the war:** God calculates that WWIII won't happen (he got variables wrong), and humanity will coast peacefully for 600,000 years and then die out "for an unknown reason" (his own universe being reset by the one above). Afraid for his channel, he plants the interstellar war.
+- **How God works:** he isn't bound by our laws but is bound by our *limitations*: anything he does has to be justified inside the universe's logic. He can't just spawn aliens; he edits the timeline so their civilisation has a history. He can't give humans powers; he can only give the right information, at the right time, that makes sense for them to have. (That also explains vague holy texts and the odd "miracle": "just god fucking around and throwing them a bone here and there to keep them hooked".) Originally humanity was meant to destroy itself once its technology outgrew it; it outlived the plan by about 5,000 years.
+- **The twist:** back to Tifa's death, and **she doesn't die**. Tifa is God's vessel: he speaks through her, which is why she was always so aware (subtle enough to pass as skill). "Her death is annihilation, her survival is salvation": the couple can only do what they must if they're together.
+- **Open in the draft:** after the twist, either the game works backwards, replaying earlier boss fights with Tifa swooping in wherever things went wrong (maybe with her as the playable hero), or it continues from Mars to a finale on Jupiter. Another version: Tifa dies, an extensive sequence shows humanity's end, credits roll, a family of four watching sobs at how good the show was, and *then* the God plot unravels, and God undoes the losses through Tifa one by one.
+
+### The epilogue
+
+Humanity transcends its realm and meets God, who explains everything: "Cool run. Next time I'm giving you five hands." He resets the universe. Zoom out: another god and human watching his universe: "And this is why two hands were right. Five legs though..." The cycle never ends.
+
+## 5. The characters
+
+- **The protagonist** (unnamed): very emotional, impulsive, gentle and sensitive; clingy and afraid of losing people; insecure, sure Tifa only chose him "cuz why not", reading her kindness as pity. **Compulsive liar**, to himself most of all (his feelings, his worth, the war). Overthinks everything. Fought to avenge his mother until the anger burned out; now fights only from fear that Tifa will die. Raised with no parents and no money, so **addicted to earning**, working himself to burnout. Exceptionally creative in a fight. Doesn't know he killed his mother. Ideas in the draft: part of him suspects Tifa is a spy (her timing); an alien who hacked him as a child comes back and uses that truth to get under his skin, and that is why Tifa dies; in grief, thinking she flinched because of their fight, he kills himself.
+- **Tifa** (after FF7's Tifa; Huma was the alternative name): an extraordinarily gifted fighter (which is why her perfect timing passes as skill), cool-headed and low on show, easily hurt underneath and bottling it until it bursts, slow to trust. Fights to protect, not for glory. Grew up on the same battlefield as the hero without knowing him. Her father, an officer, was killed when she was small; her mother died giving birth to her little sister on the battlefield. Fiercely protective of that sister and confides in her. Paired with the hero on missions for years; she flirts, he calls it "crossing the line". It only clicks when she's moved to Mars; they marry soon after. "I really dont want waifu for the sake of waifu. I want her to matter as much as the MC."
+- **The mother:** kind, joined the army to give her son more than "making do"; killed (by him) when he was young. Why he's drawn to financial stability.
+- **The childhood friend:** the only person who really knows the hero, his lies included, and can call him on them; has pushed him to confess to Tifa for years.
+- **The military friend:** an elder-brother figure, a natural leader, one of the few who can keep up with the hero's tactics.
+- **Tifa's little sister,** **the commander** (not written yet), **the new recruit** (disposable, there to be taught).
+- **God:** see Act III.
+- **The aliens:** see §2.
+
+## 6. Tone, themes and craft
+
+- **Before the reveal:** grand and grim (Attack on Titan season 1, Expedition 33 Act I): survival, soldiers' morale, heroism, the brutality of war, human connection inside the horror. **After it:** existential horror played as black comedy ("the humor comes from absurdity, not mockery"), held up by the love story. Yoko Taro's cruelty: make you love people, then take them.
+- **Themes:** we stay human whatever form we take; does it matter if we're in a simulation; how far humanity could go if it doesn't destroy itself; the couple's love, and depending on each other. "In his image he made man, and in man's image, he made content."
+- **Craft:** show, don't tell; world-building in the background; seeds that are easy to dismiss (the 480p drop, inconsistencies, repeated phrases, identical reactions, a cult that more or less spoils the truth but sounds mad). VR overlay flickers that show the horrifying real world underneath.
+- **Look and sound:** Sifu-like, low-poly, always night, neon 80s cyberpunk, high contrast for OLED; maybe faces without detail. Cyberpunk combat music, NieR / Expedition 33 vocal scores, doom metal for the big moments, lo-fi for downtime; magic that sounds electronic, never chimes.
+- **Gameplay intent:** Sifu hand-to-hand plus John Wick gun-fu, an Expedition 33-quality parry, FF7-style slow-down for specials, elemental reactions, classes chosen at the start (Wick, RPG, Ironman, Mech), points for combos, speed, parries and stealth. A game / visual-novel hybrid.
+
+## 7. Rules the Counterstance story must respect
+
+Checked against all of Project_0 (2026-10-01). The game may hint at §4's twist only as LORE 4's "subtlest clues".
 
 | Project_0 rule | What it means for Counterstance's story |
 |---|---|
@@ -70,8 +117,21 @@ World facts only. Project_0's plot and its twist stay out of this repo; nothing 
 | VR is built into the common kit and paints every surface; buildings are bare underneath | Love Town's beauty can be an overlay; when it fails, the real town shows |
 | "Unplugging" (switching the knowledge off at home) is popular; mental health is fragile | The club's motor-off dancing is an extreme unplug |
 | Society is unchanged underneath: petty drama, conspiracy theorists | Love Town's people can be ordinary and funny |
+| Some humans **sell access** to the aliens, for profit | Someone human may have sold Love Town's update channel. Who is open |
+| An alien never lies, but can wound with the truth (the draft: an alien who hacked the hero comes back and uses a true fact to break him) | The priest's weapon is true sentences |
+| The war is content planted by God, who can only act through what fits the universe's logic | Counterstance's invasion is one of the first seeds. Nothing in the game shows God; anything uncanny must also have a plain explanation |
+| The colonies in 7777 are the Moon, Mars, Jupiter, Saturn and their moons. **Pluto isn't on the list** | Consistent with Counterstance's ending: by 7777, Pluto is gone or abandoned |
 
-## How Counterstance's settled design maps onto this universe
+## 8. Where Counterstance sits
+
+- **When:** before the 7765 prologue. The aliens are creeping into the far colonies; the higher-ups cover it up (LORE 13); the survivor is the first to bring it to Earth (LORE 14).
+- **Echoes between the two stories, to use or avoid on purpose** (none decided):
+  - the hacked loved one in an embrace: the prologue's mother and son, and the storyboard's duel (Vee hugging Clyde while he attacks);
+  - a couple whose love is the axis, and one of them lost: Tifa ("her death is annihilation") and Clyde (his death ends in half of Pluto turned to dust);
+  - the aliens' reason for the war (one human on a whim could wipe out planets) and Vee's last act, which does exactly that;
+  - Tifa's impossible timing (God) and Clyde's body parrying after death (the oath). The oath needs its plain explanation to stay plain.
+
+### The mapping, mechanics to world
 
 | Counterstance (settled) | Project_0 already has |
 |---|---|
@@ -88,3 +148,19 @@ World facts only. Project_0's plot and its twist stay out of this repo; nothing 
 | Enemies read by silhouette | Aliens are identical; status shows only in dress |
 | One ranged hero, one melee hero | The Wick (gun-fu) and warrior classes |
 | A couple playing co-op | "Highlight the couple's love"; "the importance of depending on each other" |
+
+## 9. Loose ends inside Project_0 itself (to fix together, when it matters)
+
+1. **"Caribbean explosion"** (`Story.md`, the Plot Summary): probably the **Cambrian explosion**, the burst of animal life about 538 million years ago. Is "Caribbean" a slip, or a joke on purpose?
+2. **The opening's timestamp, 2045-11-23,** against a prologue set in 7765. A deliberate misdirect (`Ramblings.md`: "we pretend as if it's current day")? If so, what is it in the world: a clock that's wrong, an overlay, a show's caption?
+3. **After Tifa's death, three versions:** replay earlier fights backwards with her intervening; continue from Mars to a Jupiter finale; or credits, a family watching, then God undoing the losses through her. And `Protagonist.md`'s version, where he kills himself in grief.
+4. **The mother's death:** who hacked the child, and why him? `Protagonist.md` has an alien who hacked him coming back later; that would be the same alien.
+5. **Unwritten:** scene 7 ("Can we just talk?"), the commander, the name of combat mode, the protagonist's name.
+6. **The aliens' motive was written by God** (he edits their history so it makes sense). Is their fear of humanity sincere to them (it must be, since they can't lie), and is it *true*?
+7. **The local drafts on the Windows PC:** the old notes (2026-09-25) said `D:\code\MeProjects\project_0` had uncommitted drafts newer than GitHub for the storyboard. This Mac's copy matches GitHub. If those drafts exist, push them so they can be read.
+
+## 10. Changes to Project_0 (log)
+
+Changes we make to Project_0's canon go here, newest first, with the date and the user's words. The Project_0 repo isn't edited unless the user asks.
+
+- *(none yet)*

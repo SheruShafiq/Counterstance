@@ -1,6 +1,6 @@
 # Counterstance: the board
 
-**Last updated:** 2026-10-01 (the story is now co-written section by section, STORY v5; v4 set aside; TO_TEST trimmed to what is unplayed, the rest in docs/TESTED.md; Project_0's rules listed in PROJECT0.md).
+**Last updated:** 2026-10-01 (the story is now co-written section by section, STORY v5; v4 set aside; TO_TEST trimmed to what is unplayed, the rest in docs/TESTED.md; Project_0 brought in whole: PROJECT0.md is now its canon, twist included).
 
 This is the single place that says where everything stands. **Every session updates it before it ends.** It works like a Jira board in one file:
 
@@ -81,10 +81,12 @@ This is the single place that says where everything stands. **Every session upda
 9. **Every effect has a setting** (a toggle or a scale). Phones must perform (target 120 fps on an iPhone 15 Pro).
 10. **Design everything for co-op from the start.**
 11. **No multi-agent workflows or subagent fan-out.** The user's plan hits its session limit; work inline.
-12. **Privacy:** Counterstance is set in the universe of the user's story Project_0 (`D:\code\MeProjects\project_0`).
-    - Never spoil its central twist (it isn't written anywhere in this repo; keep it that way).
-    - Never copy personal details from its README (it holds a home address) or from Report.md.
-    - Nothing from Project_0 goes into this repo except the story study notes in `docs/PROJECT0.md`.
+12. **Project_0 is canon, and private** (changed 2026-10-01 at the user's word: "bring that entire plotline with us, so that we can never contradict it, and if need be modify Project_0 as well"):
+    - `docs/PROJECT0.md` holds all of Project_0, its twist included. Read it before story work; never contradict it; changes to it only with the user, logged in its §10.
+    - The game itself never shows the twist (LORE 4).
+    - Never copy personal details from Project_0's README (a home address), `Docs/PLAN.md` or Report.md.
+    - The repo is private and the site never serves `docs/`. If the repo is ever made public or shared, take PROJECT0.md out first.
+    - Project_0's repo: GitHub `SheruShafiq/project_0` (private); on the Mac `~/Documents/DEV_Personal/Project_0`, on the PC `D:\code\MeProjects\project_0`.
 13. **Commit and push** at the end of each pass (the user expects the live build to update). End commit messages with the co-author line the session asks for.
 
 ---
@@ -253,6 +255,7 @@ Nothing. (Air combat pass 3 and the wheel were finished 2026-09-28 and moved to 
 
 ## 8. The session log (newest first; the CHANGELOG has the detail)
 
+- **2026-10-01 (latest):** all of Project_0 brought in ("so that we can never contradict it"): `docs/PROJECT0.md` rewritten as its canon (world, timeline, the whole plot and twist, characters, craft, the rules for Counterstance, the echoes between the two stories, Project_0's own loose ends, a change log); AGENTS 14 and board rule 12 changed to match. Both repos checked private.
 - **2026-10-01 (later):** the user didn't want a finished story ("rewrite the whole thing with you, one section at a time"): v4 set aside, STORY v5 started (round 1: the montage); Vee swords, Clyde guns (LORE 25); Project_0's world rules checked against its World.md and listed in PROJECT0.md; TO_TEST trimmed to the unplayed (CS-126 for the never-mentioned), the played archived in docs/TESTED.md; the docs 404 and the kanji's removal checked by me.
 - **2026-10-01:** STORY v4 proposed (the storyboard written through: the four threads already in the draft, the middle as one chain, the cast, the co-op duel from inside the hack, a sample scene, rules of thumb for the script); QUESTIONS 82-85; the two new TEST_FEEDBACK lines carded (CS-124 Heat Rush, waiting on the video; CS-125 Bruno Simon / WebGPU research). Docs only, no code.
 - **2026-09-30:** where we stand: `TEST_FEEDBACK.md` sorted item by item (approved → DONE; CS-100, CS-108, CS-114 done); the 09-29 playtest batch and tuning panel, pushed without docs, written up (CS-115, CS-116, CS-013 to TO TEST); new cards CS-117-121 and CS-123; STORY v3 maps the storyboard; QUESTIONS 78-81. Spin cut, catch cut, a Release and the tuning panel driven in the harness.

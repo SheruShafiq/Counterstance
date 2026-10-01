@@ -6,7 +6,7 @@
 
 - One section per round: what's working, what isn't, ideas thrown against each other, the user's call.
 - **Only what the user agrees goes in "Agreed" below.** Ideas on the table stay labelled as ideas.
-- Every section is checked against Project_0's world rules (PROJECT0.md, "Rules the Counterstance story must respect").
+- Every section is checked against Project_0, now in this repo in full (PROJECT0.md: §7 the rules, §8 where Counterstance sits and the echoes between the two stories). Project_0 can change too, when the user agrees (PROJECT0.md §10).
 - `Storyboard.md` stays the user's draft. v4 (below) is set aside: a pile of ideas to draw from, not a plan.
 
 ### Agreed

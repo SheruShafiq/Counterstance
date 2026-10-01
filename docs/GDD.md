@@ -15,7 +15,7 @@ Every decision is marked:
 - `OVERVIEW.md`: the game walked from launch to credits.
 - `RESEARCH.md`: notes on the references.
 - `LORE.md`: the story, world and characters, in progress.
-- `PROJECT0.md`: notes on the Project_0 universe that Counterstance lives in.
+- `PROJECT0.md`: the Project_0 canon (world, plot, characters) that Counterstance lives in and must never contradict.
 - `CHANGELOG.md`: every implementation pass.
 - `VISION.md`: historical.
 

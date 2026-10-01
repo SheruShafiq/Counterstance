@@ -43,7 +43,7 @@ The user set each of these explicitly. They're not style preferences.
 | 11 | **Co-op first.** Design every system for two players from the start. | "My wife will kill me if it isn't." |
 | 12 | **Never remove or dull something the user approved** (BOARD.md → DONE). | Regressions cost the most trust. |
 | 13 | **No multi-agent workflows or subagent fan-out.** Work inline. | The user's plan hits its session limit. |
-| 14 | **Privacy.** Counterstance is set in the universe of the user's private story Project_0. Never spoil its central twist (it isn't written anywhere in this repo; keep it that way). Never copy personal details from its README (it holds a home address) or Report.md. Nothing from Project_0 goes into this repo except the story notes in `docs/PROJECT0.md`. | Non-negotiable. |
+| 14 | **Project_0 is canon, and private.** Counterstance is set in the universe of the user's private story Project_0. **`docs/PROJECT0.md` holds all of it, its twist included** (the user, 2026-10-01: bring that entire plotline with us, so that we can never contradict it, and if need be modify Project_0 as well"). Read it before any story work and never contradict it; a change to Project_0 is fine when the user agrees, logged in its §10. **In the game,** never show or state the twist (LORE 4: only the subtlest clues). Never copy personal details from Project_0's README (a home address), `Docs/PLAN.md` or Report.md. The repo is private and the site never serves `docs/`; **if the repo is ever made public or shared, take PROJECT0.md out first.** | The user's call, 2026-10-01 (it replaced "the twist isn't written anywhere in this repo"). |
 
 **The visual direction now:** pitch black, with tiny, very bright amber and flame highlights; always night; made for OLED. The current teal "murk" grade may be dropped (QUESTIONS 59).
 
@@ -57,7 +57,7 @@ js/*.js             the game, as classic scripts sharing globals (see load order
 dev/                test harness, scripted driver, dev server (not shipped)
 tools/build.mjs     bundles everything into dist/counterstance3d.html
 dist/               the single-file build (commit it with each pass)
-docs/               GDD, STORY, LORE, CHARACTERS, RESEARCH, QUESTIONS, TO_TEST, CHANGELOG, OVERVIEW, VISION, PROJECT0
+docs/               GDD, STORY, LORE, CHARACTERS, RESEARCH, QUESTIONS, TO_TEST, TESTED, CHANGELOG, OVERVIEW, VISION, PROJECT0 (the Project_0 canon)
 BOARD.md            the project board (update it every pass)
 sw.js, manifest.webmanifest, icons/   the PWA (the service worker keeps no offline copy on purpose)
 ```
