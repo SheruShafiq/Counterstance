@@ -6,3 +6,7 @@ tools/
 dist/
 package.json
 package-lock.json
+# Reference and generated music: private, never served (2026-10-02: they were briefly public)
+music/
+*.mp3
+*.wav
