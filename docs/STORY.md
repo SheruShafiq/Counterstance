@@ -39,6 +39,11 @@
 22. **The middle's feeling is anxiety:** "Why's this happening, when am I gonna get hit next, what went so wrong. An anxiety of who's doing all this, why? how much of a trouble are we in? Where did it all suddenly go so wrong."
 23. **Vee cuts the reactor open** (A): "of all the people she'd know best how to get her hands on it."
 24. **The middle is drafted by me at the user's request** ("feel free to draft the whole thing, I genuinely don't know what to do"): `Storyboard_v2.md`, "The middle, rebuilt", all PROPOSED.
+25. **Vee dies in the blast**; the truth comes out of the remnants (LORE 41).
+26. **The gate is one line on the walk to the club:** "How long do you think until that gate is built, you reckon we could honeymoon on Mars someday?"
+27. **A real clock runs in the game:** "an actual clock running in game, that the game follows as point of reference for shit happening. Gives the player a very tangible thing to pace themselves on."
+28. **The seller sold the key for tickets off Pluto** ("I like that the guy sold the keys to get tickets off pluto too"), asked "why does this man have keys to begin with?": answered in the play-by-play (Pluto's light delay forces a regional signing key at the local depot; he looks after it).
+29. **The middle as a play-by-play with dialogue** (asked: "I need a play by play, you know how I wrote a full chain of events? Including dialogue?"): written in `Storyboard_v2.md`.
 8. **When:** about 7755, "a decade or so before the opening scene of Project_0"; Counterstance "is when it all started".
 7. **The aliens' weapon is the truth** (from Project_0's aliens, who can't lie): "take a page from Chernobyl and Orb on this, the whole, truth is always there, it never cares for anyone's faith, feelings or emotions" (RESEARCH, "Truth that doesn't care").
 

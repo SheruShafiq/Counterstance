@@ -34,7 +34,7 @@ Your storyboard (`Storyboard.md`, draft 1) rewritten with everything we've worke
 ## Chapter 1: the club
 
 - **The approach.** Empty neon streets; the bass of a club in the distance. The long walk teaches movement (charged sprint, jump, double jump, wall-run...). Their talk says why tonight matters: turning off your motor functions to dance freely is rare, risky, "heretical", and Clyde promised Vee.
-- [OPEN] **The gate and the Heart in the background:** the reactor at the centre of town [AGREED], the town's pride, and the gate being built. How the player first sees them.
+- [AGREED] **The gate is one line on the walk** (the user's): *"How long do you think until that gate is built? You reckon we could honeymoon on Mars someday?"* [PROPOSED] For the line to make sense (Mars is inside the solar system, which warp already reaches), the gate does two things: its public promise is to finally link Pluto reliably to the inner planets (warp is unreliable this far from the sun); its real ambition is to reach beyond. The Heart, the reactor at the centre of town [AGREED], glows over the whole walk.
 - **The dance floor.** Wild, loud, beautiful. Cups and cans thrown at Clyde; he parries them with his fist (the parry tutorial).
 - **Something is wrong.** A scream, then more, between pain and fun. Then glowing blue eyes. [AGREED] Blue is the hack (Project_0: combat mode red, hacked blue). [PROPOSED] In real terms: a signed over-the-air update installs a backdoor that opens a remote session on the motor channel; blue is its indicator light; the person's own session is suspended, so they remember nothing. [PROPOSED] **Why the club:** with motor control switched off, a body has no guard, so dancers are the easiest to take. **Why the two of them aren't:** Vee feels sick (the update knocking) and they put their suits back on at the bar.
 - A scripted, parryable hit on Clyde.
@@ -57,38 +57,302 @@ Everything below is **[PROPOSED]** unless tagged otherwise: a whole draft to tea
 Four things keep the player anxious for the whole middle. Each is a real property of how this kind of hack works.
 
 1. **Sleepers.** The taken don't stay taken. When the remote session ends, they wake up normal and remember nothing (the street fight's man). So **anyone in town might be infected and not know it**, until the next command wakes them. Friends, customers, the person beside you. Clyde and Vee start checking each other's eyes: "Look at me."
-2. **The clock.** The waves come **on a schedule**: the worm runs as a scheduled job (a cron job, in Clyde's words), so people turn all at once, across town, at exact times. Once they work that out, the player knows *when* the next one comes, and can't stop it. Between waves: preparing, hiding, waiting.
+2. **The clock** [AGREED: a real clock runs in the game, the reference for everything]. The waves come **on a schedule**: the worm runs as a scheduled job (a cron job, in Clyde's words), so people turn all at once, across town, at exact times. Once they work that out, the player knows *when* the next one comes, and can't stop it. Between waves: preparing, hiding, waiting.
 3. **The wrong suspects.** "Who is doing this?" gets a new, worse answer each chapter, and none is the real one: a virus (what the town and the news say) → a hacker → **the maker itself** (the updates are validly signed: "It's signed. It's legit.") → **a man from town who sold the key** → (only at the chapel) the aliens.
 4. **No help is coming.** The police turned on night one. The city AI puts Love Town under quarantine for "an outbreak": no ships leave. Reports go out; the answer is "no anomaly detected". Each chapter, the trouble is bigger than they thought.
 
-### Chapter 2: Morning. *What happened last night?*
+### The clock [AGREED]
 
-- **The town wakes as if nothing happened.** The news calls it "a violent outbreak at a nightclub, contained". People who were there remember nothing. Clyde and Vee are the only ones who seem to know it wasn't an illness.
-- **The Playground** (their sandbox, from draft 1). They test the oath, scared rather than playful: one throws scrap at the other's back, and the oath parries it. All the mechanics are here; the Playground stays open all game.
-- **The garage** (draft 1's sale). Customers come in with "glitches": headaches, missing hours. Clyde runs diagnostics and finds a firmware update installed a few days ago, **validly signed**. Nothing looks wrong, which is what's wrong.
-- **The gate, in conversation** [AGREED: told in talk]. A customer, or the shop radio, about the gate being built by the reactor: Love Town will matter again, ships will come. Hope, mentioned in passing.
-- **The priest drops by** (draft 1's beat). The chapel has taken in frightened people overnight. He asks how implants work, whether cheap ones are safe, and whether they'd check his flock's implants. Two nerds who love to teach explain everything. They never get round to checking the flock. *In hindsight:* people bring him their symptoms and their fears, and he learns exactly what cheap implants can't check.
-- **The walk home** (long streets). The street fight from draft 1: a blue-eyed man, beaten; he wakes remembering nothing, thinks they hit him, attacks. Clyde copies his implant's logs: **the session started and ended at exact times.**
-- **The first wave on the clock.** Sirens: across town, at the same minute, people turn. Leading them, a regular customer of theirs: **a security officer from the reactor**, with military-grade implants because he guards the Heart. The hardest fight yet (draft 1's 20-50 enemies and a four-phase boss), against someone they know. Clyde's console is smashed. They take the officer's military module.
+A real clock runs in the game, and everything happens by it. Love Town runs on colony time (UTC, 24 hours; Pluto's own day is about 6.4 Earth days long and always dark). The time shows on the HUD and on clocks in the world. The waves come at **17 past every sixth hour: 00:17, 06:17, 12:17, 18:17.** The player can pace themselves against it once they've worked it out, and dread it.
 
-### Chapter 3: The clock. *When does it hit next, and who's doing it?*
+### Who's who (placeholder names until the user names them)
 
-- **They work out the schedule.** The logs line up: the waves run like a scheduled job. The next one is in a few hours. The player now watches the clock.
-- **Clyde slots the military module into himself.** It's the only console they have left, and it makes him strong enough to protect her. Vee: it isn't made for him, it's unsafe. Clyde: it's all they've got. [AGREED] Nobody targets him. The module carries the worm, and anyone who plugged it in would be taken: a device he didn't control.
-- **Through the module he reads the traffic:** the updates arrive by radio, signed with **the maker's real private key**. Either the maker is doing this, or someone gave the key away.
-- **They know exactly when the next wave comes, and it still finds them.** At the scheduled minute, their home: the roof comes off. A customer who bought **drones** from them flies them against them (draft 1's roof boss with summoner drones). Vee starts near death; Clyde starts with 20 Weight from the module (draft 1's beat), which teaches Counter tiers above 1. Mid-fight, the floor gives way; she catches his hand [AGREED: the falls thread]. The last time she catches him.
-- **The oath, for real.** Vee is knocked out. Her body keeps parrying for Clyde while she's unconscious. The dead man's switch works once, in front of the player, so the chapel isn't out of nowhere.
-- **The flight** on their cycle, through a town under quarantine.
+- **HAL:** a security officer at the reactor, with military-grade implants because he guards the Heart. A regular at the garage: his wrist servo is always slipping.
+- **NOOR:** a courier who bought two delivery drones from Clyde and Vee, paid half up front, still owes the rest.
+- **RAFE:** one of the friends they met on the street after the club, the night they acted normal. A technician at the implant maker's Pluto depot.
+- **THE PRIEST:** the man who married them.
+- **OLD TOBIAS:** a garage customer, a retired dock worker with a cheap implant.
 
-### Chapter 4: The Heart. *Where did it all go so wrong?*
+### Why Rafe had the key [PROPOSED]
 
-- **They hide inside the reactor's outer works.** It's warm, and Vee knows every tunnel: she spent years cutting salvage from old shielding and dead containment segments. She shows Clyde the seams she used to cut around: "One wrong cut in there and the whole town goes." [AGREED: A, she knows best how to get her hands on its power.] **The gate** stands beyond, half built.
-- **Clyde decodes the rest.** It's a broadcast: one transmitter, a fixed rhythm (the worm's check-ins to its control server). He teaches Vee how to find a transmitter by its timing: watch a big enough crowd turn and you can see which way the signal comes from. She'll use it at the end, without him.
-- **Where it went wrong.** The key's trail leads to a man from town (a technician at the maker's local service depot; ideally a face from the club's walk home). He sold it on the black market **for two tickets off Pluto**, the same dream Clyde and Vee were saving for. He never knew who bought it, and the quarantine caught him before he could leave. Taken, or dead. That's the answer to "where did it go wrong": one man wanted out.
-- **The release script.** A forced reboot into recovery mode that reloads clean firmware, by contact (a finisher wakes the taken instead of killing them). Hope. It can't fix the module in Clyde: that brings its own compromised boot code.
-- **The icy Playground** in the reactor's cold side: the grapple, every Counter tier, the abilities from the parts they've taken.
-- **Clyde's tells begin,** small enough to miss: a blue flicker only his player sees, a parry a frame late, shorter answers. "I'm fine."
-- **The plan:** reach the central hub, past the quarantine line, and get the truth out. That's draft 1's road, where their customers are waiting.
+Pluto is four to seven hours from Earth at the speed of light. An update can't be signed on Earth and checked live from here: by the time an answer comes back, it's half a day old. So the maker keeps a **regional signing key** on Pluto, an intermediate certificate locked in a hardware security module at the local depot. Updates are signed there and broadcast from there. The same delay is why cheap implants on Pluto never check whether a key has been revoked; they just trust the regional certificate. Rafe looks after that machine. He didn't steal a key from Earth; he was handed the keys to Pluto's door as part of his job.
+
+---
+
+### Chapter 2: Morning
+
+**[Day 2 · 06:02] Home.**
+
+*Grey light from the reactor district through the blinds. Vee is awake, sitting on the edge of the bed, staring at her hands. Clyde comes in with two cups.*
+
+- **CLYDE:** You didn't sleep.
+- **VEE:** You didn't either.
+- **CLYDE:** I slept. Eleven minutes. Very restful.
+- *He sits beside her. A long beat.*
+- **VEE:** Say it was a bad batch. Something in the drinks.
+- **CLYDE:** It was a bad batch.
+- **VEE:** Now say it like you believe it.
+- *Silence. The news plays on the wall, muted. Caption: "VIOLENT OUTBREAK AT LOWER RING NIGHTCLUB. CONTAINED. CITY HEALTH ADVISES REST AND HYDRATION."*
+- **VEE:** Contained.
+- **CLYDE:** They're saying a virus.
+- **VEE:** Viruses don't split people in half, Clyde.
+- *He takes her chin gently and turns her face to the light. Checks her eyes. She does the same to him.*
+- **VEE:** Brown.
+- **CLYDE:** Brown. *(beat)* We should test the thing. Before we need it.
+
+**[Day 2 · 06:40] The Playground.**
+
+*Their sandbox on the edge of the scrapyard: half-built rigs, burn marks, a hand-painted sign, "IF IT EXPLODES IT'S NOT FOR SALE". The full move set lives here (the dive, the spin cut...), and the Playground stays open all game.*
+
+- **CLYDE:** Okay. Stand there. Don't look.
+- **VEE:** If you throw that at my head—
+- **CLYDE:** That's the point. Don't look.
+- *He throws a length of pipe at her back. Her arm comes up on its own; the pipe rings off her blade. Lights out, sparks, the parry. She turns, wide-eyed.*
+- **VEE:** I didn't do that.
+- **CLYDE:** No. *I* did. Well. The watchdog did. It reads your threat feed and drives the arm when you can't.
+- **VEE:** And if I'm asleep?
+- **CLYDE:** Then it drives the arm while you're asleep.
+- **VEE:** And if I'm—
+- **CLYDE:** It runs on your reactor, not your heartbeat. It doesn't care.
+- *She throws the pipe back at him without warning. His gun hand snaps up and knocks it away.*
+- **CLYDE:** Rude.
+- **VEE:** Works both ways.
+
+*(Somewhere across town, at 06:17, a market stall was overturned and two men were hospitalised. The player only hears about it later, on the news.)*
+
+**[Day 2 · 09:30] The garage.**
+
+*Shelves of repaired things, a ticket jar labelled "OFF THIS ROCK", half full. Customers through the morning, short walk-in lines like Hollow Knight's. They change if you come back later.*
+
+- **OLD TOBIAS:** Lost an hour yesterday. Just gone. Sat down at four, stood up at five.
+- **CLYDE:** Headache after?
+- **OLD TOBIAS:** Like a nail.
+- *Clyde plugs a diagnostic lead behind Tobias's ear. Scrolls.*
+- **CLYDE:** You took an update Tuesday.
+- **OLD TOBIAS:** Did I?
+- **CLYDE:** Firmware 9.4.2. Signed. Valid chain. *(frowns)* Everything's fine.
+- **VEE:** So why are you frowning?
+- **CLYDE:** Because everything's fine.
+
+- **HAL:** *(holding up his wrist)* It's slipping again.
+- **VEE:** It's slipping because you punch walls with it.
+- **HAL:** One wall.
+- **VEE:** Three walls, Hal.
+- *She swaps the servo. He pays in cash, counts it twice.*
+- **HAL:** Double shifts at the Heart all week. Nobody tells us why.
+- **CLYDE:** Did you lose any time? Yesterday, last night?
+- **HAL:** *(laughs)* I work nights at a black-hole plant, Clyde. I lose time every day.
+
+**[Day 2 · 11:10] The priest drops in.**
+
+- **THE PRIEST:** I hear you were at the club.
+- **VEE:** We were.
+- **THE PRIEST:** I'm glad you're whole. The chapel took in thirty people last night. Frightened. Most of them don't remember why.
+- **CLYDE:** Did any of them have headaches? Lost time?
+- **THE PRIEST:** Most of them. Is that the illness?
+- **CLYDE:** I don't think it's an illness.
+- **THE PRIEST:** Then what is it?
+- **CLYDE:** I don't know yet.
+- **THE PRIEST:** May I ask something foolish? The implants you sell, built from salvage. Are they safe? Something so cheap, so close to the mind.
+- **CLYDE:** Okay. So.
+- **VEE:** *(to the priest)* You've done it now.
+- **CLYDE:** Every implant takes updates over the air. The expensive ones check everything: who signed it, whether that key's been revoked, a second signature from the planet registry. Ours can't. Revocation lists come from Earth, and Earth is five hours away at light speed, so we skip it. We trust the regional certificate.
+- **THE PRIEST:** And if someone had that certificate?
+- **CLYDE:** Then they'd be us. *(laughs)* Nobody has it. It's in a box at the depot that would melt itself if you looked at it funny.
+- **THE PRIEST:** Thank you. Both of you. Would you come by the chapel and look at my flock's implants? When you have time.
+- **VEE:** Tomorrow.
+- **THE PRIEST:** Tomorrow, then.
+- *(They never do.)*
+
+**[Day 2 · 12:17] The walk home.** *(The long streets, for the movement.)*
+
+*A crowd in a square, cheering. Two men fighting. One of them has blue eyes. The other lands a clean hit and the blue-eyed man drops. The crowd roars.*
+
+- **VEE:** Look at his eyes.
+- **CLYDE:** I see them.
+- *The man on the ground stirs. The blue fades. He looks up, confused, bleeding.*
+- **VEE:** Hey. Hey, are you okay? Do you need—
+- **THE MAN:** You. You did this.
+- **CLYDE:** We just got here—
+- *He lunges. A short fight; they put him down without hurting him more than they must. Clyde kneels and plugs in.*
+- **CLYDE:** Session opened at 12:17. Closed at 12:21. Remote origin. *(beat)* He wasn't fighting. Something was fighting with him.
+- **VEE:** 12:17.
+- **CLYDE:** What?
+- **VEE:** It's 12:23. That was six minutes ago.
+- *She looks around the square at everyone who was cheering. They look back.*
+
+**[Day 2 · 18:00-18:17] The first wave on the clock.**
+
+*They're crossing the lower ring with groceries, back to a normal evening on purpose. The clock on a shop front: 18:16. A man at a food stall stops mid-sentence. Then a woman. Then everyone on the street, at once, stops.*
+
+- **CLYDE:** Vee.
+- **VEE:** I see it.
+- *18:17. Every eye on the street turns blue. Sirens all over town.*
+- *A big figure pushes through the crowd: Hal. His eyes are blue, and his wrist servo, the new one Vee fitted this morning, whines as his fist closes.*
+- **VEE:** Hal. Hal, it's Vee, it's—
+- *He swings.*
+
+*The hardest fight so far: 20-50 of the taken, and Hal with four phases (draft 1's ambush boss). His military implants make him faster and stronger than anyone. Mid-fight his fist goes through Clyde's console. At the end, Hal goes down. His eyes fade back to brown. He doesn't get up again.*
+
+- **CLYDE:** *(holding the shattered console)* That was everything. Every log. Every capture.
+- **VEE:** *(kneeling by Hal)* He was fine this morning. He was complaining about his wrist.
+- *Clyde looks at the back of Hal's neck: a military module, a hand-sized brick of hardware, still warm.*
+- **CLYDE:** That's a military-grade comms stack. Proper signal processing. I could read the traffic with that.
+- **VEE:** Leave it.
+- **CLYDE:** Vee, the console's gone.
+- *(Beat. She doesn't answer. He takes it.)*
+
+---
+
+### Chapter 3: The clock
+
+**[Day 2 · 20:40] Home.**
+
+*Lights low. Clyde has Hal's module on the bench, wired into everything he has left. Vee is cleaning blood off her blade, not looking at him.*
+
+- **CLYDE:** Club. Midnight seventeen. The market this morning, six seventeen; it was on the news. The square, twelve seventeen. Tonight, eighteen seventeen.
+- **VEE:** Every six hours.
+- **CLYDE:** Seventeen past. It's a scheduled job. Somebody wrote a cron line and walked away.
+- **VEE:** So the next one is—
+- *They both look at the clock. 20:41.*
+- **CLYDE:** Midnight seventeen.
+- **VEE:** Three and a half hours.
+- **CLYDE:** I can't see anything with this on the bench. It needs a host.
+- **VEE:** No.
+- **CLYDE:** It's the only receiver we've got that can—
+- **VEE:** It's military. It's not built for you, it's not *signed* for you, you don't know what's on it—
+- **CLYDE:** I'll sandbox it.
+- **VEE:** You'll sandbox a box you pulled out of a dead man's neck.
+- **CLYDE:** *(quiet)* If it comes through that door at midnight, I want to be able to stop it. I couldn't stop Hal.
+- *(Long beat.)*
+- **VEE:** If your eyes change colour, I'm hitting you with the pipe.
+- **CLYDE:** Deal.
+- *He slots it in behind his ear. A shudder. His HUD fills with traffic.*
+
+**[Day 2 · 21:30] What the module shows.**
+
+- **CLYDE:** There it is. It's not a virus. It's an update. Same broadcast band as the real ones, a little off-frequency.
+- **VEE:** So someone's hacking people.
+- **CLYDE:** That's what I thought. *(beat)* It's signed.
+- **VEE:** What does that mean?
+- **CLYDE:** It means it's not a hack. It's *legit*. It's signed with the regional key. As far as every cheap implant in town can tell, this came from the maker.
+- **VEE:** The maker's doing this?
+- **CLYDE:** Or someone has the key.
+- **VEE:** You told the priest that box melts if you look at it funny.
+- **CLYDE:** I know what I told the priest.
+- *A city-wide alert over the news wall:* "LOVE TOWN IS UNDER HEALTH QUARANTINE. ALL DEPARTURES SUSPENDED. REPORT SYMPTOMS TO YOUR LOCAL SHELTER."
+- **VEE:** Departures suspended.
+- **CLYDE:** I'm filing a report. Planet AI, security priority.
+- *He sends it. Minutes later, the reply:* "REPORT REVIEWED. NO ANOMALY DETECTED IN SIGNED FIRMWARE. THANK YOU FOR KEEPING LOVE TOWN SAFE."
+- **VEE:** *(very quiet)* How much trouble are we in?
+- **CLYDE:** I don't know.
+
+**[Day 3 · 00:12-00:17] The roof.**
+
+*They've barricaded the door and they're both awake, watching the clock. 00:12. 00:14. Outside, a whine of rotors.*
+
+- **VEE:** Those are ours.
+- **CLYDE:** What?
+- **VEE:** The drones. That's our motor whine, I rewound those coils myself. That's Noor's pair.
+- *00:17. The roof comes off.*
+
+*Noor, eyes blue, standing on the next roof, her two drones and a swarm of taken behind her (draft 1's roof boss with summoner drones). The collapse throws Vee; she starts the fight near death. Clyde starts with 20 Weight banked through the military module (draft 1's beat), which teaches Counter tiers above 1.*
+
+- **VEE:** *(getting up, bleeding)* Where'd you get all that energy?
+- **CLYDE:** The module. It's got a bank.
+- **VEE:** That's not compatible with you!
+- **CLYDE:** It's compatible enough!
+- **VEE:** *(beat; a Counter lands, she's back on her feet)* ...Good call.
+
+*Mid-fight, the floor gives way under Clyde. Vee catches his hand (a hold). She hauls him up. [AGREED: the last time she catches him.]*
+
+*Later in the fight, a drone clips Vee and she goes down, out cold. Three of the taken rush Clyde from behind, and her arm comes up. Her body, eyes closed, parries every blow aimed at him until he can turn. The oath, working, once, for real.*
+
+*Noor goes down. Her drones drop out of the air.*
+
+- **CLYDE:** *(over Vee, as she comes round)* You were out. You were out and you still—
+- **VEE:** Told you. Works both ways.
+
+**[Day 3 · 00:50] The flight.**
+
+*The cycle, through the quarantined town: barricades, an AI drone repeating "REMAIN INDOORS", taken people standing still in the streets between waves, waiting. Where can they go?*
+
+- **VEE:** I know a place. Warm. Nobody goes there.
+- **CLYDE:** Where?
+- **VEE:** Inside the Heart.
+
+*(A seed for attentive players: they pass the chapel. Its windows are lit. Nothing around it is broken. No wave has ever touched it.)*
+
+---
+
+### Chapter 4: The Heart
+
+**[Day 3 · 01:40] The outer works of the reactor.**
+
+*Service tunnels in the reactor's outer shielding: warm, humming, the Heart's light through the gaps. Vee knows every turn.*
+
+- **CLYDE:** How do you know this place?
+- **VEE:** Salvage. They swap out the outer containment every few years; the old segments come out here to be cut down for scrap. I've been cutting them since I was sixteen.
+- *She stops at a seam in the wall and lays her hand on it.*
+- **VEE:** See this? Field braces, every two metres. You cut between them, never through. One cut through the wrong brace on the live ring and— *(she opens her hand)*
+- **CLYDE:** And what?
+- **VEE:** And the whole town goes.
+
+**[Day 3 · 03:00] The icy Playground.**
+
+*The reactor's cold side opens onto ice fields (draft 1's barebones Playground in the ice). They practise everything the parts they've taken allow: the grapple, every Counter tier, the abilities.*
+
+**[Day 3 · 05:30] The broadcast.**
+
+- **CLYDE:** It comes in on the broadcast. But they pass it on, hop to hop, implant to implant: a mesh. That's how it reaches people the signal can't.
+- **VEE:** So?
+- **CLYDE:** So watch a big crowd turn and it ripples. The ones nearest the source go first, and it rolls outward. Walk against the ripple and you walk to whoever's sending it.
+- **VEE:** You'd need a lot of people turning at once.
+- **CLYDE:** *(looking at the clock)* We'll have that.
+
+**[Day 3 · 06:17]** *(The wave; they stay hidden in the warm dark and listen to the town scream. The player waits it out.)*
+
+**[Day 3 · 08:00] Where it went wrong.**
+
+- **CLYDE:** The regional key lives in a hardware module at the depot. Only a handful of people can sign with it. *(scrolling)* The module logs every export. There was one. Six weeks ago. 03:12 in the morning. Operator credentials: R. Okafor.
+- **VEE:** *(beat)* Rafe.
+- **CLYDE:** Rafe.
+- **VEE:** He was on the street that night. After the club. He waved at us.
+- **CLYDE:** He was walking to the port.
+
+**[Day 3 · 10:30] The port.**
+
+*The spaceport, grounded under quarantine. Rafe sits alone in a departure lounge with a bag at his feet and two printed tickets in his hand.*
+
+- **RAFE:** They stopped the ships. Six weeks I waited for that ship.
+- **VEE:** You sold the key.
+- **RAFE:** *(not looking up)* Someone on the market wanted access to the regional cert. Research, they said. They paid in passage. Two seats, first ship out. My mother and me.
+- **CLYDE:** Who?
+- **RAFE:** I never saw them. I never asked. *(beat)* You'd have done it. You've got a jar. I've seen your jar.
+- *Vee doesn't answer.*
+- **RAFE:** Where's my mother, Clyde? She went to the chapel when it started. Said it was safest there. I can't get through to her.
+- *The clock in the lounge: 12:16.*
+- **CLYDE:** Rafe. When did you last update?
+- **RAFE:** *(looks up, slowly)* I... I'm on the depot build. I'm on the—
+- *12:17. His eyes go blue.*
+
+*A short, ugly fight in an empty lounge. At the end he's on the floor, his eyes back to brown, the tickets crumpled under him. He says nothing else.*
+
+- **VEE:** *(picking up the tickets)* Two seats.
+- **CLYDE:** Vee.
+- **VEE:** He'd have left everyone. For two seats.
+- *(Beat.)* **CLYDE:** We were saving for two seats.
+
+**[Day 3 · 13:00] The plan.**
+
+- **CLYDE:** The planet AI won't listen to a report from a garage. It has to hear it from the hub. In person. With the module, the export log, all of it.
+- **VEE:** Through the quarantine line.
+- **CLYDE:** Through the quarantine line.
+- **VEE:** *(looking at him)* Are you okay?
+- **CLYDE:** I'm fine.
+- *(In co-op, only Clyde's player sees it: a blue flicker on the edge of his HUD, there and gone. In solo, Clyde's parry lands one frame late, once, and nobody comments.)*
+
+*They set off for the hub. That's draft 1's road, where their customers are waiting.*
 
 ### What this middle sets up for the ending
 
@@ -98,17 +362,17 @@ Four things keep the player anxious for the whole middle. Each is a real propert
 | The oath working | Ch 3 (her body parries while she's out cold) |
 | Vee able to trace the source | Ch 4 (the broadcast's rhythm, taught by Clyde) |
 | Vee able to open the reactor | Ch 4 (her salvage routes; "one wrong cut") |
-| The reactor loved, the gate known | Ch 2 (conversation), Ch 4 (seen) |
+| The reactor loved, the gate known | Ch 1 (the gate, one line on the walk), Ch 2 (Hal's shifts), Ch 4 (inside the Heart) |
 | Their customers as faces | Ch 2 (the garage), Ch 2-3 (the bosses) |
 | The priest trusted, never suspected | Ch 2 (the shelter, the questions); a seed: **the chapel is the one place no wave ever hits** |
-| The unlocks | Ch 2 (the Playground), Ch 3 (Counter tiers), Ch 4 (the grapple, all tiers) |
+| The unlocks | Ch 2 (the Playground), Ch 3 (Counter tiers), Ch 4 (the icy Playground: the grapple, all tiers) |
 | "Who" kept open until the chapel | The suspects: virus → hacker → the maker → the seller → (the chapel) the aliens |
 
 ### Open in this draft
 
-- Which faces: who are the customers, the officer, the drone owner, the seller? (Names are yours.)
+- The names (Hal, Noor, Rafe, Old Tobias are placeholders). The user: "All the major characters have faces, the more we write the more faces."
 - How long: three chapters of about 30-40 minutes each?
-- Does the release script stay?
+- **Draft 1's release script** ("they prepare a release script into each of their weapon, a hardcut restart to help those who are overtaken rather than killing or harming them") is left out of this play-by-play: keep it or drop it?
 
 ## The road: their customers
 
@@ -137,7 +401,7 @@ Four things keep the player anxious for the whole middle. Each is a real propert
 
 ## Credits, and after
 
-- [OPEN] **Does Vee die in the blast?** The user, 2026-10-02: "maybe Vee doesn't reach earth, maybe she dies in the explosion... and then studying the remnants is maybe how humanity finds out?" [PROPOSED] Her suit's recorder survives in the wreckage, like a black box, and her voice is what plays on every screen. Draft 1 and LORE 14: she survives, flees in a stolen craft and reaches Earth.
+- [AGREED] **Vee dies in the blast** ("Vee does die in the blast yeah, I like it"). Humanity finds out by studying the remnants (it can't be hidden: half a planet is gone). [PROPOSED] Her suit's recorder survives in the wreckage, like a black box, and her voice is what plays on every screen. (This replaces LORE 14's escape to Earth.)
 - [AGREED] **Why it matters:** the aliens' stall needed silence; the truth getting out breaks it, and the war begins early, before either side is ready.
 - [PROPOSED] The title screen afterwards: Pluto broken.
 
@@ -145,8 +409,10 @@ Four things keep the player anxious for the whole middle. Each is a real propert
 
 ## Still open, in one list
 
-1. Does Vee die in the blast (and how the truth gets out)?
-2. The middle's faces (the customers, the officer, the drone owner, the seller), its length, and whether the release script stays.
-3. The 14-15 beat now that Vee is the blade.
-4. How much the priest tells her (later, in dialogue).
-5. The gesture at the strike (draft 1's core from Clyde's body), now that she cuts the reactor open.
+1. The names (placeholders: Hal, Noor, Rafe, Old Tobias).
+2. Draft 1's release script: keep or drop?
+3. The gate's double purpose (so the Mars line works).
+4. How the truth is found in the remnants (the recorder?).
+5. The 14-15 beat now that Vee is the blade.
+6. How much the priest tells her (later, in dialogue).
+7. The gesture at the strike (draft 1's core from Clyde's body), now that she cuts the reactor open.

@@ -15,6 +15,14 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **Checked:** every shot's state sequence logged (e.g. the Thunderclap reaching level 10 and its storm, the finisher on an opened alien); contact sheets of every shot and of the whole cut; the mix's loudness per second; flashes per second.
 - **Not checked:** nothing was heard. The music is synthesised by the same engine whose ending songs were judged "nothing like" the references (CS-009), so it may need replacing with a track of yours; the edit is set up to re-cut to any track. No vertical (9:16) version yet.
 
+## 2026-10-02 · The middle as a play-by-play with dialogue
+
+- **Asked:** the gate as one line on the walk ("you reckon we could honeymoon on Mars someday?"); a real in-game clock; "why does this man have keys to begin with?"; "Vee does die in the blast yeah, I like it"; "Release script? What are u talking about?"; "I need a play by play ... Including dialogue?"
+- **Written** (`Storyboard_v2.md`): the middle as a timed script, Day 2 06:02 to Day 3 13:00, waves at 17 past every sixth hour: the morning at home; the Playground (the oath tested; "It runs on your reactor, not your heartbeat"); the garage (Old Tobias's lost hour, a valid signature; Hal); the priest's questions; the street fight at 12:17; Hal leading the 18:17 wave; Clyde slotting the module ("If your eyes change colour, I'm hitting you with the pipe"); the signed update, the quarantine, "no anomaly"; Noor's drones through the roof at 00:17, the floor catch, the oath parrying while Vee is out cold; the chapel untouched; the reactor's outer works ("One cut through the wrong brace on the live ring... the whole town goes"); the icy Playground; the mesh ripple to trace the source; Rafe and the export log; the port, two tickets, Rafe turning at 12:17; "I'm fine."
+- **Why Rafe had the key:** Pluto is 4-7 light-hours from Earth, so the maker keeps a regional signing key in a hardware module at the Pluto depot, and cheap implants never check revocation; he looked after it.
+- **Agreed:** STORY v5 25-29; LORE 41-42 (Vee dies; nobody escapes Pluto); TIMELINE updated. QUESTIONS 97 answered; 101 (the release script, from draft 1) and 102 (the gate's two purposes) opened.
+- **Not done:** no code changed.
+
 ## 2026-10-02 · The middle, drafted around anxiety
 
 - **Asked:** the middle should feel anxious ("when am I gonna get hit next ... who's doing all this ... where did it all suddenly go so wrong"); Vee gets the reactor's power by A (she cuts it open); "feel free to draft the whole thing, I genuinely don't know what to do."

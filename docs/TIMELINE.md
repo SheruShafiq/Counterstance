@@ -21,7 +21,7 @@ One line per event, oldest first. **[AGREED]** the user decided it; **[P0]** fro
 
 | When | What |
 |---|---|
-| Night 1 | The club. The worm's first big outbreak; the massacre; the police turned; the oath |
+| Night 1 (Day 1-2, by the in-game clock) | The club. The worm's first big outbreak; the massacre; the police turned; the oath |
 | Day 2 [OPEN: exact days] | The Playground, the garage (the priest's questions), the street fight, the ambush; Clyde slots the military module |
 | Night 2 | The roof; the flight; the analysis; the release script |
 | Day 3 [OPEN] | The road through their customers; Clyde taken; the duel |
@@ -31,8 +31,9 @@ One line per event, oldest first. **[AGREED]** the user decided it; **[P0]** fro
 
 | When | What | Source |
 |---|---|---|
-| ~7755-56 | Vee escapes in a stolen craft and reaches Earth. [PROPOSED] A long, hard trip inward: warp is unreliable at the edge | [AGREED] LORE 14; [P0] warp |
-| ~7756 | Her broadcast: the first report of the invasion. The aliens' stall fails, and the war starts early, before either side is ready | [AGREED] |
+| ~7755 | Vee dies in the blast; nobody escapes Pluto | [AGREED] LORE 41 |
+| ~7755-56 | The solar system sees half of Pluto vanish. Investigators study the remnants: signed updates, the export log, the priest's body. [PROPOSED] Vee's suit recorder survives, and her voice is the first report of the invasion, played on every screen | [AGREED] the remnants |
+| ~7756 | The aliens' stall fails, and the war starts early, before either side is ready | [AGREED] |
 | Hidden layer | The black-hole plant disaster is the event that gives God "the push to start the war arc" | [P0] Ramblings |
 | ~7757 [PROPOSED] | Project_0's protagonist is born (about 8 in 7765, about 20 in 7777) | [P0] ages |
 | 7755-7765 | The war spreads inward. Hacks through stolen private keys continue; vulnerabilities get patched ("since last month's incident") | [P0] |

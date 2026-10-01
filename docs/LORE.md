@@ -187,6 +187,8 @@ Starting points to react to, not proposals to accept. Mixing them is expected.
 38. **The aliens must be a real threat in Counterstance and fit Project_0;** a hive isn't relatable. Someone alien is present on Pluto (the ending needs it).
 39. **Power:** implants run on lifetime nuclear batteries, suits on fusion micro-reactors; the black-hole plants power places, not people.
 40. **Love Town's reactor is in the centre of town:** the celebrated, shining heart of the whole planet, powering everything.
+41. **Vee dies in the blast** (2026-10-02, "Vee does die in the blast yeah, I like it"). Humanity learns the truth from the remnants. **This replaces items 14 and 17's survival:** nobody escapes Pluto.
+42. **The gate is mentioned in passing** on the walk to the club; a real in-game clock paces the story.
 31. **When:** about 7755, a decade or so before Project_0's prologue (7765). Counterstance is where it all started; it grows into the interstellar war over a couple of decades.
 30. **The montage** stays on the two of them, falls and catches included; picking Vee plays the same montage until they meet.
 
