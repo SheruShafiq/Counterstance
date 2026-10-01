@@ -281,6 +281,14 @@ class Figure {
   }
   setRim(c, i) { this.mat.uniforms.uRim.value.set(c); this.backMat.uniforms.uRim.value.set(c); if (i !== undefined) { this.mat.uniforms.uRimI.value = i; this.backMat.uniforms.uRimI.value = i * 0.6; } }
   setHit(v) { this.mat.uniforms.uHit.value = v; this.backMat.uniforms.uHit.value = v * 0.7; }
+  // The hat, robe, halo and band keep their own light; a body that's been put down dims them too (k: 1 lit, 0 dark)
+  dimAccessories(k) {
+    for (const key in this.acc) this.acc[key].traverse((o) => {
+      const m = o.material; if (!m) return;
+      if (m.uniforms && m.uniforms.uRimI) { if (m._rimI0 === undefined) m._rimI0 = m.uniforms.uRimI.value; m.uniforms.uRimI.value = m._rimI0 * k; }
+      else if (m.transparent) { if (m._op0 === undefined) m._op0 = m.opacity; m.opacity = m._op0 * k; }
+    });
+  }
   setVein(v, t) { this.mat.uniforms.uVein.value = v; this.mat.uniforms.uVeinT.value = t; }
   setVisible(v) { this.group.visible = v; }
   dispose() { R.actors.remove(this.group); this.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { const i = inkMats.indexOf(o.material); if (i >= 0) inkMats.splice(i, 1); } }); }

@@ -446,6 +446,43 @@ const Sound = (() => {
     sub({ t: r, f: 90, f2: 24, d: 1.2, gain: 1.0, dest: d });
     noise({ buf: brown, t: r, a: 0.004, d: 2.2, gain: 0.4, dest: d, filter: 'lowpass', f: 900, f2: 60, fTime: 1.5, verbAmt: 0.5 });
   }
+  // ── kills of a person (the user, 2026-10-01: "the SFX for both mercy kill and brutal are not great") ──
+  function mercyCut() { // one clean cut that doesn't want to be heard: a soft, close draw, no crack, and the room going quiet
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    noise({ t, a: 0.004, d: 0.16, gain: 0.22, dest: d, filter: 'bandpass', f: 2600, f2: 1200, q: 2.5 });
+    noise({ buf: brown, t: t + 0.01, a: 0.004, d: 0.1, gain: 0.35, dest: d, filter: 'lowpass', f: 260 });
+    tone({ type: 'sine', f: 196, f2: 185, t: t + 0.02, a: 0.05, d: 1.4, gain: 0.08, dest: d, verbAmt: 0.6 }); // a low, held note under it
+    duckWorld(0.35, 0.3, 0.6);
+  }
+  function mercyRelease() { // what was driving them leaves: a breath out, a thin tone rising out of hearing, a glass bell far off
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    noise({ t, a: 0.08, d: 0.6, gain: 0.07, dest: d, filter: 'bandpass', f: 600, f2: 380, q: 1.2 }); // the breath
+    tone({ type: 'sine', f: 880, f2: 3520, t: t + 0.05, a: 0.15, d: 1.3, gain: 0.035, dest: d, verbAmt: 0.7 }); // the thread, drawn up
+    ring({ f: 1568, t: t + 0.25, gain: 0.045, d: 2.2, dest: d, verbAmt: 0.9, partials: [1, 2.4, 3.9], bright: 0.6 });
+  }
+  function mercyFall() { // the body laid on the roof: a soft, heavy settle, cloth on stone
+    if (!ok()) return; const t = now(), d = out('world', 0);
+    noise({ buf: brown, t, a: 0.01, d: 0.28, gain: 0.32, dest: d, filter: 'lowpass', f: 300 });
+    noise({ t: t + 0.02, a: 0.03, d: 0.35, gain: 0.04, dest: d, filter: 'bandpass', f: 1400, q: 0.8 });
+  }
+  function brutalTear() { // one of them comes apart: wet tearing, a bone giving, the pieces hitting the roof
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    noise({ t, a: 0.003, d: 0.32, gain: 0.55, dest: d, filter: 'bandpass', f: 900, f2: 3200, q: 1.6, fTime: 0.25 }); // the tear, opening
+    noise({ buf: brown, t, a: 0.002, d: 0.25, gain: 0.7, dest: d, filter: 'lowpass', f: 700, f2: 160 });
+    crack({ t: t + 0.04, gain: 0.55, dest: d, f: 2200, d: 0.02 }); // the bone
+    crack({ t: t + 0.09, gain: 0.35, dest: d, f: 1600, d: 0.03 });
+    for (let i = 0; i < 4; i++) noise({ buf: brown, t: t + 0.35 + i * rand(0.06, 0.14), a: 0.002, d: 0.12, gain: rand(0.25, 0.45), dest: d, filter: 'lowpass', f: rand(250, 500) }); // the pieces land, wet
+    sub({ t, f: 70, f2: 28, d: 0.5, gain: 0.8, dest: d });
+    duckWorld(0.3, 0.12, 0.4);
+  }
+  function wheelGround(L = 1) { // the wheel's last turn bites the roof with nobody under it: stone cut, a heavy stop, the blades ringing down
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    crack({ t, gain: 0.5, dest: d, f: 2600, d: 0.02 });
+    noise({ t, a: 0.002, d: 0.22, gain: 0.45, dest: d, filter: 'bandpass', f: 1800, f2: 600, q: 1.8 }); // grit
+    noise({ buf: brown, t, a: 0.002, d: 0.3, gain: 0.6 + 0.08 * L, dest: d, filter: 'lowpass', f: 420, f2: 120 });
+    sub({ t, f: 95, f2: 40, d: 0.35, gain: 0.55 + 0.06 * L, dest: d });
+    ring({ f: 1318, t: t + 0.03, gain: 0.06, d: 1.1, dest: d, verbAmt: 0.5, partials: [1, 2.7, 4.6], bright: 0.8 }); // the steel, settling
+  }
   let lastKC = -1;
   function gasBurst(k = 1) { // ODM gas: a sharp pressurised hiss with a thump behind it
     if (!ok()) return; const t = now(), d = out('sfx', 0);
@@ -1599,6 +1636,18 @@ const Sound = (() => {
     tone({ type: 'sine', f: 70, f2: 40, t, a: 0.01, d: 0.5, gain: Math.min(0.7, 0.1 + v * 0.01), dest: d });
   }
 
+  // The small waves had almost nothing to hear (the user, 2026-10-01: the wave "lacks some sfx at the smaller levels"): a
+  // new layer, loudest at level 0 and gone by the big ones (which have their blast): the blade lets go with a ring and a
+  // crack, and a skim of grit rolls outward with the ring, falling in pitch as it travels.
+  function waveRoll(k = 1, dur = 0.5) {
+    if (!ok() || k <= 0) return; const t = now(), d = out('sfx', 0);
+    crack({ t, gain: 0.35 * k, dest: d, f: 3200, d: 0.015 });
+    ring({ f: 988, t, gain: 0.06 * k, d: 0.9, dest: d, verbAmt: 0.5, partials: [1, 2.4, 4.1], bright: 0.7 });
+    noise({ t, a: 0.01, d: dur + 0.15, gain: 0.3 * k, dest: d, filter: 'bandpass', f: 3400, f2: 600, q: 1.4, fTime: dur }); // the front, rolling away
+    noise({ buf: brown, t, a: 0.004, d: 0.3 + dur * 0.5, gain: 0.35 * k, dest: d, filter: 'lowpass', f: 380, f2: 110 });
+    for (let i = 0; i < 5; i++) noise({ buf: brown, t: t + 0.05 + i * dur / 5, a: 0.002, d: 0.07, gain: 0.16 * k * (1 - i / 6), dest: d, filter: 'lowpass', f: 700 - i * 80 }); // stone kicked up along the way
+  }
+
   function _force(v) { force = v; }
   function setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : Settings.get('volume'); }
   function setVolume(v) { Settings.set('volume', v); if (master && !muted) master.gain.value = v; }
@@ -1609,7 +1658,7 @@ const Sound = (() => {
     get ctx() { return ctx; }, musicIn,
     init, _force, _measure, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, setVolume, now,
     muffle, unmuffle, hush, tickAmbience, taiko,
-    parry, whiff, rust, block, swing, slashHit, chargeTick, iaiRelease, delayedCut,
+    parry, whiff, rust, block, swing, slashHit, chargeTick, iaiRelease, delayedCut, mercyCut, mercyRelease, mercyFall, brutalTear, wheelGround, waveRoll,
     hurt, breakCharge, death, glint, enemySwing, gunshot, barrageCharge, reflect, enemyHit, stagger, enemyDeath,
     thunderWarn, thunder, explosion, whistle, debrisBreak, rumble, beamCharge, beamFire, fireball,
     step, jump, land, dash, flip, wallKick, dodgeRead, flowEnd,

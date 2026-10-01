@@ -369,6 +369,7 @@ const Game = {
       if (Input.take('mute', 1)) Sound.setMuted(!Sound.muted);
       if (this.state === 'play' && Input.take('pause', 1)) this.pause();
       if (this.state === 'play' || this.state === 'dead' || (this.state === 'paused' && Net.connected)) this.tick(dtReal); // co-op: the world doesn't stop for a menu
+      else if (this.state === 'cutscene') Cutscene.tick(dtReal); // a story scene: its own clock, no input but skip
       else this.idle(dtReal);
       Net.tick(dtReal); // co-op: the link runs whatever the screen (title, menus, death)
       Touch.tick(dtReal); // phone controls: shown only while playing
@@ -396,6 +397,7 @@ const Game = {
     this.acc = (this.acc || 0) + (frozen ? 0 : dtReal * Time.scale);
     let steps = 0;
     while (this.acc >= STEP && steps < 8) { this.acc -= STEP; steps++; this.simulate(STEP); }
+    Perf.steps = steps;
     if (frozen) { FX.update(dtReal * (this.release.fxRate ?? 0.25)); World.update(dtReal * 0.2, World.storm); Enemies.updateCorpses(dtReal); }
     FX.realTick(dtReal); // flashes, shockwaves and the blackout run on real time, every frame
     HUD.update(dtReal); Prompt.update(dtReal);
@@ -453,12 +455,14 @@ const Game = {
     try { this.drawScene(dtReal); } finally { Net.muted--; }
   },
   drawScene(dtReal) {
+    Perf.begin();
     Player.render();
     Partner.render();
     Enemies.render();
     Threats.render();
     FX.sync();
     R.render();
+    Perf.end(dtReal);
     HUD.draw();
   },
 };

@@ -265,6 +265,7 @@
       <button class="mi" id="pg-kab" type="button"><span class="mi-k">Flame Dance: new (N)</span></button>
       <button class="mi" id="pg-kready" type="button"><span class="mi-k">Flame Dance ready (B)</span></button>
       <button class="mi" id="pg-tune" type="button"><span class="mi-k">Tuning</span><span class="mi-s">Weight, costs, enemies</span></button>
+      <button class="mi" id="pg-cs" type="button"><span class="mi-k">Cutscene test</span><span class="mi-s">the prologue: a birth</span></button>
       <button class="mi" id="pg-back" type="button"><span class="mi-k">Back</span></button>
     </nav>
   </div>
@@ -339,6 +340,8 @@
     </div>
     <div id="pane-settings" role="tabpanel" hidden>
       <div class="opt-scroll">
+      <h4 class="sgrp">Combat</h4>
+      <div class="set"><label for="s-elimpress">Charge level 3: press each blink</label><div class="ctl"><input type="checkbox" id="s-elimpress"></div><p class="d">Off: let go at level 3 and the whole teleport combo plays out. On: each blink waits for a well-timed attack press, and a missed one ends the combo there.</p></div>
       <h4 class="sgrp">Look and camera</h4>
       <div class="set"><label for="s-sens">Look sensitivity</label><div class="ctl"><input type="range" id="s-sens" min="0.3" max="2.5" step="0.05"><output id="o-sens"></output></div></div>
       <div class="set"><label for="s-inv">Invert vertical look</label><div class="ctl"><input type="checkbox" id="s-inv"></div></div>
@@ -360,6 +363,7 @@
       <div class="set"><label for="s-grain">Film grain</label><div class="ctl"><input type="range" id="s-grain" min="0" max="1" step="0.05"><output id="o-grain"></output></div><p class="d">A fine moving noise over the dark parts of the picture. Off by default.</p></div>
       <div class="set"><label for="s-stop">Hit-stop</label><div class="ctl"><input type="range" id="s-stop" min="0" max="1.5" step="0.05"><output id="o-stop"></output></div><p class="d">How long everything holds on a hit.</p></div>
       <h4 class="sgrp">HUD</h4>
+      <div class="set"><label for="s-perfhud">Performance overlay</label><div class="ctl"><input type="checkbox" id="s-perfhud"></div><p class="d">Frame time, draw calls, triangles and render scale in the top left. F3 toggles it.</p></div>
       <div class="set"><label for="s-hud">HUD size</label><div class="ctl"><input type="range" id="s-hud" min="0.75" max="1.4" step="0.05"><output id="o-hud"></output></div></div>
       <div class="set"><label for="s-dmg">Damage numbers</label><div class="ctl"><input type="checkbox" id="s-dmg"></div></div>
       <div class="set"><label for="s-dmgclassic">Classic damage numbers</label><div class="ctl"><input type="checkbox" id="s-dmgclassic"></div><p class="d">Off: numbers read like data (a monospaced readout that decodes in). On: the old big slammed numbers.</p></div>
@@ -985,6 +989,43 @@ const Sound = (() => {
     chirp({ t: r, f0: 2600, f1: 36, d: 0.55, gain: 0.6, dest: d });
     sub({ t: r, f: 90, f2: 24, d: 1.2, gain: 1.0, dest: d });
     noise({ buf: brown, t: r, a: 0.004, d: 2.2, gain: 0.4, dest: d, filter: 'lowpass', f: 900, f2: 60, fTime: 1.5, verbAmt: 0.5 });
+  }
+  // ── kills of a person (the user, 2026-10-01: "the SFX for both mercy kill and brutal are not great") ──
+  function mercyCut() { // one clean cut that doesn't want to be heard: a soft, close draw, no crack, and the room going quiet
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    noise({ t, a: 0.004, d: 0.16, gain: 0.22, dest: d, filter: 'bandpass', f: 2600, f2: 1200, q: 2.5 });
+    noise({ buf: brown, t: t + 0.01, a: 0.004, d: 0.1, gain: 0.35, dest: d, filter: 'lowpass', f: 260 });
+    tone({ type: 'sine', f: 196, f2: 185, t: t + 0.02, a: 0.05, d: 1.4, gain: 0.08, dest: d, verbAmt: 0.6 }); // a low, held note under it
+    duckWorld(0.35, 0.3, 0.6);
+  }
+  function mercyRelease() { // what was driving them leaves: a breath out, a thin tone rising out of hearing, a glass bell far off
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    noise({ t, a: 0.08, d: 0.6, gain: 0.07, dest: d, filter: 'bandpass', f: 600, f2: 380, q: 1.2 }); // the breath
+    tone({ type: 'sine', f: 880, f2: 3520, t: t + 0.05, a: 0.15, d: 1.3, gain: 0.035, dest: d, verbAmt: 0.7 }); // the thread, drawn up
+    ring({ f: 1568, t: t + 0.25, gain: 0.045, d: 2.2, dest: d, verbAmt: 0.9, partials: [1, 2.4, 3.9], bright: 0.6 });
+  }
+  function mercyFall() { // the body laid on the roof: a soft, heavy settle, cloth on stone
+    if (!ok()) return; const t = now(), d = out('world', 0);
+    noise({ buf: brown, t, a: 0.01, d: 0.28, gain: 0.32, dest: d, filter: 'lowpass', f: 300 });
+    noise({ t: t + 0.02, a: 0.03, d: 0.35, gain: 0.04, dest: d, filter: 'bandpass', f: 1400, q: 0.8 });
+  }
+  function brutalTear() { // one of them comes apart: wet tearing, a bone giving, the pieces hitting the roof
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    noise({ t, a: 0.003, d: 0.32, gain: 0.55, dest: d, filter: 'bandpass', f: 900, f2: 3200, q: 1.6, fTime: 0.25 }); // the tear, opening
+    noise({ buf: brown, t, a: 0.002, d: 0.25, gain: 0.7, dest: d, filter: 'lowpass', f: 700, f2: 160 });
+    crack({ t: t + 0.04, gain: 0.55, dest: d, f: 2200, d: 0.02 }); // the bone
+    crack({ t: t + 0.09, gain: 0.35, dest: d, f: 1600, d: 0.03 });
+    for (let i = 0; i < 4; i++) noise({ buf: brown, t: t + 0.35 + i * rand(0.06, 0.14), a: 0.002, d: 0.12, gain: rand(0.25, 0.45), dest: d, filter: 'lowpass', f: rand(250, 500) }); // the pieces land, wet
+    sub({ t, f: 70, f2: 28, d: 0.5, gain: 0.8, dest: d });
+    duckWorld(0.3, 0.12, 0.4);
+  }
+  function wheelGround(L = 1) { // the wheel's last turn bites the roof with nobody under it: stone cut, a heavy stop, the blades ringing down
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    crack({ t, gain: 0.5, dest: d, f: 2600, d: 0.02 });
+    noise({ t, a: 0.002, d: 0.22, gain: 0.45, dest: d, filter: 'bandpass', f: 1800, f2: 600, q: 1.8 }); // grit
+    noise({ buf: brown, t, a: 0.002, d: 0.3, gain: 0.6 + 0.08 * L, dest: d, filter: 'lowpass', f: 420, f2: 120 });
+    sub({ t, f: 95, f2: 40, d: 0.35, gain: 0.55 + 0.06 * L, dest: d });
+    ring({ f: 1318, t: t + 0.03, gain: 0.06, d: 1.1, dest: d, verbAmt: 0.5, partials: [1, 2.7, 4.6], bright: 0.8 }); // the steel, settling
   }
   let lastKC = -1;
   function gasBurst(k = 1) { // ODM gas: a sharp pressurised hiss with a thump behind it
@@ -2139,6 +2180,18 @@ const Sound = (() => {
     tone({ type: 'sine', f: 70, f2: 40, t, a: 0.01, d: 0.5, gain: Math.min(0.7, 0.1 + v * 0.01), dest: d });
   }
 
+  // The small waves had almost nothing to hear (the user, 2026-10-01: the wave "lacks some sfx at the smaller levels"): a
+  // new layer, loudest at level 0 and gone by the big ones (which have their blast): the blade lets go with a ring and a
+  // crack, and a skim of grit rolls outward with the ring, falling in pitch as it travels.
+  function waveRoll(k = 1, dur = 0.5) {
+    if (!ok() || k <= 0) return; const t = now(), d = out('sfx', 0);
+    crack({ t, gain: 0.35 * k, dest: d, f: 3200, d: 0.015 });
+    ring({ f: 988, t, gain: 0.06 * k, d: 0.9, dest: d, verbAmt: 0.5, partials: [1, 2.4, 4.1], bright: 0.7 });
+    noise({ t, a: 0.01, d: dur + 0.15, gain: 0.3 * k, dest: d, filter: 'bandpass', f: 3400, f2: 600, q: 1.4, fTime: dur }); // the front, rolling away
+    noise({ buf: brown, t, a: 0.004, d: 0.3 + dur * 0.5, gain: 0.35 * k, dest: d, filter: 'lowpass', f: 380, f2: 110 });
+    for (let i = 0; i < 5; i++) noise({ buf: brown, t: t + 0.05 + i * dur / 5, a: 0.002, d: 0.07, gain: 0.16 * k * (1 - i / 6), dest: d, filter: 'lowpass', f: 700 - i * 80 }); // stone kicked up along the way
+  }
+
   function _force(v) { force = v; }
   function setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : Settings.get('volume'); }
   function setVolume(v) { Settings.set('volume', v); if (master && !muted) master.gain.value = v; }
@@ -2149,7 +2202,7 @@ const Sound = (() => {
     get ctx() { return ctx; }, musicIn,
     init, _force, _measure, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, setVolume, now,
     muffle, unmuffle, hush, tickAmbience, taiko,
-    parry, whiff, rust, block, swing, slashHit, chargeTick, iaiRelease, delayedCut,
+    parry, whiff, rust, block, swing, slashHit, chargeTick, iaiRelease, delayedCut, mercyCut, mercyRelease, mercyFall, brutalTear, wheelGround, waveRoll,
     hurt, breakCharge, death, glint, enemySwing, gunshot, barrageCharge, reflect, enemyHit, stagger, enemyDeath,
     thunderWarn, thunder, explosion, whistle, debrisBreak, rumble, beamCharge, beamFire, fireball,
     step, jump, land, dash, flip, wallKick, dodgeRead, flowEnd,
@@ -2570,7 +2623,7 @@ const Input = {
 const Settings = {
   DEFAULTS: {
     sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
-    dmgSize: 1, dmgClassic: false, hudScale: 1, hints: true, flashes: 1, inkFrames: true, motionFx: 1, grade: 0.5, grain: 0, shafts: 1, speckle: true, decals: 1, kaguraRibbon: true, kaguraSound: true, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
+    dmgSize: 1, dmgClassic: false, hudScale: 1, hints: true, flashes: 1, inkFrames: true, motionFx: 1, grade: 0.5, grain: 0, shafts: 1, speckle: true, decals: 1, kaguraRibbon: true, kaguraSound: true, elimPress: false, perfHud: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
     touchMode: 0, tScheme: 0, tSize: 1, tOpacity: 0.8, tLook: 1.15, tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true, tVibe: true, renderScale: 0, // touch (touch.js): tScheme 0 modern · 1 classic; renderScale 0 = auto
   },
   v: null,
@@ -2598,6 +2651,12 @@ const Tune = {
     aggression: 1,      // × how often they attack (the breath between blows is divided by it)
     attackers: 2,       // how many can come at you at once (melee)
     playerDmg: 1,       // × the damage you do
+    // more (the user, 2026-10-01: "not enough sliders, give me even more tuning options")
+    parryWindow: 1,     // × the parry's window (150 ms) and its grace for a late press (70 ms)
+    enemySpeed: 1,      // × how fast they move (not how fast they swing)
+    chargeSpeed: 1,     // × how fast the charged attack climbs its levels
+    abilityCost: 1,     // × what each ability costs in Weight
+    healMult: 1,        // × the health that Heal gives per Weight
   },
   v: null,
   load() { this.v = { ...this.DEFAULTS, ...store.get('tune_v1', {}) }; },
@@ -3999,6 +4058,14 @@ class Figure {
   }
   setRim(c, i) { this.mat.uniforms.uRim.value.set(c); this.backMat.uniforms.uRim.value.set(c); if (i !== undefined) { this.mat.uniforms.uRimI.value = i; this.backMat.uniforms.uRimI.value = i * 0.6; } }
   setHit(v) { this.mat.uniforms.uHit.value = v; this.backMat.uniforms.uHit.value = v * 0.7; }
+  // The hat, robe, halo and band keep their own light; a body that's been put down dims them too (k: 1 lit, 0 dark)
+  dimAccessories(k) {
+    for (const key in this.acc) this.acc[key].traverse((o) => {
+      const m = o.material; if (!m) return;
+      if (m.uniforms && m.uniforms.uRimI) { if (m._rimI0 === undefined) m._rimI0 = m.uniforms.uRimI.value; m.uniforms.uRimI.value = m._rimI0 * k; }
+      else if (m.transparent) { if (m._op0 === undefined) m._op0 = m.opacity; m.opacity = m._op0 * k; }
+    });
+  }
   setVein(v, t) { this.mat.uniforms.uVein.value = v; this.mat.uniforms.uVeinT.value = t; }
   setVisible(v) { this.group.visible = v; }
   dispose() { R.actors.remove(this.group); this.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { const i = inkMats.indexOf(o.material); if (i >= 0) inkMats.splice(i, 1); } }); }
@@ -4216,6 +4283,17 @@ A.slash3 = clip(0.7, [ // overhead two-hander, the finisher
   K(0.21, PD({ hy: -0.24, hz: 0.24, lean: 38, yaw: 0, hdP: 14, rR: 0.58, aR: 4, yR: -0.46, bY: 0, bP: -30, rL: 0.5, aL: -4, yL: -0.46, grip: 1, fRx: 0.14, fRz: 0.48, fLx: -0.16, fLz: -0.26, sq: 0.94 }), 'snap', 1),
   K(0.37, PD({ hy: -0.27, hz: 0.25, lean: 42, hdP: 16, rR: 0.56, aR: 4, yR: -0.58, bY: 0, bP: -52, rL: 0.5, aL: -4, yL: -0.58, grip: 1, fRx: 0.14, fRz: 0.48, fLx: -0.16, fLz: -0.26 }), 'outBackSoft'),
   K(0.7, A.STANCE, 'inOutSine', 0.5),
+]);
+// Charge level 3's last beat (Victor's Élimination Samouraï, the user's clip, 2026-10-01): both hands up over the head and HELD,
+// the stillness that makes the speed around it readable, then straight down into the roof.
+A.ELIM_OVER = PD({ hy: -0.06, lean: -14, yaw: -6, hdP: -12, rR: 0.08, aR: 0, yR: 0.5, bY: 180, bP: 48, rL: 0.08, aL: 0, yL: 0.48, grip: 1, fRx: 0.16, fRz: 0.28, fLx: -0.18, fLz: -0.3, sq: 1.06 });
+A.ELIM_SLAM = PD({ hy: -0.5, hz: 0.32, lean: 52, hdP: 20, rR: 0.62, aR: 0, yR: -0.64, bY: 0, bP: -62, rL: 0.54, aL: 0, yL: -0.64, grip: 1, fRx: 0.2, fRz: 0.56, fLx: -0.2, fLz: -0.46, sq: 0.84 });
+A.elimOver = clip(1.25, [
+  K(0.08, A.ELIM_OVER, 'outQuad'),
+  K(0.5, P({ hy: A.ELIM_OVER.hy - 0.03, lean: A.ELIM_OVER.lean - d2r(3) }, A.ELIM_OVER), 'inOutSine'), // held, straining
+  K(0.56, A.ELIM_SLAM, 'snap', 1),
+  K(0.95, P({ hy: A.ELIM_SLAM.hy + 0.02 }, A.ELIM_SLAM), 'outBackSoft'),
+  K(1.25, A.STANCE, 'inOutSine', 0.5),
 ]);
 A.airSlash = clip(0.36, [
   K(0.05, PD({ lean: -4, yaw: -34, cYaw: -24, rR: 0.3, aR: 94, yR: -0.1, bY: 150, bP: 20, bR: 80, rL: 0.26, aL: -40, yL: -0.3, fRx: 0.12, fRz: 0.14, fRy: 0.3, fLx: -0.12, fLz: -0.08, fLy: 0.18 }), 'outQuad'),
@@ -5569,7 +5647,7 @@ Object.assign(World, {
 // The dojo: sparring partners on demand, dropped in where you can see them. In co-op they're the
 // host's (like every enemy), so the guest's keys ask the host, who drops them in front of the guest.
 const Dojo = {
-  MAX: 60, // alive at once (it was 10; the user, 2026-09-29: "why's the max limit 10 in playground?")
+  MAX: Infinity, // alive at once: no limit (it was 10, then 60; the user, 2026-10-01: "I like that I can summon 60 dudes, make it unlimited though")
   call(type, from, elite = false, alien = false) {
     const f = Cam.forward(_v1);
     if (Net.guest_) { Net.send('ev', { t: 'dojo', who: type, elite, alien, x: r3(Player.x), z: r3(Player.z), a: r3(Math.atan2(f.x, f.z)) }); return; }
@@ -5630,6 +5708,7 @@ const PG = {
     document.getElementById('pg-kab').addEventListener('click', () => this.kaguraAB());
     document.getElementById('pg-kready').addEventListener('click', () => this.kaguraReady());
     document.getElementById('pg-tune').addEventListener('click', () => this.openTune());
+    document.getElementById('pg-cs').addEventListener('click', () => { Game.resume(); Menu.closeAll && Menu.closeAll(); Cutscene.play(CS_BIRTH); }); // the cutscene test (cutscene.js)
   },
   sync() {
     this.syncAB();
@@ -5637,7 +5716,7 @@ const PG = {
     const el = document.getElementById('pg-elite'); if (el) el.checked = this.elite;
     const al = document.getElementById('pg-alien'); if (al) al.checked = this.alien;
     const alive = Enemies.list.filter((q) => q.alive).length, st = document.getElementById('pg-state');
-    if (st) st.textContent = `${alive} up · ${Dojo.MAX} at most · T summons again`;
+    if (st) st.textContent = `${alive} up · no limit · T summons again`;
   },
   // The Flame Dance A/B: the original dragon and sounds, or the ribbon with the new sounds (the setting), and a quick setup
   // to try each: 14 Weight (the Flame Dance's range is 12-15) and three swordsmen to cut.
@@ -5668,7 +5747,12 @@ const PG = {
     ['Enemies', 'enemyDmg', 'Damage to you', 0, 4, 0.05, (v) => `×${v.toFixed(2)}`],
     ['Enemies', 'aggression', 'Aggression', 0.25, 4, 0.05, (v) => `×${v.toFixed(2)}`, 'How often they attack: the breath between blows is divided by this.'],
     ['Enemies', 'attackers', 'At you at once', 1, 8, 1, (v) => `${v}`, 'How many swordsmen and brutes may attack together (the rest circle and wait).'],
+    ['Enemies', 'enemySpeed', 'Movement speed', 0.25, 3, 0.05, (v) => `×${v.toFixed(2)}`, 'How fast they close in and circle. Their swings keep their timing.'],
     ['You', 'playerDmg', 'Your damage', 0.25, 4, 0.05, (v) => `×${v.toFixed(2)}`],
+    ['You', 'parryWindow', 'Parry window', 0.25, 4, 0.05, (v) => `×${v.toFixed(2)} · ${Math.round(150 * v)} ms`, 'How long a press stays open to catch a blow, and how late a press may still catch one.'],
+    ['You', 'chargeSpeed', 'Charge speed', 0.25, 4, 0.05, (v) => `×${v.toFixed(2)}`, 'How fast a held attack climbs its levels (normally 0.25, 0.65 and 1.15 s).'],
+    ['Abilities', 'abilityCost', 'Ability costs', 0, 4, 0.05, (v) => v ? `×${v.toFixed(2)}` : 'free'],
+    ['Abilities', 'healMult', 'Heal per Weight', 0.25, 6, 0.05, (v) => `×${v.toFixed(2)}`],
   ],
   openTune() {
     const box = document.getElementById('tune-rows');
@@ -5813,13 +5897,13 @@ const Combat = {
     if (P.parryActive()) { this.parry(s); return 'parry'; }
     if (P.dodgeWin > 0) { this.dodge(s); return 'dodge'; }
     if (P.dashIframes > 0) { s.onDodge && s.onDodge(); return 'dodge'; }
-    if (Touch.a('tParry') === 2 && P.rust <= 0 && !['gather', 'release', 'iaiCharge'].includes(P.state) && !s.friendly) { P.parryWin = PARRY_WINDOW; P.caught = false; this.parry(s); return 'parry'; } // touch assist, automatic: it's parried for you
+    if (Touch.a('tParry') === 2 && P.rust <= 0 && !['gather', 'release', 'iaiCharge'].includes(P.state) && !s.friendly) { P.parryWin = PARRY_WINDOW * Tune.get('parryWindow'); P.caught = false; this.parry(s); return 'parry'; } // touch assist, automatic: it's parried for you
     if (s.hazard && Time.real - (P.parryPressAt ?? -9) < HAZARD_EARLY) { P.rust = 0; P.caught = true; this.parry(s); return 'parry'; } // pressed a little early for the sky: still a read
     if (s.proj) s.proj.held = true;
-    this.pending.push({ s, t: s.hazard ? HAZARD_GRACE : PARRY_GRACE * (Touch.a('tParry') ? 3 : 1) }); // touch assist: a late press still counts
+    this.pending.push({ s, t: s.hazard ? HAZARD_GRACE : PARRY_GRACE * Tune.get('parryWindow') * (Touch.a('tParry') ? 3 : 1) }); // touch assist: a late press still counts
     return 'pending';
   },
-  onParryOpened() { if (!this.pending.length) return; const list = this.pending.splice(0); for (const p of list) { p.s.lateBy = PARRY_GRACE - p.t; this.parry(p.s); } }, // lateBy: how far after the blow the press came
+  onParryOpened() { if (!this.pending.length) return; const list = this.pending.splice(0); for (const p of list) { p.s.lateBy = PARRY_GRACE * Tune.get('parryWindow') - p.t; this.parry(p.s); } }, // lateBy: how far after the blow the press came
   // the same grace as the parry: a dash pressed a hair after contact still reads it
   onDodgeOpened() { if (!this.pending.length) return; const list = this.pending.splice(0); for (const p of list) { if (p.s.proj) p.s.proj.held = false; this.dodge(p.s); } },
   dodge(s) {
@@ -6170,7 +6254,7 @@ const Player = {
       if (t && Math.hypot(t.x - this.x, t.z - this.z) < 11) { Input.take('attack'); this.startRiposte(t); }
     }
     if (this.state === 'dash') this.lastDashAt = this.time;
-    if (!Abilities.open && Input.take('attack', 0.16)) {
+    if (!Abilities.open && this.state !== 'elim' && Input.take('attack', 0.16)) { // (the level-3 combo reads its own presses)
       this.attackDownAt = this.time; this.attackPressAt = Time.real; // (the Arcade's break reads it: attack to start the next wave)
       const atCancel = this.state === 'attack' && this.attack && this.attack.t >= this.attack.def.cancel;
       const ft = this.followTarget, bf = this.beamFollow;
@@ -6205,6 +6289,7 @@ const Player = {
       case 'wheel': this.stateWheel(dt); break;
       case 'wheelCharge': this.stateWheelCharge(dt); break;
       case 'blink': this.stateBlink(dt); break;
+      case 'elim': this.stateElim(dt); break;
       case 'finisher': this.stateFinisher(dt); break;
       case 'catch': this.stateCatch(dt); break;
       case 'dragSlam': this.stateDragSlam(dt); break;
@@ -6434,6 +6519,15 @@ const Player = {
       FX.burst(c[0], c[1], c[2], 6, { speed: [4, 10], colors: ['#fff', COL.gold], life: [0.06, 0.18] });
       if (w.ground && w.hits % 4 === 0) { const gy = w.aim ? w.aim[1] : World.groundAt(this.x, this.z, this.y + 1); FX.ring(this.x, gy + 0.05, this.z, 0.3, w.area, { color: '#cfefff', life: 0.18, thick: 0.05, ground: true }); FX.dust(this.x, gy, this.z, 4, { speed: 5, up: 1 }); }
       if (w.hits % 3 === 0) { Time.freeze(0.02); Cam.addTrauma(0.1); }
+      if (last && !e && !around.length) { // nobody there: no ink frame, but it has to END (the user, 2026-10-01: without it "it now feels a bit unsatisfying, as if it never ended")
+        const gy = w.aim ? w.aim[1] : World.groundAt(this.x, this.z, this.y + 1);
+        Time.freeze(0.035); Cam.snapKick(1, 0, 0.014); Cam.addTrauma(0.22); Cam.punchZoom(0.03); // the blades bite the stone and stop: one hard beat
+        FX.ring(this.x, gy + 0.06, this.z, 0.3, w.area + 1.6, { color: '#ffd9a0', life: 0.45, thick: 0.12, ground: true });
+        FX.burst(this.x, gy + 0.2, this.z, 26, { dir: [0, 1, 0], spread: 1.1, speed: [4, 11], colors: ['#ffe2b0', COL.gold, '#ff8a3a'], life: [0.2, 0.6], grav: 18 }); // a fountain of sparks off the stone
+        FX.dust(this.x, gy, this.z, 18, { speed: 5, up: 1.5 });
+        Decals.add(this.x, this.z, gy, { kind: 'scorch', size: 1.6 + 0.3 * w.L, color: '#060406', alpha: 0.9, heat: 1, cool: 0.35, life: 40 }); // and it leaves its mark
+        Sound.wheelGround(w.L);
+      }
       if (last && (e || around.length)) { Time.freeze(0.1); Cam.snapKick(1, 0, 0.03); FX.impactFrame(c[0], c[1], c[2], { dur: 0.08, mode: 'color', color: '#e8f6ff' }); FX.impactFrame(c[0], c[1], c[2], { dur: 0.1, mode: 'parry', color: COL.gold, chain: true }); if (e) e.sqAt = Time.real; }
     }
     if (w.hits >= w.N || (e && !e.alive && !around.length)) {
@@ -6743,7 +6837,7 @@ const Player = {
     this.vx = approach(this.vx, 0, 60 * dt); this.vz = approach(this.vz, 0, 60 * dt); this.gravity(dt); this.move(dt);
     if (this.target) this.yaw += wrapAngle(Math.atan2(this.target.x - this.x, this.target.z - this.z) - this.yaw) * Math.min(1, 8 * dt);
     else { const mv = this.worldMove(Input.stick()); if (Math.hypot(mv[0], mv[1]) > 0.2) this.yaw += wrapAngle(Math.atan2(mv[0], mv[1]) - this.yaw) * Math.min(1, 8 * dt); }
-    const L = PL.IAI_LEVELS.filter((t) => this.iaiT >= t).length;
+    const L = PL.IAI_LEVELS.filter((t) => this.iaiT * Tune.get('chargeSpeed') >= t).length;
     if (L > this.iaiLevel) {
       this.iaiLevel = L; Sound.chargeTick(L);
       FX.star(this.J.pom.x, this.J.pom.y, this.J.pom.z, 0.5 + L * 0.3, { color: L >= 3 ? COL.gold : '#fff', life: 0.3 });
@@ -6756,7 +6850,7 @@ const Player = {
   releaseIai() {
     const L = this.iaiLevel;
     if (L === 2) { this.state = 'free'; this.startAttack('launcher', this.worldMove(Input.stick())); Sound.iaiRelease(2); return; }
-    if (L >= 3) return this.fireBeam();
+    if (L >= 3) { const e = this.elimTarget(); return e ? this.startElim(e) : this.fireBeam(); } // someone in reach: the teleport combo; nobody: the beam
     this.launchCut(L, PL.IAI_DIST[L], PL.IAI_DMG[L], false);
   },
   // ── the charged loop: follow a launch, slam them down, the beam and the blink ──
@@ -6854,6 +6948,105 @@ const Player = {
     }
     if (this.stateT - this.slammedAt > 0.4) { this.state = 'free'; this.slammedAt = 0; this.dragged = null; }
   },
+  // ── Charge level 3, the teleport combo (GDD 3.2a; the user, 2026-10-01: "For level 3 I want a teleporting combo like this",
+  // Victor's Élimination Samouraï in Tekken 8). Its rhythm, measured off the clip: fast, fast, HOLD, fast, HOLD, slam. A blink in
+  // with a low cut that launches them; a blink above, cutting them down into the roof; a rising cut back up; a blink, the overhead
+  // held over the head, then the slam. A guarded first cut skips to the overhead (it breaks the guard). Each blink leaves a
+  // steel-white ghost where you were. In the gameplay camera (no cuts, no yaw), no slow motion, the co-op world keeps running.
+  // A setting: the whole chain plays out (Automatic), or each blink waits for a well-timed press (Press each).
+  elimTarget() {
+    const cands = [this.hardLock, this.target, ...Enemies.list], fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
+    for (const e of cands) {
+      if (!e || !e.alive || e.state === 'spawn' || e.cfg.boss) continue;
+      const dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz);
+      if (d > 9 || Math.abs(e.y - this.y) > 3) continue;
+      if (e !== this.hardLock && e !== this.target && d > 1.5 && (dx * fx + dz * fz) / d < 0.35) continue;
+      return e;
+    }
+    let best = null, bd = 6; // nobody in front: the nearest one close by
+    for (const e of Enemies.list) { if (!e.alive || e.state === 'spawn' || e.cfg.boss || Math.abs(e.y - this.y) > 3) continue; const d = Math.hypot(e.x - this.x, e.z - this.z); if (d < bd) { bd = d; best = e; } }
+    return best;
+  },
+  startElim(e) {
+    this.state = 'elim'; this.stateT = 0; this.attack = null; this.stopSprint(); this.target = e;
+    this.elm = { e, step: -1, at: 0, wait: 0, press: !!Settings.get('elimPress') && !Touch.on, slamAt: 0, done: false };
+    Sound.iaiRelease(3); this.elimNext();
+  },
+  elimBlink(x, y, z) { // gone, and there: a ghost left behind, a line between, the air tearing
+    FX.ghost(this, '#e8eef5', 0.55, 0.35);
+    FX.slashLine(this.x, this.y + 1, this.z, x, y + 1, z, { color: '#e8eef5', width: 0.05, life: 0.25 });
+    this.x = x; this.y = y; this.z = z; this.vx = this.vy = this.vz = 0; Sound.dashTear();
+  },
+  elimHit(e, dmg, power, launch, color = '#ffd9a0') {
+    const dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), c = e.center;
+    e.takeHit({ dmg, dir: [dx, dz], power, kind: 'slash', launch });
+    FX.slashLine(c[0] - dz * 1.5, c[1] + rand(-0.5, 0.5), c[2] + dx * 1.5, c[0] + dz * 1.5, c[1] + rand(-0.5, 0.5), c[2] - dx * 1.5, { color, width: 0.07, life: 0.3 });
+    FX.burst(c[0], c[1], c[2], 14, { dir: [dx, 0.3, dz], spread: 0.9, speed: [4, 12], colors: ['#fff', COL.gold, '#ff8a3a'], life: [0.1, 0.3] });
+    Sound.slashHit({ pan: panOf(e.x, e.z), power, cut: 2 });
+    this.onHitEnemy(e, power, { stop: 0.04, cut: 3 }, null);
+  },
+  elimNext() { // the next beat of the combo
+    const m = this.elm, e = m.e; m.step++;
+    if (!e.alive && m.step < 4) return this.elimEnd();
+    this.faceTo(e.x, e.z);
+    const dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), gy = (x, z) => { const g = World.groundAt(x, z, this.y + 3); return Number.isFinite(g) ? g : this.y; };
+    if (m.step === 0) { // in: a low cut that launches them
+      const [x, z] = World.clampInside(e.x - dx * 1.4, e.z - dz * 1.4, 0.6); this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z);
+      this.anim.play(A.iaiRelease, 1.3); this.anim.clipT = (strikeT(A.iaiRelease) || 0.1) - 0.01;
+      if (e.guards && e.guards(this)) { // blocked: straight to the overhead, which breaks it (Victor's rule)
+        const c = e.center; FX.clash(c[0], c[1], c[2], 1, '#ffffff'); Sound.block({ pan: panOf(e.x, e.z) }); FX.text(c[0], c[1] + 1.4, c[2], 'GUARDED', { size: 13, color: '#e8eef5', life: 0.6 });
+        m.step = 2; m.at = this.stateT + 0.22; return;
+      }
+      this.elimHit(e, 18, 1.6, 12); Time.freeze(0.035); Cam.punchZoom(-0.04); m.at = this.stateT + 0.3; return;
+    }
+    if (m.step === 1) { // above them, and down into the roof
+      this.elimBlink(e.x - dx * 0.7, e.y + 1.5, e.z - dz * 0.7); this.faceTo(e.x, e.z);
+      this.anim.play(A.fallCut, 1.4); this.anim.clipT = (strikeT(A.fallCut) || 0.29) - 0.02;
+      this.elimHit(e, 14, 1.5, 0); if (e.alive && !e.cfg.fly) e.vy = -24; Cam.kickDir(0, -1, 0, 1); Time.freeze(0.03);
+      this.vy = -10; m.at = this.stateT + 0.3; return;
+    }
+    if (m.step === 2) { // beside them on the roof, and back up
+      const [x, z] = World.clampInside(e.x - dx * 1.2, e.z - dz * 1.2, 0.6); this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z);
+      this.anim.play(A.riseCut, 1.3); this.anim.clipT = (strikeT(A.riseCut) || 0.13) - 0.02;
+      this.elimHit(e, 14, 1.5, 13); Cam.kickDir(0, 1, 0, 0.6); Time.freeze(0.03); m.at = this.stateT + 0.36; return;
+    }
+    if (m.step === 3) { // one more blink, and the overhead: held, then the slam
+      const [x, z] = World.clampInside(e.x - dx * 1.3, e.z - dz * 1.3, 0.6); this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z);
+      this.anim.play(A.elimOver, 1); m.slamAt = this.stateT + 0.5; Cam.punchZoom(0.03); Sound.hush(0.12);
+      FX.keyLight(this.x, this.y + 2.2, this.z, 1.4, '#ffd9a0'); m.at = Infinity; return;
+    }
+  },
+  elimSlam() { // the roof erupts under the blade: the move's one ink frame
+    const m = this.elm, e = m.e, dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), x = this.x + dx * 1.3, z = this.z + dz * 1.3, y = this.y;
+    if (e.alive) { e.frozenT = 0; e.y = Math.max(y, Math.min(e.y, y + 0.4)); this.elimHit(e, 36, 3, 4, '#ffffff'); if (e.alive) { e.vx = dx * 14; e.vz = dz * 14; } }
+    for (const o of Enemies.list) if (o !== e && o.alive && o.state !== 'spawn' && Math.hypot(o.x - x, o.z - z) < 3.8 + o.r) o.takeHit({ dmg: 15, dir: [o.x - x, o.z - z], power: 1.6, kind: 'slash', launch: 7 });
+    this.groundSlam(2.5, [dx, dz]);
+    FX.impactFrame(x, y + 0.6, z, { dur: 0.1, mode: 'parry', color: COL.gold });
+    FX.burst(x, y + 0.2, z, 40, { dir: [0, 1, 0], spread: 1, speed: [5, 16], colors: ['#ffe2b0', '#ff8a3a', '#ff3a20'], life: [0.2, 0.7], grav: 14 }); // the eruption: amber and flame off the roof
+    for (let i = 0; i < 24; i++) FX.ember(x + rand(-1.5, 1.5), y + 0.1, z + rand(-1.5, 1.5), { vy: rand(2, 6), life: rand(0.6, 1.4), color: chance(0.5) ? '#ffb070' : '#ff5a2a' });
+    Decals.add(x, z, y, { kind: 'scorch', size: 2.6, color: '#050304', alpha: 0.95, heat: 1.2, cool: 0.25, life: 45 });
+    Time.freeze(0.055); Cam.snapKick(1, 0, 0.03); Cam.addTrauma(0.6); Sound.finisherKill(0.06 * Settings.get('hitstop'));
+    m.done = true; m.endAt = this.stateT + 0.5;
+  },
+  elimEnd() { this.state = 'free'; this.elm = null; this.anim.setProc(procIdle, 0.25); },
+  stateElim(dt) {
+    const m = this.elm; if (!m) return this.elimEnd();
+    this.hyperarmor = Math.max(this.hyperarmor, 0.1); // mid-combo, a blow still hurts but can't stop it
+    if (m.step === 1 || m.step === 0) { this.gravity(dt); this.move(dt); } else { this.vx = approach(this.vx, 0, 60 * dt); this.vz = approach(this.vz, 0, 60 * dt); this.gravity(dt); this.move(dt); }
+    if (m.step === 3) {
+      if (!m.done && this.stateT < m.slamAt) { if (m.e.alive) m.e.freezeFor(0.05); if (chance(dt * 20)) { const J = this.J; FX.spark(J.tip.x, J.tip.y, J.tip.z, rand(-1, 1), rand(0, 2), rand(-1, 1), { color: '#ffd9a0', life: 0.2 }); } return; } // the hold
+      if (!m.done) return this.elimSlam();
+      if (this.stateT >= m.endAt) this.elimEnd();
+      return;
+    }
+    if (this.stateT < m.at) return;
+    if (m.press) { // Press each: the next blink waits for you (up to half a second); miss it and the combo ends here
+      if (Input.take('attack', 0.3)) return this.elimNext();
+      if (this.stateT > m.at + 0.5) { const c = m.e.center; FX.text(c[0], c[1] + 1.4, c[2], 'MISSED', { size: 12, color: '#8a8290', life: 0.5 }); return this.elimEnd(); }
+      return;
+    }
+    this.elimNext();
+  },
   // Charge level 3: a crescent of light off the blade. If it finds someone, a press puts you behind them.
   fireBeam() {
     const dx = Math.sin(this.yaw), dz = Math.cos(this.yaw);
@@ -6946,15 +7139,15 @@ const Player = {
         FX.burst(c[0], c[1], c[2], last ? 30 : 12, { speed: [3, last ? 14 : 8], colors: ['#fff', COL.gold, e.cfg.rim], life: [0.1, 0.4] });
       }
       const soft = last && !boss && e.faction !== 'alien'; // a mercy kill: the plain cut, not the finisher's crash
-      if (soft) Sound.cut(0, 0.9); else if (last) Sound.finisherKill(0.14 * Settings.get('hitstop')); else Sound.finisherBeat(i); Cam.kickDir(dx, 0, dz, last ? (soft ? 0.4 : 0.9) : 0.4); Cam.addTrauma(last ? (soft ? 0.15 : 0.5) : 0.18);
+      if (soft) Sound.mercyCut(); else if (last) Sound.finisherKill(0.14 * Settings.get('hitstop')); else Sound.finisherBeat(i); Cam.kickDir(dx, 0, dz, last ? (soft ? 0.4 : 0.9) : 0.4); Cam.addTrauma(last ? (soft ? 0.15 : 0.5) : 0.18);
       Cam.snapKick(1, 0, last ? 0.03 : 0.012); this.ribbonKick([dx, 0.2, dz], last ? 0.14 : 0.07);
       Time.freeze(last ? 0.14 : 0.05);
       const mercy = last && !boss && e.faction !== 'alien', alien = e.faction === 'alien';
       if (mercy) { // one of the townsfolk: no colour, no crash, the cut and the dark (the user: "quietly and softly put down")
         Sound.hush(0.2);
       } else if (last) { // the kill: a crimson flash into ink (an alien's own green), and gold scratches hang where the cuts went
-        FX.impactFrame(c[0], c[1], c[2], { dur: alien ? 0.09 : 0.06, mode: 'color', color: alien ? ALIEN_RIM : '#ff2440' }); FX.impactFrame(c[0], c[1], c[2], { dur: alien ? 0.2 : 0.12, mode: 'parry', color: COL.gold, chain: true });
-        if (alien) { FX.ink(c[0], c[1], c[2], 70, { dir: [dx, 0.5, dz], spread: 1.4, speed: [4, 14], size: [0.04, 0.14], color: '#0a1a12', accent: ALIEN_RIM }); FX.floodTo('#0f3a24', 0.5); FX.slashLine(c[0] + dz * 1.8, c[1] + 1.2, c[2] - dx * 1.8, c[0] - dz * 1.8, c[1] - 1.2, c[2] + dx * 1.8, { color: ALIEN_RIM, width: 0.09, life: 0.5 }); } // the brutal one: their insides everywhere, and the second cut across the first
+        FX.impactFrame(c[0], c[1], c[2], { dur: alien ? 0.09 : 0.06, mode: 'color', color: '#ff2440' }); FX.impactFrame(c[0], c[1], c[2], { dur: alien ? 0.2 : 0.12, mode: 'parry', color: COL.gold, chain: true });
+        if (alien) { FX.ink(c[0], c[1], c[2], 70, { dir: [dx, 0.5, dz], spread: 1.4, speed: [4, 14], size: [0.04, 0.14], color: BLOOD, accent: BLOOD_HI }); FX.floodTo('#3a0610', 0.5); FX.slashLine(c[0] + dz * 1.8, c[1] + 1.2, c[2] - dx * 1.8, c[0] - dz * 1.8, c[1] - 1.2, c[2] + dx * 1.8, { color: '#ff5060', width: 0.09, life: 0.5 }); } // the brutal one: their insides everywhere, and the second cut across the first
         FX.zoomBlur(c[0], c[1], c[2], 0.6); for (let k = 0; k < 3; k++) FX.slashLine(c[0] + rand(-1, 1), c[1] + rand(-1, 1), c[2] + rand(-1, 1), c[0] + rand(-1, 1), c[1] + rand(-1, 1), c[2] + rand(-1, 1), { color: COL.gold, width: 0.04, life: 0.5 });
       }
       if (want > 0) {
@@ -6988,12 +7181,12 @@ const Player = {
         p.done = true; if (!e.alive) continue;
         e.frozenT = 0;
         if (p.mercy) { e.putDown(p.dir); Touch.haptic('parry'); continue; } // laid down, not cut apart
-        Sound.delayedCut(2);
+        if (e.faction === 'alien') Sound.brutalTear(); else Sound.delayedCut(2); // the brutal one tears (the user, 2026-10-01: its sound was "not great")
         e.takeHit({ dmg: e.hp + 5, dir: p.dir, power: 3, kind: 'finisher', launch: e.faction === 'alien' ? 12 : 6 });
         // (the 斬 is gone, the user, 2026-09-29: "take the random japnese kanji off ... it's not Edo period japan")
         const alien = e.faction === 'alien';
-        FX.floodTo(alien ? '#0f3a24' : '#ff2440', alien ? 0.6 : 0.35); Cam.addTrauma(alien ? 0.75 : 0.3); Touch.haptic('finisher');
-        if (alien) { Time.freeze(0.055); Cam.snapKick(1, 0, 0.04); Cam.kickDir(p.dir[0], -0.3, p.dir[1], 1.2); FX.impactFrame(p.c[0], p.c[1], p.c[2], { dur: 0.06, mode: 'color', color: ALIEN_RIM }); Sound.kneeLand(0.7); } // the body comes apart: a jolt you feel
+        FX.floodTo(alien ? '#3a0610' : '#ff2440', alien ? 0.6 : 0.35); Cam.addTrauma(alien ? 0.75 : 0.3); Touch.haptic('finisher');
+        if (alien) { Time.freeze(0.055); Cam.snapKick(1, 0, 0.04); Cam.kickDir(p.dir[0], -0.3, p.dir[1], 1.2); FX.impactFrame(p.c[0], p.c[1], p.c[2], { dur: 0.06, mode: 'color', color: '#ff2440' }); } // the body comes apart: a jolt you feel
       }
     }
     this.pendingCuts = this.pendingCuts.filter((p) => !p.done);
@@ -7072,7 +7265,7 @@ const Player = {
     if (this.rust > 0) { this.rustFlash = 1; Sound.rust(); return; }
     // pressing again while an unanswered window is still open is a guess, not a read
     if (this.parryWin > 0 && !this.caught) { this.parryWin = 0; this.rust = PARRY_RUST; this.rustFlash = 1; Sound.rust(); return; }
-    this.parryWin = PARRY_WINDOW * (Touch.a('tParry') ? 2 : 1); this.caught = false; this.parryPressAt = Time.real; // touch assist: twice the window
+    this.parryWin = PARRY_WINDOW * Tune.get('parryWindow') * (Touch.a('tParry') ? 2 : 1); this.caught = false; this.parryPressAt = Time.real; // touch assist: twice the window
     if (this.state === 'attack' || this.state === 'iaiCharge' || this.state === 'slide') { this.state = 'free'; this.attack = null; this.anim.setProc(procIdle, 0.05); }
     this.stopSprint();
     if (this.state === 'free' || this.state === 'hurt') this.anim.playOverlay(A.whiff);
@@ -7333,7 +7526,7 @@ const Player = {
       if (this.state === 'gather') proc = procGather;
       else if (this.state === 'release' && this.sheathed && Game.release && Game.release.form === 'thunder') proc = procThunderHold;
       else if (this.state === 'iaiCharge') proc = procIai;
-      else if (this.state === 'dash' || this.state === 'dead' || this.state === 'mantle' || this.state === 'heroLand') proc = null;
+      else if (this.state === 'dash' || this.state === 'dead' || this.state === 'mantle' || this.state === 'heroLand' || this.state === 'elim') proc = null;
       else if (this.state === 'slide') proc = PROC_SLIDE;
       else if (this.state === 'wallrun') proc = procWallRun;
       else if (this.state === 'climb') proc = procClimb;
@@ -8445,6 +8638,7 @@ Object.assign(Player, {
     if (s > 0.3) { this.waveCamT = (1.2 + 0.15 * k) * s; this.waveCamK = k * s * 0.6; Cam.dist += (0.8 + k * 0.2) * s2; }
     if (Game.mode === 'playground') FX.text(w.x, w.y + 3.2, w.z, `WAVE · LEVEL ${Math.round((k - 1) / 0.5)}`, { size: 16 + s * 18, color: w.heat > 0 ? '#ffb070' : '#ffe7a8', life: 1.4, pop: 1.3 + s * 0.7 });
     Sound.waveBoom(w.v * (0.35 + 0.75 * s));
+    if (s < 0.7) Sound.waveRoll(1 - s / 0.7, lerp(0.5, 1.6, s)); // the small ones get a voice of their own
   },
   // The wave, every frame: a wall of light rolling outward, the ground bursting up along its front,
   // hitting what it reaches as it reaches it.
@@ -8889,6 +9083,8 @@ const PIERCE_CHANCE = { ronin: 0.14, brute: 0.3, duelist: 0.3 }; // how often a 
 // cuts that come at their front while they aren't busy. Three blocked in quick succession and they throw you
 // off and counter at once.
 const ALIEN_RIM = '#5dffb0'; // the aliens' own light (a placeholder until the redesign)
+// Blood is red, even theirs (the user, 2026-10-01: "keep the blood red not green"): dark at the core, a hot red where the light catches it, near-black where it pools
+const BLOOD = '#2a0306', BLOOD_HI = '#ff2a3a', BLOOD_POOL = '#3a050a';
 const GUARDS = { ronin: 1, duelist: 1, dancer: 1, brute: 1 };
 const GUARD_COUNTER = {
   ronin: { wind: A.R_WIND_H, hits: [{ t: 0.36, clip: 'H', st: 0.07, dmg: 14, weight: 'medium', range: 3.2, half: 70, lunge: 11, yOff: 0.3 }], end: 0.95 },
@@ -9080,7 +9276,7 @@ class Enemy {
     let token = false;
     if (ready) token = Combat.requestToken(this, 'melee');
     else if (this.cooldown > 0.4) Combat.releaseToken(this);
-    const sp = this.cfg.speed;
+    const sp = this.cfg.speed * Tune.get('enemySpeed');
     if (token) {
       if (dy > 1.4 && d < 6 && this.onGround && T !== 'brute') { // leap up to the player's roof
         this.vy = Math.sqrt(2 * 30 * (dy + 1.2)); const t = this.vy / 30 * 1.6; this.vx = (P.x - this.x) / t; this.vz = (P.z - this.z) / t; this.onGround = false;
@@ -9386,12 +9582,12 @@ class Enemy {
     if (Net.host_ && this.netId) Net.send('ev', { t: 'die', id: this.netId, dir: [dx / L, dz / L], b: brutal ? 1 : 0 });
     FX.ink(cx, cy, cz, 30, { dir: [dx / L, 0.4, dz / L], spread: 1.6, speed: [3, 10], size: [0.03, 0.1] });
     if (brutal) { // the ichor: a burst out of both cuts, a spray along the swing, and the roof painted where it lands
-      FX.ink(cx, cy, cz, 90, { dir: [dx / L, 0.7, dz / L], spread: 1.2, speed: [5, 18], size: [0.04, 0.16], color: '#0a1a12', accent: ALIEN_RIM });
-      FX.ink(cx, cy, cz, 50, { dir: [-dx / L, 0.9, -dz / L], spread: 1.6, speed: [3, 10], size: [0.03, 0.12], color: '#0a1a12', accent: ALIEN_RIM });
-      FX.glow(cx, cy, cz, 2.6, ALIEN_RIM, 0.35);
+      FX.ink(cx, cy, cz, 90, { dir: [dx / L, 0.7, dz / L], spread: 1.2, speed: [5, 18], size: [0.04, 0.16], color: BLOOD, accent: BLOOD_HI });
+      FX.ink(cx, cy, cz, 50, { dir: [-dx / L, 0.9, -dz / L], spread: 1.6, speed: [3, 10], size: [0.03, 0.12], color: BLOOD, accent: BLOOD_HI });
+      FX.glow(cx, cy, cz, 2.6, BLOOD_HI, 0.35);
       const gy = World.groundAt(this.x, this.z, this.y + 0.5);
-      Decals.add(this.x, this.z, gy, { size: rand(1.3, 1.8), color: '#0c3a22', alpha: 0.95, heat: 0.7, cool: 0.04, life: 45 });
-      for (let i = 0; i < 4; i++) { const d = rand(1.5, 4.5), a = Math.atan2(dx, dz) + rand(-0.5, 0.5); Decals.add(this.x + Math.sin(a) * d, this.z + Math.cos(a) * d, gy, { size: rand(0.25, 0.6), color: '#0c3a22', alpha: 0.9, heat: 0.5, cool: 0.04, life: 40 }); } // the spray, along the cut
+      Decals.add(this.x, this.z, gy, { size: rand(1.3, 1.8), color: BLOOD_POOL, alpha: 0.95, heat: 0.7, cool: 0.04, life: 45 });
+      for (let i = 0; i < 4; i++) { const d = rand(1.5, 4.5), a = Math.atan2(dx, dz) + rand(-0.5, 0.5); Decals.add(this.x + Math.sin(a) * d, this.z + Math.cos(a) * d, gy, { size: rand(0.25, 0.6), color: BLOOD_POOL, alpha: 0.9, heat: 0.5, cool: 0.04, life: 40 }); } // the spray, along the cut
     }
     FX.glow(cx, cy, cz, 1.6, this.cfg.rim, 0.25);
     const blade = h.kind === 'slash' || h.kind === 'finisher' || h.kind === 'dive', boss = !!(this.cfg.boss || (this.opts && this.opts.boss));
@@ -9418,7 +9614,7 @@ class Enemy {
 
   // ── gunner ─────────────────────────────────────────────────────────────────
   thinkGunner(dt, d, dy) {
-    const P = this.P, sp = this.cfg.speed;
+    const P = this.P, sp = this.cfg.speed * Tune.get('enemySpeed');
     const los = World.losClear(this.x, this.y + 1.5, this.z, P.x, P.y + 1.2, P.z);
     const desired = 11 + (this.seed % 1) * 4;
     let tx = 0, tz = 0;
@@ -9527,7 +9723,7 @@ class Enemy {
 
   // ── caster ─────────────────────────────────────────────────────────────────
   thinkCaster(dt, d) {
-    const P = this.P, sp = this.cfg.speed, desired = 10 + (this.seed % 1) * 3;
+    const P = this.P, sp = this.cfg.speed * Tune.get('enemySpeed'), desired = 10 + (this.seed % 1) * 3;
     const ux = (P.x - this.x) / (d || 1), uz = (P.z - this.z) / (d || 1);
     let tx = -uz * this.side * 0.5, tz = ux * this.side * 0.5;
     if (d < desired - 2) { tx -= ux; tz -= uz; } else if (d > desired + 3) { tx += ux; tz += uz; }
@@ -9694,26 +9890,37 @@ const Enemies = {
   updateCorpses(dt) { for (let i = this.corpses.length - 1; i >= 0; i--) { const c = this.corpses[i]; c.update(dt); if (c.t > c.life) { c.dispose(); this.corpses.splice(i, 1); } } },
   render() { for (const e of this.list) e.render(); for (const e of this.list) if (!e.alive && e.smear) { EnemySmears.give(e.smear); e.smear = null; } },
   // cut the figure in two along a plane through the chest and let the halves fall apart
-  // The body of a mercy kill: the knees go, it tips toward the one who cut it (as if caught), is laid down, and
-  // after a while sinks away. The figure is moved about its feet (never about the world's origin).
+  // The body of a mercy kill: the knees go, the head bows for a beat, and it falls on its side (across the line from the
+  // one who cut it, so it reads from behind the hero), rests on the ground, and goes as pale motes rising out of it.
+  // (The user, 2026-10-01: it "turned 180 degrees, clipped through the ground and disappeared": it used to tip back
+  // toward the hero and then sink through the roof.) Moved about its own feet, never about the world's origin.
   putDown(e, dir) {
     const g = e.fig.group, c = e.center, feet = new V3(e.x, e.y, e.z);
     g.updateMatrix(); const base = g.matrix.clone(); g.matrixAutoUpdate = false;
-    const axis = new V3(-dir[1], 0, dir[0]).normalize(); // falls back toward the hero (dir points from the hero to them)
-    Sound.mendTick(0); // a small bell, not a crunch
-    FX.slashLine(c[0], c[1] + 0.4, c[2], c[0], c[1] + 2.4, c[2], { color: '#cfefff', width: 0.02, life: 0.6 }); // the hack, drawn out of them
+    const side = (e.seed || 0.5) > 0.5 ? 1 : -1, axis = new V3(dir[0], 0, dir[1]).normalize(); // to their left or right
+    Sound.mercyRelease(); // the thread drawn out of them: a breath, and something leaving
+    FX.slashLine(c[0], c[1] + 0.4, c[2], c[0], c[1] + 2.4, c[2], { color: '#cfefff', width: 0.02, life: 0.6 });
     for (let i = 0; i < 10; i++) FX.ember(c[0] + rand(-0.2, 0.2), c[1] + rand(0, 0.7), c[2] + rand(-0.2, 0.2), { vy: rand(1.2, 2.6), life: rand(0.7, 1.4), color: '#cfefff' });
-    const self = { t: 0, life: 4.2 };
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion();
+    const self = { t: 0, life: 6.2, landed: false };
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), fwd = new V3(-dir[1], 0, dir[0]).normalize();
+    const T1 = new THREE.Matrix4(), T2 = new THREE.Matrix4().makeTranslation(-feet.x, -feet.y, -feet.z), Rm = new THREE.Matrix4(), S = new THREE.Matrix4();
     self.update = (dt) => {
       self.t += dt; const t = self.t;
-      const sink = 0.32 * Ease.outCubic(clamp01(t / 0.35)); // the knees go
-      const tip = 1.42 * Ease.inOutSine(clamp01((t - 0.3) / 0.9)); // then laid down, slowly
-      const away = t > 3.2 ? Ease.inCubic(clamp01((t - 3.2) / 1.0)) * 0.9 : 0; // and at the end, gone into the dark
-      q.setFromAxisAngle(axis, -tip);
-      m.makeTranslation(feet.x, feet.y - sink - away, feet.z).multiply(new THREE.Matrix4().makeRotationFromQuaternion(q)).multiply(new THREE.Matrix4().makeTranslation(-feet.x, -feet.y, -feet.z)).multiply(base);
+      const kneel = 0.34 * Ease.outCubic(clamp01(t / 0.3)); // the knees go
+      const bow = 0.35 * Ease.inOutSine(clamp01((t - 0.15) / 0.35)); // the head goes down
+      const fall = 1.48 * Ease.inQuad(clamp01((t - 0.75) / 0.5)); // then over, onto the side: gravity, not a slow tilt
+      const fp = clamp01((t - 0.75) / 0.5); // how far over it is
+      if (!self.landed && t >= 1.25) { self.landed = true; Sound.mercyFall(); FX.dust(e.x + axis.z * side * 0.9, feet.y + 0.05, e.z - axis.x * side * 0.9, 6, { speed: 1.2, up: 0.4 }); }
+      const go = clamp01((t - 4.6) / 1.2); // and then it's gone: pale motes rise and the body thins out of the world
+      if (go > 0 && chance(dt * 40)) FX.ember(e.x + rand(-0.8, 0.8), feet.y + rand(0.05, 0.4), e.z + rand(-0.8, 0.8), { vy: rand(0.6, 1.6), life: rand(0.8, 1.6), color: '#cfefff' });
+      q.setFromAxisAngle(fwd, -bow); q2.setFromAxisAngle(axis, fall * side); q2.multiply(q);
+      Rm.makeRotationFromQuaternion(q2); const k = 1 - Ease.inCubic(go);
+      S.makeScale(1, Math.max(0.001, k), 1);
+      T1.makeTranslation(feet.x, feet.y - kneel * (1 - fp) + 0.16 * fp, feet.z); // kneeling, it sinks onto its knees; lying, it rests on the roof, not in it
+      m.copy(T1).multiply(Rm).multiply(S).multiply(T2).multiply(base);
       g.matrix.copy(m); g.matrixWorldNeedsUpdate = true;
-      e.fig.setRim(e.cfg.rim, Math.max(0.05, 1 - t / 0.5)); // the glow goes out
+      e.fig.setRim(e.cfg.rim, Math.max(0.05, 1 - t / 0.5)); e.fig.dimAccessories(Math.max(0.03, 1 - t / 0.5)); // the glow goes out, the hat's too (CS-049)
+      if (e.fig.shadow) e.fig.shadow.visible = go < 0.3;
     };
     self.dispose = () => { R.actors.remove(g); g.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); };
     this.corpses.push(self);
@@ -9760,12 +9967,12 @@ const Enemies = {
         if (self.t > self.hold) {
           h.v.y -= 22 * dt; h.off.addScaledVector(h.v, dt);
           if (h.pivot.y + h.off.y < self.gy + 0.3) {
-            if (self.brutal && h.pooled < 2 && Math.abs(h.v.y) > 1.5) { h.pooled++; Decals.add(h.pivot.x + h.off.x, h.pivot.z + h.off.z, self.gy, { size: rand(0.5, 0.9), color: '#0c3a22', alpha: 0.95, heat: 0.6, cool: 0.05, life: 40 }); } // where it lands, it pools
+            if (self.brutal && h.pooled < 2 && Math.abs(h.v.y) > 1.5) { h.pooled++; Decals.add(h.pivot.x + h.off.x, h.pivot.z + h.off.z, self.gy, { size: rand(0.5, 0.9), color: BLOOD_POOL, alpha: 0.95, heat: 0.6, cool: 0.05, life: 40 }); } // where it lands, it pools
             h.off.y = self.gy + 0.3 - h.pivot.y; h.v.y *= -0.25; h.v.x *= 0.6; h.v.z *= 0.6; h.w.multiplyScalar(0.5);
           }
           const dq = new THREE.Quaternion().setFromEuler(new THREE.Euler(h.w.x * dt, h.w.y * dt, h.w.z * dt)); h.rot.premultiply(dq);
           if (chance(dt * 25) && self.t < self.hold + 0.6) FX.ink(h.pivot.x + h.off.x, h.pivot.y + h.off.y, h.pivot.z + h.off.z, 1, { speed: [0.5, 2], size: [0.02, 0.05] });
-          if (self.brutal && self.t < self.hold + 1.4 && chance(dt * 40)) { const px = h.pivot.x + h.off.x, py = h.pivot.y + h.off.y, pz = h.pivot.z + h.off.z; FX.ink(px, py, pz, 2, { dir: [rand(-1, 1), 1, rand(-1, 1)], spread: 0.6, speed: [2, 6], size: [0.03, 0.08], color: '#0a1a12', accent: ALIEN_RIM }); } // it keeps pumping
+          if (self.brutal && self.t < self.hold + 1.4 && chance(dt * 40)) { const px = h.pivot.x + h.off.x, py = h.pivot.y + h.off.y, pz = h.pivot.z + h.off.z; FX.ink(px, py, pz, 2, { dir: [rand(-1, 1), 1, rand(-1, 1)], spread: 0.6, speed: [2, 6], size: [0.03, 0.08], color: BLOOD, accent: BLOOD_HI }); } // it keeps pumping
         }
         // transform: rotate about the cut point, then offset
         const m = new THREE.Matrix4().makeTranslation(h.pivot.x + h.off.x, h.pivot.y + h.off.y, h.pivot.z + h.off.z).multiply(new THREE.Matrix4().makeRotationFromQuaternion(h.rot)).multiply(new THREE.Matrix4().makeTranslation(-h.pivot.x, -h.pivot.y, -h.pivot.z));
@@ -10313,6 +10520,34 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('cs3_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('cs3_' + k, JSON.stringify(v)); } catch (e) { /* storage blocked: fine */ } },
 };
+// The performance overlay (CS-139, the first step of the performance pass: "measure first"). F3, or Settings → HUD.
+// Frame time (average, 95th percentile, worst over the last 2 s), the draw calls and triangles of the whole frame (all
+// post passes summed), what the GPU holds, the render scale, and the simulation steps run this frame.
+const Perf = {
+  ms: new Float32Array(240), n: 0, i: 0, calls: 0, tris: 0, steps: 0,
+  get on() { return !!Settings.get('perfHud'); },
+  begin() { if (!this.on || !R.renderer) return; R.renderer.info.autoReset = false; R.renderer.info.reset(); },
+  end(dtReal) {
+    if (!this.on) { if (R.renderer && !R.renderer.info.autoReset) R.renderer.info.autoReset = true; return; }
+    this.ms[this.i] = dtReal * 1000; this.i = (this.i + 1) % this.ms.length; this.n = Math.min(this.ms.length, this.n + 1);
+    const inf = R.renderer.info; this.calls = inf.render.calls; this.tris = inf.render.triangles;
+  },
+  draw(ctx, s) {
+    if (!this.on || !this.n) return;
+    const a = Array.from(this.ms.subarray(0, this.n)).sort((x, y) => x - y), avg = a.reduce((x, y) => x + y, 0) / a.length, p95 = a[Math.floor(a.length * 0.95)], worst = a[a.length - 1];
+    const inf = R.renderer.info, pr = R.renderer.getPixelRatio(), lines = [
+      `${(1000 / avg).toFixed(0)} FPS · ${avg.toFixed(1)} ms avg · ${p95.toFixed(1)} p95 · ${worst.toFixed(1)} worst`,
+      `${this.calls} draw calls · ${(this.tris / 1000).toFixed(0)}k triangles`,
+      `${inf.memory.geometries} geometries · ${inf.memory.textures} textures · ${inf.programs ? inf.programs.length : '?'} shaders`,
+      `render scale ${pr.toFixed(2)}${typeof Touch !== 'undefined' && Touch.on ? ` · auto ${Touch.dynScale.toFixed(2)}` : ''} · ${this.steps} sim steps`,
+    ];
+    ctx.save(); ctx.textAlign = 'left'; ctx.font = `${txs(11, s)}px ${FONT.mono}`;
+    const x = 12 * s, y0 = 16 * s, lh = 15 * s; ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(x - 6 * s, y0 - 12 * s, 360 * s, lh * lines.length + 8 * s);
+    lines.forEach((l, i) => { ctx.fillStyle = i === 0 ? (p95 > 17 ? '#ff8a5a' : p95 > 9 ? '#ffd27a' : '#9fffc8') : '#e8e0d8'; ctx.fillText(l, x, y0 + i * lh); });
+    ctx.restore();
+  },
+};
+addEventListener('keydown', (e) => { if (e.code === 'F3') { e.preventDefault(); Settings.set('perfHud', !Settings.get('perfHud')); } });
 const FONT = { num: '"Anton", Impact, "Arial Narrow", sans-serif', mono: '"Chivo Mono", Consolas, monospace', serif: '"Shippori Mincho B1", "Yu Mincho", Georgia, serif' };
 
 const Prompt = {
@@ -10422,7 +10657,7 @@ const HUD = {
     const ctx = hctx, W0 = hudCanvas.width, H0 = hudCanvas.height, s = U * Settings.get('hudScale');
     let W = W0, H = H0, ox = 0, oy = 0; // the fixed HUD below draws inside the safe area (ox, oy: its offset)
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
-    if (Game.state === 'title' || Game.state === 'victory' || FX.impact) return; // impact frames stay pure ink
+    if (Game.state === 'title' || Game.state === 'victory' || Game.state === 'cutscene' || FX.impact) return; // impact frames stay pure ink; cutscenes have no HUD
     const sp = [0, 0, 0];
     const proj = (x, y, z) => { R.toScreen(x, y, z, sp); return sp[2] < 1 ? [sp[0] * DPR - ox, sp[1] * DPR - oy] : null; };
     ctx.save(); ctx.textBaseline = 'middle';
@@ -10587,7 +10822,23 @@ const HUD = {
         ctx.fillStyle = age < 0.08 || lit ? '#ffffff' : d >= Tune.get('costRelease') ? COL.gold : 'rgba(255,207,90,0.5)';
         ctx.save(); ctx.translate(x, y - (1 - k) * 8 * s); ctx.rotate(0.35 + (1 - k) * 0.8); ctx.scale(1, k); ctx.fillRect(-1.5 * s, -6 * s, 3 * s, 12 * s); ctx.restore();
       }
-      if (sweepU >= 0 && sweepU < 1.6) { const u = Math.min(1, sweepU / 1.6); ctx.save(); ctx.textAlign = 'center'; ctx.globalAlpha = 1 - u; ctx.font = `${(26 + (1 - Math.min(1, sweepU * 5)) * 14) * s}px ${FONT.num}`; ctx.fillStyle = COL.gold; ctx.fillText('READY', cx, by - rows * 12 * s - 34 * s); ctx.restore(); } // the Counter is live
+      { // the Counter ladder under the marks (the user, 2026-10-01: the bar should show "which counter am I on right now, with some kinda rough indicator how long until the next one, previous one")
+        const forms = ['release', 'kagura', 'thunder', 'star'], top = COUNTER_FORMS.star.debt, lw = Math.min(380 * s, W * 0.6), x0 = cx - lw / 2, ly = by - rows * 12 * s - 30 * s, X = (v) => x0 + lw * clamp01(v / top);
+        let cur = -1; forms.forEach((f, i) => { if (d >= COUNTER_FORMS[f].debt) cur = i; });
+        ctx.fillStyle = 'rgba(244,239,228,0.14)'; ctx.fillRect(x0, ly, lw, 2 * s);
+        ctx.fillStyle = cur >= 0 ? COUNTER_FORMS[forms[cur]].color : 'rgba(255,207,90,0.5)'; ctx.fillRect(x0, ly, X(d) - x0, 2 * s);
+        ctx.font = `${txs(9, s)}px ${FONT.mono}`; ctx.textAlign = 'center';
+        const SHORT = { release: 'RELEASE', kagura: 'FLAME DANCE', thunder: 'THUNDERCLAP', star: 'THE STAR' };
+        forms.forEach((f, i) => {
+          const c = COUNTER_FORMS[f], x = X(c.debt), on = i === cur, next = i === cur + 1;
+          ctx.fillStyle = on ? c.color : next ? 'rgba(244,239,228,0.55)' : i < cur ? 'rgba(244,239,228,0.22)' : 'rgba(244,239,228,0.3)';
+          ctx.fillRect(x - 1 * s, ly - (on ? 5 : 3) * s, 2 * s, (on ? 12 : 8) * s);
+          const label = next ? `${SHORT[f]} · ${c.debt - d} MORE` : SHORT[f];
+          ctx.globalAlpha = on ? 1 : next ? 0.85 : 0.6; ctx.fillText(label, Math.max(x0 + 30 * s, Math.min(x0 + lw - 30 * s, x)), ly - (i % 2 ? 18 : 8) * s); ctx.globalAlpha = 1;
+        });
+        if (d > top) { ctx.textAlign = 'left'; ctx.fillStyle = COUNTER_FORMS.star.color; ctx.fillText(`+${d - top}`, x0 + lw + 6 * s, ly + 4 * s); }
+      }
+      if (sweepU >= 0 && sweepU < 1.6) { const u = Math.min(1, sweepU / 1.6); ctx.save(); ctx.textAlign = 'center'; ctx.globalAlpha = 1 - u; ctx.font = `${(26 + (1 - Math.min(1, sweepU * 5)) * 14) * s}px ${FONT.num}`; ctx.fillStyle = COL.gold; ctx.fillText('READY', cx, by - rows * 12 * s - 66 * s); ctx.restore(); } // the Counter is live
       ctx.textAlign = 'center'; ctx.font = `${txs(12, s)}px ${FONT.mono}`;
       const ready = d >= Tune.get('costRelease'), key = Input.label('release');
       ctx.fillStyle = ready ? mixHex('#b08a3a', COL.gold, 0.55 + 0.45 * Math.sin(Time.real * 4)) : 'rgba(244,239,228,0.5)'; // it breathes, not blinks
@@ -10634,6 +10885,7 @@ const HUD = {
     }
     this.drawAltimeter(ctx, W, H, s);
     ctx.restore(); ox = oy = 0; W = W0; H = H0; // back to the whole screen: the crosshair sits at its true middle
+    Perf.draw(ctx, s);
     this.drawMove(ctx, W, H, s);
     ctx.restore();
     Prompt.draw(ctx, W, H);
@@ -10988,7 +11240,7 @@ const Menu = {
     const pct = (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`);
     range('flash', 'flashes', pct); range('motion', 'motionFx', pct); range('stop', 'hitstop', pct); range('grade', 'grade', pct); range('grain', 'grain', pct);
     range('hud', 'hudScale', (v) => `${Math.round(v * 100)}%`); range('dmgs', 'dmgSize', (v) => `${Math.round(v * 100)}%`);
-    check('ink', 'inkFrames'); check('speckle', 'speckle'); check('kribbon', 'kaguraRibbon'); check('ksound', 'kaguraSound'); range('shafts', 'shafts', pct); range('decals', 'decals', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
+    check('ink', 'inkFrames'); check('speckle', 'speckle'); check('kribbon', 'kaguraRibbon'); check('elimpress', 'elimPress'); check('perfhud', 'perfHud'); check('ksound', 'kaguraSound'); range('shafts', 'shafts', pct); range('decals', 'decals', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
     range('astart', 'arcadeStart', (v) => `WAVE ${v}${v % 5 === 0 ? ' · BOSS' : ''}`, (v) => { Settings.set('arcadeStart', v); this.refreshTitle(); });
     range('acount', 'arcadeCount', (v) => ['FEWER', 'NORMAL', 'MORE'][v]);
     range('haz', 'hazards', (v) => ['OFF', 'CALM', 'NORMAL', 'WILD'][v]);
@@ -11402,6 +11654,7 @@ const Game = {
       if (Input.take('mute', 1)) Sound.setMuted(!Sound.muted);
       if (this.state === 'play' && Input.take('pause', 1)) this.pause();
       if (this.state === 'play' || this.state === 'dead' || (this.state === 'paused' && Net.connected)) this.tick(dtReal); // co-op: the world doesn't stop for a menu
+      else if (this.state === 'cutscene') Cutscene.tick(dtReal); // a story scene: its own clock, no input but skip
       else this.idle(dtReal);
       Net.tick(dtReal); // co-op: the link runs whatever the screen (title, menus, death)
       Touch.tick(dtReal); // phone controls: shown only while playing
@@ -11429,6 +11682,7 @@ const Game = {
     this.acc = (this.acc || 0) + (frozen ? 0 : dtReal * Time.scale);
     let steps = 0;
     while (this.acc >= STEP && steps < 8) { this.acc -= STEP; steps++; this.simulate(STEP); }
+    Perf.steps = steps;
     if (frozen) { FX.update(dtReal * (this.release.fxRate ?? 0.25)); World.update(dtReal * 0.2, World.storm); Enemies.updateCorpses(dtReal); }
     FX.realTick(dtReal); // flashes, shockwaves and the blackout run on real time, every frame
     HUD.update(dtReal); Prompt.update(dtReal);
@@ -11486,12 +11740,14 @@ const Game = {
     try { this.drawScene(dtReal); } finally { Net.muted--; }
   },
   drawScene(dtReal) {
+    Perf.begin();
     Player.render();
     Partner.render();
     Enemies.render();
     Threats.render();
     FX.sync();
     R.render();
+    Perf.end(dtReal);
     HUD.draw();
   },
 };
@@ -11558,7 +11814,9 @@ Object.assign(Game, {
   },
   endCounter() {
     const P = Player;
+    const rising = this.release && this.release.form === 'thunder'; // out of the Thunderclap's low sheath: rise over 0.4 s, not in one frame
     P.state = 'free'; P.hyperarmor = 0.8; P.visible = true; P.anim.done = true; P.sheathed = false;
+    if (rising) P.anim.setProc(procIdle, 0.4);
     Cam.cine = null; Cam.distTarget = this.camDist(); this.release = null; P.starCam = null;
     Sound.unmuffle(0.3); Sound.flameBed(0);
   },
@@ -11956,7 +12214,9 @@ Object.assign(Game, {
     for (let m = 1; m < len; m += 2.4) { const x = lerp(a[0], b[0], m / len), z = lerp(a[1], b[1], m / len), gy = this.groundY(x, z, r.y0); for (const sg of [-1, 1]) { const d = FX.dust(x, gy, z, 1, { dir: [px * sg, pz * sg], speed: 6, color: '#4a4248', size: [0.4, 0.9], life: [0.9, 1.5], up: 1 }); } } // the dust, a beat behind
     P.groundCracks(b[0], gb, b[1], 3, 1.6, { color: '#bfe8ff', width: 0.04, life: 1.4 });
     P.x = b[0]; P.z = b[1]; P.y = gb; P.yaw = Math.atan2(b[0] - a[0], b[1] - a[1]);
-    P.sheathed = false; P.anim.play(clip(0.3, [K(0.01, i % 2 ? A.ZEN_DRAWN_L : A.ZEN_DRAWN, 'snap'), K(0.3, i % 2 ? A.ZEN_DRAWN_L : A.ZEN_DRAWN)]), 1);
+    // held until the next flash or the sheath replaces it: a 0.3 s clip ran out and stood him up in the lull, then the sheath dropped him again
+    // (the user, 2026-10-01: "he's randomly up and then back down again without a clear transition or intent")
+    P.sheathed = false; P.anim.play(clip(4, [K(0.01, i % 2 ? A.ZEN_DRAWN_L : A.ZEN_DRAWN, 'snap'), K(4, i % 2 ? A.ZEN_DRAWN_L : A.ZEN_DRAWN)]), 1);
     if (tg) { tg.hitFlash = 1; r.struck.set(tg, (r.struck.get(tg) || 0) + 1); const c = tg.center; FX.clash(c[0], c[1], c[2], 1.2, '#bfe8ff'); FX.burst(c[0], c[1], c[2], 10, { dir: [b[0] - a[0], 0, b[1] - a[1]], spread: 0.5, speed: [6, 16], colors: ['#ffffff', '#bfe8ff'], life: [0.1, 0.3] }); }
     Sound.thunderclap(i, 1); Cam.addTrauma(0.3); Cam.punchZoom(-0.05); Cam.kickDir(px, 0, pz, 1);
   },
@@ -12016,7 +12276,7 @@ Object.assign(Game, {
       r.phase = 'rise'; r.t = 0; r.gx = P.x; r.gz = P.z; r.gy = P.y; r.shot = null;
       const al = Enemies.list.filter((e) => e.alive && e.state !== 'spawn'); r.aim = al.length ? [al.reduce((q, e) => q + e.x, 0) / al.length, al.reduce((q, e) => q + e.z, 0) / al.length] : [P.x, P.z];
       FX.slashLine(P.x, P.y, P.z, P.x, P.y + 24, P.z, { color: [0.8, 1.4, 1.9], width: 0.3, life: 0.9 }); FX.slashLine(P.x, P.y, P.z, P.x, P.y + 24, P.z, { color: [2, 2, 1.9], width: 0.07, life: 0.7 });
-      Sound.thunderclap(0, 1.3); P.anim.play(clip(0.3, [K(0.05, A.ZEN, 'snap'), K(0.3, A.ZEN)]), 1); P.sheathed = true;
+      Sound.thunderclap(0, 1.3); P.anim.play(clip(4, [K(0.05, A.ZEN, 'snap'), K(4, A.ZEN)]), 1); P.sheathed = true;
       HUD.notes.push({ text: `STICK · AIM   ${Input.label('attack')} · FALL`, t: 0, color: '#dff4ff' });
     }
   },
@@ -12071,7 +12331,7 @@ Object.assign(Game, {
         r.phase = 'rise'; r.t = 0; r.gx = P.x; r.gz = P.z; r.gy = P.y; r.shot = null;
         const al = Enemies.list.filter((e) => e.alive && e.state !== 'spawn'); r.aim = al.length ? [al.reduce((q, e) => q + e.x, 0) / al.length, al.reduce((q, e) => q + e.z, 0) / al.length] : [P.x, P.z];
         FX.slashLine(P.x, P.y, P.z, P.x, P.y + 24, P.z, { color: [0.8, 1.4, 1.9], width: 0.3, life: 0.9 }); FX.slashLine(P.x, P.y, P.z, P.x, P.y + 24, P.z, { color: [2, 2, 1.9], width: 0.07, life: 0.7 });
-        Sound.thunderclap(0, 1.3); P.anim.play(clip(0.3, [K(0.05, A.ZEN, 'snap'), K(0.3, A.ZEN)]), 1); P.sheathed = true;
+        Sound.thunderclap(0, 1.3); P.anim.play(clip(4, [K(0.05, A.ZEN, 'snap'), K(4, A.ZEN)]), 1); P.sheathed = true;
         HUD.notes.push({ text: `STICK · AIM   ${Input.label('attack')} · FALL`, t: 0, color: '#dff4ff' });
       } else if (r.gap > limit) { // too slow: the body can't keep it up; what you landed lands
         r.phase = 'broken'; r.t = 0; r.shot = null; Cam.cine = null; this.thunderOwed(r);
@@ -13409,13 +13669,15 @@ const CoopUI = {
 // a heal (players are allowed mistakes).
 
 
+// what an ability costs: its base × the tuning panel's Ability costs (Tune, input.js; 0 makes them free)
+const abCost = (ab) => Math.round(ab.base * Tune.get('abilityCost'));
 const ABILITIES = [
-  { id: 'heal', name: 'HEAL', glyph: '✚', cost: 1, charge: true, targets: ['self', 'partner', 'enemy'], range: 25, color: '#8fffc8', desc: 'Weight into health: anyone within 25 m. Past full, it becomes gold overflow.' },
-  { id: 'revive', name: 'REVIVE', glyph: '✦', cost: 12, targets: ['downed'], range: 40, color: '#ff8fb0', desc: 'Your fallen partner, from up to 40 m, back on their feet.' },
-  { id: 'shield', name: 'SHIELD', glyph: '◈', cost: 3, targets: ['partner'], range: 30, color: '#bfe0ff', desc: 'A flash to your partner\'s side, facing the nearest threat. You still have to parry.' },
-  { id: 'lance', name: 'LANCE', glyph: '➶', cost: 3, charge: true, targets: ['enemy'], range: 35, color: '#d8b8ff', desc: 'A spear of light through everything in line. More Weight, more damage.' },
-  { id: 'launch', name: 'LAUNCH', glyph: '⇡', cost: 2, charge: true, targets: ['self', 'enemy'], range: 20, color: '#ffd9a0', desc: 'Throw yourself up, or an enemy. A flyer is knocked out of the air instead.' },
-  { id: 'surge', name: 'SURGE', glyph: '✺', cost: 10, targets: ['self'], range: 0, color: COL.gold, desc: 'For 12 seconds, every parry is worth double Weight.' },
+  { id: 'heal', name: 'HEAL', glyph: '✚', base: 1, get cost() { return abCost(this); }, charge: true, targets: ['self', 'partner', 'enemy'], range: 25, color: '#8fffc8', desc: 'Weight into health: anyone within 25 m. Past full, it becomes gold overflow.' },
+  { id: 'revive', name: 'REVIVE', glyph: '✦', base: 12, get cost() { return abCost(this); }, targets: ['downed'], range: 40, color: '#ff8fb0', desc: 'Your fallen partner, from up to 40 m, back on their feet.' },
+  { id: 'shield', name: 'SHIELD', glyph: '◈', base: 3, get cost() { return abCost(this); }, targets: ['partner'], range: 30, color: '#bfe0ff', desc: 'A flash to your partner\'s side, facing the nearest threat. You still have to parry.' },
+  { id: 'lance', name: 'LANCE', glyph: '➶', base: 3, get cost() { return abCost(this); }, charge: true, targets: ['enemy'], range: 35, color: '#d8b8ff', desc: 'A spear of light through everything in line. More Weight, more damage.' },
+  { id: 'launch', name: 'LAUNCH', glyph: '⇡', base: 2, get cost() { return abCost(this); }, charge: true, targets: ['self', 'enemy'], range: 20, color: '#ffd9a0', desc: 'Throw yourself up, or an enemy. A flyer is knocked out of the air instead.' },
+  { id: 'surge', name: 'SURGE', glyph: '✺', base: 10, get cost() { return abCost(this); }, targets: ['self'], range: 0, color: COL.gold, desc: 'For 12 seconds, every parry is worth double Weight.' },
 ];
 
 const Abilities = {
@@ -13517,7 +13779,7 @@ const Abilities = {
 
   // ── what each one does, with its own look and sound ──
   do_heal(T, w) {
-    const n = 8 * w, tp = T === Player ? Player : T;
+    const n = 8 * w * Tune.get('healMult'), tp = T === Player ? Player : T;
     if (T === Player) Player.gainHp(n);
     else if (T === Partner) Net.send('ev', { t: 'heal', n });
     else if (T.remote) Net.send('ev', { t: 'eheal', id: T.netId, n }); // healing an enemy: allowed, and a mistake
@@ -13658,6 +13920,159 @@ const Abilities = {
   },
 };
 function wrapWords(s, n) { const out = []; let line = ''; for (const w of s.split(' ')) { if ((line + ' ' + w).trim().length > n) { out.push(line.trim()); line = w; } else line += ' ' + w; } if (line.trim()) out.push(line.trim()); return out; }
+
+// ── js/cutscene.js ──
+// ─── Counterstance 3D · cutscenes (a test, 2026-10-01) ──────────────────────
+// The user: "I also want to test making cutscenes, for example the prologue of the game, I am very curious how that'd come out."
+// A cutscene is a list of shots on one clock: each shot sets the camera (a glide, or a hard cut), and an update function
+// moves the actors (the game's own figures, posed with the same channels as the hero) and drives light, sound and text.
+// It runs in its own game state ('cutscene'): no input but skip (Esc, or a tap), no HUD. In engine, in real time.
+// AGENTS rule 6 keeps gameplay player-driven; story scenes like this one are the exception being tested here.
+
+
+// One posed figure. pose(p, blend) holds a pose (degrees, PD); clip(c) plays an authored clip.
+class CsActor {
+  constructor(build, { x = 0, y = 0, z = 0, yaw = 0, scale = 1, rim = '#efe8d8', weapon = 'none', acc = [] } = {}) {
+    this.build = BUILD[build]; this.scale = scale; this.x = x; this.y = y; this.z = z; this.yaw = yaw; this.time = 0;
+    this.anim = new Animator(); this.J = newJoints();
+    this.fig = new Figure(this.build, { rim, weapon, accessories: acc });
+    this.pose(A.STANCE, 0.001);
+  }
+  pose(p, blend = 0.4) { this.anim.setProc((e, out) => copyPose(p, out), blend); this._held = p; }
+  clip(c, speed = 1) { this.anim.play(c, speed); }
+  update(dt) { this.time += dt; this.anim.update(dt, this); solveRig(this, this.J); this.fig.update(this.J, this); }
+  dispose() { this.fig.dispose(); }
+}
+
+const Cutscene = {
+  cur: null,
+  // overlay: letterbox bars, a line of text, and a CSS layer for the baby's first sight (grey, upside down, shaking)
+  ui() {
+    if (this.el) return this.el;
+    const el = document.createElement('div'); el.id = 'cs-ui';
+    el.innerHTML = '<div class="cs-bar t"></div><div class="cs-bar b"></div><pre class="cs-boot"></pre><div class="cs-skip">ESC · SKIP</div>';
+    const st = document.createElement('style');
+    st.textContent = `#cs-ui{position:fixed;inset:0;pointer-events:none;z-index:5;display:none}#cs-ui.on{display:block}
+      .cs-bar{position:absolute;left:0;right:0;height:11vh;background:#000;transition:height .6s}.cs-bar.t{top:0}.cs-bar.b{bottom:0}
+      .cs-boot{position:absolute;left:6vw;top:16vh;margin:0;color:#f4efe4;font:13px/1.7 "Chivo Mono",Consolas,monospace;letter-spacing:.06em;white-space:pre;text-shadow:0 0 6px rgba(255,255,255,.35)}
+      .cs-skip{position:absolute;right:3vw;bottom:3vh;color:rgba(244,239,228,.35);font:11px "Chivo Mono",monospace;letter-spacing:.12em}`;
+    document.head.appendChild(st); document.body.appendChild(el); this.el = el; return el;
+  },
+  play(def) {
+    if (this.cur) this.end(true);
+    const ui = this.ui(); ui.classList.add('on'); ui.querySelector('.cs-boot').textContent = '';
+    const s = { def, t: 0, prev: { state: Game.state, mode: Game.mode }, objs: [], actors: [], shotI: -1, gl: document.getElementById('gl') };
+    this.cur = s;
+    Game.state = 'cutscene'; Player.visible = false; if (World.rain) World.rain.visible = false;
+    Sound.unmuffle(0.2);
+    def.build(s, this);
+    this.input = (e) => { if (e.code === 'Escape' || e.type === 'touchstart') { e.preventDefault(); this.end(); } };
+    addEventListener('keydown', this.input, true); addEventListener('touchstart', this.input, true);
+  },
+  add(s, obj) { R.scene.add(obj); s.objs.push(obj); return obj; },
+  actor(s, build, o) { const a = new CsActor(build, o); s.actors.push(a); return a; },
+  tick(dt) {
+    const s = this.cur; if (!s) return;
+    s.t += dt;
+    const shots = s.def.shots; let i = 0; while (i + 1 < shots.length && s.t >= shots[i + 1].at) i++;
+    const sh = shots[i];
+    if (i !== s.shotI) { s.shotI = i; s.shotT0 = s.t; if (sh.enter) sh.enter(s); }
+    const u = sh.dur ? clamp01((s.t - sh.at) / sh.dur) : 1;
+    const cam = sh.cam(s, u, s.t - sh.at);
+    Cam.cine = { menu: true, k: cam.k ?? 3, pos: cam.pos, look: cam.look, fovAdd: cam.fov ?? 0, roll: cam.roll || 0, cut: cam.cut ? 'cs' + i : undefined };
+    Cam.update(dt, null);
+    s.def.update(s, s.t, dt);
+    for (const a of s.actors) a.update(dt);
+    FX.update(dt, dt); FX.realTick(dt);
+    if (s.t >= s.def.length) this.end();
+  },
+  end(quiet) {
+    const s = this.cur; if (!s) return; this.cur = null;
+    removeEventListener('keydown', this.input, true); removeEventListener('touchstart', this.input, true);
+    for (const a of s.actors) a.dispose(); for (const o of s.objs) R.scene.remove(o);
+    if (s.def.cleanup) s.def.cleanup(s);
+    s.gl.style.filter = ''; s.gl.style.transform = '';
+    this.el.classList.remove('on');
+    Cam.cine = null; Player.visible = true; if (World.rain) World.rain.visible = true;
+    if (!quiet) { if (s.prev.mode === 'playground') { Game.state = 'play'; } else { Game.state = s.prev.state === 'cutscene' ? 'title' : s.prev.state; } }
+  },
+};
+
+// ── The prologue: a birth (Storyboard.md, "Opening Montage · Birth") ─────────
+// The room is built far above the city (y 400), closed, so nothing outside shows.
+const CS_BIRTH = {
+  length: 27,
+  build(s, C) {
+    const O = (s.O = new V3(0, 400, 0));
+    const box = (w, h, d, color, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color })); m.position.set(O.x + x, O.y + y, O.z + z); return C.add(s, m); };
+    const room = new THREE.Mesh(new THREE.BoxGeometry(9, 4, 9), new THREE.MeshBasicMaterial({ color: '#07060a', side: THREE.BackSide })); room.position.set(O.x, O.y + 2, O.z); C.add(s, room);
+    box(9, 0.02, 9, '#0d0b10', 0, 0.001, 0); // the floor
+    box(2.2, 0.08, 0.06, '#ffb060', -1.2, 3.2, -4.45); box(0.06, 1.4, 0.06, '#ff8a3a', 3.6, 2.2, -4.45); // a strip of light, a neon tube through a gap
+    box(2.0, 0.5, 0.8, '#121016', -0.6, 0.25, 0); // the bench she sits on
+    // the hatch: a pod beside her, a cable into her, amber seams that pulse
+    const pod = new THREE.Group(); pod.position.set(O.x + 1.0, O.y + 0.55, O.z + 0.15); C.add(s, pod);
+    const shell = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.55, 6, 14), new THREE.MeshBasicMaterial({ color: '#1a1820' })); shell.rotation.z = Math.PI / 2; pod.add(shell);
+    const seam = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.012, 6, 32), new THREE.MeshBasicMaterial({ color: '#ffb060' })); seam.rotation.y = Math.PI / 2; seam.position.x = 0.12; pod.add(seam);
+    const lid = new THREE.Group(); lid.position.set(0, 0.32, 0); pod.add(lid);
+    const lidM = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.9, 16, 1, true, 0, Math.PI), new THREE.MeshBasicMaterial({ color: '#24212c', side: THREE.DoubleSide })); lidM.rotation.z = Math.PI / 2; lidM.position.y = -0.32; lid.add(lidM);
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), new THREE.MeshBasicMaterial({ color: '#ffd9a0', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); pod.add(glow);
+    const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.9, 6), new THREE.MeshBasicMaterial({ color: '#2a2630' })); cable.rotation.z = Math.PI / 2 - 0.25; cable.position.set(O.x + 0.4, O.y + 0.75, O.z + 0.15); C.add(s, cable);
+    Object.assign(s, { pod, seam, lid, glow });
+    // the mother, sitting back on the bench; the father behind her, a hand on her shoulder; the baby, waiting in the pod
+    s.mom = C.actor(s, 'player', { x: O.x - 0.6, y: O.y + 0.05, z: O.z - 0.05, yaw: Math.PI / 2 + 0.2, rim: '#ffd9c0' });
+    s.dad = C.actor(s, 'ronin', { x: O.x - 0.9, y: O.y, z: O.z - 0.9, yaw: Math.PI / 2 + 0.5, rim: '#cfe0ff' });
+    s.baby = C.actor(s, 'player', { x: O.x + 1.0, y: O.y + 0.35, z: O.z + 0.15, yaw: -Math.PI / 2, scale: 0.3, rim: '#ffe8d0' });
+    s.mom.pose(PD({ hy: -0.5, lean: -24, hdP: 8, rR: 0.32, aR: 40, yR: -0.2, rL: 0.3, aL: -30, yL: -0.25, fRx: 0.16, fRz: 0.5, fLx: -0.16, fLz: 0.45 }), 0.001);
+    s.dad.pose(PD({ hy: -0.02, lean: 10, hdP: 22, rR: 0.42, aR: 10, yR: 0.05, rL: 0.22, aL: -20, yL: -0.3, fRx: 0.14, fRz: 0.1, fLx: -0.14, fLz: -0.1 }), 0.001);
+    s.baby.pose(PD({ hy: -0.55, lean: 50, hdP: 30, rR: 0.15, aR: 30, yR: 0.1, rL: 0.15, aL: -30, yL: 0.1, fRx: 0.1, fRz: 0.3, fLx: -0.1, fLz: 0.3 }), 0.001);
+    s.baby.fig.setVisible(false);
+    Sound.setAmbience && Sound.setAmbience(0.2);
+  },
+  shots: [
+    { at: 0, dur: 1.6, cam: (s) => ({ pos: new V3(s.O.x - 2.0, s.O.y + 1.25, s.O.z + 2.6), look: new V3(s.O.x + 0.1, s.O.y + 0.8, s.O.z), cut: true, k: 1 }) },
+    { at: 1.6, dur: 5, cam: (s, u) => ({ pos: new V3(s.O.x - 2.0 + u * 0.5, s.O.y + 1.25, s.O.z + 2.6 - u * 0.5), look: new V3(s.O.x + 0.1, s.O.y + 0.8, s.O.z), k: 1.2, fov: -6 }) }, // wide: the three of them and the pod; a slow push
+    { at: 6.6, dur: 3.2, cam: (s, u) => ({ pos: new V3(s.O.x + 1.6 - 0.2 * u, s.O.y + 1.45, s.O.z + 2.3 - 0.3 * u), look: new V3(s.O.x + 1.0, s.O.y + 0.6, s.O.z + 0.15), cut: true, k: 2, fov: -10 }) }, // close on the hatch
+    { at: 9.8, dur: 4.2, cam: (s, u) => ({ pos: new V3(s.O.x + 1.3 - u * 0.3, s.O.y + 1.45, s.O.z + 1.5), look: new V3(s.O.x - 0.5, s.O.y + 1.3, s.O.z - 0.5), cut: true, k: 1.5, fov: -4 }) }, // the parents, the baby lifted
+    { at: 14, dur: 9, cam: (s) => { const D = s.dad.J, M = s.mom.J; return { pos: new V3(D.neck.x + D.cF.x * 0.6, D.neck.y - 0.45, D.neck.z + D.cF.z * 0.6), look: new V3((D.head.x + M.head.x) / 2, (D.head.y + M.head.y) / 2 + 0.05, (D.head.z + M.head.z) / 2), cut: true, k: 6, fov: 14 }; } }, // the baby's eyes: in his arms, looking up at both of them
+    { at: 23, dur: 4, cam: (s) => ({ pos: new V3(s.O.x, s.O.y + 1.5, s.O.z + 3), look: new V3(s.O.x, s.O.y + 1, s.O.z), k: 1 }) },
+  ],
+  update(s, t, dt) {
+    const O = s.O, beat = (k) => Math.floor(t * 1.15) !== Math.floor((t - dt) * 1.15);
+    FX.keyLight(O.x - 0.4, O.y + 2.6, O.z + 1.2, 0.9, '#ffb060'); // the room's one warm light, over them
+    if (t < 6.6 && beat()) Sound.heartbeat ? Sound.heartbeat(0.5) : Sound.kneeLand(0.05); // a heartbeat: hers
+    s.seam.material.color.set(mixHex('#7a4a20', '#ffd27a', 0.5 + 0.5 * Math.sin(t * (t < 8 ? 3 : 9)))); // the seams pulse, faster near the end
+    if (t > 6.6 && t < 9.8) { // the hatch: a countdown, a hiss, the lid swings
+      if (!s.hissed && t > 8.0) { s.hissed = true; Sound.gasBurst(1.2); for (let i = 0; i < 12; i++) FX.dust(s.pod.position.x + rand(-0.3, 0.3), s.pod.position.y + 0.3, s.pod.position.z + rand(-0.2, 0.2), 1, { speed: 1.5, up: 1.2, color: '#d8d0c8' }); }
+      if (t > 8.0) { const k = Ease.outCubic(clamp01((t - 8.0) / 1.2)); s.lid.rotation.x = 1.9 * k; /* it swings away from us */ s.glow.material.opacity = 0.9 * k; FX.keyLight(s.pod.position.x, s.pod.position.y + 0.6, s.pod.position.z, 1.6 * k, '#ffd9a0'); }
+      if (!s.shown && t > 8.9) { s.shown = true; s.baby.fig.setVisible(true); Sound.mercyRelease(); }
+    }
+    if (t >= 9.8 && t < 14) { // the father lifts the baby; the mother leans in; then up, to the light
+      const lift = Ease.inOutSine(clamp01((t - 10.2) / 1.6)), up = Ease.outBack(clamp01((t - 12.2) / 0.8));
+      if (!s.lifted && t > 10.2) { s.lifted = true; s.dad.pose(PD({ hy: -0.08, lean: 24, hdP: 30, rR: 0.36, aR: 0, yR: 0.05, rL: 0.36, aL: 0, yL: 0.05, fRx: 0.16, fRz: 0.3, fLx: -0.16, fLz: -0.1 }), 0.6); s.mom.pose(PD({ hy: -0.45, lean: 18, hdP: 20, rR: 0.4, aR: 20, yR: 0.1, rL: 0.4, aL: -20, yL: 0.1, fRx: 0.16, fRz: 0.5, fLx: -0.16, fLz: 0.45 }), 0.8); }
+      if (!s.raised && t > 12.2) { s.raised = true; s.dad.pose(PD({ hy: 0.02, lean: -6, hdP: -24, rR: 0.12, aR: 0, yR: 0.55, rL: 0.12, aL: 0, yL: 0.55, fRx: 0.16, fRz: 0.1, fLx: -0.16, fLz: -0.1 }), 0.5); Sound.abilityRevive && Sound.abilityRevive(); }
+      const dJ = s.dad.J, hx = (dJ.haR.x + dJ.haL.x) / 2, hy = (dJ.haR.y + dJ.haL.y) / 2, hz = (dJ.haR.z + dJ.haL.z) / 2;
+      s.baby.x = lerp(s.pod.position.x, hx, lift); s.baby.z = lerp(s.pod.position.z, hz, lift); s.baby.y = lerp(s.pod.position.y - 0.2, hy - 0.25, lift);
+      s.baby.yaw = Math.atan2(s.dad.x - s.baby.x, s.dad.z - s.baby.z);
+      if (up > 0 && chance(dt * 20)) FX.ember(hx + rand(-0.4, 0.4), hy + rand(-0.2, 0.4), hz + rand(-0.4, 0.4), { vy: rand(0.3, 1), life: rand(0.6, 1.4), color: '#ffe2b0' });
+    }
+    if (t >= 14 && t < 23) { // the baby's first sight: the implant starting up. Grey, upside down, shaking; the controls (later) reversed
+      const gl = s.gl, k = clamp01((t - 14) / 0.4), sh = (1 - clamp01((t - 20) / 3)) * 6;
+      gl.style.filter = `grayscale(1) contrast(${1.35 + 0.4 * Math.sin(t * 7)}) brightness(${0.9 + 0.9 * k}) blur(${(1 - clamp01((t - 14) / 5)) * 3}px)`;
+      { const bh = s.baby.J.head; FX.keyLight(bh.x, bh.y + 0.3, bh.z, 2.4, '#fff4e8'); } // the light from the open hatch on their faces
+      s.baby.fig.setVisible(false); // we are the baby: the camera sits in its head
+      gl.style.transform = `rotate(180deg) translate(${rand(-sh, sh)}px, ${rand(-sh, sh)}px)`;
+      const dJ = s.dad.J; s.baby.x = (dJ.haR.x + dJ.haL.x) / 2; s.baby.y = (dJ.haR.y + dJ.haL.y) / 2 - 0.25; s.baby.z = (dJ.haR.z + dJ.haL.z) / 2;
+      if (!s.down && t > 14) { s.down = true; s.dad.pose(PD({ hy: -0.06, lean: 34, hdP: 40, rR: 0.3, aR: 0, yR: -0.05, rL: 0.3, aL: 0, yL: -0.05, fRx: 0.16, fRz: 0.25, fLx: -0.16, fLz: -0.1 }), 0.4); s.mom.pose(PD({ hy: -0.2, lean: 30, hdP: 34, rR: 0.3, aR: 40, yR: 0, rL: 0.3, aL: -40, yL: 0, fRx: 0.16, fRz: 0.3, fLx: -0.16, fLz: 0.1 }), 0.8); s.mom.x = s.O.x + 0.1; s.mom.z = s.O.z + 0.4; }
+      const lines = ['NEURAL IMPLANT · FIRMWARE 1.0.0', 'SIGNATURE · TOMBAUGH REGIONAL · VALID', 'MOTOR CONTROL ········ CALIBRATING', 'VISION ··············· ▓▓▓▓░░░░', 'HEARING ·············· OK', 'KNOWLEDGE BANK ······· 0.0000001 %', '', 'HELLO.'];
+      const n = Math.min(lines.length, Math.floor((t - 14.6) / 0.85) + 1);
+      if (n > (s.nLines || 0)) { s.nLines = n; Sound.abilityTick && Sound.abilityTick(n); }
+      this._boot(lines.slice(0, Math.max(0, n)).join('\n'));
+    }
+    if (t >= 23 && !s.ended) { s.ended = true; s.gl.style.filter = 'brightness(0)'; s.gl.style.transform = ''; this._boot('\n\n\n          (the first playable moment would start here)'); }
+  },
+  _boot(txt) { const el = Cutscene.el && Cutscene.el.querySelector('.cs-boot'); if (el && el.textContent !== txt) el.textContent = txt; },
+  cleanup() { Cutscene.el.querySelector('.cs-boot').textContent = ''; },
+};
 
 // ── js/touch.js ──
 // ─── Counterstance 3D · touch: phone controls, two schemes, and the assists ─────
@@ -14111,5 +14526,5 @@ const Touch = {
   Promise.race([fontsReady, new Promise((r) => setTimeout(r, 1500))]).then(() => Menu.setReady());
 })();
 
-Object.assign(window, { Touch, Net, Partner, Arcade, CoopUI, Dojo, Abilities, ABILITIES, HERALD, Game, Player, Combat, Enemies, Threats, FX, R, Cam, Input, Time, World, Level, NIGHT_ONE, Menu, Settings, Tune, Decals, Sound, V3, T_GLOW, T_STREAK, T_STAR, T_RING, PARRY_WINDOW, tierFor, wrapAngle });
+Object.assign(window, { Touch, Net, Partner, Arcade, CoopUI, Dojo, Abilities, ABILITIES, HERALD, Game, Player, Combat, Enemies, Threats, FX, R, Cam, Input, Time, World, Level, NIGHT_ONE, Menu, Settings, Tune, Decals, Cutscene, CS_BIRTH, Perf, Sound, V3, T_GLOW, T_STREAK, T_STAR, T_RING, PARRY_WINDOW, tierFor, wrapAngle });
 </script>

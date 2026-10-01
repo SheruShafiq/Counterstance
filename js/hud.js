@@ -8,6 +8,34 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('cs3_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('cs3_' + k, JSON.stringify(v)); } catch (e) { /* storage blocked: fine */ } },
 };
+// The performance overlay (CS-139, the first step of the performance pass: "measure first"). F3, or Settings → HUD.
+// Frame time (average, 95th percentile, worst over the last 2 s), the draw calls and triangles of the whole frame (all
+// post passes summed), what the GPU holds, the render scale, and the simulation steps run this frame.
+const Perf = {
+  ms: new Float32Array(240), n: 0, i: 0, calls: 0, tris: 0, steps: 0,
+  get on() { return !!Settings.get('perfHud'); },
+  begin() { if (!this.on || !R.renderer) return; R.renderer.info.autoReset = false; R.renderer.info.reset(); },
+  end(dtReal) {
+    if (!this.on) { if (R.renderer && !R.renderer.info.autoReset) R.renderer.info.autoReset = true; return; }
+    this.ms[this.i] = dtReal * 1000; this.i = (this.i + 1) % this.ms.length; this.n = Math.min(this.ms.length, this.n + 1);
+    const inf = R.renderer.info; this.calls = inf.render.calls; this.tris = inf.render.triangles;
+  },
+  draw(ctx, s) {
+    if (!this.on || !this.n) return;
+    const a = Array.from(this.ms.subarray(0, this.n)).sort((x, y) => x - y), avg = a.reduce((x, y) => x + y, 0) / a.length, p95 = a[Math.floor(a.length * 0.95)], worst = a[a.length - 1];
+    const inf = R.renderer.info, pr = R.renderer.getPixelRatio(), lines = [
+      `${(1000 / avg).toFixed(0)} FPS · ${avg.toFixed(1)} ms avg · ${p95.toFixed(1)} p95 · ${worst.toFixed(1)} worst`,
+      `${this.calls} draw calls · ${(this.tris / 1000).toFixed(0)}k triangles`,
+      `${inf.memory.geometries} geometries · ${inf.memory.textures} textures · ${inf.programs ? inf.programs.length : '?'} shaders`,
+      `render scale ${pr.toFixed(2)}${typeof Touch !== 'undefined' && Touch.on ? ` · auto ${Touch.dynScale.toFixed(2)}` : ''} · ${this.steps} sim steps`,
+    ];
+    ctx.save(); ctx.textAlign = 'left'; ctx.font = `${txs(11, s)}px ${FONT.mono}`;
+    const x = 12 * s, y0 = 16 * s, lh = 15 * s; ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(x - 6 * s, y0 - 12 * s, 360 * s, lh * lines.length + 8 * s);
+    lines.forEach((l, i) => { ctx.fillStyle = i === 0 ? (p95 > 17 ? '#ff8a5a' : p95 > 9 ? '#ffd27a' : '#9fffc8') : '#e8e0d8'; ctx.fillText(l, x, y0 + i * lh); });
+    ctx.restore();
+  },
+};
+addEventListener('keydown', (e) => { if (e.code === 'F3') { e.preventDefault(); Settings.set('perfHud', !Settings.get('perfHud')); } });
 const FONT = { num: '"Anton", Impact, "Arial Narrow", sans-serif', mono: '"Chivo Mono", Consolas, monospace', serif: '"Shippori Mincho B1", "Yu Mincho", Georgia, serif' };
 
 const Prompt = {
@@ -117,7 +145,7 @@ const HUD = {
     const ctx = hctx, W0 = hudCanvas.width, H0 = hudCanvas.height, s = U * Settings.get('hudScale');
     let W = W0, H = H0, ox = 0, oy = 0; // the fixed HUD below draws inside the safe area (ox, oy: its offset)
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
-    if (Game.state === 'title' || Game.state === 'victory' || FX.impact) return; // impact frames stay pure ink
+    if (Game.state === 'title' || Game.state === 'victory' || Game.state === 'cutscene' || FX.impact) return; // impact frames stay pure ink; cutscenes have no HUD
     const sp = [0, 0, 0];
     const proj = (x, y, z) => { R.toScreen(x, y, z, sp); return sp[2] < 1 ? [sp[0] * DPR - ox, sp[1] * DPR - oy] : null; };
     ctx.save(); ctx.textBaseline = 'middle';
@@ -282,7 +310,23 @@ const HUD = {
         ctx.fillStyle = age < 0.08 || lit ? '#ffffff' : d >= Tune.get('costRelease') ? COL.gold : 'rgba(255,207,90,0.5)';
         ctx.save(); ctx.translate(x, y - (1 - k) * 8 * s); ctx.rotate(0.35 + (1 - k) * 0.8); ctx.scale(1, k); ctx.fillRect(-1.5 * s, -6 * s, 3 * s, 12 * s); ctx.restore();
       }
-      if (sweepU >= 0 && sweepU < 1.6) { const u = Math.min(1, sweepU / 1.6); ctx.save(); ctx.textAlign = 'center'; ctx.globalAlpha = 1 - u; ctx.font = `${(26 + (1 - Math.min(1, sweepU * 5)) * 14) * s}px ${FONT.num}`; ctx.fillStyle = COL.gold; ctx.fillText('READY', cx, by - rows * 12 * s - 34 * s); ctx.restore(); } // the Counter is live
+      { // the Counter ladder under the marks (the user, 2026-10-01: the bar should show "which counter am I on right now, with some kinda rough indicator how long until the next one, previous one")
+        const forms = ['release', 'kagura', 'thunder', 'star'], top = COUNTER_FORMS.star.debt, lw = Math.min(380 * s, W * 0.6), x0 = cx - lw / 2, ly = by - rows * 12 * s - 30 * s, X = (v) => x0 + lw * clamp01(v / top);
+        let cur = -1; forms.forEach((f, i) => { if (d >= COUNTER_FORMS[f].debt) cur = i; });
+        ctx.fillStyle = 'rgba(244,239,228,0.14)'; ctx.fillRect(x0, ly, lw, 2 * s);
+        ctx.fillStyle = cur >= 0 ? COUNTER_FORMS[forms[cur]].color : 'rgba(255,207,90,0.5)'; ctx.fillRect(x0, ly, X(d) - x0, 2 * s);
+        ctx.font = `${txs(9, s)}px ${FONT.mono}`; ctx.textAlign = 'center';
+        const SHORT = { release: 'RELEASE', kagura: 'FLAME DANCE', thunder: 'THUNDERCLAP', star: 'THE STAR' };
+        forms.forEach((f, i) => {
+          const c = COUNTER_FORMS[f], x = X(c.debt), on = i === cur, next = i === cur + 1;
+          ctx.fillStyle = on ? c.color : next ? 'rgba(244,239,228,0.55)' : i < cur ? 'rgba(244,239,228,0.22)' : 'rgba(244,239,228,0.3)';
+          ctx.fillRect(x - 1 * s, ly - (on ? 5 : 3) * s, 2 * s, (on ? 12 : 8) * s);
+          const label = next ? `${SHORT[f]} · ${c.debt - d} MORE` : SHORT[f];
+          ctx.globalAlpha = on ? 1 : next ? 0.85 : 0.6; ctx.fillText(label, Math.max(x0 + 30 * s, Math.min(x0 + lw - 30 * s, x)), ly - (i % 2 ? 18 : 8) * s); ctx.globalAlpha = 1;
+        });
+        if (d > top) { ctx.textAlign = 'left'; ctx.fillStyle = COUNTER_FORMS.star.color; ctx.fillText(`+${d - top}`, x0 + lw + 6 * s, ly + 4 * s); }
+      }
+      if (sweepU >= 0 && sweepU < 1.6) { const u = Math.min(1, sweepU / 1.6); ctx.save(); ctx.textAlign = 'center'; ctx.globalAlpha = 1 - u; ctx.font = `${(26 + (1 - Math.min(1, sweepU * 5)) * 14) * s}px ${FONT.num}`; ctx.fillStyle = COL.gold; ctx.fillText('READY', cx, by - rows * 12 * s - 66 * s); ctx.restore(); } // the Counter is live
       ctx.textAlign = 'center'; ctx.font = `${txs(12, s)}px ${FONT.mono}`;
       const ready = d >= Tune.get('costRelease'), key = Input.label('release');
       ctx.fillStyle = ready ? mixHex('#b08a3a', COL.gold, 0.55 + 0.45 * Math.sin(Time.real * 4)) : 'rgba(244,239,228,0.5)'; // it breathes, not blinks
@@ -329,6 +373,7 @@ const HUD = {
     }
     this.drawAltimeter(ctx, W, H, s);
     ctx.restore(); ox = oy = 0; W = W0; H = H0; // back to the whole screen: the crosshair sits at its true middle
+    Perf.draw(ctx, s);
     this.drawMove(ctx, W, H, s);
     ctx.restore();
     Prompt.draw(ctx, W, H);

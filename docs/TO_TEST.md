@@ -9,6 +9,21 @@ Play at **https://counterstance.vercel.app**. Only what you haven't played yet i
 - [ ] Love Town as a look (black sky, Charon, dead neon, the plaza lit by its sign): worth bringing into the game itself?
 - [ ] The end card says "Play free in your browser" and gives counterstance.vercel.app: OK to show publicly?
 
+## 0. New: the 10-01 feedback, level 3, the cutscene test (2026-10-02)
+
+- [ ] **Level 3, Victor's way:** Playground, summon a swordsman, hold attack until the third level (about 1.2 s), let go near them. A blink in and a low cut that launches them, a blink above and a cut down into the roof, a rising cut, one more blink, the overhead held, the slam. Does the rhythm read (fast, fast, hold, slam)? Does the overhead pose look right? (The harness camera couldn't frame it.)
+- [ ] **Level 3 with nobody near:** the beam fires as before. **Against a guard** (Tab → summon, let it guard): the first cut is blocked and it goes straight to the overhead.
+- [ ] **Press each:** Settings → Combat → "Charge level 3: press each blink". Each blink now waits for your attack press; miss one and it stops.
+- [ ] **Mercy kill:** break a guard and finish a swordsman. They kneel, bow, fall on their side, stay on the roof, and leave as pale motes. Hat dims too. New quiet sounds.
+- [ ] **Brutal kill:** Tab → tick Alien, finish one. Blood is red now. A new tearing sound when they come apart.
+- [ ] **The wheel with nobody:** jump high, hold attack, let go over empty ground. The last turn bites the stone: sparks, a ring, a scorched mark, a heavy stop. Does it feel finished?
+- [ ] **Small dive waves:** dive and let C go at once (level 0-2). A new crack, ring and rolling grit.
+- [ ] **The Counter ladder:** with some Weight, under-centre: a line with RELEASE · FLAME DANCE · THUNDERCLAP · THE STAR, the current one lit in its colour, the next one saying how much more.
+- [ ] **Thunderclap's pose:** no more standing up in the pause after the flashes and dropping again; one low drawn pose through to the sheath, then a smooth rise.
+- [ ] **Tuning:** new sliders (enemy movement speed, parry window, charge speed, ability costs, heal per Weight). Summons have no limit.
+- [ ] **Performance overlay:** F3 (or Settings → HUD). Frame time, draw calls, triangles, render scale. Try it on the iPhone too.
+- [ ] **The cutscene test:** Playground → Tab → Cutscene test. ~27 s; Esc or a tap skips.
+
 ## 1. Left from the 2026-09-29 fixes
 
 The rest of this batch you played on 2026-10-01 (TESTED.md).

@@ -41,6 +41,31 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **Checked:** every shot's state sequence logged (e.g. the Thunderclap reaching level 10 and its storm, the finisher on an opened alien); contact sheets of every shot and of the whole cut; the mix's loudness per second; flashes per second.
 - **Not checked:** nothing was heard. The music is synthesised by the same engine whose ending songs were judged "nothing like" the references (CS-009), so it may need replacing with a track of yours; the edit is set up to re-cut to any track. No vertical (9:16) version yet.
 
+## 2026-10-02 · The 10-01 feedback built; level 3 the Victor way; a cutscene test; Clyde's guns designed
+
+- **Asked:** "if we can somehow reference an ancient incident related to Stuxnet somewhere in the background of the game that'd be great"; "frame it as a spreading infection"; "Hal or someone should mention the constant inability of the locals to do one job"; "address the feedback, Victor level 3 and let's also start working on the gun's mechanics. I also want to test making cutscenes, for example the prologue of the game". Mid-turn: "I can make sketches for you, if it helps for cutscenes, or everything really."
+- **Story** (`Storyboard.md`): a framed "W32.STUXNET, 2010" over Clyde's bench and his line about a worm that broke centrifuges "almost six thousand years ago" while "everyone blamed the engineers"; Hal's cranes and coils and the report's "Persistent inability of local crews to do one job" ("I don't remember Tuesday, though"); the quarantine says "A NEURAL INFECTION IS SPREADING".
+- **Built:**
+  - **Charge level 3, the Victor rework** (player.js `elimTarget`, `startElim`, `stateElim`, `elimSlam`; anims.js `A.elimOver`, `A.ELIM_OVER`, `A.ELIM_SLAM`; GDD 3.2a): blink-in low cut (launch) → blink above, cut down → rising cut → blink, overhead held 0.5 s → slam (the one ink frame, a scorch, amber and flame eruption). Guarded → straight to the overhead. Nobody in reach → the beam. Setting: Settings → Combat → "Charge level 3: press each blink".
+  - **Mercy kill:** a new body (kneel, bow, fall on the side, rest on the roof, rising motes after ~5 s), hats and accessories dimmed (`Figure.dimAccessories`); new sounds `mercyCut`, `mercyRelease`, `mercyFall`.
+  - **Brutal kill:** red blood (`BLOOD`, `BLOOD_HI`, `BLOOD_POOL`; the floods and frames red too); a new tearing sound `brutalTear`.
+  - **The empty wheel:** its last turn bites the stone (a 35 ms beat, a gold ring, a spark fountain, dust, a scorch, `Sound.wheelGround`).
+  - **Small dive waves:** a new layer `Sound.waveRoll` (a crack, a ring, grit rolling outward), loudest at level 0, gone by the big waves.
+  - **The Counter ladder** (hud.js): a line above the Weight count, the four Counters at their costs, the current one lit in its colour, the next one "· N MORE".
+  - **Thunderclap pose:** the drawn pose is held through the lull and the landing (it used to stand up and drop again), then a 0.4 s rise after the sheath.
+  - **Tuning:** enemy movement speed, parry window, charge speed, ability costs, heal per Weight; summons have no limit.
+  - **Performance overlay** (hud.js `Perf`, F3 or Settings → HUD): FPS, average / p95 / worst frame, draw calls and triangles summed over all passes, geometries, textures, shaders, render scale, simulation steps.
+  - **Cutscenes** (`js/cutscene.js`, GDD 12a): a shot list on one clock, posed figures, its own game state; the birth test in the Playground menu.
+- **Found in the user's files:** a new note in TEST_FEEDBACK ("why can I move forward when charging a jump", QUESTIONS 114) and `THINGS_THE_ USER_WAS_WONDERING.md` (air versions of every Counter, CS-143; destructible environments, CS-121).
+- **Designed, not built:** Clyde's guns (GDD 3.7a, QUESTIONS 109-112; RESEARCH "John Wick's gun-fu").
+- **Checked** (harness, dojo, `__errs` empty; console errors trapped for the cutscene):
+  - level 3: Automatic 82 damage (18 + 14 + 14 + 36), beats at 0 / 0.33 / 0.67 / 1.07 s, slam ~1.57 s, done 2.13 s; Press each with timed presses: the full chain (82); with none: stops after the first cut (18); guarded: straight to the overhead (36). A bug found and fixed: the general attack handler swallowed the presses meant for the combo;
+  - the mercy body in contact sheets (kneel, bow, side, rest, motes); the hat glow fixed;
+  - the Thunderclap: head height through a whole run (crouch 0.7 → drawn 0.97 held → sheath 0.83 → smooth rise to 1.59 over ~0.35 s);
+  - the HUD ladder and the overlay captured (203 draw calls, 39k triangles, 60 FPS in the harness with five swordsmen);
+  - the cutscene played through at 1280×720, reframed three times; the baby's view checked with a real screenshot (the CSS grey/upside-down layer doesn't show in canvas captures).
+- **Not checked:** level 3's poses by eye (the harness camera lags the blinks); the brutal kill's look; any sound by ear; the new sliders beyond loading; phones; co-op (level 3 and the kills on a guest); the defence benchmark (the parry window is a multiplier at 1 by default, so nothing changes unless you move it).
+
 ## 2026-10-02 · Tombaugh; the reveal after the credits; level 3's setting
 
 - **Asked:** "Tombaugh is good"; "how's making everyone go cookoo stopping the gate from being built?"; the reveal as a post-credits scene on the aliens' world ("Hypothesis confirmed; annihilation necessary"); "lets make that a setting" (level 3's chain); "what should we do next?"

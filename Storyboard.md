@@ -169,7 +169,7 @@ Clyde has an idea: a system in each other's bodies that is always ready to defen
 
 **[Day 2 · 09:30] The garage.**
 
-*Shelves of repaired things, and a ticket jar labelled "OFF THIS ROCK", half full. Customers come and go all morning.*
+*Shelves of repaired things, and a ticket jar labelled "OFF THIS ROCK", half full. Above Clyde's bench, a framed print he's had since he was twelve: an ancient malware diagram, "W32.STUXNET, 2010", the way other people hang old album covers. Customers come and go all morning.*
 
 - **OLD TOBIAS:** Lost an hour yesterday. Just gone. Sat down at four, stood up at five.
 - **CLYDE:** Headache after?
@@ -186,7 +186,11 @@ Clyde has an idea: a system in each other's bodies that is always ready to defen
 - **HAL:** One wall.
 - **VEE:** Three walls, Hal.
 - *She swaps the servo. He pays in cash, counts it twice.*
-- **HAL:** Double shifts at the Heart all week. Nobody tells us why.
+- **HAL:** Double shifts at the Heart all week. Third crane down at the gate this month. Two coils cut wrong last Tuesday.
+- **VEE:** Who cut them?
+- **HAL:** Locals. That's what the report says. "Persistent inability of local crews to do one job." They're shipping a crew in from Mars.
+- **CLYDE:** Did you cut them?
+- **HAL:** Eleven years on that ring. I've never once cut a coil wrong. *(beat)* I don't remember Tuesday, though.
 - **CLYDE:** Did you lose any time? Yesterday, last night?
 - **HAL:** *(laughs)* I work nights at a black-hole plant, Clyde. I lose time every day.
 
@@ -296,7 +300,13 @@ Clyde has an idea: a system in each other's bodies that is always ready to defen
 - *(Beat.)*
 - **VEE:** Every implant we ever sold.
 - **CLYDE:** Every implant we ever sold.
-- *A city-wide alert over the news wall:* "TOMBAUGH IS UNDER HEALTH QUARANTINE. ALL DEPARTURES SUSPENDED. REPORT SYMPTOMS TO YOUR LOCAL SHELTER."
+- *He looks up at nothing, then at her.*
+- **CLYDE:** Hal's coils.
+- **VEE:** What about them?
+- **CLYDE:** Somebody did this once. Almost six thousand years ago. A worm in a uranium plant: it spun the centrifuges wrong, a little at a time, for a year. Everyone blamed the engineers.
+- **VEE:** The thing over your bench.
+- **CLYDE:** The thing over my bench.
+- *A city-wide alert over the news wall:* "TOMBAUGH IS UNDER HEALTH QUARANTINE. A NEURAL INFECTION IS SPREADING. ALL DEPARTURES SUSPENDED. REPORT SYMPTOMS TO YOUR LOCAL SHELTER."
 - **VEE:** Departures suspended.
 - **CLYDE:** I'm filing a report. Planet AI, security priority.
 - *He sends it. Minutes later, the reply:* "REPORT REVIEWED. NO ANOMALY DETECTED IN SIGNED FIRMWARE. THANK YOU FOR KEEPING TOMBAUGH SAFE."

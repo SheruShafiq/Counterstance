@@ -2,6 +2,20 @@
 
 Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
 
+## John Wick's gun-fu, for Clyde's guns (2026-10-02)
+
+**Asked (the user):** "let's also start working on the gun's mechanics" (John Wick named earlier for "deeply satisfying gun combat"; Project_0's gameplay intent lists "John Wick gun-fu").
+
+**What it is (verified):** Keanu Reeves trained with Taran Butler (Taran Tactical Innovations); the training mixed Japanese and Brazilian jiu-jitsu, judo, tactical 3-gun and Center Axis Relock, a close-quarters shooting system by Paul Castle (the gun held compact, close to the face). CAR's own expert says the films use a modified high-ready rather than true CAR. Directors Chad Stahelski and David Leitch built the fights as grappling and point-blank shooting in one flow, every shot accounted for.
+
+**What it means for Counterstance (analysis):** in a world where kinetic fields stop bullets from outside, contact range isn't a style, it's physics: inside the field a shot lands. So Clyde's gun-fu is grappling, throws and point-blank shots, and his "range" comes from hand-built field-breaker rounds. The design is GDD 3.7a (PROPOSED).
+
+**Sources:**
+- [Gun fu, Wikipedia](https://en.wikipedia.org/wiki/Gun_fu)
+- [The Mag Life: John Wick's guns and how he uses them](https://gunmagwarehouse.com/blog/center-axis-relock-john-wick/)
+- [CCW Safe: the Center Axis Relock technique](https://ccwsafe.com/resources/the-center-axis-relock-shooting-technique/)
+- [Looper: how John Wick changed action movies](https://www.looper.com/120821/john-wick-changed-action-movies-one-noticed/)
+
 ## Victor's Heat Smash (Tekken 8), for charge level 3 (2026-10-02)
 
 **Asked (the user):** "Also remember how I talked about a revamp to the charged attack? For level 3 I want a teleporting combo like this (video attached of Victor from Tekken 8's heat smash). I actually really like Victor's moveset from Tekken 8, his basic attacks across the board are awesome, maybe we can also find something cool for charge level 3."

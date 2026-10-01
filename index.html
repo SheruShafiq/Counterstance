@@ -280,6 +280,7 @@
       <button class="mi" id="pg-kab" type="button"><span class="mi-k">Flame Dance: new (N)</span></button>
       <button class="mi" id="pg-kready" type="button"><span class="mi-k">Flame Dance ready (B)</span></button>
       <button class="mi" id="pg-tune" type="button"><span class="mi-k">Tuning</span><span class="mi-s">Weight, costs, enemies</span></button>
+      <button class="mi" id="pg-cs" type="button"><span class="mi-k">Cutscene test</span><span class="mi-s">the prologue: a birth</span></button>
       <button class="mi" id="pg-back" type="button"><span class="mi-k">Back</span></button>
     </nav>
   </div>
@@ -354,6 +355,8 @@
     </div>
     <div id="pane-settings" role="tabpanel" hidden>
       <div class="opt-scroll">
+      <h4 class="sgrp">Combat</h4>
+      <div class="set"><label for="s-elimpress">Charge level 3: press each blink</label><div class="ctl"><input type="checkbox" id="s-elimpress"></div><p class="d">Off: let go at level 3 and the whole teleport combo plays out. On: each blink waits for a well-timed attack press, and a missed one ends the combo there.</p></div>
       <h4 class="sgrp">Look and camera</h4>
       <div class="set"><label for="s-sens">Look sensitivity</label><div class="ctl"><input type="range" id="s-sens" min="0.3" max="2.5" step="0.05"><output id="o-sens"></output></div></div>
       <div class="set"><label for="s-inv">Invert vertical look</label><div class="ctl"><input type="checkbox" id="s-inv"></div></div>
@@ -375,6 +378,7 @@
       <div class="set"><label for="s-grain">Film grain</label><div class="ctl"><input type="range" id="s-grain" min="0" max="1" step="0.05"><output id="o-grain"></output></div><p class="d">A fine moving noise over the dark parts of the picture. Off by default.</p></div>
       <div class="set"><label for="s-stop">Hit-stop</label><div class="ctl"><input type="range" id="s-stop" min="0" max="1.5" step="0.05"><output id="o-stop"></output></div><p class="d">How long everything holds on a hit.</p></div>
       <h4 class="sgrp">HUD</h4>
+      <div class="set"><label for="s-perfhud">Performance overlay</label><div class="ctl"><input type="checkbox" id="s-perfhud"></div><p class="d">Frame time, draw calls, triangles and render scale in the top left. F3 toggles it.</p></div>
       <div class="set"><label for="s-hud">HUD size</label><div class="ctl"><input type="range" id="s-hud" min="0.75" max="1.4" step="0.05"><output id="o-hud"></output></div></div>
       <div class="set"><label for="s-dmg">Damage numbers</label><div class="ctl"><input type="checkbox" id="s-dmg"></div></div>
       <div class="set"><label for="s-dmgclassic">Classic damage numbers</label><div class="ctl"><input type="checkbox" id="s-dmgclassic"></div><p class="d">Off: numbers read like data (a monospaced readout that decodes in). On: the old big slammed numbers.</p></div>
@@ -427,7 +431,7 @@
   import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
   Object.assign(window, { THREE, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass });
-  const files = ['util', 'audio', 'music', 'input', 'time', 'render', 'fx', 'rig', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'deflect', 'enemies', 'hazards', 'hud', 'menu', 'game', 'counters', 'arcade', 'net', 'abilities', 'touch', 'main'];
+  const files = ['util', 'audio', 'music', 'input', 'time', 'render', 'fx', 'rig', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'deflect', 'enemies', 'hazards', 'hud', 'menu', 'game', 'counters', 'arcade', 'net', 'abilities', 'cutscene', 'touch', 'main'];
   const load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = `js/${f}.js`; s.onload = res; s.onerror = () => rej(new Error('failed to load ' + f)); document.body.appendChild(s); });
   try { for (const f of files) await load(f); }
   catch (e) { const el = document.getElementById('boot-err'); el.hidden = false; el.textContent = e.message; }

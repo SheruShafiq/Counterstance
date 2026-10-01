@@ -9,13 +9,15 @@
 // a heal (players are allowed mistakes).
 'use strict';
 
+// what an ability costs: its base × the tuning panel's Ability costs (Tune, input.js; 0 makes them free)
+const abCost = (ab) => Math.round(ab.base * Tune.get('abilityCost'));
 const ABILITIES = [
-  { id: 'heal', name: 'HEAL', glyph: '✚', cost: 1, charge: true, targets: ['self', 'partner', 'enemy'], range: 25, color: '#8fffc8', desc: 'Weight into health: anyone within 25 m. Past full, it becomes gold overflow.' },
-  { id: 'revive', name: 'REVIVE', glyph: '✦', cost: 12, targets: ['downed'], range: 40, color: '#ff8fb0', desc: 'Your fallen partner, from up to 40 m, back on their feet.' },
-  { id: 'shield', name: 'SHIELD', glyph: '◈', cost: 3, targets: ['partner'], range: 30, color: '#bfe0ff', desc: 'A flash to your partner\'s side, facing the nearest threat. You still have to parry.' },
-  { id: 'lance', name: 'LANCE', glyph: '➶', cost: 3, charge: true, targets: ['enemy'], range: 35, color: '#d8b8ff', desc: 'A spear of light through everything in line. More Weight, more damage.' },
-  { id: 'launch', name: 'LAUNCH', glyph: '⇡', cost: 2, charge: true, targets: ['self', 'enemy'], range: 20, color: '#ffd9a0', desc: 'Throw yourself up, or an enemy. A flyer is knocked out of the air instead.' },
-  { id: 'surge', name: 'SURGE', glyph: '✺', cost: 10, targets: ['self'], range: 0, color: COL.gold, desc: 'For 12 seconds, every parry is worth double Weight.' },
+  { id: 'heal', name: 'HEAL', glyph: '✚', base: 1, get cost() { return abCost(this); }, charge: true, targets: ['self', 'partner', 'enemy'], range: 25, color: '#8fffc8', desc: 'Weight into health: anyone within 25 m. Past full, it becomes gold overflow.' },
+  { id: 'revive', name: 'REVIVE', glyph: '✦', base: 12, get cost() { return abCost(this); }, targets: ['downed'], range: 40, color: '#ff8fb0', desc: 'Your fallen partner, from up to 40 m, back on their feet.' },
+  { id: 'shield', name: 'SHIELD', glyph: '◈', base: 3, get cost() { return abCost(this); }, targets: ['partner'], range: 30, color: '#bfe0ff', desc: 'A flash to your partner\'s side, facing the nearest threat. You still have to parry.' },
+  { id: 'lance', name: 'LANCE', glyph: '➶', base: 3, get cost() { return abCost(this); }, charge: true, targets: ['enemy'], range: 35, color: '#d8b8ff', desc: 'A spear of light through everything in line. More Weight, more damage.' },
+  { id: 'launch', name: 'LAUNCH', glyph: '⇡', base: 2, get cost() { return abCost(this); }, charge: true, targets: ['self', 'enemy'], range: 20, color: '#ffd9a0', desc: 'Throw yourself up, or an enemy. A flyer is knocked out of the air instead.' },
+  { id: 'surge', name: 'SURGE', glyph: '✺', base: 10, get cost() { return abCost(this); }, targets: ['self'], range: 0, color: COL.gold, desc: 'For 12 seconds, every parry is worth double Weight.' },
 ];
 
 const Abilities = {
@@ -117,7 +119,7 @@ const Abilities = {
 
   // ── what each one does, with its own look and sound ──
   do_heal(T, w) {
-    const n = 8 * w, tp = T === Player ? Player : T;
+    const n = 8 * w * Tune.get('healMult'), tp = T === Player ? Player : T;
     if (T === Player) Player.gainHp(n);
     else if (T === Partner) Net.send('ev', { t: 'heal', n });
     else if (T.remote) Net.send('ev', { t: 'eheal', id: T.netId, n }); // healing an enemy: allowed, and a mistake

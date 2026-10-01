@@ -55,6 +55,9 @@
 38. **The town is Tombaugh** (LORE 45).
 39. **The alien reveal is after the credits** (the user's: "we kill him. And then cut back to the title screen, next time u press continue to play, instead of jumping back to a blown up pluto camera warps much much much far away, all the way to the aliens planet, where there's a guy looking exactly like the priest ... and then it cuts off on an eerie line like 'Hypothesis confirmed; annihilation necessary'"). Replaces round 7's overlay flicker in the chapel.
 40. **Victor's level 3 chain: a setting**, automatic or a press per action.
+41. **An ancient Stuxnet in the background** ("if we can somehow reference an ancient incident related to Stuxnet somewhere in the background"): a framed "W32.STUXNET, 2010" print over Clyde's bench, and his line in the module scene ("Somebody did this once. Almost six thousand years ago...").
+42. **Framed as a spreading infection** ("I also agree we should frame it as a spreading infection"): the quarantine alert says "A NEURAL INFECTION IS SPREADING".
+43. **Hal mentions the locals' "inability to do one job"**: the gate's cranes and coils, the report's "Persistent inability of local crews to do one job", and "I don't remember Tuesday, though."
 8. **When:** about 7755, "a decade or so before the opening scene of Project_0"; Counterstance "is when it all started".
 7. **The aliens' weapon is the truth** (from Project_0's aliens, who can't lie): "take a page from Chernobyl and Orb on this, the whole, truth is always there, it never cares for anyone's faith, feelings or emotions" (RESEARCH, "Truth that doesn't care").
 

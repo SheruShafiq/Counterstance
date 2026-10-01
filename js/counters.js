@@ -59,7 +59,9 @@ Object.assign(Game, {
   },
   endCounter() {
     const P = Player;
+    const rising = this.release && this.release.form === 'thunder'; // out of the Thunderclap's low sheath: rise over 0.4 s, not in one frame
     P.state = 'free'; P.hyperarmor = 0.8; P.visible = true; P.anim.done = true; P.sheathed = false;
+    if (rising) P.anim.setProc(procIdle, 0.4);
     Cam.cine = null; Cam.distTarget = this.camDist(); this.release = null; P.starCam = null;
     Sound.unmuffle(0.3); Sound.flameBed(0);
   },
@@ -457,7 +459,9 @@ Object.assign(Game, {
     for (let m = 1; m < len; m += 2.4) { const x = lerp(a[0], b[0], m / len), z = lerp(a[1], b[1], m / len), gy = this.groundY(x, z, r.y0); for (const sg of [-1, 1]) { const d = FX.dust(x, gy, z, 1, { dir: [px * sg, pz * sg], speed: 6, color: '#4a4248', size: [0.4, 0.9], life: [0.9, 1.5], up: 1 }); } } // the dust, a beat behind
     P.groundCracks(b[0], gb, b[1], 3, 1.6, { color: '#bfe8ff', width: 0.04, life: 1.4 });
     P.x = b[0]; P.z = b[1]; P.y = gb; P.yaw = Math.atan2(b[0] - a[0], b[1] - a[1]);
-    P.sheathed = false; P.anim.play(clip(0.3, [K(0.01, i % 2 ? A.ZEN_DRAWN_L : A.ZEN_DRAWN, 'snap'), K(0.3, i % 2 ? A.ZEN_DRAWN_L : A.ZEN_DRAWN)]), 1);
+    // held until the next flash or the sheath replaces it: a 0.3 s clip ran out and stood him up in the lull, then the sheath dropped him again
+    // (the user, 2026-10-01: "he's randomly up and then back down again without a clear transition or intent")
+    P.sheathed = false; P.anim.play(clip(4, [K(0.01, i % 2 ? A.ZEN_DRAWN_L : A.ZEN_DRAWN, 'snap'), K(4, i % 2 ? A.ZEN_DRAWN_L : A.ZEN_DRAWN)]), 1);
     if (tg) { tg.hitFlash = 1; r.struck.set(tg, (r.struck.get(tg) || 0) + 1); const c = tg.center; FX.clash(c[0], c[1], c[2], 1.2, '#bfe8ff'); FX.burst(c[0], c[1], c[2], 10, { dir: [b[0] - a[0], 0, b[1] - a[1]], spread: 0.5, speed: [6, 16], colors: ['#ffffff', '#bfe8ff'], life: [0.1, 0.3] }); }
     Sound.thunderclap(i, 1); Cam.addTrauma(0.3); Cam.punchZoom(-0.05); Cam.kickDir(px, 0, pz, 1);
   },
@@ -517,7 +521,7 @@ Object.assign(Game, {
       r.phase = 'rise'; r.t = 0; r.gx = P.x; r.gz = P.z; r.gy = P.y; r.shot = null;
       const al = Enemies.list.filter((e) => e.alive && e.state !== 'spawn'); r.aim = al.length ? [al.reduce((q, e) => q + e.x, 0) / al.length, al.reduce((q, e) => q + e.z, 0) / al.length] : [P.x, P.z];
       FX.slashLine(P.x, P.y, P.z, P.x, P.y + 24, P.z, { color: [0.8, 1.4, 1.9], width: 0.3, life: 0.9 }); FX.slashLine(P.x, P.y, P.z, P.x, P.y + 24, P.z, { color: [2, 2, 1.9], width: 0.07, life: 0.7 });
-      Sound.thunderclap(0, 1.3); P.anim.play(clip(0.3, [K(0.05, A.ZEN, 'snap'), K(0.3, A.ZEN)]), 1); P.sheathed = true;
+      Sound.thunderclap(0, 1.3); P.anim.play(clip(4, [K(0.05, A.ZEN, 'snap'), K(4, A.ZEN)]), 1); P.sheathed = true;
       HUD.notes.push({ text: `STICK · AIM   ${Input.label('attack')} · FALL`, t: 0, color: '#dff4ff' });
     }
   },
@@ -572,7 +576,7 @@ Object.assign(Game, {
         r.phase = 'rise'; r.t = 0; r.gx = P.x; r.gz = P.z; r.gy = P.y; r.shot = null;
         const al = Enemies.list.filter((e) => e.alive && e.state !== 'spawn'); r.aim = al.length ? [al.reduce((q, e) => q + e.x, 0) / al.length, al.reduce((q, e) => q + e.z, 0) / al.length] : [P.x, P.z];
         FX.slashLine(P.x, P.y, P.z, P.x, P.y + 24, P.z, { color: [0.8, 1.4, 1.9], width: 0.3, life: 0.9 }); FX.slashLine(P.x, P.y, P.z, P.x, P.y + 24, P.z, { color: [2, 2, 1.9], width: 0.07, life: 0.7 });
-        Sound.thunderclap(0, 1.3); P.anim.play(clip(0.3, [K(0.05, A.ZEN, 'snap'), K(0.3, A.ZEN)]), 1); P.sheathed = true;
+        Sound.thunderclap(0, 1.3); P.anim.play(clip(4, [K(0.05, A.ZEN, 'snap'), K(4, A.ZEN)]), 1); P.sheathed = true;
         HUD.notes.push({ text: `STICK · AIM   ${Input.label('attack')} · FALL`, t: 0, color: '#dff4ff' });
       } else if (r.gap > limit) { // too slow: the body can't keep it up; what you landed lands
         r.phase = 'broken'; r.t = 0; r.shot = null; Cam.cine = null; this.thunderOwed(r);

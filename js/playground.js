@@ -114,7 +114,7 @@ Object.assign(World, {
 // The dojo: sparring partners on demand, dropped in where you can see them. In co-op they're the
 // host's (like every enemy), so the guest's keys ask the host, who drops them in front of the guest.
 const Dojo = {
-  MAX: 60, // alive at once (it was 10; the user, 2026-09-29: "why's the max limit 10 in playground?")
+  MAX: Infinity, // alive at once: no limit (it was 10, then 60; the user, 2026-10-01: "I like that I can summon 60 dudes, make it unlimited though")
   call(type, from, elite = false, alien = false) {
     const f = Cam.forward(_v1);
     if (Net.guest_) { Net.send('ev', { t: 'dojo', who: type, elite, alien, x: r3(Player.x), z: r3(Player.z), a: r3(Math.atan2(f.x, f.z)) }); return; }
@@ -175,6 +175,7 @@ const PG = {
     document.getElementById('pg-kab').addEventListener('click', () => this.kaguraAB());
     document.getElementById('pg-kready').addEventListener('click', () => this.kaguraReady());
     document.getElementById('pg-tune').addEventListener('click', () => this.openTune());
+    document.getElementById('pg-cs').addEventListener('click', () => { Game.resume(); Menu.closeAll && Menu.closeAll(); Cutscene.play(CS_BIRTH); }); // the cutscene test (cutscene.js)
   },
   sync() {
     this.syncAB();
@@ -182,7 +183,7 @@ const PG = {
     const el = document.getElementById('pg-elite'); if (el) el.checked = this.elite;
     const al = document.getElementById('pg-alien'); if (al) al.checked = this.alien;
     const alive = Enemies.list.filter((q) => q.alive).length, st = document.getElementById('pg-state');
-    if (st) st.textContent = `${alive} up · ${Dojo.MAX} at most · T summons again`;
+    if (st) st.textContent = `${alive} up · no limit · T summons again`;
   },
   // The Flame Dance A/B: the original dragon and sounds, or the ribbon with the new sounds (the setting), and a quick setup
   // to try each: 14 Weight (the Flame Dance's range is 12-15) and three swordsmen to cut.
@@ -213,7 +214,12 @@ const PG = {
     ['Enemies', 'enemyDmg', 'Damage to you', 0, 4, 0.05, (v) => `×${v.toFixed(2)}`],
     ['Enemies', 'aggression', 'Aggression', 0.25, 4, 0.05, (v) => `×${v.toFixed(2)}`, 'How often they attack: the breath between blows is divided by this.'],
     ['Enemies', 'attackers', 'At you at once', 1, 8, 1, (v) => `${v}`, 'How many swordsmen and brutes may attack together (the rest circle and wait).'],
+    ['Enemies', 'enemySpeed', 'Movement speed', 0.25, 3, 0.05, (v) => `×${v.toFixed(2)}`, 'How fast they close in and circle. Their swings keep their timing.'],
     ['You', 'playerDmg', 'Your damage', 0.25, 4, 0.05, (v) => `×${v.toFixed(2)}`],
+    ['You', 'parryWindow', 'Parry window', 0.25, 4, 0.05, (v) => `×${v.toFixed(2)} · ${Math.round(150 * v)} ms`, 'How long a press stays open to catch a blow, and how late a press may still catch one.'],
+    ['You', 'chargeSpeed', 'Charge speed', 0.25, 4, 0.05, (v) => `×${v.toFixed(2)}`, 'How fast a held attack climbs its levels (normally 0.25, 0.65 and 1.15 s).'],
+    ['Abilities', 'abilityCost', 'Ability costs', 0, 4, 0.05, (v) => v ? `×${v.toFixed(2)}` : 'free'],
+    ['Abilities', 'healMult', 'Heal per Weight', 0.25, 6, 0.05, (v) => `×${v.toFixed(2)}`],
   ],
   openTune() {
     const box = document.getElementById('tune-rows');

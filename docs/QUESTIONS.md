@@ -50,6 +50,14 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 
 108. **How does turning the town violent stop the gate?** (the user, 2026-10-02). Being worked out: see STORY v5 round 8.
 
+109. **Clyde's guns: one or two?** One heavy custom sidearm, or a pair?
+110. **Ammo:** a magazine with an active reload (a timed press for a fast reload with a field-breaker loaded), or no ammo at all?
+111. **"Inside the field":** shots only do real damage within about 2 m (point blank, John Wick), and at range they only stagger. Too strict, about right, or should mid-range work too?
+112. **Clyde's parry:** the same one parry, caught with the gun's frame, his forearm, or a pulse of his field?
+113. **The cutscene test** (Playground → Tab → Cutscene test): how did it feel? Story scenes as short in-engine cutscenes like this, or only the walk-and-talk where you keep control (QUESTIONS 81)? Sketches of the shots would make the real ones much better.
+
+114. **"Why can I move forward when charging a jump"** (TEST_FEEDBACK): it's on purpose: winding a jump from standstill crouches you into a slow shuffle (70% of walking speed) so you can line it up, and a sprint keeps running through the wind-up for a running jump. Rather be rooted in place while it winds from standstill (the sprint version unchanged)?
+
 ## Withdrawn (2026-10-01): the user prefers to rewrite the story together, section by section (STORY v5)
 
 - **83 answered:** "the girl had the swords and the guy has guns, in my story board I accidentally reverted it" (also answers 78 a). **82, 84 and 85 are withdrawn:** "I don't wanna answer them, but rewrite the whole thing with you, one section at a time". Their ideas may come back up in the right section.

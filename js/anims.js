@@ -42,6 +42,17 @@ A.slash3 = clip(0.7, [ // overhead two-hander, the finisher
   K(0.37, PD({ hy: -0.27, hz: 0.25, lean: 42, hdP: 16, rR: 0.56, aR: 4, yR: -0.58, bY: 0, bP: -52, rL: 0.5, aL: -4, yL: -0.58, grip: 1, fRx: 0.14, fRz: 0.48, fLx: -0.16, fLz: -0.26 }), 'outBackSoft'),
   K(0.7, A.STANCE, 'inOutSine', 0.5),
 ]);
+// Charge level 3's last beat (Victor's Élimination Samouraï, the user's clip, 2026-10-01): both hands up over the head and HELD,
+// the stillness that makes the speed around it readable, then straight down into the roof.
+A.ELIM_OVER = PD({ hy: -0.06, lean: -14, yaw: -6, hdP: -12, rR: 0.08, aR: 0, yR: 0.5, bY: 180, bP: 48, rL: 0.08, aL: 0, yL: 0.48, grip: 1, fRx: 0.16, fRz: 0.28, fLx: -0.18, fLz: -0.3, sq: 1.06 });
+A.ELIM_SLAM = PD({ hy: -0.5, hz: 0.32, lean: 52, hdP: 20, rR: 0.62, aR: 0, yR: -0.64, bY: 0, bP: -62, rL: 0.54, aL: 0, yL: -0.64, grip: 1, fRx: 0.2, fRz: 0.56, fLx: -0.2, fLz: -0.46, sq: 0.84 });
+A.elimOver = clip(1.25, [
+  K(0.08, A.ELIM_OVER, 'outQuad'),
+  K(0.5, P({ hy: A.ELIM_OVER.hy - 0.03, lean: A.ELIM_OVER.lean - d2r(3) }, A.ELIM_OVER), 'inOutSine'), // held, straining
+  K(0.56, A.ELIM_SLAM, 'snap', 1),
+  K(0.95, P({ hy: A.ELIM_SLAM.hy + 0.02 }, A.ELIM_SLAM), 'outBackSoft'),
+  K(1.25, A.STANCE, 'inOutSine', 0.5),
+]);
 A.airSlash = clip(0.36, [
   K(0.05, PD({ lean: -4, yaw: -34, cYaw: -24, rR: 0.3, aR: 94, yR: -0.1, bY: 150, bP: 20, bR: 80, rL: 0.26, aL: -40, yL: -0.3, fRx: 0.12, fRz: 0.14, fRy: 0.3, fLx: -0.12, fLz: -0.08, fLy: 0.18 }), 'outQuad'),
   K(0.12, PD({ lean: 18, yaw: 26, cYaw: 20, rR: 0.54, aR: -30, yR: -0.24, bY: -86, bP: -10, bR: 80, rL: 0.3, aL: -70, yL: -0.3, fRx: 0.12, fRz: 0.18, fRy: 0.26, fLx: -0.12, fLz: -0.1, fLy: 0.18 }), 'snap', 1),

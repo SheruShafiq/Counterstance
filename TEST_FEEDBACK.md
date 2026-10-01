@@ -16,4 +16,5 @@
 - Star is great too, I like just nuking the whole battle field.
 - Grapple is still not letting go in time, but it's oke, this is fine, I let go and time myself using the jump button to cancel out of it
 - I havent tested the iPhone audio but the UI and game palcement accoutning for dynamic island is indeed much nicer
+- ALso why can I move forward when charging a jump
 -

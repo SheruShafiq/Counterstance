@@ -1,0 +1,2 @@
+- All counters need an air variant, with distinct poses more matched for air use, star for example needs an air freindly pose, thunder clap and flash needs to be Z axis to begin with, same for dragon as well, release too.
+- DESTRUCTABLE ENVOIRNMENTS.

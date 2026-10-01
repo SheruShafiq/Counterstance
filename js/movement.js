@@ -1028,6 +1028,7 @@ Object.assign(Player, {
     if (s > 0.3) { this.waveCamT = (1.2 + 0.15 * k) * s; this.waveCamK = k * s * 0.6; Cam.dist += (0.8 + k * 0.2) * s2; }
     if (Game.mode === 'playground') FX.text(w.x, w.y + 3.2, w.z, `WAVE · LEVEL ${Math.round((k - 1) / 0.5)}`, { size: 16 + s * 18, color: w.heat > 0 ? '#ffb070' : '#ffe7a8', life: 1.4, pop: 1.3 + s * 0.7 });
     Sound.waveBoom(w.v * (0.35 + 0.75 * s));
+    if (s < 0.7) Sound.waveRoll(1 - s / 0.7, lerp(0.5, 1.6, s)); // the small ones get a voice of their own
   },
   // The wave, every frame: a wall of light rolling outward, the ground bursting up along its front,
   // hitting what it reaches as it reaches it.

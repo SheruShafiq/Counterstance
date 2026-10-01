@@ -186,7 +186,7 @@ const Player = {
       if (t && Math.hypot(t.x - this.x, t.z - this.z) < 11) { Input.take('attack'); this.startRiposte(t); }
     }
     if (this.state === 'dash') this.lastDashAt = this.time;
-    if (!Abilities.open && Input.take('attack', 0.16)) {
+    if (!Abilities.open && this.state !== 'elim' && Input.take('attack', 0.16)) { // (the level-3 combo reads its own presses)
       this.attackDownAt = this.time; this.attackPressAt = Time.real; // (the Arcade's break reads it: attack to start the next wave)
       const atCancel = this.state === 'attack' && this.attack && this.attack.t >= this.attack.def.cancel;
       const ft = this.followTarget, bf = this.beamFollow;
@@ -221,6 +221,7 @@ const Player = {
       case 'wheel': this.stateWheel(dt); break;
       case 'wheelCharge': this.stateWheelCharge(dt); break;
       case 'blink': this.stateBlink(dt); break;
+      case 'elim': this.stateElim(dt); break;
       case 'finisher': this.stateFinisher(dt); break;
       case 'catch': this.stateCatch(dt); break;
       case 'dragSlam': this.stateDragSlam(dt); break;
@@ -450,6 +451,15 @@ const Player = {
       FX.burst(c[0], c[1], c[2], 6, { speed: [4, 10], colors: ['#fff', COL.gold], life: [0.06, 0.18] });
       if (w.ground && w.hits % 4 === 0) { const gy = w.aim ? w.aim[1] : World.groundAt(this.x, this.z, this.y + 1); FX.ring(this.x, gy + 0.05, this.z, 0.3, w.area, { color: '#cfefff', life: 0.18, thick: 0.05, ground: true }); FX.dust(this.x, gy, this.z, 4, { speed: 5, up: 1 }); }
       if (w.hits % 3 === 0) { Time.freeze(0.02); Cam.addTrauma(0.1); }
+      if (last && !e && !around.length) { // nobody there: no ink frame, but it has to END (the user, 2026-10-01: without it "it now feels a bit unsatisfying, as if it never ended")
+        const gy = w.aim ? w.aim[1] : World.groundAt(this.x, this.z, this.y + 1);
+        Time.freeze(0.035); Cam.snapKick(1, 0, 0.014); Cam.addTrauma(0.22); Cam.punchZoom(0.03); // the blades bite the stone and stop: one hard beat
+        FX.ring(this.x, gy + 0.06, this.z, 0.3, w.area + 1.6, { color: '#ffd9a0', life: 0.45, thick: 0.12, ground: true });
+        FX.burst(this.x, gy + 0.2, this.z, 26, { dir: [0, 1, 0], spread: 1.1, speed: [4, 11], colors: ['#ffe2b0', COL.gold, '#ff8a3a'], life: [0.2, 0.6], grav: 18 }); // a fountain of sparks off the stone
+        FX.dust(this.x, gy, this.z, 18, { speed: 5, up: 1.5 });
+        Decals.add(this.x, this.z, gy, { kind: 'scorch', size: 1.6 + 0.3 * w.L, color: '#060406', alpha: 0.9, heat: 1, cool: 0.35, life: 40 }); // and it leaves its mark
+        Sound.wheelGround(w.L);
+      }
       if (last && (e || around.length)) { Time.freeze(0.1); Cam.snapKick(1, 0, 0.03); FX.impactFrame(c[0], c[1], c[2], { dur: 0.08, mode: 'color', color: '#e8f6ff' }); FX.impactFrame(c[0], c[1], c[2], { dur: 0.1, mode: 'parry', color: COL.gold, chain: true }); if (e) e.sqAt = Time.real; }
     }
     if (w.hits >= w.N || (e && !e.alive && !around.length)) {
@@ -759,7 +769,7 @@ const Player = {
     this.vx = approach(this.vx, 0, 60 * dt); this.vz = approach(this.vz, 0, 60 * dt); this.gravity(dt); this.move(dt);
     if (this.target) this.yaw += wrapAngle(Math.atan2(this.target.x - this.x, this.target.z - this.z) - this.yaw) * Math.min(1, 8 * dt);
     else { const mv = this.worldMove(Input.stick()); if (Math.hypot(mv[0], mv[1]) > 0.2) this.yaw += wrapAngle(Math.atan2(mv[0], mv[1]) - this.yaw) * Math.min(1, 8 * dt); }
-    const L = PL.IAI_LEVELS.filter((t) => this.iaiT >= t).length;
+    const L = PL.IAI_LEVELS.filter((t) => this.iaiT * Tune.get('chargeSpeed') >= t).length;
     if (L > this.iaiLevel) {
       this.iaiLevel = L; Sound.chargeTick(L);
       FX.star(this.J.pom.x, this.J.pom.y, this.J.pom.z, 0.5 + L * 0.3, { color: L >= 3 ? COL.gold : '#fff', life: 0.3 });
@@ -772,7 +782,7 @@ const Player = {
   releaseIai() {
     const L = this.iaiLevel;
     if (L === 2) { this.state = 'free'; this.startAttack('launcher', this.worldMove(Input.stick())); Sound.iaiRelease(2); return; }
-    if (L >= 3) return this.fireBeam();
+    if (L >= 3) { const e = this.elimTarget(); return e ? this.startElim(e) : this.fireBeam(); } // someone in reach: the teleport combo; nobody: the beam
     this.launchCut(L, PL.IAI_DIST[L], PL.IAI_DMG[L], false);
   },
   // ── the charged loop: follow a launch, slam them down, the beam and the blink ──
@@ -870,6 +880,105 @@ const Player = {
     }
     if (this.stateT - this.slammedAt > 0.4) { this.state = 'free'; this.slammedAt = 0; this.dragged = null; }
   },
+  // ── Charge level 3, the teleport combo (GDD 3.2a; the user, 2026-10-01: "For level 3 I want a teleporting combo like this",
+  // Victor's Élimination Samouraï in Tekken 8). Its rhythm, measured off the clip: fast, fast, HOLD, fast, HOLD, slam. A blink in
+  // with a low cut that launches them; a blink above, cutting them down into the roof; a rising cut back up; a blink, the overhead
+  // held over the head, then the slam. A guarded first cut skips to the overhead (it breaks the guard). Each blink leaves a
+  // steel-white ghost where you were. In the gameplay camera (no cuts, no yaw), no slow motion, the co-op world keeps running.
+  // A setting: the whole chain plays out (Automatic), or each blink waits for a well-timed press (Press each).
+  elimTarget() {
+    const cands = [this.hardLock, this.target, ...Enemies.list], fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
+    for (const e of cands) {
+      if (!e || !e.alive || e.state === 'spawn' || e.cfg.boss) continue;
+      const dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz);
+      if (d > 9 || Math.abs(e.y - this.y) > 3) continue;
+      if (e !== this.hardLock && e !== this.target && d > 1.5 && (dx * fx + dz * fz) / d < 0.35) continue;
+      return e;
+    }
+    let best = null, bd = 6; // nobody in front: the nearest one close by
+    for (const e of Enemies.list) { if (!e.alive || e.state === 'spawn' || e.cfg.boss || Math.abs(e.y - this.y) > 3) continue; const d = Math.hypot(e.x - this.x, e.z - this.z); if (d < bd) { bd = d; best = e; } }
+    return best;
+  },
+  startElim(e) {
+    this.state = 'elim'; this.stateT = 0; this.attack = null; this.stopSprint(); this.target = e;
+    this.elm = { e, step: -1, at: 0, wait: 0, press: !!Settings.get('elimPress') && !Touch.on, slamAt: 0, done: false };
+    Sound.iaiRelease(3); this.elimNext();
+  },
+  elimBlink(x, y, z) { // gone, and there: a ghost left behind, a line between, the air tearing
+    FX.ghost(this, '#e8eef5', 0.55, 0.35);
+    FX.slashLine(this.x, this.y + 1, this.z, x, y + 1, z, { color: '#e8eef5', width: 0.05, life: 0.25 });
+    this.x = x; this.y = y; this.z = z; this.vx = this.vy = this.vz = 0; Sound.dashTear();
+  },
+  elimHit(e, dmg, power, launch, color = '#ffd9a0') {
+    const dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), c = e.center;
+    e.takeHit({ dmg, dir: [dx, dz], power, kind: 'slash', launch });
+    FX.slashLine(c[0] - dz * 1.5, c[1] + rand(-0.5, 0.5), c[2] + dx * 1.5, c[0] + dz * 1.5, c[1] + rand(-0.5, 0.5), c[2] - dx * 1.5, { color, width: 0.07, life: 0.3 });
+    FX.burst(c[0], c[1], c[2], 14, { dir: [dx, 0.3, dz], spread: 0.9, speed: [4, 12], colors: ['#fff', COL.gold, '#ff8a3a'], life: [0.1, 0.3] });
+    Sound.slashHit({ pan: panOf(e.x, e.z), power, cut: 2 });
+    this.onHitEnemy(e, power, { stop: 0.04, cut: 3 }, null);
+  },
+  elimNext() { // the next beat of the combo
+    const m = this.elm, e = m.e; m.step++;
+    if (!e.alive && m.step < 4) return this.elimEnd();
+    this.faceTo(e.x, e.z);
+    const dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), gy = (x, z) => { const g = World.groundAt(x, z, this.y + 3); return Number.isFinite(g) ? g : this.y; };
+    if (m.step === 0) { // in: a low cut that launches them
+      const [x, z] = World.clampInside(e.x - dx * 1.4, e.z - dz * 1.4, 0.6); this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z);
+      this.anim.play(A.iaiRelease, 1.3); this.anim.clipT = (strikeT(A.iaiRelease) || 0.1) - 0.01;
+      if (e.guards && e.guards(this)) { // blocked: straight to the overhead, which breaks it (Victor's rule)
+        const c = e.center; FX.clash(c[0], c[1], c[2], 1, '#ffffff'); Sound.block({ pan: panOf(e.x, e.z) }); FX.text(c[0], c[1] + 1.4, c[2], 'GUARDED', { size: 13, color: '#e8eef5', life: 0.6 });
+        m.step = 2; m.at = this.stateT + 0.22; return;
+      }
+      this.elimHit(e, 18, 1.6, 12); Time.freeze(0.035); Cam.punchZoom(-0.04); m.at = this.stateT + 0.3; return;
+    }
+    if (m.step === 1) { // above them, and down into the roof
+      this.elimBlink(e.x - dx * 0.7, e.y + 1.5, e.z - dz * 0.7); this.faceTo(e.x, e.z);
+      this.anim.play(A.fallCut, 1.4); this.anim.clipT = (strikeT(A.fallCut) || 0.29) - 0.02;
+      this.elimHit(e, 14, 1.5, 0); if (e.alive && !e.cfg.fly) e.vy = -24; Cam.kickDir(0, -1, 0, 1); Time.freeze(0.03);
+      this.vy = -10; m.at = this.stateT + 0.3; return;
+    }
+    if (m.step === 2) { // beside them on the roof, and back up
+      const [x, z] = World.clampInside(e.x - dx * 1.2, e.z - dz * 1.2, 0.6); this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z);
+      this.anim.play(A.riseCut, 1.3); this.anim.clipT = (strikeT(A.riseCut) || 0.13) - 0.02;
+      this.elimHit(e, 14, 1.5, 13); Cam.kickDir(0, 1, 0, 0.6); Time.freeze(0.03); m.at = this.stateT + 0.36; return;
+    }
+    if (m.step === 3) { // one more blink, and the overhead: held, then the slam
+      const [x, z] = World.clampInside(e.x - dx * 1.3, e.z - dz * 1.3, 0.6); this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z);
+      this.anim.play(A.elimOver, 1); m.slamAt = this.stateT + 0.5; Cam.punchZoom(0.03); Sound.hush(0.12);
+      FX.keyLight(this.x, this.y + 2.2, this.z, 1.4, '#ffd9a0'); m.at = Infinity; return;
+    }
+  },
+  elimSlam() { // the roof erupts under the blade: the move's one ink frame
+    const m = this.elm, e = m.e, dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), x = this.x + dx * 1.3, z = this.z + dz * 1.3, y = this.y;
+    if (e.alive) { e.frozenT = 0; e.y = Math.max(y, Math.min(e.y, y + 0.4)); this.elimHit(e, 36, 3, 4, '#ffffff'); if (e.alive) { e.vx = dx * 14; e.vz = dz * 14; } }
+    for (const o of Enemies.list) if (o !== e && o.alive && o.state !== 'spawn' && Math.hypot(o.x - x, o.z - z) < 3.8 + o.r) o.takeHit({ dmg: 15, dir: [o.x - x, o.z - z], power: 1.6, kind: 'slash', launch: 7 });
+    this.groundSlam(2.5, [dx, dz]);
+    FX.impactFrame(x, y + 0.6, z, { dur: 0.1, mode: 'parry', color: COL.gold });
+    FX.burst(x, y + 0.2, z, 40, { dir: [0, 1, 0], spread: 1, speed: [5, 16], colors: ['#ffe2b0', '#ff8a3a', '#ff3a20'], life: [0.2, 0.7], grav: 14 }); // the eruption: amber and flame off the roof
+    for (let i = 0; i < 24; i++) FX.ember(x + rand(-1.5, 1.5), y + 0.1, z + rand(-1.5, 1.5), { vy: rand(2, 6), life: rand(0.6, 1.4), color: chance(0.5) ? '#ffb070' : '#ff5a2a' });
+    Decals.add(x, z, y, { kind: 'scorch', size: 2.6, color: '#050304', alpha: 0.95, heat: 1.2, cool: 0.25, life: 45 });
+    Time.freeze(0.055); Cam.snapKick(1, 0, 0.03); Cam.addTrauma(0.6); Sound.finisherKill(0.06 * Settings.get('hitstop'));
+    m.done = true; m.endAt = this.stateT + 0.5;
+  },
+  elimEnd() { this.state = 'free'; this.elm = null; this.anim.setProc(procIdle, 0.25); },
+  stateElim(dt) {
+    const m = this.elm; if (!m) return this.elimEnd();
+    this.hyperarmor = Math.max(this.hyperarmor, 0.1); // mid-combo, a blow still hurts but can't stop it
+    if (m.step === 1 || m.step === 0) { this.gravity(dt); this.move(dt); } else { this.vx = approach(this.vx, 0, 60 * dt); this.vz = approach(this.vz, 0, 60 * dt); this.gravity(dt); this.move(dt); }
+    if (m.step === 3) {
+      if (!m.done && this.stateT < m.slamAt) { if (m.e.alive) m.e.freezeFor(0.05); if (chance(dt * 20)) { const J = this.J; FX.spark(J.tip.x, J.tip.y, J.tip.z, rand(-1, 1), rand(0, 2), rand(-1, 1), { color: '#ffd9a0', life: 0.2 }); } return; } // the hold
+      if (!m.done) return this.elimSlam();
+      if (this.stateT >= m.endAt) this.elimEnd();
+      return;
+    }
+    if (this.stateT < m.at) return;
+    if (m.press) { // Press each: the next blink waits for you (up to half a second); miss it and the combo ends here
+      if (Input.take('attack', 0.3)) return this.elimNext();
+      if (this.stateT > m.at + 0.5) { const c = m.e.center; FX.text(c[0], c[1] + 1.4, c[2], 'MISSED', { size: 12, color: '#8a8290', life: 0.5 }); return this.elimEnd(); }
+      return;
+    }
+    this.elimNext();
+  },
   // Charge level 3: a crescent of light off the blade. If it finds someone, a press puts you behind them.
   fireBeam() {
     const dx = Math.sin(this.yaw), dz = Math.cos(this.yaw);
@@ -962,15 +1071,15 @@ const Player = {
         FX.burst(c[0], c[1], c[2], last ? 30 : 12, { speed: [3, last ? 14 : 8], colors: ['#fff', COL.gold, e.cfg.rim], life: [0.1, 0.4] });
       }
       const soft = last && !boss && e.faction !== 'alien'; // a mercy kill: the plain cut, not the finisher's crash
-      if (soft) Sound.cut(0, 0.9); else if (last) Sound.finisherKill(0.14 * Settings.get('hitstop')); else Sound.finisherBeat(i); Cam.kickDir(dx, 0, dz, last ? (soft ? 0.4 : 0.9) : 0.4); Cam.addTrauma(last ? (soft ? 0.15 : 0.5) : 0.18);
+      if (soft) Sound.mercyCut(); else if (last) Sound.finisherKill(0.14 * Settings.get('hitstop')); else Sound.finisherBeat(i); Cam.kickDir(dx, 0, dz, last ? (soft ? 0.4 : 0.9) : 0.4); Cam.addTrauma(last ? (soft ? 0.15 : 0.5) : 0.18);
       Cam.snapKick(1, 0, last ? 0.03 : 0.012); this.ribbonKick([dx, 0.2, dz], last ? 0.14 : 0.07);
       Time.freeze(last ? 0.14 : 0.05);
       const mercy = last && !boss && e.faction !== 'alien', alien = e.faction === 'alien';
       if (mercy) { // one of the townsfolk: no colour, no crash, the cut and the dark (the user: "quietly and softly put down")
         Sound.hush(0.2);
       } else if (last) { // the kill: a crimson flash into ink (an alien's own green), and gold scratches hang where the cuts went
-        FX.impactFrame(c[0], c[1], c[2], { dur: alien ? 0.09 : 0.06, mode: 'color', color: alien ? ALIEN_RIM : '#ff2440' }); FX.impactFrame(c[0], c[1], c[2], { dur: alien ? 0.2 : 0.12, mode: 'parry', color: COL.gold, chain: true });
-        if (alien) { FX.ink(c[0], c[1], c[2], 70, { dir: [dx, 0.5, dz], spread: 1.4, speed: [4, 14], size: [0.04, 0.14], color: '#0a1a12', accent: ALIEN_RIM }); FX.floodTo('#0f3a24', 0.5); FX.slashLine(c[0] + dz * 1.8, c[1] + 1.2, c[2] - dx * 1.8, c[0] - dz * 1.8, c[1] - 1.2, c[2] + dx * 1.8, { color: ALIEN_RIM, width: 0.09, life: 0.5 }); } // the brutal one: their insides everywhere, and the second cut across the first
+        FX.impactFrame(c[0], c[1], c[2], { dur: alien ? 0.09 : 0.06, mode: 'color', color: '#ff2440' }); FX.impactFrame(c[0], c[1], c[2], { dur: alien ? 0.2 : 0.12, mode: 'parry', color: COL.gold, chain: true });
+        if (alien) { FX.ink(c[0], c[1], c[2], 70, { dir: [dx, 0.5, dz], spread: 1.4, speed: [4, 14], size: [0.04, 0.14], color: BLOOD, accent: BLOOD_HI }); FX.floodTo('#3a0610', 0.5); FX.slashLine(c[0] + dz * 1.8, c[1] + 1.2, c[2] - dx * 1.8, c[0] - dz * 1.8, c[1] - 1.2, c[2] + dx * 1.8, { color: '#ff5060', width: 0.09, life: 0.5 }); } // the brutal one: their insides everywhere, and the second cut across the first
         FX.zoomBlur(c[0], c[1], c[2], 0.6); for (let k = 0; k < 3; k++) FX.slashLine(c[0] + rand(-1, 1), c[1] + rand(-1, 1), c[2] + rand(-1, 1), c[0] + rand(-1, 1), c[1] + rand(-1, 1), c[2] + rand(-1, 1), { color: COL.gold, width: 0.04, life: 0.5 });
       }
       if (want > 0) {
@@ -1004,12 +1113,12 @@ const Player = {
         p.done = true; if (!e.alive) continue;
         e.frozenT = 0;
         if (p.mercy) { e.putDown(p.dir); Touch.haptic('parry'); continue; } // laid down, not cut apart
-        Sound.delayedCut(2);
+        if (e.faction === 'alien') Sound.brutalTear(); else Sound.delayedCut(2); // the brutal one tears (the user, 2026-10-01: its sound was "not great")
         e.takeHit({ dmg: e.hp + 5, dir: p.dir, power: 3, kind: 'finisher', launch: e.faction === 'alien' ? 12 : 6 });
         // (the 斬 is gone, the user, 2026-09-29: "take the random japnese kanji off ... it's not Edo period japan")
         const alien = e.faction === 'alien';
-        FX.floodTo(alien ? '#0f3a24' : '#ff2440', alien ? 0.6 : 0.35); Cam.addTrauma(alien ? 0.75 : 0.3); Touch.haptic('finisher');
-        if (alien) { Time.freeze(0.055); Cam.snapKick(1, 0, 0.04); Cam.kickDir(p.dir[0], -0.3, p.dir[1], 1.2); FX.impactFrame(p.c[0], p.c[1], p.c[2], { dur: 0.06, mode: 'color', color: ALIEN_RIM }); Sound.kneeLand(0.7); } // the body comes apart: a jolt you feel
+        FX.floodTo(alien ? '#3a0610' : '#ff2440', alien ? 0.6 : 0.35); Cam.addTrauma(alien ? 0.75 : 0.3); Touch.haptic('finisher');
+        if (alien) { Time.freeze(0.055); Cam.snapKick(1, 0, 0.04); Cam.kickDir(p.dir[0], -0.3, p.dir[1], 1.2); FX.impactFrame(p.c[0], p.c[1], p.c[2], { dur: 0.06, mode: 'color', color: '#ff2440' }); } // the body comes apart: a jolt you feel
       }
     }
     this.pendingCuts = this.pendingCuts.filter((p) => !p.done);
@@ -1088,7 +1197,7 @@ const Player = {
     if (this.rust > 0) { this.rustFlash = 1; Sound.rust(); return; }
     // pressing again while an unanswered window is still open is a guess, not a read
     if (this.parryWin > 0 && !this.caught) { this.parryWin = 0; this.rust = PARRY_RUST; this.rustFlash = 1; Sound.rust(); return; }
-    this.parryWin = PARRY_WINDOW * (Touch.a('tParry') ? 2 : 1); this.caught = false; this.parryPressAt = Time.real; // touch assist: twice the window
+    this.parryWin = PARRY_WINDOW * Tune.get('parryWindow') * (Touch.a('tParry') ? 2 : 1); this.caught = false; this.parryPressAt = Time.real; // touch assist: twice the window
     if (this.state === 'attack' || this.state === 'iaiCharge' || this.state === 'slide') { this.state = 'free'; this.attack = null; this.anim.setProc(procIdle, 0.05); }
     this.stopSprint();
     if (this.state === 'free' || this.state === 'hurt') this.anim.playOverlay(A.whiff);
@@ -1349,7 +1458,7 @@ const Player = {
       if (this.state === 'gather') proc = procGather;
       else if (this.state === 'release' && this.sheathed && Game.release && Game.release.form === 'thunder') proc = procThunderHold;
       else if (this.state === 'iaiCharge') proc = procIai;
-      else if (this.state === 'dash' || this.state === 'dead' || this.state === 'mantle' || this.state === 'heroLand') proc = null;
+      else if (this.state === 'dash' || this.state === 'dead' || this.state === 'mantle' || this.state === 'heroLand' || this.state === 'elim') proc = null;
       else if (this.state === 'slide') proc = PROC_SLIDE;
       else if (this.state === 'wallrun') proc = procWallRun;
       else if (this.state === 'climb') proc = procClimb;

@@ -198,7 +198,7 @@ const Input = {
 const Settings = {
   DEFAULTS: {
     sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
-    dmgSize: 1, dmgClassic: false, hudScale: 1, hints: true, flashes: 1, inkFrames: true, motionFx: 1, grade: 0.5, grain: 0, shafts: 1, speckle: true, decals: 1, kaguraRibbon: true, kaguraSound: true, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
+    dmgSize: 1, dmgClassic: false, hudScale: 1, hints: true, flashes: 1, inkFrames: true, motionFx: 1, grade: 0.5, grain: 0, shafts: 1, speckle: true, decals: 1, kaguraRibbon: true, kaguraSound: true, elimPress: false, perfHud: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
     touchMode: 0, tScheme: 0, tSize: 1, tOpacity: 0.8, tLook: 1.15, tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true, tVibe: true, renderScale: 0, // touch (touch.js): tScheme 0 modern · 1 classic; renderScale 0 = auto
   },
   v: null,
@@ -226,6 +226,12 @@ const Tune = {
     aggression: 1,      // × how often they attack (the breath between blows is divided by it)
     attackers: 2,       // how many can come at you at once (melee)
     playerDmg: 1,       // × the damage you do
+    // more (the user, 2026-10-01: "not enough sliders, give me even more tuning options")
+    parryWindow: 1,     // × the parry's window (150 ms) and its grace for a late press (70 ms)
+    enemySpeed: 1,      // × how fast they move (not how fast they swing)
+    chargeSpeed: 1,     // × how fast the charged attack climbs its levels
+    abilityCost: 1,     // × what each ability costs in Weight
+    healMult: 1,        // × the health that Heal gives per Weight
   },
   v: null,
   load() { this.v = { ...this.DEFAULTS, ...store.get('tune_v1', {}) }; },

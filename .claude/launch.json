@@ -4,8 +4,16 @@
     {
       "name": "counterstance",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["dev/serve.py", "8765"],
+      "runtimeArgs": [
+        "dev/serve.py",
+        "8765"
+      ],
       "port": 8765
+    },
+    {
+      "name": "counterstance-live",
+      "url": "http://localhost:8767",
+      "port": 8767
     }
   ]
 }

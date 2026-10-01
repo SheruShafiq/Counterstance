@@ -91,13 +91,13 @@ const Combat = {
     if (P.parryActive()) { this.parry(s); return 'parry'; }
     if (P.dodgeWin > 0) { this.dodge(s); return 'dodge'; }
     if (P.dashIframes > 0) { s.onDodge && s.onDodge(); return 'dodge'; }
-    if (Touch.a('tParry') === 2 && P.rust <= 0 && !['gather', 'release', 'iaiCharge'].includes(P.state) && !s.friendly) { P.parryWin = PARRY_WINDOW; P.caught = false; this.parry(s); return 'parry'; } // touch assist, automatic: it's parried for you
+    if (Touch.a('tParry') === 2 && P.rust <= 0 && !['gather', 'release', 'iaiCharge'].includes(P.state) && !s.friendly) { P.parryWin = PARRY_WINDOW * Tune.get('parryWindow'); P.caught = false; this.parry(s); return 'parry'; } // touch assist, automatic: it's parried for you
     if (s.hazard && Time.real - (P.parryPressAt ?? -9) < HAZARD_EARLY) { P.rust = 0; P.caught = true; this.parry(s); return 'parry'; } // pressed a little early for the sky: still a read
     if (s.proj) s.proj.held = true;
-    this.pending.push({ s, t: s.hazard ? HAZARD_GRACE : PARRY_GRACE * (Touch.a('tParry') ? 3 : 1) }); // touch assist: a late press still counts
+    this.pending.push({ s, t: s.hazard ? HAZARD_GRACE : PARRY_GRACE * Tune.get('parryWindow') * (Touch.a('tParry') ? 3 : 1) }); // touch assist: a late press still counts
     return 'pending';
   },
-  onParryOpened() { if (!this.pending.length) return; const list = this.pending.splice(0); for (const p of list) { p.s.lateBy = PARRY_GRACE - p.t; this.parry(p.s); } }, // lateBy: how far after the blow the press came
+  onParryOpened() { if (!this.pending.length) return; const list = this.pending.splice(0); for (const p of list) { p.s.lateBy = PARRY_GRACE * Tune.get('parryWindow') - p.t; this.parry(p.s); } }, // lateBy: how far after the blow the press came
   // the same grace as the parry: a dash pressed a hair after contact still reads it
   onDodgeOpened() { if (!this.pending.length) return; const list = this.pending.splice(0); for (const p of list) { if (p.s.proj) p.s.proj.held = false; this.dodge(p.s); } },
   dodge(s) {

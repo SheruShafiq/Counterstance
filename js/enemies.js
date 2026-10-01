@@ -23,6 +23,8 @@ const PIERCE_CHANCE = { ronin: 0.14, brute: 0.3, duelist: 0.3 }; // how often a 
 // cuts that come at their front while they aren't busy. Three blocked in quick succession and they throw you
 // off and counter at once.
 const ALIEN_RIM = '#5dffb0'; // the aliens' own light (a placeholder until the redesign)
+// Blood is red, even theirs (the user, 2026-10-01: "keep the blood red not green"): dark at the core, a hot red where the light catches it, near-black where it pools
+const BLOOD = '#2a0306', BLOOD_HI = '#ff2a3a', BLOOD_POOL = '#3a050a';
 const GUARDS = { ronin: 1, duelist: 1, dancer: 1, brute: 1 };
 const GUARD_COUNTER = {
   ronin: { wind: A.R_WIND_H, hits: [{ t: 0.36, clip: 'H', st: 0.07, dmg: 14, weight: 'medium', range: 3.2, half: 70, lunge: 11, yOff: 0.3 }], end: 0.95 },
@@ -214,7 +216,7 @@ class Enemy {
     let token = false;
     if (ready) token = Combat.requestToken(this, 'melee');
     else if (this.cooldown > 0.4) Combat.releaseToken(this);
-    const sp = this.cfg.speed;
+    const sp = this.cfg.speed * Tune.get('enemySpeed');
     if (token) {
       if (dy > 1.4 && d < 6 && this.onGround && T !== 'brute') { // leap up to the player's roof
         this.vy = Math.sqrt(2 * 30 * (dy + 1.2)); const t = this.vy / 30 * 1.6; this.vx = (P.x - this.x) / t; this.vz = (P.z - this.z) / t; this.onGround = false;
@@ -520,12 +522,12 @@ class Enemy {
     if (Net.host_ && this.netId) Net.send('ev', { t: 'die', id: this.netId, dir: [dx / L, dz / L], b: brutal ? 1 : 0 });
     FX.ink(cx, cy, cz, 30, { dir: [dx / L, 0.4, dz / L], spread: 1.6, speed: [3, 10], size: [0.03, 0.1] });
     if (brutal) { // the ichor: a burst out of both cuts, a spray along the swing, and the roof painted where it lands
-      FX.ink(cx, cy, cz, 90, { dir: [dx / L, 0.7, dz / L], spread: 1.2, speed: [5, 18], size: [0.04, 0.16], color: '#0a1a12', accent: ALIEN_RIM });
-      FX.ink(cx, cy, cz, 50, { dir: [-dx / L, 0.9, -dz / L], spread: 1.6, speed: [3, 10], size: [0.03, 0.12], color: '#0a1a12', accent: ALIEN_RIM });
-      FX.glow(cx, cy, cz, 2.6, ALIEN_RIM, 0.35);
+      FX.ink(cx, cy, cz, 90, { dir: [dx / L, 0.7, dz / L], spread: 1.2, speed: [5, 18], size: [0.04, 0.16], color: BLOOD, accent: BLOOD_HI });
+      FX.ink(cx, cy, cz, 50, { dir: [-dx / L, 0.9, -dz / L], spread: 1.6, speed: [3, 10], size: [0.03, 0.12], color: BLOOD, accent: BLOOD_HI });
+      FX.glow(cx, cy, cz, 2.6, BLOOD_HI, 0.35);
       const gy = World.groundAt(this.x, this.z, this.y + 0.5);
-      Decals.add(this.x, this.z, gy, { size: rand(1.3, 1.8), color: '#0c3a22', alpha: 0.95, heat: 0.7, cool: 0.04, life: 45 });
-      for (let i = 0; i < 4; i++) { const d = rand(1.5, 4.5), a = Math.atan2(dx, dz) + rand(-0.5, 0.5); Decals.add(this.x + Math.sin(a) * d, this.z + Math.cos(a) * d, gy, { size: rand(0.25, 0.6), color: '#0c3a22', alpha: 0.9, heat: 0.5, cool: 0.04, life: 40 }); } // the spray, along the cut
+      Decals.add(this.x, this.z, gy, { size: rand(1.3, 1.8), color: BLOOD_POOL, alpha: 0.95, heat: 0.7, cool: 0.04, life: 45 });
+      for (let i = 0; i < 4; i++) { const d = rand(1.5, 4.5), a = Math.atan2(dx, dz) + rand(-0.5, 0.5); Decals.add(this.x + Math.sin(a) * d, this.z + Math.cos(a) * d, gy, { size: rand(0.25, 0.6), color: BLOOD_POOL, alpha: 0.9, heat: 0.5, cool: 0.04, life: 40 }); } // the spray, along the cut
     }
     FX.glow(cx, cy, cz, 1.6, this.cfg.rim, 0.25);
     const blade = h.kind === 'slash' || h.kind === 'finisher' || h.kind === 'dive', boss = !!(this.cfg.boss || (this.opts && this.opts.boss));
@@ -552,7 +554,7 @@ class Enemy {
 
   // ── gunner ─────────────────────────────────────────────────────────────────
   thinkGunner(dt, d, dy) {
-    const P = this.P, sp = this.cfg.speed;
+    const P = this.P, sp = this.cfg.speed * Tune.get('enemySpeed');
     const los = World.losClear(this.x, this.y + 1.5, this.z, P.x, P.y + 1.2, P.z);
     const desired = 11 + (this.seed % 1) * 4;
     let tx = 0, tz = 0;
@@ -661,7 +663,7 @@ class Enemy {
 
   // ── caster ─────────────────────────────────────────────────────────────────
   thinkCaster(dt, d) {
-    const P = this.P, sp = this.cfg.speed, desired = 10 + (this.seed % 1) * 3;
+    const P = this.P, sp = this.cfg.speed * Tune.get('enemySpeed'), desired = 10 + (this.seed % 1) * 3;
     const ux = (P.x - this.x) / (d || 1), uz = (P.z - this.z) / (d || 1);
     let tx = -uz * this.side * 0.5, tz = ux * this.side * 0.5;
     if (d < desired - 2) { tx -= ux; tz -= uz; } else if (d > desired + 3) { tx += ux; tz += uz; }
@@ -828,26 +830,37 @@ const Enemies = {
   updateCorpses(dt) { for (let i = this.corpses.length - 1; i >= 0; i--) { const c = this.corpses[i]; c.update(dt); if (c.t > c.life) { c.dispose(); this.corpses.splice(i, 1); } } },
   render() { for (const e of this.list) e.render(); for (const e of this.list) if (!e.alive && e.smear) { EnemySmears.give(e.smear); e.smear = null; } },
   // cut the figure in two along a plane through the chest and let the halves fall apart
-  // The body of a mercy kill: the knees go, it tips toward the one who cut it (as if caught), is laid down, and
-  // after a while sinks away. The figure is moved about its feet (never about the world's origin).
+  // The body of a mercy kill: the knees go, the head bows for a beat, and it falls on its side (across the line from the
+  // one who cut it, so it reads from behind the hero), rests on the ground, and goes as pale motes rising out of it.
+  // (The user, 2026-10-01: it "turned 180 degrees, clipped through the ground and disappeared": it used to tip back
+  // toward the hero and then sink through the roof.) Moved about its own feet, never about the world's origin.
   putDown(e, dir) {
     const g = e.fig.group, c = e.center, feet = new V3(e.x, e.y, e.z);
     g.updateMatrix(); const base = g.matrix.clone(); g.matrixAutoUpdate = false;
-    const axis = new V3(-dir[1], 0, dir[0]).normalize(); // falls back toward the hero (dir points from the hero to them)
-    Sound.mendTick(0); // a small bell, not a crunch
-    FX.slashLine(c[0], c[1] + 0.4, c[2], c[0], c[1] + 2.4, c[2], { color: '#cfefff', width: 0.02, life: 0.6 }); // the hack, drawn out of them
+    const side = (e.seed || 0.5) > 0.5 ? 1 : -1, axis = new V3(dir[0], 0, dir[1]).normalize(); // to their left or right
+    Sound.mercyRelease(); // the thread drawn out of them: a breath, and something leaving
+    FX.slashLine(c[0], c[1] + 0.4, c[2], c[0], c[1] + 2.4, c[2], { color: '#cfefff', width: 0.02, life: 0.6 });
     for (let i = 0; i < 10; i++) FX.ember(c[0] + rand(-0.2, 0.2), c[1] + rand(0, 0.7), c[2] + rand(-0.2, 0.2), { vy: rand(1.2, 2.6), life: rand(0.7, 1.4), color: '#cfefff' });
-    const self = { t: 0, life: 4.2 };
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion();
+    const self = { t: 0, life: 6.2, landed: false };
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), fwd = new V3(-dir[1], 0, dir[0]).normalize();
+    const T1 = new THREE.Matrix4(), T2 = new THREE.Matrix4().makeTranslation(-feet.x, -feet.y, -feet.z), Rm = new THREE.Matrix4(), S = new THREE.Matrix4();
     self.update = (dt) => {
       self.t += dt; const t = self.t;
-      const sink = 0.32 * Ease.outCubic(clamp01(t / 0.35)); // the knees go
-      const tip = 1.42 * Ease.inOutSine(clamp01((t - 0.3) / 0.9)); // then laid down, slowly
-      const away = t > 3.2 ? Ease.inCubic(clamp01((t - 3.2) / 1.0)) * 0.9 : 0; // and at the end, gone into the dark
-      q.setFromAxisAngle(axis, -tip);
-      m.makeTranslation(feet.x, feet.y - sink - away, feet.z).multiply(new THREE.Matrix4().makeRotationFromQuaternion(q)).multiply(new THREE.Matrix4().makeTranslation(-feet.x, -feet.y, -feet.z)).multiply(base);
+      const kneel = 0.34 * Ease.outCubic(clamp01(t / 0.3)); // the knees go
+      const bow = 0.35 * Ease.inOutSine(clamp01((t - 0.15) / 0.35)); // the head goes down
+      const fall = 1.48 * Ease.inQuad(clamp01((t - 0.75) / 0.5)); // then over, onto the side: gravity, not a slow tilt
+      const fp = clamp01((t - 0.75) / 0.5); // how far over it is
+      if (!self.landed && t >= 1.25) { self.landed = true; Sound.mercyFall(); FX.dust(e.x + axis.z * side * 0.9, feet.y + 0.05, e.z - axis.x * side * 0.9, 6, { speed: 1.2, up: 0.4 }); }
+      const go = clamp01((t - 4.6) / 1.2); // and then it's gone: pale motes rise and the body thins out of the world
+      if (go > 0 && chance(dt * 40)) FX.ember(e.x + rand(-0.8, 0.8), feet.y + rand(0.05, 0.4), e.z + rand(-0.8, 0.8), { vy: rand(0.6, 1.6), life: rand(0.8, 1.6), color: '#cfefff' });
+      q.setFromAxisAngle(fwd, -bow); q2.setFromAxisAngle(axis, fall * side); q2.multiply(q);
+      Rm.makeRotationFromQuaternion(q2); const k = 1 - Ease.inCubic(go);
+      S.makeScale(1, Math.max(0.001, k), 1);
+      T1.makeTranslation(feet.x, feet.y - kneel * (1 - fp) + 0.16 * fp, feet.z); // kneeling, it sinks onto its knees; lying, it rests on the roof, not in it
+      m.copy(T1).multiply(Rm).multiply(S).multiply(T2).multiply(base);
       g.matrix.copy(m); g.matrixWorldNeedsUpdate = true;
-      e.fig.setRim(e.cfg.rim, Math.max(0.05, 1 - t / 0.5)); // the glow goes out
+      e.fig.setRim(e.cfg.rim, Math.max(0.05, 1 - t / 0.5)); e.fig.dimAccessories(Math.max(0.03, 1 - t / 0.5)); // the glow goes out, the hat's too (CS-049)
+      if (e.fig.shadow) e.fig.shadow.visible = go < 0.3;
     };
     self.dispose = () => { R.actors.remove(g); g.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); };
     this.corpses.push(self);
@@ -894,12 +907,12 @@ const Enemies = {
         if (self.t > self.hold) {
           h.v.y -= 22 * dt; h.off.addScaledVector(h.v, dt);
           if (h.pivot.y + h.off.y < self.gy + 0.3) {
-            if (self.brutal && h.pooled < 2 && Math.abs(h.v.y) > 1.5) { h.pooled++; Decals.add(h.pivot.x + h.off.x, h.pivot.z + h.off.z, self.gy, { size: rand(0.5, 0.9), color: '#0c3a22', alpha: 0.95, heat: 0.6, cool: 0.05, life: 40 }); } // where it lands, it pools
+            if (self.brutal && h.pooled < 2 && Math.abs(h.v.y) > 1.5) { h.pooled++; Decals.add(h.pivot.x + h.off.x, h.pivot.z + h.off.z, self.gy, { size: rand(0.5, 0.9), color: BLOOD_POOL, alpha: 0.95, heat: 0.6, cool: 0.05, life: 40 }); } // where it lands, it pools
             h.off.y = self.gy + 0.3 - h.pivot.y; h.v.y *= -0.25; h.v.x *= 0.6; h.v.z *= 0.6; h.w.multiplyScalar(0.5);
           }
           const dq = new THREE.Quaternion().setFromEuler(new THREE.Euler(h.w.x * dt, h.w.y * dt, h.w.z * dt)); h.rot.premultiply(dq);
           if (chance(dt * 25) && self.t < self.hold + 0.6) FX.ink(h.pivot.x + h.off.x, h.pivot.y + h.off.y, h.pivot.z + h.off.z, 1, { speed: [0.5, 2], size: [0.02, 0.05] });
-          if (self.brutal && self.t < self.hold + 1.4 && chance(dt * 40)) { const px = h.pivot.x + h.off.x, py = h.pivot.y + h.off.y, pz = h.pivot.z + h.off.z; FX.ink(px, py, pz, 2, { dir: [rand(-1, 1), 1, rand(-1, 1)], spread: 0.6, speed: [2, 6], size: [0.03, 0.08], color: '#0a1a12', accent: ALIEN_RIM }); } // it keeps pumping
+          if (self.brutal && self.t < self.hold + 1.4 && chance(dt * 40)) { const px = h.pivot.x + h.off.x, py = h.pivot.y + h.off.y, pz = h.pivot.z + h.off.z; FX.ink(px, py, pz, 2, { dir: [rand(-1, 1), 1, rand(-1, 1)], spread: 0.6, speed: [2, 6], size: [0.03, 0.08], color: BLOOD, accent: BLOOD_HI }); } // it keeps pumping
         }
         // transform: rotate about the cut point, then offset
         const m = new THREE.Matrix4().makeTranslation(h.pivot.x + h.off.x, h.pivot.y + h.off.y, h.pivot.z + h.off.z).multiply(new THREE.Matrix4().makeRotationFromQuaternion(h.rot)).multiply(new THREE.Matrix4().makeTranslation(-h.pivot.x, -h.pivot.y, -h.pivot.z));
