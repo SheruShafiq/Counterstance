@@ -19,13 +19,16 @@ One line per event, oldest first. **[AGREED]** the user decided it; **[P0]** fro
 
 ## Counterstance (about 7755) [AGREED]
 
-| When | What |
+| When (in-game clock; waves at 17 past every sixth hour) | What |
 |---|---|
-| Night 1 (Day 1-2, by the in-game clock) | The club. The worm's first big outbreak; the massacre; the police turned; the oath |
-| Day 2 [OPEN: exact days] | The Playground, the garage (the priest's questions), the street fight, the ambush; Clyde slots the military module |
-| Night 2 | The roof; the flight; the analysis; the release script |
-| Day 3 [OPEN] | The road through their customers; Clyde taken; the duel |
-| The end | The chapel: aliens revealed. The reactor opened. Half of Pluto and the gate destroyed |
+| Day 1 evening → Day 2 00:17 | The walk to the club (the gate, one line); the club; the first outbreak at 00:17; the police turned; home; the oath |
+| Day 2 06:00-13:00 | The Playground (the oath tested); the garage (a valid signature; Hal); the priest's questions; the street fight at 12:17 |
+| Day 2 18:17 | The first wave on the clock, led by Hal; the console smashed; the military module taken |
+| Day 2 20:40-23:59 | Clyde slots the module; the update is signed with the regional key; quarantine; "no anomaly" |
+| Day 3 00:17 | Noor's drones through the roof; the oath parries while Vee is out cold; the flight |
+| Day 3 01:40-13:00 | Inside the Heart's outer works; the icy Playground; the mesh ripple; Rafe and the export log; the port, Rafe turns at 12:17; the plan for the hub |
+| Day 3 afternoon → [OPEN] | The road through their customers; Clyde taken; the duel |
+| The end | The chapel: aliens revealed. Vee cuts the reactor open. Half of Pluto and the gate destroyed; Vee dies |
 
 ## After
 
