@@ -29,6 +29,8 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **Tools:** the clip lint names the limb that can't reach (`RigDebug.by`). New scenarios: `elim-area.js` (who the slam takes), `wheel-empty.js`, `pose-side.js` (poses side-on, for references the tracker can't read). `dev/tools/setup.sh` run on this Mac (Python 3.11 via Homebrew).
 - **Checked:**
   - `node dev/check.mjs`, 18 checks. New: `elimFree` (around the target 72 each, a dash leaves, the stick steers) and `groundParry` (20 m: −41 unanswered, 0 pressed 0.2 s before, 0 pressed 0.03 s after). Baseline moved: `charge3` 82 → 164 (the guard now breaks, so double damage: the change asked for).
+  - The defence benchmark (the parry path changed): perfect 0 damage, mashParry 312, mashBackstep 323, mashSideDash 155, guard 249, idle 388. Reading beats every mash.
+  - `elimFree` was flaky at first: the dummies wandered while level 3 charged, and the cuts knocked the target 3-4 m from its group. The second is a real fix (juggled enemies stay where they stand until the slam); the first was the check's (now frozen while charging). 10 runs out of 10 pass.
   - Frames looked at: level 3 in a crowd, a crescent close up, the wheel's ending, the Thunderclap poses side-on.
   - Sounds rendered and measured (energy by band, onset, phone loss), and their spectrograms looked at.
 - **Not checked:**
