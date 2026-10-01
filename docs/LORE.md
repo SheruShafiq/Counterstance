@@ -172,6 +172,14 @@ Starting points to react to, not proposals to accept. Mixing them is expected.
 
 25. **LORE 17 reconfirmed:** Vee has the swords, Clyde the guns. The user: "I thought it'd be cool yeah if the girl had the swords and the guy has guns, in my story board I accidentally reverted it." The story is now being rewritten with the user section by section (STORY v5).
 
+## SETTLED (2026-10-02)
+
+26. **The hack's colour:** Project_0's combat mode glows red and a hacked implant glitches to blue (Project_0's synced storyboard), so Counterstance's blue eyes are the hack.
+27. **The duel ends in an embrace:** Vee hugs Clyde, he melts for a second, and she kills him in it. Project_0's prologue echoes it later.
+28. **Vee's shot starts the war:** the aliens go to war because one grieving human destroyed half a planet, exactly what they feared.
+29. **The aliens' weapon is the truth:** they can't lie, and they don't need to (Chernobyl, Orb: RESEARCH).
+30. **The montage** stays on the two of them, falls and catches included; picking Vee plays the same montage until they meet.
+
 ## SETTLED (2026-09-25, round 5): the finale
 
 22. **Every suit is permanently powered by a fusion micro-reactor**, as in Project_0 (World.md). The user corrected their first "mini black hole"; black holes power the plants, not the suits. Being the thing every suit carries is what makes the finale land: the survivor pulls out the one thing no one ever takes out, and feeds it **raw into their Weight output unit**.

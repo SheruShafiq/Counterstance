@@ -6,6 +6,12 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 1. **Split screen:** parked. Co-op is online only for now.
 2. **The Counter list:** how several chargeable Counters relate to the tiers and to stored parries (its own session, after lore).
 
+## Open (2026-10-02, the story; plain words)
+
+86. **What year is Counterstance?** You said "50 years before the year 7777 opening scene". Project_0 *opens* in 7765 (the prologue battle) and is *played* from 7777. So: about 50 years before the prologue (≈7715), or 50 years before the playable part (≈7727)? Either way the war starts because of Vee's shot.
+87. **The 2045 timestamp** is in Project_0's own storyboard (the first scene's on-screen date, "2045-11-23 14:32:10 UTC"). Keep it as a deliberate misdirect, change it to 7765, or drop it?
+88. **Why was the alien on Pluto?** Ideas in STORY v5 round 1 (the lab, the test, the door). Being worked out together.
+
 ## Withdrawn (2026-10-01): the user prefers to rewrite the story together, section by section (STORY v5)
 
 - **83 answered:** "the girl had the swords and the guy has guns, in my story board I accidentally reverted it" (also answers 78 a). **82, 84 and 85 are withdrawn:** "I don't wanna answer them, but rewrite the whole thing with you, one section at a time". Their ideas may come back up in the right section.

@@ -2,7 +2,7 @@
 
 **What this is.** Counterstance happens inside Project_0's universe, before Project_0's war. On 2026-10-01 the user asked to bring the whole of Project_0 into this repo: "bring that entire plotline with us, so that we can never contradict it, and if need be modify Project_0 as well, as it's not exactly perfect and much like this story board is also another one of my mind ramblings commited inside Git."
 
-- **The source:** the Project_0 repo (GitHub `SheruShafiq/project_0`, private; on the Mac at `~/Documents/DEV_Personal/Project_0`, `main` at be68aab, identical to GitHub on 2026-10-01). Read in full: `PROJECT_0 Plot Summary.md`, `Docs/World.md`, `Story.md`, `StoryBoard.md`, `Characters.md`, `Protagonist.md`, `ChronoligicalTimeline.md`, `Ramblings.md`, `NarrativeToGame.md`, `StoryOutline.md`.
+- **The source:** the Project_0 repo (GitHub `SheruShafiq/project_0`, private; on the Mac at `~/Documents/DEV_Personal/Project_0`, `main` at b108230 since 2026-10-02, after the user pushed the drafts from the Windows PC). Read in full: `PROJECT_0 Plot Summary.md`, `Docs/World.md`, `Story.md`, `StoryBoard.md`, `Characters.md`, `Protagonist.md`, `ChronoligicalTimeline.md`, `Ramblings.md`, `NarrativeToGame.md`, `StoryOutline.md`.
 - **Left out on purpose:** the repo's README (personal details), `Docs/PLAN.md` (personal plans), the website code, and the Unity project.
 - **This file is the working canon.** Anything we change in Project_0 is written here and logged in §10. The Project_0 repo stays the user's original draft, the way `Storyboard.md` is for Counterstance.
 - **Privacy, as it stands now:** both repos are private, and the live site never serves `docs/` (`.vercelignore`). **This file holds Project_0's twist.** If Counterstance is ever made public or shared with anyone, take this file out first.
@@ -20,7 +20,7 @@ In 7777, humanity is fighting an extinction war against a hive-mind alien specie
 - **When and where:** 7777, Earth. A Type II civilisation (Kardashev), with colonies on the Moon, Mars, Jupiter, Saturn and their moons.
 - **Energy:** the sun, and controlled micro black holes (a mountain's mass, millimetres wide), fed matter and wrapped in radiators, their Hawking radiation turned straight into electricity. Plants are built far from anyone, because black holes still aren't fully understood, and the power is beamed home. A Chernobyl-style black-hole plant disaster is planned as a world event.
 - **Augmentation:** a neural implant goes in about three months into pregnancy, so everyone is born half synthetic. Evolution has adapted, and a fully organic human now has disorders and disabilities. Children catch up with all human knowledge by about 10 (a university graduate at 10), held as a **knowledge bank** in the implant, not as active thoughts, for the sake of natural emotional growth.
-- **Combat mode** (no name yet): on command, people go limp for a beat, their eyes glow, fear is suppressed, and the synthetic half fights with no skill gap between a child and a veteran. Feeling "glitches" back through in pain or at death. A hacked implant shows as **a change in the eyes' glint**, its target priority flipped to humans. (Project_0 gives no colour for either.)
+- **Combat mode** (no name yet): on command, people go limp for a beat, their eyes glow, fear is suppressed, and the synthetic half fights with no skill gap between a child and a veteran. Feeling "glitches" back through in pain or at death. A hacked implant shows as **a change in the eyes' glint**, its target priority flipped to humans. **Combat mode glows red; a hacked implant glitches to blue** (the synced storyboard, 2026-10-02: the child's eyes "go from red, glitch to blue and then back to red"; later "a tint of blue behind his eyelids"). The hack works through **private keys**, and vulnerabilities get patched (the mother: "I thought we already patched the vulnerability since last month's incident"; "If they have access to our private keys, then he'll be caught up too").
 - **No AGI:** very capable narrow AI runs everything from cities to companions, but has no creativity or understanding.
 - **Health:** nearly every illness is gone; algorithms and nanobots repair the body. In exchange: hypochondria, organs that don't sit well with the tech, suppressor drugs and constant maintenance, and fragile mental health from skipping the natural phases of life. **Unplugging** (switching the augmented knowledge off at home, for a simpler life) is popular.
 - **Bodies in war:** wounds close fast; ambulance pods bring hundreds of spare limbs, eyes and ears. **Only destroying the head is certain death.**
@@ -41,11 +41,13 @@ In 7777, humanity is fighting an extinction war against a hive-mind alien specie
 - 13.8 billion BCE: God creates the universe. Real history follows (the dinosaurs, Rome, the World Wars, COVID...), with the user's notes: 1942, "God has his biggest release yet, WW2 arc"; **2089, "the third world war that never took place because god messed up some calculations"**.
 - **7765:** the prologue (the war scene). **7777:** the playable part begins. **7778:** the game ends.
 - ∞: humanity reaches its peak and meets God; the loop goes back to the start "this time with 6 fingers on each hand and a single nostril".
-- **Counterstance:** before 7765, when the aliens are first creeping into the far colonies and nobody believes it (LORE 13). The exact year is open.
+- **Counterstance:** before 7765, when the aliens are first creeping into the far colonies and nobody believes it (LORE 13). The user, 2026-10-02: "Counterstance's plot takes place 50 years before the year 7777 opening scene of Project_0, I think". Project_0 opens in 7765 (the prologue) and is played from 7777, so this is either about 7715 or about 7727 (QUESTIONS 86).
 
 ## 4. The plot
 
 ### The opening (7765), as storyboarded (`StoryBoard.md`)
+
+**Scripted since (synced 2026-10-02):** the commander's speech ("We have lost too many! ... FOR MANKIND!!"), the crowd roaring "AI!"; cut to black, a red glint, a limp child with glowing red eyes, a tracking shot of limp soldiers; the player jumps soldier to soldier in short scripted combos; the mother's inner voice as units are compromised (private keys, a patched vulnerability); the father's death; the son's eyes red → blue → red → normal; the hug while her health bar on the HUD halves and keeps falling, her eyes twitching between happy and anguish; blue behind his eyelids as he falls asleep; red pooling beneath them. The summary below is the older version.
 
 1. **Menu → loading → hard cut to black.** The frame crops to cinema; a shot of Earth from space, ringed with stations, the sun half covered in the distance. A timestamp in military font, **"2045-11-23 14:32:10 UTC"**, and the image renders at about 480p for a moment before snapping to full resolution: a seed for the reveal that can be dismissed. (`Ramblings.md`: "we pretend as if it's current day and age, until we cut to AI powers almost as a surprise".)
 2. **Ignition (playable).** The camera passes through the army while the commander speaks: every age and body, children crying, fathers holding their faces still. A pregnant woman whose young daughter lifts her belly (Tifa and her mother). The protagonist as a child, his mother comforting him with her face alone. The battle cry: everyone goes limp, eyes glow, and they fight with no skill gap. Gore, healing, the spare-limb pods. Then some soldiers' glint changes and they turn on their own.
@@ -69,11 +71,12 @@ Cut to **God**: a regular-looking guy in casual clothes, freaking out at a monit
 
 ### Act III: the truth (on Jupiter)
 
-- **God's story, in parallel:** teen God uploads Season 1 (the "Caribbean explosion", see §9) to GodTube to 10 subscribers and bot comments; young-adult God's Roman Empire season reaches 100K ("GodPlatinum"); WWI and WWII back to back are his peak (his Mr. Beast moment); after the crypto arc he falls off to 10K views ("Like to give one prayer to a starving family"). His competitors run Game of Thrones- and FF7-like shows.
+- **God's story, in parallel:** teen God uploads Season 1 (the **Cambrian explosion**; "Caribbean" in the draft was a typo, §10) to GodTube to 10 subscribers and bot comments; young-adult God's Roman Empire season reaches 100K ("GodPlatinum"); WWI and WWII back to back are his peak (his Mr. Beast moment); after the crypto arc he falls off to 10K views ("Like to give one prayer to a starving family"). His competitors run Game of Thrones- and FF7-like shows.
 - **Why the war:** God calculates that WWIII won't happen (he got variables wrong), and humanity will coast peacefully for 600,000 years and then die out "for an unknown reason" (his own universe being reset by the one above). Afraid for his channel, he plants the interstellar war.
 - **How God works:** he isn't bound by our laws but is bound by our *limitations*: anything he does has to be justified inside the universe's logic. He can't just spawn aliens; he edits the timeline so their civilisation has a history. He can't give humans powers; he can only give the right information, at the right time, that makes sense for them to have. (That also explains vague holy texts and the odd "miracle": "just god fucking around and throwing them a bone here and there to keep them hooked".) Originally humanity was meant to destroy itself once its technology outgrew it; it outlived the plan by about 5,000 years.
 - **The twist:** back to Tifa's death, and **she doesn't die**. Tifa is God's vessel: he speaks through her, which is why she was always so aware (subtle enough to pass as skill). "Her death is annihilation, her survival is salvation": the couple can only do what they must if they're together.
 - **Open in the draft:** after the twist, either the game works backwards, replaying earlier boss fights with Tifa swooping in wherever things went wrong (maybe with her as the playable hero), or it continues from Mars to a finale on Jupiter. Another version: Tifa dies, an extensive sequence shows humanity's end, credits roll, a family of four watching sobs at how good the show was, and *then* the God plot unravels, and God undoes the losses through Tifa one by one.
+- **The direction, 2026-10-02 (the user):** "the idea is that the family cut to watching them first I think, the whole god flashback to let player in on the mystery, and then cutting back to the resolution with things improved and resolved, kinda like Nier Automata & Replicant's ending B, C, D and E structure, you replay familiar sections with more context and knowledge each time and understand the world even more." (NieR: Automata's route B replays route A's events as 9S, whose hacking shows what 2B never saw; each later route adds context.) The suicide in `Protagonist.md` ("in grief he kills himself because he thinks she flinched because of their fight"): the user doesn't remember writing it; undecided.
 
 ### The epilogue
 
@@ -106,13 +109,13 @@ Checked against all of Project_0 (2026-10-01). The game may hint at §4's twist 
 |---|---|
 | The neural implant goes in three months into pregnancy; a fully organic human counts as disabled | Everyone in Love Town has one, babies included. A newborn's first sight is the implant starting up |
 | Children hold all human knowledge by about 10, as a knowledge bank, not memories | From about 10, Clyde and Vee *know* how things work; doing it by hand is the choice, and the joy |
-| Combat mode: a limp beat, then the eyes glow and feeling is suppressed; feeling "glitches" back in pain or at death. Hacked implants show a changed glint | The hack's look should read as a corruption of this. Project_0 gives no colour, so Counterstance's blue is free |
+| Combat mode: a limp beat, then the eyes glow **red** and feeling is suppressed; feeling "glitches" back in pain or at death. **Hacked implants glitch to blue**, through stolen private keys | Counterstance's blue eyes *are* the hack: consistent. Counterstance can be where the private-key weakness is first used |
 | Bodies repair fast (nanobots, spare parts); **only destroying the head is certain death** | Kills that must be final (the duel) go through the head. A body without a head can still move if something else drives it |
 | Suits run on **fusion micro-reactors**; micro black holes power distant plants, never suits | The core in the chapel is a reactor, not a black hole (LORE 22) |
 | Warp works anywhere in the solar system, less reliably the further from the sun | Pluto is at the edge: leaving is hard (the ending's flight to Earth) |
 | No AGI. City AIs answer to planet AIs, which answer to a rotating solar-system AI. The internet is curated and fact-checked | "Notify the higher security AIs" fits; so does a cover-up that filters the news (LORE 13) |
 | **The aliens can't lie** (a hive mind; everything is shared). No individuality; identical male bodies; no pleasure or pain; no family or relationships | The priest can never say anything untrue. He doesn't take Clyde out of cruelty, since he feels nothing; he needs a reason a hive would have |
-| The aliens want humanity gone before it reaches beyond the solar system, because one selfish human on a whim could wipe out planets | Their motive. (The ending, Vee turning half of Pluto to dust out of grief, is exactly what they fear. To discuss) |
+| The aliens want humanity gone before it reaches beyond the solar system, because one selfish human on a whim could wipe out planets | **Agreed 2026-10-02: Vee's shot is what starts the war.** One human, out of grief, turns half a planet to dust: their fear, proven |
 | Religion struggles to stay relevant and has to adapt its teachings | The chapel is a dying institution; a good place for something to hide unnoticed |
 | VR is built into the common kit and paints every surface; buildings are bare underneath | Love Town's beauty can be an overlay; when it fails, the real town shows |
 | "Unplugging" (switching the knowledge off at home) is popular; mental health is fragile | The club's motor-off dancing is an extreme unplug |
@@ -126,7 +129,7 @@ Checked against all of Project_0 (2026-10-01). The game may hint at §4's twist 
 
 - **When:** before the 7765 prologue. The aliens are creeping into the far colonies; the higher-ups cover it up (LORE 13); the survivor is the first to bring it to Earth (LORE 14).
 - **Echoes between the two stories, to use or avoid on purpose** (none decided):
-  - the hacked loved one in an embrace: the prologue's mother and son, and the storyboard's duel (Vee hugging Clyde while he attacks);
+  - **the embrace kill (agreed 2026-10-02, on purpose):** Vee hugs Clyde, he melts for a second, and she kills him in that second. Project_0's prologue echoes it later, inverted: the hacked son kills his mother in a hug. The user: "OH SO PERFECT!";
   - a couple whose love is the axis, and one of them lost: Tifa ("her death is annihilation") and Clyde (his death ends in half of Pluto turned to dust);
   - the aliens' reason for the war (one human on a whim could wipe out planets) and Vee's last act, which does exactly that;
   - Tifa's impossible timing (God) and Clyde's body parrying after death (the oath). The oath needs its plain explanation to stay plain.
@@ -151,16 +154,16 @@ Checked against all of Project_0 (2026-10-01). The game may hint at §4's twist 
 
 ## 9. Loose ends inside Project_0 itself (to fix together, when it matters)
 
-1. **"Caribbean explosion"** (`Story.md`, the Plot Summary): probably the **Cambrian explosion**, the burst of animal life about 538 million years ago. Is "Caribbean" a slip, or a joke on purpose?
-2. **The opening's timestamp, 2045-11-23,** against a prologue set in 7765. A deliberate misdirect (`Ramblings.md`: "we pretend as if it's current day")? If so, what is it in the world: a clock that's wrong, an overlay, a show's caption?
-3. **After Tifa's death, three versions:** replay earlier fights backwards with her intervening; continue from Mars to a Jupiter finale; or credits, a family watching, then God undoing the losses through her. And `Protagonist.md`'s version, where he kills himself in grief.
+1. ~~"Caribbean explosion"~~ **Resolved 2026-10-02:** a typo for the Cambrian explosion ("a typo lmao").
+2. **The opening's timestamp, 2045-11-23,** against a prologue set in 7765. A deliberate misdirect (`Ramblings.md`: "we pretend as if it's current day")? If so, what is it in the world: a clock that's wrong, an overlay, a show's caption? **2026-10-02:** the user didn't recognise it ("What's opening timestamp is 2045?"). It's in Project_0's `Docs/StoryBoard.md`, the first scene: "The year and date and time appear on the top right of the screen in military font: '2045-11-23 14:32:10 UTC'". Keep it as a misdirect, change it to 7765, or drop it?
+3. **After Tifa's death, three versions:** replay earlier fights backwards with her intervening; continue from Mars to a Jupiter finale; or credits, a family watching, then God undoing the losses through her. And `Protagonist.md`'s version, where he kills himself in grief. **2026-10-02: a direction** (§4 Act III): the family watching, then God's story, then back to the resolution, replaying familiar sections with more context, NieR-style.
 4. **The mother's death:** who hacked the child, and why him? `Protagonist.md` has an alien who hacked him coming back later; that would be the same alien.
 5. **Unwritten:** scene 7 ("Can we just talk?"), the commander, the name of combat mode, the protagonist's name.
 6. **The aliens' motive was written by God** (he edits their history so it makes sense). Is their fear of humanity sincere to them (it must be, since they can't lie), and is it *true*?
-7. **The local drafts on the Windows PC:** the old notes (2026-09-25) said `D:\code\MeProjects\project_0` had uncommitted drafts newer than GitHub for the storyboard. This Mac's copy matches GitHub. If those drafts exist, push them so they can be read.
+7. ~~The local drafts on the Windows PC~~ **Resolved 2026-10-02:** the user pushed them ("Alright I have synced them"); read and folded in above.
 
 ## 10. Changes to Project_0 (log)
 
 Changes we make to Project_0's canon go here, newest first, with the date and the user's words. The Project_0 repo isn't edited unless the user asks.
 
-- *(none yet)*
+- **2026-10-02:** "Caribbean explosion" → **the Cambrian explosion** (the user: "a typo lmao"). Not yet changed in the Project_0 repo.

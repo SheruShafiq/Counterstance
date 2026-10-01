@@ -2,6 +2,28 @@
 
 Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
 
+## Truth that doesn't care: Chernobyl and Orb, for the priest (2026-10-02)
+
+**Asked (the user, 2026-10-02),** on the idea that Project_0's aliens can't lie but can wound with the truth: "I definetely wanna take a page from Chernobyl and Orb on this, the whole, truth is always there, it never cares for anyone's faith, feelings or emotions, it's there and there's no way to deny it."
+
+**What the references do (verified):**
+- **Chernobyl** (HBO, 2019, written by Craig Mazin). In the last episode, "Vichnaya Pamyat", Valery Legasov testifies: "Every lie we tell incurs a debt to the truth. Sooner or later, that debt is paid." And: "To be a scientist is to be naive. We are so focused on our search for truth, we fail to consider how few actually want us to find it. But it is always there, whether we see it or not, whether we choose to or not. The truth doesn't care about our needs or wants." The reactor explodes because of lies told for years by people protecting a system.
+- **Orb: On the Movements of the Earth** (*Chi. Chikyū no Undō ni Tsuite*, manga by Uoto; anime by Madhouse, 2024-25, 25 episodes, Netflix). In 15th-century Europe, scholars risk death to pursue heliocentrism, which the Church calls heresy. The thread that connects its arcs is the search itself, handed from person to person; reviewers describe the theme as truth against fear, and an idea mattering more than any one person who carries it.
+
+**What it means for Counterstance (analysis, not decided):**
+- **The priest as the truth that doesn't care.** He can't lie (Project_0), so everything he says is true. He doesn't need to deceive anyone; people deceive themselves (they don't ask, or they explain it away). When he finally speaks to Vee, he only states facts, and the facts are the wound.
+- **Lies as debt.** Love Town runs on lies kept for comfort: the AIs filtering the news (LORE 13), the VR overlay painting a dead resort town, Clyde's "I'm fine". In Chernobyl's terms, each is a debt, and the story is the night it's paid. (A side note: the code still calls Weight `Combat.debt`.)
+- **Orb, inverted.** In Orb the church hides the truth and the heretics die for it. Here the church's man *is* the truth, and the humans' own systems hide it. The club's motor-off dancing is called heretical; the heretics are the ones who still feel things.
+- **Kept out:** the tone of either work wholesale; Counterstance borrows the idea of an indifferent truth, not courtroom speeches.
+
+**Sources:**
+- [Chernobyl (miniseries), Wikiquote](https://en.wikiquote.org/wiki/Chernobyl_(miniseries))
+- [American Rhetoric: Legasov, "Every lie we tell incurs a debt to the truth"](https://www.americanrhetoric.com/MovieSpeeches/moviespeechchernobyvalerylegasovlies.htm)
+- [IMDb, "Vichnaya Pamyat" quotes](https://www.imdb.com/title/tt9166696/quotes/?item=qt5291071)
+- [Orb: On the Movements of the Earth, Wikipedia](https://en.wikipedia.org/wiki/Orb:_On_the_Movements_of_the_Earth)
+- [Anime Herald: Orb and present-day censorship](https://animeherald.com/2026/01/31/orb-on-the-movements-of-the-earth-and-its-parallels-with-present-day-censorship/)
+- [Isabel, iroiro: Orb](https://isabelnocedo.substack.com/p/orb-on-the-movements-of-the-earth)
+
 ## A second look at the user's references, measured from the files (2026-09-28)
 
 **Asked (the user, 2026-09-28):**

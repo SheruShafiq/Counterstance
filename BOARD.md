@@ -1,6 +1,6 @@
 # Counterstance: the board
 
-**Last updated:** 2026-10-01 (the story is now co-written section by section, STORY v5; v4 set aside; TO_TEST trimmed to what is unplayed, the rest in docs/TESTED.md; Project_0 brought in whole: PROJECT0.md is now its canon, twist included).
+**Last updated:** 2026-10-02 (the 10-01 playtest sorted: cards CS-127 to CS-138; story round 1 decisions; Project_0's synced drafts read; RESEARCH on truth (Chernobyl, Orb)).
 
 This is the single place that says where everything stands. **Every session updates it before it ends.** It works like a Jira board in one file:
 
@@ -158,7 +158,19 @@ This is the single place that says where everything stands. **Every session upda
 | CS-119 | **A grapple that aims itself on the phone** ("it auto finds a point to grapple on to ... Just make the grapple as easy, and convenient as possible"). Modern's one-tap grapple still prefers what's under the crosshair | Touch | touch.js, `Player.autoGrapple` (movement.js) |
 | CS-120 | **The ability button:** double-tap-and-hold opens the menu, a tap uses, tap-then-hold charges ("I still wish to charge them"; "I acc forgot u could use f to charge the abilities") | Abilities, input | abilities.js, input.js, touch.js |
 | CS-125 | **Research Bruno Simon and Three.js Journey, and WebGPU** ("he's kinda the god of ThreeJS and my personal visual benchmark"; a friend recommended WebGPU). A RESEARCH section: his published techniques worth borrowing, and what moving to three's WebGPU renderer would cost and buy (phones included). Research only; nothing changes without the user | Render, research | TEST_FEEDBACK; with CS-029 and CS-023 |
-| CS-121 | **Things that break:** "is destructible environment possible? ... physics based chaos". Marks on the world are the first step; next, breakable props and roof pieces | World, VFX | With CS-047 |
+| CS-127 | **A UI revamp** ("our UI in general needs a revamp, all be it that's a much bigger pass") | UI | Its own pass, later |
+| CS-128 | **More tuning, unlimited summons** ("not enough sliders, give me even more tuning options"; "I like that I can summon 60 dudes, make it unlimited though") | Tools | playground.js, input.js `Tune` |
+| CS-129 | **The parry bar shows the Counter ladder:** which Counter you're on now, and roughly how far to the next and back to the previous ("some kinda rough indicator") | HUD | hud.js |
+| CS-130 | **The Thunderclap pose:** "he's randomly up and then back down again without a clear transition or intent" | Animation | counters.js, anims.js |
+| CS-131 | **The mercy kill's body:** "the character in the crouching pose just turned 180 degrees, clipped through the ground and disappeared" (bug); the death "is just a bit sad" | Combat, bug | With CS-049 |
+| CS-132 | **Kill blood and sounds:** brutal kills bleed **red, not green**; the mercy and brutal kills' sounds "are not great" (the user asked, so these sounds may change: an exception to Q44) | Combat, sound | With CS-050 |
+| CS-133 | **Prettier light shafts** ("I see the lightshafts indeed ... they don't look great yet") | VFX | fx.js / render.js |
+| CS-134 | **The wheel with nobody needs an ending:** without the ink frame "it now feels a bit unsatisfying, as if it never ended"; it needs "a conclusionary feeling without feeling like it acc hit something" | Combat feel | player.js (the wheel) |
+| CS-135 | **The dive wave's small levels need sound** ("lacks some sfx at the smaller levels") | Sound | New sounds for new levels (no existing sound changes) |
+| CS-136 | **A style grade instead of Resonance:** "maybe DMC style combo grade system?" Research Devil May Cry's style meter first (AGENTS §6) | Combat, HUD | Replaces the streak's presentation |
+| CS-137 | **The catch cut, Levi's way:** "Levi Ackerman, in S3, in the Arifumi Imai cut, he grapples a guy from a distance, launches himself into the guy and uses his blade with his iconic grip style to cut through the guy". Research the scene first (AGENTS §6) | Combat, animation | With CS-013 |
+| CS-138 | **A lore pass on the language:** "we have too much samurai, japan katana lingo and feel already going on, we'll eventually fix it all when we do a lore pass" (damage-number codes, names, words on screen) | Lore, UI | After the story settles |
+| CS-121 | **Things that break:** "is destructible environment possible? ... physics based chaos". Marks on the world are the first step; next, breakable props and roof pieces | World, VFX | With CS-047 **2026-10-01, louder:** "We need FAR more marks in the world, I really really really badly want a physics based, destructive environment, where every little player's move leaves a visible impact", "maybe something even more needed now to look into Bruno Simon's guidance" (CS-125) |
 
 ## 3. IN PROGRESS
 
@@ -166,17 +178,15 @@ Nothing. (Air combat pass 3 and the wheel were finished 2026-09-28 and moved to 
 
 ## 4. TO TEST (built, checked by script, waiting for the user's hands)
 
-`docs/TO_TEST.md` now holds only what hasn't been played (2026-10-01: "I don't wanna waste time"). What's been played is in `docs/TESTED.md` with the verdicts.
+`docs/TO_TEST.md` holds only what hasn't been played. What's been played is in `docs/TESTED.md` with the verdicts.
 
 | ID     | Batch | Date | Items |
 | ------ | ----- | ---- | ----- |
-| CS-115 | **The fixes from the 09-29 feedback** | 09-29 | Counter kills fall apart in the shot; mercy one cut; brutal torn in four with ichor; no kanji (checked: gone); no on-twos; the empty wheel without an ink frame; charge colours by Counter; the Thunderclap crouch held on the map; a smaller dive wave; marks on the world; the spin cut at speed; landings; damage numbers as data; the streak explained; light shafts; a summon slider |
-| CS-116 | **The tuning panel** | 09-29 | Playground → Tab → Tuning |
-| CS-013 | **The catch cut, rebuilt** | 09-29 | Attack while a yanked enemy flies in |
-| CS-126 | **Never mentioned in feedback** (low priority) | 09-26 to 09-28 | TO_TEST §2: the charge broken by a blow, the Star's crowd, the grapple's stall release, parry-only blows, Arcade extras, the death fade, lamp-post fades, the Dynamic Island, the phone speaker |
+| CS-115 | **What's left of the 09-29 fixes** | 09-29 | The spin cut at speed; landings; on-twos gone (nothing missed?). The rest was played 2026-10-01 |
+| CS-126 | **Never mentioned in feedback** (low priority) | 09-26 to 09-28 | Parry-only blows, Arcade extras, the death fade, lamp-post fades, the phone speaker |
 | CS-105 | Co-op only | 09-26 to 09-28 | TO_TEST §3 |
 
-**Played, out of this column (2026-10-01):** CS-101, CS-102, CS-103, CS-104, CS-106, CS-107. What was approved is in DONE; what wasn't became cards (CS-027, CS-049, CS-117 to CS-121) or was redone in CS-115.
+**Played, out of this column:** CS-101, CS-102, CS-103, CS-104, CS-106, CS-107 (2026-10-01); CS-116 and CS-013 (2026-10-01 playtest: the sliders liked, the catch cut "works now" with its look as CS-137). Approved parts are in DONE; the rest became cards.
 
 ## 5. DONE (the user played it and approved it)
 
@@ -193,6 +203,7 @@ Nothing. (Air combat pass 3 and the wheel were finished 2026-09-28 and moved to 
 | Movement    | The tap-latched sprint and Iansan charge; the Apex slide; the camera bob with footsteps; horizontal rain in the charged sprint                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Platform    | The PWA ("INCREDIBLY native"); the new title menu; co-op played by the user and their wife on two MacBooks; the Arcade's wave-to-wave transition ("INCREDIBLE"); the phone's image ("Much better image on phone across the board"); the idle ("nice, it's neat") |
 | Fixes       | The dive wave charging forever on phones; the invisible latched enemy (fixed; untested by hand)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| 2026-10-01 playtest | **Counter kills falling apart in the shot** ("beautiful and perfect"); the charge colours by Counter ("nice"); **the Star** ("great too, I like just nuking the whole battle field"); **a blow breaking a Counter mid-charge** ("good"); the brutal kill ("great"); the mercy kill as one cut ("looks a lot better"); the smaller dive wave ("much much more sane"); the tuning sliders ("I like the sliders for tuning a lot"); the Dynamic Island layout ("indeed much nicer"); the catch cut works (its look is CS-137); the grapple's stall release isn't fixed, and that's accepted ("it's oke, this is fine, I let go and time myself using the jump button") |
 
 ## 6. REJECTED (don't bring back)
 
@@ -255,6 +266,7 @@ Nothing. (Air combat pass 3 and the wheel were finished 2026-09-28 and moved to 
 
 ## 8. The session log (newest first; the CHANGELOG has the detail)
 
+- **2026-10-02:** the 10-01 playtest sorted (DONE row; cards CS-127 to CS-138; CS-121 louder; TO_TEST and TESTED updated). Story round 1: the falls on purpose, the montage just the two of them, Vee's montage the same until they meet, the duel's embrace kill (echoed later by Project_0's mother), the aliens' war triggered by Vee's shot, the priest's weapon is the truth (RESEARCH: Chernobyl, Orb). Project_0's synced drafts read (red = combat mode, blue = hacked; private keys); its typo fixed in the canon (Cambrian). Open: why the alien was on Pluto, the year.
 - **2026-10-01 (latest):** all of Project_0 brought in ("so that we can never contradict it"): `docs/PROJECT0.md` rewritten as its canon (world, timeline, the whole plot and twist, characters, craft, the rules for Counterstance, the echoes between the two stories, Project_0's own loose ends, a change log); AGENTS 14 and board rule 12 changed to match. Both repos checked private.
 - **2026-10-01 (later):** the user didn't want a finished story ("rewrite the whole thing with you, one section at a time"): v4 set aside, STORY v5 started (round 1: the montage); Vee swords, Clyde guns (LORE 25); Project_0's world rules checked against its World.md and listed in PROJECT0.md; TO_TEST trimmed to the unplayed (CS-126 for the never-mentioned), the played archived in docs/TESTED.md; the docs 404 and the kanji's removal checked by me.
 - **2026-10-01:** STORY v4 proposed (the storyboard written through: the four threads already in the draft, the middle as one chain, the cast, the co-op duel from inside the hack, a sample scene, rules of thumb for the script); QUESTIONS 82-85; the two new TEST_FEEDBACK lines carded (CS-124 Heat Rush, waiting on the video; CS-125 Bruno Simon / WebGPU research). Docs only, no code.

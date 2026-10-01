@@ -12,6 +12,12 @@
 ### Agreed
 
 1. **Vee has the swords, Clyde the guns** (LORE 17 stands). The user: "I thought it'd be cool yeah if the girl had the swords and the guy has guns, in my story board I accidentally reverted it."
+2. **The falls are on purpose** (2026-10-02, "Yeah absolutely"): he falls, she catches him (first steps, 18-19), a thread through the whole game.
+3. **The montage stays on the two of them** ("Focus on the two of them in the montage"). The town stays out of it.
+4. **Picking Vee:** "the montage until they see each other is the exact same, maybe with adjusted surroundings and parent models."
+5. **The duel ends in an embrace** (section 7, agreed early): "Vee hugs him, which melts Clyde, for ever a second, and that's when she deals him the killing blow." Project_0's prologue echoes it later, when the hacked son kills his mother in a hug: "OH SO PERFECT!"
+6. **Vee's shot starts Project_0's war** (section 8, agreed early): the aliens go to war because of it. "YEAAAH THAT'S GOOD! That's SO GOOD!"
+7. **The aliens' weapon is the truth** (from Project_0's aliens, who can't lie): "take a page from Chernobyl and Orb on this, the whole, truth is always there, it never cares for anyone's faith, feelings or emotions" (RESEARCH, "Truth that doesn't care").
 
 ### The sections, in order
 
@@ -31,7 +37,8 @@
 - **What's going wrong overall, as discussed:** the beginning and the end are about the two of them; the middle is about a mystery, and they stop making choices that cost them anything. The strongest moments in the draft are choices (she proposes; she ends him; his body chooses her).
 - **Project_0 checks for this section:** the implant goes in three months into pregnancy, so a newborn's first sight is the implant starting up (a reason for the upside-down, black-and-white view); children hold all human knowledge by about 10, so at 14-15 they already *know* how to build the robot, and the fun is doing it by hand.
 - **Ideas thrown in:** a pattern that may already be in the draft (he falls, she catches him: first steps, 18-19); the montage as things they build for each other; the 14-15 beat with Vee cutting the robot apart instead of shooting it (she's the blade); the priest at the wedding unable to lie (Project_0's aliens can't), so every word of the ceremony is true.
-- **Asked:** whose birth you see when you pick Vee; whether the falls are deliberate; whether the town should show up in the montage or stay out of it.
+- **Asked:** whose birth you see when you pick Vee; whether the falls are deliberate; whether the town should show up in the montage or stay out of it. **Answered 2026-10-02** (Agreed 2-4).
+- **Raised by the user, open:** "why were they sabotaging them and messing with them to begin with? What's the point of that alien's existence on Pluto, why was he sent there?" Ideas thrown in (2026-10-02, nothing chosen): **the lab** (Pluto is where the hive learns to take humans: far, poor, cheap implants that trust any broadcast, nobody watching; Project_0's "private keys" start here); **the test** (the hive must decide when humanity becomes too dangerous; it pushes a forgotten colony to see what one human does when everything is taken; Vee answers); **the door** (Pluto is the edge where warp stops, the first landfall for anything coming from outside, and he's preparing it). And why *them*: they could expose it, or they were the strongest bond in town, chosen at the wedding he performed.
 
 ---
 

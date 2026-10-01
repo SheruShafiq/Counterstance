@@ -2,6 +2,18 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-10-02 · The 10-01 playtest sorted; story round 1 answered; Project_0's PC drafts read
+
+- **Asked:** "I have further tested the game as much as I could in current circumstances, feedback in the same doc as last time." Then answers to the story questions (below).
+- **The playtest, sorted** (`TEST_FEEDBACK.md`):
+  - **Approved, to DONE:** Counter kills falling apart in the shot ("beautiful and perfect"), the Star ("I like just nuking the whole battle field"), a blow breaking a Counter mid-charge, the brutal kill, the mercy kill as one cut, the smaller dive wave, the tuning sliders, charge colours, the Dynamic Island layout. The grapple's late stall release is accepted as is.
+  - **New cards:** CS-127 UI revamp; CS-128 more tuning and unlimited summons; CS-129 the Counter ladder on the parry bar; CS-130 the Thunderclap pose's ups and downs; CS-131 the mercy body turning 180° and sinking (bug); CS-132 red blood and new kill sounds; CS-133 prettier light shafts; CS-134 an ending for the empty wheel; CS-135 sound for the small dive waves; CS-136 a DMC-style grade instead of Resonance; CS-137 the catch cut like Levi in Imai's S3 cut; CS-138 a lore pass on the samurai language. CS-121 (destruction) is now asked for "really really really badly".
+  - TO_TEST keeps only what's left (the spin cut at speed, landings, on-twos, five never-mentioned items, co-op); TESTED.md has the verdicts.
+- **The story, round 1 answered** (STORY v5 Agreed 2-7, LORE 26-30): the falls are deliberate; the montage stays on the two of them; picking Vee plays the same montage until they meet; the duel's embrace kill (echoed by Project_0's prologue); Vee's shot starts the war; the aliens' weapon is the truth. Open: why the alien was on Pluto (three ideas), the year (QUESTIONS 86-88).
+- **RESEARCH:** "Truth that doesn't care: Chernobyl and Orb, for the priest".
+- **Project_0:** the PC's drafts pulled (b108230) and read: combat mode red, hacked blue, private keys; the scripted opening. PROJECT0.md updated; the typo fixed in the canon (Cambrian), logged in its §10; the NieR-style ending direction recorded.
+- **Not done:** no code changed; none of the new cards built.
+
 ## 2026-10-01 · Project_0 brought in whole
 
 - **Asked:** "let's fully drag Project_0 into this, you have access to it yes? I want you to bring that entire plotline with us, so that we can never contradict it, and if need be modify Project_0 as well, as it's not exactly perfect and much like this story board is also another one of my mind ramblings commited inside Git."
