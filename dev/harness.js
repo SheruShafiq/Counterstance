@@ -5,11 +5,20 @@
 window.requestAnimationFrame = () => 0;
 window.__errs = [];
 window.addEventListener('error', (e) => window.__errs.push(e.message + ' @' + e.filename + ':' + e.lineno));
+// Game.frame catches its own errors and only console.error()s them (one bad frame must never stop the game), so a
+// thrown error inside a frame never reached __errs. Mirror console.error into it (2026-10-02: the cutscene test needed it).
+if (!console.__wrapped) { const ce = console.error.bind(console); console.error = (...a) => { window.__errs.push(a.map((x) => (x && x.stack) || String(x)).join(' ')); ce(...a); }; console.__wrapped = true; }
+// A fixed camera for captures (the motion research's "lab cameras"): the gameplay camera lags a teleporting hero, so fast
+// moves frame badly. __cam(pos, look) pins the camera (world coordinates, [x, y, z] arrays); __cam(null) gives it back.
+// __camSide(dist, height) films the hero from the side, following them: what a contact sheet of a move usually wants.
+window.__cam = (pos, look, fovAdd = 0) => { window.__camFn = pos ? () => ({ menu: true, k: 60, pos: new THREE.Vector3(...pos), look: new THREE.Vector3(...look), fovAdd }) : null; Cam.cine = window.__camFn ? window.__camFn() : null; };
+window.__camSide = (dist = 6, h = 1.4) => { window.__camFn = () => { const r = Cam.right(new THREE.Vector3()); return { menu: true, k: 60, pos: new THREE.Vector3(Player.x + r.x * dist, Player.y + h, Player.z + r.z * dist), look: new THREE.Vector3(Player.x, Player.y + 1, Player.z) }; }; };
 window.__t = performance.now(); Game.lastT = window.__t;
 window.__run = (sec, each) => {
   const n = Math.max(1, Math.round(sec * 60));
   for (let i = 0; i < n; i++) {
     window.__t += 1000 / 60;
+    if (window.__camFn) Cam.cine = window.__camFn();
     try { Game.frame(window.__t); } catch (e) { window.__errs.push(e.stack); return; }
     if (each && each(i)) break;
   }

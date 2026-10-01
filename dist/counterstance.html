@@ -7008,7 +7008,7 @@ const Player = {
     if (m.step === 2) { // beside them on the roof, and back up
       const [x, z] = World.clampInside(e.x - dx * 1.2, e.z - dz * 1.2, 0.6); this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z);
       this.anim.play(A.riseCut, 1.3); this.anim.clipT = (strikeT(A.riseCut) || 0.13) - 0.02;
-      this.elimHit(e, 14, 1.5, 13); Cam.kickDir(0, 1, 0, 0.6); Time.freeze(0.03); m.at = this.stateT + 0.36; return;
+      this.elimHit(e, 14, 1.5, 6); Cam.kickDir(0, 1, 0, 0.6); Time.freeze(0.03); m.at = this.stateT + 0.36; return; // a short pop (launch 6, ~0.6 m), so they hang in front of the overhead instead of flying out of it
     }
     if (m.step === 3) { // one more blink, and the overhead: held, then the slam
       const [x, z] = World.clampInside(e.x - dx * 1.3, e.z - dz * 1.3, 0.6); this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z);

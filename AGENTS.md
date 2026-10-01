@@ -212,6 +212,8 @@ __run(1.5)                        # step 1.5 s of game time at 60 steps/s
 | `Enemies.spawn(type, x, z, {})` | Types: `ronin` (swordsman), `brute`, `gunner`, `caster` (flies), `dancer`, `duelist`. Set `e.hp` / `e.maxHp` high to measure damage; `e.guards = () => false` to skip guards; `e.cooldown = 99` to stop it attacking |
 | `trace(sec, script)` | Logs state changes with position and speed |
 | `__shot(name)` | Saves the current frame to `dev/shots/name.png` |
+| `__cam(pos, look)`, `__camSide(dist, h)` | Pins the camera for captures (fixed, or beside the hero); `__cam(null)` releases it. The gameplay camera lags teleports and fast moves |
+| `__errs` | Errors, including ones thrown inside a frame (the loop catches those and logs them; the harness mirrors `console.error`) |
 | `__cell(label, x, y, z, size)`, `__sheet(name, cols)` | Contact sheets of frames around a point |
 | `Sound._measure(fn)` | Offline peak and RMS of a sound (you can't hear it here) |
 | `dev/bench-defence.js` | The defence benchmark: `(await import('/dev/bench-defence.js')).run(45, [1,2,3], 'mashBackstep')`. One strategy per call (each 45 s run takes ~3.5 s). **Rerun it after any change to the parry, guard, dodge or healing:** reading must beat every mash |
@@ -248,7 +250,7 @@ Every pass updates these (skip one only if it truly doesn't apply):
 | `docs/RESEARCH.md` | Any reference researched (§6) |
 | `docs/QUESTIONS.md` | Anything undecided, numbered, in plain words. Move answered ones to an "Answered" list with the answer. |
 | `docs/TO_TEST.md` | A checklist block for the user with concrete steps ("Tab → Caster, press attack on the ground...") |
-| `docs/STORY.md` | Anything story-related (v2 is current) |
+| `docs/STORY.md` | Anything story-related: decisions go in v5's "Agreed" list; the story itself lives in `Storyboard.md` |
 | `BOARD.md` | Move cards between columns, add new cards (`CS-###`, never reuse an ID), add a line to the session log, and update "Last updated" |
 
 Style for docs: plain, specific English. Absolute dates (2026-09-28, never "yesterday"). The user's words in quotes. Numbers where they exist. Headers and short bullets rather than walls of text.
@@ -269,7 +271,7 @@ Style for docs: plain, specific English. Absolute dates (2026-09-28, never "yest
 - `BOARD.md`: status, priorities, blocked items, the code map, the session log
 - `docs/GDD.md`: every system's design
 - `docs/OVERVIEW.md`: the game start to finish
-- `docs/STORY.md`, `docs/LORE.md`: the story (v2 is current; LORE holds settled lore)
+- `Storyboard.md`: the story itself (one living document); `docs/STORY.md` (v5: what's agreed, and each round's discussion), `docs/LORE.md` (settled lore), `docs/PROJECT0.md` (the Project_0 canon), `docs/TIMELINE.md`
 - `docs/CHARACTERS.md`: what to account for in the character redesign (CS-006): the user draws, the LLM builds; the silhouette stays
 - `docs/RESEARCH.md`: every reference, with sources
 - `docs/QUESTIONS.md`: what's undecided
