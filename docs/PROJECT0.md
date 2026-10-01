@@ -41,7 +41,7 @@ In 7777, humanity is fighting an extinction war against a hive-mind alien specie
 - 13.8 billion BCE: God creates the universe. Real history follows (the dinosaurs, Rome, the World Wars, COVID...), with the user's notes: 1942, "God has his biggest release yet, WW2 arc"; **2089, "the third world war that never took place because god messed up some calculations"**.
 - **7765:** the prologue (the war scene). **7777:** the playable part begins. **7778:** the game ends.
 - ∞: humanity reaches its peak and meets God; the loop goes back to the start "this time with 6 fingers on each hand and a single nostril".
-- **Counterstance:** before 7765, when the aliens are first creeping into the far colonies and nobody believes it (LORE 13). The user, 2026-10-02: "Counterstance's plot takes place 50 years before the year 7777 opening scene of Project_0, I think". Project_0 opens in 7765 (the prologue) and is played from 7777, so this is either about 7715 or about 7727 (QUESTIONS 86).
+- **Counterstance: about 7755** (the user, 2026-10-02: "a decade or so before the opening scene of Project_0 ... Counterstance is when it all started and then grew into the interstellar war in a couple decades"). The aliens are first creeping into the far colonies and nobody believes it (LORE 13); by the 7765 prologue it's open war, and by 7777 an interstellar one.
 
 ## 4. The plot
 
@@ -156,7 +156,7 @@ Checked against all of Project_0 (2026-10-01). The game may hint at §4's twist 
 
 1. ~~"Caribbean explosion"~~ **Resolved 2026-10-02:** a typo for the Cambrian explosion ("a typo lmao").
 2. **The opening's timestamp, 2045-11-23,** against a prologue set in 7765. A deliberate misdirect (`Ramblings.md`: "we pretend as if it's current day")? If so, what is it in the world: a clock that's wrong, an overlay, a show's caption? **2026-10-02:** the user didn't recognise it ("What's opening timestamp is 2045?"). It's in Project_0's `Docs/StoryBoard.md`, the first scene: "The year and date and time appear on the top right of the screen in military font: '2045-11-23 14:32:10 UTC'". Keep it as a misdirect, change it to 7765, or drop it?
-3. **After Tifa's death, three versions:** replay earlier fights backwards with her intervening; continue from Mars to a Jupiter finale; or credits, a family watching, then God undoing the losses through her. And `Protagonist.md`'s version, where he kills himself in grief. **2026-10-02: a direction** (§4 Act III): the family watching, then God's story, then back to the resolution, replaying familiar sections with more context, NieR-style.
+3. **After Tifa's death, three versions:** replay earlier fights backwards with her intervening; continue from Mars to a Jupiter finale; or credits, a family watching, then God undoing the losses through her. And `Protagonist.md`'s version, where he kills himself in grief. **2026-10-02: a direction** (§4 Act III): the family watching, then God's story, then back to the resolution, replaying familiar sections with more context, NieR-style. The suicide: "Iam not too sure on the sucide, I need to look into it."
 4. **The mother's death:** who hacked the child, and why him? `Protagonist.md` has an alien who hacked him coming back later; that would be the same alien.
 5. **Unwritten:** scene 7 ("Can we just talk?"), the commander, the name of combat mode, the protagonist's name.
 6. **The aliens' motive was written by God** (he edits their history so it makes sense). Is their fear of humanity sincere to them (it must be, since they can't lie), and is it *true*?

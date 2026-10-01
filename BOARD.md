@@ -32,12 +32,19 @@ This is the single place that says where everything stands. **Every session upda
 
 | What                                  | Where                                                                                                                                                    |
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The game (the base, the real project) | `D:\code\MeProjects\Counterstance3D_Opus5.5_Test`                                                                                                        |
+| The game (**the one project**)        | GitHub `SheruShafiq/Counterstance`. Mac: `~/Documents/DEV_Personal/Counterstance`. PC: clone it as `Counterstance` (the old `D:\code\MeProjects\Counterstance3D_Opus5.5_Test` folder is retired; see "One project" below)                                                                                                        |
 | GitHub                                | `SheruShafiq/Counterstance` (branch `main`)                                                                                                              |
 | Live build                            | **https://counterstance.vercel.app**. Vercel project "counterstance" auto-deploys `main`: **a push is a deploy.**                                        |
-| The older 2D build (reference only)   | `D:\code\MeProjects\Counterstance_Opus5.5_Test`                                                                                                          |
+| The older 2D build (retired)          | `D:\code\MeProjects\Counterstance_Opus5.5_Test` on the PC: reference only, never worked in                                                                                                          |
 | Tech                                  | Three.js r170 from jsDelivr, classic `<script>` JS files in `js/`, all sound synthesized in code (`js/audio.js`, `js/music.js`), no build step to run it |
-| Single-file build                     | `node tools/build.mjs` writes `dist/counterstance3d.html` (commit it with each pass)                                                                     |
+| Single-file build                     | `node tools/build.mjs` writes `dist/counterstance.html` (commit it with each pass)                                                                     |
+
+**One project (2026-10-02).** The user: "I have had many iterations of Counterstance across all devices with multiple names, however the current repository is the main one and all other versions are stale ... have this all under one unified project that I can access from everywhere without confusing names or threads."
+
+- **The name is Counterstance**, everywhere: the repo, the folder on every machine, the Vercel project, the build (`dist/counterstance.html`), the Code sidebar group. Not "3D", not "Opus5.5_Test", not "CounterStance".
+- **One repo:** GitHub `SheruShafiq/Counterstance`. Every machine clones it as a folder called `Counterstance` and pulls before working. Nothing lives only on one machine.
+- **Retired:** `Counterstance3D_Opus5.5_Test` (the PC's prototype of this iteration), `Counterstance_Opus5.5_Test` (the 2D build), the old single-file builds in Downloads, and June's movement design docs (moved into `docs/refs/older-iterations/`).
+- **Code sessions** on the Mac are filed under the sidebar group "Counterstance".
 
 **Read, in this order:**
 
@@ -266,6 +273,7 @@ Nothing. (Air combat pass 3 and the wheel were finished 2026-09-28 and moved to 
 
 ## 8. The session log (newest first; the CHANGELOG has the detail)
 
+- **2026-10-02 (later):** one project: the old names retired (README, BOARD "One project", `dist/counterstance.html`, the sidebar group "Counterstance"); the songs in `music/` were public on the site through my `git add -A` and are now blocked (`.vercelignore`), AGENTS forbids `-A`; the year (~7755); round 2 on why the alien was on Pluto.
 - **2026-10-02:** the 10-01 playtest sorted (DONE row; cards CS-127 to CS-138; CS-121 louder; TO_TEST and TESTED updated). Story round 1: the falls on purpose, the montage just the two of them, Vee's montage the same until they meet, the duel's embrace kill (echoed later by Project_0's mother), the aliens' war triggered by Vee's shot, the priest's weapon is the truth (RESEARCH: Chernobyl, Orb). Project_0's synced drafts read (red = combat mode, blue = hacked; private keys); its typo fixed in the canon (Cambrian). Open: why the alien was on Pluto, the year.
 - **2026-10-01 (latest):** all of Project_0 brought in ("so that we can never contradict it"): `docs/PROJECT0.md` rewritten as its canon (world, timeline, the whole plot and twist, characters, craft, the rules for Counterstance, the echoes between the two stories, Project_0's own loose ends, a change log); AGENTS 14 and board rule 12 changed to match. Both repos checked private.
 - **2026-10-01 (later):** the user didn't want a finished story ("rewrite the whole thing with you, one section at a time"): v4 set aside, STORY v5 started (round 1: the montage); Vee swords, Clyde guns (LORE 25); Project_0's world rules checked against its World.md and listed in PROJECT0.md; TO_TEST trimmed to the unplayed (CS-126 for the never-mentioned), the played archived in docs/TESTED.md; the docs 404 and the kanji's removal checked by me.

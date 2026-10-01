@@ -55,7 +55,7 @@ The user set each of these explicitly. They're not style preferences.
 index.html          the page: menus and settings markup, the import map (three r170 from jsDelivr), the boot loader
 js/*.js             the game, as classic scripts sharing globals (see load order below)
 dev/                test harness, scripted driver, dev server (not shipped)
-tools/build.mjs     bundles everything into dist/counterstance3d.html
+tools/build.mjs     bundles everything into dist/counterstance.html
 dist/               the single-file build (commit it with each pass)
 docs/               GDD, STORY, LORE, CHARACTERS, RESEARCH, QUESTIONS, TO_TEST, TESTED, CHANGELOG, OVERVIEW, VISION, PROJECT0 (the Project_0 canon)
 BOARD.md            the project board (update it every pass)
@@ -180,10 +180,12 @@ The user shares research from other models too (the "Bible", the GPT paper). Tre
 
    ```
    node tools/build.mjs
-   git add -A
+   git add <the files you changed> dist/counterstance.html
    git commit -m "..."
    git push origin main
    ```
+
+   **Never `git add -A`.** Other sessions (the trailer, other devices) work in the same folder, and `-A` sweeps their files into your commit. On 2026-10-02 it committed the `music/` songs, which the live site then served publicly until `.vercelignore` blocked them. Anything that isn't the game must also be in `.vercelignore`.
 
    Use a descriptive message; end it with your co-author line if your harness asks for one. Then check the Vercel deployment reaches READY.
 8. **Report to the user:** what changed, how to try it (keys, the Playground station, the Tab menu), what was measured, what wasn't checked, and any question. Keep questions plain.

@@ -17,6 +17,7 @@
 4. **Picking Vee:** "the montage until they see each other is the exact same, maybe with adjusted surroundings and parent models."
 5. **The duel ends in an embrace** (section 7, agreed early): "Vee hugs him, which melts Clyde, for ever a second, and that's when she deals him the killing blow." Project_0's prologue echoes it later, when the hacked son kills his mother in a hug: "OH SO PERFECT!"
 6. **Vee's shot starts Project_0's war** (section 8, agreed early): the aliens go to war because of it. "YEAAAH THAT'S GOOD! That's SO GOOD!"
+8. **When:** about 7755, "a decade or so before the opening scene of Project_0"; Counterstance "is when it all started".
 7. **The aliens' weapon is the truth** (from Project_0's aliens, who can't lie): "take a page from Chernobyl and Orb on this, the whole, truth is always there, it never cares for anyone's faith, feelings or emotions" (RESEARCH, "Truth that doesn't care").
 
 ### The sections, in order
@@ -31,6 +32,15 @@
 | 6 | The road (their customers) | Not started |
 | 7 | The duel | Not started |
 | 8 | The chapel, and after | Not started |
+
+### Round 2: why the alien was on Pluto (ideas on the table, 2026-10-02)
+
+- **The user's objection to round 1:** "With all of them I still don't like that the aliens attack first. The aliens are humans as perfection, they have given up all individualism, and operate as a collective, like ants. But with human level of intelligence, we need a very solid reason for them to initiate or do something else." The user's own sketch: an agent who believes humanity is dangerous pushes things to prove it ("Not too happy with this either").
+- **A problem with the sketch:** a hive with one consciousness has no single agent with beliefs of his own. Whatever he does, all of them decided.
+- **Ideas thrown in, nothing chosen:**
+  - **A. "One body."** The aliens don't think they're attacking. Humanity's danger, to them, is the individual; the cure is to join humans into a collective. The "update" is them *joining* people, and the joined act as one body and defend it, like ants. **Humans opened the door:** someone sold them the implants' keys (Project_0: humans sell access, for profit). The priest fits: a church preaches "one body", and a wedding is the one human ritual where two people choose to become one, which is why a hive would watch marriages, and why Clyde and Vee, the closest bond in town, interest him. Taking Clyde is joining one half of the strongest pair; he expects Vee to follow. Instead she proves that one human's love outweighs a planet: the purest individualism, the exact danger. War.
+  - **B. "The watcher."** Humans strike first without knowing it: something at the edge of the system that a hive would read as a threat (a black-hole plant, or the first try at warping out of the solar system, both Project_0 ideas). One observer is sent to watch and report; the hack is how a hive watches, through people's own implants; the violence is what cheap implants do under it.
+  - **C. The user's sketch, as a whole hive:** the hive is split on what to do about humanity, so it tests one far colony. (This is round 1's "test" without the first strike being cruel.)
 
 ### Round 1: the montage (ideas on the table, nothing decided)
 

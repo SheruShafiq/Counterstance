@@ -1,6 +1,6 @@
-# Counterstance 3D
+# Counterstance
 
-A 3D remake of the 2D build in `../Counterstance_Opus5.5_Test`. It's the same game: a lone swordsman on the rooftops of a burning city in a storm, where everything that can hurt you can be parried. This version is a third-person 3D arena. It uses Three.js r170 (loaded from jsDelivr) for rendering and post-processing. Every sound is synthesized in code.
+The one and only Counterstance project (GitHub `SheruShafiq/Counterstance`, live at https://counterstance.vercel.app). Earlier iterations (the 2D build, "Counterstance3D_Opus5.5_Test" and others) are retired; see BOARD.md, "One project". It began as a 3D remake of the 2D build. It's the same game: a lone swordsman on the rooftops of a burning city in a storm, where everything that can hurt you can be parried. This version is a third-person 3D arena. It uses Three.js r170 (loaded from jsDelivr) for rendering and post-processing. Every sound is synthesized in code.
 
 To run it, serve the folder over HTTP, since ES modules don't load from `file://`:
 
@@ -8,7 +8,7 @@ To run it, serve the folder over HTTP, since ES modules don't load from `file://
 python -m http.server 8000
 ```
 
-Then open http://localhost:8000. **Playground** on the title screen is the movement test range: nine stations, one per move. Or run `node tools/build.mjs` to get the single-file `dist/counterstance3d.html`.
+Then open http://localhost:8000. **Playground** on the title screen is the movement test range: nine stations, one per move. Or run `node tools/build.mjs` to get the single-file `dist/counterstance.html`.
 
 **Where everything stands, and how to resume in a new session: [BOARD.md](BOARD.md). Agents (any model): read [AGENTS.md](AGENTS.md) first.** Design: [docs/GDD.md](docs/GDD.md) (source of truth) and [docs/OVERVIEW.md](docs/OVERVIEW.md) (the whole game start to finish, plus open questions). Every pass: [docs/CHANGELOG.md](docs/CHANGELOG.md). [docs/VISION.md](docs/VISION.md) is historical.
 

@@ -2,6 +2,15 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-10-02 · One project; the songs taken off the live site; the year; round 2 on the alien
+
+- **Asked:** "there's a severe naming problem ... the current repository is the main one and all other versions are stale ... I'd love for u to clean that shit up, across the board and all sessions, have this all under one unified project". Also: the year, the suicide, and why the alien was on Pluto.
+- **Found and fixed: the songs were public.** My commits of 2026-10-01 used `git add -A` and swept `music/` (Absolute Rage, I'll Never Stop Loving You, Death Warrant, Love Theme) into git; `.vercelignore` didn't cover it, so counterstance.vercel.app served them. `music/`, `*.mp3` and `*.wav` are now ignored by Vercel; checked: 404 within about 20 s of the push, the game still 200. **Not fixed:** older per-deploy Vercel URLs still hold them (needs the Vercel connector signed in, or the dashboard). The songs are still in the private repo's history. AGENTS §7 now forbids `git add -A`.
+- **One name, one project:** README ("Counterstance", not "Counterstance 3D"; the old iterations retired), BOARD ("One project": the repo, the folder name on every machine, what's retired), the page's label, and the build is now `dist/counterstance.html` (was `counterstance3d.html`). June's two movement design docs moved from Downloads into `docs/refs/older-iterations/`; the two old single-file builds and a duplicate of the GPT research went to the Trash. The two Counterstance Code sessions on this Mac are in a sidebar group "Counterstance", titled "Counterstance · story & playtests" and "Counterstance · trailer".
+- **Not reachable from here:** the PC's folders, other GitHub repos and Vercel projects (listed for the user to retire).
+- **Story:** the year is about 7755 (QUESTIONS 86, LORE 31); the suicide is for the user to look into; round 2 on the alien (STORY v5): A "One body", B "The watcher", C the hive's test.
+- **Checked:** `node tools/build.mjs` (1040 KB, 27 scripts); `node --check tools/build.mjs`. No game code changed.
+
 ## 2026-10-02 · The 10-01 playtest sorted; story round 1 answered; Project_0's PC drafts read
 
 - **Asked:** "I have further tested the game as much as I could in current circumstances, feedback in the same doc as last time." Then answers to the story questions (below).
