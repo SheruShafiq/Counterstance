@@ -8,6 +8,7 @@
 //   hud    'clean' (default): the fixed HUD is masked (bars, score, ability, Weight) and only world
 //          text, the streak and the letterbox remain · 'full': everything · 'none': no HUD at all
 await import('/dev/drive.js');
+await import('/dev/trailer/sets.js?v=' + Date.now()); // the Love Town sets
 // the arcade writes Combat.tokens.melee, which the tuning panel made a getter (2026-09-29): it throws. Recording only.
 Object.defineProperty(Combat.tokens, 'melee', { get() { return Tune.get('attackers'); }, set(v) {}, configurable: true });
 Sound.setPulse = () => {}; // the streak's drum pulse would fight the trailer's music
@@ -25,6 +26,28 @@ const MB = { Mouse0: 0, Mouse1: 1, Mouse2: 2 };
 window.key = (code, on) => { if (code in MB) Input.mouse.b[MB[code]] = on; hold(code, on); };
 window.press = (code) => key(code, true);
 window.up = (code) => key(code, false);
+// steer: hold a world direction ({x, z}, or null to give the keys back) whatever the camera does, as a stick would
+const _stick = Input.stick.bind(Input);
+window.__steer = null;
+Input.stick = function () { const d = window.__steer; if (!d) return _stick(); const F = Cam.forward(_v1), Rr = Cam.right(_v2), L = Math.hypot(d.x, d.z) || 1, k = d.k ?? 1; return [(d.x * Rr.x + d.z * Rr.z) / L * k, (d.x * F.x + d.z * F.z) / L * k]; };
+window.steer = (x, z, k = 1) => { window.__steer = x === null ? null : { x, z, k }; };
+// a trailer camera for movement: behind the way you're moving, above, a little to the side; it eases, never snaps.
+//   chase({ back, up, side, ahead, k, fov }) each frame; chase(null) gives the camera back to the game.
+const _ch = { yaw: null, pos: null, look: null };
+window.chase = (o) => {
+  if (!o) { Cam.cine = null; _ch.yaw = null; return; }
+  const P = Player, sp = Math.hypot(P.vx, P.vz), want = sp > 2 ? Math.atan2(P.vx, P.vz) : P.yaw;
+  _ch.yaw = _ch.yaw === null ? (o.yaw ?? want) : _ch.yaw + wrapAngle((o.yaw ?? want) - _ch.yaw) * (o.turn ?? 0.04);
+  const fx = Math.sin(_ch.yaw), fz = Math.cos(_ch.yaw), rx = Math.cos(_ch.yaw), rz = -Math.sin(_ch.yaw), b = o.back ?? 5, s = o.side ?? 1.2, a = o.ahead ?? 2;
+  const pos = new THREE.Vector3(P.x - fx * b + rx * s, P.y + (o.up ?? 2.2), P.z - fz * b + rz * s), look = new THREE.Vector3(P.x + fx * a, P.y + (o.lookUp ?? 1.1), P.z + fz * a);
+  Cam.cine = { pos, look, k: o.k ?? 9, fovAdd: o.fov ?? 0 };
+};
+// a steady operator: a camera at a fixed side of the action, framing the midpoint of the given bodies, easing slowly
+window.operator = (bodies, o = {}) => {
+  let x = 0, y = 0, z = 0; for (const b of bodies) { x += b.x; y += b.y; z += b.z; } x /= bodies.length; y /= bodies.length; z /= bodies.length;
+  const a = o.yaw ?? 0, d = o.dist ?? 7, pos = new THREE.Vector3(x + Math.sin(a) * d, (o.floor ?? 0) + (o.up ?? 1.6) + (y - (o.floor ?? 0)) * (o.follow ?? 0.7), z + Math.cos(a) * d);
+  Cam.cine = { pos, look: new THREE.Vector3(x, y + (o.lookUp ?? 1.2), z), k: o.k ?? 4, fovAdd: o.fov ?? 0 };
+};
 window.yawTo = (x, z, k = 1) => { const a = Math.atan2(Player.x - x, Player.z - z); Cam.yaw += wrapAngle(a - Cam.yaw) * k; }; // look at a point, as a mouse would turn you
 window.nearest = (pred = () => true) => { let b = null, bd = 1e9; for (const e of Enemies.list) { if (!e.alive || !pred(e)) continue; const d = Math.hypot(e.x - Player.x, e.z - Player.z); if (d < bd) { bd = d; b = e; } } return b; };
 window.clearEnemies = () => { for (const e of Enemies.list.slice()) { e.alive = false; e.dispose && e.dispose(); } Enemies.list.length = 0; Game.queue.length = 0; };
@@ -40,7 +63,7 @@ window.ring = (type, n, r, cx = 0, cz = 0, a0 = 0, opts = {}) => { const out = [
 window.tough = (e, hp = 5000) => { e.hp = e.maxHp = hp; e.guards = () => false; e.cooldown = 99; return e; }; // a sparring dummy: takes every cut, never attacks
 
 const cap = document.createElement('canvas'), g = cap.getContext('2d');
-const MASKS = [[0, 0, 600, 120], [1640, 0, 1920, 240], [640, 930, 1280, 1080], [1560, 940, 1920, 1080], [560, 860, 1360, 930]]; // at 1920×1080: resolve bar, wave/score, Weight, ability, notes
+const MASKS = [[0, 0, 600, 120], [1640, 0, 1920, 240], [1180, 0, 1920, 90], [1700, 420, 1920, 660], [640, 930, 1280, 1080], [1560, 940, 1920, 1080], [560, 860, 1360, 930]]; // at 1920×1080: resolve bar, wave/score, Weight, ability, notes
 async function grab(mode, extraMask) {
   const gl = document.getElementById('gl'), hud = document.getElementById('hud');
   cap.width = gl.width; cap.height = gl.height;
@@ -48,9 +71,8 @@ async function grab(mode, extraMask) {
   if (mode !== 'none') {
     if (mode === 'full') g.drawImage(hud, 0, 0, cap.width, cap.height);
     else {
-      const k = cap.width / 1920; g.save(); g.beginPath(); g.rect(0, 0, cap.width, cap.height);
-      for (const [x0, y0, x1, y1] of MASKS.concat(extraMask || [])) g.rect(x0 * k, y0 * k, (x1 - x0) * k, (y1 - y0) * k);
-      g.clip('evenodd'); g.drawImage(hud, 0, 0, cap.width, cap.height); g.restore();
+      const k = cap.width / 1920; g.drawImage(hud, 0, 0, cap.width, cap.height);
+      for (const [x0, y0, x1, y1] of MASKS.concat(extraMask || [])) { const sx = x0 * k, sy = y0 * k, w = (x1 - x0) * k, h = (y1 - y0) * k; g.drawImage(gl, sx * gl.width / cap.width, sy * gl.height / cap.height, w * gl.width / cap.width, h * gl.height / cap.height, sx, sy, w, h); } // the game's picture painted back over the masked HUD
       if (HUD.lb > 0) { const want = Settings.get('cinematic') && ((Game.release && Cam.cine) || Game.tableauT > 0), h = cap.height * 0.12 * (want ? Ease.outCubic(HUD.lb) : HUD.lb); g.fillStyle = '#07060a'; g.fillRect(0, 0, cap.width, h); g.fillRect(0, cap.height - h, cap.width, h); }
     }
   }

@@ -1,6 +1,6 @@
 # Counterstance: the board
 
-**Last updated:** 2026-10-02 (storyboard draft 2 and the Counterstance → Project_0 timeline written; Project_0 fixed at the user's word).
+**Last updated:** 2026-10-02 (the trailer v2 in Love Town, cut to Mechanical Tension, CS-139; the drag-slam bugs, CS-141).
 
 This is the single place that says where everything stands. **Every session updates it before it ends.** It works like a Jira board in one file:
 
@@ -177,6 +177,7 @@ This is the single place that says where everything stands. **Every session upda
 | CS-136 | **A style grade instead of Resonance:** "maybe DMC style combo grade system?" Research Devil May Cry's style meter first (AGENTS §6) | Combat, HUD | Replaces the streak's presentation |
 | CS-137 | **The catch cut, Levi's way:** "Levi Ackerman, in S3, in the Arifumi Imai cut, he grapples a guy from a distance, launches himself into the guy and uses his blade with his iconic grip style to cut through the guy". Research the scene first (AGENTS §6) | Combat, animation | With CS-013 |
 | CS-138 | **A lore pass on the language:** "we have too much samurai, japan katana lingo and feel already going on, we'll eventually fix it all when we do a lore pass" (damage-number codes, names, words on screen) | Lore, UI | After the story settles |
+| CS-141 | **Bug: the drag slam.** C dragging an enemy down hurts the hero on landing (−33, fall damage), and on a level roof the dragged enemy is placed inside the roof and falls through it forever (`stateDragSlam`, player.js) | Bug | Found by the trailer recorder, 2026-10-02 |
 | CS-140 | **Bug: starting an Arcade run throws.** `arcade.js:83` writes `Combat.tokens.melee`, a getter since the tuning panel (f0039be): the wave's card, sounds and ranged tokens are skipped. A one-line fix (a setter, or arcade.js reading Tune) | Bug | Found by the trailer recorder, 2026-10-02 |
 | CS-121 | **Things that break:** "is destructible environment possible? ... physics based chaos". Marks on the world are the first step; next, breakable props and roof pieces | World, VFX | With CS-047 **2026-10-01, louder:** "We need FAR more marks in the world, I really really really badly want a physics based, destructive environment, where every little player's move leaves a visible impact", "maybe something even more needed now to look into Bruno Simon's guidance" (CS-125) |
 
@@ -193,7 +194,7 @@ Nothing. (Air combat pass 3 and the wheel were finished 2026-09-28 and moved to 
 | CS-115 | **What's left of the 09-29 fixes** | 09-29 | The spin cut at speed; landings; on-twos gone (nothing missed?). The rest was played 2026-10-01 |
 | CS-126 | **Never mentioned in feedback** (low priority) | 09-26 to 09-28 | Parry-only blows, Arcade extras, the death fade, lamp-post fades, the phone speaker |
 | CS-105 | Co-op only | 09-26 to 09-28 | TO_TEST §3 |
-| CS-139 | **The trailer** (1 min, for LinkedIn, X, Reddit) | 10-02 | Watch `dev/trailer/out/counterstance_trailer.mp4`; the music is synthesised (swap in your own track?) |
+| CS-139 | **The trailer** (1 min, for LinkedIn, X, Reddit) | 10-02 | v2: `dev/trailer/out/counterstance_trailer_v2.mp4`: Love Town on Pluto, the movement build, the air combo in one take, cut to Mechanical Tension. v1 (the Arcade, synth music) stays beside it |
 
 **Played, out of this column:** CS-101, CS-102, CS-103, CS-104, CS-106, CS-107 (2026-10-01); CS-116 and CS-013 (2026-10-01 playtest: the sliders liked, the catch cut "works now" with its look as CS-137). Approved parts are in DONE; the rest became cards.
 
@@ -275,6 +276,7 @@ Nothing. (Air combat pass 3 and the wheel were finished 2026-09-28 and moved to 
 
 ## 8. The session log (newest first; the CHANGELOG has the detail)
 
+- **2026-10-02 (trailer v2):** at the user's notes: Love Town on Pluto as trailer-only sets (no hearts, at the user's word), the movement build in long takes, the air combo in one take, cut to Mechanical Tension (spliced into its outro), sound with tails and a wind bed, every cut reviewed. Found CS-141 (the drag slam). No game code changed.
 - **2026-10-02 (trailer):** a one-minute trailer from real gameplay (CS-139): `dev/trailer/` records the game frame-locked with its own sound, music written for the game's synth, a beat-cut edit within the flash limit. Found CS-140 (Arcade start throws). No game code changed.
 - **2026-10-02 (play-by-play):** the middle written as a timed script with dialogue; Vee dies in the blast (LORE 41); the gate as one line; a real in-game clock; why Rafe had the key (the regional signing key).
 - **2026-10-02 (the middle):** anxiety agreed as its feeling, A agreed (Vee cuts the reactor open); the whole middle drafted at the user's request in `Storyboard_v2.md` (sleepers, the clock, worsening suspects, quarantine; three chapters).

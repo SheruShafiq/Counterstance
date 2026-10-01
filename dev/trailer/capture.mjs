@@ -46,7 +46,7 @@ page.on('console', (m) => { if (['error', 'log', 'warning'].includes(m.type())) 
 // a clean profile every time: the settings a trailer wants (no hints, full effects), nothing the user saved
 await page.addInitScript(() => {
   localStorage.clear();
-  localStorage.setItem('cs3_settings_v1', JSON.stringify({ _m2: 1, hints: false, rain: 0.3, cinematic: true }));
+  localStorage.setItem('cs3_settings_v1', JSON.stringify({ _m2: 1, hints: false, rain: 0, cinematic: true })); // rain 0: no rain/wind bed in a shot's sound (one ambience runs under the whole cut)
 });
 await page.goto('http://localhost:8767/');
 await page.waitForFunction(() => typeof Game !== 'undefined' && typeof Touch !== 'undefined' && typeof R !== 'undefined', null, { timeout: 60000 });
