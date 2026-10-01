@@ -2,6 +2,17 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-10-01 · Story v4 proposed: the storyboard written through
+
+- **Asked:** "I have written broad-strokes of the main story (Storyboard.md) ... Iam not very happy with the story writing, and need your extensive help in putting together something worth while. Where do we stand right now? Where to next? How are we feeling?"
+- **STORY.md v4 (PROPOSED; `Storyboard.md` untouched):**
+  - **Four threads already in the draft, made deliberate:** he falls and she catches him (first steps, 18-19, a new catch in the roof fight; at the duel she can't; in the chapel his body catches her); the dance (motor functions off at the club explains why the taking starts there and why putting the suits back on saved them; the club's chorus returns in the duel); the bell (the wedding's chapel bell is the broadcast's rhythm, which is how Vee finds the chapel); what they built (the cheap implants, their drones and what they taught the priest are turned on them; the oath, the one thing never shared, is what beats him: "That one's ours").
+  - **The middle as one chain:** the garage teaches the priest that their cheap implants "just trust the broadcast" → the Handler's module is bait → with the console smashed, Clyde plugs it into himself → that ping brings their own drones through the roof → it gives the reveal and the power, and it takes him.
+  - **Chapters 0-8 with rough lengths (~4 h), a recurring cast** (the priest, the Courier, the drone man, the old couple, the Handler), the six v3 conflicts each given a suggestion plus a seventh (the "small black hole" vs LORE 22's reactor), a co-op duel where Clyde's player fights the hack from inside with the birth scene's controls, a sample garage scene, and four rules of thumb for the script.
+- **QUESTIONS 82-85** (v4 overall, weapons, the co-op duel and the alternate ending, the cast's names). GDD 13 points to v4.
+- **Feedback carded:** the two lines added to `TEST_FEEDBACK.md` after the 09-30 pass: CS-124 (charged ground attacks, level 3 as Victor's Heat Rush; waiting on the user's video) and CS-125 (research Bruno Simon, Three.js Journey and WebGPU).
+- **Checked:** docs only; no code changed, so no harness run and no rebuild. **Not done:** the Bruno Simon / WebGPU research itself (carded, not started); the Heat Rush research waits for the video.
+
 ## 2026-09-30 · Where we stand: the playtest feedback sorted, the 09-29 batch written up, a first read of the storyboard
 
 - **Asked:** "I have written up feedback for most if not all tests ... and have drafted roughly how I picture the campaign mode to go ... I am not too too happy with the story, except the ending and the beginning, the middle part is meh. But yeah, tell me where we stand, analyse the tests and let's continue working."

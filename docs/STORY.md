@@ -1,5 +1,155 @@
 # Counterstance: story mode
 
+## v4 proposal: the story already in your draft (2026-10-01)
+
+**Status: PROPOSED.** Nothing here is decided. `Storyboard.md` is untouched and stays the user's source. This is the "extensive help" the user asked for, written to be argued with.
+
+- **Asked:** "I have written broad-strokes of the main story (Storyboard.md) ... Iam not very happy with the story writing, and need your extensive help in putting together something worth while."
+- **What it does:** it keeps every beat the user loves (the montage, the club, the duel, the chapel) and rebuilds the middle (v3's "meh") as one chain of causes.
+- **Where it differs from v3:** v3 listed problems and options (QUESTIONS 78-79). v4 picks, and writes the whole story through, so there's something concrete to react to.
+
+### The short version
+
+1. **The draft is better than it feels.** Most of what's missing is the link between beats, not ideas. The middle reads "and then, and then"; the beginning and end read "so" and "but". (This is the South Park writers' rule: beats joined by "therefore" or "but" make a story; beats joined by "and then" make a list.)
+2. **Four threads are already in the draft, half-hidden.** Made deliberate, they tie the montage to the chapel (below).
+3. **The middle becomes one chain:** the priest learns from them → a trap built for Clyde → he takes the bait to learn the truth → the bait takes him.
+4. **Nearly every v3 conflict with LORE resolves on its own** once the threads are in. One new question: the co-op duel.
+
+### What it's about
+
+- **In one sentence:** two people who spent their lives building cheap things to protect other people, and the one thing they built only for each other.
+- **The question the story asks:** will they keep each other? **Its answer:** she keeps him only as the oath, his body defending her after he's gone.
+- **The theme, as the plot proves it:** everything they made for others is turned against them (the cheap parts, the drones, what they taught the priest). The one thing they never shared, the oath, is the one thing the enemy didn't plan for.
+
+### Who they are
+
+A character the player loves has something they want and something that will cost them. The draft already gives both of them one of each.
+
+| | **Clyde** | **Vee** |
+|---|---|---|
+| **In the montage** | Works from a console (6-8, 14-15). Careful, explains things. Falls. | Pries the machine open, blasts the robot, proposes. Acts first. Catches him. |
+| **Wants** | To be useful; to fix it so nobody gets hurt | To feel things freely (the club: dancing with the motor functions off "has always fascinated her") |
+| **Costs them** | Says he's fine when he isn't ("he'll keep going and that he's just fine") | Her hands are too full to notice ("because of how full her hands have been hasn't quite noticed yet") |
+| **The arc** | From the one who's caught to the one who catches | From the one who catches to the one who has to let go |
+
+### Four threads, already in the draft
+
+Each is set up early, turns in the middle, and pays off in the last two scenes. None needs explaining on screen; players who notice them get more.
+
+**1. He falls, she catches him. At the end, he catches her.**
+- **First steps:** he falls just short of her. She can't catch him yet; she only looks at him, confused. (In the draft.)
+- **18-19:** he tumbles, she catches his hand, and neither lets go. (In the draft.)
+- **New, the roof fight:** the floor gives; he drops; she catches his hand (a hold, mid-fight). The last time she catches him.
+- **The duel:** he goes quiet and falls into the hack. This time she can't catch him.
+- **The chapel:** his body catches every blow meant for her. (In the draft.)
+
+**2. The dance.** The club's whole draw is turning off your motor functions to dance freely, "considered risky, unsafe, and heretical".
+- **It explains the massacre** (already latent in the draft): with motor control off, a body has no guard, so the club is where the taking starts. Vee feels sick because the update is knocking. **Putting their suits back on at the bar is why they weren't taken.** The player can work that out; nobody says it.
+- **The club:** they never finish the dance. The song's chorus carries on under the horror (in the draft).
+- **The duel:** the same chorus comes back. Clyde's motor functions are taken; Vee parries him like a dance she knows by heart and opens her arms like a dance hold (in the draft: "she opens her arms like he's coming for a hug").
+- **The chapel:** his body moves "with complete disregard of what is and isn't motorly possible": the motor limits off, one last dance, for her.
+
+**3. The bell.** How Vee knows where to go. The draft says she felt "a very obvious rhythm of command". Give the rhythm a source the player has already heard.
+- **The wedding:** the chapel's bell rings a short, distinct pattern as they walk out. The player hears it once, happily.
+- **The night Clyde plugs in:** under the static, a rhythm.
+- **The road:** the horde moves on it, together (this is CS-020's beat: the broadcast sets the beat, the enemies keep it, the player never has to).
+- **The finale:** Vee: "I've heard that before." The player may get there a second before she does. That's the walk to the chapel.
+
+**4. What they built.** Their business is "availing expensive hardware to poor people using scrap". The story turns each thing they made into a weapon, except one.
+- **Cheap implants** → their customers are taken first. The reason, as Clyde explains it to the priest in the garage: big brands check who sent an update; their cheap ones can't afford the check, so they trust the broadcast.
+- **The drones they sold** → the roof boss flies them. Vee recognises her own welds.
+- **What they taught the priest** → how to take their town.
+- **The oath** → the one thing they never explain to anyone. In the garage, Clyde starts to, and Vee stops him: "That one's ours." It's the one thing the priest didn't know, and it's what beats him.
+
+### The story, chapter by chapter
+
+About 4 hours, inside v2's "4-5 hours at most". Durations are guesses. **New** marks what v4 adds to the draft; everything else is the user's.
+
+| # | Chapter | About | What happens | Teaches |
+|---|---|---|---|---|
+| 0 | **Title** | 2 min | The solar system, Pluto barely in frame; the warp down (in the draft). **New:** after the credits, the title shows Pluto broken in half, for good. | |
+| 1 | **A life** (the montage) | 20 min | Birth, first steps, 6-8, 14-15, 18-19, the proposal, the wedding, as drafted. **New:** each beat carries a thread (the falls, the bell at the wedding, the priest's first appearance). | Movement, one step at a time |
+| 2 | **The last dance** (the club) | 40 min | As drafted: the walk, the dance floor, the fist parries, the screams, blue eyes, the suits back on, the body on the table, lights out, apart, the reunion, the police wave, the wall. **New:** the friends on the street become the Courier (see the cast), so the scene sets someone up. | The parry, each hero's basics, heal and revive, a first Counter |
+| 3 | **That one's ours** (day) | 40 min | The morning Playground: **they test the oath on each other** (one throws scrap at the other's back; the oath parries it). That's the Wall, taught as their invention. All mechanics. The garage: three customers, then the priest's questions (a sample is below). The long walk home. The street fight: the blue-eyed man **is the Courier**, who bought an eye from them at noon and now remembers nothing. Clyde copies her diagnostics. **The ambush:** the Handler (hooded, military implants, 4 phases, the hardest fight yet). Clyde's console is smashed. They take the Handler's module. | The oath (the Wall), the full move set |
+| 4 | **Plugged in** (night) | 40 min | Home, no console. **New, the hinge of the story:** Clyde slots the Handler's module into himself, the only console left. Vee: it isn't made for him. Clyde: it's all they've got. He hears static, and a rhythm under it. Mid-sentence ("whoever it is knows we know—") the roof comes down: **their own drones**, flown by a customer. **Clyde plugging in is what found them.** As drafted, Vee starts near death and Clyde with 20 Weight from the module, and she warns him it's unsafe. The floor gives; she catches his hand. They flee on the cycle. | Counter tiers above 1, the chase |
+| 5 | **Old Love Town** (the hideout) | 30 min | The dead honeymoon resorts on the frozen heart, where Vee used to strip parts (maybe where she proposed). **The reveal, played rather than told:** Clyde listens through the module and the player tunes the static until the rhythm resolves. Someone is pushing updates over radio; blue eyes mean "updating"; that's why the taken remember nothing. **New:** they report it to the city AI and get an automated "No anomaly detected" (LORE 13: a system that fails them). The release script goes into both weapons: **from here, a mercy finisher wakes the taken instead of killing them.** The icy Playground (the grapple, every Counter tier). **New:** Clyde's tells begin, small enough to miss (QUESTIONS 79 C: a blue flicker only his player sees, a parry a frame late). | The grapple, all tiers, the release |
+| 6 | **Our customers** (the road) | 40 min | As drafted: the road to the hub, and the horde is everyone they sold to. **New:** faces from earlier: the Courier again; the old couple, blue-eyed and still holding hands (wake them, and they wake holding hands); the drone man. Waking takes a finisher, and there are too many to wake them all. The horde moves on the bell. Clyde's tells now in the mechanics, as drafted: sluggish, Weight builds slowly, Counters weaker. "I'm fine." | Fighting while you can't save everyone |
+| 7 | **The last dance, again** (the duel) | 10 min | As drafted: Vee's line about the rhythm; Clyde laughs, slows, goes quiet; the wheel; she hugs him; she parries everything, arms open; she arms up; one cut. **New:** the club's chorus. In co-op, see below. | |
+| 8 | **The oath** (the chapel) | 15 min | As drafted: the walk, the chapel, the priest asks if she's okay; silence; the stance; the endless charge; the town summoned through the walls; **Clyde's body keeps the oath**; his core into hers; the shot; the top half of Pluto, dust. **New:** the priest's one line before he summons them: "You were always so patient with me." She doesn't answer. | The last Counter (scripted, CS-039) |
+| | **Credits** | | LORE 14: snap cuts of her finding a ship, reaching Earth in tatters, warning everyone; the broadcast on every screen. Then the title, with Pluto broken. | |
+
+### The duel in co-op (the one new question)
+
+LORE 12 says the two players really fight and the loser's hero dies; the draft has Vee hugging, parrying and ending it with one cut. **A way to keep both:**
+
+- **Vee's player** plays the duel as drafted.
+- **Clyde's player** isn't fighting Vee. They're fighting the hack, from inside. Their screen goes back to **the birth scene's controls**: upside down, black and white, shaking, everything reversed. The first thing he ever felt is the last.
+- What they manage against it shows on the outside: the hacked attacks hesitate and telegraph. That's *why* "it's so easy, she knows him inside out". He's helping her.
+- The funniest moment of the game, rhymed with the saddest, and only a co-op player ever feels both. In solo, Clyde is the AI and the scene plays as drafted.
+- **Consequence:** the "he survives" alternate ending (LORE 17, 23) goes. The chapel only works one way. That's QUESTIONS 84.
+
+### The six conflicts from v3, settled the way the threads suggest (QUESTIONS 78)
+
+| | v3's conflict | v4's suggestion | Why |
+|---|---|---|---|
+| (a) | Who fights how | **LORE wins: Vee the blade, Clyde the gun.** Keep the hand cannon at 14-15 as an oversized gadget of hers (a gag, not her weapon) | The user's ending is a blade ending: she parries, takes stance, drags her weapon behind her |
+| (b) | The co-op duel | Clyde's player fights the hack from inside (above) | Keeps the draft's duel and both players in it |
+| (c) | After the duel | **They're the same scene.** LORE's "the barrage, every blow auto-parried" *is* Clyde's body keeping the oath. The hold is the revenge; no separate fight with the priest | The draft gives LORE's auto-parry its reason |
+| (d) | The very end | Keep both: the shot, then the credits' cuts to Earth | LORE 14 survives as the credits |
+| (e) | Love Town | They live in **Love Town**, the colony. They hide in **Old Love Town**, the dead resort strip on the frozen heart | The draft's "formerly known as Love Town" becomes a place in the town |
+| (f) | No aliens on screen | The priest is the alien. **The Handler is a seed:** no maker's mark on his implants, a bald head under the hood like the priest's. Nobody comments | LORE 19: nobody knows it's aliens; the player can suspect |
+| (g) | **New:** the draft calls Clyde's core "a small black hole" | LORE 22 corrected it to a fusion micro-reactor. Keep the draft's move (she takes **his** reactor into hers: she carries his Weight, literally) and call it his reactor | LORE 22 and Project_0: black holes power the plants, not suits |
+
+### The cast: small, and everyone comes back
+
+The beginning and the end work because every face is someone they love. The middle should too. Names are the user's to give.
+
+| Who | First seen | Then | Last seen |
+|---|---|---|---|
+| **The priest** | The wedding (and his bell) | The garage: his questions | The chapel |
+| **The Courier**, a friend | On the street after the club (they act normal) | The garage, buying a cheap eye; that evening, the street fight, remembering nothing | The horde |
+| **The drone man**, a customer | The garage, collecting his drones | The roof, flying them | The horde (woken, if the player manages) |
+| **The old couple**: honeymooners who came for a week fifty years ago and never left | The montage (6-8 or 14-15, they buy something) and the garage | | The horde, blue-eyed and holding hands. What Clyde and Vee could have been |
+| **The Handler**, the only stranger | The ambush | | Taken apart; his module goes into Clyde |
+| **Their parents** | The birth, first steps | | (Left alone, on purpose) |
+
+### A sample: the garage (to show the voice, not to keep)
+
+Short lines, the way Hollow Knight does it: no faces, no voices, text in the world. The player can walk around while it plays. Holding the button on Clyde keeps him talking: each hold, a longer explanation, and a better question back.
+
+> **PRIEST:** You sold Mrs. Oduya a new eye. She says she sees colours she'd forgotten.
+> **VEE:** Salvaged lens. Clyde wrote the firmware.
+> **CLYDE:** Borrowed. Mostly.
+> **PRIEST:** Is it safe? Something that cheap, that close to the mind?
+> **CLYDE:** Okay, so. Every implant listens for updates—
+> **VEE:** Here we go.
+> *(hold)*
+> **CLYDE:** —and the expensive ones check who's talking before they listen. Ours can't afford the check. They just trust the broadcast.
+> **PRIEST:** And if the broadcast said something it shouldn't?
+> **CLYDE:** Then we'd have a very bad week. *(laughs)* Nobody's that bored.
+> *(hold)*
+> **PRIEST:** And anything new? You both look like you haven't slept.
+> **CLYDE:** Actually, last night we—
+> **VEE:** That one's ours.
+> **PRIEST:** Of course. *(a beat)* Thank you, both. You're always so patient with me.
+
+(Mrs. Oduya is a placeholder. The priest's last line comes back, word for word, in the chapel.)
+
+### For the script: four rules of thumb
+
+1. **"Therefore" or "but", never "and then".** Read each beat aloud with the one before it. If the joint is "and then", find a cause, or cut the beat.
+2. **Every scene changes something.** By the end of it, someone knows, has or has lost something they didn't before. The friends on the street, the street fight and the garage all did nothing in the draft; in v4 each one sets up a face or a fact that comes back.
+3. **Make the player love them before anything happens.** The middle is all plot right now. Leave room for them to be them: Clyde explaining too much, Vee's terrible driving on the cycle, a stupid argument on the long walk.
+4. **Say less.** No faces and no voices make a strong limit: the tender beats work as holds (QUESTIONS 81), not speeches. Nobody needs to say "I love you" until the duel, if then. Clyde's laugh being cut off is already stronger than any last line.
+
+### What changes if this is taken
+
+- **QUESTIONS 79** (the middle) is answered by v4: v3's A (every face is someone), B (the priest in the middle), C (Clyde's tells) and D (the rhythm) are all in; E (tighten) partly. The new questions are 82-85.
+- **The build order is unchanged** (QUESTIONS 80): two heroes at once and the story frame first, then the montage.
+- **Systems it adds:** a mercy finisher that wakes instead of kills after chapter 5 (a variant of `putDown`); the bell as a music motif (CS-020); the co-op duel's inverted controls (the birth scene's, reused); Clyde's tells (CS-033's partner and the HUD); the title's broken Pluto after the credits.
+
+---
+
 ## v3: the user's storyboard (2026-09-29, `Storyboard.md` in the repo root)
 
 **Status:** the user's own draft; `Storyboard.md` is the source, this section is a map of it and a first read. Nothing here is decided until the user says so.

@@ -46,5 +46,7 @@ Air combos are also much nicer now good job.
 - Everything is awesome, the damage numbers are a bit too arcady, I want them more codey or cyberpuky, blade runner, cyberpunk2077 etc
 - Resonance is great, it's a bit confusing, it feels like there's something I can use resoancne on... like its a currency like weight
 - I acc forgot u could use f to charge the abilties, lance is cool, it works
+- Since the wheel is so nice and fun I want to redo some of the charged basic attacks on ground, I have one idea already for level 3, dk what to do level 2. For level 3 I want Victor's heat rush from tekken 8, remind me to provide u with the video of it for refrecne.
+- I was also wondering if you should maybe research ThreeJS Journey resources and or look into things that Bruno Simon has published online, he's kinda the god of ThreeJS and my personal visual benchmark for everything ThreeJS. Maybe there are more tricks and tips to learn, a freind after looking at the game especially recommended me to look into WebGPU.
 
 As far as tehnicalties go, am happy enough for now, I wanna start on the story now. I'll begin writing a script today.

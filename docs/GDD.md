@@ -826,6 +826,8 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
 
 The lore session is running in `LORE.md`: its constraints, the starting pitches, and the questions. The name **Counterstance** is settled.
 
+- **The campaign** (2026-10-01): the user's storyboard (`Storyboard.md`) is the source. STORY.md v3 maps it; **v4 (PROPOSED)** writes it through with the middle rebuilt as one chain and four threads from the draft (QUESTIONS 82-85). Settled lore stays in LORE.md until the user decides 78 and 82-85.
+
 ---
 
 ## 14. Co-op

@@ -6,7 +6,17 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 1. **Split screen:** parked. Co-op is online only for now.
 2. **The Counter list:** how several chargeable Counters relate to the tiers and to stored parries (its own session, after lore).
 
+## Open (2026-10-01, the story): details in STORY.md v4
+
+82. **Does v4 work for you?** It keeps your beginning and ending and rebuilds the middle as one chain: the priest learns how their cheap implants work → a trap built for Clyde → he plugs the trap into himself to find out what's happening → it takes him. Four threads run through it: he falls and she catches him (until the end, when his body catches her); the dance at the club that comes back in the duel; the chapel bell from the wedding that turns out to be the broadcast's rhythm; and the oath, the one thing they never told anyone. Yes, some of it (which parts), or no?
+83. **Weapons:** Vee the blade and Clyde the gun, as LORE says? Your ending is a blade ending (she parries, takes stance, drags her weapon behind her). The 14-15 hand cannon can stay as one of her gadgets.
+84. **The duel in co-op:** Clyde's player doesn't fight Vee. They fight the hack from inside, with the birth scene's controls back (upside down, black and white, reversed), and whatever they manage makes Clyde's attacks hesitate, which is why Vee finds him "so easy" to parry. It means dropping the "Clyde survives" alternate ending. In or out?
+85. **The cast:** v4 brings back a few faces (the priest, a friend who becomes "the Courier", a customer with drones, an old honeymoon couple who never left, and one stranger, "the Handler"). Will you name them, or shall I propose names?
+
 ## Open (2026-09-30, the storyboard): details in STORY.md v3
+
+If 82 is yes, v4 answers 79, and 78 (a)-(f) become 83-84 plus v4's table.
+
 
 78. **Where the storyboard disagrees with settled lore.** Which one wins, for each?
     - (a) Weapons: LORE says Clyde has the gun and Vee the sword. The storyboard gives Vee the hand cannon and Clyde the blade.

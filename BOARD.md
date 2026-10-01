@@ -1,6 +1,6 @@
 # Counterstance: the board
 
-**Last updated:** 2026-09-30 (the playtest feedback sorted; the undocumented 09-29 batch and tuning panel written up; STORY v3 maps the storyboard; QUESTIONS 78-81).
+**Last updated:** 2026-10-01 (STORY v4 proposed: the storyboard written through, the middle rebuilt; QUESTIONS 82-85; two new feedback lines carded, CS-124 and CS-125).
 
 This is the single place that says where everything stands. **Every session updates it before it ends.** It works like a Jira board in one file:
 
@@ -43,7 +43,7 @@ This is the single place that says where everything stands. **Every session upda
 
 1. this board;
 2. `docs/GDD.md`, the design and the **source of truth** (sections marked SETTLED / PROPOSED / OPEN);
-3. `docs/STORY.md` (v2 is current);
+3. `docs/STORY.md` (v4 is the current proposal for the user's storyboard; v3 is the analysis; v2 still holds the decisions it lists);
 4. `docs/QUESTIONS.md` (what's still undecided);
 5. the top of `docs/CHANGELOG.md` (the last 3 passes);
 6. `docs/RESEARCH.md` for any reference you touch;
@@ -105,7 +105,8 @@ This is the single place that says where everything stands. **Every session upda
 | CS-110 | Fast colour cards against the flash limit (about 3 a second)                                                                                                                                                                                                                                                                                                  | Accessibility, Counters | QUESTIONS 74; with CS-055                        |
 | CS-111 | The finale music's route: fix what code can fix, real instrument recordings, or produced music in layers                                                                                                                                                                                                                                                      | Music                   | QUESTIONS 75; with CS-020                        |
 | CS-112 | Small speakers: our biggest sounds are about 85% deep bass, about half as loud on a phone speaker                                                                                                                                                                                                                                                             | Sound                   | QUESTIONS 76; with CS-050; TO_TEST               |
-| CS-123 | **The storyboard** (`Storyboard.md`, the user's draft; "the middle part is meh"): six places it disagrees with settled lore, five ways to fix the middle, what to build first, how quiet scenes are told | Story | QUESTIONS 78-81; STORY v3 |
+| CS-123 | **The storyboard** (`Storyboard.md`, the user's draft; "the middle part is meh"; 2026-10-01: "need your extensive help in putting together something worth while"). **STORY v4 proposes the whole story:** the middle as one chain (the priest learns → a trap for Clyde → he plugs it in → it takes him), four threads from the draft, a small recurring cast, the co-op duel from inside the hack | Story | QUESTIONS 82-85 first, then 80-81; STORY v4 (v3 for the analysis) |
+| CS-124 | **Charged ground attacks, redone in the wheel's spirit:** level 3 becomes Victor's Heat Rush (Tekken 8); level 2 is open. **Waiting on the user's reference video** ("remind me to provide u with the video") | Combat | TEST_FEEDBACK; research it when the video comes (AGENTS §6) |
 
 ## 2. READY (decided, not built), in rough priority order
 
@@ -154,6 +155,7 @@ This is the single place that says where everything stands. **Every session upda
 | CS-118 | **A charge ladder on every Counter** like the Thunderclap's levels ("I also want to have a charge X version of all counters like thunder clap and flash") | Counters | With CS-011 (QUESTIONS 2): design each Counter's levels first |
 | CS-119 | **A grapple that aims itself on the phone** ("it auto finds a point to grapple on to ... Just make the grapple as easy, and convenient as possible"). Modern's one-tap grapple still prefers what's under the crosshair | Touch | touch.js, `Player.autoGrapple` (movement.js) |
 | CS-120 | **The ability button:** double-tap-and-hold opens the menu, a tap uses, tap-then-hold charges ("I still wish to charge them"; "I acc forgot u could use f to charge the abilities") | Abilities, input | abilities.js, input.js, touch.js |
+| CS-125 | **Research Bruno Simon and Three.js Journey, and WebGPU** ("he's kinda the god of ThreeJS and my personal visual benchmark"; a friend recommended WebGPU). A RESEARCH section: his published techniques worth borrowing, and what moving to three's WebGPU renderer would cost and buy (phones included). Research only; nothing changes without the user | Render, research | TEST_FEEDBACK; with CS-029 and CS-023 |
 | CS-121 | **Things that break:** "is destructible environment possible? ... physics based chaos". Marks on the world are the first step; next, breakable props and roof pieces | World, VFX | With CS-047 |
 
 ## 3. IN PROGRESS
@@ -254,6 +256,7 @@ The full checklist with steps is `docs/TO_TEST.md`. By batch:
 
 ## 8. The session log (newest first; the CHANGELOG has the detail)
 
+- **2026-10-01:** STORY v4 proposed (the storyboard written through: the four threads already in the draft, the middle as one chain, the cast, the co-op duel from inside the hack, a sample scene, rules of thumb for the script); QUESTIONS 82-85; the two new TEST_FEEDBACK lines carded (CS-124 Heat Rush, waiting on the video; CS-125 Bruno Simon / WebGPU research). Docs only, no code.
 - **2026-09-30:** where we stand: `TEST_FEEDBACK.md` sorted item by item (approved → DONE; CS-100, CS-108, CS-114 done); the 09-29 playtest batch and tuning panel, pushed without docs, written up (CS-115, CS-116, CS-013 to TO TEST); new cards CS-117-121 and CS-123; STORY v3 maps the storyboard; QUESTIONS 78-81. Spin cut, catch cut, a Release and the tuning panel driven in the harness.
 - **2026-09-29:** (written up 09-30) the playtest batch (commit 2638029) and a tuning panel (f0039be), from `TEST_FEEDBACK.md`.
 - **2026-09-29:** `Storyboard.md` formatted into sections and readable story beats; no story decisions changed.
