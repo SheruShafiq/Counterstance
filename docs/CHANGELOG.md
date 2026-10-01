@@ -15,6 +15,15 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **Checked:** every shot's state sequence logged (e.g. the Thunderclap reaching level 10 and its storm, the finisher on an opened alien); contact sheets of every shot and of the whole cut; the mix's loudness per second; flashes per second.
 - **Not checked:** nothing was heard. The music is synthesised by the same engine whose ending songs were judged "nothing like" the references (CS-009), so it may need replacing with a track of yours; the edit is set up to re-cut to any track. No vertical (9:16) version yet.
 
+## 2026-10-02 · Storyboard draft 2 and the timeline
+
+- **Asked:** "The pluto sabotage is buying time. B is shit ... feel free to fix inconsistencies like mm and reactor position in Project_0. Then let's try to rewrite the storyboard again with our newly developed plotlines, as well as a general timeline of all the events from counter stance to Project_0."
+- **Project_0's repo fixed** (e31fbf5, pushed): "Caribbean"/"carabiean" → Cambrian (4 places, checked word by word); a mountain-mass black hole is far smaller than a nucleus, not millimetre-scale; Pluto's plant as the exception to plants far from people; personal power. PROJECT0.md updated and logged in §10.
+- **`Storyboard_v2.md`** (repo root; draft 1 untouched): every section of draft 1, updated with the agreed decisions, each beat tagged AGREED, PROPOSED or OPEN, and a list of what's still open.
+- **`docs/TIMELINE.md`:** from Pluto's settling to Project_0's end, each line sourced (agreed, Project_0, proposed, open).
+- **Agreed:** STORY v5 19-21. QUESTIONS 93 and 95 answered; 96 opened.
+- **Not done:** no code changed.
+
 ## 2026-10-02 · Story round 5: power, and the reactor at the heart of Love Town
 
 - **Asked:** why anyone bought the keys, and why an alien who only watched would justify half a planet ("might as well not have alien on the planet"); then "Yeah oke, I am happy with the split, it makes sense. Put the reactor in the center of LoveTown, like Nibelheim's reactor tragedy, it's their big shining heart of the whole planet. Something that's celebrated and looked up upon. It powers everything."

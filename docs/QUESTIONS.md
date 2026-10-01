@@ -18,9 +18,11 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 91. **The alien on Pluto, round 4:** "the witness" (watches under a no-interference rule; humans do all of it; he can only tell the truth at the end), "the buyer" (bought the keys only to read people; a human does the takeover with the same keys), or neither?
 92. **The ending:** framed as Vee's strike, really Pluto's black-hole plant opened with the stolen keys (the numbers work; Project_0's Ramblings already make a black-hole plant disaster the war's trigger). Yes, no, or tweak?
 
-93. **Project_0 says plants are built far from people; Love Town's sits in the middle of town.** Keep the rule and let Pluto break it (the plant came first for the heat, and the poor built their homes against it, the way slums grew right up to the Bhopal chemical plant before its 1984 disaster), or drop the rule from Project_0?
+93. **Answered 2026-10-02 ("feel free to fix inconsistencies like mm and reactor position"): Pluto is the exception, fixed in Project_0's World.md.** (Was: Project_0 says plants are built far from people; Love Town's sits in the middle of town.** Keep the rule and let Pluto break it (the plant came first for the heat, and the poor built their homes against it, the way slums grew right up to the Bhopal chemical plant before its 1984 disaster), or drop the rule from Project_0?
 94. **The reactor's name** (the townsfolk's name for it, the thing on postcards): yours, or shall I offer a few?
-95. **The chain from round 5** (the gate at the edge, the aliens' quiet sabotage, the keys bought for access, an indiscriminate worm, the priest as operator, Vee using the plant): does it hold, and which link breaks? (STORY v5 round 5.)
+95. **Answered 2026-10-02:** the chain holds; the gate fits Project_0; the stall buys time (STORY v5 Agreed 19). (Was: the chain from round 5 (the gate at the edge, the aliens' quiet sabotage, the keys bought for access, an indiscriminate worm, the priest as operator, Vee using the plant): does it hold, and which link breaks? (STORY v5 round 5.)
+
+96. **Storyboard draft 2** (`Storyboard_v2.md`): its "Still open" list (the middle's structure and the roof boss, where they hide, how the gate and the Heart appear, the 14-15 beat, the priest's answers, the gesture at the strike). Section by section.
 
 ## Withdrawn (2026-10-01): the user prefers to rewrite the story together, section by section (STORY v5)
 

@@ -33,6 +33,9 @@
 16. **No aliens on Pluto doesn't fit the user's ending.** Someone has to be there to see it.
 17. **Power:** a nuclear battery in every implant, a fusion reactor in every suit, and the plant powers places, never people (PROJECT0 §2).
 18. **Love Town's reactor stands in the centre of town:** "Yeah oke, I am happy with the split, it makes sense. Put the reactor in the center of LoveTown, like Nibelheim's reactor tragedy, it's their big shining heart of the whole planet. Something that's celebrated and looked up upon. It powers everything." (The black-hole plant; its name is open, QUESTIONS 94.)
+19. **The chain** (2026-10-02, "I like the latest chain you put up, the gate is a cool concept"): Pluto hosts humanity's first gate out of the solar system, the aliens' red line; they **buy the stolen signing key** for inside access and **stall the gate to buy time** ("Ah, now that I like! The pluto sabotage is buying time"); the worm spreads indiscriminately; **the priest is the operator** ("I do love that the priest is in the perfect position, confessions and what not"), who **answers Vee honestly**; the chapel is where **the aliens' existence is revealed** ("my issue was some random guy from their town being the target rather than the big reveal of it being an alien all along"). Rejected: making the gate look "cursed" ("B is shit, what the hell, really? Curse?").
+20. **The ending's energy is the reactor** at the heart of Love Town, framed as Vee's strike. Her survival and testimony break the aliens' stall and start the war early.
+21. **How much the priest tells her** is a dialogue question for later.
 8. **When:** about 7755, "a decade or so before the opening scene of Project_0"; Counterstance "is when it all started".
 7. **The aliens' weapon is the truth** (from Project_0's aliens, who can't lie): "take a page from Chernobyl and Orb on this, the whole, truth is always there, it never cares for anyone's faith, feelings or emotions" (RESEARCH, "Truth that doesn't care").
 
@@ -40,7 +43,7 @@
 
 | # | Section | Status |
 |---|---|---|
-| 1 | The title screen and the montage (birth to the wedding) | **In discussion** (round 1, 2026-10-01) |
+| 1 | The title screen and the montage (birth to the wedding) | **Draft 2 written** (`Storyboard_v2.md`, 2026-10-02) |
 | 2 | The club | Not started |
 | 3 | The day after (the Playground, the garage, the walk home, the ambush) | Not started |
 | 4 | The night (home, the roof, the flight) | Not started |
@@ -48,6 +51,10 @@
 | 6 | The road (their customers) | Not started |
 | 7 | The duel | Not started |
 | 8 | The chapel, and after | Not started |
+
+### Draft 2 of the storyboard (2026-10-02)
+
+The user: "let's try to rewrite the storyboard again with our newly developed plotlines, as well as a general timeline of all the events from Counterstance to Project_0." Written as **`Storyboard_v2.md`** (repo root; draft 1 untouched), tagging every beat AGREED, PROPOSED or OPEN, and **`docs/TIMELINE.md`**. Next: go through draft 2 section by section.
 
 ### Round 5: why buy the keys, and what the alien did (2026-10-02, in discussion)
 

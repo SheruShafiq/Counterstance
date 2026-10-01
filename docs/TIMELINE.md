@@ -1,0 +1,43 @@
+# Timeline: from Counterstance to Project_0
+
+One line per event, oldest first. **[AGREED]** the user decided it; **[P0]** from Project_0's canon (PROJECT0.md); **[PROPOSED]** a suggestion; **[OPEN]** unknown. Started 2026-10-02.
+
+**Private:** this file mentions Project_0's hidden layer. The game never shows it (LORE 4).
+
+## Before
+
+| When | What | Source |
+|---|---|---|
+| 13.8 billion BCE → 2089 | Real history, as Project_0's own timeline tells it (God's "seasons"; WWIII never happens in 2089) | [P0] |
+| [OPEN] | Pluto settled at the edge of the solar system. Its black-hole plant comes first, for the heat; the town grows around it | [AGREED] the plant is at the centre of town |
+| [OPEN] | Love Town's golden age: the honeymoon destination on Pluto's heart-shaped glacier | LORE 21 |
+| [OPEN] | The decline: the honeymoon trade fades; the poor stay, living on cheap repaired tech | LORE 1, 11 |
+| ~7730s [PROPOSED] | Clyde and Vee born in Love Town (the montage) | |
+| [OPEN] | Humanity begins its first gate out of the solar system at Pluto, powered by the plant | [AGREED] |
+| [OPEN] | The aliens see the gate as the line humanity must not cross. A human sells them the implant maker's private signing key, for money. Their agent arrives as the town's priest | [AGREED] |
+| Before the wedding | The priest is already in place; he marries Clyde and Vee | LORE |
+
+## Counterstance (about 7755) [AGREED]
+
+| When | What |
+|---|---|
+| Night 1 | The club. The worm's first big outbreak; the massacre; the police turned; the oath |
+| Day 2 [OPEN: exact days] | The Playground, the garage (the priest's questions), the street fight, the ambush; Clyde slots the military module |
+| Night 2 | The roof; the flight; the analysis; the release script |
+| Day 3 [OPEN] | The road through their customers; Clyde taken; the duel |
+| The end | The chapel: aliens revealed. The reactor opened. Half of Pluto and the gate destroyed |
+
+## After
+
+| When | What | Source |
+|---|---|---|
+| ~7755-56 | Vee escapes in a stolen craft and reaches Earth. [PROPOSED] A long, hard trip inward: warp is unreliable at the edge | [AGREED] LORE 14; [P0] warp |
+| ~7756 | Her broadcast: the first report of the invasion. The aliens' stall fails, and the war starts early, before either side is ready | [AGREED] |
+| Hidden layer | The black-hole plant disaster is the event that gives God "the push to start the war arc" | [P0] Ramblings |
+| ~7757 [PROPOSED] | Project_0's protagonist is born (about 8 in 7765, about 20 in 7777) | [P0] ages |
+| 7755-7765 | The war spreads inward. Hacks through stolen private keys continue; vulnerabilities get patched ("since last month's incident") | [P0] |
+| 7765 | Project_0's prologue: the battle; everyone in combat mode; no clear winner. The hacked son kills his mother in an embrace, echoing Vee and Clyde. Tifa's sister is born on the battlefield | [P0]; [AGREED] the echo |
+| 7777 | Project_0, Act I: Earth compromised | [P0] |
+| 7777-78 | Act II on Mars: Tifa dies. The reveal (God). Act III on Jupiter. NieR-style replays with more context | [P0]; the user 2026-10-02 |
+| 7778 | Project_0 ends | [P0] |
+| ∞ | Humanity meets God; the universe resets | [P0] |

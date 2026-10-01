@@ -18,7 +18,7 @@ In 7777, humanity is fighting an extinction war against a hive-mind alien specie
 ## 2. The world (from `Docs/World.md`)
 
 - **When and where:** 7777, Earth. A Type II civilisation (Kardashev), with colonies on the Moon, Mars, Jupiter, Saturn and their moons.
-- **Energy:** the sun, and controlled micro black holes (a mountain's mass, millimetres wide), fed matter and wrapped in radiators, their Hawking radiation turned straight into electricity. Plants are built far from anyone, because black holes still aren't fully understood, and the power is beamed home. A Chernobyl-style black-hole plant disaster is planned as a world event.
+- **Energy:** the sun, and controlled micro black holes (a mountain's mass, far smaller than an atom's nucleus; fixed 2026-10-02, it said millimetres), fed matter and wrapped in radiators, their Hawking radiation turned straight into electricity. Plants are built far from anyone (except Pluto's, in the middle of Love Town: the plant came first, and the town grew around it), because black holes still aren't fully understood, and the power is beamed home. A Chernobyl-style black-hole plant disaster is planned as a world event.
 - **Augmentation:** a neural implant goes in about three months into pregnancy, so everyone is born half synthetic. Evolution has adapted, and a fully organic human now has disorders and disabilities. Children catch up with all human knowledge by about 10 (a university graduate at 10), held as a **knowledge bank** in the implant, not as active thoughts, for the sake of natural emotional growth.
 - **Combat mode** (no name yet): on command, people go limp for a beat, their eyes glow, fear is suppressed, and the synthetic half fights with no skill gap between a child and a veteran. Feeling "glitches" back through in pain or at death. A hacked implant shows as **a change in the eyes' glint**, its target priority flipped to humans. **Combat mode glows red; a hacked implant glitches to blue** (the synced storyboard, 2026-10-02: the child's eyes "go from red, glitch to blue and then back to red"; later "a tint of blue behind his eyelids"). The hack works through **private keys**, and vulnerabilities get patched (the mother: "I thought we already patched the vulnerability since last month's incident"; "If they have access to our private keys, then he'll be caught up too").
 - **No AGI:** very capable narrow AI runs everything from cities to companions, but has no creativity or understanding.
@@ -164,11 +164,12 @@ Checked against all of Project_0 (2026-10-01). The game may hint at §4's twist 
 7. ~~The local drafts on the Windows PC~~ **Resolved 2026-10-02:** the user pushed them ("Alright I have synced them"); read and folded in above.
 
 8. **The aliens contradict themselves** (the user, 2026-10-02: "Project_0 does contradict, and that is something I want to address too"): no feelings, yet a fear of humanity; can't lie, yet one blends in as a priest; why exterminate rather than isolate. In Project_0 they're God's means to an end, so arbitrary is acceptable there; in Counterstance they must read as a real threat. Possible fixes are in STORY v5 round 4.
-9. **The black-hole plant disaster as the war's trigger** (`Ramblings.md`) may become Counterstance's ending (QUESTIONS 92).
+9. **The black-hole plant disaster as the war's trigger** (`Ramblings.md`) **is Counterstance's ending** (agreed 2026-10-02). The full chain is in `docs/TIMELINE.md`.
 
 ## 10. Changes to Project_0 (log)
 
 Changes we make to Project_0's canon go here, newest first, with the date and the user's words. The Project_0 repo isn't edited unless the user asks.
 
+- **2026-10-02, also fixed in the Project_0 repo** (commit e31fbf5, at the user's word: "feel free to fix inconsistencies like mm and reactor position in Project_0"): "Caribbean" → Cambrian (4 places); the black hole's size; Pluto's plant as the exception; personal power.
 - **2026-10-02:** **personal power added** (battery in the implant, reactor in the suit, plants for places): "Yeah oke, I am happy with the split, it makes sense."
-- **2026-10-02:** "Caribbean explosion" → **the Cambrian explosion** (the user: "a typo lmao"). Not yet changed in the Project_0 repo.
+- **2026-10-02:** "Caribbean explosion" → **the Cambrian explosion** (the user: "a typo lmao"). Changed in the Project_0 repo too (e31fbf5).

@@ -1,6 +1,6 @@
 # Counterstance: the board
 
-**Last updated:** 2026-10-02 (a one-minute trailer, CS-139; an Arcade start bug found, CS-140).
+**Last updated:** 2026-10-02 (storyboard draft 2 and the Counterstance → Project_0 timeline written; Project_0 fixed at the user's word).
 
 This is the single place that says where everything stands. **Every session updates it before it ends.** It works like a Jira board in one file:
 
@@ -114,7 +114,7 @@ This is the single place that says where everything stands. **Every session upda
 | CS-110 | Fast colour cards against the flash limit (about 3 a second)                                                                                                                                                                                                                                                                                                  | Accessibility, Counters | QUESTIONS 74; with CS-055                        |
 | CS-111 | The finale music's route: fix what code can fix, real instrument recordings, or produced music in layers                                                                                                                                                                                                                                                      | Music                   | QUESTIONS 75; with CS-020                        |
 | CS-112 | Small speakers: our biggest sounds are about 85% deep bass, about half as loud on a phone speaker                                                                                                                                                                                                                                                             | Sound                   | QUESTIONS 76; with CS-050; TO_TEST               |
-| CS-123 | **The story, rewritten with the user one section at a time** (2026-10-01: "rewrite the whole thing with you, one section at a time, back and forth ... it also especially needs to fit into Project_0's rules and boundaries"). Round 1 is the montage. v4 (a whole story written alone) was set aside | Story | STORY v5; PROJECT0.md "Rules"; LORE 25 |
+| CS-123 | **The story, rewritten with the user one section at a time.** The spine is agreed (the gate, the stolen key, the aliens buying time, the priest as operator, the reactor ending, the war). **`Storyboard_v2.md`** is draft 2 with every beat tagged AGREED / PROPOSED / OPEN; `docs/TIMELINE.md` runs from Counterstance to Project_0. Next: draft 2 section by section | Story | STORY v5; QUESTIONS 96; PROJECT0.md |
 | CS-124 | **Charged ground attacks, redone in the wheel's spirit:** level 3 becomes Victor's Heat Rush (Tekken 8); level 2 is open. **Waiting on the user's reference video** ("remind me to provide u with the video") | Combat | TEST_FEEDBACK; research it when the video comes (AGENTS §6) |
 
 ## 2. READY (decided, not built), in rough priority order
@@ -276,6 +276,7 @@ Nothing. (Air combat pass 3 and the wheel were finished 2026-09-28 and moved to 
 ## 8. The session log (newest first; the CHANGELOG has the detail)
 
 - **2026-10-02 (trailer):** a one-minute trailer from real gameplay (CS-139): `dev/trailer/` records the game frame-locked with its own sound, music written for the game's synth, a beat-cut edit within the flash limit. Found CS-140 (Arcade start throws). No game code changed.
+- **2026-10-02 (draft 2):** the chain agreed (buying time; "curse" rejected); Project_0 fixed in its own repo (Cambrian, the black hole's size, Pluto's plant, personal power); `Storyboard_v2.md` and `docs/TIMELINE.md` written.
 - **2026-10-02 (round 5):** agreed the power split (added to Project_0) and Love Town's reactor in the centre of town; offered the Stuxnet-style chain for the keys and the alien; QUESTIONS 93-95.
 - **2026-10-02 (round 4):** the user's favourite stories recorded (a bar, not templates); agreed fantasy framing over real mechanisms, real engineering talk, the hive not relatable, an alien present on Pluto; offered the black-hole-plant ending (numbers checked) and "the witness" (QUESTIONS 91-92).
 - **2026-10-02 (latest):** story round 3: agreed a human sold the keys, real code analogies, individualism vs the collective, brutal realism, no targeting of the couple; challenged the hive, the aliens, the half-planet ending (QUESTIONS 89-90); RESEARCH on Yoko Taro and Isayama.
