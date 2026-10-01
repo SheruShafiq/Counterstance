@@ -44,21 +44,71 @@ Your storyboard (`Storyboard.md`, draft 1) rewritten with everything we've worke
 - **Out.** One big charged move through the wall. On the street, friends strolling by; with no way to explain, Clyde and Vee act normal, greet them, and go home.
 - **Home.** They hold each other and fall apart: they'll never separate again. **The oath:** a system in each other's bodies, always ready to defend the other, even unconscious, compromised, absent or dead. [AGREED] Framed as love; underneath, a dead man's switch.
 
-## The middle: the day after, the night, the hideout
+## The middle, rebuilt (draft 3 of the middle, 2026-10-02)
 
-**[SCRAPPED 2026-10-02]** "I more or less wanna do the whole thing from scratch again, I hate all of it, the gate can be a conversation between people or even our protagonists." Kept below only for reference; the new middle is rebuilt from what the ending needs (STORY v5 round 6).
+**Asked:** "I more or less wanna do the whole thing from scratch again, I hate all of it"; "feel free to draft the whole thing, I genuinely don't know what to do."
 
-- **Morning: the Playground.** Their sandbox, where they test experiments and sell whatever doesn't explode: expensive hardware for poor people, built from scrap. They test the oath on each other. All the mechanics (dive, spin cut...). The Playground stays open all game.
-- **The garage.** Selling today's work. The priest drops by, asking how the neural implants are made and whether something built so cheaply is safe for something so sensitive. Two nerds who love to teach explain everything. [AGREED] He's the operator, and his position is perfect (confessions, weddings, who works where). [PROPOSED] He's learning exactly what cheap implants can't check.
-- **The walk home** (streets extremely long, for the movement). A street fight: two men, one with blue eyes. The other knocks him cold, and the crowd cheers. He remembers nothing [AGREED: the suspended session], thinks Clyde and Vee hit him, attacks; they knock him out, and Clyde copies his implant's diagnostics.
-- **The ambush.** Blue-eyed attackers and a hooded figure with military-grade implants, much stronger. One of the hardest fights: 20-50 normal enemies and a boss with four phases. They barely survive, take his implants, and Clyde's console is destroyed. [PROPOSED] **Who he is:** a taken security officer from the reactor (military implants, because he guards the Heart and the gate). A person, not a stranger-boss.
-- [AGREED] **Retired from draft 1:** "little do they know that last one was intended". Nobody targets them. [PROPOSED] **How Clyde is taken instead:** he slots the officer's military module into himself, a device he doesn't control, and the module carries the infection. Anyone who plugged it in would have been taken.
-- **Home, then the roof.** They can't piece it together; whoever this is must know they know. Something tears the roof off: another boss, tougher, with drones like the summoners. Vee starts at critical health; Clyde starts with 20 Weight from the military module he slotted in. Vee warns it's incompatible and unsafe, but agrees it was the right call. Counter tiers above 1 are taught. [OPEN] Who the roof boss is, now that nobody is hunting them.
-- **The flight** on their fast cycle, to a distant frozen river, formerly known as Love Town. [OPEN] Where this is, if Love Town is still where they live (LORE 21).
-- **The analysis.** [PROPOSED] In real terms: Clyde finds the worm's update is validly signed with the maker's real key. "It's signed. It's legit." Someone sold the key. Updates go out by radio; blue means a remote session is live; that's why the taken don't remember.
-- **The release script.** Built into their weapons: a hard restart to free the taken instead of killing them. [PROPOSED] In real terms: a forced reboot into recovery mode that reflashes clean firmware, by contact (a finisher). It **can't save Clyde**: the military module brings its own compromised boot code.
-- **The icy Playground.** Barebones, for the new mechanics (grapple, every Counter tier). New abilities come from the implants they've taken.
-- **The plan:** reach the central hub city and warn the higher security AIs. [PROPOSED] They're told "no anomaly detected". Earth's neglect of Pluto is the aliens' best cover.
+**[AGREED] The feeling is anxiety.** The user: "Why's this happening, when am I gonna get hit next, what went so wrong. An anxiety of who's doing all this, why? how much of a trouble are we in? Where did it all suddenly go so wrong."
+
+Everything below is **[PROPOSED]** unless tagged otherwise: a whole draft to tear apart.
+
+### The engine of the anxiety
+
+Four things keep the player anxious for the whole middle. Each is a real property of how this kind of hack works.
+
+1. **Sleepers.** The taken don't stay taken. When the remote session ends, they wake up normal and remember nothing (the street fight's man). So **anyone in town might be infected and not know it**, until the next command wakes them. Friends, customers, the person beside you. Clyde and Vee start checking each other's eyes: "Look at me."
+2. **The clock.** The waves come **on a schedule**: the worm runs as a scheduled job (a cron job, in Clyde's words), so people turn all at once, across town, at exact times. Once they work that out, the player knows *when* the next one comes, and can't stop it. Between waves: preparing, hiding, waiting.
+3. **The wrong suspects.** "Who is doing this?" gets a new, worse answer each chapter, and none is the real one: a virus (what the town and the news say) → a hacker → **the maker itself** (the updates are validly signed: "It's signed. It's legit.") → **a man from town who sold the key** → (only at the chapel) the aliens.
+4. **No help is coming.** The police turned on night one. The city AI puts Love Town under quarantine for "an outbreak": no ships leave. Reports go out; the answer is "no anomaly detected". Each chapter, the trouble is bigger than they thought.
+
+### Chapter 2: Morning. *What happened last night?*
+
+- **The town wakes as if nothing happened.** The news calls it "a violent outbreak at a nightclub, contained". People who were there remember nothing. Clyde and Vee are the only ones who seem to know it wasn't an illness.
+- **The Playground** (their sandbox, from draft 1). They test the oath, scared rather than playful: one throws scrap at the other's back, and the oath parries it. All the mechanics are here; the Playground stays open all game.
+- **The garage** (draft 1's sale). Customers come in with "glitches": headaches, missing hours. Clyde runs diagnostics and finds a firmware update installed a few days ago, **validly signed**. Nothing looks wrong, which is what's wrong.
+- **The gate, in conversation** [AGREED: told in talk]. A customer, or the shop radio, about the gate being built by the reactor: Love Town will matter again, ships will come. Hope, mentioned in passing.
+- **The priest drops by** (draft 1's beat). The chapel has taken in frightened people overnight. He asks how implants work, whether cheap ones are safe, and whether they'd check his flock's implants. Two nerds who love to teach explain everything. They never get round to checking the flock. *In hindsight:* people bring him their symptoms and their fears, and he learns exactly what cheap implants can't check.
+- **The walk home** (long streets). The street fight from draft 1: a blue-eyed man, beaten; he wakes remembering nothing, thinks they hit him, attacks. Clyde copies his implant's logs: **the session started and ended at exact times.**
+- **The first wave on the clock.** Sirens: across town, at the same minute, people turn. Leading them, a regular customer of theirs: **a security officer from the reactor**, with military-grade implants because he guards the Heart. The hardest fight yet (draft 1's 20-50 enemies and a four-phase boss), against someone they know. Clyde's console is smashed. They take the officer's military module.
+
+### Chapter 3: The clock. *When does it hit next, and who's doing it?*
+
+- **They work out the schedule.** The logs line up: the waves run like a scheduled job. The next one is in a few hours. The player now watches the clock.
+- **Clyde slots the military module into himself.** It's the only console they have left, and it makes him strong enough to protect her. Vee: it isn't made for him, it's unsafe. Clyde: it's all they've got. [AGREED] Nobody targets him. The module carries the worm, and anyone who plugged it in would be taken: a device he didn't control.
+- **Through the module he reads the traffic:** the updates arrive by radio, signed with **the maker's real private key**. Either the maker is doing this, or someone gave the key away.
+- **They know exactly when the next wave comes, and it still finds them.** At the scheduled minute, their home: the roof comes off. A customer who bought **drones** from them flies them against them (draft 1's roof boss with summoner drones). Vee starts near death; Clyde starts with 20 Weight from the module (draft 1's beat), which teaches Counter tiers above 1. Mid-fight, the floor gives way; she catches his hand [AGREED: the falls thread]. The last time she catches him.
+- **The oath, for real.** Vee is knocked out. Her body keeps parrying for Clyde while she's unconscious. The dead man's switch works once, in front of the player, so the chapel isn't out of nowhere.
+- **The flight** on their cycle, through a town under quarantine.
+
+### Chapter 4: The Heart. *Where did it all go so wrong?*
+
+- **They hide inside the reactor's outer works.** It's warm, and Vee knows every tunnel: she spent years cutting salvage from old shielding and dead containment segments. She shows Clyde the seams she used to cut around: "One wrong cut in there and the whole town goes." [AGREED: A, she knows best how to get her hands on its power.] **The gate** stands beyond, half built.
+- **Clyde decodes the rest.** It's a broadcast: one transmitter, a fixed rhythm (the worm's check-ins to its control server). He teaches Vee how to find a transmitter by its timing: watch a big enough crowd turn and you can see which way the signal comes from. She'll use it at the end, without him.
+- **Where it went wrong.** The key's trail leads to a man from town (a technician at the maker's local service depot; ideally a face from the club's walk home). He sold it on the black market **for two tickets off Pluto**, the same dream Clyde and Vee were saving for. He never knew who bought it, and the quarantine caught him before he could leave. Taken, or dead. That's the answer to "where did it go wrong": one man wanted out.
+- **The release script.** A forced reboot into recovery mode that reloads clean firmware, by contact (a finisher wakes the taken instead of killing them). Hope. It can't fix the module in Clyde: that brings its own compromised boot code.
+- **The icy Playground** in the reactor's cold side: the grapple, every Counter tier, the abilities from the parts they've taken.
+- **Clyde's tells begin,** small enough to miss: a blue flicker only his player sees, a parry a frame late, shorter answers. "I'm fine."
+- **The plan:** reach the central hub, past the quarantine line, and get the truth out. That's draft 1's road, where their customers are waiting.
+
+### What this middle sets up for the ending
+
+| The ending needs | Set up in |
+|---|---|
+| Clyde taken slowly, hiding it | Ch 3 (the module), Ch 4 (the tells) |
+| The oath working | Ch 3 (her body parries while she's out cold) |
+| Vee able to trace the source | Ch 4 (the broadcast's rhythm, taught by Clyde) |
+| Vee able to open the reactor | Ch 4 (her salvage routes; "one wrong cut") |
+| The reactor loved, the gate known | Ch 2 (conversation), Ch 4 (seen) |
+| Their customers as faces | Ch 2 (the garage), Ch 2-3 (the bosses) |
+| The priest trusted, never suspected | Ch 2 (the shelter, the questions); a seed: **the chapel is the one place no wave ever hits** |
+| The unlocks | Ch 2 (the Playground), Ch 3 (Counter tiers), Ch 4 (the grapple, all tiers) |
+| "Who" kept open until the chapel | The suspects: virus → hacker → the maker → the seller → (the chapel) the aliens |
+
+### Open in this draft
+
+- Which faces: who are the customers, the officer, the drone owner, the seller? (Names are yours.)
+- How long: three chapters of about 30-40 minutes each?
+- Does the release script stay?
 
 ## The road: their customers
 
@@ -82,22 +132,21 @@ Your storyboard (`Storyboard.md`, draft 1) rewritten with everything we've worke
 - She takes her stance; a burst of energy; she keeps charging, endlessly. He realises she has declared him responsible and summons the town: countless people breaking through walls and ceiling.
 - Dark; a bright set of sparks around Vee: it's Clyde. His lifeless body, keeping their oath, using all its leftover energy to protect her, bending past what a body can, parrying everything. [AGREED] Framed as love; underneath, the dead man's switch.
 - Silence once the crowd is pushed back. A deep, dark horror from Vee: a commitment to end it all.
-- [AGREED] **The strike:** framed as her final attack; underneath, the black-hole reactor at the heart of Love Town (a mountain's mass, about 9 × 10²⁷ J; pulling Pluto apart takes about 5.7 × 10²⁷). [PROPOSED] She opens it with the same stolen key the whole night ran on. [OPEN] Draft 1's gesture of ripping the core from Clyde's body: what it becomes, now that the energy is the reactor's.
+- [AGREED] **The strike:** framed as her final attack; underneath, the black-hole reactor at the heart of Love Town (a mountain's mass, about 9 × 10²⁷ J; pulling Pluto apart takes about 5.7 × 10²⁷). [AGREED] **She cuts it open:** "of all the people she'd know best how to get her hands on it" (a salvage cutter who knows its seams, Ch 4). [OPEN] Draft 1's gesture of ripping the core from Clyde's body: what it becomes, now that the energy is the reactor's.
 - The top half of the planet, dust, in an instant. [AGREED] The gate dies with it.
 
 ## Credits, and after
 
-- [AGREED] She survives, flees in a stolen craft, reaches Earth and warns everyone: the first report of the invasion. [PROPOSED] Snap cuts during the credits, ending on the broadcast on every screen.
-- [AGREED] **Why it matters:** the aliens' stall needed silence; one survivor telling the truth breaks it, and the war begins early, before either side is ready.
+- [OPEN] **Does Vee die in the blast?** The user, 2026-10-02: "maybe Vee doesn't reach earth, maybe she dies in the explosion... and then studying the remnants is maybe how humanity finds out?" [PROPOSED] Her suit's recorder survives in the wreckage, like a black box, and her voice is what plays on every screen. Draft 1 and LORE 14: she survives, flees in a stolen craft and reaches Earth.
+- [AGREED] **Why it matters:** the aliens' stall needed silence; the truth getting out breaks it, and the war begins early, before either side is ready.
 - [PROPOSED] The title screen afterwards: Pluto broken.
 
 ---
 
 ## Still open, in one list
 
-1. The middle's structure (two ambushes back to back, and the roof boss's identity).
-2. Where they hide (draft 1's "formerly known as Love Town").
-3. How the gate and the Heart appear before the end.
-4. The 14-15 beat now that Vee is the blade.
-5. How much the priest tells her.
-6. The gesture at the strike (Clyde's core).
+1. Does Vee die in the blast (and how the truth gets out)?
+2. The middle's faces (the customers, the officer, the drone owner, the seller), its length, and whether the release script stays.
+3. The 14-15 beat now that Vee is the blade.
+4. How much the priest tells her (later, in dialogue).
+5. The gesture at the strike (draft 1's core from Clyde's body), now that she cuts the reactor open.

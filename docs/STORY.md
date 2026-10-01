@@ -36,6 +36,9 @@
 19. **The chain** (2026-10-02, "I like the latest chain you put up, the gate is a cool concept"): Pluto hosts humanity's first gate out of the solar system, the aliens' red line; they **buy the stolen signing key** for inside access and **stall the gate to buy time** ("Ah, now that I like! The pluto sabotage is buying time"); the worm spreads indiscriminately; **the priest is the operator** ("I do love that the priest is in the perfect position, confessions and what not"), who **answers Vee honestly**; the chapel is where **the aliens' existence is revealed** ("my issue was some random guy from their town being the target rather than the big reveal of it being an alien all along"). Rejected: making the gate look "cursed" ("B is shit, what the hell, really? Curse?").
 20. **The ending's energy is the reactor** at the heart of Love Town, framed as Vee's strike. Her survival and testimony break the aliens' stall and start the war early.
 21. **How much the priest tells her** is a dialogue question for later.
+22. **The middle's feeling is anxiety:** "Why's this happening, when am I gonna get hit next, what went so wrong. An anxiety of who's doing all this, why? how much of a trouble are we in? Where did it all suddenly go so wrong."
+23. **Vee cuts the reactor open** (A): "of all the people she'd know best how to get her hands on it."
+24. **The middle is drafted by me at the user's request** ("feel free to draft the whole thing, I genuinely don't know what to do"): `Storyboard_v2.md`, "The middle, rebuilt", all PROPOSED.
 8. **When:** about 7755, "a decade or so before the opening scene of Project_0"; Counterstance "is when it all started".
 7. **The aliens' weapon is the truth** (from Project_0's aliens, who can't lie): "take a page from Chernobyl and Orb on this, the whole, truth is always there, it never cares for anyone's faith, feelings or emotions" (RESEARCH, "Truth that doesn't care").
 

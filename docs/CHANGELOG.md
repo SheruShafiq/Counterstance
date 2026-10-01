@@ -15,6 +15,13 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **Checked:** every shot's state sequence logged (e.g. the Thunderclap reaching level 10 and its storm, the finisher on an opened alien); contact sheets of every shot and of the whole cut; the mix's loudness per second; flashes per second.
 - **Not checked:** nothing was heard. The music is synthesised by the same engine whose ending songs were judged "nothing like" the references (CS-009), so it may need replacing with a track of yours; the edit is set up to re-cut to any track. No vertical (9:16) version yet.
 
+## 2026-10-02 · The middle, drafted around anxiety
+
+- **Asked:** the middle should feel anxious ("when am I gonna get hit next ... who's doing all this ... where did it all suddenly go so wrong"); Vee gets the reactor's power by A (she cuts it open); "feel free to draft the whole thing, I genuinely don't know what to do."
+- **Drafted** (`Storyboard_v2.md`, "The middle, rebuilt", all PROPOSED): an anxiety engine (sleepers who don't know they're taken; waves on a schedule, a cron job; suspects that get worse each chapter: virus → hacker → the maker → a local seller → the aliens; no help coming: quarantine, "no anomaly"). Ch 2 Morning (the town pretends; the garage; the gate in talk; the priest's shelter; the first scheduled wave led by a reactor security officer); Ch 3 The clock (the schedule; Clyde slots the module; the key is real; the drone owner on the roof; the oath shown working); Ch 4 The Heart (hiding in the reactor's outer works where Vee knows the seams; Clyde teaches her to trace the broadcast; the seller sold the key for two tickets off Pluto; the release script; the icy Playground; Clyde's tells). A table of what it sets up for the ending; a seed: no wave ever hits the chapel.
+- **Agreed:** STORY v5 22-24; QUESTIONS 98-99 answered, 100 opened; 97 (Vee's death) still open.
+- **Not done:** no code changed.
+
 ## 2026-10-02 · Story round 6: Vee's death, the middle scrapped, the reactor
 
 - **Asked:** "maybe Vee doesn't reach earth, maybe she dies in the explosion..."; "I more or less wanna do the whole thing from scratch again, I hate all of it"; "Idk how Vee gets a hold of the reactor's entire power supply."

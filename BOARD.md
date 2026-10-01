@@ -276,6 +276,7 @@ Nothing. (Air combat pass 3 and the wheel were finished 2026-09-28 and moved to 
 ## 8. The session log (newest first; the CHANGELOG has the detail)
 
 - **2026-10-02 (trailer):** a one-minute trailer from real gameplay (CS-139): `dev/trailer/` records the game frame-locked with its own sound, music written for the game's synth, a beat-cut edit within the flash limit. Found CS-140 (Arcade start throws). No game code changed.
+- **2026-10-02 (the middle):** anxiety agreed as its feeling, A agreed (Vee cuts the reactor open); the whole middle drafted at the user's request in `Storyboard_v2.md` (sleepers, the clock, worsening suspects, quarantine; three chapters).
 - **2026-10-02 (round 6):** Vee dying in the blast raised by the user; the middle scrapped, to rebuild from scratch; how she gets the reactor's power (QUESTIONS 97-99).
 - **2026-10-02 (draft 2):** the chain agreed (buying time; "curse" rejected); Project_0 fixed in its own repo (Cambrian, the black hole's size, Pluto's plant, personal power); `Storyboard_v2.md` and `docs/TIMELINE.md` written.
 - **2026-10-02 (round 5):** agreed the power split (added to Project_0) and Love Town's reactor in the centre of town; offered the Stuxnet-style chain for the keys and the alien; QUESTIONS 93-95.

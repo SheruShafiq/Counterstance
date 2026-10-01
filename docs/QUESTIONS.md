@@ -25,8 +25,10 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 96. **Storyboard draft 2** (`Storyboard_v2.md`): its "Still open" list (the middle's structure and the roof boss, where they hide, how the gate and the Heart appear, the 14-15 beat, the priest's answers, the gesture at the strike). Section by section.
 
 97. **Does Vee die in the blast?** If yes: how humanity finds out (the remnants, a recording found in the wreckage), and LORE 14 and 17 change.
-98. **The middle, from scratch:** what should the player feel through it? (Slow dread while the town looks normal; two engineers investigating and paying for each discovery; a siege; something else.)
-99. **How Vee gets the reactor's power:** she cuts its containment open (she's a salvage cutter), she takes the aliens' controls in the chapel (they'd been inside the plant to stall the gate), or she never meant to (it breaks in the fight)?
+98. **Answered 2026-10-02:** anxiety; the middle drafted in `Storyboard_v2.md`. (Was: **The middle, from scratch:** what should the player feel through it? (Slow dread while the town looks normal; two engineers investigating and paying for each discovery; a siege; something else.)
+99. **Answered 2026-10-02: A, she cuts it open.** (Was: **How Vee gets the reactor's power:** she cuts its containment open (she's a salvage cutter), she takes the aliens' controls in the chapel (they'd been inside the plant to stall the gate), or she never meant to (it breaks in the fight)?
+
+100. **The middle draft** (`Storyboard_v2.md`, "The middle, rebuilt"): what works, what doesn't; the faces; the length; the release script.
 
 ## Withdrawn (2026-10-01): the user prefers to rewrite the story together, section by section (STORY v5)
 
