@@ -14,12 +14,32 @@ if (!console.__wrapped) { const ce = console.error.bind(console); console.error 
 window.__cam = (pos, look, fovAdd = 0) => { window.__camFn = pos ? () => ({ menu: true, k: 60, pos: new THREE.Vector3(...pos), look: new THREE.Vector3(...look), fovAdd }) : null; Cam.cine = window.__camFn ? window.__camFn() : null; };
 window.__camSide = (dist = 6, h = 1.4) => { window.__camFn = () => { const r = Cam.right(new THREE.Vector3()); return { menu: true, k: 60, pos: new THREE.Vector3(Player.x + r.x * dist, Player.y + h, Player.z + r.z * dist), look: new THREE.Vector3(Player.x, Player.y + 1, Player.z) }; }; };
 window.__t = performance.now(); Game.lastT = window.__t;
+// Timers run on the game's clock, not the wall clock (as the trailer recorder's do): a few effects are scheduled with
+// setTimeout (sparks, sounds, prompts), and on the wall clock they fired at whatever moment the harness happened to reach,
+// drawing from the shared Math.random at a different point each run, so no two runs were the same (2026-10-01).
+// They fire inside __run only. To really wait in a console script, use __realTimeout (the browser's own).
+if (!window.__timers) {
+  const timers = window.__timers = [], st = window.setTimeout.bind(window), ct = window.clearTimeout.bind(window); let id = 1e6;
+  window.setTimeout = (fn, ms = 0, ...a) => { if (typeof fn !== 'function') return st(fn, ms); timers.push({ id: ++id, at: window.__t + (+ms || 0), fn, a }); return id; };
+  window.clearTimeout = (h) => { const i = timers.findIndex((q) => q.id === h); if (i >= 0) timers.splice(i, 1); else ct(h); };
+  window.__realTimeout = st;
+  window.__fireTimers = () => { for (let i = 0; i < timers.length; i++) if (timers[i].at <= window.__t) { const q = timers.splice(i--, 1)[0]; try { q.fn(...q.a); } catch (e) { window.__errs.push(String(e && e.stack || e)); } } };
+}
+// Sound and music draw random numbers too, some on the audio hardware's clock (real time), so they'd shift the game's own
+// sequence by however fast the machine ran. In the harness they draw from a stream of their own (the motion manual:
+// "seed presentation RNG"); the game's sequence then depends only on the game.
+if (!window.__audioRnd) {
+  let s = 99991; window.__audioRnd = () => { s = (s * 48271) % 2147483647; return s / 2147483647; };
+  for (const obj of [Sound, Music]) for (const k of Object.keys(obj)) { const f = obj[k]; if (typeof f !== 'function' || k === '_measure') continue;
+    obj[k] = function (...a) { const r = Math.random; Math.random = window.__audioRnd; try { return f.apply(this, a); } finally { Math.random = r; } }; }
+}
 window.__run = (sec, each) => {
   const n = Math.max(1, Math.round(sec * 60));
   for (let i = 0; i < n; i++) {
     window.__t += 1000 / 60;
     if (window.__camFn) Cam.cine = window.__camFn();
     try { Game.frame(window.__t); } catch (e) { window.__errs.push(e.stack); return; }
+    window.__fireTimers();
     if (each && each(i)) break;
   }
 };

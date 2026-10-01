@@ -9,8 +9,6 @@
 //          text, the streak and the letterbox remain · 'full': everything · 'none': no HUD at all
 await import('/dev/drive.js');
 await import('/dev/trailer/sets.js?v=' + Date.now()); // the Love Town sets
-// the arcade writes Combat.tokens.melee, which the tuning panel made a getter (2026-09-29): it throws. Recording only.
-Object.defineProperty(Combat.tokens, 'melee', { get() { return Tune.get('attackers'); }, set(v) {}, configurable: true });
 Sound.setPulse = () => {}; // the streak's drum pulse would fight the trailer's music
 Prompt.show = () => {}; // no tutorial lines in a trailer
 window.cam = (o) => { for (const k in o) Settings.v[k] = o[k]; }; // per-shot settings, never saved (camDist, fov, shake...)

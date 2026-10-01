@@ -54,3 +54,5 @@ Then open http://localhost:8000. **Playground** on the title screen is the movem
 - `js/render.js` `Lit`: the lights-out switch. Shader materials share one `uLit` uniform; lights and plain materials register their resting values and are scaled from them.
 
 `dev/` holds a test harness and a scripted player. They drive the game on a fake clock and capture frames, and they aren't part of the build.
+
+**Checking a change:** `npm install` once (three r170, for the dev tools only), then `node dev/check.mjs`: it boots the game headless and runs every check in `dev/checks.js` in about 20 seconds (AGENTS.md §8).

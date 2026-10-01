@@ -5858,14 +5858,16 @@ const Combat = {
   pending: [],
   flow: { active: false, set: new Set(), lastLive: 0, count: 0, t: 0 },
   streak: 0, best: 0, debt: 0, tier: 0, perkAt: -9, chainUntil: -9,
-  tokens: { get melee() { return Tune.get('attackers'); }, ranged: 2 },
+  // the tuning panel's attackers, plus what an Arcade wave adds (late waves, a partner, FRENZY). A plain number here threw: arcade.js
+  // assigned to the getter and every Arcade run broke at its first wave (CS-145, found by the trailer recorder, 2026-10-02)
+  tokens: { meleeBonus: 0, get melee() { return Tune.get('attackers') + this.meleeBonus; }, ranged: 2 },
   used: { melee: new Set(), ranged: new Set() },
   stats: { parries: 0, walls: 0, bestWall: 0, releases: 0, kills: 0 },
 
   reset(full = true) {
     this.barrages.clear(); this.pending.length = 0;
     this.flow.active = false; this.flow.set.clear(); this.flow.count = 0; this.chainUntil = -9;
-    this.used.melee.clear(); this.used.ranged.clear();
+    this.used.melee.clear(); this.used.ranged.clear(); this.tokens.meleeBonus = 0;
     this.streak = 0; this.tier = 0; this.debt = 0; this.carry = 0; this.beamCarry = 0;
     if (full) { this.best = 0; this.stats = { parries: 0, walls: 0, bestWall: 0, releases: 0, kills: 0 }; }
   },
@@ -10541,6 +10543,9 @@ const Perf = {
       `${inf.memory.geometries} geometries · ${inf.memory.textures} textures · ${inf.programs ? inf.programs.length : '?'} shaders`,
       `render scale ${pr.toFixed(2)}${typeof Touch !== 'undefined' && Touch.on ? ` · auto ${Touch.dynScale.toFixed(2)}` : ''} · ${this.steps} sim steps`,
     ];
+    // what the browser says sound adds after the picture (the motion manual: "audio needs its own timeline"; for CS-056's
+    // calibration). Bluetooth headphones show up here as a big output figure. Safari may not report outputLatency (0).
+    const ac = Sound.ctx; if (ac && ac.baseLatency !== undefined) lines.push(`audio ${(ac.baseLatency * 1000).toFixed(0)} ms base · ${ac.outputLatency ? (ac.outputLatency * 1000).toFixed(0) + ' ms output' : 'output not reported'}`);
     ctx.save(); ctx.textAlign = 'left'; ctx.font = `${txs(11, s)}px ${FONT.mono}`;
     const x = 12 * s, y0 = 16 * s, lh = 15 * s; ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(x - 6 * s, y0 - 12 * s, 360 * s, lh * lines.length + 8 * s);
     lines.forEach((l, i) => { ctx.fillStyle = i === 0 ? (p95 > 17 ? '#ff8a5a' : p95 > 9 ? '#ffd27a' : '#9fffc8') : '#e8e0d8'; ctx.fillText(l, x, y0 + i * lh); });
@@ -12616,7 +12621,7 @@ const Arcade = {
     G.queue = plan.spawns.map((q) => ({ type: q[0], t: q[1] + 1.4, opts: q[2] || {} }));
     G.hz = plan.hazards; G.hzT = {}; for (const k in G.hz) G.hzT[k] = G.hz[k] * rand(0.5, 0.9) + 3;
     World.storm = clamp01((n - 2) / 6 + (plan.modKey === 'STORM' ? 0.5 : 0));
-    Combat.tokens.melee = (n >= 8 ? 3 : 2) + (Net.connected ? 1 : 0) + (plan.modKey === 'FRENZY' ? 2 : 0);
+    Combat.tokens.meleeBonus = (n >= 8 ? 1 : 0) + (Net.connected ? 1 : 0) + (plan.modKey === 'FRENZY' ? 2 : 0); // on top of the tuned attackers (2 by default, as the old base)
     Combat.tokens.ranged = 2 + (Net.connected ? 1 : 0) + (plan.modKey === 'CROSSFIRE' ? 1 : 0);
     this.card0 = { n, name: plan.name, over: plan.over, boss: plan.boss, modKey: plan.modKey, storm: r3(World.storm) }; // what the guest is shown (with the mode, when a run starts)
     this.announce(this.card0);

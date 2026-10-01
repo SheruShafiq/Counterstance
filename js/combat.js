@@ -52,14 +52,16 @@ const Combat = {
   pending: [],
   flow: { active: false, set: new Set(), lastLive: 0, count: 0, t: 0 },
   streak: 0, best: 0, debt: 0, tier: 0, perkAt: -9, chainUntil: -9,
-  tokens: { get melee() { return Tune.get('attackers'); }, ranged: 2 },
+  // the tuning panel's attackers, plus what an Arcade wave adds (late waves, a partner, FRENZY). A plain number here threw: arcade.js
+  // assigned to the getter and every Arcade run broke at its first wave (CS-145, found by the trailer recorder, 2026-10-02)
+  tokens: { meleeBonus: 0, get melee() { return Tune.get('attackers') + this.meleeBonus; }, ranged: 2 },
   used: { melee: new Set(), ranged: new Set() },
   stats: { parries: 0, walls: 0, bestWall: 0, releases: 0, kills: 0 },
 
   reset(full = true) {
     this.barrages.clear(); this.pending.length = 0;
     this.flow.active = false; this.flow.set.clear(); this.flow.count = 0; this.chainUntil = -9;
-    this.used.melee.clear(); this.used.ranged.clear();
+    this.used.melee.clear(); this.used.ranged.clear(); this.tokens.meleeBonus = 0;
     this.streak = 0; this.tier = 0; this.debt = 0; this.carry = 0; this.beamCarry = 0;
     if (full) { this.best = 0; this.stats = { parries: 0, walls: 0, bestWall: 0, releases: 0, kills: 0 }; }
   },

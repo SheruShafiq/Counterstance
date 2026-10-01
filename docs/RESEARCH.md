@@ -2,6 +2,14 @@
 
 Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
 
+## The research, read again for tooling (2026-10-01)
+
+**Asked (the user):** "go over all of them, compare our current harness, tooling and configuration and the way you have been working ... focus on other things that the research docs list and suggest". The comparison, item by item, is **[docs/TOOLING.md](TOOLING.md)**. In short:
+- **The reports agree on one point above the rest:** give the work eyes before changing it. The motion manual: "Counterstance does not currently need more animation technology nearly as much as it needs animation observability"; the engine report calls debug tools, telemetry and pre-warming "the highest-return unknown unknowns". What we had was good but manual (a console harness); what was missing was one command that says pass or fail, repeatable runs, and numbers that guard what the user approved.
+- **Taken now:** a headless check (the review's CS-052), seeded and repeatable runs, approval baselines, performance budgets, the audio latency on screen, the update order written down, "name the problem first" in AGENTS.
+- **Verified against our code while doing it:** the first Counter compiles shaders mid-play (the engine report's "warmup" problem, real here); runs weren't repeatable for two reasons the motion manual predicts ("seed presentation RNG"): wall-clock timers and sound sharing the game's random stream.
+- **Still not for us:** a camera director (rule 5), WebGPU now, GPU compute, a general ECS or render graph. Unchanged from "GPT's three reports, checked" below.
+
 ## John Wick's gun-fu, for Clyde's guns (2026-10-02)
 
 **Asked (the user):** "let's also start working on the gun's mechanics" (John Wick named earlier for "deeply satisfying gun combat"; Project_0's gameplay intent lists "John Wick gun-fu").

@@ -54,10 +54,12 @@ The user set each of these explicitly. They're not style preferences.
 ```
 index.html          the page: menus and settings markup, the import map (three r170 from jsDelivr), the boot loader
 js/*.js             the game, as classic scripts sharing globals (see load order below)
-dev/                test harness, scripted driver, dev server (not shipped)
+dev/                test harness, scripted driver, dev server, check.mjs + checks.js (the headless check), baseline.json (not shipped)
+package.json        dev tools only: three r170 for the headless check (the game itself installs nothing)
+.claude/            settings.json + hooks/session-start.sh (a cloud session installs three on start)
 tools/build.mjs     bundles everything into dist/counterstance.html
 dist/               the single-file build (commit it with each pass)
-docs/               GDD, STORY, LORE, CHARACTERS, RESEARCH, QUESTIONS, TO_TEST, TESTED, CHANGELOG, OVERVIEW, VISION, PROJECT0 (the Project_0 canon), TIMELINE (Counterstance to Project_0)
+docs/               GDD, STORY, LORE, CHARACTERS, RESEARCH, QUESTIONS, TO_TEST, TESTED, CHANGELOG, OVERVIEW, VISION, PROJECT0 (the Project_0 canon), TIMELINE (Counterstance to Project_0), TOOLING (the tooling against the research)
 Storyboard.md       THE storyboard: one living document, plain prose and script, no status tags (open questions go to docs/QUESTIONS.md)
 BOARD.md            the project board (update it every pass)
 sw.js, manifest.webmanifest, icons/   the PWA (the service worker keeps no offline copy on purpose)
@@ -142,6 +144,18 @@ sw.js, manifest.webmanifest, icons/   the PWA (the service worker keeps no offli
 - Presentation hooks: `freezeFor(t)` (hit-stop), `shake(t, amp, air)`, `sqAt` (a 2-frame squash), `twist`, `knockDown()` for flyers, `yanked()` for the grapple.
 - **After a hit you may set `e.vx`, `e.vz` or `e.vy` for a push.** In hit-stun they brake at 16 m/s², so a push of `v` travels `v² / 32` metres.
 
+**The update order** (`Game.frame` → `tick` → `draw`, game.js; written down 2026-10-01 because both engine reports call an explicit order "an engine feature", and it was only implicit). A new system goes where its inputs are already up to date:
+
+```
+frame(now)   dtReal (capped at 50 ms) → Input.pollPad → tick | Cutscene.tick | idle → Net.tick → Touch.tick → draw
+tick         Time.update (hit-stop, slow) → Player.realUpdate → Combat.update → the Counter's update (real time)
+             → fixed steps of 1/120 s × Time.scale, at most 8: simulate = World → Player → Enemies → Threats → FX → the mode
+             → FX.realTick (flashes, blackout) → HUD, Prompt → Cam.update (real time) → Sound, Music, Arcade
+draw         Player.render → Partner → Enemies → Threats → FX.sync → R.render (scene, bloom, ink post) → HUD.draw
+```
+
+The simulation runs in fixed steps, the camera and the screen effects in real time, and nothing interpolates between steps (the render shows the last step: CS-139 step 4).
+
 **Units:** metres, seconds, m/s. Gravity is `MV.GRAV = 30` with `FALL_MULT 1.3`. Use `this.gravity(dt, mult)` and `this.move(dt)`; `move` sub-steps fast bodies so nothing tunnels. Watch out: `gravity` halves an upward `vy` in `'free'` if jump isn't held (the short-hop rule), unless `jumpCut` is set.
 
 **Co-op:**
@@ -165,6 +179,7 @@ The user shares research from other models too (the "Bible", the GPT paper). Tre
 ## 7. How to make a change
 
 1. **Scope it** against the GDD and BOARD. If it touches a SETTLED rule or something in DONE, ask first.
+   - **Name the problem before solving it** (the engine report's "pre-implementation gate"): "the first Counter hitches" is *first-use shader compilation*; "the camera feels jittery" may be *missing render interpolation*; "a sometimes bug" needs *a seed and a replay*. Then look up the known fix (`docs/refs/GPT_THREEJS_WEBGPU_ENGINE_RESEARCH.md` has a table of them) before inventing one. **Measure before optimising** (the F3 overlay, `node dev/check.mjs --perf`).
 2. **Implement it in the style of the file around it:**
    - dense lines with a short comment that says *why*, often quoting the user with a date (`// the user, 2026-09-28: "..."`);
    - `'use strict'`;
@@ -176,6 +191,8 @@ The user shares research from other models too (the "Bible", the GPT paper). Tre
    - Git's LF→CRLF warnings are harmless.
 4. **Check syntax:** `node --check js/<file>.js` for every file you touched.
 5. **Test in the harness** (§8) with numbers: damage dealt, distances, heights over time, state sequences, `__errs` empty. For visual changes, capture frames and look at them.
+   - **Then run `node dev/check.mjs`** (about 20 s, headless, §8). It must pass before a push. A `baseline` warning means a number the checks track has moved more than 15%: say so in the report, and if the user approves the change, save a new baseline (`--save-baseline`).
+   - **When you fix a bug, add a check for it** in `dev/checks.js`, so it stays fixed.
 6. **Document it** (§10), including **what you did not check**.
 7. **Build, commit, push:**
 
@@ -189,11 +206,21 @@ The user shares research from other models too (the "Bible", the GPT paper). Tre
    **Never `git add -A`.** Other sessions (the trailer, other devices) work in the same folder, and `-A` sweeps their files into your commit. On 2026-10-02 it committed the `music/` songs, which the live site then served publicly until `.vercelignore` blocked them. Anything that isn't the game must also be in `.vercelignore`.
 
    Use a descriptive message; end it with your co-author line if your harness asks for one. Then check the Vercel deployment reaches READY.
+
+   **Cloud sessions** (Claude Code on the web) are given their own branch to push to. That push is not a deploy: say in the report that the user has to merge it into `main` before it's live.
 8. **Report to the user:** what changed, how to try it (keys, the Playground station, the Tab menu), what was measured, what wasn't checked, and any question. Keep questions plain.
 
 ## 8. Testing: the harness
 
-The in-app preview pane often doesn't fire `requestAnimationFrame`, and its screenshots time out. So the game is driven on a fake clock:
+**The quick way: `node dev/check.mjs`** (or `npm run check`). One command, no browser tab, the same answer on every machine, and it works in a cloud session too:
+- it checks syntax, the boot list and the build, then boots the game headless (Chromium through Playwright, three r170 from `node_modules`) and runs every check in `dev/checks.js`: the modes, the stations, each enemy, the parry, each Counter, each ability, movement, bindings, determinism, restarts;
+- options: `--only a,b` · `--perf` (draw calls, triangles, shaders compiled mid-play; a few minutes) · `--shots` · `--bench` (the defence benchmark) · `--save-baseline`;
+- results in `dev/shots/check.json`; exit code 1 on any failure;
+- `npm install` once first (a cloud session's SessionStart hook does it). The cloud container can't reach jsDelivr, which is why three comes from `node_modules` there.
+
+What the checks can't judge is feel, a pose or a sound: those still need frames you look at, and the user. `docs/TOOLING.md` maps the tooling against the research.
+
+**By hand, in a page.** The in-app preview pane often doesn't fire `requestAnimationFrame`, and its screenshots time out. So the game is driven on a fake clock:
 
 ```
 python dev/serve.py 8767          # no-cache server; saves captures to dev/shots/
@@ -224,6 +251,8 @@ __run(1.5)                        # step 1.5 s of game time at 60 steps/s
 - Set `Player.jumpCut = true` when you give the player an upward `vy` by hand, or the short-hop rule halves it.
 - Camera-relative directions: `const f = Cam.forward(new THREE.Vector3())`, flattened.
 - The harness camera lags a teleported body, so pose contact sheets can frame badly. Say so if you couldn't check a pose.
+- **Timers run on the game's clock in the harness:** `setTimeout` callbacks fire inside `__run`, at game time (so a run repeats). To really wait in a console script, use `__realTimeout`. Sound and music draw from their own random stream there, for the same reason.
+- **A Playground restart doesn't reset everything** (`node dev/check.mjs --only restart` lists it: `Player.backstep`, `parryVar`, `hitTick`...). A repeatable test resets those (`fresh()` in `dev/checks.js` does).
 - Phone checks: `resize_window` with the mobile preset emulates touch. `Touch.on`, `R.renderer.getPixelRatio()` and `Touch.dynScale` tell you what the phone gets. Reset to desktop when done.
 
 ## 9. Performance and settings

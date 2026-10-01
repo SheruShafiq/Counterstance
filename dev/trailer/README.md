@@ -4,7 +4,7 @@
 
 **Version 2 (2026-10-02, the current one):** `edit2.py` → `out/counterstance_trailer_v2.mp4`, cut to the user's track `music/Mechanical Tension.mp3` (decode it first: `ffmpeg -i "music/Mechanical Tension.mp3" -map 0:a -ar 48000 -ac 2 -c:a pcm_f32le dev/trailer/out/mt.wav`). Every shot is in **Love Town** (`sets.js`: Pluto, Charon, dead neon, no hearts), recorded by the `lt_*`, `run`, `swing`, `dive` and `air` shot files. Helpers for movement shots in `lib.js`: `steer(x, z)` (hold a world direction whatever the camera does), `chase({...})` (a trailer camera behind a moving hero), `operator([bodies], {...})` (a steady camera framing a fight). `cuts.py` reviews every cut from its frames. Version 1 (`edit.py`, the Arcade, synth music from `music_trailer.js`) still builds.
 
-A 60-second gameplay trailer for LinkedIn, X and Reddit, cut from footage recorded straight out of the game. First made 2026-10-02 (board card CS-139).
+A 60-second gameplay trailer for LinkedIn, X and Reddit, cut from footage recorded straight out of the game. First made 2026-10-02 (board card CS-144; it was a second CS-139 until 2026-10-01).
 
 **Everything in it is real gameplay**, driven by scripted input the way a player would press it: the parries, the Wall, the strings, the Counters. The only help is the harness's auto-parry (every blow read on time), a few composed camera angles (the cold open), and the Thunderclap's map points placed by script instead of by mouse.
 
@@ -31,4 +31,4 @@ Helpers: `run.sh shot1 shot2 ...` records several and makes contact sheets; `she
 
 - Recording runs at about 25 frames a second; the whole set of 15 shots records in about 3 minutes, the cut renders in about 4.
 - `out/` (recordings and renders, ~1 GB) and `fonts/` are git-ignored; `dev/` never deploys (`.vercelignore`).
-- The recorder works round one game bug without fixing it: `Combat.tokens.melee` is a getter since the tuning panel (2026-09-29), and `arcade.js:83` assigns to it, which throws when an Arcade run starts (CS-140).
+- The recorder used to work round CS-145 (an Arcade run threw at its first wave); the game is fixed (2026-10-01, `Combat.tokens.meleeBonus`), so the workaround is gone.

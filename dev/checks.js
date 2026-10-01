@@ -1,0 +1,226 @@
+// Dev-only: the checks dev/check.mjs runs in the page (after dev/drive.js). Not shipped.
+// A check is { name, fn } where fn(shots) returns { ok, detail, data }: ok is true, false, or 'warn' (worth a look, never
+// a failure: performance numbers, taste). Each check starts from a fresh Playground, so they run in any order or alone.
+// They check that things *work* (no errors, states reached, damage dealt, rules held), never how they *feel*: feel is
+// the user's call (AGENTS §2). Add a check when a bug is fixed, so it stays fixed.
+const C = window.__checks = [];
+const check = (name, fn, o = {}) => C.push({ name, fn, ...o }); // o.draw: this check needs real frames
+const r1 = (x) => Math.round(x * 10) / 10;
+// What a restart doesn't reset in the game itself (the restart check reports it). The checks put these back to their boot
+// values so every check starts the same: parryVar alone (which parry variant comes next, each with its own freeze) was
+// enough to make two identical runs split at their first parry (2026-10-01).
+const LEAKS = { Player: ['caught', 'backstep', 'runPhase', 'rimT', 'hitTick', 'parryVar', 'parrySide', 'preDashSpeed'], Cam: ['roll', 'rollV', 'rollBias', 'idleT', 'fovSpeed'] };
+const OBJ = { Player, Cam }, BOOT = {};
+for (const [o, ks] of Object.entries(LEAKS)) for (const k of ks) BOOT[o + '.' + k] = OBJ[o][k];
+const scrub = () => { for (const [o, ks] of Object.entries(LEAKS)) for (const k of ks) OBJ[o][k] = BOOT[o + '.' + k]; };
+const fresh = (station = 9, clean = true) => { // the dojo, the hero placed, every enemy gone; clean: put LEAKS back
+  if (Game.release) Game.endCounter();
+  Game.startPlayground(station); __run(0.6);
+  for (const e of Enemies.list.slice()) { e.alive = false; e.dispose && e.dispose(); } Enemies.list.length = 0;
+  __run(0.1); place(-95, 0, 0); Combat.debt = 0; Player.maxHp = Player.hp = 1e6; window.__auto = false;
+  if (clean) scrub();
+  return Player;
+};
+const errs0 = () => { window.__errs.length = 0; };
+const errsOut = () => { // the message and where in js/ it was thrown
+  if (!window.__errs.length) return '';
+  const L = window.__errs[0].split('\n'), at = L.find((l) => /\/js\/\w+\.js:\d+/.test(l));
+  return ' · ERR ' + L[0].slice(0, 140) + (at ? ' @ ' + at.match(/js\/\w+\.js:\d+/)[0] : '') + (window.__errs.length > 1 ? ` (+${window.__errs.length - 1} more)` : '');
+};
+const spawnDummy = (type, dx, dz, hp = 1e5) => { const e = Enemies.spawn(type, Player.x + dx, Player.z + dz, { spawn: 'none' }); e.hp = e.maxHp = hp; e.cooldown = 99; e.guards = () => false; return e; };
+const face = (e) => { Cam.yaw = Math.atan2(Player.x - e.x, Player.z - e.z); Player.yaw = Cam.yaw + Math.PI; };
+const mouse = (i, on) => { hold('Mouse' + i, on); Input.mouse.b[i] = on; };
+// Drawing is the slow part headless (software WebGL: ~4 frames a second at 720p). The checks of logic skip R.render (the
+// rig, the HUD and every update still run: hitboxes never read the art); the ones that need pictures turn it back on.
+const _render = R.render.bind(R);
+window.__draw = (on, every = 1) => { let k = 0; R.render = !on ? () => {} : every === 1 ? _render : () => { if (k++ % every === 0) _render(); }; }; // every: draw one frame in N
+window.__runCheck = async (name, shots) => {
+  const c = C.find((x) => x.name === name); errs0(); __draw(!!(c.draw || shots));
+  let r; try { r = await c.fn(shots); } catch (e) { r = { ok: false, detail: String(e && e.stack || e).split('\n').slice(0, 2).join(' ') }; }
+  for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'KeyC', 'KeyE', 'KeyR', 'KeyQ']) hold(k, false); mouse(0, false); mouse(2, false);
+  if (window.__errs.length && r.ok === true) r = { ...r, ok: false, detail: r.detail + errsOut() };
+  return r;
+};
+
+// ── Modes: each one starts and runs without throwing ─────────────────────────────────────────────────────────────
+check('modes', () => {
+  const out = [];
+  Game.startPlayground(0); __run(1); out.push('playground ' + Game.mode);
+  Game.startStory(0); __run(1.5); out.push('story ' + Game.mode);
+  Game.start(1); __run(3); out.push(`arcade wave ${Game.wave}, ${Game.queue.length + Enemies.list.length} coming`); // CS-145 threw here
+  Game.toTitle && Game.toTitle(); __run(0.5);
+  return { ok: !window.__errs.length, detail: out.join(' · ') + errsOut() };
+});
+
+// ── Every Playground station loads, and the hero stands on ground there ──────────────────────────────────────────
+check('stations', () => {
+  const bad = [];
+  PLAYGROUND.stations.forEach((s, i) => { Game.startPlayground(i); __run(0.8); if (!Number.isFinite(Player.y) || Player.y < s.y - 3) bad.push(`${i} ${s.name} y=${r1(Player.y)}`); });
+  return { ok: !bad.length, detail: bad.length ? 'fell: ' + bad.join(', ') : `${PLAYGROUND.stations.length} stations` };
+});
+
+// ── Every enemy type spawns, gets hit by the basic string, takes damage, and a weak one dies ───────────────────────
+check('enemies', () => {
+  const out = [], bad = [], data = {};
+  for (const type of Object.keys(ETYPES)) {
+    fresh(); const e = spawnDummy(type, 0, 2.2); face(e); __run(0.3);
+    const hp0 = e.hp;
+    for (let i = 0; i < 6; i++) { face(e); tap('Mouse0'); __run(0.25); }
+    const dmg = hp0 - e.hp; out.push(`${type} ${Math.round(dmg)}`); data[type + '.dmg'] = Math.round(dmg);
+    if (!(dmg > 0) && !ETYPES[type].fly) bad.push(type);
+  }
+  fresh(); const r = spawnDummy('ronin', 0, 2.2, 1); face(r); for (let i = 0; i < 4 && r.alive; i++) { tap('Mouse0'); __run(0.3); } __run(1.5);
+  if (r.alive || r.hp > 0) bad.push('ronin at 1 hp survived');
+  return { ok: bad.length ? false : true, data, detail: (bad.length ? 'no damage: ' + bad.join(', ') + ' · ' : '') + 'dmg ' + out.join(', ') };
+});
+
+// ── The parry: a swordsman's blows read on contact are parried (not hurt), Weight comes in, the light goes out ────
+check('parry', () => {
+  const P = fresh(), e = Enemies.spawn('ronin', P.x, P.z + 2, { spawn: 'none' }); e.hp = e.maxHp = 1e5; face(e);
+  const s0 = { ...Combat.stats }, hp0 = P.hp; let minLit = 1;
+  window.__auto = true;
+  __run(8, () => { face(e); minLit = Math.min(minLit, FX.lit); });
+  window.__auto = false;
+  const parries = Combat.stats.parries - s0.parries, hurt = hp0 - P.hp;
+  const ok = parries > 0 && hurt === 0 && Combat.debt > 0 && minLit < 0.5;
+  return { ok, data: { parries, hurt: Math.round(hurt), weight: Combat.debt }, detail: `${parries} parries, ${Math.round(hurt)} hurt, Weight ${r1(Combat.debt)}, lights down to ${r1(minLit)}` };
+});
+
+// ── Every Counter, played the way a player plays it: Weight stored, E held to gather, let go ─────────────────────
+check('counters', () => {
+  const out = [], bad = [], data = {};
+  for (const form of Object.keys(COUNTER_FORMS)) {
+    const P = fresh(); const ens = [spawnDummy('ronin', 0, 4), spawnDummy('ronin', 3, 5), spawnDummy('brute', -3, 6)]; face(ens[0]);
+    // Weight is always whole in play (Combat.carry holds the fraction): a fractional one breaks the HUD's marks
+    Combat.debt = Math.ceil(COUNTER_FORMS[form].debt) + 1; const hp0 = ens.reduce((a, e) => a + e.hp, 0);
+    hold('KeyE', true); __run(PL.GATHER_LEVELS[0] + 0.15); hold('KeyE', false);
+    let seen = null, t = 0;
+    __run(20, () => { t += 1 / 60; if (Game.release && !seen) seen = Game.release.form || 'release'; return seen && !Game.release; });
+    const still = !!Game.release; if (still) Game.endCounter();
+    const dmg = hp0 - ens.reduce((a, e) => a + (e.alive ? e.hp : 0), 0);
+    data[form + '.secs'] = r1(t); data[form + '.dmg'] = Math.round(dmg);
+    out.push(`${form}: ${seen || 'never started'} ${r1(t)} s, dmg ${Math.round(dmg)}${still ? ' (still running at 20 s)' : ''}`);
+    if (seen !== form || !(dmg > 0)) bad.push(form);
+    if (P.state === 'dead') bad.push(form + ' killed the hero');
+  }
+  return { ok: bad.length ? false : true, data, detail: out.join(' · ') };
+});
+
+// ── Every ability, cast at a fitting target, spends its Weight and doesn't throw ────────────────────────────────
+check('abilities', () => {
+  const out = [], bad = [];
+  for (const ab of ABILITIES) {
+    const P = fresh(); const e = spawnDummy('ronin', 0, 5); face(e); __run(0.1);
+    const tgt = ab.targets.includes('self') ? P : ab.targets.includes('enemy') ? e : null;
+    if (!tgt) { out.push(ab.id + ' (needs a partner)'); continue; }
+    Combat.debt = 40; Abilities.quick(ab.id, tgt); __run(2);
+    const spent = 40 - Combat.debt; out.push(`${ab.id} −${r1(spent)}`);
+    if (!(spent > 0)) bad.push(ab.id);
+  }
+  return { ok: bad.length ? false : true, detail: out.join(', ') };
+});
+
+// ── Movement: the basic verbs reach their states (run, jump, dash, slide, grapple) ──────────────────────────────
+check('movement', () => {
+  fresh(0); place(0, 12, Math.PI); __run(0.2);
+  const seen = new Set(), mark = () => { seen.add(Player.state + (Player.onGround ? '' : ':air')); };
+  hold('KeyW', true); __run(0.6, mark);
+  tap('Space'); __run(0.5, mark);
+  __run(0.6, mark); tap('ShiftLeft'); __run(0.4, mark);
+  hold('KeyC', true); __run(0.5, mark); hold('KeyC', false); __run(0.3, mark);
+  hold('KeyW', false); __run(0.3, mark);
+  tap('KeyR'); __run(1.5, mark);
+  const want = ['free', 'free:air', 'dash', 'slide'], miss = want.filter((w) => ![...seen].some((s) => s === w || s.startsWith(w + ':')));
+  return { ok: miss.length ? false : true, detail: `states: ${[...seen].join(', ')}${miss.length ? ' · never reached: ' + miss.join(', ') : ''}` };
+});
+
+// ── Bindings: no key does two things on one device, every action has a label (the review's checks, CS-052) ──────
+check('bindings', () => {
+  const bad = [];
+  for (const dev of ['kb', 'pad']) {
+    const seen = {};
+    for (const [a, k] of Object.entries(DEFAULT_BINDS[dev])) { if (k == null) continue; if (seen[k]) bad.push(`${dev} ${k}: ${seen[k]} + ${a}`); else seen[k] = a; }
+  }
+  const unlabeled = Object.keys(DEFAULT_BINDS.kb).filter((a) => Input.label(a, 'kb') === '—');
+  return { ok: !bad.length && !unlabeled.length, detail: bad.length || unlabeled.length ? `shared: ${bad.join('; ') || '-'} · unlabeled: ${unlabeled.join(', ') || '-'}` : `${Object.keys(DEFAULT_BINDS.kb).length} actions, keyboard and pad` };
+});
+
+// ── Determinism: the same seed and the same inputs give the same fight (what replays and before/after tests need) ──
+check('determinism', () => {
+  const play = () => {
+    let s = 4242; const rnd = Math.random; Math.random = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    const P = fresh(); const a = Enemies.spawn('ronin', P.x + 1, P.z + 3, { spawn: 'none' }), b = Enemies.spawn('brute', P.x - 2, P.z + 4, { spawn: 'none' });
+    a.hp = a.maxHp = b.hp = b.maxHp = 1e4; face(a); window.__auto = true;
+    __run(6, (i) => { if (i % 20 === 0) tap('Mouse0'); });
+    window.__auto = false; Math.random = rnd;
+    return [P.x, P.z, P.hp, a.hp, b.hp, a.x, b.z, Combat.debt, Combat.stats.parries].map((v) => Math.round(v * 1000) / 1000).join(' ');
+  };
+  // fresh() puts back the top-level values a restart leaves over (LEAKS); deeper leftovers (inside the rig, the flow, the
+  // Counters) can still make run 1 differ from what came before. Runs 2 and 3 start from the same leftovers, so they must
+  // match: if they don't, something reads the wall clock or an unseeded random (2026-10-01: setTimeout and the sound's
+  // randoms were both found this way and moved onto the game's clock and their own stream, dev/harness.js)
+  const A = play(), B = play(), C3 = play();
+  return { ok: B === C3 ? (A === B ? true : 'warn') : false, detail: B !== C3 ? `repeat runs differ: ${B} | ${C3}` : A === B ? 'three runs identical' : 'repeat runs identical; the first differs (deeper leftovers from the last check)' };
+});
+
+// ── A restart is a clean slate: after a fight, a fresh Playground holds the same plain values as the first time ────
+// (what the determinism check needs, and what a player restarting expects). Clocks that only ever run forward are left out.
+const CLOCKS = /^(time|real|game|lastT|acc|t|runT|waveT|deathT|now)$|At$|Until$|^last/;
+const snap = () => { const o = {};
+  for (const [name, obj] of Object.entries({ Player, Combat, Game, Time, Cam, Abilities })) for (const k of Object.keys(obj)) {
+    const v = obj[k]; if (CLOCKS.test(k)) continue;
+    if (typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string') o[name + '.' + k] = typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : v;
+  } return o; };
+check('restart', () => {
+  fresh(9, false); const a = snap();
+  const e = Enemies.spawn('ronin', Player.x + 1, Player.z + 2.5, { spawn: 'none' }); face(e); window.__auto = true;
+  __run(5, (i) => { if (i % 15 === 0) tap('Mouse0'); if (i === 120) tap('ShiftLeft'); });
+  window.__auto = false; const b = (fresh(9, false), snap());
+  const diff = Object.keys(a).filter((k) => a[k] !== b[k]).map((k) => `${k} ${a[k]}→${b[k]}`);
+  return { ok: diff.length ? 'warn' : true, detail: diff.length ? `${diff.length} values carried over: ${diff.slice(0, 12).join(', ')}${diff.length > 12 ? ' …' : ''}` : 'nothing carried over', data: diff };
+});
+
+// ── Performance: what one standard fight costs (draw calls, triangles, shaders) and which shaders compile mid-play ──
+// Headless Chromium draws in software, so its frame times say nothing about a phone: the counts are what's comparable.
+// BUDGET is ours to tune; going over is a warning, not a failure ("Performance should be authored too", the engine report).
+const BUDGET = { calls: 400, tris: 250e3, programs: 80, geometries: 600, textures: 60, lateShaders: 0 };
+check('perf', () => {
+  const P = fresh(); const inf = R.renderer.info;
+  for (let i = 0; i < 5; i++) Enemies.spawn('ronin', P.x + Math.cos(i * 1.26) * 5, P.z + Math.sin(i * 1.26) * 5, { spawn: 'none' });
+  window.__auto = true; const hud0 = Settings.v.perfHud; Settings.v.perfHud = true; // the F3 overlay's own counters (Perf, hud.js): every pass summed
+  __run(2); const progs0 = inf.programs.length, keys0 = new Set(inf.programs.map((p) => p.cacheKey));
+  const calls = Perf.calls, tris = Perf.tris;
+  // then everything flashy once: a parry fight, each Counter, so the shaders they need get compiled (or not) now. One frame in
+  // four is drawn (software drawing is slow); anything on screen for more than ~70 ms still gets its shader compiled here
+  __draw(true, 4); __run(3);
+  const late = [];
+  for (const form of Object.keys(COUNTER_FORMS)) {
+    const n0 = inf.programs.length; Combat.debt = Math.ceil(COUNTER_FORMS[form].debt) + 1; // Weight is always whole in play (Combat.carry holds the fraction)
+    hold('KeyE', true); __run(PL.GATHER_LEVELS[0] + 0.15); hold('KeyE', false); __run(6, () => !Game.release && Player.state === 'free'); if (Game.release) Game.endCounter();
+    if (inf.programs.length > n0) late.push(`${form} +${inf.programs.length - n0}`);
+  }
+  window.__auto = false; Settings.v.perfHud = hud0;
+  const lateNames = inf.programs.filter((p) => !keys0.has(p.cacheKey)).map((p) => (p.name || 'unnamed') + ' [' + p.cacheKey.slice(0, 400) + ']');
+  const d = { calls, tris, programs: inf.programs.length, programsAtStart: progs0, geometries: inf.memory.geometries, textures: inf.memory.textures, lateShaders: late.length, lateNames };
+  const over = Object.keys(BUDGET).filter((k) => d[k] > BUDGET[k]);
+  return { ok: over.length ? 'warn' : true, data: d,
+    detail: `${calls} calls · ${Math.round(tris / 1000)}k tris · ${d.programs} shaders (${progs0} before the Counters) · ${d.geometries} geometries · ${d.textures} textures` +
+      (late.length ? ` · compiled mid-play: ${late.join(', ')} (pre-warm them)` : '') + (over.length ? ` · over budget: ${over.join(', ')}` : '') };
+}, { draw: true });
+
+// ── A picture of the dojo fight, to look at (only with --shots) ───────────────────────────────────────────────────
+check('shot', async () => {
+  const P = fresh(); for (let i = 0; i < 3; i++) Enemies.spawn('ronin', P.x + i * 2 - 2, P.z + 4, { spawn: 'none' });
+  window.__auto = true; __run(2.5); window.__auto = false; __shot('check_dojo');
+  const t = await Promise.race([Promise.all(window.__shots).then(() => 'saved'), new Promise((r) => window.__realTimeout(() => r('timed out'), 8000))]); window.__shots.length = 0;
+  return { ok: t === 'saved' ? true : false, detail: 'dev/shots/check_dojo.png ' + t };
+}, { draw: true });
+
+// ── The defence benchmark (only with --bench; slow): reading must beat every mash (AGENTS §8) ────────────────────
+check('bench', async () => {
+  const B = await import('/dev/bench-defence.js');
+  const r = {}; for (const s of ['perfect', 'mashParry', 'mashBackstep', 'mashSideDash', 'guard', 'idle']) Object.assign(r, B.run(45, [1, 2, 3], s));
+  const worstMash = Math.min(...['mashParry', 'mashBackstep', 'mashSideDash', 'guard'].map((k) => r[k].dmg));
+  return { ok: r.perfect.dmg < worstMash, data: r, detail: Object.entries(r).map(([k, v]) => `${k} ${v.dmg}`).join(', ') + ` · reading ${r.perfect.dmg < worstMash ? 'beats' : 'DOES NOT beat'} every mash` };
+});
+export default true;

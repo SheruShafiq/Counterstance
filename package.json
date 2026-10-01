@@ -1,1 +1,13 @@
-{}
+{
+  "name": "counterstance",
+  "private": true,
+  "description": "Dev tooling only: the game itself needs no install (index.html loads js/ as classic scripts).",
+  "scripts": {
+    "check": "node dev/check.mjs",
+    "build": "node tools/build.mjs",
+    "serve": "python3 dev/serve.py 8767"
+  },
+  "devDependencies": {
+    "three": "0.170.0"
+  }
+}

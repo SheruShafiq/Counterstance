@@ -2,7 +2,12 @@
 
 Play at **https://counterstance.vercel.app**. Only what you haven't played yet is here. Everything you've already tested is in [TESTED.md](TESTED.md), with your verdict on each. Anything a script could check, I checked myself (e.g. the docs are a 404 on the live site, and no kanji is left).
 
-## 0. The trailer (2026-10-02, CS-139)
+## 0. The tooling pass (2026-10-01, CS-145, CS-147)
+
+- [ ] **Arcade:** start a run. The wave card and its drums show at wave 1 (they were skipped since 2026-09-29: the run threw at every wave's start, CS-145). Play a few waves: anything else odd?
+- [ ] **F3:** the performance overlay has a new last line, the audio latency. Try it with AirPods or other Bluetooth headphones: the output figure should jump. (Safari may say "output not reported".)
+
+## 0. The trailer (2026-10-02, CS-144)
 
 - [ ] Watch **the showcase**: `dev/trailer/out/counterstance_showcase.mp4` (62 s). The splice into the song's outro at 0:51.2: does it sound right?
 - [ ] Watch **v2**: `dev/trailer/out/counterstance_trailer_v2.mp4` (59.6 s, with sound). The splice into the song's outro at 0:48.8: does it sound right? (I couldn't hear it.)

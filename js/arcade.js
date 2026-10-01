@@ -80,7 +80,7 @@ const Arcade = {
     G.queue = plan.spawns.map((q) => ({ type: q[0], t: q[1] + 1.4, opts: q[2] || {} }));
     G.hz = plan.hazards; G.hzT = {}; for (const k in G.hz) G.hzT[k] = G.hz[k] * rand(0.5, 0.9) + 3;
     World.storm = clamp01((n - 2) / 6 + (plan.modKey === 'STORM' ? 0.5 : 0));
-    Combat.tokens.melee = (n >= 8 ? 3 : 2) + (Net.connected ? 1 : 0) + (plan.modKey === 'FRENZY' ? 2 : 0);
+    Combat.tokens.meleeBonus = (n >= 8 ? 1 : 0) + (Net.connected ? 1 : 0) + (plan.modKey === 'FRENZY' ? 2 : 0); // on top of the tuned attackers (2 by default, as the old base)
     Combat.tokens.ranged = 2 + (Net.connected ? 1 : 0) + (plan.modKey === 'CROSSFIRE' ? 1 : 0);
     this.card0 = { n, name: plan.name, over: plan.over, boss: plan.boss, modKey: plan.modKey, storm: r3(World.storm) }; // what the guest is shown (with the mode, when a run starts)
     this.announce(this.card0);

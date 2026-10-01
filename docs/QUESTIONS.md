@@ -58,6 +58,12 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 
 114. **"Why can I move forward when charging a jump"** (TEST_FEEDBACK): it's on purpose: winding a jump from standstill crouches you into a slow shuffle (70% of walking speed) so you can line it up, and a sprint keeps running through the wind-up for a running jump. Rather be rooted in place while it winds from standstill (the sprint version unchanged)?
 
+## Open (2026-10-01, the tooling pass; details in docs/TOOLING.md)
+
+115. **Should a failed check stop a deploy?** Right now every push to `main` goes live at once. Sessions now run a quick automatic check before pushing (it caught the Arcade crash on its first run). We could also have GitHub run the same check on every push and make Vercel wait for it: safer, but it uses your GitHub Actions minutes, and a push takes a few minutes longer to go live. Want that, or is "sessions check before pushing" enough?
+116. **Restarting the Playground keeps a few things from your last fight** (whether your next dodge is a backstep, which parry animation comes next, and so on). Nothing you'd likely notice, but it makes tests less repeatable. OK to make a restart start completely fresh? (CS-149)
+117. **Which tool next?** (a) the first Counter of a session may stutter while the game prepares its graphics: prepare them at load (CS-148); (b) a "record that" button: when something weird happens on your phone, one tap saves the last 30 seconds of your inputs so a session can replay exactly what happened (CS-150); (c) a "copy report" in the F3 overlay with your iPhone's real frame times (CS-151); (d) Playground switches to turn off hit-stop, camera shake, effects, sound or music one at a time on a move, to find what sells it (CS-046). Pick any, or none for now.
+
 ## Withdrawn (2026-10-01): the user prefers to rewrite the story together, section by section (STORY v5)
 
 - **83 answered:** "the girl had the swords and the guy has guns, in my story board I accidentally reverted it" (also answers 78 a). **82, 84 and 85 are withdrawn:** "I don't wanna answer them, but rewrite the whole thing with you, one section at a time". Their ideas may come back up in the right section.

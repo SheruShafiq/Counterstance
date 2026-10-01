@@ -1,0 +1,31 @@
+{
+ "at": "2026-10-01T15:59:54.501Z",
+ "seed": 1,
+ "commit": "bc4857c",
+ "checks": {
+  "enemies": {
+   "ronin.dmg": 83,
+   "gunner.dmg": 83,
+   "brute.dmg": 83,
+   "dancer.dmg": 83,
+   "caster.dmg": 0,
+   "duelist.dmg": 83,
+   "herald.dmg": 83
+  },
+  "parry": {
+   "parries": 3,
+   "hurt": 0,
+   "weight": 3
+  },
+  "counters": {
+   "release.secs": 1.8,
+   "release.dmg": 372,
+   "kagura.secs": 5.2,
+   "kagura.dmg": 1340,
+   "thunder.secs": 13.8,
+   "thunder.dmg": 266,
+   "star.secs": 1.1,
+   "star.dmg": 2509
+  }
+ }
+}
