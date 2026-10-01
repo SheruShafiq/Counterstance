@@ -191,6 +191,8 @@ Starting points to react to, not proposals to accept. Mixing them is expected.
 42. **The gate is mentioned in passing** on the walk to the club; a real in-game clock paces the story.
 43. **The aliens lie** to anyone outside the collective and do anything that serves the whole; no lies among themselves (replaces 29's truth-as-weapon). Changed in Project_0's World.md.
 44. **Never "hacking"** in the story's words: hijacking, taken, compromised.
+45. **The town is Tombaugh** (2026-10-02, "Tombaugh is good"), after the heart-shaped region on the real Pluto, Tombaugh Regio. "Love Town" was the old honeymoon brand; it survives on a faded sign over the dead resort strip. Older notes that say Love Town mean Tombaugh.
+46. **The reveal of the aliens comes after the credits:** Vee kills the priest with the strike; the next Continue warps the camera to the aliens' world, where a man identical to the priest has watched it all, with five more behind him: "Hypothesis confirmed. Annihilation necessary."
 31. **When:** about 7755, a decade or so before Project_0's prologue (7765). Counterstance is where it all started; it grows into the interstellar war over a couple of decades.
 30. **The montage** stays on the two of them, falls and catches included; picking Vee plays the same montage until they meet.
 

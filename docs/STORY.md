@@ -52,6 +52,9 @@
 35. **Clyde knows the tunnels:** "they have been together and around since birth".
 36. **Don't lean on draft 1 for every point** ("maybe the rough doesn't break through"): the icy plains are replaced by the old honeymoon strip.
 37. **Liked:** "Rude", "Works both ways", "If your eyes change colour, I'm hitting you with the pipe", the co-op detail on Clyde, the ripple ("exactly how I wanted them to figure the source out").
+38. **The town is Tombaugh** (LORE 45).
+39. **The alien reveal is after the credits** (the user's: "we kill him. And then cut back to the title screen, next time u press continue to play, instead of jumping back to a blown up pluto camera warps much much much far away, all the way to the aliens planet, where there's a guy looking exactly like the priest ... and then it cuts off on an eerie line like 'Hypothesis confirmed; annihilation necessary'"). Replaces round 7's overlay flicker in the chapel.
+40. **Victor's level 3 chain: a setting**, automatic or a press per action.
 8. **When:** about 7755, "a decade or so before the opening scene of Project_0"; Counterstance "is when it all started".
 7. **The aliens' weapon is the truth** (from Project_0's aliens, who can't lie): "take a page from Chernobyl and Orb on this, the whole, truth is always there, it never cares for anyone's faith, feelings or emotions" (RESEARCH, "Truth that doesn't care").
 
@@ -67,6 +70,11 @@
 | 6 | The road (their customers) | Not started |
 | 7 | The duel | Not started |
 | 8 | The chapel, and after | Not started |
+
+### Round 8: how the violence stops the gate (2026-10-02, in discussion)
+
+- **The user:** "how's making everyone go cookoo stopping the gate from being built?"
+- **Offered:** the violence isn't the weapon; it's the cover. (1) **Hands inside:** the worm's real targets are the reactor and gate crews; taken on shift, they sabotage the build in ways that look like human error (a coil cut "by accident", a crane drop, a bad calibration), like Stuxnet's centrifuges failing as if by chance. (2) **The cover story:** if only engineers went strange, someone would look at the gate. If the whole town does, it's "an outbreak", and Earth quarantines Pluto: no ships, no parts, no crews, the project suspended, the quarantine renewed for years on a colony nobody cares about. (3) **The deaths** make the quarantine certain; to a collective that will do anything for the whole, they cost nothing. Seeds: Hal's double shifts ("Nobody tells us why"), a news line about the gate's third equipment failure this month.
 
 ### Round 7: the user's 17 notes on the storyboard (2026-10-02)
 

@@ -10,9 +10,9 @@ One line per event, oldest first. **[AGREED]** the user decided it; **[P0]** fro
 |---|---|---|
 | 13.8 billion BCE → 2089 | Real history, as Project_0's own timeline tells it (God's "seasons"; WWIII never happens in 2089) | [P0] |
 | [OPEN] | Pluto settled at the edge of the solar system. Its black-hole plant comes first, for the heat; the town grows around it | [AGREED] the plant is at the centre of town |
-| [OPEN] | Love Town's golden age: the honeymoon destination on Pluto's heart-shaped glacier | LORE 21 |
+| [OPEN] | The golden age: the honeymoon destination on Pluto's heart-shaped glacier, sold as "Love Town" | LORE 21 |
 | [OPEN] | The decline: the honeymoon trade fades; the poor stay, living on cheap repaired tech | LORE 1, 11 |
-| ~7730s [PROPOSED] | Clyde and Vee born in Love Town (the montage) | |
+| ~7730s [PROPOSED] | Clyde and Vee born in Tombaugh (the montage) | |
 | [OPEN] | Humanity begins its first gate out of the solar system at Pluto, powered by the plant | [AGREED] |
 | [OPEN] | The aliens see the gate as the line humanity must not cross. A human sells them the implant maker's private signing key, for money. Their agent arrives as the town's priest | [AGREED] |
 | Before the wedding | The priest is already in place; he marries Clyde and Vee | LORE |
@@ -35,8 +35,9 @@ One line per event, oldest first. **[AGREED]** the user decided it; **[P0]** fro
 | When | What | Source |
 |---|---|---|
 | ~7755 | Vee dies in the blast; nobody escapes Pluto | [AGREED] LORE 41 |
-| ~7755-56 | The solar system sees half of Pluto vanish. Investigators study the remnants: signed updates, the export log, the priest's body. [PROPOSED] Vee's suit recorder survives, and her voice is the first report of the invasion, played on every screen | [AGREED] the remnants |
-| ~7756 | The aliens' stall fails, and the war starts early, before either side is ready | [AGREED] |
+| ~7755-56 | The solar system sees half of Pluto vanish. Investigators study the remnants: signed updates, the export log, the broadcast's pattern. [PROPOSED] Vee's suit recorder survives, and her voice is the first report of the invasion, played on every screen | [AGREED] the remnants |
+| ~7755 | Far away, the collective watches it through the priest: "Hypothesis confirmed. Annihilation necessary." | [AGREED] |
+| ~7756 | The aliens' stall is over; the war starts early, before either side is ready. Humanity learns who it's fighting when they arrive | [AGREED] |
 | Hidden layer | The black-hole plant disaster is the event that gives God "the push to start the war arc" | [P0] Ramblings |
 | ~7757 [PROPOSED] | Project_0's protagonist is born (about 8 in 7765, about 20 in 7777) | [P0] ages |
 | 7755-7765 | The war spreads inward. Hacks through stolen private keys continue; vulnerabilities get patched ("since last month's incident") | [P0] |

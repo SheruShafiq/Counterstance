@@ -392,7 +392,7 @@ Hold attack to charge. Each level is a different move:
   - **The drag-slam:** in a juggle (1.2–1.4 s after an air hit or a follow), **C** grabs whoever is up there with you and drives them into the ground (DOWN). A slam (an ink frame): 40 to them and a bounce, 15 and a pop-up to anyone within 3.8 m. Without anyone to grab, it's still a plummet-slam.
   - Measured: two cuts, a hold (rising cut, the enemy 3.8 m up), follow, two air cuts, drag-slam: 106 damage. Charge 2: launcher, follow. Charge 3: beam, blink, launcher (4 m up); on a low-health enemy, blink and finisher.
 
-### 3.2a Level 3, the Victor rework · PROPOSED (2026-10-02)
+### 3.2a Level 3, the Victor rework · SETTLED (2026-10-02: "I like Victor's level 3"), not built
 
 The user: "For level 3 I want a teleporting combo like this" (Victor's Heat Smash, Tekken 8; RESEARCH "Victor's Heat Smash"). It changes the SETTLED level 3 above ("not a teleport, nearly"), at the user's request.
 
@@ -401,7 +401,7 @@ The user: "For level 3 I want a teleporting combo like this" (Victor's Heat Smas
 - **Blink again;** land; **the overhead:** both hands up, a held beat, then the slam: an amber eruption from the ground, debris, the one ink frame of the move.
 - **If the first cut is guarded,** skip straight to the blink and overhead (Victor's rule): it breaks the guard.
 - **Nobody in reach:** the existing beam fires instead, so it isn't lost.
-- **Two ways to drive it** (QUESTIONS 106): the whole chain plays out once you let go (like the wheel), or each blink needs a just-timed press (the first use of 3.2b); miss the timing and the chain ends early. Phones: automatic either way.
+- **How it's driven is a setting** (the user, 2026-10-02: "lets make that a setting, you can either choose to have each action be a click or for it to do it automatically"): **Automatic** (the whole chain plays out once you let go, like the wheel) or **Press each** (each blink needs a well-timed press; miss it and the chain ends there). Phones default to Automatic.
 - **Rules kept:** no camera cuts and no yaw (composed offsets that glide back at most); no slow motion; hit-stops within 55 ms; in co-op the world never stops. New sounds may reuse and combine existing ones.
 - **Level 2** is still open (CS-124); Victor's kit is a source of ideas.
 

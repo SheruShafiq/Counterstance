@@ -2,7 +2,7 @@
 
 The one living storyboard for Counterstance. We keep editing it until we're happy. Questions that are still open live in `docs/QUESTIONS.md`, not here.
 
-**The story in one breath.** Love Town, Pluto, about 7755. Humanity is building its first gate out of the solar system, powered by the black-hole reactor at the heart of town. Someone at the implant maker's local depot sells Pluto's signing key for two tickets off the rock. The buyer turns the town's cheap implants against their owners on a clock, every six hours, to stall the gate. Clyde and Vee, two ordinary newlyweds, live through it. It takes Clyde. Vee traces the signal to the chapel where they married, learns that the priest isn't human, and cuts the reactor open. Half of Pluto is gone, and she with it. What's found in the remnants starts the war.
+**The story in one breath.** Tombaugh, Pluto, about 7755. Humanity is building its first gate out of the solar system, powered by the black-hole reactor at the heart of town. Someone at the implant maker's local depot sells Pluto's signing key for two tickets off the rock. The buyer turns the town's cheap implants against their owners on a clock, every six hours, to stall the gate. Clyde and Vee, two ordinary newlyweds, live through it. It takes Clyde. Vee traces the signal to the chapel where they married, learns that the priest isn't human, and cuts the reactor open. Half of Pluto is gone, and she with it. Very far away, the ones who sent the priest draw their conclusion.
 
 **The clock.** A real clock runs through the whole game, on the HUD and on clocks around town (colony time, 24 hours; Pluto's own day is six Earth days long and always dark). Everything happens by it. The waves come at 17 past every sixth hour: 00:17, 06:17, 12:17, 18:17.
 
@@ -24,7 +24,11 @@ The menu:
 
 New Game asks how to play: **with the AI** (the AI plays the partner) or **with a person** (create or join a room). Then the player chooses who to main, Clyde or Vee, and the playable introduction begins.
 
-After the credits, the title shot is never the same again: Pluto is broken in half.
+After the credits, the game returns to the title. The next time the player presses Continue, the camera doesn't warp down to Pluto. It warps out: past the broken Pluto, past the edge of the solar system, much, much further, to a world no human has seen. A man stands there, looking exactly like the priest. He has just watched it all happen. He turns. Behind him stand five more, identical.
+
+A line, flat and quiet: **"Hypothesis confirmed. Annihilation necessary."**
+
+Cut to black. After that, the title shows Pluto broken in half, for good.
 
 ## Opening Montage
 
@@ -76,7 +80,7 @@ The walk to the club is officially the start of the game.
 
 ### The Approach
 
-The streets are neon-lit and empty as far as the eye can see. Brand and shop signs are the only light, and over all of it, the Heart: the black-hole reactor at the centre of Love Town, the shining thing the whole planet is proud of. From a distance, the bass of a club.
+The streets are neon-lit and empty as far as the eye can see. Brand and shop signs are the only light, and over all of it, the Heart: the black-hole reactor at the centre of Tombaugh, the shining thing the whole planet is proud of. From a distance, the bass of a club.
 
 The long walk teaches movement: charged sprint, jump, double jump, wall-run and more. Their talk fills in why tonight matters.
 
@@ -292,10 +296,10 @@ Clyde has an idea: a system in each other's bodies that is always ready to defen
 - *(Beat.)*
 - **VEE:** Every implant we ever sold.
 - **CLYDE:** Every implant we ever sold.
-- *A city-wide alert over the news wall:* "LOVE TOWN IS UNDER HEALTH QUARANTINE. ALL DEPARTURES SUSPENDED. REPORT SYMPTOMS TO YOUR LOCAL SHELTER."
+- *A city-wide alert over the news wall:* "TOMBAUGH IS UNDER HEALTH QUARANTINE. ALL DEPARTURES SUSPENDED. REPORT SYMPTOMS TO YOUR LOCAL SHELTER."
 - **VEE:** Departures suspended.
 - **CLYDE:** I'm filing a report. Planet AI, security priority.
-- *He sends it. Minutes later, the reply:* "REPORT REVIEWED. NO ANOMALY DETECTED IN SIGNED FIRMWARE. THANK YOU FOR KEEPING LOVE TOWN SAFE."
+- *He sends it. Minutes later, the reply:* "REPORT REVIEWED. NO ANOMALY DETECTED IN SIGNED FIRMWARE. THANK YOU FOR KEEPING TOMBAUGH SAFE."
 - **VEE:** *(very quiet)* How much trouble are we in?
 - **CLYDE:** I don't know.
 
@@ -359,7 +363,7 @@ Clyde has an idea: a system in each other's bodies that is always ready to defen
 
 **[Day 3 · 03:00] The old strip.**
 
-*The tunnels' far exit opens onto the old honeymoon strip: the resorts the town was once famous for, dead for twenty years. Hotel towers dark, heart-shaped pools frozen solid, a faded sign over all of it: LOVE TOWN. A second Playground, made of ruins: towers to grapple between, and room for every Counter tier and the abilities from the parts they've taken.*
+*The tunnels' far exit opens onto the old honeymoon strip: the resorts the town was once famous for, dead for twenty years. Hotel towers dark, heart-shaped pools frozen solid, a faded sign over all of it: LOVE TOWN, what the whole town was called back when people still came. A second Playground, made of ruins: towers to grapple between, and room for every Counter tier and the abilities from the parts they've taken.*
 
 - **VEE:** *(looking up at the sign)* People used to come from Earth for this.
 - **CLYDE:** People used to come from Earth.
@@ -482,7 +486,7 @@ Silent, she takes her stance. A burst of energy releases from her, and she stays
 
 She keeps charging.
 
-He stops pretending. The warmth leaves his face like a screen switching off. For one flicker, as the lights around her die, the overlay over him fails too, and the face underneath belongs to no one: smooth, plain, a face that could be anybody's. He doesn't call on God. He calls the town. The sheltered in the pews rise with blue eyes, and countless more lunge into the chapel, breaking through the walls and the ceiling, about to tear her apart.
+He stops pretending. The warmth leaves his face like a screen switching off. He doesn't call on God. He calls the town. The sheltered in the pews rise with blue eyes, and countless more lunge into the chapel, breaking through the walls and the ceiling, about to tear her apart.
 
 Then dark. A bright set of sparks around Vee. It's Clyde.
 
@@ -496,14 +500,14 @@ She walks out into the square, beneath the Heart. She knows exactly where its se
 
 She cuts through.
 
-The Heart's light pours down her blade, a reaction no body can survive, and she routes all of it into one strike and fires. The top half of the planet, in an instant, dust. Ground down to its core. A shiver runs through humanity's entire infrastructure.
+The Heart's light pours down her blade, a reaction no body can survive, and she routes all of it into one strike and fires, straight through the chapel door, where the priest is still standing. The top half of the planet, in an instant, dust. Ground down to its core. A shiver runs through humanity's entire infrastructure.
 
 ## After
 
 Everyone in the solar system sees half of Pluto vanish. It can't be hidden.
 
-Investigators come out to the edge and go through what's left: implants full of updates signed with Pluto's own regional key, an export log with Rafe's name on it, a broadcast that checked in every six hours, and a body from the chapel that isn't human.
+Investigators come out to the edge and go through what's left: implants full of updates signed with Pluto's own regional key, an export log with Rafe's name on it, a broadcast that checked in every six hours.
 
-And, in the wreckage, Vee's suit recorder, still intact. The last voice from Love Town, played on every screen in the solar system, is hers.
+And, in the wreckage, Vee's suit recorder, still intact. The last voice from Tombaugh, played on every screen in the solar system, is hers.
 
-The aliens' quiet plan needed silence, and you can't silence half a planet. The war comes early, before either side is ready.
+Nobody on Earth knows yet who was behind it. They find out when the answer arrives from very far away (see the title screen), and the war comes early, before either side is ready.

@@ -41,6 +41,12 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **Checked:** every shot's state sequence logged (e.g. the Thunderclap reaching level 10 and its storm, the finisher on an opened alien); contact sheets of every shot and of the whole cut; the mix's loudness per second; flashes per second.
 - **Not checked:** nothing was heard. The music is synthesised by the same engine whose ending songs were judged "nothing like" the references (CS-009), so it may need replacing with a track of yours; the edit is set up to re-cut to any track. No vertical (9:16) version yet.
 
+## 2026-10-02 · Tombaugh; the reveal after the credits; level 3's setting
+
+- **Asked:** "Tombaugh is good"; "how's making everyone go cookoo stopping the gate from being built?"; the reveal as a post-credits scene on the aliens' world ("Hypothesis confirmed; annihilation necessary"); "lets make that a setting" (level 3's chain); "what should we do next?"
+- **Done:** the town is Tombaugh across the storyboard, PROJECT0, TIMELINE and Project_0's World.md (7836c62); "LOVE TOWN" stays as the faded sign over the old strip (LORE 45). The reveal written into the title screen: Vee's strike kills the priest; the next Continue warps to the aliens' world (LORE 46); the chapel's overlay flicker removed; investigators no longer find a body (nothing survives ground zero). Level 3 SETTLED with an Automatic / Press each setting (GDD 3.2a). The gate question answered with "the violence is the cover" (STORY v5 round 8; QUESTIONS 108).
+- **Not done:** no code changed.
+
 ## 2026-10-02 · Storyboard round 7, Victor's level 3, GPT's reports
 
 - **Asked:** a performance and fidelity pass ("I had GPT prepare some research for u, not sure how much of it is worth while"); level 3 as "a teleporting combo like this" (Victor's Heat Smash, a clip); 17 notes on the storyboard; image prompts for GPT; Nolan's research for dialogue.
