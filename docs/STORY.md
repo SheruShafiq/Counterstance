@@ -52,6 +52,13 @@
 | 7 | The duel | Not started |
 | 8 | The chapel, and after | Not started |
 
+### Round 6: Vee's death, the middle from scratch, the reactor (2026-10-02, in discussion)
+
+- **The user:** "maybe Vee doesn't reach earth, maybe she dies in the explosion... and then studying the remnants is maybe how humanity finds out? What do u think?" (This would change LORE 14 and 17: canon has her survive and reach Earth.)
+- **The user on the middle:** "I more or less wanna do the whole thing from scratch again, I hate all of it, the gate can be a conversation between people or even our protagonists." Draft 2's middle is scrapped; it gets rebuilt from what the ending needs, starting from the feeling it should have.
+- **The user on the reactor:** "Idk how Vee gets a hold of the reactor's entire power supply."
+- **Offered:** her death fixes a plausibility gap (no one at ground zero of a planet-breaking blast survives) and the truth still gets out through evidence nobody can hide, the way Sweden's Forsmark plant detected Chernobyl's fallout two days later and forced the Soviet admission; a recording of her found in the wreckage could keep LORE 14's "on every screen". For the reactor: she cuts it open (her trade), she takes the aliens' own controls in the chapel, or she never meant to (it breaks during the fight). QUESTIONS 97-99.
+
 ### Draft 2 of the storyboard (2026-10-02)
 
 The user: "let's try to rewrite the storyboard again with our newly developed plotlines, as well as a general timeline of all the events from Counterstance to Project_0." Written as **`Storyboard_v2.md`** (repo root; draft 1 untouched), tagging every beat AGREED, PROPOSED or OPEN, and **`docs/TIMELINE.md`**. Next: go through draft 2 section by section.

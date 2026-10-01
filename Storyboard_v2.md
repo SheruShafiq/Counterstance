@@ -46,7 +46,7 @@ Your storyboard (`Storyboard.md`, draft 1) rewritten with everything we've worke
 
 ## The middle: the day after, the night, the hideout
 
-[OPEN] The structure of the middle. Draft 1's beats are kept below, updated where agreed decisions change them.
+**[SCRAPPED 2026-10-02]** "I more or less wanna do the whole thing from scratch again, I hate all of it, the gate can be a conversation between people or even our protagonists." Kept below only for reference; the new middle is rebuilt from what the ending needs (STORY v5 round 6).
 
 - **Morning: the Playground.** Their sandbox, where they test experiments and sell whatever doesn't explode: expensive hardware for poor people, built from scrap. They test the oath on each other. All the mechanics (dive, spin cut...). The Playground stays open all game.
 - **The garage.** Selling today's work. The priest drops by, asking how the neural implants are made and whether something built so cheaply is safe for something so sensitive. Two nerds who love to teach explain everything. [AGREED] He's the operator, and his position is perfect (confessions, weddings, who works where). [PROPOSED] He's learning exactly what cheap implants can't check.

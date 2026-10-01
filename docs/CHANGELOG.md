@@ -15,6 +15,12 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **Checked:** every shot's state sequence logged (e.g. the Thunderclap reaching level 10 and its storm, the finisher on an opened alien); contact sheets of every shot and of the whole cut; the mix's loudness per second; flashes per second.
 - **Not checked:** nothing was heard. The music is synthesised by the same engine whose ending songs were judged "nothing like" the references (CS-009), so it may need replacing with a track of yours; the edit is set up to re-cut to any track. No vertical (9:16) version yet.
 
+## 2026-10-02 · Story round 6: Vee's death, the middle scrapped, the reactor
+
+- **Asked:** "maybe Vee doesn't reach earth, maybe she dies in the explosion..."; "I more or less wanna do the whole thing from scratch again, I hate all of it"; "Idk how Vee gets a hold of the reactor's entire power supply."
+- **Recorded:** STORY v5 round 6; draft 2's middle marked scrapped; QUESTIONS 97-99. Forsmark (Chernobyl's detection in Sweden) checked as a real precedent for the truth getting out without a witness.
+- **Not done:** nothing decided; no code changed.
+
 ## 2026-10-02 · Storyboard draft 2 and the timeline
 
 - **Asked:** "The pluto sabotage is buying time. B is shit ... feel free to fix inconsistencies like mm and reactor position in Project_0. Then let's try to rewrite the storyboard again with our newly developed plotlines, as well as a general timeline of all the events from counter stance to Project_0."
