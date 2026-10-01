@@ -12,8 +12,11 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 87. **The 2045 timestamp** is in Project_0's own storyboard (the first scene's on-screen date, "2045-11-23 14:32:10 UTC"). Keep it as a deliberate misdirect, change it to 7765, or drop it?
 88. **Why was the alien on Pluto?** Round 1's three ideas (the lab, the test, the door) all have the aliens striking first, which the user doesn't want: "we need a very solid reason for them to initiate or do something else." Round 2's ideas are in STORY v5. Being worked out together.
 
-89. **Aliens on Pluto: which direction?** (A) none: a fully human crime, the aliens stay in Project_0's later war; (B) the collective is human, the "aliens" began as people (a big change to Project_0); (C) keep the alien hive but give it a history and real reasons. Or none of these.
-90. **The ending's scale:** a suit reactor can't plausibly turn half of Pluto to dust. Is the half-planet sacred, or open? (If it stays: Project_0 already plans a black-hole power plant disaster, and plants are built far from people.)
+89. **Partly answered 2026-10-02:** the hive isn't relatable; no aliens on Pluto "doesn't work the ending I have in mind"; they must be a real threat that fits Project_0. Now: QUESTIONS 91. (Was: **Aliens on Pluto: which direction?** (A) none: a fully human crime, the aliens stay in Project_0's later war; (B) the collective is human, the "aliens" began as people (a big change to Project_0); (C) keep the alien hive but give it a history and real reasons. Or none of these.
+90. **The ending's scale:** a suit reactor can't plausibly turn half of Pluto to dust. Is the half-planet sacred, or open? (If it stays: Project_0 already plans a black-hole power plant disaster, and plants are built far from people.) **Answered 2026-10-02:** not sacred, "but it's a sick concept that I'd like to pull off if possible". Now: QUESTIONS 92.
+
+91. **The alien on Pluto, round 4:** "the witness" (watches under a no-interference rule; humans do all of it; he can only tell the truth at the end), "the buyer" (bought the keys only to read people; a human does the takeover with the same keys), or neither?
+92. **The ending:** framed as Vee's strike, really Pluto's black-hole plant opened with the stolen keys (the numbers work; Project_0's Ramblings already make a black-hole plant disaster the war's trigger). Yes, no, or tweak?
 
 ## Withdrawn (2026-10-01): the user prefers to rewrite the story together, section by section (STORY v5)
 

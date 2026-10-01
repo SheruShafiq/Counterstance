@@ -9,6 +9,12 @@
 - Every section is checked against Project_0, now in this repo in full (PROJECT0.md: §7 the rules, §8 where Counterstance sits and the echoes between the two stories). Project_0 can change too, when the user agrees (PROJECT0.md §10).
 - `Storyboard.md` stays the user's draft. v4 (below) is set aside: a pile of ideas to draw from, not a plan.
 
+### What the user loves in stories (2026-10-02; the bar, not templates)
+
+"I love stories, they have been the most impactful things on my life ... they have all shaped me as a person." Attack on Titan ("forever the most important piece of media for me at every level"), Vinland Saga (realism, historical accuracy, dialogue, themes, delivery), Final Fantasy VII, NieR Replicant and Automata (the mind-bending narrative, how it pieces together, moral and philosophical themes), Cyberpunk 2077 and Blade Runner (aesthetics), Christopher Nolan (Interstellar, Oppenheimer, The Odyssey), Orb (dialogue), The Good Place (its afterlife), Expedition 33 (story, execution, presentation), John Wick (gun combat), DBS: Broly (animation, score, a simple but deeply impactful story).
+
+**These set the standard; they are not templates.** The user, 2026-10-02: "stop tryna copy Isayama into everything, the point was to let you know the standard of writing that I love, not to recreate AoT in every little moment."
+
 ### Agreed
 
 1. **Vee has the swords, Clyde the guns** (LORE 17 stands). The user: "I thought it'd be cool yeah if the girl had the swords and the guy has guns, in my story board I accidentally reverted it."
@@ -21,6 +27,10 @@
 10. **The core conflict is individualism against the collective** ("The core base of conflict is individualism vs collective").
 11. **The standard is brutal realism** (Yoko Taro, Hajime Isayama): "The whole love outweighs a planet is not me, don't like it. The reason I like Yoko Taro and Hajime Isayama's writing so much is because it's brutally real, no fantasy or arbitrary concept can just override the cruelty of reality." So nothing like "love outweighs a planet".
 12. **Clyde and Vee are not targeted:** "Not a fan of them targeting our couple either, they are just any other folk on the town, they shouldn't get special attention." (This retires the draft's "little do they know that last one was intended".)
+13. **Fantasy on the surface, a real mechanism underneath.** "We frame it as love moving the corpse but the reality is in fact dead man's switch. We can frame things in fantasy while still having justifications for it."
+14. **Real engineering talk between characters**, never explained to the player: "while we don't need to explain SSH to user in game, the lingo between characters must make sense with real concepts like private signing keys, scheduling cron jobs, radio waves, frequency differences and other engineering and hardware terms, with some liberties taken for future like having mini reactors to power humans or black holes".
+15. **The hive isn't relatable** ("Yeah a hive isn't exactly the most relatable"). In Project_0 the aliens are "a means to an end", so being arbitrary there is fine, "but in Counterstance obviously you won't know that so they do need to be a very real threat and still make sense with Project_0". Project_0's contradictions are to be fixed too.
+16. **No aliens on Pluto doesn't fit the user's ending.** Someone has to be there to see it.
 8. **When:** about 7755, "a decade or so before the opening scene of Project_0"; Counterstance "is when it all started".
 7. **The aliens' weapon is the truth** (from Project_0's aliens, who can't lie): "take a page from Chernobyl and Orb on this, the whole, truth is always there, it never cares for anyone's faith, feelings or emotions" (RESEARCH, "Truth that doesn't care").
 
@@ -36,6 +46,15 @@
 | 6 | The road (their customers) | Not started |
 | 7 | The duel | Not started |
 | 8 | The chapel, and after | Not started |
+
+### Round 4: the ending's energy, and an alien who is there (2026-10-02, in discussion)
+
+- **The user on the half-planet:** "The idea of turning Pluto to dust is from taking a deeply stable more or less infinite energy source from both their bodies and exposing all its combined energy in attack, it does feel a little stupid, as in why is just anyone able to do that, and how hasn't this already wiped humanity many times over". "Half Pluto ending isn't sacred to me, but it's a sick concept that I'd like to pull off if possible."
+- **The numbers (computed 2026-10-02):** pulling Pluto apart takes about 5.7 × 10²⁷ J (its gravitational binding energy). A fusion micro-reactor's fuel holds about 3 × 10¹⁴ J per kilogram: suits fall short by about ten trillion times. **A Project_0 power-plant black hole** (a mountain's mass, 10¹¹ kg) holds about **9 × 10²⁷ J**, roughly 1.6 times what it takes, and normally leaks it as about 36 GW of Hawking radiation over about 2.7 billion years. The liberty: releasing it at once (Project_0: black holes are "still not completely understood").
+- **Already in Project_0:** `Ramblings.md`: "The black hole power plant disaster is a killer world event ... could use it as the trigger ... And that gives god the push to start the war arc." Counterstance's ending could *be* that disaster.
+- **Idea (not decided):** framed as Vee's final strike; underneath, Pluto's black-hole plant (plants are built far from people, and Pluto is as far as it gets). Why not just anyone: you need a plant and the access to open it; she has the keys the whole night was built on. Why it never happened before: it hasn't; this is the first, and it's why the solar system fears the plants afterwards.
+- **Idea for the aliens (not decided): the witness.** The aliens don't strike first. One of them is on Pluto to observe humanity at the edge, under a rule of non-interference. Humans do everything: someone sells the keys, someone buys them and takes the town. He watches, records and never intervenes. At the end he can only say true things ("I did not do this. Your own people did."), and what the collective learns from Pluto (people selling their own for profit, and one person able to end half a planet) is what decides the war. Alternative: **the buyer** (the aliens bought the keys from a human only to read people; the takeover is a human's doing with the same keys).
+- **Project_0's contradictions, possible fixes (not decided):** no feeling but fear → no individual feeling, but the collective still prefers to survive; can't lie but blends in → he never claims anything, people assume; exterminate, not just isolate → humans can't leave the solar system yet, and Pluto shows what they'll do when they can.
 
 ### Round 3: challenge everything (2026-10-02, in discussion)
 

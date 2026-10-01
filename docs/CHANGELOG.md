@@ -15,6 +15,14 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **Checked:** every shot's state sequence logged (e.g. the Thunderclap reaching level 10 and its storm, the finisher on an opened alien); contact sheets of every shot and of the whole cut; the mix's loudness per second; flashes per second.
 - **Not checked:** nothing was heard. The music is synthesised by the same engine whose ending songs were judged "nothing like" the references (CS-009), so it may need replacing with a track of yours; the edit is set up to re-cut to any track. No vertical (9:16) version yet.
 
+## 2026-10-02 · Story round 4: the user's taste; the ending's energy; an alien who is there
+
+- **Asked:** the user's favourite stories and why (STORY v5 "What the user loves"); "stop tryna copy Isayama into everything"; the hive isn't relatable; Project_0's contradictions to fix; no aliens on Pluto "doesn't work the ending I have in mind"; real engineering lingo between characters; "we frame it as love moving the corpse but the reality is in fact dead man's switch"; the half-planet "isn't sacred ... but it's a sick concept that I'd like to pull off".
+- **Agreed:** STORY v5 13-16, LORE 36-38.
+- **Worked out:** the energy (Pluto's binding energy ~5.7 × 10²⁷ J; a suit's fusion fuel ~3 × 10¹⁴ J/kg; a Project_0 plant black hole ~9 × 10²⁷ J); Project_0's Ramblings already make a black-hole plant disaster the war's trigger. Offered: the ending as the plant opened with the stolen keys; the alien as "the witness" or "the buyer"; fixes for Project_0's alien contradictions (QUESTIONS 91-92; PROJECT0 §9 items 8-9).
+- **Memory:** the user's story taste; references are standards, not templates.
+- **Not done:** nothing decided; no code changed.
+
 ## 2026-10-02 · Story round 3: challenge everything
 
 - **Asked:** "I like some concepts, a human selling access keys to the aliens is great and very realistic, also I want to use code analogies so that it all makes sense, public keys, private keys, remote connections, all the lingo and concept must make sense." "The whole love outweighs a planet is not me, don't like it. The reason I like Yoko Taro and Hajime Isayama's writing so much is because it's brutally real, no fantasy or arbitrary concept can just override the cruelty of reality." "Not a fan of them targeting our couple either, they are just any other folk on the town, they shouldn't get special attention." "Is the idea of a hive even good? I want you to challenge everything I have written, maybe aliens aren't a good idea to begin with."

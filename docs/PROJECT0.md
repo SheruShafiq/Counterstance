@@ -162,6 +162,9 @@ Checked against all of Project_0 (2026-10-01). The game may hint at §4's twist 
 6. **The aliens' motive was written by God** (he edits their history so it makes sense). Is their fear of humanity sincere to them (it must be, since they can't lie), and is it *true*?
 7. ~~The local drafts on the Windows PC~~ **Resolved 2026-10-02:** the user pushed them ("Alright I have synced them"); read and folded in above.
 
+8. **The aliens contradict themselves** (the user, 2026-10-02: "Project_0 does contradict, and that is something I want to address too"): no feelings, yet a fear of humanity; can't lie, yet one blends in as a priest; why exterminate rather than isolate. In Project_0 they're God's means to an end, so arbitrary is acceptable there; in Counterstance they must read as a real threat. Possible fixes are in STORY v5 round 4.
+9. **The black-hole plant disaster as the war's trigger** (`Ramblings.md`) may become Counterstance's ending (QUESTIONS 92).
+
 ## 10. Changes to Project_0 (log)
 
 Changes we make to Project_0's canon go here, newest first, with the date and the user's words. The Project_0 repo isn't edited unless the user asks.
