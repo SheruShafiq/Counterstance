@@ -31,6 +31,8 @@
 14. **Real engineering talk between characters**, never explained to the player: "while we don't need to explain SSH to user in game, the lingo between characters must make sense with real concepts like private signing keys, scheduling cron jobs, radio waves, frequency differences and other engineering and hardware terms, with some liberties taken for future like having mini reactors to power humans or black holes".
 15. **The hive isn't relatable** ("Yeah a hive isn't exactly the most relatable"). In Project_0 the aliens are "a means to an end", so being arbitrary there is fine, "but in Counterstance obviously you won't know that so they do need to be a very real threat and still make sense with Project_0". Project_0's contradictions are to be fixed too.
 16. **No aliens on Pluto doesn't fit the user's ending.** Someone has to be there to see it.
+17. **Power:** a nuclear battery in every implant, a fusion reactor in every suit, and the plant powers places, never people (PROJECT0 §2).
+18. **Love Town's reactor stands in the centre of town:** "Yeah oke, I am happy with the split, it makes sense. Put the reactor in the center of LoveTown, like Nibelheim's reactor tragedy, it's their big shining heart of the whole planet. Something that's celebrated and looked up upon. It powers everything." (The black-hole plant; its name is open, QUESTIONS 94.)
 8. **When:** about 7755, "a decade or so before the opening scene of Project_0"; Counterstance "is when it all started".
 7. **The aliens' weapon is the truth** (from Project_0's aliens, who can't lie): "take a page from Chernobyl and Orb on this, the whole, truth is always there, it never cares for anyone's faith, feelings or emotions" (RESEARCH, "Truth that doesn't care").
 
@@ -46,6 +48,12 @@
 | 6 | The road (their customers) | Not started |
 | 7 | The duel | Not started |
 | 8 | The chapel, and after | Not started |
+
+### Round 5: why buy the keys, and what the alien did (2026-10-02, in discussion)
+
+- **The user's objection to "the witness":** "As for this someone who bought these keys, why? And the alien's sin is not stepping in? So Vee takes her revenge by wiping out half the planet over one human? At that point might as well not have alien on the planet."
+- **The chain offered (modelled on Stuxnet, covert sabotage to avoid open war):** Pluto, the edge of warp, hosts humanity's first attempt to leave the solar system (a gate powered by the plant) → that is the aliens' red line (Project_0) → open force would start the war they want to avoid, so they sabotage quietly → they buy the implant maker's private signing key from a human, for inside access to the plant's people → the worm spreads indiscriminately through cheap implants (the club, the customers: collateral; nobody targets the couple; Clyde is taken through a military module) → the priest is the operator, who never lies because nobody asks → Vee traces the beacon to the chapel, and he tells her the plain truth (Clyde was a number) → she opens the plant: a crime born of grief that proves their fear, and the war begins. Open: whether the gate fits, one alien body or many (QUESTIONS 95).
+- **Answered meanwhile:** the power split, and the reactor in the centre of Love Town (Agreed 17-18).
 
 ### Round 4: the ending's energy, and an alien who is there (2026-10-02, in discussion)
 

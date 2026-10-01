@@ -185,6 +185,8 @@ Starting points to react to, not proposals to accept. Mixing them is expected.
 36. **Fantasy framing, real mechanism:** the story can look like fantasy (love moving a corpse) as long as something real does it (a dead man's switch).
 37. **Characters talk real engineering** (signing keys, cron jobs, radio, frequencies, hardware), with liberties only for future tech (micro-reactors, black holes).
 38. **The aliens must be a real threat in Counterstance and fit Project_0;** a hive isn't relatable. Someone alien is present on Pluto (the ending needs it).
+39. **Power:** implants run on lifetime nuclear batteries, suits on fusion micro-reactors; the black-hole plants power places, not people.
+40. **Love Town's reactor is in the centre of town:** the celebrated, shining heart of the whole planet, powering everything.
 31. **When:** about 7755, a decade or so before Project_0's prologue (7765). Counterstance is where it all started; it grows into the interstellar war over a couple of decades.
 30. **The montage** stays on the two of them, falls and catches included; picking Vee plays the same montage until they meet.
 

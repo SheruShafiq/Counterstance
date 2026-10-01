@@ -18,6 +18,10 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 91. **The alien on Pluto, round 4:** "the witness" (watches under a no-interference rule; humans do all of it; he can only tell the truth at the end), "the buyer" (bought the keys only to read people; a human does the takeover with the same keys), or neither?
 92. **The ending:** framed as Vee's strike, really Pluto's black-hole plant opened with the stolen keys (the numbers work; Project_0's Ramblings already make a black-hole plant disaster the war's trigger). Yes, no, or tweak?
 
+93. **Project_0 says plants are built far from people; Love Town's sits in the middle of town.** Keep the rule and let Pluto break it (the plant came first for the heat, and the poor built their homes against it, the way slums grew right up to the Bhopal chemical plant before its 1984 disaster), or drop the rule from Project_0?
+94. **The reactor's name** (the townsfolk's name for it, the thing on postcards): yours, or shall I offer a few?
+95. **The chain from round 5** (the gate at the edge, the aliens' quiet sabotage, the keys bought for access, an indiscriminate worm, the priest as operator, Vee using the plant): does it hold, and which link breaks? (STORY v5 round 5.)
+
 ## Withdrawn (2026-10-01): the user prefers to rewrite the story together, section by section (STORY v5)
 
 - **83 answered:** "the girl had the swords and the guy has guns, in my story board I accidentally reverted it" (also answers 78 a). **82, 84 and 85 are withdrawn:** "I don't wanna answer them, but rewrite the whole thing with you, one section at a time". Their ideas may come back up in the right section.

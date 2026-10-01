@@ -32,6 +32,7 @@ In 7777, humanity is fighting an extinction war against a hive-mind alien specie
 - **Intimacy:** still the one private, awkward, taboo thing, despite humans being able to share sensation directly.
 - **The internet:** after centuries of junk, the first AI government wiped public data and built one curated, fact-checked gateway. People like it now. Small private networks exist on some moons, "like little cults".
 - **Magic** is precise electromagnetic control through the implant: flight, beams, shields, teleporting, elements. People take fireball classes the way they take karate.
+- **Personal power (added 2026-10-02, agreed with the user):** nobody charges anything. The **neural implant** (a few milliwatts) runs on a **nuclear battery** fitted at the procedure and lasting a lifetime (real basis: betavoltaic nickel-63 cells; the 1970s plutonium-238 pacemakers). The **suit** runs on its fusion micro-reactor, refuelled at a service every few years. **Places** (heat, air, light, domes, VR, transport) run on the plants' beamed power. The plants power colonies, never people.
 - **Suits:** fighter suits run on **fusion micro-reactors** (safe, stable, huge output) for strength, agility, energy blasts and boosted strikes, and they have thrusters ("stop using the wrong thruster when you dodge").
 - **The aliens:** essentially humans without individuality: one collective consciousness. All look like **identical male humans**, with no sexes or physical differences; high-ranking ones dress differently for show only. They have mastered interstellar travel. **They can't lie or betray** (everything is shared). **No pleasure or pain.** They make new members by manipulating genetic material, so they have no family or relationships. **Their reason:** humans are too selfish; one individual on a whim could wipe out planets or star systems, so humanity must be exterminated before its technology reaches beyond its own system. The user's image: "millions of [identical men] fighting human army".
 - **How humans get hacked:** some humans **sell access** to the aliens, because the war is profitable for arms dealers.
@@ -169,4 +170,5 @@ Checked against all of Project_0 (2026-10-01). The game may hint at §4's twist 
 
 Changes we make to Project_0's canon go here, newest first, with the date and the user's words. The Project_0 repo isn't edited unless the user asks.
 
+- **2026-10-02:** **personal power added** (battery in the implant, reactor in the suit, plants for places): "Yeah oke, I am happy with the split, it makes sense."
 - **2026-10-02:** "Caribbean explosion" → **the Cambrian explosion** (the user: "a typo lmao"). Not yet changed in the Project_0 repo.

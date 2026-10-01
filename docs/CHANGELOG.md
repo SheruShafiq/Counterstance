@@ -15,6 +15,13 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **Checked:** every shot's state sequence logged (e.g. the Thunderclap reaching level 10 and its storm, the finisher on an opened alien); contact sheets of every shot and of the whole cut; the mix's loudness per second; flashes per second.
 - **Not checked:** nothing was heard. The music is synthesised by the same engine whose ending songs were judged "nothing like" the references (CS-009), so it may need replacing with a track of yours; the edit is set up to re-cut to any track. No vertical (9:16) version yet.
 
+## 2026-10-02 · Story round 5: power, and the reactor at the heart of Love Town
+
+- **Asked:** why anyone bought the keys, and why an alien who only watched would justify half a planet ("might as well not have alien on the planet"); then "Yeah oke, I am happy with the split, it makes sense. Put the reactor in the center of LoveTown, like Nibelheim's reactor tragedy, it's their big shining heart of the whole planet. Something that's celebrated and looked up upon. It powers everything."
+- **Agreed:** the power split (PROJECT0 §2, logged in §10; STORY v5 17; LORE 39) and the reactor in the centre of Love Town (STORY v5 18; LORE 40).
+- **Offered:** a chain for the keys and the alien, modelled on Stuxnet (STORY v5 round 5; QUESTIONS 95). **Raised:** Project_0's rule that plants are built far from people (QUESTIONS 93); the reactor's name (94).
+- **Not done:** no code changed.
+
 ## 2026-10-02 · Story round 4: the user's taste; the ending's energy; an alien who is there
 
 - **Asked:** the user's favourite stories and why (STORY v5 "What the user loves"); "stop tryna copy Isayama into everything"; the hive isn't relatable; Project_0's contradictions to fix; no aliens on Pluto "doesn't work the ending I have in mind"; real engineering lingo between characters; "we frame it as love moving the corpse but the reality is in fact dead man's switch"; the half-planet "isn't sacred ... but it's a sick concept that I'd like to pull off".
