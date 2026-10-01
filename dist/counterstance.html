@@ -648,13 +648,18 @@ const Sound = (() => {
   }
 
   // Test hook: render a sound offline and report its level (peak / RMS in dBFS)
-  async function _measure(fn, seconds = 2) {
+  // Test hooks: render a sound offline through the whole chain. _render returns the AudioBuffer (the Sound Lab, dev/lab/,
+  // draws and plays it; dev/refs-analysis/render_sounds.mjs saves it); _measure returns its levels. Neither changes a sound.
+  async function _render(fn, seconds = 2) {
     const saved = { ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force };
     ctx = new OfflineAudioContext(2, Math.ceil(44100 * seconds), 44100);
     buildGraph(); started = true; force = true;
-    fn();
-    const buf = await ctx.startRendering();
-    ({ ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force } = saved);
+    const off = ctx;
+    try { fn(); } finally { ({ ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force } = saved); }
+    return off.startRendering(); // the game's own graph is back before the render runs, so a live sound can't land in it
+  }
+  async function _measure(fn, seconds = 2) {
+    const buf = await _render(fn, seconds);
     const d = buf.getChannelData(0);
     let peak = 0, sum = 0, early = 0;
     for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > peak) peak = v; sum += v * v; if (i < 4410) early = Math.max(early, v); }
@@ -2196,11 +2201,19 @@ const Sound = (() => {
   function setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : Settings.get('volume'); }
   function setVolume(v) { Settings.set('volume', v); if (master && !muted) master.gain.value = v; }
 
+  // The building blocks, for the Sound Lab (dev/lab/sound.js): it runs a copy of any sound, or a new one, against these
+  // so what it makes pastes straight into this file. Read-only; nothing here changes a sound (Q44).
+  const _kit = {
+    now, out, env, tone, noise, ring, sub, crack, chirp, tail, crackle, flange, jet, swell, explode, scrape, steelRing, cut, distCurve, makeNoise,
+    get ok() { return ok; }, get ctx() { return ctx; }, get white() { return white; }, get pink() { return pink; }, get brown() { return brown; },
+    get hardCurve() { return hardCurve; }, get softCurve() { return softCurve; }, get sfx() { return sfx; }, get world() { return world; }, get verbSend() { return verbSend; },
+    RING_R, RING_A, RING_D, CUTS, CUT_VOICE, BPM,
+  };
   let musicBus = null;
   function musicIn() { if (!ctx || ctx instanceof OfflineAudioContext) return null; if (!musicBus) { musicBus = ctx.createGain(); musicBus.connect(master); } return musicBus; }
   return {
     get ctx() { return ctx; }, musicIn,
-    init, _force, _measure, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, setVolume, now,
+    init, _force, _measure, _render, _kit, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, setVolume, now,
     muffle, unmuffle, hush, tickAmbience, taiko,
     parry, whiff, rust, block, swing, slashHit, chargeTick, iaiRelease, delayedCut, mercyCut, mercyRelease, mercyFall, brutalTear, wheelGround, waveRoll,
     hurt, breakCharge, death, glint, enemySwing, gunshot, barrageCharge, reflect, enemyHit, stagger, enemyDeath,

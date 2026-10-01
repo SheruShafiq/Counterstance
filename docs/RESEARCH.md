@@ -9,6 +9,7 @@ Notes on the games and scenes the user refers to, so designs are built on how th
 - **Taken now:** a headless check (the review's CS-052), seeded and repeatable runs, approval baselines, performance budgets, the audio latency on screen, the update order written down, "name the problem first" in AGENTS.
 - **Verified against our code while doing it:** the first Counter compiles shaders mid-play (the engine report's "warmup" problem, real here); runs weren't repeatable for two reasons the motion manual predicts ("seed presentation RNG"): wall-clock timers and sound sharing the game's random stream.
 - **Still not for us:** a camera director (rule 5), WebGPU now, GPU compute, a general ECS or render graph. Unchanged from "GPT's three reports, checked" below.
+- **Then the creative side** (the user: "animation toooling, sfx creation, music creation, cloth sim, particle sfx"): each report's advice for making things, as tools: the hit stack and the spectrogram rule (Sound), directional and delayed effects (Particles), springs and Verlet for cloth with cheap collision proxies (Cloth), the motion manual's motion lab (Motion), and the bowstring's adaptive layers (Music). The Lab, `docs/TOOLING.md` §5.
 
 ## John Wick's gun-fu, for Clyde's guns (2026-10-02)
 

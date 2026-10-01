@@ -54,7 +54,7 @@ The user set each of these explicitly. They're not style preferences.
 ```
 index.html          the page: menus and settings markup, the import map (three r170 from jsDelivr), the boot loader
 js/*.js             the game, as classic scripts sharing globals (see load order below)
-dev/                test harness, scripted driver, dev server, check.mjs + checks.js (the headless check), baseline.json (not shipped)
+dev/                test harness, scripted driver, dev server, check.mjs + checks.js (the headless check), baseline.json, headless.mjs, lab/ (the Lab) (not shipped)
 package.json        dev tools only: three r170 for the headless check (the game itself installs nothing)
 .claude/            settings.json + hooks/session-start.sh (a cloud session installs three on start)
 tools/build.mjs     bundles everything into dist/counterstance.html
@@ -219,6 +219,8 @@ The user shares research from other models too (the "Bible", the GPT paper). Tre
 - `npm install` once first (a cloud session's SessionStart hook does it). The cloud container can't reach jsDelivr, which is why three comes from `node_modules` there.
 
 What the checks can't judge is feel, a pose or a sound: those still need frames you look at, and the user. `docs/TOOLING.md` maps the tooling against the research.
+
+**The Lab** (`dev/lab/`, http://localhost:8767/lab through `dev/serve.py`): creative tools on top of the running game, for the user and for you. Sound (render, see, compare and build sounds from `audio.js`'s own kit), Particles (every FX call, a composer, fire on every parry), Cloth (rope tuning, a better solver, a cape), Motion (pause, step, fixed cameras, paths, a move measured: blade speed vs the strike key and the hit, IK clamps, a clip lint), Music (the user's stems mixed by the fight's heat). **Headless:** `node dev/lab/report.mjs sound "Sound.parry({})"` (a spectrogram and the checklist), `motion s1 s3` (a chart and numbers), `smoke` (every tab; run it after changing the Lab). Use it before changing a sound, an effect or an animation: measure first, then change, then measure again. Details: `docs/TOOLING.md` §5.
 
 **By hand, in a page.** The in-app preview pane often doesn't fire `requestAnimationFrame`, and its screenshots time out. So the game is driven on a fake clock:
 

@@ -1,0 +1,58 @@
+// Dev-only: open the game in a headless Chromium (Playwright), the same way on every machine. Not shipped.
+// Used by dev/check.mjs and dev/lab/report.mjs.
+//   const H = await open({ path: '/', seed: 1, w: 960, h: 540 });  ...  await H.close();
+// It serves the repo itself (files never cached, POST /shot saves to dev/shots/, /lab is the game with the Lab on it),
+// serves three r170 from node_modules in place of jsDelivr (a cloud session can't reach the CDN), stubs the fonts and the
+// matchmaker, clears storage and seeds Math.random (the same run every time).
+import { createRequire } from 'module';
+import { execFileSync } from 'child_process';
+import http from 'http';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+export const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const SHOTS = path.join(ROOT, 'dev', 'shots');
+const TYPES = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.wav': 'audio/wav' };
+const LAB_TAG = '<script type="module" src="/dev/lab/lab.js"></script>';
+
+export function playwright() {
+  const require = createRequire(import.meta.url);
+  try { return require('playwright'); } catch (e) { /* not local */ }
+  try { return createRequire((process.env.PLAYWRIGHT_DIR || execFileSync('npm', ['root', '-g']).toString().trim()) + '/')('playwright'); } catch (e) { return null; }
+}
+
+export async function open({ path: at = '/', seed = 1, w = 960, h = 540, headed = false } = {}) {
+  const pw = playwright(); if (!pw) throw new Error('Playwright not found: npm i -g playwright, or set PLAYWRIGHT_DIR to the node_modules holding it');
+  fs.mkdirSync(SHOTS, { recursive: true });
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://x');
+    if (req.method === 'POST') { const ch = []; req.on('data', (c) => ch.push(c)); req.on('end', () => { const body = Buffer.concat(ch).toString(), name = path.basename(url.searchParams.get('name') || 'shot'); fs.writeFileSync(path.join(SHOTS, name + (name.includes('.') ? '' : '.png')), Buffer.from(body.split(',')[1] || body, 'base64')); res.end('ok'); }); return; }
+    if (url.pathname === '/lab' || url.pathname === '/lab/') { res.setHeader('Content-Type', 'text/html'); res.end(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').replace('</body>', LAB_TAG + '\n</body>')); return; }
+    let p = path.join(ROOT, decodeURIComponent(url.pathname)); if (p.endsWith('/')) p += 'index.html';
+    if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.statusCode = 404; res.end(); return; }
+    res.setHeader('Cache-Control', 'no-store'); res.setHeader('Content-Type', TYPES[path.extname(p)] || 'application/octet-stream'); fs.createReadStream(p).pipe(res);
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const port = server.address().port;
+  const browser = await pw.chromium.launch({ headless: !headed, args: ['--autoplay-policy=no-user-gesture-required', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); });
+  const THREE_DIR = path.join(ROOT, 'node_modules', 'three');
+  if (fs.existsSync(THREE_DIR)) await page.route(/cdn\.jsdelivr\.net\/npm\/three@[^/]+\//, (route) => {
+    const rel = route.request().url().replace(/^.*?three@[^/]+\//, ''), f = path.join(THREE_DIR, rel);
+    return fs.existsSync(f) ? route.fulfill({ path: f, contentType: 'text/javascript', headers: { 'Access-Control-Allow-Origin': '*' } }) : route.continue();
+  });
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.fulfill({ body: '', contentType: 'text/css' }));
+  await page.route(/peerjs/, (route) => route.abort());
+  await page.addInitScript((seed) => {
+    try { localStorage.clear(); } catch (e) { /* fine */ }
+    let s = seed * 7919; Math.random = () => { s |= 0; s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    window.__checkSeed = seed;
+  }, seed);
+  await page.goto(`http://127.0.0.1:${port}${at}`);
+  await page.waitForFunction(() => typeof Game !== 'undefined' && typeof Touch !== 'undefined' && typeof R !== 'undefined' && R.renderer, null, { timeout: 60000 });
+  return { page, browser, server, port, errs, async close() { await browser.close(); server.close(); } };
+}

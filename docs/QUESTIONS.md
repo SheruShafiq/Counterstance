@@ -60,9 +60,10 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 
 ## Open (2026-10-01, the tooling pass; details in docs/TOOLING.md)
 
-115. **Should a failed check stop a deploy?** Right now every push to `main` goes live at once. Sessions now run a quick automatic check before pushing (it caught the Arcade crash on its first run). We could also have GitHub run the same check on every push and make Vercel wait for it: safer, but it uses your GitHub Actions minutes, and a push takes a few minutes longer to go live. Want that, or is "sessions check before pushing" enough?
-116. **Restarting the Playground keeps a few things from your last fight** (whether your next dodge is a backstep, which parry animation comes next, and so on). Nothing you'd likely notice, but it makes tests less repeatable. OK to make a restart start completely fresh? (CS-149)
-117. **Which tool next?** (a) the first Counter of a session may stutter while the game prepares its graphics: prepare them at load (CS-148); (b) a "record that" button: when something weird happens on your phone, one tap saves the last 30 seconds of your inputs so a session can replay exactly what happened (CS-150); (c) a "copy report" in the F3 overlay with your iPhone's real frame times (CS-151); (d) Playground switches to turn off hit-stop, camera shake, effects, sound or music one at a time on a move, to find what sells it (CS-046). Pick any, or none for now.
+115. **Answered 2026-10-01: "No, no github checks".** Sessions run the check before pushing; nothing on GitHub. (Was: should a failed check stop a deploy, with GitHub running it on every push?)
+116. **Asked again, plainly (2026-10-01; the first time the answer was "What?"):** when you restart the Playground, a couple of tiny internal values from your last fight stay behind. Example: which of the parry animations plays next. You'd never notice it while playing; it only makes my automatic tests a little less repeatable. **May I reset them on restart?** It changes nothing you can see or feel. (CS-149)
+117. **Answered 2026-10-01: all four.** "I like all the tools suggestions, all be it i was hoping that the focus would be more things like animation toooling, sfx creation, music creation, cloth sim, particle sfx etc etc etc". The creative tools were built first (the Lab, docs/TOOLING.md §5); CS-148, CS-150, CS-151 and CS-046 stay wanted.
+118. **The Lab runs on your Mac from the repo** (`python3 dev/serve.py 8767`, then http://localhost:8767/lab), not on the live site. Is that fine, or do you want it on the iPhone too (then it would ship, hidden behind a key)?
 
 ## Withdrawn (2026-10-01): the user prefers to rewrite the story together, section by section (STORY v5)
 

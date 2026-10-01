@@ -2,6 +2,18 @@
 
 Play at **https://counterstance.vercel.app**. Only what you haven't played yet is here. Everything you've already tested is in [TESTED.md](TESTED.md), with your verdict on each. Anything a script could check, I checked myself (e.g. the docs are a 404 on the live site, and no kanji is left).
 
+## 0. The Lab (2026-10-01, CS-153): creative tools, on your Mac
+
+Open a terminal in the repo: `python3 dev/serve.py 8767`, then **http://localhost:8767/lab** in the browser. The game starts in the dojo with a panel on the right. ` (backquote) hides the panel; **Shift+P** pauses, **Shift+.** steps one frame.
+
+- [ ] **Sound:** type "parry" in the filter, click it, **Render + show**, then **▶ Play**. Click **Pin as A**, pick "block", put `{ heavy: true }` in arguments, render it: **A then B**. Is hearing a sound on its own useful?
+- [ ] **Build a sound:** under "Build a sound", **Render the code** (the research's hit stack), then **k = 0.5, 1, 2 in a row**: the same hit at three charges. Move a slider, render again. Does making sounds this way work for you?
+- [ ] **Edit a copy:** pick any game sound, **Edit a copy**, change a number in the code, **Render the code**. (The game's own sound doesn't change.)
+- [ ] **Particles:** pick "weld", **Fire**; turn the aim; **Repeat every 1 s** while you change knobs. Composer → "a heavy landing, in order" → **Load** → **Fire it**. Tick **on every parry**, summon swordsmen (Tab) and parry: your effect plays at every contact.
+- [ ] **Cloth:** sprint and dash with "show the points" on. Tick **use the Lab's solver** and **collide with the body**: does the scarf look better? Tick **wear the cape** and run around: is real cloth worth having on Vee or Clyde?
+- [ ] **Motion:** pick an attack, **▶ Play, paused at the start**, then **+1 frame** through it with the side camera. **Measure** shows the blade's speed against the hit.
+- [ ] **Music:** drop two or three Suno stems (and a short hit as a stinger) into the box, set the tempo, give each stem a role and a heat, **▶ Play**, then fight in the dojo. Gather a Counter (hold E): the music should pull back to the held voice; let go: the stinger lands and the bars restart. Does this feel like the bowstring you wanted (CS-020)?
+
 ## 0. The tooling pass (2026-10-01, CS-145, CS-147)
 
 - [ ] **Arcade:** start a run. The wave card and its drums show at wave 1 (they were skipped since 2026-09-29: the run threw at every wave's start, CS-145). Play a few waves: anything else odd?

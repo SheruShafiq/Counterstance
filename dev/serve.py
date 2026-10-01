@@ -2,14 +2,23 @@
 # (python -m http.server works too, but a stale js/*.js mixed with a fresh one
 # fails in confusing ways.)  It also takes the harness's frame captures:
 # POST /shot?name=x with a data URL body writes dev/shots/x.png (see dev/harness.js __shot).
-# Usage: python dev/serve.py [port] [root]   (root defaults to the repo)
+# Usage: python dev/serve.py [port] [root]   (root defaults to the repo). http://localhost:<port>/lab opens the Lab.
 import http.server, sys, os, base64
 
 ROOT = os.path.abspath(sys.argv[2]) if len(sys.argv) > 2 else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.path.join(ROOT, 'dev', 'shots')
 os.makedirs(SHOTS, exist_ok=True)
 
+LAB_TAG = '<script type="module" src="/dev/lab/lab.js"></script>'
+
 class NoCache(http.server.SimpleHTTPRequestHandler):
+    def do_GET(self):
+        # /lab: the game with the Lab panel on it (dev/lab/): sounds, particles, cloth, motion, music. Dev only.
+        if self.path.split('?')[0] in ('/lab', '/lab/'):
+            with open(os.path.join(ROOT, 'index.html'), 'rb') as f: html = f.read().decode('utf8')
+            body = html.replace('</body>', LAB_TAG + '\n</body>', 1).encode('utf8')
+            self.send_response(200); self.send_header('Content-Type', 'text/html; charset=utf-8'); self.send_header('Content-Length', str(len(body))); self.end_headers(); self.wfile.write(body); return
+        return super().do_GET()
     def end_headers(self):
         self.send_header('Cache-Control', 'no-store')
         super().end_headers()

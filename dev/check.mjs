@@ -8,9 +8,8 @@
 // Why it exists (2026-10-01): every check used to need a browser tab and a hand pasting into its console, and a cloud
 // session can't reach jsDelivr at all, so the game never booted there. This serves three from node_modules instead,
 // runs the same harness (dev/harness.js, dev/drive.js), and gives the same answer on every machine.
-import { createRequire } from 'module';
 import { execFileSync } from 'child_process';
-import http from 'http';
+import { open } from './headless.mjs';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -41,44 +40,12 @@ try {
   say(true, 'build', out);
 } catch (e) { say(false, 'build', String(e.stderr || e.message).split('\n')[0]); }
 
-// 4. the game, headless
-const require = createRequire(import.meta.url);
-let pw; try { pw = require('playwright'); } catch (e) { try { pw = createRequire((process.env.PLAYWRIGHT_DIR || execFileSync('npm', ['root', '-g']).toString().trim()) + '/')('playwright'); } catch (e2) { pw = null; } }
-const THREE_DIR = path.join(ROOT, 'node_modules', 'three');
-if (!pw) say(false, 'playwright', 'not found: npm i -g playwright, or set PLAYWRIGHT_DIR to the node_modules holding it');
-else {
-  fs.mkdirSync(SHOTS, { recursive: true });
-  const TYPES = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml' };
-  const server = http.createServer((req, res) => { // the dev server's two jobs (dev/serve.py): files, never cached, and POST /shot
-    const url = new URL(req.url, 'http://x');
-    if (req.method === 'POST') { const ch = []; req.on('data', (c) => ch.push(c)); req.on('end', () => { const body = Buffer.concat(ch).toString(), name = path.basename(url.searchParams.get('name') || 'shot'); fs.writeFileSync(path.join(SHOTS, name + '.png'), Buffer.from(body.split(',')[1] || body, 'base64')); res.end('ok'); }); return; }
-    let p = path.join(ROOT, decodeURIComponent(url.pathname)); if (p.endsWith('/')) p += 'index.html';
-    if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.statusCode = 404; res.end(); return; }
-    res.setHeader('Cache-Control', 'no-store'); res.setHeader('Content-Type', TYPES[path.extname(p)] || 'application/octet-stream'); fs.createReadStream(p).pipe(res);
-  });
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  const port = server.address().port;
-  const browser = await pw.chromium.launch({ headless: !flag('--headed'), args: ['--autoplay-policy=no-user-gesture-required', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const page = await browser.newPage({ viewport: { width: +(process.env.W || 960), height: +(process.env.H || 540) }, deviceScaleFactor: 1 });
-  const pageErrs = [];
-  page.on('pageerror', (e) => pageErrs.push(e.message));
-  page.on('console', (m) => { if (m.type() === 'error') pageErrs.push(m.text().slice(0, 300)); });
-  // three from node_modules when it's installed (cloud sessions can't reach jsDelivr); fonts and the matchmaker stubbed
-  if (fs.existsSync(THREE_DIR)) await page.route(/cdn\.jsdelivr\.net\/npm\/three@[^/]+\//, (route) => {
-    const rel = route.request().url().replace(/^.*?three@[^/]+\//, ''), f = path.join(THREE_DIR, rel);
-    return fs.existsSync(f) ? route.fulfill({ path: f, contentType: 'text/javascript', headers: { 'Access-Control-Allow-Origin': '*' } }) : route.continue();
-  });
-  await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.fulfill({ body: '', contentType: 'text/css' }));
-  await page.route(/peerjs/, (route) => route.abort());
-  await page.addInitScript((seed) => { // a clean profile, and a seeded Math.random: the same run every time
-    try { localStorage.clear(); } catch (e) { /* fine */ }
-    let s = seed * 7919; Math.random = () => { s |= 0; s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-    window.__checkSeed = seed;
-  }, SEED);
+// 4. the game, headless (dev/headless.mjs: Chromium, three from node_modules, a seeded Math.random)
+const H = await open({ seed: SEED, w: +(process.env.W || 960), h: +(process.env.H || 540), headed: flag('--headed') }).catch((e) => { say(false, 'boot', String(e.message).split('\n')[0]); return null; });
+if (H) {
+  const { page } = H, pageErrs = H.errs;
   const tb = Date.now();
   try {
-    await page.goto(`http://127.0.0.1:${port}/`);
-    await page.waitForFunction(() => typeof Game !== 'undefined' && typeof Touch !== 'undefined' && typeof R !== 'undefined' && R.renderer, null, { timeout: 60000 });
     await page.evaluate(async () => { await import('/dev/drive.js'); await import('/dev/checks.js?v=' + Date.now()); });
     say(!pageErrs.length, 'boot', pageErrs.length ? pageErrs.slice(0, 3).join(' | ') : `WebGL ${await page.evaluate(() => R.renderer.capabilities.isWebGL2 ? '2' : '1')}, three r${await page.evaluate(() => THREE.REVISION)}`, Date.now() - tb);
     const names = await page.evaluate(() => window.__checks.map((c) => c.name));
@@ -93,7 +60,7 @@ else {
       } catch (e) { say(false, n, String(e.message).split('\n')[0], Date.now() - ts); }
     }
   } catch (e) { say(false, 'boot', String(e.message).split('\n')[0] + (pageErrs.length ? ' · ' + pageErrs[0] : ''), Date.now() - tb); }
-  await browser.close(); server.close();
+  await H.close();
 }
 // Approval baselines (the motion manual's idea, for AGENTS rule 12: never dull what the user approved). --save-baseline keeps
 // every check's numbers in dev/baseline.json (commit it when the user approves a build); a full run then lists any number
