@@ -178,6 +178,10 @@ Starting points to react to, not proposals to accept. Mixing them is expected.
 27. **The duel ends in an embrace:** Vee hugs Clyde, he melts for a second, and she kills him in it. Project_0's prologue echoes it later.
 28. **Vee's shot starts the war:** the aliens go to war because one grieving human destroyed half a planet, exactly what they feared.
 29. **The aliens' weapon is the truth:** they can't lie, and they don't need to (Chernobyl, Orb: RESEARCH).
+32. **A human sold the access keys.** Code analogies (public and private keys, signed updates, remote connections) must be technically right.
+33. **The core conflict:** individualism against the collective.
+34. **The standard is brutal realism** (Yoko Taro, Isayama): no fantasy or arbitrary concept overrides reality. Not "love outweighs a planet".
+35. **Clyde and Vee get no special attention** from whoever is behind it; they're ordinary townsfolk.
 31. **When:** about 7755, a decade or so before Project_0's prologue (7765). Counterstance is where it all started; it grows into the interstellar war over a couple of decades.
 30. **The montage** stays on the two of them, falls and catches included; picking Vee plays the same montage until they meet.
 

@@ -2,6 +2,28 @@
 
 Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
 
+## Brutal realism: how Yoko Taro and Hajime Isayama write (2026-10-02)
+
+**Asked (the user, 2026-10-02):** "The whole love outweighs a planet is not me, don't like it. The reason I like Yoko Taro and Hajime Isayama's writing so much is because it's brutally real, no fantasy or arbitrary concept can just override the cruelty of reality." "Isayama especially does it perfectly, still using love to resolve things, but in the most believable way possible within Ymir's heart."
+
+**What they do (verified):**
+- **Yoko Taro writes backwards.** In his GDC 2014 talk ("Making Weird Games for Weird People") he described starting from the emotion he wants the player to feel at the end, then working back: the reasons to feel it, then the characters, then the setting and lore last. He finds the emotional peaks and scatters material before each one (backstory before a death) so it hits harder. He also described "photo thinking", building scenes around single strong images.
+- **Isayama's ending resolves through love that lets go.** In Attack on Titan, Ymir Fritz stayed bound to King Fritz out of love for two thousand years. She is freed by watching Mikasa kill Eren, the person she loves, because it is the right thing to do. Love doesn't overpower anything; it chooses, and pays. (No direct Isayama interview quote was verified here.)
+- **Isayama's "love outweighs the world" is the horror, not the answer:** Eren's Rumbling, done out of love for his friends, kills most of humanity and is framed as monstrous.
+
+**What it means for Counterstance (analysis):**
+- Write from the ending's feeling backwards (the method fits how the user already works: they love the ending and the start).
+- Vee's duel is already Mikasa's choice: she kills the one she loves, in an embrace. That's the Isayama resolution, and it's in the draft.
+- If Vee's last act destroys something huge, by Isayama's logic it's the Rumbling (a crime born of grief), not a triumph of love.
+- Realism test for every beat: could this happen with the world's rules and the people's reasons, with nothing special stepping in?
+
+**Sources:**
+- [GDC 2014: Taro Yoko, "Making Weird Games for Weird People" (Internet Archive)](https://archive.org/details/GDC2014Yoko2)
+- [Game Informer: the talk's write-up](https://gameinformer.com/b/news/archive/2014/03/20/making-weird-games-for-weird-people.aspx)
+- [Adam Jones: Yoko Taro's reverse storytelling](https://adamjones46.wordpress.com/2017/05/02/yoko-taro-reverse-story-telling/)
+- [CBR: the ending as a love story](https://www.cbr.com/attack-on-titan-ending-ymir-mikasa-romance/)
+- [Fiction Horizon: how Mikasa freed Ymir](https://fictionhorizon.com/attack-on-titan-heres-how-mikasa-freed-ymir/)
+
 ## Truth that doesn't care: Chernobyl and Orb, for the priest (2026-10-02)
 
 **Asked (the user, 2026-10-02),** on the idea that Project_0's aliens can't lie but can wound with the truth: "I definetely wanna take a page from Chernobyl and Orb on this, the whole, truth is always there, it never cares for anyone's faith, feelings or emotions, it's there and there's no way to deny it."

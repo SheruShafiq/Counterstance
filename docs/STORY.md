@@ -17,6 +17,10 @@
 4. **Picking Vee:** "the montage until they see each other is the exact same, maybe with adjusted surroundings and parent models."
 5. **The duel ends in an embrace** (section 7, agreed early): "Vee hugs him, which melts Clyde, for ever a second, and that's when she deals him the killing blow." Project_0's prologue echoes it later, when the hacked son kills his mother in a hug: "OH SO PERFECT!"
 6. **Vee's shot starts Project_0's war** (section 8, agreed early): the aliens go to war because of it. "YEAAAH THAT'S GOOD! That's SO GOOD!"
+9. **A human sold the keys.** "I like some concepts, a human selling access keys to the aliens is great and very realistic, also I want to use code analogies so that it all makes sense, public keys, private keys, remote connections, all the lingo and concept must make sense."
+10. **The core conflict is individualism against the collective** ("The core base of conflict is individualism vs collective").
+11. **The standard is brutal realism** (Yoko Taro, Hajime Isayama): "The whole love outweighs a planet is not me, don't like it. The reason I like Yoko Taro and Hajime Isayama's writing so much is because it's brutally real, no fantasy or arbitrary concept can just override the cruelty of reality." So nothing like "love outweighs a planet".
+12. **Clyde and Vee are not targeted:** "Not a fan of them targeting our couple either, they are just any other folk on the town, they shouldn't get special attention." (This retires the draft's "little do they know that last one was intended".)
 8. **When:** about 7755, "a decade or so before the opening scene of Project_0"; Counterstance "is when it all started".
 7. **The aliens' weapon is the truth** (from Project_0's aliens, who can't lie): "take a page from Chernobyl and Orb on this, the whole, truth is always there, it never cares for anyone's faith, feelings or emotions" (RESEARCH, "Truth that doesn't care").
 
@@ -32,6 +36,17 @@
 | 6 | The road (their customers) | Not started |
 | 7 | The duel | Not started |
 | 8 | The chapel, and after | Not started |
+
+### Round 3: challenge everything (2026-10-02, in discussion)
+
+- **Asked:** "Is the idea of a hive even good? I want you to challenge everything I have written, maybe aliens aren't a good idea to begin with." And: "Fair critique, a single agent can't deviate from the hive."
+- **The challenge, as put to the user:** see the CHANGELOG entry of this date and the conversation. In short:
+  - the hive as written can't be understood from inside, so it can't be "brutally real" in Isayama's sense (his enemies are people with reasons; the monsters turn out to be human);
+  - Project_0's aliens hold contradictions (no feelings, yet a fear of humanity; can't lie, yet blend in as a priest; made by God's timeline edit, which is the one deliberately arbitrary thing in the canon);
+  - **everything cruel in the Counterstance draft is already human** (cheap implants, a key sold for money, AIs that hide the news, a poor colony nobody checks), so the aliens add nothing on Pluto that people aren't doing;
+  - by the same standard: a suit reactor can't plausibly turn half of Pluto to dust; "the last one was intended" targets the couple; the release script needs a hard reason it can't save Clyde; the oath must be plain code still running, not love.
+- **Directions offered (nothing chosen):** A. no aliens on Pluto (a fully human crime; the aliens stay Project_0's later war); B. the collective is human (Isayama's move: the "aliens" began as people, maybe on Pluto; a large change to Project_0); C. keep the alien hive but give it a history and reasons (they were individuals once and nearly died of it).
+- **The hack in real security terms** (offered as the code backbone, any direction): signed over-the-air updates; a sold private signing key; cheap implants that can't check revocation; a backdoor that opens a remote session on the motor channel combat mode already uses; blue eyes as the remote-session indicator; the memory gap as the user's session suspended; the "rhythm of command" as the botnet's beacon, which can be traced (how Vee finds the source); the release script as a reflash from recovery mode, which can't save a body whose bootloader is compromised (Clyde's military module).
 
 ### Round 2: why the alien was on Pluto (ideas on the table, 2026-10-02)
 
