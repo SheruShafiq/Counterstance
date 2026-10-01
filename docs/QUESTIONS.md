@@ -43,6 +43,11 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
     - her suit recorder survives, and her voice plays on every screen;
     - chapter names: Morning, The Clock, Inside the Heart, Our Customers, The Last Dance, The Oath.
 
+104. **The town's name.** You: "Let's not call the place Love Town, it used to be called Love Town, Love Town feels too silly. Or am I thinking too hard?" Not too hard: it's a good instinct. The storyboard now has "LOVE TOWN" as a faded sign over the dead honeymoon strip. What do people call the town now? Some options: **Tombaugh** (the heart-shaped region on the real Pluto is Tombaugh Regio, named after Clyde Tombaugh, who found Pluto; our Clyde is named after him too); **Sputnik** (the ice plain inside the heart, Sputnik Planitia); **Heartside**; or a plain colony code the locals shortened. Yours?
+105. **The chapel reveal:** with Vee asking nothing, the player learns the priest isn't human when he stops pretending: as the lights die around her charge, the overlay over his face fails for one flicker (Project_0's VR overlay), and the face underneath is no one's. OK?
+106. **Charge level 3, Victor's way** (GDD 3.2a): should the chain play out once you let go (like the wheel), or should each blink need a well-timed press? And for level 2: any of Victor's moves you'd like to see? A clip helps.
+107. **The performance and fidelity pass** (CS-139): start with measuring (a performance HUD) and pre-warming, before anything visual? And when: now, or after the story rounds?
+
 ## Withdrawn (2026-10-01): the user prefers to rewrite the story together, section by section (STORY v5)
 
 - **83 answered:** "the girl had the swords and the guy has guns, in my story board I accidentally reverted it" (also answers 78 a). **82, 84 and 85 are withdrawn:** "I don't wanna answer them, but rewrite the whole thing with you, one section at a time". Their ideas may come back up in the right section.

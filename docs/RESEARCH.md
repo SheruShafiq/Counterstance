@@ -2,6 +2,70 @@
 
 Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
 
+## Victor's Heat Smash (Tekken 8), for charge level 3 (2026-10-02)
+
+**Asked (the user):** "Also remember how I talked about a revamp to the charged attack? For level 3 I want a teleporting combo like this (video attached of Victor from Tekken 8's heat smash). I actually really like Victor's moveset from Tekken 8, his basic attacks across the board are awesome, maybe we can also find something cool for charge level 3."
+
+**What the move is (verified):** Victor Chevalier's Heat Smash, *Élimination Samouraï*: a low horizontal sword slash that launches the opponent, a teleport into the air, a slash that drives them into the ground, an upward slash that knocks them back up, a second teleport, and a final downward slash that knocks them away. If the first hit is blocked, he goes straight to the teleport downward slash. Victor fights with a sword, knife and gun, teleports (Amour Shaft teleports him forward after a gunshot), and has two stances (Iai, Perfumer).
+
+**Measured from the user's clip** (4.0 s, 986×566, about 46 fps; read as 12 fps contact sheets, so times are ±0.08 s; the clip is the user's, not stored):
+
+| Time | What happens |
+|---|---|
+| 0.0-0.3 s | Blur and ghosting: he blinks in |
+| 0.3-1.0 s | A low dash with the blade glowing, then a **held low crouch** (about half a second of anticipation while the opponent is mid-swing) |
+| ~1.1 s | The launching slash: a white-hot line across the whole frame, orange and magenta sparks; the opponent flies up |
+| 1.3-1.9 s | A **cyan holographic afterimage** where he was; he reappears at the opponent; a red crescent cut in a vertical arc |
+| 2.0-2.3 s | In the air against the wall: several blinks, each a cyan wireframe ghost, cutting the airborne opponent |
+| 2.3-2.9 s | He lands and raises the sword overhead in both hands: a **long held pose** (about 0.6 s), low camera |
+| 2.9-3.4 s | The overhead slam: a fire-red eruption from the ground with purple sparks, debris |
+| 3.4-4.0 s | Settle: crouched follow-through, dust and embers |
+
+**What it means for Counterstance (analysis):**
+- The structure is **fast, fast, HOLD, fast, HOLD, slam**: speed reads because it's framed by stillness.
+- **Each teleport leaves a ghost** where he was, so the eye can follow a body that's moving faster than it can see. We have this already (`FX.ghost`).
+- Colours: teleport cold, cuts hot. In our palette: the ghosts cold steel-white, the cuts amber and flame on black.
+- **What we can't copy:** the Heat Smash is a cutscene with camera cuts, which breaks our rules (no cutscene attacks, the camera never turns by itself). Ours stays in the gameplay camera, with composed shots that glide back at most, no slow motion, and the world keeps running in co-op.
+- The design is in GDD 3.2 ("Level 3, the Victor rework", PROPOSED).
+
+**Sources:**
+- [Heat Smash, Tekken Wiki](https://tekken.fandom.com/wiki/Heat_Smash)
+- [Victor Chevalier, Tekken 8 movelist (Tekken Wiki)](https://tekken.fandom.com/wiki/Victor_Chevalier/Tekken_8_Movelist)
+- [TheGamer: how to play Victor](https://www.thegamer.com/tekken-8-victor-chevalier-special-moves-launchers-heat-rage-complete-guide/)
+- [Victor movelist, Wavu Wiki](https://wavu.wiki/t/Victor_movelist)
+
+## GPT's three reports, checked (2026-10-02)
+
+**Asked (the user):** "we need to eventually do a performance and visual fidelity pass, I had GPT prepare some research for u, not sure how much of it is worth while". Filed in `docs/refs/`: `GPT_THREEJS_WEBGPU_ENGINE_RESEARCH.md` (engine conventions, Bruno Simon, WebGPU, performance), `GPT_MOTION_FIELD_MANUAL.md` (animation), `GPT_NOLAN_DIALOGUE_RESEARCH.md` (dialogue).
+
+**Checked against our code:**
+- **True:** the arm IK clamps an unreachable target silently (`ik3`, rig.js); a clip's contact moment is inferred from its first `'snap'` easing key (`strikeT`); the loop simulates at a fixed 120 Hz (`STEP`, up to 8 catch-up steps) but draws the latest state with no interpolation between steps; nothing pre-warms shaders, and there's no renderer telemetry (`renderer.info`).
+- **Already done:** the screen-resolution cap GPT recommends (1.5× on desktop, 2× on phones, scaled down by the dynamic resolution); pooling and instancing for effects; a live tuning panel (CS-116); the MSAA it recommends as the crisp default.
+- **Already on the board:** the Action Director (CS-043), the sim/render split (CS-044), the frame-step debugger (CS-045), A/B layers (CS-046), graphics settings (CS-021), the safety net (CS-022), FSR upscaling (CS-023), the phone tier (CS-024).
+
+**Worth taking (the plan is CS-139):**
+1. **Measure first:** an on-screen performance HUD (frame time, CPU vs GPU, draw calls, `renderer.info`), so every later change is judged by numbers.
+2. **Pre-warm** shaders and effects at load, so the first Counter or first explosion doesn't hitch.
+3. **Give motion "eyes" before changing motion** (the motion manual's core point): explicit contact markers instead of the snap key, a warning when IK clamps, blade-path and screen-speed traces, repeatable replays for before/after.
+4. **Selective interpolation** between simulation steps for ordinary motion, never for parries, hit-stops or teleports.
+5. **Bruno Simon's lessons:** an explicit update order; fake what the player can't touch, simulate what they can (this suits the breakable-world card, CS-121).
+6. **WebGPU later, as its own project:** a move to three's current WebGPU renderer means porting our custom shaders and post chain; worth it for big particle counts or compute, not as a starting point.
+
+**Dropped or doubted:** a general "camera director" with look-ahead and group framing, as written, would turn the camera by itself (AGENTS rule 5); only offsets, zoom and lag are allowed. Motion matching (the report itself advises against it). Temporal anti-aliasing (it blurs, and our look is crisp).
+
+## Writing dialogue: GPT's Nolan study (2026-10-02)
+
+**Asked (the user):** "For dialogue, I'll provide you with Nolan's research, hopefully that'll let you write better dialogue." Filed as `docs/refs/GPT_NOLAN_DIALOGUE_RESEARCH.md`. Its sources (the *Oppenheimer* shooting script, Nolan's *Scriptnotes* interview) are cited inside it; not re-verified line by line here.
+
+**The techniques taken for Counterstance's script:**
+- **Complicated nouns, simple turns.** Keep the real terms (regional certificate, revocation, light-hours, cron) and keep the sentences around them short.
+- **Correct the smallest consequential detail.** ("Thirty-one." / "Thirty-four. The feed's eleven minutes behind.")
+- **Question ladders:** the listener asks the next short question, and each answer narrows the problem (the module scene: signed → by who → forged? → valid → how → why ours).
+- **A pause right before the turn,** then the line that changes everything ("Every implant we ever sold.").
+- **Callbacks that change meaning:** a phrase first used lightly returns later with weight ("Never through." in the tunnels as a childhood rule, then at the end).
+- **Each joke changes something:** status, intimacy or information ("Rude." / "Works both ways.").
+- **Give characters different ways of thinking,** not different slang: Clyde narrows things with numbers; Vee cuts to what it means; the priest answers everything with scripture and never with facts.
+
 ## Brutal realism: how Yoko Taro and Hajime Isayama write (2026-10-02)
 
 **Asked (the user, 2026-10-02):** "The whole love outweighs a planet is not me, don't like it. The reason I like Yoko Taro and Hajime Isayama's writing so much is because it's brutally real, no fantasy or arbitrary concept can just override the cruelty of reality." "Isayama especially does it perfectly, still using love to resolve things, but in the most believable way possible within Ymir's heart."

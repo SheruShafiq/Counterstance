@@ -130,13 +130,15 @@ Clyde has an idea: a system in each other's bodies that is always ready to defen
 - **VEE:** You didn't either.
 - **CLYDE:** I slept. Eleven minutes. Very restful.
 - *He sits beside her. A long beat.*
-- **VEE:** Say it was a bad batch. Something in the drinks.
-- **CLYDE:** It was a bad batch.
+- **VEE:** Say it was the drinks.
+- **CLYDE:** It was the drinks.
 - **VEE:** Now say it like you believe it.
-- *Silence. The news plays on the wall, muted. Caption: "VIOLENT OUTBREAK AT LOWER RING NIGHTCLUB. CONTAINED. CITY HEALTH ADVISES REST AND HYDRATION."*
-- **VEE:** Contained.
-- **CLYDE:** They're saying a virus.
-- **VEE:** Viruses don't split people in half, Clyde.
+- *Silence. The news plays on the wall, muted. Caption: "LOWER RING VENUE CLOSED AFTER CROWD INCIDENT. 31 DEAD. CAUSE UNDER INVESTIGATION."*
+- **VEE:** Thirty-one.
+- **CLYDE:** Thirty-four. The feed's eleven minutes behind.
+- **VEE:** You've been refreshing it all night.
+- **CLYDE:** Crowd incident.
+- **VEE:** Crowds don't split people in half, Clyde.
 - *He takes her chin gently and turns her face to the light. Checks her eyes. She does the same to him.*
 - **VEE:** Brown.
 - **CLYDE:** Brown. *(beat)* We should test the thing. Before we need it.
@@ -186,41 +188,43 @@ Clyde has an idea: a system in each other's bodies that is always ready to defen
 
 **[Day 2 · 11:10] The priest drops in.**
 
-- **THE PRIEST:** I hear you were at the club.
-- **VEE:** We were.
-- **THE PRIEST:** I'm glad you're whole. The chapel took in thirty people last night. Frightened. Most of them don't remember why.
-- **CLYDE:** Did any of them have headaches? Lost time?
-- **THE PRIEST:** Most of them. Is that the illness?
-- **CLYDE:** I don't think it's an illness.
-- **THE PRIEST:** Then what is it?
-- **CLYDE:** I don't know yet.
-- **THE PRIEST:** May I ask something foolish? The implants you sell, built from salvage. Are they safe? Something so cheap, so close to the mind.
-- **CLYDE:** Okay. So.
-- **VEE:** *(to the priest)* You've done it now.
-- **CLYDE:** Every implant takes updates over the air. The expensive ones check everything: who signed it, whether that key's been revoked, a second signature from the planet registry. Ours can't. Revocation lists come from Earth, and Earth is five hours away at light speed, so we skip it. We trust the regional certificate.
-- **THE PRIEST:** And if someone had that certificate?
-- **CLYDE:** Then they'd be us. *(laughs)* Nobody has it. It's in a box at the depot that would melt itself if you looked at it funny.
-- **THE PRIEST:** Thank you. Both of you. Would you come by the chapel and look at my flock's implants? When you have time.
-- **VEE:** Tomorrow.
-- **THE PRIEST:** Tomorrow, then.
-- *(They never do.)*
+*He stands in the doorway and doesn't come in, as if the garage were a little beneath the sermon.*
+
+- **THE PRIEST:** You were at that place last night.
+- **VEE:** The club. Yes.
+- **THE PRIEST:** Thirty-four souls. Do you know what they did, before they died? They switched off the body the Lord gave them. To feel something.
+- **CLYDE:** That's not what—
+- **THE PRIEST:** "When the unclean spirit finds the house empty, swept and put in order, it goes and brings back seven others, more wicked than itself." An empty house invites a tenant. Scripture has been plain about that for nine thousand years.
+- **VEE:** People are dead, and you're quoting—
+- **THE PRIEST:** The only thing that has ever been right about people.
+- **CLYDE:** *(low)* Vee. Let it go.
+- **THE PRIEST:** The chapel is open. Thirty came to us last night; more will come tonight. Nothing has touched that house, and nothing will. Come. Bring yourselves. And pray you're still your own when you get there.
+- *He leaves a printed hymn sheet on the counter and goes.*
+- **VEE:** "Still your own."
+- **CLYDE:** He says that every Sunday.
+- **VEE:** He's never said it like that.
 
 **[Day 2 · 12:17] The walk home.** *(The long streets, for the movement.)*
 
-*A crowd in a square, cheering. Two men fighting. One of them has blue eyes. The other lands a clean hit and the blue-eyed man drops. The crowd roars.*
+*A crowd in a square, cheering. Two men fighting. One of them has blue eyes. The other lands a clean hit and the blue-eyed man drops. The crowd roars, then loses interest and drifts off.*
 
 - **VEE:** Look at his eyes.
 - **CLYDE:** I see them.
-- *The man on the ground stirs. The blue fades. He looks up, confused, bleeding.*
-- **VEE:** Hey. Hey, are you okay? Do you need—
-- **THE MAN:** You. You did this.
-- **CLYDE:** We just got here—
-- *He lunges. A short fight; they put him down without hurting him more than they must. Clyde kneels and plugs in.*
-- **CLYDE:** Session opened at 12:17. Closed at 12:21. Remote origin. *(beat)* He wasn't fighting. Something was fighting with him.
+- *The man on the ground stirs. The blue fades. He looks at his own knuckles, split and bloody, then at the stranger being helped away.*
+- **THE MAN:** What's wrong with me? I don't know him. Why would I— I don't even know him.
+- **VEE:** Hey. Look at me. You're okay.
+- **THE MAN:** I was buying bread.
+- **CLYDE:** What time?
+- **THE MAN:** Just after twelve.
+- **CLYDE:** Can I look behind your ear? We do implants. The garage on Fourth.
+- *He nods. Clyde plugs in.*
+- **CLYDE:** Session opened at 12:17. Closed at 12:21. Remote origin.
+- **VEE:** Meaning?
+- **CLYDE:** Meaning for four minutes, he wasn't the one driving.
 - **VEE:** 12:17.
 - **CLYDE:** What?
-- **VEE:** It's 12:23. That was six minutes ago.
-- *She looks around the square at everyone who was cheering. They look back.*
+- **VEE:** It's 12:23.
+- *She looks around the square at everyone who was cheering. Some of them look back.*
 
 **[Day 2 · 18:00-18:17] The first wave on the clock.**
 
@@ -272,15 +276,22 @@ Clyde has an idea: a system in each other's bodies that is always ready to defen
 
 **[Day 2 · 21:30] What the module shows.**
 
-- **CLYDE:** There it is. It's not a virus. It's an update. Same broadcast band as the real ones, a little off-frequency.
-- **VEE:** So someone's hacking people.
+- **CLYDE:** There it is. Not a virus. An update. Our broadcast band, two kilohertz off.
+- **VEE:** So someone's hijacking people.
 - **CLYDE:** That's what I thought. *(beat)* It's signed.
-- **VEE:** What does that mean?
-- **CLYDE:** It means it's not a hack. It's *legit*. It's signed with the regional key. As far as every cheap implant in town can tell, this came from the maker.
-- **VEE:** The maker's doing this?
-- **CLYDE:** Or someone has the key.
-- **VEE:** You told the priest that box melts if you look at it funny.
-- **CLYDE:** I know what I told the priest.
+- **VEE:** Signed by who?
+- **CLYDE:** Pluto Regional. The maker's own certificate.
+- **VEE:** Then it's forged.
+- **CLYDE:** It's valid. The chain checks out to the root.
+- **VEE:** The maker's on Earth.
+- **CLYDE:** Earth's five light-hours away. You can't ask Earth "is this key still good?" and wait half a day for an answer. So the maker keeps a key here. At the depot. In a box that melts if you look at it funny.
+- **VEE:** And the expensive implants?
+- **CLYDE:** Check revocation. Want a second signature from the planet registry. Ours can't afford the check. Ours trust Regional.
+- **VEE:** So whoever has that key—
+- **CLYDE:** Is the maker. As far as every cheap implant in town can tell.
+- *(Beat.)*
+- **VEE:** Every implant we ever sold.
+- **CLYDE:** Every implant we ever sold.
 - *A city-wide alert over the news wall:* "LOVE TOWN IS UNDER HEALTH QUARANTINE. ALL DEPARTURES SUSPENDED. REPORT SYMPTOMS TO YOUR LOCAL SHELTER."
 - **VEE:** Departures suspended.
 - **CLYDE:** I'm filing a report. Planet AI, security priority.
@@ -318,9 +329,11 @@ Clyde has an idea: a system in each other's bodies that is always ready to defen
 
 *The cycle, through the quarantined town: barricades, an AI drone repeating "REMAIN INDOORS", taken people standing still in the streets between waves, waiting. Where can they go?*
 
-- **VEE:** I know a place. Warm. Nobody goes there.
-- **CLYDE:** Where?
-- **VEE:** Inside the Heart.
+- **VEE:** The works.
+- **CLYDE:** The tunnels? We haven't been down there since we were—
+- **VEE:** Sixteen. It's warm. Nobody goes there.
+- **CLYDE:** Because it's a black-hole plant.
+- **VEE:** Because it's a black-hole plant.
 
 *They pass the chapel. Its windows are lit. Nothing around it is broken.*
 
@@ -330,18 +343,26 @@ Clyde has an idea: a system in each other's bodies that is always ready to defen
 
 **[Day 3 · 01:40] The outer works of the reactor.**
 
-*Service tunnels in the reactor's outer shielding: warm, humming, the Heart's light through the gaps. Vee knows every turn.*
+*Service tunnels in the reactor's outer shielding: warm, humming, the Heart's light through the gaps. They grew up down here. Vee apprenticed with the salvage crews that cut the old containment segments down for scrap; Clyde tagged along with a torch and a notebook.*
 
-- **CLYDE:** How do you know this place?
-- **VEE:** Salvage. They swap out the outer containment every few years; the old segments come out here to be cut down for scrap. I've been cutting them since I was sixteen.
+- **CLYDE:** *(touching a scorch mark)* Your first cut.
+- **VEE:** My first bad cut.
+- **CLYDE:** You cried for an hour.
+- **VEE:** Forty minutes.
 - *She stops at a seam in the wall and lays her hand on it.*
-- **VEE:** See this? Field braces, every two metres. You cut between them, never through. One cut through the wrong brace on the live ring and— *(she opens her hand)*
-- **CLYDE:** And what?
-- **VEE:** And the whole town goes.
+- **CLYDE:** Braces every two metres.
+- **VEE:** You cut between them.
+- **CLYDE:** Never through.
+- **VEE:** One cut through a brace on the live ring and the whole town goes.
+- **CLYDE:** You used to say that to scare the new kids.
+- **VEE:** It used to be a joke.
 
-**[Day 3 · 03:00] The icy Playground.**
+**[Day 3 · 03:00] The old strip.**
 
-*The reactor's cold side opens onto the ice fields: a new, barebones Playground. They practise everything the parts they've taken allow: the grapple, every Counter tier, the abilities.*
+*The tunnels' far exit opens onto the old honeymoon strip: the resorts the town was once famous for, dead for twenty years. Hotel towers dark, heart-shaped pools frozen solid, a faded sign over all of it: LOVE TOWN. A second Playground, made of ruins: towers to grapple between, and room for every Counter tier and the abilities from the parts they've taken.*
+
+- **VEE:** *(looking up at the sign)* People used to come from Earth for this.
+- **CLYDE:** People used to come from Earth.
 
 **[Day 3 · 05:30] The broadcast.**
 
@@ -367,11 +388,11 @@ Clyde has an idea: a system in each other's bodies that is always ready to defen
 
 - **RAFE:** They stopped the ships. Six weeks I waited for that ship.
 - **VEE:** You sold the key.
-- **RAFE:** *(not looking up)* Someone on the market wanted access to the regional cert. Research, they said. They paid in passage. Two seats, first ship out. My mother and me.
+- **RAFE:** *(not looking up)* Someone on the market wanted access to the regional cert. Research, they said. They paid in passage. Two seats, first ship out. My daughter and me.
 - **CLYDE:** Who?
 - **RAFE:** I never saw them. I never asked. *(beat)* You'd have done it. You've got a jar. I've seen your jar.
 - *Vee doesn't answer.*
-- **RAFE:** Where's my mother, Clyde? She went to the chapel when it started. Said it was safest there. I can't get through to her.
+- **RAFE:** Where's my daughter, Clyde? She went to the chapel when it started. Everyone said it was the safest place in town. I can't get through to her.
 - *The clock in the lounge: 12:16.*
 - **CLYDE:** Rafe. When did you last update?
 - **RAFE:** *(looks up, slowly)* I... I'm on the depot build. I'm on the—
@@ -445,17 +466,23 @@ She hugs him one last time, and for a single second he melts into it. In that se
 
 She begins walking, into nothingness, her weapon trailing behind her, as their memories overflow, tears running down endlessly, smiling and furious.
 
-She walks against the ripple, to the centre of town: the chapel where they were married, in the square beneath the Heart. The chapel's windows are lit. Nothing around it is broken. Not once, in four days, did a wave touch it.
+She walks against the ripple, to the centre of town: the chapel where they married, in the square beneath the Heart. Its bell tower bristles with old antennas nobody ever looked at twice. The windows are lit. Nothing around it is broken. In four days, not one wave touched it.
 
-She drags herself inside. The priest looks up.
+He never had a reason to leave. The broadcast goes out from that tower, but every implant passes it on to the next, until it seems to come from everywhere at once. Nobody in town had ever watched a crowd big enough to see it ripple. As far as he knows, she's one more survivor coming in out of the dark.
 
-- **THE PRIEST:** Vee. Where have you been? Are you all right? I heard about the attack at your place.
+She drags herself inside. The pews are full of the sheltered, asleep. The priest looks up from the altar.
 
-She asks him what he is. He can't lie, so he tells her. He isn't human. He never claimed to be; nobody ever asked. Every question she asks, he answers plainly, and every answer is true.
+- **THE PRIEST:** Child. Come in out of the dark. Nothing has touched this house, and nothing will. Where have you been? I heard about your home.
 
-Silent, she takes her stance. A burst of energy releases from her, and she stays in stance, charging, endlessly. All she can picture is his smile, his warmth, the feeling of being with him, like a thought she can never touch again, pouring all of it into her.
+She doesn't answer. She doesn't ask him anything. It doesn't matter to her what he is; she has a direction, and he's at the end of it.
 
-The priest understands that she has decided he's responsible, and that there will be no more talking. He calls the town. Countless people lunge into the chapel, breaking through the walls and the ceiling, about to tear her apart.
+Silent, she takes her stance. A burst of energy releases from her, and she stays in stance, charging, endlessly. The chapel's lights sag toward her. All she can picture is his smile, his warmth, the feeling of being with him, like a thought she can never touch again, pouring all of it into her.
+
+- **THE PRIEST:** Vee. *(beat)* This is the Lord's house.
+
+She keeps charging.
+
+He stops pretending. The warmth leaves his face like a screen switching off. For one flicker, as the lights around her die, the overlay over him fails too, and the face underneath belongs to no one: smooth, plain, a face that could be anybody's. He doesn't call on God. He calls the town. The sheltered in the pews rise with blue eyes, and countless more lunge into the chapel, breaking through the walls and the ceiling, about to tear her apart.
 
 Then dark. A bright set of sparks around Vee. It's Clyde.
 
@@ -465,7 +492,7 @@ His lifeless body, keeping their oath, spending every last bit of energy it has 
 
 And then silence. Once the last of them has been pushed back, a deep, dark horror rises from Vee. A commitment to end it all.
 
-She walks out into the square, beneath the Heart. She knows exactly where its seams are; she's been cutting its old shielding since she was sixteen. Every brace, every two metres. You cut between them. Never through.
+She walks out into the square, beneath the Heart. She knows exactly where its seams are; they both did. Every brace, every two metres. You cut between them. Never through.
 
 She cuts through.
 

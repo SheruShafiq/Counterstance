@@ -44,6 +44,14 @@
 27. **A real clock runs in the game:** "an actual clock running in game, that the game follows as point of reference for shit happening. Gives the player a very tangible thing to pace themselves on."
 28. **The seller sold the key for tickets off Pluto** ("I like that the guy sold the keys to get tickets off pluto too"), asked "why does this man have keys to begin with?": answered in the play-by-play (Pluto's light delay forces a regional signing key at the local depot; he looks after it).
 29. **The middle as a play-by-play with dialogue** (asked: "I need a play by play, you know how I wrote a full chain of events? Including dialogue?"): written in the storyboard.
+30. **The aliens can lie** to anyone outside the collective, and do anything at all if it serves the whole (the user: "they should be able to commit any and all sins with zero consequences as long as it means good for the greater hive"). Changed in Project_0 too. This replaces 7's "the aliens' weapon is the truth".
+31. **The priest is preachy** and doesn't care about technical details: "the man of god really couldn't care less, he should be extremely preachy."
+32. **At the chapel Vee asks nothing:** "she shows up silent, and without warning begins charging, without confirming a thing, she just has a target to hit".
+33. **Never the word "hacking"** ("It's so overused"): hijacking, taken, compromised, remote session.
+34. **Rafe sold the key for his daughter and himself**, not his mother.
+35. **Clyde knows the tunnels:** "they have been together and around since birth".
+36. **Don't lean on draft 1 for every point** ("maybe the rough doesn't break through"): the icy plains are replaced by the old honeymoon strip.
+37. **Liked:** "Rude", "Works both ways", "If your eyes change colour, I'm hitting you with the pipe", the co-op detail on Clyde, the ripple ("exactly how I wanted them to figure the source out").
 8. **When:** about 7755, "a decade or so before the opening scene of Project_0"; Counterstance "is when it all started".
 7. **The aliens' weapon is the truth** (from Project_0's aliens, who can't lie): "take a page from Chernobyl and Orb on this, the whole, truth is always there, it never cares for anyone's faith, feelings or emotions" (RESEARCH, "Truth that doesn't care").
 
@@ -59,6 +67,10 @@
 | 6 | The road (their customers) | Not started |
 | 7 | The duel | Not started |
 | 8 | The chapel, and after | Not started |
+
+### Round 7: the user's 17 notes on the storyboard (2026-10-02)
+
+Applied to `Storyboard.md`: no assumption that their gear did it until the module proves it ("Every implant we ever sold"); a believable news caption; the priest preachy (Matthew 12:43-45, the empty house); the street-fight man horrified at himself instead of blaming them; the regional key explained in the module scene, as a question ladder; Clyde and Vee sharing the tunnels from childhood ("Never through."); the old honeymoon strip as the second Playground; Rafe's daughter; the chapel: why he stayed (the tower is the transmitter, and the mesh makes it seem to come from everywhere), Vee silent, the priest pretending until she charges, then the overlay over his face failing for one flicker. Open: the town's name (QUESTIONS 104) and that reveal (105).
 
 ### Round 6: Vee's death, the middle from scratch, the reactor (2026-10-02, in discussion)
 

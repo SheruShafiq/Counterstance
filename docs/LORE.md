@@ -189,6 +189,8 @@ Starting points to react to, not proposals to accept. Mixing them is expected.
 40. **Love Town's reactor is in the centre of town:** the celebrated, shining heart of the whole planet, powering everything.
 41. **Vee dies in the blast** (2026-10-02, "Vee does die in the blast yeah, I like it"). Humanity learns the truth from the remnants. **This replaces items 14 and 17's survival:** nobody escapes Pluto.
 42. **The gate is mentioned in passing** on the walk to the club; a real in-game clock paces the story.
+43. **The aliens lie** to anyone outside the collective and do anything that serves the whole; no lies among themselves (replaces 29's truth-as-weapon). Changed in Project_0's World.md.
+44. **Never "hacking"** in the story's words: hijacking, taken, compromised.
 31. **When:** about 7755, a decade or so before Project_0's prologue (7765). Counterstance is where it all started; it grows into the interstellar war over a couple of decades.
 30. **The montage** stays on the two of them, falls and catches included; picking Vee plays the same montage until they meet.
 

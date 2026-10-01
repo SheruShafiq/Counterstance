@@ -41,6 +41,17 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **Checked:** every shot's state sequence logged (e.g. the Thunderclap reaching level 10 and its storm, the finisher on an opened alien); contact sheets of every shot and of the whole cut; the mix's loudness per second; flashes per second.
 - **Not checked:** nothing was heard. The music is synthesised by the same engine whose ending songs were judged "nothing like" the references (CS-009), so it may need replacing with a track of yours; the edit is set up to re-cut to any track. No vertical (9:16) version yet.
 
+## 2026-10-02 · Storyboard round 7, Victor's level 3, GPT's reports
+
+- **Asked:** a performance and fidelity pass ("I had GPT prepare some research for u, not sure how much of it is worth while"); level 3 as "a teleporting combo like this" (Victor's Heat Smash, a clip); 17 notes on the storyboard; image prompts for GPT; Nolan's research for dialogue.
+- **The storyboard** (`Storyboard.md`), revised: no early assumption about their gear; a believable news caption ("31 DEAD. CAUSE UNDER INVESTIGATION."; Clyde: "Thirty-four. The feed's eleven minutes behind."); the priest preachy (the empty house of Matthew 12:43-45; "pray you're still your own"); the street-fight man horrified at himself, not blaming them; the regional key explained in the module scene as a question ladder ending "Every implant we ever sold"; no "hacking"; the tunnels as their shared childhood ("Never through."); the old honeymoon strip replacing the icy plains; Rafe's daughter; the chapel: the tower is the transmitter and the mesh hides it, the priest keeps pretending, Vee says nothing and charges, his face's overlay fails for one flicker.
+- **Project_0 changed:** the aliens lie to outsiders and do anything for the whole (World.md, 290682b); PROJECT0.md and LORE 43 updated.
+- **Victor's clip,** measured (12 fps contact sheets; fast, fast, hold, fast, hold, slam; a ghost per teleport) and researched (*Élimination Samouraï*); level 3 proposed in GDD 3.2a; CS-124 to READY.
+- **GPT's three reports** filed in `docs/refs/` and checked against the code (IK clamps silently, contact inferred from the snap key, no interpolation between steps, no pre-warming: true; resolution cap: already done); RESEARCH sections for all three; the plan is CS-139.
+- **`docs/VISUAL_PROMPTS.md`:** a style block and 12 prompts (the town map with a numbered legend, the Heart and chapel, the club, the garage, the Playground, the tunnels, the old strip, the port, the gate, the title, the ending); CS-140.
+- **QUESTIONS 104-107:** the town's name, the chapel reveal, level 3's control, the perf pass's order.
+- **Checked:** the claims in GPT's reports by reading the code; the clip by eye. **Not done:** no game code changed; level 3 not built.
+
 ## 2026-10-02 · One storyboard
 
 - **Asked:** "Remove the whole AGreed, proposed bs, it's impossible to read, the whole reads like a git diff, I also don't like two different storyboard files, there's one that we keep updating end editing until we are satisfied".
