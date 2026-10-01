@@ -2,3 +2,7 @@
 node_modules
 dev/shots/
 .env
+# the trailer's recordings, renders, fonts and machine-local paths (dev/trailer/README.md)
+dev/trailer/out/
+dev/trailer/fonts/
+dev/trailer/env.sh

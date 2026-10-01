@@ -1,6 +1,6 @@
 # Counterstance: the board
 
-**Last updated:** 2026-10-02 (the 10-01 playtest sorted: cards CS-127 to CS-138; story round 1 decisions; Project_0's synced drafts read; RESEARCH on truth (Chernobyl, Orb)).
+**Last updated:** 2026-10-02 (a one-minute trailer, CS-139; an Arcade start bug found, CS-140).
 
 This is the single place that says where everything stands. **Every session updates it before it ends.** It works like a Jira board in one file:
 
@@ -177,6 +177,7 @@ This is the single place that says where everything stands. **Every session upda
 | CS-136 | **A style grade instead of Resonance:** "maybe DMC style combo grade system?" Research Devil May Cry's style meter first (AGENTS §6) | Combat, HUD | Replaces the streak's presentation |
 | CS-137 | **The catch cut, Levi's way:** "Levi Ackerman, in S3, in the Arifumi Imai cut, he grapples a guy from a distance, launches himself into the guy and uses his blade with his iconic grip style to cut through the guy". Research the scene first (AGENTS §6) | Combat, animation | With CS-013 |
 | CS-138 | **A lore pass on the language:** "we have too much samurai, japan katana lingo and feel already going on, we'll eventually fix it all when we do a lore pass" (damage-number codes, names, words on screen) | Lore, UI | After the story settles |
+| CS-140 | **Bug: starting an Arcade run throws.** `arcade.js:83` writes `Combat.tokens.melee`, a getter since the tuning panel (f0039be): the wave's card, sounds and ranged tokens are skipped. A one-line fix (a setter, or arcade.js reading Tune) | Bug | Found by the trailer recorder, 2026-10-02 |
 | CS-121 | **Things that break:** "is destructible environment possible? ... physics based chaos". Marks on the world are the first step; next, breakable props and roof pieces | World, VFX | With CS-047 **2026-10-01, louder:** "We need FAR more marks in the world, I really really really badly want a physics based, destructive environment, where every little player's move leaves a visible impact", "maybe something even more needed now to look into Bruno Simon's guidance" (CS-125) |
 
 ## 3. IN PROGRESS
@@ -192,6 +193,7 @@ Nothing. (Air combat pass 3 and the wheel were finished 2026-09-28 and moved to 
 | CS-115 | **What's left of the 09-29 fixes** | 09-29 | The spin cut at speed; landings; on-twos gone (nothing missed?). The rest was played 2026-10-01 |
 | CS-126 | **Never mentioned in feedback** (low priority) | 09-26 to 09-28 | Parry-only blows, Arcade extras, the death fade, lamp-post fades, the phone speaker |
 | CS-105 | Co-op only | 09-26 to 09-28 | TO_TEST §3 |
+| CS-139 | **The trailer** (1 min, for LinkedIn, X, Reddit) | 10-02 | Watch `dev/trailer/out/counterstance_trailer.mp4`; the music is synthesised (swap in your own track?) |
 
 **Played, out of this column:** CS-101, CS-102, CS-103, CS-104, CS-106, CS-107 (2026-10-01); CS-116 and CS-013 (2026-10-01 playtest: the sliders liked, the catch cut "works now" with its look as CS-137). Approved parts are in DONE; the rest became cards.
 
@@ -273,6 +275,7 @@ Nothing. (Air combat pass 3 and the wheel were finished 2026-09-28 and moved to 
 
 ## 8. The session log (newest first; the CHANGELOG has the detail)
 
+- **2026-10-02 (trailer):** a one-minute trailer from real gameplay (CS-139): `dev/trailer/` records the game frame-locked with its own sound, music written for the game's synth, a beat-cut edit within the flash limit. Found CS-140 (Arcade start throws). No game code changed.
 - **2026-10-02 (latest):** story round 3: agreed a human sold the keys, real code analogies, individualism vs the collective, brutal realism, no targeting of the couple; challenged the hive, the aliens, the half-planet ending (QUESTIONS 89-90); RESEARCH on Yoko Taro and Isayama.
 - **2026-10-02 (later):** one project: the old names retired (README, BOARD "One project", `dist/counterstance.html`, the sidebar group "Counterstance"); the songs in `music/` were public on the site through my `git add -A` and are now blocked (`.vercelignore`), AGENTS forbids `-A`; the year (~7755); round 2 on why the alien was on Pluto.
 - **2026-10-02:** the 10-01 playtest sorted (DONE row; cards CS-127 to CS-138; CS-121 louder; TO_TEST and TESTED updated). Story round 1: the falls on purpose, the montage just the two of them, Vee's montage the same until they meet, the duel's embrace kill (echoed later by Project_0's mother), the aliens' war triggered by Vee's shot, the priest's weapon is the truth (RESEARCH: Chernobyl, Orb). Project_0's synced drafts read (red = combat mode, blue = hacked; private keys); its typo fixed in the canon (Cambrian). Open: why the alien was on Pluto, the year.

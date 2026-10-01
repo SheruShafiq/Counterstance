@@ -1,0 +1,3 @@
+# Dev-only: record shots in a row.  bash run.sh shot1 shot2 ...
+cd "$(dirname "$0")"; source env.sh
+for s in "$@"; do shot $s 0 ${DUR:-6} ${STEP:-0.3}; done

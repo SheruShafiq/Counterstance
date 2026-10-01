@@ -1,0 +1,102 @@
+// Dev-only, page side of the trailer recorder (capture.mjs loads it). Not shipped.
+// A shot is window.SHOT = { pre, dur, setup(), each(k, t), hud, mask, stills }:
+//   pre    seconds simulated (with sound) before recording starts, so the scene is already alive
+//   dur    seconds recorded
+//   setup  builds the scene (Game.start..., spawns); runs once, before frame 0
+//   each   called before every frame: k the frame index from the start of pre, t seconds from the
+//          start of the recording (negative during pre). Press keys, steer the camera, here.
+//   hud    'clean' (default): the fixed HUD is masked (bars, score, ability, Weight) and only world
+//          text, the streak and the letterbox remain · 'full': everything · 'none': no HUD at all
+await import('/dev/drive.js');
+// the arcade writes Combat.tokens.melee, which the tuning panel made a getter (2026-09-29): it throws. Recording only.
+Object.defineProperty(Combat.tokens, 'melee', { get() { return Tune.get('attackers'); }, set(v) {}, configurable: true });
+Sound.setPulse = () => {}; // the streak's drum pulse would fight the trailer's music
+Prompt.show = () => {}; // no tutorial lines in a trailer
+window.cam = (o) => { for (const k in o) Settings.v[k] = o[k]; }; // per-shot settings, never saved (camDist, fov, shake...)
+// timers run on the game's clock, not the wall clock (the sound's unmuffles, the boss's thunder)
+const timers = [];
+window.setTimeout = (fn, ms = 0, ...a) => { timers.push({ at: window.__t + ms, fn, a }); return timers.length; };
+const fire = () => { for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= window.__t) { const q = timers.splice(i, 1)[0]; try { q.fn(...q.a); } catch (e) { __errs.push(String(e)); } } };
+window.__step = () => { window.__t += 1000 / 60; if (window.__clean) HUD.notes.length = 0; Game.frame(window.__t); fire(); };
+window.__run = (sec, each) => { const n = Math.max(1, Math.round(sec * 60)); for (let i = 0; i < n; i++) { window.__step(); if (each && each(i)) break; } };
+
+// input helpers (on top of drive.js's hold/tap)
+const MB = { Mouse0: 0, Mouse1: 1, Mouse2: 2 };
+window.key = (code, on) => { if (code in MB) Input.mouse.b[MB[code]] = on; hold(code, on); };
+window.press = (code) => key(code, true);
+window.up = (code) => key(code, false);
+window.yawTo = (x, z, k = 1) => { const a = Math.atan2(Player.x - x, Player.z - z); Cam.yaw += wrapAngle(a - Cam.yaw) * k; }; // look at a point, as a mouse would turn you
+window.nearest = (pred = () => true) => { let b = null, bd = 1e9; for (const e of Enemies.list) { if (!e.alive || !pred(e)) continue; const d = Math.hypot(e.x - Player.x, e.z - Player.z); if (d < bd) { bd = d; b = e; } } return b; };
+window.clearEnemies = () => { for (const e of Enemies.list.slice()) { e.alive = false; e.dispose && e.dispose(); } Enemies.list.length = 0; Game.queue.length = 0; };
+window.autoParry = (on) => { window.__auto = on; };
+// an input script: [[t, what, code], ...] with what 'tap' (one frame), 'down', 'up', or a function. t is recording time.
+window.timeline = (list) => { const L = list.map((e) => ({ t: e[0], w: e[1], c: e[2], done: false })); return (t) => {
+  for (const e of L) { if (e.done || t < e.t - 1e-6) continue; e.done = true;
+    if (typeof e.w === 'function') e.w(); else if (e.w === 'down') press(e.c); else if (e.w === 'up') up(e.c); else if (e.w === 'tap') { press(e.c); e.tapped = true; } }
+  for (const e of L) if (e.tapped && t >= e.t + 1 / 60 - 1e-6) { up(e.c); e.tapped = false; }
+}; };
+window.arena = (yaw = Math.PI, x = 0, z = 6) => { Game.start(1); __run(0.3); clearEnemies(); Game.banner = null; Game.hz = {}; Arcade.onCleared = () => {}; place(x, z, yaw); }; // the rooftop, empty, no wave card, no hazards
+window.ring = (type, n, r, cx = 0, cz = 0, a0 = 0, opts = {}) => { const out = []; for (let i = 0; i < n; i++) { const a = a0 + i / n * Math.PI * 2; out.push(Enemies.spawn(type, cx + Math.sin(a) * r, cz + Math.cos(a) * r, opts)); } return out; };
+window.tough = (e, hp = 5000) => { e.hp = e.maxHp = hp; e.guards = () => false; e.cooldown = 99; return e; }; // a sparring dummy: takes every cut, never attacks
+
+const cap = document.createElement('canvas'), g = cap.getContext('2d');
+const MASKS = [[0, 0, 600, 120], [1640, 0, 1920, 240], [640, 930, 1280, 1080], [1560, 940, 1920, 1080], [560, 860, 1360, 930]]; // at 1920×1080: resolve bar, wave/score, Weight, ability, notes
+async function grab(mode, extraMask) {
+  const gl = document.getElementById('gl'), hud = document.getElementById('hud');
+  cap.width = gl.width; cap.height = gl.height;
+  g.drawImage(gl, 0, 0, cap.width, cap.height);
+  if (mode !== 'none') {
+    if (mode === 'full') g.drawImage(hud, 0, 0, cap.width, cap.height);
+    else {
+      const k = cap.width / 1920; g.save(); g.beginPath(); g.rect(0, 0, cap.width, cap.height);
+      for (const [x0, y0, x1, y1] of MASKS.concat(extraMask || [])) g.rect(x0 * k, y0 * k, (x1 - x0) * k, (y1 - y0) * k);
+      g.clip('evenodd'); g.drawImage(hud, 0, 0, cap.width, cap.height); g.restore();
+      if (HUD.lb > 0) { const want = Settings.get('cinematic') && ((Game.release && Cam.cine) || Game.tableauT > 0), h = cap.height * 0.12 * (want ? Ease.outCubic(HUD.lb) : HUD.lb); g.fillStyle = '#07060a'; g.fillRect(0, 0, cap.width, h); g.fillRect(0, cap.height - h, cap.width, h); }
+    }
+  }
+  const blob = await new Promise((r) => cap.toBlob(r, 'image/jpeg', 0.95));
+  return blob;
+}
+
+window.__record = async (S) => {
+  const SR = 48000, pre = S.pre ?? 1, dur = S.dur, N = Math.round((pre + dur) * 60), P = Math.round(pre * 60);
+  const actx = new OfflineAudioContext(2, Math.ceil(SR * (N / 60 + 0.05)), SR);
+  const resume = actx.resume.bind(actx); actx.resume = () => Promise.resolve(); // only the recorder moves this clock
+  window.AudioContext = function () { return actx; }; window.webkitAudioContext = window.AudioContext;
+  window.__clean = (S.hud || 'clean') === 'clean';
+  S.setup && S.setup();
+  Sound.init(); Sound._force(true); // a suspended offline clock still takes sounds
+  window.__frameK = 0;
+  const log = [];
+  const one = async (k) => {
+    window.__frameK = k;
+    try { S.each && S.each(k, (k - P) / 60); } catch (e) { __errs.push('each ' + e.stack); }
+    window.__step();
+    if (k >= P) {
+      const blob = await grab(S.hud || 'clean', S.mask);
+      await fetch(__CAP + '/frame', { method: 'POST', body: blob });
+      if (S.stills && S.stills.includes(k - P)) await fetch(__CAP + '/still?n=' + (k - P), { method: 'POST', body: blob });
+    }
+    if (S.log) { const l = S.log(k); if (l) log.push(l); }
+  };
+  await one(0);
+  let k = 1;
+  const done = new Promise((resolve) => {
+    const tick = async () => {
+      await one(k); k++;
+      if (k < N) actx.suspend(k / 60).then(tick);
+      resume();
+      if (k >= N) resolve();
+    };
+    actx.suspend(1 / 60).then(tick);
+  });
+  const rendered = actx.startRendering();
+  await done;
+  const buf = await rendered;
+  const s0 = Math.round(pre * SR), n = Math.round(dur * SR), L = buf.getChannelData(0), Rr = buf.getChannelData(1), f = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) { f[2 * i] = L[s0 + i] || 0; f[2 * i + 1] = Rr[s0 + i] || 0; }
+  await fetch(__CAP + '/audio', { method: 'POST', body: f.buffer });
+  let peak = 0; for (let i = 0; i < f.length; i++) peak = Math.max(peak, Math.abs(f[i]));
+  return { errs: __errs.slice(0, 5), peak: +peak.toFixed(3), log };
+};
+export default true;

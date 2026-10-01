@@ -2,6 +2,12 @@
 
 Play at **https://counterstance.vercel.app**. Only what you haven't played yet is here. Everything you've already tested is in [TESTED.md](TESTED.md), with your verdict on each. Anything a script could check, I checked myself (e.g. the docs are a 404 on the live site, and no kanji is left).
 
+## 0. The trailer (2026-10-02, CS-139)
+
+- [ ] Watch `dev/trailer/out/counterstance_trailer.mp4` (60 s, with sound). Does it sell the game? Which shots would you swap?
+- [ ] **The music** is synthesised by the game's engine. Keep it, or send a track (a Suno one?) and I'll re-cut to it.
+- [ ] The end card says "Play free in your browser" and gives counterstance.vercel.app: OK to show publicly?
+
 ## 1. Left from the 2026-09-29 fixes
 
 The rest of this batch you played on 2026-10-01 (TESTED.md).
