@@ -1,6 +1,6 @@
 # Counterstance: the board
 
-**Last updated:** 2026-10-02 (the trailer v2 in Love Town, cut to Mechanical Tension, CS-139; the drag-slam bugs, CS-141).
+**Last updated:** 2026-10-02 (one storyboard: `Storyboard.md`, merged and cleaned; the second file removed).
 
 This is the single place that says where everything stands. **Every session updates it before it ends.** It works like a Jira board in one file:
 
@@ -114,7 +114,7 @@ This is the single place that says where everything stands. **Every session upda
 | CS-110 | Fast colour cards against the flash limit (about 3 a second)                                                                                                                                                                                                                                                                                                  | Accessibility, Counters | QUESTIONS 74; with CS-055                        |
 | CS-111 | The finale music's route: fix what code can fix, real instrument recordings, or produced music in layers                                                                                                                                                                                                                                                      | Music                   | QUESTIONS 75; with CS-020                        |
 | CS-112 | Small speakers: our biggest sounds are about 85% deep bass, about half as loud on a phone speaker                                                                                                                                                                                                                                                             | Sound                   | QUESTIONS 76; with CS-050; TO_TEST               |
-| CS-123 | **The story, rewritten with the user one section at a time.** The spine is agreed (the gate, the stolen key, the aliens buying time, the priest as operator, the reactor ending, the war). **`Storyboard_v2.md`** is draft 2 with every beat tagged AGREED / PROPOSED / OPEN; `docs/TIMELINE.md` runs from Counterstance to Project_0. Next: draft 2 section by section | Story | STORY v5; QUESTIONS 96; PROJECT0.md |
+| CS-123 | **The story, written with the user.** The spine is agreed (the gate, the stolen regional key, the aliens buying time, the priest, the reactor, Vee's death, the war). **`Storyboard.md` is the one living storyboard** (plain prose and script, edited until the user is happy); `docs/TIMELINE.md` runs from Counterstance to Project_0 | Story | QUESTIONS 101-103; STORY v5; PROJECT0.md |
 | CS-124 | **Charged ground attacks, redone in the wheel's spirit:** level 3 becomes Victor's Heat Rush (Tekken 8); level 2 is open. **Waiting on the user's reference video** ("remind me to provide u with the video") | Combat | TEST_FEEDBACK; research it when the video comes (AGENTS §6) |
 
 ## 2. READY (decided, not built), in rough priority order
@@ -278,6 +278,7 @@ Nothing. (Air combat pass 3 and the wheel were finished 2026-09-28 and moved to 
 
 - **2026-10-02 (trailer v2):** at the user's notes: Love Town on Pluto as trailer-only sets (no hearts, at the user's word), the movement build in long takes, the air combo in one take, cut to Mechanical Tension (spliced into its outro), sound with tails and a wind bed, every cut reviewed. Found CS-141 (the drag slam). No game code changed.
 - **2026-10-02 (trailer):** a one-minute trailer from real gameplay (CS-139): `dev/trailer/` records the game frame-locked with its own sound, music written for the game's synth, a beat-cut edit within the flash limit. Found CS-140 (Arcade start throws). No game code changed.
+- **2026-10-02 (one storyboard):** the user: "Remove the whole AGreed, proposed bs, it's impossible to read ... I also don't like two different storyboard files". `Storyboard.md` rewritten as one clean document (title to aftermath, the middle as script); `Storyboard_v2.md` removed; open questions moved to QUESTIONS 103.
 - **2026-10-02 (play-by-play):** the middle written as a timed script with dialogue; Vee dies in the blast (LORE 41); the gate as one line; a real in-game clock; why Rafe had the key (the regional signing key).
 - **2026-10-02 (the middle):** anxiety agreed as its feeling, A agreed (Vee cuts the reactor open); the whole middle drafted at the user's request in `Storyboard_v2.md` (sleepers, the clock, worsening suspects, quarantine; three chapters).
 - **2026-10-02 (round 6):** Vee dying in the blast raised by the user; the middle scrapped, to rebuild from scratch; how she gets the reactor's power (QUESTIONS 97-99).

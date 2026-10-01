@@ -28,6 +28,13 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **Checked:** every shot's state sequence logged (e.g. the Thunderclap reaching level 10 and its storm, the finisher on an opened alien); contact sheets of every shot and of the whole cut; the mix's loudness per second; flashes per second.
 - **Not checked:** nothing was heard. The music is synthesised by the same engine whose ending songs were judged "nothing like" the references (CS-009), so it may need replacing with a track of yours; the edit is set up to re-cut to any track. No vertical (9:16) version yet.
 
+## 2026-10-02 · One storyboard
+
+- **Asked:** "Remove the whole AGreed, proposed bs, it's impossible to read, the whole reads like a git diff, I also don't like two different storyboard files, there's one that we keep updating end editing until we are satisfied".
+- **Done:** `Storyboard.md` rewritten as the one living storyboard, start to finish, with no status tags: a one-paragraph spine, the clock, the people; the title; the montage; Chapter 1 the club (the gate line, Rafe on the street, the oath built); Chapters 2-4 as the timed script (Morning, The Clock, Inside the Heart); Chapter 5 Our Customers; Chapter 6 The Last Dance (Clyde turns at 00:17; the embrace); Chapter 7 The Oath (the untouched chapel, the priest who can't lie, the watchdog, the cut through the live brace); After (the remnants, the recorder, the war). `Storyboard_v2.md` deleted (git keeps draft 1 and draft 2). What I filled in is listed in QUESTIONS 103. AGENTS, BOARD and STORY point to the one file.
+- **Memory:** no status tags in creative documents; one living document.
+- **Not done:** no code changed.
+
 ## 2026-10-02 · The middle as a play-by-play with dialogue
 
 - **Asked:** the gate as one line on the walk ("you reckon we could honeymoon on Mars someday?"); a real in-game clock; "why does this man have keys to begin with?"; "Vee does die in the blast yeah, I like it"; "Release script? What are u talking about?"; "I need a play by play ... Including dialogue?"

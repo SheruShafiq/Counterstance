@@ -22,16 +22,26 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 94. **The reactor's name** (the townsfolk's name for it, the thing on postcards): yours, or shall I offer a few?
 95. **Answered 2026-10-02:** the chain holds; the gate fits Project_0; the stall buys time (STORY v5 Agreed 19). (Was: the chain from round 5 (the gate at the edge, the aliens' quiet sabotage, the keys bought for access, an indiscriminate worm, the priest as operator, Vee using the plant): does it hold, and which link breaks? (STORY v5 round 5.)
 
-96. **Storyboard draft 2** (`Storyboard_v2.md`): its "Still open" list (the middle's structure and the roof boss, where they hide, how the gate and the Heart appear, the 14-15 beat, the priest's answers, the gesture at the strike). Section by section.
+96. **Storyboard draft 2** (the storyboard): its "Still open" list (the middle's structure and the roof boss, where they hide, how the gate and the Heart appear, the 14-15 beat, the priest's answers, the gesture at the strike). Section by section.
 
 97. **Answered 2026-10-02: yes** (LORE 41). (Was: **Does Vee die in the blast?** If yes: how humanity finds out (the remnants, a recording found in the wreckage), and LORE 14 and 17 change.
-98. **Answered 2026-10-02:** anxiety; the middle drafted in `Storyboard_v2.md`. (Was: **The middle, from scratch:** what should the player feel through it? (Slow dread while the town looks normal; two engineers investigating and paying for each discovery; a siege; something else.)
+98. **Answered 2026-10-02:** anxiety; the middle drafted in the storyboard. (Was: **The middle, from scratch:** what should the player feel through it? (Slow dread while the town looks normal; two engineers investigating and paying for each discovery; a siege; something else.)
 99. **Answered 2026-10-02: A, she cuts it open.** (Was: **How Vee gets the reactor's power:** she cuts its containment open (she's a salvage cutter), she takes the aliens' controls in the chapel (they'd been inside the plant to stall the gate), or she never meant to (it breaks in the fight)?
 
-100. **The middle draft** (`Storyboard_v2.md`, "The middle, rebuilt"): what works, what doesn't; the faces; the length; the release script.
+100. **The middle draft** (the storyboard): what works, what doesn't; the faces; the length; the release script.
 
 101. **Draft 1's release script** ("a hardcut restart to help those who are overtaken rather than killing or harming them"): you asked "Release script? What are u talking about?"; it's from your storyboard, the river chapter. Keep it or drop it?
 102. **The gate's two purposes:** your line "you reckon we could honeymoon on Mars someday?" needs the gate to also link Pluto to the inner planets (Mars is inside the solar system). OK?
+
+103. **Things I filled in while merging the storyboard** (change any of them freely):
+    - the 14-15 robot: Vee cuts it apart with her salvage cutter (draft 1: a hand cannon);
+    - Clyde's answer to your gate line: "On Mars? We could honeymoon *anywhere*. That's the whole point of it. Well. After the jar's full.";
+    - Rafe walks past them on the street after the club, heading to the port;
+    - Clyde turns at 00:17 exactly, right after the road;
+    - in the chapel, the priest's answers are only described, not written (the dialogue comes later);
+    - the strike: she cuts through the reactor's live brace (draft 1's ripping the core out of Clyde's body is gone);
+    - her suit recorder survives, and her voice plays on every screen;
+    - chapter names: Morning, The Clock, Inside the Heart, Our Customers, The Last Dance, The Oath.
 
 ## Withdrawn (2026-10-01): the user prefers to rewrite the story together, section by section (STORY v5)
 

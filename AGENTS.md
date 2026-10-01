@@ -58,7 +58,7 @@ dev/                test harness, scripted driver, dev server (not shipped)
 tools/build.mjs     bundles everything into dist/counterstance.html
 dist/               the single-file build (commit it with each pass)
 docs/               GDD, STORY, LORE, CHARACTERS, RESEARCH, QUESTIONS, TO_TEST, TESTED, CHANGELOG, OVERVIEW, VISION, PROJECT0 (the Project_0 canon), TIMELINE (Counterstance to Project_0)
-Storyboard.md, Storyboard_v2.md   the user's storyboard (draft 1) and the co-written draft 2
+Storyboard.md       THE storyboard: one living document, plain prose and script, no status tags (open questions go to docs/QUESTIONS.md)
 BOARD.md            the project board (update it every pass)
 sw.js, manifest.webmanifest, icons/   the PWA (the service worker keeps no offline copy on purpose)
 ```
