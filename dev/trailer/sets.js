@@ -13,11 +13,12 @@ const LT = { // named spots (all run toward -z)
   gaps: { x: 0, z: -196 },           // small roofs, gaps between
   hotel: { x: 0, z: -278 },          // the dead resort tower, 46 m up: the dive
   plaza: { x: 0, z: -312 },          // the plaza: the fights
+  boulevard: { x: 60, z: -20 },      // 250 m straight, then a crowd
 };
 const LOVETOWN = {
   id: 'lovetown', title: 'LOVE TOWN', name: 'Love Town',
   start: { x: 0, z: 4 },
-  path: [[0, 12], [0, -80], [0, -160], [0, -240], [0, -340]],
+  path: [[0, 12], [0, -80], [0, -160], [0, -240], [0, -340], [60, -270], [60, -10]],
   roofs: [
     { x: 0, z: 2, w: 12, d: 14, y: 0 },                       // the overlook
     { x: 0, z: -40, w: 10, d: 66, y: 0 },                     // the runway
@@ -26,6 +27,8 @@ const LOVETOWN = {
     { x: -2, z: -193, w: 6, d: 6, y: -1.5 }, { x: 3, z: -205, w: 6, d: 6, y: -1 }, { x: -1, z: -219, w: 6, d: 7, y: 0 }, { x: 2, z: -234, w: 8, d: 8, y: -0.5 },
     { x: 0, z: -278, w: 14, d: 14, y: 46, eave: true },          // the hotel's crown
     { x: 0, z: -312, w: 40, d: 40, y: 0 },                    // the plaza
+    { x: 60, z: -140, w: 9, d: 250, y: 0 },                   // the boulevard: 250 m of roof for a full rush
+    { x: 60, z: -275, w: 24, d: 24, y: 0 },                   // its end, where a crowd waits
   ],
   walls: [
     { x: -3.4, z: -85, w: 1.2, d: 22, y0: -60, y1: 9, trim: true }, { x: 3.4, z: -85, w: 1.2, d: 22, y0: -60, y1: 9, trim: true }, // the alley
@@ -131,6 +134,7 @@ function decorate(G) {
   const pink = '#ff3a7a', amber = '#ffb040';
   // neon (no hearts: the user, 2026-10-02, "I do not like the hearts"): tubes on the dead towers, some lit, some dead
   for (const [x, y, z, h, col, dead] of [[-17, 10, -40, 9, pink, false], [19, 8, -96, 7, amber, false], [-24, 14, -150, 10, pink, true], [21, 12, -200, 8, amber, false], [-21, 6, -232, 6, pink, true]]) neonBar(G, x, y, z, h, col, dead);
+  for (let i = 0; i < 12; i++) { const z = -30 - i * 20; neonBar(G, 55.2, 2.2, z, 3.2, i % 3 ? amber : pink, i % 5 === 3); neonBar(G, 64.8, 2.2, z - 10, 3.2, i % 2 ? pink : amber, i % 4 === 2); } // the boulevard's tubes, for the speed to read against
   // the plaza's backdrop: the colony's own name, one letter dead, over a lit rule
   neonWord(G, 'LOVE TOWN', 0, 7.6, -334, 3.4, pink, 0, [6]);
   neonBar(G, 0, 5.1, -334, 22, amber, false, true);
@@ -160,6 +164,7 @@ window.loveTown = () => {
   return LT;
 };
 // the hero at a spot, in a quiet mode: the playground's rules (no waves, no hazards), nothing announced
+window.pad = (x, z, h) => World.pad(World.G, { x, z, r: 1.6, h, label: `${h} m` }); // a launch pad (the playground's), anywhere
 window.plaza = (x = 0, z = -306, yaw = Math.PI) => { loveTown(); startSet(x, z, yaw); };
 window.startSet = (x, z, yaw = Math.PI, y = null) => {
   Game.mode = 'playground'; Game.pgStation = 0; Game.begin(true); Game.banner = null; Prompt.cur = null;
