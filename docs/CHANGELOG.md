@@ -4,6 +4,7 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 ## 2026-10-01 · The Lab: tools to make sounds, particles, cloth, motion and music (CS-153)
 
+- **Merged into `main` at the user's word** ("looks good merge it, and make sure u update the docs accordingly"), with the tooling pass below: both are live. What a player sees: the Arcade fix (CS-145) and the F3 overlay's audio line; the rest (the check, the Lab, `dev/`, `.claude/`, `package.json`) never deploys (`.vercelignore`).
 - **Asked:** the answers to the tooling pass: "1) No, no github checks 2) What? 3) I like all the tools suggestions, all be it i was hoping that the focus would be more things like animation toooling, sfx creation, music creation, cloth sim, particle sfx etc etc etc".
 - **Recorded:** CS-152 (GitHub checks) rejected; QUESTIONS 116 asked again in plain words; all four tool ideas wanted (CS-046, CS-148, CS-150, CS-151).
 - **The Lab** (`dev/lab/`, http://localhost:8767/lab through `dev/serve.py`; dev only, never shipped, wraps the game without editing it). The research behind each tab is in `docs/TOOLING.md` §5.

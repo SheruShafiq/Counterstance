@@ -2,7 +2,7 @@
 
 Play at **https://counterstance.vercel.app**. Only what you haven't played yet is here. Everything you've already tested is in [TESTED.md](TESTED.md), with your verdict on each. Anything a script could check, I checked myself (e.g. the docs are a 404 on the live site, and no kanji is left).
 
-## 0. The Lab (2026-10-01, CS-153): creative tools, on your Mac
+## 0. The Lab (2026-10-01, CS-153): creative tools, on your Mac (pull `main` first: `git pull`)
 
 Open a terminal in the repo: `python3 dev/serve.py 8767`, then **http://localhost:8767/lab** in the browser. The game starts in the dojo with a panel on the right. ` (backquote) hides the panel; **Shift+P** pauses, **Shift+.** steps one frame.
 
@@ -14,7 +14,7 @@ Open a terminal in the repo: `python3 dev/serve.py 8767`, then **http://localhos
 - [ ] **Motion:** pick an attack, **▶ Play, paused at the start**, then **+1 frame** through it with the side camera. **Measure** shows the blade's speed against the hit.
 - [ ] **Music:** drop two or three Suno stems (and a short hit as a stinger) into the box, set the tempo, give each stem a role and a heat, **▶ Play**, then fight in the dojo. Gather a Counter (hold E): the music should pull back to the held voice; let go: the stinger lands and the bars restart. Does this feel like the bowstring you wanted (CS-020)?
 
-## 0. The tooling pass (2026-10-01, CS-145, CS-147)
+## 0. The tooling pass (2026-10-01, CS-145, CS-147; live since the merge)
 
 - [ ] **Arcade:** start a run. The wave card and its drums show at wave 1 (they were skipped since 2026-09-29: the run threw at every wave's start, CS-145). Play a few waves: anything else odd?
 - [ ] **F3:** the performance overlay has a new last line, the audio latency. Try it with AirPods or other Bluetooth headphones: the output figure should jump. (Safari may say "output not reported".)
