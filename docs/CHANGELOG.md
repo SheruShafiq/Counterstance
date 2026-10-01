@@ -2,6 +2,21 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-10-01 · Tools: the reference pipeline, one runner and one check, the feedback ledger
+
+- **Asked:** "Optimise your workflows, optimise your harnesses, your tools, your configs, your means of testing, verifying, understanding my input and comparing it against your output, the docs ... If I give you a refrence you should be able to animate it 1:1." Then: "Yes yes please continue building tools! Also a remote session of yours built some already but I can't pull those in, so account for that too."
+- **The remote session's work** (the headless check, the Lab, TOOLING.md) was on `origin/main`; the Mac just hadn't fetched. Merged under the local work (package.json the only conflict).
+- **Built (dev only; nothing in the game changes):**
+  - **Animation from a reference** (TOOLING §6): `ref_pose.py` (MediaPipe 0.10.21, 33 joints per person) → `pose-to-clip.mjs` (bone-direction retarget, solved by the game's own rig in Node, the error per bone and joint) → `compare-ref.js` (the reference beside our figure). New rig channels `eR/eL/kR/kL` (elbow and knee twist; 0 keeps every old pose; `NET_PROTO` 5), `markers.contact` on clips (read before the snap key), `RigDebug` (IK clamps counted). `--grip 0`: Victor's overhead 8.4° → **5.2° RMS**, arms exact.
+  - **One runner:** `dev/tools/run.mjs` on the remote's `dev/headless.mjs` (which gained `gpu: true`, Metal on the Mac). The smoke scenario: 2.7 s.
+  - **The check** (`node dev/check.mjs`): + `clips` (35 clamps, 8 wraps, 3 without contact: a warning, counts in the baseline), `feedback`, `charge3` (82 automatic, 82 press each), `kills`, `cutscene` (27 s, Esc skips). 16 passed, 3 warnings (clips, determinism, restart: all known), 0 failed, ~7 s. Baseline saved.
+  - **`dev/tools/setup.sh`** (`npm run setup`): everything, once, on a new machine.
+  - **The feedback ledger** `docs/FEEDBACK.md` + `dev/tools/feedback.mjs`: every line of TEST_FEEDBACK with where it went. The 10-01 batch (19) and the 3 new lines are in it: level 3 not like Victor's and blocked (CS-155), the wheel's ending a "turd" (CS-156), parrying fall damage (CS-157).
+- **Fixed:** 135 dates written as "2026-10-02" on 2026-10-01 (docs, code comments, memory; not the trailer's files).
+- **Checked:** the full check (above); the smoke and compare scenarios headless on the GPU; setup.sh run end to end on the Mac; the Victor comparison sheet looked at (2.42 s now matches with both arms up).
+- **Found:** in one of ~12 full check runs the Thunderclap dealt 531 instead of 266 (alone it's always 266); with the Star's known ±5% this is the same untraced leak between checks (CS-149). A baseline warning on `counters.thunder` is that, not a regression.
+- **Not checked:** setup.sh on a clean machine or in a cloud session (the hook still only installs npm packages); the 2.55 s Victor frame, where our left arm may be foreshortened (needs a second view); any game change (there is none).
+
 ## 2026-10-01 · The Lab: tools to make sounds, particles, cloth, motion and music (CS-153)
 
 - **Merged into `main` at the user's word** ("looks good merge it, and make sure u update the docs accordingly"), with the tooling pass below: both are live. What a player sees: the Arcade fix (CS-145) and the F3 overlay's audio line; the rest (the check, the Lab, `dev/`, `.claude/`, `package.json`) never deploys (`.vercelignore`).
@@ -34,7 +49,7 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **Checked:** the full check twice from scratch with identical numbers, and against the saved baseline; the Arcade starts (wave 1, 5 enemies coming, no error); the headless numbers match the F3 overlay's on the user's machine (197-208 draw calls, 37-39k triangles against 203 and 39k); a captured dojo frame looked at; the SessionStart hook run by hand.
 - **Not checked:** the F3 overlay's new line on a real screen, and what Safari reports for `outputLatency`; co-op (the check runs one page; no two-tab test); the Arcade by hand beyond its start; the trailer recorder after its workaround's removal (no shot re-recorded).
 
-## 2026-10-02 · The gameplay showcase: extreme play in long takes (CS-139)
+## 2026-10-01 · The gameplay showcase: extreme play in long takes (CS-139)
 
 - **Asked:** "all I wanted was a cool looking gameplay showcase ... I do wish u showcased more extreme scenarios too, like a really high jump or a super charged sprint, or 100 parries or a an extended combo chain that then transitions into a counter". Then: "we don't need the whole, available now on so or so platform or the url. All be it I do love the ending, transition of star into drop is BEAUTIFUL! I prefer option 1".
 - **Built:** `dev/trailer/out/counterstance_showcase.mp4`, 62.0 s, `edit3.py`, cut to Mechanical Tension (0:00 → the bar at 0:51.223, spliced beat to beat into its outro at 2:42.934). No cards, no captions, no platform or URL; labels lower left; it ends on the Star whiting out into the title.
@@ -47,7 +62,7 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **Checked:** state logs for every take; every cut's frames; the full sheet; flashes (max 3 in any second); green frames (none; a smoothing filter switched on mid-clip had turned the Star's frames green, fixed by splitting the take there).
 - **Not checked:** nothing heard, the splice at 0:51.2 included.
 
-## 2026-10-02 · The trailer, version 2: Love Town, the movement, your track (CS-139)
+## 2026-10-01 · The trailer, version 2: Love Town, the movement, your track (CS-139)
 
 - **Asked:** "It's a very sick trailer, I like thd irection alot, but I do wish you reviewed the transitions, and the audio a bit more thoroughly. Too many sfx cut into eachother, the air combat isn't presented nearly as smooth as it is, it's all combat too, where's the gorgeous movement system we have... Don't limit yourself to the arcade, make some backgrounds up that match with the lore or whatever. Also I added a new music track in the musics folder for u to use." Then, mid-pass: "Everything looks great, except the non stop random hearts. I do not like the hearts."
 - **The music: "Mechanical Tension"** (music/, Suno). Measured: ~100 BPM (a beat 0.6004 s, a bar 2.4015 s), a swell to 1.7 s, quiet to 6.4 s, a build, the drop at 22.384 s, the most intense section from 1:53, an outro hit at 2:42.9. The cut uses 0:00 → 0:48.832, spliced beat to beat (a 25 ms crossfade) into 2:42.934 → the end: 59.65 s that ends on the song's own ending. The splice shows no step in the spectrogram; it was not heard.
@@ -60,7 +75,7 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **Checked:** state logs for every shot (rush, slide, wall-runs and kicks, swing and release, the dive's landing and wave, Counters to level X); contact sheets of every shot and the cut; every cut's frames; flashes (max 3 in any second); the mix per second and at every cut.
 - **Not checked:** nothing heard, the splice included. The grapple yank and the gap jumps were recorded and left out (they read small); the finisher cuts on its white ink frame before the green alien blood (CS-132).
 
-## 2026-10-02 · A one-minute trailer (CS-139)
+## 2026-10-01 · A one-minute trailer (CS-139)
 
 - **Asked:** "Could you record some sections of the game showcasing the mechanical depth and how cool and sick our combat system and movements and visuals and sfx and fx work and create a 1 minute trailer out of it? I want to showcase it on LinkedIn, Twitter and Reddit. A very typical action game trailer, feel free to either create some music or I can provide you with something."
 - **Built** (`dev/trailer/`, README inside; the output is `dev/trailer/out/counterstance_trailer.mp4`, git-ignored):
@@ -73,14 +88,14 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **Checked:** every shot's state sequence logged (e.g. the Thunderclap reaching level 10 and its storm, the finisher on an opened alien); contact sheets of every shot and of the whole cut; the mix's loudness per second; flashes per second.
 - **Not checked:** nothing was heard. The music is synthesised by the same engine whose ending songs were judged "nothing like" the references (CS-009), so it may need replacing with a track of yours; the edit is set up to re-cut to any track. No vertical (9:16) version yet.
 
-## 2026-10-02 · Tools before guns and cutscenes
+## 2026-10-01 · Tools before guns and cutscenes
 
 - **Asked:** "is there anything in your systems, tools, implementation or configuration you'd like to address before we continue?"
 - **Fixed now (dev only):** the harness mirrors `console.error` into `__errs` (the game loop catches its own errors, so in-frame errors never reached it); `__cam(pos, look)` and `__camSide(dist, h)` pin the camera for captures (AGENTS §8). AGENTS' stale "STORY v2 is current" pointers now point to `Storyboard.md`, STORY v5, LORE, PROJECT0 and TIMELINE.
 - **Found with the new side camera:** level 3's rising cut launched the enemy 3 m up, so during the overhead hold they were far above and got pulled down at the slam. Now a short pop (launch 6): measured, they hang 0.41 m up, 1.32 m in front, through the whole hold; the overhead pose reads from the side.
 - **Not found on this Mac:** GPT's gun research (asked the user for it).
 
-## 2026-10-02 · The 10-01 feedback built; level 3 the Victor way; a cutscene test; Clyde's guns designed
+## 2026-10-01 · The 10-01 feedback built; level 3 the Victor way; a cutscene test; Clyde's guns designed
 
 - **Asked:** "if we can somehow reference an ancient incident related to Stuxnet somewhere in the background of the game that'd be great"; "frame it as a spreading infection"; "Hal or someone should mention the constant inability of the locals to do one job"; "address the feedback, Victor level 3 and let's also start working on the gun's mechanics. I also want to test making cutscenes, for example the prologue of the game". Mid-turn: "I can make sketches for you, if it helps for cutscenes, or everything really."
 - **Story** (`Storyboard.md`): a framed "W32.STUXNET, 2010" over Clyde's bench and his line about a worm that broke centrifuges "almost six thousand years ago" while "everyone blamed the engineers"; Hal's cranes and coils and the report's "Persistent inability of local crews to do one job" ("I don't remember Tuesday, though"); the quarantine says "A NEURAL INFECTION IS SPREADING".
@@ -105,13 +120,13 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
   - the cutscene played through at 1280×720, reframed three times; the baby's view checked with a real screenshot (the CSS grey/upside-down layer doesn't show in canvas captures).
 - **Not checked:** level 3's poses by eye (the harness camera lags the blinks); the brutal kill's look; any sound by ear; the new sliders beyond loading; phones; co-op (level 3 and the kills on a guest); the defence benchmark (the parry window is a multiplier at 1 by default, so nothing changes unless you move it).
 
-## 2026-10-02 · Tombaugh; the reveal after the credits; level 3's setting
+## 2026-10-01 · Tombaugh; the reveal after the credits; level 3's setting
 
 - **Asked:** "Tombaugh is good"; "how's making everyone go cookoo stopping the gate from being built?"; the reveal as a post-credits scene on the aliens' world ("Hypothesis confirmed; annihilation necessary"); "lets make that a setting" (level 3's chain); "what should we do next?"
 - **Done:** the town is Tombaugh across the storyboard, PROJECT0, TIMELINE and Project_0's World.md (7836c62); "LOVE TOWN" stays as the faded sign over the old strip (LORE 45). The reveal written into the title screen: Vee's strike kills the priest; the next Continue warps to the aliens' world (LORE 46); the chapel's overlay flicker removed; investigators no longer find a body (nothing survives ground zero). Level 3 SETTLED with an Automatic / Press each setting (GDD 3.2a). The gate question answered with "the violence is the cover" (STORY v5 round 8; QUESTIONS 108).
 - **Not done:** no code changed.
 
-## 2026-10-02 · Storyboard round 7, Victor's level 3, GPT's reports
+## 2026-10-01 · Storyboard round 7, Victor's level 3, GPT's reports
 
 - **Asked:** a performance and fidelity pass ("I had GPT prepare some research for u, not sure how much of it is worth while"); level 3 as "a teleporting combo like this" (Victor's Heat Smash, a clip); 17 notes on the storyboard; image prompts for GPT; Nolan's research for dialogue.
 - **The storyboard** (`Storyboard.md`), revised: no early assumption about their gear; a believable news caption ("31 DEAD. CAUSE UNDER INVESTIGATION."; Clyde: "Thirty-four. The feed's eleven minutes behind."); the priest preachy (the empty house of Matthew 12:43-45; "pray you're still your own"); the street-fight man horrified at himself, not blaming them; the regional key explained in the module scene as a question ladder ending "Every implant we ever sold"; no "hacking"; the tunnels as their shared childhood ("Never through."); the old honeymoon strip replacing the icy plains; Rafe's daughter; the chapel: the tower is the transmitter and the mesh hides it, the priest keeps pretending, Vee says nothing and charges, his face's overlay fails for one flicker.
@@ -122,14 +137,14 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **QUESTIONS 104-107:** the town's name, the chapel reveal, level 3's control, the perf pass's order.
 - **Checked:** the claims in GPT's reports by reading the code; the clip by eye. **Not done:** no game code changed; level 3 not built.
 
-## 2026-10-02 · One storyboard
+## 2026-10-01 · One storyboard
 
 - **Asked:** "Remove the whole AGreed, proposed bs, it's impossible to read, the whole reads like a git diff, I also don't like two different storyboard files, there's one that we keep updating end editing until we are satisfied".
 - **Done:** `Storyboard.md` rewritten as the one living storyboard, start to finish, with no status tags: a one-paragraph spine, the clock, the people; the title; the montage; Chapter 1 the club (the gate line, Rafe on the street, the oath built); Chapters 2-4 as the timed script (Morning, The Clock, Inside the Heart); Chapter 5 Our Customers; Chapter 6 The Last Dance (Clyde turns at 00:17; the embrace); Chapter 7 The Oath (the untouched chapel, the priest who can't lie, the watchdog, the cut through the live brace); After (the remnants, the recorder, the war). `Storyboard_v2.md` deleted (git keeps draft 1 and draft 2). What I filled in is listed in QUESTIONS 103. AGENTS, BOARD and STORY point to the one file.
 - **Memory:** no status tags in creative documents; one living document.
 - **Not done:** no code changed.
 
-## 2026-10-02 · The middle as a play-by-play with dialogue
+## 2026-10-01 · The middle as a play-by-play with dialogue
 
 - **Asked:** the gate as one line on the walk ("you reckon we could honeymoon on Mars someday?"); a real in-game clock; "why does this man have keys to begin with?"; "Vee does die in the blast yeah, I like it"; "Release script? What are u talking about?"; "I need a play by play ... Including dialogue?"
 - **Written** (`Storyboard_v2.md`): the middle as a timed script, Day 2 06:02 to Day 3 13:00, waves at 17 past every sixth hour: the morning at home; the Playground (the oath tested; "It runs on your reactor, not your heartbeat"); the garage (Old Tobias's lost hour, a valid signature; Hal); the priest's questions; the street fight at 12:17; Hal leading the 18:17 wave; Clyde slotting the module ("If your eyes change colour, I'm hitting you with the pipe"); the signed update, the quarantine, "no anomaly"; Noor's drones through the roof at 00:17, the floor catch, the oath parrying while Vee is out cold; the chapel untouched; the reactor's outer works ("One cut through the wrong brace on the live ring... the whole town goes"); the icy Playground; the mesh ripple to trace the source; Rafe and the export log; the port, two tickets, Rafe turning at 12:17; "I'm fine."
@@ -137,20 +152,20 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **Agreed:** STORY v5 25-29; LORE 41-42 (Vee dies; nobody escapes Pluto); TIMELINE updated. QUESTIONS 97 answered; 101 (the release script, from draft 1) and 102 (the gate's two purposes) opened.
 - **Not done:** no code changed.
 
-## 2026-10-02 · The middle, drafted around anxiety
+## 2026-10-01 · The middle, drafted around anxiety
 
 - **Asked:** the middle should feel anxious ("when am I gonna get hit next ... who's doing all this ... where did it all suddenly go so wrong"); Vee gets the reactor's power by A (she cuts it open); "feel free to draft the whole thing, I genuinely don't know what to do."
 - **Drafted** (`Storyboard_v2.md`, "The middle, rebuilt", all PROPOSED): an anxiety engine (sleepers who don't know they're taken; waves on a schedule, a cron job; suspects that get worse each chapter: virus → hacker → the maker → a local seller → the aliens; no help coming: quarantine, "no anomaly"). Ch 2 Morning (the town pretends; the garage; the gate in talk; the priest's shelter; the first scheduled wave led by a reactor security officer); Ch 3 The clock (the schedule; Clyde slots the module; the key is real; the drone owner on the roof; the oath shown working); Ch 4 The Heart (hiding in the reactor's outer works where Vee knows the seams; Clyde teaches her to trace the broadcast; the seller sold the key for two tickets off Pluto; the release script; the icy Playground; Clyde's tells). A table of what it sets up for the ending; a seed: no wave ever hits the chapel.
 - **Agreed:** STORY v5 22-24; QUESTIONS 98-99 answered, 100 opened; 97 (Vee's death) still open.
 - **Not done:** no code changed.
 
-## 2026-10-02 · Story round 6: Vee's death, the middle scrapped, the reactor
+## 2026-10-01 · Story round 6: Vee's death, the middle scrapped, the reactor
 
 - **Asked:** "maybe Vee doesn't reach earth, maybe she dies in the explosion..."; "I more or less wanna do the whole thing from scratch again, I hate all of it"; "Idk how Vee gets a hold of the reactor's entire power supply."
 - **Recorded:** STORY v5 round 6; draft 2's middle marked scrapped; QUESTIONS 97-99. Forsmark (Chernobyl's detection in Sweden) checked as a real precedent for the truth getting out without a witness.
 - **Not done:** nothing decided; no code changed.
 
-## 2026-10-02 · Storyboard draft 2 and the timeline
+## 2026-10-01 · Storyboard draft 2 and the timeline
 
 - **Asked:** "The pluto sabotage is buying time. B is shit ... feel free to fix inconsistencies like mm and reactor position in Project_0. Then let's try to rewrite the storyboard again with our newly developed plotlines, as well as a general timeline of all the events from counter stance to Project_0."
 - **Project_0's repo fixed** (e31fbf5, pushed): "Caribbean"/"carabiean" → Cambrian (4 places, checked word by word); a mountain-mass black hole is far smaller than a nucleus, not millimetre-scale; Pluto's plant as the exception to plants far from people; personal power. PROJECT0.md updated and logged in §10.
@@ -159,14 +174,14 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **Agreed:** STORY v5 19-21. QUESTIONS 93 and 95 answered; 96 opened.
 - **Not done:** no code changed.
 
-## 2026-10-02 · Story round 5: power, and the reactor at the heart of Love Town
+## 2026-10-01 · Story round 5: power, and the reactor at the heart of Love Town
 
 - **Asked:** why anyone bought the keys, and why an alien who only watched would justify half a planet ("might as well not have alien on the planet"); then "Yeah oke, I am happy with the split, it makes sense. Put the reactor in the center of LoveTown, like Nibelheim's reactor tragedy, it's their big shining heart of the whole planet. Something that's celebrated and looked up upon. It powers everything."
 - **Agreed:** the power split (PROJECT0 §2, logged in §10; STORY v5 17; LORE 39) and the reactor in the centre of Love Town (STORY v5 18; LORE 40).
 - **Offered:** a chain for the keys and the alien, modelled on Stuxnet (STORY v5 round 5; QUESTIONS 95). **Raised:** Project_0's rule that plants are built far from people (QUESTIONS 93); the reactor's name (94).
 - **Not done:** no code changed.
 
-## 2026-10-02 · Story round 4: the user's taste; the ending's energy; an alien who is there
+## 2026-10-01 · Story round 4: the user's taste; the ending's energy; an alien who is there
 
 - **Asked:** the user's favourite stories and why (STORY v5 "What the user loves"); "stop tryna copy Isayama into everything"; the hive isn't relatable; Project_0's contradictions to fix; no aliens on Pluto "doesn't work the ending I have in mind"; real engineering lingo between characters; "we frame it as love moving the corpse but the reality is in fact dead man's switch"; the half-planet "isn't sacred ... but it's a sick concept that I'd like to pull off".
 - **Agreed:** STORY v5 13-16, LORE 36-38.
@@ -174,7 +189,7 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **Memory:** the user's story taste; references are standards, not templates.
 - **Not done:** nothing decided; no code changed.
 
-## 2026-10-02 · Story round 3: challenge everything
+## 2026-10-01 · Story round 3: challenge everything
 
 - **Asked:** "I like some concepts, a human selling access keys to the aliens is great and very realistic, also I want to use code analogies so that it all makes sense, public keys, private keys, remote connections, all the lingo and concept must make sense." "The whole love outweighs a planet is not me, don't like it. The reason I like Yoko Taro and Hajime Isayama's writing so much is because it's brutally real, no fantasy or arbitrary concept can just override the cruelty of reality." "Not a fan of them targeting our couple either, they are just any other folk on the town, they shouldn't get special attention." "Is the idea of a hive even good? I want you to challenge everything I have written, maybe aliens aren't a good idea to begin with."
 - **Agreed** (STORY v5 Agreed 9-12, LORE 32-35): a human sold the keys; real code analogies; individualism against the collective; brutal realism, not "love outweighs a planet"; the couple isn't targeted.
@@ -182,7 +197,7 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **RESEARCH:** "Brutal realism: how Yoko Taro and Hajime Isayama write".
 - **Not done:** nothing decided; no code changed. The PC cleanup prompt was given to the user to run there.
 
-## 2026-10-02 · One project; the songs taken off the live site; the year; round 2 on the alien
+## 2026-10-01 · One project; the songs taken off the live site; the year; round 2 on the alien
 
 - **Asked:** "there's a severe naming problem ... the current repository is the main one and all other versions are stale ... I'd love for u to clean that shit up, across the board and all sessions, have this all under one unified project". Also: the year, the suicide, and why the alien was on Pluto.
 - **Found and fixed: the songs were public.** My commits of 2026-10-01 used `git add -A` and swept `music/` (Absolute Rage, I'll Never Stop Loving You, Death Warrant, Love Theme) into git; `.vercelignore` didn't cover it, so counterstance.vercel.app served them. `music/`, `*.mp3` and `*.wav` are now ignored by Vercel; checked: 404 within about 20 s of the push, the game still 200. **Not fixed:** older per-deploy Vercel URLs still hold them (needs the Vercel connector signed in, or the dashboard). The songs are still in the private repo's history. AGENTS §7 now forbids `git add -A`.
@@ -191,7 +206,7 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **Story:** the year is about 7755 (QUESTIONS 86, LORE 31); the suicide is for the user to look into; round 2 on the alien (STORY v5): A "One body", B "The watcher", C the hive's test.
 - **Checked:** `node tools/build.mjs` (1040 KB, 27 scripts); `node --check tools/build.mjs`. No game code changed.
 
-## 2026-10-02 · The 10-01 playtest sorted; story round 1 answered; Project_0's PC drafts read
+## 2026-10-01 · The 10-01 playtest sorted; story round 1 answered; Project_0's PC drafts read
 
 - **Asked:** "I have further tested the game as much as I could in current circumstances, feedback in the same doc as last time." Then answers to the story questions (below).
 - **The playtest, sorted** (`TEST_FEEDBACK.md`):

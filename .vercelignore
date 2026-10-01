@@ -9,7 +9,7 @@ package-lock.json
 # the dev tools' install and the agents' settings (2026-10-01)
 node_modules/
 .claude/
-# Reference and generated music: private, never served (2026-10-02: they were briefly public)
+# Reference and generated music: private, never served (2026-10-01: they were briefly public)
 music/
 *.mp3
 *.wav

@@ -1,20 +1,3 @@
-- Counter kills are beautiful and perfect
-- I like the sliders for tuning alot, but our UI in general needs a revamp, all be it that's a much bigger pass, also not enough sliders, give me even more tuning options.
-- The colors improved on counters are nice, but I wish that the parry bars also represented which counter am I on right now, with some kinda rough indicator how long until the next one, previous one, etc.
-- Thunderclap pose is indeed improved but at some points it still doesn't quite add up, he's randomly up and then back down again without a clear transition or intent.
-- Mercy kill does look alot better, the death animation is just a bit sad though, the character in the crouching pose just turned 180 degrees, clipped through the ground and disapeared.
-- The brutal kill is great, keep the blood red not green and the SFX for both mercy kill and brutal are not great
-- I see the lightshafts indeed, all be it, I have a feeling they can look much prettier than they currently do, they don't look great yet
-- Even though there's no impact frame with the wheel when nobody's there, it now feels a bit unstisfying, as if it never ended... which isn't great, it does need a conclusionary feeling without feeling like it acc hit something.
-- The wave is much much more sane now, it does however now lacks some sfx at the smaller levels
-- We need FAR more marks in the world, I really really really badly want a physics based, destructive envoirnment, where every little player's move leaves a visible impact on the environment, maybe something even more needed now to look into Bruno Simon's guidance.
-- Let's do resonance in a different way, maybe DMC style combo grade system?
-- I like that I can summon 60 dudes, make it unlimited though.
-- Catch cut works now, all be it, it isn't exactly great. Visually I mean, I was thinking more in the lines of Levi Ackerman, in S3, in the Arfumi Imai cut, he grapples a guy from a distance, launches himself into the guy and uses his blade with his iconic grip style to cut through the guy.
-- Damage numbers are still alright, it's okay though, we have too much samurai, japan katana lingo and feel already going on, we'll eventually fix it all when we do a lore pass.
-- Yeah the counter failing on a single hit is good if being mid charge, idk how the wall could have protected you inside it to begin with
-- Star is great too, I like just nuking the whole battle field.
-- Grapple is still not letting go in time, but it's oke, this is fine, I let go and time myself using the jump button to cancel out of it
-- I havent tested the iPhone audio but the UI and game palcement accoutning for dynamic island is indeed much nicer
-- ALso why can I move forward when charging a jump
--
+- The level 3 charged attack isn't nearly as visually impactful, cool or fun as victors... Also it keeps getting blocked, I think level 3 shouldnt be blocked, it should break enemies gaurd.
+- The wheel's ending on nothing is good, it does look like a bunch a turd on the ground though, should be more like stone particles flyin about
+- Also why can't I parry fall damage??

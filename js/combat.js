@@ -53,7 +53,7 @@ const Combat = {
   flow: { active: false, set: new Set(), lastLive: 0, count: 0, t: 0 },
   streak: 0, best: 0, debt: 0, tier: 0, perkAt: -9, chainUntil: -9,
   // the tuning panel's attackers, plus what an Arcade wave adds (late waves, a partner, FRENZY). A plain number here threw: arcade.js
-  // assigned to the getter and every Arcade run broke at its first wave (CS-145, found by the trailer recorder, 2026-10-02)
+  // assigned to the getter and every Arcade run broke at its first wave (CS-145, found by the trailer recorder, 2026-10-01)
   tokens: { meleeBonus: 0, get melee() { return Tune.get('attackers') + this.meleeBonus; }, ranged: 2 },
   used: { melee: new Set(), ranged: new Set() },
   stats: { parries: 0, walls: 0, bestWall: 0, releases: 0, kills: 0 },

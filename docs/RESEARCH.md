@@ -11,7 +11,7 @@ Notes on the games and scenes the user refers to, so designs are built on how th
 - **Still not for us:** a camera director (rule 5), WebGPU now, GPU compute, a general ECS or render graph. Unchanged from "GPT's three reports, checked" below.
 - **Then the creative side** (the user: "animation toooling, sfx creation, music creation, cloth sim, particle sfx"): each report's advice for making things, as tools: the hit stack and the spectrogram rule (Sound), directional and delayed effects (Particles), springs and Verlet for cloth with cheap collision proxies (Cloth), the motion manual's motion lab (Motion), and the bowstring's adaptive layers (Music). The Lab, `docs/TOOLING.md` §5.
 
-## John Wick's gun-fu, for Clyde's guns (2026-10-02)
+## John Wick's gun-fu, for Clyde's guns (2026-10-01)
 
 **Asked (the user):** "let's also start working on the gun's mechanics" (John Wick named earlier for "deeply satisfying gun combat"; Project_0's gameplay intent lists "John Wick gun-fu").
 
@@ -25,7 +25,7 @@ Notes on the games and scenes the user refers to, so designs are built on how th
 - [CCW Safe: the Center Axis Relock technique](https://ccwsafe.com/resources/the-center-axis-relock-shooting-technique/)
 - [Looper: how John Wick changed action movies](https://www.looper.com/120821/john-wick-changed-action-movies-one-noticed/)
 
-## Victor's Heat Smash (Tekken 8), for charge level 3 (2026-10-02)
+## Victor's Heat Smash (Tekken 8), for charge level 3 (2026-10-01)
 
 **Asked (the user):** "Also remember how I talked about a revamp to the charged attack? For level 3 I want a teleporting combo like this (video attached of Victor from Tekken 8's heat smash). I actually really like Victor's moveset from Tekken 8, his basic attacks across the board are awesome, maybe we can also find something cool for charge level 3."
 
@@ -57,7 +57,7 @@ Notes on the games and scenes the user refers to, so designs are built on how th
 - [TheGamer: how to play Victor](https://www.thegamer.com/tekken-8-victor-chevalier-special-moves-launchers-heat-rage-complete-guide/)
 - [Victor movelist, Wavu Wiki](https://wavu.wiki/t/Victor_movelist)
 
-## GPT's three reports, checked (2026-10-02)
+## GPT's three reports, checked (2026-10-01)
 
 **Asked (the user):** "we need to eventually do a performance and visual fidelity pass, I had GPT prepare some research for u, not sure how much of it is worth while". Filed in `docs/refs/`: `GPT_THREEJS_WEBGPU_ENGINE_RESEARCH.md` (engine conventions, Bruno Simon, WebGPU, performance), `GPT_MOTION_FIELD_MANUAL.md` (animation), `GPT_NOLAN_DIALOGUE_RESEARCH.md` (dialogue).
 
@@ -76,7 +76,7 @@ Notes on the games and scenes the user refers to, so designs are built on how th
 
 **Dropped or doubted:** a general "camera director" with look-ahead and group framing, as written, would turn the camera by itself (AGENTS rule 5); only offsets, zoom and lag are allowed. Motion matching (the report itself advises against it). Temporal anti-aliasing (it blurs, and our look is crisp).
 
-## Writing dialogue: GPT's Nolan study (2026-10-02)
+## Writing dialogue: GPT's Nolan study (2026-10-01)
 
 **Asked (the user):** "For dialogue, I'll provide you with Nolan's research, hopefully that'll let you write better dialogue." Filed as `docs/refs/GPT_NOLAN_DIALOGUE_RESEARCH.md`. Its sources (the *Oppenheimer* shooting script, Nolan's *Scriptnotes* interview) are cited inside it; not re-verified line by line here.
 
@@ -89,9 +89,9 @@ Notes on the games and scenes the user refers to, so designs are built on how th
 - **Each joke changes something:** status, intimacy or information ("Rude." / "Works both ways.").
 - **Give characters different ways of thinking,** not different slang: Clyde narrows things with numbers; Vee cuts to what it means; the priest answers everything with scripture and never with facts.
 
-## Brutal realism: how Yoko Taro and Hajime Isayama write (2026-10-02)
+## Brutal realism: how Yoko Taro and Hajime Isayama write (2026-10-01)
 
-**Asked (the user, 2026-10-02):** "The whole love outweighs a planet is not me, don't like it. The reason I like Yoko Taro and Hajime Isayama's writing so much is because it's brutally real, no fantasy or arbitrary concept can just override the cruelty of reality." "Isayama especially does it perfectly, still using love to resolve things, but in the most believable way possible within Ymir's heart."
+**Asked (the user, 2026-10-01):** "The whole love outweighs a planet is not me, don't like it. The reason I like Yoko Taro and Hajime Isayama's writing so much is because it's brutally real, no fantasy or arbitrary concept can just override the cruelty of reality." "Isayama especially does it perfectly, still using love to resolve things, but in the most believable way possible within Ymir's heart."
 
 **What they do (verified):**
 - **Yoko Taro writes backwards.** In his GDC 2014 talk ("Making Weird Games for Weird People") he described starting from the emotion he wants the player to feel at the end, then working back: the reasons to feel it, then the characters, then the setting and lore last. He finds the emotional peaks and scatters material before each one (backstory before a death) so it hits harder. He also described "photo thinking", building scenes around single strong images.
@@ -111,9 +111,9 @@ Notes on the games and scenes the user refers to, so designs are built on how th
 - [CBR: the ending as a love story](https://www.cbr.com/attack-on-titan-ending-ymir-mikasa-romance/)
 - [Fiction Horizon: how Mikasa freed Ymir](https://fictionhorizon.com/attack-on-titan-heres-how-mikasa-freed-ymir/)
 
-## Truth that doesn't care: Chernobyl and Orb, for the priest (2026-10-02)
+## Truth that doesn't care: Chernobyl and Orb, for the priest (2026-10-01)
 
-**Asked (the user, 2026-10-02),** on the idea that Project_0's aliens can't lie but can wound with the truth: "I definetely wanna take a page from Chernobyl and Orb on this, the whole, truth is always there, it never cares for anyone's faith, feelings or emotions, it's there and there's no way to deny it."
+**Asked (the user, 2026-10-01),** on the idea that Project_0's aliens can't lie but can wound with the truth: "I definetely wanna take a page from Chernobyl and Orb on this, the whole, truth is always there, it never cares for anyone's faith, feelings or emotions, it's there and there's no way to deny it."
 
 **What the references do (verified):**
 - **Chernobyl** (HBO, 2019, written by Craig Mazin). In the last episode, "Vichnaya Pamyat", Valery Legasov testifies: "Every lie we tell incurs a debt to the truth. Sooner or later, that debt is paid." And: "To be a scientist is to be naive. We are so focused on our search for truth, we fail to consider how few actually want us to find it. But it is always there, whether we see it or not, whether we choose to or not. The truth doesn't care about our needs or wants." The reactor explodes because of lies told for years by people protecting a system.

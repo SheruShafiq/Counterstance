@@ -392,7 +392,7 @@ Hold attack to charge. Each level is a different move:
   - **The drag-slam:** in a juggle (1.2–1.4 s after an air hit or a follow), **C** grabs whoever is up there with you and drives them into the ground (DOWN). A slam (an ink frame): 40 to them and a bounce, 15 and a pop-up to anyone within 3.8 m. Without anyone to grab, it's still a plummet-slam.
   - Measured: two cuts, a hold (rising cut, the enemy 3.8 m up), follow, two air cuts, drag-slam: 106 damage. Charge 2: launcher, follow. Charge 3: beam, blink, launcher (4 m up); on a low-health enemy, blink and finisher.
 
-### 3.2a Level 3, the Victor rework · SETTLED (2026-10-02: "I like Victor's level 3"), BUILT 2026-10-02
+### 3.2a Level 3, the Victor rework · SETTLED (2026-10-01: "I like Victor's level 3"), BUILT 2026-10-01
 
 The user: "For level 3 I want a teleporting combo like this" (Victor's Heat Smash, Tekken 8; RESEARCH "Victor's Heat Smash"). It changes the SETTLED level 3 above ("not a teleport, nearly"), at the user's request.
 
@@ -401,10 +401,10 @@ The user: "For level 3 I want a teleporting combo like this" (Victor's Heat Smas
 - **Blink again;** land; **the overhead:** both hands up, a held beat, then the slam: an amber eruption from the ground, debris, the one ink frame of the move.
 - **If the first cut is guarded,** skip straight to the blink and overhead (Victor's rule): it breaks the guard.
 - **Nobody in reach:** the existing beam fires instead, so it isn't lost.
-- **How it's driven is a setting** (the user, 2026-10-02: "lets make that a setting, you can either choose to have each action be a click or for it to do it automatically"): **Automatic** (the whole chain plays out once you let go, like the wheel) or **Press each** (each blink needs a well-timed press; miss it and the chain ends there). Phones default to Automatic.
+- **How it's driven is a setting** (the user, 2026-10-01: "lets make that a setting, you can either choose to have each action be a click or for it to do it automatically"): **Automatic** (the whole chain plays out once you let go, like the wheel) or **Press each** (each blink needs a well-timed press; miss it and the chain ends there). Phones default to Automatic.
 - **Rules kept:** no camera cuts and no yaw (composed offsets that glide back at most); no slow motion; hit-stops within 55 ms; in co-op the world never stops. New sounds may reuse and combine existing ones.
 - **Level 2** is still open (CS-124); Victor's kit is a source of ideas.
-- **As built** (2026-10-02, `elimTarget` / `startElim` / `stateElim`, player.js; the clip `A.elimOver`, anims.js): reach 9 m in front, or the nearest within 6 m; the beats at 0, 0.33, 0.67 and 1.07 s; the overhead held 0.5 s; the slam at about 1.57 s (18 + 14 + 14 + 36 = **82 damage**, 15 to anyone within 3.8 m of the slam); guarded: straight to the overhead (36); nobody in reach: the beam fires. Freezes 30-55 ms; the slam is the one ink frame. Setting: Settings → Combat → "Charge level 3: press each blink" (off = Automatic; phones always Automatic); in Press each, a blink waits up to 0.5 s for a press and a miss ends the combo.
+- **As built** (2026-10-01, `elimTarget` / `startElim` / `stateElim`, player.js; the clip `A.elimOver`, anims.js): reach 9 m in front, or the nearest within 6 m; the beats at 0, 0.33, 0.67 and 1.07 s; the overhead held 0.5 s; the slam at about 1.57 s (18 + 14 + 14 + 36 = **82 damage**, 15 to anyone within 3.8 m of the slam); guarded: straight to the overhead (36); nobody in reach: the beam fires. Freezes 30-55 ms; the slam is the one ink frame. Setting: Settings → Combat → "Charge level 3: press each blink" (off = Automatic; phones always Automatic); in Press each, a blink waits up to 0.5 s for a press and a miss ends the combo.
 
 ### 3.2b Just-time continuations · SETTLED (details OPEN)
 After an attack lands, pressing the right input at exactly the right moment chains into another attack. It's a timing read on offence, the same skill as the parry. This echoes Ashina's "Flash Counter" idea (a chain of up to six just-timed chases). Which attacks chain, into what, and how the timing is shown are OPEN.
@@ -462,7 +462,7 @@ The charged attack *is* the heavy attack (pillar 10), and every face button and 
   - **A finisher on an alien is brutal** (made harder 2026-09-29: "as brutal as you can make it"). A longer colour frame (their green) into a longer ink frame, a second cut across the first, **four pieces** flung hard, ichor pumping out and pooling on the roof (marks on the world), a green flood, a 55 ms freeze and a jolt. **No kanji** (2026-09-29: "it's not Edo period japan"; the 斬 is gone everywhere).
   - **Every other kill is unchanged,** Counters and the Star included ("no mercy if they get hit by the star").
   - In the Playground, the Tab menu's **Alien** toggle (beside Elite) summons aliens.
-- **2026-10-02:** the mercy body falls to its side (it tipped back toward you and sank through the roof: "turned 180 degrees, clipped through the ground and disappeared"), rests on the roof, and goes as rising motes after ~5 s; its hat and accessories dim with it. Blood is red, the aliens' too ("keep the blood red not green"). New sounds for both kills (`mercyCut`, `mercyRelease`, `mercyFall`, `brutalTear`).
+- **2026-10-01:** the mercy body falls to its side (it tipped back toward you and sank through the roof: "turned 180 degrees, clipped through the ground and disappeared"), rests on the roof, and goes as rising motes after ~5 s; its hat and accessories dim with it. Blood is red, the aliens' too ("keep the blood red not green"). New sounds for both kills (`mercyCut`, `mercyRelease`, `mercyFall`, `brutalTear`).
 - Opened enemies can be finished with a contextual finisher.
 - Finishers **never lock you in:** you can cancel out at any moment, which leaves the enemy alive at 1 HP if you cancelled at the last second.
 - You can be hit during a finisher.
@@ -478,7 +478,7 @@ Knock enemies into walls and off roofs. There are **no invisible walls**, and no
 ### 3.7 Weapons · SETTLED
 One sword for Vee (a buster sword was a wish, but it doesn't fit deflection). Clyde is ranged (LORE 17, STORY v2); gun combat is still to design.
 
-### 3.7a Clyde's guns · PROPOSED (2026-10-02, design started; nothing built)
+### 3.7a Clyde's guns · PROPOSED (2026-10-01, design started; nothing built)
 The user: "let's also start working on the gun's mechanics." Research: RESEARCH "John Wick's gun-fu".
 - **The idea: inside the field.** Personal kinetic fields stop fast projectiles from outside (LORE 5, the Dune rule). Inside someone's field, about 2 m, a bullet hits at full force. So Clyde's gun is a point-blank weapon, and gun-fu at contact range isn't a style choice: it's the only way a gun works on Pluto. At range, shots spark off fields: no damage, a small stagger, a readable ping.
 - **The string:** close-quarters gun-fu in the spirit of John Wick: a pistol-whip, point-blank shots, a throw and a shot into them on the ground, a kick and a double tap. Four or five beats, like Vee's string.
@@ -849,7 +849,7 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
 
 ---
 
-## 12a. Cutscenes · TEST (2026-10-02)
+## 12a. Cutscenes · TEST (2026-10-01)
 The user: "I also want to test making cutscenes, for example the prologue of the game, I am very curious how that'd come out." `js/cutscene.js`: a cutscene is a list of shots on one clock (each sets the camera: a glide, or a hard cut) plus an update that poses the game's own figures (`CsActor`: the same channels as the hero), lights, sounds and text; its own game state (`cutscene`), no HUD, skip with Esc or a tap. The first one, `CS_BIRTH` (Playground menu → Cutscene test): the birth from the storyboard, ~27 s (the room, the hatch, the father lifting the baby, then the baby's first sight: grey, upside down, shaking, the implant's boot text). A test of the pipeline with stick figures, not the final look. AGENTS rule 6 (everything player-driven) still governs gameplay; story scenes are the open question (QUESTIONS 113).
 
 ## 13. Story and world · LORE

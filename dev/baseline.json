@@ -1,8 +1,14 @@
 {
- "at": "2026-10-01T15:59:54.501Z",
+ "at": "2026-10-01T19:29:18.279Z",
  "seed": 1,
- "commit": "bc4857c",
+ "commit": "a32c249",
  "checks": {
+  "clips": {
+   "ikClamp": 35,
+   "angleWrap": 8,
+   "noContact": 3,
+   "worstCm": 48.7
+  },
   "enemies": {
    "ronin.dmg": 83,
    "gunner.dmg": 83,
@@ -25,7 +31,11 @@
    "thunder.secs": 13.8,
    "thunder.dmg": 266,
    "star.secs": 1.1,
-   "star.dmg": 2509
+   "star.dmg": 2403
+  },
+  "charge3": {
+   "auto": 82,
+   "press": 82
   }
  }
 }

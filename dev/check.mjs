@@ -40,6 +40,21 @@ try {
   say(true, 'build', out);
 } catch (e) { say(false, 'build', String(e.stderr || e.message).split('\n')[0]); }
 
+// 3b. the clips, through the game's own solver in Node (dev/tools/clip-lint.mjs: limbs the pose can't reach, blade angles
+// that wrap, strikes with no contact). A warning, not a failure: the existing findings are known (35 clamps on 2026-10-01);
+// the counts go into the baseline, so a new one shows as drift.
+try {
+  const rows = JSON.parse(execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'clip-lint.mjs'), '--json'], { stdio: 'pipe' }).toString());
+  const n = (r) => rows.filter((x) => x.issues.some((i) => i.rule === r)).length, worst = Math.max(0, ...rows.flatMap((x) => x.issues.filter((i) => i.rule === 'IK_CLAMP').map((i) => i.worstCm)));
+  const data = { ikClamp: n('IK_CLAMP'), angleWrap: n('ANGLE_WRAP'), noContact: n('NO_CONTACT'), worstCm: worst };
+  say(rows.length ? 'warn' : true, 'clips', rows.length ? `${rows.length} clips with findings: IK clamp ${data.ikClamp} (worst ${worst} cm), angle wrap ${data.angleWrap}, no contact ${data.noContact} · node dev/tools/clip-lint.mjs` : 'clean');
+  results[results.length - 1].data = data;
+} catch (e) { say(false, 'clips', String(e.stderr || e.message).split('\n')[0]); }
+
+// 3c. the feedback ledger: every line of TEST_FEEDBACK.md is in docs/FEEDBACK.md with where it went (dev/tools/feedback.mjs)
+try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'feedback.mjs')], { stdio: 'pipe' }); say(true, 'feedback', 'every line in docs/FEEDBACK.md'); }
+catch (e) { say('warn', 'feedback', String(e.stdout).trim().split('\n')[0] + ' · node dev/tools/feedback.mjs'); }
+
 // 4. the game, headless (dev/headless.mjs: Chromium, three from node_modules, a seeded Math.random)
 const H = await open({ seed: SEED, w: +(process.env.W || 960), h: +(process.env.H || 540), headed: flag('--headed') }).catch((e) => { say(false, 'boot', String(e.message).split('\n')[0]); return null; });
 if (H) {

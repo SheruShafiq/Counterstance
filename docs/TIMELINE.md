@@ -1,6 +1,6 @@
 # Timeline: from Counterstance to Project_0
 
-One line per event, oldest first. **[AGREED]** the user decided it; **[P0]** from Project_0's canon (PROJECT0.md); **[PROPOSED]** a suggestion; **[OPEN]** unknown. Started 2026-10-02.
+One line per event, oldest first. **[AGREED]** the user decided it; **[P0]** from Project_0's canon (PROJECT0.md); **[PROPOSED]** a suggestion; **[OPEN]** unknown. Started 2026-10-01.
 
 **Private:** this file mentions Project_0's hidden layer. The game never shows it (LORE 4).
 
@@ -43,6 +43,6 @@ One line per event, oldest first. **[AGREED]** the user decided it; **[P0]** fro
 | 7755-7765 | The war spreads inward. Hacks through stolen private keys continue; vulnerabilities get patched ("since last month's incident") | [P0] |
 | 7765 | Project_0's prologue: the battle; everyone in combat mode; no clear winner. The hacked son kills his mother in an embrace, echoing Vee and Clyde. Tifa's sister is born on the battlefield | [P0]; [AGREED] the echo |
 | 7777 | Project_0, Act I: Earth compromised | [P0] |
-| 7777-78 | Act II on Mars: Tifa dies. The reveal (God). Act III on Jupiter. NieR-style replays with more context | [P0]; the user 2026-10-02 |
+| 7777-78 | Act II on Mars: Tifa dies. The reveal (God). Act III on Jupiter. NieR-style replays with more context | [P0]; the user 2026-10-01 |
 | 7778 | Project_0 ends | [P0] |
 | ∞ | Humanity meets God; the universe resets | [P0] |

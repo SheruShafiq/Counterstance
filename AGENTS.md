@@ -54,12 +54,14 @@ The user set each of these explicitly. They're not style preferences.
 ```
 index.html          the page: menus and settings markup, the import map (three r170 from jsDelivr), the boot loader
 js/*.js             the game, as classic scripts sharing globals (see load order below)
-dev/                test harness, scripted driver, dev server, check.mjs + checks.js (the headless check), baseline.json, headless.mjs, lab/ (the Lab) (not shipped)
+dev/                test harness, scripted driver, dev server, check.mjs + checks.js (the headless check), baseline.json, headless.mjs, lab/ (the Lab),
+                    tools/ (setup.sh, run.mjs, clip-lint.mjs, feedback.mjs, the reference pipeline), scenarios/ (headless experiments) (not shipped)
+TEST_FEEDBACK.md    the user's feedback (theirs to write); every line is ledgered in docs/FEEDBACK.md
 package.json        dev tools only: three r170 for the headless check (the game itself installs nothing)
 .claude/            settings.json + hooks/session-start.sh (a cloud session installs three on start)
 tools/build.mjs     bundles everything into dist/counterstance.html
 dist/               the single-file build (commit it with each pass)
-docs/               GDD, STORY, LORE, CHARACTERS, RESEARCH, QUESTIONS, TO_TEST, TESTED, CHANGELOG, OVERVIEW, VISION, PROJECT0 (the Project_0 canon), TIMELINE (Counterstance to Project_0), TOOLING (the tooling against the research)
+docs/               GDD, STORY, LORE, CHARACTERS, RESEARCH, QUESTIONS, TO_TEST, TESTED, CHANGELOG, OVERVIEW, VISION, PROJECT0 (the Project_0 canon), TIMELINE (Counterstance to Project_0), TOOLING (the tooling against the research), FEEDBACK (every line of the user's feedback and where it went)
 Storyboard.md       THE storyboard: one living document, plain prose and script, no status tags (open questions go to docs/QUESTIONS.md)
 BOARD.md            the project board (update it every pass)
 sw.js, manifest.webmanifest, icons/   the PWA (the service worker keeps no offline copy on purpose)
@@ -191,7 +193,7 @@ The user shares research from other models too (the "Bible", the GPT paper). Tre
    - Git's LF→CRLF warnings are harmless.
 4. **Check syntax:** `node --check js/<file>.js` for every file you touched.
 5. **Test in the harness** (§8) with numbers: damage dealt, distances, heights over time, state sequences, `__errs` empty. For visual changes, capture frames and look at them.
-   - **Then run `node dev/check.mjs`** (about 20 s, headless, §8). It must pass before a push. A `baseline` warning means a number the checks track has moved more than 15%: say so in the report, and if the user approves the change, save a new baseline (`--save-baseline`).
+   - **Then run `node dev/check.mjs`** (about 7 s on the Mac, headless, §8). It must pass before a push. A `baseline` warning means a number the checks track has moved more than 15%: say so in the report, and if the user approves the change, save a new baseline (`--save-baseline`).
    - **When you fix a bug, add a check for it** in `dev/checks.js`, so it stays fixed.
 6. **Document it** (§10), including **what you did not check**.
 7. **Build, commit, push:**
@@ -203,7 +205,7 @@ The user shares research from other models too (the "Bible", the GPT paper). Tre
    git push origin main
    ```
 
-   **Never `git add -A`.** Other sessions (the trailer, other devices) work in the same folder, and `-A` sweeps their files into your commit. On 2026-10-02 it committed the `music/` songs, which the live site then served publicly until `.vercelignore` blocked them. Anything that isn't the game must also be in `.vercelignore`.
+   **Never `git add -A`.** Other sessions (the trailer, other devices) work in the same folder, and `-A` sweeps their files into your commit. On 2026-10-01 it committed the `music/` songs, which the live site then served publicly until `.vercelignore` blocked them. Anything that isn't the game must also be in `.vercelignore`.
 
    Use a descriptive message; end it with your co-author line if your harness asks for one. Then check the Vercel deployment reaches READY.
 
@@ -213,10 +215,16 @@ The user shares research from other models too (the "Bible", the GPT paper). Tre
 ## 8. Testing: the harness
 
 **The quick way: `node dev/check.mjs`** (or `npm run check`). One command, no browser tab, the same answer on every machine, and it works in a cloud session too:
-- it checks syntax, the boot list and the build, then boots the game headless (Chromium through Playwright, three r170 from `node_modules`) and runs every check in `dev/checks.js`: the modes, the stations, each enemy, the parry, each Counter, each ability, movement, bindings, determinism, restarts;
+- it checks syntax, the boot list and the build; lints every animation clip through the real solver (`clips`: limbs that can't reach, blade angles that wrap); checks that every line of the user's feedback is in `docs/FEEDBACK.md` (`feedback`); then boots the game headless (Chromium through Playwright, three r170 from `node_modules`) and runs every check in `dev/checks.js`: the modes, the stations, each enemy, the parry, each Counter, each ability, movement, bindings, determinism, restarts, charge level 3 in both modes, the two finisher kills, the cutscene;
 - options: `--only a,b` · `--perf` (draw calls, triangles, shaders compiled mid-play; a few minutes) · `--shots` · `--bench` (the defence benchmark) · `--save-baseline`;
 - results in `dev/shots/check.json`; exit code 1 on any failure;
-- `npm install` once first (a cloud session's SessionStart hook does it). The cloud container can't reach jsDelivr, which is why three comes from `node_modules` there.
+- **set up once per machine: `bash dev/tools/setup.sh`** (`npm run setup`): the node tools, Playwright's Chromium, and the Python environment for reference tracking. A cloud session's SessionStart hook installs the node part. The cloud container can't reach jsDelivr, which is why three comes from `node_modules` there.
+
+**One experiment, headless: `node dev/tools/run.mjs dev/scenarios/<name>.js [--arg k=v]`.** A scenario is a file of harness code (the helpers below are in scope; `return` a result); it runs on the machine's real GPU (Metal on the Mac), so captures look like the game. `dev/scenarios/smoke.js` is the example. Use this instead of the preview pane for anything you'd have typed into a console.
+
+**Animating from a reference** (the user, 2026-10-01: "If I give you a refrence you should be able to animate it 1:1"): `docs/TOOLING.md` §6. Track the clip (`dev/tools/ref_pose.py`), convert it to a clip with its error measured through our own solver (`dev/tools/pose-to-clip.mjs`), then look at it beside the reference (`dev/scenarios/compare-ref.js`). Never call a pose done from the numbers alone: look at the comparison sheet.
+
+**The user's feedback:** every line of `TEST_FEEDBACK.md` gets a row in `docs/FEEDBACK.md` (FB-###: their words, then built / approved / open card / question / noted). `node dev/tools/feedback.mjs` lists anything missing. Do this first when a new batch arrives, before building.
 
 What the checks can't judge is feel, a pose or a sound: those still need frames you look at, and the user. `docs/TOOLING.md` maps the tooling against the research.
 
@@ -276,6 +284,7 @@ Every pass updates these (skip one only if it truly doesn't apply):
 
 | File | What to write |
 |---|---|
+| `docs/FEEDBACK.md` | A row per line of a new `TEST_FEEDBACK.md` batch (their words, then where it went); update the status when it's built |
 | `docs/CHANGELOG.md` | A new entry at the top: `## YYYY-MM-DD · Title`. Then **Asked** (the user's words, quoted), what was built (bullets, with numbers), and **Checked** (what the harness measured, and explicitly what was **not** checked). |
 | `docs/GDD.md` | Update the system's section to match what's built. Keep a short "History (superseded)" line when you replace a design. |
 | `docs/RESEARCH.md` | Any reference researched (§6) |

@@ -1,6 +1,6 @@
 # Prompts for image generation
 
-For GPT's image generator (2026-10-02, the user: "we can totally have GPT visualise a bunch of things for us ... if you can write down prompts to pass it on"). Environments and places only: the heroes' look is the user's own redesign (CS-006), so characters appear here only as small, generic silhouettes.
+For GPT's image generator (2026-10-01, the user: "we can totally have GPT visualise a bunch of things for us ... if you can write down prompts to pass it on"). Environments and places only: the heroes' look is the user's own redesign (CS-006), so characters appear here only as small, generic silhouettes.
 
 **Paste this style block in front of every prompt:**
 

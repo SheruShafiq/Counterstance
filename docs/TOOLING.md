@@ -10,7 +10,7 @@ This page is the map for any session doing tooling work. The design side of the 
 
 ## 1. What the research asks for, and where we stand
 
-**Legend:** ✅ we have it · 🆕 built in this pass · 🟡 partly · ⬜ not yet (proposed below) · ✋ the other session's area (animation from clips) · ✗ not for us (the reason given)
+**Legend:** ✅ we have it · 🆕 built in this pass · 🟡 partly · ⬜ not yet (proposed below) · ✋ animation from clips (§6) · ✗ not for us (the reason given)
 
 ### Testing and reproducibility
 
@@ -30,7 +30,7 @@ This page is the map for any session doing tooling work. The design side of the 
 
 | The research says | Where | Where we stand |
 |---|---|---|
-| Measure first: frame time, draw calls, triangles, `renderer.info` | engine report "Renderer telemetry"; CS-139 step 1 | ✅ the F3 overlay (2026-10-02). 🆕 the `perf` check reads the same numbers headless: 197-208 draw calls, 37-39k triangles, 32 shaders before any Counter (the dojo, five swordsmen; the overlay showed 203 and 39k on the user's machine, so they agree). Counts vary a little between runs (what's loaded when) |
+| Measure first: frame time, draw calls, triangles, `renderer.info` | engine report "Renderer telemetry"; CS-139 step 1 | ✅ the F3 overlay (2026-10-01). 🆕 the `perf` check reads the same numbers headless: 197-208 draw calls, 37-39k triangles, 32 shaders before any Counter (the dojo, five swordsmen; the overlay showed 203 and 39k on the user's machine, so they agree). Counts vary a little between runs (what's loaded when) |
 | Performance budgets, authored like content | engine report "Performance should be authored too" | 🆕 a first `BUDGET` in `dev/checks.js` (calls 400, triangles 250k, shaders 80…); over budget is a warning |
 | Pre-warm shaders so the first big moment doesn't hitch | engine report "Warmup is part of loading"; CS-139 step 2 | ⬜ **measured now:** the first Counter of a session compiles 2 to 7 new shaders mid-play (the Star in one run, the Release in another: whichever comes first). All are `MeshBasicMaterial` variants; the `perf` check lists their keys in `dev/shots/check.json`. The fix is §3, item 1 (CS-148) |
 | Cap the pixel ratio; quality tiers; dynamic resolution | engine report "Dynamic resolution" | ✅ 1.5× desktop, 2× phone, `Touch.dynScale`. Tiers are CS-021, CS-024 |
@@ -169,3 +169,47 @@ What the review found about how sessions have worked, and what's different now:
 - **Motion:** explicit contact markers instead of the snap key; per-move chain profiles; a check that warns on large IK clamps (all named in the motion manual). For the animation session.
 - **Music:** once real stems exist, the same logic in `js/music.js` for the game (CS-020).
 
+
+---
+
+## 6. Animation from a reference, and the rest of the 2026-10-01 evening pass
+
+**Asked:** "Optimise your workflows, optimise your harnesses, your tools, your configs, your means of testing, verifying, understanding my input and comparing it against your output, the docs ... If I give you a refrence you should be able to animate it 1:1. None of the current comprimises we have like with Victor's level 3 or Thunder clap and flash etc." Then: "a remote session of yours built some already but I can't pull those in, so account for that too" (it was on `origin/main`; the Mac hadn't fetched. Merged, and the two sets of tools now share one base: below).
+
+### Setup, once per machine
+
+`bash dev/tools/setup.sh` (`npm run setup`): three and Playwright from npm, Playwright's Chromium, a Python 3.9-3.12 venv in `dev/.venv` with MediaPipe **0.10.21** (1.0.1 crashed on macOS), OpenCV, and the pose model in `dev/models/`. `--node-only` skips the Python half. Idempotent. Nothing it installs ships (`node_modules`, `dev/.venv`, `dev/models`, `dev/refs` are git-ignored and never served).
+
+### The pipeline: a clip → one of our animations, with the error measured
+
+| Step | Tool | What it gives |
+|---|---|---|
+| 0. Put the clip somewhere local | `dev/refs/NAME/` (git-ignored: references are never committed or served) | |
+| 1. Track | `dev/.venv/bin/python dev/tools/ref_pose.py CLIP --out dev/refs/NAME [--t0 a --t1 b] [--people 2]` | `pose.json` (33 joints per person per frame, in the image and in metres), `frames/`, and `check.png`: every skeleton drawn over its frame. **Look at check.png first**: a wrong detection is obvious there |
+| 2. Convert | `node dev/tools/pose-to-clip.mjs dev/refs/NAME --pick t:x,y --t0 a --t1 b --name clipName [--grip 0] [--blade bY,bP] [--air]` | `clip.js` (paste into anims.js), `keys.json`, `report.json`. Retargets by **bone direction** on our proportions (the eye reads angles, not positions), elbows and knees by the `eR/eL/kR/kL` channels, then solves every frame with **the game's own `solveRig`** (in Node: `rig-node.mjs`) and reports the error per bone (degrees) and per joint (cm), frames IK couldn't reach, hand speed (holds and peaks: where the pose is held, where the strike is) |
+| 3. Look | `node dev/tools/run.mjs dev/scenarios/compare-ref.js --arg ref=NAME [--arg every=2] [--arg clip=A.name]` | `dev/shots/compare_NAME.png`: each reference frame (cropped to the person) beside our figure posed from it, from the reference camera's side. `clip=A.x` poses an existing clip at the same times instead: "what we have" against the reference |
+| 4. Into the game | paste the clip, mark its contact (`markers: { contact: t }`, read by `strikeT` before any `'snap'` key), then the usual harness checks and `node dev/check.mjs` | the `clips` lint catches clamps and wraps |
+
+**Measured on Victor's overhead** (Heat Smash, 2.25-2.65 s, `--pick 2.29:0.38,0.65`): with `--grip 0`, bones 5.2° RMS (worst 17.5°, all in the legs), hands and elbows exact, feet 1.2 cm. With the automatic grip it was 8.4° and the left arm 12-43° off: Victor's hands meet with no sword between them, and our grip pins the left hand to the hilt. Hence `--grip`.
+
+**What it can't do yet (be honest about these in a report):**
+- **The sword is a guess.** A tracker sees people, not blades: the blade follows the forearm (or the line between the hands when gripping), or set it with `--blade`. For sword references, check the blade by eye in the comparison.
+- **Camera cuts:** a cinematic clip cuts between shots; each shot needs its own `--pick` (and its own conversion when the camera turns).
+- **No travel:** poses are around the hips; how far the body moves (a lunge, a blink) is still authored in the attack (`lunge`, the elim blinks).
+- **Depth is the weakest axis:** an arm pointing at the camera foreshortens; MediaPipe's depth is an estimate. Where a frame looks wrong but the numbers are good, a second view is the next tool (not built).
+- **Holds** are found from hand speed, which is jittery on blurred frames: read them, don't trust them blindly.
+
+### One runner, one checker, shared
+
+- **`dev/headless.mjs`** (from the remote pass) is the one way to open the game headless: its server, the seeded `Math.random`, three from `node_modules`. It gained `gpu: true` (Metal through ANGLE on the Mac) for captures that must look like the game; the checks stay on SwiftShader (they don't draw).
+- **`dev/tools/run.mjs`** runs one scenario on it (`dev/scenarios/*.js`: harness code that returns a result). 2.7 s for the smoke scenario on the M4.
+- **`node dev/check.mjs`** gained: `clips` (the clip lint, a warning while the known findings stand; its counts are in the baseline, so a new clamp shows as drift), `feedback` (the ledger, below), and three game checks for the 10-01 build: `charge3` (level 3 in both modes reaches the combo, deals 82, hands back; its damage is in the baseline), `kills` (the mercy and the brutal finishers run through), `cutscene` (the birth plays to its end and Esc skips). 16 checks, ~7 s.
+- **The Lab's Motion tab and `clip-lint.mjs` overlap on purpose:** the Lab is for looking (live, one move); the lint is for every clip at once, in Node, in a second.
+
+### Understanding the user's input: the feedback ledger
+
+**`docs/FEEDBACK.md`**: every line of `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WONDERING.md`) with an ID, the user's exact words, and where it went: built (commit, card), approved, open (card), question (#), noted (why). **`node dev/tools/feedback.mjs`** lists any line missing from it (and the check warns). Why: the user overwrites `TEST_FEEDBACK.md` with each batch, so an item never acted on simply vanished. `--history` lists the lines of older batches (49, sorted onto the board at the time) for an audit.
+
+### Also fixed
+
+- **Dates:** sessions on 2026-10-01 had written "2026-10-02" (135 places, from one session's wrong date). Corrected everywhere but the trailer's own files (another session's area).

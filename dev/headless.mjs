@@ -22,7 +22,9 @@ export function playwright() {
   try { return createRequire((process.env.PLAYWRIGHT_DIR || execFileSync('npm', ['root', '-g']).toString().trim()) + '/')('playwright'); } catch (e) { return null; }
 }
 
-export async function open({ path: at = '/', seed = 1, w = 960, h = 540, headed = false } = {}) {
+// gpu: draw with the machine's real GPU (macOS: Metal through ANGLE) instead of SwiftShader, for captures that must look
+// like the game (dev/tools/run.mjs scenarios, reference comparisons). The checks don't draw, so they keep the default.
+export async function open({ path: at = '/', seed = 1, w = 960, h = 540, headed = false, gpu = false } = {}) {
   const pw = playwright(); if (!pw) throw new Error('Playwright not found: npm i -g playwright, or set PLAYWRIGHT_DIR to the node_modules holding it');
   fs.mkdirSync(SHOTS, { recursive: true });
   const server = http.createServer((req, res) => {
@@ -35,7 +37,7 @@ export async function open({ path: at = '/', seed = 1, w = 960, h = 540, headed 
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
-  const browser = await pw.chromium.launch({ headless: !headed, args: ['--autoplay-policy=no-user-gesture-required', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const browser = await pw.chromium.launch({ headless: !headed, args: ['--autoplay-policy=no-user-gesture-required', '--ignore-gpu-blocklist', ...(gpu ? ['--enable-gpu', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])] : ['--enable-unsafe-swiftshader'])] });
   const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));

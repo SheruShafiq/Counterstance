@@ -3800,13 +3800,15 @@ const Decals = {
 
 
 const d2r = (d) => (d * Math.PI) / 180;
-const CHANNELS = ['hx', 'hy', 'hz', 'yaw', 'lean', 'roll', 'cYaw', 'cLean', 'hdP', 'hdY', 'rR', 'aR', 'yR', 'bY', 'bP', 'bR', 'rL', 'aL', 'yL', 'grip', 'lY', 'lP', 'fRx', 'fRz', 'fRy', 'fLx', 'fLz', 'fLy', 'sq', 'flip'];
-const ANGLE_CH = new Set(['yaw', 'lean', 'roll', 'cYaw', 'cLean', 'hdP', 'hdY', 'aR', 'bY', 'bP', 'bR', 'aL', 'lY', 'lP', 'flip']);
+const CHANNELS = ['hx', 'hy', 'hz', 'yaw', 'lean', 'roll', 'cYaw', 'cLean', 'hdP', 'hdY', 'rR', 'aR', 'yR', 'bY', 'bP', 'bR', 'rL', 'aL', 'yL', 'grip', 'lY', 'lP', 'fRx', 'fRz', 'fRy', 'fLx', 'fLz', 'fLy', 'sq', 'flip', 'eR', 'eL', 'kR', 'kL'];
+// eR/eL, kR/kL (2026-10-01, for copying references 1:1): which way each elbow and knee points, as a turn of the IK pole about
+// the shoulder-to-hand (hip-to-foot) line. 0 is the old fixed direction, so every pose authored before keeps its look.
+const ANGLE_CH = new Set(['yaw', 'lean', 'roll', 'cYaw', 'cLean', 'hdP', 'hdY', 'aR', 'bY', 'bP', 'bR', 'aL', 'lY', 'lP', 'flip', 'eR', 'eL', 'kR', 'kL']);
 const UPPER = new Set(['cYaw', 'cLean', 'hdP', 'hdY', 'rR', 'aR', 'yR', 'bY', 'bP', 'bR', 'rL', 'aL', 'yL', 'grip', 'lY', 'lP']);
-const CHAIN = { hx: 0, hy: 0, hz: 0, yaw: 0.02, lean: 0.06, roll: 0.06, cYaw: 0.12, cLean: 0.12, hdP: 0.2, hdY: 0.2, rR: 0.22, aR: 0.24, yR: 0.22, bY: 0.44, bP: 0.44, bR: 0.4, rL: 0.2, aL: 0.22, yL: 0.2, grip: 0.1, lY: 0.44, lP: 0.44, fRx: 0, fRz: 0, fRy: 0.04, fLx: 0, fLz: 0, fLy: 0.04, sq: 0, flip: 0 };
+const CHAIN = { hx: 0, hy: 0, hz: 0, yaw: 0.02, lean: 0.06, roll: 0.06, cYaw: 0.12, cLean: 0.12, hdP: 0.2, hdY: 0.2, rR: 0.22, aR: 0.24, yR: 0.22, bY: 0.44, bP: 0.44, bR: 0.4, rL: 0.2, aL: 0.22, yL: 0.2, grip: 0.1, lY: 0.44, lP: 0.44, fRx: 0, fRz: 0, fRy: 0.04, fLx: 0, fLz: 0, fLy: 0.04, sq: 0, flip: 0, eR: 0.22, eL: 0.2, kR: 0, kL: 0 };
 
 function basePose() {
-  return { hx: 0, hy: 0, hz: 0, yaw: 0, lean: 0, roll: 0, cYaw: 0, cLean: 0, hdP: 0, hdY: 0, rR: 0.3, aR: 0.5, yR: -0.35, bY: 0, bP: 0, bR: 0, rL: 0.3, aL: -0.5, yL: -0.4, grip: 0, lY: 0, lP: -0.5, fRx: 0.14, fRz: 0.05, fRy: 0, fLx: -0.14, fLz: -0.05, fLy: 0, sq: 1, flip: 0 };
+  return { hx: 0, hy: 0, hz: 0, yaw: 0, lean: 0, roll: 0, cYaw: 0, cLean: 0, hdP: 0, hdY: 0, rR: 0.3, aR: 0.5, yR: -0.35, bY: 0, bP: 0, bR: 0, rL: 0.3, aL: -0.5, yL: -0.4, grip: 0, lY: 0, lP: -0.5, fRx: 0.14, fRz: 0.05, fRy: 0, fLx: -0.14, fLz: -0.05, fLy: 0, sq: 1, flip: 0, eR: 0, eL: 0, kR: 0, kL: 0 };
 }
 function copyPose(p, out = {}) { for (const c of CHANNELS) out[c] = p[c]; return out; }
 function P(over, base) { const p = copyPose(base || basePose()); for (const k in over) p[k] = over[k]; return p; }
@@ -3867,7 +3869,9 @@ class Animator {
 function clip(dur, keys, loop = false) { return { dur, loop, keys }; }
 // The moment a clip's blade lands: its first 'snap' key (cached). A hit-stop holds THIS frame, the blade
 // already through the body, not the frame before it with the blade still cocked (presentation pass, CI-01).
-function strikeT(c) { if (!c) return null; if (c._strikeT === undefined) { const k = c.keys.find((q) => q.e === 'snap'); c._strikeT = k ? k.t : null; } return c._strikeT; }
+function strikeT(c) { if (!c) return null; if (c._strikeT === undefined) { const k = c.keys.find((q) => q.e === 'snap'); c._strikeT = c.markers && c.markers.contact !== undefined ? c.markers.contact : k ? k.t : null; } return c._strikeT; }
+// Clips may name their moments explicitly (GPT's motion manual: "never infer a semantic event from an easing mode"):
+// clip.markers = { contact, anticipationEnd, recover, ... } in seconds. strikeT reads markers.contact first, the first 'snap' key otherwise.
 const K = (t, p, e = 'inOutSine', chain = 0) => ({ t, p, e, chain });
 
 // ─── Builds (meters) ─────────────────────────────────────────────────────────
@@ -3887,10 +3891,14 @@ function dirIn(F, Rt, yaw, pitch, out) {
   const cp = Math.cos(pitch);
   return out.set(0, 0, 0).addScaledVector(F, Math.cos(yaw) * cp).addScaledVector(Rt, Math.sin(yaw) * cp).addScaledVector(_U, Math.sin(pitch));
 }
+// IK reach, observed (GPT's motion manual: "Claude must know that its requested pose was changed"): with RigDebug.on, every
+// time a limb can't reach what the pose asked for, the shortfall is counted (and the worst kept), so a tool can report
+// "this clip asks the arm for 18 cm more than it has". Off, it costs one comparison.
+const RigDebug = { on: false, clamps: 0, worst: 0, reset() { this.clamps = 0; this.worst = 0; } };
 function ik3(S, H, a, b, pole, outElbow, outHand) {
   _t1.subVectors(H, S); let d = _t1.length();
   const maxd = a + b - 0.001;
-  if (d > maxd) { _t1.multiplyScalar(maxd / d); d = maxd; }
+  if (d > maxd) { if (RigDebug.on) { RigDebug.clamps++; RigDebug.worst = Math.max(RigDebug.worst, d - maxd); } _t1.multiplyScalar(maxd / d); d = maxd; }
   d = Math.max(d, 0.02);
   outHand.copy(S).add(_t1);
   const axis = _t1.divideScalar(d);
@@ -3930,6 +3938,7 @@ function solveRig(ent, J) {
   dirIn(J.cF, J.cRt, p.aR, 0, _t2);
   const hR = _t3.copy(J.neck).addScaledVector(_t2, p.rR * s).addScaledVector(_U, p.yR * s);
   const poleR = new V3().copy(_U).multiplyScalar(-1).addScaledVector(J.cF, -0.35).addScaledVector(J.cRt, 0.55);
+  if (p.eR) poleR.applyAxisAngle(_t1.subVectors(hR, J.shR).normalize(), p.eR);
   ik3(J.shR, hR, b.ua * s, b.fa * s, poleR, J.elR, J.haR);
   J.tip.copy(J.haR).addScaledVector(J.bDir, b.blade * s);
   J.pom.copy(J.haR).addScaledVector(J.bDir, -b.hilt * s);
@@ -3938,6 +3947,7 @@ function solveRig(ent, J) {
   const hL = new V3().copy(J.neck).addScaledVector(_t2, p.rL * s).addScaledVector(_U, p.yL * s);
   if (p.grip > 0) { const off = b.gripOff !== undefined ? b.gripOff : -Math.min(0.16, b.hilt * 0.6); _t2.copy(J.haR).addScaledVector(J.bDir, off * s); hL.lerp(_t2, clamp01(p.grip)); }
   const poleL = new V3().copy(_U).multiplyScalar(-1).addScaledVector(J.cF, -0.35).addScaledVector(J.cRt, -0.55);
+  if (p.eL) poleL.applyAxisAngle(_t1.subVectors(hL, J.shL).normalize(), p.eL);
   ik3(J.shL, hL, b.ua * s, b.fa * s, poleL, J.elL, J.haL);
   dirIn(J.cF, J.cRt, p.lY, p.lP, J.lDir);
   J.tipL.copy(J.haL).addScaledVector(J.lDir, b.blade * 0.72 * s);
@@ -3948,8 +3958,11 @@ function solveRig(ent, J) {
   J.hpL.copy(J.hip).addScaledVector(_t2, -0.1 * s).addScaledVector(_U, -0.04 * s);
   const fR = new V3().copy(J.root).addScaledVector(Rt, p.fRx * s).addScaledVector(F, p.fRz * s).addScaledVector(_U, p.fRy * s);
   const fL = new V3().copy(J.root).addScaledVector(Rt, p.fLx * s).addScaledVector(F, p.fLz * s).addScaledVector(_U, p.fLy * s);
-  ik3(J.hpR, fR, b.th * s, b.sh * s, new V3().copy(F).addScaledVector(Rt, 0.25), J.knR, J.ftR);
-  ik3(J.hpL, fL, b.th * s, b.sh * s, new V3().copy(F).addScaledVector(Rt, -0.25), J.knL, J.ftL);
+  const pkR = new V3().copy(F).addScaledVector(Rt, 0.25), pkL = new V3().copy(F).addScaledVector(Rt, -0.25);
+  if (p.kR) pkR.applyAxisAngle(_t1.subVectors(fR, J.hpR).normalize(), p.kR);
+  if (p.kL) pkL.applyAxisAngle(_t1.subVectors(fL, J.hpL).normalize(), p.kL);
+  ik3(J.hpR, fR, b.th * s, b.sh * s, pkR, J.knR, J.ftR);
+  ik3(J.hpL, fL, b.th * s, b.sh * s, pkL, J.knL, J.ftL);
   // scarf anchor: back of the neck
   J.scarf.copy(J.neck).addScaledVector(J.cF, -0.07 * s).addScaledVector(J.torsoUp, -0.02 * s);
   // somersault: rotate everything about the hips
@@ -5872,7 +5885,7 @@ const Combat = {
   flow: { active: false, set: new Set(), lastLive: 0, count: 0, t: 0 },
   streak: 0, best: 0, debt: 0, tier: 0, perkAt: -9, chainUntil: -9,
   // the tuning panel's attackers, plus what an Arcade wave adds (late waves, a partner, FRENZY). A plain number here threw: arcade.js
-  // assigned to the getter and every Arcade run broke at its first wave (CS-145, found by the trailer recorder, 2026-10-02)
+  // assigned to the getter and every Arcade run broke at its first wave (CS-145, found by the trailer recorder, 2026-10-01)
   tokens: { meleeBonus: 0, get melee() { return Tune.get('attackers') + this.meleeBonus; }, ranged: 2 },
   used: { melee: new Set(), ranged: new Set() },
   stats: { parries: 0, walls: 0, bestWall: 0, releases: 0, kills: 0 },
@@ -12774,7 +12787,8 @@ Object.assign(Game, {
 //    come through a quieter bus (a setting): side by side, you hear their laptop too.
 
 
-const NET_PROTO = 4; // bumped when the messages change: two different builds warn instead of misbehaving
+const NET_PROTO = 5; // 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
+const NET_PROTO_OLD = 4; // bumped when the messages change: two different builds warn instead of misbehaving
 
 const b64u = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const unb64u = (s) => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
@@ -14544,5 +14558,5 @@ const Touch = {
   Promise.race([fontsReady, new Promise((r) => setTimeout(r, 1500))]).then(() => Menu.setReady());
 })();
 
-Object.assign(window, { Touch, Net, Partner, Arcade, CoopUI, Dojo, Abilities, ABILITIES, HERALD, Game, Player, Combat, Enemies, Threats, FX, R, Cam, Input, Time, World, Level, NIGHT_ONE, Menu, Settings, Tune, Decals, Cutscene, CS_BIRTH, Perf, Sound, V3, T_GLOW, T_STREAK, T_STAR, T_RING, PARRY_WINDOW, tierFor, wrapAngle });
+Object.assign(window, { Touch, Net, Partner, Arcade, CoopUI, Dojo, Abilities, ABILITIES, HERALD, Game, Player, Combat, Enemies, Threats, FX, R, Cam, Input, Time, World, Level, NIGHT_ONE, Menu, Settings, Tune, Decals, Cutscene, CS_BIRTH, Perf, RigDebug, Sound, V3, T_GLOW, T_STREAK, T_STAR, T_RING, PARRY_WINDOW, tierFor, wrapAngle });
 </script>

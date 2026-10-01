@@ -6,12 +6,12 @@ window.requestAnimationFrame = () => 0;
 window.__errs = [];
 window.addEventListener('error', (e) => window.__errs.push(e.message + ' @' + e.filename + ':' + e.lineno));
 // Game.frame catches its own errors and only console.error()s them (one bad frame must never stop the game), so a
-// thrown error inside a frame never reached __errs. Mirror console.error into it (2026-10-02: the cutscene test needed it).
+// thrown error inside a frame never reached __errs. Mirror console.error into it (2026-10-01: the cutscene test needed it).
 if (!console.__wrapped) { const ce = console.error.bind(console); console.error = (...a) => { window.__errs.push(a.map((x) => (x && x.stack) || String(x)).join(' ')); ce(...a); }; console.__wrapped = true; }
 // A fixed camera for captures (the motion research's "lab cameras"): the gameplay camera lags a teleporting hero, so fast
 // moves frame badly. __cam(pos, look) pins the camera (world coordinates, [x, y, z] arrays); __cam(null) gives it back.
 // __camSide(dist, height) films the hero from the side, following them: what a contact sheet of a move usually wants.
-window.__cam = (pos, look, fovAdd = 0) => { window.__camFn = pos ? () => ({ menu: true, k: 60, pos: new THREE.Vector3(...pos), look: new THREE.Vector3(...look), fovAdd }) : null; Cam.cine = window.__camFn ? window.__camFn() : null; };
+window.__cam = (pos, look, fovAdd = 0) => { window.__camFn = pos ? () => ({ menu: true, k: 60, pos: new THREE.Vector3(...pos), look: new THREE.Vector3(...look), fovAdd }) : null; Cam.cine = window.__camFn ? window.__camFn() : null; if (Cam.cine) { Cam.pos.copy(Cam.cine.pos); Cam.look.copy(Cam.cine.look); } }; // jumps there: no glide to wait out
 window.__camSide = (dist = 6, h = 1.4) => { window.__camFn = () => { const r = Cam.right(new THREE.Vector3()); return { menu: true, k: 60, pos: new THREE.Vector3(Player.x + r.x * dist, Player.y + h, Player.z + r.z * dist), look: new THREE.Vector3(Player.x, Player.y + 1, Player.z) }; }; };
 window.__t = performance.now(); Game.lastT = window.__t;
 // Timers run on the game's clock, not the wall clock (as the trailer recorder's do): a few effects are scheduled with

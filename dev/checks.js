@@ -208,6 +208,37 @@ check('perf', () => {
       (late.length ? ` · compiled mid-play: ${late.join(', ')} (pre-warm them)` : '') + (over.length ? ` · over budget: ${over.join(', ')}` : '') };
 }, { draw: true });
 
+// ── Charge level 3 (Victor's teleport combo, 2026-10-01), in both modes: it reaches 'elim', deals damage, hands back ───
+check('charge3', () => {
+  const out = [], data = {}, press0 = Settings.v.elimPress; let ok = true;
+  for (const press of [false, true]) {
+    const P = fresh(); Settings.v.elimPress = press; const e = spawnDummy('ronin', 0, 4, 500); face(e); __run(0.2);
+    mouse(0, true); __run(1.5); Player.yaw = Math.atan2(e.x - P.x, e.z - P.z); mouse(0, false);
+    const hp0 = e.hp, seen = new Set(); let i = 0;
+    __run(4, () => { seen.add(P.state); if (press && P.state === 'elim' && i++ % 12 === 0) tap('Mouse0'); return seen.has('elim') && P.state === 'free'; });
+    const dmg = Math.round(hp0 - e.hp), good = seen.has('elim') && dmg > 0 && P.state === 'free'; ok = ok && good; data[press ? 'press' : 'auto'] = dmg;
+    out.push(`${press ? 'press each' : 'automatic'} ${dmg} dmg, ends ${P.state}${seen.has('elim') ? '' : ' (never reached elim)'}`);
+  }
+  Settings.v.elimPress = press0;
+  return { ok, data, detail: out.join(' · ') + errsOut() };
+});
+
+// ── The two finisher kills (GDD 3.5): townsfolk laid down, an alien torn apart; both run to the end without throwing ──
+check('kills', () => {
+  fresh(); const a = spawnDummy('ronin', -2, 4, 10), b = spawnDummy('ronin', 2, 4, 10); b.faction = 'alien';
+  a.putDown([0, 1]); b.die({ kind: 'finisher', dir: [0, 1], dmg: 99 }); __run(7);
+  return { ok: !a.alive && !b.alive, detail: `mercy (laid down) and brutal (alien) both ran 7 s` + errsOut() };
+});
+
+// ── The cutscene system: the birth test plays to its end and gives the game back; Esc skips ──────────────────────────
+check('cutscene', () => {
+  fresh(); Cutscene.play(CS_BIRTH); const len = CS_BIRTH.length; let seen = Game.state;
+  __run(len + 1, () => Game.state !== 'cutscene'); const ended = Game.state;
+  Cutscene.play(CS_BIRTH); __run(1); window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); __run(0.2);
+  const skipped = Game.state !== 'cutscene';
+  return { ok: seen === 'cutscene' && ended !== 'cutscene' && skipped, detail: `${len} s, played to the end → ${ended}; Esc skips: ${skipped}` + errsOut() };
+});
+
 // ── A picture of the dojo fight, to look at (only with --shots) ───────────────────────────────────────────────────
 check('shot', async () => {
   const P = fresh(); for (let i = 0; i < 3; i++) Enemies.spawn('ronin', P.x + i * 2 - 2, P.z + 4, { spawn: 'none' });

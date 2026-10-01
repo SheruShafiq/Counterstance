@@ -19,14 +19,14 @@ Open a terminal in the repo: `python3 dev/serve.py 8767`, then **http://localhos
 - [ ] **Arcade:** start a run. The wave card and its drums show at wave 1 (they were skipped since 2026-09-29: the run threw at every wave's start, CS-145). Play a few waves: anything else odd?
 - [ ] **F3:** the performance overlay has a new last line, the audio latency. Try it with AirPods or other Bluetooth headphones: the output figure should jump. (Safari may say "output not reported".)
 
-## 0. The trailer (2026-10-02, CS-144)
+## 0. The trailer (2026-10-01, CS-144)
 
 - [ ] Watch **the showcase**: `dev/trailer/out/counterstance_showcase.mp4` (62 s). The splice into the song's outro at 0:51.2: does it sound right?
 - [ ] Watch **v2**: `dev/trailer/out/counterstance_trailer_v2.mp4` (59.6 s, with sound). The splice into the song's outro at 0:48.8: does it sound right? (I couldn't hear it.)
 - [ ] Love Town as a look (black sky, Charon, dead neon, the plaza lit by its sign): worth bringing into the game itself?
 - [ ] The end card says "Play free in your browser" and gives counterstance.vercel.app: OK to show publicly?
 
-## 0. New: the 10-01 feedback, level 3, the cutscene test (2026-10-02)
+## 0. New: the 10-01 feedback, level 3, the cutscene test (2026-10-01)
 
 - [ ] **Level 3, Victor's way:** Playground, summon a swordsman, hold attack until the third level (about 1.2 s), let go near them. A blink in and a low cut that launches them, a blink above and a cut down into the roof, a rising cut, one more blink, the overhead held, the slam. Does the rhythm read (fast, fast, hold, slam)? Does the overhead pose look right? (The harness camera couldn't frame it.)
 - [ ] **Level 3 with nobody near:** the beam fires as before. **Against a guard** (Tab → summon, let it guard): the first cut is blocked and it goes straight to the overhead.

@@ -7,18 +7,18 @@
 - One section per round: what's working, what isn't, ideas thrown against each other, the user's call.
 - **Only what the user agrees goes in "Agreed" below.** Ideas on the table stay labelled as ideas.
 - Every section is checked against Project_0, now in this repo in full (PROJECT0.md: §7 the rules, §8 where Counterstance sits and the echoes between the two stories). Project_0 can change too, when the user agrees (PROJECT0.md §10).
-- **`Storyboard.md` is the one living storyboard** (2026-10-02: "there's one that we keep updating and editing until we are satisfied"), written as plain prose and script with no status tags; the user's draft 1 is in git history. Decisions are recorded here and in LORE; open questions in QUESTIONS. v4 (below) is set aside.
+- **`Storyboard.md` is the one living storyboard** (2026-10-01: "there's one that we keep updating and editing until we are satisfied"), written as plain prose and script with no status tags; the user's draft 1 is in git history. Decisions are recorded here and in LORE; open questions in QUESTIONS. v4 (below) is set aside.
 
-### What the user loves in stories (2026-10-02; the bar, not templates)
+### What the user loves in stories (2026-10-01; the bar, not templates)
 
 "I love stories, they have been the most impactful things on my life ... they have all shaped me as a person." Attack on Titan ("forever the most important piece of media for me at every level"), Vinland Saga (realism, historical accuracy, dialogue, themes, delivery), Final Fantasy VII, NieR Replicant and Automata (the mind-bending narrative, how it pieces together, moral and philosophical themes), Cyberpunk 2077 and Blade Runner (aesthetics), Christopher Nolan (Interstellar, Oppenheimer, The Odyssey), Orb (dialogue), The Good Place (its afterlife), Expedition 33 (story, execution, presentation), John Wick (gun combat), DBS: Broly (animation, score, a simple but deeply impactful story).
 
-**These set the standard; they are not templates.** The user, 2026-10-02: "stop tryna copy Isayama into everything, the point was to let you know the standard of writing that I love, not to recreate AoT in every little moment."
+**These set the standard; they are not templates.** The user, 2026-10-01: "stop tryna copy Isayama into everything, the point was to let you know the standard of writing that I love, not to recreate AoT in every little moment."
 
 ### Agreed
 
 1. **Vee has the swords, Clyde the guns** (LORE 17 stands). The user: "I thought it'd be cool yeah if the girl had the swords and the guy has guns, in my story board I accidentally reverted it."
-2. **The falls are on purpose** (2026-10-02, "Yeah absolutely"): he falls, she catches him (first steps, 18-19), a thread through the whole game.
+2. **The falls are on purpose** (2026-10-01, "Yeah absolutely"): he falls, she catches him (first steps, 18-19), a thread through the whole game.
 3. **The montage stays on the two of them** ("Focus on the two of them in the montage"). The town stays out of it.
 4. **Picking Vee:** "the montage until they see each other is the exact same, maybe with adjusted surroundings and parent models."
 5. **The duel ends in an embrace** (section 7, agreed early): "Vee hugs him, which melts Clyde, for ever a second, and that's when she deals him the killing blow." Project_0's prologue echoes it later, when the hacked son kills his mother in a hug: "OH SO PERFECT!"
@@ -33,7 +33,7 @@
 16. **No aliens on Pluto doesn't fit the user's ending.** Someone has to be there to see it.
 17. **Power:** a nuclear battery in every implant, a fusion reactor in every suit, and the plant powers places, never people (PROJECT0 §2).
 18. **Love Town's reactor stands in the centre of town:** "Yeah oke, I am happy with the split, it makes sense. Put the reactor in the center of LoveTown, like Nibelheim's reactor tragedy, it's their big shining heart of the whole planet. Something that's celebrated and looked up upon. It powers everything." (The black-hole plant; its name is open, QUESTIONS 94.)
-19. **The chain** (2026-10-02, "I like the latest chain you put up, the gate is a cool concept"): Pluto hosts humanity's first gate out of the solar system, the aliens' red line; they **buy the stolen signing key** for inside access and **stall the gate to buy time** ("Ah, now that I like! The pluto sabotage is buying time"); the worm spreads indiscriminately; **the priest is the operator** ("I do love that the priest is in the perfect position, confessions and what not"), who **answers Vee honestly**; the chapel is where **the aliens' existence is revealed** ("my issue was some random guy from their town being the target rather than the big reveal of it being an alien all along"). Rejected: making the gate look "cursed" ("B is shit, what the hell, really? Curse?").
+19. **The chain** (2026-10-01, "I like the latest chain you put up, the gate is a cool concept"): Pluto hosts humanity's first gate out of the solar system, the aliens' red line; they **buy the stolen signing key** for inside access and **stall the gate to buy time** ("Ah, now that I like! The pluto sabotage is buying time"); the worm spreads indiscriminately; **the priest is the operator** ("I do love that the priest is in the perfect position, confessions and what not"), who **answers Vee honestly**; the chapel is where **the aliens' existence is revealed** ("my issue was some random guy from their town being the target rather than the big reveal of it being an alien all along"). Rejected: making the gate look "cursed" ("B is shit, what the hell, really? Curse?").
 20. **The ending's energy is the reactor** at the heart of Love Town, framed as Vee's strike. Her survival and testimony break the aliens' stall and start the war early.
 21. **How much the priest tells her** is a dialogue question for later.
 22. **The middle's feeling is anxiety:** "Why's this happening, when am I gonna get hit next, what went so wrong. An anxiety of who's doing all this, why? how much of a trouble are we in? Where did it all suddenly go so wrong."
@@ -65,7 +65,7 @@
 
 | # | Section | Status |
 |---|---|---|
-| 1 | The title screen and the montage (birth to the wedding) | **Draft 2 written** (`Storyboard_v2.md`, 2026-10-02) |
+| 1 | The title screen and the montage (birth to the wedding) | **Draft 2 written** (`Storyboard_v2.md`, 2026-10-01) |
 | 2 | The club | Not started |
 | 3 | The day after (the Playground, the garage, the walk home, the ambush) | Not started |
 | 4 | The night (home, the roof, the flight) | Not started |
@@ -74,42 +74,42 @@
 | 7 | The duel | Not started |
 | 8 | The chapel, and after | Not started |
 
-### Round 8: how the violence stops the gate (2026-10-02, in discussion)
+### Round 8: how the violence stops the gate (2026-10-01, in discussion)
 
 - **The user:** "how's making everyone go cookoo stopping the gate from being built?"
 - **Offered:** the violence isn't the weapon; it's the cover. (1) **Hands inside:** the worm's real targets are the reactor and gate crews; taken on shift, they sabotage the build in ways that look like human error (a coil cut "by accident", a crane drop, a bad calibration), like Stuxnet's centrifuges failing as if by chance. (2) **The cover story:** if only engineers went strange, someone would look at the gate. If the whole town does, it's "an outbreak", and Earth quarantines Pluto: no ships, no parts, no crews, the project suspended, the quarantine renewed for years on a colony nobody cares about. (3) **The deaths** make the quarantine certain; to a collective that will do anything for the whole, they cost nothing. Seeds: Hal's double shifts ("Nobody tells us why"), a news line about the gate's third equipment failure this month.
 
-### Round 7: the user's 17 notes on the storyboard (2026-10-02)
+### Round 7: the user's 17 notes on the storyboard (2026-10-01)
 
 Applied to `Storyboard.md`: no assumption that their gear did it until the module proves it ("Every implant we ever sold"); a believable news caption; the priest preachy (Matthew 12:43-45, the empty house); the street-fight man horrified at himself instead of blaming them; the regional key explained in the module scene, as a question ladder; Clyde and Vee sharing the tunnels from childhood ("Never through."); the old honeymoon strip as the second Playground; Rafe's daughter; the chapel: why he stayed (the tower is the transmitter, and the mesh makes it seem to come from everywhere), Vee silent, the priest pretending until she charges, then the overlay over his face failing for one flicker. Open: the town's name (QUESTIONS 104) and that reveal (105).
 
-### Round 6: Vee's death, the middle from scratch, the reactor (2026-10-02, in discussion)
+### Round 6: Vee's death, the middle from scratch, the reactor (2026-10-01, in discussion)
 
 - **The user:** "maybe Vee doesn't reach earth, maybe she dies in the explosion... and then studying the remnants is maybe how humanity finds out? What do u think?" (This would change LORE 14 and 17: canon has her survive and reach Earth.)
 - **The user on the middle:** "I more or less wanna do the whole thing from scratch again, I hate all of it, the gate can be a conversation between people or even our protagonists." Draft 2's middle is scrapped; it gets rebuilt from what the ending needs, starting from the feeling it should have.
 - **The user on the reactor:** "Idk how Vee gets a hold of the reactor's entire power supply."
 - **Offered:** her death fixes a plausibility gap (no one at ground zero of a planet-breaking blast survives) and the truth still gets out through evidence nobody can hide, the way Sweden's Forsmark plant detected Chernobyl's fallout two days later and forced the Soviet admission; a recording of her found in the wreckage could keep LORE 14's "on every screen". For the reactor: she cuts it open (her trade), she takes the aliens' own controls in the chapel, or she never meant to (it breaks during the fight). QUESTIONS 97-99.
 
-### Draft 2 of the storyboard (2026-10-02)
+### Draft 2 of the storyboard (2026-10-01)
 
 The user: "let's try to rewrite the storyboard again with our newly developed plotlines, as well as a general timeline of all the events from Counterstance to Project_0." Written as **`Storyboard_v2.md`** (repo root; draft 1 untouched), tagging every beat AGREED, PROPOSED or OPEN, and **`docs/TIMELINE.md`**. Next: go through draft 2 section by section.
 
-### Round 5: why buy the keys, and what the alien did (2026-10-02, in discussion)
+### Round 5: why buy the keys, and what the alien did (2026-10-01, in discussion)
 
 - **The user's objection to "the witness":** "As for this someone who bought these keys, why? And the alien's sin is not stepping in? So Vee takes her revenge by wiping out half the planet over one human? At that point might as well not have alien on the planet."
 - **The chain offered (modelled on Stuxnet, covert sabotage to avoid open war):** Pluto, the edge of warp, hosts humanity's first attempt to leave the solar system (a gate powered by the plant) → that is the aliens' red line (Project_0) → open force would start the war they want to avoid, so they sabotage quietly → they buy the implant maker's private signing key from a human, for inside access to the plant's people → the worm spreads indiscriminately through cheap implants (the club, the customers: collateral; nobody targets the couple; Clyde is taken through a military module) → the priest is the operator, who never lies because nobody asks → Vee traces the beacon to the chapel, and he tells her the plain truth (Clyde was a number) → she opens the plant: a crime born of grief that proves their fear, and the war begins. Open: whether the gate fits, one alien body or many (QUESTIONS 95).
 - **Answered meanwhile:** the power split, and the reactor in the centre of Love Town (Agreed 17-18).
 
-### Round 4: the ending's energy, and an alien who is there (2026-10-02, in discussion)
+### Round 4: the ending's energy, and an alien who is there (2026-10-01, in discussion)
 
 - **The user on the half-planet:** "The idea of turning Pluto to dust is from taking a deeply stable more or less infinite energy source from both their bodies and exposing all its combined energy in attack, it does feel a little stupid, as in why is just anyone able to do that, and how hasn't this already wiped humanity many times over". "Half Pluto ending isn't sacred to me, but it's a sick concept that I'd like to pull off if possible."
-- **The numbers (computed 2026-10-02):** pulling Pluto apart takes about 5.7 × 10²⁷ J (its gravitational binding energy). A fusion micro-reactor's fuel holds about 3 × 10¹⁴ J per kilogram: suits fall short by about ten trillion times. **A Project_0 power-plant black hole** (a mountain's mass, 10¹¹ kg) holds about **9 × 10²⁷ J**, roughly 1.6 times what it takes, and normally leaks it as about 36 GW of Hawking radiation over about 2.7 billion years. The liberty: releasing it at once (Project_0: black holes are "still not completely understood").
+- **The numbers (computed 2026-10-01):** pulling Pluto apart takes about 5.7 × 10²⁷ J (its gravitational binding energy). A fusion micro-reactor's fuel holds about 3 × 10¹⁴ J per kilogram: suits fall short by about ten trillion times. **A Project_0 power-plant black hole** (a mountain's mass, 10¹¹ kg) holds about **9 × 10²⁷ J**, roughly 1.6 times what it takes, and normally leaks it as about 36 GW of Hawking radiation over about 2.7 billion years. The liberty: releasing it at once (Project_0: black holes are "still not completely understood").
 - **Already in Project_0:** `Ramblings.md`: "The black hole power plant disaster is a killer world event ... could use it as the trigger ... And that gives god the push to start the war arc." Counterstance's ending could *be* that disaster.
 - **Idea (not decided):** framed as Vee's final strike; underneath, Pluto's black-hole plant (plants are built far from people, and Pluto is as far as it gets). Why not just anyone: you need a plant and the access to open it; she has the keys the whole night was built on. Why it never happened before: it hasn't; this is the first, and it's why the solar system fears the plants afterwards.
 - **Idea for the aliens (not decided): the witness.** The aliens don't strike first. One of them is on Pluto to observe humanity at the edge, under a rule of non-interference. Humans do everything: someone sells the keys, someone buys them and takes the town. He watches, records and never intervenes. At the end he can only say true things ("I did not do this. Your own people did."), and what the collective learns from Pluto (people selling their own for profit, and one person able to end half a planet) is what decides the war. Alternative: **the buyer** (the aliens bought the keys from a human only to read people; the takeover is a human's doing with the same keys).
 - **Project_0's contradictions, possible fixes (not decided):** no feeling but fear → no individual feeling, but the collective still prefers to survive; can't lie but blends in → he never claims anything, people assume; exterminate, not just isolate → humans can't leave the solar system yet, and Pluto shows what they'll do when they can.
 
-### Round 3: challenge everything (2026-10-02, in discussion)
+### Round 3: challenge everything (2026-10-01, in discussion)
 
 - **Asked:** "Is the idea of a hive even good? I want you to challenge everything I have written, maybe aliens aren't a good idea to begin with." And: "Fair critique, a single agent can't deviate from the hive."
 - **The challenge, as put to the user:** see the CHANGELOG entry of this date and the conversation. In short:
@@ -120,7 +120,7 @@ The user: "let's try to rewrite the storyboard again with our newly developed pl
 - **Directions offered (nothing chosen):** A. no aliens on Pluto (a fully human crime; the aliens stay Project_0's later war); B. the collective is human (Isayama's move: the "aliens" began as people, maybe on Pluto; a large change to Project_0); C. keep the alien hive but give it a history and reasons (they were individuals once and nearly died of it).
 - **The hack in real security terms** (offered as the code backbone, any direction): signed over-the-air updates; a sold private signing key; cheap implants that can't check revocation; a backdoor that opens a remote session on the motor channel combat mode already uses; blue eyes as the remote-session indicator; the memory gap as the user's session suspended; the "rhythm of command" as the botnet's beacon, which can be traced (how Vee finds the source); the release script as a reflash from recovery mode, which can't save a body whose bootloader is compromised (Clyde's military module).
 
-### Round 2: why the alien was on Pluto (ideas on the table, 2026-10-02)
+### Round 2: why the alien was on Pluto (ideas on the table, 2026-10-01)
 
 - **The user's objection to round 1:** "With all of them I still don't like that the aliens attack first. The aliens are humans as perfection, they have given up all individualism, and operate as a collective, like ants. But with human level of intelligence, we need a very solid reason for them to initiate or do something else." The user's own sketch: an agent who believes humanity is dangerous pushes things to prove it ("Not too happy with this either").
 - **A problem with the sketch:** a hive with one consciousness has no single agent with beliefs of his own. Whatever he does, all of them decided.
@@ -134,8 +134,8 @@ The user: "let's try to rewrite the storyboard again with our newly developed pl
 - **What's going wrong overall, as discussed:** the beginning and the end are about the two of them; the middle is about a mystery, and they stop making choices that cost them anything. The strongest moments in the draft are choices (she proposes; she ends him; his body chooses her).
 - **Project_0 checks for this section:** the implant goes in three months into pregnancy, so a newborn's first sight is the implant starting up (a reason for the upside-down, black-and-white view); children hold all human knowledge by about 10, so at 14-15 they already *know* how to build the robot, and the fun is doing it by hand.
 - **Ideas thrown in:** a pattern that may already be in the draft (he falls, she catches him: first steps, 18-19); the montage as things they build for each other; the 14-15 beat with Vee cutting the robot apart instead of shooting it (she's the blade); the priest at the wedding unable to lie (Project_0's aliens can't), so every word of the ceremony is true.
-- **Asked:** whose birth you see when you pick Vee; whether the falls are deliberate; whether the town should show up in the montage or stay out of it. **Answered 2026-10-02** (Agreed 2-4).
-- **Raised by the user, open:** "why were they sabotaging them and messing with them to begin with? What's the point of that alien's existence on Pluto, why was he sent there?" Ideas thrown in (2026-10-02, nothing chosen): **the lab** (Pluto is where the hive learns to take humans: far, poor, cheap implants that trust any broadcast, nobody watching; Project_0's "private keys" start here); **the test** (the hive must decide when humanity becomes too dangerous; it pushes a forgotten colony to see what one human does when everything is taken; Vee answers); **the door** (Pluto is the edge where warp stops, the first landfall for anything coming from outside, and he's preparing it). And why *them*: they could expose it, or they were the strongest bond in town, chosen at the wedding he performed.
+- **Asked:** whose birth you see when you pick Vee; whether the falls are deliberate; whether the town should show up in the montage or stay out of it. **Answered 2026-10-01** (Agreed 2-4).
+- **Raised by the user, open:** "why were they sabotaging them and messing with them to begin with? What's the point of that alien's existence on Pluto, why was he sent there?" Ideas thrown in (2026-10-01, nothing chosen): **the lab** (Pluto is where the hive learns to take humans: far, poor, cheap implants that trust any broadcast, nobody watching; Project_0's "private keys" start here); **the test** (the hive must decide when humanity becomes too dangerous; it pushes a forgotten colony to see what one human does when everything is taken; Vee answers); **the door** (Pluto is the edge where warp stops, the first landfall for anything coming from outside, and he's preparing it). And why *them*: they could expose it, or they were the strongest bond in town, chosen at the wedding he performed.
 
 ---
 
