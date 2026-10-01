@@ -51,6 +51,26 @@ Kept out of this repo on purpose (2026-09-28): the story's acts, its central twi
 - **Gameplay intent:** Sifu hand-to-hand plus John Wick gun-fu, an Expedition 33-quality parry, FF7-style slow-down for specials, elemental reactions, classes (Wick / RPG / Ironman / Mech), points rewarded for combos, speed, parries and stealth.
 - **Timeline:** started 2022; full development from 2028; the game spans 7765 (prologue) to 7778.
 
+## Rules the Counterstance story must respect (checked against Project_0's World.md, 2026-10-01)
+
+World facts only. Project_0's plot and its twist stay out of this repo; nothing in Counterstance may hint at the twist beyond LORE 4's "subtlest clues".
+
+| Project_0 rule | What it means for Counterstance's story |
+|---|---|
+| The neural implant goes in three months into pregnancy; a fully organic human counts as disabled | Everyone in Love Town has one, babies included. A newborn's first sight is the implant starting up |
+| Children hold all human knowledge by about 10, as a knowledge bank, not memories | From about 10, Clyde and Vee *know* how things work; doing it by hand is the choice, and the joy |
+| Combat mode: a limp beat, then the eyes glow and feeling is suppressed; feeling "glitches" back in pain or at death. Hacked implants show a changed glint | The hack's look should read as a corruption of this. Project_0 gives no colour, so Counterstance's blue is free |
+| Bodies repair fast (nanobots, spare parts); **only destroying the head is certain death** | Kills that must be final (the duel) go through the head. A body without a head can still move if something else drives it |
+| Suits run on **fusion micro-reactors**; micro black holes power distant plants, never suits | The core in the chapel is a reactor, not a black hole (LORE 22) |
+| Warp works anywhere in the solar system, less reliably the further from the sun | Pluto is at the edge: leaving is hard (the ending's flight to Earth) |
+| No AGI. City AIs answer to planet AIs, which answer to a rotating solar-system AI. The internet is curated and fact-checked | "Notify the higher security AIs" fits; so does a cover-up that filters the news (LORE 13) |
+| **The aliens can't lie** (a hive mind; everything is shared). No individuality; identical male bodies; no pleasure or pain; no family or relationships | The priest can never say anything untrue. He doesn't take Clyde out of cruelty, since he feels nothing; he needs a reason a hive would have |
+| The aliens want humanity gone before it reaches beyond the solar system, because one selfish human on a whim could wipe out planets | Their motive. (The ending, Vee turning half of Pluto to dust out of grief, is exactly what they fear. To discuss) |
+| Religion struggles to stay relevant and has to adapt its teachings | The chapel is a dying institution; a good place for something to hide unnoticed |
+| VR is built into the common kit and paints every surface; buildings are bare underneath | Love Town's beauty can be an overlay; when it fails, the real town shows |
+| "Unplugging" (switching the knowledge off at home) is popular; mental health is fragile | The club's motor-off dancing is an extreme unplug |
+| Society is unchanged underneath: petty drama, conspiracy theorists | Love Town's people can be ordinary and funny |
+
 ## How Counterstance's settled design maps onto this universe
 
 | Counterstance (settled) | Project_0 already has |

@@ -2,6 +2,15 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-10-01 · The story, together; TO_TEST trimmed
+
+- **Asked:** "Remove items from TO_TEST or maybe put them somewhere else that have been already tested, I don't wanna waste time. Why did u just write proposal on the story, I asked you to help me understand what's going wrong and rewrite with me ... I thought it'd be cool yeah if the girl had the swords and the guy has guns ... rewrite the whole thing with you, one section at a time, back and forth ... it also especially needs to fit into Project_0's rules and boundaries."
+- **TO_TEST:** from ~200 lines to 51: the 09-29 fixes and the tuning panel; one line each for the 9 things never mentioned in feedback (CS-126); co-op only; what you parked. Everything played moved to **docs/TESTED.md**, with a table of your verdicts and the old list kept below it. BOARD's TO TEST column matches.
+- **Checked by me instead of you:** `counterstance.vercel.app/docs/PROJECT0.md` returns 404; no 斬 left in the code (only a comment saying it's gone).
+- **The story:** v4 is set aside (kept as a pile of ideas). **STORY v5** is the co-written version: Agreed (Vee swords, Clyde guns; LORE 25), the eight sections with a status each, and round 1 (the montage) as ideas, not decisions. QUESTIONS 82, 84, 85 withdrawn; 83 answered.
+- **Project_0:** its `Docs/World.md` read; **PROJECT0.md "Rules the Counterstance story must respect"** lists the world rules that bind the story (the implant before birth, knowledge by 10, combat mode, only the head is fatal, fusion reactors in suits, warp at the edge, AI government, aliens who can't lie and feel nothing, religion, VR overlays, unplugging). World facts only; Project_0's plot stays out of the repo.
+- **Not checked:** nothing played; no code changed.
+
 ## 2026-10-01 · Story v4 proposed: the storyboard written through
 
 - **Asked:** "I have written broad-strokes of the main story (Storyboard.md) ... Iam not very happy with the story writing, and need your extensive help in putting together something worth while. Where do we stand right now? Where to next? How are we feeling?"

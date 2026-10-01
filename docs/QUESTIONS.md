@@ -6,7 +6,10 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 1. **Split screen:** parked. Co-op is online only for now.
 2. **The Counter list:** how several chargeable Counters relate to the tiers and to stored parries (its own session, after lore).
 
-## Open (2026-10-01, the story): details in STORY.md v4
+## Withdrawn (2026-10-01): the user prefers to rewrite the story together, section by section (STORY v5)
+
+- **83 answered:** "the girl had the swords and the guy has guns, in my story board I accidentally reverted it" (also answers 78 a). **82, 84 and 85 are withdrawn:** "I don't wanna answer them, but rewrite the whole thing with you, one section at a time". Their ideas may come back up in the right section.
+
 
 82. **Does v4 work for you?** It keeps your beginning and ending and rebuilds the middle as one chain: the priest learns how their cheap implants work → a trap built for Clyde → he plugs the trap into himself to find out what's happening → it takes him. Four threads run through it: he falls and she catches him (until the end, when his body catches her); the dance at the club that comes back in the duel; the chapel bell from the wedding that turns out to be the broadcast's rhythm; and the oath, the one thing they never told anyone. Yes, some of it (which parts), or no?
 83. **Weapons:** Vee the blade and Clyde the gun, as LORE says? Your ending is a blade ending (she parries, takes stance, drags her weapon behind her). The 14-15 hand cannon can stay as one of her gadgets.

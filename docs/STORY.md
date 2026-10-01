@@ -1,8 +1,47 @@
 # Counterstance: story mode
 
-## v4 proposal: the story already in your draft (2026-10-01)
+## v5: rewriting it together, one section at a time (started 2026-10-01)
 
-**Status: PROPOSED.** Nothing here is decided. `Storyboard.md` is untouched and stays the user's source. This is the "extensive help" the user asked for, written to be argued with.
+**How this works now.** The user, 2026-10-01: "I asked you to help me understand what's going wrong and rewrite with me, rather than just do the whole thing yourself ... rewrite the whole thing with you, one section at a time, back and forth, throw ideas and thoughts against each other until we have something concrete, it also especially needs to fit into Project_0's rules and boundaries."
+
+- One section per round: what's working, what isn't, ideas thrown against each other, the user's call.
+- **Only what the user agrees goes in "Agreed" below.** Ideas on the table stay labelled as ideas.
+- Every section is checked against Project_0's world rules (PROJECT0.md, "Rules the Counterstance story must respect").
+- `Storyboard.md` stays the user's draft. v4 (below) is set aside: a pile of ideas to draw from, not a plan.
+
+### Agreed
+
+1. **Vee has the swords, Clyde the guns** (LORE 17 stands). The user: "I thought it'd be cool yeah if the girl had the swords and the guy has guns, in my story board I accidentally reverted it."
+
+### The sections, in order
+
+| # | Section | Status |
+|---|---|---|
+| 1 | The title screen and the montage (birth to the wedding) | **In discussion** (round 1, 2026-10-01) |
+| 2 | The club | Not started |
+| 3 | The day after (the Playground, the garage, the walk home, the ambush) | Not started |
+| 4 | The night (home, the roof, the flight) | Not started |
+| 5 | The hideout (the reveal, the release script, the icy Playground) | Not started |
+| 6 | The road (their customers) | Not started |
+| 7 | The duel | Not started |
+| 8 | The chapel, and after | Not started |
+
+### Round 1: the montage (ideas on the table, nothing decided)
+
+- **What's going wrong overall, as discussed:** the beginning and the end are about the two of them; the middle is about a mystery, and they stop making choices that cost them anything. The strongest moments in the draft are choices (she proposes; she ends him; his body chooses her).
+- **Project_0 checks for this section:** the implant goes in three months into pregnancy, so a newborn's first sight is the implant starting up (a reason for the upside-down, black-and-white view); children hold all human knowledge by about 10, so at 14-15 they already *know* how to build the robot, and the fun is doing it by hand.
+- **Ideas thrown in:** a pattern that may already be in the draft (he falls, she catches him: first steps, 18-19); the montage as things they build for each other; the 14-15 beat with Vee cutting the robot apart instead of shooting it (she's the blade); the priest at the wedding unable to lie (Project_0's aliens can't), so every word of the ceremony is true.
+- **Asked:** whose birth you see when you pick Vee; whether the falls are deliberate; whether the town should show up in the montage or stay out of it.
+
+---
+
+## v4 proposal (2026-10-01): SET ASIDE
+
+**Set aside the same day.** The user wanted to work it out together, not receive a finished story. Kept only as a pile of ideas to draw from in v5; nothing in it is a proposal any more.
+
+### (The original v4 text)
+
+**Status (when written): PROPOSED.** Nothing here is decided. `Storyboard.md` is untouched and stays the user's source. This is the "extensive help" the user asked for, written to be argued with.
 
 - **Asked:** "I have written broad-strokes of the main story (Storyboard.md) ... Iam not very happy with the story writing, and need your extensive help in putting together something worth while."
 - **What it does:** it keeps every beat the user loves (the montage, the club, the duel, the chapel) and rebuilds the middle (v3's "meh") as one chain of causes.

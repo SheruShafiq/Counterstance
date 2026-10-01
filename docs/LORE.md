@@ -168,6 +168,10 @@ Starting points to react to, not proposals to accept. Mixing them is expected.
 
 9. What are they in the world, and what are they called?
 
+## SETTLED (2026-10-01)
+
+25. **LORE 17 reconfirmed:** Vee has the swords, Clyde the guns. The user: "I thought it'd be cool yeah if the girl had the swords and the guy has guns, in my story board I accidentally reverted it." The story is now being rewritten with the user section by section (STORY v5).
+
 ## SETTLED (2026-09-25, round 5): the finale
 
 22. **Every suit is permanently powered by a fusion micro-reactor**, as in Project_0 (World.md). The user corrected their first "mini black hole"; black holes power the plants, not the suits. Being the thing every suit carries is what makes the finale land: the survivor pulls out the one thing no one ever takes out, and feeds it **raw into their Weight output unit**.
