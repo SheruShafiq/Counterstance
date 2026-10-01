@@ -2,6 +2,19 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-10-02 · The gameplay showcase: extreme play in long takes (CS-139)
+
+- **Asked:** "all I wanted was a cool looking gameplay showcase ... I do wish u showcased more extreme scenarios too, like a really high jump or a super charged sprint, or 100 parries or a an extended combo chain that then transitions into a counter". Then: "we don't need the whole, available now on so or so platform or the url. All be it I do love the ending, transition of star into drop is BEAUTIFUL! I prefer option 1".
+- **Built:** `dev/trailer/out/counterstance_showcase.mp4`, 62.0 s, `edit3.py`, cut to Mechanical Tension (0:00 → the bar at 0:51.223, spliced beat to beat into its outro at 2:42.934). No cards, no captions, no platform or URL; labels lower left; it ends on the Star whiting out into the title.
+  - **0:08–0:25, one take (`x_sky`):** onto a launch pad in the Love Town plaza, 250 m up (6 s; the colony drops away under the camera), the dive the whole way down (up to 198 m/s, "748 km/h"), the landing's ink frame on the song's drop (22.38 s), the full wave through a crowd.
+  - **0:25–0:32, the Wall (`x_wall`):** four dancers' hundred cuts from every side, swordsmen and a brute between; the streak climbs 0 → 175 on screen (the dancers' reset is cut out, in the dark). The recording reached 200 by 14 s, one unbroken Wall of ×115.
+  - **0:32–0:39, the rush (`x_rush`):** the coil through its charge and five Weight burns, the break on the bar, 25 m/s down a new 250 m boulevard, the spin through a crowd.
+  - **0:39–0:43:** the Thunderclap at level X (the hundred flashes, the sky falling).
+  - **0:43–0:51, one take (`x_chain`):** the string, the held launcher, the air string, the leap after him, the wheel up at a flyer, down, straight into the Star's charge: the beam clears the plaza, white on the splice, the title.
+- **Love Town additions:** a launch pad helper and the boulevard; the boulevard's crowd is held where it stands until the hero is close (on a 9 m roof they walked into the drop).
+- **Checked:** state logs for every take; every cut's frames; the full sheet; flashes (max 3 in any second); green frames (none; a smoothing filter switched on mid-clip had turned the Star's frames green, fixed by splitting the take there).
+- **Not checked:** nothing heard, the splice at 0:51.2 included.
+
 ## 2026-10-02 · The trailer, version 2: Love Town, the movement, your track (CS-139)
 
 - **Asked:** "It's a very sick trailer, I like thd irection alot, but I do wish you reviewed the transitions, and the audio a bit more thoroughly. Too many sfx cut into eachother, the air combat isn't presented nearly as smooth as it is, it's all combat too, where's the gorgeous movement system we have... Don't limit yourself to the arcade, make some backgrounds up that match with the lore or whatever. Also I added a new music track in the musics folder for u to use." Then, mid-pass: "Everything looks great, except the non stop random hearts. I do not like the hearts."

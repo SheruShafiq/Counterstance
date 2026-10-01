@@ -4,6 +4,7 @@ Play at **https://counterstance.vercel.app**. Only what you haven't played yet i
 
 ## 0. The trailer (2026-10-02, CS-139)
 
+- [ ] Watch **the showcase**: `dev/trailer/out/counterstance_showcase.mp4` (62 s). The splice into the song's outro at 0:51.2: does it sound right?
 - [ ] Watch **v2**: `dev/trailer/out/counterstance_trailer_v2.mp4` (59.6 s, with sound). The splice into the song's outro at 0:48.8: does it sound right? (I couldn't hear it.)
 - [ ] Love Town as a look (black sky, Charon, dead neon, the plaza lit by its sign): worth bringing into the game itself?
 - [ ] The end card says "Play free in your browser" and gives counterstance.vercel.app: OK to show publicly?

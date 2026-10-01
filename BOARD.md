@@ -1,6 +1,6 @@
 # Counterstance: the board
 
-**Last updated:** 2026-10-02 (one storyboard: `Storyboard.md`, merged and cleaned; the second file removed).
+**Last updated:** 2026-10-02 (the gameplay showcase, CS-139).
 
 This is the single place that says where everything stands. **Every session updates it before it ends.** It works like a Jira board in one file:
 
@@ -194,7 +194,7 @@ Nothing. (Air combat pass 3 and the wheel were finished 2026-09-28 and moved to 
 | CS-115 | **What's left of the 09-29 fixes** | 09-29 | The spin cut at speed; landings; on-twos gone (nothing missed?). The rest was played 2026-10-01 |
 | CS-126 | **Never mentioned in feedback** (low priority) | 09-26 to 09-28 | Parry-only blows, Arcade extras, the death fade, lamp-post fades, the phone speaker |
 | CS-105 | Co-op only | 09-26 to 09-28 | TO_TEST §3 |
-| CS-139 | **The trailer** (1 min, for LinkedIn, X, Reddit) | 10-02 | v2: `dev/trailer/out/counterstance_trailer_v2.mp4`: Love Town on Pluto, the movement build, the air combo in one take, cut to Mechanical Tension. v1 (the Arcade, synth music) stays beside it The user (2026-10-02): "I like it" but wanted "a cool looking gameplay showcase" more than a release trailer, with "more extreme scenarios": a really high jump, a super-charged sprint, 100 parries, an extended combo chain into a Counter |
+| CS-139 | **The trailer** (1 min, for LinkedIn, X, Reddit) | 10-02 | v2: `dev/trailer/out/counterstance_trailer_v2.mp4`: Love Town on Pluto, the movement build, the air combo in one take, cut to Mechanical Tension. v1 (the Arcade, synth music) stays beside it The user (2026-10-02): "I like it" but wanted "a cool looking gameplay showcase" more than a release trailer, with "more extreme scenarios": a really high jump, a super-charged sprint, 100 parries, an extended combo chain into a Counter **The showcase** (option 1, the user's choice): `dev/trailer/out/counterstance_showcase.mp4`, 62 s of extreme play in long takes, no cards or URL, the Star into the title |
 
 **Played, out of this column:** CS-101, CS-102, CS-103, CS-104, CS-106, CS-107 (2026-10-01); CS-116 and CS-013 (2026-10-01 playtest: the sliders liked, the catch cut "works now" with its look as CS-137). Approved parts are in DONE; the rest became cards.
 
@@ -276,6 +276,7 @@ Nothing. (Air combat pass 3 and the wheel were finished 2026-09-28 and moved to 
 
 ## 8. The session log (newest first; the CHANGELOG has the detail)
 
+- **2026-10-02 (showcase done):** the gameplay showcase finished (`edit3.py`): the 250 m launch and dive landing on the drop, the Wall's streak to 175, the full rush and spin, the Thunderclap X, one chain into the Star and the title. No game code changed.
 - **2026-10-02 (showcase, in progress):** the user chose a gameplay showcase of extreme play (no platform/URL card; keep the Star → white → title ending). Recorded and working: `x_sky` (a 250 m launch pad, the dive, a full wave on the drop), `x_wall` (the streak past 100 at ~7 s and 200 by ~14 s, one Wall of 115). In progress: `x_rush` (five burns, 25 m/s work; the crowd at the boulevard's end was still in its spawn drop, so the spin didn't trigger: spawn them earlier or with no drop); not yet built: the long combo into the Star, the cut (`edit3.py`, to Mechanical Tension, ~74 s).
 - **2026-10-02 (trailer v2):** at the user's notes: Love Town on Pluto as trailer-only sets (no hearts, at the user's word), the movement build in long takes, the air combo in one take, cut to Mechanical Tension (spliced into its outro), sound with tails and a wind bed, every cut reviewed. Found CS-141 (the drag slam). No game code changed.
 - **2026-10-02 (trailer):** a one-minute trailer from real gameplay (CS-139): `dev/trailer/` records the game frame-locked with its own sound, music written for the game's synth, a beat-cut edit within the flash limit. Found CS-140 (Arcade start throws). No game code changed.

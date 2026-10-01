@@ -1,5 +1,7 @@
 # The trailer (dev only, not shipped)
 
+**The gameplay showcase (2026-10-02, the latest):** `edit3.py` → `out/counterstance_showcase.mp4`: extreme play in long takes (the `x_*` shots: `x_sky` the 250 m launch and dive, `x_wall` the streak past 100, `x_rush` five burns and the spin, `x_chain` one chain into the Star), no cards, cut to Mechanical Tension.
+
 **Version 2 (2026-10-02, the current one):** `edit2.py` → `out/counterstance_trailer_v2.mp4`, cut to the user's track `music/Mechanical Tension.mp3` (decode it first: `ffmpeg -i "music/Mechanical Tension.mp3" -map 0:a -ar 48000 -ac 2 -c:a pcm_f32le dev/trailer/out/mt.wav`). Every shot is in **Love Town** (`sets.js`: Pluto, Charon, dead neon, no hearts), recorded by the `lt_*`, `run`, `swing`, `dive` and `air` shot files. Helpers for movement shots in `lib.js`: `steer(x, z)` (hold a world direction whatever the camera does), `chase({...})` (a trailer camera behind a moving hero), `operator([bodies], {...})` (a steady camera framing a fight). `cuts.py` reviews every cut from its frames. Version 1 (`edit.py`, the Arcade, synth music from `music_trailer.js`) still builds.
 
 A 60-second gameplay trailer for LinkedIn, X and Reddit, cut from footage recorded straight out of the game. First made 2026-10-02 (board card CS-139).
