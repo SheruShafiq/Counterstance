@@ -60,7 +60,7 @@ Object.assign(Player, {
     // Standing still it's a step back; in the air, the air dash.
     if (Input.take('dash', 0.1)) {
       if (this.state === 'gather') this.abandonGather('dash');
-      const cancels = canAct || ['attack', 'slide', 'iaiCharge', 'wallrun', 'climb', 'grapple', 'heroLand', 'launch', 'finisher'].includes(this.state) || (this.state === 'dash' && this.stateT > 0.1);
+      const cancels = canAct || ['attack', 'slide', 'iaiCharge', 'wallrun', 'climb', 'grapple', 'heroLand', 'launch', 'finisher', 'elim'].includes(this.state) || (this.state === 'dash' && this.stateT > 0.1);
       const moving = Math.hypot(mv[0], mv[1]) > 0.3;
       if (this.sprint && this.onGround && this.state === 'free' && moving && !this.guarding) { this.coilT = 0; this.rushCharge = 0; this.rushBurnT = 0; }
       else if (cancels && this.dashCD <= 0 && (this.onGround || this.airDash > 0 || this.state === 'wallrun' || this.state === 'climb')) {
@@ -211,6 +211,7 @@ Object.assign(Player, {
     if (this.state === 'grapple') this.releaseGrapple(false);
     else if (this.state === 'wallrun') { this.state = 'free'; this.wallCD = 0.3; }
     else if (this.state === 'climb') this.state = 'free';
+    else if (this.state === 'elim') this.elimEnd(); // level 3 left at any beat
   },
   touchSurface() {
     this.airJumps = 1; this.airDash = 1; this.airLunges = 0; this.wheelUsed = false;
@@ -356,10 +357,21 @@ Object.assign(Player, {
       for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + rand(-0.2, 0.2); FX.dust(this.x + Math.sin(a) * 0.3, this.y, this.z + Math.cos(a) * 0.3, 1, { dir: [Math.sin(a), Math.cos(a)], speed: 3 + v * 0.1, size: [0.2, 0.45], up: 0.4 }); }
     }
   },
+  onGroundParry(v, s) { // what's the ground's alone (the parry itself is Deflect's): the roof takes the fall instead of the knees
+    this.kneeT = 0; FX.ring(this.x, this.y + 0.04, this.z, 0.3, 2 + v * 0.06, { color: '#fff2dc', life: 0.3, thick: 0.07, ground: true });
+    this.groundCracks(this.x, this.y, this.z, 4 + Math.floor((v - MV.FALL_SAFE) / 6), 1 + v * 0.025, { color: '#e8d8c0', width: 0.03, life: 1 });
+    FX.text(this.x, this.y + 2.2, this.z, 'GROUNDED', { size: 14, color: '#fff2dc', life: 0.7 });
+  },
   // A fall is free up to a point. Past it, it hurts, and it can kill. Only the dive is safe.
-  fallHurt(v) {
+  fallHurt(v, late = false) {
     if (v <= MV.FALL_SAFE) return false;
     const dmg = (v - MV.FALL_SAFE) * MV.FALL_DMG;
+    if (!late) { // the ground is a blow from below, and the parry answers it (CS-157): a heavy fall is a heavy parry
+      const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
+      const s = { kind: 'ground', weight: dmg > 30 ? 'heavy' : dmg > 10 ? 'medium' : 'light', dmg, x: this.x + fx * 0.3, y: this.y + 0.05, z: this.z + fz * 0.3, fx: this.x + fx * 1.2, fy: this.y - 2, fz: this.z + fz * 1.2, onParry: () => this.onGroundParry(v, s) };
+      Combat.ground(s, () => { if (this.state !== 'dead') this.fallHurt(v, true); });
+      return false; // held for the grace: a press in the next few hundredths still reads it (else the fall lands, via miss)
+    }
     this.hp -= dmg;
     // the knees: slow and no sprint for a moment, longer the further you fell (a slide landing rolls it off)
     this.kneeMax = this.kneeT = Math.min(1.4, 0.55 + (v - MV.FALL_SAFE) * 0.045); this.stopSprint(); this.vx *= 0.35; this.vz *= 0.35;

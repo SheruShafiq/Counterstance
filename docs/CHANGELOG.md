@@ -2,6 +2,43 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-10-01 · Level 3 free and Victor's, parry the ground, the wheel's stone, Thunderclap's body, punchy sound (CS-155 to CS-159, CS-161)
+
+- **Asked:** "Lets start by building victor fixes, a special problem I notice with the victor move is as that it's locking character into a position, so my final smash can't dmaage everyone in the area if they happen to be nearby. It's not as free flowing as the rest of the game. Also yeah I get the ground parry in, also the emptu wheel, thunder clap and older animation clips, also am noticiing reused sfx and fx again, everything must be unique and impactful. Could you do some research specifically into making better SFX? Your capabilities are too basic and retro, I want more punchy and power sfx." Then: "just added the victor clip to downloads".
+- **Level 3 (CS-155, GDD 3.2a):**
+  - **Free flowing:** the stick steers each blink to another enemy; the overhead walks (5 m/s) and aims; a dash or jump leaves at any beat.
+  - **Area:** each cut cleaves 3.2 m around the target; **the slam takes everyone within 6 m** (36) and 9 m (12).
+  - **No guard stops it:** every hit shatters a guard (`breakGuard`, sent to the host in co-op; `NET_PROTO` 6).
+  - **Victor's, beat by beat:** four new clips (`elimLow` with a held low draw, `elimDown`, `elimRise`, the tracked `elimOver`). New effects: thick crescents (`FX.crescent`), cyan holographic ghosts, a burning wall on the slam's line, slabs thrown to the edge of the reach. Four new sounds (below).
+- **Parry the ground (CS-157, GDD 1.5):** a hard landing is a blow from below, answered by the one parry (`Combat.ground`). A press up to 0.45 s before or within the grace after means no damage and no knees. The Wall carries it. No Weight, no dodging it.
+- **The empty wheel's ending (CS-156):** stone chips and grit thrown along the spin, cut lines in the roof. The scorch and the dust puffs that read as "a pile" are gone.
+- **Thunderclap's body (CS-158):** the crouch, deep crouch and drawn cuts are re-posed from the user's clip as one low family (lean 74-78° crouched, 56-58° drawn, was 34-38°). Every flash used to stand the hero up about 40 cm and drop him again.
+- **Old clips (CS-159):** reviewed. Only new clips were fitted. The 38 remaining clamps are straight arms in approved moves, left alone (rule 12). The 7 big blade sweeps are marked as intended (`spin`, read only by the lint).
+- **Sound (CS-161, RESEARCH "Punchy sound, not cartoon sound"):**
+  - **Research:** why ours reads "Nintendo": audible pitch slides (`sub` 120→36 Hz, the saw 180→60, `chirp` 2.6 kHz→36 Hz), clean waveforms, and bass-heavy hits that phones drop.
+  - **A new kit** (`bus`, `modal`, `thump`, `snap`, `crunch`, `grit`, `air`, `slap`, `roar`) and level 3's four sounds built from it. Phone loss is 4.5-7 dB, against the old finisher's 17.
+  - **The old sounds are untouched** (Q44, now QUESTIONS 119-120).
+  - **The reuse audit:**
+    - `dashTear` is shared by 6 moves (dash, blink, finisher, follow, an enemy's...);
+    - `gasBurst` 7 (grapple, spin cut, wheel charge, wheel kick...);
+    - `flip` 6;
+    - `wallKick` 6 (climb, vault, wall kick, enemy step);
+    - `slashHit` 5 (cuts and two Counters);
+    - `kneeLand` 4;
+    - the gold ink frame and `groundSlam`'s look for every heavy landing.
+- **Tools:** the clip lint names the limb that can't reach (`RigDebug.by`). New scenarios: `elim-area.js` (who the slam takes), `wheel-empty.js`, `pose-side.js` (poses side-on, for references the tracker can't read). `dev/tools/setup.sh` run on this Mac (Python 3.11 via Homebrew).
+- **Checked:**
+  - `node dev/check.mjs`, 18 checks. New: `elimFree` (around the target 72 each, a dash leaves, the stick steers) and `groundParry` (20 m: −41 unanswered, 0 pressed 0.2 s before, 0 pressed 0.03 s after). Baseline moved: `charge3` 82 → 164 (the guard now breaks, so double damage: the change asked for).
+  - Frames looked at: level 3 in a crowd, a crescent close up, the wheel's ending, the Thunderclap poses side-on.
+  - Sounds rendered and measured (energy by band, onset, phone loss), and their spectrograms looked at.
+- **Not checked:**
+  - **Nothing was heard** (audio is measured only).
+  - The ground parry's look in motion (only its numbers).
+  - The Thunderclap in a full Counter run (the poses only, side-on).
+  - Co-op: the guard break forwarded from a guest (the field is sent; not run with two tabs).
+  - Phones: the crescents and chips add quads, not measured on an iPhone.
+  - The level 3 crowd at higher enemy counts.
+
 ## 2026-10-01 · Tools: the reference pipeline, one runner and one check, the feedback ledger
 
 - **Asked:** "Optimise your workflows, optimise your harnesses, your tools, your configs, your means of testing, verifying, understanding my input and comparing it against your output, the docs ... If I give you a refrence you should be able to animate it 1:1." Then: "Yes yes please continue building tools! Also a remote session of yours built some already but I can't pull those in, so account for that too."

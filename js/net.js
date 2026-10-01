@@ -22,7 +22,7 @@
 //    come through a quieter bus (a setting): side by side, you hear their laptop too.
 'use strict';
 
-const NET_PROTO = 5; // 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
+const NET_PROTO = 6; // 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
 const NET_PROTO_OLD = 4; // bumped when the messages change: two different builds warn instead of misbehaving
 
 const b64u = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -738,7 +738,7 @@ const Net = {
       ctx.fillText(line, W / 2, H * 0.36 + 30 * s);
     }
   },
-  forwardHit(e, h) { this.send('ev', { t: 'hit', id: e.netId, h: { dmg: h.dmg, dir: h.dir, power: h.power, kind: h.kind, launch: h.launch, to: h.to } }); },
+  forwardHit(e, h) { this.send('ev', { t: 'hit', id: e.netId, h: { dmg: h.dmg, dir: h.dir, power: h.power, kind: h.kind, launch: h.launch, to: h.to, breakGuard: h.breakGuard } }); },
   // (a guest's 'grounded' and 'ability' hits travel as kinds: the host's takeHit does the rest)
 
   init() {

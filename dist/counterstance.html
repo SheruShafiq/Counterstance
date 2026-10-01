@@ -2197,6 +2197,132 @@ const Sound = (() => {
     for (let i = 0; i < 5; i++) noise({ buf: brown, t: t + 0.05 + i * dur / 5, a: 0.002, d: 0.07, gain: 0.16 * k * (1 - i / 6), dest: d, filter: 'lowpass', f: 700 - i * 80 }); // stone kicked up along the way
   }
 
+  // ── the heavier kit (2026-10-01, RESEARCH "Punchy sound, not cartoon sound") ─────────────────────────────────────────
+  // The user: "Your capabilities are too basic and retro, I want more punchy and power sfx ... still too old timey nintendo
+  // cartooney gamey." What reads as cartoon is a clean tone you can hear sliding (sub()'s 120→36 Hz sine, the saw's 180→60):
+  // the ear follows the pitch and hears "bwow". What reads as real is a dense, broadband snap, an inharmonic material that
+  // rings for a moment (modes), a body with no audible slide, saturation and glue, the space around it, and width.
+  // These are new pieces; the old sounds don't use them (Q44 stands until the user says otherwise).
+  function bus(pan = 0, { drive = 0, comp = true, width = 0 } = {}) { // one sound's own glue: saturation, then a compressor that lets the snap through
+    const inp = ctx.createGain(); let node = inp;
+    if (drive) { const ws = ctx.createWaveShaper(); ws.curve = distCurve(drive); ws.oversample = '2x'; node.connect(ws); node = ws; }
+    const dc = ctx.createBiquadFilter(); dc.type = 'highpass'; dc.frequency.value = 22; dc.Q.value = 0.6; node.connect(dc); node = dc; // a shaper turns silence into a constant offset (an even curve has no zero point): a DC block, or it hums at -60 dB forever (measured 2026-10-01)
+    if (comp) { const c = ctx.createDynamicsCompressor(); c.threshold.value = -18; c.knee.value = 4; c.ratio.value = 5; c.attack.value = 0.006; c.release.value = 0.09; node.connect(c); node = c; } // 6 ms attack: the transient gets through before the squeeze
+    node.connect(out('sfx', pan)); return inp;
+  }
+  // A struck material: a short noise burst rings a bank of narrow resonators at the material's own (inharmonic) modes.
+  // Decay per mode sets the material (steel rings long and high, stone is short and dull, flesh barely rings at all).
+  const MAT = {
+    katana: { f: 1650, r: [1, 2.756, 5.404, 8.933, 13.34], d: [0.5, 0.32, 0.2, 0.12, 0.08], g: [1, 0.7, 0.5, 0.32, 0.2] },
+    stone: { f: 340, r: [1, 1.59, 2.14, 2.65, 3.91, 5.2], d: [0.09, 0.07, 0.06, 0.05, 0.035, 0.025], g: [1, 0.8, 0.7, 0.6, 0.4, 0.3] },
+    slab: { f: 120, r: [1, 1.71, 2.4, 3.3, 4.6], d: [0.22, 0.15, 0.11, 0.08, 0.05], g: [1, 0.7, 0.5, 0.4, 0.25] },
+    body: { f: 180, r: [1, 1.43, 2.1, 2.9], d: [0.05, 0.04, 0.03, 0.02], g: [1, 0.6, 0.4, 0.2] },
+  };
+  let impBuf = null;
+  function modal({ t = now(), mat = 'katana', pitch = 1, gain = 0.3, dest, damp = 1, verbAmt = 0 }) {
+    const M = MAT[mat], s = ctx.createBufferSource();
+    if (!impBuf || impBuf.sampleRate !== ctx.sampleRate) { impBuf = ctx.createBuffer(1, 96, ctx.sampleRate); const d = impBuf.getChannelData(0); d[0] = 1; for (let i = 1; i < 96; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / 14) * 0.6; } // the strike: a spike and a breath of noise (~2 ms)
+    s.buffer = impBuf; const eg = ctx.createGain(); eg.gain.value = 1; s.connect(eg);
+    M.r.forEach((r, i) => {
+      const f = M.f * pitch * r * (1 + rand(-0.012, 0.012)); if (f > 18000) return; const dec = M.d[i] * damp;
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = Math.min(900, Math.PI * f * dec / 6.9); // Q from the decay time (-60 dB)
+      const g = ctx.createGain(); g.gain.value = gain * M.g[i] * bp.Q.value * ctx.sampleRate / (2 * Math.PI * f) * 6; // a narrow band rings only as loud as its bandwidth lets an impulse in: this makes each mode ring at about `gain`
+      eg.connect(bp); bp.connect(g); g.connect(dest);
+      if (verbAmt) { const v = ctx.createGain(); v.gain.value = verbAmt; g.connect(v); v.connect(verbSend); }
+    });
+    s.start(t); s.stop(t + 0.01);
+  }
+  // The body of a hit, felt not heard: a sine that drops from a knock to its note in ~12 ms (too fast to hear as a slide),
+  // then holds there and dies, driven into saturation so its harmonics carry it on small speakers.
+  function thump({ t = now(), f = 55, from = 3.2, drop = 0.012, d = 0.35, gain = 0.8, dest, click = 0.4 }) {
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(f * from, t); o.frequency.exponentialRampToValueAtTime(f, t + drop);
+    const ws = ctx.createWaveShaper(); ws.curve = distCurve(3);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.002); g.gain.setTargetAtTime(gain * 0.55, t + 0.03, 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    const dc = ctx.createBiquadFilter(); dc.type = 'highpass'; dc.frequency.value = 22;
+    o.connect(ws); ws.connect(dc); dc.connect(g); g.connect(dest); o.start(t); o.stop(t + d + 0.02);
+    if (click) noise({ t, a: 0.0002, d: 0.003, gain: click, dest, filter: 'lowpass', f: 3500 }); // the beater: what tells the ear "now"
+  }
+  // The snap: three micro-transients stacked in 3 ms (air crack, mid knock, a saturated bite). Dense and broadband; no pitch.
+  function snap({ t = now(), gain = 0.8, dest, bright = 1 }) {
+    noise({ t, a: 0.0002, d: 0.0025, gain: gain * bright, dest, filter: 'highpass', f: 4500, q: 0.6 });
+    noise({ t: t + 0.0007, a: 0.0002, d: 0.006, gain: gain * 0.8, dest, filter: 'bandpass', f: 1900, q: 0.9, shaper: hardCurve });
+    noise({ t: t + 0.0015, a: 0.0003, d: 0.012, gain: gain * 0.6, dest, filter: 'lowpass', f: 900 });
+  }
+  // The crunch: the mids of a hit, saturated, short. This is the part a phone or laptop speaker actually plays.
+  function crunch({ t = now(), f = 650, d = 0.06, gain = 0.5, dest, q = 0.8 }) {
+    noise({ t, a: 0.0005, d, gain, dest, filter: 'bandpass', f, f2: f * 0.55, q, shaper: hardCurve, fTime: d });
+    noise({ buf: brown, t, a: 0.0005, d: d * 1.6, gain: gain * 0.7, dest, filter: 'bandpass', f: f * 0.45, q: 1.2, shaper: softCurve });
+  }
+  // Grit: many tiny grains through a band, their gaps widening like debris settling under gravity (n grains over d seconds).
+  function grit({ t = now(), d = 0.6, n = 30, f = 2500, q = 3, gain = 0.25, dest, settle = true, spread = 0.6 }) {
+    for (let i = 0; i < n; i++) {
+      const u = i / n, tt = t + (settle ? Math.pow(u, 0.6) : u) * d + rand(-0.01, 0.01) * d;
+      const g = gain * (1 - u * 0.85) * rand(0.4, 1), p = out('sfx', rand(-spread, spread));
+      noise({ t: Math.max(t, tt), a: 0.0003, d: rand(0.002, 0.012), gain: g, dest: p, filter: 'bandpass', f: f * rand(0.6, 1.6), q });
+    }
+  }
+  // A rush of air that rises (or falls) and is cut dead: wide (a different noise in each ear), never a tone.
+  function air({ t = now(), d = 0.12, f0 = 600, f1 = 3000, gain = 0.3, dest, q = 1.4, cut = true }) {
+    for (const side of [-0.7, 0.7]) {
+      const p = ctx.createStereoPanner(); p.pan.value = side; p.connect(dest);
+      const s = ctx.createBufferSource(); s.buffer = pink; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = q;
+      bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + d);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + d * (cut ? 0.92 : 0.4)); g.gain.exponentialRampToValueAtTime(0.0001, t + d + (cut ? 0.004 : d));
+      s.connect(bp); bp.connect(g); g.connect(p); s.start(t, rand(0, 1.5)); s.stop(t + d * 2 + 0.02);
+    }
+  }
+  // The rooftops answering: two short slaps off the buildings, darker each time (a city at night is a hard, open space).
+  function slap({ t = now(), src, gain = 0.25, times = [0.083, 0.151], lp = 2200 }) {
+    times.forEach((dt, i) => { const dl = ctx.createDelay(0.5); dl.delayTime.value = dt; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp / (i + 1); const g = ctx.createGain(); g.gain.value = gain / (i + 1); const p = ctx.createStereoPanner(); p.pan.value = i ? 0.6 : -0.6; src.connect(dl); dl.connect(f); f.connect(g); g.connect(p); p.connect(sfx); });
+  }
+  // Fire: a roar (noise in the low mids, breathing) with crackle in it.
+  function roar({ t = now(), d = 0.7, gain = 0.3, dest, f = 700 }) {
+    noise({ buf: pink, t, a: 0.03, d, gain, dest, filter: 'bandpass', f, f2: f * 0.5, q: 0.8, fTime: d, shaper: softCurve });
+    crackle({ t: t + 0.02, d: d * 0.9, n: Math.round(d * 40), gain: gain * 0.7, dest });
+  }
+
+  // ── charge level 3, every beat its own (CS-155, built from the kit above) ──
+  function elimBlink(step = 0) { // displaced air: a tear that rises and is cut dead, the pop of the space closing, a cyan fizz
+    if (!ok()) return; const t = now(), B = bus(0, { drive: 1.5 });
+    air({ t, d: 0.07, f0: 900 + step * 150, f1: 5200, gain: 0.45, dest: B });
+    snap({ t: t + 0.07, gain: 0.45, dest: B, bright: 1.2 }); crunch({ t: t + 0.07, f: 1400 + step * 200, d: 0.03, gain: 0.3, dest: B });
+    thump({ t: t + 0.07, f: 70 + step * 6, from: 2.4, d: 0.08, gain: 0.1, dest: B, click: 0 });
+    grit({ t: t + 0.07, d: 0.09, n: 10, f: 8000, q: 6, gain: 0.08, dest: B, settle: false, spread: 0.9 }); // the hologram's fizz
+  }
+  function elimCut(step = 0, { pan = 0, n = 1 } = {}) { // steel through someone: the snap, the blade's short ring (a cut, not a clang), the tear, the body
+    if (!ok()) return; const t = now(), B = bus(pan * 0.6, { drive: 1.5 }), more = Math.min(3, Math.max(0, n - 1));
+    snap({ t, gain: 1, dest: B, bright: 1.2 }); crunch({ t: t + 0.001, f: [700, 560, 820][step % 3], d: 0.07, gain: 0.55, dest: B });
+    modal({ t, mat: 'katana', pitch: [1, 0.84, 1.12][step % 3] * rand(0.98, 1.02), gain: 0.12, dest: B, damp: 0.45, verbAmt: 0.15 });
+    noise({ t: t + 0.002, a: 0.001, d: 0.11, gain: 0.5, dest: B, filter: 'bandpass', f: 3200, f2: 900, q: 1.2, shaper: softCurve }); // the tear
+    modal({ t: t + 0.004, mat: 'body', pitch: rand(0.9, 1.1), gain: 0.5, dest: B });
+    thump({ t: t + 0.004, f: [52, 46, 58][step % 3], d: 0.22, gain: 0.38, dest: B, click: 0 });
+    for (let i = 0; i < more; i++) { const tt = t + 0.018 + i * rand(0.012, 0.02); snap({ t: tt, gain: 0.45, dest: B, bright: 0.6 }); modal({ t: tt, mat: 'body', pitch: rand(0.8, 1.2), gain: 0.35, dest: B }); } // whoever stood beside them
+    if (step === 0) { air({ t: t + 0.01, d: 0.16, f0: 400, f1: 2400, gain: 0.25, dest: B, cut: false }); roar({ t: t + 0.01, d: 0.3, gain: 0.12, dest: B, f: 1100 }); } // the launch: they go up on a gust, the cut white hot
+    if (step === 1) air({ t: t + 0.005, d: 0.14, f0: 2600, f1: 380, gain: 0.22, dest: B, cut: false }); // driven down
+    if (step === 2) air({ t: t + 0.005, d: 0.14, f0: 500, f1: 3400, gain: 0.2, dest: B, cut: false }); // and back up
+    slap({ t, src: B, gain: 0.16 });
+  }
+  function elimRaise() { // the overhead held: the blade sings faintly, the air pulls in under it (rising, cut dead by the slam)
+    if (!ok()) return; const t = now(), B = bus(0, {});
+    modal({ t, mat: 'katana', pitch: 1.5, gain: 0.05, dest: B, damp: 1.4, verbAmt: 0.5 });
+    air({ t: t + 0.04, d: 0.46, f0: 180, f1: 1400, gain: 0.16, dest: B, q: 0.9 });
+    noise({ buf: brown, t: t + 0.04, a: 0.4, d: 0.06, gain: 0.25, dest: B, filter: 'lowpass', f: 160 }); // the pressure building
+  }
+  function elimSlam(n = 1, hold = 0.06) { // the roof breaks under the blade and burns: snap, stone, a body you feel, slabs thrown, fire, the buildings answering
+    if (!ok()) return; const t = now(), B = bus(0, { drive: 2 }), r = t + Math.max(0.03, hold * 0.8);
+    snap({ t, gain: 1, dest: B, bright: 1.2 }); crunch({ t, f: 520, d: 0.12, gain: 0.7, dest: B }); crunch({ t: r, f: 900, d: 0.08, gain: 0.4, dest: B });
+    modal({ t, mat: 'katana', pitch: 0.7, gain: 0.1, dest: B, damp: 0.6, verbAmt: 0.3 });
+    modal({ t: t + 0.002, mat: 'stone', pitch: rand(0.95, 1.05), gain: 0.7, dest: B });
+    modal({ t: t + 0.004, mat: 'slab', pitch: 1, gain: 0.6, dest: B, verbAmt: 0.25 });
+    thump({ t, f: 40, from: 4, drop: 0.016, d: 0.9, gain: 0.55, dest: B, click: 0 });
+    noise({ buf: brown, t: r, a: 0.004, d: 1.2, gain: 0.3, dest: B, filter: 'lowpass', f: 1400, f2: 70, fTime: 1.1, verbAmt: 0.35 }); // the rumble after
+    grit({ t: r + 0.04, d: 0.9, n: 34, f: 1800, q: 2.5, gain: 0.45, dest: B }); // slabs and chips raining back down
+    roar({ t: r, d: 0.75, gain: 0.35, dest: B, f: 750 }); // the cut burning
+    for (let i = 0; i < Math.min(4, n - 1); i++) modal({ t: t + 0.01 + i * 0.013, mat: 'body', pitch: rand(0.7, 1.1), gain: 0.4, dest: B }); // everyone it took
+    slap({ t, src: B, gain: 0.3, times: [0.09, 0.17, 0.29] });
+    duckWorld(0.25, Math.max(0.06, hold), 0.4);
+  }
+
   function _force(v) { force = v; }
   function setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : Settings.get('volume'); }
   function setVolume(v) { Settings.set('volume', v); if (master && !muted) master.gain.value = v; }
@@ -2204,7 +2330,7 @@ const Sound = (() => {
   // The building blocks, for the Sound Lab (dev/lab/sound.js): it runs a copy of any sound, or a new one, against these
   // so what it makes pastes straight into this file. Read-only; nothing here changes a sound (Q44).
   const _kit = {
-    now, out, env, tone, noise, ring, sub, crack, chirp, tail, crackle, flange, jet, swell, explode, scrape, steelRing, cut, distCurve, makeNoise,
+    now, out, env, tone, noise, ring, sub, crack, chirp, tail, crackle, flange, jet, swell, explode, scrape, steelRing, cut, distCurve, makeNoise, bus, modal, thump, snap, crunch, grit, air, slap, roar, MAT,
     get ok() { return ok; }, get ctx() { return ctx; }, get white() { return white; }, get pink() { return pink; }, get brown() { return brown; },
     get hardCurve() { return hardCurve; }, get softCurve() { return softCurve; }, get sfx() { return sfx; }, get world() { return world; }, get verbSend() { return verbSend; },
     RING_R, RING_A, RING_D, CUTS, CUT_VOICE, BPM,
@@ -2223,6 +2349,7 @@ const Sound = (() => {
     parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, dragonCrash, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, pierceTell, boltAction, enemyBlock, deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, kneeLand, postureBreak, killConfirm, lastKill, dropBoom, gasBurst, lift, sonicBoom, cloudPass, apex, grappleMiss, grappleStow, grappleDry, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
     starChord, starHum, kaguraSun, kaguraSlash, kaguraBed, dragon, dragonCoil, kaguraSun2, dragon2, dragonCrash2, flameBed, dip, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
     gatherStart, gatherTick, gatherStop, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
+    elimBlink, elimCut, elimRaise, elimSlam,
   };
 })();
 
@@ -3357,7 +3484,7 @@ const FX = {
     this.ghostMesh.count = 0; this.ghostMesh.frustumCulled = false;
     R.fxGroup.add(this.ghostMesh);
   },
-  reset() { Decals.clear(); this.list.length = 0; this.ghosts.length = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.line = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.blur = 0; this.chroma = 0; this.dark = 0; this.lit = 1; this.sparkI = 0; LightRig.flashI = 0; },
+  reset() { Decals.clear(); this.list.length = 0; this.ghosts.length = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.line = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.arcs.length = 0; this.blur = 0; this.chroma = 0; this.dark = 0; this.lit = 1; this.sparkI = 0; LightRig.flashI = 0; },
 
   // ── emitters ────────────────────────────────────────────────────────────
   p(o) { this.list.push(o); return o; },
@@ -3518,6 +3645,31 @@ const FX = {
       this.slashLine(x + dx * r, y + dy * r, z + dz * r, x + dx * (r + l), y + dy * (r + l), z + dz * (r + l), { color, width, life: life * rand(0.7, 1.2) });
     }
   },
+  // A crescent: the thick arc a heavy cut leaves hanging in the air (Victor's Heat Smash, the user's clip, 2026-10-01: a blood-red
+  // crescent with a white-hot leading edge, held for a breath while it fades). c the centre; u the direction the arc starts at,
+  // v the way it sweeps (both unit, perpendicular); r the radius; a the angle swept (radians); w the thickness at its middle.
+  // It draws itself in over `sweep` seconds, then hangs and fades. Kept in FX.arcs and drawn as streaks each frame (sync).
+  arcs: [],
+  crescent(c, u, v, r, a, { w = 0.5, life = 0.32, sweep = 0.06, rim = '#ff1e14', edge = '#ffb070', core = '#fff4e0', alpha = 1 } = {}) {
+    alpha *= Settings.get('motionFx') > 0 ? 1 : 0.6; if (this.arcs.length > 12) this.arcs.shift();
+    this.arcs.push({ c: [...c], u: [...u], v: [...v], r, a, w, life, max: life, sweep, rim, edge, core, alpha, t: 0 });
+  },
+  drawArcs() {
+    const n = 26, pt = (C, k, ang, rr) => [C.c[0] + (C.u[0] * Math.cos(ang) + C.v[0] * Math.sin(ang)) * rr, C.c[1] + (C.u[1] * Math.cos(ang) + C.v[1] * Math.sin(ang)) * rr, C.c[2] + (C.u[2] * Math.cos(ang) + C.v[2] * Math.sin(ang)) * rr];
+    for (const C of this.arcs) {
+      const grow = clamp01(C.t / C.sweep), fade = clamp01((C.life) / (C.max - C.sweep || 1)), A = C.alpha * Math.min(1, fade * 1.4), end = C.a * grow;
+      for (let i = 0; i < n; i++) {
+        const u0 = i / n, u1 = (i + 1) / n; if (u1 * C.a > end + 1e-4) break;
+        const w = C.w * Math.sin(Math.PI * (u0 + u1) / 2) * (0.35 + 0.65 * fade); // a crescent: fat in the middle, to points at its ends; it thins as it goes
+        const lead = (u1 * C.a) > end - C.a * 0.2; // the newest fifth burns white
+        const o = 0.6 / n, a0 = (u0 - o) * C.a, a1 = (u1 + o) * C.a; // each piece overlaps its neighbours (a streak tapers at its ends: without this the arc reads as beads)
+        const p0 = pt(C, 0, a0, C.r), p1 = pt(C, 0, a1, C.r), q0 = pt(C, 0, a0, C.r - w * 0.3), q1 = pt(C, 0, a1, C.r - w * 0.3);
+        this.beamQuad(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], w, C.rim, 0.55 * A);
+        this.beamQuad(q0[0], q0[1], q0[2], q1[0], q1[1], q1[2], w * 0.35, C.edge, 0.55 * A);
+        if (lead || grow < 1) this.beamQuad(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], w * 0.14, C.core, A);
+      }
+    }
+  },
   shockwave(x, y, z, strength = 1, speed = 1.4) { this.shock = { x, y, z, r: 0, a: strength, speed }; },
   ghost(ent, color, alpha = 0.5, life = 0.25) {
     if (!ent.fig || !ent.fig.segs) return;
@@ -3549,6 +3701,7 @@ const FX = {
       }
       if (p.grow) p.r += p.grow * dt;
     }
+    for (let i = this.arcs.length - 1; i >= 0; i--) { const C = this.arcs[i]; C.t += dt; if (C.t > C.sweep) C.life -= dt; if (C.life <= 0) this.arcs.splice(i, 1); }
     for (let i = this.ghosts.length - 1; i >= 0; i--) { const g = this.ghosts[i]; g.life -= dt; g.alpha = g.a0 * Math.max(0, g.life / g.max); if (g.life <= 0) this.ghosts.splice(i, 1); }
     // the sparks are a light: it follows them down and dims as they cool
     if (dt > 0) { if (heat > 0.05) { this.sparkPos.set(hx / heat, hy / heat, hz / heat); this.sparkI = Math.min(1.3, heat * 0.018); } else this.sparkI = 0; }
@@ -3601,6 +3754,7 @@ const FX = {
 
   // ── upload to GPU ────────────────────────────────────────────────────────
   sync() {
+    if (this.arcs.length) this.drawArcs(); // (into this frame's quads, below)
     const A = this.add_, N = this.norm_;
     A.n = 0; N.n = 0;
     const push = (S, x, y, z, dx, dy, dz, sx, sy, col, alpha, type, rot, thick) => {
@@ -3894,11 +4048,11 @@ function dirIn(F, Rt, yaw, pitch, out) {
 // IK reach, observed (GPT's motion manual: "Claude must know that its requested pose was changed"): with RigDebug.on, every
 // time a limb can't reach what the pose asked for, the shortfall is counted (and the worst kept), so a tool can report
 // "this clip asks the arm for 18 cm more than it has". Off, it costs one comparison.
-const RigDebug = { on: false, clamps: 0, worst: 0, reset() { this.clamps = 0; this.worst = 0; } };
+const RigDebug = { on: false, clamps: 0, worst: 0, by: new Map(), reset() { this.clamps = 0; this.worst = 0; this.by.clear(); } }; // by: the worst per limb (keyed by its hand or foot joint)
 function ik3(S, H, a, b, pole, outElbow, outHand) {
   _t1.subVectors(H, S); let d = _t1.length();
   const maxd = a + b - 0.001;
-  if (d > maxd) { if (RigDebug.on) { RigDebug.clamps++; RigDebug.worst = Math.max(RigDebug.worst, d - maxd); } _t1.multiplyScalar(maxd / d); d = maxd; }
+  if (d > maxd) { if (RigDebug.on) { RigDebug.clamps++; RigDebug.worst = Math.max(RigDebug.worst, d - maxd); RigDebug.by.set(outHand, Math.max(RigDebug.by.get(outHand) || 0, d - maxd)); } _t1.multiplyScalar(maxd / d); d = maxd; }
   d = Math.max(d, 0.02);
   outHand.copy(S).add(_t1);
   const axis = _t1.divideScalar(d);
@@ -4310,13 +4464,45 @@ A.slash3 = clip(0.7, [ // overhead two-hander, the finisher
   K(0.37, PD({ hy: -0.27, hz: 0.25, lean: 42, hdP: 16, rR: 0.56, aR: 4, yR: -0.58, bY: 0, bP: -52, rL: 0.5, aL: -4, yL: -0.58, grip: 1, fRx: 0.14, fRz: 0.48, fLx: -0.16, fLz: -0.26 }), 'outBackSoft'),
   K(0.7, A.STANCE, 'inOutSine', 0.5),
 ]);
-// Charge level 3's last beat (Victor's Élimination Samouraï, the user's clip, 2026-10-01): both hands up over the head and HELD,
-// the stillness that makes the speed around it readable, then straight down into the roof.
-A.ELIM_OVER = PD({ hy: -0.06, lean: -14, yaw: -6, hdP: -12, rR: 0.08, aR: 0, yR: 0.5, bY: 180, bP: 48, rL: 0.08, aL: 0, yL: 0.48, grip: 1, fRx: 0.16, fRz: 0.28, fLx: -0.18, fLz: -0.3, sq: 1.06 });
-A.ELIM_SLAM = PD({ hy: -0.5, hz: 0.32, lean: 52, hdP: 20, rR: 0.62, aR: 0, yR: -0.64, bY: 0, bP: -62, rL: 0.54, aL: 0, yL: -0.64, grip: 1, fRx: 0.2, fRz: 0.56, fLx: -0.2, fLz: -0.46, sq: 0.84 });
+// Charge level 3, beat by beat from the user's clip (Victor's Élimination Samouraï, dev/refs/victor, 2026-10-01; CS-155: "isn't
+// nearly as visually impactful, cool or fun as victors"). Each beat has its own clip now (it borrowed the string's cuts before).
+// The tracker lost Victor in the blur of the crouch and the air cuts, so those are posed by eye off the frames; the overhead's
+// knee and arms are the tracked pose (2.25 s, --grip 0, 5.9° RMS).
+// 1 THE LOW DRAW (0.3-1.2 s): flat to the roof, the front knee deep, the back leg long, the blade trailing low behind, the free
+// hand reaching ahead; held still (the stillness the speed is read against), then the cut across and up, white hot.
+A.ELIM_LOW = PD({ hy: -0.5, hz: 0.12, lean: 50, yaw: -34, cYaw: -22, hdP: -26, hdY: 22, rR: 0.4, aR: 150, yR: -0.5, bY: 176, bP: -16, bR: 80, rL: 0.46, aL: -14, yL: -0.31, grip: 0, fRx: 0.2, fRz: 0.62, fLx: -0.18, fLz: -0.66, fLy: 0.02, sq: 0.9 });
+A.ELIM_DRAW = PD({ hy: -0.28, hz: 0.34, lean: 28, yaw: 34, cYaw: 26, hdP: -6, hdY: -10, rR: 0.41, aR: -44, yR: -0.1, bY: -72, bP: 16, bR: 80, rL: 0.42, aL: -104, yL: -0.36, grip: 0, fRx: 0.2, fRz: 0.66, fLx: -0.18, fLz: -0.44, fLy: 0.04, sq: 0.95 });
+A.elimLow = clip(0.78, [
+  K(0.05, A.ELIM_LOW, 'outQuad'),
+  K(0.27, P({ hy: A.ELIM_LOW.hy - 0.03, lean: A.ELIM_LOW.lean + d2r(4) }, A.ELIM_LOW), 'inOutSine'), // held, coiled
+  K(0.31, A.ELIM_DRAW, 'snap', 1),
+  K(0.5, PD({ hy: -0.24, hz: 0.34, lean: 22, yaw: 44, cYaw: 32, hdP: -8, rR: 0.38, aR: -86, yR: 0.02, bY: -128, bP: 30, bR: 80, rL: 0.4, aL: -110, yL: -0.34, grip: 0, fRx: 0.2, fRz: 0.66, fLx: -0.18, fLz: -0.42, fLy: 0.04 }), 'outBackSoft'),
+  K(0.78, A.STANCE, 'inOutSine', 0.5),
+]);
+A.elimLow.spin = true; // (the lint: the blade's 248° sweep from behind, through the front, is meant)
+// 2 THE DIVE (1.5-1.7 s): above them, one hand, a cartwheel down: the body pitches head first, the free arm flung back, the legs
+// trailing, the blade drawing a red crescent down through them
+A.elimDown = clip(0.62, [
+  K(0.04, PD({ hy: 0, lean: -18, yaw: -20, cYaw: -16, hdP: -6, rR: 0.3, aR: 64, yR: 0.42, bY: 164, bP: 52, bR: 0, rL: 0.4, aL: -40, yL: 0.0, grip: 0, fRx: 0.12, fRz: 0.24, fRy: 0.42, fLx: -0.12, fLz: -0.1, fLy: 0.26, sq: 1.06 }), 'outQuad'),
+  K(0.1, PD({ hy: 0, hz: 0.2, lean: 64, yaw: 6, cYaw: 4, hdP: -30, rR: 0.42, aR: 16, yR: -0.35, bY: 8, bP: -72, bR: 0, rL: 0.46, aL: -158, yL: 0.14, grip: 0, fRx: 0.12, fRz: -0.34, fRy: 0.5, fLx: -0.12, fLz: -0.56, fLy: 0.7, sq: 0.9 }), 'snap', 1),
+  K(0.3, PD({ hy: 0, hz: 0.2, lean: 58, yaw: 8, cYaw: 6, hdP: -24, rR: 0.41, aR: 18, yR: -0.39, bY: 6, bP: -78, rL: 0.46, aL: -150, yL: 0.1, grip: 0, fRx: 0.12, fRz: -0.3, fRy: 0.44, fLx: -0.12, fLz: -0.5, fLy: 0.6 }), 'outBackSoft'),
+  K(0.62, A.AIR_DOWN, 'inOutSine'),
+]);
+// 3 THE RISING CRESCENT (1.8-2.0 s): from low behind the left hip, one hand, up through them to high right, the right knee driven up
+A.elimRise = clip(0.6, [
+  K(0.05, PD({ hy: -0.4, lean: 30, yaw: 42, cYaw: 30, hdP: 6, rR: 0.22, aR: -112, yR: -0.45, bY: -160, bP: -40, bR: -60, rL: 0.3, aL: -60, yL: -0.5, grip: 0.6, fRx: 0.18, fRz: 0.4, fLx: -0.18, fLz: -0.4, sq: 0.9 }), 'outQuad'),
+  K(0.12, PD({ hy: 0.06, lean: -14, yaw: -32, cYaw: -24, hdP: -16, rR: 0.42, aR: 48, yR: 0.43, bY: 40, bP: 84, bR: -60, rL: 0.36, aL: -124, yL: -0.1, grip: 0, fRx: 0.16, fRz: 0.3, fRy: 0.46, fLx: -0.16, fLz: -0.04, fLy: 0.1, sq: 1.1 }), 'snap', 1),
+  K(0.34, PD({ hy: 0.04, lean: -12, yaw: -34, cYaw: -26, hdP: -14, rR: 0.43, aR: 56, yR: 0.43, bY: 50, bP: 84, bR: -60, rL: 0.36, aL: -124, yL: -0.12, grip: 0, fRx: 0.16, fRz: 0.28, fRy: 0.4, fLx: -0.16, fLz: -0.04, fLy: 0.08 }), 'outBackSoft'),
+  K(0.6, A.STANCE, 'inOutSine', 0.5),
+]);
+A.elimRise.spin = true; // (the lint: low behind the hip, through the front, to high right: 200°, meant)
+// 4 THE OVERHEAD (2.25-2.85 s): the right knee raised high, both hands over the head, elbows out (tracked); HELD; then straight
+// down into a deep lunge, the blade buried in the roof (2.9-3.4 s)
+A.ELIM_OVER = PD({ eR: 86, eL: -104, kR: 36, kL: 30, hy: -0.12, lean: -8, roll: -8, yaw: -4, cYaw: -20, hdP: 12, rR: 0.09, aR: 22, yR: 0.46, bY: 180, bP: 50, rL: 0.07, aL: -30, yL: 0.42, grip: 1, fRx: 0.24, fRz: 0.16, fRy: 0.4, fLx: -0.16, fLz: -0.3, sq: 1.06 });
+A.ELIM_SLAM = PD({ hy: -0.6, hz: 0.34, lean: 56, hdP: 22, rR: 0.35, aR: 0, yR: -0.39, bY: 0, bP: -66, rL: 0.35, aL: 0, yL: -0.39, grip: 1, fRx: 0.2, fRz: 0.66, fLx: -0.2, fLz: -0.48, fLy: 0.04, sq: 0.82 });
 A.elimOver = clip(1.25, [
   K(0.08, A.ELIM_OVER, 'outQuad'),
-  K(0.5, P({ hy: A.ELIM_OVER.hy - 0.03, lean: A.ELIM_OVER.lean - d2r(3) }, A.ELIM_OVER), 'inOutSine'), // held, straining
+  K(0.5, P({ hy: A.ELIM_OVER.hy - 0.03, lean: A.ELIM_OVER.lean - d2r(3), fRy: A.ELIM_OVER.fRy + 0.04 }, A.ELIM_OVER), 'inOutSine'), // held, straining, the knee still rising
   K(0.56, A.ELIM_SLAM, 'snap', 1),
   K(0.95, P({ hy: A.ELIM_SLAM.hy + 0.02 }, A.ELIM_SLAM), 'outBackSoft'),
   K(1.25, A.STANCE, 'inOutSine', 0.5),
@@ -4709,18 +4895,22 @@ function procWallRun(e, out) {
 //  THUNDER: the same, lower still: the one it really belongs to.
 //  FLAME DANCE: coiled low, turned away, the burning blade held low behind, tip back: one big sweep loaded.
 //  THE STAR: Saber's raise (above).
-A.ZEN = PD({ hy: -0.34, lean: 70, yaw: -18, cYaw: -8, hdP: 18, hdY: 6, rR: 0.2, aR: -52, yR: -0.46, bY: -176, bP: 26, rL: 0.2, aL: -40, yL: -0.48, grip: 1, fRx: 0.2, fRz: 0.56, fLx: -0.2, fLz: -0.8 });
-A.ZEN_DEEP = PD({ hy: -0.4, lean: 76, yaw: -20, cYaw: -10, hdP: 22, hdY: 6, rR: 0.2, aR: -54, yR: -0.44, bY: -176, bP: 30, rL: 0.2, aL: -42, yL: -0.46, grip: 1, fRx: 0.22, fRz: 0.6, fLx: -0.22, fLz: -0.86 });
+// Thunderclap's family, matched to the user's clip (dev/refs/zenitsu/b.mp4, 28.5 s and 60.5 s; CS-158, FB-004: "randomly up and then back
+// down again without a clear transition or intent"): ONE height. The crouch is near flat, the head lowest, the stance long; after each
+// flash he is still low, folded over the front knee (the old drawn pose stood him up 40 cm and dropped him again every cut).
+A.ZEN = PD({ hy: -0.36, lean: 74, yaw: -14, cYaw: -6, hdP: 26, hdY: 4, rR: 0.19, aR: -60, yR: -0.43, bY: -172, bP: 22, rL: 0.2, aL: -44, yL: -0.48, grip: 1, fRx: 0.18, fRz: 0.5, fLx: -0.16, fLz: -0.8, fLy: 0.05 });
+A.ZEN_DEEP = PD({ hy: -0.41, lean: 78, yaw: -16, cYaw: -8, hdP: 28, hdY: 4, rR: 0.19, aR: -62, yR: -0.43, bY: -172, bP: 26, rL: 0.2, aL: -46, yL: -0.48, grip: 1, fRx: 0.2, fRz: 0.54, fLx: -0.18, fLz: -0.86, fLy: 0.06 });
 A.KASUMI = PD({ hy: -0.36, lean: 26, yaw: -44, cYaw: -30, hdP: 6, hdY: 44, rR: 0.34, aR: 104, yR: -0.46, bY: 166, bP: -22, bR: 80, rL: 0.3, aL: 90, yL: -0.46, grip: 1, fRx: 0.2, fRz: -0.42, fLx: -0.2, fLz: 0.46 });
 // the flash: already past them, low, the arm long and the blade out level behind the cut
-A.ZEN_DRAWN = PD({ hy: -0.52, lean: 38, yaw: 34, cYaw: 22, hdP: 18, rR: 0.62, aR: 24, yR: -0.3, bY: 76, bP: -2, bR: 80, rL: 0.2, aL: -64, yL: -0.62, grip: 0, fRx: 0.24, fRz: 0.62, fLx: -0.2, fLz: -0.66, sq: 0.92 });
-A.ZEN_DRAWN_L = PD({ hy: -0.5, lean: 34, yaw: -30, cYaw: -24, hdP: 16, rR: 0.6, aR: -70, yR: -0.2, bY: -96, bP: 4, bR: -80, rL: 0.2, aL: 60, yL: -0.62, grip: 0, fRx: 0.24, fRz: -0.6, fLx: -0.22, fLz: 0.62, sq: 0.92 }); // the backhand: the next corner comes the other way
+A.ZEN_DRAWN = PD({ hy: -0.52, lean: 58, yaw: 34, cYaw: 22, hdP: 22, rR: 0.52, aR: 24, yR: -0.25, bY: 76, bP: -2, bR: 80, rL: 0.19, aL: -64, yL: -0.58, grip: 0, fRx: 0.24, fRz: 0.62, fLx: -0.2, fLz: -0.66, sq: 0.92 });
+A.ZEN_DRAWN_L = PD({ hy: -0.52, lean: 56, yaw: -30, cYaw: -24, hdP: 20, rR: 0.37, aR: -70, yR: -0.12, bY: -96, bP: 4, bR: -80, rL: 0.15, aL: 60, yL: -0.48, grip: 0, fRx: 0.24, fRz: -0.6, fLx: -0.22, fLz: 0.62, sq: 0.92 }); // the backhand: the next corner comes the other way
 A.zenSheath = clip(0.9, [ // hold the cut a breath, then the blade goes home with a click
   K(0.02, A.ZEN_DRAWN, 'linear'),
   K(0.3, P({ hy: A.ZEN_DRAWN.hy - 0.02 }, A.ZEN_DRAWN), 'linear'),
   K(0.4, A.ZEN, 'snap', 1),
   K(0.9, A.ZEN),
 ]);
+A.zenSheath.spin = true; // (the lint: the blade swinging home round the back, 248°, is meant)
 function procGatherStance(e, out, pose) {
   const k = Ease.outCubic(clamp01((e.gatherT || 0) / 0.3)), t = e.time;
   lerpPose(A.GATHER, pose, k, out);
@@ -4829,6 +5019,10 @@ function procEnemyIdle(e, out) {
   if (e.type === 'caster') { out.fRy += Math.sin(t * 1.5) * 0.04; out.fLy += Math.sin(t * 1.5 + 1) * 0.04; }
   return out;
 }
+
+// The lint (CS-159, 2026-10-01): these blades sweep more than 180° between two keys on purpose (a cut from one side, across the
+// front, to the other); marked so that a new, accidental wrap stands out. (spin is read by dev/tools/clip-lint.mjs only.)
+for (const k of ['slash1', 'slash2', 'airSlash', 'airRise', 'airTurn', 'airSlash2', 'releaseOut']) if (A[k]) A[k].spin = true;
 
 // ── js/world.js ──
 // ─── Counterstance 3D · rooftops of a burning city ──────────────────────────
@@ -5931,9 +6125,19 @@ const Combat = {
     this.pending.push({ s, t: s.hazard ? HAZARD_GRACE : PARRY_GRACE * Tune.get('parryWindow') * (Touch.a('tParry') ? 3 : 1) }); // touch assist: a late press still counts
     return 'pending';
   },
+  // The roof, met by the one parry (CS-157, the user, 2026-10-01: "why can't I parry fall damage??"). A hard landing is a blow
+  // from below: pressed on the way down (as early as a sky hazard, HAZARD_EARLY) or a hair after (the grace), it's parried, the
+  // same parry as any other (rule 1), weighted by the fall; carried by the Wall too. Unanswered, miss() takes the fall as before.
+  // No Weight for it (friendly): nothing to farm by jumping off roofs.
+  ground(s, miss) {
+    const P = Player; s.friendly = true; s.ground = true;
+    if (this.flow.active && P.state !== 'gather') { this.autoParry(s); return true; }
+    if (P.parryActive() || Time.real - (P.parryPressAt ?? -9) < HAZARD_EARLY) { /* pressed early on the way down: a read, as for the sky's hazards (its whiff's rust forgiven) */ P.caught = false; P.rust = 0; P.parryWin = Math.max(P.parryWin, 0.02); this.parry(s); return true; }
+    this.pending.push({ s, t: PARRY_GRACE * Tune.get('parryWindow') * (Touch.a('tParry') ? 3 : 1), miss }); return false;
+  },
   onParryOpened() { if (!this.pending.length) return; const list = this.pending.splice(0); for (const p of list) { p.s.lateBy = PARRY_GRACE * Tune.get('parryWindow') - p.t; this.parry(p.s); } }, // lateBy: how far after the blow the press came
   // the same grace as the parry: a dash pressed a hair after contact still reads it
-  onDodgeOpened() { if (!this.pending.length) return; const list = this.pending.splice(0); for (const p of list) { if (p.s.proj) p.s.proj.held = false; this.dodge(p.s); } },
+  onDodgeOpened() { if (!this.pending.length) return; const list = this.pending.splice(0); for (const p of list) { if (p.miss) { this.pending.push(p); continue; } /* the ground can't be dodged */ if (p.s.proj) p.s.proj.held = false; this.dodge(p.s); } },
   dodge(s) {
     if (s.onDodge) s.onDodge();
     if (!Player.dodgeCredited && Player.state !== 'dead') Player.onPerfectDodge(s);
@@ -5948,6 +6152,7 @@ const Combat = {
       const P = Player, s = p.s;
       if (s.proj) s.proj.held = false;
       if (P.state === 'dead') { s.onHit && s.onHit(true); continue; }
+      if (p.miss) { p.miss(); continue; } // the ground, unanswered: the fall as it always was
       const b = s.barrage && this.barrages.get(s.barrage); if (b) b.reached++;
       if (P.guarding && P.state !== 'gather' && s.pierce) { FX.text(P.x, P.y + 2.3, P.z, 'GUARD PIERCED', { size: 16, color: COL.red, life: 0.8, pop: 1.4 }); this.hit(s); } // parry-only (GDD 4.4)
       else if (P.guarding && P.state !== 'gather') this.block(s);
@@ -6545,15 +6750,15 @@ const Player = {
       if (!e && !around.length && w.hits % 2) Sound.cut(3, 1.2); // cutting air and stone
       const a = rand(0, TAU), r = 0.8; FX.slashLine(c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r * 0.8, c[2] + f[1] * Math.cos(a) * 0.2, c[0] - Math.cos(a) * r, c[1] - Math.sin(a) * r * 0.8, c[2], { color: w.hits % 2 ? '#ffffff' : '#cfefff', width: 0.03, life: 0.16 });
       FX.burst(c[0], c[1], c[2], 6, { speed: [4, 10], colors: ['#fff', COL.gold], life: [0.06, 0.18] });
-      if (w.ground && w.hits % 4 === 0) { const gy = w.aim ? w.aim[1] : World.groundAt(this.x, this.z, this.y + 1); FX.ring(this.x, gy + 0.05, this.z, 0.3, w.area, { color: '#cfefff', life: 0.18, thick: 0.05, ground: true }); FX.dust(this.x, gy, this.z, 4, { speed: 5, up: 1 }); }
+      if (w.ground && w.hits % 4 === 0) { const gy = w.aim ? w.aim[1] : World.groundAt(this.x, this.z, this.y + 1); FX.ring(this.x, gy + 0.05, this.z, 0.3, w.area, { color: '#cfefff', life: 0.18, thick: 0.05, ground: true }); if (!e && !around.length) this.stoneSpray(this.x, gy, this.z, f, 0.3); else FX.dust(this.x, gy, this.z, 4, { speed: 5, up: 1 }); }
       if (w.hits % 3 === 0) { Time.freeze(0.02); Cam.addTrauma(0.1); }
       if (last && !e && !around.length) { // nobody there: no ink frame, but it has to END (the user, 2026-10-01: without it "it now feels a bit unsatisfying, as if it never ended")
         const gy = w.aim ? w.aim[1] : World.groundAt(this.x, this.z, this.y + 1);
         Time.freeze(0.035); Cam.snapKick(1, 0, 0.014); Cam.addTrauma(0.22); Cam.punchZoom(0.03); // the blades bite the stone and stop: one hard beat
         FX.ring(this.x, gy + 0.06, this.z, 0.3, w.area + 1.6, { color: '#ffd9a0', life: 0.45, thick: 0.12, ground: true });
         FX.burst(this.x, gy + 0.2, this.z, 26, { dir: [0, 1, 0], spread: 1.1, speed: [4, 11], colors: ['#ffe2b0', COL.gold, '#ff8a3a'], life: [0.2, 0.6], grav: 18 }); // a fountain of sparks off the stone
-        FX.dust(this.x, gy, this.z, 18, { speed: 5, up: 1.5 });
-        Decals.add(this.x, this.z, gy, { kind: 'scorch', size: 1.6 + 0.3 * w.L, color: '#060406', alpha: 0.9, heat: 1, cool: 0.35, life: 40 }); // and it leaves its mark
+        this.stoneSpray(this.x, gy, this.z, f, 1 + 0.25 * w.L); // the stone it chewed, thrown (FB-021: "it does look like a bunch a turd on the ground though, should be more like stone particles flyin about")
+        this.groundCracks(this.x, gy, this.z, 5 + w.L, 1.1 + 0.25 * w.L, { color: '#e8d8c0', width: 0.025, life: 1.2 }); // its mark: cut lines in the stone, not a stain
         Sound.wheelGround(w.L);
       }
       if (last && (e || around.length)) { Time.freeze(0.1); Cam.snapKick(1, 0, 0.03); FX.impactFrame(c[0], c[1], c[2], { dur: 0.08, mode: 'color', color: '#e8f6ff' }); FX.impactFrame(c[0], c[1], c[2], { dur: 0.1, mode: 'parry', color: COL.gold, chain: true }); if (e) e.sqAt = Time.real; }
@@ -6563,6 +6768,18 @@ const Player = {
       // off the ground: spring up and away
       this.state = 'free'; this.whl = null; this.vy = 7; this.vx = -f[0] * 4; this.vz = -f[1] * 4; this.onGround = false; this.flipT = 0.0001; Sound.flip(); this.gasPuff(0.8);
     }
+  },
+  // Stone chips off the roof, flung out along the spin (the blades travel across the wheel's front): lit wedges of roof that tumble,
+  // bounce and settle, a spray of fine grit (sparks of stone colour), a few hot ones. k scales it (0.3 for each bite, ~1.5 at the end).
+  stoneSpray(x, y, z, f, k = 1) {
+    const n = Math.round(26 * k), stones = ['#9a90a4', '#b8aec0', '#7e7488', '#d0c6d4', '#8a8094']; // pale enough to catch the light in the dark
+    for (let i = 0; i < n; i++) {
+      const a = rand(0, TAU), side = Math.cos(a), sp = rand(4, 11) * (0.7 + 0.3 * k), up = rand(3, 9) * (0.6 + 0.4 * k);
+      const vx = Math.cos(a) * sp + f[0] * rand(1, 5), vz = Math.sin(a) * sp + f[1] * rand(1, 5); // thrown out, and forward with the wheel
+      FX.shard(x + Math.cos(a) * 0.4, y + 0.1, z + Math.sin(a) * 0.4, vx, up, vz, { size: rand(0.06, 0.17) * (side > 0 ? 1 : 0.8), color: pick(stones), life: rand(1.1, 2), grav: 22 });
+      if (i % 2 === 0) FX.spark(x + Math.cos(a) * 0.4, y + 0.1, z + Math.sin(a) * 0.4, vx, up, vz, { color: '#d8d0e0', life: rand(0.3, 0.55), grav: 22, drag: 0, len: 0.07, width: 0.025 }); // a pale streak off every other chip: the eye follows it
+    }
+    for (let i = 0; i < Math.round(30 * k); i++) { const a = rand(0, TAU), sp = rand(5, 14); FX.spark(x, y + 0.1, z, Math.cos(a) * sp + f[0] * 3, rand(2, 8), Math.sin(a) * sp + f[1] * 3, { color: chance(0.15) ? '#ffb070' : pick(['#8a8090', '#b0a8b8', '#6e6478']), life: rand(0.25, 0.6), grav: 20, len: 0.05, width: 0.02 }); } // grit, a few hot
   },
   // Up there with them, the last blow is a kick: it sends them a set distance off, and you drop back down.
   wheelKick(e) {
@@ -6803,14 +7020,14 @@ const Player = {
     }
   },
   // the fall and the plummet land: the ground takes it
-  groundSlam(k, dir) {
+  groundSlam(k, dir, quiet = false) { // quiet: the caller plays its own sound
     const x = this.x + dir[0] * 1.2, z = this.z + dir[1] * 1.2, y = this.y;
     this.groundCracks(x, y, z, 5 + Math.round(k * 3), 1.4 + k, { color: '#e8d8c0', width: 0.04, life: 1.4 });
     FX.ring(x, y + 0.05, z, 0.3, 2.5 + k * 1.5, { color: '#e8e0d8', life: 0.35, thick: 0.08, ground: true });
     FX.dust(x, y, z, 12 + Math.round(k * 8), { speed: 5 + k * 2, size: [0.3, 0.8], life: [0.4, 0.9] });
     for (let i = 0; i < 8; i++) FX.shard(x, y + 0.05, z, rand(-3, 3), rand(3, 7), rand(-3, 3), { size: rand(0.04, 0.1), color: '#3a3042', life: 0.9 });
     Cam.addTrauma(0.3 + k * 0.2); Cam.kickDir(0, -1, 0, 1 + k);
-    Sound.groundSlam(k);
+    if (!quiet) Sound.groundSlam(k);
   },
   // the air string's end: straight down, cutting whatever is under you, and the ground pops them up
   statePlummet(dt, at, def) {
@@ -6995,75 +7212,143 @@ const Player = {
     for (const e of Enemies.list) { if (!e.alive || e.state === 'spawn' || e.cfg.boss || Math.abs(e.y - this.y) > 3) continue; const d = Math.hypot(e.x - this.x, e.z - this.z); if (d < bd) { bd = d; best = e; } }
     return best;
   },
+  // Free flowing (the user, 2026-10-01: "it's locking character into a position, so my final smash can't damage everyone in the
+  // area ... It's not as free flowing as the rest of the game"): every blink goes where the stick points (the next one along,
+  // or whoever's left if they fall), every cut cleaves whoever stands beside them, nothing guards it (FB-020: "level 3 shouldnt
+  // be blocked, it should break enemies gaurd"), the overhead walks while it's held, the slam takes everyone within 6 m, and a
+  // dash or a jump leaves the combo at any beat.
   startElim(e) {
     this.state = 'elim'; this.stateT = 0; this.attack = null; this.stopSprint(); this.target = e;
-    this.elm = { e, step: -1, at: 0, wait: 0, press: !!Settings.get('elimPress') && !Touch.on, slamAt: 0, done: false };
+    this.elm = { e, step: -1, at: 0, wait: 0, press: !!Settings.get('elimPress') && !Touch.on, slamAt: 0, done: false, hit: 0 };
     Sound.iaiRelease(3); this.elimNext();
   },
-  elimBlink(x, y, z) { // gone, and there: a ghost left behind, a line between, the air tearing
-    FX.ghost(this, '#e8eef5', 0.55, 0.35);
-    FX.slashLine(this.x, this.y + 1, this.z, x, y + 1, z, { color: '#e8eef5', width: 0.05, life: 0.25 });
-    this.x = x; this.y = y; this.z = z; this.vx = this.vy = this.vz = 0; Sound.dashTear();
+  elimPick(prev) { // who the next blink goes to: where the stick points, else the one you're on, else whoever's nearest
+    const mv = this.worldMove(Input.stick()), m = Math.hypot(mv[0], mv[1]), ok = (e) => e && e.alive && e.state !== 'spawn' && !e.cfg.boss && Math.abs(e.y - this.y) < 4;
+    if (m > 0.4) {
+      let best = null, bs = -1;
+      for (const e of Enemies.list) {
+        if (!ok(e)) continue; const dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz) || 1;
+        if (d > 10) continue; const al = (dx * mv[0] + dz * mv[1]) / (d * m); if (al < 0.45) continue;
+        const sc = al * 2 - d / 10; if (sc > bs) { bs = sc; best = e; }
+      }
+      if (best) return best;
+    }
+    if (ok(prev)) return prev;
+    let best = null, bd = 10; for (const e of Enemies.list) { if (!ok(e)) continue; const d = Math.hypot(e.x - this.x, e.z - this.z); if (d < bd) { bd = d; best = e; } }
+    return best;
+  },
+  elimBlink(x, y, z) { // gone, and there: a cyan afterimage left behind (Victor's holographic ghost), glitch lines through it, a line between
+    FX.ghost(this, '#5fd8ff', 0.8, 0.45); FX.ghost(this, '#e8fbff', 0.35, 0.18);
+    for (let i = 0; i < 5; i++) { const hy = this.y + rand(0.2, 1.8), w = rand(0.3, 0.8), sx = Math.cos(this.yaw) * w, sz = -Math.sin(this.yaw) * w; FX.slashLine(this.x - sx, hy, this.z - sz, this.x + sx, hy, this.z + sz, { color: '#7fe6ff', width: rand(0.01, 0.025), life: rand(0.12, 0.3) }); }
+    FX.slashLine(this.x, this.y + 1, this.z, x, y + 1, z, { color: '#bff2ff', width: 0.04, life: 0.22 });
+    FX.ring(this.x, this.y + 0.05, this.z, 0.2, 1.3, { color: '#cfe0f0', life: 0.2, thick: 0.05, ground: true }); // where you were: the roof remembers
+    this.x = x; this.y = y; this.z = z; this.vx = this.vy = this.vz = 0; Sound.elimBlink(this.elm ? this.elm.step : 0);
   },
   elimHit(e, dmg, power, launch, color = '#ffd9a0') {
     const dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), c = e.center;
-    e.takeHit({ dmg, dir: [dx, dz], power, kind: 'slash', launch });
+    e.takeHit({ dmg, dir: [dx, dz], power, kind: 'slash', launch, breakGuard: true });
     FX.slashLine(c[0] - dz * 1.5, c[1] + rand(-0.5, 0.5), c[2] + dx * 1.5, c[0] + dz * 1.5, c[1] + rand(-0.5, 0.5), c[2] - dx * 1.5, { color, width: 0.07, life: 0.3 });
     FX.burst(c[0], c[1], c[2], 14, { dir: [dx, 0.3, dz], spread: 0.9, speed: [4, 12], colors: ['#fff', COL.gold, '#ff8a3a'], life: [0.1, 0.3] });
-    Sound.slashHit({ pan: panOf(e.x, e.z), power, cut: 2 });
     this.onHitEnemy(e, power, { stop: 0.04, cut: 3 }, null);
   },
+  elimCleave(main, dmg, power, launch, color) { // the cut lands on them, and on whoever stands beside them (3.2 m, a 150° fan)
+    if (main && main.alive) this.elimHit(main, dmg, power, launch, color);
+    const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw); let n = main ? 1 : 0;
+    for (const o of Enemies.list) {
+      if (o === main || !o.alive || o.state === 'spawn' || Math.abs(o.y - this.y) > 3) continue;
+      const dx = o.x - this.x, dz = o.z - this.z, d = Math.hypot(dx, dz) || 1;
+      if (d > 3.2 + o.r || (dx * fx + dz * fz) / d < -0.25) continue;
+      o.takeHit({ dmg: Math.round(dmg * 0.7), dir: [dx, dz], power: power * 0.8, kind: 'slash', launch, breakGuard: true }); n++;
+      const c = o.center; FX.slashLine(c[0] - dz / d, c[1], c[2] + dx / d, c[0] + dz / d, c[1], c[2] - dx / d, { color, width: 0.05, life: 0.22 });
+    }
+    Sound.elimCut(this.elm ? this.elm.step : 0, { pan: main ? panOf(main.x, main.z) : 0, n });
+    for (const o of Enemies.list) if (o.alive && !o.remote && Math.hypot(o.x - this.x, o.z - this.z) < 4.5) { o.vx = 0; o.vz = 0; } // juggled where they stand (Victor's opponent never leaves the frame): a cut that knocked them 3-4 m off took them out of the slam's reach
+  },
+  elimArc(u, v, r, a, { y = 0.8, ...o } = {}) { // a crescent centred on the body, in the plane of u (where it starts) and v (where it sweeps)
+    const n = (q) => { const L = Math.hypot(q[0], q[1], q[2]) || 1; return [q[0] / L, q[1] / L, q[2] / L]; }, U = n(u); let V = n(v); const d = U[0] * V[0] + U[1] * V[1] + U[2] * V[2]; V = n([V[0] - U[0] * d, V[1] - U[1] * d, V[2] - U[2] * d]);
+    FX.crescent([this.x, this.y + y, this.z], U, V, r, a, o);
+  },
   elimNext() { // the next beat of the combo
-    const m = this.elm, e = m.e; m.step++;
-    if (!e.alive && m.step < 4) return this.elimEnd();
-    this.faceTo(e.x, e.z);
+    const m = this.elm; m.step++;
+    if (m.step < 3) { const e = this.elimPick(m.e); if (!e) return this.elimEnd(); m.e = e; this.target = e; }
+    const e = m.e;
+    if (m.step < 3) this.faceTo(e.x, e.z);
     const dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), gy = (x, z) => { const g = World.groundAt(x, z, this.y + 3); return Number.isFinite(g) ? g : this.y; };
-    if (m.step === 0) { // in: a low cut that launches them
+    if (m.step === 0) { // in: a low cut that launches them (a raised guard shatters under it)
       const [x, z] = World.clampInside(e.x - dx * 1.4, e.z - dz * 1.4, 0.6); this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z);
-      this.anim.play(A.iaiRelease, 1.3); this.anim.clipT = (strikeT(A.iaiRelease) || 0.1) - 0.01;
-      if (e.guards && e.guards(this)) { // blocked: straight to the overhead, which breaks it (Victor's rule)
-        const c = e.center; FX.clash(c[0], c[1], c[2], 1, '#ffffff'); Sound.block({ pan: panOf(e.x, e.z) }); FX.text(c[0], c[1] + 1.4, c[2], 'GUARDED', { size: 13, color: '#e8eef5', life: 0.6 });
-        m.step = 2; m.at = this.stateT + 0.22; return;
-      }
-      this.elimHit(e, 18, 1.6, 12); Time.freeze(0.035); Cam.punchZoom(-0.04); m.at = this.stateT + 0.3; return;
+      this.anim.play(A.elimLow, 1); const k = strikeT(A.elimLow) || 0.31; // the low draw, held still, and then the cut (Victor: fast, HOLD, cut)
+      m.pend = { at: this.stateT + k, fn: () => {
+        if (!m.e.alive) return; this.faceTo(m.e.x, m.e.z); const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
+        this.elimCleave(m.e, 18, 1.6, 12); Time.freeze(0.035); Cam.punchZoom(-0.05);
+        this.elimArc([fz, 0, -fx], [fx, 0.3, fz], 1.9, 3.3, { core: '#ffffff', edge: '#fff0c0', rim: '#ff8a3a', w: 0.42, y: 0.7 }); // across them and up, white hot
+        FX.screenFlash(0.18, '#fff2dc');
+      } };
+      m.at = this.stateT + k + 0.26; return;
     }
     if (m.step === 1) { // above them, and down into the roof
       this.elimBlink(e.x - dx * 0.7, e.y + 1.5, e.z - dz * 0.7); this.faceTo(e.x, e.z);
-      this.anim.play(A.fallCut, 1.4); this.anim.clipT = (strikeT(A.fallCut) || 0.29) - 0.02;
-      this.elimHit(e, 14, 1.5, 0); if (e.alive && !e.cfg.fly) e.vy = -24; Cam.kickDir(0, -1, 0, 1); Time.freeze(0.03);
+      this.anim.play(A.elimDown, 1); this.anim.clipT = (strikeT(A.elimDown) || 0.1) - 0.02;
+      this.elimCleave(e, 14, 1.5, 0, '#ff5a3a'); this.elimArc([0, 1, 0], [dx, 0, dz], 1.7, 3.0, { y: 0.6, w: 0.55 }); // the red crescent, top to bottom through them if (e.alive && !e.cfg.fly) e.vy = -24; Cam.kickDir(0, -1, 0, 1); Time.freeze(0.03);
       this.vy = -10; m.at = this.stateT + 0.3; return;
     }
     if (m.step === 2) { // beside them on the roof, and back up
       const [x, z] = World.clampInside(e.x - dx * 1.2, e.z - dz * 1.2, 0.6); this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z);
-      this.anim.play(A.riseCut, 1.3); this.anim.clipT = (strikeT(A.riseCut) || 0.13) - 0.02;
-      this.elimHit(e, 14, 1.5, 6); Cam.kickDir(0, 1, 0, 0.6); Time.freeze(0.03); m.at = this.stateT + 0.36; return; // a short pop (launch 6, ~0.6 m), so they hang in front of the overhead instead of flying out of it
+      this.anim.play(A.elimRise, 1); this.anim.clipT = (strikeT(A.elimRise) || 0.12) - 0.02;
+      this.elimCleave(e, 14, 1.5, 6); this.elimArc([-dz * 0.6, -0.8, dx * 0.6], [dx * 0.6 + dz * 0.4, 0.55, dz * 0.6 - dx * 0.4], 1.8, 2.6, { y: 0.9, w: 0.5 }); // and back up, low left to high right Cam.kickDir(0, 1, 0, 0.6); Time.freeze(0.03); m.at = this.stateT + 0.36; return; // a short pop (launch 6, ~0.6 m), so they hang in front of the overhead instead of flying out of it
     }
-    if (m.step === 3) { // one more blink, and the overhead: held, then the slam
-      const [x, z] = World.clampInside(e.x - dx * 1.3, e.z - dz * 1.3, 0.6); this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z);
-      this.anim.play(A.elimOver, 1); m.slamAt = this.stateT + 0.5; Cam.punchZoom(0.03); Sound.hush(0.12);
+    if (m.step === 3) { // one more blink (toward the stick if it points somewhere, else in front of them), and the overhead: held, then the slam
+      const mv = this.worldMove(Input.stick()), mm = Math.hypot(mv[0], mv[1]);
+      if (mm > 0.4) { const [x, z] = World.clampInside(this.x + mv[0] / mm * 2.5, this.z + mv[1] / mm * 2.5, 0.6); this.elimBlink(x, gy(x, z), z); this.yaw = Math.atan2(mv[0], mv[1]); }
+      else if (e && e.alive) { const [x, z] = World.clampInside(e.x - dx * 1.3, e.z - dz * 1.3, 0.6); this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z); }
+      this.anim.play(A.elimOver, 1); m.slamAt = this.stateT + 0.5; Cam.punchZoom(0.03); Sound.hush(0.12); Sound.elimRaise();
       FX.keyLight(this.x, this.y + 2.2, this.z, 1.4, '#ffd9a0'); m.at = Infinity; return;
     }
   },
-  elimSlam() { // the roof erupts under the blade: the move's one ink frame
-    const m = this.elm, e = m.e, dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), x = this.x + dx * 1.3, z = this.z + dz * 1.3, y = this.y;
-    if (e.alive) { e.frozenT = 0; e.y = Math.max(y, Math.min(e.y, y + 0.4)); this.elimHit(e, 36, 3, 4, '#ffffff'); if (e.alive) { e.vx = dx * 14; e.vz = dz * 14; } }
-    for (const o of Enemies.list) if (o !== e && o.alive && o.state !== 'spawn' && Math.hypot(o.x - x, o.z - z) < 3.8 + o.r) o.takeHit({ dmg: 15, dir: [o.x - x, o.z - z], power: 1.6, kind: 'slash', launch: 7 });
-    this.groundSlam(2.5, [dx, dz]);
+  elimSlam() { // the roof erupts under the blade, and it takes everyone around: the move's one ink frame
+    const m = this.elm, e = m.e, dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), x = this.x + dx * 1.0, z = this.z + dz * 1.0, y = this.y;
+    const R = 6, R2 = 9; let n = 0; // full blow within 6 m of the blade; the shock past it to 9 m
+    if (e && e.alive && Math.hypot(e.x - x, e.z - z) < R + e.r) e.frozenT = 0;
+    for (const o of Enemies.list) {
+      if (!o.alive || o.state === 'spawn' || Math.abs(o.y - y) > 4) continue;
+      const ox = o.x - x, oz = o.z - z, d = Math.hypot(ox, oz) || 1;
+      if (d < R + o.r) {
+        if (o.onGround || o === e) o.y = Math.max(y, Math.min(o.y, y + 0.4));
+        if (o === e) this.elimHit(o, 36, 3, 4, '#ffffff'); else o.takeHit({ dmg: 36, dir: [ox, oz], power: 3, kind: 'slash', launch: 7, breakGuard: true });
+        if (o.alive) { const k = 14 * (1 - d / (R + 2)); o.vx = ox / d * k + dx * 4; o.vz = oz / d * k + dz * 4; }
+        n++;
+      } else if (d < R2 + o.r) { o.takeHit({ dmg: 12, dir: [ox, oz], power: 1.2, kind: 'slash', launch: 4, breakGuard: true }); if (o.alive) { o.vx = ox / d * 7; o.vz = oz / d * 7; } n++; }
+    }
+    this.groundSlam(2.5, [dx, dz], true);
+    this.elimArc([0, 1, 0], [dx, 0, dz], 1.5, 2.0, { y: 0.9, w: 0.9, life: 0.6, sweep: 0.05 }); // the blade's path stands up off the roof: a red crescent, held
+    m.wall = { x, y, z, sx: -dz, sz: dx, until: this.stateT + 0.5 };
+    FX.ring(x, y + 0.06, z, 0.5, R, { color: '#ffd9a0', life: 0.3, thick: 0.12, ground: true, ease: 'outQuart' }); // the reach, drawn: where it took them
+    FX.ring(x, y + 0.04, z, 1, R2, { color: '#ff5a2a', life: 0.55, thick: 0.05, ground: true });
+    FX.shockwave(x, y + 0.5, z, 1, 1.6);
     FX.impactFrame(x, y + 0.6, z, { dur: 0.1, mode: 'parry', color: COL.gold });
     FX.burst(x, y + 0.2, z, 40, { dir: [0, 1, 0], spread: 1, speed: [5, 16], colors: ['#ffe2b0', '#ff8a3a', '#ff3a20'], life: [0.2, 0.7], grav: 14 }); // the eruption: amber and flame off the roof
+    for (let i = 0; i < 14; i++) { const a = rand(0, TAU), sp = rand(6, 13); FX.shard(x + Math.cos(a) * 0.6, y + 0.1, z + Math.sin(a) * 0.6, Math.cos(a) * sp, rand(5, 11), Math.sin(a) * sp, { size: rand(0.12, 0.26), color: '#2a2230', life: 1.3, grav: 24 }); } // slabs of roof, thrown out to the edge of the reach
     for (let i = 0; i < 24; i++) FX.ember(x + rand(-1.5, 1.5), y + 0.1, z + rand(-1.5, 1.5), { vy: rand(2, 6), life: rand(0.6, 1.4), color: chance(0.5) ? '#ffb070' : '#ff5a2a' });
-    Decals.add(x, z, y, { kind: 'scorch', size: 2.6, color: '#050304', alpha: 0.95, heat: 1.2, cool: 0.25, life: 45 });
-    Time.freeze(0.055); Cam.snapKick(1, 0, 0.03); Cam.addTrauma(0.6); Sound.finisherKill(0.06 * Settings.get('hitstop'));
+    Decals.add(x, z, y, { kind: 'scorch', size: 3.4, color: '#050304', alpha: 0.95, heat: 1.2, cool: 0.25, life: 45 });
+    Time.freeze(0.055); Cam.snapKick(1, 0, 0.03); Cam.addTrauma(0.6); Sound.elimSlam(n, 0.06 * Settings.get('hitstop'));
     m.done = true; m.endAt = this.stateT + 0.5;
   },
-  elimEnd() { this.state = 'free'; this.elm = null; this.anim.setProc(procIdle, 0.25); },
+  elimEnd() { if (this.state === 'elim') { this.state = 'free'; this.anim.setProc(procIdle, 0.25); } this.elm = null; },
   stateElim(dt) {
     const m = this.elm; if (!m) return this.elimEnd();
+    if (Input.peek('jump', 0.12) && this.onGround) return this.elimEnd(); // out at any beat: the jump is free's to take (a dash is moveInput's, which leaves through leaveMoveState)
     this.hyperarmor = Math.max(this.hyperarmor, 0.1); // mid-combo, a blow still hurts but can't stop it
-    if (m.step === 1 || m.step === 0) { this.gravity(dt); this.move(dt); } else { this.vx = approach(this.vx, 0, 60 * dt); this.vz = approach(this.vz, 0, 60 * dt); this.gravity(dt); this.move(dt); }
+    if (m.pend && this.stateT >= m.pend.at) { const f = m.pend.fn; m.pend = null; f(); }
+    else if (m.pend) { if (m.e.alive) m.e.freezeFor(0.05); return; } // the held draw: still, and so are they
+    if (m.step === 3 && !m.done) { // the overhead walks while it's held: the stick carries you (5 m/s) and turns the blade's aim
+      const mv = this.worldMove(Input.stick()), mm = Math.hypot(mv[0], mv[1]);
+      this.vx = approach(this.vx, mm > 0.2 ? mv[0] / Math.max(1, mm) * 5 : 0, 40 * dt); this.vz = approach(this.vz, mm > 0.2 ? mv[1] / Math.max(1, mm) * 5 : 0, 40 * dt);
+      if (mm > 0.2) this.yaw += wrapAngle(Math.atan2(mv[0], mv[1]) - this.yaw) * Math.min(1, 10 * dt);
+      this.gravity(dt); this.move(dt);
+    } else if (m.step === 1 || m.step === 0) { this.gravity(dt); this.move(dt); } else { this.vx = approach(this.vx, 0, 60 * dt); this.vz = approach(this.vz, 0, 60 * dt); this.gravity(dt); this.move(dt); }
     if (m.step === 3) {
-      if (!m.done && this.stateT < m.slamAt) { if (m.e.alive) m.e.freezeFor(0.05); if (chance(dt * 20)) { const J = this.J; FX.spark(J.tip.x, J.tip.y, J.tip.z, rand(-1, 1), rand(0, 2), rand(-1, 1), { color: '#ffd9a0', life: 0.2 }); } return; } // the hold
+      if (!m.done && this.stateT < m.slamAt) { if (m.e && m.e.alive && Math.hypot(m.e.x - this.x, m.e.z - this.z) < 4) m.e.freezeFor(0.05); if (chance(dt * 20)) { const J = this.J; FX.spark(J.tip.x, J.tip.y, J.tip.z, rand(-1, 1), rand(0, 2), rand(-1, 1), { color: '#ffd9a0', life: 0.2 }); } return; } // the hold
       if (!m.done) return this.elimSlam();
+      if (m.wall && this.stateT < m.wall.until) { const W = m.wall; for (let i = 0; i < 3; i++) { const o = rand(-1.6, 1.6); FX.spark(W.x + W.sx * o + rand(-0.3, 0.3), W.y + rand(0, 0.4), W.z + W.sz * o + rand(-0.3, 0.3), rand(-1, 1), rand(5, 12), rand(-1, 1), { color: pick(['#ff3a20', '#ff8a3a', '#ffd0a0', '#ff3a8a']), life: rand(0.25, 0.6), grav: 4, len: 0.08 }); } } // the burning wall the blade left: sparks streaming up off the cut for half a second
       if (this.stateT >= m.endAt) this.elimEnd();
       return;
     }
@@ -7698,7 +7983,7 @@ Object.assign(Player, {
     // Standing still it's a step back; in the air, the air dash.
     if (Input.take('dash', 0.1)) {
       if (this.state === 'gather') this.abandonGather('dash');
-      const cancels = canAct || ['attack', 'slide', 'iaiCharge', 'wallrun', 'climb', 'grapple', 'heroLand', 'launch', 'finisher'].includes(this.state) || (this.state === 'dash' && this.stateT > 0.1);
+      const cancels = canAct || ['attack', 'slide', 'iaiCharge', 'wallrun', 'climb', 'grapple', 'heroLand', 'launch', 'finisher', 'elim'].includes(this.state) || (this.state === 'dash' && this.stateT > 0.1);
       const moving = Math.hypot(mv[0], mv[1]) > 0.3;
       if (this.sprint && this.onGround && this.state === 'free' && moving && !this.guarding) { this.coilT = 0; this.rushCharge = 0; this.rushBurnT = 0; }
       else if (cancels && this.dashCD <= 0 && (this.onGround || this.airDash > 0 || this.state === 'wallrun' || this.state === 'climb')) {
@@ -7849,6 +8134,7 @@ Object.assign(Player, {
     if (this.state === 'grapple') this.releaseGrapple(false);
     else if (this.state === 'wallrun') { this.state = 'free'; this.wallCD = 0.3; }
     else if (this.state === 'climb') this.state = 'free';
+    else if (this.state === 'elim') this.elimEnd(); // level 3 left at any beat
   },
   touchSurface() {
     this.airJumps = 1; this.airDash = 1; this.airLunges = 0; this.wheelUsed = false;
@@ -7994,10 +8280,21 @@ Object.assign(Player, {
       for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + rand(-0.2, 0.2); FX.dust(this.x + Math.sin(a) * 0.3, this.y, this.z + Math.cos(a) * 0.3, 1, { dir: [Math.sin(a), Math.cos(a)], speed: 3 + v * 0.1, size: [0.2, 0.45], up: 0.4 }); }
     }
   },
+  onGroundParry(v, s) { // what's the ground's alone (the parry itself is Deflect's): the roof takes the fall instead of the knees
+    this.kneeT = 0; FX.ring(this.x, this.y + 0.04, this.z, 0.3, 2 + v * 0.06, { color: '#fff2dc', life: 0.3, thick: 0.07, ground: true });
+    this.groundCracks(this.x, this.y, this.z, 4 + Math.floor((v - MV.FALL_SAFE) / 6), 1 + v * 0.025, { color: '#e8d8c0', width: 0.03, life: 1 });
+    FX.text(this.x, this.y + 2.2, this.z, 'GROUNDED', { size: 14, color: '#fff2dc', life: 0.7 });
+  },
   // A fall is free up to a point. Past it, it hurts, and it can kill. Only the dive is safe.
-  fallHurt(v) {
+  fallHurt(v, late = false) {
     if (v <= MV.FALL_SAFE) return false;
     const dmg = (v - MV.FALL_SAFE) * MV.FALL_DMG;
+    if (!late) { // the ground is a blow from below, and the parry answers it (CS-157): a heavy fall is a heavy parry
+      const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
+      const s = { kind: 'ground', weight: dmg > 30 ? 'heavy' : dmg > 10 ? 'medium' : 'light', dmg, x: this.x + fx * 0.3, y: this.y + 0.05, z: this.z + fz * 0.3, fx: this.x + fx * 1.2, fy: this.y - 2, fz: this.z + fz * 1.2, onParry: () => this.onGroundParry(v, s) };
+      Combat.ground(s, () => { if (this.state !== 'dead') this.fallHurt(v, true); });
+      return false; // held for the grace: a press in the next few hundredths still reads it (else the fall lands, via miss)
+    }
     this.hp -= dmg;
     // the knees: slow and no sprint for a moment, longer the further you fell (a slide landing rolls it off)
     this.kneeMax = this.kneeT = Math.min(1.4, 0.55 + (v - MV.FALL_SAFE) * 0.045); this.stopSprint(); this.vx *= 0.35; this.vz *= 0.35;
@@ -9554,6 +9851,7 @@ class Enemy {
   takeHit(h) {
     if (!this.alive || (this.state === 'spawn' && this.spawnMode === 'fade')) return;
     if (this.remote) { Net.forwardHit(this, h); this.hitFlash = 1; this.shownHpT = 2.5; Net.muted++; try { dmgNumber(this, h.dmg * (this.netBroken ? 2 : 1), h.kind, this.netBroken); } finally { Net.muted--; } return; } // the host decides what it does (the number is shown here at once)
+    if (h.breakGuard && GUARDS[this.type] && !this.simple && this.state === 'idle' && this.onGround) this.breakPosture(); // level 3 (FB-020): a raised guard shatters under it (held still by the combo or not)
     const broken = this.state === 'broken';
     if (h.kind === 'yank') return this.yanked(h);
     if (h.kind === 'grounded') { // out of the sky: down it comes, and the damage is taken there
@@ -12787,7 +13085,7 @@ Object.assign(Game, {
 //    come through a quieter bus (a setting): side by side, you hear their laptop too.
 
 
-const NET_PROTO = 5; // 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
+const NET_PROTO = 6; // 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
 const NET_PROTO_OLD = 4; // bumped when the messages change: two different builds warn instead of misbehaving
 
 const b64u = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -13503,7 +13801,7 @@ const Net = {
       ctx.fillText(line, W / 2, H * 0.36 + 30 * s);
     }
   },
-  forwardHit(e, h) { this.send('ev', { t: 'hit', id: e.netId, h: { dmg: h.dmg, dir: h.dir, power: h.power, kind: h.kind, launch: h.launch, to: h.to } }); },
+  forwardHit(e, h) { this.send('ev', { t: 'hit', id: e.netId, h: { dmg: h.dmg, dir: h.dir, power: h.power, kind: h.kind, launch: h.launch, to: h.to, breakGuard: h.breakGuard } }); },
   // (a guest's 'grounded' and 'ability' hits travel as kinds: the host's takeHit does the rest)
 
   init() {

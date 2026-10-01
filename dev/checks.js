@@ -223,6 +223,42 @@ check('charge3', () => {
   return { ok, data, detail: out.join(' · ') + errsOut() };
 });
 
+// ── Level 3 is free flowing (CS-155, the user, 2026-10-01: "my final smash can't damage everyone in the area ... It's not as free
+// flowing"): the slam takes everyone within 6 m, a dash leaves the combo, the stick steers a blink to someone else ──
+check('elimFree', () => {
+  // locked on: level 3 starts on whoever you're locked onto, and a leftover target from an earlier check made this flaky
+  const charge = (e) => { face(e); Player.hardLock = Player.target = e; __run(0.1); mouse(0, true); __run(1.5); Player.yaw = Math.atan2(e.x - Player.x, e.z - Player.z); mouse(0, false); };
+  for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) hold(k, false); // a key left held by an earlier check is a stick, and the stick aims the last blink (that's the feature)
+  fresh(); const t = spawnDummy('ronin', 0, 4), ring = [spawnDummy('ronin', 2.5, 4), spawnDummy('ronin', -2.5, 4.5), spawnDummy('ronin', 3, 1)], h0 = ring.map((e) => e.hp);
+  const dbg = []; [t, ...ring].forEach((e, k) => { const th = e.takeHit.bind(e); e.takeHit = (h) => { dbg.push(`e${k}:${h.dmg}@${Player.stateT.toFixed(2)} d${Math.hypot(e.x - Player.x, e.z - Player.z).toFixed(1)} y${(e.y - Player.y).toFixed(1)} ${e.state}`); return th(h); }; });
+  for (const e of [t, ...ring]) e.freezeFor(1.55); // they'd wander off while it charges (an AI that can't attack still walks; it made this flaky)
+  charge(t); const seen = new Set(); __run(3.5, () => { seen.add(Player.state); return seen.has('elim') && Player.state === 'free'; });
+  const around = ring.map((e, i) => Math.round(h0[i] - e.hp)), allHit = around.every((d) => d >= 36);
+  fresh(); const d = spawnDummy('ronin', 0, 4); charge(d); __run(0.2); tap('ShiftLeft'); __run(0.05); const dashed = Player.state === 'dash';
+  fresh(); const a = spawnDummy('ronin', 0, 4), b = spawnDummy('ronin', 6, 4); charge(a); const hb = b.hp; hold('KeyD', true); __run(1.2); hold('KeyD', false); __run(1.5); const steered = b.hp < hb;
+  return { ok: allHit && dashed && steered, data: { around: Math.min(...around) }, detail: (allHit ? '' : dbg.slice(-6).join(' | ') + ' || ') + `around the target ${around.join('/')} (each ≥ 36) · dash leaves: ${dashed} · the stick steers a blink: ${steered}` + errsOut() };
+});
+
+// ── Parry the ground (CS-157, the user, 2026-10-01: "why can't I parry fall damage??"): a 20 m fall hurts unanswered; a parry
+// pressed on the way down, or just after the landing, takes none of it, through the one parry ──
+check('groundParry', () => {
+  const drop = (pressAt) => { // pressAt: seconds before landing (> 0), after it (< 0), or null
+    const P = fresh(); P.y += 20; P.vy = 0; P.onGround = false; P.jumpCut = true; P.hp = P.maxHp; const hp0 = P.hp; let landed = -1, pressed = false, parried = false;
+    const g0 = World.groundAt(P.x, P.z, P.y), vAt = (h) => Math.sqrt(2 * 30 * 1.3 * h); // roughly: when to press, from the height left
+    __run(4, (i) => {
+      if (P.caught) parried = true;
+      if (!pressed && pressAt !== null && pressAt > 0 && P.vy < 0 && (P.y - g0) / Math.max(1, -P.vy) < pressAt) { tap('Mouse2'); pressed = true; }
+      if (landed < 0 && P.onGround) landed = i;
+      if (!pressed && pressAt !== null && pressAt < 0 && landed >= 0 && i - landed >= Math.round(-pressAt * 60)) { tap('Mouse2'); pressed = true; }
+      return landed >= 0 && i - landed > 30;
+    });
+    return { dmg: Math.round(hp0 - P.hp), parried };
+  };
+  const none = drop(null), early = drop(0.2), late = drop(-0.03);
+  const ok = none.dmg > 0 && early.dmg === 0 && early.parried && late.dmg === 0;
+  return { ok, data: { fall: none.dmg }, detail: `20 m: unanswered −${none.dmg} · pressed 0.2 s before −${early.dmg} (parried ${early.parried}) · pressed 0.03 s after −${late.dmg}` + errsOut() };
+});
+
 // ── The two finisher kills (GDD 3.5): townsfolk laid down, an alien torn apart; both run to the end without throwing ──
 check('kills', () => {
   fresh(); const a = spawnDummy('ronin', -2, 4, 10), b = spawnDummy('ronin', 2, 4, 10); b.faction = 'alien';

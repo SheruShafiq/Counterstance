@@ -42,13 +42,45 @@ A.slash3 = clip(0.7, [ // overhead two-hander, the finisher
   K(0.37, PD({ hy: -0.27, hz: 0.25, lean: 42, hdP: 16, rR: 0.56, aR: 4, yR: -0.58, bY: 0, bP: -52, rL: 0.5, aL: -4, yL: -0.58, grip: 1, fRx: 0.14, fRz: 0.48, fLx: -0.16, fLz: -0.26 }), 'outBackSoft'),
   K(0.7, A.STANCE, 'inOutSine', 0.5),
 ]);
-// Charge level 3's last beat (Victor's Élimination Samouraï, the user's clip, 2026-10-01): both hands up over the head and HELD,
-// the stillness that makes the speed around it readable, then straight down into the roof.
-A.ELIM_OVER = PD({ hy: -0.06, lean: -14, yaw: -6, hdP: -12, rR: 0.08, aR: 0, yR: 0.5, bY: 180, bP: 48, rL: 0.08, aL: 0, yL: 0.48, grip: 1, fRx: 0.16, fRz: 0.28, fLx: -0.18, fLz: -0.3, sq: 1.06 });
-A.ELIM_SLAM = PD({ hy: -0.5, hz: 0.32, lean: 52, hdP: 20, rR: 0.62, aR: 0, yR: -0.64, bY: 0, bP: -62, rL: 0.54, aL: 0, yL: -0.64, grip: 1, fRx: 0.2, fRz: 0.56, fLx: -0.2, fLz: -0.46, sq: 0.84 });
+// Charge level 3, beat by beat from the user's clip (Victor's Élimination Samouraï, dev/refs/victor, 2026-10-01; CS-155: "isn't
+// nearly as visually impactful, cool or fun as victors"). Each beat has its own clip now (it borrowed the string's cuts before).
+// The tracker lost Victor in the blur of the crouch and the air cuts, so those are posed by eye off the frames; the overhead's
+// knee and arms are the tracked pose (2.25 s, --grip 0, 5.9° RMS).
+// 1 THE LOW DRAW (0.3-1.2 s): flat to the roof, the front knee deep, the back leg long, the blade trailing low behind, the free
+// hand reaching ahead; held still (the stillness the speed is read against), then the cut across and up, white hot.
+A.ELIM_LOW = PD({ hy: -0.5, hz: 0.12, lean: 50, yaw: -34, cYaw: -22, hdP: -26, hdY: 22, rR: 0.4, aR: 150, yR: -0.5, bY: 176, bP: -16, bR: 80, rL: 0.46, aL: -14, yL: -0.31, grip: 0, fRx: 0.2, fRz: 0.62, fLx: -0.18, fLz: -0.66, fLy: 0.02, sq: 0.9 });
+A.ELIM_DRAW = PD({ hy: -0.28, hz: 0.34, lean: 28, yaw: 34, cYaw: 26, hdP: -6, hdY: -10, rR: 0.41, aR: -44, yR: -0.1, bY: -72, bP: 16, bR: 80, rL: 0.42, aL: -104, yL: -0.36, grip: 0, fRx: 0.2, fRz: 0.66, fLx: -0.18, fLz: -0.44, fLy: 0.04, sq: 0.95 });
+A.elimLow = clip(0.78, [
+  K(0.05, A.ELIM_LOW, 'outQuad'),
+  K(0.27, P({ hy: A.ELIM_LOW.hy - 0.03, lean: A.ELIM_LOW.lean + d2r(4) }, A.ELIM_LOW), 'inOutSine'), // held, coiled
+  K(0.31, A.ELIM_DRAW, 'snap', 1),
+  K(0.5, PD({ hy: -0.24, hz: 0.34, lean: 22, yaw: 44, cYaw: 32, hdP: -8, rR: 0.38, aR: -86, yR: 0.02, bY: -128, bP: 30, bR: 80, rL: 0.4, aL: -110, yL: -0.34, grip: 0, fRx: 0.2, fRz: 0.66, fLx: -0.18, fLz: -0.42, fLy: 0.04 }), 'outBackSoft'),
+  K(0.78, A.STANCE, 'inOutSine', 0.5),
+]);
+A.elimLow.spin = true; // (the lint: the blade's 248° sweep from behind, through the front, is meant)
+// 2 THE DIVE (1.5-1.7 s): above them, one hand, a cartwheel down: the body pitches head first, the free arm flung back, the legs
+// trailing, the blade drawing a red crescent down through them
+A.elimDown = clip(0.62, [
+  K(0.04, PD({ hy: 0, lean: -18, yaw: -20, cYaw: -16, hdP: -6, rR: 0.3, aR: 64, yR: 0.42, bY: 164, bP: 52, bR: 0, rL: 0.4, aL: -40, yL: 0.0, grip: 0, fRx: 0.12, fRz: 0.24, fRy: 0.42, fLx: -0.12, fLz: -0.1, fLy: 0.26, sq: 1.06 }), 'outQuad'),
+  K(0.1, PD({ hy: 0, hz: 0.2, lean: 64, yaw: 6, cYaw: 4, hdP: -30, rR: 0.42, aR: 16, yR: -0.35, bY: 8, bP: -72, bR: 0, rL: 0.46, aL: -158, yL: 0.14, grip: 0, fRx: 0.12, fRz: -0.34, fRy: 0.5, fLx: -0.12, fLz: -0.56, fLy: 0.7, sq: 0.9 }), 'snap', 1),
+  K(0.3, PD({ hy: 0, hz: 0.2, lean: 58, yaw: 8, cYaw: 6, hdP: -24, rR: 0.41, aR: 18, yR: -0.39, bY: 6, bP: -78, rL: 0.46, aL: -150, yL: 0.1, grip: 0, fRx: 0.12, fRz: -0.3, fRy: 0.44, fLx: -0.12, fLz: -0.5, fLy: 0.6 }), 'outBackSoft'),
+  K(0.62, A.AIR_DOWN, 'inOutSine'),
+]);
+// 3 THE RISING CRESCENT (1.8-2.0 s): from low behind the left hip, one hand, up through them to high right, the right knee driven up
+A.elimRise = clip(0.6, [
+  K(0.05, PD({ hy: -0.4, lean: 30, yaw: 42, cYaw: 30, hdP: 6, rR: 0.22, aR: -112, yR: -0.45, bY: -160, bP: -40, bR: -60, rL: 0.3, aL: -60, yL: -0.5, grip: 0.6, fRx: 0.18, fRz: 0.4, fLx: -0.18, fLz: -0.4, sq: 0.9 }), 'outQuad'),
+  K(0.12, PD({ hy: 0.06, lean: -14, yaw: -32, cYaw: -24, hdP: -16, rR: 0.42, aR: 48, yR: 0.43, bY: 40, bP: 84, bR: -60, rL: 0.36, aL: -124, yL: -0.1, grip: 0, fRx: 0.16, fRz: 0.3, fRy: 0.46, fLx: -0.16, fLz: -0.04, fLy: 0.1, sq: 1.1 }), 'snap', 1),
+  K(0.34, PD({ hy: 0.04, lean: -12, yaw: -34, cYaw: -26, hdP: -14, rR: 0.43, aR: 56, yR: 0.43, bY: 50, bP: 84, bR: -60, rL: 0.36, aL: -124, yL: -0.12, grip: 0, fRx: 0.16, fRz: 0.28, fRy: 0.4, fLx: -0.16, fLz: -0.04, fLy: 0.08 }), 'outBackSoft'),
+  K(0.6, A.STANCE, 'inOutSine', 0.5),
+]);
+A.elimRise.spin = true; // (the lint: low behind the hip, through the front, to high right: 200°, meant)
+// 4 THE OVERHEAD (2.25-2.85 s): the right knee raised high, both hands over the head, elbows out (tracked); HELD; then straight
+// down into a deep lunge, the blade buried in the roof (2.9-3.4 s)
+A.ELIM_OVER = PD({ eR: 86, eL: -104, kR: 36, kL: 30, hy: -0.12, lean: -8, roll: -8, yaw: -4, cYaw: -20, hdP: 12, rR: 0.09, aR: 22, yR: 0.46, bY: 180, bP: 50, rL: 0.07, aL: -30, yL: 0.42, grip: 1, fRx: 0.24, fRz: 0.16, fRy: 0.4, fLx: -0.16, fLz: -0.3, sq: 1.06 });
+A.ELIM_SLAM = PD({ hy: -0.6, hz: 0.34, lean: 56, hdP: 22, rR: 0.35, aR: 0, yR: -0.39, bY: 0, bP: -66, rL: 0.35, aL: 0, yL: -0.39, grip: 1, fRx: 0.2, fRz: 0.66, fLx: -0.2, fLz: -0.48, fLy: 0.04, sq: 0.82 });
 A.elimOver = clip(1.25, [
   K(0.08, A.ELIM_OVER, 'outQuad'),
-  K(0.5, P({ hy: A.ELIM_OVER.hy - 0.03, lean: A.ELIM_OVER.lean - d2r(3) }, A.ELIM_OVER), 'inOutSine'), // held, straining
+  K(0.5, P({ hy: A.ELIM_OVER.hy - 0.03, lean: A.ELIM_OVER.lean - d2r(3), fRy: A.ELIM_OVER.fRy + 0.04 }, A.ELIM_OVER), 'inOutSine'), // held, straining, the knee still rising
   K(0.56, A.ELIM_SLAM, 'snap', 1),
   K(0.95, P({ hy: A.ELIM_SLAM.hy + 0.02 }, A.ELIM_SLAM), 'outBackSoft'),
   K(1.25, A.STANCE, 'inOutSine', 0.5),
@@ -441,18 +473,22 @@ function procWallRun(e, out) {
 //  THUNDER: the same, lower still: the one it really belongs to.
 //  FLAME DANCE: coiled low, turned away, the burning blade held low behind, tip back: one big sweep loaded.
 //  THE STAR: Saber's raise (above).
-A.ZEN = PD({ hy: -0.34, lean: 70, yaw: -18, cYaw: -8, hdP: 18, hdY: 6, rR: 0.2, aR: -52, yR: -0.46, bY: -176, bP: 26, rL: 0.2, aL: -40, yL: -0.48, grip: 1, fRx: 0.2, fRz: 0.56, fLx: -0.2, fLz: -0.8 });
-A.ZEN_DEEP = PD({ hy: -0.4, lean: 76, yaw: -20, cYaw: -10, hdP: 22, hdY: 6, rR: 0.2, aR: -54, yR: -0.44, bY: -176, bP: 30, rL: 0.2, aL: -42, yL: -0.46, grip: 1, fRx: 0.22, fRz: 0.6, fLx: -0.22, fLz: -0.86 });
+// Thunderclap's family, matched to the user's clip (dev/refs/zenitsu/b.mp4, 28.5 s and 60.5 s; CS-158, FB-004: "randomly up and then back
+// down again without a clear transition or intent"): ONE height. The crouch is near flat, the head lowest, the stance long; after each
+// flash he is still low, folded over the front knee (the old drawn pose stood him up 40 cm and dropped him again every cut).
+A.ZEN = PD({ hy: -0.36, lean: 74, yaw: -14, cYaw: -6, hdP: 26, hdY: 4, rR: 0.19, aR: -60, yR: -0.43, bY: -172, bP: 22, rL: 0.2, aL: -44, yL: -0.48, grip: 1, fRx: 0.18, fRz: 0.5, fLx: -0.16, fLz: -0.8, fLy: 0.05 });
+A.ZEN_DEEP = PD({ hy: -0.41, lean: 78, yaw: -16, cYaw: -8, hdP: 28, hdY: 4, rR: 0.19, aR: -62, yR: -0.43, bY: -172, bP: 26, rL: 0.2, aL: -46, yL: -0.48, grip: 1, fRx: 0.2, fRz: 0.54, fLx: -0.18, fLz: -0.86, fLy: 0.06 });
 A.KASUMI = PD({ hy: -0.36, lean: 26, yaw: -44, cYaw: -30, hdP: 6, hdY: 44, rR: 0.34, aR: 104, yR: -0.46, bY: 166, bP: -22, bR: 80, rL: 0.3, aL: 90, yL: -0.46, grip: 1, fRx: 0.2, fRz: -0.42, fLx: -0.2, fLz: 0.46 });
 // the flash: already past them, low, the arm long and the blade out level behind the cut
-A.ZEN_DRAWN = PD({ hy: -0.52, lean: 38, yaw: 34, cYaw: 22, hdP: 18, rR: 0.62, aR: 24, yR: -0.3, bY: 76, bP: -2, bR: 80, rL: 0.2, aL: -64, yL: -0.62, grip: 0, fRx: 0.24, fRz: 0.62, fLx: -0.2, fLz: -0.66, sq: 0.92 });
-A.ZEN_DRAWN_L = PD({ hy: -0.5, lean: 34, yaw: -30, cYaw: -24, hdP: 16, rR: 0.6, aR: -70, yR: -0.2, bY: -96, bP: 4, bR: -80, rL: 0.2, aL: 60, yL: -0.62, grip: 0, fRx: 0.24, fRz: -0.6, fLx: -0.22, fLz: 0.62, sq: 0.92 }); // the backhand: the next corner comes the other way
+A.ZEN_DRAWN = PD({ hy: -0.52, lean: 58, yaw: 34, cYaw: 22, hdP: 22, rR: 0.52, aR: 24, yR: -0.25, bY: 76, bP: -2, bR: 80, rL: 0.19, aL: -64, yL: -0.58, grip: 0, fRx: 0.24, fRz: 0.62, fLx: -0.2, fLz: -0.66, sq: 0.92 });
+A.ZEN_DRAWN_L = PD({ hy: -0.52, lean: 56, yaw: -30, cYaw: -24, hdP: 20, rR: 0.37, aR: -70, yR: -0.12, bY: -96, bP: 4, bR: -80, rL: 0.15, aL: 60, yL: -0.48, grip: 0, fRx: 0.24, fRz: -0.6, fLx: -0.22, fLz: 0.62, sq: 0.92 }); // the backhand: the next corner comes the other way
 A.zenSheath = clip(0.9, [ // hold the cut a breath, then the blade goes home with a click
   K(0.02, A.ZEN_DRAWN, 'linear'),
   K(0.3, P({ hy: A.ZEN_DRAWN.hy - 0.02 }, A.ZEN_DRAWN), 'linear'),
   K(0.4, A.ZEN, 'snap', 1),
   K(0.9, A.ZEN),
 ]);
+A.zenSheath.spin = true; // (the lint: the blade swinging home round the back, 248°, is meant)
 function procGatherStance(e, out, pose) {
   const k = Ease.outCubic(clamp01((e.gatherT || 0) / 0.3)), t = e.time;
   lerpPose(A.GATHER, pose, k, out);
@@ -561,3 +597,7 @@ function procEnemyIdle(e, out) {
   if (e.type === 'caster') { out.fRy += Math.sin(t * 1.5) * 0.04; out.fLy += Math.sin(t * 1.5 + 1) * 0.04; }
   return out;
 }
+
+// The lint (CS-159, 2026-10-01): these blades sweep more than 180° between two keys on purpose (a cut from one side, across the
+// front, to the other); marked so that a new, accidental wrap stands out. (spin is read by dev/tools/clip-lint.mjs only.)
+for (const k of ['slash1', 'slash2', 'airSlash', 'airRise', 'airTurn', 'airSlash2', 'releaseOut']) if (A[k]) A[k].spin = true;

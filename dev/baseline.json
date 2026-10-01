@@ -1,11 +1,11 @@
 {
- "at": "2026-10-01T19:29:18.279Z",
+ "at": "2026-10-01T21:38:45.197Z",
  "seed": 1,
- "commit": "a32c249",
+ "commit": "ad46673",
  "checks": {
   "clips": {
-   "ikClamp": 35,
-   "angleWrap": 8,
+   "ikClamp": 38,
+   "angleWrap": 0,
    "noContact": 3,
    "worstCm": 48.7
   },
@@ -31,11 +31,17 @@
    "thunder.secs": 13.8,
    "thunder.dmg": 266,
    "star.secs": 1.1,
-   "star.dmg": 2403
+   "star.dmg": 2421
   },
   "charge3": {
-   "auto": 82,
-   "press": 82
+   "auto": 164,
+   "press": 164
+  },
+  "elimFree": {
+   "around": 72
+  },
+  "groundParry": {
+   "fall": 41
   }
  }
 }

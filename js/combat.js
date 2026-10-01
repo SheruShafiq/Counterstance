@@ -99,9 +99,19 @@ const Combat = {
     this.pending.push({ s, t: s.hazard ? HAZARD_GRACE : PARRY_GRACE * Tune.get('parryWindow') * (Touch.a('tParry') ? 3 : 1) }); // touch assist: a late press still counts
     return 'pending';
   },
+  // The roof, met by the one parry (CS-157, the user, 2026-10-01: "why can't I parry fall damage??"). A hard landing is a blow
+  // from below: pressed on the way down (as early as a sky hazard, HAZARD_EARLY) or a hair after (the grace), it's parried, the
+  // same parry as any other (rule 1), weighted by the fall; carried by the Wall too. Unanswered, miss() takes the fall as before.
+  // No Weight for it (friendly): nothing to farm by jumping off roofs.
+  ground(s, miss) {
+    const P = Player; s.friendly = true; s.ground = true;
+    if (this.flow.active && P.state !== 'gather') { this.autoParry(s); return true; }
+    if (P.parryActive() || Time.real - (P.parryPressAt ?? -9) < HAZARD_EARLY) { /* pressed early on the way down: a read, as for the sky's hazards (its whiff's rust forgiven) */ P.caught = false; P.rust = 0; P.parryWin = Math.max(P.parryWin, 0.02); this.parry(s); return true; }
+    this.pending.push({ s, t: PARRY_GRACE * Tune.get('parryWindow') * (Touch.a('tParry') ? 3 : 1), miss }); return false;
+  },
   onParryOpened() { if (!this.pending.length) return; const list = this.pending.splice(0); for (const p of list) { p.s.lateBy = PARRY_GRACE * Tune.get('parryWindow') - p.t; this.parry(p.s); } }, // lateBy: how far after the blow the press came
   // the same grace as the parry: a dash pressed a hair after contact still reads it
-  onDodgeOpened() { if (!this.pending.length) return; const list = this.pending.splice(0); for (const p of list) { if (p.s.proj) p.s.proj.held = false; this.dodge(p.s); } },
+  onDodgeOpened() { if (!this.pending.length) return; const list = this.pending.splice(0); for (const p of list) { if (p.miss) { this.pending.push(p); continue; } /* the ground can't be dodged */ if (p.s.proj) p.s.proj.held = false; this.dodge(p.s); } },
   dodge(s) {
     if (s.onDodge) s.onDodge();
     if (!Player.dodgeCredited && Player.state !== 'dead') Player.onPerfectDodge(s);
@@ -116,6 +126,7 @@ const Combat = {
       const P = Player, s = p.s;
       if (s.proj) s.proj.held = false;
       if (P.state === 'dead') { s.onHit && s.onHit(true); continue; }
+      if (p.miss) { p.miss(); continue; } // the ground, unanswered: the fall as it always was
       const b = s.barrage && this.barrages.get(s.barrage); if (b) b.reached++;
       if (P.guarding && P.state !== 'gather' && s.pierce) { FX.text(P.x, P.y + 2.3, P.z, 'GUARD PIERCED', { size: 16, color: COL.red, life: 0.8, pop: 1.4 }); this.hit(s); } // parry-only (GDD 4.4)
       else if (P.guarding && P.state !== 'gather') this.block(s);

@@ -2,6 +2,64 @@
 
 Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
 
+## Punchy sound, not cartoon sound (2026-10-01)
+
+**Asked (the user):** "Could you do some research specifically into making better SFX? Your capabilities are too basic and retro, I want more punchy and power sfx. Dont misunderstand the current sfx is good, but it's still too old timey nintendo cartooney gamey." And: "am noticiing reused sfx and fx again, everything must be unique and impactful."
+
+**What the craft says (verified, sources below):**
+- **A hit is three parts:** a sharp transient that cuts through the mix, a body that carries the weight, and a tail that puts it in a place. Fight hits stack a movement cue, a contact transient, a low thud, a texture (cloth, skin, debris), sometimes a breath, sometimes the room.
+- **Transients of about 10 ms or less** read as immediate. A known trick is to cut every non-impact layer exactly where the impact's transient begins, so it punches through.
+- **Trailer hits** layer a low boom, a mid attack and a high crack; a **sub drop** is a falling sine *under* the hit. The strongest moments cut almost everything and leave only the transient and the low end. Contrast does more than loudness: "Lack of sound can be as gripping as an explosion"; over-compression flattens impact.
+- **Variation:** randomise pitch and layers slightly, every time.
+- **Real sword games record real material.** Ghost of Tsushima had custom katana and wakizashi made, recorded blades scraped, clanged, swung and hung from the ceiling, and cut fruit, vegetables and cloth for flesh. Sekiro's swords are real recordings; Metal Gear Rising's are designed fantasy sounds (an ACM paper compares the two for satisfaction).
+- **Synthesis can be as real as recordings,** but only physically informed synthesis. Andy Farnell names "perceived realism" as procedural audio's main problem; modal synthesis (an exciter striking a bank of resonators at a material's own modes) has been rated indistinguishable from recorded impacts in perceptual tests.
+
+**Why ours sounds "Nintendo" (measured with the Lab, `dev/lab/report.mjs`):**
+- Every big hit has an **audible pitch slide.** `sub()` is a sine swept 120 → 36 Hz; `slashHit` adds a sawtooth swept 180 → 60 Hz; `finisherKill`'s `chirp` falls 2.6 kHz → 36 Hz, a bright diagonal line on its spectrogram. The ear follows a clean tone sliding and hears "bwow" or "pew": the sound of 8-bit hardware. Real impacts have no single followable pitch.
+- **Clean waveforms** (sine, triangle, saw) and one filter per layer. Real material is **inharmonic**: steel and stone ring at modes that aren't multiples of each other.
+- **Bass where the weight should be:** the finisher is 86% sub; a phone speaker loses ~17 dB of it.
+- **One shared room** (an algorithmic noise tail), mostly centred: little sense of the rooftops around you.
+
+**What we built (2026-10-01, the new kit in audio.js; the old sounds are untouched, Q44):**
+- `snap`: three micro-transients stacked in 3 ms, broadband, no pitch.
+- `modal`: a struck material, measured mode ratios with decays per material (katana, stone, slab, body). An impulse rings narrow resonators; each Q is set from the mode's decay time.
+- `thump`: the body you feel. The pitch drops to its note in about 12 ms, too fast to hear as a slide, then holds and is saturated so a small speaker still plays its harmonics.
+- `crunch`: the saturated mids a phone actually plays.
+- `grit`: debris as many tiny grains whose gaps widen like things settling.
+- `air`: a wide rush, a different noise in each ear, cut dead.
+- `slap`: the buildings answering (two or three darkening echoes).
+- `roar`: fire.
+- `bus`: per-sound saturation and a compressor with a 6 ms attack, so the snap gets through before the squeeze.
+- **Charge level 3's four sounds** are the first built from it (`elimBlink`, `elimCut`, `elimRaise`, `elimSlam`): no pitch slides anywhere. Phone loss is 4.5-7 dB, against the old finisher's 17.
+- **Bug found while measuring:** a Web Audio wave shaper turns silence into a constant offset (an even-length curve has no zero point), about -60 dB that never ends. The new bus has a 22 Hz DC block. The old sounds don't keep a shaper alive, so they aren't affected.
+
+**Two routes from here (analysis; the user's choice, QUESTIONS 119):**
+1. **All code, upgraded:** rebuild the existing sounds on the new kit, one family at a time, measured before and after in the Lab. It keeps "no samples" and every sound unique by construction. Its limit: synthesis gets "physically convincing", rarely "recorded".
+2. **Hybrid:** short real recordings for transients and textures (steel, stone, cloth, a cut through fruit), with synthesis for the bodies, tails and variation, so each action still gets its own combination. A free source is the Sonniss GDC bundles: royalty-free, commercial use, no attribution, though their licence forbids AI/ML training. That's not our use, but the full licence text must be read before shipping. It costs download size (short compressed one-shots, likely 1-3 MB) and loading, and it breaks the "everything synthesized" principle.
+
+**Sources:**
+- [The Ultimate Guide to the Impact Sound Effect (SFX Engine)](https://sfxengine.com/blog/impact-sound-effect)
+- [Punching sound effects: fight hits, body blows and whooshes](https://add.app/sound-effects/punching-sound-effects/)
+- [The Anatomy of Combat: modular AAA weapon sound design (Arcella Sound)](https://www.arcellasound.com/post/aaa-weapon-sound-design-architecting-modular-combat-audio-for-xdev-pipelines)
+- [How I redesigned For Honor's sword duel sound effects (David Dumais)](https://www.daviddumaisaudio.com/how-i-redesigned-for-honors-sword-duel-combat-sound-effects/)
+- [Sword impact sound design, Sekiro (David Dumais)](https://www.daviddumaisaudio.com/sword-impact-sound-design/)
+- [Crafting Ghost of Tsushima's tremendous sound (A Sound Effect)](https://www.asoundeffect.com/ghost-of-tsushima-sound/)
+- [The satisfaction of sword sound effects: Metal Gear Rising and Sekiro (ACM)](https://dl.acm.org/doi/10.1145/3395245.3396406)
+- [Trailer sound design: tips and tricks (Krotos)](https://www.krotosaudio.com/trailer-sound-design-tips-tricks/)
+- [Perceptual evaluation of modal synthesis for impact-based sounds](https://www.researchgate.net/publication/333661332_Perceptual_Evaluation_of_Modal_Synthesis_for_Impact-Based_Sounds)
+- [An introduction to procedural audio and its application in computer games (Farnell)](https://www.researchgate.net/publication/253200017_An_introduction_to_procedural_audio_and_its_application_in_computer_games)
+- [Sonniss GDC game audio bundle](https://gdc.sonniss.com/)
+
+**Not verified:** the Sonniss licence's exact terms for redistributing files inside a shipped web game (the page links the full licence; read it before using any file). The For Honor and Sekiro tutorial videos themselves weren't watched; only their written pages were.
+
+## Victor's clip, tracked (2026-10-01, CS-155)
+
+The user put the clip back in Downloads ("just added the victor clip to downloads"); it's in `dev/refs/victor/` (git-ignored). Tracked with `ref_pose.py`: the tracker reads Victor in the clean overhead (2.25 s: right knee raised high, both hands over the head, elbows out; used for `A.ELIM_OVER`), but **loses him in the motion blur** of the low crouch (it followed Dragunov), the air cuts and the slam. Those beats are posed by eye from the frame sheet. What the frames show and we lacked: thick **crescent trails** (red, a white-hot edge, held a breath), **cyan holographic afterimages** with glitch lines, a **held low crouch** before the launching cut, and a **burning wall of sparks** standing on the slam's line for about half a second. All four are built (GDD 3.2a).
+
+## Zenitsu's crouch, re-measured (2026-10-01, CS-158)
+
+From the user's clips (`dev/refs/zenitsu/`, ep 12 compilation, 28.5 s side view and 60.5 s after the strike). **MediaPipe can't track the anime pose** (only fragments of the legs on the folded body), so the poses are matched by eye, side by side (`dev/scenarios/pose-side.js`). In the crouch, the torso is near flat (about 75°), the head is the lowest point, the hips ride higher than the head, the front shin is near vertical and the rear leg runs long behind. After the strike he is **still low**, folded over the knee, while the blade goes home. Our flash pose stood him up to 38°, so every cut lifted him about 40 cm and dropped him again: the user's "randomly up and then back down".
+
 ## The research, read again for tooling (2026-10-01)
 
 **Asked (the user):** "go over all of them, compare our current harness, tooling and configuration and the way you have been working ... focus on other things that the research docs list and suggest". The comparison, item by item, is **[docs/TOOLING.md](TOOLING.md)**. In short:

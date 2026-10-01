@@ -466,6 +466,7 @@ class Enemy {
   takeHit(h) {
     if (!this.alive || (this.state === 'spawn' && this.spawnMode === 'fade')) return;
     if (this.remote) { Net.forwardHit(this, h); this.hitFlash = 1; this.shownHpT = 2.5; Net.muted++; try { dmgNumber(this, h.dmg * (this.netBroken ? 2 : 1), h.kind, this.netBroken); } finally { Net.muted--; } return; } // the host decides what it does (the number is shown here at once)
+    if (h.breakGuard && GUARDS[this.type] && !this.simple && this.state === 'idle' && this.onGround) this.breakPosture(); // level 3 (FB-020): a raised guard shatters under it (held still by the combo or not)
     const broken = this.state === 'broken';
     if (h.kind === 'yank') return this.yanked(h);
     if (h.kind === 'grounded') { // out of the sky: down it comes, and the damage is taken there

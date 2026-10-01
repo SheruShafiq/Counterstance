@@ -2,6 +2,16 @@
 
 Play at **https://counterstance.vercel.app**. Only what you haven't played yet is here. Everything you've already tested is in [TESTED.md](TESTED.md), with your verdict on each. Anything a script could check, I checked myself (e.g. the docs are a 404 on the live site, and no kanji is left).
 
+## 0. Level 3, the ground parry, the wheel, Thunderclap, new sounds (2026-10-01 night, CS-155 to CS-158)
+
+- [ ] **Level 3 in a crowd:** Tab → Swordsman ×5, stand close, hold attack to level 3, let go. Everyone near the slam should go down hard (within about 6 m), and a raised guard should shatter (OPEN) instead of stopping it.
+- [ ] **Free flowing:** during the combo, push the stick toward another enemy: the next blink goes to them. In the overhead hold, walk it around and aim. Press dash or jump mid-combo: you're out at once.
+- [ ] **Victor's look:** the held low draw before the first cut; the crescents hanging in the air (white on the first cut, red after); the cyan ghosts where you were; the red crescent standing on the slam with sparks streaming up.
+- [ ] **Level 3's new sounds** (built the new way, no pitch slides): the blink, the cuts, the raise, the slam. Punchier, or not yet? Compare with any old big hit. This is the sample for QUESTIONS 119.
+- [ ] **Parry the ground:** jump off something tall (or the launch pad), and press parry just before you land. No damage, the roof cracks, "GROUNDED". A press a hair after landing also works. Without a press it hurts as before.
+- [ ] **The empty wheel:** in the air with nobody around, hold attack. The ending should throw stone chips, not leave a pile.
+- [ ] **Thunderclap's body:** charge it (16+ Weight) and run a map. The crouch should be flatter, like Zenitsu's, and he should stay low through every flash (no more popping up and down).
+
 ## 0. The Lab (2026-10-01, CS-153): creative tools, on your Mac (pull `main` first: `git pull`)
 
 Open a terminal in the repo: `python3 dev/serve.py 8767`, then **http://localhost:8767/lab** in the browser. The game starts in the dojo with a panel on the right. ` (backquote) hides the panel; **Shift+P** pauses, **Shift+.** steps one frame.

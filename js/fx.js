@@ -102,7 +102,7 @@ const FX = {
     this.ghostMesh.count = 0; this.ghostMesh.frustumCulled = false;
     R.fxGroup.add(this.ghostMesh);
   },
-  reset() { Decals.clear(); this.list.length = 0; this.ghosts.length = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.line = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.blur = 0; this.chroma = 0; this.dark = 0; this.lit = 1; this.sparkI = 0; LightRig.flashI = 0; },
+  reset() { Decals.clear(); this.list.length = 0; this.ghosts.length = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.line = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.arcs.length = 0; this.blur = 0; this.chroma = 0; this.dark = 0; this.lit = 1; this.sparkI = 0; LightRig.flashI = 0; },
 
   // ── emitters ────────────────────────────────────────────────────────────
   p(o) { this.list.push(o); return o; },
@@ -263,6 +263,31 @@ const FX = {
       this.slashLine(x + dx * r, y + dy * r, z + dz * r, x + dx * (r + l), y + dy * (r + l), z + dz * (r + l), { color, width, life: life * rand(0.7, 1.2) });
     }
   },
+  // A crescent: the thick arc a heavy cut leaves hanging in the air (Victor's Heat Smash, the user's clip, 2026-10-01: a blood-red
+  // crescent with a white-hot leading edge, held for a breath while it fades). c the centre; u the direction the arc starts at,
+  // v the way it sweeps (both unit, perpendicular); r the radius; a the angle swept (radians); w the thickness at its middle.
+  // It draws itself in over `sweep` seconds, then hangs and fades. Kept in FX.arcs and drawn as streaks each frame (sync).
+  arcs: [],
+  crescent(c, u, v, r, a, { w = 0.5, life = 0.32, sweep = 0.06, rim = '#ff1e14', edge = '#ffb070', core = '#fff4e0', alpha = 1 } = {}) {
+    alpha *= Settings.get('motionFx') > 0 ? 1 : 0.6; if (this.arcs.length > 12) this.arcs.shift();
+    this.arcs.push({ c: [...c], u: [...u], v: [...v], r, a, w, life, max: life, sweep, rim, edge, core, alpha, t: 0 });
+  },
+  drawArcs() {
+    const n = 26, pt = (C, k, ang, rr) => [C.c[0] + (C.u[0] * Math.cos(ang) + C.v[0] * Math.sin(ang)) * rr, C.c[1] + (C.u[1] * Math.cos(ang) + C.v[1] * Math.sin(ang)) * rr, C.c[2] + (C.u[2] * Math.cos(ang) + C.v[2] * Math.sin(ang)) * rr];
+    for (const C of this.arcs) {
+      const grow = clamp01(C.t / C.sweep), fade = clamp01((C.life) / (C.max - C.sweep || 1)), A = C.alpha * Math.min(1, fade * 1.4), end = C.a * grow;
+      for (let i = 0; i < n; i++) {
+        const u0 = i / n, u1 = (i + 1) / n; if (u1 * C.a > end + 1e-4) break;
+        const w = C.w * Math.sin(Math.PI * (u0 + u1) / 2) * (0.35 + 0.65 * fade); // a crescent: fat in the middle, to points at its ends; it thins as it goes
+        const lead = (u1 * C.a) > end - C.a * 0.2; // the newest fifth burns white
+        const o = 0.6 / n, a0 = (u0 - o) * C.a, a1 = (u1 + o) * C.a; // each piece overlaps its neighbours (a streak tapers at its ends: without this the arc reads as beads)
+        const p0 = pt(C, 0, a0, C.r), p1 = pt(C, 0, a1, C.r), q0 = pt(C, 0, a0, C.r - w * 0.3), q1 = pt(C, 0, a1, C.r - w * 0.3);
+        this.beamQuad(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], w, C.rim, 0.55 * A);
+        this.beamQuad(q0[0], q0[1], q0[2], q1[0], q1[1], q1[2], w * 0.35, C.edge, 0.55 * A);
+        if (lead || grow < 1) this.beamQuad(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], w * 0.14, C.core, A);
+      }
+    }
+  },
   shockwave(x, y, z, strength = 1, speed = 1.4) { this.shock = { x, y, z, r: 0, a: strength, speed }; },
   ghost(ent, color, alpha = 0.5, life = 0.25) {
     if (!ent.fig || !ent.fig.segs) return;
@@ -294,6 +319,7 @@ const FX = {
       }
       if (p.grow) p.r += p.grow * dt;
     }
+    for (let i = this.arcs.length - 1; i >= 0; i--) { const C = this.arcs[i]; C.t += dt; if (C.t > C.sweep) C.life -= dt; if (C.life <= 0) this.arcs.splice(i, 1); }
     for (let i = this.ghosts.length - 1; i >= 0; i--) { const g = this.ghosts[i]; g.life -= dt; g.alpha = g.a0 * Math.max(0, g.life / g.max); if (g.life <= 0) this.ghosts.splice(i, 1); }
     // the sparks are a light: it follows them down and dims as they cool
     if (dt > 0) { if (heat > 0.05) { this.sparkPos.set(hx / heat, hy / heat, hz / heat); this.sparkI = Math.min(1.3, heat * 0.018); } else this.sparkI = 0; }
@@ -346,6 +372,7 @@ const FX = {
 
   // ── upload to GPU ────────────────────────────────────────────────────────
   sync() {
+    if (this.arcs.length) this.drawArcs(); // (into this frame's quads, below)
     const A = this.add_, N = this.norm_;
     A.n = 0; N.n = 0;
     const push = (S, x, y, z, dx, dy, dz, sx, sy, col, alpha, type, rot, thick) => {

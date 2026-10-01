@@ -104,11 +104,11 @@ function dirIn(F, Rt, yaw, pitch, out) {
 // IK reach, observed (GPT's motion manual: "Claude must know that its requested pose was changed"): with RigDebug.on, every
 // time a limb can't reach what the pose asked for, the shortfall is counted (and the worst kept), so a tool can report
 // "this clip asks the arm for 18 cm more than it has". Off, it costs one comparison.
-const RigDebug = { on: false, clamps: 0, worst: 0, reset() { this.clamps = 0; this.worst = 0; } };
+const RigDebug = { on: false, clamps: 0, worst: 0, by: new Map(), reset() { this.clamps = 0; this.worst = 0; this.by.clear(); } }; // by: the worst per limb (keyed by its hand or foot joint)
 function ik3(S, H, a, b, pole, outElbow, outHand) {
   _t1.subVectors(H, S); let d = _t1.length();
   const maxd = a + b - 0.001;
-  if (d > maxd) { if (RigDebug.on) { RigDebug.clamps++; RigDebug.worst = Math.max(RigDebug.worst, d - maxd); } _t1.multiplyScalar(maxd / d); d = maxd; }
+  if (d > maxd) { if (RigDebug.on) { RigDebug.clamps++; RigDebug.worst = Math.max(RigDebug.worst, d - maxd); RigDebug.by.set(outHand, Math.max(RigDebug.by.get(outHand) || 0, d - maxd)); } _t1.multiplyScalar(maxd / d); d = maxd; }
   d = Math.max(d, 0.02);
   outHand.copy(S).add(_t1);
   const axis = _t1.divideScalar(d);

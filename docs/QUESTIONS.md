@@ -58,6 +58,13 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 
 114. **"Why can I move forward when charging a jump"** (TEST_FEEDBACK): it's on purpose: winding a jump from standstill crouches you into a slow shuffle (70% of walking speed) so you can line it up, and a sprint keeps running through the wind-up for a running jump. Rather be rooted in place while it winds from standstill (the sprint version unchanged)?
 
+## Open (2026-10-01 night, sound)
+
+119. **How should the punchier sounds be made?** (RESEARCH "Punchy sound, not cartoon sound"). Level 3's four new sounds are a sample of option A; play it and compare.
+   - **A. All code, upgraded:** everything stays synthesized, but on the new kit (struck "materials", snaps, thumps with no audible slide, grit, fire, echoes off the buildings). No downloads; every sound unique by construction.
+   - **B. Real recordings mixed in:** short recorded hits (steel on steel, stone, a cut through fruit, cloth) for the first few milliseconds, with code doing the body, the tail and the variation. Closer to Sekiro or Ghost of Tsushima, about 1-3 MB more to load. You'd choose the source; the free Sonniss game-audio bundles allow use in a game with no credit.
+120. **May I start rebuilding the existing sounds?** You asked me in Q44 not to touch them. You now want them unique and punchier, so this would replace that rule, one family at a time. First up would be the ones shared by the most different moves: the dash tear (dash, blink, finisher, follow), the gas burst (grapple, spin cut, the wheel), the flip (grapple, wall kick, enemy step), and the basic hit (most cuts and two Counters). Each one gets measured before and after, and you can A/B them in the Lab's Sound tab before they ship. Yes, or a different order?
+
 ## Open (2026-10-01, the tooling pass; details in docs/TOOLING.md)
 
 115. **Answered 2026-10-01: "No, no github checks".** Sessions run the check before pushing; nothing on GitHub. (Was: should a failed check stop a deploy, with GitHub running it on every push?)

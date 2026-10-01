@@ -1653,6 +1653,132 @@ const Sound = (() => {
     for (let i = 0; i < 5; i++) noise({ buf: brown, t: t + 0.05 + i * dur / 5, a: 0.002, d: 0.07, gain: 0.16 * k * (1 - i / 6), dest: d, filter: 'lowpass', f: 700 - i * 80 }); // stone kicked up along the way
   }
 
+  // ── the heavier kit (2026-10-01, RESEARCH "Punchy sound, not cartoon sound") ─────────────────────────────────────────
+  // The user: "Your capabilities are too basic and retro, I want more punchy and power sfx ... still too old timey nintendo
+  // cartooney gamey." What reads as cartoon is a clean tone you can hear sliding (sub()'s 120→36 Hz sine, the saw's 180→60):
+  // the ear follows the pitch and hears "bwow". What reads as real is a dense, broadband snap, an inharmonic material that
+  // rings for a moment (modes), a body with no audible slide, saturation and glue, the space around it, and width.
+  // These are new pieces; the old sounds don't use them (Q44 stands until the user says otherwise).
+  function bus(pan = 0, { drive = 0, comp = true, width = 0 } = {}) { // one sound's own glue: saturation, then a compressor that lets the snap through
+    const inp = ctx.createGain(); let node = inp;
+    if (drive) { const ws = ctx.createWaveShaper(); ws.curve = distCurve(drive); ws.oversample = '2x'; node.connect(ws); node = ws; }
+    const dc = ctx.createBiquadFilter(); dc.type = 'highpass'; dc.frequency.value = 22; dc.Q.value = 0.6; node.connect(dc); node = dc; // a shaper turns silence into a constant offset (an even curve has no zero point): a DC block, or it hums at -60 dB forever (measured 2026-10-01)
+    if (comp) { const c = ctx.createDynamicsCompressor(); c.threshold.value = -18; c.knee.value = 4; c.ratio.value = 5; c.attack.value = 0.006; c.release.value = 0.09; node.connect(c); node = c; } // 6 ms attack: the transient gets through before the squeeze
+    node.connect(out('sfx', pan)); return inp;
+  }
+  // A struck material: a short noise burst rings a bank of narrow resonators at the material's own (inharmonic) modes.
+  // Decay per mode sets the material (steel rings long and high, stone is short and dull, flesh barely rings at all).
+  const MAT = {
+    katana: { f: 1650, r: [1, 2.756, 5.404, 8.933, 13.34], d: [0.5, 0.32, 0.2, 0.12, 0.08], g: [1, 0.7, 0.5, 0.32, 0.2] },
+    stone: { f: 340, r: [1, 1.59, 2.14, 2.65, 3.91, 5.2], d: [0.09, 0.07, 0.06, 0.05, 0.035, 0.025], g: [1, 0.8, 0.7, 0.6, 0.4, 0.3] },
+    slab: { f: 120, r: [1, 1.71, 2.4, 3.3, 4.6], d: [0.22, 0.15, 0.11, 0.08, 0.05], g: [1, 0.7, 0.5, 0.4, 0.25] },
+    body: { f: 180, r: [1, 1.43, 2.1, 2.9], d: [0.05, 0.04, 0.03, 0.02], g: [1, 0.6, 0.4, 0.2] },
+  };
+  let impBuf = null;
+  function modal({ t = now(), mat = 'katana', pitch = 1, gain = 0.3, dest, damp = 1, verbAmt = 0 }) {
+    const M = MAT[mat], s = ctx.createBufferSource();
+    if (!impBuf || impBuf.sampleRate !== ctx.sampleRate) { impBuf = ctx.createBuffer(1, 96, ctx.sampleRate); const d = impBuf.getChannelData(0); d[0] = 1; for (let i = 1; i < 96; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / 14) * 0.6; } // the strike: a spike and a breath of noise (~2 ms)
+    s.buffer = impBuf; const eg = ctx.createGain(); eg.gain.value = 1; s.connect(eg);
+    M.r.forEach((r, i) => {
+      const f = M.f * pitch * r * (1 + rand(-0.012, 0.012)); if (f > 18000) return; const dec = M.d[i] * damp;
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = Math.min(900, Math.PI * f * dec / 6.9); // Q from the decay time (-60 dB)
+      const g = ctx.createGain(); g.gain.value = gain * M.g[i] * bp.Q.value * ctx.sampleRate / (2 * Math.PI * f) * 6; // a narrow band rings only as loud as its bandwidth lets an impulse in: this makes each mode ring at about `gain`
+      eg.connect(bp); bp.connect(g); g.connect(dest);
+      if (verbAmt) { const v = ctx.createGain(); v.gain.value = verbAmt; g.connect(v); v.connect(verbSend); }
+    });
+    s.start(t); s.stop(t + 0.01);
+  }
+  // The body of a hit, felt not heard: a sine that drops from a knock to its note in ~12 ms (too fast to hear as a slide),
+  // then holds there and dies, driven into saturation so its harmonics carry it on small speakers.
+  function thump({ t = now(), f = 55, from = 3.2, drop = 0.012, d = 0.35, gain = 0.8, dest, click = 0.4 }) {
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(f * from, t); o.frequency.exponentialRampToValueAtTime(f, t + drop);
+    const ws = ctx.createWaveShaper(); ws.curve = distCurve(3);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.002); g.gain.setTargetAtTime(gain * 0.55, t + 0.03, 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    const dc = ctx.createBiquadFilter(); dc.type = 'highpass'; dc.frequency.value = 22;
+    o.connect(ws); ws.connect(dc); dc.connect(g); g.connect(dest); o.start(t); o.stop(t + d + 0.02);
+    if (click) noise({ t, a: 0.0002, d: 0.003, gain: click, dest, filter: 'lowpass', f: 3500 }); // the beater: what tells the ear "now"
+  }
+  // The snap: three micro-transients stacked in 3 ms (air crack, mid knock, a saturated bite). Dense and broadband; no pitch.
+  function snap({ t = now(), gain = 0.8, dest, bright = 1 }) {
+    noise({ t, a: 0.0002, d: 0.0025, gain: gain * bright, dest, filter: 'highpass', f: 4500, q: 0.6 });
+    noise({ t: t + 0.0007, a: 0.0002, d: 0.006, gain: gain * 0.8, dest, filter: 'bandpass', f: 1900, q: 0.9, shaper: hardCurve });
+    noise({ t: t + 0.0015, a: 0.0003, d: 0.012, gain: gain * 0.6, dest, filter: 'lowpass', f: 900 });
+  }
+  // The crunch: the mids of a hit, saturated, short. This is the part a phone or laptop speaker actually plays.
+  function crunch({ t = now(), f = 650, d = 0.06, gain = 0.5, dest, q = 0.8 }) {
+    noise({ t, a: 0.0005, d, gain, dest, filter: 'bandpass', f, f2: f * 0.55, q, shaper: hardCurve, fTime: d });
+    noise({ buf: brown, t, a: 0.0005, d: d * 1.6, gain: gain * 0.7, dest, filter: 'bandpass', f: f * 0.45, q: 1.2, shaper: softCurve });
+  }
+  // Grit: many tiny grains through a band, their gaps widening like debris settling under gravity (n grains over d seconds).
+  function grit({ t = now(), d = 0.6, n = 30, f = 2500, q = 3, gain = 0.25, dest, settle = true, spread = 0.6 }) {
+    for (let i = 0; i < n; i++) {
+      const u = i / n, tt = t + (settle ? Math.pow(u, 0.6) : u) * d + rand(-0.01, 0.01) * d;
+      const g = gain * (1 - u * 0.85) * rand(0.4, 1), p = out('sfx', rand(-spread, spread));
+      noise({ t: Math.max(t, tt), a: 0.0003, d: rand(0.002, 0.012), gain: g, dest: p, filter: 'bandpass', f: f * rand(0.6, 1.6), q });
+    }
+  }
+  // A rush of air that rises (or falls) and is cut dead: wide (a different noise in each ear), never a tone.
+  function air({ t = now(), d = 0.12, f0 = 600, f1 = 3000, gain = 0.3, dest, q = 1.4, cut = true }) {
+    for (const side of [-0.7, 0.7]) {
+      const p = ctx.createStereoPanner(); p.pan.value = side; p.connect(dest);
+      const s = ctx.createBufferSource(); s.buffer = pink; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = q;
+      bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + d);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + d * (cut ? 0.92 : 0.4)); g.gain.exponentialRampToValueAtTime(0.0001, t + d + (cut ? 0.004 : d));
+      s.connect(bp); bp.connect(g); g.connect(p); s.start(t, rand(0, 1.5)); s.stop(t + d * 2 + 0.02);
+    }
+  }
+  // The rooftops answering: two short slaps off the buildings, darker each time (a city at night is a hard, open space).
+  function slap({ t = now(), src, gain = 0.25, times = [0.083, 0.151], lp = 2200 }) {
+    times.forEach((dt, i) => { const dl = ctx.createDelay(0.5); dl.delayTime.value = dt; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp / (i + 1); const g = ctx.createGain(); g.gain.value = gain / (i + 1); const p = ctx.createStereoPanner(); p.pan.value = i ? 0.6 : -0.6; src.connect(dl); dl.connect(f); f.connect(g); g.connect(p); p.connect(sfx); });
+  }
+  // Fire: a roar (noise in the low mids, breathing) with crackle in it.
+  function roar({ t = now(), d = 0.7, gain = 0.3, dest, f = 700 }) {
+    noise({ buf: pink, t, a: 0.03, d, gain, dest, filter: 'bandpass', f, f2: f * 0.5, q: 0.8, fTime: d, shaper: softCurve });
+    crackle({ t: t + 0.02, d: d * 0.9, n: Math.round(d * 40), gain: gain * 0.7, dest });
+  }
+
+  // ── charge level 3, every beat its own (CS-155, built from the kit above) ──
+  function elimBlink(step = 0) { // displaced air: a tear that rises and is cut dead, the pop of the space closing, a cyan fizz
+    if (!ok()) return; const t = now(), B = bus(0, { drive: 1.5 });
+    air({ t, d: 0.07, f0: 900 + step * 150, f1: 5200, gain: 0.45, dest: B });
+    snap({ t: t + 0.07, gain: 0.45, dest: B, bright: 1.2 }); crunch({ t: t + 0.07, f: 1400 + step * 200, d: 0.03, gain: 0.3, dest: B });
+    thump({ t: t + 0.07, f: 70 + step * 6, from: 2.4, d: 0.08, gain: 0.1, dest: B, click: 0 });
+    grit({ t: t + 0.07, d: 0.09, n: 10, f: 8000, q: 6, gain: 0.08, dest: B, settle: false, spread: 0.9 }); // the hologram's fizz
+  }
+  function elimCut(step = 0, { pan = 0, n = 1 } = {}) { // steel through someone: the snap, the blade's short ring (a cut, not a clang), the tear, the body
+    if (!ok()) return; const t = now(), B = bus(pan * 0.6, { drive: 1.5 }), more = Math.min(3, Math.max(0, n - 1));
+    snap({ t, gain: 1, dest: B, bright: 1.2 }); crunch({ t: t + 0.001, f: [700, 560, 820][step % 3], d: 0.07, gain: 0.55, dest: B });
+    modal({ t, mat: 'katana', pitch: [1, 0.84, 1.12][step % 3] * rand(0.98, 1.02), gain: 0.12, dest: B, damp: 0.45, verbAmt: 0.15 });
+    noise({ t: t + 0.002, a: 0.001, d: 0.11, gain: 0.5, dest: B, filter: 'bandpass', f: 3200, f2: 900, q: 1.2, shaper: softCurve }); // the tear
+    modal({ t: t + 0.004, mat: 'body', pitch: rand(0.9, 1.1), gain: 0.5, dest: B });
+    thump({ t: t + 0.004, f: [52, 46, 58][step % 3], d: 0.22, gain: 0.38, dest: B, click: 0 });
+    for (let i = 0; i < more; i++) { const tt = t + 0.018 + i * rand(0.012, 0.02); snap({ t: tt, gain: 0.45, dest: B, bright: 0.6 }); modal({ t: tt, mat: 'body', pitch: rand(0.8, 1.2), gain: 0.35, dest: B }); } // whoever stood beside them
+    if (step === 0) { air({ t: t + 0.01, d: 0.16, f0: 400, f1: 2400, gain: 0.25, dest: B, cut: false }); roar({ t: t + 0.01, d: 0.3, gain: 0.12, dest: B, f: 1100 }); } // the launch: they go up on a gust, the cut white hot
+    if (step === 1) air({ t: t + 0.005, d: 0.14, f0: 2600, f1: 380, gain: 0.22, dest: B, cut: false }); // driven down
+    if (step === 2) air({ t: t + 0.005, d: 0.14, f0: 500, f1: 3400, gain: 0.2, dest: B, cut: false }); // and back up
+    slap({ t, src: B, gain: 0.16 });
+  }
+  function elimRaise() { // the overhead held: the blade sings faintly, the air pulls in under it (rising, cut dead by the slam)
+    if (!ok()) return; const t = now(), B = bus(0, {});
+    modal({ t, mat: 'katana', pitch: 1.5, gain: 0.05, dest: B, damp: 1.4, verbAmt: 0.5 });
+    air({ t: t + 0.04, d: 0.46, f0: 180, f1: 1400, gain: 0.16, dest: B, q: 0.9 });
+    noise({ buf: brown, t: t + 0.04, a: 0.4, d: 0.06, gain: 0.25, dest: B, filter: 'lowpass', f: 160 }); // the pressure building
+  }
+  function elimSlam(n = 1, hold = 0.06) { // the roof breaks under the blade and burns: snap, stone, a body you feel, slabs thrown, fire, the buildings answering
+    if (!ok()) return; const t = now(), B = bus(0, { drive: 2 }), r = t + Math.max(0.03, hold * 0.8);
+    snap({ t, gain: 1, dest: B, bright: 1.2 }); crunch({ t, f: 520, d: 0.12, gain: 0.7, dest: B }); crunch({ t: r, f: 900, d: 0.08, gain: 0.4, dest: B });
+    modal({ t, mat: 'katana', pitch: 0.7, gain: 0.1, dest: B, damp: 0.6, verbAmt: 0.3 });
+    modal({ t: t + 0.002, mat: 'stone', pitch: rand(0.95, 1.05), gain: 0.7, dest: B });
+    modal({ t: t + 0.004, mat: 'slab', pitch: 1, gain: 0.6, dest: B, verbAmt: 0.25 });
+    thump({ t, f: 40, from: 4, drop: 0.016, d: 0.9, gain: 0.55, dest: B, click: 0 });
+    noise({ buf: brown, t: r, a: 0.004, d: 1.2, gain: 0.3, dest: B, filter: 'lowpass', f: 1400, f2: 70, fTime: 1.1, verbAmt: 0.35 }); // the rumble after
+    grit({ t: r + 0.04, d: 0.9, n: 34, f: 1800, q: 2.5, gain: 0.45, dest: B }); // slabs and chips raining back down
+    roar({ t: r, d: 0.75, gain: 0.35, dest: B, f: 750 }); // the cut burning
+    for (let i = 0; i < Math.min(4, n - 1); i++) modal({ t: t + 0.01 + i * 0.013, mat: 'body', pitch: rand(0.7, 1.1), gain: 0.4, dest: B }); // everyone it took
+    slap({ t, src: B, gain: 0.3, times: [0.09, 0.17, 0.29] });
+    duckWorld(0.25, Math.max(0.06, hold), 0.4);
+  }
+
   function _force(v) { force = v; }
   function setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : Settings.get('volume'); }
   function setVolume(v) { Settings.set('volume', v); if (master && !muted) master.gain.value = v; }
@@ -1660,7 +1786,7 @@ const Sound = (() => {
   // The building blocks, for the Sound Lab (dev/lab/sound.js): it runs a copy of any sound, or a new one, against these
   // so what it makes pastes straight into this file. Read-only; nothing here changes a sound (Q44).
   const _kit = {
-    now, out, env, tone, noise, ring, sub, crack, chirp, tail, crackle, flange, jet, swell, explode, scrape, steelRing, cut, distCurve, makeNoise,
+    now, out, env, tone, noise, ring, sub, crack, chirp, tail, crackle, flange, jet, swell, explode, scrape, steelRing, cut, distCurve, makeNoise, bus, modal, thump, snap, crunch, grit, air, slap, roar, MAT,
     get ok() { return ok; }, get ctx() { return ctx; }, get white() { return white; }, get pink() { return pink; }, get brown() { return brown; },
     get hardCurve() { return hardCurve; }, get softCurve() { return softCurve; }, get sfx() { return sfx; }, get world() { return world; }, get verbSend() { return verbSend; },
     RING_R, RING_A, RING_D, CUTS, CUT_VOICE, BPM,
@@ -1679,5 +1805,6 @@ const Sound = (() => {
     parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, dragonCrash, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, pierceTell, boltAction, enemyBlock, deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, kneeLand, postureBreak, killConfirm, lastKill, dropBoom, gasBurst, lift, sonicBoom, cloudPass, apex, grappleMiss, grappleStow, grappleDry, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
     starChord, starHum, kaguraSun, kaguraSlash, kaguraBed, dragon, dragonCoil, kaguraSun2, dragon2, dragonCrash2, flameBed, dip, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
     gatherStart, gatherTick, gatherStop, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
+    elimBlink, elimCut, elimRaise, elimSlam,
   };
 })();

@@ -198,6 +198,8 @@ What the review found about how sessions have worked, and what's different now:
 - **No travel:** poses are around the hips; how far the body moves (a lunge, a blink) is still authored in the attack (`lunge`, the elim blinks).
 - **Depth is the weakest axis:** an arm pointing at the camera foreshortens; MediaPipe's depth is an estimate. Where a frame looks wrong but the numbers are good, a second view is the next tool (not built).
 - **Holds** are found from hand speed, which is jittery on blurred frames: read them, don't trust them blindly.
+- **Motion blur and anime lose the tracker** (2026-10-01): Victor's crouch and air cuts (blur; it jumped to the other fighter) and Zenitsu's folded crouch (drawn, not filmed: only leg fragments) gave nothing usable. Check `check.png` first. Where it fails, pose by eye and compare side-on: **`dev/scenarios/pose-side.js --arg poses=A,B`** renders any poses from the side, for laying next to a reference frame.
+- **Reach, per limb** (2026-10-01): the clip lint now names which limb can't reach and by how much (`armR 27.9, legL 14.8`), from `RigDebug.by`. Pulling a hand in along its own direction until it just reaches keeps the posed angle. A clamped arm in an approved move is usually just a straight arm, so leave it.
 
 ### One runner, one checker, shared
 

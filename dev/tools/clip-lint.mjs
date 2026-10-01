@@ -21,7 +21,7 @@ for (const [name, c] of Object.entries(R.A)) {
       R.Animator.evalClip(c, t, start, pose); const before = R.RigDebug.clamps;
       R.solveRig({ x: 0, y: 0, z: 0, yaw: 0, build: b, anim: { pose } }, J); frames++; if (R.RigDebug.clamps > before) clamped++;
     }
-    if (clamped) issues.push({ rule: 'IK_CLAMP', build: bk, frames: `${clamped}/${frames}`, worstCm: +(R.RigDebug.worst * 100).toFixed(1) });
+    if (clamped) issues.push({ rule: 'IK_CLAMP', build: bk, frames: `${clamped}/${frames}`, worstCm: +(R.RigDebug.worst * 100).toFixed(1), limbs: Object.fromEntries([['armR', J.haR], ['armL', J.haL], ['legR', J.ftR], ['legL', J.ftL]].filter(([, j]) => R.RigDebug.by.has(j)).map(([k, j]) => [k, +(R.RigDebug.by.get(j) * 100).toFixed(1)])) });
     R.RigDebug.on = false;
   }
   for (let i = 1; i < c.keys.length; i++) for (const ch of R.ANGLE_CH) { const a = c.keys[i - 1].p[ch], z = c.keys[i].p[ch]; if (Math.abs(z - a) > Math.PI && !c.spin) issues.push({ rule: 'ANGLE_WRAP', channel: ch, at: c.keys[i].t, deg: +((z - a) * 180 / Math.PI).toFixed(0) }); }
@@ -32,5 +32,5 @@ if (args.includes('--json')) console.log(JSON.stringify(rows, null, 1));
 else {
   const count = (r) => rows.filter((x) => x.issues.some((i) => i.rule === r)).length;
   console.log(`${Object.keys(R.A).length} poses and clips · ${rows.length} clips with findings · IK_CLAMP ${count('IK_CLAMP')} · ANGLE_WRAP ${count('ANGLE_WRAP')} · NO_CONTACT ${count('NO_CONTACT')}`);
-  for (const r of rows) console.log(`  ${r.clip} (${r.dur} s): ${r.issues.map((i) => i.rule === 'IK_CLAMP' ? `IK_CLAMP ${i.build} ${i.frames} frames, worst ${i.worstCm} cm` : i.rule === 'ANGLE_WRAP' ? `ANGLE_WRAP ${i.channel} ${i.deg}° at ${i.at}` : i.rule).join(' · ')}`);
+  for (const r of rows) console.log(`  ${r.clip} (${r.dur} s): ${r.issues.map((i) => i.rule === 'IK_CLAMP' ? `IK_CLAMP ${i.build} ${i.frames} frames, worst ${i.worstCm} cm (${Object.entries(i.limbs).map(([k, v]) => k + ' ' + v).join(', ')})` : i.rule === 'ANGLE_WRAP' ? `ANGLE_WRAP ${i.channel} ${i.deg}° at ${i.at}` : i.rule).join(' · ')}`);
 }

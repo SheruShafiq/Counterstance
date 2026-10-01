@@ -4,6 +4,16 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-01 night (in chat)
+
+| # | The user | Status |
+|---|---|---|
+| FB-023 | "Lets start by building victor fixes, a special problem I notice with the victor move is as that it's locking character into a position, so my final smash can't dmaage everyone in the area if they happen to be nearby. It's not as free flowing as the rest of the game." | **built** CS-155: the stick steers each blink, the overhead walks, a dash or jump leaves at any beat, the slam takes everyone within 6 m (GDD 3.2a) |
+| FB-024 | "Also yeah I get the ground parry in, also the emptu wheel, thunder clap and older animation clips" | **built** CS-157 (ground parry), CS-156 (the wheel's stone), CS-158 (Thunderclap's poses); CS-159 reviewed (the remaining clamps are straight arms in approved moves: left alone, rule 12) |
+| FB-025 | "also am noticiing reused sfx and fx again, everything must be unique and impactful." | **open** CS-161: the audit (CHANGELOG 2026-10-01 night); level 3's sounds and effects are now its own; the rest waits on QUESTIONS 119-120 |
+| FB-026 | "Could you do some research specifically into making better SFX? Your capabilities are too basic and retro, I want more punchy and power sfx. Dont misunderstand the current sfx is good, but it's still too old timey nintendo cartooney gamey." | **built** the research (RESEARCH "Punchy sound, not cartoon sound") and the new kit in audio.js; **question** QUESTIONS 119 (which route) |
+| FB-027 | "just added the victor clip to downloads" | **built** tracked into `dev/refs/victor` (CS-155) |
+
 ## THINGS_THE_ USER_WAS_WONDERING.md
 
 | # | The user | Status |
@@ -15,9 +25,9 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 
 | # | The user | Status |
 |---|---|---|
-| FB-020 | "The level 3 charged attack isn't nearly as visually impactful, cool or fun as victors... Also it keeps getting blocked, I think level 3 shouldnt be blocked, it should break enemies gaurd." | **open** CS-155: rebuild it 1:1 from the clip with the reference pipeline (TOOLING §6), and make it break guards |
-| FB-021 | "The wheel's ending on nothing is good, it does look like a bunch a turd on the ground though, should be more like stone particles flyin about" | **open** CS-156: the ending kept; its ground effect becomes flying stone chips |
-| FB-022 | "Also why can't I parry fall damage??" | **open** CS-157: a parry on landing that cancels fall damage (one parry, rule 1: the same parry, carried by the ground) |
+| FB-020 | "The level 3 charged attack isn't nearly as visually impactful, cool or fun as victors... Also it keeps getting blocked, I think level 3 shouldnt be blocked, it should break enemies gaurd." | **built** CS-155 (2026-10-01 night): every beat its own clip from the clip, crescents, cyan ghosts, the burning wall, new sounds; every hit breaks a guard |
+| FB-021 | "The wheel's ending on nothing is good, it does look like a bunch a turd on the ground though, should be more like stone particles flyin about" | **built** CS-156 (2026-10-01 night): stone chips and grit thrown along the spin, cut lines instead of the stain |
+| FB-022 | "Also why can't I parry fall damage??" | **built** CS-157 (2026-10-01 night): the ground is a blow from below; the one parry answers it (GDD 1.5) |
 
 ## 2026-10-01 playtest (built in 8ce61b9, CS-142)
 
@@ -26,7 +36,7 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-001 | "Counter kills are beautiful and perfect" | **approved** (BOARD DONE) |
 | FB-002 | "I like the sliders for tuning alot, but our UI in general needs a revamp, all be it that's a much bigger pass, also not enough sliders, give me even more tuning options." | **built** more sliders (CS-142); **open** the UI revamp, CS-127 |
 | FB-003 | "The colors improved on counters are nice, but I wish that the parry bars also represented which counter am I on right now, with some kinda rough indicator how long until the next one, previous one, etc." | **built** the Counter ladder on the HUD (CS-142) |
-| FB-004 | "Thunderclap pose is indeed improved but at some points it still doesn't quite add up, he's randomly up and then back down again without a clear transition or intent." | **built** the pose held (CS-142); **open** a 1:1 redo with the reference pipeline (the user, 2026-10-01: "None of the current comprimises") |
+| FB-004 | "Thunderclap pose is indeed improved but at some points it still doesn't quite add up, he's randomly up and then back down again without a clear transition or intent." | **built** the pose held (CS-142); **built** CS-158 (2026-10-01 night): one low family matched to the clip; no more rising 40 cm per flash |
 | FB-005 | "Mercy kill does look alot better, the death animation is just a bit sad though, the character in the crouching pose just turned 180 degrees, clipped through the ground and disapeared." | **built** the body laid on its side, motes (CS-142) |
 | FB-006 | "The brutal kill is great, keep the blood red not green and the SFX for both mercy kill and brutal are not great" | **built** red blood, new sounds (CS-142) |
 | FB-007 | "I see the lightshafts indeed, all be it, I have a feeling they can look much prettier than they currently do, they don't look great yet" | **open** CS-133 |
