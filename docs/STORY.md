@@ -2,6 +2,9 @@
 
 ## v5: rewriting it together, one section at a time (started 2026-10-01)
 
+**Implementation started, 2026-10-02 (CS-177).** The user: "I want you to look at the storyboard and start building the main campaign, locations, areas etc." Ten locations are now playable blockouts, with an opening traversal/combat skeleton from chapel square to the club and home. New campaign and Explore Tombaugh are separate; the location tour does not advance the story or overwrite its save. Five walking lines are copied from the storyboard. This is not a new story draft: the montage, dance, supporting cast scenes, oath, later encounters and finale remain to build. The temporary bar interaction skips to 00:17; it does not settle the finished clock/dance pacing. GDD §11 and CHANGELOG have the exact scope and checks.
+
+
 **How this works now.** The user, 2026-10-01: "I asked you to help me understand what's going wrong and rewrite with me, rather than just do the whole thing yourself ... rewrite the whole thing with you, one section at a time, back and forth, throw ideas and thoughts against each other until we have something concrete, it also especially needs to fit into Project_0's rules and boundaries."
 
 - One section per round: what's working, what isn't, ideas thrown against each other, the user's call.

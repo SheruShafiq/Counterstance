@@ -2,6 +2,18 @@
 
 Play at **https://counterstance.vercel.app**. Only what you haven't played yet is here. Everything you've already tested is in [TESTED.md](TESTED.md), with your verdict on each. Anything a script could check, I checked myself (e.g. the docs are a 404 on the live site, and no kanji is left).
 
+## 0. Tombaugh campaign locations (2026-10-02, CS-177)
+
+These are playable layouts and the first combat skeleton, not finished story scenes.
+
+- [ ] **New campaign:** start in chapel square. Walk toward the amber exit sign; **F** (Use) or tap its button. Follow the long street to the club. Try street level and the ramp/upper crossing.
+- [ ] **Club:** go around the raised platform to the bar; **F / Wait at the bar · 00:17** starts the outbreak. Fight the taken, then the arriving security wave. Reach the far service exit after clearing them; continue home. Does the space support your movement and Counters?
+- [ ] **Retry and Continue:** die in either wave and retry; quit to title and Continue. You should resume the saved encounter, with the wave restored.
+- [ ] **Explore Tombaugh:** visit all ten districts from the title or campaign pause menu. Especially the reactor tunnel's close quarters, the scrapyard's vertical space, and the old resorts' grapple distances. Walk to an exit to continue the tour. Your campaign save should remain intact.
+- [ ] **Two players:** connect with F2, then New campaign. Both meet at an exit; either can press Use. One Vee and one Clyde can be chosen through each player's Settings. Try a guest-triggered retry. Solo currently has no AI companion.
+- [ ] **Phone:** landscape, travel using the visible button. Check readability, heat and smoothness in the club fight. The physical iPhone has not been benchmarked.
+
+
 ## 0. Clyde's gun (2026-10-02, CS-005)
 
 - [ ] **Become Clyde:** Playground, press **V** (again for Vee). The blade becomes a heavy pistol.

@@ -859,6 +859,18 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
 
 ## 11. Levels and structure
 
+### Campaign implementation · FIRST PLAYABLE (2026-10-02, CS-177)
+
+`Storyboard.md` is the current source, with decisions in STORY v5. `js/campaign.js` introduces `TOMBAUGH`, `TownArt` and `Campaign`, separate from the legacy `Level` rooftop prototype. The title's New campaign now enters chapel square; Explore Tombaugh selects ten preliminary playable districts: square, long streets, club, home/garage, scrapyard, lower ring, outer works, honeymoon strip, port, quarantine line. Each has its own geometry, ground route, optional vertical routes, signage and entrance/exit. One district loads at a time. The Heart is visible from the outdoor districts. Static instanced architecture is a blockout, not the final destructible environment.
+
+- **Opening skeleton:** square → long streets (five storyboard dialogue lines) → club (8 taken, then 6 security archetypes) → home. The bar's explicit wait interaction advances colony time to 00:17; the final dance and its timed outbreak are not implemented. No automatic camera yaw changes during play. No movement/combat unlock restrictions implemented in this layout pass.
+- **Co-op:** host owns waves and checkpoints; both living players must meet at the exit. Guests can request travel and retries. 12 + 10 enemies, max 8 alive; solo max 6. Position/combat replication uses the established channels; reliable events carry locations, clock and objectives. Protocol 10. Solo AI companion remains CS-033; solo currently plays the selected hero alone.
+- **Save:** `tombaugh_campaign_v1`, validated version/location/stage/clock. Saves area entrance, outbreak, reinforcements, escape and home. Retry restores the checkpoint and its encounter. Exploring other areas does not save over it. No old `night1_cp` conversion.
+- **Controls:** F (the existing Use binding), pad Use, or a visible touch button near exits/the bar. Title/pause → Explore Tombaugh. The existing Settings → Play as Clyde selects the hero. Later locations contain no scripted story events yet.
+- **Clock:** real elapsed seconds, solo pause respected, host synchronized every 0.5 s; world clock textures update once per minute. The chapter's large time jumps will accompany its future scenes. The first pass does not schedule the later six-hour waves.
+- **History:** the Burning Ward is retired from player-facing menus; its old data/method remain for dev regression checks. The older design bullets below remain requirements for the finished campaign, not a description of this skeleton. In particular progression, 30-minute chapters, secrets, chapter records, tutorials and the AI partner are unfinished.
+
+
 - A linear story in distinct levels, following Sifu's level philosophy. **SETTLED**
 - **Level count and locations:** LORE. A club-like level is settled. Night One's place is undecided.
 - **Length:** about 30 minutes per level.
@@ -887,7 +899,7 @@ The user: "I also want to test making cutscenes, for example the prologue of the
 
 The lore session is running in `LORE.md`: its constraints, the starting pitches, and the questions. The name **Counterstance** is settled.
 
-- **The campaign** (2026-10-01): the user's storyboard (`Storyboard.md`) is the source. STORY.md v3 maps it; **v4 (PROPOSED)** writes it through with the middle rebuilt as one chain and four threads from the draft (QUESTIONS 82-85). Settled lore stays in LORE.md until the user decides 78 and 82-85.
+- **The campaign** (2026-10-02): `Storyboard.md` is the one living storyboard; decisions are in STORY v5 and LORE. STORY v4 is superseded. The first playable locations and opening skeleton are described in §11 (CS-177).
 
 ---
 

@@ -55,6 +55,13 @@
   .rules li { display: grid; grid-template-columns: 6.2em 1fr; gap: 12px; font-size: 13px; line-height: 1.55; color: var(--paper-dim); }
   .rules b { font-weight: 600; color: var(--paper); letter-spacing: 0.06em; }
   .rules .k { color: var(--gold); font-size: 11px; letter-spacing: 0.18em; padding-top: 2px; }
+  #townmenu .panel { max-height:90vh; overflow:auto; gap:12px; }
+  #townmenu h2, #townmenu p { margin:0; }
+  #townmenu p { color:var(--paper-dim); font-size:12px; }
+  .town-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 20px; }
+  #townmenu .mi-k { font-size:20px; }
+  #townmenu .mi { padding:10px; }
+  @media(max-width:600px) { .town-grid { grid-template-columns:1fr; } #townmenu .mi-k { font-size:17px; } }
   .title-grid { width: min(1100px, 100%); grid-template-columns: 1fr; align-items: center; gap: clamp(20px, 4vw, 56px); }
   @media (min-width: 900px) { .title-grid { grid-template-columns: 1.05fr 1fr; } }
   .t-left, .t-right { display: grid; gap: 20px; align-content: center; }

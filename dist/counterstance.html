@@ -42,6 +42,13 @@
   .rules li { display: grid; grid-template-columns: 6.2em 1fr; gap: 12px; font-size: 13px; line-height: 1.55; color: var(--paper-dim); }
   .rules b { font-weight: 600; color: var(--paper); letter-spacing: 0.06em; }
   .rules .k { color: var(--gold); font-size: 11px; letter-spacing: 0.18em; padding-top: 2px; }
+  #townmenu .panel { max-height:90vh; overflow:auto; gap:12px; }
+  #townmenu h2, #townmenu p { margin:0; }
+  #townmenu p { color:var(--paper-dim); font-size:12px; }
+  .town-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 20px; }
+  #townmenu .mi-k { font-size:20px; }
+  #townmenu .mi { padding:10px; }
+  @media(max-width:600px) { .town-grid { grid-template-columns:1fr; } #townmenu .mi-k { font-size:17px; } }
   .title-grid { width: min(1100px, 100%); grid-template-columns: 1fr; align-items: center; gap: clamp(20px, 4vw, 56px); }
   @media (min-width: 900px) { .title-grid { grid-template-columns: 1.05fr 1fr; } }
   .t-left, .t-right { display: grid; gap: 20px; align-content: center; }
@@ -207,7 +214,8 @@
     </div>
     <nav class="menu main" aria-label="Main menu">
       <button class="mi" id="m-continue" type="button" hidden disabled><span class="mi-n">00</span><span class="mi-k">Continue</span><span class="mi-s" id="m-continue-s">Night One</span></button>
-      <button class="mi" id="m-story" type="button" disabled><span class="mi-n">01</span><span class="mi-k">Night One</span><span class="mi-s" id="m-story-s">Loading…</span></button>
+      <button class="mi" id="m-story" type="button" disabled><span class="mi-n">01</span><span class="mi-k">New campaign</span><span class="mi-s" id="m-story-s">Loading…</span></button>
+      <button class="mi" id="m-town" type="button"><span class="mi-n">↗</span><span class="mi-k">Explore Tombaugh</span><span class="mi-s">Ten campaign locations · first layout pass</span></button>
       <button class="mi" id="m-arcade" type="button" disabled><span class="mi-n">02</span><span class="mi-k">Arcade</span><span class="mi-s" id="m-arcade-s">Endless waves on one rooftop</span></button>
       <button class="mi" id="m-playground" type="button" disabled><span class="mi-n">03</span><span class="mi-k">Playground</span><span class="mi-s">Every move, a place to try it</span></button>
       <button class="mi" id="m-coop" type="button" disabled><span class="mi-n">04</span><span class="mi-k">Co-op</span><span class="mi-s">Two computers, one room name (F2 any time)</span></button>
@@ -5375,13 +5383,19 @@ const World = {
   // Swap the walkable world: 'arena' (the wave rooftop) or a level definition.
   load(layout) {
     if (this.layout === layout) return;
+    if (typeof TownArt !== 'undefined' && this.layout && this.layout.kind === 'campaign') TownArt.clear();
     this.layout = layout;
     if (this.G) { R.world.remove(this.G); this.G.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
     this.G = new THREE.Group(); R.world.add(this.G);
     this.boxes = []; this.ramps = []; this.pads = []; this.fires = []; this.lanterns = []; this.wards = []; this.fades = []; Destruct.clearLayout();
     if (layout === 'arena') this.buildArena(this.G);
+    else if (layout.kind === 'campaign') TownArt.build(this.G, layout);
     else if (layout.kind === 'playground') this.buildPlayground(this.G, layout);
     else this.buildLevel(this.G, layout);
+    const town = layout.kind === 'campaign';
+    this.sky.visible = this.moon.visible = this.rain.visible = !town;
+    R.bg.set(town ? '#020203' : '#1a0f1e');
+    if (!town) this.fogDensityTarget = 0.011;
     this.index();
   },
   index() {
@@ -5787,7 +5801,7 @@ const World = {
     this.fogBase.lerp(this.fogBaseTarget, 1 - Math.exp(-0.8 * dt)); this.fogDensity = damp(this.fogDensity, this.fogDensityTarget, 0.8, dt);
     this.fogColor.setRGB(this.fogBase.r + this.lightning * 0.25, this.fogBase.g + this.lightning * 0.25, this.fogBase.b + this.lightning * 0.35);
     // embers rise from the streets, smoke drifts from the fires
-    for (let i = 0; i < 2 + intensity * 3; i++) if (chance(dt * 22)) FX.ember(cam.x + rand(-18, 18), rand(-2, 1), cam.z + rand(-18, 18), { vy: rand(1.2, 3.2), color: chance(0.8) ? COL.ember : COL.gold });
+    for (let i = 0; this.layout.kind !== 'campaign' && i < 2 + intensity * 3; i++) if (chance(dt * 22)) FX.ember(cam.x + rand(-18, 18), rand(-2, 1), cam.z + rand(-18, 18), { vy: rand(1.2, 3.2), color: chance(0.8) ? COL.ember : COL.gold });
   },
 
   // ── procedural textures ─────────────────────────────────────────────────────
@@ -11469,7 +11483,7 @@ const Perf = {
       `${(1000 / avg).toFixed(0)} FPS · ${avg.toFixed(1)} ms avg · ${p95.toFixed(1)} p95 · ${worst.toFixed(1)} worst`,
       `${this.calls} draw calls · ${(this.tris / 1000).toFixed(0)}k triangles`,
       `${inf.memory.geometries} geometries · ${inf.memory.textures} textures · ${inf.programs ? inf.programs.length : '?'} shaders`,
-      `render scale ${pr.toFixed(2)}${typeof Touch !== 'undefined' && Touch.on ? ` · auto ${Touch.dynScale.toFixed(2)}` : ''} · ${this.steps} sim steps`,
+      `render scale ${pr.toFixed(2)}${typeof Touch !== 'undefined' && Touch.on ? ` · auto ${(Touch.dynScale ?? 1).toFixed(2)}` : ''} · ${this.steps} sim steps`,
     ];
     // what the browser says sound adds after the picture (the motion manual: "audio needs its own timeline"; for CS-056's
     // calibration). Bluetooth headphones show up here as a big output figure. Safari may not report outputLatency (0).
@@ -11704,8 +11718,8 @@ const HUD = {
     if (typeof Net !== 'undefined' && Net.connected) { ctx.save(); try { Net.drawHUD(ctx, s, proj, W, H); } finally { ctx.restore(); } } // co-op: your partner's bar, where they are, who's down
     ctx.textAlign = 'right'; ctx.font = `${txs(13, s)}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.7)';
     const story = Game.mode === 'story', pg = Game.mode === 'playground';
-    const f = story && Level.fight, left = story || pg ? (f ? f.queue.length + Enemies.list.length : 0) : Game.remaining();
-    ctx.fillText(pg ? `PLAYGROUND · ${PLAYGROUND.stations[Game.pgStation].name}` : story ? (f ? NIGHT_ONE.rooms[f.i].name : `${NIGHT_ONE.title} · ${Level.cleared}/${NIGHT_ONE.rooms.length}`) : `WAVE ${Game.wave}`, W - 34 * s, 34 * s);
+    const f = story && Level.fight, left = Game.mode === 'campaign' ? Campaign.queue.length + Enemies.list.filter((e) => e.alive).length : story || pg ? (f ? f.queue.length + Enemies.list.length : 0) : Game.remaining();
+    ctx.fillText(Game.mode === 'campaign' ? Campaign.def.name.toUpperCase() : pg ? `PLAYGROUND · ${PLAYGROUND.stations[Game.pgStation].name}` : story ? (f ? NIGHT_ONE.rooms[f.i].name : `${NIGHT_ONE.title} · ${Level.cleared}/${NIGHT_ONE.rooms.length}`) : `WAVE ${Game.wave}`, W - 34 * s, 34 * s);
     ctx.fillStyle = 'rgba(244,239,228,0.45)';
     ctx.fillText(left > 0 ? `${left} REMAIN` : '', W - 34 * s, 54 * s);
     ctx.fillText(Sound.muted ? 'SOUND OFF' : '', W - 34 * s, 74 * s);
@@ -11935,8 +11949,9 @@ const Menu = {
 
   init() {
     const on = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', (e) => { e.stopPropagation(); if (performance.now() < this.swallowUntil) return; Sound.ui(); fn(); }); };
-    on('m-continue', () => Loading.run(() => Game.startStory(store.get('night1_cp', 0))));
-    on('m-story', () => Loading.run(() => { store.set('night1_cp', 0); Game.startStory(0); }));
+    on('m-continue', () => Loading.run(() => Campaign.start(store.get(Campaign.SAVE, null))));
+    on('m-story', () => Loading.run(() => Campaign.start()));
+    on('m-town', () => Campaign.openLocations());
     on('m-arcade', () => Loading.run(() => Game.start(Settings.get('arcadeStart'))));
     on('m-playground', () => Loading.run(() => Game.startPlayground(0)));
     on('m-coop', () => CoopUI.open());
@@ -11950,9 +11965,9 @@ const Menu = {
     on('p-options', () => this.options('controls'));
     on('p-coop', () => CoopUI.open());
     on('p-quit', () => Game.toTitle());
-    on('p-pg', () => PG.open());
+    on('p-pg', () => Game.mode === 'campaign' ? Campaign.openLocations() : PG.open());
     on('d-retry', () => Game.retry());
-    on('d-top', () => (Game.mode === 'arcade' ? Game.toTitle() : Game.mode === 'story' ? Game.toTitle() : Game.start(1)));
+    on('d-top', () => (Game.mode === 'arcade' ? Game.toTitle() : (Game.mode === 'story' || Game.mode === 'campaign') ? Game.toTitle() : Game.start(1)));
     on('v-title', () => Game.toTitle());
     on('v-arcade', () => Game.start(Settings.get('arcadeStart')));
     on('opt-back', () => this.goBack());
@@ -11976,18 +11991,18 @@ const Menu = {
     if (this.cur === 'title') this.focusFirst();
   },
   refreshTitle() {
-    const cp = store.get('night1_cp', 0), done = store.get('night1_done', false), room = NIGHT_ONE.rooms[cp - 1];
-    $('m-continue').hidden = !(cp > 0);
-    $('m-continue-s').textContent = cp > 0 ? `Night One · after ${room ? titleCase(room.name) : 'the last room'}` : '';
-    $('m-story').querySelector('.mi-k').textContent = cp > 0 ? 'New night' : 'Night One';
-    $('m-story-s').textContent = `${NIGHT_ONE.name} — five rooms and a duel${done ? ' · answered' : ''}`;
+    const save = Campaign.clean(store.get(Campaign.SAVE, null));
+    $('m-continue').hidden = !save;
+    $('m-continue-s').textContent = save ? TOMBAUGH.find((d) => d.id === save.place).name + ' · checkpoint' : '';
+    $('m-story').querySelector('.mi-k').textContent = 'New campaign';
+    $('m-story-s').textContent = 'Chapter 1 · first playable · solo AI partner not built yet';
     const sw = Settings.get('arcadeStart');
     $('m-arcade-s').textContent = `Endless waves on one rooftop${sw > 1 ? ` · from wave ${sw}` : ''}${Game.bestWave ? ` · best wave ${Game.bestWave}` : ''}`;
-    // co-op: the night isn't shared yet; the other two are, and join the partner where they are
+    // The campaign shares checkpoints and district exits; the old rooftop night stays dev-only.
     const co = typeof Net !== 'undefined' && Net.connected;
-    $('m-story').disabled = co || !this.ready; $('m-continue').disabled = co || !this.ready;
+    $('m-story').disabled = !this.ready; $('m-continue').disabled = !this.ready; $('m-town').disabled = !this.ready;
     if (co) {
-      $('m-story-s').textContent = 'One player only, for now';
+      $('m-story-s').textContent = 'Chapter 1 · play together · both meet at area exits';
       $('m-arcade-s').textContent = Net.role === 'guest' ? 'Together · join your partner, or start a run' : 'Together · waves scale for two';
     }
     $('m-coop').querySelector('.mi-s').textContent = co ? `Connected${Partner.name ? ' with ' + titleCase(Partner.name) : ''} · F2` : 'Two computers, one room name (F2 any time)';
@@ -12004,7 +12019,9 @@ const Menu = {
       $('p-restart-k').textContent = story ? 'Restart from checkpoint' : pg ? 'Restart the station' : `Restart the run${Settings.get('arcadeStart') > 1 ? ` (wave ${Settings.get('arcadeStart')})` : ''}`;
       $('p-restart-s').textContent = story ? (Level.checkpoint > 0 ? `After ${titleCase(NIGHT_ONE.rooms[Level.checkpoint - 1].name)}` : 'The start of the night') : co && !pg ? 'For both of you' : '';
       $('p-quit').querySelector('.mi-k').textContent = co ? 'Quit to title (still connected)' : 'Quit to title';
-      $('p-pg').hidden = !pg;
+      $('p-pg').hidden = !pg && Game.mode !== 'campaign';
+      $('p-pg').querySelector('.mi-k').textContent = Game.mode === 'campaign' ? 'Explore Tombaugh' : 'Go to · summon';
+      if (Game.mode === 'campaign') { $('p-restart-k').textContent = 'Restart from checkpoint'; $('p-restart-s').textContent = Campaign.def.name; }
     }
     requestAnimationFrame(() => this.focusFirst());
   },
@@ -12017,6 +12034,7 @@ const Menu = {
   goBack() {
     if (this.cur === 'options') { this.cancelCapture(); this.open(this.back || 'title'); return; }
     if (this.cur === 'pause' || this.cur === 'pgmenu') { Game.resume(); return; }
+    if (this.cur === 'townmenu') { this.open(Campaign.menuBack || 'title'); return; }
     if (this.cur === 'howto') { this.open('title'); return; }
     if (this.cur === 'tune') { this.open('pgmenu'); PG.sync(); return; }
   },
@@ -12046,6 +12064,7 @@ const Menu = {
     $('d-retry-k').textContent = story ? 'Retry' : `Retry wave ${Game.wave}`;
     $('d-retry-s').textContent = story ? (Level.checkpoint > 0 ? `From after ${titleCase(NIGHT_ONE.rooms[Level.checkpoint - 1].name)}` : 'From the start of the night') : '';
     $('d-top-k').textContent = story ? 'Quit to title' : 'From the top';
+    if (Game.mode === 'campaign') { $('d-h').textContent = `You fell in ${Campaign.def.name}.`; $('d-retry-k').textContent = 'Retry checkpoint'; $('d-retry-s').textContent = 'Return to the start of this encounter'; $('d-top-k').textContent = 'Quit to title'; }
     this.open('dead');
   },
   syncSettings() { for (const f of this.syncers || []) f(); }, // after a preset (the touch scheme) changes several at once
@@ -12253,14 +12272,14 @@ const Game = {
     FX.init();
     Threats.init();
     World.build();
-    Level.load(NIGHT_ONE); // the title looks down the night's first roofs
+    World.load(TOMBAUGH[0]); // the title now belongs to the campaign's town
     Input.init(document.getElementById('gl'));
     window.addEventListener('resize', () => { R.resize(); HUD.resize(); });
     window.addEventListener('blur', () => { if (this.state === 'play') this.pause(); });
     // losing the mouse (Esc in the browser) mid-fight is a pause, not a dead camera
     document.addEventListener('pointerlockchange', () => { if (!Input.locked && this.state === 'play' && this.hadLock) this.pause(); this.hadLock = Input.locked; });
-    Player.init(NIGHT_ONE.start.x, NIGHT_ONE.start.z);
-    Cam.yaw = Math.PI * 0.85; Cam.look.set(0, 1.3, NIGHT_ONE.start.z);
+    Player.init(0, 39);
+    Cam.yaw = Math.PI * 0.85; Cam.look.set(0, 1.3, 39);
     requestAnimationFrame((t) => this.frame(t));
   },
   // Close by default (Elden Ring); speed, falls and crowds pull it back (GDD 2).
@@ -12343,14 +12362,14 @@ const Game = {
     FX.ring(x, st.y + 0.05, z, 0.3, 3, { color: '#e8e0d8', life: 0.5, thick: 0.06, ground: true });
     Prompt.cur = null; if (st.note) Prompt.show(st.note, { dur: 4, delay: 1.2 });
   },
-  retry() { if (this.mode === 'story') this.startStory(Level.checkpoint); else if (this.mode === 'playground') this.startPlayground(this.pgStation); else this.start(Settings.get('arcadeStart')); }, // the arcade: a new run, never the same wave again
+  retry() { if (this.mode === 'campaign') { Campaign.start(Campaign.checkpoint); return; } if (this.mode === 'story') this.startStory(Level.checkpoint); else if (this.mode === 'playground') this.startPlayground(this.pgStation); else this.start(Settings.get('arcadeStart')); }, // the arcade: a new run, never the same wave again
   toTitle() {
     this.state = 'title'; this.mode = 'story';
     Enemies.reset(); Threats.reset(); FX.reset(); Time.reset(); Combat.reset(true);
     this.release = null; Cam.cine = null; Sound.gatherStop(true); Sound.unmuffle(0.2);
-    Level.load(NIGHT_ONE);
-    Player.init(NIGHT_ONE.start.x, NIGHT_ONE.start.z); Player.fig.setVisible(true);
-    Cam.yaw = Math.PI * 0.85; Cam.look.set(0, 1.3, NIGHT_ONE.start.z);
+    World.load(TOMBAUGH[0]);
+    Player.init(0, 39); Player.fig.setVisible(true);
+    Cam.yaw = Math.PI * 0.85; Cam.look.set(0, 1.3, 39);
     Input.unlock(); Menu.open('title');
   },
   pause() { this.state = 'paused'; Menu.open('pause'); Sound.muffle(400, 0.1); Sound.wind(0, false, 0); Input.unlock(); },
@@ -12382,7 +12401,7 @@ const Game = {
     this.lastParryAt = Time.real;
     if (!s.friendly) Net.onParry(); // co-op: answering together (IN STEP)
     Touch.buzz(14);
-    if (this.mode === 'playground') return;
+    if (this.mode === 'playground' || this.mode === 'campaign') return;
     if (!s.friendly) Arcade.onParry();
     if ((this.mode === 'arcade' ? this.wave === 1 : Level.cleared === 0) && manual) Prompt.show('Answered.', { dur: 1.6, key: 'answered' });
     if (Combat.debt >= Tune.get('costRelease') && !this.firstDebtShown) {
@@ -12590,6 +12609,7 @@ const Game = {
       if (this.state === 'play' || this.state === 'dead' || (this.state === 'paused' && Net.connected)) this.tick(dtReal); // co-op: the world doesn't stop for a menu
       else if (this.state === 'cutscene') Cutscene.tick(dtReal); // a story scene: its own clock, no input but skip
       else this.idle(dtReal);
+      if (typeof Campaign !== 'undefined') Campaign.tick(dtReal);
       Net.tick(dtReal); // co-op: the link runs whatever the screen (title, menus, death)
       Touch.tick(dtReal); // phone controls: shown only while playing
       this.draw(dtReal);
@@ -12642,7 +12662,7 @@ const Game = {
     Threats.update(dt); Breakables.update(dt);
     FX.update(dt);
     if (this.mode === 'story') { if (this.state === 'play') Level.update(dt); return; }
-    if (this.mode === 'playground') return;
+    if (this.mode === 'playground' || this.mode === 'campaign') return;
     for (let i = this.queue.length - 1; i >= 0; i--) { const q = this.queue[i]; if (this.waveT >= q.t && Enemies.list.length < 7) { this.queue.splice(i, 1); this.spawnEnemy(q); } }
     const live = this.state === 'play' || (this.state === 'paused' && Net.connected);
     const hzK = [0, 0.55, 1, 1.6][Settings.get('hazards')] ?? 1; // Settings → Hazards: off, calm, normal, wild
@@ -13696,7 +13716,7 @@ Object.assign(Game, {
 //    come through a quieter bus (a setting): side by side, you hear their laptop too.
 
 
-const NET_PROTO = 9; // 9 (2026-10-02): 'hero', 'gform' (Clyde). 8 // 8 (2026-10-02): 'dst', 'dsl', 'crt' (walls carved, craters). 7 (2026-10-02): 'brk', a prop broken (CS-121). 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
+const NET_PROTO = 10; // 10: campaign locations, checkpoints, clock and objectives. // 9 (2026-10-02): 'hero', 'gform' (Clyde). 8 // 8 (2026-10-02): 'dst', 'dsl', 'crt' (walls carved, craters). 7 (2026-10-02): 'brk', a prop broken (CS-121). 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
 const NET_PROTO_OLD = 4; // bumped when the messages change: two different builds warn instead of misbehaving
 
 const b64u = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -14021,6 +14041,7 @@ const Net = {
   // ── the world follows the host ──
   sendMode(fresh = true) {
     if (!this.host_ || Game.state === 'title') return;
+    if (Game.mode === 'campaign') { this.send('ev', { t: 'campaignEnter', save: Campaign.data(), fresh }); return; }
     if (Game.mode === 'story') { this.send('ev', { t: 'solo' }); return; } // the night is one player's, for now
     const k = Game.mode === 'playground' ? Game.pgStation : Game.wave;
     const m = { t: 'mode', mode: Game.mode, k, fresh: fresh ? 1 : 0 };
@@ -14186,6 +14207,16 @@ const Net = {
   },
   recv(m) {
     switch (m.t) {
+      case 'campaignReq': if (this.host_ && Campaign.clean(m.save)) { if (m.join && Game.mode === 'campaign') this.sendMode(false); else Campaign.start(m.save); } break;
+      case 'campaignEnter': if (this.guest_ && Campaign.clean(m.save)) {
+        if (m.fresh === false && Game.mode === 'campaign' && Campaign.place === m.save.place) { Campaign.stage = m.save.stage; Campaign.clock = m.save.clock; break; }
+        this.applying = true; try { this.clearRemote(); Campaign.enter(m.save); } finally { this.applying = false; } CoopUI.close();
+      } break;
+      case 'campaignState': if (this.guest_ && Game.mode === 'campaign' && Campaign.place === m.place) { Campaign.stage = m.stage; Campaign.clock = m.clock; Campaign.dialogue = m.line; Campaign.lineT = 1; Campaign.checkpoint = { ...Campaign.data() }; } break;
+      case 'campaignUse': if (this.host_ && Game.mode === 'campaign' && Partner.here) {
+        if (Campaign.place === 'club' && Campaign.stage === 0 && !Campaign.explore && Partner.state !== 'dead' && Math.hypot(Partner.x, Partner.z + 21) < 7 && Partner.y < 2) { Campaign.clock = Math.max(Campaign.clock, 87420); Campaign.wave(2); Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); }
+        else if (Campaign.nearExit(Partner) && Campaign.nearExit() && (Campaign.explore || Campaign.place !== 'club' || Campaign.stage >= 4)) Campaign.travel();
+      } break;
       case 's': if (m.q && m.q <= this.lastS) break; this.lastS = m.q || this.lastS; Partner.onState(m); break;
       case 'e': if (m.q && m.q <= this.lastE) break; this.lastE = m.q || this.lastE; if (this.role === 'guest') { this.rem = m.rem || 0; if (Game.mode === 'arcade' && m.sc !== undefined && (m.sc > Arcade.score || Arcade.score - m.sc > 400)) Arcade.score = m.sc; if (Game.state !== 'title') this.onEnemies(m.l); } break;
       case 'hi':
@@ -14250,6 +14281,7 @@ const Net = {
       if (e && !Enemies.list.includes(e)) { e = null; this.remote.delete(id); } // reset out of the scene: make it again
       if (!e) { e = Enemies.spawn(type, x, z, { remote: true, spawn: 'none', elite: !!(el & 1), boss: !!(el & 2), alien: !!(el & 8) }); if (el & 2) Arcade.boss = e; e.remote = true; e.netId = id; e.x = x; e.y = y; e.z = z; e.yaw = yaw; e.state = 'idle'; if (pose) blendPose(e.anim.pose, pose, 1); this.remote.set(id, e); }
       if (hp < e.hp - 0.5) e.shownHpT = 2.5; // hurt (by either of you): show its bar
+      if (Game.mode === 'campaign') e.fig.eye.material.color.set('#58bfff');
       e.netGuard = !!(el & 4);
       e.net = { x, y, z, yaw, pose }; e.hp = hp; e.maxHp = maxHp; e.glintT = glint; e.glintHeavy = !!gh; e.netBroken = !!broken; e.onGround = !!og;
       if (hf > e.hitFlash) e.hitFlash = hf;
@@ -15773,6 +15805,290 @@ const Touch = {
   },
 };
 
+// ── js/campaign.js ──
+// ─── Tombaugh · the campaign's first places (CS-177, 2026-10-02) ─────────────
+// Storyboard.md is the route. These are playable locations, not finished scenes.
+// One district in memory; collision and repeated architecture share the same data.
+
+
+const TOMBAUGH = [
+  { id: 'chapel', name: 'Chapel Square', chapter: 'THE CLUB', kind: 'campaign', size: [90, 120], start: [0, 39], exit: [0, -48], next: 'approach', note: 'Leave the square for the lower ring.', clock: 86220 },
+  { id: 'approach', name: 'The Long Streets', chapter: 'THE CLUB', kind: 'campaign', size: [66, 210], start: [0, 91], exit: [0, -91], next: 'club', note: 'Follow the amber signs to the club.', clock: 86400 },
+  { id: 'club', name: 'The Club', chapter: 'THE CLUB', kind: 'campaign', size: [62, 90], start: [0, 34], exit: [0, -37], next: 'home', note: 'Find the bar at the back of the dance floor.', clock: 87360 },
+  { id: 'home', name: 'Home & the Garage', chapter: 'MORNING', kind: 'campaign', size: [64, 90], start: [0, 33], exit: [0, -35], next: 'yard', note: 'Their workbench, their home, and the jar for two seats.', clock: 108120 },
+  { id: 'yard', name: 'The Scrapyard', chapter: 'MORNING', kind: 'campaign', size: [104, 130], start: [0, 51], exit: [0, -53], next: 'ring', note: 'Climb the salvage stacks and cross the crane gantries.', clock: 110400 },
+  { id: 'ring', name: 'The Lower Ring', chapter: 'MORNING', kind: 'campaign', size: [90, 180], start: [0, 76], exit: [0, -76], next: 'works', note: 'Market stalls open onto a broad central square.', clock: 151200 },
+  { id: 'works', name: 'The Outer Works', chapter: 'INSIDE THE HEART', kind: 'campaign', size: [44, 150], start: [0, 62], exit: [0, -63], next: 'strip', note: 'Follow the service tunnel between the containment braces.', clock: 178800 },
+  { id: 'strip', name: 'The Old Honeymoon Strip', chapter: 'INSIDE THE HEART', kind: 'campaign', size: [110, 190], start: [0, 79], exit: [0, -80], next: 'port', note: 'Empty hotels, frozen pools, and rooftops to grapple between.', clock: 183600 },
+  { id: 'port', name: 'Tombaugh Spaceport', chapter: 'INSIDE THE HEART', kind: 'campaign', size: [90, 130], start: [0, 51], exit: [0, -53], next: 'line', note: 'The grounded port: departure hall, empty seats, closed gates.', clock: 210600 },
+  { id: 'line', name: 'The Quarantine Line', chapter: 'OUR CUSTOMERS', kind: 'campaign', size: [86, 220], start: [0, 95], exit: [0, -94], next: 'chapel', note: 'Long streets lead past barricades toward the AI hub.', clock: 226800 },
+];
+
+const TownArt = {
+  mats: [], textures: [], clocks: [], batches: null,
+  clear() {
+    const owned = new Set(this.mats);
+    if (World.G) World.G.traverse((o) => { if (o.isInstancedMesh && owned.has(o.material)) o.dispose(); });
+    Lit.items = Lit.items.filter((it) => !owned.has(it.o));
+    for (const m of this.mats) m.dispose(); for (const t of this.textures) t.dispose();
+    this.mats = []; this.textures = []; this.clocks = []; this.minute = -1;
+  },
+  material(color, glow = false) {
+    const m = glow ? Lit.track(new THREE.MeshBasicMaterial({ color }), 'color') : new THREE.MeshLambertMaterial({ color });
+    this.mats.push(m); return m;
+  },
+  box(x, y, z, w, h, d, mat = 'stone', solid = true) {
+    this.batches[mat].push([x, y, z, w, h, d]);
+    if (solid) World.box({ x0: x - w / 2, x1: x + w / 2, y0: y - h / 2, y1: y + h / 2, z0: z - d / 2, z1: z + d / 2 });
+  },
+  sign(text, x, y, z, w = 8, h = 1.3, color = '#ffc779', yaw = 0, clock = false) {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 160;
+    const g = c.getContext('2d'), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    this.textures.push(t);
+    const mat = Lit.track(new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, side: THREE.DoubleSide }), 'color'); this.mats.push(mat);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.y = yaw; World.G.add(m);
+    const paint = (line) => { g.clearRect(0, 0, 1024, 160); g.fillStyle = '#080807'; g.fillRect(0, 0, 1024, 160); g.strokeStyle = color; g.lineWidth = 2; g.strokeRect(4, 4, 1016, 152); g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 52px monospace'; g.fillText(line, 512, 83, 980); t.needsUpdate = true; };
+    paint(text); if (clock) this.clocks.push(paint); return m;
+  },
+  ramp(G, def) { const r = World.ramp(G, def); this.mats.push(G.children[G.children.length - 1].material); return r; },
+  tower(x, z, w, d, h, name) {
+    this.box(x, h / 2, z, w, h, d); this.box(x, h + 0.12, z, w + 0.5, 0.24, d + 0.5, 'metal');
+    for (let y = 4; y < h - 1; y += 5) for (let xx = -w / 2 + 1.5; xx < w / 2 - 0.7; xx += 2.8) {
+      if ((Math.floor(y + xx + x) & 3) === 0) continue;
+      this.box(x + xx, y, z + d / 2 + 0.025, 0.5, 0.9, 0.05, 'dim', false);
+    }
+    this.box(x, 0.05, z + d / 2 + 0.7, w + 1, 0.1, 1.4, 'pave');
+    if (name) this.sign(name, x, 3, z + d / 2 + 0.08, w * 0.88, 1.3);
+  },
+  heart(x, z) {
+    // This is the plant's shielding and radiators, not a visible, giant black hole.
+    this.box(x, 23, z, 9, 46, 9, 'metal');
+    const m = this.palette.amber;
+    for (const [r, y, tilt] of [[15, 48, 0.22], [11, 52, -0.3], [18, 44, 0]]) {
+      const hoop = new THREE.Mesh(new THREE.TorusGeometry(r, 0.25, 6, 64), m); hoop.position.set(x, y, z); hoop.rotation.x = Math.PI / 2 + tilt; World.G.add(hoop);
+    }
+    const shell = new THREE.Mesh(new THREE.SphereGeometry(8, 24, 16), this.palette.metal); shell.position.set(x, 49, z); World.G.add(shell);
+    for (let i = 0; i < 8; i++) { const a = i * TAU / 8; this.box(x + Math.cos(a) * 8, 49, z + Math.sin(a) * 8, 0.25, 12, 0.25, 'amber', false); }
+  },
+  build(G, L) {
+    this.clear(); this.batches = { stone: [], metal: [], pave: [], amber: [], dim: [], blue: [] };
+    this.palette = { stone: this.material('#202124'), metal: this.material('#313238'), pave: this.material('#38363a'), amber: this.material('#ffd18a', true), dim: this.material('#9a6937', true), blue: this.material('#78b9d0', true) };
+    const [w, d] = L.size; World.edge = false; World.floorY = -24; World.floorSolid = false;
+    World.area = { x0: -w / 2 + 2, x1: w / 2 - 2, z0: -d / 2 + 2, z1: d / 2 - 2 };
+    this.box(0, -1, 0, w, 2, d, 'pave');
+    // Pavement joints and service covers break up broad surfaces without a texture or screen noise.
+    for (let z = -d / 2 + 6; z < d / 2; z += 8) { this.box(0, 0.008, z, w - 2, 0.012, 0.035, 'stone', false); this.box(5, 0.014, z + 2, 1.4, 0.018, 1, 'metal', false); }
+    for (const x of [-w / 2 + 3, w / 2 - 3]) this.box(x, 0.15, 0, 3, 0.3, d - 2, 'metal');
+    // Low perimeter walls keep the ground route readable; rooftops remain climbable.
+    this.box(-w / 2, 2, 0, 1, 4, d); this.box(w / 2, 2, 0, 1, 4, d);
+    this.box(0, 2, d / 2, w, 4, 1); this.box(0, 2, -d / 2, w, 4, 1);
+    for (let z = -d / 2 + 8; z < d / 2 - 4; z += 14) for (const x of [-8, 8]) this.box(x, 0.012, z, 0.09, 0.024, 6, 'dim', false);
+    if (L.id === 'chapel') {
+      for (const x of [-23, 23]) { this.tower(x, 4, 15, 24, 14, x < 0 ? 'TOMBAUGH' : 'LOWER RING'); this.tower(x, -39, 13, 16, 22); }
+      // Chapel beside the square: an open nave, pews and an antenna bell tower.
+      this.box(-20, 0.1, 34, 22, 0.2, 23, 'metal');
+      for (const x of [-31, -9]) this.box(x, 5, 34, 0.6, 10, 23);
+      this.box(-20, 5, 23, 22, 10, 0.6); this.box(-20, 10, 33, 23, 0.4, 24, 'metal');
+      for (const z of [29, 33, 37, 41]) for (const x of [-25, -15]) this.box(x, 0.5, z, 6, 1, 1, 'metal');
+      this.box(-20, 0.7, 26, 5, 1.4, 2, 'metal'); this.sign('THE CHAPEL', -20, 8, 45.4, 16, 1.5);
+      this.tower(20, -23, 7, 7, 32); for (let i = 0; i < 5; i++) this.box(18 + i, 35 + i % 3, -23, 0.12, 8 + i, 0.12, 'metal');
+      this.heart(0, -89); this.sign('THE HEART · TOMBAUGH', 0, 8, -47, 22, 2.2);
+    } else if (L.id === 'approach' || L.id === 'line') {
+      const labels = L.id === 'approach' ? ['IMPLANTS', 'FOOD / LATE', 'LOWER RING', 'MOTOR CLUB'] : ['REMAIN INDOORS', 'REGIONAL', 'QUARANTINE', 'AI HUB'];
+      for (let i = 0; i < 7; i++) for (const side of [-1, 1]) this.tower(side * 23, 70 - i * 25, 14, 18, 12 + (i * 7 % 19), labels[i % 4]);
+      // Optional high route: two long wall-runs, awnings and a bridge; street always passes underneath.
+      for (const side of [-1, 1]) { this.box(side * 13, 3, 23, 2, 6, 30, 'metal'); this.box(side * 12, 6.2, -18, 6, 0.4, 22, 'metal'); }
+      this.box(0, 9, -32, 32, 0.5, 5, 'metal');
+      this.ramp(G, { x: 9, z: 51, w: 5, d: 14, lo: 0, hi: 6, up: '-z', color: '#27262a' });
+      if (L.id === 'line') for (let z = 35; z > -60; z -= 28) { this.box(-10, 1.2, z, 13, 2.4, 2, 'metal'); this.box(14, 1.2, z - 10, 9, 2.4, 2, 'metal'); this.sign('KEEP CLEAR', 0, 5, z, 10); }
+      this.heart(-52, -148);
+    } else if (L.id === 'club') {
+      // Entry corridor → sunken dance floor → bar → service exit. A balcony loops around the fight.
+      for (const x of [-26, 26]) this.box(x, 6, -3, 1, 12, 69, 'metal');
+      for (const x of [-18, 18]) { this.box(x, 4.8, -6, 12, 0.5, 43, 'metal'); for (const z of [-23, -5, 14]) this.box(x, 2.3, z, 0.7, 4.6, 0.7, 'metal'); }
+      this.ramp(G, { x: -18, z: 23, w: 7, d: 15, lo: 0, hi: 5, up: '-z', color: '#27242b' });
+      this.ramp(G, { x: 18, z: 23, w: 7, d: 15, lo: 0, hi: 5, up: '-z', color: '#27242b' });
+      for (let x = -10; x <= 10; x += 4) for (let z = -18; z <= 10; z += 4) this.box(x, 0.016, z, 3.6, 0.03, 0.045, 'dim', false);
+      this.box(0, 0.65, -25, 16, 1.3, 2, 'metal'); this.box(0, 0.3, -12, 8, 0.6, 4, 'metal');
+      for (const x of [-11, 11]) for (const z of [-13, 8]) this.box(x, 2.2, z, 1.4, 4.4, 1.3, 'stone');
+      this.sign('MOTOR / OFF', 0, 9, -29, 19, 2.5); this.sign('00:16', 0, 4, -28, 5, 1.1, '#ffc779', 0, true);
+      this.sign('SERVICE EXIT', 0, 4.5, -37, 8); this.sign('BAR', 0, 2.8, -24, 4);
+      for (const x of [-22, 22]) for (const z of [-18, -4, 10]) { this.box(x, 0.5, z, 3, 1, 2, 'metal'); this.box(x, 0.04, z - 2, 3.2, 0.06, 0.2, 'amber', false); }
+    } else if (L.id === 'home') {
+      this.tower(-22, -20, 14, 24, 21, 'FOURTH STREET'); this.tower(22, -20, 14, 24, 26, 'REPAIRS');
+      for (const x of [-15, 15]) this.box(x, 4, 9, 0.6, 8, 35); this.box(0, 4, -8, 30, 8, 0.7); this.box(0, 8, 9, 30, 0.4, 35, 'metal');
+      this.box(-9, 0.85, 1, 7, 1.7, 2, 'metal'); this.box(9, 0.85, 1, 7, 1.7, 2, 'metal');
+      this.box(0, 0.5, -4, 5, 1, 3, 'metal'); this.box(-9, 2.7, -3, 1.5, 0.1, 0.9, 'blue', false);
+      this.sign('W32.STUXNET / 2010', -8, 4, -7.55, 8, 1.1); this.sign('TWO SEATS', 8, 2.8, 0, 4, 0.7);
+      this.box(8, 1.9, 0, 0.4, 0.6, 0.4, 'dim'); this.sign('VEE + CLYDE / REPAIRS', 0, 6.3, 26.6, 21, 1.6);
+      // Walk around the workshop to reach the scrapyard; no forced room or locked camera.
+    } else if (L.id === 'yard') {
+      for (let i = 0; i < 12; i++) { const side = i % 2 ? 1 : -1, z = 35 - Math.floor(i / 2) * 15; this.tower(side * (17 + i % 3 * 8), z, 10, 9, 2 + i % 5 * 2); }
+      for (const x of [-27, 27]) this.box(x, 12, -15, 1.5, 24, 2, 'metal'); this.box(0, 24, -15, 58, 1.5, 3, 'metal');
+      this.box(0, 9, -15, 1, 18, 1, 'metal'); this.box(0, 2, -15, 9, 3, 5, 'metal');
+      this.ramp(G, { x: -17, z: 46, w: 7, d: 12, lo: 0, hi: 3, up: '-z' });
+      this.sign("IF IT EXPLODES IT'S NOT FOR SALE", 0, 7, 43, 28, 1.8); this.heart(63, -105);
+    } else if (L.id === 'ring') {
+      for (let i = 0; i < 5; i++) for (const side of [-1, 1]) { const x = side * 27, z = 52 - i * 27; this.tower(x, z, 13, 19, 12 + i * 3); this.box(side * 18, 1, z, 4, 2, 5, 'metal'); this.box(side * 18, 3.3, z, 7, 0.25, 8, 'metal'); this.sign(i % 2 ? 'BREAD' : 'HOT FOOD', side * 18, 3, z + 4.1, 6, 0.8); }
+      this.sign('LOWER RING / 18:16', 0, 8, -28, 20, 1.6, '#ffc779', 0, true); this.heart(0, -145);
+    } else if (L.id === 'works') {
+      for (const x of [-12, 12]) this.box(x, 6, 0, 1, 12, 150, 'metal'); this.box(0, 12, 0, 25, 0.7, 150, 'metal');
+      for (let z = -68; z <= 68; z += 2) for (const x of [-11.3, 11.3]) this.box(x, 5, z, 0.4, 10, 0.3, 'stone');
+      for (let z = -64; z < 65; z += 12) { this.box(0, 11, z, 23, 0.4, 0.4, 'metal'); this.box(-10.7, 3, z, 0.05, 3, 0.8, 'amber', false); }
+      for (const x of [-9, 9]) this.box(x, 9.5, 0, 0.8, 0.8, 144, 'dim', false);
+      this.sign('OUTER SHIELDING / SERVICE 04', 0, 7, 48, 17); this.sign('CUT BETWEEN BRACES / NEVER THROUGH', 0, 5, -45, 19, 1.2);
+      this.box(7, 1, 14, 6, 2, 6, 'metal'); this.box(-7, 1, -20, 6, 2, 6, 'metal');
+    } else if (L.id === 'strip') {
+      for (let i = 0; i < 5; i++) for (const side of [-1, 1]) this.tower(side * (24 + i % 2 * 9), 53 - i * 29, 16, 20, 10 + (i * 11 % 24), i === 0 ? 'VACANCY' : '');
+      for (const z of [29, -33]) { this.box(0, 0.06, z, 17, 0.12, 18, 'metal'); this.box(0, 0.13, z, 14, 0.05, 15, 'blue', false); }
+      for (const side of [-1, 1]) this.box(side * 13, 7, -9, 15, 0.4, 5, 'metal');
+      this.ramp(G, { x: -16, z: 74, w: 5, d: 15, lo: 0, hi: 10, up: '-z' });
+      this.sign('LOVE TOWN', 0, 16, 60, 31, 4, '#b38a5f'); this.sign('HONEYMOON SUITES / CLOSED', 0, 11, 60, 26, 1.5); this.heart(-77, -140);
+    } else if (L.id === 'port') {
+      for (const x of [-32, 32]) this.box(x, 8, 0, 1, 16, 104, 'metal');
+      for (let z = -40; z <= 40; z += 20) { this.box(0, 14, z, 66, 0.6, 1, 'metal'); for (const x of [-31, 31]) this.box(x, 7, z, 0.6, 14, 1, 'metal'); }
+      for (const x of [-18, 18]) for (const z of [23, 12, 1, -10]) this.box(x, 0.55, z, 15, 1.1, 1.2, 'metal');
+      this.box(0, 1, -28, 18, 2, 3, 'metal'); this.sign('ALL DEPARTURES SUSPENDED', 0, 9, -32, 28, 2.5);
+      for (const x of [-22, 22]) { this.sign(x < 0 ? '01 / EARTH' : '02 / MARS', x, 5, -46, 15); this.box(x, 2.5, -48, 15, 5, 1, 'metal'); }
+      this.sign('TOMBAUGH / DEPARTURES', 0, 11, 30, 28, 2); this.sign('12:16', 0, 5, -31, 7, 1.4, '#ffc779', 0, true);
+    }
+    this.sign(L.next === 'chapel' ? 'RETURN TO THE SQUARE' : 'CONTINUE →', L.exit[0], 2.8, L.exit[1] - 0.5, 9);
+    // One draw per architectural material, independent of how many windows or braces there are.
+    const geo = new THREE.BoxGeometry(1, 1, 1), mx = new THREE.Matrix4();
+    for (const [key, rows] of Object.entries(this.batches)) { if (!rows.length) continue; const inst = new THREE.InstancedMesh(geo, this.palette[key], rows.length); rows.forEach(([x, y, z, w1, h, d1], i) => { mx.makeScale(w1, h, d1); mx.setPosition(x, y, z); inst.setMatrixAt(i, mx); }); inst.computeBoundingSphere(); G.add(inst); }
+    this.batches = null;
+    World.fogBaseTarget.setRGB(0.009, 0.008, 0.011); World.fogBase.copy(World.fogBaseTarget); World.fogDensity = World.fogDensityTarget = 0.004;
+  },
+  tick(seconds) { const m = Math.floor(seconds / 60); if (m === this.minute) return; this.minute = m; const t = Campaign.clockText(seconds); for (const paint of this.clocks) paint(t); },
+};
+
+const CLUB_WALK_LINES = [[65, 'VEE: How long do you think until that gate is built?'], [37, 'CLYDE: They keep saying five years.'], [8, 'VEE: You reckon we could honeymoon on Mars someday?'], [-22, "CLYDE: On Mars? We could honeymoon anywhere. That's the whole point of it."], [-51, "CLYDE: Well. After the jar's full."]];
+
+const Campaign = {
+  SAVE: 'tombaugh_campaign_v1', place: 'chapel', stage: 0, clock: 86220, explore: false, queue: [], fightT: 0, safe: null, serial: 0, syncT: 0,
+  get def() { return TOMBAUGH.find((p) => p.id === this.place) || TOMBAUGH[0]; },
+  clockText(t = this.clock) { const s = Math.floor(t) % 86400; return `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}`; },
+  data() { return { v: 1, place: this.place, stage: this.stage, clock: this.clock, explore: this.explore, serial: this.serial }; },
+  clean(s) {
+    if (!s || s.v !== 1 || !TOMBAUGH.some((d) => d.id === s.place)) return null;
+    const stage = Number.isInteger(s.stage) ? clamp(s.stage, 0, 5) : 0;
+    if (!s.explore && !['chapel', 'approach', 'club', 'home'].includes(s.place)) return null;
+    return { v: 1, place: s.place, stage, clock: Number.isFinite(s.clock) ? clamp(s.clock, 0, 345600) : 86220, explore: !!s.explore, serial: Number.isInteger(s.serial) ? s.serial : 0 };
+  },
+  save() { if (!this.explore && !Net.guest_) store.set(this.SAVE, this.data()); },
+  start(saved = null, exploreId = null) {
+    const s = exploreId ? { v: 1, place: exploreId, stage: 0, clock: (TOMBAUGH.find((d) => d.id === exploreId) || TOMBAUGH[0]).clock, explore: true, serial: this.serial + 1 } : this.clean(saved) || { v: 1, place: 'chapel', stage: 0, clock: 86220, explore: false, serial: this.serial + 1 };
+    if (Net.guest_ && !Net.applying) { Net.send('ev', { t: 'campaignReq', save: s, join: !exploreId && (Game.mode !== 'campaign' || Game.state === 'title') }); return; }
+    this.enter(s);
+    if (Net.host_) Net.send('ev', { t: 'campaignEnter', save: this.data() });
+  },
+  enter(s) {
+    s = this.clean(s); if (!s) return;
+    Object.assign(this, s); this.serial++; this.awaitingHost = Net.guest_;
+    Game.mode = 'campaign'; World.load(this.def); Game.begin(true);
+    if (Settings.get('breakables')) { for (const [x, z] of [[-7, 27], [7, 27], [-9, -28], [9, -28]]) if (!World.solidAt(x, 1, z)) Breakables.add('crate', x, 0, z, 0); } this.queue = []; this.fightT = 0; this.syncT = 0; this.dialogue = null; this.lineT = 0; this.talkI = 0;
+    const [x, z] = this.def.start; Player.init(x, z); Player.y = 0; Player.onGround = true; Player.yaw = Math.PI; Player.fig.setVisible(true);
+    Player.apexY = 0; this.safe = { x, y: 0, z }; Cam.yaw = 0; Cam.look.set(x, 1.3, z); Cam.pos.set(x, 3, z + 5);
+    Game.wave = 1; Game.banner = { text: this.def.name.toUpperCase(), over: this.explore ? 'EXPLORE TOMBAUGH · LOCATIONS IN PROGRESS' : 'CHAPTER 1 · THE CLUB', t: 0 };
+    Prompt.cur = null; this.checkpoint = { ...this.data() }; this.save();
+    if (!this.explore && this.place === 'club' && this.stage >= 2 && this.stage <= 3 && !Net.guest_) this.wave(this.stage);
+    if (Net.guest_) Net.stepAside(); this.ui(); this.updateUI();
+  },
+  objective() {
+    if (this.explore) return this.def.note;
+    if (this.place === 'chapel') return 'Leave the chapel square. The club is in the lower ring.';
+    if (this.place === 'approach') return 'Reach the club at the far end of the street.';
+    if (this.place === 'home') return 'Home. The opening combat pass ends here.';
+    return ['Find the bar beyond the dance floor.', 'Stay by the bar until 00:17.', 'Survive the taken on the dance floor.', 'The arriving security force has turned. Survive.', 'Get through the service exit. Go home.', 'Go home.'][this.stage];
+  },
+  nearExit(p = Player) { const e = this.def.exit; return p.state !== 'dead' && Math.hypot(p.x - e[0], p.z - e[1]) < 5 && Math.abs(p.y) < 2; },
+  action() {
+    if (this.awaitingHost && !Net.connected) return '';
+    if (!this.explore && this.place === 'club') { if (this.stage === 0 && Math.hypot(Player.x, Player.z + 21) < 7 && Player.y < 2) return 'Wait at the bar · 00:17'; if (this.stage < 4) return ''; }
+    if (!this.explore && this.place === 'home') return '';
+    return this.nearExit() ? `Go to ${TOMBAUGH.find((d) => d.id === this.def.next).name}` : '';
+  },
+  use() {
+    if (Game.mode !== 'campaign' || Game.state !== 'play' || Player.state === 'dead' || !this.action()) return;
+    if (Net.guest_) { Net.send('ev', { t: 'campaignUse' }); return; }
+    if (!this.explore && this.place === 'club' && this.stage === 0) { this.clock = Math.max(this.clock, 87420); this.stage = 2; this.wave(2); this.checkpoint = { ...this.data() }; this.save(); this.sync(true); return; }
+    this.travel();
+  },
+  travel() {
+    if (Net.connected && Partner.here && (!this.nearExit(Partner) || Partner.state === 'dead')) { this.say('Wait for your partner at the exit.'); return; }
+    const next = this.def.next;
+    if (!this.explore && this.place === 'home') return;
+    const stage = next === 'club' ? 0 : next === 'home' ? 5 : 0;
+    this.start({ v: 1, place: next, stage, clock: next === 'club' ? Math.max(this.clock, 87360) : this.clock, explore: this.explore, serial: this.serial });
+  },
+  wave(stage) {
+    this.stage = stage; this.fightT = 0;
+    const types = stage === 2 ? ['ronin', 'ronin', 'ronin', 'gunner', 'ronin', 'dancer', 'ronin', 'ronin'] : ['brute', 'gunner', 'ronin', 'dancer', 'gunner', 'brute'];
+    const count = Net.connected ? types.length + 4 : types.length;
+    this.queue = Array.from({ length: count }, (_, i) => ({ type: types[i % types.length], at: i * 1.25, x: (i % 2 ? -1 : 1) * (5 + i % 3 * 2), z: 8 - Math.floor(i / 2) * 7 }));
+    Game.wave = stage === 2 ? 2 : 4;
+    Game.banner = { text: stage === 2 ? '00:17' : 'THEY TURNED TOO', over: stage === 2 ? 'THE CLUB' : 'SECURITY', t: 0 };
+    this.say(stage === 2 ? 'The eyes in the crowd turn blue.' : 'The security force arrives. Their eyes turn blue too.');
+  },
+  say(text, seconds = 5) { this.dialogue = text; this.lineT = seconds; },
+  sync(force = false) {
+    if (!Net.host_ || (!force && this.syncT > 0)) return; this.syncT = 0.5;
+    Net.send('ev', { t: 'campaignState', place: this.place, stage: this.stage, clock: this.clock, explore: this.explore, line: this.dialogue, left: this.queue.length });
+  },
+  tick(dt) {
+    if (Game.mode !== 'campaign') { if (this.el) this.el.hidden = true; return; }
+    if (Player.state === 'dead' && !Net.connected) { this.updateUI(); return; }
+    if (Game.state !== 'play' && !(Net.connected && Game.state === 'paused')) { this.updateUI(); return; }
+    this.clock += dt; this.syncT -= dt; this.lineT -= dt; if (this.lineT <= 0) this.dialogue = null;
+    TownArt.tick(this.clock);
+    const P = Player;
+    if (P.onGround && P.state !== 'dead' && P.y >= 0 && Math.abs(P.x) < this.def.size[0] / 2 - 2 && Math.abs(P.z) < this.def.size[1] / 2 - 2) this.safe = { x: P.x, y: P.y, z: P.z };
+    if (P.y < -12 && P.state !== 'dead') { P.x = this.safe.x; P.y = this.safe.y; P.z = this.safe.z; P.vx = P.vy = P.vz = 0; P.state = 'free'; P.onGround = true; P.hp = Math.max(1, P.hp - 15); P.iframes = 1; }
+    if (Game.state === 'play' && Input.take('use', 0.15)) this.use();
+    if (!Net.guest_ && !this.awaitingHost) {
+      if (!this.explore && this.place === 'approach') {
+        const lines = CLUB_WALK_LINES;
+        if (!this.dialogue && this.talkI < lines.length && P.z < lines[this.talkI][0]) this.say(lines[this.talkI++][1], 6);
+      }
+      if (!this.explore && this.place === 'club' && (this.stage === 2 || this.stage === 3)) {
+        this.fightT += dt;
+        if (this.queue.length && this.queue[0].at <= this.fightT && Enemies.list.filter((e) => e.alive).length < (Net.connected ? 8 : 6)) { const q = this.queue.shift(); const e = Enemies.spawn(q.type, q.x, q.z, { spawn: 'walk', hpMult: Net.connected ? 1.2 : 1, leash: World.area }); e.fig.eye.material.color.set('#58bfff'); }
+        if (!this.queue.length && !Enemies.list.some((e) => e.alive) && !Game.release) {
+          if (this.stage === 2) { this.wave(3); this.checkpoint = { ...this.data() }; this.save(); }
+          else { this.stage = 4; this.say('The service exit is clear. Get home.'); this.checkpoint = { ...this.data() }; this.save(); }
+          this.sync(true);
+        }
+      }
+      this.sync();
+    }
+    this.updateUI();
+  },
+  ui() {
+    if (this.el) return;
+    const el = document.createElement('section'); el.id = 'campaign-hud';
+    el.innerHTML = '<div class="cp-heading"></div><div class="cp-objective"></div><div class="cp-line" aria-live="polite"></div><button class="cp-action" type="button"></button>';
+    const css = document.createElement('style'); css.textContent = '#campaign-hud{position:fixed;left:50%;top:max(72px,10vh);transform:translateX(-50%);width:min(580px,86vw);text-align:center;pointer-events:none;z-index:12;color:#f4efe4;text-shadow:0 2px 4px #000;font:12px/1.5 "Chivo Mono",monospace}#campaign-hud[hidden]{display:none}.cp-heading{color:#e7b576;letter-spacing:.12em;font-size:11px}.cp-objective{margin-top:6px}.cp-line{position:fixed;top:56vh;left:50%;transform:translateX(-50%);width:min(640px,85vw);background:#050505db;padding:10px 14px;border-left:2px solid #b68144;font-size:14px}.cp-line:empty{display:none}.cp-action{pointer-events:auto;margin-top:12px;background:#0a0907e8;border:1px solid #b68a56;color:#ffdfa2;padding:12px 20px;font:inherit;cursor:pointer}.cp-action[hidden]{display:none}@media(max-height:500px){#campaign-hud{top:48px}.cp-objective{font-size:10px}.cp-line{top:47vh;font-size:11px}}';
+    document.head.appendChild(css); document.body.appendChild(el); this.el = el;
+    el.querySelector('button').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.use(); });
+  },
+  updateUI() {
+    this.ui(); this.el.hidden = Game.mode !== 'campaign' || Game.state !== 'play'; if (this.el.hidden) return;
+    this.el.querySelector('.cp-heading').textContent = `${this.explore ? 'EXPLORATION' : 'CHAPTER 1'} · DAY ${Math.floor(this.clock / 86400) + 1} · ${this.clockText()}`;
+    this.el.querySelector('.cp-objective').textContent = this.awaitingHost && !Net.connected ? 'Host disconnected. Reconnect, or retry this checkpoint solo.' : this.objective(); this.el.querySelector('.cp-line').textContent = this.dialogue || '';
+    const a = this.action(), b = this.el.querySelector('button'); b.hidden = !a; b.textContent = `${Touch.on ? '' : Input.label('use') + ' · '}${a}`;
+  },
+  openLocations() {
+    if (!document.getElementById('townmenu')) {
+      const el = document.createElement('div'); el.id = 'townmenu'; el.className = 'overlay'; el.hidden = true;
+      el.innerHTML = '<div class="panel"><h2>Explore Tombaugh</h2><p>Playable locations in progress. Later story scenes are not built yet.</p><div class="town-grid">' + TOMBAUGH.map((d, i) => `<button class="mi" type="button" data-town="${d.id}"><span class="mi-n">${String(i + 1).padStart(2, '0')}</span><span class="mi-k">${d.name}</span><span class="mi-s">${d.chapter}</span></button>`).join('') + '</div><button class="mi" type="button" data-back>Back</button></div>';
+      document.body.appendChild(el); Menu.OVERLAYS.push('townmenu');
+      for (const b of el.querySelectorAll('[data-town]')) b.onclick = () => Loading.run(() => this.start(null, b.dataset.town));
+      el.querySelector('[data-back]').onclick = () => Menu.open(this.menuBack || 'title');
+    }
+    this.menuBack = Menu.cur === 'pause' ? 'pause' : 'title'; Menu.open('townmenu');
+  },
+};
+
 // ── js/main.js ──
 // ─── Counterstance 3D · boot ────────────────────────────────────────────────
 
@@ -15790,5 +16106,5 @@ const Touch = {
   Promise.race([fontsReady, new Promise((r) => setTimeout(r, 1500))]).then(() => Menu.setReady());
 })();
 
-Object.assign(window, { Breakables, Destruct, Gun, GUN_FORMS, Touch, Net, Partner, Arcade, CoopUI, Dojo, Abilities, ABILITIES, HERALD, Game, Player, Combat, Enemies, Threats, FX, R, Cam, Input, Time, World, Level, NIGHT_ONE, Menu, Settings, Tune, Decals, Cutscene, CS_BIRTH, Perf, RigDebug, Sound, V3, T_GLOW, T_STREAK, T_STAR, T_RING, PARRY_WINDOW, tierFor, wrapAngle });
+Object.assign(window, { Campaign, TOMBAUGH, TownArt, Breakables, Destruct, Gun, GUN_FORMS, Touch, Net, Partner, Arcade, CoopUI, Dojo, Abilities, ABILITIES, HERALD, Game, Player, Combat, Enemies, Threats, FX, R, Cam, Input, Time, World, Level, NIGHT_ONE, Menu, Settings, Tune, Decals, Cutscene, CS_BIRTH, Perf, RigDebug, Sound, V3, T_GLOW, T_STREAK, T_STAR, T_RING, PARRY_WINDOW, tierFor, wrapAngle });
 </script>

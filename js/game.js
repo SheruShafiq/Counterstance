@@ -34,14 +34,14 @@ const Game = {
     FX.init();
     Threats.init();
     World.build();
-    Level.load(NIGHT_ONE); // the title looks down the night's first roofs
+    World.load(TOMBAUGH[0]); // the title now belongs to the campaign's town
     Input.init(document.getElementById('gl'));
     window.addEventListener('resize', () => { R.resize(); HUD.resize(); });
     window.addEventListener('blur', () => { if (this.state === 'play') this.pause(); });
     // losing the mouse (Esc in the browser) mid-fight is a pause, not a dead camera
     document.addEventListener('pointerlockchange', () => { if (!Input.locked && this.state === 'play' && this.hadLock) this.pause(); this.hadLock = Input.locked; });
-    Player.init(NIGHT_ONE.start.x, NIGHT_ONE.start.z);
-    Cam.yaw = Math.PI * 0.85; Cam.look.set(0, 1.3, NIGHT_ONE.start.z);
+    Player.init(0, 39);
+    Cam.yaw = Math.PI * 0.85; Cam.look.set(0, 1.3, 39);
     requestAnimationFrame((t) => this.frame(t));
   },
   // Close by default (Elden Ring); speed, falls and crowds pull it back (GDD 2).
@@ -129,9 +129,9 @@ const Game = {
     this.state = 'title'; this.mode = 'story';
     Enemies.reset(); Threats.reset(); FX.reset(); Time.reset(); Combat.reset(true);
     this.release = null; Cam.cine = null; Sound.gatherStop(true); Sound.unmuffle(0.2);
-    Level.load(NIGHT_ONE);
-    Player.init(NIGHT_ONE.start.x, NIGHT_ONE.start.z); Player.fig.setVisible(true);
-    Cam.yaw = Math.PI * 0.85; Cam.look.set(0, 1.3, NIGHT_ONE.start.z);
+    World.load(TOMBAUGH[0]);
+    Player.init(0, 39); Player.fig.setVisible(true);
+    Cam.yaw = Math.PI * 0.85; Cam.look.set(0, 1.3, 39);
     Input.unlock(); Menu.open('title');
   },
   pause() { this.state = 'paused'; Menu.open('pause'); Sound.muffle(400, 0.1); Sound.wind(0, false, 0); Input.unlock(); },

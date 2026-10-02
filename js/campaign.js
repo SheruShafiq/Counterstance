@@ -42,6 +42,7 @@ const TownArt = {
     const paint = (line) => { g.clearRect(0, 0, 1024, 160); g.fillStyle = '#080807'; g.fillRect(0, 0, 1024, 160); g.strokeStyle = color; g.lineWidth = 2; g.strokeRect(4, 4, 1016, 152); g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 52px monospace'; g.fillText(line, 512, 83, 980); t.needsUpdate = true; };
     paint(text); if (clock) this.clocks.push(paint); return m;
   },
+  ramp(G, def) { const r = World.ramp(G, def); this.mats.push(G.children[G.children.length - 1].material); return r; },
   tower(x, z, w, d, h, name) {
     this.box(x, h / 2, z, w, h, d); this.box(x, h + 0.12, z, w + 0.5, 0.24, d + 0.5, 'metal');
     for (let y = 4; y < h - 1; y += 5) for (let xx = -w / 2 + 1.5; xx < w / 2 - 0.7; xx += 2.8) {
@@ -90,15 +91,15 @@ const TownArt = {
       // Optional high route: two long wall-runs, awnings and a bridge; street always passes underneath.
       for (const side of [-1, 1]) { this.box(side * 13, 3, 23, 2, 6, 30, 'metal'); this.box(side * 12, 6.2, -18, 6, 0.4, 22, 'metal'); }
       this.box(0, 9, -32, 32, 0.5, 5, 'metal');
-      World.ramp(G, { x: 9, z: 51, w: 5, d: 14, lo: 0, hi: 6, up: '-z', color: '#27262a' });
+      this.ramp(G, { x: 9, z: 51, w: 5, d: 14, lo: 0, hi: 6, up: '-z', color: '#27262a' });
       if (L.id === 'line') for (let z = 35; z > -60; z -= 28) { this.box(-10, 1.2, z, 13, 2.4, 2, 'metal'); this.box(14, 1.2, z - 10, 9, 2.4, 2, 'metal'); this.sign('KEEP CLEAR', 0, 5, z, 10); }
       this.heart(-52, -148);
     } else if (L.id === 'club') {
       // Entry corridor → sunken dance floor → bar → service exit. A balcony loops around the fight.
       for (const x of [-26, 26]) this.box(x, 6, -3, 1, 12, 69, 'metal');
       for (const x of [-18, 18]) { this.box(x, 4.8, -6, 12, 0.5, 43, 'metal'); for (const z of [-23, -5, 14]) this.box(x, 2.3, z, 0.7, 4.6, 0.7, 'metal'); }
-      World.ramp(G, { x: -18, z: 23, w: 7, d: 15, lo: 0, hi: 5, up: '-z', color: '#27242b' });
-      World.ramp(G, { x: 18, z: 23, w: 7, d: 15, lo: 0, hi: 5, up: '-z', color: '#27242b' });
+      this.ramp(G, { x: -18, z: 23, w: 7, d: 15, lo: 0, hi: 5, up: '-z', color: '#27242b' });
+      this.ramp(G, { x: 18, z: 23, w: 7, d: 15, lo: 0, hi: 5, up: '-z', color: '#27242b' });
       for (let x = -10; x <= 10; x += 4) for (let z = -18; z <= 10; z += 4) this.box(x, 0.016, z, 3.6, 0.03, 0.045, 'dim', false);
       this.box(0, 0.65, -25, 16, 1.3, 2, 'metal'); this.box(0, 0.3, -12, 8, 0.6, 4, 'metal');
       for (const x of [-11, 11]) for (const z of [-13, 8]) this.box(x, 2.2, z, 1.4, 4.4, 1.3, 'stone');
@@ -117,7 +118,7 @@ const TownArt = {
       for (let i = 0; i < 12; i++) { const side = i % 2 ? 1 : -1, z = 35 - Math.floor(i / 2) * 15; this.tower(side * (17 + i % 3 * 8), z, 10, 9, 2 + i % 5 * 2); }
       for (const x of [-27, 27]) this.box(x, 12, -15, 1.5, 24, 2, 'metal'); this.box(0, 24, -15, 58, 1.5, 3, 'metal');
       this.box(0, 9, -15, 1, 18, 1, 'metal'); this.box(0, 2, -15, 9, 3, 5, 'metal');
-      World.ramp(G, { x: -17, z: 46, w: 7, d: 12, lo: 0, hi: 3, up: '-z' });
+      this.ramp(G, { x: -17, z: 46, w: 7, d: 12, lo: 0, hi: 3, up: '-z' });
       this.sign("IF IT EXPLODES IT'S NOT FOR SALE", 0, 7, 43, 28, 1.8); this.heart(63, -105);
     } else if (L.id === 'ring') {
       for (let i = 0; i < 5; i++) for (const side of [-1, 1]) { const x = side * 27, z = 52 - i * 27; this.tower(x, z, 13, 19, 12 + i * 3); this.box(side * 18, 1, z, 4, 2, 5, 'metal'); this.box(side * 18, 3.3, z, 7, 0.25, 8, 'metal'); this.sign(i % 2 ? 'BREAD' : 'HOT FOOD', side * 18, 3, z + 4.1, 6, 0.8); }
@@ -133,7 +134,7 @@ const TownArt = {
       for (let i = 0; i < 5; i++) for (const side of [-1, 1]) this.tower(side * (24 + i % 2 * 9), 53 - i * 29, 16, 20, 10 + (i * 11 % 24), i === 0 ? 'VACANCY' : '');
       for (const z of [29, -33]) { this.box(0, 0.06, z, 17, 0.12, 18, 'metal'); this.box(0, 0.13, z, 14, 0.05, 15, 'blue', false); }
       for (const side of [-1, 1]) this.box(side * 13, 7, -9, 15, 0.4, 5, 'metal');
-      World.ramp(G, { x: -16, z: 74, w: 5, d: 15, lo: 0, hi: 10, up: '-z' });
+      this.ramp(G, { x: -16, z: 74, w: 5, d: 15, lo: 0, hi: 10, up: '-z' });
       this.sign('LOVE TOWN', 0, 16, 60, 31, 4, '#b38a5f'); this.sign('HONEYMOON SUITES / CLOSED', 0, 11, 60, 26, 1.5); this.heart(-77, -140);
     } else if (L.id === 'port') {
       for (const x of [-32, 32]) this.box(x, 8, 0, 1, 16, 104, 'metal');
@@ -271,7 +272,7 @@ const Campaign = {
   openLocations() {
     if (!document.getElementById('townmenu')) {
       const el = document.createElement('div'); el.id = 'townmenu'; el.className = 'overlay'; el.hidden = true;
-      el.innerHTML = '<div class="menu" style="max-height:90vh;overflow:auto;width:min(680px,94vw);margin:auto"><h2>Explore Tombaugh</h2><p>Playable locations in progress. Later story scenes are not built yet.</p>' + TOMBAUGH.map((d, i) => `<button class="mi" type="button" data-town="${d.id}"><span class="mi-n">${String(i + 1).padStart(2, '0')}</span><span class="mi-k">${d.name}</span><span class="mi-s">${d.chapter}</span></button>`).join('') + '<button class="mi" type="button" data-back>Back</button></div>';
+      el.innerHTML = '<div class="panel"><h2>Explore Tombaugh</h2><p>Playable locations in progress. Later story scenes are not built yet.</p><div class="town-grid">' + TOMBAUGH.map((d, i) => `<button class="mi" type="button" data-town="${d.id}"><span class="mi-n">${String(i + 1).padStart(2, '0')}</span><span class="mi-k">${d.name}</span><span class="mi-s">${d.chapter}</span></button>`).join('') + '</div><button class="mi" type="button" data-back>Back</button></div>';
       document.body.appendChild(el); Menu.OVERLAYS.push('townmenu');
       for (const b of el.querySelectorAll('[data-town]')) b.onclick = () => Loading.run(() => this.start(null, b.dataset.town));
       el.querySelector('[data-back]').onclick = () => Menu.open(this.menuBack || 'title');
