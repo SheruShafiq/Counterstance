@@ -247,7 +247,7 @@ __run(1.5)                        # step 1.5 s of game time at 60 steps/s
 |---|---|
 | `__run(sec, (i) => {...})` | Steps the game. Return `true` from the callback to stop early. Errors go to `__errs`. |
 | `place(x, z, camYaw)` | Puts the player on the ground, at full health |
-| `tap('Mouse0')`, `tap('Space')` | A one-frame press (bindings are in `Input.binds.kb`: attack Mouse0, parry Mouse2, jump Space, dash ShiftLeft, slide KeyC, grapple KeyR, Counter KeyE, ability KeyQ, use KeyF, lock Mouse1) |
+| `tap('Mouse0')`, `tap('Space')` | A one-frame press (bindings are in `Input.binds.kb`: attack Mouse0, parry Mouse2, jump Space, dash ShiftLeft, slide KeyC, grapple KeyX, reload KeyR (Clyde), Counter KeyE, ability KeyQ, use KeyF, lock Mouse1) |
 | `hold(code, true/false)` | A held key. **A held mouse button also needs `Input.mouse.b[0] = true`** (or `b[2]`), because `Input.held` reads mouse buttons from there |
 | `Enemies.spawn(type, x, z, {})` | Types: `ronin` (swordsman), `brute`, `gunner`, `caster` (flies), `dancer`, `duelist`. Set `e.hp` / `e.maxHp` high to measure damage; `e.guards = () => false` to skip guards; `e.cooldown = 99` to stop it attacking |
 | `trace(sec, script)` | Logs state changes with position and speed |

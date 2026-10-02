@@ -2,6 +2,15 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-10-02 · After a Counter, the game is as it was; grapple X, reload R; the mix restored (CS-182)
+
+- **Asked:** "Why do I loose camera control for a gun during counter?", "Why's it X to reload? Make grapple X", "Why am I permanently slowed down after a counter??", "constant audio loss, at extreme moments my audio stops working" (and items 2, 5, 6, the sword and the Star's craters: QUESTIONS 121-124, cards CS-178 to CS-181).
+- **Found and fixed:**
+  - **Clyde's Counter skipped the clean-up after the gather.** The gather slows the world to 55% and, from the Star's rung, gives the camera to a composed shot. Vee's Counters put both back; Clyde's never did, so after one the whole game ran at 55% for good and, from the top rung, the mouse no longer turned the camera. `Game.settleGather()` now does it. Measured after: full speed, the camera free, at every rung. (His forms' damage in the check doubled: they had been running at 0.55.)
+  - **Audio:** dying muffles the world to 260 Hz, and a retry never lifted it (only the title and unpausing did), so after a death the enemies and the weather stayed smothered. Now every start restores the mix (`Sound.restoreMix`). A watchdog restores it if the master duck stays down over 1.5 s or the world stays muffled over 4 s in plain play, and wakes an audio context the browser suspended. Measured too: 40 rebuilt hits at once need ~40% of the audio thread (the originals ~14%), a reason dropouts are likelier with the new set (now off by default). Not found: anything that would silence everything for good.
+  - **Keys:** grapple on X, reload on R; anyone's saved keys carried over once.
+- **Checked:** `afterCounter` (Clyde at rungs 1 and 4, Vee: full speed, the camera turns, a retry restores the mix). 25 checks pass.
+- **Not checked:** a long real play session with sound on (the cause the user hears may also be elsewhere); co-op.
 ## 2026-10-02 · Tombaugh: the first campaign locations (CS-177)
 
 - **Asked:** "I want you to look at the storyboard and start building the main campaign, locations, areas etc."

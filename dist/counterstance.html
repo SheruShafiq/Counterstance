@@ -865,6 +865,25 @@ const Sound = (() => {
     worldLP.frequency.exponentialRampToValueAtTime(freq, t + time);
   }
   function unmuffle(time = 0.5) { muffle(20000, time); }
+  // The mix put back (the user, 2026-10-02: "constant audio loss, at extreme moments my audio stops working"). Found: dying muffles
+  // the world to 260 Hz and nothing on the way back into play lifted it (only the title and unpausing did), so after a death and a
+  // retry the enemies, the weather and every world sound stayed smothered. Now every start restores it, and a watchdog does too if
+  // the master duck stays down (a hush is never longer than half a second) or the world stays muffled in plain play, and it wakes
+  // an audio context the browser suspended or interrupted.
+  function restoreMix() {
+    if (!ctx) return; const t = now();
+    for (const p of [duck.gain, world.gain]) { p.cancelScheduledValues(t); p.setValueAtTime(Math.max(0.0001, p.value), t); p.linearRampToValueAtTime(1, t + 0.15); }
+    worldLP.frequency.cancelScheduledValues(t); worldLP.frequency.setValueAtTime(Math.max(20, worldLP.frequency.value), t); worldLP.frequency.exponentialRampToValueAtTime(20000, t + 0.3);
+    restores++;
+  }
+  let lowT = 0, lpT = 0, restores = 0;
+  function guard(dt, playing, quietOk) {
+    if (!ctx || ctx instanceof OfflineAudioContext) return;
+    if ((ctx.state === 'suspended' || ctx.state === 'interrupted') && started && !muted) ctx.resume().catch(() => {});
+    if (!playing) { lowT = lpT = 0; return; }
+    lowT = duck.gain.value < 0.5 ? lowT + dt : 0; lpT = !quietOk && worldLP.frequency.value < 5000 ? lpT + dt : 0;
+    if (lowT > 1.5 || lpT > 4) { restoreMix(); lowT = lpT = 0; }
+  }
   // A dip, not a silence (the second look, 2026-09-28: the Kagura clip's "silences" are ~25 dB dips under a bed that never
   // stops; its one true silence is ~0.1 s). The mix drops to `depth`; `silent` makes only its last moment truly silent.
   function dip(seconds, depth = 0.06, silent = 0) {
@@ -2556,7 +2575,7 @@ const Sound = (() => {
   return {
     get ctx() { return ctx; }, musicIn,
     init, _force, _measure, _render, _kit, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, setVolume, now,
-    muffle, unmuffle, hush, tickAmbience, taiko,
+    muffle, unmuffle, hush, tickAmbience, taiko, restoreMix, guard, get restores() { return restores; },
     parry, whiff, rust, block, swing, slashHit, chargeTick, iaiRelease, delayedCut, mercyCut, mercyRelease, mercyFall, brutalTear, wheelGround, waveRoll,
     hurt, breakCharge, death, glint, enemySwing, gunshot, barrageCharge, reflect, enemyHit, stagger, enemyDeath,
     thunderWarn, thunder, explosion, whistle, debrisBreak, rumble, beamCharge, beamFire, fireball,
@@ -2798,7 +2817,7 @@ const ACTIONS = [
   ['mute', 'Mute', 'Other'],
 ];
 const DEFAULT_BINDS = {
-  kb: { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', dash: 'ShiftLeft', slide: 'KeyC', grapple: 'KeyR', walk: 'AltLeft', attack: 'Mouse0', parry: 'Mouse2', release: 'KeyE', camL: 'ArrowLeft', camR: 'ArrowRight', mute: 'KeyM', ability: 'KeyQ', use: 'KeyF', lock: 'Mouse1', reload: 'KeyX' },
+  kb: { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', dash: 'ShiftLeft', slide: 'KeyC', grapple: 'KeyX', walk: 'AltLeft', attack: 'Mouse0', parry: 'Mouse2', release: 'KeyE', camL: 'ArrowLeft', camR: 'ArrowRight', mute: 'KeyM', ability: 'KeyQ', use: 'KeyF', lock: 'Mouse1', reload: 'KeyR' }, // reload on R, grapple on X (the user, 2026-10-02: "Why's it X to reload? Make grapple X")
   // standard mapping: 0 A · 1 B · 2 X · 3 Y · 4 LB · 5 RB · 6 LT · 7 RT · 10 LS · 11 RS
   pad: { jump: 0, slide: 1, attack: 2, release: 3, parry: 5, dash: 7, grapple: 6, walk: null, mute: null, fwd: null, back: null, left: null, right: null, camL: null, camR: null, ability: 4, use: 10, lock: 11, reload: 13 }, // use (hold to pour) is L3: it used to share X with attack, so every cut cast the ready ability
 };
@@ -2834,6 +2853,7 @@ const Input = {
     this.binds = { kb: { ...DEFAULT_BINDS.kb }, pad: { ...DEFAULT_BINDS.pad } };
     if (saved) for (const dev of ['kb', 'pad']) for (const [a] of ACTIONS) if (saved[dev] && a in saved[dev]) this.binds[dev][a] = saved[dev][a];
     if (this.binds.pad.use === this.binds.pad.attack) this.binds.pad.use = DEFAULT_BINDS.pad.use; // saved before the fix: X was attack and use at once
+    if (saved && !saved._r2) { const kb = this.binds.kb; if (kb.grapple === 'KeyR' && (kb.reload === 'KeyX' || !kb.reload)) { kb.grapple = 'KeyX'; kb.reload = 'KeyR'; } this.binds._r2 = 1; this.saveBinds(); } // 2026-10-02: grapple X, reload R, carried over once
   },
   saveBinds() { store.set('binds_v1', this.binds); },
   resetBinds() { this.binds = { kb: { ...DEFAULT_BINDS.kb }, pad: { ...DEFAULT_BINDS.pad } }; this.saveBinds(); },
@@ -12305,6 +12325,7 @@ const Game = {
     this.state = 'play';
     Combat.reset(fullReset);
     Enemies.reset(); Threats.reset(); FX.reset(); Time.reset(); Input.clear(); Breakables.reset(); // a fight begins whole (CS-121)
+    Sound.restoreMix(); // a death's muffle, a hush cut short: the mix starts clean (the user, 2026-10-02: "audio loss")
     HUD.texts.length = 0; HUD.kanjis.length = 0;
     this.release = null; this.coil = null; this.interT = 0; this.queue = []; this.hz = {}; World.moonCut = 0;
     Cam.cine = null; Cam.pitch = 0.2; Cam.distTarget = 4.2; Cam.dist = 4.2; this.moveDebug = false;
@@ -12646,6 +12667,7 @@ const Game = {
     Cam.update(dtReal, Input.look(dtReal));
     Sound.setPulse(Player.state === 'dead' ? 0 : Combat.tier, Player.state === 'gather' || this.release ? 'gather' : 'normal');
     Sound.tickAmbience(dtReal, World.storm); Music.update(); Arcade.tick(dtReal);
+    Sound.guard(dtReal, this.state === 'play', !!this.release || Combat.flow.active || Player.state === 'gather');
     if (this.state === 'play' && this.mode === 'story' && !Level.done) this.runT += dtReal;
     if (this.state === 'dead') {
       this.deathT += dtReal;
@@ -12752,6 +12774,13 @@ Object.assign(Game, {
     else if (form === 'thunder') this.startThunder(level);
     else if (form === 'star') this.startStar(level);
     else this.startRelease(level);
+  },
+  // what a gather leaves behind, put back: the world's slowed clock, the composed camera (the Star's gather takes it), the hums.
+  // beginCounter and endCounter do this for Vee; Clyde's Counter (Gun.startForm) skipped both, so after one the game ran at 55%
+  // for good and, from the Star's rung, the mouse no longer turned the camera (the user, 2026-10-02, items 1 and 4)
+  settleGather() {
+    const P = Player; Time.ambientTarget = 1; Time.ambient = 1; Cam.cine = null; P.starCam = null; Cam.distTarget = this.camDist();
+    P.gatherForm = null; P.sheathed = false; Sound.gatherStop(true); Sound.starHum(0); Sound.thunderHum(0); Sound.unmuffle(0.3);
   },
   // shared set-up: the Weight is spent, the hero is committed, the world holds its breath
   beginCounter(form, level) {
@@ -15110,7 +15139,7 @@ const Gun = {
   // ── the Counters: the gun becomes something else for a while, and you play it ──
   startForm(form, level) {
     const P = Player, F = GUN_FORMS[form], debt = Combat.debt, L = Math.max(1, level), G = P.gun || (this.init(P), P.gun);
-    Combat.debt = 0; Combat.stats.releases++; Sound.gatherStop(true); P.state = 'free'; P.anim.setProc(procIdle, 0.1);
+    Combat.debt = 0; Combat.stats.releases++; Game.settleGather(); P.state = 'free'; P.anim.setProc(procIdle, 0.1);
     G.form = F.key; G.formKey = form; G.formT = F.dur * (1 + 0.15 * (L - 1)); G.shots = F.shots === Infinity ? Infinity : F.shots + (L - 1); G.next = 0.25; G.chargeT = 0; G.rel = 0; G.spool = 0;
     Net.send('ev', { t: 'gform', f: F.key });
     G.formDmg = (60 + 16 * debt) * (1 + 0.35 * (L - 1)) * (1 + 0.12 * Combat.tier); // the same budget as Vee's Counter of that Weight

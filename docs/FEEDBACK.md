@@ -4,6 +4,21 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-02 (in chat, after Clyde's fixes)
+
+| # | The user | Status |
+|---|---|---|
+| FB-045 | "1) Why do I loose camera control for a gun during counter?" | **built** CS-182: Clyde's Counter skipped the clean-up after the gather; from the Star's rung its composed camera never let go. `Game.settleGather` |
+| FB-046 | "2) Why can't I aim the gun? I want both TPP and FPP options" | **open** CS-178: a design pass first (aim, camera, controls): QUESTIONS 121 |
+| FB-047 | "3) Why's it X to reload? Make grapple X" | **built** CS-182: grapple X, reload R (saved keys carried over) |
+| FB-048 | "4) Why am I permanently slowed down after a counter??" | **built** CS-182: the gather's 55% clock was never put back after Clyde's Counter |
+| FB-049 | "5) The animations across the board need to be redone for a gun first character" | **open** CS-178: QUESTIONS 122 |
+| FB-050 | "6) We might also need to rethink the counter system for a gun..." | **open** CS-178: QUESTIONS 123 |
+| FB-051 | "Your output quality is degrading over time ... Why are the features you are building feeling less and less thought out?" | **noted**: answered in chat; a consolidation pass proposed (CS-179) |
+| FB-052 | "Also another bug is constant audio loss, at extreme moments my audio stops working" | **built** CS-182: a death's muffle was never lifted on a retry; the mix restored on every start, and a watchdog. Not found: a cause for a total, lasting silence (no stuck hush) |
+| FB-053 | "also why's Vee's sword a fucking stick?" | **open** CS-180: it's the original placeholder (a flat grey blade, no curve, no edge line, a guard too dark to see). QUESTIONS 124 |
+| FB-054 | "Also why's the star... a linear attack, leaving patches of circular creators in it's way? Is it a hardcoded effect? Shouldnt a system as versatile as environmental destruction be procedural?" | **open** CS-181: yes, it was hardcoded (a circle every 9 m); destruction to be rebuilt as shaped damage (a line carves a trench) |
+
 ## 2026-10-02 (in chat, after Clyde's first build)
 
 | # | The user | Status |

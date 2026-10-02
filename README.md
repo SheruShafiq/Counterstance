@@ -20,14 +20,15 @@ Then open http://localhost:8000. **Playground** on the title screen is the movem
 | Jump ×2 (on the ground: hold to charge, let go to jump) · climb (hold into a wall) · wall-run kick | Space | A |
 | Sprint (tap while moving) · sprinting: tap to dash, hold to charge · standing: step back | Shift | RT |
 | Slide (tap; tap again to stand) · in the air: tap to land sliding, hold to dive | C | B |
-| Grapple (hold to aim, let go to fire) · walk toggle | R · Left Alt | LT |
+| Grapple (hold to aim, let go to fire) · walk toggle | X · Left Alt | LT |
 | Playground: stations · +10 Weight · movement readout | 1–9, 0 · G · F3 | |
 | Playground: the ending music (off → Vow → The End) | J | |
 | **On a phone:** open counterstance.vercel.app sideways. On an iPhone, Share → Add to Home Screen for full screen. Stick on the left, drag to look, buttons on the right; assists in Settings → Touch | touch | |
 | Co-op: both type the same room name and press Connect (the first to connect hosts). In the Playground, number keys take only you | F2 · or Co-op on the title | |
 | Hard lock: frames you and the enemy nearest the middle of the screen; a flick of the mouse or stick moves it; press again to let go | Middle mouse | R3 |
 | Finisher: attack beside an opened (posture-broken) enemy. A dash, jump or parry cancels it | Left click | X |
-| Grapple an enemy (a light one is yanked to you, a heavy one pulls you in) or your partner | R (aim at them) | LT |
+| Grapple an enemy (a light one is yanked to you, a heavy one pulls you in) or your partner | X (aim at them) | LT |
+| Clyde: reload (again in the gold: fast, a breaker round) | R | D-pad down |
 | Abilities (hold): heal anyone from afar (past full: gold overflow), revive a downed partner from 40 m, shield (flash to your partner), lance, launch, surge. The wheel picks the ability, a sideways mouse move the target | Q (hold) | LB (d-pad picks) |
 | Use the ability (hold to pour more Weight in) | F · or click | L3 (or tap LB) |
 | The dojo (station 0): call a swordsman · brute · gunner · caster · dancer · duelist · clear | T · Y · U · I · O · P · H | |

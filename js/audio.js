@@ -305,6 +305,25 @@ const Sound = (() => {
     worldLP.frequency.exponentialRampToValueAtTime(freq, t + time);
   }
   function unmuffle(time = 0.5) { muffle(20000, time); }
+  // The mix put back (the user, 2026-10-02: "constant audio loss, at extreme moments my audio stops working"). Found: dying muffles
+  // the world to 260 Hz and nothing on the way back into play lifted it (only the title and unpausing did), so after a death and a
+  // retry the enemies, the weather and every world sound stayed smothered. Now every start restores it, and a watchdog does too if
+  // the master duck stays down (a hush is never longer than half a second) or the world stays muffled in plain play, and it wakes
+  // an audio context the browser suspended or interrupted.
+  function restoreMix() {
+    if (!ctx) return; const t = now();
+    for (const p of [duck.gain, world.gain]) { p.cancelScheduledValues(t); p.setValueAtTime(Math.max(0.0001, p.value), t); p.linearRampToValueAtTime(1, t + 0.15); }
+    worldLP.frequency.cancelScheduledValues(t); worldLP.frequency.setValueAtTime(Math.max(20, worldLP.frequency.value), t); worldLP.frequency.exponentialRampToValueAtTime(20000, t + 0.3);
+    restores++;
+  }
+  let lowT = 0, lpT = 0, restores = 0;
+  function guard(dt, playing, quietOk) {
+    if (!ctx || ctx instanceof OfflineAudioContext) return;
+    if ((ctx.state === 'suspended' || ctx.state === 'interrupted') && started && !muted) ctx.resume().catch(() => {});
+    if (!playing) { lowT = lpT = 0; return; }
+    lowT = duck.gain.value < 0.5 ? lowT + dt : 0; lpT = !quietOk && worldLP.frequency.value < 5000 ? lpT + dt : 0;
+    if (lowT > 1.5 || lpT > 4) { restoreMix(); lowT = lpT = 0; }
+  }
   // A dip, not a silence (the second look, 2026-09-28: the Kagura clip's "silences" are ~25 dB dips under a bed that never
   // stops; its one true silence is ~0.1 s). The mix drops to `depth`; `silent` makes only its last moment truly silent.
   function dip(seconds, depth = 0.06, silent = 0) {
@@ -1996,7 +2015,7 @@ const Sound = (() => {
   return {
     get ctx() { return ctx; }, musicIn,
     init, _force, _measure, _render, _kit, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, setVolume, now,
-    muffle, unmuffle, hush, tickAmbience, taiko,
+    muffle, unmuffle, hush, tickAmbience, taiko, restoreMix, guard, get restores() { return restores; },
     parry, whiff, rust, block, swing, slashHit, chargeTick, iaiRelease, delayedCut, mercyCut, mercyRelease, mercyFall, brutalTear, wheelGround, waveRoll,
     hurt, breakCharge, death, glint, enemySwing, gunshot, barrageCharge, reflect, enemyHit, stagger, enemyDeath,
     thunderWarn, thunder, explosion, whistle, debrisBreak, rumble, beamCharge, beamFire, fireball,

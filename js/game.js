@@ -67,6 +67,7 @@ const Game = {
     this.state = 'play';
     Combat.reset(fullReset);
     Enemies.reset(); Threats.reset(); FX.reset(); Time.reset(); Input.clear(); Breakables.reset(); // a fight begins whole (CS-121)
+    Sound.restoreMix(); // a death's muffle, a hush cut short: the mix starts clean (the user, 2026-10-02: "audio loss")
     HUD.texts.length = 0; HUD.kanjis.length = 0;
     this.release = null; this.coil = null; this.interT = 0; this.queue = []; this.hz = {}; World.moonCut = 0;
     Cam.cine = null; Cam.pitch = 0.2; Cam.distTarget = 4.2; Cam.dist = 4.2; this.moveDebug = false;
@@ -408,6 +409,7 @@ const Game = {
     Cam.update(dtReal, Input.look(dtReal));
     Sound.setPulse(Player.state === 'dead' ? 0 : Combat.tier, Player.state === 'gather' || this.release ? 'gather' : 'normal');
     Sound.tickAmbience(dtReal, World.storm); Music.update(); Arcade.tick(dtReal);
+    Sound.guard(dtReal, this.state === 'play', !!this.release || Combat.flow.active || Player.state === 'gather');
     if (this.state === 'play' && this.mode === 'story' && !Level.done) this.runT += dtReal;
     if (this.state === 'dead') {
       this.deathT += dtReal;

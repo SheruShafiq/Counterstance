@@ -208,7 +208,7 @@ const Gun = {
   // ── the Counters: the gun becomes something else for a while, and you play it ──
   startForm(form, level) {
     const P = Player, F = GUN_FORMS[form], debt = Combat.debt, L = Math.max(1, level), G = P.gun || (this.init(P), P.gun);
-    Combat.debt = 0; Combat.stats.releases++; Sound.gatherStop(true); P.state = 'free'; P.anim.setProc(procIdle, 0.1);
+    Combat.debt = 0; Combat.stats.releases++; Game.settleGather(); P.state = 'free'; P.anim.setProc(procIdle, 0.1);
     G.form = F.key; G.formKey = form; G.formT = F.dur * (1 + 0.15 * (L - 1)); G.shots = F.shots === Infinity ? Infinity : F.shots + (L - 1); G.next = 0.25; G.chargeT = 0; G.rel = 0; G.spool = 0;
     Net.send('ev', { t: 'gform', f: F.key });
     G.formDmg = (60 + 16 * debt) * (1 + 0.35 * (L - 1)) * (1 + 0.12 * Combat.tier); // the same budget as Vee's Counter of that Weight

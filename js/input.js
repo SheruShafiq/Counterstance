@@ -16,7 +16,7 @@ const ACTIONS = [
   ['mute', 'Mute', 'Other'],
 ];
 const DEFAULT_BINDS = {
-  kb: { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', dash: 'ShiftLeft', slide: 'KeyC', grapple: 'KeyR', walk: 'AltLeft', attack: 'Mouse0', parry: 'Mouse2', release: 'KeyE', camL: 'ArrowLeft', camR: 'ArrowRight', mute: 'KeyM', ability: 'KeyQ', use: 'KeyF', lock: 'Mouse1', reload: 'KeyX' },
+  kb: { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', dash: 'ShiftLeft', slide: 'KeyC', grapple: 'KeyX', walk: 'AltLeft', attack: 'Mouse0', parry: 'Mouse2', release: 'KeyE', camL: 'ArrowLeft', camR: 'ArrowRight', mute: 'KeyM', ability: 'KeyQ', use: 'KeyF', lock: 'Mouse1', reload: 'KeyR' }, // reload on R, grapple on X (the user, 2026-10-02: "Why's it X to reload? Make grapple X")
   // standard mapping: 0 A · 1 B · 2 X · 3 Y · 4 LB · 5 RB · 6 LT · 7 RT · 10 LS · 11 RS
   pad: { jump: 0, slide: 1, attack: 2, release: 3, parry: 5, dash: 7, grapple: 6, walk: null, mute: null, fwd: null, back: null, left: null, right: null, camL: null, camR: null, ability: 4, use: 10, lock: 11, reload: 13 }, // use (hold to pour) is L3: it used to share X with attack, so every cut cast the ready ability
 };
@@ -52,6 +52,7 @@ const Input = {
     this.binds = { kb: { ...DEFAULT_BINDS.kb }, pad: { ...DEFAULT_BINDS.pad } };
     if (saved) for (const dev of ['kb', 'pad']) for (const [a] of ACTIONS) if (saved[dev] && a in saved[dev]) this.binds[dev][a] = saved[dev][a];
     if (this.binds.pad.use === this.binds.pad.attack) this.binds.pad.use = DEFAULT_BINDS.pad.use; // saved before the fix: X was attack and use at once
+    if (saved && !saved._r2) { const kb = this.binds.kb; if (kb.grapple === 'KeyR' && (kb.reload === 'KeyX' || !kb.reload)) { kb.grapple = 'KeyX'; kb.reload = 'KeyR'; } this.binds._r2 = 1; this.saveBinds(); } // 2026-10-02: grapple X, reload R, carried over once
   },
   saveBinds() { store.set('binds_v1', this.binds); },
   resetBinds() { this.binds = { kb: { ...DEFAULT_BINDS.kb }, pad: { ...DEFAULT_BINDS.pad } }; this.saveBinds(); },

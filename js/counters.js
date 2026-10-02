@@ -44,6 +44,13 @@ Object.assign(Game, {
     else if (form === 'star') this.startStar(level);
     else this.startRelease(level);
   },
+  // what a gather leaves behind, put back: the world's slowed clock, the composed camera (the Star's gather takes it), the hums.
+  // beginCounter and endCounter do this for Vee; Clyde's Counter (Gun.startForm) skipped both, so after one the game ran at 55%
+  // for good and, from the Star's rung, the mouse no longer turned the camera (the user, 2026-10-02, items 1 and 4)
+  settleGather() {
+    const P = Player; Time.ambientTarget = 1; Time.ambient = 1; Cam.cine = null; P.starCam = null; Cam.distTarget = this.camDist();
+    P.gatherForm = null; P.sheathed = false; Sound.gatherStop(true); Sound.starHum(0); Sound.thunderHum(0); Sound.unmuffle(0.3);
+  },
   // shared set-up: the Weight is spent, the hero is committed, the world holds its breath
   beginCounter(form, level) {
     const P = Player, debt = Combat.debt, L = Math.max(1, level);

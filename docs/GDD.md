@@ -501,7 +501,7 @@ The user: "a modular weapon that can become anything. So a heavy pistol by defau
   - **Hold** (0.45 s, a ring closes): a **breaker round**, 46 damage. It goes through two enemies and through a guard.
   - A raised guard takes half of a plain round and wears down (2026-10-02: it used to stop it, and a standing swordsman is always guarding).
   - **His hold** (2026-10-02, after the user's "so buggy"): every frame his arms carry the gun (low ready; aimed and pitched at the target after a shot; the kick on top; each form its own carry; a reload that brings the gun up, drops the off hand for the magazine, seats it and racks the slide). It hands over to whips, kicks, parries and hits. A press is kept 0.25 s until the gun can answer it.
-- **Twelve rounds; reload on X** (D-pad down), automatic when you fire empty. The bar runs; **press again in the gold** (42-60% of the way) and it's done at once with a breaker chambered (a gold pip). A press outside the gold jams it (+0.55 s).
+- **Twelve rounds; reload on R** (D-pad down; grapple moved to X, 2026-10-02), automatic when you fire empty. The bar runs; **press again in the gold** (42-60% of the way) and it's done at once with a breaker chambered (a gold pip). A press outside the gold jams it (+0.55 s).
 - **The Counters transform the gun** (the same Weight thresholds as Vee's):
   - The transformation is itself a blow, a ring of force round him (Bloodborne).
   - **You play it; nothing is a cutscene.**

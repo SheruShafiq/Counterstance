@@ -129,7 +129,7 @@ check('movement', () => {
   __run(0.6, mark); tap('ShiftLeft'); __run(0.4, mark);
   hold('KeyC', true); __run(0.5, mark); hold('KeyC', false); __run(0.3, mark);
   hold('KeyW', false); __run(0.3, mark);
-  tap('KeyR'); __run(1.5, mark);
+  tap('KeyX'); __run(1.5, mark); // grapple (on X since 2026-10-02)
   const want = ['free', 'free:air', 'dash', 'slide'], miss = want.filter((w) => ![...seen].some((s) => s === w || s.startsWith(w + ':')));
   return { ok: miss.length ? false : true, detail: `states: ${[...seen].join(', ')}${miss.length ? ' · never reached: ' + miss.join(', ') : ''}` };
 });
@@ -311,7 +311,7 @@ check('clyde', () => {
   const P = fresh(); Gun.setHero('clyde', true); const out = [], bad = [];
   const dummy = (dz) => { const e = spawnDummy('ronin', 0, dz, 1e5); P.hardLock = P.target = e; face(e); return e; };
   let e = dummy(8); __run(0.2); let h = e.hp; for (let i = 0; i < 3; i++) { tap('Mouse0'); __run(0.2); } if (!(h - e.hp > 0) || P.gun.ammo !== GUN.MAG - 3) bad.push('shots'); out.push(`3 shots −${Math.round(h - e.hp)}, ${P.gun.ammo} left`);
-  P.gun.ammo = 0; tap('KeyX'); __run(GUN.RELOAD * 0.5); tap('KeyX'); __run(0.05); if (!(P.gun.breaker && P.gun.ammo === GUN.MAG)) bad.push('reload'); out.push(`perfect reload: breaker ${P.gun.breaker}`);
+  P.gun.ammo = 0; tap('KeyR'); __run(GUN.RELOAD * 0.5); tap('KeyR'); __run(0.05); if (!(P.gun.breaker && P.gun.ammo === GUN.MAG)) bad.push('reload'); out.push(`perfect reload: breaker ${P.gun.breaker}`);
   fresh(); Gun.setHero('clyde', true); e = dummy(1.4); __run(0.1); h = e.hp; for (let i = 0; i < 2; i++) { tap('Mouse0'); __run(0.4); } if (!(h - e.hp > 0)) bad.push('gun-fu'); out.push(`gun-fu −${Math.round(h - e.hp)}`);
   for (const [debt, form] of [[9, 'shotgun'], [13, 'sniper'], [17, 'akimbo'], [24, 'cannon']]) {
     fresh(); Gun.setHero('clyde', true); e = dummy(7); __run(0.1); Combat.debt = debt; hold('KeyE', true); __run(PL.GATHER_LEVELS[0] + 0.15); hold('KeyE', false); __run(0.3);
@@ -328,6 +328,25 @@ check('clyde', () => {
   fresh(); Gun.setHero('clyde', true); e = dummy(8); __run(0.1); Combat.debt = 9; hold('KeyE', true); __run(PL.GATHER_LEVELS[0] + 0.15); hold('KeyE', false); __run(0.38); h = e.hp; tap('Mouse0'); __run(0.4);
   if (!(h - e.hp > 0)) bad.push('the form ignores its first press'); out.push(`first press after the Counter −${Math.round(h - e.hp)}`); P.gun.formT = 0; __run(0.1);
   Gun.setHero('vee', true);
+  return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
+});
+
+// ── After any Counter, the game is as it was (the user, 2026-10-02: "Why do I loose camera control for a gun during counter?",
+// "Why am I permanently slowed down after a counter??"): full speed, no composed camera, the mouse turns the view; and a retry
+// after a death gives the sound back ("constant audio loss") ──
+check('afterCounter', () => {
+  const out = [], bad = [];
+  for (const [hero, debt] of [['clyde', 9], ['clyde', 24], ['vee', 9]]) {
+    const P = fresh(); Gun.setHero(hero, true); const e = spawnDummy('ronin', 0, 6); face(e); __run(0.1);
+    Combat.debt = debt; hold('KeyE', true); __run(PL.GATHER_LEVELS[0] + 0.3); hold('KeyE', false);
+    __run(hero === 'vee' ? 8 : 0.4, () => hero === 'vee' && !Game.release); if (Game.release) Game.endCounter(); __run(hero === 'vee' ? 2 : 0.3); // (Vee's Counter ends on a short slow-motion beat, by design)
+    const y0 = Cam.yaw; Input.mouse.dx = 120; __run(0.05); const turned = Math.abs(Cam.yaw - y0) > 0.1;
+    if (Time.scale < 0.99 || Cam.cine || !turned) bad.push(`${hero} ${debt}`);
+    out.push(`${hero} at ${debt}: speed ${Time.scale.toFixed(2)}, camera ${turned ? 'free' : 'STUCK'}`);
+    if (P.gun && P.gun.form) { P.gun.formT = 0; __run(0.1); }
+  }
+  Gun.setHero('vee', true);
+  const r0 = Sound.restores; Game.retry(); __run(0.2); if (!(Sound.restores > r0)) bad.push('mix not restored'); out.push(`a retry restores the mix: ${Sound.restores > r0}`);
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
 });
 

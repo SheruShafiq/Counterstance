@@ -58,6 +58,15 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 
 114. **"Why can I move forward when charging a jump"** (TEST_FEEDBACK): it's on purpose: winding a jump from standstill crouches you into a slow shuffle (70% of walking speed) so you can line it up, and a sprint keeps running through the wind-up for a running jump. Rather be rooted in place while it winds from standstill (the sprint version unchanged)?
 
+## Open (2026-10-02, Clyde and the state of the build)
+
+121. **Aiming Clyde's gun.** You want third person and first person. Plain choices:
+   - **Third person:** hold a button to aim over the shoulder (the camera pulls in, a crosshair, the mouse aims exactly). Which button? Right mouse is the parry now; the common shooter layout is right mouse to aim, so Clyde's parry would move (to Q, or a side mouse button?).
+   - **First person:** a toggle (V? a setting?) that puts the camera in his eyes with his arms and gun in view. Always available, or only while aiming?
+122. **His animations.** A gun-first character needs his own set: idle, walk, run and strafing with the gun up, jumps, slides and wall-runs with it, reloads, the melee, hit reactions. Do you have references (clips) you'd like matched, like John Wick, Max Payne or The Division? Or should I propose a set and show you sheets first?
+123. **His Counters.** The parry → Weight → Counter loop was built around a sword. Options to talk through: keep the ladder but make each form earned by shooting well (headshots, breakers), not only parries; or Counters as one big move each (like Vee's), with the transforming gun as his normal toolkit; or something else you have in mind.
+124. **Vee's sword:** a proper katana (a curved blade, a bright edge line, a visible guard and a wrapped grip), now, or folded into the character redesign (CS-006)?
+
 ## Open (2026-10-01 night, sound)
 
 119. **Answered 2026-10-02: all code.** "We can't involve third party sfx, unless u can avail them yourself somehow. I rely on you for all content generation." (Was: all code on the new kit, or real recordings mixed in.)
