@@ -499,7 +499,8 @@ The user: "a modular weapon that can become anything. So a heavy pistol by defau
   - A tracer, a muzzle flash, brass, sparks and chips where it hits the world, a mark on the wall.
   - **Close in (under ~2 m), the same press is gun-fu:** a pistol-whip, a shot, a kick that sends them, a shot.
   - **Hold** (0.45 s, a ring closes): a **breaker round**, 46 damage. It goes through two enemies and through a guard.
-  - A plain round is turned by a raised guard (a ricochet).
+  - A raised guard takes half of a plain round and wears down (2026-10-02: it used to stop it, and a standing swordsman is always guarding).
+  - **His hold** (2026-10-02, after the user's "so buggy"): every frame his arms carry the gun (low ready; aimed and pitched at the target after a shot; the kick on top; each form its own carry; a reload that brings the gun up, drops the off hand for the magazine, seats it and racks the slide). It hands over to whips, kicks, parries and hits. A press is kept 0.25 s until the gun can answer it.
 - **Twelve rounds; reload on X** (D-pad down), automatic when you fire empty. The bar runs; **press again in the gold** (42-60% of the way) and it's done at once with a breaker chambered (a gold pip). A press outside the gold jams it (+0.55 s).
 - **The Counters transform the gun** (the same Weight thresholds as Vee's):
   - The transformation is itself a blow, a ring of force round him (Bloodborne).
@@ -997,6 +998,7 @@ The user: "I hate world motion blur, but character blur or object blur like on t
 - **The new set** is built on a physically informed kit (RESEARCH "Punchy sound, not cartoon sound"): struck materials (`modal`: katana, stone, slab, body, cable, plate), a dense snap with no pitch, a body you feel with no audible slide (`thump`), saturated mids (`crunch`), debris (`grit`), wide air (`air`), blades through air (`swish`), the rig's gas (`gas`), cloth, foot scuffs, fire (`roar`), and **the rooftops as a space** (`roof`: echoes off nearby walls, a dark tail).
 - **Levels:** each new sound is trimmed to its classic version's level + 3 dB (`TRIM`, measured offline), so the mix keeps its balance.
 - **Classic sounds:** Settings → Audio → "Classic sounds" plays the original set (each action's old sound) everywhere, including level 3's.
+- **The default is the original set** (2026-10-02, the user: "Can u take away the new sfx except charge basic lvl 3?"): "Classic sounds" is on, migrated once for everyone; level 3's four sounds and Clyde's gun keep theirs in both.
 - **All synthesized in code;** no recorded or third-party sounds (the user, 2026-10-02: "I rely on you for all content generation").
 - **The parry's ring (rule 3) is unchanged** in both sets; level 3's four sounds (approved: "I love it!") are the new set's reference.
 - **Effects follow the same rule:** the ink frame has four shapes (`burst` the parry's, `cut` along the blade's on-screen angle for heavy cuts, `drop` for plummet and the drag slam, `ring` for finishers and the wheel's last hit), and the ground slam three (`slam`, `column` for the plummet, `crater` for the drag slam), each with its own sound.

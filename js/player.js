@@ -1588,9 +1588,10 @@ const Player = {
       if (u < 1) { a.pose.fRy = Math.max(a.pose.fRy, 0.4); a.pose.fLy = Math.max(a.pose.fLy, 0.3); }
       else { this.flipT = 0; a.pose.flip = 0; }
     } else a.pose.flip = 0;
+    if (this.hero === 'clyde' && typeof Gun !== 'undefined') Gun.pose(this, a.pose, dt); // his arms hold the gun, whatever the legs are doing (clyde.js)
     solveRig(this, this.J);
     const J = this.J;
-    this.smear.push(J.haR, J.tip, this, this.time);
+    if (this.hero !== 'clyde') this.smear.push(J.haR, J.tip, this, this.time); // (no blade, no blade trail: a phantom sword swung with Clyde, CS-005)
     // secondary motion
     // the storm streams the scarf out behind; motion drags it further
     const wind = [World.wind * 2.5 - J.F.x * 5 - this.vx * 2.4, 1.5 - this.vy * 0.4, -J.F.z * 5 - this.vz * 2.4];

@@ -4,6 +4,13 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-02 (in chat, after Clyde's first build)
+
+| # | The user | Status |
+|---|---|---|
+| FB-043 | "Can u take away the new sfx except charge basic lvl 3?" | **built** (2026-10-02): the original sounds are back by default (a migration flips everyone's setting once); level 3's four sounds stay; Clyde's gun keeps its own (it had none before) |
+| FB-044 | "Also jesus did u test anything before u shipped it to me to test!? the Clyde is so buggy" | **built** CS-176: four bugs found by watching him play (not just numbers) and fixed, each now a check; AGENTS §11 lesson |
+
 ## 2026-10-02 (in chat, after the second 10-02 build)
 
 | # | The user | Status |

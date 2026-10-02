@@ -198,13 +198,14 @@ const Input = {
 const Settings = {
   DEFAULTS: {
     sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
-    dmgSize: 1, dmgClassic: false, hudScale: 1, hints: true, flashes: 1, inkFrames: true, motionFx: 1, grade: 0.5, grain: 0, shafts: 1, objectBlur: 1, bodyBlur: 1, breakables: true, rubble: 900, classicSfx: false, sfxSpace: 0.3, hero: 'vee', bodies: 12, speckle: true, decals: 1, kaguraRibbon: true, kaguraSound: true, elimPress: false, perfHud: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
+    dmgSize: 1, dmgClassic: false, hudScale: 1, hints: true, flashes: 1, inkFrames: true, motionFx: 1, grade: 0.5, grain: 0, shafts: 1, objectBlur: 1, bodyBlur: 1, breakables: true, rubble: 900, classicSfx: true, sfxSpace: 0.3, hero: 'vee', bodies: 12, speckle: true, decals: 1, kaguraRibbon: true, kaguraSound: true, elimPress: false, perfHud: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
     touchMode: 0, tScheme: 0, tSize: 1, tOpacity: 0.8, tLook: 1.15, tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true, tVibe: true, renderScale: 0, // touch (touch.js): tScheme 0 modern · 1 classic; renderScale 0 = auto
   },
   v: null,
   load() {
     const saved = store.get('settings_v1', {});
     if (!saved._m2) { saved.friendlyFire = false; saved._m2 = 1; } // 2026-09-26: friendly fire is off unless you turn it on ("far too much chaos")
+    if (!saved._m3) { saved.classicSfx = true; saved._m3 = 1; } // 2026-10-02: the original sounds back (the user: "Can u take away the new sfx except charge basic lvl 3?")
     this.v = { ...this.DEFAULTS, ...saved };
   },
   get(k) { if (!this.v) this.load(); return this.v[k]; },

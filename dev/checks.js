@@ -319,6 +319,14 @@ check('clyde', () => {
     if (form === 'akimbo' || form === 'cannon') { mouse(0, true); __run(1.2); mouse(0, false); __run(0.4); } else { tap('Mouse0'); __run(0.95); tap('Mouse0'); __run(0.5); }
     const d = Math.round(h - e.hp); if (got !== form || !(d > 0)) bad.push(form); out.push(`${form} −${d}`); P.gun.formT = 0; __run(0.1);
   }
+  // the bugs the user met (2026-10-02, "the Clyde is so buggy"): clicks during the cooldown were thrown away; a standing swordsman's
+  // guard stopped every round; a phantom blade trail swung with him; a Counter's gun wouldn't fire its first presses
+  fresh(); Gun.setHero('clyde', true); e = spawnDummy('ronin', 0, 8, 1e5); e.guards = (q) => Enemy.prototype.guards.call(e, q); P.hardLock = P.target = e; face(e); __run(0.2);
+  const a0 = P.gun.ammo; h = e.hp; __run(2, (i) => { if (i % 6 === 0) tap('Mouse0'); }); const fired = a0 - P.gun.ammo, guardedDmg = Math.round(h - e.hp);
+  if (fired < 10) bad.push('dropped clicks'); if (!(guardedDmg > 0)) bad.push('the guard stops rounds'); out.push(`20 clicks in 2 s: ${fired} shots, −${guardedDmg} through a guard`);
+  __run(0.1); if (P.smear.mesh.visible) bad.push('phantom blade trail'); out.push(`blade trail ${P.smear.mesh.visible ? 'SHOWN' : 'hidden'}`);
+  fresh(); Gun.setHero('clyde', true); e = dummy(8); __run(0.1); Combat.debt = 9; hold('KeyE', true); __run(PL.GATHER_LEVELS[0] + 0.15); hold('KeyE', false); __run(0.38); h = e.hp; tap('Mouse0'); __run(0.4);
+  if (!(h - e.hp > 0)) bad.push('the form ignores its first press'); out.push(`first press after the Counter −${Math.round(h - e.hp)}`); P.gun.formT = 0; __run(0.1);
   Gun.setHero('vee', true);
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
 });

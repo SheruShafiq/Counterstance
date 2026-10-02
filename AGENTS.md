@@ -307,6 +307,7 @@ Style for docs: plain, specific English. Absolute dates (2026-09-28, never "yest
 - **Quantising or slowing the player** in any form; overusing ink frames on flow moves; long silences without visuals that sell the anticipation ("long pointless silences don't feel great").
 - **Multi-agent runs** died on the session limit and lost the work.
 - **Screen-wide noise or grain**, and anything else that dirties the black on an OLED screen.
+- **Shipping a character checked only by numbers** (2026-10-02, Clyde: "did u test anything before u shipped it"). The script measured damage with enemy guards switched off and looked at still poses; in play his arms were Vee's sword poses, fast clicks were dropped, guards stopped every round and a phantom blade trail swung with him. Before shipping anything the user will *play*, watch it in ordinary play (idle, run, jump, slide, get hit, every new action) on contact sheets from more than one side, with the game's real rules on (guards, AI, cooldowns), and make each bug you find a check.
 - **Answering a question the user didn't ask** with a big unrequested rework. If you have a bigger idea, offer it as a menu of options (the user likes choosing).
 
 ## 12. Where to find more

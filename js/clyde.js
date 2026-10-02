@@ -38,6 +38,44 @@ const Gun = {
     };
     fig.guns = guns; return guns;
   },
+  // ── the hold: every frame his arms carry the gun (the legs and body stay whatever the move is) ──
+  // A first build only posed the arms for an instant at each shot; the rest of the time they were Vee's sword poses, so the pistol
+  // trailed behind him when he ran and was held two-handed like a katana when he stood (the user, 2026-10-02: "the Clyde is so buggy").
+  // Ready: low and forward. Aiming (after a shot, while charging): the form's aim, pitched at the target, with the kick on top.
+  // Left alone: whips and kicks (their clips), parries (his forearm), being hit, the Counter's gather, climbing and mantling.
+  READY: {
+    pistol: { rR: 0.3, aR: 28, yR: -0.42, bY: 8, bP: -38, bR: 90, rL: 0.26, aL: -40, yL: -0.44, grip: 0 },
+    shotgun: { rR: 0.26, aR: 34, yR: -0.3, bY: -24, bP: 24, bR: 90, rL: 0.36, aL: -14, yL: -0.24, grip: 0 },
+    sniper: { rR: 0.24, aR: 34, yR: -0.28, bY: -28, bP: 30, bR: 90, rL: 0.34, aL: -16, yL: -0.22, grip: 0 },
+    akimbo: { rR: 0.3, aR: 30, yR: -0.42, bY: 8, bP: -36, bR: 90, rL: 0.3, aL: -30, yL: -0.42, lY: -8, lP: -36, grip: 0 },
+    cannon: { rR: 0.3, aR: 22, yR: -0.32, bY: 4, bP: 0, bR: 90, rL: 0.38, aL: -18, yL: -0.26, grip: 0 },
+  },
+  AIMP: { pistol: 'G_AIM', shotgun: 'G_SHOTGUN', sniper: 'G_SNIPER', akimbo: 'G_AKIMBO', cannon: 'G_CANNON' },
+  ARMS: ['rR', 'aR', 'yR', 'bY', 'bP', 'bR', 'rL', 'aL', 'yL', 'lY', 'lP', 'grip', 'eR', 'eL'],
+  pose(P, p, dt) {
+    const G = P.gun; if (!G) return;
+    G.kick = Math.max(0, (G.kick || 0) - dt * 7); G.kickL = Math.max(0, (G.kickL || 0) - dt * 7);
+    const own = ['attack', 'strain', 'hurt', 'dead', 'gather', 'release', 'mantle', 'climb', 'heroLand', 'finisher', 'catch'].includes(P.state) || P.time - (P.lastParryAt ?? -9) < 0.4;
+    G.hw = approach(G.hw ?? 1, own ? 0 : 1, dt * (own ? 14 : 8)); if (G.hw <= 0.001) return;
+    const form = G.form || 'pistol', aiming = G.aimT > 0 || G.chargeT > 0.2 || G.spool > 0;
+    const R = this.READY[form], AP = A[this.AIMP[form]], t = this._t || (this._t = {});
+    if (aiming) {
+      for (const k of this.ARMS) t[k] = AP[k] ?? p[k];
+      const a = this.aim(P), m = this.muzzle(P), pitch = Math.atan2(a.y - m[1], Math.hypot(a.x - m[0], a.z - m[2]) || 1); // pitched at what it's shooting
+      t.bP = (AP.bP || 0) + pitch * 0.9; t.yR = (AP.yR || 0) + Math.sin(pitch) * 0.25; if (form === 'akimbo') { t.lP = (AP.lP || 0) + pitch * 0.9; t.yL = (AP.yL || 0) + Math.sin(pitch) * 0.25; }
+      const k = G.kick, kl = G.kickL; t.rR -= 0.07 * k; t.yR += 0.06 * k; t.bP += d2r(form === 'pistol' ? 24 : 16) * k; if (form === 'akimbo') { t.rL -= 0.06 * kl; t.yL += 0.05 * kl; t.lP += d2r(16) * kl; }
+    } else for (const k of this.ARMS) t[k] = k in R ? (k === 'aR' || k === 'aL' || k === 'bY' || k === 'bP' || k === 'bR' || k === 'lY' || k === 'lP' ? d2r(R[k]) : R[k]) : p[k];
+    if (G.rel > 0 && !G.form) { // the reload: the gun comes up and tips to the left, the off hand drops to the belt for the magazine, slaps it home, then racks the slide
+      const u = 1 - G.rel / G.relDur, belt = Math.sin(Math.PI * clamp01(u / 0.45)), rack = clamp01((u - 0.7) / 0.2);
+      Object.assign(t, { rR: 0.26, aR: d2r(12), yR: -0.16, bY: d2r(-38), bP: d2r(46), bR: d2r(150), grip: 0 });
+      t.rL = lerp(0.2, 0.3, belt); t.aL = d2r(lerp(4, -60, belt)); t.yL = lerp(-0.2, -0.55, belt);
+      if (rack > 0) { t.rL = 0.24 - 0.08 * Math.sin(Math.PI * rack); t.aL = d2r(8); t.yL = -0.12; }
+      if (u > 0.45 && u < 0.55) t.yR += 0.03 * Math.sin((u - 0.45) * 31); // seated: a jolt
+    }
+    if (aiming && G.chargeT > 0.2) t.rR -= 0.04; // drawn in a little, bracing for the breaker
+    const w = Ease.inOutSine(G.hw), sm = 1 - Math.exp(-dt * 30); // blended in (a whip hands back to the hold over a few frames), and eased so a pose change isn't a snap
+    G.cur = G.cur || {}; for (const k of this.ARMS) { const want = lerp(p[k] ?? 0, t[k] ?? 0, w); G.cur[k] = G.cur[k] === undefined ? want : lerp(G.cur[k], want, aiming && (G.kick > 0.6 || G.kickL > 0.6) ? 1 : sm); p[k] = G.cur[k]; }
+  },
   // which models show for a form, and which hand each sits in
   shown(form) { return form === 'shotgun' ? ['shotgun'] : form === 'sniper' ? ['sniper'] : form === 'akimbo' ? ['smgR', 'smgL'] : form === 'cannon' ? ['cannon'] : ['pistol']; },
   place(ent, form) {
@@ -54,7 +92,7 @@ const Gun = {
   // ── state ──
   init(P) { P.gun = { ammo: GUN.MAG, rel: 0, relDur: 0, tried: false, breaker: false, next: 0, chargeT: 0, form: null, formT: 0, shots: 0, combo: 0, comboT: 0, aimT: 0, hand: 0, held: false, spool: 0 }; },
   setHero(h, quiet = false) {
-    const P = Player; Settings.set('hero', h); P.hero = h; if (!P.gun) this.init(P);
+    const P = Player; if (P.gun && P.gun.form && h !== 'clyde') this.endForm(P); Settings.set('hero', h); P.hero = h; if (!P.gun) this.init(P);
     if (P.fig) P.fig.setRim(h === 'clyde' ? '#bcd8ff' : '#efe8d8');
     Net.send('ev', { t: 'hero', h });
     if (!quiet) { FX.text(P.x, P.y + 2.4, P.z, h === 'clyde' ? 'CLYDE' : 'VEE', { size: 22, color: h === 'clyde' ? '#bcd8ff' : '#efe8d8', life: 1.2, pop: 1.4 }); Sound.say('transform', { k: 0 }); }
@@ -81,7 +119,10 @@ const Gun = {
       if (G.rel <= 0) { G.ammo = GUN.MAG; this.reloadFx(P, false); }
     } else if (!G.form && Input.take('reload', 0.1) && G.ammo < GUN.MAG) this.startReload(P);
     const can = ['free', 'dash', 'slide', 'wallrun', 'grapple', 'attack'].includes(P.state) && !Abilities.open;
-    const tapped = can && Input.take('attack', 0.16), held = Input.held('attack') && !Abilities.open;
+    // a press is kept (a quarter second) until the gun can answer it: taking it at once threw away every click made during the
+    // cooldown between shots, so fast clicking dropped shots (the user, 2026-10-02: "so buggy")
+    const ready = G.form ? G.next <= 0 : (G.next <= 0 || G.ammo <= 0 || this.closeTarget(P));
+    const tapped = can && ready && Input.peek('attack', 0.25) && Input.take('attack', 0.25), held = Input.held('attack') && !Abilities.open;
     if (G.form) this.formInput(P, dt, tapped, held);
     else {
       // hold: a breaker round charges (a ring closing on the muzzle); let go to fire it
@@ -95,6 +136,7 @@ const Gun = {
     const G = P.gun;
     if (G.aimT > 0 && ['free', 'dash', 'slide'].includes(P.state)) { const a = this.aim(P), want = Math.atan2(a.x - P.x, a.z - P.z); P.yaw += wrapAngle(want - P.yaw) * Math.min(1, 18 * dt); } // the body squares to the aim (never the camera)
   },
+  closeTarget(P) { const a = this.aim(P); return a.e && P.onGround && P.state !== 'attack' && Math.hypot(a.e.x - P.x, a.e.z - P.z) < GUN.CLOSE + a.e.r; },
   press(P) {
     const G = P.gun, a = this.aim(P), d = a.e ? Math.hypot(a.e.x - P.x, a.e.z - P.z) : 99;
     // close in: gun-fu (the press becomes a strike; the string goes whip, shot, kick, shot)
@@ -131,8 +173,9 @@ const Gun = {
     for (const h of hits) {
       if (h.t > wallT) break;
       const e = h.e, guarded = !breaker && form !== 'sniper' && form !== 'cannon' && e.guards && e.guards(P);
-      if (guarded) { const c = e.center; FX.clash(c[0], c[1], c[2], 0.6, '#ffffff'); Sound.say('ricochet', { pan: panOf(e.x, e.z) }); e.blocked && e.blocked(P); end = h.t; n = 99; break; } // a raised guard turns a plain round
-      const D = dmg ?? (breaker ? GUN.BREAKER : GUN.DMG);
+      // a raised guard takes half of a plain round and wears down (it used to stop it: a standing swordsman is always guarding, so most shots just ricocheted)
+      if (guarded) { const c = e.center; FX.clash(c[0], c[1], c[2], 0.5, '#ffffff'); Sound.say('ricochet', { pan: panOf(e.x, e.z) }); e.posture = Math.min(e.postureMax, (e.posture || 0) + 0.35); if (e.posture >= e.postureMax && e.breakPosture) e.breakPosture(); }
+      const D = (dmg ?? (breaker ? GUN.BREAKER : GUN.DMG)) * (guarded ? 0.5 : 1);
       e.takeHit({ dmg: D, dir: [dx, dz], power: breaker ? 2.2 : power, kind: 'shot', launch: breaker ? 5 : 0, breakGuard: breaker || form === 'sniper' });
       if (e.alive && push) { e.vx += dx * push; e.vz += dz * push; }
       const c = e.center; FX.burst(c[0], c[1], c[2], breaker ? 18 : 8, { dir: [dx, dy + 0.2, dz], spread: 0.6, speed: [3, 10], colors: ['#fff', '#ffb070'], life: [0.08, 0.25] });
@@ -154,7 +197,7 @@ const Gun = {
     Breakables.hitSector && this.propsOnLine(m, dx, dz, end, breaker ? 3 : 1.5);
     if (!silent) Sound.say(form ? 'shot_' + form : breaker ? 'breakerShot' : 'pistolShot', { pan: 0 });
     // the kick back up the arm (an overlay: the legs keep doing what they were doing), the camera along the shot
-    G.aimT = 0.6; P.anim.playOverlay(left ? A.gRecoilL : form === 'shotgun' ? A.gRecoilShotgun : form === 'sniper' ? A.gRecoilSniper : form === 'akimbo' ? A.gRecoilR : form === 'cannon' ? A.gRecoilCannon : A.gRecoil);
+    G.aimT = 0.7; if (left) G.kickL = 1; else G.kick = 1; // the kick (Gun.pose adds it to the held aim)
     Cam.kickDir(-dx, 0.2, -dz, breaker || form === 'shotgun' ? 0.9 : form === 'sniper' ? 1.4 : 0.3); if (breaker || form) Cam.addTrauma(form === 'akimbo' ? 0.04 : 0.15);
     return { end, ex, ey, ez };
   },
@@ -201,7 +244,7 @@ const Gun = {
     FX.slashLine(m[0], m[1], m[2], ex, m[1], ez, { color: '#ffe7a8', width: W * 0.9, life: 0.45 }); FX.slashLine(m[0], m[1], m[2], ex, m[1], ez, { color: '#ffffff', width: W * 0.35, life: 0.3 });
     FX.impactFrame(m[0], m[1], m[2], { dur: 0.08, mode: 'parry', color: '#ffe7a8', style: 'cut', ang: P.bladeScreenAng ? P.bladeScreenAng() : 0 }); FX.screenFlash(0.25, '#ffe7a8'); FX.shafts(m[0], m[1], m[2], 1, '#ffe7a8');
     Time.freeze(0.055); Cam.kickDir(-dx, 0.3, -dz, 3); Cam.addTrauma(0.7); P.vx -= dx * 6; P.vz -= dz * 6; // it shoves you back
-    P.anim.playOverlay(A.gRecoilCannon); Sound.say('cannonFire', { k });
+    G.kick = 1.6; G.aimT = 0.9; Sound.say('cannonFire', { k });
   },
 };
 // ── the HUD: the rounds (a row of pips by the hero), the reload bar with its gold, the breaker's charge, the form's time ──
@@ -266,7 +309,8 @@ ATTACKS.gKick = { clip: 'gKick', active: [0.09, 0.17], range: 2.3, half: 60, dmg
 // ── hooks: the player runs the gun when it's Clyde; the figure carries it; the partner's does too ──
 (() => {
   const update0 = Player.update; Player.update = function (dt) { if (this.hero === 'clyde' && this.state !== 'dead' && this.state !== 'release' && Game.state === 'play') Gun.update(this, dt); return update0.call(this, dt); };
-  const render0 = Player.render; Player.render = function () { const r = render0.call(this); Gun.place(this, this.gun && this.gun.form); return r; };
+  const noBlade = (ent) => { if (ent.hero !== 'clyde') return; if (ent.smear) ent.smear.mesh.visible = false; const S = ent.fig && ent.fig.segs; if (S && S[10]) S[10][1].copy(S[10][0]); }; // no blade: no trail, no blade blur
+  const render0 = Player.render; Player.render = function () { const r = render0.call(this); Gun.place(this, this.gun && this.gun.form); noBlade(this); return r; };
   const init0 = Player.init; Player.init = function (...a) { const r = init0.apply(this, a); this.hero = Settings.get('hero') === 'clyde' ? 'clyde' : 'vee'; Gun.init(this); if (this.fig) this.fig.setRim(this.hero === 'clyde' ? '#bcd8ff' : '#efe8d8'); return r; };
-  if (typeof Partner !== 'undefined' && Partner.render) { const pr0 = Partner.render; Partner.render = function () { const r = pr0.call(this); if (this.fig && this.J) Gun.place(this, this.gunForm); return r; }; }
+  if (typeof Partner !== 'undefined' && Partner.render) { const pr0 = Partner.render; Partner.render = function () { const r = pr0.call(this); if (this.fig && this.J) { Gun.place(this, this.gunForm); noBlade(this); } return r; }; }
 })();

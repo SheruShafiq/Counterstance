@@ -2,6 +2,22 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-10-02 · The original sounds back; Clyde's bugs fixed (CS-176)
+
+- **Asked:** "Can u take away the new sfx except charge basic lvl 3? Also jesus did u test anything before u shipped it to me to test!? the Clyde is so buggy"
+- **Sounds:**
+  - "Classic sounds" is the default again, and a one-time migration flips it for everyone who had the new set.
+  - Level 3's four sounds play the same in both.
+  - Clyde's gun keeps its own sounds in both (before the new set there were none; the stand-in was a distant enemy's shot).
+- **What went wrong:** Clyde was checked by scripts that measured damage and ammo, and by still poses. The checks switched enemy guards off and never watched him move. Watching him in ordinary play (idle, running, jumping, sliding, reloading, attacked, every Counter) found:
+  1. **His arms were Vee's sword poses** except for an instant at each shot: the pistol trailed behind him running, and was held two-handed like a katana standing. Now `Gun.pose` gives him his own hold every frame (low ready, aimed and pitched at the target, the kick on top, each form its own carry). It hands over to whips, kicks, parries, hits and the gather.
+  2. **Clicks during the cooldown were thrown away** (0.17 s between pistol shots, longer for the forms and right after a transform), so fast clicking dropped shots, and a form's first presses did nothing. Presses are now kept for 0.25 s until the gun can answer. 20 clicks in 2 s now fire 12 shots.
+  3. **A standing swordsman's guard stopped every round** (an idle swordsman is always guarding). A guard now halves a plain round and wears down.
+  4. **A phantom sword:** Vee's blade trail and blade blur still drew where the hidden katana was. They're off for Clyde, his partner's view included.
+  5. Plus: **the reload has an animation** (the gun comes up, the off hand drops for the magazine, seats it, racks the slide); switching to Vee ends a form.
+- **Checked, by watching:** side-on and face-on sheets of idle, running, run-and-shoot, jump-and-shoot, landing, the slide, the reload, being attacked and parrying, and each form gathered, unfolding and firing. The `clyde` check now also requires 10+ shots from 20 fast clicks, damage through a real guard, no blade trail, and the first press after a Counter landing.
+- **Not checked:** co-op with two tabs; touch (no reload button yet); the story and the Arcade as Clyde; hearing anything.
+
 ## 2026-10-02 · Clyde's gun, first playable (CS-005)
 
 - **Asked:** "let's start on our gun play", then the answers: "a modular weapon ... a heavy pistol by default that becomes like a powerful shotgun on counter lvl 1, an ultra powerful sniper on counter lvl 2, akimbo machine guns at 3, and laser canon or sum lvl4"; a magazine with a timed reload; "Any range"; "His forearm".
