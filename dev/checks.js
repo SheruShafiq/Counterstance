@@ -350,6 +350,38 @@ check('afterCounter', () => {
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
 });
 
+// ── A storm of rounds can't choke the sound (CS-183, the user, 2026-10-02: "akimbo machine gun is the perfect example, as soon as
+// too many audios play, the game lags and then the audio goes mute"): Twin Storm into a crowd, its sounds counted in audio nodes
+// (the same count on any machine) with the cache off and on; cached sounds must equal live ones (a deterministic shot, Echo off
+// and at full); and no sample that isn't a number reaches the end ──
+check('soundLoad', async () => {
+  const out = [], bad = [], proto = BaseAudioContext.prototype, wraps = [];
+  let nodes = 0; for (const k of Object.getOwnPropertyNames(proto)) if (k.startsWith('create') && typeof proto[k] === 'function') { const f = proto[k]; wraps.push([k, f]); proto[k] = function (...a) { nodes++; return f.apply(this, a); }; }
+  const s0 = { bake: Settings.v.bakeSfx, space: Settings.v.sfxSpace, classic: Settings.v.classicSfx };
+  try {
+    Sound.init(); Settings.v.bakeSfx = true; await Sound.prebake([...Sound.GUN_SOUNDS, ...Sound.FIGHT_SOUNDS]);
+    const run = (bake) => { // ~2 s of Twin Storm into four of them; returns the nodes made per round
+      Settings.v.bakeSfx = bake; const P = fresh(); Gun.setHero('clyde', true); for (let i = 0; i < 4; i++) { const e = spawnDummy('ronin', (i - 1.5) * 1.4, 8); e.hp = e.maxHp = 1e4; }
+      face(Enemies.list[1]); __run(0.2); Gun.startForm('thunder', 3); const n0 = nodes, a0 = P.gun.shots; mouse(0, true); let rounds = 0; const f0 = Gun.fire;
+      Gun.fire = function (...a) { rounds++; return f0.apply(this, a); }; __run(2); Gun.fire = f0; mouse(0, false); P.gun.formT = 0; __run(0.1);
+      return { per: (nodes - n0) / Math.max(1, rounds), rounds };
+    };
+    const live = run(false), cached = run(true); Gun.setHero('vee', true);
+    out.push(`nodes per round: ${live.per.toFixed(1)} live → ${cached.per.toFixed(1)} cached (${live.rounds} rounds)`);
+    if (!(cached.per < live.per * 0.45)) bad.push('the cache saves too little');
+    // cached = live: the sniper's shot has no dice in it, so its energy must match to a hair, dry and at full echo
+    const E = (b) => { let ss = 0; for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) ss += d[i] * d[i]; } return 10 * Math.log10(ss + 1e-20); };
+    const SR = Sound.ctx.sampleRate; Settings.v.classicSfx = false;
+    for (const sp of [0, 1]) {
+      Settings.v.sfxSpace = sp; const r = async (bake) => { Settings.v.bakeSfx = bake; return E(await Sound._render(() => { Sound._force(true); Sound.say('shot_sniper', { pan: 0 }); }, 1.6, { rate: SR, raw: true })); };
+      const L = await r(false), C = await r(true); out.push(`sniper at echo ${sp}: live ${L.toFixed(2)}, cached ${C.toFixed(2)}`); if (Math.abs(L - C) > 0.25) bad.push(`echo ${sp} differs by ${(C - L).toFixed(2)} dB`);
+    }
+    const tl = await Sound._renderTimeline(Array.from({ length: 40 }, (_, i) => [0.02 + i * 0.05, () => { Sound.say('shot_akimbo'); Sound.say('shotHit', { power: 0.2 }); Sound.enemyHit({ pan: 0.3 }); }]), 2.6);
+    if (tl.bad) bad.push(tl.bad + ' samples not a number'); out.push(`not-a-number samples: ${tl.bad}`);
+  } finally { for (const [k, f] of wraps) proto[k] = f; Settings.v.bakeSfx = s0.bake; Settings.v.sfxSpace = s0.space; Settings.v.classicSfx = s0.classic; Gun.setHero('vee', true); }
+  return { ok: !bad.length, data: { stats: Sound.bakeStats() }, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
+});
+
 // ── Parry the ground (CS-157, the user, 2026-10-01: "why can't I parry fall damage??"): a 20 m fall hurts unanswered; a parry
 // pressed on the way down, or just after the landing, takes none of it, through the one parry ──
 check('groundParry', () => {

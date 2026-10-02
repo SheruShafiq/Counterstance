@@ -94,6 +94,7 @@ const Gun = {
   setHero(h, quiet = false) {
     const P = Player; if (P.gun && P.gun.form && h !== 'clyde') this.endForm(P); Settings.set('hero', h); P.hero = h; if (!P.gun) this.init(P);
     if (P.fig) P.fig.setRim(h === 'clyde' ? '#bcd8ff' : '#efe8d8');
+    if (h === 'clyde') Sound.prebake(Sound.GUN_SOUNDS); // his rounds rendered ahead, so a storm of them is cheap (CS-183)
     Net.send('ev', { t: 'hero', h });
     if (!quiet) { FX.text(P.x, P.y + 2.4, P.z, h === 'clyde' ? 'CLYDE' : 'VEE', { size: 22, color: h === 'clyde' ? '#bcd8ff' : '#efe8d8', life: 1.2, pop: 1.4 }); Sound.say('transform', { k: 0 }); }
   },

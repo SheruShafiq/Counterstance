@@ -101,7 +101,7 @@ sw.js, manifest.webmanifest, icons/   the PWA (the service worker keeps no offli
 | `Lit` | render.js | The lights-out switch: materials share `uLit`; lights register their resting values |
 | `FX` | fx.js | The instanced particle engine: `ring`, `burst`, `spark`, `dust`, `slashLine`, `ghost`, `impactFrame`, `text`, `word`, `speedLines` |
 | `HUD` | hud.js | The 2D canvas HUD; `HUD.notes.push({ text, t: 0, color })` for a line of text |
-| `Sound` | audio.js | Every synthesized sound (an IIFE exposing functions). `Sound._measure(fn)` for offline levels |
+| `Sound` | audio.js | Every synthesized sound (an IIFE exposing functions). `Sound._measure(fn)` for offline levels, `Sound._renderTimeline(events)` for a stretch of play. **Frequent sounds are cached** (`HOT`, `Sound.prebake`, CS-183): rendered once in four takes, played as buffers |
 | `Music` | music.js | A synth orchestra and sequencer ("Vow", "The End"); the base for the adaptive score |
 | `Input`, `Settings` | input.js | Bindings; `Input.take(action, buffer)`, `peek`, `held`; **`Settings.DEFAULTS` is where every setting and its default lives** |
 | `Time` | time.js | `Time.freeze(sec)` (hit-stop), slow motion (solo only), `Time.coop`, `Time.real` |
@@ -265,6 +265,7 @@ __run(1.5)                        # step 1.5 s of game time at 60 steps/s
 - Camera-relative directions: `const f = Cam.forward(new THREE.Vector3())`, flattened.
 - The harness camera lags a teleported body, so pose contact sheets can frame badly. Say so if you couldn't check a pose.
 - **Timers run on the game's clock in the harness:** `setTimeout` callbacks fire inside `__run`, at game time (so a run repeats). To really wait in a console script, use `__realTimeout`. Sound and music draw from their own random stream there, for the same reason.
+- **Cached sounds render in the background** (CS-183): a sound's first call plays live while its takes render, and the render only finishes between `__run` calls (it's async). To measure the cached path, `await Sound.prebake([...])` first. The bake rolls its own dice, so it never shifts the game's random sequence.
 - **A Playground restart doesn't reset everything** (`node dev/check.mjs --only restart` lists it: `Player.backstep`, `parryVar`, `hitTick`...). A repeatable test resets those (`fresh()` in `dev/checks.js` does).
 - Phone checks: `resize_window` with the mobile preset emulates touch. `Touch.on`, `R.renderer.getPixelRatio()` and `Touch.dynScale` tell you what the phone gets. Reset to desktop when done.
 
@@ -308,6 +309,7 @@ Style for docs: plain, specific English. Absolute dates (2026-09-28, never "yest
 - **Multi-agent runs** died on the session limit and lost the work.
 - **Screen-wide noise or grain**, and anything else that dirties the black on an OLED screen.
 - **Shipping a character checked only by numbers** (2026-10-02, Clyde: "did u test anything before u shipped it"). The script measured damage with enemy guards switched off and looked at still poses; in play his arms were Vee's sword poses, fast clicks were dropped, guards stopped every round and a phantom blade trail swung with him. Before shipping anything the user will *play*, watch it in ordinary play (idle, run, jump, slide, get hit, every new action) on contact sheets from more than one side, with the game's real rules on (guards, AI, cooldowns), and make each bug you find a check.
+- **A sound that builds its own chain, forty times a second** (2026-10-02, the akimbo: "as soon as too many audios play, the game lags and then the audio goes mute"). Each new-set sound makes its own compressor and oversampled shaper, fine once, ruinous in a stream: Twin Storm took 35% of the audio thread. Before shipping anything that fires a sound many times a second, measure it (`node dev/tools/run.mjs dev/scenarios/akimbo-audio.js`, `sound-cost.js`) and put it in `HOT` (audio.js) so it's cached. A held sound sends a new target only when its value moves (`glide`).
 - **Answering a question the user didn't ask** with a big unrequested rework. If you have a bigger idea, offer it as a menu of options (the user likes choosing).
 
 ## 12. Where to find more

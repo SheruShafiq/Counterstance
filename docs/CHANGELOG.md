@@ -2,6 +2,24 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-10-02 · A storm of rounds can't choke the sound (CS-183)
+
+- **Asked:** "Audio is still bugged, akimbo machine gun is the perfect example, as soon as too many audios play, the game lags and then the audio goes mute." (And approved: the Sun Gun, "IT'S LOVELY!", and the quick reload. The rest of the message, Clyde's design and the party, is CS-178 and CS-184.)
+- **Measured first** (`dev/scenarios/akimbo-audio.js`: Twin Storm into eight enemies with the live audio running, every call into Sound recorded with its game time, then the same stretch rendered offline to time the audio thread; on the Mac's M4):
+  - every round made three sounds (the shot, its impact, the enemy's own hit); a new-set sound builds its own glue chain, a 2x-oversampled shaper and a compressor of its own, ~25-40 audio nodes;
+  - **~920 audio nodes a second and 35% of the audio thread** with eight enemies; the shotgun 27.5%, with eighteen sounds starting in the same instant per blast; Vee's busiest sword fight 4.5%. A slower laptop's audio thread can't keep up with that, and the browser then plays silence;
+  - `dev/scenarios/sound-cost.js` times every action in both sets: at 20 a second one action alone costs 10-50% of the audio thread.
+- **Built:**
+  - **Sounds asked for many times a second are cached** (`HOT` in audio.js: the gun's 15, the enemy's hit, death, block and swing, steps, dashes, glints, chips and prop breaks). Each is rendered once, offline, in four takes: the same synthesis through the same chain, each take its own roll of the dice. It then plays as one buffer: a source, a gain and a panner, plus its send to the rooftops. That's ~5 nodes instead of ~25-40. Pan, the Echo setting, the master compressor, the duck and the world's muffle stay live. The first call of each plays live while its takes render. `Sound.prebake` renders the fight's sounds at every start, and Clyde's when you switch to him.
+  - **Cached = live:** three things made a take differ, all fixed and measured. The slap off the buildings follows the Echo setting but goes to the dry bus, so it now has its own track. A chain built ahead and left waiting started 1 dB louder, so each take is now built at its own moment of the render. A playback-speed nudge for variety dulled the top through the browser's resampling, so it's gone (the four takes are the variety). After: **the sniper's shot (no dice in it) matches to 0.02 dB dry and at full echo**; over all 27 cached sounds the average difference is 0.04 dB, and the rest is each sound's own randomness over four takes.
+  - **The same instant twice plays once,** a little louder (up to 1.6×). Past eight of one sound at once, the oldest fades out.
+  - **Held sounds** (wind, the slide, the dive drone, the rush hum, the lift, the winch) sent new targets every physics step, 120 a second and mostly the same zero: ~2000 updates a second. Now they send one only when the value moves.
+  - **A watchdog for the two ways Web Audio goes silent for good,** checked once a second: the clock stops while the context says it's running (it's restarted), or a not-a-number sample poisons the master compressor (a fresh compressor and limiter). F3 shows them, with the cache: `sound 28 cached (22 MB) · restores · stalls · heals`.
+  - **Settings → Sound → Cached sounds** (on) to compare. "Play as Clyde" moved from Sound to Combat, its text saying R to reload.
+- **After:** Twin Storm **35% → 4.3%** of the audio thread, the shotgun **27.5% → 3.9%**; the main thread's time in sound 13.5 → 8 ms a second; per round **71 → 6.6** audio nodes. The cache is ~22-26 MB, rendered in ~2.3 s in the background.
+- **Checked:** new check `soundLoad` (nodes per round with the cache off and on; the sniper cached = live, dry and at full echo; no not-a-number samples through a storm); `sfx` (all 102 actions play in both sets). 28 checks pass.
+- **Not checked:** heard (audio is measured, never heard here); a slower Mac than the M4; whether "the audio goes mute" had a third cause besides the overload and CS-182's death muffle (the watchdog counts on F3 will say).
+
 ## 2026-10-02 · After a Counter, the game is as it was; grapple X, reload R; the mix restored (CS-182)
 
 - **Asked:** "Why do I loose camera control for a gun during counter?", "Why's it X to reload? Make grapple X", "Why am I permanently slowed down after a counter??", "constant audio loss, at extreme moments my audio stops working" (and items 2, 5, 6, the sword and the Star's craters: QUESTIONS 121-124, cards CS-178 to CS-181).

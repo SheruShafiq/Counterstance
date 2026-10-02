@@ -2,6 +2,13 @@
 
 Play at **https://counterstance.vercel.app**. Only what you haven't played yet is here. Everything you've already tested is in [TESTED.md](TESTED.md), with your verdict on each. Anything a script could check, I checked myself (e.g. the docs are a 404 on the live site, and no kanji is left).
 
+## 0. The sound under a storm of rounds (2026-10-02, CS-183)
+
+- [ ] **Twin Storm into a crowd:** Playground, V for Clyde, Tab → summon a dozen swordsmen, G for Weight to 17+, hold E, then hold attack on them for the whole form. The sound should stay whole (no crackle, no dropout, no lag), and the game smooth.
+- [ ] **The shotgun into a crowd** (9+ Weight): each blast used to start eighteen sounds at once; it should sound as full as before, without the stutter.
+- [ ] **Compare:** Settings → Sound → **Cached sounds** off and on, in the same fight. Cached should sound the same, but cheaper. If anything sounds different with it on, which sound?
+- [ ] **F3:** the last line shows `sound N cached (MB) · restores · stalls · heals`. If the sound ever drops out again, note what F3 says (stalls or heals above 0 means the watchdog caught something).
+
 ## 0. Tombaugh campaign locations (2026-10-02, CS-177)
 
 These are playable layouts and the first combat skeleton, not finished story scenes.
@@ -17,10 +24,10 @@ These are playable layouts and the first combat skeleton, not finished story sce
 ## 0. Clyde's gun (2026-10-02, CS-005)
 
 - [ ] **Become Clyde:** Playground, press **V** (again for Vee). The blade becomes a heavy pistol.
-- [ ] **Shoot:** tap attack at a swordsman (lock on with right mouse or not). Tracers, flash, brass, sparks on walls. Shoot while running, sliding, wall-running.
+- [ ] **Shoot:** tap attack at a swordsman (lock on with the middle mouse button, or not). Tracers, flash, brass, sparks on walls. Shoot while running, sliding, wall-running.
 - [ ] **Gun-fu:** get close and keep pressing: a whip, a shot, a kick that sends them, a shot.
 - [ ] **Breaker:** hold attack until the ring closes, let go: it goes through two and through a guard.
-- [ ] **Reload:** empty it (or press X): press X again while the line is in the gold for a fast reload and a gold breaker round; outside it, it jams.
+- [ ] **Reload:** empty it (or press R): press R again while the line is in the gold for a fast reload and a gold breaker round; outside it, it jams.
 - [ ] **The Counters** (hold E with Weight; G adds Weight): 9+ the Scatter (shotgun: tap), 13+ the Long Shot (sniper: through everyone and the wall), 17+ Twin Storm (hold to hose), 24+ the Sun Gun (hold to charge, let go). Each lasts a while, then folds back.
 - [ ] **Parry as Clyde:** his forearm takes it.
 - [ ] **Co-op:** one Vee, one Clyde: you should see each other's weapon.

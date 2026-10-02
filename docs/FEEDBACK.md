@@ -4,6 +4,20 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-02 (in chat, after CS-182)
+
+| # | The user | Status |
+|---|---|---|
+| FB-055 | "I gotta say, idk how u always get the star counter so good. I love the sfx, I love the way the laser beam looks, charges and shoots. IT'S LOVELY! Awesome work!" | **approved** Clyde's Sun Gun (the laser cannon, his top rung): its sounds, the beam's look, its charge and its shot (BOARD DONE) |
+| FB-056 | "We do need to obviously also redo counter charge animation, cuz it doesnt make any sense for the gun to be charged like that." | **open** CS-178: his own Counter charge, in the design proposal (it borrows Vee's sword gather today) |
+| FB-057 | "And both players need to be on field at at all times, and then on V you just swap the character like FF7 remake series." | **open** CS-184: both heroes on the field, V swaps who you play (FF7 Remake); needs heroes as instances (CS-179, CS-051); replaces CS-033's "no switching" |
+| FB-058 | "I also like the ability to reload quickly" | **approved** the reload in the gold (BOARD DONE) |
+| FB-059 | "Audio is still bugged, akimbo machine gun is the perfect example, as soon as too many audios play, the game lags and then the audio goes mute." | **built** CS-183: measured, Twin Storm took 35% of an M4's audio thread (~920 audio nodes a second); sounds that come many times a second are now cached (4.3%), held sounds stop flooding the audio thread with updates, and a watchdog restarts a stalled clock or rebuilds a poisoned compressor |
+| FB-060 | "And I agree on all things u said should be done next; Consolidation pass (CS-179) ... Clyde, designed properly (CS-178) ... Destruction that follows the attack's shape (CS-181) ... Vee's katana (CS-180)" | **noted** the order agreed (BOARD) |
+| FB-061 | "Aiming in third person: ... no button to aim in, he's aiming at all times? Oh wait there's also first person... damnit, should we make parry a different button then? I dont want two different buttons for each character, parry has to be a consistent key" | **answered** QUESTIONS 121: the parry stays one key for both heroes; the aim and the first-person view are designed in CS-178's proposal |
+| FB-062 | "I don't have refrence clips for u this time, unfortunately, but I did have GPT research my favourite titles for gunfu (see attachted)." | **noted** the report is in `docs/refs/GPT_RANGED_ACTION_RESEARCH.md`; its claims checked in RESEARCH (CS-178) |
+| FB-063 | "I was thinking, as the parry count goes up the gun automatically upgrades ... 10 parries gives u a shotgun, the 10 to 20 the shotgun keeps improving, better firerate, more dmaage and then at 30 it auto upgrades to next level... and then we need counters on top of it, like a big, cinematic really sick attack. Like the character goes around in a dome circle really fast and shoots from all directions for like 5 seconds." | **answered** QUESTIONS 123; designed in CS-178's proposal |
+
 ## 2026-10-02 (in chat, after Clyde's fixes)
 
 | # | The user | Status |
