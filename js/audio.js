@@ -1739,14 +1739,14 @@ const Sound = (() => {
 
   // ── charge level 3, every beat its own (CS-155, built from the kit above) ──
   function elimBlink(step = 0) { // displaced air: a tear that rises and is cut dead, the pop of the space closing, a cyan fizz
-    if (!ok()) return; const t = now(), B = bus(0, { drive: 1.5 });
+    if (!ok()) return; if (classicOn()) return dashTear(); const t = now(), B = bus(0, { drive: 1.5 });
     air({ t, d: 0.07, f0: 900 + step * 150, f1: 5200, gain: 0.45, dest: B });
     snap({ t: t + 0.07, gain: 0.45, dest: B, bright: 1.2 }); crunch({ t: t + 0.07, f: 1400 + step * 200, d: 0.03, gain: 0.3, dest: B });
     thump({ t: t + 0.07, f: 70 + step * 6, from: 2.4, d: 0.08, gain: 0.1, dest: B, click: 0 });
     grit({ t: t + 0.07, d: 0.09, n: 10, f: 8000, q: 6, gain: 0.08, dest: B, settle: false, spread: 0.9 }); // the hologram's fizz
   }
   function elimCut(step = 0, { pan = 0, n = 1 } = {}) { // steel through someone: the snap, the blade's short ring (a cut, not a clang), the tear, the body
-    if (!ok()) return; const t = now(), B = bus(pan * 0.6, { drive: 1.5 }), more = Math.min(3, Math.max(0, n - 1));
+    if (!ok()) return; if (classicOn()) return slashHit({ pan, power: 1.5, cut: 2 }); const t = now(), B = bus(pan * 0.6, { drive: 1.5 }), more = Math.min(3, Math.max(0, n - 1));
     snap({ t, gain: 1, dest: B, bright: 1.2 }); crunch({ t: t + 0.001, f: [700, 560, 820][step % 3], d: 0.07, gain: 0.55, dest: B });
     modal({ t, mat: 'katana', pitch: [1, 0.84, 1.12][step % 3] * rand(0.98, 1.02), gain: 0.12, dest: B, damp: 0.45, verbAmt: 0.15 });
     noise({ t: t + 0.002, a: 0.001, d: 0.11, gain: 0.5, dest: B, filter: 'bandpass', f: 3200, f2: 900, q: 1.2, shaper: softCurve }); // the tear
@@ -1759,13 +1759,13 @@ const Sound = (() => {
     slap({ t, src: B, gain: 0.16 });
   }
   function elimRaise() { // the overhead held: the blade sings faintly, the air pulls in under it (rising, cut dead by the slam)
-    if (!ok()) return; const t = now(), B = bus(0, {});
+    if (!ok() || classicOn()) return; const t = now(), B = bus(0, {});
     modal({ t, mat: 'katana', pitch: 1.5, gain: 0.05, dest: B, damp: 1.4, verbAmt: 0.5 });
     air({ t: t + 0.04, d: 0.46, f0: 180, f1: 1400, gain: 0.16, dest: B, q: 0.9 });
     noise({ buf: brown, t: t + 0.04, a: 0.4, d: 0.06, gain: 0.25, dest: B, filter: 'lowpass', f: 160 }); // the pressure building
   }
   function elimSlam(n = 1, hold = 0.06) { // the roof breaks under the blade and burns: snap, stone, a body you feel, slabs thrown, fire, the buildings answering
-    if (!ok()) return; const t = now(), B = bus(0, { drive: 2 }), r = t + Math.max(0.03, hold * 0.8);
+    if (!ok()) return; if (classicOn()) return finisherKill(hold); const t = now(), B = bus(0, { drive: 2 }), r = t + Math.max(0.03, hold * 0.8);
     snap({ t, gain: 1, dest: B, bright: 1.2 }); crunch({ t, f: 520, d: 0.12, gain: 0.7, dest: B }); crunch({ t: r, f: 900, d: 0.08, gain: 0.4, dest: B });
     modal({ t, mat: 'katana', pitch: 0.7, gain: 0.1, dest: B, damp: 0.6, verbAmt: 0.3 });
     modal({ t: t + 0.002, mat: 'stone', pitch: rand(0.95, 1.05), gain: 0.7, dest: B });
@@ -1779,6 +1779,162 @@ const Sound = (() => {
     duckWorld(0.25, Math.max(0.06, hold), 0.4);
   }
 
+  // ── the kit, second pass (2026-10-02, CS-161; the user: "let's revamp them with the new system, and I want u to continue to improve
+  // the sfx system ... give me a toggle to switch back and forth") ─────────────────────────────────────────────────────────────
+  MAT.cable = { f: 210, r: [1, 2.01, 3.03, 4.07, 5.14, 6.25], d: [0.32, 0.24, 0.17, 0.12, 0.08, 0.05], g: [1, 0.6, 0.45, 0.3, 0.2, 0.12] }; // a taut, slightly stiff wire
+  MAT.plate = { f: 520, r: [1, 1.48, 2.33, 2.97, 3.61, 4.87], d: [0.18, 0.14, 0.1, 0.08, 0.06, 0.04], g: [1, 0.8, 0.6, 0.5, 0.35, 0.25] }; // the rig's metal: gas canisters, buckles
+  // The rooftops as a space: a stereo impulse with the first reflections off nearby walls (19-130 ms, alternating sides, darker each
+  // bounce) and a short, dark diffuse tail. Built once per audio context; the new sounds send to it instead of the old generic hall.
+  let roofV = null;
+  function roof() {
+    if (roofV && roofV.ctx === ctx) return roofV.inp;
+    const sr = ctx.sampleRate, len = Math.floor(sr * 1.3), buf = ctx.createBuffer(2, len, sr);
+    const taps = [[0.019, 0.55, 0], [0.031, 0.5, 1], [0.047, 0.38, 0], [0.071, 0.32, 1], [0.097, 0.24, 0], [0.13, 0.18, 1], [0.171, 0.12, 0]];
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch); let lp = 0;
+      for (let i = 0; i < len; i++) { const t = i / sr, k = 0.08 + 0.85 * Math.min(1, t / 0.9); lp += ((Math.random() * 2 - 1) - lp) * (1 - k); d[i] = lp * 0.22 * Math.exp(-t / 0.32) * Math.min(1, t / 0.03); } // the tail: its highs die first
+      for (const [t, a, side] of taps) { const i0 = Math.floor((t + (ch !== side ? 0.0035 : 0)) * sr); for (let j = 0; j < 40 && i0 + j < len; j++) d[i0 + j] += (Math.random() * 2 - 1) * a * Math.exp(-j / 9) * (ch === side ? 1 : 0.55); }
+    }
+    const conv = ctx.createConvolver(); conv.normalize = false; conv.buffer = buf;
+    const inp = ctx.createGain(); inp.gain.value = 1; const outG = ctx.createGain(); outG.gain.value = 0.9;
+    inp.connect(conv); conv.connect(outG); outG.connect(master);
+    roofV = { ctx, inp }; return inp;
+  }
+  function bus2(pan = 0, { drive = 1.5, space = 0.14, comp = true, world: w = false } = {}) { // bus(), plus the rooftops (and the world bus for others' sounds)
+    const inp = ctx.createGain(); let node = inp;
+    if (drive) { const ws = ctx.createWaveShaper(); ws.curve = distCurve(drive); ws.oversample = '2x'; node.connect(ws); node = ws; }
+    const dc = ctx.createBiquadFilter(); dc.type = 'highpass'; dc.frequency.value = 22; dc.Q.value = 0.6; node.connect(dc); node = dc;
+    if (comp) { const c = ctx.createDynamicsCompressor(); c.threshold.value = -18; c.knee.value = 4; c.ratio.value = 5; c.attack.value = 0.006; c.release.value = 0.09; node.connect(c); node = c; }
+    const tg = ctx.createGain(); tg.gain.value = Math.pow(10, trimDb / 20); node.connect(tg); node = tg; // the action's level (TRIM)
+    node.connect(out(w ? 'world' : 'sfx', pan));
+    if (space) { const sg = ctx.createGain(); sg.gain.value = space; node.connect(sg); sg.connect(roof()); }
+    return inp;
+  }
+  const vary = (x, k = 0.06) => x * (1 + (Math.random() * 2 - 1) * k); // every sound a little different every time
+  // A blade cutting air: a narrow band sweeping up then down (the pass), with the edge's whistle (a comb) riding it.
+  function swish({ t = now(), d = 0.14, f0 = 500, f1 = 2600, gain = 0.3, dest, q = 2.4, edge = 0.5 }) {
+    const s = ctx.createBufferSource(); s.buffer = pink; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = q;
+    bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + d * 0.55); bp.frequency.exponentialRampToValueAtTime(f0 * 0.7, t + d);
+    const g = ctx.createGain(), G = gain * 4.5; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(G, t + d * 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + d); // ×4.5: a narrow band of noise is quiet for its gain (measured: -26 dB at 0.22)
+    s.connect(bp); bp.connect(g); g.connect(dest); s.start(t, Math.random() * 1.5); s.stop(t + d + 0.02);
+    if (edge) flange({ t: t + d * 0.25, d: d * 0.6, f0: f1 * 1.4, f1: f1 * 0.9, gain: gain * edge * 0.5, dest, fb: 0.7, hp: 1200 });
+  }
+  function cloth({ t = now(), gain = 0.2, dest, n = 2 }) { // fabric snapping taut: a couple of short bands, a few ms apart
+    for (let i = 0; i < n; i++) noise({ t: t + i * rand(0.006, 0.012), a: 0.001, d: rand(0.02, 0.04), gain: gain * (1 - i * 0.3), dest, filter: 'bandpass', f: rand(1100, 2600), q: 1.3 });
+  }
+  function gas({ t = now(), d = 0.25, gain = 0.3, dest, f = 3800, flutter = 28 }) { // pressurised gas from the rig: an instant hiss that sags, with a flutter in it
+    const s = ctx.createBufferSource(); s.buffer = white; const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.setValueAtTime(f, t); hp.frequency.exponentialRampToValueAtTime(f * 0.45, t + d);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    const am = ctx.createGain(); am.gain.value = 0.75; const lfo = ctx.createOscillator(); lfo.frequency.value = vary(flutter, 0.2); const lg = ctx.createGain(); lg.gain.value = 0.25; lfo.connect(lg); lg.connect(am.gain);
+    s.connect(hp); hp.connect(am); am.connect(g); g.connect(dest); s.start(t, Math.random() * 1.5); s.stop(t + d + 0.02); lfo.start(t); lfo.stop(t + d + 0.02);
+  }
+  function scuff({ t = now(), gain = 0.3, dest, wet = 0 }) { // a foot on stone: grit and a dull knock
+    noise({ t, a: 0.002, d: 0.05, gain: gain * 0.7, dest, filter: 'bandpass', f: rand(1800, 3200), q: 1.1 });
+    modal({ t, mat: 'stone', pitch: rand(1.1, 1.5), gain: gain * 0.35, dest, damp: 0.6 });
+    if (wet) noise({ t: t + 0.004, a: 0.001, d: 0.07, gain: wet * gain, dest, filter: 'highpass', f: 5000 }); // rain on the roof: a splash
+  }
+  // ── Every action its own sound (CS-161, 2026-10-02) ────────────────────────────────────────────────────────────────────────
+  // The user: "noticing reused sfx and fx again, everything must be unique and impactful", then "let's revamp them with the new
+  // system ... give me a toggle to switch back and forth between the two". Each entry is [classic, new]: classic is exactly what
+  // that action played before (often a sound shared with other actions); new is its own recipe on the kit above. A call site asks
+  // for its ACTION (Sound.say('blink')), and Settings → Audio → "Classic sounds" picks which one plays.
+  const classicOn = () => !!Settings.get('classicSfx');
+  const SFX = {
+    // movement and the rig
+    dash: [() => dashTear(), () => { const t = now(), B = bus2(0); air({ t, d: 0.09, f0: 250, f1: vary(2400), gain: 0.34, dest: B }); scuff({ t, gain: 0.25, dest: B, wet: 0.3 }); cloth({ t: t + 0.01, gain: 0.14, dest: B }); thump({ t, f: 90, d: 0.06, gain: 0.14, dest: B, click: 0 }); }],
+    airDash: [() => gasBurst(0.5), () => { const t = now(), B = bus2(0); gas({ t, d: 0.22, gain: 0.34, dest: B, f: 4200 }); modal({ t, mat: 'plate', pitch: 1.6, gain: 0.02, dest: B }); air({ t, d: 0.1, f0: 400, f1: 1800, gain: 0.18, dest: B, cut: false }); }],
+    blink: [() => dashTear(), () => { const t = now(), B = bus2(0, { space: 0.2 }); air({ t, d: 0.06, f0: 5200, f1: 700, gain: 0.45, dest: B }); snap({ t: t + 0.06, gain: 0.4, dest: B, bright: 1.4 }); thump({ t: t + 0.06, f: 85, from: 2, d: 0.07, gain: 0.15, dest: B, click: 0 }); grit({ t: t + 0.05, d: 0.12, n: 10, f: 9000, q: 8, gain: 0.05, dest: B, settle: false, spread: 0.9 }); }], // gone (the air falls away), and there (a pop)
+    follow: [() => dashTear(), () => { const t = now(), B = bus2(0); air({ t, d: 0.2, f0: 300, f1: 3600, gain: 0.3, dest: B, cut: false }); gas({ t, d: 0.14, gain: 0.18, dest: B, f: 3000 }); cloth({ t, gain: 0.14, dest: B }); }], // up after them
+    finisherStep: [() => dashTear(), () => { const t = now(), B = bus2(0, { drive: 0, space: 0.08 }); swish({ t, d: 0.22, f0: 300, f1: 900, gain: 0.14, dest: B, edge: 0.2 }); modal({ t: t + 0.05, mat: 'katana', pitch: 1.9, gain: 0.012, dest: B, damp: 1.2, verbAmt: 0.3 }); scuff({ t, gain: 0.15, dest: B }); }], // close, quiet: steel whispering
+    enemyDash: [() => dashTear(), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true }); air({ t, d: 0.1, f0: 200, f1: 1400, gain: 0.22, dest: B }); scuff({ t, gain: 0.2, dest: B }); }],
+    wheelLaunch: [(o) => { gasBurst(1.2 + 0.2 * (o.L || 0)); dashTear(); }, (o) => { const t = now(), L = o.L || 0, B = bus2(0, { drive: 2 }); gas({ t, d: 0.35 + 0.05 * L, gain: 0.4, dest: B, f: 3200 }); flange({ t, d: 0.45, f0: 220, f1: 520 + 60 * L, gain: 0.2, dest: B, shape: 'swell', buf: pink }); snap({ t, gain: 0.35, dest: B }); thump({ t, f: 70, d: 0.12, gain: 0.2, dest: B, click: 0 }); }],
+    wheelCharge: [() => gasBurst(0.5), () => { const t = now(), B = bus2(0); gas({ t, d: 0.16, gain: 0.25, dest: B, f: 5000, flutter: 40 }); modal({ t, mat: 'plate', pitch: 2, gain: 0.02, dest: B }); }],
+    grappleArc: [() => { flip(); gasBurst(0.7); }, () => { const t = now(), B = bus2(0); modal({ t, mat: 'cable', pitch: vary(1), gain: 0.084, dest: B }); gas({ t, d: 0.2, gain: 0.28, dest: B }); air({ t, d: 0.16, f0: 350, f1: 2000, gain: 0.2, dest: B, cut: false }); cloth({ t, gain: 0.15, dest: B }); }],
+    grappleHop: [() => flip(), () => { const t = now(), B = bus2(0); modal({ t, mat: 'cable', pitch: 1.25, gain: 0.07, dest: B, damp: 0.6 }); air({ t, d: 0.12, f0: 500, f1: 2600, gain: 0.22, dest: B, cut: false }); cloth({ t, gain: 0.15, dest: B }); }],
+    grappleLand: [() => flip(), () => { const t = now(), B = bus2(0); scuff({ t, gain: 0.35, dest: B, wet: 0.3 }); thump({ t, f: 80, d: 0.08, gain: 0.2, dest: B, click: 0 }); cloth({ t, gain: 0.15, dest: B }); }],
+    wheelKick: [() => { kneeLand(0.8); gasBurst(0.9); }, () => { const t = now(), B = bus2(0, { drive: 2.5 }); snap({ t, gain: 0.7, dest: B }); modal({ t, mat: 'body', pitch: 0.8, gain: 0.5, dest: B }); thump({ t, f: 60, d: 0.2, gain: 0.45, dest: B }); gas({ t: t + 0.01, d: 0.2, gain: 0.25, dest: B }); air({ t, d: 0.12, f0: 600, f1: 200, gain: 0.2, dest: B, cut: false }); }],
+    spinCut: [() => { gasBurst(1); cut(3, 1.6); }, () => { const t = now(), B = bus2(0); gas({ t, d: 0.3, gain: 0.3, dest: B }); flange({ t, d: 0.4, f0: 600, f1: 900, gain: 0.18, dest: B, shape: 'swell' }); swish({ t, d: 0.2, f0: 800, f1: 3800, gain: 0.35, dest: B, edge: 0.8 }); modal({ t, mat: 'katana', pitch: 1.2, gain: 0.016, dest: B }); }],
+    catchSnap: [() => gasBurst(0.8), () => { const t = now(), B = bus2(0, { drive: 2 }); thump({ t, f: 65, d: 0.14, gain: 0.4, dest: B }); snap({ t, gain: 0.5, dest: B }); modal({ t, mat: 'cable', pitch: 0.8, gain: 0.084, dest: B }); air({ t, d: 0.1, f0: 2000, f1: 400, gain: 0.18, dest: B }); }], // the rope snaps taut, the body arrives
+    podHiss: [() => gasBurst(1.2), () => { const t = now(), B = bus2(0, { space: 0.3 }); gas({ t, d: 1.4, gain: 0.2, dest: B, f: 2600, flutter: 18 }); modal({ t, mat: 'plate', pitch: 0.7, gain: 0.048, dest: B, verbAmt: 0.3 }); }],
+    // jumps, walls and steps
+    doubleJump: [() => flip(), () => { const t = now(), B = bus2(0); noise({ buf: brown, t, a: 0.002, d: 0.06, gain: 0.3, dest: B, filter: 'lowpass', f: 500 }); air({ t, d: 0.12, f0: 500, f1: 2000, gain: 0.2, dest: B, cut: false }); cloth({ t, gain: 0.18, dest: B }); }], // the air pushed down under you
+    wallKickOff: [() => wallKick(), () => { const t = now(), B = bus2(0); scuff({ t, gain: 0.45, dest: B, wet: 0.2 }); snap({ t, gain: 0.3, dest: B, bright: 0.6 }); air({ t, d: 0.12, f0: 400, f1: 2200, gain: 0.18, dest: B, cut: false }); }],
+    vault: [() => wallKick(), () => { const t = now(), B = bus2(0); noise({ t, a: 0.001, d: 0.03, gain: 0.3, dest: B, filter: 'bandpass', f: 900, q: 1.5 }); scuff({ t: t + 0.04, gain: 0.3, dest: B }); cloth({ t, gain: 0.2, dest: B, n: 3 }); }], // a hand slapped on the ledge, the feet over
+    climb: [() => wallKick(), () => { const t = now(), B = bus2(0); noise({ t, a: 0.001, d: 0.03, gain: 0.26, dest: B, filter: 'bandpass', f: 800, q: 1.5 }); scuff({ t: t + 0.03, gain: 0.25, dest: B }); cloth({ t, gain: 0.16, dest: B }); }],
+    wallCatch: [() => wallKick(), () => { const t = now(), B = bus2(0); scuff({ t, gain: 0.35, dest: B, wet: 0.2 }); thump({ t, f: 95, d: 0.07, gain: 0.15, dest: B, click: 0 }); cloth({ t, gain: 0.14, dest: B }); }],
+    wallKick: [() => { wallKick(); flip(); }, () => { const t = now(), B = bus2(0); snap({ t, gain: 0.45, dest: B }); scuff({ t, gain: 0.45, dest: B }); air({ t, d: 0.15, f0: 300, f1: 3000, gain: 0.25, dest: B, cut: false }); cloth({ t, gain: 0.15, dest: B }); }],
+    slideJump: [() => flip(), () => { const t = now(), B = bus2(0); scuff({ t, gain: 0.3, dest: B, wet: 0.4 }); air({ t, d: 0.14, f0: 400, f1: 2500, gain: 0.22, dest: B, cut: false }); cloth({ t, gain: 0.15, dest: B }); }],
+    wheelSpring: [() => flip(), () => { const t = now(), B = bus2(0); gas({ t, d: 0.18, gain: 0.25, dest: B, f: 4400 }); air({ t, d: 0.14, f0: 500, f1: 2400, gain: 0.2, dest: B, cut: false }); }],
+    enemyStep: [() => { wallKick(); flip(); }, () => { const t = now(), B = bus2(0, { drive: 2 }); modal({ t, mat: 'body', pitch: 1.2, gain: 0.4, dest: B }); thump({ t, f: 75, d: 0.1, gain: 0.3, dest: B }); snap({ t, gain: 0.3, dest: B }); air({ t, d: 0.14, f0: 400, f1: 2600, gain: 0.22, dest: B, cut: false }); }], // a foot on someone
+    // swings (the blade through air), each move its own
+    swing: [(o) => cut(o.c || 0, o.p || 1), (o) => { const c = (o.c || 0) % 5, p = o.p || 1, t = now(), B = bus2(0, { drive: 0, space: 0.1 }); swish({ t, d: [0.12, 0.12, 0.09, 0.2, 0.18][c] * (0.9 + 0.1 * p), f0: [700, 500, 1400, 400, 900][c], f1: vary([2600, 3200, 4200, 1800, 2400][c], 0.04), gain: 0.22 * Math.min(1.6, p), dest: B, edge: [0.5, 0.6, 0.9, 0.3, 0.4][c] }); cloth({ t, gain: 0.08 * p, dest: B }); }],
+    wheelWhir: [() => cut(3, 1.3), () => { const t = now(), B = bus2(0, { drive: 0, space: 0.05 }); swish({ t, d: 0.06, f0: 900, f1: vary(2400, 0.1), gain: 0.15, dest: B, edge: 0.3 }); }],
+    wheelAir: [() => cut(3, 1.2), () => { const t = now(), B = bus2(0); swish({ t, d: 0.07, f0: 1200, f1: 3000, gain: 0.14, dest: B, edge: 0.4 }); grit({ t, d: 0.06, n: 5, f: 2500, gain: 0.08, dest: B, settle: false }); }], // cutting air and stone
+    plummetStart: [() => cut(4, 1.4), () => { const t = now(), B = bus2(0); air({ t, d: 0.25, f0: 1200, f1: 300, gain: 0.3, dest: B, cut: false }); swish({ t, d: 0.14, f0: 2200, f1: 600, gain: 0.2, dest: B, edge: 0.5 }); }],
+    dragDown: [() => cut(4, 1.6), () => { const t = now(), B = bus2(0); air({ t, d: 0.3, f0: 2000, f1: 250, gain: 0.32, dest: B, cut: false }); cloth({ t, gain: 0.2, dest: B, n: 3 }); gas({ t, d: 0.2, gain: 0.18, dest: B }); }],
+    finisherSwing: [() => cut(1, 1.2), () => { const t = now(), B = bus2(0, { space: 0.2 }); swish({ t, d: 0.26, f0: 250, f1: 1400, gain: 0.25, dest: B, edge: 0.6 }); }], // slow and heavy
+    kaguraSwing: [() => swing({ power: 1.6 }), () => { const t = now(), B = bus2(0); swish({ t, d: 0.2, f0: 300, f1: 1800, gain: 0.3, dest: B, edge: 0.3 }); roar({ t, d: 0.22, gain: 0.12, dest: B, f: 1000 }); }], // a burning blade's whoosh
+    dragonDive: [() => swing({ power: 2 }), () => { const t = now(), B = bus2(0, { space: 0.25 }); air({ t, d: 0.35, f0: 2600, f1: 300, gain: 0.35, dest: B, cut: false }); roar({ t, d: 0.5, gain: 0.25, dest: B, f: 500 }); }],
+    chiburi: [() => swing({ power: 0.5 }), () => { const t = now(), B = bus2(0, { drive: 0, space: 0.12 }); swish({ t, d: 0.1, f0: 900, f1: 2800, gain: 0.16, dest: B, edge: 0.7 }); grit({ t: t + 0.05, d: 0.2, n: 8, f: 3200, q: 2, gain: 0.05, dest: B, settle: false, spread: 0.4 }); }], // the blade flicked clean: a sharp whip and the drops leaving it
+    thunderCharge: [() => thunder({ near: false }), () => { const t = now(), B = bus2(0, { space: 0.6 }); noise({ buf: brown, t, a: 0.2, d: 2.2, gain: 0.35, dest: B, filter: 'lowpass', f: 380, f2: 60, fTime: 2 }); crackle({ t, d: 0.6, n: 26, gain: 0.22, dest: B }); grit({ t, d: 0.5, n: 16, f: 7000, q: 8, gain: 0.07, dest: B, settle: false }); }], // the sky answering the charge, the blade crackling
+    swordFlick: [() => swing({ power: 1.2 }), () => { const t = now(), B = bus2(0); swish({ t, d: 0.12, f0: 700, f1: 3400, gain: 0.28, dest: B, edge: 0.9 }); modal({ t: t + 0.05, mat: 'katana', pitch: 1.3, gain: 0.016, dest: B }); grit({ t, d: 0.25, n: 6, f: 2500, gain: 0.06, dest: B }); }], // out of the ground, flicked clean
+    catchSwing: [() => swing({ power: 0.4 }), () => { const t = now(), B = bus2(0, { drive: 0 }); swish({ t, d: 0.1, f0: 600, f1: 2200, gain: 0.18, dest: B, edge: 0.4 }); }],
+    parryRound: [() => swing({ power: 1.4 }), () => { const t = now(), B = bus2(0, { drive: 0 }); swish({ t, d: 0.11, f0: 400, f1: 3000, gain: 0.3, dest: B, edge: 1 }); }], // the blade came round behind
+    strainShove: [() => swing({ power: 1.5 }), () => { const t = now(), B = bus2(0); swish({ t, d: 0.18, f0: 300, f1: 1500, gain: 0.3, dest: B, edge: 0.3 }); scuff({ t, gain: 0.4, dest: B }); thump({ t, f: 70, d: 0.1, gain: 0.2, dest: B, click: 0 }); }],
+    // hits
+    hit: [(o) => slashHit(o), (o) => { const { pan = 0, power = 1, stop = 0, cut: c = 0, chain = 0, punish = false, seq = 0 } = o, t0 = now() + seq * 0.014, g = (seq ? 0.55 : 1) * vary(1, 0.15), B = bus2(pan * 0.6, { drive: 1.5, space: 0.1 });
+      const pitch = CUT_VOICE[c % 5] * Math.pow(2, (Math.min(5, Math.floor(chain / 2)) + rand(-0.4, 0.4)) / 12); // a voice per cut, rising with the chain (as before)
+      snap({ t: t0, gain: 0.9 * g, dest: B, bright: 1.1 }); crunch({ t: t0 + 0.001, f: [650, 560, 760, 520, 880][c % 5] * pitch, d: 0.06, gain: 0.45 * g, dest: B });
+      modal({ t: t0, mat: 'katana', pitch: pitch * 1.1, gain: 0.024, dest: B, damp: 0.35 }); noise({ t: t0 + 0.002, a: 0.001, d: 0.09, gain: 0.4 * g, dest: B, filter: 'bandpass', f: 3000 * pitch, f2: 900, q: 1.2, shaper: softCurve });
+      if (punish) { snap({ t: t0 + 0.004, gain: 0.4, dest: B, bright: 1.5 }); crunch({ t: t0, f: 420, d: 0.05, gain: 0.35, dest: B }); }
+      const t = t0 + stop * 0.8; modal({ t, mat: 'body', pitch: vary(1), gain: 0.42 * g, dest: B }); thump({ t, f: 55, d: 0.16 + power * 0.06, gain: Math.min(0.6, 0.3 * power) * g, dest: B, click: 0 });
+      if (power > 1.5) { grit({ t: t + 0.02, d: 0.3, n: 14, f: 1600, gain: 0.14, dest: B }); slap({ t, src: B, gain: 0.12 }); } }],
+    wheelHit: [(o) => slashHit(o), (o) => { const t = now(), last = (o.power || 1) >= 2, B = bus2((o.pan || 0) * 0.6, { space: 0.06 }); snap({ t, gain: last ? 0.9 : 0.5, dest: B, bright: 1.4 }); modal({ t, mat: 'katana', pitch: 1.35 + ((o.chain || 0) % 5) * 0.05, gain: 0.02, dest: B, damp: 0.25 }); crunch({ t, f: 1100, d: 0.03, gain: 0.25, dest: B }); if (last) { thump({ t, f: 50, d: 0.3, gain: 0.5, dest: B }); modal({ t, mat: 'body', gain: 0.45, dest: B }); grit({ t: t + 0.02, d: 0.3, n: 12, gain: 0.15, dest: B }); } }],
+    beamHit: [() => slashHit({ power: 1.8 }), (o) => { const t = now(), B = bus2((o.pan || 0) * 0.6, { drive: 2, space: 0.2 }); snap({ t, gain: 1, dest: B }); modal({ t, mat: 'katana', pitch: 0.9, gain: 0.04, dest: B, damp: 0.7, verbAmt: 0.3 }); thump({ t, f: 48, d: 0.3, gain: 0.5, dest: B }); air({ t, d: 0.15, f0: 3000, f1: 500, gain: 0.2, dest: B, cut: false }); }],
+    kaguraHit: [(o) => slashHit({ power: o.power || 1.6 }), (o) => { const t = now(), B = bus2(0, { drive: 2 }); snap({ t, gain: 0.8, dest: B }); roar({ t, d: 0.25, gain: 0.2, dest: B, f: 900 }); thump({ t, f: 52, d: 0.22, gain: (o.power || 1.6) > 1.8 ? 0.5 : 0.35, dest: B }); crunch({ t, f: 640, d: 0.05, gain: 0.35, dest: B }); }], // a cut that burns
+    dragonBurn: [() => slashHit({ power: 2 }), () => { const t = now(), B = bus2(0, { drive: 2, space: 0.2 }); roar({ t, d: 0.4, gain: 0.3, dest: B, f: 600 }); thump({ t, f: 44, d: 0.3, gain: 0.4, dest: B }); snap({ t, gain: 0.6, dest: B }); }],
+    // bodies landing
+    slamAttack: [(o) => groundSlam(o.k || 1), (o) => { const t = now(), k = o.k || 1, B = bus2(0, { drive: 2.5, space: 0.2 }); snap({ t, gain: 0.9, dest: B }); modal({ t, mat: 'stone', gain: 0.6, dest: B }); thump({ t, f: 48, d: 0.4 + 0.1 * k, gain: 0.55, dest: B }); grit({ t: t + 0.03, d: 0.5, n: 20, f: 1900, gain: 0.22, dest: B }); }], // the blade into the roof
+    plummetLand: [(o) => groundSlam(o.k || 1.3), () => { const t = now(), B = bus2(0, { drive: 3, space: 0.25 }); air({ t: t - 0.0, d: 0.04, f0: 400, f1: 1600, gain: 0.25, dest: B }); snap({ t, gain: 1, dest: B, bright: 1.3 }); modal({ t, mat: 'stone', pitch: 0.9, gain: 0.55, dest: B }); thump({ t, f: 44, from: 4, d: 0.5, gain: 0.6, dest: B }); grit({ t: t + 0.08, d: 0.7, n: 22, f: 2200, gain: 0.2, dest: B }); }], // straight down: one hard spike, the debris going up and raining back
+    dragLand: [(o) => groundSlam(o.k || 2), () => { const t = now(), B = bus2(0, { drive: 3, space: 0.3 }); snap({ t, gain: 1, dest: B }); modal({ t, mat: 'body', pitch: 0.7, gain: 0.55, dest: B }); modal({ t: t + 0.006, mat: 'slab', gain: 0.55, dest: B }); thump({ t, f: 40, from: 4, d: 0.7, gain: 0.65, dest: B }); noise({ buf: brown, t: t + 0.02, a: 0.01, d: 0.9, gain: 0.35, dest: B, filter: 'lowpass', f: 900, f2: 120, fTime: 0.8 }); grit({ t: t + 0.04, d: 0.8, n: 26, f: 1500, gain: 0.25, dest: B }); }], // a body driven into the roof: flesh, then stone, then the roll of rubble
+    kneeHurt: [(o) => kneeLand(o.k), (o) => { const t = now(), k = o.k == null ? 0.3 : o.k, B = bus2(0, { drive: 2 }); thump({ t, f: 60, d: 0.25, gain: 0.2 + 0.5 * k, dest: B }); scuff({ t, gain: 0.35, dest: B, wet: 0.3 }); modal({ t, mat: 'body', pitch: 0.7, gain: 0.3, dest: B }); crunch({ t, f: 400, d: 0.05, gain: 0.25 * k, dest: B }); noise({ t: t + 0.06, a: 0.02, d: 0.18, gain: 0.08 * k, dest: B, filter: 'bandpass', f: 700, q: 1 }); }], // and the breath knocked out
+    wheelLand: [(o) => kneeLand(o.k), (o) => { const t = now(), B = bus2(0, { drive: 2, space: 0.18 }); snap({ t, gain: 0.7, dest: B }); modal({ t, mat: 'stone', gain: 0.5, dest: B }); thump({ t, f: 50, d: 0.25, gain: 0.45, dest: B }); grit({ t: t + 0.02, d: 0.4, n: 18, f: 2000, gain: 0.2, dest: B }); }],
+    catchLand: [() => kneeLand(0.6), () => { const t = now(), B = bus2(0, { drive: 2 }); thump({ t, f: 70, d: 0.15, gain: 0.35, dest: B }); modal({ t, mat: 'body', gain: 0.4, dest: B }); scuff({ t, gain: 0.3, dest: B }); }],
+    // the blade going home: a slide, then the click (steel on the collar); each Counter's end its own
+    sheath: [() => sheathClick(), (o) => { const t = now(), v = o.v || 'finisher', B = bus2(0, { drive: 0, space: v === 'boss' ? 0.4 : 0.15 }), slide = { release: 0.18, thunder: 0.32, boss: 0.25, finisher: 0.12 }[v] || 0.15;
+      noise({ t, a: slide * 0.6, d: slide * 0.4, gain: 0.07, dest: B, filter: 'bandpass', f: 4200, f2: 2200, q: 2 }); const c = t + slide;
+      snap({ t: c, gain: 0.3, dest: B, bright: 1.6 }); modal({ t: c, mat: 'katana', pitch: 2.2, gain: 0.032, dest: B, damp: 0.25 }); modal({ t: c, mat: 'plate', pitch: 2.6, gain: 0.02, dest: B, damp: 0.3 });
+      if (v === 'thunder') grit({ t, d: slide, n: 14, f: 7000, q: 8, gain: 0.05, dest: B, settle: false }); // the charge crackling off the scabbard
+      if (v === 'release' || v === 'boss') thump({ t: c, f: 62, d: 0.2, gain: 0.25, dest: B, click: 0 }); }],
+    // explosions and thunder
+    blast: [(o) => explosion({ pan: o.pan || 0, far: false }), (o) => { const t = now(), B = bus2(o.pan || 0, { drive: 3, space: 0.3 }); snap({ t, gain: 1, dest: B }); crunch({ t, f: 380, d: 0.1, gain: 0.6, dest: B }); modal({ t, mat: 'slab', gain: 0.5, dest: B }); thump({ t, f: 40, from: 4, d: 0.8, gain: 0.6, dest: B }); roar({ t, d: 0.6, gain: 0.3, dest: B, f: 500 }); grit({ t: t + 0.05, d: 0.9, n: 30, f: 1600, gain: 0.25, dest: B }); slap({ t, src: B, gain: 0.25, times: [0.09, 0.19, 0.33] }); }],
+    blastFar: [(o) => explosion({ pan: o.pan || 0, far: true }), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true, space: 0.5 }); thump({ t, f: 40, from: 2, d: 1, gain: 0.4, dest: B, click: 0 }); noise({ buf: brown, t, a: 0.01, d: 1.4, gain: 0.35, dest: B, filter: 'lowpass', f: 300, f2: 60, fTime: 1.2 }); slap({ t, src: B, gain: 0.3, times: [0.21, 0.46, 0.8], lp: 900 }); }], // far off: no snap, only the low end and the city answering
+    waveDrop: [(o) => explosion({ pan: o.pan || 0, far: false }), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true, drive: 2, space: 0.3 }); thump({ t, f: 42, d: 0.6, gain: 0.5, dest: B }); crunch({ t, f: 300, d: 0.08, gain: 0.4, dest: B }); modal({ t, mat: 'stone', pitch: 0.8, gain: 0.4, dest: B }); grit({ t: t + 0.03, d: 0.5, n: 16, gain: 0.18, dest: B }); }], // someone arrives hard
+    godLanding: [() => explosion({ far: false }), () => { const t = now(), B = bus2(0, { drive: 3, space: 0.35 }); snap({ t, gain: 1, dest: B, bright: 1.4 }); thump({ t, f: 34, from: 5, d: 1.3, gain: 0.7, dest: B }); roar({ t, d: 1.1, gain: 0.35, dest: B, f: 450 }); grit({ t: t + 0.05, d: 1.2, n: 40, f: 1500, gain: 0.25, dest: B }); slap({ t, src: B, gain: 0.3, times: [0.1, 0.22, 0.4] }); }],
+    lightning: [(o) => thunder({ pan: o.pan || 0, near: true }), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true, drive: 3, space: 0.45 }); snap({ t, gain: 1, dest: B, bright: 2 }); noise({ t, a: 0.0005, d: 0.05, gain: 0.9, dest: B, filter: 'highpass', f: 3000 }); crackle({ t, d: 0.25, n: 24, gain: 0.3, dest: B }); thump({ t: t + 0.01, f: 38, d: 0.9, gain: 0.55, dest: B }); noise({ buf: brown, t: t + 0.03, a: 0.02, d: 2.4, gain: 0.45, dest: B, filter: 'lowpass', f: 700, f2: 60, fTime: 2 }); }], // the crack, the air tearing, then the roll
+    thunderFar: [() => thunder({ near: false }), () => { const t = now(), B = bus2(0, { world: true, space: 0.6 }); noise({ buf: brown, t, a: 0.3, d: 2.8, gain: 0.45, dest: B, filter: 'lowpass', f: 320, f2: 50, fTime: 2.5 }); thump({ t: t + 0.25, f: 36, from: 1.5, d: 1.2, gain: 0.3, dest: B, click: 0 }); }],
+    thunderGod: [() => thunder({ near: true }), () => { const t = now(), B = bus2(0, { drive: 3, space: 0.5 }); snap({ t, gain: 1, dest: B, bright: 2.2 }); noise({ t, a: 0.0005, d: 0.08, gain: 1, dest: B, filter: 'highpass', f: 2500 }); crackle({ t, d: 0.5, n: 40, gain: 0.35, dest: B }); thump({ t, f: 32, from: 5, d: 1.5, gain: 0.75, dest: B }); noise({ buf: brown, t: t + 0.03, a: 0.02, d: 3, gain: 0.5, dest: B, filter: 'lowpass', f: 900, f2: 50, fTime: 2.6 }); }],
+    // charge levels: steel waking up, not a chime (the old ones were tuned bells: the most "Nintendo" of all)
+    iaiLevel: [(o) => chargeTick(o.L), (o) => { const t = now(), L = o.L || 1, B = bus2(0, { drive: 1.5, space: 0.25 }); modal({ t, mat: 'katana', pitch: 0.9 * Math.pow(1.26, L), gain: 0.036, dest: B, damp: 0.8, verbAmt: 0.25 }); snap({ t, gain: 0.25, dest: B, bright: 1.3 }); thump({ t, f: 80 - L * 8, d: 0.12, gain: 0.25 + L * 0.06, dest: B, click: 0 }); if (L >= 3) grit({ t, d: 0.3, n: 14, f: 6000, q: 6, gain: 0.06, dest: B, settle: false }); }],
+    rushLevel: [(o) => chargeTick(o.L), (o) => { const t = now(), L = o.L || 1, B = bus2(0); gas({ t, d: 0.18 + 0.08 * L, gain: 0.22 + 0.06 * L, dest: B, f: 3000 + 900 * L }); modal({ t, mat: 'plate', pitch: 1.4 + 0.3 * L, gain: 0.024, dest: B }); thump({ t, f: 70, d: 0.1, gain: 0.2, dest: B, click: 0 }); }], // the rig's pressure topping out
+    jumpCharged: [() => chargeTick(1), () => { const t = now(), B = bus2(0); thump({ t, f: 65, d: 0.14, gain: 0.3, dest: B, click: 0 }); cloth({ t, gain: 0.2, dest: B, n: 3 }); scuff({ t, gain: 0.2, dest: B }); }], // the legs loaded
+    wheelLevel: [(o) => chargeTick(o.L), (o) => { const t = now(), L = o.L || 1, B = bus2(0); flange({ t, d: 0.18, f0: 300 + 120 * L, f1: 500 + 160 * L, gain: 0.18, dest: B, shape: 'swell' }); modal({ t, mat: 'katana', pitch: 1.1 + 0.15 * L, gain: 0.02, dest: B, damp: 0.5 }); }], // the spin winding up a notch
+    jumpTier: [(o) => jumpTier(o.tier), (o) => { const t = now(), n = o.tier || 1, B = bus2(0, { drive: 2 }); thump({ t, f: 95 - n * 9, d: 0.18, gain: 0.35 + n * 0.06, dest: B }); modal({ t, mat: 'stone', pitch: 1.3 - n * 0.08, gain: 0.25, dest: B }); grit({ t, d: 0.15, n: 4 + n * 2, gain: 0.1, dest: B, settle: false }); }], // the roof giving a little more under you
+    gatherTier: [(o) => jumpTier(o.tier), (o) => { const t = now(), n = o.tier || 2, B = bus2(0, { space: 0.35 }); thump({ t, f: 60, d: 0.3, gain: 0.35, dest: B, click: 0 }); modal({ t, mat: 'katana', pitch: 0.6 + n * 0.05, gain: 0.032, dest: B, damp: 1.5, verbAmt: 0.4 }); air({ t, d: 0.4, f0: 200, f1: 900, gain: 0.12, dest: B, cut: false }); }], // the Counter's weight settling in
+    // the tells: an enemy's blade catching the light, the sky about to strike
+    glintEnemy: [(o) => glint(o), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true, drive: 0, comp: false, space: 0.3 }); if (o.heavy) { modal({ t, mat: 'katana', pitch: 0.75, gain: 0.048, dest: B, damp: 1.4, verbAmt: 0.4 }); thump({ t, f: 110, from: 1.2, d: 0.35, gain: 0.15, dest: B, click: 0 }); } else { modal({ t, mat: 'katana', pitch: 2.6, gain: 0.04, dest: B, damp: 0.7, verbAmt: 0.3 }); snap({ t, gain: 0.12, dest: B, bright: 2 }); } }], // a ring off real steel, low and long for a heavy one
+    glintSky: [(o) => glint(o), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true, drive: 0, comp: false, space: 0.5 }); grit({ t, d: 0.35, n: 18, f: 7500, q: 9, gain: 0.07, dest: B, settle: false, spread: 0.9 }); modal({ t: t + 0.05, mat: 'plate', pitch: 3, gain: 0.024, dest: B, damp: 2, verbAmt: 0.5 }); }], // static gathering up there
+    // charge releases
+    release: [(o) => iaiRelease(o.L), (o) => { const t = now(), L = o.L || 1, B = bus2(0, { drive: 2, space: 0.2 }); snap({ t, gain: 1, dest: B, bright: 1.3 }); swish({ t, d: 0.18 + 0.04 * L, f0: 3600, f1: 700, gain: 0.35, dest: B, edge: 0.7 }); modal({ t, mat: 'katana', pitch: 1.05 - 0.08 * L, gain: 0.032, dest: B, damp: 0.6 + 0.3 * L, verbAmt: 0.3 }); thump({ t, f: 60 - L * 5, d: 0.25 + L * 0.1, gain: 0.45 + 0.1 * L, dest: B }); }],
+    killLine: [(o) => delayedCut(o.n || 1), (o) => { const t = now(), n = Math.min(5, o.n || 1), B = bus2(0, { drive: 2, space: 0.2 }); for (let i = 0; i < n; i++) { const ti = t + i * 0.035; snap({ t: ti, gain: 0.6, dest: B, bright: 1.3 }); noise({ t: ti, a: 0.001, d: 0.16, gain: 0.4, dest: B, filter: 'bandpass', f: 2600, f2: 500, q: 1.3, shaper: softCurve }); modal({ t: ti + 0.004, mat: 'body', pitch: rand(0.8, 1.1), gain: 0.35, dest: B }); } thump({ t, f: 46, d: 0.5, gain: 0.5, dest: B }); }], // the cut arriving after the fact, on each of them
+  };
+  // Each new sound's level, matched to what it replaces: the classic version's level + 3 dB (punchier, the mix kept): the mean of the peak and the loudest-400-ms differences (peaks alone undercount a long tail; the 400 ms alone undercounts a short swish).
+  // Measured offline through the whole chain, 2026-10-02 (dev/lab/report.mjs); without it the rebuilt sounds ran 10-15 dB hot and a
+  // vault was as loud as an explosion. Re-measure and update when a recipe changes (CHANGELOG 2026-10-02).
+  const TRIM = { slamAttack: 3, plummetLand: 3, dragLand: 2, dash: -10.0, airDash: -19.5, blink: -15.2, follow: -9.7, finisherStep: -8.3, enemyDash: -2.3, wheelLaunch: -11.0, wheelCharge: -17.5, grappleArc: -9.5, grappleHop: -5.7, grappleLand: -8.8, wheelKick: -10.9, spinCut: -16.5, catchSnap: -20.6, podHiss: -18.9, doubleJump: -1.4, wallKickOff: -4.8, vault: -9.7, climb: -7.2, wallCatch: -7.5, wallKick: -3.5, slideJump: -4.8, wheelSpring: -5.8, enemyStep: -7.3, swing: -22.2, wheelWhir: 7.9, wheelAir: -5.6, plummetStart: -0.4, dragDown: 0.8, finisherSwing: -24, kaguraSwing: -18.8, dragonDive: -19.8, chiburi: -8.1, thunderCharge: -8.6, swordFlick: -22.1, catchSwing: -9.7, parryRound: -10.8, strainShove: -21.4, hit: -4.3, wheelHit: 12, beamHit: -7.7, kaguraHit: -7.1, dragonBurn: -8.4, kneeHurt: -12.4, wheelLand: -13.7, catchLand: -11.3, sheath: -14.2, blast: -6.4, blastFar: -3.1, waveDrop: -5.9, godLanding: -6.7, lightning: -6.9, thunderFar: -10.1, thunderGod: -5.4, iaiLevel: -17.8, rushLevel: -12.6, jumpCharged: -14.8, wheelLevel: -12.5, jumpTier: -12.9, gatherTier: -17.4, glintEnemy: -11.1, glintSky: -12.6, release: -5.0, killLine: -12.9 };
+  let trimDb = 0;
+  function say(name, o = {}) { if (!ok()) return; const e = SFX[name]; if (!e) return; if (classicOn()) return e[0](o); trimDb = TRIM[name] || 0; try { e[1](o); } finally { trimDb = 0; } }
+
   function _force(v) { force = v; }
   function setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : Settings.get('volume'); }
   function setVolume(v) { Settings.set('volume', v); if (master && !muted) master.gain.value = v; }
@@ -1786,7 +1942,7 @@ const Sound = (() => {
   // The building blocks, for the Sound Lab (dev/lab/sound.js): it runs a copy of any sound, or a new one, against these
   // so what it makes pastes straight into this file. Read-only; nothing here changes a sound (Q44).
   const _kit = {
-    now, out, env, tone, noise, ring, sub, crack, chirp, tail, crackle, flange, jet, swell, explode, scrape, steelRing, cut, distCurve, makeNoise, bus, modal, thump, snap, crunch, grit, air, slap, roar, MAT,
+    now, out, env, tone, noise, ring, sub, crack, chirp, tail, crackle, flange, jet, swell, explode, scrape, steelRing, cut, distCurve, makeNoise, bus, modal, thump, snap, crunch, grit, air, slap, roar, MAT, bus2, roof, swish, cloth, gas, scuff, vary, SFX,
     get ok() { return ok; }, get ctx() { return ctx; }, get white() { return white; }, get pink() { return pink; }, get brown() { return brown; },
     get hardCurve() { return hardCurve; }, get softCurve() { return softCurve; }, get sfx() { return sfx; }, get world() { return world; }, get verbSend() { return verbSend; },
     RING_R, RING_A, RING_D, CUTS, CUT_VOICE, BPM,
@@ -1806,5 +1962,6 @@ const Sound = (() => {
     starChord, starHum, kaguraSun, kaguraSlash, kaguraBed, dragon, dragonCoil, kaguraSun2, dragon2, dragonCrash2, flameBed, dip, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
     gatherStart, gatherTick, gatherStop, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
     elimBlink, elimCut, elimRaise, elimSlam,
+    say, get SFX() { return SFX; },
   };
 })();

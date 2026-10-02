@@ -233,11 +233,11 @@ const FX = {
     LightRig.flashI = Math.max(LightRig.flashI, i);
   },
   screenFlash(a, color = '#ffffff') { a *= Settings.get('flashes'); if (a <= 0) return; this.flash = Math.max(this.flash, a); this.flashColor = color; },
-  impactFrame(x, y, z, { dur = 0.06, mode = 'parry', color = COL.cyan, ang = rand(-0.6, 0.6), chain = false } = {}) {
+  impactFrame(x, y, z, { dur = 0.06, mode = 'parry', color = COL.cyan, ang = rand(-0.6, 0.6), chain = false, style = 'burst' } = {}) { // style: burst (radial, the parry's) · cut · drop · ring
     if (!Settings.get('inkFrames')) return;
     if (mode === 'black' && (Settings.get('flashes') < 0.5 || this.dark <= 0)) return; // a black card only drops an already dark world to black, so it's never a flash of its own
     if (mode === 'color') { if (Settings.get('flashes') < 0.5 || Time.real - this.lastColorFrame < 0.34) return; this.lastColorFrame = Time.real; } // a solid-colour frame: never more than ~3 a second, and none with flashes turned down
-    const f = { x, y, z, t: 0, dur, mode, color, seed: Math.random() * 100, ang };
+    const f = { x, y, z, t: 0, dur, mode, color, seed: Math.random() * 100, ang, style: { burst: 0, cut: 1, drop: 2, ring: 3 }[style] || 0 };
     if (chain && this.impact) { if (this.impactQ.length < 3) this.impactQ.push(f); return; } // a sequence: colour flash, then ink
     this.impact = f;
   },
@@ -372,6 +372,7 @@ const FX = {
 
   // ── upload to GPU ────────────────────────────────────────────────────────
   sync() {
+    MotionBlur.sync(); // character and blade blur, never the world (below)
     if (this.arcs.length) this.drawArcs(); // (into this frame's quads, below)
     const A = this.add_, N = this.norm_;
     A.n = 0; N.n = 0;
@@ -456,6 +457,64 @@ const FX = {
     G.count = gi; G.instanceMatrix.needsUpdate = true; if (G.instanceColor) G.instanceColor.needsUpdate = true;
   },
 };
+
+// Object motion blur (CS-164, the user, 2026-10-02: "I hate world motion blur, but character blur or object blur like on the gun or
+// sword is great!"). No velocity buffer and no screen pass: for every limb and blade that moved fast RELATIVE TO THE CAMERA since the
+// last frame, a few in-between copies are drawn between where it was and where it is, fading toward the old end. What the camera
+// follows (the world, your body running) moves with the camera and doesn't blur; a blink (more than 2.5 m in a frame) doesn't
+// either: the ghosts own those. Body copies are dark with a faint rim-light streak (a rim-lit silhouette, smeared); blades are
+// steel streaks. Settings → Effects → "Character and blade blur" scales it (and motionFx).
+const MotionBlur = {
+  cap: 2400, prev: new WeakMap(), cam0: null, frame: 0,
+  init() {
+    const geo = new THREE.CylinderGeometry(1, 1, 1, 8, 1, false), mk = (blending) => {
+      const g = new THREE.InstancedBufferGeometry().copy(geo); g.instanceCount = 0;
+      const col = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 4), 4); col.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iCol', col);
+      const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending,
+        vertexShader: 'attribute vec4 iCol; varying vec4 vC; void main() { vC = iCol; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }',
+        fragmentShader: 'varying vec4 vC; void main() { gl_FragColor = vC; }' });
+      const m = new THREE.InstancedMesh(g, mat, this.cap); m.frustumCulled = false; m.count = 0; m.renderOrder = 3; R.fxGroup.add(m);
+      return { m, col, n: 0 };
+    };
+    this.dark = mk(THREE.NormalBlending); this.glow = mk(THREE.AdditiveBlending);
+  },
+  sync() {
+    if (!this.dark) this.init();
+    const D = this.dark, G = this.glow; D.n = 0; G.n = 0;
+    const amt = Settings.get('objectBlur') * Settings.get('motionFx'), cam = Cam.pos;
+    const held = Time.hitstop > 0; // a hit-stop holds the contact frame's smear (the anime way): last frame's motion, frozen
+    if (!held) { this.dc = this.cam0 ? [cam.x - this.cam0[0], cam.y - this.cam0[1], cam.z - this.cam0[2]] : [0, 0, 0]; this.cam0 = [cam.x, cam.y, cam.z]; }
+    const [cx, cy, cz] = this.dc || [0, 0, 0];
+    const ents = [Player]; if (typeof Partner !== 'undefined' && Partner.fig && Partner.visible !== false) ents.push(Partner); for (const e of Enemies.list) if (e.alive || e.dying) ents.push(e);
+    for (const ent of ents) {
+      const fig = ent.fig, S = fig && fig.segs; if (!S || (fig.group && !fig.group.visible)) continue;
+      let P = this.prev.get(ent); const fresh = !P; if (fresh) { P = new Float32Array(S.length * 12); this.prev.set(ent, P); }
+      const Q = held ? P.subarray(S.length * 6) : P; // held: draw from the frame before the freeze
+      if (!fresh && amt > 0) for (let i = 0; i < S.length; i++) {
+        const a = S[i][0], b = S[i][1], o = i * 6, r = S[i][2], blade = i === S.length - 1;
+        const dax = a.x - Q[o] - cx, day = a.y - Q[o + 1] - cy, daz = a.z - Q[o + 2] - cz, dbx = b.x - Q[o + 3] - cx, dby = b.y - Q[o + 4] - cy, dbz = b.z - Q[o + 5] - cz;
+        const m = Math.max(Math.hypot(dax, day, daz), Math.hypot(dbx, dby, dbz)), raw = Math.hypot(a.x - Q[o], a.y - Q[o + 1], a.z - Q[o + 2]);
+        if (m < (blade ? 0.09 : 0.14) || raw > 2.5 || (blade && a.distanceToSquared(b) < 1e-4)) continue;
+        const K = Math.min(blade ? 18 : 6, Math.ceil(m / (blade ? 0.028 : 0.08))); // dense enough to overlap: a smear, not a fan of strands
+        for (let k = 1; k <= K; k++) {
+          const t = k / (K + 1), w = Math.pow(t, 1.3) * amt; // nearer now: more of it
+          _bA.set(lerp(Q[o], a.x, t), lerp(Q[o + 1], a.y, t), lerp(Q[o + 2], a.z, t)); _bB.set(lerp(Q[o + 3], b.x, t), lerp(Q[o + 4], b.y, t), lerp(Q[o + 5], b.z, t));
+          if (blade) { this.put(G, _bA, _bB, 0.016, 0.62, 0.68, 0.78, 0.13 * w); if (k % 3 === 0) this.put(G, _bA, _bB, 0.004, 1, 1, 1, 0.12 * w); }
+          else { this.put(D, _bA, _bB, r * 0.95, 0.04, 0.035, 0.05, 0.3 * w); if (k === K) this.put(G, _bA, _bB, r * 1.02, 0.9, 0.86, 0.78, 0.035 * w); }
+        }
+      }
+      if (!held) { P.copyWithin(S.length * 6, 0, S.length * 6); for (let i = 0; i < S.length; i++) { const o = i * 6; P[o] = S[i][0].x; P[o + 1] = S[i][0].y; P[o + 2] = S[i][0].z; P[o + 3] = S[i][1].x; P[o + 4] = S[i][1].y; P[o + 5] = S[i][1].z; } }
+    }
+    for (const B of [D, G]) { B.m.count = B.n; B.m.instanceMatrix.needsUpdate = true; B.col.needsUpdate = true; }
+  },
+  put(B, a, b, r, cr, cg, cb, al) {
+    if (B.n >= this.cap || al < 0.004) return;
+    _bD.subVectors(b, a); const L = _bD.length() || 0.001; _bD.divideScalar(L); _bM.addVectors(a, b).multiplyScalar(0.5);
+    _bQ.setFromUnitVectors(_bU, _bD); _bS.set(r, L, r); _bX.compose(_bM, _bQ, _bS); B.m.setMatrixAt(B.n, _bX);
+    const c = B.col.array, i = B.n * 4; c[i] = cr; c[i + 1] = cg; c[i + 2] = cb; c[i + 3] = al; B.n++;
+  },
+};
+const _bA = new THREE.Vector3(), _bB = new THREE.Vector3(), _bD = new THREE.Vector3(), _bM = new THREE.Vector3(), _bU = new THREE.Vector3(0, 1, 0), _bS = new THREE.Vector3(), _bQ = new THREE.Quaternion(), _bX = new THREE.Matrix4();
 
 // blackbody-ish cooling ramp for weld sparks, in linear HDR (bloom does the rest)
 const WELD_RAMP = [[0, 0, 0, 0], [0.12, 0.5, 0.07, 0.02], [0.3, 1.4, 0.35, 0.06], [0.55, 2.6, 1.1, 0.25], [0.8, 3, 2.2, 0.9], [1, 3.2, 3, 2.6]];

@@ -155,7 +155,7 @@ const _lineC = new THREE.Color();
 const PostShader = {
   uniforms: {
     tDiffuse: { value: null }, uTime: { value: 0 }, uAspect: { value: 1.7 },
-    uImpact: { value: 0 }, uImpactC: { value: new THREE.Vector2(0.5, 0.5) }, uImpactCol: { value: new THREE.Color('#8ff4ff') }, uSeed: { value: 0 }, uAccentAng: { value: 0.3 },
+    uImpact: { value: 0 }, uImpactC: { value: new THREE.Vector2(0.5, 0.5) }, uImpactCol: { value: new THREE.Color('#8ff4ff') }, uSeed: { value: 0 }, uAccentAng: { value: 0.3 }, uImpStyle: { value: 0 },
     uSpeed: { value: 0 }, uSpeedC: { value: new THREE.Vector2(0.5, 0.5) }, uSpeedInner: { value: 0.35 },
     uGather: { value: 0 }, uRed: { value: 0 }, uGrey: { value: 0 },
     uFlash: { value: 0 }, uFlashCol: { value: new THREE.Color('#fff') },
@@ -170,7 +170,7 @@ const PostShader = {
   },
   vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
   fragmentShader: /* glsl */`
-    uniform sampler2D tDiffuse; uniform float uTime, uAspect, uImpact, uSeed, uAccentAng, uSpeed, uSpeedInner, uGather, uRed, uGrey, uFlash, uShock, uShockR, uChroma, uSplit, uSplitAng, uSplitN, uVig, uBlur;
+    uniform sampler2D tDiffuse; uniform float uTime, uAspect, uImpact, uImpStyle, uSeed, uAccentAng, uSpeed, uSpeedInner, uGather, uRed, uGrey, uFlash, uShock, uShockR, uChroma, uSplit, uSplitAng, uSplitN, uVig, uBlur;
     uniform vec2 uImpactC, uSpeedC, uShockC, uSplitC, uBlurC; uniform vec3 uImpactCol, uFlashCol;
     uniform float uMurk, uFlood, uWhipA, uGrain; uniform vec3 uFloodCol; uniform vec2 uWhip, uRes;
     uniform float uShaft, uSpeckle; uniform vec2 uShaftC; uniform vec3 uShaftCol;
@@ -188,6 +188,19 @@ const PostShader = {
       float w = smoothstep(0.62, 0.9, n);
       float reach = inner + (1.0 - n) * 0.35;
       return w * smoothstep(reach, reach + 0.25, r);
+    }
+    // The impact frame's other shapes (CS-161, 2026-10-02: every move its own frame; the parry keeps the radial one):
+    // 1 a CUT: long lines all along the blade's angle, densest across the blow; 2 a DROP: lines raining down onto it, a ground line
+    // through it; 3 a RING: concentric shock bands broken by noise.
+    float impactLines(vec2 uv, vec2 c, float st, float ang){
+      vec2 d = (uv - c) * vec2(uAspect, 1.0);
+      if (st < 1.5) { vec2 ad = vec2(cos(ang), sin(ang)), nd = vec2(-ad.y, ad.x); float across = dot(d, nd), along = dot(d, ad);
+        float n = vnoise(across * 140.0 + uSeed); return smoothstep(0.55, 0.85, n) * smoothstep(0.02, 0.1, abs(along)) * (1.0 - smoothstep(0.25, 0.7, abs(across))); }
+      if (st < 2.5) { float n = vnoise(d.x * 120.0 + uSeed), above = step(0.0, d.y); float len = 0.15 + (1.0 - n) * 0.6;
+        float rain = smoothstep(0.66, 0.74, n) * above * smoothstep(0.04, 0.12, d.y) * (1.0 - smoothstep(len, len + 0.2, d.y));
+        float ground = 1.0 - smoothstep(0.004, 0.009, abs(d.y + 0.01)); return max(rain, ground * (1.0 - smoothstep(0.3, 0.9, abs(d.x)))); }
+      float r = length(d), a = atan(d.y, d.x), band = fract(r * 9.0 - uSeed);
+      return smoothstep(0.8, 0.92, band) * smoothstep(0.45, 0.7, vnoise(a * 18.0 + r * 5.0 + uSeed)) * smoothstep(0.08, 0.14, r);
     }
     // ink speckle: brush-pen spatter in the paper frames. Few, irregular, flung outward from the blow (stretched along
     // the direction away from it), with fine droplets only near it.
@@ -271,7 +284,7 @@ const PostShader = {
         vec3 a = uImpact < 1.5 ? mix(ink, paper, 1.0 - isInk) : mix(paper, ink, 1.0 - isInk);
         vec3 lineCol = uImpact < 1.5 ? ink : paper;
         if (uImpact > 2.5) { a = mix(ink, uImpactCol, 1.0 - isInk); lineCol = vec3(1.0); } // colour: the world one flat colour, figures ink, white lines
-        a = mix(a, lineCol, speedLines(vUv, uImpactC, 0.16, 110.0) * 0.95);
+        a = mix(a, lineCol, (uImpStyle > 0.5 ? impactLines(vUv, uImpactC, uImpStyle, uAccentAng) : speedLines(vUv, uImpactC, 0.16, 110.0)) * 0.95);
         if (uSpeckle > 0.5) a = mix(a, lineCol, max(speckle(vUv, uImpactC, 16.0, 0.975, 0.0), speckle(vUv, uImpactC, 50.0, 0.95, 1.0))); // spatter: a few big throws, fine droplets near the blow
         vec2 dd = (vUv - uImpactC) * vec2(uAspect, 1.0);
         vec2 ad = vec2(cos(uAccentAng), sin(uAccentAng));
@@ -363,7 +376,7 @@ const R = {
       this.world.visible = false; this.fxGroup.visible = false;
       this.scene.background.set('#f4efe4'); this.scene.fog.density = 0;
       for (const m of inkMats) { m.uniforms.uFlat.value = 1; m.uniforms.uFlatColor.value.set('#050407'); }
-      P.uImpact.value = mode; P.uImpactCol.value.set(im.color); P.uSeed.value = im.seed; P.uAccentAng.value = im.ang;
+      P.uImpact.value = mode; P.uImpactCol.value.set(im.color); P.uSeed.value = im.seed; P.uAccentAng.value = im.ang; P.uImpStyle.value = im.style || 0;
       const uv = this.toUV(im.x, im.y, im.z); P.uImpactC.value.set(uv[0], uv[1]);
       this.bloom.enabled = false;
     } else {

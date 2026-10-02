@@ -2,6 +2,14 @@
 
 Play at **https://counterstance.vercel.app**. Only what you haven't played yet is here. Everything you've already tested is in [TESTED.md](TESTED.md), with your verdict on each. Anything a script could check, I checked myself (e.g. the docs are a 404 on the live site, and no kanji is left).
 
+## 0. Every action's own sound, blur, level 3's last hit (2026-10-02, CS-161, CS-163, CS-164)
+
+- [ ] **The new sounds everywhere:** just play: dash, double jump, wall kicks, vault, grapple, the wheel, cuts, the plummet (C in the air), the drag slam, finishers, Counters' ends, hazards (lightning, artillery). Anything too loud, too quiet, or wrong?
+- [ ] **The toggle:** Settings → Audio → **Classic sounds** on, play the same things, then off again. Which do you prefer, move by move? (The Lab, Sound → "Every action: New against Classic", does one at a time.)
+- [ ] **Level 3's last hit:** they should now stand in front of the blade when it comes down, on their feet, not over your sword. Try it with a swordsman whose guard breaks, and with one that doesn't (a gunner).
+- [ ] **Blur:** swing through a combo, spin, dash: the blade and fast limbs smear; the world never blurs. A hit-stop holds the smear on contact. Settings → Effects → "Character and blade blur" to scale it.
+- [ ] **New ink frames:** a heavy cut (lines along the cut), the plummet and the drag slam (lines raining down), a finisher (rings). The parry's is unchanged.
+
 ## 0. Level 3, the ground parry, the wheel, Thunderclap, new sounds (2026-10-01 night, CS-155 to CS-158)
 
 - [ ] **Level 3 in a crowd:** Tab → Swordsman ×5, stand close, hold attack to level 3, let go. Everyone near the slam should go down hard (within about 6 m), and a raised guard should shatter (OPEN) instead of stopping it.

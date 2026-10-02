@@ -4,6 +4,17 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-02 (in chat, after the 10-01 night build)
+
+| # | The user | Status |
+|---|---|---|
+| FB-028 | "I love the Viktor animations, they are goddamn perfection! So is the sfx work, I love it!, great work!" | **approved** CS-155's clips and level 3's four new sounds (DONE) |
+| FB-029 | "Only problem is that the enemy character on the last hit for some reason is on top of my sword rather than infront of it." | **built** CS-163 (2026-10-02): the last blink stops short of the tip, and a popped enemy is driven down before the overhead |
+| FB-030 | "Also speaking of motion blur, why dont we have it? I hate world motion blur, but character blur or object blur like on the gun or sword is great!" | **built** CS-164 (2026-10-02): bodies and blades blur, the world never; a setting (GDD 16.2) |
+| FB-031 | "As for the shared sfx and fx, let's revamp them with the new system, and I want u to continue to improve the sfx system!" | **built** CS-161 (2026-10-02): 67 actions with their own sounds; the kit grew (roof space, swish, gas, cloth, scuff, cable, plate); shared effects split (ink frame and slam styles) |
+| FB-032 | "We can't involve third party sfx, unless u can avail them yourself somehow. I rely on you for all content generation. Feel free to rebuild the sfx, and give me a toggle to switch to switch back and forth between the two." | **built** Settings → Audio → Classic sounds; everything synthesized (Q119-120 answered) |
+| FB-033 | "Also I don't know who said I am having fx issue or sfx issue on iphone, I don't know why u keep hammering on to it." | **noted**: no phone caveats in reports unless something measured shows a problem |
+
 ## 2026-10-01 night (in chat)
 
 | # | The user | Status |

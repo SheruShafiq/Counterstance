@@ -216,7 +216,7 @@ const Game = {
       Time.freeze(0.16); FX.blackout(1.4); Sound.hush(0.35); Sound.finisherKill(0.16);
       FX.impactFrame(c[0], c[1], c[2], { dur: 0.09, mode: 'color', color: '#b0001e' }); FX.impactFrame(c[0], c[1], c[2], { dur: 0.18, mode: 'due', color: '#ffffff', chain: true });
       FX.split = { t: 0, dur: 1.1, ang: Math.atan2(dir[1], dir[0]) * 0.3, x: c[0], y: c[1], z: c[2], count: 1 };
-      setTimeout(() => Sound.sheathClick(), 350);
+      setTimeout(() => Sound.say('sheath', { v: 'boss' }), 350);
       Time.slowmo(0.35, 0.3, 0.4); // solo only
       this.tableauT = 2.4; Touch.haptic('boss');
     } finally { Net.muted--; }

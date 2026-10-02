@@ -67,7 +67,7 @@ const Threats = {
   artillery(at = Player) {
     const a = rand(0, TAU), fx = at.x + Math.cos(a) * 140, fz = at.z + Math.sin(a) * 140;
     FX.glow(fx, 8, fz, 40, COL.ember, 0.7); FX.glow(fx, 8, fz, 14, '#ffffff', 0.4);
-    Sound.explosion({ pan: panOf(fx, fz), far: true });
+    Sound.say('blastFar', { pan: panOf(fx, fz) });
     this.hazards.push({ k: 'artillery', t: 0, T: 0.6, fx, fz, fired: false, at });
   },
   gust(at = Player) {
@@ -283,7 +283,7 @@ const Threats = {
     FX.burst(x, y, z, 34, { speed: [3, 12], colors: [COL.ember, COL.gold, '#fff'], life: [0.2, 0.6] });
     FX.dust(x, y, z, 14, { speed: 4, color: '#281e28' });
     for (let i = 0; i < 4; i++) FX.smoke(x + rand(-1, 1), y + 0.5, z + rand(-1, 1), { r: rand(0.8, 1.4), life: 2.2, color: '#1a1216', alpha: 0.5 });
-    Sound.explosion({ pan: panOf(x, z), far: false });
+    Sound.say('blast', { pan: panOf(x, z) });
     Cam.addTrauma(0.35);
     for (const e of Enemies.list) if (e.alive && Math.hypot(e.x - x, e.z - z) < Rr + 0.5 && Math.abs(e.y - y) < 2) e.takeHit({ dmg: friendly ? 50 : 22, dir: [e.x - x, e.z - z], power: 1.6, kind: 'blast', launch: 8 });
     const P = Player;
@@ -300,10 +300,10 @@ const Threats = {
       case 'lightning': {
         netMute(1);
         try { // the look of it (both machines draw their own)
-          if (!h.glinted && h.t >= h.T - GLINT_LEAD_HEAVY) { h.glinted = true; Sound.glint({ pan: 0, heavy: true }); FX.star(h.x, h.y + 12, h.z, 2.2, { color: '#bcd4ff', life: 0.3 }); }
+          if (!h.glinted && h.t >= h.T - GLINT_LEAD_HEAVY) { h.glinted = true; Sound.say('glintSky', { pan: 0, heavy: true }); FX.star(h.x, h.y + 12, h.z, 2.2, { color: '#bcd4ff', life: 0.3 }); }
           if (!h.struck && h.t >= h.T) {
             World.lightning = 1; FX.screenFlash(0.35, '#cfe0ff'); FX.keyLight(h.x, h.y + 3, h.z, 3, '#bcd4ff');
-            Sound.thunder({ pan: panOf(h.x, h.z), near: true });
+            Sound.say('lightning', { pan: panOf(h.x, h.z) });
             Cam.addTrauma(0.35 * clamp01(1.2 - Math.hypot(h.x - P.x, h.z - P.z) / 30)); // a bolt by your partner, far off, barely shakes you
             h.bolt = makeBolt(h.x + rand(-4, 4), h.y + 40, h.z + rand(-4, 4), h.x, h.y, h.z);
             FX.glow(h.x, h.y + 0.3, h.z, 3.5, '#bcd4ff', 0.3);
@@ -324,7 +324,7 @@ const Threats = {
                 const e = lockTarget() || nearestEnemy(P.x, P.y + 1, P.z, 22);
                 if (e) { const c = e.center; h.bolt2 = makeBolt(tip.x, tip.y, tip.z, c[0], c[1], c[2]); e.takeHit({ dmg: 70, dir: [e.x - P.x, e.z - P.z], power: 2, kind: 'bolt', launch: 6 }); FX.glow(c[0], c[1], c[2], 2.5, '#bcd4ff', 0.3); }
                 else h.bolt2 = makeBolt(tip.x, tip.y, tip.z, tip.x + rand(-6, 6), tip.y + 30, tip.z + rand(-6, 6));
-                Sound.thunder({ pan: 0, near: true });
+                Sound.say('lightning', { pan: 0 });
               } });
           }
         }
@@ -354,7 +354,7 @@ const Threats = {
       case 'gust': {
         const A = h.at || P;
         if (!h.glinted && h.t >= h.T0 - GLINT_LEAD) {
-          h.glinted = true; Sound.glint({ pan: panOf(A.x - h.dx * 10, A.z - h.dz * 10), heavy: false });
+          h.glinted = true; Sound.say('glintSky', { pan: panOf(A.x - h.dx * 10, A.z - h.dz * 10), heavy: false });
           if (A === P) HUD.edgeWarnAt(A.x - h.dx * 20, A.y + 1, A.z - h.dz * 20); else Net.send('ev', { t: 'ew', p: [A.x - h.dx * 20, A.y + 1, A.z - h.dz * 20].map(r3) }); // the partner's warning, on their screen
         }
         while (h.i < h.n && h.t >= h.T0 + h.i * h.iv) {
@@ -392,7 +392,7 @@ const Threats = {
       }
       case 'collapse': {
         Cam.trauma = Math.max(Cam.trauma, 0.12 + h.t * 0.06);
-        if (!h.glinted && h.t >= h.T - GLINT_LEAD_HEAVY) { h.glinted = true; Sound.glint({ pan: 0, heavy: true }); }
+        if (!h.glinted && h.t >= h.T - GLINT_LEAD_HEAVY) { h.glinted = true; Sound.say('glintSky', { pan: 0, heavy: true }); }
         if (chance(dt * 20)) { netMute(1); try { FX.dust(h.x + rand(-2, 2), h.gy + 12, h.z + rand(-2, 2), 1, { speed: 0.4, color: '#78585a' }); } finally { netMute(-1); } }
         if (!h.fired && h.t >= h.T - 0.45 && h.ghost) h.fired = true; // the copy: the slab comes from the host as a shot
         if (!h.fired && h.t >= h.T - 0.45) {

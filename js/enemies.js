@@ -307,7 +307,7 @@ class Enemy {
     const first = def.hits[0], lead = first.weight === 'heavy' ? GLINT_LEAD_HEAVY : GLINT_LEAD;
     // an elite too fast for the camera: it closes the distance in a blink at the start of its wind-up
     if (at.blink) { const b = at.blink; b.t += dt; const u = Math.min(1, b.t / 0.1); this.x = lerp(b.x0, b.x1, Ease.outCubic(u)); this.z = lerp(b.z0, b.z1, Ease.outCubic(u)); this.vx = this.vz = 0;
-      if (!b.fx) { b.fx = true; Sound.dashTear(); FX.slashLine(b.x0, this.y + 1, b.z0, b.x1, this.y + 1, b.z1, { color: this.elite ? '#ffcf5a' : '#f4e2b0', width: 0.05, life: 0.22 }); }
+      if (!b.fx) { b.fx = true; Sound.say('enemyDash', { pan: this.pan }); FX.slashLine(b.x0, this.y + 1, b.z0, b.x1, this.y + 1, b.z1, { color: this.elite ? '#ffcf5a' : '#f4e2b0', width: 0.05, life: 0.22 }); }
       if (b.t - (b.g ?? -1) > 0.025) { b.g = b.t; FX.ghost(this, this.elite ? '#ffcf5a' : '#f4e2b0', 0.35, 0.2); }
       if (u >= 1) at.blink = null; }
     if (!at.locked) this.face(P.x, P.z, 12, dt);
@@ -368,7 +368,7 @@ class Enemy {
     if (!this.pendingWave) return;
     const w = this.pendingWave; this.pendingWave = null;
     Threats.groundWave(w.x, w.y, w.z, this);
-    Cam.addTrauma(0.3); Sound.explosion({ pan: this.pan, far: false });
+    Cam.addTrauma(0.3); Sound.say('waveDrop', { pan: this.pan });
     FX.dust(w.x, w.y, w.z, 16, { speed: 5 }); FX.burst(w.x, w.y + 0.1, w.z, 16, { dir: [0, 1, 0], spread: 1.4, speed: [3, 8], colors: [COL.gold, '#fff'], life: [0.1, 0.4] });
   }
   endAttack() {
@@ -391,7 +391,7 @@ class Enemy {
   }
   glint(heavy, strength = 1) {
     this.glintT = 0.32 * strength + 0.05; this.glintHeavy = heavy; this.glintStr = strength;
-    Sound.glint({ pan: this.pan, heavy });
+    Sound.say('glintEnemy', { pan: this.pan, heavy });
     if (strength >= 1) HUD.edgeWarn(this, heavy);
   }
   glintPoint() {

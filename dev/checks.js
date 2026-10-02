@@ -231,12 +231,37 @@ check('elimFree', () => {
   for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) hold(k, false); // a key left held by an earlier check is a stick, and the stick aims the last blink (that's the feature)
   fresh(); const t = spawnDummy('ronin', 0, 4), ring = [spawnDummy('ronin', 2.5, 4), spawnDummy('ronin', -2.5, 4.5), spawnDummy('ronin', 3, 1)], h0 = ring.map((e) => e.hp);
   const dbg = []; [t, ...ring].forEach((e, k) => { const th = e.takeHit.bind(e); e.takeHit = (h) => { dbg.push(`e${k}:${h.dmg}@${Player.stateT.toFixed(2)} d${Math.hypot(e.x - Player.x, e.z - Player.z).toFixed(1)} y${(e.y - Player.y).toFixed(1)} ${e.state}`); return th(h); }; });
-  for (const e of [t, ...ring]) e.freezeFor(1.55); // they'd wander off while it charges (an AI that can't attack still walks; it made this flaky)
-  charge(t); const seen = new Set(); __run(3.5, () => { seen.add(Player.state); return seen.has('elim') && Player.state === 'free'; });
+  for (const e of [t, ...ring]) e.freezeFor(1.55); const home = ring.map((e) => [e.x, e.z]), pin = () => ring.forEach((e, i) => { if (e.onGround) { e.x = home[i][0]; e.z = home[i][1]; } }); // they'd wander off (an AI that can't attack still walks); frozen, they'd take no hits // they'd wander off while it charges (an AI that can't attack still walks; it made this flaky)
+  charge(t); const seen = new Set(); __run(3.5, () => { pin(); seen.add(Player.state); return seen.has('elim') && Player.state === 'free'; });
   const around = ring.map((e, i) => Math.round(h0[i] - e.hp)), allHit = around.every((d) => d >= 36);
   fresh(); const d = spawnDummy('ronin', 0, 4); charge(d); __run(0.2); tap('ShiftLeft'); __run(0.05); const dashed = Player.state === 'dash';
   fresh(); const a = spawnDummy('ronin', 0, 4), b = spawnDummy('ronin', 6, 4); charge(a); const hb = b.hp; hold('KeyD', true); __run(1.2); hold('KeyD', false); __run(1.5); const steered = b.hp < hb;
   return { ok: allHit && dashed && steered, data: { around: Math.min(...around) }, detail: (allHit ? '' : dbg.slice(-6).join(' | ') + ' || ') + `around the target ${around.join('/')} (each ≥ 36) · dash leaves: ${dashed} · the stick steers a blink: ${steered}` + errsOut() };
+});
+
+// ── Level 3's last hit lands ON them (CS-163, the user, 2026-10-02: "the enemy character on the last hit for some reason is on top
+// of my sword rather than infront of it"): with no guard to break, the rising cut used to leave them 2-3 m up over the overhead ──
+check('elimLast', () => {
+  for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) hold(k, false);
+  fresh(); const t = spawnDummy('ronin', 0, 4), GU = GUARDS.ronin; delete GUARDS.ronin; let at = null;
+  face(t); Player.hardLock = Player.target = t; t.freezeFor(1.55); __run(0.1); mouse(0, true); __run(1.6); mouse(0, false);
+  __run(3, () => { const m = Player.elm; if (m && m.done && !at) at = { up: t.y - Player.y, d: Math.hypot(t.x - Player.x, t.z - Player.z) }; return at && !Player.elm; });
+  GUARDS.ronin = GU;
+  const ok = !!at && at.up < 0.3 && at.d > 1.45 && at.d < 2.4;
+  return { ok, detail: at ? `at the slam they stand ${at.d.toFixed(2)} m out (the tip lands at 1.5), ${at.up.toFixed(2)} m up` : 'the slam never came' };
+});
+
+// ── Every action's sound, both sets (CS-161, the user, 2026-10-02: "give me a toggle to switch back and forth"): each one plays
+// offline in New and in Classic without throwing, and neither comes out silent ──
+check('sfx', async () => {
+  const names = Object.keys(Sound.SFX), bad = [], o = { L: 2, k: 0.6, tier: 2, n: 2, power: 1.6, c: 1, p: 1.2, pan: 0 }, c0 = Settings.v.classicSfx;
+  for (const n of names) for (const classic of [false, true]) {
+    Settings.v.classicSfx = classic;
+    try { const m = await Sound._measure(() => { Sound._force(true); Sound.say(n, o); }, 0.6); if (m.peak < -60) bad.push(`${n}${classic ? ' (classic)' : ''} silent`); }
+    catch (e) { bad.push(`${n}${classic ? ' (classic)' : ''}: ${e.message}`); }
+  }
+  Settings.v.classicSfx = c0;
+  return { ok: !bad.length, data: { sounds: names.length }, detail: `${names.length} actions × New and Classic` + (bad.length ? ' · ' + bad.slice(0, 6).join(', ') : ', all play') };
 });
 
 // ── Parry the ground (CS-157, the user, 2026-10-01: "why can't I parry fall damage??"): a 20 m fall hurts unanswered; a parry

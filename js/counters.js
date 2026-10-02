@@ -190,7 +190,7 @@ Object.assign(Game, {
     r.dash = { a: [P.x, P.y, P.z], b, t: 0, dur: clamp(0.06 + (L + through) * 0.004, 0.07, 0.2), tg, dir: [dx, dz] };
     P.yaw = Math.atan2(dx, dz);
     P.anim.play([A.slash1, A.slash2, A.slash3][r.done % 3], 2.6);
-    Sound.swing({ power: 1.6 });
+    Sound.say('kaguraSwing');
   },
   kaguraHit(r, d) { // contact: a real hit, now
     const P = Player, tg = d.tg, c = tg.center, [dx, dz] = d.dir, rt = [-dz, dx], i = r.done;
@@ -208,7 +208,7 @@ Object.assign(Game, {
     r.hold = kill ? 0.1 : 0.055;
     Cam.addTrauma(kill ? 0.45 : 0.22); Cam.punchZoom(kill ? 0.08 : 0.05); Cam.kickDir(dx, -0.2, dz, kill ? 2 : 1.2);
     if (kill || i === 0) FX.impactFrame(c[0], c[1], c[2], { dur: kill ? 0.1 : 0.06, mode: 'color', color: '#ff2a55' }); // weighty moments only: the first cut and every kill
-    Sound.kaguraSlash(i); Sound.slashHit({ power: kill ? 2 : 1.6 });
+    Sound.kaguraSlash(i); Sound.say('kaguraHit', { power: kill ? 2 : 1.6 });
     FX.text(c[0], c[1] + 1.3, c[2], String(r.done), { size: 16 + Math.min(10, r.done), color: '#ff8a2a', life: 0.5, pop: 1.3 });
   },
   kaguraKindle(r) { // the trail catches, tail to head, in a breath of silence
@@ -338,7 +338,7 @@ Object.assign(Game, {
       for (const e of Enemies.list) if (e.alive && e.state !== 'spawn' && !r.burned.has(e) && Math.hypot(e.x - head[0], e.z - head[2]) < 2.6) { // what it touches burns
         r.burned.add(e); this.kaguraBurnWounds(r, e); e.takeHit({ dmg: r.dmg, dir: [d[0], d[2]], power: 3, kind: 'release', launch: 9 });
         const c = e.center; FX.burst(c[0], c[1], c[2], 30, { speed: [5, 16], colors: ['#fff3c8', '#ff8a2a', '#ff2a55'], life: [0.2, 0.7] });
-        Cam.addTrauma(0.35); Sound.slashHit({ power: 2 });
+        Cam.addTrauma(0.35); Sound.say('dragonBurn');
       }
       Cam.addTrauma(dtReal * 0.6);
       if (u >= 1) { // the end of the path: it climbs over them
@@ -361,7 +361,7 @@ Object.assign(Game, {
         if (r.t >= 0.4 && !r.hushed) { r.hushed = true; if (Settings.get('kaguraSound')) Sound.dip(0.26, 0.06, 0.1); else Sound.hush(0.26); } // the breath before it falls (new: a dip, silent only for its last tenth): silence, and the head blazing
         if (r.t >= 0.4) { const a = this.spineAt(r, r.apexS), k = (r.t - 0.4) / 0.26; FX.quad(T_GLOW, a[0], a[1], a[2], '#ffd08a', 0.9, 1.5 + k * 3); FX.keyLight(a[0], a[1], a[2], 3 + k * 4, '#ff8a2a'); FX.blackout(0.3); FX.shafts(a[0], a[1], a[2], 0.6 + k * 0.6, '#ffb070'); }
         if (r.t >= 0.66) {
-          r.phase = 'dive'; r.t = 0; Sound.swing({ power: 2 });
+          r.phase = 'dive'; r.t = 0; Sound.say('dragonDive');
           if (Settings.get('kaguraRibbon')) { const [hx, hy, hz] = r.hit; FX.impactFrame(hx, hy + 1, hz, { dur: 0.05, mode: 'black' }); FX.horizon(hx, hy + 1.5, hz, 0.95); } // the clip's punctuation: black with one red line, then the line of light across the frame
         }
       } else s = lerp(r.apexS, r.pathLen, Ease.inCubic(Math.min(1, r.t / 0.14)));
@@ -370,7 +370,7 @@ Object.assign(Game, {
       return;
     }
     if (r.phase === 'after') {
-      if (!r.clicked && r.t >= 0.55) { r.clicked = true; const h = P.J.haR; FX.star(h.x, h.y, h.z, 1.2, { color: [2.4, 1.6, 1], life: 0.35 }); Sound.sheathClick(); } // and it's over
+      if (!r.clicked && r.t >= 0.55) { r.clicked = true; const h = P.J.haR; FX.star(h.x, h.y, h.z, 1.2, { color: [2.4, 1.6, 1], life: 0.35 }); Sound.say('sheath', { v: 'release' }); } // and it's over
       if (r.t >= 0.95) this.endCounter();
     }
   },
@@ -602,7 +602,7 @@ Object.assign(Game, {
         r.phase = 'fall'; r.t = 0; r.fx = r.aim[0]; r.fz = r.aim[1]; r.fgy = gy; r.fromX = P.x; r.fromZ = P.z; r.fromY = P.y; this.thunderOwed(r);
         for (const e of Enemies.list) if (e.alive && e.state !== 'spawn' && Math.hypot(e.x - r.fx, e.z - r.fz) < R) { const c = e.center; P.bolt(c[0] + rand(-2, 2), c[1] + 40, c[2] + rand(-2, 2), c[0], c[1] - 1, c[2], { color: '#ffffff', width: 0.16, life: 0.5, jag: 1.5, n: 9 }); P.bolt(c[0], c[1] + 40, c[2], c[0], c[1] - 1, c[2], { color: '#bfe8ff', width: 0.06, life: 0.7, jag: 2, n: 9 }); FX.glow(c[0], c[1], c[2], 3, '#dff4ff', 0.4); e.takeHit({ dmg: r.dmg, dir: [e.x - r.fx, e.z - r.fz], power: 4, kind: 'release', launch: 12 }); }
         for (let i = 0; i < 7; i++) { const a = rand(0, TAU), rr = rand(2, R), x = r.fx + Math.cos(a) * rr, z = r.fz + Math.sin(a) * rr, g2 = this.groundY(x, z, r.gy); P.bolt(x, g2 + 40, z, x, g2, z, { color: '#dff4ff', width: 0.1, life: 0.5, jag: 1.5, n: 9 }); P.groundCracks(x, g2, z, 3, 2, { color: '#bfe8ff', width: 0.05, life: 1.4 }); }
-        FX.screenFlash(0.8, '#ffffff'); FX.impactFrame(r.fx, gy + 1, r.fz, { dur: 0.16, mode: 'release', color: '#bfe8ff' }); FX.shafts(r.fx, gy + 2, r.fz, 1.4, '#dff4ff'); Sound.thunder({ near: true }); Sound.thunderRoll(1.5); Cam.addTrauma(1.1);
+        FX.screenFlash(0.8, '#ffffff'); FX.impactFrame(r.fx, gy + 1, r.fz, { dur: 0.16, mode: 'release', color: '#bfe8ff' }); FX.shafts(r.fx, gy + 2, r.fz, 1.4, '#dff4ff'); Sound.say('thunderGod'); Sound.thunderRoll(1.5); Cam.addTrauma(1.1);
       }
       return;
     }
@@ -612,7 +612,7 @@ Object.assign(Game, {
         r.phase = 'sheath'; r.t = 0; r.shot = null; Cam.cine = null; P.anim.play(A.zenSheath, 1);
         FX.shockwave(P.x, P.y + 0.5, P.z, 2, 1.2); FX.ring(P.x, P.y + 0.05, P.z, 0.5, 14, { color: '#bfe8ff', life: 0.6, thick: 0.12, ground: true });
         P.groundCracks(P.x, P.y, P.z, 10, 5, { color: '#bfe8ff', width: 0.06, life: 1.6 }); FX.dust(P.x, P.y, P.z, 30, { speed: 9, size: [0.5, 1.2], life: [0.8, 1.6] });
-        Sound.explosion({ far: false }); Sound.thunderclap(0, 1.4); Cam.addTrauma(1);
+        Sound.say('godLanding'); Sound.thunderclap(0, 1.4); Cam.addTrauma(1);
       }
       return;
     }
@@ -632,7 +632,7 @@ Object.assign(Game, {
       return;
     }
     if (r.phase === 'sheath') { // the click
-      if (!r.clicked && r.t >= 0.4) { r.clicked = true; P.sheathed = true; const h = J.haR; FX.star(h.x, h.y, h.z, 1.4, { color: [2.4, 2, 1.2], life: 0.35 }); FX.star(h.x, h.y, h.z, 0.6, { color: '#ffffff', life: 0.3, rot: Math.PI / 4 }); Sound.sheathClick(); }
+      if (!r.clicked && r.t >= 0.4) { r.clicked = true; P.sheathed = true; const h = J.haR; FX.star(h.x, h.y, h.z, 1.4, { color: [2.4, 2, 1.2], life: 0.35 }); FX.star(h.x, h.y, h.z, 0.6, { color: '#ffffff', life: 0.3, rot: Math.PI / 4 }); Sound.say('sheath', { v: 'thunder' }); }
       if (r.t >= 0.8) this.endCounter();
     }
   },

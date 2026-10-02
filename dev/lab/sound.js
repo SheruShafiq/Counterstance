@@ -59,6 +59,19 @@ export default {
     ui.button(br, 'Render + show', () => list.value && render(callOf(list.value), list.value + (args.value ? `(${args.value})` : '')), 'b hot');
     ui.button(br, 'Edit a copy', () => { const n = list.value; if (!n) return; code.value = Sound[n].toString(); kArg.value = args.value; msg.textContent = `A copy of ${n}: change anything, then "Render the code". The game's ${n} is untouched.`; });
 
+    // ── every action, New against Classic (CS-161, 2026-10-02: the game's Settings → Audio → Classic sounds, one action at a time) ──
+    ui.title(el, 'Every action: New against Classic');
+    ui.note(el, 'Each action in the game asks for its own sound (Sound.say). Pick one: "Compare" renders the Classic version as A and the New one below it, then plays A then B.');
+    const acts = Object.keys(Sound.SFX || {}).sort(), sayArgs = { L: 2, k: 0.6, tier: 2, n: 2, power: 1.6, c: 1, p: 1.2, pan: 0 };
+    const aFilt = ui.h('input', { type: 'text', placeholder: `filter ${acts.length} actions…` }, ui.row(el));
+    const aList = ui.list(el, acts.map((n) => [n, n]), () => {});
+    aFilt.addEventListener('input', () => { for (const d of aList.el.children) d.style.display = d.dataset.k.toLowerCase().includes(aFilt.value.toLowerCase()) ? '' : 'none'; });
+    const sayAs = (n, classic) => () => { const c0 = Settings.v.classicSfx; Settings.v.classicSfx = classic; try { Sound.say(n, sayArgs); } finally { Settings.v.classicSfx = c0; } };
+    const abr = ui.row(el);
+    ui.button(abr, 'Compare', async () => { const n = aList.value; if (!n) return; await render(sayAs(n, true), n + ' · classic'); pinned = cur; draw(cvA, pinned.A, { label: 'A · ' + pinned.label }); outA.textContent = describe(pinned.A.m); cvA.style.display = outA.style.display = ''; await render(sayAs(n, false), n + ' · new'); play(pinned.buf); await new Promise((r) => setTimeout(r, pinned.buf.duration * 1000 + 300)); play(cur.buf); }, 'b hot');
+    ui.button(abr, 'New only', () => aList.value && render(sayAs(aList.value, false), aList.value + ' · new'));
+    ui.button(abr, 'Classic only', () => aList.value && render(sayAs(aList.value, true), aList.value + ' · classic'));
+
     // ── the view ──
     ui.title(el, 'View');
     const cvB = ui.canvas(el, 760, 300), outB = ui.out(el, 'Render a sound to see it here.');

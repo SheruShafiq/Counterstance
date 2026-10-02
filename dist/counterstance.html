@@ -356,6 +356,7 @@
       <div class="set"><label for="s-speckle">Ink speckle</label><div class="ctl"><input type="checkbox" id="s-speckle"></div><p class="d">Brush-pen spatters in the ink frames, thicker near the blow.</p></div>
       <div class="set"><label for="s-kribbon">Flame Dance: ribbon dragon</label><div class="ctl"><input type="checkbox" id="s-kribbon"></div><p class="d">The dragon as the Kagura clip draws it: a ribbon of flat fire with a golden head, glowing wounds on everyone you cut, a black beat and a line of light across the screen before the crash, and the coil it leaves hanging for a moment. Off: the original dragon. In the Playground, N cycles through the versions and B sets you up to try one.</p></div>
       <div class="set"><label for="s-ksound">Flame Dance: new sounds</label><div class="ctl"><input type="checkbox" id="s-ksound"></div><p class="d">A low fire under the whole Counter, a sweeping ignition, a roar that climbs as the dragon flies, a crash that rumbles for seconds, and breaths that dip instead of going dead silent. Weight a phone speaker can play. Off: the original sounds.</p></div>
+      <div class="set"><label for="s-oblur">Character and blade blur</label><div class="ctl"><input type="range" id="s-oblur" min="0" max="1" step="0.05"><output id="o-oblur"></output></div><p class="d">Motion blur on fast-moving bodies and blades only. The world never blurs.</p></div>
       <div class="set"><label for="s-shafts">Light shafts</label><div class="ctl"><input type="range" id="s-shafts" min="0" max="1" step="0.05"><output id="o-shafts"></output></div><p class="d">Beams of light through the rain from a heavy parry or a Counter's peak.</p></div>
       <div class="set"><label for="s-decals">Marks on the world</label><div class="ctl"><input type="range" id="s-decals" min="0" max="2" step="0.25"><output id="o-decals"></output></div><p class="d">What fights leave on the roofs: craters where you dive, an alien's ichor where it died. How long they stay (0% is off).</p></div>
       <div class="set"><label for="s-motion">Zoom blur and colour split</label><div class="ctl"><input type="range" id="s-motion" min="0" max="1.5" step="0.05"><output id="o-motion"></output></div></div>
@@ -372,6 +373,7 @@
       <div class="set"><label for="s-hints">Control hints</label><div class="ctl"><input type="checkbox" id="s-hints"></div><p class="d">The key reminders along the bottom.</p></div>
       <h4 class="sgrp">Sound</h4>
       <div class="set"><label for="s-vol">Volume</label><div class="ctl"><input type="range" id="s-vol" min="0" max="1" step="0.05"><output id="o-vol"></output></div></div>
+      <div class="set"><label for="s-csfx">Classic sounds</label><div class="ctl"><input type="checkbox" id="s-csfx"></div><p class="d">Off (the default): every action has its own rebuilt sound: struck steel and stone, blades through air, gas, the rooftops echoing. On: the original sounds, to compare. Switches instantly.</p></div>
       <div class="set"><label for="s-rain">Rain and wind</label><div class="ctl"><input type="range" id="s-rain" min="0" max="1" step="0.05"><output id="o-rain"></output></div><p class="d">The storm's constant hiss. All the way down turns it off.</p></div>
       <h4 class="sgrp">Arcade</h4>
       <div class="set"><label for="s-astart">Start at wave</label><div class="ctl"><input type="range" id="s-astart" min="1" max="60" step="1"><output id="o-astart"></output></div><p class="d">Where a new run begins. Every fifth wave is a boss.</p></div>
@@ -2283,14 +2285,14 @@ const Sound = (() => {
 
   // ── charge level 3, every beat its own (CS-155, built from the kit above) ──
   function elimBlink(step = 0) { // displaced air: a tear that rises and is cut dead, the pop of the space closing, a cyan fizz
-    if (!ok()) return; const t = now(), B = bus(0, { drive: 1.5 });
+    if (!ok()) return; if (classicOn()) return dashTear(); const t = now(), B = bus(0, { drive: 1.5 });
     air({ t, d: 0.07, f0: 900 + step * 150, f1: 5200, gain: 0.45, dest: B });
     snap({ t: t + 0.07, gain: 0.45, dest: B, bright: 1.2 }); crunch({ t: t + 0.07, f: 1400 + step * 200, d: 0.03, gain: 0.3, dest: B });
     thump({ t: t + 0.07, f: 70 + step * 6, from: 2.4, d: 0.08, gain: 0.1, dest: B, click: 0 });
     grit({ t: t + 0.07, d: 0.09, n: 10, f: 8000, q: 6, gain: 0.08, dest: B, settle: false, spread: 0.9 }); // the hologram's fizz
   }
   function elimCut(step = 0, { pan = 0, n = 1 } = {}) { // steel through someone: the snap, the blade's short ring (a cut, not a clang), the tear, the body
-    if (!ok()) return; const t = now(), B = bus(pan * 0.6, { drive: 1.5 }), more = Math.min(3, Math.max(0, n - 1));
+    if (!ok()) return; if (classicOn()) return slashHit({ pan, power: 1.5, cut: 2 }); const t = now(), B = bus(pan * 0.6, { drive: 1.5 }), more = Math.min(3, Math.max(0, n - 1));
     snap({ t, gain: 1, dest: B, bright: 1.2 }); crunch({ t: t + 0.001, f: [700, 560, 820][step % 3], d: 0.07, gain: 0.55, dest: B });
     modal({ t, mat: 'katana', pitch: [1, 0.84, 1.12][step % 3] * rand(0.98, 1.02), gain: 0.12, dest: B, damp: 0.45, verbAmt: 0.15 });
     noise({ t: t + 0.002, a: 0.001, d: 0.11, gain: 0.5, dest: B, filter: 'bandpass', f: 3200, f2: 900, q: 1.2, shaper: softCurve }); // the tear
@@ -2303,13 +2305,13 @@ const Sound = (() => {
     slap({ t, src: B, gain: 0.16 });
   }
   function elimRaise() { // the overhead held: the blade sings faintly, the air pulls in under it (rising, cut dead by the slam)
-    if (!ok()) return; const t = now(), B = bus(0, {});
+    if (!ok() || classicOn()) return; const t = now(), B = bus(0, {});
     modal({ t, mat: 'katana', pitch: 1.5, gain: 0.05, dest: B, damp: 1.4, verbAmt: 0.5 });
     air({ t: t + 0.04, d: 0.46, f0: 180, f1: 1400, gain: 0.16, dest: B, q: 0.9 });
     noise({ buf: brown, t: t + 0.04, a: 0.4, d: 0.06, gain: 0.25, dest: B, filter: 'lowpass', f: 160 }); // the pressure building
   }
   function elimSlam(n = 1, hold = 0.06) { // the roof breaks under the blade and burns: snap, stone, a body you feel, slabs thrown, fire, the buildings answering
-    if (!ok()) return; const t = now(), B = bus(0, { drive: 2 }), r = t + Math.max(0.03, hold * 0.8);
+    if (!ok()) return; if (classicOn()) return finisherKill(hold); const t = now(), B = bus(0, { drive: 2 }), r = t + Math.max(0.03, hold * 0.8);
     snap({ t, gain: 1, dest: B, bright: 1.2 }); crunch({ t, f: 520, d: 0.12, gain: 0.7, dest: B }); crunch({ t: r, f: 900, d: 0.08, gain: 0.4, dest: B });
     modal({ t, mat: 'katana', pitch: 0.7, gain: 0.1, dest: B, damp: 0.6, verbAmt: 0.3 });
     modal({ t: t + 0.002, mat: 'stone', pitch: rand(0.95, 1.05), gain: 0.7, dest: B });
@@ -2323,6 +2325,162 @@ const Sound = (() => {
     duckWorld(0.25, Math.max(0.06, hold), 0.4);
   }
 
+  // ── the kit, second pass (2026-10-02, CS-161; the user: "let's revamp them with the new system, and I want u to continue to improve
+  // the sfx system ... give me a toggle to switch back and forth") ─────────────────────────────────────────────────────────────
+  MAT.cable = { f: 210, r: [1, 2.01, 3.03, 4.07, 5.14, 6.25], d: [0.32, 0.24, 0.17, 0.12, 0.08, 0.05], g: [1, 0.6, 0.45, 0.3, 0.2, 0.12] }; // a taut, slightly stiff wire
+  MAT.plate = { f: 520, r: [1, 1.48, 2.33, 2.97, 3.61, 4.87], d: [0.18, 0.14, 0.1, 0.08, 0.06, 0.04], g: [1, 0.8, 0.6, 0.5, 0.35, 0.25] }; // the rig's metal: gas canisters, buckles
+  // The rooftops as a space: a stereo impulse with the first reflections off nearby walls (19-130 ms, alternating sides, darker each
+  // bounce) and a short, dark diffuse tail. Built once per audio context; the new sounds send to it instead of the old generic hall.
+  let roofV = null;
+  function roof() {
+    if (roofV && roofV.ctx === ctx) return roofV.inp;
+    const sr = ctx.sampleRate, len = Math.floor(sr * 1.3), buf = ctx.createBuffer(2, len, sr);
+    const taps = [[0.019, 0.55, 0], [0.031, 0.5, 1], [0.047, 0.38, 0], [0.071, 0.32, 1], [0.097, 0.24, 0], [0.13, 0.18, 1], [0.171, 0.12, 0]];
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch); let lp = 0;
+      for (let i = 0; i < len; i++) { const t = i / sr, k = 0.08 + 0.85 * Math.min(1, t / 0.9); lp += ((Math.random() * 2 - 1) - lp) * (1 - k); d[i] = lp * 0.22 * Math.exp(-t / 0.32) * Math.min(1, t / 0.03); } // the tail: its highs die first
+      for (const [t, a, side] of taps) { const i0 = Math.floor((t + (ch !== side ? 0.0035 : 0)) * sr); for (let j = 0; j < 40 && i0 + j < len; j++) d[i0 + j] += (Math.random() * 2 - 1) * a * Math.exp(-j / 9) * (ch === side ? 1 : 0.55); }
+    }
+    const conv = ctx.createConvolver(); conv.normalize = false; conv.buffer = buf;
+    const inp = ctx.createGain(); inp.gain.value = 1; const outG = ctx.createGain(); outG.gain.value = 0.9;
+    inp.connect(conv); conv.connect(outG); outG.connect(master);
+    roofV = { ctx, inp }; return inp;
+  }
+  function bus2(pan = 0, { drive = 1.5, space = 0.14, comp = true, world: w = false } = {}) { // bus(), plus the rooftops (and the world bus for others' sounds)
+    const inp = ctx.createGain(); let node = inp;
+    if (drive) { const ws = ctx.createWaveShaper(); ws.curve = distCurve(drive); ws.oversample = '2x'; node.connect(ws); node = ws; }
+    const dc = ctx.createBiquadFilter(); dc.type = 'highpass'; dc.frequency.value = 22; dc.Q.value = 0.6; node.connect(dc); node = dc;
+    if (comp) { const c = ctx.createDynamicsCompressor(); c.threshold.value = -18; c.knee.value = 4; c.ratio.value = 5; c.attack.value = 0.006; c.release.value = 0.09; node.connect(c); node = c; }
+    const tg = ctx.createGain(); tg.gain.value = Math.pow(10, trimDb / 20); node.connect(tg); node = tg; // the action's level (TRIM)
+    node.connect(out(w ? 'world' : 'sfx', pan));
+    if (space) { const sg = ctx.createGain(); sg.gain.value = space; node.connect(sg); sg.connect(roof()); }
+    return inp;
+  }
+  const vary = (x, k = 0.06) => x * (1 + (Math.random() * 2 - 1) * k); // every sound a little different every time
+  // A blade cutting air: a narrow band sweeping up then down (the pass), with the edge's whistle (a comb) riding it.
+  function swish({ t = now(), d = 0.14, f0 = 500, f1 = 2600, gain = 0.3, dest, q = 2.4, edge = 0.5 }) {
+    const s = ctx.createBufferSource(); s.buffer = pink; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = q;
+    bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + d * 0.55); bp.frequency.exponentialRampToValueAtTime(f0 * 0.7, t + d);
+    const g = ctx.createGain(), G = gain * 4.5; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(G, t + d * 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + d); // ×4.5: a narrow band of noise is quiet for its gain (measured: -26 dB at 0.22)
+    s.connect(bp); bp.connect(g); g.connect(dest); s.start(t, Math.random() * 1.5); s.stop(t + d + 0.02);
+    if (edge) flange({ t: t + d * 0.25, d: d * 0.6, f0: f1 * 1.4, f1: f1 * 0.9, gain: gain * edge * 0.5, dest, fb: 0.7, hp: 1200 });
+  }
+  function cloth({ t = now(), gain = 0.2, dest, n = 2 }) { // fabric snapping taut: a couple of short bands, a few ms apart
+    for (let i = 0; i < n; i++) noise({ t: t + i * rand(0.006, 0.012), a: 0.001, d: rand(0.02, 0.04), gain: gain * (1 - i * 0.3), dest, filter: 'bandpass', f: rand(1100, 2600), q: 1.3 });
+  }
+  function gas({ t = now(), d = 0.25, gain = 0.3, dest, f = 3800, flutter = 28 }) { // pressurised gas from the rig: an instant hiss that sags, with a flutter in it
+    const s = ctx.createBufferSource(); s.buffer = white; const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.setValueAtTime(f, t); hp.frequency.exponentialRampToValueAtTime(f * 0.45, t + d);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    const am = ctx.createGain(); am.gain.value = 0.75; const lfo = ctx.createOscillator(); lfo.frequency.value = vary(flutter, 0.2); const lg = ctx.createGain(); lg.gain.value = 0.25; lfo.connect(lg); lg.connect(am.gain);
+    s.connect(hp); hp.connect(am); am.connect(g); g.connect(dest); s.start(t, Math.random() * 1.5); s.stop(t + d + 0.02); lfo.start(t); lfo.stop(t + d + 0.02);
+  }
+  function scuff({ t = now(), gain = 0.3, dest, wet = 0 }) { // a foot on stone: grit and a dull knock
+    noise({ t, a: 0.002, d: 0.05, gain: gain * 0.7, dest, filter: 'bandpass', f: rand(1800, 3200), q: 1.1 });
+    modal({ t, mat: 'stone', pitch: rand(1.1, 1.5), gain: gain * 0.35, dest, damp: 0.6 });
+    if (wet) noise({ t: t + 0.004, a: 0.001, d: 0.07, gain: wet * gain, dest, filter: 'highpass', f: 5000 }); // rain on the roof: a splash
+  }
+  // ── Every action its own sound (CS-161, 2026-10-02) ────────────────────────────────────────────────────────────────────────
+  // The user: "noticing reused sfx and fx again, everything must be unique and impactful", then "let's revamp them with the new
+  // system ... give me a toggle to switch back and forth between the two". Each entry is [classic, new]: classic is exactly what
+  // that action played before (often a sound shared with other actions); new is its own recipe on the kit above. A call site asks
+  // for its ACTION (Sound.say('blink')), and Settings → Audio → "Classic sounds" picks which one plays.
+  const classicOn = () => !!Settings.get('classicSfx');
+  const SFX = {
+    // movement and the rig
+    dash: [() => dashTear(), () => { const t = now(), B = bus2(0); air({ t, d: 0.09, f0: 250, f1: vary(2400), gain: 0.34, dest: B }); scuff({ t, gain: 0.25, dest: B, wet: 0.3 }); cloth({ t: t + 0.01, gain: 0.14, dest: B }); thump({ t, f: 90, d: 0.06, gain: 0.14, dest: B, click: 0 }); }],
+    airDash: [() => gasBurst(0.5), () => { const t = now(), B = bus2(0); gas({ t, d: 0.22, gain: 0.34, dest: B, f: 4200 }); modal({ t, mat: 'plate', pitch: 1.6, gain: 0.02, dest: B }); air({ t, d: 0.1, f0: 400, f1: 1800, gain: 0.18, dest: B, cut: false }); }],
+    blink: [() => dashTear(), () => { const t = now(), B = bus2(0, { space: 0.2 }); air({ t, d: 0.06, f0: 5200, f1: 700, gain: 0.45, dest: B }); snap({ t: t + 0.06, gain: 0.4, dest: B, bright: 1.4 }); thump({ t: t + 0.06, f: 85, from: 2, d: 0.07, gain: 0.15, dest: B, click: 0 }); grit({ t: t + 0.05, d: 0.12, n: 10, f: 9000, q: 8, gain: 0.05, dest: B, settle: false, spread: 0.9 }); }], // gone (the air falls away), and there (a pop)
+    follow: [() => dashTear(), () => { const t = now(), B = bus2(0); air({ t, d: 0.2, f0: 300, f1: 3600, gain: 0.3, dest: B, cut: false }); gas({ t, d: 0.14, gain: 0.18, dest: B, f: 3000 }); cloth({ t, gain: 0.14, dest: B }); }], // up after them
+    finisherStep: [() => dashTear(), () => { const t = now(), B = bus2(0, { drive: 0, space: 0.08 }); swish({ t, d: 0.22, f0: 300, f1: 900, gain: 0.14, dest: B, edge: 0.2 }); modal({ t: t + 0.05, mat: 'katana', pitch: 1.9, gain: 0.012, dest: B, damp: 1.2, verbAmt: 0.3 }); scuff({ t, gain: 0.15, dest: B }); }], // close, quiet: steel whispering
+    enemyDash: [() => dashTear(), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true }); air({ t, d: 0.1, f0: 200, f1: 1400, gain: 0.22, dest: B }); scuff({ t, gain: 0.2, dest: B }); }],
+    wheelLaunch: [(o) => { gasBurst(1.2 + 0.2 * (o.L || 0)); dashTear(); }, (o) => { const t = now(), L = o.L || 0, B = bus2(0, { drive: 2 }); gas({ t, d: 0.35 + 0.05 * L, gain: 0.4, dest: B, f: 3200 }); flange({ t, d: 0.45, f0: 220, f1: 520 + 60 * L, gain: 0.2, dest: B, shape: 'swell', buf: pink }); snap({ t, gain: 0.35, dest: B }); thump({ t, f: 70, d: 0.12, gain: 0.2, dest: B, click: 0 }); }],
+    wheelCharge: [() => gasBurst(0.5), () => { const t = now(), B = bus2(0); gas({ t, d: 0.16, gain: 0.25, dest: B, f: 5000, flutter: 40 }); modal({ t, mat: 'plate', pitch: 2, gain: 0.02, dest: B }); }],
+    grappleArc: [() => { flip(); gasBurst(0.7); }, () => { const t = now(), B = bus2(0); modal({ t, mat: 'cable', pitch: vary(1), gain: 0.084, dest: B }); gas({ t, d: 0.2, gain: 0.28, dest: B }); air({ t, d: 0.16, f0: 350, f1: 2000, gain: 0.2, dest: B, cut: false }); cloth({ t, gain: 0.15, dest: B }); }],
+    grappleHop: [() => flip(), () => { const t = now(), B = bus2(0); modal({ t, mat: 'cable', pitch: 1.25, gain: 0.07, dest: B, damp: 0.6 }); air({ t, d: 0.12, f0: 500, f1: 2600, gain: 0.22, dest: B, cut: false }); cloth({ t, gain: 0.15, dest: B }); }],
+    grappleLand: [() => flip(), () => { const t = now(), B = bus2(0); scuff({ t, gain: 0.35, dest: B, wet: 0.3 }); thump({ t, f: 80, d: 0.08, gain: 0.2, dest: B, click: 0 }); cloth({ t, gain: 0.15, dest: B }); }],
+    wheelKick: [() => { kneeLand(0.8); gasBurst(0.9); }, () => { const t = now(), B = bus2(0, { drive: 2.5 }); snap({ t, gain: 0.7, dest: B }); modal({ t, mat: 'body', pitch: 0.8, gain: 0.5, dest: B }); thump({ t, f: 60, d: 0.2, gain: 0.45, dest: B }); gas({ t: t + 0.01, d: 0.2, gain: 0.25, dest: B }); air({ t, d: 0.12, f0: 600, f1: 200, gain: 0.2, dest: B, cut: false }); }],
+    spinCut: [() => { gasBurst(1); cut(3, 1.6); }, () => { const t = now(), B = bus2(0); gas({ t, d: 0.3, gain: 0.3, dest: B }); flange({ t, d: 0.4, f0: 600, f1: 900, gain: 0.18, dest: B, shape: 'swell' }); swish({ t, d: 0.2, f0: 800, f1: 3800, gain: 0.35, dest: B, edge: 0.8 }); modal({ t, mat: 'katana', pitch: 1.2, gain: 0.016, dest: B }); }],
+    catchSnap: [() => gasBurst(0.8), () => { const t = now(), B = bus2(0, { drive: 2 }); thump({ t, f: 65, d: 0.14, gain: 0.4, dest: B }); snap({ t, gain: 0.5, dest: B }); modal({ t, mat: 'cable', pitch: 0.8, gain: 0.084, dest: B }); air({ t, d: 0.1, f0: 2000, f1: 400, gain: 0.18, dest: B }); }], // the rope snaps taut, the body arrives
+    podHiss: [() => gasBurst(1.2), () => { const t = now(), B = bus2(0, { space: 0.3 }); gas({ t, d: 1.4, gain: 0.2, dest: B, f: 2600, flutter: 18 }); modal({ t, mat: 'plate', pitch: 0.7, gain: 0.048, dest: B, verbAmt: 0.3 }); }],
+    // jumps, walls and steps
+    doubleJump: [() => flip(), () => { const t = now(), B = bus2(0); noise({ buf: brown, t, a: 0.002, d: 0.06, gain: 0.3, dest: B, filter: 'lowpass', f: 500 }); air({ t, d: 0.12, f0: 500, f1: 2000, gain: 0.2, dest: B, cut: false }); cloth({ t, gain: 0.18, dest: B }); }], // the air pushed down under you
+    wallKickOff: [() => wallKick(), () => { const t = now(), B = bus2(0); scuff({ t, gain: 0.45, dest: B, wet: 0.2 }); snap({ t, gain: 0.3, dest: B, bright: 0.6 }); air({ t, d: 0.12, f0: 400, f1: 2200, gain: 0.18, dest: B, cut: false }); }],
+    vault: [() => wallKick(), () => { const t = now(), B = bus2(0); noise({ t, a: 0.001, d: 0.03, gain: 0.3, dest: B, filter: 'bandpass', f: 900, q: 1.5 }); scuff({ t: t + 0.04, gain: 0.3, dest: B }); cloth({ t, gain: 0.2, dest: B, n: 3 }); }], // a hand slapped on the ledge, the feet over
+    climb: [() => wallKick(), () => { const t = now(), B = bus2(0); noise({ t, a: 0.001, d: 0.03, gain: 0.26, dest: B, filter: 'bandpass', f: 800, q: 1.5 }); scuff({ t: t + 0.03, gain: 0.25, dest: B }); cloth({ t, gain: 0.16, dest: B }); }],
+    wallCatch: [() => wallKick(), () => { const t = now(), B = bus2(0); scuff({ t, gain: 0.35, dest: B, wet: 0.2 }); thump({ t, f: 95, d: 0.07, gain: 0.15, dest: B, click: 0 }); cloth({ t, gain: 0.14, dest: B }); }],
+    wallKick: [() => { wallKick(); flip(); }, () => { const t = now(), B = bus2(0); snap({ t, gain: 0.45, dest: B }); scuff({ t, gain: 0.45, dest: B }); air({ t, d: 0.15, f0: 300, f1: 3000, gain: 0.25, dest: B, cut: false }); cloth({ t, gain: 0.15, dest: B }); }],
+    slideJump: [() => flip(), () => { const t = now(), B = bus2(0); scuff({ t, gain: 0.3, dest: B, wet: 0.4 }); air({ t, d: 0.14, f0: 400, f1: 2500, gain: 0.22, dest: B, cut: false }); cloth({ t, gain: 0.15, dest: B }); }],
+    wheelSpring: [() => flip(), () => { const t = now(), B = bus2(0); gas({ t, d: 0.18, gain: 0.25, dest: B, f: 4400 }); air({ t, d: 0.14, f0: 500, f1: 2400, gain: 0.2, dest: B, cut: false }); }],
+    enemyStep: [() => { wallKick(); flip(); }, () => { const t = now(), B = bus2(0, { drive: 2 }); modal({ t, mat: 'body', pitch: 1.2, gain: 0.4, dest: B }); thump({ t, f: 75, d: 0.1, gain: 0.3, dest: B }); snap({ t, gain: 0.3, dest: B }); air({ t, d: 0.14, f0: 400, f1: 2600, gain: 0.22, dest: B, cut: false }); }], // a foot on someone
+    // swings (the blade through air), each move its own
+    swing: [(o) => cut(o.c || 0, o.p || 1), (o) => { const c = (o.c || 0) % 5, p = o.p || 1, t = now(), B = bus2(0, { drive: 0, space: 0.1 }); swish({ t, d: [0.12, 0.12, 0.09, 0.2, 0.18][c] * (0.9 + 0.1 * p), f0: [700, 500, 1400, 400, 900][c], f1: vary([2600, 3200, 4200, 1800, 2400][c], 0.04), gain: 0.22 * Math.min(1.6, p), dest: B, edge: [0.5, 0.6, 0.9, 0.3, 0.4][c] }); cloth({ t, gain: 0.08 * p, dest: B }); }],
+    wheelWhir: [() => cut(3, 1.3), () => { const t = now(), B = bus2(0, { drive: 0, space: 0.05 }); swish({ t, d: 0.06, f0: 900, f1: vary(2400, 0.1), gain: 0.15, dest: B, edge: 0.3 }); }],
+    wheelAir: [() => cut(3, 1.2), () => { const t = now(), B = bus2(0); swish({ t, d: 0.07, f0: 1200, f1: 3000, gain: 0.14, dest: B, edge: 0.4 }); grit({ t, d: 0.06, n: 5, f: 2500, gain: 0.08, dest: B, settle: false }); }], // cutting air and stone
+    plummetStart: [() => cut(4, 1.4), () => { const t = now(), B = bus2(0); air({ t, d: 0.25, f0: 1200, f1: 300, gain: 0.3, dest: B, cut: false }); swish({ t, d: 0.14, f0: 2200, f1: 600, gain: 0.2, dest: B, edge: 0.5 }); }],
+    dragDown: [() => cut(4, 1.6), () => { const t = now(), B = bus2(0); air({ t, d: 0.3, f0: 2000, f1: 250, gain: 0.32, dest: B, cut: false }); cloth({ t, gain: 0.2, dest: B, n: 3 }); gas({ t, d: 0.2, gain: 0.18, dest: B }); }],
+    finisherSwing: [() => cut(1, 1.2), () => { const t = now(), B = bus2(0, { space: 0.2 }); swish({ t, d: 0.26, f0: 250, f1: 1400, gain: 0.25, dest: B, edge: 0.6 }); }], // slow and heavy
+    kaguraSwing: [() => swing({ power: 1.6 }), () => { const t = now(), B = bus2(0); swish({ t, d: 0.2, f0: 300, f1: 1800, gain: 0.3, dest: B, edge: 0.3 }); roar({ t, d: 0.22, gain: 0.12, dest: B, f: 1000 }); }], // a burning blade's whoosh
+    dragonDive: [() => swing({ power: 2 }), () => { const t = now(), B = bus2(0, { space: 0.25 }); air({ t, d: 0.35, f0: 2600, f1: 300, gain: 0.35, dest: B, cut: false }); roar({ t, d: 0.5, gain: 0.25, dest: B, f: 500 }); }],
+    chiburi: [() => swing({ power: 0.5 }), () => { const t = now(), B = bus2(0, { drive: 0, space: 0.12 }); swish({ t, d: 0.1, f0: 900, f1: 2800, gain: 0.16, dest: B, edge: 0.7 }); grit({ t: t + 0.05, d: 0.2, n: 8, f: 3200, q: 2, gain: 0.05, dest: B, settle: false, spread: 0.4 }); }], // the blade flicked clean: a sharp whip and the drops leaving it
+    thunderCharge: [() => thunder({ near: false }), () => { const t = now(), B = bus2(0, { space: 0.6 }); noise({ buf: brown, t, a: 0.2, d: 2.2, gain: 0.35, dest: B, filter: 'lowpass', f: 380, f2: 60, fTime: 2 }); crackle({ t, d: 0.6, n: 26, gain: 0.22, dest: B }); grit({ t, d: 0.5, n: 16, f: 7000, q: 8, gain: 0.07, dest: B, settle: false }); }], // the sky answering the charge, the blade crackling
+    swordFlick: [() => swing({ power: 1.2 }), () => { const t = now(), B = bus2(0); swish({ t, d: 0.12, f0: 700, f1: 3400, gain: 0.28, dest: B, edge: 0.9 }); modal({ t: t + 0.05, mat: 'katana', pitch: 1.3, gain: 0.016, dest: B }); grit({ t, d: 0.25, n: 6, f: 2500, gain: 0.06, dest: B }); }], // out of the ground, flicked clean
+    catchSwing: [() => swing({ power: 0.4 }), () => { const t = now(), B = bus2(0, { drive: 0 }); swish({ t, d: 0.1, f0: 600, f1: 2200, gain: 0.18, dest: B, edge: 0.4 }); }],
+    parryRound: [() => swing({ power: 1.4 }), () => { const t = now(), B = bus2(0, { drive: 0 }); swish({ t, d: 0.11, f0: 400, f1: 3000, gain: 0.3, dest: B, edge: 1 }); }], // the blade came round behind
+    strainShove: [() => swing({ power: 1.5 }), () => { const t = now(), B = bus2(0); swish({ t, d: 0.18, f0: 300, f1: 1500, gain: 0.3, dest: B, edge: 0.3 }); scuff({ t, gain: 0.4, dest: B }); thump({ t, f: 70, d: 0.1, gain: 0.2, dest: B, click: 0 }); }],
+    // hits
+    hit: [(o) => slashHit(o), (o) => { const { pan = 0, power = 1, stop = 0, cut: c = 0, chain = 0, punish = false, seq = 0 } = o, t0 = now() + seq * 0.014, g = (seq ? 0.55 : 1) * vary(1, 0.15), B = bus2(pan * 0.6, { drive: 1.5, space: 0.1 });
+      const pitch = CUT_VOICE[c % 5] * Math.pow(2, (Math.min(5, Math.floor(chain / 2)) + rand(-0.4, 0.4)) / 12); // a voice per cut, rising with the chain (as before)
+      snap({ t: t0, gain: 0.9 * g, dest: B, bright: 1.1 }); crunch({ t: t0 + 0.001, f: [650, 560, 760, 520, 880][c % 5] * pitch, d: 0.06, gain: 0.45 * g, dest: B });
+      modal({ t: t0, mat: 'katana', pitch: pitch * 1.1, gain: 0.024, dest: B, damp: 0.35 }); noise({ t: t0 + 0.002, a: 0.001, d: 0.09, gain: 0.4 * g, dest: B, filter: 'bandpass', f: 3000 * pitch, f2: 900, q: 1.2, shaper: softCurve });
+      if (punish) { snap({ t: t0 + 0.004, gain: 0.4, dest: B, bright: 1.5 }); crunch({ t: t0, f: 420, d: 0.05, gain: 0.35, dest: B }); }
+      const t = t0 + stop * 0.8; modal({ t, mat: 'body', pitch: vary(1), gain: 0.42 * g, dest: B }); thump({ t, f: 55, d: 0.16 + power * 0.06, gain: Math.min(0.6, 0.3 * power) * g, dest: B, click: 0 });
+      if (power > 1.5) { grit({ t: t + 0.02, d: 0.3, n: 14, f: 1600, gain: 0.14, dest: B }); slap({ t, src: B, gain: 0.12 }); } }],
+    wheelHit: [(o) => slashHit(o), (o) => { const t = now(), last = (o.power || 1) >= 2, B = bus2((o.pan || 0) * 0.6, { space: 0.06 }); snap({ t, gain: last ? 0.9 : 0.5, dest: B, bright: 1.4 }); modal({ t, mat: 'katana', pitch: 1.35 + ((o.chain || 0) % 5) * 0.05, gain: 0.02, dest: B, damp: 0.25 }); crunch({ t, f: 1100, d: 0.03, gain: 0.25, dest: B }); if (last) { thump({ t, f: 50, d: 0.3, gain: 0.5, dest: B }); modal({ t, mat: 'body', gain: 0.45, dest: B }); grit({ t: t + 0.02, d: 0.3, n: 12, gain: 0.15, dest: B }); } }],
+    beamHit: [() => slashHit({ power: 1.8 }), (o) => { const t = now(), B = bus2((o.pan || 0) * 0.6, { drive: 2, space: 0.2 }); snap({ t, gain: 1, dest: B }); modal({ t, mat: 'katana', pitch: 0.9, gain: 0.04, dest: B, damp: 0.7, verbAmt: 0.3 }); thump({ t, f: 48, d: 0.3, gain: 0.5, dest: B }); air({ t, d: 0.15, f0: 3000, f1: 500, gain: 0.2, dest: B, cut: false }); }],
+    kaguraHit: [(o) => slashHit({ power: o.power || 1.6 }), (o) => { const t = now(), B = bus2(0, { drive: 2 }); snap({ t, gain: 0.8, dest: B }); roar({ t, d: 0.25, gain: 0.2, dest: B, f: 900 }); thump({ t, f: 52, d: 0.22, gain: (o.power || 1.6) > 1.8 ? 0.5 : 0.35, dest: B }); crunch({ t, f: 640, d: 0.05, gain: 0.35, dest: B }); }], // a cut that burns
+    dragonBurn: [() => slashHit({ power: 2 }), () => { const t = now(), B = bus2(0, { drive: 2, space: 0.2 }); roar({ t, d: 0.4, gain: 0.3, dest: B, f: 600 }); thump({ t, f: 44, d: 0.3, gain: 0.4, dest: B }); snap({ t, gain: 0.6, dest: B }); }],
+    // bodies landing
+    slamAttack: [(o) => groundSlam(o.k || 1), (o) => { const t = now(), k = o.k || 1, B = bus2(0, { drive: 2.5, space: 0.2 }); snap({ t, gain: 0.9, dest: B }); modal({ t, mat: 'stone', gain: 0.6, dest: B }); thump({ t, f: 48, d: 0.4 + 0.1 * k, gain: 0.55, dest: B }); grit({ t: t + 0.03, d: 0.5, n: 20, f: 1900, gain: 0.22, dest: B }); }], // the blade into the roof
+    plummetLand: [(o) => groundSlam(o.k || 1.3), () => { const t = now(), B = bus2(0, { drive: 3, space: 0.25 }); air({ t: t - 0.0, d: 0.04, f0: 400, f1: 1600, gain: 0.25, dest: B }); snap({ t, gain: 1, dest: B, bright: 1.3 }); modal({ t, mat: 'stone', pitch: 0.9, gain: 0.55, dest: B }); thump({ t, f: 44, from: 4, d: 0.5, gain: 0.6, dest: B }); grit({ t: t + 0.08, d: 0.7, n: 22, f: 2200, gain: 0.2, dest: B }); }], // straight down: one hard spike, the debris going up and raining back
+    dragLand: [(o) => groundSlam(o.k || 2), () => { const t = now(), B = bus2(0, { drive: 3, space: 0.3 }); snap({ t, gain: 1, dest: B }); modal({ t, mat: 'body', pitch: 0.7, gain: 0.55, dest: B }); modal({ t: t + 0.006, mat: 'slab', gain: 0.55, dest: B }); thump({ t, f: 40, from: 4, d: 0.7, gain: 0.65, dest: B }); noise({ buf: brown, t: t + 0.02, a: 0.01, d: 0.9, gain: 0.35, dest: B, filter: 'lowpass', f: 900, f2: 120, fTime: 0.8 }); grit({ t: t + 0.04, d: 0.8, n: 26, f: 1500, gain: 0.25, dest: B }); }], // a body driven into the roof: flesh, then stone, then the roll of rubble
+    kneeHurt: [(o) => kneeLand(o.k), (o) => { const t = now(), k = o.k == null ? 0.3 : o.k, B = bus2(0, { drive: 2 }); thump({ t, f: 60, d: 0.25, gain: 0.2 + 0.5 * k, dest: B }); scuff({ t, gain: 0.35, dest: B, wet: 0.3 }); modal({ t, mat: 'body', pitch: 0.7, gain: 0.3, dest: B }); crunch({ t, f: 400, d: 0.05, gain: 0.25 * k, dest: B }); noise({ t: t + 0.06, a: 0.02, d: 0.18, gain: 0.08 * k, dest: B, filter: 'bandpass', f: 700, q: 1 }); }], // and the breath knocked out
+    wheelLand: [(o) => kneeLand(o.k), (o) => { const t = now(), B = bus2(0, { drive: 2, space: 0.18 }); snap({ t, gain: 0.7, dest: B }); modal({ t, mat: 'stone', gain: 0.5, dest: B }); thump({ t, f: 50, d: 0.25, gain: 0.45, dest: B }); grit({ t: t + 0.02, d: 0.4, n: 18, f: 2000, gain: 0.2, dest: B }); }],
+    catchLand: [() => kneeLand(0.6), () => { const t = now(), B = bus2(0, { drive: 2 }); thump({ t, f: 70, d: 0.15, gain: 0.35, dest: B }); modal({ t, mat: 'body', gain: 0.4, dest: B }); scuff({ t, gain: 0.3, dest: B }); }],
+    // the blade going home: a slide, then the click (steel on the collar); each Counter's end its own
+    sheath: [() => sheathClick(), (o) => { const t = now(), v = o.v || 'finisher', B = bus2(0, { drive: 0, space: v === 'boss' ? 0.4 : 0.15 }), slide = { release: 0.18, thunder: 0.32, boss: 0.25, finisher: 0.12 }[v] || 0.15;
+      noise({ t, a: slide * 0.6, d: slide * 0.4, gain: 0.07, dest: B, filter: 'bandpass', f: 4200, f2: 2200, q: 2 }); const c = t + slide;
+      snap({ t: c, gain: 0.3, dest: B, bright: 1.6 }); modal({ t: c, mat: 'katana', pitch: 2.2, gain: 0.032, dest: B, damp: 0.25 }); modal({ t: c, mat: 'plate', pitch: 2.6, gain: 0.02, dest: B, damp: 0.3 });
+      if (v === 'thunder') grit({ t, d: slide, n: 14, f: 7000, q: 8, gain: 0.05, dest: B, settle: false }); // the charge crackling off the scabbard
+      if (v === 'release' || v === 'boss') thump({ t: c, f: 62, d: 0.2, gain: 0.25, dest: B, click: 0 }); }],
+    // explosions and thunder
+    blast: [(o) => explosion({ pan: o.pan || 0, far: false }), (o) => { const t = now(), B = bus2(o.pan || 0, { drive: 3, space: 0.3 }); snap({ t, gain: 1, dest: B }); crunch({ t, f: 380, d: 0.1, gain: 0.6, dest: B }); modal({ t, mat: 'slab', gain: 0.5, dest: B }); thump({ t, f: 40, from: 4, d: 0.8, gain: 0.6, dest: B }); roar({ t, d: 0.6, gain: 0.3, dest: B, f: 500 }); grit({ t: t + 0.05, d: 0.9, n: 30, f: 1600, gain: 0.25, dest: B }); slap({ t, src: B, gain: 0.25, times: [0.09, 0.19, 0.33] }); }],
+    blastFar: [(o) => explosion({ pan: o.pan || 0, far: true }), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true, space: 0.5 }); thump({ t, f: 40, from: 2, d: 1, gain: 0.4, dest: B, click: 0 }); noise({ buf: brown, t, a: 0.01, d: 1.4, gain: 0.35, dest: B, filter: 'lowpass', f: 300, f2: 60, fTime: 1.2 }); slap({ t, src: B, gain: 0.3, times: [0.21, 0.46, 0.8], lp: 900 }); }], // far off: no snap, only the low end and the city answering
+    waveDrop: [(o) => explosion({ pan: o.pan || 0, far: false }), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true, drive: 2, space: 0.3 }); thump({ t, f: 42, d: 0.6, gain: 0.5, dest: B }); crunch({ t, f: 300, d: 0.08, gain: 0.4, dest: B }); modal({ t, mat: 'stone', pitch: 0.8, gain: 0.4, dest: B }); grit({ t: t + 0.03, d: 0.5, n: 16, gain: 0.18, dest: B }); }], // someone arrives hard
+    godLanding: [() => explosion({ far: false }), () => { const t = now(), B = bus2(0, { drive: 3, space: 0.35 }); snap({ t, gain: 1, dest: B, bright: 1.4 }); thump({ t, f: 34, from: 5, d: 1.3, gain: 0.7, dest: B }); roar({ t, d: 1.1, gain: 0.35, dest: B, f: 450 }); grit({ t: t + 0.05, d: 1.2, n: 40, f: 1500, gain: 0.25, dest: B }); slap({ t, src: B, gain: 0.3, times: [0.1, 0.22, 0.4] }); }],
+    lightning: [(o) => thunder({ pan: o.pan || 0, near: true }), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true, drive: 3, space: 0.45 }); snap({ t, gain: 1, dest: B, bright: 2 }); noise({ t, a: 0.0005, d: 0.05, gain: 0.9, dest: B, filter: 'highpass', f: 3000 }); crackle({ t, d: 0.25, n: 24, gain: 0.3, dest: B }); thump({ t: t + 0.01, f: 38, d: 0.9, gain: 0.55, dest: B }); noise({ buf: brown, t: t + 0.03, a: 0.02, d: 2.4, gain: 0.45, dest: B, filter: 'lowpass', f: 700, f2: 60, fTime: 2 }); }], // the crack, the air tearing, then the roll
+    thunderFar: [() => thunder({ near: false }), () => { const t = now(), B = bus2(0, { world: true, space: 0.6 }); noise({ buf: brown, t, a: 0.3, d: 2.8, gain: 0.45, dest: B, filter: 'lowpass', f: 320, f2: 50, fTime: 2.5 }); thump({ t: t + 0.25, f: 36, from: 1.5, d: 1.2, gain: 0.3, dest: B, click: 0 }); }],
+    thunderGod: [() => thunder({ near: true }), () => { const t = now(), B = bus2(0, { drive: 3, space: 0.5 }); snap({ t, gain: 1, dest: B, bright: 2.2 }); noise({ t, a: 0.0005, d: 0.08, gain: 1, dest: B, filter: 'highpass', f: 2500 }); crackle({ t, d: 0.5, n: 40, gain: 0.35, dest: B }); thump({ t, f: 32, from: 5, d: 1.5, gain: 0.75, dest: B }); noise({ buf: brown, t: t + 0.03, a: 0.02, d: 3, gain: 0.5, dest: B, filter: 'lowpass', f: 900, f2: 50, fTime: 2.6 }); }],
+    // charge levels: steel waking up, not a chime (the old ones were tuned bells: the most "Nintendo" of all)
+    iaiLevel: [(o) => chargeTick(o.L), (o) => { const t = now(), L = o.L || 1, B = bus2(0, { drive: 1.5, space: 0.25 }); modal({ t, mat: 'katana', pitch: 0.9 * Math.pow(1.26, L), gain: 0.036, dest: B, damp: 0.8, verbAmt: 0.25 }); snap({ t, gain: 0.25, dest: B, bright: 1.3 }); thump({ t, f: 80 - L * 8, d: 0.12, gain: 0.25 + L * 0.06, dest: B, click: 0 }); if (L >= 3) grit({ t, d: 0.3, n: 14, f: 6000, q: 6, gain: 0.06, dest: B, settle: false }); }],
+    rushLevel: [(o) => chargeTick(o.L), (o) => { const t = now(), L = o.L || 1, B = bus2(0); gas({ t, d: 0.18 + 0.08 * L, gain: 0.22 + 0.06 * L, dest: B, f: 3000 + 900 * L }); modal({ t, mat: 'plate', pitch: 1.4 + 0.3 * L, gain: 0.024, dest: B }); thump({ t, f: 70, d: 0.1, gain: 0.2, dest: B, click: 0 }); }], // the rig's pressure topping out
+    jumpCharged: [() => chargeTick(1), () => { const t = now(), B = bus2(0); thump({ t, f: 65, d: 0.14, gain: 0.3, dest: B, click: 0 }); cloth({ t, gain: 0.2, dest: B, n: 3 }); scuff({ t, gain: 0.2, dest: B }); }], // the legs loaded
+    wheelLevel: [(o) => chargeTick(o.L), (o) => { const t = now(), L = o.L || 1, B = bus2(0); flange({ t, d: 0.18, f0: 300 + 120 * L, f1: 500 + 160 * L, gain: 0.18, dest: B, shape: 'swell' }); modal({ t, mat: 'katana', pitch: 1.1 + 0.15 * L, gain: 0.02, dest: B, damp: 0.5 }); }], // the spin winding up a notch
+    jumpTier: [(o) => jumpTier(o.tier), (o) => { const t = now(), n = o.tier || 1, B = bus2(0, { drive: 2 }); thump({ t, f: 95 - n * 9, d: 0.18, gain: 0.35 + n * 0.06, dest: B }); modal({ t, mat: 'stone', pitch: 1.3 - n * 0.08, gain: 0.25, dest: B }); grit({ t, d: 0.15, n: 4 + n * 2, gain: 0.1, dest: B, settle: false }); }], // the roof giving a little more under you
+    gatherTier: [(o) => jumpTier(o.tier), (o) => { const t = now(), n = o.tier || 2, B = bus2(0, { space: 0.35 }); thump({ t, f: 60, d: 0.3, gain: 0.35, dest: B, click: 0 }); modal({ t, mat: 'katana', pitch: 0.6 + n * 0.05, gain: 0.032, dest: B, damp: 1.5, verbAmt: 0.4 }); air({ t, d: 0.4, f0: 200, f1: 900, gain: 0.12, dest: B, cut: false }); }], // the Counter's weight settling in
+    // the tells: an enemy's blade catching the light, the sky about to strike
+    glintEnemy: [(o) => glint(o), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true, drive: 0, comp: false, space: 0.3 }); if (o.heavy) { modal({ t, mat: 'katana', pitch: 0.75, gain: 0.048, dest: B, damp: 1.4, verbAmt: 0.4 }); thump({ t, f: 110, from: 1.2, d: 0.35, gain: 0.15, dest: B, click: 0 }); } else { modal({ t, mat: 'katana', pitch: 2.6, gain: 0.04, dest: B, damp: 0.7, verbAmt: 0.3 }); snap({ t, gain: 0.12, dest: B, bright: 2 }); } }], // a ring off real steel, low and long for a heavy one
+    glintSky: [(o) => glint(o), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true, drive: 0, comp: false, space: 0.5 }); grit({ t, d: 0.35, n: 18, f: 7500, q: 9, gain: 0.07, dest: B, settle: false, spread: 0.9 }); modal({ t: t + 0.05, mat: 'plate', pitch: 3, gain: 0.024, dest: B, damp: 2, verbAmt: 0.5 }); }], // static gathering up there
+    // charge releases
+    release: [(o) => iaiRelease(o.L), (o) => { const t = now(), L = o.L || 1, B = bus2(0, { drive: 2, space: 0.2 }); snap({ t, gain: 1, dest: B, bright: 1.3 }); swish({ t, d: 0.18 + 0.04 * L, f0: 3600, f1: 700, gain: 0.35, dest: B, edge: 0.7 }); modal({ t, mat: 'katana', pitch: 1.05 - 0.08 * L, gain: 0.032, dest: B, damp: 0.6 + 0.3 * L, verbAmt: 0.3 }); thump({ t, f: 60 - L * 5, d: 0.25 + L * 0.1, gain: 0.45 + 0.1 * L, dest: B }); }],
+    killLine: [(o) => delayedCut(o.n || 1), (o) => { const t = now(), n = Math.min(5, o.n || 1), B = bus2(0, { drive: 2, space: 0.2 }); for (let i = 0; i < n; i++) { const ti = t + i * 0.035; snap({ t: ti, gain: 0.6, dest: B, bright: 1.3 }); noise({ t: ti, a: 0.001, d: 0.16, gain: 0.4, dest: B, filter: 'bandpass', f: 2600, f2: 500, q: 1.3, shaper: softCurve }); modal({ t: ti + 0.004, mat: 'body', pitch: rand(0.8, 1.1), gain: 0.35, dest: B }); } thump({ t, f: 46, d: 0.5, gain: 0.5, dest: B }); }], // the cut arriving after the fact, on each of them
+  };
+  // Each new sound's level, matched to what it replaces: the classic version's level + 3 dB (punchier, the mix kept): the mean of the peak and the loudest-400-ms differences (peaks alone undercount a long tail; the 400 ms alone undercounts a short swish).
+  // Measured offline through the whole chain, 2026-10-02 (dev/lab/report.mjs); without it the rebuilt sounds ran 10-15 dB hot and a
+  // vault was as loud as an explosion. Re-measure and update when a recipe changes (CHANGELOG 2026-10-02).
+  const TRIM = { slamAttack: 3, plummetLand: 3, dragLand: 2, dash: -10.0, airDash: -19.5, blink: -15.2, follow: -9.7, finisherStep: -8.3, enemyDash: -2.3, wheelLaunch: -11.0, wheelCharge: -17.5, grappleArc: -9.5, grappleHop: -5.7, grappleLand: -8.8, wheelKick: -10.9, spinCut: -16.5, catchSnap: -20.6, podHiss: -18.9, doubleJump: -1.4, wallKickOff: -4.8, vault: -9.7, climb: -7.2, wallCatch: -7.5, wallKick: -3.5, slideJump: -4.8, wheelSpring: -5.8, enemyStep: -7.3, swing: -22.2, wheelWhir: 7.9, wheelAir: -5.6, plummetStart: -0.4, dragDown: 0.8, finisherSwing: -24, kaguraSwing: -18.8, dragonDive: -19.8, chiburi: -8.1, thunderCharge: -8.6, swordFlick: -22.1, catchSwing: -9.7, parryRound: -10.8, strainShove: -21.4, hit: -4.3, wheelHit: 12, beamHit: -7.7, kaguraHit: -7.1, dragonBurn: -8.4, kneeHurt: -12.4, wheelLand: -13.7, catchLand: -11.3, sheath: -14.2, blast: -6.4, blastFar: -3.1, waveDrop: -5.9, godLanding: -6.7, lightning: -6.9, thunderFar: -10.1, thunderGod: -5.4, iaiLevel: -17.8, rushLevel: -12.6, jumpCharged: -14.8, wheelLevel: -12.5, jumpTier: -12.9, gatherTier: -17.4, glintEnemy: -11.1, glintSky: -12.6, release: -5.0, killLine: -12.9 };
+  let trimDb = 0;
+  function say(name, o = {}) { if (!ok()) return; const e = SFX[name]; if (!e) return; if (classicOn()) return e[0](o); trimDb = TRIM[name] || 0; try { e[1](o); } finally { trimDb = 0; } }
+
   function _force(v) { force = v; }
   function setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : Settings.get('volume'); }
   function setVolume(v) { Settings.set('volume', v); if (master && !muted) master.gain.value = v; }
@@ -2330,7 +2488,7 @@ const Sound = (() => {
   // The building blocks, for the Sound Lab (dev/lab/sound.js): it runs a copy of any sound, or a new one, against these
   // so what it makes pastes straight into this file. Read-only; nothing here changes a sound (Q44).
   const _kit = {
-    now, out, env, tone, noise, ring, sub, crack, chirp, tail, crackle, flange, jet, swell, explode, scrape, steelRing, cut, distCurve, makeNoise, bus, modal, thump, snap, crunch, grit, air, slap, roar, MAT,
+    now, out, env, tone, noise, ring, sub, crack, chirp, tail, crackle, flange, jet, swell, explode, scrape, steelRing, cut, distCurve, makeNoise, bus, modal, thump, snap, crunch, grit, air, slap, roar, MAT, bus2, roof, swish, cloth, gas, scuff, vary, SFX,
     get ok() { return ok; }, get ctx() { return ctx; }, get white() { return white; }, get pink() { return pink; }, get brown() { return brown; },
     get hardCurve() { return hardCurve; }, get softCurve() { return softCurve; }, get sfx() { return sfx; }, get world() { return world; }, get verbSend() { return verbSend; },
     RING_R, RING_A, RING_D, CUTS, CUT_VOICE, BPM,
@@ -2350,6 +2508,7 @@ const Sound = (() => {
     starChord, starHum, kaguraSun, kaguraSlash, kaguraBed, dragon, dragonCoil, kaguraSun2, dragon2, dragonCrash2, flameBed, dip, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
     gatherStart, gatherTick, gatherStop, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
     elimBlink, elimCut, elimRaise, elimSlam,
+    say, get SFX() { return SFX; },
   };
 })();
 
@@ -2763,7 +2922,7 @@ const Input = {
 const Settings = {
   DEFAULTS: {
     sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
-    dmgSize: 1, dmgClassic: false, hudScale: 1, hints: true, flashes: 1, inkFrames: true, motionFx: 1, grade: 0.5, grain: 0, shafts: 1, speckle: true, decals: 1, kaguraRibbon: true, kaguraSound: true, elimPress: false, perfHud: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
+    dmgSize: 1, dmgClassic: false, hudScale: 1, hints: true, flashes: 1, inkFrames: true, motionFx: 1, grade: 0.5, grain: 0, shafts: 1, objectBlur: 1, classicSfx: false, speckle: true, decals: 1, kaguraRibbon: true, kaguraSound: true, elimPress: false, perfHud: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
     touchMode: 0, tScheme: 0, tSize: 1, tOpacity: 0.8, tLook: 1.15, tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true, tVibe: true, renderScale: 0, // touch (touch.js): tScheme 0 modern · 1 classic; renderScale 0 = auto
   },
   v: null,
@@ -3001,7 +3160,7 @@ const _lineC = new THREE.Color();
 const PostShader = {
   uniforms: {
     tDiffuse: { value: null }, uTime: { value: 0 }, uAspect: { value: 1.7 },
-    uImpact: { value: 0 }, uImpactC: { value: new THREE.Vector2(0.5, 0.5) }, uImpactCol: { value: new THREE.Color('#8ff4ff') }, uSeed: { value: 0 }, uAccentAng: { value: 0.3 },
+    uImpact: { value: 0 }, uImpactC: { value: new THREE.Vector2(0.5, 0.5) }, uImpactCol: { value: new THREE.Color('#8ff4ff') }, uSeed: { value: 0 }, uAccentAng: { value: 0.3 }, uImpStyle: { value: 0 },
     uSpeed: { value: 0 }, uSpeedC: { value: new THREE.Vector2(0.5, 0.5) }, uSpeedInner: { value: 0.35 },
     uGather: { value: 0 }, uRed: { value: 0 }, uGrey: { value: 0 },
     uFlash: { value: 0 }, uFlashCol: { value: new THREE.Color('#fff') },
@@ -3016,7 +3175,7 @@ const PostShader = {
   },
   vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
   fragmentShader: /* glsl */`
-    uniform sampler2D tDiffuse; uniform float uTime, uAspect, uImpact, uSeed, uAccentAng, uSpeed, uSpeedInner, uGather, uRed, uGrey, uFlash, uShock, uShockR, uChroma, uSplit, uSplitAng, uSplitN, uVig, uBlur;
+    uniform sampler2D tDiffuse; uniform float uTime, uAspect, uImpact, uImpStyle, uSeed, uAccentAng, uSpeed, uSpeedInner, uGather, uRed, uGrey, uFlash, uShock, uShockR, uChroma, uSplit, uSplitAng, uSplitN, uVig, uBlur;
     uniform vec2 uImpactC, uSpeedC, uShockC, uSplitC, uBlurC; uniform vec3 uImpactCol, uFlashCol;
     uniform float uMurk, uFlood, uWhipA, uGrain; uniform vec3 uFloodCol; uniform vec2 uWhip, uRes;
     uniform float uShaft, uSpeckle; uniform vec2 uShaftC; uniform vec3 uShaftCol;
@@ -3034,6 +3193,19 @@ const PostShader = {
       float w = smoothstep(0.62, 0.9, n);
       float reach = inner + (1.0 - n) * 0.35;
       return w * smoothstep(reach, reach + 0.25, r);
+    }
+    // The impact frame's other shapes (CS-161, 2026-10-02: every move its own frame; the parry keeps the radial one):
+    // 1 a CUT: long lines all along the blade's angle, densest across the blow; 2 a DROP: lines raining down onto it, a ground line
+    // through it; 3 a RING: concentric shock bands broken by noise.
+    float impactLines(vec2 uv, vec2 c, float st, float ang){
+      vec2 d = (uv - c) * vec2(uAspect, 1.0);
+      if (st < 1.5) { vec2 ad = vec2(cos(ang), sin(ang)), nd = vec2(-ad.y, ad.x); float across = dot(d, nd), along = dot(d, ad);
+        float n = vnoise(across * 140.0 + uSeed); return smoothstep(0.55, 0.85, n) * smoothstep(0.02, 0.1, abs(along)) * (1.0 - smoothstep(0.25, 0.7, abs(across))); }
+      if (st < 2.5) { float n = vnoise(d.x * 120.0 + uSeed), above = step(0.0, d.y); float len = 0.15 + (1.0 - n) * 0.6;
+        float rain = smoothstep(0.66, 0.74, n) * above * smoothstep(0.04, 0.12, d.y) * (1.0 - smoothstep(len, len + 0.2, d.y));
+        float ground = 1.0 - smoothstep(0.004, 0.009, abs(d.y + 0.01)); return max(rain, ground * (1.0 - smoothstep(0.3, 0.9, abs(d.x)))); }
+      float r = length(d), a = atan(d.y, d.x), band = fract(r * 9.0 - uSeed);
+      return smoothstep(0.8, 0.92, band) * smoothstep(0.45, 0.7, vnoise(a * 18.0 + r * 5.0 + uSeed)) * smoothstep(0.08, 0.14, r);
     }
     // ink speckle: brush-pen spatter in the paper frames. Few, irregular, flung outward from the blow (stretched along
     // the direction away from it), with fine droplets only near it.
@@ -3117,7 +3289,7 @@ const PostShader = {
         vec3 a = uImpact < 1.5 ? mix(ink, paper, 1.0 - isInk) : mix(paper, ink, 1.0 - isInk);
         vec3 lineCol = uImpact < 1.5 ? ink : paper;
         if (uImpact > 2.5) { a = mix(ink, uImpactCol, 1.0 - isInk); lineCol = vec3(1.0); } // colour: the world one flat colour, figures ink, white lines
-        a = mix(a, lineCol, speedLines(vUv, uImpactC, 0.16, 110.0) * 0.95);
+        a = mix(a, lineCol, (uImpStyle > 0.5 ? impactLines(vUv, uImpactC, uImpStyle, uAccentAng) : speedLines(vUv, uImpactC, 0.16, 110.0)) * 0.95);
         if (uSpeckle > 0.5) a = mix(a, lineCol, max(speckle(vUv, uImpactC, 16.0, 0.975, 0.0), speckle(vUv, uImpactC, 50.0, 0.95, 1.0))); // spatter: a few big throws, fine droplets near the blow
         vec2 dd = (vUv - uImpactC) * vec2(uAspect, 1.0);
         vec2 ad = vec2(cos(uAccentAng), sin(uAccentAng));
@@ -3209,7 +3381,7 @@ const R = {
       this.world.visible = false; this.fxGroup.visible = false;
       this.scene.background.set('#f4efe4'); this.scene.fog.density = 0;
       for (const m of inkMats) { m.uniforms.uFlat.value = 1; m.uniforms.uFlatColor.value.set('#050407'); }
-      P.uImpact.value = mode; P.uImpactCol.value.set(im.color); P.uSeed.value = im.seed; P.uAccentAng.value = im.ang;
+      P.uImpact.value = mode; P.uImpactCol.value.set(im.color); P.uSeed.value = im.seed; P.uAccentAng.value = im.ang; P.uImpStyle.value = im.style || 0;
       const uv = this.toUV(im.x, im.y, im.z); P.uImpactC.value.set(uv[0], uv[1]);
       this.bloom.enabled = false;
     } else {
@@ -3615,11 +3787,11 @@ const FX = {
     LightRig.flashI = Math.max(LightRig.flashI, i);
   },
   screenFlash(a, color = '#ffffff') { a *= Settings.get('flashes'); if (a <= 0) return; this.flash = Math.max(this.flash, a); this.flashColor = color; },
-  impactFrame(x, y, z, { dur = 0.06, mode = 'parry', color = COL.cyan, ang = rand(-0.6, 0.6), chain = false } = {}) {
+  impactFrame(x, y, z, { dur = 0.06, mode = 'parry', color = COL.cyan, ang = rand(-0.6, 0.6), chain = false, style = 'burst' } = {}) { // style: burst (radial, the parry's) · cut · drop · ring
     if (!Settings.get('inkFrames')) return;
     if (mode === 'black' && (Settings.get('flashes') < 0.5 || this.dark <= 0)) return; // a black card only drops an already dark world to black, so it's never a flash of its own
     if (mode === 'color') { if (Settings.get('flashes') < 0.5 || Time.real - this.lastColorFrame < 0.34) return; this.lastColorFrame = Time.real; } // a solid-colour frame: never more than ~3 a second, and none with flashes turned down
-    const f = { x, y, z, t: 0, dur, mode, color, seed: Math.random() * 100, ang };
+    const f = { x, y, z, t: 0, dur, mode, color, seed: Math.random() * 100, ang, style: { burst: 0, cut: 1, drop: 2, ring: 3 }[style] || 0 };
     if (chain && this.impact) { if (this.impactQ.length < 3) this.impactQ.push(f); return; } // a sequence: colour flash, then ink
     this.impact = f;
   },
@@ -3754,6 +3926,7 @@ const FX = {
 
   // ── upload to GPU ────────────────────────────────────────────────────────
   sync() {
+    MotionBlur.sync(); // character and blade blur, never the world (below)
     if (this.arcs.length) this.drawArcs(); // (into this frame's quads, below)
     const A = this.add_, N = this.norm_;
     A.n = 0; N.n = 0;
@@ -3838,6 +4011,64 @@ const FX = {
     G.count = gi; G.instanceMatrix.needsUpdate = true; if (G.instanceColor) G.instanceColor.needsUpdate = true;
   },
 };
+
+// Object motion blur (CS-164, the user, 2026-10-02: "I hate world motion blur, but character blur or object blur like on the gun or
+// sword is great!"). No velocity buffer and no screen pass: for every limb and blade that moved fast RELATIVE TO THE CAMERA since the
+// last frame, a few in-between copies are drawn between where it was and where it is, fading toward the old end. What the camera
+// follows (the world, your body running) moves with the camera and doesn't blur; a blink (more than 2.5 m in a frame) doesn't
+// either: the ghosts own those. Body copies are dark with a faint rim-light streak (a rim-lit silhouette, smeared); blades are
+// steel streaks. Settings → Effects → "Character and blade blur" scales it (and motionFx).
+const MotionBlur = {
+  cap: 2400, prev: new WeakMap(), cam0: null, frame: 0,
+  init() {
+    const geo = new THREE.CylinderGeometry(1, 1, 1, 8, 1, false), mk = (blending) => {
+      const g = new THREE.InstancedBufferGeometry().copy(geo); g.instanceCount = 0;
+      const col = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 4), 4); col.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iCol', col);
+      const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending,
+        vertexShader: 'attribute vec4 iCol; varying vec4 vC; void main() { vC = iCol; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }',
+        fragmentShader: 'varying vec4 vC; void main() { gl_FragColor = vC; }' });
+      const m = new THREE.InstancedMesh(g, mat, this.cap); m.frustumCulled = false; m.count = 0; m.renderOrder = 3; R.fxGroup.add(m);
+      return { m, col, n: 0 };
+    };
+    this.dark = mk(THREE.NormalBlending); this.glow = mk(THREE.AdditiveBlending);
+  },
+  sync() {
+    if (!this.dark) this.init();
+    const D = this.dark, G = this.glow; D.n = 0; G.n = 0;
+    const amt = Settings.get('objectBlur') * Settings.get('motionFx'), cam = Cam.pos;
+    const held = Time.hitstop > 0; // a hit-stop holds the contact frame's smear (the anime way): last frame's motion, frozen
+    if (!held) { this.dc = this.cam0 ? [cam.x - this.cam0[0], cam.y - this.cam0[1], cam.z - this.cam0[2]] : [0, 0, 0]; this.cam0 = [cam.x, cam.y, cam.z]; }
+    const [cx, cy, cz] = this.dc || [0, 0, 0];
+    const ents = [Player]; if (typeof Partner !== 'undefined' && Partner.fig && Partner.visible !== false) ents.push(Partner); for (const e of Enemies.list) if (e.alive || e.dying) ents.push(e);
+    for (const ent of ents) {
+      const fig = ent.fig, S = fig && fig.segs; if (!S || (fig.group && !fig.group.visible)) continue;
+      let P = this.prev.get(ent); const fresh = !P; if (fresh) { P = new Float32Array(S.length * 12); this.prev.set(ent, P); }
+      const Q = held ? P.subarray(S.length * 6) : P; // held: draw from the frame before the freeze
+      if (!fresh && amt > 0) for (let i = 0; i < S.length; i++) {
+        const a = S[i][0], b = S[i][1], o = i * 6, r = S[i][2], blade = i === S.length - 1;
+        const dax = a.x - Q[o] - cx, day = a.y - Q[o + 1] - cy, daz = a.z - Q[o + 2] - cz, dbx = b.x - Q[o + 3] - cx, dby = b.y - Q[o + 4] - cy, dbz = b.z - Q[o + 5] - cz;
+        const m = Math.max(Math.hypot(dax, day, daz), Math.hypot(dbx, dby, dbz)), raw = Math.hypot(a.x - Q[o], a.y - Q[o + 1], a.z - Q[o + 2]);
+        if (m < (blade ? 0.09 : 0.14) || raw > 2.5 || (blade && a.distanceToSquared(b) < 1e-4)) continue;
+        const K = Math.min(blade ? 18 : 6, Math.ceil(m / (blade ? 0.028 : 0.08))); // dense enough to overlap: a smear, not a fan of strands
+        for (let k = 1; k <= K; k++) {
+          const t = k / (K + 1), w = Math.pow(t, 1.3) * amt; // nearer now: more of it
+          _bA.set(lerp(Q[o], a.x, t), lerp(Q[o + 1], a.y, t), lerp(Q[o + 2], a.z, t)); _bB.set(lerp(Q[o + 3], b.x, t), lerp(Q[o + 4], b.y, t), lerp(Q[o + 5], b.z, t));
+          if (blade) { this.put(G, _bA, _bB, 0.016, 0.62, 0.68, 0.78, 0.13 * w); if (k % 3 === 0) this.put(G, _bA, _bB, 0.004, 1, 1, 1, 0.12 * w); }
+          else { this.put(D, _bA, _bB, r * 0.95, 0.04, 0.035, 0.05, 0.3 * w); if (k === K) this.put(G, _bA, _bB, r * 1.02, 0.9, 0.86, 0.78, 0.035 * w); }
+        }
+      }
+      if (!held) { P.copyWithin(S.length * 6, 0, S.length * 6); for (let i = 0; i < S.length; i++) { const o = i * 6; P[o] = S[i][0].x; P[o + 1] = S[i][0].y; P[o + 2] = S[i][0].z; P[o + 3] = S[i][1].x; P[o + 4] = S[i][1].y; P[o + 5] = S[i][1].z; } }
+    }
+    for (const B of [D, G]) { B.m.count = B.n; B.m.instanceMatrix.needsUpdate = true; B.col.needsUpdate = true; }
+  },
+  put(B, a, b, r, cr, cg, cb, al) {
+    if (B.n >= this.cap || al < 0.004) return;
+    _bD.subVectors(b, a); const L = _bD.length() || 0.001; _bD.divideScalar(L); _bM.addVectors(a, b).multiplyScalar(0.5);
+    _bQ.setFromUnitVectors(_bU, _bD); _bS.set(r, L, r); _bX.compose(_bM, _bQ, _bS); B.m.setMatrixAt(B.n, _bX);
+    const c = B.col.array, i = B.n * 4; c[i] = cr; c[i + 1] = cg; c[i + 2] = cb; c[i + 3] = al; B.n++;
+  },
+};
+const _bA = new THREE.Vector3(), _bB = new THREE.Vector3(), _bD = new THREE.Vector3(), _bM = new THREE.Vector3(), _bU = new THREE.Vector3(0, 1, 0), _bS = new THREE.Vector3(), _bQ = new THREE.Quaternion(), _bX = new THREE.Matrix4();
 
 // blackbody-ish cooling ramp for weld sparks, in linear HDR (bloom does the rest)
 const WELD_RAMP = [[0, 0, 0, 0], [0.12, 0.5, 0.07, 0.02], [0.3, 1.4, 0.35, 0.06], [0.55, 2.6, 1.1, 0.25], [0.8, 3, 2.2, 0.9], [1, 3.2, 3, 2.6]];
@@ -6667,7 +6898,7 @@ const Player = {
     this.state = 'wheelCharge'; this.stateT = 0; this.attack = null; this.attackDownAt = -1; this.stopSprint();
     this.wc = { e, L: 0, capT: 0, hint: false };
     this.anim.play(A.wheel, 0); this.anim.clipT = (strikeT(A.wheel) || 0.1) + 0.02;
-    Sound.gasBurst(0.5); this.gasPuff(0.6);
+    Sound.say('wheelCharge'); this.gasPuff(0.6);
   },
   stateWheelCharge(dt) {
     const w = this.wc, TH = WHEEL_LEVELS;
@@ -6679,7 +6910,7 @@ const Player = {
     const can = Math.min(TH.length, 1 + Math.floor(Math.max(0, Combat.debt) / WHEEL_COST)); // level 1 is free, each one past it costs Weight
     const want = TH.filter((t) => this.stateT >= t).length;
     if (want > w.L && w.L < can) {
-      w.L = Math.min(want, can); Sound.chargeTick(w.L);
+      w.L = Math.min(want, can); Sound.say('wheelLevel', { L: w.L });
       FX.ring(this.x, this.y + 1, this.z, 0.4, 1.6 + w.L * 0.35, { color: w.L >= 3 ? COL.gold : '#e8f6ff', life: 0.25, thick: 0.06 });
       if (w.L >= 2) HUD.notes.push({ text: `WHEEL · LEVEL ${w.L} · −${WHEEL_COST * (w.L - 1)} WEIGHT`, t: 0, color: w.L >= 3 ? COL.gold : '#e8f6ff' });
     }
@@ -6705,7 +6936,7 @@ const Player = {
     this.whl = { e, L, aim, phase: 'fly', hits: 0, passed: new Set(), cutAt: 0, N: 12 + 6 * L, iv: Math.max(0.02, 0.04 - 0.005 * L), sp: 38 + 8 * L, area: 2.6 + 0.8 * L };
     if (e) this.faceTo(e.x, e.z); else this.faceTo(aim[0], aim[2]);
     this.anim.play(A.wheel, 0); this.anim.clipT = (strikeT(A.wheel) || 0.1) + 0.02; // blades out
-    Sound.gasBurst(1.2 + 0.2 * L); Sound.dashTear(); this.gasPuff(1.4 + 0.3 * L); Cam.punchZoom(-0.06 - 0.01 * L); Cam.addTrauma(0.2 + 0.05 * L);
+    Sound.say('wheelLaunch', { L }); this.gasPuff(1.4 + 0.3 * L); Cam.punchZoom(-0.06 - 0.01 * L); Cam.addTrauma(0.2 + 0.05 * L);
     const c = e ? e.center : aim; FX.speedLines = Math.max(FX.speedLines, 0.3 + 0.08 * L); FX.speedCenter = [c[0], c[1], c[2]];
   },
   stateWheel(dt) {
@@ -6718,7 +6949,7 @@ const Player = {
       this.vx = dx * w.sp; this.vy = dy * w.sp; this.vz = dz * w.sp; if (e) this.faceTo(e.x, e.z);
       this.move(dt);
       if ((w.gh = (w.gh || 0) - dt) <= 0) { w.gh = 0.025; FX.ghost(this, '#e8f6ff', 0.4, 0.2); }
-      if ((w.cutAt -= dt) <= 0) { w.cutAt = 0.07; Sound.cut(3, 1.3); }
+      if ((w.cutAt -= dt) <= 0) { w.cutAt = 0.07; Sound.say('wheelWhir'); }
       this.wheelDisc(1.3 + 0.12 * w.L);
       for (const o of Enemies.list) if (o !== e && o.alive && !w.passed.has(o) && Math.hypot(o.x - this.x, o.z - this.z) < 2.2 && Math.abs(o.y - this.y) < 2.2) { w.passed.add(o); o.takeHit({ dmg: 14, dir: [o.x - this.x, o.z - this.z], power: 1.4, kind: 'slash', launch: 6 }); this.onHitEnemy(o, 1.4, { stop: 0.03, cut: 3 }, null); }
       const arrived = e ? d < 1.6 : this.onGround || d < 0.9;
@@ -6726,9 +6957,9 @@ const Player = {
         w.phase = 'grind'; w.t = 0; this.vx = this.vy = this.vz = 0; Cam.addTrauma(0.35 + 0.05 * w.L); Cam.punchZoom(0.04);
         // with nobody there, no ink frame (the user, 2026-09-29: "Wheel with nobody still gives me an impact frame, which feels a bit redundant")
         w.someone = !!e || w.passed.size > 0 || Enemies.list.some((o) => o.alive && Math.hypot(o.x - c[0], o.z - c[2]) < w.area + o.r && Math.abs(o.y - c[1]) < 3);
-        if (w.someone) FX.impactFrame(c[0], c[1], c[2], { dur: 0.05, mode: 'parry', color: '#e8f6ff' });
+        if (w.someone) FX.impactFrame(c[0], c[1], c[2], { dur: 0.05, mode: 'parry', color: '#e8f6ff', style: 'drop' });
         w.ground = !e || !(e.cfg.fly || !e.onGround); // it lands: the ground takes it too
-        if (w.ground) { const gx = e ? e.x : w.aim[0], gz = e ? e.z : w.aim[2], gy = World.groundAt(gx, gz, this.y + 1); FX.ring(gx, gy + 0.06, gz, 0.4, w.area + 1, { color: '#e8f6ff', life: 0.35, thick: 0.1, ground: true }); FX.dust(gx, gy, gz, 14 + 4 * w.L, { speed: 6, up: 2 }); Sound.kneeLand(0.5 + 0.1 * w.L); }
+        if (w.ground) { const gx = e ? e.x : w.aim[0], gz = e ? e.z : w.aim[2], gy = World.groundAt(gx, gz, this.y + 1); FX.ring(gx, gy + 0.06, gz, 0.4, w.area + 1, { color: '#e8f6ff', life: 0.35, thick: 0.1, ground: true }); FX.dust(gx, gy, gz, 14 + 4 * w.L, { speed: 6, up: 2 }); Sound.say('wheelLand', { k: 0.5 + 0.1 * w.L }); }
       }
       return;
     }
@@ -6744,10 +6975,10 @@ const Player = {
       if (e && e.alive) {
         const kick = last && !w.ground;
         e.takeHit({ dmg: last ? (kick ? 18 + 4 * w.L : 24) : 7, dir: f, power: last ? 3 : 0.3, kind: 'slash', launch: last && !kick ? 14 : 0 });
-        Sound.slashHit({ pan: panOf(e.x, e.z), power: last ? 2 : 0.8, cut: w.hits % 5, chain: w.hits, seq: 0 }); e.shake(0.05, 0.05, !e.onGround);
+        Sound.say('wheelHit', { pan: panOf(e.x, e.z), power: last ? 2 : 0.8, cut: w.hits % 5, chain: w.hits, seq: 0 }); e.shake(0.05, 0.05, !e.onGround);
       }
       for (const o of around) if (o.alive) { o.takeHit({ dmg: last ? 12 : 4, dir: [o.x - this.x, o.z - this.z], power: last ? 1.8 : 0.2, kind: 'slash', launch: last ? 9 : 0 }); if (w.hits % 3 === 0) o.freezeFor(0.06); }
-      if (!e && !around.length && w.hits % 2) Sound.cut(3, 1.2); // cutting air and stone
+      if (!e && !around.length && w.hits % 2) Sound.say('wheelAir'); // cutting air and stone
       const a = rand(0, TAU), r = 0.8; FX.slashLine(c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r * 0.8, c[2] + f[1] * Math.cos(a) * 0.2, c[0] - Math.cos(a) * r, c[1] - Math.sin(a) * r * 0.8, c[2], { color: w.hits % 2 ? '#ffffff' : '#cfefff', width: 0.03, life: 0.16 });
       FX.burst(c[0], c[1], c[2], 6, { speed: [4, 10], colors: ['#fff', COL.gold], life: [0.06, 0.18] });
       if (w.ground && w.hits % 4 === 0) { const gy = w.aim ? w.aim[1] : World.groundAt(this.x, this.z, this.y + 1); FX.ring(this.x, gy + 0.05, this.z, 0.3, w.area, { color: '#cfefff', life: 0.18, thick: 0.05, ground: true }); if (!e && !around.length) this.stoneSpray(this.x, gy, this.z, f, 0.3); else FX.dust(this.x, gy, this.z, 4, { speed: 5, up: 1 }); }
@@ -6761,12 +6992,12 @@ const Player = {
         this.groundCracks(this.x, gy, this.z, 5 + w.L, 1.1 + 0.25 * w.L, { color: '#e8d8c0', width: 0.025, life: 1.2 }); // its mark: cut lines in the stone, not a stain
         Sound.wheelGround(w.L);
       }
-      if (last && (e || around.length)) { Time.freeze(0.1); Cam.snapKick(1, 0, 0.03); FX.impactFrame(c[0], c[1], c[2], { dur: 0.08, mode: 'color', color: '#e8f6ff' }); FX.impactFrame(c[0], c[1], c[2], { dur: 0.1, mode: 'parry', color: COL.gold, chain: true }); if (e) e.sqAt = Time.real; }
+      if (last && (e || around.length)) { Time.freeze(0.1); Cam.snapKick(1, 0, 0.03); FX.impactFrame(c[0], c[1], c[2], { dur: 0.08, mode: 'color', color: '#e8f6ff' }); FX.impactFrame(c[0], c[1], c[2], { dur: 0.1, mode: 'parry', color: COL.gold, chain: true, style: 'ring' }); if (e) e.sqAt = Time.real; }
     }
     if (w.hits >= w.N || (e && !e.alive && !around.length)) {
       if (e && e.alive && !w.ground) return this.wheelKick(e);
       // off the ground: spring up and away
-      this.state = 'free'; this.whl = null; this.vy = 7; this.vx = -f[0] * 4; this.vz = -f[1] * 4; this.onGround = false; this.flipT = 0.0001; Sound.flip(); this.gasPuff(0.8);
+      this.state = 'free'; this.whl = null; this.vy = 7; this.vx = -f[0] * 4; this.vz = -f[1] * 4; this.onGround = false; this.flipT = 0.0001; Sound.say('wheelSpring'); this.gasPuff(0.8);
     }
   },
   // Stone chips off the roof, flung out along the spin (the blades travel across the wheel's front): lit wedges of roof that tumble,
@@ -6788,7 +7019,7 @@ const Player = {
     e.vx = f[0] * 16; e.vz = f[1] * 16; if (!e.cfg.fly) e.vy = Math.max(e.vy, 3); // brakes at 16 m/s²: 8 m off
     const c = e.center;
     FX.ring(c[0], c[1], c[2], 0.3, 2.6, { color: '#ffffff', life: 0.25, thick: 0.08 }); FX.burst(c[0], c[1], c[2], 14, { speed: [6, 14], colors: ['#fff', '#cfefff'], life: [0.08, 0.25] });
-    Sound.kneeLand(0.8); Sound.gasBurst(0.9); Cam.kickDir(f[0], 0, f[1], 0.5); Cam.addTrauma(0.3);
+    Sound.say('wheelKick'); Cam.kickDir(f[0], 0, f[1], 0.5); Cam.addTrauma(0.3);
     this.vy = -14; this.vx = -f[0] * 3; this.vz = -f[1] * 3; this.onGround = false; this.gasPuff(0.8); // and down you go
   },
   // the spinning disc of blades round the body (the wheel's own light), in the plane of the spin
@@ -6807,7 +7038,7 @@ const Player = {
     this.leaveMoveState(); this.state = 'catch'; this.stateT = 0; this.attack = null; this.stopSprint(); this.vx *= 0.2; this.vz *= 0.2;
     this.catchE = e; this.catchHit = false; this.faceTo(e.x, e.z);
     this.anim.play(A.slash2, 0.001); this.anim.clipT = 0; // cocked, waiting for it
-    FX.text(this.x, this.y + 2.3, this.z, 'CATCH', { size: 16, color: '#cfefff', life: 0.5, pop: 1.3 }); Sound.swing({ power: 0.4 });
+    FX.text(this.x, this.y + 2.3, this.z, 'CATCH', { size: 16, color: '#cfefff', life: 0.5, pop: 1.3 }); Sound.say('catchSwing');
   },
   stateCatch(dt) {
     const e = this.catchE; this.physics(dt, [0, 0], 30, 0, false);
@@ -6822,7 +7053,7 @@ const Player = {
         if (e.alive) { e.vx = f[0] * 20; e.vz = f[1] * 20; e.vy = Math.max(e.vy || 0, 5); e.onGround = false; } // straight back: ~12 m
         this.onHitEnemy(e, 3, { stop: 0.055, cut: 3 }, null);
         const c = e.center; FX.impactLines(c[0], c[1], c[2], { n: 14, len: [0.8, 2.4], life: 0.16, r0: 0.3, color: '#cfefff' }); FX.ring(c[0], c[1], c[2], 0.3, 2.4, { color: '#cfefff', life: 0.25, thick: 0.07 });
-        Sound.kneeLand(0.6); Cam.kickDir(f[0], 0, f[1], 1); e.caught = true;
+        Sound.say('catchLand'); Cam.kickDir(f[0], 0, f[1], 1); e.caught = true;
       }
       return;
     }
@@ -6837,7 +7068,7 @@ const Player = {
   startSpinCut() {
     const sp = Math.hypot(this.vx, this.vz); if (sp > 1) this.yaw = Math.atan2(this.vx, this.vz);
     this.startAttack('spinCut', null);
-    Sound.gasBurst(1); Sound.cut(3, 1.6); this.gasPuff(1.2); Cam.punchZoom(-0.04); FX.whip(1, 0, 0.3);
+    Sound.say('spinCut'); this.gasPuff(1.2); Cam.punchZoom(-0.04); FX.whip(1, 0, 0.3);
     FX.ring(this.x, this.y + 1, this.z, 0.4, 2.8, { color: '#e8f6ff', life: 0.3, thick: 0.05, ground: true });
   },
   // a burst of gas off the rig (ODM): a white puff thrown back along the move
@@ -6861,12 +7092,12 @@ const Player = {
       if (carrySpeed > 1) this.yaw = Math.atan2(this.vx, this.vz);
       if (def.boost) { const sp = Math.max(carrySpeed, def.boost); this.vx = Math.sin(this.yaw) * sp; this.vz = Math.cos(this.yaw) * sp; }
       this.anim.play(A[def.clip], def.boost ? 1.4 : 1.15);
-      Sound.cut(def.cut, def.power); this.attack.swung = true; this.squash(0.9);
+      Sound.say('swing', { c: def.cut, p: def.power }); this.attack.swung = true; this.squash(0.9);
       FX.slashLine(this.x, this.y + 0.4, this.z, this.x + this.vx * 0.12, this.y + 2, this.z + this.vz * 0.12, { color: '#fff', width: 0.05, life: 0.18 });
       if (def.boost) { FX.dust(this.x, this.y, this.z, 10, { dir: [-Math.sin(this.yaw), -Math.cos(this.yaw)], speed: 5 }); Cam.punchZoom(-0.05); }
       return;
     }
-    if (def.plummet) { this.vy = Math.max(this.vy, 3); this.anim.play(A[def.clip], 1); Sound.cut(4, 1.4); return; } // a hitch at the top, then straight down
+    if (def.plummet) { this.vy = Math.max(this.vy, 3); this.anim.play(A[def.clip], 1); Sound.say('plummetStart'); return; } // a hitch at the top, then straight down
     // aim: the locked target if close, else where you're pushing, else the camera
     const t = this.target;
     if (t && Math.hypot(t.x - this.x, t.z - this.z) < 7.5) {
@@ -6884,7 +7115,7 @@ const Player = {
     if (!at.swung && at.t >= def.active[0] - 0.03) {
       at.swung = true;
       if (this.onGround) { this.vx = Math.sin(this.yaw) * at.lungeV; this.vz = Math.cos(this.yaw) * at.lungeV; }
-      Sound.cut(def.cut, def.power); this.squash(def.finisher ? 0.86 : 0.93);
+      Sound.say('swing', { c: def.cut, p: def.power }); this.squash(def.finisher ? 0.86 : 0.93);
       if (!this.onGround && AIR_STRING.includes(at.key)) this.airCuts = (this.airCuts || 0) + 1; // no hop: you hang by connecting (below), and a miss falls
     }
     if (def.hop && !at.hopped && at.t >= def.hop) { at.hopped = true; this.vy = 5.5; this.onGround = false; }
@@ -6992,7 +7223,7 @@ const Player = {
     { const H = this.smear.hist, n = H.length; for (let i = Math.max(1, n - 7); i < n; i++) FX.slashLine(H[i - 1].tx, H[i - 1].ty, H[i - 1].tz, H[i].tx, H[i].ty, H[i].tz, { color: '#ffffff', width: 0.012 + 0.012 * (i / n), life: 0.28 }); } // and its curve hangs in the air a moment
     if (big || def.finisher || def.launch >= 15) e.sqAt = Time.real; // two frames of an extreme squash on the body (Imai: 1-2 frames of 24)
     // the catch cut: a light enemy still flying in on your line, cut as it arrives
-    if (e.yankUntil && Time.real < e.yankUntil && !e.caught) { e.caught = true; const c = e.center; FX.impactFrame(c[0], c[1], c[2], { dur: 0.07, mode: 'parry', color: '#cfefff' }); Time.freeze(0.08); Sound.gasBurst(0.8); FX.word('CATCH', c[0], c[1] + 1.6, c[2], 'CAUGHT', { size: 18, color: '#cfefff', life: 0.7, pop: 1.5 }); Cam.addTrauma(0.25); }
+    if (e.yankUntil && Time.real < e.yankUntil && !e.caught) { e.caught = true; const c = e.center; FX.impactFrame(c[0], c[1], c[2], { dur: 0.07, mode: 'parry', color: '#cfefff', style: 'cut', ang: 0 }); Time.freeze(0.08); Sound.say('catchSnap'); FX.word('CATCH', c[0], c[1] + 1.6, c[2], 'CAUGHT', { size: 18, color: '#cfefff', life: 0.7, pop: 1.5 }); Cam.addTrauma(0.25); }
     const hx = e.x, hy = e.y + 1.1 * e.scale, hz = e.z, L = 0.9 + power * 0.2;
     FX.slashLine(hx - d[0] * L, hy - d[1] * L, hz - d[2] * L, hx + d[0] * L, hy + d[1] * L, hz + d[2] * L, { color: '#fff', width: 0.05 + power * 0.02, life: 0.18 });
     FX.slashLine(hx - d[0] * L * 0.8, hy - d[1] * L * 0.8 - 0.04, hz - d[2] * L * 0.8, hx + d[0] * L * 0.8, hy + d[1] * L * 0.8 - 0.04, hz + d[2] * L * 0.8, { color: COL.red, width: 0.02, life: 0.22 });
@@ -7003,13 +7234,13 @@ const Player = {
       FX.ring(e.x, e.y + 0.05, e.z, 0.3, 2.4, { color: '#e8e0d8', life: 0.3, thick: 0.06, ground: true });
       for (let i = 0; i < 10; i++) FX.spark(e.x + rand(-0.4, 0.4), e.y + 0.2, e.z + rand(-0.4, 0.4), rand(-1, 1), rand(8, 16), rand(-1, 1), { color: '#e8e0d8', life: 0.3, grav: 20, width: 0.03 });
       FX.dust(e.x, e.y, e.z, 8, { speed: 3, up: 3 });
-      if (def.heavy && at && !at.inked) { at.inked = true; FX.impactFrame(hx, hy, hz, { dur: 0.08, mode: 'parry', color: COL.gold }); }
+      if (def.heavy && at && !at.inked) { at.inked = true; FX.impactFrame(hx, hy, hz, { dur: 0.08, mode: 'parry', color: COL.gold, style: 'cut', ang: this.bladeScreenAng() }); }
     }
-    if (def.finisher && at && !at.inked) { at.inked = true; FX.impactFrame(hx, hy, hz, { dur: 0.1, mode: 'parry', color: COL.gold }); FX.zoomBlur(hx, hy, hz, 0.5); } // the finisher is the weighty one
+    if (def.finisher && at && !at.inked) { at.inked = true; FX.impactFrame(hx, hy, hz, { dur: 0.1, mode: 'parry', color: COL.gold, style: 'ring' }); FX.zoomBlur(hx, hy, hz, 0.5); } // the finisher is the weighty one
     this.chainHits = (this.chainHits || 0) + 1;
     if (this.chainHits >= 4) FX.text(hx, hy + 1.2, hz, `${this.chainHits}`, { size: 14 + Math.min(12, this.chainHits), color: this.chainHits >= 8 ? COL.gold : '#e8e0d8', life: 0.45, pop: 1.3 });
     this.hitsThisTick = this.hitTick === this.time ? (this.hitsThisTick || 0) + 1 : 0; this.hitTick = this.time; // the wheel: several in one tick ratatat instead of piling up
-    Sound.slashHit({ pan: panOf(e.x, e.z), power, stop: stop * hs, cut: def.cut || 0, chain: this.chainHits, punish, seq: this.hitsThisTick });
+    Sound.say('hit', { pan: panOf(e.x, e.z), power, stop: stop * hs, cut: def.cut || 0, chain: this.chainHits, punish, seq: this.hitsThisTick });
   },
   // The motion ribbons react to force: a hit flicks them along the cut, a parry blows them back, a kill throws them.
   ribbonKick(d, k) {
@@ -7020,14 +7251,34 @@ const Player = {
     }
   },
   // the fall and the plummet land: the ground takes it
-  groundSlam(k, dir, quiet = false) { // quiet: the caller plays its own sound
+  bladeScreenAng() { // the blade's angle on screen (radians, 0 = right): an ink frame's lines run along the cut that made it
+    const a = R.toUV(this.J.haR.x, this.J.haR.y, this.J.haR.z), b = R.toUV(this.J.tip.x, this.J.tip.y, this.J.tip.z), asp = R.camera ? R.camera.aspect : 1.7;
+    return Math.atan2(b[1] - a[1], (b[0] - a[0]) * asp);
+  },
+  // style (CS-161, 2026-10-02: no two moves share a look): 'slam' (a slam attack: as it was), 'column' (the plummet: straight down,
+  // so everything goes straight up: a tight ring, a pillar of dust, debris thrown high, a short star of cracks), 'crater' (the drag
+  // slam: a body driven in: a low wave of dust rolling outward, slabs thrown wide, long cracks); quiet: the caller plays its own sound
+  groundSlam(k, dir, quiet = false, style = 'slam') {
     const x = this.x + dir[0] * 1.2, z = this.z + dir[1] * 1.2, y = this.y;
-    this.groundCracks(x, y, z, 5 + Math.round(k * 3), 1.4 + k, { color: '#e8d8c0', width: 0.04, life: 1.4 });
-    FX.ring(x, y + 0.05, z, 0.3, 2.5 + k * 1.5, { color: '#e8e0d8', life: 0.35, thick: 0.08, ground: true });
-    FX.dust(x, y, z, 12 + Math.round(k * 8), { speed: 5 + k * 2, size: [0.3, 0.8], life: [0.4, 0.9] });
-    for (let i = 0; i < 8; i++) FX.shard(x, y + 0.05, z, rand(-3, 3), rand(3, 7), rand(-3, 3), { size: rand(0.04, 0.1), color: '#3a3042', life: 0.9 });
+    if (style === 'column') {
+      this.groundCracks(x, y, z, 7, 0.9 + k * 0.5, { color: '#e8d8c0', width: 0.035, life: 1.2 });
+      FX.ring(x, y + 0.05, z, 0.2, 1.4 + k * 0.6, { color: '#fff2dc', life: 0.22, thick: 0.12, ground: true, ease: 'outQuart' });
+      for (let i = 0; i < 14; i++) FX.dust(x + rand(-0.3, 0.3), y + rand(0, 0.4), z + rand(-0.3, 0.3), 1, { speed: 0.6, up: rand(5, 9), size: [0.35, 0.8], life: [0.5, 1] }); // the pillar
+      for (let i = 0; i < 12; i++) FX.shard(x + rand(-0.3, 0.3), y + 0.05, z + rand(-0.3, 0.3), rand(-1.2, 1.2), rand(7, 13), rand(-1.2, 1.2), { size: rand(0.05, 0.12), color: pick(['#9a90a4', '#7e7488', '#b8aec0']), life: 1.3, grav: 24 });
+    } else if (style === 'crater') {
+      this.groundCracks(x, y, z, 9 + Math.round(k * 2), 2 + k, { color: '#e8d8c0', width: 0.045, life: 1.8 });
+      FX.ring(x, y + 0.05, z, 0.5, 3.5 + k * 1.5, { color: '#e8e0d8', life: 0.45, thick: 0.1, ground: true });
+      FX.ring(x, y + 0.04, z, 0.3, 1.8 + k * 0.6, { color: '#ffd9a0', life: 0.25, thick: 0.14, ground: true });
+      for (let i = 0; i < 24; i++) { const a = i / 24 * TAU + rand(-0.1, 0.1); FX.dust(x + Math.sin(a) * 0.6, y, z + Math.cos(a) * 0.6, 1, { dir: [Math.sin(a), Math.cos(a)], speed: 6 + k * 2, size: [0.4, 0.9], up: 0.3, life: [0.6, 1.1] }); } // the wave, rolling out low
+      for (let i = 0; i < 10; i++) { const a = rand(0, TAU), sp = rand(4, 9); FX.shard(x, y + 0.05, z, Math.sin(a) * sp, rand(3, 6), Math.cos(a) * sp, { size: rand(0.12, 0.22), color: pick(['#2a2230', '#3a3240', '#8a8094']), life: 1.4, grav: 22 }); } // slabs
+    } else {
+      this.groundCracks(x, y, z, 5 + Math.round(k * 3), 1.4 + k, { color: '#e8d8c0', width: 0.04, life: 1.4 });
+      FX.ring(x, y + 0.05, z, 0.3, 2.5 + k * 1.5, { color: '#e8e0d8', life: 0.35, thick: 0.08, ground: true });
+      FX.dust(x, y, z, 12 + Math.round(k * 8), { speed: 5 + k * 2, size: [0.3, 0.8], life: [0.4, 0.9] });
+      for (let i = 0; i < 8; i++) FX.shard(x, y + 0.05, z, rand(-3, 3), rand(3, 7), rand(-3, 3), { size: rand(0.04, 0.1), color: '#3a3042', life: 0.9 });
+    }
     Cam.addTrauma(0.3 + k * 0.2); Cam.kickDir(0, -1, 0, 1 + k);
-    if (!quiet) Sound.groundSlam(k);
+    if (!quiet) Sound.say(style === 'column' ? 'plummetLand' : style === 'crater' ? 'dragLand' : 'slamAttack', { k });
   },
   // the air string's end: straight down, cutting whatever is under you, and the ground pops them up
   statePlummet(dt, at, def) {
@@ -7040,9 +7291,9 @@ const Player = {
     }
     if (!at.landed) { // the ground takes it, and everything near bounces
       at.landed = true; at.landT = at.t; this.vx = this.vz = 0;
-      this.anim.play(A.plungeLand, 1); this.groundSlam(1.3, [0, 0]);
+      this.anim.play(A.plungeLand, 1); this.groundSlam(1.3, [0, 0], false, 'column');
       for (const e of Enemies.list) if (e.alive && e.state !== 'spawn' && Math.hypot(e.x - this.x, e.z - this.z) < 3.2 + e.r && Math.abs(e.y - this.y) < 1.5) { e.takeHit({ dmg: def.dmg * 0.6, dir: [e.x - this.x, e.z - this.z], power: 1.4, kind: 'slash', launch: 7 }); if (!at.hits.has(e)) this.onHitEnemy(e, 1.4, def, at); }
-      FX.impactFrame(this.x, this.y + 0.5, this.z, { dur: 0.09, mode: 'parry', color: COL.gold });
+      FX.impactFrame(this.x, this.y + 0.5, this.z, { dur: 0.09, mode: 'parry', color: COL.gold, style: 'drop' });
     }
     this.move(dt);
     if (at.t - at.landT > 0.42 || (at.t - at.landT > 0.2 && Input.peek('attack', 0.1))) { this.state = 'free'; this.attack = null; this.combo = 0; }
@@ -7084,7 +7335,7 @@ const Player = {
     else { const mv = this.worldMove(Input.stick()); if (Math.hypot(mv[0], mv[1]) > 0.2) this.yaw += wrapAngle(Math.atan2(mv[0], mv[1]) - this.yaw) * Math.min(1, 8 * dt); }
     const L = PL.IAI_LEVELS.filter((t) => this.iaiT * Tune.get('chargeSpeed') >= t).length;
     if (L > this.iaiLevel) {
-      this.iaiLevel = L; Sound.chargeTick(L);
+      this.iaiLevel = L; Sound.say('iaiLevel', { L });
       FX.star(this.J.pom.x, this.J.pom.y, this.J.pom.z, 0.5 + L * 0.3, { color: L >= 3 ? COL.gold : '#fff', life: 0.3 });
       FX.ring(this.x, this.y + 0.05, this.z, 2.2, 0.2, { color: L >= 3 ? COL.gold : '#cfefff', life: 0.25, thick: 0.05, ground: true, ease: 'inCubic' });
     }
@@ -7094,7 +7345,7 @@ const Player = {
   // Let go of the charge (GDD 3.2): level 1 the pass-through cut, level 2 the heavy launcher, level 3 the beam.
   releaseIai() {
     const L = this.iaiLevel;
-    if (L === 2) { this.state = 'free'; this.startAttack('launcher', this.worldMove(Input.stick())); Sound.iaiRelease(2); return; }
+    if (L === 2) { this.state = 'free'; this.startAttack('launcher', this.worldMove(Input.stick())); Sound.say('release', { L: 2 }); return; }
     if (L >= 3) { const e = this.elimTarget(); return e ? this.startElim(e) : this.fireBeam(); } // someone in reach: the teleport combo; nobody: the beam
     this.launchCut(L, PL.IAI_DIST[L], PL.IAI_DMG[L], false);
   },
@@ -7133,7 +7384,7 @@ const Player = {
     const dx = this.x - e.x, dz = this.z - e.z, d = Math.hypot(dx, dz) || 1; this.vx = dx / d * 3; this.vz = dz / d * 3;
     e.freezeFor(0.18); e.shake(0.1, 0.08, !e.onGround); if (!e.cfg.fly && !e.onGround) e.vy = Math.min(e.vy, -3); // stepped on: pushed down a little
     const c = e.center; FX.ring(c[0], c[1] + 0.6, c[2], 0.2, 1.4, { color: '#ffffff', life: 0.22, thick: 0.08 }); FX.dust(c[0], c[1] + 0.6, c[2], 5, { speed: 2 });
-    this.squash(1.2); FX.ghost(this, '#e8f2ff', 0.3, 0.2); Sound.wallKick(); Sound.flip();
+    this.squash(1.2); FX.ghost(this, '#e8f2ff', 0.3, 0.2); Sound.say('enemyStep');
   },
   airLungeTarget() {
     if ((this.airLunges || 0) >= 2 && !this.onGround) return null;
@@ -7159,7 +7410,7 @@ const Player = {
     this.followT = 0; this.state = 'follow'; this.stateT = 0; this.attack = null;
     this.fol = { e, from: [this.x, this.y, this.z] };
     this.faceTo(e.x, e.z); this.anim.play(A.airSlash, 1.3);
-    Sound.dashTear(); Cam.punchZoom(-0.04); FX.dust(this.x, this.y, this.z, 10, { speed: 4, up: 2 });
+    Sound.say('follow'); Cam.punchZoom(-0.04); FX.dust(this.x, this.y, this.z, 10, { speed: 4, up: 2 });
   },
   stateFollow(dt) {
     const f = this.fol, e = f.e, u = Math.min(1, this.stateT / 0.16), k = Ease.outCubic(u);
@@ -7173,7 +7424,7 @@ const Player = {
     let best = null, bd = 4.5;
     for (const e of Enemies.list) if (e.alive && !e.onGround && !e.cfg.fly) { const d = Math.hypot(e.x - this.x, e.y - this.y, e.z - this.z); if (d < bd) { bd = d; best = e; } }
     this.juggleT = 0; this.state = 'dragSlam'; this.stateT = 0; this.attack = null; this.dragged = best; this.dragLanded = false;
-    this.anim.play(A.plunge, 1); Sound.cut(4, 1.6); Cam.punchZoom(-0.05);
+    this.anim.play(A.plunge, 1); Sound.say('dragDown'); Cam.punchZoom(-0.05);
     if (best) FX.word('DOWN', best.x, best.y + 2, best.z, 'DOWN', { size: 16, color: COL.gold, life: 0.5, pop: 1.3 });
   },
   stateDragSlam(dt) {
@@ -7186,8 +7437,8 @@ const Player = {
     }
     if (!this.dragLanded) { // the ground
       this.dragLanded = true; this.slammedAt = this.stateT; this.vx = this.vz = 0; this.anim.play(A.plungeLand, 1);
-      this.groundSlam(2, [dx, dz]);
-      FX.impactFrame(this.x, this.y + 0.6, this.z, { dur: 0.12, mode: 'parry', color: COL.gold });
+      this.groundSlam(2, [dx, dz], false, 'crater');
+      FX.impactFrame(this.x, this.y + 0.6, this.z, { dur: 0.12, mode: 'parry', color: COL.gold, style: 'drop' });
       if (e && e.alive) { e.frozenT = 0; e.y = this.y; e.takeHit({ dmg: 40, dir: [dx, dz], power: 2.2, kind: 'slash', launch: 7 }); this.onHitEnemy(e, 2.2, { stop: 0.1 }); }
       for (const o of Enemies.list) if (o !== e && o.alive && o.state !== 'spawn' && Math.hypot(o.x - this.x, o.z - this.z) < 3.8 + o.r) o.takeHit({ dmg: 15, dir: [o.x - this.x, o.z - this.z], power: 1.4, kind: 'slash', launch: 6 });
     }
@@ -7220,7 +7471,7 @@ const Player = {
   startElim(e) {
     this.state = 'elim'; this.stateT = 0; this.attack = null; this.stopSprint(); this.target = e;
     this.elm = { e, step: -1, at: 0, wait: 0, press: !!Settings.get('elimPress') && !Touch.on, slamAt: 0, done: false, hit: 0 };
-    Sound.iaiRelease(3); this.elimNext();
+    Sound.say('release', { L: 3 }); this.elimNext();
   },
   elimPick(prev) { // who the next blink goes to: where the stick points, else the one you're on, else whoever's nearest
     const mv = this.worldMove(Input.stick()), m = Math.hypot(mv[0], mv[1]), ok = (e) => e && e.alive && e.state !== 'spawn' && !e.cfg.boss && Math.abs(e.y - this.y) < 4;
@@ -7299,13 +7550,14 @@ const Player = {
     if (m.step === 3) { // one more blink (toward the stick if it points somewhere, else in front of them), and the overhead: held, then the slam
       const mv = this.worldMove(Input.stick()), mm = Math.hypot(mv[0], mv[1]);
       if (mm > 0.4) { const [x, z] = World.clampInside(this.x + mv[0] / mm * 2.5, this.z + mv[1] / mm * 2.5, 0.6); this.elimBlink(x, gy(x, z), z); this.yaw = Math.atan2(mv[0], mv[1]); }
-      else if (e && e.alive) { const [x, z] = World.clampInside(e.x - dx * 1.3, e.z - dz * 1.3, 0.6); this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z); }
+      else if (e && e.alive) { const [x, z] = World.clampInside(e.x - dx * (1.5 + e.r * 0.5), e.z - dz * (1.5 + e.r * 0.5), 0.6); /* the blade's tip comes down 1.5 m out: they stand on its edge, not over the sword (CS-163, the user: "on top of my sword rather than infront of it") */ this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z); }
+      if (e && e.alive && !e.onGround && !e.cfg.fly) e.vy = Math.min(e.vy, -16); /* the rising cut leaves them 2-3 m up: driven back to the roof in ~0.2 s, so they stand in front of the overhead, not over it (CS-163) */
       this.anim.play(A.elimOver, 1); m.slamAt = this.stateT + 0.5; Cam.punchZoom(0.03); Sound.hush(0.12); Sound.elimRaise();
       FX.keyLight(this.x, this.y + 2.2, this.z, 1.4, '#ffd9a0'); m.at = Infinity; return;
     }
   },
   elimSlam() { // the roof erupts under the blade, and it takes everyone around: the move's one ink frame
-    const m = this.elm, e = m.e, dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), x = this.x + dx * 1.0, z = this.z + dz * 1.0, y = this.y;
+    const m = this.elm, e = m.e, dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), x = this.x + dx * 1.5, z = this.z + dz * 1.5, y = this.y; // where the tip lands
     const R = 6, R2 = 9; let n = 0; // full blow within 6 m of the blade; the shock past it to 9 m
     if (e && e.alive && Math.hypot(e.x - x, e.z - z) < R + e.r) e.frozenT = 0;
     for (const o of Enemies.list) {
@@ -7346,7 +7598,7 @@ const Player = {
       this.gravity(dt); this.move(dt);
     } else if (m.step === 1 || m.step === 0) { this.gravity(dt); this.move(dt); } else { this.vx = approach(this.vx, 0, 60 * dt); this.vz = approach(this.vz, 0, 60 * dt); this.gravity(dt); this.move(dt); }
     if (m.step === 3) {
-      if (!m.done && this.stateT < m.slamAt) { if (m.e && m.e.alive && Math.hypot(m.e.x - this.x, m.e.z - this.z) < 4) m.e.freezeFor(0.05); if (chance(dt * 20)) { const J = this.J; FX.spark(J.tip.x, J.tip.y, J.tip.z, rand(-1, 1), rand(0, 2), rand(-1, 1), { color: '#ffd9a0', life: 0.2 }); } return; } // the hold
+      if (!m.done && this.stateT < m.slamAt) { if (m.e && m.e.alive && Math.hypot(m.e.x - this.x, m.e.z - this.z) < 4) { if (m.e.onGround || m.e.cfg.fly) m.e.freezeFor(0.05); else { m.e.vx = 0; m.e.vz = 0; } } /* held where they stand, but one still up from the rising cut drops back to its feet first: frozen in the air it hung over the falling blade (CS-163) */ if (chance(dt * 20)) { const J = this.J; FX.spark(J.tip.x, J.tip.y, J.tip.z, rand(-1, 1), rand(0, 2), rand(-1, 1), { color: '#ffd9a0', life: 0.2 }); } return; } // the hold
       if (!m.done) return this.elimSlam();
       if (m.wall && this.stateT < m.wall.until) { const W = m.wall; for (let i = 0; i < 3; i++) { const o = rand(-1.6, 1.6); FX.spark(W.x + W.sx * o + rand(-0.3, 0.3), W.y + rand(0, 0.4), W.z + W.sz * o + rand(-0.3, 0.3), rand(-1, 1), rand(5, 12), rand(-1, 1), { color: pick(['#ff3a20', '#ff8a3a', '#ffd0a0', '#ff3a8a']), life: rand(0.25, 0.6), grav: 4, len: 0.08 }); } } // the burning wall the blade left: sparks streaming up off the cut for half a second
       if (this.stateT >= m.endAt) this.elimEnd();
@@ -7377,7 +7629,7 @@ const Player = {
         if (!e.alive || b.hit.has(e) || e.state === 'spawn') continue;
         if (segDist2D(px, pz, b.x, b.z, e.x, e.z) < 1.5 + e.r && Math.abs(e.y + 1 - b.y) < 2) {
           b.hit.add(e); e.takeHit({ dmg: 45, dir: [b.dx, b.dz], power: 1.8, kind: 'slash' }); const c = e.center;
-          FX.burst(c[0], c[1], c[2], 20, { dir: [b.dx, 0.2, b.dz], spread: 0.8, speed: [5, 14], colors: ['#fff3c8', COL.gold], life: [0.1, 0.35] }); Sound.slashHit({ pan: panOf(e.x, e.z), power: 1.8 });
+          FX.burst(c[0], c[1], c[2], 20, { dir: [b.dx, 0.2, b.dz], spread: 0.8, speed: [5, 14], colors: ['#fff3c8', COL.gold], life: [0.1, 0.35] }); Sound.say('beamHit', { pan: panOf(e.x, e.z), power: 1.8 });
           if (!b.found && e.alive) { b.found = e; this.beamFollow = { e, t: 0.9 }; FX.text(c[0], c[1] + 1.3, c[2], `${Input.label('attack')} · BLINK`, { size: 13, color: '#fff3c8', life: 0.8, pop: 1.1 }); }
         }
       }
@@ -7420,7 +7672,7 @@ const Player = {
     // one of the townsfolk gets one cut, not the flurry (the user, 2026-09-29: "The mercy kill should be one hit, not a flurry right?")
     const mercy = e.faction !== 'alien' && !(e.opts && e.opts.boss) && !e.cfg.boss;
     this.fin = { e, from: [this.x, this.z], to: [e.x + dx * 1.25 * e.scale, e.z + dz * 1.25 * e.scale], beat: mercy ? 2 : 0, mercy };
-    this.faceTo(e.x, e.z); Sound.dashTear(); FX.ghost(this, '#fff3c8', 0.45, 0.3);
+    this.faceTo(e.x, e.z); Sound.say('finisherStep'); FX.ghost(this, '#fff3c8', 0.45, 0.3);
   },
   // The finisher (presentation pass; the user: finishers "nice, albeit not very satisfying"): ta-ta … TAAN.
   // Two quick cuts, then a held draw in the dark with the air sucked out, then the kill, and the body stays
@@ -7433,7 +7685,7 @@ const Player = {
     if (!e.alive && f.beat < 3) { this.state = 'free'; this.fin = null; return; }
     if (f.beat < 3) this.faceTo(e.x, e.z);
     const BEATS = f.mercy ? [0, 0, 0.42] : [0.08, 0.2, 0.58], boss = !!(e.opts && e.opts.boss) || !!e.cfg.boss; // mercy: one breath, one cut
-    if (!f.wh && !f.mercy && this.stateT >= BEATS[1] - 0.04) { f.wh = true; Sound.cut(1, 1.2); }
+    if (!f.wh && !f.mercy && this.stateT >= BEATS[1] - 0.04) { f.wh = true; Sound.say('finisherSwing'); }
     if (!f.drawn && f.beat >= 2 && this.stateT >= (f.mercy ? 0.08 : 0.3)) { // the held draw: dark and quiet, only the blade and their rim lit
       f.drawn = true; this.anim.play(A.finDraw, 1);
       FX.blackout(0.36); Sound.hush(0.24); const J = this.J; FX.keyLight(J.tip.x, J.tip.y, J.tip.z, 1.5, '#fff3c8');
@@ -7479,7 +7731,7 @@ const Player = {
       this.chiburiAt = 0;
       if (idle || (this.state === 'free' && this.onGround)) {
         this.anim.playOverlay(A.chiburi); const J = this.J, s = Math.sin(this.yaw + 1.2), c = Math.cos(this.yaw + 1.2);
-        setTimeout(() => { const t = this.J.tip; for (let i = 0; i < 9; i++) FX.spark(t.x, t.y, t.z, s * rand(3, 7), rand(-1, 2), c * rand(3, 7), { color: '#3a0612', life: 0.45, grav: 22, width: 0.03, add: false }); Sound.swing({ power: 0.5 }); }, 70); // the drops flung off the edge
+        setTimeout(() => { const t = this.J.tip; for (let i = 0; i < 9; i++) FX.spark(t.x, t.y, t.z, s * rand(3, 7), rand(-1, 2), c * rand(3, 7), { color: '#3a0612', life: 0.45, grav: 22, width: 0.03, add: false }); Sound.say('chiburi'); }, 70); // the drops flung off the edge
       }
     }
     this.idleT = idle ? (this.idleT || 0) + dt : 0;
@@ -7489,12 +7741,12 @@ const Player = {
     if (!this.pendingCuts || !this.pendingCuts.length) return;
     for (const p of this.pendingCuts) {
       p.t -= dt; const e = p.e;
-      if (!p.clicked && p.t <= 0.15) { p.clicked = true; Sound.sheathClick(); }
+      if (!p.clicked && p.t <= 0.15) { p.clicked = true; Sound.say('sheath', { v: 'finisher' }); }
       if (p.t <= 0) {
         p.done = true; if (!e.alive) continue;
         e.frozenT = 0;
         if (p.mercy) { e.putDown(p.dir); Touch.haptic('parry'); continue; } // laid down, not cut apart
-        if (e.faction === 'alien') Sound.brutalTear(); else Sound.delayedCut(2); // the brutal one tears (the user, 2026-10-01: its sound was "not great")
+        if (e.faction === 'alien') Sound.brutalTear(); else Sound.say('killLine', { n: 2 }); // the brutal one tears (the user, 2026-10-01: its sound was "not great")
         e.takeHit({ dmg: e.hp + 5, dir: p.dir, power: 3, kind: 'finisher', launch: e.faction === 'alien' ? 12 : 6 });
         // (the 斬 is gone, the user, 2026-09-29: "take the random japnese kanji off ... it's not Edo period japan")
         const alien = e.faction === 'alien';
@@ -7509,7 +7761,7 @@ const Player = {
     let dx = e.x - this.x, dz = e.z - this.z; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
     this.blk = { e, from: [this.x, this.z], to: [e.x + dx * 1.6, e.z + dz * 1.6] };
     FX.slashLine(this.x, this.y + 1, this.z, this.blk.to[0], this.y + 1, this.blk.to[1], { color: '#fff3c8', width: 0.06, life: 0.3 });
-    Sound.dashTear(); FX.ghost(this, '#fff3c8', 0.5, 0.35);
+    Sound.say('blink'); FX.ghost(this, '#fff3c8', 0.5, 0.35);
   },
   stateBlink(dt) {
     const b = this.blk, e = b.e, u = Math.min(1, this.stateT / 0.08);
@@ -7523,7 +7775,7 @@ const Player = {
         this.anim.play(A.slash3, 1.3); Time.freeze(0.1);
         FX.impactFrame(e.x, e.y + 1.1, e.z, { dur: 0.14, mode: 'parry', color: COL.gold }); FX.zoomBlur(e.x, e.y + 1, e.z, 0.6);
         const c = e.center; FX.slashLine(c[0] - dz * 1.6, c[1] + 1, c[2] + dx * 1.6, c[0] + dz * 1.6, c[1] - 1, c[2] - dx * 1.6, { color: '#fff', width: 0.1, life: 0.4 });
-        e.takeHit({ dmg: e.hp + 1, dir: [dx, dz], power: 3, kind: 'slash', launch: 6 }); Sound.delayedCut(1); Cam.addTrauma(0.6);
+        e.takeHit({ dmg: e.hp + 1, dir: [dx, dz], power: 3, kind: 'slash', launch: 6 }); Sound.say('killLine', { n: 1 }); Cam.addTrauma(0.6);
       } else { // not yet: up they go, and the follow is open
         this.target = e; this.startAttack('launcher', null); return;
       }
@@ -7537,7 +7789,7 @@ const Player = {
     this.vx = dx * d / 0.1; this.vz = dz * d / 0.1; this.vy = 0;
     this.dashIframes = 0.12;
     this.anim.play(A.iaiRelease, 1);
-    Sound.iaiRelease(L);
+    Sound.say('release', { L });
     Time.freeze(0.03); Cam.addTrauma(0.2 + L * 0.08); Cam.punchZoom(0.02 * L);
     FX.slashLine(this.x, this.y + 1.1, this.z, this.x + dx * (d + 1), this.y + 1.1, this.z + dz * (d + 1), { color: '#fff', width: 0.05 + L * 0.02, life: 0.35 });
   },
@@ -7557,7 +7809,7 @@ const Player = {
       if (!p.done && this.stateT > 0.32) {
         p.done = true; // the delayed cut — they only find out now
         if (p.victims.length) {
-          Sound.delayedCut(p.victims.length);
+          Sound.say('killLine', { n: p.victims.length });
           Time.freeze(0.08); Cam.addTrauma(0.3 + p.L * 0.1); FX.screenFlash(0.15); FX.chroma = 0.8;
           for (const e of p.victims) {
             const cx = e.x, cy = e.y + 1.1 * e.scale, cz = e.z, a = rand(-0.6, 0.6), rr = 1.2;
@@ -7628,7 +7880,7 @@ const Player = {
         const a0 = was + wrapAngle(this.yaw - was) * (i / n), a1 = was + wrapAngle(this.yaw - was) * ((i + 1) / n);
         FX.slashLine(this.x + Math.sin(a0) * r, y, this.z + Math.cos(a0) * r, this.x + Math.sin(a1) * r, y, this.z + Math.cos(a1) * r, { color: '#ffffff', width: 0.016, life: 0.12, delay: i * 0.008 });
       }
-      Sound.swing({ power: 1.4 });
+      Sound.say('parryRound');
     }
     if (!this.onGround) { this.vy = Math.max(this.vy, heavy ? 7 : 5); this.airJumps = 1; this.airDash = 1; this.jumpCut = true; }
     { const L = Math.hypot(this.x - s.fx, this.z - s.fz) || 1; this.ribbonKick([(this.x - s.fx) / L, 0.2, (this.z - s.fz) / L], heavy ? 0.12 : 0.08); } // blown back by the blow
@@ -7652,7 +7904,7 @@ const Player = {
       this.shoved = true;
       FX.burst(J.tip.x, J.tip.y, J.tip.z, 18, { dir: [Math.sin(this.yaw), 0.2, Math.cos(this.yaw)], spread: 1, speed: [4, 10], colors: ['#fff', COL.gold], life: [0.1, 0.3] });
       FX.ring(J.tip.x, J.tip.y, J.tip.z, 0.05, 0.9, { color: '#fff', life: 0.2, thick: 0.1 });
-      Cam.kickDir(Math.sin(this.yaw), 0, Math.cos(this.yaw), 1); Sound.swing({ power: 1.5 });
+      Cam.kickDir(Math.sin(this.yaw), 0, Math.cos(this.yaw), 1); Sound.say('strainShove');
     }
     if (t < 0.43) this.shoved = false;
     if (t > 0.6) { this.state = 'free'; this.shoved = false; }
@@ -7739,7 +7991,7 @@ const Player = {
       this.gatherForm = form;
       FX.text(this.x, this.y + 2.6, this.z, F.name, { size: 24, color: F.color, life: 1.8, pop: 1.6 });
       FX.ring(this.x, this.y + 1.1, this.z, 0.2, 5, { color: F.color, life: 0.5, thick: 0.08 });
-      Sound.jumpTier(form === 'star' ? 6 : form === 'kagura' ? 4 : 2); Cam.addTrauma(0.15);
+      Sound.say('gatherTier', { tier: form === 'star' ? 6 : form === 'kagura' ? 4 : 2 }); Cam.addTrauma(0.15);
       if (form === 'star') { // the command: face where the camera looks; the shot opens out to the side of it
         Sound.starCommand(); FX.impactFrame(this.x, this.y + 1.2, this.z, { dur: 0.1, mode: 'color', color: '#ff2440' });
         this.yaw = Math.atan2(-Math.sin(Cam.yaw), -Math.cos(Cam.yaw));
@@ -7762,7 +8014,7 @@ const Player = {
       if (chance(dtReal * (2 + CL * 1.3))) { const a = rand(0, TAU), rr = rand(0.9, 2.6 + CL * 0.2), x = this.x + Math.cos(a) * rr, z = this.z + Math.sin(a) * rr; this.bolt(x, this.y, z, x + rand(-0.5, 0.5), this.y + rand(1.5, 3 + CL * 0.3), z + rand(-0.5, 0.5), { color: '#dff4ff', width: 0.035, life: 0.12, jag: 0.4 }); }
       // (the path is planned on the map after you let go, 2026-09-28: the charge shows how many points you'll get)
       const nPts = gold ? 10 : Math.max(1, Math.min(9, this.gatherLevel));
-      if (this.thunderN !== nPts + (gold ? 100 : 0)) { this.thunderN = nPts + (gold ? 100 : 0); FX.text(this.x, this.y + 2.3, this.z, gold ? '10 POINTS · A HUNDRED' : `${nPts} POINT${nPts > 1 ? 'S' : ''}`, { size: gold ? 24 : 20, color: gold ? '#ffe7a8' : '#bfe8ff', life: gold ? 1.8 : 1, pop: 1.5 }); if (gold) { FX.screenFlash(0.4, '#dff4ff'); Sound.thunder({ near: false }); HUD.notes.push({ text: `LEVEL ${THUNDER_GOD_LEVEL} · LET GO, THEN RAPID CLICK ${Input.label('attack')}`, t: 0, color: '#ffe7a8' }); } }
+      if (this.thunderN !== nPts + (gold ? 100 : 0)) { this.thunderN = nPts + (gold ? 100 : 0); FX.text(this.x, this.y + 2.3, this.z, gold ? '10 POINTS · A HUNDRED' : `${nPts} POINT${nPts > 1 ? 'S' : ''}`, { size: gold ? 24 : 20, color: gold ? '#ffe7a8' : '#bfe8ff', life: gold ? 1.8 : 1, pop: 1.5 }); if (gold) { FX.screenFlash(0.4, '#dff4ff'); Sound.say('thunderCharge'); HUD.notes.push({ text: `LEVEL ${THUNDER_GOD_LEVEL} · LET GO, THEN RAPID CLICK ${Input.label('attack')}`, t: 0, color: '#ffe7a8' }); } }
     } else if (form === 'kagura') { // the blade catches crimson flame; every enemy it will reach is marked, near or far
       FX.keyLight(J.tip.x, J.tip.y, J.tip.z, 0.6 + CL * 0.1, '#ff3a55');
       for (let i = 0; i < dtReal * (40 + CL * 12); i++) { const m = rand(0, 1); FX.spark(lerp(J.haR.x, J.tip.x, m), lerp(J.haR.y, J.tip.y, m), lerp(J.haR.z, J.tip.z, m), rand(-0.6, 0.6), rand(1, 3.5), rand(-0.6, 0.6), { color: pick(['#ff2a55', '#ff8a2a', '#ffe28a']), life: 0.3, grav: -3, width: 0.03 }); }
@@ -8302,7 +8554,7 @@ Object.assign(Player, {
     if (v > 42) this.ink(this.x, this.y + 0.8, this.z, 0.7, COL.red);
     FX.dust(this.x, this.y, this.z, 10 + Math.floor(dmg * 0.3), { speed: 3, size: [0.3, 0.6] });
     if (Settings.get('playerNumbers')) FX.text(this.x, this.y + 2, this.z, `-${Math.round(dmg)}`, { size: 20 + 4 * Math.log10(dmg), color: '#ff4058', life: 1, vy: 90, num: true });
-    Sound.kneeLand(Math.min(1, dmg / 40)); if (dmg > 12) Sound.hurt({ pan: 0, big: dmg > 30 });
+    Sound.say('kneeHurt', { k: Math.min(1, dmg / 40) }); if (dmg > 12) Sound.hurt({ pan: 0, big: dmg > 30 });
     if (this.hp <= 0) { this.die(); return true; }
     if (dmg < 25) return false; // a sting, not a stagger: keep moving
     this.state = 'hurt'; this.stateT = 0; this.anim.play(A.hurt, 1.2); this.vx *= 0.3; this.vz *= 0.3;
@@ -8327,7 +8579,7 @@ Object.assign(Player, {
         // NieR's double jump redirects without losing a step of speed
         const m = Math.hypot(mv[0], mv[1]);
         if (m > 0.1) { const sp = Math.max(Math.hypot(this.vx, this.vz), MV.RUN * 0.9); this.vx = mv[0] / m * sp; this.vz = mv[1] / m * sp; }
-        Sound.flip(); FX.ring(this.x, this.y + 0.1, this.z, 0.1, 1.1, { color: '#ffffff', life: 0.25, thick: 0.08, ground: true });
+        Sound.say('doubleJump'); FX.ring(this.x, this.y + 0.1, this.z, 0.1, 1.1, { color: '#ffffff', life: 0.25, thick: 0.08, ground: true });
         // air kicked downward: a stretch, a ghost left behind, strokes flung down, a blink of blur
         this.squash(1.24); FX.ghost(this, '#e8f2ff', 0.35, 0.22);
         FX.impactLines(this.x, this.y + 0.1, this.z, { n: 8, len: [0.6, 1.6], dir: [0, -1, 0], spread: 0.7, life: 0.12, r0: 0.2 });
@@ -8355,7 +8607,7 @@ Object.assign(Player, {
   wallKickOff() { // a plain kick off any wall you're touching in the air
     const [nx, nz] = this.wall;
     this.vx = this.vx * 0.5 + nx * 8; this.vz = this.vz * 0.5 + nz * 8; this.jump(MV.JUMP); this.yaw = Math.atan2(this.vx, this.vz);
-    Sound.wallKick(); FX.dust(this.x - nx * 0.3, this.y + 1, this.z - nz * 0.3, 6, { dir: [nx, nz], speed: 2 });
+    Sound.say('wallKickOff'); FX.dust(this.x - nx * 0.3, this.y + 1, this.z - nz * 0.3, 6, { dir: [nx, nz], speed: 2 });
     FX.ring(this.x - nx * 0.35, this.y + 1, this.z - nz * 0.35, 0.05, 0.6, { color: '#ffffff', life: 0.2, thick: 0.1 });
   },
 
@@ -8375,7 +8627,7 @@ Object.assign(Player, {
     this.state = 'mantle'; this.stateT = 0; this.vx = this.vy = this.vz = 0; this.yaw = Math.atan2(-n[0], -n[1]);
     Cam.kickDir(0, -1, 0, 0.25); this.squash(0.9);
     this.anim.play(A.mantle, 0.3 / T);
-    Sound.wallKick(); FX.dust(tx, b.y1, tz, 4, { speed: 1.5 });
+    Sound.say('vault'); FX.dust(tx, b.y1, tz, 4, { speed: 1.5 });
     return true;
   },
   stateMantle(dt) {
@@ -8399,7 +8651,7 @@ Object.assign(Player, {
     this.vx = this.vz = 0; this.vy = MV.CLIMB_SPEED;
     this.yaw = Math.atan2(-n[0], -n[1]); Cam.kickDir(0, 0.3, 0, 0.3); // the first reach up
     this.anim.setProc(procClimb, 0.08);
-    Sound.wallKick();
+    Sound.say('climb');
   },
   stateClimb(dt, mv) {
     const [nx, nz] = this.climbN, tx = -nz, tz = nx;
@@ -8437,7 +8689,7 @@ Object.assign(Player, {
     const rt = [-Math.cos(this.yaw), Math.sin(this.yaw)];
     this.wallRoll = d2r(26) * Math.sign(n[0] * rt[0] + n[1] * rt[1]); // lean away from the wall
     this.anim.setProc(procWallRun, 0.08);
-    Sound.wallKick();
+    Sound.say('wallCatch');
     return true;
   },
   stateWallRun(dt, mv) {
@@ -8471,7 +8723,7 @@ Object.assign(Player, {
     this.vx = tx * sp + nx * MV.KICK_OUT; this.vz = tz * sp + nz * MV.KICK_OUT;
     this.jump(MV.KICK_UP); this.flipT = 0.0001; this.airJumps = 1;
     this.yaw = Math.atan2(this.vx, this.vz);
-    Sound.wallKick(); Sound.flip();
+    Sound.say('wallKick');
     this.squash(1.18); Cam.kickDir(nx, 0.3, nz, 0.5); { const r = Cam.right(_v1), lat = nx * r.x + nz * r.z; Cam.tilt(-0.6 * Math.sign(lat || 1)); }
     this.kickChain = (this.kickChain || 0) + 1;
     this.wallCracks(this.x - nx * 0.4, this.y + 0.9, this.z - nz * 0.4, nx, nz, 4 + this.kickChain * 2, 0.7 + this.kickChain * 0.2, { color: this.kickChain >= 3 ? '#ff8a3a' : COL.gold });
@@ -8491,7 +8743,7 @@ Object.assign(Player, {
     const L = Math.hypot(dx, dz); dx /= L; dz /= L;
     if (!back) this.yaw = Math.atan2(dx, dz);
     this.dashDir = [dx, dz]; this.backstep = back; this.preDashSpeed = Math.hypot(this.vx, this.vz);
-    if (!this.onGround) { Sound.gasBurst(0.5); this.gasPuff(0.6); } // an air dash is a burst off the rig
+    if (!this.onGround) { Sound.say('airDash'); this.gasPuff(0.6); } // an air dash is a burst off the rig
     this.state = 'dash'; this.stateT = 0;
     this.squash(0.86);
     { const r = Cam.right(_v1), lat = dx * r.x + dz * r.z; Cam.tilt(-0.05 * lat); if (Math.abs(lat) > 0.5) FX.whip(lat, 0, 0.35 * Math.abs(lat)); } // the camera leans into a sideways dash, the frame smeared along it
@@ -8505,7 +8757,7 @@ Object.assign(Player, {
     if (!this.onGround) this.airDash--;
     this.attack = null;
     this.anim.setProc(back ? PROC_BACKSTEP : PROC_DASH, 0.04);
-    Sound.dashTear();
+    Sound.say('dash');
     FX.dust(this.x, this.y, this.z, 5, { dir: [-dx, -dz], speed: 3 });
     if (this.onGround) for (const side of [-0.12, 0.12]) FX.slashLine(this.x - dz * side, this.y + 0.03, this.z + dx * side, this.x - dx * 1.4 - dz * side, this.y + 0.03, this.z - dz * 1.4 + dx * side, { color: '#ffb35a', width: 0.03, life: 0.5 });
     FX.ring(this.x, this.y + 1, this.z, 0.1, 1.2, { color: '#cdefff', life: 0.18, thick: 0.08 });
@@ -8557,13 +8809,13 @@ Object.assign(Player, {
       if (this.coilT < MV.RUSH_TAP) return;
       if (this.rushCharge < 1) {
         this.rushCharge = Math.min(1, this.rushCharge + dt / MV.RUSH_CHARGE);
-        if (this.rushCharge >= 1) Sound.chargeTick(1);
+        if (this.rushCharge >= 1) Sound.say('rushLevel', { L: 1 });
       } else if (Combat.debt > 0 && this.rushBonus < MV.RUSH_GAIN * MV.RUSH_MAX_BURNS - 0.01) { // past full: pour Weight into the sprint, five at most
         this.rushBurnT += dt;
         if (this.rushBurnT >= MV.RUSH_BURN_T) {
           this.rushBurnT = 0; Combat.debt--; this.rushBonus += MV.RUSH_GAIN;
           Sound.rushBurn(this.rushBonus); FX.ring(this.x, this.y + 0.05, this.z, 1.6, 0.3, { color: COL.gold, life: 0.25, thick: 0.06, ground: true, ease: 'inCubic' });
-          if (this.rushBonus >= MV.RUSH_GAIN * MV.RUSH_MAX_BURNS - 0.01) { Sound.chargeTick(2); FX.ring(this.x, this.y + 1, this.z, 0.2, 1.4, { color: COL.gold, life: 0.3, thick: 0.08 }); } // full: it can't take more
+          if (this.rushBonus >= MV.RUSH_GAIN * MV.RUSH_MAX_BURNS - 0.01) { Sound.say('rushLevel', { L: 2 }); FX.ring(this.x, this.y + 1, this.z, 0.2, 1.4, { color: COL.gold, life: 0.3, thick: 0.08 }); } // full: it can't take more
         }
       }
       this.chargeCrackle(dt);
@@ -8649,7 +8901,7 @@ Object.assign(Player, {
     if (Input.peek('jump', 0.12)) {
       Input.take('jump'); this.endSlide();
       const L = s || 1, k = Math.max(s * 1.05, 9); this.vx = this.vx / L * k; this.vz = this.vz / L * k;
-      this.jump(this.takeJumpCharge(MV.SLIDE_JUMP)); Sound.flip();
+      this.jump(this.takeJumpCharge(MV.SLIDE_JUMP)); Sound.say('slideJump');
       return;
     }
     // off an edge: the momentum goes with you, and you're still crouched, so you land sliding
@@ -8786,7 +9038,7 @@ Object.assign(Player, {
     FX.star(h.tx, h.ty, h.tz, 0.6, { color: '#8ff4ff', life: 0.2 });
     FX.burst(h.tx, h.ty, h.tz, 10, { speed: [2, 6], colors: ['#ffffff', '#8ff4ff'], life: [0.1, 0.25] });
   },
-  grappleArc() { this.vy = Math.max(this.vy, 0) + MV.GRAPPLE_JUMP; this.grapple.arc = true; Sound.flip(); Sound.gasBurst(0.7); this.gasPuff(0.8); FX.ring(this.x, this.y + 0.2, this.z, 0.1, 1, { color: '#8ff4ff', life: 0.2, thick: 0.08 }); },
+  grappleArc() { this.vy = Math.max(this.vy, 0) + MV.GRAPPLE_JUMP; this.grapple.arc = true; Sound.say('grappleArc'); this.gasPuff(0.8); FX.ring(this.x, this.y + 0.2, this.z, 0.1, 1, { color: '#8ff4ff', life: 0.2, thick: 0.08 }); },
   stateGrapple(dt, mv) {
     const g = this.grapple;
     if (g.actor) { // a moving anchor: an enemy that pulls you in, or your partner
@@ -8819,7 +9071,7 @@ Object.assign(Player, {
     g.stall = sp < 4 && this.stateT > 0.2 ? (g.stall || 0) + dt : 0;
     if (g.stall > 0.18 && !g.ledge) return this.releaseGrapple(d < 3.5);
     if (this.stateT > 1.6) return this.releaseGrapple(false);
-    if (this.stateT > 0.2 && Input.peek('jump', 0.1)) { Input.take('jump'); this.releaseGrapple(false); this.vy = Math.max(this.vy, 6); this.flipT = 0.0001; Sound.flip(); return; }
+    if (this.stateT > 0.2 && Input.peek('jump', 0.1)) { Input.take('jump'); this.releaseGrapple(false); this.vy = Math.max(this.vy, 6); this.flipT = 0.0001; Sound.say('grappleHop'); return; }
     if (this.onGround && Math.hypot(g.x - this.x, g.z - this.z) < 2 && g.y - this.y < 2.5) this.releaseGrapple(false); // (an anchor high above: keep hauling you up the wall)
   },
   updateLedgePop(dt) { // after a ledge grapple: once you're above the lip, onto the roof you go
@@ -8838,7 +9090,7 @@ Object.assign(Player, {
     if (arrived && g && g.ledge) { // up and over the lip: exactly high enough to clear it, and a nudge onto the roof
       this.vy = Math.max(this.vy, Math.sqrt(2 * MV.GRAV * Math.max(0.5, g.y - this.y + 0.6)));
       this.ledgePop = { t: 1, dx: g.ledge[0], dz: g.ledge[1], y: g.y, lx: g.x, lz: g.z };
-      FX.dust(this.x, this.y, this.z, 6, { speed: 3 }); Sound.flip();
+      FX.dust(this.x, this.y, this.z, 6, { speed: 3 }); Sound.say('grappleLand');
     }
     if (!arrived && sp > 14) { // flung: the rope snaps and you fly on
       FX.ring(this.x, this.y + 1, this.z, 0.2, 1.4, { color: '#dff8ff', life: 0.22, thick: 0.05 });
@@ -9024,7 +9276,7 @@ Object.assign(Player, {
       const tip = [J.tip.x, J.tip.y, J.tip.z];
       if (lv > this.waveLevel) { // a level: the ground gives a little more
         this.waveLevel = lv;
-        Sound.jumpTier(lv); Cam.addTrauma(0.08 + lv * 0.03); Cam.punchZoom(0.01); this.squash(0.94);
+        Sound.say('jumpTier', { tier: lv }); Cam.addTrauma(0.08 + lv * 0.03); Cam.punchZoom(0.01); this.squash(0.94);
         this.groundCracks(this.x, this.y, this.z, 2 + lv, 0.8 + lv * 0.45, { color: lv >= 4 ? '#ff8a3a' : COL.gold, width: 0.035, life: 2.5 });
         FX.ring(this.x, this.y + 0.04, this.z, 2 + lv * 0.5, 0.3, { color: COL.gold, life: 0.35, thick: 0.06, ground: true, ease: 'inCubic' });
       }
@@ -9060,7 +9312,7 @@ Object.assign(Player, {
       for (let i = 0; i < 8; i++) FX.shard(J.tip.x, this.y + 0.05, J.tip.z, rand(-2, 2), rand(2, 5), rand(-2, 2), { size: rand(0.04, 0.1), color: '#3a3042', life: 0.8 });
       Sound.slideStart();
     }
-    if (t > 0.62 && t - dt <= 0.62) { FX.star(J.tip.x, J.tip.y, J.tip.z, 0.7, { color: '#fff', life: 0.2 }); Sound.swing({ power: 1.2 }); }
+    if (t > 0.62 && t - dt <= 0.62) { FX.star(J.tip.x, J.tip.y, J.tip.z, 0.7, { color: '#fff', life: 0.2 }); Sound.say('swordFlick'); }
     if (t > 0.35 && cancel()) return;
     if (this.anim.done) this.state = 'free';
   },
@@ -9095,12 +9347,12 @@ Object.assign(Player, {
     }
     this.jcT += dt;
     if (this.jcT < MV.JC_DELAY) return;
-    if (this.jumpCharge < 1) { this.jumpCharge = Math.min(1, this.jumpCharge + dt / MV.JC_CHARGE); if (this.jumpCharge >= 1) Sound.chargeTick(1); }
+    if (this.jumpCharge < 1) { this.jumpCharge = Math.min(1, this.jumpCharge + dt / MV.JC_CHARGE); if (this.jumpCharge >= 1) Sound.say('jumpCharged'); }
     else if (this.jumpTier < MV.JC_MAX_TIER && Combat.debt >= MV.JC_COST) {
       this.jcBurnT += dt;
       if (this.jcBurnT >= MV.JC_BURN_T) {
         this.jcBurnT = 0; Combat.debt -= MV.JC_COST; this.jumpTier++;
-        Sound.jumpTier(this.jumpTier); Cam.addTrauma(0.06 + this.jumpTier * 0.02);
+        Sound.say('jumpTier', { tier: this.jumpTier }); Cam.addTrauma(0.06 + this.jumpTier * 0.02);
         FX.ring(this.x, this.y + 0.04, this.z, 2.4, 0.4, { color: COL.gold, life: 0.3, thick: 0.08, ground: true, ease: 'inCubic' });
         FX.burst(this.x, this.y + 0.1, this.z, 6 + this.jumpTier * 2, { dir: [0, 1, 0], spread: 0.6, speed: [2, 5], colors: [COL.gold, '#fff3c8'], life: [0.2, 0.4], grav: 0 });
         this.groundCracks(this.x, this.y, this.z, 2 + this.jumpTier, 0.6 + this.jumpTier * 0.35, { color: COL.gold, width: 0.03, life: 1.6 });
@@ -9692,7 +9944,7 @@ class Enemy {
     const first = def.hits[0], lead = first.weight === 'heavy' ? GLINT_LEAD_HEAVY : GLINT_LEAD;
     // an elite too fast for the camera: it closes the distance in a blink at the start of its wind-up
     if (at.blink) { const b = at.blink; b.t += dt; const u = Math.min(1, b.t / 0.1); this.x = lerp(b.x0, b.x1, Ease.outCubic(u)); this.z = lerp(b.z0, b.z1, Ease.outCubic(u)); this.vx = this.vz = 0;
-      if (!b.fx) { b.fx = true; Sound.dashTear(); FX.slashLine(b.x0, this.y + 1, b.z0, b.x1, this.y + 1, b.z1, { color: this.elite ? '#ffcf5a' : '#f4e2b0', width: 0.05, life: 0.22 }); }
+      if (!b.fx) { b.fx = true; Sound.say('enemyDash', { pan: this.pan }); FX.slashLine(b.x0, this.y + 1, b.z0, b.x1, this.y + 1, b.z1, { color: this.elite ? '#ffcf5a' : '#f4e2b0', width: 0.05, life: 0.22 }); }
       if (b.t - (b.g ?? -1) > 0.025) { b.g = b.t; FX.ghost(this, this.elite ? '#ffcf5a' : '#f4e2b0', 0.35, 0.2); }
       if (u >= 1) at.blink = null; }
     if (!at.locked) this.face(P.x, P.z, 12, dt);
@@ -9753,7 +10005,7 @@ class Enemy {
     if (!this.pendingWave) return;
     const w = this.pendingWave; this.pendingWave = null;
     Threats.groundWave(w.x, w.y, w.z, this);
-    Cam.addTrauma(0.3); Sound.explosion({ pan: this.pan, far: false });
+    Cam.addTrauma(0.3); Sound.say('waveDrop', { pan: this.pan });
     FX.dust(w.x, w.y, w.z, 16, { speed: 5 }); FX.burst(w.x, w.y + 0.1, w.z, 16, { dir: [0, 1, 0], spread: 1.4, speed: [3, 8], colors: [COL.gold, '#fff'], life: [0.1, 0.4] });
   }
   endAttack() {
@@ -9776,7 +10028,7 @@ class Enemy {
   }
   glint(heavy, strength = 1) {
     this.glintT = 0.32 * strength + 0.05; this.glintHeavy = heavy; this.glintStr = strength;
-    Sound.glint({ pan: this.pan, heavy });
+    Sound.say('glintEnemy', { pan: this.pan, heavy });
     if (strength >= 1) HUD.edgeWarn(this, heavy);
   }
   glintPoint() {
@@ -10388,7 +10640,7 @@ const Threats = {
   artillery(at = Player) {
     const a = rand(0, TAU), fx = at.x + Math.cos(a) * 140, fz = at.z + Math.sin(a) * 140;
     FX.glow(fx, 8, fz, 40, COL.ember, 0.7); FX.glow(fx, 8, fz, 14, '#ffffff', 0.4);
-    Sound.explosion({ pan: panOf(fx, fz), far: true });
+    Sound.say('blastFar', { pan: panOf(fx, fz) });
     this.hazards.push({ k: 'artillery', t: 0, T: 0.6, fx, fz, fired: false, at });
   },
   gust(at = Player) {
@@ -10604,7 +10856,7 @@ const Threats = {
     FX.burst(x, y, z, 34, { speed: [3, 12], colors: [COL.ember, COL.gold, '#fff'], life: [0.2, 0.6] });
     FX.dust(x, y, z, 14, { speed: 4, color: '#281e28' });
     for (let i = 0; i < 4; i++) FX.smoke(x + rand(-1, 1), y + 0.5, z + rand(-1, 1), { r: rand(0.8, 1.4), life: 2.2, color: '#1a1216', alpha: 0.5 });
-    Sound.explosion({ pan: panOf(x, z), far: false });
+    Sound.say('blast', { pan: panOf(x, z) });
     Cam.addTrauma(0.35);
     for (const e of Enemies.list) if (e.alive && Math.hypot(e.x - x, e.z - z) < Rr + 0.5 && Math.abs(e.y - y) < 2) e.takeHit({ dmg: friendly ? 50 : 22, dir: [e.x - x, e.z - z], power: 1.6, kind: 'blast', launch: 8 });
     const P = Player;
@@ -10621,10 +10873,10 @@ const Threats = {
       case 'lightning': {
         netMute(1);
         try { // the look of it (both machines draw their own)
-          if (!h.glinted && h.t >= h.T - GLINT_LEAD_HEAVY) { h.glinted = true; Sound.glint({ pan: 0, heavy: true }); FX.star(h.x, h.y + 12, h.z, 2.2, { color: '#bcd4ff', life: 0.3 }); }
+          if (!h.glinted && h.t >= h.T - GLINT_LEAD_HEAVY) { h.glinted = true; Sound.say('glintSky', { pan: 0, heavy: true }); FX.star(h.x, h.y + 12, h.z, 2.2, { color: '#bcd4ff', life: 0.3 }); }
           if (!h.struck && h.t >= h.T) {
             World.lightning = 1; FX.screenFlash(0.35, '#cfe0ff'); FX.keyLight(h.x, h.y + 3, h.z, 3, '#bcd4ff');
-            Sound.thunder({ pan: panOf(h.x, h.z), near: true });
+            Sound.say('lightning', { pan: panOf(h.x, h.z) });
             Cam.addTrauma(0.35 * clamp01(1.2 - Math.hypot(h.x - P.x, h.z - P.z) / 30)); // a bolt by your partner, far off, barely shakes you
             h.bolt = makeBolt(h.x + rand(-4, 4), h.y + 40, h.z + rand(-4, 4), h.x, h.y, h.z);
             FX.glow(h.x, h.y + 0.3, h.z, 3.5, '#bcd4ff', 0.3);
@@ -10645,7 +10897,7 @@ const Threats = {
                 const e = lockTarget() || nearestEnemy(P.x, P.y + 1, P.z, 22);
                 if (e) { const c = e.center; h.bolt2 = makeBolt(tip.x, tip.y, tip.z, c[0], c[1], c[2]); e.takeHit({ dmg: 70, dir: [e.x - P.x, e.z - P.z], power: 2, kind: 'bolt', launch: 6 }); FX.glow(c[0], c[1], c[2], 2.5, '#bcd4ff', 0.3); }
                 else h.bolt2 = makeBolt(tip.x, tip.y, tip.z, tip.x + rand(-6, 6), tip.y + 30, tip.z + rand(-6, 6));
-                Sound.thunder({ pan: 0, near: true });
+                Sound.say('lightning', { pan: 0 });
               } });
           }
         }
@@ -10675,7 +10927,7 @@ const Threats = {
       case 'gust': {
         const A = h.at || P;
         if (!h.glinted && h.t >= h.T0 - GLINT_LEAD) {
-          h.glinted = true; Sound.glint({ pan: panOf(A.x - h.dx * 10, A.z - h.dz * 10), heavy: false });
+          h.glinted = true; Sound.say('glintSky', { pan: panOf(A.x - h.dx * 10, A.z - h.dz * 10), heavy: false });
           if (A === P) HUD.edgeWarnAt(A.x - h.dx * 20, A.y + 1, A.z - h.dz * 20); else Net.send('ev', { t: 'ew', p: [A.x - h.dx * 20, A.y + 1, A.z - h.dz * 20].map(r3) }); // the partner's warning, on their screen
         }
         while (h.i < h.n && h.t >= h.T0 + h.i * h.iv) {
@@ -10713,7 +10965,7 @@ const Threats = {
       }
       case 'collapse': {
         Cam.trauma = Math.max(Cam.trauma, 0.12 + h.t * 0.06);
-        if (!h.glinted && h.t >= h.T - GLINT_LEAD_HEAVY) { h.glinted = true; Sound.glint({ pan: 0, heavy: true }); }
+        if (!h.glinted && h.t >= h.T - GLINT_LEAD_HEAVY) { h.glinted = true; Sound.say('glintSky', { pan: 0, heavy: true }); }
         if (chance(dt * 20)) { netMute(1); try { FX.dust(h.x + rand(-2, 2), h.gy + 12, h.z + rand(-2, 2), 1, { speed: 0.4, color: '#78585a' }); } finally { netMute(-1); } }
         if (!h.fired && h.t >= h.T - 0.45 && h.ghost) h.fired = true; // the copy: the slab comes from the host as a shot
         if (!h.fired && h.t >= h.T - 0.45) {
@@ -11569,7 +11821,7 @@ const Menu = {
     const pct = (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`);
     range('flash', 'flashes', pct); range('motion', 'motionFx', pct); range('stop', 'hitstop', pct); range('grade', 'grade', pct); range('grain', 'grain', pct);
     range('hud', 'hudScale', (v) => `${Math.round(v * 100)}%`); range('dmgs', 'dmgSize', (v) => `${Math.round(v * 100)}%`);
-    check('ink', 'inkFrames'); check('speckle', 'speckle'); check('kribbon', 'kaguraRibbon'); check('elimpress', 'elimPress'); check('perfhud', 'perfHud'); check('ksound', 'kaguraSound'); range('shafts', 'shafts', pct); range('decals', 'decals', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
+    check('ink', 'inkFrames'); check('speckle', 'speckle'); check('kribbon', 'kaguraRibbon'); check('elimpress', 'elimPress'); check('perfhud', 'perfHud'); check('ksound', 'kaguraSound'); check('csfx', 'classicSfx'); range('shafts', 'shafts', pct); range('oblur', 'objectBlur', pct); range('decals', 'decals', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
     range('astart', 'arcadeStart', (v) => `WAVE ${v}${v % 5 === 0 ? ' · BOSS' : ''}`, (v) => { Settings.set('arcadeStart', v); this.refreshTitle(); });
     range('acount', 'arcadeCount', (v) => ['FEWER', 'NORMAL', 'MORE'][v]);
     range('haz', 'hazards', (v) => ['OFF', 'CALM', 'NORMAL', 'WILD'][v]);
@@ -11830,7 +12082,7 @@ const Game = {
       Time.freeze(0.16); FX.blackout(1.4); Sound.hush(0.35); Sound.finisherKill(0.16);
       FX.impactFrame(c[0], c[1], c[2], { dur: 0.09, mode: 'color', color: '#b0001e' }); FX.impactFrame(c[0], c[1], c[2], { dur: 0.18, mode: 'due', color: '#ffffff', chain: true });
       FX.split = { t: 0, dur: 1.1, ang: Math.atan2(dir[1], dir[0]) * 0.3, x: c[0], y: c[1], z: c[2], count: 1 };
-      setTimeout(() => Sound.sheathClick(), 350);
+      setTimeout(() => Sound.say('sheath', { v: 'boss' }), 350);
       Time.slowmo(0.35, 0.3, 0.4); // solo only
       this.tableauT = 2.4; Touch.haptic('boss');
     } finally { Net.muted--; }
@@ -12274,7 +12526,7 @@ Object.assign(Game, {
     r.dash = { a: [P.x, P.y, P.z], b, t: 0, dur: clamp(0.06 + (L + through) * 0.004, 0.07, 0.2), tg, dir: [dx, dz] };
     P.yaw = Math.atan2(dx, dz);
     P.anim.play([A.slash1, A.slash2, A.slash3][r.done % 3], 2.6);
-    Sound.swing({ power: 1.6 });
+    Sound.say('kaguraSwing');
   },
   kaguraHit(r, d) { // contact: a real hit, now
     const P = Player, tg = d.tg, c = tg.center, [dx, dz] = d.dir, rt = [-dz, dx], i = r.done;
@@ -12292,7 +12544,7 @@ Object.assign(Game, {
     r.hold = kill ? 0.1 : 0.055;
     Cam.addTrauma(kill ? 0.45 : 0.22); Cam.punchZoom(kill ? 0.08 : 0.05); Cam.kickDir(dx, -0.2, dz, kill ? 2 : 1.2);
     if (kill || i === 0) FX.impactFrame(c[0], c[1], c[2], { dur: kill ? 0.1 : 0.06, mode: 'color', color: '#ff2a55' }); // weighty moments only: the first cut and every kill
-    Sound.kaguraSlash(i); Sound.slashHit({ power: kill ? 2 : 1.6 });
+    Sound.kaguraSlash(i); Sound.say('kaguraHit', { power: kill ? 2 : 1.6 });
     FX.text(c[0], c[1] + 1.3, c[2], String(r.done), { size: 16 + Math.min(10, r.done), color: '#ff8a2a', life: 0.5, pop: 1.3 });
   },
   kaguraKindle(r) { // the trail catches, tail to head, in a breath of silence
@@ -12422,7 +12674,7 @@ Object.assign(Game, {
       for (const e of Enemies.list) if (e.alive && e.state !== 'spawn' && !r.burned.has(e) && Math.hypot(e.x - head[0], e.z - head[2]) < 2.6) { // what it touches burns
         r.burned.add(e); this.kaguraBurnWounds(r, e); e.takeHit({ dmg: r.dmg, dir: [d[0], d[2]], power: 3, kind: 'release', launch: 9 });
         const c = e.center; FX.burst(c[0], c[1], c[2], 30, { speed: [5, 16], colors: ['#fff3c8', '#ff8a2a', '#ff2a55'], life: [0.2, 0.7] });
-        Cam.addTrauma(0.35); Sound.slashHit({ power: 2 });
+        Cam.addTrauma(0.35); Sound.say('dragonBurn');
       }
       Cam.addTrauma(dtReal * 0.6);
       if (u >= 1) { // the end of the path: it climbs over them
@@ -12445,7 +12697,7 @@ Object.assign(Game, {
         if (r.t >= 0.4 && !r.hushed) { r.hushed = true; if (Settings.get('kaguraSound')) Sound.dip(0.26, 0.06, 0.1); else Sound.hush(0.26); } // the breath before it falls (new: a dip, silent only for its last tenth): silence, and the head blazing
         if (r.t >= 0.4) { const a = this.spineAt(r, r.apexS), k = (r.t - 0.4) / 0.26; FX.quad(T_GLOW, a[0], a[1], a[2], '#ffd08a', 0.9, 1.5 + k * 3); FX.keyLight(a[0], a[1], a[2], 3 + k * 4, '#ff8a2a'); FX.blackout(0.3); FX.shafts(a[0], a[1], a[2], 0.6 + k * 0.6, '#ffb070'); }
         if (r.t >= 0.66) {
-          r.phase = 'dive'; r.t = 0; Sound.swing({ power: 2 });
+          r.phase = 'dive'; r.t = 0; Sound.say('dragonDive');
           if (Settings.get('kaguraRibbon')) { const [hx, hy, hz] = r.hit; FX.impactFrame(hx, hy + 1, hz, { dur: 0.05, mode: 'black' }); FX.horizon(hx, hy + 1.5, hz, 0.95); } // the clip's punctuation: black with one red line, then the line of light across the frame
         }
       } else s = lerp(r.apexS, r.pathLen, Ease.inCubic(Math.min(1, r.t / 0.14)));
@@ -12454,7 +12706,7 @@ Object.assign(Game, {
       return;
     }
     if (r.phase === 'after') {
-      if (!r.clicked && r.t >= 0.55) { r.clicked = true; const h = P.J.haR; FX.star(h.x, h.y, h.z, 1.2, { color: [2.4, 1.6, 1], life: 0.35 }); Sound.sheathClick(); } // and it's over
+      if (!r.clicked && r.t >= 0.55) { r.clicked = true; const h = P.J.haR; FX.star(h.x, h.y, h.z, 1.2, { color: [2.4, 1.6, 1], life: 0.35 }); Sound.say('sheath', { v: 'release' }); } // and it's over
       if (r.t >= 0.95) this.endCounter();
     }
   },
@@ -12686,7 +12938,7 @@ Object.assign(Game, {
         r.phase = 'fall'; r.t = 0; r.fx = r.aim[0]; r.fz = r.aim[1]; r.fgy = gy; r.fromX = P.x; r.fromZ = P.z; r.fromY = P.y; this.thunderOwed(r);
         for (const e of Enemies.list) if (e.alive && e.state !== 'spawn' && Math.hypot(e.x - r.fx, e.z - r.fz) < R) { const c = e.center; P.bolt(c[0] + rand(-2, 2), c[1] + 40, c[2] + rand(-2, 2), c[0], c[1] - 1, c[2], { color: '#ffffff', width: 0.16, life: 0.5, jag: 1.5, n: 9 }); P.bolt(c[0], c[1] + 40, c[2], c[0], c[1] - 1, c[2], { color: '#bfe8ff', width: 0.06, life: 0.7, jag: 2, n: 9 }); FX.glow(c[0], c[1], c[2], 3, '#dff4ff', 0.4); e.takeHit({ dmg: r.dmg, dir: [e.x - r.fx, e.z - r.fz], power: 4, kind: 'release', launch: 12 }); }
         for (let i = 0; i < 7; i++) { const a = rand(0, TAU), rr = rand(2, R), x = r.fx + Math.cos(a) * rr, z = r.fz + Math.sin(a) * rr, g2 = this.groundY(x, z, r.gy); P.bolt(x, g2 + 40, z, x, g2, z, { color: '#dff4ff', width: 0.1, life: 0.5, jag: 1.5, n: 9 }); P.groundCracks(x, g2, z, 3, 2, { color: '#bfe8ff', width: 0.05, life: 1.4 }); }
-        FX.screenFlash(0.8, '#ffffff'); FX.impactFrame(r.fx, gy + 1, r.fz, { dur: 0.16, mode: 'release', color: '#bfe8ff' }); FX.shafts(r.fx, gy + 2, r.fz, 1.4, '#dff4ff'); Sound.thunder({ near: true }); Sound.thunderRoll(1.5); Cam.addTrauma(1.1);
+        FX.screenFlash(0.8, '#ffffff'); FX.impactFrame(r.fx, gy + 1, r.fz, { dur: 0.16, mode: 'release', color: '#bfe8ff' }); FX.shafts(r.fx, gy + 2, r.fz, 1.4, '#dff4ff'); Sound.say('thunderGod'); Sound.thunderRoll(1.5); Cam.addTrauma(1.1);
       }
       return;
     }
@@ -12696,7 +12948,7 @@ Object.assign(Game, {
         r.phase = 'sheath'; r.t = 0; r.shot = null; Cam.cine = null; P.anim.play(A.zenSheath, 1);
         FX.shockwave(P.x, P.y + 0.5, P.z, 2, 1.2); FX.ring(P.x, P.y + 0.05, P.z, 0.5, 14, { color: '#bfe8ff', life: 0.6, thick: 0.12, ground: true });
         P.groundCracks(P.x, P.y, P.z, 10, 5, { color: '#bfe8ff', width: 0.06, life: 1.6 }); FX.dust(P.x, P.y, P.z, 30, { speed: 9, size: [0.5, 1.2], life: [0.8, 1.6] });
-        Sound.explosion({ far: false }); Sound.thunderclap(0, 1.4); Cam.addTrauma(1);
+        Sound.say('godLanding'); Sound.thunderclap(0, 1.4); Cam.addTrauma(1);
       }
       return;
     }
@@ -12716,7 +12968,7 @@ Object.assign(Game, {
       return;
     }
     if (r.phase === 'sheath') { // the click
-      if (!r.clicked && r.t >= 0.4) { r.clicked = true; P.sheathed = true; const h = J.haR; FX.star(h.x, h.y, h.z, 1.4, { color: [2.4, 2, 1.2], life: 0.35 }); FX.star(h.x, h.y, h.z, 0.6, { color: '#ffffff', life: 0.3, rot: Math.PI / 4 }); Sound.sheathClick(); }
+      if (!r.clicked && r.t >= 0.4) { r.clicked = true; P.sheathed = true; const h = J.haR; FX.star(h.x, h.y, h.z, 1.4, { color: [2.4, 2, 1.2], life: 0.35 }); FX.star(h.x, h.y, h.z, 0.6, { color: '#ffffff', life: 0.3, rot: Math.PI / 4 }); Sound.say('sheath', { v: 'thunder' }); }
       if (r.t >= 0.8) this.endCounter();
     }
   },
@@ -12958,7 +13210,7 @@ const Arcade = {
     Net.muted++;
     try {
       Sound.hush(w.boss ? 0.5 : 0.18); const t0 = Sound.now() + (w.boss ? 0.5 : 0.18); // silence, then one slam as the title lands
-      Sound.taiko(t0, 1.3); Sound.dropBoom(t0); if (w.boss) setTimeout(() => { Net.muted++; try { Sound.thunder({ near: false }); } finally { Net.muted--; } }, 500);
+      Sound.taiko(t0, 1.3); Sound.dropBoom(t0); if (w.boss) setTimeout(() => { Net.muted++; try { Sound.say('thunderFar'); } finally { Net.muted--; } }, 500);
       const P = Player;
       FX.ring(P.x, P.y + 0.05, P.z, 0.5, 34, { color: w.boss ? COL.red : w.modKey === 'ELITES' ? COL.gold : '#e8e0d8', life: 1.2, thick: 0.1, ground: true });
       if (w.boss) { FX.screenFlash(0.35, '#ff2040'); Game.tableauT = 1.6; } Cam.addTrauma(w.boss ? 0.6 : 0.12);
@@ -14372,7 +14624,7 @@ const CS_BIRTH = {
     if (t < 6.6 && beat()) Sound.heartbeat ? Sound.heartbeat(0.5) : Sound.kneeLand(0.05); // a heartbeat: hers
     s.seam.material.color.set(mixHex('#7a4a20', '#ffd27a', 0.5 + 0.5 * Math.sin(t * (t < 8 ? 3 : 9)))); // the seams pulse, faster near the end
     if (t > 6.6 && t < 9.8) { // the hatch: a countdown, a hiss, the lid swings
-      if (!s.hissed && t > 8.0) { s.hissed = true; Sound.gasBurst(1.2); for (let i = 0; i < 12; i++) FX.dust(s.pod.position.x + rand(-0.3, 0.3), s.pod.position.y + 0.3, s.pod.position.z + rand(-0.2, 0.2), 1, { speed: 1.5, up: 1.2, color: '#d8d0c8' }); }
+      if (!s.hissed && t > 8.0) { s.hissed = true; Sound.say('podHiss'); for (let i = 0; i < 12; i++) FX.dust(s.pod.position.x + rand(-0.3, 0.3), s.pod.position.y + 0.3, s.pod.position.z + rand(-0.2, 0.2), 1, { speed: 1.5, up: 1.2, color: '#d8d0c8' }); }
       if (t > 8.0) { const k = Ease.outCubic(clamp01((t - 8.0) / 1.2)); s.lid.rotation.x = 1.9 * k; /* it swings away from us */ s.glow.material.opacity = 0.9 * k; FX.keyLight(s.pod.position.x, s.pod.position.y + 0.6, s.pod.position.z, 1.6 * k, '#ffd9a0'); }
       if (!s.shown && t > 8.9) { s.shown = true; s.baby.fig.setVisible(true); Sound.mercyRelease(); }
     }

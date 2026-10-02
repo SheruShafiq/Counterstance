@@ -379,7 +379,7 @@ Object.assign(Player, {
     if (v > 42) this.ink(this.x, this.y + 0.8, this.z, 0.7, COL.red);
     FX.dust(this.x, this.y, this.z, 10 + Math.floor(dmg * 0.3), { speed: 3, size: [0.3, 0.6] });
     if (Settings.get('playerNumbers')) FX.text(this.x, this.y + 2, this.z, `-${Math.round(dmg)}`, { size: 20 + 4 * Math.log10(dmg), color: '#ff4058', life: 1, vy: 90, num: true });
-    Sound.kneeLand(Math.min(1, dmg / 40)); if (dmg > 12) Sound.hurt({ pan: 0, big: dmg > 30 });
+    Sound.say('kneeHurt', { k: Math.min(1, dmg / 40) }); if (dmg > 12) Sound.hurt({ pan: 0, big: dmg > 30 });
     if (this.hp <= 0) { this.die(); return true; }
     if (dmg < 25) return false; // a sting, not a stagger: keep moving
     this.state = 'hurt'; this.stateT = 0; this.anim.play(A.hurt, 1.2); this.vx *= 0.3; this.vz *= 0.3;
@@ -404,7 +404,7 @@ Object.assign(Player, {
         // NieR's double jump redirects without losing a step of speed
         const m = Math.hypot(mv[0], mv[1]);
         if (m > 0.1) { const sp = Math.max(Math.hypot(this.vx, this.vz), MV.RUN * 0.9); this.vx = mv[0] / m * sp; this.vz = mv[1] / m * sp; }
-        Sound.flip(); FX.ring(this.x, this.y + 0.1, this.z, 0.1, 1.1, { color: '#ffffff', life: 0.25, thick: 0.08, ground: true });
+        Sound.say('doubleJump'); FX.ring(this.x, this.y + 0.1, this.z, 0.1, 1.1, { color: '#ffffff', life: 0.25, thick: 0.08, ground: true });
         // air kicked downward: a stretch, a ghost left behind, strokes flung down, a blink of blur
         this.squash(1.24); FX.ghost(this, '#e8f2ff', 0.35, 0.22);
         FX.impactLines(this.x, this.y + 0.1, this.z, { n: 8, len: [0.6, 1.6], dir: [0, -1, 0], spread: 0.7, life: 0.12, r0: 0.2 });
@@ -432,7 +432,7 @@ Object.assign(Player, {
   wallKickOff() { // a plain kick off any wall you're touching in the air
     const [nx, nz] = this.wall;
     this.vx = this.vx * 0.5 + nx * 8; this.vz = this.vz * 0.5 + nz * 8; this.jump(MV.JUMP); this.yaw = Math.atan2(this.vx, this.vz);
-    Sound.wallKick(); FX.dust(this.x - nx * 0.3, this.y + 1, this.z - nz * 0.3, 6, { dir: [nx, nz], speed: 2 });
+    Sound.say('wallKickOff'); FX.dust(this.x - nx * 0.3, this.y + 1, this.z - nz * 0.3, 6, { dir: [nx, nz], speed: 2 });
     FX.ring(this.x - nx * 0.35, this.y + 1, this.z - nz * 0.35, 0.05, 0.6, { color: '#ffffff', life: 0.2, thick: 0.1 });
   },
 
@@ -452,7 +452,7 @@ Object.assign(Player, {
     this.state = 'mantle'; this.stateT = 0; this.vx = this.vy = this.vz = 0; this.yaw = Math.atan2(-n[0], -n[1]);
     Cam.kickDir(0, -1, 0, 0.25); this.squash(0.9);
     this.anim.play(A.mantle, 0.3 / T);
-    Sound.wallKick(); FX.dust(tx, b.y1, tz, 4, { speed: 1.5 });
+    Sound.say('vault'); FX.dust(tx, b.y1, tz, 4, { speed: 1.5 });
     return true;
   },
   stateMantle(dt) {
@@ -476,7 +476,7 @@ Object.assign(Player, {
     this.vx = this.vz = 0; this.vy = MV.CLIMB_SPEED;
     this.yaw = Math.atan2(-n[0], -n[1]); Cam.kickDir(0, 0.3, 0, 0.3); // the first reach up
     this.anim.setProc(procClimb, 0.08);
-    Sound.wallKick();
+    Sound.say('climb');
   },
   stateClimb(dt, mv) {
     const [nx, nz] = this.climbN, tx = -nz, tz = nx;
@@ -514,7 +514,7 @@ Object.assign(Player, {
     const rt = [-Math.cos(this.yaw), Math.sin(this.yaw)];
     this.wallRoll = d2r(26) * Math.sign(n[0] * rt[0] + n[1] * rt[1]); // lean away from the wall
     this.anim.setProc(procWallRun, 0.08);
-    Sound.wallKick();
+    Sound.say('wallCatch');
     return true;
   },
   stateWallRun(dt, mv) {
@@ -548,7 +548,7 @@ Object.assign(Player, {
     this.vx = tx * sp + nx * MV.KICK_OUT; this.vz = tz * sp + nz * MV.KICK_OUT;
     this.jump(MV.KICK_UP); this.flipT = 0.0001; this.airJumps = 1;
     this.yaw = Math.atan2(this.vx, this.vz);
-    Sound.wallKick(); Sound.flip();
+    Sound.say('wallKick');
     this.squash(1.18); Cam.kickDir(nx, 0.3, nz, 0.5); { const r = Cam.right(_v1), lat = nx * r.x + nz * r.z; Cam.tilt(-0.6 * Math.sign(lat || 1)); }
     this.kickChain = (this.kickChain || 0) + 1;
     this.wallCracks(this.x - nx * 0.4, this.y + 0.9, this.z - nz * 0.4, nx, nz, 4 + this.kickChain * 2, 0.7 + this.kickChain * 0.2, { color: this.kickChain >= 3 ? '#ff8a3a' : COL.gold });
@@ -568,7 +568,7 @@ Object.assign(Player, {
     const L = Math.hypot(dx, dz); dx /= L; dz /= L;
     if (!back) this.yaw = Math.atan2(dx, dz);
     this.dashDir = [dx, dz]; this.backstep = back; this.preDashSpeed = Math.hypot(this.vx, this.vz);
-    if (!this.onGround) { Sound.gasBurst(0.5); this.gasPuff(0.6); } // an air dash is a burst off the rig
+    if (!this.onGround) { Sound.say('airDash'); this.gasPuff(0.6); } // an air dash is a burst off the rig
     this.state = 'dash'; this.stateT = 0;
     this.squash(0.86);
     { const r = Cam.right(_v1), lat = dx * r.x + dz * r.z; Cam.tilt(-0.05 * lat); if (Math.abs(lat) > 0.5) FX.whip(lat, 0, 0.35 * Math.abs(lat)); } // the camera leans into a sideways dash, the frame smeared along it
@@ -582,7 +582,7 @@ Object.assign(Player, {
     if (!this.onGround) this.airDash--;
     this.attack = null;
     this.anim.setProc(back ? PROC_BACKSTEP : PROC_DASH, 0.04);
-    Sound.dashTear();
+    Sound.say('dash');
     FX.dust(this.x, this.y, this.z, 5, { dir: [-dx, -dz], speed: 3 });
     if (this.onGround) for (const side of [-0.12, 0.12]) FX.slashLine(this.x - dz * side, this.y + 0.03, this.z + dx * side, this.x - dx * 1.4 - dz * side, this.y + 0.03, this.z - dz * 1.4 + dx * side, { color: '#ffb35a', width: 0.03, life: 0.5 });
     FX.ring(this.x, this.y + 1, this.z, 0.1, 1.2, { color: '#cdefff', life: 0.18, thick: 0.08 });
@@ -634,13 +634,13 @@ Object.assign(Player, {
       if (this.coilT < MV.RUSH_TAP) return;
       if (this.rushCharge < 1) {
         this.rushCharge = Math.min(1, this.rushCharge + dt / MV.RUSH_CHARGE);
-        if (this.rushCharge >= 1) Sound.chargeTick(1);
+        if (this.rushCharge >= 1) Sound.say('rushLevel', { L: 1 });
       } else if (Combat.debt > 0 && this.rushBonus < MV.RUSH_GAIN * MV.RUSH_MAX_BURNS - 0.01) { // past full: pour Weight into the sprint, five at most
         this.rushBurnT += dt;
         if (this.rushBurnT >= MV.RUSH_BURN_T) {
           this.rushBurnT = 0; Combat.debt--; this.rushBonus += MV.RUSH_GAIN;
           Sound.rushBurn(this.rushBonus); FX.ring(this.x, this.y + 0.05, this.z, 1.6, 0.3, { color: COL.gold, life: 0.25, thick: 0.06, ground: true, ease: 'inCubic' });
-          if (this.rushBonus >= MV.RUSH_GAIN * MV.RUSH_MAX_BURNS - 0.01) { Sound.chargeTick(2); FX.ring(this.x, this.y + 1, this.z, 0.2, 1.4, { color: COL.gold, life: 0.3, thick: 0.08 }); } // full: it can't take more
+          if (this.rushBonus >= MV.RUSH_GAIN * MV.RUSH_MAX_BURNS - 0.01) { Sound.say('rushLevel', { L: 2 }); FX.ring(this.x, this.y + 1, this.z, 0.2, 1.4, { color: COL.gold, life: 0.3, thick: 0.08 }); } // full: it can't take more
         }
       }
       this.chargeCrackle(dt);
@@ -726,7 +726,7 @@ Object.assign(Player, {
     if (Input.peek('jump', 0.12)) {
       Input.take('jump'); this.endSlide();
       const L = s || 1, k = Math.max(s * 1.05, 9); this.vx = this.vx / L * k; this.vz = this.vz / L * k;
-      this.jump(this.takeJumpCharge(MV.SLIDE_JUMP)); Sound.flip();
+      this.jump(this.takeJumpCharge(MV.SLIDE_JUMP)); Sound.say('slideJump');
       return;
     }
     // off an edge: the momentum goes with you, and you're still crouched, so you land sliding
@@ -863,7 +863,7 @@ Object.assign(Player, {
     FX.star(h.tx, h.ty, h.tz, 0.6, { color: '#8ff4ff', life: 0.2 });
     FX.burst(h.tx, h.ty, h.tz, 10, { speed: [2, 6], colors: ['#ffffff', '#8ff4ff'], life: [0.1, 0.25] });
   },
-  grappleArc() { this.vy = Math.max(this.vy, 0) + MV.GRAPPLE_JUMP; this.grapple.arc = true; Sound.flip(); Sound.gasBurst(0.7); this.gasPuff(0.8); FX.ring(this.x, this.y + 0.2, this.z, 0.1, 1, { color: '#8ff4ff', life: 0.2, thick: 0.08 }); },
+  grappleArc() { this.vy = Math.max(this.vy, 0) + MV.GRAPPLE_JUMP; this.grapple.arc = true; Sound.say('grappleArc'); this.gasPuff(0.8); FX.ring(this.x, this.y + 0.2, this.z, 0.1, 1, { color: '#8ff4ff', life: 0.2, thick: 0.08 }); },
   stateGrapple(dt, mv) {
     const g = this.grapple;
     if (g.actor) { // a moving anchor: an enemy that pulls you in, or your partner
@@ -896,7 +896,7 @@ Object.assign(Player, {
     g.stall = sp < 4 && this.stateT > 0.2 ? (g.stall || 0) + dt : 0;
     if (g.stall > 0.18 && !g.ledge) return this.releaseGrapple(d < 3.5);
     if (this.stateT > 1.6) return this.releaseGrapple(false);
-    if (this.stateT > 0.2 && Input.peek('jump', 0.1)) { Input.take('jump'); this.releaseGrapple(false); this.vy = Math.max(this.vy, 6); this.flipT = 0.0001; Sound.flip(); return; }
+    if (this.stateT > 0.2 && Input.peek('jump', 0.1)) { Input.take('jump'); this.releaseGrapple(false); this.vy = Math.max(this.vy, 6); this.flipT = 0.0001; Sound.say('grappleHop'); return; }
     if (this.onGround && Math.hypot(g.x - this.x, g.z - this.z) < 2 && g.y - this.y < 2.5) this.releaseGrapple(false); // (an anchor high above: keep hauling you up the wall)
   },
   updateLedgePop(dt) { // after a ledge grapple: once you're above the lip, onto the roof you go
@@ -915,7 +915,7 @@ Object.assign(Player, {
     if (arrived && g && g.ledge) { // up and over the lip: exactly high enough to clear it, and a nudge onto the roof
       this.vy = Math.max(this.vy, Math.sqrt(2 * MV.GRAV * Math.max(0.5, g.y - this.y + 0.6)));
       this.ledgePop = { t: 1, dx: g.ledge[0], dz: g.ledge[1], y: g.y, lx: g.x, lz: g.z };
-      FX.dust(this.x, this.y, this.z, 6, { speed: 3 }); Sound.flip();
+      FX.dust(this.x, this.y, this.z, 6, { speed: 3 }); Sound.say('grappleLand');
     }
     if (!arrived && sp > 14) { // flung: the rope snaps and you fly on
       FX.ring(this.x, this.y + 1, this.z, 0.2, 1.4, { color: '#dff8ff', life: 0.22, thick: 0.05 });
@@ -1101,7 +1101,7 @@ Object.assign(Player, {
       const tip = [J.tip.x, J.tip.y, J.tip.z];
       if (lv > this.waveLevel) { // a level: the ground gives a little more
         this.waveLevel = lv;
-        Sound.jumpTier(lv); Cam.addTrauma(0.08 + lv * 0.03); Cam.punchZoom(0.01); this.squash(0.94);
+        Sound.say('jumpTier', { tier: lv }); Cam.addTrauma(0.08 + lv * 0.03); Cam.punchZoom(0.01); this.squash(0.94);
         this.groundCracks(this.x, this.y, this.z, 2 + lv, 0.8 + lv * 0.45, { color: lv >= 4 ? '#ff8a3a' : COL.gold, width: 0.035, life: 2.5 });
         FX.ring(this.x, this.y + 0.04, this.z, 2 + lv * 0.5, 0.3, { color: COL.gold, life: 0.35, thick: 0.06, ground: true, ease: 'inCubic' });
       }
@@ -1137,7 +1137,7 @@ Object.assign(Player, {
       for (let i = 0; i < 8; i++) FX.shard(J.tip.x, this.y + 0.05, J.tip.z, rand(-2, 2), rand(2, 5), rand(-2, 2), { size: rand(0.04, 0.1), color: '#3a3042', life: 0.8 });
       Sound.slideStart();
     }
-    if (t > 0.62 && t - dt <= 0.62) { FX.star(J.tip.x, J.tip.y, J.tip.z, 0.7, { color: '#fff', life: 0.2 }); Sound.swing({ power: 1.2 }); }
+    if (t > 0.62 && t - dt <= 0.62) { FX.star(J.tip.x, J.tip.y, J.tip.z, 0.7, { color: '#fff', life: 0.2 }); Sound.say('swordFlick'); }
     if (t > 0.35 && cancel()) return;
     if (this.anim.done) this.state = 'free';
   },
@@ -1172,12 +1172,12 @@ Object.assign(Player, {
     }
     this.jcT += dt;
     if (this.jcT < MV.JC_DELAY) return;
-    if (this.jumpCharge < 1) { this.jumpCharge = Math.min(1, this.jumpCharge + dt / MV.JC_CHARGE); if (this.jumpCharge >= 1) Sound.chargeTick(1); }
+    if (this.jumpCharge < 1) { this.jumpCharge = Math.min(1, this.jumpCharge + dt / MV.JC_CHARGE); if (this.jumpCharge >= 1) Sound.say('jumpCharged'); }
     else if (this.jumpTier < MV.JC_MAX_TIER && Combat.debt >= MV.JC_COST) {
       this.jcBurnT += dt;
       if (this.jcBurnT >= MV.JC_BURN_T) {
         this.jcBurnT = 0; Combat.debt -= MV.JC_COST; this.jumpTier++;
-        Sound.jumpTier(this.jumpTier); Cam.addTrauma(0.06 + this.jumpTier * 0.02);
+        Sound.say('jumpTier', { tier: this.jumpTier }); Cam.addTrauma(0.06 + this.jumpTier * 0.02);
         FX.ring(this.x, this.y + 0.04, this.z, 2.4, 0.4, { color: COL.gold, life: 0.3, thick: 0.08, ground: true, ease: 'inCubic' });
         FX.burst(this.x, this.y + 0.1, this.z, 6 + this.jumpTier * 2, { dir: [0, 1, 0], spread: 0.6, speed: [2, 5], colors: [COL.gold, '#fff3c8'], life: [0.2, 0.4], grav: 0 });
         this.groundCracks(this.x, this.y, this.z, 2 + this.jumpTier, 0.6 + this.jumpTier * 0.35, { color: COL.gold, width: 0.03, life: 1.6 });

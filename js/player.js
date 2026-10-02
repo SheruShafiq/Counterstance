@@ -366,7 +366,7 @@ const Player = {
     this.state = 'wheelCharge'; this.stateT = 0; this.attack = null; this.attackDownAt = -1; this.stopSprint();
     this.wc = { e, L: 0, capT: 0, hint: false };
     this.anim.play(A.wheel, 0); this.anim.clipT = (strikeT(A.wheel) || 0.1) + 0.02;
-    Sound.gasBurst(0.5); this.gasPuff(0.6);
+    Sound.say('wheelCharge'); this.gasPuff(0.6);
   },
   stateWheelCharge(dt) {
     const w = this.wc, TH = WHEEL_LEVELS;
@@ -378,7 +378,7 @@ const Player = {
     const can = Math.min(TH.length, 1 + Math.floor(Math.max(0, Combat.debt) / WHEEL_COST)); // level 1 is free, each one past it costs Weight
     const want = TH.filter((t) => this.stateT >= t).length;
     if (want > w.L && w.L < can) {
-      w.L = Math.min(want, can); Sound.chargeTick(w.L);
+      w.L = Math.min(want, can); Sound.say('wheelLevel', { L: w.L });
       FX.ring(this.x, this.y + 1, this.z, 0.4, 1.6 + w.L * 0.35, { color: w.L >= 3 ? COL.gold : '#e8f6ff', life: 0.25, thick: 0.06 });
       if (w.L >= 2) HUD.notes.push({ text: `WHEEL · LEVEL ${w.L} · −${WHEEL_COST * (w.L - 1)} WEIGHT`, t: 0, color: w.L >= 3 ? COL.gold : '#e8f6ff' });
     }
@@ -404,7 +404,7 @@ const Player = {
     this.whl = { e, L, aim, phase: 'fly', hits: 0, passed: new Set(), cutAt: 0, N: 12 + 6 * L, iv: Math.max(0.02, 0.04 - 0.005 * L), sp: 38 + 8 * L, area: 2.6 + 0.8 * L };
     if (e) this.faceTo(e.x, e.z); else this.faceTo(aim[0], aim[2]);
     this.anim.play(A.wheel, 0); this.anim.clipT = (strikeT(A.wheel) || 0.1) + 0.02; // blades out
-    Sound.gasBurst(1.2 + 0.2 * L); Sound.dashTear(); this.gasPuff(1.4 + 0.3 * L); Cam.punchZoom(-0.06 - 0.01 * L); Cam.addTrauma(0.2 + 0.05 * L);
+    Sound.say('wheelLaunch', { L }); this.gasPuff(1.4 + 0.3 * L); Cam.punchZoom(-0.06 - 0.01 * L); Cam.addTrauma(0.2 + 0.05 * L);
     const c = e ? e.center : aim; FX.speedLines = Math.max(FX.speedLines, 0.3 + 0.08 * L); FX.speedCenter = [c[0], c[1], c[2]];
   },
   stateWheel(dt) {
@@ -417,7 +417,7 @@ const Player = {
       this.vx = dx * w.sp; this.vy = dy * w.sp; this.vz = dz * w.sp; if (e) this.faceTo(e.x, e.z);
       this.move(dt);
       if ((w.gh = (w.gh || 0) - dt) <= 0) { w.gh = 0.025; FX.ghost(this, '#e8f6ff', 0.4, 0.2); }
-      if ((w.cutAt -= dt) <= 0) { w.cutAt = 0.07; Sound.cut(3, 1.3); }
+      if ((w.cutAt -= dt) <= 0) { w.cutAt = 0.07; Sound.say('wheelWhir'); }
       this.wheelDisc(1.3 + 0.12 * w.L);
       for (const o of Enemies.list) if (o !== e && o.alive && !w.passed.has(o) && Math.hypot(o.x - this.x, o.z - this.z) < 2.2 && Math.abs(o.y - this.y) < 2.2) { w.passed.add(o); o.takeHit({ dmg: 14, dir: [o.x - this.x, o.z - this.z], power: 1.4, kind: 'slash', launch: 6 }); this.onHitEnemy(o, 1.4, { stop: 0.03, cut: 3 }, null); }
       const arrived = e ? d < 1.6 : this.onGround || d < 0.9;
@@ -425,9 +425,9 @@ const Player = {
         w.phase = 'grind'; w.t = 0; this.vx = this.vy = this.vz = 0; Cam.addTrauma(0.35 + 0.05 * w.L); Cam.punchZoom(0.04);
         // with nobody there, no ink frame (the user, 2026-09-29: "Wheel with nobody still gives me an impact frame, which feels a bit redundant")
         w.someone = !!e || w.passed.size > 0 || Enemies.list.some((o) => o.alive && Math.hypot(o.x - c[0], o.z - c[2]) < w.area + o.r && Math.abs(o.y - c[1]) < 3);
-        if (w.someone) FX.impactFrame(c[0], c[1], c[2], { dur: 0.05, mode: 'parry', color: '#e8f6ff' });
+        if (w.someone) FX.impactFrame(c[0], c[1], c[2], { dur: 0.05, mode: 'parry', color: '#e8f6ff', style: 'drop' });
         w.ground = !e || !(e.cfg.fly || !e.onGround); // it lands: the ground takes it too
-        if (w.ground) { const gx = e ? e.x : w.aim[0], gz = e ? e.z : w.aim[2], gy = World.groundAt(gx, gz, this.y + 1); FX.ring(gx, gy + 0.06, gz, 0.4, w.area + 1, { color: '#e8f6ff', life: 0.35, thick: 0.1, ground: true }); FX.dust(gx, gy, gz, 14 + 4 * w.L, { speed: 6, up: 2 }); Sound.kneeLand(0.5 + 0.1 * w.L); }
+        if (w.ground) { const gx = e ? e.x : w.aim[0], gz = e ? e.z : w.aim[2], gy = World.groundAt(gx, gz, this.y + 1); FX.ring(gx, gy + 0.06, gz, 0.4, w.area + 1, { color: '#e8f6ff', life: 0.35, thick: 0.1, ground: true }); FX.dust(gx, gy, gz, 14 + 4 * w.L, { speed: 6, up: 2 }); Sound.say('wheelLand', { k: 0.5 + 0.1 * w.L }); }
       }
       return;
     }
@@ -443,10 +443,10 @@ const Player = {
       if (e && e.alive) {
         const kick = last && !w.ground;
         e.takeHit({ dmg: last ? (kick ? 18 + 4 * w.L : 24) : 7, dir: f, power: last ? 3 : 0.3, kind: 'slash', launch: last && !kick ? 14 : 0 });
-        Sound.slashHit({ pan: panOf(e.x, e.z), power: last ? 2 : 0.8, cut: w.hits % 5, chain: w.hits, seq: 0 }); e.shake(0.05, 0.05, !e.onGround);
+        Sound.say('wheelHit', { pan: panOf(e.x, e.z), power: last ? 2 : 0.8, cut: w.hits % 5, chain: w.hits, seq: 0 }); e.shake(0.05, 0.05, !e.onGround);
       }
       for (const o of around) if (o.alive) { o.takeHit({ dmg: last ? 12 : 4, dir: [o.x - this.x, o.z - this.z], power: last ? 1.8 : 0.2, kind: 'slash', launch: last ? 9 : 0 }); if (w.hits % 3 === 0) o.freezeFor(0.06); }
-      if (!e && !around.length && w.hits % 2) Sound.cut(3, 1.2); // cutting air and stone
+      if (!e && !around.length && w.hits % 2) Sound.say('wheelAir'); // cutting air and stone
       const a = rand(0, TAU), r = 0.8; FX.slashLine(c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r * 0.8, c[2] + f[1] * Math.cos(a) * 0.2, c[0] - Math.cos(a) * r, c[1] - Math.sin(a) * r * 0.8, c[2], { color: w.hits % 2 ? '#ffffff' : '#cfefff', width: 0.03, life: 0.16 });
       FX.burst(c[0], c[1], c[2], 6, { speed: [4, 10], colors: ['#fff', COL.gold], life: [0.06, 0.18] });
       if (w.ground && w.hits % 4 === 0) { const gy = w.aim ? w.aim[1] : World.groundAt(this.x, this.z, this.y + 1); FX.ring(this.x, gy + 0.05, this.z, 0.3, w.area, { color: '#cfefff', life: 0.18, thick: 0.05, ground: true }); if (!e && !around.length) this.stoneSpray(this.x, gy, this.z, f, 0.3); else FX.dust(this.x, gy, this.z, 4, { speed: 5, up: 1 }); }
@@ -460,12 +460,12 @@ const Player = {
         this.groundCracks(this.x, gy, this.z, 5 + w.L, 1.1 + 0.25 * w.L, { color: '#e8d8c0', width: 0.025, life: 1.2 }); // its mark: cut lines in the stone, not a stain
         Sound.wheelGround(w.L);
       }
-      if (last && (e || around.length)) { Time.freeze(0.1); Cam.snapKick(1, 0, 0.03); FX.impactFrame(c[0], c[1], c[2], { dur: 0.08, mode: 'color', color: '#e8f6ff' }); FX.impactFrame(c[0], c[1], c[2], { dur: 0.1, mode: 'parry', color: COL.gold, chain: true }); if (e) e.sqAt = Time.real; }
+      if (last && (e || around.length)) { Time.freeze(0.1); Cam.snapKick(1, 0, 0.03); FX.impactFrame(c[0], c[1], c[2], { dur: 0.08, mode: 'color', color: '#e8f6ff' }); FX.impactFrame(c[0], c[1], c[2], { dur: 0.1, mode: 'parry', color: COL.gold, chain: true, style: 'ring' }); if (e) e.sqAt = Time.real; }
     }
     if (w.hits >= w.N || (e && !e.alive && !around.length)) {
       if (e && e.alive && !w.ground) return this.wheelKick(e);
       // off the ground: spring up and away
-      this.state = 'free'; this.whl = null; this.vy = 7; this.vx = -f[0] * 4; this.vz = -f[1] * 4; this.onGround = false; this.flipT = 0.0001; Sound.flip(); this.gasPuff(0.8);
+      this.state = 'free'; this.whl = null; this.vy = 7; this.vx = -f[0] * 4; this.vz = -f[1] * 4; this.onGround = false; this.flipT = 0.0001; Sound.say('wheelSpring'); this.gasPuff(0.8);
     }
   },
   // Stone chips off the roof, flung out along the spin (the blades travel across the wheel's front): lit wedges of roof that tumble,
@@ -487,7 +487,7 @@ const Player = {
     e.vx = f[0] * 16; e.vz = f[1] * 16; if (!e.cfg.fly) e.vy = Math.max(e.vy, 3); // brakes at 16 m/s²: 8 m off
     const c = e.center;
     FX.ring(c[0], c[1], c[2], 0.3, 2.6, { color: '#ffffff', life: 0.25, thick: 0.08 }); FX.burst(c[0], c[1], c[2], 14, { speed: [6, 14], colors: ['#fff', '#cfefff'], life: [0.08, 0.25] });
-    Sound.kneeLand(0.8); Sound.gasBurst(0.9); Cam.kickDir(f[0], 0, f[1], 0.5); Cam.addTrauma(0.3);
+    Sound.say('wheelKick'); Cam.kickDir(f[0], 0, f[1], 0.5); Cam.addTrauma(0.3);
     this.vy = -14; this.vx = -f[0] * 3; this.vz = -f[1] * 3; this.onGround = false; this.gasPuff(0.8); // and down you go
   },
   // the spinning disc of blades round the body (the wheel's own light), in the plane of the spin
@@ -506,7 +506,7 @@ const Player = {
     this.leaveMoveState(); this.state = 'catch'; this.stateT = 0; this.attack = null; this.stopSprint(); this.vx *= 0.2; this.vz *= 0.2;
     this.catchE = e; this.catchHit = false; this.faceTo(e.x, e.z);
     this.anim.play(A.slash2, 0.001); this.anim.clipT = 0; // cocked, waiting for it
-    FX.text(this.x, this.y + 2.3, this.z, 'CATCH', { size: 16, color: '#cfefff', life: 0.5, pop: 1.3 }); Sound.swing({ power: 0.4 });
+    FX.text(this.x, this.y + 2.3, this.z, 'CATCH', { size: 16, color: '#cfefff', life: 0.5, pop: 1.3 }); Sound.say('catchSwing');
   },
   stateCatch(dt) {
     const e = this.catchE; this.physics(dt, [0, 0], 30, 0, false);
@@ -521,7 +521,7 @@ const Player = {
         if (e.alive) { e.vx = f[0] * 20; e.vz = f[1] * 20; e.vy = Math.max(e.vy || 0, 5); e.onGround = false; } // straight back: ~12 m
         this.onHitEnemy(e, 3, { stop: 0.055, cut: 3 }, null);
         const c = e.center; FX.impactLines(c[0], c[1], c[2], { n: 14, len: [0.8, 2.4], life: 0.16, r0: 0.3, color: '#cfefff' }); FX.ring(c[0], c[1], c[2], 0.3, 2.4, { color: '#cfefff', life: 0.25, thick: 0.07 });
-        Sound.kneeLand(0.6); Cam.kickDir(f[0], 0, f[1], 1); e.caught = true;
+        Sound.say('catchLand'); Cam.kickDir(f[0], 0, f[1], 1); e.caught = true;
       }
       return;
     }
@@ -536,7 +536,7 @@ const Player = {
   startSpinCut() {
     const sp = Math.hypot(this.vx, this.vz); if (sp > 1) this.yaw = Math.atan2(this.vx, this.vz);
     this.startAttack('spinCut', null);
-    Sound.gasBurst(1); Sound.cut(3, 1.6); this.gasPuff(1.2); Cam.punchZoom(-0.04); FX.whip(1, 0, 0.3);
+    Sound.say('spinCut'); this.gasPuff(1.2); Cam.punchZoom(-0.04); FX.whip(1, 0, 0.3);
     FX.ring(this.x, this.y + 1, this.z, 0.4, 2.8, { color: '#e8f6ff', life: 0.3, thick: 0.05, ground: true });
   },
   // a burst of gas off the rig (ODM): a white puff thrown back along the move
@@ -560,12 +560,12 @@ const Player = {
       if (carrySpeed > 1) this.yaw = Math.atan2(this.vx, this.vz);
       if (def.boost) { const sp = Math.max(carrySpeed, def.boost); this.vx = Math.sin(this.yaw) * sp; this.vz = Math.cos(this.yaw) * sp; }
       this.anim.play(A[def.clip], def.boost ? 1.4 : 1.15);
-      Sound.cut(def.cut, def.power); this.attack.swung = true; this.squash(0.9);
+      Sound.say('swing', { c: def.cut, p: def.power }); this.attack.swung = true; this.squash(0.9);
       FX.slashLine(this.x, this.y + 0.4, this.z, this.x + this.vx * 0.12, this.y + 2, this.z + this.vz * 0.12, { color: '#fff', width: 0.05, life: 0.18 });
       if (def.boost) { FX.dust(this.x, this.y, this.z, 10, { dir: [-Math.sin(this.yaw), -Math.cos(this.yaw)], speed: 5 }); Cam.punchZoom(-0.05); }
       return;
     }
-    if (def.plummet) { this.vy = Math.max(this.vy, 3); this.anim.play(A[def.clip], 1); Sound.cut(4, 1.4); return; } // a hitch at the top, then straight down
+    if (def.plummet) { this.vy = Math.max(this.vy, 3); this.anim.play(A[def.clip], 1); Sound.say('plummetStart'); return; } // a hitch at the top, then straight down
     // aim: the locked target if close, else where you're pushing, else the camera
     const t = this.target;
     if (t && Math.hypot(t.x - this.x, t.z - this.z) < 7.5) {
@@ -583,7 +583,7 @@ const Player = {
     if (!at.swung && at.t >= def.active[0] - 0.03) {
       at.swung = true;
       if (this.onGround) { this.vx = Math.sin(this.yaw) * at.lungeV; this.vz = Math.cos(this.yaw) * at.lungeV; }
-      Sound.cut(def.cut, def.power); this.squash(def.finisher ? 0.86 : 0.93);
+      Sound.say('swing', { c: def.cut, p: def.power }); this.squash(def.finisher ? 0.86 : 0.93);
       if (!this.onGround && AIR_STRING.includes(at.key)) this.airCuts = (this.airCuts || 0) + 1; // no hop: you hang by connecting (below), and a miss falls
     }
     if (def.hop && !at.hopped && at.t >= def.hop) { at.hopped = true; this.vy = 5.5; this.onGround = false; }
@@ -691,7 +691,7 @@ const Player = {
     { const H = this.smear.hist, n = H.length; for (let i = Math.max(1, n - 7); i < n; i++) FX.slashLine(H[i - 1].tx, H[i - 1].ty, H[i - 1].tz, H[i].tx, H[i].ty, H[i].tz, { color: '#ffffff', width: 0.012 + 0.012 * (i / n), life: 0.28 }); } // and its curve hangs in the air a moment
     if (big || def.finisher || def.launch >= 15) e.sqAt = Time.real; // two frames of an extreme squash on the body (Imai: 1-2 frames of 24)
     // the catch cut: a light enemy still flying in on your line, cut as it arrives
-    if (e.yankUntil && Time.real < e.yankUntil && !e.caught) { e.caught = true; const c = e.center; FX.impactFrame(c[0], c[1], c[2], { dur: 0.07, mode: 'parry', color: '#cfefff' }); Time.freeze(0.08); Sound.gasBurst(0.8); FX.word('CATCH', c[0], c[1] + 1.6, c[2], 'CAUGHT', { size: 18, color: '#cfefff', life: 0.7, pop: 1.5 }); Cam.addTrauma(0.25); }
+    if (e.yankUntil && Time.real < e.yankUntil && !e.caught) { e.caught = true; const c = e.center; FX.impactFrame(c[0], c[1], c[2], { dur: 0.07, mode: 'parry', color: '#cfefff', style: 'cut', ang: 0 }); Time.freeze(0.08); Sound.say('catchSnap'); FX.word('CATCH', c[0], c[1] + 1.6, c[2], 'CAUGHT', { size: 18, color: '#cfefff', life: 0.7, pop: 1.5 }); Cam.addTrauma(0.25); }
     const hx = e.x, hy = e.y + 1.1 * e.scale, hz = e.z, L = 0.9 + power * 0.2;
     FX.slashLine(hx - d[0] * L, hy - d[1] * L, hz - d[2] * L, hx + d[0] * L, hy + d[1] * L, hz + d[2] * L, { color: '#fff', width: 0.05 + power * 0.02, life: 0.18 });
     FX.slashLine(hx - d[0] * L * 0.8, hy - d[1] * L * 0.8 - 0.04, hz - d[2] * L * 0.8, hx + d[0] * L * 0.8, hy + d[1] * L * 0.8 - 0.04, hz + d[2] * L * 0.8, { color: COL.red, width: 0.02, life: 0.22 });
@@ -702,13 +702,13 @@ const Player = {
       FX.ring(e.x, e.y + 0.05, e.z, 0.3, 2.4, { color: '#e8e0d8', life: 0.3, thick: 0.06, ground: true });
       for (let i = 0; i < 10; i++) FX.spark(e.x + rand(-0.4, 0.4), e.y + 0.2, e.z + rand(-0.4, 0.4), rand(-1, 1), rand(8, 16), rand(-1, 1), { color: '#e8e0d8', life: 0.3, grav: 20, width: 0.03 });
       FX.dust(e.x, e.y, e.z, 8, { speed: 3, up: 3 });
-      if (def.heavy && at && !at.inked) { at.inked = true; FX.impactFrame(hx, hy, hz, { dur: 0.08, mode: 'parry', color: COL.gold }); }
+      if (def.heavy && at && !at.inked) { at.inked = true; FX.impactFrame(hx, hy, hz, { dur: 0.08, mode: 'parry', color: COL.gold, style: 'cut', ang: this.bladeScreenAng() }); }
     }
-    if (def.finisher && at && !at.inked) { at.inked = true; FX.impactFrame(hx, hy, hz, { dur: 0.1, mode: 'parry', color: COL.gold }); FX.zoomBlur(hx, hy, hz, 0.5); } // the finisher is the weighty one
+    if (def.finisher && at && !at.inked) { at.inked = true; FX.impactFrame(hx, hy, hz, { dur: 0.1, mode: 'parry', color: COL.gold, style: 'ring' }); FX.zoomBlur(hx, hy, hz, 0.5); } // the finisher is the weighty one
     this.chainHits = (this.chainHits || 0) + 1;
     if (this.chainHits >= 4) FX.text(hx, hy + 1.2, hz, `${this.chainHits}`, { size: 14 + Math.min(12, this.chainHits), color: this.chainHits >= 8 ? COL.gold : '#e8e0d8', life: 0.45, pop: 1.3 });
     this.hitsThisTick = this.hitTick === this.time ? (this.hitsThisTick || 0) + 1 : 0; this.hitTick = this.time; // the wheel: several in one tick ratatat instead of piling up
-    Sound.slashHit({ pan: panOf(e.x, e.z), power, stop: stop * hs, cut: def.cut || 0, chain: this.chainHits, punish, seq: this.hitsThisTick });
+    Sound.say('hit', { pan: panOf(e.x, e.z), power, stop: stop * hs, cut: def.cut || 0, chain: this.chainHits, punish, seq: this.hitsThisTick });
   },
   // The motion ribbons react to force: a hit flicks them along the cut, a parry blows them back, a kill throws them.
   ribbonKick(d, k) {
@@ -719,14 +719,34 @@ const Player = {
     }
   },
   // the fall and the plummet land: the ground takes it
-  groundSlam(k, dir, quiet = false) { // quiet: the caller plays its own sound
+  bladeScreenAng() { // the blade's angle on screen (radians, 0 = right): an ink frame's lines run along the cut that made it
+    const a = R.toUV(this.J.haR.x, this.J.haR.y, this.J.haR.z), b = R.toUV(this.J.tip.x, this.J.tip.y, this.J.tip.z), asp = R.camera ? R.camera.aspect : 1.7;
+    return Math.atan2(b[1] - a[1], (b[0] - a[0]) * asp);
+  },
+  // style (CS-161, 2026-10-02: no two moves share a look): 'slam' (a slam attack: as it was), 'column' (the plummet: straight down,
+  // so everything goes straight up: a tight ring, a pillar of dust, debris thrown high, a short star of cracks), 'crater' (the drag
+  // slam: a body driven in: a low wave of dust rolling outward, slabs thrown wide, long cracks); quiet: the caller plays its own sound
+  groundSlam(k, dir, quiet = false, style = 'slam') {
     const x = this.x + dir[0] * 1.2, z = this.z + dir[1] * 1.2, y = this.y;
-    this.groundCracks(x, y, z, 5 + Math.round(k * 3), 1.4 + k, { color: '#e8d8c0', width: 0.04, life: 1.4 });
-    FX.ring(x, y + 0.05, z, 0.3, 2.5 + k * 1.5, { color: '#e8e0d8', life: 0.35, thick: 0.08, ground: true });
-    FX.dust(x, y, z, 12 + Math.round(k * 8), { speed: 5 + k * 2, size: [0.3, 0.8], life: [0.4, 0.9] });
-    for (let i = 0; i < 8; i++) FX.shard(x, y + 0.05, z, rand(-3, 3), rand(3, 7), rand(-3, 3), { size: rand(0.04, 0.1), color: '#3a3042', life: 0.9 });
+    if (style === 'column') {
+      this.groundCracks(x, y, z, 7, 0.9 + k * 0.5, { color: '#e8d8c0', width: 0.035, life: 1.2 });
+      FX.ring(x, y + 0.05, z, 0.2, 1.4 + k * 0.6, { color: '#fff2dc', life: 0.22, thick: 0.12, ground: true, ease: 'outQuart' });
+      for (let i = 0; i < 14; i++) FX.dust(x + rand(-0.3, 0.3), y + rand(0, 0.4), z + rand(-0.3, 0.3), 1, { speed: 0.6, up: rand(5, 9), size: [0.35, 0.8], life: [0.5, 1] }); // the pillar
+      for (let i = 0; i < 12; i++) FX.shard(x + rand(-0.3, 0.3), y + 0.05, z + rand(-0.3, 0.3), rand(-1.2, 1.2), rand(7, 13), rand(-1.2, 1.2), { size: rand(0.05, 0.12), color: pick(['#9a90a4', '#7e7488', '#b8aec0']), life: 1.3, grav: 24 });
+    } else if (style === 'crater') {
+      this.groundCracks(x, y, z, 9 + Math.round(k * 2), 2 + k, { color: '#e8d8c0', width: 0.045, life: 1.8 });
+      FX.ring(x, y + 0.05, z, 0.5, 3.5 + k * 1.5, { color: '#e8e0d8', life: 0.45, thick: 0.1, ground: true });
+      FX.ring(x, y + 0.04, z, 0.3, 1.8 + k * 0.6, { color: '#ffd9a0', life: 0.25, thick: 0.14, ground: true });
+      for (let i = 0; i < 24; i++) { const a = i / 24 * TAU + rand(-0.1, 0.1); FX.dust(x + Math.sin(a) * 0.6, y, z + Math.cos(a) * 0.6, 1, { dir: [Math.sin(a), Math.cos(a)], speed: 6 + k * 2, size: [0.4, 0.9], up: 0.3, life: [0.6, 1.1] }); } // the wave, rolling out low
+      for (let i = 0; i < 10; i++) { const a = rand(0, TAU), sp = rand(4, 9); FX.shard(x, y + 0.05, z, Math.sin(a) * sp, rand(3, 6), Math.cos(a) * sp, { size: rand(0.12, 0.22), color: pick(['#2a2230', '#3a3240', '#8a8094']), life: 1.4, grav: 22 }); } // slabs
+    } else {
+      this.groundCracks(x, y, z, 5 + Math.round(k * 3), 1.4 + k, { color: '#e8d8c0', width: 0.04, life: 1.4 });
+      FX.ring(x, y + 0.05, z, 0.3, 2.5 + k * 1.5, { color: '#e8e0d8', life: 0.35, thick: 0.08, ground: true });
+      FX.dust(x, y, z, 12 + Math.round(k * 8), { speed: 5 + k * 2, size: [0.3, 0.8], life: [0.4, 0.9] });
+      for (let i = 0; i < 8; i++) FX.shard(x, y + 0.05, z, rand(-3, 3), rand(3, 7), rand(-3, 3), { size: rand(0.04, 0.1), color: '#3a3042', life: 0.9 });
+    }
     Cam.addTrauma(0.3 + k * 0.2); Cam.kickDir(0, -1, 0, 1 + k);
-    if (!quiet) Sound.groundSlam(k);
+    if (!quiet) Sound.say(style === 'column' ? 'plummetLand' : style === 'crater' ? 'dragLand' : 'slamAttack', { k });
   },
   // the air string's end: straight down, cutting whatever is under you, and the ground pops them up
   statePlummet(dt, at, def) {
@@ -739,9 +759,9 @@ const Player = {
     }
     if (!at.landed) { // the ground takes it, and everything near bounces
       at.landed = true; at.landT = at.t; this.vx = this.vz = 0;
-      this.anim.play(A.plungeLand, 1); this.groundSlam(1.3, [0, 0]);
+      this.anim.play(A.plungeLand, 1); this.groundSlam(1.3, [0, 0], false, 'column');
       for (const e of Enemies.list) if (e.alive && e.state !== 'spawn' && Math.hypot(e.x - this.x, e.z - this.z) < 3.2 + e.r && Math.abs(e.y - this.y) < 1.5) { e.takeHit({ dmg: def.dmg * 0.6, dir: [e.x - this.x, e.z - this.z], power: 1.4, kind: 'slash', launch: 7 }); if (!at.hits.has(e)) this.onHitEnemy(e, 1.4, def, at); }
-      FX.impactFrame(this.x, this.y + 0.5, this.z, { dur: 0.09, mode: 'parry', color: COL.gold });
+      FX.impactFrame(this.x, this.y + 0.5, this.z, { dur: 0.09, mode: 'parry', color: COL.gold, style: 'drop' });
     }
     this.move(dt);
     if (at.t - at.landT > 0.42 || (at.t - at.landT > 0.2 && Input.peek('attack', 0.1))) { this.state = 'free'; this.attack = null; this.combo = 0; }
@@ -783,7 +803,7 @@ const Player = {
     else { const mv = this.worldMove(Input.stick()); if (Math.hypot(mv[0], mv[1]) > 0.2) this.yaw += wrapAngle(Math.atan2(mv[0], mv[1]) - this.yaw) * Math.min(1, 8 * dt); }
     const L = PL.IAI_LEVELS.filter((t) => this.iaiT * Tune.get('chargeSpeed') >= t).length;
     if (L > this.iaiLevel) {
-      this.iaiLevel = L; Sound.chargeTick(L);
+      this.iaiLevel = L; Sound.say('iaiLevel', { L });
       FX.star(this.J.pom.x, this.J.pom.y, this.J.pom.z, 0.5 + L * 0.3, { color: L >= 3 ? COL.gold : '#fff', life: 0.3 });
       FX.ring(this.x, this.y + 0.05, this.z, 2.2, 0.2, { color: L >= 3 ? COL.gold : '#cfefff', life: 0.25, thick: 0.05, ground: true, ease: 'inCubic' });
     }
@@ -793,7 +813,7 @@ const Player = {
   // Let go of the charge (GDD 3.2): level 1 the pass-through cut, level 2 the heavy launcher, level 3 the beam.
   releaseIai() {
     const L = this.iaiLevel;
-    if (L === 2) { this.state = 'free'; this.startAttack('launcher', this.worldMove(Input.stick())); Sound.iaiRelease(2); return; }
+    if (L === 2) { this.state = 'free'; this.startAttack('launcher', this.worldMove(Input.stick())); Sound.say('release', { L: 2 }); return; }
     if (L >= 3) { const e = this.elimTarget(); return e ? this.startElim(e) : this.fireBeam(); } // someone in reach: the teleport combo; nobody: the beam
     this.launchCut(L, PL.IAI_DIST[L], PL.IAI_DMG[L], false);
   },
@@ -832,7 +852,7 @@ const Player = {
     const dx = this.x - e.x, dz = this.z - e.z, d = Math.hypot(dx, dz) || 1; this.vx = dx / d * 3; this.vz = dz / d * 3;
     e.freezeFor(0.18); e.shake(0.1, 0.08, !e.onGround); if (!e.cfg.fly && !e.onGround) e.vy = Math.min(e.vy, -3); // stepped on: pushed down a little
     const c = e.center; FX.ring(c[0], c[1] + 0.6, c[2], 0.2, 1.4, { color: '#ffffff', life: 0.22, thick: 0.08 }); FX.dust(c[0], c[1] + 0.6, c[2], 5, { speed: 2 });
-    this.squash(1.2); FX.ghost(this, '#e8f2ff', 0.3, 0.2); Sound.wallKick(); Sound.flip();
+    this.squash(1.2); FX.ghost(this, '#e8f2ff', 0.3, 0.2); Sound.say('enemyStep');
   },
   airLungeTarget() {
     if ((this.airLunges || 0) >= 2 && !this.onGround) return null;
@@ -858,7 +878,7 @@ const Player = {
     this.followT = 0; this.state = 'follow'; this.stateT = 0; this.attack = null;
     this.fol = { e, from: [this.x, this.y, this.z] };
     this.faceTo(e.x, e.z); this.anim.play(A.airSlash, 1.3);
-    Sound.dashTear(); Cam.punchZoom(-0.04); FX.dust(this.x, this.y, this.z, 10, { speed: 4, up: 2 });
+    Sound.say('follow'); Cam.punchZoom(-0.04); FX.dust(this.x, this.y, this.z, 10, { speed: 4, up: 2 });
   },
   stateFollow(dt) {
     const f = this.fol, e = f.e, u = Math.min(1, this.stateT / 0.16), k = Ease.outCubic(u);
@@ -872,7 +892,7 @@ const Player = {
     let best = null, bd = 4.5;
     for (const e of Enemies.list) if (e.alive && !e.onGround && !e.cfg.fly) { const d = Math.hypot(e.x - this.x, e.y - this.y, e.z - this.z); if (d < bd) { bd = d; best = e; } }
     this.juggleT = 0; this.state = 'dragSlam'; this.stateT = 0; this.attack = null; this.dragged = best; this.dragLanded = false;
-    this.anim.play(A.plunge, 1); Sound.cut(4, 1.6); Cam.punchZoom(-0.05);
+    this.anim.play(A.plunge, 1); Sound.say('dragDown'); Cam.punchZoom(-0.05);
     if (best) FX.word('DOWN', best.x, best.y + 2, best.z, 'DOWN', { size: 16, color: COL.gold, life: 0.5, pop: 1.3 });
   },
   stateDragSlam(dt) {
@@ -885,8 +905,8 @@ const Player = {
     }
     if (!this.dragLanded) { // the ground
       this.dragLanded = true; this.slammedAt = this.stateT; this.vx = this.vz = 0; this.anim.play(A.plungeLand, 1);
-      this.groundSlam(2, [dx, dz]);
-      FX.impactFrame(this.x, this.y + 0.6, this.z, { dur: 0.12, mode: 'parry', color: COL.gold });
+      this.groundSlam(2, [dx, dz], false, 'crater');
+      FX.impactFrame(this.x, this.y + 0.6, this.z, { dur: 0.12, mode: 'parry', color: COL.gold, style: 'drop' });
       if (e && e.alive) { e.frozenT = 0; e.y = this.y; e.takeHit({ dmg: 40, dir: [dx, dz], power: 2.2, kind: 'slash', launch: 7 }); this.onHitEnemy(e, 2.2, { stop: 0.1 }); }
       for (const o of Enemies.list) if (o !== e && o.alive && o.state !== 'spawn' && Math.hypot(o.x - this.x, o.z - this.z) < 3.8 + o.r) o.takeHit({ dmg: 15, dir: [o.x - this.x, o.z - this.z], power: 1.4, kind: 'slash', launch: 6 });
     }
@@ -919,7 +939,7 @@ const Player = {
   startElim(e) {
     this.state = 'elim'; this.stateT = 0; this.attack = null; this.stopSprint(); this.target = e;
     this.elm = { e, step: -1, at: 0, wait: 0, press: !!Settings.get('elimPress') && !Touch.on, slamAt: 0, done: false, hit: 0 };
-    Sound.iaiRelease(3); this.elimNext();
+    Sound.say('release', { L: 3 }); this.elimNext();
   },
   elimPick(prev) { // who the next blink goes to: where the stick points, else the one you're on, else whoever's nearest
     const mv = this.worldMove(Input.stick()), m = Math.hypot(mv[0], mv[1]), ok = (e) => e && e.alive && e.state !== 'spawn' && !e.cfg.boss && Math.abs(e.y - this.y) < 4;
@@ -998,13 +1018,14 @@ const Player = {
     if (m.step === 3) { // one more blink (toward the stick if it points somewhere, else in front of them), and the overhead: held, then the slam
       const mv = this.worldMove(Input.stick()), mm = Math.hypot(mv[0], mv[1]);
       if (mm > 0.4) { const [x, z] = World.clampInside(this.x + mv[0] / mm * 2.5, this.z + mv[1] / mm * 2.5, 0.6); this.elimBlink(x, gy(x, z), z); this.yaw = Math.atan2(mv[0], mv[1]); }
-      else if (e && e.alive) { const [x, z] = World.clampInside(e.x - dx * 1.3, e.z - dz * 1.3, 0.6); this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z); }
+      else if (e && e.alive) { const [x, z] = World.clampInside(e.x - dx * (1.5 + e.r * 0.5), e.z - dz * (1.5 + e.r * 0.5), 0.6); /* the blade's tip comes down 1.5 m out: they stand on its edge, not over the sword (CS-163, the user: "on top of my sword rather than infront of it") */ this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z); }
+      if (e && e.alive && !e.onGround && !e.cfg.fly) e.vy = Math.min(e.vy, -16); /* the rising cut leaves them 2-3 m up: driven back to the roof in ~0.2 s, so they stand in front of the overhead, not over it (CS-163) */
       this.anim.play(A.elimOver, 1); m.slamAt = this.stateT + 0.5; Cam.punchZoom(0.03); Sound.hush(0.12); Sound.elimRaise();
       FX.keyLight(this.x, this.y + 2.2, this.z, 1.4, '#ffd9a0'); m.at = Infinity; return;
     }
   },
   elimSlam() { // the roof erupts under the blade, and it takes everyone around: the move's one ink frame
-    const m = this.elm, e = m.e, dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), x = this.x + dx * 1.0, z = this.z + dz * 1.0, y = this.y;
+    const m = this.elm, e = m.e, dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), x = this.x + dx * 1.5, z = this.z + dz * 1.5, y = this.y; // where the tip lands
     const R = 6, R2 = 9; let n = 0; // full blow within 6 m of the blade; the shock past it to 9 m
     if (e && e.alive && Math.hypot(e.x - x, e.z - z) < R + e.r) e.frozenT = 0;
     for (const o of Enemies.list) {
@@ -1045,7 +1066,7 @@ const Player = {
       this.gravity(dt); this.move(dt);
     } else if (m.step === 1 || m.step === 0) { this.gravity(dt); this.move(dt); } else { this.vx = approach(this.vx, 0, 60 * dt); this.vz = approach(this.vz, 0, 60 * dt); this.gravity(dt); this.move(dt); }
     if (m.step === 3) {
-      if (!m.done && this.stateT < m.slamAt) { if (m.e && m.e.alive && Math.hypot(m.e.x - this.x, m.e.z - this.z) < 4) m.e.freezeFor(0.05); if (chance(dt * 20)) { const J = this.J; FX.spark(J.tip.x, J.tip.y, J.tip.z, rand(-1, 1), rand(0, 2), rand(-1, 1), { color: '#ffd9a0', life: 0.2 }); } return; } // the hold
+      if (!m.done && this.stateT < m.slamAt) { if (m.e && m.e.alive && Math.hypot(m.e.x - this.x, m.e.z - this.z) < 4) { if (m.e.onGround || m.e.cfg.fly) m.e.freezeFor(0.05); else { m.e.vx = 0; m.e.vz = 0; } } /* held where they stand, but one still up from the rising cut drops back to its feet first: frozen in the air it hung over the falling blade (CS-163) */ if (chance(dt * 20)) { const J = this.J; FX.spark(J.tip.x, J.tip.y, J.tip.z, rand(-1, 1), rand(0, 2), rand(-1, 1), { color: '#ffd9a0', life: 0.2 }); } return; } // the hold
       if (!m.done) return this.elimSlam();
       if (m.wall && this.stateT < m.wall.until) { const W = m.wall; for (let i = 0; i < 3; i++) { const o = rand(-1.6, 1.6); FX.spark(W.x + W.sx * o + rand(-0.3, 0.3), W.y + rand(0, 0.4), W.z + W.sz * o + rand(-0.3, 0.3), rand(-1, 1), rand(5, 12), rand(-1, 1), { color: pick(['#ff3a20', '#ff8a3a', '#ffd0a0', '#ff3a8a']), life: rand(0.25, 0.6), grav: 4, len: 0.08 }); } } // the burning wall the blade left: sparks streaming up off the cut for half a second
       if (this.stateT >= m.endAt) this.elimEnd();
@@ -1076,7 +1097,7 @@ const Player = {
         if (!e.alive || b.hit.has(e) || e.state === 'spawn') continue;
         if (segDist2D(px, pz, b.x, b.z, e.x, e.z) < 1.5 + e.r && Math.abs(e.y + 1 - b.y) < 2) {
           b.hit.add(e); e.takeHit({ dmg: 45, dir: [b.dx, b.dz], power: 1.8, kind: 'slash' }); const c = e.center;
-          FX.burst(c[0], c[1], c[2], 20, { dir: [b.dx, 0.2, b.dz], spread: 0.8, speed: [5, 14], colors: ['#fff3c8', COL.gold], life: [0.1, 0.35] }); Sound.slashHit({ pan: panOf(e.x, e.z), power: 1.8 });
+          FX.burst(c[0], c[1], c[2], 20, { dir: [b.dx, 0.2, b.dz], spread: 0.8, speed: [5, 14], colors: ['#fff3c8', COL.gold], life: [0.1, 0.35] }); Sound.say('beamHit', { pan: panOf(e.x, e.z), power: 1.8 });
           if (!b.found && e.alive) { b.found = e; this.beamFollow = { e, t: 0.9 }; FX.text(c[0], c[1] + 1.3, c[2], `${Input.label('attack')} · BLINK`, { size: 13, color: '#fff3c8', life: 0.8, pop: 1.1 }); }
         }
       }
@@ -1119,7 +1140,7 @@ const Player = {
     // one of the townsfolk gets one cut, not the flurry (the user, 2026-09-29: "The mercy kill should be one hit, not a flurry right?")
     const mercy = e.faction !== 'alien' && !(e.opts && e.opts.boss) && !e.cfg.boss;
     this.fin = { e, from: [this.x, this.z], to: [e.x + dx * 1.25 * e.scale, e.z + dz * 1.25 * e.scale], beat: mercy ? 2 : 0, mercy };
-    this.faceTo(e.x, e.z); Sound.dashTear(); FX.ghost(this, '#fff3c8', 0.45, 0.3);
+    this.faceTo(e.x, e.z); Sound.say('finisherStep'); FX.ghost(this, '#fff3c8', 0.45, 0.3);
   },
   // The finisher (presentation pass; the user: finishers "nice, albeit not very satisfying"): ta-ta … TAAN.
   // Two quick cuts, then a held draw in the dark with the air sucked out, then the kill, and the body stays
@@ -1132,7 +1153,7 @@ const Player = {
     if (!e.alive && f.beat < 3) { this.state = 'free'; this.fin = null; return; }
     if (f.beat < 3) this.faceTo(e.x, e.z);
     const BEATS = f.mercy ? [0, 0, 0.42] : [0.08, 0.2, 0.58], boss = !!(e.opts && e.opts.boss) || !!e.cfg.boss; // mercy: one breath, one cut
-    if (!f.wh && !f.mercy && this.stateT >= BEATS[1] - 0.04) { f.wh = true; Sound.cut(1, 1.2); }
+    if (!f.wh && !f.mercy && this.stateT >= BEATS[1] - 0.04) { f.wh = true; Sound.say('finisherSwing'); }
     if (!f.drawn && f.beat >= 2 && this.stateT >= (f.mercy ? 0.08 : 0.3)) { // the held draw: dark and quiet, only the blade and their rim lit
       f.drawn = true; this.anim.play(A.finDraw, 1);
       FX.blackout(0.36); Sound.hush(0.24); const J = this.J; FX.keyLight(J.tip.x, J.tip.y, J.tip.z, 1.5, '#fff3c8');
@@ -1178,7 +1199,7 @@ const Player = {
       this.chiburiAt = 0;
       if (idle || (this.state === 'free' && this.onGround)) {
         this.anim.playOverlay(A.chiburi); const J = this.J, s = Math.sin(this.yaw + 1.2), c = Math.cos(this.yaw + 1.2);
-        setTimeout(() => { const t = this.J.tip; for (let i = 0; i < 9; i++) FX.spark(t.x, t.y, t.z, s * rand(3, 7), rand(-1, 2), c * rand(3, 7), { color: '#3a0612', life: 0.45, grav: 22, width: 0.03, add: false }); Sound.swing({ power: 0.5 }); }, 70); // the drops flung off the edge
+        setTimeout(() => { const t = this.J.tip; for (let i = 0; i < 9; i++) FX.spark(t.x, t.y, t.z, s * rand(3, 7), rand(-1, 2), c * rand(3, 7), { color: '#3a0612', life: 0.45, grav: 22, width: 0.03, add: false }); Sound.say('chiburi'); }, 70); // the drops flung off the edge
       }
     }
     this.idleT = idle ? (this.idleT || 0) + dt : 0;
@@ -1188,12 +1209,12 @@ const Player = {
     if (!this.pendingCuts || !this.pendingCuts.length) return;
     for (const p of this.pendingCuts) {
       p.t -= dt; const e = p.e;
-      if (!p.clicked && p.t <= 0.15) { p.clicked = true; Sound.sheathClick(); }
+      if (!p.clicked && p.t <= 0.15) { p.clicked = true; Sound.say('sheath', { v: 'finisher' }); }
       if (p.t <= 0) {
         p.done = true; if (!e.alive) continue;
         e.frozenT = 0;
         if (p.mercy) { e.putDown(p.dir); Touch.haptic('parry'); continue; } // laid down, not cut apart
-        if (e.faction === 'alien') Sound.brutalTear(); else Sound.delayedCut(2); // the brutal one tears (the user, 2026-10-01: its sound was "not great")
+        if (e.faction === 'alien') Sound.brutalTear(); else Sound.say('killLine', { n: 2 }); // the brutal one tears (the user, 2026-10-01: its sound was "not great")
         e.takeHit({ dmg: e.hp + 5, dir: p.dir, power: 3, kind: 'finisher', launch: e.faction === 'alien' ? 12 : 6 });
         // (the 斬 is gone, the user, 2026-09-29: "take the random japnese kanji off ... it's not Edo period japan")
         const alien = e.faction === 'alien';
@@ -1208,7 +1229,7 @@ const Player = {
     let dx = e.x - this.x, dz = e.z - this.z; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
     this.blk = { e, from: [this.x, this.z], to: [e.x + dx * 1.6, e.z + dz * 1.6] };
     FX.slashLine(this.x, this.y + 1, this.z, this.blk.to[0], this.y + 1, this.blk.to[1], { color: '#fff3c8', width: 0.06, life: 0.3 });
-    Sound.dashTear(); FX.ghost(this, '#fff3c8', 0.5, 0.35);
+    Sound.say('blink'); FX.ghost(this, '#fff3c8', 0.5, 0.35);
   },
   stateBlink(dt) {
     const b = this.blk, e = b.e, u = Math.min(1, this.stateT / 0.08);
@@ -1222,7 +1243,7 @@ const Player = {
         this.anim.play(A.slash3, 1.3); Time.freeze(0.1);
         FX.impactFrame(e.x, e.y + 1.1, e.z, { dur: 0.14, mode: 'parry', color: COL.gold }); FX.zoomBlur(e.x, e.y + 1, e.z, 0.6);
         const c = e.center; FX.slashLine(c[0] - dz * 1.6, c[1] + 1, c[2] + dx * 1.6, c[0] + dz * 1.6, c[1] - 1, c[2] - dx * 1.6, { color: '#fff', width: 0.1, life: 0.4 });
-        e.takeHit({ dmg: e.hp + 1, dir: [dx, dz], power: 3, kind: 'slash', launch: 6 }); Sound.delayedCut(1); Cam.addTrauma(0.6);
+        e.takeHit({ dmg: e.hp + 1, dir: [dx, dz], power: 3, kind: 'slash', launch: 6 }); Sound.say('killLine', { n: 1 }); Cam.addTrauma(0.6);
       } else { // not yet: up they go, and the follow is open
         this.target = e; this.startAttack('launcher', null); return;
       }
@@ -1236,7 +1257,7 @@ const Player = {
     this.vx = dx * d / 0.1; this.vz = dz * d / 0.1; this.vy = 0;
     this.dashIframes = 0.12;
     this.anim.play(A.iaiRelease, 1);
-    Sound.iaiRelease(L);
+    Sound.say('release', { L });
     Time.freeze(0.03); Cam.addTrauma(0.2 + L * 0.08); Cam.punchZoom(0.02 * L);
     FX.slashLine(this.x, this.y + 1.1, this.z, this.x + dx * (d + 1), this.y + 1.1, this.z + dz * (d + 1), { color: '#fff', width: 0.05 + L * 0.02, life: 0.35 });
   },
@@ -1256,7 +1277,7 @@ const Player = {
       if (!p.done && this.stateT > 0.32) {
         p.done = true; // the delayed cut — they only find out now
         if (p.victims.length) {
-          Sound.delayedCut(p.victims.length);
+          Sound.say('killLine', { n: p.victims.length });
           Time.freeze(0.08); Cam.addTrauma(0.3 + p.L * 0.1); FX.screenFlash(0.15); FX.chroma = 0.8;
           for (const e of p.victims) {
             const cx = e.x, cy = e.y + 1.1 * e.scale, cz = e.z, a = rand(-0.6, 0.6), rr = 1.2;
@@ -1327,7 +1348,7 @@ const Player = {
         const a0 = was + wrapAngle(this.yaw - was) * (i / n), a1 = was + wrapAngle(this.yaw - was) * ((i + 1) / n);
         FX.slashLine(this.x + Math.sin(a0) * r, y, this.z + Math.cos(a0) * r, this.x + Math.sin(a1) * r, y, this.z + Math.cos(a1) * r, { color: '#ffffff', width: 0.016, life: 0.12, delay: i * 0.008 });
       }
-      Sound.swing({ power: 1.4 });
+      Sound.say('parryRound');
     }
     if (!this.onGround) { this.vy = Math.max(this.vy, heavy ? 7 : 5); this.airJumps = 1; this.airDash = 1; this.jumpCut = true; }
     { const L = Math.hypot(this.x - s.fx, this.z - s.fz) || 1; this.ribbonKick([(this.x - s.fx) / L, 0.2, (this.z - s.fz) / L], heavy ? 0.12 : 0.08); } // blown back by the blow
@@ -1351,7 +1372,7 @@ const Player = {
       this.shoved = true;
       FX.burst(J.tip.x, J.tip.y, J.tip.z, 18, { dir: [Math.sin(this.yaw), 0.2, Math.cos(this.yaw)], spread: 1, speed: [4, 10], colors: ['#fff', COL.gold], life: [0.1, 0.3] });
       FX.ring(J.tip.x, J.tip.y, J.tip.z, 0.05, 0.9, { color: '#fff', life: 0.2, thick: 0.1 });
-      Cam.kickDir(Math.sin(this.yaw), 0, Math.cos(this.yaw), 1); Sound.swing({ power: 1.5 });
+      Cam.kickDir(Math.sin(this.yaw), 0, Math.cos(this.yaw), 1); Sound.say('strainShove');
     }
     if (t < 0.43) this.shoved = false;
     if (t > 0.6) { this.state = 'free'; this.shoved = false; }
@@ -1438,7 +1459,7 @@ const Player = {
       this.gatherForm = form;
       FX.text(this.x, this.y + 2.6, this.z, F.name, { size: 24, color: F.color, life: 1.8, pop: 1.6 });
       FX.ring(this.x, this.y + 1.1, this.z, 0.2, 5, { color: F.color, life: 0.5, thick: 0.08 });
-      Sound.jumpTier(form === 'star' ? 6 : form === 'kagura' ? 4 : 2); Cam.addTrauma(0.15);
+      Sound.say('gatherTier', { tier: form === 'star' ? 6 : form === 'kagura' ? 4 : 2 }); Cam.addTrauma(0.15);
       if (form === 'star') { // the command: face where the camera looks; the shot opens out to the side of it
         Sound.starCommand(); FX.impactFrame(this.x, this.y + 1.2, this.z, { dur: 0.1, mode: 'color', color: '#ff2440' });
         this.yaw = Math.atan2(-Math.sin(Cam.yaw), -Math.cos(Cam.yaw));
@@ -1461,7 +1482,7 @@ const Player = {
       if (chance(dtReal * (2 + CL * 1.3))) { const a = rand(0, TAU), rr = rand(0.9, 2.6 + CL * 0.2), x = this.x + Math.cos(a) * rr, z = this.z + Math.sin(a) * rr; this.bolt(x, this.y, z, x + rand(-0.5, 0.5), this.y + rand(1.5, 3 + CL * 0.3), z + rand(-0.5, 0.5), { color: '#dff4ff', width: 0.035, life: 0.12, jag: 0.4 }); }
       // (the path is planned on the map after you let go, 2026-09-28: the charge shows how many points you'll get)
       const nPts = gold ? 10 : Math.max(1, Math.min(9, this.gatherLevel));
-      if (this.thunderN !== nPts + (gold ? 100 : 0)) { this.thunderN = nPts + (gold ? 100 : 0); FX.text(this.x, this.y + 2.3, this.z, gold ? '10 POINTS · A HUNDRED' : `${nPts} POINT${nPts > 1 ? 'S' : ''}`, { size: gold ? 24 : 20, color: gold ? '#ffe7a8' : '#bfe8ff', life: gold ? 1.8 : 1, pop: 1.5 }); if (gold) { FX.screenFlash(0.4, '#dff4ff'); Sound.thunder({ near: false }); HUD.notes.push({ text: `LEVEL ${THUNDER_GOD_LEVEL} · LET GO, THEN RAPID CLICK ${Input.label('attack')}`, t: 0, color: '#ffe7a8' }); } }
+      if (this.thunderN !== nPts + (gold ? 100 : 0)) { this.thunderN = nPts + (gold ? 100 : 0); FX.text(this.x, this.y + 2.3, this.z, gold ? '10 POINTS · A HUNDRED' : `${nPts} POINT${nPts > 1 ? 'S' : ''}`, { size: gold ? 24 : 20, color: gold ? '#ffe7a8' : '#bfe8ff', life: gold ? 1.8 : 1, pop: 1.5 }); if (gold) { FX.screenFlash(0.4, '#dff4ff'); Sound.say('thunderCharge'); HUD.notes.push({ text: `LEVEL ${THUNDER_GOD_LEVEL} · LET GO, THEN RAPID CLICK ${Input.label('attack')}`, t: 0, color: '#ffe7a8' }); } }
     } else if (form === 'kagura') { // the blade catches crimson flame; every enemy it will reach is marked, near or far
       FX.keyLight(J.tip.x, J.tip.y, J.tip.z, 0.6 + CL * 0.1, '#ff3a55');
       for (let i = 0; i < dtReal * (40 + CL * 12); i++) { const m = rand(0, 1); FX.spark(lerp(J.haR.x, J.tip.x, m), lerp(J.haR.y, J.tip.y, m), lerp(J.haR.z, J.tip.z, m), rand(-0.6, 0.6), rand(1, 3.5), rand(-0.6, 0.6), { color: pick(['#ff2a55', '#ff8a2a', '#ffe28a']), life: 0.3, grav: -3, width: 0.03 }); }

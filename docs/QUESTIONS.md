@@ -60,10 +60,8 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 
 ## Open (2026-10-01 night, sound)
 
-119. **How should the punchier sounds be made?** (RESEARCH "Punchy sound, not cartoon sound"). Level 3's four new sounds are a sample of option A; play it and compare.
-   - **A. All code, upgraded:** everything stays synthesized, but on the new kit (struck "materials", snaps, thumps with no audible slide, grit, fire, echoes off the buildings). No downloads; every sound unique by construction.
-   - **B. Real recordings mixed in:** short recorded hits (steel on steel, stone, a cut through fruit, cloth) for the first few milliseconds, with code doing the body, the tail and the variation. Closer to Sekiro or Ghost of Tsushima, about 1-3 MB more to load. You'd choose the source; the free Sonniss game-audio bundles allow use in a game with no credit.
-120. **May I start rebuilding the existing sounds?** You asked me in Q44 not to touch them. You now want them unique and punchier, so this would replace that rule, one family at a time. First up would be the ones shared by the most different moves: the dash tear (dash, blink, finisher, follow), the gas burst (grapple, spin cut, the wheel), the flip (grapple, wall kick, enemy step), and the basic hit (most cuts and two Counters). Each one gets measured before and after, and you can A/B them in the Lab's Sound tab before they ship. Yes, or a different order?
+119. **Answered 2026-10-02: all code.** "We can't involve third party sfx, unless u can avail them yourself somehow. I rely on you for all content generation." (Was: all code on the new kit, or real recordings mixed in.)
+120. **Answered 2026-10-02: yes, with a toggle.** "let's revamp them with the new system ... Feel free to rebuild the sfx, and give me a toggle to switch back and forth between the two." Built: 67 actions, Settings → Audio → Classic sounds (CS-161).
 
 ## Open (2026-10-01, the tooling pass; details in docs/TOOLING.md)
 

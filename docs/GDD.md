@@ -413,6 +413,7 @@ The user: "For level 3 I want a teleporting combo like this" (Victor's Heat Smas
   - **Victor's beats, each with its own clip** (from the user's clip, `dev/refs/victor`; RESEARCH "Victor's clip, tracked"): `elimLow` (the low draw, held 0.27 s, then a white-hot cut across and up), `elimDown` (one hand, a head-first cartwheel cut down), `elimRise` (one hand, low left to high right, the knee driven up), `elimOver` (the knee raised high, both hands overhead, tracked; held; the slam into a deep lunge).
   - **Its look:** thick crescents hang where the blade went (`FX.crescent`: red with a white-hot edge, the launching cut white); cyan holographic afterimages with glitch lines at every blink; a red crescent standing on the slam's line with sparks streaming off it for 0.5 s; slabs of roof thrown out to the edge of the reach.
   - **Its sound:** four new sounds from the new kit (RESEARCH "Punchy sound, not cartoon sound"): the blink (a tear cut dead, a pop, a cyan fizz), the cut (a snap, the katana's short ring, a tear, the body, everyone beside), the raise (the blade singing, the air pulling in), the slam (stone, slabs raining back, fire, the buildings answering).
+  - **The last hit lands on them** (CS-163, 2026-10-02; the user: "the enemy character on the last hit for some reason is on top of my sword rather than infront of it"): the last blink stops 1.5 m + half their width short (the blade's tip comes down 1.5 m out), and anyone still up from the rising cut is driven back to the roof (−16 m/s) as the overhead begins; the slam is centred on the tip. Before, they hung 2-3 m up over the raised sword, or stood over the buried blade.
   - Unchanged: reach 9 m in front or the nearest within 6 m to start; the overhead held 0.5 s; freezes 30-55 ms; the slam is the one ink frame; nobody in reach fires the beam; the Automatic / Press each setting.
 - History (superseded): the first build (2026-10-01) locked you to one target, borrowed the string's cuts (`iaiRelease`, `fallCut`, `riseCut`), stopped at a guard ("GUARDED", straight to the overhead) and gave the slam's neighbours 15 within 3.8 m.
 
@@ -964,3 +965,20 @@ The user: "two MacBooks ... me and my wife want to play it together tonight ... 
 - **The redesign** (BOARD CS-006) keeps the silhouette and the procedural animation. The user doesn't model or keyframe; they draw sketches, and the LLM builds everything in code.
 - **Everything to account for is in [CHARACTERS.md](CHARACTERS.md):** the sketch-to-game pipeline, a continuous body through the joints, clothing as the main "looks better than it is" trick, motion and lighting tricks, the technical checklist (afterimages, the kill split, co-op, phones, settings) and the questions for the design session.
 
+
+### 16.2 Motion blur: bodies and blades, never the world · SETTLED (2026-10-02, CS-164)
+The user: "I hate world motion blur, but character blur or object blur like on the gun or sword is great!"
+- **What blurs:** any limb or blade that moved fast **relative to the camera** since the last frame gets a few in-between copies between where it was and where it is, fading toward the old end (`MotionBlur`, fx.js). Bodies are dark copies with a faint rim streak; blades are dense steel streaks (up to 18), so a swing reads as one smear.
+- **What never blurs:** the world, and anything the camera follows (your body while running). A blink (more than 2.5 m in a frame) doesn't either: the ghosts own those.
+- **On contact:** during a hit-stop, the smear from the frame of contact stays frozen on screen (the anime way).
+- **Setting:** Settings → Effects → "Character and blade blur" (0-100%, and the motion-effects scale).
+
+## 17. Sound · SETTLED (2026-10-02)
+
+- **Every action has its own sound,** never shared (the user, 2026-10-01: "everything must be unique and impactful"). The game asks for an *action* (`Sound.say('blink')`); the `SFX` registry in audio.js holds `[classic, new]` for each of 67 actions (CS-161).
+- **The new set** is built on a physically informed kit (RESEARCH "Punchy sound, not cartoon sound"): struck materials (`modal`: katana, stone, slab, body, cable, plate), a dense snap with no pitch, a body you feel with no audible slide (`thump`), saturated mids (`crunch`), debris (`grit`), wide air (`air`), blades through air (`swish`), the rig's gas (`gas`), cloth, foot scuffs, fire (`roar`), and **the rooftops as a space** (`roof`: echoes off nearby walls, a dark tail).
+- **Levels:** each new sound is trimmed to its classic version's level + 3 dB (`TRIM`, measured offline), so the mix keeps its balance.
+- **Classic sounds:** Settings → Audio → "Classic sounds" plays the original set (each action's old sound) everywhere, including level 3's.
+- **All synthesized in code;** no recorded or third-party sounds (the user, 2026-10-02: "I rely on you for all content generation").
+- **The parry's ring (rule 3) is unchanged** in both sets; level 3's four sounds (approved: "I love it!") are the new set's reference.
+- **Effects follow the same rule:** the ink frame has four shapes (`burst` the parry's, `cut` along the blade's on-screen angle for heavy cuts, `drop` for plummet and the drag slam, `ring` for finishers and the wheel's last hit), and the ground slam three (`slam`, `column` for the plummet, `crater` for the drag slam), each with its own sound.

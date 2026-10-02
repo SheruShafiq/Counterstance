@@ -2,6 +2,46 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-10-02 · Every action its own sound (67, with a Classic toggle), body and blade blur, level 3's last hit fixed (CS-161, CS-163, CS-164)
+
+- **Asked:** "I love the Viktor animations, they are goddamn perfection! So is the sfx work, I love it!" Then: "the enemy character on the last hit for some reason is on top of my sword rather than infront of it"; "why dont we have [motion blur]? I hate world motion blur, but character blur or object blur like on the gun or sword is great!"; "the shared sfx and fx, let's revamp them with the new system, and I want u to continue to improve the sfx system!"; "We can't involve third party sfx ... I rely on you for all content generation. Feel free to rebuild the sfx, and give me a toggle to switch back and forth between the two."
+- **Level 3's last hit (CS-163):**
+  - Measured side-on: the enemy stood 1.3 m out while the blade's tip came down 1.5 m out (the sword buried under their feet).
+  - With no guard to break, the rising cut left them 2.3-2.9 m up for the whole overhead, right above the raised sword.
+  - Now: the last blink stops 1.5 m + half their width short; anyone still up is driven to the roof as the overhead begins (down in about 0.15 s); the slam is centred on the tip.
+- **Body and blade blur (CS-164, GDD 16.2):**
+  - In-between copies of whatever moved fast relative to the camera: dense steel streaks for blades, dark copies with a rim streak for limbs. The world never blurs; a blink doesn't either.
+  - A hit-stop freezes the contact frame's smear.
+  - New setting: Effects → "Character and blade blur".
+- **Sound (CS-161, GDD 17):**
+  - **67 actions** now ask for their own sound (`Sound.say`). Each has its old sound as "classic" and a new recipe; Audio → **"Classic sounds"** switches the whole game, level 3 included.
+  - What used to be shared, now split:
+    - `dashTear` (dash, blink, follow, finisher step, enemy dash, wheel launch);
+    - `gasBurst` (air dash, wheel charge, grapple arc, wheel kick, spin cut, catch, the pod);
+    - `flip` and `wallKick` (double jump, wall kick-off, vault, climb, wall catch, wall kick, slide jump, wheel spring, enemy step, grapple hop and landing);
+    - `slashHit` (the string's hits, the wheel's, the beam's, the Flame Dance's, the dragon's);
+    - `cut` and `swing` (each swing, the wheel's whir, plummet, drag, the finisher's swing, chiburi, the flick, the parry round, the shove);
+    - `kneeLand`; `sheathClick` (each Counter's end its own); `explosion` (near, far, a wave dropping in, the god's landing); `thunder` (strike, far, god, the charge);
+    - the charge ticks (were tuned bells: now steel waking up per charge type); `jumpTier`; `glint` (enemy steel, the sky's static); `iaiRelease`; `delayedCut`; `groundSlam` (slam, plummet, drag).
+  - **The kit grew:** materials `cable` and `plate`; `swish` (a blade through air with its edge whistle), `cloth`, `gas`, `scuff`, `vary`; **`roof`**, the rooftops as a space (echoes off walls 19-171 ms, alternating sides, a dark 1.3 s tail); `bus2` (its own glue, the roof send, a level trim).
+  - **Levels:** each new sound is trimmed (`TRIM`) to its classic level + 3 dB, measured offline. Untrimmed, they ran 10-15 dB hot: a vault as loud as an explosion.
+  - **The Lab:** Sound → "Every action: New against Classic" renders both and plays A then B.
+- **Effects (CS-161):**
+  - The ink frame has four shapes: burst (the parry's, unchanged), **cut** (lines along the blade's on-screen angle: heavy cuts, the catch), **drop** (lines raining onto a ground line: plummet, drag slam, the wheel on the ground), **ring** (shock bands: finishers, the wheel's last hit).
+  - The ground slam has three looks: slam, **column** (plummet), **crater** (drag slam).
+  - Left as approved: the parry, level 3's slam, both kill finishers, the Counters.
+- **Checked:**
+  - `node dev/check.mjs`: 21 checks, 3 known warnings. New: `elimLast` (they stand 1.69 m out, on the roof, at the slam) and `sfx` (67 actions × New and Classic play offline, none silent).
+  - `elimFree` was made stable (dummies pinned in place; frozen ones take no hits). 10 runs out of 10 pass.
+  - Every new sound rendered and measured against its classic one (peak, loudest 400 ms, bands).
+  - Frames looked at: the slam side-on, a combo with blur on, the four ink styles.
+- **Not checked:**
+  - **Heard:** nothing (measured only).
+  - **The trims** are level-matched by numbers, not by ear: some may need a nudge.
+  - **Blur on enemies' blades and in co-op (the partner):** coded, not captured.
+  - The new slam looks in motion (code only).
+  - The Lab's new compare buttons (the smoke test doesn't press them).
+
 ## 2026-10-01 · Level 3 free and Victor's, parry the ground, the wheel's stone, Thunderclap's body, punchy sound (CS-155 to CS-159, CS-161)
 
 - **Asked:** "Lets start by building victor fixes, a special problem I notice with the victor move is as that it's locking character into a position, so my final smash can't dmaage everyone in the area if they happen to be nearby. It's not as free flowing as the rest of the game. Also yeah I get the ground parry in, also the emptu wheel, thunder clap and older animation clips, also am noticiing reused sfx and fx again, everything must be unique and impactful. Could you do some research specifically into making better SFX? Your capabilities are too basic and retro, I want more punchy and power sfx." Then: "just added the victor clip to downloads".

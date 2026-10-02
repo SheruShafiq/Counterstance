@@ -118,7 +118,7 @@ const CS_BIRTH = {
     if (t < 6.6 && beat()) Sound.heartbeat ? Sound.heartbeat(0.5) : Sound.kneeLand(0.05); // a heartbeat: hers
     s.seam.material.color.set(mixHex('#7a4a20', '#ffd27a', 0.5 + 0.5 * Math.sin(t * (t < 8 ? 3 : 9)))); // the seams pulse, faster near the end
     if (t > 6.6 && t < 9.8) { // the hatch: a countdown, a hiss, the lid swings
-      if (!s.hissed && t > 8.0) { s.hissed = true; Sound.gasBurst(1.2); for (let i = 0; i < 12; i++) FX.dust(s.pod.position.x + rand(-0.3, 0.3), s.pod.position.y + 0.3, s.pod.position.z + rand(-0.2, 0.2), 1, { speed: 1.5, up: 1.2, color: '#d8d0c8' }); }
+      if (!s.hissed && t > 8.0) { s.hissed = true; Sound.say('podHiss'); for (let i = 0; i < 12; i++) FX.dust(s.pod.position.x + rand(-0.3, 0.3), s.pod.position.y + 0.3, s.pod.position.z + rand(-0.2, 0.2), 1, { speed: 1.5, up: 1.2, color: '#d8d0c8' }); }
       if (t > 8.0) { const k = Ease.outCubic(clamp01((t - 8.0) / 1.2)); s.lid.rotation.x = 1.9 * k; /* it swings away from us */ s.glow.material.opacity = 0.9 * k; FX.keyLight(s.pod.position.x, s.pod.position.y + 0.6, s.pod.position.z, 1.6 * k, '#ffd9a0'); }
       if (!s.shown && t > 8.9) { s.shown = true; s.baby.fig.setVisible(true); Sound.mercyRelease(); }
     }

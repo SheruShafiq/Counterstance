@@ -93,7 +93,7 @@ const Arcade = {
     Net.muted++;
     try {
       Sound.hush(w.boss ? 0.5 : 0.18); const t0 = Sound.now() + (w.boss ? 0.5 : 0.18); // silence, then one slam as the title lands
-      Sound.taiko(t0, 1.3); Sound.dropBoom(t0); if (w.boss) setTimeout(() => { Net.muted++; try { Sound.thunder({ near: false }); } finally { Net.muted--; } }, 500);
+      Sound.taiko(t0, 1.3); Sound.dropBoom(t0); if (w.boss) setTimeout(() => { Net.muted++; try { Sound.say('thunderFar'); } finally { Net.muted--; } }, 500);
       const P = Player;
       FX.ring(P.x, P.y + 0.05, P.z, 0.5, 34, { color: w.boss ? COL.red : w.modKey === 'ELITES' ? COL.gold : '#e8e0d8', life: 1.2, thick: 0.1, ground: true });
       if (w.boss) { FX.screenFlash(0.35, '#ff2040'); Game.tableauT = 1.6; } Cam.addTrauma(w.boss ? 0.6 : 0.12);
