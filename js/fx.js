@@ -213,6 +213,18 @@ const FX = {
   ember(x, y, z, { vx = rand(-0.3, 0.3), vy = rand(0.5, 1.5), vz = rand(-0.3, 0.3), life = rand(1, 3), size = rand(0.03, 0.07), color = COL.ember } = {}) {
     return this.p({ t: T_EMBER, x, y, z, vx, vy, vz, r: size, life, max: life, color, seed: Math.random() * 100, add: true, ember: true });
   },
+  // Chips of the roof (CS-168, the user, 2026-10-02: "I really like the stones flying away on the failed wheel, we need more
+  // environment FX like that"): pale lit wedges of stone thrown along dir, a streak off some so the eye follows them, a few hot.
+  // Wherever a move meets the world: landings, wall kicks off the face, a dash pushing off, a slide, a skid, a body slammed down.
+  chips(x, y, z, { dir = [0, 1, 0], n = 6, speed = [3, 8], spread = 0.7, size = [0.03, 0.09], hot = 0.1, streak = 0.5 } = {}) {
+    n = Math.round(n * Math.min(1.5, Settings.get('decals') + 0.25)); if (n <= 0) return;
+    const L = Math.hypot(dir[0], dir[1], dir[2]) || 1, d = [dir[0] / L, dir[1] / L, dir[2] / L];
+    for (let i = 0; i < n; i++) {
+      const sp = rand(speed[0], speed[1]), vx = (d[0] + rand(-spread, spread)) * sp, vy = (d[1] + rand(0, spread)) * sp + 1, vz = (d[2] + rand(-spread, spread)) * sp;
+      this.shard(x + rand(-0.15, 0.15), y + 0.05, z + rand(-0.15, 0.15), vx, vy, vz, { size: rand(size[0], size[1]), color: pick(['#9a90a4', '#b8aec0', '#7e7488', '#8a8094']), life: rand(0.9, 1.6), grav: 22 });
+      if (chance(streak)) this.spark(x, y + 0.05, z, vx, vy, vz, { color: chance(hot) ? '#ffb070' : '#d8d0e0', life: rand(0.2, 0.45), grav: 22, drag: 0, len: 0.06, width: 0.02 });
+    }
+  },
   shard(x, y, z, vx, vy, vz, { size = 0.12, color = '#2a2230', life = 1.4, grav = 20 } = {}) {
     return this.p({ shard: true, x, y, z, vx, vy, vz, size, color, life, max: life, grav, rx: rand(0, TAU), ry: rand(0, TAU), vr: rand(-12, 12) });
   },
@@ -467,40 +479,44 @@ const FX = {
 const MotionBlur = {
   cap: 2400, prev: new WeakMap(), cam0: null, frame: 0,
   init() {
-    const geo = new THREE.CylinderGeometry(1, 1, 1, 8, 1, false), mk = (blending) => {
+    const geo = new THREE.CylinderGeometry(1, 1, 1, 10, 1, false), mk = (blending, rim) => {
       const g = new THREE.InstancedBufferGeometry().copy(geo); g.instanceCount = 0;
       const col = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 4), 4); col.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iCol', col);
-      const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending,
-        vertexShader: 'attribute vec4 iCol; varying vec4 vC; void main() { vC = iCol; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }',
-        fragmentShader: 'varying vec4 vC; void main() { gl_FragColor = vC; }' });
+      // rim: the body's copies are shaded like the body (ink black, a bright rim where the surface turns away), so a smear of a
+      // rim-lit silhouette is its edges streaking while the inside stays black (a flat copy washed the body grey: CS-166)
+      const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending, defines: { PUSH: rim ? '0.24' : '0.0' },
+        vertexShader: 'attribute vec4 iCol; varying vec4 vC; varying vec3 vN; varying vec3 vV; void main() { vC = iCol; vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix * instanceMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); wp.xyz -= vV * PUSH; gl_Position = projectionMatrix * viewMatrix * wp; }', // pushed back from the camera: where a copy overlaps the body itself, the body hides it, so the smear shows only outside its outline (as real blur would)
+        fragmentShader: rim ? 'varying vec4 vC; varying vec3 vN; varying vec3 vV; void main() { float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.5); gl_FragColor = vec4(mix(vec3(0.012, 0.011, 0.016), vC.rgb, f), vC.a * (0.55 + 0.45 * f)); }'
+          : 'varying vec4 vC; varying vec3 vN; varying vec3 vV; void main() { gl_FragColor = vC; }' });
       const m = new THREE.InstancedMesh(g, mat, this.cap); m.frustumCulled = false; m.count = 0; m.renderOrder = 3; R.fxGroup.add(m);
       return { m, col, n: 0 };
     };
-    this.dark = mk(THREE.NormalBlending); this.glow = mk(THREE.AdditiveBlending);
+    this.dark = mk(THREE.NormalBlending, true); this.glow = mk(THREE.AdditiveBlending, false);
   },
   sync() {
     if (!this.dark) this.init();
     const D = this.dark, G = this.glow; D.n = 0; G.n = 0;
-    const amt = Settings.get('objectBlur') * Settings.get('motionFx'), cam = Cam.pos;
+    const amt = Settings.get('objectBlur') * Settings.get('motionFx'), BB = Settings.get('bodyBlur'), cam = Cam.pos;
     const held = Time.hitstop > 0; // a hit-stop holds the contact frame's smear (the anime way): last frame's motion, frozen
     if (!held) { this.dc = this.cam0 ? [cam.x - this.cam0[0], cam.y - this.cam0[1], cam.z - this.cam0[2]] : [0, 0, 0]; this.cam0 = [cam.x, cam.y, cam.z]; }
     const [cx, cy, cz] = this.dc || [0, 0, 0];
     const ents = [Player]; if (typeof Partner !== 'undefined' && Partner.fig && Partner.visible !== false) ents.push(Partner); for (const e of Enemies.list) if (e.alive || e.dying) ents.push(e);
     for (const ent of ents) {
       const fig = ent.fig, S = fig && fig.segs; if (!S || (fig.group && !fig.group.visible)) continue;
+      const RIM = ent === Player ? [0.94, 0.91, 0.85] : ent.cfg && ent.cfg.rim ? (_c.set(ent.cfg.rim), [_c.r, _c.g, _c.b]) : [0.9, 0.85, 0.8];
       let P = this.prev.get(ent); const fresh = !P; if (fresh) { P = new Float32Array(S.length * 12); this.prev.set(ent, P); }
       const Q = held ? P.subarray(S.length * 6) : P; // held: draw from the frame before the freeze
       if (!fresh && amt > 0) for (let i = 0; i < S.length; i++) {
         const a = S[i][0], b = S[i][1], o = i * 6, r = S[i][2], blade = i === S.length - 1;
         const dax = a.x - Q[o] - cx, day = a.y - Q[o + 1] - cy, daz = a.z - Q[o + 2] - cz, dbx = b.x - Q[o + 3] - cx, dby = b.y - Q[o + 4] - cy, dbz = b.z - Q[o + 5] - cz;
         const m = Math.max(Math.hypot(dax, day, daz), Math.hypot(dbx, dby, dbz)), raw = Math.hypot(a.x - Q[o], a.y - Q[o + 1], a.z - Q[o + 2]);
-        if (m < (blade ? 0.09 : 0.14) || raw > 2.5 || (blade && a.distanceToSquared(b) < 1e-4)) continue;
-        const K = Math.min(blade ? 18 : 6, Math.ceil(m / (blade ? 0.028 : 0.08))); // dense enough to overlap: a smear, not a fan of strands
+        if (m < (blade ? 0.09 : 0.07) || raw > 2.5 || (blade && a.distanceToSquared(b) < 1e-4)) continue;
+        const K = Math.min(blade ? 18 : 10, Math.ceil(m / (blade ? 0.028 : 0.045))); // dense enough to overlap: a smear, not a fan of strands
         for (let k = 1; k <= K; k++) {
           const t = k / (K + 1), w = Math.pow(t, 1.3) * amt; // nearer now: more of it
           _bA.set(lerp(Q[o], a.x, t), lerp(Q[o + 1], a.y, t), lerp(Q[o + 2], a.z, t)); _bB.set(lerp(Q[o + 3], b.x, t), lerp(Q[o + 4], b.y, t), lerp(Q[o + 5], b.z, t));
-          if (blade) { this.put(G, _bA, _bB, 0.016, 0.62, 0.68, 0.78, 0.13 * w); if (k % 3 === 0) this.put(G, _bA, _bB, 0.004, 1, 1, 1, 0.12 * w); }
-          else { this.put(D, _bA, _bB, r * 0.95, 0.04, 0.035, 0.05, 0.3 * w); if (k === K) this.put(G, _bA, _bB, r * 1.02, 0.9, 0.86, 0.78, 0.035 * w); }
+          if (blade) { _bA.lerp(_bB, 0.3); this.put(G, _bA, _bB, 0.016, 0.62, 0.68, 0.78, 0.11 * w); if (k % 3 === 0) this.put(G, _bA, _bB, 0.004, 1, 1, 1, 0.1 * w); } // from a third of the way up: the hilt barely moves, and its smear only greyed the body behind it
+          else this.put(D, _bA, _bB, r, RIM[0], RIM[1], RIM[2], Math.min(0.85, 0.5 * w * BB)); // the copy carries the body's own rim (its colour, below) // the body smeared, its rim light streaked along (FF7 Rebirth: the body and the blade blur, never the camera)
         }
       }
       if (!held) { P.copyWithin(S.length * 6, 0, S.length * 6); for (let i = 0; i < S.length; i++) { const o = i * 6; P[o] = S[i][0].x; P[o + 1] = S[i][0].y; P[o + 2] = S[i][0].z; P[o + 3] = S[i][1].x; P[o + 4] = S[i][1].y; P[o + 5] = S[i][1].z; } }

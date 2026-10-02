@@ -356,7 +356,11 @@
       <div class="set"><label for="s-speckle">Ink speckle</label><div class="ctl"><input type="checkbox" id="s-speckle"></div><p class="d">Brush-pen spatters in the ink frames, thicker near the blow.</p></div>
       <div class="set"><label for="s-kribbon">Flame Dance: ribbon dragon</label><div class="ctl"><input type="checkbox" id="s-kribbon"></div><p class="d">The dragon as the Kagura clip draws it: a ribbon of flat fire with a golden head, glowing wounds on everyone you cut, a black beat and a line of light across the screen before the crash, and the coil it leaves hanging for a moment. Off: the original dragon. In the Playground, N cycles through the versions and B sets you up to try one.</p></div>
       <div class="set"><label for="s-ksound">Flame Dance: new sounds</label><div class="ctl"><input type="checkbox" id="s-ksound"></div><p class="d">A low fire under the whole Counter, a sweeping ignition, a roar that climbs as the dragon flies, a crash that rumbles for seconds, and breaths that dip instead of going dead silent. Weight a phone speaker can play. Off: the original sounds.</p></div>
-      <div class="set"><label for="s-oblur">Character and blade blur</label><div class="ctl"><input type="range" id="s-oblur" min="0" max="1" step="0.05"><output id="o-oblur"></output></div><p class="d">Motion blur on fast-moving bodies and blades only. The world never blurs.</p></div>
+      <div class="set"><label for="s-brk">Things that break</label><div class="ctl"><input type="checkbox" id="s-brk"></div><p class="d">Crates, pots, vents, tile stacks, stone pillars on the roofs: your cuts, bodies sent flying and big blows break them. Takes effect on the next start.</p></div>
+      <div class="set"><label for="s-rubble">Rubble that stays</label><div class="ctl"><input type="range" id="s-rubble" min="0" max="500" step="10"><output id="o-rubble"></output></div><p class="d">How many broken pieces stay on the roofs before the oldest are cleared.</p></div>
+      <div class="set"><label for="s-bodies">Bodies that stay</label><div class="ctl"><input type="range" id="s-bodies" min="0" max="24" step="1"><output id="o-bodies"></output></div><p class="d">The fallen stay where they fall. Past this many, the one farthest from you is cleared.</p></div>
+      <div class="set"><label for="s-oblur">Blade and character blur</label><div class="ctl"><input type="range" id="s-oblur" min="0" max="1" step="0.05"><output id="o-oblur"></output></div><p class="d">Motion blur on fast-moving bodies and blades only. The world never blurs.</p></div>
+      <div class="set"><label for="s-bblur">Body blur</label><div class="ctl"><input type="range" id="s-bblur" min="0" max="1.5" step="0.05"><output id="o-bblur"></output></div><p class="d">How much fast bodies smear (FF7 Rebirth's kind): limbs in a swing, a dash, someone sent flying. Blades have their own slider above.</p></div>
       <div class="set"><label for="s-shafts">Light shafts</label><div class="ctl"><input type="range" id="s-shafts" min="0" max="1" step="0.05"><output id="o-shafts"></output></div><p class="d">Beams of light through the rain from a heavy parry or a Counter's peak.</p></div>
       <div class="set"><label for="s-decals">Marks on the world</label><div class="ctl"><input type="range" id="s-decals" min="0" max="2" step="0.25"><output id="o-decals"></output></div><p class="d">What fights leave on the roofs: craters where you dive, an alien's ichor where it died. How long they stay (0% is off).</p></div>
       <div class="set"><label for="s-motion">Zoom blur and colour split</label><div class="ctl"><input type="range" id="s-motion" min="0" max="1.5" step="0.05"><output id="o-motion"></output></div></div>
@@ -2439,6 +2443,17 @@ const Sound = (() => {
     beamHit: [() => slashHit({ power: 1.8 }), (o) => { const t = now(), B = bus2((o.pan || 0) * 0.6, { drive: 2, space: 0.2 }); snap({ t, gain: 1, dest: B }); modal({ t, mat: 'katana', pitch: 0.9, gain: 0.04, dest: B, damp: 0.7, verbAmt: 0.3 }); thump({ t, f: 48, d: 0.3, gain: 0.5, dest: B }); air({ t, d: 0.15, f0: 3000, f1: 500, gain: 0.2, dest: B, cut: false }); }],
     kaguraHit: [(o) => slashHit({ power: o.power || 1.6 }), (o) => { const t = now(), B = bus2(0, { drive: 2 }); snap({ t, gain: 0.8, dest: B }); roar({ t, d: 0.25, gain: 0.2, dest: B, f: 900 }); thump({ t, f: 52, d: 0.22, gain: (o.power || 1.6) > 1.8 ? 0.5 : 0.35, dest: B }); crunch({ t, f: 640, d: 0.05, gain: 0.35, dest: B }); }], // a cut that burns
     dragonBurn: [() => slashHit({ power: 2 }), () => { const t = now(), B = bus2(0, { drive: 2, space: 0.2 }); roar({ t, d: 0.4, gain: 0.3, dest: B, f: 600 }); thump({ t, f: 44, d: 0.3, gain: 0.4, dest: B }); snap({ t, gain: 0.6, dest: B }); }],
+    // things breaking (CS-121): each material its own; a chip when it holds, the break when it goes
+    chip_wood: [(o) => debrisBreak({ pan: o.pan || 0 }), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true }); snap({ t, gain: 0.5, dest: B }); noise({ t, a: 0.001, d: 0.06, gain: 0.3, dest: B, filter: 'bandpass', f: 1400, q: 2 }); thump({ t, f: 140, d: 0.06, gain: 0.15, dest: B, click: 0 }); }],
+    chip_clay: [(o) => debrisBreak({ pan: o.pan || 0 }), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true }); snap({ t, gain: 0.45, dest: B, bright: 1.4 }); modal({ t, mat: 'stone', pitch: 2.2, gain: 0.25, dest: B, damp: 0.5 }); }],
+    chip_metal: [(o) => debrisBreak({ pan: o.pan || 0 }), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true, space: 0.25 }); snap({ t, gain: 0.5, dest: B }); modal({ t, mat: 'plate', pitch: vary(1.2), gain: 0.05, dest: B, damp: 0.9, verbAmt: 0.2 }); }],
+    chip_tile: [(o) => debrisBreak({ pan: o.pan || 0 }), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true }); snap({ t, gain: 0.45, dest: B, bright: 1.3 }); modal({ t, mat: 'stone', pitch: 2.6, gain: 0.22, dest: B, damp: 0.4 }); grit({ t, d: 0.15, n: 5, f: 3000, gain: 0.08, dest: B }); }],
+    chip_stone: [(o) => debrisBreak({ pan: o.pan || 0 }), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true }); snap({ t, gain: 0.55, dest: B }); modal({ t, mat: 'stone', pitch: 1.3, gain: 0.3, dest: B }); grit({ t, d: 0.25, n: 8, f: 2200, gain: 0.1, dest: B }); }],
+    break_wood: [(o) => debrisBreak({ pan: o.pan || 0, heavy: !!o.big }), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true, drive: 2, space: 0.2 }); snap({ t, gain: 0.8, dest: B }); for (let i = 0; i < 5; i++) noise({ t: t + i * rand(0.008, 0.02), a: 0.001, d: rand(0.04, 0.09), gain: 0.35, dest: B, filter: 'bandpass', f: rand(900, 2200), q: 2.5 }); thump({ t, f: 110, d: 0.12, gain: 0.3, dest: B }); grit({ t: t + 0.08, d: 0.6, n: 12, f: 1300, q: 2, gain: 0.15, dest: B }); }], // splintering: boards cracking one after another, then clattering down
+    break_clay: [(o) => debrisBreak({ pan: o.pan || 0, heavy: !!o.big }), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true, drive: 1.5, space: 0.2 }); snap({ t, gain: 0.8, dest: B, bright: 1.5 }); modal({ t, mat: 'stone', pitch: 2.4, gain: 0.35, dest: B, damp: 0.6 }); grit({ t: t + 0.03, d: 0.5, n: 22, f: 3200, q: 3, gain: 0.2, dest: B }); noise({ buf: brown, t: t + 0.02, a: 0.01, d: 0.3, gain: 0.25, dest: B, filter: 'lowpass', f: 500 }); }], // a pot: a bright crack, shards skittering, the soil slumping out
+    break_metal: [(o) => debrisBreak({ pan: o.pan || 0, heavy: !!o.big }), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true, drive: 2, space: 0.35 }); snap({ t, gain: 0.8, dest: B }); modal({ t, mat: 'plate', pitch: vary(0.9), gain: 0.12, dest: B, damp: 1.6, verbAmt: 0.3 }); modal({ t: t + 0.12, mat: 'plate', pitch: vary(1.3), gain: 0.06, dest: B, damp: 1 }); crunch({ t, f: 700, d: 0.08, gain: 0.35, dest: B }); }], // a vent folding: the clang, and the ring off the sheet as it lands
+    break_tile: [(o) => debrisBreak({ pan: o.pan || 0, heavy: !!o.big }), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true, space: 0.2 }); for (let i = 0; i < 6; i++) { const ti = t + i * rand(0.03, 0.07); snap({ t: ti, gain: 0.35, dest: B, bright: 1.4 }); modal({ t: ti, mat: 'stone', pitch: rand(2.2, 3), gain: 0.18, dest: B, damp: 0.5 }); } }], // tiles sliding off one by one, each its own clack
+    break_stone: [(o) => debrisBreak({ pan: o.pan || 0, heavy: true }), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true, drive: 2.5, space: 0.3 }); snap({ t, gain: 1, dest: B }); modal({ t, mat: 'slab', gain: 0.45, dest: B }); thump({ t, f: 55, d: 0.35, gain: 0.45, dest: B }); grit({ t: t + 0.05, d: 0.8, n: 26, f: 1800, gain: 0.22, dest: B }); }], // a pillar: the crack, the slab, rubble pouring
     // bodies landing
     slamAttack: [(o) => groundSlam(o.k || 1), (o) => { const t = now(), k = o.k || 1, B = bus2(0, { drive: 2.5, space: 0.2 }); snap({ t, gain: 0.9, dest: B }); modal({ t, mat: 'stone', gain: 0.6, dest: B }); thump({ t, f: 48, d: 0.4 + 0.1 * k, gain: 0.55, dest: B }); grit({ t: t + 0.03, d: 0.5, n: 20, f: 1900, gain: 0.22, dest: B }); }], // the blade into the roof
     plummetLand: [(o) => groundSlam(o.k || 1.3), () => { const t = now(), B = bus2(0, { drive: 3, space: 0.25 }); air({ t: t - 0.0, d: 0.04, f0: 400, f1: 1600, gain: 0.25, dest: B }); snap({ t, gain: 1, dest: B, bright: 1.3 }); modal({ t, mat: 'stone', pitch: 0.9, gain: 0.55, dest: B }); thump({ t, f: 44, from: 4, d: 0.5, gain: 0.6, dest: B }); grit({ t: t + 0.08, d: 0.7, n: 22, f: 2200, gain: 0.2, dest: B }); }], // straight down: one hard spike, the debris going up and raining back
@@ -2477,7 +2492,7 @@ const Sound = (() => {
   // Each new sound's level, matched to what it replaces: the classic version's level + 3 dB (punchier, the mix kept): the mean of the peak and the loudest-400-ms differences (peaks alone undercount a long tail; the 400 ms alone undercounts a short swish).
   // Measured offline through the whole chain, 2026-10-02 (dev/lab/report.mjs); without it the rebuilt sounds ran 10-15 dB hot and a
   // vault was as loud as an explosion. Re-measure and update when a recipe changes (CHANGELOG 2026-10-02).
-  const TRIM = { slamAttack: 3, plummetLand: 3, dragLand: 2, dash: -10.0, airDash: -19.5, blink: -15.2, follow: -9.7, finisherStep: -8.3, enemyDash: -2.3, wheelLaunch: -11.0, wheelCharge: -17.5, grappleArc: -9.5, grappleHop: -5.7, grappleLand: -8.8, wheelKick: -10.9, spinCut: -16.5, catchSnap: -20.6, podHiss: -18.9, doubleJump: -1.4, wallKickOff: -4.8, vault: -9.7, climb: -7.2, wallCatch: -7.5, wallKick: -3.5, slideJump: -4.8, wheelSpring: -5.8, enemyStep: -7.3, swing: -22.2, wheelWhir: 7.9, wheelAir: -5.6, plummetStart: -0.4, dragDown: 0.8, finisherSwing: -24, kaguraSwing: -18.8, dragonDive: -19.8, chiburi: -8.1, thunderCharge: -8.6, swordFlick: -22.1, catchSwing: -9.7, parryRound: -10.8, strainShove: -21.4, hit: -4.3, wheelHit: 12, beamHit: -7.7, kaguraHit: -7.1, dragonBurn: -8.4, kneeHurt: -12.4, wheelLand: -13.7, catchLand: -11.3, sheath: -14.2, blast: -6.4, blastFar: -3.1, waveDrop: -5.9, godLanding: -6.7, lightning: -6.9, thunderFar: -10.1, thunderGod: -5.4, iaiLevel: -17.8, rushLevel: -12.6, jumpCharged: -14.8, wheelLevel: -12.5, jumpTier: -12.9, gatherTier: -17.4, glintEnemy: -11.1, glintSky: -12.6, release: -5.0, killLine: -12.9 };
+  const TRIM = { chip_wood: -9, chip_clay: -11, chip_metal: -12, chip_tile: -8, chip_stone: -13, break_wood: -8, break_clay: -9, break_metal: -13, break_tile: -13, break_stone: -10, slamAttack: 3, plummetLand: 3, dragLand: 2, dash: -10.0, airDash: -19.5, blink: -15.2, follow: -9.7, finisherStep: -8.3, enemyDash: -2.3, wheelLaunch: -11.0, wheelCharge: -17.5, grappleArc: -9.5, grappleHop: -5.7, grappleLand: -8.8, wheelKick: -10.9, spinCut: -16.5, catchSnap: -20.6, podHiss: -18.9, doubleJump: -1.4, wallKickOff: -4.8, vault: -9.7, climb: -7.2, wallCatch: -7.5, wallKick: -3.5, slideJump: -4.8, wheelSpring: -5.8, enemyStep: -7.3, swing: -22.2, wheelWhir: 7.9, wheelAir: -5.6, plummetStart: -0.4, dragDown: 0.8, finisherSwing: -24, kaguraSwing: -18.8, dragonDive: -19.8, chiburi: -8.1, thunderCharge: -8.6, swordFlick: -22.1, catchSwing: -9.7, parryRound: -10.8, strainShove: -21.4, hit: -4.3, wheelHit: 12, beamHit: -7.7, kaguraHit: -7.1, dragonBurn: -8.4, kneeHurt: -12.4, wheelLand: -13.7, catchLand: -11.3, sheath: -14.2, blast: -6.4, blastFar: -3.1, waveDrop: -5.9, godLanding: -6.7, lightning: -6.9, thunderFar: -10.1, thunderGod: -5.4, iaiLevel: -17.8, rushLevel: -12.6, jumpCharged: -14.8, wheelLevel: -12.5, jumpTier: -12.9, gatherTier: -17.4, glintEnemy: -11.1, glintSky: -12.6, release: -5.0, killLine: -12.9 };
   let trimDb = 0;
   function say(name, o = {}) { if (!ok()) return; const e = SFX[name]; if (!e) return; if (classicOn()) return e[0](o); trimDb = TRIM[name] || 0; try { e[1](o); } finally { trimDb = 0; } }
 
@@ -2922,7 +2937,7 @@ const Input = {
 const Settings = {
   DEFAULTS: {
     sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
-    dmgSize: 1, dmgClassic: false, hudScale: 1, hints: true, flashes: 1, inkFrames: true, motionFx: 1, grade: 0.5, grain: 0, shafts: 1, objectBlur: 1, classicSfx: false, speckle: true, decals: 1, kaguraRibbon: true, kaguraSound: true, elimPress: false, perfHud: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
+    dmgSize: 1, dmgClassic: false, hudScale: 1, hints: true, flashes: 1, inkFrames: true, motionFx: 1, grade: 0.5, grain: 0, shafts: 1, objectBlur: 1, bodyBlur: 1, breakables: true, rubble: 500, classicSfx: false, bodies: 12, speckle: true, decals: 1, kaguraRibbon: true, kaguraSound: true, elimPress: false, perfHud: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
     touchMode: 0, tScheme: 0, tSize: 1, tOpacity: 0.8, tLook: 1.15, tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true, tVibe: true, renderScale: 0, // touch (touch.js): tScheme 0 modern · 1 classic; renderScale 0 = auto
   },
   v: null,
@@ -3767,6 +3782,18 @@ const FX = {
   ember(x, y, z, { vx = rand(-0.3, 0.3), vy = rand(0.5, 1.5), vz = rand(-0.3, 0.3), life = rand(1, 3), size = rand(0.03, 0.07), color = COL.ember } = {}) {
     return this.p({ t: T_EMBER, x, y, z, vx, vy, vz, r: size, life, max: life, color, seed: Math.random() * 100, add: true, ember: true });
   },
+  // Chips of the roof (CS-168, the user, 2026-10-02: "I really like the stones flying away on the failed wheel, we need more
+  // environment FX like that"): pale lit wedges of stone thrown along dir, a streak off some so the eye follows them, a few hot.
+  // Wherever a move meets the world: landings, wall kicks off the face, a dash pushing off, a slide, a skid, a body slammed down.
+  chips(x, y, z, { dir = [0, 1, 0], n = 6, speed = [3, 8], spread = 0.7, size = [0.03, 0.09], hot = 0.1, streak = 0.5 } = {}) {
+    n = Math.round(n * Math.min(1.5, Settings.get('decals') + 0.25)); if (n <= 0) return;
+    const L = Math.hypot(dir[0], dir[1], dir[2]) || 1, d = [dir[0] / L, dir[1] / L, dir[2] / L];
+    for (let i = 0; i < n; i++) {
+      const sp = rand(speed[0], speed[1]), vx = (d[0] + rand(-spread, spread)) * sp, vy = (d[1] + rand(0, spread)) * sp + 1, vz = (d[2] + rand(-spread, spread)) * sp;
+      this.shard(x + rand(-0.15, 0.15), y + 0.05, z + rand(-0.15, 0.15), vx, vy, vz, { size: rand(size[0], size[1]), color: pick(['#9a90a4', '#b8aec0', '#7e7488', '#8a8094']), life: rand(0.9, 1.6), grav: 22 });
+      if (chance(streak)) this.spark(x, y + 0.05, z, vx, vy, vz, { color: chance(hot) ? '#ffb070' : '#d8d0e0', life: rand(0.2, 0.45), grav: 22, drag: 0, len: 0.06, width: 0.02 });
+    }
+  },
   shard(x, y, z, vx, vy, vz, { size = 0.12, color = '#2a2230', life = 1.4, grav = 20 } = {}) {
     return this.p({ shard: true, x, y, z, vx, vy, vz, size, color, life, max: life, grav, rx: rand(0, TAU), ry: rand(0, TAU), vr: rand(-12, 12) });
   },
@@ -4021,40 +4048,44 @@ const FX = {
 const MotionBlur = {
   cap: 2400, prev: new WeakMap(), cam0: null, frame: 0,
   init() {
-    const geo = new THREE.CylinderGeometry(1, 1, 1, 8, 1, false), mk = (blending) => {
+    const geo = new THREE.CylinderGeometry(1, 1, 1, 10, 1, false), mk = (blending, rim) => {
       const g = new THREE.InstancedBufferGeometry().copy(geo); g.instanceCount = 0;
       const col = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 4), 4); col.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iCol', col);
-      const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending,
-        vertexShader: 'attribute vec4 iCol; varying vec4 vC; void main() { vC = iCol; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }',
-        fragmentShader: 'varying vec4 vC; void main() { gl_FragColor = vC; }' });
+      // rim: the body's copies are shaded like the body (ink black, a bright rim where the surface turns away), so a smear of a
+      // rim-lit silhouette is its edges streaking while the inside stays black (a flat copy washed the body grey: CS-166)
+      const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending, defines: { PUSH: rim ? '0.24' : '0.0' },
+        vertexShader: 'attribute vec4 iCol; varying vec4 vC; varying vec3 vN; varying vec3 vV; void main() { vC = iCol; vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix * instanceMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); wp.xyz -= vV * PUSH; gl_Position = projectionMatrix * viewMatrix * wp; }', // pushed back from the camera: where a copy overlaps the body itself, the body hides it, so the smear shows only outside its outline (as real blur would)
+        fragmentShader: rim ? 'varying vec4 vC; varying vec3 vN; varying vec3 vV; void main() { float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.5); gl_FragColor = vec4(mix(vec3(0.012, 0.011, 0.016), vC.rgb, f), vC.a * (0.55 + 0.45 * f)); }'
+          : 'varying vec4 vC; varying vec3 vN; varying vec3 vV; void main() { gl_FragColor = vC; }' });
       const m = new THREE.InstancedMesh(g, mat, this.cap); m.frustumCulled = false; m.count = 0; m.renderOrder = 3; R.fxGroup.add(m);
       return { m, col, n: 0 };
     };
-    this.dark = mk(THREE.NormalBlending); this.glow = mk(THREE.AdditiveBlending);
+    this.dark = mk(THREE.NormalBlending, true); this.glow = mk(THREE.AdditiveBlending, false);
   },
   sync() {
     if (!this.dark) this.init();
     const D = this.dark, G = this.glow; D.n = 0; G.n = 0;
-    const amt = Settings.get('objectBlur') * Settings.get('motionFx'), cam = Cam.pos;
+    const amt = Settings.get('objectBlur') * Settings.get('motionFx'), BB = Settings.get('bodyBlur'), cam = Cam.pos;
     const held = Time.hitstop > 0; // a hit-stop holds the contact frame's smear (the anime way): last frame's motion, frozen
     if (!held) { this.dc = this.cam0 ? [cam.x - this.cam0[0], cam.y - this.cam0[1], cam.z - this.cam0[2]] : [0, 0, 0]; this.cam0 = [cam.x, cam.y, cam.z]; }
     const [cx, cy, cz] = this.dc || [0, 0, 0];
     const ents = [Player]; if (typeof Partner !== 'undefined' && Partner.fig && Partner.visible !== false) ents.push(Partner); for (const e of Enemies.list) if (e.alive || e.dying) ents.push(e);
     for (const ent of ents) {
       const fig = ent.fig, S = fig && fig.segs; if (!S || (fig.group && !fig.group.visible)) continue;
+      const RIM = ent === Player ? [0.94, 0.91, 0.85] : ent.cfg && ent.cfg.rim ? (_c.set(ent.cfg.rim), [_c.r, _c.g, _c.b]) : [0.9, 0.85, 0.8];
       let P = this.prev.get(ent); const fresh = !P; if (fresh) { P = new Float32Array(S.length * 12); this.prev.set(ent, P); }
       const Q = held ? P.subarray(S.length * 6) : P; // held: draw from the frame before the freeze
       if (!fresh && amt > 0) for (let i = 0; i < S.length; i++) {
         const a = S[i][0], b = S[i][1], o = i * 6, r = S[i][2], blade = i === S.length - 1;
         const dax = a.x - Q[o] - cx, day = a.y - Q[o + 1] - cy, daz = a.z - Q[o + 2] - cz, dbx = b.x - Q[o + 3] - cx, dby = b.y - Q[o + 4] - cy, dbz = b.z - Q[o + 5] - cz;
         const m = Math.max(Math.hypot(dax, day, daz), Math.hypot(dbx, dby, dbz)), raw = Math.hypot(a.x - Q[o], a.y - Q[o + 1], a.z - Q[o + 2]);
-        if (m < (blade ? 0.09 : 0.14) || raw > 2.5 || (blade && a.distanceToSquared(b) < 1e-4)) continue;
-        const K = Math.min(blade ? 18 : 6, Math.ceil(m / (blade ? 0.028 : 0.08))); // dense enough to overlap: a smear, not a fan of strands
+        if (m < (blade ? 0.09 : 0.07) || raw > 2.5 || (blade && a.distanceToSquared(b) < 1e-4)) continue;
+        const K = Math.min(blade ? 18 : 10, Math.ceil(m / (blade ? 0.028 : 0.045))); // dense enough to overlap: a smear, not a fan of strands
         for (let k = 1; k <= K; k++) {
           const t = k / (K + 1), w = Math.pow(t, 1.3) * amt; // nearer now: more of it
           _bA.set(lerp(Q[o], a.x, t), lerp(Q[o + 1], a.y, t), lerp(Q[o + 2], a.z, t)); _bB.set(lerp(Q[o + 3], b.x, t), lerp(Q[o + 4], b.y, t), lerp(Q[o + 5], b.z, t));
-          if (blade) { this.put(G, _bA, _bB, 0.016, 0.62, 0.68, 0.78, 0.13 * w); if (k % 3 === 0) this.put(G, _bA, _bB, 0.004, 1, 1, 1, 0.12 * w); }
-          else { this.put(D, _bA, _bB, r * 0.95, 0.04, 0.035, 0.05, 0.3 * w); if (k === K) this.put(G, _bA, _bB, r * 1.02, 0.9, 0.86, 0.78, 0.035 * w); }
+          if (blade) { _bA.lerp(_bB, 0.3); this.put(G, _bA, _bB, 0.016, 0.62, 0.68, 0.78, 0.11 * w); if (k % 3 === 0) this.put(G, _bA, _bB, 0.004, 1, 1, 1, 0.1 * w); } // from a third of the way up: the hilt barely moves, and its smear only greyed the body behind it
+          else this.put(D, _bA, _bB, r, RIM[0], RIM[1], RIM[2], Math.min(0.85, 0.5 * w * BB)); // the copy carries the body's own rim (its colour, below) // the body smeared, its rim light streaked along (FF7 Rebirth: the body and the blade blur, never the camera)
         }
       }
       if (!held) { P.copyWithin(S.length * 6, 0, S.length * 6); for (let i = 0; i < S.length; i++) { const o = i * 6; P[o] = S[i][0].x; P[o + 1] = S[i][0].y; P[o + 2] = S[i][0].z; P[o + 3] = S[i][1].x; P[o + 4] = S[i][1].y; P[o + 5] = S[i][1].z; } }
@@ -7167,6 +7198,7 @@ const Player = {
       FX.clash(Partner.x, Partner.y + 1.2, Partner.z, 0.8, '#ff8fb0'); Time.freeze(0.03);
     }
     Threats.cutInSector(this, def.range, def.half);
+    Breakables.hitSector(this, def.range, def.half, def.power, at); // what the cut crosses breaks (CS-121)
   },
   // A cut that met a guard: steel on steel, a jolt back up your arms, and it ends the cut's lunge. The enemy
   // counts them: a third in quick succession and you're thrown off and countered (enemies.js).
@@ -7277,7 +7309,7 @@ const Player = {
       FX.dust(x, y, z, 12 + Math.round(k * 8), { speed: 5 + k * 2, size: [0.3, 0.8], life: [0.4, 0.9] });
       for (let i = 0; i < 8; i++) FX.shard(x, y + 0.05, z, rand(-3, 3), rand(3, 7), rand(-3, 3), { size: rand(0.04, 0.1), color: '#3a3042', life: 0.9 });
     }
-    Cam.addTrauma(0.3 + k * 0.2); Cam.kickDir(0, -1, 0, 1 + k);
+    Cam.addTrauma(0.3 + k * 0.2); Cam.kickDir(0, -1, 0, 1 + k); Breakables.blast(x, y, z, 2 + k * 1.2, 1.5 + k);
     if (!quiet) Sound.say(style === 'column' ? 'plummetLand' : style === 'crater' ? 'dragLand' : 'slamAttack', { k });
   },
   // the air string's end: straight down, cutting whatever is under you, and the ground pops them up
@@ -7570,7 +7602,7 @@ const Player = {
         n++;
       } else if (d < R2 + o.r) { o.takeHit({ dmg: 12, dir: [ox, oz], power: 1.2, kind: 'slash', launch: 4, breakGuard: true }); if (o.alive) { o.vx = ox / d * 7; o.vz = oz / d * 7; } n++; }
     }
-    this.groundSlam(2.5, [dx, dz], true);
+    this.groundSlam(2.5, [dx, dz], true); Breakables.blast(x, y, z, R, 5);
     this.elimArc([0, 1, 0], [dx, 0, dz], 1.5, 2.0, { y: 0.9, w: 0.9, life: 0.6, sweep: 0.05 }); // the blade's path stands up off the roof: a red crescent, held
     m.wall = { x, y, z, sx: -dz, sz: dx, until: this.stateT + 0.5 };
     FX.ring(x, y + 0.06, z, 0.5, R, { color: '#ffd9a0', life: 0.3, thick: 0.12, ground: true, ease: 'outQuart' }); // the reach, drawn: where it took them
@@ -7896,6 +7928,7 @@ const Player = {
     const t = this.stateT, J = this.J;
     if (t < 0.3) {
       if (chance(dt * 60)) FX.dust(J.ftR.x, this.y, J.ftR.z, 1, { speed: 2, size: [0.15, 0.35] });
+      if (chance(dt * 40)) FX.chips(J.ftR.x, this.y, J.ftR.z, { dir: [this.vx, 0.4, this.vz], n: 1, speed: [2, 5], size: [0.02, 0.05] }); // the skid gouges the roof
       if (chance(dt * 60)) FX.spark(J.ftL.x, this.y + 0.03, J.ftL.z, rand(-3, 3), rand(1, 3), rand(-3, 3), { color: COL.gold, life: 0.2 });
       if (chance(dt * 70)) { const m = rand(0.3, 0.8); FX.spark(lerp(J.haR.x, J.tip.x, m), lerp(J.haR.y, J.tip.y, m), lerp(J.haR.z, J.tip.z, m), rand(-5, 5), rand(-2, 5), rand(-5, 5), { color: pick(['#fff', COL.gold, COL.cyan]), life: 0.18 }); }
       Cam.trauma = Math.max(Cam.trauma, 0.22);
@@ -8516,6 +8549,7 @@ Object.assign(Player, {
     // height upon landing has far too impactful of a landing"). The spectacle is the dive's; a real fall's
     // weight shows in the knees (fallHurt), and only a big one cracks the roof.
     const firm = v > 13, big = v > 30;
+    if (firm) FX.chips(this.x, this.y, this.z, { dir: [0, 1, 0], n: 3 + Math.round(v * 0.25), speed: [2, 3 + v * 0.15], spread: 1.3 }); // the roof answers a hard landing
     FX.dust(this.x, this.y, this.z, firm ? 8 : 3, { speed: firm ? 2.4 : 1.4 });
     Sound.land(v > 30, v);
     this.squash(1 - clamp((v - 4) / 60, 0.04, 0.2)); Cam.kickDir(0, -1, 0, 0.06 + Math.min(v, 22) * 0.008);
@@ -8607,7 +8641,7 @@ Object.assign(Player, {
   wallKickOff() { // a plain kick off any wall you're touching in the air
     const [nx, nz] = this.wall;
     this.vx = this.vx * 0.5 + nx * 8; this.vz = this.vz * 0.5 + nz * 8; this.jump(MV.JUMP); this.yaw = Math.atan2(this.vx, this.vz);
-    Sound.say('wallKickOff'); FX.dust(this.x - nx * 0.3, this.y + 1, this.z - nz * 0.3, 6, { dir: [nx, nz], speed: 2 });
+    Sound.say('wallKickOff'); FX.dust(this.x - nx * 0.3, this.y + 1, this.z - nz * 0.3, 6, { dir: [nx, nz], speed: 2 }); FX.chips(this.x - nx * 0.35, this.y + 0.9, this.z - nz * 0.35, { dir: [nx, 0.2, nz], n: 7, speed: [3, 7] }); // the wall's face gives a little
     FX.ring(this.x - nx * 0.35, this.y + 1, this.z - nz * 0.35, 0.05, 0.6, { color: '#ffffff', life: 0.2, thick: 0.1 });
   },
 
@@ -8723,7 +8757,7 @@ Object.assign(Player, {
     this.vx = tx * sp + nx * MV.KICK_OUT; this.vz = tz * sp + nz * MV.KICK_OUT;
     this.jump(MV.KICK_UP); this.flipT = 0.0001; this.airJumps = 1;
     this.yaw = Math.atan2(this.vx, this.vz);
-    Sound.say('wallKick');
+    Sound.say('wallKick'); FX.chips(this.x - nx * 0.35, this.y + 0.5, this.z - nz * 0.35, { dir: [nx, 0.3, nz], n: 8, speed: [3, 8] });
     this.squash(1.18); Cam.kickDir(nx, 0.3, nz, 0.5); { const r = Cam.right(_v1), lat = nx * r.x + nz * r.z; Cam.tilt(-0.6 * Math.sign(lat || 1)); }
     this.kickChain = (this.kickChain || 0) + 1;
     this.wallCracks(this.x - nx * 0.4, this.y + 0.9, this.z - nz * 0.4, nx, nz, 4 + this.kickChain * 2, 0.7 + this.kickChain * 0.2, { color: this.kickChain >= 3 ? '#ff8a3a' : COL.gold });
@@ -8758,7 +8792,7 @@ Object.assign(Player, {
     this.attack = null;
     this.anim.setProc(back ? PROC_BACKSTEP : PROC_DASH, 0.04);
     Sound.say('dash');
-    FX.dust(this.x, this.y, this.z, 5, { dir: [-dx, -dz], speed: 3 });
+    FX.dust(this.x, this.y, this.z, 5, { dir: [-dx, -dz], speed: 3 }); if (this.onGround) FX.chips(this.x, this.y, this.z, { dir: [-dx, 0.35, -dz], n: 4, speed: [2, 6], size: [0.02, 0.06] }); // the push-off kicks grit back
     if (this.onGround) for (const side of [-0.12, 0.12]) FX.slashLine(this.x - dz * side, this.y + 0.03, this.z + dx * side, this.x - dx * 1.4 - dz * side, this.y + 0.03, this.z - dz * 1.4 + dx * side, { color: '#ffb35a', width: 0.03, life: 0.5 });
     FX.ring(this.x, this.y + 1, this.z, 0.1, 1.2, { color: '#cdefff', life: 0.18, thick: 0.08 });
     if (this.dodgeOpen) Combat.onDodgeOpened(); // a blow that landed a hair before the press is still read
@@ -8875,6 +8909,7 @@ Object.assign(Player, {
     FX.burst(this.x, this.y + 0.05, this.z, 10, { dir: [-dx, 0.3, -dz], spread: 0.6, speed: [3, 7], colors: [COL.gold, '#fff3c8'], life: [0.15, 0.35] });
   },
   stateSlide(dt, mv) {
+    { const s0 = Math.hypot(this.vx, this.vz); if (s0 > 4 && chance(dt * 18)) FX.chips(this.x, this.y, this.z, { dir: [-this.vx / s0, 0.5, -this.vz / s0], n: 1, speed: [2, 5], size: [0.02, 0.05], streak: 0.8 }); } // grit off the heel as it slides
     // gravity along the slope: downhill it feeds the slide, uphill it drains it
     const g = World.slopeAt(this.x, this.z, this.y), gl = Math.hypot(g[0], g[1]);
     if (gl > 0.01) { const a = MV.GRAV * gl / Math.sqrt(1 + gl * gl) * MV.SLIDE_GRAV; this.vx -= g[0] / gl * a * dt; this.vz -= g[1] / gl * a * dt; }
@@ -9153,7 +9188,7 @@ Object.assign(Player, {
       const d = Math.hypot(e.x - x, e.z - z);
       if (d < Rr && Math.abs(e.y - y) < 2.5) e.takeHit({ dmg: dmg * (1 - 0.5 * d / Rr), dir: [e.x - x, e.z - z], power: 1.5 + v * 0.02, kind: 'dive', launch: 6 + v * 0.1 });
     }
-    Time.freeze(Math.min(0.3, 0.05 + v * 0.002));
+    Time.freeze(Math.min(0.3, 0.05 + v * 0.002)); Breakables.blast(x, y, z, Rr + 1, 2 + v * 0.06); // the dive takes the roof's clutter with it
     if (!Time.coop && v > 40) Time.slowmo(0.35, 0.08, 0.35); // solo only (GDD pillar 8)
     Cam.addTrauma(0.35 + v * 0.01); Cam.punchZoom(0.03 + v * 0.0006); Cam.kickDir(0, -1, 0, 1 + v * 0.04);
     FX.shockwave(x, y + 0.2, z, 0.8 + v * 0.015, 1.3);
@@ -9812,7 +9847,7 @@ class Enemy {
     this.x = b.x; this.y = b.y; this.z = b.z; this.vx = b.vx; this.vy = b.vy; this.vz = b.vz;
     if (this.leash) this.keepIn();
     const was = this.onGround; this.onGround = res.ground; this.wallN = res.wall ? res.wallN : null;
-    if (this.onGround && !was && pvy < -8) { FX.dust(this.x, this.y, this.z, 8 * this.scale, { speed: 3 }); Sound.land(false, this.scale > 1.1 ? 24 : 10); if (this.scale > 1.1) Cam.addTrauma(0.2); FX.ring(this.x, this.y + 0.03, this.z, 0.2, 1.6 * this.scale, { color: this.cfg.rim, life: 0.3, thick: 0.05, ground: true }); }
+    if (this.onGround && !was && pvy < -8) { FX.dust(this.x, this.y, this.z, 8 * this.scale, { speed: 3 }); FX.chips(this.x, this.y, this.z, { dir: [0, 1, 0], n: Math.min(10, 2 + Math.round(-pvy * 0.3)), speed: [2, 3 - pvy * 0.15], spread: 1.3 }); /* a body slammed into the roof chips it */ Sound.land(false, this.scale > 1.1 ? 24 : 10); if (this.scale > 1.1) Cam.addTrauma(0.2); FX.ring(this.x, this.y + 0.03, this.z, 0.2, 1.6 * this.scale, { color: this.cfg.rim, life: 0.3, thick: 0.05, ground: true }); }
   }
 
   // In a level each enemy belongs to its room: it never steps off the roof it was sent to.
@@ -10459,13 +10494,17 @@ const Enemies = {
     e.netId = Net.nextId++; this.list.push(e); return e;
   },
   update(dt) {
-    for (const e of this.list) e.update(dt);
+    for (const e of this.list) { e.update(dt); if (!e.remote) Breakables.bodyCheck(e); } // a body sent flying breaks what it hits (CS-121)
     this.list = this.list.filter((e) => e.alive);
     this.updateCorpses(dt);
   },
   // The dead fall apart even while a Counter holds the world (game.js), so a kill made during it lands in the shot,
   // not all at once when it ends (the user, 2026-09-29: "the dead bodies appear out of no where right after the counter animation finishes")
-  updateCorpses(dt) { for (let i = this.corpses.length - 1; i >= 0; i--) { const c = this.corpses[i]; c.update(dt); if (c.t > c.life) { c.dispose(); this.corpses.splice(i, 1); } } },
+  updateCorpses(dt) {
+    for (let i = this.corpses.length - 1; i >= 0; i--) { const c = this.corpses[i]; c.update(dt); if (c.t > c.life) { c.dispose(); this.corpses.splice(i, 1); } }
+    // the dead stay where they fell (CS-167); past Settings → "Bodies that stay" (12), the one farthest from the hero is cleared
+    const keep = Math.round(Settings.get('bodies')); while (this.corpses.length > keep && this.corpses.length) { let fi = 0, fd = -1; this.corpses.forEach((c, i) => { const d = Math.hypot((c.x ?? Player.x) - Player.x, (c.z ?? Player.z) - Player.z); if (d > fd) { fd = d; fi = i; } }); this.corpses[fi].dispose(); this.corpses.splice(fi, 1); }
+  },
   render() { for (const e of this.list) e.render(); for (const e of this.list) if (!e.alive && e.smear) { EnemySmears.give(e.smear); e.smear = null; } },
   // cut the figure in two along a plane through the chest and let the halves fall apart
   // The body of a mercy kill: the knees go, the head bows for a beat, and it falls on its side (across the line from the
@@ -10479,18 +10518,18 @@ const Enemies = {
     Sound.mercyRelease(); // the thread drawn out of them: a breath, and something leaving
     FX.slashLine(c[0], c[1] + 0.4, c[2], c[0], c[1] + 2.4, c[2], { color: '#cfefff', width: 0.02, life: 0.6 });
     for (let i = 0; i < 10; i++) FX.ember(c[0] + rand(-0.2, 0.2), c[1] + rand(0, 0.7), c[2] + rand(-0.2, 0.2), { vy: rand(1.2, 2.6), life: rand(0.7, 1.4), color: '#cfefff' });
-    const self = { t: 0, life: 6.2, landed: false };
+    const self = { t: 0, life: Infinity, landed: false, x: e.x, z: e.z }; // it stays (the user, 2026-10-02: "the actual fading away from the world, don't bother... just let the body be there")
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), fwd = new V3(-dir[1], 0, dir[0]).normalize();
     const T1 = new THREE.Matrix4(), T2 = new THREE.Matrix4().makeTranslation(-feet.x, -feet.y, -feet.z), Rm = new THREE.Matrix4(), S = new THREE.Matrix4();
     self.update = (dt) => {
+      if (self.t > 2) return; // lying still: nothing left to move
       self.t += dt; const t = self.t;
       const kneel = 0.34 * Ease.outCubic(clamp01(t / 0.3)); // the knees go
       const bow = 0.35 * Ease.inOutSine(clamp01((t - 0.15) / 0.35)); // the head goes down
       const fall = 1.48 * Ease.inQuad(clamp01((t - 0.75) / 0.5)); // then over, onto the side: gravity, not a slow tilt
       const fp = clamp01((t - 0.75) / 0.5); // how far over it is
       if (!self.landed && t >= 1.25) { self.landed = true; Sound.mercyFall(); FX.dust(e.x + axis.z * side * 0.9, feet.y + 0.05, e.z - axis.x * side * 0.9, 6, { speed: 1.2, up: 0.4 }); }
-      const go = clamp01((t - 4.6) / 1.2); // and then it's gone: pale motes rise and the body thins out of the world
-      if (go > 0 && chance(dt * 40)) FX.ember(e.x + rand(-0.8, 0.8), feet.y + rand(0.05, 0.4), e.z + rand(-0.8, 0.8), { vy: rand(0.6, 1.6), life: rand(0.8, 1.6), color: '#cfefff' });
+      const go = 0; // (it used to thin out of the world after 4.6 s, squashed flat: CS-167)
       q.setFromAxisAngle(fwd, -bow); q2.setFromAxisAngle(axis, fall * side); q2.multiply(q);
       Rm.makeRotationFromQuaternion(q2); const k = 1 - Ease.inCubic(go);
       S.makeScale(1, Math.max(0.001, k), 1);
@@ -10533,8 +10572,9 @@ const Enemies = {
       halves.push({ grp, locals, mats, v, w: new V3(rand(-3, 3), rand(-2, 2), rand(-3, 3)).multiplyScalar(fling), off: new V3(), rot: new THREE.Quaternion(), pivot: cp.clone(), pooled: 0 });
     });
     e.fig.shadow.visible = false;
-    const self = { t: 0, life: (brutal ? 3.2 : 2.2) + hold, hold, halves, rim: e.cfg.rim, cp, gy: World.groundAt(cp.x, cp.z, e.y + 0.5), brutal };
+    const self = { t: 0, life: Infinity, hold, halves, rim: e.cfg.rim, cp, gy: World.groundAt(cp.x, cp.z, e.y + 0.5), brutal, x: cp.x, z: cp.z }; // the pieces stay where they land (CS-167, the user: "still suffers the same 'Squeezing away into nothing problem'")
     self.update = (dt) => {
+      if (self.t > self.hold + 3) return; // settled: they lie there, costing nothing
       self.t += dt;
       if (!self.seamed && self.t > self.hold) { // the seam opens: a white line along the cut, then the halves part
         self.seamed = true;
@@ -10556,7 +10596,7 @@ const Enemies = {
         const m = new THREE.Matrix4().makeTranslation(h.pivot.x + h.off.x, h.pivot.y + h.off.y, h.pivot.z + h.off.z).multiply(new THREE.Matrix4().makeRotationFromQuaternion(h.rot)).multiply(new THREE.Matrix4().makeTranslation(-h.pivot.x, -h.pivot.y, -h.pivot.z));
         h.grp.matrixAutoUpdate = false; h.grp.matrix.copy(m); h.grp.matrixWorldNeedsUpdate = true;
         for (let k = 0; k < h.locals.length; k++) { const wp = h.locals[k].clone().applyMatrix4(m); for (const mt of h.mats) mt.clippingPlanes[k].copy(wp); }
-        const fade = clamp01((self.life - self.t) / 0.6);
+        const fade = 1; // (the pieces used to shrink to nothing over their last 0.6 s: CS-167)
         if (fade < 1) { h.grp.scale.setScalar(1); h.grp.matrix.multiply(new THREE.Matrix4().makeTranslation(h.pivot.x, h.pivot.y, h.pivot.z).multiply(new THREE.Matrix4().makeScale(fade, fade, fade)).multiply(new THREE.Matrix4().makeTranslation(-h.pivot.x, -h.pivot.y, -h.pivot.z))); if (chance(dt * 30)) FX.ember(h.pivot.x + h.off.x, h.pivot.y + h.off.y, h.pivot.z + h.off.z, { color: self.rim, life: 0.8 }); }
         // the cut face glows for a moment
         if (self.t < 0.3) FX.glow(h.pivot.x + h.off.x, h.pivot.y + h.off.y, h.pivot.z + h.off.z, 0.5, '#ffffff', 0.02);
@@ -10856,7 +10896,7 @@ const Threats = {
     FX.burst(x, y, z, 34, { speed: [3, 12], colors: [COL.ember, COL.gold, '#fff'], life: [0.2, 0.6] });
     FX.dust(x, y, z, 14, { speed: 4, color: '#281e28' });
     for (let i = 0; i < 4; i++) FX.smoke(x + rand(-1, 1), y + 0.5, z + rand(-1, 1), { r: rand(0.8, 1.4), life: 2.2, color: '#1a1216', alpha: 0.5 });
-    Sound.say('blast', { pan: panOf(x, z) });
+    Sound.say('blast', { pan: panOf(x, z) }); Breakables.blast(x, y, z, Rr, 4);
     Cam.addTrauma(0.35);
     for (const e of Enemies.list) if (e.alive && Math.hypot(e.x - x, e.z - z) < Rr + 0.5 && Math.abs(e.y - y) < 2) e.takeHit({ dmg: friendly ? 50 : 22, dir: [e.x - x, e.z - z], power: 1.6, kind: 'blast', launch: 8 });
     const P = Player;
@@ -11086,6 +11126,159 @@ function strokeBolt(b, col, a, w) {
   for (let i = 1; i < b.pts.length; i++) { const p = b.pts[i - 1], q = b.pts[i]; FX.beamQuad(p[0], p[1], p[2], q[0], q[1], q[2], w, col, a); }
   for (const f of b.forks) FX.beamQuad(f[0][0], f[0][1], f[0][2], f[1][0], f[1][1], f[1][2], w * 0.6, col, a * 0.7);
 }
+
+// ── js/breakables.js ──
+// ─── Counterstance · things that break (CS-121) ────────────────────────────────────────────────────────────────────────
+// The user (2026-09-29): "is destructible environment possible? ... physics based chaos"; (2026-10-01) "We need FAR more marks in
+// the world, I really really really badly want a physics based, destructive envoirnment, where every little player's move leaves a
+// visible impact"; (2026-10-02) "I have also mentioned destructible environment many time but you never commented on it."
+// The first step: props on the roofs that break. Crates splinter, clay pots shatter and spill their soil, roof vents fold and
+// ring, tile stacks scatter, stone pillars crack off in chunks, lantern posts snap and their light goes out. A cut breaks what it
+// crosses; a body sent flying breaks what it hits; a slam, a dive, a Counter or a blast breaks everything around it. The pieces are
+// real (they fly, tumble, bounce and settle) and they STAY as rubble (Settings → "Rubble that stays"). Co-op: a break is sent
+// ('brk'), so both of you see the same thing broken.
+
+
+const BREAK_KINDS = {
+  //            size [w,h,d]          hp   material for the pieces and the sound
+  crate: { s: [0.9, 0.9, 0.9], hp: 2, mat: 'wood', col: ['#4a3626', '#5c4430', '#3a2a1e'] },
+  pot: { s: [0.7, 0.85, 0.7], hp: 1, mat: 'clay', col: ['#6a3a2a', '#7a4632', '#2a1c16'] },
+  vent: { s: [0.8, 1.1, 0.8], hp: 3, mat: 'metal', col: ['#3a3e48', '#4a505c', '#262a32'] },
+  tiles: { s: [1.2, 0.5, 0.9], hp: 1, mat: 'tile', col: ['#3a2430', '#4a2e3a', '#2a1a22'] },
+  pillar: { s: [0.5, 1.8, 0.5], hp: 4, mat: 'stone', col: ['#4a4252', '#5a5262', '#383040'] },
+};
+
+const Breakables = {
+  list: [], chunks: [], nextId: 1, rubbleMesh: null, CAP: 500,
+
+  init() {
+    const g = new THREE.BoxGeometry(1, 1, 1);
+    this.rubbleMesh = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ color: '#ffffff' }), this.CAP);
+    this.rubbleMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.CAP * 3), 3);
+    this.rubbleMesh.count = 0; this.rubbleMesh.frustumCulled = false; R.world.add(this.rubbleMesh);
+    this.mats = {};
+  },
+  mat(col) { return this.mats[col] || (this.mats[col] = Lit.track ? Lit.track(new THREE.MeshStandardMaterial({ color: col, roughness: 0.85 }), 'color') : new THREE.MeshStandardMaterial({ color: col, roughness: 0.85 })); },
+
+  // Clear everything and place this layout's props (on every start or restart, so a fight begins whole)
+  reset() {
+    if (!this.rubbleMesh) this.init();
+    for (const b of this.list) this.removeProp(b);
+    World.index();
+    this.list.length = 0; this.chunks.length = 0; this.rubbleMesh.count = 0; this.nextId = 1;
+    if (!Settings.get('breakables')) return;
+    const rnd = seededRand(1234); // the same props in the same places every time (and for both players in co-op)
+    const spots = [];
+    if (World.layout === 'arena') for (let i = 0; i < 14; i++) { const a = i / 14 * TAU + rnd() * 0.3, r = 8 + rnd() * 12; spots.push([Math.cos(a) * r, Math.sin(a) * r]); }
+    else if (World.layout && World.layout.kind === 'playground') for (const st of World.layout.stations) for (let i = 0; i < 7; i++) { const a = rnd() * TAU, r = 5 + rnd() * 8; spots.push([st.x + Math.cos(a) * r, st.z + Math.sin(a) * r, st.y]); }
+    else for (const l of World.lanterns || []) for (let i = 0; i < 2; i++) { const a = rnd() * TAU, p = l.position; spots.push([p.x + Math.cos(a) * 2.5, p.z + Math.sin(a) * 2.5, p.y]); }
+    const kinds = ['crate', 'crate', 'pot', 'pot', 'vent', 'tiles', 'pillar'];
+    for (const [x, z, y0] of spots) {
+      const kind = kinds[Math.floor(rnd() * kinds.length)], K = BREAK_KINDS[kind];
+      const gy = World.groundAt(x, z, (y0 ?? 0) + 3); if (!Number.isFinite(gy)) continue;
+      if (World.solidAt(x, gy + 0.5, z) || this.list.some((q) => Math.hypot(q.x - x, q.z - z) < 1.6)) continue; // not inside a wall, not on top of another
+      if (World.area && (x < World.area.x0 + 1 || x > World.area.x1 - 1 || z < World.area.z0 + 1 || z > World.area.z1 - 1)) continue;
+      this.add(kind, x, gy, z, rnd() * TAU);
+    }
+  },
+  add(kind, x, y, z, yaw = 0) {
+    const K = BREAK_KINDS[kind], [w, h, d] = K.s, g = new THREE.Group(), c = (i) => this.mat(K.col[i]);
+    if (kind === 'crate') { g.add(this.box(w, h, d, c(0), 0, h / 2, 0)); for (const sx of [-1, 1]) g.add(this.box(0.08, h * 1.02, d * 1.02, c(2), sx * w * 0.42, h / 2, 0)); g.add(this.box(w * 1.02, 0.08, d * 1.02, c(1), 0, h * 0.5, 0)); }
+    if (kind === 'pot') { const m = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.42, w * 0.32, h, 10), c(0)); m.position.y = h / 2; g.add(m); const s = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.4, w * 0.4, 0.05, 10), c(2)); s.position.y = h - 0.03; g.add(s); }
+    if (kind === 'vent') { const m = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.35, w * 0.35, h, 10), c(1)); m.position.y = h / 2; g.add(m); const cap = new THREE.Mesh(new THREE.ConeGeometry(w * 0.55, 0.3, 10), c(0)); cap.position.y = h + 0.12; g.add(cap); }
+    if (kind === 'tiles') for (let i = 0; i < 5; i++) g.add(this.box(w * (0.96 + rnd01() * 0.04), 0.09, d, c(i % 2), rnd01() * 0.06, 0.05 + i * 0.1, rnd01() * 0.06));
+    if (kind === 'pillar') { g.add(this.box(w, h, d, c(0), 0, h / 2, 0)); g.add(this.box(w * 1.25, 0.14, d * 1.25, c(2), 0, h + 0.07, 0)); }
+    g.position.set(x, y, z); g.rotation.y = yaw; World.G.add(g);
+    const r = Math.max(w, d) * 0.5, box = World.box({ x0: x - r * 0.8, x1: x + r * 0.8, z0: z - r * 0.8, z1: z + r * 0.8, y0: y, y1: y + h });
+    World.index();
+    const b = { id: this.nextId++, kind, K, x, y, z, r, h, hp: K.hp, g, box, alive: true, hitAt: -9 };
+    this.list.push(b); return b;
+  },
+  box(w, h, d, m, x, y, z) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); return o; },
+  removeProp(b) { if (b.g.parent) b.g.parent.remove(b.g); b.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); if (b.box) { b.box.off = true; const i = World.boxes.indexOf(b.box); if (i >= 0) World.boxes.splice(i, 1); } },
+
+  // ── what breaks them ──
+  // a cut: everything in the hero's sector (Player.hitScan calls it once a swing)
+  hitSector(P, range, half, power = 1, at = null) {
+    for (const b of this.list) {
+      if (!b.alive || (at && at.props && at.props.has(b))) continue;
+      if (!P.inSector({ x: b.x, y: b.y, z: b.z, r: b.r, h: b.h }, range + 0.2, half)) continue;
+      if (at) (at.props ||= new Set()).add(b);
+      this.damage(b, power, [b.x - P.x, b.z - P.z]);
+    }
+  },
+  // everything around a point: slams, dives, Counters, blasts
+  blast(x, y, z, radius, power = 3) {
+    for (const b of this.list) {
+      if (!b.alive || Math.abs(b.y - y) > 3) continue;
+      const d = Math.hypot(b.x - x, b.z - z); if (d > radius + b.r) continue;
+      this.damage(b, power * (1 - 0.5 * d / (radius + b.r)), [b.x - x, b.z - z], true);
+    }
+  },
+  damage(b, power, dir, big = false) {
+    if (!b.alive) return;
+    b.hp -= Math.max(0.5, power);
+    const L = Math.hypot(dir[0], dir[1]) || 1, ux = dir[0] / L, uz = dir[1] / L;
+    if (b.hp > 0) { // chipped: a piece flies, it shudders
+      this.spawnPieces(b, 2, ux, uz, 0.5); b.g.rotation.z = rand(-0.06, 0.06); b.g.rotation.x = rand(-0.06, 0.06);
+      Sound.say('chip_' + b.K.mat, { pan: panOf(b.x, b.z) }); return;
+    }
+    this.breakIt(b, ux, uz, big, true);
+  },
+  breakIt(b, ux = 0, uz = 1, big = false, send = false) {
+    if (!b.alive) return; b.alive = false; b.hp = 0;
+    this.removeProp(b); World.index();
+    this.spawnPieces(b, b.kind === 'pillar' ? 14 : b.kind === 'tiles' ? 10 : 12, ux, uz, big ? 1.6 : 1);
+    const cx = b.x, cy = b.y + b.h * 0.5, cz = b.z, M = b.K.mat;
+    FX.dust(cx, b.y, cz, 10, { speed: 3, size: [0.3, 0.7], up: 1, color: M === 'clay' ? '#5a3a2a' : '#8a7c86' });
+    if (M === 'metal') for (let i = 0; i < 16; i++) FX.spark(cx, cy, cz, ux * rand(2, 8) + rand(-3, 3), rand(1, 6), uz * rand(2, 8) + rand(-3, 3), { color: '#ffd0a0', life: rand(0.2, 0.5) });
+    if (M === 'clay') for (let i = 0; i < 14; i++) FX.ink(cx, b.y + 0.4, cz, 1, { dir: [ux, 0.5, uz], spread: 1.2, speed: [1, 4], size: [0.03, 0.07], color: '#2a1c16', accent: '#3a2a1e' }); // the soil
+    if (M === 'wood') for (let i = 0; i < 12; i++) FX.spark(cx, cy, cz, ux * rand(2, 7) + rand(-2, 2), rand(1, 5), uz * rand(2, 7) + rand(-2, 2), { color: '#c8a070', life: rand(0.2, 0.45), len: 0.06, grav: 18 }); // splinters
+    Decals.add(cx, cz, b.y, { kind: 'splat', size: b.r * 2.4, color: M === 'clay' ? '#1a1210' : '#0a0810', alpha: 0.6, life: 60 });
+    Sound.say('break_' + M, { pan: panOf(b.x, b.z), big });
+    if (b.kind === 'pillar' || big) Cam.addTrauma(0.08);
+    if (send) Net.send('ev', { t: 'brk', id: b.id, ux: r3(ux), uz: r3(uz) }); // (a no-op when nobody's connected)
+  },
+  onNet(m) { const b = this.list.find((q) => q.id === m.id); if (b && b.alive) this.breakIt(b, m.ux || 0, m.uz || 1, false, false); },
+
+  // ── the pieces: tumbling boxes that settle and stay ──
+  spawnPieces(b, n, ux, uz, k = 1) {
+    const [w, h, d] = b.K.s, s = (w + h + d) / 3;
+    for (let i = 0; i < n; i++) {
+      while (this.chunks.length >= Math.min(this.CAP, Settings.get('rubble'))) { if (!this.chunks.length) return; this.chunks.shift(); this.dirty = true; } // the oldest rubble goes first (Settings → Rubble that stays)
+      const flat = b.K.mat === 'wood' || b.K.mat === 'tile', sz = flat ? [s * rand(0.35, 0.7), s * rand(0.05, 0.1), s * rand(0.12, 0.25)] : [s * rand(0.15, 0.35), s * rand(0.12, 0.3), s * rand(0.15, 0.32)];
+      const sp = rand(2, 7) * k;
+      this.chunks.push({ x: b.x + rand(-w, w) * 0.4, y: b.y + rand(0.1, h), z: b.z + rand(-d, d) * 0.4, vx: ux * sp + rand(-2.5, 2.5), vy: rand(2, 6) * k, vz: uz * sp + rand(-2.5, 2.5),
+        q: new THREE.Quaternion().setFromEuler(new THREE.Euler(rand(0, TAU), rand(0, TAU), rand(0, TAU))), w: [rand(-12, 12), rand(-12, 12), rand(-12, 12)], s: sz, col: pick(b.K.col), rest: false });
+    }
+  },
+  update(dt) {
+    if (!this.rubbleMesh || !this.chunks.length) return;
+    let moving = false;
+    for (const c of this.chunks) {
+      if (c.rest) continue; moving = true;
+      c.vy -= 24 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt;
+      _bkE.set(c.w[0] * dt, c.w[1] * dt, c.w[2] * dt); _bkQ.setFromEuler(_bkE); c.q.premultiply(_bkQ);
+      const gy = World.groundAt(c.x, c.z, c.y + 0.4), floor = (Number.isFinite(gy) ? gy : -60) + c.s[1] * 0.5;
+      if (c.y < floor) { c.y = floor; c.vy *= -0.3; c.vx *= 0.55; c.vz *= 0.55; c.w = c.w.map((v) => v * 0.5); if (Math.abs(c.vy) < 0.8 && Math.hypot(c.vx, c.vz) < 0.4) { c.rest = true; c.vx = c.vz = c.vy = 0; } }
+      if (c.y < -80) c.rest = true;
+    }
+    if (moving || this.dirty) this.sync();
+  },
+  sync() {
+    const M = this.rubbleMesh; let i = 0; this.dirty = false;
+    for (const c of this.chunks) { _bkP.set(c.x, c.y, c.z); _bkS.set(c.s[0], c.s[1], c.s[2]); _bkM.compose(_bkP, c.q, _bkS); M.setMatrixAt(i, _bkM); _c.set(c.col); M.setColorAt(i, _c); i++; }
+    M.count = i; M.instanceMatrix.needsUpdate = true; if (M.instanceColor) M.instanceColor.needsUpdate = true;
+  },
+  // bodies flung into them (called from the enemies' update): fast enough, and it breaks
+  bodyCheck(e) {
+    const sp = Math.hypot(e.vx || 0, e.vz || 0); if (sp < 6) return;
+    for (const b of this.list) if (b.alive && Math.abs(e.y - b.y) < b.h && Math.hypot(e.x - b.x, e.z - b.z) < b.r + (e.r || 0.4) + 0.2) this.damage(b, sp / 3, [e.vx, e.vz], true);
+  },
+};
+const _bkE = new THREE.Euler(), _bkQ = new THREE.Quaternion(), _bkP = new THREE.Vector3(), _bkS = new THREE.Vector3(), _bkM = new THREE.Matrix4();
+function seededRand(seed) { return () => { seed |= 0; seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+let _bkSeed = 99; function rnd01() { _bkSeed = (_bkSeed * 16807) % 2147483647; return _bkSeed / 2147483647; }
 
 // ── js/hud.js ──
 // ─── Counterstance 3D · HUD & captions (2D canvas over the 3D view) ─────────
@@ -11821,7 +12014,7 @@ const Menu = {
     const pct = (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`);
     range('flash', 'flashes', pct); range('motion', 'motionFx', pct); range('stop', 'hitstop', pct); range('grade', 'grade', pct); range('grain', 'grain', pct);
     range('hud', 'hudScale', (v) => `${Math.round(v * 100)}%`); range('dmgs', 'dmgSize', (v) => `${Math.round(v * 100)}%`);
-    check('ink', 'inkFrames'); check('speckle', 'speckle'); check('kribbon', 'kaguraRibbon'); check('elimpress', 'elimPress'); check('perfhud', 'perfHud'); check('ksound', 'kaguraSound'); check('csfx', 'classicSfx'); range('shafts', 'shafts', pct); range('oblur', 'objectBlur', pct); range('decals', 'decals', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
+    check('ink', 'inkFrames'); check('speckle', 'speckle'); check('kribbon', 'kaguraRibbon'); check('elimpress', 'elimPress'); check('perfhud', 'perfHud'); check('ksound', 'kaguraSound'); check('csfx', 'classicSfx'); range('shafts', 'shafts', pct); range('oblur', 'objectBlur', pct); range('bblur', 'bodyBlur', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
     range('astart', 'arcadeStart', (v) => `WAVE ${v}${v % 5 === 0 ? ' · BOSS' : ''}`, (v) => { Settings.set('arcadeStart', v); this.refreshTitle(); });
     range('acount', 'arcadeCount', (v) => ['FEWER', 'NORMAL', 'MORE'][v]);
     range('haz', 'hazards', (v) => ['OFF', 'CALM', 'NORMAL', 'WILD'][v]);
@@ -11932,7 +12125,7 @@ const Game = {
     Sound.init();
     this.state = 'play';
     Combat.reset(fullReset);
-    Enemies.reset(); Threats.reset(); FX.reset(); Time.reset(); Input.clear();
+    Enemies.reset(); Threats.reset(); FX.reset(); Time.reset(); Input.clear(); Breakables.reset(); // a fight begins whole (CS-121)
     HUD.texts.length = 0; HUD.kanjis.length = 0;
     this.release = null; this.coil = null; this.interT = 0; this.queue = []; this.hz = {}; World.moonCut = 0;
     Cam.cine = null; Cam.pitch = 0.2; Cam.distTarget = 4.2; Cam.dist = 4.2; this.moveDebug = false;
@@ -12286,7 +12479,7 @@ const Game = {
     World.update(dt, World.storm);
     if (!this.release && this.state !== 'paused' && !(Time.coop && Time.hitstop > 0)) Player.update(dt); // paused in co-op: the hero waits, the world goes on; a co-op hit-stop holds only you
     Enemies.update(dt);
-    Threats.update(dt);
+    Threats.update(dt); Breakables.update(dt);
     FX.update(dt);
     if (this.mode === 'story') { if (this.state === 'play') Level.update(dt); return; }
     if (this.mode === 'playground') return;
@@ -12633,7 +12826,7 @@ Object.assign(Game, {
     P.groundCracks(x, y, z, 14, R * 0.8, { color: '#ff8a2a', width: 0.07, life: 2 });
     for (let i = 0; i < 12; i++) { const a = rand(0, TAU), rr = rand(0, R * 0.6); FX.smoke(x + Math.cos(a) * rr, y, z + Math.sin(a) * rr, { r: rand(1.2, 2.2), life: rand(2, 3), color: '#2a1410', vy: rand(1.5, 3), alpha: 0.4 }); }
     for (let i = 0; i < 30; i++) FX.ember(x + rand(-R, R) * 0.5, y + rand(0, 3), z + rand(-R, R) * 0.5, { vy: rand(2, 6), life: rand(1, 2.2), color: pick(['#ff8a2a', '#ffe28a', '#ff2a55']) });
-    FX.keyLight(x, y + 3, z, 5, '#ff8a2a'); Cam.addTrauma(1.2); Cam.kickDir(0, -1, 0, 4);
+    FX.keyLight(x, y + 3, z, 5, '#ff8a2a'); Cam.addTrauma(1.2); Cam.kickDir(0, -1, 0, 4); Breakables.blast(x, y, z, R, 6);
     for (const e of Enemies.list) if (e.alive && e.state !== 'spawn' && Math.hypot(e.x - x, e.z - z) < R) { e.takeHit({ dmg: r.dmg, dir: [e.x - x, e.z - z], power: 4, kind: 'release', launch: 13 }); const c = e.center; FX.burst(c[0], c[1], c[2], 24, { speed: [5, 16], colors: ['#fff3c8', '#ff8a2a', '#ff2a55'], life: [0.2, 0.7] }); }
     if (Settings.get('kaguraSound')) Sound.dragonCrash2(Math.min(1.5, 0.7 + r.debt / 25)); else Sound.dragonCrash(Math.min(1.5, 0.7 + r.debt / 25));
     P.starCam = { fov: 0, lift: 0 };
@@ -12678,8 +12871,11 @@ Object.assign(Game, {
       }
       Cam.addTrauma(dtReal * 0.6);
       if (u >= 1) { // the end of the path: it climbs over them
-        const tg = r.targets.filter((e) => e.alive), all = tg.length ? tg : Enemies.list.filter((e) => e.alive);
-        let cx = r.cx, cz = r.cz; if (all.length) { cx = all.reduce((q, e) => q + e.x, 0) / all.length; cz = all.reduce((q, e) => q + e.z, 0) / all.length; }
+        // where it comes down (CS-169, the user, 2026-10-02: "the dragon's final hit is always happening at my point of origin not
+        // where I end up being after chasing the enemies down"): on the living ones near where you ended up, else on you. (It used the
+        // Counter's starting point whenever the cuts had already killed everyone.)
+        const near = (e) => e.alive && Math.hypot(e.x - P.x, e.z - P.z) < 10, tg = r.targets.filter(near), all = tg.length ? tg : Enemies.list.filter(near);
+        let cx = P.x, cz = P.z; if (all.length) { cx = all.reduce((q, e) => q + e.x, 0) / all.length; cz = all.reduce((q, e) => q + e.z, 0) / all.length; }
         const gy = this.groundY(cx, cz, r.y0), apex = [cx - d[0] * 3, gy + 10, cz - d[2] * 3], hit = [cx, gy, cz];
         const L0 = r.pathLen, ext = [head, [lerp(head[0], apex[0], 0.5), apex[1] - 2, lerp(head[2], apex[2], 0.5)], apex, [lerp(apex[0], hit[0], 0.5), gy + 5, lerp(apex[2], hit[2], 0.5)], hit];
         for (const q of this.spline(ext, 8).slice(1)) { const l = r.spine[r.spine.length - 1]; r.spine.push(q); r.cum.push(r.cum[r.cum.length - 1] + Math.hypot(q[0] - l[0], q[1] - l[1], q[2] - l[2])); }
@@ -12948,7 +13144,7 @@ Object.assign(Game, {
         r.phase = 'sheath'; r.t = 0; r.shot = null; Cam.cine = null; P.anim.play(A.zenSheath, 1);
         FX.shockwave(P.x, P.y + 0.5, P.z, 2, 1.2); FX.ring(P.x, P.y + 0.05, P.z, 0.5, 14, { color: '#bfe8ff', life: 0.6, thick: 0.12, ground: true });
         P.groundCracks(P.x, P.y, P.z, 10, 5, { color: '#bfe8ff', width: 0.06, life: 1.6 }); FX.dust(P.x, P.y, P.z, 30, { speed: 9, size: [0.5, 1.2], life: [0.8, 1.6] });
-        Sound.say('godLanding'); Sound.thunderclap(0, 1.4); Cam.addTrauma(1);
+        Sound.say('godLanding'); Breakables.blast(r.fx, gy, r.fz, 8, 6); Sound.thunderclap(0, 1.4); Cam.addTrauma(1);
       }
       return;
     }
@@ -13337,7 +13533,7 @@ Object.assign(Game, {
 //    come through a quieter bus (a setting): side by side, you hear their laptop too.
 
 
-const NET_PROTO = 6; // 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
+const NET_PROTO = 7; // 7 (2026-10-02): 'brk', a prop broken (CS-121). 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
 const NET_PROTO_OLD = 4; // bumped when the messages change: two different builds warn instead of misbehaving
 
 const b64u = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -13857,6 +14053,7 @@ const Net = {
       case 'clr': if (this.role === 'guest' && Game.mode === 'arcade' && Game.state !== 'title') { Arcade.cleared(m.card); Game.banner = { text: m.card.clean ? 'UNTOUCHED' : 'CLEARED', t: 0, n: m.card.n }; } break;
       case 'hurt': if (this.role === 'host' && Arcade.stats) Arcade.stats.hurt = true; break;
       case 'heal': Player.gainHp(m.n); FX.ring(Player.x, Player.y + 1, Player.z, 0.2, 1.4, { color: PINK, life: 0.3, thick: 0.05 }); if (!this.healNoteAt || Time.real - this.healNoteAt > 2) { this.healNoteAt = Time.real; HUD.notes.push({ text: `${Partner.label} IS HEALING YOU`, t: 0, color: PINK }); } break;
+      case 'brk': Breakables.onNet(m); break; // something broke on their screen (CS-121)
       case 'gift': Combat.debt += m.n; HUD.notes.push({ text: `+${m.n} WEIGHT`, t: 0, color: COL.gold }); break; // a read the host's enemy paid for
       case 'over': if (this.role === 'guest') this.runOver(); break;
       case 'reviveAb': if (Player.state === 'dead') this.revive(0.6, `${Partner.label} REVIVED YOU`); break;
@@ -15108,5 +15305,5 @@ const Touch = {
   Promise.race([fontsReady, new Promise((r) => setTimeout(r, 1500))]).then(() => Menu.setReady());
 })();
 
-Object.assign(window, { Touch, Net, Partner, Arcade, CoopUI, Dojo, Abilities, ABILITIES, HERALD, Game, Player, Combat, Enemies, Threats, FX, R, Cam, Input, Time, World, Level, NIGHT_ONE, Menu, Settings, Tune, Decals, Cutscene, CS_BIRTH, Perf, RigDebug, Sound, V3, T_GLOW, T_STREAK, T_STAR, T_RING, PARRY_WINDOW, tierFor, wrapAngle });
+Object.assign(window, { Breakables, Touch, Net, Partner, Arcade, CoopUI, Dojo, Abilities, ABILITIES, HERALD, Game, Player, Combat, Enemies, Threats, FX, R, Cam, Input, Time, World, Level, NIGHT_ONE, Menu, Settings, Tune, Decals, Cutscene, CS_BIRTH, Perf, RigDebug, Sound, V3, T_GLOW, T_STREAK, T_STAR, T_RING, PARRY_WINDOW, tierFor, wrapAngle });
 </script>

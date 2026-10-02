@@ -2,6 +2,14 @@
 
 Play at **https://counterstance.vercel.app**. Only what you haven't played yet is here. Everything you've already tested is in [TESTED.md](TESTED.md), with your verdict on each. Anything a script could check, I checked myself (e.g. the docs are a 404 on the live site, and no kanji is left).
 
+## 0. Things that break, chips, the dead stay, body blur, the dragon (2026-10-02, second pass)
+
+- [ ] **Things that break:** Playground, any station: crates, pots, vents, tile stacks and stone pillars stand around. Cut them (a crate takes two, a pillar four), slam near them, knock an enemy into one, dive onto them. The pieces should fly, tumble and stay.
+- [ ] **The roof answering:** a hard landing, a wall kick, a dash, a slide: stone chips fly.
+- [ ] **The dead stay:** a mercy kill (a finisher on a townsperson) lies there; a brutal kill's pieces stay where they land. Settings → "Bodies that stay".
+- [ ] **Body blur:** dash, spin, combo: the body smears at its edges (FF7's kind), the world never. Settings → Effects → "Body blur".
+- [ ] **The dragon:** Flame Dance, chase them down far from where you started: the crash should come down where you are.
+
 ## 0. Every action's own sound, blur, level 3's last hit (2026-10-02, CS-161, CS-163, CS-164)
 
 - [ ] **The new sounds everywhere:** just play: dash, double jump, wall kicks, vault, grapple, the wheel, cuts, the plummet (C in the air), the drag slam, finishers, Counters' ends, hazards (lightning, artillery). Anything too loud, too quiet, or wrong?

@@ -283,7 +283,7 @@ const Threats = {
     FX.burst(x, y, z, 34, { speed: [3, 12], colors: [COL.ember, COL.gold, '#fff'], life: [0.2, 0.6] });
     FX.dust(x, y, z, 14, { speed: 4, color: '#281e28' });
     for (let i = 0; i < 4; i++) FX.smoke(x + rand(-1, 1), y + 0.5, z + rand(-1, 1), { r: rand(0.8, 1.4), life: 2.2, color: '#1a1216', alpha: 0.5 });
-    Sound.say('blast', { pan: panOf(x, z) });
+    Sound.say('blast', { pan: panOf(x, z) }); Breakables.blast(x, y, z, Rr, 4);
     Cam.addTrauma(0.35);
     for (const e of Enemies.list) if (e.alive && Math.hypot(e.x - x, e.z - z) < Rr + 0.5 && Math.abs(e.y - y) < 2) e.takeHit({ dmg: friendly ? 50 : 22, dir: [e.x - x, e.z - z], power: 1.6, kind: 'blast', launch: 8 });
     const P = Player;

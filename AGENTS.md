@@ -72,7 +72,7 @@ sw.js, manifest.webmanifest, icons/   the PWA (the service worker keeps no offli
 
   ```
   util, audio, music, input, time, render, fx, rig, anims, world, level, playground, combat,
-  player, movement, deflect, enemies, hazards, hud, menu, game, counters, arcade, net, abilities, touch, main
+  player, movement, deflect, enemies, hazards, breakables, hud, menu, game, counters, arcade, net, abilities, cutscene, touch, main
   ```
 
   Top-level `const` singletons are shared globals across scripts (they're *not* on `window`; the harness can still see them). If the harness needs a new global, also add it to the `expose` list in `tools/build.mjs`.
@@ -107,6 +107,7 @@ sw.js, manifest.webmanifest, icons/   the PWA (the service worker keeps no offli
 | `Time` | time.js | `Time.freeze(sec)` (hit-stop), slow motion (solo only), `Time.coop`, `Time.real` |
 | `World`, `Level` | world.js, level.js | Rooftops, collision, `World.groundAt(x, z, y)`, `World.clampInside(x, z, margin)`; the story night (to be replaced) |
 | `Net`, `Partner`, `CoopUI` | net.js | Co-op over WebRTC/PeerJS. **Bump `NET_PROTO` when the messages change** |
+| `Breakables` | breakables.js | Props that break (`hitSector`, `blast`, `bodyCheck`), physical rubble that stays, co-op 'brk' |
 | `Touch` | touch.js | Phone controls, assists, dynamic resolution |
 | `Menu`, `Loading` | menu.js | Menus and the loading veil |
 | `PG`, `Dojo` | playground.js | The test range, the dojo, the Tab summon menu |

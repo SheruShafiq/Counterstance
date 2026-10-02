@@ -341,6 +341,7 @@ Object.assign(Player, {
     // height upon landing has far too impactful of a landing"). The spectacle is the dive's; a real fall's
     // weight shows in the knees (fallHurt), and only a big one cracks the roof.
     const firm = v > 13, big = v > 30;
+    if (firm) FX.chips(this.x, this.y, this.z, { dir: [0, 1, 0], n: 3 + Math.round(v * 0.25), speed: [2, 3 + v * 0.15], spread: 1.3 }); // the roof answers a hard landing
     FX.dust(this.x, this.y, this.z, firm ? 8 : 3, { speed: firm ? 2.4 : 1.4 });
     Sound.land(v > 30, v);
     this.squash(1 - clamp((v - 4) / 60, 0.04, 0.2)); Cam.kickDir(0, -1, 0, 0.06 + Math.min(v, 22) * 0.008);
@@ -432,7 +433,7 @@ Object.assign(Player, {
   wallKickOff() { // a plain kick off any wall you're touching in the air
     const [nx, nz] = this.wall;
     this.vx = this.vx * 0.5 + nx * 8; this.vz = this.vz * 0.5 + nz * 8; this.jump(MV.JUMP); this.yaw = Math.atan2(this.vx, this.vz);
-    Sound.say('wallKickOff'); FX.dust(this.x - nx * 0.3, this.y + 1, this.z - nz * 0.3, 6, { dir: [nx, nz], speed: 2 });
+    Sound.say('wallKickOff'); FX.dust(this.x - nx * 0.3, this.y + 1, this.z - nz * 0.3, 6, { dir: [nx, nz], speed: 2 }); FX.chips(this.x - nx * 0.35, this.y + 0.9, this.z - nz * 0.35, { dir: [nx, 0.2, nz], n: 7, speed: [3, 7] }); // the wall's face gives a little
     FX.ring(this.x - nx * 0.35, this.y + 1, this.z - nz * 0.35, 0.05, 0.6, { color: '#ffffff', life: 0.2, thick: 0.1 });
   },
 
@@ -548,7 +549,7 @@ Object.assign(Player, {
     this.vx = tx * sp + nx * MV.KICK_OUT; this.vz = tz * sp + nz * MV.KICK_OUT;
     this.jump(MV.KICK_UP); this.flipT = 0.0001; this.airJumps = 1;
     this.yaw = Math.atan2(this.vx, this.vz);
-    Sound.say('wallKick');
+    Sound.say('wallKick'); FX.chips(this.x - nx * 0.35, this.y + 0.5, this.z - nz * 0.35, { dir: [nx, 0.3, nz], n: 8, speed: [3, 8] });
     this.squash(1.18); Cam.kickDir(nx, 0.3, nz, 0.5); { const r = Cam.right(_v1), lat = nx * r.x + nz * r.z; Cam.tilt(-0.6 * Math.sign(lat || 1)); }
     this.kickChain = (this.kickChain || 0) + 1;
     this.wallCracks(this.x - nx * 0.4, this.y + 0.9, this.z - nz * 0.4, nx, nz, 4 + this.kickChain * 2, 0.7 + this.kickChain * 0.2, { color: this.kickChain >= 3 ? '#ff8a3a' : COL.gold });
@@ -583,7 +584,7 @@ Object.assign(Player, {
     this.attack = null;
     this.anim.setProc(back ? PROC_BACKSTEP : PROC_DASH, 0.04);
     Sound.say('dash');
-    FX.dust(this.x, this.y, this.z, 5, { dir: [-dx, -dz], speed: 3 });
+    FX.dust(this.x, this.y, this.z, 5, { dir: [-dx, -dz], speed: 3 }); if (this.onGround) FX.chips(this.x, this.y, this.z, { dir: [-dx, 0.35, -dz], n: 4, speed: [2, 6], size: [0.02, 0.06] }); // the push-off kicks grit back
     if (this.onGround) for (const side of [-0.12, 0.12]) FX.slashLine(this.x - dz * side, this.y + 0.03, this.z + dx * side, this.x - dx * 1.4 - dz * side, this.y + 0.03, this.z - dz * 1.4 + dx * side, { color: '#ffb35a', width: 0.03, life: 0.5 });
     FX.ring(this.x, this.y + 1, this.z, 0.1, 1.2, { color: '#cdefff', life: 0.18, thick: 0.08 });
     if (this.dodgeOpen) Combat.onDodgeOpened(); // a blow that landed a hair before the press is still read
@@ -700,6 +701,7 @@ Object.assign(Player, {
     FX.burst(this.x, this.y + 0.05, this.z, 10, { dir: [-dx, 0.3, -dz], spread: 0.6, speed: [3, 7], colors: [COL.gold, '#fff3c8'], life: [0.15, 0.35] });
   },
   stateSlide(dt, mv) {
+    { const s0 = Math.hypot(this.vx, this.vz); if (s0 > 4 && chance(dt * 18)) FX.chips(this.x, this.y, this.z, { dir: [-this.vx / s0, 0.5, -this.vz / s0], n: 1, speed: [2, 5], size: [0.02, 0.05], streak: 0.8 }); } // grit off the heel as it slides
     // gravity along the slope: downhill it feeds the slide, uphill it drains it
     const g = World.slopeAt(this.x, this.z, this.y), gl = Math.hypot(g[0], g[1]);
     if (gl > 0.01) { const a = MV.GRAV * gl / Math.sqrt(1 + gl * gl) * MV.SLIDE_GRAV; this.vx -= g[0] / gl * a * dt; this.vz -= g[1] / gl * a * dt; }
@@ -978,7 +980,7 @@ Object.assign(Player, {
       const d = Math.hypot(e.x - x, e.z - z);
       if (d < Rr && Math.abs(e.y - y) < 2.5) e.takeHit({ dmg: dmg * (1 - 0.5 * d / Rr), dir: [e.x - x, e.z - z], power: 1.5 + v * 0.02, kind: 'dive', launch: 6 + v * 0.1 });
     }
-    Time.freeze(Math.min(0.3, 0.05 + v * 0.002));
+    Time.freeze(Math.min(0.3, 0.05 + v * 0.002)); Breakables.blast(x, y, z, Rr + 1, 2 + v * 0.06); // the dive takes the roof's clutter with it
     if (!Time.coop && v > 40) Time.slowmo(0.35, 0.08, 0.35); // solo only (GDD pillar 8)
     Cam.addTrauma(0.35 + v * 0.01); Cam.punchZoom(0.03 + v * 0.0006); Cam.kickDir(0, -1, 0, 1 + v * 0.04);
     FX.shockwave(x, y + 0.2, z, 0.8 + v * 0.015, 1.3);

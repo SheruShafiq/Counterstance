@@ -4,6 +4,17 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-02 (in chat, after the 10-02 build)
+
+| # | The user | Status |
+|---|---|---|
+| FB-034 | "Body can blur too, as long as the world around me doesn't blur. I love the blur in FF7 Rebirth and weapon blur in COD MW2019." | **built** CS-166 (2026-10-02): researched; the body's smear shaded like the body, its own slider |
+| FB-035 | "Also I just saw the mercy kill death animation... did the guy really just squeeze vertically!? For mercy kill, the falling animation is (fine ish) but the actual fading away from the world, don't bother... just let the body be there." | **built** CS-167 (2026-10-02): the mercy body stays |
+| FB-036 | "Brutal kill is great though love, it, still suffers the same "Squeezing away into nothing problem" but great otherwise." | **approved** the brutal kill; **built** CS-167: its pieces stay |
+| FB-037 | "Also I really like the stones flying away on the failed wheel, we need more environment FX like that." | **approved** CS-156's stones; **built** CS-168: chips at landings, wall kicks, dashes, slides, skids, slammed bodies |
+| FB-038 | "I have also mentioned destructible environment many time but you never commented on it." | **built** CS-121, first step (2026-10-02): props that break, rubble that stays (GDD 16.3); the roofs themselves are next |
+| FB-039 | "Also a small bug I notice is that the dragon's final hit is always happening at my point of origin not where I end up being after chasing the enemies down." | **built** CS-169 (2026-10-02): it comes down where you ended up |
+
 ## 2026-10-02 (in chat, after the 10-01 night build)
 
 | # | The user | Status |

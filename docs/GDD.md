@@ -470,7 +470,7 @@ The charged attack *is* the heavy attack (pillar 10), and every face button and 
 
 ### 3.5 Finishers · SETTLED
 - **By faction** (2026-09-28, the user; STORY v2): every enemy has a `faction`, either `hacked` (townsfolk, the default) or `alien`.
-  - **A finisher on a townsperson is a mercy kill.** **One breath, one cut** (2026-09-29: "The mercy kill should be one hit, not a flurry right?"; before, the two quick cuts and the held draw). On the kill there's no colour frame and no crash: the plain cut, a hush. Then the hack leaves them (a thread of light drawn up out of them, motes rising, the rim going dark), the knees go, and the body is laid down toward the hero and later sinks away. No split, no 斬, no crimson.
+  - **A finisher on a townsperson is a mercy kill.** **One breath, one cut** (2026-09-29: "The mercy kill should be one hit, not a flurry right?"; before, the two quick cuts and the held draw). On the kill there's no colour frame and no crash: the plain cut, a hush. Then the hack leaves them (a thread of light drawn up out of them, motes rising, the rim going dark), the knees go, and the body is laid down to its side and **stays** (GDD 16.4; it used to squash flat and vanish after 4.6 s). No split, no 斬, no crimson.
   - **A finisher on an alien is brutal** (made harder 2026-09-29: "as brutal as you can make it"). A longer colour frame (their green) into a longer ink frame, a second cut across the first, **four pieces** flung hard, ichor pumping out and pooling on the roof (marks on the world), a green flood, a 55 ms freeze and a jolt. **No kanji** (2026-09-29: "it's not Edo period japan"; the 斬 is gone everywhere).
   - **Every other kill is unchanged,** Counters and the Star included ("no mercy if they get hit by the star").
   - In the Playground, the Tab menu's **Alien** toggle (beside Elite) summons aliens.
@@ -667,7 +667,7 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
   - **The Star:** Saber's raise.
 - **The Flame Dance's ending** (the user: the dragon "isn't a very satisfying conclusion considering how satisfying the clicks before that are ... tier one and Star have such a satisfying ending"):
   - After flying your path, the dragon rears up over the enemies and hangs a breath: silence, the head blazing.
-  - Then it dives and crashes into the middle of them: a pillar of fire, a red colour frame, shock rings, cracks, smoke and embers, and a drop-boom with a held sub (`dragonCrash`). Everyone within `7 + 0.25×Weight` m takes the full Counter damage and is launched.
+  - Then it dives and crashes into the middle of them (the living ones within 10 m of where you ended up, else on you: CS-169, 2026-10-02; it used to fall back to the Counter's starting point when your cuts had already killed everyone): a pillar of fire, a red colour frame, shock rings, cracks, smoke and embers, and a drop-boom with a held sub (`dragonCrash`). Everyone within `7 + 0.25×Weight` m takes the full Counter damage and is launched.
   - Then the sheath click.
 - **The Flame Dance after the second look · SETTLED, approved 2026-09-28** ("10/10 the new dragon is FANTASTIC").
   - Why: measured against the Kagura clip (RESEARCH.md, "A second look"). The user agreed with the complaints ("I also have the exact same complaints"), then: "the flame dance rework sounds the most interesting for now".
@@ -971,6 +971,7 @@ The user: "I hate world motion blur, but character blur or object blur like on t
 - **What blurs:** any limb or blade that moved fast **relative to the camera** since the last frame gets a few in-between copies between where it was and where it is, fading toward the old end (`MotionBlur`, fx.js). Bodies are dark copies with a faint rim streak; blades are dense steel streaks (up to 18), so a swing reads as one smear.
 - **What never blurs:** the world, and anything the camera follows (your body while running). A blink (more than 2.5 m in a frame) doesn't either: the ghosts own those.
 - **On contact:** during a hit-stop, the smear from the frame of contact stays frozen on screen (the anime way).
+- **Bodies** (2026-10-02, CS-166; the user: "Body can blur too, as long as the world around me doesn't blur", FF7 Rebirth): the copies of a limb are shaded like the body (ink black with a rim where the surface turns away) and pushed 24 cm back from the camera, so the body hides them wherever they overlap and the smear shows only outside its outline. Settings → Effects → "Body blur" (0-150%), separate from the blade's.
 - **Setting:** Settings → Effects → "Character and blade blur" (0-100%, and the motion-effects scale).
 
 ## 17. Sound · SETTLED (2026-10-02)
@@ -982,3 +983,25 @@ The user: "I hate world motion blur, but character blur or object blur like on t
 - **All synthesized in code;** no recorded or third-party sounds (the user, 2026-10-02: "I rely on you for all content generation").
 - **The parry's ring (rule 3) is unchanged** in both sets; level 3's four sounds (approved: "I love it!") are the new set's reference.
 - **Effects follow the same rule:** the ink frame has four shapes (`burst` the parry's, `cut` along the blade's on-screen angle for heavy cuts, `drop` for plummet and the drag slam, `ring` for finishers and the wheel's last hit), and the ground slam three (`slam`, `column` for the plummet, `crater` for the drag slam), each with its own sound.
+
+### 16.3 Things that break, and the roof answering · BUILT (2026-10-02, CS-121, CS-168)
+The user: "physics based chaos"; "every little player's move leaves a visible impact on the environment"; "I really like the stones flying away on the failed wheel, we need more environment FX like that."
+- **Props on the roofs** (`Breakables`, js/breakables.js): crates (wood), clay pots, metal vents, tile stacks, stone pillars. They're placed the same way every time (seeded): around each Playground station, around the arena, beside the story's lanterns. They have collision.
+- **What breaks them:**
+  - a cut breaks what it crosses (and chips it first if it's tougher: a crate takes 2, a pillar 4);
+  - a body flung faster than 6 m/s breaks what it hits;
+  - an area breaks everything around it: slams, the plummet, the drag slam, the dive, level 3's slam, the dragon's crash, the god's landing, explosions.
+- **Breaking:**
+  - each material its own way: wood splinters, pots shatter and spill soil, metal sparks and rings, tiles clack off, stone cracks into slabs;
+  - its own synthesized sound;
+  - the pieces are physical (tumble, bounce, settle) and **stay** as rubble (Settings → "Rubble that stays", 500);
+  - the prop's collision goes with it.
+- **Co-op:** a break is sent ('brk', `NET_PROTO` 7), so both screens break the same prop.
+- **The roof answering** (`FX.chips`): stone chips thrown where a move meets the world: hard landings, wall kicks (off the wall's face), a dash pushing off, a slide's heel, a heavy parry's skid, a body slammed into the roof.
+- **Settings:** "Things that break" (on), "Rubble that stays", and "Marks on the world" (scales the chips).
+- **Next** (CS-121 stays open): breakable parts of the roofs themselves (railings, parapet sections, roof tiles under a dive), and stacked props that topple.
+
+### 16.4 The dead stay · BUILT (2026-10-02, CS-167)
+The user: "did the guy really just squeeze vertically!? ... don't bother... just let the body be there"; the brutal kill "still suffers the same 'Squeezing away into nothing problem'".
+- The mercy body lies where it fell, and a kill's pieces lie where they landed. Neither fades or shrinks any more.
+- Settings → "Bodies that stay" (12): past that, the one farthest from you is cleared. A settled body costs nothing to update.

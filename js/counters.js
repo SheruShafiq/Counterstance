@@ -297,7 +297,7 @@ Object.assign(Game, {
     P.groundCracks(x, y, z, 14, R * 0.8, { color: '#ff8a2a', width: 0.07, life: 2 });
     for (let i = 0; i < 12; i++) { const a = rand(0, TAU), rr = rand(0, R * 0.6); FX.smoke(x + Math.cos(a) * rr, y, z + Math.sin(a) * rr, { r: rand(1.2, 2.2), life: rand(2, 3), color: '#2a1410', vy: rand(1.5, 3), alpha: 0.4 }); }
     for (let i = 0; i < 30; i++) FX.ember(x + rand(-R, R) * 0.5, y + rand(0, 3), z + rand(-R, R) * 0.5, { vy: rand(2, 6), life: rand(1, 2.2), color: pick(['#ff8a2a', '#ffe28a', '#ff2a55']) });
-    FX.keyLight(x, y + 3, z, 5, '#ff8a2a'); Cam.addTrauma(1.2); Cam.kickDir(0, -1, 0, 4);
+    FX.keyLight(x, y + 3, z, 5, '#ff8a2a'); Cam.addTrauma(1.2); Cam.kickDir(0, -1, 0, 4); Breakables.blast(x, y, z, R, 6);
     for (const e of Enemies.list) if (e.alive && e.state !== 'spawn' && Math.hypot(e.x - x, e.z - z) < R) { e.takeHit({ dmg: r.dmg, dir: [e.x - x, e.z - z], power: 4, kind: 'release', launch: 13 }); const c = e.center; FX.burst(c[0], c[1], c[2], 24, { speed: [5, 16], colors: ['#fff3c8', '#ff8a2a', '#ff2a55'], life: [0.2, 0.7] }); }
     if (Settings.get('kaguraSound')) Sound.dragonCrash2(Math.min(1.5, 0.7 + r.debt / 25)); else Sound.dragonCrash(Math.min(1.5, 0.7 + r.debt / 25));
     P.starCam = { fov: 0, lift: 0 };
@@ -342,8 +342,11 @@ Object.assign(Game, {
       }
       Cam.addTrauma(dtReal * 0.6);
       if (u >= 1) { // the end of the path: it climbs over them
-        const tg = r.targets.filter((e) => e.alive), all = tg.length ? tg : Enemies.list.filter((e) => e.alive);
-        let cx = r.cx, cz = r.cz; if (all.length) { cx = all.reduce((q, e) => q + e.x, 0) / all.length; cz = all.reduce((q, e) => q + e.z, 0) / all.length; }
+        // where it comes down (CS-169, the user, 2026-10-02: "the dragon's final hit is always happening at my point of origin not
+        // where I end up being after chasing the enemies down"): on the living ones near where you ended up, else on you. (It used the
+        // Counter's starting point whenever the cuts had already killed everyone.)
+        const near = (e) => e.alive && Math.hypot(e.x - P.x, e.z - P.z) < 10, tg = r.targets.filter(near), all = tg.length ? tg : Enemies.list.filter(near);
+        let cx = P.x, cz = P.z; if (all.length) { cx = all.reduce((q, e) => q + e.x, 0) / all.length; cz = all.reduce((q, e) => q + e.z, 0) / all.length; }
         const gy = this.groundY(cx, cz, r.y0), apex = [cx - d[0] * 3, gy + 10, cz - d[2] * 3], hit = [cx, gy, cz];
         const L0 = r.pathLen, ext = [head, [lerp(head[0], apex[0], 0.5), apex[1] - 2, lerp(head[2], apex[2], 0.5)], apex, [lerp(apex[0], hit[0], 0.5), gy + 5, lerp(apex[2], hit[2], 0.5)], hit];
         for (const q of this.spline(ext, 8).slice(1)) { const l = r.spine[r.spine.length - 1]; r.spine.push(q); r.cum.push(r.cum[r.cum.length - 1] + Math.hypot(q[0] - l[0], q[1] - l[1], q[2] - l[2])); }
@@ -612,7 +615,7 @@ Object.assign(Game, {
         r.phase = 'sheath'; r.t = 0; r.shot = null; Cam.cine = null; P.anim.play(A.zenSheath, 1);
         FX.shockwave(P.x, P.y + 0.5, P.z, 2, 1.2); FX.ring(P.x, P.y + 0.05, P.z, 0.5, 14, { color: '#bfe8ff', life: 0.6, thick: 0.12, ground: true });
         P.groundCracks(P.x, P.y, P.z, 10, 5, { color: '#bfe8ff', width: 0.06, life: 1.6 }); FX.dust(P.x, P.y, P.z, 30, { speed: 9, size: [0.5, 1.2], life: [0.8, 1.6] });
-        Sound.say('godLanding'); Sound.thunderclap(0, 1.4); Cam.addTrauma(1);
+        Sound.say('godLanding'); Breakables.blast(r.fx, gy, r.fz, 8, 6); Sound.thunderclap(0, 1.4); Cam.addTrauma(1);
       }
       return;
     }

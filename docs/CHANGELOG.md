@@ -2,6 +2,34 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-10-02 · Things that break, the roof answering, the dead stay, body blur, the dragon lands where you are (CS-121, CS-166 to CS-170)
+
+- **Asked:** "Body can blur too, as long as the world around me doesn't blur. I love the blur in FF7 Rebirth and weapon blur in COD MW2019." "did the guy really just squeeze vertically!? ... just let the body be there." The brutal kill: "great ... still suffers the same 'Squeezing away into nothing problem'". "I really like the stones flying away on the failed wheel, we need more environment FX like that. I have also mentioned destructible environment many time but you never commented on it." "the dragon's final hit is always happening at my point of origin not where I end up being".
+- **Things that break (CS-121, GDD 16.3):**
+  - 67 props in the Playground, around the arena and beside the story's lanterns: crates, pots, vents, tile stacks, stone pillars.
+  - Cuts, flung bodies and every area attack break them, each material its own way and with its own sound.
+  - The pieces are physical and stay as rubble; the prop's collision goes with it.
+  - Co-op sends each break (`NET_PROTO` 7).
+  - Settings: "Things that break", "Rubble that stays".
+- **The roof answering (CS-168):** `FX.chips` (stone chips with streaks) at hard landings, wall kicks, dash push-offs, slides, heavy-parry skids, and bodies slammed into the roof.
+- **The dead stay (CS-167, GDD 16.4):**
+  - The mercy body no longer squashes flat and vanishes; a kill's pieces no longer shrink away.
+  - Settings → "Bodies that stay" (12, the farthest cleared first). A settled body costs nothing.
+- **Body blur (CS-166, RESEARCH "Body and weapon blur"):**
+  - The body's smear copies are shaded like the figure (ink with a rim) and pushed behind it, so the smear shows only outside its outline.
+  - Found on the way: the old rim streaks washed the whole body grey during lunges.
+  - The blade smear now starts a third of the way up the blade.
+  - New slider "Body blur". The world still never blurs.
+- **The dragon lands where you are (CS-169):** the crash comes down on the living enemies within 10 m of where you ended up, or on you. It used the Counter's starting point whenever your cuts had already killed everyone.
+- **Checked:**
+  - `node dev/check.mjs`: 23 checks. New: `dragonLands` (fails on the old code: crash 11.8 m from the hero; now 0), `breakables` (a crate cut twice breaks into 14 pieces, all at rest, its collision gone; a slam breaks one more). `kills` now requires the remains to stay, unshrunk.
+  - Frames: a crate breaking, a landing's chips, blur in a combo and a dash (on, off, zoomed).
+- **Found, not fixed (CS-170):** with breakables on, a prop broken mid-run makes repeat runs drift about 0.3 m (the cause isn't found; it isn't the sound's random numbers). Play doesn't depend on it (co-op sends breaks), and the determinism check now runs with breakables off. The Flame Dance's damage in the check also wobbles (1340 or 1072 with the same code), the same untraced leak as CS-149.
+- **Not checked:**
+  - **Heard:** the break sounds (measured, trimmed by ear-less numbers).
+  - **Co-op:** breaks over the network (not run with two tabs).
+  - **The story level's props** (only the Playground's were looked at).
+
 ## 2026-10-02 · Every action its own sound (67, with a Classic toggle), body and blade blur, level 3's last hit fixed (CS-161, CS-163, CS-164)
 
 - **Asked:** "I love the Viktor animations, they are goddamn perfection! So is the sfx work, I love it!" Then: "the enemy character on the last hit for some reason is on top of my sword rather than infront of it"; "why dont we have [motion blur]? I hate world motion blur, but character blur or object blur like on the gun or sword is great!"; "the shared sfx and fx, let's revamp them with the new system, and I want u to continue to improve the sfx system!"; "We can't involve third party sfx ... I rely on you for all content generation. Feel free to rebuild the sfx, and give me a toggle to switch back and forth between the two."

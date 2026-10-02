@@ -66,7 +66,7 @@ const Game = {
     Sound.init();
     this.state = 'play';
     Combat.reset(fullReset);
-    Enemies.reset(); Threats.reset(); FX.reset(); Time.reset(); Input.clear();
+    Enemies.reset(); Threats.reset(); FX.reset(); Time.reset(); Input.clear(); Breakables.reset(); // a fight begins whole (CS-121)
     HUD.texts.length = 0; HUD.kanjis.length = 0;
     this.release = null; this.coil = null; this.interT = 0; this.queue = []; this.hz = {}; World.moonCut = 0;
     Cam.cine = null; Cam.pitch = 0.2; Cam.distTarget = 4.2; Cam.dist = 4.2; this.moveDebug = false;
@@ -420,7 +420,7 @@ const Game = {
     World.update(dt, World.storm);
     if (!this.release && this.state !== 'paused' && !(Time.coop && Time.hitstop > 0)) Player.update(dt); // paused in co-op: the hero waits, the world goes on; a co-op hit-stop holds only you
     Enemies.update(dt);
-    Threats.update(dt);
+    Threats.update(dt); Breakables.update(dt);
     FX.update(dt);
     if (this.mode === 'story') { if (this.state === 'play') Level.update(dt); return; }
     if (this.mode === 'playground') return;

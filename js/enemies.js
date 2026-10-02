@@ -175,7 +175,7 @@ class Enemy {
     this.x = b.x; this.y = b.y; this.z = b.z; this.vx = b.vx; this.vy = b.vy; this.vz = b.vz;
     if (this.leash) this.keepIn();
     const was = this.onGround; this.onGround = res.ground; this.wallN = res.wall ? res.wallN : null;
-    if (this.onGround && !was && pvy < -8) { FX.dust(this.x, this.y, this.z, 8 * this.scale, { speed: 3 }); Sound.land(false, this.scale > 1.1 ? 24 : 10); if (this.scale > 1.1) Cam.addTrauma(0.2); FX.ring(this.x, this.y + 0.03, this.z, 0.2, 1.6 * this.scale, { color: this.cfg.rim, life: 0.3, thick: 0.05, ground: true }); }
+    if (this.onGround && !was && pvy < -8) { FX.dust(this.x, this.y, this.z, 8 * this.scale, { speed: 3 }); FX.chips(this.x, this.y, this.z, { dir: [0, 1, 0], n: Math.min(10, 2 + Math.round(-pvy * 0.3)), speed: [2, 3 - pvy * 0.15], spread: 1.3 }); /* a body slammed into the roof chips it */ Sound.land(false, this.scale > 1.1 ? 24 : 10); if (this.scale > 1.1) Cam.addTrauma(0.2); FX.ring(this.x, this.y + 0.03, this.z, 0.2, 1.6 * this.scale, { color: this.cfg.rim, life: 0.3, thick: 0.05, ground: true }); }
   }
 
   // In a level each enemy belongs to its room: it never steps off the roof it was sent to.
@@ -822,13 +822,17 @@ const Enemies = {
     e.netId = Net.nextId++; this.list.push(e); return e;
   },
   update(dt) {
-    for (const e of this.list) e.update(dt);
+    for (const e of this.list) { e.update(dt); if (!e.remote) Breakables.bodyCheck(e); } // a body sent flying breaks what it hits (CS-121)
     this.list = this.list.filter((e) => e.alive);
     this.updateCorpses(dt);
   },
   // The dead fall apart even while a Counter holds the world (game.js), so a kill made during it lands in the shot,
   // not all at once when it ends (the user, 2026-09-29: "the dead bodies appear out of no where right after the counter animation finishes")
-  updateCorpses(dt) { for (let i = this.corpses.length - 1; i >= 0; i--) { const c = this.corpses[i]; c.update(dt); if (c.t > c.life) { c.dispose(); this.corpses.splice(i, 1); } } },
+  updateCorpses(dt) {
+    for (let i = this.corpses.length - 1; i >= 0; i--) { const c = this.corpses[i]; c.update(dt); if (c.t > c.life) { c.dispose(); this.corpses.splice(i, 1); } }
+    // the dead stay where they fell (CS-167); past Settings → "Bodies that stay" (12), the one farthest from the hero is cleared
+    const keep = Math.round(Settings.get('bodies')); while (this.corpses.length > keep && this.corpses.length) { let fi = 0, fd = -1; this.corpses.forEach((c, i) => { const d = Math.hypot((c.x ?? Player.x) - Player.x, (c.z ?? Player.z) - Player.z); if (d > fd) { fd = d; fi = i; } }); this.corpses[fi].dispose(); this.corpses.splice(fi, 1); }
+  },
   render() { for (const e of this.list) e.render(); for (const e of this.list) if (!e.alive && e.smear) { EnemySmears.give(e.smear); e.smear = null; } },
   // cut the figure in two along a plane through the chest and let the halves fall apart
   // The body of a mercy kill: the knees go, the head bows for a beat, and it falls on its side (across the line from the
@@ -842,18 +846,18 @@ const Enemies = {
     Sound.mercyRelease(); // the thread drawn out of them: a breath, and something leaving
     FX.slashLine(c[0], c[1] + 0.4, c[2], c[0], c[1] + 2.4, c[2], { color: '#cfefff', width: 0.02, life: 0.6 });
     for (let i = 0; i < 10; i++) FX.ember(c[0] + rand(-0.2, 0.2), c[1] + rand(0, 0.7), c[2] + rand(-0.2, 0.2), { vy: rand(1.2, 2.6), life: rand(0.7, 1.4), color: '#cfefff' });
-    const self = { t: 0, life: 6.2, landed: false };
+    const self = { t: 0, life: Infinity, landed: false, x: e.x, z: e.z }; // it stays (the user, 2026-10-02: "the actual fading away from the world, don't bother... just let the body be there")
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), fwd = new V3(-dir[1], 0, dir[0]).normalize();
     const T1 = new THREE.Matrix4(), T2 = new THREE.Matrix4().makeTranslation(-feet.x, -feet.y, -feet.z), Rm = new THREE.Matrix4(), S = new THREE.Matrix4();
     self.update = (dt) => {
+      if (self.t > 2) return; // lying still: nothing left to move
       self.t += dt; const t = self.t;
       const kneel = 0.34 * Ease.outCubic(clamp01(t / 0.3)); // the knees go
       const bow = 0.35 * Ease.inOutSine(clamp01((t - 0.15) / 0.35)); // the head goes down
       const fall = 1.48 * Ease.inQuad(clamp01((t - 0.75) / 0.5)); // then over, onto the side: gravity, not a slow tilt
       const fp = clamp01((t - 0.75) / 0.5); // how far over it is
       if (!self.landed && t >= 1.25) { self.landed = true; Sound.mercyFall(); FX.dust(e.x + axis.z * side * 0.9, feet.y + 0.05, e.z - axis.x * side * 0.9, 6, { speed: 1.2, up: 0.4 }); }
-      const go = clamp01((t - 4.6) / 1.2); // and then it's gone: pale motes rise and the body thins out of the world
-      if (go > 0 && chance(dt * 40)) FX.ember(e.x + rand(-0.8, 0.8), feet.y + rand(0.05, 0.4), e.z + rand(-0.8, 0.8), { vy: rand(0.6, 1.6), life: rand(0.8, 1.6), color: '#cfefff' });
+      const go = 0; // (it used to thin out of the world after 4.6 s, squashed flat: CS-167)
       q.setFromAxisAngle(fwd, -bow); q2.setFromAxisAngle(axis, fall * side); q2.multiply(q);
       Rm.makeRotationFromQuaternion(q2); const k = 1 - Ease.inCubic(go);
       S.makeScale(1, Math.max(0.001, k), 1);
@@ -896,8 +900,9 @@ const Enemies = {
       halves.push({ grp, locals, mats, v, w: new V3(rand(-3, 3), rand(-2, 2), rand(-3, 3)).multiplyScalar(fling), off: new V3(), rot: new THREE.Quaternion(), pivot: cp.clone(), pooled: 0 });
     });
     e.fig.shadow.visible = false;
-    const self = { t: 0, life: (brutal ? 3.2 : 2.2) + hold, hold, halves, rim: e.cfg.rim, cp, gy: World.groundAt(cp.x, cp.z, e.y + 0.5), brutal };
+    const self = { t: 0, life: Infinity, hold, halves, rim: e.cfg.rim, cp, gy: World.groundAt(cp.x, cp.z, e.y + 0.5), brutal, x: cp.x, z: cp.z }; // the pieces stay where they land (CS-167, the user: "still suffers the same 'Squeezing away into nothing problem'")
     self.update = (dt) => {
+      if (self.t > self.hold + 3) return; // settled: they lie there, costing nothing
       self.t += dt;
       if (!self.seamed && self.t > self.hold) { // the seam opens: a white line along the cut, then the halves part
         self.seamed = true;
@@ -919,7 +924,7 @@ const Enemies = {
         const m = new THREE.Matrix4().makeTranslation(h.pivot.x + h.off.x, h.pivot.y + h.off.y, h.pivot.z + h.off.z).multiply(new THREE.Matrix4().makeRotationFromQuaternion(h.rot)).multiply(new THREE.Matrix4().makeTranslation(-h.pivot.x, -h.pivot.y, -h.pivot.z));
         h.grp.matrixAutoUpdate = false; h.grp.matrix.copy(m); h.grp.matrixWorldNeedsUpdate = true;
         for (let k = 0; k < h.locals.length; k++) { const wp = h.locals[k].clone().applyMatrix4(m); for (const mt of h.mats) mt.clippingPlanes[k].copy(wp); }
-        const fade = clamp01((self.life - self.t) / 0.6);
+        const fade = 1; // (the pieces used to shrink to nothing over their last 0.6 s: CS-167)
         if (fade < 1) { h.grp.scale.setScalar(1); h.grp.matrix.multiply(new THREE.Matrix4().makeTranslation(h.pivot.x, h.pivot.y, h.pivot.z).multiply(new THREE.Matrix4().makeScale(fade, fade, fade)).multiply(new THREE.Matrix4().makeTranslation(-h.pivot.x, -h.pivot.y, -h.pivot.z))); if (chance(dt * 30)) FX.ember(h.pivot.x + h.off.x, h.pivot.y + h.off.y, h.pivot.z + h.off.z, { color: self.rim, life: 0.8 }); }
         // the cut face glows for a moment
         if (self.t < 0.3) FX.glow(h.pivot.x + h.off.x, h.pivot.y + h.off.y, h.pivot.z + h.off.z, 0.5, '#ffffff', 0.02);

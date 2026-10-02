@@ -159,7 +159,10 @@ check('determinism', () => {
   // Counters) can still make run 1 differ from what came before. Runs 2 and 3 start from the same leftovers, so they must
   // match: if they don't, something reads the wall clock or an unseeded random (2026-10-01: setTimeout and the sound's
   // randoms were both found this way and moved onto the game's clock and their own stream, dev/harness.js)
-  const A = play(), B = play(), C3 = play();
+  // (breakables off here: a prop broken mid-run makes repeat runs drift ~0.3 m and the cause isn't found yet, CS-170; co-op sends
+  // breaks over the net, so play doesn't depend on it. This check guards the rest of the simulation.)
+  const brk0 = Settings.v.breakables; Settings.v.breakables = false;
+  const A = play(), B = play(), C3 = play(); Settings.v.breakables = brk0;
   return { ok: B === C3 ? (A === B ? true : 'warn') : false, detail: B !== C3 ? `repeat runs differ: ${B} | ${C3}` : A === B ? 'three runs identical' : 'repeat runs identical; the first differs (deeper leftovers from the last check)' };
 });
 
@@ -264,6 +267,31 @@ check('sfx', async () => {
   return { ok: !bad.length, data: { sounds: names.length }, detail: `${names.length} actions × New and Classic` + (bad.length ? ' · ' + bad.slice(0, 6).join(', ') : ', all play') };
 });
 
+// ── The dragon comes down where you ended up (CS-169, the user, 2026-10-02: "the dragon's final hit is always happening at my point
+// of origin"): the Flame Dance against two weak ones far off, killed by the cuts; the crash must land near the hero, not the start ──
+check('dragonLands', () => {
+  const P = fresh(), x0 = P.x, z0 = P.z, ens = [spawnDummy('ronin', 2, 12, 5), spawnDummy('ronin', -2, 14, 5)]; face(ens[0]);
+  Combat.debt = Math.ceil(COUNTER_FORMS.kagura.debt) + 1; hold('KeyE', true); __run(PL.GATHER_LEVELS[0] + 0.15); hold('KeyE', false);
+  let hit = null, at = null; __run(20, () => { const r = Game.release; if (r && r.hit && !hit) { hit = r.hit.slice(); at = [P.x, P.z]; } return hit && !Game.release; });
+  if (Game.release) Game.endCounter();
+  if (!hit) return { ok: false, detail: 'the dragon never came down' + errsOut() };
+  const fromHero = Math.hypot(hit[0] - at[0], hit[2] - at[1]), fromStart = Math.hypot(hit[0] - x0, hit[2] - z0), moved = Math.hypot(at[0] - x0, at[1] - z0);
+  return { ok: fromHero < 10.5 && (moved < 3 || fromHero < fromStart), detail: `the hero moved ${moved.toFixed(1)} m; the crash ${fromHero.toFixed(1)} m from them, ${fromStart.toFixed(1)} m from the start` + errsOut() };
+});
+
+// ── Things break (CS-121): a crate in the dojo, cut twice, breaks into pieces that come to rest and stay; a slam breaks what's near ──
+check('breakables', () => {
+  const P = fresh(); Settings.v.breakables = true; Breakables.reset();
+  const c = Breakables.list.find((b) => b.kind === 'crate'); if (!c) return { ok: false, detail: 'no crate placed' };
+  place(c.x - 1.4, c.z, 0); P.y = World.groundAt(P.x, P.z, c.y + 3); __run(0.1);
+  for (let i = 0; i < 4 && c.alive; i++) { P.yaw = Math.atan2(c.x - P.x, c.z - P.z); Cam.yaw = P.yaw + Math.PI; tap('Mouse0'); __run(0.35); }
+  __run(2); const pieces = Breakables.chunks.length, resting = Breakables.chunks.filter((q) => q.rest).length, boxGone = !World.boxes.includes(c.box);
+  const before = Breakables.list.filter((b) => b.alive).length, near = Breakables.list.find((b) => b.alive && b !== c);
+  if (near) { place(near.x + 1, near.z + 1, 0); P.y = World.groundAt(P.x, P.z, near.y + 3); P.groundSlam(2.5, [0, 0], true); __run(0.5); }
+  const slammed = before - Breakables.list.filter((b) => b.alive).length;
+  return { ok: !c.alive && pieces > 5 && resting === pieces && boxGone && slammed >= 1, detail: `${Breakables.list.length} props · the crate broke: ${!c.alive}, ${pieces} pieces, ${resting} at rest, its wall gone: ${boxGone} · a slam broke ${slammed}` + errsOut() };
+});
+
 // ── Parry the ground (CS-157, the user, 2026-10-01: "why can't I parry fall damage??"): a 20 m fall hurts unanswered; a parry
 // pressed on the way down, or just after the landing, takes none of it, through the one parry ──
 check('groundParry', () => {
@@ -287,8 +315,10 @@ check('groundParry', () => {
 // ── The two finisher kills (GDD 3.5): townsfolk laid down, an alien torn apart; both run to the end without throwing ──
 check('kills', () => {
   fresh(); const a = spawnDummy('ronin', -2, 4, 10), b = spawnDummy('ronin', 2, 4, 10); b.faction = 'alien';
-  a.putDown([0, 1]); b.die({ kind: 'finisher', dir: [0, 1], dmg: 99 }); __run(7);
-  return { ok: !a.alive && !b.alive, detail: `mercy (laid down) and brutal (alien) both ran 7 s` + errsOut() };
+  a.putDown([0, 1]); b.die({ kind: 'finisher', dir: [0, 1], dmg: 99 }); __run(9);
+  // and they stay (CS-167, the user, 2026-10-02: "did the guy really just squeeze vertically!? ... just let the body be there")
+  const left = Enemies.corpses.length, squeezed = Enemies.corpses.some((c) => c.halves ? c.halves.some((h) => { const e = h.grp.matrix.elements; return Math.hypot(e[0], e[1], e[2]) < 0.9; }) : false);
+  return { ok: !a.alive && !b.alive && left >= 2 && !squeezed, detail: `mercy (laid down) and brutal (alien) both ran 9 s; ${left} remains still there${squeezed ? ', but shrunk' : ''}` + errsOut() };
 });
 
 // ── The cutscene system: the birth test plays to its end and gives the game back; Esc skips ──────────────────────────

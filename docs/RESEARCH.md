@@ -2,6 +2,22 @@
 
 Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
 
+## Body and weapon blur: FF7 Rebirth and Modern Warfare 2019 (2026-10-02)
+
+**Asked (the user):** "Body can blur too, as long as the world around me doesn't blur. I love the blur in FF7 Rebirth and weapon blur in COD MW2019."
+
+**What they do (verified, community reports and setting guides; no developer talk found):**
+- **FF7 Rebirth:** no camera motion blur at all, only **per-object** blur (a sword being swung, a body moving fast). It's Square Enix's own post-processing, not Unreal's stock motion blur, which is why the usual engine variables don't control it on PC.
+- **Modern Warfare 2019:** two separate settings, **World Motion Blur** and **Weapon Motion Blur**. The weapon one smears the gun as it moves, aims and fires; the world one blurs everything else.
+
+**What it means for Counterstance (analysis):** our blur was already the FF7 kind (per object, never the camera). It was too faint on bodies, and its rim streaks washed the body grey. Now the body's copies are shaded like the body (ink black, a rim where the surface turns away) and pushed behind it, so the smear shows only outside its outline. There's a separate "Body blur" slider. MW's weapon blur is the model for Clyde's guns when they're built (CS-005).
+
+**Sources:**
+- [FF7 Rebirth: motion blur and depth of field (Steam discussions)](https://steamcommunity.com/app/2909400/discussions/0/597390757221907584/?l=english&ctp=5)
+- [FF7 Rebirth: remove motion blur (Nexus Mods)](https://www.nexusmods.com/finalfantasy7rebirth/mods/431?tab=posts)
+- [Motion blur in Modern Warfare (Windows Central)](https://www.windowscentral.com/motion-blur-call-duty-modern-warfare-dumb-heres-how-disable-it)
+- [How to remove motion blur in Modern Warfare (Dot Esports)](https://dotesports.com/call-of-duty/news/how-to-remove-motion-blur-in-call-of-duty-modern-warfare-beta)
+
 ## Punchy sound, not cartoon sound (2026-10-01)
 
 **Asked (the user):** "Could you do some research specifically into making better SFX? Your capabilities are too basic and retro, I want more punchy and power sfx. Dont misunderstand the current sfx is good, but it's still too old timey nintendo cartooney gamey." And: "am noticiing reused sfx and fx again, everything must be unique and impactful."
