@@ -22,7 +22,7 @@
 //    come through a quieter bus (a setting): side by side, you hear their laptop too.
 'use strict';
 
-const NET_PROTO = 8; // 8 (2026-10-02): 'dst', 'dsl', 'crt' (walls carved, craters). 7 (2026-10-02): 'brk', a prop broken (CS-121). 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
+const NET_PROTO = 9; // 9 (2026-10-02): 'hero', 'gform' (Clyde). 8 // 8 (2026-10-02): 'dst', 'dsl', 'crt' (walls carved, craters). 7 (2026-10-02): 'brk', a prop broken (CS-121). 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
 const NET_PROTO_OLD = 4; // bumped when the messages change: two different builds warn instead of misbehaving
 
 const b64u = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -516,6 +516,7 @@ const Net = {
       case 'e': if (m.q && m.q <= this.lastE) break; this.lastE = m.q || this.lastE; if (this.role === 'guest') { this.rem = m.rem || 0; if (Game.mode === 'arcade' && m.sc !== undefined && (m.sc > Arcade.score || Arcade.score - m.sc > 400)) Arcade.score = m.sc; if (Game.state !== 'title') this.onEnemies(m.l); } break;
       case 'hi':
         Partner.name = String(m.name || '').slice(0, 14); CoopUI.refresh();
+        this.send('ev', { t: 'hero', h: Player.hero || 'vee' }); if (Player.gun && Player.gun.form) this.send('ev', { t: 'gform', f: Player.gun.form }); // who I'm playing
         if (m.v !== NET_PROTO && !this.verWarned) { this.verWarned = true; this.status = 'Your partner has a different version of the game. Use the same file on both machines.'; HUD.notes.push({ text: 'DIFFERENT VERSIONS · USE THE SAME FILE ON BOTH', t: 0, color: COL.red }); CoopUI.refresh(); }
         break;
       case 'req': if (this.role === 'host') { // the guest picked something
@@ -543,6 +544,8 @@ const Net = {
       case 'hurt': if (this.role === 'host' && Arcade.stats) Arcade.stats.hurt = true; break;
       case 'heal': Player.gainHp(m.n); FX.ring(Player.x, Player.y + 1, Player.z, 0.2, 1.4, { color: PINK, life: 0.3, thick: 0.05 }); if (!this.healNoteAt || Time.real - this.healNoteAt > 2) { this.healNoteAt = Time.real; HUD.notes.push({ text: `${Partner.label} IS HEALING YOU`, t: 0, color: PINK }); } break;
       case 'brk': Breakables.onNet(m); break;
+      case 'hero': Partner.hero = m.h; break; // who they're playing (CS-005): Gun.place shows their gun
+      case 'gform': Partner.gunForm = m.f; break;
       case 'dst': case 'dsl': case 'crt': Destruct.onNet(m); break; // a wall carved or a crater made on their screen (CS-121) // something broke on their screen (CS-121)
       case 'gift': Combat.debt += m.n; HUD.notes.push({ text: `+${m.n} WEIGHT`, t: 0, color: COL.gold }); break; // a read the host's enemy paid for
       case 'over': if (this.role === 'guest') this.runOver(); break;

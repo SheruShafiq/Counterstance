@@ -2,6 +2,28 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-10-02 · Clyde's gun, first playable (CS-005)
+
+- **Asked:** "let's start on our gun play", then the answers: "a modular weapon ... a heavy pistol by default that becomes like a powerful shotgun on counter lvl 1, an ultra powerful sniper on counter lvl 2, akimbo machine guns at 3, and laser canon or sum lvl4"; a magazine with a timed reload; "Any range"; "His forearm".
+- **Built (js/clyde.js, GDD 3.7a):**
+  - Clyde, playable (V in the Playground, or Settings): a heavy pistol. Hitscan shots at the lock or the enemy in front, with the body squaring to the aim; an upper-body recoil, so you shoot on the move.
+  - Gun-fu close in (whip, shot, kick, shot); a held breaker round (pierces two, breaks guards).
+  - Twelve rounds; reload on X with a gold sweet spot (fast, plus a breaker chambered) or a jam.
+  - **The Counters transform the gun:** shotgun, sniper (through everyone and through walls), akimbo (hold to hose), laser cannon (charge; a 70 m beam with craters). The transformation itself hits. All of it is played.
+  - The forearm parry; five gun models in his hand (the pistol, the shotgun, the sniper, two machine guns, the cannon).
+  - The HUD: rounds as pips, the reload bar with its gold, the charge ring, the form's time.
+  - 23 synthesized sounds, levels set by role.
+  - Co-op: the partner's gun and form show (`NET_PROTO` 9); a new reload binding.
+- **Checked:**
+  - `clyde`: 3 shots −45; a perfect reload chambers a breaker; gun-fu −33; shotgun −71, sniper −153, akimbo −41 in 1.2 s, cannon −264. 102 sounds play in both sets.
+  - Frames: shots and gun-fu from the gameplay camera, every form close up in its pose.
+- **Not checked:**
+  - **Heard:** the gun sounds (levels set by role, not by ear).
+  - **Co-op** with two tabs.
+  - **The forearm parry in motion.**
+  - **Touch controls for the gun** (the attack button works; reload has no touch button yet).
+  - **The story and the Arcade as Clyde.**
+
 ## 2026-10-02 · Walls come down, enormous craters, less echo (CS-121, CS-172)
 
 - **Asked:** "the new SFX aren't bad but they have too much reverb/echo." "it's a good start but needs plenty work, what I actually meant was being able to break walls, floor and roofs, large counters leaving enormous marks or craters etc etc." "after this, let's start on our gun play".

@@ -304,6 +304,25 @@ check('walls', () => {
   return { ok: solid0 && gone && left === 0 && craters === 1 && back, data: { cells }, detail: `${Destruct.list.length} pieces of world can break · the wall: ${cells} blocks, ${left} left standing, its space clear: ${gone} · a crater made: ${craters === 1} · a restart puts it back: ${back}` + errsOut() };
 });
 
+// ── Clyde's gun (CS-005, the user, 2026-10-02: "a heavy pistol by default that becomes like a powerful shotgun on counter lvl 1,
+// an ultra powerful sniper on counter lvl 2, akimbo machine guns at 3, and laser canon or sum lvl4"): shots land, a perfect reload
+// chambers a breaker, gun-fu close in, and each Counter rung becomes its gun and hurts ──
+check('clyde', () => {
+  const P = fresh(); Gun.setHero('clyde', true); const out = [], bad = [];
+  const dummy = (dz) => { const e = spawnDummy('ronin', 0, dz, 1e5); P.hardLock = P.target = e; face(e); return e; };
+  let e = dummy(8); __run(0.2); let h = e.hp; for (let i = 0; i < 3; i++) { tap('Mouse0'); __run(0.2); } if (!(h - e.hp > 0) || P.gun.ammo !== GUN.MAG - 3) bad.push('shots'); out.push(`3 shots −${Math.round(h - e.hp)}, ${P.gun.ammo} left`);
+  P.gun.ammo = 0; tap('KeyX'); __run(GUN.RELOAD * 0.5); tap('KeyX'); __run(0.05); if (!(P.gun.breaker && P.gun.ammo === GUN.MAG)) bad.push('reload'); out.push(`perfect reload: breaker ${P.gun.breaker}`);
+  fresh(); Gun.setHero('clyde', true); e = dummy(1.4); __run(0.1); h = e.hp; for (let i = 0; i < 2; i++) { tap('Mouse0'); __run(0.4); } if (!(h - e.hp > 0)) bad.push('gun-fu'); out.push(`gun-fu −${Math.round(h - e.hp)}`);
+  for (const [debt, form] of [[9, 'shotgun'], [13, 'sniper'], [17, 'akimbo'], [24, 'cannon']]) {
+    fresh(); Gun.setHero('clyde', true); e = dummy(7); __run(0.1); Combat.debt = debt; hold('KeyE', true); __run(PL.GATHER_LEVELS[0] + 0.15); hold('KeyE', false); __run(0.3);
+    const got = P.gun.form; h = e.hp;
+    if (form === 'akimbo' || form === 'cannon') { mouse(0, true); __run(1.2); mouse(0, false); __run(0.4); } else { tap('Mouse0'); __run(0.95); tap('Mouse0'); __run(0.5); }
+    const d = Math.round(h - e.hp); if (got !== form || !(d > 0)) bad.push(form); out.push(`${form} −${d}`); P.gun.formT = 0; __run(0.1);
+  }
+  Gun.setHero('vee', true);
+  return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
+});
+
 // ── Parry the ground (CS-157, the user, 2026-10-01: "why can't I parry fall damage??"): a 20 m fall hurts unanswered; a parry
 // pressed on the way down, or just after the landing, takes none of it, through the one parry ──
 check('groundParry', () => {

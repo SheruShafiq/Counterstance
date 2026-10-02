@@ -11,14 +11,14 @@ const ACTIONS = [
   ['fwd', 'Move forward', 'Move'], ['back', 'Move back', 'Move'], ['left', 'Move left', 'Move'], ['right', 'Move right', 'Move'],
   ['jump', 'Jump (hold: charge) · climb', 'Move'], ['dash', 'Dash · sprint (sprinting: hold to charge)', 'Move'], ['slide', 'Slide · stand (air: tap slide, hold dive)', 'Move'],
   ['grapple', 'Grapple (hold: aim)', 'Move'], ['walk', 'Walk / jog', 'Move'],
-  ['attack', 'Attack (hold: draw-cut)', 'Fight'], ['parry', 'Parry (hold: guard)', 'Fight'], ['release', 'Counter (hold to charge)', 'Fight'], ['ability', 'Abilities: tap to use the ready one, hold to choose', 'Fight'], ['use', 'Use the ready ability (hold to pour more)', 'Fight'], ['lock', 'Hard lock (flick to move it)', 'Fight'],
+  ['attack', 'Attack (hold: draw-cut)', 'Fight'], ['parry', 'Parry (hold: guard)', 'Fight'], ['release', 'Counter (hold to charge)', 'Fight'], ['ability', 'Abilities: tap to use the ready one, hold to choose', 'Fight'], ['use', 'Use the ready ability (hold to pour more)', 'Fight'], ['reload', 'Reload (Clyde): press again in the gold to reload fast', 'Fight'], ['lock', 'Hard lock (flick to move it)', 'Fight'],
   ['camL', 'Turn camera left', 'Camera'], ['camR', 'Turn camera right', 'Camera'],
   ['mute', 'Mute', 'Other'],
 ];
 const DEFAULT_BINDS = {
-  kb: { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', dash: 'ShiftLeft', slide: 'KeyC', grapple: 'KeyR', walk: 'AltLeft', attack: 'Mouse0', parry: 'Mouse2', release: 'KeyE', camL: 'ArrowLeft', camR: 'ArrowRight', mute: 'KeyM', ability: 'KeyQ', use: 'KeyF', lock: 'Mouse1' },
+  kb: { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', dash: 'ShiftLeft', slide: 'KeyC', grapple: 'KeyR', walk: 'AltLeft', attack: 'Mouse0', parry: 'Mouse2', release: 'KeyE', camL: 'ArrowLeft', camR: 'ArrowRight', mute: 'KeyM', ability: 'KeyQ', use: 'KeyF', lock: 'Mouse1', reload: 'KeyX' },
   // standard mapping: 0 A · 1 B · 2 X · 3 Y · 4 LB · 5 RB · 6 LT · 7 RT · 10 LS · 11 RS
-  pad: { jump: 0, slide: 1, attack: 2, release: 3, parry: 5, dash: 7, grapple: 6, walk: null, mute: null, fwd: null, back: null, left: null, right: null, camL: null, camR: null, ability: 4, use: 10, lock: 11 }, // use (hold to pour) is L3: it used to share X with attack, so every cut cast the ready ability
+  pad: { jump: 0, slide: 1, attack: 2, release: 3, parry: 5, dash: 7, grapple: 6, walk: null, mute: null, fwd: null, back: null, left: null, right: null, camL: null, camR: null, ability: 4, use: 10, lock: 11, reload: 13 }, // use (hold to pour) is L3: it used to share X with attack, so every cut cast the ready ability
 };
 const PAD_NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'LS', 'RS', 'D-Up', 'D-Down', 'D-Left', 'D-Right', 'Home'];
 const PAD_PAUSE = 9, PAD_BACK = 1, PAD_CONFIRM = 0;
@@ -198,7 +198,7 @@ const Input = {
 const Settings = {
   DEFAULTS: {
     sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
-    dmgSize: 1, dmgClassic: false, hudScale: 1, hints: true, flashes: 1, inkFrames: true, motionFx: 1, grade: 0.5, grain: 0, shafts: 1, objectBlur: 1, bodyBlur: 1, breakables: true, rubble: 900, classicSfx: false, sfxSpace: 0.3, bodies: 12, speckle: true, decals: 1, kaguraRibbon: true, kaguraSound: true, elimPress: false, perfHud: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
+    dmgSize: 1, dmgClassic: false, hudScale: 1, hints: true, flashes: 1, inkFrames: true, motionFx: 1, grade: 0.5, grain: 0, shafts: 1, objectBlur: 1, bodyBlur: 1, breakables: true, rubble: 900, classicSfx: false, sfxSpace: 0.3, hero: 'vee', bodies: 12, speckle: true, decals: 1, kaguraRibbon: true, kaguraSound: true, elimPress: false, perfHud: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
     touchMode: 0, tScheme: 0, tSize: 1, tOpacity: 0.8, tLook: 1.15, tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true, tVibe: true, renderScale: 0, // touch (touch.js): tScheme 0 modern · 1 classic; renderScale 0 = auto
   },
   v: null,

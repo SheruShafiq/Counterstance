@@ -490,17 +490,34 @@ Knock enemies into walls and off roofs. There are **no invisible walls**, and no
 ### 3.7 Weapons · SETTLED
 One sword for Vee (a buster sword was a wish, but it doesn't fit deflection). Clyde is ranged (LORE 17, STORY v2); gun combat is still to design.
 
-### 3.7a Clyde's guns · PROPOSED (2026-10-01, design started; nothing built)
-The user: "let's also start working on the gun's mechanics." Research: RESEARCH "John Wick's gun-fu".
-- **The idea: inside the field.** Personal kinetic fields stop fast projectiles from outside (LORE 5, the Dune rule). Inside someone's field, about 2 m, a bullet hits at full force. So Clyde's gun is a point-blank weapon, and gun-fu at contact range isn't a style choice: it's the only way a gun works on Pluto. At range, shots spark off fields: no damage, a small stagger, a readable ping.
-- **The string:** close-quarters gun-fu in the spirit of John Wick: a pistol-whip, point-blank shots, a throw and a shot into them on the ground, a kick and a double tap. Four or five beats, like Vee's string.
-- **The charge (hold attack):** a **field-breaker round** (LORE: he hand-builds them): level 1, one round that crosses a field at range (the long shot); level 2, a burst; level 3, Clyde's own (open; not Vee's teleport combo).
-- **Ammo:** a magazine (12?) and an **active reload**: press inside a sweet spot and it's a fast reload with a breaker chambered; miss it and it's slow. A timing read, like everything else in the game.
-- **The parry:** the same one parry (AGENTS rule 1): the same sound, look and freeze; Clyde catches with his own poses (the gun's frame, his forearm). A parried bullet already goes back to its shooter.
-- **Weight:** the same economy: parries earn it, shots don't.
-- **Co-op:** breaker rounds crack guards for Vee; her launchers feed his shots in the air (DMC-style juggles); his covering fire (STORY v2's idea).
-- **Aim:** the soft lock picks the target; no free aim. The camera never turns by itself.
-- **Open:** QUESTIONS 109-112.
+### 3.7a Clyde's gun · SETTLED (2026-10-02, the user's answers), BUILT as a first playable (CS-005)
+The user: "a modular weapon that can become anything. So a heavy pistol by default that becomes like a powerful shotgun on counter lvl 1, an ultra powerful sniper on counter lvl 2, akimbo machine guns at 3, and laser canon or sum lvl4"; ammo: a magazine with a timed reload; range: "Any range"; the parry: "His forearm". Research: RESEARCH "Clyde's modular gun", "John Wick's gun-fu". Code: js/clyde.js (`Gun`, `GUN`, `GUN_FORMS`).
+- **Playing him:** Settings → Audio → "Play as Clyde", or **V** in the Playground. He keeps Vee's movement, parry, Counters' Weight ladder and abilities; the gun replaces the blade (a cold steel rim tells them apart until the redesign, CS-006).
+- **The heavy pistol:**
+  - **Tap:** a shot at what you're locked on, else the enemy most in front, else straight ahead. Hitscan, any range, 15 damage, 0.17 s between shots.
+  - The body squares to the aim (the camera never turns), and the arm kicks as an upper-body overlay, so you shoot while you run, slide or wall-run.
+  - A tracer, a muzzle flash, brass, sparks and chips where it hits the world, a mark on the wall.
+  - **Close in (under ~2 m), the same press is gun-fu:** a pistol-whip, a shot, a kick that sends them, a shot.
+  - **Hold** (0.45 s, a ring closes): a **breaker round**, 46 damage. It goes through two enemies and through a guard.
+  - A plain round is turned by a raised guard (a ricochet).
+- **Twelve rounds; reload on X** (D-pad down), automatic when you fire empty. The bar runs; **press again in the gold** (42-60% of the way) and it's done at once with a breaker chambered (a gold pip). A press outside the gold jams it (+0.55 s).
+- **The Counters transform the gun** (the same Weight thresholds as Vee's):
+  - The transformation is itself a blow, a ring of force round him (Bloodborne).
+  - **You play it; nothing is a cutscene.**
+  - It lasts a while or a number of shots, then folds back with a full magazine.
+  - Each form's damage budget is Vee's Counter at that Weight.
+
+  | Form | When | What you do with it |
+  |---|---|---|
+  | **The Scatter** (shotgun) | Release (level 1) | 8 blasts: 9 pellets, a wide cone, throws them and breaks props and walls; a pump between |
+  | **The Long Shot** (sniper) | Flame Dance (2) | 5 rounds: each goes through everyone in its line and cuts the walls behind them; a bolt between |
+  | **Twin Storm** (akimbo) | Thunderclap (3) | 6.5 s: hold to hose, both hands alternating, 18 rounds a second |
+  | **The Sun Gun** (laser cannon) | The Star (4) | 3 beams: hold to charge (up to 1.4 s), let go. A 70 m beam cuts through everything, leaves craters along its line, shoves you back |
+- **His parry:** the one parry (rule 1), caught on his **left forearm** (high, mid, low), the gun drawn back to the hip.
+- **Co-op:** each player picks; the partner's gun (and its form) shows ('hero', 'gform', `NET_PROTO` 9); shots' effects replicate like every effect.
+- **Its sound:** each shot its own synthesized voice: the pistol's crack, the breaker's deeper bark and torn air, the shotgun's boom and pump, the sniper's crack and the city answering, the twin guns' chatter, the cannon's charge and roar. Every reload stage, the whip, the kick and the transformation have their own too.
+- **Lore:** "any range" is kept consistent with the fields (LORE 5): every round Clyde makes is a field-breaker.
+- **Open:** Clyde's own look (the redesign, CS-006); his charge level 3; co-op combos (Vee's launchers feeding his shots, his breakers cracking guards for her); ammo inside the forms.
 
 ### 3.8 Damage numbers · SETTLED
 On by default, optional off. Numbers scale without limit. Big Counters produce absurd numbers on purpose.

@@ -2,6 +2,30 @@
 
 Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
 
+## Clyde's modular gun: transforming weapons (2026-10-02)
+
+**Asked (the user):** "I was also thinking having a modular weapon that can become anything. So a heavy pistol by default that becomes like a powerful shotgun on counter lvl 1, an ultra powerful sniper on counter lvl 2, akimbo machine guns at 3, and laser canon or sum lvl4? Do u se the vision?"
+
+**What exists (verified, summaries):**
+- **Jak 2's Morph Gun:** one energy weapon that works as a shotgun-like concussion blaster, a long-range blaster rifle and a laser Gatling. It's almost exactly the user's ladder.
+- **Bloodborne's trick weapons:** each has a normal form and a wildly different transformed one (an axe that extends into a halberd, a cane into a whip). The transformation is itself an attack, and switching is part of the combo.
+- **Republic Commando's DC-17m:** one rifle that becomes a sniper or an anti-armour launcher by swapping attachments.
+
+**What it means for Counterstance (analysis):**
+- The Counter ladder is already a ladder of escalation (Release, Flame Dance, Thunderclap, Star), so mapping Clyde's Counters onto forms keeps one economy for both heroes.
+- Taken from Bloodborne: **the transformation hits** (a ring of force round him as the gun unfolds).
+- Kept from our rules: the forms are **played**, never watched (rule 6). Each is a different verb:
+  - tap a blast (shotgun);
+  - one patient piercing shot (sniper);
+  - hold to hose (akimbo);
+  - charge and release (the cannon, the Star's echo).
+- The camera never turns (the body squares to the aim).
+- **Lore, kept consistent:** the user chose "any range". Personal fields stop fast projectiles (LORE 5), so every round Clyde builds by hand is a field-breaker. That's why his gun works at range and nobody else's does (STORY: his hand-built rounds).
+
+**Sources:**
+- [MorphWeapon in video games (TV Tropes)](https://tvtropes.org/pmwiki/pmwiki.php/MorphWeapon/VideoGames)
+- [Top 10 transforming weapons (Game Informer)](https://gameinformer.com/b/features/archive/2015/03/27/top-10-transforming-weapons.aspx)
+
 ## Body and weapon blur: FF7 Rebirth and Modern Warfare 2019 (2026-10-02)
 
 **Asked (the user):** "Body can blur too, as long as the world around me doesn't blur. I love the blur in FF7 Rebirth and weapon blur in COD MW2019."

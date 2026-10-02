@@ -375,6 +375,7 @@ const HUD = {
       ctx.globalAlpha = 1;
     }
     this.drawAltimeter(ctx, W, H, s);
+    if (Player.hero === 'clyde' && typeof Gun !== 'undefined') Gun.hud(ctx, W, H, s, proj);
     ctx.restore(); ox = oy = 0; W = W0; H = H0; // back to the whole screen: the crosshair sits at its true middle
     Perf.draw(ctx, s);
     this.drawMove(ctx, W, H, s);

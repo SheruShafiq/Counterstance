@@ -50,10 +50,10 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 
 108. **How does turning the town violent stop the gate?** (the user, 2026-10-01). Being worked out: see STORY v5 round 8.
 
-109. **Clyde's guns: one or two?** One heavy custom sidearm, or a pair?
-110. **Ammo:** a magazine with an active reload (a timed press for a fast reload with a field-breaker loaded), or no ammo at all?
-111. **"Inside the field":** shots only do real damage within about 2 m (point blank, John Wick), and at range they only stagger. Too strict, about right, or should mid-range work too?
-112. **Clyde's parry:** the same one parry, caught with the gun's frame, his forearm, or a pulse of his field?
+109. **Answered 2026-10-02: a modular gun.** "a heavy pistol by default that becomes like a powerful shotgun on counter lvl 1, an ultra powerful sniper on counter lvl 2, akimbo machine guns at 3, and laser canon or sum lvl4". Built (GDD 3.7a).
+110. **Answered 2026-10-02: a magazine and a timed reload.** Built.
+111. **Answered 2026-10-02: any range.** Built; every round Clyde makes is a field-breaker (lore kept).
+112. **Answered 2026-10-02: his forearm.** Built.
 113. **The cutscene test** (Playground → Tab → Cutscene test): how did it feel? Story scenes as short in-engine cutscenes like this, or only the walk-and-talk where you keep control (QUESTIONS 81)? Sketches of the shots would make the real ones much better.
 
 114. **"Why can I move forward when charging a jump"** (TEST_FEEDBACK): it's on purpose: winding a jump from standstill crouches you into a slow shuffle (70% of walking speed) so you can line it up, and a sprint keeps running through the wind-up for a running jump. Rather be rooted in place while it winds from standstill (the sprint version unchanged)?

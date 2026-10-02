@@ -10,7 +10,7 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 |---|---|---|
 | FB-040 | "the new SFX aren't bad but they have too much reverb/echo." | **built** CS-172 (2026-10-02): Settings → Audio → Echo, 30% by default |
 | FB-041 | "As for the environmental brekage, it's a good start but needs plenty work, what I actually meant was being able to break walls, floor and roofs, large counters leaving enormous marks or craters etc etc" | **built** CS-121, second step (2026-10-02): walls and structures break and collapse; floors and roofs take enormous craters (GDD 16.3) |
-| FB-042 | "Also after this, let's start on our gun play" | **open** CS-005 |
+| FB-042 | "Also after this, let's start on our gun play" | **built** CS-005, first playable (2026-10-02): the modular gun (GDD 3.7a); Q109-112 answered |
 
 ## 2026-10-02 (in chat, after the 10-02 build)
 

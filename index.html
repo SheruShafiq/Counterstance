@@ -393,6 +393,7 @@
       <h4 class="sgrp">Sound</h4>
       <div class="set"><label for="s-vol">Volume</label><div class="ctl"><input type="range" id="s-vol" min="0" max="1" step="0.05"><output id="o-vol"></output></div></div>
       <div class="set"><label for="s-sspace">Echo</label><div class="ctl"><input type="range" id="s-sspace" min="0" max="1" step="0.05"><output id="o-sspace"></output></div><p class="d">How much the rooftops ring after the new sounds (reverb and the echo off the buildings). Lower is drier and punchier.</p></div>
+      <div class="set"><label for="s-hero">Play as Clyde</label><div class="ctl"><input type="checkbox" id="s-hero"></div><p class="d">Clyde fights with his modular gun instead of the blade: tap to shoot, close in for gun-fu, hold for a breaker round, X to reload (again in the gold: fast). His Counters transform the gun. In the Playground, V switches.</p></div>
       <div class="set"><label for="s-csfx">Classic sounds</label><div class="ctl"><input type="checkbox" id="s-csfx"></div><p class="d">Off (the default): every action has its own rebuilt sound: struck steel and stone, blades through air, gas, the rooftops echoing. On: the original sounds, to compare. Switches instantly.</p></div>
       <div class="set"><label for="s-rain">Rain and wind</label><div class="ctl"><input type="range" id="s-rain" min="0" max="1" step="0.05"><output id="o-rain"></output></div><p class="d">The storm's constant hiss. All the way down turns it off.</p></div>
       <h4 class="sgrp">Arcade</h4>
@@ -438,7 +439,7 @@
   import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
   Object.assign(window, { THREE, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass });
-  const files = ['util', 'audio', 'music', 'input', 'time', 'render', 'fx', 'rig', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'deflect', 'enemies', 'hazards', 'breakables', 'hud', 'menu', 'game', 'counters', 'arcade', 'net', 'abilities', 'cutscene', 'touch', 'main'];
+  const files = ['util', 'audio', 'music', 'input', 'time', 'render', 'fx', 'rig', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'deflect', 'enemies', 'hazards', 'breakables', 'hud', 'menu', 'game', 'counters', 'arcade', 'net', 'abilities', 'clyde', 'cutscene', 'touch', 'main'];
   const load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = `js/${f}.js`; s.onload = res; s.onerror = () => rej(new Error('failed to load ' + f)); document.body.appendChild(s); });
   try { for (const f of files) await load(f); }
   catch (e) { const el = document.getElementById('boot-err'); el.hidden = false; el.textContent = e.message; }

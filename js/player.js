@@ -186,7 +186,7 @@ const Player = {
       if (t && Math.hypot(t.x - this.x, t.z - this.z) < 11) { Input.take('attack'); this.startRiposte(t); }
     }
     if (this.state === 'dash') this.lastDashAt = this.time;
-    if (!Abilities.open && this.state !== 'elim' && Input.take('attack', 0.16)) { // (the level-3 combo reads its own presses)
+    if (this.hero !== 'clyde' && !Abilities.open && this.state !== 'elim' && Input.take('attack', 0.16)) { // (the level-3 combo reads its own presses; Clyde's gun reads its own, clyde.js)
       this.attackDownAt = this.time; this.attackPressAt = Time.real; // (the Arcade's break reads it: attack to start the next wave)
       const atCancel = this.state === 'attack' && this.attack && this.attack.t >= this.attack.def.cancel;
       const ft = this.followTarget, bf = this.beamFollow;
@@ -249,7 +249,7 @@ const Player = {
     this.updateBeams(dt);
     if (this.over > 0) this.over = Math.max(0, this.over - 1.5 * dt); // overflow fades, slowly
     // holding: from the start of a string, the charge; held on a later cut of the string, a quick launcher (GDD 3.1)
-    if (this.attackHeld && this.onGround && this.attackDownAt >= 0) {
+    if (this.hero !== 'clyde' && this.attackHeld && this.onGround && this.attackDownAt >= 0) {
       const midString = this.state === 'attack' && this.attack && GROUND_STRING.includes(this.attack.key) && this.attack.key !== 's1';
       if (midString && this.time - this.attackDownAt > 0.2) { this.attackDownAt = -1; this.startAttack('riseCut', mv); }
       else if ((this.state === 'attack' || this.state === 'free') && !midString && this.time - this.attackDownAt > 0.3) this.startIaiCharge();
@@ -560,7 +560,7 @@ const Player = {
       if (carrySpeed > 1) this.yaw = Math.atan2(this.vx, this.vz);
       if (def.boost) { const sp = Math.max(carrySpeed, def.boost); this.vx = Math.sin(this.yaw) * sp; this.vz = Math.cos(this.yaw) * sp; }
       this.anim.play(A[def.clip], def.boost ? 1.4 : 1.15);
-      Sound.say('swing', { c: def.cut, p: def.power }); this.attack.swung = true; this.squash(0.9);
+      Sound.say(def.snd || 'swing', { c: def.cut, p: def.power }); this.attack.swung = true; this.squash(0.9);
       FX.slashLine(this.x, this.y + 0.4, this.z, this.x + this.vx * 0.12, this.y + 2, this.z + this.vz * 0.12, { color: '#fff', width: 0.05, life: 0.18 });
       if (def.boost) { FX.dust(this.x, this.y, this.z, 10, { dir: [-Math.sin(this.yaw), -Math.cos(this.yaw)], speed: 5 }); Cam.punchZoom(-0.05); }
       return;
@@ -583,7 +583,7 @@ const Player = {
     if (!at.swung && at.t >= def.active[0] - 0.03) {
       at.swung = true;
       if (this.onGround) { this.vx = Math.sin(this.yaw) * at.lungeV; this.vz = Math.cos(this.yaw) * at.lungeV; }
-      Sound.say('swing', { c: def.cut, p: def.power }); this.squash(def.finisher ? 0.86 : 0.93);
+      Sound.say(def.snd || 'swing', { c: def.cut, p: def.power }); this.squash(def.finisher ? 0.86 : 0.93);
       if (!this.onGround && AIR_STRING.includes(at.key)) this.airCuts = (this.airCuts || 0) + 1; // no hop: you hang by connecting (below), and a miss falls
     }
     if (def.hop && !at.hopped && at.t >= def.hop) { at.hopped = true; this.vy = 5.5; this.onGround = false; }
@@ -624,6 +624,7 @@ const Player = {
         e.takeHit({ dmg: def.dmg, dir: [e.x - this.x, e.z - this.z], power: def.power, kind: 'slash', launch: def.launch });
         if (airborne && e.alive) { const k = 1 - this.airTired(); e.vy = Math.max(e.vy, 3.5 * k); e.vx *= 0.3; e.vz *= 0.3; this.vy = Math.max(this.vy, 0); this.juggleT = 1.2; } // a juggle: the cut stops your fall (it doesn't lift you), and keeps them up
         this.airSend(e, def, at);
+        if (def.push && e.alive) { const dx = e.x - this.x, dz = e.z - this.z, L = Math.hypot(dx, dz) || 1; e.vx += dx / L * def.push; e.vz += dz / L * def.push; } // a kick sends them
         if (def.follow && e.alive && !this.followT) { this.followTarget = e; this.followT = 0.7; e.vx *= 0.2; e.vz *= 0.2; FX.text(e.x, e.y + 2.4, e.z, `${Input.label('attack')} · FOLLOW`, { size: 13, color: '#e8e0d8', life: 0.6, pop: 1.1 }); }
         this.onHitEnemy(e, def.power, def, at);
       }
@@ -709,7 +710,7 @@ const Player = {
     this.chainHits = (this.chainHits || 0) + 1;
     if (this.chainHits >= 4) FX.text(hx, hy + 1.2, hz, `${this.chainHits}`, { size: 14 + Math.min(12, this.chainHits), color: this.chainHits >= 8 ? COL.gold : '#e8e0d8', life: 0.45, pop: 1.3 });
     this.hitsThisTick = this.hitTick === this.time ? (this.hitsThisTick || 0) + 1 : 0; this.hitTick = this.time; // the wheel: several in one tick ratatat instead of piling up
-    Sound.say('hit', { pan: panOf(e.x, e.z), power, stop: stop * hs, cut: def.cut || 0, chain: this.chainHits, punish, seq: this.hitsThisTick });
+    Sound.say(def.hitSnd || 'hit', { pan: panOf(e.x, e.z), power, stop: stop * hs, cut: def.cut || 0, chain: this.chainHits, punish, seq: this.hitsThisTick });
   },
   // The motion ribbons react to force: a hit flicks them along the cut, a parry blows them back, a kill throws them.
   ribbonKick(d, k) {
@@ -1337,7 +1338,7 @@ const Player = {
     } else if (cls === 'bullet') this.anim.playOverlay(A.parryFlicks[this.parrySide]); // only the wrist moves
     else if (cls === 'beam') { if (!(this.beamHold > 0)) this.anim.playOverlay(A.parryFlicks[this.parrySide]); } // then the hold pose takes over
     else {
-      const c = cls === 'medium' ? pickFrom(A.parryMediums)
+      const c = this.hero === 'clyde' && A.cParries ? pickFrom(A.cParries) : cls === 'medium' ? pickFrom(A.parryMediums)
         : cls === 'shell' ? A.parryCleave : cls === 'bolt' ? A.parryBolt : cls === 'wave' ? A.parryWave
         : pickFrom(dy > 0.4 ? A.parryHighs : dy < -0.45 ? A.parryLows : A.parryMids);
       if (planted) { this.anim.play(c, 1); const k = cls === 'medium' ? 4 : cls === 'light' ? 2.2 : 1.5; this.vx = bx * k; this.vz = bz * k; }
