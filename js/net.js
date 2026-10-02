@@ -22,7 +22,7 @@
 //    come through a quieter bus (a setting): side by side, you hear their laptop too.
 'use strict';
 
-const NET_PROTO = 9; // 9 (2026-10-02): 'hero', 'gform' (Clyde). 8 // 8 (2026-10-02): 'dst', 'dsl', 'crt' (walls carved, craters). 7 (2026-10-02): 'brk', a prop broken (CS-121). 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
+const NET_PROTO = 10; // 10: campaign locations, checkpoints, clock and objectives. // 9 (2026-10-02): 'hero', 'gform' (Clyde). 8 // 8 (2026-10-02): 'dst', 'dsl', 'crt' (walls carved, craters). 7 (2026-10-02): 'brk', a prop broken (CS-121). 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
 const NET_PROTO_OLD = 4; // bumped when the messages change: two different builds warn instead of misbehaving
 
 const b64u = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -347,6 +347,7 @@ const Net = {
   // ── the world follows the host ──
   sendMode(fresh = true) {
     if (!this.host_ || Game.state === 'title') return;
+    if (Game.mode === 'campaign') { this.send('ev', { t: 'campaignEnter', save: Campaign.data(), fresh }); return; }
     if (Game.mode === 'story') { this.send('ev', { t: 'solo' }); return; } // the night is one player's, for now
     const k = Game.mode === 'playground' ? Game.pgStation : Game.wave;
     const m = { t: 'mode', mode: Game.mode, k, fresh: fresh ? 1 : 0 };
@@ -512,6 +513,16 @@ const Net = {
   },
   recv(m) {
     switch (m.t) {
+      case 'campaignReq': if (this.host_ && Campaign.clean(m.save)) { if (m.join && Game.mode === 'campaign') this.sendMode(false); else Campaign.start(m.save); } break;
+      case 'campaignEnter': if (this.guest_ && Campaign.clean(m.save)) {
+        if (m.fresh === false && Game.mode === 'campaign' && Campaign.place === m.save.place) { Campaign.stage = m.save.stage; Campaign.clock = m.save.clock; break; }
+        this.applying = true; try { this.clearRemote(); Campaign.enter(m.save); } finally { this.applying = false; } CoopUI.close();
+      } break;
+      case 'campaignState': if (this.guest_ && Game.mode === 'campaign' && Campaign.place === m.place) { Campaign.stage = m.stage; Campaign.clock = m.clock; Campaign.dialogue = m.line; Campaign.lineT = 1; Campaign.checkpoint = { ...Campaign.data() }; } break;
+      case 'campaignUse': if (this.host_ && Game.mode === 'campaign' && Partner.here) {
+        if (Campaign.place === 'club' && Campaign.stage === 0 && !Campaign.explore && Partner.state !== 'dead' && Math.hypot(Partner.x, Partner.z + 21) < 7 && Partner.y < 2) { Campaign.clock = Math.max(Campaign.clock, 87420); Campaign.wave(2); Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); }
+        else if (Campaign.nearExit(Partner) && Campaign.nearExit() && (Campaign.explore || Campaign.place !== 'club' || Campaign.stage >= 4)) Campaign.travel();
+      } break;
       case 's': if (m.q && m.q <= this.lastS) break; this.lastS = m.q || this.lastS; Partner.onState(m); break;
       case 'e': if (m.q && m.q <= this.lastE) break; this.lastE = m.q || this.lastE; if (this.role === 'guest') { this.rem = m.rem || 0; if (Game.mode === 'arcade' && m.sc !== undefined && (m.sc > Arcade.score || Arcade.score - m.sc > 400)) Arcade.score = m.sc; if (Game.state !== 'title') this.onEnemies(m.l); } break;
       case 'hi':
@@ -576,6 +587,7 @@ const Net = {
       if (e && !Enemies.list.includes(e)) { e = null; this.remote.delete(id); } // reset out of the scene: make it again
       if (!e) { e = Enemies.spawn(type, x, z, { remote: true, spawn: 'none', elite: !!(el & 1), boss: !!(el & 2), alien: !!(el & 8) }); if (el & 2) Arcade.boss = e; e.remote = true; e.netId = id; e.x = x; e.y = y; e.z = z; e.yaw = yaw; e.state = 'idle'; if (pose) blendPose(e.anim.pose, pose, 1); this.remote.set(id, e); }
       if (hp < e.hp - 0.5) e.shownHpT = 2.5; // hurt (by either of you): show its bar
+      if (Game.mode === 'campaign') e.fig.eye.material.color.set('#58bfff');
       e.netGuard = !!(el & 4);
       e.net = { x, y, z, yaw, pose }; e.hp = hp; e.maxHp = maxHp; e.glintT = glint; e.glintHeavy = !!gh; e.netBroken = !!broken; e.onGround = !!og;
       if (hf > e.hitFlash) e.hitFlash = hf;

@@ -222,7 +222,8 @@
     </div>
     <nav class="menu main" aria-label="Main menu">
       <button class="mi" id="m-continue" type="button" hidden disabled><span class="mi-n">00</span><span class="mi-k">Continue</span><span class="mi-s" id="m-continue-s">Night One</span></button>
-      <button class="mi" id="m-story" type="button" disabled><span class="mi-n">01</span><span class="mi-k">Night One</span><span class="mi-s" id="m-story-s">Loading…</span></button>
+      <button class="mi" id="m-story" type="button" disabled><span class="mi-n">01</span><span class="mi-k">New campaign</span><span class="mi-s" id="m-story-s">Loading…</span></button>
+      <button class="mi" id="m-town" type="button"><span class="mi-n">↗</span><span class="mi-k">Explore Tombaugh</span><span class="mi-s">Ten campaign locations · first layout pass</span></button>
       <button class="mi" id="m-arcade" type="button" disabled><span class="mi-n">02</span><span class="mi-k">Arcade</span><span class="mi-s" id="m-arcade-s">Endless waves on one rooftop</span></button>
       <button class="mi" id="m-playground" type="button" disabled><span class="mi-n">03</span><span class="mi-k">Playground</span><span class="mi-s">Every move, a place to try it</span></button>
       <button class="mi" id="m-coop" type="button" disabled><span class="mi-n">04</span><span class="mi-k">Co-op</span><span class="mi-s">Two computers, one room name (F2 any time)</span></button>
@@ -439,7 +440,7 @@
   import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
   Object.assign(window, { THREE, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass });
-  const files = ['util', 'audio', 'music', 'input', 'time', 'render', 'fx', 'rig', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'deflect', 'enemies', 'hazards', 'breakables', 'hud', 'menu', 'game', 'counters', 'arcade', 'net', 'abilities', 'clyde', 'cutscene', 'touch', 'main'];
+  const files = ['util', 'audio', 'music', 'input', 'time', 'render', 'fx', 'rig', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'deflect', 'enemies', 'hazards', 'breakables', 'hud', 'menu', 'game', 'counters', 'arcade', 'net', 'abilities', 'clyde', 'cutscene', 'touch', 'campaign', 'main'];
   const load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = `js/${f}.js`; s.onload = res; s.onerror = () => rej(new Error('failed to load ' + f)); document.body.appendChild(s); });
   try { for (const f of files) await load(f); }
   catch (e) { const el = document.getElementById('boot-err'); el.hidden = false; el.textContent = e.message; }

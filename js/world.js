@@ -50,13 +50,19 @@ const World = {
   // Swap the walkable world: 'arena' (the wave rooftop) or a level definition.
   load(layout) {
     if (this.layout === layout) return;
+    if (typeof TownArt !== 'undefined' && this.layout && this.layout.kind === 'campaign') TownArt.clear();
     this.layout = layout;
     if (this.G) { R.world.remove(this.G); this.G.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
     this.G = new THREE.Group(); R.world.add(this.G);
     this.boxes = []; this.ramps = []; this.pads = []; this.fires = []; this.lanterns = []; this.wards = []; this.fades = []; Destruct.clearLayout();
     if (layout === 'arena') this.buildArena(this.G);
+    else if (layout.kind === 'campaign') TownArt.build(this.G, layout);
     else if (layout.kind === 'playground') this.buildPlayground(this.G, layout);
     else this.buildLevel(this.G, layout);
+    const town = layout.kind === 'campaign';
+    this.sky.visible = this.moon.visible = this.rain.visible = !town;
+    R.bg.set(town ? '#020203' : '#1a0f1e');
+    if (!town) this.fogDensityTarget = 0.011;
     this.index();
   },
   index() {
@@ -462,7 +468,7 @@ const World = {
     this.fogBase.lerp(this.fogBaseTarget, 1 - Math.exp(-0.8 * dt)); this.fogDensity = damp(this.fogDensity, this.fogDensityTarget, 0.8, dt);
     this.fogColor.setRGB(this.fogBase.r + this.lightning * 0.25, this.fogBase.g + this.lightning * 0.25, this.fogBase.b + this.lightning * 0.35);
     // embers rise from the streets, smoke drifts from the fires
-    for (let i = 0; i < 2 + intensity * 3; i++) if (chance(dt * 22)) FX.ember(cam.x + rand(-18, 18), rand(-2, 1), cam.z + rand(-18, 18), { vy: rand(1.2, 3.2), color: chance(0.8) ? COL.ember : COL.gold });
+    for (let i = 0; this.layout.kind !== 'campaign' && i < 2 + intensity * 3; i++) if (chance(dt * 22)) FX.ember(cam.x + rand(-18, 18), rand(-2, 1), cam.z + rand(-18, 18), { vy: rand(1.2, 3.2), color: chance(0.8) ? COL.ember : COL.gold });
   },
 
   // ── procedural textures ─────────────────────────────────────────────────────

@@ -124,7 +124,7 @@ const Game = {
     FX.ring(x, st.y + 0.05, z, 0.3, 3, { color: '#e8e0d8', life: 0.5, thick: 0.06, ground: true });
     Prompt.cur = null; if (st.note) Prompt.show(st.note, { dur: 4, delay: 1.2 });
   },
-  retry() { if (this.mode === 'story') this.startStory(Level.checkpoint); else if (this.mode === 'playground') this.startPlayground(this.pgStation); else this.start(Settings.get('arcadeStart')); }, // the arcade: a new run, never the same wave again
+  retry() { if (this.mode === 'campaign') { Campaign.start(Campaign.checkpoint); return; } if (this.mode === 'story') this.startStory(Level.checkpoint); else if (this.mode === 'playground') this.startPlayground(this.pgStation); else this.start(Settings.get('arcadeStart')); }, // the arcade: a new run, never the same wave again
   toTitle() {
     this.state = 'title'; this.mode = 'story';
     Enemies.reset(); Threats.reset(); FX.reset(); Time.reset(); Combat.reset(true);
@@ -163,7 +163,7 @@ const Game = {
     this.lastParryAt = Time.real;
     if (!s.friendly) Net.onParry(); // co-op: answering together (IN STEP)
     Touch.buzz(14);
-    if (this.mode === 'playground') return;
+    if (this.mode === 'playground' || this.mode === 'campaign') return;
     if (!s.friendly) Arcade.onParry();
     if ((this.mode === 'arcade' ? this.wave === 1 : Level.cleared === 0) && manual) Prompt.show('Answered.', { dur: 1.6, key: 'answered' });
     if (Combat.debt >= Tune.get('costRelease') && !this.firstDebtShown) {
@@ -371,6 +371,7 @@ const Game = {
       if (this.state === 'play' || this.state === 'dead' || (this.state === 'paused' && Net.connected)) this.tick(dtReal); // co-op: the world doesn't stop for a menu
       else if (this.state === 'cutscene') Cutscene.tick(dtReal); // a story scene: its own clock, no input but skip
       else this.idle(dtReal);
+      if (typeof Campaign !== 'undefined') Campaign.tick(dtReal);
       Net.tick(dtReal); // co-op: the link runs whatever the screen (title, menus, death)
       Touch.tick(dtReal); // phone controls: shown only while playing
       this.draw(dtReal);
@@ -423,7 +424,7 @@ const Game = {
     Threats.update(dt); Breakables.update(dt);
     FX.update(dt);
     if (this.mode === 'story') { if (this.state === 'play') Level.update(dt); return; }
-    if (this.mode === 'playground') return;
+    if (this.mode === 'playground' || this.mode === 'campaign') return;
     for (let i = this.queue.length - 1; i >= 0; i--) { const q = this.queue[i]; if (this.waveT >= q.t && Enemies.list.length < 7) { this.queue.splice(i, 1); this.spawnEnemy(q); } }
     const live = this.state === 'play' || (this.state === 'paused' && Net.connected);
     const hzK = [0, 0.55, 1, 1.6][Settings.get('hazards')] ?? 1; // Settings → Hazards: off, calm, normal, wild

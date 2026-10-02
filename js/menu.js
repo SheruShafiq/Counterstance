@@ -12,8 +12,9 @@ const Menu = {
 
   init() {
     const on = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', (e) => { e.stopPropagation(); if (performance.now() < this.swallowUntil) return; Sound.ui(); fn(); }); };
-    on('m-continue', () => Loading.run(() => Game.startStory(store.get('night1_cp', 0))));
-    on('m-story', () => Loading.run(() => { store.set('night1_cp', 0); Game.startStory(0); }));
+    on('m-continue', () => Loading.run(() => Campaign.start(store.get(Campaign.SAVE, null))));
+    on('m-story', () => Loading.run(() => Campaign.start()));
+    on('m-town', () => Campaign.openLocations());
     on('m-arcade', () => Loading.run(() => Game.start(Settings.get('arcadeStart'))));
     on('m-playground', () => Loading.run(() => Game.startPlayground(0)));
     on('m-coop', () => CoopUI.open());
@@ -27,9 +28,9 @@ const Menu = {
     on('p-options', () => this.options('controls'));
     on('p-coop', () => CoopUI.open());
     on('p-quit', () => Game.toTitle());
-    on('p-pg', () => PG.open());
+    on('p-pg', () => Game.mode === 'campaign' ? Campaign.openLocations() : PG.open());
     on('d-retry', () => Game.retry());
-    on('d-top', () => (Game.mode === 'arcade' ? Game.toTitle() : Game.mode === 'story' ? Game.toTitle() : Game.start(1)));
+    on('d-top', () => (Game.mode === 'arcade' ? Game.toTitle() : (Game.mode === 'story' || Game.mode === 'campaign') ? Game.toTitle() : Game.start(1)));
     on('v-title', () => Game.toTitle());
     on('v-arcade', () => Game.start(Settings.get('arcadeStart')));
     on('opt-back', () => this.goBack());
@@ -53,18 +54,18 @@ const Menu = {
     if (this.cur === 'title') this.focusFirst();
   },
   refreshTitle() {
-    const cp = store.get('night1_cp', 0), done = store.get('night1_done', false), room = NIGHT_ONE.rooms[cp - 1];
-    $('m-continue').hidden = !(cp > 0);
-    $('m-continue-s').textContent = cp > 0 ? `Night One · after ${room ? titleCase(room.name) : 'the last room'}` : '';
-    $('m-story').querySelector('.mi-k').textContent = cp > 0 ? 'New night' : 'Night One';
-    $('m-story-s').textContent = `${NIGHT_ONE.name} — five rooms and a duel${done ? ' · answered' : ''}`;
+    const save = Campaign.clean(store.get(Campaign.SAVE, null));
+    $('m-continue').hidden = !save;
+    $('m-continue-s').textContent = save ? TOMBAUGH.find((d) => d.id === save.place).name + ' · checkpoint' : '';
+    $('m-story').querySelector('.mi-k').textContent = 'New campaign';
+    $('m-story-s').textContent = 'Chapter 1 · first playable · solo AI partner not built yet';
     const sw = Settings.get('arcadeStart');
     $('m-arcade-s').textContent = `Endless waves on one rooftop${sw > 1 ? ` · from wave ${sw}` : ''}${Game.bestWave ? ` · best wave ${Game.bestWave}` : ''}`;
-    // co-op: the night isn't shared yet; the other two are, and join the partner where they are
+    // The campaign shares checkpoints and district exits; the old rooftop night stays dev-only.
     const co = typeof Net !== 'undefined' && Net.connected;
-    $('m-story').disabled = co || !this.ready; $('m-continue').disabled = co || !this.ready;
+    $('m-story').disabled = !this.ready; $('m-continue').disabled = !this.ready; $('m-town').disabled = !this.ready;
     if (co) {
-      $('m-story-s').textContent = 'One player only, for now';
+      $('m-story-s').textContent = 'Chapter 1 · play together · both meet at area exits';
       $('m-arcade-s').textContent = Net.role === 'guest' ? 'Together · join your partner, or start a run' : 'Together · waves scale for two';
     }
     $('m-coop').querySelector('.mi-s').textContent = co ? `Connected${Partner.name ? ' with ' + titleCase(Partner.name) : ''} · F2` : 'Two computers, one room name (F2 any time)';
@@ -81,7 +82,9 @@ const Menu = {
       $('p-restart-k').textContent = story ? 'Restart from checkpoint' : pg ? 'Restart the station' : `Restart the run${Settings.get('arcadeStart') > 1 ? ` (wave ${Settings.get('arcadeStart')})` : ''}`;
       $('p-restart-s').textContent = story ? (Level.checkpoint > 0 ? `After ${titleCase(NIGHT_ONE.rooms[Level.checkpoint - 1].name)}` : 'The start of the night') : co && !pg ? 'For both of you' : '';
       $('p-quit').querySelector('.mi-k').textContent = co ? 'Quit to title (still connected)' : 'Quit to title';
-      $('p-pg').hidden = !pg;
+      $('p-pg').hidden = !pg && Game.mode !== 'campaign';
+      $('p-pg').querySelector('.mi-k').textContent = Game.mode === 'campaign' ? 'Explore Tombaugh' : 'Go to · summon';
+      if (Game.mode === 'campaign') { $('p-restart-k').textContent = 'Restart from checkpoint'; $('p-restart-s').textContent = Campaign.def.name; }
     }
     requestAnimationFrame(() => this.focusFirst());
   },
@@ -94,6 +97,7 @@ const Menu = {
   goBack() {
     if (this.cur === 'options') { this.cancelCapture(); this.open(this.back || 'title'); return; }
     if (this.cur === 'pause' || this.cur === 'pgmenu') { Game.resume(); return; }
+    if (this.cur === 'townmenu') { this.open(Campaign.menuBack || 'title'); return; }
     if (this.cur === 'howto') { this.open('title'); return; }
     if (this.cur === 'tune') { this.open('pgmenu'); PG.sync(); return; }
   },
@@ -123,6 +127,7 @@ const Menu = {
     $('d-retry-k').textContent = story ? 'Retry' : `Retry wave ${Game.wave}`;
     $('d-retry-s').textContent = story ? (Level.checkpoint > 0 ? `From after ${titleCase(NIGHT_ONE.rooms[Level.checkpoint - 1].name)}` : 'From the start of the night') : '';
     $('d-top-k').textContent = story ? 'Quit to title' : 'From the top';
+    if (Game.mode === 'campaign') { $('d-h').textContent = `You fell in ${Campaign.def.name}.`; $('d-retry-k').textContent = 'Retry checkpoint'; $('d-retry-s').textContent = 'Return to the start of this encounter'; $('d-top-k').textContent = 'Quit to title'; }
     this.open('dead');
   },
   syncSettings() { for (const f of this.syncers || []) f(); }, // after a preset (the touch scheme) changes several at once

@@ -385,3 +385,47 @@ check('bench', async () => {
   return { ok: r.perfect.dmg < worstMash, data: r, detail: Object.entries(r).map(([k, v]) => `${k} ${v.dmg}`).join(', ') + ` · reading ${r.perfect.dmg < worstMash ? 'beats' : 'DOES NOT beat'} every mash` };
 });
 export default true;
+
+// ── The campaign's ground routes, checkpoints and host authority (CS-177) ──
+check('campaign', () => {
+  const bad = [], out = []; const previous = store.get(Campaign.SAVE, null);
+  Campaign.start(); __run(0.1); const saved = store.get(Campaign.SAVE, null);
+  for (const d of TOMBAUGH) {
+    Campaign.start(null, d.id); __run(0.2);
+    if (Math.abs(Player.y) > 0.1 || !Player.onGround) bad.push(d.id + ' spawn');
+    const [x,z] = d.exit; if (World.solidAt(x, 1, z) || World.groundAt(x, z, 1) !== 0) bad.push(d.id + ' exit');
+    if (Enemies.list.length || Campaign.queue.length) bad.push(d.id + ' exploration spawned combat');
+    for (const b of World.boxes) if (![b.x0,b.x1,b.y0,b.y1,b.z0,b.z1].every(Number.isFinite)) bad.push(d.id + ' collision');
+    // Walkable ground route, including clearance for a body; the home route goes around the garage.
+    const queue = [[0, Math.round(d.start[1])]], seen = new Set(), step = 2; let found = false;
+    for (let i = 0; i < queue.length && !found; i++) {
+      const [px,pz] = queue[i]; if (Math.hypot(px-x,pz-z)<4) { found=true; break; }
+      for (const [dx,dz] of [[step,0],[-step,0],[0,step],[0,-step]]) {
+        const nx=px+dx,nz=pz+dz,key=nx+','+nz;
+        if (seen.has(key) || Math.abs(nx)>d.size[0]/2-2 || Math.abs(nz)>d.size[1]/2-2) continue;
+        seen.add(key);
+        if (World.groundAt(nx,nz,0.2)!==0 || [[0,0],[0.5,0],[-0.5,0],[0,0.5],[0,-0.5]].some(([ox,oz])=>World.solidAt(nx+ox,1,nz+oz))) continue;
+        queue.push([nx,nz]);
+      }
+    }
+    if (!found) bad.push(d.id + ' no ground route'); out.push(d.id);
+  }
+  if (JSON.stringify(saved) !== JSON.stringify(store.get(Campaign.SAVE, null))) bad.push('exploration overwrote campaign');
+  Campaign.start(); Player.x = 0; Player.z = -48; Player.y = 0; Campaign.use();
+  if (Campaign.place !== 'approach') bad.push('square exit');
+  Player.z = -91; Campaign.use(); if (Campaign.place !== 'club') bad.push('street exit');
+  Player.z = -21; Campaign.use(); __run(0.2);
+  if (Campaign.stage !== 2 || !Enemies.list.length || Campaign.clock < 87420) bad.push('outbreak');
+  Player.hp = Player.maxHp = 1e6;
+  let count = 0; for (let i = 0; i < 1000 && Campaign.stage < 4; i++) { for (const e of Enemies.list.slice()) { count++; e.takeHit({ dmg: 1e6, dir: [0,1], power: 1, kind: 'slash' }); } __run(0.1); }
+  if (Campaign.stage !== 4 || count !== 14) bad.push('waves ' + count);
+  Game.retry(); __run(0.1); if (Campaign.stage !== 4 || Campaign.place !== 'club' || Enemies.list.length) bad.push('escape checkpoint');
+  Player.z = -37; Player.y = 0; Campaign.use(); if (Campaign.place !== 'home' || Campaign.stage !== 5) bad.push('home');
+  const cp = store.get(Campaign.SAVE, null); Game.toTitle(); __run(0.1); if (!Campaign.el.hidden) bad.push('HUD at title');
+  Campaign.start(cp); __run(0.1); if (Campaign.place !== 'home') bad.push('continue');
+  const t = Campaign.clock; Game.pause(); __run(1); if (Campaign.clock !== t || !Campaign.el.hidden) bad.push('pause clock/HUD');
+  Game.startPlayground(9); __run(0.1); if (!World.sky.visible || !World.rain.visible || !Campaign.el.hidden) bad.push('mode cleanup');
+  const perf = Settings.get('perfHud'), touch = Settings.get('touchMode'); Settings.set('perfHud',true); Settings.set('touchMode',1); Touch.dynScale=null; Touch.apply(); __run(0.05); Settings.set('perfHud',perf); Settings.set('touchMode',touch); Touch.apply();
+  store.set(Campaign.SAVE, previous);
+  return { ok: !bad.length, detail: bad.length ? bad.join(', ') : `${out.length} districts · 14 enemies · two waves · home · retry/continue · exploration preserves save · pause/cleanup` };
+});
