@@ -9,7 +9,7 @@ Sound.init(); Sound.setVolume(0); // a running context, but nothing out of the s
 if (ARGS.bake === 0) Settings.set('bakeSfx', false); else { Settings.set('bakeSfx', true); await Sound.prebake([...Sound.GUN_SOUNDS, ...Sound.FIGHT_SOUNDS]); }
 const bake0 = Sound.bakeStats();
 Game.startPlayground(9); __run(0.6); for (const q of Enemies.list) q.alive = false; Enemies.list.length = 0;
-const P = Player; Gun.setHero(HERO, true); place(-95, 7, 0); __run(0.4); // the camera looks down -z, at them
+const P = Player; Player.setHero(HERO, true); place(-95, 7, 0); __run(0.4); // the camera looks down -z, at them
 for (let i = 0; i < N; i++) { const e = Enemies.spawn(i % 3 ? 'ronin' : 'brute', P.x + (i - N / 2) * 1.4, P.z - (HERO === 'vee' ? 2.5 : 8) - (i % 3) * 2.5, { spawn: 'none' }); e.hp = e.maxHp = ARGS.hp || 600; if (!ARGS.fight) e.cooldown = 99; }
 __run(0.3);
 // count every node made, live and offline

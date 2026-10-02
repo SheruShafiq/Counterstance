@@ -308,26 +308,26 @@ check('walls', () => {
 // an ultra powerful sniper on counter lvl 2, akimbo machine guns at 3, and laser canon or sum lvl4"): shots land, a perfect reload
 // chambers a breaker, gun-fu close in, and each Counter rung becomes its gun and hurts ──
 check('clyde', () => {
-  const P = fresh(); Gun.setHero('clyde', true); const out = [], bad = [];
+  const P = fresh(); Player.setHero('clyde', true); const out = [], bad = [];
   const dummy = (dz) => { const e = spawnDummy('ronin', 0, dz, 1e5); P.hardLock = P.target = e; face(e); return e; };
   let e = dummy(8); __run(0.2); let h = e.hp; for (let i = 0; i < 3; i++) { tap('Mouse0'); __run(0.2); } if (!(h - e.hp > 0) || P.gun.ammo !== GUN.MAG - 3) bad.push('shots'); out.push(`3 shots −${Math.round(h - e.hp)}, ${P.gun.ammo} left`);
   P.gun.ammo = 0; tap('KeyR'); __run(GUN.RELOAD * 0.5); tap('KeyR'); __run(0.05); if (!(P.gun.breaker && P.gun.ammo === GUN.MAG)) bad.push('reload'); out.push(`perfect reload: breaker ${P.gun.breaker}`);
-  fresh(); Gun.setHero('clyde', true); e = dummy(1.4); __run(0.1); h = e.hp; for (let i = 0; i < 2; i++) { tap('Mouse0'); __run(0.4); } if (!(h - e.hp > 0)) bad.push('gun-fu'); out.push(`gun-fu −${Math.round(h - e.hp)}`);
+  fresh(); Player.setHero('clyde', true); e = dummy(1.4); __run(0.1); h = e.hp; for (let i = 0; i < 2; i++) { tap('Mouse0'); __run(0.4); } if (!(h - e.hp > 0)) bad.push('gun-fu'); out.push(`gun-fu −${Math.round(h - e.hp)}`);
   for (const [debt, form] of [[9, 'shotgun'], [13, 'sniper'], [17, 'akimbo'], [24, 'cannon']]) {
-    fresh(); Gun.setHero('clyde', true); e = dummy(7); __run(0.1); Combat.debt = debt; hold('KeyE', true); __run(PL.GATHER_LEVELS[0] + 0.15); hold('KeyE', false); __run(0.3);
+    fresh(); Player.setHero('clyde', true); e = dummy(7); __run(0.1); Combat.debt = debt; hold('KeyE', true); __run(PL.GATHER_LEVELS[0] + 0.15); hold('KeyE', false); __run(0.3);
     const got = P.gun.form; h = e.hp;
     if (form === 'akimbo' || form === 'cannon') { mouse(0, true); __run(1.2); mouse(0, false); __run(0.4); } else { tap('Mouse0'); __run(0.95); tap('Mouse0'); __run(0.5); }
     const d = Math.round(h - e.hp); if (got !== form || !(d > 0)) bad.push(form); out.push(`${form} −${d}`); P.gun.formT = 0; __run(0.1);
   }
   // the bugs the user met (2026-10-02, "the Clyde is so buggy"): clicks during the cooldown were thrown away; a standing swordsman's
   // guard stopped every round; a phantom blade trail swung with him; a Counter's gun wouldn't fire its first presses
-  fresh(); Gun.setHero('clyde', true); e = spawnDummy('ronin', 0, 8, 1e5); e.guards = (q) => Enemy.prototype.guards.call(e, q); P.hardLock = P.target = e; face(e); __run(0.2);
+  fresh(); Player.setHero('clyde', true); e = spawnDummy('ronin', 0, 8, 1e5); e.guards = (q) => Enemy.prototype.guards.call(e, q); P.hardLock = P.target = e; face(e); __run(0.2);
   const a0 = P.gun.ammo; h = e.hp; __run(2, (i) => { if (i % 6 === 0) tap('Mouse0'); }); const fired = a0 - P.gun.ammo, guardedDmg = Math.round(h - e.hp);
   if (fired < 10) bad.push('dropped clicks'); if (!(guardedDmg > 0)) bad.push('the guard stops rounds'); out.push(`20 clicks in 2 s: ${fired} shots, −${guardedDmg} through a guard`);
   __run(0.1); if (P.smear.mesh.visible) bad.push('phantom blade trail'); out.push(`blade trail ${P.smear.mesh.visible ? 'SHOWN' : 'hidden'}`);
-  fresh(); Gun.setHero('clyde', true); e = dummy(8); __run(0.1); Combat.debt = 9; hold('KeyE', true); __run(PL.GATHER_LEVELS[0] + 0.15); hold('KeyE', false); __run(0.38); h = e.hp; tap('Mouse0'); __run(0.4);
+  fresh(); Player.setHero('clyde', true); e = dummy(8); __run(0.1); Combat.debt = 9; hold('KeyE', true); __run(PL.GATHER_LEVELS[0] + 0.15); hold('KeyE', false); __run(0.38); h = e.hp; tap('Mouse0'); __run(0.4);
   if (!(h - e.hp > 0)) bad.push('the form ignores its first press'); out.push(`first press after the Counter −${Math.round(h - e.hp)}`); P.gun.formT = 0; __run(0.1);
-  Gun.setHero('vee', true);
+  Player.setHero('vee', true);
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
 });
 
@@ -337,7 +337,7 @@ check('clyde', () => {
 check('afterCounter', () => {
   const out = [], bad = [];
   for (const [hero, debt] of [['clyde', 9], ['clyde', 24], ['vee', 9]]) {
-    const P = fresh(); Gun.setHero(hero, true); const e = spawnDummy('ronin', 0, 6); face(e); __run(0.1);
+    const P = fresh(); Player.setHero(hero, true); const e = spawnDummy('ronin', 0, 6); face(e); __run(0.1);
     Combat.debt = debt; hold('KeyE', true); __run(PL.GATHER_LEVELS[0] + 0.3); hold('KeyE', false);
     __run(hero === 'vee' ? 8 : 0.4, () => hero === 'vee' && !Game.release); if (Game.release) Game.endCounter(); __run(hero === 'vee' ? 2 : 0.3); // (Vee's Counter ends on a short slow-motion beat, by design)
     const y0 = Cam.yaw; Input.mouse.dx = 120; __run(0.05); const turned = Math.abs(Cam.yaw - y0) > 0.1;
@@ -345,7 +345,7 @@ check('afterCounter', () => {
     out.push(`${hero} at ${debt}: speed ${Time.scale.toFixed(2)}, camera ${turned ? 'free' : 'STUCK'}`);
     if (P.gun && P.gun.form) { P.gun.formT = 0; __run(0.1); }
   }
-  Gun.setHero('vee', true);
+  Player.setHero('vee', true);
   const r0 = Sound.restores; Game.retry(); __run(0.2); if (!(Sound.restores > r0)) bad.push('mix not restored'); out.push(`a retry restores the mix: ${Sound.restores > r0}`);
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
 });
@@ -361,12 +361,12 @@ check('soundLoad', async () => {
   try {
     Sound.init(); Settings.v.bakeSfx = true; await Sound.prebake([...Sound.GUN_SOUNDS, ...Sound.FIGHT_SOUNDS]);
     const run = (bake) => { // ~2 s of Twin Storm into four of them; returns the nodes made per round
-      Settings.v.bakeSfx = bake; const P = fresh(); Gun.setHero('clyde', true); for (let i = 0; i < 4; i++) { const e = spawnDummy('ronin', (i - 1.5) * 1.4, 8); e.hp = e.maxHp = 1e4; }
+      Settings.v.bakeSfx = bake; const P = fresh(); Player.setHero('clyde', true); for (let i = 0; i < 4; i++) { const e = spawnDummy('ronin', (i - 1.5) * 1.4, 8); e.hp = e.maxHp = 1e4; }
       face(Enemies.list[1]); __run(0.2); Gun.startForm('thunder', 3); const n0 = nodes, a0 = P.gun.shots; mouse(0, true); let rounds = 0; const f0 = Gun.fire;
       Gun.fire = function (...a) { rounds++; return f0.apply(this, a); }; __run(2); Gun.fire = f0; mouse(0, false); P.gun.formT = 0; __run(0.1);
       return { per: (nodes - n0) / Math.max(1, rounds), rounds };
     };
-    const live = run(false), cached = run(true); Gun.setHero('vee', true);
+    const live = run(false), cached = run(true); Player.setHero('vee', true);
     out.push(`nodes per round: ${live.per.toFixed(1)} live → ${cached.per.toFixed(1)} cached (${live.rounds} rounds)`);
     if (!(cached.per < live.per * 0.45)) bad.push('the cache saves too little');
     // cached = live: the sniper's shot has no dice in it, so its energy must match to a hair, dry and at full echo
@@ -378,7 +378,7 @@ check('soundLoad', async () => {
     }
     const tl = await Sound._renderTimeline(Array.from({ length: 40 }, (_, i) => [0.02 + i * 0.05, () => { Sound.say('shot_akimbo'); Sound.say('shotHit', { power: 0.2 }); Sound.enemyHit({ pan: 0.3 }); }]), 2.6);
     if (tl.bad) bad.push(tl.bad + ' samples not a number'); out.push(`not-a-number samples: ${tl.bad}`);
-  } finally { for (const [k, f] of wraps) proto[k] = f; Settings.v.bakeSfx = s0.bake; Settings.v.sfxSpace = s0.space; Settings.v.classicSfx = s0.classic; Gun.setHero('vee', true); }
+  } finally { for (const [k, f] of wraps) proto[k] = f; Settings.v.bakeSfx = s0.bake; Settings.v.sfxSpace = s0.space; Settings.v.classicSfx = s0.classic; Player.setHero('vee', true); }
   return { ok: !bad.length, data: { stats: Sound.bakeStats() }, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
 });
 

@@ -72,12 +72,12 @@ sw.js, manifest.webmanifest, icons/   the PWA (the service worker keeps no offli
 
   ```
   util, audio, music, input, time, render, fx, rig, anims, world, level, playground, combat,
-  player, movement, deflect, enemies, hazards, breakables, hud, menu, game, counters, arcade, net, abilities, clyde, cutscene, touch, main
+  player, movement, heroes, vee, deflect, enemies, hazards, breakables, hud, menu, game, counters, arcade, net, abilities, clyde, cutscene, touch, main
   ```
 
   Top-level `const` singletons are shared globals across scripts (they're *not* on `window`; the harness can still see them). If the harness needs a new global, also add it to the `expose` list in `tools/build.mjs`.
 - **Several files extend a singleton defined earlier:**
-  - `movement.js` does `Object.assign(Player, {...})`;
+  - `movement.js` and `vee.js` do `Object.assign(Player, {...})` (movement, and Vee's moveset);
   - `counters.js` and `arcade.js` do `Object.assign(Game, {...})`;
   - `playground.js` does `Object.assign(World, {...})`.
 
@@ -107,12 +107,15 @@ sw.js, manifest.webmanifest, icons/   the PWA (the service worker keeps no offli
 | `Time` | time.js | `Time.freeze(sec)` (hit-stop), slow motion (solo only), `Time.coop`, `Time.real` |
 | `World`, `Level` | world.js, level.js | Rooftops, collision, `World.groundAt(x, z, y)`, `World.clampInside(x, z, margin)`; the story night (to be replaced) |
 | `Net`, `Partner`, `CoopUI` | net.js | Co-op over WebRTC/PeerJS. **Bump `NET_PROTO` when the messages change** |
-| `Gun`, `GUN_FORMS` | clyde.js | Clyde's modular gun: shots, gun-fu, reload, the Counter forms; wraps `Player.update/render/init` (Player.hero 'clyde') |
+| `HEROES`, `defineHero` | heroes.js | **The heroes as definitions** (CS-179): what the attack button does, what holding it does, which parry pose, what rides on the pose, what's in the hands, what a Counter becomes, the HUD, entering and leaving. `Player.def` is the one being played, `Player.setHero(id)` switches. Vee's is in vee.js, Clyde's in clyde.js; the partner's puppet reads the same |
+| `Gun`, `GUN_FORMS` | clyde.js | Clyde's modular gun: shots, gun-fu, reload, the Counter forms; his definition (`defineHero('clyde')`) |
 | `Destruct` | breakables.js | Walls and structures that split into blocks and collapse; craters |
 | `Breakables` | breakables.js | Props that break (`hitSector`, `blast`, `bodyCheck`), physical rubble that stays, co-op 'brk' |
 | `Touch` | touch.js | Phone controls, assists, dynamic resolution |
 | `Menu`, `Loading` | menu.js | Menus and the loading veil |
 | `PG`, `Dojo` | playground.js | The test range, the dojo, the Tab summon menu |
+
+**The heroes:** one body (player.js: input, the state machine, hits, the parry, the gather, the look; movement.js: every move) and a definition per hero (heroes.js). **Nothing hero-specific goes in the body:** where the heroes differ, the body calls a hook on `Player.def` (`offence`, `hold`, `preUpdate`, `parryClip`, `pose`, `render`, `counter`, `hud`, `blade`), and each hero's file says what it does. Vee's moveset (the strings, the wheel, the catch cut, the draw-cut, level 3, finishers, the blink) is in vee.js; Clyde's gun in clyde.js. Never write `if (hero === 'clyde')`: add a hook.
 
 **The player** is a string state machine: `Player.state` is `'free'`, `'attack'`, `'dash'`, `'slide'`, `'grapple'`, `'wheel'`, `'wheelCharge'`, `'gather'`, and more.
 - `Player.stateT` counts time in the state.
@@ -224,6 +227,8 @@ The user shares research from other models too (the "Bible", the GPT paper). Tre
 - **set up once per machine: `bash dev/tools/setup.sh`** (`npm run setup`): the node tools, Playwright's Chromium, and the Python environment for reference tracking. A cloud session's SessionStart hook installs the node part. The cloud container can't reach jsDelivr, which is why three comes from `node_modules` there.
 
 **One experiment, headless: `node dev/tools/run.mjs dev/scenarios/<name>.js [--arg k=v]`.** A scenario is a file of harness code (the helpers below are in scope; `return` a result); it runs on the machine's real GPU (Metal on the Mac), so captures look like the game. `dev/scenarios/smoke.js` is the example. Use this instead of the preview pane for anything you'd have typed into a console.
+
+**Proving a refactor changes nothing: `node dev/tools/run.mjs dev/scenarios/fingerprint.js`.** It plays a fixed script for both heroes (Vee's string, launcher, charge, level 3, the wheel, parries, a Counter; Clyde's shots, gun-fu, breaker and reload, a form, parries) and folds every frame's body, pose and enemies into a hash per segment. Same code, same hashes, every run (it reseeds per segment, `__reseed`). Run it before and after: any segment that changes changed behaviour. Making a 3D object draws random numbers for its id, so building something earlier or later shifts the sequence (build it before the script starts).
 
 **Animating from a reference** (the user, 2026-10-01: "If I give you a refrence you should be able to animate it 1:1"): `docs/TOOLING.md` §6. Track the clip (`dev/tools/ref_pose.py`), convert it to a clip with its error measured through our own solver (`dev/tools/pose-to-clip.mjs`), then look at it beside the reference (`dev/scenarios/compare-ref.js`). Never call a pose done from the numbers alone: look at the comparison sheet.
 

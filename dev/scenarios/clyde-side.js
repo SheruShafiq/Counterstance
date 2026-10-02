@@ -1,6 +1,6 @@
 // Clyde from the side through ordinary play (CS-005): idle, run, run-shoot, jump-shoot, slide, reload, a guarding swordsman, a parry, a Counter
 Game.startPlayground(9); __run(0.6); for (const q of Enemies.list) q.alive = false; Enemies.list.length = 0;
-const P = Player; Gun.setHero('clyde', true); place(-95, 7, Math.PI); __run(0.4); __camSide(4.2, 1.3);
+const P = Player; Player.setHero('clyde', true); place(-95, 7, Math.PI); __run(0.4); __camSide(4.2, 1.3);
 let k = 0; const cell = (l) => { if (k++ < 40) __cell(l, P.x, P.y + 1, P.z, 330); };
 const e = Enemies.spawn('ronin', P.x, P.z - 9, { spawn: 'none' }); e.hp = e.maxHp = 1e4; e.cooldown = 99; __run(0.2); P.hardLock = P.target = e;
 const seg = (name, sec, every, fn) => __run(sec, (i) => { if (fn) fn(i); if (i % every === 0) cell(`${name} ${(i / 60).toFixed(1)}`); });

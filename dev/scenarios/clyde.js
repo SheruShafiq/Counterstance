@@ -1,6 +1,6 @@
 // Clyde (CS-005): shoot, gun-fu, reload (perfect and not), each Counter form; numbers and frames
 Game.startPlayground(9); __run(0.6); for (const q of Enemies.list) q.alive = false; Enemies.list.length = 0;
-const P = Player; Gun.setHero('clyde', true); place(-95, 7, Math.PI); __run(0.3);
+const P = Player; Player.setHero('clyde', true); place(-95, 7, Math.PI); __run(0.3);
 const spawn = (dx, dz, hp = 3000) => { const e = Enemies.spawn('ronin', P.x + dx, P.z + dz, { spawn: 'none' }); e.hp = e.maxHp = hp; e.cooldown = 99; e.guards = () => false; return e; };
 const out = {}; let k = 0; const cell = (l) => { if (k++ < 36) __cell(l, P.x, P.y + 1.1, P.z, 520); };
 const e = spawn(0, -8); __run(0.2); P.hardLock = P.target = e; Cam.yaw = Math.atan2(P.x - e.x, P.z - e.z); P.yaw = Cam.yaw + Math.PI;
@@ -27,5 +27,5 @@ for (const [debt, form] of [[9, 'shotgun'], [13, 'sniper'], [17, 'akimbo'], [24,
   out[form] = { became: got, dmg: Math.round(ht - t.hp) };
   P.gun.formT = 0; __run(0.2);
 }
-await __sheet('clyde', 6); Gun.setHero('vee', true);
+await __sheet('clyde', 6); Player.setHero('vee', true);
 return out;

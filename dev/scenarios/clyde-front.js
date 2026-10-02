@@ -1,6 +1,6 @@
 // Clyde facing the camera: reload, parry on the forearm, then each Counter form in use (CS-005)
 const out = {}; let k = 0;
-const setup = () => { Game.startPlayground(9); __run(0.5); for (const q of Enemies.list) q.alive = false; Enemies.list.length = 0; Gun.setHero('clyde', true); place(-95, 7, Math.PI); __run(0.3); };
+const setup = () => { Game.startPlayground(9); __run(0.5); for (const q of Enemies.list) q.alive = false; Enemies.list.length = 0; Player.setHero('clyde', true); place(-95, 7, Math.PI); __run(0.3); };
 const P = Player, cell = (l) => { if (k++ < 48) __cell(l, P.x, P.y + 1, P.z, 360); };
 const front = () => { const f = [Math.sin(P.yaw), Math.cos(P.yaw)], r = [f[1], -f[0]]; __cam(new THREE.Vector3(P.x + f[0] * 3.2 + r[0] * 1.6, P.y + 1.5, P.z + f[1] * 3.2 + r[1] * 1.6), new THREE.Vector3(P.x, P.y + 1.1, P.z)); };
 setup(); P.gun.ammo = 0; tap('Mouse0'); __run(1.4, (i) => { front(); if (i % 8 === 0) cell('reload ' + (i / 60).toFixed(2)); });

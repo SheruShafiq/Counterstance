@@ -1,0 +1,31 @@
+// ─── Counterstance · the heroes, as definitions (CS-179) ─────────────────────────────────────────────────────────────
+// The user, 2026-10-02: "Is the codebase too much of a mess for u to handle? Do you need to do some passes to get shit under
+// control?" Clyde arrived as patches on Vee: wrappers round Player.update, render and init, and "is this Clyde?" checks in
+// six files. Now each hero is a definition that the one body (player.js, movement.js) reads at its seams:
+//   offence(P, mv, canAct)  what a press of attack does          hold(P, mv)      what holding it does
+//   preUpdate(P, dt)        before the body's frame (a gun that reads its own presses and its own cooldown)
+//   parryClip(P, cls, dy, pick)  which pose catches a blow (light, medium, shell, bolt, wave; heavy ones are the body's)
+//   pose(P, pose, dt)       what rides on the pose before the rig solves it (Clyde's arms carry the gun)
+//   blade                   a blade that leaves a trail (and blurs)      render(ent)  what's in the hands, every frame
+//   counter(form, level)    what a Counter becomes                       hud(ctx...)  the hero's own HUD (rounds, the reload)
+//   reset(P)                its state at a fresh start                   enter(P) / leave(P)  taking it up, putting it down
+//   name, rim               who it is, and the rim light it wears
+// Vee is in vee.js, Clyde in clyde.js. The partner's puppet (net.js) reads the same definitions, and so will the one fighting
+// beside you (CS-184).
+'use strict';
+
+const HEROES = {};
+function defineHero(id, def) { return (HEROES[id] = Object.assign({ id, name: id, rim: '#efe8d8', blade: true }, def)); }
+
+Player.hero = 'vee';
+Object.defineProperty(Player, 'def', { get() { return HEROES[this.hero] || HEROES.vee; }, configurable: true });
+// Take up a hero (V in the Playground, Settings → Combat → Play as Clyde): the one put down lets go of whatever it held.
+Player.setHero = function (h, quiet = false) {
+  const was = this.def, now = HEROES[h] || HEROES.vee;
+  if (was !== now && was.leave) was.leave(this);
+  Settings.set('hero', now.id); this.hero = now.id;
+  if (now.enter) now.enter(this);
+  if (this.fig) this.fig.setRim(now.rim);
+  Net.send('ev', { t: 'hero', h: now.id });
+  if (!quiet) { FX.text(this.x, this.y + 2.4, this.z, now.name.toUpperCase(), { size: 22, color: now.rim, life: 1.2, pop: 1.4 }); Sound.say('transform', { k: 0 }); }
+};

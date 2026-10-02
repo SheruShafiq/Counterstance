@@ -68,7 +68,7 @@ const Game = {
     Combat.reset(fullReset);
     Enemies.reset(); Threats.reset(); FX.reset(); Time.reset(); Input.clear(); Breakables.reset(); // a fight begins whole (CS-121)
     Sound.restoreMix(); // a death's muffle, a hush cut short: the mix starts clean (the user, 2026-10-02: "audio loss")
-    Sound.prebake([...Sound.FIGHT_SOUNDS, ...(Player.hero === 'clyde' ? Sound.GUN_SOUNDS : [])]); // the sounds a fight makes many times a second, rendered ahead (CS-183)
+    Sound.prebake([...Sound.FIGHT_SOUNDS, ...(Player.def.sounds || [])]); // the sounds a fight makes many times a second, rendered ahead (CS-183): the world's and the hero's
     HUD.texts.length = 0; HUD.kanjis.length = 0;
     this.release = null; this.coil = null; this.interT = 0; this.queue = []; this.hz = {}; World.moonCut = 0;
     Cam.cine = null; Cam.pitch = 0.2; Cam.distTarget = 4.2; Cam.dist = 4.2; this.moveDebug = false;

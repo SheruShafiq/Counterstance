@@ -38,7 +38,7 @@ Object.assign(Game, {
   },
   startCounter(level) {
     const form = this.counterForm(level);
-    if (Player.hero === 'clyde') return Gun.startForm(form, level); // Clyde's Counters transform the gun, and you play it (clyde.js)
+    const H = Player.def; if (H.counter) return H.counter(form, level); // a hero with its own Counters (Clyde's transform the gun, and you play it)
     if (form === 'kagura') this.startKagura(level);
     else if (form === 'thunder') this.startThunder(level);
     else if (form === 'star') this.startStar(level);

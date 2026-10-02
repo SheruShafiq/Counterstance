@@ -259,7 +259,7 @@ window.addEventListener('keydown', (e) => {
   if (Game.state !== 'play') return;
   if (/^Digit[0-9]$/.test(e.code)) { const k = +e.code[5] === 0 ? 9 : +e.code[5] - 1; Game.startPlayground(k); e.preventDefault(); } // co-op: only you go (net.js)
   if (e.code === 'KeyT') PG.again(); // anywhere: whatever you summoned last
-  if (e.code === 'KeyV') Gun.setHero(Player.hero === 'clyde' ? 'vee' : 'clyde'); // V: play as Vee (the blade) or Clyde (the gun), CS-005
+  if (e.code === 'KeyV') Player.setHero(Player.hero === 'clyde' ? 'vee' : 'clyde'); // V: play as Vee (the blade) or Clyde (the gun), CS-005
   if (e.code === 'KeyH') Dojo.clear();
   if (Game.pgStation === 9) { // the dojo's old keys
     const who = { KeyY: 'brute', KeyU: 'gunner', KeyI: 'caster', KeyO: 'dancer', KeyP: 'duelist', KeyK: 'herald' }[e.code];

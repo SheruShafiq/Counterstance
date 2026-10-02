@@ -91,13 +91,6 @@ const Gun = {
 
   // ── state ──
   init(P) { P.gun = { ammo: GUN.MAG, rel: 0, relDur: 0, tried: false, breaker: false, next: 0, chargeT: 0, form: null, formT: 0, shots: 0, combo: 0, comboT: 0, aimT: 0, hand: 0, held: false, spool: 0 }; },
-  setHero(h, quiet = false) {
-    const P = Player; if (P.gun && P.gun.form && h !== 'clyde') this.endForm(P); Settings.set('hero', h); P.hero = h; if (!P.gun) this.init(P);
-    if (P.fig) P.fig.setRim(h === 'clyde' ? '#bcd8ff' : '#efe8d8');
-    if (h === 'clyde') Sound.prebake(Sound.GUN_SOUNDS); // his rounds rendered ahead, so a storm of them is cheap (CS-183)
-    Net.send('ev', { t: 'hero', h });
-    if (!quiet) { FX.text(P.x, P.y + 2.4, P.z, h === 'clyde' ? 'CLYDE' : 'VEE', { size: 22, color: h === 'clyde' ? '#bcd8ff' : '#efe8d8', life: 1.2, pop: 1.4 }); Sound.say('transform', { k: 0 }); }
-  },
 
   // ── aim: what's locked, else the one most in front, else straight ahead (the camera never turns: the body does) ──
   aim(P) {
@@ -307,11 +300,18 @@ A.cParries = [A.cParryHigh, A.cParryMid, A.cParryLow];
 ATTACKS.gWhip = { clip: 'gWhip', active: [0.09, 0.17], range: 2.2, half: 70, dmg: 18, lunge: 4, cancel: 0.28, power: 1.5, stop: 0.05, cut: 2, snd: 'gunWhip', hitSnd: 'whipHit' };
 ATTACKS.gKick = { clip: 'gKick', active: [0.09, 0.17], range: 2.3, half: 60, dmg: 12, lunge: 3, cancel: 0.3, power: 2, stop: 0.04, cut: 0, push: 9, snd: 'gunKick', hitSnd: 'kickHit' };
 
-// ── hooks: the player runs the gun when it's Clyde; the figure carries it; the partner's does too ──
-(() => {
-  const update0 = Player.update; Player.update = function (dt) { if (this.hero === 'clyde' && this.state !== 'dead' && this.state !== 'release' && Game.state === 'play') Gun.update(this, dt); return update0.call(this, dt); };
-  const noBlade = (ent) => { if (ent.hero !== 'clyde') return; if (ent.smear) ent.smear.mesh.visible = false; const S = ent.fig && ent.fig.segs; if (S && S[10]) S[10][1].copy(S[10][0]); }; // no blade: no trail, no blade blur
-  const render0 = Player.render; Player.render = function () { const r = render0.call(this); Gun.place(this, this.gun && this.gun.form); noBlade(this); return r; };
-  const init0 = Player.init; Player.init = function (...a) { const r = init0.apply(this, a); this.hero = Settings.get('hero') === 'clyde' ? 'clyde' : 'vee'; Gun.init(this); if (this.fig) this.fig.setRim(this.hero === 'clyde' ? '#bcd8ff' : '#efe8d8'); return r; };
-  if (typeof Partner !== 'undefined' && Partner.render) { const pr0 = Partner.render; Partner.render = function () { const r = pr0.call(this); if (this.fig && this.J) { Gun.place(this, this.gunForm); noBlade(this); } return r; }; }
-})();
+// ── who he is (heroes.js): the body reads these at its seams, for the player and for a partner playing him ──
+// (They were patches wrapped round Player.update, render and init and Partner.render; CS-179 made them a definition.)
+const hideBlade = (ent) => { if (ent.smear) ent.smear.mesh.visible = false; const S = ent.fig && ent.fig.segs; if (S && S[10]) S[10][1].copy(S[10][0]); }; // no blade: no trail, no blade blur
+defineHero('clyde', {
+  name: 'Clyde', rim: '#bcd8ff', blade: false, sounds: Sound.GUN_SOUNDS, // (his rounds, cached ahead: CS-183)
+  reset: (P) => Gun.init(P),
+  enter: (P) => { if (!P.gun) Gun.init(P); Sound.prebake(Sound.GUN_SOUNDS); }, // his rounds rendered ahead, so a storm of them is cheap
+  leave: (P) => { if (P.gun && P.gun.form) Gun.endForm(P); },
+  preUpdate: (P, dt) => Gun.update(P, dt), // the gun reads its own presses (kept until it can answer them) and its own cooldown
+  parryClip: (P, cls, dy, pickFrom) => pickFrom(A.cParries), // on his forearm
+  pose: (P, p, dt) => Gun.pose(P, p, dt),
+  render: (ent) => { Gun.place(ent, ent === Player ? ent.gun && ent.gun.form : ent.gunForm); hideBlade(ent); },
+  counter: (form, level) => Gun.startForm(form, level), // his Counters transform the gun, and you play it
+  hud: (ctx, W, H, s, proj) => Gun.hud(ctx, W, H, s, proj),
+});

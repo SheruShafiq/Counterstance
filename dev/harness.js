@@ -14,6 +14,10 @@ if (!console.__wrapped) { const ce = console.error.bind(console); console.error 
 window.__cam = (pos, look, fovAdd = 0) => { window.__camFn = pos ? () => ({ menu: true, k: 60, pos: new THREE.Vector3(...pos), look: new THREE.Vector3(...look), fovAdd }) : null; Cam.cine = window.__camFn ? window.__camFn() : null; if (Cam.cine) { Cam.pos.copy(Cam.cine.pos); Cam.look.copy(Cam.cine.look); } }; // jumps there: no glide to wait out
 window.__camSide = (dist = 6, h = 1.4) => { window.__camFn = () => { const r = Cam.right(new THREE.Vector3()); return { menu: true, k: 60, pos: new THREE.Vector3(Player.x + r.x * dist, Player.y + h, Player.z + r.z * dist), look: new THREE.Vector3(Player.x, Player.y + 1, Player.z) }; }; };
 window.__t = performance.now(); Game.lastT = window.__t;
+// Start the random sequence over (the same generator dev/headless.mjs seeds the page with). The title screen runs for however
+// many real frames it gets before the harness takes over, and every frame of it draws (rain, embers), so a script that needs
+// the same run every time reseeds where it starts (dev/scenarios/fingerprint.js does, per segment; 2026-10-02).
+window.__reseed = (seed = 1) => { let s = seed * 7919; Math.random = () => { s |= 0; s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 // Timers run on the game's clock, not the wall clock (as the trailer recorder's do): a few effects are scheduled with
 // setTimeout (sparks, sounds, prompts), and on the wall clock they fired at whatever moment the harness happened to reach,
 // drawing from the shared Math.random at a different point each run, so no two runs were the same (2026-10-01).

@@ -2,6 +2,21 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-10-02 · Each hero a definition, not patches on Vee (CS-179, part 1)
+
+- **Asked:** "Is the codebase too much of a mess for u to handle? Do you need to do some passes to get shit under control?" Then, agreeing the plan: "Consolidation pass (CS-179). Make each character a proper definition (moves, poses, controls, Counters) instead of patches."
+- **What was wrong:** Clyde was wrapped round Vee. clyde.js replaced `Player.update`, `Player.render`, `Player.init` and `Partner.render` with wrappers, and "is this Clyde?" checks sat in six files (the attack button, the charge, the parry pose, the arms, the blade trail, the Counter, the HUD). Every one of his bugs came from that seam, and a second gun-first character, or both heroes on the field (CS-184), had nowhere clean to go.
+- **Built (no change in play):**
+  - **`js/heroes.js`:** a hero is a definition, and the one body reads it at its seams. They are: what a press of attack does (`offence`), what holding it does (`hold`), what runs first (`preUpdate`, Clyde's gun reading its own presses), which pose catches a blow (`parryClip`), what rides on the pose (`pose`), what's in the hands (`render`), whether a blade leaves a trail (`blade`), what a Counter becomes (`counter`), its own HUD (`hud`), its state at a fresh start (`reset`), and taking it up or putting it down (`enter`, `leave`). `Player.def` is the hero being played; `Player.setHero(id)` switches (it was `Gun.setHero`).
+  - **`js/vee.js`:** Vee's definition and her whole moveset, moved out of player.js unchanged. That's the strings and every branch off a press (finisher, wheel, catch cut, air lunge, blink, follow, spin cut, dash and sprint cuts), the charged draw-cut, follow, drag slam, level 3, the beams and the finishers. player.js went from 1,646 lines to ~950: the body both heroes share.
+  - **`js/clyde.js`:** his definition replaces the four wrappers. The partner's puppet (net.js) reads the same definitions, so a partner playing Clyde holds his gun and draws no blade trail, through the same code.
+  - AGENTS: "Never write `if (hero === 'clyde')`: add a hook." The board's code map lists every file again (campaign, Clyde, breakables and the cutscene were missing).
+- **Proved unchanged:** a new fingerprint, `dev/scenarios/fingerprint.js`. It plays a fixed script for both heroes (Vee's string, launcher, charge, level 3, wheel, parries and a Counter; Clyde's shots, gun-fu, breaker and reload, a form and parries) and folds every frame's body, pose and every enemy into a hash per segment. **All 12 segments are identical before and after.** Making it repeatable found two things worth knowing (CS-170):
+  - the title screen runs for however many real frames it gets before a script takes over, and every frame draws random numbers (rain, embers), so the playground is built from a different place in the sequence each run. The harness can now start the sequence over (`__reseed`);
+  - three.js draws random numbers for every new 3D object's id, so building anything earlier or later (Vee's figure used to build Clyde's five guns on its first frame, unused) shifts every random thing after it.
+- **Checked:** 28 checks pass; the partner and the player hold the right weapon for each hero, both ways (pistol, the two SMGs in akimbo, the katana, no trail on Clyde).
+- **Not checked:** co-op with two real machines (the partner's path was checked in one page).
+
 ## 2026-10-02 · A storm of rounds can't choke the sound (CS-183)
 
 - **Asked:** "Audio is still bugged, akimbo machine gun is the perfect example, as soon as too many audios play, the game lags and then the audio goes mute." (And approved: the Sun Gun, "IT'S LOVELY!", and the quick reload. The rest of the message, Clyde's design and the party, is CS-178 and CS-184.)

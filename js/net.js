@@ -42,6 +42,7 @@ const Partner = {
   // here: in the same world as you right now (not in the menus, not in another mode)
   get here() { const n = this.net; return !!n && Game.state !== 'title' && n.gs !== 'title' && n.m === Game.mode; },
   get label() { return (this.name || 'PARTNER').toUpperCase(); },
+  get def() { return HEROES[this.hero] || HEROES.vee; }, // who they're playing (heroes.js)
   hurtH() { const s = this.state; return s === 'slide' ? 0.9 : s === 'iaiCharge' || s === 'heroLand' ? 1.3 : 1.8; },
   ensure() {
     if (this.fig) return;
@@ -84,7 +85,7 @@ const Partner = {
     if (n.p) blendPose(this.anim.pose, n.p, Math.min(1, k * 1.3));
     this.sheathed = !!n.sh; this.time += dt;
     solveRig(this, this.J);
-    const J = this.J; this.smear.push(J.haR, J.tip, this, this.time);
+    const J = this.J; if (this.def.blade) this.smear.push(J.haR, J.tip, this, this.time);
     const vx = n.vx || 0, vz = n.vz || 0, vy = n.vy || 0;
     const o = { gravity: 6, wind: [World.wind * 2.5 - J.F.x * 5 - vx * 2.4, 1.5 - vy * 0.4, -J.F.z * 5 - vz * 2.4], drag: 0.07, flutter: 22 + Math.hypot(vx, vz) * 2, time: this.time, floor: this.y + 0.05 };
     this.scarf.update(J.scarf.x, J.scarf.y, J.scarf.z, dt || 0.0001, o);
@@ -94,7 +95,7 @@ const Partner = {
     if (!this.fig) return;
     const on = this.visible && this.here && this.net.v !== 0;
     this.fig.setVisible(on); for (const k in this.ribbons) this.ribbons[k].mesh.visible = on;
-    if (!on) { this.smear.mesh.visible = false; return; }
+    if (!on) { this.smear.mesh.visible = false; if (this.def.render) this.def.render(this); return; }
     const f = this.fig, J = this.J;
     f.update(J, this);
     this.ribbons.scarf.update(this.scarf.pts); this.ribbons.hair.update(this.hair.pts);
@@ -105,6 +106,7 @@ const Partner = {
     f.edgeMat.opacity = 0.3 + glow * 0.7; glintBlade(f, f.bladeMat.color, f.edgeMat.opacity);
     this.smear.mesh.visible = true; this.smear.update('#ffd0dc');
     FX.quad(T_STAR, J.head.x, J.head.y + 0.42, J.head.z, PINK, 0.85, 0.16); // who's who, at a glance
+    if (this.def.render) this.def.render(this); // what's in their hands (heroes.js)
   },
 };
 
