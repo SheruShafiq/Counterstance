@@ -58,14 +58,19 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 
 114. **"Why can I move forward when charging a jump"** (TEST_FEEDBACK): it's on purpose: winding a jump from standstill crouches you into a slow shuffle (70% of walking speed) so you can line it up, and a sprint keeps running through the wind-up for a running jump. Rather be rooted in place while it winds from standstill (the sprint version unchanged)?
 
-## Open (2026-10-02, Clyde and the state of the build)
+## Open (2026-10-02, Clyde's design: GDD 3.7b)
 
-121. **Aiming Clyde's gun.** You want third person and first person. Plain choices:
-   - **Third person:** hold a button to aim over the shoulder (the camera pulls in, a crosshair, the mouse aims exactly). Which button? Right mouse is the parry now; the common shooter layout is right mouse to aim, so Clyde's parry would move (to Q, or a side mouse button?).
-   - **First person:** a toggle (V? a setting?) that puts the camera in his eyes with his arms and gun in view. Always available, or only while aiming?
-122. **His animations.** A gun-first character needs his own set: idle, walk, run and strafing with the gun up, jumps, slides and wall-runs with it, reloads, the melee, hit reactions. Do you have references (clips) you'd like matched, like John Wick, Max Payne or The Division? Or should I propose a set and show you sheets first?
-123. **His Counters.** The parry → Weight → Counter loop was built around a sword. Options to talk through: keep the ladder but make each form earned by shooting well (headshots, breakers), not only parries; or Counters as one big move each (like Vee's), with the transforming gun as his normal toolkit; or something else you have in mind.
-124. **Vee's sword:** a proper katana (a curved blade, a bright edge line, a visible guard and a wrapped grip), now, or folded into the character redesign (CS-006)?
+125. **Aiming:** Clyde always aiming in third person (no aim button), parry staying on right mouse for both of you, and first person on **T** whenever you like. Good?
+126. **The gun's ladder:** should it follow your **streak** (parries since you were last hit) or **every parry in the fight**? And when you're hit: the gun drops **one form**, or **back to the pistol**?
+127. **The Sun Gun:** keep it as his **biggest Counter** (charged and fired as you loved it), with the ladder stopping at the twin guns? Or make it the ladder's **last form** (at 70 parries, say)?
+128. **Both on the field, in co-op:** each of you plays one. Should **V do nothing** there, or **trade heroes** when you both press it?
+
+## Answered (2026-10-02, Clyde)
+
+- **121. Aiming Clyde's gun:** "no button to aim in, he's aiming at all times? Oh wait there's also first person... damnit, should we make parry a different button then? I dont want two different buttons for each character, parry has to be a consistent key" → the parry stays one key for both; always aiming, first person on a key: proposed in GDD 3.7b (Q125).
+- **122. His animations:** "I don't have refrence clips for u this time ... I did have GPT research my favourite titles for gunfu" → proposed as pose sheets first (GDD 3.7b §4), from the research (RESEARCH "Clyde, gun-first").
+- **123. His Counters:** "as the parry count goes up the gun automatically upgrades ... and then we need counters on top of it, like a big, cinematic really sick attack" → the ladder and the Dome (GDD 3.7b §2-3; Q126-127).
+- **124. Vee's sword:** agreed in the order (2026-10-02): the consolidation, Clyde's design, shaped destruction, then the katana (CS-180).
 
 ## Open (2026-10-01 night, sound)
 

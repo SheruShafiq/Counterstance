@@ -2,6 +2,36 @@
 
 Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
 
+## Clyde, gun-first: the GPT report checked, and what Clyde takes from it (2026-10-02, CS-178)
+
+**Asked (the user):** "I don't have refrence clips for u this time, unfortunately, but I did have GPT research my favourite titles for gunfu (see attachted)." Also: aiming with "parry has to be a consistent key", the gun upgrading "as the parry count goes up", Counters "like the character goes around in a dome circle really fast and shoots from all directions", and "both players need to be on field at at all times, and then on V you just swap the character like FF7 remake series". The report is `docs/refs/GPT_RANGED_ACTION_RESEARCH.md` (its titles: John Wick, Modern Warfare 2019, Doom Eternal, Max Payne, Resident Evil 4, Halo, Gears of War, Vanquish, Titanfall 2, Hotline Miami, Bayonetta, Star Wars).
+
+**What the report gets right, and what holds up (checked where it matters for Clyde):**
+- Its frame is useful: what makes ranged action satisfying is *credible causality* (intent → a visible shot → a readable hit → a changed fight), not realism. Its design advice is sound and mostly agrees with what's built: give every weapon its own time signature (rate, kick, reload, recovery); make reactions scale with the weapon; let the player author the spectacle; make enemies part of the weapon system (Doom Eternal's "guns are tools, demons are problems").
+- **Gears of War's active reload** is the precedent for our reload in the gold: Bleszinski did call its multiplayer damage bonus a mistake (players emptied guns just to trigger it). Our gold gives a breaker round in a game without player-versus-player, so the problem doesn't arise. Verified.
+- **Bayonetta's guns on hands and feet:** shooting flows through the melee instead of stopping it. It's the reason Clyde's gun-fu shares one button with his shots.
+
+**What I couldn't use, and why:** its citation markers have no links (they're ChatGPT's internal ones), so every claim I lean on was checked again below. It says it couldn't find Counterstance, so its "blade + gun" section is generic (though its point stands: the two weapons should feed each other, which is what both heroes on the field and their combos are for). Modern Warfare's ballistics, Halo's loop, Titanfall's two scales and Hotline Miami's retry loop are true but don't shape Clyde.
+
+**Checked for the design (verified, summaries):**
+- **FF7 Remake's party:** you switch who you control at any moment (left and right on the d-pad). The allies you aren't controlling do basic attacks and blocks, and their ATB gauge fills more slowly than the one you're playing, deliberately, so switching pays. *(Community guides and forum threads, consistent with each other; the official manual wasn't reachable.)*
+- **Bayonetta's Bullet Climax:** she fires in every direction while you rotate the stick and press; the more you press, the more bullets; in the air she twirls and fires all round. It's played, not watched, which is the model for the Dome (rule 6).
+- **Dante's Rain Storm** (Devil May Cry, Ebony & Ivory): he flips upside down in the air and spins, firing at everything below, and pressing again keeps it going; in DMC5 you can move during it.
+- **Equilibrium's gun kata** (2002, Kurt Wimmer and Jim Vickers): positions that cover every angle and stay off the likely lines of return fire, and a close-range form where both fighters keep knocking the other's aim aside. The second is the model for Clyde's forearm parry and his knock-aside.
+- **Control's Service Weapon:** one weapon that reshapes into several forms (Grip, Shatter, Pierce and others), each its own way of firing. A second precedent for the modular gun, beside Jak 2's Morph Gun.
+- **John Wick's close-range shooting** is a real technique, Center Axis Relock: the gun canted and held close to the chest for retention at close range, the arms extended for distance (Paul Castle's system; Reeves trained with Taran Butler). It's the model for Clyde's ready pose.
+
+**What it means for Counterstance (GDD 3.7b):** the parry stays one key and Clyde is always aiming (no aim button to collide with it), with first person on a view key; the gun grows with the streak, and the Counters are big played moves on top (the Dome, the Sun Gun); his animation set starts from Center Axis Relock and gun kata; both heroes stay on the field, FF7 Remake's way, the one you're not playing fighting modestly so swapping pays.
+
+**Sources:**
+- [Bullet Climax (Bayonetta wiki)](https://bayonetta.fandom.com/wiki/Bullet_Climax)
+- [Rain Storm (Devil May Cry wiki)](https://devilmaycry.fandom.com/wiki/Rain_Storm)
+- [Gun Kata (TV Tropes)](https://tvtropes.org/pmwiki/pmwiki.php/Main/GunKata), [Equilibrium (film), Wikipedia](https://en.wikipedia.org/wiki/Equilibrium_(film))
+- [Service Weapon (Control wiki)](https://control.fandom.com/wiki/Service_Weapon), [Control: the Service Weapon's forms (Screen Rant)](https://screenrant.com/control-game-directors-pistol-mods-variants-guide/)
+- [Center Axis Relock: is John Wick right or wrong? (Pew Pew Tactical)](https://www.pewpewtactical.com/center-axis-relock/), [Keanu Reeves, serious shooter (Breach Bang Clear)](https://www.breachbangclear.com/john-wick-serious-shooter/)
+- [Cliff Bleszinski on active reload (Destructoid)](https://www.destructoid.com/cliff-bleszinski-devs-should-feel-free-to-use-gears-of-wars-active-reload/)
+- FF7 Remake's switching and the allies' slower ATB: [GameFAQs board, "Does ATB build way slower for AI characters?"](https://gamefaqs.gamespot.com/boards/168653-final-fantasy-vii-remake/78449372), [GameFAQs board, party AI](https://gamefaqs.gamespot.com/boards/168653-final-fantasy-vii-remake/79192196) (community sources)
+
 ## Clyde's modular gun: transforming weapons (2026-10-02)
 
 **Asked (the user):** "I was also thinking having a modular weapon that can become anything. So a heavy pistol by default that becomes like a powerful shotgun on counter lvl 1, an ultra powerful sniper on counter lvl 2, akimbo machine guns at 3, and laser canon or sum lvl4? Do u se the vision?"

@@ -2,6 +2,13 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-10-02 · Clyde, designed (a proposal: CS-178, CS-184)
+
+- **Asked:** "Why can't I aim the gun? I want both TPP and FPP options", "The animations across the board need to be redone for a gun first character", "We might also need to rethink the counter system for a gun"; then the user's answers: "parry has to be a consistent key"; the gun upgrading "as the parry count goes up ... and then we need counters on top of it ... the character goes around in a dome circle really fast and shoots from all directions for like 5 seconds"; "redo counter charge animation"; "both players need to be on field at at all times, and then on V you just swap the character like FF7 remake series"; and their GPT report on gun-fu.
+- **Written, not built (GDD 3.7b):** the parry one key for both, Clyde always aiming (no aim button), first person on T. The gun grows with the streak (shotgun at 10, sniper at 30, twin guns at 50, each getting better through its band; a hit drops it a form). His Counters: the Dome (the user's idea) and the Sun Gun, kept as it is. A gun's own charge. His own animation set from Center Axis Relock and gun kata, shown as sheets first. Both heroes on the field, the one you're not playing fighting modestly, FF7 Remake's way, V to swap. The build order.
+- **Research (RESEARCH "Clyde, gun-first"):** the report's claims that matter were checked again (its citations have no links). Verified: FF7 Remake's switching and its slower gauges for the allies, Bullet Climax, Rain Storm, gun kata, Control's modular Service Weapon, Center Axis Relock, Bleszinski on active reload. Said plainly what the design doesn't use.
+- **Questions:** Q121-124 answered; Q125-128 open (the aim, the ladder's rule, where the Sun Gun goes, the swap in co-op).
+
 ## 2026-10-02 · The audit: nothing fills the lens, a restart is a clean slate (CS-179, part 2)
 
 - **Asked:** "watch everything shipped on 10-01 and 10-02 in real play and fix what I find" (the plan the user agreed).

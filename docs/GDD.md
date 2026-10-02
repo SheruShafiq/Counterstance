@@ -520,6 +520,53 @@ The user: "a modular weapon that can become anything. So a heavy pistol by defau
 - **Lore:** "any range" is kept consistent with the fields (LORE 5): every round Clyde makes is a field-breaker.
 - **Open:** Clyde's own look (the redesign, CS-006); his charge level 3; co-op combos (Vee's launchers feeding his shots, his breakers cracking guards for her); ammo inside the forms.
 
+### 3.7b Clyde, gun-first · PROPOSED (2026-10-02, CS-178), nothing built until agreed
+What the user asked: "Why can't I aim the gun? I want both TPP and FPP options"; "The animations across the board need to be redone for a gun first character"; "We might also need to rethink the counter system for a gun"; then, answering: "parry has to be a consistent key"; "as the parry count goes up the gun automatically upgrades ... 10 parries gives u a shotgun, the 10 to 20 the shotgun keeps improving, better firerate, more dmaage and then at 30 it auto upgrades to next level... and then we need counters on top of it, like a big, cinematic really sick attack. Like the character goes around in a dome circle really fast and shoots from all directions for like 5 seconds"; "redo counter charge animation, cuz it doesnt make any sense for the gun to be charged like that"; "both players need to be on field at at all times, and then on V you just swap the character like FF7 remake series". Kept as they are: the Sun Gun ("IT'S LOVELY!") and the reload in the gold ("I also like the ability to reload quickly"). Research: RESEARCH "Clyde, gun-first".
+
+**1. Aim, camera and keys**
+- **The parry stays on right mouse for both heroes** (the user: "parry has to be a consistent key").
+- **Clyde is always aiming,** so he needs no aim button. In third person the camera sits over his right shoulder, a little closer than Vee's, with a small crosshair in the middle of the screen, and every shot goes where the crosshair is. A gentle pull helps: an enemy just off the crosshair still takes the shot (tunable; stronger on a pad or a phone). The lock-on (middle mouse) still works, and the crosshair rides the locked enemy.
+- **His legs go where you push, his chest faces the crosshair:** he strafes, backpedals and runs sideways while shooting (an 8-way blend). Sprinting lowers the gun and faces the run.
+- **First person whenever you like:** a view switch (proposed key **T**, rebindable), with his hands and the gun in view. The same controls, the same crosshair. The camera never turns by itself (rule 5).
+
+**2. The gun grows with your parries (the user's idea)**
+- The gun changes form by itself as your **streak** grows (the parries since you were last hit, already on the HUD):
+
+  | Streak | The gun | Inside its band |
+  |---|---|---|
+  | 0-9 | the heavy pistol | as now |
+  | 10 | **the shotgun** | each parry to 29: faster pumps, more damage |
+  | 30 | **the sniper** | each parry to 49: a faster bolt, more damage |
+  | 50+ | **the twin guns** (akimbo) | a faster stream, more damage |
+
+- Each change is a quick beat of the gun unfolding (its own sound), never a stop. The numbers are sliders.
+- **Being hit drops the gun one form** (a cost, not a reset).
+- The reload in the gold stays as it is.
+
+**3. His Counters, big and played (spend Weight, E, as Vee's)**
+- **The Dome** (working name, the user's idea): he springs up and circles the fight at speed on a dome of light for about 5 seconds, firing down from every side. The stick steers the orbit and attack fires; a shot finds the enemy nearest the crosshair. Played, never watched (rule 6). The precedents: Bayonetta's Bullet Climax fires in every direction while you turn the stick and press; Dante's Rain Storm spins and fires downward, and you press to keep it going; Equilibrium's gun kata covers every angle.
+- **The Sun Gun:** kept exactly as it is (its charge, its beam, its sound), as his biggest Counter at the top of the Weight ladder.
+- Room for one or two more between them, to propose once these two are agreed.
+- **The charge, redone for a gun:** he plants his feet and braces the gun with his off hand. Its frame opens along its glow lines, and light from the air around him pours into the barrel, in the colour of the Counter that's coming. No sword stance.
+
+**4. His own animation set** (proposed as pose sheets before any of it goes in; no reference clips this time)
+- **Ready:** close-range Center Axis Relock (John Wick's real technique: the gun canted and close to the chest), the arms extending as the target gets farther.
+- **Moving:** walk and run strafing with the chest on the aim; sprint with the gun low; jumps and falls aiming; slides aiming low; wall-runs aiming across; one-handed shots on the grapple.
+- **Reloads:** the normal one and the gold one.
+- **Gun-fu,** closer to John Wick's grappling: the whip, the kick, a point-blank shot, a grab that turns them into a shield or a throw, and gun kata's knock-aside.
+- **Defence:** the parry on the forearm (kept), a heavy parry as a two-forearm brace or a shoulder check (not Vee's sword brace), and a read dodge answered by a point-blank breaker.
+- **Specials:** the superhero landing on one knee with the gun out, a gun spin and holster flourish where Vee flicks her blade, an execution shot as his finisher, and hurt and death.
+- **The leftovers this replaces** (the audit, 2026-10-02): heavy parries, the landing, the fight's-end flick, the riposte and the charge still use Vee's sword moves when you play him.
+
+**5. Both heroes on the field, V swaps (CS-184)**
+- **Solo:** both are always in the fight. You play one and the other fights on its own, modestly, like FF7 Remake's allies (basic attacks and blocks, and their gauges fill more slowly than the one you're playing, so swapping pays). **V swaps at once**; the camera glides to the other without turning.
+- **The partner you're not playing:** Vee cuts at whoever's near her and Clyde shoots whoever's on you. Both parry on their own, can be knocked down, and come back up when you stand beside them (the revive co-op already has).
+- **Weight is one pool for the pair** (both their parries feed it). Each keeps their own streak (Clyde's gun follows his).
+- **Co-op:** each player plays one of them; V does nothing there (or trades, if you'd like that).
+- Later, combos between them: Vee's launchers lift enemies for Clyde's shots, and a swap in mid-air carries the combo on.
+
+**Build order once agreed:** both on the field and the swap (heroes as instances, CS-051) → his aim, camera and first person → the gun's ladder → his animation set (sheets first) → the Dome → the charge.
+
 ### 3.8 Damage numbers · SETTLED
 On by default, optional off. Numbers scale without limit. Big Counters produce absurd numbers on purpose.
 - **As built** (2026-09-26):
