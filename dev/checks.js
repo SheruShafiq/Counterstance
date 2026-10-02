@@ -163,12 +163,12 @@ check('determinism', () => {
   // breaks over the net, so play doesn't depend on it. This check guards the rest of the simulation.)
   const brk0 = Settings.v.breakables; Settings.v.breakables = false;
   const A = play(), B = play(), C3 = play(); Settings.v.breakables = brk0;
-  return { ok: B === C3 ? (A === B ? true : 'warn') : false, detail: B !== C3 ? `repeat runs differ: ${B} | ${C3}` : A === B ? 'three runs identical' : 'repeat runs identical; the first differs (deeper leftovers from the last check)' };
+  return { ok: B === C3 ? (A === B ? true : 'warn') : false, detail: B !== C3 ? `repeat runs differ: ${B} | ${C3}` : A === B ? 'three runs identical' : `repeat runs identical; the first differs (deeper leftovers from the last check): ${A} | ${B}` };
 });
 
 // ── A restart is a clean slate: after a fight, a fresh Playground holds the same plain values as the first time ────
 // (what the determinism check needs, and what a player restarting expects). Clocks that only ever run forward are left out.
-const CLOCKS = /^(time|real|game|lastT|acc|t|runT|waveT|deathT|now)$|At$|Until$|^last/;
+const CLOCKS = /^(time|real|game|lastT|acc|t|runT|waveT|deathT|now|rimT)$|At$|Until$|^last/; // (rimT: the real time of the rim's last render)
 const snap = () => { const o = {};
   for (const [name, obj] of Object.entries({ Player, Combat, Game, Time, Cam, Abilities })) for (const k of Object.keys(obj)) {
     const v = obj[k]; if (CLOCKS.test(k)) continue;
@@ -380,6 +380,27 @@ check('soundLoad', async () => {
     if (tl.bad) bad.push(tl.bad + ' samples not a number'); out.push(`not-a-number samples: ${tl.bad}`);
   } finally { for (const [k, f] of wraps) proto[k] = f; Settings.v.bakeSfx = s0.bake; Settings.v.sfxSpace = s0.space; Settings.v.classicSfx = s0.classic; Player.setHero('vee', true); }
   return { ok: !bad.length, data: { stats: Sound.bakeStats() }, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
+});
+
+// ── Nothing fills the lens (the audit, 2026-10-02): a lamp's head beside the camera filled a fifth of the screen as a flat orange
+// disc, and a body the camera came to rest beside filled a corner; both step out of the picture there, and come back ──
+check('nearLens', () => {
+  const P = fresh(), out = [], bad = [];
+  const e = spawnDummy('ronin', 2, -2, 1); e.takeHit({ dmg: 50, dir: [1, 0], power: 1, kind: 'slash' }); __run(2.5);
+  const c = Enemies.corpses[Enemies.corpses.length - 1];
+  if (!c) bad.push('no body'); else {
+    __cam([c.x + 0.6, (c.gy || 0) + 1.2, c.z + 0.6], [P.x, P.y + 1, P.z]); __run(0.2); const hid = c.groups.every((g) => !g.visible);
+    __cam([c.x + 6, (c.gy || 0) + 2, c.z + 6], [P.x, P.y + 1, P.z]); __run(0.2); const back = c.groups.every((g) => g.visible);
+    out.push(`a body at the lens: ${hid ? 'out' : 'STILL THERE'}, away: ${back ? 'back' : 'GONE'}`); if (!hid || !back) bad.push('body');
+  }
+  const f = World.fades[0];
+  if (f) {
+    __cam([f.x + 0.8, f.y1 - 0.2, f.z + 0.5], [f.x + 10, 1, f.z + 10]); __run(0.3); const faded = f.a < 0.3 && !f.lan.visible;
+    __cam([f.x + 8, 2, f.z + 8], [f.x + 12, 1, f.z + 12]); __run(0.6); const lit = f.a > 0.9 && f.lan.visible;
+    out.push(`a lamp at the lens: ${faded ? 'faded' : 'STILL THERE'}, away: ${lit ? 'back' : 'GONE'}`); if (!faded || !lit) bad.push('lamp');
+  }
+  __cam(null);
+  return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
 });
 
 // ── Parry the ground (CS-157, the user, 2026-10-01: "why can't I parry fall damage??"): a 20 m fall hurts unanswered; a parry

@@ -174,12 +174,15 @@ const World = {
     this.fades.push({ post, lan, x, z, y0: y, y1: y + 3.4, a: 1 });
   },
   // Thin things between the camera and the hero fade (GDD 2: "walls between you and the camera fade").
-  // Walls and roofs already pull the camera in front of them; posts are too thin for that, so they go.
+  // Walls and roofs already pull the camera in front of them; posts are too thin for that, so they go. So does one right beside
+  // the camera, on the line or not (the audit, 2026-10-02: a lamp's head beside the lens filled a fifth of the screen as a flat
+  // orange disc).
   fadeOccluders(from, to, dt) {
     const sx = to.x - from.x, sz = to.z - from.z, L2 = sx * sx + sz * sz || 1;
     for (const f of this.fades) {
       const u = clamp01(((f.x - from.x) * sx + (f.z - from.z) * sz) / L2), px = from.x + sx * u, pz = from.z + sz * u, py = from.y + (to.y - from.y) * u;
-      const hit = u > 0.02 && u < 0.98 && Math.hypot(f.x - px, f.z - pz) < 0.6 && py > f.y0 - 0.3 && py < f.y1 + 0.5;
+      const hit = (u > 0.02 && u < 0.98 && Math.hypot(f.x - px, f.z - pz) < 0.6 && py > f.y0 - 0.3 && py < f.y1 + 0.5)
+        || (Math.hypot(f.x - from.x, f.z - from.z) < 1.5 && from.y > f.y0 - 0.5 && from.y < f.y1 + 1.5); // or at the lens
       f.a = damp(f.a, hit ? 0.12 : 1, 12, dt);
       const m = f.post.material, t = f.a < 0.99;
       if (m.transparent !== t) { m.transparent = t; m.depthWrite = !t; m.needsUpdate = true; }

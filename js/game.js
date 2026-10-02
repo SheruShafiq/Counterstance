@@ -72,6 +72,7 @@ const Game = {
     HUD.texts.length = 0; HUD.kanjis.length = 0;
     this.release = null; this.coil = null; this.interT = 0; this.queue = []; this.hz = {}; World.moonCut = 0;
     Cam.cine = null; Cam.pitch = 0.2; Cam.distTarget = 4.2; Cam.dist = 4.2; this.moveDebug = false;
+    Object.assign(Cam, { roll: 0, rollV: 0, rollBias: 0, idleT: 0, fovSpeed: 0 }); // the camera's own leftovers, too (CS-179)
     Menu.close();
     Input.lock(document.getElementById('gl'));
   },

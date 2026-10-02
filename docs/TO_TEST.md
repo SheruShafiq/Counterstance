@@ -2,6 +2,12 @@
 
 Play at **https://counterstance.vercel.app**. Only what you haven't played yet is here. Everything you've already tested is in [TESTED.md](TESTED.md), with your verdict on each. Anything a script could check, I checked myself (e.g. the docs are a 404 on the live site, and no kanji is left).
 
+## 0. Nothing fills the lens, a clean restart (2026-10-02, CS-179)
+
+- [ ] **Lamps:** fight near the lamp posts and let the camera swing past one. Its head shouldn't fill the screen as an orange disc any more (it fades at the lens).
+- [ ] **Bodies:** fight until bodies lie around, then let the camera come to rest beside one. It steps out of the picture, then comes back when the camera moves on. Does the popping in and out bother you?
+- [ ] **Nothing else should feel different:** Vee's moves and Clyde's gun were moved into files of their own, and a script proved them unchanged. If anything plays differently, it's a bug.
+
 ## 0. The sound under a storm of rounds (2026-10-02, CS-183)
 
 - [ ] **Twin Storm into a crowd:** Playground, V for Clyde, Tab → summon a dozen swordsmen, G for Weight to 17+, hold E, then hold attack on them for the whole form. The sound should stay whole (no crackle, no dropout, no lag), and the game smooth.

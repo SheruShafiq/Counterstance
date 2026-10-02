@@ -24,6 +24,9 @@ const reset = (hero) => {
 };
 const foe = (type, dx, dz, hp = 400, attack = false) => { const e = Enemies.spawn(type, P.x + dx, P.z + dz, { spawn: 'none' }); e.hp = e.maxHp = hp; if (!attack) e.cooldown = 99; return e; };
 
+// a warm-up nobody records: the first fight in a page makes things for the first time (pools, materials, the sound's caches), and
+// how much of that lands inside a recorded segment varied run to run (CS-170)
+{ reset('vee'); foe('ronin', 0, -2.5); run(0.2); for (let i = 0; i < 6; i++) { tap('Mouse0'); run(0.22); } run(0.6); reset('clyde'); foe('ronin', 0, -8); run(0.2); for (let i = 0; i < 4; i++) { tap('Mouse0'); run(0.2); } Combat.debt = 18; hold('KeyE', true); run(0.8); hold('KeyE', false); run(1); }
 // ── Vee ──
 seg('vee string', () => { reset('vee'); foe('ronin', 0, -2.5); run(0.2); for (let i = 0; i < 6; i++) { tap('Mouse0'); run(0.22); } run(0.6); });
 seg('vee launcher+follow', () => { reset('vee'); foe('ronin', 0, -2.5); run(0.2); tap('Mouse0'); run(0.15); mouse(0, true); run(0.45); mouse(0, false); run(0.2); tap('Mouse0'); run(1.2); });

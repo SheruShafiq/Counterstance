@@ -2,6 +2,19 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-10-02 · The audit: nothing fills the lens, a restart is a clean slate (CS-179, part 2)
+
+- **Asked:** "watch everything shipped on 10-01 and 10-02 in real play and fix what I find" (the plan the user agreed).
+- **Watched:** a full fight as each hero (`dev/scenarios/audit-fight.js`: six mixed enemies with their own AI, guards and attacks, the whole screen as you see it every fifth of a second, tiled into sheets). Vee: run in, the string, a launcher and the air string, the wheel at a flyer, a brawl, a Counter, level 3. Clyde: shots, running and jumping shots, gun-fu, a breaker, an empty magazine and both reloads, then three forms. Also every feature scenario from both days: blur, body blur, breakables, walls and craters, chips, the empty wheel, level 3 from the side, the ink frames, Clyde's models, the campaign. **No errors anywhere.**
+- **Found and fixed:**
+  - **A lamp's head beside the camera filled a fifth of the screen** as a flat orange disc. Posts already faded when they stood *between* the camera and you; one right beside the lens, off that line, didn't. Now it fades there too.
+  - **A body the camera came to rest beside filled a corner of the screen** (the dead stay now, CS-167). A body at the lens steps out of the picture and comes back when the camera moves on. Only the dead: a live enemy there is a threat you need to see.
+  - **A restart carried things over:** the hero's clock and when it last parried, dashed, stepped or mended; the next parry's side and variant; a backstep; the stride's phase; the camera's roll and idle timer. A retry's first parry could play unlike the first run's. A fresh start now resets all of them (`Player.init`, `Game.begin`), and the restart check that warned about seven leftovers reports none.
+- **Found, for Clyde's design (CS-178), not patched:** the body's shared moves still assume a sword when you play him. His heavy parries use Vee's two-handed brace, the superhero landing plants a blade, a fight's end plays the blood flick with sparks off a blade he hasn't got, a read dodge gives Vee's draw-cut, and the Counter charges in her pose. They're the checklist his own animation set covers.
+- **Found, not fixed (CS-170):** why repeat runs of a test differ. The game draws from the same random numbers as three.js, which takes four for every new 3D object's id, and as the title screen, which draws for however many real frames it gets. So the first fight in a page, which makes things for the first time, shifts every random thing after it. The fix is a random stream of the game's own. The determinism check still warns; its detail now shows both results.
+- **Checked:** new check `nearLens` (a body and a lamp at the lens step out, and come back); `restart` passes clean; 30 checks pass, 2 warnings (clips, determinism). The fingerprint is the same run after run (3 of 3; a warm-up nobody records takes the first fight's firsts).
+- **Not checked:** played. Live enemies near the lens are left as they are, on purpose.
+
 ## 2026-10-02 · Each hero a definition, not patches on Vee (CS-179, part 1)
 
 - **Asked:** "Is the codebase too much of a mess for u to handle? Do you need to do some passes to get shit under control?" Then, agreeing the plan: "Consolidation pass (CS-179). Make each character a proper definition (moves, poses, controls, Counters) instead of patches."

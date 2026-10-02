@@ -96,6 +96,12 @@ const Player = {
     this.hero = HEROES[Settings.get('hero')] ? Settings.get('hero') : 'vee'; // who you play (heroes.js), every hero's state fresh
     for (const k in HEROES) if (HEROES[k].reset) HEROES[k].reset(this);
     this.fig.setRim(this.def.rim);
+    // A fresh start is a clean slate (CS-179): the hero's clock starts again and nothing it remembers is "a moment ago". A restart
+    // carried these over (the next parry's side and variant, a backstep, the stride's phase, when you last parried or dashed), so a
+    // retry's first parry could play unlike the first run's, and repeat runs of a test drifted (the checks put them back by hand).
+    Object.assign(this, { time: 0, lastParryAt: -9, prevParryAt: -9, lastDashAt: -9, relAt: -9, stepAt: -9, stepE: null, mendDryAt: 0, chiburiAt: 0, attackDownAt: -1,
+      hitTick: -1, hitsThisTick: 0, caught: false, backstep: false, runPhase: 0, parrySide: 0, parryVar: 0, preDashSpeed: 0, rimPulse: 0 });
+    this.smear.holdUntil = 0;
   },
   parryActive() { return this.parryWin > 0; },
   heal(n) { if (this.state !== 'dead') this.hp = Math.min(this.maxHp, this.hp + n); },

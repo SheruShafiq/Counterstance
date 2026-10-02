@@ -5708,12 +5708,15 @@ const World = {
     this.fades.push({ post, lan, x, z, y0: y, y1: y + 3.4, a: 1 });
   },
   // Thin things between the camera and the hero fade (GDD 2: "walls between you and the camera fade").
-  // Walls and roofs already pull the camera in front of them; posts are too thin for that, so they go.
+  // Walls and roofs already pull the camera in front of them; posts are too thin for that, so they go. So does one right beside
+  // the camera, on the line or not (the audit, 2026-10-02: a lamp's head beside the lens filled a fifth of the screen as a flat
+  // orange disc).
   fadeOccluders(from, to, dt) {
     const sx = to.x - from.x, sz = to.z - from.z, L2 = sx * sx + sz * sz || 1;
     for (const f of this.fades) {
       const u = clamp01(((f.x - from.x) * sx + (f.z - from.z) * sz) / L2), px = from.x + sx * u, pz = from.z + sz * u, py = from.y + (to.y - from.y) * u;
-      const hit = u > 0.02 && u < 0.98 && Math.hypot(f.x - px, f.z - pz) < 0.6 && py > f.y0 - 0.3 && py < f.y1 + 0.5;
+      const hit = (u > 0.02 && u < 0.98 && Math.hypot(f.x - px, f.z - pz) < 0.6 && py > f.y0 - 0.3 && py < f.y1 + 0.5)
+        || (Math.hypot(f.x - from.x, f.z - from.z) < 1.5 && from.y > f.y0 - 0.5 && from.y < f.y1 + 1.5); // or at the lens
       f.a = damp(f.a, hit ? 0.12 : 1, 12, dt);
       const m = f.post.material, t = f.a < 0.99;
       if (m.transparent !== t) { m.transparent = t; m.depthWrite = !t; m.needsUpdate = true; }
@@ -6911,6 +6914,12 @@ const Player = {
     this.hero = HEROES[Settings.get('hero')] ? Settings.get('hero') : 'vee'; // who you play (heroes.js), every hero's state fresh
     for (const k in HEROES) if (HEROES[k].reset) HEROES[k].reset(this);
     this.fig.setRim(this.def.rim);
+    // A fresh start is a clean slate (CS-179): the hero's clock starts again and nothing it remembers is "a moment ago". A restart
+    // carried these over (the next parry's side and variant, a backstep, the stride's phase, when you last parried or dashed), so a
+    // retry's first parry could play unlike the first run's, and repeat runs of a test drifted (the checks put them back by hand).
+    Object.assign(this, { time: 0, lastParryAt: -9, prevParryAt: -9, lastDashAt: -9, relAt: -9, stepAt: -9, stepE: null, mendDryAt: 0, chiburiAt: 0, attackDownAt: -1,
+      hitTick: -1, hitsThisTick: 0, caught: false, backstep: false, runPhase: 0, parrySide: 0, parryVar: 0, preDashSpeed: 0, rimPulse: 0 });
+    this.smear.holdUntil = 0;
   },
   parryActive() { return this.parryWin > 0; },
   heal(n) { if (this.state !== 'dead') this.hp = Math.min(this.maxHp, this.hp + n); },
@@ -10826,6 +10835,9 @@ const Enemies = {
   // not all at once when it ends (the user, 2026-09-29: "the dead bodies appear out of no where right after the counter animation finishes")
   updateCorpses(dt) {
     for (let i = this.corpses.length - 1; i >= 0; i--) { const c = this.corpses[i]; c.update(dt); if (c.t > c.life) { c.dispose(); this.corpses.splice(i, 1); } }
+    // A body right beside the lens steps out of the picture (the audit, 2026-10-02: the dead stay now, and one the camera came to
+    // rest beside filled a corner of the screen). Only the dead: a live one there is a threat you need to see.
+    const cp = Cam.pos; if (cp) for (const c of this.corpses) { const near = Math.hypot((c.x ?? 0) - cp.x, (c.z ?? 0) - cp.z) < 1.6 && cp.y - (c.gy ?? c.y ?? 0) < 2.6; if (near !== !!c.hidden) { c.hidden = near; for (const g of c.groups || []) g.visible = !near; } }
     // the dead stay where they fell (CS-167); past Settings → "Bodies that stay" (12), the one farthest from the hero is cleared
     const keep = Math.round(Settings.get('bodies')); while (this.corpses.length > keep && this.corpses.length) { let fi = 0, fd = -1; this.corpses.forEach((c, i) => { const d = Math.hypot((c.x ?? Player.x) - Player.x, (c.z ?? Player.z) - Player.z); if (d > fd) { fd = d; fi = i; } }); this.corpses[fi].dispose(); this.corpses.splice(fi, 1); }
   },
@@ -10842,7 +10854,7 @@ const Enemies = {
     Sound.mercyRelease(); // the thread drawn out of them: a breath, and something leaving
     FX.slashLine(c[0], c[1] + 0.4, c[2], c[0], c[1] + 2.4, c[2], { color: '#cfefff', width: 0.02, life: 0.6 });
     for (let i = 0; i < 10; i++) FX.ember(c[0] + rand(-0.2, 0.2), c[1] + rand(0, 0.7), c[2] + rand(-0.2, 0.2), { vy: rand(1.2, 2.6), life: rand(0.7, 1.4), color: '#cfefff' });
-    const self = { t: 0, life: Infinity, landed: false, x: e.x, z: e.z }; // it stays (the user, 2026-10-02: "the actual fading away from the world, don't bother... just let the body be there")
+    const self = { t: 0, life: Infinity, landed: false, x: e.x, z: e.z, gy: e.y, groups: [g] }; // it stays (the user, 2026-10-02: "the actual fading away from the world, don't bother... just let the body be there")
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), fwd = new V3(-dir[1], 0, dir[0]).normalize();
     const T1 = new THREE.Matrix4(), T2 = new THREE.Matrix4().makeTranslation(-feet.x, -feet.y, -feet.z), Rm = new THREE.Matrix4(), S = new THREE.Matrix4();
     self.update = (dt) => {
@@ -10896,7 +10908,7 @@ const Enemies = {
       halves.push({ grp, locals, mats, v, w: new V3(rand(-3, 3), rand(-2, 2), rand(-3, 3)).multiplyScalar(fling), off: new V3(), rot: new THREE.Quaternion(), pivot: cp.clone(), pooled: 0 });
     });
     e.fig.shadow.visible = false;
-    const self = { t: 0, life: Infinity, hold, halves, rim: e.cfg.rim, cp, gy: World.groundAt(cp.x, cp.z, e.y + 0.5), brutal, x: cp.x, z: cp.z }; // the pieces stay where they land (CS-167, the user: "still suffers the same 'Squeezing away into nothing problem'")
+    const self = { t: 0, life: Infinity, hold, halves, groups: halves.map((h) => h.grp), rim: e.cfg.rim, cp, gy: World.groundAt(cp.x, cp.z, e.y + 0.5), brutal, x: cp.x, z: cp.z }; // the pieces stay where they land (CS-167, the user: "still suffers the same 'Squeezing away into nothing problem'")
     self.update = (dt) => {
       if (self.t > self.hold + 3) return; // settled: they lie there, costing nothing
       self.t += dt;
@@ -12582,6 +12594,7 @@ const Game = {
     HUD.texts.length = 0; HUD.kanjis.length = 0;
     this.release = null; this.coil = null; this.interT = 0; this.queue = []; this.hz = {}; World.moonCut = 0;
     Cam.cine = null; Cam.pitch = 0.2; Cam.distTarget = 4.2; Cam.dist = 4.2; this.moveDebug = false;
+    Object.assign(Cam, { roll: 0, rollV: 0, rollBias: 0, idleT: 0, fovSpeed: 0 }); // the camera's own leftovers, too (CS-179)
     Menu.close();
     Input.lock(document.getElementById('gl'));
   },

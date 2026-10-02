@@ -830,6 +830,9 @@ const Enemies = {
   // not all at once when it ends (the user, 2026-09-29: "the dead bodies appear out of no where right after the counter animation finishes")
   updateCorpses(dt) {
     for (let i = this.corpses.length - 1; i >= 0; i--) { const c = this.corpses[i]; c.update(dt); if (c.t > c.life) { c.dispose(); this.corpses.splice(i, 1); } }
+    // A body right beside the lens steps out of the picture (the audit, 2026-10-02: the dead stay now, and one the camera came to
+    // rest beside filled a corner of the screen). Only the dead: a live one there is a threat you need to see.
+    const cp = Cam.pos; if (cp) for (const c of this.corpses) { const near = Math.hypot((c.x ?? 0) - cp.x, (c.z ?? 0) - cp.z) < 1.6 && cp.y - (c.gy ?? c.y ?? 0) < 2.6; if (near !== !!c.hidden) { c.hidden = near; for (const g of c.groups || []) g.visible = !near; } }
     // the dead stay where they fell (CS-167); past Settings → "Bodies that stay" (12), the one farthest from the hero is cleared
     const keep = Math.round(Settings.get('bodies')); while (this.corpses.length > keep && this.corpses.length) { let fi = 0, fd = -1; this.corpses.forEach((c, i) => { const d = Math.hypot((c.x ?? Player.x) - Player.x, (c.z ?? Player.z) - Player.z); if (d > fd) { fd = d; fi = i; } }); this.corpses[fi].dispose(); this.corpses.splice(fi, 1); }
   },
@@ -846,7 +849,7 @@ const Enemies = {
     Sound.mercyRelease(); // the thread drawn out of them: a breath, and something leaving
     FX.slashLine(c[0], c[1] + 0.4, c[2], c[0], c[1] + 2.4, c[2], { color: '#cfefff', width: 0.02, life: 0.6 });
     for (let i = 0; i < 10; i++) FX.ember(c[0] + rand(-0.2, 0.2), c[1] + rand(0, 0.7), c[2] + rand(-0.2, 0.2), { vy: rand(1.2, 2.6), life: rand(0.7, 1.4), color: '#cfefff' });
-    const self = { t: 0, life: Infinity, landed: false, x: e.x, z: e.z }; // it stays (the user, 2026-10-02: "the actual fading away from the world, don't bother... just let the body be there")
+    const self = { t: 0, life: Infinity, landed: false, x: e.x, z: e.z, gy: e.y, groups: [g] }; // it stays (the user, 2026-10-02: "the actual fading away from the world, don't bother... just let the body be there")
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), fwd = new V3(-dir[1], 0, dir[0]).normalize();
     const T1 = new THREE.Matrix4(), T2 = new THREE.Matrix4().makeTranslation(-feet.x, -feet.y, -feet.z), Rm = new THREE.Matrix4(), S = new THREE.Matrix4();
     self.update = (dt) => {
@@ -900,7 +903,7 @@ const Enemies = {
       halves.push({ grp, locals, mats, v, w: new V3(rand(-3, 3), rand(-2, 2), rand(-3, 3)).multiplyScalar(fling), off: new V3(), rot: new THREE.Quaternion(), pivot: cp.clone(), pooled: 0 });
     });
     e.fig.shadow.visible = false;
-    const self = { t: 0, life: Infinity, hold, halves, rim: e.cfg.rim, cp, gy: World.groundAt(cp.x, cp.z, e.y + 0.5), brutal, x: cp.x, z: cp.z }; // the pieces stay where they land (CS-167, the user: "still suffers the same 'Squeezing away into nothing problem'")
+    const self = { t: 0, life: Infinity, hold, halves, groups: halves.map((h) => h.grp), rim: e.cfg.rim, cp, gy: World.groundAt(cp.x, cp.z, e.y + 0.5), brutal, x: cp.x, z: cp.z }; // the pieces stay where they land (CS-167, the user: "still suffers the same 'Squeezing away into nothing problem'")
     self.update = (dt) => {
       if (self.t > self.hold + 3) return; // settled: they lie there, costing nothing
       self.t += dt;
