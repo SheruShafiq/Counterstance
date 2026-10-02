@@ -2,6 +2,13 @@
 
 Play at **https://counterstance.vercel.app**. Only what you haven't played yet is here. Everything you've already tested is in [TESTED.md](TESTED.md), with your verdict on each. Anything a script could check, I checked myself (e.g. the docs are a 404 on the live site, and no kanji is left).
 
+## 0. Walls come down, craters, less echo (2026-10-02, third pass)
+
+- [ ] **Walls:** Playground station 5 (the climb) or 4 (the alley): level 3 next to a wall, a dive onto a platform, knock an enemy into a wall hard. Blocks blow out, and what's above a hole comes down.
+- [ ] **Counters:** the Star through the alley walls (a trench and a huge crater at the end), the dragon's crash, the Thunderclap's flashes through walls, the god's landing.
+- [ ] **Craters:** big ones from Counters, smaller from level 3, slams, plummets and fast dives. They stay; a restart clears everything.
+- [ ] **Echo:** the new sounds should be drier. Settings → Audio → Echo to taste (0 is fully dry).
+
 ## 0. Things that break, chips, the dead stay, body blur, the dragon (2026-10-02, second pass)
 
 - [ ] **Things that break:** Playground, any station: crates, pots, vents, tile stacks and stone pillars stand around. Cut them (a crate takes two, a pillar four), slam near them, knock an enemy into one, dive onto them. The pieces should fly, tumble and stay.

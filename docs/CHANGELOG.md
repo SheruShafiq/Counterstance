@@ -2,6 +2,23 @@
 
 Newest first. Each pass lists what changed, why, and how it was checked. "Checked" means scripted runs and captured frames unless it says played. Audio is measured, never heard.
 
+## 2026-10-02 · Walls come down, enormous craters, less echo (CS-121, CS-172)
+
+- **Asked:** "the new SFX aren't bad but they have too much reverb/echo." "it's a good start but needs plenty work, what I actually meant was being able to break walls, floor and roofs, large counters leaving enormous marks or craters etc etc." "after this, let's start on our gun play".
+- **Echo (CS-172):** one amount scales everything the new sounds send to space (the rooftop send, the echoes off the buildings, the old hall): Settings → Audio → **Echo**, default 30% of the first pass. Measured: tails 3-12 dB lower (the glint, the dash, the sheath most). Level 3's sounds (approved) are unchanged.
+- **Walls, floors, roofs (CS-121, GDD 16.3):** `Destruct` (js/breakables.js).
+  - 39 pieces of the Playground (every wall, block, pillar, platform, plank) and every story wall break into a grid of blocks with their own collision.
+  - Blows knock blocks out; anything unsupported falls; a restart restores it all.
+  - Rooftops and floors take **craters**: a bowl, a rim of slabs, a scorch that stays, glowing fissures, embers.
+  - Wired to level 3, the slams, the dive, the dragon, the god's landing, the Star (a trench of craters and a 10 m one at the end), the Thunderclap's flashes and level 3's beam (cutting walls along a line), explosions, and enemies thrown into walls.
+  - New sounds: a wall blown out, a collapse.
+  - Co-op messages 'dst', 'dsl', 'crt' (`NET_PROTO` 8).
+- **Checked:**
+  - `walls`: the 9 m climbing wall, hit at its base, comes all the way down (14 blocks), its space is clear, a crater is made, a restart puts both back.
+  - 24 checks pass.
+  - Frames: the wall collapsing, a 4 m crater just made and 4 s later.
+- **Not checked:** a full Counter tearing through the Playground's structures in motion; the story level; co-op with two tabs; falling through a roof (not possible yet: roofs crater rather than open).
+
 ## 2026-10-02 · Things that break, the roof answering, the dead stay, body blur, the dragon lands where you are (CS-121, CS-166 to CS-170)
 
 - **Asked:** "Body can blur too, as long as the world around me doesn't blur. I love the blur in FF7 Rebirth and weapon blur in COD MW2019." "did the guy really just squeeze vertically!? ... just let the body be there." The brutal kill: "great ... still suffers the same 'Squeezing away into nothing problem'". "I really like the stones flying away on the failed wheel, we need more environment FX like that. I have also mentioned destructible environment many time but you never commented on it." "the dragon's final hit is always happening at my point of origin not where I end up being".

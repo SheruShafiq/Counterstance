@@ -34,7 +34,7 @@ Object.assign(World, {
     const tex = this.roofTexture(); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(60, 60);
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(E * 2 + 8, E * 2 + 8), new THREE.MeshStandardMaterial({ color: '#4a3c4e', map: tex, roughness: 0.75, metalness: 0 }));
     floor.rotation.x = -Math.PI / 2; G.add(floor);
-    for (const [x, z, w, d] of [[0, -E - 1, E * 2 + 4, 2], [0, E + 1, E * 2 + 4, 2], [-E - 1, 0, 2, E * 2 + 4], [E + 1, 0, 2, E * 2 + 4]]) this.solid(G, { x, z, w, d, y0: 0, y1: 10, trim: true });
+    for (const [x, z, w, d] of [[0, -E - 1, E * 2 + 4, 2], [0, E + 1, E * 2 + 4, 2], [-E - 1, 0, 2, E * 2 + 4], [E + 1, 0, 2, E * 2 + 4]]) this.solid(G, { x, z, w, d, y0: 0, y1: 10, trim: true, perm: true }); // the edge of the world stays
     const S = L.stations, label = (i, y = 4.5) => this.label(G, S[i].x, S[i].y + y, S[i].z, `${i + 1} · ${S[i].name}`);
     // 1 · the square
     label(0); for (const [x, z] of [[-6, 6], [6, 6], [-6, 18], [6, 18]]) this.lantern(G, x, 0, z);

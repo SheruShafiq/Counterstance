@@ -4,6 +4,14 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-02 (in chat, after the second 10-02 build)
+
+| # | The user | Status |
+|---|---|---|
+| FB-040 | "the new SFX aren't bad but they have too much reverb/echo." | **built** CS-172 (2026-10-02): Settings → Audio → Echo, 30% by default |
+| FB-041 | "As for the environmental brekage, it's a good start but needs plenty work, what I actually meant was being able to break walls, floor and roofs, large counters leaving enormous marks or craters etc etc" | **built** CS-121, second step (2026-10-02): walls and structures break and collapse; floors and roofs take enormous craters (GDD 16.3) |
+| FB-042 | "Also after this, let's start on our gun play" | **open** CS-005 |
+
 ## 2026-10-02 (in chat, after the 10-02 build)
 
 | # | The user | Status |

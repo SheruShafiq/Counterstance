@@ -357,7 +357,7 @@
       <div class="set"><label for="s-kribbon">Flame Dance: ribbon dragon</label><div class="ctl"><input type="checkbox" id="s-kribbon"></div><p class="d">The dragon as the Kagura clip draws it: a ribbon of flat fire with a golden head, glowing wounds on everyone you cut, a black beat and a line of light across the screen before the crash, and the coil it leaves hanging for a moment. Off: the original dragon. In the Playground, N cycles through the versions and B sets you up to try one.</p></div>
       <div class="set"><label for="s-ksound">Flame Dance: new sounds</label><div class="ctl"><input type="checkbox" id="s-ksound"></div><p class="d">A low fire under the whole Counter, a sweeping ignition, a roar that climbs as the dragon flies, a crash that rumbles for seconds, and breaths that dip instead of going dead silent. Weight a phone speaker can play. Off: the original sounds.</p></div>
       <div class="set"><label for="s-brk">Things that break</label><div class="ctl"><input type="checkbox" id="s-brk"></div><p class="d">Crates, pots, vents, tile stacks, stone pillars on the roofs: your cuts, bodies sent flying and big blows break them. Takes effect on the next start.</p></div>
-      <div class="set"><label for="s-rubble">Rubble that stays</label><div class="ctl"><input type="range" id="s-rubble" min="0" max="500" step="10"><output id="o-rubble"></output></div><p class="d">How many broken pieces stay on the roofs before the oldest are cleared.</p></div>
+      <div class="set"><label for="s-rubble">Rubble that stays</label><div class="ctl"><input type="range" id="s-rubble" min="0" max="1200" step="20"><output id="o-rubble"></output></div><p class="d">How many broken pieces stay on the roofs before the oldest are cleared.</p></div>
       <div class="set"><label for="s-bodies">Bodies that stay</label><div class="ctl"><input type="range" id="s-bodies" min="0" max="24" step="1"><output id="o-bodies"></output></div><p class="d">The fallen stay where they fall. Past this many, the one farthest from you is cleared.</p></div>
       <div class="set"><label for="s-oblur">Blade and character blur</label><div class="ctl"><input type="range" id="s-oblur" min="0" max="1" step="0.05"><output id="o-oblur"></output></div><p class="d">Motion blur on fast-moving bodies and blades only. The world never blurs.</p></div>
       <div class="set"><label for="s-bblur">Body blur</label><div class="ctl"><input type="range" id="s-bblur" min="0" max="1.5" step="0.05"><output id="o-bblur"></output></div><p class="d">How much fast bodies smear (FF7 Rebirth's kind): limbs in a swing, a dash, someone sent flying. Blades have their own slider above.</p></div>
@@ -377,6 +377,7 @@
       <div class="set"><label for="s-hints">Control hints</label><div class="ctl"><input type="checkbox" id="s-hints"></div><p class="d">The key reminders along the bottom.</p></div>
       <h4 class="sgrp">Sound</h4>
       <div class="set"><label for="s-vol">Volume</label><div class="ctl"><input type="range" id="s-vol" min="0" max="1" step="0.05"><output id="o-vol"></output></div></div>
+      <div class="set"><label for="s-sspace">Echo</label><div class="ctl"><input type="range" id="s-sspace" min="0" max="1" step="0.05"><output id="o-sspace"></output></div><p class="d">How much the rooftops ring after the new sounds (reverb and the echo off the buildings). Lower is drier and punchier.</p></div>
       <div class="set"><label for="s-csfx">Classic sounds</label><div class="ctl"><input type="checkbox" id="s-csfx"></div><p class="d">Off (the default): every action has its own rebuilt sound: struck steel and stone, blades through air, gas, the rooftops echoing. On: the original sounds, to compare. Switches instantly.</p></div>
       <div class="set"><label for="s-rain">Rain and wind</label><div class="ctl"><input type="range" id="s-rain" min="0" max="1" step="0.05"><output id="o-rain"></output></div><p class="d">The storm's constant hiss. All the way down turns it off.</p></div>
       <h4 class="sgrp">Arcade</h4>
@@ -695,7 +696,7 @@ const Sound = (() => {
     const g = ctx.createGain();
     env(g, t, a, gain, d);
     o.connect(g); g.connect(dest);
-    if (verbAmt) { const s = ctx.createGain(); s.gain.value = verbAmt; g.connect(s); s.connect(verbSend); }
+    if (verbAmt) { const s = ctx.createGain(); s.gain.value = verbAmt * wetK; g.connect(s); s.connect(verbSend); }
     o.start(t); o.stop(t + a + d + 0.05);
     return o;
   }
@@ -708,7 +709,7 @@ const Sound = (() => {
     let node = s;
     if (shaper) { const ws = ctx.createWaveShaper(); ws.curve = shaper; node.connect(ws); node = ws; }
     node.connect(fl); fl.connect(g); g.connect(dest);
-    if (verbAmt) { const sd = ctx.createGain(); sd.gain.value = verbAmt; g.connect(sd); sd.connect(verbSend); }
+    if (verbAmt) { const sd = ctx.createGain(); sd.gain.value = verbAmt * wetK; g.connect(sd); sd.connect(verbSend); }
     s.start(t, Math.random() * 1.2); s.stop(t + a + d + 0.05);
     return s;
   }
@@ -842,6 +843,7 @@ const Sound = (() => {
     if (v > 6 && ok() && Math.random() < 0.25) crack({ t, gain: 0.05 + Math.random() * 0.08, dest: out('sfx', (Math.random() - 0.5) * 0.4), f: 3000 + Math.random() * 4000, d: 0.004 });
   }
 
+  let wetK = 1; // the echo on the sound being made (say() sets it for the new sounds)
   let force = false; // test hook: schedule sounds even while the context is suspended
   const ok = () => started && !muted && ctx && (ctx.state === 'running' || force);
 
@@ -2234,7 +2236,7 @@ const Sound = (() => {
       const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = Math.min(900, Math.PI * f * dec / 6.9); // Q from the decay time (-60 dB)
       const g = ctx.createGain(); g.gain.value = gain * M.g[i] * bp.Q.value * ctx.sampleRate / (2 * Math.PI * f) * 6; // a narrow band rings only as loud as its bandwidth lets an impulse in: this makes each mode ring at about `gain`
       eg.connect(bp); bp.connect(g); g.connect(dest);
-      if (verbAmt) { const v = ctx.createGain(); v.gain.value = verbAmt; g.connect(v); v.connect(verbSend); }
+      if (verbAmt) { const v = ctx.createGain(); v.gain.value = verbAmt * wetK; g.connect(v); v.connect(verbSend); }
     });
     s.start(t); s.stop(t + 0.01);
   }
@@ -2279,7 +2281,7 @@ const Sound = (() => {
   }
   // The rooftops answering: two short slaps off the buildings, darker each time (a city at night is a hard, open space).
   function slap({ t = now(), src, gain = 0.25, times = [0.083, 0.151], lp = 2200 }) {
-    times.forEach((dt, i) => { const dl = ctx.createDelay(0.5); dl.delayTime.value = dt; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp / (i + 1); const g = ctx.createGain(); g.gain.value = gain / (i + 1); const p = ctx.createStereoPanner(); p.pan.value = i ? 0.6 : -0.6; src.connect(dl); dl.connect(f); f.connect(g); g.connect(p); p.connect(sfx); });
+    times.forEach((dt, i) => { const dl = ctx.createDelay(0.5); dl.delayTime.value = dt; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp / (i + 1); const g = ctx.createGain(); g.gain.value = gain * wetK / (i + 1); const p = ctx.createStereoPanner(); p.pan.value = i ? 0.6 : -0.6; src.connect(dl); dl.connect(f); f.connect(g); g.connect(p); p.connect(sfx); });
   }
   // Fire: a roar (noise in the low mids, breathing) with crackle in it.
   function roar({ t = now(), d = 0.7, gain = 0.3, dest, f = 700 }) {
@@ -2357,7 +2359,7 @@ const Sound = (() => {
     if (comp) { const c = ctx.createDynamicsCompressor(); c.threshold.value = -18; c.knee.value = 4; c.ratio.value = 5; c.attack.value = 0.006; c.release.value = 0.09; node.connect(c); node = c; }
     const tg = ctx.createGain(); tg.gain.value = Math.pow(10, trimDb / 20); node.connect(tg); node = tg; // the action's level (TRIM)
     node.connect(out(w ? 'world' : 'sfx', pan));
-    if (space) { const sg = ctx.createGain(); sg.gain.value = space; node.connect(sg); sg.connect(roof()); }
+    if (space) { const sg = ctx.createGain(); sg.gain.value = space * wetK; node.connect(sg); sg.connect(roof()); }
     return inp;
   }
   const vary = (x, k = 0.06) => x * (1 + (Math.random() * 2 - 1) * k); // every sound a little different every time
@@ -2454,6 +2456,8 @@ const Sound = (() => {
     break_metal: [(o) => debrisBreak({ pan: o.pan || 0, heavy: !!o.big }), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true, drive: 2, space: 0.35 }); snap({ t, gain: 0.8, dest: B }); modal({ t, mat: 'plate', pitch: vary(0.9), gain: 0.12, dest: B, damp: 1.6, verbAmt: 0.3 }); modal({ t: t + 0.12, mat: 'plate', pitch: vary(1.3), gain: 0.06, dest: B, damp: 1 }); crunch({ t, f: 700, d: 0.08, gain: 0.35, dest: B }); }], // a vent folding: the clang, and the ring off the sheet as it lands
     break_tile: [(o) => debrisBreak({ pan: o.pan || 0, heavy: !!o.big }), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true, space: 0.2 }); for (let i = 0; i < 6; i++) { const ti = t + i * rand(0.03, 0.07); snap({ t: ti, gain: 0.35, dest: B, bright: 1.4 }); modal({ t: ti, mat: 'stone', pitch: rand(2.2, 3), gain: 0.18, dest: B, damp: 0.5 }); } }], // tiles sliding off one by one, each its own clack
     break_stone: [(o) => debrisBreak({ pan: o.pan || 0, heavy: true }), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true, drive: 2.5, space: 0.3 }); snap({ t, gain: 1, dest: B }); modal({ t, mat: 'slab', gain: 0.45, dest: B }); thump({ t, f: 55, d: 0.35, gain: 0.45, dest: B }); grit({ t: t + 0.05, d: 0.8, n: 26, f: 1800, gain: 0.22, dest: B }); }], // a pillar: the crack, the slab, rubble pouring
+    wallBreak: [(o) => debrisBreak({ pan: o.pan || 0, heavy: true }), (o) => { const t = now(), n = Math.min(12, o.n || 1), B = bus2(o.pan || 0, { world: true, drive: 3, space: 0.3 }); snap({ t, gain: 1, dest: B }); crunch({ t, f: 320, d: 0.14, gain: 0.7, dest: B }); modal({ t, mat: 'slab', pitch: vary(0.85), gain: 0.55, dest: B }); thump({ t, f: 42, from: 4, d: 0.5 + n * 0.04, gain: 0.6, dest: B }); grit({ t: t + 0.04, d: 0.6 + n * 0.08, n: 16 + n * 3, f: 1500, q: 2, gain: 0.25, dest: B }); }], // masonry blown out: a crack, the slabs, rubble pouring
+    collapse: [(o) => rumble ? rumble({}) : debrisBreak({ heavy: true }), (o) => { const t = now(), n = Math.min(40, o.n || 4), B = bus2(o.pan || 0, { world: true, drive: 2.5, space: 0.35 }); for (let i = 0; i < Math.min(8, 2 + n / 4); i++) { const ti = t + 0.15 + i * rand(0.05, 0.12); modal({ t: ti, mat: 'slab', pitch: rand(0.6, 1), gain: 0.4, dest: B }); thump({ t: ti, f: rand(36, 52), d: 0.3, gain: 0.35, dest: B, click: 0 }); } noise({ buf: brown, t: t + 0.1, a: 0.08, d: 1.2 + n * 0.03, gain: 0.4, dest: B, filter: 'lowpass', f: 700, f2: 90, fTime: 1.2 }); grit({ t: t + 0.2, d: 1.2, n: 30, f: 1300, gain: 0.25, dest: B }); }], // what's above comes down: a groan, then block after block landing, rubble rolling
     // bodies landing
     slamAttack: [(o) => groundSlam(o.k || 1), (o) => { const t = now(), k = o.k || 1, B = bus2(0, { drive: 2.5, space: 0.2 }); snap({ t, gain: 0.9, dest: B }); modal({ t, mat: 'stone', gain: 0.6, dest: B }); thump({ t, f: 48, d: 0.4 + 0.1 * k, gain: 0.55, dest: B }); grit({ t: t + 0.03, d: 0.5, n: 20, f: 1900, gain: 0.22, dest: B }); }], // the blade into the roof
     plummetLand: [(o) => groundSlam(o.k || 1.3), () => { const t = now(), B = bus2(0, { drive: 3, space: 0.25 }); air({ t: t - 0.0, d: 0.04, f0: 400, f1: 1600, gain: 0.25, dest: B }); snap({ t, gain: 1, dest: B, bright: 1.3 }); modal({ t, mat: 'stone', pitch: 0.9, gain: 0.55, dest: B }); thump({ t, f: 44, from: 4, d: 0.5, gain: 0.6, dest: B }); grit({ t: t + 0.08, d: 0.7, n: 22, f: 2200, gain: 0.2, dest: B }); }], // straight down: one hard spike, the debris going up and raining back
@@ -2492,9 +2496,12 @@ const Sound = (() => {
   // Each new sound's level, matched to what it replaces: the classic version's level + 3 dB (punchier, the mix kept): the mean of the peak and the loudest-400-ms differences (peaks alone undercount a long tail; the 400 ms alone undercounts a short swish).
   // Measured offline through the whole chain, 2026-10-02 (dev/lab/report.mjs); without it the rebuilt sounds ran 10-15 dB hot and a
   // vault was as loud as an explosion. Re-measure and update when a recipe changes (CHANGELOG 2026-10-02).
-  const TRIM = { chip_wood: -9, chip_clay: -11, chip_metal: -12, chip_tile: -8, chip_stone: -13, break_wood: -8, break_clay: -9, break_metal: -13, break_tile: -13, break_stone: -10, slamAttack: 3, plummetLand: 3, dragLand: 2, dash: -10.0, airDash: -19.5, blink: -15.2, follow: -9.7, finisherStep: -8.3, enemyDash: -2.3, wheelLaunch: -11.0, wheelCharge: -17.5, grappleArc: -9.5, grappleHop: -5.7, grappleLand: -8.8, wheelKick: -10.9, spinCut: -16.5, catchSnap: -20.6, podHiss: -18.9, doubleJump: -1.4, wallKickOff: -4.8, vault: -9.7, climb: -7.2, wallCatch: -7.5, wallKick: -3.5, slideJump: -4.8, wheelSpring: -5.8, enemyStep: -7.3, swing: -22.2, wheelWhir: 7.9, wheelAir: -5.6, plummetStart: -0.4, dragDown: 0.8, finisherSwing: -24, kaguraSwing: -18.8, dragonDive: -19.8, chiburi: -8.1, thunderCharge: -8.6, swordFlick: -22.1, catchSwing: -9.7, parryRound: -10.8, strainShove: -21.4, hit: -4.3, wheelHit: 12, beamHit: -7.7, kaguraHit: -7.1, dragonBurn: -8.4, kneeHurt: -12.4, wheelLand: -13.7, catchLand: -11.3, sheath: -14.2, blast: -6.4, blastFar: -3.1, waveDrop: -5.9, godLanding: -6.7, lightning: -6.9, thunderFar: -10.1, thunderGod: -5.4, iaiLevel: -17.8, rushLevel: -12.6, jumpCharged: -14.8, wheelLevel: -12.5, jumpTier: -12.9, gatherTier: -17.4, glintEnemy: -11.1, glintSky: -12.6, release: -5.0, killLine: -12.9 };
+  const TRIM = { wallBreak: -6, collapse: -4, chip_wood: -9, chip_clay: -11, chip_metal: -12, chip_tile: -8, chip_stone: -13, break_wood: -8, break_clay: -9, break_metal: -13, break_tile: -13, break_stone: -10, slamAttack: 3, plummetLand: 3, dragLand: 2, dash: -10.0, airDash: -19.5, blink: -15.2, follow: -9.7, finisherStep: -8.3, enemyDash: -2.3, wheelLaunch: -11.0, wheelCharge: -17.5, grappleArc: -9.5, grappleHop: -5.7, grappleLand: -8.8, wheelKick: -10.9, spinCut: -16.5, catchSnap: -20.6, podHiss: -18.9, doubleJump: -1.4, wallKickOff: -4.8, vault: -9.7, climb: -7.2, wallCatch: -7.5, wallKick: -3.5, slideJump: -4.8, wheelSpring: -5.8, enemyStep: -7.3, swing: -22.2, wheelWhir: 7.9, wheelAir: -5.6, plummetStart: -0.4, dragDown: 0.8, finisherSwing: -24, kaguraSwing: -18.8, dragonDive: -19.8, chiburi: -8.1, thunderCharge: -8.6, swordFlick: -22.1, catchSwing: -9.7, parryRound: -10.8, strainShove: -21.4, hit: -4.3, wheelHit: 12, beamHit: -7.7, kaguraHit: -7.1, dragonBurn: -8.4, kneeHurt: -12.4, wheelLand: -13.7, catchLand: -11.3, sheath: -14.2, blast: -6.4, blastFar: -3.1, waveDrop: -5.9, godLanding: -6.7, lightning: -6.9, thunderFar: -10.1, thunderGod: -5.4, iaiLevel: -17.8, rushLevel: -12.6, jumpCharged: -14.8, wheelLevel: -12.5, jumpTier: -12.9, gatherTier: -17.4, glintEnemy: -11.1, glintSky: -12.6, release: -5.0, killLine: -12.9 };
   let trimDb = 0;
-  function say(name, o = {}) { if (!ok()) return; const e = SFX[name]; if (!e) return; if (classicOn()) return e[0](o); trimDb = TRIM[name] || 0; try { e[1](o); } finally { trimDb = 0; } }
+  // wetK: how much of the space the new sounds get (the user, 2026-10-02: "they have too much reverb/echo"): Settings → Audio → "Echo"
+  // scales the rooftop send, the slaps and the hall sends of every new sound (default 30% of the first pass). The old sounds and
+  // level 3's (approved as they are) play at 1.
+  function say(name, o = {}) { if (!ok()) return; const e = SFX[name]; if (!e) return; if (classicOn()) return e[0](o); trimDb = TRIM[name] || 0; wetK = Settings.get('sfxSpace'); try { e[1](o); } finally { trimDb = 0; wetK = 1; } }
 
   function _force(v) { force = v; }
   function setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : Settings.get('volume'); }
@@ -2937,7 +2944,7 @@ const Input = {
 const Settings = {
   DEFAULTS: {
     sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
-    dmgSize: 1, dmgClassic: false, hudScale: 1, hints: true, flashes: 1, inkFrames: true, motionFx: 1, grade: 0.5, grain: 0, shafts: 1, objectBlur: 1, bodyBlur: 1, breakables: true, rubble: 500, classicSfx: false, bodies: 12, speckle: true, decals: 1, kaguraRibbon: true, kaguraSound: true, elimPress: false, perfHud: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
+    dmgSize: 1, dmgClassic: false, hudScale: 1, hints: true, flashes: 1, inkFrames: true, motionFx: 1, grade: 0.5, grain: 0, shafts: 1, objectBlur: 1, bodyBlur: 1, breakables: true, rubble: 900, classicSfx: false, sfxSpace: 0.3, bodies: 12, speckle: true, decals: 1, kaguraRibbon: true, kaguraSound: true, elimPress: false, perfHud: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
     touchMode: 0, tScheme: 0, tSize: 1, tOpacity: 0.8, tLook: 1.15, tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true, tVibe: true, renderScale: 0, // touch (touch.js): tScheme 0 modern · 1 classic; renderScale 0 = auto
   },
   v: null,
@@ -5342,7 +5349,7 @@ const World = {
     this.layout = layout;
     if (this.G) { R.world.remove(this.G); this.G.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
     this.G = new THREE.Group(); R.world.add(this.G);
-    this.boxes = []; this.ramps = []; this.pads = []; this.fires = []; this.lanterns = []; this.wards = []; this.fades = [];
+    this.boxes = []; this.ramps = []; this.pads = []; this.fires = []; this.lanterns = []; this.wards = []; this.fades = []; Destruct.clearLayout();
     if (layout === 'arena') this.buildArena(this.G);
     else if (layout.kind === 'playground') this.buildPlayground(this.G, layout);
     else this.buildLevel(this.G, layout);
@@ -5420,17 +5427,17 @@ const World = {
       const m = Math.max(r.w, r.d), eave = new THREE.Mesh(new THREE.CylinderGeometry(m * 0.78, m * 0.62, 0.35, 4, 1, true), this.eaveMat);
       eave.rotation.y = Math.PI / 4; eave.scale.set(r.w / m, 1, r.d / m); eave.position.set(r.x, y - 0.6, r.z); G.add(eave);
     }
-    this.box({ x0: r.x - r.w / 2, x1: r.x + r.w / 2, y0: base, y1: y, z0: r.z - r.d / 2, z1: r.z + r.d / 2, roof: r });
+    Destruct.register(this.box({ x0: r.x - r.w / 2, x1: r.x + r.w / 2, y0: base, y1: y, z0: r.z - r.d / 2, z1: r.z + r.d / 2, roof: r }), [body, top, tiles, trim], this.cityMats.body, 'roof'); // a rooftop takes craters (CS-121)
   },
   solid(G, w) { // walls and blocks: {x,z,w,d,y0,y1}
     const h = w.y1 - w.y0;
     const m = new THREE.Mesh(new THREE.BoxGeometry(w.w, h, w.d), w.plain ? this.wallMat : this.cityMats.body); m.position.set(w.x, w.y0 + h / 2, w.z); G.add(m);
-    if (w.trim) { const t = new THREE.Mesh(new THREE.BoxGeometry(w.w + 0.1, 0.05, w.d + 0.1), this.trimMat); t.position.set(w.x, w.y1, w.z); G.add(t); }
-    this.box({ x0: w.x - w.w / 2, x1: w.x + w.w / 2, y0: w.y0, y1: w.y1, z0: w.z - w.d / 2, z1: w.z + w.d / 2 });
+    let t = null; if (w.trim) { t = new THREE.Mesh(new THREE.BoxGeometry(w.w + 0.1, 0.05, w.d + 0.1), this.trimMat); t.position.set(w.x, w.y1, w.z); G.add(t); }
+    Destruct.register(this.box({ x0: w.x - w.w / 2, x1: w.x + w.w / 2, y0: w.y0, y1: w.y1, z0: w.z - w.d / 2, z1: w.z + w.d / 2 }), [m, t], m.material, 'wall', !!w.perm); // walls and blocks break (CS-121)
   },
   plank(G, p) { // a beam or board across a gap: {x,z,w,d,y}
     const m = new THREE.Mesh(new THREE.BoxGeometry(p.w, 0.22, p.d), this.topMat); m.position.set(p.x, p.y - 0.11, p.z); G.add(m);
-    this.box({ x0: p.x - p.w / 2, x1: p.x + p.w / 2, y0: p.y - 0.22, y1: p.y, z0: p.z - p.d / 2, z1: p.z + p.d / 2 });
+    Destruct.register(this.box({ x0: p.x - p.w / 2, x1: p.x + p.w / 2, y0: p.y - 0.22, y1: p.y, z0: p.z - p.d / 2, z1: p.z + p.d / 2 }), [m], this.topMat, 'plank');
   },
   prop(G, o) {
     if (o.k === 'lantern') return this.lantern(G, o.x, o.y, o.z);
@@ -5485,7 +5492,7 @@ const World = {
     const eave = new THREE.Mesh(new THREE.CylinderGeometry(Math.max(d.w, d.d) * 0.78, Math.max(d.w, d.d) * 0.62, 0.35, 4, 1, true), this.eaveMat);
     eave.rotation.y = Math.PI / 4; eave.scale.set(d.w / Math.max(d.w, d.d), 1, d.d / Math.max(d.w, d.d)); eave.position.set(d.x, d.h - 0.35, d.z); G.add(eave);
     const trim = new THREE.Mesh(new THREE.BoxGeometry(d.w + 0.24, 0.03, d.d + 0.24), this.trimMat); trim.position.set(d.x, d.h + 0.005, d.z); G.add(trim);
-    this.box({ x0: d.x - d.w / 2, x1: d.x + d.w / 2, y0: 0, y1: d.h, z0: d.z - d.d / 2, z1: d.z + d.d / 2 });
+    Destruct.register(this.box({ x0: d.x - d.w / 2, x1: d.x + d.w / 2, y0: 0, y1: d.h, z0: d.z - d.d / 2, z1: d.z + d.d / 2 }), [body, top, eave, trim], this.cityMats.body, 'wall');
   },
 
   city(G, keep, cx, cz, rMax, N = 380) {
@@ -6049,7 +6056,7 @@ Object.assign(World, {
     const tex = this.roofTexture(); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(60, 60);
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(E * 2 + 8, E * 2 + 8), new THREE.MeshStandardMaterial({ color: '#4a3c4e', map: tex, roughness: 0.75, metalness: 0 }));
     floor.rotation.x = -Math.PI / 2; G.add(floor);
-    for (const [x, z, w, d] of [[0, -E - 1, E * 2 + 4, 2], [0, E + 1, E * 2 + 4, 2], [-E - 1, 0, 2, E * 2 + 4], [E + 1, 0, 2, E * 2 + 4]]) this.solid(G, { x, z, w, d, y0: 0, y1: 10, trim: true });
+    for (const [x, z, w, d] of [[0, -E - 1, E * 2 + 4, 2], [0, E + 1, E * 2 + 4, 2], [-E - 1, 0, 2, E * 2 + 4], [E + 1, 0, 2, E * 2 + 4]]) this.solid(G, { x, z, w, d, y0: 0, y1: 10, trim: true, perm: true }); // the edge of the world stays
     const S = L.stations, label = (i, y = 4.5) => this.label(G, S[i].x, S[i].y + y, S[i].z, `${i + 1} · ${S[i].name}`);
     // 1 · the square
     label(0); for (const [x, z] of [[-6, 6], [6, 6], [-6, 18], [6, 18]]) this.lantern(G, x, 0, z);
@@ -7310,6 +7317,7 @@ const Player = {
       for (let i = 0; i < 8; i++) FX.shard(x, y + 0.05, z, rand(-3, 3), rand(3, 7), rand(-3, 3), { size: rand(0.04, 0.1), color: '#3a3042', life: 0.9 });
     }
     Cam.addTrauma(0.3 + k * 0.2); Cam.kickDir(0, -1, 0, 1 + k); Breakables.blast(x, y, z, 2 + k * 1.2, 1.5 + k);
+    if (style === 'column') { Destruct.hit(x, y + 0.6, z, 2.2, 3.5); Destruct.crater(x, y, z, 1.5); } else if (style === 'crater') { Destruct.hit(x, y + 0.8, z, 2.8, 4.5); Destruct.crater(x, y, z, 2.3); } else Destruct.hit(x, y + 0.8, z, 1.6, 3); // the roof under it, and anything standing there
     if (!quiet) Sound.say(style === 'column' ? 'plummetLand' : style === 'crater' ? 'dragLand' : 'slamAttack', { k });
   },
   // the air string's end: straight down, cutting whatever is under you, and the ground pops them up
@@ -7602,7 +7610,7 @@ const Player = {
         n++;
       } else if (d < R2 + o.r) { o.takeHit({ dmg: 12, dir: [ox, oz], power: 1.2, kind: 'slash', launch: 4, breakGuard: true }); if (o.alive) { o.vx = ox / d * 7; o.vz = oz / d * 7; } n++; }
     }
-    this.groundSlam(2.5, [dx, dz], true); Breakables.blast(x, y, z, R, 5);
+    this.groundSlam(2.5, [dx, dz], true); Breakables.blast(x, y, z, R, 5); Destruct.hit(x, y + 1, z, 3.5, 5); Destruct.crater(x, y, z, 2.6); // level 3 leaves its mark (CS-121)
     this.elimArc([0, 1, 0], [dx, 0, dz], 1.5, 2.0, { y: 0.9, w: 0.9, life: 0.6, sweep: 0.05 }); // the blade's path stands up off the roof: a red crescent, held
     m.wall = { x, y, z, sx: -dz, sz: dx, until: this.stateT + 0.5 };
     FX.ring(x, y + 0.06, z, 0.5, R, { color: '#ffd9a0', life: 0.3, thick: 0.12, ground: true, ease: 'outQuart' }); // the reach, drawn: where it took them
@@ -7665,7 +7673,7 @@ const Player = {
           if (!b.found && e.alive) { b.found = e; this.beamFollow = { e, t: 0.9 }; FX.text(c[0], c[1] + 1.3, c[2], `${Input.label('attack')} · BLINK`, { size: 13, color: '#fff3c8', life: 0.8, pop: 1.1 }); }
         }
       }
-      Threats.cutAlong(px, pz, b.x, b.z, this.y);
+      Threats.cutAlong(px, pz, b.x, b.z, this.y); Destruct.line(px, pz, b.x, b.z, b.y, 0.8, 4, true); // level 3's beam cuts through walls
     }
     this.beams = this.beams.filter((b) => b.t < 0.5);
   },
@@ -9188,7 +9196,7 @@ Object.assign(Player, {
       const d = Math.hypot(e.x - x, e.z - z);
       if (d < Rr && Math.abs(e.y - y) < 2.5) e.takeHit({ dmg: dmg * (1 - 0.5 * d / Rr), dir: [e.x - x, e.z - z], power: 1.5 + v * 0.02, kind: 'dive', launch: 6 + v * 0.1 });
     }
-    Time.freeze(Math.min(0.3, 0.05 + v * 0.002)); Breakables.blast(x, y, z, Rr + 1, 2 + v * 0.06); // the dive takes the roof's clutter with it
+    Time.freeze(Math.min(0.3, 0.05 + v * 0.002)); Breakables.blast(x, y, z, Rr + 1, 2 + v * 0.06); Destruct.hit(x, y + 0.6, z, 1.5 + v * 0.04, v / 9); if (v > 34) Destruct.crater(x, y, z, 0.8 + v * 0.035); // the dive takes the roof's clutter with it, and leaves a crater
     if (!Time.coop && v > 40) Time.slowmo(0.35, 0.08, 0.35); // solo only (GDD pillar 8)
     Cam.addTrauma(0.35 + v * 0.01); Cam.punchZoom(0.03 + v * 0.0006); Cam.kickDir(0, -1, 0, 1 + v * 0.04);
     FX.shockwave(x, y + 0.2, z, 0.8 + v * 0.015, 1.3);
@@ -10896,7 +10904,7 @@ const Threats = {
     FX.burst(x, y, z, 34, { speed: [3, 12], colors: [COL.ember, COL.gold, '#fff'], life: [0.2, 0.6] });
     FX.dust(x, y, z, 14, { speed: 4, color: '#281e28' });
     for (let i = 0; i < 4; i++) FX.smoke(x + rand(-1, 1), y + 0.5, z + rand(-1, 1), { r: rand(0.8, 1.4), life: 2.2, color: '#1a1216', alpha: 0.5 });
-    Sound.say('blast', { pan: panOf(x, z) }); Breakables.blast(x, y, z, Rr, 4);
+    Sound.say('blast', { pan: panOf(x, z) }); Breakables.blast(x, y, z, Rr, 4); Destruct.hit(x, y, z, Rr * 0.6, 4); Destruct.crater(x, y, z, Rr * 0.4);
     Cam.addTrauma(0.35);
     for (const e of Enemies.list) if (e.alive && Math.hypot(e.x - x, e.z - z) < Rr + 0.5 && Math.abs(e.y - y) < 2) e.takeHit({ dmg: friendly ? 50 : 22, dir: [e.x - x, e.z - z], power: 1.6, kind: 'blast', launch: 8 });
     const P = Player;
@@ -11149,7 +11157,7 @@ const BREAK_KINDS = {
 };
 
 const Breakables = {
-  list: [], chunks: [], nextId: 1, rubbleMesh: null, CAP: 500,
+  list: [], chunks: [], nextId: 1, rubbleMesh: null, CAP: 1200,
 
   init() {
     const g = new THREE.BoxGeometry(1, 1, 1);
@@ -11163,6 +11171,7 @@ const Breakables = {
   // Clear everything and place this layout's props (on every start or restart, so a fight begins whole)
   reset() {
     if (!this.rubbleMesh) this.init();
+    Destruct.reset(); // walls whole again, craters gone
     for (const b of this.list) this.removeProp(b);
     World.index();
     this.list.length = 0; this.chunks.length = 0; this.rubbleMesh.count = 0; this.nextId = 1;
@@ -11273,12 +11282,130 @@ const Breakables = {
   // bodies flung into them (called from the enemies' update): fast enough, and it breaks
   bodyCheck(e) {
     const sp = Math.hypot(e.vx || 0, e.vz || 0); if (sp < 6) return;
+    if (sp > 11 && Time.game - (e.wallHitAt ?? -9) > 0.4) { const nx = e.x + e.vx / sp * (e.r + 0.3), nz = e.z + e.vz / sp * (e.r + 0.3); if (World.solidAt(nx, e.y + 1, nz)) { e.wallHitAt = Time.game; Destruct.hit(nx, e.y + 1, nz, 1.3, sp / 3.5); } } // thrown through a wall
     for (const b of this.list) if (b.alive && Math.abs(e.y - b.y) < b.h && Math.hypot(e.x - b.x, e.z - b.z) < b.r + (e.r || 0.4) + 0.2) this.damage(b, sp / 3, [e.vx, e.vz], true);
   },
 };
 const _bkE = new THREE.Euler(), _bkQ = new THREE.Quaternion(), _bkP = new THREE.Vector3(), _bkS = new THREE.Vector3(), _bkM = new THREE.Matrix4();
 function seededRand(seed) { return () => { seed |= 0; seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 let _bkSeed = 99; function rnd01() { _bkSeed = (_bkSeed * 16807) % 2147483647; return _bkSeed / 2147483647; }
+
+// ── Walls, floors and roofs (CS-121, the user, 2026-10-02: "what I actually meant was being able to break walls, floor and roofs,
+// large counters leaving enormous marks or craters") ──────────────────────────────────────────────────────────────────────────
+// A wall, block, platform or pillar breaks for real. The first heavy blow splits it into a grid of solid blocks (each its own
+// collision); every blow knocks out the blocks around it as rubble, and whatever is left hanging (nothing under it, nothing beside
+// it holding it up) comes down. Rooftops and floors (the towers go down sixty metres) take craters instead: a jagged rim of slabs,
+// a scorched bowl, cracks running out, and they stay. Restarting puts the world back. Co-op: every blow and crater is sent
+// ('dst', 'crt') and both screens carve the same blocks.
+const Destruct = {
+  list: [], craters: [], cellGeo: null,
+  register(box, meshes, mat, kind, perm = false) { if (perm) return box; box.dest = { meshes, mat, kind, id: this.list.length }; this.list.push(box); return box; },
+  clearLayout() { this.list.length = 0; this.craters.length = 0; }, // World.load: a new world, a new list (the old meshes go with it)
+  reset() { // a fight begins whole
+    let any = false;
+    for (const b of this.list) { const D = b.dest; if (!D.cells) continue; any = true;
+      for (const c of D.cells) { const i = World.boxes.indexOf(c.box); if (i >= 0) World.boxes.splice(i, 1); }
+      if (D.inst) { D.inst.parent && D.inst.parent.remove(D.inst); D.inst.dispose(); }
+      D.cells = null; D.inst = null; for (const m of D.meshes) if (m) m.visible = true; b.off = false; if (!World.boxes.includes(b)) World.boxes.push(b); }
+    for (const c of this.craters) for (const m of c.meshes) { m.parent && m.parent.remove(m); m.geometry && m.geometry.dispose(); }
+    this.craters.length = 0; if (any) World.index();
+  },
+  // ── blows ──
+  // everything within r of a point, if the blow is heavy enough for it (force: ~3 a heavy slam, 5 level 3, 8 a big Counter)
+  hit(x, y, z, r, force, send = true) {
+    if (!Settings.get('breakables') || force < 2.5) return;
+    let changed = false;
+    for (const b of this.list) {
+      if (b.dest.kind === 'roof') continue;
+      const dx = Math.max(b.x0 - x, 0, x - b.x1), dy = Math.max(b.y0 - y, 0, y - b.y1), dz = Math.max(b.z0 - z, 0, z - b.z1);
+      if (Math.hypot(dx, dy, dz) > r) continue;
+      if (this.carve(b, x, y, z, r * Math.min(1.4, 0.55 + force * 0.09))) changed = true;
+    }
+    if (changed) { World.index(); if (send) Net.send('ev', { t: 'dst', x: r3(x), y: r3(y), z: r3(z), r: r3(r), f: r3(force) }); }
+    return changed;
+  },
+  // a cut through walls along a line (level 3's beam, the Thunderclap's flashes)
+  line(x1, z1, x2, z2, y, width, force, send = true) {
+    const L = Math.hypot(x2 - x1, z2 - z1), n = Math.max(1, Math.ceil(L / (width * 0.8)));
+    let any = false; for (let i = 0; i <= n; i++) { const u = i / n; if (this.hit(lerp(x1, x2, u), y, lerp(z1, z2, u), width, force, false)) any = true; }
+    if (send && any) Net.send('ev', { t: 'dsl', a: [r3(x1), r3(z1), r3(x2), r3(z2)], y: r3(y), w: r3(width), f: r3(force) });
+  },
+  onNet(m) { if (m.t === 'dst') this.hit(m.x, m.y, m.z, m.r, m.f, false); else if (m.t === 'dsl') this.line(m.a[0], m.a[1], m.a[2], m.a[3], m.y, m.w, m.f, false); else if (m.t === 'crt') this.crater(m.x, m.y, m.z, m.R, false); },
+  // ── the grid ──
+  split(b) {
+    const D = b.dest, w = b.x1 - b.x0, h = b.y1 - b.y0, d = b.z1 - b.z0;
+    let s = 1.25; while (Math.max(1, Math.round(w / s)) * Math.max(1, Math.round(h / s)) * Math.max(1, Math.round(d / s)) > 420) s *= 1.15;
+    const nx = Math.max(1, Math.round(w / s)), ny = Math.max(1, Math.round(h / s)), nz = Math.max(1, Math.round(d / s)), cw = w / nx, ch = h / ny, cd = d / nz;
+    const cells = [], inst = new THREE.InstancedMesh(this.cellGeo || (this.cellGeo = new THREE.BoxGeometry(1, 1, 1)), D.mat, nx * ny * nz);
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) for (let k = 0; k < nz; k++) {
+      const x0 = b.x0 + i * cw, y0 = b.y0 + j * ch, z0 = b.z0 + k * cd, idx = cells.length;
+      const box = { x0, x1: x0 + cw, y0, y1: y0 + ch, z0, z1: z0 + cd, cellOf: b };
+      cells.push({ i, j, k, idx, box, alive: true, x: x0 + cw / 2, y: y0 + ch / 2, z: z0 + cd / 2 }); World.boxes.push(box);
+      _bkP.set(x0 + cw / 2, y0 + ch / 2, z0 + cd / 2); _bkS.set(cw * 1.002, ch * 1.002, cd * 1.002); _bkM.compose(_bkP, _bkQ.identity(), _bkS); inst.setMatrixAt(idx, _bkM);
+    }
+    inst.instanceMatrix.needsUpdate = true; World.G.add(inst);
+    for (const m of D.meshes) if (m) m.visible = false;
+    b.off = true; const bi = World.boxes.indexOf(b); if (bi >= 0) World.boxes.splice(bi, 1);
+    Object.assign(D, { cells, inst, nx, ny, nz, cw, ch, cd, grid: (i, j, k) => (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) ? null : cells[(i * ny + j) * nz + k] });
+  },
+  carve(b, x, y, z, r) {
+    const D = b.dest; if (!D.cells) this.split(b);
+    let gone = 0;
+    for (const c of D.cells) if (c.alive && Math.hypot(c.x - x, c.y - y, c.z - z) < r) { this.drop(b, c, x, y, z, true); gone++; }
+    if (!gone) return false;
+    this.settle(b, x, y, z);
+    const col = D.mat.uniforms && D.mat.uniforms.uColor ? '#' + D.mat.uniforms.uColor.value.getHexString() : D.mat.color ? '#' + D.mat.color.getHexString() : '#2a2030';
+    FX.dust(x, y, z, Math.min(30, 6 + gone * 2), { speed: 5, size: [0.5, 1.2], up: 1.5, color: '#6a5c6a' });
+    FX.chips(x, y, z, { dir: [0, 1, 0], n: 8 + gone, speed: [4, 12], spread: 1.4, size: [0.06, 0.16] });
+    Sound.say('wallBreak', { pan: panOf(x, z), n: gone }); Cam.addTrauma(Math.min(0.5, 0.1 + gone * 0.03));
+    return true;
+  },
+  drop(b, c, x, y, z, blown) { // a block leaves the wall: its collision goes, it becomes rubble (blown out of the blast, or falling)
+    const D = b.dest; c.alive = false;
+    const bi = World.boxes.indexOf(c.box); if (bi >= 0) World.boxes.splice(bi, 1);
+    _bkM.makeScale(0, 0, 0); D.inst.setMatrixAt(c.idx, _bkM); D.inst.instanceMatrix.needsUpdate = true;
+    const col = D.kind === 'plank' ? '#3a2a36' : '#2c2232';
+    const dx = c.x - x, dy = c.y - y, dz = c.z - z, L = Math.hypot(dx, dy, dz) || 1, sp = blown ? rand(4, 11) : rand(0, 1.5);
+    const n = blown ? 2 : 1; // a blown block breaks in two; a falling one comes down whole
+    for (let q = 0; q < n; q++) Breakables.spawnChunk(c.x + rand(-0.2, 0.2), c.y + rand(-0.2, 0.2), c.z + rand(-0.2, 0.2), dx / L * sp + rand(-1.5, 1.5), (blown ? dy / L * sp + rand(2, 5) : 0), dz / L * sp + rand(-1.5, 1.5), D.cw / n * rand(0.7, 1), D.ch * rand(0.6, 0.95), D.cd * rand(0.7, 1), col);
+  },
+  // what nothing holds up comes down: a block stands if it's on the ground (or on something solid), or joined to one that does;
+  // a plank or a span is held at its ends
+  settle(b, x, y, z) {
+    const D = b.dest, held = new Set(), q = [];
+    const grounded = (c) => (c.j === 0 && (b.y0 <= World.floorY + 0.2 || World.solidAt(c.x, b.y0 - 0.15, c.z))) || (D.kind === 'plank' && (c.i === 0 || c.i === D.nx - 1 || c.k === 0 || c.k === D.nz - 1) && World.solidAt(c.x + (c.i === 0 ? -D.cw : D.cw), c.y, c.z));
+    for (const c of D.cells) if (c.alive && grounded(c)) { held.add(c); q.push(c); }
+    while (q.length) { const c = q.pop(); for (const [di, dj, dk] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const n = D.grid(c.i + di, c.j + dj, c.k + dk); if (n && n.alive && !held.has(n)) { held.add(n); q.push(n); } } }
+    let fell = 0; for (const c of D.cells) if (c.alive && !held.has(c)) { this.drop(b, c, x, y, z, false); fell++; }
+    if (fell) { Sound.say('collapse', { pan: panOf(x, z), n: fell }); Cam.addTrauma(Math.min(0.6, 0.15 + fell * 0.02)); }
+  },
+  // ── craters ──
+  crater(x, y, z, R, send = true) {
+    if (!Settings.get('breakables') || R < 0.8) return;
+    const gy = World.groundAt(x, z, y + 1), Y = Number.isFinite(gy) ? gy : y, meshes = [];
+    // the bowl: dark, darkest in the middle, fading at the rim (a disc just above the roof)
+    const tex = this.bowlTex || (this.bowlTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,0,0.97)'); gr.addColorStop(0.55, 'rgba(6,3,6,0.9)'); gr.addColorStop(0.85, 'rgba(20,12,18,0.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })());
+    const bowl = new THREE.Mesh(new THREE.CircleGeometry(R * 1.15, 40), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })); bowl.rotation.x = -Math.PI / 2; bowl.position.set(x, Y + 0.025, z); bowl.renderOrder = 1; World.G.add(bowl); meshes.push(bowl);
+    // the rim: slabs of roof torn up and leaning outward, all the way round (rubble that's already at rest)
+    const n = Math.round(10 + R * 7);
+    for (let i = 0; i < n; i++) { const a = i / n * TAU + rand(-0.12, 0.12), rr = R * rand(0.75, 1.05), s = rand(0.3, 0.6) * Math.min(3.2, 0.6 + R * 0.32);
+      Breakables.spawnChunk(x + Math.cos(a) * rr, Y + s * 0.3, z + Math.sin(a) * rr, 0, 0, 0, s * rand(0.8, 1.6), s * rand(0.3, 0.6), s * rand(0.6, 1.2), pick(['#2c2232', '#3a2a36', '#241a26']), true, a); }
+    // and some thrown far, still coming down
+    for (let i = 0; i < Math.round(R * 4); i++) { const a = rand(0, TAU), sp = rand(5, 9 + R); Breakables.spawnChunk(x + Math.cos(a) * R * 0.5, Y + 0.3, z + Math.sin(a) * R * 0.5, Math.cos(a) * sp, rand(5, 11), Math.sin(a) * sp, rand(0.15, 0.4), rand(0.08, 0.2), rand(0.15, 0.35), pick(['#2c2232', '#3a2a36'])); }
+    Decals.add(x, z, Y, { kind: 'scorch', size: R * 2.6, color: '#040204', alpha: 0.95, heat: 0.45, cool: 0.12, life: 3600 }); // a scorch that cools slowly and never really goes
+    Player.groundCracks(x, Y, z, Math.round(8 + R * 2), R * 2.2, { color: '#ffb070', width: 0.05 + R * 0.01, life: 40 });
+    for (let i = 0; i < Math.round(R * 6); i++) FX.ember(x + rand(-R, R) * 0.6, Y + 0.1, z + rand(-R, R) * 0.6, { vy: rand(0.4, 1.5), life: rand(2, 5), color: pick(['#ff8a2a', '#ff5a2a', '#ffb070']) });
+    this.craters.push({ x, y: Y, z, R, meshes });
+    if (send) Net.send('ev', { t: 'crt', x: r3(x), y: r3(Y), z: r3(z), R: r3(R) });
+  },
+};
+// rubble with a given size and colour (walls coming down, crater rims); rest: placed already lying there, tilted by ang
+Breakables.spawnChunk = function (x, y, z, vx, vy, vz, sx, sy, sz, col, rest = false, ang = 0) {
+  while (this.chunks.length >= Math.min(this.CAP, Settings.get('rubble'))) { if (!this.chunks.length) return; this.chunks.shift(); }
+  const q = rest ? new THREE.Quaternion().setFromEuler(new THREE.Euler(rand(-0.5, 0.5), -ang, rand(0.2, 0.7) * (chance(0.5) ? 1 : -1))) : new THREE.Quaternion().setFromEuler(new THREE.Euler(rand(0, TAU), rand(0, TAU), rand(0, TAU)));
+  this.chunks.push({ x, y, z, vx, vy, vz, q, w: rest ? [0, 0, 0] : [rand(-6, 6), rand(-6, 6), rand(-6, 6)], s: [sx, sy, sz], col, rest });
+  this.dirty = true;
+};
 
 // ── js/hud.js ──
 // ─── Counterstance 3D · HUD & captions (2D canvas over the 3D view) ─────────
@@ -12014,7 +12141,7 @@ const Menu = {
     const pct = (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`);
     range('flash', 'flashes', pct); range('motion', 'motionFx', pct); range('stop', 'hitstop', pct); range('grade', 'grade', pct); range('grain', 'grain', pct);
     range('hud', 'hudScale', (v) => `${Math.round(v * 100)}%`); range('dmgs', 'dmgSize', (v) => `${Math.round(v * 100)}%`);
-    check('ink', 'inkFrames'); check('speckle', 'speckle'); check('kribbon', 'kaguraRibbon'); check('elimpress', 'elimPress'); check('perfhud', 'perfHud'); check('ksound', 'kaguraSound'); check('csfx', 'classicSfx'); range('shafts', 'shafts', pct); range('oblur', 'objectBlur', pct); range('bblur', 'bodyBlur', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
+    check('ink', 'inkFrames'); check('speckle', 'speckle'); check('kribbon', 'kaguraRibbon'); check('elimpress', 'elimPress'); check('perfhud', 'perfHud'); check('ksound', 'kaguraSound'); check('csfx', 'classicSfx'); range('sspace', 'sfxSpace', pct); range('shafts', 'shafts', pct); range('oblur', 'objectBlur', pct); range('bblur', 'bodyBlur', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
     range('astart', 'arcadeStart', (v) => `WAVE ${v}${v % 5 === 0 ? ' · BOSS' : ''}`, (v) => { Settings.set('arcadeStart', v); this.refreshTitle(); });
     range('acount', 'arcadeCount', (v) => ['FEWER', 'NORMAL', 'MORE'][v]);
     range('haz', 'hazards', (v) => ['OFF', 'CALM', 'NORMAL', 'WILD'][v]);
@@ -12826,7 +12953,7 @@ Object.assign(Game, {
     P.groundCracks(x, y, z, 14, R * 0.8, { color: '#ff8a2a', width: 0.07, life: 2 });
     for (let i = 0; i < 12; i++) { const a = rand(0, TAU), rr = rand(0, R * 0.6); FX.smoke(x + Math.cos(a) * rr, y, z + Math.sin(a) * rr, { r: rand(1.2, 2.2), life: rand(2, 3), color: '#2a1410', vy: rand(1.5, 3), alpha: 0.4 }); }
     for (let i = 0; i < 30; i++) FX.ember(x + rand(-R, R) * 0.5, y + rand(0, 3), z + rand(-R, R) * 0.5, { vy: rand(2, 6), life: rand(1, 2.2), color: pick(['#ff8a2a', '#ffe28a', '#ff2a55']) });
-    FX.keyLight(x, y + 3, z, 5, '#ff8a2a'); Cam.addTrauma(1.2); Cam.kickDir(0, -1, 0, 4); Breakables.blast(x, y, z, R, 6);
+    FX.keyLight(x, y + 3, z, 5, '#ff8a2a'); Cam.addTrauma(1.2); Cam.kickDir(0, -1, 0, 4); Breakables.blast(x, y, z, R, 6); Destruct.hit(x, y + 1, z, R * 0.7, 9); Destruct.crater(x, y, z, R * 0.75); // the dragon's crash: an enormous crater
     for (const e of Enemies.list) if (e.alive && e.state !== 'spawn' && Math.hypot(e.x - x, e.z - z) < R) { e.takeHit({ dmg: r.dmg, dir: [e.x - x, e.z - z], power: 4, kind: 'release', launch: 13 }); const c = e.center; FX.burst(c[0], c[1], c[2], 24, { speed: [5, 16], colors: ['#fff3c8', '#ff8a2a', '#ff2a55'], life: [0.2, 0.7] }); }
     if (Settings.get('kaguraSound')) Sound.dragonCrash2(Math.min(1.5, 0.7 + r.debt / 25)); else Sound.dragonCrash(Math.min(1.5, 0.7 + r.debt / 25));
     P.starCam = { fov: 0, lift: 0 };
@@ -12970,6 +13097,7 @@ Object.assign(Game, {
   // one flash: from where the hero is to a point past the target, instant, and the world catches up after
   thunderFlash(r, a, b, i, tg, light = false) {
     const P = Player, ga = this.groundY(a[0], a[1], r.y0), gb = this.groundY(b[0], b[1], r.y0), len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 0.01;
+    if (!light) Destruct.line(a[0], a[1], b[0], b[1], Math.max(ga, gb) + 1, 0.7, 5); // a flash goes through walls (CS-121)
     if (light) { // the flurry: a thin line each, and they pile up into a web over them
       if (i % 3 === 0) FX.ghost(P, '#bfe8ff', 0.5, 0.3);
       const hy = 0.6 + (i % 5) * 0.2;
@@ -13144,7 +13272,7 @@ Object.assign(Game, {
         r.phase = 'sheath'; r.t = 0; r.shot = null; Cam.cine = null; P.anim.play(A.zenSheath, 1);
         FX.shockwave(P.x, P.y + 0.5, P.z, 2, 1.2); FX.ring(P.x, P.y + 0.05, P.z, 0.5, 14, { color: '#bfe8ff', life: 0.6, thick: 0.12, ground: true });
         P.groundCracks(P.x, P.y, P.z, 10, 5, { color: '#bfe8ff', width: 0.06, life: 1.6 }); FX.dust(P.x, P.y, P.z, 30, { speed: 9, size: [0.5, 1.2], life: [0.8, 1.6] });
-        Sound.say('godLanding'); Breakables.blast(r.fx, gy, r.fz, 8, 6); Sound.thunderclap(0, 1.4); Cam.addTrauma(1);
+        Sound.say('godLanding'); Breakables.blast(r.fx, gy, r.fz, 8, 6); Destruct.hit(r.fx, gy + 1, r.fz, 7, 9); Destruct.crater(r.fx, gy, r.fz, 7); Sound.thunderclap(0, 1.4); Cam.addTrauma(1);
       }
       return;
     }
@@ -13291,6 +13419,7 @@ Object.assign(Game, {
     for (let i = 0; i < 10; i++) FX.smoke(ex + rand(-0.6, 0.6) * s, gy, ez + rand(-0.6, 0.6) * s, { r: s * rand(0.25, 0.45), life: rand(2, 3), color: '#6a5a50', vy: s * rand(0.08, 0.2), alpha: 0.35 });
     FX.keyLight(ex, gy + s, ez, 4, '#fff3c8'); FX.screenFlash(0.3, '#fff3c8'); Cam.addTrauma(0.5); FX.shafts(ex, gy + s, ez, 1, '#fff3c8');
     Sound.starShimmer(); Sound.starBlast(Math.min(0.35, cd / 600), r.vol);
+    { const g = Number.isFinite(World.groundAt(P.x, P.z, P.y + 2)) ? P.y : gy; Destruct.line(P.x, P.z, ex, ez, g + 1.2, r.width * 0.5 + 1.2, 10); for (let d = 6; d < r.len; d += 9) { const px = P.x + dx * d, pz = P.z + dz * d; Destruct.crater(px, World.groundAt(px, pz, P.y + 4), pz, Math.min(4, 1.5 + r.width * 0.15)); } Destruct.crater(ex, gy, ez, Math.min(10, 4 + r.len * 0.04)); } // the Star: a trench of craters down its line, everything in the way cut through, and an enormous crater where it ends
   },
   starStrike(r, b) { // the blade of light hits the ground
     const P = Player, [dx, dz] = r.dir, ex = P.x + dx * r.len, ez = P.z + dz * r.len, y = P.y + 0.05;
@@ -13533,7 +13662,7 @@ Object.assign(Game, {
 //    come through a quieter bus (a setting): side by side, you hear their laptop too.
 
 
-const NET_PROTO = 7; // 7 (2026-10-02): 'brk', a prop broken (CS-121). 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
+const NET_PROTO = 8; // 8 (2026-10-02): 'dst', 'dsl', 'crt' (walls carved, craters). 7 (2026-10-02): 'brk', a prop broken (CS-121). 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
 const NET_PROTO_OLD = 4; // bumped when the messages change: two different builds warn instead of misbehaving
 
 const b64u = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -14053,7 +14182,8 @@ const Net = {
       case 'clr': if (this.role === 'guest' && Game.mode === 'arcade' && Game.state !== 'title') { Arcade.cleared(m.card); Game.banner = { text: m.card.clean ? 'UNTOUCHED' : 'CLEARED', t: 0, n: m.card.n }; } break;
       case 'hurt': if (this.role === 'host' && Arcade.stats) Arcade.stats.hurt = true; break;
       case 'heal': Player.gainHp(m.n); FX.ring(Player.x, Player.y + 1, Player.z, 0.2, 1.4, { color: PINK, life: 0.3, thick: 0.05 }); if (!this.healNoteAt || Time.real - this.healNoteAt > 2) { this.healNoteAt = Time.real; HUD.notes.push({ text: `${Partner.label} IS HEALING YOU`, t: 0, color: PINK }); } break;
-      case 'brk': Breakables.onNet(m); break; // something broke on their screen (CS-121)
+      case 'brk': Breakables.onNet(m); break;
+      case 'dst': case 'dsl': case 'crt': Destruct.onNet(m); break; // a wall carved or a crater made on their screen (CS-121) // something broke on their screen (CS-121)
       case 'gift': Combat.debt += m.n; HUD.notes.push({ text: `+${m.n} WEIGHT`, t: 0, color: COL.gold }); break; // a read the host's enemy paid for
       case 'over': if (this.role === 'guest') this.runOver(); break;
       case 'reviveAb': if (Player.state === 'dead') this.revive(0.6, `${Partner.label} REVIVED YOU`); break;
@@ -15305,5 +15435,5 @@ const Touch = {
   Promise.race([fontsReady, new Promise((r) => setTimeout(r, 1500))]).then(() => Menu.setReady());
 })();
 
-Object.assign(window, { Breakables, Touch, Net, Partner, Arcade, CoopUI, Dojo, Abilities, ABILITIES, HERALD, Game, Player, Combat, Enemies, Threats, FX, R, Cam, Input, Time, World, Level, NIGHT_ONE, Menu, Settings, Tune, Decals, Cutscene, CS_BIRTH, Perf, RigDebug, Sound, V3, T_GLOW, T_STREAK, T_STAR, T_RING, PARRY_WINDOW, tierFor, wrapAngle });
+Object.assign(window, { Breakables, Destruct, Touch, Net, Partner, Arcade, CoopUI, Dojo, Abilities, ABILITIES, HERALD, Game, Player, Combat, Enemies, Threats, FX, R, Cam, Input, Time, World, Level, NIGHT_ONE, Menu, Settings, Tune, Decals, Cutscene, CS_BIRTH, Perf, RigDebug, Sound, V3, T_GLOW, T_STREAK, T_STAR, T_RING, PARRY_WINDOW, tierFor, wrapAngle });
 </script>

@@ -980,7 +980,7 @@ Object.assign(Player, {
       const d = Math.hypot(e.x - x, e.z - z);
       if (d < Rr && Math.abs(e.y - y) < 2.5) e.takeHit({ dmg: dmg * (1 - 0.5 * d / Rr), dir: [e.x - x, e.z - z], power: 1.5 + v * 0.02, kind: 'dive', launch: 6 + v * 0.1 });
     }
-    Time.freeze(Math.min(0.3, 0.05 + v * 0.002)); Breakables.blast(x, y, z, Rr + 1, 2 + v * 0.06); // the dive takes the roof's clutter with it
+    Time.freeze(Math.min(0.3, 0.05 + v * 0.002)); Breakables.blast(x, y, z, Rr + 1, 2 + v * 0.06); Destruct.hit(x, y + 0.6, z, 1.5 + v * 0.04, v / 9); if (v > 34) Destruct.crater(x, y, z, 0.8 + v * 0.035); // the dive takes the roof's clutter with it, and leaves a crater
     if (!Time.coop && v > 40) Time.slowmo(0.35, 0.08, 0.35); // solo only (GDD pillar 8)
     Cam.addTrauma(0.35 + v * 0.01); Cam.punchZoom(0.03 + v * 0.0006); Cam.kickDir(0, -1, 0, 1 + v * 0.04);
     FX.shockwave(x, y + 0.2, z, 0.8 + v * 0.015, 1.3);

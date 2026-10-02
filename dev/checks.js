@@ -292,6 +292,18 @@ check('breakables', () => {
   return { ok: !c.alive && pieces > 5 && resting === pieces && boxGone && slammed >= 1, detail: `${Breakables.list.length} props · the crate broke: ${!c.alive}, ${pieces} pieces, ${resting} at rest, its wall gone: ${boxGone} · a slam broke ${slammed}` + errsOut() };
 });
 
+// ── Walls come down (CS-121, the user, 2026-10-02: "being able to break walls, floor and roofs, large counters leaving enormous
+// marks or craters"): a blow at the base of the 9 m climbing wall brings it all down, the hole is walkable, a restart puts it back ──
+check('walls', () => {
+  fresh(4); const W = Destruct.list.find((b) => Math.abs((b.x0 + b.x1) / 2 - 10) < 0.5 && Math.abs((b.z0 + b.z1) / 2 + 40) < 0.5);
+  if (!W) return { ok: false, detail: 'the 9 m wall is not registered' };
+  const cx = (W.x0 + W.x1) / 2, cz = (W.z0 + W.z1) / 2, solid0 = World.solidAt(cx, 4, cz);
+  Destruct.hit(cx, 1, cz + 0.6, 1.6, 6); __run(1.5); const gone = !World.solidAt(cx, 4, cz), cells = W.dest.cells.length, left = W.dest.cells.filter((c) => c.alive).length;
+  Destruct.crater(cx - 6, 0, cz + 6, 4); const craters = Destruct.craters.length;
+  fresh(4); const back = World.solidAt(cx, 4, cz) && !W.dest.cells && Destruct.craters.length === 0;
+  return { ok: solid0 && gone && left === 0 && craters === 1 && back, data: { cells }, detail: `${Destruct.list.length} pieces of world can break · the wall: ${cells} blocks, ${left} left standing, its space clear: ${gone} · a crater made: ${craters === 1} · a restart puts it back: ${back}` + errsOut() };
+});
+
 // ── Parry the ground (CS-157, the user, 2026-10-01: "why can't I parry fall damage??"): a 20 m fall hurts unanswered; a parry
 // pressed on the way down, or just after the landing, takes none of it, through the one parry ──
 check('groundParry', () => {

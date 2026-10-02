@@ -145,7 +145,7 @@ const Sound = (() => {
     const g = ctx.createGain();
     env(g, t, a, gain, d);
     o.connect(g); g.connect(dest);
-    if (verbAmt) { const s = ctx.createGain(); s.gain.value = verbAmt; g.connect(s); s.connect(verbSend); }
+    if (verbAmt) { const s = ctx.createGain(); s.gain.value = verbAmt * wetK; g.connect(s); s.connect(verbSend); }
     o.start(t); o.stop(t + a + d + 0.05);
     return o;
   }
@@ -158,7 +158,7 @@ const Sound = (() => {
     let node = s;
     if (shaper) { const ws = ctx.createWaveShaper(); ws.curve = shaper; node.connect(ws); node = ws; }
     node.connect(fl); fl.connect(g); g.connect(dest);
-    if (verbAmt) { const sd = ctx.createGain(); sd.gain.value = verbAmt; g.connect(sd); sd.connect(verbSend); }
+    if (verbAmt) { const sd = ctx.createGain(); sd.gain.value = verbAmt * wetK; g.connect(sd); sd.connect(verbSend); }
     s.start(t, Math.random() * 1.2); s.stop(t + a + d + 0.05);
     return s;
   }
@@ -292,6 +292,7 @@ const Sound = (() => {
     if (v > 6 && ok() && Math.random() < 0.25) crack({ t, gain: 0.05 + Math.random() * 0.08, dest: out('sfx', (Math.random() - 0.5) * 0.4), f: 3000 + Math.random() * 4000, d: 0.004 });
   }
 
+  let wetK = 1; // the echo on the sound being made (say() sets it for the new sounds)
   let force = false; // test hook: schedule sounds even while the context is suspended
   const ok = () => started && !muted && ctx && (ctx.state === 'running' || force);
 
@@ -1684,7 +1685,7 @@ const Sound = (() => {
       const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = Math.min(900, Math.PI * f * dec / 6.9); // Q from the decay time (-60 dB)
       const g = ctx.createGain(); g.gain.value = gain * M.g[i] * bp.Q.value * ctx.sampleRate / (2 * Math.PI * f) * 6; // a narrow band rings only as loud as its bandwidth lets an impulse in: this makes each mode ring at about `gain`
       eg.connect(bp); bp.connect(g); g.connect(dest);
-      if (verbAmt) { const v = ctx.createGain(); v.gain.value = verbAmt; g.connect(v); v.connect(verbSend); }
+      if (verbAmt) { const v = ctx.createGain(); v.gain.value = verbAmt * wetK; g.connect(v); v.connect(verbSend); }
     });
     s.start(t); s.stop(t + 0.01);
   }
@@ -1729,7 +1730,7 @@ const Sound = (() => {
   }
   // The rooftops answering: two short slaps off the buildings, darker each time (a city at night is a hard, open space).
   function slap({ t = now(), src, gain = 0.25, times = [0.083, 0.151], lp = 2200 }) {
-    times.forEach((dt, i) => { const dl = ctx.createDelay(0.5); dl.delayTime.value = dt; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp / (i + 1); const g = ctx.createGain(); g.gain.value = gain / (i + 1); const p = ctx.createStereoPanner(); p.pan.value = i ? 0.6 : -0.6; src.connect(dl); dl.connect(f); f.connect(g); g.connect(p); p.connect(sfx); });
+    times.forEach((dt, i) => { const dl = ctx.createDelay(0.5); dl.delayTime.value = dt; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp / (i + 1); const g = ctx.createGain(); g.gain.value = gain * wetK / (i + 1); const p = ctx.createStereoPanner(); p.pan.value = i ? 0.6 : -0.6; src.connect(dl); dl.connect(f); f.connect(g); g.connect(p); p.connect(sfx); });
   }
   // Fire: a roar (noise in the low mids, breathing) with crackle in it.
   function roar({ t = now(), d = 0.7, gain = 0.3, dest, f = 700 }) {
@@ -1807,7 +1808,7 @@ const Sound = (() => {
     if (comp) { const c = ctx.createDynamicsCompressor(); c.threshold.value = -18; c.knee.value = 4; c.ratio.value = 5; c.attack.value = 0.006; c.release.value = 0.09; node.connect(c); node = c; }
     const tg = ctx.createGain(); tg.gain.value = Math.pow(10, trimDb / 20); node.connect(tg); node = tg; // the action's level (TRIM)
     node.connect(out(w ? 'world' : 'sfx', pan));
-    if (space) { const sg = ctx.createGain(); sg.gain.value = space; node.connect(sg); sg.connect(roof()); }
+    if (space) { const sg = ctx.createGain(); sg.gain.value = space * wetK; node.connect(sg); sg.connect(roof()); }
     return inp;
   }
   const vary = (x, k = 0.06) => x * (1 + (Math.random() * 2 - 1) * k); // every sound a little different every time
@@ -1904,6 +1905,8 @@ const Sound = (() => {
     break_metal: [(o) => debrisBreak({ pan: o.pan || 0, heavy: !!o.big }), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true, drive: 2, space: 0.35 }); snap({ t, gain: 0.8, dest: B }); modal({ t, mat: 'plate', pitch: vary(0.9), gain: 0.12, dest: B, damp: 1.6, verbAmt: 0.3 }); modal({ t: t + 0.12, mat: 'plate', pitch: vary(1.3), gain: 0.06, dest: B, damp: 1 }); crunch({ t, f: 700, d: 0.08, gain: 0.35, dest: B }); }], // a vent folding: the clang, and the ring off the sheet as it lands
     break_tile: [(o) => debrisBreak({ pan: o.pan || 0, heavy: !!o.big }), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true, space: 0.2 }); for (let i = 0; i < 6; i++) { const ti = t + i * rand(0.03, 0.07); snap({ t: ti, gain: 0.35, dest: B, bright: 1.4 }); modal({ t: ti, mat: 'stone', pitch: rand(2.2, 3), gain: 0.18, dest: B, damp: 0.5 }); } }], // tiles sliding off one by one, each its own clack
     break_stone: [(o) => debrisBreak({ pan: o.pan || 0, heavy: true }), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true, drive: 2.5, space: 0.3 }); snap({ t, gain: 1, dest: B }); modal({ t, mat: 'slab', gain: 0.45, dest: B }); thump({ t, f: 55, d: 0.35, gain: 0.45, dest: B }); grit({ t: t + 0.05, d: 0.8, n: 26, f: 1800, gain: 0.22, dest: B }); }], // a pillar: the crack, the slab, rubble pouring
+    wallBreak: [(o) => debrisBreak({ pan: o.pan || 0, heavy: true }), (o) => { const t = now(), n = Math.min(12, o.n || 1), B = bus2(o.pan || 0, { world: true, drive: 3, space: 0.3 }); snap({ t, gain: 1, dest: B }); crunch({ t, f: 320, d: 0.14, gain: 0.7, dest: B }); modal({ t, mat: 'slab', pitch: vary(0.85), gain: 0.55, dest: B }); thump({ t, f: 42, from: 4, d: 0.5 + n * 0.04, gain: 0.6, dest: B }); grit({ t: t + 0.04, d: 0.6 + n * 0.08, n: 16 + n * 3, f: 1500, q: 2, gain: 0.25, dest: B }); }], // masonry blown out: a crack, the slabs, rubble pouring
+    collapse: [(o) => rumble ? rumble({}) : debrisBreak({ heavy: true }), (o) => { const t = now(), n = Math.min(40, o.n || 4), B = bus2(o.pan || 0, { world: true, drive: 2.5, space: 0.35 }); for (let i = 0; i < Math.min(8, 2 + n / 4); i++) { const ti = t + 0.15 + i * rand(0.05, 0.12); modal({ t: ti, mat: 'slab', pitch: rand(0.6, 1), gain: 0.4, dest: B }); thump({ t: ti, f: rand(36, 52), d: 0.3, gain: 0.35, dest: B, click: 0 }); } noise({ buf: brown, t: t + 0.1, a: 0.08, d: 1.2 + n * 0.03, gain: 0.4, dest: B, filter: 'lowpass', f: 700, f2: 90, fTime: 1.2 }); grit({ t: t + 0.2, d: 1.2, n: 30, f: 1300, gain: 0.25, dest: B }); }], // what's above comes down: a groan, then block after block landing, rubble rolling
     // bodies landing
     slamAttack: [(o) => groundSlam(o.k || 1), (o) => { const t = now(), k = o.k || 1, B = bus2(0, { drive: 2.5, space: 0.2 }); snap({ t, gain: 0.9, dest: B }); modal({ t, mat: 'stone', gain: 0.6, dest: B }); thump({ t, f: 48, d: 0.4 + 0.1 * k, gain: 0.55, dest: B }); grit({ t: t + 0.03, d: 0.5, n: 20, f: 1900, gain: 0.22, dest: B }); }], // the blade into the roof
     plummetLand: [(o) => groundSlam(o.k || 1.3), () => { const t = now(), B = bus2(0, { drive: 3, space: 0.25 }); air({ t: t - 0.0, d: 0.04, f0: 400, f1: 1600, gain: 0.25, dest: B }); snap({ t, gain: 1, dest: B, bright: 1.3 }); modal({ t, mat: 'stone', pitch: 0.9, gain: 0.55, dest: B }); thump({ t, f: 44, from: 4, d: 0.5, gain: 0.6, dest: B }); grit({ t: t + 0.08, d: 0.7, n: 22, f: 2200, gain: 0.2, dest: B }); }], // straight down: one hard spike, the debris going up and raining back
@@ -1942,9 +1945,12 @@ const Sound = (() => {
   // Each new sound's level, matched to what it replaces: the classic version's level + 3 dB (punchier, the mix kept): the mean of the peak and the loudest-400-ms differences (peaks alone undercount a long tail; the 400 ms alone undercounts a short swish).
   // Measured offline through the whole chain, 2026-10-02 (dev/lab/report.mjs); without it the rebuilt sounds ran 10-15 dB hot and a
   // vault was as loud as an explosion. Re-measure and update when a recipe changes (CHANGELOG 2026-10-02).
-  const TRIM = { chip_wood: -9, chip_clay: -11, chip_metal: -12, chip_tile: -8, chip_stone: -13, break_wood: -8, break_clay: -9, break_metal: -13, break_tile: -13, break_stone: -10, slamAttack: 3, plummetLand: 3, dragLand: 2, dash: -10.0, airDash: -19.5, blink: -15.2, follow: -9.7, finisherStep: -8.3, enemyDash: -2.3, wheelLaunch: -11.0, wheelCharge: -17.5, grappleArc: -9.5, grappleHop: -5.7, grappleLand: -8.8, wheelKick: -10.9, spinCut: -16.5, catchSnap: -20.6, podHiss: -18.9, doubleJump: -1.4, wallKickOff: -4.8, vault: -9.7, climb: -7.2, wallCatch: -7.5, wallKick: -3.5, slideJump: -4.8, wheelSpring: -5.8, enemyStep: -7.3, swing: -22.2, wheelWhir: 7.9, wheelAir: -5.6, plummetStart: -0.4, dragDown: 0.8, finisherSwing: -24, kaguraSwing: -18.8, dragonDive: -19.8, chiburi: -8.1, thunderCharge: -8.6, swordFlick: -22.1, catchSwing: -9.7, parryRound: -10.8, strainShove: -21.4, hit: -4.3, wheelHit: 12, beamHit: -7.7, kaguraHit: -7.1, dragonBurn: -8.4, kneeHurt: -12.4, wheelLand: -13.7, catchLand: -11.3, sheath: -14.2, blast: -6.4, blastFar: -3.1, waveDrop: -5.9, godLanding: -6.7, lightning: -6.9, thunderFar: -10.1, thunderGod: -5.4, iaiLevel: -17.8, rushLevel: -12.6, jumpCharged: -14.8, wheelLevel: -12.5, jumpTier: -12.9, gatherTier: -17.4, glintEnemy: -11.1, glintSky: -12.6, release: -5.0, killLine: -12.9 };
+  const TRIM = { wallBreak: -6, collapse: -4, chip_wood: -9, chip_clay: -11, chip_metal: -12, chip_tile: -8, chip_stone: -13, break_wood: -8, break_clay: -9, break_metal: -13, break_tile: -13, break_stone: -10, slamAttack: 3, plummetLand: 3, dragLand: 2, dash: -10.0, airDash: -19.5, blink: -15.2, follow: -9.7, finisherStep: -8.3, enemyDash: -2.3, wheelLaunch: -11.0, wheelCharge: -17.5, grappleArc: -9.5, grappleHop: -5.7, grappleLand: -8.8, wheelKick: -10.9, spinCut: -16.5, catchSnap: -20.6, podHiss: -18.9, doubleJump: -1.4, wallKickOff: -4.8, vault: -9.7, climb: -7.2, wallCatch: -7.5, wallKick: -3.5, slideJump: -4.8, wheelSpring: -5.8, enemyStep: -7.3, swing: -22.2, wheelWhir: 7.9, wheelAir: -5.6, plummetStart: -0.4, dragDown: 0.8, finisherSwing: -24, kaguraSwing: -18.8, dragonDive: -19.8, chiburi: -8.1, thunderCharge: -8.6, swordFlick: -22.1, catchSwing: -9.7, parryRound: -10.8, strainShove: -21.4, hit: -4.3, wheelHit: 12, beamHit: -7.7, kaguraHit: -7.1, dragonBurn: -8.4, kneeHurt: -12.4, wheelLand: -13.7, catchLand: -11.3, sheath: -14.2, blast: -6.4, blastFar: -3.1, waveDrop: -5.9, godLanding: -6.7, lightning: -6.9, thunderFar: -10.1, thunderGod: -5.4, iaiLevel: -17.8, rushLevel: -12.6, jumpCharged: -14.8, wheelLevel: -12.5, jumpTier: -12.9, gatherTier: -17.4, glintEnemy: -11.1, glintSky: -12.6, release: -5.0, killLine: -12.9 };
   let trimDb = 0;
-  function say(name, o = {}) { if (!ok()) return; const e = SFX[name]; if (!e) return; if (classicOn()) return e[0](o); trimDb = TRIM[name] || 0; try { e[1](o); } finally { trimDb = 0; } }
+  // wetK: how much of the space the new sounds get (the user, 2026-10-02: "they have too much reverb/echo"): Settings → Audio → "Echo"
+  // scales the rooftop send, the slaps and the hall sends of every new sound (default 30% of the first pass). The old sounds and
+  // level 3's (approved as they are) play at 1.
+  function say(name, o = {}) { if (!ok()) return; const e = SFX[name]; if (!e) return; if (classicOn()) return e[0](o); trimDb = TRIM[name] || 0; wetK = Settings.get('sfxSpace'); try { e[1](o); } finally { trimDb = 0; wetK = 1; } }
 
   function _force(v) { force = v; }
   function setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : Settings.get('volume'); }

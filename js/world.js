@@ -53,7 +53,7 @@ const World = {
     this.layout = layout;
     if (this.G) { R.world.remove(this.G); this.G.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
     this.G = new THREE.Group(); R.world.add(this.G);
-    this.boxes = []; this.ramps = []; this.pads = []; this.fires = []; this.lanterns = []; this.wards = []; this.fades = [];
+    this.boxes = []; this.ramps = []; this.pads = []; this.fires = []; this.lanterns = []; this.wards = []; this.fades = []; Destruct.clearLayout();
     if (layout === 'arena') this.buildArena(this.G);
     else if (layout.kind === 'playground') this.buildPlayground(this.G, layout);
     else this.buildLevel(this.G, layout);
@@ -131,17 +131,17 @@ const World = {
       const m = Math.max(r.w, r.d), eave = new THREE.Mesh(new THREE.CylinderGeometry(m * 0.78, m * 0.62, 0.35, 4, 1, true), this.eaveMat);
       eave.rotation.y = Math.PI / 4; eave.scale.set(r.w / m, 1, r.d / m); eave.position.set(r.x, y - 0.6, r.z); G.add(eave);
     }
-    this.box({ x0: r.x - r.w / 2, x1: r.x + r.w / 2, y0: base, y1: y, z0: r.z - r.d / 2, z1: r.z + r.d / 2, roof: r });
+    Destruct.register(this.box({ x0: r.x - r.w / 2, x1: r.x + r.w / 2, y0: base, y1: y, z0: r.z - r.d / 2, z1: r.z + r.d / 2, roof: r }), [body, top, tiles, trim], this.cityMats.body, 'roof'); // a rooftop takes craters (CS-121)
   },
   solid(G, w) { // walls and blocks: {x,z,w,d,y0,y1}
     const h = w.y1 - w.y0;
     const m = new THREE.Mesh(new THREE.BoxGeometry(w.w, h, w.d), w.plain ? this.wallMat : this.cityMats.body); m.position.set(w.x, w.y0 + h / 2, w.z); G.add(m);
-    if (w.trim) { const t = new THREE.Mesh(new THREE.BoxGeometry(w.w + 0.1, 0.05, w.d + 0.1), this.trimMat); t.position.set(w.x, w.y1, w.z); G.add(t); }
-    this.box({ x0: w.x - w.w / 2, x1: w.x + w.w / 2, y0: w.y0, y1: w.y1, z0: w.z - w.d / 2, z1: w.z + w.d / 2 });
+    let t = null; if (w.trim) { t = new THREE.Mesh(new THREE.BoxGeometry(w.w + 0.1, 0.05, w.d + 0.1), this.trimMat); t.position.set(w.x, w.y1, w.z); G.add(t); }
+    Destruct.register(this.box({ x0: w.x - w.w / 2, x1: w.x + w.w / 2, y0: w.y0, y1: w.y1, z0: w.z - w.d / 2, z1: w.z + w.d / 2 }), [m, t], m.material, 'wall', !!w.perm); // walls and blocks break (CS-121)
   },
   plank(G, p) { // a beam or board across a gap: {x,z,w,d,y}
     const m = new THREE.Mesh(new THREE.BoxGeometry(p.w, 0.22, p.d), this.topMat); m.position.set(p.x, p.y - 0.11, p.z); G.add(m);
-    this.box({ x0: p.x - p.w / 2, x1: p.x + p.w / 2, y0: p.y - 0.22, y1: p.y, z0: p.z - p.d / 2, z1: p.z + p.d / 2 });
+    Destruct.register(this.box({ x0: p.x - p.w / 2, x1: p.x + p.w / 2, y0: p.y - 0.22, y1: p.y, z0: p.z - p.d / 2, z1: p.z + p.d / 2 }), [m], this.topMat, 'plank');
   },
   prop(G, o) {
     if (o.k === 'lantern') return this.lantern(G, o.x, o.y, o.z);
@@ -196,7 +196,7 @@ const World = {
     const eave = new THREE.Mesh(new THREE.CylinderGeometry(Math.max(d.w, d.d) * 0.78, Math.max(d.w, d.d) * 0.62, 0.35, 4, 1, true), this.eaveMat);
     eave.rotation.y = Math.PI / 4; eave.scale.set(d.w / Math.max(d.w, d.d), 1, d.d / Math.max(d.w, d.d)); eave.position.set(d.x, d.h - 0.35, d.z); G.add(eave);
     const trim = new THREE.Mesh(new THREE.BoxGeometry(d.w + 0.24, 0.03, d.d + 0.24), this.trimMat); trim.position.set(d.x, d.h + 0.005, d.z); G.add(trim);
-    this.box({ x0: d.x - d.w / 2, x1: d.x + d.w / 2, y0: 0, y1: d.h, z0: d.z - d.d / 2, z1: d.z + d.d / 2 });
+    Destruct.register(this.box({ x0: d.x - d.w / 2, x1: d.x + d.w / 2, y0: 0, y1: d.h, z0: d.z - d.d / 2, z1: d.z + d.d / 2 }), [body, top, eave, trim], this.cityMats.body, 'wall');
   },
 
   city(G, keep, cx, cz, rMax, N = 380) {

@@ -999,7 +999,22 @@ The user: "physics based chaos"; "every little player's move leaves a visible im
 - **Co-op:** a break is sent ('brk', `NET_PROTO` 7), so both screens break the same prop.
 - **The roof answering** (`FX.chips`): stone chips thrown where a move meets the world: hard landings, wall kicks (off the wall's face), a dash pushing off, a slide's heel, a heavy parry's skid, a body slammed into the roof.
 - **Settings:** "Things that break" (on), "Rubble that stays", and "Marks on the world" (scales the chips).
-- **Next** (CS-121 stays open): breakable parts of the roofs themselves (railings, parapet sections, roof tiles under a dive), and stacked props that topple.
+- **Walls, blocks, platforms and pillars break for real** (2026-10-02, the user: "what I actually meant was being able to break walls, floor and roofs, large counters leaving enormous marks or craters"):
+  - **The first heavy blow** (force ≥ 2.5) splits the structure into a grid of solid blocks of about 1.25 m (up to 420), each with its own collision, drawn as one instanced mesh in the structure's own material.
+  - **Every blow** knocks out the blocks within its reach as rubble, two pieces each, blown outward.
+  - **Then whatever nothing holds up comes down.** A block stands if it's on the roof (or on something solid) or joined to one that is; a plank is held at its ends. A blow at the base of a wall brings the whole wall down; a hole in a platform's middle caves it in.
+  - **What does it:**
+    - slams: level 3 (r 3.5, force 5), the plummet, the drag slam, the plain slam;
+    - the dive (scaling with speed);
+    - the dragon's crash (force 9) and the god's landing;
+    - the Star: a trench cut along its line, force 10;
+    - the Thunderclap's flashes and level 3's beam cut a line through walls;
+    - explosions;
+    - an enemy thrown into a wall faster than 11 m/s.
+  - The Playground's outer walls stay (`perm`).
+- **Floors and rooftops take craters** (the towers go down 60 m, so a roof isn't punched through): a dark bowl, a ring of slabs torn up and leaning outward, more thrown far, a scorch that cools and stays, glowing fissures for 40 s, embers. They're enormous for the big Counters: the dragon R ≈ 0.75 × its reach, the god 7 m, the Star a trench of craters down its line and up to 10 m where it ends. Smaller ones come from level 3 (2.6), the drag slam (2.3), the plummet (1.5), a dive faster than 34 m/s, and explosions.
+- **A restart puts the world back.** Co-op sends every blow and crater ('dst', 'dsl', 'crt', `NET_PROTO` 8), and both screens carve the same blocks.
+- **Next** (CS-121 stays open): roofs you can fall *through* (hollow tops), parapets and railings, the main floor itself.
 
 ### 16.4 The dead stay · BUILT (2026-10-02, CS-167)
 The user: "did the guy really just squeeze vertically!? ... don't bother... just let the body be there"; the brutal kill "still suffers the same 'Squeezing away into nothing problem'".

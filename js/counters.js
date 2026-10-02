@@ -297,7 +297,7 @@ Object.assign(Game, {
     P.groundCracks(x, y, z, 14, R * 0.8, { color: '#ff8a2a', width: 0.07, life: 2 });
     for (let i = 0; i < 12; i++) { const a = rand(0, TAU), rr = rand(0, R * 0.6); FX.smoke(x + Math.cos(a) * rr, y, z + Math.sin(a) * rr, { r: rand(1.2, 2.2), life: rand(2, 3), color: '#2a1410', vy: rand(1.5, 3), alpha: 0.4 }); }
     for (let i = 0; i < 30; i++) FX.ember(x + rand(-R, R) * 0.5, y + rand(0, 3), z + rand(-R, R) * 0.5, { vy: rand(2, 6), life: rand(1, 2.2), color: pick(['#ff8a2a', '#ffe28a', '#ff2a55']) });
-    FX.keyLight(x, y + 3, z, 5, '#ff8a2a'); Cam.addTrauma(1.2); Cam.kickDir(0, -1, 0, 4); Breakables.blast(x, y, z, R, 6);
+    FX.keyLight(x, y + 3, z, 5, '#ff8a2a'); Cam.addTrauma(1.2); Cam.kickDir(0, -1, 0, 4); Breakables.blast(x, y, z, R, 6); Destruct.hit(x, y + 1, z, R * 0.7, 9); Destruct.crater(x, y, z, R * 0.75); // the dragon's crash: an enormous crater
     for (const e of Enemies.list) if (e.alive && e.state !== 'spawn' && Math.hypot(e.x - x, e.z - z) < R) { e.takeHit({ dmg: r.dmg, dir: [e.x - x, e.z - z], power: 4, kind: 'release', launch: 13 }); const c = e.center; FX.burst(c[0], c[1], c[2], 24, { speed: [5, 16], colors: ['#fff3c8', '#ff8a2a', '#ff2a55'], life: [0.2, 0.7] }); }
     if (Settings.get('kaguraSound')) Sound.dragonCrash2(Math.min(1.5, 0.7 + r.debt / 25)); else Sound.dragonCrash(Math.min(1.5, 0.7 + r.debt / 25));
     P.starCam = { fov: 0, lift: 0 };
@@ -441,6 +441,7 @@ Object.assign(Game, {
   // one flash: from where the hero is to a point past the target, instant, and the world catches up after
   thunderFlash(r, a, b, i, tg, light = false) {
     const P = Player, ga = this.groundY(a[0], a[1], r.y0), gb = this.groundY(b[0], b[1], r.y0), len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 0.01;
+    if (!light) Destruct.line(a[0], a[1], b[0], b[1], Math.max(ga, gb) + 1, 0.7, 5); // a flash goes through walls (CS-121)
     if (light) { // the flurry: a thin line each, and they pile up into a web over them
       if (i % 3 === 0) FX.ghost(P, '#bfe8ff', 0.5, 0.3);
       const hy = 0.6 + (i % 5) * 0.2;
@@ -615,7 +616,7 @@ Object.assign(Game, {
         r.phase = 'sheath'; r.t = 0; r.shot = null; Cam.cine = null; P.anim.play(A.zenSheath, 1);
         FX.shockwave(P.x, P.y + 0.5, P.z, 2, 1.2); FX.ring(P.x, P.y + 0.05, P.z, 0.5, 14, { color: '#bfe8ff', life: 0.6, thick: 0.12, ground: true });
         P.groundCracks(P.x, P.y, P.z, 10, 5, { color: '#bfe8ff', width: 0.06, life: 1.6 }); FX.dust(P.x, P.y, P.z, 30, { speed: 9, size: [0.5, 1.2], life: [0.8, 1.6] });
-        Sound.say('godLanding'); Breakables.blast(r.fx, gy, r.fz, 8, 6); Sound.thunderclap(0, 1.4); Cam.addTrauma(1);
+        Sound.say('godLanding'); Breakables.blast(r.fx, gy, r.fz, 8, 6); Destruct.hit(r.fx, gy + 1, r.fz, 7, 9); Destruct.crater(r.fx, gy, r.fz, 7); Sound.thunderclap(0, 1.4); Cam.addTrauma(1);
       }
       return;
     }
@@ -762,6 +763,7 @@ Object.assign(Game, {
     for (let i = 0; i < 10; i++) FX.smoke(ex + rand(-0.6, 0.6) * s, gy, ez + rand(-0.6, 0.6) * s, { r: s * rand(0.25, 0.45), life: rand(2, 3), color: '#6a5a50', vy: s * rand(0.08, 0.2), alpha: 0.35 });
     FX.keyLight(ex, gy + s, ez, 4, '#fff3c8'); FX.screenFlash(0.3, '#fff3c8'); Cam.addTrauma(0.5); FX.shafts(ex, gy + s, ez, 1, '#fff3c8');
     Sound.starShimmer(); Sound.starBlast(Math.min(0.35, cd / 600), r.vol);
+    { const g = Number.isFinite(World.groundAt(P.x, P.z, P.y + 2)) ? P.y : gy; Destruct.line(P.x, P.z, ex, ez, g + 1.2, r.width * 0.5 + 1.2, 10); for (let d = 6; d < r.len; d += 9) { const px = P.x + dx * d, pz = P.z + dz * d; Destruct.crater(px, World.groundAt(px, pz, P.y + 4), pz, Math.min(4, 1.5 + r.width * 0.15)); } Destruct.crater(ex, gy, ez, Math.min(10, 4 + r.len * 0.04)); } // the Star: a trench of craters down its line, everything in the way cut through, and an enormous crater where it ends
   },
   starStrike(r, b) { // the blade of light hits the ground
     const P = Player, [dx, dz] = r.dir, ex = P.x + dx * r.len, ez = P.z + dz * r.len, y = P.y + 0.05;
