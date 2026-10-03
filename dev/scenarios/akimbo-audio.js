@@ -3,6 +3,7 @@
 // records every call into Sound with its game time and what it cost the main thread, then renders that exact stretch offline:
 // the audio thread's cost (its share of real time), the nodes made, and any sample that isn't a number.
 //   node dev/tools/run.mjs dev/scenarios/akimbo-audio.js [--arg n=8] [--arg sec=5] [--arg form=thunder|release|kagura|star|none]
+//   (Clyde's Counters since 2026-10-03: thunder is the Dome, release and kagura the Spree, star the Sun Gun)
 //                                                       [--arg hero=clyde|vee] [--arg hp=600] [--arg fight=1 (they attack)]
 const N = ARGS.n || 8, SEC = ARGS.sec || 5, HERO = ARGS.hero || 'clyde', FORM = ARGS.form || (HERO === 'clyde' ? 'thunder' : 'none');
 Sound.init(); Sound.setVolume(0); // a running context, but nothing out of the speakers

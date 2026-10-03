@@ -209,6 +209,10 @@ const PG = {
     ['You', 'chargeSpeed', 'Charge speed', 0.25, 4, 0.05, (v) => `×${v.toFixed(2)}`, 'How fast a held attack climbs its levels (normally 0.25, 0.65 and 1.15 s).'],
     ['Abilities', 'abilityCost', 'Ability costs', 0, 4, 0.05, (v) => v ? `×${v.toFixed(2)}` : 'free'],
     ['Abilities', 'healMult', 'Heal per Weight', 0.25, 6, 0.05, (v) => `×${v.toFixed(2)}`],
+    ['Clyde', 'gunShotgun', 'Shotgun from', 1, 60, 1, (v) => `${v} parries`],
+    ['Clyde', 'gunSniper', 'Sniper from', 2, 90, 1, (v) => `${v} parries`],
+    ['Clyde', 'gunCannon', 'Sun Gun from', 3, 120, 1, (v) => `${v} parries`],
+    ['Clyde', 'gunTop', 'Sun Gun at its best', 4, 200, 1, (v) => `${v} parries`, 'His gun climbs a rung for every parry and drops as many rungs as the Weight a hit costs you. Each form gets faster and harder through its band. N in the Playground: +10 rungs.'],
   ],
   openTune() {
     const box = document.getElementById('tune-rows');
@@ -254,6 +258,7 @@ window.addEventListener('keydown', (e) => {
     if (who) { PG.last = { k: 'enemy', id: who }; Dojo.call(who); }
   }
   if (e.code === 'KeyB') PG.kaguraReady();
+  if (e.code === 'KeyN' && Player.hero === 'clyde') { Combat.gain(10, 0); HUD.notes.push({ text: `+10 PARRIES · ${Gun.held(Player.gun).toUpperCase()} · RUNG ${Player.gun.level}`, t: 0, color: '#ffb070' }); } // Clyde's ladder: ten parries' worth (no Weight)
   if (e.code === 'KeyG') { Combat.debt += Tune.get('gWeight'); HUD.notes.push({ text: `+${Tune.get('gWeight')} WEIGHT`, t: 0, color: COL.gold }); }
   if (e.code === 'F3') { Game.moveDebug = !Game.moveDebug; e.preventDefault(); }
 });

@@ -226,6 +226,7 @@ const Player = {
       case 'iaiCharge': this.stateIaiCharge(dt); break;
       case 'iai': this.stateIai(dt); break;
       case 'gather': this.stateGather(dt); break;
+      default: if (H.states && H.states[this.state]) H.states[this.state](this, dt, mv); // a hero's own (Clyde's Counters: the Spree's dash and spin, the Dome)
     }
     this.moveAfter(dt);
     if (H.postUpdate && this.state !== 'dead' && this.state !== 'release') H.postUpdate(this, dt); // after the move (Clyde: he faces his crosshair)
@@ -729,7 +730,7 @@ const Player = {
     Sound.gatherStart();
     Time.ambientTarget = 0.55;
     Cam.distTarget = 4.6;
-    FX.ring(this.x, this.y + 0.05, this.z, 7, 0.3, { color: GATHER_TINT[Game.counterForm(0)].main, life: 0.45, thick: 0.05, ground: true, ease: 'inCubic' });
+    FX.ring(this.x, this.y + 0.05, this.z, 7, 0.3, { color: ((this.def.gatherTint && this.def.gatherTint(Game.counterForm(0))) || GATHER_TINT[Game.counterForm(0)]).main, life: 0.45, thick: 0.05, ground: true, ease: 'inCubic' });
     Game.onGatherStart();
   },
   stateGather(dt) {
@@ -740,8 +741,8 @@ const Player = {
   gatherReal(dtReal) {
     if (Time.hitstop > 0) return;
     this.gatherT += dtReal;
-    const L = PL.GATHER_LEVELS.filter((t) => this.gatherT >= t).length;
-    const tint = GATHER_TINT[Game.counterForm(this.gatherLevel)]; // the charge in the Counter's own colours (the user, 2026-09-29: "flame dragon is red yet the charge remains golden")
+    const L = PL.GATHER_LEVELS.filter((t) => this.gatherT >= t).length, H = this.def;
+    const tint = (H.gatherTint && H.gatherTint(Game.counterForm(this.gatherLevel))) || GATHER_TINT[Game.counterForm(this.gatherLevel)]; // the charge in the Counter's own colours (the user, 2026-09-29: "flame dragon is red yet the charge remains golden")
     if (L > this.gatherLevel) {
       this.gatherLevel = L;
       Sound.releaseLevel(L);
@@ -762,81 +763,84 @@ const Player = {
     // grows it, and the gather shows exactly how: the Release's dome, the Flame Dance's marked
     // targets, the Star's footprint on the ground ahead.
     const form = Game.counterForm(this.gatherLevel), F = COUNTER_FORMS[form], CL = Math.max(1, this.gatherLevel), J = this.J;
-    if (form !== this.gatherForm) {
-      this.gatherForm = form;
-      FX.text(this.x, this.y + 2.6, this.z, F.name, { size: 24, color: F.color, life: 1.8, pop: 1.6 });
-      FX.ring(this.x, this.y + 1.1, this.z, 0.2, 5, { color: F.color, life: 0.5, thick: 0.08 });
-      Sound.say('gatherTier', { tier: form === 'star' ? 6 : form === 'kagura' ? 4 : 2 }); Cam.addTrauma(0.15);
-      if (form === 'star') { // the command: face where the camera looks; the shot opens out to the side of it
-        Sound.starCommand(); FX.impactFrame(this.x, this.y + 1.2, this.z, { dur: 0.1, mode: 'color', color: '#ff2440' });
-        this.yaw = Math.atan2(-Math.sin(Cam.yaw), -Math.cos(Cam.yaw));
-        const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
-        this.starSide = (Cam.pos.x - this.x) * fz - (Cam.pos.z - this.z) * fx >= 0 ? 1 : -1;
-      }
-    }
-    this.sheathed = form === 'release' || form === 'thunder'; // the iai stances: the blade waits in its scabbard
-    this.bladeFlash = Math.max(this.bladeFlash, Math.min(1, 0.25 + CL * 0.1)); // brighter with every level
-    if ((form === 'release' || form === 'thunder') && this.gatherT % 1.3 < dtReal) { const h = this.J.head, f = [Math.sin(this.yaw), Math.cos(this.yaw)]; for (let i = 0; i < 3; i++) FX.smoke(h.x + f[0] * 0.18, h.y - 0.05, h.z + f[1] * 0.18, { r: 0.08, life: 0.9, color: '#d8d0c8', vy: 0.25, alpha: 0.35 }); } // the breath, Zenitsu's
-    if (form === 'release') { // a dome: the reach, growing with the charge
-      const Rr = Game.releaseRadius(Combat.debt, CL);
-      for (let i = 0; i < 6; i++) { const h = Rr * (i / 6) * 0.55, rr = Math.sqrt(Math.max(0, Rr * Rr - (h / 0.55) * (h / 0.55))); FX.quad(T_GROUND_RING, this.x, this.y + 0.05 + h, this.z, i === 0 ? '#fff3c8' : COL.gold, 0.6 * (1 - i / 7), rr, { thick: i === 0 ? 0.07 : 0.045 }); }
-      FX.keyLight(J.tip.x, J.tip.y, J.tip.z, 0.4 + CL * 0.12, COL.gold);
-    } else if (form === 'thunder') { // low and still; lightning answers out of the ground; the path lies ahead, a star at every corner
-      const cy = Math.atan2(-Math.sin(Cam.yaw), -Math.cos(Cam.yaw)); this.yaw += wrapAngle(cy - this.yaw) * (1 - Math.exp(-8 * dtReal)); // it goes where you look
-      const plan = Game.thunderPlan(this.gatherLevel), gold = plan.god;
-      FX.blackout(0.25); FX.keyLight(J.haR.x, J.haR.y, J.haR.z, 0.8 + CL * 0.12, '#bfe8ff');
-      FX.quad(T_GLOW, J.haR.x, J.haR.y, J.haR.z, '#ffe7a8', 0.5 + 0.3 * Math.sin(this.time * 9), 0.25); // the guard, a hair out
-      if (chance(dtReal * (2 + CL * 1.3))) { const a = rand(0, TAU), rr = rand(0.9, 2.6 + CL * 0.2), x = this.x + Math.cos(a) * rr, z = this.z + Math.sin(a) * rr; this.bolt(x, this.y, z, x + rand(-0.5, 0.5), this.y + rand(1.5, 3 + CL * 0.3), z + rand(-0.5, 0.5), { color: '#dff4ff', width: 0.035, life: 0.12, jag: 0.4 }); }
-      // (the path is planned on the map after you let go, 2026-09-28: the charge shows how many points you'll get)
-      const nPts = gold ? 10 : Math.max(1, Math.min(9, this.gatherLevel));
-      if (this.thunderN !== nPts + (gold ? 100 : 0)) { this.thunderN = nPts + (gold ? 100 : 0); FX.text(this.x, this.y + 2.3, this.z, gold ? '10 POINTS · A HUNDRED' : `${nPts} POINT${nPts > 1 ? 'S' : ''}`, { size: gold ? 24 : 20, color: gold ? '#ffe7a8' : '#bfe8ff', life: gold ? 1.8 : 1, pop: 1.5 }); if (gold) { FX.screenFlash(0.4, '#dff4ff'); Sound.say('thunderCharge'); HUD.notes.push({ text: `LEVEL ${THUNDER_GOD_LEVEL} · LET GO, THEN RAPID CLICK ${Input.label('attack')}`, t: 0, color: '#ffe7a8' }); } }
-    } else if (form === 'kagura') { // the blade catches crimson flame; every enemy it will reach is marked, near or far
-      FX.keyLight(J.tip.x, J.tip.y, J.tip.z, 0.6 + CL * 0.1, '#ff3a55');
-      for (let i = 0; i < dtReal * (40 + CL * 12); i++) { const m = rand(0, 1); FX.spark(lerp(J.haR.x, J.tip.x, m), lerp(J.haR.y, J.tip.y, m), lerp(J.haR.z, J.tip.z, m), rand(-0.6, 0.6), rand(1, 3.5), rand(-0.6, 0.6), { color: pick(['#ff2a55', '#ff8a2a', '#ffe28a']), life: 0.3, grav: -3, width: 0.03 }); }
-      for (const e of Game.kaguraTargets(CL)) FX.quad(T_GROUND_RING, e.x, e.y + 0.05, e.z, '#ff3a55', 0.8, 1.1 + 0.15 * Math.sin(this.time * 8), { thick: 0.08 });
-    } else { // Saber's stance: the blade raised overhead grows into a blade of light as you hold, and its reach lies on the ground ahead
-      const sh = this.starSh = Game.starShape(this.gatherT); this.starGrow = sh.g;
-      // it goes where you faced when you called it; the stick turns it, slowly, as you hold
-      this.yaw -= (Input.stick()[0] || 0) * 1.8 * dtReal; // D turns it right, A left; the mouse turns it too (render.js)
-      Cam.yaw = this.yaw + Math.PI; // so the camera comes home behind wherever you aimed
-      const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), b = [J.haR.x, J.haR.y, J.haR.z];
-      FX.blackout(0.3); FX.keyLight(b[0], b[1] + 1, b[2], 1 + sh.g * 2.5, '#ffe7a8');
-      if (sh.len > 0 && !this.starLit) { // it catches: the light bursts out of the steel
-        this.starLit = true; Sound.starIgnite(); FX.screenFlash(0.35, '#fff3c8'); Cam.addTrauma(0.3);
-        FX.ring(b[0], b[1], b[2], 0.2, 4, { color: '#fff3c8', life: 0.35, thick: 0.08 }); FX.ring(this.x, this.y + 0.05, this.z, 0.5, 7, { color: '#ffe7a8', life: 0.5, thick: 0.08, ground: true });
-      }
-      if (sh.len > 0) {
-        const lean = 0.02 * Math.sin(this.time * 1.3); // the light sways slowly; the hands tremble, the blade of light doesn't
-        Game.starBlade(b, [fx * Math.sin(lean), Math.cos(lean), fz * Math.sin(lean)], sh.len, sh.width, 1, this.time);
-        for (let i = 0; i < dtReal * (30 + 90 * sh.g); i++) { // light racing up it
-          const m = rand(0, Math.min(sh.len, 25)), s = rand(30, 80);
-          FX.spark(b[0] + rand(-0.5, 0.5) * sh.width, b[1] + m, b[2] + rand(-0.5, 0.5) * sh.width, 0, s, 0, { color: chance(0.6) ? '#ffffff' : '#ffe7a8', life: 0.25, grav: 0, drag: 0, width: 0.04, len: 0.05 });
+    if (H.gather) H.gather(this, dtReal, form, CL); // a hero with its own charge (Clyde: the coming Counter's gun out, braced, drinking the light)
+    else { // Vee's: each Counter's own stance and sign
+      if (form !== this.gatherForm) {
+        this.gatherForm = form;
+        FX.text(this.x, this.y + 2.6, this.z, F.name, { size: 24, color: F.color, life: 1.8, pop: 1.6 });
+        FX.ring(this.x, this.y + 1.1, this.z, 0.2, 5, { color: F.color, life: 0.5, thick: 0.08 });
+        Sound.say('gatherTier', { tier: form === 'star' ? 6 : form === 'kagura' ? 4 : 2 }); Cam.addTrauma(0.15);
+        if (form === 'star') { // the command: face where the camera looks; the shot opens out to the side of it
+          Sound.starCommand(); FX.impactFrame(this.x, this.y + 1.2, this.z, { dur: 0.1, mode: 'color', color: '#ff2440' });
+          this.yaw = Math.atan2(-Math.sin(Cam.yaw), -Math.cos(Cam.yaw));
+          const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
+          this.starSide = (Cam.pos.x - this.x) * fz - (Cam.pos.z - this.z) * fx >= 0 ? 1 : -1;
         }
-      } else this.bladeFlash = 1;
-      // motes rise off the whole ground around and stream into the blade
-      for (let i = 0; i < dtReal * (40 + 160 * sh.g); i++) {
-        const a = rand(0, TAU), rr = rand(2, 8 + sh.len * 0.08), px = this.x + Math.cos(a) * rr, pz = this.z + Math.sin(a) * rr;
-        FX.spark(px, this.y + rand(0, 0.4), pz, (b[0] - px) * 0.55, rand(2.5, 6), (b[2] - pz) * 0.55, { color: chance(0.75) ? '#ffe7a8' : '#ffffff', life: rand(1.1, 1.7), grav: 0, drag: 0, width: 0.035, len: 0.012 });
       }
-      // every level the ground gives under the weight of it
-      if (this.gatherLevel > this.starLevel) {
-        this.starLevel = this.gatherLevel;
-        FX.ring(this.x, this.y + 0.05, this.z, 0.5, 5 + sh.width * 2, { color: '#ffe7a8', life: 0.5, thick: 0.1, ground: true });
-        this.groundCracks(this.x, this.y, this.z, 3 + this.gatherLevel, 1.5 + sh.width * 0.5, { color: '#ffe7a8', width: 0.04, life: 1.5 });
-        FX.dust(this.x, this.y, this.z, 14, { speed: 6, color: '#8a7a70', size: [0.3, 0.7], life: [0.5, 1] });
-        Cam.addTrauma(0.2 + sh.g * 0.3);
+      this.sheathed = form === 'release' || form === 'thunder'; // the iai stances: the blade waits in its scabbard
+      this.bladeFlash = Math.max(this.bladeFlash, Math.min(1, 0.25 + CL * 0.1)); // brighter with every level
+      if ((form === 'release' || form === 'thunder') && this.gatherT % 1.3 < dtReal) { const h = this.J.head, f = [Math.sin(this.yaw), Math.cos(this.yaw)]; for (let i = 0; i < 3; i++) FX.smoke(h.x + f[0] * 0.18, h.y - 0.05, h.z + f[1] * 0.18, { r: 0.08, life: 0.9, color: '#d8d0c8', vy: 0.25, alpha: 0.35 }); } // the breath, Zenitsu's
+      if (form === 'release') { // a dome: the reach, growing with the charge
+        const Rr = Game.releaseRadius(Combat.debt, CL);
+        for (let i = 0; i < 6; i++) { const h = Rr * (i / 6) * 0.55, rr = Math.sqrt(Math.max(0, Rr * Rr - (h / 0.55) * (h / 0.55))); FX.quad(T_GROUND_RING, this.x, this.y + 0.05 + h, this.z, i === 0 ? '#fff3c8' : COL.gold, 0.6 * (1 - i / 7), rr, { thick: i === 0 ? 0.07 : 0.045 }); }
+        FX.keyLight(J.tip.x, J.tip.y, J.tip.z, 0.4 + CL * 0.12, COL.gold);
+      } else if (form === 'thunder') { // low and still; lightning answers out of the ground; the path lies ahead, a star at every corner
+        const cy = Math.atan2(-Math.sin(Cam.yaw), -Math.cos(Cam.yaw)); this.yaw += wrapAngle(cy - this.yaw) * (1 - Math.exp(-8 * dtReal)); // it goes where you look
+        const plan = Game.thunderPlan(this.gatherLevel), gold = plan.god;
+        FX.blackout(0.25); FX.keyLight(J.haR.x, J.haR.y, J.haR.z, 0.8 + CL * 0.12, '#bfe8ff');
+        FX.quad(T_GLOW, J.haR.x, J.haR.y, J.haR.z, '#ffe7a8', 0.5 + 0.3 * Math.sin(this.time * 9), 0.25); // the guard, a hair out
+        if (chance(dtReal * (2 + CL * 1.3))) { const a = rand(0, TAU), rr = rand(0.9, 2.6 + CL * 0.2), x = this.x + Math.cos(a) * rr, z = this.z + Math.sin(a) * rr; this.bolt(x, this.y, z, x + rand(-0.5, 0.5), this.y + rand(1.5, 3 + CL * 0.3), z + rand(-0.5, 0.5), { color: '#dff4ff', width: 0.035, life: 0.12, jag: 0.4 }); }
+        // (the path is planned on the map after you let go, 2026-09-28: the charge shows how many points you'll get)
+        const nPts = gold ? 10 : Math.max(1, Math.min(9, this.gatherLevel));
+        if (this.thunderN !== nPts + (gold ? 100 : 0)) { this.thunderN = nPts + (gold ? 100 : 0); FX.text(this.x, this.y + 2.3, this.z, gold ? '10 POINTS · A HUNDRED' : `${nPts} POINT${nPts > 1 ? 'S' : ''}`, { size: gold ? 24 : 20, color: gold ? '#ffe7a8' : '#bfe8ff', life: gold ? 1.8 : 1, pop: 1.5 }); if (gold) { FX.screenFlash(0.4, '#dff4ff'); Sound.say('thunderCharge'); HUD.notes.push({ text: `LEVEL ${THUNDER_GOD_LEVEL} · LET GO, THEN RAPID CLICK ${Input.label('attack')}`, t: 0, color: '#ffe7a8' }); } }
+      } else if (form === 'kagura') { // the blade catches crimson flame; every enemy it will reach is marked, near or far
+        FX.keyLight(J.tip.x, J.tip.y, J.tip.z, 0.6 + CL * 0.1, '#ff3a55');
+        for (let i = 0; i < dtReal * (40 + CL * 12); i++) { const m = rand(0, 1); FX.spark(lerp(J.haR.x, J.tip.x, m), lerp(J.haR.y, J.tip.y, m), lerp(J.haR.z, J.tip.z, m), rand(-0.6, 0.6), rand(1, 3.5), rand(-0.6, 0.6), { color: pick(['#ff2a55', '#ff8a2a', '#ffe28a']), life: 0.3, grav: -3, width: 0.03 }); }
+        for (const e of Game.kaguraTargets(CL)) FX.quad(T_GROUND_RING, e.x, e.y + 0.05, e.z, '#ff3a55', 0.8, 1.1 + 0.15 * Math.sin(this.time * 8), { thick: 0.08 });
+      } else { // Saber's stance: the blade raised overhead grows into a blade of light as you hold, and its reach lies on the ground ahead
+        const sh = this.starSh = Game.starShape(this.gatherT); this.starGrow = sh.g;
+        // it goes where you faced when you called it; the stick turns it, slowly, as you hold
+        this.yaw -= (Input.stick()[0] || 0) * 1.8 * dtReal; // D turns it right, A left; the mouse turns it too (render.js)
+        Cam.yaw = this.yaw + Math.PI; // so the camera comes home behind wherever you aimed
+        const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), b = [J.haR.x, J.haR.y, J.haR.z];
+        FX.blackout(0.3); FX.keyLight(b[0], b[1] + 1, b[2], 1 + sh.g * 2.5, '#ffe7a8');
+        if (sh.len > 0 && !this.starLit) { // it catches: the light bursts out of the steel
+          this.starLit = true; Sound.starIgnite(); FX.screenFlash(0.35, '#fff3c8'); Cam.addTrauma(0.3);
+          FX.ring(b[0], b[1], b[2], 0.2, 4, { color: '#fff3c8', life: 0.35, thick: 0.08 }); FX.ring(this.x, this.y + 0.05, this.z, 0.5, 7, { color: '#ffe7a8', life: 0.5, thick: 0.08, ground: true });
+        }
+        if (sh.len > 0) {
+          const lean = 0.02 * Math.sin(this.time * 1.3); // the light sways slowly; the hands tremble, the blade of light doesn't
+          Game.starBlade(b, [fx * Math.sin(lean), Math.cos(lean), fz * Math.sin(lean)], sh.len, sh.width, 1, this.time);
+          for (let i = 0; i < dtReal * (30 + 90 * sh.g); i++) { // light racing up it
+            const m = rand(0, Math.min(sh.len, 25)), s = rand(30, 80);
+            FX.spark(b[0] + rand(-0.5, 0.5) * sh.width, b[1] + m, b[2] + rand(-0.5, 0.5) * sh.width, 0, s, 0, { color: chance(0.6) ? '#ffffff' : '#ffe7a8', life: 0.25, grav: 0, drag: 0, width: 0.04, len: 0.05 });
+          }
+        } else this.bladeFlash = 1;
+        // motes rise off the whole ground around and stream into the blade
+        for (let i = 0; i < dtReal * (40 + 160 * sh.g); i++) {
+          const a = rand(0, TAU), rr = rand(2, 8 + sh.len * 0.08), px = this.x + Math.cos(a) * rr, pz = this.z + Math.sin(a) * rr;
+          FX.spark(px, this.y + rand(0, 0.4), pz, (b[0] - px) * 0.55, rand(2.5, 6), (b[2] - pz) * 0.55, { color: chance(0.75) ? '#ffe7a8' : '#ffffff', life: rand(1.1, 1.7), grav: 0, drag: 0, width: 0.035, len: 0.012 });
+        }
+        // every level the ground gives under the weight of it
+        if (this.gatherLevel > this.starLevel) {
+          this.starLevel = this.gatherLevel;
+          FX.ring(this.x, this.y + 0.05, this.z, 0.5, 5 + sh.width * 2, { color: '#ffe7a8', life: 0.5, thick: 0.1, ground: true });
+          this.groundCracks(this.x, this.y, this.z, 3 + this.gatherLevel, 1.5 + sh.width * 0.5, { color: '#ffe7a8', width: 0.04, life: 1.5 });
+          FX.dust(this.x, this.y, this.z, 14, { speed: 6, color: '#8a7a70', size: [0.3, 0.7], life: [0.5, 1] });
+          Cam.addTrauma(0.2 + sh.g * 0.3);
+        }
+        // the reach, laid out ahead: exactly where it will land
+        const L = Math.max(sh.len, 1), w = sh.width * 0.5, ex = this.x + fx * L, ez = this.z + fz * L;
+        for (const sg of [-1, 1]) FX.beamQuad(this.x - fz * w * sg, this.y + 0.04, this.z + fx * w * sg, ex - fz * w * sg, this.y + 0.04, ez + fx * w * sg, 0.08, '#ffe7a8', 0.55);
+        FX.beamQuad(this.x + fx, this.y + 0.03, this.z + fz, ex, this.y + 0.03, ez, sh.width, '#ffe7a8', 0.07);
+        FX.quad(T_GROUND_RING, ex, this.y + 0.06, ez, '#ffe7a8', 0.8, w + 1 + 0.3 * Math.sin(this.time * 6), { thick: 0.07 });
+        // Saber's shot: from the side, one slow glide out (no cuts), pulling back as the blade grows
+        this.starCam = { fov: 0, lift: 0, fast: false };
+        Cam.cine = Game.starCine(fx, fz, sh.len, this.starSide, 2.2);
       }
-      // the reach, laid out ahead: exactly where it will land
-      const L = Math.max(sh.len, 1), w = sh.width * 0.5, ex = this.x + fx * L, ez = this.z + fz * L;
-      for (const sg of [-1, 1]) FX.beamQuad(this.x - fz * w * sg, this.y + 0.04, this.z + fx * w * sg, ex - fz * w * sg, this.y + 0.04, ez + fx * w * sg, 0.08, '#ffe7a8', 0.55);
-      FX.beamQuad(this.x + fx, this.y + 0.03, this.z + fz, ex, this.y + 0.03, ez, sh.width, '#ffe7a8', 0.07);
-      FX.quad(T_GROUND_RING, ex, this.y + 0.06, ez, '#ffe7a8', 0.8, w + 1 + 0.3 * Math.sin(this.time * 6), { thick: 0.07 });
-      // Saber's shot: from the side, one slow glide out (no cuts), pulling back as the blade grows
-      this.starCam = { fov: 0, lift: 0, fast: false };
-      Cam.cine = Game.starCine(fx, fz, sh.len, this.starSide, 2.2);
+      Sound.starHum(form === 'star' ? 0.15 + 0.85 * (this.starSh ? this.starSh.g : 0) : 0);
+      Sound.thunderHum(form === 'thunder' ? Math.min(1, 0.2 + CL * 0.08) : 0);
     }
-    Sound.starHum(form === 'star' ? 0.15 + 0.85 * (this.starSh ? this.starSh.g : 0) : 0);
-    Sound.thunderHum(form === 'thunder' ? Math.min(1, 0.2 + CL * 0.08) : 0);
     if (this.releaseQueued && this.gatherT >= PL.GATHER_LEVELS[0]) { Game.startCounter(this.gatherLevel); return; }
     if (!Input.held('release')) { if (this.gatherT >= PL.GATHER_LEVELS[0]) Game.startCounter(this.gatherLevel); else this.releaseQueued = true; }
   },
@@ -850,7 +854,7 @@ const Player = {
   },
   breakGather() {
     Sound.gatherStop(true); Sound.breakCharge(); Sound.starHum(0); Sound.thunderHum(0); Cam.cine = null; this.sheathed = false;
-    const lost = Combat.debt; Combat.debt = 0; HUD.debtLost(lost, 'broken');
+    const lost = Combat.debt; Combat.debt = 0; HUD.debtLost(lost, 'broken'); Combat.lostToHit(lost);
     this.gatherT = 0; this.gatherLevel = 0;
     Time.ambientTarget = 1; Cam.distTarget = Game.camDist();
     for (let i = 0; i < 26; i++) FX.shard(this.x, this.y + 1.1, this.z, rand(-6, 6), rand(2, 8), rand(-6, 6), { size: rand(0.05, 0.12), color: COL.gold, life: 0.9 });

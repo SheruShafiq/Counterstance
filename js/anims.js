@@ -505,6 +505,7 @@ function procThunderHold(e, out) {
   return out;
 }
 function procGather(e, out) {
+  if (e.def && e.def.gatherPose) return e.def.gatherPose(e, out); // a hero's own charge (Clyde's: no sword stance)
   if (e.gatherForm === 'star') return procGatherStar(e, out);
   if (e.gatherForm === 'release') return procGatherStance(e, out, A.ZEN);
   if (e.gatherForm === 'thunder') return procGatherStance(e, out, A.ZEN_DEEP);

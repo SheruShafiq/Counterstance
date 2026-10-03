@@ -234,6 +234,9 @@ const Tune = {
     chargeSpeed: 1,     // × how fast the charged attack climbs its levels
     abilityCost: 1,     // × what each ability costs in Weight
     healMult: 1,        // × the health that Heal gives per Weight
+    // Clyde's gun (the user, 2026-10-03: "10 parries gives u a shotgun ... at 30 it auto upgrades to next level"): the rung each form
+    // starts at (a rung per parry; a hit takes off the Weight it cost), and the rung where the last one stops getting better
+    gunShotgun: 10, gunSniper: 30, gunCannon: 50, gunTop: 80,
   },
   v: null,
   load() { this.v = { ...this.DEFAULTS, ...store.get('tune_v1', {}) }; },

@@ -108,14 +108,14 @@ sw.js, manifest.webmanifest, icons/   the PWA (the service worker keeps no offli
 | `World`, `Level` | world.js, level.js | Rooftops, collision, `World.groundAt(x, z, y)`, `World.clampInside(x, z, margin)`; the story night (to be replaced) |
 | `Net`, `Partner`, `CoopUI` | net.js | Co-op over WebRTC/PeerJS. **Bump `NET_PROTO` when the messages change** |
 | `HEROES`, `defineHero` | heroes.js | **The heroes as definitions** (CS-179): what the attack button does, what holding it does, which parry pose, what rides on the pose, what's in the hands, what a Counter becomes, the HUD, entering and leaving. `Player.def` is the one being played, `Player.setHero(id)` switches. Vee's is in vee.js, Clyde's in clyde.js; the partner's puppet reads the same |
-| `Gun`, `GUN_FORMS` | clyde.js | Clyde's modular gun: shots, gun-fu, reload, the Counter forms; his definition (`defineHero('clyde')`) |
+| `Gun`, `GUN_LADDER` | clyde.js | Clyde's modular gun: shots, gun-fu, reload, the ladder (a form per band of the streak), his Counters (the Spree, the Dome, the Sun Gun) and his charge; his definition (`defineHero('clyde')`) |
 | `Destruct` | breakables.js | Walls and structures that split into blocks and collapse; craters |
 | `Breakables` | breakables.js | Props that break (`hitSector`, `blast`, `bodyCheck`), physical rubble that stays, co-op 'brk' |
 | `Touch` | touch.js | Phone controls, assists, dynamic resolution |
 | `Menu`, `Loading` | menu.js | Menus and the loading veil |
 | `PG`, `Dojo` | playground.js | The test range, the dojo, the Tab summon menu |
 
-**The heroes:** one body (player.js: input, the state machine, hits, the parry, the gather, the look; movement.js: every move) and a definition per hero (heroes.js). **Nothing hero-specific goes in the body:** where the heroes differ, the body calls a hook on `Player.def` (`offence`, `hold`, `preUpdate`, `parryClip`, `pose`, `render`, `counter`, `hud`, `blade`), and each hero's file says what it does. Vee's moveset (the strings, the wheel, the catch cut, the draw-cut, level 3, finishers, the blink) is in vee.js; Clyde's gun in clyde.js. Never write `if (hero === 'clyde')`: add a hook.
+**The heroes:** one body (player.js: input, the state machine, hits, the parry, the gather, the look; movement.js: every move) and a definition per hero (heroes.js). **Nothing hero-specific goes in the body:** where the heroes differ, the body calls a hook on `Player.def` (`offence`, `hold`, `preUpdate`, `parryClip`, `pose`, `render`, `counter`, `hud`, `blade`; `onStreak` and `onHitLoss` for the streak and the Weight a hit costs; `states` for a hero's own states; `gather`, `gatherPose`, `gatherTint` for its own Counter charge), and each hero's file says what it does (heroes.js lists them all). Vee's moveset (the strings, the wheel, the catch cut, the draw-cut, level 3, finishers, the blink) is in vee.js; Clyde's gun in clyde.js. Never write `if (hero === 'clyde')`: add a hook.
 
 **The player** is a string state machine: `Player.state` is `'free'`, `'attack'`, `'dash'`, `'slide'`, `'grapple'`, `'wheel'`, `'wheelCharge'`, `'gather'`, and more.
 - `Player.stateT` counts time in the state.

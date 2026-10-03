@@ -2,7 +2,18 @@
 
 Play at **https://counterstance.vercel.app**. Only what you haven't played yet is here. Everything you've already tested is in [TESTED.md](TESTED.md), with your verdict on each. Anything a script could check, I checked myself (e.g. the docs are a 404 on the live site, and no kanji is left).
 
-## 0. Breakable Tombaugh (2026-10-03, CS-185)
+## 0. Clyde's ladder, the Spree and the Dome (2026-10-03, CS-178)
+
+- [ ] Playground → V for Clyde. Shoot a swordsman: the pistol as before. Under the crosshair: **PISTOL · 0** and a hairline to the next form.
+- [ ] Press **N** (ten parries' worth): the gun unfolds into the **shotgun** (its name, a ring, a sound) without stopping you. Click: a wide blast. N twice more (30): the **sniper**, through two in a line. N twice more (50): **the Sun Gun**: a click fires a quick beam, holding fires the full one. Parries climb it one rung each (the hairline fills).
+- [ ] Get hit while holding Weight (G first): the gun drops as many rungs as the Weight you lost (a grey name and a clatter when it folds back a form). Get hit while charging a Counter: it drops by all of it.
+- [ ] **The Spree:** G, hold E (twin guns out, cyan light pouring in), let go. Click (or dash) three times: each is a dash where the crosshair points, a spin with both guns out to the sides, a stance. The third ends in a pillar of light. Does it feel like Shion's?
+- [ ] **The Dome:** G twice, hold E (gold), let go: he springs onto a dome of light round them. Hold click: both guns fire inward. Push A or D to go round the other way, W or S to tighten or widen, Space to hop. Can you follow him and aim? Is it big enough?
+- [ ] **The Sun Gun Counter:** G three times, hold E (the cannon at his hip), as before.
+- [ ] First person (middle mouse): a Counter steps out to third person and comes back after.
+- [ ] Tuning (Playground menu → Tuning → Clyde): where each form starts.
+
+## 0b. Breakable Tombaugh (2026-10-03, CS-185)
 
 The previous location art was rejected. This is the rebuilt version; later story scenes remain unfinished.
 

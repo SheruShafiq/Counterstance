@@ -436,7 +436,7 @@ const Cam = {
   yaw: Math.PI, pitch: 0.2, dist: 4.2, distTarget: 4.2, fovSpeed: 0, shoulder: 0.55,
   pos: new V3(0, 3, 8), look: new V3(), lookTarget: new V3(),
   trauma: 0, punch: 0, punchV: 0, kick: new V3(), kickV: new V3(), roll: 0, rollV: 0,
-  fovBase: 58, idleT: 0, cine: null, rushDrop: 0, rollBias: 0, slideDrop: 0, fovX: 0, lift: 0,
+  fovBase: 58, idleT: 0, cine: null, focus: null, rushDrop: 0, rollBias: 0, slideDrop: 0, fovX: 0, lift: 0,
   addTrauma(t) { this.trauma = Math.min(1, this.trauma + t); },
   // an angular kick: the view snaps along a blow and springs back (~150 ms). It moves only the look point and
   // never touches yaw, so it's a shake, not a turn.
@@ -491,7 +491,7 @@ const Cam = {
     this.rollV += (-200 * (this.roll - this.rollBias) - 16 * this.rollV) * dt; this.roll += this.rollV * dt;
     this.trauma = Math.max(0, this.trauma - dt * 1.5);
     const shakeK = Settings.get('shake');
-    { const spd = Math.hypot(P.vx, P.vy, P.vz); this.dist = damp(this.dist, this.distTarget * Settings.get('camDist') * (HC ? HC.distK : 1) + clamp((spd - 14) * 0.05, 0, 1.4) * (P.onGround ? 0.4 : 1), 3, dt); } // a fast body gets the space round it
+    { const spd = Math.hypot(P.vx, P.vy, P.vz); this.dist = damp(this.dist, this.focus ? this.focus.dist : this.distTarget * Settings.get('camDist') * (HC ? HC.distK : 1) + clamp((spd - 14) * 0.05, 0, 1.4) * (P.onGround ? 0.4 : 1), this.focus ? 2 : 3, dt); } // a fast body gets the space round it
     // the Star's blade of light: the view widens and rises with it (the whole camera moves up; it never tilts)
     const sc = P.starCam && ((P.state === 'gather' && P.gatherForm === 'star') || (Game.release && (Game.release.form === 'star' || Game.release.form === 'kagura' || Game.release.form === 'thunder'))) ? P.starCam : null;
     this.fovX = damp(this.fovX, sc ? sc.fov : 0, sc && sc.fast ? 14 : 3, dt); this.lift = damp(this.lift, sc ? sc.lift : 0, 3, dt);
@@ -506,7 +506,8 @@ const Cam = {
       this.fromCine = true;
     } else {
       if (this.fromCine) { this.fromCine = false; this.blendT = 0.7; this.blendPos = (this.blendPos || new V3()).copy(this.pos); } // glide home from a composed shot, never cut
-      this.lookTarget.set(P.x, P.y + 1.35 + this.lift + (this.aimK || 0) * 0.3, P.z); // aiming: pivot about the head
+      if (this.focus) this.lookTarget.set(this.focus.x, this.focus.y, this.focus.z); // a point framed instead of the hero (Clyde's Dome: the fight he circles); still the player's yaw and pitch
+      else this.lookTarget.set(P.x, P.y + 1.35 + this.lift + (this.aimK || 0) * 0.3, P.z); // aiming: pivot about the head
       if (HL) { const k = Math.min(0.3, 4 / (Math.hypot(HL.x - P.x, HL.z - P.z) || 1)); this.lookTarget.x += (HL.x - P.x) * k; this.lookTarget.z += (HL.z - P.z) * k; } // a little toward it, so you're both in frame
       this.dashLag = damp(this.dashLag || 0, P.state === 'dash' ? 1 : 0, P.state === 'dash' ? 30 : 5, dt);
       const airK = P.airK || 0, kf = lerp(10 + sp * 0.8, 7, this.dashLag), ky = lerp(6 + fall * 0.5, 2.5, airK); // at speed the camera keeps up instead of trailing; in big air it lags, so a launch tears away from it

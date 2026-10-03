@@ -41,9 +41,9 @@ if (HERO === 'vee') {
   mouse(0, true); run(0.6, 'breaker'); mouse(0, false); run(0.4, 'fire');
   P.gun.ammo = 1; tap('Mouse0'); run(0.3, 'empty'); tap('KeyR'); run(0.55, 'reload'); tap('KeyR'); run(0.6, 'reload gold');
   tap('Space'); run(0.9, 'jump+shoot', (i) => { if (i % 14 === 5) tap('Mouse0'); });
-  for (const [debt, name, holdFire] of [[10, 'scatter', false], [18, 'twin storm', true], [26, 'sun gun', true]]) {
+  for (const [debt, name, holdFire] of [[10, 'spree', false], [18, 'dome', true], [26, 'sun gun', true]]) { // his Counters since 2026-10-03
     Combat.debt = debt; hold('KeyE', true); run(0.9, 'gather ' + name); hold('KeyE', false); run(0.3, name);
-    if (holdFire) { mouse(0, true); run(1.6, name, () => face(nearest())); mouse(0, false); run(0.4, name); } else run(1.6, name, (i) => { if (i % 26 === 0) tap('Mouse0'); face(nearest()); });
+    if (holdFire) { mouse(0, true); run(1.6, name, () => face(nearest())); mouse(0, false); run(0.4, name); } else run(4, name, (i) => { if (i % 75 === 0) tap('Mouse0'); face(nearest()); });
     if (P.gun.form) { P.gun.formT = 0; run(0.3, 'fold'); }
   }
   run(1.5, 'brawl', (i) => { if (i % 12 === 0) tap('Mouse0'); face(nearest()); });

@@ -34,6 +34,12 @@ const listed = JSON.parse(html.match(/const files = (\[[^\]]*\])/)[1].replace(/'
 const missing = jsFiles.map((f) => f.slice(0, -3)).filter((f) => !listed.includes(f)), gone = listed.filter((f) => !jsFiles.includes(f + '.js'));
 say(!missing.length && !gone.length, 'boot list', missing.length || gone.length ? `not loaded: ${missing.join(', ') || '-'} · listed but missing: ${gone.join(', ') || '-'}` : `${listed.length} scripts in order`);
 
+// 2b. one name, one definition: a pose, clip or attack assigned in two files (A.X = ..., ATTACKS.X = ...) means the later file
+// silently replaces the earlier one for everyone (Clyde's A.G_AIM replaced the enemy gunner's rifle aim, 2026-10-02)
+{ const seen = {}, twice = [];
+  for (const f of jsFiles) for (const m of fs.readFileSync(path.join(ROOT, 'js', f), 'utf8').matchAll(/(?:^|[^.\w])((?:A|ATTACKS)\.\w+) = /gm)) { const k = m[1]; if (seen[k] && seen[k] !== f) twice.push(`${k} (${seen[k]}, ${f})`); else seen[k] = f; }
+  say(!twice.length, 'names', twice.length ? 'defined in two files: ' + twice.join(', ') : `${Object.keys(seen).length} poses, clips and attacks, each defined once`); }
+
 // 3. the single-file build still builds (into a temp copy: the check never touches dist/)
 try {
   const out = execFileSync(process.execPath, [path.join(ROOT, 'tools', 'build.mjs')], { stdio: 'pipe', env: { ...process.env, CS_BUILD_OUT: path.join(SHOTS, 'check_build.html') } }).toString().trim();

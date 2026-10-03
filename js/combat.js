@@ -147,6 +147,7 @@ const Combat = {
   addWeight(w) { this.carry = (this.carry || 0) + w; const whole = Math.floor(this.carry + 1e-6); this.carry -= whole; this.debt += whole; }, // Weight with no parry behind it (Tune: Weight per hit)
   gain(n = 1, w = n) { // n: parries for the streak; w: the Weight it's worth (fractions carry)
     this.streak += n; this.carry = (this.carry || 0) + w * Tune.get('weightMult'); const whole = Math.floor(this.carry + 1e-6); this.carry -= whole; this.debt += whole;
+    if (n > 0 && Player.def.onStreak) Player.def.onStreak(Player, n); // the hero hears it (Clyde's gun climbs a rung per parry)
     this.best = Math.max(this.best, this.streak);
     this.stats.parries += n;
     const t = tierFor(this.streak);
@@ -156,8 +157,11 @@ const Combat = {
   breakStreak() {
     if (this.streak >= 3) HUD.streakBroken(this.streak);
     this.streak = 0; this.tier = 0;
-    if (this.debt > 0) { const lost = Math.ceil(this.debt / 2); this.debt -= lost; HUD.debtLost(lost); }
+    if (this.debt > 0) { const lost = Math.ceil(this.debt / 2); this.debt -= lost; HUD.debtLost(lost); this.lostToHit(lost); }
   },
+  // Weight a hit took (half of it, or all of it when the hit breaks a charge): the hero hears it (the user, 2026-10-03, of Clyde's
+  // gun: "however much weight you loose on hit, it drops u by that much")
+  lostToHit(n) { if (n > 0 && Player.def.onHitLoss) Player.def.onHitLoss(Player, n); },
 
   // ═════════════════════════════════════════════════════════════════════════
   //  THE ANSWER — pressed or carried, it is the same parry

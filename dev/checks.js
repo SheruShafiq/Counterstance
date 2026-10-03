@@ -319,11 +319,13 @@ check('clyde', () => {
   P.gun.ammo = 0; tap('KeyR'); __run(GUN.RELOAD * 0.5); tap('KeyR'); __run(0.05); if (!(P.gun.breaker && P.gun.ammo === GUN.MAG)) bad.push('reload'); out.push(`perfect reload: breaker ${P.gun.breaker}`);
   fresh(); Player.setHero('clyde', true); e = spawnDummy('ronin', 0, 1.4, 1e5); face(e); const ex = e.x, ez = e.z, pin = () => { e.x = ex; e.z = ez; e.vx = e.vz = 0; }; __run(0.1, pin); h = e.hp; let fu = 0; const at0 = Player.startAttack; Player.startAttack = function (k, mv) { if (k === 'gWhip' || k === 'gKick') fu++; return at0.call(this, k, mv); };
   for (let i = 0; i < 2; i++) { face(e); pin(); tap('Mouse0'); __run(0.4, pin); } /* turned to face it: a strike at arm's length takes who's in front */ Player.startAttack = at0; if (!(h - e.hp > 0) || !fu) bad.push('gun-fu'); out.push(`gun-fu ×${fu} −${Math.round(h - e.hp)}`); // held at 1.4 m (a dummy backs off past reach)
-  for (const [debt, form] of [[9, 'shotgun'], [13, 'sniper'], [17, 'akimbo'], [24, 'cannon']]) {
+  // his Counters (2026-10-03): the Spree (a press: a dash and a spin), the Dome (hold: both guns), the Sun Gun (hold, let go: the beam)
+  for (const [debt, form] of [[9, 'spree'], [13, 'spree'], [17, 'dome'], [24, 'sun']]) {
     fresh(); Player.setHero('clyde', true); e = dummy(7); __run(0.1); Combat.debt = debt; hold('KeyE', true); __run(PL.GATHER_LEVELS[0] + 0.15); hold('KeyE', false); __run(0.3);
     const got = P.gun.form; h = e.hp;
-    aimCross(e); if (form === 'akimbo' || form === 'cannon') { mouse(0, true); for (let i = 0; i < 6; i++) { aimCross(e, 1); __run(0.2); } mouse(0, false); __run(0.4); } else { tap('Mouse0'); __run(0.95); aimCross(e, 2); tap('Mouse0'); __run(0.5); }
-    const d = Math.round(h - e.hp); if (got !== form || !(d > 0)) bad.push(form); out.push(`${form} −${d}`); P.gun.formT = 0; __run(0.1);
+    aimCross(e); if (form === 'spree') { tap('Mouse0'); __run(1.3); } else { mouse(0, true); for (let i = 0; i < 6; i++) { if (form === 'sun') aimCross(e, 1); __run(0.2); } mouse(0, false); __run(0.4); }
+    const d = Math.round(h - e.hp); if (got !== form || !(d > 0)) bad.push(form); out.push(`${form} −${d}`); P.gun.formT = 0; __run(0.3);
+    if (P.gun.form || Cam.focus || P.state === 'dome') bad.push(form + ' left behind');
   }
   // the bugs the user met (2026-10-02, "the Clyde is so buggy"): clicks during the cooldown were thrown away; a standing swordsman's
   // guard stopped every round; a phantom blade trail swung with him; a Counter's gun wouldn't fire its first presses
@@ -331,8 +333,27 @@ check('clyde', () => {
   const a0 = P.gun.ammo; h = e.hp; __run(2, (i) => { if (i % 6 === 0) { aimCross(e, 1); tap('Mouse0'); } }); const fired = a0 - P.gun.ammo, guardedDmg = Math.round(h - e.hp);
   if (fired < 10) bad.push('dropped clicks'); if (!(guardedDmg > 0)) bad.push('the guard stops rounds'); out.push(`20 clicks in 2 s: ${fired} shots, −${guardedDmg} through a guard`);
   __run(0.1); if (P.smear.mesh.visible) bad.push('phantom blade trail'); out.push(`blade trail ${P.smear.mesh.visible ? 'SHOWN' : 'hidden'}`);
-  fresh(); Player.setHero('clyde', true); e = dummy(8); __run(0.1); Combat.debt = 9; hold('KeyE', true); __run(PL.GATHER_LEVELS[0] + 0.15); hold('KeyE', false); __run(0.38); aimCross(e, 3); h = e.hp; tap('Mouse0'); __run(0.4);
-  if (!(h - e.hp > 0)) bad.push('the form ignores its first press'); out.push(`first press after the Counter −${Math.round(h - e.hp)}`); P.gun.formT = 0; __run(0.1);
+  fresh(); Player.setHero('clyde', true); e = dummy(8); __run(0.1); Combat.debt = 9; hold('KeyE', true); __run(PL.GATHER_LEVELS[0] + 0.15); hold('KeyE', false); __run(0.38); aimCross(e, 3); h = e.hp; tap('Mouse0'); __run(0.9);
+  if (!(h - e.hp > 0)) bad.push('the Counter ignores its first press'); out.push(`first press after the Counter −${Math.round(h - e.hp)}`); P.gun.formT = 0; __run(0.3);
+  Player.setHero('vee', true);
+  return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
+});
+
+// ── Clyde's ladder (CS-178, the user, 2026-10-03: "gun's level should follow the streak, and however much weight you loose on hit,
+// it drops u by that much"): a rung a parry; the shotgun from 10, the sniper from 30, the Sun Gun from 50, each firing and better
+// through its band; a hit drops it by the Weight it cost, a hit through a charge by all of it ──
+check('clydeLadder', () => {
+  const out = [], bad = [];
+  for (const [rung, form] of [[0, 'pistol'], [10, 'shotgun'], [30, 'sniper'], [50, 'cannon']]) {
+    const P = fresh(); Player.setHero('clyde', true); Combat.gain(rung, 0); __run(0.1); const e = spawnDummy('ronin', 0, 6, 1e5); face(e); __run(0.1); aimCross(e);
+    const h = e.hp; for (let i = 0; i < 2; i++) { aimCross(e, 1); tap('Mouse0'); __run(1.0); } const d = Math.round(h - e.hp);
+    if (P.gun.ladder !== form || !(d > 0)) bad.push(form); out.push(`${rung}: ${P.gun.ladder} −${d}`);
+  }
+  const P = fresh(); Player.setHero('clyde', true); const G = P.gun; Combat.gain(10, 0); const r0 = Gun.stat(G, 'rate'); Combat.gain(19, 0); const r1 = Gun.stat(G, 'rate');
+  if (!(r1 < r0) || G.ladder !== 'shotgun') bad.push('no better through its band'); out.push(`shotgun ${r0.toFixed(2)} s → ${r1.toFixed(2)} s a blast`);
+  Combat.gain(7, 0); Combat.debt = 10; Combat.breakStreak(); __run(0.05); if (G.level !== 31 || G.ladder !== 'sniper') bad.push('a hit'); out.push(`36, a hit with 10 Weight → ${G.level}`);
+  Combat.debt = 8; hold('KeyE', true); __run(0.3); P.takeHit({ dmg: 5, fx: P.x, fz: P.z - 2, weight: 'light' }); hold('KeyE', false); __run(0.1);
+  if (G.level !== 23 || G.ladder !== 'shotgun') bad.push('a broken charge'); out.push(`a hit through a charge of 8 → ${G.level} (${G.ladder})`);
   Player.setHero('vee', true);
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
 });

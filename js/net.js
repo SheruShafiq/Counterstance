@@ -529,7 +529,7 @@ const Net = {
       case 'e': if (m.q && m.q <= this.lastE) break; this.lastE = m.q || this.lastE; if (this.role === 'guest') { this.rem = m.rem || 0; if (Game.mode === 'arcade' && m.sc !== undefined && (m.sc > Arcade.score || Arcade.score - m.sc > 400)) Arcade.score = m.sc; if (Game.state !== 'title') this.onEnemies(m.l); } break;
       case 'hi':
         Partner.name = String(m.name || '').slice(0, 14); CoopUI.refresh();
-        this.send('ev', { t: 'hero', h: Player.hero || 'vee' }); if (Player.gun && Player.gun.form) this.send('ev', { t: 'gform', f: Player.gun.form }); // who I'm playing
+        this.send('ev', { t: 'hero', h: Player.hero || 'vee' }); if (Player.gun) this.send('ev', { t: 'gform', f: Gun.held(Player.gun) }); // who I'm playing
         if (m.v !== NET_PROTO && !this.verWarned) { this.verWarned = true; this.status = 'Your partner has a different version of the game. Use the same file on both machines.'; HUD.notes.push({ text: 'DIFFERENT VERSIONS · USE THE SAME FILE ON BOTH', t: 0, color: COL.red }); CoopUI.refresh(); }
         break;
       case 'req': if (this.role === 'host') { // the guest picked something

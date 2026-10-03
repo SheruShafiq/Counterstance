@@ -2,6 +2,25 @@
 
 Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
 
+## Gigaflare, and guns that are arms (2026-10-03, CS-188)
+
+**Asked (the user, with a clip):** "I also have some inspiration for Clyde's version of the star. All be it, for this requires a new idea I have been having where all the ranged weapons are just his arms, upgrading and modifying as we go, rather than him holding a weapon, all shots come from his arms. His arm is a single shot handgun like at 0, eventually becomes wider and multi muzzle at level 2 or something like a shotgun, then a longer arm with a focused barrel as sniper, and than a much thicker beam canon like arm, basically like the sun gun we already have but as his arm instead, and for gigaflare for example, a bunch of canons build around both of his arms etc..."
+
+**What the reference is (verified):** Bahamut Arisen, a summon in Final Fantasy VII Rebirth and an optional boss in Chadley's combat simulator. Its Gigaflare "fire[s] devastating beams from his wings and mouth" at everyone on the field (the wiki page itself wouldn't load; this is from the search results quoting it and the guides below).
+
+**The clip, measured** (10.7 s, 1280×720 at 60 fps; `dev/refs-analysis/video_sheet.py` at 2 and 5 frames a second, `video_stats.py`):
+- 0.8-1.4 s: the charge: purple lightning crawls over the body and wings, red embers rise.
+- 1.6-2.6 s: the jaws open; a crackling violet mass gathers at the mouth, then a white-pink sphere.
+- 2.8-4.2 s (~1.4 s): a wide bundle of beams rakes low across the floor; a hexagon barrier grid shows on the ground.
+- 4.2 s: a flare where it ends; 4.4 s a white-out (~0.2 s); 4.6-8.2 s (~3.6 s) a gold blast wave rolls across the arena, lightning over the hex grid, rocks thrown up; 8.5 s a second white-out; 8.8-9.7 s a fire bloom, violet embers, the party's damage numbers (7185, 7463, 7596); 10-10.6 s the party down.
+- Colour: orange 32%, red-pink 18%, violet 16%, teal 13% of the saturated pixels; mean brightness 0.54, 55% of frames bright (far brighter than our OLED black; ours would keep the black and spend the light on the beam and the wave).
+
+**Guns that are arms (precedent, verified):** Barret Wallace (Final Fantasy VII, and Remake's party member) has "a mechanical gun grafted in place of his right arm", and Remake swaps whole gun-arms as weapons (the Gatling Gun is his default). Samus's arm cannon and Mega Man's buster are the other famous ones (not looked up here).
+
+**What it means for Clyde (agreed 2026-10-03):** the forms stop being props in his hand: **a rig he built** (the user's choice, which keeps LORE's "tech man" who "makes the salvaged kinetic-field rigs and firearms work again" with no new story) over his forearm becomes each form: a slim one-shot handgun arm, a wide multi-muzzle shotgun arm, a long focused-barrel sniper arm, the heavy Sun Gun arm at the top. Every pose reads as his own (a shot is a punch, gun-fu an elbow, his parry on the forearm is on the weapon), and the streak shows in his outline. **Gigaflare** becomes his biggest Counter: barrels assemble round both arms, light gathers into them, and a bundle of beams he aims and sweeps himself rakes the field (played, never watched: rule 6), with a white-out and a gold wave where it ends. Built next pass (the user: "Next pass").
+
+**Sources:** [Bahamut Arisen (Final Fantasy Wiki)](https://finalfantasy.fandom.com/wiki/Bahamut_Arisen); [Bahamut Arisen (boss)](https://finalfantasy.fandom.com/wiki/Bahamut_Arisen_(boss)); [Gigaflare](https://finalfantasy.fandom.com/wiki/Gigaflare); [How to get the Bahamut Arisen summon (GameSpot)](https://www.gamespot.com/articles/final-fantasy-7-rebirth-bahamut-arisen-summon-guide/1100-6521353/); [Bahamut Arisen boss guide (TheGamer)](https://www.thegamer.com/final-fantasy-7-rebirth-bahamut-arisen-boss-fight-guide/); [Barret Wallace (Wikipedia)](https://en.wikipedia.org/wiki/Barret_Wallace); [Barret Wallace, VII Remake party member (Final Fantasy Wiki)](https://finalfantasy.fandom.com/wiki/Barret_Wallace_(VII_Remake_party_member))
+
 ## Overwatch for Clyde: Shion and Reaper (2026-10-03, CS-178)
 
 **Asked (the user):** "I DO HAVE SOME INSPIRATION OF ONE OF CLYDE'S MOVES! Shion! The new overwatch character! I love her ultimate! It's so good! We need something like that! ANd reaper oh my god! We can draw SO MUCH inspiration for cool gun ideas from Overwatch!!!"

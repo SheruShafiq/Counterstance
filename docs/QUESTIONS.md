@@ -58,11 +58,15 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 
 114. **"Why can I move forward when charging a jump"** (TEST_FEEDBACK): it's on purpose: winding a jump from standstill crouches you into a slow shuffle (70% of walking speed) so you can line it up, and a sprint keeps running through the wind-up for a running jump. Rather be rooted in place while it winds from standstill (the sprint version unchanged)?
 
-## Open (2026-10-03, Clyde's design: GDD 3.7b)
+## Open (2026-10-03, Clyde)
 
-127. **The Sun Gun:** not answered yet, so the proposal's default stands: his **biggest Counter** (charged and fired as you loved it), with the ladder stopping at the twin guns. Say if you'd rather it be the ladder's last form.
+129. **His Counters:** you said "Iam not too too happy with Clyde's counters". The ones you'd played were the old timed guns; this push has the Spree and the Dome. Once you've tried them, what's missing? (For example: too short, not big enough on screen, hard to steer, the wrong idea altogether.)
+130. **A hit with no Weight:** the gun drops by the Weight a hit costs, so right after a Counter (when you hold none) a hit costs it nothing until you parry again. Keep it that way, or should a hit always take at least one rung?
 
 ## Answered (2026-10-03, Clyde)
+
+- **127. The Sun Gun:** "Ladder top, Gigaflare as Counter" → from 50 parries his gun is the Sun Gun (a click a quick beam, a hold the full one, smaller); Gigaflare (barrels round both arms) becomes his biggest Counter (CS-188, next pass). Until then the full Sun Gun stays at the top of his Counters.
+- **The gun-arm (new):** "A rig he built" over his own forearm (no new story); built "Next pass" (CS-188).
 
 - **125. Aiming:** "No no, the lock on mechanics are completely different for clyde. No lock on actually Just a straight up free aim shooter, no soft lock, no hard lock. Constant crosshairs. A very shooter as shooter." (and before it: "I also deeply love the aiming in idea ... We need to figure out some perfect middle ground") → free aim with the crosshair always there, no lock and no aim assist.
 - **126. The ladder:** "gun's level should follow the streak, and however much weight you loose on hit, it drops u by that much" → it climbs with each parry and drops by the Weight a hit costs (half of what you hold, rounded up).
