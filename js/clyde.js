@@ -640,7 +640,10 @@ defineHero('clyde', {
   hud: (ctx, W, H, s, proj) => Gun.hud(ctx, W, H, s, proj),
   // the ladder follows the streak: a rung a parry; a hit takes off the Weight it cost you (combat.js)
   onStreak: (P, n) => { if (P.gun) Gun.setLevel(P, P.gun.level + n); },
-  onHitLoss: (P, n) => { if (P.gun) Gun.setLevel(P, P.gun.level - n); },
+  // a hit takes the same share of the ladder as of your Weight (half; all of it through a charge). Counted in rungs, the Weight a hit
+  // took was more than the parries had earned (a parry: one rung, ~1.5 Weight), so in play the gun hardly left the pistol (the user,
+  // 2026-10-03: "Clyde's gun stopped upgrading it seems like")
+  onHitLoss: (P, n, share) => { if (P.gun) Gun.setLevel(P, P.gun.level - Math.ceil(P.gun.level * share)); },
   states: { spreeDash: (P, dt) => Gun.spreeDash(P, dt), spreeSpin: (P, dt) => Gun.spreeSpin(P, dt), dome: (P, dt) => Gun.domeMove(P, dt) }, // his Counters' own
   gather: (P, dt, form, CL) => Gun.gather(P, dt, form, CL), // his charge: no sword stance
   gatherPose: (e, out) => Gun.gatherPose(e, out),

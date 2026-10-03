@@ -4,6 +4,8 @@ Play at **https://counterstance.vercel.app**. Only what you haven't played yet i
 
 ## 0. The heroes dressed (2026-10-03, CS-006)
 
+- [ ] **Second pass:** they're back in the dark (colour where the light lands, an ink outline, faces lit evenly). Run and sprint: Vee's trousers flow and flare, her shirt billows, her ponytail streams; Clyde's hem and hood sway, the wraps' ends trail. Clyde's spikes and hood from behind.
+- [ ] Clyde's gun: a hit now takes half the ladder (as it takes half your Weight), not more than you'd earned.
 - [ ] Play as Vee, then V for Clyde: skin, your outfits, their faces. Turn the camera round them; run, jump, fight, get hit.
 - [ ] Vee: the open cream shirt over the camisole, the cuffs, the wide trousers swinging, the boots' toes under the hem, her bust and hips. Clyde: the hood on his back, the rolled sleeves, the pockets, the teal wraps' ends streaking behind when he runs.
 - [ ] Their faces in a fight: fierce near enemies, a smirk right after a parry, pain when hit, eyes shut while you hold E.

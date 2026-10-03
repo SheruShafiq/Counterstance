@@ -65,8 +65,8 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 
 ## Open (2026-10-03, the heroes' looks: CS-006)
 
-131. **Skin tones:** Vee is a light warm tone and Clyde a medium tan for now (you didn't say). The sheet `look_tones` shows six for each: pick one each (or describe them, or send a picture).
-132. **Hair:** Vee's is long and dark, swept back into her ponytail; Clyde's a short dark crop. Any styles or colours you have in mind (a picture is best)?
+131. **Skin tones:** answered ("Skin tones are good"): kept.
+132. **Hair:** answered for Vee ("looks good, could be longer": done); Clyde's bowl became spikes.
 133. **Vee's Weight glow:** the scarf used to turn gold as your Weight built. Your outfits have no scarf, so I took it off; the gold now glows in Clyde's trailing wraps. Where should Vee's show? For example: her hair tie and ponytail tips, her cuffs, or the katana's guard.
 134. **Faces:** they're on so you can judge them in play (Settings → Characters → Faces turns them off). Keep them? Anything to change (bigger eyes, other expressions)?
 

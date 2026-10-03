@@ -157,11 +157,11 @@ const Combat = {
   breakStreak() {
     if (this.streak >= 3) HUD.streakBroken(this.streak);
     this.streak = 0; this.tier = 0;
-    if (this.debt > 0) { const lost = Math.ceil(this.debt / 2); this.debt -= lost; HUD.debtLost(lost); this.lostToHit(lost); }
+    if (this.debt > 0) { const was = this.debt, lost = Math.ceil(this.debt / 2); this.debt -= lost; HUD.debtLost(lost); this.lostToHit(lost, lost / was); }
   },
-  // Weight a hit took (half of it, or all of it when the hit breaks a charge): the hero hears it (the user, 2026-10-03, of Clyde's
-  // gun: "however much weight you loose on hit, it drops u by that much")
-  lostToHit(n) { if (n > 0 && Player.def.onHitLoss) Player.def.onHitLoss(Player, n); },
+  // Weight a hit took (half of it, or all of it when the hit breaks a charge), and what share of it that was: the hero hears it (the
+  // user, 2026-10-03, of Clyde's gun: "however much weight you loose on hit, it drops u by that much")
+  lostToHit(n, share = 1) { if (n > 0 && Player.def.onHitLoss) Player.def.onHitLoss(Player, n, share); },
 
   // ═════════════════════════════════════════════════════════════════════════
   //  THE ANSWER — pressed or carried, it is the same parry

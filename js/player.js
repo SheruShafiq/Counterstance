@@ -862,7 +862,7 @@ const Player = {
   },
   breakGather() {
     Sound.gatherStop(true); Sound.breakCharge(); Sound.starHum(0); Sound.thunderHum(0); Cam.cine = null; this.sheathed = false;
-    const lost = Combat.debt; Combat.debt = 0; HUD.debtLost(lost, 'broken'); Combat.lostToHit(lost);
+    const lost = Combat.debt; Combat.debt = 0; HUD.debtLost(lost, 'broken'); Combat.lostToHit(lost, 1);
     this.gatherT = 0; this.gatherLevel = 0;
     Time.ambientTarget = 1; Cam.distTarget = Game.camDist();
     for (let i = 0; i < 26; i++) FX.shard(this.x, this.y + 1.1, this.z, rand(-6, 6), rand(2, 8), rand(-6, 6), { size: rand(0.05, 0.12), color: COL.gold, life: 0.9 });

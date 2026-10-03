@@ -351,9 +351,9 @@ check('clydeLadder', () => {
   }
   const P = fresh(); Player.setHero('clyde', true); const G = P.gun; Combat.gain(10, 0); const r0 = Gun.stat(G, 'rate'); Combat.gain(19, 0); const r1 = Gun.stat(G, 'rate');
   if (!(r1 < r0) || G.ladder !== 'shotgun') bad.push('no better through its band'); out.push(`shotgun ${r0.toFixed(2)} s → ${r1.toFixed(2)} s a blast`);
-  Combat.gain(7, 0); Combat.debt = 10; Combat.breakStreak(); __run(0.05); if (G.level !== 31 || G.ladder !== 'sniper') bad.push('a hit'); out.push(`36, a hit with 10 Weight → ${G.level}`);
+  Combat.gain(7, 0); Combat.debt = 10; Combat.breakStreak(); __run(0.05); if (G.level !== 18 || G.ladder !== 'shotgun') bad.push('a hit'); out.push(`36, a hit (half the Weight) → ${G.level}`);
   Combat.debt = 8; hold('KeyE', true); __run(0.3); P.takeHit({ dmg: 5, fx: P.x, fz: P.z - 2, weight: 'light' }); hold('KeyE', false); __run(0.1);
-  if (G.level !== 23 || G.ladder !== 'shotgun') bad.push('a broken charge'); out.push(`a hit through a charge of 8 → ${G.level} (${G.ladder})`);
+  if (G.level !== 0 || G.ladder !== 'pistol') bad.push('a broken charge'); out.push(`a hit through a charge (all the Weight) → ${G.level} (${G.ladder})`);
   Player.setHero('vee', true);
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
 });

@@ -10,7 +10,7 @@
 //   counter(form, level)    what a Counter becomes                       hud(ctx...)  the hero's own HUD (rounds, the reload)
 //   reset(P)                its state at a fresh start                   enter(P) / leave(P)  taking it up, putting it down
 //   postUpdate(P, dt)       after the body's frame (Clyde faces his crosshair, whichever way his legs go)
-//   onStreak(P, n)          the streak grew by n parries       onHitLoss(P, n)  a hit took n Weight (Clyde's gun climbs and drops with these)
+//   onStreak(P, n)          the streak grew by n parries       onHitLoss(P, n, share)  a hit took n Weight, that share of it (Clyde's gun)
 //   states: { name(P, dt, mv) }  the hero's own states (Clyde's Counters: the Spree's dash and spin, the Dome)
 //   gather(P, dt, form, CL) / gatherPose(e, out) / gatherTint(form)  its own charge for a Counter (Clyde's: no sword stance)
 //   lock                    false: no hard lock and no soft lock (a free-aim shooter)
