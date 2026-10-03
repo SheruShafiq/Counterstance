@@ -68,7 +68,9 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 131. **Skin tones:** answered ("Skin tones are good"): kept.
 132. **Hair:** answered for Vee ("looks good, could be longer": done); Clyde's bowl became spikes.
 133. **Vee's Weight glow:** the scarf used to turn gold as your Weight built. Your outfits have no scarf, so I took it off; the gold now glows in Clyde's trailing wraps. Where should Vee's show? For example: her hair tie and ponytail tips, her cuffs, or the katana's guard.
-134. **Faces:** they're on so you can judge them in play (Settings → Characters → Faces turns them off). Keep them? Anything to change (bigger eyes, other expressions)?
+134. **Faces:** answered ("I don't think expressions are working at all... we need something different, some stylized solution that makes them work"): replaced by 136.
+135. **Which direction for the characters?** (Asked 2026-10-03, after "forget how I told you to make them look". The options are in CHARACTERS §0; the sheets `dev/shots/looks_vee.png` and `looks_clyde.png` show the same moments four ways: now, the old ink figure, the outfit shapes in shadow, and the same with the outfits' colours only in the edge light.) Shadow shapes (recommended); the colour look with its faces, hair and posture redone; anime models designed in a character creator (VRoid); or masks.
+136. **How should they show emotion?** Body language (posture, head, breathing, idles; no face in play); small eye marks that narrow, widen and close (but glowing eyes mean Project_0's combat mode or the hack, LORE 26); masks whose eyes change shape; or drawn close-ups of their eyes at big moments (a Counter, a story beat). More than one can go together.
 
 ## Answered (2026-10-03, Clyde)
 

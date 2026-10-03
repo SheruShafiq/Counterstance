@@ -1,8 +1,39 @@
 # Counterstance: the character redesign (notes for the design session)
 
+**Status (2026-10-03, later):** the approach is being reconsidered after two dressed passes (§0, QUESTIONS 135-136). Nothing more is built until the user picks a direction.
+
 **Status (2026-10-03):** the first pass is built for the heroes (CS-006, `js/dress.js`): skin, the outfits the user and their wife chose, continuous bodies through the joints (§4), faces. The user changed two of the constraints below: the heroes are no longer dark silhouettes ("they need to be skin colored, not pitch black"), and faces are being tried ("can we do smiles? Can we do eyes? Like stickman eyes?"). What's below is the original plan, kept for what's left (sketches, cloth that moves, enemies).
 
-**Status before:** PROPOSED. Nothing here is built. These are the things to account for and consider when the heroes (and enemies) are designed properly (BOARD CS-006, QUESTIONS 62, STORY v2: "the heroes' looks get redesigned in a pass of their own"). Written 2026-09-28 from a conversation with the user.
+**Status before:** PROPOSED. Nothing here is built.
+
+---
+
+## 0. The approach, reconsidered (2026-10-03, after two dressed passes)
+
+**The user:** "Vee still looks half decent, save for her weird hair coming around her ears... but Clyde, especially his face and hair look god awful... I don't think expressions are working at all... both their animations continue to look much worse now that they are much more humanoid... Clyde hunches too much when sprinting etc... forget how I told you to make them look, and how our current implementation works... we need to do alot more characters... We need to figure out our approach first."
+
+**Why it went wrong (the diagnosis):**
+- **The drawing outran the motion.** Our animation is procedural: a few key poses per move, IK, a kinetic chain, springs. That's Overgrowth's and Rain World's level, and it reads beautifully on an abstract figure. Skin, anatomy and faces ask the eye to judge the motion as human, and it isn't, so the flaws became the subject (the uncanny valley of motion: RESEARCH "Characters: how others make simple figures look alive").
+- **Faces and hair need an artist's hand or a tool.** A face drawn from code onto a smooth head is an emoji on a ball; procedural hair is a helmet or a pincushion. Everyone who made simple figures work either left the face out (Superhot, Inside, Journey) or designed something to stand in for it (Hollow Knight's masks).
+- **The poses belong to one body.** Every move was authored for Vee's build; on Clyde's bigger, taller body the same lean reads as a hunch. Whatever the look, each hero needs their own posture (a layer over the shared moves).
+- **It has to scale.** More heroes, six enemy types, the townsfolk, the priest, the Courier, the bosses: the approach has to make a new character cheap.
+
+**What the current pipeline is good at:** silhouettes (any shape lofted through the joints), cloth and hair that move (ropes, springs), the light (rim, lights out, the parry's flash), and fluid, readable motion from a handful of poses. What it's bad at: faces, hair, anatomy up close.
+
+**The options:**
+1. **Living shadows** (recommended): back to the ink figure the user loved (black, a hard bright rim), but each character's design becomes its *shape*: Vee's flowing trousers, cropped collar and long ponytail; Clyde's hood, spikes and trailing wraps; plus a breath of their colours in the edge light. All the life goes into cloth, hair and pose (Journey's lesson). Faces: none, or two small marks of light for eyes that narrow, shut and widen. A new character is a silhouette, a colour and its cloth. (Inside, Limbo, Superhot, Ape Out, Journey.)
+2. **Masks:** the same stylised bodies, each character wearing a designed mask or visor that carries who they are and their few expressions (Hollow Knight, Tunic, Sable). It changes the heroes' look (a cutter's visor for Vee, a tech visor for Clyde?).
+3. **Real anime models from a character creator:** the user (or their wife) designs each character in VRoid Studio (free, sliders, no modelling); the game loads them (VRM, three.js) and our animation drives their skeletons. Real anime faces with expressions, hair and outfits. Costs: rebuilding how characters are drawn and animated; detailed humanoids make the motion's flaws *more* visible, so the animation work rises a lot; big files and heavier on phones; enemies would still need a cheaper style.
+4. **Brush ink (experimental):** characters painted as brush strokes over the joints, like animated sumi-e (Ōkami), not as 3D bodies. The most hand-drawn feel; untried at this scale.
+
+**The mockup** (`node dev/tools/run.mjs dev/scenarios/heroes-looks.js`; sheets `dev/shots/looks_vee.png`, `looks_clyde.png`): the same moments (idle from the front and three-quarters, the play camera, a run, a sprint, a strike) in four looks: now; the old ink figure; the outfit shapes in shadow (the dressed bodies, ink-shaded in the hero's rim colour, no face); and the same with the outfits' colours only in the edge light. What it showed:
+- **The shadow shapes read better than both.** No joints showing, a continuous edge of light, and the outfits survive as shapes: Vee's flared trousers, cropped shirt and ponytail, Clyde's width, hood and spikes. Clyde's face and hair stop being a problem the moment they're a silhouette.
+- **The old look's real star was the white scarf:** one bright thing that moves, against a dark body (Journey's lesson again). The shadow shapes lose it, so each character needs a bright signature of their own (a scarf, a ribbon, their wraps).
+- **Clyde's sprint hunch is in every look:** it's the pose, not the drawing (CS-189).
+- **Colour only in the light** is subtle at play distance; it would show most in the parry's flash and by the fires.
+- Not mocked: masks, eye marks, anime models. (The ink shader lights cloth seen from inside as if it were an edge; the mockup patches that, and a real pass would too.)
+
+**Whatever is chosen:** a posture layer per character (Clyde's sprint stops hunching), animation polished by the principles that make stick figures fluid (arcs, overlap, follow-through, smears), and a review of every character from every side in every move before shipping (`dev/scenarios/heroes-review.js`). These are the things to account for and consider when the heroes (and enemies) are designed properly (BOARD CS-006, QUESTIONS 62, STORY v2: "the heroes' looks get redesigned in a pass of their own"). Written 2026-09-28 from a conversation with the user.
 
 ---
 

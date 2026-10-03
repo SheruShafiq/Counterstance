@@ -4,6 +4,16 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-03 (in chat, after the heroes' second pass)
+
+| # | The user | Status |
+|---|---|---|
+| FB-088 | "Vee still looks half decent, save for her weird hair coming around her ears..." | **open** CS-006: the temple locks go, whichever look is chosen |
+| FB-089 | "but Clyde, especially his face and hair look god awful..." | **question** QUESTIONS 135 (the approach, reconsidered: CHARACTERS §0) |
+| FB-090 | "I don't think expressions are working at all... we need something different, some stylized solution that makes them work..." | **question** QUESTIONS 136 (how they show emotion) |
+| FB-091 | "And both their animations continue to look much worse now that they are much more humanoid... Clyde hunches too much when sprinting etc..." | **open** CS-189 (a posture per hero); the cause in CHARACTERS §0 ("the drawing outran the motion") |
+| FB-092 | "I want you to take a good minute, forget how I told you to make them look, and how our current implementation works. Just take a moment and lets figure out what is the best way to go about this... cuz we need to do alot more characters... Do some reasearch, ask me questions, take a good long look at how we do characters or how others have pulled it off... We need to figure out our approach first." | **built** the research (RESEARCH "Characters: how others make simple figures look alive"), the diagnosis and the options (CHARACTERS §0), a mockup of four looks (`dev/scenarios/heroes-looks.js`); **question** QUESTIONS 135-136 |
+
 ## 2026-10-03 (in chat, after Clyde's proposal)
 
 | # | The user | Status |
