@@ -54,15 +54,25 @@ const Gun = {
   ARMS: ['rR', 'aR', 'yR', 'bY', 'bP', 'bR', 'rL', 'aL', 'yL', 'lY', 'lP', 'grip', 'eR', 'eL'],
   pose(P, p, dt) {
     const G = P.gun; if (!G) return;
+    if (P === Player && P.onGround && P.state === 'free') { // strafing: the run's stride turned toward his motion, the chest on the aim
+      const v = Math.hypot(P.vx, P.vz);
+      if (v > 0.6) {
+        const rel = wrapAngle(Math.atan2(P.vx, P.vz) - P.yaw), c = Math.cos(rel), sn = Math.sin(rel); // (the rig's right is F × up)
+        for (const [xk, zk] of [['fRx', 'fRz'], ['fLx', 'fLz']]) { const x = p[xk], z = p[zk]; p[xk] = x * c - z * sn; p[zk] = x * sn + z * c; }
+        const back = Math.abs(rel) > 1.75, tw = clamp(back ? wrapAngle(rel - Math.PI) : rel, -1.2, 1.2) * 0.4; // the hips go some way with the legs
+        p.yaw += tw; p.cYaw -= tw; p.lean *= c >= 0 ? c : c * 0.3; // no forward lean sideways; a little back on a backpedal
+      }
+    }
     G.kick = Math.max(0, (G.kick || 0) - dt * 7); G.kickL = Math.max(0, (G.kickL || 0) - dt * 7);
     const own = ['attack', 'strain', 'hurt', 'dead', 'gather', 'release', 'mantle', 'climb', 'heroLand', 'finisher', 'catch'].includes(P.state) || P.time - (P.lastParryAt ?? -9) < 0.4;
     G.hw = approach(G.hw ?? 1, own ? 0 : 1, dt * (own ? 14 : 8)); if (G.hw <= 0.001) return;
-    const form = G.form || 'pistol', aiming = G.aimT > 0 || G.chargeT > 0.2 || G.spool > 0;
+    const form = G.form || 'pistol', aiming = G.aimT > 0 || G.chargeT > 0.2 || G.spool > 0 || !!P.fpp; // in his eyes the gun is always up, in view
     const R = this.READY[form], AP = A[this.AIMP[form]], t = this._t || (this._t = {});
     if (aiming) {
       for (const k of this.ARMS) t[k] = AP[k] ?? p[k];
       const a = this.aim(P), m = this.muzzle(P), pitch = Math.atan2(a.y - m[1], Math.hypot(a.x - m[0], a.z - m[2]) || 1); // pitched at what it's shooting
       t.bP = (AP.bP || 0) + pitch * 0.9; t.yR = (AP.yR || 0) + Math.sin(pitch) * 0.25; if (form === 'akimbo') { t.lP = (AP.lP || 0) + pitch * 0.9; t.yL = (AP.yL || 0) + Math.sin(pitch) * 0.25; }
+      if (P.fpp) { t.rR = 0.56; t.yR = -0.02; t.aR = d2r(14); if (form === 'akimbo') { t.rL = 0.56; t.yL = -0.02; t.aL = d2r(-14); } } // first person: out at arm's length, chest high, right of the view, where a shooter holds it (the left gun mirrored); measured from the eye
       const k = G.kick, kl = G.kickL; t.rR -= 0.07 * k; t.yR += 0.06 * k; t.bP += d2r(form === 'pistol' ? 24 : 16) * k; if (form === 'akimbo') { t.rL -= 0.06 * kl; t.yL += 0.05 * kl; t.lP += d2r(16) * kl; }
     } else for (const k of this.ARMS) t[k] = k in R ? (k === 'aR' || k === 'aL' || k === 'bY' || k === 'bP' || k === 'bR' || k === 'lY' || k === 'lP' ? d2r(R[k]) : R[k]) : p[k];
     if (G.rel > 0 && !G.form) { // the reload: the gun comes up and tips to the left, the off hand drops to the belt for the magazine, slaps it home, then racks the slide
@@ -92,24 +102,44 @@ const Gun = {
   // ── state ──
   init(P) { P.gun = { ammo: GUN.MAG, rel: 0, relDur: 0, tried: false, breaker: false, next: 0, chargeT: 0, form: null, formT: 0, shots: 0, combo: 0, comboT: 0, aimT: 0, hand: 0, held: false, spool: 0 }; },
 
-  // ── aim: what's locked, else the one most in front, else straight ahead (the camera never turns: the body does) ──
-  aim(P) {
-    let e = P.hardLock && P.hardLock.alive ? P.hardLock : P.target && P.target.alive ? P.target : null;
-    if (!e) { const f = Cam.forward(_gV).setY(0).normalize(); let bs = 0.9; for (const q of Enemies.list) { if (!q.alive || q.state === 'spawn') continue; const dx = q.x - P.x, dz = q.z - P.z, d = Math.hypot(dx, dz); if (d > GUN.RANGE) continue; const s = (dx * f.x + dz * f.z) / (d || 1) - d / 200; if (s > bs) { bs = s; e = q; } } }
-    if (e) { const c = e.center; return { e, x: c[0], y: c[1], z: c[2] }; }
-    const f = Cam.forward(_gV).setY(0).normalize(); return { e: null, x: P.x + f.x * 30, y: P.y + 1.3, z: P.z + f.z * 30 };
+  // ── aim: a straight free-aim shooter (the user, 2026-10-03: "No lock on actually Just a straight up free aim shooter, no soft lock,
+  // no hard lock. Constant crosshairs."). The crosshair is the middle of the screen: a shot goes to the first enemy or wall along the
+  // camera's line through it (anything between the camera and Clyde is ignored), else as far as the gun reaches. Worked out once a
+  // frame (G.aimHit); the muzzle fires at that point. ──
+  aimRay(P) {
+    const cam = R.camera, G = P.gun, o = cam.position, d = cam.getWorldDirection(_gD), far = GUN.RANGE * 2;
+    const t0 = P.fpp ? 0.3 : Math.max(0.3, (P.x - o.x) * d.x + (P.y + 1.2 - o.y) * d.y + (P.z - o.z) * d.z - 0.8); // from just before Clyde himself along the line (what's between the camera and him doesn't count; one right in front of him does)
+    let best = far, e0 = null;
+    for (const e of Enemies.list) { // a vertical capsule round each body: the ray's closest pass to its axis
+      if (!e.alive || e.state === 'spawn') continue;
+      const r = e.r + 0.08, ax = e.x, az = e.z, y0 = e.y + r * 0.5, y1 = e.y + e.h - r * 0.3;
+      const ux = d.x, uz = d.z, wx = o.x - ax, wz = o.z - az, a = ux * ux + uz * uz;
+      if (a < 1e-6) continue;
+      const tc = -(wx * ux + wz * uz) / a, px = wx + ux * tc, pz = wz + uz * tc, h2 = px * px + pz * pz;
+      if (h2 > r * r) continue;
+      const t = tc - Math.sqrt((r * r - h2) / a); if (t < t0 || t >= best) continue;
+      const y = o.y + d.y * t; if (y < y0 - r || y > y1 + r) continue;
+      best = t; e0 = e;
+    }
+    const wh = World.raycast(o.x + d.x * t0, o.y + d.y * t0, o.z + d.z * t0, d.x, d.y, d.z, far - t0);
+    if (wh && wh.d + t0 < best) { best = wh.d + t0; e0 = null; }
+    G.aimHit = { e: e0, x: o.x + d.x * best, y: o.y + d.y * best, z: o.z + d.z * best, dist: best };
+    return G.aimHit;
   },
+  aim(P) { return (P.gun && P.gun.aimHit) || this.aimRay(P); },
   muzzle(P, left = false) { const J = P.J, h = left ? J.haL : J.haR, d = left ? J.lDir : J.bDir, L = P.gun.form === 'sniper' ? 0.85 : P.gun.form === 'shotgun' ? 0.6 : P.gun.form === 'cannon' ? 0.65 : 0.28; return [h.x + d.x * L, h.y + d.y * L, h.z + d.z * L]; },
 
   // ── the frame: input, timers, the body turned to its aim ──
   update(P, dt) {
     if (!P.gun) this.init(P); const G = P.gun;
+    if (Input.take('lock', 0.1)) { P.fpp = !P.fpp; Sound.lockOn(P.fpp); } // the middle mouse: in and out of his eyes (he has no lock to put there)
+    this.aimRay(P);
     G.next -= dt; G.comboT -= dt; G.aimT -= dt; if (G.comboT <= 0) G.combo = 0;
     if (G.form) { G.formT -= dt; if (G.formT <= 0 || G.shots <= 0) this.endForm(P); }
     // the reload: the bar runs; a second press in the gold finishes it at once with a breaker chambered; outside it, it drags
     if (G.rel > 0) {
       G.rel -= dt; const u = 1 - G.rel / G.relDur;
-      if (Input.take('reload', 0.1) && !G.tried) { G.tried = true; if (u >= GUN.SWEET[0] && u <= GUN.SWEET[1]) { G.rel = 0; G.ammo = GUN.MAG; G.breaker = true; this.reloadFx(P, true); return this.afterInput(P, dt); } G.rel += 0.55; G.relDur += 0.55; Sound.say('reloadJam'); FX.text(P.x, P.y + 2.1, P.z, 'JAM', { size: 14, color: '#ff6a5a', life: 0.6 }); }
+      if (Input.take('reload', 0.1) && !G.tried) { G.tried = true; if (u >= GUN.SWEET[0] && u <= GUN.SWEET[1]) { G.rel = 0; G.ammo = GUN.MAG; G.breaker = true; this.reloadFx(P, true); return; } G.rel += 0.55; G.relDur += 0.55; Sound.say('reloadJam'); FX.text(P.x, P.y + 2.1, P.z, 'JAM', { size: 14, color: '#ff6a5a', life: 0.6 }); }
       if (G.rel <= 0) { G.ammo = GUN.MAG; this.reloadFx(P, false); }
     } else if (!G.form && Input.take('reload', 0.1) && G.ammo < GUN.MAG) this.startReload(P);
     const can = ['free', 'dash', 'slide', 'wallrun', 'grapple', 'attack'].includes(P.state) && !Abilities.open;
@@ -124,18 +154,20 @@ const Gun = {
       else if (!held && G.chargeT > 0) { const full = G.chargeT >= GUN.CHARGE; G.chargeT = 0; if (full) this.fire(P, { breaker: true }); }
       if (tapped && G.chargeT < 0.2) this.press(P);
     }
-    this.afterInput(P, dt);
   },
-  afterInput(P, dt) {
-    const G = P.gun;
-    if (G.aimT > 0 && ['free', 'dash', 'slide'].includes(P.state)) { const a = this.aim(P), want = Math.atan2(a.x - P.x, a.z - P.z); P.yaw += wrapAngle(want - P.yaw) * Math.min(1, 18 * dt); } // the body squares to the aim (never the camera)
+
+  // gun-fu's reach: the nearest within arm's length in front of him (his facing is the crosshair's direction). A close-range strike
+  // doesn't wait for the crosshair to be exactly on a body a step away, the way a shooter's quick melee doesn't
+  closeTarget(P) {
+    if (!P.onGround || P.state === 'attack') return null; let best = null, bd = 1e9; const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
+    for (const e of Enemies.list) { if (!e.alive || e.state === 'spawn') continue; const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz); if (d > GUN.CLOSE + e.r || d > bd) continue; if ((dx * fx + dz * fz) / (d || 1) < 0.6) continue; bd = d; best = e; }
+    return best;
   },
-  closeTarget(P) { const a = this.aim(P); return a.e && P.onGround && P.state !== 'attack' && Math.hypot(a.e.x - P.x, a.e.z - P.z) < GUN.CLOSE + a.e.r; },
   press(P) {
-    const G = P.gun, a = this.aim(P), d = a.e ? Math.hypot(a.e.x - P.x, a.e.z - P.z) : 99;
+    const G = P.gun, near = this.closeTarget(P);
     // close in: gun-fu (the press becomes a strike; the string goes whip, shot, kick, shot)
-    if (a.e && d < GUN.CLOSE + a.e.r && P.onGround && P.state !== 'attack' && (G.combo % 2 === 0)) {
-      P.faceTo(a.e.x, a.e.z); const key = G.combo % 4 === 0 ? 'gWhip' : 'gKick'; G.combo++; G.comboT = 0.9; P.startAttack(key, null); return;
+    if (near && (G.combo % 2 === 0)) {
+      P.faceTo(near.x, near.z); const key = G.combo % 4 === 0 ? 'gWhip' : 'gKick'; G.combo++; G.comboT = 0.9; P.startAttack(key, null); return;
     }
     if (G.next > 0) return;
     if (G.ammo <= 0) { if (G.rel <= 0) { Sound.say('dryFire'); this.startReload(P); } return; }
@@ -245,8 +277,13 @@ const Gun = {
 // ── the HUD: the rounds (a row of pips by the hero), the reload bar with its gold, the breaker's charge, the form's time ──
 Gun.hud = function (ctx, W, H, s, proj) {
   const P = Player, G = P.gun; if (!G || P.state === 'dead') return;
-  const p = proj(P.x, P.y + 2.15, P.z); if (!p) return;
-  const [x, y] = p; ctx.save(); ctx.textAlign = 'center';
+  // the crosshair: the middle of the screen, always (the user, 2026-10-03: "Constant crosshairs"); a dot, four short lines, wider
+  // for the spread of the form in his hands, warm when it's over an enemy
+  { const cx = W / 2, cy = H / 2, on = G.aimHit && G.aimHit.e, gap = (G.form === 'shotgun' ? 16 : G.form === 'akimbo' ? 10 : 6) * s + (G.kick || 0) * 5 * s, len = 6 * s;
+    ctx.save(); ctx.strokeStyle = on ? '#ffb070' : 'rgba(244,239,228,0.9)'; ctx.fillStyle = ctx.strokeStyle; ctx.lineWidth = 1.6 * s; ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 3 * s;
+    ctx.beginPath(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(cx + dx * gap, cy + dy * gap); ctx.lineTo(cx + dx * (gap + len), cy + dy * (gap + len)); } ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, 1.4 * s, 0, TAU); ctx.fill(); ctx.restore(); }
+  const x = W / 2, y = H / 2 + 46 * s; ctx.save(); ctx.textAlign = 'center';
   if (G.form) { // the form: its name and its time, as a bar that empties
     const F = GUN_FORMS[G.formKey], k = clamp01(G.formT / (F.dur * 1.6)), w = 70 * s;
     ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(x - w / 2, y - 4 * s, w, 4 * s); ctx.fillStyle = F.color; ctx.fillRect(x - w / 2, y - 4 * s, w * clamp01(G.formT / F.dur), 4 * s);
@@ -266,7 +303,7 @@ Gun.hud = function (ctx, W, H, s, proj) {
   }
   ctx.restore();
 };
-const _gUp = new THREE.Vector3(0, 1, 0), _gV = new THREE.Vector3();
+const _gUp = new THREE.Vector3(0, 1, 0), _gV = new THREE.Vector3(), _gD = new THREE.Vector3();
 
 // ── the poses (overlays: the upper body aims and kicks, the legs keep running) ──
 A.G_AIM = PD({ lean: 4, yaw: -8, cYaw: -4, hdP: 4, rR: 0.5, aR: 6, yR: -0.06, bY: 0, bP: 4, bR: 90, rL: 0.24, aL: -46, yL: -0.36, grip: 0 });
@@ -306,13 +343,22 @@ ATTACKS.gKick = { clip: 'gKick', active: [0.09, 0.17], range: 2.3, half: 60, dmg
 const hideBlade = (ent) => { if (ent.smear) ent.smear.mesh.visible = false; const S = ent.fig && ent.fig.segs; if (S && S[10]) S[10][1].copy(S[10][0]); }; // no blade: no trail, no blade blur
 defineHero('clyde', {
   name: 'Clyde', rim: '#bcd8ff', blade: false, sounds: Sound.GUN_SOUNDS, // (his rounds, cached ahead: CS-183)
+  lock: false, // a free-aim shooter (the user, 2026-10-03): no lock, no soft lock, the crosshair always there
+  cam: { shoulder: 0.78, distK: 0.82, aim: true }, // over his right shoulder, a little closer than Vee's, the aiming pitch range
+  // he faces his crosshair whichever way his legs go (the pose turns the stride: strafes and backpedals); a sprint faces the run
+  postUpdate: (P, dt) => { if ((P.state === 'free' || P.state === 'dash') && !(P.sprint && Math.hypot(P.vx, P.vz) > MV.RUN + 1)) P.yaw = Math.atan2(-Math.sin(Cam.yaw), -Math.cos(Cam.yaw)); },
   reset: (P) => Gun.init(P),
   enter: (P) => { if (!P.gun) Gun.init(P); Sound.prebake(Sound.GUN_SOUNDS); }, // his rounds rendered ahead, so a storm of them is cheap
-  leave: (P) => { if (P.gun && P.gun.form) Gun.endForm(P); },
+  leave: (P) => { if (P.gun && P.gun.form) Gun.endForm(P); P.fpp = false; const f = P.fig; if (f && f.head) { f.head.visible = true; if (f.neckM) f.neckM.visible = true; for (const k in f.acc || {}) f.acc[k].visible = true; } },
   preUpdate: (P, dt) => Gun.update(P, dt), // the gun reads its own presses (kept until it can answer them) and its own cooldown
   parryClip: (P, cls, dy, pickFrom) => pickFrom(A.cParries), // on his forearm
   pose: (P, p, dt) => Gun.pose(P, p, dt),
-  render: (ent) => { Gun.place(ent, ent === Player ? ent.gun && ent.gun.form : ent.gunForm); hideBlade(ent); },
+  render: (ent) => {
+    Gun.place(ent, ent === Player ? ent.gun && ent.gun.form : ent.gunForm); hideBlade(ent);
+    const f = ent.fig, eyes = ent === Player && !!ent.fpp; // first person: his head and what's on it step out of the way
+    if (f && f.head) { f.head.visible = !eyes; if (f.neckM) f.neckM.visible = !eyes; for (const k in f.acc || {}) f.acc[k].visible = !eyes; }
+    if (ent.ribbons && ent.ribbons.hair) ent.ribbons.hair.mesh.visible = !eyes && ent.visible !== false;
+  },
   counter: (form, level) => Gun.startForm(form, level), // his Counters transform the gun, and you play it
   hud: (ctx, W, H, s, proj) => Gun.hud(ctx, W, H, s, proj),
 });

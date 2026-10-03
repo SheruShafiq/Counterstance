@@ -173,7 +173,7 @@ const Player = {
     const mv = this.worldMove(st);
     const canAct = this.state === 'free';
     this.guarding = Input.held('parry') && this.parryWin <= 0 && canAct;
-    if (Touch.a('tLock') && !this.hardLock && Input.peek('attack', 0.05)) { // touch assist: attacking locks on to the nearest enemy
+    if (Touch.a('tLock') && this.def.lock !== false && !this.hardLock && Input.peek('attack', 0.05)) { // touch assist: attacking locks on to the nearest enemy
       let best = null, bd = 14; for (const e of Enemies.list) { if (!e.alive || e.state === 'spawn') continue; const d = Math.hypot(e.x - this.x, e.z - this.z); if (d < bd) { bd = d; best = e; } }
       if (best) { this.hardLock = best; this.target = best; }
     }
@@ -228,6 +228,7 @@ const Player = {
       case 'gather': this.stateGather(dt); break;
     }
     this.moveAfter(dt);
+    if (H.postUpdate && this.state !== 'dead' && this.state !== 'release') H.postUpdate(this, dt); // after the move (Clyde: he faces his crosshair)
     if (this.state !== 'grapple') Sound.grappleReel(0); // the winch never outlives the rope
     this.updateLedgePop(dt);
     this.updateBeams(dt);
@@ -243,6 +244,7 @@ const Player = {
   },
   // soft lock: the enemy in the direction you're pushing (or looking), never a random one
   pickTarget(mv) {
+    if (this.def.lock === false) { this.target = null; return; } // nor a soft lock: the crosshair is the aim
     if (this.hardLock && this.hardLock.alive) { this.target = this.hardLock; return; } // the hard lock decides
     if (!Settings.get('softLock')) { this.target = null; return; } // soft lock off (GDD 1.12): your cuts go where you face
     let dx = mv[0], dz = mv[1];
@@ -268,6 +270,7 @@ const Player = {
   hardLock: null, lockFlick: 0, lockCD: 0,
   updateLock(dt) {
     this.lockCD = Math.max(0, this.lockCD - dt);
+    if (this.def.lock === false) { this.hardLock = null; return; } // a free-aim shooter has no lock (Clyde; the middle mouse is his view)
     if (Input.take('lock', 0.1)) {
       if (this.hardLock) { this.hardLock = null; Sound.lockOn(false); }
       else {

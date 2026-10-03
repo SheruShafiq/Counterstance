@@ -2,6 +2,28 @@
 
 Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
 
+## Overwatch for Clyde: Shion and Reaper (2026-10-03, CS-178)
+
+**Asked (the user):** "I DO HAVE SOME INSPIRATION OF ONE OF CLYDE'S MOVES! Shion! The new overwatch character! I love her ultimate! It's so good! We need something like that! ANd reaper oh my god! We can draw SO MUCH inspiration for cool gun ideas from Overwatch!!!"
+
+**What they do (verified, summaries):**
+- **Shion** (Overwatch's 52nd hero, released 16 June 2026; a damage hero, a flanker). **Primary fire:** two Kira Pistols that alternate. **Execution:** a multi-shot attack at a target. **Evade:** a dodge. **Joyride:** she mounts a red motorbike to travel, and can dismount to launch it at enemies. **Ultimate, Satsuriku Spree:** "dash forward in a spinning motion up to three times, firing her guns as she does", charged slowly over time and faster by dealing damage. The team built her abilities to "combo into one another", from Devil May Cry. They tried a style gauge like Devil May Cry's and removed it because "the on-screen indicator was more stressful for players than fun".
+- **Reaper:** Hellfire Shotguns, two short-range spread guns. **Shadow Step:** he teleports to a targeted place. **Wraith Form:** faster and invulnerable, but he can't shoot. **Death Blossom (ultimate):** "in a blur of motion, Reaper empties both Hellfire Shotguns at breakneck speed, dealing massive damage to all nearby enemies".
+
+**What it means for Counterstance:** Clyde's Counters take two shapes from them, both played, never watched (rule 6): **the Spree** (Shion: three spinning dashes, each aimed with the crosshair, both guns firing through the spin) and **the Dome** (the user's dome plus Reaper's blossom: circling the fight at speed, emptying both guns in every direction). Reaper's twin shotguns are an option for the ladder's last rung (twin shotguns instead of twin SMGs), for the user to try. Shion's team on a style gauge is a useful warning for the Devil May Cry grade idea (FB-011): if Counterstance grades combos, the grade belongs in the world (the blade, the gun, the music), not in a meter to watch.
+
+**The footage (the user's clip, 2026-10-03: "Here's shion's ultimate footage"; 11.7 s at 120 fps, read at 4 and 8 frames a second):**
+- 0-4.2 s: first person, her two pistols up, plain shooting.
+- **4.2 s, the ultimate:** a big blue lightning burst on her, and the camera pulls out to **third person** behind her for the whole ultimate. She becomes a glowing cyan-white electric figure (a voice line: "See what I've become").
+- **Each of the three beats:**
+  - **a dash:** about 0.25 s, a cyan streak along the floor, about 10 m forward, where she's looking;
+  - **a spin:** she plants and spins with **both pistols held straight out to opposite sides**, firing the whole way round. Tracers fly in every direction, a ring of light runs round her, lightning cracks upward, and everyone near her takes repeated hits (bots took 90, then 180). The bots burst into black shards, very like our ink;
+  - **a held gun-kata stance** (both guns out), then the next dash.
+- The beats are about 2 s apart; the last ends in a pillar of light. **About 6.5 s in all**, then back to first person.
+- **For Clyde (the Spree):** the same three beats, each dash aimed with the crosshair: dash, spin with the twin guns out to the sides firing all round, hold, again. The camera stays his (rule 5: it never turns by itself; in first person it steps out to third person for the Spree, the way hers does, and back). Our electric look is the Thunderclap's cyan; the shards are our ink.
+
+**Sources:** [Shion (Overwatch), Wikipedia](https://en.wikipedia.org/wiki/Shion_(Overwatch)); [Overwatch new hero Shion abilities revealed (Insider Gaming)](https://insider-gaming.com/overwatch-new-hero-shion-abilities-revealed/); [Blizzard almost put Devil May Cry's style rank into Overwatch for Shion (PC Gamer)](https://www.pcgamer.com/games/fps/blizzard-almost-put-devil-may-crys-style-rank-into-overwatch-for-its-newest-combo-heavy-hero-shion/); [Reaper, Overwatch (Blizzard)](https://overwatch.blizzard.com/en-us/heroes/reaper/); [Reaper (Overwatch Wiki)](https://overwatch.fandom.com/wiki/Reaper)
+
 ## Clyde, gun-first: the GPT report checked, and what Clyde takes from it (2026-10-02, CS-178)
 
 **Asked (the user):** "I don't have refrence clips for u this time, unfortunately, but I did have GPT research my favourite titles for gunfu (see attachted)." Also: aiming with "parry has to be a consistent key", the gun upgrading "as the parry count goes up", Counters "like the character goes around in a dome circle really fast and shoots from all directions", and "both players need to be on field at at all times, and then on V you just swap the character like FF7 remake series". The report is `docs/refs/GPT_RANGED_ACTION_RESEARCH.md` (its titles: John Wick, Modern Warfare 2019, Doom Eternal, Max Payne, Resident Evil 4, Halo, Gears of War, Vanquish, Titanfall 2, Hotline Miami, Bayonetta, Star Wars).

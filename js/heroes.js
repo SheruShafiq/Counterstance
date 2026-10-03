@@ -9,6 +9,9 @@
 //   blade                   a blade that leaves a trail (and blurs)      render(ent)  what's in the hands, every frame
 //   counter(form, level)    what a Counter becomes                       hud(ctx...)  the hero's own HUD (rounds, the reload)
 //   reset(P)                its state at a fresh start                   enter(P) / leave(P)  taking it up, putting it down
+//   postUpdate(P, dt)       after the body's frame (Clyde faces his crosshair, whichever way his legs go)
+//   lock                    false: no hard lock and no soft lock (a free-aim shooter)
+//   cam                     the camera's profile: { shoulder, distK, aim } (over the shoulder, closer, the aiming pitch range)
 //   name, rim               who it is, and the rim light it wears
 // Vee is in vee.js, Clyde in clyde.js. The partner's puppet (net.js) reads the same definitions, and so will the one fighting
 // beside you (CS-184).

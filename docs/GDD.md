@@ -520,7 +520,19 @@ The user: "a modular weapon that can become anything. So a heavy pistol by defau
 - **Lore:** "any range" is kept consistent with the fields (LORE 5): every round Clyde makes is a field-breaker.
 - **Open:** Clyde's own look (the redesign, CS-006); his charge level 3; co-op combos (Vee's launchers feeding his shots, his breakers cracking guards for her); ammo inside the forms.
 
-### 3.7b Clyde, gun-first · PROPOSED (2026-10-02, CS-178), nothing built until agreed
+### 3.7b Clyde, gun-first · AGREED with changes (2026-10-03), building
+
+**The user's answers (2026-10-03), which change the proposal below:**
+- **Aim:** "No lock on actually Just a straight up free aim shooter, no soft lock, no hard lock. Constant crosshairs. A very shooter as shooter." The crosshair is always there, every shot goes exactly where it points, there's no lock, no soft lock and no aim assist on a mouse. First person is on the middle mouse button for him (Vee's lock-on: he has none).
+- **The ladder:** "gun's level should follow the streak, and however much weight you loose on hit, it drops u by that much." It climbs one rung per parry; a hit takes off as many rungs as the Weight it costs (half of what you hold, rounded up).
+- **Co-op:** "you stick to who u chose" (V does nothing there).
+- **Movement:** "Vee is high jump dive girly, Clyde is essentially Spiderman." The grapple becomes his: he swings, Spider-Man's way, momentum kept. Vee gets a launch (the grapple's key) that throws her very high for the dives. Her spin cut moves off the grapple: "when she's charged sprinting into enemies or just dashing into enemies in general, with the hold attack letting her do continous spins, speeding up based off of how many parries she got" (CS-186).
+- **His Counters, from Overwatch** (the user: "Shion! ... I love her ultimate! ... And reaper oh my god!"; RESEARCH "Overwatch for Clyde"), on the Weight ladder like Vee's:
+  - **the Spree** (Shion's Satsuriku Spree): three spinning dashes, each one aimed where the crosshair points, both guns firing through the spin;
+  - **the Dome** (the user's idea, Reaper's Death Blossom): he circles the fight at speed, emptying both guns in every direction, about 5 seconds, steered and fired by you;
+  - **the Sun Gun** at the top, as it is (Q127's default).
+
+**The proposal as written (2026-10-02), kept where the answers don't change it:**
 What the user asked: "Why can't I aim the gun? I want both TPP and FPP options"; "The animations across the board need to be redone for a gun first character"; "We might also need to rethink the counter system for a gun"; then, answering: "parry has to be a consistent key"; "as the parry count goes up the gun automatically upgrades ... 10 parries gives u a shotgun, the 10 to 20 the shotgun keeps improving, better firerate, more dmaage and then at 30 it auto upgrades to next level... and then we need counters on top of it, like a big, cinematic really sick attack. Like the character goes around in a dome circle really fast and shoots from all directions for like 5 seconds"; "redo counter charge animation, cuz it doesnt make any sense for the gun to be charged like that"; "both players need to be on field at at all times, and then on V you just swap the character like FF7 remake series". Kept as they are: the Sun Gun ("IT'S LOVELY!") and the reload in the gold ("I also like the ability to reload quickly"). Research: RESEARCH "Clyde, gun-first".
 
 **1. Aim, camera and keys**

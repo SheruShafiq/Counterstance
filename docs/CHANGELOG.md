@@ -19,6 +19,21 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **Not checked:** a full regression sweep, physical iPhone frame rate, prolonged destruction across a full campaign, or co-op on separate machines. No baseline updated. Procedural panel destruction is not arbitrary mesh fracture; rubble is bounded by the existing setting, and the deep foundation is fixed. The final story scenes and AI companion are still separate work. Environment quality awaits the user's play; it is not marked approved.
 - **Working preference:** "You are wasting faaar too many tokens in testing, just focus on building systems for now." This pass prioritised construction and used bounded checks, not a broad test campaign.
 
+## 2026-10-03 · Clyde, a free-aim shooter (CS-178, part 1)
+
+- **Asked:** "No lock on actually Just a straight up free aim shooter, no soft lock, no hard lock. Constant crosshairs. A very shooter as shooter." And first person: "I want both TPP and FPP options".
+- **Built:**
+  - **The crosshair is the aim.** A small cross in the middle of the screen, always there (wider for the shotgun and the twin guns, warm over an enemy); the rounds and the reload bar sit under it. Each frame the camera's line through it finds the first enemy or wall, and every shot goes from the muzzle to that point. Anything between the camera and Clyde doesn't count; something right in front of him does.
+  - **No lock of any kind** for him: no hard lock, no soft lock, no aim assist (his definition: `lock: false`).
+  - **He faces his crosshair, his legs go where you push:** the run's stride is turned toward his motion, so he strafes, sidesteps and backpedals with the gun on target, the hips going some way with the legs and the chest staying on the aim. A sprint faces the run.
+  - **Over his right shoulder,** a little closer than Vee's camera, with the aiming pitch range.
+  - **First person on the middle mouse button** (his has no lock to put there): the view from his eyes, his head out of the way, the gun out at arm's length in the lower right of the view, the same crosshair. The camera never turns by itself.
+  - **Gun-fu takes the nearest enemy within arm's length in front of him,** not only one under the crosshair: a strike a step away shouldn't need the crosshair exactly on a body (a shooter's quick melee).
+  - The hero hooks grew three seams: `postUpdate` (after the move), `lock`, `cam`.
+- **Found while testing:** the crosshair's line started at a fixed distance from the camera, so an enemy right in front of Clyde could be skipped. It now starts just before Clyde himself.
+- **Checked:** a new scenario `dev/scenarios/clyde-aim.js`: two swordsmen side by side. Crosshair on A: A −60, B 0; on B: B −60, A 0; between them: nothing; in first person on A: A −45 (3 of 3). No lock after the middle mouse; first and third person frames; a strafe sheet from the side (right, left, backpedal, forward). The `clyde` check now aims through the crosshair (`aimCross`) and passes: shots −45, gun-fu −33, every form hits. 30 checks pass.
+- **Not checked:** played; on a pad or a phone (no aim assist there yet either, as asked); first person with every form.
+
 ## 2026-10-03 · More sounds again, the old dragon gone, a task for Codex
 
 - **Asked:** "Sounds bug is addressed, but it also doesnt have as many sounds as it used to I feel like"; "there's alot of testing logic still in the game, like switching versions of the dragon etc when we have clealry settled on one already, make sure the AGENTS mentions cleanup after feature completion"; "if you can give me or codex directly a task to delegate that way you can both work together in harmony".

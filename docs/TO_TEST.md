@@ -13,6 +13,13 @@ The previous location art was rejected. This is the rebuilt version; later story
 - [ ] **Readability:** compare the chapel, club, workshop and port in ordinary play. Settings → Town visibility / Town reflected light adjusts them. A parry must still put the lights out.
 - [ ] **Co-op:** damage structures on either machine, reconnect, then retry. You should see matching destruction, with the retry restoring the area.
 
+## 0. Clyde, a free-aim shooter (2026-10-03, CS-178)
+
+- [ ] **Become Clyde** (V in the Playground). A crosshair in the middle of the screen, always. Shoot at a swordsman: only what's under it is hit.
+- [ ] **Move while aiming:** strafe left and right, walk backward, with the crosshair on someone. His legs go where you push, his chest stays on them. Does the backpedal read?
+- [ ] **First person:** the middle mouse button. His gun in the lower right, the same crosshair. Again to come back out.
+- [ ] **Gun-fu:** walk up to one and press attack: a whip, a shot, a kick, a shot.
+
 ## 0. Nothing fills the lens, a clean restart (2026-10-02, CS-179)
 
 - [ ] **Lamps:** fight near the lamp posts and let the camera swing past one. Its head shouldn't fill the screen as an orange disc any more (it fades at the lens).

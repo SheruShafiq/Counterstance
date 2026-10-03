@@ -30,6 +30,11 @@ const errsOut = () => { // the message and where in js/ it was thrown
 const spawnDummy = (type, dx, dz, hp = 1e5) => { const e = Enemies.spawn(type, Player.x + dx, Player.z + dz, { spawn: 'none' }); e.hp = e.maxHp = hp; e.cooldown = 99; e.guards = () => false; return e; };
 const face = (e) => { Cam.yaw = Math.atan2(Player.x - e.x, Player.z - e.z); Player.yaw = Cam.yaw + Math.PI; };
 const mouse = (i, on) => { hold('Mouse' + i, on); Input.mouse.b[i] = on; };
+// Clyde's crosshair onto an enemy's chest, as a player would aim it: turn and tip the view until the camera's own line (over his
+// shoulder, or from his eyes) points at it. He has no lock: facing it isn't aiming at it (2026-10-03, free aim)
+const _aimD = new THREE.Vector3();
+const aimCross = (e, frames = 6) => { for (let k = 0; k < frames; k++) { const c = R.camera.position, ec = e.center, dx = ec[0] - c.x, dz = ec[2] - c.z, dy = ec[1] + 0.15 - c.y, h = Math.hypot(dx, dz);
+  Cam.yaw = Math.atan2(-dx, -dz); R.camera.getWorldDirection(_aimD); Cam.pitch = clamp(Cam.pitch - (Math.atan2(dy, h) - Math.atan2(_aimD.y, Math.hypot(_aimD.x, _aimD.z))), -0.8, 0.9); __run(1 / 60); } };
 // Drawing is the slow part headless (software WebGL: ~4 frames a second at 720p). The checks of logic skip R.render (the
 // rig, the HUD and every update still run: hitboxes never read the art); the ones that need pictures turn it back on.
 const _render = R.render.bind(R);
@@ -309,23 +314,24 @@ check('walls', () => {
 // chambers a breaker, gun-fu close in, and each Counter rung becomes its gun and hurts ──
 check('clyde', () => {
   const P = fresh(); Player.setHero('clyde', true); const out = [], bad = [];
-  const dummy = (dz) => { const e = spawnDummy('ronin', 0, dz, 1e5); P.hardLock = P.target = e; face(e); return e; };
-  let e = dummy(8); __run(0.2); let h = e.hp; for (let i = 0; i < 3; i++) { tap('Mouse0'); __run(0.2); } if (!(h - e.hp > 0) || P.gun.ammo !== GUN.MAG - 3) bad.push('shots'); out.push(`3 shots −${Math.round(h - e.hp)}, ${P.gun.ammo} left`);
+  const dummy = (dz) => { const e = spawnDummy('ronin', 0, dz, 1e5); face(e); __run(0.1); aimCross(e); return e; };
+  let e = dummy(8); __run(0.2); let h = e.hp; for (let i = 0; i < 3; i++) { aimCross(e, 2); tap('Mouse0'); __run(0.2); } if (!(h - e.hp > 0) || P.gun.ammo !== GUN.MAG - 3) bad.push('shots'); out.push(`3 shots −${Math.round(h - e.hp)}, ${P.gun.ammo} left`);
   P.gun.ammo = 0; tap('KeyR'); __run(GUN.RELOAD * 0.5); tap('KeyR'); __run(0.05); if (!(P.gun.breaker && P.gun.ammo === GUN.MAG)) bad.push('reload'); out.push(`perfect reload: breaker ${P.gun.breaker}`);
-  fresh(); Player.setHero('clyde', true); e = dummy(1.4); __run(0.1); h = e.hp; for (let i = 0; i < 2; i++) { tap('Mouse0'); __run(0.4); } if (!(h - e.hp > 0)) bad.push('gun-fu'); out.push(`gun-fu −${Math.round(h - e.hp)}`);
+  fresh(); Player.setHero('clyde', true); e = spawnDummy('ronin', 0, 1.4, 1e5); face(e); const ex = e.x, ez = e.z, pin = () => { e.x = ex; e.z = ez; e.vx = e.vz = 0; }; __run(0.1, pin); h = e.hp; let fu = 0; const at0 = Player.startAttack; Player.startAttack = function (k, mv) { if (k === 'gWhip' || k === 'gKick') fu++; return at0.call(this, k, mv); };
+  for (let i = 0; i < 2; i++) { face(e); pin(); tap('Mouse0'); __run(0.4, pin); } /* turned to face it: a strike at arm's length takes who's in front */ Player.startAttack = at0; if (!(h - e.hp > 0) || !fu) bad.push('gun-fu'); out.push(`gun-fu ×${fu} −${Math.round(h - e.hp)}`); // held at 1.4 m (a dummy backs off past reach)
   for (const [debt, form] of [[9, 'shotgun'], [13, 'sniper'], [17, 'akimbo'], [24, 'cannon']]) {
     fresh(); Player.setHero('clyde', true); e = dummy(7); __run(0.1); Combat.debt = debt; hold('KeyE', true); __run(PL.GATHER_LEVELS[0] + 0.15); hold('KeyE', false); __run(0.3);
     const got = P.gun.form; h = e.hp;
-    if (form === 'akimbo' || form === 'cannon') { mouse(0, true); __run(1.2); mouse(0, false); __run(0.4); } else { tap('Mouse0'); __run(0.95); tap('Mouse0'); __run(0.5); }
+    aimCross(e); if (form === 'akimbo' || form === 'cannon') { mouse(0, true); for (let i = 0; i < 6; i++) { aimCross(e, 1); __run(0.2); } mouse(0, false); __run(0.4); } else { tap('Mouse0'); __run(0.95); aimCross(e, 2); tap('Mouse0'); __run(0.5); }
     const d = Math.round(h - e.hp); if (got !== form || !(d > 0)) bad.push(form); out.push(`${form} −${d}`); P.gun.formT = 0; __run(0.1);
   }
   // the bugs the user met (2026-10-02, "the Clyde is so buggy"): clicks during the cooldown were thrown away; a standing swordsman's
   // guard stopped every round; a phantom blade trail swung with him; a Counter's gun wouldn't fire its first presses
-  fresh(); Player.setHero('clyde', true); e = spawnDummy('ronin', 0, 8, 1e5); e.guards = (q) => Enemy.prototype.guards.call(e, q); P.hardLock = P.target = e; face(e); __run(0.2);
-  const a0 = P.gun.ammo; h = e.hp; __run(2, (i) => { if (i % 6 === 0) tap('Mouse0'); }); const fired = a0 - P.gun.ammo, guardedDmg = Math.round(h - e.hp);
+  fresh(); Player.setHero('clyde', true); e = spawnDummy('ronin', 0, 8, 1e5); e.guards = (q) => Enemy.prototype.guards.call(e, q); face(e); __run(0.2); aimCross(e);
+  const a0 = P.gun.ammo; h = e.hp; __run(2, (i) => { if (i % 6 === 0) { aimCross(e, 1); tap('Mouse0'); } }); const fired = a0 - P.gun.ammo, guardedDmg = Math.round(h - e.hp);
   if (fired < 10) bad.push('dropped clicks'); if (!(guardedDmg > 0)) bad.push('the guard stops rounds'); out.push(`20 clicks in 2 s: ${fired} shots, −${guardedDmg} through a guard`);
   __run(0.1); if (P.smear.mesh.visible) bad.push('phantom blade trail'); out.push(`blade trail ${P.smear.mesh.visible ? 'SHOWN' : 'hidden'}`);
-  fresh(); Player.setHero('clyde', true); e = dummy(8); __run(0.1); Combat.debt = 9; hold('KeyE', true); __run(PL.GATHER_LEVELS[0] + 0.15); hold('KeyE', false); __run(0.38); h = e.hp; tap('Mouse0'); __run(0.4);
+  fresh(); Player.setHero('clyde', true); e = dummy(8); __run(0.1); Combat.debt = 9; hold('KeyE', true); __run(PL.GATHER_LEVELS[0] + 0.15); hold('KeyE', false); __run(0.38); aimCross(e, 3); h = e.hp; tap('Mouse0'); __run(0.4);
   if (!(h - e.hp > 0)) bad.push('the form ignores its first press'); out.push(`first press after the Counter −${Math.round(h - e.hp)}`); P.gun.formT = 0; __run(0.1);
   Player.setHero('vee', true);
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
