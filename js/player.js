@@ -82,8 +82,9 @@ const Player = {
     this.attack = null; this.combo = 0; this.gatherT = 0; this.gatherLevel = 0; this.releaseQueued = false;
     this.hyperarmor = 0; this.visible = true; this.guarding = false; this.target = null; this.hardLock = null;
     this.anim = new Animator(); this.anim.setProc(procIdle, 0.001);
-    if (!this.fig) {
-      this.fig = new Figure(this.build, { rim: '#efe8d8', weapon: 'katana', accessories: ['headband'] });
+    this.hero = HEROES[Settings.get('hero')] ? Settings.get('hero') : 'vee'; // who you play (heroes.js), every hero's state fresh
+    this.useFig(this.hero);
+    if (!this.J) {
       this.J = newJoints();
       this.scarf = new Rope3(11, 0.085, x, 1.5, z); this.hair = new Rope3(5, 0.07, x, 1.7, z);
       this.tails = [new Rope3(5, 0.1, x, 0.9, z), new Rope3(5, 0.1, x, 0.9, z)];
@@ -93,7 +94,6 @@ const Player = {
     solveRig(this, this.J);
     this.scarf.reset(x, 1.5, z); this.hair.reset(x, 1.7, z); this.tails[0].reset(x, 0.9, z); this.tails[1].reset(x, 0.9, z);
     this.smear.hist.length = 0;
-    this.hero = HEROES[Settings.get('hero')] ? Settings.get('hero') : 'vee'; // who you play (heroes.js), every hero's state fresh
     for (const k in HEROES) if (HEROES[k].reset) HEROES[k].reset(this);
     this.fig.setRim(this.def.rim);
     // A fresh start is a clean slate (CS-179): the hero's clock starts again and nothing it remembers is "a moment ago". A restart
@@ -722,6 +722,14 @@ const Player = {
     Game.onPlayerDeath();
   },
 
+  // each hero wears their own body (dress.js, CS-006: Vee and Clyde dressed, their builds); the one put down is hidden
+  useFig(h) {
+    const H = HEROES[h] || HEROES.vee; this.figs = this.figs || {};
+    if (!this.figs[H.id]) this.figs[H.id] = H.look ? new HeroFigure(H.build, H.look, { rim: H.rim, weapon: 'katana', accessories: ['headband'] }) : new Figure(BUILD.player, { rim: H.rim, weapon: 'katana', accessories: ['headband'] });
+    for (const k in this.figs) if (k !== H.id) this.figs[k].setVisible(false);
+    this.fig = this.figs[H.id]; this.build = H.build || BUILD.player; if (this.J) solveRig(this, this.J);
+  },
+
   // ── the debt ───────────────────────────────────────────────────────────────
   startGather() {
     this.state = 'gather'; this.stateT = 0; this.gatherT = 0; this.gatherLevel = 0; this.releaseQueued = false; this.attack = null; this.gatherForm = null;
@@ -912,7 +920,7 @@ const Player = {
   render() {
     const f = this.fig, J = this.J, H = this.def;
     f.setVisible(this.visible);
-    for (const k in this.ribbons) this.ribbons[k].mesh.visible = this.visible;
+    for (const k in this.ribbons) this.ribbons[k].mesh.visible = this.visible && f.ribbonOn(k); // (a dressed hero wears the hair it has, no scarf)
     if (!this.visible) { this.smear.mesh.visible = false; if (H.render) H.render(this); return; }
     f.update(J, this);
     this.ribbons.scarf.update(this.scarf.pts); this.ribbons.hair.update(this.hair.pts);

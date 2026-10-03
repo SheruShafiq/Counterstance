@@ -29,7 +29,7 @@ Object.defineProperty(Player, 'def', { get() { return HEROES[this.hero] || HEROE
 Player.setHero = function (h, quiet = false) {
   const was = this.def, now = HEROES[h] || HEROES.vee;
   if (was !== now && was.leave) was.leave(this);
-  Settings.set('hero', now.id); this.hero = now.id;
+  Settings.set('hero', now.id); this.hero = now.id; if (this.useFig) this.useFig(now.id); // (their own body: dress.js)
   if (now.enter) now.enter(this);
   if (this.fig) this.fig.setRim(now.rim);
   Net.send('ev', { t: 'hero', h: now.id });

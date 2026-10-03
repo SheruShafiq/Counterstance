@@ -1,6 +1,8 @@
 # Counterstance: the character redesign (notes for the design session)
 
-**Status:** PROPOSED. Nothing here is built. These are the things to account for and consider when the heroes (and enemies) are designed properly (BOARD CS-006, QUESTIONS 62, STORY v2: "the heroes' looks get redesigned in a pass of their own"). Written 2026-09-28 from a conversation with the user.
+**Status (2026-10-03):** the first pass is built for the heroes (CS-006, `js/dress.js`): skin, the outfits the user and their wife chose, continuous bodies through the joints (§4), faces. The user changed two of the constraints below: the heroes are no longer dark silhouettes ("they need to be skin colored, not pitch black"), and faces are being tried ("can we do smiles? Can we do eyes? Like stickman eyes?"). What's below is the original plan, kept for what's left (sketches, cloth that moves, enemies).
+
+**Status before:** PROPOSED. Nothing here is built. These are the things to account for and consider when the heroes (and enemies) are designed properly (BOARD CS-006, QUESTIONS 62, STORY v2: "the heroes' looks get redesigned in a pass of their own"). Written 2026-09-28 from a conversation with the user.
 
 ---
 

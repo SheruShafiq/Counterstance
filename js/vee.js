@@ -8,6 +8,7 @@
 
 defineHero('vee', {
   name: 'Vee', rim: '#efe8d8', blade: true,
+  look: DRESS.vee, build: BUILD.vee, // her body and clothes (dress.js, CS-006)
   offence: (P, mv, canAct) => P.attackInput(mv, canAct),
   hold: (P, mv) => P.holdInput(mv),
   render: (ent) => { const f = ent.fig; if (!f) return; for (const w of f.weaponParts) w.g.visible = w.g.userData.hidden !== true; if (f.guns) for (const k in f.guns) f.guns[k].visible = false; }, // the katana in her hands (and nobody's gun)

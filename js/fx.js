@@ -482,20 +482,21 @@ const MotionBlur = {
     const geo = new THREE.CylinderGeometry(1, 1, 1, 10, 1, false), mk = (blending, rim) => {
       const g = new THREE.InstancedBufferGeometry().copy(geo); g.instanceCount = 0;
       const col = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 4), 4); col.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iCol', col);
+      const base = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 3), 3); base.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iBase', base); // the copy's inside: ink black, or a dressed hero's cloth (CS-006)
       // rim: the body's copies are shaded like the body (ink black, a bright rim where the surface turns away), so a smear of a
       // rim-lit silhouette is its edges streaking while the inside stays black (a flat copy washed the body grey: CS-166)
       const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending, defines: { PUSH: rim ? '0.24' : '0.0' },
-        vertexShader: 'attribute vec4 iCol; varying vec4 vC; varying vec3 vN; varying vec3 vV; void main() { vC = iCol; vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix * instanceMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); wp.xyz -= vV * PUSH; gl_Position = projectionMatrix * viewMatrix * wp; }', // pushed back from the camera: where a copy overlaps the body itself, the body hides it, so the smear shows only outside its outline (as real blur would)
-        fragmentShader: rim ? 'varying vec4 vC; varying vec3 vN; varying vec3 vV; void main() { float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.5); gl_FragColor = vec4(mix(vec3(0.012, 0.011, 0.016), vC.rgb, f), vC.a * (0.55 + 0.45 * f)); }'
+        vertexShader: 'attribute vec4 iCol; attribute vec3 iBase; varying vec4 vC; varying vec3 vB; varying vec3 vN; varying vec3 vV; void main() { vC = iCol; vB = iBase; vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix * instanceMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); wp.xyz -= vV * PUSH; gl_Position = projectionMatrix * viewMatrix * wp; }', // pushed back from the camera: where a copy overlaps the body itself, the body hides it, so the smear shows only outside its outline (as real blur would)
+        fragmentShader: rim ? 'varying vec4 vC; varying vec3 vB; varying vec3 vN; varying vec3 vV; void main() { float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.5); gl_FragColor = vec4(mix(vB, vC.rgb, f), vC.a * (0.55 + 0.45 * f)); }'
           : 'varying vec4 vC; varying vec3 vN; varying vec3 vV; void main() { gl_FragColor = vC; }' });
       const m = new THREE.InstancedMesh(g, mat, this.cap); m.frustumCulled = false; m.count = 0; m.renderOrder = 3; R.fxGroup.add(m);
-      return { m, col, n: 0 };
+      return { m, col, base, n: 0 };
     };
     this.dark = mk(THREE.NormalBlending, true); this.glow = mk(THREE.AdditiveBlending, false);
   },
   sync() {
     if (!this.dark) this.init();
-    const D = this.dark, G = this.glow; D.n = 0; G.n = 0;
+    const D = this.dark, G = this.glow; D.n = 0; G.n = 0; this.litK = 0.25 + 0.75 * (FX.lit ?? 1); this.base = _bInk;
     const amt = Settings.get('objectBlur') * Settings.get('motionFx'), BB = Settings.get('bodyBlur'), cam = Cam.pos;
     const held = Time.hitstop > 0; // a hit-stop holds the contact frame's smear (the anime way): last frame's motion, frozen
     if (!held) { this.dc = this.cam0 ? [cam.x - this.cam0[0], cam.y - this.cam0[1], cam.z - this.cam0[2]] : [0, 0, 0]; this.cam0 = [cam.x, cam.y, cam.z]; }
@@ -504,6 +505,7 @@ const MotionBlur = {
     for (const ent of ents) {
       const fig = ent.fig, S = fig && fig.segs; if (!S || (fig.group && !fig.group.visible)) continue;
       const RIM = ent === Player ? [0.94, 0.91, 0.85] : ent.cfg && ent.cfg.rim ? (_c.set(ent.cfg.rim), [_c.r, _c.g, _c.b]) : [0.9, 0.85, 0.8];
+      const SB = fig.segBase && fig.dressed ? fig.segBase : null; // a dressed hero smears in their own colours (lit by the night: dimmed by lights out)
       let P = this.prev.get(ent); const fresh = !P; if (fresh) { P = new Float32Array(S.length * 12); this.prev.set(ent, P); }
       const Q = held ? P.subarray(S.length * 6) : P; // held: draw from the frame before the freeze
       if (!fresh && amt > 0) for (let i = 0; i < S.length; i++) {
@@ -516,20 +518,21 @@ const MotionBlur = {
           const t = k / (K + 1), w = Math.pow(t, 1.3) * amt; // nearer now: more of it
           _bA.set(lerp(Q[o], a.x, t), lerp(Q[o + 1], a.y, t), lerp(Q[o + 2], a.z, t)); _bB.set(lerp(Q[o + 3], b.x, t), lerp(Q[o + 4], b.y, t), lerp(Q[o + 5], b.z, t));
           if (blade) { _bA.lerp(_bB, 0.3); this.put(G, _bA, _bB, 0.016, 0.62, 0.68, 0.78, 0.11 * w); if (k % 3 === 0) this.put(G, _bA, _bB, 0.004, 1, 1, 1, 0.1 * w); } // from a third of the way up: the hilt barely moves, and its smear only greyed the body behind it
-          else this.put(D, _bA, _bB, r, RIM[0], RIM[1], RIM[2], Math.min(0.85, 0.5 * w * BB)); // the copy carries the body's own rim (its colour, below) // the body smeared, its rim light streaked along (FF7 Rebirth: the body and the blade blur, never the camera)
+          else { const sb = SB && SB[i]; this.base = sb ? (_bBase[0] = sb[0] * this.litK, _bBase[1] = sb[1] * this.litK, _bBase[2] = sb[2] * this.litK, _bBase) : _bInk; this.put(D, _bA, _bB, r, RIM[0], RIM[1], RIM[2], Math.min(0.85, 0.5 * w * BB)); } // the copy carries the body's own rim (its colour, below) // the body smeared, its rim light streaked along (FF7 Rebirth: the body and the blade blur, never the camera)
         }
       }
       if (!held) { P.copyWithin(S.length * 6, 0, S.length * 6); for (let i = 0; i < S.length; i++) { const o = i * 6; P[o] = S[i][0].x; P[o + 1] = S[i][0].y; P[o + 2] = S[i][0].z; P[o + 3] = S[i][1].x; P[o + 4] = S[i][1].y; P[o + 5] = S[i][1].z; } }
     }
-    for (const B of [D, G]) { B.m.count = B.n; B.m.instanceMatrix.needsUpdate = true; B.col.needsUpdate = true; }
+    for (const B of [D, G]) { B.m.count = B.n; B.m.instanceMatrix.needsUpdate = true; B.col.needsUpdate = true; B.base.needsUpdate = true; }
   },
   put(B, a, b, r, cr, cg, cb, al) {
     if (B.n >= this.cap || al < 0.004) return;
     _bD.subVectors(b, a); const L = _bD.length() || 0.001; _bD.divideScalar(L); _bM.addVectors(a, b).multiplyScalar(0.5);
     _bQ.setFromUnitVectors(_bU, _bD); _bS.set(r, L, r); _bX.compose(_bM, _bQ, _bS); B.m.setMatrixAt(B.n, _bX);
-    const c = B.col.array, i = B.n * 4; c[i] = cr; c[i + 1] = cg; c[i + 2] = cb; c[i + 3] = al; B.n++;
+    const c = B.col.array, i = B.n * 4; c[i] = cr; c[i + 1] = cg; c[i + 2] = cb; c[i + 3] = al; const bs = B.base.array, j = B.n * 3, bb = B === this.dark ? this.base : _bInk; bs[j] = bb[0]; bs[j + 1] = bb[1]; bs[j + 2] = bb[2]; B.n++;
   },
 };
+const _bInk = [0.012, 0.011, 0.016], _bBase = [0, 0, 0];
 const _bA = new THREE.Vector3(), _bB = new THREE.Vector3(), _bD = new THREE.Vector3(), _bM = new THREE.Vector3(), _bU = new THREE.Vector3(0, 1, 0), _bS = new THREE.Vector3(), _bQ = new THREE.Quaternion(), _bX = new THREE.Matrix4();
 
 // blackbody-ish cooling ramp for weld sparks, in linear HDR (bloom does the rest)

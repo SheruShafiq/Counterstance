@@ -2,6 +2,16 @@
 
 Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
 
+## The heroes' outfits: 2B's boots, David's build (2026-10-03, CS-006)
+
+**Asked:** Vee's boots "like 2B's from Nier Automata, except not as long, so they terminate at her ankles, no further"; Clyde "extremely wide in frame, like David after Episode 6 in Cyberpunk edgerunners, big buff guy". (The outfits themselves are the user's and their wife's pictures: a cream cropped shirt and black wide-leg trousers for Vee; a navy linen hooded henley and black cargo joggers for Clyde; Clyde's shoes from a drawing of wrapped shins over slip-on shoes.)
+
+**What they are (verified):** 2B wears black leather thigh-high boots with heels (cosplay versions measure an 11 cm heel), sleek and glossy. David Martinez, after the time skip between episodes 6 and 7 (about a year), "has become ... an impressively muscular man" from a scrawny kid, taller and broader, with implants added.
+
+**For Counterstance:** Vee's boots are glossy black (one hard highlight), heeled (6 cm here), cut at the ankle. Clyde's build is wider (shoulders 0.235 m from the neck, against Vee's 0.165), taller, with thick arms and neck and sloping traps; no implants (LORE: an ordinary townsman, the tech man).
+
+**Sources:** [YoRHa No.2 Type B (NieR Wiki)](https://nier.fandom.com/wiki/YoRHa_No.2_Type_B); [2B costume guide (Costume Wall)](https://costumewall.com/dress-like-2b-nier-automata/); [David Martinez (Cyberpunk Wiki)](https://cyberpunk.fandom.com/wiki/David_Martinez); [Cyberpunk Edgerunners' time skip (CBR)](https://www.cbr.com/cyberpunk-edgerunners-episode-7-time-skip-strengths-weaknesses/)
+
 ## Gigaflare, and guns that are arms (2026-10-03, CS-188)
 
 **Asked (the user, with a clip):** "I also have some inspiration for Clyde's version of the star. All be it, for this requires a new idea I have been having where all the ranged weapons are just his arms, upgrading and modifying as we go, rather than him holding a weapon, all shots come from his arms. His arm is a single shot handgun like at 0, eventually becomes wider and multi muzzle at level 2 or something like a shotgun, then a longer arm with a focused barrel as sniper, and than a much thicker beam canon like arm, basically like the sun gun we already have but as his arm instead, and for gigaflare for example, a bunch of canons build around both of his arms etc..."

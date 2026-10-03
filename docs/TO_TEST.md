@@ -2,7 +2,16 @@
 
 Play at **https://counterstance.vercel.app**. Only what you haven't played yet is here. Everything you've already tested is in [TESTED.md](TESTED.md), with your verdict on each. Anything a script could check, I checked myself (e.g. the docs are a 404 on the live site, and no kanji is left).
 
-## 0. Clyde's ladder, the Spree and the Dome (2026-10-03, CS-178)
+## 0. The heroes dressed (2026-10-03, CS-006)
+
+- [ ] Play as Vee, then V for Clyde: skin, your outfits, their faces. Turn the camera round them; run, jump, fight, get hit.
+- [ ] Vee: the open cream shirt over the camisole, the cuffs, the wide trousers swinging, the boots' toes under the hem, her bust and hips. Clyde: the hood on his back, the rolled sleeves, the pockets, the teal wraps' ends streaking behind when he runs.
+- [ ] Their faces in a fight: fierce near enemies, a smirk right after a parry, pain when hit, eyes shut while you hold E.
+- [ ] Settings → Characters: "Ink silhouettes" brings back the old look; "Faces" off hides the faces.
+- [ ] With Weight, Clyde's trailing wraps glow gold (where the scarf used to).
+- [ ] Co-op: your partner wears their hero's outfit.
+
+## 0b. Clyde's ladder, the Spree and the Dome (2026-10-03, CS-178)
 
 - [ ] Playground → V for Clyde. Shoot a swordsman: the pistol as before. Under the crosshair: **PISTOL · 0** and a hairline to the next form.
 - [ ] Press **N** (ten parries' worth): the gun unfolds into the **shotgun** (its name, a ring, a sound) without stopping you. Click: a wide blast. N twice more (30): the **sniper**, through two in a line. N twice more (50): **the Sun Gun**: a click fires a quick beam, holding fires the full one. Parries climb it one rung each (the hairline fills).
@@ -13,7 +22,7 @@ Play at **https://counterstance.vercel.app**. Only what you haven't played yet i
 - [ ] First person (middle mouse): a Counter steps out to third person and comes back after.
 - [ ] Tuning (Playground menu → Tuning → Clyde): where each form starts.
 
-## 0b. Breakable Tombaugh (2026-10-03, CS-185)
+## 0c. Breakable Tombaugh (2026-10-03, CS-185)
 
 The previous location art was rejected. This is the rebuilt version; later story scenes remain unfinished.
 

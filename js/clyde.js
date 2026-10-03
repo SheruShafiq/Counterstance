@@ -619,21 +619,22 @@ A.C_GATHER_SUN = PD({ hy: -0.18, lean: 8, hdP: 6, rR: 0.32, aR: 26, yR: -0.42, b
 const hideBlade = (ent) => { if (ent.smear) ent.smear.mesh.visible = false; const S = ent.fig && ent.fig.segs; if (S && S[10]) S[10][1].copy(S[10][0]); }; // no blade: no trail, no blade blur
 defineHero('clyde', {
   name: 'Clyde', rim: '#bcd8ff', blade: false, sounds: Sound.GUN_SOUNDS, // (his rounds, cached ahead: CS-183)
+  look: DRESS.clyde, build: BUILD.clyde, // his body and clothes (dress.js, CS-006)
   lock: false, // a free-aim shooter (the user, 2026-10-03): no lock, no soft lock, the crosshair always there
   cam: { shoulder: 0.78, distK: 0.82, aim: true }, // over his right shoulder, a little closer than Vee's, the aiming pitch range
   // he faces his crosshair whichever way his legs go (the pose turns the stride: strafes and backpedals); a sprint faces the run
   postUpdate: (P, dt) => { if ((P.state === 'free' || P.state === 'dash') && !(P.sprint && Math.hypot(P.vx, P.vz) > MV.RUN + 1)) P.yaw = Math.atan2(-Math.sin(Cam.yaw), -Math.cos(Cam.yaw)); },
   reset: (P) => Gun.init(P),
   enter: (P) => { if (!P.gun) Gun.init(P); Sound.prebake(Sound.GUN_SOUNDS); }, // his rounds rendered ahead, so a storm of them is cheap
-  leave: (P) => { if (P.gun && P.gun.form) Gun.endForm(P); if (P.gun) P.gun.preview = null; P.fpp = false; const f = P.fig; if (f && f.head) { f.head.visible = true; if (f.neckM) f.neckM.visible = true; for (const k in f.acc || {}) f.acc[k].visible = true; } },
+  leave: (P) => { if (P.gun && P.gun.form) Gun.endForm(P); if (P.gun) P.gun.preview = null; P.fpp = false; if (P.fig) P.fig.setHeadVisible(true); },
   preUpdate: (P, dt) => Gun.update(P, dt), // the gun reads its own presses (kept until it can answer them) and its own cooldown
   parryClip: (P, cls, dy, pickFrom) => pickFrom(A.cParries), // on his forearm
   pose: (P, p, dt) => Gun.pose(P, p, dt),
   render: (ent) => {
     Gun.place(ent, ent === Player ? Gun.held(ent.gun) : ent.gunForm); hideBlade(ent); if (ent === Player && ent.gun && ent.gun.dome) Gun.domeDraw(ent);
     const f = ent.fig, eyes = ent === Player && !!ent.fpp; // first person: his head and what's on it step out of the way
-    if (f && f.head) { f.head.visible = !eyes; if (f.neckM) f.neckM.visible = !eyes; for (const k in f.acc || {}) f.acc[k].visible = !eyes; }
-    if (ent.ribbons && ent.ribbons.hair) ent.ribbons.hair.mesh.visible = !eyes && ent.visible !== false;
+    if (f) f.setHeadVisible(!eyes);
+    if (ent.ribbons && ent.ribbons.hair) ent.ribbons.hair.mesh.visible = !eyes && ent.visible !== false && (!f || f.ribbonOn('hair'));
   },
   counter: (form, level) => Gun.startForm(form, level), // his Counters: the Spree, the Dome, the Sun Gun; you play them
   hud: (ctx, W, H, s, proj) => Gun.hud(ctx, W, H, s, proj),

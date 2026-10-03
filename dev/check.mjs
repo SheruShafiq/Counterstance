@@ -43,7 +43,11 @@ say(!missing.length && !gone.length, 'boot list', missing.length || gone.length 
 // 3. the single-file build still builds (into a temp copy: the check never touches dist/)
 try {
   const out = execFileSync(process.execPath, [path.join(ROOT, 'tools', 'build.mjs')], { stdio: 'pipe', env: { ...process.env, CS_BUILD_OUT: path.join(SHOTS, 'check_build.html') } }).toString().trim();
-  say(true, 'build', out);
+  // every name the build hands the page (its expose list) must still exist: a name removed from js/ broke the single file at start
+  // (GUN_FORMS, 2026-10-03)
+  const exp = fs.readFileSync(path.join(ROOT, 'tools', 'build.mjs'), 'utf8').match(/Object\.assign\(window, \{([^}]*)\}/)[1].split(',').map((x) => x.trim()).filter(Boolean);
+  const src = jsFiles.map((f) => fs.readFileSync(path.join(ROOT, 'js', f), 'utf8')).join('\n'), gone = exp.filter((n) => !new RegExp(`(^|\\n)\\s*((const|let|var)\\s[^;\\n]*\\b${n}\\s*=[^=]|(class|function)\\s+${n}\\b)`).test(src)); // (a declaration, alone or in a list)
+  say(!gone.length, 'build', gone.length ? `the build exposes names that no longer exist: ${gone.join(', ')} (tools/build.mjs)` : out);
 } catch (e) { say(false, 'build', String(e.stderr || e.message).split('\n')[0]); }
 
 // 3b. the clips, through the game's own solver in Node (dev/tools/clip-lint.mjs: limbs the pose can't reach, blade angles

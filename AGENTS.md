@@ -71,7 +71,7 @@ sw.js, manifest.webmanifest, icons/   the PWA (the service worker keeps no offli
 - **No bundler at runtime:** `index.html` loads each file in `js/` in order as a classic `<script>`. **A new JS file must be added to the `files` list in `index.html`'s boot block**, in dependency order:
 
   ```
-  util, audio, music, input, time, render, fx, rig, anims, world, level, playground, combat,
+  util, audio, music, input, time, render, fx, rig, dress, anims, world, level, playground, combat,
   player, movement, heroes, vee, deflect, enemies, hazards, breakables, hud, menu, game, counters, arcade, net, abilities, clyde, cutscene, touch, main
   ```
 
@@ -109,6 +109,7 @@ sw.js, manifest.webmanifest, icons/   the PWA (the service worker keeps no offli
 | `Net`, `Partner`, `CoopUI` | net.js | Co-op over WebRTC/PeerJS. **Bump `NET_PROTO` when the messages change** |
 | `HEROES`, `defineHero` | heroes.js | **The heroes as definitions** (CS-179): what the attack button does, what holding it does, which parry pose, what rides on the pose, what's in the hands, what a Counter becomes, the HUD, entering and leaving. `Player.def` is the one being played, `Player.setHero(id)` switches. Vee's is in vee.js, Clyde's in clyde.js; the partner's puppet reads the same |
 | `Gun`, `GUN_LADDER` | clyde.js | Clyde's modular gun: shots, gun-fu, reload, the ladder (a form per band of the streak), his Counters (the Spree, the Dome, the Sun Gun) and his charge; his definition (`defineHero('clyde')`) |
+| `HeroFigure`, `DRESS` | dress.js | **The heroes' bodies** (CS-006): continuous surfaces lofted through the solved joints every frame (`Loft`, `Chain`), the cel material (`makeToon`), the outfits and builds (`DRESS.vee`, `DRESS.clyde`), the faces (`Face`). A hero's definition names its `look` and `build`; `Player.useFig(id)` wears it. Settings → Characters: Ink silhouettes, Faces |
 | `Destruct` | breakables.js | Walls and structures that split into blocks and collapse; craters |
 | `Breakables` | breakables.js | Props that break (`hitSector`, `blast`, `bodyCheck`), physical rubble that stays, co-op 'brk' |
 | `Touch` | touch.js | Phone controls, assists, dynamic resolution |

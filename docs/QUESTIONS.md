@@ -63,6 +63,13 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 129. **His Counters:** you said "Iam not too too happy with Clyde's counters". The ones you'd played were the old timed guns; this push has the Spree and the Dome. Once you've tried them, what's missing? (For example: too short, not big enough on screen, hard to steer, the wrong idea altogether.)
 130. **A hit with no Weight:** the gun drops by the Weight a hit costs, so right after a Counter (when you hold none) a hit costs it nothing until you parry again. Keep it that way, or should a hit always take at least one rung?
 
+## Open (2026-10-03, the heroes' looks: CS-006)
+
+131. **Skin tones:** Vee is a light warm tone and Clyde a medium tan for now (you didn't say). The sheet `look_tones` shows six for each: pick one each (or describe them, or send a picture).
+132. **Hair:** Vee's is long and dark, swept back into her ponytail; Clyde's a short dark crop. Any styles or colours you have in mind (a picture is best)?
+133. **Vee's Weight glow:** the scarf used to turn gold as your Weight built. Your outfits have no scarf, so I took it off; the gold now glows in Clyde's trailing wraps. Where should Vee's show? For example: her hair tie and ponytail tips, her cuffs, or the katana's guard.
+134. **Faces:** they're on so you can judge them in play (Settings → Characters → Faces turns them off). Keep them? Anything to change (bigger eyes, other expressions)?
+
 ## Answered (2026-10-03, Clyde)
 
 - **127. The Sun Gun:** "Ladder top, Gigaflare as Counter" → from 50 parries his gun is the Sun Gun (a click a quick beam, a hold the full one, smaller); Gigaflare (barrels round both arms) becomes his biggest Counter (CS-188, next pass). Until then the full Sun Gun stays at the top of his Counters.

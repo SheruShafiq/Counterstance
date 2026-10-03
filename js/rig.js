@@ -304,6 +304,8 @@ class Figure {
   }
   setVein(v, t) { this.mat.uniforms.uVein.value = v; this.mat.uniforms.uVeinT.value = t; }
   setVisible(v) { this.group.visible = v; }
+  setHeadVisible(v) { this.head.visible = v; if (this.neckM) this.neckM.visible = v; for (const k in this.acc) this.acc[k].visible = v; } // (first person: the head steps out of the way)
+  ribbonOn() { return true; } // which of the hero's ropes it wears (a dressed hero: dress.js)
   dispose() { R.actors.remove(this.group); this.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { const i = inkMats.indexOf(o.material); if (i >= 0) inkMats.splice(i, 1); } }); }
 
   update(J, ent) {

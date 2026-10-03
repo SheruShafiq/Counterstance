@@ -1055,7 +1055,9 @@ The user: "two MacBooks ... me and my wife want to play it together tonight ... 
 
 ## 16. Art direction
 
-### 16.1 Characters · current SETTLED, redesign PROPOSED
+### 16.1 Characters · the heroes dressed (2026-10-03, CS-006, first pass)
+- **The user (2026-10-03): "they need to be skin colored, not pitch black"**, with outfits chosen with their wife (this replaces the ink silhouette below for the heroes; enemies keep it). As built: continuous bodies lofted through the solved joints (`js/dress.js`), cel-shaded skin and cloth with the rim on top, the outfits (Vee: the cream cropped shirt over a camisole, black wide-leg trousers, glossy heeled ankle boots; Clyde: the navy hooded henley, black cargo joggers, wrapped shins over grey shoes, the wraps' ends trailing), Vee busty with exaggerated hips, Clyde very wide ("like David after Episode 6"), stickman faces that change with play. Settings → Characters: "Ink silhouettes" (the old look) and "Faces". CHANGELOG has the details.
+- **History (superseded for the heroes):**
 - **Now (SETTLED):** rim-lit ink silhouettes with no faces, built from primitives placed on the procedurally solved joints. The dark silhouette "makes the animations look WAY better than they are" (the user, 2026-09-28).
 - **The redesign** (BOARD CS-006) keeps the silhouette and the procedural animation. The user doesn't model or keyframe; they draw sketches, and the LLM builds everything in code.
 - **Everything to account for is in [CHARACTERS.md](CHARACTERS.md):** the sketch-to-game pipeline, a continuous body through the joints, clothing as the main "looks better than it is" trick, motion and lighting tricks, the technical checklist (afterimages, the kill split, co-op, phones, settings) and the questions for the design session.

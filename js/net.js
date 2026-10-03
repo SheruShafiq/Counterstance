@@ -46,16 +46,21 @@ const Partner = {
   hurtH() { const s = this.state; return s === 'slide' ? 0.9 : s === 'iaiCharge' || s === 'heroLand' ? 1.3 : 1.8; },
   ensure() {
     if (this.fig) return;
-    this.fig = new Figure(this.build, { rim: '#ffc2d2', weapon: 'katana', accessories: ['headband'] });
-    this.J = newJoints(); solveRig(this, this.J);
+    this.useFig(this.hero || 'vee'); this.J = newJoints(); solveRig(this, this.J);
     this.scarf = new Rope3(11, 0.085, 0, 1.5, 0); this.hair = new Rope3(5, 0.07, 0, 1.7, 0);
     this.ribbons = { scarf: new Ribbon(11, 0.12, 0.04, '#c8283c'), hair: new Ribbon(5, 0.07, 0.01, '#0b0a10') }; // a crimson scarf, to tell you apart
     this.smear = new Smear('#ffd0dc');
     this.show(false);
   },
+  useFig(h) { // their hero's own body (dress.js), as yours
+    const H = HEROES[h] || HEROES.vee; this.figs = this.figs || {};
+    if (!this.figs[H.id]) this.figs[H.id] = H.look ? new HeroFigure(H.build, H.look, { rim: '#ffc2d2', weapon: 'katana', accessories: ['headband'] }) : new Figure(BUILD.player, { rim: '#ffc2d2', weapon: 'katana', accessories: ['headband'] });
+    for (const k in this.figs) if (k !== H.id) this.figs[k].setVisible(false);
+    this.fig = this.figs[H.id]; this.build = H.build || BUILD.player; if (this.J) solveRig(this, this.J);
+  },
   show(on) {
     this.ensure(); this.visible = on; this.fig.setVisible(on);
-    for (const k in this.ribbons) this.ribbons[k].mesh.visible = on;
+    for (const k in this.ribbons) this.ribbons[k].mesh.visible = on && this.fig.ribbonOn(k);
     this.smear.mesh.visible = on; if (!on) { this.net = null; this.hereShown = false; this.flipAt = 0; }
   },
   onState(m) {
@@ -94,7 +99,7 @@ const Partner = {
   render() {
     if (!this.fig) return;
     const on = this.visible && this.here && this.net.v !== 0;
-    this.fig.setVisible(on); for (const k in this.ribbons) this.ribbons[k].mesh.visible = on;
+    this.fig.setVisible(on); for (const k in this.ribbons) this.ribbons[k].mesh.visible = on && this.fig.ribbonOn(k);
     if (!on) { this.smear.mesh.visible = false; if (this.def.render) this.def.render(this); return; }
     const f = this.fig, J = this.J;
     f.update(J, this);
@@ -558,7 +563,7 @@ const Net = {
       case 'heal': Player.gainHp(m.n); FX.ring(Player.x, Player.y + 1, Player.z, 0.2, 1.4, { color: PINK, life: 0.3, thick: 0.05 }); if (!this.healNoteAt || Time.real - this.healNoteAt > 2) { this.healNoteAt = Time.real; HUD.notes.push({ text: `${Partner.label} IS HEALING YOU`, t: 0, color: PINK }); } break;
       case 'townHit': case 'townBreak': case 'townSnapshot': TownStructure.onNet(m); break;
       case 'brk': Breakables.onNet(m); break;
-      case 'hero': Partner.hero = m.h; break; // who they're playing (CS-005): Gun.place shows their gun
+      case 'hero': Partner.hero = m.h; if (Partner.fig) Partner.useFig(m.h); break; // who they're playing (CS-005): Gun.place shows their gun
       case 'gform': Partner.gunForm = m.f; break;
       case 'dst': case 'dsl': case 'crt': Destruct.onNet(m); break; // a wall carved or a crater made on their screen (CS-121) // something broke on their screen (CS-121)
       case 'gift': Combat.debt += m.n; HUD.notes.push({ text: `+${m.n} WEIGHT`, t: 0, color: COL.gold }); break; // a read the host's enemy paid for
