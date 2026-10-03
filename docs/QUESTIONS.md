@@ -58,12 +58,16 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 
 114. **"Why can I move forward when charging a jump"** (TEST_FEEDBACK): it's on purpose: winding a jump from standstill crouches you into a slow shuffle (70% of walking speed) so you can line it up, and a sprint keeps running through the wind-up for a running jump. Rather be rooted in place while it winds from standstill (the sprint version unchanged)?
 
-## Open (2026-10-02, Clyde's design: GDD 3.7b)
+## Open (2026-10-03, Clyde's design: GDD 3.7b)
 
-125. **Aiming:** Clyde always aiming in third person (no aim button), parry staying on right mouse for both of you, and first person on **T** whenever you like. Good?
-126. **The gun's ladder:** should it follow your **streak** (parries since you were last hit) or **every parry in the fight**? And when you're hit: the gun drops **one form**, or **back to the pistol**?
-127. **The Sun Gun:** keep it as his **biggest Counter** (charged and fired as you loved it), with the ladder stopping at the twin guns? Or make it the ladder's **last form** (at 70 parries, say)?
-128. **Both on the field, in co-op:** each of you plays one. Should **V do nothing** there, or **trade heroes** when you both press it?
+127. **The Sun Gun:** not answered yet, so the proposal's default stands: his **biggest Counter** (charged and fired as you loved it), with the ladder stopping at the twin guns. Say if you'd rather it be the ladder's last form.
+
+## Answered (2026-10-03, Clyde)
+
+- **125. Aiming:** "No no, the lock on mechanics are completely different for clyde. No lock on actually Just a straight up free aim shooter, no soft lock, no hard lock. Constant crosshairs. A very shooter as shooter." (and before it: "I also deeply love the aiming in idea ... We need to figure out some perfect middle ground") → free aim with the crosshair always there, no lock and no aim assist.
+- **126. The ladder:** "gun's level should follow the streak, and however much weight you loose on hit, it drops u by that much" → it climbs with each parry and drops by the Weight a hit costs (half of what you hold, rounded up).
+- **128. Co-op:** "in CO OP, you stick to who u chose" → V does nothing there.
+- **The heroes' movement (new):** "Vee is high jump dive girly, Clyde is essentially Spiderman" → CS-186.
 
 ## Answered (2026-10-02, Clyde)
 

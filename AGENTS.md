@@ -202,6 +202,7 @@ The user shares research from other models too (the "Bible", the GPT paper). Tre
    - **Then run `node dev/check.mjs`** (about 7 s on the Mac, headless, §8). It must pass before a push. A `baseline` warning means a number the checks track has moved more than 15%: say so in the report, and if the user approves the change, save a new baseline (`--save-baseline`).
    - **When you fix a bug, add a check for it** in `dev/checks.js`, so it stays fixed.
 6. **Document it** (§10), including **what you did not check**.
+   - **Clean up once the user settles** (the user, 2026-10-03: "there's alot of testing logic still in the game, like switching versions of the dragon etc when we have clealry settled on one already"). When the user approves one version of something, the next pass removes the others: the losing code paths, their A/B toggles and settings rows, their sounds, their debug keys, and the "try both" lines in the docs. Settings the user wants as choices stay (Classic sounds, the level 3 press mode); test scaffolding goes. Say in the CHANGELOG what was removed. BOARD.md's "Still to be settled" line lists every A/B switch left in the game.
 7. **Build, commit, push:**
 
    ```
@@ -318,7 +319,17 @@ Style for docs: plain, specific English. Absolute dates (2026-09-28, never "yest
 - **A sound that builds its own chain, forty times a second** (2026-10-02, the akimbo: "as soon as too many audios play, the game lags and then the audio goes mute"). Each new-set sound makes its own compressor and oversampled shaper, fine once, ruinous in a stream: Twin Storm took 35% of the audio thread. Before shipping anything that fires a sound many times a second, measure it (`node dev/tools/run.mjs dev/scenarios/akimbo-audio.js`, `sound-cost.js`) and put it in `HOT` (audio.js) so it's cached. A held sound sends a new target only when its value moves (`glide`).
 - **Answering a question the user didn't ask** with a big unrequested rework. If you have a bigger idea, offer it as a menu of options (the user likes choosing).
 
-## 12. Where to find more
+## 12. Two agents in one repo
+
+The user runs more than one agent on Counterstance (Claude Code and Codex, 2026-10-03: "if you can give me or codex directly a task to delegate that way you can both work together in harmony").
+- **Claim your card** on the board (IN PROGRESS, with your name) before you start, and pull first.
+- **Handing work over:** write a brief in `docs/tasks/` (the user's words, what to build, which files are yours and which aren't, what "done" means; `docs/tasks/CODEX_CS-181_SHAPED_DESTRUCTION.md` is the model). The user passes it on.
+- **Stay in your files.** When you need a change in the other agent's files, write the exact lines in your report and let them apply it.
+- **Card numbers:** pull, then take the next free number on `main` (two sessions both took CS-177 on 2026-10-02).
+- **Pushing:** `git pull --rebase` onto `main`, run `node dev/check.mjs` again, then push. Never `git add -A`, never force-push `main`.
+- **Worktrees:** don't leave one with uncommitted work behind (`pose-polish`, from 09-30, can no longer merge cleanly). Commit it to a branch, or discard it and say so.
+
+## 13. Where to find more
 
 - `BOARD.md`: status, priorities, blocked items, the code map, the session log
 - `docs/GDD.md`: every system's design

@@ -100,6 +100,10 @@ This is the single place that says where everything stands. **Every session upda
 
 ---
 
+**Still to be settled** (A/B switches left in the game; AGENTS §7: they go once the user picks): Settings → HUD → Classic damage numbers (the data style is the default); Settings → Sound → Cached sounds (on; the user to confirm it sounds the same). Kept on purpose as choices: Classic sounds, the level 3 press mode. Removed 2026-10-03: the original Flame Dance (its dragon, its sounds, two settings, N in the Playground).
+
+**Delegated:** CS-181 to Codex (`docs/tasks/CODEX_CS-181_SHAPED_DESTRUCTION.md`), then CS-180 if it finishes.
+
 ## 1. NEEDS THE USER (blocked on a decision)
 
 | ID     | Card                                                                                                                                                                                                                                                                                                                                                          | Area                    | Where                                            |

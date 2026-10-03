@@ -4,6 +4,21 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-03 (in chat, after Clyde's proposal)
+
+| # | The user | Status |
+|---|---|---|
+| FB-064 | "we need to change some commons like dive and parry ideas for clyde, maybe Vee has some kinda ability to help her launch very high to get crazy Dives and Clyde can be the grapple hooks guy?" Then: "Vee is high jump dive girly, Clyde is essentially Spiderman Vee's spin cut can be a thing when she's charged sprinting into enemies or just dashing into enemies in general, with the hold attack letting her do continous spins, speeding up based off of how many parries she got." | **open** CS-186: each hero their own traversal (Vee: a launch and the dives; Clyde: the grapple, Spider-Man's way); Vee's spin cut off a charged sprint or a dash into enemies, held for continuous spins faster with her parries |
+| FB-065 | "I like the always aiming idea, but I also deeply love the aiming in idea, you know hipfire vs aimed down sigthts? We need to figure out some perfect middle ground." Then: "No no, the lock on mechanics are completely different for clyde. No lock on actually Just a straight up free aim shooter, no soft lock, no hard lock. Constant crosshairs. A very shooter as shooter." | **answered** QUESTIONS 125: free aim, the crosshair always there, no lock of any kind (CS-178) |
+| FB-066 | "Yeah gun's level should follow the streak, and however much weight you loose on hit, it drops u by that much" | **answered** QUESTIONS 126 (CS-178) |
+| FB-067 | "Yeah in CO OP, you stick to who u chose." | **answered** QUESTIONS 128 (CS-184) |
+| FB-068 | "Sounds bug is addressed, but it also doesnt have as many sounds as it used to I feel like." | **built** (2026-10-03): the cache folded every repeat of a sound inside 12 ms into one (on a 120 Hz screen, even the next frame's); now up to three play together and an enemy's tell is never folded; six takes instead of four; each play a little louder or softer |
+| FB-069 | "Other than that, go for the next pass." | **noted** |
+| FB-070 | "I also want you test the new soft body thing that the research docs mention." Then: "by Soft bodies I mean there was an idea somewhere in our research about not having bodies divides in capsules like we have currently but one full soft body with bones or something to improve our visualsiation and then clothes on top to further improve visual and fidelity I think" | **open** CS-187: a test of one continuous body with bones and clothes on it, against the capsules (CHARACTERS.md, CS-006) |
+| FB-071 | "Also I understand that CODEX working alongside is not great, if you can give me or codex directly a task to delegate that way you can both work together in harmony." | **built** `docs/tasks/CODEX_CS-181_SHAPED_DESTRUCTION.md` (CS-181, then CS-180); AGENTS §12 "Two agents in one repo" |
+| FB-072 | "Also there's alot of testing logic still in the game, like switching versions of the dragon etc when we have clealry settled on one already, make sure the AGENTS mentions cleanup after feature completion." | **built** (2026-10-03): the original Flame Dance removed (its dragon, its sounds, two settings, N in the Playground); AGENTS §7: clean up once the user settles; BOARD "Still to be settled" |
+| FB-073 | "speaking of I just realised I DO HAVE SOME INSPIRATION OF ONE OF CLYDE'S MOVES! Shion! The new overwatch character! I love her ultimate! It's so good! We need something like that! ANd reaper oh my god! We can draw SO MUCH inspiration for cool gun ideas from Overwatch!!!" | **open** CS-178: researched (RESEARCH "Overwatch for Clyde") |
+
 ## 2026-10-02 (in chat, after CS-182)
 
 | # | The user | Status |

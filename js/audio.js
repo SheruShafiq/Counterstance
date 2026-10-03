@@ -893,14 +893,6 @@ const Sound = (() => {
     noise({ buf: brown, t: t + 0.03, a: 0.02, d: 2.2 + v, gain: 0.9, dest: d, filter: 'lowpass', f: 700, f2: 80, verbAmt: 0.4, rate: 0.7, shaper: softCurve });
     tail({ t: t + 0.05, d: 2.5, gain: 0.3, dest: d, f: 1800 });
   }
-  function dragonCrash(v = 1) { // the dragon hits the ground (after the silence): a drop-boom, the held sub, fire crackling out, a long tail
-    if (!ok()) return; const t = now(), d = out('sfx', 0);
-    chirp({ t, f0: 2400, f1: 34, d: 0.6, gain: 0.6, dest: d, verbAmt: 0.3 });
-    explode({ t, size: 0.9 + 0.5 * v, dest: d });
-    crackle({ t: t + 0.05, d: 1.4, n: 40, gain: 0.3, dest: d });
-    noise({ buf: brown, t: t + 0.05, a: 0.02, d: 2.2, gain: 0.8, dest: d, filter: 'lowpass', f: 900, f2: 90, verbAmt: 0.4, shaper: softCurve });
-    tail({ t: t + 0.05, d: 2.8, gain: 0.35, dest: d, f: 2000 });
-  }
   // the five cuts of the string, each its own swing (combo pass 1): a falling tear, a rising one, a thrust's
   // hiss and snap, a whirl for the wheel, a heavy drop for the fall
   const CUTS = [{ f0: 3200, f1: 700, d: 0.11, q: 1.6 }, { f0: 800, f1: 3600, d: 0.12, q: 1.6 }, { f0: 6000, f1: 2400, d: 0.07, q: 3 }, { f0: 1600, f1: 900, d: 0.26, q: 1.1 }, { f0: 2600, f1: 280, d: 0.22, q: 1.2 }];
@@ -949,23 +941,12 @@ const Sound = (() => {
     sub({ t: t + 0.06, f: 90, f2: 32, d: 0.3, gain: 0.7, dest: d });
   }
   // FLAME DANCE: the sun flash, a cut per stroke, the roar under the dance, the dragon.
-  function kaguraSun() {
-    if (!ok()) return; const t = now(), d = out('sfx', 0);
-    crack({ t, gain: 0.8, dest: d, f: 2400, d: 0.03 });
-    chirp({ t, f0: 2600, f1: 80, d: 0.4, gain: 0.5, dest: d, verbAmt: 0.4 });
-    steelRing(t, 1400, 0.25, d, 1.2);
-  }
   function kaguraSlash(i) {
     if (!ok()) return; const t = now(), d = out('sfx', (Math.random() - 0.5) * 0.8);
     noise({ t, a: 0.003, d: 0.14, gain: 0.5, dest: d, filter: 'bandpass', f: 900, f2: 5000, q: 1.2, fTime: 0.12 });
     crack({ t, gain: 0.45, dest: d, f: 3000, d: 0.012 });
     flange({ t, d: 0.22, f0: 900 + (i % 4) * 150, f1: 300, gain: 0.35, dest: d, fb: 0.78, buf: pink });
     crackle({ t, d: 0.2, n: 5, gain: 0.18, dest: d });
-  }
-  function kaguraBed(dur) {
-    if (!ok()) return; const d = out('sfx', 0);
-    jet({ t: now(), d: dur, f0: 110, glide: 1.5, gain: 0.22, dest: d });
-    noise({ buf: brown, t: now(), a: 0.1, d: dur, gain: 0.5, dest: d, filter: 'lowpass', f: 300 });
   }
   // The coil that stays (2026-09-28, from the second look at the user's Fire Force compilation): fire with a pitch that
   // sinks, its highs dying first, overtones a phone speaker can play (the D is felt through its harmonics), a pitched
@@ -983,7 +964,7 @@ const Sound = (() => {
   }
   // ── The Flame Dance's new sounds (2026-09-28), built on the sound takeaways (RESEARCH "A second look"): fire with a pitch
   // that moves, its weight in 80-500 Hz with overtones a phone speaker can play, long tails whose highs die first, a bed that
-  // never stops. The originals (kaguraSun, dragon, dragonCrash, hush) are untouched and still play with the original dragon.
+  // never stops. (The originals, kaguraSun, dragon and dragonCrash, went with the original dragon, 2026-10-03: this one was approved.)
   function kaguraSun2() { // the ignition: falling pitched sweeps (the clip's, ~4 kHz down to 200 Hz), the ring, a rising whine
     if (!ok()) return; const t = now(), d = out('sfx', 0);
     crack({ t, gain: 0.5, dest: d, f: 2400, d: 0.03 });
@@ -1036,13 +1017,6 @@ const Sound = (() => {
     const t = now(), on = !muted && v > 0;
     fbG.gain.setTargetAtTime(on ? 0.09 * v : 0, t, on ? 0.15 : 0.6);
     fbF.frequency.setTargetAtTime(300 + 500 * Math.min(1, v), t, 0.3);
-  }
-  function dragon(k = 1) {
-    if (!ok()) return; const t = now(), d = out('sfx', 0);
-    explode({ t, size: k, dest: d });
-    slam({ t, size: Math.min(1.2, k), dest: d });
-    jet({ t, d: 1.6, f0: 90, glide: 1.8, gain: 0.25, dest: d });
-    crackle({ t, d: 2.5, n: 40, gain: 0.3, dest: d });
   }
   // THE STAR: the command, the kindling, the pillar, the name's whistle, the beam, the shimmer.
   function starCommand() {
@@ -2061,7 +2035,11 @@ const Sound = (() => {
     enemyStep: 0, enemyDash: 0, glintEnemy: (o) => ({ heavy: !!o.heavy }),
     chip_wood: 0, chip_clay: 0, chip_metal: 0, chip_tile: 0, chip_stone: 0, break_stone: 0, break_wood: big, break_clay: big, break_metal: big, break_tile: big,
   };
-  const TAKES = 4, SPAN = 1.5, MAXV = 8, SAME = 0.012;
+  // How many of one sound may start together before the rest fold into it (louder): a burst of nine pellets is three voices, but two
+  // enemies cut in the same instant, or on the next frame of a 120 Hz screen, are both heard (2026-10-03, the user: "it also doesnt
+  // have as many sounds as it used to I feel like": every repeat inside 12 ms had played once). An enemy's tell is never folded:
+  // each one is a read.
+  const TAKES = 6, SPAN = 1.5, MAXV = 8, SAME = 0.025, BURST = { glintEnemy: 99, enemyBlock: 4, shotHit: 3, ricochet: 2, shotWall: 2 }, BURST0 = 3;
   const baked = new Map(), voices = new Map(), lastAt = new Map(); let bakeCap = null, bakeQ = [], bakeBusy = false, bakes = 0, bakeMs = 0;
   // The takes of one sound, rendered offline into five stereo captures: dry to sfx, dry to world, the room's send, the old verb's
   // send, and the slap off the buildings (it goes to sfx, but it's echo: it follows the Echo setting). Each take is made at its own
@@ -2118,10 +2096,10 @@ const Sound = (() => {
   // A take played: its dry parts through a panner to their bus, its sends to the room (scaled by the Echo setting, as live)
   function playTake(name, B, pan, wet) {
     const t = now(), n = B.takes.length; let k = Math.floor(Math.random() * n); if (n > 1 && k === B.last) k = (k + 1) % n; B.last = k;
-    const T = B.takes[k], v = { end: t + T.dur + 0.02, gs: [], ss: [], g0: 1 }; // played at its own rate: any other speed is resampled, and the browser's resampling dulls the top (a glint lost 0.6 dB)
+    const T = B.takes[k], j = ctx instanceof OfflineAudioContext ? 1 : Math.pow(10, (Math.random() * 2 - 1) * 0.06), v = { end: t + T.dur + 0.02, gs: [], ss: [], g0: 1 }; // j: ±1.2 dB in play, so no two in a row land the same (offline renders, the checks and the Lab, play takes exactly) // played at its own rate: any other speed is resampled, and the browser's resampling dulls the top (a glint lost 0.6 dB)
     let src0 = null;
     for (const { p, buf, k } of T.parts) {
-      const g = ctx.createGain(); g.gain.value = p >= 2 ? wet * (buf ? 1 : k) : 1; let s = null;
+      const g = ctx.createGain(); g.gain.value = (p >= 2 ? wet * (buf ? 1 : k) : 1) * j; let s = null;
       if (buf) { s = ctx.createBufferSource(); s.buffer = buf; s.connect(g); s.start(t); v.ss.push(s); if (p < 2) src0 = s; }
       else if (src0) src0.connect(g); // the send fed from the dry take
       g.connect(p === 0 ? out('sfx', pan) : p === 1 ? out('world', pan) : p === 2 ? roof() : p === 3 ? verbSend : sfx); v.gs.push(g);
@@ -2146,11 +2124,13 @@ const Sound = (() => {
   let hotCtx = null;
   function hot(name, set, o, norm) {
     if (hotCtx !== ctx) { lastAt.clear(); voices.clear(); hotCtx = ctx; } // times are per context (the offline renders have their own clock)
-    const t = now(), L = lastAt.get(name);
-    if (L && t - L.t < SAME) { if (L.v && L.v.g0 < 1.6) { L.v.g0 *= 1.25; for (const g of L.v.gs) g.gain.value *= 1.25; } return; }
+    const t = now(); let L = lastAt.get(name);
+    if (!L || t - L.t >= SAME) lastAt.set(name, (L = { t, n: 0, v: null })); // a new moment for this sound
+    if (L.n >= (BURST[name] ?? BURST0)) { if (L.v && L.v.g0 < 1.6) { L.v.g0 *= 1.15; for (const g of L.v.gs) g.gain.value *= 1.15; } return; } // past the burst: folded in, louder
+    L.n++;
     const B = entry(name, set, norm ? norm(o, set) : {});
-    if (B.state === 'ready') { lastAt.set(name, { t, v: playTake(name, B, o.pan || 0, set === 'n' ? Settings.get('sfxSpace') : 1) }); return; }
-    lastAt.set(name, { t, v: null }); liveOf(name, set)(o);
+    if (B.state === 'ready') { L.v = playTake(name, B, o.pan || 0, set === 'n' ? Settings.get('sfxSpace') : 1); return; }
+    L.v = null; liveOf(name, set)(o);
   }
   const baking = () => !!bakeCap || Settings.get('bakeSfx') === false;
   function say(name, o = {}) {
@@ -2201,8 +2181,8 @@ const Sound = (() => {
     thunderWarn, thunder, explosion, whistle, debrisBreak, rumble, beamCharge, beamFire, fireball,
     step, jump, land, dash, flip, wallKick, dodgeRead, flowEnd,
     wind, rushLaunch, rushBurn, rushLost, rushHum, rushBreak, jumpTier, jumpLaunch, dashTear, slideStart, slideScrape, diveSwell, slam, jet, chirp, flange, explode, diveDrone,
-    parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, dragonCrash, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, pierceTell, boltAction, enemyBlock: hotFn('enemyBlock', enemyBlock), deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, kneeLand, postureBreak, killConfirm, lastKill, dropBoom, gasBurst, lift, sonicBoom, cloudPass, apex, grappleMiss, grappleStow, grappleDry, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
-    starChord, starHum, kaguraSun, kaguraSlash, kaguraBed, dragon, dragonCoil, kaguraSun2, dragon2, dragonCrash2, flameBed, dip, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
+    parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, pierceTell, boltAction, enemyBlock: hotFn('enemyBlock', enemyBlock), deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, kneeLand, postureBreak, killConfirm, lastKill, dropBoom, gasBurst, lift, sonicBoom, cloudPass, apex, grappleMiss, grappleStow, grappleDry, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
+    starChord, starHum, kaguraSlash, dragonCoil, kaguraSun2, dragon2, dragonCrash2, flameBed, dip, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
     gatherStart, gatherTick, gatherStop, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
     elimBlink, elimCut, elimRaise, elimSlam,
     say, get SFX() { return SFX; },

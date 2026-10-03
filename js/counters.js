@@ -112,8 +112,7 @@ Object.assign(Game, {
     this.release = r;
     FX.screenFlash(0.5, '#ffd9a0'); FX.ring(P.x, P.y + 1.2, P.z, 0.2, 5, { color: '#ffd9a0', life: 0.35, thick: 0.08 }); FX.shafts(P.x, P.y + 1.2, P.z, 1.1, '#ffd9a0'); // the sun
     FX.impactFrame(P.x, P.y + 1.2, P.z, { dur: 0.08, mode: 'color', color: '#ff2a55' });
-    if (Settings.get('kaguraSound')) Sound.kaguraSun2(); else Sound.kaguraSun();
-    if (Game.mode === 'playground') HUD.notes.push({ text: `FLAME DANCE · ${PG.kaguraName()}`, t: 0, color: '#ff8a2a' }); // the A/B (N in the Playground)
+    Sound.kaguraSun2();
     P.starCam = { fov: 6, lift: 0.3 }; Cam.distTarget = 6.5;
     P.anim.play(A.parryHang, 1);
     HUD.notes.push({ text: `${Input.label('attack')} · CUT   ${r.strokes}`, t: 0, color: '#ff8a2a' });
@@ -124,7 +123,7 @@ Object.assign(Game, {
     FX.blackout(0.3); FX.keyLight(J.tip.x, J.tip.y, J.tip.z, 1.3, '#ff5a2a');
     for (let i = 0; i < dtReal * 70; i++) { const m = rand(0, 1); FX.spark(lerp(J.haR.x, J.tip.x, m), lerp(J.haR.y, J.tip.y, m), lerp(J.haR.z, J.tip.z, m), rand(-0.6, 0.6), rand(1, 3.5), rand(-0.6, 0.6), { color: pick(['#ff2a55', '#ff8a2a', '#ffe28a']), life: 0.3, grav: -3, width: 0.03 }); } // the blade burns
     if (r.wounds) this.kaguraWounds(r, dtReal);
-    if (Settings.get('kaguraSound')) Sound.flameBed(r.phase === 'after' ? 0.4 : r.phase === 'fly' ? 1.2 : 1); // the bed under the whole Counter
+    Sound.flameBed(r.phase === 'after' ? 0.4 : r.phase === 'fly' ? 1.2 : 1); // the bed under the whole Counter
     if (r.phase === 'dance') return this.kaguraDance(r, dtReal);
     if (r.phase === 'kindle' || r.phase === 'fly' || r.phase === 'rear' || r.phase === 'dive' || r.phase === 'after') return this.kaguraDragon(r, dtReal);
   },
@@ -163,14 +162,14 @@ Object.assign(Game, {
     for (let k = 0; k <= body; k += 0.6) { const p = this.spineAt(r, s - k), ph = r.t * 9 - k * 0.55, amp = 0.15 + 0.6 * Math.min(1, k / 3); out.push([+(p[0] + Math.sin(ph) * 0.35 * amp).toFixed(2), +(p[1] + Math.cos(ph * 0.7) * 0.3 * amp).toFixed(2), +(p[2] + Math.cos(ph) * 0.2 * amp).toFixed(2)]); }
     return out;
   },
-  drawKagura(r, s, body) { if (!Settings.get('kaguraRibbon')) return this.drawDragon(r, s, body); FX.flameRibbon(this.kaguraRibbonPts(r, s, body), r.t, 1, 1.8); },
+  drawKagura(r, s, body) { FX.flameRibbon(this.kaguraRibbonPts(r, s, body), r.t, 1, 1.8); },
   // The coil (the clip's last shot: the dragon wound round, held). Rebuilt 2026-09-28 after the user: the three rings were "drawn
   // in a shape and position that has nothing to do with the strike or the enemies. It's just a big little spiraling red scarf on
   // top of the quick kills". Now it's the dragon wrapped round the ones it just hit: its tail on the ground in a ring through
   // them, the body climbing round them, the head rearing over the crash, looking down. The head leads the climb.
   tickCoil(dtReal) {
     const c = this.coil; c.t += dtReal; const RISE = 0.35, HOLD = 0.75, OUT = 0.5; // 1.6 s (was 4.35: "the dragon lingers a bit too long")
-    if (c.t > RISE + HOLD + OUT || !Settings.get('kaguraRibbon')) { this.coil = null; return; }
+    if (c.t > RISE + HOLD + OUT) { this.coil = null; return; }
     const climb = Ease.outCubic(Math.min(1, c.t / RISE)), a = c.t < RISE + HOLD ? 1 : 1 - (c.t - RISE - HOLD) / OUT;
     const n = 64, TURNS = 1.6, R0 = c.ring, top = 3.2 + 0.6 * c.k;
     const at = (u) => { // u: 0 the tail (on the ground, the widest ring), 1 the head (high over the crash)
@@ -209,7 +208,7 @@ Object.assign(Game, {
     r.pts.push([c[0], c[1], c[2]]);
     // the cut mark: an arc of fire through them, crimson, orange, a hot core
     const up = (i % 2 ? 1 : -1) * 0.9;
-    if (Settings.get('kaguraRibbon')) (r.wounds ||= []).push({ e: tg, a: [-rt[0] * 0.45, up * 0.35, -rt[1] * 0.45], b: [rt[0] * 0.45, -up * 0.35, rt[1] * 0.45], x: c[0], y: c[1], z: c[2], t: 0, burn: -1 }); // the wound mark: it stays lit
+    (r.wounds ||= []).push({ e: tg, a: [-rt[0] * 0.45, up * 0.35, -rt[1] * 0.45], b: [rt[0] * 0.45, -up * 0.35, rt[1] * 0.45], x: c[0], y: c[1], z: c[2], t: 0, burn: -1 }); // the wound mark: it stays lit
     this.fireLine([c[0] - rt[0] * 1.3, c[1] + up, c[2] - rt[1] * 1.3], [c[0] + rt[0] * 1.3, c[1] - up, c[2] + rt[1] * 1.3], 1.6, 1.8);
     FX.burst(c[0], c[1], c[2], kill ? 40 : 22, { dir: [dx, 0.2, dz], spread: 0.9, speed: [5, 15], colors: ['#fff3c8', '#ff8a2a', '#ff2a55'], life: [0.2, 0.6], grav: 4 });
     FX.clash(c[0], c[1], c[2], 1.2, '#ff3a55'); FX.glow(c[0], c[1], c[2], 1.4, '#ff8a2a', 0.2);
@@ -239,61 +238,9 @@ Object.assign(Game, {
     const D = ext * 1.3 + 7;
     r.shot = { pos: new V3(cx + px * D, cy + 2 + D * 0.4, cz + pz * D), look: new V3(cx, cy + 0.5, cz), fovAdd: 6 }; r.side = [px, pz];
     P.anim.play(A.releaseOut, 1); P.anim.clipStart = copyPose(A.ZANSHIN);
-    if (Settings.get('kaguraSound')) Sound.dip(0.2); else Sound.hush(0.2);
+    Sound.dip(0.2);
   },
   // The dragon, drawn fresh each frame (redrawn 2026-09-25: the user found the first "lackluster").
-  // Ukiyo-e fire: a dark crimson body with a bright outline, chevron scales, flames licking off the
-  // back, two pairs of clawed legs, and a head with open jaws and teeth, swept horns, long whiskers
-  // trailing back, burning eyes and a mane. A ripple runs down the body, side to side and up and down.
-  drawDragon(r, s, body) {
-    const t = r.t, cam = Cam.pos, step = 0.45, pts = [];
-    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-    const add = (p, ...vs) => { const o = [p[0], p[1], p[2]]; for (const [v, k] of vs) { o[0] += v[0] * k; o[1] += v[1] * k; o[2] += v[2] * k; } return o; };
-    const L = (a, b, w, c, al = 1) => FX.beamQuad(a[0], a[1], a[2], b[0], b[1], b[2], w, c, al);
-    for (let k = 0; k <= body; k += step) {
-      const p = this.spineAt(r, s - k), q = this.spineAt(r, s - k - 0.3), T = norm3(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
-      let S = norm3(T[2], 0, -T[0]); if (!Number.isFinite(S[0])) S = [1, 0, 0];
-      const U = norm3(...cross(S, T)), ph = t * 9 - k * 0.55, amp = 0.2 + 0.8 * Math.min(1, k / 3);
-      pts.push({ p: add(p, [S, Math.sin(ph) * 0.45 * amp], [[0, 1, 0], Math.cos(ph * 0.7) * 0.35 * amp]), T, S, U, k });
-    }
-    if (pts.length < 3) return;
-    const W = (k) => { const u = k / body; return 1.3 * (u < 0.1 ? 1.1 + u * 5 : 1.7 * (1 - u) + 0.14); };
-    for (let i = 0; i < pts.length - 1; i++) {
-      const A = pts[i], B = pts[i + 1], w = W(A.k), a = A.p, b = B.p;
-      L(a, b, w * 1.3, '#ff2a2a', 0.22); // the heat around it
-      L(a, b, w, '#d8401a', 0.8); // the body
-      L(a, b, w * 0.22, '#ffb050', 0.9); // a hot line down the spine
-      const V = norm3(a[0] - cam.x, a[1] - cam.y, a[2] - cam.z), N = norm3(...cross(A.T, V));
-      for (const sg of [-1, 1]) L(add(a, [N, sg * w * 0.5]), add(b, [N, sg * W(B.k) * 0.5]), 0.07, '#ffd08a', 1); // the ink line, in fire
-      if (i % 2 === 0) { const m = add(a, [A.T, -0.3]); L(add(a, [N, w * 0.32]), m, 0.05, '#ff9a40', 0.9); L(add(a, [N, -w * 0.32]), m, 0.05, '#ff9a40', 0.9); } // scales
-      if (i % 3 === 1) { const f = w * (0.7 + 0.5 * Math.sin(t * 23 + i * 1.7)), base = add(a, [A.U, w * 0.4]), mid = add(base, [A.U, f * 0.6], [A.T, -f * 0.2], [A.S, Math.sin(t * 17 + i) * 0.2]), tip = add(mid, [A.U, f * 0.5], [A.T, -f * 0.6]); L(base, mid, 0.2, '#ff8a2a', 0.9); L(mid, tip, 0.08, '#ffe28a', 1); } // flames off the back
-    }
-    for (const f of [0.22, 0.55]) { // two pairs of legs, three claws each
-      const A = pts[Math.round(f * (pts.length - 1))], w = W(A.k), sw = Math.sin(t * 10 + f * 9) * 0.3;
-      for (const sg of [-1, 1]) {
-        const hip = add(A.p, [A.S, sg * w * 0.45]), knee = add(hip, [A.S, sg * 0.7], [A.U, -0.35], [A.T, 0.3 + sw * sg]), foot = add(knee, [A.U, -0.45], [A.T, 0.45]);
-        L(hip, knee, 0.2, '#ff8a2a', 0.95); L(knee, foot, 0.15, '#ff8a2a', 0.95);
-        for (const c of [-0.18, 0, 0.18]) L(foot, add(foot, [A.T, 0.35], [A.S, c], [A.U, -0.12]), 0.05, '#fff3c8', 1);
-      }
-    }
-    // the head
-    const H = pts[0], h = H.p, T = H.T, S = H.S, U = H.U, g = 0.35 + 0.22 * Math.sin(t * 14);
-    L(add(h, [T, -0.5]), add(h, [T, 1.3]), 1.9, '#d8401a', 0.85); L(add(h, [T, -0.5]), add(h, [T, 1.3]), 1.8, '#ff2a2a', 0.2);
-    const up0 = add(h, [U, 0.45]), upT = add(h, [T, 2.7], [U, 0.2 + g * 0.45]), lo0 = add(h, [U, -0.2]), loT = add(h, [T, 2.2], [U, -0.2 - g * 0.65]);
-    L(up0, upT, 0.5, '#ff6a2a', 0.9); L(up0, upT, 0.12, '#ffd08a', 1); L(lo0, loT, 0.36, '#ff6a2a', 0.9); L(lo0, loT, 0.1, '#ffd08a', 1);
-    for (let i = 1; i <= 4; i++) { const u = i / 5, pu = add(up0, [[upT[0] - up0[0], upT[1] - up0[1], upT[2] - up0[2]], u]), pl = add(lo0, [[loT[0] - lo0[0], loT[1] - lo0[1], loT[2] - lo0[2]], u]); L(pu, add(pu, [U, -0.28]), 0.06, '#ffffff', 1); L(pl, add(pl, [U, 0.24]), 0.06, '#ffffff', 1); } // teeth
-    FX.quad(T_GLOW, ...add(h, [T, 1.6], [U, 0.1]), '#ffd08a', 0.8, 0.6); // fire in the throat
-    for (const sg of [-1, 1]) {
-      const eye = add(h, [T, 0.9], [U, 0.55], [S, sg * 0.42]); FX.quad(T_GLOW, eye[0], eye[1], eye[2], '#fff8d0', 1, 0.32); L(add(eye, [T, -0.2]), add(eye, [T, 0.25]), 0.05, '#ffffff', 1);
-      const base = add(h, [U, 0.6], [S, sg * 0.35]), mid = add(base, [T, -1], [U, 0.9], [S, sg * 0.4]), tip = add(mid, [T, -1.3], [U, 0.3]);
-      L(base, mid, 0.17, '#ffb050', 1); L(mid, tip, 0.1, '#ffe28a', 1); L(mid, add(mid, [U, 0.6], [T, -0.2]), 0.07, '#ffe28a', 1); // horns
-      let prev = add(h, [T, 2.1], [S, sg * 0.35]); // whiskers, trailing the path it came along
-      for (const [back, off] of [[1, 1.1], [2.5, 1.6], [4, 1.9], [5.5, 2]]) { const q = this.spineAt(r, s - back), n = add(q, [S, sg * off], [U, 0.4 + Math.sin(t * 6 + back) * 0.4]); L(prev, n, 0.06, '#ffe28a', 1); prev = n; }
-    }
-    for (let i = 0; i < 9; i++) { const base = add(h, [T, -0.3], [U, 0.35]), f = 1 + 0.4 * Math.sin(t * 19 + i * 2.1), tip = add(base, [T, -(1.2 + i * 0.12) * f], [U, 0.7 + 0.5 * Math.sin(i * 1.3)], [S, (i / 8 - 0.5) * 1.8]); L(base, tip, 0.22, '#ff8a2a', 0.85); L(base, tip, 0.07, '#ffe28a', 1); } // the mane
-    FX.quad(T_GLOW, h[0], h[1], h[2], '#ffb070', 0.5, 1.4);
-    if (chance(0.8)) { const q = pts[randi(0, pts.length - 1)].p; FX.ember(q[0], q[1], q[2], { vy: rand(1, 3), life: rand(0.5, 1.1), color: pick(['#ff8a2a', '#ffe28a', '#ff2a55']) }); }
-  },
   // It hits the ground in the middle of them: the ending the dance was building to.
   kaguraCrash(r) {
     const P = Player, [x, y, z] = r.hit, R = 7 + r.debt * 0.25;
@@ -307,11 +254,11 @@ Object.assign(Game, {
     for (let i = 0; i < 30; i++) FX.ember(x + rand(-R, R) * 0.5, y + rand(0, 3), z + rand(-R, R) * 0.5, { vy: rand(2, 6), life: rand(1, 2.2), color: pick(['#ff8a2a', '#ffe28a', '#ff2a55']) });
     FX.keyLight(x, y + 3, z, 5, '#ff8a2a'); Cam.addTrauma(1.2); Cam.kickDir(0, -1, 0, 4); Breakables.blast(x, y, z, R, 6); Destruct.hit(x, y + 1, z, R * 0.7, 9); Destruct.crater(x, y, z, R * 0.75); // the dragon's crash: an enormous crater
     for (const e of Enemies.list) if (e.alive && e.state !== 'spawn' && Math.hypot(e.x - x, e.z - z) < R) { e.takeHit({ dmg: r.dmg, dir: [e.x - x, e.z - z], power: 4, kind: 'release', launch: 13 }); const c = e.center; FX.burst(c[0], c[1], c[2], 24, { speed: [5, 16], colors: ['#fff3c8', '#ff8a2a', '#ff2a55'], life: [0.2, 0.7] }); }
-    if (Settings.get('kaguraSound')) Sound.dragonCrash2(Math.min(1.5, 0.7 + r.debt / 25)); else Sound.dragonCrash(Math.min(1.5, 0.7 + r.debt / 25));
+    Sound.dragonCrash2(Math.min(1.5, 0.7 + r.debt / 25));
     P.starCam = { fov: 0, lift: 0 };
     this.kaguraBurnWounds(r, null);
-    if (Settings.get('kaguraRibbon')) { const rt = Cam.right(_v3), L = Math.hypot(rt.x, rt.z) || 1; let far = 0; for (const e of r.targets) if (e.alive || e.hp <= 0) far = Math.max(far, Math.hypot(e.x - x, e.z - z)); // the ring goes round the ones it hit
-      this.coil = { x, y, z, t: 0, k: clamp(R / 11, 0.8, 1.5), ring: clamp(far + 1.2, 2.5, 6.5), a0: Math.atan2(Cam.pos.x - x, Cam.pos.z - z) + Math.PI * 0.5, right: [rt.x / L, rt.z / L] }; if (Settings.get('kaguraSound')) Sound.dragonCoil(Math.min(1.3, 0.7 + r.debt / 30)); } // the coil that stays
+    { const rt = Cam.right(_v3), L = Math.hypot(rt.x, rt.z) || 1; let far = 0; for (const e of r.targets) if (e.alive || e.hp <= 0) far = Math.max(far, Math.hypot(e.x - x, e.z - z)); // the ring goes round the ones it hit
+      this.coil = { x, y, z, t: 0, k: clamp(R / 11, 0.8, 1.5), ring: clamp(far + 1.2, 2.5, 6.5), a0: Math.atan2(Cam.pos.x - x, Cam.pos.z - z) + Math.PI * 0.5, right: [rt.x / L, rt.z / L] }; Sound.dragonCoil(Math.min(1.3, 0.7 + r.debt / 30)); } // the coil that stays
   },
   // a point on the dragon's path, s metres along it
   spineAt(r, s) {
@@ -328,7 +275,7 @@ Object.assign(Game, {
       for (let i = 0; i < r.spine.length - 1; i++) if (i / (r.spine.length - 1) <= u) { const q = r.spine[i], w = r.spine[i + 1]; FX.beamQuad(q[0], q[1], q[2], w[0], w[1], w[2], 0.35, '#ff8a2a', 0.5); }
       if (r.t >= 0.22) {
         r.phase = 'fly'; r.t = 0;
-        if (Settings.get('kaguraSound')) Sound.dragon2(Math.min(1.5, 0.6 + r.debt / 30)); else Sound.dragon(Math.min(1.5, 0.6 + r.debt / 30)); FX.screenFlash(0.35, '#ffb070');
+        Sound.dragon2(Math.min(1.5, 0.6 + r.debt / 30)); FX.screenFlash(0.35, '#ffb070');
         FX.impactFrame(r.spine[0][0], r.spine[0][1], r.spine[0][2], { dur: 0.1, mode: 'color', color: '#ff2a55' });
         P.starCam = { fov: 6, lift: 0 };
       }
@@ -369,11 +316,11 @@ Object.assign(Game, {
       let s;
       if (r.phase === 'rear') {
         const u = Math.min(1, r.t / 0.4); s = lerp(r.s0, r.apexS, Ease.outCubic(u));
-        if (r.t >= 0.4 && !r.hushed) { r.hushed = true; if (Settings.get('kaguraSound')) Sound.dip(0.26, 0.06, 0.1); else Sound.hush(0.26); } // the breath before it falls (new: a dip, silent only for its last tenth): silence, and the head blazing
+        if (r.t >= 0.4 && !r.hushed) { r.hushed = true; Sound.dip(0.26, 0.06, 0.1); } // the breath before it falls (new: a dip, silent only for its last tenth): silence, and the head blazing
         if (r.t >= 0.4) { const a = this.spineAt(r, r.apexS), k = (r.t - 0.4) / 0.26; FX.quad(T_GLOW, a[0], a[1], a[2], '#ffd08a', 0.9, 1.5 + k * 3); FX.keyLight(a[0], a[1], a[2], 3 + k * 4, '#ff8a2a'); FX.blackout(0.3); FX.shafts(a[0], a[1], a[2], 0.6 + k * 0.6, '#ffb070'); }
         if (r.t >= 0.66) {
           r.phase = 'dive'; r.t = 0; Sound.say('dragonDive');
-          if (Settings.get('kaguraRibbon')) { const [hx, hy, hz] = r.hit; FX.impactFrame(hx, hy + 1, hz, { dur: 0.05, mode: 'black' }); FX.horizon(hx, hy + 1.5, hz, 0.95); } // the clip's punctuation: black with one red line, then the line of light across the frame
+          { const [hx, hy, hz] = r.hit; FX.impactFrame(hx, hy + 1, hz, { dur: 0.05, mode: 'black' }); FX.horizon(hx, hy + 1.5, hz, 0.95); } // the clip's punctuation: black with one red line, then the line of light across the frame
         }
       } else s = lerp(r.apexS, r.pathLen, Ease.inCubic(Math.min(1, r.t / 0.14)));
       this.drawKagura(r, s, Math.min(16, r.pathLen * 0.6));
