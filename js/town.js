@@ -1,0 +1,358 @@
+// Tombaugh's physical kit. A visible panel and its collision are one object.
+// The user, 2026-10-02: "DESTRUCTIBLE, REACTIVE, FUN ENVOIRNMENT!"
+'use strict';
+
+const TownStructure = {
+  nodes: [], grid: new Map(), pending: [], dirty: new Set(), stamp: 0,
+  get active() { return World.layout && World.layout.kind === 'campaign'; },
+  clear() { this.nodes = []; this.grid.clear(); this.pending = []; this.dirty.clear(); this.stamp = 0; },
+  add(row, mat, shape, solid, opts = {}) {
+    // Visual panel joints are not cracks a body's centre can fall through.
+    const [x,y,z,w,h,d] = row, pad=solid?.025:0, b = { x0:x-w/2-pad,x1:x+w/2+pad,y0:y-h/2,y1:y+h/2,z0:z-d/2-pad,z1:z+d/2+pad };
+    const n = { id:this.nodes.length, x,y,z,w,h,d, row, mat, shape, b, solid, alive:true, hp:opts.hp ?? (mat === 'glass' || mat === 'ice' ? 1 : mat === 'stone' ? 3 : 2), children:[], ...opts };
+    n.maxHp = n.hp; b.town = n; if (solid) World.box(b);
+    for (const p of n.supports || []) p.children.push(n);
+    this.nodes.push(n);
+    for (let ix=Math.floor(b.x0/8);ix<=Math.floor(b.x1/8);ix++) for(let iz=Math.floor(b.z0/8);iz<=Math.floor(b.z1/8);iz++) { const k=ix+','+iz; if(!this.grid.has(k)) this.grid.set(k,[]); this.grid.get(k).push(n); }
+    return n;
+  },
+  reset() {
+    if (!this.active) return;
+    this.pending=[]; Player.townImpactAt=0;
+    for (const n of this.nodes) { n.alive=true; n.hp=n.maxHp; n.b.off=false; if(n.solid && !World.boxes.includes(n.b)) World.boxes.push(n.b); if(n.ramp&&!World.ramps.includes(n.ramp))World.ramps.push(n.ramp); this.draw(n); }
+    this.flush(); World.index();
+  },
+  draw(n) {
+    if (!n.mesh) return;
+    if(n.alive) { _bkP.set(n.x,n.y,n.z); _bkS.set(n.w,n.h,n.d); _bkQ.setFromEuler(_bkE.set(n.rx||0,n.ry||0,n.rz||0)); _bkM.compose(_bkP,_bkQ,_bkS); }
+    else _bkM.makeScale(0,0,0);
+    n.mesh.setMatrixAt(n.slot,_bkM); this.dirty.add(n.mesh);
+  },
+  flush() { for(const m of this.dirty) m.instanceMatrix.needsUpdate=true; this.dirty.clear(); },
+  near(x,z,r,fn) {
+    const stamp=++this.stamp;
+    for(let ix=Math.floor((x-r)/8);ix<=Math.floor((x+r)/8);ix++) for(let iz=Math.floor((z-r)/8);iz<=Math.floor((z+r)/8);iz++) for(const n of this.grid.get(ix+','+iz)||NO_BOXES) {
+      if(!n.alive || n.stamp===stamp) continue; n.stamp=stamp; fn(n);
+    }
+  },
+  // Both players submit damage; only the host changes health and support. The reply is the exact resulting node set.
+  apply(ids, power, x,y,z, send=true) {
+    if (!this.active || !Settings.get('breakables') || !ids.length) return false;
+    if(Net.guest_ && send) { Net.send('ev',{t:'townHit',place:Campaign.place,ids,power,x,y,z}); return true; }
+    const gone=[], hurt=[];
+    for(const id of ids) { const n=this.nodes[id]; if(!n || !n.alive) continue; n.hp-=power; if(n.hp<=0) this.remove(n,x,y,z,gone); else hurt.push([id,n.hp]); }
+    if(gone.length) {
+      this.flush(); World.index();
+      Sound.say(gone.length>12?'collapse':'wallBreak',{pan:panOf(x,z),n:gone.length});
+      FX.chips(x,y,z,{dir:[0,1,0],n:Math.min(24,4+gone.length),speed:[3,9],size:[0.05,0.16]});
+      Cam.addTrauma(Math.min(.28,gone.length*.008));
+    } else if(hurt.length) { Sound.say('chip_metal',{pan:panOf(x,z)}); FX.chips(x,y,z,{dir:[0,.5,0],n:3,speed:[2,4],size:[.03,.07]}); }
+    if(send && Net.host_) Net.send('ev',{t:'townBreak',place:Campaign.place,gone,hurt,x,y,z});
+    return !!(gone.length||hurt.length);
+  },
+  remove(n,x,y,z,gone,remote=false,falling=false) {
+    if(!n.alive) return; n.alive=false; n.hp=0; n.b.off=true; this.draw(n); gone.push(n.id);
+    if(n.ramp){const i=World.ramps.indexOf(n.ramp);if(i>=0)World.ramps.splice(i,1);}
+    // Cosmetic debris has a strict budget. Collision holes and missing structures never expire with the rubble.
+    if(n.mat!=='pool' && gone.length<85) {
+      const col=TownArt.colors[n.mat] || '#71808c', dx=n.x-x,dz=n.z-z,L=Math.hypot(dx,dz)||1;
+      const count=n.solid?3:1;
+      for(let i=0;i<count;i++) Breakables.spawnChunk(n.x,n.y,n.z,dx/L*rand(2,7),rand(2,6),dz/L*rand(2,7),Math.min(1.4,n.w*.45),Math.min(.65,n.h*.55),Math.min(1.4,n.d*.45),col);
+    }
+    if(n.reaction && !remote) this.pending.push({id:n.id,x:n.x,y:n.y,z:n.z,t:.38});
+    if(remote) return;
+    if(falling && n.solid && n.y>3 && gone.length<60 && n.id%7===0)Threats.debris(n.x,n.y,n.z,false,null,0);
+    for(const child of n.children) if(child.alive && (child.supports.filter(p=>p.alive).length < (child.minSupport||1))) this.remove(child,x,y,z,gone,false,true);
+  },
+  hit(x,y,z,r,power,send=true) {
+    const ids=[];
+    this.near(x,z,r,n=>{ const b=n.b; if(Math.hypot(Math.max(b.x0-x,0,x-b.x1),Math.max(b.y0-y,0,y-b.y1),Math.max(b.z0-z,0,z-b.z1))<=r) ids.push(n.id); });
+    return this.apply(ids,Math.max(.3,power),x,y,z,send);
+  },
+  line(x1,z1,x2,z2,y,r,power,send=true) {
+    const ids=[], dx=x2-x1,dz=z2-z1,L=dx*dx+dz*dz;
+    this.near((x1+x2)/2,(z1+z2)/2,Math.sqrt(L)/2+r+4,n=>{
+      const u=L?clamp01(((n.x-x1)*dx+(n.z-z1)*dz)/L):0, x=x1+dx*u,z=z1+dz*u,b=n.b;
+      if(Math.hypot(Math.max(b.x0-x,0,x-b.x1),Math.max(b.y0-y,0,y-b.y1),Math.max(b.z0-z,0,z-b.z1))<=r) ids.push(n.id);
+    });
+    return this.apply(ids,power,(x1+x2)/2,y,(z1+z2)/2,send);
+  },
+  cut(P,range,half,power,at) {
+    if(!this.active) return; const ids=[];
+    this.near(P.x,P.z,range+1,n=>{
+      if(n.mat==='pool' || (at && at.town && at.town.has(n.id))) return;
+      // The closest point on the panel, not its centre: a sword can cut the end of a long wall.
+      const x=clamp(P.x,n.b.x0,n.b.x1),z=clamp(P.z,n.b.z0,n.b.z1);
+      if(n.b.y1<P.y+.15 || n.b.y0>P.y+2.2 || !P.inSector({x,y:clamp(P.y,n.b.y0,n.b.y1),z,r:.1,h:1.5},range+.15,half)) return;
+      if(at) (at.town ||=new Set()).add(n.id); ids.push(n.id);
+    });
+    this.apply(ids,Math.max(.7,power),P.x,P.y+1,P.z);
+  },
+  body(P,dt) {
+    if(!this.active || Time.game<(P.townImpactAt||0))return;
+    const sp=Math.hypot(P.vx,P.vz);if(sp<17 || P.state==='wallrun')return;
+    const x=P.x+P.vx*(dt+.035),z=P.z+P.vz*(dt+.035),ids=[];
+    this.near(x,z,1,n=>{if(n.solid && n.mat==='glass' && n.b.y1>P.y+.3 && n.b.y0<P.y+1.5 && x>n.b.x0-.5 && x<n.b.x1+.5 && z>n.b.z0-.5 && z<n.b.z1+.5)ids.push(n.id);});
+    if(ids.length){P.townImpactAt=Time.game+.12;this.apply(ids,3,x,P.y+1,z);}
+  },
+  tick(dt) {
+    if(!this.active) return;
+    TownArt.light.value=Settings.get('townLight');
+    TownArt.palette.pool.opacity=Settings.get('townGlow');
+    this.lightT=(this.lightT||0)-dt;if(this.lightT<=0){this.lightT=.2;TownArt.lightFrame();}
+    if(Net.guest_) return;
+    for(let i=this.pending.length-1;i>=0;i--) { const p=this.pending[i]; p.t-=dt; if(p.t>0)continue; this.pending.splice(i,1);
+      // A ruptured pressure vessel throws parryable fragments, using the existing replicated projectile system.
+      this.hit(p.x,p.y,p.z,3.6,3);
+      for(let j=0;j<8;j++) {const a=j*TAU/8;Threats.proj({x:p.x+Math.cos(a)*.8,y:p.y+.5,z:p.z+Math.sin(a)*.8,vx:Math.cos(a)*12,vy:3,vz:Math.sin(a)*12,grav:8,life:1.5,r:.18,kind:'shard',dmg:6,weight:'light',color:'#ffbf79'});}
+      Sound.say('blast',{pan:panOf(p.x,p.z)}); FX.burst(p.x,p.y,p.z,18,{speed:[3,9],colors:['#ffb36b','#fff1d2'],life:[.15,.4]});
+    }
+  },
+  onNet(m) {
+    if(!this.active || m.place!==Campaign.place) return;
+    if(m.t==='townHit' && Net.host_ && Array.isArray(m.ids) && Number.isFinite(m.power)) this.apply(m.ids.slice(0,8000),clamp(m.power,.1,30),m.x,m.y,m.z);
+    if(m.t==='townBreak' && Net.guest_) { for(const id of m.gone||[]) {const n=this.nodes[id];if(n)this.remove(n,m.x,m.y,m.z,[],true);} for(const [id,hp] of m.hurt||[]) if(this.nodes[id])this.nodes[id].hp=hp;this.flush();World.index(); }
+    if(m.t==='townSnapshot' && Net.guest_) { for(const [id,hp] of m.state||[]) {const n=this.nodes[id];if(!n)continue;if(hp<=0){n.alive=false;n.b.off=true;this.draw(n);if(n.ramp){const i=World.ramps.indexOf(n.ramp);if(i>=0)World.ramps.splice(i,1);}}n.hp=hp;}this.flush();World.index(); }
+  },
+  snapshot() { return this.nodes.filter(n=>n.hp!==n.maxHp).map(n=>[n.id,n.hp]); },
+};
+
+const TownArt = {
+  mats:[], textures:[], clocks:[], batches:null, light:{value:1.2}, lights:[],
+  colors:{stone:'#7f898b',metal:'#485f70',pave:'#566473',copper:'#a46e48',cream:'#b3ae97',dark:'#273442',glass:'#427b89',ice:'#70afbb',amber:'#ffb65c',dim:'#c8884a',blue:'#7adae6',rose:'#f18b9a',white:'#ffe8c4',pool:'#b48a6b'},
+  clear() {
+    const owned=new Set(this.mats);
+    if(World.G)World.G.traverse(o=>{if(o.isInstancedMesh && owned.has(o.material))o.dispose();});
+    Lit.items=Lit.items.filter(it=>!owned.has(it.o));
+    for(const m of this.mats)m.dispose();for(const t of this.textures)t.dispose();
+    this.mats=[];this.textures=[];this.clocks=[];this.lights=[];this.minute=-1;TownStructure.clear();
+  },
+  material(key) {
+    const glow=['amber','dim','blue','rose','white'].includes(key), m=glow?Lit.track(new THREE.MeshBasicMaterial({color:new THREE.Color(this.colors[key]).multiplyScalar(key==='dim'?1:2.4)}),'color'):new THREE.MeshLambertMaterial({color:this.colors[key]});
+    // Directional face shading and fine material joints survive at gameplay distance. No screen grain.
+    if(!glow) {m.onBeforeCompile=s=>{s.uniforms.townLit=Lit.u;s.uniforms.townLight=this.light;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 townP;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvec4 tp=vec4(transformed,1.);\n#ifdef USE_INSTANCING\ntp=instanceMatrix*tp;\n#endif\ntownP=(modelMatrix*tp).xyz;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 townP; uniform float townLit; uniform float townLight;').replace('#include <color_fragment>',`#include <color_fragment>\nfloat joint=smoothstep(.97,.996,fract(townP.y*.5)); diffuseColor.rgb*=1.-joint*.12;`).replace('#include <opaque_fragment>','outgoingLight *= townLit * townLight;\n#include <opaque_fragment>');};m.customProgramCacheKey=()=> 'tombaugh-readable';}
+    if(!glow){const compile=m.onBeforeCompile;m.onBeforeCompile=s=>{compile(s);s.uniforms.townSources={value:this.sources};s.uniforms.townColors={value:this.sourceColors};s.fragmentShader=s.fragmentShader.replace('uniform float townLight;','uniform float townLight; uniform vec4 townSources[16]; uniform vec3 townColors[16];').replace('outgoingLight *= townLit * townLight;',`vec3 localLight=vec3(0.); for(int i=0;i<16;i++){float a=max(0.,1.-distance(townP,townSources[i].xyz)/max(1.,townSources[i].w));localLight+=townColors[i]*a*a;}\noutgoingLight=(outgoingLight*.72+diffuseColor.rgb*localLight*2.2)*townLit*townLight;`);};}
+    this.mats.push(m); return m;
+  },
+  box(x,y,z,w,h,d,mat='stone',solid=true,opts={}) {return TownStructure.add([x,y,z,w,h,d],mat,'box',solid,opts);},
+  cyl(x,y,z,r,h,mat='metal',solid=true,opts={}) {return TownStructure.add([x,y,z,r*2,h,r*2],mat,'cyl',solid,opts);},
+  attached(n,x,y,z,w,h,d,mat) {return this.box(x,y,z,w,h,d,mat,false,{supports:[n],hp:1});},
+  beam(a,b,w,mat='metal',parent=null) {const d=new THREE.Vector3().subVectors(new THREE.Vector3(...b),new THREE.Vector3(...a)), q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize()),e=new THREE.Euler().setFromQuaternion(q);return this.box((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,w,d.length(),w,mat,false,{rx:e.x,ry:e.y,rz:e.z,supports:parent?[parent]:[]});},
+  sign(text,x,y,z,w=8,h=1.3,color='#ffc779',yaw=0,clock=false,parent=null) {
+    const c=document.createElement('canvas');c.width=1024;c.height=160;const g=c.getContext('2d'),t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;this.textures.push(t);
+    const mat=Lit.track(new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,side:THREE.DoubleSide}),'color');this.mats.push(mat);
+    const key='sign'+this.textures.length;this.palette[key]=mat;this.colors[key]=color;
+    const supports=parent?[parent]:[this.box(x-w*.45,y/2,z+.15,.12,y,.12,'metal'),this.box(x+w*.45,y/2,z+.15,.12,y,.12,'metal')];
+    const n=TownStructure.add([x,y,z,w,h,.08],key,'plane',true,{ry:yaw,supports,hp:1});
+    const paint=line=>{g.clearRect(0,0,1024,160);g.fillStyle='#111922';g.fillRect(0,0,1024,160);g.fillStyle=color;g.fillRect(0,148,1024,4);g.textAlign='center';g.textBaseline='middle';g.font='600 88px sans-serif';g.fillText(line,512,77,980);t.needsUpdate=true;};paint(text);if(clock)this.clocks.push(paint);return n;
+  },
+  pool(x,y,z,r,color,parent=null) {const n=TownStructure.add([x,y,z,r*2,r*2,1],'pool','plane',false,{rx:-Math.PI/2,supports:parent?[parent]:[],tint:color,hp:1});this.lights.push({x,y:y+2,z,r:r*1.8,color,parent:n});return n;},
+  lamp(x,z,y=5,color='amber') {
+    const p=this.box(x,y/2,z,.18,y,.18,'metal',true,{hp:2});this.attached(p,x+.7,y,z,1.7,.16,.55,'metal');this.attached(p,x+.7,y-.1,z,1.3,.06,.4,color);this.pool(x+.7,.045,z,5,this.colors[color],p);return p;
+  },
+  arch(x,y,z,w,h,mat='copper',parent=null) {
+    const feet=[];for(const side of [-1,1])feet.push(this.box(x+side*w/2,y+h*.33,z,.45,h*.66,.5,mat,true,{supports:parent?[parent]:[]}));
+    for(let i=0;i<12;i++){const a=i*Math.PI/12,b=(i+1)*Math.PI/12;this.beam([x+Math.cos(a)*w/2,y+h*.66+Math.sin(a)*h*.34,z],[x+Math.cos(b)*w/2,y+h*.66+Math.sin(b)*h*.34,z],.4,mat,feet[i<6?1:0]);}
+  },
+  stairs(x,z,w,len,h,base=0,up=-1,mat='metal') {
+    const steps=Math.ceil(h/.3), d=len/steps;let last=null;
+    for(let i=0;i<steps;i++){const height=(i+1)*h/steps,zz=z+up*((i+.5)*d-len/2),ramp={x0:x-w/2,x1:x+w/2,z0:zz-d/2-.005,z1:zz+d/2+.005,base,lo:base+i*h/steps,hi:base+height,up:up<0?'-z':'+z'};World.ramps.push(ramp);last=this.box(x,base+height/2,zz,w,height,d+.02,mat,false,{hp:3,ramp});}
+    this.beam([x-w/2,base+1,z-up*len/2],[x-w/2,base+h+1,z+up*len/2],.08,'amber');return last;
+  },
+  deck(x,y,z,w,d,mat='metal',supports=[]) {
+    if(!supports.length && y>1) {for(const sx of [-1,1])for(let zz=-d/2+.3;zz<d/2;zz+=Math.min(8,Math.max(1,d-.6)))supports.push(this.box(x+sx*(w/2-.3),y/2,z+zz,.3,y,.3,'copper',true,{hp:4}));}
+    const tiles=[];const nx=Math.ceil(w/3),nz=Math.ceil(d/3);
+    for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)tiles.push(this.box(x-w/2+(i+.5)*w/nx,y-.16,z-d/2+(j+.5)*d/nz,w/nx-.025,.32,d/nz-.025,mat,true,{supports,minSupport:Math.min(2,supports.length)||1,hp:3}));
+    return tiles;
+  },
+  rail(x,y,z,w,along='x',parent=null) {
+    for(let i=0;i<=w;i+=2){const xx=along==='x'?x-w/2+i:x,zz=along==='z'?z-w/2+i:z;this.box(xx,y+.5,zz,.08,1,.08,'metal',false,{supports:parent?[parent]:[]});}
+    this.box(x,y+.95,z,along==='x'?w:.08,.08,along==='z'?w:.08,'copper',false,{supports:parent?[parent]:[]});
+  },
+  tower(x,z,w,d,h,name='',style='stone') {
+    const levels=Math.max(1,Math.round(h/4.2)), H=4.2;let below=[];const all=[];
+    for(let k=0;k<levels;k++) {
+      const base=k*H, pillars=[];
+      for(const sx of [-1,1])for(const sz of [-1,1])pillars.push(this.box(x+sx*(w/2-.3),base+H/2,z+sz*(d/2-.3),.55,H,.55,'copper',true,{supports:below.length?[below.reduce((a,b)=>Math.hypot(a.x-x-sx*w/2,a.z-z-sz*d/2)<Math.hypot(b.x-x-sx*w/2,b.z-z-sz*d/2)?a:b)]:[],hp:5}));
+      const top=this.deck(x,base+H,z,w+.4,d+.4,'metal',pillars);all.push(...top);
+      // Hollow rooms, open lower storefronts, breakable infill and bright inset glazing.
+      for(const side of [-1,1])for(let xx=-w/2+1.5;xx<w/2;xx+=3) {
+        if(k===0 && Math.abs(xx)<3)continue;
+        const n=this.box(x+xx,base+.55,z+side*d/2,2.95,1.1,.3,style,true,{supports:below.length?[below[Math.min(below.length-1,Math.floor((xx+w/2)/w*below.length))]]:[],hp:3});
+        this.box(x+xx,base+2.3,z+side*d/2,2.35,2.4,.08,'glass',true,{supports:[n],hp:1});
+        for(const edge of [-1,1])this.box(x+xx+edge*1.35,base+2.5,z+side*d/2,.25,2.8,.35,style,true,{supports:[n],hp:2});
+        this.box(x+xx,base+3.75,z+side*d/2,2.95,.4,.35,style,true,{supports:[n]});
+        this.attached(n,x+xx,base+3.52,z+side*(d/2+.19),2.3,.055,.035,k%3===1?'blue':'amber');
+      }
+      for(const side of [-1,1])for(let zz=-d/2+1.5;zz<d/2;zz+=3) {const n=this.box(x+side*w/2,base+H/2,z+zz,.24,H-.35,2.95,style,true,{supports:below.length?[below[Math.min(below.length-1,Math.floor((zz+d/2)/d*below.length))]]:[],hp:3});this.attached(n,x+side*(w/2+.16),base+3.4,z+zz,.05,.06,2.6,'dim');}
+      for(const side of [-1,1])this.box(x,base+H-.05,z+side*(d/2+.2),w+.7,.16,.22,'cream',false,{supports:top});
+      below=top;
+    }
+    // A reachable stepped roof and a real ventilation plant, not a solid skyscraper block.
+    this.deck(x,levels*H+.65,z,w*.55,d*.6,'stone',below);
+    const rooftop=below[0];for(const side of [-1,1]){this.cyl(x+side*w*.28,levels*H+.7,z,1,.9,'metal',true,{supports:[rooftop]});this.box(x+side*w*.28,levels*H+1.2,z,2.3,.12,2.3,'cream',false,{supports:[rooftop]});}
+    for(const side of [-1,1]){const pipe=this.box(x+side*(w/2+.22),levels*H/2,z+d/2+.22,.18,levels*H,.18,'copper',false,{supports:below});for(let y=2;y<levels*H;y+=4.2)this.box(x+side*(w/2+.22),y,z+d/2+.22,.33,.13,.33,'metal',false,{supports:[pipe]});}
+    if(name){const canopy=this.deck(x,2.5,z+d/2+1,w*.75,2.2,'copper');this.box(x,2.5,z+d/2+2.1,w*.75,.16,.09,'amber',false,{supports:canopy});}
+    if(name){const s=this.sign(name,x,3.3,z+d/2+.3,w*.93,1.1,'#ffcb89',0,false,all[0]);this.pool(x,.04,z+d/2+2,6,'#bc895f',s);}
+    return {x,z,w,d,h:levels*H,roof:below};
+  },
+  bridge(x,y,z,w,d=3,parents=[]) {
+    const floor=this.deck(x,y,z,w,d,'metal',parents);
+    for(const side of [-1,1]){this.rail(x,y,z+side*d/2,w,'x',floor[0]);this.box(x,y-.23,z+side*d/2,w,.08,.09,'blue',false,{supports:floor});}
+    return floor;
+  },
+  vessel(x,y,z) {
+    const b=this.cyl(x,y+1,z,.65,2,'copper',true,{hp:2,reaction:'pressure'});this.attached(b,x,y+1.3,z+.67,.7,.18,.06,'amber');this.cyl(x,y+2.1,z,.24,.2,'metal',false,{supports:[b]});return b;
+  },
+  heart(x,z) {
+    // Distant plant silhouette: the radiators glow; the subatomic black hole is never drawn as a giant orb.
+    for(const side of [-1,1])this.box(x+side*9,20,z,4,40,7,'dark',false);
+    for(let j=0;j<3;j++)for(let i=0;i<40;i++){const a=i*TAU/40,b=(i+1)*TAU/40,r=16+j*4,y=43+j*4;this.beam([x+Math.cos(a)*r,y+Math.sin(a)*3,z+Math.sin(a)*r],[x+Math.cos(b)*r,y+Math.sin(b)*3,z+Math.sin(b)*r],j===1?.3:.7,j===1?'amber':'copper');}
+    for(let i=0;i<16;i++){const a=i*TAU/16;this.box(x+Math.cos(a)*8,45,z+Math.sin(a)*8,1.4,15,1.4,'amber',false);}
+    this.cyl(x,43,z,8,5,'cream',false);this.cyl(x,53,z,5,1,'white',false);
+  },
+  build(G,L) {
+    this.clear();this.palette={};for(const key of Object.keys(this.colors))if(!key.startsWith('sign'))this.palette[key]=this.material(key);
+    this.sources=Array.from({length:16},()=>new THREE.Vector4(0,-100,0,1));this.sourceColors=Array.from({length:16},()=>new THREE.Color(0));
+    // One shared pool texture gives signs and lamps a broad reflected wash, without dozens of dynamic lights.
+    const c=document.createElement('canvas');c.width=c.height=64;const ctx=c.getContext('2d'),gr=ctx.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,.32)');gr.addColorStop(.4,'rgba(255,255,255,.13)');gr.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=gr;ctx.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);this.textures.push(t);this.palette.pool.map=t;this.palette.pool.transparent=true;this.palette.pool.depthWrite=false;this.palette.pool.blending=THREE.AdditiveBlending;
+    const [w,d]=L.size;World.edge=false;World.floorY=-6;World.floorSolid=true;World.area={x0:-w/2+1,x1:w/2-1,z0:-d/2+1,z1:d/2-1};
+    // Tiles are real paving over a recessed service bed. A slam opens a hole you can enter and climb out of.
+    const nx=Math.ceil(w/4),nz=Math.ceil(d/4);
+    for(let i=0;i<nx;i++)for(let j=0;j<nz;j++) {
+      const x=-w/2+(i+.5)*w/nx,z=-d/2+(j+.5)*d/nz,nearPool=L.id==='strip'&&Math.abs(x)<14&&[30,-32].some(pz=>Math.abs(z-pz)<14),sub=nearPool?3:1;
+      for(let a=0;a<sub;a++)for(let b=0;b<sub;b++){
+        const xx=x-w/nx/2+(a+.5)*w/nx/sub,zz=z-d/nz/2+(b+.5)*d/nz/sub;
+        const ice=nearPool&&[30,-32].some(pz=>{const X=xx/8,Y=-(zz-pz)/8;return Math.pow(X*X+Y*Y-1,3)-X*X*Y*Y*Y<0;});
+        this.box(xx,ice?-.09:-.3,zz,w/nx/sub-.02,ice?.18:.6,d/nz/sub-.02,ice?'ice':nearPool?'cream':Math.abs(x)<9?'pave':'stone',true,{hp:ice?1:5});
+      }
+    }
+    const bed=new THREE.Mesh(new THREE.BoxGeometry(w,1,d),this.palette.dark);bed.position.y=-6.5;G.add(bed);
+    for(let z=-d/2+6;z<d/2;z+=12)for(const x of [-9,9]) {this.box(x,.025,z,.07,.04,6,'dim',false);this.box(x,-2,z,1,1,2,'copper',true,{hp:2});}
+    if(!['club','works','home','port'].includes(L.id))for(let z=-d/2+10;z<d/2;z+=23)for(const x of [-11,11])this.lamp(x,z,5.4,(Math.round(z)%2)?'amber':'blue');
+    this[L.id](G,L);
+    if(!['club','works','home','port'].includes(L.id))this.skyline(w,d);
+    this.sign('→ '+(L.next==='chapel'?'CHAPEL SQUARE':(TOMBAUGH.find(p=>p.id===L.next)?.name||'CONTINUE').toUpperCase()),L.exit[0],3,L.exit[1]-.4,10,1);
+    // Foundations matter too. Removing the paving under a support can bring its structure down.
+    for(const n of TownStructure.nodes)if((n.solid || n.ramp) && !(n.supports&&n.supports.length) && n.b.y0>=-.01 && n.b.y0<.6){
+      const floor=(TownStructure.grid.get(Math.floor(n.x/8)+','+Math.floor(n.z/8))||[]).find(p=>p!==n && p.solid && Math.abs(p.b.y1)<.01 && n.x>=p.b.x0 && n.x<=p.b.x1 && n.z>=p.b.z0 && n.z<=p.b.z1);
+      if(floor){n.supports=[floor];floor.children.push(n);}
+    }
+    // Every repeated structural panel shares its draw call, while retaining independent health and collision.
+    const outline=new THREE.Shape();outline.moveTo(-.48,-.48);outline.lineTo(.48,-.48);outline.lineTo(.48,.48);outline.lineTo(-.48,.48);outline.closePath();const bevel=new THREE.ExtrudeGeometry(outline,{depth:.96,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.02,bevelThickness:.02});bevel.translate(0,0,-.48);
+    const geos={box:bevel,cyl:new THREE.CylinderGeometry(.5,.5,1,12),plane:new THREE.PlaneGeometry(1,1)};
+    const groups=new Map();for(const n of TownStructure.nodes){const k=n.shape+':'+n.mat;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(n);}
+    for(const rows of groups.values()){const first=rows[0],mesh=new THREE.InstancedMesh(geos[first.shape],this.palette[first.mat],rows.length);G.add(mesh);rows.forEach((n,i)=>{n.mesh=mesh;n.slot=i;TownStructure.draw(n);if(n.tint)mesh.setColorAt(i,new THREE.Color(n.tint));else if(['pave','metal','stone','cream'].includes(n.mat))mesh.setColorAt(i,new THREE.Color().setScalar(.86+((n.id*17)%13)/70));});mesh.computeBoundingSphere();}
+    TownStructure.flush();this.lightFrame();this.tick(L.clock);
+    World.fogBaseTarget.setRGB(.016,.022,.036);World.fogBase.copy(World.fogBaseTarget);World.fogDensity=World.fogDensityTarget=.0018;
+  },
+  tick(seconds) {const m=Math.floor(seconds/60);if(m===this.minute)return;this.minute=m;for(const paint of this.clocks)paint(Campaign.clockText(seconds));},
+  lightFrame() {
+    // The nearest sixteen fixtures light the surfaces; broken signs and lamps lose their reflected light too.
+    const px=typeof Player!=='undefined'?Player.x:0,pz=typeof Player!=='undefined'?Player.z:0;
+    this.lights.sort((a,b)=>(a.parent.alive?Math.hypot(a.x-px,a.z-pz):1e9)-(b.parent.alive?Math.hypot(b.x-px,b.z-pz):1e9));
+    for(let i=0;i<16;i++){const l=this.lights[i];if(l&&l.parent.alive){this.sources[i].set(l.x,l.y,l.z,l.r);this.sourceColors[i].set(l.color).multiplyScalar(Settings.get('townGlow'));}else{this.sources[i].set(0,-100,0,1);this.sourceColors[i].set(0);}}
+  },
+  skyline(w,d) {
+    // The view continues beyond the playable district: distant service blocks, cable bridges and the Pluto night.
+    for(let i=0;i<22;i++){const side=i%2?1:-1,x=side*(w/2+13+(i%3)*9),z=d/2-12-Math.floor(i/2)*d/10,h=12+(i*17%26);this.box(x,h/2,z,10,h,13,'dark',false);for(let y=3;y<h;y+=4)this.box(x,y,z+6.6,8,.055,.06,'dim',false);}
+    const starGeo=new THREE.BufferGeometry(),a=[];for(let i=0;i<110;i++){const k=i*2.39996,r=200+i%7*20;a.push(Math.sin(k)*r,70+(i*31%160),Math.cos(k)*r);}starGeo.setAttribute('position',new THREE.Float32BufferAttribute(a,3));const mat=Lit.track(new THREE.PointsMaterial({color:'#8fa2b2',size:.13,sizeAttenuation:true}),'color');this.mats.push(mat);World.G.add(new THREE.Points(starGeo,mat));
+    for(const z of [d*.22,-d*.24])for(let i=0;i<12;i++){const x0=-w/2+i*w/12,x1=x0+w/12,y0=16+Math.pow(x0/(w/2),2)*3,y1=16+Math.pow(x1/(w/2),2)*3;this.beam([x0,y0,z],[x1,y1,z],.055,'copper');}
+  },
+
+  chapel(G,L) {
+    // Wedding chapel: warm nave, repeated ribs, open doors and an antenna bell tower, beneath the industrial Heart.
+    const x=-21,z=24;const roof=[];
+    for(const side of [-1,1])for(let zz=12;zz<=39;zz+=4.5){const n=this.box(x+side*10,4.5,zz,.55,9,4.4,'cream');this.attached(n,x+side*9.7,5.2,zz,.08,4.3,2.2,'amber');}
+    for(let zz=10;zz<=40;zz+=5)this.arch(x,0,zz,20,12,'copper');
+    for(const side of [-1,1])for(let zz=12;zz<40;zz+=4)this.box(x+side*5,10.7,zz,10,.22,3.95,'metal',true,{hp:3});
+    for(let zz=16;zz<39;zz+=4)for(const side of [-1,1]){const n=this.box(x+side*5,.6,zz,6,1.2,.65,'copper');this.attached(n,x+side*5,1.1,zz-.25,6,.8,.18,'cream');}
+    this.box(x,1,12,4,2,2,'cream');this.sign('THE CHAPEL',x,8.3,41,17,1.4);
+    this.arch(x,0,41,10,10,'cream');this.pool(x,.04,30,13,'#dc9d60');
+    const bell=this.tower(-23,-15,9,10,25,'','cream');for(let i=0;i<5;i++){const n=this.box(-26+i*1.4,29+i%2,-15,.1,8+i,.1,'metal',false,{supports:bell.roof});this.beam([-28,30+i,-15],[-19,30+i,-15],.08,'metal',n);}
+    this.tower(26,26,16,19,12,'REGISTRY');this.tower(27,-14,17,24,21,'TOMBAUGH');
+    this.stairs(8,29,5,12,4.2);const p=this.deck(8,4.2,16,7,14);this.bridge(8,4.2,7,21,4,p);this.deck(13,8.4,-15,9,20);this.box(18,4.2,0,.5,8.4,20,'metal');
+    for(const zz of [8,-3,-14,-25]){this.box(0,.12,zz,11,.24,2,'cream');for(const side of [-1,1])this.cyl(side*7,.5,zz,1,1,'copper');}
+    this.heart(0,-88);this.sign('TOMBAUGH',2,13,-43,26,3);this.sign('THE HEART OF THE OUTER SYSTEM',2,9.8,-43,25,1.1);
+  },
+  approach(G,L) {this.street(G,L,false);},
+  line(G,L) {this.street(G,L,true);},
+  street(G,L,quarantine) {
+    const labels=quarantine?['REGIONAL DEPOT','REMAIN INDOORS','AI HUB','HEALTH CHECK']:['NEURAL / REPAIR','NIGHT KITCHEN','MOTOR / OFF','TRANSIT'];
+    const buildings=[];for(let i=0;i<7;i++)for(const side of [-1,1])buildings.push(this.tower(side*24,75-i*25,14,19,8.4+(i%3)*4.2,labels[i%4],i%2?'metal':'stone'));
+    // Three connected routes: street, 4.2 m service terraces, then 8.4 m roofs and crossings.
+    for(const side of [-1,1]) {
+      this.stairs(side*12,83,5,12,4.2);
+      for(let i=0;i<6;i++){const z=62-i*25,y=4.2+(i%2)*4.2;const deck=this.deck(side*13,y,z,7,18);this.box(side*17,y-1,z,.28,2,18,'metal');this.box(side*10,y-.2,z,.09,.1,18,'blue',false,{supports:deck});if(i<5)this.box(side*16,4.2,z-12,.45,8.4,12,'stone');this.vessel(side*12,y,z+5);}
+    }
+    for(const z of [49,-2,-52])this.bridge(0,8.4,z,33,4);
+    for(const z of [27,-24]){const supports=[];for(const xx of [-15,-10])for(const zz of [z-3,z+3])supports.push(this.box(xx,.65,zz,.15,1.3,.15,'metal'));this.deck(-12.5,1.3,z,5.5,6.4,'metal',supports);this.box(-12.5,.03,z,.1,.03,8,'amber',false);}
+    for(const z of [60,10,-40]) {this.arch(0,0,z,21,11,'metal');this.sign(quarantine?'QUARANTINE / CHECKPOINT':'LOWER RING',0,9,z,12,1);}
+    if(quarantine)for(let z=36;z>-80;z-=26){this.box(-6,1.1,z,10,2.2,.5,'cream');this.box(8,1.1,z-9,7,2.2,.5,'copper');this.vessel(11,0,z-5);}
+    this.heart(-42,-151);
+  },
+  club(G,L) {
+    for(const side of [-1,1])for(let z=-31;z<24;z+=4){const wall=this.box(side*26,6,z,.45,12,3.95,'dark');this.attached(wall,side*25.7,5,z,.08,8,.12,side<0?'rose':'blue');}
+    // Columns carry the mezzanine. Cut the supports and the balcony comes down into the dance floor.
+    for(const side of [-1,1])for(let z=-21;z<20;z+=12){const posts=[this.box(side*12,2.4,z,.5,4.8,.5,'copper',true,{hp:4}),this.box(side*24,2.4,z,.5,4.8,.5,'copper',true,{hp:4})];const deck=this.deck(side*18,4.8,z,12,11,'metal',posts);this.rail(side*12,4.8,z,10,'z',deck[0]);this.box(side*12,4.55,z,.09,.1,11,'rose',false,{supports:deck});}
+    this.stairs(-18,26,7,14,4.8);this.stairs(18,26,7,14,4.8);this.bridge(0,4.8,-24,36,4);
+    for(let x=-9;x<=9;x+=3)for(let z=-18;z<=12;z+=3){const floor=this.box(x,-.003,z,2.98,.03,2.98,'glass',true,{hp:1});this.attached(floor,x,.015,z,2.8,.015,.035,(Math.round((x+z)/3)&1)?'rose':'blue');}
+    for(const x of [-9,9]) {const sp=this.box(x,2,-16,1.6,4,1.3,'metal');for(let y=1;y<4;y+=1)this.cyl(x,y,-15.3,.5,.12,'dark',false,{rx:Math.PI/2,supports:[sp]});}
+    this.deck(0,.6,-20,10,5,'copper');
+    for(let x=-9;x<=9;x+=3){const b=this.box(x,.8,-28,2.95,1.6,1.5,'copper');this.attached(b,x,1.65,-28,3,.12,2,'cream');for(let j=0;j<4;j++)this.cyl(x-1+j*.6,2,-28,.12,.6,j%2?'glass':'amber',true,{hp:1,supports:[b]});}
+    this.sign('MOTOR / OFF',0,10,-32,21,3,'#ffaebd');this.sign('00:16',0,5,-31,6,1.2,'#ffdda5',0,true);
+    this.pool(-5,.08,-6,13,'#e36d8b');this.pool(8,.08,3,12,'#60bccb');
+    for(const side of [-1,1])for(const z of [-13,1,13]){const table=this.cyl(side*20,.9,z,1.2,.18,'cream');this.cyl(side*20,.4,z,.16,.8,'copper');for(const dz of [-2,2])this.box(side*22,.5,z+dz,3,1,1,'rose');}
+    // The breakout wall is genuinely cuttable; the exit stays reachable by either balcony too.
+    for(const x of [-6,-3,0,3,6])this.box(x,2.5,-34,2.95,5,.28,'glass',true,{hp:2});this.sign('SERVICE / EXIT',0,6,-34,10,1,'#8ee2ea');
+  },
+  home(G,L) {
+    for(const side of [-1,1])for(let z=-8;z<26;z+=4)this.box(side*15,4,z,.35,8,3.95,'stone');
+    for(let x=-13.5;x<15;x+=3)this.box(x,4,-10,2.95,8,.35,'stone');
+    this.deck(0,8,8,30,36);this.stairs(12,16,4,12,4.2);const loft=this.deck(5,4.2,-3,19,12,'copper');this.rail(5,4.2,3,18,'x',loft[0]);
+    for(const x of [-9,6]) {const bench=this.box(x,.85,0,7,1.7,2,'metal');this.attached(bench,x,1.75,0,7.3,.14,2.2,'cream');for(let i=0;i<4;i++){this.box(x-2.5+i*1.7,2.15,-.2,.7,.6,.7,'copper');this.box(x-2.5+i*1.7,2.55,-.5,.6,.07,.6,'blue',false);}}
+    this.sign('W32.STUXNET / 2010',-8,4,-9.7,8,1.2);this.sign('OFF THIS ROCK',8,2.8,0,3.5,.55);this.cyl(8,2.1,0,.25,.65,'glass');
+    for(let y=1;y<6;y+=1.5){this.deck(-12,y,-5,4,6);for(let i=0;i<3;i++)this.box(-12,y+.4,-7+i*2,1,.8,1,'copper');}
+    this.box(6,4.6,-5,5,.8,3,'cream');this.box(6,5,-6,4,.15,1,'rose');this.sign('VEE + CLYDE / REPAIRS',0,6.7,26,24,1.8);
+    for(const x of [-8,8]){this.box(x,7,6,5,.12,.4,'white',false);this.pool(x,.04,6,9,'#e3b982');}
+    this.tower(-24,-26,12,19,12,'FOURTH STREET');this.tower(24,-26,12,19,16,'REPAIRS');this.vessel(-11,0,20);
+  },
+  yard(G,L) {
+    for(let i=0;i<12;i++){const x=(i%2?1:-1)*(18+(i%3)*7),z=37-Math.floor(i/2)*17,h=2.6+(i%3)*2.6;const b=this.tower(x,z,9,11,h,'','metal');for(let zz=z-4;zz<z+5;zz+=1.2)this.box(x,h+.05,zz,8,.08,.12,'copper',false,{supports:b.roof});}
+    const a=this.box(-30,12,-15,1.5,24,2,'copper',true,{hp:6}),b=this.box(30,12,-15,1.5,24,2,'copper',true,{hp:6});this.bridge(0,24,-15,63,4,[a,b]);
+    const hook=this.box(0,17,-15,.16,14,.16,'metal',true,{supports:[a,b]});this.deck(0,10,-15,8,6,'copper',[hook]);
+    for(const z of [24,-6,-37]){this.bridge(0,7.8,z,31,3);this.vessel(-9,0,z);this.vessel(10,0,z+3);}
+    this.stairs(-15,49,6,12,5.2);this.sign("IF IT EXPLODES IT'S NOT FOR SALE",0,7.5,42,30,1.7);this.heart(64,-105);
+  },
+  ring(G,L) {
+    for(let i=0;i<5;i++)for(const side of [-1,1]){const x=side*29,z=55-i*28;this.tower(x,z,14,21,8.4+(i%3)*4.2);const legs=[this.box(side*14,1.6,z-3,.15,3.2,.15,'copper'),this.box(side*21,1.6,z+3,.15,3.2,.15,'copper')];const canopy=this.deck(side*17.5,3.2,z,9,8,'copper',legs);this.box(side*17,1,z,4,2,2,'cream');this.sign(i%2?'BREAD / FRESH':'HOT FOOD',side*17.5,3,z+4.2,7,1,'#ffce86',0,false,canopy[0]);this.pool(side*17,.04,z+3,6,'#d89457');}
+    this.stairs(-15,74,5,10,3.2);for(const z of [40,-16,-72])this.bridge(0,8.4,z,40,4);
+    this.sign('LOWER RING',0,10,-28,19,2);this.sign('18:16',0,7.5,-28,7,1.3,'#ffdfb0',0,true);this.heart(0,-145);
+  },
+  works(G,L) {
+    // Outer shielding only: retired segments can be salvaged. This is not the live containment ring or the finale.
+    for(let z=-70;z<72;z+=2)for(const side of [-1,1]){const brace=this.box(side*12,5,z,.45,10,.3,'copper',true,{hp:7});const panel=this.box(side*12.3,5,z+1,.25,9,1.65,'metal',true,{hp:2});this.attached(panel,side*12.12,4,z+1,.06,4,.1,'amber');this.box(side*10,9,z,.6,.6,1.9,'copper',true,{supports:[brace]});}
+    for(let z=-66;z<68;z+=12){this.arch(0,0,z,24,12,'cream');this.bridge(0,5,z,24,3);this.pool(0,.04,z,8,'#d58b43');}
+    for(const side of [-1,1])this.deck(side*9,5,0,5,138,'metal');this.stairs(-8,58,5,12,5);this.stairs(8,-55,5,12,5,0,1);
+    for(const z of [35,0,-35]){this.vessel(7,0,z);this.box(-6,1,z,4,2,3,'metal');}
+    this.sign('OUTER SHIELDING / SALVAGE 04',0,8,50,19,1.4);this.sign('RETIRED SEGMENTS / ISOLATED',0,7,-24,19,1.2);this.sign('BRACES EVERY 2 m',-6,3,15,8,1);
+  },
+  strip(G,L) {
+    for(let i=0;i<5;i++)for(const side of [-1,1]){const x=side*(28+i%2*5),z=51-i*30;this.tower(x,z,17,21,8.4+(i%3)*8.4,i===0?'HONEYMOON SUITES':i===2?'HOTEL / CLOSED':'','cream');}
+    // Frozen heart-shaped pools: tessellated ice can be shattered, exposing a basin and a shortcut below the promenade.
+    for(const z of [30,-32]){this.sign('POOL / CLOSED',-12,1,z+9,4,.6);this.pool(0,-5.94,z,10,'#68abc3');}
+    for(const z of [60,0,-60])this.bridge(0,8.4,z,44,4);
+    for(const side of [-1,1]){this.stairs(side*15,76,5,15,8.4);for(const z of [37,-23,-65]){this.deck(side*16,8.4,z,8,21,'cream');this.box(side*20,5,z,.4,10,16,'metal');}}
+    const p1=this.box(-20,9,66,.6,18,.6,'copper'),p2=this.box(20,9,66,.6,18,.6,'copper');const sign=this.sign('LOVE TOWN',0,16,66,35,4,'#f1b29c');sign.supports=[p1,p2];p1.children.push(sign);p2.children.push(sign);this.sign('A LIFETIME TOGETHER',0,12.8,66,23,1.2,'#c89a83',0,false,sign);
+    this.heart(-80,-145);
+  },
+  port(G,L) {
+    for(const side of [-1,1])for(let z=-48;z<50;z+=8){const p=this.box(side*31,7,z,.5,14,.6,'cream',true,{hp:5});this.box(side*31,6,z+4,.2,11,7.7,'glass',true,{hp:1});this.attached(p,side*30.65,7,z,.06,12,.1,'blue');}
+    for(let z=-44;z<48;z+=12)this.arch(0,0,z,62,17,'cream');
+    for(const side of [-1,1]){const deck=this.deck(side*24,5.4,0,12,85,'metal');this.rail(side*18,5.4,0,83,'z',deck[0]);this.stairs(side*24,43,7,14,5.4);}
+    this.bridge(0,5.4,-33,48,6);
+    for(const side of [-1,1])for(const z of [24,13,2,-9])for(let i=0;i<5;i++){const n=this.box(side*(13+i*2),.5,z,1.65,.25,1.2,'copper');this.attached(n,side*(13+i*2),1,z-.5,1.65,1,.15,'cream');}
+    this.sign('TOMBAUGH / DEPARTURES',0,11,29,29,2.2);this.sign('ALL DEPARTURES SUSPENDED',0,10,-34,29,2,'#ffb08a');this.sign('12:16',0,6.6,-33,7,1.3,'#ffe0ba',0,true);
+    for(const side of [-1,1]){this.arch(side*21,0,-47,12,8,'cream');this.sign(side<0?'01 / EARTH':'02 / MARS',side*21,7,-46,12,1);this.pool(side*17,.04,12,12,'#78adb8');}
+  },
+};

@@ -1,0 +1,17 @@
+// A short two-client check for the host-owned architecture protocol.
+import {open} from './headless.mjs';
+const H=await open(),G=await open();
+try {
+ for(const h of [H,G])await h.page.evaluate(async()=>{await import('/dev/drive.js');R.render=()=>{};Net.ICE=[];});
+ const offer=await H.page.evaluate(()=>Net.host());const answer=await G.page.evaluate(c=>Net.join(c),offer);await H.page.evaluate(c=>Net.accept(c),answer);
+ await Promise.all([H.page.waitForFunction(()=>Net.connected),G.page.waitForFunction(()=>Net.connected)]);
+ await H.page.evaluate(()=>Campaign.start(null,'club'));await G.page.waitForFunction(()=>Campaign.place==='club');
+ await G.page.evaluate(()=>TownStructure.hit(0,2.5,-34,1,4));
+ await H.page.waitForFunction(()=>TownStructure.nodes.some(n=>!n.alive));await G.page.waitForFunction(()=>TownStructure.nodes.some(n=>!n.alive));
+ const states=await Promise.all([H,G].map(h=>h.page.evaluate(()=>JSON.stringify(TownStructure.snapshot()))));
+ if(states[0]!==states[1])throw new Error('Architecture differs after guest damage');
+ await G.page.evaluate(()=>TownStructure.reset());await H.page.evaluate(()=>Net.sendMode(false));
+ await G.page.waitForFunction(()=>TownStructure.nodes.some(n=>!n.alive));
+ const restored=await G.page.evaluate(()=>JSON.stringify(TownStructure.snapshot()));if(restored!==states[0])throw new Error('Reconnect snapshot lost damage');
+ console.log(JSON.stringify({guestDamage:true,matchingState:true,reconnectRestored:true,errors:await Promise.all([H,G].map(h=>h.page.evaluate(()=>__errs)))}));
+}finally{await H.close();await G.close();}

@@ -269,6 +269,7 @@ Object.assign(Player, {
   },
   // Fast bodies move in sub-steps so nothing tunnels through a wall.
   move(dt) {
+    TownStructure.body(this, dt); // fast movement punches through thin glazing; structural walls still support a wall-run
     this.prevVy = this.vy;
     const S = this.airScale(); // big air: the vertical runs slower than its speed (see airScale)
     const sp = Math.hypot(this.vx, this.vy * S, this.vz), n = Math.min(12, Math.max(1, Math.ceil(sp * dt / 0.25)));

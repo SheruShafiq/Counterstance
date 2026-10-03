@@ -22,7 +22,7 @@
 //    come through a quieter bus (a setting): side by side, you hear their laptop too.
 'use strict';
 
-const NET_PROTO = 10; // 10: campaign locations, checkpoints, clock and objectives. // 9 (2026-10-02): 'hero', 'gform' (Clyde). 8 // 8 (2026-10-02): 'dst', 'dsl', 'crt' (walls carved, craters). 7 (2026-10-02): 'brk', a prop broken (CS-121). 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
+const NET_PROTO = 11; // 11: host-owned architectural damage and reconnect snapshot. // 10: campaign locations, checkpoints, clock and objectives. // 9 (2026-10-02): 'hero', 'gform' (Clyde). 8 // 8 (2026-10-02): 'dst', 'dsl', 'crt' (walls carved, craters). 7 (2026-10-02): 'brk', a prop broken (CS-121). 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
 const NET_PROTO_OLD = 4; // bumped when the messages change: two different builds warn instead of misbehaving
 
 const b64u = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -349,7 +349,7 @@ const Net = {
   // ── the world follows the host ──
   sendMode(fresh = true) {
     if (!this.host_ || Game.state === 'title') return;
-    if (Game.mode === 'campaign') { this.send('ev', { t: 'campaignEnter', save: Campaign.data(), fresh }); return; }
+    if (Game.mode === 'campaign') { this.send('ev', { t: 'campaignEnter', save: Campaign.data(), fresh }); this.send('ev', { t: 'townSnapshot', place: Campaign.place, state: TownStructure.snapshot() }); return; }
     if (Game.mode === 'story') { this.send('ev', { t: 'solo' }); return; } // the night is one player's, for now
     const k = Game.mode === 'playground' ? Game.pgStation : Game.wave;
     const m = { t: 'mode', mode: Game.mode, k, fresh: fresh ? 1 : 0 };
@@ -556,6 +556,7 @@ const Net = {
       case 'clr': if (this.role === 'guest' && Game.mode === 'arcade' && Game.state !== 'title') { Arcade.cleared(m.card); Game.banner = { text: m.card.clean ? 'UNTOUCHED' : 'CLEARED', t: 0, n: m.card.n }; } break;
       case 'hurt': if (this.role === 'host' && Arcade.stats) Arcade.stats.hurt = true; break;
       case 'heal': Player.gainHp(m.n); FX.ring(Player.x, Player.y + 1, Player.z, 0.2, 1.4, { color: PINK, life: 0.3, thick: 0.05 }); if (!this.healNoteAt || Time.real - this.healNoteAt > 2) { this.healNoteAt = Time.real; HUD.notes.push({ text: `${Partner.label} IS HEALING YOU`, t: 0, color: PINK }); } break;
+      case 'townHit': case 'townBreak': case 'townSnapshot': TownStructure.onNet(m); break;
       case 'brk': Breakables.onNet(m); break;
       case 'hero': Partner.hero = m.h; break; // who they're playing (CS-005): Gun.place shows their gun
       case 'gform': Partner.gunForm = m.f; break;

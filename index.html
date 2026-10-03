@@ -230,7 +230,7 @@
     <nav class="menu main" aria-label="Main menu">
       <button class="mi" id="m-continue" type="button" hidden disabled><span class="mi-n">00</span><span class="mi-k">Continue</span><span class="mi-s" id="m-continue-s">Night One</span></button>
       <button class="mi" id="m-story" type="button" disabled><span class="mi-n">01</span><span class="mi-k">New campaign</span><span class="mi-s" id="m-story-s">Loading…</span></button>
-      <button class="mi" id="m-town" type="button"><span class="mi-n">↗</span><span class="mi-k">Explore Tombaugh</span><span class="mi-s">Ten campaign locations · first layout pass</span></button>
+      <button class="mi" id="m-town" type="button"><span class="mi-n">↗</span><span class="mi-k">Explore Tombaugh</span><span class="mi-s">Breakable architecture · rooftop routes</span></button>
       <button class="mi" id="m-arcade" type="button" disabled><span class="mi-n">02</span><span class="mi-k">Arcade</span><span class="mi-s" id="m-arcade-s">Endless waves on one rooftop</span></button>
       <button class="mi" id="m-playground" type="button" disabled><span class="mi-n">03</span><span class="mi-k">Playground</span><span class="mi-s">Every move, a place to try it</span></button>
       <button class="mi" id="m-coop" type="button" disabled><span class="mi-n">04</span><span class="mi-k">Co-op</span><span class="mi-s">Two computers, one room name (F2 any time)</span></button>
@@ -381,6 +381,8 @@
       <div class="set"><label for="s-kribbon">Flame Dance: ribbon dragon</label><div class="ctl"><input type="checkbox" id="s-kribbon"></div><p class="d">The dragon as the Kagura clip draws it: a ribbon of flat fire with a golden head, glowing wounds on everyone you cut, a black beat and a line of light across the screen before the crash, and the coil it leaves hanging for a moment. Off: the original dragon. In the Playground, N cycles through the versions and B sets you up to try one.</p></div>
       <div class="set"><label for="s-ksound">Flame Dance: new sounds</label><div class="ctl"><input type="checkbox" id="s-ksound"></div><p class="d">A low fire under the whole Counter, a sweeping ignition, a roar that climbs as the dragon flies, a crash that rumbles for seconds, and breaths that dip instead of going dead silent. Weight a phone speaker can play. Off: the original sounds.</p></div>
       <div class="set"><label for="s-brk">Things that break</label><div class="ctl"><input type="checkbox" id="s-brk"></div><p class="d">Crates, pots, vents, tile stacks, stone pillars on the roofs: your cuts, bodies sent flying and big blows break them. Takes effect on the next start.</p></div>
+      <div class="set"><label for="s-townlight">Town visibility</label><div class="ctl"><input id="s-townlight" type="range" min="0.6" max="2" step="0.05"><output id="o-townlight"></output></div></div>
+      <div class="set"><label for="s-townglow">Town reflected light</label><div class="ctl"><input id="s-townglow" type="range" min="0" max="1.5" step="0.05"><output id="o-townglow"></output></div></div>
       <div class="set"><label for="s-rubble">Rubble that stays</label><div class="ctl"><input type="range" id="s-rubble" min="0" max="1200" step="20"><output id="o-rubble"></output></div><p class="d">How many broken pieces stay on the roofs before the oldest are cleared.</p></div>
       <div class="set"><label for="s-bodies">Bodies that stay</label><div class="ctl"><input type="range" id="s-bodies" min="0" max="24" step="1"><output id="o-bodies"></output></div><p class="d">The fallen stay where they fall. Past this many, the one farthest from you is cleared.</p></div>
       <div class="set"><label for="s-oblur">Blade and character blur</label><div class="ctl"><input type="range" id="s-oblur" min="0" max="1" step="0.05"><output id="o-oblur"></output></div><p class="d">Motion blur on fast-moving bodies and blades only. The world never blurs.</p></div>
@@ -448,7 +450,7 @@
   import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
   Object.assign(window, { THREE, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass });
-  const files = ['util', 'audio', 'music', 'input', 'time', 'render', 'fx', 'rig', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'heroes', 'vee', 'deflect', 'enemies', 'hazards', 'breakables', 'hud', 'menu', 'game', 'counters', 'arcade', 'net', 'abilities', 'clyde', 'cutscene', 'touch', 'campaign', 'main'];
+  const files = ['util', 'audio', 'music', 'input', 'time', 'render', 'fx', 'rig', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'heroes', 'vee', 'deflect', 'enemies', 'hazards', 'breakables', 'hud', 'menu', 'game', 'counters', 'arcade', 'net', 'abilities', 'clyde', 'cutscene', 'touch', 'town', 'campaign', 'main'];
   const load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = `js/${f}.js`; s.onload = res; s.onerror = () => rej(new Error('failed to load ' + f)); document.body.appendChild(s); });
   try { for (const f of files) await load(f); }
   catch (e) { const el = document.getElementById('boot-err'); el.hidden = false; el.textContent = e.message; }

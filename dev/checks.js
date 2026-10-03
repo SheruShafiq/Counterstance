@@ -501,3 +501,14 @@ check('campaign', () => {
   store.set(Campaign.SAVE, previous);
   return { ok: !bad.length, detail: bad.length ? bad.join(', ') : `${out.length} districts · 14 enemies · two waves · home · retry/continue · exploration preserves save · pause/cleanup` };
 });
+
+// CS-185: the gun read raycast.t instead of .d; scenery hits produced invalid tracer endpoints.
+check('townArchitecture', () => {
+  Campaign.start(null, 'club'); Player.setHero('clyde');
+  Player.x = 0; Player.z = -31.5; Player.y = 0; Player.yaw = Math.PI; Cam.yaw = 0; __run(0.25);
+  const shot = Gun.fire(Player, {}), finite = [shot.end, shot.ex, shot.ey, shot.ez].every(Number.isFinite);
+  const damaged = TownStructure.nodes.some(n => n.hp < n.maxHp);
+  Destruct.crater(0, 0, 4, 4); const floor = World.groundAt(0, 4, 0.1);
+  TownStructure.reset(); const restored = TownStructure.nodes.every(n => n.alive) && World.groundAt(0, 4, 0.1) >= 0;
+  return { ok: finite && damaged && floor < 0 && restored, detail: 'world-hit endpoint, damaged panel, real floor hole and reset', data: { finite, damaged, floor, restored } };
+});

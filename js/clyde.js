@@ -162,7 +162,7 @@ const Gun = {
       if (Math.hypot(px, pz) < e.r + 0.15 && Math.abs(py) < e.h * 0.6) hits.push({ e, t });
     }
     hits.sort((p, q) => p.t - q.t);
-    const wh = World.raycast(m[0], m[1], m[2], dx, dy, dz, range), wallT = wh ? wh.t : range;
+    const wh = World.raycast(m[0], m[1], m[2], dx, dy, dz, range), wallT = wh ? wh.d : range;
     const passes = (breaker ? 2 : 0) + pierce; let end = wallT, n = 0;
     for (const h of hits) {
       if (h.t > wallT) break;
@@ -185,7 +185,8 @@ const Gun = {
     if (end === wallT && wh) { // it hit the world: sparks, a chip, a mark; heavy rounds take the wall with them
       FX.spark(ex, ey, ez, -dx * 3, 2, -dz * 3, { color: '#ffd9a0', life: 0.15 }); FX.chips(ex, ey, ez, { dir: [-dx, 0.3, -dz], n: breaker || form ? 4 : 2, speed: [2, 6], size: [0.02, 0.05] });
       Decals.add(ex, ez, ey, { kind: 'splat', size: breaker ? 0.35 : 0.15, color: '#050405', alpha: 0.8, life: 120 });
-      if (wall) Destruct.hit(ex - dx * 0.2, ey, ez - dz * 0.2, wall * 0.5, wall);
+      if (TownStructure.active) TownStructure.hit(ex, ey, ez, wall ? wall * 0.5 : breaker ? 0.8 : 0.22, wall || (breaker ? 3 : 1.2));
+      else if (wall) Destruct.hit(ex - dx * 0.2, ey, ez - dz * 0.2, wall * 0.5, wall);
       if (!silent) Sound.say('shotWall', { pan: panOf(ex, ez) });
     }
     Breakables.hitSector && this.propsOnLine(m, dx, dz, end, breaker ? 3 : 1.5);

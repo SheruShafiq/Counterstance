@@ -215,7 +215,7 @@
     <nav class="menu main" aria-label="Main menu">
       <button class="mi" id="m-continue" type="button" hidden disabled><span class="mi-n">00</span><span class="mi-k">Continue</span><span class="mi-s" id="m-continue-s">Night One</span></button>
       <button class="mi" id="m-story" type="button" disabled><span class="mi-n">01</span><span class="mi-k">New campaign</span><span class="mi-s" id="m-story-s">Loading…</span></button>
-      <button class="mi" id="m-town" type="button"><span class="mi-n">↗</span><span class="mi-k">Explore Tombaugh</span><span class="mi-s">Ten campaign locations · first layout pass</span></button>
+      <button class="mi" id="m-town" type="button"><span class="mi-n">↗</span><span class="mi-k">Explore Tombaugh</span><span class="mi-s">Breakable architecture · rooftop routes</span></button>
       <button class="mi" id="m-arcade" type="button" disabled><span class="mi-n">02</span><span class="mi-k">Arcade</span><span class="mi-s" id="m-arcade-s">Endless waves on one rooftop</span></button>
       <button class="mi" id="m-playground" type="button" disabled><span class="mi-n">03</span><span class="mi-k">Playground</span><span class="mi-s">Every move, a place to try it</span></button>
       <button class="mi" id="m-coop" type="button" disabled><span class="mi-n">04</span><span class="mi-k">Co-op</span><span class="mi-s">Two computers, one room name (F2 any time)</span></button>
@@ -366,6 +366,8 @@
       <div class="set"><label for="s-kribbon">Flame Dance: ribbon dragon</label><div class="ctl"><input type="checkbox" id="s-kribbon"></div><p class="d">The dragon as the Kagura clip draws it: a ribbon of flat fire with a golden head, glowing wounds on everyone you cut, a black beat and a line of light across the screen before the crash, and the coil it leaves hanging for a moment. Off: the original dragon. In the Playground, N cycles through the versions and B sets you up to try one.</p></div>
       <div class="set"><label for="s-ksound">Flame Dance: new sounds</label><div class="ctl"><input type="checkbox" id="s-ksound"></div><p class="d">A low fire under the whole Counter, a sweeping ignition, a roar that climbs as the dragon flies, a crash that rumbles for seconds, and breaths that dip instead of going dead silent. Weight a phone speaker can play. Off: the original sounds.</p></div>
       <div class="set"><label for="s-brk">Things that break</label><div class="ctl"><input type="checkbox" id="s-brk"></div><p class="d">Crates, pots, vents, tile stacks, stone pillars on the roofs: your cuts, bodies sent flying and big blows break them. Takes effect on the next start.</p></div>
+      <div class="set"><label for="s-townlight">Town visibility</label><div class="ctl"><input id="s-townlight" type="range" min="0.6" max="2" step="0.05"><output id="o-townlight"></output></div></div>
+      <div class="set"><label for="s-townglow">Town reflected light</label><div class="ctl"><input id="s-townglow" type="range" min="0" max="1.5" step="0.05"><output id="o-townglow"></output></div></div>
       <div class="set"><label for="s-rubble">Rubble that stays</label><div class="ctl"><input type="range" id="s-rubble" min="0" max="1200" step="20"><output id="o-rubble"></output></div><p class="d">How many broken pieces stay on the roofs before the oldest are cleared.</p></div>
       <div class="set"><label for="s-bodies">Bodies that stay</label><div class="ctl"><input type="range" id="s-bodies" min="0" max="24" step="1"><output id="o-bodies"></output></div><p class="d">The fallen stay where they fall. Past this many, the one farthest from you is cleared.</p></div>
       <div class="set"><label for="s-oblur">Blade and character blur</label><div class="ctl"><input type="range" id="s-oblur" min="0" max="1" step="0.05"><output id="o-oblur"></output></div><p class="d">Motion blur on fast-moving bodies and blades only. The world never blurs.</p></div>
@@ -3181,7 +3183,7 @@ const Input = {
 const Settings = {
   DEFAULTS: {
     sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
-    dmgSize: 1, dmgClassic: false, hudScale: 1, hints: true, flashes: 1, inkFrames: true, motionFx: 1, grade: 0.5, grain: 0, shafts: 1, objectBlur: 1, bodyBlur: 1, breakables: true, rubble: 900, classicSfx: true, bakeSfx: true, sfxSpace: 0.3, hero: 'vee', bodies: 12, speckle: true, decals: 1, kaguraRibbon: true, kaguraSound: true, elimPress: false, perfHud: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
+    dmgSize: 1, dmgClassic: false, hudScale: 1, hints: true, flashes: 1, inkFrames: true, motionFx: 1, grade: 0.5, grain: 0, shafts: 1, objectBlur: 1, bodyBlur: 1, breakables: true, townLight: 1.2, townGlow: 1, rubble: 900, classicSfx: true, bakeSfx: true, sfxSpace: 0.3, hero: 'vee', bodies: 12, speckle: true, decals: 1, kaguraRibbon: true, kaguraSound: true, elimPress: false, perfHud: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
     touchMode: 0, tScheme: 0, tSize: 1, tOpacity: 0.8, tLook: 1.15, tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true, tVibe: true, renderScale: 0, // touch (touch.js): tScheme 0 modern · 1 classic; renderScale 0 = auto
   },
   v: null,
@@ -8036,6 +8038,7 @@ Object.assign(Player, {
   },
   // Fast bodies move in sub-steps so nothing tunnels through a wall.
   move(dt) {
+    TownStructure.body(this, dt); // fast movement punches through thin glazing; structural walls still support a wall-run
     this.prevVy = this.vy;
     const S = this.airScale(); // big air: the vertical runs slower than its speed (see airScale)
     const sp = Math.hypot(this.vx, this.vy * S, this.vz), n = Math.min(12, Math.max(1, Math.ceil(sp * dt / 0.25)));
@@ -11091,7 +11094,7 @@ const Threats = {
         const gy = World.groundAt(p.x, p.z, p.y + 0.3);
         let hit = p.y - p.r * 0.5 <= gy && p.vy <= 0;
         if (World.solidAt(p.x, p.y + 0.05, p.z)) hit = true;
-        if (hit) { if (p.ghost) this.kill(p); else this.impact(p); continue; } // a copy just goes: the real one's landing arrives as effects
+        if (hit) { if (p.ghost) this.kill(p); else { if (TownStructure.active) TownStructure.hit(p.x, p.y, p.z, p.kind === 'fireball' ? 0.8 : 0.3, p.kind === 'fireball' || p.kind === 'beam' ? 2.5 : 0.7); this.impact(p); } continue; } // a copy just goes: the real one's landing arrives as effects
       }
       if (Math.abs(p.x - P.x) > 80 || Math.abs(p.z - P.z) > 80 || p.y < P.y - 40) { this.kill(p); continue; }
       // player contact
@@ -11500,6 +11503,7 @@ const Breakables = {
   reset() {
     if (!this.rubbleMesh) this.init();
     Destruct.reset(); // walls whole again, craters gone
+    TownStructure.reset();
     for (const b of this.list) this.removeProp(b);
     World.index();
     this.list.length = 0; this.chunks.length = 0; this.rubbleMesh.count = 0; this.nextId = 1;
@@ -11537,6 +11541,7 @@ const Breakables = {
   // ── what breaks them ──
   // a cut: everything in the hero's sector (Player.hitScan calls it once a swing)
   hitSector(P, range, half, power = 1, at = null) {
+    TownStructure.cut(P, range, half, power, at);
     for (const b of this.list) {
       if (!b.alive || (at && at.props && at.props.has(b))) continue;
       if (!P.inSector({ x: b.x, y: b.y, z: b.z, r: b.r, h: b.h }, range + 0.2, half)) continue;
@@ -11546,6 +11551,7 @@ const Breakables = {
   },
   // everything around a point: slams, dives, Counters, blasts
   blast(x, y, z, radius, power = 3) {
+    if (TownStructure.active) TownStructure.hit(x, y + 0.4, z, radius, power);
     for (const b of this.list) {
       if (!b.alive || Math.abs(b.y - y) > 3) continue;
       const d = Math.hypot(b.x - x, b.z - z); if (d > radius + b.r) continue;
@@ -11590,6 +11596,7 @@ const Breakables = {
     }
   },
   update(dt) {
+    TownStructure.tick(dt);
     if (!this.rubbleMesh || !this.chunks.length) return;
     let moving = false;
     for (const c of this.chunks) {
@@ -11641,6 +11648,7 @@ const Destruct = {
   // ── blows ──
   // everything within r of a point, if the blow is heavy enough for it (force: ~3 a heavy slam, 5 level 3, 8 a big Counter)
   hit(x, y, z, r, force, send = true) {
+    if (TownStructure.active) return TownStructure.hit(x, y, z, r, force, send);
     if (!Settings.get('breakables') || force < 2.5) return;
     let changed = false;
     for (const b of this.list) {
@@ -11654,6 +11662,7 @@ const Destruct = {
   },
   // a cut through walls along a line (level 3's beam, the Thunderclap's flashes)
   line(x1, z1, x2, z2, y, width, force, send = true) {
+    if (TownStructure.active) return TownStructure.line(x1, z1, x2, z2, y, width, force, send);
     const L = Math.hypot(x2 - x1, z2 - z1), n = Math.max(1, Math.ceil(L / (width * 0.8)));
     let any = false; for (let i = 0; i <= n; i++) { const u = i / n; if (this.hit(lerp(x1, x2, u), y, lerp(z1, z2, u), width, force, false)) any = true; }
     if (send && any) Net.send('ev', { t: 'dsl', a: [r3(x1), r3(z1), r3(x2), r3(z2)], y: r3(y), w: r3(width), f: r3(force) });
@@ -11709,6 +11718,7 @@ const Destruct = {
   },
   // ── craters ──
   crater(x, y, z, R, send = true) {
+    if (TownStructure.active) return TownStructure.hit(x, y - 0.25, z, R, 7, send);
     if (!Settings.get('breakables') || R < 0.8) return;
     const gy = World.groundAt(x, z, y + 1), Y = Number.isFinite(gy) ? gy : y, meshes = [];
     // the bowl: dark, darkest in the middle, fading at the rim (a disc just above the roof)
@@ -12477,7 +12487,7 @@ const Menu = {
     const pct = (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`);
     range('flash', 'flashes', pct); range('motion', 'motionFx', pct); range('stop', 'hitstop', pct); range('grade', 'grade', pct); range('grain', 'grain', pct);
     range('hud', 'hudScale', (v) => `${Math.round(v * 100)}%`); range('dmgs', 'dmgSize', (v) => `${Math.round(v * 100)}%`);
-    check('ink', 'inkFrames'); check('speckle', 'speckle'); check('kribbon', 'kaguraRibbon'); check('elimpress', 'elimPress'); check('perfhud', 'perfHud'); check('ksound', 'kaguraSound'); check('csfx', 'classicSfx'); check('bake', 'bakeSfx'); { const el = $('s-hero'); if (el) { el.checked = Settings.get('hero') === 'clyde'; el.addEventListener('change', () => Player.setHero(el.checked ? 'clyde' : 'vee', true)); } } range('sspace', 'sfxSpace', pct); range('shafts', 'shafts', pct); range('oblur', 'objectBlur', pct); range('bblur', 'bodyBlur', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
+    check('ink', 'inkFrames'); check('speckle', 'speckle'); check('kribbon', 'kaguraRibbon'); check('elimpress', 'elimPress'); check('perfhud', 'perfHud'); check('ksound', 'kaguraSound'); check('csfx', 'classicSfx'); check('bake', 'bakeSfx'); { const el = $('s-hero'); if (el) { el.checked = Settings.get('hero') === 'clyde'; el.addEventListener('change', () => Player.setHero(el.checked ? 'clyde' : 'vee', true)); } } range('sspace', 'sfxSpace', pct); range('shafts', 'shafts', pct); range('oblur', 'objectBlur', pct); range('bblur', 'bodyBlur', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('townlight', 'townLight', pct); range('townglow', 'townGlow', pct); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
     range('astart', 'arcadeStart', (v) => `WAVE ${v}${v % 5 === 0 ? ' · BOSS' : ''}`, (v) => { Settings.set('arcadeStart', v); this.refreshTitle(); });
     range('acount', 'arcadeCount', (v) => ['FEWER', 'NORMAL', 'MORE'][v]);
     range('haz', 'hazards', (v) => ['OFF', 'CALM', 'NORMAL', 'WILD'][v]);
@@ -14011,7 +14021,7 @@ Object.assign(Game, {
 //    come through a quieter bus (a setting): side by side, you hear their laptop too.
 
 
-const NET_PROTO = 10; // 10: campaign locations, checkpoints, clock and objectives. // 9 (2026-10-02): 'hero', 'gform' (Clyde). 8 // 8 (2026-10-02): 'dst', 'dsl', 'crt' (walls carved, craters). 7 (2026-10-02): 'brk', a prop broken (CS-121). 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
+const NET_PROTO = 11; // 11: host-owned architectural damage and reconnect snapshot. // 10: campaign locations, checkpoints, clock and objectives. // 9 (2026-10-02): 'hero', 'gform' (Clyde). 8 // 8 (2026-10-02): 'dst', 'dsl', 'crt' (walls carved, craters). 7 (2026-10-02): 'brk', a prop broken (CS-121). 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
 const NET_PROTO_OLD = 4; // bumped when the messages change: two different builds warn instead of misbehaving
 
 const b64u = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -14338,7 +14348,7 @@ const Net = {
   // ── the world follows the host ──
   sendMode(fresh = true) {
     if (!this.host_ || Game.state === 'title') return;
-    if (Game.mode === 'campaign') { this.send('ev', { t: 'campaignEnter', save: Campaign.data(), fresh }); return; }
+    if (Game.mode === 'campaign') { this.send('ev', { t: 'campaignEnter', save: Campaign.data(), fresh }); this.send('ev', { t: 'townSnapshot', place: Campaign.place, state: TownStructure.snapshot() }); return; }
     if (Game.mode === 'story') { this.send('ev', { t: 'solo' }); return; } // the night is one player's, for now
     const k = Game.mode === 'playground' ? Game.pgStation : Game.wave;
     const m = { t: 'mode', mode: Game.mode, k, fresh: fresh ? 1 : 0 };
@@ -14545,6 +14555,7 @@ const Net = {
       case 'clr': if (this.role === 'guest' && Game.mode === 'arcade' && Game.state !== 'title') { Arcade.cleared(m.card); Game.banner = { text: m.card.clean ? 'UNTOUCHED' : 'CLEARED', t: 0, n: m.card.n }; } break;
       case 'hurt': if (this.role === 'host' && Arcade.stats) Arcade.stats.hurt = true; break;
       case 'heal': Player.gainHp(m.n); FX.ring(Player.x, Player.y + 1, Player.z, 0.2, 1.4, { color: PINK, life: 0.3, thick: 0.05 }); if (!this.healNoteAt || Time.real - this.healNoteAt > 2) { this.healNoteAt = Time.real; HUD.notes.push({ text: `${Partner.label} IS HEALING YOU`, t: 0, color: PINK }); } break;
+      case 'townHit': case 'townBreak': case 'townSnapshot': TownStructure.onNet(m); break;
       case 'brk': Breakables.onNet(m); break;
       case 'hero': Partner.hero = m.h; break; // who they're playing (CS-005): Gun.place shows their gun
       case 'gform': Partner.gunForm = m.f; break;
@@ -15361,7 +15372,7 @@ const Gun = {
       if (Math.hypot(px, pz) < e.r + 0.15 && Math.abs(py) < e.h * 0.6) hits.push({ e, t });
     }
     hits.sort((p, q) => p.t - q.t);
-    const wh = World.raycast(m[0], m[1], m[2], dx, dy, dz, range), wallT = wh ? wh.t : range;
+    const wh = World.raycast(m[0], m[1], m[2], dx, dy, dz, range), wallT = wh ? wh.d : range;
     const passes = (breaker ? 2 : 0) + pierce; let end = wallT, n = 0;
     for (const h of hits) {
       if (h.t > wallT) break;
@@ -15384,7 +15395,8 @@ const Gun = {
     if (end === wallT && wh) { // it hit the world: sparks, a chip, a mark; heavy rounds take the wall with them
       FX.spark(ex, ey, ez, -dx * 3, 2, -dz * 3, { color: '#ffd9a0', life: 0.15 }); FX.chips(ex, ey, ez, { dir: [-dx, 0.3, -dz], n: breaker || form ? 4 : 2, speed: [2, 6], size: [0.02, 0.05] });
       Decals.add(ex, ez, ey, { kind: 'splat', size: breaker ? 0.35 : 0.15, color: '#050405', alpha: 0.8, life: 120 });
-      if (wall) Destruct.hit(ex - dx * 0.2, ey, ez - dz * 0.2, wall * 0.5, wall);
+      if (TownStructure.active) TownStructure.hit(ex, ey, ez, wall ? wall * 0.5 : breaker ? 0.8 : 0.22, wall || (breaker ? 3 : 1.2));
+      else if (wall) Destruct.hit(ex - dx * 0.2, ey, ez - dz * 0.2, wall * 0.5, wall);
       if (!silent) Sound.say('shotWall', { pan: panOf(ex, ez) });
     }
     Breakables.hitSector && this.propsOnLine(m, dx, dz, end, breaker ? 3 : 1.5);
@@ -16103,6 +16115,366 @@ const Touch = {
   },
 };
 
+// ── js/town.js ──
+// Tombaugh's physical kit. A visible panel and its collision are one object.
+// The user, 2026-10-02: "DESTRUCTIBLE, REACTIVE, FUN ENVOIRNMENT!"
+
+
+const TownStructure = {
+  nodes: [], grid: new Map(), pending: [], dirty: new Set(), stamp: 0,
+  get active() { return World.layout && World.layout.kind === 'campaign'; },
+  clear() { this.nodes = []; this.grid.clear(); this.pending = []; this.dirty.clear(); this.stamp = 0; },
+  add(row, mat, shape, solid, opts = {}) {
+    // Visual panel joints are not cracks a body's centre can fall through.
+    const [x,y,z,w,h,d] = row, pad=solid?.025:0, b = { x0:x-w/2-pad,x1:x+w/2+pad,y0:y-h/2,y1:y+h/2,z0:z-d/2-pad,z1:z+d/2+pad };
+    const n = { id:this.nodes.length, x,y,z,w,h,d, row, mat, shape, b, solid, alive:true, hp:opts.hp ?? (mat === 'glass' || mat === 'ice' ? 1 : mat === 'stone' ? 3 : 2), children:[], ...opts };
+    n.maxHp = n.hp; b.town = n; if (solid) World.box(b);
+    for (const p of n.supports || []) p.children.push(n);
+    this.nodes.push(n);
+    for (let ix=Math.floor(b.x0/8);ix<=Math.floor(b.x1/8);ix++) for(let iz=Math.floor(b.z0/8);iz<=Math.floor(b.z1/8);iz++) { const k=ix+','+iz; if(!this.grid.has(k)) this.grid.set(k,[]); this.grid.get(k).push(n); }
+    return n;
+  },
+  reset() {
+    if (!this.active) return;
+    this.pending=[]; Player.townImpactAt=0;
+    for (const n of this.nodes) { n.alive=true; n.hp=n.maxHp; n.b.off=false; if(n.solid && !World.boxes.includes(n.b)) World.boxes.push(n.b); if(n.ramp&&!World.ramps.includes(n.ramp))World.ramps.push(n.ramp); this.draw(n); }
+    this.flush(); World.index();
+  },
+  draw(n) {
+    if (!n.mesh) return;
+    if(n.alive) { _bkP.set(n.x,n.y,n.z); _bkS.set(n.w,n.h,n.d); _bkQ.setFromEuler(_bkE.set(n.rx||0,n.ry||0,n.rz||0)); _bkM.compose(_bkP,_bkQ,_bkS); }
+    else _bkM.makeScale(0,0,0);
+    n.mesh.setMatrixAt(n.slot,_bkM); this.dirty.add(n.mesh);
+  },
+  flush() { for(const m of this.dirty) m.instanceMatrix.needsUpdate=true; this.dirty.clear(); },
+  near(x,z,r,fn) {
+    const stamp=++this.stamp;
+    for(let ix=Math.floor((x-r)/8);ix<=Math.floor((x+r)/8);ix++) for(let iz=Math.floor((z-r)/8);iz<=Math.floor((z+r)/8);iz++) for(const n of this.grid.get(ix+','+iz)||NO_BOXES) {
+      if(!n.alive || n.stamp===stamp) continue; n.stamp=stamp; fn(n);
+    }
+  },
+  // Both players submit damage; only the host changes health and support. The reply is the exact resulting node set.
+  apply(ids, power, x,y,z, send=true) {
+    if (!this.active || !Settings.get('breakables') || !ids.length) return false;
+    if(Net.guest_ && send) { Net.send('ev',{t:'townHit',place:Campaign.place,ids,power,x,y,z}); return true; }
+    const gone=[], hurt=[];
+    for(const id of ids) { const n=this.nodes[id]; if(!n || !n.alive) continue; n.hp-=power; if(n.hp<=0) this.remove(n,x,y,z,gone); else hurt.push([id,n.hp]); }
+    if(gone.length) {
+      this.flush(); World.index();
+      Sound.say(gone.length>12?'collapse':'wallBreak',{pan:panOf(x,z),n:gone.length});
+      FX.chips(x,y,z,{dir:[0,1,0],n:Math.min(24,4+gone.length),speed:[3,9],size:[0.05,0.16]});
+      Cam.addTrauma(Math.min(.28,gone.length*.008));
+    } else if(hurt.length) { Sound.say('chip_metal',{pan:panOf(x,z)}); FX.chips(x,y,z,{dir:[0,.5,0],n:3,speed:[2,4],size:[.03,.07]}); }
+    if(send && Net.host_) Net.send('ev',{t:'townBreak',place:Campaign.place,gone,hurt,x,y,z});
+    return !!(gone.length||hurt.length);
+  },
+  remove(n,x,y,z,gone,remote=false,falling=false) {
+    if(!n.alive) return; n.alive=false; n.hp=0; n.b.off=true; this.draw(n); gone.push(n.id);
+    if(n.ramp){const i=World.ramps.indexOf(n.ramp);if(i>=0)World.ramps.splice(i,1);}
+    // Cosmetic debris has a strict budget. Collision holes and missing structures never expire with the rubble.
+    if(n.mat!=='pool' && gone.length<85) {
+      const col=TownArt.colors[n.mat] || '#71808c', dx=n.x-x,dz=n.z-z,L=Math.hypot(dx,dz)||1;
+      const count=n.solid?3:1;
+      for(let i=0;i<count;i++) Breakables.spawnChunk(n.x,n.y,n.z,dx/L*rand(2,7),rand(2,6),dz/L*rand(2,7),Math.min(1.4,n.w*.45),Math.min(.65,n.h*.55),Math.min(1.4,n.d*.45),col);
+    }
+    if(n.reaction && !remote) this.pending.push({id:n.id,x:n.x,y:n.y,z:n.z,t:.38});
+    if(remote) return;
+    if(falling && n.solid && n.y>3 && gone.length<60 && n.id%7===0)Threats.debris(n.x,n.y,n.z,false,null,0);
+    for(const child of n.children) if(child.alive && (child.supports.filter(p=>p.alive).length < (child.minSupport||1))) this.remove(child,x,y,z,gone,false,true);
+  },
+  hit(x,y,z,r,power,send=true) {
+    const ids=[];
+    this.near(x,z,r,n=>{ const b=n.b; if(Math.hypot(Math.max(b.x0-x,0,x-b.x1),Math.max(b.y0-y,0,y-b.y1),Math.max(b.z0-z,0,z-b.z1))<=r) ids.push(n.id); });
+    return this.apply(ids,Math.max(.3,power),x,y,z,send);
+  },
+  line(x1,z1,x2,z2,y,r,power,send=true) {
+    const ids=[], dx=x2-x1,dz=z2-z1,L=dx*dx+dz*dz;
+    this.near((x1+x2)/2,(z1+z2)/2,Math.sqrt(L)/2+r+4,n=>{
+      const u=L?clamp01(((n.x-x1)*dx+(n.z-z1)*dz)/L):0, x=x1+dx*u,z=z1+dz*u,b=n.b;
+      if(Math.hypot(Math.max(b.x0-x,0,x-b.x1),Math.max(b.y0-y,0,y-b.y1),Math.max(b.z0-z,0,z-b.z1))<=r) ids.push(n.id);
+    });
+    return this.apply(ids,power,(x1+x2)/2,y,(z1+z2)/2,send);
+  },
+  cut(P,range,half,power,at) {
+    if(!this.active) return; const ids=[];
+    this.near(P.x,P.z,range+1,n=>{
+      if(n.mat==='pool' || (at && at.town && at.town.has(n.id))) return;
+      // The closest point on the panel, not its centre: a sword can cut the end of a long wall.
+      const x=clamp(P.x,n.b.x0,n.b.x1),z=clamp(P.z,n.b.z0,n.b.z1);
+      if(n.b.y1<P.y+.15 || n.b.y0>P.y+2.2 || !P.inSector({x,y:clamp(P.y,n.b.y0,n.b.y1),z,r:.1,h:1.5},range+.15,half)) return;
+      if(at) (at.town ||=new Set()).add(n.id); ids.push(n.id);
+    });
+    this.apply(ids,Math.max(.7,power),P.x,P.y+1,P.z);
+  },
+  body(P,dt) {
+    if(!this.active || Time.game<(P.townImpactAt||0))return;
+    const sp=Math.hypot(P.vx,P.vz);if(sp<17 || P.state==='wallrun')return;
+    const x=P.x+P.vx*(dt+.035),z=P.z+P.vz*(dt+.035),ids=[];
+    this.near(x,z,1,n=>{if(n.solid && n.mat==='glass' && n.b.y1>P.y+.3 && n.b.y0<P.y+1.5 && x>n.b.x0-.5 && x<n.b.x1+.5 && z>n.b.z0-.5 && z<n.b.z1+.5)ids.push(n.id);});
+    if(ids.length){P.townImpactAt=Time.game+.12;this.apply(ids,3,x,P.y+1,z);}
+  },
+  tick(dt) {
+    if(!this.active) return;
+    TownArt.light.value=Settings.get('townLight');
+    TownArt.palette.pool.opacity=Settings.get('townGlow');
+    this.lightT=(this.lightT||0)-dt;if(this.lightT<=0){this.lightT=.2;TownArt.lightFrame();}
+    if(Net.guest_) return;
+    for(let i=this.pending.length-1;i>=0;i--) { const p=this.pending[i]; p.t-=dt; if(p.t>0)continue; this.pending.splice(i,1);
+      // A ruptured pressure vessel throws parryable fragments, using the existing replicated projectile system.
+      this.hit(p.x,p.y,p.z,3.6,3);
+      for(let j=0;j<8;j++) {const a=j*TAU/8;Threats.proj({x:p.x+Math.cos(a)*.8,y:p.y+.5,z:p.z+Math.sin(a)*.8,vx:Math.cos(a)*12,vy:3,vz:Math.sin(a)*12,grav:8,life:1.5,r:.18,kind:'shard',dmg:6,weight:'light',color:'#ffbf79'});}
+      Sound.say('blast',{pan:panOf(p.x,p.z)}); FX.burst(p.x,p.y,p.z,18,{speed:[3,9],colors:['#ffb36b','#fff1d2'],life:[.15,.4]});
+    }
+  },
+  onNet(m) {
+    if(!this.active || m.place!==Campaign.place) return;
+    if(m.t==='townHit' && Net.host_ && Array.isArray(m.ids) && Number.isFinite(m.power)) this.apply(m.ids.slice(0,8000),clamp(m.power,.1,30),m.x,m.y,m.z);
+    if(m.t==='townBreak' && Net.guest_) { for(const id of m.gone||[]) {const n=this.nodes[id];if(n)this.remove(n,m.x,m.y,m.z,[],true);} for(const [id,hp] of m.hurt||[]) if(this.nodes[id])this.nodes[id].hp=hp;this.flush();World.index(); }
+    if(m.t==='townSnapshot' && Net.guest_) { for(const [id,hp] of m.state||[]) {const n=this.nodes[id];if(!n)continue;if(hp<=0){n.alive=false;n.b.off=true;this.draw(n);if(n.ramp){const i=World.ramps.indexOf(n.ramp);if(i>=0)World.ramps.splice(i,1);}}n.hp=hp;}this.flush();World.index(); }
+  },
+  snapshot() { return this.nodes.filter(n=>n.hp!==n.maxHp).map(n=>[n.id,n.hp]); },
+};
+
+const TownArt = {
+  mats:[], textures:[], clocks:[], batches:null, light:{value:1.2}, lights:[],
+  colors:{stone:'#7f898b',metal:'#485f70',pave:'#566473',copper:'#a46e48',cream:'#b3ae97',dark:'#273442',glass:'#427b89',ice:'#70afbb',amber:'#ffb65c',dim:'#c8884a',blue:'#7adae6',rose:'#f18b9a',white:'#ffe8c4',pool:'#b48a6b'},
+  clear() {
+    const owned=new Set(this.mats);
+    if(World.G)World.G.traverse(o=>{if(o.isInstancedMesh && owned.has(o.material))o.dispose();});
+    Lit.items=Lit.items.filter(it=>!owned.has(it.o));
+    for(const m of this.mats)m.dispose();for(const t of this.textures)t.dispose();
+    this.mats=[];this.textures=[];this.clocks=[];this.lights=[];this.minute=-1;TownStructure.clear();
+  },
+  material(key) {
+    const glow=['amber','dim','blue','rose','white'].includes(key), m=glow?Lit.track(new THREE.MeshBasicMaterial({color:new THREE.Color(this.colors[key]).multiplyScalar(key==='dim'?1:2.4)}),'color'):new THREE.MeshLambertMaterial({color:this.colors[key]});
+    // Directional face shading and fine material joints survive at gameplay distance. No screen grain.
+    if(!glow) {m.onBeforeCompile=s=>{s.uniforms.townLit=Lit.u;s.uniforms.townLight=this.light;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 townP;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvec4 tp=vec4(transformed,1.);\n#ifdef USE_INSTANCING\ntp=instanceMatrix*tp;\n#endif\ntownP=(modelMatrix*tp).xyz;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 townP; uniform float townLit; uniform float townLight;').replace('#include <color_fragment>',`#include <color_fragment>\nfloat joint=smoothstep(.97,.996,fract(townP.y*.5)); diffuseColor.rgb*=1.-joint*.12;`).replace('#include <opaque_fragment>','outgoingLight *= townLit * townLight;\n#include <opaque_fragment>');};m.customProgramCacheKey=()=> 'tombaugh-readable';}
+    if(!glow){const compile=m.onBeforeCompile;m.onBeforeCompile=s=>{compile(s);s.uniforms.townSources={value:this.sources};s.uniforms.townColors={value:this.sourceColors};s.fragmentShader=s.fragmentShader.replace('uniform float townLight;','uniform float townLight; uniform vec4 townSources[16]; uniform vec3 townColors[16];').replace('outgoingLight *= townLit * townLight;',`vec3 localLight=vec3(0.); for(int i=0;i<16;i++){float a=max(0.,1.-distance(townP,townSources[i].xyz)/max(1.,townSources[i].w));localLight+=townColors[i]*a*a;}\noutgoingLight=(outgoingLight*.72+diffuseColor.rgb*localLight*2.2)*townLit*townLight;`);};}
+    this.mats.push(m); return m;
+  },
+  box(x,y,z,w,h,d,mat='stone',solid=true,opts={}) {return TownStructure.add([x,y,z,w,h,d],mat,'box',solid,opts);},
+  cyl(x,y,z,r,h,mat='metal',solid=true,opts={}) {return TownStructure.add([x,y,z,r*2,h,r*2],mat,'cyl',solid,opts);},
+  attached(n,x,y,z,w,h,d,mat) {return this.box(x,y,z,w,h,d,mat,false,{supports:[n],hp:1});},
+  beam(a,b,w,mat='metal',parent=null) {const d=new THREE.Vector3().subVectors(new THREE.Vector3(...b),new THREE.Vector3(...a)), q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize()),e=new THREE.Euler().setFromQuaternion(q);return this.box((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,w,d.length(),w,mat,false,{rx:e.x,ry:e.y,rz:e.z,supports:parent?[parent]:[]});},
+  sign(text,x,y,z,w=8,h=1.3,color='#ffc779',yaw=0,clock=false,parent=null) {
+    const c=document.createElement('canvas');c.width=1024;c.height=160;const g=c.getContext('2d'),t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;this.textures.push(t);
+    const mat=Lit.track(new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,side:THREE.DoubleSide}),'color');this.mats.push(mat);
+    const key='sign'+this.textures.length;this.palette[key]=mat;this.colors[key]=color;
+    const supports=parent?[parent]:[this.box(x-w*.45,y/2,z+.15,.12,y,.12,'metal'),this.box(x+w*.45,y/2,z+.15,.12,y,.12,'metal')];
+    const n=TownStructure.add([x,y,z,w,h,.08],key,'plane',true,{ry:yaw,supports,hp:1});
+    const paint=line=>{g.clearRect(0,0,1024,160);g.fillStyle='#111922';g.fillRect(0,0,1024,160);g.fillStyle=color;g.fillRect(0,148,1024,4);g.textAlign='center';g.textBaseline='middle';g.font='600 88px sans-serif';g.fillText(line,512,77,980);t.needsUpdate=true;};paint(text);if(clock)this.clocks.push(paint);return n;
+  },
+  pool(x,y,z,r,color,parent=null) {const n=TownStructure.add([x,y,z,r*2,r*2,1],'pool','plane',false,{rx:-Math.PI/2,supports:parent?[parent]:[],tint:color,hp:1});this.lights.push({x,y:y+2,z,r:r*1.8,color,parent:n});return n;},
+  lamp(x,z,y=5,color='amber') {
+    const p=this.box(x,y/2,z,.18,y,.18,'metal',true,{hp:2});this.attached(p,x+.7,y,z,1.7,.16,.55,'metal');this.attached(p,x+.7,y-.1,z,1.3,.06,.4,color);this.pool(x+.7,.045,z,5,this.colors[color],p);return p;
+  },
+  arch(x,y,z,w,h,mat='copper',parent=null) {
+    const feet=[];for(const side of [-1,1])feet.push(this.box(x+side*w/2,y+h*.33,z,.45,h*.66,.5,mat,true,{supports:parent?[parent]:[]}));
+    for(let i=0;i<12;i++){const a=i*Math.PI/12,b=(i+1)*Math.PI/12;this.beam([x+Math.cos(a)*w/2,y+h*.66+Math.sin(a)*h*.34,z],[x+Math.cos(b)*w/2,y+h*.66+Math.sin(b)*h*.34,z],.4,mat,feet[i<6?1:0]);}
+  },
+  stairs(x,z,w,len,h,base=0,up=-1,mat='metal') {
+    const steps=Math.ceil(h/.3), d=len/steps;let last=null;
+    for(let i=0;i<steps;i++){const height=(i+1)*h/steps,zz=z+up*((i+.5)*d-len/2),ramp={x0:x-w/2,x1:x+w/2,z0:zz-d/2-.005,z1:zz+d/2+.005,base,lo:base+i*h/steps,hi:base+height,up:up<0?'-z':'+z'};World.ramps.push(ramp);last=this.box(x,base+height/2,zz,w,height,d+.02,mat,false,{hp:3,ramp});}
+    this.beam([x-w/2,base+1,z-up*len/2],[x-w/2,base+h+1,z+up*len/2],.08,'amber');return last;
+  },
+  deck(x,y,z,w,d,mat='metal',supports=[]) {
+    if(!supports.length && y>1) {for(const sx of [-1,1])for(let zz=-d/2+.3;zz<d/2;zz+=Math.min(8,Math.max(1,d-.6)))supports.push(this.box(x+sx*(w/2-.3),y/2,z+zz,.3,y,.3,'copper',true,{hp:4}));}
+    const tiles=[];const nx=Math.ceil(w/3),nz=Math.ceil(d/3);
+    for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)tiles.push(this.box(x-w/2+(i+.5)*w/nx,y-.16,z-d/2+(j+.5)*d/nz,w/nx-.025,.32,d/nz-.025,mat,true,{supports,minSupport:Math.min(2,supports.length)||1,hp:3}));
+    return tiles;
+  },
+  rail(x,y,z,w,along='x',parent=null) {
+    for(let i=0;i<=w;i+=2){const xx=along==='x'?x-w/2+i:x,zz=along==='z'?z-w/2+i:z;this.box(xx,y+.5,zz,.08,1,.08,'metal',false,{supports:parent?[parent]:[]});}
+    this.box(x,y+.95,z,along==='x'?w:.08,.08,along==='z'?w:.08,'copper',false,{supports:parent?[parent]:[]});
+  },
+  tower(x,z,w,d,h,name='',style='stone') {
+    const levels=Math.max(1,Math.round(h/4.2)), H=4.2;let below=[];const all=[];
+    for(let k=0;k<levels;k++) {
+      const base=k*H, pillars=[];
+      for(const sx of [-1,1])for(const sz of [-1,1])pillars.push(this.box(x+sx*(w/2-.3),base+H/2,z+sz*(d/2-.3),.55,H,.55,'copper',true,{supports:below.length?[below.reduce((a,b)=>Math.hypot(a.x-x-sx*w/2,a.z-z-sz*d/2)<Math.hypot(b.x-x-sx*w/2,b.z-z-sz*d/2)?a:b)]:[],hp:5}));
+      const top=this.deck(x,base+H,z,w+.4,d+.4,'metal',pillars);all.push(...top);
+      // Hollow rooms, open lower storefronts, breakable infill and bright inset glazing.
+      for(const side of [-1,1])for(let xx=-w/2+1.5;xx<w/2;xx+=3) {
+        if(k===0 && Math.abs(xx)<3)continue;
+        const n=this.box(x+xx,base+.55,z+side*d/2,2.95,1.1,.3,style,true,{supports:below.length?[below[Math.min(below.length-1,Math.floor((xx+w/2)/w*below.length))]]:[],hp:3});
+        this.box(x+xx,base+2.3,z+side*d/2,2.35,2.4,.08,'glass',true,{supports:[n],hp:1});
+        for(const edge of [-1,1])this.box(x+xx+edge*1.35,base+2.5,z+side*d/2,.25,2.8,.35,style,true,{supports:[n],hp:2});
+        this.box(x+xx,base+3.75,z+side*d/2,2.95,.4,.35,style,true,{supports:[n]});
+        this.attached(n,x+xx,base+3.52,z+side*(d/2+.19),2.3,.055,.035,k%3===1?'blue':'amber');
+      }
+      for(const side of [-1,1])for(let zz=-d/2+1.5;zz<d/2;zz+=3) {const n=this.box(x+side*w/2,base+H/2,z+zz,.24,H-.35,2.95,style,true,{supports:below.length?[below[Math.min(below.length-1,Math.floor((zz+d/2)/d*below.length))]]:[],hp:3});this.attached(n,x+side*(w/2+.16),base+3.4,z+zz,.05,.06,2.6,'dim');}
+      for(const side of [-1,1])this.box(x,base+H-.05,z+side*(d/2+.2),w+.7,.16,.22,'cream',false,{supports:top});
+      below=top;
+    }
+    // A reachable stepped roof and a real ventilation plant, not a solid skyscraper block.
+    this.deck(x,levels*H+.65,z,w*.55,d*.6,'stone',below);
+    const rooftop=below[0];for(const side of [-1,1]){this.cyl(x+side*w*.28,levels*H+.7,z,1,.9,'metal',true,{supports:[rooftop]});this.box(x+side*w*.28,levels*H+1.2,z,2.3,.12,2.3,'cream',false,{supports:[rooftop]});}
+    for(const side of [-1,1]){const pipe=this.box(x+side*(w/2+.22),levels*H/2,z+d/2+.22,.18,levels*H,.18,'copper',false,{supports:below});for(let y=2;y<levels*H;y+=4.2)this.box(x+side*(w/2+.22),y,z+d/2+.22,.33,.13,.33,'metal',false,{supports:[pipe]});}
+    if(name){const canopy=this.deck(x,2.5,z+d/2+1,w*.75,2.2,'copper');this.box(x,2.5,z+d/2+2.1,w*.75,.16,.09,'amber',false,{supports:canopy});}
+    if(name){const s=this.sign(name,x,3.3,z+d/2+.3,w*.93,1.1,'#ffcb89',0,false,all[0]);this.pool(x,.04,z+d/2+2,6,'#bc895f',s);}
+    return {x,z,w,d,h:levels*H,roof:below};
+  },
+  bridge(x,y,z,w,d=3,parents=[]) {
+    const floor=this.deck(x,y,z,w,d,'metal',parents);
+    for(const side of [-1,1]){this.rail(x,y,z+side*d/2,w,'x',floor[0]);this.box(x,y-.23,z+side*d/2,w,.08,.09,'blue',false,{supports:floor});}
+    return floor;
+  },
+  vessel(x,y,z) {
+    const b=this.cyl(x,y+1,z,.65,2,'copper',true,{hp:2,reaction:'pressure'});this.attached(b,x,y+1.3,z+.67,.7,.18,.06,'amber');this.cyl(x,y+2.1,z,.24,.2,'metal',false,{supports:[b]});return b;
+  },
+  heart(x,z) {
+    // Distant plant silhouette: the radiators glow; the subatomic black hole is never drawn as a giant orb.
+    for(const side of [-1,1])this.box(x+side*9,20,z,4,40,7,'dark',false);
+    for(let j=0;j<3;j++)for(let i=0;i<40;i++){const a=i*TAU/40,b=(i+1)*TAU/40,r=16+j*4,y=43+j*4;this.beam([x+Math.cos(a)*r,y+Math.sin(a)*3,z+Math.sin(a)*r],[x+Math.cos(b)*r,y+Math.sin(b)*3,z+Math.sin(b)*r],j===1?.3:.7,j===1?'amber':'copper');}
+    for(let i=0;i<16;i++){const a=i*TAU/16;this.box(x+Math.cos(a)*8,45,z+Math.sin(a)*8,1.4,15,1.4,'amber',false);}
+    this.cyl(x,43,z,8,5,'cream',false);this.cyl(x,53,z,5,1,'white',false);
+  },
+  build(G,L) {
+    this.clear();this.palette={};for(const key of Object.keys(this.colors))if(!key.startsWith('sign'))this.palette[key]=this.material(key);
+    this.sources=Array.from({length:16},()=>new THREE.Vector4(0,-100,0,1));this.sourceColors=Array.from({length:16},()=>new THREE.Color(0));
+    // One shared pool texture gives signs and lamps a broad reflected wash, without dozens of dynamic lights.
+    const c=document.createElement('canvas');c.width=c.height=64;const ctx=c.getContext('2d'),gr=ctx.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,.32)');gr.addColorStop(.4,'rgba(255,255,255,.13)');gr.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=gr;ctx.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);this.textures.push(t);this.palette.pool.map=t;this.palette.pool.transparent=true;this.palette.pool.depthWrite=false;this.palette.pool.blending=THREE.AdditiveBlending;
+    const [w,d]=L.size;World.edge=false;World.floorY=-6;World.floorSolid=true;World.area={x0:-w/2+1,x1:w/2-1,z0:-d/2+1,z1:d/2-1};
+    // Tiles are real paving over a recessed service bed. A slam opens a hole you can enter and climb out of.
+    const nx=Math.ceil(w/4),nz=Math.ceil(d/4);
+    for(let i=0;i<nx;i++)for(let j=0;j<nz;j++) {
+      const x=-w/2+(i+.5)*w/nx,z=-d/2+(j+.5)*d/nz,nearPool=L.id==='strip'&&Math.abs(x)<14&&[30,-32].some(pz=>Math.abs(z-pz)<14),sub=nearPool?3:1;
+      for(let a=0;a<sub;a++)for(let b=0;b<sub;b++){
+        const xx=x-w/nx/2+(a+.5)*w/nx/sub,zz=z-d/nz/2+(b+.5)*d/nz/sub;
+        const ice=nearPool&&[30,-32].some(pz=>{const X=xx/8,Y=-(zz-pz)/8;return Math.pow(X*X+Y*Y-1,3)-X*X*Y*Y*Y<0;});
+        this.box(xx,ice?-.09:-.3,zz,w/nx/sub-.02,ice?.18:.6,d/nz/sub-.02,ice?'ice':nearPool?'cream':Math.abs(x)<9?'pave':'stone',true,{hp:ice?1:5});
+      }
+    }
+    const bed=new THREE.Mesh(new THREE.BoxGeometry(w,1,d),this.palette.dark);bed.position.y=-6.5;G.add(bed);
+    for(let z=-d/2+6;z<d/2;z+=12)for(const x of [-9,9]) {this.box(x,.025,z,.07,.04,6,'dim',false);this.box(x,-2,z,1,1,2,'copper',true,{hp:2});}
+    if(!['club','works','home','port'].includes(L.id))for(let z=-d/2+10;z<d/2;z+=23)for(const x of [-11,11])this.lamp(x,z,5.4,(Math.round(z)%2)?'amber':'blue');
+    this[L.id](G,L);
+    if(!['club','works','home','port'].includes(L.id))this.skyline(w,d);
+    this.sign('→ '+(L.next==='chapel'?'CHAPEL SQUARE':(TOMBAUGH.find(p=>p.id===L.next)?.name||'CONTINUE').toUpperCase()),L.exit[0],3,L.exit[1]-.4,10,1);
+    // Foundations matter too. Removing the paving under a support can bring its structure down.
+    for(const n of TownStructure.nodes)if((n.solid || n.ramp) && !(n.supports&&n.supports.length) && n.b.y0>=-.01 && n.b.y0<.6){
+      const floor=(TownStructure.grid.get(Math.floor(n.x/8)+','+Math.floor(n.z/8))||[]).find(p=>p!==n && p.solid && Math.abs(p.b.y1)<.01 && n.x>=p.b.x0 && n.x<=p.b.x1 && n.z>=p.b.z0 && n.z<=p.b.z1);
+      if(floor){n.supports=[floor];floor.children.push(n);}
+    }
+    // Every repeated structural panel shares its draw call, while retaining independent health and collision.
+    const outline=new THREE.Shape();outline.moveTo(-.48,-.48);outline.lineTo(.48,-.48);outline.lineTo(.48,.48);outline.lineTo(-.48,.48);outline.closePath();const bevel=new THREE.ExtrudeGeometry(outline,{depth:.96,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.02,bevelThickness:.02});bevel.translate(0,0,-.48);
+    const geos={box:bevel,cyl:new THREE.CylinderGeometry(.5,.5,1,12),plane:new THREE.PlaneGeometry(1,1)};
+    const groups=new Map();for(const n of TownStructure.nodes){const k=n.shape+':'+n.mat;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(n);}
+    for(const rows of groups.values()){const first=rows[0],mesh=new THREE.InstancedMesh(geos[first.shape],this.palette[first.mat],rows.length);G.add(mesh);rows.forEach((n,i)=>{n.mesh=mesh;n.slot=i;TownStructure.draw(n);if(n.tint)mesh.setColorAt(i,new THREE.Color(n.tint));else if(['pave','metal','stone','cream'].includes(n.mat))mesh.setColorAt(i,new THREE.Color().setScalar(.86+((n.id*17)%13)/70));});mesh.computeBoundingSphere();}
+    TownStructure.flush();this.lightFrame();this.tick(L.clock);
+    World.fogBaseTarget.setRGB(.016,.022,.036);World.fogBase.copy(World.fogBaseTarget);World.fogDensity=World.fogDensityTarget=.0018;
+  },
+  tick(seconds) {const m=Math.floor(seconds/60);if(m===this.minute)return;this.minute=m;for(const paint of this.clocks)paint(Campaign.clockText(seconds));},
+  lightFrame() {
+    // The nearest sixteen fixtures light the surfaces; broken signs and lamps lose their reflected light too.
+    const px=typeof Player!=='undefined'?Player.x:0,pz=typeof Player!=='undefined'?Player.z:0;
+    this.lights.sort((a,b)=>(a.parent.alive?Math.hypot(a.x-px,a.z-pz):1e9)-(b.parent.alive?Math.hypot(b.x-px,b.z-pz):1e9));
+    for(let i=0;i<16;i++){const l=this.lights[i];if(l&&l.parent.alive){this.sources[i].set(l.x,l.y,l.z,l.r);this.sourceColors[i].set(l.color).multiplyScalar(Settings.get('townGlow'));}else{this.sources[i].set(0,-100,0,1);this.sourceColors[i].set(0);}}
+  },
+  skyline(w,d) {
+    // The view continues beyond the playable district: distant service blocks, cable bridges and the Pluto night.
+    for(let i=0;i<22;i++){const side=i%2?1:-1,x=side*(w/2+13+(i%3)*9),z=d/2-12-Math.floor(i/2)*d/10,h=12+(i*17%26);this.box(x,h/2,z,10,h,13,'dark',false);for(let y=3;y<h;y+=4)this.box(x,y,z+6.6,8,.055,.06,'dim',false);}
+    const starGeo=new THREE.BufferGeometry(),a=[];for(let i=0;i<110;i++){const k=i*2.39996,r=200+i%7*20;a.push(Math.sin(k)*r,70+(i*31%160),Math.cos(k)*r);}starGeo.setAttribute('position',new THREE.Float32BufferAttribute(a,3));const mat=Lit.track(new THREE.PointsMaterial({color:'#8fa2b2',size:.13,sizeAttenuation:true}),'color');this.mats.push(mat);World.G.add(new THREE.Points(starGeo,mat));
+    for(const z of [d*.22,-d*.24])for(let i=0;i<12;i++){const x0=-w/2+i*w/12,x1=x0+w/12,y0=16+Math.pow(x0/(w/2),2)*3,y1=16+Math.pow(x1/(w/2),2)*3;this.beam([x0,y0,z],[x1,y1,z],.055,'copper');}
+  },
+
+  chapel(G,L) {
+    // Wedding chapel: warm nave, repeated ribs, open doors and an antenna bell tower, beneath the industrial Heart.
+    const x=-21,z=24;const roof=[];
+    for(const side of [-1,1])for(let zz=12;zz<=39;zz+=4.5){const n=this.box(x+side*10,4.5,zz,.55,9,4.4,'cream');this.attached(n,x+side*9.7,5.2,zz,.08,4.3,2.2,'amber');}
+    for(let zz=10;zz<=40;zz+=5)this.arch(x,0,zz,20,12,'copper');
+    for(const side of [-1,1])for(let zz=12;zz<40;zz+=4)this.box(x+side*5,10.7,zz,10,.22,3.95,'metal',true,{hp:3});
+    for(let zz=16;zz<39;zz+=4)for(const side of [-1,1]){const n=this.box(x+side*5,.6,zz,6,1.2,.65,'copper');this.attached(n,x+side*5,1.1,zz-.25,6,.8,.18,'cream');}
+    this.box(x,1,12,4,2,2,'cream');this.sign('THE CHAPEL',x,8.3,41,17,1.4);
+    this.arch(x,0,41,10,10,'cream');this.pool(x,.04,30,13,'#dc9d60');
+    const bell=this.tower(-23,-15,9,10,25,'','cream');for(let i=0;i<5;i++){const n=this.box(-26+i*1.4,29+i%2,-15,.1,8+i,.1,'metal',false,{supports:bell.roof});this.beam([-28,30+i,-15],[-19,30+i,-15],.08,'metal',n);}
+    this.tower(26,26,16,19,12,'REGISTRY');this.tower(27,-14,17,24,21,'TOMBAUGH');
+    this.stairs(8,29,5,12,4.2);const p=this.deck(8,4.2,16,7,14);this.bridge(8,4.2,7,21,4,p);this.deck(13,8.4,-15,9,20);this.box(18,4.2,0,.5,8.4,20,'metal');
+    for(const zz of [8,-3,-14,-25]){this.box(0,.12,zz,11,.24,2,'cream');for(const side of [-1,1])this.cyl(side*7,.5,zz,1,1,'copper');}
+    this.heart(0,-88);this.sign('TOMBAUGH',2,13,-43,26,3);this.sign('THE HEART OF THE OUTER SYSTEM',2,9.8,-43,25,1.1);
+  },
+  approach(G,L) {this.street(G,L,false);},
+  line(G,L) {this.street(G,L,true);},
+  street(G,L,quarantine) {
+    const labels=quarantine?['REGIONAL DEPOT','REMAIN INDOORS','AI HUB','HEALTH CHECK']:['NEURAL / REPAIR','NIGHT KITCHEN','MOTOR / OFF','TRANSIT'];
+    const buildings=[];for(let i=0;i<7;i++)for(const side of [-1,1])buildings.push(this.tower(side*24,75-i*25,14,19,8.4+(i%3)*4.2,labels[i%4],i%2?'metal':'stone'));
+    // Three connected routes: street, 4.2 m service terraces, then 8.4 m roofs and crossings.
+    for(const side of [-1,1]) {
+      this.stairs(side*12,83,5,12,4.2);
+      for(let i=0;i<6;i++){const z=62-i*25,y=4.2+(i%2)*4.2;const deck=this.deck(side*13,y,z,7,18);this.box(side*17,y-1,z,.28,2,18,'metal');this.box(side*10,y-.2,z,.09,.1,18,'blue',false,{supports:deck});if(i<5)this.box(side*16,4.2,z-12,.45,8.4,12,'stone');this.vessel(side*12,y,z+5);}
+    }
+    for(const z of [49,-2,-52])this.bridge(0,8.4,z,33,4);
+    for(const z of [27,-24]){const supports=[];for(const xx of [-15,-10])for(const zz of [z-3,z+3])supports.push(this.box(xx,.65,zz,.15,1.3,.15,'metal'));this.deck(-12.5,1.3,z,5.5,6.4,'metal',supports);this.box(-12.5,.03,z,.1,.03,8,'amber',false);}
+    for(const z of [60,10,-40]) {this.arch(0,0,z,21,11,'metal');this.sign(quarantine?'QUARANTINE / CHECKPOINT':'LOWER RING',0,9,z,12,1);}
+    if(quarantine)for(let z=36;z>-80;z-=26){this.box(-6,1.1,z,10,2.2,.5,'cream');this.box(8,1.1,z-9,7,2.2,.5,'copper');this.vessel(11,0,z-5);}
+    this.heart(-42,-151);
+  },
+  club(G,L) {
+    for(const side of [-1,1])for(let z=-31;z<24;z+=4){const wall=this.box(side*26,6,z,.45,12,3.95,'dark');this.attached(wall,side*25.7,5,z,.08,8,.12,side<0?'rose':'blue');}
+    // Columns carry the mezzanine. Cut the supports and the balcony comes down into the dance floor.
+    for(const side of [-1,1])for(let z=-21;z<20;z+=12){const posts=[this.box(side*12,2.4,z,.5,4.8,.5,'copper',true,{hp:4}),this.box(side*24,2.4,z,.5,4.8,.5,'copper',true,{hp:4})];const deck=this.deck(side*18,4.8,z,12,11,'metal',posts);this.rail(side*12,4.8,z,10,'z',deck[0]);this.box(side*12,4.55,z,.09,.1,11,'rose',false,{supports:deck});}
+    this.stairs(-18,26,7,14,4.8);this.stairs(18,26,7,14,4.8);this.bridge(0,4.8,-24,36,4);
+    for(let x=-9;x<=9;x+=3)for(let z=-18;z<=12;z+=3){const floor=this.box(x,-.003,z,2.98,.03,2.98,'glass',true,{hp:1});this.attached(floor,x,.015,z,2.8,.015,.035,(Math.round((x+z)/3)&1)?'rose':'blue');}
+    for(const x of [-9,9]) {const sp=this.box(x,2,-16,1.6,4,1.3,'metal');for(let y=1;y<4;y+=1)this.cyl(x,y,-15.3,.5,.12,'dark',false,{rx:Math.PI/2,supports:[sp]});}
+    this.deck(0,.6,-20,10,5,'copper');
+    for(let x=-9;x<=9;x+=3){const b=this.box(x,.8,-28,2.95,1.6,1.5,'copper');this.attached(b,x,1.65,-28,3,.12,2,'cream');for(let j=0;j<4;j++)this.cyl(x-1+j*.6,2,-28,.12,.6,j%2?'glass':'amber',true,{hp:1,supports:[b]});}
+    this.sign('MOTOR / OFF',0,10,-32,21,3,'#ffaebd');this.sign('00:16',0,5,-31,6,1.2,'#ffdda5',0,true);
+    this.pool(-5,.08,-6,13,'#e36d8b');this.pool(8,.08,3,12,'#60bccb');
+    for(const side of [-1,1])for(const z of [-13,1,13]){const table=this.cyl(side*20,.9,z,1.2,.18,'cream');this.cyl(side*20,.4,z,.16,.8,'copper');for(const dz of [-2,2])this.box(side*22,.5,z+dz,3,1,1,'rose');}
+    // The breakout wall is genuinely cuttable; the exit stays reachable by either balcony too.
+    for(const x of [-6,-3,0,3,6])this.box(x,2.5,-34,2.95,5,.28,'glass',true,{hp:2});this.sign('SERVICE / EXIT',0,6,-34,10,1,'#8ee2ea');
+  },
+  home(G,L) {
+    for(const side of [-1,1])for(let z=-8;z<26;z+=4)this.box(side*15,4,z,.35,8,3.95,'stone');
+    for(let x=-13.5;x<15;x+=3)this.box(x,4,-10,2.95,8,.35,'stone');
+    this.deck(0,8,8,30,36);this.stairs(12,16,4,12,4.2);const loft=this.deck(5,4.2,-3,19,12,'copper');this.rail(5,4.2,3,18,'x',loft[0]);
+    for(const x of [-9,6]) {const bench=this.box(x,.85,0,7,1.7,2,'metal');this.attached(bench,x,1.75,0,7.3,.14,2.2,'cream');for(let i=0;i<4;i++){this.box(x-2.5+i*1.7,2.15,-.2,.7,.6,.7,'copper');this.box(x-2.5+i*1.7,2.55,-.5,.6,.07,.6,'blue',false);}}
+    this.sign('W32.STUXNET / 2010',-8,4,-9.7,8,1.2);this.sign('OFF THIS ROCK',8,2.8,0,3.5,.55);this.cyl(8,2.1,0,.25,.65,'glass');
+    for(let y=1;y<6;y+=1.5){this.deck(-12,y,-5,4,6);for(let i=0;i<3;i++)this.box(-12,y+.4,-7+i*2,1,.8,1,'copper');}
+    this.box(6,4.6,-5,5,.8,3,'cream');this.box(6,5,-6,4,.15,1,'rose');this.sign('VEE + CLYDE / REPAIRS',0,6.7,26,24,1.8);
+    for(const x of [-8,8]){this.box(x,7,6,5,.12,.4,'white',false);this.pool(x,.04,6,9,'#e3b982');}
+    this.tower(-24,-26,12,19,12,'FOURTH STREET');this.tower(24,-26,12,19,16,'REPAIRS');this.vessel(-11,0,20);
+  },
+  yard(G,L) {
+    for(let i=0;i<12;i++){const x=(i%2?1:-1)*(18+(i%3)*7),z=37-Math.floor(i/2)*17,h=2.6+(i%3)*2.6;const b=this.tower(x,z,9,11,h,'','metal');for(let zz=z-4;zz<z+5;zz+=1.2)this.box(x,h+.05,zz,8,.08,.12,'copper',false,{supports:b.roof});}
+    const a=this.box(-30,12,-15,1.5,24,2,'copper',true,{hp:6}),b=this.box(30,12,-15,1.5,24,2,'copper',true,{hp:6});this.bridge(0,24,-15,63,4,[a,b]);
+    const hook=this.box(0,17,-15,.16,14,.16,'metal',true,{supports:[a,b]});this.deck(0,10,-15,8,6,'copper',[hook]);
+    for(const z of [24,-6,-37]){this.bridge(0,7.8,z,31,3);this.vessel(-9,0,z);this.vessel(10,0,z+3);}
+    this.stairs(-15,49,6,12,5.2);this.sign("IF IT EXPLODES IT'S NOT FOR SALE",0,7.5,42,30,1.7);this.heart(64,-105);
+  },
+  ring(G,L) {
+    for(let i=0;i<5;i++)for(const side of [-1,1]){const x=side*29,z=55-i*28;this.tower(x,z,14,21,8.4+(i%3)*4.2);const legs=[this.box(side*14,1.6,z-3,.15,3.2,.15,'copper'),this.box(side*21,1.6,z+3,.15,3.2,.15,'copper')];const canopy=this.deck(side*17.5,3.2,z,9,8,'copper',legs);this.box(side*17,1,z,4,2,2,'cream');this.sign(i%2?'BREAD / FRESH':'HOT FOOD',side*17.5,3,z+4.2,7,1,'#ffce86',0,false,canopy[0]);this.pool(side*17,.04,z+3,6,'#d89457');}
+    this.stairs(-15,74,5,10,3.2);for(const z of [40,-16,-72])this.bridge(0,8.4,z,40,4);
+    this.sign('LOWER RING',0,10,-28,19,2);this.sign('18:16',0,7.5,-28,7,1.3,'#ffdfb0',0,true);this.heart(0,-145);
+  },
+  works(G,L) {
+    // Outer shielding only: retired segments can be salvaged. This is not the live containment ring or the finale.
+    for(let z=-70;z<72;z+=2)for(const side of [-1,1]){const brace=this.box(side*12,5,z,.45,10,.3,'copper',true,{hp:7});const panel=this.box(side*12.3,5,z+1,.25,9,1.65,'metal',true,{hp:2});this.attached(panel,side*12.12,4,z+1,.06,4,.1,'amber');this.box(side*10,9,z,.6,.6,1.9,'copper',true,{supports:[brace]});}
+    for(let z=-66;z<68;z+=12){this.arch(0,0,z,24,12,'cream');this.bridge(0,5,z,24,3);this.pool(0,.04,z,8,'#d58b43');}
+    for(const side of [-1,1])this.deck(side*9,5,0,5,138,'metal');this.stairs(-8,58,5,12,5);this.stairs(8,-55,5,12,5,0,1);
+    for(const z of [35,0,-35]){this.vessel(7,0,z);this.box(-6,1,z,4,2,3,'metal');}
+    this.sign('OUTER SHIELDING / SALVAGE 04',0,8,50,19,1.4);this.sign('RETIRED SEGMENTS / ISOLATED',0,7,-24,19,1.2);this.sign('BRACES EVERY 2 m',-6,3,15,8,1);
+  },
+  strip(G,L) {
+    for(let i=0;i<5;i++)for(const side of [-1,1]){const x=side*(28+i%2*5),z=51-i*30;this.tower(x,z,17,21,8.4+(i%3)*8.4,i===0?'HONEYMOON SUITES':i===2?'HOTEL / CLOSED':'','cream');}
+    // Frozen heart-shaped pools: tessellated ice can be shattered, exposing a basin and a shortcut below the promenade.
+    for(const z of [30,-32]){this.sign('POOL / CLOSED',-12,1,z+9,4,.6);this.pool(0,-5.94,z,10,'#68abc3');}
+    for(const z of [60,0,-60])this.bridge(0,8.4,z,44,4);
+    for(const side of [-1,1]){this.stairs(side*15,76,5,15,8.4);for(const z of [37,-23,-65]){this.deck(side*16,8.4,z,8,21,'cream');this.box(side*20,5,z,.4,10,16,'metal');}}
+    const p1=this.box(-20,9,66,.6,18,.6,'copper'),p2=this.box(20,9,66,.6,18,.6,'copper');const sign=this.sign('LOVE TOWN',0,16,66,35,4,'#f1b29c');sign.supports=[p1,p2];p1.children.push(sign);p2.children.push(sign);this.sign('A LIFETIME TOGETHER',0,12.8,66,23,1.2,'#c89a83',0,false,sign);
+    this.heart(-80,-145);
+  },
+  port(G,L) {
+    for(const side of [-1,1])for(let z=-48;z<50;z+=8){const p=this.box(side*31,7,z,.5,14,.6,'cream',true,{hp:5});this.box(side*31,6,z+4,.2,11,7.7,'glass',true,{hp:1});this.attached(p,side*30.65,7,z,.06,12,.1,'blue');}
+    for(let z=-44;z<48;z+=12)this.arch(0,0,z,62,17,'cream');
+    for(const side of [-1,1]){const deck=this.deck(side*24,5.4,0,12,85,'metal');this.rail(side*18,5.4,0,83,'z',deck[0]);this.stairs(side*24,43,7,14,5.4);}
+    this.bridge(0,5.4,-33,48,6);
+    for(const side of [-1,1])for(const z of [24,13,2,-9])for(let i=0;i<5;i++){const n=this.box(side*(13+i*2),.5,z,1.65,.25,1.2,'copper');this.attached(n,side*(13+i*2),1,z-.5,1.65,1,.15,'cream');}
+    this.sign('TOMBAUGH / DEPARTURES',0,11,29,29,2.2);this.sign('ALL DEPARTURES SUSPENDED',0,10,-34,29,2,'#ffb08a');this.sign('12:16',0,6.6,-33,7,1.3,'#ffe0ba',0,true);
+    for(const side of [-1,1]){this.arch(side*21,0,-47,12,8,'cream');this.sign(side<0?'01 / EARTH':'02 / MARS',side*21,7,-46,12,1);this.pool(side*17,.04,12,12,'#78adb8');}
+  },
+};
+
 // ── js/campaign.js ──
 // ─── Tombaugh · the campaign's first places (CS-177, 2026-10-02) ─────────────
 // Storyboard.md is the route. These are playable locations, not finished scenes.
@@ -16121,144 +16493,6 @@ const TOMBAUGH = [
   { id: 'port', name: 'Tombaugh Spaceport', chapter: 'INSIDE THE HEART', kind: 'campaign', size: [90, 130], start: [0, 51], exit: [0, -53], next: 'line', note: 'The grounded port: departure hall, empty seats, closed gates.', clock: 210600 },
   { id: 'line', name: 'The Quarantine Line', chapter: 'OUR CUSTOMERS', kind: 'campaign', size: [86, 220], start: [0, 95], exit: [0, -94], next: 'chapel', note: 'Long streets lead past barricades toward the AI hub.', clock: 226800 },
 ];
-
-const TownArt = {
-  mats: [], textures: [], clocks: [], batches: null,
-  clear() {
-    const owned = new Set(this.mats);
-    if (World.G) World.G.traverse((o) => { if (o.isInstancedMesh && owned.has(o.material)) o.dispose(); });
-    Lit.items = Lit.items.filter((it) => !owned.has(it.o));
-    for (const m of this.mats) m.dispose(); for (const t of this.textures) t.dispose();
-    this.mats = []; this.textures = []; this.clocks = []; this.minute = -1;
-  },
-  material(color, glow = false) {
-    const m = glow ? Lit.track(new THREE.MeshBasicMaterial({ color }), 'color') : new THREE.MeshLambertMaterial({ color });
-    this.mats.push(m); return m;
-  },
-  box(x, y, z, w, h, d, mat = 'stone', solid = true) {
-    this.batches[mat].push([x, y, z, w, h, d]);
-    if (solid) World.box({ x0: x - w / 2, x1: x + w / 2, y0: y - h / 2, y1: y + h / 2, z0: z - d / 2, z1: z + d / 2 });
-  },
-  sign(text, x, y, z, w = 8, h = 1.3, color = '#ffc779', yaw = 0, clock = false) {
-    const c = document.createElement('canvas'); c.width = 1024; c.height = 160;
-    const g = c.getContext('2d'), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-    this.textures.push(t);
-    const mat = Lit.track(new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, side: THREE.DoubleSide }), 'color'); this.mats.push(mat);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.y = yaw; World.G.add(m);
-    const paint = (line) => { g.clearRect(0, 0, 1024, 160); g.fillStyle = '#080807'; g.fillRect(0, 0, 1024, 160); g.strokeStyle = color; g.lineWidth = 2; g.strokeRect(4, 4, 1016, 152); g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 52px monospace'; g.fillText(line, 512, 83, 980); t.needsUpdate = true; };
-    paint(text); if (clock) this.clocks.push(paint); return m;
-  },
-  ramp(G, def) { const r = World.ramp(G, def); this.mats.push(G.children[G.children.length - 1].material); return r; },
-  tower(x, z, w, d, h, name) {
-    this.box(x, h / 2, z, w, h, d); this.box(x, h + 0.12, z, w + 0.5, 0.24, d + 0.5, 'metal');
-    for (let y = 4; y < h - 1; y += 5) for (let xx = -w / 2 + 1.5; xx < w / 2 - 0.7; xx += 2.8) {
-      if ((Math.floor(y + xx + x) & 3) === 0) continue;
-      this.box(x + xx, y, z + d / 2 + 0.025, 0.5, 0.9, 0.05, 'dim', false);
-    }
-    this.box(x, 0.05, z + d / 2 + 0.7, w + 1, 0.1, 1.4, 'pave');
-    if (name) this.sign(name, x, 3, z + d / 2 + 0.08, w * 0.88, 1.3);
-  },
-  heart(x, z) {
-    // This is the plant's shielding and radiators, not a visible, giant black hole.
-    this.box(x, 23, z, 9, 46, 9, 'metal');
-    const m = this.palette.amber;
-    for (const [r, y, tilt] of [[15, 48, 0.22], [11, 52, -0.3], [18, 44, 0]]) {
-      const hoop = new THREE.Mesh(new THREE.TorusGeometry(r, 0.25, 6, 64), m); hoop.position.set(x, y, z); hoop.rotation.x = Math.PI / 2 + tilt; World.G.add(hoop);
-    }
-    const shell = new THREE.Mesh(new THREE.SphereGeometry(8, 24, 16), this.palette.metal); shell.position.set(x, 49, z); World.G.add(shell);
-    for (let i = 0; i < 8; i++) { const a = i * TAU / 8; this.box(x + Math.cos(a) * 8, 49, z + Math.sin(a) * 8, 0.25, 12, 0.25, 'amber', false); }
-  },
-  build(G, L) {
-    this.clear(); this.batches = { stone: [], metal: [], pave: [], amber: [], dim: [], blue: [] };
-    this.palette = { stone: this.material('#202124'), metal: this.material('#313238'), pave: this.material('#38363a'), amber: this.material('#ffd18a', true), dim: this.material('#9a6937', true), blue: this.material('#78b9d0', true) };
-    const [w, d] = L.size; World.edge = false; World.floorY = -24; World.floorSolid = false;
-    World.area = { x0: -w / 2 + 2, x1: w / 2 - 2, z0: -d / 2 + 2, z1: d / 2 - 2 };
-    this.box(0, -1, 0, w, 2, d, 'pave');
-    // Pavement joints and service covers break up broad surfaces without a texture or screen noise.
-    for (let z = -d / 2 + 6; z < d / 2; z += 8) { this.box(0, 0.008, z, w - 2, 0.012, 0.035, 'stone', false); this.box(5, 0.014, z + 2, 1.4, 0.018, 1, 'metal', false); }
-    for (const x of [-w / 2 + 3, w / 2 - 3]) this.box(x, 0.15, 0, 3, 0.3, d - 2, 'metal');
-    // Low perimeter walls keep the ground route readable; rooftops remain climbable.
-    this.box(-w / 2, 2, 0, 1, 4, d); this.box(w / 2, 2, 0, 1, 4, d);
-    this.box(0, 2, d / 2, w, 4, 1); this.box(0, 2, -d / 2, w, 4, 1);
-    for (let z = -d / 2 + 8; z < d / 2 - 4; z += 14) for (const x of [-8, 8]) this.box(x, 0.012, z, 0.09, 0.024, 6, 'dim', false);
-    if (L.id === 'chapel') {
-      for (const x of [-23, 23]) { this.tower(x, 4, 15, 24, 14, x < 0 ? 'TOMBAUGH' : 'LOWER RING'); this.tower(x, -39, 13, 16, 22); }
-      // Chapel beside the square: an open nave, pews and an antenna bell tower.
-      this.box(-20, 0.1, 34, 22, 0.2, 23, 'metal');
-      for (const x of [-31, -9]) this.box(x, 5, 34, 0.6, 10, 23);
-      this.box(-20, 5, 23, 22, 10, 0.6); this.box(-20, 10, 33, 23, 0.4, 24, 'metal');
-      for (const z of [29, 33, 37, 41]) for (const x of [-25, -15]) this.box(x, 0.5, z, 6, 1, 1, 'metal');
-      this.box(-20, 0.7, 26, 5, 1.4, 2, 'metal'); this.sign('THE CHAPEL', -20, 8, 45.4, 16, 1.5);
-      this.tower(20, -23, 7, 7, 32); for (let i = 0; i < 5; i++) this.box(18 + i, 35 + i % 3, -23, 0.12, 8 + i, 0.12, 'metal');
-      this.heart(0, -89); this.sign('THE HEART · TOMBAUGH', 0, 8, -47, 22, 2.2);
-    } else if (L.id === 'approach' || L.id === 'line') {
-      const labels = L.id === 'approach' ? ['IMPLANTS', 'FOOD / LATE', 'LOWER RING', 'MOTOR CLUB'] : ['REMAIN INDOORS', 'REGIONAL', 'QUARANTINE', 'AI HUB'];
-      for (let i = 0; i < 7; i++) for (const side of [-1, 1]) this.tower(side * 23, 70 - i * 25, 14, 18, 12 + (i * 7 % 19), labels[i % 4]);
-      // Optional high route: two long wall-runs, awnings and a bridge; street always passes underneath.
-      for (const side of [-1, 1]) { this.box(side * 13, 3, 23, 2, 6, 30, 'metal'); this.box(side * 12, 6.2, -18, 6, 0.4, 22, 'metal'); }
-      this.box(0, 9, -32, 32, 0.5, 5, 'metal');
-      this.ramp(G, { x: 9, z: 51, w: 5, d: 14, lo: 0, hi: 6, up: '-z', color: '#27262a' });
-      if (L.id === 'line') for (let z = 35; z > -60; z -= 28) { this.box(-10, 1.2, z, 13, 2.4, 2, 'metal'); this.box(14, 1.2, z - 10, 9, 2.4, 2, 'metal'); this.sign('KEEP CLEAR', 0, 5, z, 10); }
-      this.heart(-52, -148);
-    } else if (L.id === 'club') {
-      // Entry corridor → sunken dance floor → bar → service exit. A balcony loops around the fight.
-      for (const x of [-26, 26]) this.box(x, 6, -3, 1, 12, 69, 'metal');
-      for (const x of [-18, 18]) { this.box(x, 4.8, -6, 12, 0.5, 43, 'metal'); for (const z of [-23, -5, 14]) this.box(x, 2.3, z, 0.7, 4.6, 0.7, 'metal'); }
-      this.ramp(G, { x: -18, z: 23, w: 7, d: 15, lo: 0, hi: 5, up: '-z', color: '#27242b' });
-      this.ramp(G, { x: 18, z: 23, w: 7, d: 15, lo: 0, hi: 5, up: '-z', color: '#27242b' });
-      for (let x = -10; x <= 10; x += 4) for (let z = -18; z <= 10; z += 4) this.box(x, 0.016, z, 3.6, 0.03, 0.045, 'dim', false);
-      this.box(0, 0.65, -25, 16, 1.3, 2, 'metal'); this.box(0, 0.3, -12, 8, 0.6, 4, 'metal');
-      for (const x of [-11, 11]) for (const z of [-13, 8]) this.box(x, 2.2, z, 1.4, 4.4, 1.3, 'stone');
-      this.sign('MOTOR / OFF', 0, 9, -29, 19, 2.5); this.sign('00:16', 0, 4, -28, 5, 1.1, '#ffc779', 0, true);
-      this.sign('SERVICE EXIT', 0, 4.5, -37, 8); this.sign('BAR', 0, 2.8, -24, 4);
-      for (const x of [-22, 22]) for (const z of [-18, -4, 10]) { this.box(x, 0.5, z, 3, 1, 2, 'metal'); this.box(x, 0.04, z - 2, 3.2, 0.06, 0.2, 'amber', false); }
-    } else if (L.id === 'home') {
-      this.tower(-22, -20, 14, 24, 21, 'FOURTH STREET'); this.tower(22, -20, 14, 24, 26, 'REPAIRS');
-      for (const x of [-15, 15]) this.box(x, 4, 9, 0.6, 8, 35); this.box(0, 4, -8, 30, 8, 0.7); this.box(0, 8, 9, 30, 0.4, 35, 'metal');
-      this.box(-9, 0.85, 1, 7, 1.7, 2, 'metal'); this.box(9, 0.85, 1, 7, 1.7, 2, 'metal');
-      this.box(0, 0.5, -4, 5, 1, 3, 'metal'); this.box(-9, 2.7, -3, 1.5, 0.1, 0.9, 'blue', false);
-      this.sign('W32.STUXNET / 2010', -8, 4, -7.55, 8, 1.1); this.sign('TWO SEATS', 8, 2.8, 0, 4, 0.7);
-      this.box(8, 1.9, 0, 0.4, 0.6, 0.4, 'dim'); this.sign('VEE + CLYDE / REPAIRS', 0, 6.3, 26.6, 21, 1.6);
-      // Walk around the workshop to reach the scrapyard; no forced room or locked camera.
-    } else if (L.id === 'yard') {
-      for (let i = 0; i < 12; i++) { const side = i % 2 ? 1 : -1, z = 35 - Math.floor(i / 2) * 15; this.tower(side * (17 + i % 3 * 8), z, 10, 9, 2 + i % 5 * 2); }
-      for (const x of [-27, 27]) this.box(x, 12, -15, 1.5, 24, 2, 'metal'); this.box(0, 24, -15, 58, 1.5, 3, 'metal');
-      this.box(0, 9, -15, 1, 18, 1, 'metal'); this.box(0, 2, -15, 9, 3, 5, 'metal');
-      this.ramp(G, { x: -17, z: 46, w: 7, d: 12, lo: 0, hi: 3, up: '-z' });
-      this.sign("IF IT EXPLODES IT'S NOT FOR SALE", 0, 7, 43, 28, 1.8); this.heart(63, -105);
-    } else if (L.id === 'ring') {
-      for (let i = 0; i < 5; i++) for (const side of [-1, 1]) { const x = side * 27, z = 52 - i * 27; this.tower(x, z, 13, 19, 12 + i * 3); this.box(side * 18, 1, z, 4, 2, 5, 'metal'); this.box(side * 18, 3.3, z, 7, 0.25, 8, 'metal'); this.sign(i % 2 ? 'BREAD' : 'HOT FOOD', side * 18, 3, z + 4.1, 6, 0.8); }
-      this.sign('LOWER RING / 18:16', 0, 8, -28, 20, 1.6, '#ffc779', 0, true); this.heart(0, -145);
-    } else if (L.id === 'works') {
-      for (const x of [-12, 12]) this.box(x, 6, 0, 1, 12, 150, 'metal'); this.box(0, 12, 0, 25, 0.7, 150, 'metal');
-      for (let z = -68; z <= 68; z += 2) for (const x of [-11.3, 11.3]) this.box(x, 5, z, 0.4, 10, 0.3, 'stone');
-      for (let z = -64; z < 65; z += 12) { this.box(0, 11, z, 23, 0.4, 0.4, 'metal'); this.box(-10.7, 3, z, 0.05, 3, 0.8, 'amber', false); }
-      for (const x of [-9, 9]) this.box(x, 9.5, 0, 0.8, 0.8, 144, 'dim', false);
-      this.sign('OUTER SHIELDING / SERVICE 04', 0, 7, 48, 17); this.sign('CUT BETWEEN BRACES / NEVER THROUGH', 0, 5, -45, 19, 1.2);
-      this.box(7, 1, 14, 6, 2, 6, 'metal'); this.box(-7, 1, -20, 6, 2, 6, 'metal');
-    } else if (L.id === 'strip') {
-      for (let i = 0; i < 5; i++) for (const side of [-1, 1]) this.tower(side * (24 + i % 2 * 9), 53 - i * 29, 16, 20, 10 + (i * 11 % 24), i === 0 ? 'VACANCY' : '');
-      for (const z of [29, -33]) { this.box(0, 0.06, z, 17, 0.12, 18, 'metal'); this.box(0, 0.13, z, 14, 0.05, 15, 'blue', false); }
-      for (const side of [-1, 1]) this.box(side * 13, 7, -9, 15, 0.4, 5, 'metal');
-      this.ramp(G, { x: -16, z: 74, w: 5, d: 15, lo: 0, hi: 10, up: '-z' });
-      this.sign('LOVE TOWN', 0, 16, 60, 31, 4, '#b38a5f'); this.sign('HONEYMOON SUITES / CLOSED', 0, 11, 60, 26, 1.5); this.heart(-77, -140);
-    } else if (L.id === 'port') {
-      for (const x of [-32, 32]) this.box(x, 8, 0, 1, 16, 104, 'metal');
-      for (let z = -40; z <= 40; z += 20) { this.box(0, 14, z, 66, 0.6, 1, 'metal'); for (const x of [-31, 31]) this.box(x, 7, z, 0.6, 14, 1, 'metal'); }
-      for (const x of [-18, 18]) for (const z of [23, 12, 1, -10]) this.box(x, 0.55, z, 15, 1.1, 1.2, 'metal');
-      this.box(0, 1, -28, 18, 2, 3, 'metal'); this.sign('ALL DEPARTURES SUSPENDED', 0, 9, -32, 28, 2.5);
-      for (const x of [-22, 22]) { this.sign(x < 0 ? '01 / EARTH' : '02 / MARS', x, 5, -46, 15); this.box(x, 2.5, -48, 15, 5, 1, 'metal'); }
-      this.sign('TOMBAUGH / DEPARTURES', 0, 11, 30, 28, 2); this.sign('12:16', 0, 5, -31, 7, 1.4, '#ffc779', 0, true);
-    }
-    this.sign(L.next === 'chapel' ? 'RETURN TO THE SQUARE' : 'CONTINUE →', L.exit[0], 2.8, L.exit[1] - 0.5, 9);
-    // One draw per architectural material, independent of how many windows or braces there are.
-    const geo = new THREE.BoxGeometry(1, 1, 1), mx = new THREE.Matrix4();
-    for (const [key, rows] of Object.entries(this.batches)) { if (!rows.length) continue; const inst = new THREE.InstancedMesh(geo, this.palette[key], rows.length); rows.forEach(([x, y, z, w1, h, d1], i) => { mx.makeScale(w1, h, d1); mx.setPosition(x, y, z); inst.setMatrixAt(i, mx); }); inst.computeBoundingSphere(); G.add(inst); }
-    this.batches = null;
-    World.fogBaseTarget.setRGB(0.009, 0.008, 0.011); World.fogBase.copy(World.fogBaseTarget); World.fogDensity = World.fogDensityTarget = 0.004;
-  },
-  tick(seconds) { const m = Math.floor(seconds / 60); if (m === this.minute) return; this.minute = m; const t = Campaign.clockText(seconds); for (const paint of this.clocks) paint(t); },
-};
 
 const CLUB_WALK_LINES = [[65, 'VEE: How long do you think until that gate is built?'], [37, 'CLYDE: They keep saying five years.'], [8, 'VEE: You reckon we could honeymoon on Mars someday?'], [-22, "CLYDE: On Mars? We could honeymoon anywhere. That's the whole point of it."], [-51, "CLYDE: Well. After the jar's full."]];
 
@@ -16287,7 +16521,7 @@ const Campaign = {
     if (Settings.get('breakables')) { for (const [x, z] of [[-7, 27], [7, 27], [-9, -28], [9, -28]]) if (!World.solidAt(x, 1, z)) Breakables.add('crate', x, 0, z, 0); } this.queue = []; this.fightT = 0; this.syncT = 0; this.dialogue = null; this.lineT = 0; this.talkI = 0;
     const [x, z] = this.def.start; Player.init(x, z); Player.y = 0; Player.onGround = true; Player.yaw = Math.PI; Player.fig.setVisible(true);
     Player.apexY = 0; this.safe = { x, y: 0, z }; Cam.yaw = 0; Cam.look.set(x, 1.3, z); Cam.pos.set(x, 3, z + 5);
-    Game.wave = 1; Game.banner = { text: this.def.name.toUpperCase(), over: this.explore ? 'EXPLORE TOMBAUGH · LOCATIONS IN PROGRESS' : 'CHAPTER 1 · THE CLUB', t: 0 };
+    Game.wave = 1; Game.banner = { text: this.def.name.toUpperCase(), over: this.explore ? 'EXPLORE TOMBAUGH · BREAK / CLIMB / EXPLORE' : 'CHAPTER 1 · THE CLUB', t: 0 };
     Prompt.cur = null; this.checkpoint = { ...this.data() }; this.save();
     if (!this.explore && this.place === 'club' && this.stage >= 2 && this.stage <= 3 && !Net.guest_) this.wave(this.stage);
     if (Net.guest_) Net.stepAside(); this.ui(); this.updateUI();
@@ -16299,7 +16533,7 @@ const Campaign = {
     if (this.place === 'home') return 'Home. The opening combat pass ends here.';
     return ['Find the bar beyond the dance floor.', 'Stay by the bar until 00:17.', 'Survive the taken on the dance floor.', 'The arriving security force has turned. Survive.', 'Get through the service exit. Go home.', 'Go home.'][this.stage];
   },
-  nearExit(p = Player) { const e = this.def.exit; return p.state !== 'dead' && Math.hypot(p.x - e[0], p.z - e[1]) < 5 && Math.abs(p.y) < 2; },
+  nearExit(p = Player) { const e = this.def.exit; return p.state !== 'dead' && Math.hypot(p.x - e[0], p.z - e[1]) < 2.5 && p.y >= World.floorY - 0.1 && p.y < 8; },
   action() {
     if (this.awaitingHost && !Net.connected) return '';
     if (!this.explore && this.place === 'club') { if (this.stage === 0 && Math.hypot(Player.x, Player.z + 21) < 7 && Player.y < 2) return 'Wait at the bar · 00:17'; if (this.stage < 4) return ''; }
@@ -16341,7 +16575,7 @@ const Campaign = {
     TownArt.tick(this.clock);
     const P = Player;
     if (P.onGround && P.state !== 'dead' && P.y >= 0 && Math.abs(P.x) < this.def.size[0] / 2 - 2 && Math.abs(P.z) < this.def.size[1] / 2 - 2) this.safe = { x: P.x, y: P.y, z: P.z };
-    if (P.y < -12 && P.state !== 'dead') { P.x = this.safe.x; P.y = this.safe.y; P.z = this.safe.z; P.vx = P.vy = P.vz = 0; P.state = 'free'; P.onGround = true; P.hp = Math.max(1, P.hp - 15); P.iframes = 1; }
+    if ((P.y < -12 || (P.y < -3 && (Math.abs(P.x) > this.def.size[0] / 2 || Math.abs(P.z) > this.def.size[1] / 2))) && P.state !== 'dead') { P.x = this.safe.x; P.y = this.safe.y; P.z = this.safe.z; P.vx = P.vy = P.vz = 0; P.state = 'free'; P.onGround = true; P.hp = Math.max(1, P.hp - 15); P.iframes = 1; }
     if (Game.state === 'play' && Input.take('use', 0.15)) this.use();
     if (!Net.guest_ && !this.awaitingHost) {
       if (!this.explore && this.place === 'approach') {
@@ -16404,5 +16638,5 @@ const Campaign = {
   Promise.race([fontsReady, new Promise((r) => setTimeout(r, 1500))]).then(() => Menu.setReady());
 })();
 
-Object.assign(window, { Campaign, TOMBAUGH, TownArt, Breakables, Destruct, Gun, GUN_FORMS, HEROES, defineHero, Touch, Net, Partner, Arcade, CoopUI, Dojo, Abilities, ABILITIES, HERALD, Game, Player, Combat, Enemies, Threats, FX, R, Cam, Input, Time, World, Level, NIGHT_ONE, Menu, Settings, Tune, Decals, Cutscene, CS_BIRTH, Perf, RigDebug, Sound, V3, T_GLOW, T_STREAK, T_STAR, T_RING, PARRY_WINDOW, tierFor, wrapAngle });
+Object.assign(window, { Campaign, TOMBAUGH, TownArt, TownStructure, Breakables, Destruct, Gun, GUN_FORMS, HEROES, defineHero, Touch, Net, Partner, Arcade, CoopUI, Dojo, Abilities, ABILITIES, HERALD, Game, Player, Combat, Enemies, Threats, FX, R, Cam, Input, Time, World, Level, NIGHT_ONE, Menu, Settings, Tune, Decals, Cutscene, CS_BIRTH, Perf, RigDebug, Sound, V3, T_GLOW, T_STREAK, T_STAR, T_RING, PARRY_WINDOW, tierFor, wrapAngle });
 </script>

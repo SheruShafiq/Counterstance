@@ -34,6 +34,7 @@ const Breakables = {
   reset() {
     if (!this.rubbleMesh) this.init();
     Destruct.reset(); // walls whole again, craters gone
+    TownStructure.reset();
     for (const b of this.list) this.removeProp(b);
     World.index();
     this.list.length = 0; this.chunks.length = 0; this.rubbleMesh.count = 0; this.nextId = 1;
@@ -71,6 +72,7 @@ const Breakables = {
   // ── what breaks them ──
   // a cut: everything in the hero's sector (Player.hitScan calls it once a swing)
   hitSector(P, range, half, power = 1, at = null) {
+    TownStructure.cut(P, range, half, power, at);
     for (const b of this.list) {
       if (!b.alive || (at && at.props && at.props.has(b))) continue;
       if (!P.inSector({ x: b.x, y: b.y, z: b.z, r: b.r, h: b.h }, range + 0.2, half)) continue;
@@ -80,6 +82,7 @@ const Breakables = {
   },
   // everything around a point: slams, dives, Counters, blasts
   blast(x, y, z, radius, power = 3) {
+    if (TownStructure.active) TownStructure.hit(x, y + 0.4, z, radius, power);
     for (const b of this.list) {
       if (!b.alive || Math.abs(b.y - y) > 3) continue;
       const d = Math.hypot(b.x - x, b.z - z); if (d > radius + b.r) continue;
@@ -124,6 +127,7 @@ const Breakables = {
     }
   },
   update(dt) {
+    TownStructure.tick(dt);
     if (!this.rubbleMesh || !this.chunks.length) return;
     let moving = false;
     for (const c of this.chunks) {
@@ -175,6 +179,7 @@ const Destruct = {
   // ── blows ──
   // everything within r of a point, if the blow is heavy enough for it (force: ~3 a heavy slam, 5 level 3, 8 a big Counter)
   hit(x, y, z, r, force, send = true) {
+    if (TownStructure.active) return TownStructure.hit(x, y, z, r, force, send);
     if (!Settings.get('breakables') || force < 2.5) return;
     let changed = false;
     for (const b of this.list) {
@@ -188,6 +193,7 @@ const Destruct = {
   },
   // a cut through walls along a line (level 3's beam, the Thunderclap's flashes)
   line(x1, z1, x2, z2, y, width, force, send = true) {
+    if (TownStructure.active) return TownStructure.line(x1, z1, x2, z2, y, width, force, send);
     const L = Math.hypot(x2 - x1, z2 - z1), n = Math.max(1, Math.ceil(L / (width * 0.8)));
     let any = false; for (let i = 0; i <= n; i++) { const u = i / n; if (this.hit(lerp(x1, x2, u), y, lerp(z1, z2, u), width, force, false)) any = true; }
     if (send && any) Net.send('ev', { t: 'dsl', a: [r3(x1), r3(z1), r3(x2), r3(z2)], y: r3(y), w: r3(width), f: r3(force) });
@@ -243,6 +249,7 @@ const Destruct = {
   },
   // ── craters ──
   crater(x, y, z, R, send = true) {
+    if (TownStructure.active) return TownStructure.hit(x, y - 0.25, z, R, 7, send);
     if (!Settings.get('breakables') || R < 0.8) return;
     const gy = World.groundAt(x, z, y + 1), Y = Number.isFinite(gy) ? gy : y, meshes = [];
     // the bowl: dark, darkest in the middle, fading at the rim (a disc just above the roof)

@@ -18,6 +18,8 @@
 
 **These set the standard; they are not templates.** The user, 2026-10-01: "stop tryna copy Isayama into everything, the point was to let you know the standard of writing that I love, not to recreate AoT in every little moment."
 
+**Environment rebuild, 2026-10-03 (CS-185).** The user rejected the dark, non-destructible locations and asked for beautiful, reactive environments designed around the movement and the canon. `ENVIRONMENTS.md` records how the ten rebuilt spaces use the storyboard. Warm chapel, working garage, industrial shielding, abandoned honeymoon pools and grounded departure hall retain their story roles. The destructible outer works are retired shielding; ordinary play does not enact the live-ring finale. No new plot decisions or changes to Project_0.
+
 ### Agreed
 
 1. **Vee has the swords, Clyde the guns** (LORE 17 stands). The user: "I thought it'd be cool yeah if the girl had the swords and the guy has guns, in my story board I accidentally reverted it."

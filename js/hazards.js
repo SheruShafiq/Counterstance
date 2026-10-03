@@ -142,7 +142,7 @@ const Threats = {
         const gy = World.groundAt(p.x, p.z, p.y + 0.3);
         let hit = p.y - p.r * 0.5 <= gy && p.vy <= 0;
         if (World.solidAt(p.x, p.y + 0.05, p.z)) hit = true;
-        if (hit) { if (p.ghost) this.kill(p); else this.impact(p); continue; } // a copy just goes: the real one's landing arrives as effects
+        if (hit) { if (p.ghost) this.kill(p); else { if (TownStructure.active) TownStructure.hit(p.x, p.y, p.z, p.kind === 'fireball' ? 0.8 : 0.3, p.kind === 'fireball' || p.kind === 'beam' ? 2.5 : 0.7); this.impact(p); } continue; } // a copy just goes: the real one's landing arrives as effects
       }
       if (Math.abs(p.x - P.x) > 80 || Math.abs(p.z - P.z) > 80 || p.y < P.y - 40) { this.kill(p); continue; }
       // player contact

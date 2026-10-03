@@ -2,6 +2,17 @@
 
 Play at **https://counterstance.vercel.app**. Only what you haven't played yet is here. Everything you've already tested is in [TESTED.md](TESTED.md), with your verdict on each. Anything a script could check, I checked myself (e.g. the docs are a 404 on the live site, and no kanji is left).
 
+## 0. Breakable Tombaugh (2026-10-03, CS-185)
+
+The previous location art was rejected. This is the rebuilt version; later story scenes remain unfinished.
+
+- [ ] **Explore Tombaugh → The Club:** cut/shoot the rear service wall. Go upstairs and destroy balcony supports. Dive into the floor. Geometry and collision should disappear together; falling debris can be parried.
+- [ ] **The Long Streets:** run up a stairway, chain the service terraces, wall-run along the long walls, grapple a crossing with **X**, then dive back to the street with **C**. Slide through the low service passages. Try breaking a window to enter a room.
+- [ ] **The Old Honeymoon Strip:** cross the roofs and break the heart-shaped ice pools. Use the height and the open promenade for Counters.
+- [ ] **Scrapyard / Outer Works:** hit an amber-banded pressure vessel. It ruptures after a short beat; parry the fragments. Check the crane, braces, panels and nearby objects react.
+- [ ] **Readability:** compare the chapel, club, workshop and port in ordinary play. Settings → Town visibility / Town reflected light adjusts them. A parry must still put the lights out.
+- [ ] **Co-op:** damage structures on either machine, reconnect, then retry. You should see matching destruction, with the retry restoring the area.
+
 ## 0. Nothing fills the lens, a clean restart (2026-10-02, CS-179)
 
 - [ ] **Lamps:** fight near the lamp posts and let the camera swing past one. Its head shouldn't fill the screen as an orange disc any more (it fades at the lens).
@@ -15,9 +26,9 @@ Play at **https://counterstance.vercel.app**. Only what you haven't played yet i
 - [ ] **Compare:** Settings → Sound → **Cached sounds** off and on, in the same fight. Cached should sound the same, but cheaper. If anything sounds different with it on, which sound?
 - [ ] **F3:** the last line shows `sound N cached (MB) · restores · stalls · heals`. If the sound ever drops out again, note what F3 says (stalls or heals above 0 means the watchdog caught something).
 
-## 0. Tombaugh campaign locations (2026-10-02, CS-177)
+## 0. Tombaugh campaign systems (2026-10-02, CS-177)
 
-These are playable layouts and the first combat skeleton, not finished story scenes.
+The environment part of this batch was rejected and replaced by CS-185 above. These remaining steps concern the opening combat skeleton, checkpoints and travel, not finished story scenes.
 
 - [ ] **New campaign:** start in chapel square. Walk toward the amber exit sign; **F** (Use) or tap its button. Follow the long street to the club. Try street level and the ramp/upper crossing.
 - [ ] **Club:** go around the raised platform to the bar; **F / Wait at the bar · 00:17** starts the outbreak. Fight the taken, then the arriving security wave. Reach the far service exit after clearing them; continue home. Does the space support your movement and Counters?
