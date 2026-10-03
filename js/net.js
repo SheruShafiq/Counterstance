@@ -22,7 +22,7 @@
 //    come through a quieter bus (a setting): side by side, you hear their laptop too.
 'use strict';
 
-const NET_PROTO = 11; // 11: host-owned architectural damage and reconnect snapshot. // 10: campaign locations, checkpoints, clock and objectives. // 9 (2026-10-02): 'hero', 'gform' (Clyde). 8 // 8 (2026-10-02): 'dst', 'dsl', 'crt' (walls carved, craters). 7 (2026-10-02): 'brk', a prop broken (CS-121). 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
+const NET_PROTO = 12; // 12: campaign sandbox summons include height; material destruction presentation.  // 11: host-owned architectural damage and reconnect snapshot. // 10: campaign locations, checkpoints, clock and objectives. // 9 (2026-10-02): 'hero', 'gform' (Clyde). 8 // 8 (2026-10-02): 'dst', 'dsl', 'crt' (walls carved, craters). 7 (2026-10-02): 'brk', a prop broken (CS-121). 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
 const NET_PROTO_OLD = 4; // bumped when the messages change: two different builds warn instead of misbehaving
 
 const b64u = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -579,7 +579,7 @@ const Net = {
         Combat.strike({ src: null, kind: 'melee', weight: m.w, dmg: m.dmg, x: P.x, y: P.y + 1.2, z: P.z, fx: m.fx, fy: P.y + 1.2, fz: m.fz, friendly: true });
         break;
       }
-      case 'dojo': if (this.role === 'host' && Game.mode === 'playground') { if (m.clear) Dojo.clear(); else if (m.hz) Game.hazardAt(m.hz, Partner.here ? Partner : Player); else Dojo.call(m.who, { x: m.x, z: m.z, a: m.a }, !!m.elite, !!m.alien); } break;
+      case 'dojo': if (this.role === 'host' && PG.active) { if (m.clear) Dojo.clear(); else if (m.hz) Game.hazardAt(m.hz, Partner.here ? Partner : Player); else if (ETYPES[m.who] && [m.x,m.z,m.a].every(Number.isFinite)) Dojo.call(m.who, { x: m.x, y: Number.isFinite(m.y)?m.y:0, z: m.z, a: m.a }, !!m.elite, !!m.alien); } break;
       case 'ctr': this.theirCtrAt = performance.now() / 1000; if (this.theirCtrAt - this.myCtrAt < 1.5) this.merge(); break;
       case 'par': this.theirParryAt = performance.now() / 1000; if (this.theirParryAt - this.myParryAt < this.STEP_T) this.inStep(); break;
       case 'ping': this.send('ev', { t: 'pong', s: m.s }); break;

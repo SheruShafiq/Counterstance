@@ -123,12 +123,14 @@ const Campaign = {
     el.innerHTML = '<div class="cp-heading"></div><div class="cp-objective"></div><div class="cp-line" aria-live="polite"></div><button class="cp-action" type="button"></button>';
     const css = document.createElement('style'); css.textContent = '#campaign-hud{position:fixed;left:50%;top:max(72px,10vh);transform:translateX(-50%);width:min(580px,86vw);text-align:center;pointer-events:none;z-index:12;color:#f4efe4;text-shadow:0 2px 4px #000;font:12px/1.5 "Chivo Mono",monospace}#campaign-hud[hidden]{display:none}.cp-heading{color:#e7b576;letter-spacing:.12em;font-size:11px}.cp-objective{margin-top:6px}.cp-line{position:fixed;top:56vh;left:50%;transform:translateX(-50%);width:min(640px,85vw);background:#050505db;padding:10px 14px;border-left:2px solid #b68144;font-size:14px}.cp-line:empty{display:none}.cp-action{pointer-events:auto;margin-top:12px;background:#0a0907e8;border:1px solid #b68a56;color:#ffdfa2;padding:12px 20px;font:inherit;cursor:pointer}.cp-action[hidden]{display:none}@media(max-height:500px){#campaign-hud{top:48px}.cp-objective{font-size:10px}.cp-line{top:47vh;font-size:11px}}';
     document.head.appendChild(css); document.body.appendChild(el); this.el = el;
+    const sandbox=document.createElement('button');sandbox.type='button';sandbox.className='cp-action cp-sandbox';sandbox.textContent='Fights · powers · rebuild [Tab]';sandbox.hidden=true;sandbox.onpointerdown=e=>{e.preventDefault();e.stopPropagation();PG.open();};el.appendChild(sandbox);
     el.querySelector('button').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.use(); });
   },
   updateUI() {
     this.ui(); this.el.hidden = Game.mode !== 'campaign' || Game.state !== 'play'; if (this.el.hidden) return;
     this.el.querySelector('.cp-heading').textContent = `${this.explore ? 'EXPLORATION' : 'CHAPTER 1'} · DAY ${Math.floor(this.clock / 86400) + 1} · ${this.clockText()}`;
     this.el.querySelector('.cp-objective').textContent = this.awaitingHost && !Net.connected ? 'Host disconnected. Reconnect, or retry this checkpoint solo.' : this.objective(); this.el.querySelector('.cp-line').textContent = this.dialogue || '';
+    this.el.querySelector('.cp-sandbox').hidden=!this.explore;
     const a = this.action(), b = this.el.querySelector('button'); b.hidden = !a; b.textContent = `${Touch.on ? '' : Input.label('use') + ' · '}${a}`;
   },
   openLocations() {

@@ -28,7 +28,7 @@ const Menu = {
     on('p-options', () => this.options('controls'));
     on('p-coop', () => CoopUI.open());
     on('p-quit', () => Game.toTitle());
-    on('p-pg', () => Game.mode === 'campaign' ? Campaign.openLocations() : PG.open());
+    on('p-pg', () => PG.active ? PG.open() : Campaign.openLocations());
     on('d-retry', () => Game.retry());
     on('d-top', () => (Game.mode === 'arcade' ? Game.toTitle() : (Game.mode === 'story' || Game.mode === 'campaign') ? Game.toTitle() : Game.start(1)));
     on('v-title', () => Game.toTitle());
@@ -83,7 +83,7 @@ const Menu = {
       $('p-restart-s').textContent = story ? (Level.checkpoint > 0 ? `After ${titleCase(NIGHT_ONE.rooms[Level.checkpoint - 1].name)}` : 'The start of the night') : co && !pg ? 'For both of you' : '';
       $('p-quit').querySelector('.mi-k').textContent = co ? 'Quit to title (still connected)' : 'Quit to title';
       $('p-pg').hidden = !pg && Game.mode !== 'campaign';
-      $('p-pg').querySelector('.mi-k').textContent = Game.mode === 'campaign' ? 'Explore Tombaugh' : 'Go to · summon';
+      $('p-pg').querySelector('.mi-k').textContent = PG.active ? 'Go to · fights · powers' : 'Explore Tombaugh';
       if (Game.mode === 'campaign') { $('p-restart-k').textContent = 'Restart from checkpoint'; $('p-restart-s').textContent = Campaign.def.name; }
     }
     requestAnimationFrame(() => this.focusFirst());
@@ -256,7 +256,7 @@ const Menu = {
     const pct = (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`);
     range('flash', 'flashes', pct); range('motion', 'motionFx', pct); range('stop', 'hitstop', pct); range('grade', 'grade', pct); range('grain', 'grain', pct);
     range('hud', 'hudScale', (v) => `${Math.round(v * 100)}%`); range('dmgs', 'dmgSize', (v) => `${Math.round(v * 100)}%`);
-    check('ink', 'inkFrames'); check('speckle', 'speckle'); check('elimpress', 'elimPress'); check('perfhud', 'perfHud'); check('csfx', 'classicSfx'); check('bake', 'bakeSfx'); { const el = $('s-hero'); if (el) { el.checked = Settings.get('hero') === 'clyde'; el.addEventListener('change', () => Player.setHero(el.checked ? 'clyde' : 'vee', true)); } } range('sspace', 'sfxSpace', pct); range('shafts', 'shafts', pct); range('oblur', 'objectBlur', pct); range('bblur', 'bodyBlur', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('townlight', 'townLight', pct); range('townglow', 'townGlow', pct); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
+    check('ink', 'inkFrames'); check('speckle', 'speckle'); check('elimpress', 'elimPress'); check('perfhud', 'perfHud'); check('csfx', 'classicSfx'); check('bake', 'bakeSfx'); { const el = $('s-hero'); if (el) { el.checked = Settings.get('hero') === 'clyde'; el.addEventListener('change', () => Player.setHero(el.checked ? 'clyde' : 'vee', true)); } } range('sspace', 'sfxSpace', pct); range('shafts', 'shafts', pct); range('oblur', 'objectBlur', pct); range('bblur', 'bodyBlur', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('townlight', 'townLight', pct); range('townglow', 'townGlow', pct); range('townfx', 'townDestructionFx', pct); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
     range('astart', 'arcadeStart', (v) => `WAVE ${v}${v % 5 === 0 ? ' · BOSS' : ''}`, (v) => { Settings.set('arcadeStart', v); this.refreshTitle(); });
     range('acount', 'arcadeCount', (v) => ['FEWER', 'NORMAL', 'MORE'][v]);
     range('haz', 'hazards', (v) => ['OFF', 'CALM', 'NORMAL', 'WILD'][v]);

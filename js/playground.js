@@ -117,21 +117,28 @@ const Dojo = {
   MAX: Infinity, // alive at once: no limit (it was 10, then 60; the user, 2026-10-01: "I like that I can summon 60 dudes, make it unlimited though")
   call(type, from, elite = false, alien = false) {
     const f = Cam.forward(_v1);
-    if (Net.guest_) { Net.send('ev', { t: 'dojo', who: type, elite, alien, x: r3(Player.x), z: r3(Player.z), a: r3(Math.atan2(f.x, f.z)) }); return; }
+    if (Net.guest_) { Net.send('ev', { t: 'dojo', who: type, elite, alien, x: r3(Player.x), y: r3(Player.y), z: r3(Player.z), a: r3(Math.atan2(f.x, f.z)) }); return; }
     if (Enemies.list.filter((q) => q.alive).length >= this.MAX) { HUD.notes.push({ text: `${this.MAX} AT ONCE · H CLEARS`, t: 0, color: '#aaa' }); return; }
-    const P = from || { x: Player.x, z: Player.z, a: Math.atan2(f.x, f.z) }, a = P.a + rand(-0.7, 0.7), r = type === 'gunner' || type === 'caster' ? rand(11, 14) : rand(6, 9);
+    const P = from || { x: Player.x, y: Player.y, z: Player.z, a: Math.atan2(f.x, f.z) }, a = P.a + rand(-0.7, 0.7), r = type === 'gunner' || type === 'caster' ? rand(11, 14) : rand(6, 9);
     let x = P.x + Math.sin(a) * r, z = P.z + Math.cos(a) * r;
     const d = Math.hypot(x + 95, z);
-    if (Math.hypot(P.x + 95, P.z) < 16 && d > 13) { x = -95 + (x + 95) / d * 13; z = z / d * 13; } // in the dojo: stay in the ring
+    if (Game.mode === 'playground' && Math.hypot(P.x + 95, P.z) < 16 && d > 13) { x = -95 + (x + 95) / d * 13; z = z / d * 13; } // in the dojo: stay in the ring
     else [x, z] = World.clampInside(x, z, 2); // anywhere else: in front of you, inside the walls
+    let gy;
+    if (Game.mode === 'campaign') {
+      const spot = PG.spawnSpot(P, a, r); if (!spot) { HUD.notes.push({text:'NO CLEAR FOOTING · MOVE INTO THE OPEN',t:0,color:COL.gold}); return; }
+      [x, gy, z] = spot;
+    }
     const e = Enemies.spawn(type, x, z, { spawn: type === 'caster' ? 'fade' : 'drop', elite: elite && !ETYPES[type].boss, alien });
-    FX.ring(x, 0.04, z, 1.6, 0.2, { color: e.cfg.rim, life: 0.6, thick: 0.06, ground: true, ease: 'inCubic' });
+    if (gy !== undefined) { e.y = gy + (e.cfg.fly ? 4.5 : 0); e.hoverY = gy + 4.5; e.spawnMode = 'fade'; e.fadeT = 0; e.vy = 0; }
+    FX.ring(x, (gy || 0) + 0.04, z, 1.6, 0.2, { color: e.cfg.rim, life: 0.6, thick: 0.06, ground: true, ease: 'inCubic' });
   },
   clear() {
     if (Net.guest_) { Net.send('ev', { t: 'dojo', clear: 1 }); return; }
     for (const e of Enemies.list) if (e.alive) e.die({ dir: [e.x - Player.x, e.z - Player.z], power: 0.8, kind: 'recoil' });
     for (const p of Threats.projs) Threats.kill(p);
     for (const b of Threats.beams) b.dead = true;
+    Threats.hazards.length = 0; Threats.waves.length = 0;
   },
   // the readout: what was answered, and how well timed (manual parries), over the hero's head
   report(cls, s, carried) {
@@ -154,8 +161,25 @@ const PG_HAZARDS = [
 ];
 const PG = {
   last: { k: 'enemy', id: 'ronin' }, n: 1, elite: false, alien: false, built: false,
+  invulnerable: false,
+  get active() { return Game.mode === 'playground' || (Game.mode === 'campaign' && Campaign.explore); },
+  spawnSpot(P, a, r) {
+    // Search the actual surviving floor at the summoner's height, including roofs and opened service beds.
+    for (let i=0;i<40;i++) {
+      const angle=a+(i%2?1:-1)*Math.ceil(i/2)*.31, radius=Math.max(2.5,r-Math.floor(i/12)*2.5);
+      const [x,z]=World.clampInside(P.x+Math.sin(angle)*radius,P.z+Math.cos(angle)*radius,2), y=World.groundAt(x,z,(P.y||0)+1);
+      if (!Number.isFinite(y) || Math.abs(y-(P.y||0))>2) continue;
+      if ([-.65,.65].some(dx=>[-.65,.65].some(dz=>World.solidAt(x+dx,y+.6,z+dz)||World.solidAt(x+dx,y+2.5,z+dz)||Math.abs(World.groundAt(x+dx,z+dz,y+.1)-y)>.4))) continue;
+      if (Enemies.list.some(e=>e.alive&&Math.hypot(e.x-x,e.z-z)<1.3&&Math.abs(e.y-y)<3)) continue;
+      return [x,y,z];
+    }
+    return null;
+  },
+  ready(weight) { Combat.debt=weight; Abilities.cd=0; HUD.notes.push({text:`${weight} WEIGHT · HOLD ${Input.label('release')} FOR A COUNTER · HOLD ${Input.label('ability')} FOR ABILITIES`,t:0,color:COL.gold}); this.sync(); },
+  encounter(types) { this.last={k:'squad',types}; if(Game.state==='paused')Game.resume(); this.again(); },
+  rebuild() { if(Game.mode==='campaign'&&Campaign.explore) { Game.resume(); Loading.run(()=>Campaign.start(null,Campaign.place)); } },
   open() {
-    if (Game.mode !== 'playground' || !['play', 'paused'].includes(Game.state)) return;
+    if (!this.active || !['play', 'paused'].includes(Game.state)) return;
     this.build(); this.sync();
     Game.state = 'paused'; Sound.muffle(400, 0.1); Input.unlock(); Menu.open('pgmenu');
   },
@@ -174,9 +198,30 @@ const PG = {
     document.getElementById('pg-back').addEventListener('click', () => Game.resume());
     document.getElementById('pg-kready').addEventListener('click', () => this.kaguraReady());
     document.getElementById('pg-tune').addEventListener('click', () => this.openTune());
+    const powers=document.getElementById('pg-powers'), fights=document.getElementById('pg-fights');
+    ['release','kagura','thunder','star'].forEach((id,i)=>powers.appendChild(btn(`Counter ${i+1}`, 'Set its Weight · hold Counter to charge',()=>this.ready(Math.ceil(COUNTER_FORMS[id].debt)))));
+    [50,250,1000].forEach(w=>powers.appendChild(btn(`${w} Weight`, 'Bigger Counters, charged jumps and abilities',()=>this.ready(w))));
+    for(const [name,types] of [['Street fight',['ronin','ronin','ronin','dancer','gunner']],['Heavy demolition',['brute','brute','gunner','caster']],['Swarm',Array(12).fill('ronin')],['Duel',['duelist']]]) fights.appendChild(btn(name,`${types.length} enemies`,()=>this.encounter(types)));
+    document.getElementById('pg-safe').onchange=e=>{this.invulnerable=e.target.checked;};
+    document.getElementById('pg-heal').onclick=()=>{Player.hp=Player.maxHp; Abilities.cd=0; this.sync();};
+    document.getElementById('pg-hero').onclick=()=>{const ids=Object.keys(HEROES);Player.setHero(ids[(ids.indexOf(Player.hero)+1)%ids.length]);this.sync();};
+    document.getElementById('pg-rebuild').onclick=()=>this.rebuild();
     document.getElementById('pg-cs').addEventListener('click', () => { Game.resume(); Menu.closeAll && Menu.closeAll(); Cutscene.play(CS_BIRTH); }); // the cutscene test (cutscene.js)
   },
   sync() {
+    if(!this.built)return;
+    const town=Game.mode==='campaign',go=document.getElementById('pg-go');
+    if(this.goTown!==town) {
+      this.goTown=town; go.replaceChildren();
+      const places=town?TOMBAUGH:PLAYGROUND.stations;
+      places.forEach((s,i)=>{const b=document.createElement('button');b.className='mi pgb';b.type='button';const span=document.createElement('span');span.className='mi-k';span.textContent=titleCase(s.name);b.appendChild(span);b.onclick=()=>{Game.resume();Loading.run(()=>town?Campaign.start(null,s.id):Game.startPlayground(i));};go.appendChild(b);});
+    }
+    document.getElementById('pg-h').textContent=town?`${Campaign.def.name} · Sandbox`:'Playground';
+    document.getElementById('pg-rebuild').hidden=!town;
+    document.getElementById('pg-cs').hidden=town;
+    document.getElementById('pg-safe').checked=this.invulnerable;
+    document.getElementById('pg-hero').querySelector('.mi-k').textContent=`Hero: ${Player.def.name} · switch`;
+    document.getElementById('pg-power-state').textContent=`${Math.floor(Combat.debt)} Weight · ${Math.ceil(Player.hp)} health`;
     const n = document.getElementById('pg-n'); if (n) { n.value = this.n; document.getElementById('pg-n-o').textContent = `×${this.n}`; }
     const el = document.getElementById('pg-elite'); if (el) el.checked = this.elite;
     const al = document.getElementById('pg-alien'); if (al) al.checked = this.alien;
@@ -235,7 +280,9 @@ const PG = {
   syncTune() { for (const [, key, , , , , fmt] of this.TUNE_ROWS) { const el = document.getElementById('tn-' + key); if (el) { el.value = Tune.get(key); document.getElementById('tno-' + key).textContent = fmt(Tune.get(key)); } } },
   fire(what) { this.last = what; if (Game.state === 'paused') Game.resume(); setTimeout(() => this.again(), 60); }, // back in the game first, so you see them arrive
   again() {
+    if(!this.active)return;
     const w = this.last;
+    if(w.k==='squad'){for(const id of w.types)Dojo.call(id,null,this.elite,this.alien);return;}
     for (let i = 0; i < this.n; i++) {
       if (w.k === 'enemy') Dojo.call(w.id, null, this.elite, this.alien);
       else if (Net.guest_) Net.send('ev', { t: 'dojo', hz: w.id });
@@ -246,14 +293,14 @@ const PG = {
 
 // Playground keys: the menu, stations, Weight, the readout. Only while playing the playground.
 window.addEventListener('keydown', (e) => {
-  if (Game.mode !== 'playground') return;
+  if (!PG.active || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName)) return;
   if (e.code === 'Tab' && !e.repeat) { if (Menu.cur === 'pgmenu') Game.resume(); else if (Game.state === 'play') PG.open(); e.preventDefault(); return; }
   if (Game.state !== 'play') return;
-  if (/^Digit[0-9]$/.test(e.code)) { const k = +e.code[5] === 0 ? 9 : +e.code[5] - 1; Game.startPlayground(k); e.preventDefault(); } // co-op: only you go (net.js)
+  if (Game.mode === 'playground' && /^Digit[0-9]$/.test(e.code)) { const k = +e.code[5] === 0 ? 9 : +e.code[5] - 1; Game.startPlayground(k); e.preventDefault(); } // co-op: only you go (net.js)
   if (e.code === 'KeyT') PG.again(); // anywhere: whatever you summoned last
   if (e.code === 'KeyV') Player.setHero(Player.hero === 'clyde' ? 'vee' : 'clyde'); // V: play as Vee (the blade) or Clyde (the gun), CS-005
   if (e.code === 'KeyH') Dojo.clear();
-  if (Game.pgStation === 9) { // the dojo's old keys
+  if (Game.mode === 'playground' && Game.pgStation === 9) { // the dojo's old keys
     const who = { KeyY: 'brute', KeyU: 'gunner', KeyI: 'caster', KeyO: 'dancer', KeyP: 'duelist', KeyK: 'herald' }[e.code];
     if (who) { PG.last = { k: 'enemy', id: who }; Dojo.call(who); }
   }

@@ -160,6 +160,7 @@ const Abilities = {
     const d = norm3(c[0] - sx, c[1] - sy, c[2] - sz), L = Math.hypot(c[0] - sx, c[1] - sy, c[2] - sz) + 6;
     const ex = sx + d[0] * L, ey = sy + d[1] * L, ez = sz + d[2] * L, dmg = 25 + 18 * w;
     P.faceTo(c[0], c[2]);
+    if(TownStructure.active)TownStructure.lance(sx,sy,sz,ex,ey,ez,.35+Math.sqrt(w)*.16,Math.min(30,1+w*.5));
     for (const e of Enemies.list) {
       if (!e.alive) continue; const q = e.center;
       const t = clamp01(((q[0] - sx) * d[0] + (q[1] - sy) * d[1] + (q[2] - sz) * d[2]) / L), px = sx + d[0] * L * t, py = sy + d[1] * L * t, pz = sz + d[2] * L * t;

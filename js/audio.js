@@ -1880,7 +1880,42 @@ const Sound = (() => {
   // that action played before (often a sound shared with other actions); new is its own recipe on the kit above. A call site asks
   // for its ACTION (Sound.say('blink')), and Settings → Audio → "Classic sounds" picks which one plays.
   const classicOn = () => !!Settings.get('classicSfx');
+  // Architecture has its own contact, material and falling-weight voices (CS-186). These also play in Classic.
+  // Short middles carry on a phone; cached takes keep a whole facade from building hundreds of live synth chains.
+  function townGlass(o) {
+    const t=now(),B=bus2(o.pan||0,{world:true,drive:1.2,space:.16});
+    snap({t,gain:.7,bright:1.6,dest:B});crunch({t:t+.006,f:3200,d:.035,gain:.4,dest:B});
+    for(let i=0;i<7;i++)modal({t:t+.018+i*.033,mat:'katana',pitch:rand(1.4,2.7),gain:.008*(1-i*.09),damp:.08,dest:B});
+    grit({t:t+.025,d:.65,n:22,f:6200,q:4,gain:.18,dest:B});
+  }
+  function townMetal(o) {
+    const t=now(),B=bus2(o.pan||0,{world:true,drive:2,space:.18});
+    snap({t,gain:.7,dest:B});crunch({t,f:840,d:.12,gain:.6,dest:B});
+    modal({t,mat:'plate',pitch:.63,gain:.07,damp:.65,dest:B});
+    modal({t:t+.065,mat:'plate',pitch:1.19,gain:.032,damp:.45,dest:B});
+    thump({t,f:82,d:.22,gain:.35,dest:B});grit({t:t+.09,d:.55,n:12,f:2100,gain:.1,dest:B});
+  }
+  function townStone(o) {
+    const t=now(),B=bus2(o.pan||0,{world:true,drive:2.4,space:.2});
+    snap({t,gain:.85,bright:.7,dest:B});crunch({t,f:570,d:.085,gain:.7,dest:B});
+    modal({t,mat:'stone',pitch:.9,gain:.23,dest:B});thump({t,f:68,d:.28,gain:.4,dest:B});
+    for(let i=0;i<5;i++)modal({t:t+.06+i*.045,mat:'stone',pitch:rand(1.1,2),gain:.08*(1-i*.14),dest:B});
+    grit({t:t+.035,d:.8,n:24,f:1600,q:2,gain:.22,dest:B});
+  }
+  function townCollapse(o) {
+    const t=now(),B=bus2(o.pan||0,{world:true,drive:2.5,space:.23});
+    crunch({t,f:440,d:.2,gain:.35,dest:B});
+    for(let i=0;i<5;i++){const ti=t+i*.16;modal({t:ti,mat:'stone',pitch:rand(.8,1.3),gain:.16/(1+i*.2),dest:B});thump({t:ti,f:85+i*4,d:.27,gain:.12,dest:B,click:.1});crunch({t:ti+.012,f:680+i*150,d:.07,gain:.24,dest:B});}
+    grit({t:t+.08,d:1.15,n:32,f:1500,q:2,gain:.17,dest:B});
+  }
+  function townPressure(o) {
+    const t=now(),B=bus2(o.pan||0,{world:true,drive:2,space:.2});
+    snap({t,gain:1,dest:B});thump({t,f:62,d:.4,gain:.5,dest:B});
+    crunch({t,f:740,d:.12,gain:.5,dest:B});noise({t:t+.025,a:.006,d:.55,gain:.22,dest:B,filter:'bandpass',f:2400,f2:650,fTime:.5});
+    modal({t:t+.04,mat:'plate',pitch:.7,gain:.055,dest:B,damp:.6});
+  }
   const SFX = {
+    town_glass: [townGlass,townGlass], town_metal: [townMetal,townMetal], town_stone: [townStone,townStone], town_collapse: [townCollapse,townCollapse], town_pressure: [townPressure,townPressure],
     // movement and the rig
     dash: [() => dashTear(), () => { const t = now(), B = bus2(0); air({ t, d: 0.09, f0: 250, f1: vary(2400), gain: 0.34, dest: B }); scuff({ t, gain: 0.25, dest: B, wet: 0.3 }); cloth({ t: t + 0.01, gain: 0.14, dest: B }); thump({ t, f: 90, d: 0.06, gain: 0.14, dest: B, click: 0 }); }],
     airDash: [() => gasBurst(0.5), () => { const t = now(), B = bus2(0); gas({ t, d: 0.22, gain: 0.34, dest: B, f: 4200 }); modal({ t, mat: 'plate', pitch: 1.6, gain: 0.02, dest: B }); air({ t, d: 0.1, f0: 400, f1: 1800, gain: 0.18, dest: B, cut: false }); }],
@@ -2023,13 +2058,13 @@ const Sound = (() => {
   // (2026-10-03, Clyde's ladder and Counters, measured offline against a sound of their kind: gunFold = transform; sunShot = the sniper's
   // shot; spreeIn = lightning − 3 dB; spreeDash = dash + 4; spreeSpin = one twin-gun round + 2; spreePillar = lightning + 1.7; domeRise =
   // Vee's wheel launch + 4; domeEnd = the slam)
-  const TRIM = { gunFold: -10.3, sunShot: 1.9, spreeIn: -3.7, spreeDash: -7.4, spreeSpin: -10.4, spreePillar: -2, domeRise: -11.5, domeEnd: -0.2, pistolShot: -5, breakerShot: -4.7, shot_shotgun: -2.5, shot_sniper: -4.6, shot_akimbo: -5, cannonFire: -2.7, reloadOut: -16, reloadIn: -15, reloadPerfect: -9.5, reloadJam: -14, dryFire: 9.5, breakerCharge: -14, shotgunPump: -15.4, sniperBolt: -15.3, transform: -6.7, cannonCharge: -8.7, shotHit: -1.2, shotWall: -7.7, ricochet: -5.7, whipHit: -2.6, kickHit: -1, gunWhip: -2.3, gunKick: 3.5, wallBreak: -6, collapse: -4, chip_wood: -9, chip_clay: -11, chip_metal: -12, chip_tile: -8, chip_stone: -13, break_wood: -8, break_clay: -9, break_metal: -13, break_tile: -13, break_stone: -10, slamAttack: 3, plummetLand: 3, dragLand: 2, dash: -10.0, airDash: -19.5, blink: -15.2, follow: -9.7, finisherStep: -8.3, enemyDash: -2.3, wheelLaunch: -11.0, wheelCharge: -17.5, grappleArc: -9.5, grappleHop: -5.7, grappleLand: -8.8, wheelKick: -10.9, spinCut: -16.5, catchSnap: -20.6, podHiss: -18.9, doubleJump: -1.4, wallKickOff: -4.8, vault: -9.7, climb: -7.2, wallCatch: -7.5, wallKick: -3.5, slideJump: -4.8, wheelSpring: -5.8, enemyStep: -7.3, swing: -22.2, wheelWhir: 7.9, wheelAir: -5.6, plummetStart: -0.4, dragDown: 0.8, finisherSwing: -24, kaguraSwing: -18.8, dragonDive: -19.8, chiburi: -8.1, thunderCharge: -8.6, swordFlick: -22.1, catchSwing: -9.7, parryRound: -10.8, strainShove: -21.4, hit: -4.3, wheelHit: 12, beamHit: -7.7, kaguraHit: -7.1, dragonBurn: -8.4, kneeHurt: -12.4, wheelLand: -13.7, catchLand: -11.3, sheath: -14.2, blast: -6.4, blastFar: -3.1, waveDrop: -5.9, godLanding: -6.7, lightning: -6.9, thunderFar: -10.1, thunderGod: -5.4, iaiLevel: -17.8, rushLevel: -12.6, jumpCharged: -14.8, wheelLevel: -12.5, jumpTier: -12.9, gatherTier: -17.4, glintEnemy: -11.1, glintSky: -12.6, release: -5.0, killLine: -12.9 };
+  const TRIM = { town_glass: -9, town_metal: -13, town_stone: -18, town_collapse: -8, town_pressure: -10, gunFold: -10.3, sunShot: 1.9, spreeIn: -3.7, spreeDash: -7.4, spreeSpin: -10.4, spreePillar: -2, domeRise: -11.5, domeEnd: -0.2, pistolShot: -5, breakerShot: -4.7, shot_shotgun: -2.5, shot_sniper: -4.6, shot_akimbo: -5, cannonFire: -2.7, reloadOut: -16, reloadIn: -15, reloadPerfect: -9.5, reloadJam: -14, dryFire: 9.5, breakerCharge: -14, shotgunPump: -15.4, sniperBolt: -15.3, transform: -6.7, cannonCharge: -8.7, shotHit: -1.2, shotWall: -7.7, ricochet: -5.7, whipHit: -2.6, kickHit: -1, gunWhip: -2.3, gunKick: 3.5, wallBreak: -6, collapse: -4, chip_wood: -9, chip_clay: -11, chip_metal: -12, chip_tile: -8, chip_stone: -13, break_wood: -8, break_clay: -9, break_metal: -13, break_tile: -13, break_stone: -10, slamAttack: 3, plummetLand: 3, dragLand: 2, dash: -10.0, airDash: -19.5, blink: -15.2, follow: -9.7, finisherStep: -8.3, enemyDash: -2.3, wheelLaunch: -11.0, wheelCharge: -17.5, grappleArc: -9.5, grappleHop: -5.7, grappleLand: -8.8, wheelKick: -10.9, spinCut: -16.5, catchSnap: -20.6, podHiss: -18.9, doubleJump: -1.4, wallKickOff: -4.8, vault: -9.7, climb: -7.2, wallCatch: -7.5, wallKick: -3.5, slideJump: -4.8, wheelSpring: -5.8, enemyStep: -7.3, swing: -22.2, wheelWhir: 7.9, wheelAir: -5.6, plummetStart: -0.4, dragDown: 0.8, finisherSwing: -24, kaguraSwing: -18.8, dragonDive: -19.8, chiburi: -8.1, thunderCharge: -8.6, swordFlick: -22.1, catchSwing: -9.7, parryRound: -10.8, strainShove: -21.4, hit: -4.3, wheelHit: 12, beamHit: -7.7, kaguraHit: -7.1, dragonBurn: -8.4, kneeHurt: -12.4, wheelLand: -13.7, catchLand: -11.3, sheath: -14.2, blast: -6.4, blastFar: -3.1, waveDrop: -5.9, godLanding: -6.7, lightning: -6.9, thunderFar: -10.1, thunderGod: -5.4, iaiLevel: -17.8, rushLevel: -12.6, jumpCharged: -14.8, wheelLevel: -12.5, jumpTier: -12.9, gatherTier: -17.4, glintEnemy: -11.1, glintSky: -12.6, release: -5.0, killLine: -12.9 };
   let trimDb = 0;
   // wetK: how much of the space the new sounds get (the user, 2026-10-02: "they have too much reverb/echo"): Settings → Audio → "Echo"
   // scales the rooftop send, the slaps and the hall sends of every new sound (default 30% of the first pass). The old sounds and
   // level 3's (approved as they are) play at 1.
   // Clyde's gun had no sounds before the new set, so it keeps its own in both (the classic stand-in was a distant enemy's shot)
-  const OWN = new Set(['pistolShot', 'breakerShot', 'breakerCharge', 'shotHit', 'shotWall', 'ricochet', 'dryFire', 'reloadOut', 'reloadIn', 'reloadPerfect', 'reloadJam', 'gunWhip', 'whipHit', 'gunKick', 'kickHit', 'transform', 'shot_shotgun', 'shotgunPump', 'shot_sniper', 'sniperBolt', 'shot_akimbo', 'cannonCharge', 'cannonFire', 'gunFold', 'sunShot', 'spreeIn', 'spreeDash', 'spreeSpin', 'spreePillar', 'domeRise', 'domeEnd']);
+  const OWN = new Set(['town_glass','town_metal','town_stone','town_collapse','town_pressure','pistolShot', 'breakerShot', 'breakerCharge', 'shotHit', 'shotWall', 'ricochet', 'dryFire', 'reloadOut', 'reloadIn', 'reloadPerfect', 'reloadJam', 'gunWhip', 'whipHit', 'gunKick', 'kickHit', 'transform', 'shot_shotgun', 'shotgunPump', 'shot_sniper', 'sniperBolt', 'shot_akimbo', 'cannonCharge', 'cannonFire', 'gunFold', 'sunShot', 'spreeIn', 'spreeDash', 'spreeSpin', 'spreePillar', 'domeRise', 'domeEnd']);
   // ── sounds asked for many times a second, baked (CS-183) ───────────────────────────────────────────────────────────────
   // The user, 2026-10-02: "akimbo machine gun is the perfect example, as soon as too many audios play, the game lags and then the
   // audio goes mute". Measured (dev/scenarios/akimbo-audio.js, on an M4): every round of Twin Storm made three sounds (the shot,
@@ -2042,7 +2077,7 @@ const Sound = (() => {
   // instant play once, a little louder; past eight of one at once, the oldest fades out.
   const q10 = (x) => Math.round(x * 10) / 10;
   const big = (o, set) => (set === 'c' ? { big: !!o.big } : {}); // (only the old prop breaks get bigger)
-  const HOT = { // the action → what its sound depends on besides the pan (applied live), in the set that's playing; 0 = nothing
+  const HOT = { town_glass: 0, town_metal: 0, town_stone: 0, town_collapse: 0, town_pressure: 0, // the action → what its sound depends on besides the pan (applied live), in the set that's playing; 0 = nothing
     pistolShot: 0, breakerShot: 0, shot_akimbo: 0, shot_shotgun: 0, shot_sniper: 0, shotgunPump: 0, sniperBolt: 0, dryFire: 0,
     shotHit: 0, shotWall: 0, ricochet: 0, gunWhip: 0, whipHit: 0, gunKick: 0, kickHit: 0, // (the gun's own: always the new set, which ignores the power)
     enemyStep: 0, enemyDash: 0, glintEnemy: (o) => ({ heavy: !!o.heavy }),

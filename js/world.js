@@ -394,12 +394,12 @@ const World = {
       if (k.off || b.y + b.h <= k.y0 || b.y >= k.y1 - 0.02) continue;
       const cx = clamp(b.x, k.x0, k.x1), cz = clamp(b.z, k.z0, k.z1);
       let dx = b.x - cx, dz = b.z - cz; const d = Math.hypot(dx, dz);
-      if (d < b.r) {
+      if (d < b.r + (k.town ? .006 : 0)) {
         if (d < 1e-5) { // centre inside: push out along the shallowest axis
           const px = Math.min(b.x - k.x0, k.x1 - b.x), pz = Math.min(b.z - k.z0, k.z1 - b.z);
           if (px < pz) { dx = b.x - k.x0 < k.x1 - b.x ? -1 : 1; dz = 0; } else { dz = b.z - k.z0 < k.z1 - b.z ? -1 : 1; dx = 0; }
           b.x += dx * (px + b.r); b.z += dz * (pz + b.r);
-        } else { const push = (b.r - d) / d; b.x += dx * push; b.z += dz * push; dx /= d; dz /= d; }
+        } else { const push = Math.max(0, b.r - d) / d; b.x += dx * push; b.z += dz * push; dx /= d; dz /= d; }
         const vn = b.vx * dx + b.vz * dz; if (vn < 0) { b.vx -= dx * vn; b.vz -= dz * vn; }
         res.wall = true; res.wallN = [dx, dz]; res.wallBox = k;
       }

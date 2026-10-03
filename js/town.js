@@ -3,9 +3,9 @@
 'use strict';
 
 const TownStructure = {
-  nodes: [], grid: new Map(), pending: [], dirty: new Set(), stamp: 0,
+  nodes: [], grid: new Map(), pending: [], dirty: new Set(), stamp: 0, fxAt: -1, fxLeft: 0, soundAt: {}, fallBudget: 0,
   get active() { return World.layout && World.layout.kind === 'campaign'; },
-  clear() { this.nodes = []; this.grid.clear(); this.pending = []; this.dirty.clear(); this.stamp = 0; },
+  clear() { this.nodes = []; this.grid.clear(); this.pending = []; this.dirty.clear(); this.stamp = 0; this.fxAt=-1; this.soundAt={}; },
   add(row, mat, shape, solid, opts = {}) {
     // Visual panel joints are not cracks a body's centre can fall through.
     const [x,y,z,w,h,d] = row, pad=solid?.025:0, b = { x0:x-w/2-pad,x1:x+w/2+pad,y0:y-h/2,y1:y+h/2,z0:z-d/2-pad,z1:z+d/2+pad };
@@ -18,7 +18,7 @@ const TownStructure = {
   },
   reset() {
     if (!this.active) return;
-    this.pending=[]; Player.townImpactAt=0;
+    this.pending=[]; this.fxAt=-1; this.soundAt={}; Player.townImpactAt=0;
     for (const n of this.nodes) { n.alive=true; n.hp=n.maxHp; n.b.off=false; if(n.solid && !World.boxes.includes(n.b)) World.boxes.push(n.b); if(n.ramp&&!World.ramps.includes(n.ramp))World.ramps.push(n.ramp); this.draw(n); }
     this.flush(); World.index();
   },
@@ -39,16 +39,55 @@ const TownStructure = {
   apply(ids, power, x,y,z, send=true) {
     if (!this.active || !Settings.get('breakables') || !ids.length) return false;
     if(Net.guest_ && send) { Net.send('ev',{t:'townHit',place:Campaign.place,ids,power,x,y,z}); return true; }
-    const gone=[], hurt=[];
+    const gone=[], hurt=[]; this.fallBudget=10;
     for(const id of ids) { const n=this.nodes[id]; if(!n || !n.alive) continue; n.hp-=power; if(n.hp<=0) this.remove(n,x,y,z,gone); else hurt.push([id,n.hp]); }
     if(gone.length) {
       this.flush(); World.index();
-      Sound.say(gone.length>12?'collapse':'wallBreak',{pan:panOf(x,z),n:gone.length});
-      FX.chips(x,y,z,{dir:[0,1,0],n:Math.min(24,4+gone.length),speed:[3,9],size:[0.05,0.16]});
-      Cam.addTrauma(Math.min(.28,gone.length*.008));
-    } else if(hurt.length) { Sound.say('chip_metal',{pan:panOf(x,z)}); FX.chips(x,y,z,{dir:[0,.5,0],n:3,speed:[2,4],size:[.03,.07]}); }
+    }
+    this.present(gone,hurt,x,y,z);
     if(send && Net.host_) Net.send('ev',{t:'townBreak',place:Campaign.place,gone,hurt,x,y,z});
     return !!(gone.length||hurt.length);
+  },
+  material(n) { return n.mat==='glass'||n.mat==='ice'?'glass':['metal','copper','amber','blue','rose','white','dim'].includes(n.mat)?'metal':'stone'; },
+  sound(name,x,z,gap=.075) {
+    if(Time.real<(this.soundAt[name]??-1))return;
+    this.soundAt[name]=Time.real+gap; Sound.say(name,{pan:panOf(x,z)});
+  },
+  present(gone,hurt,x,y,z) {
+    // Reliable structural events carry the presentation too. Keep these local: no duplicate FX/SFX packets.
+    netMute(1);try {
+      const scale=Settings.get('townDestructionFx')*Settings.get('motionFx');
+      if(this.fxAt!==Time.real){this.fxAt=Time.real;this.fxLeft=48;}
+      const ids=gone.length?gone:hurt.map(v=>v[0]), step=Math.max(1,Math.ceil(ids.length/12)), heard=new Set();
+      for(let i=0;i<ids.length;i+=step) {
+        const n=this.nodes[ids[i]];if(!n||n.mat==='pool')continue;
+        const m=this.material(n),px=clamp(x,n.b.x0,n.b.x1),py=clamp(y,n.b.y0,n.b.y1),pz=clamp(z,n.b.z0,n.b.z1);
+        const dx=n.x-x,dz=n.z-z,L=Math.hypot(dx,dz)||1;
+        if(!heard.has(m)){heard.add(m);this.sound(gone.length?'town_'+m:'chip_'+(m==='glass'?'tile':m),px,pz);}
+        const count=Math.min(this.fxLeft,Math.round((gone.length?8:3)*scale));this.fxLeft-=count;
+        if(count<=0)continue;
+        if(m==='stone')FX.dust(px,py,pz,Math.ceil(count*.45),{dir:[dx/L,dz/L],speed:4,size:[.18,.48],life:[.25,.65],color:'#a9a99e',up:1.2});
+        for(let j=0;j<count;j++) {
+          const vx=dx/L*rand(2,7)+rand(-3,3),vy=rand(2,7),vz=dz/L*rand(2,7)+rand(-3,3);
+          if(m==='glass')FX.shard(px,py,pz,vx,vy,vz,{size:rand(.045,.14),color:pick(['#d7f9ff','#82c5d1','#edfaff']),life:rand(.4,1),grav:22});
+          else if(m==='metal')FX.spark(px,py,pz,vx*1.5,vy,vz*1.5,{color:pick(['#ffbc75','#ffedcb']),life:rand(.16,.5),grav:20,len:.09,width:.018});
+          else FX.shard(px,py,pz,vx,vy,vz,{size:rand(.06,.19),color:TownArt.colors[n.mat]||'#999b94',life:rand(.45,1),grav:24});
+        }
+        if(m==='metal'&&Settings.get('flashes')>0)FX.glow(px,py,pz,.5*Settings.get('flashes')*scale,'#ffc87f',.075);
+      }
+      if(gone.length>12){this.sound('town_collapse',x,z,.28);Cam.addTrauma(Math.min(.32,gone.length*.006)/(1+Math.hypot(x-Player.x,z-Player.z)*.035));}
+    }finally{netMute(-1);}
+  },
+  // A facade consists of many destructible panels. Its continuous height, not one sill, supports a wall-run.
+  wallFace(P,normal) {
+    const nx=normal[0],nz=normal[1];if(Math.max(Math.abs(nx),Math.abs(nz))<.98)return null;
+    const xFace=Math.abs(nx)>.9, plane=(xFace?P.x:P.z)-(xFace?nx:nz)*P.r, tang=xFace?P.z:P.x;
+    const spans=[];this.near(P.x,P.z,2,n=>{if(!n.solid)return;const b=n.b,face=xFace?(nx>0?b.x1:b.x0):(nz>0?b.z1:b.z0),lo=xFace?b.z0:b.x0,hi=xFace?b.z1:b.x1;
+      if(Math.abs(face-plane)<.16&&tang>lo-.04&&tang<hi+.04&&hi-lo>.7&&b.y1>P.y-.5&&b.y0<P.y+3)spans.push(b);
+    });
+    spans.sort((a,b)=>a.y0-b.y0);let lo=Infinity,hi=-Infinity,seed=null;
+    for(const b of spans){if(!seed){if(b.y0>P.y+.45)continue;lo=b.y0;hi=b.y1;seed=b;}else if(b.y0<=hi+.22)hi=Math.max(hi,b.y1);}
+    return seed?{...seed,y0:lo,y1:hi}:null;
   },
   remove(n,x,y,z,gone,remote=false,falling=false) {
     if(!n.alive) return; n.alive=false; n.hp=0; n.b.off=true; this.draw(n); gone.push(n.id);
@@ -56,12 +95,16 @@ const TownStructure = {
     // Cosmetic debris has a strict budget. Collision holes and missing structures never expire with the rubble.
     if(n.mat!=='pool' && gone.length<85) {
       const col=TownArt.colors[n.mat] || '#71808c', dx=n.x-x,dz=n.z-z,L=Math.hypot(dx,dz)||1;
-      const count=n.solid?3:1;
-      for(let i=0;i<count;i++) Breakables.spawnChunk(n.x,n.y,n.z,dx/L*rand(2,7),rand(2,6),dz/L*rand(2,7),Math.min(1.4,n.w*.45),Math.min(.65,n.h*.55),Math.min(1.4,n.d*.45),col);
+      const count=n.solid?(this.material(n)==='glass'?5:4):1;
+      for(let i=0;i<count;i++) Breakables.spawnChunk(n.x+rand(-.3,.3)*n.w,n.y+rand(-.3,.3)*n.h,n.z+rand(-.3,.3)*n.d,dx/L*rand(2,7),falling?rand(-2,0):rand(2,6),dz/L*rand(2,7),Math.min(1.4,n.w*.4),Math.min(.65,n.h*.45),Math.min(1.4,n.d*.4),col);
     }
     if(n.reaction && !remote) this.pending.push({id:n.id,x:n.x,y:n.y,z:n.z,t:.38});
     if(remote) return;
-    if(falling && n.solid && n.y>3 && gone.length<60 && n.id%7===0)Threats.debris(n.x,n.y,n.z,false,null,0);
+    // Real, parryable slabs carry the collapse into the floor below. Never one physics body per panel.
+    if(falling && n.solid && n.y>3 && n.w*n.d>.5 && this.fallBudget>0 && Threats.projs.filter(p=>!p.dead&&p.kind==='slab').length<32) {
+      this.fallBudget--;
+      Threats.proj({x:n.x,y:n.y,z:n.z,vx:rand(-.4,.4),vy:-1,vz:rand(-.4,.4),r:.5,kind:'slab',dmg:18,weight:'heavy',grav:26,life:6,color:'#bcada0',marker:true,size:[Math.min(2.6,n.w),.28,Math.min(2.6,n.d)]});
+    }
     for(const child of n.children) if(child.alive && (child.supports.filter(p=>p.alive).length < (child.minSupport||1))) this.remove(child,x,y,z,gone,false,true);
   },
   hit(x,y,z,r,power,send=true) {
@@ -76,6 +119,12 @@ const TownStructure = {
       if(Math.hypot(Math.max(b.x0-x,0,x-b.x1),Math.max(b.y0-y,0,y-b.y1),Math.max(b.z0-z,0,z-b.z1))<=r) ids.push(n.id);
     });
     return this.apply(ids,power,(x1+x2)/2,y,(z1+z2)/2,send);
+  },
+  lance(x,y,z,ex,ey,ez,r,power) {
+    const dx=ex-x,dy=ey-y,dz=ez-z,L=dx*dx+dy*dy+dz*dz,ids=[];
+    this.near((x+ex)/2,(z+ez)/2,Math.hypot(dx,dz)/2+r+4,n=>{const u=L?clamp01(((n.x-x)*dx+(n.y-y)*dy+(n.z-z)*dz)/L):0,b=n.b,px=x+dx*u,py=y+dy*u,pz=z+dz*u;
+      if(Math.hypot(Math.max(b.x0-px,0,px-b.x1),Math.max(b.y0-py,0,py-b.y1),Math.max(b.z0-pz,0,pz-b.z1))<=r)ids.push(n.id);
+    });return this.apply(ids,power,x,y,z);
   },
   cut(P,range,half,power,at) {
     if(!this.active) return; const ids=[];
@@ -92,7 +141,7 @@ const TownStructure = {
     if(!this.active || Time.game<(P.townImpactAt||0))return;
     const sp=Math.hypot(P.vx,P.vz);if(sp<17 || P.state==='wallrun')return;
     const x=P.x+P.vx*(dt+.035),z=P.z+P.vz*(dt+.035),ids=[];
-    this.near(x,z,1,n=>{if(n.solid && n.mat==='glass' && n.b.y1>P.y+.3 && n.b.y0<P.y+1.5 && x>n.b.x0-.5 && x<n.b.x1+.5 && z>n.b.z0-.5 && z<n.b.z1+.5)ids.push(n.id);});
+    this.near(x,z,1,n=>{if(n.solid && n.mat==='glass' && Math.abs(n.w<n.d?P.vx:P.vz)>10 && n.b.y1>P.y+.3 && n.b.y0<P.y+1.5 && x>n.b.x0-.5 && x<n.b.x1+.5 && z>n.b.z0-.5 && z<n.b.z1+.5)ids.push(n.id);});
     if(ids.length){P.townImpactAt=Time.game+.12;this.apply(ids,3,x,P.y+1,z);}
   },
   tick(dt) {
@@ -105,13 +154,13 @@ const TownStructure = {
       // A ruptured pressure vessel throws parryable fragments, using the existing replicated projectile system.
       this.hit(p.x,p.y,p.z,3.6,3);
       for(let j=0;j<8;j++) {const a=j*TAU/8;Threats.proj({x:p.x+Math.cos(a)*.8,y:p.y+.5,z:p.z+Math.sin(a)*.8,vx:Math.cos(a)*12,vy:3,vz:Math.sin(a)*12,grav:8,life:1.5,r:.18,kind:'shard',dmg:6,weight:'light',color:'#ffbf79'});}
-      Sound.say('blast',{pan:panOf(p.x,p.z)}); FX.burst(p.x,p.y,p.z,18,{speed:[3,9],colors:['#ffb36b','#fff1d2'],life:[.15,.4]});
+      Sound.say('town_pressure',{pan:panOf(p.x,p.z)}); FX.burst(p.x,p.y,p.z,18,{speed:[3,9],colors:['#ffb36b','#fff1d2'],life:[.15,.4]});
     }
   },
   onNet(m) {
     if(!this.active || m.place!==Campaign.place) return;
     if(m.t==='townHit' && Net.host_ && Array.isArray(m.ids) && Number.isFinite(m.power)) this.apply(m.ids.slice(0,8000),clamp(m.power,.1,30),m.x,m.y,m.z);
-    if(m.t==='townBreak' && Net.guest_) { for(const id of m.gone||[]) {const n=this.nodes[id];if(n)this.remove(n,m.x,m.y,m.z,[],true);} for(const [id,hp] of m.hurt||[]) if(this.nodes[id])this.nodes[id].hp=hp;this.flush();World.index(); }
+    if(m.t==='townBreak' && Net.guest_) { const gone=[];for(const id of m.gone||[]) {const n=this.nodes[id];if(n)this.remove(n,m.x,m.y,m.z,gone,true);} for(const [id,hp] of m.hurt||[]) if(this.nodes[id])this.nodes[id].hp=hp;this.flush();World.index();this.present(gone,m.hurt||[],m.x,m.y,m.z); }
     if(m.t==='townSnapshot' && Net.guest_) { for(const [id,hp] of m.state||[]) {const n=this.nodes[id];if(!n)continue;if(hp<=0){n.alive=false;n.b.off=true;this.draw(n);if(n.ramp){const i=World.ramps.indexOf(n.ramp);if(i>=0)World.ramps.splice(i,1);}}n.hp=hp;}this.flush();World.index(); }
   },
   snapshot() { return this.nodes.filter(n=>n.hp!==n.maxHp).map(n=>[n.id,n.hp]); },
@@ -255,7 +304,7 @@ const TownArt = {
   },
   skyline(w,d) {
     // The view continues beyond the playable district: distant service blocks, cable bridges and the Pluto night.
-    for(let i=0;i<22;i++){const side=i%2?1:-1,x=side*(w/2+13+(i%3)*9),z=d/2-12-Math.floor(i/2)*d/10,h=12+(i*17%26);this.box(x,h/2,z,10,h,13,'dark',false);for(let y=3;y<h;y+=4)this.box(x,y,z+6.6,8,.055,.06,'dim',false);}
+    for(let i=0;i<22;i++){const side=i%2?1:-1,x=side*(w/2+13+(i%3)*9),z=d/2-12-Math.floor(i/2)*d/10,h=12+(i*17%26);this.tower(x,z,10,13,h,'','dark');this.deck(x,0,z,12,15,'stone');}
     const starGeo=new THREE.BufferGeometry(),a=[];for(let i=0;i<110;i++){const k=i*2.39996,r=200+i%7*20;a.push(Math.sin(k)*r,70+(i*31%160),Math.cos(k)*r);}starGeo.setAttribute('position',new THREE.Float32BufferAttribute(a,3));const mat=Lit.track(new THREE.PointsMaterial({color:'#8fa2b2',size:.13,sizeAttenuation:true}),'color');this.mats.push(mat);World.G.add(new THREE.Points(starGeo,mat));
     for(const z of [d*.22,-d*.24])for(let i=0;i<12;i++){const x0=-w/2+i*w/12,x1=x0+w/12,y0=16+Math.pow(x0/(w/2),2)*3,y1=16+Math.pow(x1/(w/2),2)*3;this.beam([x0,y0,z],[x1,y1,z],.055,'copper');}
   },

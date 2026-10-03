@@ -496,7 +496,7 @@ Object.assign(Player, {
 
   // ── wall-run (Titanfall): steer along a wall while airborne ────────────────
   tryWallRun(mv) {
-    const n = this.wall, b = this.wallBox;
+    const n = this.wall, b = n && TownStructure.active ? TownStructure.wallFace(this,n) : this.wallBox;
     if (this.onGround || !n || !b || b.ward !== undefined || b.off || this.wallCD > 0 || this.vy > 7) return false;
     if (b.y1 < this.y + 2 || b.y0 > this.y + 0.4) return false; // too short to run on
     const mag = Math.hypot(mv[0], mv[1]); if (mag < 0.3) return false;

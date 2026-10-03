@@ -368,6 +368,8 @@ class Enemy {
     if (!this.pendingWave) return;
     const w = this.pendingWave; this.pendingWave = null;
     Threats.groundWave(w.x, w.y, w.z, this);
+    if(TownStructure.active&&!this.remote)TownStructure.hit(w.x,w.y,w.z,2.4,4); // a brute can open the floor and start a collapse
+
     Cam.addTrauma(0.3); Sound.say('waveDrop', { pan: this.pan });
     FX.dust(w.x, w.y, w.z, 16, { speed: 5 }); FX.burst(w.x, w.y + 0.1, w.z, 16, { dir: [0, 1, 0], spread: 1.4, speed: [3, 8], colors: [COL.gold, '#fff'], life: [0.1, 0.4] });
   }

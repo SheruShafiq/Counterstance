@@ -694,6 +694,7 @@ const Player = {
     if (this.hp <= 0) this.die();
   },
   takeHit(s) {
+    if (PG.active && PG.invulnerable) return; // local practice option; never applies to the story or Arcade
     if (this.state === 'gather') this.breakGather();
     if (!s.friendly) Arcade.onHurt(); // a partner's stray cut stings (health, a shove) but costs no streak, no Weight, no UNTOUCHED
     let dmg = Settings.get('oneHit') && !s.friendly ? this.hp + this.over : s.dmg * (s.friendly ? 1 : Tune.get('enemyDmg'));
