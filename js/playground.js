@@ -202,6 +202,7 @@ const PG = {
     const powers=document.getElementById('pg-powers'), fights=document.getElementById('pg-fights');
     ['release','kagura','thunder','star'].forEach((id,i)=>powers.appendChild(btn(`Counter ${i+1}`, 'Set its Weight · hold Counter to charge',()=>this.ready(Math.ceil(COUNTER_FORMS[id].debt)))));
     [50,250,1000].forEach(w=>powers.appendChild(btn(`${w} Weight`, 'Bigger Counters, charged jumps and abilities',()=>this.ready(w))));
+    powers.appendChild(btn('+10 parries', 'Raise the streak and gun ladder',()=>{Combat.gain(10,0);this.sync();}));
     for(const [name,types] of [['Street fight',['ronin','ronin','ronin','dancer','gunner']],['Heavy demolition',['brute','brute','gunner','caster']],['Swarm',Array(12).fill('ronin')],['Duel',['duelist']]]) fights.appendChild(btn(name,`${types.length} enemies`,()=>this.encounter(types)));
     document.getElementById('pg-safe').onchange=e=>{this.invulnerable=e.target.checked;};
     document.getElementById('pg-heal').onclick=()=>{Player.hp=Player.maxHp; Abilities.cd=0; this.sync();};

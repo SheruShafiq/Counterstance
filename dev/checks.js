@@ -368,7 +368,7 @@ check('manner', () => {
     hold('KeyW', true); tap('ShiftLeft'); let L = 0, n = 0; __run(3, () => { if (P.anim.proc === procRun || P.anim.proc === procRush) { L += P.anim.pose.lean; n++; } });
     lean[hero] = L / Math.max(1, n) * 180 / Math.PI; const ex = P.exert; hold('KeyW', false); __run(6); const rest = P.exert;
     if (!(ex > 0.6 && rest < ex * 0.5)) bad.push(`${hero} breath`); out.push(`${hero}: sprint ${lean[hero].toFixed(0)}°, effort ${ex.toFixed(2)} → ${rest.toFixed(2)} after 6 s`);
-    const ch = P.yaw, e = spawnDummy('ronin', -Math.cos(ch) * 5 + Math.sin(ch) * 3, Math.sin(ch) * 5 + Math.cos(ch) * 3); __run(1.5); // (to their right)
+    const ch = P.yaw, e = spawnDummy('ronin', -Math.cos(ch) * 5 + Math.sin(ch) * 3, Math.sin(ch) * 5 + Math.cos(ch) * 3), tx=e.x, tz=e.z; __run(1.5,()=>{e.x=tx;e.z=tz;e.vx=e.vz=0;}); // Hold the threat on their right: random AI strafing isn't part of the head-turn check.
     if (!(P.lookY > 0.2)) bad.push(`${hero} head`); out.push(`head ${(P.lookY * 180 / Math.PI).toFixed(0)}° to a threat on the right`);
     e.alive = false; Enemies.list.length = 0; __run(0.3);
     hold('KeyW', true); __run(0.5); let b = 0, m = 0; __run(1.2, () => { Cam.yaw += 1.6 / 60; b += P.bankK || 0; m++; }); hold('KeyW', false); __run(0.5);
@@ -406,7 +406,7 @@ check('soundLoad', async () => {
   let nodes = 0; for (const k of Object.getOwnPropertyNames(proto)) if (k.startsWith('create') && typeof proto[k] === 'function') { const f = proto[k]; wraps.push([k, f]); proto[k] = function (...a) { nodes++; return f.apply(this, a); }; }
   const s0 = { bake: Settings.v.bakeSfx, space: Settings.v.sfxSpace, classic: Settings.v.classicSfx };
   try {
-    Sound.init(); Settings.v.bakeSfx = true; await Sound.prebake([...Sound.GUN_SOUNDS, ...Sound.FIGHT_SOUNDS]);
+    Sound.init(); Sound._force(true); /* Count nodes even if Chromium suspended live audio during earlier offline renders. */ Settings.v.bakeSfx = true; await Sound.prebake([...Sound.GUN_SOUNDS, ...Sound.FIGHT_SOUNDS]);
     const run = (bake) => { // ~2 s of Twin Storm into four of them; returns the nodes made per round
       Settings.v.bakeSfx = bake; const P = fresh(); Player.setHero('clyde', true); for (let i = 0; i < 4; i++) { const e = spawnDummy('ronin', (i - 1.5) * 1.4, 8); e.hp = e.maxHp = 1e4; }
       face(Enemies.list[1]); __run(0.2); Gun.startForm('thunder', 3); const n0 = nodes, a0 = P.gun.shots; mouse(0, true); let rounds = 0; const f0 = Gun.fire;
@@ -425,7 +425,7 @@ check('soundLoad', async () => {
     }
     const tl = await Sound._renderTimeline(Array.from({ length: 40 }, (_, i) => [0.02 + i * 0.05, () => { Sound.say('shot_akimbo'); Sound.say('shotHit', { power: 0.2 }); Sound.enemyHit({ pan: 0.3 }); }]), 2.6);
     if (tl.bad) bad.push(tl.bad + ' samples not a number'); out.push(`not-a-number samples: ${tl.bad}`);
-  } finally { for (const [k, f] of wraps) proto[k] = f; Settings.v.bakeSfx = s0.bake; Settings.v.sfxSpace = s0.space; Settings.v.classicSfx = s0.classic; Player.setHero('vee', true); }
+  } finally { Sound._force(false); for (const [k, f] of wraps) proto[k] = f; Settings.v.bakeSfx = s0.bake; Settings.v.sfxSpace = s0.space; Settings.v.classicSfx = s0.classic; Player.setHero('vee', true); }
   return { ok: !bad.length, data: { stats: Sound.bakeStats() }, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
 });
 
@@ -558,4 +558,20 @@ check('townArchitecture', () => {
   Destruct.crater(0, 0, 4, 4); const floor = World.groundAt(0, 4, 0.1);
   TownStructure.reset(); const restored = TownStructure.nodes.every(n => n.alive) && World.groundAt(0, 4, 0.1) >= 0;
   return { ok: finite && damaged && floor < 0 && restored, detail: 'world-hit endpoint, damaged panel, real floor hole and reset', data: { finite, damaged, floor, restored } };
+});
+
+// CS-192: contiguous facade contact, scars tied to their surfaces, and continuous beam cuts.
+check('townImpact', () => {
+  Campaign.start(null,'approach');Player.setHero('vee');
+  Object.assign(Player,{x:16.51,y:1.2,z:80,vx:2,vy:0,vz:-12,onGround:false,state:'free',jumpCut:true,wallCD:0});
+  Player.move(1/120);const caught=Player.tryWallRun([.15,-1]),z0=Player.z;
+  for(let i=0;i<90&&Player.state==='wallrun';i++){Player.stateT+=1/120;Player.stateWallRun(1/120,[.15,-1]);}
+  const travelled=Math.abs(Player.z-z0);
+  Campaign.start(null,'club');const n=TownStructure.nodes.find(n=>n.alive&&n.solid&&n.h>2&&n.w>2&&n.d<1&&n.maxHp>1);
+  TownStructure.apply([n.id],.3,n.x,n.y,n.b.z1+.5,true,1);const scar=Destruct.marks.rows.some(q=>q.owner===n&&q.nz===1);
+  TownStructure.apply([n.id],30,n.x,n.y,n.z);Destruct.marks.update(.1);const cleaned=!Destruct.marks.rows.some(q=>q.owner===n);
+  TownStructure.reset();Destruct.damage({kind:'line',from:[0,1,14],to:[0,1,-14],radius:1.5,force:10,ground:true});
+  let continuous=true;for(let z=-12;z<=12;z+=2)if(World.groundAt(0,z,.1)>=0)continuous=false;
+  TownStructure.reset();const reset=Destruct.marks.rows.length===0&&TownStructure.nodes.every(n=>n.alive);
+  return {ok:caught&&travelled>8&&scar&&cleaned&&continuous&&reset,detail:'wall seams, surface scars, destroyed-owner cleanup, continuous trench, reset',data:{caught,travelled,scar,cleaned,continuous,reset}};
 });

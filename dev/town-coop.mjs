@@ -15,6 +15,10 @@ try {
  await H.page.waitForFunction(()=>TownStructure.nodes.some(n=>!n.alive));await G.page.waitForFunction(()=>TownStructure.nodes.some(n=>!n.alive));
  const states=await Promise.all([H,G].map(h=>h.page.evaluate(()=>JSON.stringify(TownStructure.snapshot()))));
  if(states[0]!==states[1])throw new Error('Architecture differs after guest damage');
+ await G.page.evaluate(()=>Destruct.damage({kind:'line',from:[0,1,12],to:[0,1,-12],radius:1.5,force:10,ground:true}));
+ await H.page.waitForFunction(()=>World.groundAt(0,0,.1)<0);await G.page.waitForFunction(()=>World.groundAt(0,0,.1)<0&&Destruct.marks.rows.length>0);
+ const shaped=await Promise.all([H,G].map(h=>h.page.evaluate(()=>JSON.stringify(TownStructure.snapshot()))));if(shaped[0]!==shaped[1])throw new Error('Shaped guest damage differs');
+ states[0]=shaped[0];
  await G.page.evaluate(()=>TownStructure.reset());await H.page.evaluate(()=>Net.sendMode(false));
  await G.page.waitForFunction(()=>TownStructure.nodes.some(n=>!n.alive));
  const restored=await G.page.evaluate(()=>JSON.stringify(TownStructure.snapshot()));if(restored!==states[0])throw new Error('Reconnect snapshot lost damage');

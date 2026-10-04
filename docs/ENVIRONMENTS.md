@@ -1,5 +1,10 @@
 # Tombaugh: environments that participate in play
 
+## 2026-10-04 · Physical sandbox extension
+
+The user approved the destruction ("INCREDIBLE work on destruction!"). CS-192 adds Explore fights/powers/rebuild controls, material FX/SFX, parryable cascading floor collapses, persistent surface scars and shaped beam trenches. Long facade panels share wall-run contact; reachable skyline towers have breakable collision. Floor holes still end at the -6 m foundation. New sound/impact feel and phone performance await playtesting; this approval does not settle every environment's art or traversal.
+
+
 2026-10-03 · CS-185. Source: the current `Storyboard.md`, `LORE.md` (latest decisions supersede older drafts), and the private `PROJECT0.md`. No changes to the plot or Project_0.
 
 **The user's correction:** “The quality is dogshit, its waay too dark, its not destructible.” “DESTRUCTIBLE, REACTIVE, FUN ENVOIRNMENT!” The first pass failed this: its architecture was permanent collision under dark decorative instances. This rebuild replaces that architecture.

@@ -561,6 +561,8 @@ const Net = {
       case 'clr': if (this.role === 'guest' && Game.mode === 'arcade' && Game.state !== 'title') { Arcade.cleared(m.card); Game.banner = { text: m.card.clean ? 'UNTOUCHED' : 'CLEARED', t: 0, n: m.card.n }; } break;
       case 'hurt': if (this.role === 'host' && Arcade.stats) Arcade.stats.hurt = true; break;
       case 'heal': Player.gainHp(m.n); FX.ring(Player.x, Player.y + 1, Player.z, 0.2, 1.4, { color: PINK, life: 0.3, thick: 0.05 }); if (!this.healNoteAt || Time.real - this.healNoteAt > 2) { this.healNoteAt = Time.real; HUD.notes.push({ text: `${Partner.label} IS HEALING YOU`, t: 0, color: PINK }); } break;
+      case 'shapeHit': if(this.host_&&m.place===(Game.mode==='campaign'?Campaign.place:Game.mode))Destruct.damage(m.shape); break;
+      case 'scar': if(Array.isArray(m.p)&&m.p.length===11&&m.p.every(Number.isFinite)&&m.place===(Game.mode==='campaign'?Campaign.place:Game.mode)){const [x,y,z,nx,ny,nz,w,h,k,a,heat]=m.p;const hit=World.raycast(x+nx*.12,y+ny*.12,z+nz*.12,-nx,-ny,-nz,.25);Destruct.marks.add(x,y,z,nx,ny,nz,w,h,clamp(Math.round(k),0,2),hit?.box?.town||hit?.box||null,a,heat);} break;
       case 'townHit': case 'townBreak': case 'townSnapshot': TownStructure.onNet(m); break;
       case 'brk': Breakables.onNet(m); break;
       case 'hero': Partner.hero = m.h; if (Partner.fig) Partner.useFig(m.h); break; // who they're playing (CS-005): Gun.place shows their gun

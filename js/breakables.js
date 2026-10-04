@@ -33,7 +33,7 @@ const Breakables = {
   // Clear everything and place this layout's props (on every start or restart, so a fight begins whole)
   reset() {
     if (!this.rubbleMesh) this.init();
-    Destruct.reset(); // walls whole again, craters gone
+    Destruct.reset(); Destruct.marks.clear(); // walls whole again, craters and weapon scars gone
     TownStructure.reset();
     for (const b of this.list) this.removeProp(b);
     World.index();
@@ -73,6 +73,11 @@ const Breakables = {
   // a cut: everything in the hero's sector (Player.hitScan calls it once a swing)
   hitSector(P, range, half, power = 1, at = null) {
     TownStructure.cut(P, range, half, power, at);
+    if(!TownStructure.active)for(const b of World.near(P.z)){
+      if(b.off||(at?.scars?.has(b)))continue;const x=clamp(P.x,b.x0,b.x1),z=clamp(P.z,b.z0,b.z1);
+      if(b.y1<P.y+.2||b.y0>P.y+2||!P.inSector({x,y:clamp(P.y,b.y0,b.y1),z,r:.1,h:1.5},range,half))continue;
+      if(at)(at.scars ||=new Set()).add(b);Destruct.marks.boxScar(b,P.x,P.y+1,P.z,1,power);
+    }
     for (const b of this.list) {
       if (!b.alive || (at && at.props && at.props.has(b))) continue;
       if (!P.inSector({ x: b.x, y: b.y, z: b.z, r: b.r, h: b.h }, range + 0.2, half)) continue;
@@ -127,7 +132,7 @@ const Breakables = {
     }
   },
   update(dt) {
-    TownStructure.tick(dt);
+    TownStructure.tick(dt); Destruct.marks.update(dt);
     if (!this.rubbleMesh || !this.chunks.length) return;
     let moving = false;
     for (const c of this.chunks) {
@@ -176,6 +181,40 @@ const Destruct = {
     for (const c of this.craters) for (const m of c.meshes) { m.parent && m.parent.remove(m); m.geometry && m.geometry.dispose(); }
     this.craters.length = 0; if (any) World.index();
   },
+  // One shape reaches panels, props and the older rooftop kit. The host owns new shaped damage.
+  damage(s) {
+    if(!Settings.get('breakables')||!s||!['point','line','sweep','cone'].includes(s.kind)||!Array.isArray(s.from)||s.from.length!==3||!s.from.every(Number.isFinite))return;
+    const a=s.from,b=s.to||a;if(!Array.isArray(b)||b.length!==3||!b.every(Number.isFinite))return;
+    const r=clamp(Number(s.radius)||1,.1,40),force=clamp(Number(s.force)||3,.1,30),dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],L=dx*dx+dy*dy+dz*dz,dist=Math.sqrt(L),reach=clamp(s.reach||dist||8,.1,150),angle=clamp(s.angle||.5,.02,1.5);
+    if(Net.guest_){Net.send('ev',{t:'shapeHit',shape:s,place:Game.mode==='campaign'?Campaign.place:Game.mode});return;}
+    const matches=(box)=>{
+      const cx=clamp((box.x0+box.x1)/2,box.x0,box.x1),cz=(box.z0+box.z1)/2;
+      let t=L?clamp01(((cx-a[0])*dx+(((box.y0+box.y1)/2)-a[1])*dy+(cz-a[2])*dz)/L):0;
+      if(s.kind==='point')t=0;
+      const x=a[0]+dx*t,y=a[1]+dy*t,z=a[2]+dz*t;
+      if(s.kind==='cone'){
+        const px=clamp(a[0],box.x0,box.x1)-a[0],pz=clamp(a[2],box.z0,box.z1)-a[2],d=Math.hypot(px,pz),len=Math.hypot(dx,dz)||1;
+        return d<=reach&&Math.abs(Math.atan2(px*dz-pz*dx,px*dx+pz*dz))<=angle&&Math.max(box.y0-a[1],0,a[1]-box.y1)<=r+d*.12;
+      }
+      const vx=Math.max(box.x0-x,0,x-box.x1),vy=Math.max(box.y0-y,0,y-box.y1),vz=Math.max(box.z0-z,0,z-box.z1);
+      return Math.hypot(vx,vy,vz)<=r || (s.ground&&box.y1<=y+.2&&box.y1>=y-2&&Math.hypot(vx,vz)<=r);
+    };
+    if(TownStructure.active){const ids=[];const query=s.kind==='cone'?reach:dist/2+r+4;TownStructure.near(s.kind==='cone'?a[0]:(a[0]+b[0])/2,s.kind==='cone'?a[2]:(a[2]+b[2])/2,query,n=>{if(matches(n.b))ids.push(n.id);});TownStructure.apply(ids,force,...a,true,s.kind==='point'?0:1);}
+    else if(s.kind==='point')this.hit(...a,r,force);
+    else if(s.kind==='cone'){const yaw=Math.atan2(dx,dz),N=12;for(let i=0;i<=N;i++){const an=yaw-angle+2*angle*i/N;this.line(a[0],a[2],a[0]+Math.sin(an)*reach,a[2]+Math.cos(an)*reach,a[1],r,force);}}
+    else this.line(a[0],a[2],b[0],b[2],a[1],r,force);
+    for(const p of Breakables.list)if(p.alive&&matches(p.box))Breakables.damage(p,force,[p.x-a[0],p.z-a[2]],force>3);
+    if(s.ground){
+      if(s.kind==='point'){if(!TownStructure.active)this.crater(...a,r);else this.marks.add(a[0],World.groundAt(a[0],a[2],a[1]+1),a[2],0,1,0,r*2,r*2,2,null,0,.6,true);}
+      else if(s.kind==='cone'){const yaw=Math.atan2(dx,dz);for(let i=0;i<7;i++){const an=yaw-angle+2*angle*i/6;this.marks.trail(a[0],a[2],a[0]+Math.sin(an)*reach,a[2]+Math.cos(an)*reach,a[1],r*.45,true);}}
+      else {
+        this.marks.trail(a[0],a[2],b[0],b[2],Math.max(a[1],b[1]),r,true);
+        // Torn edges follow the cut, never a row of circular crater rims.
+        const len=Math.hypot(dx,dz)||1,N=Math.min(32,Math.ceil(len/2));for(let i=0;i<N;i++)for(const sign of [-1,1]){const t=(i+.5)/N,x=a[0]+dx*t-dz/len*r*sign,z=a[2]+dz*t+dx/len*r*sign,y=World.groundAt(x,z,a[1]+1);Breakables.spawnChunk(x,y+.12,z,-dz/len*sign*3,rand(1,3),dx/len*sign*3,rand(.3,.7),.18,rand(.2,.5),'#827a70');}
+      }
+    }
+    return true;
+  },
   // ── blows ──
   // everything within r of a point, if the blow is heavy enough for it (force: ~3 a heavy slam, 5 level 3, 8 a big Counter)
   hit(x, y, z, r, force, send = true) {
@@ -193,7 +232,7 @@ const Destruct = {
   },
   // a cut through walls along a line (level 3's beam, the Thunderclap's flashes)
   line(x1, z1, x2, z2, y, width, force, send = true) {
-    if (TownStructure.active) return TownStructure.line(x1, z1, x2, z2, y, width, force, send);
+    if (TownStructure.active) {const changed=TownStructure.line(x1,z1,x2,z2,y,width,force,send);if(!Net.guest_)this.marks.trail(x1,z1,x2,z2,y,width,send);return changed;}
     const L = Math.hypot(x2 - x1, z2 - z1), n = Math.max(1, Math.ceil(L / (width * 0.8)));
     let any = false; for (let i = 0; i <= n; i++) { const u = i / n; if (this.hit(lerp(x1, x2, u), y, lerp(z1, z2, u), width, force, false)) any = true; }
     if (send && any) Net.send('ev', { t: 'dsl', a: [r3(x1), r3(z1), r3(x2), r3(z2)], y: r3(y), w: r3(width), f: r3(force) });
@@ -249,7 +288,7 @@ const Destruct = {
   },
   // ── craters ──
   crater(x, y, z, R, send = true) {
-    if (TownStructure.active) return TownStructure.hit(x, y - 0.25, z, R, 7, send);
+    if (TownStructure.active) {const changed=TownStructure.hit(x,y-.25,z,R,7,send);if(changed&&!Net.guest_&&Settings.get('breakables'))this.marks.add(x,World.groundAt(x,z,y+1),z,0,1,0,R*2,R*2,2,null,0,.6,send);return changed;}
     if (!Settings.get('breakables') || R < 0.8) return;
     const gy = World.groundAt(x, z, y + 1), Y = Number.isFinite(gy) ? gy : y, meshes = [];
     // the bowl: dark, darkest in the middle, fading at the rim (a disc just above the roof)
@@ -275,3 +314,68 @@ Breakables.spawnChunk = function (x, y, z, vx, vy, vz, sx, sy, sz, col, rest = f
   this.chunks.push({ x, y, z, vx, vy, vz, q, w: rest ? [0, 0, 0] : [rand(-6, 6), rand(-6, 6), rand(-6, 6)], s: [sx, sy, sz], col, rest });
   this.dirty = true;
 };
+
+
+// CS-192: weapons leave the battlefield behind them. Scars belong to the surface, and go when it goes.
+Destruct.marks = {
+  cap:240, rows:[], cursor:0, meshes:null, clock:0,
+  init() {
+    if(this.meshes)return;this.meshes=[];
+    for(let kind=0;kind<3;kind++) {
+      const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');let seed=820+kind;const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+      g.translate(64,64);
+      if(kind===1) {
+        g.fillStyle='#ccc4af';g.beginPath();g.moveTo(-59,3);g.lineTo(-14,-6);g.lineTo(48,-2);g.lineTo(61,0);g.lineTo(3,7);g.closePath();g.fill();
+        g.fillStyle='#100e12';g.beginPath();g.moveTo(-59,2);g.lineTo(-9,-3);g.lineTo(61,0);g.lineTo(4,4);g.closePath();g.fill();
+        g.strokeStyle='#433c38';g.lineWidth=1.5;for(let j=0;j<8;j++){const x=(rnd()-.5)*92;g.beginPath();g.moveTo(x,0);g.lineTo(x+5,(rnd()-.5)*34);g.stroke();}
+      } else {
+        const gr=g.createRadialGradient(0,0,3,0,0,kind===2?61:30);gr.addColorStop(0,'#09080b');gr.addColorStop(.32,'#1d1819');gr.addColorStop(.7,kind===2?'#423224bb':'#beb8a5ee');gr.addColorStop(1,'#75665100');g.fillStyle=gr;g.fillRect(-64,-64,128,128);
+        g.strokeStyle=kind===2?'#201813bb':'#262123';g.lineWidth=kind===2?2:1.5;
+        for(let j=0;j<11;j++){const a=rnd()*TAU,r=24+rnd()*34;g.beginPath();g.moveTo(Math.cos(a)*9,Math.sin(a)*9);g.lineTo(Math.cos(a+.14)*r*.6,Math.sin(a+.14)*r*.6);g.lineTo(Math.cos(a)*r,Math.sin(a)*r);g.stroke();}
+      }
+      const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+      const mat=Lit.track(new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,side:THREE.DoubleSide}),'color');
+      const mesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),mat,this.cap);mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.frustumCulled=false;mesh.count=0;mesh.renderOrder=2;R.world.add(mesh);this.meshes.push(mesh);
+    }
+  },
+  clear() {this.rows.length=0;this.cursor=0;this.clock=0;if(this.meshes)for(const m of this.meshes)m.count=0;},
+  add(x,y,z,nx,ny,nz,w,h,kind=0,owner=null,angle=0,heat=.2,send=false) {
+    if(!(Settings.get('decals')>0)||![x,y,z,w,h].every(Number.isFinite))return;
+    this.init();
+    // Repeated rounds deepen one scar, rather than filling the pool at the same pixel.
+    const old=this.rows.find(q=>q.owner===owner&&q.kind===kind&&Math.hypot(q.x-x,q.y-y,q.z-z)<.14);
+    if(old){old.hot=Math.max(old.hot,heat);old.age=0;return;}
+    _bkP.set(nx,ny,nz).normalize();_bkQ.setFromUnitVectors(_markZ,_bkP);_markQ.setFromAxisAngle(_markZ,angle);_bkQ.multiply(_markQ);
+    const q={x:x+nx*.016,y:y+ny*.016,z:z+nz*.016,nx,ny,nz,w,h,kind,owner,q:_bkQ.clone(),hot:heat,age:0};
+    if(this.rows.length<this.cap)this.rows.push(q);else{this.rows[this.cursor]=q;this.cursor=(this.cursor+1)%this.cap;}
+    if(send&&Net.connected)Net.send('ev',{t:'scar',p:[x,y,z,nx,ny,nz,w,h,kind,angle,heat],place:Game.mode==='campaign'?Campaign.place:Game.mode});
+  },
+  boxScar(b,x,y,z,kind=0,power=1) {
+    const n=b.town||{b,x:(b.x0+b.x1)/2,y:(b.y0+b.y1)/2,z:(b.z0+b.z1)/2,w:b.x1-b.x0,h:b.y1-b.y0,d:b.z1-b.z0,solid:true,alive:!b.off,owner:b};this.surface(n,x,y,z,kind,power);
+  },
+  wallShot(x,y,z,size) {
+    for(const b of World.near(z))if(!b.off&&x>=b.x0-.06&&x<=b.x1+.06&&z>=b.z0-.06&&z<=b.z1+.06&&y>=b.y0-.06&&y<=b.y1+.06){this.boxScar(b,x,y,z,0,Math.max(.1,(size-.22)/.13));return true;}return false;
+  },
+  surface(n,x,y,z,kind=0,power=1) {
+    if(!n.alive||!n.solid)return;
+    const b=n.b,px=clamp(x,b.x0,b.x1),py=clamp(y,b.y0,b.y1),pz=clamp(z,b.z0,b.z1);
+    const faces=[[Math.abs(px-b.x0),-1,0,0],[Math.abs(px-b.x1),1,0,0],[Math.abs(py-b.y0),0,-1,0],[Math.abs(py-b.y1),0,1,0],[Math.abs(pz-b.z0),0,0,-1],[Math.abs(pz-b.z1),0,0,1]].sort((a,b)=>a[0]-b[0]);
+    const [,nx,ny,nz]=faces[0],wide=ny?n.w:nx?n.d:n.w,tall=ny?n.d:n.h,w=Math.min(wide*.85,kind===1?1.1+power*.25:.22+power*.13),h=Math.min(tall*.8,kind===1?.38:.22+power*.13);
+    if(w<.07||h<.07)return;
+    const cx=nx?px:clamp(px,n.x-n.w/2+w/2,n.x+n.w/2-w/2),cy=ny?py:clamp(py,n.y-n.h/2+h/2,n.y+n.h/2-h/2),cz=nz?pz:clamp(pz,n.z-n.d/2+(ny?h:w)/2,n.z+n.d/2-(ny?h:w)/2);
+    this.add(cx,cy,cz,nx,ny,nz,w,h,kind,n.owner||n,kind===1?.22:0,kind===2?.5:.15,!TownStructure.active);
+  },
+  trail(x1,z1,x2,z2,y,width,send=false) {
+    const L=Math.hypot(x2-x1,z2-z1),N=Math.min(64,Math.max(1,Math.ceil(L/3))),angle=-Math.atan2(z2-z1,x2-x1);
+    for(let i=0;i<N;i++){const t=(i+.5)/N,x=lerp(x1,x2,t),z=lerp(z1,z2,t),gy=World.groundAt(x,z,y+1);if(!Number.isFinite(gy))continue;const box=World.boxUnder(x,z,gy+.05);this.add(x,gy,z,0,1,0,L/N*1.15,Math.max(.15,width*2),2,box?.town||box||null,angle,.65,send);}
+  },
+  update(dt) {
+    if(!this.meshes)return;this.clock+=dt;if(this.clock<1/30)return;const elapsed=this.clock;this.clock=0;
+    const counts=[0,0,0],enabled=Settings.get('decals')>0;
+    for(let i=this.rows.length-1;i>=0;i--){const q=this.rows[i];q.age+=elapsed;if(q.age>900||(q.owner&&(q.owner.alive===false||q.owner.off||q.owner.b?.off))){this.rows.splice(i,1);continue;}q.hot=Math.max(0,q.hot-elapsed*.8);if(!enabled)continue;
+      const m=this.meshes[q.kind],slot=counts[q.kind]++;_bkP.set(q.x,q.y,q.z);_bkS.set(q.w,q.h,1);_bkM.compose(_bkP,q.q,_bkS);m.setMatrixAt(slot,_bkM);_markColor.setRGB(1+q.hot*1.8,1+q.hot*.4,1);m.setColorAt(slot,_markColor);
+    }
+    this.cursor%=Math.max(1,this.rows.length);for(let i=0;i<3;i++){const m=this.meshes[i];m.count=counts[i];m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}
+  },
+};
+const _markZ=new THREE.Vector3(0,0,1),_markQ=new THREE.Quaternion(),_markColor=new THREE.Color();

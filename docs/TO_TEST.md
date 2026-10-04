@@ -1,5 +1,15 @@
 # To test
 
+## Destruction playground (2026-10-04, CS-192)
+
+- [ ] Explore Tombaugh → The Club → **Tab / Fights · powers · rebuild**. Try Heavy demolition, then Swarm. Summon upstairs and beside a destroyed floor: enemies should arrive on intact clear ground.
+- [ ] Choose 250 or 1000 Weight; hold Counter or use the ability wheel. Try the Star down the dance floor, Thunderclap across it and Lance through walls.
+- [ ] **+10 parries** advances the streak/gun ladder; swap heroes from the menu. Try practice invulnerability, clear enemies, then rebuild.
+- [ ] Cut/shoot a wall: scars face the wall, then disappear with its destruction. Break the balcony supports: falling slabs can break what they land on and can be parried.
+- [ ] Long streets: wall-run along side walls and upper windows, across their seams. Run parallel to glass, then dash through it. Try the formerly non-solid outer towers.
+- [ ] Co-op: guest summons a fight and carves a trench; both see the same damage. Try on the phone; judge sound weight and frame rate. Settings → Destruction effects reduces dust/shards; Marks on the world controls scars.
+
+
 Play at **https://counterstance.vercel.app**. Only what you haven't played yet is here. Everything you've already tested is in [TESTED.md](TESTED.md), with your verdict on each. Anything a script could check, I checked myself (e.g. the docs are a 404 on the live site, and no kanji is left).
 
 ## 0. The heroes as shadows (2026-10-04, CS-006, CS-189)

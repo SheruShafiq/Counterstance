@@ -18,7 +18,7 @@ const TownStructure = {
   },
   reset() {
     if (!this.active) return;
-    this.pending=[]; this.fxAt=-1; this.soundAt={}; Player.townImpactAt=0;
+    this.pending=[]; Destruct.marks.clear(); this.fxAt=-1; this.soundAt={}; Player.townImpactAt=0;
     for (const n of this.nodes) { n.alive=true; n.hp=n.maxHp; n.b.off=false; if(n.solid && !World.boxes.includes(n.b)) World.boxes.push(n.b); if(n.ramp&&!World.ramps.includes(n.ramp))World.ramps.push(n.ramp); this.draw(n); }
     this.flush(); World.index();
   },
@@ -36,16 +36,16 @@ const TownStructure = {
     }
   },
   // Both players submit damage; only the host changes health and support. The reply is the exact resulting node set.
-  apply(ids, power, x,y,z, send=true) {
+  apply(ids, power, x,y,z, send=true, mark=0) {
     if (!this.active || !Settings.get('breakables') || !ids.length) return false;
-    if(Net.guest_ && send) { Net.send('ev',{t:'townHit',place:Campaign.place,ids,power,x,y,z}); return true; }
+    if(Net.guest_ && send) { Net.send('ev',{t:'townHit',place:Campaign.place,ids,power,x,y,z,mark}); return true; }
     const gone=[], hurt=[]; this.fallBudget=10;
     for(const id of ids) { const n=this.nodes[id]; if(!n || !n.alive) continue; n.hp-=power; if(n.hp<=0) this.remove(n,x,y,z,gone); else hurt.push([id,n.hp]); }
     if(gone.length) {
       this.flush(); World.index();
     }
-    this.present(gone,hurt,x,y,z);
-    if(send && Net.host_) Net.send('ev',{t:'townBreak',place:Campaign.place,gone,hurt,x,y,z});
+    this.present(gone,hurt,x,y,z,mark,power);
+    if(send && Net.host_) Net.send('ev',{t:'townBreak',place:Campaign.place,gone,hurt,x,y,z,mark,power});
     return !!(gone.length||hurt.length);
   },
   landSlab(p) {
@@ -59,9 +59,10 @@ const TownStructure = {
     if(Time.real<(this.soundAt[name]??-1))return;
     this.soundAt[name]=Time.real+gap; Sound.say(name,{pan:panOf(x,z)});
   },
-  present(gone,hurt,x,y,z) {
+  present(gone,hurt,x,y,z,mark=0,power=1) {
     // Reliable structural events carry the presentation too. Keep these local: no duplicate FX/SFX packets.
     netMute(1);try {
+      for(const [id] of hurt.slice(0,16)){const n=this.nodes[id];if(n)Destruct.marks.surface(n,x,y,z,mark,power);}
       const scale=Settings.get('townDestructionFx')*Settings.get('motionFx');
       if(this.fxAt!==Time.real){this.fxAt=Time.real;this.fxLeft=48;}
       const ids=gone.length?gone:hurt.map(v=>v[0]), step=Math.max(1,Math.ceil(ids.length/12)), heard=new Set();
@@ -142,7 +143,7 @@ const TownStructure = {
       if(n.b.y1<P.y+.15 || n.b.y0>P.y+2.2 || !P.inSector({x,y:clamp(P.y,n.b.y0,n.b.y1),z,r:.1,h:1.5},range+.15,half)) return;
       if(at) (at.town ||=new Set()).add(n.id); ids.push(n.id);
     });
-    this.apply(ids,Math.max(.7,power),P.x,P.y+1,P.z);
+    this.apply(ids,Math.max(.7,power),P.x,P.y+1,P.z,true,1);
   },
   body(P,dt) {
     if(!this.active || Time.game<(P.townImpactAt||0))return;
@@ -166,8 +167,8 @@ const TownStructure = {
   },
   onNet(m) {
     if(!this.active || m.place!==Campaign.place) return;
-    if(m.t==='townHit' && Net.host_ && Array.isArray(m.ids) && Number.isFinite(m.power)) this.apply(m.ids.slice(0,8000),clamp(m.power,.1,30),m.x,m.y,m.z);
-    if(m.t==='townBreak' && Net.guest_) { const gone=[];for(const id of m.gone||[]) {const n=this.nodes[id];if(n)this.remove(n,m.x,m.y,m.z,gone,true);} for(const [id,hp] of m.hurt||[]) if(this.nodes[id])this.nodes[id].hp=hp;this.flush();World.index();this.present(gone,m.hurt||[],m.x,m.y,m.z); }
+    if(m.t==='townHit' && Net.host_ && Array.isArray(m.ids) && Number.isFinite(m.power)) this.apply(m.ids.slice(0,8000),clamp(m.power,.1,30),m.x,m.y,m.z,true,m.mark===1?1:0);
+    if(m.t==='townBreak' && Net.guest_) { const gone=[];for(const id of m.gone||[]) {const n=this.nodes[id];if(n)this.remove(n,m.x,m.y,m.z,gone,true);} for(const [id,hp] of m.hurt||[]) if(this.nodes[id])this.nodes[id].hp=hp;this.flush();World.index();this.present(gone,m.hurt||[],m.x,m.y,m.z,m.mark||0,m.power||1); }
     if(m.t==='townSnapshot' && Net.guest_) { for(const [id,hp] of m.state||[]) {const n=this.nodes[id];if(!n)continue;if(hp<=0){n.alive=false;n.b.off=true;this.draw(n);if(n.ramp){const i=World.ramps.indexOf(n.ramp);if(i>=0)World.ramps.splice(i,1);}}n.hp=hp;}this.flush();World.index(); }
   },
   snapshot() { return this.nodes.filter(n=>n.hp!==n.maxHp).map(n=>[n.id,n.hp]); },

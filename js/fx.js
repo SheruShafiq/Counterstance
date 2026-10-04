@@ -616,6 +616,7 @@ const Decals = {
   // kind: 'splat' or 'scorch'; life in seconds (scaled by the setting)
   add(x, z, y, { size = 1, color = '#0a1a12', alpha = 0.9, kind = 'splat', life = 30, heat = 0, cool = 0.4 } = {}) {
     const k = Settings.get('decals'); if (!(k > 0)) return;
+    if(kind==='splat'&&y!==undefined&&size<=.4&&World.groundAt(x,z,y+.05)<y-.08&&Destruct.marks.wallShot(x,y,z,size))return;
     if (!this.sys) this.init();
     const gy = y ?? World.groundAt(x, z, 50); if (!Number.isFinite(gy)) return;
     const d = { x, y: gy + 0.015, z, size, rot: rand(0, TAU), kind: kind === 'scorch' ? 1 : 0, seed: Math.random() * 10, col: new THREE.Color(color), alpha, life: life * k, t: 0, heat, cool, grow: 0.12 };

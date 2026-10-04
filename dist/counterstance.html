@@ -161,6 +161,9 @@
   }
   #boot-err { color: var(--red); font-size: 13px; }
   /* the playground's menu (TAB) */
+  #pgmenu { align-items: start; }
+  #pgmenu [hidden] { display: none !important; }
+  @media (max-width: 540px) { #pgmenu .pg-cols { grid-template-columns: 1fr 1fr; } #pgmenu .pg-cols > :last-child { grid-column: 1 / -1; } }
   .pg-panel { width: min(1100px, 100%); gap: 14px; }
   .pg-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
   .pg-state { font: 600 11px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--paper-dim); }
@@ -267,6 +270,7 @@
         <label class="pg-el"><input type="checkbox" id="pg-elite"> Elite</label> <label class="pg-el"><input type="checkbox" id="pg-alien"> Alien</label></div></div>
       <div><div class="sgrp">Hazards</div><nav class="menu small pg-list" id="pg-hz" aria-label="Hazards"></nav></div>
     </div>
+    <div class="pg-cols"><div><div class="sgrp">Fights</div><nav class="menu small pg-list" id="pg-fights"></nav></div><div><div class="sgrp">Powers</div><nav class="menu small pg-list" id="pg-powers"></nav></div><div><div class="sgrp">Practice</div><p id="pg-power-state"></p><label class="pg-el"><input id="pg-safe" type="checkbox"> Invulnerable</label><nav class="menu small pg-list"><button class="mi" id="pg-heal" type="button"><span class="mi-k">Restore health</span></button><button class="mi" id="pg-hero" type="button"><span class="mi-k">Switch hero</span></button><button class="mi" id="pg-rebuild" type="button" hidden><span class="mi-k">Rebuild this area</span><span class="mi-s">Fresh environment · clears fights · both players</span></button></nav><p class="d">Hold Counter to charge. Hold Ability to choose, then hold Use to pour in more Weight. T repeats · H clears · V switches hero.</p></div></div>
     <nav class="menu small pg-foot" aria-label="Playground">
       <button class="mi" id="pg-clear" type="button"><span class="mi-k">Clear the floor</span></button>
       <button class="mi" id="pg-weight" type="button"><span class="mi-k">+10 Weight</span></button>
@@ -367,6 +371,7 @@
       <div class="set"><label for="s-brk">Things that break</label><div class="ctl"><input type="checkbox" id="s-brk"></div><p class="d">Crates, pots, vents, tile stacks, stone pillars on the roofs: your cuts, bodies sent flying and big blows break them. Takes effect on the next start.</p></div>
       <div class="set"><label for="s-townlight">Town visibility</label><div class="ctl"><input id="s-townlight" type="range" min="0.6" max="2" step="0.05"><output id="o-townlight"></output></div></div>
       <div class="set"><label for="s-townglow">Town reflected light</label><div class="ctl"><input id="s-townglow" type="range" min="0" max="1.5" step="0.05"><output id="o-townglow"></output></div></div>
+      <div class="set"><label for="s-townfx">Destruction effects</label><div class="ctl"><input type="range" id="s-townfx" min="0" max="1.5" step="0.05"><output id="o-townfx"></output></div><p class="d">Glass fragments, metal sparks and masonry dust. Physics and broken surfaces remain.</p></div>
       <div class="set"><label for="s-rubble">Rubble that stays</label><div class="ctl"><input type="range" id="s-rubble" min="0" max="1200" step="20"><output id="o-rubble"></output></div><p class="d">How many broken pieces stay on the roofs before the oldest are cleared.</p></div>
       <div class="set"><label for="s-bodies">Bodies that stay</label><div class="ctl"><input type="range" id="s-bodies" min="0" max="24" step="1"><output id="o-bodies"></output></div><p class="d">The fallen stay where they fall. Past this many, the one farthest from you is cleared.</p></div>
       <div class="set"><label for="s-oblur">Blade and character blur</label><div class="ctl"><input type="range" id="s-oblur" min="0" max="1" step="0.05"><output id="o-oblur"></output></div><p class="d">Motion blur on fast-moving bodies and blades only. The world never blurs.</p></div>
@@ -2442,7 +2447,42 @@ const Sound = (() => {
   // that action played before (often a sound shared with other actions); new is its own recipe on the kit above. A call site asks
   // for its ACTION (Sound.say('blink')), and Settings → Audio → "Classic sounds" picks which one plays.
   const classicOn = () => !!Settings.get('classicSfx');
+  // Architecture has its own contact, material and falling-weight voices (CS-192). These also play in Classic.
+  // Short middles carry on a phone; cached takes keep a whole facade from building hundreds of live synth chains.
+  function townGlass(o) {
+    const t=now(),B=bus2(o.pan||0,{world:true,drive:1.2,space:.16});
+    snap({t,gain:.7,bright:1.6,dest:B});crunch({t:t+.006,f:3200,d:.035,gain:.4,dest:B});
+    for(let i=0;i<7;i++)modal({t:t+.018+i*.033,mat:'katana',pitch:rand(1.4,2.7),gain:.008*(1-i*.09),damp:.08,dest:B});
+    grit({t:t+.025,d:.65,n:22,f:6200,q:4,gain:.18,dest:B});
+  }
+  function townMetal(o) {
+    const t=now(),B=bus2(o.pan||0,{world:true,drive:2,space:.18});
+    snap({t,gain:.7,dest:B});crunch({t,f:840,d:.12,gain:.6,dest:B});
+    modal({t,mat:'plate',pitch:.63,gain:.07,damp:.65,dest:B});
+    modal({t:t+.065,mat:'plate',pitch:1.19,gain:.032,damp:.45,dest:B});
+    thump({t,f:82,d:.22,gain:.35,dest:B});grit({t:t+.09,d:.55,n:12,f:2100,gain:.1,dest:B});
+  }
+  function townStone(o) {
+    const t=now(),B=bus2(o.pan||0,{world:true,drive:2.4,space:.2});
+    snap({t,gain:.85,bright:.7,dest:B});crunch({t,f:570,d:.085,gain:.7,dest:B});
+    modal({t,mat:'stone',pitch:.9,gain:.23,dest:B});thump({t,f:68,d:.28,gain:.4,dest:B});
+    for(let i=0;i<5;i++)modal({t:t+.06+i*.045,mat:'stone',pitch:rand(1.1,2),gain:.08*(1-i*.14),dest:B});
+    grit({t:t+.035,d:.8,n:24,f:1600,q:2,gain:.22,dest:B});
+  }
+  function townCollapse(o) {
+    const t=now(),B=bus2(o.pan||0,{world:true,drive:2.5,space:.23});
+    crunch({t,f:440,d:.2,gain:.35,dest:B});
+    for(let i=0;i<5;i++){const ti=t+i*.16;modal({t:ti,mat:'stone',pitch:rand(.8,1.3),gain:.16/(1+i*.2),dest:B});thump({t:ti,f:85+i*4,d:.27,gain:.12,dest:B,click:.1});crunch({t:ti+.012,f:680+i*150,d:.07,gain:.24,dest:B});}
+    grit({t:t+.08,d:1.15,n:32,f:1500,q:2,gain:.17,dest:B});
+  }
+  function townPressure(o) {
+    const t=now(),B=bus2(o.pan||0,{world:true,drive:2,space:.2});
+    snap({t,gain:1,dest:B});thump({t,f:62,d:.4,gain:.5,dest:B});
+    crunch({t,f:740,d:.12,gain:.5,dest:B});noise({t:t+.025,a:.006,d:.55,gain:.22,dest:B,filter:'bandpass',f:2400,f2:650,fTime:.5});
+    modal({t:t+.04,mat:'plate',pitch:.7,gain:.055,dest:B,damp:.6});
+  }
   const SFX = {
+    town_glass: [townGlass,townGlass], town_metal: [townMetal,townMetal], town_stone: [townStone,townStone], town_collapse: [townCollapse,townCollapse], town_pressure: [townPressure,townPressure],
     // movement and the rig
     dash: [() => dashTear(), () => { const t = now(), B = bus2(0); air({ t, d: 0.09, f0: 250, f1: vary(2400), gain: 0.34, dest: B }); scuff({ t, gain: 0.25, dest: B, wet: 0.3 }); cloth({ t: t + 0.01, gain: 0.14, dest: B }); thump({ t, f: 90, d: 0.06, gain: 0.14, dest: B, click: 0 }); }],
     airDash: [() => gasBurst(0.5), () => { const t = now(), B = bus2(0); gas({ t, d: 0.22, gain: 0.34, dest: B, f: 4200 }); modal({ t, mat: 'plate', pitch: 1.6, gain: 0.02, dest: B }); air({ t, d: 0.1, f0: 400, f1: 1800, gain: 0.18, dest: B, cut: false }); }],
@@ -2585,13 +2625,13 @@ const Sound = (() => {
   // (2026-10-03, Clyde's ladder and Counters, measured offline against a sound of their kind: gunFold = transform; sunShot = the sniper's
   // shot; spreeIn = lightning − 3 dB; spreeDash = dash + 4; spreeSpin = one twin-gun round + 2; spreePillar = lightning + 1.7; domeRise =
   // Vee's wheel launch + 4; domeEnd = the slam)
-  const TRIM = { gunFold: -10.3, sunShot: 1.9, spreeIn: -3.7, spreeDash: -7.4, spreeSpin: -10.4, spreePillar: -2, domeRise: -11.5, domeEnd: -0.2, pistolShot: -5, breakerShot: -4.7, shot_shotgun: -2.5, shot_sniper: -4.6, shot_akimbo: -5, cannonFire: -2.7, reloadOut: -16, reloadIn: -15, reloadPerfect: -9.5, reloadJam: -14, dryFire: 9.5, breakerCharge: -14, shotgunPump: -15.4, sniperBolt: -15.3, transform: -6.7, cannonCharge: -8.7, shotHit: -1.2, shotWall: -7.7, ricochet: -5.7, whipHit: -2.6, kickHit: -1, gunWhip: -2.3, gunKick: 3.5, wallBreak: -6, collapse: -4, chip_wood: -9, chip_clay: -11, chip_metal: -12, chip_tile: -8, chip_stone: -13, break_wood: -8, break_clay: -9, break_metal: -13, break_tile: -13, break_stone: -10, slamAttack: 3, plummetLand: 3, dragLand: 2, dash: -10.0, airDash: -19.5, blink: -15.2, follow: -9.7, finisherStep: -8.3, enemyDash: -2.3, wheelLaunch: -11.0, wheelCharge: -17.5, grappleArc: -9.5, grappleHop: -5.7, grappleLand: -8.8, wheelKick: -10.9, spinCut: -16.5, catchSnap: -20.6, podHiss: -18.9, doubleJump: -1.4, wallKickOff: -4.8, vault: -9.7, climb: -7.2, wallCatch: -7.5, wallKick: -3.5, slideJump: -4.8, wheelSpring: -5.8, enemyStep: -7.3, swing: -22.2, wheelWhir: 7.9, wheelAir: -5.6, plummetStart: -0.4, dragDown: 0.8, finisherSwing: -24, kaguraSwing: -18.8, dragonDive: -19.8, chiburi: -8.1, thunderCharge: -8.6, swordFlick: -22.1, catchSwing: -9.7, parryRound: -10.8, strainShove: -21.4, hit: -4.3, wheelHit: 12, beamHit: -7.7, kaguraHit: -7.1, dragonBurn: -8.4, kneeHurt: -12.4, wheelLand: -13.7, catchLand: -11.3, sheath: -14.2, blast: -6.4, blastFar: -3.1, waveDrop: -5.9, godLanding: -6.7, lightning: -6.9, thunderFar: -10.1, thunderGod: -5.4, iaiLevel: -17.8, rushLevel: -12.6, jumpCharged: -14.8, wheelLevel: -12.5, jumpTier: -12.9, gatherTier: -17.4, glintEnemy: -11.1, glintSky: -12.6, release: -5.0, killLine: -12.9 };
+  const TRIM = { town_glass: -9, town_metal: -13, town_stone: -18, town_collapse: -8, town_pressure: -10, gunFold: -10.3, sunShot: 1.9, spreeIn: -3.7, spreeDash: -7.4, spreeSpin: -10.4, spreePillar: -2, domeRise: -11.5, domeEnd: -0.2, pistolShot: -5, breakerShot: -4.7, shot_shotgun: -2.5, shot_sniper: -4.6, shot_akimbo: -5, cannonFire: -2.7, reloadOut: -16, reloadIn: -15, reloadPerfect: -9.5, reloadJam: -14, dryFire: 9.5, breakerCharge: -14, shotgunPump: -15.4, sniperBolt: -15.3, transform: -6.7, cannonCharge: -8.7, shotHit: -1.2, shotWall: -7.7, ricochet: -5.7, whipHit: -2.6, kickHit: -1, gunWhip: -2.3, gunKick: 3.5, wallBreak: -6, collapse: -4, chip_wood: -9, chip_clay: -11, chip_metal: -12, chip_tile: -8, chip_stone: -13, break_wood: -8, break_clay: -9, break_metal: -13, break_tile: -13, break_stone: -10, slamAttack: 3, plummetLand: 3, dragLand: 2, dash: -10.0, airDash: -19.5, blink: -15.2, follow: -9.7, finisherStep: -8.3, enemyDash: -2.3, wheelLaunch: -11.0, wheelCharge: -17.5, grappleArc: -9.5, grappleHop: -5.7, grappleLand: -8.8, wheelKick: -10.9, spinCut: -16.5, catchSnap: -20.6, podHiss: -18.9, doubleJump: -1.4, wallKickOff: -4.8, vault: -9.7, climb: -7.2, wallCatch: -7.5, wallKick: -3.5, slideJump: -4.8, wheelSpring: -5.8, enemyStep: -7.3, swing: -22.2, wheelWhir: 7.9, wheelAir: -5.6, plummetStart: -0.4, dragDown: 0.8, finisherSwing: -24, kaguraSwing: -18.8, dragonDive: -19.8, chiburi: -8.1, thunderCharge: -8.6, swordFlick: -22.1, catchSwing: -9.7, parryRound: -10.8, strainShove: -21.4, hit: -4.3, wheelHit: 12, beamHit: -7.7, kaguraHit: -7.1, dragonBurn: -8.4, kneeHurt: -12.4, wheelLand: -13.7, catchLand: -11.3, sheath: -14.2, blast: -6.4, blastFar: -3.1, waveDrop: -5.9, godLanding: -6.7, lightning: -6.9, thunderFar: -10.1, thunderGod: -5.4, iaiLevel: -17.8, rushLevel: -12.6, jumpCharged: -14.8, wheelLevel: -12.5, jumpTier: -12.9, gatherTier: -17.4, glintEnemy: -11.1, glintSky: -12.6, release: -5.0, killLine: -12.9 };
   let trimDb = 0;
   // wetK: how much of the space the new sounds get (the user, 2026-10-02: "they have too much reverb/echo"): Settings → Audio → "Echo"
   // scales the rooftop send, the slaps and the hall sends of every new sound (default 30% of the first pass). The old sounds and
   // level 3's (approved as they are) play at 1.
   // Clyde's gun had no sounds before the new set, so it keeps its own in both (the classic stand-in was a distant enemy's shot)
-  const OWN = new Set(['pistolShot', 'breakerShot', 'breakerCharge', 'shotHit', 'shotWall', 'ricochet', 'dryFire', 'reloadOut', 'reloadIn', 'reloadPerfect', 'reloadJam', 'gunWhip', 'whipHit', 'gunKick', 'kickHit', 'transform', 'shot_shotgun', 'shotgunPump', 'shot_sniper', 'sniperBolt', 'shot_akimbo', 'cannonCharge', 'cannonFire', 'gunFold', 'sunShot', 'spreeIn', 'spreeDash', 'spreeSpin', 'spreePillar', 'domeRise', 'domeEnd']);
+  const OWN = new Set(['town_glass','town_metal','town_stone','town_collapse','town_pressure','pistolShot', 'breakerShot', 'breakerCharge', 'shotHit', 'shotWall', 'ricochet', 'dryFire', 'reloadOut', 'reloadIn', 'reloadPerfect', 'reloadJam', 'gunWhip', 'whipHit', 'gunKick', 'kickHit', 'transform', 'shot_shotgun', 'shotgunPump', 'shot_sniper', 'sniperBolt', 'shot_akimbo', 'cannonCharge', 'cannonFire', 'gunFold', 'sunShot', 'spreeIn', 'spreeDash', 'spreeSpin', 'spreePillar', 'domeRise', 'domeEnd']);
   // ── sounds asked for many times a second, baked (CS-183) ───────────────────────────────────────────────────────────────
   // The user, 2026-10-02: "akimbo machine gun is the perfect example, as soon as too many audios play, the game lags and then the
   // audio goes mute". Measured (dev/scenarios/akimbo-audio.js, on an M4): every round of Twin Storm made three sounds (the shot,
@@ -2604,7 +2644,7 @@ const Sound = (() => {
   // instant play once, a little louder; past eight of one at once, the oldest fades out.
   const q10 = (x) => Math.round(x * 10) / 10;
   const big = (o, set) => (set === 'c' ? { big: !!o.big } : {}); // (only the old prop breaks get bigger)
-  const HOT = { // the action → what its sound depends on besides the pan (applied live), in the set that's playing; 0 = nothing
+  const HOT = { town_glass: 0, town_metal: 0, town_stone: 0, town_collapse: 0, town_pressure: 0, // the action → what its sound depends on besides the pan (applied live), in the set that's playing; 0 = nothing
     pistolShot: 0, breakerShot: 0, shot_akimbo: 0, shot_shotgun: 0, shot_sniper: 0, shotgunPump: 0, sniperBolt: 0, dryFire: 0,
     shotHit: 0, shotWall: 0, ricochet: 0, gunWhip: 0, whipHit: 0, gunKick: 0, kickHit: 0, // (the gun's own: always the new set, which ignores the power)
     enemyStep: 0, enemyDash: 0, glintEnemy: (o) => ({ heavy: !!o.heavy }),
@@ -3175,7 +3215,7 @@ const Input = {
 const Settings = {
   DEFAULTS: {
     sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
-    dmgSize: 1, dmgClassic: false, hudScale: 1, hints: true, flashes: 1, inkFrames: true, motionFx: 1, grade: 0.5, grain: 0, shafts: 1, objectBlur: 1, bodyBlur: 1, breakables: true, townLight: 1.2, townGlow: 1, rubble: 900, classicSfx: true, bakeSfx: true, sfxSpace: 0.3, hero: 'vee', inkLook: false, bodies: 12, speckle: true, decals: 1, elimPress: false, perfHud: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
+    dmgSize: 1, dmgClassic: false, hudScale: 1, hints: true, flashes: 1, inkFrames: true, motionFx: 1, grade: 0.5, grain: 0, shafts: 1, objectBlur: 1, bodyBlur: 1, breakables: true, townLight: 1.2, townGlow: 1, townDestructionFx: 1, rubble: 900, classicSfx: true, bakeSfx: true, sfxSpace: 0.3, hero: 'vee', inkLook: false, bodies: 12, speckle: true, decals: 1, elimPress: false, perfHud: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
     touchMode: 0, tScheme: 0, tSize: 1, tOpacity: 0.8, tLook: 1.15, tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true, tVibe: true, renderScale: 0, // touch (touch.js): tScheme 0 modern · 1 classic; renderScale 0 = auto
   },
   v: null,
@@ -4430,6 +4470,7 @@ const Decals = {
   // kind: 'splat' or 'scorch'; life in seconds (scaled by the setting)
   add(x, z, y, { size = 1, color = '#0a1a12', alpha = 0.9, kind = 'splat', life = 30, heat = 0, cool = 0.4 } = {}) {
     const k = Settings.get('decals'); if (!(k > 0)) return;
+    if(kind==='splat'&&y!==undefined&&size<=.4&&World.groundAt(x,z,y+.05)<y-.08&&Destruct.marks.wallShot(x,y,z,size))return;
     if (!this.sys) this.init();
     const gy = y ?? World.groundAt(x, z, 50); if (!Number.isFinite(gy)) return;
     const d = { x, y: gy + 0.015, z, size, rot: rand(0, TAU), kind: kind === 'scorch' ? 1 : 0, seed: Math.random() * 10, col: new THREE.Color(color), alpha, life: life * k, t: 0, heat, cool, grow: 0.12 };
@@ -6456,12 +6497,12 @@ const World = {
       if (k.off || b.y + b.h <= k.y0 || b.y >= k.y1 - 0.02) continue;
       const cx = clamp(b.x, k.x0, k.x1), cz = clamp(b.z, k.z0, k.z1);
       let dx = b.x - cx, dz = b.z - cz; const d = Math.hypot(dx, dz);
-      if (d < b.r) {
+      if (d < b.r + (k.town ? .006 : 0)) {
         if (d < 1e-5) { // centre inside: push out along the shallowest axis
           const px = Math.min(b.x - k.x0, k.x1 - b.x), pz = Math.min(b.z - k.z0, k.z1 - b.z);
           if (px < pz) { dx = b.x - k.x0 < k.x1 - b.x ? -1 : 1; dz = 0; } else { dz = b.z - k.z0 < k.z1 - b.z ? -1 : 1; dx = 0; }
           b.x += dx * (px + b.r); b.z += dz * (pz + b.r);
-        } else { const push = (b.r - d) / d; b.x += dx * push; b.z += dz * push; dx /= d; dz /= d; }
+        } else { const push = Math.max(0, b.r - d) / d; b.x += dx * push; b.z += dz * push; dx /= d; dz /= d; }
         const vn = b.vx * dx + b.vz * dz; if (vn < 0) { b.vx -= dx * vn; b.vz -= dz * vn; }
         res.wall = true; res.wallN = [dx, dz]; res.wallBox = k;
       }
@@ -6914,21 +6955,29 @@ const Dojo = {
   MAX: Infinity, // alive at once: no limit (it was 10, then 60; the user, 2026-10-01: "I like that I can summon 60 dudes, make it unlimited though")
   call(type, from, elite = false, alien = false) {
     const f = Cam.forward(_v1);
-    if (Net.guest_) { Net.send('ev', { t: 'dojo', who: type, elite, alien, x: r3(Player.x), z: r3(Player.z), a: r3(Math.atan2(f.x, f.z)) }); return; }
+    if (Net.guest_) { Net.send('ev', { t: 'dojo', who: type, elite, alien, x: r3(Player.x), y: r3(Player.y), z: r3(Player.z), a: r3(Math.atan2(f.x, f.z)) }); return; }
     if (Enemies.list.filter((q) => q.alive).length >= this.MAX) { HUD.notes.push({ text: `${this.MAX} AT ONCE · H CLEARS`, t: 0, color: '#aaa' }); return; }
-    const P = from || { x: Player.x, z: Player.z, a: Math.atan2(f.x, f.z) }, a = P.a + rand(-0.7, 0.7), r = type === 'gunner' || type === 'caster' ? rand(11, 14) : rand(6, 9);
+    const P = from || { x: Player.x, y: Player.y, z: Player.z, a: Math.atan2(f.x, f.z) }, a = P.a + rand(-0.7, 0.7), r = type === 'gunner' || type === 'caster' ? rand(11, 14) : rand(6, 9);
     let x = P.x + Math.sin(a) * r, z = P.z + Math.cos(a) * r;
     const d = Math.hypot(x + 95, z);
-    if (Math.hypot(P.x + 95, P.z) < 16 && d > 13) { x = -95 + (x + 95) / d * 13; z = z / d * 13; } // in the dojo: stay in the ring
+    if (Game.mode === 'playground' && Math.hypot(P.x + 95, P.z) < 16 && d > 13) { x = -95 + (x + 95) / d * 13; z = z / d * 13; } // in the dojo: stay in the ring
     else [x, z] = World.clampInside(x, z, 2); // anywhere else: in front of you, inside the walls
+    let gy;
+    if (Game.mode === 'campaign') {
+      const spot = PG.spawnSpot(P, a, r); if (!spot) { HUD.notes.push({text:'NO CLEAR FOOTING · MOVE INTO THE OPEN',t:0,color:COL.gold}); return; }
+      [x, gy, z] = spot;
+    }
     const e = Enemies.spawn(type, x, z, { spawn: type === 'caster' ? 'fade' : 'drop', elite: elite && !ETYPES[type].boss, alien });
-    FX.ring(x, 0.04, z, 1.6, 0.2, { color: e.cfg.rim, life: 0.6, thick: 0.06, ground: true, ease: 'inCubic' });
+    if (gy !== undefined) { e.y = gy + (e.cfg.fly ? 4.5 : 0); e.hoverY = gy + 4.5; e.spawnMode = 'fade'; e.fadeT = 0; e.vy = 0; }
+    FX.ring(x, (gy || 0) + 0.04, z, 1.6, 0.2, { color: e.cfg.rim, life: 0.6, thick: 0.06, ground: true, ease: 'inCubic' });
   },
   clear() {
     if (Net.guest_) { Net.send('ev', { t: 'dojo', clear: 1 }); return; }
     for (const e of Enemies.list) if (e.alive) e.die({ dir: [e.x - Player.x, e.z - Player.z], power: 0.8, kind: 'recoil' });
     for (const p of Threats.projs) Threats.kill(p);
     for (const b of Threats.beams) b.dead = true;
+    Threats.hazards.length = 0; Threats.waves.length = 0;
+    if(Net.host_)Net.send('ev',{t:'dojoClear'});
   },
   // the readout: what was answered, and how well timed (manual parries), over the hero's head
   report(cls, s, carried) {
@@ -6951,8 +7000,25 @@ const PG_HAZARDS = [
 ];
 const PG = {
   last: { k: 'enemy', id: 'ronin' }, n: 1, elite: false, alien: false, built: false,
+  invulnerable: false,
+  get active() { return Game.mode === 'playground' || (Game.mode === 'campaign' && Campaign.explore); },
+  spawnSpot(P, a, r) {
+    // Search the actual surviving floor at the summoner's height, including roofs and opened service beds.
+    for (let i=0;i<40;i++) {
+      const angle=a+(i%2?1:-1)*Math.ceil(i/2)*.31, radius=Math.max(2.5,r-Math.floor(i/12)*2.5);
+      const [x,z]=World.clampInside(P.x+Math.sin(angle)*radius,P.z+Math.cos(angle)*radius,2), y=World.groundAt(x,z,(P.y||0)+1);
+      if (!Number.isFinite(y) || Math.abs(y-(P.y||0))>2) continue;
+      if ([-.65,.65].some(dx=>[-.65,.65].some(dz=>World.solidAt(x+dx,y+.6,z+dz)||World.solidAt(x+dx,y+2.5,z+dz)||Math.abs(World.groundAt(x+dx,z+dz,y+.1)-y)>.4))) continue;
+      if (Enemies.list.some(e=>e.alive&&Math.hypot(e.x-x,e.z-z)<1.3&&Math.abs(e.y-y)<3)) continue;
+      return [x,y,z];
+    }
+    return null;
+  },
+  ready(weight) { Combat.debt=weight; Abilities.cd=0; HUD.notes.push({text:`${weight} WEIGHT · HOLD ${Input.label('release')} FOR A COUNTER · HOLD ${Input.label('ability')} FOR ABILITIES`,t:0,color:COL.gold}); this.sync(); },
+  encounter(types) { this.last={k:'squad',types}; if(Game.state==='paused')Game.resume(); this.again(); },
+  rebuild() { if(Game.mode==='campaign'&&Campaign.explore) { Game.resume(); Loading.run(()=>Campaign.start(null,Campaign.place)); } },
   open() {
-    if (Game.mode !== 'playground' || !['play', 'paused'].includes(Game.state)) return;
+    if (!this.active || !['play', 'paused'].includes(Game.state)) return;
     this.build(); this.sync();
     Game.state = 'paused'; Sound.muffle(400, 0.1); Input.unlock(); Menu.open('pgmenu');
   },
@@ -6971,9 +7037,31 @@ const PG = {
     document.getElementById('pg-back').addEventListener('click', () => Game.resume());
     document.getElementById('pg-kready').addEventListener('click', () => this.kaguraReady());
     document.getElementById('pg-tune').addEventListener('click', () => this.openTune());
+    const powers=document.getElementById('pg-powers'), fights=document.getElementById('pg-fights');
+    ['release','kagura','thunder','star'].forEach((id,i)=>powers.appendChild(btn(`Counter ${i+1}`, 'Set its Weight · hold Counter to charge',()=>this.ready(Math.ceil(COUNTER_FORMS[id].debt)))));
+    [50,250,1000].forEach(w=>powers.appendChild(btn(`${w} Weight`, 'Bigger Counters, charged jumps and abilities',()=>this.ready(w))));
+    powers.appendChild(btn('+10 parries', 'Raise the streak and gun ladder',()=>{Combat.gain(10,0);this.sync();}));
+    for(const [name,types] of [['Street fight',['ronin','ronin','ronin','dancer','gunner']],['Heavy demolition',['brute','brute','gunner','caster']],['Swarm',Array(12).fill('ronin')],['Duel',['duelist']]]) fights.appendChild(btn(name,`${types.length} enemies`,()=>this.encounter(types)));
+    document.getElementById('pg-safe').onchange=e=>{this.invulnerable=e.target.checked;};
+    document.getElementById('pg-heal').onclick=()=>{Player.hp=Player.maxHp; Abilities.cd=0; this.sync();};
+    document.getElementById('pg-hero').onclick=()=>{const ids=Object.keys(HEROES);Player.setHero(ids[(ids.indexOf(Player.hero)+1)%ids.length]);this.sync();};
+    document.getElementById('pg-rebuild').onclick=()=>this.rebuild();
     document.getElementById('pg-cs').addEventListener('click', () => { Game.resume(); Menu.closeAll && Menu.closeAll(); Cutscene.play(CS_BIRTH); }); // the cutscene test (cutscene.js)
   },
   sync() {
+    if(!this.built)return;
+    const town=Game.mode==='campaign',go=document.getElementById('pg-go');
+    if(this.goTown!==town) {
+      this.goTown=town; go.replaceChildren();
+      const places=town?TOMBAUGH:PLAYGROUND.stations;
+      places.forEach((s,i)=>{const b=document.createElement('button');b.className='mi pgb';b.type='button';const span=document.createElement('span');span.className='mi-k';span.textContent=titleCase(s.name);b.appendChild(span);b.onclick=()=>{Game.resume();Loading.run(()=>town?Campaign.start(null,s.id):Game.startPlayground(i));};go.appendChild(b);});
+    }
+    document.getElementById('pg-h').textContent=town?`${Campaign.def.name} · Sandbox`:'Playground';
+    document.getElementById('pg-rebuild').hidden=!town;
+    document.getElementById('pg-cs').hidden=town;
+    document.getElementById('pg-safe').checked=this.invulnerable;
+    document.getElementById('pg-hero').querySelector('.mi-k').textContent=`Hero: ${Player.def.name} · switch`;
+    document.getElementById('pg-power-state').textContent=`${Math.floor(Combat.debt)} Weight · ${Math.ceil(Player.hp)} health`;
     const n = document.getElementById('pg-n'); if (n) { n.value = this.n; document.getElementById('pg-n-o').textContent = `×${this.n}`; }
     const el = document.getElementById('pg-elite'); if (el) el.checked = this.elite;
     const al = document.getElementById('pg-alien'); if (al) al.checked = this.alien;
@@ -7032,7 +7120,9 @@ const PG = {
   syncTune() { for (const [, key, , , , , fmt] of this.TUNE_ROWS) { const el = document.getElementById('tn-' + key); if (el) { el.value = Tune.get(key); document.getElementById('tno-' + key).textContent = fmt(Tune.get(key)); } } },
   fire(what) { this.last = what; if (Game.state === 'paused') Game.resume(); setTimeout(() => this.again(), 60); }, // back in the game first, so you see them arrive
   again() {
+    if(!this.active)return;
     const w = this.last;
+    if(w.k==='squad'){for(const id of w.types)Dojo.call(id,null,this.elite,this.alien);return;}
     for (let i = 0; i < this.n; i++) {
       if (w.k === 'enemy') Dojo.call(w.id, null, this.elite, this.alien);
       else if (Net.guest_) Net.send('ev', { t: 'dojo', hz: w.id });
@@ -7043,14 +7133,14 @@ const PG = {
 
 // Playground keys: the menu, stations, Weight, the readout. Only while playing the playground.
 window.addEventListener('keydown', (e) => {
-  if (Game.mode !== 'playground') return;
+  if (!PG.active || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName)) return;
   if (e.code === 'Tab' && !e.repeat) { if (Menu.cur === 'pgmenu') Game.resume(); else if (Game.state === 'play') PG.open(); e.preventDefault(); return; }
   if (Game.state !== 'play') return;
-  if (/^Digit[0-9]$/.test(e.code)) { const k = +e.code[5] === 0 ? 9 : +e.code[5] - 1; Game.startPlayground(k); e.preventDefault(); } // co-op: only you go (net.js)
+  if (Game.mode === 'playground' && /^Digit[0-9]$/.test(e.code)) { const k = +e.code[5] === 0 ? 9 : +e.code[5] - 1; Game.startPlayground(k); e.preventDefault(); } // co-op: only you go (net.js)
   if (e.code === 'KeyT') PG.again(); // anywhere: whatever you summoned last
   if (e.code === 'KeyV') Player.setHero(Player.hero === 'clyde' ? 'vee' : 'clyde'); // V: play as Vee (the blade) or Clyde (the gun), CS-005
   if (e.code === 'KeyH') Dojo.clear();
-  if (Game.pgStation === 9) { // the dojo's old keys
+  if (Game.mode === 'playground' && Game.pgStation === 9) { // the dojo's old keys
     const who = { KeyY: 'brute', KeyU: 'gunner', KeyI: 'caster', KeyO: 'dancer', KeyP: 'duelist', KeyK: 'herald' }[e.code];
     if (who) { PG.last = { k: 'enemy', id: who }; Dojo.call(who); }
   }
@@ -8036,6 +8126,7 @@ const Player = {
     if (this.hp <= 0) this.die();
   },
   takeHit(s) {
+    if (PG.active && PG.invulnerable) return; // local practice option; never applies to the story or Arcade
     if (this.state === 'gather') this.breakGather();
     if (!s.friendly) Arcade.onHurt(); // a partner's stray cut stings (health, a shove) but costs no streak, no Weight, no UNTOUCHED
     let dmg = Settings.get('oneHit') && !s.friendly ? this.hp + this.over : s.dmg * (s.friendly ? 1 : Tune.get('enemyDmg'));
@@ -8804,7 +8895,7 @@ Object.assign(Player, {
 
   // ── wall-run (Titanfall): steer along a wall while airborne ────────────────
   tryWallRun(mv) {
-    const n = this.wall, b = this.wallBox;
+    const n = this.wall, b = n && TownStructure.active ? TownStructure.wallFace(this,n) : this.wallBox;
     if (this.onGround || !n || !b || b.ward !== undefined || b.off || this.wallCD > 0 || this.vy > 7) return false;
     if (b.y1 < this.y + 2 || b.y0 > this.y + 0.4) return false; // too short to run on
     const mag = Math.hypot(mv[0], mv[1]); if (mag < 0.3) return false;
@@ -8842,7 +8933,9 @@ Object.assign(Player, {
     { const f = J.ftR, px = f.x - nx * 0.05, pz = f.z - nz * 0.05; if (this.wallPt) FX.slashLine(this.wallPt[0], this.wallPt[1], this.wallPt[2], px, f.y, pz, { color: '#ffb35a', width: 0.02, life: 0.45 }); this.wallPt = [px, f.y, pz]; }
     if (Input.peek('jump', 0.14)) { Input.take('jump'); this.wallKick(); return; }
     if (this.onGround) { this.state = 'free'; return; }
-    const off = !this.wall || (this.wall[0] * nx + this.wall[1] * nz) < 0.9;
+    const face = TownStructure.active ? TownStructure.wallFace(this,this.wallN) : null;
+    const supported = face && face.y0 <= this.y+.4 && face.y1 >= this.y+1.5;
+    const off = (!this.wall || (this.wall[0] * nx + this.wall[1] * nz) < 0.9) && !supported;
     const m = Math.hypot(mv[0], mv[1]), away = m > 0.3 && (mv[0] * nx + mv[1] * nz) / m > 0.6;
     if (off || away || this.stateT > T) this.leaveWall(off ? 0 : 1.5);
   },
@@ -10923,6 +11016,8 @@ class Enemy {
     if (!this.pendingWave) return;
     const w = this.pendingWave; this.pendingWave = null;
     Threats.groundWave(w.x, w.y, w.z, this);
+    if(TownStructure.active&&!this.remote)TownStructure.hit(w.x,w.y,w.z,2.4,4); // a brute can open the floor and start a collapse
+
     Cam.addTrauma(0.3); Sound.say('waveDrop', { pan: this.pan });
     FX.dust(w.x, w.y, w.z, 16, { speed: 5 }); FX.burst(w.x, w.y + 0.1, w.z, 16, { dir: [0, 1, 0], spread: 1.4, speed: [3, 8], colors: [COL.gold, '#fff'], life: [0.1, 0.4] });
   }
@@ -11641,7 +11736,7 @@ const Threats = {
         const gy = World.groundAt(p.x, p.z, p.y + 0.3);
         let hit = p.y - p.r * 0.5 <= gy && p.vy <= 0;
         if (World.solidAt(p.x, p.y + 0.05, p.z)) hit = true;
-        if (hit) { if (p.ghost) this.kill(p); else { if (TownStructure.active) TownStructure.hit(p.x, p.y, p.z, p.kind === 'fireball' ? 0.8 : 0.3, p.kind === 'fireball' || p.kind === 'beam' ? 2.5 : 0.7); this.impact(p); } continue; } // a copy just goes: the real one's landing arrives as effects
+        if (hit) { if (p.ghost) this.kill(p); else { if (TownStructure.active) TownStructure.hit(p.x, p.y, p.z, p.kind === 'slab' ? 2.2 : p.kind === 'beam' ? 1.1 : p.kind === 'fireball' ? 0.8 : 0.3, p.kind === 'slab' ? 6 : p.kind === 'fireball' || p.kind === 'beam' ? 2.5 : 0.7); this.impact(p); } continue; } // a copy just goes: the real one's landing arrives as effects
       }
       if (Math.abs(p.x - P.x) > 80 || Math.abs(p.z - P.z) > 80 || p.y < P.y - 40) { this.kill(p); continue; }
       // player contact
@@ -11763,6 +11858,11 @@ const Threats = {
   impact(p) {
     this.kill(p);
     if (p.explodes) { this.explode(p.x, p.y, p.z, p.reflected); return; }
+    if(p.townSlab) {
+      // A real falling panel, with the same distance/height rules as its visible landing.
+      for(const e of Enemies.list)if(e.alive&&Math.hypot(e.x-p.x,e.z-p.z)<2.6&&Math.abs(e.y-p.y)<2.5)e.takeHit({dmg:35,dir:[e.x-p.x,e.z-p.z],power:1.6,kind:'hazard',launch:4});
+      TownStructure.landSlab(p);return;
+    }
     if (p.size) {
       const big = p.kind === 'slab' || p.slabHalf;
       if (big) { Cam.addTrauma(0.5); FX.dust(p.x, p.y, p.z, 24, { speed: 6, size: [0.4, 1] }); for (const e of Enemies.list) if (e.alive && Math.hypot(e.x - p.x, e.z - p.z) < 2.6) e.takeHit({ dmg: 60, dir: [e.x - p.x, e.z - p.z], power: 2, kind: 'hazard', launch: 7 }); }
@@ -12049,7 +12149,7 @@ const Breakables = {
   // Clear everything and place this layout's props (on every start or restart, so a fight begins whole)
   reset() {
     if (!this.rubbleMesh) this.init();
-    Destruct.reset(); // walls whole again, craters gone
+    Destruct.reset(); Destruct.marks.clear(); // walls whole again, craters and weapon scars gone
     TownStructure.reset();
     for (const b of this.list) this.removeProp(b);
     World.index();
@@ -12089,6 +12189,11 @@ const Breakables = {
   // a cut: everything in the hero's sector (Player.hitScan calls it once a swing)
   hitSector(P, range, half, power = 1, at = null) {
     TownStructure.cut(P, range, half, power, at);
+    if(!TownStructure.active)for(const b of World.near(P.z)){
+      if(b.off||(at?.scars?.has(b)))continue;const x=clamp(P.x,b.x0,b.x1),z=clamp(P.z,b.z0,b.z1);
+      if(b.y1<P.y+.2||b.y0>P.y+2||!P.inSector({x,y:clamp(P.y,b.y0,b.y1),z,r:.1,h:1.5},range,half))continue;
+      if(at)(at.scars ||=new Set()).add(b);Destruct.marks.boxScar(b,P.x,P.y+1,P.z,1,power);
+    }
     for (const b of this.list) {
       if (!b.alive || (at && at.props && at.props.has(b))) continue;
       if (!P.inSector({ x: b.x, y: b.y, z: b.z, r: b.r, h: b.h }, range + 0.2, half)) continue;
@@ -12143,7 +12248,7 @@ const Breakables = {
     }
   },
   update(dt) {
-    TownStructure.tick(dt);
+    TownStructure.tick(dt); Destruct.marks.update(dt);
     if (!this.rubbleMesh || !this.chunks.length) return;
     let moving = false;
     for (const c of this.chunks) {
@@ -12192,6 +12297,40 @@ const Destruct = {
     for (const c of this.craters) for (const m of c.meshes) { m.parent && m.parent.remove(m); m.geometry && m.geometry.dispose(); }
     this.craters.length = 0; if (any) World.index();
   },
+  // One shape reaches panels, props and the older rooftop kit. The host owns new shaped damage.
+  damage(s) {
+    if(!Settings.get('breakables')||!s||!['point','line','sweep','cone'].includes(s.kind)||!Array.isArray(s.from)||s.from.length!==3||!s.from.every(Number.isFinite))return;
+    const a=s.from,b=s.to||a;if(!Array.isArray(b)||b.length!==3||!b.every(Number.isFinite))return;
+    const r=clamp(Number(s.radius)||1,.1,40),force=clamp(Number(s.force)||3,.1,30),dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],L=dx*dx+dy*dy+dz*dz,dist=Math.sqrt(L),reach=clamp(s.reach||dist||8,.1,150),angle=clamp(s.angle||.5,.02,1.5);
+    if(Net.guest_){Net.send('ev',{t:'shapeHit',shape:s,place:Game.mode==='campaign'?Campaign.place:Game.mode});return;}
+    const matches=(box)=>{
+      const cx=clamp((box.x0+box.x1)/2,box.x0,box.x1),cz=(box.z0+box.z1)/2;
+      let t=L?clamp01(((cx-a[0])*dx+(((box.y0+box.y1)/2)-a[1])*dy+(cz-a[2])*dz)/L):0;
+      if(s.kind==='point')t=0;
+      const x=a[0]+dx*t,y=a[1]+dy*t,z=a[2]+dz*t;
+      if(s.kind==='cone'){
+        const px=clamp(a[0],box.x0,box.x1)-a[0],pz=clamp(a[2],box.z0,box.z1)-a[2],d=Math.hypot(px,pz),len=Math.hypot(dx,dz)||1;
+        return d<=reach&&Math.abs(Math.atan2(px*dz-pz*dx,px*dx+pz*dz))<=angle&&Math.max(box.y0-a[1],0,a[1]-box.y1)<=r+d*.12;
+      }
+      const vx=Math.max(box.x0-x,0,x-box.x1),vy=Math.max(box.y0-y,0,y-box.y1),vz=Math.max(box.z0-z,0,z-box.z1);
+      return Math.hypot(vx,vy,vz)<=r || (s.ground&&box.y1<=y+.2&&box.y1>=y-2&&Math.hypot(vx,vz)<=r);
+    };
+    if(TownStructure.active){const ids=[];const query=s.kind==='cone'?reach:dist/2+r+4;TownStructure.near(s.kind==='cone'?a[0]:(a[0]+b[0])/2,s.kind==='cone'?a[2]:(a[2]+b[2])/2,query,n=>{if(matches(n.b))ids.push(n.id);});TownStructure.apply(ids,force,...a,true,s.kind==='point'?0:1);}
+    else if(s.kind==='point')this.hit(...a,r,force);
+    else if(s.kind==='cone'){const yaw=Math.atan2(dx,dz),N=12;for(let i=0;i<=N;i++){const an=yaw-angle+2*angle*i/N;this.line(a[0],a[2],a[0]+Math.sin(an)*reach,a[2]+Math.cos(an)*reach,a[1],r,force);}}
+    else this.line(a[0],a[2],b[0],b[2],a[1],r,force);
+    for(const p of Breakables.list)if(p.alive&&matches(p.box))Breakables.damage(p,force,[p.x-a[0],p.z-a[2]],force>3);
+    if(s.ground){
+      if(s.kind==='point'){if(!TownStructure.active)this.crater(...a,r);else this.marks.add(a[0],World.groundAt(a[0],a[2],a[1]+1),a[2],0,1,0,r*2,r*2,2,null,0,.6,true);}
+      else if(s.kind==='cone'){const yaw=Math.atan2(dx,dz);for(let i=0;i<7;i++){const an=yaw-angle+2*angle*i/6;this.marks.trail(a[0],a[2],a[0]+Math.sin(an)*reach,a[2]+Math.cos(an)*reach,a[1],r*.45,true);}}
+      else {
+        this.marks.trail(a[0],a[2],b[0],b[2],Math.max(a[1],b[1]),r,true);
+        // Torn edges follow the cut, never a row of circular crater rims.
+        const len=Math.hypot(dx,dz)||1,N=Math.min(32,Math.ceil(len/2));for(let i=0;i<N;i++)for(const sign of [-1,1]){const t=(i+.5)/N,x=a[0]+dx*t-dz/len*r*sign,z=a[2]+dz*t+dx/len*r*sign,y=World.groundAt(x,z,a[1]+1);Breakables.spawnChunk(x,y+.12,z,-dz/len*sign*3,rand(1,3),dx/len*sign*3,rand(.3,.7),.18,rand(.2,.5),'#827a70');}
+      }
+    }
+    return true;
+  },
   // ── blows ──
   // everything within r of a point, if the blow is heavy enough for it (force: ~3 a heavy slam, 5 level 3, 8 a big Counter)
   hit(x, y, z, r, force, send = true) {
@@ -12209,7 +12348,7 @@ const Destruct = {
   },
   // a cut through walls along a line (level 3's beam, the Thunderclap's flashes)
   line(x1, z1, x2, z2, y, width, force, send = true) {
-    if (TownStructure.active) return TownStructure.line(x1, z1, x2, z2, y, width, force, send);
+    if (TownStructure.active) {const changed=TownStructure.line(x1,z1,x2,z2,y,width,force,send);if(!Net.guest_)this.marks.trail(x1,z1,x2,z2,y,width,send);return changed;}
     const L = Math.hypot(x2 - x1, z2 - z1), n = Math.max(1, Math.ceil(L / (width * 0.8)));
     let any = false; for (let i = 0; i <= n; i++) { const u = i / n; if (this.hit(lerp(x1, x2, u), y, lerp(z1, z2, u), width, force, false)) any = true; }
     if (send && any) Net.send('ev', { t: 'dsl', a: [r3(x1), r3(z1), r3(x2), r3(z2)], y: r3(y), w: r3(width), f: r3(force) });
@@ -12265,7 +12404,7 @@ const Destruct = {
   },
   // ── craters ──
   crater(x, y, z, R, send = true) {
-    if (TownStructure.active) return TownStructure.hit(x, y - 0.25, z, R, 7, send);
+    if (TownStructure.active) {const changed=TownStructure.hit(x,y-.25,z,R,7,send);if(changed&&!Net.guest_&&Settings.get('breakables'))this.marks.add(x,World.groundAt(x,z,y+1),z,0,1,0,R*2,R*2,2,null,0,.6,send);return changed;}
     if (!Settings.get('breakables') || R < 0.8) return;
     const gy = World.groundAt(x, z, y + 1), Y = Number.isFinite(gy) ? gy : y, meshes = [];
     // the bowl: dark, darkest in the middle, fading at the rim (a disc just above the roof)
@@ -12291,6 +12430,71 @@ Breakables.spawnChunk = function (x, y, z, vx, vy, vz, sx, sy, sz, col, rest = f
   this.chunks.push({ x, y, z, vx, vy, vz, q, w: rest ? [0, 0, 0] : [rand(-6, 6), rand(-6, 6), rand(-6, 6)], s: [sx, sy, sz], col, rest });
   this.dirty = true;
 };
+
+
+// CS-192: weapons leave the battlefield behind them. Scars belong to the surface, and go when it goes.
+Destruct.marks = {
+  cap:240, rows:[], cursor:0, meshes:null, clock:0,
+  init() {
+    if(this.meshes)return;this.meshes=[];
+    for(let kind=0;kind<3;kind++) {
+      const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');let seed=820+kind;const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+      g.translate(64,64);
+      if(kind===1) {
+        g.fillStyle='#ccc4af';g.beginPath();g.moveTo(-59,3);g.lineTo(-14,-6);g.lineTo(48,-2);g.lineTo(61,0);g.lineTo(3,7);g.closePath();g.fill();
+        g.fillStyle='#100e12';g.beginPath();g.moveTo(-59,2);g.lineTo(-9,-3);g.lineTo(61,0);g.lineTo(4,4);g.closePath();g.fill();
+        g.strokeStyle='#433c38';g.lineWidth=1.5;for(let j=0;j<8;j++){const x=(rnd()-.5)*92;g.beginPath();g.moveTo(x,0);g.lineTo(x+5,(rnd()-.5)*34);g.stroke();}
+      } else {
+        const gr=g.createRadialGradient(0,0,3,0,0,kind===2?61:30);gr.addColorStop(0,'#09080b');gr.addColorStop(.32,'#1d1819');gr.addColorStop(.7,kind===2?'#423224bb':'#beb8a5ee');gr.addColorStop(1,'#75665100');g.fillStyle=gr;g.fillRect(-64,-64,128,128);
+        g.strokeStyle=kind===2?'#201813bb':'#262123';g.lineWidth=kind===2?2:1.5;
+        for(let j=0;j<11;j++){const a=rnd()*TAU,r=24+rnd()*34;g.beginPath();g.moveTo(Math.cos(a)*9,Math.sin(a)*9);g.lineTo(Math.cos(a+.14)*r*.6,Math.sin(a+.14)*r*.6);g.lineTo(Math.cos(a)*r,Math.sin(a)*r);g.stroke();}
+      }
+      const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+      const mat=Lit.track(new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,side:THREE.DoubleSide}),'color');
+      const mesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),mat,this.cap);mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.frustumCulled=false;mesh.count=0;mesh.renderOrder=2;R.world.add(mesh);this.meshes.push(mesh);
+    }
+  },
+  clear() {this.rows.length=0;this.cursor=0;this.clock=0;if(this.meshes)for(const m of this.meshes)m.count=0;},
+  add(x,y,z,nx,ny,nz,w,h,kind=0,owner=null,angle=0,heat=.2,send=false) {
+    if(!(Settings.get('decals')>0)||![x,y,z,w,h].every(Number.isFinite))return;
+    this.init();
+    // Repeated rounds deepen one scar, rather than filling the pool at the same pixel.
+    const old=this.rows.find(q=>q.owner===owner&&q.kind===kind&&Math.hypot(q.x-x,q.y-y,q.z-z)<.14);
+    if(old){old.hot=Math.max(old.hot,heat);old.age=0;return;}
+    _bkP.set(nx,ny,nz).normalize();_bkQ.setFromUnitVectors(_markZ,_bkP);_markQ.setFromAxisAngle(_markZ,angle);_bkQ.multiply(_markQ);
+    const q={x:x+nx*.016,y:y+ny*.016,z:z+nz*.016,nx,ny,nz,w,h,kind,owner,q:_bkQ.clone(),hot:heat,age:0};
+    if(this.rows.length<this.cap)this.rows.push(q);else{this.rows[this.cursor]=q;this.cursor=(this.cursor+1)%this.cap;}
+    if(send&&Net.connected)Net.send('ev',{t:'scar',p:[x,y,z,nx,ny,nz,w,h,kind,angle,heat],place:Game.mode==='campaign'?Campaign.place:Game.mode});
+  },
+  boxScar(b,x,y,z,kind=0,power=1) {
+    const n=b.town||{b,x:(b.x0+b.x1)/2,y:(b.y0+b.y1)/2,z:(b.z0+b.z1)/2,w:b.x1-b.x0,h:b.y1-b.y0,d:b.z1-b.z0,solid:true,alive:!b.off,owner:b};this.surface(n,x,y,z,kind,power);
+  },
+  wallShot(x,y,z,size) {
+    for(const b of World.near(z))if(!b.off&&x>=b.x0-.06&&x<=b.x1+.06&&z>=b.z0-.06&&z<=b.z1+.06&&y>=b.y0-.06&&y<=b.y1+.06){this.boxScar(b,x,y,z,0,Math.max(.1,(size-.22)/.13));return true;}return false;
+  },
+  surface(n,x,y,z,kind=0,power=1) {
+    if(!n.alive||!n.solid)return;
+    const b=n.b,px=clamp(x,b.x0,b.x1),py=clamp(y,b.y0,b.y1),pz=clamp(z,b.z0,b.z1);
+    const faces=[[Math.abs(px-b.x0),-1,0,0],[Math.abs(px-b.x1),1,0,0],[Math.abs(py-b.y0),0,-1,0],[Math.abs(py-b.y1),0,1,0],[Math.abs(pz-b.z0),0,0,-1],[Math.abs(pz-b.z1),0,0,1]].sort((a,b)=>a[0]-b[0]);
+    const [,nx,ny,nz]=faces[0],wide=ny?n.w:nx?n.d:n.w,tall=ny?n.d:n.h,w=Math.min(wide*.85,kind===1?1.1+power*.25:.22+power*.13),h=Math.min(tall*.8,kind===1?.38:.22+power*.13);
+    if(w<.07||h<.07)return;
+    const cx=nx?px:clamp(px,n.x-n.w/2+w/2,n.x+n.w/2-w/2),cy=ny?py:clamp(py,n.y-n.h/2+h/2,n.y+n.h/2-h/2),cz=nz?pz:clamp(pz,n.z-n.d/2+(ny?h:w)/2,n.z+n.d/2-(ny?h:w)/2);
+    this.add(cx,cy,cz,nx,ny,nz,w,h,kind,n.owner||n,kind===1?.22:0,kind===2?.5:.15,!TownStructure.active);
+  },
+  trail(x1,z1,x2,z2,y,width,send=false) {
+    const L=Math.hypot(x2-x1,z2-z1),N=Math.min(64,Math.max(1,Math.ceil(L/3))),angle=-Math.atan2(z2-z1,x2-x1);
+    for(let i=0;i<N;i++){const t=(i+.5)/N,x=lerp(x1,x2,t),z=lerp(z1,z2,t),gy=World.groundAt(x,z,y+1);if(!Number.isFinite(gy))continue;const box=World.boxUnder(x,z,gy+.05);this.add(x,gy,z,0,1,0,L/N*1.15,Math.max(.15,width*2),2,box?.town||box||null,angle,.65,send);}
+  },
+  update(dt) {
+    if(!this.meshes)return;this.clock+=dt;if(this.clock<1/30)return;const elapsed=this.clock;this.clock=0;
+    const counts=[0,0,0],enabled=Settings.get('decals')>0;
+    for(let i=this.rows.length-1;i>=0;i--){const q=this.rows[i];q.age+=elapsed;if(q.age>900||(q.owner&&(q.owner.alive===false||q.owner.off||q.owner.b?.off))){this.rows.splice(i,1);continue;}q.hot=Math.max(0,q.hot-elapsed*.8);if(!enabled)continue;
+      const m=this.meshes[q.kind],slot=counts[q.kind]++;_bkP.set(q.x,q.y,q.z);_bkS.set(q.w,q.h,1);_bkM.compose(_bkP,q.q,_bkS);m.setMatrixAt(slot,_bkM);_markColor.setRGB(1+q.hot*1.8,1+q.hot*.4,1);m.setColorAt(slot,_markColor);
+    }
+    this.cursor%=Math.max(1,this.rows.length);for(let i=0;i<3;i++){const m=this.meshes[i];m.count=counts[i];m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}
+  },
+};
+const _markZ=new THREE.Vector3(0,0,1),_markQ=new THREE.Quaternion(),_markColor=new THREE.Color();
 
 // ── js/hud.js ──
 // ─── Counterstance 3D · HUD & captions (2D canvas over the 3D view) ─────────
@@ -12806,7 +13010,7 @@ const Menu = {
     on('p-options', () => this.options('controls'));
     on('p-coop', () => CoopUI.open());
     on('p-quit', () => Game.toTitle());
-    on('p-pg', () => Game.mode === 'campaign' ? Campaign.openLocations() : PG.open());
+    on('p-pg', () => PG.active ? PG.open() : Campaign.openLocations());
     on('d-retry', () => Game.retry());
     on('d-top', () => (Game.mode === 'arcade' ? Game.toTitle() : (Game.mode === 'story' || Game.mode === 'campaign') ? Game.toTitle() : Game.start(1)));
     on('v-title', () => Game.toTitle());
@@ -12861,7 +13065,7 @@ const Menu = {
       $('p-restart-s').textContent = story ? (Level.checkpoint > 0 ? `After ${titleCase(NIGHT_ONE.rooms[Level.checkpoint - 1].name)}` : 'The start of the night') : co && !pg ? 'For both of you' : '';
       $('p-quit').querySelector('.mi-k').textContent = co ? 'Quit to title (still connected)' : 'Quit to title';
       $('p-pg').hidden = !pg && Game.mode !== 'campaign';
-      $('p-pg').querySelector('.mi-k').textContent = Game.mode === 'campaign' ? 'Explore Tombaugh' : 'Go to · summon';
+      $('p-pg').querySelector('.mi-k').textContent = PG.active ? 'Go to · fights · powers' : 'Explore Tombaugh';
       if (Game.mode === 'campaign') { $('p-restart-k').textContent = 'Restart from checkpoint'; $('p-restart-s').textContent = Campaign.def.name; }
     }
     requestAnimationFrame(() => this.focusFirst());
@@ -13034,7 +13238,7 @@ const Menu = {
     const pct = (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`);
     range('flash', 'flashes', pct); range('motion', 'motionFx', pct); range('stop', 'hitstop', pct); range('grade', 'grade', pct); range('grain', 'grain', pct);
     range('hud', 'hudScale', (v) => `${Math.round(v * 100)}%`); range('dmgs', 'dmgSize', (v) => `${Math.round(v * 100)}%`);
-    check('ink', 'inkFrames'); check('speckle', 'speckle'); check('elimpress', 'elimPress'); check('perfhud', 'perfHud'); check('csfx', 'classicSfx'); check('bake', 'bakeSfx'); { const el = $('s-hero'); if (el) { el.checked = Settings.get('hero') === 'clyde'; el.addEventListener('change', () => Player.setHero(el.checked ? 'clyde' : 'vee', true)); } } range('sspace', 'sfxSpace', pct); range('shafts', 'shafts', pct); range('oblur', 'objectBlur', pct); range('bblur', 'bodyBlur', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('townlight', 'townLight', pct); range('townglow', 'townGlow', pct); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
+    check('ink', 'inkFrames'); check('speckle', 'speckle'); check('elimpress', 'elimPress'); check('perfhud', 'perfHud'); check('csfx', 'classicSfx'); check('bake', 'bakeSfx'); { const el = $('s-hero'); if (el) { el.checked = Settings.get('hero') === 'clyde'; el.addEventListener('change', () => Player.setHero(el.checked ? 'clyde' : 'vee', true)); } } range('sspace', 'sfxSpace', pct); range('shafts', 'shafts', pct); range('oblur', 'objectBlur', pct); range('bblur', 'bodyBlur', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('townlight', 'townLight', pct); range('townglow', 'townGlow', pct); range('townfx', 'townDestructionFx', pct); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
     range('astart', 'arcadeStart', (v) => `WAVE ${v}${v % 5 === 0 ? ' · BOSS' : ''}`, (v) => { Settings.set('arcadeStart', v); this.refreshTitle(); });
     range('acount', 'arcadeCount', (v) => ['FEWER', 'NORMAL', 'MORE'][v]);
     range('haz', 'hazards', (v) => ['OFF', 'CALM', 'NORMAL', 'WILD'][v]);
@@ -13806,7 +14010,7 @@ Object.assign(Game, {
     P.groundCracks(x, y, z, 14, R * 0.8, { color: '#ff8a2a', width: 0.07, life: 2 });
     for (let i = 0; i < 12; i++) { const a = rand(0, TAU), rr = rand(0, R * 0.6); FX.smoke(x + Math.cos(a) * rr, y, z + Math.sin(a) * rr, { r: rand(1.2, 2.2), life: rand(2, 3), color: '#2a1410', vy: rand(1.5, 3), alpha: 0.4 }); }
     for (let i = 0; i < 30; i++) FX.ember(x + rand(-R, R) * 0.5, y + rand(0, 3), z + rand(-R, R) * 0.5, { vy: rand(2, 6), life: rand(1, 2.2), color: pick(['#ff8a2a', '#ffe28a', '#ff2a55']) });
-    FX.keyLight(x, y + 3, z, 5, '#ff8a2a'); Cam.addTrauma(1.2); Cam.kickDir(0, -1, 0, 4); Breakables.blast(x, y, z, R, 6); Destruct.hit(x, y + 1, z, R * 0.7, 9); Destruct.crater(x, y, z, R * 0.75); // the dragon's crash: an enormous crater
+    FX.keyLight(x, y + 3, z, 5, '#ff8a2a'); Cam.addTrauma(1.2); Cam.kickDir(0, -1, 0, 4); Destruct.damage({kind:'point',from:[x,y,z],radius:R,force:9,ground:true}); // the dragon's crash: an enormous crater
     for (const e of Enemies.list) if (e.alive && e.state !== 'spawn' && Math.hypot(e.x - x, e.z - z) < R) { e.takeHit({ dmg: r.dmg, dir: [e.x - x, e.z - z], power: 4, kind: 'release', launch: 13 }); const c = e.center; FX.burst(c[0], c[1], c[2], 24, { speed: [5, 16], colors: ['#fff3c8', '#ff8a2a', '#ff2a55'], life: [0.2, 0.7] }); }
     Sound.dragonCrash2(Math.min(1.5, 0.7 + r.debt / 25));
     P.starCam = { fov: 0, lift: 0 };
@@ -13950,7 +14154,7 @@ Object.assign(Game, {
   // one flash: from where the hero is to a point past the target, instant, and the world catches up after
   thunderFlash(r, a, b, i, tg, light = false) {
     const P = Player, ga = this.groundY(a[0], a[1], r.y0), gb = this.groundY(b[0], b[1], r.y0), len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 0.01;
-    if (!light) Destruct.line(a[0], a[1], b[0], b[1], Math.max(ga, gb) + 1, 0.7, 5); // a flash goes through walls (CS-121)
+    if (!light) Destruct.damage({kind:'sweep',from:[a[0],ga+.7,a[1]],to:[b[0],gb+.7,b[1]],radius:.7,force:5,ground:true}); // a flash goes through walls (CS-121)
     if (light) { // the flurry: a thin line each, and they pile up into a web over them
       if (i % 3 === 0) FX.ghost(P, '#bfe8ff', 0.5, 0.3);
       const hy = 0.6 + (i % 5) * 0.2;
@@ -14272,7 +14476,7 @@ Object.assign(Game, {
     for (let i = 0; i < 10; i++) FX.smoke(ex + rand(-0.6, 0.6) * s, gy, ez + rand(-0.6, 0.6) * s, { r: s * rand(0.25, 0.45), life: rand(2, 3), color: '#6a5a50', vy: s * rand(0.08, 0.2), alpha: 0.35 });
     FX.keyLight(ex, gy + s, ez, 4, '#fff3c8'); FX.screenFlash(0.3, '#fff3c8'); Cam.addTrauma(0.5); FX.shafts(ex, gy + s, ez, 1, '#fff3c8');
     Sound.starShimmer(); Sound.starBlast(Math.min(0.35, cd / 600), r.vol);
-    { const g = Number.isFinite(World.groundAt(P.x, P.z, P.y + 2)) ? P.y : gy; Destruct.line(P.x, P.z, ex, ez, g + 1.2, r.width * 0.5 + 1.2, 10); for (let d = 6; d < r.len; d += 9) { const px = P.x + dx * d, pz = P.z + dz * d; Destruct.crater(px, World.groundAt(px, pz, P.y + 4), pz, Math.min(4, 1.5 + r.width * 0.15)); } Destruct.crater(ex, gy, ez, Math.min(10, 4 + r.len * 0.04)); } // the Star: a trench of craters down its line, everything in the way cut through, and an enormous crater where it ends
+    Destruct.damage({kind:'line',from:[P.x,P.y+1.2,P.z],to:[ex,gy+1.2,ez],radius:r.width*.5+1.2,force:10,ground:true}); // one continuous trench, matching the beam
   },
   starStrike(r, b) { // the blade of light hits the ground
     const P = Player, [dx, dz] = r.dir, ex = P.x + dx * r.len, ez = P.z + dz * r.len, y = P.y + 0.05;
@@ -14515,7 +14719,7 @@ Object.assign(Game, {
 //    come through a quieter bus (a setting): side by side, you hear their laptop too.
 
 
-const NET_PROTO = 11; // 11: host-owned architectural damage and reconnect snapshot. // 10: campaign locations, checkpoints, clock and objectives. // 9 (2026-10-02): 'hero', 'gform' (Clyde). 8 // 8 (2026-10-02): 'dst', 'dsl', 'crt' (walls carved, craters). 7 (2026-10-02): 'brk', a prop broken (CS-121). 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
+const NET_PROTO = 12; // 12: campaign sandbox summons include height; material destruction presentation.  // 11: host-owned architectural damage and reconnect snapshot. // 10: campaign locations, checkpoints, clock and objectives. // 9 (2026-10-02): 'hero', 'gform' (Clyde). 8 // 8 (2026-10-02): 'dst', 'dsl', 'crt' (walls carved, craters). 7 (2026-10-02): 'brk', a prop broken (CS-121). 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
 const NET_PROTO_OLD = 4; // bumped when the messages change: two different builds warn instead of misbehaving
 
 const b64u = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -14917,7 +15121,7 @@ const Net = {
     else if (!(p.owner === Player || p.reflected)) return; // the guest shares only what its own hero sends flying (answers, cut halves)
     p.nid = (this.role === 'host' ? 'h' : 'g') + (++this.projN);
     if (p.ghost) this.ghosts.set(p.nid, p);
-    const o = {}; for (const k of ['x', 'y', 'z', 'vx', 'vy', 'vz', 'r', 'kind', 'dmg', 'weight', 'life', 'grav', 'color', 'home', 'size', 'marker', 'explodes', 'reflected']) if (p[k] !== undefined) o[k] = typeof p[k] === 'number' ? r3(p[k]) : p[k];
+    const o = {}; for (const k of ['x', 'y', 'z', 'vx', 'vy', 'vz', 'r', 'kind', 'dmg', 'weight', 'life', 'grav', 'color', 'home', 'size', 'marker', 'explodes', 'reflected', 'townSlab']) if (p[k] !== undefined) o[k] = typeof p[k] === 'number' ? r3(p[k]) : p[k];
     this.send('ev', { t: 'pr', id: p.nid, o, own: this.role === 'host' && p.owner && p.owner.netId, real });
   },
   onProj(m) {
@@ -15054,6 +15258,8 @@ const Net = {
       case 'clr': if (this.role === 'guest' && Game.mode === 'arcade' && Game.state !== 'title') { Arcade.cleared(m.card); Game.banner = { text: m.card.clean ? 'UNTOUCHED' : 'CLEARED', t: 0, n: m.card.n }; } break;
       case 'hurt': if (this.role === 'host' && Arcade.stats) Arcade.stats.hurt = true; break;
       case 'heal': Player.gainHp(m.n); FX.ring(Player.x, Player.y + 1, Player.z, 0.2, 1.4, { color: PINK, life: 0.3, thick: 0.05 }); if (!this.healNoteAt || Time.real - this.healNoteAt > 2) { this.healNoteAt = Time.real; HUD.notes.push({ text: `${Partner.label} IS HEALING YOU`, t: 0, color: PINK }); } break;
+      case 'shapeHit': if(this.host_&&m.place===(Game.mode==='campaign'?Campaign.place:Game.mode))Destruct.damage(m.shape); break;
+      case 'scar': if(Array.isArray(m.p)&&m.p.length===11&&m.p.every(Number.isFinite)&&m.place===(Game.mode==='campaign'?Campaign.place:Game.mode)){const [x,y,z,nx,ny,nz,w,h,k,a,heat]=m.p;const hit=World.raycast(x+nx*.12,y+ny*.12,z+nz*.12,-nx,-ny,-nz,.25);Destruct.marks.add(x,y,z,nx,ny,nz,w,h,clamp(Math.round(k),0,2),hit?.box?.town||hit?.box||null,a,heat);} break;
       case 'townHit': case 'townBreak': case 'townSnapshot': TownStructure.onNet(m); break;
       case 'brk': Breakables.onNet(m); break;
       case 'hero': Partner.hero = m.h; if (Partner.fig) Partner.useFig(m.h); break; // who they're playing (CS-005): Gun.place shows their gun
@@ -15072,7 +15278,8 @@ const Net = {
         Combat.strike({ src: null, kind: 'melee', weight: m.w, dmg: m.dmg, x: P.x, y: P.y + 1.2, z: P.z, fx: m.fx, fy: P.y + 1.2, fz: m.fz, friendly: true });
         break;
       }
-      case 'dojo': if (this.role === 'host' && Game.mode === 'playground') { if (m.clear) Dojo.clear(); else if (m.hz) Game.hazardAt(m.hz, Partner.here ? Partner : Player); else Dojo.call(m.who, { x: m.x, z: m.z, a: m.a }, !!m.elite, !!m.alien); } break;
+      case 'dojoClear': if(this.guest_&&PG.active){for(const p of Threats.projs)Threats.kill(p);Threats.hazards.length=0;Threats.waves.length=0;for(const b of Threats.beams)b.dead=true;} break;
+      case 'dojo': if (this.role === 'host' && PG.active) { if (m.clear) Dojo.clear(); else if (m.hz) Game.hazardAt(m.hz, Partner.here ? Partner : Player); else if (ETYPES[m.who] && [m.x,m.z,m.a].every(Number.isFinite)) Dojo.call(m.who, { x: m.x, y: Number.isFinite(m.y)?m.y:0, z: m.z, a: m.a }, !!m.elite, !!m.alien); } break;
       case 'ctr': this.theirCtrAt = performance.now() / 1000; if (this.theirCtrAt - this.myCtrAt < 1.5) this.merge(); break;
       case 'par': this.theirParryAt = performance.now() / 1000; if (this.theirParryAt - this.myParryAt < this.STEP_T) this.inStep(); break;
       case 'ping': this.send('ev', { t: 'pong', s: m.s }); break;
@@ -15605,6 +15812,7 @@ const Abilities = {
     const d = norm3(c[0] - sx, c[1] - sy, c[2] - sz), L = Math.hypot(c[0] - sx, c[1] - sy, c[2] - sz) + 6;
     const ex = sx + d[0] * L, ey = sy + d[1] * L, ez = sz + d[2] * L, dmg = 25 + 18 * w;
     P.faceTo(c[0], c[2]);
+    if(TownStructure.active)TownStructure.lance(sx,sy,sz,ex,ey,ez,.35+Math.sqrt(w)*.16,Math.min(30,1+w*.5));
     for (const e of Enemies.list) {
       if (!e.alive) continue; const q = e.center;
       const t = clamp01(((q[0] - sx) * d[0] + (q[1] - sy) * d[1] + (q[2] - sz) * d[2]) / L), px = sx + d[0] * L * t, py = sy + d[1] * L * t, pz = sz + d[2] * L * t;
@@ -16966,9 +17174,9 @@ const Touch = {
 
 
 const TownStructure = {
-  nodes: [], grid: new Map(), pending: [], dirty: new Set(), stamp: 0,
+  nodes: [], grid: new Map(), pending: [], dirty: new Set(), stamp: 0, fxAt: -1, fxLeft: 0, soundAt: {}, fallBudget: 0,
   get active() { return World.layout && World.layout.kind === 'campaign'; },
-  clear() { this.nodes = []; this.grid.clear(); this.pending = []; this.dirty.clear(); this.stamp = 0; },
+  clear() { this.nodes = []; this.grid.clear(); this.pending = []; this.dirty.clear(); this.stamp = 0; this.fxAt=-1; this.soundAt={}; },
   add(row, mat, shape, solid, opts = {}) {
     // Visual panel joints are not cracks a body's centre can fall through.
     const [x,y,z,w,h,d] = row, pad=solid?.025:0, b = { x0:x-w/2-pad,x1:x+w/2+pad,y0:y-h/2,y1:y+h/2,z0:z-d/2-pad,z1:z+d/2+pad };
@@ -16981,7 +17189,7 @@ const TownStructure = {
   },
   reset() {
     if (!this.active) return;
-    this.pending=[]; Player.townImpactAt=0;
+    this.pending=[]; Destruct.marks.clear(); this.fxAt=-1; this.soundAt={}; Player.townImpactAt=0;
     for (const n of this.nodes) { n.alive=true; n.hp=n.maxHp; n.b.off=false; if(n.solid && !World.boxes.includes(n.b)) World.boxes.push(n.b); if(n.ramp&&!World.ramps.includes(n.ramp))World.ramps.push(n.ramp); this.draw(n); }
     this.flush(); World.index();
   },
@@ -16999,19 +17207,65 @@ const TownStructure = {
     }
   },
   // Both players submit damage; only the host changes health and support. The reply is the exact resulting node set.
-  apply(ids, power, x,y,z, send=true) {
+  apply(ids, power, x,y,z, send=true, mark=0) {
     if (!this.active || !Settings.get('breakables') || !ids.length) return false;
-    if(Net.guest_ && send) { Net.send('ev',{t:'townHit',place:Campaign.place,ids,power,x,y,z}); return true; }
-    const gone=[], hurt=[];
+    if(Net.guest_ && send) { Net.send('ev',{t:'townHit',place:Campaign.place,ids,power,x,y,z,mark}); return true; }
+    const gone=[], hurt=[]; this.fallBudget=10;
     for(const id of ids) { const n=this.nodes[id]; if(!n || !n.alive) continue; n.hp-=power; if(n.hp<=0) this.remove(n,x,y,z,gone); else hurt.push([id,n.hp]); }
     if(gone.length) {
       this.flush(); World.index();
-      Sound.say(gone.length>12?'collapse':'wallBreak',{pan:panOf(x,z),n:gone.length});
-      FX.chips(x,y,z,{dir:[0,1,0],n:Math.min(24,4+gone.length),speed:[3,9],size:[0.05,0.16]});
-      Cam.addTrauma(Math.min(.28,gone.length*.008));
-    } else if(hurt.length) { Sound.say('chip_metal',{pan:panOf(x,z)}); FX.chips(x,y,z,{dir:[0,.5,0],n:3,speed:[2,4],size:[.03,.07]}); }
-    if(send && Net.host_) Net.send('ev',{t:'townBreak',place:Campaign.place,gone,hurt,x,y,z});
+    }
+    this.present(gone,hurt,x,y,z,mark,power);
+    if(send && Net.host_) Net.send('ev',{t:'townBreak',place:Campaign.place,gone,hurt,x,y,z,mark,power});
     return !!(gone.length||hurt.length);
+  },
+  landSlab(p) {
+    const scale=Settings.get('townDestructionFx')*Settings.get('motionFx');
+    this.sound('town_collapse',p.x,p.z,.28);
+    if(scale>0){FX.dust(p.x,p.y,p.z,Math.round(5*scale),{speed:4,size:[.25,.6],life:[.3,.7],color:'#aaa59a'});FX.chips(p.x,p.y,p.z,{n:Math.round(4*scale),speed:[3,7],size:[.07,.16]});}
+    Cam.addTrauma(.07/(1+Math.hypot(p.x-Player.x,p.z-Player.z)*.05));
+  },
+  material(n) { return n.mat==='glass'||n.mat==='ice'?'glass':['metal','copper','amber','blue','rose','white','dim'].includes(n.mat)?'metal':'stone'; },
+  sound(name,x,z,gap=.075) {
+    if(Time.real<(this.soundAt[name]??-1))return;
+    this.soundAt[name]=Time.real+gap; Sound.say(name,{pan:panOf(x,z)});
+  },
+  present(gone,hurt,x,y,z,mark=0,power=1) {
+    // Reliable structural events carry the presentation too. Keep these local: no duplicate FX/SFX packets.
+    netMute(1);try {
+      for(const [id] of hurt.slice(0,16)){const n=this.nodes[id];if(n)Destruct.marks.surface(n,x,y,z,mark,power);}
+      const scale=Settings.get('townDestructionFx')*Settings.get('motionFx');
+      if(this.fxAt!==Time.real){this.fxAt=Time.real;this.fxLeft=48;}
+      const ids=gone.length?gone:hurt.map(v=>v[0]), step=Math.max(1,Math.ceil(ids.length/12)), heard=new Set();
+      for(let i=0;i<ids.length;i+=step) {
+        const n=this.nodes[ids[i]];if(!n||n.mat==='pool')continue;
+        const m=this.material(n),px=clamp(x,n.b.x0,n.b.x1),py=clamp(y,n.b.y0,n.b.y1),pz=clamp(z,n.b.z0,n.b.z1);
+        const dx=n.x-x,dz=n.z-z,L=Math.hypot(dx,dz)||1;
+        if(!heard.has(m)){heard.add(m);this.sound(gone.length?'town_'+m:'chip_'+(m==='glass'?'tile':m),px,pz);}
+        const count=Math.min(this.fxLeft,Math.round((gone.length?8:3)*scale));this.fxLeft-=count;
+        if(count<=0)continue;
+        if(m==='stone')FX.dust(px,py,pz,Math.ceil(count*.45),{dir:[dx/L,dz/L],speed:4,size:[.18,.48],life:[.25,.65],color:'#a9a99e',up:1.2});
+        for(let j=0;j<count;j++) {
+          const vx=dx/L*rand(2,7)+rand(-3,3),vy=rand(2,7),vz=dz/L*rand(2,7)+rand(-3,3);
+          if(m==='glass')FX.shard(px,py,pz,vx,vy,vz,{size:rand(.045,.14),color:pick(['#d7f9ff','#82c5d1','#edfaff']),life:rand(.4,1),grav:22});
+          else if(m==='metal')FX.spark(px,py,pz,vx*1.5,vy,vz*1.5,{color:pick(['#ffbc75','#ffedcb']),life:rand(.16,.5),grav:20,len:.09,width:.018});
+          else FX.shard(px,py,pz,vx,vy,vz,{size:rand(.06,.19),color:TownArt.colors[n.mat]||'#999b94',life:rand(.45,1),grav:24});
+        }
+        if(m==='metal'&&Settings.get('flashes')>0)FX.glow(px,py,pz,.5*Settings.get('flashes')*scale,'#ffc87f',.075);
+      }
+      if(gone.length>12){this.sound('town_collapse',x,z,.28);Cam.addTrauma(Math.min(.32,gone.length*.006)/(1+Math.hypot(x-Player.x,z-Player.z)*.035));}
+    }finally{netMute(-1);}
+  },
+  // A facade consists of many destructible panels. Its continuous height, not one sill, supports a wall-run.
+  wallFace(P,normal) {
+    const nx=normal[0],nz=normal[1];if(Math.max(Math.abs(nx),Math.abs(nz))<.98)return null;
+    const xFace=Math.abs(nx)>.9, plane=(xFace?P.x:P.z)-(xFace?nx:nz)*P.r, tang=xFace?P.z:P.x;
+    const spans=[];this.near(P.x,P.z,2,n=>{if(!n.solid)return;const b=n.b,face=xFace?(nx>0?b.x1:b.x0):(nz>0?b.z1:b.z0),lo=xFace?b.z0:b.x0,hi=xFace?b.z1:b.x1;
+      if(Math.abs(face-plane)<.16&&tang>lo-P.r*.7&&tang<hi+P.r*.7&&hi-lo>.7&&b.y1>P.y-.5&&b.y0<P.y+3)spans.push(b);
+    });
+    spans.sort((a,b)=>a.y0-b.y0);let lo=Infinity,hi=-Infinity,seed=null;
+    for(const b of spans){if(!seed){if(b.y0>P.y+.45)continue;lo=b.y0;hi=b.y1;seed=b;}else if(b.y0<=hi+.22)hi=Math.max(hi,b.y1);}
+    return seed?{...seed,y0:lo,y1:hi}:null;
   },
   remove(n,x,y,z,gone,remote=false,falling=false) {
     if(!n.alive) return; n.alive=false; n.hp=0; n.b.off=true; this.draw(n); gone.push(n.id);
@@ -17019,12 +17273,17 @@ const TownStructure = {
     // Cosmetic debris has a strict budget. Collision holes and missing structures never expire with the rubble.
     if(n.mat!=='pool' && gone.length<85) {
       const col=TownArt.colors[n.mat] || '#71808c', dx=n.x-x,dz=n.z-z,L=Math.hypot(dx,dz)||1;
-      const count=n.solid?3:1;
-      for(let i=0;i<count;i++) Breakables.spawnChunk(n.x,n.y,n.z,dx/L*rand(2,7),rand(2,6),dz/L*rand(2,7),Math.min(1.4,n.w*.45),Math.min(.65,n.h*.55),Math.min(1.4,n.d*.45),col);
+      const count=n.solid?(this.material(n)==='glass'?5:4):1;
+      for(let i=0;i<count;i++) Breakables.spawnChunk(n.x+rand(-.3,.3)*n.w,n.y+rand(-.3,.3)*n.h,n.z+rand(-.3,.3)*n.d,dx/L*rand(2,7),falling?rand(-2,0):rand(2,6),dz/L*rand(2,7),Math.min(1.4,n.w*.4),Math.min(.65,n.h*.45),Math.min(1.4,n.d*.4),col);
     }
     if(n.reaction && !remote) this.pending.push({id:n.id,x:n.x,y:n.y,z:n.z,t:.38});
     if(remote) return;
-    if(falling && n.solid && n.y>3 && gone.length<60 && n.id%7===0)Threats.debris(n.x,n.y,n.z,false,null,0);
+    // Real, parryable slabs carry the collapse into the floor below. Never one physics body per panel.
+    if(falling && n.solid && n.y>3 && n.w*n.d>.5 && this.fallBudget>0 && Threats.projs.filter(p=>!p.dead&&p.kind==='slab').length<32) {
+      this.fallBudget--;
+      const previous=Threats.aiming;Threats.aiming=Partner.here&&Math.hypot(Partner.x-n.x,Partner.z-n.z)<Math.hypot(Player.x-n.x,Player.z-n.z)?Partner:Player;
+      Threats.proj({townSlab:true,x:n.x,y:n.y,z:n.z,vx:rand(-.4,.4),vy:-1,vz:rand(-.4,.4),r:.5,kind:'slab',dmg:18,weight:'heavy',grav:26,life:6,color:'#bcada0',marker:true,size:[Math.min(2.6,n.w),.28,Math.min(2.6,n.d)]});Threats.aiming=previous;
+    }
     for(const child of n.children) if(child.alive && (child.supports.filter(p=>p.alive).length < (child.minSupport||1))) this.remove(child,x,y,z,gone,false,true);
   },
   hit(x,y,z,r,power,send=true) {
@@ -17040,6 +17299,12 @@ const TownStructure = {
     });
     return this.apply(ids,power,(x1+x2)/2,y,(z1+z2)/2,send);
   },
+  lance(x,y,z,ex,ey,ez,r,power) {
+    const dx=ex-x,dy=ey-y,dz=ez-z,L=dx*dx+dy*dy+dz*dz,ids=[];
+    this.near((x+ex)/2,(z+ez)/2,Math.hypot(dx,dz)/2+r+4,n=>{const u=L?clamp01(((n.x-x)*dx+(n.y-y)*dy+(n.z-z)*dz)/L):0,b=n.b,px=x+dx*u,py=y+dy*u,pz=z+dz*u;
+      if(Math.hypot(Math.max(b.x0-px,0,px-b.x1),Math.max(b.y0-py,0,py-b.y1),Math.max(b.z0-pz,0,pz-b.z1))<=r)ids.push(n.id);
+    });return this.apply(ids,power,x,y,z);
+  },
   cut(P,range,half,power,at) {
     if(!this.active) return; const ids=[];
     this.near(P.x,P.z,range+1,n=>{
@@ -17049,13 +17314,13 @@ const TownStructure = {
       if(n.b.y1<P.y+.15 || n.b.y0>P.y+2.2 || !P.inSector({x,y:clamp(P.y,n.b.y0,n.b.y1),z,r:.1,h:1.5},range+.15,half)) return;
       if(at) (at.town ||=new Set()).add(n.id); ids.push(n.id);
     });
-    this.apply(ids,Math.max(.7,power),P.x,P.y+1,P.z);
+    this.apply(ids,Math.max(.7,power),P.x,P.y+1,P.z,true,1);
   },
   body(P,dt) {
     if(!this.active || Time.game<(P.townImpactAt||0))return;
     const sp=Math.hypot(P.vx,P.vz);if(sp<17 || P.state==='wallrun')return;
     const x=P.x+P.vx*(dt+.035),z=P.z+P.vz*(dt+.035),ids=[];
-    this.near(x,z,1,n=>{if(n.solid && n.mat==='glass' && n.b.y1>P.y+.3 && n.b.y0<P.y+1.5 && x>n.b.x0-.5 && x<n.b.x1+.5 && z>n.b.z0-.5 && z<n.b.z1+.5)ids.push(n.id);});
+    this.near(x,z,1,n=>{if(n.solid && n.mat==='glass' && Math.abs(n.w<n.d?P.vx:P.vz)>10 && n.b.y1>P.y+.3 && n.b.y0<P.y+1.5 && x>n.b.x0-.5 && x<n.b.x1+.5 && z>n.b.z0-.5 && z<n.b.z1+.5)ids.push(n.id);});
     if(ids.length){P.townImpactAt=Time.game+.12;this.apply(ids,3,x,P.y+1,z);}
   },
   tick(dt) {
@@ -17068,13 +17333,13 @@ const TownStructure = {
       // A ruptured pressure vessel throws parryable fragments, using the existing replicated projectile system.
       this.hit(p.x,p.y,p.z,3.6,3);
       for(let j=0;j<8;j++) {const a=j*TAU/8;Threats.proj({x:p.x+Math.cos(a)*.8,y:p.y+.5,z:p.z+Math.sin(a)*.8,vx:Math.cos(a)*12,vy:3,vz:Math.sin(a)*12,grav:8,life:1.5,r:.18,kind:'shard',dmg:6,weight:'light',color:'#ffbf79'});}
-      Sound.say('blast',{pan:panOf(p.x,p.z)}); FX.burst(p.x,p.y,p.z,18,{speed:[3,9],colors:['#ffb36b','#fff1d2'],life:[.15,.4]});
+      Sound.say('town_pressure',{pan:panOf(p.x,p.z)}); FX.burst(p.x,p.y,p.z,18,{speed:[3,9],colors:['#ffb36b','#fff1d2'],life:[.15,.4]});
     }
   },
   onNet(m) {
     if(!this.active || m.place!==Campaign.place) return;
-    if(m.t==='townHit' && Net.host_ && Array.isArray(m.ids) && Number.isFinite(m.power)) this.apply(m.ids.slice(0,8000),clamp(m.power,.1,30),m.x,m.y,m.z);
-    if(m.t==='townBreak' && Net.guest_) { for(const id of m.gone||[]) {const n=this.nodes[id];if(n)this.remove(n,m.x,m.y,m.z,[],true);} for(const [id,hp] of m.hurt||[]) if(this.nodes[id])this.nodes[id].hp=hp;this.flush();World.index(); }
+    if(m.t==='townHit' && Net.host_ && Array.isArray(m.ids) && Number.isFinite(m.power)) this.apply(m.ids.slice(0,8000),clamp(m.power,.1,30),m.x,m.y,m.z,true,m.mark===1?1:0);
+    if(m.t==='townBreak' && Net.guest_) { const gone=[];for(const id of m.gone||[]) {const n=this.nodes[id];if(n)this.remove(n,m.x,m.y,m.z,gone,true);} for(const [id,hp] of m.hurt||[]) if(this.nodes[id])this.nodes[id].hp=hp;this.flush();World.index();this.present(gone,m.hurt||[],m.x,m.y,m.z,m.mark||0,m.power||1); }
     if(m.t==='townSnapshot' && Net.guest_) { for(const [id,hp] of m.state||[]) {const n=this.nodes[id];if(!n)continue;if(hp<=0){n.alive=false;n.b.off=true;this.draw(n);if(n.ramp){const i=World.ramps.indexOf(n.ramp);if(i>=0)World.ramps.splice(i,1);}}n.hp=hp;}this.flush();World.index(); }
   },
   snapshot() { return this.nodes.filter(n=>n.hp!==n.maxHp).map(n=>[n.id,n.hp]); },
@@ -17218,7 +17483,7 @@ const TownArt = {
   },
   skyline(w,d) {
     // The view continues beyond the playable district: distant service blocks, cable bridges and the Pluto night.
-    for(let i=0;i<22;i++){const side=i%2?1:-1,x=side*(w/2+13+(i%3)*9),z=d/2-12-Math.floor(i/2)*d/10,h=12+(i*17%26);this.box(x,h/2,z,10,h,13,'dark',false);for(let y=3;y<h;y+=4)this.box(x,y,z+6.6,8,.055,.06,'dim',false);}
+    for(let i=0;i<22;i++){const side=i%2?1:-1,x=side*(w/2+13+(i%3)*9),z=d/2-12-Math.floor(i/2)*d/10,h=12+(i*17%26);this.tower(x,z,10,13,h,'','dark');this.deck(x,0,z,12,15,'stone');}
     const starGeo=new THREE.BufferGeometry(),a=[];for(let i=0;i<110;i++){const k=i*2.39996,r=200+i%7*20;a.push(Math.sin(k)*r,70+(i*31%160),Math.cos(k)*r);}starGeo.setAttribute('position',new THREE.Float32BufferAttribute(a,3));const mat=Lit.track(new THREE.PointsMaterial({color:'#8fa2b2',size:.13,sizeAttenuation:true}),'color');this.mats.push(mat);World.G.add(new THREE.Points(starGeo,mat));
     for(const z of [d*.22,-d*.24])for(let i=0;i<12;i++){const x0=-w/2+i*w/12,x1=x0+w/12,y0=16+Math.pow(x0/(w/2),2)*3,y1=16+Math.pow(x1/(w/2),2)*3;this.beam([x0,y0,z],[x1,y1,z],.055,'copper');}
   },
@@ -17446,12 +17711,14 @@ const Campaign = {
     el.innerHTML = '<div class="cp-heading"></div><div class="cp-objective"></div><div class="cp-line" aria-live="polite"></div><button class="cp-action" type="button"></button>';
     const css = document.createElement('style'); css.textContent = '#campaign-hud{position:fixed;left:50%;top:max(72px,10vh);transform:translateX(-50%);width:min(580px,86vw);text-align:center;pointer-events:none;z-index:12;color:#f4efe4;text-shadow:0 2px 4px #000;font:12px/1.5 "Chivo Mono",monospace}#campaign-hud[hidden]{display:none}.cp-heading{color:#e7b576;letter-spacing:.12em;font-size:11px}.cp-objective{margin-top:6px}.cp-line{position:fixed;top:56vh;left:50%;transform:translateX(-50%);width:min(640px,85vw);background:#050505db;padding:10px 14px;border-left:2px solid #b68144;font-size:14px}.cp-line:empty{display:none}.cp-action{pointer-events:auto;margin-top:12px;background:#0a0907e8;border:1px solid #b68a56;color:#ffdfa2;padding:12px 20px;font:inherit;cursor:pointer}.cp-action[hidden]{display:none}@media(max-height:500px){#campaign-hud{top:48px}.cp-objective{font-size:10px}.cp-line{top:47vh;font-size:11px}}';
     document.head.appendChild(css); document.body.appendChild(el); this.el = el;
+    const sandbox=document.createElement('button');sandbox.type='button';sandbox.className='cp-action cp-sandbox';sandbox.textContent='Fights · powers · rebuild [Tab]';sandbox.hidden=true;sandbox.onpointerdown=e=>{e.preventDefault();e.stopPropagation();PG.open();};el.appendChild(sandbox);
     el.querySelector('button').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.use(); });
   },
   updateUI() {
     this.ui(); this.el.hidden = Game.mode !== 'campaign' || Game.state !== 'play'; if (this.el.hidden) return;
     this.el.querySelector('.cp-heading').textContent = `${this.explore ? 'EXPLORATION' : 'CHAPTER 1'} · DAY ${Math.floor(this.clock / 86400) + 1} · ${this.clockText()}`;
     this.el.querySelector('.cp-objective').textContent = this.awaitingHost && !Net.connected ? 'Host disconnected. Reconnect, or retry this checkpoint solo.' : this.objective(); this.el.querySelector('.cp-line').textContent = this.dialogue || '';
+    this.el.querySelector('.cp-sandbox').hidden=!this.explore;
     const a = this.action(), b = this.el.querySelector('button'); b.hidden = !a; b.textContent = `${Touch.on ? '' : Input.label('use') + ' · '}${a}`;
   },
   openLocations() {

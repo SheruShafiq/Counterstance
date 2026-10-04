@@ -1,6 +1,8 @@
 # Counterstance: the board
 
-**Last updated:** 2026-10-04, the heroes as shadows (CS-006, CS-189 → TO TEST): the user chose shadow shapes, then "make the best possible call you can on the clothes ... as expressive as possible with their movements, and distinctive atributes that are lore friendly". Near-black bodies in the shapes of their clothes, colour only in the light, no faces; clothes fitted at the frame and loose at the ends; Vee's scarf and goggles, Clyde's wraps and field rig; `manner` (breath, head, turns, stops, posture: Clyde runs tall). 34 checks pass.
+**Last updated:** 2026-10-04, Codex destruction/impact pass CS-192 → TO TEST. Sandbox fights/powers, surface scars, cascading collapse, material FX/SFX and facade fixes.
+
+**Previous:** 2026-10-04, the heroes as shadows (CS-006, CS-189 → TO TEST): the user chose shadow shapes, then "make the best possible call you can on the clothes ... as expressive as possible with their movements, and distinctive atributes that are lore friendly". Near-black bodies in the shapes of their clothes, colour only in the light, no faces; clothes fitted at the frame and loose at the ends; Vee's scarf and goggles, Clyde's wraps and field rig; `manner` (breath, head, turns, stops, posture: Clyde runs tall). 34 checks pass.
 
 **Before that:** 2026-10-03, late: the characters' approach reconsidered (CS-006): research, a diagnosis, four options and a mockup; the user chose shadow shapes.
 
@@ -202,7 +204,6 @@ This is the single place that says where everything stands. **Every session upda
 | ID | Work |
 | --- | --- |
 | CS-178 | **Clyde, gun-first** (GDD 3.7b): part 1 the free-aim shooter, part 2 the ladder and his Counters (TO TEST). The user isn't happy with his Counters yet (QUESTIONS 129). Next: the gun-arm and Gigaflare (CS-188), the swing (CS-186), his animation set |
-| CS-192 | **Codex · IN PROGRESS:** extend the approved Tombaugh destruction with material FX/SFX, collapse damage and Explore fight/power controls; fix modular wall-running and reachable building collision. Direct user request, 2026-10-03. |
 | CS-179 | **The consolidation pass** (the user agreed, 2026-10-02): part 1, each hero a definition (heroes.js, vee.js, clyde.js; proved unchanged by the fingerprint); part 2, the audit (both heroes in a real fight, every feature scenario of 10-01 and 10-02): nothing fills the lens, a restart is a clean slate. Clyde's sword leftovers listed for CS-178. Left: CS-170's root cause (a random stream of the game's own) |
 | CS-030 | **Story mode rebuild:** started from the current `Storyboard.md` (CS-177). Ten locations and opening skeleton built; montage, progression, solo partner, later scenes/encounters/finale remain. |
 | CS-035 | **The club chapter:** first layout, bar/outbreak trigger and two placeholder waves built (CS-177). The rear service wall now physically breaks (CS-185). Dance, crowd, musical turn, separation/reunion and street/home scenes remain. |
@@ -213,6 +214,7 @@ This is the single place that says where everything stands. **Every session upda
 
 | ID     | Batch | Date | Items |
 | ------ | ----- | ---- | ----- |
+| CS-192 | **Destruction playground and impact** | 2026-10-04 | Explore fights/powers/rebuild; surface scars, material FX/SFX, cascading floors; facade wall-run/collision fixes; Star trench. User-approved base preserved. CS-181 partial; see CHANGELOG and Clyde handoff. |
 | CS-006 | **The heroes as shadows** (2026-10-04): near-black bodies in the shapes of their clothes, colour only in the light, no faces; clothes fitted at the frame, loose at the ends; Vee's scarf and goggles, Clyde's wraps and field rig (gold with the Weight). (The dressed passes of 10-03: played, not approved, FB-082 to FB-092) | 10-04 | TO_TEST "The heroes as shadows" |
 | CS-189 | **How they carry themselves** (2026-10-04, `manner`): breath with effort, the head on the threat, leaning into turns and starts, the chest past a stop; Clyde runs tall (it hunched); Clyde reads his rig when idle | 10-04 | TO_TEST "The heroes as shadows" |
 | CS-178 | **Clyde's ladder and Counters** (2026-10-03): a rung per parry, a hit drops the Weight it cost; pistol, shotgun (10), sniper (30), the Sun Gun (50); the Spree (Shion's three dash-spins), the Dome (round a dome of light, steered and fired); his own charge; N: +10 rungs | 10-03 | TO_TEST "Clyde's ladder, the Spree and the Dome" |
@@ -398,3 +400,5 @@ This is the single place that says where everything stands. **Every session upda
 - **2026-09-26:** big air; air combat pass 2; abilities pass 2; the Playground menu; phone loading and the Dynamic Island; the grapple rework; phone controls; co-op passes 2-3.
 - **2026-09-25:** Counters (Release, Flame Dance, Thunderclap, the Star); the combo passes; the movement pass; the sound profile; lore.
 - **2026-09-23/24:** the 3D remake; one parry, lights out; the chain.
+
+- **2026-10-04, Codex:** CS-192 → TO TEST; incorporated approved destruction feedback, wall-run/clipping report and persistent weapon-impact request. CS-181 shape API and Star/Thunderclap/dragon integration built; graded terrain and Clyde hooks remain.
