@@ -48,6 +48,12 @@ const TownStructure = {
     if(send && Net.host_) Net.send('ev',{t:'townBreak',place:Campaign.place,gone,hurt,x,y,z});
     return !!(gone.length||hurt.length);
   },
+  landSlab(p) {
+    const scale=Settings.get('townDestructionFx')*Settings.get('motionFx');
+    this.sound('town_collapse',p.x,p.z,.28);
+    if(scale>0){FX.dust(p.x,p.y,p.z,Math.round(5*scale),{speed:4,size:[.25,.6],life:[.3,.7],color:'#aaa59a'});FX.chips(p.x,p.y,p.z,{n:Math.round(4*scale),speed:[3,7],size:[.07,.16]});}
+    Cam.addTrauma(.07/(1+Math.hypot(p.x-Player.x,p.z-Player.z)*.05));
+  },
   material(n) { return n.mat==='glass'||n.mat==='ice'?'glass':['metal','copper','amber','blue','rose','white','dim'].includes(n.mat)?'metal':'stone'; },
   sound(name,x,z,gap=.075) {
     if(Time.real<(this.soundAt[name]??-1))return;
@@ -83,7 +89,7 @@ const TownStructure = {
     const nx=normal[0],nz=normal[1];if(Math.max(Math.abs(nx),Math.abs(nz))<.98)return null;
     const xFace=Math.abs(nx)>.9, plane=(xFace?P.x:P.z)-(xFace?nx:nz)*P.r, tang=xFace?P.z:P.x;
     const spans=[];this.near(P.x,P.z,2,n=>{if(!n.solid)return;const b=n.b,face=xFace?(nx>0?b.x1:b.x0):(nz>0?b.z1:b.z0),lo=xFace?b.z0:b.x0,hi=xFace?b.z1:b.x1;
-      if(Math.abs(face-plane)<.16&&tang>lo-.04&&tang<hi+.04&&hi-lo>.7&&b.y1>P.y-.5&&b.y0<P.y+3)spans.push(b);
+      if(Math.abs(face-plane)<.16&&tang>lo-P.r*.7&&tang<hi+P.r*.7&&hi-lo>.7&&b.y1>P.y-.5&&b.y0<P.y+3)spans.push(b);
     });
     spans.sort((a,b)=>a.y0-b.y0);let lo=Infinity,hi=-Infinity,seed=null;
     for(const b of spans){if(!seed){if(b.y0>P.y+.45)continue;lo=b.y0;hi=b.y1;seed=b;}else if(b.y0<=hi+.22)hi=Math.max(hi,b.y1);}
@@ -103,7 +109,8 @@ const TownStructure = {
     // Real, parryable slabs carry the collapse into the floor below. Never one physics body per panel.
     if(falling && n.solid && n.y>3 && n.w*n.d>.5 && this.fallBudget>0 && Threats.projs.filter(p=>!p.dead&&p.kind==='slab').length<32) {
       this.fallBudget--;
-      Threats.proj({x:n.x,y:n.y,z:n.z,vx:rand(-.4,.4),vy:-1,vz:rand(-.4,.4),r:.5,kind:'slab',dmg:18,weight:'heavy',grav:26,life:6,color:'#bcada0',marker:true,size:[Math.min(2.6,n.w),.28,Math.min(2.6,n.d)]});
+      const previous=Threats.aiming;Threats.aiming=Partner.here&&Math.hypot(Partner.x-n.x,Partner.z-n.z)<Math.hypot(Player.x-n.x,Player.z-n.z)?Partner:Player;
+      Threats.proj({townSlab:true,x:n.x,y:n.y,z:n.z,vx:rand(-.4,.4),vy:-1,vz:rand(-.4,.4),r:.5,kind:'slab',dmg:18,weight:'heavy',grav:26,life:6,color:'#bcada0',marker:true,size:[Math.min(2.6,n.w),.28,Math.min(2.6,n.d)]});Threats.aiming=previous;
     }
     for(const child of n.children) if(child.alive && (child.supports.filter(p=>p.alive).length < (child.minSupport||1))) this.remove(child,x,y,z,gone,false,true);
   },

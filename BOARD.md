@@ -202,6 +202,7 @@ This is the single place that says where everything stands. **Every session upda
 | ID | Work |
 | --- | --- |
 | CS-178 | **Clyde, gun-first** (GDD 3.7b): part 1 the free-aim shooter, part 2 the ladder and his Counters (TO TEST). The user isn't happy with his Counters yet (QUESTIONS 129). Next: the gun-arm and Gigaflare (CS-188), the swing (CS-186), his animation set |
+| CS-192 | **Codex · IN PROGRESS:** extend the approved Tombaugh destruction with material FX/SFX, collapse damage and Explore fight/power controls; fix modular wall-running and reachable building collision. Direct user request, 2026-10-03. |
 | CS-179 | **The consolidation pass** (the user agreed, 2026-10-02): part 1, each hero a definition (heroes.js, vee.js, clyde.js; proved unchanged by the fingerprint); part 2, the audit (both heroes in a real fight, every feature scenario of 10-01 and 10-02): nothing fills the lens, a restart is a clean slate. Clyde's sword leftovers listed for CS-178. Left: CS-170's root cause (a random stream of the game's own) |
 | CS-030 | **Story mode rebuild:** started from the current `Storyboard.md` (CS-177). Ten locations and opening skeleton built; montage, progression, solo partner, later scenes/encounters/finale remain. |
 | CS-035 | **The club chapter:** first layout, bar/outbreak trigger and two placeholder waves built (CS-177). The rear service wall now physically breaks (CS-185). Dance, crowd, musical turn, separation/reunion and street/home scenes remain. |

@@ -424,7 +424,7 @@ const Net = {
     else if (!(p.owner === Player || p.reflected)) return; // the guest shares only what its own hero sends flying (answers, cut halves)
     p.nid = (this.role === 'host' ? 'h' : 'g') + (++this.projN);
     if (p.ghost) this.ghosts.set(p.nid, p);
-    const o = {}; for (const k of ['x', 'y', 'z', 'vx', 'vy', 'vz', 'r', 'kind', 'dmg', 'weight', 'life', 'grav', 'color', 'home', 'size', 'marker', 'explodes', 'reflected']) if (p[k] !== undefined) o[k] = typeof p[k] === 'number' ? r3(p[k]) : p[k];
+    const o = {}; for (const k of ['x', 'y', 'z', 'vx', 'vy', 'vz', 'r', 'kind', 'dmg', 'weight', 'life', 'grav', 'color', 'home', 'size', 'marker', 'explodes', 'reflected', 'townSlab']) if (p[k] !== undefined) o[k] = typeof p[k] === 'number' ? r3(p[k]) : p[k];
     this.send('ev', { t: 'pr', id: p.nid, o, own: this.role === 'host' && p.owner && p.owner.netId, real });
   },
   onProj(m) {
@@ -579,6 +579,7 @@ const Net = {
         Combat.strike({ src: null, kind: 'melee', weight: m.w, dmg: m.dmg, x: P.x, y: P.y + 1.2, z: P.z, fx: m.fx, fy: P.y + 1.2, fz: m.fz, friendly: true });
         break;
       }
+      case 'dojoClear': if(this.guest_&&PG.active){for(const p of Threats.projs)Threats.kill(p);Threats.hazards.length=0;Threats.waves.length=0;for(const b of Threats.beams)b.dead=true;} break;
       case 'dojo': if (this.role === 'host' && PG.active) { if (m.clear) Dojo.clear(); else if (m.hz) Game.hazardAt(m.hz, Partner.here ? Partner : Player); else if (ETYPES[m.who] && [m.x,m.z,m.a].every(Number.isFinite)) Dojo.call(m.who, { x: m.x, y: Number.isFinite(m.y)?m.y:0, z: m.z, a: m.a }, !!m.elite, !!m.alien); } break;
       case 'ctr': this.theirCtrAt = performance.now() / 1000; if (this.theirCtrAt - this.myCtrAt < 1.5) this.merge(); break;
       case 'par': this.theirParryAt = performance.now() / 1000; if (this.theirParryAt - this.myParryAt < this.STEP_T) this.inStep(); break;

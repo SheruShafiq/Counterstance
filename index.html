@@ -175,6 +175,7 @@
   #boot-err { color: var(--red); font-size: 13px; }
   /* the playground's menu (TAB) */
   #pgmenu { align-items: start; }
+  #pgmenu [hidden] { display: none !important; }
   @media (max-width: 540px) { #pgmenu .pg-cols { grid-template-columns: 1fr 1fr; } #pgmenu .pg-cols > :last-child { grid-column: 1 / -1; } }
   .pg-panel { width: min(1100px, 100%); gap: 14px; }
   .pg-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }

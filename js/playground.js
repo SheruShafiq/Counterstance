@@ -139,6 +139,7 @@ const Dojo = {
     for (const p of Threats.projs) Threats.kill(p);
     for (const b of Threats.beams) b.dead = true;
     Threats.hazards.length = 0; Threats.waves.length = 0;
+    if(Net.host_)Net.send('ev',{t:'dojoClear'});
   },
   // the readout: what was answered, and how well timed (manual parries), over the hero's head
   report(cls, s, carried) {

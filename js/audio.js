@@ -1880,7 +1880,7 @@ const Sound = (() => {
   // that action played before (often a sound shared with other actions); new is its own recipe on the kit above. A call site asks
   // for its ACTION (Sound.say('blink')), and Settings → Audio → "Classic sounds" picks which one plays.
   const classicOn = () => !!Settings.get('classicSfx');
-  // Architecture has its own contact, material and falling-weight voices (CS-186). These also play in Classic.
+  // Architecture has its own contact, material and falling-weight voices (CS-192). These also play in Classic.
   // Short middles carry on a phone; cached takes keep a whole facade from building hundreds of live synth chains.
   function townGlass(o) {
     const t=now(),B=bus2(o.pan||0,{world:true,drive:1.2,space:.16});

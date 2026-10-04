@@ -264,6 +264,11 @@ const Threats = {
   impact(p) {
     this.kill(p);
     if (p.explodes) { this.explode(p.x, p.y, p.z, p.reflected); return; }
+    if(p.townSlab) {
+      // A real falling panel, with the same distance/height rules as its visible landing.
+      for(const e of Enemies.list)if(e.alive&&Math.hypot(e.x-p.x,e.z-p.z)<2.6&&Math.abs(e.y-p.y)<2.5)e.takeHit({dmg:35,dir:[e.x-p.x,e.z-p.z],power:1.6,kind:'hazard',launch:4});
+      TownStructure.landSlab(p);return;
+    }
     if (p.size) {
       const big = p.kind === 'slab' || p.slabHalf;
       if (big) { Cam.addTrauma(0.5); FX.dust(p.x, p.y, p.z, 24, { speed: 6, size: [0.4, 1] }); for (const e of Enemies.list) if (e.alive && Math.hypot(e.x - p.x, e.z - p.z) < 2.6) e.takeHit({ dmg: 60, dir: [e.x - p.x, e.z - p.z], power: 2, kind: 'hazard', launch: 7 }); }

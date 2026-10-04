@@ -534,7 +534,9 @@ Object.assign(Player, {
     { const f = J.ftR, px = f.x - nx * 0.05, pz = f.z - nz * 0.05; if (this.wallPt) FX.slashLine(this.wallPt[0], this.wallPt[1], this.wallPt[2], px, f.y, pz, { color: '#ffb35a', width: 0.02, life: 0.45 }); this.wallPt = [px, f.y, pz]; }
     if (Input.peek('jump', 0.14)) { Input.take('jump'); this.wallKick(); return; }
     if (this.onGround) { this.state = 'free'; return; }
-    const off = !this.wall || (this.wall[0] * nx + this.wall[1] * nz) < 0.9;
+    const face = TownStructure.active ? TownStructure.wallFace(this,this.wallN) : null;
+    const supported = face && face.y0 <= this.y+.4 && face.y1 >= this.y+1.5;
+    const off = (!this.wall || (this.wall[0] * nx + this.wall[1] * nz) < 0.9) && !supported;
     const m = Math.hypot(mv[0], mv[1]), away = m > 0.3 && (mv[0] * nx + mv[1] * nz) / m > 0.6;
     if (off || away || this.stateT > T) this.leaveWall(off ? 0 : 1.5);
   },
