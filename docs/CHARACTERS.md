@@ -1,6 +1,8 @@
 # Counterstance: the character redesign (notes for the design session)
 
-**Status (2026-10-03, later):** the approach is being reconsidered after two dressed passes (§0, QUESTIONS 135-136). Nothing more is built until the user picks a direction.
+**Status (2026-10-04):** decided and built: **shadow shapes** (§0; GDD 16.1). The heroes are near-black figures in the shapes of their clothes, colour only in the light, no faces; clothes fitted at the frame and loose at the ends; Vee's scarf and goggles, Clyde's trailing wraps and field rig; emotion by body language (`manner`, anims.js). The eye close-ups (CS-190) and the rest of the cast (CS-191) are next.
+
+**Status (2026-10-03, later):** the approach was reconsidered after two dressed passes (§0, QUESTIONS 135-136).
 
 **Status (2026-10-03):** the first pass is built for the heroes (CS-006, `js/dress.js`): skin, the outfits the user and their wife chose, continuous bodies through the joints (§4), faces. The user changed two of the constraints below: the heroes are no longer dark silhouettes ("they need to be skin colored, not pitch black"), and faces are being tried ("can we do smiles? Can we do eyes? Like stickman eyes?"). What's below is the original plan, kept for what's left (sketches, cloth that moves, enemies).
 
@@ -26,7 +28,7 @@
 3. **Real anime models from a character creator:** the user (or their wife) designs each character in VRoid Studio (free, sliders, no modelling); the game loads them (VRM, three.js) and our animation drives their skeletons. Real anime faces with expressions, hair and outfits. Costs: rebuilding how characters are drawn and animated; detailed humanoids make the motion's flaws *more* visible, so the animation work rises a lot; big files and heavier on phones; enemies would still need a cheaper style.
 4. **Brush ink (experimental):** characters painted as brush strokes over the joints, like animated sumi-e (Ōkami), not as 3D bodies. The most hand-drawn feel; untried at this scale.
 
-**The mockup** (`node dev/tools/run.mjs dev/scenarios/heroes-looks.js`; sheets `dev/shots/looks_vee.png`, `looks_clyde.png`): the same moments (idle from the front and three-quarters, the play camera, a run, a sprint, a strike) in four looks: now; the old ink figure; the outfit shapes in shadow (the dressed bodies, ink-shaded in the hero's rim colour, no face); and the same with the outfits' colours only in the edge light. What it showed:
+**The mockup** (`dev/scenarios/heroes-looks.js`, removed once the look was built: it's in git at 03f6e3d; the sheets were `dev/shots/looks_vee.png`, `looks_clyde.png`): the same moments (idle from the front and three-quarters, the play camera, a run, a sprint, a strike) in four looks: now; the old ink figure; the outfit shapes in shadow (the dressed bodies, ink-shaded in the hero's rim colour, no face); and the same with the outfits' colours only in the edge light. What it showed:
 - **The shadow shapes read better than both.** No joints showing, a continuous edge of light, and the outfits survive as shapes: Vee's flared trousers, cropped shirt and ponytail, Clyde's width, hood and spikes. Clyde's face and hair stop being a problem the moment they're a silhouette.
 - **The old look's real star was the white scarf:** one bright thing that moves, against a dark body (Journey's lesson again). The shadow shapes lose it, so each character needs a bright signature of their own (a scarf, a ribbon, their wraps).
 - **Clyde's sprint hunch is in every look:** it's the pose, not the drawing (CS-189).

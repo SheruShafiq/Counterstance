@@ -63,14 +63,19 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 129. **His Counters:** you said "Iam not too too happy with Clyde's counters". The ones you'd played were the old timed guns; this push has the Spree and the Dome. Once you've tried them, what's missing? (For example: too short, not big enough on screen, hard to steer, the wrong idea altogether.)
 130. **A hit with no Weight:** the gun drops by the Weight a hit costs, so right after a Counter (when you hold none) a hit costs it nothing until you parry again. Keep it that way, or should a hit always take at least one rung?
 
+## Open (2026-10-04, the heroes as shadows)
+
+137. **The eye close-ups:** you chose close-ups of their eyes at big moments (a Counter, a story beat). They carry the story's face moments ("smiling", "tears running down endlessly, smiling and furious"), so they have to be drawn well. Shall I make one as a mockup for you to judge before it goes in the game?
+138. **The rest of the cast:** the enemies and the townsfolk are still the old capsule figures. Should they become shadows in clothes too (simple outfits, hats, coats), so the hacked crowd's blue eyes light up a dark crowd of people?
+
 ## Open (2026-10-03, the heroes' looks: CS-006)
 
 131. **Skin tones:** answered ("Skin tones are good"): kept.
 132. **Hair:** answered for Vee ("looks good, could be longer": done); Clyde's bowl became spikes.
-133. **Vee's Weight glow:** the scarf used to turn gold as your Weight built. Your outfits have no scarf, so I took it off; the gold now glows in Clyde's trailing wraps. Where should Vee's show? For example: her hair tie and ponytail tips, her cuffs, or the katana's guard.
+133. **Answered by the look (2026-10-04): her scarf again.** In the shadow look her white scarf is back as her one bright moving thing, and it turns gold with the Weight as it used to (Clyde's wraps and the screen on his rig do the same for him). Say if you'd rather it lived somewhere else. The question was: **Vee's Weight glow:** the scarf used to turn gold as your Weight built. Your outfits have no scarf, so I took it off; the gold now glows in Clyde's trailing wraps. Where should Vee's show? For example: her hair tie and ponytail tips, her cuffs, or the katana's guard.
 134. **Faces:** answered ("I don't think expressions are working at all... we need something different, some stylized solution that makes them work"): replaced by 136.
-135. **Which direction for the characters?** (Asked 2026-10-03, after "forget how I told you to make them look". The options are in CHARACTERS §0; the sheets `dev/shots/looks_vee.png` and `looks_clyde.png` show the same moments four ways: now, the old ink figure, the outfit shapes in shadow, and the same with the outfits' colours only in the edge light.) Shadow shapes (recommended); the colour look with its faces, hair and posture redone; anime models designed in a character creator (VRoid); or masks.
-136. **How should they show emotion?** Body language (posture, head, breathing, idles; no face in play); small eye marks that narrow, widen and close (but glowing eyes mean Project_0's combat mode or the hack, LORE 26); masks whose eyes change shape; or drawn close-ups of their eyes at big moments (a Counter, a story beat). More than one can go together.
+135. **Answered 2026-10-03: shadow shapes.** The question was: **Which direction for the characters?** (Asked 2026-10-03, after "forget how I told you to make them look". The options are in CHARACTERS §0; the sheets `dev/shots/looks_vee.png` and `looks_clyde.png` show the same moments four ways: now, the old ink figure, the outfit shapes in shadow, and the same with the outfits' colours only in the edge light.) Shadow shapes (recommended); the colour look with its faces, hair and posture redone; anime models designed in a character creator (VRoid); or masks.
+136. **Answered 2026-10-03: body language, and close-up cut-ins at big moments** (not eye marks). The question was: **How should they show emotion?** Body language (posture, head, breathing, idles; no face in play); small eye marks that narrow, widen and close (but glowing eyes mean Project_0's combat mode or the hack, LORE 26); masks whose eyes change shape; or drawn close-ups of their eyes at big moments (a Counter, a story beat). More than one can go together.
 
 ## Answered (2026-10-03, Clyde)
 

@@ -100,7 +100,8 @@ const Player = {
     // carried these over (the next parry's side and variant, a backstep, the stride's phase, when you last parried or dashed), so a
     // retry's first parry could play unlike the first run's, and repeat runs of a test drifted (the checks put them back by hand).
     Object.assign(this, { time: 0, lastParryAt: -9, prevParryAt: -9, lastDashAt: -9, relAt: -9, stepAt: -9, stepE: null, mendDryAt: 0, chiburiAt: 0, attackDownAt: -1,
-      hitTick: -1, hitsThisTick: 0, caught: false, backstep: false, runPhase: 0, parrySide: 0, parryVar: 0, preDashSpeed: 0, rimPulse: 0 });
+      hitTick: -1, hitsThisTick: 0, caught: false, backstep: false, runPhase: 0, parrySide: 0, parryVar: 0, preDashSpeed: 0, rimPulse: 0,
+      exert: 0, breathPh: 0, turn: 0, bankK: 0, rock: 0, rockV: 0, lookY: 0, lookP: 0, accelLean: 0, _h: undefined, _fv: undefined }); // (how they carry themselves, fresh: manner, anims.js)
     this.smear.holdUntil = 0;
   },
   parryActive() { return this.parryWin > 0; },
@@ -894,6 +895,7 @@ const Player = {
       if (proc && proc !== a.proc) a.setProc(proc, this.onGround ? 0.12 : 0.1);
     }
     a.update(dt, this);
+    manner(this, a.pose, dt); // how this hero carries themselves: breath, head, turns, starts and stops, posture (anims.js)
     if (this.hp < 30 && this.state === 'free' && this.onGround && Math.hypot(this.vx, this.vz) < 3) { const b = heartbeat(this.time); a.pose.lean += 0.12; a.pose.hy -= 0.04 + 0.03 * b; a.pose.hdP += 0.1 * b; } // hurt: hunched, the breath heaving
     if (this.state === 'wheel') a.pose.flip = (this.stateT * 22) % TAU;
     else if (this.state === 'wheelCharge') a.pose.flip = (this.stateT * (5 + 3 * (this.wc ? this.wc.L : 0)) * Math.min(1, this.stateT * 4)) % TAU; // winding: the body turns over, faster with each level

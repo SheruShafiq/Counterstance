@@ -358,6 +358,26 @@ check('clydeLadder', () => {
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
 });
 
+// ── How the heroes carry themselves (CS-189; the user, 2026-10-03: "Clyde hunches too much when sprinting", "as expressive as
+// possible with their movements"): Clyde's sprint leans about half of Vee's (his hunch), a sprint raises the breath and rest brings
+// it down, the head turns to a threat on its side, the body leans into a turn (manner, anims.js) ──
+check('manner', () => {
+  const out = [], bad = [], lean = {};
+  for (const hero of ['vee', 'clyde']) {
+    const P = fresh(); Player.setHero(hero, true); P.exert = 0; Cam.yaw = 0; __run(0.5);
+    hold('KeyW', true); tap('ShiftLeft'); let L = 0, n = 0; __run(3, () => { if (P.anim.proc === procRun || P.anim.proc === procRush) { L += P.anim.pose.lean; n++; } });
+    lean[hero] = L / Math.max(1, n) * 180 / Math.PI; const ex = P.exert; hold('KeyW', false); __run(6); const rest = P.exert;
+    if (!(ex > 0.6 && rest < ex * 0.5)) bad.push(`${hero} breath`); out.push(`${hero}: sprint ${lean[hero].toFixed(0)}°, effort ${ex.toFixed(2)} → ${rest.toFixed(2)} after 6 s`);
+    const ch = P.yaw, e = spawnDummy('ronin', -Math.cos(ch) * 5 + Math.sin(ch) * 3, Math.sin(ch) * 5 + Math.cos(ch) * 3); __run(1.5); // (to their right)
+    if (!(P.lookY > 0.2)) bad.push(`${hero} head`); out.push(`head ${(P.lookY * 180 / Math.PI).toFixed(0)}° to a threat on the right`);
+    e.alive = false; Enemies.list.length = 0; __run(0.3);
+    hold('KeyW', true); __run(0.5); let b = 0, m = 0; __run(1.2, () => { Cam.yaw += 1.6 / 60; b += P.bankK || 0; m++; }); hold('KeyW', false); __run(0.5);
+    if (!(b / m < -0.03)) bad.push(`${hero} turn`); out.push(`leaning ${(b / m * 180 / Math.PI).toFixed(0)}° into a left turn`);
+  }
+  if (!(lean.clyde < lean.vee * 0.65)) bad.push('Clyde hunches'); Player.setHero('vee', true);
+  return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
+});
+
 // ── After any Counter, the game is as it was (the user, 2026-10-02: "Why do I loose camera control for a gun during counter?",
 // "Why am I permanently slowed down after a counter??"): full speed, no composed camera, the mouse turns the view; and a retry
 // after a death gives the sound back ("constant audio loss") ──

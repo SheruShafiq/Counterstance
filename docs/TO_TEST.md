@@ -2,16 +2,15 @@
 
 Play at **https://counterstance.vercel.app**. Only what you haven't played yet is here. Everything you've already tested is in [TESTED.md](TESTED.md), with your verdict on each. Anything a script could check, I checked myself (e.g. the docs are a 404 on the live site, and no kanji is left).
 
-## 0. The heroes dressed (2026-10-03, CS-006)
+## 0. The heroes as shadows (2026-10-04, CS-006, CS-189)
 
-- [ ] **Second pass:** they're back in the dark (colour where the light lands, an ink outline, faces lit evenly). Run and sprint: Vee's trousers flow and flare, her shirt billows, her ponytail streams; Clyde's hem and hood sway, the wraps' ends trail. Clyde's spikes and hood from behind.
-- [ ] Clyde's gun: a hit now takes half the ladder (as it takes half your Weight), not more than you'd earned.
-- [ ] Play as Vee, then V for Clyde: skin, your outfits, their faces. Turn the camera round them; run, jump, fight, get hit.
-- [ ] Vee: the open cream shirt over the camisole, the cuffs, the wide trousers swinging, the boots' toes under the hem, her bust and hips. Clyde: the hood on his back, the rolled sleeves, the pockets, the teal wraps' ends streaking behind when he runs.
-- [ ] Their faces in a fight: fierce near enemies, a smirk right after a parry, pain when hit, eyes shut while you hold E.
-- [ ] Settings → Characters: "Ink silhouettes" brings back the old look; "Faces" off hides the faces.
-- [ ] With Weight, Clyde's trailing wraps glow gold (where the scarf used to).
-- [ ] Co-op: your partner wears their hero's outfit.
+- [ ] **The look:** both heroes are dark figures with a bright edge, in the shapes of their clothes; the outfits' colours show only at the edges and in a parry's flash. Turn the camera all the way round them, run, jump, fight, get hit.
+- [ ] **Apart at a glance:** from the play camera, Vee is the slim one with the white scarf and the long ponytail streaming; Clyde the wide one with the hood, the spikes and the teal ribbons trailing at his feet. Up close: Vee's goggles on her head, the screen on Clyde's left forearm.
+- [ ] **The Weight:** parry a few times: Vee's scarf, Clyde's ribbons and the screen on his rig turn gold.
+- [ ] **Flow:** sprint and stop. Vee's trousers flare and trail, her cuffs flutter; Clyde's hem swings like a short coat and his hood bounces.
+- [ ] **How they move:** stand still (a slow breath); sprint four seconds and stop (the chest carries on and rocks back, the breath comes fast and deep, then settles); run in circles (they lean into the turn); stand with an enemy off to one side (the head turns to it).
+- [ ] **Clyde:** sprint (he runs tall, head up: no hunch); with the pistol, stand still with nobody near for six seconds (he brings up his forearm and reads his rig).
+- [ ] Settings → Characters → **Ink silhouettes** brings back the old capsule heroes, to compare.
 
 ## 0b. Clyde's ladder, the Spree and the Dome (2026-10-03, CS-178)
 

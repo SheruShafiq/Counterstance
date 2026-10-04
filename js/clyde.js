@@ -101,6 +101,18 @@ const Gun = {
       if (rack > 0) { t.rL = 0.24 - 0.08 * Math.sin(Math.PI * rack); t.aL = d2r(8); t.yL = -0.12; }
       if (u > 0.45 && u < 0.55) t.yR += 0.03 * Math.sin((u - 0.45) * 31); // seated: a jolt
     }
+    // his own idle (CS-006, CS-189: what's his alone): every so often at rest, pistol in hand (the left hand free) and nobody near, the
+    // tech man brings his left forearm up and reads the screen on his rig (dress.js), head bowed to it
+    if (P === Player) {
+      const rest = !aiming && form === 'pistol' && P.state === 'free' && P.onGround && Math.hypot(P.vx, P.vz) < 0.5 && !own && G.rel <= 0 && !nearestThreat(P, 14);
+      G.idleT = rest ? (G.idleT || 0) + dt : Math.min(0, G.idleT || 0); if (!rest) G.fidT = 0;
+      if (rest && G.idleT > 6 && !(G.fidT > 0)) { G.idleT = -3 - ((P.time * 7.31) % 1) * 4; G.fidT = 1e-4; } // (not Math.random: the game shares it, CS-170)
+      if (G.fidT > 0) {
+        G.fidT += dt; const u = G.fidT / 2.4;
+        if (u >= 1) G.fidT = 0;
+        else { const e = Ease.inOutSine(clamp01(Math.min(u / 0.16, (1 - u) / 0.2))); t.rL = lerp(t.rL, 0.3, e); t.aL = lerp(t.aL, d2r(-10), e); t.yL = lerp(t.yL, -0.3, e); t.eL = lerp(t.eL || 0, 1.2, e); p.hdY = lerp(p.hdY, -0.3, e); p.hdP = lerp(p.hdP, 0.95, e); p.cYaw = lerp(p.cYaw, -0.08, e); }
+      }
+    }
     if (aiming && G.chargeT > 0.2) t.rR -= 0.04; // drawn in a little, bracing for the breaker
     const w = Ease.inOutSine(G.hw), sm = 1 - Math.exp(-dt * 30); // blended in (a whip hands back to the hold over a few frames), and eased so a pose change isn't a snap
     G.cur = G.cur || {}; for (const k of this.ARMS) { const want = lerp(p[k] ?? 0, t[k] ?? 0, w); G.cur[k] = G.cur[k] === undefined ? want : lerp(G.cur[k], want, aiming && (G.kick > 0.6 || G.kickL > 0.6) ? 1 : sm); p[k] = G.cur[k]; }
@@ -620,6 +632,7 @@ const hideBlade = (ent) => { if (ent.smear) ent.smear.mesh.visible = false; cons
 defineHero('clyde', {
   name: 'Clyde', rim: '#bcd8ff', blade: false, sounds: Sound.GUN_SOUNDS, // (his rounds, cached ahead: CS-183)
   look: DRESS.clyde, build: BUILD.clyde, // his body and clothes (dress.js, CS-006)
+  manner: { lean: 0.5, head: 0.8, rate: 0.85, depth: 1.3, bank: 0.65, look: 0.55, stance: { hy: -0.012, lean: -0.05, cLean: -0.03 } }, // heavy: runs tall, head up (it hunched: CS-189), a slow deep breath, wide into a turn, stands back on his heels (anims.js)
   lock: false, // a free-aim shooter (the user, 2026-10-03): no lock, no soft lock, the crosshair always there
   cam: { shoulder: 0.78, distK: 0.82, aim: true }, // over his right shoulder, a little closer than Vee's, the aiming pitch range
   // he faces his crosshair whichever way his legs go (the pose turns the stride: strafes and backpedals); a sprint faces the run

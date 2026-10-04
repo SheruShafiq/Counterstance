@@ -4,14 +4,24 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-03/04 (in chat, the approach)
+
+| # | The user | Status |
+|---|---|---|
+| FB-093 | "Are we giving them kinda clothing still? I was under the impression that clothes are nice, cheap and easy to pull off and it'll make our existing shadow shapes even more fluid. Giving them like flowy, baggy clothes to imply even more motion" | **answered** in chat (yes: flowing ends, a fitted frame); **built** 2026-10-04 |
+| FB-094 | "Wow wow that's not what I meant, what do u mean confirmed? I didn't ask to do it, I asked your opinion brother." | **noted** (AGENTS §2: an opinion question is not a go-ahead; the half-built start went into a stash until they said go) |
+| FB-095 | "1) Is shadowy really the best we can do? Will it work with the type of story we are trying to convey?" | **answered** in chat: the best we can make well; the story is told in gestures and light, its horror is glowing eyes in a dark crowd; the face beats need close-ups (CS-190) |
+| FB-096 | "2) What's best for our goals? Will flowy baggy help? not help?" | **answered** in chat (flowy yes, baggy everywhere hides the pose: fitted at the frame, loose at the ends); **built** 2026-10-04 |
+| FB-097 | "Okay, make the best possible call you can on the clothes, I am on board with the shadowy figures, make them look as good as you can in that form and as expressive as possible with their movements, and distinctive atributes that are lore friendly and very obviously separate the two." | **built** CS-006, CS-189 (2026-10-04; TO_TEST "The heroes as shadows") |
+
 ## 2026-10-03 (in chat, after the heroes' second pass)
 
 | # | The user | Status |
 |---|---|---|
-| FB-088 | "Vee still looks half decent, save for her weird hair coming around her ears..." | **open** CS-006: the temple locks go, whichever look is chosen |
-| FB-089 | "but Clyde, especially his face and hair look god awful..." | **question** QUESTIONS 135 (the approach, reconsidered: CHARACTERS §0) |
-| FB-090 | "I don't think expressions are working at all... we need something different, some stylized solution that makes them work..." | **question** QUESTIONS 136 (how they show emotion) |
-| FB-091 | "And both their animations continue to look much worse now that they are much more humanoid... Clyde hunches too much when sprinting etc..." | **open** CS-189 (a posture per hero); the cause in CHARACTERS §0 ("the drawing outran the motion") |
+| FB-088 | "Vee still looks half decent, save for her weird hair coming around her ears..." | **built** 2026-10-04: the locks at her temples are gone |
+| FB-089 | "but Clyde, especially his face and hair look god awful..." | **built** 2026-10-04: shadow shapes (QUESTIONS 135); his face and hair are a silhouette now |
+| FB-090 | "I don't think expressions are working at all... we need something different, some stylized solution that makes them work..." | **built** body language (`manner`, 2026-10-04); **open** the eye close-ups, CS-190 (QUESTIONS 136, 137) |
+| FB-091 | "And both their animations continue to look much worse now that they are much more humanoid... Clyde hunches too much when sprinting etc..." | **built** CS-189 (2026-10-04): Clyde runs tall (sprint lean 19° against Vee's 38°); the shadow look hides what the humanoid bodies showed |
 | FB-092 | "I want you to take a good minute, forget how I told you to make them look, and how our current implementation works. Just take a moment and lets figure out what is the best way to go about this... cuz we need to do alot more characters... Do some reasearch, ask me questions, take a good long look at how we do characters or how others have pulled it off... We need to figure out our approach first." | **built** the research (RESEARCH "Characters: how others make simple figures look alive"), the diagnosis and the options (CHARACTERS §0), a mockup of four looks (`dev/scenarios/heroes-looks.js`); **question** QUESTIONS 135-136 |
 
 ## 2026-10-03 (in chat, after Clyde's proposal)
