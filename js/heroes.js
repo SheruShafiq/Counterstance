@@ -9,6 +9,7 @@
 //   blade                   a blade that leaves a trail (and blurs)      render(ent)  what's in the hands, every frame
 //   counter(form, level)    what a Counter becomes                       hud(ctx...)  the hero's own HUD (rounds, the reload)
 //   reset(P)                its state at a fresh start                   enter(P) / leave(P)  taking it up, putting it down
+//   carry(P) / restore(P, s)  what rides along to another Playground station, as the Weight does (Clyde's gun's rung)
 //   postUpdate(P, dt)       after the body's frame (Clyde faces his crosshair, whichever way his legs go)
 //   onStreak(P, n)          the streak grew by n parries       onHitLoss(P, n, share)  a hit took n Weight, that share of it (Clyde's gun)
 //   states: { name(P, dt, mv) }  the hero's own states (Clyde's Counters: the Spree's dash and spin, the Dome)

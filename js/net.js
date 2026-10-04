@@ -22,7 +22,7 @@
 //    come through a quieter bus (a setting): side by side, you hear their laptop too.
 'use strict';
 
-const NET_PROTO = 11; // 11: host-owned architectural damage and reconnect snapshot. // 10: campaign locations, checkpoints, clock and objectives. // 9 (2026-10-02): 'hero', 'gform' (Clyde). 8 // 8 (2026-10-02): 'dst', 'dsl', 'crt' (walls carved, craters). 7 (2026-10-02): 'brk', a prop broken (CS-121). 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
+const NET_PROTO = 12; // 12 (2026-10-04): 'sk', the streak, so a partner's blade and rig glow with it. // 11: host-owned architectural damage and reconnect snapshot. // 10: campaign locations, checkpoints, clock and objectives. // 9 (2026-10-02): 'hero', 'gform' (Clyde). 8 // 8 (2026-10-02): 'dst', 'dsl', 'crt' (walls carved, craters). 7 (2026-10-02): 'brk', a prop broken (CS-121). 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
 const NET_PROTO_OLD = 4; // bumped when the messages change: two different builds warn instead of misbehaving
 
 const b64u = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -107,7 +107,7 @@ const Partner = {
     this.ribbons.scarf.mat.color.set('#c8283c').multiplyScalar(0.9 * FX.lit);
     f.setRim('#ffc2d2', 1);
     const glow = this.net.bf || 0;
-    f.bladeMat.color.set('#8e9aac'); if (glow > 0.01) f.bladeMat.color.lerp(_c.setRGB(1.6, 3.2, 3.4), glow * 0.8);
+    f.bladeMat.color.set('#8e9aac').lerp(_c.setRGB(2.6, 1.55, 0.55), streakGlow(this.net.sk) * 0.85); if (glow > 0.01) f.bladeMat.color.lerp(_c.setRGB(1.6, 3.2, 3.4), glow * 0.8); // (their streak warms it, as yours does)
     f.edgeMat.opacity = 0.3 + glow * 0.7; glintBlade(f, f.bladeMat.color, f.edgeMat.opacity);
     this.smear.mesh.visible = true; this.smear.update('#ffd0dc');
     FX.quad(T_STAR, J.head.x, J.head.y + 0.42, J.head.z, PINK, 0.85, 0.16); // who's who, at a glance
@@ -507,7 +507,7 @@ const Net = {
     const P = Player;
     if ((this.sendT -= dtReal) <= 0) {
       this.sendT = 1 / 30;
-      this.send('st', { t: 's', q: ++this.seqS, hp: Math.round(P.hp), mhp: P.maxHp, ov: Math.round(P.over), rv: r3(this.reviveT), dn: r3(this.downT), x: r3(P.x), y: r3(P.y), z: r3(P.z), yaw: r3(P.yaw), p: poseArr(P.anim.pose), v: P.visible ? 1 : 0, sh: P.sheathed ? 1 : 0, bf: r3(P.parryWin > 0 ? 1 : P.bladeFlash), vx: r3(P.vx), vy: r3(P.vy), vz: r3(P.vz), st: Game.release ? 'release' : P.state, og: P.onGround ? 1 : 0, m: Game.mode, gs: Game.state, w: Combat.debt, ff: Settings.get('friendlyFire') ? 1 : 0, fl: this.canCover() ? 1 : 0 });
+      this.send('st', { t: 's', q: ++this.seqS, hp: Math.round(P.hp), mhp: P.maxHp, ov: Math.round(P.over), rv: r3(this.reviveT), dn: r3(this.downT), x: r3(P.x), y: r3(P.y), z: r3(P.z), yaw: r3(P.yaw), p: poseArr(P.anim.pose), v: P.visible ? 1 : 0, sh: P.sheathed ? 1 : 0, bf: r3(P.parryWin > 0 ? 1 : P.bladeFlash), vx: r3(P.vx), vy: r3(P.vy), vz: r3(P.vz), st: Game.release ? 'release' : P.state, og: P.onGround ? 1 : 0, m: Game.mode, gs: Game.state, w: Combat.debt, sk: Combat.streak, ff: Settings.get('friendlyFire') ? 1 : 0, fl: this.canCover() ? 1 : 0 });
     }
     if (this.role === 'host' && (this.enT -= dtReal) <= 0) {
       this.enT = 1 / 20;

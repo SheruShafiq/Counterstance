@@ -171,10 +171,10 @@ const Gun = {
     return hi > lo ? clamp01((level - lo) / (hi - lo)) : 1;
   },
   stat(G, key) { const v = GUN_LADDER[G.ladder][key]; return lerp(v[0], v[1], this.rankK(G.level, G.ladder)); },
-  setLevel(P, lv) {
+  setLevel(P, lv, quiet = false) {
     const G = P.gun; if (!G) return; lv = Math.max(0, Math.round(lv)); if (lv === G.level) return;
     const up = lv > G.level, now = this.ladderOf(lv); G.level = lv; if (now === G.ladder) return;
-    G.ladder = now; const S = GUN_LADDER[now]; G.ammo = S.mag; G.rel = 0; G.chargeT = 0; G.next = Math.max(G.next, 0.15); this.sendForm(P);
+    G.ladder = now; const S = GUN_LADDER[now]; G.ammo = S.mag; G.rel = 0; G.chargeT = 0; G.next = Math.max(G.next, 0.15); this.sendForm(P); if (quiet) return;
     const h = P.J.haR; // the beat: the gun unfolds into the next form (or folds back one), on the move, never a stop
     if (up) { FX.ring(h.x, h.y, h.z, 0.1, 1.4, { color: S.color, life: 0.3, thick: 0.06 }); FX.burst(h.x, h.y, h.z, 18, { speed: [2, 7], colors: ['#ffffff', S.color], life: [0.1, 0.35], grav: 4 }); FX.glow(h.x, h.y, h.z, 0.9, S.color, 0.15); FX.text(P.x, P.y + 2.3, P.z, S.name, { size: 20, color: S.color, life: 1.1, pop: 1.6 }); Sound.say('transform', { k: LADDER.indexOf(now) }); Cam.punchZoom(-0.02); }
     else { for (let i = 0; i < 6; i++) FX.shard(h.x, h.y, h.z, rand(-2, 2), rand(1, 3), rand(-2, 2), { size: rand(0.02, 0.05), color: '#2a2832', life: 1.2 }); FX.text(P.x, P.y + 2.2, P.z, S.name, { size: 15, color: '#9a94a8', life: 0.8 }); Sound.say('gunFold'); }
@@ -638,6 +638,7 @@ defineHero('clyde', {
   // he faces his crosshair whichever way his legs go (the pose turns the stride: strafes and backpedals); a sprint faces the run
   postUpdate: (P, dt) => { if ((P.state === 'free' || P.state === 'dash') && !(P.sprint && Math.hypot(P.vx, P.vz) > MV.RUN + 1)) P.yaw = Math.atan2(-Math.sin(Cam.yaw), -Math.cos(Cam.yaw)); },
   reset: (P) => Gun.init(P),
+  carry: (P) => P.gun ? { level: P.gun.level } : null, restore: (P, s) => { if (P.gun && s) Gun.setLevel(P, s.level, true); }, // the gun's rung rides with you to another station, as the Weight does (FB-103: "no matter how many parries I have, I always have a handgun": every station change put it back to the pistol)
   enter: (P) => { if (!P.gun) Gun.init(P); Sound.prebake(Sound.GUN_SOUNDS); }, // his rounds rendered ahead, so a storm of them is cheap
   leave: (P) => { if (P.gun && P.gun.form) Gun.endForm(P); if (P.gun) P.gun.preview = null; P.fpp = false; if (P.fig) P.fig.setHeadVisible(true); },
   preUpdate: (P, dt) => Gun.update(P, dt), // the gun reads its own presses (kept until it can answer them) and its own cooldown

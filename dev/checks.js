@@ -18,6 +18,7 @@ const fresh = (station = 9, clean = true) => { // the dojo, the hero placed, eve
   Game.startPlayground(station); __run(0.6);
   for (const e of Enemies.list.slice()) { e.alive = false; e.dispose && e.dispose(); } Enemies.list.length = 0;
   __run(0.1); place(-95, 0, 0); Combat.debt = 0; Player.maxHp = Player.hp = 1e6; window.__auto = false;
+  for (const k in HEROES) if (HEROES[k].reset) HEROES[k].reset(Player); // (a station change carries what a hero holds, Clyde's rung: a test starts from none)
   if (clean) scrub();
   return Player;
 };
@@ -354,6 +355,13 @@ check('clydeLadder', () => {
   Combat.gain(7, 0); Combat.debt = 10; Combat.breakStreak(); __run(0.05); if (G.level !== 18 || G.ladder !== 'shotgun') bad.push('a hit'); out.push(`36, a hit (half the Weight) → ${G.level}`);
   Combat.debt = 8; hold('KeyE', true); __run(0.3); P.takeHit({ dmg: 5, fx: P.x, fz: P.z - 2, weight: 'light' }); hold('KeyE', false); __run(0.1);
   if (G.level !== 0 || G.ladder !== 'pistol') bad.push('a broken charge'); out.push(`a hit through a charge (all the Weight) → ${G.level} (${G.ladder})`);
+  // as it's played (FB-103: "no matter how many parries I have, I always have a handgun"): real parries against a real attacker climb
+  // it to the shotgun in his hands, and a station change keeps the rung (it put him back to the pistol every time)
+  { const P2 = fresh(); Player.setHero('clyde', true); const r = Enemies.spawn('ronin', P2.x, P2.z - 2.2, { spawn: 'none' }); r.hp = r.maxHp = 1e6; r.cooldown = 0; face(r); window.__auto = true;
+    let n = 0, at = P2.lastParryAt; __run(30, () => { if (P2.lastParryAt !== at) { at = P2.lastParryAt; n++; } return P2.gun.level >= 12; }); window.__auto = false; r.alive = false; Enemies.list.length = 0;
+    const g = Gun.build(P2.fig), shown = Object.keys(g).filter((k) => g[k].visible).join('+'); __run(0.1);
+    if (P2.gun.ladder !== 'shotgun' || !Gun.shown('shotgun').every((k) => g[k].visible)) bad.push('real parries'); out.push(`${n} real parries → ${P2.gun.level} (${P2.gun.ladder}, in his hands: ${Object.keys(g).filter((k) => g[k].visible).join('+') || shown})`);
+    const lv = P2.gun.level; Game.startPlayground(3); __run(0.3); if (Player.gun.level !== lv) bad.push('a station change'); out.push(`a station change keeps ${Player.gun.level} of ${lv}`); }
   Player.setHero('vee', true);
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
 });

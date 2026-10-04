@@ -127,6 +127,7 @@ function limbFrame(t, ref, X, Z) {
   X.divideScalar(l || 1); Z.crossVectors(t, X);
 }
 const sstep = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const shoulderDome = (u) => u < 0.03 ? Math.sqrt(Math.max(0.06, 1 - ((0.03 - u) / 0.075) ** 2)) : 1; // a sleeve's top rounds off just above the joint, under the shoulder line (higher, it stood up like a pad)
 const lobe = (th, c, w) => { const d = wrapAngle(th - c) / w; return Math.exp(-d * d); };
 // a profile: rows of [v, ...values] sampled smoothly (Catmull-Rom on each column)
 function profileAt(rows, v, out) {
@@ -141,19 +142,83 @@ function jawShape(g, R, jaw) {
   for (let i = 0; i < p.count; i++) { const y = p.getY(i) / R; if (y < 0) { const q = Math.pow(-y, 1.6); p.setX(i, p.getX(i) * (1 - jaw * q)); p.setZ(i, p.getZ(i) * (1 - jaw * 0.45 * q)); p.setY(i, p.getY(i) * (1 + 0.1 * -y)); } }
   g.computeVertexNormals(); return g;
 }
+// the head (CS-192): a skull, not a ball. In the dark a head is all outline, so its profile carries it: the cranium fuller behind and
+// above, the face a flatter plane with a brow, a small nose and a chin, the temples drawn in, the cheekbones out; then the jaw
+function headGeometry(R, jaw) {
+  const g = new THREE.SphereGeometry(R, 40, 28), p = g.attributes.position, G = (x, w) => Math.exp(-(x / w) * (x / w));
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const nx = x / R, ny = y / R, nz = z / R, front = Math.max(0, nz);
+    if (nz < 0) z *= 1 + 0.12 * -nz * sstep(-0.45, 0.35, ny); // the back of the skull
+    if (ny > 0) y *= 1 + 0.05 * ny;
+    if (nz > 0.3) z *= 1 - 0.07 * sstep(0.3, 0.9, nz) * sstep(-0.85, -0.3, ny) * (1 - sstep(0.35, 0.6, ny)); // the face's plane
+    x *= (1 - 0.05 * G(ny - 0.15, 0.3) * sstep(0, 0.6, nz)) * (1 + 0.035 * G(ny + 0.12, 0.16) * sstep(0.2, 0.7, nz)); // temples in, cheekbones out
+    z += R * (0.03 * G(ny - 0.24, 0.07) * G(nx, 0.38) * front + 0.085 * G(nx, 0.085) * G(ny + 0.12, 0.13) * front * front + 0.03 * G(nx, 0.2) * G(ny + 0.74, 0.09) * front); // brow, nose, chin
+    p.setXYZ(i, x, y, z);
+  }
+  return jawShape(g, R, jaw);
+}
+// hair as clumps, the way anime draws it (RESEARCH "The models": "start with small, almost jagged shapes at the hairline, then let
+// everything open up into bigger, flowing sections as it moves back"; slicked back, the clumps converge at the back of the head;
+// volume is lift at the roots). Each clump is a tube along a path over the scalp, wide across the head and thin off it, tapering to
+// its tip. A path's points are [γ, x, r]: γ up from the front over the crown to the back (24° the hairline, 90° the crown, 180°
+// straight back, 220° the nape), x across (+ one side, − the other), r in head radii. Each vertex keeps how far along its clump it
+// is (the tips sway: w)
+function clumpHair(R, clumps) {
+  const pos = [], idx = [], wt = [], c = new V3(), t = new V3(), n = new V3(), bn = new V3(), q = new V3();
+  for (const cl of clumps) {
+    const pts = cl.path, N = cl.seg || 12, S = cl.sides || 8, base = pos.length / 3, m = pts.length - 1;
+    const at = (u, out) => {
+      const f = Math.min(m - 1e-6, Math.max(0, u) * m), i = Math.floor(f), k = f - i, p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(m, i + 2)];
+      const cr = (a, b, e, d) => 0.5 * (2 * b + (-a + e) * k + (2 * a - 5 * b + 4 * e - d) * k * k + (-a + 3 * b - 3 * e + d) * k * k * k);
+      const g = cr(p0[0], p1[0], p2[0], p3[0]); return out.set(cr(p0[1], p1[1], p2[1], p3[1]), Math.sin(g), Math.cos(g)).normalize().multiplyScalar(cr(p0[2], p1[2], p2[2], p3[2]) * R);
+    };
+    for (let i = 0; i <= N; i++) {
+      const u = i / N; at(u, c); at(u + 0.01, q); t.subVectors(q, c).normalize();
+      n.copy(c).normalize(); n.addScaledVector(t, -n.dot(t)).normalize(); bn.crossVectors(t, n); // n: off the head, bn: across it
+      const w = cl.w * R * Math.pow(Math.max(0, 1 - u), cl.taper ?? 0.9) * (u < 0.1 ? 0.7 + 3 * u : 1) + 0.0008, th = w * (cl.flat ?? 0.45);
+      for (let j = 0; j < S; j++) { const a = j / S * TAU, ca = Math.cos(a), sa = Math.sin(a), ln = th * (sa > 0 ? sa : sa * 0.55) * (0.4 + 0.6 * Math.abs(sa)); pos.push(c.x + bn.x * ca * w + n.x * ln, c.y + bn.y * ca * w + n.y * ln, c.z + bn.z * ca * w + n.z * ln); wt.push(cl.sway === false ? 0 : u); } // a lens, not a tube: sharp at its sides like a drawn clump, full on top, flatter underneath
+    }
+    for (let i = 0; i < N; i++) for (let j = 0; j < S; j++) { const a = base + i * S + j, b = base + i * S + (j + 1) % S; idx.push(a, a + S, b, b, a + S, b + S); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(idx); g.computeVertexNormals();
+  return { geo: g, base: Float32Array.from(pos), w: Float32Array.from(wt) };
+}
+const HAIR = {
+  // Clyde: slicked back with heavy volume (the user, 2026-10-04: "just make it flowy heavy volume slick back"): five broad clumps
+  // lifting off the hairline, high over the crown, converging behind; two at each side swept back over the ears; two at the back
+  // falling to the nape. The ends past the skull sway
+  clyde: (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [], jit = (i, a) => 1 + a * Math.sin(i * 12.9898 + 4.1);
+    [-0.4, -0.27, -0.13, 0, 0.13, 0.27, 0.4].forEach((x0, i) => { // the top: seven broad clumps in two layers, lifting hard off the hairline (a pompadour's volume), high over the crown, converging behind
+      const up = i % 2 ? 1 : 1.04, lay = i % 2 ? 0.985 : 1;
+      out.push({ w: (Math.abs(x0) > 0.33 ? 0.34 : 0.41) * jit(i, 0.08), flat: 0.5, taper: 0.72, seg: 16, path: [C(23 + (i % 2) * 4, x0, lay), C(48, x0 * 0.97, 1.27 * up), C(86, x0 * 0.88, 1.34 * up), C(134, x0 * 0.66, 1.23 * up), C(180, x0 * 0.42, 1.1), C(214, x0 * 0.3, 1.07), C(240, x0 * 0.27, 1.16)] });
+    });
+    for (const sd of [1, -1]) {
+      out.push({ w: 0.3, flat: 0.4, path: [C(40, sd * 1.1, 1.0), C(120, sd * 1.3, 1.06), C(165, sd * 0.9, 1.07), C(190, sd * 0.42, 1.07), C(206, sd * 0.36, 1.12)] }); // swept back over the ear
+      out.push({ w: 0.35, flat: 0.45, seg: 13, path: [C(30, sd * 0.66, 1.03), C(90, sd * 0.68, 1.2), C(148, sd * 0.55, 1.13), C(198, sd * 0.33, 1.07), C(228, sd * 0.27, 1.13)] });
+      out.push({ w: 0.36, flat: 0.48, seg: 14, path: [C(110, sd * 0.26, 1.2), C(166, sd * 0.24, 1.14), C(210, sd * 0.21, 1.07), C(240, sd * 0.2, 1.12), C(258, sd * 0.25, 1.32)] }); // the back, flowing past the nape, the ends flicking out
+      out.push({ w: 0.28, flat: 0.45, seg: 12, path: [C(140, sd * 0.08, 1.16), C(190, sd * 0.07, 1.09), C(228, sd * 0.06, 1.08), C(250, sd * 0.07, 1.24)] });
+    }
+    return out; })(),
+  // Vee: swept back off her face and gathered into the ponytail at the back of her crown (not round her ears: FB-088)
+  vee: (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [];
+    for (const x0 of [-0.42, -0.14, 0.14, 0.42]) out.push({ w: Math.abs(x0) > 0.3 ? 0.34 : 0.4, flat: 0.4, taper: 0.45, sway: false, path: [C(31, x0, 1.03), C(78, x0 * 0.85, 1.11), C(122, x0 * 0.45, 1.09), C(151, x0 * 0.08, 1.05)] });
+    for (const sd of [1, -1]) out.push({ w: 0.3, flat: 0.4, taper: 0.45, sway: false, path: [C(52, sd * 1.15, 1.0), C(108, sd * 1.15, 1.05), C(140, sd * 0.5, 1.05), C(152, sd * 0.08, 1.04)] });
+    return out; })(),
+};
 
 // ── the heroes ──
 // The torso's shape, bottom (the crotch, v below 0) to the neck (v 1): [v, half-width, front depth, back depth, bust, glutes]
 // (metres; the ring an ellipse, a little squarer for Clyde; the bust two lobes either side of the breastbone, the glutes two behind)
-const VEE_TORSO = [[-0.24, 0.105, 0.08, 0.095, 0, 0.01], [-0.12, 0.185, 0.098, 0.125, 0, 0.05], [0.0, 0.192, 0.095, 0.118, 0, 0.045], [0.14, 0.158, 0.086, 0.1, 0, 0.015], [0.3, 0.11, 0.072, 0.077, 0, 0], [0.44, 0.118, 0.077, 0.081, 0.022, 0], [0.56, 0.132, 0.083, 0.086, 0.1, 0], [0.66, 0.14, 0.082, 0.086, 0.085, 0], [0.76, 0.146, 0.074, 0.084, 0.02, 0], [0.86, 0.138, 0.064, 0.074, 0, 0], [0.93, 0.098, 0.055, 0.062, 0, 0], [1.0, 0.045, 0.042, 0.045, 0, 0]];
-const CLYDE_TORSO = [[-0.24, 0.13, 0.1, 0.112, 0, 0], [-0.08, 0.165, 0.11, 0.122, 0, 0.01], [0.1, 0.158, 0.108, 0.112, 0, 0], [0.28, 0.165, 0.112, 0.11, 0, 0], [0.45, 0.2, 0.125, 0.12, 0, 0], [0.6, 0.24, 0.142, 0.13, 0.026, 0], [0.72, 0.262, 0.14, 0.13, 0.02, 0], [0.82, 0.262, 0.12, 0.12, 0, 0], [0.89, 0.215, 0.1, 0.106, 0, 0], [0.95, 0.155, 0.088, 0.092, 0, 0], [1.0, 0.088, 0.076, 0.078, 0, 0]];
+const VEE_TORSO = [[-0.24, 0.105, 0.08, 0.095, 0, 0.01], [-0.12, 0.185, 0.098, 0.125, 0, 0.05], [0.0, 0.192, 0.095, 0.118, 0, 0.045], [0.14, 0.158, 0.086, 0.1, 0, 0.015], [0.3, 0.11, 0.072, 0.077, 0, 0], [0.44, 0.118, 0.077, 0.081, 0.022, 0], [0.56, 0.132, 0.083, 0.086, 0.1, 0], [0.66, 0.14, 0.082, 0.086, 0.085, 0], [0.76, 0.146, 0.074, 0.084, 0.02, 0], [0.86, 0.148, 0.064, 0.074, 0, 0], [0.93, 0.128, 0.056, 0.064, 0, 0], [0.975, 0.088, 0.05, 0.054, 0, 0], [1.0, 0.048, 0.042, 0.045, 0, 0]]; // (the shoulders round over to the neck and meet the arms)
+// Clyde: athletic, a V from the shoulders to a narrower waist (the user, 2026-10-04: "a little too bulky and wide"; it was 15% wider)
+const CLYDE_TORSO = [[-0.24, 0.12, 0.092, 0.104, 0, 0], [-0.08, 0.148, 0.1, 0.11, 0, 0.01], [0.1, 0.138, 0.096, 0.1, 0, 0], [0.28, 0.142, 0.1, 0.098, 0, 0], [0.45, 0.172, 0.112, 0.106, 0, 0], [0.6, 0.214, 0.128, 0.117, 0.022, 0], [0.72, 0.238, 0.126, 0.117, 0.017, 0], [0.82, 0.238, 0.11, 0.11, 0, 0], [0.89, 0.21, 0.096, 0.1, 0, 0], [0.95, 0.165, 0.084, 0.088, 0, 0], [0.985, 0.11, 0.074, 0.076, 0, 0], [1.0, 0.08, 0.07, 0.072, 0, 0]];
 BUILD.vee = { hipH: 0.96, torso: 0.5, neck: 0.07, headR: 0.098, ua: 0.28, fa: 0.26, th: 0.48, sh: 0.48, sw: 0.16, blade: 0.98, hilt: 0.26, r: { torsoW: 0.19, torsoD: 0.11, ua: 0.05, fa: 0.042, th: 0.08, sh: 0.058, neck: 0.036 } };
-BUILD.clyde = { hipH: 0.99, torso: 0.6, neck: 0.055, headR: 0.104, ua: 0.32, fa: 0.3, th: 0.49, sh: 0.49, sw: 0.25, blade: 0.98, hilt: 0.26, r: { torsoW: 0.26, torsoD: 0.15, ua: 0.085, fa: 0.068, th: 0.1, sh: 0.072, neck: 0.07 } };
+BUILD.clyde = { hipH: 0.99, torso: 0.6, neck: 0.06, headR: 0.104, ua: 0.32, fa: 0.3, th: 0.49, sh: 0.49, sw: 0.225, blade: 0.98, hilt: 0.26, r: { torsoW: 0.235, torsoD: 0.13, ua: 0.072, fa: 0.058, th: 0.088, sh: 0.064, neck: 0.062 } };
 const DRESS = {
-  vee: { build: BUILD.vee, torso: VEE_TORSO, round: 2.0, skin: '#e2ae8c', hair: '#1c1416', ponytail: true, jaw: 0.34, scarf: true,
+  vee: { build: BUILD.vee, torso: VEE_TORSO, round: 2.0, skin: '#e2ae8c', hair: '#1c1416', ponytail: true, jaw: 0.34,
     cloth: { shirt: '#e6d3ad', cami: '#ecdcbb', trousers: '#1c1a22', boots: '#121118', snap: '#c9c3b8', button: '#2a2630' } },
   clyde: { build: BUILD.clyde, torso: CLYDE_TORSO, round: 2.15, skin: '#b07a52', hair: '#17110f', ponytail: false, jaw: 0.12,
-    cloth: { henley: '#2a3d60', button: '#d9d2c3', cord: '#0f0f13', joggers: '#18171c', cuff: '#1e1d23', wraps: '#2e7d8c', shoes: '#55565e', sole: '#a39c93', pocket: '#141318' } },
+    cloth: { henley: '#2a3d60', button: '#d9d2c3', cord: '#0f0f13', joggers: '#18171c', cuff: '#1e1d23', wraps: '#3b3631', shoes: '#55565e', sole: '#a39c93', pocket: '#141318' } },
 };
 
 // hair, made once: rings from the crown down to a hairline that runs round the head (line(φ): the height it stops at, in head
@@ -167,19 +232,12 @@ function hairGeometry(R, line, vol) {
   for (let i = 0; i < NL; i++) for (let j = 0; j < NA; j++) { const a = i * (NA + 1) + j, b = a + 1, c = a + NA + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
-// spiky hair (Clyde: an anime crop, the strands swept back, a few falling over the forehead): four-sided spikes off the scalp, one
-// geometry. Each: [θ from the crown, φ round the head, length, base radius, sweep (+ back, − forward/down)]
-function spikesGeometry(R, spikes) {
-  const pos = [], idx = [], n = new V3(), d = new V3(), a = new V3(), b = new V3(), up = new V3(0, 1, 0), back = new V3(0, 0, -1), fwd = new V3(0, 0, 1);
-  for (const [th, ph, len, rad, sweep] of spikes) {
-    n.set(Math.sin(th) * Math.sin(ph), Math.cos(th), Math.sin(th) * Math.cos(ph)); const base = n.clone().multiplyScalar(R * 0.98);
-    d.copy(n).addScaledVector(sweep >= 0 ? back : fwd, Math.abs(sweep)).addScaledVector(up, sweep >= 0 ? 0.15 : -0.5).normalize();
-    a.crossVectors(d, Math.abs(d.y) > 0.9 ? fwd : up).normalize(); b.crossVectors(d, a).normalize(); const o = pos.length / 3;
-    for (let k = 0; k < 4; k++) { const c = Math.cos(k * Math.PI / 2), s = Math.sin(k * Math.PI / 2); pos.push(base.x + (a.x * c + b.x * s) * rad, base.y + (a.y * c + b.y * s) * rad, base.z + (a.z * c + b.z * s) * rad); }
-    pos.push(base.x + d.x * len, base.y + d.y * len, base.z + d.z * len);
-    for (let k = 0; k < 4; k++) idx.push(o + k, o + (k + 1) % 4, o + 4);
-  }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+// a hand, made once: most of the time it holds a grip, so a fist, a block rounded between a cube and a sphere (an ellipsoid read as
+// a blob up close); the thumb is its own small shape
+function fistGeometry() {
+  const g = new THREE.SphereGeometry(1, 14, 11), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = Math.pow(Math.abs(x) ** 3.2 + Math.abs(y) ** 3.2 + Math.abs(z) ** 3.2, -1 / 3.2); p.setXYZ(i, x * k, y * k, z * k); }
+  g.computeVertexNormals(); return g;
 }
 // a static shoe or boot, made once: a lofted sole from the heel (z −) to the toe (z +), its height and width along it; heel: lift
 function footGeometry(len, back, wide, high, toe, heel = 0, round = 1) {
@@ -203,20 +261,19 @@ class HeroFigure extends Figure {
     const loft = (R, S, mat, closed = true) => { const l = new Loft(R, S, mat, closed); D.add(l.mesh); this.lofts.push(l); return l; };
     const mesh = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; D.add(m); return m; };
     const L = look, c = L.cloth, b = build;
-    this.mSkin = T(L.skin); this.mHair = T(L.hair, { rimK: 0.6 }); // (hair keeps a thinner edge than skin and cloth)
-    this.headM = mesh(jawShape(new THREE.SphereGeometry(b.headR, 28, 20), b.headR, L.jaw), this.mSkin);
-    if (L.ponytail) { // Vee: long hair swept back off the face, parted, into the ponytail (a rope)
-      this.hairM = mesh(hairGeometry(b.headR, (ph) => 0.52 - 0.62 * (1 - Math.cos(ph)) * 0.5 * 1.3 + 0.1 * lobe(ph, 0.35, 0.3) - 0.22 * lobe(ph, -0.3, 0.3), (th, ph) => 0.07 + 0.05 * lobe(ph, Math.PI, 1.2) * Math.sin(th)), this.mHair);
-    } else { // Clyde: short at the sides, the top in strands swept back, a few over the forehead
-      const sp = []; for (let i = 0; i < 26; i++) { const ring = i < 8 ? 0 : i < 17 ? 1 : 2, k = ring === 0 ? i : ring === 1 ? i - 8 : i - 17, nr = [8, 9, 9][ring], ph = (k / nr) * TAU * (ring === 2 ? 0.55 : 1) - (ring === 2 ? 0.86 : 0) + ring * 0.21, th = [0.32, 0.72, 1.05][ring];
-        const front = Math.cos(ph) > 0.55 && ring > 0; sp.push([th, ph, b.headR * (front ? 0.62 : 0.75 + 0.15 * Math.sin(i * 2.3)), b.headR * (0.24 + 0.05 * Math.cos(i * 1.7)), front ? -0.55 : 0.65 + 0.2 * Math.cos(ph)]); }
-      const cap = hairGeometry(b.headR, (ph) => 0.36 - 0.34 * (1 - Math.cos(ph)) * 0.5 - 0.36 * lobe(ph, Math.PI, 0.9) + 0.14 * (lobe(ph, 1.0, 0.3) + lobe(ph, -1.0, 0.3)), (th, ph) => 0.035 + 0.03 * Math.cos(th));
-      this.hairM = mesh(cap, this.mHair); this.spikesM = mesh(spikesGeometry(b.headR * 1.03, sp), this.mHair);
+    this.mSkin = T(L.skin); this.mHair = T(L.hair, { rimK: 0.45 }); // (hair keeps a thinner edge than skin and cloth: brighter, its clumps striped like a helmet)
+    this.headM = mesh(headGeometry(b.headR, L.jaw), this.mSkin);
+    { const eg = new THREE.SphereGeometry(1, 12, 9), R0 = b.headR, mE = T(L.skin, { rimK: 0.3 }); for (const sd of [1, -1]) { const e = new THREE.Mesh(eg, mE); e.scale.set(R0 * 0.09, R0 * 0.27, R0 * 0.19); e.position.set(sd * R0 * 0.93, -R0 * 0.1, -R0 * 0.08); e.rotation.y = -sd * 0.22; e.frustumCulled = false; this.headM.add(e); } } // the ears, small and close, a quiet edge (a head without them reads as an egg; bigger, they glowed like headphones)
+    if (L.ponytail) { // Vee: swept back off her face into the ponytail; the cap under the clumps
+      this.hairM = mesh(hairGeometry(b.headR, (ph) => 0.52 - 0.62 * (1 - Math.cos(ph)) * 0.5 * 1.3 + 0.1 * lobe(ph, 0.35, 0.3) - 0.22 * lobe(ph, -0.3, 0.3), (th, ph) => 0.05 + 0.04 * lobe(ph, Math.PI, 1.2) * Math.sin(th)), this.mHair);
+    } else { // Clyde: tight at the sides under the clumps
+      this.hairM = mesh(hairGeometry(b.headR, (ph) => 0.4 - 0.34 * (1 - Math.cos(ph)) * 0.5 - 0.38 * lobe(ph, Math.PI, 0.9) + 0.08 * (lobe(ph, 1.0, 0.3) + lobe(ph, -1.0, 0.3)), (th, ph) => 0.03 + 0.02 * Math.cos(th)), this.mHair);
     }
+    this.hairC = clumpHair(b.headR, L.ponytail ? HAIR.vee : HAIR.clyde); this.clumpM = mesh(this.hairC.geo, this.mHair); this.hsw = { o: [0, 0, 0], v: [0, 0, 0] };
     this.hairM.material.side = THREE.DoubleSide;
     this.neck = loft(4, 12, this.mSkin);
     this.chains = { armR: new Chain(), armL: new Chain(), legR: new Chain(), legL: new Chain(), neck: new Chain() };
-    const handG = new THREE.SphereGeometry(1, 10, 8); this.hands = [mesh(handG, this.mSkin), mesh(handG, this.mSkin)]; this.thumbs = [mesh(handG, this.mSkin), mesh(handG, this.mSkin)];
+    const handG = fistGeometry(), thumbG = new THREE.SphereGeometry(1, 10, 8); this.hands = [mesh(handG, this.mSkin), mesh(handG, this.mSkin)]; this.thumbs = [mesh(thumbG, this.mSkin), mesh(thumbG, this.mSkin)];
     this.parts = [];
     if (L === DRESS.vee) this.makeVee(T, loft, mesh); else this.makeClyde(T, loft, mesh);
     for (const p of this.parts) if (p.sim && p.l) { p.sp = new Float32Array(p.l.R * 3); p.sv = new Float32Array(p.l.R * 3); p.warm = false; }
@@ -238,15 +295,16 @@ class HeroFigure extends Figure {
     P.push({ k: 'torso', l: loft(4, 24, shirt), v0: 0.3, v1: 0.39, off: 0.014 }); // the fitted band
     P.push({ k: 'collar', l: loft(3, 20, shirt, false) });
     P.push({ k: 'torso', l: loft(4, 24, trousers), v0: 0.2, v1: 0.31, off: 0.012 }); // the trousers' high waistband
-    P.push({ k: 'torso', l: loft(9, 24, trousers), v0: -0.26, v1: 0.21, off: 0.016, smooth: 0.5 }); // the seat, over the hips
+    P.push({ k: 'torso', l: loft(7, 24, trousers), v0: -0.13, v1: 0.21, off: 0.016, smooth: 0.85 }); // the seat, over the hips: it stops where the legs take over, so the cloth falls from her hips (lower, it wrapped under her like a balloon)
     for (const side of ['R', 'L']) {
       // the sleeve to below the elbow, gathered, then the wide cuff (it flutters at speed); the forearm and the hand
-      P.push({ k: 'limb', ch: 'arm' + side, l: loft(12, 14, shirt), u0: -0.06, u1: 0.68, r: (u, th) => lerp(0.056, 0.048, u) + 0.006 * Math.sin(u * 46 + th * 2) * sstep(0.45, 0.6, u) + 0.004 * sstep(0.62, 0.68, u) });
+      P.push({ k: 'limb', ch: 'arm' + side, l: loft(13, 14, shirt), u0: -0.045, u1: 0.68, r: (u, th) => (lerp(0.056, 0.048, u) + 0.006 * Math.sin(u * 46 + th * 2) * sstep(0.45, 0.6, u) + 0.004 * sstep(0.62, 0.68, u)) * shoulderDome(u) });
       P.push({ k: 'limb', ch: 'arm' + side, l: loft(4, 16, shirt, true), u0: 0.62, u1: 0.73, flutter: 0.02, r: (u) => lerp(0.058, 0.08, (u - 0.62) / 0.11) }); // the cuff, standing off the arm and belling out
       P.push({ k: 'limb', ch: 'arm' + side, l: loft(6, 12, this.mSkin), u0: 0.66, u1: 1.0, r: (u) => lerp(0.034, 0.025, (u - 0.66) / 0.34) });
       // the trouser leg: fitted at the hip, then falling wide and loose to just off the floor; its lower half rides on springs (it
       // swings, trails behind her at speed, and the hem flares and ripples)
-      P.push({ k: 'limb', ch: 'leg' + side, l: loft(16, 22, trousers), u0: 0.02, u1: 0.945, hang: true, flare: 0.32, sim: { w: (u) => sstep(0.22, 1.0, u), k0: 260, k1: 24, d: 0.3, drag: 0.024, max: 0.27 }, r: (u, th) => lerp(0.088, 0.13, sstep(0.0, 1.0, u)) * (1 + 0.03 * Math.cos(th * 5) * Math.max(0, Math.cos(th)) * (1 - u)) }); // (wide, not a bell: her boots show under it)
+      P.push({ k: 'limb', ch: 'leg' + side, l: loft(16, 22, trousers), u0: -0.04, u1: 0.945, hang: true, flare: 0.18, cloth: { w: (u) => sstep(0.24, 0.92, u), drag: 2.6, grav: 1, shape: 0.03, max: 0.1 }, r: (u, th) => lerp(0.104, 0.13, sstep(0.0, 1.0, u)) * (1 + 0.03 * Math.cos(th * 5) * Math.max(0, Math.cos(th)) * (1 - u)) });
+      P.push({ k: 'limb', ch: 'leg' + side, l: loft(8, 10, trousers), u0: 0.42, u1: 0.95, r: (u) => lerp(0.05, 0.04, (u - 0.42) / 0.53) }); // the leg inside them, dark: when the cloth swings away it isn't empty // (wide, not a bell: her boots show under it)
       P.push({ k: 'boot', side, m: mesh(footGeometry(0.255, 0.065, 0.044, 0.08, 0.16, 0.06), boots), shaft: mesh(new THREE.CylinderGeometry(0.046, 0.05, 0.11, 12, 1, true), boots) });
     }
     P.push({ k: 'studs', mat: metal, at: [[0.325, 0], [0.355, 0]], r: 0.009, off: 0.024, list: [] }); // the band's two snaps
@@ -255,15 +313,7 @@ class HeroFigure extends Figure {
     this.tieM = mesh(new THREE.TorusGeometry(0.018, 0.007, 6, 12), cami); // the hair tie
     // the ponytail, long (to her waist) and full: in the dark, hair is a shape that moves (the locks at her temples went: "her weird
     // hair coming around her ears", FB-088)
-    this.ropes.push({ hair: 'tail', a: new Rope3(11, 0.07, 0, 1.6, 0), ra: new Ribbon(11, 0.15, 0.024, this.look.hair) });
-    // her cutter's goggles, pushed up on her head (the salvage cutter, LORE "Their jobs"): round lenses in brass rims on a strap. A
-    // shape nobody else has, and the rims catch the light; they never glow (glowing eyes are the hack's, LORE 26)
-    const brass = T('#8a6a3c', { gloss: 2.2 }), glass = T('#151b22', { gloss: 3 }), strapM = T('#16110e'), R0 = this.build.headR, G = this.gog = new THREE.Group(); this.dress.add(G);
-    const fx = 0, fy = 0.819 * R0, fz = 0.831 * R0; // where they rest: on the hairline above the forehead, tipped up and out (higher, they read as ears from behind)
-    for (const sd of [1, -1]) for (const m of [new THREE.Mesh(new THREE.SphereGeometry(0.019, 14, 8), glass), new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.0048, 6, 18), brass)]) { if (m.material === glass) m.scale.z = 0.4; m.position.set(fx + sd * 0.031, fy, fz); m.rotation.x = -0.78; G.add(m); }
-    { const m = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.005, 0.006), brass); m.position.set(0, fy + 0.002, fz + 0.002); m.rotation.x = -0.78; G.add(m); } // the bridge
-    { const m = new THREE.Mesh(new THREE.TorusGeometry(R0 * 1.064, 0.0055, 5, 32), strapM); m.position.set(0, 0.33 * R0, -0.114 * R0); m.rotation.x = -2.048; G.add(m); } // the strap: through the rims, low round the back
-    for (const m of G.children) m.frustumCulled = false;
+    { const tube = loft(11, 8, this.mHair); this.ropes.push({ hair: 'tail', a: new Rope3(11, 0.07, 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} } }); } // a tube now: it catches the rim like the rest of her (a flat ribbon didn't)
   }
 
   // ── Clyde: the navy linen hooded henley (the hood down on his back, a three-button placket, drawstrings, the sleeves rolled to the
@@ -271,31 +321,31 @@ class HeroFigure extends Figure {
   // cloth over grey slip-on shoes, the wrap's ends trailing behind ──
   makeClyde(T, loft, mesh) {
     const c = this.look.cloth, P = this.parts;
-    const henley = T(c.henley, { side: THREE.DoubleSide }), joggers = T(c.joggers, { rimK: 1.15 }), cuff = T(c.cuff), wraps = T(c.wraps, { keep: 0.2 }), shoes = T(c.shoes, { gloss: 0.3 }), sole = T(c.sole), btn = T(c.button, { gloss: 1.8 }), pocket = T(c.pocket);
-    P.push({ k: 'torso', l: loft(15, 26, henley, false), v0: -0.27, v1: 1.0, off: 0.02, offAt: (v) => 0.02 + 0.022 * sstep(0.2, -0.27, v), open: (v) => 0.3 * sstep(0.86, 1.0, v), billow: 0.032, sim: { w: (v) => sstep(0.16, -0.27, v), k0: 240, k1: 38, d: 0.34, drag: 0.014, max: 0.11 }, bottom: (th) => -0.1 * lobe(th, Math.PI * 1.5, 0.9) - 0.06 * lobe(th, Math.PI * 0.5, 0.8) + 0.03 * (lobe(th, 0, 0.5) + lobe(th, Math.PI, 0.5)) }); // fitted over the shoulders and chest (his width), oversized below: the shirt-tail hem, long at the back and front, swings like a short coat
+    const henley = T(c.henley, { side: THREE.DoubleSide }), joggers = T(c.joggers, { rimK: 1.15 }), cuff = T(c.cuff), wraps = T(c.wraps), shoes = T(c.shoes, { gloss: 0.3 }), sole = T(c.sole), btn = T(c.button, { gloss: 0.5, rimK: 0.5 }), pocket = T(c.pocket);
+    P.push({ k: 'torso', l: loft(15, 26, henley, false), v0: -0.27, v1: 1.0, off: 0.02, offAt: (v) => 0.018 + 0.016 * sstep(0.2, -0.27, v), open: (v) => 0.3 * sstep(0.86, 1.0, v), billow: 0.032, sim: { w: (v) => sstep(0.16, -0.27, v), k0: 240, k1: 38, d: 0.34, drag: 0.014, max: 0.11 }, bottom: (th) => -0.1 * lobe(th, Math.PI * 1.5, 0.9) - 0.06 * lobe(th, Math.PI * 0.5, 0.8) + 0.03 * (lobe(th, 0, 0.5) + lobe(th, Math.PI, 0.5)) }); // fitted over the shoulders and chest (his width), oversized below: the shirt-tail hem, long at the back and front, swings like a short coat
     P.push({ k: 'torso', l: loft(5, 18, this.mSkin, false), v0: 0.86, v1: 1.0, off: 0.021, open: () => 0.0, skinV: true }); // the skin in the placket's V
     P.push({ k: 'placket', m: mesh(new THREE.BoxGeometry(0.034, 0.17, 0.012), henley), studs: [0, 1, 2].map(() => mesh(new THREE.SphereGeometry(0.009, 8, 6), btn)) });
     P.push({ k: 'hood', l: loft(9, 22, henley, false), sim: { w: (v) => sstep(1.0, 0.6, v), k0: 200, k1: 46, d: 0.28, drag: 0.006, max: 0.09 } }); // down on his back: a roll round the neck, the cloth lying on his shoulder blades
     for (const side of ['R', 'L']) {
       // the sleeve over a big arm: the deltoid rounding into the shoulder, the biceps, then the roll at the forearm
-      P.push({ k: 'limb', ch: 'arm' + side, l: loft(13, 16, henley), u0: -0.04, u1: 0.62, r: (u, th) => (u < 0.14 ? lerp(0.06, 0.092, Math.sin(clamp01((u + 0.04) / 0.18) * Math.PI / 2)) : lerp(0.092, 0.074, (u - 0.14) / 0.48) + 0.01 * lobe(u * 7, 2.0, 0.6) * Math.max(0, Math.cos(th))) * (1 + 0.03 * Math.sin(u * 30 + th) * sstep(0.35, 0.55, u)) });
-      P.push({ k: 'limb', ch: 'arm' + side, l: loft(5, 16, henley), u0: 0.55, u1: 0.66, r: (u) => 0.086 + 0.007 * Math.sin((u - 0.55) / 0.11 * Math.PI) }); // the roll
-      P.push({ k: 'limb', ch: 'arm' + side, l: loft(7, 14, this.mSkin), u0: 0.6, u1: 1.0, r: (u) => lerp(0.06, 0.04, (u - 0.6) / 0.4) + 0.009 * Math.sin((u - 0.6) / 0.4 * Math.PI) }); // a forearm like a cable
+      P.push({ k: 'limb', ch: 'arm' + side, l: loft(14, 16, henley), u0: -0.045, u1: 0.62, r: (u, th) => shoulderDome(u) * (u < 0.14 ? lerp(0.056, 0.084, Math.sin(clamp01((u + 0.04) / 0.18) * Math.PI / 2)) : lerp(0.084, 0.066, (u - 0.14) / 0.48) + 0.008 * lobe(u * 7, 2.0, 0.6) * Math.max(0, Math.cos(th))) * (1 + 0.03 * Math.sin(u * 30 + th) * sstep(0.35, 0.55, u)) });
+      P.push({ k: 'limb', ch: 'arm' + side, l: loft(5, 16, henley), u0: 0.55, u1: 0.66, r: (u) => 0.074 + 0.006 * Math.sin((u - 0.55) / 0.11 * Math.PI) }); // the roll
+      P.push({ k: 'limb', ch: 'arm' + side, l: loft(7, 14, this.mSkin), u0: 0.6, u1: 1.0, r: (u) => lerp(0.052, 0.035, (u - 0.6) / 0.4) + 0.007 * Math.sin((u - 0.6) / 0.4 * Math.PI) }); // a forearm like a cable
       // the jogger leg: baggy, gathered down into a long ribbed cuff above the wraps (its middle swings a little)
-      P.push({ k: 'limb', ch: 'leg' + side, l: loft(16, 18, joggers), u0: -0.06, u1: 0.7, sim: { w: (u) => sstep(0.25, 0.5, u) * (1 - sstep(0.5, 0.7, u)), k0: 300, k1: 105, d: 0.4, drag: 0.006, max: 0.055 }, r: (u, th) => (u < 0.56 ? lerp(0.16, 0.132, u / 0.56) : lerp(0.128, 0.074, sstep(0.56, 0.7, u))) * (1 + 0.05 * Math.sin(u * 22 + th * 3) * sstep(0.3, 0.6, u)) });
-      P.push({ k: 'limb', ch: 'leg' + side, l: loft(6, 16, cuff), u0: 0.68, u1: 0.79, r: (u, th) => 0.066 + 0.003 * Math.cos(th * 16) });
-      P.push({ k: 'limb', ch: 'leg' + side, l: loft(10, 16, wraps), u0: 0.77, u1: 0.96, r: (u, th) => lerp(0.062, 0.053, (u - 0.77) / 0.19) + 0.005 * Math.abs(Math.sin(th * 0.5 + u * 60)) }); // the cloth wound round the shin
+      P.push({ k: 'limb', ch: 'leg' + side, l: loft(16, 18, joggers), u0: -0.06, u1: 0.7, sim: { w: (u) => sstep(0.25, 0.5, u) * (1 - sstep(0.5, 0.7, u)), k0: 300, k1: 105, d: 0.4, drag: 0.006, max: 0.055 }, r: (u, th) => (u < 0.56 ? lerp(0.118, 0.108, u / 0.56) : lerp(0.108, 0.068, sstep(0.56, 0.7, u))) * (1 + 0.05 * Math.sin(u * 22 + th * 3) * sstep(0.3, 0.6, u)) }); // (the legs inside his hip line: they stood out past his body, FB-099)
+      P.push({ k: 'limb', ch: 'leg' + side, l: loft(6, 16, cuff), u0: 0.68, u1: 0.79, r: (u, th) => 0.061 + 0.003 * Math.cos(th * 16) });
+      P.push({ k: 'limb', ch: 'leg' + side, l: loft(10, 16, wraps), u0: 0.77, u1: 0.96, r: (u, th) => lerp(0.057, 0.049, (u - 0.77) / 0.19) + 0.004 * Math.abs(Math.sin(th * 0.5 + u * 60)) }); // the cloth wound round the shin
       P.push({ k: 'pocket', ch: 'leg' + side, m: mesh(new THREE.BoxGeometry(0.022, 0.13, 0.12), pocket), flap: mesh(new THREE.BoxGeometry(0.026, 0.03, 0.13), joggers) }); // (soft and flat: deeper, they read as boxes)
       P.push({ k: 'shoe', side, m: mesh(footGeometry(0.275, 0.075, 0.052, 0.07, 0.62, 0, 1.4), shoes), sole: mesh(footGeometry(0.28, 0.077, 0.055, 0.012, 0.64, 0, 1.4), sole) });
       this.ropes.push({ side, a: new Rope3(6, 0.07, 0, 0.2, 0), b: new Rope3(5, 0.062, 0, 0.2, 0), ra: new Ribbon(6, 0.058, 0.03, c.wraps), rb: new Ribbon(5, 0.05, 0.026, c.wraps) }); // the wrap's ends, trailing
     }
     for (const side of [1, -1]) this.ropes.push({ cord: side, a: new Rope3(5, 0.045, 0, 1.5, 0), ra: new Ribbon(5, 0.012, 0.012, c.cord) }); // the hood's drawstrings
     // his field rig on the left forearm (the tech man: "He makes the salvaged kinetic-field rigs and firearms work again", LORE): a
-    // gunmetal bracer with a small screen, teal, filling gold with the Weight (the field catches a blow's energy: the Weight in the
-    // fiction). His alone; on his arm, not his face, so it never reads as eyes
+    // gunmetal bracer with a small amber screen that brightens with his parry streak. His alone; on his arm, not his face, so it
+    // never reads as eyes
     const rig = T('#2a2d33', { gloss: 1.6, rimK: 1.2 });
     P.push({ k: 'limb', ch: 'armL', l: loft(6, 14, rig), u0: 0.7, u1: 0.9, r: (u, th) => 0.067 + 0.005 * Math.max(0, Math.cos(th)) * sstep(0.72, 0.76, u) * (1 - sstep(0.84, 0.88, u)) });
-    this.screen = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.006, 0.05), new THREE.MeshBasicMaterial({ color: '#3ce6d6', fog: true })); this.screen.frustumCulled = false; this.dress.add(this.screen);
+    this.screen = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.006, 0.05), new THREE.MeshBasicMaterial({ color: '#8a4e16', fog: true })); this.screen.frustumCulled = false; this.dress.add(this.screen);
   }
 
   get dressed() { return !Settings.get('inkLook'); }
@@ -307,7 +357,7 @@ class HeroFigure extends Figure {
   setVisible(v) { super.setVisible(v); this.showRopes(v && this.dressed); }
   setHeadVisible(v) { // (first person: the head and its hair step out of the way; the ink head and its band stay hidden)
     if (!this.dressed) return super.setHeadVisible(v);
-    this.headM.visible = this.hairM.visible = this.neck.mesh.visible = v; if (this.spikesM) this.spikesM.visible = v; if (this.tieM) this.tieM.visible = v; if (this.gog) this.gog.visible = v;
+    this.headM.visible = this.hairM.visible = this.neck.mesh.visible = this.clumpM.visible = v; if (this.tieM) this.tieM.visible = v;
     for (const r of this.ropes) if (r.hair) r.ra.mesh.visible = v;
   }
   dispose() { for (const r of this.ropes) { r.ra.dispose(); if (r.rb) r.rb.dispose(); } super.dispose(); }
@@ -323,10 +373,59 @@ class HeroFigure extends Figure {
     C.set(X[k], X[k + 1], X[k + 2]);
   }
 
+  // ── cloth that moves (CS-192; the user, 2026-10-04: "Vee's pants ... only animate and flow when she comes to a still stand and are
+  // more or less static for the most part during motion"): position-based dynamics (Müller et al. 2007) on the garment's own grid.
+  // The rings drawn on the limb this frame are each particle's target, and how free it is grows toward the hem (cloth.w). Verlet steps
+  // it under gravity and the air's drag (so it trails what moves through it and swings with the stride); constraints keep the rings'
+  // spacing and girth at the drawn lengths, tether it near its target (it never flies off), push it out of the leg inside it and up
+  // off the floor. A spring per ring (the old way) followed the leg too faithfully to show anything until she stopped ──
+  clothStep(p, dt, caps, floorY) {
+    const l = p.l, R = l.R, C = l.C, S = l.closed ? C - 1 : C, T = l.pos, cf = p.cloth, n = R * C * 3;
+    if (!p.cx) { p.cx = new Float32Array(n); p.cxp = new Float32Array(n); p.cw = new Float32Array(R); p.rv = new Float32Array(R * S); p.ra = new Float32Array(R * S); for (let i = 0; i < R; i++) p.cw[i] = cf.w(lerp(p.u0, p.u1, i / (R - 1))); }
+    const X = p.cx, Xp = p.cxp, W = p.cw, RV = p.rv, RA = p.ra, L3 = (a, b) => { const x = T[a] - T[b], y = T[a + 1] - T[b + 1], z = T[a + 2] - T[b + 2]; return Math.sqrt(x * x + y * y + z * z); };
+    for (let i = 0; i < R; i++) for (let j = 0; j < S; j++) { const k = (i * C + j) * 3; RA[i * S + j] = L3(k, (i * C + (j + 1) % S) * 3); RV[i * S + j] = i ? L3(k, k - C * 3) : 0; } // the drawn lengths, once a frame
+    if (!p.cwarm || Math.abs(X[0] - T[0]) + Math.abs(X[1] - T[1]) + Math.abs(X[2] - T[2]) > 1.5) { X.set(T); Xp.set(T); p.cwarm = true; }
+    const steps = Math.max(1, Math.min(4, Math.round(dt * 120))), h = dt / steps, g = 9.8 * (cf.grav ?? 1) * h * h, kd = Math.min(1, (cf.drag ?? 3) * h), ax = (World.wind || 0) * h, tether = cf.max ?? 0.2, shape = cf.shape ?? 0.03;
+    for (let st = 0; st < steps; st++) {
+      for (let i = 0; i < R; i++) { // integrate: the air drags each particle toward still air, gravity pulls, the drawn shape is remembered
+        const w = W[i], a = shape + (1 - w) * (1 - w) * 0.6;
+        for (let j = 0; j < C; j++) {
+          const k = (i * C + j) * 3;
+          if (w < 0.002) { Xp[k] = X[k] = T[k]; Xp[k + 1] = X[k + 1] = T[k + 1]; Xp[k + 2] = X[k + 2] = T[k + 2]; continue; }
+          let vx = X[k] - Xp[k], vy = X[k + 1] - Xp[k + 1], vz = X[k + 2] - Xp[k + 2]; vx += (ax - vx) * kd; vy -= vy * kd; vz -= vz * kd;
+          Xp[k] = X[k]; Xp[k + 1] = X[k + 1]; Xp[k + 2] = X[k + 2];
+          X[k] += vx * 0.998 + (T[k] - X[k]) * a; X[k + 1] += vy * 0.998 - g * w + (T[k + 1] - X[k + 1]) * a; X[k + 2] += vz * 0.998 + (T[k + 2] - X[k + 2]) * a;
+        }
+      }
+      for (let it = 0; it < 2; it++) {
+        for (let i = 1; i < R; i++) { const wa = W[i - 1], wb = W[i]; if (wa + wb < 0.004) continue; for (let j = 0; j < S; j++) this.dist(X, ((i - 1) * C + j) * 3, (i * C + j) * 3, RV[i * S + j], wa, wb); } // down the garment
+        for (let i = 0; i < R; i++) { const w = W[i]; if (w < 0.002) continue; for (let j = 0; j < S; j++) this.dist(X, (i * C + j) * 3, (i * C + (j + 1) % S) * 3, RA[i * S + j], w, w); } // round it
+        for (let i = 0; i < R; i++) { // the leg inside it, the floor, the tether
+          const w = W[i]; if (w < 0.002) continue; const mx = tether * w;
+          for (let j = 0; j < S; j++) {
+            const k = (i * C + j) * 3; for (const c of caps) this.pushOut(X, k, c); if (X[k + 1] < floorY) X[k + 1] = floorY;
+            const dx = X[k] - T[k], dy = X[k + 1] - T[k + 1], dz = X[k + 2] - T[k + 2], d2 = dx * dx + dy * dy + dz * dz; if (d2 > mx * mx) { const d = Math.sqrt(d2); const f = mx / d; X[k] = T[k] + dx * f; X[k + 1] = T[k + 1] + dy * f; X[k + 2] = T[k + 2] + dz * f; }
+          }
+        }
+      }
+    }
+    if (l.closed) for (let i = 0; i < R; i++) { const a = i * C * 3, b = (i * C + S) * 3; X[b] = X[a]; X[b + 1] = X[a + 1]; X[b + 2] = X[a + 2]; }
+    T.set(X); // the loft draws the cloth
+  }
+  dist(X, a, b, rest, wa, wb) { // two particles at their drawn distance (the inverse masses wa, wb: a pinned one doesn't move)
+    const dx = X[b] - X[a], dy = X[b + 1] - X[a + 1], dz = X[b + 2] - X[a + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, c = (d - rest) / (d * (wa + wb));
+    X[a] += dx * c * wa; X[a + 1] += dy * c * wa; X[a + 2] += dz * c * wa; X[b] -= dx * c * wb; X[b + 1] -= dy * c * wb; X[b + 2] -= dz * c * wb;
+  }
+  pushOut(X, k, c) { // out of a tapered capsule (a bone and its flesh): [ax, ay, az, bx, by, bz, ra, rb]
+    const abx = c[3] - c[0], aby = c[4] - c[1], abz = c[5] - c[2], t = clamp01(((X[k] - c[0]) * abx + (X[k + 1] - c[1]) * aby + (X[k + 2] - c[2]) * abz) / (abx * abx + aby * aby + abz * abz || 1e-9));
+    const qx = c[0] + abx * t, qy = c[1] + aby * t, qz = c[2] + abz * t, dx = X[k] - qx, dy = X[k + 1] - qy, dz = X[k + 2] - qz, d2 = dx * dx + dy * dy + dz * dz, r = c[6] + (c[7] - c[6]) * t;
+    if (d2 < r * r && d2 > 1e-12) { const f = r / Math.sqrt(d2); X[k] = qx + dx * f; X[k + 1] = qy + dy * f; X[k + 2] = qz + dz * f; }
+  }
+
   update(J, ent) {
     super.update(J, ent);
     const on = this.dressed; for (const m of this.prim) m.visible = !on; this.dress.visible = on; if (this.acc.headband) this.acc.headband.visible = !on;
-    if (on) { this.headM.visible = this.hairM.visible = this.neck.mesh.visible = true; if (this.spikesM) this.spikesM.visible = true; if (this.tieM) this.tieM.visible = true; if (this.gog) this.gog.visible = true; }
+    if (on) { this.headM.visible = this.hairM.visible = this.neck.mesh.visible = this.clumpM.visible = true; if (this.tieM) this.tieM.visible = true; }
     this.showRopes(on && this.group.visible);
     if (!on) { this.lastPos = null; return; }
     const b = this.build, s = ent.scale || 1, look = this.look, now = Time.real, dt = this.lastT === null ? 0.016 : clamp(now - this.lastT, 0.0001, 0.05); this.lastT = now;
@@ -389,6 +488,9 @@ class HeroFigure extends Figure {
           const fl = p.flare ? 1 + p.flare * sk * sstep(0.5, 1, u) : 1, rip = p.flare ? 0.02 * (0.3 + sk) * w : 0, flut = p.flutter ? p.flutter * sk : 0;
           p.l.ring(i, C, X, Tn, Z, (th) => { const r = p.r(u, th) * s * fl * (1 + rip * Math.sin(th * 3 - tt * 13 + u * 7) + flut * Math.sin(tt * 30 + th * 5)); _LV[0] = Math.cos(th) * r; _LV[1] = 0; _LV[2] = Math.sin(th) * r; return _LV; });
         }
+        if (p.cloth) { const L = p.ch === 'legR', a = L ? J.hpR : J.hpL, k = L ? J.knR : J.knL, f = L ? J.ftR : J.ftL, cp = p.caps || (p.caps = [new Float32Array(8), new Float32Array(8)]);
+          cp[0].set([a.x, a.y, a.z, k.x, k.y, k.z, 0.084 * s, 0.062 * s]); cp[1].set([k.x, k.y, k.z, f.x, f.y + 0.03 * s, f.z, 0.06 * s, 0.047 * s]); // the leg inside it: thigh, knee, calf
+          this.clothStep(p, dt, cp, ent.y + 0.006); }
         p.l.commit();
       } else if (p.k === 'collar') { // a spread collar round the back of the neck, open at the front: up the neck, then folded down and out
         const op = 0.5;
@@ -400,9 +502,9 @@ class HeroFigure extends Figure {
       } else if (p.k === 'hood') { // round the back of the neck (a thick roll, wrapping the sides), the cloth lying down the shoulder blades to a rounded end
         const R = p.l.R;
         for (let i = 0; i < R; i++) {
-          const u = i / (R - 1), v = lerp(1.06, 0.58, u); torsoFrame(v); if (p.sim) { const w = p.sim.w(v); if (w > 0.001) this.follow(p, i, C, w, dt); }
-          const hw = lerp(2.2, 0.32, Math.pow(u, 0.75)), roll = i === 1 ? 0.045 : i === 2 ? 0.02 : 0, off = lerp(0.07, 0.022, u) + roll;
-          p.l.ring(i, C, X, Tn, Z, (th) => { const q = xsec(v, th, off); _LV[0] = q[0]; _LV[1] = (i === R - 1 ? -0.03 * Math.cos((th - Math.PI * 1.5) / hw * Math.PI / 2) : 0); _LV[2] = q[1]; return _LV; }, Math.PI * 1.5 - hw, Math.PI * 1.5 + hw);
+          const u = i / (R - 1), v = lerp(1.02, 0.58, u); torsoFrame(v); if (p.sim) { const w = p.sim.w(v); if (w > 0.001) this.follow(p, i, C, w, dt); }
+          const hw = lerp(1.72, 0.32, Math.pow(u, 0.75)), roll = i === 1 ? 0.034 : i === 2 ? 0.015 : 0, off = lerp(0.06, 0.02, u) + roll; // (round the back and sides of his neck, not to its front: its ends stood up past his shoulders)
+          p.l.ring(i, C, X, Tn, Z, (th) => { const q = xsec(v, th, off * Math.max(0.05, 1 - Math.pow(Math.abs(th - Math.PI * 1.5) / hw, 2))); _LV[0] = q[0]; _LV[1] = (i === R - 1 ? -0.03 * Math.cos((th - Math.PI * 1.5) / hw * Math.PI / 2) : 0); _LV[2] = q[1]; return _LV; }, Math.PI * 1.5 - hw, Math.PI * 1.5 + hw);
         }
         p.l.commit();
       } else if (p.k === 'studs') {
@@ -415,8 +517,8 @@ class HeroFigure extends Figure {
       } else if (p.k === 'pocket') { // a flap pocket on the outer thigh
         const ch = this.chains[p.ch], at = ch.at(0.36 * ch.L); limbFrame(at.t, legRef, X, Z); const out = p.ch === 'legR' ? 1 : -1;
         _m4.makeBasis(_da.copy(Z).multiplyScalar(out), _db.copy(at.t).negate(), _dz.crossVectors(_da, _db));
-        p.m.position.copy(at.p).addScaledVector(Z, out * 0.148 * s); p.m.quaternion.setFromRotationMatrix(_m4); p.m.scale.setScalar(s);
-        p.flap.position.copy(at.p).addScaledVector(Z, out * 0.152 * s).addScaledVector(at.t, -0.09 * s); p.flap.quaternion.copy(p.m.quaternion); p.flap.scale.setScalar(s);
+        p.m.position.copy(at.p).addScaledVector(Z, out * 0.118 * s); p.m.quaternion.setFromRotationMatrix(_m4); p.m.scale.setScalar(s);
+        p.flap.position.copy(at.p).addScaledVector(Z, out * 0.122 * s).addScaledVector(at.t, -0.09 * s); p.flap.quaternion.copy(p.m.quaternion); p.flap.scale.setScalar(s);
       } else if (p.k === 'placket') {
         torsoFrame(0.9); const q = xsec(0.9, Math.PI / 2, 0.024); _m4.makeBasis(X, Tn, Z); p.m.quaternion.setFromRotationMatrix(_m4);
         p.m.position.copy(C).addScaledVector(Z, q[1]).addScaledVector(Tn, -0.02 * s); p.m.scale.setScalar(s);
@@ -424,7 +526,7 @@ class HeroFigure extends Figure {
       }
     }
     for (const p of this.parts) if (p.sim) p.warm = true;
-    { const S = this.segs, big = look === DRESS.clyde, rad = big ? [0.22, 0.09, 0.066, 0.09, 0.066, 0.14, 0.11, 0.14, 0.11, 0.115] : [0.16, 0.056, 0.045, 0.056, 0.045, 0.1, 0.12, 0.1, 0.12, 0.1]; for (let i = 0; i < rad.length; i++) S[i][2] = rad[i] * s; } // the afterimages and blur take the dressed shape
+    { const S = this.segs, big = look === DRESS.clyde, rad = big ? [0.19, 0.078, 0.057, 0.078, 0.057, 0.115, 0.095, 0.115, 0.095, 0.112] : [0.16, 0.056, 0.045, 0.056, 0.045, 0.1, 0.12, 0.1, 0.12, 0.1]; for (let i = 0; i < rad.length; i++) S[i][2] = rad[i] * s; } // the afterimages and blur take the dressed shape
     // the neck, the head, the hair
     const hu = this._hu || (this._hu = new V3()); hu.subVectors(J.head, J.neck).normalize();
     const hc = this._hc || (this._hc = new V3()); hc.copy(J.head).addScaledVector(hu, (look === DRESS.clyde ? -0.034 : -0.024) * s); // seated a little lower than the rig's head point: a shorter neck
@@ -433,26 +535,39 @@ class HeroFigure extends Figure {
     this.neck.commit();
     _dz.copy(J.faceF); _dx.crossVectors(hu, _dz).normalize(); _dr.crossVectors(_dz, _dx).normalize(); _m4.makeBasis(_dx, _dr, _dz);
     const hq = this._hq2 || (this._hq2 = new THREE.Quaternion()); hq.setFromRotationMatrix(_m4);
-    for (const m of [this.headM, this.hairM, this.spikesM]) if (m) { m.position.copy(hc); m.quaternion.copy(hq); }
-    this.headM.scale.set(0.93 * s, 1.05 * s, 0.98 * s); this.hairM.scale.setScalar(s); if (this.spikesM) this.spikesM.scale.setScalar(s);
-    if (this.gog) { this.gog.position.copy(hc); this.gog.quaternion.copy(hq); this.gog.scale.setScalar(s); }
+    for (const m of [this.headM, this.hairM, this.clumpM]) if (m) { m.position.copy(hc); m.quaternion.copy(hq); }
+    this.headM.scale.set(0.93 * s, 1.05 * s, 0.98 * s); this.hairM.scale.setScalar(s); this.clumpM.scale.setScalar(s);
+    { // the clumps' ends lag the head and swing back (a spring in the head's own frame; the roots stay on the scalp)
+      const hp = this._hpos || (this._hpos = new V3().copy(hc)), hv = this._hv || (this._hv = new V3()); hv.subVectors(hc, hp).divideScalar(Math.max(dt, 1e-4)); hp.copy(hc); if (hv.lengthSq() > 900) hv.set(0, 0, 0);
+      const W = this.hsw, tg = [-hv.dot(_dx) * 0.011, -hv.dot(_dr) * 0.008 - 0.004, -hv.dot(_dz) * 0.011], K = 110, Dm = 2 * Math.sqrt(K) * 0.28;
+      for (let t = dt; t > 1e-5; t -= 1 / 120) { const h = Math.min(t, 1 / 120); for (let q = 0; q < 3; q++) { W.v[q] += (K * (tg[q] - W.o[q]) - Dm * W.v[q]) * h; W.o[q] = clamp(W.o[q] + W.v[q] * h, -0.045, 0.045); } }
+      const H = this.hairC, P = H.geo.attributes.position.array, B = H.base, Wt = H.w, ox = W.o[0] / s, oy = W.o[1] / s, oz = W.o[2] / s;
+      if (Math.abs(ox) + Math.abs(oy) + Math.abs(oz) > 1e-5 || H.moved) { for (let i = 0, k = 0; i < Wt.length; i++, k += 3) { const w = Wt[i] > 0.45 ? ((Wt[i] - 0.45) / 0.55) ** 2 : 0; P[k] = B[k] + ox * w; P[k + 1] = B[k + 1] + oy * w; P[k + 2] = B[k + 2] + oz * w; } H.geo.attributes.position.needsUpdate = true; H.moved = true; }
+    }
     if (this.tieM) { this.tieM.position.copy(hc).addScaledVector(_dz, -b.headR * 0.95 * s).addScaledVector(_dr, b.headR * 0.5 * s); this.tieM.quaternion.copy(hq); }
     // the hands: mitts along the forearm, the thumb on the inside
     for (const [i, el, ha, sd] of [[0, J.elR, J.haR, 1], [1, J.elL, J.haL, -1]]) {
-      _da.subVectors(ha, el).normalize(); const h = this.hands[i], t = this.thumbs[i], big = look === DRESS.clyde ? 1.25 : 1;
-      h.position.copy(ha).addScaledVector(_da, 0.035 * s * big); h.quaternion.setFromUnitVectors(_du, _da); h.scale.set(0.03 * s * big, 0.052 * s * big, 0.042 * s * big);
+      _da.subVectors(ha, el).normalize(); const h = this.hands[i], t = this.thumbs[i], big = look === DRESS.clyde ? 1.14 : 1;
+      h.position.copy(ha).addScaledVector(_da, 0.03 * s * big); h.quaternion.setFromUnitVectors(_du, _da); h.scale.set(0.026 * s * big, 0.04 * s * big, 0.034 * s * big);
       _db.crossVectors(_da, J.cRt).normalize(); t.position.copy(ha).addScaledVector(_da, 0.02 * s).addScaledVector(J.cRt, -sd * 0.025 * s * big).addScaledVector(_db, 0.012 * s); t.quaternion.copy(h.quaternion); t.scale.set(0.012 * s * big, 0.028 * s * big, 0.013 * s * big);
     }
     // the ropes: the ponytail, the wrap's ends trailing from the back of the ankles, the drawstrings
     const wind = [World.wind * 2 - this.vel.x * 3, 0.6, -this.vel.z * 3], o = { gravity: 4.5, wind, drag: 0.08, flutter: 14 + spd * 2.4, time: tt, floor: ent.y + 0.02 };
-    const wk = clamp01(Combat.debt / 18) * (ent === Player ? 1 : 0); // the Weight glows in Clyde's wraps, as it did on the scarf
+    const wk = streakGlow(ent === Player ? Combat.streak : ent.net && ent.net.sk); // the streak's glow (his rig's screen; Vee's is her blade, player.js)
     for (const r of this.ropes) {
       const fresh = !r.ok; r.ok = true;
       if (r.hair) {
         _da.copy(hc).addScaledVector(_dz, -b.headR * 0.98 * s).addScaledVector(_dr, b.headR * 0.5 * s);
         if (fresh || Math.abs(r.a.pts[0].x - _da.x) + Math.abs(r.a.pts[0].z - _da.z) > 2) r.a.reset(_da.x, _da.y, _da.z);
         r.a.update(_da.x, _da.y, _da.z, dt, { ...o, gravity: 8, flutter: 4 + spd * 0.8, wind: [wind[0] * 0.8, 1.2, wind[2] * 0.8] });
-        r.ra.update(r.a.pts); r.ra.mat.color.set(look.hair).multiplyScalar(FX.lit * 1.6); continue;
+        if (r.tube) { // the ponytail's tube along the rope: full at the tie, swelling a little, then tapering to its point
+          const pts = r.a.pts, n = pts.length, tg = this._tg || (this._tg = new V3());
+          for (let i = 0; i < n; i++) { const a = pts[Math.max(0, i - 1)], e = pts[Math.min(n - 1, i + 1)]; tg.set(e.x - a.x, e.y - a.y, e.z - a.z).normalize(); limbFrame(tg, _dx, X, Z);
+            const u = i / (n - 1), rr = ((0.031 + 0.017 * Math.sin(Math.min(1, u * 2.5) * Math.PI)) * (1 - Math.pow(u, 1.5)) + 0.003) * s;
+            r.tube.ring(i, pts[i], X, tg, Z, (th) => { _LV[0] = Math.cos(th) * rr; _LV[1] = 0; _LV[2] = Math.sin(th) * rr * 0.72; return _LV; }); }
+          r.tube.commit();
+        } else { r.ra.update(r.a.pts); r.ra.mat.color.set(look.hair).multiplyScalar(FX.lit * 1.6); }
+        continue;
       }
       if (r.cord) { torsoFrame(0.97); const q = xsec(0.97, Math.PI / 2 + r.cord * 0.35, 0.03); _da.copy(C).addScaledVector(X, q[0]).addScaledVector(Z, q[1]); if (fresh || Math.abs(r.a.pts[0].x - _da.x) > 2) r.a.reset(_da.x, _da.y, _da.z); r.a.update(_da.x, _da.y, _da.z, dt, { ...o, gravity: 12, flutter: 2 }); r.ra.update(r.a.pts); r.ra.mat.color.set(look.cloth.cord).multiplyScalar(FX.lit); continue; }
       const ft = r.side === 'R' ? J.ftR : J.ftL, kn = r.side === 'R' ? J.knR : J.knL; _da.subVectors(kn, ft).normalize();
@@ -461,14 +576,14 @@ class HeroFigure extends Figure {
       const ow = { ...o, gravity: 3.2, drag: 0.1, wind: [wind[0] - J.F.x * 0.9, 0.4, wind[2] - J.F.z * 0.9] }; // light cloth: it rests behind the heel at a stand (it splayed on the floor like claws) and streams on the move
       r.a.update(_db.x, _db.y, _db.z, dt, ow); r.b.update(_db.x, _db.y - 0.01, _db.z, dt, { ...ow, flutter: o.flutter * 1.3, time: tt + 0.7 });
       r.ra.update(r.a.pts); r.rb.update(r.b.pts);
-      for (const rb of [r.ra, r.rb]) rb.mat.color.set(look.cloth.wraps).lerp(_cg.set(COL.gold), wk * 0.85).multiplyScalar(FX.lit * (0.95 + wk * 0.45)); // his bright thing that moves, as Vee's scarf is hers
+      for (const rb of [r.ra, r.rb]) rb.mat.color.set(look.cloth.wraps).multiplyScalar(FX.lit * 0.55); // dark cloth, like the rest of him (the user, 2026-10-04: "why are Clyde's shoe straps blue still")
     }
-    if (this.screen) { // the rig's screen, on the back of his left wrist: a few pixels of light, gold as the Weight fills
+    if (this.screen) { // the rig's screen, on the back of his left wrist: a few pixels of amber light, brightening to gold-white with his parry streak
       const ch = this.chains.armL, at = ch.at(0.8 * ch.L); // it faces out from his side with the arm down, up when the forearm comes across his chest
       _da.copy(J.cRt).negate().addScaledVector(at.t, at.t.dot(J.cRt)).multiplyScalar(0.6); _db.copy(_du).addScaledVector(at.t, -at.t.y); _da.addScaledVector(_db, 0.8).normalize();
       _db.crossVectors(_da, at.t).normalize(); _m4.makeBasis(_db, _da, at.t); this.screen.quaternion.setFromRotationMatrix(_m4);
       this.screen.position.copy(at.p).addScaledVector(_da, 0.071 * s); this.screen.scale.setScalar(s);
-      this.screen.material.color.set('#3ce6d6').lerp(_cg.set(COL.gold), wk * 0.9).multiplyScalar(FX.lit * 1.25);
+      this.screen.material.color.set('#8a4e16').lerp(_cg.set('#ffe0a0'), wk).multiplyScalar(FX.lit * (0.7 + 0.9 * wk));
     }
   }
 }

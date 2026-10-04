@@ -21,6 +21,7 @@ const damp = (a, b, lambda, dt) => lerp(a, b, 1 - Math.exp(-lambda * dt));
 
 // ─── Easing ──────────────────────────────────────────────────────────────────
 // a 1.1 Hz heartbeat envelope, 0..1: lub at 0, dub at 0.18 s (low health pulses with it instead of strobing)
+const streakGlow = (n) => 1 - Math.exp(-(n || 0) / 9); // how far a hero's streak glow has come: a hint by 3 parries, most of it by 15 (Vee's blade, Clyde's rig)
 function heartbeat(t = Time.real) { const u = (t * 1.1) % 1 / 1.1, b = (x) => (x < 0 ? 0 : x < 0.08 ? x / 0.08 : Math.exp(-(x - 0.08) / 0.1)); return Math.min(1, b(u) + 0.7 * b(u - 0.18)); }
 const Ease = {
   linear: (t) => t,
