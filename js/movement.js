@@ -142,7 +142,7 @@ Object.assign(Player, {
     const x = this.x, y = this.y, z = this.z, dir = up ? 1 : -1, mfx = Settings.get('motionFx');
     // the air rushing past at the speed you're really doing (you only move at the stretched one)
     const cp = R.camera.position;
-    for (let i = 0, n = Math.floor(dt * (24 + 90 * K) + Math.random()); i < n; i++) {
+    for (let i = 0, n = Math.floor(dt * (24 + 90 * K) + rand()); i < n; i++) {
       const a = rand(0, TAU), r = rand(2.5, 11), px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
       if (Math.hypot(px - cp.x, pz - cp.z) < 3) continue; // never through the lens: fine threads, not bars
       FX.spark(px, y + 1 + dir * rand(4, 18), pz, 0, -dir * (v * 1.3 + 25), 0, { color: up ? '#e8f2ff' : '#f2eee8', life: rand(0.1, 0.22), grav: 0, drag: 0, width: rand(0.004, 0.011), len: 0.012 + K * 0.012 });
@@ -977,10 +977,10 @@ Object.assign(Player, {
   // Everything grows with speed, and nothing caps it: wind, streaks, then fire.
   diveFX(v, dt) {
     const J = this.J;
-    for (let i = 0, n = Math.floor(v * dt * 1.2 + Math.random()); i < n; i++) FX.spark(this.x + rand(-1.2, 1.2), this.y + rand(-0.5, 2.5), this.z + rand(-1.2, 1.2), 0, v * 0.5, 0, { color: '#e8f2ff', life: 0.12, grav: 0, width: 0.012, len: 0.02, drag: 0 });
+    for (let i = 0, n = Math.floor(v * dt * 1.2 + rand()); i < n; i++) FX.spark(this.x + rand(-1.2, 1.2), this.y + rand(-0.5, 2.5), this.z + rand(-1.2, 1.2), 0, v * 0.5, 0, { color: '#e8f2ff', life: 0.12, grav: 0, width: 0.012, len: 0.02, drag: 0 });
     const heat = Math.max(0, (v - 26) / 40); // past ~95 km/h the air starts to burn, and it never stops getting hotter
     if (heat > 0) {
-      for (let i = 0, n = Math.floor(dt * 60 * Math.min(6, 1 + heat * 2) + Math.random()); i < n; i++) {
+      for (let i = 0, n = Math.floor(dt * 60 * Math.min(6, 1 + heat * 2) + rand()); i < n; i++) {
         const f = chance(0.5) ? J.ftR : J.ftL;
         FX.ember(f.x + rand(-0.15, 0.15), f.y + rand(-0.1, 0.3), f.z + rand(-0.15, 0.15), { vx: rand(-1, 1), vy: v * 0.35 + rand(0, 3), vz: rand(-1, 1), life: rand(0.15, 0.35), size: rand(0.05, 0.1) * (1 + heat * 0.5), color: chance(0.3) ? '#ffe28a' : '#ff6a2a' });
       }
@@ -1076,7 +1076,7 @@ Object.assign(Player, {
     f.t += dt; const u = Math.min(1, f.t / f.dur), r = f.R * (0.15 + 0.85 * Ease.outQuad(u)), /* a steady sweep, readable near you */ a = u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3;
     const fs = f.s ?? 1, col = f.heat > 0 ? '#ffb070' : '#ffe7a8', hW = (0.2 + f.k * 0.05) * (0.25 + 0.75 * fs); // a low ring at level 0, a wall at full
     for (let i = 0; i < 5; i++) FX.quad(T_GROUND_RING, f.x, f.y + 0.05 + i * hW, f.z, i === 0 ? '#ffffff' : col, a * (0.4 + 0.6 * fs) * (1 - i / 5.5), r, { thick: i === 0 ? 0.1 : 0.06 }); // a wall, not a line
-    for (let i = 0, n = Math.floor(dt * (70 + f.k * 45) * (0.25 + 0.75 * fs) + Math.random()); i < n; i++) { // the ground bursts up along the front
+    for (let i = 0, n = Math.floor(dt * (70 + f.k * 45) * (0.25 + 0.75 * fs) + rand()); i < n; i++) { // the ground bursts up along the front
       const ang = rand(0, TAU), px = f.x + Math.cos(ang) * r, pz = f.z + Math.sin(ang) * r;
       FX.shard(px, f.y + 0.05, pz, Math.cos(ang) * rand(1, 4), rand(3, 7 + f.k), Math.sin(ang) * rand(1, 4), { size: rand(0.05, 0.13), color: '#3a2a30', life: 0.8 });
       if (chance(0.4)) FX.dust(px, f.y, pz, 1, { dir: [Math.cos(ang), Math.sin(ang)], speed: 3, size: [0.3, 0.7] });
@@ -1281,7 +1281,7 @@ Object.assign(Player, {
     const J = this.J, col = this.rushColor();
     // wind streaks held in the world, not on the screen: you run past them
     const ux = this.vx / (sp || 1), uz = this.vz / (sp || 1);
-    for (let i = 0, n = Math.floor(dt * (sp - 8) * 7 + Math.random()); i < n; i++) {
+    for (let i = 0, n = Math.floor(dt * (sp - 8) * 7 + rand()); i < n; i++) {
       const ahead = rand(3, 10), side = rand(1, 4) * (chance(0.5) ? 1 : -1);
       FX.spark(this.x + ux * ahead - uz * side, this.y + rand(0.15, 2.8), this.z + uz * ahead + ux * side, -ux * 4, 0, -uz * 4, { color: '#e8f2ff', life: rand(0.25, 0.45), grav: 0, drag: 0, width: 0.01, len: 0.18 });
     }

@@ -154,6 +154,15 @@ const HUD = {
     const sp = [0, 0, 0];
     const proj = (x, y, z) => { R.toScreen(x, y, z, sp); return sp[2] < 1 ? [sp[0] * DPR - ox, sp[1] * DPR - oy] : null; };
     ctx.save(); ctx.textBaseline = 'middle';
+    { // level 3's timed press (Trinity Strike, 2026-10-05): a ring closing on the target for half a second, the key inside it
+      const P = Player, m = P.elm;
+      if (P.state === 'elim' && m && m.press && (m.step === 0 || m.step === 1) && !m.pend && P.stateT >= m.at && m.e && m.e.alive) {
+        const u = clamp01((P.stateT - m.at) / 0.5), c = m.e.center, p = proj(c[0], c[1] + 0.2, c[2]);
+        if (p) { const r = (64 - 40 * u) * s; ctx.globalAlpha = 1; ctx.lineWidth = 3 * s; ctx.strokeStyle = u > 0.75 ? '#ff5a3a' : '#ffd9a0';
+          ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, TAU); ctx.stroke(); ctx.lineWidth = 1.5 * s; ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.arc(p[0], p[1], 22 * s, 0, TAU); ctx.stroke();
+          ctx.fillStyle = '#ffffff'; ctx.font = `${txs(13, s)}px ${FONT.mono}`; ctx.textAlign = 'center'; ctx.fillText(typeof Touch !== 'undefined' && Touch.on ? 'ATTACK' : Input.label('attack'), p[0], p[1]); }
+      }
+    }
     // world texts & the written answer
     for (const k of this.kanjis) {
       const p = proj(k.x, k.y, k.z); if (!p) continue;

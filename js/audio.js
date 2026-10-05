@@ -1812,6 +1812,23 @@ const Sound = (() => {
     air({ t: t + 0.04, d: 0.46, f0: 180, f1: 1400, gain: 0.16, dest: B, q: 0.9 });
     noise({ buf: brown, t: t + 0.04, a: 0.4, d: 0.06, gain: 0.25, dest: B, filter: 'lowpass', f: 160 }); // the pressure building
   }
+  // Level 3's chase (2026-10-05, the user: "a bit too quite between hit 2 and 3, could use maybe some kind of a build up sound? Maybe
+  // give the character a movement sound too considering how rapid the movements are?"). The build-up runs from the rising cut to the
+  // slam (d: seconds until it lands): pressure that swells, air pulled in and rising, the blade's ring climbing, cut dead by the slam.
+  function elimBuild({ d = 0.55 } = {}) {
+    if (!ok()) return; const t = now(), B = bus(0, {});
+    noise({ buf: brown, t, a: d * 0.9, d: 0.05, gain: 0.07, dest: B, filter: 'lowpass', f: 120, f2: 260, fTime: d }); // the pressure building under them (levels: under the slam, -14 LUFS)
+    noise({ t, a: d * 0.85, d: 0.04, gain: 0.05, dest: B, filter: 'bandpass', f: 700, f2: 5200, q: 2.2, fTime: d }); // the air sucked in, rising
+    air({ t: t + d * 0.3, d: d * 0.7, f0: 300, f1: 4200, gain: 0.12, dest: B, q: 1.1, cut: true });
+    for (let i = 0; i < 3; i++) modal({ t: t + d * (0.15 + i * 0.27), mat: 'katana', pitch: 1.2 + i * 0.32, gain: 0.0025 + i * 0.002, dest: B, damp: 1.2, verbAmt: 0.35 }); // the blade singing higher (resonators ring loud: measured, 2026-10-05)
+  }
+  // The body moving that fast: a rush of air along each blink (kind 'blink'), and a howl that drops with her in the plunge ('fall').
+  function elimRush({ kind = 'blink', pan = 0 } = {}) {
+    if (!ok()) return; const t = now(), B = bus(pan * 0.7, {});
+    if (kind === 'fall') { air({ t, d: 0.24, f0: 3000, f1: 300, gain: 0.9, dest: B, q: 0.9, cut: false }); gas({ t, d: 0.2, gain: 0.25, dest: B, f: 2400, flutter: 40 }); return; }
+    air({ t, d: 0.13, f0: 300, f1: 3000, gain: 0.9, dest: B, q: 1.0, cut: true }); // a whip of air, across
+    noise({ buf: pink, t: t + 0.01, a: 0.006, d: 0.1, gain: 0.45, dest: B, filter: 'bandpass', f: 1600, q: 0.8 }); // and the cloth, snapping after her
+  }
   function elimSlam(n = 1, hold = 0.06) { // the roof breaks under the blade and burns: snap, stone, a body you feel, slabs thrown, fire, the buildings answering
     if (!ok()) return; const t = now(), B = bus(0, { drive: 2 }), r = t + Math.max(0.03, hold * 0.8);
     snap({ t, gain: 1, dest: B, bright: 1.2 }); crunch({ t, f: 520, d: 0.12, gain: 0.7, dest: B }); crunch({ t: r, f: 900, d: 0.08, gain: 0.4, dest: B });
@@ -2242,7 +2259,7 @@ const Sound = (() => {
     parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, pierceTell, boltAction, enemyBlock: hotFn('enemyBlock', enemyBlock), deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, kneeLand, postureBreak, killConfirm, lastKill, dropBoom, gasBurst, lift, sonicBoom, cloudPass, apex, grappleMiss, grappleStow, grappleDry, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
     starChord, starHum, kaguraSlash, dragonCoil, kaguraSun2, dragon2, dragonCrash2, flameBed, dip, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
     gatherStart, gatherTick, gatherStop, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
-    elimBlink, elimCut, elimRaise, elimSlam,
+    elimBlink, elimCut, elimRaise, elimSlam, elimBuild, elimRush,
     say, get SFX() { return SFX; },
   };
 })();

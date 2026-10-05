@@ -380,7 +380,6 @@
     <div id="pane-settings" role="tabpanel" hidden>
       <div class="opt-scroll">
       <h4 class="sgrp">Combat</h4>
-      <div class="set"><label for="s-elimpress">Charge level 3: press each blink</label><div class="ctl"><input type="checkbox" id="s-elimpress"></div><p class="d">Off: let go at level 3 and the whole teleport combo plays out. On: each blink waits for a well-timed attack press, and a missed one ends the combo there.</p></div>
       <div class="set"><label for="s-hero">Play as Clyde</label><div class="ctl"><input type="checkbox" id="s-hero"></div><p class="d">Clyde fights with his modular gun instead of the blade: tap to shoot, close in for gun-fu, hold for a breaker round, R to reload (again in the gold: fast). His Counters transform the gun. In the Playground, V switches.</p></div>
       <h4 class="sgrp">Look and camera</h4>
       <div class="set"><label for="s-sens">Look sensitivity</label><div class="ctl"><input type="range" id="s-sens" min="0.3" max="2.5" step="0.05"><output id="o-sens"></output></div></div>
@@ -2424,6 +2423,23 @@ const Sound = (() => {
     air({ t: t + 0.04, d: 0.46, f0: 180, f1: 1400, gain: 0.16, dest: B, q: 0.9 });
     noise({ buf: brown, t: t + 0.04, a: 0.4, d: 0.06, gain: 0.25, dest: B, filter: 'lowpass', f: 160 }); // the pressure building
   }
+  // Level 3's chase (2026-10-05, the user: "a bit too quite between hit 2 and 3, could use maybe some kind of a build up sound? Maybe
+  // give the character a movement sound too considering how rapid the movements are?"). The build-up runs from the rising cut to the
+  // slam (d: seconds until it lands): pressure that swells, air pulled in and rising, the blade's ring climbing, cut dead by the slam.
+  function elimBuild({ d = 0.55 } = {}) {
+    if (!ok()) return; const t = now(), B = bus(0, {});
+    noise({ buf: brown, t, a: d * 0.9, d: 0.05, gain: 0.07, dest: B, filter: 'lowpass', f: 120, f2: 260, fTime: d }); // the pressure building under them (levels: under the slam, -14 LUFS)
+    noise({ t, a: d * 0.85, d: 0.04, gain: 0.05, dest: B, filter: 'bandpass', f: 700, f2: 5200, q: 2.2, fTime: d }); // the air sucked in, rising
+    air({ t: t + d * 0.3, d: d * 0.7, f0: 300, f1: 4200, gain: 0.12, dest: B, q: 1.1, cut: true });
+    for (let i = 0; i < 3; i++) modal({ t: t + d * (0.15 + i * 0.27), mat: 'katana', pitch: 1.2 + i * 0.32, gain: 0.0025 + i * 0.002, dest: B, damp: 1.2, verbAmt: 0.35 }); // the blade singing higher (resonators ring loud: measured, 2026-10-05)
+  }
+  // The body moving that fast: a rush of air along each blink (kind 'blink'), and a howl that drops with her in the plunge ('fall').
+  function elimRush({ kind = 'blink', pan = 0 } = {}) {
+    if (!ok()) return; const t = now(), B = bus(pan * 0.7, {});
+    if (kind === 'fall') { air({ t, d: 0.24, f0: 3000, f1: 300, gain: 0.9, dest: B, q: 0.9, cut: false }); gas({ t, d: 0.2, gain: 0.25, dest: B, f: 2400, flutter: 40 }); return; }
+    air({ t, d: 0.13, f0: 300, f1: 3000, gain: 0.9, dest: B, q: 1.0, cut: true }); // a whip of air, across
+    noise({ buf: pink, t: t + 0.01, a: 0.006, d: 0.1, gain: 0.45, dest: B, filter: 'bandpass', f: 1600, q: 0.8 }); // and the cloth, snapping after her
+  }
   function elimSlam(n = 1, hold = 0.06) { // the roof breaks under the blade and burns: snap, stone, a body you feel, slabs thrown, fire, the buildings answering
     if (!ok()) return; const t = now(), B = bus(0, { drive: 2 }), r = t + Math.max(0.03, hold * 0.8);
     snap({ t, gain: 1, dest: B, bright: 1.2 }); crunch({ t, f: 520, d: 0.12, gain: 0.7, dest: B }); crunch({ t: r, f: 900, d: 0.08, gain: 0.4, dest: B });
@@ -2854,7 +2870,7 @@ const Sound = (() => {
     parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, pierceTell, boltAction, enemyBlock: hotFn('enemyBlock', enemyBlock), deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, kneeLand, postureBreak, killConfirm, lastKill, dropBoom, gasBurst, lift, sonicBoom, cloudPass, apex, grappleMiss, grappleStow, grappleDry, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
     starChord, starHum, kaguraSlash, dragonCoil, kaguraSun2, dragon2, dragonCrash2, flameBed, dip, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
     gatherStart, gatherTick, gatherStop, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
-    elimBlink, elimCut, elimRaise, elimSlam,
+    elimBlink, elimCut, elimRaise, elimSlam, elimBuild, elimRush,
     say, get SFX() { return SFX; },
   };
 })();
@@ -3270,7 +3286,7 @@ const Input = {
 const Settings = {
   DEFAULTS: {
     sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
-    dmgSize: 1, dmgClassic: false, hudScale: 1, hints: true, flashes: 1, inkFrames: true, motionFx: 1, grade: 0.5, parryGlow: 0, grain: 0, shafts: 1, objectBlur: 1, bodyBlur: 1, breakables: true, townLight: 1.2, townGlow: 1, townDestructionFx: 1, rubble: 900, classicSfx: true, bakeSfx: true, silentMutes: false, sfxSpace: 0.3, hero: 'vee', inkLook: false, bodies: 12, speckle: true, decals: 1, elimPress: false, perfHud: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
+    dmgSize: 1, dmgClassic: false, hudScale: 1, hints: true, flashes: 1, inkFrames: true, motionFx: 1, grade: 0.5, parryGlow: 0, grain: 0, shafts: 1, objectBlur: 1, bodyBlur: 1, breakables: true, townLight: 1.2, townGlow: 1, townDestructionFx: 1, rubble: 900, classicSfx: true, bakeSfx: true, silentMutes: false, sfxSpace: 0.3, hero: 'vee', inkLook: false, bodies: 12, speckle: true, decals: 1, perfHud: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
     touchMode: 0, tScheme: 0, tSize: 1, tOpacity: 0.8, tLook: 1.15, tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true, tVibe: true, renderScale: 0, // touch (touch.js): tScheme 0 modern · 1 classic; renderScale 0 = auto
   },
   v: null,
@@ -3328,12 +3344,6 @@ const Tune = {
 const Variant = {
   // id: { name, where (how to see it), opts: [[key, label, what it does]], coop: true if it changes the simulation (both players should match) }
   defs: {
-    l3route: {
-      name: 'Level 3: in place, or the chase', short: 'level 3 chase', where: 'Playground, Vee: charge level 3 at an enemy with room around them',
-      opts: [['A', 'where it starts, as now', 'every cut happens around the spot it started on; the overhead is raised standing on the roof'],
-        ['B', 'the chase', 'a wide cut sends them flying ~8 m; she blinks to where they fly and the rising cut sends them up; she blinks in front of them and above, raises the overhead in the air, and drives them down into the roof']],
-      coop: true,
-    },
     hitFrame: {
       name: 'Hits freeze on', short: 'hit frame', where: 'every cut that lands: the string, the air cuts (a big enemy shows it best)',
       opts: [['A', 'the end of the cut, as now', 'the hit-stop holds the pose at the end of the cut, where the blade has already slowed (it is fastest 17-112 ms earlier)'],
@@ -8720,7 +8730,7 @@ Object.assign(Player, {
     const x = this.x, y = this.y, z = this.z, dir = up ? 1 : -1, mfx = Settings.get('motionFx');
     // the air rushing past at the speed you're really doing (you only move at the stretched one)
     const cp = R.camera.position;
-    for (let i = 0, n = Math.floor(dt * (24 + 90 * K) + Math.random()); i < n; i++) {
+    for (let i = 0, n = Math.floor(dt * (24 + 90 * K) + rand()); i < n; i++) {
       const a = rand(0, TAU), r = rand(2.5, 11), px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
       if (Math.hypot(px - cp.x, pz - cp.z) < 3) continue; // never through the lens: fine threads, not bars
       FX.spark(px, y + 1 + dir * rand(4, 18), pz, 0, -dir * (v * 1.3 + 25), 0, { color: up ? '#e8f2ff' : '#f2eee8', life: rand(0.1, 0.22), grav: 0, drag: 0, width: rand(0.004, 0.011), len: 0.012 + K * 0.012 });
@@ -9555,10 +9565,10 @@ Object.assign(Player, {
   // Everything grows with speed, and nothing caps it: wind, streaks, then fire.
   diveFX(v, dt) {
     const J = this.J;
-    for (let i = 0, n = Math.floor(v * dt * 1.2 + Math.random()); i < n; i++) FX.spark(this.x + rand(-1.2, 1.2), this.y + rand(-0.5, 2.5), this.z + rand(-1.2, 1.2), 0, v * 0.5, 0, { color: '#e8f2ff', life: 0.12, grav: 0, width: 0.012, len: 0.02, drag: 0 });
+    for (let i = 0, n = Math.floor(v * dt * 1.2 + rand()); i < n; i++) FX.spark(this.x + rand(-1.2, 1.2), this.y + rand(-0.5, 2.5), this.z + rand(-1.2, 1.2), 0, v * 0.5, 0, { color: '#e8f2ff', life: 0.12, grav: 0, width: 0.012, len: 0.02, drag: 0 });
     const heat = Math.max(0, (v - 26) / 40); // past ~95 km/h the air starts to burn, and it never stops getting hotter
     if (heat > 0) {
-      for (let i = 0, n = Math.floor(dt * 60 * Math.min(6, 1 + heat * 2) + Math.random()); i < n; i++) {
+      for (let i = 0, n = Math.floor(dt * 60 * Math.min(6, 1 + heat * 2) + rand()); i < n; i++) {
         const f = chance(0.5) ? J.ftR : J.ftL;
         FX.ember(f.x + rand(-0.15, 0.15), f.y + rand(-0.1, 0.3), f.z + rand(-0.15, 0.15), { vx: rand(-1, 1), vy: v * 0.35 + rand(0, 3), vz: rand(-1, 1), life: rand(0.15, 0.35), size: rand(0.05, 0.1) * (1 + heat * 0.5), color: chance(0.3) ? '#ffe28a' : '#ff6a2a' });
       }
@@ -9654,7 +9664,7 @@ Object.assign(Player, {
     f.t += dt; const u = Math.min(1, f.t / f.dur), r = f.R * (0.15 + 0.85 * Ease.outQuad(u)), /* a steady sweep, readable near you */ a = u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3;
     const fs = f.s ?? 1, col = f.heat > 0 ? '#ffb070' : '#ffe7a8', hW = (0.2 + f.k * 0.05) * (0.25 + 0.75 * fs); // a low ring at level 0, a wall at full
     for (let i = 0; i < 5; i++) FX.quad(T_GROUND_RING, f.x, f.y + 0.05 + i * hW, f.z, i === 0 ? '#ffffff' : col, a * (0.4 + 0.6 * fs) * (1 - i / 5.5), r, { thick: i === 0 ? 0.1 : 0.06 }); // a wall, not a line
-    for (let i = 0, n = Math.floor(dt * (70 + f.k * 45) * (0.25 + 0.75 * fs) + Math.random()); i < n; i++) { // the ground bursts up along the front
+    for (let i = 0, n = Math.floor(dt * (70 + f.k * 45) * (0.25 + 0.75 * fs) + rand()); i < n; i++) { // the ground bursts up along the front
       const ang = rand(0, TAU), px = f.x + Math.cos(ang) * r, pz = f.z + Math.sin(ang) * r;
       FX.shard(px, f.y + 0.05, pz, Math.cos(ang) * rand(1, 4), rand(3, 7 + f.k), Math.sin(ang) * rand(1, 4), { size: rand(0.05, 0.13), color: '#3a2a30', life: 0.8 });
       if (chance(0.4)) FX.dust(px, f.y, pz, 1, { dir: [Math.cos(ang), Math.sin(ang)], speed: 3, size: [0.3, 0.7] });
@@ -9859,7 +9869,7 @@ Object.assign(Player, {
     const J = this.J, col = this.rushColor();
     // wind streaks held in the world, not on the screen: you run past them
     const ux = this.vx / (sp || 1), uz = this.vz / (sp || 1);
-    for (let i = 0, n = Math.floor(dt * (sp - 8) * 7 + Math.random()); i < n; i++) {
+    for (let i = 0, n = Math.floor(dt * (sp - 8) * 7 + rand()); i < n; i++) {
       const ahead = rand(3, 10), side = rand(1, 4) * (chance(0.5) ? 1 : -1);
       FX.spark(this.x + ux * ahead - uz * side, this.y + rand(0.15, 2.8), this.z + uz * ahead + ux * side, -ux * 4, 0, -uz * 4, { color: '#e8f2ff', life: rand(0.25, 0.45), grav: 0, drag: 0, width: 0.01, len: 0.18 });
     }
@@ -10340,7 +10350,9 @@ Object.assign(Player, {
   // dash or a jump leaves the combo at any beat.
   startElim(e) {
     this.state = 'elim'; this.stateT = 0; this.attack = null; this.stopSprint(); this.target = e;
-    this.elm = { e, step: -1, at: 0, wait: 0, press: !!Settings.get('elimPress') && !Touch.on, slamAt: 0, done: false, hit: 0 };
+    // every continuation is a timed press (the user, 2026-10-05: "make the player work for it with just timed input, so they get half a
+    // second prompt on screen, like Tifa's Trinity strike from FF7 Rebirth, if you fail the timing then yeah, no further continuation")
+    this.elm = { e, step: -1, at: 0, wait: 0, press: true, slamAt: 0, done: false, hit: 0 };
     Sound.say('release', { L: 3 }); this.elimNext();
   },
   elimPick(prev) { // who the next blink goes to: where the stick points, else the one you're on, else whoever's nearest
@@ -10383,55 +10395,15 @@ Object.assign(Player, {
       const c = o.center; FX.slashLine(c[0] - dz / d, c[1], c[2] + dx / d, c[0] + dz / d, c[1], c[2] - dx / d, { color, width: 0.05, life: 0.22 });
     }
     Sound.elimCut(this.elm ? this.elm.step : 0, { pan: main ? panOf(main.x, main.z) : 0, n });
-    if (!(this.elm && this.elm.chase)) for (const o of Enemies.list) if (o.alive && !o.remote && Math.hypot(o.x - this.x, o.z - this.z) < 4.5) { o.vx = 0; o.vz = 0; } // juggled where they stand (Victor's opponent never leaves the frame): a cut that knocked them 3-4 m off took them out of the slam's reach
     return struck;
   },
   elimArc(u, v, r, a, { y = 0.8, ...o } = {}) { // a crescent centred on the body, in the plane of u (where it starts) and v (where it sweeps)
     const n = (q) => { const L = Math.hypot(q[0], q[1], q[2]) || 1; return [q[0] / L, q[1] / L, q[2] / L]; }, U = n(u); let V = n(v); const d = U[0] * V[0] + U[1] * V[1] + U[2] * V[2]; V = n([V[0] - U[0] * d, V[1] - U[1] * d, V[2] - U[2] * d]);
     FX.crescent([this.x, this.y + y, this.z], U, V, r, a, o);
   },
-  elimNext() { // the next beat of the combo
-    if (Variant.is('l3route', 'B')) return this.elimChase();
-    const m = this.elm; m.step++;
-    if (m.step < 3) { const e = this.elimPick(m.e); if (!e) return this.elimEnd(); m.e = e; this.target = e; }
-    const e = m.e;
-    if (m.step < 3) this.faceTo(e.x, e.z);
-    const dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), gy = (x, z) => { const g = World.groundAt(x, z, this.y + 3); return Number.isFinite(g) ? g : this.y; };
-    if (m.step === 0) { // in: a low cut that launches them (a raised guard shatters under it)
-      const [x, z] = World.clampInside(e.x - dx * 1.4, e.z - dz * 1.4, 0.6); this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z);
-      this.anim.play(A.elimLow, 1); const k = strikeT(A.elimLow) || 0.31; // the low draw, held still, and then the cut (Victor: fast, HOLD, cut)
-      m.pend = { at: this.stateT + k, fn: () => {
-        if (!m.e.alive) return; this.faceTo(m.e.x, m.e.z); const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
-        this.elimCleave(m.e, 18, 1.6, 12); Time.freeze(0.035); Cam.punchZoom(-0.05);
-        this.elimArc([fz, 0, -fx], [fx, 0.3, fz], 1.9, 3.3, { core: '#ffffff', edge: '#fff0c0', rim: '#ff8a3a', w: 0.42, y: 0.7 }); // across them and up, white hot
-        FX.screenFlash(0.18, '#fff2dc');
-      } };
-      m.at = this.stateT + k + 0.26; return;
-    }
-    if (m.step === 1) { // above them, and down into the roof
-      this.elimBlink(e.x - dx * 0.7, e.y + 1.5, e.z - dz * 0.7); this.faceTo(e.x, e.z);
-      this.anim.play(A.elimDown, 1); this.anim.clipT = (strikeT(A.elimDown) || 0.1) - 0.02;
-      this.elimCleave(e, 14, 1.5, 0, '#ff5a3a'); this.elimArc([0, 1, 0], [dx, 0, dz], 1.7, 3.0, { y: 0.6, w: 0.55 }); // the red crescent, top to bottom through them
-      // (Here a comment hid a downward push, a camera kick and a 30 ms freeze from 10-01; restored as an option on 10-05, the user
-      // couldn't tell the difference, so level 3 stays as approved and they're gone.)
-      this.vy = -10; m.at = this.stateT + 0.3; return;
-    }
-    if (m.step === 2) { // beside them on the roof, and back up
-      const [x, z] = World.clampInside(e.x - dx * 1.2, e.z - dz * 1.2, 0.6); this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z);
-      this.anim.play(A.elimRise, 1); this.anim.clipT = (strikeT(A.elimRise) || 0.12) - 0.02;
-      this.elimCleave(e, 14, 1.5, 6); this.elimArc([-dz * 0.6, -0.8, dx * 0.6], [dx * 0.6 + dz * 0.4, 0.55, dz * 0.6 - dx * 0.4], 1.8, 2.6, { y: 0.9, w: 0.5 }); // and back up, low left to high right
-      // (and here a 0.36 s beat, gone the same way: without it the rising cut moves straight on)
-    }
-    if (m.step === 3) { // one more blink (toward the stick if it points somewhere, else in front of them), and the overhead: held, then the slam
-      const mv = this.worldMove(Input.stick()), mm = Math.hypot(mv[0], mv[1]);
-      if (mm > 0.4) { const [x, z] = World.clampInside(this.x + mv[0] / mm * 2.5, this.z + mv[1] / mm * 2.5, 0.6); this.elimBlink(x, gy(x, z), z); this.yaw = Math.atan2(mv[0], mv[1]); }
-      else if (e && e.alive) { const [x, z] = World.clampInside(e.x - dx * (1.5 + e.r * 0.5), e.z - dz * (1.5 + e.r * 0.5), 0.6); /* the blade's tip comes down 1.5 m out: they stand on its edge, not over the sword (CS-163, the user: "on top of my sword rather than infront of it") */ this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z); }
-      if (e && e.alive && !e.onGround && !e.cfg.fly) e.vy = Math.min(e.vy, -16); /* the rising cut leaves them 2-3 m up: driven back to the roof in ~0.2 s, so they stand in front of the overhead, not over it (CS-163) */
-      this.anim.play(A.elimOver, 1); m.slamAt = this.stateT + 0.5; Cam.punchZoom(0.03); Sound.hush(0.12); Sound.elimRaise();
-      FX.keyLight(this.x, this.y + 2.2, this.z, 1.4, '#ffd9a0'); m.at = Infinity; return;
-    }
-  },
-  // Charge level 3, the chase (an option, CS-212). The user, 2026-10-05: "all of it very limited to the area it started in, my hope
+  elimNext() { return this.elimChase(); }, // the next beat (the chase is level 3 since 2026-10-05: the user, "Pretty much perfect")
+  // Charge level 3, the chase (CS-212; built as an option, picked by the user 2026-10-05: "Pretty much perfect on the lvl 3 charge"; the
+  // in-place version it replaced is gone). The user, 2026-10-05: "all of it very limited to the area it started in, my hope
   // was a wide cut to launch the enemy off into distance, than tp behind them to launch them in the air, then tp infront above them,
   // accounting for roughly where the enemy's juggling ragdoll would end up and overhead slashing them back into the ground. Make it
   // far more mobile, fast and cool"; and the overhead "looks like she's charging mid air about to slash down... but she's static on
@@ -10443,7 +10415,7 @@ Object.assign(Player, {
     const e = m.e, gy = (x, z, y = this.y) => { const g = World.groundAt(x, z, y + 3); return Number.isFinite(g) ? g : y; }, free = (q) => q && q.alive && !q.remote && !q.cfg.fly;
     if (m.step === 0) { // the wide cut: in low, held still, then across them and away
       const fx0 = Math.sin(this.yaw), fz0 = Math.cos(this.yaw), [x, z] = World.clampInside(e.x - fx0 * 1.4, e.z - fz0 * 1.4, 0.6);
-      this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z);
+      this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z); Sound.elimRush({ pan: panOf(x, z) });
       this.anim.play(A.elimLow, 1); const k = strikeT(A.elimLow) || 0.31;
       m.pend = { at: this.stateT + k, fn: () => {
         if (!m.e.alive) return; this.faceTo(m.e.x, m.e.z); const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
@@ -10465,7 +10437,7 @@ Object.assign(Player, {
     const d = m.dir || [Math.sin(this.yaw), Math.cos(this.yaw)];
     if (m.step === 1) { // behind them, where they're flying to: the rising cut sends them up
       const ex = e.x + e.vx * 0.08, ez = e.z + e.vz * 0.08, [x, z] = World.clampInside(ex + d[0] * 1.5, ez + d[1] * 1.5, 0.6);
-      this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z);
+      this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z); Sound.elimRush({ pan: panOf(x, z) });
       this.anim.play(A.elimRise, 1); this.anim.clipT = (strikeT(A.elimRise) || 0.12) - 0.02;
       m.stop = 0.065; this.elimCleave(e, 14, 1.5, 0); const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
       if (free(e)) { e.vx = e.vz = 0; e.vy = 15; }
@@ -10473,46 +10445,55 @@ Object.assign(Player, {
       FX.slashLine(e.x, gy(e.x, e.z), e.z, e.x, gy(e.x, e.z) + 5, e.z, { color: [2.2, 1.8, 1.1], width: 0.12, life: 0.35 }); FX.slashLine(e.x, gy(e.x, e.z), e.z, e.x, gy(e.x, e.z) + 5, e.z, { color: '#ffffff', width: 0.03, life: 0.25 }); // a pillar of light up the cut
       this.elimArc([-fz * 0.6, -0.8, fx * 0.6], [fx * 0.6 + fz * 0.4, 0.55, fz * 0.6 - fx * 0.4], 1.8, 2.6, { y: 0.9, w: 0.5 }); // low left to high right
       Cam.kickDir(0, 1, 0, 0.7); Time.freeze(0.065); Cam.addTrauma(0.3);
+      Sound.elimBuild({ d: 0.26 + 0.5 + 0.26 + 0.12 }); // from here to the slam: the rise, the prompt, the hang, the drop
       m.at = this.stateT + 0.26; return;
     }
     // in front of them and above, where they'll be a beat from now: the overhead, raised in the air, while they hang
-    const T = 0.1, ey = e.y + (e.vy || 0) * T - 15 * T * T, [x, z] = World.clampInside(e.x - d[0] * 1.1, e.z - d[1] * 1.1, 0.6);
-    this.elimBlink(x, Math.max(ey + 1.3, gy(x, z) + 2.2), z); this.faceTo(e.x, e.z);
+    const T = 0.1, ey = e.y + (e.vy || 0) * T - 15 * T * T, [x, z] = World.clampInside(e.x - d[0] * 1.5, e.z - d[1] * 1.5, 0.6);
+    this.elimBlink(x, Math.max(ey + 1.3, gy(x, z) + 2.2), z); this.faceTo(e.x, e.z); Sound.elimRush({ pan: panOf(x, z) });
     this.anim.play(A.elimOver, 1); Cam.punchZoom(0.03); Sound.elimRaise(); // (no hush here: the user heard the sound cut out before the last hit)
     FX.keyLight(this.x, this.y + 2.2, this.z, 1.4, '#ffd9a0'); FX.ring(this.x, this.y + 0.8, this.z, 0.2, 2.2, { color: '#ffd9a0', life: 0.3, thick: 0.05 });
-    m.step = 3; m.stop = 0.11; m.hoverEnd = this.stateT + 0.26; m.falling = false; m.slamAt = Infinity; m.at = Infinity;
+    m.step = 3; m.stop = 0.11; m.hoverAt = this.stateT; m.falling = false; m.slamAt = Infinity; m.at = Infinity; m.charged = false; m.charge = 0;
+    m.charging = Input.held('attack'); if (m.charging) Sound.elimBuild({ d: 0.95 }); // still holding attack as she appears: the charge (the user: "player optional, if they forget to charge then no charge")
   },
-  elimChaseFall(dt) { // the chase's overhead: held in the air over them, then down with them into the roof
-    const m = this.elm, e = m.e, ok = e && e.alive && !e.remote;
-    const grp = (m.group || []).filter((o) => o.alive && !o.remote && o !== e && Math.hypot(o.x - e.x, o.z - e.z) < 4);
+  elimChaseFall(dt) { // the overhead: held in the air over them (charged while attack is held), then down onto them
+    const m = this.elm, preT = (strikeT(A.elimOver) || 0.5) - 0.12;
     if (!m.falling) {
-      this.vx = this.vz = this.vy = 0; if (ok) { e.freezeFor(0.05); e.vy = 0; } for (const o of grp) { o.freezeFor(0.05); o.vy = 0; o.vx = o.vz = 0; }
-      if (this.stateT >= m.hoverEnd) { m.falling = true; this.anim.clipT = Math.max(this.anim.clipT, (strikeT(A.elimOver) || 0.5) - 0.07); Cam.punchZoom(-0.04); }
+      this.vx = this.vz = this.vy = 0;
+      this.anim.clipT = Math.min(this.anim.clipT, preT); // the blade stays raised for the whole hang (it swung down mid-charge, 2026-10-05)
+      // the enemies drop meanwhile: she's coming down on them anyway (the user: "don't make the enemies body wait in the air floating")
+      const held = m.charging && Input.held('attack'), t = this.stateT - m.hoverAt;
+      if (held) { m.charge = Math.min(1, t / 0.95);
+        if (this.stateT % 0.04 < dt) { const u = m.charge, tp = this.J && this.J.tip; // the charge: light pulled into the raised blade, more and faster as it fills
+          if (tp) for (let i = 0; i < 2 + Math.round(u * 4); i++) { const a = rand(0, TAU), r = rand(1.2, 2.4) * (1 - u * 0.5); FX.spark(tp.x + Math.cos(a) * r, tp.y + rand(-0.8, 0.8), tp.z + Math.sin(a) * r, -Math.cos(a) * r * 5, rand(-1, 1), -Math.sin(a) * r * 5, { color: chance(0.5) ? '#ffd9a0' : '#ffffff', life: 0.2 }); }
+          FX.keyLight(this.x, this.y + 2, this.z, 0.6 + u * 1.4, '#ffd9a0'); } }
+      const go = m.charging ? (!held && t > 0.1) || t >= 0.95 : t >= 0.26; // let go (or full) to strike; no charge: a quarter second
+      if (go) { m.falling = true; m.charged = m.charge > 0.5; m.fallFrom = this.y; this.anim.clipT = preT + 0.05; Cam.punchZoom(-0.04); Sound.elimRush({ kind: 'fall' }); }
       return;
     }
     this.vy = -36; this.vx = this.vz = 0; this.move(dt);
-    const dx = Math.sin(this.yaw), dz = Math.cos(this.yaw);
-    if (ok) { const g = World.groundAt(e.x, e.z, e.y + 1), ox = this.x + dx * 1.1 - e.x, oz = this.z + dz * 1.1 - e.z; e.freezeFor(0.05); e.x += ox; e.z += oz; e.y = Math.max(Number.isFinite(g) ? g : 0, Math.min(e.y, this.y - 0.6)); // under the blade, never lifted to it
-      for (const o of grp) { const g2 = World.groundAt(o.x, o.z, o.y + 1); o.freezeFor(0.05); o.x += ox; o.z += oz; o.y = Math.max(Number.isFinite(g2) ? g2 : 0, Math.min(o.y, this.y - 0.6)); } } // the others come down with them
-    if (this.stateT % 0.03 < dt) FX.ghost(this, '#e8f6ff', 0.3, 0.15);
-    if (this.onGround || this.stateT > m.hoverEnd + 0.7) this.elimSlam();
+    if (this.stateT % 0.03 < dt) FX.ghost(this, m.charged ? '#ffe6b0' : '#e8f6ff', 0.3, 0.15);
+    if (this.onGround || this.stateT > m.hoverAt + 1.8) this.elimSlam();
   },
   elimSlam() { // the roof erupts under the blade, and it takes everyone around: the move's one ink frame
     const m = this.elm, e = m.e, dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), x = this.x + dx * 1.5, z = this.z + dz * 1.5, y = this.y; // where the tip lands
-    const R = 6, R2 = 9; let n = 0; // full blow within 6 m of the blade; the shock past it to 9 m
+    const K = m.charged ? 1.6 : 1, R = m.charged ? 7.5 : 6, R2 = m.charged ? 11 : 9; let n = 0; // charged: heavier and wider // full blow within 6 m of the blade; the shock past it to 9 m
     if (e && e.alive && Math.hypot(e.x - x, e.z - z) < R + e.r) e.frozenT = 0;
     for (const o of Enemies.list) {
       if (!o.alive || o.state === 'spawn' || Math.abs(o.y - y) > 4) continue;
       const ox = o.x - x, oz = o.z - z, d = Math.hypot(ox, oz) || 1;
       if (d < R + o.r) {
-        if (o.onGround || o === e) o.y = Math.max(y, Math.min(o.y, y + 0.4));
-        if (o === e) this.elimHit(o, 36, 3, 4, '#ffffff'); else o.takeHit({ dmg: 36, dir: [ox, oz], power: 3, kind: 'slash', launch: 7, breakGuard: true });
+        if (o === e) o.y = y; else if (o.onGround) o.y = Math.max(y, Math.min(o.y, y + 0.4)); // the one it lands on is driven into the roof
+        if (o === e) this.elimHit(o, Math.round(36 * K), 3, 4, '#ffffff'); else o.takeHit({ dmg: Math.round(36 * K), dir: [ox, oz], power: 3, kind: 'slash', launch: 7, breakGuard: true });
         if (o.alive) { const k = 14 * (1 - d / (R + 2)); o.vx = ox / d * k + dx * 4; o.vz = oz / d * k + dz * 4; }
         n++;
       } else if (d < R2 + o.r) { o.takeHit({ dmg: 12, dir: [ox, oz], power: 1.2, kind: 'slash', launch: 4, breakGuard: true }); if (o.alive) { o.vx = ox / d * 7; o.vz = oz / d * 7; } n++; }
     }
     this.groundSlam(2.5, [dx, dz], true); Breakables.blast(x, y, z, R, 5); Destruct.hit(x, y + 1, z, 3.5, 5); Destruct.crater(x, y, z, 2.6); // level 3 leaves its mark (CS-121)
-    this.elimArc([0, 1, 0], [dx, 0, dz], 1.5, 2.0, { y: 0.9, w: 0.9, life: 0.6, sweep: 0.05 }); // the blade's path stands up off the roof: a red crescent, held
+    // the blade's path: a charged one brings a shaft of light down with it; else the white steel of the cut, standing a moment (the red
+    // crescent on the floor read wrong: the user, 2026-10-05, "a vertical light shaft, that comes alongside her charged glowing blade")
+    if (m.charged) { const top = Math.max(y + 3, m.fallFrom || y + 3); FX.slashLine(x, y, z, x, top + 2, z, { color: [2.4, 1.9, 1.1], width: 0.34, life: 0.55 }); FX.slashLine(x, y, z, x, top + 2, z, { color: '#ffffff', width: 0.09, life: 0.4 }); FX.shafts(x, y + 2, z, 1.3, '#ffe6b0'); }
+    else { FX.ghost(this, '#e8f6ff', 0.55, 0.35); FX.slashLine(x, y + 0.05, z, x, y + 2.4, z, { color: '#e8f2ff', width: 0.05, life: 0.25 }); }
     m.wall = { x, y, z, sx: -dz, sz: dx, until: this.stateT + 0.5 };
     FX.ring(x, y + 0.06, z, 0.5, R, { color: '#ffd9a0', life: 0.3, thick: 0.12, ground: true, ease: 'outQuart' }); // the reach, drawn: where it took them
     FX.ring(x, y + 0.04, z, 1, R2, { color: '#ff5a2a', life: 0.55, thick: 0.05, ground: true });
@@ -10522,7 +10503,7 @@ Object.assign(Player, {
     for (let i = 0; i < 14; i++) { const a = rand(0, TAU), sp = rand(6, 13); FX.shard(x + Math.cos(a) * 0.6, y + 0.1, z + Math.sin(a) * 0.6, Math.cos(a) * sp, rand(5, 11), Math.sin(a) * sp, { size: rand(0.12, 0.26), color: '#2a2230', life: 1.3, grav: 24 }); } // slabs of roof, thrown out to the edge of the reach
     for (let i = 0; i < 24; i++) FX.ember(x + rand(-1.5, 1.5), y + 0.1, z + rand(-1.5, 1.5), { vy: rand(2, 6), life: rand(0.6, 1.4), color: chance(0.5) ? '#ffb070' : '#ff5a2a' });
     Decals.add(x, z, y, { kind: 'scorch', size: 3.4, color: '#050304', alpha: 0.95, heat: 1.2, cool: 0.25, life: 45 });
-    Time.freeze(m.chase ? 0.11 : 0.055); Cam.snapKick(1, 0, 0.03); Cam.addTrauma(m.chase ? 0.8 : 0.6); Sound.elimSlam(n, 0.06 * Settings.get('hitstop')); // (the chase lands harder: a longer stop)
+    Time.freeze(m.charged ? 0.15 : 0.11); Cam.snapKick(1, 0, 0.03); Cam.addTrauma(m.charged ? 1 : 0.8); Sound.elimSlam(n, 0.06 * Settings.get('hitstop')); // (the chase lands harder: a longer stop)
     m.done = true; m.endAt = this.stateT + 0.5;
   },
   elimEnd() { if (this.state === 'elim') { this.state = 'free'; this.anim.setProc(procIdle, 0.25); } this.elm = null; },
@@ -10534,12 +10515,7 @@ Object.assign(Player, {
     else if (m.pend) { if (m.e.alive) m.e.freezeFor(0.05); return; } // the held draw: still, and so are they
     if (m.chase && m.step === 3 && !m.done) return this.elimChaseFall(dt);
     if (m.chase && m.step === 0 && m.flyUntil && this.stateT < m.flyUntil && this.stateT % 0.03 < dt) for (const o of [m.e, ...(m.group || [])]) if (o && o.alive) { FX.ghost(o, '#ffd9a0', 0.35, 0.16); if (o.onGround) FX.dust(o.x, o.y, o.z, 2, { dir: [-o.vx, -o.vz], speed: 3, size: [0.3, 0.6] }); } // the flight leaves a trail, and a skid where they touch the roof
-    if (m.step === 3 && !m.done) { // the overhead walks while it's held: the stick carries you (5 m/s) and turns the blade's aim
-      const mv = this.worldMove(Input.stick()), mm = Math.hypot(mv[0], mv[1]);
-      this.vx = approach(this.vx, mm > 0.2 ? mv[0] / Math.max(1, mm) * 5 : 0, 40 * dt); this.vz = approach(this.vz, mm > 0.2 ? mv[1] / Math.max(1, mm) * 5 : 0, 40 * dt);
-      if (mm > 0.2) this.yaw += wrapAngle(Math.atan2(mv[0], mv[1]) - this.yaw) * Math.min(1, 10 * dt);
-      this.gravity(dt); this.move(dt);
-    } else if (m.step === 1 || m.step === 0) { this.gravity(dt); this.move(dt); } else { this.vx = approach(this.vx, 0, 60 * dt); this.vz = approach(this.vz, 0, 60 * dt); this.gravity(dt); this.move(dt); }
+    if (m.step === 0 || m.step === 1) { this.gravity(dt); this.move(dt); } else { this.vx = approach(this.vx, 0, 60 * dt); this.vz = approach(this.vz, 0, 60 * dt); this.gravity(dt); this.move(dt); }
     if (m.step === 3) {
       if (!m.done && this.stateT < m.slamAt) { if (m.e && m.e.alive && Math.hypot(m.e.x - this.x, m.e.z - this.z) < 4) { if (m.e.onGround || m.e.cfg.fly) m.e.freezeFor(0.05); else { m.e.vx = 0; m.e.vz = 0; } } /* held where they stand, but one still up from the rising cut drops back to its feet first: frozen in the air it hung over the falling blade (CS-163) */ if (chance(dt * 20)) { const J = this.J; FX.spark(J.tip.x, J.tip.y, J.tip.z, rand(-1, 1), rand(0, 2), rand(-1, 1), { color: '#ffd9a0', life: 0.2 }); } return; } // the hold
       if (!m.done) return this.elimSlam();
@@ -10548,8 +10524,8 @@ Object.assign(Player, {
       return;
     }
     if (this.stateT < m.at) return;
-    if (m.press) { // Press each: the next blink waits for you (up to half a second); miss it and the combo ends here
-      if (Input.take('attack', 0.3)) return this.elimNext();
+    if (m.press) { // the next blink waits for a press inside the half-second prompt (HUD); early mashing doesn't count; miss it and it ends
+      if (Input.take('attack', 0.07)) return this.elimNext();
       if (this.stateT > m.at + 0.5) { const c = m.e.center; FX.text(c[0], c[1] + 1.4, c[2], 'MISSED', { size: 12, color: '#8a8290', life: 0.5 }); return this.elimEnd(); }
       return;
     }
@@ -12920,6 +12896,15 @@ const HUD = {
     const sp = [0, 0, 0];
     const proj = (x, y, z) => { R.toScreen(x, y, z, sp); return sp[2] < 1 ? [sp[0] * DPR - ox, sp[1] * DPR - oy] : null; };
     ctx.save(); ctx.textBaseline = 'middle';
+    { // level 3's timed press (Trinity Strike, 2026-10-05): a ring closing on the target for half a second, the key inside it
+      const P = Player, m = P.elm;
+      if (P.state === 'elim' && m && m.press && (m.step === 0 || m.step === 1) && !m.pend && P.stateT >= m.at && m.e && m.e.alive) {
+        const u = clamp01((P.stateT - m.at) / 0.5), c = m.e.center, p = proj(c[0], c[1] + 0.2, c[2]);
+        if (p) { const r = (64 - 40 * u) * s; ctx.globalAlpha = 1; ctx.lineWidth = 3 * s; ctx.strokeStyle = u > 0.75 ? '#ff5a3a' : '#ffd9a0';
+          ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, TAU); ctx.stroke(); ctx.lineWidth = 1.5 * s; ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.arc(p[0], p[1], 22 * s, 0, TAU); ctx.stroke();
+          ctx.fillStyle = '#ffffff'; ctx.font = `${txs(13, s)}px ${FONT.mono}`; ctx.textAlign = 'center'; ctx.fillText(typeof Touch !== 'undefined' && Touch.on ? 'ATTACK' : Input.label('attack'), p[0], p[1]); }
+      }
+    }
     // world texts & the written answer
     for (const k of this.kanjis) {
       const p = proj(k.x, k.y, k.z); if (!p) continue;
@@ -13515,7 +13500,7 @@ const Menu = {
     const pct = (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`);
     range('flash', 'flashes', pct); range('motion', 'motionFx', pct); range('stop', 'hitstop', pct); range('grade', 'grade', pct); range('pglow', 'parryGlow', (v) => ['Swell', 'Steady', 'Tight'][v] || 'Swell'); range('grain', 'grain', pct);
     range('hud', 'hudScale', (v) => `${Math.round(v * 100)}%`); range('dmgs', 'dmgSize', (v) => `${Math.round(v * 100)}%`);
-    check('ink', 'inkFrames'); check('speckle', 'speckle'); check('elimpress', 'elimPress'); check('perfhud', 'perfHud'); check('csfx', 'classicSfx'); check('silent', 'silentMutes'); check('bake', 'bakeSfx'); { const el = $('s-hero'); if (el) { el.checked = Settings.get('hero') === 'clyde'; el.addEventListener('change', () => Player.setHero(el.checked ? 'clyde' : 'vee', true)); } } range('sspace', 'sfxSpace', pct); range('shafts', 'shafts', pct); range('oblur', 'objectBlur', pct); range('bblur', 'bodyBlur', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('townlight', 'townLight', pct); range('townglow', 'townGlow', pct); range('townfx', 'townDestructionFx', pct); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
+    check('ink', 'inkFrames'); check('speckle', 'speckle'); check('perfhud', 'perfHud'); check('csfx', 'classicSfx'); check('silent', 'silentMutes'); check('bake', 'bakeSfx'); { const el = $('s-hero'); if (el) { el.checked = Settings.get('hero') === 'clyde'; el.addEventListener('change', () => Player.setHero(el.checked ? 'clyde' : 'vee', true)); } } range('sspace', 'sfxSpace', pct); range('shafts', 'shafts', pct); range('oblur', 'objectBlur', pct); range('bblur', 'bodyBlur', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('townlight', 'townLight', pct); range('townglow', 'townGlow', pct); range('townfx', 'townDestructionFx', pct); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
     range('astart', 'arcadeStart', (v) => `WAVE ${v}${v % 5 === 0 ? ' · BOSS' : ''}`, (v) => { Settings.set('arcadeStart', v); this.refreshTitle(); });
     range('acount', 'arcadeCount', (v) => ['FEWER', 'NORMAL', 'MORE'][v]);
     range('haz', 'hazards', (v) => ['OFF', 'CALM', 'NORMAL', 'WILD'][v]);
@@ -13620,7 +13605,7 @@ const Game = {
     Object.assign(Cam, { roll: 0, rollV: 0, rollBias: 0, idleT: 0, fovSpeed: 0, focus: null }); // the camera's own leftovers, too (CS-179)
     // and the abilities' and the hero's: a Surge used before a restart kept doubling Weight into the next fight (found 2026-10-05,
     // the sweep: two identical runs split on it)
-    Object.assign(Abilities, { surgeT: 0, cd: 0, cast: null, wheelCD: 0 }); Object.assign(Player, { chainHits: 0, idleT: 0 });
+    Object.assign(Abilities, { surgeT: 0, cd: 0, cast: null, wheelCD: 0 }); Object.assign(Player, { chainHits: 0, idleT: 0, comboQueued: false, attackHeld: false }); // (a queued press carried over too: 2026-10-05)
     Menu.close();
     Input.lock(document.getElementById('gl'));
   },
@@ -16067,7 +16052,7 @@ const Abilities = {
     }
     FX.slashLine(sx, sy, sz, ex, ey, ez, { color: '#ffffff', width: 0.08 + w * 0.006, life: 0.5 });
     FX.slashLine(sx, sy, sz, ex, ey, ez, { color: '#d8b8ff', width: 0.3 + w * 0.02, life: 0.3 });
-    for (let i = 0; i < 16; i++) { const u = Math.random(); FX.spark(sx + d[0] * L * u, sy + d[1] * L * u, sz + d[2] * L * u, rand(-3, 3), rand(-1, 4), rand(-3, 3), { color: '#d8b8ff', life: 0.35, width: 0.02 }); }
+    for (let i = 0; i < 16; i++) { const u = rand(); FX.spark(sx + d[0] * L * u, sy + d[1] * L * u, sz + d[2] * L * u, rand(-3, 3), rand(-1, 4), rand(-3, 3), { color: '#d8b8ff', life: 0.35, width: 0.02 }); }
     FX.glow(c[0], c[1], c[2], 1.6 + w * 0.05, '#d8b8ff', 0.3); FX.star(c[0], c[1], c[2], 1.2, { color: '#ffffff', life: 0.15 });
     Cam.kickDir(-d[0], 0, -d[2], 0.5); Cam.addTrauma(0.25 + w * 0.01); Time.freeze(0.05);
     Sound.abilityLance(w);

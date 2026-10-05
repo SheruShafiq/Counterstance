@@ -386,7 +386,9 @@ Object.assign(Player, {
   // dash or a jump leaves the combo at any beat.
   startElim(e) {
     this.state = 'elim'; this.stateT = 0; this.attack = null; this.stopSprint(); this.target = e;
-    this.elm = { e, step: -1, at: 0, wait: 0, press: !!Settings.get('elimPress') && !Touch.on, slamAt: 0, done: false, hit: 0 };
+    // every continuation is a timed press (the user, 2026-10-05: "make the player work for it with just timed input, so they get half a
+    // second prompt on screen, like Tifa's Trinity strike from FF7 Rebirth, if you fail the timing then yeah, no further continuation")
+    this.elm = { e, step: -1, at: 0, wait: 0, press: true, slamAt: 0, done: false, hit: 0 };
     Sound.say('release', { L: 3 }); this.elimNext();
   },
   elimPick(prev) { // who the next blink goes to: where the stick points, else the one you're on, else whoever's nearest
@@ -429,55 +431,15 @@ Object.assign(Player, {
       const c = o.center; FX.slashLine(c[0] - dz / d, c[1], c[2] + dx / d, c[0] + dz / d, c[1], c[2] - dx / d, { color, width: 0.05, life: 0.22 });
     }
     Sound.elimCut(this.elm ? this.elm.step : 0, { pan: main ? panOf(main.x, main.z) : 0, n });
-    if (!(this.elm && this.elm.chase)) for (const o of Enemies.list) if (o.alive && !o.remote && Math.hypot(o.x - this.x, o.z - this.z) < 4.5) { o.vx = 0; o.vz = 0; } // juggled where they stand (Victor's opponent never leaves the frame): a cut that knocked them 3-4 m off took them out of the slam's reach
     return struck;
   },
   elimArc(u, v, r, a, { y = 0.8, ...o } = {}) { // a crescent centred on the body, in the plane of u (where it starts) and v (where it sweeps)
     const n = (q) => { const L = Math.hypot(q[0], q[1], q[2]) || 1; return [q[0] / L, q[1] / L, q[2] / L]; }, U = n(u); let V = n(v); const d = U[0] * V[0] + U[1] * V[1] + U[2] * V[2]; V = n([V[0] - U[0] * d, V[1] - U[1] * d, V[2] - U[2] * d]);
     FX.crescent([this.x, this.y + y, this.z], U, V, r, a, o);
   },
-  elimNext() { // the next beat of the combo
-    if (Variant.is('l3route', 'B')) return this.elimChase();
-    const m = this.elm; m.step++;
-    if (m.step < 3) { const e = this.elimPick(m.e); if (!e) return this.elimEnd(); m.e = e; this.target = e; }
-    const e = m.e;
-    if (m.step < 3) this.faceTo(e.x, e.z);
-    const dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), gy = (x, z) => { const g = World.groundAt(x, z, this.y + 3); return Number.isFinite(g) ? g : this.y; };
-    if (m.step === 0) { // in: a low cut that launches them (a raised guard shatters under it)
-      const [x, z] = World.clampInside(e.x - dx * 1.4, e.z - dz * 1.4, 0.6); this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z);
-      this.anim.play(A.elimLow, 1); const k = strikeT(A.elimLow) || 0.31; // the low draw, held still, and then the cut (Victor: fast, HOLD, cut)
-      m.pend = { at: this.stateT + k, fn: () => {
-        if (!m.e.alive) return; this.faceTo(m.e.x, m.e.z); const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
-        this.elimCleave(m.e, 18, 1.6, 12); Time.freeze(0.035); Cam.punchZoom(-0.05);
-        this.elimArc([fz, 0, -fx], [fx, 0.3, fz], 1.9, 3.3, { core: '#ffffff', edge: '#fff0c0', rim: '#ff8a3a', w: 0.42, y: 0.7 }); // across them and up, white hot
-        FX.screenFlash(0.18, '#fff2dc');
-      } };
-      m.at = this.stateT + k + 0.26; return;
-    }
-    if (m.step === 1) { // above them, and down into the roof
-      this.elimBlink(e.x - dx * 0.7, e.y + 1.5, e.z - dz * 0.7); this.faceTo(e.x, e.z);
-      this.anim.play(A.elimDown, 1); this.anim.clipT = (strikeT(A.elimDown) || 0.1) - 0.02;
-      this.elimCleave(e, 14, 1.5, 0, '#ff5a3a'); this.elimArc([0, 1, 0], [dx, 0, dz], 1.7, 3.0, { y: 0.6, w: 0.55 }); // the red crescent, top to bottom through them
-      // (Here a comment hid a downward push, a camera kick and a 30 ms freeze from 10-01; restored as an option on 10-05, the user
-      // couldn't tell the difference, so level 3 stays as approved and they're gone.)
-      this.vy = -10; m.at = this.stateT + 0.3; return;
-    }
-    if (m.step === 2) { // beside them on the roof, and back up
-      const [x, z] = World.clampInside(e.x - dx * 1.2, e.z - dz * 1.2, 0.6); this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z);
-      this.anim.play(A.elimRise, 1); this.anim.clipT = (strikeT(A.elimRise) || 0.12) - 0.02;
-      this.elimCleave(e, 14, 1.5, 6); this.elimArc([-dz * 0.6, -0.8, dx * 0.6], [dx * 0.6 + dz * 0.4, 0.55, dz * 0.6 - dx * 0.4], 1.8, 2.6, { y: 0.9, w: 0.5 }); // and back up, low left to high right
-      // (and here a 0.36 s beat, gone the same way: without it the rising cut moves straight on)
-    }
-    if (m.step === 3) { // one more blink (toward the stick if it points somewhere, else in front of them), and the overhead: held, then the slam
-      const mv = this.worldMove(Input.stick()), mm = Math.hypot(mv[0], mv[1]);
-      if (mm > 0.4) { const [x, z] = World.clampInside(this.x + mv[0] / mm * 2.5, this.z + mv[1] / mm * 2.5, 0.6); this.elimBlink(x, gy(x, z), z); this.yaw = Math.atan2(mv[0], mv[1]); }
-      else if (e && e.alive) { const [x, z] = World.clampInside(e.x - dx * (1.5 + e.r * 0.5), e.z - dz * (1.5 + e.r * 0.5), 0.6); /* the blade's tip comes down 1.5 m out: they stand on its edge, not over the sword (CS-163, the user: "on top of my sword rather than infront of it") */ this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z); }
-      if (e && e.alive && !e.onGround && !e.cfg.fly) e.vy = Math.min(e.vy, -16); /* the rising cut leaves them 2-3 m up: driven back to the roof in ~0.2 s, so they stand in front of the overhead, not over it (CS-163) */
-      this.anim.play(A.elimOver, 1); m.slamAt = this.stateT + 0.5; Cam.punchZoom(0.03); Sound.hush(0.12); Sound.elimRaise();
-      FX.keyLight(this.x, this.y + 2.2, this.z, 1.4, '#ffd9a0'); m.at = Infinity; return;
-    }
-  },
-  // Charge level 3, the chase (an option, CS-212). The user, 2026-10-05: "all of it very limited to the area it started in, my hope
+  elimNext() { return this.elimChase(); }, // the next beat (the chase is level 3 since 2026-10-05: the user, "Pretty much perfect")
+  // Charge level 3, the chase (CS-212; built as an option, picked by the user 2026-10-05: "Pretty much perfect on the lvl 3 charge"; the
+  // in-place version it replaced is gone). The user, 2026-10-05: "all of it very limited to the area it started in, my hope
   // was a wide cut to launch the enemy off into distance, than tp behind them to launch them in the air, then tp infront above them,
   // accounting for roughly where the enemy's juggling ragdoll would end up and overhead slashing them back into the ground. Make it
   // far more mobile, fast and cool"; and the overhead "looks like she's charging mid air about to slash down... but she's static on
@@ -489,7 +451,7 @@ Object.assign(Player, {
     const e = m.e, gy = (x, z, y = this.y) => { const g = World.groundAt(x, z, y + 3); return Number.isFinite(g) ? g : y; }, free = (q) => q && q.alive && !q.remote && !q.cfg.fly;
     if (m.step === 0) { // the wide cut: in low, held still, then across them and away
       const fx0 = Math.sin(this.yaw), fz0 = Math.cos(this.yaw), [x, z] = World.clampInside(e.x - fx0 * 1.4, e.z - fz0 * 1.4, 0.6);
-      this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z);
+      this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z); Sound.elimRush({ pan: panOf(x, z) });
       this.anim.play(A.elimLow, 1); const k = strikeT(A.elimLow) || 0.31;
       m.pend = { at: this.stateT + k, fn: () => {
         if (!m.e.alive) return; this.faceTo(m.e.x, m.e.z); const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
@@ -511,7 +473,7 @@ Object.assign(Player, {
     const d = m.dir || [Math.sin(this.yaw), Math.cos(this.yaw)];
     if (m.step === 1) { // behind them, where they're flying to: the rising cut sends them up
       const ex = e.x + e.vx * 0.08, ez = e.z + e.vz * 0.08, [x, z] = World.clampInside(ex + d[0] * 1.5, ez + d[1] * 1.5, 0.6);
-      this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z);
+      this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z); Sound.elimRush({ pan: panOf(x, z) });
       this.anim.play(A.elimRise, 1); this.anim.clipT = (strikeT(A.elimRise) || 0.12) - 0.02;
       m.stop = 0.065; this.elimCleave(e, 14, 1.5, 0); const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
       if (free(e)) { e.vx = e.vz = 0; e.vy = 15; }
@@ -519,46 +481,55 @@ Object.assign(Player, {
       FX.slashLine(e.x, gy(e.x, e.z), e.z, e.x, gy(e.x, e.z) + 5, e.z, { color: [2.2, 1.8, 1.1], width: 0.12, life: 0.35 }); FX.slashLine(e.x, gy(e.x, e.z), e.z, e.x, gy(e.x, e.z) + 5, e.z, { color: '#ffffff', width: 0.03, life: 0.25 }); // a pillar of light up the cut
       this.elimArc([-fz * 0.6, -0.8, fx * 0.6], [fx * 0.6 + fz * 0.4, 0.55, fz * 0.6 - fx * 0.4], 1.8, 2.6, { y: 0.9, w: 0.5 }); // low left to high right
       Cam.kickDir(0, 1, 0, 0.7); Time.freeze(0.065); Cam.addTrauma(0.3);
+      Sound.elimBuild({ d: 0.26 + 0.5 + 0.26 + 0.12 }); // from here to the slam: the rise, the prompt, the hang, the drop
       m.at = this.stateT + 0.26; return;
     }
     // in front of them and above, where they'll be a beat from now: the overhead, raised in the air, while they hang
-    const T = 0.1, ey = e.y + (e.vy || 0) * T - 15 * T * T, [x, z] = World.clampInside(e.x - d[0] * 1.1, e.z - d[1] * 1.1, 0.6);
-    this.elimBlink(x, Math.max(ey + 1.3, gy(x, z) + 2.2), z); this.faceTo(e.x, e.z);
+    const T = 0.1, ey = e.y + (e.vy || 0) * T - 15 * T * T, [x, z] = World.clampInside(e.x - d[0] * 1.5, e.z - d[1] * 1.5, 0.6);
+    this.elimBlink(x, Math.max(ey + 1.3, gy(x, z) + 2.2), z); this.faceTo(e.x, e.z); Sound.elimRush({ pan: panOf(x, z) });
     this.anim.play(A.elimOver, 1); Cam.punchZoom(0.03); Sound.elimRaise(); // (no hush here: the user heard the sound cut out before the last hit)
     FX.keyLight(this.x, this.y + 2.2, this.z, 1.4, '#ffd9a0'); FX.ring(this.x, this.y + 0.8, this.z, 0.2, 2.2, { color: '#ffd9a0', life: 0.3, thick: 0.05 });
-    m.step = 3; m.stop = 0.11; m.hoverEnd = this.stateT + 0.26; m.falling = false; m.slamAt = Infinity; m.at = Infinity;
+    m.step = 3; m.stop = 0.11; m.hoverAt = this.stateT; m.falling = false; m.slamAt = Infinity; m.at = Infinity; m.charged = false; m.charge = 0;
+    m.charging = Input.held('attack'); if (m.charging) Sound.elimBuild({ d: 0.95 }); // still holding attack as she appears: the charge (the user: "player optional, if they forget to charge then no charge")
   },
-  elimChaseFall(dt) { // the chase's overhead: held in the air over them, then down with them into the roof
-    const m = this.elm, e = m.e, ok = e && e.alive && !e.remote;
-    const grp = (m.group || []).filter((o) => o.alive && !o.remote && o !== e && Math.hypot(o.x - e.x, o.z - e.z) < 4);
+  elimChaseFall(dt) { // the overhead: held in the air over them (charged while attack is held), then down onto them
+    const m = this.elm, preT = (strikeT(A.elimOver) || 0.5) - 0.12;
     if (!m.falling) {
-      this.vx = this.vz = this.vy = 0; if (ok) { e.freezeFor(0.05); e.vy = 0; } for (const o of grp) { o.freezeFor(0.05); o.vy = 0; o.vx = o.vz = 0; }
-      if (this.stateT >= m.hoverEnd) { m.falling = true; this.anim.clipT = Math.max(this.anim.clipT, (strikeT(A.elimOver) || 0.5) - 0.07); Cam.punchZoom(-0.04); }
+      this.vx = this.vz = this.vy = 0;
+      this.anim.clipT = Math.min(this.anim.clipT, preT); // the blade stays raised for the whole hang (it swung down mid-charge, 2026-10-05)
+      // the enemies drop meanwhile: she's coming down on them anyway (the user: "don't make the enemies body wait in the air floating")
+      const held = m.charging && Input.held('attack'), t = this.stateT - m.hoverAt;
+      if (held) { m.charge = Math.min(1, t / 0.95);
+        if (this.stateT % 0.04 < dt) { const u = m.charge, tp = this.J && this.J.tip; // the charge: light pulled into the raised blade, more and faster as it fills
+          if (tp) for (let i = 0; i < 2 + Math.round(u * 4); i++) { const a = rand(0, TAU), r = rand(1.2, 2.4) * (1 - u * 0.5); FX.spark(tp.x + Math.cos(a) * r, tp.y + rand(-0.8, 0.8), tp.z + Math.sin(a) * r, -Math.cos(a) * r * 5, rand(-1, 1), -Math.sin(a) * r * 5, { color: chance(0.5) ? '#ffd9a0' : '#ffffff', life: 0.2 }); }
+          FX.keyLight(this.x, this.y + 2, this.z, 0.6 + u * 1.4, '#ffd9a0'); } }
+      const go = m.charging ? (!held && t > 0.1) || t >= 0.95 : t >= 0.26; // let go (or full) to strike; no charge: a quarter second
+      if (go) { m.falling = true; m.charged = m.charge > 0.5; m.fallFrom = this.y; this.anim.clipT = preT + 0.05; Cam.punchZoom(-0.04); Sound.elimRush({ kind: 'fall' }); }
       return;
     }
     this.vy = -36; this.vx = this.vz = 0; this.move(dt);
-    const dx = Math.sin(this.yaw), dz = Math.cos(this.yaw);
-    if (ok) { const g = World.groundAt(e.x, e.z, e.y + 1), ox = this.x + dx * 1.1 - e.x, oz = this.z + dz * 1.1 - e.z; e.freezeFor(0.05); e.x += ox; e.z += oz; e.y = Math.max(Number.isFinite(g) ? g : 0, Math.min(e.y, this.y - 0.6)); // under the blade, never lifted to it
-      for (const o of grp) { const g2 = World.groundAt(o.x, o.z, o.y + 1); o.freezeFor(0.05); o.x += ox; o.z += oz; o.y = Math.max(Number.isFinite(g2) ? g2 : 0, Math.min(o.y, this.y - 0.6)); } } // the others come down with them
-    if (this.stateT % 0.03 < dt) FX.ghost(this, '#e8f6ff', 0.3, 0.15);
-    if (this.onGround || this.stateT > m.hoverEnd + 0.7) this.elimSlam();
+    if (this.stateT % 0.03 < dt) FX.ghost(this, m.charged ? '#ffe6b0' : '#e8f6ff', 0.3, 0.15);
+    if (this.onGround || this.stateT > m.hoverAt + 1.8) this.elimSlam();
   },
   elimSlam() { // the roof erupts under the blade, and it takes everyone around: the move's one ink frame
     const m = this.elm, e = m.e, dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), x = this.x + dx * 1.5, z = this.z + dz * 1.5, y = this.y; // where the tip lands
-    const R = 6, R2 = 9; let n = 0; // full blow within 6 m of the blade; the shock past it to 9 m
+    const K = m.charged ? 1.6 : 1, R = m.charged ? 7.5 : 6, R2 = m.charged ? 11 : 9; let n = 0; // charged: heavier and wider // full blow within 6 m of the blade; the shock past it to 9 m
     if (e && e.alive && Math.hypot(e.x - x, e.z - z) < R + e.r) e.frozenT = 0;
     for (const o of Enemies.list) {
       if (!o.alive || o.state === 'spawn' || Math.abs(o.y - y) > 4) continue;
       const ox = o.x - x, oz = o.z - z, d = Math.hypot(ox, oz) || 1;
       if (d < R + o.r) {
-        if (o.onGround || o === e) o.y = Math.max(y, Math.min(o.y, y + 0.4));
-        if (o === e) this.elimHit(o, 36, 3, 4, '#ffffff'); else o.takeHit({ dmg: 36, dir: [ox, oz], power: 3, kind: 'slash', launch: 7, breakGuard: true });
+        if (o === e) o.y = y; else if (o.onGround) o.y = Math.max(y, Math.min(o.y, y + 0.4)); // the one it lands on is driven into the roof
+        if (o === e) this.elimHit(o, Math.round(36 * K), 3, 4, '#ffffff'); else o.takeHit({ dmg: Math.round(36 * K), dir: [ox, oz], power: 3, kind: 'slash', launch: 7, breakGuard: true });
         if (o.alive) { const k = 14 * (1 - d / (R + 2)); o.vx = ox / d * k + dx * 4; o.vz = oz / d * k + dz * 4; }
         n++;
       } else if (d < R2 + o.r) { o.takeHit({ dmg: 12, dir: [ox, oz], power: 1.2, kind: 'slash', launch: 4, breakGuard: true }); if (o.alive) { o.vx = ox / d * 7; o.vz = oz / d * 7; } n++; }
     }
     this.groundSlam(2.5, [dx, dz], true); Breakables.blast(x, y, z, R, 5); Destruct.hit(x, y + 1, z, 3.5, 5); Destruct.crater(x, y, z, 2.6); // level 3 leaves its mark (CS-121)
-    this.elimArc([0, 1, 0], [dx, 0, dz], 1.5, 2.0, { y: 0.9, w: 0.9, life: 0.6, sweep: 0.05 }); // the blade's path stands up off the roof: a red crescent, held
+    // the blade's path: a charged one brings a shaft of light down with it; else the white steel of the cut, standing a moment (the red
+    // crescent on the floor read wrong: the user, 2026-10-05, "a vertical light shaft, that comes alongside her charged glowing blade")
+    if (m.charged) { const top = Math.max(y + 3, m.fallFrom || y + 3); FX.slashLine(x, y, z, x, top + 2, z, { color: [2.4, 1.9, 1.1], width: 0.34, life: 0.55 }); FX.slashLine(x, y, z, x, top + 2, z, { color: '#ffffff', width: 0.09, life: 0.4 }); FX.shafts(x, y + 2, z, 1.3, '#ffe6b0'); }
+    else { FX.ghost(this, '#e8f6ff', 0.55, 0.35); FX.slashLine(x, y + 0.05, z, x, y + 2.4, z, { color: '#e8f2ff', width: 0.05, life: 0.25 }); }
     m.wall = { x, y, z, sx: -dz, sz: dx, until: this.stateT + 0.5 };
     FX.ring(x, y + 0.06, z, 0.5, R, { color: '#ffd9a0', life: 0.3, thick: 0.12, ground: true, ease: 'outQuart' }); // the reach, drawn: where it took them
     FX.ring(x, y + 0.04, z, 1, R2, { color: '#ff5a2a', life: 0.55, thick: 0.05, ground: true });
@@ -568,7 +539,7 @@ Object.assign(Player, {
     for (let i = 0; i < 14; i++) { const a = rand(0, TAU), sp = rand(6, 13); FX.shard(x + Math.cos(a) * 0.6, y + 0.1, z + Math.sin(a) * 0.6, Math.cos(a) * sp, rand(5, 11), Math.sin(a) * sp, { size: rand(0.12, 0.26), color: '#2a2230', life: 1.3, grav: 24 }); } // slabs of roof, thrown out to the edge of the reach
     for (let i = 0; i < 24; i++) FX.ember(x + rand(-1.5, 1.5), y + 0.1, z + rand(-1.5, 1.5), { vy: rand(2, 6), life: rand(0.6, 1.4), color: chance(0.5) ? '#ffb070' : '#ff5a2a' });
     Decals.add(x, z, y, { kind: 'scorch', size: 3.4, color: '#050304', alpha: 0.95, heat: 1.2, cool: 0.25, life: 45 });
-    Time.freeze(m.chase ? 0.11 : 0.055); Cam.snapKick(1, 0, 0.03); Cam.addTrauma(m.chase ? 0.8 : 0.6); Sound.elimSlam(n, 0.06 * Settings.get('hitstop')); // (the chase lands harder: a longer stop)
+    Time.freeze(m.charged ? 0.15 : 0.11); Cam.snapKick(1, 0, 0.03); Cam.addTrauma(m.charged ? 1 : 0.8); Sound.elimSlam(n, 0.06 * Settings.get('hitstop')); // (the chase lands harder: a longer stop)
     m.done = true; m.endAt = this.stateT + 0.5;
   },
   elimEnd() { if (this.state === 'elim') { this.state = 'free'; this.anim.setProc(procIdle, 0.25); } this.elm = null; },
@@ -580,12 +551,7 @@ Object.assign(Player, {
     else if (m.pend) { if (m.e.alive) m.e.freezeFor(0.05); return; } // the held draw: still, and so are they
     if (m.chase && m.step === 3 && !m.done) return this.elimChaseFall(dt);
     if (m.chase && m.step === 0 && m.flyUntil && this.stateT < m.flyUntil && this.stateT % 0.03 < dt) for (const o of [m.e, ...(m.group || [])]) if (o && o.alive) { FX.ghost(o, '#ffd9a0', 0.35, 0.16); if (o.onGround) FX.dust(o.x, o.y, o.z, 2, { dir: [-o.vx, -o.vz], speed: 3, size: [0.3, 0.6] }); } // the flight leaves a trail, and a skid where they touch the roof
-    if (m.step === 3 && !m.done) { // the overhead walks while it's held: the stick carries you (5 m/s) and turns the blade's aim
-      const mv = this.worldMove(Input.stick()), mm = Math.hypot(mv[0], mv[1]);
-      this.vx = approach(this.vx, mm > 0.2 ? mv[0] / Math.max(1, mm) * 5 : 0, 40 * dt); this.vz = approach(this.vz, mm > 0.2 ? mv[1] / Math.max(1, mm) * 5 : 0, 40 * dt);
-      if (mm > 0.2) this.yaw += wrapAngle(Math.atan2(mv[0], mv[1]) - this.yaw) * Math.min(1, 10 * dt);
-      this.gravity(dt); this.move(dt);
-    } else if (m.step === 1 || m.step === 0) { this.gravity(dt); this.move(dt); } else { this.vx = approach(this.vx, 0, 60 * dt); this.vz = approach(this.vz, 0, 60 * dt); this.gravity(dt); this.move(dt); }
+    if (m.step === 0 || m.step === 1) { this.gravity(dt); this.move(dt); } else { this.vx = approach(this.vx, 0, 60 * dt); this.vz = approach(this.vz, 0, 60 * dt); this.gravity(dt); this.move(dt); }
     if (m.step === 3) {
       if (!m.done && this.stateT < m.slamAt) { if (m.e && m.e.alive && Math.hypot(m.e.x - this.x, m.e.z - this.z) < 4) { if (m.e.onGround || m.e.cfg.fly) m.e.freezeFor(0.05); else { m.e.vx = 0; m.e.vz = 0; } } /* held where they stand, but one still up from the rising cut drops back to its feet first: frozen in the air it hung over the falling blade (CS-163) */ if (chance(dt * 20)) { const J = this.J; FX.spark(J.tip.x, J.tip.y, J.tip.z, rand(-1, 1), rand(0, 2), rand(-1, 1), { color: '#ffd9a0', life: 0.2 }); } return; } // the hold
       if (!m.done) return this.elimSlam();
@@ -594,8 +560,8 @@ Object.assign(Player, {
       return;
     }
     if (this.stateT < m.at) return;
-    if (m.press) { // Press each: the next blink waits for you (up to half a second); miss it and the combo ends here
-      if (Input.take('attack', 0.3)) return this.elimNext();
+    if (m.press) { // the next blink waits for a press inside the half-second prompt (HUD); early mashing doesn't count; miss it and it ends
+      if (Input.take('attack', 0.07)) return this.elimNext();
       if (this.stateT > m.at + 0.5) { const c = m.e.center; FX.text(c[0], c[1] + 1.4, c[2], 'MISSED', { size: 12, color: '#8a8290', life: 0.5 }); return this.elimEnd(); }
       return;
     }

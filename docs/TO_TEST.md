@@ -1,10 +1,16 @@
 # To test
 
-## Try options: four to start (2026-10-05, CS-199)
+## Level 3, the chase, reworked from your notes (2026-10-05, GDD 3.2a)
+
+- [ ] **Timed presses:** after each cut a ring closes on the target for half a second: press inside it to go on; miss it and the combo stops there.
+- [ ] **The charge:** at the third press, keep holding attack: she hangs with the blade raised (it no longer drops early), light gathering, up to about a second; let go to strike. Not holding: a quick slam.
+- [ ] **The slam:** charged, a shaft of light down her path, heavier and wider; uncharged, the white steel afterimage. No red crescent on the floor. The enemies drop while she hangs.
+- [ ] **Sound:** the build-up from the rising cut, toned under the slam; a rush of air on each blink; a howl down the plunge.
+
+## Try options (2026-10-05, CS-199)
 
 Pause → **Try options**. A is always what you approved. Switch, play, give each a ♥ / ✓ / ✗, then **Copy my picks** and paste the line to me. While an option other than A is on, the top-right corner says TRYING.
 - [ ] **Level 3: the rising cut's beat.** Playground, Vee, charge level 3 at an enemy. A: as you approved it (the rising cut moves straight on). B: as it was first written (a 0.36 s beat on the rising cut, a small freeze and camera kick on the down and rising cuts, the enemy driven into the roof). Those lines had been hidden by a comment since 10-01.
-- [ ] **Level 3: in place, or the chase** (your idea; the only level 3 option now). B, the chase, fixed 2026-10-05: they now fly off across your screen, and the camera pulls back to hold it all: the wide cut sends them flying, she blinks to where they fly and the rising cut sends them up, she blinks above them, raises the overhead in the air, and drives them down into the roof. Try it with room around the enemy, and near a roof's edge.
 - [ ] **Landings** (new): drop from a low roof (lands), from 8-20 m (the knees give: a stumble, 0.5-1 s, no damage), the same with a tap of C just before the roof (you slide out with your speed), and from very high (that one still hurts, and a parry on landing still saves you).
 - [ ] **The chase, heavier**: longer freezes on its hits, no sound dip before the slam, more light and trails, and two or three enemies standing together all go along with it.
 - [ ] **Settings → The parry's darkness** (it's a setting now, not an option): Swell / Steady / Tight.

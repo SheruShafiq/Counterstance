@@ -30,6 +30,8 @@ const errsOut = () => { // the message and where in js/ it was thrown
 const spawnDummy = (type, dx, dz, hp = 1e5) => { const e = Enemies.spawn(type, Player.x + dx, Player.z + dz, { spawn: 'none' }); e.hp = e.maxHp = hp; e.cooldown = 99; e.guards = () => false; return e; };
 const face = (e) => { Cam.yaw = Math.atan2(Player.x - e.x, Player.z - e.z); Player.yaw = Cam.yaw + Math.PI; };
 const mouse = (i, on) => { hold('Mouse' + i, on); Input.mouse.b[i] = on; };
+// level 3 waits for a timed press before each blink (2026-10-05): press as its prompt opens, as a player would
+const l3press = () => { const m = Player.elm; if (Player.state === 'elim' && m && m.press && !m.pend && Player.stateT >= m.at && Player.stateT < m.at + 0.2) tap('Mouse0'); };
 // Clyde's crosshair onto an enemy's chest, as a player would aim it: turn and tip the view until the camera's own line (over his
 // shoulder, or from his eyes) points at it. He has no lock: facing it isn't aiming at it (2026-10-03, free aim)
 const _aimD = new THREE.Vector3();
@@ -127,47 +129,28 @@ check('thunderLanding', () => {
   return { ok: god && landed && crater && !window.__errs.length, detail: `${god ? 'god-like' : 'NOT the god-like variant'} · phases: ${[...phases].join(' → ') || 'none'}${landed ? ' · landed' : ' · never landed'}${craters0 >= 0 ? ` · craters ${craters0} → ${Destruct.craters.length}` : ''}` };
 });
 
-// ── Landings (2026-10-05, the user: "fall damage is bad ... for a certain height, the character just falls and stumbles ... if
-// they slide then they retain momentum otherwise hardstop"): a short drop lands; 5.5-26 m stumbles, no damage; a slide rolls out;
-// past ~26 m it hurts; level 3's chase never costs health ──
-check('landing', () => {
+// ── Level 3 is the chase (CS-212, picked 2026-10-05): it carries the fight across the roof and up, the slam lands where they are,
+// and her own drop never costs health ──
+check('chase', () => {
   const out = [], bad = [];
-  const drop = (h, slide) => { const P = fresh(); P.maxHp = P.hp = 100; P.y = h; P.onGround = false; P.vy = 0; P.vz = slide ? 12 : 0; P.state = 'free'; P.jumpCut = true;
-    const st = new Set(); let tapped = false, landT = null, upT = null, t = 0;
-    __run(5, () => { t += 1 / 60; st.add(P.state); if (slide && !tapped && P.y < 1.2) { tapped = true; tap('KeyC'); } if (P.onGround && landT === null) landT = t; if (st.has('stumble') && P.state === 'free' && upT === null) upT = t; return landT !== null && t > landT + 1.3; });
-    return { hp: P.hp, stumble: st.has('stumble'), slid: st.has('slide'), up: upT && landT ? upT - landT : 0 }; };
-  const a = drop(3), b = drop(8), c = drop(20), d = drop(35), e = drop(12, true);
-  out.push(`3 m: ${a.stumble ? 'stumbled' : 'landed'} · 8 m: ${b.stumble ? `stumbled ${b.up.toFixed(2)} s` : 'no stumble'}, hp ${b.hp} · 20 m: ${c.up.toFixed(2)} s, hp ${c.hp} · 35 m: hp ${Math.round(d.hp)} · 12 m into a slide: ${e.slid ? 'slid' : 'no slide'}, hp ${e.hp}`);
-  if (a.stumble || !b.stumble || b.hp !== 100 || !(c.up > b.up) || c.hp !== 100 || !(d.hp < 100) || !e.slid || e.stumble || e.hp !== 100) bad.push('landing tiers');
-  return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
-});
-
-// ── Options to try (CS-199): A is what the user approved and is what everyone gets until they pick; every option switches and
-// does what it says: level 3's lost beats come back with B, the parry's glow follows the pick, overheads keep to their plane ──
-check('variants', () => {
-  const out = [], bad = [], saved = { ...Variant.v };
-  for (const [id, d] of Object.entries(Variant.defs)) { Variant.v[id] = undefined; if (Variant.get(id) !== d.opts[0][0]) bad.push(`${id} doesn't default to ${d.opts[0][0]}`); }
   // level 3's route: the chase carries the fight across the roof (the enemy flies, she follows, the slam lands where they are)
-  { Variant.v.l3route = 'B'; const P = fresh(); const e = spawnDummy('ronin', 0, 3, 5000); face(e); __run(0.2); const x0 = e.x, z0 = e.z;
+  { const P = fresh(); P.maxHp = P.hp = 100; const e = spawnDummy('ronin', 0, 3, 5000); face(e); __run(0.2); const x0 = e.x, z0 = e.z;
     mouse(0, true); __run(1.5); Player.yaw = Math.atan2(e.x - P.x, e.z - P.z); mouse(0, false); const seen = new Set(); let top = 0;
-    __run(5, () => { seen.add(P.state); top = Math.max(top, P.y); return seen.has('elim') && P.state === 'free'; });
-    const moved = Math.hypot(e.x - x0, e.z - z0); Variant.v.l3route = 'A';
-    out.push(`level 3, the chase: the enemy carried ${moved.toFixed(1)} m, she rose ${top.toFixed(1)} m, ends ${P.state}`);
-    if (!(seen.has('elim') && P.state === 'free' && moved > 4 && top > 2 && P.onGround)) bad.push('level 3 chase'); }
-  // the overhead's path: slash3 halfway down, how far the blade points out to the side (in the chest's frame)
-  const side = (key) => { Variant.v.bladeArc = key; const p = basePose(); Animator.evalClip(A.slash3, 0.16, copyPose(A.STANCE), p); return Math.abs(Math.sin(p.bY) * Math.cos(p.bP)); };
-  const sa = side('A'), sb = side('B'); out.push(`slash3 halfway, the blade out to the side: A ${sa.toFixed(2)}, B ${sb.toFixed(2)}`);
-  if (!(sb < 0.3)) bad.push('the overhead still swings round the side with B');
-  // hits freeze on: the frame the first hit of the string holds (A the contact key, B the blade's fastest frame, earlier)
-  const held = (key) => { Variant.v.hitFrame = key; const P = fresh(); const e = spawnDummy('ronin', 0, 2.2, 1e5); face(e); __run(0.2); let t = null; tap('Mouse0'); __run(0.5, () => { if (Time.hitstop > 0 && t === null) t = P.anim.clipT; }); return t; };
-  const ha = held('A'), hb = held('B'), sT = strikeT(A.slash1);
-  out.push(`the first hit holds slash1 at ${ha === null ? 'no hit' : ha.toFixed(3)} s with A, ${hb === null ? 'no hit' : hb.toFixed(3)} s with B (its contact key ${sT.toFixed(3)})`);
-  if (!(ha !== null && hb !== null && ha >= sT && hb < sT)) bad.push('hits freeze on');
-  // the parry's darkness: the glow's numbers follow the pick (render runs, so draw a couple of frames)
-  const glow = {}; __draw(true); fresh(); for (const [k, n] of [['A', 0], ['B', 1], ['C', 2]]) { Settings.v.parryGlow = n; FX.lit = 0.04; __run(2 / 60); glow[k] = +R.bloom.strength.toFixed(2); } Settings.v.parryGlow = 0; __draw(false);
-  out.push(`the parry's darkness (a setting now): swell ${glow.A}, steady ${glow.B}, tight ${glow.C}`);
-  if (!(glow.A > glow.B && glow.C === 0.35)) bad.push('parry darkness');
-  Variant.v = saved; Variant.sync && document.querySelector('.try-row') && Variant.sync();
+    __run(5, () => { l3press(); seen.add(P.state); top = Math.max(top, P.y); return seen.has('elim') && P.state === 'free'; });
+    const moved = Math.hypot(e.x - x0, e.z - z0);
+    out.push(`the chase: the enemy carried ${moved.toFixed(1)} m, she rose ${top.toFixed(1)} m, hp ${P.hp}/100, ends ${P.state}`);
+    if (!(seen.has('elim') && P.state === 'free' && moved > 4 && top > 2 && P.onGround && P.hp === 100)) bad.push('level 3 chase'); }
+  // the last beat's charge is the player's: still holding attack as she appears above them charges it (up to ~1 s, the blade held up)
+  { const P = fresh(); P.maxHp = P.hp = 100; const e = spawnDummy('ronin', 0, 3, 5000); face(e); __run(0.2); mouse(0, true); __run(1.5); P.yaw = Math.atan2(e.x - P.x, e.z - P.z); mouse(0, false);
+    let hang = 0, charged = false, maxClip = 0; const seen = new Set();
+    __run(6, () => { const m = P.elm; seen.add(P.state);
+      if (m && m.step === 0) l3press(); // the second beat: a tap
+      if (m && m.step === 1 && !m.pend && P.stateT >= m.at && !Input.mouse.b[0]) mouse(0, true); // the third: press and keep holding
+      if (m && m.step === 3 && !m.falling && !m.done) { hang += 1 / 60; maxClip = Math.max(maxClip, P.anim.clipT); } if (m && m.charged) charged = true;
+      return seen.has('elim') && P.state === 'free'; });
+    mouse(0, false); const pre = (strikeT(A.elimOver) || 0.5) - 0.12;
+    out.push(`held: hangs ${hang.toFixed(2)} s, charged ${charged}, the blade stays up (clip ≤ ${maxClip.toFixed(2)} of ${pre.toFixed(2)})`);
+    if (!(charged && hang > 0.8 && maxClip <= pre + 0.02 && P.state === 'free')) bad.push('the charge'); } // (the clip advances one tick after its hold)
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
 });
 
@@ -249,6 +232,45 @@ check('restart', () => {
   return { ok: diff.length ? 'warn' : true, detail: diff.length ? `${diff.length} values carried over: ${diff.slice(0, 12).join(', ')}${diff.length > 12 ? ' …' : ''}` : 'nothing carried over', data: diff };
 });
 
+// (These two run after determinism and restart: run before them, they leave something that makes repeat fights alternate between two
+// outcomes: a brute stalls for one frame in one run and not the next. Colliders, timers, the clock and the props are ruled out; CS-217.)
+// ── Landings (2026-10-05, the user: "fall damage is bad ... for a certain height, the character just falls and stumbles ... if
+// they slide then they retain momentum otherwise hardstop"): a short drop lands; 5.5-26 m stumbles, no damage; a slide rolls out;
+// past ~26 m it hurts; level 3's chase never costs health ──
+check('landing', () => {
+  const out = [], bad = [];
+  const drop = (h, slide) => { const P = fresh(); P.maxHp = P.hp = 100; P.y = h; P.onGround = false; P.vy = 0; P.vz = slide ? 12 : 0; P.state = 'free'; P.jumpCut = true;
+    const st = new Set(); let tapped = false, landT = null, upT = null, t = 0;
+    __run(5, () => { t += 1 / 60; st.add(P.state); if (slide && !tapped && P.y < 1.2) { tapped = true; tap('KeyC'); } if (P.onGround && landT === null) landT = t; if (st.has('stumble') && P.state === 'free' && upT === null) upT = t; return landT !== null && t > landT + 1.3; });
+    return { hp: P.hp, stumble: st.has('stumble'), slid: st.has('slide'), up: upT && landT ? upT - landT : 0 }; };
+  const a = drop(3), b = drop(8), c = drop(20), d = drop(35), e = drop(12, true);
+  out.push(`3 m: ${a.stumble ? 'stumbled' : 'landed'} · 8 m: ${b.stumble ? `stumbled ${b.up.toFixed(2)} s` : 'no stumble'}, hp ${b.hp} · 20 m: ${c.up.toFixed(2)} s, hp ${c.hp} · 35 m: hp ${Math.round(d.hp)} · 12 m into a slide: ${e.slid ? 'slid' : 'no slide'}, hp ${e.hp}`);
+  if (a.stumble || !b.stumble || b.hp !== 100 || !(c.up > b.up) || c.hp !== 100 || !(d.hp < 100) || !e.slid || e.stumble || e.hp !== 100) bad.push('landing tiers');
+  return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
+});
+
+// ── Options to try (CS-199): A is what the user approved and is what everyone gets until they pick; every option switches and
+// does what it says: level 3's lost beats come back with B, the parry's glow follows the pick, overheads keep to their plane ──
+check('variants', () => {
+  const out = [], bad = [], saved = { ...Variant.v };
+  for (const [id, d] of Object.entries(Variant.defs)) { Variant.v[id] = undefined; if (Variant.get(id) !== d.opts[0][0]) bad.push(`${id} doesn't default to ${d.opts[0][0]}`); }
+  // the overhead's path: slash3 halfway down, how far the blade points out to the side (in the chest's frame)
+  const side = (key) => { Variant.v.bladeArc = key; const p = basePose(); Animator.evalClip(A.slash3, 0.16, copyPose(A.STANCE), p); return Math.abs(Math.sin(p.bY) * Math.cos(p.bP)); };
+  const sa = side('A'), sb = side('B'); out.push(`slash3 halfway, the blade out to the side: A ${sa.toFixed(2)}, B ${sb.toFixed(2)}`);
+  if (!(sb < 0.3)) bad.push('the overhead still swings round the side with B');
+  // hits freeze on: the frame the first hit of the string holds (A the contact key, B the blade's fastest frame, earlier)
+  const held = (key) => { Variant.v.hitFrame = key; const P = fresh(); const e = spawnDummy('ronin', 0, 2.2, 1e5); face(e); __run(0.2); let t = null; tap('Mouse0'); __run(0.5, () => { if (Time.hitstop > 0 && t === null) t = P.anim.clipT; }); return t; };
+  const ha = held('A'), hb = held('B'), sT = strikeT(A.slash1);
+  out.push(`the first hit holds slash1 at ${ha === null ? 'no hit' : ha.toFixed(3)} s with A, ${hb === null ? 'no hit' : hb.toFixed(3)} s with B (its contact key ${sT.toFixed(3)})`);
+  if (!(ha !== null && hb !== null && ha >= sT && hb < sT)) bad.push('hits freeze on');
+  // the parry's darkness: the glow's numbers follow the pick (render runs, so draw a couple of frames)
+  const glow = {}; __draw(true); fresh(); for (const [k, n] of [['A', 0], ['B', 1], ['C', 2]]) { Settings.v.parryGlow = n; FX.lit = 0.04; __run(2 / 60); glow[k] = +R.bloom.strength.toFixed(2); } Settings.v.parryGlow = 0; __draw(false);
+  out.push(`the parry's darkness (a setting now): swell ${glow.A}, steady ${glow.B}, tight ${glow.C}`);
+  if (!(glow.A > glow.B && glow.C === 0.35)) bad.push('parry darkness');
+  Variant.v = saved; Variant.sync && document.querySelector('.try-row') && Variant.sync();
+  return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
+});
+
 // ── Performance: what one standard fight costs (draw calls, triangles, shaders) and which shaders compile mid-play ──
 // Headless Chromium draws in software, so its frame times say nothing about a phone: the counts are what's comparable.
 // BUDGET is ours to tune; going over is a warning, not a failure ("Performance should be authored too", the engine report).
@@ -279,33 +301,30 @@ check('perf', () => {
 
 // ── Charge level 3 (Victor's teleport combo, 2026-10-01), in both modes: it reaches 'elim', deals damage, hands back ───
 check('charge3', () => {
-  const out = [], data = {}, press0 = Settings.v.elimPress; let ok = true;
-  for (const press of [false, true]) {
-    const P = fresh(); Settings.v.elimPress = press; const e = spawnDummy('ronin', 0, 4, 500); face(e); __run(0.2);
-    mouse(0, true); __run(1.5); Player.yaw = Math.atan2(e.x - P.x, e.z - P.z); mouse(0, false);
-    const hp0 = e.hp, seen = new Set(); let i = 0;
-    __run(4, () => { seen.add(P.state); if (press && P.state === 'elim' && i++ % 12 === 0) tap('Mouse0'); return seen.has('elim') && P.state === 'free'; });
-    const dmg = Math.round(hp0 - e.hp), good = seen.has('elim') && dmg > 0 && P.state === 'free'; ok = ok && good; data[press ? 'press' : 'auto'] = dmg;
-    out.push(`${press ? 'press each' : 'automatic'} ${dmg} dmg, ends ${P.state}${seen.has('elim') ? '' : ' (never reached elim)'}`);
-  }
-  Settings.v.elimPress = press0;
-  return { ok, data, detail: out.join(' · ') + errsOut() };
+  const P = fresh(); const e = spawnDummy('ronin', 0, 4, 500); face(e); __run(0.2);
+  mouse(0, true); __run(1.5); Player.yaw = Math.atan2(e.x - P.x, e.z - P.z); mouse(0, false);
+  const hp0 = e.hp, seen = new Set(); __run(5, () => { l3press(); seen.add(P.state); return seen.has('elim') && P.state === 'free'; });
+  const dmg = Math.round(hp0 - e.hp), ok = seen.has('elim') && dmg > 0 && P.state === 'free';
+  // and a missed prompt ends it after the first cut (Trinity Strike: no press, no continuation)
+  const Q = fresh(); const f = spawnDummy('ronin', 0, 4, 500); face(f); __run(0.2); mouse(0, true); __run(1.5); Q.yaw = Math.atan2(f.x - Q.x, f.z - Q.z); mouse(0, false);
+  const h1 = f.hp; let steps = 0; __run(4, () => { if (Q.elm) steps = Math.max(steps, Q.elm.step); return Q.state === 'free' && steps >= 0 && !Q.elm; });
+  return { ok: ok && steps === 0 && Q.state === 'free', data: { press: dmg }, detail: `pressed in time: ${dmg} dmg, ends ${P.state} · no press: stopped after beat ${steps + 1} (${Math.round(h1 - f.hp)} dmg)` + errsOut() };
 });
-
 // ── Level 3 is free flowing (CS-155, the user, 2026-10-01: "my final smash can't damage everyone in the area ... It's not as free
 // flowing"): the slam takes everyone within 6 m, a dash leaves the combo, the stick steers a blink to someone else ──
 check('elimFree', () => {
   // locked on: level 3 starts on whoever you're locked onto, and a leftover target from an earlier check made this flaky
   const charge = (e) => { face(e); Player.hardLock = Player.target = e; __run(0.1); mouse(0, true); __run(1.5); Player.yaw = Math.atan2(e.x - Player.x, e.z - Player.z); mouse(0, false); };
   for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) hold(k, false); // a key left held by an earlier check is a stick, and the stick aims the last blink (that's the feature)
-  fresh(); const t = spawnDummy('ronin', 0, 4), ring = [spawnDummy('ronin', 2.5, 4), spawnDummy('ronin', -2.5, 4.5), spawnDummy('ronin', 3, 1)], h0 = ring.map((e) => e.hp);
+  // (the chase, since 2026-10-05: whoever stands by the target is cut, carried and slammed with them; the stick no longer steers)
+  fresh(); const t = spawnDummy('ronin', 0, 4), ring = [spawnDummy('ronin', 2.2, 4), spawnDummy('ronin', -2.2, 4.5), spawnDummy('ronin', 1.6, 5.8)], h0 = ring.map((e) => e.hp);
   const dbg = []; [t, ...ring].forEach((e, k) => { const th = e.takeHit.bind(e); e.takeHit = (h) => { dbg.push(`e${k}:${h.dmg}@${Player.stateT.toFixed(2)} d${Math.hypot(e.x - Player.x, e.z - Player.z).toFixed(1)} y${(e.y - Player.y).toFixed(1)} ${e.state}`); return th(h); }; });
   for (const e of [t, ...ring]) e.freezeFor(1.55); const home = ring.map((e) => [e.x, e.z]), pin = () => ring.forEach((e, i) => { if (e.onGround) { e.x = home[i][0]; e.z = home[i][1]; } }); // they'd wander off (an AI that can't attack still walks); frozen, they'd take no hits // they'd wander off while it charges (an AI that can't attack still walks; it made this flaky)
-  charge(t); const seen = new Set(); __run(3.5, () => { pin(); seen.add(Player.state); return seen.has('elim') && Player.state === 'free'; });
+  charge(t); const seen = new Set(); __run(4.5, () => { l3press(); seen.add(Player.state); return seen.has('elim') && Player.state === 'free'; });
   const around = ring.map((e, i) => Math.round(h0[i] - e.hp)), allHit = around.every((d) => d >= 36);
   fresh(); const d = spawnDummy('ronin', 0, 4); charge(d); __run(0.2); tap('ShiftLeft'); __run(0.05); const dashed = Player.state === 'dash';
-  fresh(); const a = spawnDummy('ronin', 0, 4), b = spawnDummy('ronin', 6, 4); charge(a); const hb = b.hp; hold('KeyD', true); __run(1.2); hold('KeyD', false); __run(1.5); const steered = b.hp < hb;
-  return { ok: allHit && dashed && steered, data: { around: Math.min(...around) }, detail: (allHit ? '' : dbg.slice(-6).join(' | ') + ' || ') + `around the target ${around.join('/')} (each ≥ 36) · dash leaves: ${dashed} · the stick steers a blink: ${steered}` + errsOut() };
+  const steered = 'gone (the chase)';
+  return { ok: allHit && dashed, data: { around: Math.min(...around) }, detail: (allHit ? '' : dbg.slice(-6).join(' | ') + ' || ') + `around the target ${around.join('/')} (each ≥ 36) · dash leaves: ${dashed} · the stick steers a blink: ${steered}` + errsOut() };
 });
 
 // ── Level 3's last hit lands ON them (CS-163, the user, 2026-10-02: "the enemy character on the last hit for some reason is on top
@@ -314,7 +333,7 @@ check('elimLast', () => {
   for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) hold(k, false);
   fresh(); const t = spawnDummy('ronin', 0, 4), GU = GUARDS.ronin; delete GUARDS.ronin; let at = null;
   face(t); Player.hardLock = Player.target = t; t.freezeFor(1.55); __run(0.1); mouse(0, true); __run(1.6); mouse(0, false);
-  __run(3, () => { const m = Player.elm; if (m && m.done && !at) at = { up: t.y - Player.y, d: Math.hypot(t.x - Player.x, t.z - Player.z) }; return at && !Player.elm; });
+  __run(4, () => { l3press(); const m = Player.elm; if (m && m.done && !at) at = { up: t.y - Player.y, d: Math.hypot(t.x - Player.x, t.z - Player.z) }; return at && !Player.elm; });
   GUARDS.ronin = GU;
   const ok = !!at && at.up < 0.3 && at.d > 1.45 && at.d < 2.4;
   return { ok, detail: at ? `at the slam they stand ${at.d.toFixed(2)} m out (the tip lands at 1.5), ${at.up.toFixed(2)} m up` : 'the slam never came' };

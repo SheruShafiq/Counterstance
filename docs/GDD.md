@@ -397,6 +397,15 @@ Hold attack to charge. Each level is a different move:
 
 ### 3.2a Level 3, the Victor rework · SETTLED (2026-10-01: "I like Victor's level 3"), BUILT 2026-10-01
 
+**2026-10-05: level 3 is the chase** (CS-212; the user: "my hope was a wide cut to launch the enemy off into distance, than tp behind them to launch them in the air, then tp infront above them ... and overhead slashing them back into the ground"; picked: "Pretty much perfect"). What follows below is the in-place version it replaced (history).
+- **The wide cut:** the held low draw, then a cut that sends them (and whoever stands within ~3 m of them) flying ~7 m across the screen, a trail behind them.
+- **Each continuation is a timed press** (Trinity Strike, FF7 Rebirth: "half a second prompt on screen ... if you fail the timing then yeah, no further continuation"): a ring closes on the target for 0.5 s; press inside it; mashing early doesn't count. The setting "press each blink" is gone.
+- **The rising cut:** she blinks to where they fly; they go up (the group with them, drawn in); a pillar of light; a build-up sound runs from here to the slam.
+- **The overhead:** she blinks in front of them and above, the blade raised and held up. **Keep holding attack to charge it** (up to ~1 s, light pulled into the blade, its own build-up); let go, or not holding at all, and she comes down (a quarter-second hang). The enemies drop meanwhile ("don't make the enemies body wait in the air floating").
+- **The slam** where she lands, the target driven into the roof 1.5 m in front of her: an uncharged one leaves the white steel afterimage; a charged one a shaft of light down its path, 1.6× the damage, a wider reach (7.5 m), a longer freeze (150 ms against 110). The red crescent on the floor is gone.
+- **Sound:** a rush of air on every blink, the build-up, a howl down the plunge. **Hit-stops:** 75 ms, 65 ms, 110 ms (150 charged): rule 2's cap is the parry's.
+- **No fall damage** from her own drop. The camera pulls back to 8 m during it (distance only).
+
 The user: "For level 3 I want a teleporting combo like this" (Victor's Heat Smash, Tekken 8; RESEARCH "Victor's Heat Smash"). It changes the SETTLED level 3 above ("not a teleport, nearly"), at the user's request.
 
 - **Let go at level 3 with an enemy in reach (about 8 m):** a blink-in low slash that launches them (a steel-white ghost left where you were).

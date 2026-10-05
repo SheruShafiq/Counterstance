@@ -4,6 +4,13 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-05 · Level 3 is the chase: timed presses, an optional charge, its own sounds
+
+- **Asked:** "Pretty much perfect ... a bit too quite between hit 2 and 3 ... build up sound ... a movement sound"; the build-up "too intense"; "she drops the sword before the charge is complete"; "the red rounded streak"; "make the player work for it with just timed input ... like Tifa's Trinity strike"; "the last one's charge is also player optional"; "let it drop".
+- **Built:** the chase is level 3 (the in-place route, its two options and the "press each" setting removed); a 0.5 s ring prompt before each continuation (press inside it; early presses don't count; miss and it ends); hold attack at the third beat to charge (up to 0.95 s, blade held up, light gathering, its own build-up; charged: 1.6× damage, 7.5 m reach, 150 ms freeze, a shaft of light); uncharged: the white steel afterimage; no red crescent; enemies drop during the hang; the target driven into the roof 1.5 m out. Sounds: `elimBuild` (-18 LUFS, from the rising cut), `elimRush` (blinks -25, the plunge -20). Two restart leaks fixed (a queued combo press). Jumping and landing and the chase approved (BOARD DONE).
+- **Checked:** `chase` (carried 8.5 m, no damage; held: hangs 0.95 s, charged, blade up), `charge3` (pressed: 136 dmg; no press: stops after the first cut), `elimFree`, `elimLast` (1.5 m out, on the roof); a play-camera sheet; sounds measured; 44 checks pass. A test-order leak recorded as CS-217 (the landing and options checks run after determinism).
+- **Not checked:** the prompt's timing feel by a person; on a phone (touch: tap inside the ring).
+
 ## 2026-10-05 · The chase, heavier and together; landings that stumble instead of hurting
 
 - **Asked:** "considering how strong the hits are, the hit stop would be better and also the sound cuts out a little just before the last hit"; "a bit more particles/fx"; "I'd expect that the'd get draggedd along too"; "fall damage is bad ... falls and stumbles ... if they slide then they retain momentum otherwise hardstop and half second-second long recovery".

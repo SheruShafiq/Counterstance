@@ -168,7 +168,7 @@ const Abilities = {
     }
     FX.slashLine(sx, sy, sz, ex, ey, ez, { color: '#ffffff', width: 0.08 + w * 0.006, life: 0.5 });
     FX.slashLine(sx, sy, sz, ex, ey, ez, { color: '#d8b8ff', width: 0.3 + w * 0.02, life: 0.3 });
-    for (let i = 0; i < 16; i++) { const u = Math.random(); FX.spark(sx + d[0] * L * u, sy + d[1] * L * u, sz + d[2] * L * u, rand(-3, 3), rand(-1, 4), rand(-3, 3), { color: '#d8b8ff', life: 0.35, width: 0.02 }); }
+    for (let i = 0; i < 16; i++) { const u = rand(); FX.spark(sx + d[0] * L * u, sy + d[1] * L * u, sz + d[2] * L * u, rand(-3, 3), rand(-1, 4), rand(-3, 3), { color: '#d8b8ff', life: 0.35, width: 0.02 }); }
     FX.glow(c[0], c[1], c[2], 1.6 + w * 0.05, '#d8b8ff', 0.3); FX.star(c[0], c[1], c[2], 1.2, { color: '#ffffff', life: 0.15 });
     Cam.kickDir(-d[0], 0, -d[2], 0.5); Cam.addTrauma(0.25 + w * 0.01); Time.freeze(0.05);
     Sound.abilityLance(w);

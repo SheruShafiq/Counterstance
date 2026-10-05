@@ -60,7 +60,7 @@ const Game = {
     Object.assign(Cam, { roll: 0, rollV: 0, rollBias: 0, idleT: 0, fovSpeed: 0, focus: null }); // the camera's own leftovers, too (CS-179)
     // and the abilities' and the hero's: a Surge used before a restart kept doubling Weight into the next fight (found 2026-10-05,
     // the sweep: two identical runs split on it)
-    Object.assign(Abilities, { surgeT: 0, cd: 0, cast: null, wheelCD: 0 }); Object.assign(Player, { chainHits: 0, idleT: 0 });
+    Object.assign(Abilities, { surgeT: 0, cd: 0, cast: null, wheelCD: 0 }); Object.assign(Player, { chainHits: 0, idleT: 0, comboQueued: false, attackHeld: false }); // (a queued press carried over too: 2026-10-05)
     Menu.close();
     Input.lock(document.getElementById('gl'));
   },
