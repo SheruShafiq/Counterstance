@@ -1,13 +1,13 @@
 {
- "at": "2026-10-05T09:04:29.093Z",
+ "at": "2026-10-05T09:19:35.494Z",
  "seed": 1,
- "commit": "1711990",
+ "commit": "a9c2cd6",
  "checks": {
   "clips": {
-   "ikClamp": 38,
+   "ikClamp": 37,
    "angleWrap": 0,
    "noContact": 3,
-   "worstCm": 48.7
+   "worstCm": 50.5
   },
   "enemies": {
    "ronin.dmg": 83,

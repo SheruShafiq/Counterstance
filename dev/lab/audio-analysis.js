@@ -25,6 +25,38 @@ function mono(buf) {
   const out = new Float32Array(chs[0].length); for (const c of chs) for (let i = 0; i < out.length; i++) out[i] += c[i] / chs.length; return out;
 }
 
+// ── The ear's numbers (2026-10-05, CS-194). The first version measured unweighted energy in 5 ms and 46 ms windows: it called
+// the approved parry a "soft onset (20 ms)" though its contact rises in ~1 ms, and overstated what a phone loses by 30-90%.
+// Loudness here is BS.1770 (the K-weighting every streaming service and console uses: two filters, a shelf that hears the
+// presence region as the ear does and a high-pass under 40 Hz), in LUFS; the onset is read at 1 ms. Formulas: pyloudnorm.
+function biquad(x, [b0, b1, b2, a0, a1, a2]) { const y = new Float32Array(x.length); let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < x.length; i++) { const v = (b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0; x2 = x1; x1 = x[i]; y2 = y1; y1 = v; y[i] = v; } return y; }
+const shelf = (sr, G, Q, fc) => { const A = Math.pow(10, G / 40), w = 2 * Math.PI * fc / sr, al = Math.sin(w) / (2 * Q), c = Math.cos(w), r = 2 * Math.sqrt(A) * al;
+  return [A * ((A + 1) + (A - 1) * c + r), -2 * A * ((A - 1) + (A + 1) * c), A * ((A + 1) + (A - 1) * c - r), (A + 1) - (A - 1) * c + r, 2 * ((A - 1) - (A + 1) * c), (A + 1) - (A - 1) * c - r]; };
+const highpass = (sr, Q, fc) => { const w = 2 * Math.PI * fc / sr, al = Math.sin(w) / (2 * Q), c = Math.cos(w); return [(1 + c) / 2, -(1 + c), (1 + c) / 2, 1 + al, -2 * c, 1 - al]; };
+const kWeight = (x, sr) => biquad(biquad(x, shelf(sr, 3.99984385397, 0.7071752369554193, 1681.9744509555319)), highpass(sr, 0.5003270373253953, 38.13547087613982));
+// a phone speaker, crudely: nothing much under ~200 Hz (a 4th-order high-pass). A model, not a measurement of an iPhone.
+const phone = (x, sr) => biquad(biquad(x, highpass(sr, 0.7071, 200)), highpass(sr, 0.7071, 200));
+// the loudest 400 ms window (momentary loudness, LUFS) of a signal given per channel
+function lufsMax(chs, sr) { const w = Math.round(0.4 * sr), hop = Math.round(0.1 * sr), L = chs[0].length; let best = -Infinity;
+  for (let a = 0; a + w <= Math.max(L, w); a += hop) { let s = 0; for (const c of chs) { let q = 0; for (let i = a; i < Math.min(L, a + w); i++) q += c[i] * c[i]; s += q / w; } best = Math.max(best, -0.691 + 10 * Math.log10(s + 1e-12)); }
+  return best; }
+export function ear(buf) {
+  const sr = buf.sampleRate, chs = buf.getChannelData ? Array.from({ length: buf.numberOfChannels }, (_, i) => buf.getChannelData(i)) : buf.channels, x = mono(buf);
+  const lufs = lufsMax(chs.map((c) => kWeight(c, sr)), sr), lufsPhone = lufsMax(chs.map((c) => kWeight(phone(c, sr), sr)), sr);
+  // the start at 1 ms: a hit is a click (how fast it rises, how loud it is against the whole) and what follows (how long until the
+  // loudest). The approved parry: a click that rises in ~2 ms, 15 dB under its loudest, then the ring swells for ~90 ms.
+  const w1 = Math.max(1, Math.round(sr * 0.001)), e = []; for (let a = 0; a < x.length; a += w1) { let s = 0; for (let i = a; i < Math.min(x.length, a + w1); i++) s += x[i] * x[i]; e.push(10 * Math.log10(s / w1 + 1e-12)); }
+  const pkDb = Math.max(...e), lo = Math.max(0, e.findIndex((v) => v > pkDb - 40)), early = e.slice(lo, lo + 6), clickDb = Math.max(...early);
+  let hi = lo; while (hi < lo + 6 && e[hi] < clickDb - 3) hi++;
+  const loudestMs = e.indexOf(pkDb) - lo;
+  // the brightness of the first 20 ms (where a hit's punch lives), 256-point FFT
+  const N = 256, re = new Float64Array(N), im = new Float64Array(N), o = lo * w1; let cs = 0, ps = 0;
+  for (let k = 0; k < 4; k++) { for (let i = 0; i < N; i++) { re[i] = (x[o + k * 128 + i] || 0) * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (N - 1))); im[i] = 0; } fft(re, im);
+    for (let b = 1; b < N / 2; b++) { const p = re[b] * re[b] + im[b] * im[b]; ps += p; cs += p * b * sr / N; } }
+  return { lufs, lufsPhone, phoneLossLU: lufs - lufsPhone, clickRiseMs: hi - lo + 1, clickUnderDb: pkDb - clickDb, loudestAfterMs: loudestMs, onsetAtMs: lo, centroid20msHz: ps ? cs / ps : 0 };
+}
+
 export function analyse(buf, { N = 2048, hop = 256 } = {}) {
   const sr = buf.sampleRate, x = mono(buf), L = x.length;
   // levels and the envelope (5 ms RMS windows)
@@ -67,6 +99,7 @@ export function analyse(buf, { N = 2048, hop = 256 } = {}) {
     bands: Object.fromEntries(BANDS.map(([n], j) => [n, total ? band[j] / total : 0])),
     centroidEarlyHz: early, centroidLateHz: late, lowsLastS: bandLife(20, 250), highsLastS: bandLife(4000, 20000),
     laptopLossDb: total ? -db(Math.sqrt(above90 / total)) : 0, phoneLossDb: total ? -db(Math.sqrt(above200 / total)) : 0,
+    ...ear(buf),
   };
   return { m, spec, frames, bins, hop, N, sr, env, peak };
 }
@@ -75,11 +108,12 @@ export function analyse(buf, { N = 2048, hop = 256 } = {}) {
 export function describe(m) {
   const pct = (v) => Math.round(v * 100) + '%', L = [];
   L.push(`${m.peakDb.toFixed(1)} dB peak · ${m.rmsDb.toFixed(1)} dB average · loudest 400 ms ${m.loudest400Db.toFixed(1)} dB`);
-  L.push(`length ${m.lengthS.toFixed(2)} s (to 50 dB down) · attack ${m.attackMs.toFixed(0)} ms ${m.attackMs <= 10 ? '(sharp onset)' : m.attackMs <= 40 ? '(soft onset)' : '(no clear onset: a swell)'} · loudest at ${m.peakAtMs.toFixed(0)} ms`);
+  L.push(`loudness ${m.lufs.toFixed(1)} LUFS (the loudest 400 ms, K-weighted: how loud it sounds) · on a phone ${m.lufsPhone.toFixed(1)} LUFS (${m.phoneLossLU.toFixed(1)} LU quieter${m.phoneLossLU > 6 ? ': mostly bass, it shrinks on a phone' : ''})`);
+  L.push(`length ${m.lengthS.toFixed(2)} s (to 50 dB down) · the start (1 ms steps): ${m.clickRiseMs <= 3 ? (m.clickUnderDb <= 6 ? `a sharp hit, full level in ${m.clickRiseMs} ms` : `a sharp click (${m.clickRiseMs} ms) ${m.clickUnderDb.toFixed(0)} dB under its loudest, then it builds for ${m.loudestAfterMs} ms`) : `no sharp start: it swells in over ${m.loudestAfterMs} ms`} · the first 20 ms are ${Math.round(m.centroid20msHz)} Hz bright`);
   L.push(`energy: sub ${pct(m.bands.sub)} · low ${pct(m.bands.low)} · low-mid ${pct(m.bands['low-mid'])} · mid ${pct(m.bands.mid)} · high ${pct(m.bands.high)}`);
   L.push(`brightness ${Math.round(m.centroidEarlyHz)} Hz at the start → ${Math.round(m.centroidLateHz)} Hz at the end ${m.centroidLateHz < m.centroidEarlyHz * 0.7 ? '(darkens: highs die first)' : m.centroidLateHz > m.centroidEarlyHz * 1.3 ? '(brightens)' : '(stays the same)'}`);
   L.push(`lows last ${m.lowsLastS.toFixed(2)} s, highs ${m.highsLastS.toFixed(2)} s ${m.lowsLastS > m.highsLastS ? '(lows outlast highs)' : '(highs outlast lows)'}`);
-  L.push(`a laptop speaker loses ~${m.laptopLossDb.toFixed(1)} dB of it, a phone ~${m.phoneLossDb.toFixed(1)} dB${m.phoneLossDb > 4 ? ' (mostly bass: quiet on a phone)' : ''}`);
+  L.push(`a laptop speaker loses ~${m.laptopLossDb.toFixed(1)} dB of its energy (unweighted: the loudness line above is what the ear hears)`);
   return L.join('\n');
 }
 

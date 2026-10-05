@@ -8,10 +8,31 @@ import url from 'node:url';
 import * as THREE from 'three';
 
 export const ROOT = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '..', '..');
-export function loadRig() {
+// heroes: also the heroes' real builds (dress.js: BUILD.vee, BUILD.clyde), the attacks (player.js, clyde.js) and Clyde's poses and
+// clips (clyde.js). Until 2026-10-05 the tools measured BUILD.player, a body nobody plays (Vee's arms clamp on 42% more frames),
+// and never saw Clyde's 19 poses. R.CLYDE lists Clyde's clip names; R.buildFor(name) is the body a clip is played on.
+export function loadRig({ heroes = false } = {}) {
   const ctx = { THREE, console, Math, Date, Set, Map, Float32Array, performance: { now: () => 0 } };
   ctx.globalThis = ctx; vm.createContext(ctx);
   vm.runInContext('const V3 = THREE.Vector3;', ctx);
   for (const f of ['util', 'rig', 'anims']) vm.runInContext(fs.readFileSync(path.join(ROOT, 'js', f + '.js'), 'utf8'), ctx, { filename: f + '.js' });
-  return vm.runInContext('({ THREE, V3, CHANNELS, ANGLE_CH, BUILD, solveRig, newJoints, basePose, copyPose, P, PD, clip, K, A, Animator, d2r, ik3, RigDebug, strikeT })', ctx);
+  const R = vm.runInContext('({ THREE, V3, CHANNELS, ANGLE_CH, BUILD, solveRig, newJoints, basePose, copyPose, P, PD, clip, K, A, Animator, d2r, ik3, RigDebug, strikeT })', ctx);
+  R.CLYDE = []; R.ATTACKS = {}; R.buildFor = () => 'player';
+  if (!heroes) return R;
+  const read = (f) => fs.readFileSync(path.join(ROOT, 'js', f), 'utf8');
+  // the builds: dress.js needs the page, so only its BUILD lines are taken (one object per line)
+  for (const m of read('dress.js').matchAll(/^BUILD\.(\w+) = (\{.*\});$/gm)) vm.runInContext(`BUILD.${m[1]} = ${m[2]};`, ctx);
+  // the attacks: player.js's literal, then every `ATTACKS.x = ...` line (player.js and clyde.js)
+  const pl = read('player.js'), cl = read('clyde.js');
+  vm.runInContext(pl.match(/^const ATTACKS = \{[\s\S]*?^\};/m)[0], ctx);
+  // Clyde's poses and clips: the block between these two headings of clyde.js (it only uses the rig's own helpers)
+  const a = cl.indexOf('// ── the poses (overlays'), b = cl.indexOf('// ── who he is');
+  if (a < 0 || b < a) throw new Error('rig-node: the headings around Clyde\'s poses in clyde.js moved; update dev/tools/rig-node.mjs');
+  const before = new Set(Object.keys(vm.runInContext('A', ctx)));
+  vm.runInContext(cl.slice(a, b), ctx, { filename: 'clyde.js (poses)' });
+  R.CLYDE = Object.keys(vm.runInContext('A', ctx)).filter((k) => !before.has(k));
+  for (const m of (pl + '\n' + cl).matchAll(/^ATTACKS\.[\w.]+ = .*;$/gm)) { try { vm.runInContext(m[0], ctx); } catch (e) { /* a line that needs the page */ } }
+  R.ATTACKS = vm.runInContext('ATTACKS', ctx);
+  R.buildFor = (name) => R.CLYDE.includes(name) ? 'clyde' : 'vee';
+  return R;
 }

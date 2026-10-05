@@ -34,6 +34,15 @@ async function launchBrowser(pw, opts) {
   }
 }
 
+// A page of HTML (an SVG sheet, a chart) to a PNG, through the same browser: the dev tools draw their pictures as SVG and this
+// rasterises them, so they need nothing but what the checks already need (pose-sheet.mjs, 2026-10-05).
+export async function renderHTML(html, out, { w = 1200, h = 800 } = {}) {
+  const pw = playwright(); if (!pw) throw new Error('Playwright not found: bash dev/tools/setup.sh');
+  const browser = await launchBrowser(pw, { headless: true });
+  try { const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 }); await page.setContent(html); await page.screenshot({ path: out, fullPage: true }); }
+  finally { await browser.close(); }
+}
+
 // gpu: draw with the machine's real GPU (macOS: Metal through ANGLE) instead of SwiftShader, for captures that must look
 // like the game (dev/tools/run.mjs scenarios, reference comparisons). The checks don't draw, so they keep the default.
 export async function open({ path: at = '/', seed = 1, w = 960, h = 540, headed = false, gpu = false } = {}) {
