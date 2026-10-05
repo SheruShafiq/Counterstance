@@ -436,6 +436,7 @@ Object.assign(Player, {
     FX.crescent([this.x, this.y + y, this.z], U, V, r, a, o);
   },
   elimNext() { // the next beat of the combo
+    if (Variant.is('l3route', 'B')) return this.elimChase();
     const m = this.elm; m.step++;
     if (m.step < 3) { const e = this.elimPick(m.e); if (!e) return this.elimEnd(); m.e = e; this.target = e; }
     const e = m.e;
@@ -477,6 +478,60 @@ Object.assign(Player, {
       FX.keyLight(this.x, this.y + 2.2, this.z, 1.4, '#ffd9a0'); m.at = Infinity; return;
     }
   },
+  // Charge level 3, the chase (an option, CS-212). The user, 2026-10-05: "all of it very limited to the area it started in, my hope
+  // was a wide cut to launch the enemy off into distance, than tp behind them to launch them in the air, then tp infront above them,
+  // accounting for roughly where the enemy's juggling ragdoll would end up and overhead slashing them back into the ground. Make it
+  // far more mobile, fast and cool"; and the overhead "looks like she's charging mid air about to slash down... but she's static on
+  // the ground". The same four cuts: the wide cut sends them ~8 m; a blink to where they're flying, the rising cut sends them up
+  // ~3.7 m; a blink in front of them and above, the overhead raised in the air while they hang; then down with them into the roof.
+  elimChase() {
+    const m = this.elm; m.step++; m.chase = true;
+    if (m.step > 0 && !(m.e && m.e.alive)) { const n = this.elimPick(m.e); if (!n) return this.elimEnd(); m.e = n; }
+    const e = m.e, gy = (x, z, y = this.y) => { const g = World.groundAt(x, z, y + 3); return Number.isFinite(g) ? g : y; }, free = (q) => q && q.alive && !q.remote && !q.cfg.fly;
+    if (m.step === 0) { // the wide cut: in low, held still, then across them and away
+      const fx0 = Math.sin(this.yaw), fz0 = Math.cos(this.yaw), [x, z] = World.clampInside(e.x - fx0 * 1.4, e.z - fz0 * 1.4, 0.6);
+      this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z);
+      this.anim.play(A.elimLow, 1); const k = strikeT(A.elimLow) || 0.31;
+      m.pend = { at: this.stateT + k, fn: () => {
+        if (!m.e.alive) return; this.faceTo(m.e.x, m.e.z); const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
+        this.elimCleave(m.e, 18, 1.6, 4); Time.freeze(0.035); Cam.punchZoom(-0.05); m.dir = [fx, fz];
+        if (free(m.e)) { m.e.vx = fx * 24; m.e.vz = fz * 24; m.e.vy = Math.max(m.e.vy, 6); } // across the roof: ~7 m by the time she catches them
+        this.elimArc([fz, 0, -fx], [fx, 0.3, fz], 2.2, 3.6, { core: '#ffffff', edge: '#fff0c0', rim: '#ff8a3a', w: 0.5, y: 0.7 }); // wide, white hot
+        FX.screenFlash(0.18, '#fff2dc');
+      } };
+      m.at = this.stateT + k + 0.42; return;
+    }
+    const d = m.dir || [Math.sin(this.yaw), Math.cos(this.yaw)];
+    if (m.step === 1) { // behind them, where they're flying to: the rising cut sends them up
+      const ex = e.x + e.vx * 0.08, ez = e.z + e.vz * 0.08, [x, z] = World.clampInside(ex + d[0] * 1.5, ez + d[1] * 1.5, 0.6);
+      this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z);
+      this.anim.play(A.elimRise, 1); this.anim.clipT = (strikeT(A.elimRise) || 0.12) - 0.02;
+      this.elimCleave(e, 14, 1.5, 0); const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
+      if (free(e)) { e.vx = e.vz = 0; e.vy = 15; }
+      this.elimArc([-fz * 0.6, -0.8, fx * 0.6], [fx * 0.6 + fz * 0.4, 0.55, fz * 0.6 - fx * 0.4], 1.8, 2.6, { y: 0.9, w: 0.5 }); // low left to high right
+      Cam.kickDir(0, 1, 0, 0.6); Time.freeze(0.03);
+      m.at = this.stateT + 0.26; return;
+    }
+    // in front of them and above, where they'll be a beat from now: the overhead, raised in the air, while they hang
+    const T = 0.1, ey = e.y + (e.vy || 0) * T - 15 * T * T, [x, z] = World.clampInside(e.x - d[0] * 1.1, e.z - d[1] * 1.1, 0.6);
+    this.elimBlink(x, Math.max(ey + 1.3, gy(x, z) + 2.2), z); this.faceTo(e.x, e.z);
+    this.anim.play(A.elimOver, 1); Cam.punchZoom(0.03); Sound.hush(0.12); Sound.elimRaise();
+    FX.keyLight(this.x, this.y + 2.2, this.z, 1.4, '#ffd9a0');
+    m.step = 3; m.hoverEnd = this.stateT + 0.26; m.falling = false; m.slamAt = Infinity; m.at = Infinity;
+  },
+  elimChaseFall(dt) { // the chase's overhead: held in the air over them, then down with them into the roof
+    const m = this.elm, e = m.e, ok = e && e.alive && !e.remote;
+    if (!m.falling) {
+      this.vx = this.vz = this.vy = 0; if (ok) { e.freezeFor(0.05); e.vy = 0; }
+      if (this.stateT >= m.hoverEnd) { m.falling = true; this.anim.clipT = Math.max(this.anim.clipT, (strikeT(A.elimOver) || 0.5) - 0.07); Cam.punchZoom(-0.04); }
+      return;
+    }
+    this.vy = -36; this.vx = this.vz = 0; this.move(dt);
+    const dx = Math.sin(this.yaw), dz = Math.cos(this.yaw);
+    if (ok) { const g = World.groundAt(e.x, e.z, e.y + 1); e.freezeFor(0.05); e.x = this.x + dx * 1.1; e.z = this.z + dz * 1.1; e.y = Math.max(Number.isFinite(g) ? g : 0, Math.min(e.y, this.y - 0.6)); } // under the blade, never lifted to it
+    if (this.stateT % 0.03 < dt) FX.ghost(this, '#e8f6ff', 0.3, 0.15);
+    if (this.onGround || this.stateT > m.hoverEnd + 0.7) this.elimSlam();
+  },
   elimSlam() { // the roof erupts under the blade, and it takes everyone around: the move's one ink frame
     const m = this.elm, e = m.e, dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), x = this.x + dx * 1.5, z = this.z + dz * 1.5, y = this.y; // where the tip lands
     const R = 6, R2 = 9; let n = 0; // full blow within 6 m of the blade; the shock past it to 9 m
@@ -512,6 +567,7 @@ Object.assign(Player, {
     this.hyperarmor = Math.max(this.hyperarmor, 0.1); // mid-combo, a blow still hurts but can't stop it
     if (m.pend && this.stateT >= m.pend.at) { const f = m.pend.fn; m.pend = null; f(); }
     else if (m.pend) { if (m.e.alive) m.e.freezeFor(0.05); return; } // the held draw: still, and so are they
+    if (m.chase && m.step === 3 && !m.done) return this.elimChaseFall(dt);
     if (m.step === 3 && !m.done) { // the overhead walks while it's held: the stick carries you (5 m/s) and turns the blade's aim
       const mv = this.worldMove(Input.stick()), mm = Math.hypot(mv[0], mv[1]);
       this.vx = approach(this.vx, mm > 0.2 ? mv[0] / Math.max(1, mm) * 5 : 0, 40 * dt); this.vz = approach(this.vz, mm > 0.2 ? mv[1] / Math.max(1, mm) * 5 : 0, 40 * dt);

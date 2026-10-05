@@ -147,6 +147,13 @@ check('variants', () => {
   const added = b.frz.slice(); for (const f of a.frz) { const i = added.indexOf(f); if (i >= 0) added.splice(i, 1); }
   out.push(`level 3's rising cut: A ${Math.round(a.gap * 1000)} ms, B ${Math.round(b.gap * 1000)} ms; B adds freezes of ${added.map((f) => Math.round(f * 1000) + ' ms').join(', ') || 'none'}`);
   if (!(b.gap > 0.3 && a.gap < 0.05 && b.ended === 'free' && added.length && added.every((f) => f <= 0.055))) bad.push('level 3 beats');
+  // level 3's route: the chase carries the fight across the roof (the enemy flies, she follows, the slam lands where they are)
+  { Variant.v.l3route = 'B'; const P = fresh(); const e = spawnDummy('ronin', 0, 3, 5000); face(e); __run(0.2); const x0 = e.x, z0 = e.z;
+    mouse(0, true); __run(1.5); Player.yaw = Math.atan2(e.x - P.x, e.z - P.z); mouse(0, false); const seen = new Set(); let top = 0;
+    __run(5, () => { seen.add(P.state); top = Math.max(top, P.y); return seen.has('elim') && P.state === 'free'; });
+    const moved = Math.hypot(e.x - x0, e.z - z0); Variant.v.l3route = 'A';
+    out.push(`level 3, the chase: the enemy carried ${moved.toFixed(1)} m, she rose ${top.toFixed(1)} m, ends ${P.state}`);
+    if (!(seen.has('elim') && P.state === 'free' && moved > 4 && top > 2 && P.onGround)) bad.push('level 3 chase'); }
   // the overhead's path: slash3 halfway down, how far the blade points out to the side (in the chest's frame)
   const side = (key) => { Variant.v.bladeArc = key; const p = basePose(); Animator.evalClip(A.slash3, 0.16, copyPose(A.STANCE), p); return Math.abs(Math.sin(p.bY) * Math.cos(p.bP)); };
   const sa = side('A'), sb = side('B'); out.push(`slash3 halfway, the blade out to the side: A ${sa.toFixed(2)}, B ${sb.toFixed(2)}`);
@@ -157,8 +164,8 @@ check('variants', () => {
   out.push(`the first hit holds slash1 at ${ha === null ? 'no hit' : ha.toFixed(3)} s with A, ${hb === null ? 'no hit' : hb.toFixed(3)} s with B (its contact key ${sT.toFixed(3)})`);
   if (!(ha !== null && hb !== null && ha >= sT && hb < sT)) bad.push('hits freeze on');
   // the parry's darkness: the glow's numbers follow the pick (render runs, so draw a couple of frames)
-  const glow = {}; __draw(true); fresh(); for (const k of ['A', 'B', 'C']) { Variant.v.parryDark = k; FX.lit = 0.04; __run(2 / 60); glow[k] = +R.bloom.strength.toFixed(2); } __draw(false);
-  out.push(`the glow in a blackout: A ${glow.A}, B ${glow.B}, C ${glow.C}`);
+  const glow = {}; __draw(true); fresh(); for (const [k, n] of [['A', 0], ['B', 1], ['C', 2]]) { Settings.v.parryGlow = n; FX.lit = 0.04; __run(2 / 60); glow[k] = +R.bloom.strength.toFixed(2); } Settings.v.parryGlow = 0; __draw(false);
+  out.push(`the parry's darkness (a setting now): swell ${glow.A}, steady ${glow.B}, tight ${glow.C}`);
   if (!(glow.A > glow.B && glow.C === 0.35)) bad.push('parry darkness');
   Variant.v = saved; Variant.sync && document.querySelector('.try-row') && Variant.sync();
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };

@@ -4,7 +4,9 @@
 
 Pause → **Try options**. A is always what you approved. Switch, play, give each a ♥ / ✓ / ✗, then **Copy my picks** and paste the line to me. While an option other than A is on, the top-right corner says TRYING.
 - [ ] **Level 3: the rising cut's beat.** Playground, Vee, charge level 3 at an enemy. A: as you approved it (the rising cut moves straight on). B: as it was first written (a 0.36 s beat on the rising cut, a small freeze and camera kick on the down and rising cuts, the enemy driven into the roof). Those lines had been hidden by a comment since 10-01.
-- [ ] **The parry's darkness.** Parry anything in the dojo. A: as now (the glow swells when the lights go out). B: no swell. C: a tight glow everywhere (closest to pitch black with tiny bright highlights).
+- [ ] **Level 3: the route** (new, your idea). B, the chase: the wide cut sends them flying, she blinks to where they fly and the rising cut sends them up, she blinks above them, raises the overhead in the air, and drives them down into the roof. Try it with room around the enemy, and near a roof's edge.
+- [ ] **Settings → The parry's darkness** (it's a setting now, not an option): Swell / Steady / Tight.
+- [ ] **Leave the app mid-fight on the iPhone**: the sound should stop, and come back when you return.
 - [ ] **Hits freeze on.** Any cut that lands (the string on a big enemy). A: the end of the cut, as now (the blade has already slowed when the hit-stop holds it). B: the blade at full speed, mid-swing, its trail at its longest. You'll feel it more than see it: every hit's freeze is ~45 ms.
 - [ ] **Overhead cuts' path.** The string's overhead and the fall cut (and level 3's overhead). A: as now (the blade swings round her right side halfway). B: the blade stays in its cut's plane, over the top.
 

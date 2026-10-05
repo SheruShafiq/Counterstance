@@ -75,6 +75,11 @@ const Sound = (() => {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     ctx = new AC({ latencyHint: 'interactive' });
+    // Leaving the app stops the sound (the user, 2026-10-05: with the 'playback' session "it keeps playing after I exit the app
+    // too"): hidden or put away, the audio sleeps; back on screen, it wakes.
+    const sleep = () => { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) sleep(); else if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); });
+    window.addEventListener('pagehide', sleep);
     buildGraph();
     started = true;
     startAmbience();

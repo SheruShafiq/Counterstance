@@ -15,11 +15,11 @@ const Variant = {
         ['B', 'as it was written', 'a 0.36 s beat on the rising cut, a small freeze and camera kick on the down and the rising cuts, and the enemy driven into the roof']],
       coop: true,
     },
-    parryDark: {
-      name: "The parry's darkness", short: 'parry dark', where: 'any parry; the dojo at night shows it best',
-      opts: [['A', 'as now', 'when the lights go out, the glow swells around what is still lit'],
-        ['B', 'no swell', 'the dark stays dark: the glow stays as it was'],
-        ['C', 'a tight glow everywhere', 'a smaller, dimmer glow all the time: the closest to pitch black with tiny bright highlights']],
+    l3route: {
+      name: 'Level 3: the route', short: 'level 3 chase', where: 'Playground, Vee: charge level 3 at an enemy with room around them',
+      opts: [['A', 'where it starts, as now', 'every cut happens around the spot it started on; the overhead is raised standing on the roof'],
+        ['B', 'the chase', 'a wide cut sends them flying ~8 m; she blinks to where they fly and the rising cut sends them up; she blinks in front of them and above, raises the overhead in the air, and drives them down into the roof']],
+      coop: true,
     },
     hitFrame: {
       name: 'Hits freeze on', short: 'hit frame', where: 'every cut that lands: the string, the air cuts (a big enemy shows it best)',

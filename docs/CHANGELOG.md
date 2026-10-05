@@ -4,6 +4,13 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-05 · Level 3's chase (an option), the parry's darkness as a setting, the sound sleeps in the background
+
+- **Asked:** level 3 is "very limited to the area it started in, my hope was a wide cut to launch the enemy off into distance, than tp behind them to launch them in the air, then tp infront above them ... and overhead slashing them back into the ground. Make it far more mobile, fast and cool"; "I like all the parry effects, why dont we give player the option to choose"; on the iPhone the sound "keeps playing after I exit the app".
+- **Built:** Try options → "Level 3: the route" B, the chase (`elimChase`, `elimChaseFall` in vee.js): the wide cut pushes them at 24 m/s (~7 m before she catches them); a blink 1.5 m past them and the rising cut (up 15 m/s, ~3.7 m); a blink in front of them and above (~2 m over them), the overhead raised in the air for 0.26 s while they hang; then down with them at 36 m/s and the slam where they land. A unchanged. Settings → "The parry's darkness" (Swell / Steady / Tight) replaces the option. The audio context suspends when the page is hidden and resumes when it's back.
+- **Checked:** the `variants` check plays the chase (the enemy carried > 4 m, she rises > 2 m, ends free on the ground: measured 6.7 m and 4.7 m); a wide contact sheet of the whole chase; 43 checks pass.
+- **Not checked:** played by a person; near a roof's edge (an enemy sent 7 m may fall off); with guards and several enemies; the background sleep on a real iPhone.
+
 ## 2026-10-05 · Try options: switch, play, pick (CS-199 part 1, four of CS-198)
 
 - **Asked:** "I love the idea of options, the more the merrier, that way we can hopefully always get better out of what we already have".
