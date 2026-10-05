@@ -40,6 +40,7 @@ const Game = {
     if (P.rush && P.coilT < 0) d = Math.max(d + 1.6, 8.4) + P.rushBonus * 0.12; // the rush: far back, and it holds for as long as the rush does
     d -= (P.rushCharge || 0) * 0.7;                     // the coil draws the camera in, so the break can throw it out
     if (P.state === 'grapple') d += 1.6; // pulled back: you see the swing
+    if (P.state === 'elim' && P.elm && P.elm.chase) d = Math.max(d, 8); // level 3's chase crosses the roof and goes up: pulled back to hold it all (distance only, never the yaw)
     if (P.hardLock && P.hardLock.alive) d = Math.max(d, clamp(4.6 + Math.hypot(P.hardLock.x - P.x, P.hardLock.z - P.z) * 0.35, 4.6, 11)); // locked: far enough to hold you both
     return d;
   },

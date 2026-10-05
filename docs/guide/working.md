@@ -120,7 +120,7 @@ where we are, what they can try, what you need from them.
 
 ## Two agents in one repo
 
-The user runs more than one agent on Counterstance (Claude Code and Codex, 2026-10-03: "if you can give me or codex directly a task to delegate that way you can both work together in harmony").
+**Since 2026-10-05 only Claude Code works on Counterstance** (the user: "Codex is also officially no longer involved in the project in any capacity ... you are in charge of EVERYTHING!"). Several Claude sessions can still share the folder, so these still hold. Before that, the user ran two agents (Claude Code and Codex, 2026-10-03: "if you can give me or codex directly a task to delegate that way you can both work together in harmony").
 - **Claim your card** on the board (IN PROGRESS, with your name) before you start, and pull first.
 - **Handing work over:** write a brief in `docs/tasks/` (the user's words, what to build, which files are yours and which aren't, what "done" means; `docs/tasks/CODEX_CS-181_SHAPED_DESTRUCTION.md` is the model). The user passes it on.
 - **Stay in your files.** When you need a change in the other agent's files, write the exact lines in your report and let them apply it.

@@ -3328,14 +3328,8 @@ const Tune = {
 const Variant = {
   // id: { name, where (how to see it), opts: [[key, label, what it does]], coop: true if it changes the simulation (both players should match) }
   defs: {
-    l3beats: {
-      name: "Level 3: the rising cut's beat", short: 'level 3 beats', where: 'Playground, Vee: charge level 3 at an enemy (the third beat, the rising cut)',
-      opts: [['A', 'as you approved it', 'the rising cut moves on at once (about 9 ms)'],
-        ['B', 'as it was written', 'a 0.36 s beat on the rising cut, a small freeze and camera kick on the down and the rising cuts, and the enemy driven into the roof']],
-      coop: true,
-    },
     l3route: {
-      name: 'Level 3: the route', short: 'level 3 chase', where: 'Playground, Vee: charge level 3 at an enemy with room around them',
+      name: 'Level 3: in place, or the chase', short: 'level 3 chase', where: 'Playground, Vee: charge level 3 at an enemy with room around them',
       opts: [['A', 'where it starts, as now', 'every cut happens around the spot it started on; the overhead is raised standing on the roof'],
         ['B', 'the chase', 'a wide cut sends them flying ~8 m; she blinks to where they fly and the rising cut sends them up; she blinks in front of them and above, raises the overhead in the air, and drives them down into the roof']],
       coop: true,
@@ -10398,17 +10392,15 @@ Object.assign(Player, {
       this.elimBlink(e.x - dx * 0.7, e.y + 1.5, e.z - dz * 0.7); this.faceTo(e.x, e.z);
       this.anim.play(A.elimDown, 1); this.anim.clipT = (strikeT(A.elimDown) || 0.1) - 0.02;
       this.elimCleave(e, 14, 1.5, 0, '#ff5a3a'); this.elimArc([0, 1, 0], [dx, 0, dz], 1.7, 3.0, { y: 0.6, w: 0.55 }); // the red crescent, top to bottom through them
-      // (From 2026-10-01 the next statements sat inside the comment above and never ran, and the user approved level 3 as it ran:
-      // "goddamn perfection". They run only with the option "Level 3: the rising cut's beat" B, the user's to pick: QUESTIONS 142.)
-      if (Variant.is('l3beats', 'B')) { if (e.alive && !e.cfg.fly) e.vy = -24; Cam.kickDir(0, -1, 0, 1); Time.freeze(0.03); }
+      // (Here a comment hid a downward push, a camera kick and a 30 ms freeze from 10-01; restored as an option on 10-05, the user
+      // couldn't tell the difference, so level 3 stays as approved and they're gone.)
       this.vy = -10; m.at = this.stateT + 0.3; return;
     }
     if (m.step === 2) { // beside them on the roof, and back up
       const [x, z] = World.clampInside(e.x - dx * 1.2, e.z - dz * 1.2, 0.6); this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z);
       this.anim.play(A.elimRise, 1); this.anim.clipT = (strikeT(A.elimRise) || 0.12) - 0.02;
       this.elimCleave(e, 14, 1.5, 6); this.elimArc([-dz * 0.6, -0.8, dx * 0.6], [dx * 0.6 + dz * 0.4, 0.55, dz * 0.6 - dx * 0.4], 1.8, 2.6, { y: 0.9, w: 0.5 }); // and back up, low left to high right
-      // (Inside the comment above from 2026-10-01 too: without it the rising cut moves on at once, ~9 ms. Option B, QUESTIONS 142.)
-      if (Variant.is('l3beats', 'B')) { Cam.kickDir(0, 1, 0, 0.6); Time.freeze(0.03); m.at = this.stateT + 0.36; return; } // a short pop (launch 6, ~0.6 m), so they hang in front of the overhead instead of flying out of it
+      // (and here a 0.36 s beat, gone the same way: without it the rising cut moves straight on)
     }
     if (m.step === 3) { // one more blink (toward the stick if it points somewhere, else in front of them), and the overhead: held, then the slam
       const mv = this.worldMove(Input.stick()), mm = Math.hypot(mv[0], mv[1]);
@@ -10435,8 +10427,12 @@ Object.assign(Player, {
       this.anim.play(A.elimLow, 1); const k = strikeT(A.elimLow) || 0.31;
       m.pend = { at: this.stateT + k, fn: () => {
         if (!m.e.alive) return; this.faceTo(m.e.x, m.e.z); const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
-        this.elimCleave(m.e, 18, 1.6, 4); Time.freeze(0.035); Cam.punchZoom(-0.05); m.dir = [fx, fz];
-        if (free(m.e)) { m.e.vx = fx * 24; m.e.vz = fz * 24; m.e.vy = Math.max(m.e.vy, 6); } // across the roof: ~7 m by the time she catches them
+        this.elimCleave(m.e, 18, 1.6, 4); Time.freeze(0.035); Cam.punchZoom(-0.05);
+        // across the screen, the way the blade sweeps (her right) and a little on: sent straight ahead they flew down the camera's
+        // line of sight and only seemed to go up (the user, 2026-10-05: "the enemy still only goes up, never further")
+        const cr = Cam.right(_v1), side = cr.x * -fz + cr.z * fx >= 0 ? 1 : -1, rx = -fz * side, rz = fx * side, L = Math.hypot(rx * 0.85 + fx * 0.45, rz * 0.85 + fz * 0.45) || 1;
+        m.dir = [(rx * 0.85 + fx * 0.45) / L, (rz * 0.85 + fz * 0.45) / L];
+        if (free(m.e)) { m.e.vx = m.dir[0] * 24; m.e.vz = m.dir[1] * 24; m.e.vy = Math.max(m.e.vy, 6); } // ~7 m by the time she catches them
         this.elimArc([fz, 0, -fx], [fx, 0.3, fz], 2.2, 3.6, { core: '#ffffff', edge: '#fff0c0', rim: '#ff8a3a', w: 0.5, y: 0.7 }); // wide, white hot
         FX.screenFlash(0.18, '#fff2dc');
       } };
@@ -13575,6 +13571,7 @@ const Game = {
     if (P.rush && P.coilT < 0) d = Math.max(d + 1.6, 8.4) + P.rushBonus * 0.12; // the rush: far back, and it holds for as long as the rush does
     d -= (P.rushCharge || 0) * 0.7;                     // the coil draws the camera in, so the break can throw it out
     if (P.state === 'grapple') d += 1.6; // pulled back: you see the swing
+    if (P.state === 'elim' && P.elm && P.elm.chase) d = Math.max(d, 8); // level 3's chase crosses the roof and goes up: pulled back to hold it all (distance only, never the yaw)
     if (P.hardLock && P.hardLock.alive) d = Math.max(d, clamp(4.6 + Math.hypot(P.hardLock.x - P.x, P.hardLock.z - P.z) * 0.35, 4.6, 11)); // locked: far enough to hold you both
     return d;
   },

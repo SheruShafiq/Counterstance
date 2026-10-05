@@ -132,21 +132,6 @@ check('thunderLanding', () => {
 check('variants', () => {
   const out = [], bad = [], saved = { ...Variant.v };
   for (const [id, d] of Object.entries(Variant.defs)) { Variant.v[id] = undefined; if (Variant.get(id) !== d.opts[0][0]) bad.push(`${id} doesn't default to ${d.opts[0][0]}`); }
-  // level 3's beats: the gap before the overhead (the rising cut's beat), A as approved vs B as written
-  const beat = (key) => {
-    Variant.v.l3beats = key; const P = fresh(); const e = spawnDummy('ronin', 0, 4, 5000); face(e); __run(0.2);
-    const ts = [], nx = P.elimNext, fz = Time.freeze, frz = []; P.elimNext = function () { const r = nx.apply(this, arguments); ts.push(this.stateT); return r; };
-    Time.freeze = function (s) { if (P.state === 'elim') frz.push(s); return fz.apply(this, arguments); };
-    mouse(0, true); __run(1.5); Player.yaw = Math.atan2(e.x - P.x, e.z - P.z); mouse(0, false);
-    const seen = new Set(); __run(4, () => { seen.add(P.state); return seen.has('elim') && P.state === 'free'; });
-    P.elimNext = nx; Time.freeze = fz;
-    return { gap: ts.length > 3 ? ts[3] - ts[2] : 0, frz, ended: P.state };
-  };
-  const a = beat('A'), b = beat('B');
-  // (the freezes B adds must keep rule 2's 55 ms; a 60 ms guard-break freeze runs in both, QUESTIONS 139)
-  const added = b.frz.slice(); for (const f of a.frz) { const i = added.indexOf(f); if (i >= 0) added.splice(i, 1); }
-  out.push(`level 3's rising cut: A ${Math.round(a.gap * 1000)} ms, B ${Math.round(b.gap * 1000)} ms; B adds freezes of ${added.map((f) => Math.round(f * 1000) + ' ms').join(', ') || 'none'}`);
-  if (!(b.gap > 0.3 && a.gap < 0.05 && b.ended === 'free' && added.length && added.every((f) => f <= 0.055))) bad.push('level 3 beats');
   // level 3's route: the chase carries the fight across the roof (the enemy flies, she follows, the slam lands where they are)
   { Variant.v.l3route = 'B'; const P = fresh(); const e = spawnDummy('ronin', 0, 3, 5000); face(e); __run(0.2); const x0 = e.x, z0 = e.z;
     mouse(0, true); __run(1.5); Player.yaw = Math.atan2(e.x - P.x, e.z - P.z); mouse(0, false); const seen = new Set(); let top = 0;

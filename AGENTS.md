@@ -1,6 +1,7 @@
 # AGENTS.md: how to work on Counterstance
 
-The core every agent loads (Claude Code through CLAUDE.md, Codex directly). It is short on purpose (the docs diet, 2026-10-05:
+The core every session loads (Claude Code through CLAUDE.md; any other agent reads AGENTS.md directly). Since 2026-10-05 Claude Code
+owns the whole project: Codex is no longer involved (the user: "you are in charge of EVERYTHING!"). It is short on purpose (the docs diet, 2026-10-05:
 "its also getting enormous and a drag to keep up with"): the detail lives in `docs/guide/` and is read when the work needs it.
 
 **Counterstance** is a stylised 3D samurai parry-action game in raw three.js r170 and classic-script JS, where everything is

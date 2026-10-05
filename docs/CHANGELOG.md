@@ -4,6 +4,14 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-05 · The chase reads from the play camera; Codex out, Claude owns everything
+
+- **Asked:** "I refreshed the page, tried it again with preset B, I must be blind, but the enemy still only goes up, never further"; "Codex is also officially no longer involved ... you are in charge of EVERYTHING!"
+- **Why it looked that way:** the code worked (the harness measured 6.7 m, with the enemy's AI on too), but the wide cut sent them straight ahead, down the camera's line of sight: on screen, away reads as up and smaller. And there were two level 3 options with near-identical names.
+- **Built:** the wide cut sends them across the screen (the blade's way, 85% sideways, 45% on: 8.4 m in the check); the camera pulls back to 8 m during the chase (distance only, never the yaw); the "rising cut's beat" option removed (the user couldn't tell A from B: level 3 stays as approved, the hidden lines deleted for good). AGENTS, BOARD and the working guide say Codex is out.
+- **Checked:** the chase from the gameplay camera, with the enemy's AI on (a contact sheet: they fly off to the side, she hangs above them, the slam); 42 checks pass.
+- **Not checked:** played by a person; near roof edges.
+
 ## 2026-10-05 · Level 3's chase (an option), the parry's darkness as a setting, the sound sleeps in the background
 
 - **Asked:** level 3 is "very limited to the area it started in, my hope was a wide cut to launch the enemy off into distance, than tp behind them to launch them in the air, then tp infront above them ... and overhead slashing them back into the ground. Make it far more mobile, fast and cool"; "I like all the parry effects, why dont we give player the option to choose"; on the iPhone the sound "keeps playing after I exit the app".
