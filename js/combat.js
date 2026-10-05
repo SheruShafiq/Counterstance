@@ -145,8 +145,12 @@ const Combat = {
   },
 
   addWeight(w) { this.carry = (this.carry || 0) + w; const whole = Math.floor(this.carry + 1e-6); this.carry -= whole; this.debt += whole; }, // Weight with no parry behind it (Tune: Weight per hit)
+  // The streak rewards you (the user, 2026-10-05: "Streaks should have bonuses, for example more weight per parry, increased damage or
+  // something? Streaks should defietely reward you"): each tier, +10% Weight per parry and +5% damage, no ceiling (Counters keep their +12%)
+  weightBonus() { return 1 + 0.1 * this.tier; },
+  dmgBonus() { return 1 + 0.05 * this.tier; },
   gain(n = 1, w = n) { // n: parries for the streak; w: the Weight it's worth (fractions carry)
-    this.streak += n; this.carry = (this.carry || 0) + w * Tune.get('weightMult'); const whole = Math.floor(this.carry + 1e-6); this.carry -= whole; this.debt += whole;
+    this.streak += n; this.carry = (this.carry || 0) + w * Tune.get('weightMult') * this.weightBonus(); const whole = Math.floor(this.carry + 1e-6); this.carry -= whole; this.debt += whole;
     if (n > 0 && Player.def.onStreak) Player.def.onStreak(Player, n); // the hero hears it (Clyde's gun climbs a rung per parry)
     this.best = Math.max(this.best, this.streak);
     this.stats.parries += n;
@@ -157,7 +161,7 @@ const Combat = {
   breakStreak() {
     if (this.streak >= 3) HUD.streakBroken(this.streak);
     this.streak = 0; this.tier = 0;
-    if (this.debt > 0) { const was = this.debt, lost = Math.ceil(this.debt / 2); this.debt -= lost; HUD.debtLost(lost); this.lostToHit(lost, lost / was); }
+    // (the Weight is no longer touched: since 2026-10-05 it's kept until spent)
   },
   // Weight a hit took (half of it, or all of it when the hit breaks a charge), and what share of it that was: the hero hears it (the
   // user, 2026-10-03, of Clyde's gun: "however much weight you loose on hit, it drops u by that much")

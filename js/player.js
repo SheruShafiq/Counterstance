@@ -708,7 +708,8 @@ const Player = {
     Touch.buzz(35);
     if (Settings.get('playerNumbers') && s.dmg > 0) FX.text(this.x, this.y + 2.1, this.z, `-${Math.round(s.dmg)}`, { size: 22 + 4 * Math.log10(s.dmg), color: '#ff4058', life: 1, vy: 110, num: true }); // what that cost you
     // a hit costs health, that's it: parries stack until spent (the user, 2026-10-05: "Parries will no longer be lost on hit ... Parries
-    // stack infinitely until spent. On hit you take damage, that's it.")
+    // stack infinitely until spent. On hit you take damage, that's it."). Whether it still ends the streak (not the Weight) is an option
+    if (!s.friendly && Variant.is('streakHit', 'B')) Combat.breakStreak();
     if (this.hyperarmor > 0) { FX.glow(this.x, this.y + 1, this.z, 0.8, COL.red, 0.2); if (this.hp <= 0) this.die(); return; }
     this.iframes = 0.35;
     const dx = this.x - s.fx, dz = this.z - s.fz, L = Math.hypot(dx, dz) || 1;
@@ -797,7 +798,7 @@ const Player = {
       this.bladeFlash = Math.max(this.bladeFlash, Math.min(1, 0.25 + CL * 0.1)); // brighter with every level
       if ((form === 'release' || form === 'thunder') && this.gatherT % 1.3 < dtReal) { const h = this.J.head, f = [Math.sin(this.yaw), Math.cos(this.yaw)]; for (let i = 0; i < 3; i++) FX.smoke(h.x + f[0] * 0.18, h.y - 0.05, h.z + f[1] * 0.18, { r: 0.08, life: 0.9, color: '#d8d0c8', vy: 0.25, alpha: 0.35 }); } // the breath, Zenitsu's
       if (form === 'release') { // a dome: the reach, growing with the charge
-        const Rr = Game.releaseRadius(Combat.debt, CL);
+        const Rr = Game.releaseRadius(Game.counterCost('release'), CL);
         for (let i = 0; i < 6; i++) { const h = Rr * (i / 6) * 0.55, rr = Math.sqrt(Math.max(0, Rr * Rr - (h / 0.55) * (h / 0.55))); FX.quad(T_GROUND_RING, this.x, this.y + 0.05 + h, this.z, i === 0 ? '#fff3c8' : COL.gold, 0.6 * (1 - i / 7), rr, { thick: i === 0 ? 0.07 : 0.045 }); }
         FX.keyLight(J.tip.x, J.tip.y, J.tip.z, 0.4 + CL * 0.12, COL.gold);
       } else if (form === 'thunder') { // low and still; lightning answers out of the ground; the path lies ahead, a star at every corner
@@ -862,7 +863,7 @@ const Player = {
   },
   abandonGather(reason) {
     Sound.gatherStop(false); Sound.starHum(0); Sound.thunderHum(0); Cam.cine = null; this.sheathed = false;
-    const lost = Combat.debt; Combat.debt = 0; HUD.debtLost(lost, reason); // a Counter's charge holds all your Weight: interrupted, it's what you invested (2026-10-05)
+    const lost = Game.counterCost(); Combat.debt -= lost; HUD.debtLost(lost, reason); // interrupted: the Counter's price is gone, the rest stays (2026-10-05)
     this.state = 'free'; this.gatherT = 0; this.gatherLevel = 0;
     Time.ambientTarget = 1; Cam.distTarget = Game.camDist();
     this.anim.setProc(procIdle, 0.08);
@@ -870,7 +871,7 @@ const Player = {
   },
   breakGather() {
     Sound.gatherStop(true); Sound.breakCharge(); Sound.starHum(0); Sound.thunderHum(0); Cam.cine = null; this.sheathed = false;
-    const lost = Combat.debt; Combat.debt = 0; HUD.debtLost(lost, 'broken'); Combat.lostToHit(lost, 1);
+    const was = Combat.debt, lost = Game.counterCost(); Combat.debt -= lost; HUD.debtLost(lost, 'broken'); Combat.lostToHit(lost, was > 0 ? lost / was : 1); // the price, not everything (2026-10-05)
     this.gatherT = 0; this.gatherLevel = 0;
     Time.ambientTarget = 1; Cam.distTarget = Game.camDist();
     for (let i = 0; i < 26; i++) FX.shard(this.x, this.y + 1.1, this.z, rand(-6, 6), rand(2, 8), rand(-6, 6), { size: rand(0.05, 0.12), color: COL.gold, life: 0.9 });

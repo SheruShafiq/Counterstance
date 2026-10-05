@@ -334,9 +334,9 @@ const Gun = {
 
   // ── his Counters (E): the Weight picks which (Vee's four rungs onto his three), the charge makes it bigger; the gun becomes it ──
   startForm(form, level) {
-    const P = Player, key = GUN_COUNTERS[form] || 'spree', C = GUN_SPECIALS[key], debt = Combat.debt, L = Math.max(1, level), G = P.gun || (this.init(P), P.gun);
+    const P = Player, key = GUN_COUNTERS[form] || 'spree', C = GUN_SPECIALS[key], debt = Game.counterCost(form), L = Math.max(1, level), G = P.gun || (this.init(P), P.gun);
     if (G.form) this.endForm(P, true); // (a second Counter inside the first replaces it)
-    Combat.debt = 0; Combat.stats.releases++; Game.settleGather(); P.state = 'free'; P.anim.setProc(procIdle, 0.1);
+    Combat.debt -= debt; Combat.stats.releases++; Game.settleGather(); P.state = 'free'; P.anim.setProc(procIdle, 0.1); // its price only (2026-10-05)
     G.form = key; G.formT = G.formMax = C.dur * (1 + 0.15 * (L - 1)); G.shots = C.shots ? C.shots + (L - 1) : Infinity; G.next = 0.25; G.chargeT = 0; G.rel = 0; G.spool = 0; G.preview = null;
     G.formDmg = (60 + 16 * debt) * (1 + 0.35 * (L - 1)) * (1 + 0.12 * Combat.tier); // the same budget as Vee's Counter of that Weight
     if (P.fpp) { P.fpp = false; G.fppBack = true; } // seen from outside while it lasts, as Shion's is, and back into his eyes after

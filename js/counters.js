@@ -31,6 +31,10 @@ Object.assign(Game, {
     if (debt >= COUNTER_FORMS.kagura.debt) return 'kagura';
     return 'release';
   },
+  // What a Counter costs: its own price, no more; the rest of your Weight stays (the user, 2026-10-05: "counter doesnt spend all parries,
+  // only however many it costs. Counter charging further doesnt cost parries, that's just you taking the risk to get hit traded in for
+  // more damage/impact/range"). The charge's level is what makes it bigger.
+  counterCost(form = this.counterForm(0)) { return Math.min(Math.max(0, Combat.debt), COUNTER_FORMS[form].debt); },
   releaseRadius(debt, L) { return (9 + 0.6 * debt) * (0.85 + 0.15 * Math.max(1, L)); }, // the Release's reach (game.js), shown as the gather's dome
   kaguraTargets(L) { // nearest first, at any distance: the charge decides how many
     const P = Player;
@@ -53,8 +57,8 @@ Object.assign(Game, {
   },
   // shared set-up: the Weight is spent, the hero is committed, the world holds its breath
   beginCounter(form, level) {
-    const P = Player, debt = Combat.debt, L = Math.max(1, level);
-    Combat.debt = 0; Combat.stats.releases++;
+    const P = Player, debt = this.counterCost(form), L = Math.max(1, level);
+    Combat.debt -= debt; Combat.stats.releases++;
     Sound.gatherStop(true); Sound.starHum(0); Sound.thunderHum(0);
     P.state = 'release'; P.hyperarmor = 99; P.vx = P.vy = P.vz = 0;
     const R = 12 + debt * 0.5;
@@ -343,8 +347,8 @@ Object.assign(Game, {
   // steer a mark on the ground, and click to bring the sky down there. The Zenitsu clips are a reference, not a script: we kept
   // the near-silent glint at the guard, straight lines with stars at the corners, lightning on
   // the floor, the beat where they haven't noticed, the roar, the click.
-  thunderPlan(L, debt = Combat.debt) {
-    const P = Player, god = L >= THUNDER_GOD_LEVEL, n = god ? 99 : 1 + clamp(debt - COUNTER_FORMS.thunder.debt, 0, 5);
+  thunderPlan(L) { // more strikes the longer it charged (was: the Weight past its price, which it no longer takes: 2026-10-05)
+    const P = Player, god = L >= THUNDER_GOD_LEVEL, n = god ? 99 : 1 + clamp(L - 1, 0, 5);
     const pool = Enemies.list.filter((e) => e.alive && e.state !== 'spawn'), out = [];
     let x = P.x, z = P.z, dx = Math.sin(P.yaw), dz = Math.cos(P.yaw);
     while (out.length < n && pool.length) {

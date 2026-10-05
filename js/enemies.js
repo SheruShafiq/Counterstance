@@ -467,7 +467,8 @@ class Enemy {
   }
   takeHit(h) {
     if (!this.alive || (this.state === 'spawn' && this.spawnMode === 'fade')) return;
-    if (this.remote) { Net.forwardHit(this, h); this.hitFlash = 1; this.shownHpT = 2.5; Net.muted++; try { dmgNumber(this, h.dmg * (this.netBroken ? 2 : 1), h.kind, this.netBroken); } finally { Net.muted--; } return; } // the host decides what it does (the number is shown here at once)
+    // a guest's hit carries its own streak bonus (added before it travels; the host adds none to it)
+    if (this.remote) { h = { ...h, dmg: h.dmg * Combat.dmgBonus() }; Net.forwardHit(this, h); this.hitFlash = 1; this.shownHpT = 2.5; Net.muted++; try { dmgNumber(this, h.dmg * (this.netBroken ? 2 : 1), h.kind, this.netBroken); } finally { Net.muted--; } return; } // the host decides what it does (the number is shown here at once)
     if (h.breakGuard && GUARDS[this.type] && !this.simple && this.state === 'idle' && this.onGround) this.breakPosture(); // level 3 (FB-020): a raised guard shatters under it (held still by the combo or not)
     const broken = this.state === 'broken';
     if (h.kind === 'yank') return this.yanked(h);
@@ -476,7 +477,7 @@ class Enemy {
       if (h.dmg > 0) { this.hp -= h.dmg; this.hitFlash = 1; this.shownHpT = 2.5; dmgNumber(this, h.dmg, 'grounded', false); if (this.hp <= 0) this.die(h); }
       return;
     }
-    const dm = h.dmg * (broken ? 2 : 1) * (h.kind === 'release' && Net.merged() ? 1.5 : 1) * Tune.get('playerDmg'); // co-op: merged Counters hit half again as hard
+    const dm = h.dmg * (broken ? 2 : 1) * (h.kind === 'release' && Net.merged() ? 1.5 : 1) * Tune.get('playerDmg') * (Net.muted ? 1 : Combat.dmgBonus()); // co-op: merged Counters hit half again as hard; the streak's bonus (a partner's hit arrives with theirs)
     this.hp -= dm; this.hitFlash = 1; this.shownHpT = 2.5;
     dmgNumber(this, dm, h.kind, broken);
     const [dx, dz] = h.dir || [0, 1]; const L = Math.hypot(dx, dz) || 1;

@@ -116,7 +116,7 @@ Object.assign(Player, {
     const can = Math.max(1, w.L) + Math.floor(Math.max(0, Combat.debt) / WHEEL_COST), last = TH[TH.length - 1];
     const want = TH.filter((t) => this.stateT >= t).length + (this.stateT > last ? Math.floor((this.stateT - last) / 0.35) : 0);
     if (want > w.L && w.L < can) {
-      const L0 = w.L; w.L = Math.min(want, can); Combat.debt -= WHEEL_COST * (Math.max(1, w.L) - Math.max(1, L0)); Sound.say('wheelLevel', { L: w.L });
+      const L0 = w.L; w.L = Math.min(want, can); Combat.debt -= WHEEL_COST * (Math.max(1, w.L) - Math.max(1, L0)); Sound.say('wheelLevel', { L: Math.min(4, w.L) }); Sound.strain(w.L, { from: 4, d: 0.3, gain: 0.3 }); // past the old four: the body strains, not higher (2026-10-05)
       FX.ring(this.x, this.y + 1, this.z, 0.4, 1.6 + softLv(w.L, 4) * 0.35, { color: w.L >= 3 ? COL.gold : '#e8f6ff', life: 0.25, thick: 0.06 });
       if (w.L >= 2) HUD.notes.push({ text: `WHEEL · LEVEL ${w.L} · −${WHEEL_COST * (w.L - 1)} WEIGHT`, t: 0, color: w.L >= 3 ? COL.gold : '#e8f6ff' });
     }
@@ -151,7 +151,7 @@ Object.assign(Player, {
     this.whl = { e, L, aim, phase: 'fly', hits: 0, passed: new Set(), cutAt: 0, N: 12 + 6 * L, iv: Math.max(0.02, 0.04 - 0.005 * L), sp: 38 + 8 * sL, area: 2.6 + 0.8 * sL };
     if (e) this.faceTo(e.x, e.z); else this.faceTo(aim[0], aim[2]);
     this.anim.play(A.wheel, 0); this.anim.clipT = (strikeT(A.wheel) || 0.1) + 0.02; // blades out
-    Sound.say('wheelLaunch', { L }); this.gasPuff(1.4 + 0.3 * sL); Cam.punchZoom(-0.06 - 0.01 * sL); Cam.addTrauma(0.2 + 0.05 * sL);
+    Sound.say('wheelLaunch', { L: Math.min(4, L) }); Sound.strain(L, { from: 4, d: 0.8 }); this.gasPuff(1.4 + 0.3 * sL); Cam.punchZoom(-0.06 - 0.01 * sL); Cam.addTrauma(0.2 + 0.05 * sL);
     const c = e ? e.center : aim; FX.speedLines = Math.max(FX.speedLines, 0.3 + 0.08 * sL); FX.speedCenter = [c[0], c[1], c[2]];
   },
   stateWheel(dt) {

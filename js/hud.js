@@ -326,7 +326,7 @@ const HUD = {
         const bw = 150 * s;
         ctx.fillStyle = 'rgba(244,239,228,0.15)'; ctx.fillRect(cx - bw / 2, cy + 56 * s, bw, 2 * s);
         ctx.fillStyle = tier > 0 ? tierColor(tier, 70) : COL.paper; ctx.fillRect(cx - bw / 2, cy + 56 * s, bw * clamp01((st - prev) / (next - prev)), 2 * s);
-        ctx.fillStyle = 'rgba(244,239,228,0.35)'; ctx.font = `${txs(10, s)}px ${FONT.mono}`; ctx.fillText(tier > 0 ? `COUNTERS +${12 * tier}%   ·   NEXT ${nextName} AT ${next}` : `NEXT ${nextName} AT ${next}`, cx, cy + 70 * s); // what it gives, not a balance to spend
+        ctx.fillStyle = 'rgba(244,239,228,0.35)'; ctx.font = `${txs(10, s)}px ${FONT.mono}`; ctx.fillText(tier > 0 ? `WEIGHT +${10 * tier}% · DAMAGE +${5 * tier}% · COUNTERS +${12 * tier}%   ·   NEXT ${nextName} AT ${next}` : `NEXT ${nextName} AT ${next}`, cx, cy + 70 * s); // what it gives, not a balance to spend
       }
     }
     if (Combat.flow.active && Combat.flow.count > 0) {

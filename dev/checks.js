@@ -343,6 +343,15 @@ check('weightRules', () => {
   P = fresh(); Combat.debt = 10; const six = [[0, 6], [1.5, 7], [-1.5, 7.5], [2, 9], [-2, 10], [0, 11]].map(([x, z]) => spawnDummy('ronin', x, z)); face(six[0]); P.target = P.hardLock = null; __run(0.1);
   mouse(0, true); __run(3, () => P.state === 'iaiCharge' && P.iaiLevel >= 2); mouse(0, false); __run(1 / 60);
   const marked = six.filter((e) => e.lightTag).length; if (marked !== 6 || Combat.debt !== 10 - 2 * SPRAY_COST) bad.push('the spray'); out.push(`the spray, six ahead on 10 Weight: ${marked} marked, Weight ${Combat.debt}`);
+  // a Counter costs its price, no more ("counter doesnt spend all parries, only however many it costs"); interrupted, the price is gone
+  const star = COUNTER_FORMS.star.debt;
+  P = fresh(); spawnDummy('ronin', 0, 5, 1e5); Combat.debt = 70; hold('KeyE', true); __run(1.2); hold('KeyE', false); __run(4, () => P.state === 'free'); const afterC = Combat.debt;
+  if (afterC !== 70 - star) bad.push('the Counter'); out.push(`a Star on 70 Weight: ${afterC} left (its price ${star})`);
+  P = fresh(); Combat.debt = 70; hold('KeyE', true); __run(0.6); const g = P.state; P.hyperarmor = 0; P.iframes = 0; P.takeHit({ dmg: 5, fx: P.x, fz: P.z - 2, weight: 'heavy' }); hold('KeyE', false); __run(0.3);
+  if (g !== 'gather' || Combat.debt !== 70 - star) bad.push('a broken Counter'); out.push(`a Counter's charge broken (${g}): ${Combat.debt} left`);
+  // the streak rewards you: more Weight a parry, more damage
+  P = fresh(); Combat.gain(60, 0); const t = Combat.tier, wb = Combat.weightBonus(), db = Combat.dmgBonus(); const e = spawnDummy('ronin', 0, 3, 1e5), h0 = e.hp; e.takeHit({ dmg: 10, dir: [0, 1], power: 0.1, kind: 'slash' });
+  if (!(t > 0 && wb > 1 && Math.abs((h0 - e.hp) - 10 * db * Tune.get('playerDmg')) < 0.01)) bad.push('the streak'); out.push(`a 60 streak: tier ${t}, Weight ×${wb.toFixed(1)}, damage ×${db.toFixed(2)} (a 10 hit took ${(h0 - e.hp).toFixed(1)})`);
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
 });
 // ── The wheel's charge cuts what it touches (the user, 2026-10-05: "when charging the wheel, am spinning already, yet if there are
@@ -477,7 +486,7 @@ check('clydeLadder', () => {
   if (!(r1 < r0) || G.ladder !== 'shotgun') bad.push('no better through its band'); out.push(`shotgun ${r0.toFixed(2)} s → ${r1.toFixed(2)} s a blast`);
   Combat.gain(7, 0); P.takeHit({ dmg: 5, fx: P.x, fz: P.z - 2, weight: 'light' }); __run(0.05); if (G.level !== 36) bad.push('a hit'); out.push(`36, a hit (no Weight lost since 2026-10-05) → ${G.level}`); __run(0.45); P.iframes = 0; P.hp = P.maxHp;
   Combat.debt = 8; hold('KeyE', true); __run(0.3); P.takeHit({ dmg: 5, fx: P.x, fz: P.z - 2, weight: 'light' }); hold('KeyE', false); __run(0.1);
-  if (G.level !== 0 || G.ladder !== 'pistol') bad.push('a broken charge'); out.push(`a hit through a charge (all the Weight) → ${G.level} (${G.ladder})`);
+  if (G.level !== 9 || G.ladder !== 'pistol') bad.push('a broken charge'); out.push(`a hit through a charge on 8 Weight (the Release's price, 6 of 8, is gone since 2026-10-05) → ${G.level} (${G.ladder})`);
   Player.setHero('vee', true);
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
 });

@@ -19,6 +19,11 @@ const Variant = {
       opts: [['A', 'as now', "the blade's angles blend one by one, so an overhead swings round the right side"],
         ['B', 'in its own plane', 'the blade travels in the plane of its cut: overheads come over the top; flat cuts are unchanged']],
     },
+    streakHit: {
+      name: 'A hit and your streak', short: 'streak on hit', where: 'the parry streak (top middle): get hit with a streak going',
+      opts: [['A', 'it carries on', "a hit costs health only: the streak and its bonuses keep climbing all run (your Weight always stays)"],
+        ['B', 'a hit ends it', "a hit ends the streak and its bonuses, so a long one is worth protecting (your Weight still stays)"]],
+    },
   },
   v: {}, votes: {},
   load() { try { const s = JSON.parse(localStorage.getItem('cs3_variants') || '{}'); this.v = s.v || {}; this.votes = s.votes || {}; } catch (e) { /* storage blocked: defaults */ } },

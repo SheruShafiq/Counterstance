@@ -1503,7 +1503,7 @@ const Sound = (() => {
   }
   function rushLaunch(bonus = 0) { // the launching step: a boom under the feet
     if (!ok()) return;
-    const t = now(), d = out('sfx', 0), k = 1 + bonus * 0.06;
+    const t = now(), d = out('sfx', 0), k = 1 + Math.min(6, bonus) * 0.06; strain(bonus / 1.2, { d: 0.7 });
     sub({ t, f: 95, f2: 32, d: 0.35, gain: 0.9 * k, dest: d });
     noise({ buf: brown, t, a: 0.004, d: 0.3, gain: 0.7 * k, dest: d, filter: 'lowpass', f: 1400, f2: 120, fTime: 0.25, shaper: softCurve });
     noise({ t, a: 0.01, d: 0.25, gain: 0.3, dest: d, filter: 'bandpass', f: 600, f2: 3200, q: 1.1, verbAmt: 0.3 });
@@ -1542,15 +1542,17 @@ const Sound = (() => {
   function jumpTier(tier) {
     if (!ok()) return;
     const t = now(), d = out('sfx', 0);
-    sub({ t, f: Math.max(28, 110 - tier * 8), f2: 45, d: 0.2, gain: 0.5 + tier * 0.06, dest: d }); // (guards: tiers have no ceiling since 2026-10-05; past them it may strain, on purpose)
-    tone({ type: 'triangle', f: Math.min(14000, 392 * Math.pow(2, tier * 3 / 12)), t, a: 0.002, d: 0.3, gain: 0.12, dest: d, verbAmt: 0.4 });
+    const tc = Math.min(5, tier); strain(tier, { d: 0.35, gain: 0.3 }); // past the old ceiling the pitch stops rising and the body strains instead (2026-10-05)
+    sub({ t, f: 110 - tc * 8, f2: 45, d: 0.2, gain: 0.5 + tc * 0.06, dest: d });
+    tone({ type: 'triangle', f: 392 * Math.pow(2, tc * 3 / 12), t, a: 0.002, d: 0.3, gain: 0.12, dest: d, verbAmt: 0.4 });
     crack({ t, gain: 0.2, dest: d, f: 3000, d: 0.012 });
   }
   // The charged jump leaving the ground: a thump for free, a detonation for Weight.
   function jumpLaunch(c, tier) {
     if (!ok()) return;
     if (tier > 0) hush(0.03);
-    const t = now() + (tier > 0 ? 0.035 : 0), d = out('sfx', 0), k = c * 0.5 + tier * 0.4;
+    const t = now() + (tier > 0 ? 0.035 : 0), d = out('sfx', 0), k = c * 0.5 + Math.min(5, tier) * 0.4; strain(tier, { d: 0.8, t });
+    tier = Math.min(tier, 5 + Math.log2(1 + Math.max(0, tier - 5))); // the rest grows slowly past the ceiling; the strain is what grows
     if (tier > 0) { slam({ t, size: Math.min(1.2, tier / 4), dest: d }); jet({ t, d: Math.min(2.5, 0.35 + tier * 0.12), f0: 120, glide: 1.6, gain: 0.12 + tier * 0.04, dest: d }); }
     if (tier >= 3) explode({ t, size: Math.min(6, (tier - 2) * 0.3), dest: d });
     sub({ t, f: 90, f2: 30, d: Math.min(2.5, 0.3 + tier * 0.08), gain: 0.5 + k * 0.4, dest: d });
@@ -1561,8 +1563,8 @@ const Sound = (() => {
   function rushBurn(bonus) { // Weight poured into the step: each one a notch higher
     if (!ok()) return;
     const t = now(), d = out('sfx', 0);
-    tone({ type: 'triangle', f: 330 * Math.pow(2, Math.min(36, bonus) / 12 / 1.2), t, a: 0.002, d: 0.12, gain: 0.12, dest: d, verbAmt: 0.3 });
-    crack({ t, gain: 0.15, dest: d, f: 4000, d: 0.01 });
+    tone({ type: 'triangle', f: 330 * Math.pow(2, Math.min(6, bonus) / 12 / 1.2), t, a: 0.002, d: 0.12, gain: 0.12, dest: d, verbAmt: 0.3 });
+    crack({ t, gain: 0.15, dest: d, f: 4000, d: 0.01 }); strain(bonus / 1.2, { d: 0.3, gain: 0.3 });
   }
   function rushLost() { // the Weight's raise runs out: a falling note, a breath of air
     if (!ok()) return;
@@ -1707,12 +1709,12 @@ const Sound = (() => {
   // the ear follows the pitch and hears "bwow". What reads as real is a dense, broadband snap, an inharmonic material that
   // rings for a moment (modes), a body with no audible slide, saturation and glue, the space around it, and width.
   // These are new pieces; the old sounds don't use them (Q44 stands until the user says otherwise).
-  function bus(pan = 0, { drive = 0, comp = true, width = 0 } = {}) { // one sound's own glue: saturation, then a compressor that lets the snap through
+  function bus(pan = 0, { drive = 0, comp = true, width = 0, to = null } = {}) { // one sound's own glue: saturation, then a compressor that lets the snap through
     const inp = ctx.createGain(); let node = inp;
     if (drive) { const ws = ctx.createWaveShaper(); ws.curve = distCurve(drive); ws.oversample = '2x'; node.connect(ws); node = ws; }
     const dc = ctx.createBiquadFilter(); dc.type = 'highpass'; dc.frequency.value = 22; dc.Q.value = 0.6; node.connect(dc); node = dc; // a shaper turns silence into a constant offset (an even curve has no zero point): a DC block, or it hums at -60 dB forever (measured 2026-10-01)
     if (comp) { const c = ctx.createDynamicsCompressor(); c.threshold.value = -18; c.knee.value = 4; c.ratio.value = 5; c.attack.value = 0.006; c.release.value = 0.09; node.connect(c); node = c; } // 6 ms attack: the transient gets through before the squeeze
-    node.connect(out('sfx', pan)); return inp;
+    node.connect(to || out('sfx', pan)); return inp; // to: another node to land in (strain's level, after the drive)
   }
   // A struck material: a short noise burst rings a bank of narrow resonators at the material's own (inharmonic) modes.
   // Decay per mode sets the material (steel rings long and high, stone is short and dull, flesh barely rings at all).
@@ -1830,6 +1832,20 @@ const Sound = (() => {
     modal({ t, mat: 'katana', pitch: 2.4, gain: 0.0042, dest: B, damp: 1.6, verbAmt: 0.3 });
     noise({ t, a: 0.001, d: 0.035, gain: 0.085, dest: B, filter: 'highpass', f: 6500 }); // the tick of light on the edge
     if (last) modal({ t: t + 0.07, mat: 'katana', pitch: 3.0, gain: 0.0035, dest: B, damp: 1.6, verbAmt: 0.3 });
+  }
+  // The body labouring under a charge past its old ceiling (2026-10-05; the user: "Sounds at extreme charges just keep getting higher
+  // pitched, I was hoping for more bassy, hefty gnarly sounds, like the body struggling to keep up"). lv past `from` adds, growing by
+  // its logarithm: a low growl (two saws beating, driven, darkened), the frame creaking (slab and body resonators, lower and slower),
+  // grinding grit and a rumble under it all. The rising pitches stop at the old ceiling; this is what grows instead.
+  function strain(lv, { from = 5, d = 0.45, pan = 0, t = now(), gain = 1 } = {}) { // gain: ~0.3 for a charge's ticks, 1 for its launch
+    const s = lv - from; if (s <= 0 || !ok()) return; const k = Math.log2(1 + s), G = ctx.createGain(), B = bus(pan * 0.5, { drive: 2 + Math.min(6, k * 1.5), to: G }); G.gain.value = gain; G.connect(out('sfx', pan * 0.5)); // the level after the drive (before it, the drive put it back)
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 180 + 40 * Math.min(6, k); lp.Q.value = 1.4; lp.connect(B);
+    const f0 = Math.max(32, 58 - 4 * k), D = d + 0.08 * Math.min(8, k);
+    for (const det of [-14 - 3 * k, 11 + 3 * k]) tone({ type: 'sawtooth', f: f0, f2: f0 * 0.82, t, a: 0.02, d: D, gain: Math.min(0.35, 0.07 + 0.05 * k), dest: lp, detune: det });
+    modal({ t: t + crand(0, 0.03), mat: 'slab', pitch: Math.max(0.35, 0.7 - 0.05 * k) * crand(0.95, 1.05), gain: Math.min(0.7, 0.2 + 0.08 * k), dest: B, damp: 0.6 });
+    for (let i = 0; i < Math.min(5, 1 + Math.floor(k)); i++) modal({ t: t + 0.04 + i * crand(0.04, 0.09), mat: 'body', pitch: crand(0.4, 0.6), gain: Math.min(0.5, 0.12 + 0.05 * k), dest: B }); // the frame creaking
+    grit({ t: t + 0.02, d: D, n: Math.min(40, 8 + 6 * k), f: 700, q: 2, gain: Math.min(0.35, 0.08 + 0.04 * k), dest: B, settle: false });
+    noise({ buf: brown, t, a: 0.05, d: D, gain: Math.min(0.6, 0.15 + 0.07 * k), dest: B, filter: 'lowpass', f: 140, f2: 60, fTime: D });
   }
   // Levels 1 and 2 as a pair (CS-218, 2026-10-05). The spray: a flick of the blade and a fan of light scattering off it, glassy and
   // quick. Each tag: a small high ping where it lands (later the farther it flew, higher for each one). Each leg of the chain: a whip
@@ -2288,7 +2304,7 @@ const Sound = (() => {
     parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, pierceTell, boltAction, enemyBlock: hotFn('enemyBlock', enemyBlock), deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, kneeLand, postureBreak, killConfirm, lastKill, dropBoom, gasBurst, lift, sonicBoom, cloudPass, apex, grappleMiss, grappleStow, grappleDry, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
     starChord, starHum, kaguraSlash, dragonCoil, kaguraSun2, dragon2, dragonCrash2, flameBed, dip, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
     gatherStart, gatherTick, gatherStop, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
-    elimBlink, elimCut, elimRaise, elimSlam, elimBuild, elimRush, elimCue, lightSpray, lightTag, chainLeg,
+    elimBlink, elimCut, elimRaise, elimSlam, elimBuild, elimRush, elimCue, strain, lightSpray, lightTag, chainLeg,
     say, get SFX() { return SFX; },
   };
 })();

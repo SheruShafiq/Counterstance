@@ -1,5 +1,11 @@
 # To test
 
+## Counters, the streak, the strain (2026-10-05, GDD 6.1)
+
+- [ ] A Counter takes only its price (Release 6, Flame Dance 12, Thunderclap 16, Star 22); the rest stays. Hold it longer: bigger, free, but you can be hit.
+- [ ] The streak: under the number, what it gives (+10% Weight, +5% damage a tier). Pause → Try options → "A hit and your streak": A carries on, B ends it.
+- [ ] Charge something absurd: past the old ceiling the sound goes low and gnarly instead of higher.
+
 ## Weight kept until spent, no ceilings (2026-10-05, GDD 6.1)
 
 - [ ] Get hit: health only, your Weight and streak stay.

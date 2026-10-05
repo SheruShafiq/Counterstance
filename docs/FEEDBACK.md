@@ -10,6 +10,10 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 |---|---|---|
 | FB-153 | "Lvl 3 is perfect, I don't think we can do a better job. Let's call that closed." | **approved, closed** (BOARD DONE) |
 | FB-154 | "The wheel is also AWESOME! Great work." (the wind-up cutting) | **approved** (BOARD DONE) |
+| FB-164 | "Sounds at extreme charges just keep getting higher pitched, I was hoping for more bassy, hefty gnarly sounds, like the body struggling to keep up." | **built** `Sound.strain` past the old ceilings; the pitches stop rising |
+| FB-165 | "And it's MAD fun, I am testing as I go and am loving the limitless charging." | **approved** no ceilings (BOARD DONE) |
+| FB-166 | "No no counter doesnt spend all parries, only however many it costs. Counter charging further doesnt cost parries, that's just you taking the risk to get hit traded in for more damage/impact/range etc etc" | **built** the price only; interrupted, the price is gone (QUESTIONS 148) |
+| FB-167 | "Streaks should have bonuses, for example more weight per parry, increased damage or something? Streaks should defietely reward you." | **built** +10% Weight, +5% damage a tier; whether a hit ends it: an option (`streakHit`) |
 | FB-159 | "okay wow, perfect, much like everything else, let's let the user charge it further using parries." | **approved** the cap; **built** 4 marks free, then 2 Weight a mark (GDD 3.2) |
 | FB-160 | "Parries will no longer be lost on hit. And we are removing charge caps on things like sprint and jump. Parries stack infinitely until spent. On hit you take damage, that's it." | **built** (GDD 6.1; check `weightRules`) |
 | FB-161 | "Iam perfectly fine if the audio genuinely starts falling apart at ridiclous charge levels, it kinda conveys how much stress the body is going through" | **built** the sounds take the real level (guards only against breaking) |

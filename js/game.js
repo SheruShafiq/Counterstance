@@ -230,8 +230,8 @@ const Game = {
   // ═════════════════════════════════════════════════════════════════════════
   startRelease(level) {
     Player.sheathed = false; // drawn
-    const P = Player, debt = Combat.debt, L = Math.max(1, level), lvMult = 1 + 0.35 * (L - 1);
-    Combat.debt = 0; Combat.stats.releases++;
+    const P = Player, debt = this.counterCost('release'), L = Math.max(1, level), lvMult = 1 + 0.35 * (L - 1);
+    Combat.debt -= debt; Combat.stats.releases++; // its price only (2026-10-05)
     Sound.gatherStop(true);
     P.state = 'release'; P.hyperarmor = 99; P.vx = P.vy = P.vz = 0;
     const Rr = (9 + 0.6 * debt) * (0.85 + 0.15 * L);

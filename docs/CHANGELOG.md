@@ -4,6 +4,13 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-05 · Counters cost their price; the streak rewards you; the body strains past the old ceilings
+
+- **Asked:** "more bassy, hefty gnarly sounds, like the body struggling to keep up"; "counter doesnt spend all parries, only however many it costs. Counter charging further doesnt cost parries"; "Streaks should have bonuses, for example more weight per parry, increased damage". And: "it's MAD fun ... loving the limitless charging".
+- **Built:** a Counter takes its price (6/12/16/22), not all your Weight (Vee's four and Clyde's), and a broken charge loses the price; the Thunderclap's extra bolts come from the charge's level. The streak: +10% Weight a parry and +5% damage a tier, no ceiling, on the HUD under the streak (in co-op a guest's bonus travels with the hit). An option, "A hit and your streak" (A carries on, B ends it). `Sound.strain`: past the old ceilings the jump, sprint, wheel and wave ticks and launches stop climbing in pitch and a driven growl, creaks, grit and rumble grow instead. `bus()` takes a `to`.
+- **Checked:** `weightRules` adds: a Star on 70 leaves 48; a broken charge leaves 48; a 60 streak is tier 6, Weight ×1.6, damage ×1.30. Sounds: a tier-30 tick -19 LUFS and dark (~150 Hz) vs -32.5 at 5; a tier-60 launch -8.0 vs -8.7 at 5, darker. Clyde's checks updated; 48 pass. (A comment swallowed Clyde's `P.state = 'free'` mid-pass: the checks caught it.)
+- **Not checked:** played; the strain by ear; Counter damage now follows its price (a 70-Weight Star hit harder before, when it took all 70).
+
 ## 2026-10-05 · Weight kept until spent; no ceilings on charges
 
 - **Asked:** "Parries will no longer be lost on hit. And we are removing charge caps on things like sprint and jump ... On hit you take damage, that's it"; "let's let the user charge it further using parries" (the spray); "fine if the audio genuinely starts falling apart at ridiclous charge levels"; "you loose 50 parries, not 70 ... interrupted before launch, all 500 gone".
