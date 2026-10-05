@@ -1,0 +1,83 @@
+// ─── Counterstance · options to try (CS-199) ──────────────────────────────────────────────────────────────────────────────────
+// The user, 2026-10-05: "I love the idea of options, the more the merrier, that way we can hopefully always get better out of what
+// we already have". A change of look, sound or feel starts here: several versions, switched while playing (pause → Try options),
+// each with the user's verdict (love / fine / no), and "Copy my picks" makes one line to paste into chat. Option A is always what
+// the user approved: nothing changes until they pick. When they settle, the winner is built in and the option removed (AGENTS §4).
+// Game code asks Variant.is('id', 'B'). Never offer a REJECTED thing as an option (BOARD.md §6).
+'use strict';
+
+const Variant = {
+  // id: { name, where (how to see it), opts: [[key, label, what it does]], coop: true if it changes the simulation (both players should match) }
+  defs: {
+    l3beats: {
+      name: "Level 3: the rising cut's beat", short: 'level 3 beats', where: 'Playground, Vee: charge level 3 at an enemy (the third beat, the rising cut)',
+      opts: [['A', 'as you approved it', 'the rising cut moves on at once (about 9 ms)'],
+        ['B', 'as it was written', 'a 0.36 s beat on the rising cut, a small freeze and camera kick on the down and the rising cuts, and the enemy driven into the roof']],
+      coop: true,
+    },
+    parryDark: {
+      name: "The parry's darkness", short: 'parry dark', where: 'any parry; the dojo at night shows it best',
+      opts: [['A', 'as now', 'when the lights go out, the glow swells around what is still lit'],
+        ['B', 'no swell', 'the dark stays dark: the glow stays as it was'],
+        ['C', 'a tight glow everywhere', 'a smaller, dimmer glow all the time: the closest to pitch black with tiny bright highlights']],
+    },
+    bladeArc: {
+      name: "Overhead cuts' path", short: 'blade path', where: "the string's overhead cuts and the fall cut, level 3's overhead, the air split",
+      opts: [['A', 'as now', "the blade's angles blend one by one, so an overhead swings round the right side"],
+        ['B', 'in its own plane', 'the blade travels in the plane of its cut: overheads come over the top; flat cuts are unchanged']],
+    },
+  },
+  v: {}, votes: {},
+  load() { try { const s = JSON.parse(localStorage.getItem('cs3_variants') || '{}'); this.v = s.v || {}; this.votes = s.votes || {}; } catch (e) { /* storage blocked: defaults */ } },
+  save() { try { localStorage.setItem('cs3_variants', JSON.stringify({ v: this.v, votes: this.votes })); } catch (e) { /* fine */ } },
+  get(id) { const d = this.defs[id]; return (d && this.v[id] && d.opts.some((o) => o[0] === this.v[id])) ? this.v[id] : d ? d.opts[0][0] : 'A'; },
+  is(id, key) { return this.get(id) === key; },
+  set(id, key) { this.v[id] = key; this.save(); },
+  vote(id, key, mark) { const k = id + ':' + key; if (this.votes[k] === mark) delete this.votes[k]; else this.votes[k] = mark; this.save(); },
+  // what is being tried right now (not the approved A), for the HUD's corner and a bug report
+  active() { return Object.keys(this.defs).filter((id) => this.get(id) !== this.defs[id].opts[0][0]).map((id) => `${this.defs[id].short || id} ${this.get(id)}`); },
+  picks() {
+    const MARK = { love: '♥ love', fine: '✓ fine', no: '✗ no' }, d = new Date().toISOString().slice(0, 10), rows = [];
+    for (const [id, def] of Object.entries(this.defs)) {
+      const v = def.opts.map(([k, label]) => this.votes[id + ':' + k] ? `${k} (${label}): ${MARK[this.votes[id + ':' + k]]}` : null).filter(Boolean);
+      rows.push(`${def.name}: playing ${this.get(id)}${v.length ? ' · ' + v.join(' · ') : ''}`);
+    }
+    return `MY PICKS (${d}): ` + rows.join(' | ');
+  },
+  // the pause menu's page (built once; index.html has the empty section)
+  build() {
+    const box = document.getElementById('try-rows'); if (!box || box.dataset.built) return this.sync(); box.dataset.built = '1';
+    for (const [id, def] of Object.entries(this.defs)) {
+      const row = document.createElement('div'); row.className = 'try-row'; row.dataset.id = id;
+      row.innerHTML = `<div class="try-h">${def.name}</div><div class="try-w">Where: ${def.where}${def.coop ? ' · in co-op, both of you should pick the same' : ''}</div><div class="try-opts"></div><div class="try-what"></div><div class="try-vote"></div>`;
+      const opts = row.querySelector('.try-opts');
+      for (const [k, label] of def.opts) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'mi try-opt'; b.dataset.k = k; b.innerHTML = `<span class="mi-k">${k} · ${label}</span>`;
+        b.addEventListener('click', () => { this.set(id, k); Sound.ui(); this.sync(); }); opts.appendChild(b);
+      }
+      const vote = row.querySelector('.try-vote');
+      for (const [mark, label] of [['love', '♥ love it'], ['fine', '✓ fine'], ['no', '✗ no']]) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'mi try-vb'; b.dataset.mark = mark; b.innerHTML = `<span class="mi-k">${label}</span>`;
+        b.addEventListener('click', () => { this.vote(id, this.get(id), mark); Sound.ui(); this.sync(); }); vote.appendChild(b);
+      }
+      box.appendChild(row);
+    }
+    document.getElementById('try-copy').addEventListener('click', () => {
+      const t = this.picks(), out = document.getElementById('try-out'); out.hidden = false; out.value = t; out.select();
+      try { navigator.clipboard.writeText(t).then(() => { document.getElementById('try-copied').textContent = 'Copied: paste it into the chat.'; }, () => { document.getElementById('try-copied').textContent = 'Select the text below and copy it.'; }); } catch (e) { /* the text box is there */ }
+      Sound.ui();
+    });
+    document.getElementById('try-back').addEventListener('click', () => { Sound.ui(); Menu.open('pause'); });
+    this.sync();
+  },
+  sync() {
+    for (const row of document.querySelectorAll('.try-row')) {
+      const id = row.dataset.id, def = this.defs[id], cur = this.get(id), opt = def.opts.find((o) => o[0] === cur);
+      for (const b of row.querySelectorAll('.try-opt')) b.setAttribute('aria-pressed', b.dataset.k === cur);
+      row.querySelector('.try-what').textContent = `${cur}: ${opt[2]}`;
+      const mine = this.votes[id + ':' + cur];
+      for (const b of row.querySelectorAll('.try-vb')) b.setAttribute('aria-pressed', b.dataset.mark === mine);
+    }
+  },
+};
+Variant.load();

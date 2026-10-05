@@ -455,13 +455,18 @@ Object.assign(Player, {
     if (m.step === 1) { // above them, and down into the roof
       this.elimBlink(e.x - dx * 0.7, e.y + 1.5, e.z - dz * 0.7); this.faceTo(e.x, e.z);
       this.anim.play(A.elimDown, 1); this.anim.clipT = (strikeT(A.elimDown) || 0.1) - 0.02;
-      this.elimCleave(e, 14, 1.5, 0, '#ff5a3a'); this.elimArc([0, 1, 0], [dx, 0, dz], 1.7, 3.0, { y: 0.6, w: 0.55 }); // the red crescent, top to bottom through them if (e.alive && !e.cfg.fly) e.vy = -24; Cam.kickDir(0, -1, 0, 1); Time.freeze(0.03);
+      this.elimCleave(e, 14, 1.5, 0, '#ff5a3a'); this.elimArc([0, 1, 0], [dx, 0, dz], 1.7, 3.0, { y: 0.6, w: 0.55 }); // the red crescent, top to bottom through them
+      // (From 2026-10-01 the next statements sat inside the comment above and never ran, and the user approved level 3 as it ran:
+      // "goddamn perfection". They run only with the option "Level 3: the rising cut's beat" B, the user's to pick: QUESTIONS 142.)
+      if (Variant.is('l3beats', 'B')) { if (e.alive && !e.cfg.fly) e.vy = -24; Cam.kickDir(0, -1, 0, 1); Time.freeze(0.03); }
       this.vy = -10; m.at = this.stateT + 0.3; return;
     }
     if (m.step === 2) { // beside them on the roof, and back up
       const [x, z] = World.clampInside(e.x - dx * 1.2, e.z - dz * 1.2, 0.6); this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z);
       this.anim.play(A.elimRise, 1); this.anim.clipT = (strikeT(A.elimRise) || 0.12) - 0.02;
-      this.elimCleave(e, 14, 1.5, 6); this.elimArc([-dz * 0.6, -0.8, dx * 0.6], [dx * 0.6 + dz * 0.4, 0.55, dz * 0.6 - dx * 0.4], 1.8, 2.6, { y: 0.9, w: 0.5 }); // and back up, low left to high right Cam.kickDir(0, 1, 0, 0.6); Time.freeze(0.03); m.at = this.stateT + 0.36; return; // a short pop (launch 6, ~0.6 m), so they hang in front of the overhead instead of flying out of it
+      this.elimCleave(e, 14, 1.5, 6); this.elimArc([-dz * 0.6, -0.8, dx * 0.6], [dx * 0.6 + dz * 0.4, 0.55, dz * 0.6 - dx * 0.4], 1.8, 2.6, { y: 0.9, w: 0.5 }); // and back up, low left to high right
+      // (Inside the comment above from 2026-10-01 too: without it the rising cut moves on at once, ~9 ms. Option B, QUESTIONS 142.)
+      if (Variant.is('l3beats', 'B')) { Cam.kickDir(0, 1, 0, 0.6); Time.freeze(0.03); m.at = this.stateT + 0.36; return; } // a short pop (launch 6, ~0.6 m), so they hang in front of the overhead instead of flying out of it
     }
     if (m.step === 3) { // one more blink (toward the stick if it points somewhere, else in front of them), and the overhead: held, then the slam
       const mv = this.worldMove(Input.stick()), mm = Math.hypot(mv[0], mv[1]);

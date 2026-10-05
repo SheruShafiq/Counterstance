@@ -71,6 +71,20 @@
   .mi:focus .mi-k, .mi.focus .mi-k { color: #fff; }
   .mi:disabled { opacity: 0.45; cursor: progress; }
   .menu.small .mi .mi-k { font-size: 20px; }
+  /* Try options (CS-199): a dark sheet over the game that scrolls as a whole (a phone is 393 px tall) */
+  #try { background: rgba(4, 4, 6, 0.93); overflow-y: auto; align-items: start; }
+  #try .panel { gap: 10px; }
+  #try-rows { display: grid; gap: 14px; }
+  .try-row { border-left: 2px solid rgba(244,239,228,0.15); padding: 4px 0 4px 12px; }
+  .try-h { font: 800 19px/1.2 var(--serif); color: var(--paper); }
+  .try-w { font: 400 12px/1.35 var(--mono); color: var(--paper-dim); margin: 3px 0 6px; }
+  .try-what { font: 400 13px/1.35 var(--mono); color: var(--paper); margin: 6px 0; }
+  .try-opts, .try-vote { display: flex; flex-wrap: wrap; gap: 6px; }
+  .try-row .mi { padding: 6px 10px; border-left-width: 2px; }
+  .try-row .mi .mi-k { font: 600 14px/1.2 var(--mono); }
+  .try-row .mi[aria-pressed="true"] { background: rgba(255,207,90,0.16); border-left-color: #ffcf5a; }
+  .try-row .mi[aria-pressed="true"] .mi-k { color: #ffcf5a; }
+  #try-out { width: 100%; box-sizing: border-box; margin-top: 8px; background: #111; color: var(--paper); border: 1px solid #333; font: 12px/1.4 var(--mono); }
   .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
   .stat { display: grid; gap: 4px; }
   .stat .v { font: 400 44px/1 var(--num); color: var(--paper); font-variant-numeric: tabular-nums; }
@@ -253,6 +267,7 @@
       <button class="mi" id="p-resume" type="button"><span class="mi-k">Resume</span></button>
       <button class="mi" id="p-restart" type="button"><span class="mi-k" id="p-restart-k">Restart room</span><span class="mi-s" id="p-restart-s"></span></button>
       <button class="mi" id="p-options" type="button"><span class="mi-k">Controls &amp; settings</span></button>
+      <button class="mi" id="p-try" type="button"><span class="mi-k">Try options</span><span class="mi-s">Versions of a look, a sound or a move to switch between and pick</span></button>
       <button class="mi" id="p-pg" type="button" hidden><span class="mi-k">Go to · summon</span><span class="mi-s">Any station, any enemy, any hazard (Tab)</span></button>
       <button class="mi" id="p-coop" type="button"><span class="mi-k">Co-op</span></button>
       <button class="mi" id="p-quit" type="button"><span class="mi-k">Quit to title</span></button>
@@ -278,6 +293,19 @@
       <button class="mi" id="pg-tune" type="button"><span class="mi-k">Tuning</span><span class="mi-s">Weight, costs, enemies</span></button>
       <button class="mi" id="pg-cs" type="button"><span class="mi-k">Cutscene test</span><span class="mi-s">the prologue: a birth</span></button>
       <button class="mi" id="pg-back" type="button"><span class="mi-k">Back</span></button>
+    </nav>
+  </div>
+</section>
+
+<section id="try" class="overlay" hidden aria-labelledby="try-h">
+  <div class="panel pg-panel">
+    <div class="pg-top"><div class="eyebrow" id="try-h">Try options</div><span class="pg-state">A is always what you approved · switch, play, and say what you think · saved in this browser</span></div>
+    <div id="try-rows"></div>
+    <p id="try-copied" class="try-w"></p>
+    <textarea id="try-out" readonly hidden rows="3" aria-label="Your picks"></textarea>
+    <nav class="menu small pg-foot" aria-label="Try options">
+      <button class="mi" id="try-copy" type="button"><span class="mi-k">Copy my picks</span><span class="mi-s">One line to paste into the chat</span></button>
+      <button class="mi" id="try-back" type="button"><span class="mi-k">Back</span></button>
     </nav>
   </div>
 </section>
@@ -3282,6 +3310,91 @@ const Tune = {
   reset() { this.v = { ...this.DEFAULTS }; store.set('tune_v1', this.v); },
 };
 
+// ── js/variant.js ──
+// ─── Counterstance · options to try (CS-199) ──────────────────────────────────────────────────────────────────────────────────
+// The user, 2026-10-05: "I love the idea of options, the more the merrier, that way we can hopefully always get better out of what
+// we already have". A change of look, sound or feel starts here: several versions, switched while playing (pause → Try options),
+// each with the user's verdict (love / fine / no), and "Copy my picks" makes one line to paste into chat. Option A is always what
+// the user approved: nothing changes until they pick. When they settle, the winner is built in and the option removed (AGENTS §4).
+// Game code asks Variant.is('id', 'B'). Never offer a REJECTED thing as an option (BOARD.md §6).
+
+
+const Variant = {
+  // id: { name, where (how to see it), opts: [[key, label, what it does]], coop: true if it changes the simulation (both players should match) }
+  defs: {
+    l3beats: {
+      name: "Level 3: the rising cut's beat", short: 'level 3 beats', where: 'Playground, Vee: charge level 3 at an enemy (the third beat, the rising cut)',
+      opts: [['A', 'as you approved it', 'the rising cut moves on at once (about 9 ms)'],
+        ['B', 'as it was written', 'a 0.36 s beat on the rising cut, a small freeze and camera kick on the down and the rising cuts, and the enemy driven into the roof']],
+      coop: true,
+    },
+    parryDark: {
+      name: "The parry's darkness", short: 'parry dark', where: 'any parry; the dojo at night shows it best',
+      opts: [['A', 'as now', 'when the lights go out, the glow swells around what is still lit'],
+        ['B', 'no swell', 'the dark stays dark: the glow stays as it was'],
+        ['C', 'a tight glow everywhere', 'a smaller, dimmer glow all the time: the closest to pitch black with tiny bright highlights']],
+    },
+    bladeArc: {
+      name: "Overhead cuts' path", short: 'blade path', where: "the string's overhead cuts and the fall cut, level 3's overhead, the air split",
+      opts: [['A', 'as now', "the blade's angles blend one by one, so an overhead swings round the right side"],
+        ['B', 'in its own plane', 'the blade travels in the plane of its cut: overheads come over the top; flat cuts are unchanged']],
+    },
+  },
+  v: {}, votes: {},
+  load() { try { const s = JSON.parse(localStorage.getItem('cs3_variants') || '{}'); this.v = s.v || {}; this.votes = s.votes || {}; } catch (e) { /* storage blocked: defaults */ } },
+  save() { try { localStorage.setItem('cs3_variants', JSON.stringify({ v: this.v, votes: this.votes })); } catch (e) { /* fine */ } },
+  get(id) { const d = this.defs[id]; return (d && this.v[id] && d.opts.some((o) => o[0] === this.v[id])) ? this.v[id] : d ? d.opts[0][0] : 'A'; },
+  is(id, key) { return this.get(id) === key; },
+  set(id, key) { this.v[id] = key; this.save(); },
+  vote(id, key, mark) { const k = id + ':' + key; if (this.votes[k] === mark) delete this.votes[k]; else this.votes[k] = mark; this.save(); },
+  // what is being tried right now (not the approved A), for the HUD's corner and a bug report
+  active() { return Object.keys(this.defs).filter((id) => this.get(id) !== this.defs[id].opts[0][0]).map((id) => `${this.defs[id].short || id} ${this.get(id)}`); },
+  picks() {
+    const MARK = { love: '♥ love', fine: '✓ fine', no: '✗ no' }, d = new Date().toISOString().slice(0, 10), rows = [];
+    for (const [id, def] of Object.entries(this.defs)) {
+      const v = def.opts.map(([k, label]) => this.votes[id + ':' + k] ? `${k} (${label}): ${MARK[this.votes[id + ':' + k]]}` : null).filter(Boolean);
+      rows.push(`${def.name}: playing ${this.get(id)}${v.length ? ' · ' + v.join(' · ') : ''}`);
+    }
+    return `MY PICKS (${d}): ` + rows.join(' | ');
+  },
+  // the pause menu's page (built once; index.html has the empty section)
+  build() {
+    const box = document.getElementById('try-rows'); if (!box || box.dataset.built) return this.sync(); box.dataset.built = '1';
+    for (const [id, def] of Object.entries(this.defs)) {
+      const row = document.createElement('div'); row.className = 'try-row'; row.dataset.id = id;
+      row.innerHTML = `<div class="try-h">${def.name}</div><div class="try-w">Where: ${def.where}${def.coop ? ' · in co-op, both of you should pick the same' : ''}</div><div class="try-opts"></div><div class="try-what"></div><div class="try-vote"></div>`;
+      const opts = row.querySelector('.try-opts');
+      for (const [k, label] of def.opts) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'mi try-opt'; b.dataset.k = k; b.innerHTML = `<span class="mi-k">${k} · ${label}</span>`;
+        b.addEventListener('click', () => { this.set(id, k); Sound.ui(); this.sync(); }); opts.appendChild(b);
+      }
+      const vote = row.querySelector('.try-vote');
+      for (const [mark, label] of [['love', '♥ love it'], ['fine', '✓ fine'], ['no', '✗ no']]) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'mi try-vb'; b.dataset.mark = mark; b.innerHTML = `<span class="mi-k">${label}</span>`;
+        b.addEventListener('click', () => { this.vote(id, this.get(id), mark); Sound.ui(); this.sync(); }); vote.appendChild(b);
+      }
+      box.appendChild(row);
+    }
+    document.getElementById('try-copy').addEventListener('click', () => {
+      const t = this.picks(), out = document.getElementById('try-out'); out.hidden = false; out.value = t; out.select();
+      try { navigator.clipboard.writeText(t).then(() => { document.getElementById('try-copied').textContent = 'Copied: paste it into the chat.'; }, () => { document.getElementById('try-copied').textContent = 'Select the text below and copy it.'; }); } catch (e) { /* the text box is there */ }
+      Sound.ui();
+    });
+    document.getElementById('try-back').addEventListener('click', () => { Sound.ui(); Menu.open('pause'); });
+    this.sync();
+  },
+  sync() {
+    for (const row of document.querySelectorAll('.try-row')) {
+      const id = row.dataset.id, def = this.defs[id], cur = this.get(id), opt = def.opts.find((o) => o[0] === cur);
+      for (const b of row.querySelectorAll('.try-opt')) b.setAttribute('aria-pressed', b.dataset.k === cur);
+      row.querySelector('.try-what').textContent = `${cur}: ${opt[2]}`;
+      const mine = this.votes[id + ':' + cur];
+      for (const b of row.querySelectorAll('.try-vb')) b.setAttribute('aria-pressed', b.dataset.mark === mine);
+    }
+  },
+};
+Variant.load();
+
 // ── js/time.js ──
 // ─── Counterstance 3D · time: hit-stop, slow motion, ambient scale ──────────
 
@@ -3752,7 +3865,13 @@ const R = {
     P.uVig.value = 0.55 + FX.gForce * 0.9 * Settings.get('motionFx') + deathK * 0.6; // and closes the view in: tunnel vision on a hard climb
     P.uRed.value = Math.max(FX.redFlash * Math.max(0.35, flz), Player.hp < 30 && Game.state === 'play' ? (0.2 + 0.15 * heartbeat()) * flz : 0);
     P.uFlash.value = Math.min(1, FX.flash); P.uFlashCol.value.set(FX.flashColor);
-    if (this.bloom) { const dk = 1 - FX.lit; this.bloom.strength = Math.min(1.25, (this.bloomBase ?? (this.bloomBase = this.bloom.strength)) + dk * 0.55); this.bloom.threshold = (this.bloomThr ?? (this.bloomThr = this.bloom.threshold)) - dk * 0.2; } // the blackout makes the light that's left bloom
+    if (this.bloom) { // the blackout makes the light that's left bloom (A, approved). Options (CS-199, "The parry's darkness"): B keeps
+      // the glow as it was through the blackout; C a tight glow everywhere (the closest to pitch black: the sweep measured the parry's
+      // frame up to 78% brighter than the one before under A)
+      const dk = 1 - FX.lit, v = Variant.get('parryDark'), base = this.bloomBase ?? (this.bloomBase = this.bloom.strength), thr = this.bloomThr ?? (this.bloomThr = this.bloom.threshold), rad = this.bloomRad ?? (this.bloomRad = this.bloom.radius);
+      if (v === 'C') { this.bloom.strength = 0.35; this.bloom.threshold = 0.95; this.bloom.radius = 0.15; }
+      else { this.bloom.radius = rad; this.bloom.strength = v === 'B' ? base : Math.min(1.25, base + dk * 0.55); this.bloom.threshold = v === 'B' ? thr : thr - dk * 0.2; }
+    }
     if (this.composer.readBuffer !== this.composer.renderTarget1) this.composer.swapBuffers(); // the scene always draws into the antialiased target
     this.composer.render();
   },
@@ -4545,6 +4664,28 @@ function P(over, base) { const p = copyPose(base || basePose()); for (const k in
 function PD(over, base) { const o = {}; for (const k in over) o[k] = ANGLE_CH.has(k) ? d2r(over[k]) : over[k]; return P(o, base); }
 function lerpPose(a, b, t, out = {}, mask = null) { for (const c of CHANNELS) out[c] = mask && !mask.has(c) ? a[c] : a[c] + (b[c] - a[c]) * t; return out; }
 
+// The blade through a cut (an option, CS-199: "Overhead cuts' path"). bY and bP blended one by one swing an overhead round the
+// side: slash3 points straight out to the right halfway down (the sweep, 2026-10-05). With the option on, a cut whose plane is
+// steep (an overhead, a diagonal) moves the blade along the great circle through its two keys, the way round nearer the plain
+// blend (a toss-up goes over the top). Left as they are: flat cuts (a level plane), cuts that already keep to their plane, and cuts
+// where the chest turns more than ~30° (the body's turn carries the blade round: the rising cut's 62° twist, made worse by a plane).
+// Animator.bladeArc turns it on where there's no Variant (the tools in Node: pose-read.mjs --arc).
+const _arcA = new V3(), _arcB = new V3(), _arcM = new V3(), _arcN = new V3(), _arcS = new V3();
+const arcDir = (y, p, out) => out.set(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)); // the chest's frame, as dirIn: x right, y up, z forward
+function arcBlade(y0, p0, y1, p1, e, out) {
+  arcDir(y0, p0, _arcA); arcDir(y1, p1, _arcB); arcDir((y0 + y1) / 2, (p0 + p1) / 2, _arcM); // _arcM: where the plain blend is halfway
+  _arcN.crossVectors(_arcA, _arcB); if (_arcN.lengthSq() < 1e-6) _arcN.crossVectors(_arcA, _arcM); if (_arcN.lengthSq() < 1e-6) return;
+  _arcN.normalize();
+  if (Math.abs(_arcN.y) > 0.75) return; // a flat cut: its plane is near level
+  if (Math.abs(_arcM.dot(_arcN)) < 0.4) return; // the plain blend stays within ~23° of the plane: leave it
+  const th = Math.acos(clamp(_arcA.dot(_arcB), -1, 1));
+  _arcS.copy(_arcA).applyAxisAngle(_arcN, th / 2); // the short way round's middle (the long way's is its opposite)
+  const dS = _arcS.dot(_arcM), long = Math.abs(dS) < 0.3 ? _arcS.y < 0 : dS < 0;
+  _arcS.copy(_arcA).applyAxisAngle(_arcN, (long ? th - 2 * Math.PI : th) * e);
+  const p = Math.asin(clamp(_arcS.y, -1, 1)), y = Math.atan2(_arcS.x, _arcS.z), yl = out.bY;
+  out.bP = p; out.bY = Math.abs(Math.cos(p)) < 1e-3 ? yl : y + 2 * Math.PI * Math.round((yl - y) / (2 * Math.PI));
+}
+
 // ─── Animator (same model as the 2D build: clip or procedural base + upper overlay)
 class Animator {
   constructor() {
@@ -4571,6 +4712,10 @@ class Animator {
       let uc = u;
       if (chain) { const dl = CHAIN[c] * chain; uc = clamp01((u - dl) / (1 - dl)); }
       out[c] = prevP[c] + (key.p[c] - prevP[c]) * ease(uc);
+    }
+    if (!clip.spin && Math.abs(key.p.yaw + key.p.cYaw - prevP.yaw - prevP.cYaw) < 0.52 && (Animator.bladeArc || (typeof Variant !== 'undefined' && Variant.is('bladeArc', 'B')))) {
+      const ub = chain ? clamp01((u - CHAIN.bY * chain) / (1 - CHAIN.bY * chain)) : u;
+      arcBlade(prevP.bY, prevP.bP, key.p.bY, key.p.bP, ease(ub), out);
     }
     return out;
   }
@@ -10224,13 +10369,18 @@ Object.assign(Player, {
     if (m.step === 1) { // above them, and down into the roof
       this.elimBlink(e.x - dx * 0.7, e.y + 1.5, e.z - dz * 0.7); this.faceTo(e.x, e.z);
       this.anim.play(A.elimDown, 1); this.anim.clipT = (strikeT(A.elimDown) || 0.1) - 0.02;
-      this.elimCleave(e, 14, 1.5, 0, '#ff5a3a'); this.elimArc([0, 1, 0], [dx, 0, dz], 1.7, 3.0, { y: 0.6, w: 0.55 }); // the red crescent, top to bottom through them if (e.alive && !e.cfg.fly) e.vy = -24; Cam.kickDir(0, -1, 0, 1); Time.freeze(0.03);
+      this.elimCleave(e, 14, 1.5, 0, '#ff5a3a'); this.elimArc([0, 1, 0], [dx, 0, dz], 1.7, 3.0, { y: 0.6, w: 0.55 }); // the red crescent, top to bottom through them
+      // (From 2026-10-01 the next statements sat inside the comment above and never ran, and the user approved level 3 as it ran:
+      // "goddamn perfection". They run only with the option "Level 3: the rising cut's beat" B, the user's to pick: QUESTIONS 142.)
+      if (Variant.is('l3beats', 'B')) { if (e.alive && !e.cfg.fly) e.vy = -24; Cam.kickDir(0, -1, 0, 1); Time.freeze(0.03); }
       this.vy = -10; m.at = this.stateT + 0.3; return;
     }
     if (m.step === 2) { // beside them on the roof, and back up
       const [x, z] = World.clampInside(e.x - dx * 1.2, e.z - dz * 1.2, 0.6); this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z);
       this.anim.play(A.elimRise, 1); this.anim.clipT = (strikeT(A.elimRise) || 0.12) - 0.02;
-      this.elimCleave(e, 14, 1.5, 6); this.elimArc([-dz * 0.6, -0.8, dx * 0.6], [dx * 0.6 + dz * 0.4, 0.55, dz * 0.6 - dx * 0.4], 1.8, 2.6, { y: 0.9, w: 0.5 }); // and back up, low left to high right Cam.kickDir(0, 1, 0, 0.6); Time.freeze(0.03); m.at = this.stateT + 0.36; return; // a short pop (launch 6, ~0.6 m), so they hang in front of the overhead instead of flying out of it
+      this.elimCleave(e, 14, 1.5, 6); this.elimArc([-dz * 0.6, -0.8, dx * 0.6], [dx * 0.6 + dz * 0.4, 0.55, dz * 0.6 - dx * 0.4], 1.8, 2.6, { y: 0.9, w: 0.5 }); // and back up, low left to high right
+      // (Inside the comment above from 2026-10-01 too: without it the rising cut moves on at once, ~9 ms. Option B, QUESTIONS 142.)
+      if (Variant.is('l3beats', 'B')) { Cam.kickDir(0, 1, 0, 0.6); Time.freeze(0.03); m.at = this.stateT + 0.36; return; } // a short pop (launch 6, ~0.6 m), so they hang in front of the overhead instead of flying out of it
     }
     if (m.step === 3) { // one more blink (toward the stick if it points somewhere, else in front of them), and the overhead: held, then the slam
       const mv = this.worldMove(Input.stick()), mm = Math.hypot(mv[0], mv[1]);
@@ -12776,6 +12926,7 @@ const HUD = {
     ctx.fillText(Game.mode === 'campaign' ? Campaign.def.name.toUpperCase() : pg ? `PLAYGROUND · ${PLAYGROUND.stations[Game.pgStation].name}` : story ? (f ? NIGHT_ONE.rooms[f.i].name : `${NIGHT_ONE.title} · ${Level.cleared}/${NIGHT_ONE.rooms.length}`) : `WAVE ${Game.wave}`, W - 34 * s, 34 * s);
     ctx.fillStyle = 'rgba(244,239,228,0.45)';
     ctx.fillText(left > 0 ? `${left} REMAIN` : '', W - 34 * s, 54 * s);
+    const trying = Variant.active(); if (trying.length) { ctx.fillStyle = 'rgba(255,207,90,0.75)'; ctx.fillText(`TRYING · ${trying.join(' · ')}`, W - 34 * s, 72 * s); } // pause → Try options (CS-199)
     ctx.fillText(Sound.muted ? 'SOUND OFF' : '', W - 34 * s, 74 * s);
     // streak
     const st = Combat.streak, tier = Combat.tier, cx = W / 2, cy = 62 * s;
@@ -13006,7 +13157,7 @@ const $ = (id) => document.getElementById(id);
 
 const Menu = {
   cur: null, back: null, ready: false, capturing: null, swallowUntil: 0,
-  OVERLAYS: ['title', 'pause', 'dead', 'victory', 'options', 'howto', 'pgmenu', 'tune'],
+  OVERLAYS: ['title', 'pause', 'dead', 'victory', 'options', 'howto', 'pgmenu', 'tune', 'try'],
 
   init() {
     const on = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', (e) => { e.stopPropagation(); if (performance.now() < this.swallowUntil) return; Sound.ui(); fn(); }); };
@@ -13027,6 +13178,7 @@ const Menu = {
     on('p-coop', () => CoopUI.open());
     on('p-quit', () => Game.toTitle());
     on('p-pg', () => PG.active ? PG.open() : Campaign.openLocations());
+    on('p-try', () => { Variant.build(); this.open('try'); }); // options to switch between and pick (CS-199)
     on('d-retry', () => Game.retry());
     on('d-top', () => (Game.mode === 'arcade' ? Game.toTitle() : (Game.mode === 'story' || Game.mode === 'campaign') ? Game.toTitle() : Game.start(1)));
     on('v-title', () => Game.toTitle());
@@ -13098,6 +13250,7 @@ const Menu = {
     if (this.cur === 'townmenu') { this.open(Campaign.menuBack || 'title'); return; }
     if (this.cur === 'howto') { this.open('title'); return; }
     if (this.cur === 'tune') { this.open('pgmenu'); PG.sync(); return; }
+    if (this.cur === 'try') { this.open('pause'); return; }
   },
   tab(which) {
     const c = which === 'controls';

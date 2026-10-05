@@ -4,6 +4,16 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-05 · Try options: switch, play, pick (CS-199 part 1, three of CS-198)
+
+- **Asked:** "I love the idea of options, the more the merrier, that way we can hopefully always get better out of what we already have".
+- **Built:** `js/variant.js`: options registered in one place (A is always what was approved); pause → **Try options** switches them while playing, keeps a verdict per option (love / fine / no) and copies "MY PICKS" as one line for the chat; the HUD's corner says TRYING while one isn't A. Three options:
+  - **Level 3: the rising cut's beat**: B runs the lines a comment had hidden since 10-01 (a 0.36 s beat, two 30 ms freezes, two camera kicks, the enemy driven into the roof). A is unchanged (QUESTIONS 142).
+  - **The parry's darkness**: A as now (the glow swells in the blackout: 0.92), B no swell (0.70), C a tight glow everywhere (0.35, the closest to pitch black).
+  - **Overhead cuts' path**: B moves the blade along its cut's plane where the plane is steep and the chest turns less than ~30° (slash3's halfway sideways lean 1.00 → 0.00; the fall cut, the air split and level 3's overhead keep their plane; flat cuts and the twisting rising cut unchanged). `pose-read.mjs --arc`, `pose-sheet.mjs --arc` show it.
+- **Checked:** a `variants` check (each option defaults to A and does what it says, with numbers; B's added freezes keep 55 ms); 43 checks pass; the page captured on desktop and at phone size; slash3's back view side by side (A swings out right, B over the top).
+- **Not checked:** played by a person; how the options feel; co-op with different picks on the two machines (level 3's B changes the simulation: both should pick the same).
+
 ## 2026-10-05 · The sweep's first moves: an honest gate, the LLM's eyes, the docs diet, the bugs (CS-193 to CS-196, CS-170)
 
 - **Asked:** "I love the breakthrough ideas ... every session you were complaining that you didn't understand what am saying or can't hear/see"; "Yes please go ahead, all forces ahead!"; "Yeah optimize the docs absolutely"; "I love the idea of options, the more the merrier"; "with silent mode on iPhone makes no sound".

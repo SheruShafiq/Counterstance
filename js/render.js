@@ -429,7 +429,13 @@ const R = {
     P.uVig.value = 0.55 + FX.gForce * 0.9 * Settings.get('motionFx') + deathK * 0.6; // and closes the view in: tunnel vision on a hard climb
     P.uRed.value = Math.max(FX.redFlash * Math.max(0.35, flz), Player.hp < 30 && Game.state === 'play' ? (0.2 + 0.15 * heartbeat()) * flz : 0);
     P.uFlash.value = Math.min(1, FX.flash); P.uFlashCol.value.set(FX.flashColor);
-    if (this.bloom) { const dk = 1 - FX.lit; this.bloom.strength = Math.min(1.25, (this.bloomBase ?? (this.bloomBase = this.bloom.strength)) + dk * 0.55); this.bloom.threshold = (this.bloomThr ?? (this.bloomThr = this.bloom.threshold)) - dk * 0.2; } // the blackout makes the light that's left bloom
+    if (this.bloom) { // the blackout makes the light that's left bloom (A, approved). Options (CS-199, "The parry's darkness"): B keeps
+      // the glow as it was through the blackout; C a tight glow everywhere (the closest to pitch black: the sweep measured the parry's
+      // frame up to 78% brighter than the one before under A)
+      const dk = 1 - FX.lit, v = Variant.get('parryDark'), base = this.bloomBase ?? (this.bloomBase = this.bloom.strength), thr = this.bloomThr ?? (this.bloomThr = this.bloom.threshold), rad = this.bloomRad ?? (this.bloomRad = this.bloom.radius);
+      if (v === 'C') { this.bloom.strength = 0.35; this.bloom.threshold = 0.95; this.bloom.radius = 0.15; }
+      else { this.bloom.radius = rad; this.bloom.strength = v === 'B' ? base : Math.min(1.25, base + dk * 0.55); this.bloom.threshold = v === 'B' ? thr : thr - dk * 0.2; }
+    }
     if (this.composer.readBuffer !== this.composer.renderTarget1) this.composer.swapBuffers(); // the scene always draws into the antialiased target
     this.composer.render();
   },

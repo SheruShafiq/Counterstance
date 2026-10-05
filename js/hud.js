@@ -268,6 +268,7 @@ const HUD = {
     ctx.fillText(Game.mode === 'campaign' ? Campaign.def.name.toUpperCase() : pg ? `PLAYGROUND · ${PLAYGROUND.stations[Game.pgStation].name}` : story ? (f ? NIGHT_ONE.rooms[f.i].name : `${NIGHT_ONE.title} · ${Level.cleared}/${NIGHT_ONE.rooms.length}`) : `WAVE ${Game.wave}`, W - 34 * s, 34 * s);
     ctx.fillStyle = 'rgba(244,239,228,0.45)';
     ctx.fillText(left > 0 ? `${left} REMAIN` : '', W - 34 * s, 54 * s);
+    const trying = Variant.active(); if (trying.length) { ctx.fillStyle = 'rgba(255,207,90,0.75)'; ctx.fillText(`TRYING · ${trying.join(' · ')}`, W - 34 * s, 72 * s); } // pause → Try options (CS-199)
     ctx.fillText(Sound.muted ? 'SOUND OFF' : '', W - 34 * s, 74 * s);
     // streak
     const st = Combat.streak, tier = Combat.tier, cx = W / 2, cy = 62 * s;

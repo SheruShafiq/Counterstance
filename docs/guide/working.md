@@ -72,6 +72,21 @@ The user shares research from other models too (the "Bible", the GPT paper). Tre
    **Cloud sessions** (Claude Code on the web) are given their own branch to push to. That push is not a deploy: say in the report that the user has to merge it into `main` before it's live.
 8. **Report to the user:** what changed, how to try it (keys, the Playground station, the Tab menu), what was measured, what wasn't checked, and any question. Keep questions plain.
 
+## Options to try: how a taste change starts (CS-199, 2026-10-05)
+
+The user: "I love the idea of options, the more the merrier". A look, sound or feel change is built as options the user switches
+between while playing (pause → **Try options**), gives a verdict on (love / fine / no), and copies as one line into the chat.
+
+1. Add the option to `Variant.defs` in `js/variant.js`: a plain name, a `short` name for the HUD's corner, **where** to see it,
+   and the options as `[key, label, what it does]`. **A is always what the user approved** (or what ships now): nothing changes
+   until they pick. `coop: true` if it changes the simulation (both players should pick the same).
+2. In the code: `if (Variant.is('myId', 'B')) { ... }` (or `Variant.get('myId')` for three or more).
+3. Prove each option does what it says: add it to the `variants` check in `dev/checks.js` (numbers, not "it ran").
+4. Measure it with the right eyes (AGENTS §5) and put a line in `docs/TO_TEST.md`: where to look, what differs.
+5. **When the user picks:** build the winner in as the plain behaviour, delete the option (its def, its `Variant.is` branches, its
+   check lines), and say so in the CHANGELOG. Options are scaffolding, not settings (Settings are for choices the user keeps).
+Never offer something REJECTED (BOARD.md §6) as an option.
+
 ## Documentation rules (the diet, 2026-10-05)
 
 The user: "while useful, its also getting enormous and a drag to keep up with". Docs had grown to the size of the code (~500k

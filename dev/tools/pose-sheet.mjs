@@ -16,6 +16,7 @@ import { R, clipInfo, sample, solve, loc, analyse, deg, JOINTS } from './pose-li
 import { renderHTML, SHOTS } from '../headless.mjs';
 
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
+if (args.includes('--arc')) R.Animator.bladeArc = true; // the option "Overhead cuts' path" B
 const name = args.find((a, i) => !a.startsWith('--') && (i === 0 || !['--build', '--frames', '--out'].includes(args[i - 1])));
 if (!name) { console.error('usage: node dev/tools/pose-sheet.mjs <clip | A.POSE,A.POSE> [--frames N] [--build vee|clyde|player] [--out name]'); process.exit(2); }
 
@@ -86,7 +87,7 @@ ${rows.map((r) => {
 }).join('\n')}
 ${A ? `<div style="max-width:850px;white-space:pre-wrap;color:#bbb">${A.checks.map((c) => `${c.ok ? '·' : '⚠'} ${c.rule}: ${c.text}`).join('\n')}</div>` : ''}
 </body></html>`;
-const base = path.join(SHOTS, opt('--out', 'pose_' + name.replace(/[^\w]+/g, '_')));
+const base = path.join(SHOTS, opt('--out', 'pose_' + name.replace(/[^\w]+/g, '_') + (args.includes('--arc') ? '_arc' : '')));
 fs.mkdirSync(SHOTS, { recursive: true });
 fs.writeFileSync(base + '.html', html);
 await renderHTML(html, base + '.png', { w: 3 * CW + 2 * PAD + 180, h: 200 });

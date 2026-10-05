@@ -84,6 +84,20 @@
   .mi:focus .mi-k, .mi.focus .mi-k { color: #fff; }
   .mi:disabled { opacity: 0.45; cursor: progress; }
   .menu.small .mi .mi-k { font-size: 20px; }
+  /* Try options (CS-199): a dark sheet over the game that scrolls as a whole (a phone is 393 px tall) */
+  #try { background: rgba(4, 4, 6, 0.93); overflow-y: auto; align-items: start; }
+  #try .panel { gap: 10px; }
+  #try-rows { display: grid; gap: 14px; }
+  .try-row { border-left: 2px solid rgba(244,239,228,0.15); padding: 4px 0 4px 12px; }
+  .try-h { font: 800 19px/1.2 var(--serif); color: var(--paper); }
+  .try-w { font: 400 12px/1.35 var(--mono); color: var(--paper-dim); margin: 3px 0 6px; }
+  .try-what { font: 400 13px/1.35 var(--mono); color: var(--paper); margin: 6px 0; }
+  .try-opts, .try-vote { display: flex; flex-wrap: wrap; gap: 6px; }
+  .try-row .mi { padding: 6px 10px; border-left-width: 2px; }
+  .try-row .mi .mi-k { font: 600 14px/1.2 var(--mono); }
+  .try-row .mi[aria-pressed="true"] { background: rgba(255,207,90,0.16); border-left-color: #ffcf5a; }
+  .try-row .mi[aria-pressed="true"] .mi-k { color: #ffcf5a; }
+  #try-out { width: 100%; box-sizing: border-box; margin-top: 8px; background: #111; color: var(--paper); border: 1px solid #333; font: 12px/1.4 var(--mono); }
   .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
   .stat { display: grid; gap: 4px; }
   .stat .v { font: 400 44px/1 var(--num); color: var(--paper); font-variant-numeric: tabular-nums; }
@@ -268,6 +282,7 @@
       <button class="mi" id="p-resume" type="button"><span class="mi-k">Resume</span></button>
       <button class="mi" id="p-restart" type="button"><span class="mi-k" id="p-restart-k">Restart room</span><span class="mi-s" id="p-restart-s"></span></button>
       <button class="mi" id="p-options" type="button"><span class="mi-k">Controls &amp; settings</span></button>
+      <button class="mi" id="p-try" type="button"><span class="mi-k">Try options</span><span class="mi-s">Versions of a look, a sound or a move to switch between and pick</span></button>
       <button class="mi" id="p-pg" type="button" hidden><span class="mi-k">Go to · summon</span><span class="mi-s">Any station, any enemy, any hazard (Tab)</span></button>
       <button class="mi" id="p-coop" type="button"><span class="mi-k">Co-op</span></button>
       <button class="mi" id="p-quit" type="button"><span class="mi-k">Quit to title</span></button>
@@ -293,6 +308,19 @@
       <button class="mi" id="pg-tune" type="button"><span class="mi-k">Tuning</span><span class="mi-s">Weight, costs, enemies</span></button>
       <button class="mi" id="pg-cs" type="button"><span class="mi-k">Cutscene test</span><span class="mi-s">the prologue: a birth</span></button>
       <button class="mi" id="pg-back" type="button"><span class="mi-k">Back</span></button>
+    </nav>
+  </div>
+</section>
+
+<section id="try" class="overlay" hidden aria-labelledby="try-h">
+  <div class="panel pg-panel">
+    <div class="pg-top"><div class="eyebrow" id="try-h">Try options</div><span class="pg-state">A is always what you approved · switch, play, and say what you think · saved in this browser</span></div>
+    <div id="try-rows"></div>
+    <p id="try-copied" class="try-w"></p>
+    <textarea id="try-out" readonly hidden rows="3" aria-label="Your picks"></textarea>
+    <nav class="menu small pg-foot" aria-label="Try options">
+      <button class="mi" id="try-copy" type="button"><span class="mi-k">Copy my picks</span><span class="mi-s">One line to paste into the chat</span></button>
+      <button class="mi" id="try-back" type="button"><span class="mi-k">Back</span></button>
     </nav>
   </div>
 </section>
@@ -455,7 +483,7 @@
   import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
   Object.assign(window, { THREE, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass });
-  const files = ['util', 'audio', 'music', 'input', 'time', 'render', 'fx', 'rig', 'dress', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'heroes', 'vee', 'deflect', 'enemies', 'hazards', 'breakables', 'hud', 'menu', 'game', 'counters', 'arcade', 'net', 'abilities', 'clyde', 'cutscene', 'touch', 'town', 'campaign', 'main'];
+  const files = ['util', 'audio', 'music', 'input', 'variant', 'time', 'render', 'fx', 'rig', 'dress', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'heroes', 'vee', 'deflect', 'enemies', 'hazards', 'breakables', 'hud', 'menu', 'game', 'counters', 'arcade', 'net', 'abilities', 'clyde', 'cutscene', 'touch', 'town', 'campaign', 'main'];
   const load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = `js/${f}.js`; s.onload = res; s.onerror = () => rej(new Error('failed to load ' + f)); document.body.appendChild(s); });
   try { for (const f of files) await load(f); }
   catch (e) { const el = document.getElementById('boot-err'); el.hidden = false; el.textContent = e.message; }

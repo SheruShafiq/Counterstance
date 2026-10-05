@@ -66,13 +66,12 @@ try {
 } catch (e) { say(false, 'clips', String(e.stderr || e.message).split('\n')[0]); }
 
 // 3b2. code a comment swallowed (dev/tools/comment-lint.mjs): `x(); // why  y();` never runs y(). Level 3 lost its beats that way.
-// KNOWN: the two in level 3 wait on the user (QUESTIONS 142: the user approved level 3 as it runs, so restoring them is their
-// call); any other is a failure.
+// (Level 3's two, found 2026-10-05, are now the option "Level 3: the rising cut's beat" B: QUESTIONS 142.)
 try {
-  const KNOWN = ['js/vee.js:458', 'js/vee.js:464'];
+  const KNOWN = [];
   const rows = JSON.parse(execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'comment-lint.mjs'), '--json'], { stdio: 'pipe' }).toString());
   const fresh = rows.filter((r) => !KNOWN.includes(`${r.file}:${r.line}`));
-  say(!fresh.length, 'comments', fresh.length ? `code inside a comment (it never runs): ${fresh.map((r) => `${r.file}:${r.line}`).join(', ')} · node dev/tools/comment-lint.mjs` : `no code hidden in comments${rows.length ? ` (${rows.length} known: level 3's beats, QUESTIONS 142)` : ''}`);
+  say(!fresh.length, 'comments', fresh.length ? `code inside a comment (it never runs): ${fresh.map((r) => `${r.file}:${r.line}`).join(', ')} · node dev/tools/comment-lint.mjs` : 'no code hidden in comments');
 } catch (e) { say(false, 'comments', String(e.stderr || e.message).split('\n')[0]); }
 
 // 3b3. the docs stay small enough to read (the docs diet, 2026-10-05): AGENTS.md is loaded by every session (Anthropic's

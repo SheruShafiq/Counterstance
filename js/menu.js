@@ -8,7 +8,7 @@ const $ = (id) => document.getElementById(id);
 
 const Menu = {
   cur: null, back: null, ready: false, capturing: null, swallowUntil: 0,
-  OVERLAYS: ['title', 'pause', 'dead', 'victory', 'options', 'howto', 'pgmenu', 'tune'],
+  OVERLAYS: ['title', 'pause', 'dead', 'victory', 'options', 'howto', 'pgmenu', 'tune', 'try'],
 
   init() {
     const on = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', (e) => { e.stopPropagation(); if (performance.now() < this.swallowUntil) return; Sound.ui(); fn(); }); };
@@ -29,6 +29,7 @@ const Menu = {
     on('p-coop', () => CoopUI.open());
     on('p-quit', () => Game.toTitle());
     on('p-pg', () => PG.active ? PG.open() : Campaign.openLocations());
+    on('p-try', () => { Variant.build(); this.open('try'); }); // options to switch between and pick (CS-199)
     on('d-retry', () => Game.retry());
     on('d-top', () => (Game.mode === 'arcade' ? Game.toTitle() : (Game.mode === 'story' || Game.mode === 'campaign') ? Game.toTitle() : Game.start(1)));
     on('v-title', () => Game.toTitle());
@@ -100,6 +101,7 @@ const Menu = {
     if (this.cur === 'townmenu') { this.open(Campaign.menuBack || 'title'); return; }
     if (this.cur === 'howto') { this.open('title'); return; }
     if (this.cur === 'tune') { this.open('pgmenu'); PG.sync(); return; }
+    if (this.cur === 'try') { this.open('pause'); return; }
   },
   tab(which) {
     const c = which === 'controls';

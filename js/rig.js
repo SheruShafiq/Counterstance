@@ -25,6 +25,28 @@ function P(over, base) { const p = copyPose(base || basePose()); for (const k in
 function PD(over, base) { const o = {}; for (const k in over) o[k] = ANGLE_CH.has(k) ? d2r(over[k]) : over[k]; return P(o, base); }
 function lerpPose(a, b, t, out = {}, mask = null) { for (const c of CHANNELS) out[c] = mask && !mask.has(c) ? a[c] : a[c] + (b[c] - a[c]) * t; return out; }
 
+// The blade through a cut (an option, CS-199: "Overhead cuts' path"). bY and bP blended one by one swing an overhead round the
+// side: slash3 points straight out to the right halfway down (the sweep, 2026-10-05). With the option on, a cut whose plane is
+// steep (an overhead, a diagonal) moves the blade along the great circle through its two keys, the way round nearer the plain
+// blend (a toss-up goes over the top). Left as they are: flat cuts (a level plane), cuts that already keep to their plane, and cuts
+// where the chest turns more than ~30° (the body's turn carries the blade round: the rising cut's 62° twist, made worse by a plane).
+// Animator.bladeArc turns it on where there's no Variant (the tools in Node: pose-read.mjs --arc).
+const _arcA = new V3(), _arcB = new V3(), _arcM = new V3(), _arcN = new V3(), _arcS = new V3();
+const arcDir = (y, p, out) => out.set(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)); // the chest's frame, as dirIn: x right, y up, z forward
+function arcBlade(y0, p0, y1, p1, e, out) {
+  arcDir(y0, p0, _arcA); arcDir(y1, p1, _arcB); arcDir((y0 + y1) / 2, (p0 + p1) / 2, _arcM); // _arcM: where the plain blend is halfway
+  _arcN.crossVectors(_arcA, _arcB); if (_arcN.lengthSq() < 1e-6) _arcN.crossVectors(_arcA, _arcM); if (_arcN.lengthSq() < 1e-6) return;
+  _arcN.normalize();
+  if (Math.abs(_arcN.y) > 0.75) return; // a flat cut: its plane is near level
+  if (Math.abs(_arcM.dot(_arcN)) < 0.4) return; // the plain blend stays within ~23° of the plane: leave it
+  const th = Math.acos(clamp(_arcA.dot(_arcB), -1, 1));
+  _arcS.copy(_arcA).applyAxisAngle(_arcN, th / 2); // the short way round's middle (the long way's is its opposite)
+  const dS = _arcS.dot(_arcM), long = Math.abs(dS) < 0.3 ? _arcS.y < 0 : dS < 0;
+  _arcS.copy(_arcA).applyAxisAngle(_arcN, (long ? th - 2 * Math.PI : th) * e);
+  const p = Math.asin(clamp(_arcS.y, -1, 1)), y = Math.atan2(_arcS.x, _arcS.z), yl = out.bY;
+  out.bP = p; out.bY = Math.abs(Math.cos(p)) < 1e-3 ? yl : y + 2 * Math.PI * Math.round((yl - y) / (2 * Math.PI));
+}
+
 // ─── Animator (same model as the 2D build: clip or procedural base + upper overlay)
 class Animator {
   constructor() {
@@ -51,6 +73,10 @@ class Animator {
       let uc = u;
       if (chain) { const dl = CHAIN[c] * chain; uc = clamp01((u - dl) / (1 - dl)); }
       out[c] = prevP[c] + (key.p[c] - prevP[c]) * ease(uc);
+    }
+    if (!clip.spin && Math.abs(key.p.yaw + key.p.cYaw - prevP.yaw - prevP.cYaw) < 0.52 && (Animator.bladeArc || (typeof Variant !== 'undefined' && Variant.is('bladeArc', 'B')))) {
+      const ub = chain ? clamp01((u - CHAIN.bY * chain) / (1 - CHAIN.bY * chain)) : u;
+      arcBlade(prevP.bY, prevP.bP, key.p.bY, key.p.bP, ease(ub), out);
     }
     return out;
   }
