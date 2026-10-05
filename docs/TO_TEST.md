@@ -1,5 +1,10 @@
 # To test
 
+## The strain, the streak's perks (2026-10-05, GDD 6.1)
+
+- [ ] Charge past an old limit (jump, sprint, wheel, dive wave): the strain grows in from quiet, each move its own sound and its own sparks/arcs/smoke on the body (Settings → Strain effects to turn them off).
+- [ ] The streak: each tier a perk (Second Wind, Quickened, Fleet, Static, Generous, Halo, Void, Beyond). Under the number: what you have, and what the next tier gives. A hit ends it (Halo saves it once); your Weight stays.
+
 ## Counters, the streak, the strain (2026-10-05, GDD 6.1)
 
 - [ ] A Counter takes only its price (Release 6, Flame Dance 12, Thunderclap 16, Star 22); the rest stays. Hold it longer: bigger, free, but you can be hit.

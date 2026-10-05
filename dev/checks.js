@@ -334,7 +334,7 @@ check('lightChain', () => {
 check('weightRules', () => {
   const out = [], bad = [];
   let P = fresh(); Combat.gain(12, 12); const d0 = Combat.debt, s0 = Combat.streak; P.takeHit({ dmg: 5, fx: P.x, fz: P.z - 2, weight: 'light' }); __run(0.05);
-  if (Combat.debt !== d0 || Combat.streak !== s0) bad.push('a hit'); out.push(`a hit: Weight ${d0} → ${Combat.debt}, streak ${s0} → ${Combat.streak}`);
+  if (Combat.debt !== d0 || Combat.streak !== 0) bad.push('a hit'); out.push(`a hit: Weight ${d0} → ${Combat.debt} (kept), streak ${s0} → ${Combat.streak} ("a streak to defend")`);
   P = fresh(); Combat.debt = 60; hold('Space', true); let top = 0; __run(4.2, () => { top = Math.max(top, P.jumpTier || 0); }); const left = Combat.debt; hold('Space', false); __run(0.3);
   if (top <= 5) bad.push('the jump'); out.push(`a held jump on 60 Weight: tier ${top} (was capped at 5), ${60 - left} spent`);
   P = fresh(); Combat.debt = 20; mouse(0, true); P.y += 3; P.onGround = false; P.vy = 0; P.attackHeld = true; P.startWheelCharge(null); __run(1.1); const L = P.wc ? P.wc.L : -1, mid = Combat.debt;
@@ -351,7 +351,13 @@ check('weightRules', () => {
   if (g !== 'gather' || Combat.debt !== 70 - star) bad.push('a broken Counter'); out.push(`a Counter's charge broken (${g}): ${Combat.debt} left`);
   // the streak rewards you: more Weight a parry, more damage
   P = fresh(); Combat.gain(60, 0); const t = Combat.tier, wb = Combat.weightBonus(), db = Combat.dmgBonus(); const e = spawnDummy('ronin', 0, 3, 1e5), h0 = e.hp; e.takeHit({ dmg: 10, dir: [0, 1], power: 0.1, kind: 'slash' });
+  const others = Enemies.list.filter((q) => q !== e && q.alive).length; // (STATIC needs a second enemy: none here, so the hit is clean)
   if (!(t > 0 && wb > 1 && Math.abs((h0 - e.hp) - 10 * db * Tune.get('playerDmg')) < 0.01)) bad.push('the streak'); out.push(`a 60 streak: tier ${t}, Weight ×${wb.toFixed(1)}, damage ×${db.toFixed(2)} (a 10 hit took ${(h0 - e.hp).toFixed(1)})`);
+  // the perks: SECOND WIND mends on a parry, QUICKENED charges faster, HALO forgives one hit, STATIC jumps to another
+  P = fresh(); Combat.gain(12, 0); P.hp = 50; Combat.answer({ dmg: 12, weight: 'light', kind: 'melee', x: P.x, y: P.y + 1, z: P.z + 1, fx: P.x, fy: P.y + 1, fz: P.z + 2 }, false); const mended = P.hp - 50;
+  const rate = Combat.chargeRate(); Combat.gain(100, 0); const tierHi = Combat.tier, halo = Combat.halo; P.takeHit({ dmg: 1, fx: P.x, fz: P.z - 2, weight: 'light' }); const kept = Combat.streak > 0; __run(0.5); P.iframes = 0; P.takeHit({ dmg: 1, fx: P.x, fz: P.z - 2, weight: 'light' }); const ended = Combat.streak === 0;
+  P = fresh(); Combat.gain(40, 0); const a = spawnDummy('ronin', 0, 3, 1e5), b = spawnDummy('ronin', 2, 4, 1e5); __run(0.2); const hb = b.hp; P.onHitEnemy(a, 1, {}, null); const arced = hb - b.hp;
+  if (!(mended >= 2 && rate > 1 && halo && kept && ended && arced > 0)) bad.push('the perks'); out.push(`perks: a parry at tier 1 mends ${mended} · charges ×${rate} · tier ${tierHi}: halo ${halo}, the first hit keeps the streak ${kept}, the second ends it ${ended} · static arc ${arced} dmg`);
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
 });
 // ── The wheel's charge cuts what it touches (the user, 2026-10-05: "when charging the wheel, am spinning already, yet if there are

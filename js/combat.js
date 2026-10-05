@@ -42,6 +42,18 @@ function tierName(k) {
   const Rn = ['II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
   return 'BEYOND ' + (Rn[k - TIER_NAMES.length] || (k - TIER_NAMES.length + 2));
 }
+// What each tier of the streak gives, kept while it lasts (the user, 2026-10-05: "Why are the streak rewards exactly what I said, be
+// creative man, add more shit, that the player might enjoy and wanna hound after", and of a hit: "streaks ending is the whole point, you
+// dont loose the weight you have built up, but you still have a streak to defend!"). On top of every tier's +10% Weight and +5% damage.
+const STREAK_PERKS = [null,
+  { name: 'SECOND WIND', short: 'MEND', text: 'each parry mends 2 health' },
+  { name: 'QUICKENED', short: 'QUICK', text: 'charges climb a quarter faster' },
+  { name: 'FLEET', short: 'FLEET', text: 'a second air dash, 10% faster on foot' },
+  { name: 'STATIC', short: 'STATIC', text: 'your cuts arc to the nearest other enemy' },
+  { name: 'GENEROUS', short: 'GIFT', text: 'two more free marks, Counters cost a quarter less' },
+  { name: 'HALO', short: 'HALO', text: 'one hit forgiven: health, not the streak' },
+  { name: 'VOID', short: 'VOID', text: 'a parry staggers everyone near you' }];
+const perkAt = (k) => STREAK_PERKS[k] || { name: 'BEYOND', short: `+${k - 7}`, text: `Counters start ${k - 7} level${k > 8 ? 's' : ''} charged` };
 const TIER_HUE = [190, 28, 200, 160, 55, 280, 45, 0, 320, 100, 220];
 const tierHue = (k) => TIER_HUE[k % TIER_HUE.length];
 const tierColor = (k, l = 70) => k > 0 ? hsl(tierHue(k), 100, l) : COL.cyan;
@@ -148,6 +160,8 @@ const Combat = {
   // The streak rewards you (the user, 2026-10-05: "Streaks should have bonuses, for example more weight per parry, increased damage or
   // something? Streaks should defietely reward you"): each tier, +10% Weight per parry and +5% damage, no ceiling (Counters keep their +12%)
   weightBonus() { return 1 + 0.1 * this.tier; },
+  chargeRate() { return this.tier >= 2 ? 1.25 : 1; }, // QUICKENED
+  fleet() { return this.tier >= 3; }, // FLEET
   dmgBonus() { return 1 + 0.05 * this.tier; },
   gain(n = 1, w = n) { // n: parries for the streak; w: the Weight it's worth (fractions carry)
     this.streak += n; this.carry = (this.carry || 0) + w * Tune.get('weightMult') * this.weightBonus(); const whole = Math.floor(this.carry + 1e-6); this.carry -= whole; this.debt += whole;
@@ -155,12 +169,12 @@ const Combat = {
     this.best = Math.max(this.best, this.streak);
     this.stats.parries += n;
     const t = tierFor(this.streak);
-    if (t > this.tier) { this.tier = t; Game.onTierUp(t); }
+    if (t > this.tier) { this.tier = t; Game.onTierUp(t); if (t >= 6) this.halo = true; const p = perkAt(t); HUD.notes.push({ text: `${tierName(t)} · ${p.name}: ${p.text}`, t: 0, color: tierColor(t, 78) }); } // HALO is earned again at each tier from 6
     if (n > 0) HUD.bumpStreak();
   },
   breakStreak() {
     if (this.streak >= 3) HUD.streakBroken(this.streak);
-    this.streak = 0; this.tier = 0;
+    this.streak = 0; this.tier = 0; this.halo = false;
     // (the Weight is no longer touched: since 2026-10-05 it's kept until spent)
   },
   // Weight a hit took (half of it, or all of it when the hit breaks a charge), and what share of it that was: the hero hears it (the
@@ -190,6 +204,12 @@ const Combat = {
       else this.gain(1, w);
     }
     this.chainUntil = Time.game + CHAIN_GRACE;
+    if (!s.friendly && this.tier >= 1) Player.gainHp(2); // SECOND WIND
+    if (!s.friendly && this.tier >= 7 && Time.real - (this.voidAt || -9) > 0.3) { // VOID: the parry's force goes out through everyone near (posture, never health: GDD 6.1b)
+      this.voidAt = Time.real; const P = Player; FX.ring(P.x, P.y + 0.06, P.z, 0.4, 4.5, { color: tierColor(7, 60), life: 0.35, thick: 0.08, ground: true });
+      for (const e of Enemies.list) if (e.alive && e.state !== 'spawn' && Math.hypot(e.x - P.x, e.z - P.z) < 4.5 + e.r) { e.freezeFor(0.25); if (e.postureMax) { e.posture = (e.posture || 0) + 1; if (e.posture >= e.postureMax && e.state !== 'broken') e.breakPosture(); } }
+      Sound.streakVoid();
+    }
     Player.onParry(s, heavy, cls);
     if (s.onParry) s.onParry({ manual: !carried, auto: carried, heavy });
     Deflect.fx(s, cls); // the look and sound of the answer, by what was answered (deflect.js)

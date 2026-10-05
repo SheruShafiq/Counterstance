@@ -14,7 +14,7 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 146. **Answered 2026-10-05: yes.** "Yeah optimize the docs absolutely". Built (CS-195): AGENTS.md 40 → 12 KB, the digest printed at session start, `docs/guide/`, path-scoped hints, `atlas.mjs` and `doc.mjs`, BOARD.md 110 → 66 KB, the minimum-docs rule. The question was: the docs diet (AUDIT §6, move 3)?
 147. **Answered 2026-10-05: (b), tag and chain.** "B sounds good, on charge let go at lvl 2 basic attack, she does a quick spray of light ... then if you lvl 1 basic she chains across them at lightning fast speed". Built (CS-218, GDD 3.2). The question was: which pair for levels 1 and 2 (line them up, tag and chain, anchor and return, open them then pass)?
 148. **Answered 2026-10-05:** "counter doesnt spend all parries, only however many it costs. Counter charging further doesnt cost parries, that's just you taking the risk to get hit traded in for more damage/impact/range". Built (GDD 6.1). The question was: should the Counter pour in part of your Weight?
-149. **A hit and your streak** (now an option, pause → Try options): A, it carries on all run (your rule, "On hit you take damage, that's it"); B, a hit ends the streak and its bonuses (never the Weight), so a long one is worth protecting. Play both and pick.
+149. **Answered 2026-10-05: a hit ends it.** "streaks ending is the whole point, you dont loose the weight you have built up, but you still have a streak to defend!" Built; the option removed.
 
 ## Still to decide
 1. **Split screen:** parked. Co-op is online only for now.

@@ -326,7 +326,14 @@ const HUD = {
         const bw = 150 * s;
         ctx.fillStyle = 'rgba(244,239,228,0.15)'; ctx.fillRect(cx - bw / 2, cy + 56 * s, bw, 2 * s);
         ctx.fillStyle = tier > 0 ? tierColor(tier, 70) : COL.paper; ctx.fillRect(cx - bw / 2, cy + 56 * s, bw * clamp01((st - prev) / (next - prev)), 2 * s);
-        ctx.fillStyle = 'rgba(244,239,228,0.35)'; ctx.font = `${txs(10, s)}px ${FONT.mono}`; ctx.fillText(tier > 0 ? `WEIGHT +${10 * tier}% · DAMAGE +${5 * tier}% · COUNTERS +${12 * tier}%   ·   NEXT ${nextName} AT ${next}` : `NEXT ${nextName} AT ${next}`, cx, cy + 70 * s); // what it gives, not a balance to spend
+        { // what it gives now, and what to hunt next: on a dark plate so it reads over the city (and two lines apart by the font, for the phone)
+          const fs = txs(10, s), l1 = tier > 0 ? `WEIGHT +${10 * tier}% · DAMAGE +${5 * tier}% · ${Array.from({ length: tier }, (_, i) => perkAt(i + 1).short).filter((x, i) => i < 7 || i === tier - 1).join(' · ')}${Combat.halo ? ' · HALO READY' : ''}` : 'EVERY TIER: MORE WEIGHT, MORE DAMAGE, AND A PERK';
+          const l2 = `NEXT ${nextName} AT ${next}: ${perkAt(tier + 1).text.toUpperCase()}`, y1 = cy + 64 * s + fs * 0.6, y2 = y1 + fs * 1.45;
+          ctx.font = `${fs}px ${FONT.mono}`; const w = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width) + 16 * s;
+          ctx.fillStyle = 'rgba(8,6,12,0.62)'; ctx.fillRect(cx - w / 2, y1 - fs * 0.95, w, fs * 2.9);
+          ctx.fillStyle = tier > 0 ? tierColor(tier, 82) : 'rgba(244,239,228,0.85)'; ctx.fillText(l1, cx, y1);
+          ctx.fillStyle = 'rgba(244,239,228,0.85)'; ctx.fillText(l2, cx, y2);
+        }
       }
     }
     if (Combat.flow.active && Combat.flow.count > 0) {

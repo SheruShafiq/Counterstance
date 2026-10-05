@@ -448,6 +448,10 @@ const Player = {
     return d;
   },
   onHitEnemy(e, power, def = {}, at = null) {
+    if (Combat.tier >= 4 && Time.real - (this.staticAt || -9) > 0.12) { // STATIC: the cut jumps to the nearest other enemy as a bolt
+      let o = null, bd = 7; for (const q of Enemies.list) { if (q === e || !q.alive || q.state === 'spawn') continue; const d = Math.hypot(q.x - e.x, q.z - e.z); if (d < bd) { bd = d; o = q; } }
+      if (o) { this.staticAt = Time.real; const a = e.center, b = o.center; this.bolt(a[0], a[1], a[2], b[0], b[1], b[2], { color: tierColor(4, 80), width: 0.03, life: 0.14 }); o.takeHit({ dmg: 4 + 2 * Combat.tier, dir: [o.x - e.x, o.z - e.z], power: 0.3, kind: 'slash' }); Sound.streakStatic(panOf(o.x, o.z)); }
+    }
     if (Tune.get('weightPerHit') > 0) Combat.addWeight(Tune.get('weightPerHit'));
     const big = power > 1.5, d = this.cutDir();
     // the held frame shows the blade through them (its strike key), not still cocked back
@@ -709,7 +713,9 @@ const Player = {
     if (Settings.get('playerNumbers') && s.dmg > 0) FX.text(this.x, this.y + 2.1, this.z, `-${Math.round(s.dmg)}`, { size: 22 + 4 * Math.log10(s.dmg), color: '#ff4058', life: 1, vy: 110, num: true }); // what that cost you
     // a hit costs health, that's it: parries stack until spent (the user, 2026-10-05: "Parries will no longer be lost on hit ... Parries
     // stack infinitely until spent. On hit you take damage, that's it."). Whether it still ends the streak (not the Weight) is an option
-    if (!s.friendly && Variant.is('streakHit', 'B')) Combat.breakStreak();
+    // ...but it ends the streak (the user: "streaks ending is the whole point, you dont loose the weight you have built up, but you still have a
+    // streak to defend!"), unless a HALO takes it
+    if (!s.friendly) { if (Combat.halo) { Combat.halo = false; HUD.notes.push({ text: 'HALO · STREAK KEPT', t: 0, color: tierColor(6, 80) }); FX.ring(this.x, this.y + 2.1, this.z, 0.2, 0.9, { color: '#fff3c8', life: 0.5, thick: 0.06 }); Sound.streakHalo(); } else Combat.breakStreak(); }
     if (this.hyperarmor > 0) { FX.glow(this.x, this.y + 1, this.z, 0.8, COL.red, 0.2); if (this.hp <= 0) this.die(); return; }
     this.iframes = 0.35;
     const dx = this.x - s.fx, dz = this.z - s.fz, L = Math.hypot(dx, dz) || 1;
@@ -741,7 +747,7 @@ const Player = {
 
   // ── the debt ───────────────────────────────────────────────────────────────
   startGather() {
-    this.state = 'gather'; this.stateT = 0; this.gatherT = 0; this.gatherLevel = 0; this.releaseQueued = false; this.attack = null; this.gatherForm = null;
+    this.state = 'gather'; this.stateT = 0; this.gatherT = Combat.tier > 7 ? PL.GATHER_LEVELS[Math.min(PL.GATHER_LEVELS.length - 1, Combat.tier - 8)] : 0; this.gatherLevel = 0; this.releaseQueued = false; this.attack = null; this.gatherForm = null; // BEYOND: a level charged already per tier past 7
     this.starSh = null; this.starGrow = 0; this.starLit = false; this.starLevel = 0; this.starCam = null; this.thunderN = -1;
     this.anim.setProc(procGather, 0.12);
     Sound.gatherStart();
@@ -757,7 +763,7 @@ const Player = {
   },
   gatherReal(dtReal) {
     if (Time.hitstop > 0) return;
-    this.gatherT += dtReal;
+    this.gatherT += dtReal * Combat.chargeRate();
     const L = PL.GATHER_LEVELS.filter((t) => this.gatherT >= t).length, H = this.def;
     const tint = (H.gatherTint && H.gatherTint(Game.counterForm(this.gatherLevel))) || GATHER_TINT[Game.counterForm(this.gatherLevel)]; // the charge in the Counter's own colours (the user, 2026-09-29: "flame dragon is red yet the charge remains golden")
     if (L > this.gatherLevel) {

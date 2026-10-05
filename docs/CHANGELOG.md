@@ -4,6 +4,13 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-05 · The strain held like the dive, a body per move; a perk per streak tier; a hit ends the streak
+
+- **Asked:** "make it more deeper and diverse, you know the kinda sound we have for diving down? ... as full as that"; "Sprint charge should sound different than jump charge"; "be creative man, add more shit, that the player might enjoy and wanna hound after"; "streaks ending is the whole point"; then "they kinda start abruptly and don't feel like they belong, maybe some particle effects from the body itself".
+- **Built:** `Sound.strainHold` (a held bed per move, built like the dive's drone, from two levels under the ceiling out of silence, swelling over half a second) and `Sound.strain` per move (a random pick from its own set, eased in over three levels); `strainFX` on the body (the jump in flame, the sprint arcing blue with steam, the wheel's white streaks, the wave's dust and embers; Settings → Strain effects). Seven streak perks and Beyond (GDD 6.1), the HUD showing what you have and what's next on a dark plate; a hit ends the streak (the HALO forgives one), never the Weight; the "A hit and your streak" option removed. Sounds for Static, Void and Halo.
+- **Checked:** the beds rendered over a 4 s charge beside the dive's drone (dive -15 → -8.6 dB; the strain -20 → -10.7, the sprint brightest ~190-280 Hz, the jump ~100, the wave ~80); `weightRules` adds the perks (a parry mends 2 at tier 1, charges ×1.25, a halo keeps the streak once then the next hit ends it, Static arcs); the streak HUD on desktop and at 852×393; strain effects on vs off at tier 10; 48 checks pass.
+- **Not checked:** heard; the sprint, wheel and wave effects in a frame; Fleet's second air dash and Void's stagger in play.
+
 ## 2026-10-05 · Counters cost their price; the streak rewards you; the body strains past the old ceilings
 
 - **Asked:** "more bassy, hefty gnarly sounds, like the body struggling to keep up"; "counter doesnt spend all parries, only however many it costs. Counter charging further doesnt cost parries"; "Streaks should have bonuses, for example more weight per parry, increased damage". And: "it's MAD fun ... loving the limitless charging".

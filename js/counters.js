@@ -34,7 +34,7 @@ Object.assign(Game, {
   // What a Counter costs: its own price, no more; the rest of your Weight stays (the user, 2026-10-05: "counter doesnt spend all parries,
   // only however many it costs. Counter charging further doesnt cost parries, that's just you taking the risk to get hit traded in for
   // more damage/impact/range"). The charge's level is what makes it bigger.
-  counterCost(form = this.counterForm(0)) { return Math.min(Math.max(0, Combat.debt), COUNTER_FORMS[form].debt); },
+  counterCost(form = this.counterForm(0)) { return Math.min(Math.max(0, Combat.debt), Math.round(COUNTER_FORMS[form].debt * (Combat.tier >= 5 ? 0.75 : 1))); }, // GENEROUS: a quarter off
   releaseRadius(debt, L) { return (9 + 0.6 * debt) * (0.85 + 0.15 * Math.max(1, L)); }, // the Release's reach (game.js), shown as the gather's dome
   kaguraTargets(L) { // nearest first, at any distance: the charge decides how many
     const P = Player;

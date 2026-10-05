@@ -98,6 +98,9 @@ Object.assign(Player, {
     this.sqV += (-420 * (this.sqFx - 1) - 15 * this.sqV) * dt; this.sqFx += this.sqV * dt;
     Sound.slideScrape(this.state === 'slide' ? Math.hypot(this.vx, this.vz) : 0);
     this.updateWaveFront(dt);
+    Sound.strainHold('jump', this.jcT >= 0 ? this.jumpTier || 0 : 0); Sound.strainHold('rush', this.coilT >= MV.RUSH_TAP ? (this.rushBonus || 0) / MV.RUSH_GAIN : 0); // the body labouring past the old ceilings, held while it charges
+    this.strainFX(dt);
+    Sound.strainHold('wheel', this.state === 'wheelCharge' && this.wc ? this.wc.L : 0, 4); Sound.strainHold('wave', this.state === 'heroLand' && this.landPhase === 'charge' ? this.waveLevel || 0 : 0, 6);
     Sound.diveDrone(this.state === 'dive' ? Math.max(1, -this.vy) : this.state === 'heroLand' && this.landPhase === 'charge' ? 18 + this.waveCharge * 22 : 0);
     this.updateHook(dt);
     if (this.pendingWave) { this.pendingWave.t -= dt; if (this.pendingWave.t <= 0) this.secondWave(); }
@@ -216,14 +219,47 @@ Object.assign(Player, {
     else if (this.state === 'elim') this.elimEnd(); // level 3 left at any beat
   },
   touchSurface() {
-    this.airJumps = 1; this.airDash = 1; this.airLunges = 0; this.wheelUsed = false;
+    this.airJumps = 1; this.airDash = Combat.fleet() ? 2 : 1; this.airLunges = 0; this.wheelUsed = false; // FLEET: a second air dash
     if (!this.grapple && !(this.hook && !this.hook.miss)) this.grappleCharge = MV.GRAPPLE_CHARGES;
   },
   intoWall(mv) {
     const m = Math.hypot(mv[0], mv[1]);
     return m < 0.2 || !this.wall ? 0 : -(mv[0] * this.wall[0] + mv[1] * this.wall[1]) / m;
   },
-  gaitSpeed() {
+  // The body, straining past a charge's old ceiling (the user, 2026-10-05: "maybe some particle effects from the body itself might look
+  // good? Like little sparks or electric streaks or smoke? Idk you be the boss"): what the sound does, seen. Each move its own:
+  //   the jump: heat off the legs, sparks from the knees and feet, the roof crumbling; the sprint: the rig arcing, electric streaks down the
+  //   limbs, steam venting; the wheel: white streaks thrown off the turning body; the wave: dust and embers rising off the buried blade.
+  // Grows by the level's logarithm, from the ceiling (two levels before it, a trace); the Effects scale setting scales it.
+  strainFX(dt) {
+    const kind = this.jcT >= 0 && this.jumpTier > 3 ? 'jump' : this.coilT >= MV.RUSH_TAP && this.rushBonus / MV.RUSH_GAIN > 3 ? 'rush' : this.state === 'wheelCharge' && this.wc && this.wc.L > 2 ? 'wheel' : this.state === 'heroLand' && this.landPhase === 'charge' && this.waveLevel > 4 ? 'wave' : null;
+    if (!kind || !Settings.get('strainFx')) return;
+    const lv = kind === 'jump' ? this.jumpTier - 3 : kind === 'rush' ? this.rushBonus / MV.RUSH_GAIN - 3 : kind === 'wheel' ? this.wc.L - 2 : this.waveLevel - 4, K = Math.min(6, Math.log2(1 + lv)), J = this.J, rate = dt * (20 + 30 * K);
+    const at = (p, j = 0.12) => [p.x + crand(-j, j), p.y + crand(-j, j), p.z + crand(-j, j)];
+    for (let i = 0; i < Math.floor(rate) + (cchance(rate % 1) ? 1 : 0); i++) {
+      if (kind === 'jump') {
+        const p = at(cpick([J.knL, J.knR, J.ftL, J.ftR, J.hpL, J.hpR])), r = crand(0, 1); // in flame colours, apart from the jump's own gold
+        if (r < 0.35) FX.ember(p[0], p[1], p[2], { vy: crand(1.5, 3 + K * 0.5), life: crand(0.5, 1), color: cpick(['#ff5a2a', '#ff8a3a', '#ff3a20']) }); // embers lifting off the legs
+        else if (r < 0.6) FX.spark(p[0], p[1], p[2], crand(-3, 3), crand(2, 5 + K), crand(-3, 3), { color: cpick(['#ffffff', '#ffe6c4']), life: crand(0.1, 0.22), grav: 9, len: 0.04, width: 0.02 }); // white-hot pops off the joints
+        else if (r < 0.75) { const a = cpick([J.hpL, J.hpR]), b = a === J.hpL ? J.ftL : J.ftR; this.bolt(a.x, a.y, a.z, b.x, b.y, b.z, { color: cpick(['#ff6a2a', '#ff3a20']), width: 0.014, life: 0.06, jag: 0.08, n: 4 }); } // the strain running down the leg
+        else FX.smoke(p[0], p[1], p[2], { r: 0.1 + 0.03 * K, life: 0.9, color: '#6a5e60', vy: crand(0.6, 1.4), alpha: 0.3 }); // heat off the legs
+        if (cchance(0.15)) FX.shard(this.x + crand(-0.7, 0.7), this.y + 0.03, this.z + crand(-0.7, 0.7), crand(-1, 1), crand(1, 3 + K * 0.5), crand(-1, 1), { size: crand(0.03, 0.07), color: '#3a3042', life: 0.6 }); // the roof crumbling under her
+      } else if (kind === 'rush') {
+        const a = cpick([J.shL, J.shR, J.hip, J.knL, J.knR, J.elL, J.elR]), b = cpick([J.ftL, J.ftR, J.haL, J.haR, J.hip]);
+        if (cchance(0.45)) this.bolt(a.x, a.y, a.z, b.x + crand(-0.1, 0.1), b.y, b.z + crand(-0.1, 0.1), { color: cpick(['#bfe9ff', '#ffffff', '#8fd8ff']), width: 0.012 + 0.003 * K, life: 0.07, jag: 0.12, n: 4 }); // the rig arcing down her
+        else if (cchance(0.5)) { const p = at(J.hip, 0.2); FX.smoke(p[0], p[1], p[2], { r: 0.08 + 0.02 * K, life: 0.7, color: '#c8d0d8', vy: crand(0.4, 1), alpha: 0.18 }); } // steam venting
+        else { const p = at(cpick([J.ftL, J.ftR])); FX.spark(p[0], p[1], p[2], -Math.sin(this.yaw) * crand(2, 6), crand(0.5, 2), -Math.cos(this.yaw) * crand(2, 6), { color: '#cfefff', life: 0.2, grav: 4, len: 0.08, width: 0.015 }); }
+      } else if (kind === 'wheel') {
+        const p = at(J.hip, 0.5), a = crand(0, TAU); FX.spark(p[0], p[1] + 0.3, p[2], Math.cos(a) * crand(3, 7), crand(-1, 2), Math.sin(a) * crand(3, 7), { color: cpick(['#ffffff', '#e8f6ff']), life: 0.18, grav: 0, len: 0.1 + 0.02 * K, width: 0.012 }); // streaks thrown off the turn
+        if (cchance(0.2)) FX.smoke(p[0], p[1], p[2], { r: 0.12, life: 0.5, color: '#d8dce4', vy: 0.2, alpha: 0.12 });
+      } else {
+        const tp = J.tip; if (cchance(0.5)) FX.ember(tp.x + crand(-0.6, 0.6), this.y + 0.1, tp.z + crand(-0.6, 0.6), { vy: crand(1, 3 + K * 0.4), life: crand(0.6, 1.2), color: cpick(['#ffb070', '#ff6a2a', '#ffd27a']) });
+        else FX.dust(this.x + crand(-1.2, 1.2), this.y, this.z + crand(-1.2, 1.2), 1, { speed: 1.5, up: 1.5 + 0.3 * K, size: [0.3, 0.6] }); // the roof lifting around the blade
+      }
+    }
+  },
+  gaitSpeed() { return this.gaitSpeed0() * (Combat.fleet() && !this.guarding ? 1.1 : 1); }, // FLEET: 10% faster on foot
+  gaitSpeed0() {
     if (this.guarding) return MV.RUN * 0.45;
     if (this.kneeT > 0) return lerp(MV.WALK * 0.5, MV.RUN, 1 - this.kneeT / (this.kneeMax || 1)); // the knees, after a fall: a limp that eases
     if (this.jumpCharging() && !this.sprint) return MV.WALK * 0.7; // crouched, winding the jump (a sprint keeps running while it winds)
@@ -652,10 +688,10 @@ Object.assign(Player, {
       this.coilT += dt;
       if (this.coilT < MV.RUSH_TAP) return;
       if (this.rushCharge < 1) {
-        this.rushCharge = Math.min(1, this.rushCharge + dt / MV.RUSH_CHARGE);
+        this.rushCharge = Math.min(1, this.rushCharge + dt * Combat.chargeRate() / MV.RUSH_CHARGE);
         if (this.rushCharge >= 1) Sound.say('rushLevel', { L: 1 });
       } else if (Combat.debt > 0) { // past full: pour Weight into the sprint, as much as you hold (no ceiling since 2026-10-05: the user, "we are removing charge caps on things like sprint and jump")
-        this.rushBurnT += dt;
+        this.rushBurnT += dt * Combat.chargeRate();
         if (this.rushBurnT >= MV.RUSH_BURN_T) {
           this.rushBurnT = 0; Combat.debt--; this.rushBonus += MV.RUSH_GAIN;
           Sound.rushBurn(this.rushBonus); FX.ring(this.x, this.y + 0.05, this.z, 1.6, 0.3, { color: COL.gold, life: 0.25, thick: 0.06, ground: true, ease: 'inCubic' });
@@ -1121,7 +1157,7 @@ Object.assign(Player, {
       const tip = [J.tip.x, J.tip.y, J.tip.z];
       if (lv > this.waveLevel) { // a level: the ground gives a little more (and takes its 5 Weight now)
         Combat.debt -= 5 * (lv - this.waveLevel); this.wavePaid = (this.wavePaid || 0) + 5 * (lv - this.waveLevel); this.waveLevel = lv;
-        const sl = softLv(lv, 6); Sound.say('jumpTier', { tier: lv }); Cam.addTrauma(0.08 + sl * 0.03); Cam.punchZoom(0.01); this.squash(0.94);
+        const sl = softLv(lv, 6); Sound.say('jumpTier', { tier: Math.min(5, lv) }); Sound.strain(lv, { from: 6, d: 0.4, gain: 0.3, kind: 'wave' }); Cam.addTrauma(0.08 + sl * 0.03); Cam.punchZoom(0.01); this.squash(0.94);
         this.groundCracks(this.x, this.y, this.z, 2 + Math.round(sl), 0.8 + sl * 0.45, { color: lv >= 4 ? '#ff8a3a' : COL.gold, width: 0.035, life: 2.5 });
         FX.ring(this.x, this.y + 0.04, this.z, 2 + sl * 0.5, 0.3, { color: COL.gold, life: 0.35, thick: 0.06, ground: true, ease: 'inCubic' });
       }
@@ -1192,9 +1228,9 @@ Object.assign(Player, {
     }
     this.jcT += dt;
     if (this.jcT < MV.JC_DELAY) return;
-    if (this.jumpCharge < 1) { this.jumpCharge = Math.min(1, this.jumpCharge + dt / MV.JC_CHARGE); if (this.jumpCharge >= 1) Sound.say('jumpCharged'); }
+    if (this.jumpCharge < 1) { this.jumpCharge = Math.min(1, this.jumpCharge + dt * Combat.chargeRate() / MV.JC_CHARGE); if (this.jumpCharge >= 1) Sound.say('jumpCharged'); }
     else if (Combat.debt >= MV.JC_COST) { // a tier per 3 Weight, as many as you hold (no ceiling since 2026-10-05)
-      this.jcBurnT += dt;
+      this.jcBurnT += dt * Combat.chargeRate();
       if (this.jcBurnT >= MV.JC_BURN_T) {
         this.jcBurnT = 0; Combat.debt -= MV.JC_COST; this.jumpTier++;
         const st = softLv(this.jumpTier); Sound.say('jumpTier', { tier: this.jumpTier }); Cam.addTrauma(0.06 + st * 0.02);

@@ -116,7 +116,7 @@ Object.assign(Player, {
     const can = Math.max(1, w.L) + Math.floor(Math.max(0, Combat.debt) / WHEEL_COST), last = TH[TH.length - 1];
     const want = TH.filter((t) => this.stateT >= t).length + (this.stateT > last ? Math.floor((this.stateT - last) / 0.35) : 0);
     if (want > w.L && w.L < can) {
-      const L0 = w.L; w.L = Math.min(want, can); Combat.debt -= WHEEL_COST * (Math.max(1, w.L) - Math.max(1, L0)); Sound.say('wheelLevel', { L: Math.min(4, w.L) }); Sound.strain(w.L, { from: 4, d: 0.3, gain: 0.3 }); // past the old four: the body strains, not higher (2026-10-05)
+      const L0 = w.L; w.L = Math.min(want, can); Combat.debt -= WHEEL_COST * (Math.max(1, w.L) - Math.max(1, L0)); Sound.say('wheelLevel', { L: Math.min(4, w.L) }); Sound.strain(w.L, { from: 4, d: 0.3, gain: 0.3, kind: 'wheel' }); // past the old four: the body strains, not higher (2026-10-05)
       FX.ring(this.x, this.y + 1, this.z, 0.4, 1.6 + softLv(w.L, 4) * 0.35, { color: w.L >= 3 ? COL.gold : '#e8f6ff', life: 0.25, thick: 0.06 });
       if (w.L >= 2) HUD.notes.push({ text: `WHEEL · LEVEL ${w.L} · −${WHEEL_COST * (w.L - 1)} WEIGHT`, t: 0, color: w.L >= 3 ? COL.gold : '#e8f6ff' });
     }
@@ -151,7 +151,7 @@ Object.assign(Player, {
     this.whl = { e, L, aim, phase: 'fly', hits: 0, passed: new Set(), cutAt: 0, N: 12 + 6 * L, iv: Math.max(0.02, 0.04 - 0.005 * L), sp: 38 + 8 * sL, area: 2.6 + 0.8 * sL };
     if (e) this.faceTo(e.x, e.z); else this.faceTo(aim[0], aim[2]);
     this.anim.play(A.wheel, 0); this.anim.clipT = (strikeT(A.wheel) || 0.1) + 0.02; // blades out
-    Sound.say('wheelLaunch', { L: Math.min(4, L) }); Sound.strain(L, { from: 4, d: 0.8 }); this.gasPuff(1.4 + 0.3 * sL); Cam.punchZoom(-0.06 - 0.01 * sL); Cam.addTrauma(0.2 + 0.05 * sL);
+    Sound.say('wheelLaunch', { L: Math.min(4, L) }); Sound.strain(L, { from: 4, d: 0.8, kind: 'wheel' }); this.gasPuff(1.4 + 0.3 * sL); Cam.punchZoom(-0.06 - 0.01 * sL); Cam.addTrauma(0.2 + 0.05 * sL);
     const c = e ? e.center : aim; FX.speedLines = Math.max(FX.speedLines, 0.3 + 0.08 * sL); FX.speedCenter = [c[0], c[1], c[2]];
   },
   stateWheel(dt) {
@@ -289,7 +289,7 @@ Object.assign(Player, {
   // ── the charged draw-cut ───────────────────────────────────────────────────
   startIaiCharge() { this.state = 'iaiCharge'; this.stateT = 0; this.iaiT = 0; this.iaiLevel = 0; this.attack = null; this.attackDownAt = -1; this.anim.setProc(procIai, 0.1); },
   stateIaiCharge(dt) {
-    this.iaiT += dt;
+    this.iaiT += dt * Combat.chargeRate();
     this.vx = approach(this.vx, 0, 60 * dt); this.vz = approach(this.vz, 0, 60 * dt); this.gravity(dt); this.move(dt);
     if (this.target) this.yaw += wrapAngle(Math.atan2(this.target.x - this.x, this.target.z - this.z) - this.yaw) * Math.min(1, 8 * dt);
     else { const mv = this.worldMove(Input.stick()); if (Math.hypot(mv[0], mv[1]) > 0.2) this.yaw += wrapAngle(Math.atan2(mv[0], mv[1]) - this.yaw) * Math.min(1, 8 * dt); }
@@ -338,7 +338,7 @@ Object.assign(Player, {
     hit.sort((a, b) => a[0] - b[0]);
     // past the free ones, parries buy more: SPRAY_COST Weight a mark, as many as the fan found and you can pay for (the user,
     // 2026-10-05: "let's let the user charge it further using parries")
-    const free = Math.max(1, Math.round(Tune.get('tagMax'))), extra = Math.max(0, Math.min(hit.length - free, Math.floor(Math.max(0, Combat.debt) / SPRAY_COST)));
+    const free = Math.max(1, Math.round(Tune.get('tagMax'))) + (Combat.tier >= 5 ? 2 : 0), extra = Math.max(0, Math.min(hit.length - free, Math.floor(Math.max(0, Combat.debt) / SPRAY_COST)));
     if (extra > 0) { Combat.debt -= extra * SPRAY_COST; HUD.notes.push({ text: `SPRAY · +${extra} MARK${extra > 1 ? 'S' : ''} · −${extra * SPRAY_COST} WEIGHT`, t: 0, color: COL.gold }); }
     for (const [d, e] of hit.slice(0, free + extra)) {
       const ox = e.x - this.x, oz = e.z - this.z;
