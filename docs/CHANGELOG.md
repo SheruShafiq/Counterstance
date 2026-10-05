@@ -4,6 +4,13 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-06 · The rulebook: the user's second brain, not an executor; multi-agent when they want it
+
+- **Asked:** "I need you to do better, when I say something, don't just go with it, challenge me ... I want you to be my second brain"; then "Iam not pleased with how many times I have to specify that my messages aren't orders ... you used to be so critical and had such creative ideas"; then "Yes please feel free to rewrite the rule book etc, Iam tired of repeating myself".
+- **Changed:** AGENTS.md §2 rewritten: a message is a thought to examine unless it plainly says build; cross-examine before building (what worries you, what they haven't considered, the better version, a recommendation); bring your own ideas; the opposite failure (pestering) named so small fixes still just get done. §1 and §4's first steps say challenge first; rule 13 lifted (multi-agent workflows when the user wants them; agents never commit, push or branch). CLAUDE.md's first line and the session digest's first line say it too. BOARD's REJECTED "Multi-agent workflows" row removed; QUESTIONS 143 answered; a lesson in docs/guide/lessons.md; working.md's step 1.
+- **Checked:** AGENTS.md 14.9 KB (limit 16), CLAUDE.md 0.6 KB; the digest prints the new first line; no live references to the old rule 13 (history only).
+- **Not checked:** the full check (a workflow's work in progress on the bodies is in the tree; this commit is docs and the digest only).
+
 ## 2026-10-06 · The bodies after the Alien X references
 
 - **Asked:** "Vee's thighs are a bit much, and Clyde just looks like a robot... I found some incredible refrences for both of them" (Alien X and a female Celestialsapien, Ben 10: Alien Force; RESEARCH "The heroes from Alien X").

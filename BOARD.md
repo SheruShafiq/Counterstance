@@ -219,7 +219,6 @@ machine, the live build, Project_0's repo) are in `docs/guide/working.md`, "The 
 | FF7 Rebirth's time-based synergy system                                                                    | 2026-09-28: doesn't fit co-op (open to an alternative, CS-034)                         |
 | Dialogue trees; a long world-building cutscene opening; v1's "Yoko Taro dark" tone                         | STORY v2                                                                               |
 | The current story content (Night One, the Burning Ward, Kagerō)                                            | STORY v2: a proof of concept to scrap                                                  |
-| Multi-agent workflows                                                                                      | The plan's session limit                                                               |
 | CS-152: GitHub running the check on every push and holding the deploy for it | 2026-10-01: "No, no github checks". Sessions run `node dev/check.mjs` before pushing, nothing more |
 
 ---

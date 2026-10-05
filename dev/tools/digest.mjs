@@ -18,6 +18,7 @@ const clean = (t, w) => { t = t.replace(/\*\*|`/g, '').replace(/\[([^\]]*)\]\([^
 const cards = (sec, w = 110) => [...sec.matchAll(/^\| (CS-\d+)\s*\| (.*?) \|/gm)].map((m) => `${m[1]} ${clean(m[2], w)}`);
 const L = [];
 L.push(`# Counterstance, where it stands (generated ${new Date().toISOString().slice(0, 10)} from BOARD.md, the CHANGELOG, QUESTIONS and git: node dev/tools/digest.mjs)`);
+L.push('HOW TO WORK WITH THE USER: their second brain, not their executor. Examine every message before you build: challenge it, bring ideas, recommend; they decide. Small fixes and plain go-aheads just get done (AGENTS §2).');
 L.push(`git: ${git('log', '-1', '--format=%h %ad %s', '--date=short').slice(0, 120)}`);
 const dirty = git('status', '--short').split('\n').filter((l) => l && !/\.DS_Store/.test(l));
 if (dirty.length) L.push(`uncommitted here (maybe another agent's work: don't sweep it into your commit): ${dirty.slice(0, 8).map((l) => l.trim()).join(', ')}${dirty.length > 8 ? ` +${dirty.length - 8}` : ''}`);

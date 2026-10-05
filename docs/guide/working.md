@@ -39,7 +39,7 @@ The user shares research from other models too (the "Bible", the GPT paper). Tre
 
 ## How to make a change
 
-1. **Scope it** against the GDD and BOARD. If it touches a SETTLED rule or something in DONE, ask first.
+1. **Challenge it, then scope it** (AGENTS §2: is it the right thing, the best way, what does it break, what's the better version?) against the GDD and BOARD. If it touches a SETTLED rule or something in DONE, ask first.
    - **Name the problem before solving it** (the engine report's "pre-implementation gate"): "the first Counter hitches" is *first-use shader compilation*; "the camera feels jittery" may be *missing render interpolation*; "a sometimes bug" needs *a seed and a replay*. Then look up the known fix (`docs/refs/GPT_THREEJS_WEBGPU_ENGINE_RESEARCH.md` has a table of them) before inventing one. **Measure before optimising** (the F3 overlay, `node dev/check.mjs --perf`).
 2. **Implement it in the style of the file around it:**
    - dense lines with a short comment that says *why*, often quoting the user with a date (`// the user, 2026-09-28: "..."`);
