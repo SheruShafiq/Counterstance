@@ -123,7 +123,7 @@ Object.assign(Player, {
     // am spinning already, yet if there are enemies in physical range they dont take any damage from me while am charging")
     if ((w.cutT = (w.cutT || 0) - dt) <= 0) {
       w.cutT = Math.max(0.07, 0.12 - 0.015 * w.L); const r = 1.3 + 0.15 * w.L; let n = 0;
-      for (const o of Enemies.list) if (o.alive && o.state !== 'spawn' && Math.hypot(o.x - this.x, o.z - this.z) < r + o.r && o.y < this.y + 2 && o.y + (o.h || 1.8) > this.y - 0.3) {
+      for (const o of Enemies.list) if (o.alive && o.state !== 'spawn' && Math.hypot(o.x - this.x, o.z - this.z) < r + o.r && o.y < this.y + 2 && o.y + o.h > this.y - 0.3) {
         o.takeHit({ dmg: 3 + w.L, dir: [o.x - this.x, o.z - this.z], power: 0.25, kind: 'slash' }); o.freezeFor(0.05); n++;
         const c = o.center; FX.burst(c[0], c[1], c[2], 4, { speed: [3, 8], colors: ['#fff', '#cfe8ff'], life: [0.05, 0.14] });
         Sound.say('wheelHit', { pan: panOf(o.x, o.z), power: 0.5, cut: n % 5, chain: n, seq: 0 });
@@ -300,12 +300,94 @@ Object.assign(Player, {
     if (chance(dt * 30 * (this.iaiLevel + 1))) { const a = rand(0, TAU), rr = rand(1, 2); FX.spark(this.x + Math.cos(a) * rr, this.y + rand(0.3, 1.8), this.z + Math.sin(a) * rr, -Math.cos(a) * rr * 4, 0, -Math.sin(a) * rr * 4, { color: this.iaiLevel >= 3 ? COL.gold : '#bdf', life: 0.2, grav: 0 }); }
     if (!this.attackHeld) { if (this.iaiLevel >= 1) this.releaseIai(); else { this.state = 'free'; this.anim.setProc(procIdle, 0.12); } }
   },
-  // Let go of the charge (GDD 3.2): level 1 the pass-through cut, level 2 the heavy launcher, level 3 the beam.
+  // Let go of the charge (GDD 3.2): level 1 the pass-through cut (or, with enemies tagged, the chain), level 2 the spray of light
+  // that tags them, level 3 the chase. (Level 2 was the heavy launcher until 2026-10-05; the launcher is still the hold mid-string.)
   releaseIai() {
     const L = this.iaiLevel;
-    if (L === 2) { this.state = 'free'; this.startAttack('launcher', this.worldMove(Input.stick())); Sound.say('release', { L: 2 }); return; }
+    if (L === 2) return this.startSpray();
+    if (L === 1) { const list = this.chainList(); if (list.length) return this.startChain(list); }
     if (L >= 3) { const e = this.elimTarget(); return e ? this.startElim(e) : this.fireBeam(); } // someone in reach: the teleport combo; nobody: the beam
     this.launchCut(L, PL.IAI_DIST[L], PL.IAI_DMG[L], false);
+  },
+  // ── Levels 1 and 2 as a pair (CS-218; the user, 2026-10-05: "Lvl 2, needs to be utility ... maybe someway 2 compliments 1?", then
+  // "on charge let go at lvl 2 basic attack, she does a quick spray of light or something? Whoever gets hit gets tagged, then if you
+  // lvl 1 basic she chains across them at lightning fast speed. Otherwise lvl 1 basic remains the simple dash attack it is currently")
+  // Level 2: a flick of the blade throws a fan of light ahead (14 m, ±65°, and anyone close in front: the first cut has already carried her ~4 m into them); whoever it touches carries a mark for 8 s.
+  startSpray() {
+    const dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), R = 14, COS = Math.cos(1.13), now = Time.real;
+    this.state = 'spray'; this.stateT = 0; this.attack = null; this.vx *= 0.3; this.vz *= 0.3;
+    this.anim.play(A.iaiRelease, 1.4); this.anim.clipT = (strikeT(A.iaiRelease) || 0.1) - 0.03;
+    const hx = this.x + dx * 0.8, hy = this.y + 1.2, hz = this.z + dz * 0.8; let n = 0;
+    for (let i = 0; i < 26; i++) { // the needles of light, fanned out and racing off
+      const a = crand(-1.13, 1.13), ca = Math.cos(a), sa = Math.sin(a), fx = dx * ca + dz * sa, fz = dz * ca - dx * sa, sp = crand(30, 55);
+      FX.spark(hx, hy + crand(-0.25, 0.25), hz, fx * sp, crand(-1, 2), fz * sp, { color: cchance(0.3) ? '#ffffff' : '#bfe8ff', life: crand(0.14, 0.24), grav: 0, drag: 0, len: crand(0.25, 0.5), width: 0.025 });
+    }
+    FX.slashLine(hx - dz * 0.9, hy, hz + dx * 0.9, hx + dz * 0.9, hy, hz - dx * 0.9, { color: '#e8f6ff', width: 0.05, life: 0.18 }); // the flick itself
+    for (const e of Enemies.list) {
+      if (!e.alive || e.state === 'spawn' || Math.abs(e.y - this.y) > 4) continue;
+      const ox = e.x - this.x, oz = e.z - this.z, d = Math.hypot(ox, oz) || 1;
+      const cs = (ox * dx + oz * dz) / d; if (d > R + e.r || (cs < COS && !(d < 3 + e.r && cs > 0))) continue;
+      e.lightTag = { by: this, until: now + 8 }; n++;
+      e.takeHit({ dmg: 4, dir: [ox, oz], power: 0.3, kind: 'slash' }); if (e.alive) e.freezeFor(0.12);
+      const c = e.center; FX.burst(c[0], c[1], c[2], 8, { speed: [3, 9], colors: ['#ffffff', '#bfe8ff'], life: [0.08, 0.22] }); FX.ring(c[0], c[1], c[2], 0.15, 0.9, { color: '#bfe8ff', life: 0.22, thick: 0.04 });
+      Sound.lightTag({ pan: panOf(e.x, e.z), i: n, d });
+    }
+    Sound.lightSpray({ n }); Cam.addTrauma(0.12); Cam.punchZoom(-0.02);
+  },
+  stateSpray(dt) { this.physics(dt, [0, 0], 30); if (this.stateT > 0.28) { this.state = 'free'; this.anim.setProc(procIdle, 0.15); } },
+  // whoever she tagged and is still standing, in the order she'll cut them: always the nearest next (up to 6, within 30 m)
+  chainList() {
+    const now = Time.real, left = Enemies.list.filter((e) => e.alive && e.state !== 'spawn' && e.lightTag && e.lightTag.by === this && e.lightTag.until > now && Math.hypot(e.x - this.x, e.z - this.z) < 30);
+    const out = []; let x = this.x, z = this.z;
+    while (left.length && out.length < 6) { let bi = 0, bd = Infinity; left.forEach((e, i) => { const d = Math.hypot(e.x - x, e.z - z); if (d < bd) { bd = d; bi = i; } }); const e = left.splice(bi, 1)[0]; out.push(e); x = e.x; z = e.z; }
+    return out;
+  },
+  // Level 1 with marks out: through each of them in turn, a twentieth of a second a leg; like the plain draw-cut they only find out
+  // at the end, all together
+  startChain(list) {
+    for (const e of list) e.lightTag = null;
+    this.state = 'chain'; this.stateT = 0; this.attack = null; this.dashIframes = 0.2;
+    this.chn = { list, i: -1, legT: 0, LEG: 0.05, from: null, to: null, victims: [], end: -1 };
+    this.anim.play(A.iaiRelease, 1); Sound.say('release', { L: 1 }); Time.freeze(0.03); Cam.addTrauma(0.25); Cam.punchZoom(0.03);
+    this.chainLeg();
+  },
+  chainLeg() {
+    const c = this.chn; c.i++;
+    while (c.i < c.list.length && !c.list[c.i].alive) c.i++;
+    if (c.i >= c.list.length) { c.end = this.stateT; return; }
+    const e = c.list[c.i], dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
+    const [tx, tz] = World.clampInside(e.x + ux * 1.6, e.z + uz * 1.6, 0.6); // through them and out the other side
+    c.from = [this.x, this.y, this.z]; c.to = [tx, e.y, tz]; c.legT = 0; c.e = e; c.u = [ux, uz];
+    this.yaw = Math.atan2(ux, uz); this.anim.play(A.iaiRelease, 1); this.anim.clipT = (strikeT(A.iaiRelease) || 0.1) - 0.01;
+    FX.ghost(this, '#bfe8ff', 0.5, 0.22);
+  },
+  stateChain(dt) {
+    const c = this.chn; this.dashIframes = Math.max(this.dashIframes, 0.1); this.hyperarmor = Math.max(this.hyperarmor, 0.1);
+    if (c.end < 0) {
+      c.legT += dt; const u = Math.min(1, c.legT / c.LEG), px = this.x, py = this.y, pz = this.z;
+      this.x = lerp(c.from[0], c.to[0], u); this.y = lerp(c.from[1], c.to[1], u); this.z = lerp(c.from[2], c.to[2], u); this.vx = this.vy = this.vz = 0;
+      FX.slashLine(px, py + 1.05, pz, this.x, this.y + 1.05, this.z, { color: '#e8f6ff', width: 0.06, life: 0.3 }); // the path, a line of light left hanging
+      if (u >= 1) {
+        const e = c.e; if (e.alive) { c.victims.push(e); e.freezeFor(0.6); const ec = e.center; FX.burst(ec[0], ec[1], ec[2], 6, { speed: [3, 8], colors: ['#ffffff', '#bfe8ff'], life: [0.05, 0.15] }); }
+        Sound.chainLeg({ i: c.victims.length, pan: panOf(this.x, this.z) }); Threats.cutAlong(c.from[0], c.from[2], this.x, this.z, this.y);
+        this.chainLeg();
+      }
+      return;
+    }
+    this.gravity(dt); this.move(dt);
+    if (c.victims && this.stateT > c.end + 0.16) { // they find out now, all at once
+      const v = c.victims; c.victims = null;
+      if (v.length) {
+        Sound.say('killLine', { n: v.length }); Time.freeze(0.08); Cam.addTrauma(0.35 + 0.04 * v.length); FX.screenFlash(0.15); FX.chroma = 0.8;
+        const dmg = Math.round(PL.IAI_DMG[1] * 1.3);
+        for (const e of v) {
+          const cx = e.x, cy = e.y + 1.1 * e.scale, cz = e.z, a = rand(-0.6, 0.6), rr = 1.2, [ux, uz] = [Math.sin(this.yaw), Math.cos(this.yaw)];
+          FX.slashLine(cx - uz * rr, cy - a, cz + ux * rr, cx + uz * rr, cy + a, cz - ux * rr, { color: '#fff', width: 0.07, life: 0.3 });
+          if (e.alive) e.takeHit({ dmg, dir: [e.x - this.x, e.z - this.z], power: 1.5, kind: 'iai' });
+        }
+      }
+    }
+    if (this.stateT > c.end + 0.45) { this.state = 'free'; this.chn = null; this.anim.setProc(procIdle, 0.15); }
   },
   // ── the charged loop: follow a launch, slam them down, the beam and the blink ──
   // After a launcher lands: a press takes you up after them, fast, and the first air cut comes with you.

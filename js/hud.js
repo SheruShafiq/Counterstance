@@ -175,6 +175,16 @@ const HUD = {
         else if (p && t < 0.2) { ctx.globalAlpha = 0.6 * (1 - t / 0.2); ctx.fillStyle = '#ffe6c4'; ctx.font = `${txs(9, s)}px ${FONT.mono}`; ctx.textAlign = 'center'; ctx.fillText('HOLD', p[0], p[1] - 40 * s); ctx.globalAlpha = 1; }
       }
     }
+    { // level 2's marks (CS-218): a small pale diamond over each one you tagged, fading out in its last second and a half
+      const now = Time.real;
+      for (const e of Enemies.list) {
+        const g = e.lightTag; if (!e.alive || !g || g.by !== Player || g.until <= now) continue;
+        const p = proj(e.x, e.y + (e.h || 1.8) + 0.45, e.z); if (!p) continue;
+        const r = 4.5 * s, a = Math.min(1, (g.until - now) / 1.5) * (0.65 + 0.2 * Math.sin(now * 9));
+        ctx.globalAlpha = a; ctx.fillStyle = '#d8f0ff'; ctx.beginPath(); ctx.moveTo(p[0], p[1] - r); ctx.lineTo(p[0] + r * 0.7, p[1]); ctx.lineTo(p[0], p[1] + r); ctx.lineTo(p[0] - r * 0.7, p[1]); ctx.closePath(); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
     // world texts & the written answer
     for (const k of this.kanjis) {
       const p = proj(k.x, k.y, k.z); if (!p) continue;

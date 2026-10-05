@@ -227,6 +227,8 @@ const Player = {
       case 'strain': this.stateStrain(dt); break;
       case 'iaiCharge': this.stateIaiCharge(dt); break;
       case 'iai': this.stateIai(dt); break;
+      case 'spray': this.stateSpray(dt); break;
+      case 'chain': this.stateChain(dt); break;
       case 'gather': this.stateGather(dt); break;
       default: if (H.states && H.states[this.state]) H.states[this.state](this, dt, mv); // a hero's own (Clyde's Counters: the Spree's dash and spin, the Dome)
     }

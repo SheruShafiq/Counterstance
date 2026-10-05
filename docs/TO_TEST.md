@@ -1,5 +1,11 @@
 # To test
 
+## Levels 1 and 2 as a pair (2026-10-05, CS-218, GDD 3.2)
+
+- [ ] **Level 2, the spray:** hold attack to the second level and let go: a fan of light ahead. Whoever it touches gets a small pale diamond over them (it lasts 8 s).
+- [ ] **Level 1, the chain:** with marks out, hold to the first level and let go: she streaks through each marked one, nearest first, and the cuts land on all of them at once. With no marks it's the dash cut as before.
+- [ ] Does the fan feel wide enough (±65°), the marks long enough (8 s), the chain fast enough (0.05 s a leg)?
+
 ## Level 3's prompt, and the wheel's wind-up (2026-10-05)
 
 - [ ] **The prompt:** a small thin ring closing to a dot on the target, with a faint glint of sound when the window opens. The last one has a small HOLD under it.

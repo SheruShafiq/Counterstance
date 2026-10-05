@@ -1831,6 +1831,26 @@ const Sound = (() => {
     noise({ t, a: 0.001, d: 0.035, gain: 0.085, dest: B, filter: 'highpass', f: 6500 }); // the tick of light on the edge
     if (last) modal({ t: t + 0.07, mat: 'katana', pitch: 3.0, gain: 0.0035, dest: B, damp: 1.6, verbAmt: 0.3 });
   }
+  // Levels 1 and 2 as a pair (CS-218, 2026-10-05). The spray: a flick of the blade and a fan of light scattering off it, glassy and
+  // quick. Each tag: a small high ping where it lands (later the farther it flew, higher for each one). Each leg of the chain: a whip
+  // of air and the tick of the edge going through, a step higher each time, so a long chain climbs.
+  function lightSpray({ n = 0 } = {}) {
+    if (!ok()) return; const t = now(), B = bus(0, {});
+    air({ t, d: 0.12, f0: 900, f1: 5200, gain: 0.7, dest: B, q: 1.2, cut: true }); // the flick
+    noise({ t: t + 0.01, a: 0.004, d: 0.22, gain: 0.3, dest: B, filter: 'bandpass', f: 7000, f2: 3000, q: 1.5, fTime: 0.22 }); // the light scattering
+    for (let i = 0; i < 4; i++) modal({ t: t + 0.015 + i * crand(0.012, 0.022), mat: 'katana', pitch: crand(2.2, 3.2), gain: 0.005, dest: B, damp: 2, verbAmt: 0.3 }); // glints off the needles
+  }
+  function lightTag({ pan = 0, i = 1, d = 6 } = {}) {
+    if (!ok()) return; const t = now() + Math.min(0.25, d / 55), B = bus(pan * 0.7, {});
+    modal({ t, mat: 'katana', pitch: 2.6 + Math.min(6, i) * 0.12, gain: 0.0025, dest: B, damp: 1.8, verbAmt: 0.35 });
+    noise({ t, a: 0.001, d: 0.03, gain: 0.06, dest: B, filter: 'highpass', f: 5500 });
+  }
+  function chainLeg({ i = 1, pan = 0 } = {}) {
+    if (!ok()) return; const t = now(), B = bus(pan * 0.7, {}), k = Math.min(6, i);
+    air({ t, d: 0.08, f0: 600 + 150 * k, f1: 3800 + 300 * k, gain: 0.9, dest: B, q: 1.1, cut: true });
+    snap({ t: t + 0.01, gain: 0.45, dest: B, bright: 1.1 + 0.1 * k });
+    modal({ t: t + 0.01, mat: 'katana', pitch: 1.6 + 0.15 * k, gain: 0.004, dest: B, damp: 1.4, verbAmt: 0.25 });
+  }
   // The body moving that fast: a rush of air along each blink (kind 'blink'), and a howl that drops with her in the plunge ('fall').
   function elimRush({ kind = 'blink', pan = 0 } = {}) {
     if (!ok()) return; const t = now(), B = bus(pan * 0.7, {});
@@ -2268,7 +2288,7 @@ const Sound = (() => {
     parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, pierceTell, boltAction, enemyBlock: hotFn('enemyBlock', enemyBlock), deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, kneeLand, postureBreak, killConfirm, lastKill, dropBoom, gasBurst, lift, sonicBoom, cloudPass, apex, grappleMiss, grappleStow, grappleDry, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
     starChord, starHum, kaguraSlash, dragonCoil, kaguraSun2, dragon2, dragonCrash2, flameBed, dip, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
     gatherStart, gatherTick, gatherStop, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
-    elimBlink, elimCut, elimRaise, elimSlam, elimBuild, elimRush, elimCue,
+    elimBlink, elimCut, elimRaise, elimSlam, elimBuild, elimRush, elimCue, lightSpray, lightTag, chainLeg,
     say, get SFX() { return SFX; },
   };
 })();

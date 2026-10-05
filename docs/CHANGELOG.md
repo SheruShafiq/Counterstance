@@ -4,6 +4,13 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-05 · Levels 1 and 2 as a pair: a spray of light that marks, a chain through the marked
+
+- **Asked:** "Lvl 2, needs to be utility, 3 is plenty cool, one is a joke ish ... maybe someway 2 compliments 1?"; then "B sounds good, on charge let go at lvl 2 basic attack, she does a quick spray of light or something? Whoever gets hit gets tagged, then if you lvl 1 basic she chains across them at lightning fast speed. Otherwise lvl 1 basic remains the simple dash attack". Also "Lvl 3 is perfect ... Let's call that closed"; "The wheel is also AWESOME!".
+- **Built:** level 2 is the spray (`startSpray`: a fan of light needles, 14 m, ±65° and anyone within 3 m in front; 4 damage, a mark for 8 s, a pale diamond on the HUD); level 1 with marks out is the chain (`startChain`: nearest next, 0.05 s a leg, up to 6 within 30 m, untouchable, all cuts land together at the end, 39 each); plain level 1 unchanged; the launcher left the charge (still on hold mid-string). Sounds: `lightSpray` (-23.4 LUFS), `lightTag` (-28.5, later the farther, higher for each), `chainLeg` (-25.9, climbing with each leg); level 1's release is -21.8.
+- **Checked:** `lightChain` (3 of 3 ahead tagged, none behind; the chain cuts all three, 39 each; tags spent; ends free; level 1 with no tags is the plain dash); a contact sheet from the play camera (`dev/scenarios/light-chain.js`); 47 checks pass. The fan was ±40° first: she lunges ~4 m in on the first cut, so it missed the flanks; widened.
+- **Not checked:** played by a person; in co-op (marks are each player's own); against flyers and on uneven roofs (the chain goes straight through, ignoring walls).
+
 ## 2026-10-05 · Level 3's prompt, subtle; the wheel cuts while it winds; level 2 pitched
 
 - **Asked:** "It's perfect, no notes"; the cues "should be stronger, could be a subtle UI thing, and also one to let them know that they could have charged the final hit"; then "the ring is ugly and waay too big, subtle, small, missable!"; "something half decent for lvl 2"; "when charging the wheel ... they dont take any damage from me".

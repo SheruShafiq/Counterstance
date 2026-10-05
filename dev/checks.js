@@ -310,6 +310,21 @@ check('charge3', () => {
   const h1 = f.hp; let steps = 0; __run(4, () => { if (Q.elm) steps = Math.max(steps, Q.elm.step); return Q.state === 'free' && steps >= 0 && !Q.elm; });
   return { ok: ok && steps === 0 && Q.state === 'free', data: { press: dmg }, detail: `pressed in time: ${dmg} dmg, ends ${P.state} · no press: stopped after beat ${steps + 1} (${Math.round(h1 - f.hp)} dmg)` + errsOut() };
 });
+// ── Levels 1 and 2 as a pair (CS-218; the user, 2026-10-05: "Whoever gets hit gets tagged, then if you lvl 1 basic she chains across
+// them at lightning fast speed. Otherwise lvl 1 basic remains the simple dash attack it is currently") ──
+check('lightChain', () => {
+  const toLevel = (L) => { mouse(0, true); __run(3, () => Player.state === 'iaiCharge' && Player.iaiLevel >= L); mouse(0, false); __run(1 / 60); };
+  for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) hold(k, false);
+  const P = fresh(); const es = [spawnDummy('ronin', 0, 6), spawnDummy('ronin', 2, 8.5), spawnDummy('ronin', -1, 11)], behind = spawnDummy('ronin', 0, -5);
+  face(es[0]); P.target = P.hardLock = null; __run(0.1); const h0 = es.map((e) => e.hp);
+  toLevel(2); const sprayed = P.state, tagged = es.filter((e) => e.lightTag).length + (behind.lightTag ? 10 : 0); __run(0.4);
+  const h1 = es.map((e) => e.hp); toLevel(1); const chained = P.state; let maxStep = 0; const x0 = P.x, z0 = P.z;
+  __run(1.5, () => { maxStep = Math.max(maxStep, Math.hypot(P.x - x0, P.z - z0)); return P.state === 'free'; });
+  const end = P.state, cut = es.map((e, i) => Math.round(h1[i] - e.hp)), tagDmg = es.map((e, i) => Math.round(h0[i] - h1[i])), left = es.filter((e) => e.lightTag).length;
+  const Q = fresh(); const d = spawnDummy('ronin', 0, 3); face(d); Q.target = Q.hardLock = null; __run(0.1); toLevel(1); const plain = Q.state;
+  const ok = sprayed === 'spray' && tagged === 3 && chained === 'chain' && cut.every((c) => c >= 30) && left === 0 && plain === 'iai' && end === 'free';
+  return { ok, data: { tagged, cut: Math.min(...cut) }, detail: `level 2: ${sprayed}, tagged ${tagged} of 3 ahead (the one behind: ${behind.lightTag ? 'tagged!' : 'not'}), ${tagDmg.join('/')} dmg · level 1: ${chained}, cut ${cut.join('/')}, travelled ${maxStep.toFixed(1)} m, ends ${end}, tags left ${left} · level 1 with no tags: ${plain}` + errsOut() };
+});
 // ── The wheel's charge cuts what it touches (the user, 2026-10-05: "when charging the wheel, am spinning already, yet if there are
 // enemies in physical range they dont take any damage from me while am charging") ──
 check('wheelChargeCuts', () => {
