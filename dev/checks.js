@@ -127,6 +127,21 @@ check('thunderLanding', () => {
   return { ok: god && landed && crater && !window.__errs.length, detail: `${god ? 'god-like' : 'NOT the god-like variant'} · phases: ${[...phases].join(' → ') || 'none'}${landed ? ' · landed' : ' · never landed'}${craters0 >= 0 ? ` · craters ${craters0} → ${Destruct.craters.length}` : ''}` };
 });
 
+// ── Landings (2026-10-05, the user: "fall damage is bad ... for a certain height, the character just falls and stumbles ... if
+// they slide then they retain momentum otherwise hardstop"): a short drop lands; 5.5-26 m stumbles, no damage; a slide rolls out;
+// past ~26 m it hurts; level 3's chase never costs health ──
+check('landing', () => {
+  const out = [], bad = [];
+  const drop = (h, slide) => { const P = fresh(); P.maxHp = P.hp = 100; P.y = h; P.onGround = false; P.vy = 0; P.vz = slide ? 12 : 0; P.state = 'free'; P.jumpCut = true;
+    const st = new Set(); let tapped = false, landT = null, upT = null, t = 0;
+    __run(5, () => { t += 1 / 60; st.add(P.state); if (slide && !tapped && P.y < 1.2) { tapped = true; tap('KeyC'); } if (P.onGround && landT === null) landT = t; if (st.has('stumble') && P.state === 'free' && upT === null) upT = t; return landT !== null && t > landT + 1.3; });
+    return { hp: P.hp, stumble: st.has('stumble'), slid: st.has('slide'), up: upT && landT ? upT - landT : 0 }; };
+  const a = drop(3), b = drop(8), c = drop(20), d = drop(35), e = drop(12, true);
+  out.push(`3 m: ${a.stumble ? 'stumbled' : 'landed'} · 8 m: ${b.stumble ? `stumbled ${b.up.toFixed(2)} s` : 'no stumble'}, hp ${b.hp} · 20 m: ${c.up.toFixed(2)} s, hp ${c.hp} · 35 m: hp ${Math.round(d.hp)} · 12 m into a slide: ${e.slid ? 'slid' : 'no slide'}, hp ${e.hp}`);
+  if (a.stumble || !b.stumble || b.hp !== 100 || !(c.up > b.up) || c.hp !== 100 || !(d.hp < 100) || !e.slid || e.stumble || e.hp !== 100) bad.push('landing tiers');
+  return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
+});
+
 // ── Options to try (CS-199): A is what the user approved and is what everyone gets until they pick; every option switches and
 // does what it says: level 3's lost beats come back with B, the parry's glow follows the pick, overheads keep to their plane ──
 check('variants', () => {
@@ -500,7 +515,8 @@ check('nearLens', () => {
 // pressed on the way down, or just after the landing, takes none of it, through the one parry ──
 check('groundParry', () => {
   const drop = (pressAt) => { // pressAt: seconds before landing (> 0), after it (< 0), or null
-    const P = fresh(); P.y += 20; P.vy = 0; P.onGround = false; P.jumpCut = true; P.hp = P.maxHp; const hp0 = P.hp; let landed = -1, pressed = false, parried = false;
+    // (from 35 m: since 2026-10-05 a fall under ~26 m stumbles without damage, so only a big one has a blow to parry)
+    const P = fresh(); P.y += 35; P.vy = 0; P.onGround = false; P.jumpCut = true; P.hp = P.maxHp; const hp0 = P.hp; let landed = -1, pressed = false, parried = false;
     const g0 = World.groundAt(P.x, P.z, P.y), vAt = (h) => Math.sqrt(2 * 30 * 1.3 * h); // roughly: when to press, from the height left
     __run(4, (i) => {
       if (P.caught) parried = true;
@@ -513,7 +529,7 @@ check('groundParry', () => {
   };
   const none = drop(null), early = drop(0.2), late = drop(-0.03);
   const ok = none.dmg > 0 && early.dmg === 0 && early.parried && late.dmg === 0;
-  return { ok, data: { fall: none.dmg }, detail: `20 m: unanswered −${none.dmg} · pressed 0.2 s before −${early.dmg} (parried ${early.parried}) · pressed 0.03 s after −${late.dmg}` + errsOut() };
+  return { ok, data: { fall: none.dmg }, detail: `35 m: unanswered −${none.dmg} · pressed 0.2 s before −${early.dmg} (parried ${early.parried}) · pressed 0.03 s after −${late.dmg}` + errsOut() };
 });
 
 // ── The two finisher kills (GDD 3.5): townsfolk laid down, an alien torn apart; both run to the end without throwing ──

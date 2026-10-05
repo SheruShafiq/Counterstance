@@ -416,20 +416,21 @@ Object.assign(Player, {
     e.takeHit({ dmg, dir: [dx, dz], power, kind: 'slash', launch, breakGuard: true });
     FX.slashLine(c[0] - dz * 1.5, c[1] + rand(-0.5, 0.5), c[2] + dx * 1.5, c[0] + dz * 1.5, c[1] + rand(-0.5, 0.5), c[2] - dx * 1.5, { color, width: 0.07, life: 0.3 });
     FX.burst(c[0], c[1], c[2], 14, { dir: [dx, 0.3, dz], spread: 0.9, speed: [4, 12], colors: ['#fff', COL.gold, '#ff8a3a'], life: [0.1, 0.3] });
-    this.onHitEnemy(e, power, { stop: 0.04, cut: 3 }, null);
+    this.onHitEnemy(e, power, { stop: (this.elm && this.elm.stop) || 0.04, cut: 3 }, null); // (the chase hits heavier: its own stop)
   },
   elimCleave(main, dmg, power, launch, color) { // the cut lands on them, and on whoever stands beside them (3.2 m, a 150° fan)
     if (main && main.alive) this.elimHit(main, dmg, power, launch, color);
-    const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw); let n = main ? 1 : 0;
+    const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw); let n = main ? 1 : 0; const struck = [];
     for (const o of Enemies.list) {
       if (o === main || !o.alive || o.state === 'spawn' || Math.abs(o.y - this.y) > 3) continue;
       const dx = o.x - this.x, dz = o.z - this.z, d = Math.hypot(dx, dz) || 1;
       if (d > 3.2 + o.r || (dx * fx + dz * fz) / d < -0.25) continue;
-      o.takeHit({ dmg: Math.round(dmg * 0.7), dir: [dx, dz], power: power * 0.8, kind: 'slash', launch, breakGuard: true }); n++;
+      o.takeHit({ dmg: Math.round(dmg * 0.7), dir: [dx, dz], power: power * 0.8, kind: 'slash', launch, breakGuard: true }); n++; struck.push(o);
       const c = o.center; FX.slashLine(c[0] - dz / d, c[1], c[2] + dx / d, c[0] + dz / d, c[1], c[2] - dx / d, { color, width: 0.05, life: 0.22 });
     }
     Sound.elimCut(this.elm ? this.elm.step : 0, { pan: main ? panOf(main.x, main.z) : 0, n });
-    for (const o of Enemies.list) if (o.alive && !o.remote && Math.hypot(o.x - this.x, o.z - this.z) < 4.5) { o.vx = 0; o.vz = 0; } // juggled where they stand (Victor's opponent never leaves the frame): a cut that knocked them 3-4 m off took them out of the slam's reach
+    if (!(this.elm && this.elm.chase)) for (const o of Enemies.list) if (o.alive && !o.remote && Math.hypot(o.x - this.x, o.z - this.z) < 4.5) { o.vx = 0; o.vz = 0; } // juggled where they stand (Victor's opponent never leaves the frame): a cut that knocked them 3-4 m off took them out of the slam's reach
+    return struck;
   },
   elimArc(u, v, r, a, { y = 0.8, ...o } = {}) { // a crescent centred on the body, in the plane of u (where it starts) and v (where it sweeps)
     const n = (q) => { const L = Math.hypot(q[0], q[1], q[2]) || 1; return [q[0] / L, q[1] / L, q[2] / L]; }, U = n(u); let V = n(v); const d = U[0] * V[0] + U[1] * V[1] + U[2] * V[2]; V = n([V[0] - U[0] * d, V[1] - U[1] * d, V[2] - U[2] * d]);
@@ -492,12 +493,16 @@ Object.assign(Player, {
       this.anim.play(A.elimLow, 1); const k = strikeT(A.elimLow) || 0.31;
       m.pend = { at: this.stateT + k, fn: () => {
         if (!m.e.alive) return; this.faceTo(m.e.x, m.e.z); const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
-        this.elimCleave(m.e, 18, 1.6, 4); Time.freeze(0.035); Cam.punchZoom(-0.05);
+        m.stop = 0.075; const struck = this.elimCleave(m.e, 18, 1.6, 4); Time.freeze(0.075); Cam.punchZoom(-0.06); Cam.addTrauma(0.35); // heavy (the user: "considering how strong the hits are, the hit stop would be better")
         // across the screen, the way the blade sweeps (her right) and a little on: sent straight ahead they flew down the camera's
         // line of sight and only seemed to go up (the user, 2026-10-05: "the enemy still only goes up, never further")
         const cr = Cam.right(_v1), side = cr.x * -fz + cr.z * fx >= 0 ? 1 : -1, rx = -fz * side, rz = fx * side, L = Math.hypot(rx * 0.85 + fx * 0.45, rz * 0.85 + fz * 0.45) || 1;
         m.dir = [(rx * 0.85 + fx * 0.45) / L, (rz * 0.85 + fz * 0.45) / L];
         if (free(m.e)) { m.e.vx = m.dir[0] * 24; m.e.vz = m.dir[1] * 24; m.e.vy = Math.max(m.e.vy, 6); } // ~7 m by the time she catches them
+        // everyone the cut took goes with them (the user: "I'd expect that the'd get draggedd along too"), a little apart
+        for (const o of Enemies.list) if (o !== m.e && o.alive && o.state !== 'spawn' && !struck.includes(o) && Math.abs(o.y - m.e.y) < 3 && Math.hypot(o.x - m.e.x, o.z - m.e.z) < 3 + o.r) { o.takeHit({ dmg: 13, dir: m.dir, power: 1.3, kind: 'slash', launch: 4, breakGuard: true }); struck.push(o); } // and whoever stands by them
+        m.group = struck.filter(free); for (const o of m.group) { const k = rand(0.8, 0.95), sp = rand(-0.25, 0.25); o.vx = (m.dir[0] + m.dir[1] * sp) * 24 * k; o.vz = (m.dir[1] - m.dir[0] * sp) * 24 * k; o.vy = Math.max(o.vy, rand(5, 7)); }
+        m.flyUntil = this.stateT + 0.42; FX.shockwave(m.e.x, m.e.y + 1, m.e.z, 0.9, 1.4);
         this.elimArc([fz, 0, -fx], [fx, 0.3, fz], 2.2, 3.6, { core: '#ffffff', edge: '#fff0c0', rim: '#ff8a3a', w: 0.5, y: 0.7 }); // wide, white hot
         FX.screenFlash(0.18, '#fff2dc');
       } };
@@ -508,29 +513,33 @@ Object.assign(Player, {
       const ex = e.x + e.vx * 0.08, ez = e.z + e.vz * 0.08, [x, z] = World.clampInside(ex + d[0] * 1.5, ez + d[1] * 1.5, 0.6);
       this.elimBlink(x, gy(x, z), z); this.faceTo(e.x, e.z);
       this.anim.play(A.elimRise, 1); this.anim.clipT = (strikeT(A.elimRise) || 0.12) - 0.02;
-      this.elimCleave(e, 14, 1.5, 0); const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
+      m.stop = 0.065; this.elimCleave(e, 14, 1.5, 0); const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
       if (free(e)) { e.vx = e.vz = 0; e.vy = 15; }
+      for (const o of m.group || []) if (free(o) && Math.hypot(o.x - e.x, o.z - e.z) < 4.5) { o.vx = (e.x - o.x) * 1.5; o.vz = (e.z - o.z) * 1.5; o.vy = rand(13, 16); } // up with them, drawn in toward them
+      FX.slashLine(e.x, gy(e.x, e.z), e.z, e.x, gy(e.x, e.z) + 5, e.z, { color: [2.2, 1.8, 1.1], width: 0.12, life: 0.35 }); FX.slashLine(e.x, gy(e.x, e.z), e.z, e.x, gy(e.x, e.z) + 5, e.z, { color: '#ffffff', width: 0.03, life: 0.25 }); // a pillar of light up the cut
       this.elimArc([-fz * 0.6, -0.8, fx * 0.6], [fx * 0.6 + fz * 0.4, 0.55, fz * 0.6 - fx * 0.4], 1.8, 2.6, { y: 0.9, w: 0.5 }); // low left to high right
-      Cam.kickDir(0, 1, 0, 0.6); Time.freeze(0.03);
+      Cam.kickDir(0, 1, 0, 0.7); Time.freeze(0.065); Cam.addTrauma(0.3);
       m.at = this.stateT + 0.26; return;
     }
     // in front of them and above, where they'll be a beat from now: the overhead, raised in the air, while they hang
     const T = 0.1, ey = e.y + (e.vy || 0) * T - 15 * T * T, [x, z] = World.clampInside(e.x - d[0] * 1.1, e.z - d[1] * 1.1, 0.6);
     this.elimBlink(x, Math.max(ey + 1.3, gy(x, z) + 2.2), z); this.faceTo(e.x, e.z);
-    this.anim.play(A.elimOver, 1); Cam.punchZoom(0.03); Sound.hush(0.12); Sound.elimRaise();
-    FX.keyLight(this.x, this.y + 2.2, this.z, 1.4, '#ffd9a0');
-    m.step = 3; m.hoverEnd = this.stateT + 0.26; m.falling = false; m.slamAt = Infinity; m.at = Infinity;
+    this.anim.play(A.elimOver, 1); Cam.punchZoom(0.03); Sound.elimRaise(); // (no hush here: the user heard the sound cut out before the last hit)
+    FX.keyLight(this.x, this.y + 2.2, this.z, 1.4, '#ffd9a0'); FX.ring(this.x, this.y + 0.8, this.z, 0.2, 2.2, { color: '#ffd9a0', life: 0.3, thick: 0.05 });
+    m.step = 3; m.stop = 0.11; m.hoverEnd = this.stateT + 0.26; m.falling = false; m.slamAt = Infinity; m.at = Infinity;
   },
   elimChaseFall(dt) { // the chase's overhead: held in the air over them, then down with them into the roof
     const m = this.elm, e = m.e, ok = e && e.alive && !e.remote;
+    const grp = (m.group || []).filter((o) => o.alive && !o.remote && o !== e && Math.hypot(o.x - e.x, o.z - e.z) < 4);
     if (!m.falling) {
-      this.vx = this.vz = this.vy = 0; if (ok) { e.freezeFor(0.05); e.vy = 0; }
+      this.vx = this.vz = this.vy = 0; if (ok) { e.freezeFor(0.05); e.vy = 0; } for (const o of grp) { o.freezeFor(0.05); o.vy = 0; o.vx = o.vz = 0; }
       if (this.stateT >= m.hoverEnd) { m.falling = true; this.anim.clipT = Math.max(this.anim.clipT, (strikeT(A.elimOver) || 0.5) - 0.07); Cam.punchZoom(-0.04); }
       return;
     }
     this.vy = -36; this.vx = this.vz = 0; this.move(dt);
     const dx = Math.sin(this.yaw), dz = Math.cos(this.yaw);
-    if (ok) { const g = World.groundAt(e.x, e.z, e.y + 1); e.freezeFor(0.05); e.x = this.x + dx * 1.1; e.z = this.z + dz * 1.1; e.y = Math.max(Number.isFinite(g) ? g : 0, Math.min(e.y, this.y - 0.6)); } // under the blade, never lifted to it
+    if (ok) { const g = World.groundAt(e.x, e.z, e.y + 1), ox = this.x + dx * 1.1 - e.x, oz = this.z + dz * 1.1 - e.z; e.freezeFor(0.05); e.x += ox; e.z += oz; e.y = Math.max(Number.isFinite(g) ? g : 0, Math.min(e.y, this.y - 0.6)); // under the blade, never lifted to it
+      for (const o of grp) { const g2 = World.groundAt(o.x, o.z, o.y + 1); o.freezeFor(0.05); o.x += ox; o.z += oz; o.y = Math.max(Number.isFinite(g2) ? g2 : 0, Math.min(o.y, this.y - 0.6)); } } // the others come down with them
     if (this.stateT % 0.03 < dt) FX.ghost(this, '#e8f6ff', 0.3, 0.15);
     if (this.onGround || this.stateT > m.hoverEnd + 0.7) this.elimSlam();
   },
@@ -559,7 +568,7 @@ Object.assign(Player, {
     for (let i = 0; i < 14; i++) { const a = rand(0, TAU), sp = rand(6, 13); FX.shard(x + Math.cos(a) * 0.6, y + 0.1, z + Math.sin(a) * 0.6, Math.cos(a) * sp, rand(5, 11), Math.sin(a) * sp, { size: rand(0.12, 0.26), color: '#2a2230', life: 1.3, grav: 24 }); } // slabs of roof, thrown out to the edge of the reach
     for (let i = 0; i < 24; i++) FX.ember(x + rand(-1.5, 1.5), y + 0.1, z + rand(-1.5, 1.5), { vy: rand(2, 6), life: rand(0.6, 1.4), color: chance(0.5) ? '#ffb070' : '#ff5a2a' });
     Decals.add(x, z, y, { kind: 'scorch', size: 3.4, color: '#050304', alpha: 0.95, heat: 1.2, cool: 0.25, life: 45 });
-    Time.freeze(0.055); Cam.snapKick(1, 0, 0.03); Cam.addTrauma(0.6); Sound.elimSlam(n, 0.06 * Settings.get('hitstop'));
+    Time.freeze(m.chase ? 0.11 : 0.055); Cam.snapKick(1, 0, 0.03); Cam.addTrauma(m.chase ? 0.8 : 0.6); Sound.elimSlam(n, 0.06 * Settings.get('hitstop')); // (the chase lands harder: a longer stop)
     m.done = true; m.endAt = this.stateT + 0.5;
   },
   elimEnd() { if (this.state === 'elim') { this.state = 'free'; this.anim.setProc(procIdle, 0.25); } this.elm = null; },
@@ -570,6 +579,7 @@ Object.assign(Player, {
     if (m.pend && this.stateT >= m.pend.at) { const f = m.pend.fn; m.pend = null; f(); }
     else if (m.pend) { if (m.e.alive) m.e.freezeFor(0.05); return; } // the held draw: still, and so are they
     if (m.chase && m.step === 3 && !m.done) return this.elimChaseFall(dt);
+    if (m.chase && m.step === 0 && m.flyUntil && this.stateT < m.flyUntil && this.stateT % 0.03 < dt) for (const o of [m.e, ...(m.group || [])]) if (o && o.alive) { FX.ghost(o, '#ffd9a0', 0.35, 0.16); if (o.onGround) FX.dust(o.x, o.y, o.z, 2, { dir: [-o.vx, -o.vz], speed: 3, size: [0.3, 0.6] }); } // the flight leaves a trail, and a skid where they touch the roof
     if (m.step === 3 && !m.done) { // the overhead walks while it's held: the stick carries you (5 m/s) and turns the blade's aim
       const mv = this.worldMove(Input.stick()), mm = Math.hypot(mv[0], mv[1]);
       this.vx = approach(this.vx, mm > 0.2 ? mv[0] / Math.max(1, mm) * 5 : 0, 40 * dt); this.vz = approach(this.vz, mm > 0.2 ? mv[1] / Math.max(1, mm) * 5 : 0, 40 * dt);

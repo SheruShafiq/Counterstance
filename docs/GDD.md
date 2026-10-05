@@ -224,11 +224,12 @@ NieR-style: a variable-height jump, then a flip double jump, keeping horizontal 
 - **It isn't free:** a superhero landing damages *you* by a percentage of your health that grows with the impact, capped so it can leave you at 1 HP but never kills you.
 - **Without the dive,** you just fall, and a fall from high enough **can kill you**. A dive never kills: the strongest dive leaves you at 1 HP. SETTLED
   - **An undived landing is quiet** (2026-09-26, the user: small drops felt "far too impactful"): a puff of dust and a small dip. The cracks, blur and ink belong to the dive; only a very long fall marks the roof.
-  - **Past about 5.5 m it hurts, and the knees need a moment:**
-    - The damage: about 4 HP at 6.5 m, 9 at 8 m, 21 at 12 m and 41 at 20 m.
-    - For 0.6 to 1.4 s (longer the further you fell) you can't sprint, and your speed starts near half a walk and eases back to a run. You can still parry and attack.
-    - Past about 13.5 m the fall also staggers you.
-    - Landing already sliding (C in the air) rolls it off: the damage but not the knees.
+  - **From about 5.5 m to about 26 m the knees give: no damage** (2026-10-05, the user: "fall damage is bad ... for a certain height, the character just falls and stumbles, its not high enough to trigger a dive, but also not small enough to land without breaking momentum, the only work around being slide, if they slide then they retain momentum otherwise hardstop and half second-second long recovery with animation to go with it to sell the impact on the poor knees"):
+    - A hard stop and a stumble: the knees buckle, the free hand slaps the roof, the blade arm flung back (`A.stumbleLand`). 0.5 s at 5.5 m to 1 s at 26 m.
+    - **Landing into a slide** (tap C just before the roof) rolls out of it with the momentum. The only way round it.
+  - **Past about 26 m (45 m/s) it hurts:** about 16 HP at 35 m, more the higher; it can still kill. The parry answers it (Parry the ground, above).
+  - **An attack that drives you into the roof never hurts the knees** (level 3's chase, the drag slam).
+  - History (superseded 2026-10-05): falls past 5.5 m hurt (4 HP at 6.5 m, 41 at 20 m), slowed you for 0.6-1.4 s and staggered past 13.5 m.
 - **After the dive** (2026-09-25, the user): a dive is a hard stop, so nothing about getting up is hurried.
   - The hero kneels with the blade buried point-first.
   - **Hold C** (still held from the dive, or pressed again) to charge the second wave. The deathly growl rises, energy streams into the blade, it glows brighter, and each of 6 levels cracks the ground wider.

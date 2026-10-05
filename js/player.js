@@ -222,6 +222,7 @@ const Player = {
       case 'mantle': this.stateMantle(dt); break;
       case 'heroLand': this.stateHeroLand(dt, mv); break;
       case 'hurt': this.physics(dt, [0, 0], 18); if (this.stateT > 0.32) this.state = 'free'; break;
+      case 'stumble': this.physics(dt, [0, 0], 40); if (this.stateT > this.stumbleDur) this.state = 'free'; break; // a hard landing: the knees give, then you stand (movement.js stumble)
       case 'deflected': this.physics(dt, [0, 0], 16); if (this.stateT > 0.45) this.state = 'free'; break;
       case 'strain': this.stateStrain(dt); break;
       case 'iaiCharge': this.stateIaiCharge(dt); break;
@@ -882,7 +883,7 @@ const Player = {
       if (this.state === 'gather') proc = procGather;
       else if (this.state === 'release' && this.sheathed && Game.release && Game.release.form === 'thunder') proc = procThunderHold;
       else if (this.state === 'iaiCharge') proc = procIai;
-      else if (this.state === 'dash' || this.state === 'dead' || this.state === 'mantle' || this.state === 'heroLand' || this.state === 'elim') proc = null;
+      else if (this.state === 'dash' || this.state === 'dead' || this.state === 'mantle' || this.state === 'heroLand' || this.state === 'elim' || this.state === 'stumble') proc = null;
       else if (this.state === 'slide') proc = PROC_SLIDE;
       else if (this.state === 'wallrun') proc = procWallRun;
       else if (this.state === 'climb') proc = procClimb;

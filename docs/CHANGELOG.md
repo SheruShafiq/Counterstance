@@ -4,6 +4,14 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-05 · The chase, heavier and together; landings that stumble instead of hurting
+
+- **Asked:** "considering how strong the hits are, the hit stop would be better and also the sound cuts out a little just before the last hit"; "a bit more particles/fx"; "I'd expect that the'd get draggedd along too"; "fall damage is bad ... falls and stumbles ... if they slide then they retain momentum otherwise hardstop and half second-second long recovery".
+- **The chase:** hit-stops 75 ms (wide cut), 65 ms (rise), 110 ms (slam), were 30-55 (taken as rule 2's cap being for parries, QUESTIONS 139); no hush before the slam; a trail on whoever flies and a skid on the roof, a pillar of light on the rise, a ring at the hover; everyone within ~3 m of the target is struck too and goes along: flies, rises, hangs, and comes down with them (three enemies: 5.8, 11 and 8.1 m).
+- **Landings** (GDD 1.6): 5.5-26 m: no damage, a hard stop and a stumble (0.5-1 s; `A.stumbleLand`, posed with the x-ray: the free hand on the roof, the blade back); a slide landing keeps the momentum; damage only past ~26 m (parryable); level 3 and the drag slam never hurt the knees.
+- **Checked:** a `landing` check (3 m lands; 8 m 0.60 s, 20 m 0.90 s, no damage; 35 m −16; a slide landing slides, no damage); the ground parry check moved to 35 m; the chase with three enemies (no damage taken); 43 checks pass; new baseline (the stumble clip's planted arm is 7 cm short: intentional).
+- **Not checked:** played by a person; how the stumble looks in the game's own light; the chase near roof edges.
+
 ## 2026-10-05 · The chase reads from the play camera; Codex out, Claude owns everything
 
 - **Asked:** "I refreshed the page, tried it again with preset B, I must be blind, but the enemy still only goes up, never further"; "Codex is also officially no longer involved ... you are in charge of EVERYTHING!"

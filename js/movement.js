@@ -38,7 +38,9 @@ const MV = {
   // jump; held, it winds up: a free charge adds a little, and past full every tier
   // burns 3 Weight and adds a lot.
   JC_DELAY: 0.2, JC_CHARGE: 0.6, JC_BURN_T: 0.4, JC_COST: 3, JC_MAX_TIER: 5, JC_FREE: 0.35, JC_TIER_V: 2.6,
-  FALL_SAFE: 21, FALL_DMG: 2.2,        // an undived fall is free up to 21 m/s (about 5.5 m); past that it hurts and the knees need a moment; past ~50 m it kills (the user, 2026-09-26)
+  FALL_SAFE: 21, FALL_DMG: 2.2,        // an undived fall is free up to 21 m/s (about 5.5 m); past that the knees give (a stumble, no damage)
+  FALL_HURT: 45,                       // and past 45 m/s (about 26 m) it hurts. The user, 2026-10-05: "fall damage is bad ... for a certain height, the character
+                                       // just falls and stumbles ... if they slide then they retain momentum otherwise hardstop and half second-second long recovery"
 };
 
 Object.assign(Player, {
@@ -319,17 +321,19 @@ Object.assign(Player, {
   // ── landing ─────────────────────────────────────────────────────────────────
   onLand(v) {
     if (this.state === 'wheel') return; // the wheel meets the ground on purpose: no fall, no landing
+    if (this.state === 'elim' || this.state === 'dragSlam') return; // an attack that drives you into the roof lands on its own terms: no fall (the chase's slam hurt the knees, 2026-10-05)
     if (this.state === 'dive') { this.diveImpact(v); return; }
     const armed = this.slideArmed; this.slideArmed = false;
     if (armed && ['free', 'dash', 'attack', 'launch'].includes(this.state) && Math.hypot(this.vx, this.vz) > MV.SLIDE_AIR_ENTER) {
       this.cDownAt = -1;
-      if (this.fallHurt(v)) return;
+      if (v > MV.FALL_HURT && this.fallHurt(v)) return;
       this.kneeT = 0; // rolled out of it: a slide landing spares the knees (not the damage)
       this.startSlide(this.worldMove(Input.stick())); // Apex: you land already sliding
       if (v > 12) { FX.dust(this.x, this.y, this.z, 10, { speed: 4 }); Sound.land(v > 30, v); }
       return;
     }
-    if (this.fallHurt(v)) return;
+    if (v > MV.FALL_HURT) { if (this.fallHurt(v)) return; }
+    else if (v > MV.FALL_SAFE && ['free', 'dash', 'attack', 'launch'].includes(this.state)) { this.stumble(v); return; } // the knees give: no damage, a hard stop
     { const hs = Math.hypot(this.vx, this.vz); // a fast arrival skids and settles (the landing given as much care as the flight)
       if (hs > 9 && this.state === 'free') {
         const ux = this.vx / hs, uz = this.vz / hs;
@@ -364,10 +368,21 @@ Object.assign(Player, {
     this.groundCracks(this.x, this.y, this.z, 4 + Math.floor((v - MV.FALL_SAFE) / 6), 1 + v * 0.025, { color: '#e8d8c0', width: 0.03, life: 1 });
     FX.text(this.x, this.y + 2.2, this.z, 'GROUNDED', { size: 14, color: '#fff2dc', life: 0.7 });
   },
-  // A fall is free up to a point. Past it, it hurts, and it can kill. Only the dive is safe.
+  // A fall from 5.5 m to ~26 m buckles the knees: a hard stop and a recovery that grows with the height (0.5 s to 1 s), no damage.
+  // Landing into a slide (C held as you land) rolls out of it and keeps the momentum: the only way round it (the user, 2026-10-05).
+  stumble(v) {
+    const k = clamp((v - MV.FALL_SAFE) / (MV.FALL_HURT - MV.FALL_SAFE), 0, 1);
+    this.state = 'stumble'; this.stateT = 0; this.stumbleDur = 0.5 + 0.5 * k; this.vx = this.vz = 0; this.stopSprint(); this.attack = null;
+    this.anim.play(A.stumbleLand, A.stumbleLand.dur / (this.stumbleDur + 0.15));
+    FX.dust(this.x, this.y, this.z, 10 + Math.round(k * 10), { speed: 2.5 + k * 2, size: [0.3, 0.7] }); FX.chips(this.x, this.y, this.z, { dir: [0, 1, 0], n: 4 + Math.round(k * 6), speed: [2, 5], spread: 1.3 });
+    FX.ring(this.x, this.y + 0.04, this.z, 0.3, 1.6 + k, { color: '#cfd8e8', life: 0.3, thick: 0.05, ground: true });
+    this.squash(0.8); Cam.kickDir(0, -1, 0, 0.35 + k * 0.3); Cam.addTrauma(0.1 + k * 0.15);
+    Sound.land(true, v); Sound.say('kneeHurt', { k: 0.3 + k * 0.5 });
+  },
+  // A fall is free up to a point, then the knees give (stumble); past ~26 m it hurts, and it can kill. Only the dive is safe.
   fallHurt(v, late = false) {
-    if (v <= MV.FALL_SAFE) return false;
-    const dmg = (v - MV.FALL_SAFE) * MV.FALL_DMG;
+    if (v <= MV.FALL_HURT) return false;
+    const dmg = (v - MV.FALL_HURT) * MV.FALL_DMG;
     if (!late) { // the ground is a blow from below, and the parry answers it (CS-157): a heavy fall is a heavy parry
       const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
       const s = { kind: 'ground', weight: dmg > 30 ? 'heavy' : dmg > 10 ? 'medium' : 'light', dmg, x: this.x + fx * 0.3, y: this.y + 0.05, z: this.z + fz * 0.3, fx: this.x + fx * 1.2, fy: this.y - 2, fz: this.z + fz * 1.2, onParry: () => this.onGroundParry(v, s) };
