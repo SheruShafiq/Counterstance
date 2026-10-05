@@ -232,6 +232,7 @@ const Tune = {
     parryWindow: 1,     // × the parry's window (150 ms) and its grace for a late press (70 ms)
     enemySpeed: 1,      // × how fast they move (not how fast they swing)
     chargeSpeed: 1,     // × how fast the charged attack climbs its levels
+    tagMax: 4,          // level 2's spray marks at most this many, the nearest first (the user, 2026-10-05: "there should be a limit")
     abilityCost: 1,     // × what each ability costs in Weight
     healMult: 1,        // × the health that Heal gives per Weight
     // Clyde's gun (the user, 2026-10-03: "10 parries gives u a shotgun ... at 30 it auto upgrades to next level"): the rung each form

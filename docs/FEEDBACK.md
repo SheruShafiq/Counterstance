@@ -10,6 +10,7 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 |---|---|---|
 | FB-153 | "Lvl 3 is perfect, I don't think we can do a better job. Let's call that closed." | **approved, closed** (BOARD DONE) |
 | FB-154 | "The wheel is also AWESOME! Great work." (the wind-up cutting) | **approved** (BOARD DONE) |
+| FB-158 | "That works phenomenal, a bit broken, there should be a limit on how many people can be tagged... It works SO well" | **approved** the pair (BOARD DONE); **built** at most 4 marks, nearest first, a new spray replaces the old (Playground slider "Marks per spray", 1-8) |
 | FB-156 | "B sounds good, on charge let go at lvl 2 basic attack, she does a quick spray of light or something? Whoever gets hit gets tagged, then if you lvl 1 basic she chains across them at lightning fast speed. Otherwise lvl 1 basic remains the simple dash attack it is currently." | **built** CS-218 (GDD 3.2) |
 | FB-157 | "I have much flashier ideas too but they are too crazy for basic attacks." | **noted** worth hearing later (for Counters or abilities) |
 | FB-155 | "Lvl 2, needs to be utility, 3 is plenty cool, one is a joke ish (need to come up with something), maybe someway 2 compliments 1?" | **pitched** level 1 and 2 as pairs (QUESTIONS 147, CS-218) |

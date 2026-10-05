@@ -1,10 +1,8 @@
 # To test
 
-## Levels 1 and 2 as a pair (2026-10-05, CS-218, GDD 3.2)
+## Level 2's cap (2026-10-05)
 
-- [ ] **Level 2, the spray:** hold attack to the second level and let go: a fan of light ahead. Whoever it touches gets a small pale diamond over them (it lasts 8 s).
-- [ ] **Level 1, the chain:** with marks out, hold to the first level and let go: she streaks through each marked one, nearest first, and the cuts land on all of them at once. With no marks it's the dash cut as before.
-- [ ] Does the fan feel wide enough (±65°), the marks long enough (8 s), the chain fast enough (0.05 s a leg)?
+- [ ] At most 4 marks per spray, the nearest first (Playground → tuning → "Marks per spray", 1-8, to try other numbers).
 
 ## Level 3's prompt, and the wheel's wind-up (2026-10-05)
 

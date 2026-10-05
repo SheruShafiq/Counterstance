@@ -322,8 +322,11 @@ check('lightChain', () => {
   __run(1.5, () => { maxStep = Math.max(maxStep, Math.hypot(P.x - x0, P.z - z0)); return P.state === 'free'; });
   const end = P.state, cut = es.map((e, i) => Math.round(h1[i] - e.hp)), tagDmg = es.map((e, i) => Math.round(h0[i] - h1[i])), left = es.filter((e) => e.lightTag).length;
   const Q = fresh(); const d = spawnDummy('ronin', 0, 3); face(d); Q.target = Q.hardLock = null; __run(0.1); toLevel(1); const plain = Q.state;
-  const ok = sprayed === 'spray' && tagged === 3 && chained === 'chain' && cut.every((c) => c >= 30) && left === 0 && plain === 'iai' && end === 'free';
-  return { ok, data: { tagged, cut: Math.min(...cut) }, detail: `level 2: ${sprayed}, tagged ${tagged} of 3 ahead (the one behind: ${behind.lightTag ? 'tagged!' : 'not'}), ${tagDmg.join('/')} dmg · level 1: ${chained}, cut ${cut.join('/')}, travelled ${maxStep.toFixed(1)} m, ends ${end}, tags left ${left} · level 1 with no tags: ${plain}` + errsOut() };
+  // the cap (the user: "there should be a limit on how many people can be tagged"): six ahead, four marked
+  fresh(); const six = [[0, 6], [1.5, 7], [-1.5, 7.5], [2, 9], [-2, 10], [0, 11]].map(([x, z]) => spawnDummy('ronin', x, z)); face(six[0]); Player.target = Player.hardLock = null; __run(0.1);
+  toLevel(2); const capped = six.filter((e) => e.lightTag).length;
+  const ok = sprayed === 'spray' && tagged === 3 && chained === 'chain' && cut.every((c) => c >= 30) && left === 0 && plain === 'iai' && end === 'free' && capped === Math.round(Tune.get('tagMax'));
+  return { ok, data: { tagged, cut: Math.min(...cut) }, detail: `level 2: ${sprayed}, tagged ${tagged} of 3 ahead (the one behind: ${behind.lightTag ? 'tagged!' : 'not'}), ${tagDmg.join('/')} dmg · level 1: ${chained}, cut ${cut.join('/')}, travelled ${maxStep.toFixed(1)} m, ends ${end}, tags left ${left} · level 1 with no tags: ${plain} · six ahead: ${capped} marked (the cap ${Tune.get('tagMax')})` + errsOut() };
 });
 // ── The wheel's charge cuts what it touches (the user, 2026-10-05: "when charging the wheel, am spinning already, yet if there are
 // enemies in physical range they dont take any damage from me while am charging") ──

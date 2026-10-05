@@ -4,6 +4,13 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-05 · Level 2's marks capped at four
+
+- **Asked:** "That works phenomenal, a bit broken, there should be a limit on how many people can be tagged... It works SO well".
+- **Built:** the spray marks at most 4 (the nearest first); a new spray replaces your old marks; the Playground's tuning panel has "Marks per spray" (1-8). The chain can now run up to 8 legs, so the cap is the only limit.
+- **Checked:** `lightChain` now also sprays six ahead: four marked; 47 checks pass.
+- **Not checked:** whether 4 feels right in play.
+
 ## 2026-10-05 · Levels 1 and 2 as a pair: a spray of light that marks, a chain through the marked
 
 - **Asked:** "Lvl 2, needs to be utility, 3 is plenty cool, one is a joke ish ... maybe someway 2 compliments 1?"; then "B sounds good, on charge let go at lvl 2 basic attack, she does a quick spray of light or something? Whoever gets hit gets tagged, then if you lvl 1 basic she chains across them at lightning fast speed. Otherwise lvl 1 basic remains the simple dash attack". Also "Lvl 3 is perfect ... Let's call that closed"; "The wheel is also AWESOME!".

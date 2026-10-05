@@ -323,10 +323,19 @@ Object.assign(Player, {
       FX.spark(hx, hy + crand(-0.25, 0.25), hz, fx * sp, crand(-1, 2), fz * sp, { color: cchance(0.3) ? '#ffffff' : '#bfe8ff', life: crand(0.14, 0.24), grav: 0, drag: 0, len: crand(0.25, 0.5), width: 0.025 });
     }
     FX.slashLine(hx - dz * 0.9, hy, hz + dx * 0.9, hx + dz * 0.9, hy, hz - dx * 0.9, { color: '#e8f6ff', width: 0.05, life: 0.18 }); // the flick itself
+    // at most Tune tagMax (4) marks, the nearest first, and a new spray replaces the old ones (the user, 2026-10-05: "That works
+    // phenomenal, a bit broken, there should be a limit on how many people can be tagged")
+    for (const e of Enemies.list) if (e.lightTag && e.lightTag.by === this) e.lightTag = null;
+    const hit = [];
     for (const e of Enemies.list) {
       if (!e.alive || e.state === 'spawn' || Math.abs(e.y - this.y) > 4) continue;
       const ox = e.x - this.x, oz = e.z - this.z, d = Math.hypot(ox, oz) || 1;
       const cs = (ox * dx + oz * dz) / d; if (d > R + e.r || (cs < COS && !(d < 3 + e.r && cs > 0))) continue;
+      hit.push([d, e]);
+    }
+    hit.sort((a, b) => a[0] - b[0]);
+    for (const [d, e] of hit.slice(0, Math.max(1, Math.round(Tune.get('tagMax'))))) {
+      const ox = e.x - this.x, oz = e.z - this.z;
       e.lightTag = { by: this, until: now + 8 }; n++;
       e.takeHit({ dmg: 4, dir: [ox, oz], power: 0.3, kind: 'slash' }); if (e.alive) e.freezeFor(0.12);
       const c = e.center; FX.burst(c[0], c[1], c[2], 8, { speed: [3, 9], colors: ['#ffffff', '#bfe8ff'], life: [0.08, 0.22] }); FX.ring(c[0], c[1], c[2], 0.15, 0.9, { color: '#bfe8ff', life: 0.22, thick: 0.04 });
@@ -335,11 +344,11 @@ Object.assign(Player, {
     Sound.lightSpray({ n }); Cam.addTrauma(0.12); Cam.punchZoom(-0.02);
   },
   stateSpray(dt) { this.physics(dt, [0, 0], 30); if (this.stateT > 0.28) { this.state = 'free'; this.anim.setProc(procIdle, 0.15); } },
-  // whoever she tagged and is still standing, in the order she'll cut them: always the nearest next (up to 6, within 30 m)
+  // whoever she tagged and is still standing, in the order she'll cut them: always the nearest next (up to 8, within 30 m; the spray's cap decides)
   chainList() {
     const now = Time.real, left = Enemies.list.filter((e) => e.alive && e.state !== 'spawn' && e.lightTag && e.lightTag.by === this && e.lightTag.until > now && Math.hypot(e.x - this.x, e.z - this.z) < 30);
     const out = []; let x = this.x, z = this.z;
-    while (left.length && out.length < 6) { let bi = 0, bd = Infinity; left.forEach((e, i) => { const d = Math.hypot(e.x - x, e.z - z); if (d < bd) { bd = d; bi = i; } }); const e = left.splice(bi, 1)[0]; out.push(e); x = e.x; z = e.z; }
+    while (left.length && out.length < 8) { let bi = 0, bd = Infinity; left.forEach((e, i) => { const d = Math.hypot(e.x - x, e.z - z); if (d < bd) { bd = d; bi = i; } }); const e = left.splice(bi, 1)[0]; out.push(e); x = e.x; z = e.z; }
     return out;
   },
   // Level 1 with marks out: through each of them in turn, a twentieth of a second a leg; like the plain draw-cut they only find out
