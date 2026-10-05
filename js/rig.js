@@ -106,6 +106,20 @@ function clip(dur, keys, loop = false) { return { dur, loop, keys }; }
 // The moment a clip's blade lands: its first 'snap' key (cached). A hit-stop holds THIS frame, the blade
 // already through the body, not the frame before it with the blade still cocked (presentation pass, CI-01).
 function strikeT(c) { if (!c) return null; if (c._strikeT === undefined) { const k = c.keys.find((q) => q.e === 'snap'); c._strikeT = c.markers && c.markers.contact !== undefined ? c.markers.contact : k ? k.t : null; } return c._strikeT; }
+// The frame where the blade moves fastest on its way to the contact (an option, CS-199: "Hits freeze on"). The 'snap' ease is
+// fastest at the start of its segment and nearly still at its key, so a hit-stop held on the contact key holds a blade that has
+// already slowed (in all 13 attacks the tip peaks 17-112 ms before it: the sweep, 2026-10-05). Sampled once per clip and body.
+const _peakT = new Map(), _pkEnt = { x: 0, y: 0, z: 0, yaw: 0, build: null, anim: { pose: null } }, _pkPrev = new V3();
+function strikePeakT(clip, build) {
+  const sT = strikeT(clip); if (sT === null || !build) return null;
+  let m = _peakT.get(clip); if (!m) _peakT.set(clip, (m = new Map()));
+  if (m.has(build)) return m.get(build);
+  const ks = clip.keys, i = ks.findIndex((k) => Math.abs(k.t - sT) < 1e-6), t0 = i > 0 ? ks[i - 1].t : 0;
+  const J = newJoints(), p = basePose(), start = copyPose(typeof A !== 'undefined' && A.STANCE ? A.STANCE : basePose());
+  _pkEnt.build = build; _pkEnt.anim.pose = p; let best = -1, bestT = sT;
+  for (let t = t0, n = 0; t <= sT + 1e-6; t += 1 / 240, n++) { Animator.evalClip(clip, t, start, p); solveRig(_pkEnt, J); if (n) { const v = J.tip.distanceTo(_pkPrev); if (v > best) { best = v; bestT = t; } } _pkPrev.copy(J.tip); }
+  m.set(build, bestT); return bestT;
+}
 // Clips may name their moments explicitly (GPT's motion manual: "never infer a semantic event from an easing mode"):
 // clip.markers = { contact, anticipationEnd, recover, ... } in seconds. strikeT reads markers.contact first, the first 'snap' key otherwise.
 const K = (t, p, e = 'inOutSine', chain = 0) => ({ t, p, e, chain });

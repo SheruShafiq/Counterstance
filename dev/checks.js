@@ -151,6 +151,11 @@ check('variants', () => {
   const side = (key) => { Variant.v.bladeArc = key; const p = basePose(); Animator.evalClip(A.slash3, 0.16, copyPose(A.STANCE), p); return Math.abs(Math.sin(p.bY) * Math.cos(p.bP)); };
   const sa = side('A'), sb = side('B'); out.push(`slash3 halfway, the blade out to the side: A ${sa.toFixed(2)}, B ${sb.toFixed(2)}`);
   if (!(sb < 0.3)) bad.push('the overhead still swings round the side with B');
+  // hits freeze on: the frame the first hit of the string holds (A the contact key, B the blade's fastest frame, earlier)
+  const held = (key) => { Variant.v.hitFrame = key; const P = fresh(); const e = spawnDummy('ronin', 0, 2.2, 1e5); face(e); __run(0.2); let t = null; tap('Mouse0'); __run(0.5, () => { if (Time.hitstop > 0 && t === null) t = P.anim.clipT; }); return t; };
+  const ha = held('A'), hb = held('B'), sT = strikeT(A.slash1);
+  out.push(`the first hit holds slash1 at ${ha === null ? 'no hit' : ha.toFixed(3)} s with A, ${hb === null ? 'no hit' : hb.toFixed(3)} s with B (its contact key ${sT.toFixed(3)})`);
+  if (!(ha !== null && hb !== null && ha >= sT && hb < sT)) bad.push('hits freeze on');
   // the parry's darkness: the glow's numbers follow the pick (render runs, so draw a couple of frames)
   const glow = {}; __draw(true); fresh(); for (const k of ['A', 'B', 'C']) { Variant.v.parryDark = k; FX.lit = 0.04; __run(2 / 60); glow[k] = +R.bloom.strength.toFixed(2); } __draw(false);
   out.push(`the glow in a blackout: A ${glow.A}, B ${glow.B}, C ${glow.C}`);

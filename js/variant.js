@@ -21,6 +21,11 @@ const Variant = {
         ['B', 'no swell', 'the dark stays dark: the glow stays as it was'],
         ['C', 'a tight glow everywhere', 'a smaller, dimmer glow all the time: the closest to pitch black with tiny bright highlights']],
     },
+    hitFrame: {
+      name: 'Hits freeze on', short: 'hit frame', where: 'every cut that lands: the string, the air cuts (a big enemy shows it best)',
+      opts: [['A', 'the end of the cut, as now', 'the hit-stop holds the pose at the end of the cut, where the blade has already slowed (it is fastest 17-112 ms earlier)'],
+        ['B', 'the blade at full speed', 'the hit-stop holds the blade mid-swing at its fastest, the trail at its longest']],
+    },
     bladeArc: {
       name: "Overhead cuts' path", short: 'blade path', where: "the string's overhead cuts and the fall cut, level 3's overhead, the air split",
       opts: [['A', 'as now', "the blade's angles blend one by one, so an overhead swings round the right side"],
