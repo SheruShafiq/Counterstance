@@ -950,12 +950,12 @@ const Player = {
     f.setVein(Combat.tier > 0 ? clamp01(Combat.tier / 5) * 0.8 * Math.max(0.3, Settings.get('motionFx')) : 0, Time.real);
     f.setRim(gathering ? COL.gold : this.rimPulse > 0.01 ? mixHex(COL.bone, tierColor(Combat.tier), this.rimPulse) : COL.bone, gathering ? 1.6 : 1 + 1.4 * this.rimPulse);
     f.setHit(this.iframes > 0 && Math.floor(this.time * 30) % 2 === 0 ? 0.35 : 0);
-    // the blade: steel, glowing while a parry window is open
-    const glow = this.parryWin > 0 ? 1 : this.bladeFlash;
+    // the blade: steel that warms toward gold with the parry streak (the user, 2026-10-04: "her sword's glow should represent her parry
+    // streak not her scarf"), flaring while a parry window is open
+    const glow = this.parryWin > 0 ? 1 : this.bladeFlash, sk = streakGlow(Combat.streak);
     if (this.rust > 0) f.bladeMat.color.set('#6d7080');
-    else if (glow > 0.01) f.bladeMat.color.set('#8e9aac').lerp(_c.setRGB(1.6, 3.2, 3.4), glow * 0.8);
-    else f.bladeMat.color.set('#8e9aac');
-    f.edgeMat.opacity = 0.3 + glow * 0.7;
+    else { f.bladeMat.color.set('#8e9aac').lerp(_c.setRGB(2.6, 1.55, 0.55), sk * 0.85); if (glow > 0.01) f.bladeMat.color.lerp(_c.setRGB(1.6, 3.2, 3.4), glow * 0.8); }
+    f.edgeMat.opacity = Math.max(0.3 + glow * 0.7, 0.3 + sk * 0.6);
     glintBlade(f, f.bladeMat.color, f.edgeMat.opacity);
     this.smear.update(Combat.tier >= 1 ? tierColor(Combat.tier, 80) : '#e6f6ff');
     this.renderMove();

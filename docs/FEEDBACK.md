@@ -95,6 +95,20 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-107 | "And no, with silent mode on iPhone makes no sound." | **built** CS-196: the game plays on silent; Settings → Audio → "Mute with the silent switch" (QUESTIONS 141, partly) |
 | FB-101 | "the documentation, yeah I agree, while useful, its also getting enormous and a drag to keep up with and we need some way to make it more efficient" | **question** QUESTIONS 146 (the docs diet); the urgent part done: CHANGELOG split by month |
 
+## 2026-10-04 (in chat, after the heroes as shadows; logged as FB-098 to 104 on the branch heroes-models-pass, merged 2026-10-05 and renumbered FB-174 to 180)
+
+| # | The user | Status |
+|---|---|---|
+| FB-174 | "Yeah I think shadow figures is the way to go, Iam still not happy with the model quality though." | **open** the models pass (CS-192) |
+| FB-175 | "Clyde's pants/legs exceed his body, his hair's a spiky mess (just make it flowy heavy volume slick back, or maybe u have a creativer idea instead that'll look better?), he also feels a little too bulky and wide," | **open** the models pass (CS-192) |
+| FB-176 | "Vee's pants on the other hand only animate and flow when she comes to a still stand and are more or less static for the most part during motion." | **open** the models pass (CS-192) |
+| FB-177 | "Also why does she still have a scarf, her sword's glow should represent her parry streak not her scarf, I don't like a scarf on her to begin with," | **open** the models pass (CS-192) |
+| FB-178 | "similarly why are Clyde's shoe straps blue still..." | **open** the models pass (CS-192) |
+| FB-179 | "also the bug still persists, no matter how many parries I have, I always have a handgun..." | **open** the models pass (CS-192) |
+| FB-180 | "I want you to spend an entire pass, focusing on nothing but creating THE BEST models you can create, absolutely best work you can pull off. We can tweak animations and what not after. Just get the models right, do all the research in the world, do as big of a pass you need, just get that shit right. Get us the best looking models you can pull off, review harshly every single angle you can." | **open** the models pass (CS-192) |
+| FB-181 | "DESTRUCTABLE ENVOIRNMENTS (WIP)" (THINGS_THE_ USER_WAS_WONDERING.md, marked work in progress) | **open** CS-215, CS-181 |
+| FB-182 | "Clyde should have alot of his maneuvers with his shotgun, charge his shotgun downwards for a high jump, charge his shotgun aimed at his back for charged sprint, use his shotgun for both offensive and mobility purposes." | **open** CS-208 (his rework, after his look) |
+
 ## 2026-10-03/04 (in chat, the approach)
 
 | # | The user | Status |

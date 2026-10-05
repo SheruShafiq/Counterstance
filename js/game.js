@@ -88,11 +88,11 @@ const Game = {
     const debug = this.moveDebug;
     this.mode = 'playground';
     World.load(PLAYGROUND);
-    const keepWeight = this.state === 'play' ? Combat.debt : 30;
+    const keepWeight = this.state === 'play' ? Combat.debt : 30, keepHero = this.state === 'play' && Player.def.carry ? Player.def.carry(Player) : null; // (what the hero holds rides along too: Clyde's gun)
     this.begin(true);
     this.moveDebug = debug;
     const st = PLAYGROUND.stations[k]; this.pgStation = k;
-    Player.init(st.x, st.z); Player.y = st.y; Player.yaw = st.yaw; Player.apexY = st.y; Player.fig.setVisible(true);
+    Player.init(st.x, st.z); Player.y = st.y; Player.yaw = st.yaw; Player.apexY = st.y; Player.fig.setVisible(true); if (keepHero && Player.def.restore) Player.def.restore(Player, keepHero);
     Player.scarf.reset(st.x, st.y + 1.5, st.z); Player.hair.reset(st.x, st.y + 1.7, st.z); Player.tails[0].reset(st.x, st.y + 0.9, st.z); Player.tails[1].reset(st.x, st.y + 0.9, st.z);
     Cam.yaw = st.yaw + Math.PI; Cam.look.set(st.x, st.y + 1.3, st.z);
     Combat.debt = Math.max(keepWeight, 30);
@@ -106,8 +106,8 @@ const Game = {
     if (this.release || Player.state === 'gather') return; // not mid-Counter
     const st = PLAYGROUND.stations[k]; this.pgStation = k;
     const side = Net.guest_ ? 1.6 : 0, ox = -Math.cos(st.yaw) * side, oz = Math.sin(st.yaw) * side; // the guest arrives a step to the side
-    const P = Player, x = st.x + ox, z = st.z + oz;
-    P.init(x, z); P.y = st.y; P.yaw = st.yaw; P.apexY = st.y; P.fig.setVisible(true);
+    const P = Player, x = st.x + ox, z = st.z + oz, keepHero = P.def.carry ? P.def.carry(P) : null;
+    P.init(x, z); P.y = st.y; P.yaw = st.yaw; P.apexY = st.y; P.fig.setVisible(true); if (keepHero && P.def.restore) P.def.restore(P, keepHero);
     P.scarf.reset(x, st.y + 1.5, z); P.hair.reset(x, st.y + 1.7, z); P.tails[0].reset(x, st.y + 0.9, z); P.tails[1].reset(x, st.y + 0.9, z);
     Cam.yaw = st.yaw + Math.PI; Cam.look.set(x, st.y + 1.3, z); Cam.cine = null;
     Combat.debt = Math.max(Combat.debt, 30);

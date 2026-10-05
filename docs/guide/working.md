@@ -69,7 +69,7 @@ The user shares research from other models too (the "Bible", the GPT paper). Tre
 
    Use a descriptive message; end it with your co-author line if your harness asks for one. Then check the Vercel deployment reaches READY.
 
-   **Cloud sessions** (Claude Code on the web) are given their own branch to push to. That push is not a deploy: say in the report that the user has to merge it into `main` before it's live.
+   **No branches (AGENTS rule 15, the user, 2026-10-05: "NO BRANCHING! If something is experiemntal, feature flag it").** Unfinished or experimental work is committed to `main` behind a flag (a setting or a `Variant` option, off by default) so it's never parked out of sight. Before touching a system, `git fetch` and `git branch -r --sort=-committerdate`: any branch with commits `main` lacks is merged first. **Cloud sessions** that can only push their own branch: that push is not a deploy; merge it into `main` the same day (or ask the user to) and delete the branch.
 8. **Report to the user:** what changed, how to try it (keys, the Playground station, the Tab menu), what was measured, what wasn't checked, and any question. Keep questions plain.
 
 ## Options to try: how a taste change starts (CS-199, 2026-10-05)
@@ -126,4 +126,4 @@ where we are, what they can try, what you need from them.
 - **Stay in your files.** When you need a change in the other agent's files, write the exact lines in your report and let them apply it.
 - **Card numbers:** pull, then take the next free number on `main` (two sessions both took CS-177 on 2026-10-02).
 - **Pushing:** `git pull --rebase` onto `main`, run `node dev/check.mjs` again, then push. Never `git add -A`, never force-push `main`.
-- **Worktrees:** don't leave one with uncommitted work behind (`pose-polish`, from 09-30, can no longer merge cleanly). Commit it to a branch, or discard it and say so.
+- **Worktrees and machines:** don't leave uncommitted work behind, and don't park it on a branch: commit it to `main` behind a flag, or discard it and say so. (2026-10-05: `pose-polish` and `heroes-models-pass`, both "saved before a machine reset" on 10-04, sat unmerged; the user found Clyde's new hair missing from the game.)

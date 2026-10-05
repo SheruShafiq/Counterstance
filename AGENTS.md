@@ -57,6 +57,7 @@ The user set each of these. They are not style preferences.
 | 12 | **Never remove or dull something the user approved** (the digest lists them; BOARD.md §5 has their words) | Regressions cost the most trust |
 | 13 | **No multi-agent workflows or subagent fan-out** in normal work | Written for the old plan's session limit; the user moved to 5x Max on 2026-10-05 (QUESTIONS 143 asks whether to relax it) |
 | 14 | **Project_0 is canon, and private.** `docs/PROJECT0.md` holds all of it, its twist included; never contradict it (changes only with the user, logged in its §10); the game never shows or states the twist; never copy personal details from Project_0's README, `Docs/PLAN.md` or Report.md. If the repo is ever made public, take PROJECT0.md out first | The user, 2026-10-01 |
+| 15 | **No branches. Everything goes to `main`; anything experimental is behind a flag** (a setting, or an option in `js/variant.js`, off by default) | The user, 2026-10-05: "this is the exact reason I hate branching, document it somewhere, NO BRANCHING! If something is experiemntal, feature flag it." Two branches saved "before a machine reset" on 10-04 sat unmerged for a day; Clyde's new hair never reached the game and a day's work was built on the old one. Work in progress is committed to `main` behind its flag, never parked. A cloud session that can only push its own branch: merge it into `main` the same day and delete it |
 
 **The look now:** pitch black with tiny, very bright amber and flame highlights; always night; made for OLED. **The music:**
 exceedingly dynamic and synced to play, without ever costing agency (CS-020).
@@ -79,7 +80,7 @@ exceedingly dynamic and synced to play, without ever costing agency (CS-020).
 6. **Document the minimum** (§6), including what you did **not** check.
 7. **Build, commit, push:** `node tools/build.mjs`, then `git add <your files> dist/counterstance.html` (**never `git add -A`**:
    other sessions work in this folder), `git commit`, `git pull --rebase`, `git push origin main`. **A push to `main` is a
-   deploy**: the user plays what you push. A cloud session's branch is not a deploy: say so.
+   deploy**: the user plays what you push. No branches (rule 15): unfinished work goes to `main` behind a flag, off by default.
 8. **Report plainly** (§2), with how to try it (keys, the Playground station, the Tab menu) and any question.
 
 Clean up once the user settles: when they pick one version, remove the others (code paths, toggles, settings rows, sounds, debug
