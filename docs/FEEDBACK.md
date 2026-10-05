@@ -4,6 +4,14 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-05 (in chat, after the subtle prompt)
+
+| # | The user | Status |
+|---|---|---|
+| FB-153 | "Lvl 3 is perfect, I don't think we can do a better job. Let's call that closed." | **approved, closed** (BOARD DONE) |
+| FB-154 | "The wheel is also AWESOME! Great work." (the wind-up cutting) | **approved** (BOARD DONE) |
+| FB-155 | "Lvl 2, needs to be utility, 3 is plenty cool, one is a joke ish (need to come up with something), maybe someway 2 compliments 1?" | **pitched** level 1 and 2 as pairs (QUESTIONS 147, CS-218) |
+
 ## 2026-10-05 (in chat, after the chase's timed presses)
 
 | # | The user | Status |
