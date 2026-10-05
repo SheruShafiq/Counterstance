@@ -2,6 +2,65 @@
 
 Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
 
+## Principles, and how to measure them (2026-10-05, the sweep)
+
+**Asked:** "Maybe our tech is as good as it gets, but we lack in understanding of game dev principals, animation principals, camera principals, gameplay principals, or even ThreeJS and web principals... maybe a good hefty long research into those concepts will improve your output quality." Until now this file held 43 sections on references and almost none on principles (Swink, Sakurai, Cooper, Nesky, Williams: 0 mentions). Four research tracks; the full findings are in docs/AUDIT_2026-10-05.md.
+
+**Animation (verified from the sources below; the measurements are ours):**
+- **Responsiveness vs anticipation.** Games shorten the wind-up and sell weight with the recovery, the holds and the follow-through (Cooper). Measure it: wind-up, strike and recovery in 60 fps frames per attack. Ours run about 4:4:19 frames, but some wind-ups are faster than their cuts (s1, the wheel, elimRise).
+- **Fastest at contact.** The eye reads impact where the blade is fastest. Measure it: the frame of the blade tip's peak speed against the contact frame. Ours peak 17-112 ms before contact in all 13 attacks, because the 'snap' ease is fastest at the start of its segment.
+- **Arcs.** Natural motion travels on arcs. Measure it: whether the blade stays in its swing plane, and the turn per frame. Our overhead cuts leave their plane (slash3 points straight out to the right mid-swing) because the blade's two angles are blended separately.
+- **Few poses plus procedural motion** (David Rosen, Overgrowth, GDC 2014) is the nearest precedent to our rig. **Critically damped springs and inertialization** (Daniel Holden; David Bollo, Gears of War, GDC 2018) carry velocity across clip changes; ours throws it away at every `Animator.play`.
+- **Timing notation.** Timing sheets and frame data (startup / active / recovery) give a designer and an LLM the same exact words.
+
+**Feel and combat:**
+- Swink's six parts of game feel: input, response, context, polish, metaphor, rules.
+- An NLP study of player reviews ranks **hit-stop, sound coherence and camera control** as the top three of 19 impact features. All three are measurable headless here.
+- **Sakurai on hit-stop:** who freezes, who shakes, and for how long. Smash's hitlag for a mid hit is about 13 frames against our 45 ms, so we sit deliberately at the short (DMC-like) end. "More impact" should go to the victim's hold, light and sound before longer freezes.
+- **Freeflow / attack tokens** (Batman Arkham, Doom 2016) and God of War 2018's off-screen attack rules. Our token pool is shared by both co-op players and has no on-screen bias.
+- **Camera:** Nesky's "50 Game Camera Mistakes" counts *not* auto-turning while running as a mistake. That opposes rule 5, so we compensate with translation and composition: shoulder swap, look-point bias, lag, never the yaw. Eiserloh's trauma shake is what ours is built on. Our light cuts peak at trauma 0.16-0.19, so their shake is about 0.05°: effectively none.
+
+**The web platform:**
+- Safari on iOS reportedly holds pages and home-screen apps near 60 fps unless a feature flag is turned off (unverified on the user's phone: QUESTIONS 141).
+- iOS mutes Web Audio on the silent switch unless the page sets `navigator.audioSession.type = 'playback'`.
+- `navigator.vibrate` doesn't exist on iOS.
+- WebGPU shipped in Safari 26. Moving the game to it means rewriting every custom shader and the post chain in TSL: not worth it now.
+- three.js is reportedly at r186, with renames since r170 (from a secondary summary; check the release notes).
+- Strudel is AGPL, so a pattern language for the score would be our own small parser.
+- Rez and Hi-Fi Rush sync by quantising the player to the beat (rule 6 forbids it). DOOM 2016 and Metal: Hellsinger adapt the music to the player instead.
+
+**LLMs:**
+- Vision models are near chance on relative depth (BLINK) and weak on motion across frames (TOMATO).
+- Turning visual tool output into structured text raised accuracy by about 22 points in one study ("Perception Programs", arXiv 2604.12896; only the summary was read).
+- LLM judges favour the first option shown and their own outputs.
+- Anthropic's guidance: keep CLAUDE.md files short (an @-import still loads at launch); use path-scoped rules and skills for reference material; put images before the question, labelled.
+
+**What it means for Counterstance:** every principle above that matters to this game becomes a number the tools can check (AUDIT §2, §5). Talk to me in those terms (AUDIT §9).
+
+**Sources:**
+- Cooper, "12 principles of animation in video games": https://www.gamedeveloper.com/production/the-12-principles-of-animation-in-video-games
+- Sakurai, "Stop for Big Moments!": https://www.youtube.com/watch?v=OdVkEOzdCPw
+- Timing sheets: https://wiki.cartoonedin.com/books/faqs/page/how-to-read-a-timing-sheet
+- Rosen, GDC 2014: https://www.youtube.com/watch?v=LNidsMesxSE
+- Bollo, Inertialization (GDC 2018): https://www.youtube.com/watch?v=BYyv4KTegJI
+- Holden, springs: https://theorangeduck.com/page/spring-roll-call
+- Swink: https://www.gamedeveloper.com/design/game-feel-the-secret-ingredient
+- Juice It or Lose It: https://www.youtube.com/watch?v=Fy0aCDmgnxg
+- Eiserloh, GDC 2016: https://www.youtube.com/watch?v=tu-Qe66AvtY
+- Nesky, GDC 2014: https://www.youtube.com/watch?v=C7307qRmlMI
+- God of War combat, GDC 2019: https://www.youtube.com/watch?v=hE5tWF-Ou2k
+- The impact study: https://arxiv.org/abs/2208.06155
+- 120 Hz in Safari: https://www.macrumors.com/how-to/enable-smoother-120hz-browsing-in-safari/
+- AudioSession: https://developer.mozilla.org/en-US/docs/Web/API/AudioSession
+- Safari 26: https://webkit.org/blog/17333/webkit-features-in-safari-26-0/
+- Strudel: https://github.com/tidalcycles/strudel
+- BLINK: https://arxiv.org/abs/2404.12390
+- TOMATO: https://arxiv.org/abs/2410.23266
+- Perception Programs: https://arxiv.org/abs/2604.12896
+- LLM-as-judge bias: https://arxiv.org/abs/2306.05685
+- Claude memory docs: https://code.claude.com/docs/en/memory
+- Claude vision docs: https://platform.claude.com/docs/en/build-with-claude/vision
+
 ## Characters: how others make simple figures look alive (2026-10-03, CS-006)
 
 **Asked (the user, after the second dressed pass):** "Vee still looks half decent, save for her weird hair coming around her ears... but Clyde, especially his face and hair look god awful... I don't think expressions are working at all... we need something different, some stylized solution that makes them work... And both their animations continue to look much worse now that they are much more humanoid... Clyde hunches too much when sprinting etc... forget how I told you to make them look, and how our current implementation works... Do some reasearch, ask me questions, take a good long look at how we do characters or how others have pulled it off... We need to figure out our approach first."

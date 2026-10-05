@@ -1,0 +1,110 @@
+// Dev-only: the one-command check (CS-052, the research's "tests before deploy"). Not shipped.
+//   npm install            (once: three r170 for the tools, so no CDN is needed; node_modules is git-ignored)
+//   node dev/check.mjs     syntax, the build, then the game booted headless in Chromium and every check in dev/checks.js
+// Options:  --only a,b   run only these checks · --perf   add the performance check (draws frames: a few minutes headless)
+//           --shots   save frames to dev/shots/check_*.png · --bench   add the defence benchmark (slow) · --seed N   the seed
+//           for Math.random (default 1) · --headed   show the browser · --save-baseline   keep this run's numbers (below)
+// Writes dev/shots/check.json (every result, the performance numbers) and exits 1 if anything failed.
+// Why it exists (2026-10-01): every check used to need a browser tab and a hand pasting into its console, and a cloud
+// session can't reach jsDelivr at all, so the game never booted there. This serves three from node_modules instead,
+// runs the same harness (dev/harness.js, dev/drive.js), and gives the same answer on every machine.
+import { execFileSync } from 'child_process';
+import { open } from './headless-chrome.mjs';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const ROOT = '/Users/sheru/Documents/DEV_Personal/Counterstance';
+const SHOTS = '/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/fddcd23c-5b97-418d-9330-84907e1e383c/scratchpad/audit/core/shots';
+const arg = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : (process.argv[i + 1] ?? true); };
+const flag = (k) => process.argv.includes(k);
+const ONLY = arg('--only', null), SEED = +arg('--seed', 1);
+const t0 = Date.now(), results = [];
+const say = (ok, name, detail = '', ms = 0) => { results.push({ name, ok, detail, ms }); console.log(`${ok === true ? 'PASS' : ok === 'warn' ? 'WARN' : 'FAIL'}  ${name.padEnd(26)} ${detail}${ms ? `  (${(ms / 1000).toFixed(1)} s)` : ''}`); };
+
+// 1. syntax: every game script (classic scripts, so node --check reads them as they run)
+const jsFiles = fs.readdirSync(path.join(ROOT, 'js')).filter((f) => f.endsWith('.js'));
+const bad = [];
+for (const f of jsFiles) { try { execFileSync(process.execPath, ['--check', path.join(ROOT, 'js', f)], { stdio: 'pipe' }); } catch (e) { bad.push(f + ': ' + String(e.stderr).split('\n').slice(0, 4).join(' ')); } }
+say(!bad.length, 'syntax', bad.length ? bad.join(' | ') : `${jsFiles.length} files`);
+
+// 2. the boot list: every js/ file is loaded by index.html (a new file left out of the list never runs)
+const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const listed = JSON.parse(html.match(/const files = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
+const missing = jsFiles.map((f) => f.slice(0, -3)).filter((f) => !listed.includes(f)), gone = listed.filter((f) => !jsFiles.includes(f + '.js'));
+say(!missing.length && !gone.length, 'boot list', missing.length || gone.length ? `not loaded: ${missing.join(', ') || '-'} · listed but missing: ${gone.join(', ') || '-'}` : `${listed.length} scripts in order`);
+
+// 2b. one name, one definition: a pose, clip or attack assigned in two files (A.X = ..., ATTACKS.X = ...) means the later file
+// silently replaces the earlier one for everyone (Clyde's A.G_AIM replaced the enemy gunner's rifle aim, 2026-10-02)
+{ const seen = {}, twice = [];
+  for (const f of jsFiles) for (const m of fs.readFileSync(path.join(ROOT, 'js', f), 'utf8').matchAll(/(?:^|[^.\w])((?:A|ATTACKS)\.\w+) = /gm)) { const k = m[1]; if (seen[k] && seen[k] !== f) twice.push(`${k} (${seen[k]}, ${f})`); else seen[k] = f; }
+  say(!twice.length, 'names', twice.length ? 'defined in two files: ' + twice.join(', ') : `${Object.keys(seen).length} poses, clips and attacks, each defined once`); }
+
+// 3. the single-file build still builds (into a temp copy: the check never touches dist/)
+try {
+  const out = execFileSync(process.execPath, [path.join(ROOT, 'tools', 'build.mjs')], { stdio: 'pipe', env: { ...process.env, CS_BUILD_OUT: path.join(SHOTS, 'check_build.html') } }).toString().trim();
+  // every name the build hands the page (its expose list) must still exist: a name removed from js/ broke the single file at start
+  // (GUN_FORMS, 2026-10-03)
+  const exp = fs.readFileSync(path.join(ROOT, 'tools', 'build.mjs'), 'utf8').match(/Object\.assign\(window, \{([^}]*)\}/)[1].split(',').map((x) => x.trim()).filter(Boolean);
+  const src = jsFiles.map((f) => fs.readFileSync(path.join(ROOT, 'js', f), 'utf8')).join('\n'), gone = exp.filter((n) => !new RegExp(`(^|\\n)\\s*((const|let|var)\\s[^;\\n]*\\b${n}\\s*=[^=]|(class|function)\\s+${n}\\b)`).test(src)); // (a declaration, alone or in a list)
+  say(!gone.length, 'build', gone.length ? `the build exposes names that no longer exist: ${gone.join(', ')} (tools/build.mjs)` : out);
+} catch (e) { say(false, 'build', String(e.stderr || e.message).split('\n')[0]); }
+
+// 3b. the clips, through the game's own solver in Node (dev/tools/clip-lint.mjs: limbs the pose can't reach, blade angles
+// that wrap, strikes with no contact). A warning, not a failure: the existing findings are known (35 clamps on 2026-10-01);
+// the counts go into the baseline, so a new one shows as drift.
+try {
+  const rows = JSON.parse(execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'clip-lint.mjs'), '--json'], { stdio: 'pipe' }).toString());
+  const n = (r) => rows.filter((x) => x.issues.some((i) => i.rule === r)).length, worst = Math.max(0, ...rows.flatMap((x) => x.issues.filter((i) => i.rule === 'IK_CLAMP').map((i) => i.worstCm)));
+  const data = { ikClamp: n('IK_CLAMP'), angleWrap: n('ANGLE_WRAP'), noContact: n('NO_CONTACT'), worstCm: worst };
+  say(rows.length ? 'warn' : true, 'clips', rows.length ? `${rows.length} clips with findings: IK clamp ${data.ikClamp} (worst ${worst} cm), angle wrap ${data.angleWrap}, no contact ${data.noContact} · node dev/tools/clip-lint.mjs` : 'clean');
+  results[results.length - 1].data = data;
+} catch (e) { say(false, 'clips', String(e.stderr || e.message).split('\n')[0]); }
+
+// 3c. the feedback ledger: every line of TEST_FEEDBACK.md is in docs/FEEDBACK.md with where it went (dev/tools/feedback.mjs)
+try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'feedback.mjs')], { stdio: 'pipe' }); say(true, 'feedback', 'every line in docs/FEEDBACK.md'); }
+catch (e) { say('warn', 'feedback', String(e.stdout).trim().split('\n')[0] + ' · node dev/tools/feedback.mjs'); }
+
+// 4. the game, headless (dev/headless.mjs: Chromium, three from node_modules, a seeded Math.random)
+const H = await open({ seed: SEED, w: +(process.env.W || 960), h: +(process.env.H || 540), headed: flag('--headed') }).catch((e) => { say(false, 'boot', String(e.message).split('\n')[0]); return null; });
+if (H) {
+  const { page } = H, pageErrs = H.errs;
+  const tb = Date.now();
+  try {
+    await page.evaluate(async () => { await import('/dev/drive.js'); await import('/dev/checks.js?v=' + Date.now()); });
+    say(!pageErrs.length, 'boot', pageErrs.length ? pageErrs.slice(0, 3).join(' | ') : `WebGL ${await page.evaluate(() => R.renderer.capabilities.isWebGL2 ? '2' : '1')}, three r${await page.evaluate(() => THREE.REVISION)}`, Date.now() - tb);
+    const names = await page.evaluate(() => window.__checks.map((c) => c.name));
+    const want = ONLY ? ONLY.split(',') : names.filter((n) => (n !== 'bench' || flag('--bench')) && (n !== 'shot' || flag('--shots')) && (n !== 'perf' || flag('--perf')));
+    for (const n of want) {
+      if (!names.includes(n)) { say(false, n, 'no such check'); continue; }
+      pageErrs.length = 0; const ts = Date.now();
+      try {
+        const r = await page.evaluate(async ([n, shots]) => window.__runCheck(n, shots), [n, flag('--shots')]);
+        say(r.ok, n, r.detail + (pageErrs.length && r.ok === true ? ` · console: ${pageErrs[0]}` : ''), Date.now() - ts);
+        if (r.data) results[results.length - 1].data = r.data;
+      } catch (e) { say(false, n, String(e.message).split('\n')[0], Date.now() - ts); }
+    }
+  } catch (e) { say(false, 'boot', String(e.message).split('\n')[0] + (pageErrs.length ? ' · ' + pageErrs[0] : ''), Date.now() - tb); }
+  await H.close();
+}
+// Approval baselines (the motion manual's idea, for AGENTS rule 12: never dull what the user approved). --save-baseline keeps
+// every check's numbers in dev/baseline.json (commit it when the user approves a build); a full run then lists any number
+// that moved more than 15%. A drift is a question, not a failure: tuning moves numbers on purpose. Subset runs (--only)
+// start from different leftovers, so they aren't compared.
+const BASE = path.join(ROOT, 'dev', 'baseline.json');
+const nums = (r) => { const o = {}; if (r.data && typeof r.data === 'object' && !Array.isArray(r.data)) for (const [k, v] of Object.entries(r.data)) if (typeof v === 'number') o[k] = v; return o; };
+if (flag('--save-baseline')) {
+  const b = { at: new Date().toISOString(), seed: SEED, commit: (() => { try { return execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT }).toString().trim(); } catch (e) { return '?'; } })(), checks: {} };
+  for (const r of results) { const n = nums(r); if (Object.keys(n).length) b.checks[r.name] = n; }
+  fs.writeFileSync(BASE, JSON.stringify(b, null, 1)); console.log(`baseline saved: dev/baseline.json (${Object.keys(b.checks).length} checks)`);
+} else if (!ONLY && fs.existsSync(BASE)) {
+  const b = JSON.parse(fs.readFileSync(BASE, 'utf8')), drift = [];
+  for (const r of results) { const was = b.checks[r.name]; if (!was) continue; const now = nums(r);
+    for (const [k, v] of Object.entries(was)) { const n = now[k]; if (n === undefined) { drift.push(`${r.name}.${k} gone`); continue; } const d = Math.abs(n - v) / Math.max(1, Math.abs(v)); if (d > 0.15) drift.push(`${r.name}.${k} ${v}→${n}`); } }
+  say(drift.length ? 'warn' : true, 'baseline', drift.length ? `moved since ${b.commit}: ${drift.join(', ')}` : `matches ${b.commit}`);
+}
+const failed = results.filter((r) => r.ok === false), warned = results.filter((r) => r.ok === 'warn');
+fs.mkdirSync(SHOTS, { recursive: true });
+fs.writeFileSync(path.join(SHOTS, 'check.json'), JSON.stringify({ at: new Date().toISOString(), seed: SEED, results }, null, 1));
+console.log(`\n${results.length - failed.length - warned.length} passed · ${warned.length} warnings · ${failed.length} failed · ${((Date.now() - t0) / 1000).toFixed(1)} s · dev/shots/check.json`);
+process.exit(failed.length ? 1 : 0);

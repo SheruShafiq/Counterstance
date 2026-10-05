@@ -4,6 +4,15 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-05 (in chat, the sweep)
+
+| # | The user | Status |
+|---|---|---|
+| FB-098 | "Do a complete sweep of this app, analyse every single thing ... every single layer of this game" (six points: the best way, LLMs seeing posing, code/DX/docs efficiency, everything as code, breakthroughs, principles research, how to convey ideas) | **built** docs/AUDIT_2026-10-05.md; cards CS-193 to CS-201; QUESTIONS 139-146 |
+| FB-099 | "I have a gut feeling, that we can do SOO much better than we currently are, and we are limited by something that neither of us have picked up on" | **built** AUDIT §1 (the answer: checks read intent, not the screen; my view is the one that hides flaws; approvals aren't machine-protected; runs don't repeat; more asks than one person can judge) |
+| FB-100 | "session limit was in fact a problem, but as of today, I am officially on the 5X max plan, so hopefully it should help" | **question** QUESTIONS 143 (reword rule 13) |
+| FB-101 | "the documentation, yeah I agree, while useful, its also getting enormous and a drag to keep up with and we need some way to make it more efficient" | **question** QUESTIONS 146 (the docs diet); the urgent part done: CHANGELOG split by month |
+
 ## 2026-10-03/04 (in chat, the approach)
 
 | # | The user | Status |

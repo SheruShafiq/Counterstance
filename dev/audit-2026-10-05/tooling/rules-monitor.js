@@ -1,0 +1,12 @@
+// PROTOTYPE: AGENTS §3's settled rules as runtime monitors, armed while the existing checks play the game.
+// rule 2: every freeze ≤ 55 ms (and no slow motion during a parry) · rule 4: no slow motion in co-op · rule 5: game code never writes the camera's yaw
+await import('/dev/checks.js?v=' + Date.now());
+const site = () => { const L = new Error().stack.split('\n').slice(2).find((l) => /\/js\/\w+\.js:\d+/.test(l) && !/time\.js/.test(l)); return L ? L.match(/js\/(\w+\.js:\d+)/)[1] : '?'; };
+const fz = {}, slow = {}, yawW = {}; let curCheck = '';
+const F = Time.freeze.bind(Time); Time.freeze = (sec) => { const k = site(), eff = sec * Settings.get('hitstop'); const r = fz[k] || (fz[k] = { n: 0, max: 0, checks: new Set() }); r.n++; r.max = Math.max(r.max, eff); r.checks.add(curCheck); return F(sec); };
+const SM = Time.slowmo.bind(Time); Time.slowmo = (scale, hold, rec) => { const k = site(); const r = slow[k] || (slow[k] = { n: 0, minScale: 1, parrying: 0, checks: new Set() }); r.n++; r.minScale = Math.min(r.minScale, scale); if (Player.state === 'parry' || /parry|deflect/i.test(Player.state)) r.parrying++; r.checks.add(curCheck); return SM(scale, hold, rec); };
+let yaw = Cam.yaw; Object.defineProperty(Cam, 'yaw', { get: () => yaw, set: (v) => { if (Math.abs(v - yaw) > 1e-6) { const st = new Error().stack; if (!/\/dev\//.test(st.split('\n')[2] || '')) { const k = site(); if (!/input|touch/.test(k)) { const r = yawW[k] || (yawW[k] = { n: 0, maxDeg: 0, checks: new Set() }); r.n++; r.maxDeg = Math.max(r.maxDeg, Math.abs(v - yaw) * 57.3); r.checks.add(curCheck); } } } yaw = v; }, configurable: true });
+const names = window.__checks.map((c) => c.name).filter((n) => !['perf', 'shot', 'bench'].includes(n));
+const res = {}; for (const n of names) { curCheck = n; const r = await __runCheck(n, false); res[n] = r.ok; }
+const fmt = (o) => Object.fromEntries(Object.entries(o).sort((a, b) => (b[1].max ?? b[1].n) - (a[1].max ?? a[1].n)).map(([k, v]) => [k, { ...v, max: v.max !== undefined ? Math.round(v.max * 1000) + ' ms' : undefined, checks: [...v.checks].join(',') }]));
+return { checksRun: names.length, failed: Object.entries(res).filter(([, v]) => v === false).map(([k]) => k), freezesOver55ms: fmt(Object.fromEntries(Object.entries(fz).filter(([, v]) => v.max > 0.0551))), freezeSitesWithin: Object.entries(fz).filter(([, v]) => v.max <= 0.0551).length, slowmo: fmt(slow), cameraYawWritesByGameCode: fmt(yawW) };

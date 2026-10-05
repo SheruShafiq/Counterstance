@@ -1,5 +1,11 @@
 # To test
 
+## Five minutes on the iPhone (2026-10-05, the sweep; QUESTIONS 141)
+
+- [ ] Open the installed app, press F3 (or the overlay toggle) and note the frame time. Then Settings → Apps → Safari → Advanced → Feature Flags → turn off "Prefer Page Rendering Updates near 60fps", and compare the same in a Safari tab and in the installed app. Is either above 60?
+- [ ] Flip the silent switch on and parry once in the installed app: does the ring still play?
+- [ ] On the phone, hold the stick sideways near an enemy: does the camera keep turning by itself (QUESTIONS 140)?
+
 ## Destruction playground (2026-10-04, CS-192)
 
 - [ ] Explore Tombaugh → The Club → **Tab / Fights · powers · rebuild**. Try Heavy demolition, then Swarm. Summon upstairs and beside a destroyed floor: enemies should arrive on intact clear ground.

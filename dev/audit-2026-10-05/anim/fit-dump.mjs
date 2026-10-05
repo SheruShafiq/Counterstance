@@ -1,0 +1,7 @@
+const ROOT = '/Users/sheru/Documents/DEV_Personal/Counterstance';
+const { loadRig } = await import(ROOT + '/dev/tools/rig-node.mjs'); import fs from 'node:fs'; import vm from 'node:vm';
+const R = loadRig(); for (const m of fs.readFileSync(ROOT + '/js/dress.js', 'utf8').matchAll(/^BUILD\.(\w+) = (\{.*\});/gm)) R.BUILD[m[1]] = vm.runInNewContext('(' + m[2] + ')');
+const P = (v) => [+(-v.x).toFixed(3), +v.z.toFixed(3), +v.y.toFixed(3)], JN = ['hip', 'neck', 'head', 'shR', 'shL', 'elR', 'elL', 'haR', 'haL', 'tip', 'pom', 'hpR', 'hpL', 'knR', 'knL', 'ftR', 'ftL'];
+const poses = [['slash1 K2 as authored', R.A.slash1.keys[1].p], ['slash1 K2 repaired', R.PD({ rR: 0.41, aR: -26, yR: -0.21, bY: -84, bP: -2 }, R.A.slash1.keys[1].p)], ['rising cut from intent', R.PD({ hy: -0.04, lean: 11, yaw: -20, cYaw: 8, rR: 0.5, aR: 23, yR: -0.29, bY: 27, bP: 52, rL: -0.45, aL: 41, yL: -0.45, grip: 0 }, R.A.STANCE)]];
+const keys = poses.map(([lab, p], i) => { const J = R.newJoints(); R.RigDebug.on = true; R.RigDebug.reset(); R.solveRig({ x: 0, y: 0, z: 0, yaw: 0, build: R.BUILD.vee, anim: { pose: p } }, J); const by = R.RigDebug.by; R.RigDebug.on = false; return { i: i + 1, t: 0, e: lab, role: lab, J: Object.fromEntries(JN.map((k) => [k, P(J[k])])), short: { armR: by.get(J.haR) || 0, armL: by.get(J.haL) || 0, legR: by.get(J.ftR) || 0, legL: by.get(J.ftL) || 0 } }; });
+fs.writeFileSync('fit.json', JSON.stringify({ name: 'pose-fit results', dur: 0, contact: null, build: 'vee', keys, frames: [] }));

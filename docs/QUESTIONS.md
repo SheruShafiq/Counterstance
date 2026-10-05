@@ -2,6 +2,17 @@
 
 Everything not yet decided, after the answers of 2026-09-25. Answered questions have moved into `GDD.md`. Numbering restarts here.
 
+## Open (2026-10-05, the sweep; details in docs/AUDIT_2026-10-05.md §7)
+
+139. **The 55 ms freeze cap: parries only, or every freeze?** Today only the parry is capped. Kills stop for up to 160 ms, Vee's finisher 140 ms, the dive up to 300 ms, and a guard break during level 3 for 60 ms.
+140. **The touch "Camera follows you" assist** (on by default) turns the camera by itself: with the stick held sideways it spins about 120° a second. Keep it, make it opt-in, or remove it (rule 5)?
+141. **The iPhone frame rate.** WebKit reportedly holds web pages and installed web apps to 60 fps. Five-minute test: Settings → Apps → Safari → Advanced → Feature Flags → turn off "Prefer Page Rendering Updates near 60fps", then compare the F3 frame time in a Safari tab and in the installed app. Also flip the silent switch and check the parry still rings. If the app stays at 60: should the target be "60 locked on iPhone, 120 on desktop"?
+142. **Level 3's hidden beats.** A comment swallowed two small freezes, two camera kicks and the downward slam (vee.js:458, :464), so the rising cut holds 9 ms instead of the 0.36 s it was written for. You approved it as it runs. Hear both and pick?
+143. **The no-multi-agent rule** (AGENTS rule 13, BOARD REJECTED), now that you're on 5x Max: reword it to "allowed for audits and research when you ask; normal build passes stay single-agent"?
+144. **A vertical slice:** finish and lock one rooftop night (about 10 minutes, solo and co-op, Mac and iPhone, both heroes, the approved combat core) before more story, club, campaign or districts?
+145. **"Show me 3 options before building"** for every look or sound request (the history: bulk builds from words got rejected; references, A/Bs and mockups got approved)?
+146. **The docs diet** (AUDIT §6, move 3): a short CORE file plus a generated digest at the start of each session, instead of reading all of BOARD.md (33.6k tokens, more than one read returns); BOARD keeps only open work; the GDD one file per system; generated code map and stats; per pass, one CHANGELOG entry and a board move.
+
 ## Still to decide
 1. **Split screen:** parked. Co-op is online only for now.
 2. **The Counter list:** how several chargeable Counters relate to the tiers and to stored parries (its own session, after lore).
