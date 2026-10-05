@@ -8,6 +8,21 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 
 | # | The user | Status |
 |---|---|---|
+| FB-108 | "lovely work! (Side note, we need a UI rework, this is awful to read, problem for later I guess)" | **open** CS-202 (with the design language) |
+| FB-109 | "you see the Safari problem? These kinda little defaults that the player would be a drag to go switchup, is exactly I want my own little web engine to resolve all these small things, perfected for our own game..." | **open** CS-204 (a native shell first) |
+| FB-110 | "it'd be nice to be able to cap framerate like any other game yourself to whatever you want in settings, I want all the standard AAA settings, benchmark being the level of customisation The Last of us allows u to do, with realtime preview of what tweaking each setting does" | **open** CS-203 (with CS-021) |
+| FB-111 | "we have tech like WebGPU, web workers, Service workers etc etc, is that anything our game could benefit from?" | **answered** in chat (2026-10-05); CS-205 |
+| FB-112 | "Eventually for Counterstance and for general devs too, I want to make a platform that makes it ultra easy to ship. web games under native wrappers like IOS, Android and Windows etc... Like a unity builder" | **open** CS-204 |
+| FB-113 | "if maybe, writing out a more concrete version of Project_0 would help us tighten our writing for Counterstance...?" | **question** CS-206 (answered in chat: yes, as a bible written together) |
+| FB-114 | "I am very curious as well all the existing animations we can improve now with our new and improved systems and breakthroughs..." | **open** CS-207 |
+| FB-115 | "I also want to improve Clyde's game play and model design... still not happy with it him at all." | **open** CS-208 |
+| FB-116 | "Need to figure out a good way to do custscenes, and story telling" | **open** CS-209 |
+| FB-117 | "Need to do the UI and design language again, you know since it isn't a samurai story" | **open** CS-202 |
+| FB-118 | "Need to also map the world out, like an actual physical location and general lay of the land for the location where our story takes place for further writing and gameplay consistency." | **open** CS-210 |
+| FB-119 | "airial versions for all our counters" | **open** CS-211 |
+| FB-120 | "level 3 charge attack for Vee being too spatially limited compared to Viktor's inspiration, I in general have a much better idea for it I think" | **question** CS-212 (the user's idea first) |
+| FB-121 | "We could also leverage hitstop better, by making it variable for each hit to convey the weight and impact properly" | **open** CS-213 (as an option; QUESTIONS 139) |
+| FB-122 | "I also want a dynamic sfx system that procedurally scales based off of charge, so there's no cieling to the audio... It can keep sounding crazier and more and more ridiculous" | **open** CS-214 (as an option) |
 | FB-098 | "Do a complete sweep of this app, analyse every single thing ... every single layer of this game" (six points: the best way, LLMs seeing posing, code/DX/docs efficiency, everything as code, breakthroughs, principles research, how to convey ideas) | **built** docs/AUDIT_2026-10-05.md; cards CS-193 to CS-201; QUESTIONS 139-146 |
 | FB-099 | "I have a gut feeling, that we can do SOO much better than we currently are, and we are limited by something that neither of us have picked up on" | **built** AUDIT §1 (the answer: checks read intent, not the screen; my view is the one that hides flaws; approvals aren't machine-protected; runs don't repeat; more asks than one person can judge) |
 | FB-100 | "session limit was in fact a problem, but as of today, I am officially on the 5X max plan, so hopefully it should help" | **question** QUESTIONS 143 (reword rule 13) |
