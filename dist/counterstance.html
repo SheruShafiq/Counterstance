@@ -3486,6 +3486,16 @@ const Variant = {
       opts: [['A', 'as now', "the blade's angles blend one by one, so an overhead swings round the right side"],
         ['B', 'in its own plane', 'the blade travels in the plane of its cut: overheads come over the top; flat cuts are unchanged']],
     },
+    veeLook: {
+      name: "Vee's outfit", short: 'vee outfit', where: 'play as Vee; it rebuilds her at once',
+      opts: [['A', 'as she was', "the 10-04 outfit: the cropped shirt, the wide trousers"],
+        ['B', 'the suit (in progress)', "the new design (GDD 16.1), being built in steps: the black latex bodysuit first"]],
+    },
+    clydeLook: {
+      name: "Clyde's outfit", short: 'clyde outfit', where: 'play as Clyde (V in the Playground); it rebuilds him at once (on the athletic body unless you picked another)',
+      opts: [['A', 'as he was', 'the 10-04 outfit: the henley, the joggers, the wraps'],
+        ['B', 'the suit (in progress)', 'the new design (GDD 16.1), being built in steps: the black latex bodysuit first']],
+    },
     clydeBody: {
       name: "Clyde's body", short: 'clyde body', where: 'play as Clyde (V in the Playground); it rebuilds him at once',
       opts: [['A', 'as he was', 'very wide: a 52 cm chest on huge shoulders, a long torso, a small round head'],
@@ -3499,7 +3509,7 @@ const Variant = {
   save() { try { localStorage.setItem('cs3_variants', JSON.stringify({ v: this.v, votes: this.votes })); } catch (e) { /* fine */ } },
   get(id) { const d = this.defs[id]; return (d && this.v[id] && d.opts.some((o) => o[0] === this.v[id])) ? this.v[id] : d ? d.opts[0][0] : 'A'; },
   is(id, key) { return this.get(id) === key; },
-  set(id, key) { this.v[id] = key; this.save(); if (id === 'clydeBody' && typeof applyClydeBody === 'function') { applyClydeBody(key); this.rebuild('clyde'); } },
+  set(id, key) { this.v[id] = key; this.save(); if ((id === 'clydeBody' || id === 'clydeLook') && typeof applyClydeBody === 'function') { applyClydeBody(clydeBodyKey()); this.rebuild('clyde'); } if (id === 'veeLook') this.rebuild('vee'); },
   rebuild(h) { for (const P of [typeof Player !== 'undefined' && Player, typeof Partner !== 'undefined' && Partner]) { if (!P || !P.figs || !P.figs[h]) continue; P.figs[h].setVisible(false); P.figs[h].dispose(); delete P.figs[h]; if (P.hero === h && P.useFig) P.useFig(h); } }, // a body option: the figure made again
   vote(id, key, mark) { const k = id + ':' + key; if (this.votes[k] === mark) delete this.votes[k]; else this.votes[k] = mark; this.save(); },
   // what is being tried right now (not the approved A), for the HUD's corner and a bug report
@@ -5559,7 +5569,14 @@ function applyClydeBody(key) { // into the objects everything already holds (BUI
   const v = CLYDE_BODIES[key] || CLYDE_BODIES.A; Object.assign(BUILD.clyde, v.build, { r: { ...CLYDE_BODIES.A.build.r, ...v.build.r } });
   DRESS.clyde.torso = v.torso; DRESS.clyde.jaw = v.jaw; DRESS.clyde.long = v.long; DRESS.clyde.armK = v.armK || 1; DRESS.clyde.legK = v.legK || 1;
 }
-applyClydeBody(Variant.get('clydeBody'));
+// The heroes' outfits (2026-10-06, CS-208; GDD 16.1, agreed with the user over several rounds): full black latex-like bodysuits on
+// sleek, attractive bodies; light only in the suits (a core at the lumbar spine, razor-thin streaks from it, two shades of white); over
+// them, full black: Vee's flowing trousers, a high ponytail, a thin ribbon at her neck; Clyde's baggy trousers wrapped high up the calf,
+// his hands wrapped. Built in steps (the bodies first, then the lights, then the clothes) behind Try options → "Vee's outfit" /
+// "Clyde's outfit" (A: the 10-04 outfit, B: the suit), off by default until the user approves.
+const OUTFIT = { vee: () => Variant.get('veeLook'), clyde: () => Variant.get('clydeLook') };
+function clydeBodyKey() { const b = Variant.get('clydeBody'); return OUTFIT.clyde() !== 'A' && b === 'A' ? 'C' : b; } // (a suit wants a body a person has: C unless another is picked)
+applyClydeBody(clydeBodyKey());
 
 // hair, made once: rings from the crown down to a hairline that runs round the head (line(φ): the height it stops at, in head
 // radii; φ 0 the front, ±π/2 the sides, π the back), bulked out by vol(θ, φ)
@@ -5615,10 +5632,11 @@ class HeroFigure extends Figure {
     this.chains = { armR: new Chain(), armL: new Chain(), legR: new Chain(), legL: new Chain(), neck: new Chain() };
     const handG = fistGeometry(), thumbG = new THREE.SphereGeometry(1, 10, 8); this.hands = [mesh(handG, this.mSkin), mesh(handG, this.mSkin)]; this.thumbs = [mesh(thumbG, this.mSkin), mesh(thumbG, this.mSkin)];
     this.parts = [];
-    if (L === DRESS.vee) this.makeVee(T, loft, mesh); else this.makeClyde(T, loft, mesh);
+    const who = L === DRESS.vee ? 'vee' : 'clyde', fit = this.outfit = OUTFIT[who]();
+    if (fit !== 'A') this.makeSuit(T, loft, mesh, who, fit); else if (who === 'vee') this.makeVee(T, loft, mesh); else this.makeClyde(T, loft, mesh);
     for (const p of this.parts) if (p.sim && p.l) { p.sp = new Float32Array(p.l.R * 3); p.sv = new Float32Array(p.l.R * 3); p.warm = false; }
     // what the body blur smears for each segment (torso, the arms, the legs, the head, the blade): the dark, a breath of the cloth's colour
-    const seg = L === DRESS.vee ? [c.shirt, c.shirt, L.skin, c.shirt, L.skin, c.trousers, c.trousers, c.trousers, c.trousers, L.hair, '#000'] : [c.henley, c.henley, L.skin, c.henley, L.skin, c.joggers, c.joggers, c.joggers, c.joggers, L.hair, '#000'];
+    const seg = fit !== 'A' ? Array(11).fill('#20232a') : L === DRESS.vee ? [c.shirt, c.shirt, L.skin, c.shirt, L.skin, c.trousers, c.trousers, c.trousers, c.trousers, L.hair, '#000'] : [c.henley, c.henley, L.skin, c.henley, L.skin, c.joggers, c.joggers, c.joggers, c.joggers, L.hair, '#000'];
     this.segBase = seg.map((h) => { const k = new THREE.Color(h); return [0.01 + k.r * 0.06, 0.01 + k.g * 0.06, 0.012 + k.b * 0.06]; });
   }
 
@@ -5686,6 +5704,41 @@ class HeroFigure extends Figure {
     const rig = T('#2a2d33', { gloss: 1.6, rimK: 1.2 });
     P.push({ k: 'limb', ch: 'armL', l: loft(6, 14, rig), u0: 0.7, u1: 0.9, r: (u, th) => 0.067 + 0.005 * Math.max(0, Math.cos(th)) * sstep(0.72, 0.76, u) * (1 - sstep(0.84, 0.88, u)) });
     this.screen = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.006, 0.05), new THREE.MeshBasicMaterial({ color: '#8a4e16', fog: true })); this.screen.frustumCulled = false; this.dress.add(this.screen);
+  }
+
+  // ── The suit (GDD 16.1, 2026-10-06): a full black latex-like bodysuit, the body under it shaped as a body is. Step 1 of 3: the bodies
+  // alone (the four quick options looked "god awful": tubes, a ball of a head, mittens). Each limb's girth runs from a profile of
+  // [u, girth, front, back, side] (u along the limb, 0 at the joint it hangs from; the extras bulge on that side of it): the deltoid
+  // capping the shoulder, the biceps in front and the triceps behind, the forearm's swell near the elbow; the glute behind and the quads
+  // in front, the knee, the calf behind. All in the hero's own girths (build.r), so the same law dresses both. Latex: one hard, glossy
+  // highlight, which shows the form (and every lump: hence the profiles) ──
+  makeSuit(T, loft, mesh, who) {
+    const P = this.parts, b = this.build, R = b.r, he = who === 'clyde';
+    const suit = this.mSuit = T(he ? '#15161b' : '#17151a', { gloss: 0.75, rimK: 1.1 }); // (1.7 read as chrome: smears down every limb)
+    const eA = b.ua / (b.ua + b.fa), eL = b.th / (b.th + b.sh); // where the elbow and the knee fall along the limb
+    // [u, girth, front, back, side]: girth in metres; the bulges as fractions of it
+    const ARM = [[-0.04, R.ua * 0.78, 0, 0, 0], [0.03, R.ua * 0.98, 0.02, 0.03, 0.02], [eA * 0.26, R.ua * 1.06, 0.04, 0.05, he ? 0.04 : 0.06], [eA * 0.58, R.ua * 0.98, he ? 0.16 : 0.1, 0.08, 0], [eA * 0.86, R.ua * 0.86, 0.04, 0.02, 0],
+      [eA, R.fa * 0.86, 0, 0.04, 0], [eA + (1 - eA) * 0.24, R.fa * 1.06, 0.04, 0.02, he ? 0.1 : 0.06], [eA + (1 - eA) * 0.6, R.fa * 0.82, 0, 0, 0.02], [0.96, R.fa * 0.6, 0, 0, 0]];
+    const hk = he ? 1 : 1.16; // (her thighs fuller: the line from her hips down)
+    const LEG = [[-0.05, R.th * 1.12 * hk, 0.02, 0.1, 0.06], [0.04, R.th * 1.24 * hk, 0.06, 0.16, 0.1], [eL * 0.34, R.th * 1.08 * hk, 0.1, 0.04, 0.05], [eL * 0.76, R.th * 0.8, 0.06, 0, 0], [eL, R.sh * 0.86, 0.08, 0, 0],
+      [eL + (1 - eL) * 0.26, R.sh * 1.02, 0, 0.2, 0.02], [eL + (1 - eL) * 0.62, R.sh * 0.74, 0, 0.04, 0], [0.97, R.sh * 0.54, 0, 0, 0]];
+    // the torso, the suit's: the shoulders slope down into the arms (the shirt's square shoulder line stood up past them like pads),
+    // the hips widen to take the tops of the thighs in (her more: the hip line)
+    this.torsoRows = this.look.torso.map(([v, w, f, bk, bu, gl]) => [v, w * (1 - 0.24 * sstep(0.78, 1.0, v)) * (1 + (he ? 0.06 : 0.12) * sstep(0.32, 0.02, v) * sstep(-0.3, -0.12, v)), f, bk, bu, gl]);
+    const row = [0, 0, 0, 0];
+    const girth = (rows, u, th, flat = 1) => { profileAt(rows, u, row); const co = Math.cos(th), si = Math.sin(th), g = row[0] * (1 + row[1] * Math.max(0, co) ** 2 + row[2] * Math.max(0, -co) ** 2 + row[3] * si * si); return g * (1 - (1 - flat) * si * si); };
+    P.push({ k: 'torso', l: loft(18, 30, suit), v0: -0.24, v1: 1.0, off: 0.002, smooth: 0.3 }); // the body: the hero's own torso, sealed
+    P.push({ k: 'torso', l: loft(4, 22, suit), v0: 0.97, v1: 1.1, off: 0.004 }); // the suit up the neck: a close collar under the jaw
+    for (const side of ['R', 'L']) {
+      P.push({ k: 'limb', ch: 'arm' + side, l: loft(22, 18, suit), u0: he ? -0.015 : -0.04, u1: 0.97, r: (u, th) => girth(ARM, u, th, u > eA ? 0.86 : 0.94) * shoulderDome(u) }); // (his cap sat up past his shoulder line like a pad: it starts lower)
+      P.push({ k: 'limb', ch: 'leg' + side, l: loft(24, 18, suit), u0: -0.05, u1: 0.97, r: (u, th) => girth(LEG, u, th, u < eL ? 0.95 : 0.9) });
+      P.push({ k: 'boot', side, m: mesh(footGeometry(he ? 0.27 : 0.245, he ? 0.068 : 0.06, he ? 0.046 : 0.038, he ? 0.085 : 0.08, he ? 0.42 : 0.3, he ? 0.012 : 0.03, 1.1), suit) }); // the suit's own feet: sleek, sealed, a lifted heel (hers a little more), the toe drawn to a soft point
+    }
+    this.neck.mesh.material = suit; for (const h of [...this.hands, ...this.thumbs]) h.material = suit; // gloved; the suit to the jaw
+    if (!he) { // her high ponytail (GDD 16.1: kept high, so it swings clear of the core on her back), its tie
+      this.tieM = mesh(new THREE.TorusGeometry(0.018, 0.007, 6, 12), suit);
+      const tube = loft(11, 8, this.mHair); this.ropes.push({ hair: 'tail', a: new Rope3(11, 0.07, 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} } });
+    }
   }
 
   get dressed() { return !Settings.get('inkLook'); }
@@ -5787,7 +5840,8 @@ class HeroFigure extends Figure {
     const torsoFrame = (v) => { spine(Math.min(v, 1), C, Tn); if (v > 1) C.addScaledVector(Tn, (v - 1) * Lt); const w = sstep(0.1, 0.75, v); X.copy(Rp).lerp(J.cRt, w); X.addScaledVector(Tn, -Tn.dot(X)).normalize(); Z.crossVectors(Tn, X); }; // (Z: forward, X: right)
     const bre = (ent.breathV ?? Math.sin((ent.time || 0) * 1.5) * 0.8) * 0.011; // the breath: the ribcage swells with it (manner, anims.js)
     const xsec = (v, th, off, sm = 0) => { // the torso's ring at v, angle θ (0 right, 90° front, 180° left, 270° back)
-      profileAt(look.torso, Math.min(v, 1), row); const co = Math.cos(th), si = Math.sin(th), ex = 2 / look.round, sw = 1 + bre * Math.exp(-(((v - 0.7) / 0.16) ** 2));
+      // (the suit has its own torso: sloped shoulders, hips that take the thighs in)
+      profileAt(this.torsoRows || look.torso, Math.min(v, 1), row); const co = Math.cos(th), si = Math.sin(th), ex = 2 / look.round, sw = 1 + bre * Math.exp(-(((v - 0.7) / 0.16) ** 2));
       let x = (row[0] * s + off) * Math.sign(co) * Math.pow(Math.abs(co), ex), z = ((si >= 0 ? row[1] : row[2]) * s + off) * Math.sign(si) * Math.pow(Math.abs(si), ex);
       if (row[3] > 0 && si > -0.2) z += row[3] * s * (1 - sm) * (lobe(th, Math.PI / 2 - 0.42, 0.4) + lobe(th, Math.PI / 2 + 0.42, 0.4) + sm * 0.5 * lobe(th, Math.PI / 2, 0.6));
       if (row[4] > 0) z -= row[4] * s * (1 - sm * 0.6) * (lobe(th, Math.PI * 1.5 - 0.45, 0.42) + lobe(th, Math.PI * 1.5 + 0.45, 0.42));

@@ -4,6 +4,13 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-06 · The heroes' new design, step 1: the suited bodies (behind an option)
+
+- **Asked:** "I don't like any of Clyde's designs ... he needs to look like how he's presented in the story, same for Vee"; then, over several rounds (I pitched four directions from the canon, the user picked (a), then asked to be challenged: "don't just go with it, challenge me"), the agreed design (GDD 16.1): full black latex bodysuits, light only in the suits (a lumbar core, razor-thin streaks, two whites), full-black clothes over them (her trousers, ponytail and a thin neck ribbon; his baggy trousers wrapped high, his wrapped hands).
+- **Built:** Try options → "Vee's outfit" / "Clyde's outfit" (A the 10-04 outfit, B the suit, in progress), rebuilt live. `makeSuit` (dress.js): each limb's girth from an anatomy profile (the deltoid, biceps in front and triceps behind, the forearm's swell; the glute, quads, knee, calf behind) in the hero's own girths, her thighs fuller; the suit's own torso (shoulders sloping into the arms, hips that take the thighs in, via `torsoRows`); a latex gloss; gloved hands, the suit up the neck, sleek feet with a lifted heel; her high ponytail. Clyde on the athletic body (C) unless another is picked. The old B-D kits (straps, plates) dropped before shipping: in the dark look they'd read as bumps.
+- **Checked:** the model sheet, four views, at each fix (the gloss read as chrome at 1.7; the thigh tops poked out of the hips; square shoulders; flat feet); 49 checks pass.
+- **Not checked:** in motion (his clips on body C); Clyde's shoulder line still sits high in front (it's the torso's top; left for the user's eye).
+
 ## 2026-10-05 · Every branch brought into main; no branches from now on
 
 - **Asked:** "Clyde's hair in current preview is nothing like what I worked on in the othermacbook, pause!"; "grab other branches in the meanwhile, figure out what's going on, where are we deviating and let's bring all work together. For future, this is the exact reason I hate branching, document it somewhere, NO BRANCHING! If something is experiemntal, feature flag it." The other MacBook: "nothing in work tree, just the branches that need resolution".

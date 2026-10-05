@@ -1,5 +1,9 @@
 # To test
 
+## The new design, step 1: the bodies (2026-10-06, GDD 16.1)
+
+- [ ] Pause → Try options → "Vee's outfit" and "Clyde's outfit" → B: the black latex suits on the reshaped bodies, nothing else yet (the lights and the clothes come next). Do the bodies work before anything goes on them?
+
 ## Merged from the 10-04 branches (2026-10-05)
 
 - [ ] Your 10-04 models pass is now in the game: Clyde's slicked-back hair, the head and ears, the slimmer clothes, no blue on his shins, Vee without the scarf and her blade warming gold with the streak, Clyde's gun keeping its rung when you change station.

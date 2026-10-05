@@ -4,8 +4,9 @@
 // checked against a sketch or a previous version without a picture. The in-scene review sheets (heroes-review.js) cost ~4k
 // tokens with ~20% of cells unusable; this is ~900 and found five silhouette problems they hid (docs/AUDIT_2026-10-05.md §1 B).
 //   node dev/tools/run.mjs dev/scenarios/model-sheet.js                       → dev/shots/model_vee.png, model_clyde.png + widths
-//   --arg hero=vee   --arg pose=run (mid-stride)   --arg bodyOnly=1 (the body without the sword and the gun)   --arg ink=1 (old look)
+//   --arg look=B (the outfit option)   --arg hero=vee   --arg pose=run (mid-stride)   --arg bodyOnly=1 (the body without the sword and the gun)   --arg ink=1 (old look)
 const P = Player, out = {};
+if (ARGS.look) { Variant.set('veeLook', ARGS.look); Variant.set('clydeLook', ARGS.look); } // --arg look=B: the outfit option (CS-208)
 Settings.set('bodyBlur', 0); Settings.set('objectBlur', 0); Settings.set('inkLook', !!ARGS.ink);
 const VIEWS = [['front', 0], ['3/4', Math.PI / 4], ['side', Math.PI / 2], ['back', Math.PI]], CW = 220, CH = 380, FOV = 9, DIST = 14;
 for (const hero of (ARGS.hero ? [ARGS.hero] : ['vee', 'clyde'])) {
