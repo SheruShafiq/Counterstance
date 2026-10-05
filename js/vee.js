@@ -119,6 +119,16 @@ Object.assign(Player, {
     }
     if (want > w.L) { w.capT += dt; if (!w.hint) { w.hint = true; FX.text(this.x, this.y + 2.2, this.z, `NO MORE WEIGHT · LEVEL ${w.L}`, { size: 14, color: '#8a8290', life: 1, pop: 1.1 }); Sound.rust(); } }
     this.wheelDisc(0.8 + 0.15 * w.L, 0.5 + 0.5 * Math.min(1, this.stateT / 0.3));
+    // the blades are already turning while it winds, so they cut whoever is in reach (the user, 2026-10-05: "when charging the wheel,
+    // am spinning already, yet if there are enemies in physical range they dont take any damage from me while am charging")
+    if ((w.cutT = (w.cutT || 0) - dt) <= 0) {
+      w.cutT = Math.max(0.07, 0.12 - 0.015 * w.L); const r = 1.3 + 0.15 * w.L; let n = 0;
+      for (const o of Enemies.list) if (o.alive && o.state !== 'spawn' && Math.hypot(o.x - this.x, o.z - this.z) < r + o.r && o.y < this.y + 2 && o.y + (o.h || 1.8) > this.y - 0.3) {
+        o.takeHit({ dmg: 3 + w.L, dir: [o.x - this.x, o.z - this.z], power: 0.25, kind: 'slash' }); o.freezeFor(0.05); n++;
+        const c = o.center; FX.burst(c[0], c[1], c[2], 4, { speed: [3, 8], colors: ['#fff', '#cfe8ff'], life: [0.05, 0.14] });
+        Sound.say('wheelHit', { pan: panOf(o.x, o.z), power: 0.5, cut: n % 5, chain: n, seq: 0 });
+      }
+    }
     if (chance(dt * 20 * (w.L + 1))) { const a = rand(0, TAU), rr = rand(1, 2); FX.spark(this.x + Math.cos(a) * rr, this.y + 1 + rand(-1, 1), this.z + Math.sin(a) * rr, -Math.cos(a) * rr * 4, 0, -Math.sin(a) * rr * 4, { color: w.L >= 3 ? COL.gold : '#cfe8ff', life: 0.2, grav: 0 }); }
     const full = w.L >= TH.length && this.stateT > TH[TH.length - 1] + 1;
     if (!this.attackHeld || this.onGround || w.capT > 1 || full) { // let it go
@@ -490,7 +500,7 @@ Object.assign(Player, {
     this.anim.play(A.elimOver, 1); Cam.punchZoom(0.03); Sound.elimRaise(); // (no hush here: the user heard the sound cut out before the last hit)
     FX.keyLight(this.x, this.y + 2.2, this.z, 1.4, '#ffd9a0'); FX.ring(this.x, this.y + 0.8, this.z, 0.2, 2.2, { color: '#ffd9a0', life: 0.3, thick: 0.05 });
     m.step = 3; m.stop = 0.11; m.hoverAt = this.stateT; m.falling = false; m.slamAt = Infinity; m.at = Infinity; m.charged = false; m.charge = 0;
-    m.charging = Input.held('attack'); if (m.charging) Sound.elimBuild({ d: 0.95 }); // still holding attack as she appears: the charge (the user: "player optional, if they forget to charge then no charge")
+    m.charging = false; // the charge is held, not tapped: still down 80 ms into the hang (the user: "player optional, if they forget to charge then no charge")
   },
   elimChaseFall(dt) { // the overhead: held in the air over them (charged while attack is held), then down onto them
     const m = this.elm, preT = (strikeT(A.elimOver) || 0.5) - 0.12;
@@ -498,6 +508,7 @@ Object.assign(Player, {
       this.vx = this.vz = this.vy = 0;
       this.anim.clipT = Math.min(this.anim.clipT, preT); // the blade stays raised for the whole hang (it swung down mid-charge, 2026-10-05)
       // the enemies drop meanwhile: she's coming down on them anyway (the user: "don't make the enemies body wait in the air floating")
+      if (!m.charging && Input.held('attack') && this.stateT - m.hoverAt >= 0.08 && this.stateT - m.hoverAt < 0.2) { m.charging = true; Sound.elimBuild({ d: 0.87 }); } // still held: the charge (a tap is the quick slam)
       const held = m.charging && Input.held('attack'), t = this.stateT - m.hoverAt;
       if (held) { m.charge = Math.min(1, t / 0.95);
         if (this.stateT % 0.04 < dt) { const u = m.charge, tp = this.J && this.J.tip; // the charge: light pulled into the raised blade, more and faster as it fills
@@ -560,6 +571,7 @@ Object.assign(Player, {
       return;
     }
     if (this.stateT < m.at) return;
+    if (m.press && m.cued !== m.at) { m.cued = m.at; Sound.elimCue({ last: m.step === 1 }); } // the window opens: heard as well as seen
     if (m.press) { // the next blink waits for a press inside the half-second prompt (HUD); early mashing doesn't count; miss it and it ends
       if (Input.take('attack', 0.07)) return this.elimNext();
       if (this.stateT > m.at + 0.5) { const c = m.e.center; FX.text(c[0], c[1] + 1.4, c[2], 'MISSED', { size: 12, color: '#8a8290', life: 0.5 }); return this.elimEnd(); }

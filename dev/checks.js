@@ -310,6 +310,15 @@ check('charge3', () => {
   const h1 = f.hp; let steps = 0; __run(4, () => { if (Q.elm) steps = Math.max(steps, Q.elm.step); return Q.state === 'free' && steps >= 0 && !Q.elm; });
   return { ok: ok && steps === 0 && Q.state === 'free', data: { press: dmg }, detail: `pressed in time: ${dmg} dmg, ends ${P.state} · no press: stopped after beat ${steps + 1} (${Math.round(h1 - f.hp)} dmg)` + errsOut() };
 });
+// ── The wheel's charge cuts what it touches (the user, 2026-10-05: "when charging the wheel, am spinning already, yet if there are
+// enemies in physical range they dont take any damage from me while am charging") ──
+check('wheelChargeCuts', () => {
+  const P = fresh(); const e = spawnDummy('ronin', 0, 1.2), far = spawnDummy('ronin', 0, 6); __run(0.1); const h0 = e.hp, f0 = far.hp;
+  hold('Mouse0', true); Input.mouse.b[0] = true; P.y += 1; P.onGround = false; P.vy = 0; P.attackHeld = true; P.startWheelCharge(null);
+  __run(0.35); const st = P.state; hold('Mouse0', false); Input.mouse.b[0] = false; __run(0.05);
+  const dmg = Math.round(h0 - e.hp), farDmg = Math.round(f0 - far.hp);
+  return { ok: st === 'wheelCharge' && dmg > 0 && farDmg === 0, data: { dmg }, detail: `winding (${st}): ${dmg} dmg to the one in reach, ${farDmg} to the one 6 m off` + errsOut() };
+});
 // ── Level 3 is free flowing (CS-155, the user, 2026-10-01: "my final smash can't damage everyone in the area ... It's not as free
 // flowing"): the slam takes everyone within 6 m, a dash leaves the combo, the stick steers a blink to someone else ──
 check('elimFree', () => {

@@ -4,6 +4,13 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-05 · Level 3's prompt, subtle; the wheel cuts while it winds; level 2 pitched
+
+- **Asked:** "It's perfect, no notes"; the cues "should be stronger, could be a subtle UI thing, and also one to let them know that they could have charged the final hit"; then "the ring is ugly and waay too big, subtle, small, missable!"; "something half decent for lvl 2"; "when charging the wheel ... they dont take any damage from me".
+- **Built:** the ring is thin and coin-sized (22 px closing to 6 px on a dot), a glint of sound as each window opens (`Sound.elimCue`, -27.6 LUFS, under the blink's -23.6), HOLD under the last ring, a thin charge arc over her in the hang (gold past the charged mark) or a fading HOLD if you didn't hold; the charge now starts only if attack is still held 80 ms into the hang (a tap was counted as a charge before). A bigger glowing version and an edge-glow option were built and removed the same pass. The wheel's wind-up cuts anyone within ~1.3-1.75 m every 0.07-0.12 s (4-6 damage). Level 2: four ideas in QUESTIONS 147 (CS-218).
+- **Checked:** `wheelChargeCuts` (23 damage in 0.35 s to one in reach, none to one 6 m off); screenshots of each prompt moment (`dev/scenarios/elim-cue.js`); 46 checks pass.
+- **Not checked:** the prompt on a phone; whether the wind-up's cuts make the wheel too strong.
+
 ## 2026-10-05 · Level 3 is the chase: timed presses, an optional charge, its own sounds
 
 - **Asked:** "Pretty much perfect ... a bit too quite between hit 2 and 3 ... build up sound ... a movement sound"; the build-up "too intense"; "she drops the sword before the charge is complete"; "the red rounded streak"; "make the player work for it with just timed input ... like Tifa's Trinity strike"; "the last one's charge is also player optional"; "let it drop".

@@ -154,13 +154,25 @@ const HUD = {
     const sp = [0, 0, 0];
     const proj = (x, y, z) => { R.toScreen(x, y, z, sp); return sp[2] < 1 ? [sp[0] * DPR - ox, sp[1] * DPR - oy] : null; };
     ctx.save(); ctx.textBaseline = 'middle';
-    { // level 3's timed press (Trinity Strike, 2026-10-05): a ring closing on the target for half a second, the key inside it
-      const P = Player, m = P.elm;
+    { // level 3's timed press (Trinity Strike, 2026-10-05): a ring closing on the target for half a second. The same day the user asked
+      // for a stronger cue ("could be a subtle UI thing, and also one to let them know that they could have charged the final hit"),
+      // then, of the big glowing version: "the ring is ugly and waay too big, subtle, small, missable!" So: a thin ring the size of a
+      // coin closing to a dot, a glint of sound when it opens, a small HOLD under the last one, and a thin charge arc in the hang
+      const P = Player, m = P.elm, touch = typeof Touch !== 'undefined' && Touch.on;
       if (P.state === 'elim' && m && m.press && (m.step === 0 || m.step === 1) && !m.pend && P.stateT >= m.at && m.e && m.e.alive) {
         const u = clamp01((P.stateT - m.at) / 0.5), c = m.e.center, p = proj(c[0], c[1] + 0.2, c[2]);
-        if (p) { const r = (64 - 40 * u) * s; ctx.globalAlpha = 1; ctx.lineWidth = 3 * s; ctx.strokeStyle = u > 0.75 ? '#ff5a3a' : '#ffd9a0';
-          ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, TAU); ctx.stroke(); ctx.lineWidth = 1.5 * s; ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.arc(p[0], p[1], 22 * s, 0, TAU); ctx.stroke();
-          ctx.fillStyle = '#ffffff'; ctx.font = `${txs(13, s)}px ${FONT.mono}`; ctx.textAlign = 'center'; ctx.fillText(typeof Touch !== 'undefined' && Touch.on ? 'ATTACK' : Input.label('attack'), p[0], p[1]); }
+        if (p) {
+          ctx.globalAlpha = 0.85; ctx.lineWidth = 1.5 * s; ctx.strokeStyle = u > 0.75 ? '#ff8a6a' : '#ffe6c4';
+          ctx.beginPath(); ctx.arc(p[0], p[1], (22 - 16 * u) * s, 0, TAU); ctx.stroke();
+          ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(p[0], p[1], 2 * s, 0, TAU); ctx.fill(); // press when the ring meets the dot
+          if (m.step === 1) { ctx.globalAlpha = 0.6; ctx.fillStyle = '#ffe6c4'; ctx.font = `${txs(9, s)}px ${FONT.mono}`; ctx.textAlign = 'center'; ctx.fillText('HOLD', p[0], p[1] + 32 * s); } // the last one can be held
+          ctx.globalAlpha = 1;
+        }
+      }
+      if (P.state === 'elim' && m && m.chase && m.step === 3 && !m.done && !m.falling) { // the hang: a thin arc filling as she charges, or HOLD fading
+        const p = proj(P.x, P.y + 1.2, P.z), t = P.stateT - m.hoverAt;
+        if (p && m.charging) { const q = m.charge || 0, R = 16 * s; ctx.globalAlpha = 0.85; ctx.lineWidth = 1.5 * s; ctx.strokeStyle = q > 0.5 ? '#ffd27a' : '#ffe6c4'; ctx.beginPath(); ctx.arc(p[0], p[1] - 40 * s, R, -Math.PI / 2, -Math.PI / 2 + TAU * q); ctx.stroke(); ctx.globalAlpha = 1; }
+        else if (p && t < 0.2) { ctx.globalAlpha = 0.6 * (1 - t / 0.2); ctx.fillStyle = '#ffe6c4'; ctx.font = `${txs(9, s)}px ${FONT.mono}`; ctx.textAlign = 'center'; ctx.fillText('HOLD', p[0], p[1] - 40 * s); ctx.globalAlpha = 1; }
       }
     }
     // world texts & the written answer

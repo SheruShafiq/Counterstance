@@ -4,6 +4,17 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-05 (in chat, after the chase's timed presses)
+
+| # | The user | Status |
+|---|---|---|
+| FB-147 | "It's perfect, no notes. It's genuinely perfect. I love all of it" (level 3, the chase) | **approved** (BOARD DONE) |
+| FB-148 | "the visual cues, to let the player know that they are supposed to input something should be stronger, could be a subtle UI thing, and also one to let them know that they could have charged the final hit" | **built** a glint of sound when the window opens, HOLD under the last ring, a thin charge arc (or HOLD fading) in the hang |
+| FB-149 | "the ring is ugly and waay too big, subtle, small, missable!" | **built** a thin coin-sized ring closing to a dot; the glow, the flash and the edge-glow option removed |
+| FB-150 | "We need to also now come up with something half decent for lvl 2, I am not a fan of it just being a vertical launcher." | **pitched** CS-218, QUESTIONS 147 |
+| FB-151 | "when charging the wheel, am spinning already, yet if there are enemies in physical range they dont take any damage from me while am charging" | **built** the winding wheel cuts whoever it touches (check `wheelChargeCuts`) |
+| FB-152 | "Are u the one who keeps hijacking my pointer? ... my mouse keeps teleporting" | **answered** not Claude (headless runs); a Codex Computer Use service was running on the Mac |
+
 ## 2026-10-05 (in chat, the sweep)
 
 | # | The user | Status |

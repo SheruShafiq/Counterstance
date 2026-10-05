@@ -1,5 +1,11 @@
 # To test
 
+## Level 3's prompt, and the wheel's wind-up (2026-10-05)
+
+- [ ] **The prompt:** a small thin ring closing to a dot on the target, with a faint glint of sound when the window opens. The last one has a small HOLD under it.
+- [ ] **The charge cue:** in the hang, a thin arc over her fills while you hold (gold past the charged mark); if you didn't hold, a small HOLD fades as she drops.
+- [ ] **The wheel:** while you wind it up in the air (hold attack), the spinning blades now cut anyone they touch.
+
 ## Level 3, the chase, reworked from your notes (2026-10-05, GDD 3.2a)
 
 - [ ] **Timed presses:** after each cut a ring closes on the target for half a second: press inside it to go on; miss it and the combo stops there.

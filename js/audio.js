@@ -1822,6 +1822,15 @@ const Sound = (() => {
     air({ t: t + d * 0.3, d: d * 0.7, f0: 300, f1: 4200, gain: 0.12, dest: B, q: 1.1, cut: true });
     for (let i = 0; i < 3; i++) modal({ t: t + d * (0.15 + i * 0.27), mat: 'katana', pitch: 1.2 + i * 0.32, gain: 0.0025 + i * 0.002, dest: B, damp: 1.2, verbAmt: 0.35 }); // the blade singing higher (resonators ring loud: measured, 2026-10-05)
   }
+  // The timed press opening (2026-10-05, the user: "the visual cues, to let the player know that they are supposed to input something
+  // should be stronger"): a glint off the blade, high and short, so the ear catches the window too; the last one (the press into the
+  // overhead, the one you can hold) glints twice, rising.
+  function elimCue({ last = false } = {}) {
+    if (!ok()) return; const t = now(), B = bus(0, {});
+    modal({ t, mat: 'katana', pitch: 2.4, gain: 0.0042, dest: B, damp: 1.6, verbAmt: 0.3 });
+    noise({ t, a: 0.001, d: 0.035, gain: 0.085, dest: B, filter: 'highpass', f: 6500 }); // the tick of light on the edge
+    if (last) modal({ t: t + 0.07, mat: 'katana', pitch: 3.0, gain: 0.0035, dest: B, damp: 1.6, verbAmt: 0.3 });
+  }
   // The body moving that fast: a rush of air along each blink (kind 'blink'), and a howl that drops with her in the plunge ('fall').
   function elimRush({ kind = 'blink', pan = 0 } = {}) {
     if (!ok()) return; const t = now(), B = bus(pan * 0.7, {});
@@ -2259,7 +2268,7 @@ const Sound = (() => {
     parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, pierceTell, boltAction, enemyBlock: hotFn('enemyBlock', enemyBlock), deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, kneeLand, postureBreak, killConfirm, lastKill, dropBoom, gasBurst, lift, sonicBoom, cloudPass, apex, grappleMiss, grappleStow, grappleDry, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
     starChord, starHum, kaguraSlash, dragonCoil, kaguraSun2, dragon2, dragonCrash2, flameBed, dip, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
     gatherStart, gatherTick, gatherStop, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
-    elimBlink, elimCut, elimRaise, elimSlam, elimBuild, elimRush,
+    elimBlink, elimCut, elimRaise, elimSlam, elimBuild, elimRush, elimCue,
     say, get SFX() { return SFX; },
   };
 })();
