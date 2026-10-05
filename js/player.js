@@ -777,10 +777,13 @@ const Player = {
     }
     Sound.gatherTick(this.gatherT);
     const pull = 3 + this.gatherLevel * 3 + Combat.debt * 0.3; // the world is pulled toward the blade
+    // (Settings → Charge sparks follow the sword, off by default: toward the low iai grip as it settles; same sparks, same random calls)
+    const focus = Settings.get('chargeFocus') && (this.gatherForm === 'release' || this.gatherForm === 'thunder') ? clamp01(Settings.get('motionFx')) * Ease.outCubic(clamp01(this.gatherT / 0.3)) : 0;
+    const pullX = lerp(this.x, this.J.haR.x, focus), pullY = lerp(this.y + 1.1, this.J.haR.y, focus), pullZ = lerp(this.z, this.J.haR.z, focus);
     for (let i = 0; i < pull * dtReal * 20; i++) {
       const a = rand(0, TAU), b = rand(-0.6, 0.9), rr = rand(2.5, 6 + this.gatherLevel);
       const px = this.x + Math.cos(a) * rr, py = this.y + 1.1 + b * rr * 0.5, pz = this.z + Math.sin(a) * rr;
-      FX.spark(px, py, pz, (this.x - px) * 3.2, (this.y + 1.1 - py) * 3.2, (this.z - pz) * 3.2, { color: chance(0.7) ? pick(tint.list) : tint.hi, life: 0.3, width: rand(0.015, 0.035), grav: 0, drag: 0.5, len: 0.02 });
+      FX.spark(px, py, pz, (pullX - px) * 3.2, (pullY - py) * 3.2, (pullZ - pz) * 3.2, { color: chance(0.7) ? pick(tint.list) : tint.hi, life: 0.3, width: rand(0.015, 0.035), grav: 0, drag: 0.5, len: 0.02 });
     }
     // Which Counter: the Weight decided it the moment you started (counters.js). The charge
     // grows it, and the gather shows exactly how: the Release's dome, the Flame Dance's marked

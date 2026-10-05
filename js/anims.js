@@ -539,7 +539,7 @@ A.zenSheath = clip(0.9, [ // hold the cut a breath, then the blade goes home wit
 A.zenSheath.spin = true; // (the lint: the blade swinging home round the back, 248°, is meant)
 function procGatherStance(e, out, pose) {
   const k = Ease.outCubic(clamp01((e.gatherT || 0) / 0.3)), t = e.time;
-  lerpPose(A.GATHER, pose, k, out);
+  lerpPose(A.GATHER, poseArt(pose), k, out);
   out.hy += Math.sin(t * 2.2) * 0.012 * k; out.lean += Math.sin(t * 2.2) * d2r(1.2) * k; // it breathes
   const tr = (0.002 + (e.gatherLevel || 0) * 0.002) * k; out.bP += Math.sin(t * 61) * tr; out.bY += Math.sin(t * 47) * tr;
   return out;
@@ -547,7 +547,7 @@ function procGatherStance(e, out, pose) {
 // Thunderclap's crouch held while you draw the points on the map (the user, 2026-09-29: "when am drawing the points
 // on the map the pose is back to default, which is a little immersion breaking"): the breath, and the sheath shaking
 function procThunderHold(e, out) {
-  copyPose(A.ZEN_DEEP, out); const t = e.time, L = Game.release ? Game.release.L || 1 : 1;
+  copyPose(poseArt(A.ZEN_DEEP), out); const t = e.time, L = Game.release ? Game.release.L || 1 : 1;
   out.hy += Math.sin(t * 2.6) * 0.01; out.lean += Math.sin(t * 2.6) * d2r(1);
   const tr = 0.006 + Math.min(10, L) * 0.0025; out.bP += Math.sin(t * 61) * tr; out.bY += Math.sin(t * 47) * tr;
   return out;
@@ -650,3 +650,15 @@ function procEnemyIdle(e, out) {
 // The lint (CS-159, 2026-10-01): these blades sweep more than 180° between two keys on purpose (a cut from one side, across the
 // front, to the other); marked so that a new, accidental wrap stands out. (spin is read by dev/tools/clip-lint.mjs only.)
 for (const k of ['slash1', 'slash2', 'airSlash', 'airRise', 'airTurn', 'airSlash2', 'releaseOut']) if (A[k]) A[k].spin = true;
+
+// Codex's pose polish (2026-09-30: "Poses, not movement itself." Reachable hands, planted feet, a loaded silhouette), saved on a
+// branch on 2026-10-04 and merged 2026-10-05 behind Settings → Poses, OFF by default: the landings were approved since ("Jump is
+// perfected"), so nothing changes until the user tries it and says. These are art targets only: no new channels or clip timings.
+A.ZEN.polish = PD({ hy: -0.36, hz: 0.02, lean: 62, hdP: 10, hdY: 12, rR: 0.34, aR: -142, yR: -0.17, bY: -182, bP: 8, rL: 0.41, aL: -149, yL: -0.16, grip: 0, fRz: 0.52, fLz: -0.65 }, A.ZEN);
+A.ZEN_DEEP.polish = PD({ hy: -0.43, hz: 0.03, lean: 70, hdP: 10, hdY: 12, rR: 0.36, aR: -142, yR: -0.12, bY: -182, bP: 8, rL: 0.43, aL: -149, yL: -0.11, grip: 0, fRz: 0.55, fLz: -0.68 }, A.ZEN_DEEP);
+// The free left hand cups the scabbard at the guard; grip=1 would put it on the rear of the hilt.
+A.LAND_FIRM.polish = PD({ hy: -0.34, hz: -0.05, lean: 34, yaw: -16, cYaw: 22, roll: -5, hdP: -18, hdY: -6, rR: 0.38, aR: 76, yR: -0.22, bY: 155, bP: -9, rL: 0.46, aL: -105, yL: -0.24, fRx: 0.2, fRz: 0.35, fLx: -0.24, fLz: -0.26, sq: 0.9 }, A.LAND_FIRM);
+A.LAND_HEAVY.polish = PD({ hy: -0.55, hz: -0.06, lean: 70, yaw: 10, cYaw: -20, roll: -4, hdP: -32, hdY: 10, rR: 0.43, aR: 100, yR: -0.05, bY: 168, bP: 5, rL: 0.18, aL: -45, yL: -0.52, fRx: 0.23, fRz: 0.43, fLx: -0.23, fLz: -0.26, sq: 0.88 }, A.LAND_HEAVY);
+// A little recovery in the shoulders and gaze; the heavy landing's support hand stays planted.
+A.landFirm.keys[1].p.polish = PD({ hy: -0.3, lean: 30, hdP: -20, aL: -98, yL: -0.22 }, A.LAND_FIRM.polish);
+A.landHeavy.keys[1].p.polish = PD({ hdP: -38, rR: 0.45, yR: -0.03 }, A.LAND_HEAVY.polish);

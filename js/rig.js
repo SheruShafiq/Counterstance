@@ -23,6 +23,8 @@ function basePose() {
 function copyPose(p, out = {}) { for (const c of CHANNELS) out[c] = p[c]; return out; }
 function P(over, base) { const p = copyPose(base || basePose()); for (const k in over) p[k] = over[k]; return p; }
 function PD(over, base) { const o = {}; for (const k in over) o[k] = ANGLE_CH.has(k) ? d2r(over[k]) : over[k]; return P(o, base); }
+// Only explicitly registered art variants opt in (Settings → Poses); gameplay clips keep their identity and timing (Codex, 2026-09-30)
+function poseArt(p) { return p.polish && typeof Settings !== 'undefined' && Settings.get('posePolish') ? p.polish : p; } // (the offline pose tools have no Settings: the approved poses)
 function lerpPose(a, b, t, out = {}, mask = null) { for (const c of CHANNELS) out[c] = mask && !mask.has(c) ? a[c] : a[c] + (b[c] - a[c]) * t; return out; }
 
 // The blade through a cut (an option, CS-199: "Overhead cuts' path"). bY and bP blended one by one swing an overhead round the
@@ -64,15 +66,15 @@ class Animator {
   playOverlay(clip) { copyPose(this.pose, this.ovStart); this.overlay = clip; this.ovT = 0; this.ovW = 1; }
   static evalClip(clip, t, start, out) {
     const keys = clip.keys;
-    if (t >= keys[keys.length - 1].t) return copyPose(keys[keys.length - 1].p, out);
+    if (t >= keys[keys.length - 1].t) return copyPose(poseArt(keys[keys.length - 1].p), out);
     let prevP = start, prevT = 0, k = 0;
-    while (k < keys.length && keys[k].t <= t) { prevP = keys[k].p; prevT = keys[k].t; k++; }
+    while (k < keys.length && keys[k].t <= t) { prevP = poseArt(keys[k].p); prevT = keys[k].t; k++; }
     const key = keys[k], span = key.t - prevT || 1e-4, u = clamp01((t - prevT) / span);
-    const ease = Ease[key.e || 'inOutSine'], chain = key.chain || 0;
+    const ease = Ease[key.e || 'inOutSine'], chain = key.chain || 0, target = poseArt(key.p);
     for (const c of CHANNELS) {
       let uc = u;
       if (chain) { const dl = CHAIN[c] * chain; uc = clamp01((u - dl) / (1 - dl)); }
-      out[c] = prevP[c] + (key.p[c] - prevP[c]) * ease(uc);
+      out[c] = prevP[c] + (target[c] - prevP[c]) * ease(uc);
     }
     if (!clip.spin && Math.abs(key.p.yaw + key.p.cYaw - prevP.yaw - prevP.cYaw) < 0.52 && (Animator.bladeArc || (typeof Variant !== 'undefined' && Variant.is('bladeArc', 'B')))) {
       const ub = chain ? clamp01((u - CHAIN.bY * chain) / (1 - CHAIN.bY * chain)) : u;

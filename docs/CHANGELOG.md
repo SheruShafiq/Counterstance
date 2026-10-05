@@ -4,6 +4,14 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-05 · Every branch brought into main; no branches from now on
+
+- **Asked:** "Clyde's hair in current preview is nothing like what I worked on in the othermacbook, pause!"; "grab other branches in the meanwhile, figure out what's going on, where are we deviating and let's bring all work together. For future, this is the exact reason I hate branching, document it somewhere, NO BRANCHING! If something is experiemntal, feature flag it." The other MacBook: "nothing in work tree, just the branches that need resolution".
+- **Found:** two branches "saved before a machine reset" on 2026-10-04 22:06 and never merged: `heroes-models-pass` (the models pass: Clyde's hair slicked back as clumps, the head as a skull, ears, the clothes reworked and slimmer, Vee's scarf gone and her blade glowing with the streak, the gun's rung kept across stations, a harsh review scenario, the 10-04 feedback) and `codex/pose-polish` (Codex's refined crouches and landings and charge sparks at the sword hand, on by default). The two `claude/*` branches were already in main.
+- **Built:** `heroes-models-pass` merged (conflicts resolved toward its work; Clyde's body options re-based on its clothes; the co-op protocol to 13, both sides had taken 12; its feedback renumbered FB-174 to 182, main had reused 098-104). `codex/pose-polish` ported by hand onto today's main (74 commits behind) behind Settings → Poses, **off by default** (the landings were approved since); `poseArt` guarded for the offline tools. AGENTS rule 15: no branches; experiments behind a flag.
+- **Checked:** Clyde's lineup with the merged hair and clothes; `posePolish` (off by default; off is exactly the approved landing; on changes it); the pose tools; 49 checks pass.
+- **Not checked:** the merged models pass in motion beyond the checks; the pose polish by eye.
+
 ## 2026-10-05 · Clyde's body: four to pick from
 
 - **Asked:** "lets start with Clyde ... hair's good (ish? it's the least uggly part), he doesn't look great... at all... faar too muscular torso? Bizzarely small and rounded face... everything about him so oblong. I hate it. We can't do anything until we fix his design."

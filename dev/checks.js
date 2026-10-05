@@ -361,6 +361,13 @@ check('weightRules', () => {
   if (!(mended >= 2 && rate > 1 && halo && kept && ended && arced > 0)) bad.push('the perks'); out.push(`perks: a parry at tier 1 mends ${mended} · charges ×${rate} · tier ${tierHi}: halo ${halo}, the first hit keeps the streak ${kept}, the second ends it ${ended} · static arc ${arced} dmg`);
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
 });
+// ── Codex's pose polish (merged 2026-10-05 from its branch, behind Settings → Poses, off): off it is the approved pose exactly; on, the polish ──
+check('posePolish', () => {
+  const was = Settings.get('posePolish'), at = (on) => { Settings.set('posePolish', on); return Animator.evalClip(A.landFirm, 0.1, A.STANCE, {}); };
+  const off = at(false), on = at(true), plain = Animator.evalClip(A.landFirm, 0.1, A.STANCE, {}); Settings.set('posePolish', was);
+  const same = CHANNELS.every((c) => off[c] === Animator.evalClip(A.landFirm, 0.1, A.STANCE, {})[c]), moved = CHANNELS.some((c) => Math.abs(on[c] - off[c]) > 1e-6);
+  return { ok: !Settings.DEFAULTS.posePolish && !Settings.DEFAULTS.chargeFocus && same && moved, detail: `off by default (${Settings.DEFAULTS.posePolish}, sparks ${Settings.DEFAULTS.chargeFocus}); off = the approved landing: ${same}; on changes it: ${moved}` + errsOut() };
+});
 // ── The wheel's charge cuts what it touches (the user, 2026-10-05: "when charging the wheel, am spinning already, yet if there are
 // enemies in physical range they dont take any damage from me while am charging") ──
 check('wheelChargeCuts', () => {
