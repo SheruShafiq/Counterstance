@@ -1,0 +1,41 @@
+# Things that have gone wrong before (don't repeat them)
+
+Moved here from AGENTS.md §11 on 2026-10-05; read it before a big change, and add to it when something goes wrong.
+
+## Things that have gone wrong before (don't repeat them)
+
+- **Rotating a group about the world origin:** `group.rotation.y += twist` every frame made hit enemies vanish. Rotate absolutely and compensate the pivot (see `Enemy.render`).
+- **A comment placed on the same line as code** in a replacement swallowed the code after it. Put comments on their own line when splicing.
+- **A moved line took the first line of a neighbouring multi-line definition** and broke anims.js. Check the surrounding lines of any block you move.
+- **Fixed-length timing windows that didn't match the real duration** (the catch cut assumed 0.7 s; the yank takes about 1 s). Derive windows from the actual motion.
+- **Quantising or slowing the player** in any form; overusing ink frames on flow moves; long silences without visuals that sell the anticipation ("long pointless silences don't feel great").
+- **Multi-agent runs** died on the session limit and lost the work.
+- **Screen-wide noise or grain**, and anything else that dirties the black on an OLED screen.
+- **Shipping a character checked only by numbers** (2026-10-02, Clyde: "did u test anything before u shipped it"). The script measured damage with enemy guards switched off and looked at still poses; in play his arms were Vee's sword poses, fast clicks were dropped, guards stopped every round and a phantom blade trail swung with him. Before shipping anything the user will *play*, watch it in ordinary play (idle, run, jump, slide, get hit, every new action) on contact sheets from more than one side, with the game's real rules on (guards, AI, cooldowns), and make each bug you find a check.
+- **A sound that builds its own chain, forty times a second** (2026-10-02, the akimbo: "as soon as too many audios play, the game lags and then the audio goes mute"). Each new-set sound makes its own compressor and oversampled shaper, fine once, ruinous in a stream: Twin Storm took 35% of the audio thread. Before shipping anything that fires a sound many times a second, measure it (`node dev/tools/run.mjs dev/scenarios/akimbo-audio.js`, `sound-cost.js`) and put it in `HOT` (audio.js) so it's cached. A held sound sends a new target only when its value moves (`glide`).
+- **Lighting characters flat and full** (2026-10-03, the heroes dressed: "that looks horror ... the animation flaws are more obvious than every"). The ink silhouette sold the animation because the dark hid every lump, seam and pose flaw. Bright, evenly lit, flat-coloured bodies show them all. Keep figures dark-dominant and let colour be something the light finds (a coloured shadow, a key that rides with the camera, the rim tinted by the material, an ink outline), and judge it on full-size frames from the play camera before shipping. The user expects these art calls to be ours: "take my ideas, but be still smart enough to pull it off in the best way possible". Then they chose shadow shapes (2026-10-03): the heroes are near-black with a crisp rim, colour only in the light, no faces; emotion is body language (`manner`).
+- **Answering a question the user didn't ask** with a big unrequested rework. If you have a bigger idea, offer it as a menu of options (the user likes choosing).
+
+## Found by the sweep (2026-10-05, docs/AUDIT_2026-10-05.md)
+
+- **Checking the variable the code set, not what reached the player.** The parry check said "lights down to 0" (it read `FX.lit`)
+  while the screen at that moment was up to 78% brighter than the frame before (the blackout raises the bloom); the sound check
+  asserted only "peak above -60 dB"; the modes check passed a story mode that threw on its first room. Measure the outcome: the
+  pixels (`frame-metrics.mjs`, the FX booth), the loudness (LUFS), the moment actually reached. If you only checked a variable,
+  write "not checked" for what the player sees.
+- **Judging a pose, a body or an effect through the game's look.** It was chosen because it hides flaws. Use the x-ray
+  (`pose-sheet.mjs`), the text (`pose-read.mjs`), the model sheet, the booth; the beauty frame last, to confirm.
+- **Code a comment swallowed, again.** `x(); // why  y();` never runs `y()`: level 3 lost two freezes, two camera kicks and its
+  downward slam (vee.js:458, :464; its rising cut lasts 9 ms, not the 0.36 s written beside it), and the fingerprint lost the
+  switch it was written for. `node dev/check.mjs` now fails on it (`comments`). One statement per line where a comment follows.
+- **"Deterministic" without running it twice.** The harness clock started at the real time and the game's logic drew from the same
+  `Math.random` as the sparks and three.js: 2 of 5 identical runs differed. Fixed (a fixed clock, the `Sim` stream), and the
+  determinism check now passes from the first run, breakables on.
+- **Captures saved as JPEG under a .png name** ruined every measurement in the near-black, where this game's look lives. They're PNG.
+- **A gate that printed PASS when nothing ran.** Playwright's browser was missing on the Mac, so the game never booted, and the
+  baseline line still said "matches". It now fails when its checks didn't run, and the tools fall back to the installed Chrome.
+- **Warnings that fire on every run** (the clip lint, determinism) taught everyone to ignore warnings. A warning must mean
+  something new: the clip lint now warns only when it gets worse than the baseline.
+- **A bulk taste change built from words.** 67 new sounds at once, levelled by numbers nobody heard ("classic + 3 dB"), were
+  reverted the same day. What got approved fast came from a measured reference (level 3) or a choice (the Flame Dance A/B, the
+  four looks). Taste requests start with options the user switches between; one thing changed at a time; loudness-matched.

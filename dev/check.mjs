@@ -75,6 +75,18 @@ try {
   say(!fresh.length, 'comments', fresh.length ? `code inside a comment (it never runs): ${fresh.map((r) => `${r.file}:${r.line}`).join(', ')} · node dev/tools/comment-lint.mjs` : `no code hidden in comments${rows.length ? ` (${rows.length} known: level 3's beats, QUESTIONS 142)` : ''}`);
 } catch (e) { say(false, 'comments', String(e.stderr || e.message).split('\n')[0]); }
 
+// 3b3. the docs stay small enough to read (the docs diet, 2026-10-05): AGENTS.md is loaded by every session (Anthropic's
+// guidance: under ~200 lines); BOARD.md must fit in one read (25k tokens); the CHANGELOG under the Read tool's 256 KB; a card ID
+// is a row in one column only; the digest runs.
+{ const size = (f) => { try { return fs.statSync(path.join(ROOT, f)).size; } catch (e) { return 0; } }, bad = [];
+  const LIMITS = { 'AGENTS.md': 16e3, 'CLAUDE.md': 2e3, 'BOARD.md': 80e3, 'docs/CHANGELOG.md': 200e3 };
+  for (const [f, max] of Object.entries(LIMITS)) if (size(f) > max) bad.push(`${f} ${(size(f) / 1024).toFixed(0)} KB > ${(max / 1024).toFixed(0)} KB`);
+  // (a card's parts may sit in two columns, CS-178's do; the same card twice in one column is a slip)
+  const twice = fs.readFileSync(path.join(ROOT, 'BOARD.md'), 'utf8').split(/^## /m).flatMap((col) => { const ids = [...col.matchAll(/^\| (CS-\d+)(?:, CS-\d+)* \|/gm)].map((m) => m[1]); return ids.filter((id, i) => ids.indexOf(id) !== i); });
+  if (twice.length) bad.push(`a card twice in one column of BOARD.md: ${[...new Set(twice)].join(', ')}`);
+  try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'digest.mjs')], { stdio: 'pipe' }); } catch (e) { bad.push('the digest fails: node dev/tools/digest.mjs'); }
+  say(bad.length ? 'warn' : true, 'docs', bad.length ? bad.join(' · ') + ' (docs/guide/working.md, "Documentation rules")' : `AGENTS ${(size('AGENTS.md') / 1024).toFixed(0)} KB · BOARD ${(size('BOARD.md') / 1024).toFixed(0)} KB · CHANGELOG ${(size('docs/CHANGELOG.md') / 1024).toFixed(0)} KB · the digest runs`); }
+
 // 3c. the feedback ledger: every line of TEST_FEEDBACK.md is in docs/FEEDBACK.md with where it went (dev/tools/feedback.mjs)
 try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'feedback.mjs')], { stdio: 'pipe' }); say(true, 'feedback', 'every line in docs/FEEDBACK.md'); }
 catch (e) { say('warn', 'feedback', String(e.stdout).trim().split('\n')[0] + ' · node dev/tools/feedback.mjs'); }
@@ -88,7 +100,8 @@ if (H) {
     await page.evaluate(async () => { await import('/dev/drive.js'); await import('/dev/checks.js?v=' + Date.now()); });
     say(!pageErrs.length, 'boot', pageErrs.length ? pageErrs.slice(0, 3).join(' | ') : `WebGL ${await page.evaluate(() => R.renderer.capabilities.isWebGL2 ? '2' : '1')}, three r${await page.evaluate(() => THREE.REVISION)}`, Date.now() - tb);
     const names = await page.evaluate(() => window.__checks.map((c) => c.name));
-    const want = ONLY ? ONLY.split(',') : names.filter((n) => (n !== 'bench' || flag('--bench')) && (n !== 'shot' || flag('--shots')) && (n !== 'perf' || flag('--perf')));
+    const done = new Set(results.map((r) => r.name)); // the steps above (syntax, clips, comments...) already ran: --only clips isn't a page check
+    const want = ONLY ? ONLY.split(',').filter((n) => !done.has(n)) : names.filter((n) => (n !== 'bench' || flag('--bench')) && (n !== 'shot' || flag('--shots')) && (n !== 'perf' || flag('--perf')));
     for (const n of want) {
       if (!names.includes(n)) { say(false, n, 'no such check'); continue; }
       pageErrs.length = 0; const ts = Date.now();

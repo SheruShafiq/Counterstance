@@ -12,6 +12,7 @@
   },
   "devDependencies": {
     "playwright": "^1.63.0",
-    "three": "0.170.0"
+    "three": "0.170.0",
+    "typescript": "^5.9.3"
   }
 }

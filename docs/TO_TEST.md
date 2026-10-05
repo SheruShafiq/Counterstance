@@ -1,9 +1,16 @@
 # To test
 
-## Five minutes on the iPhone (2026-10-05, the sweep; QUESTIONS 141)
+## The sweep's fixes (2026-10-05, CS-196)
+
+- [ ] **iPhone, silent switch on:** parry once in the installed app: the ring should play now. Settings → Audio → "Mute with the silent switch" on: the switch mutes it again (and your own music can play under the game).
+- [ ] **The Thunder God:** Playground, Weight enough for Thunderclap (not the Star), hold E to level 10, click through the flurry, click to fall: the landing should crack the ground (a crater), blast props and roll thunder. It threw an error at every landing since 10-02.
+- [ ] **On the phone:** the dojo's hint should read "PAUSE → summon anything" (not TAB); the Counter names under the Weight bar shouldn't overlap.
+- [ ] **A restart after a Surge** (Q → Surge, then restart the station): the gold "SURGE ×2" shouldn't carry into the new fight.
+- [ ] **Enemies' rim light** should hug their outline (it ran across the brute's chest before). Subtle.
+
+## Five minutes on the iPhone (2026-10-05, the sweep; QUESTIONS 140, 141)
 
 - [ ] Open the installed app, press F3 (or the overlay toggle) and note the frame time. Then Settings → Apps → Safari → Advanced → Feature Flags → turn off "Prefer Page Rendering Updates near 60fps", and compare the same in a Safari tab and in the installed app. Is either above 60?
-- [ ] Flip the silent switch on and parry once in the installed app: does the ring still play?
 - [ ] On the phone, hold the stick sideways near an enemy: does the camera keep turning by itself (QUESTIONS 140)?
 
 ## Destruction playground (2026-10-04, CS-192)

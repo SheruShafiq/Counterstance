@@ -56,6 +56,6 @@ Then open http://localhost:8000. **Playground** on the title screen is the movem
 
 `dev/` holds a test harness and a scripted player. They drive the game on a fake clock and capture frames, and they aren't part of the build.
 
-**Checking a change:** `npm install` once (three r170, for the dev tools only), then `node dev/check.mjs`: it boots the game headless and runs every check in `dev/checks.js` in about 20 seconds (AGENTS.md §8).
+**Checking a change:** `npm install` once (three r170, for the dev tools only), then `node dev/check.mjs`: it boots the game headless and runs every check in `dev/checks.js` and both co-op scripts in about 30 seconds (docs/guide/testing.md; agents start with AGENTS.md).
 
 **The Lab** (creative tools on the running game: sounds, particles, cloth, motion, music): `python3 dev/serve.py 8767`, then open http://localhost:8767/lab (docs/TOOLING.md §5).

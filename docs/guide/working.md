@@ -1,0 +1,114 @@
+# Working in detail: research, a change step by step, the docs, two agents
+
+Moved here from AGENTS.md §6, §7, §10 and §12 on 2026-10-05. AGENTS.md §4 and §6 have the short version.
+
+## The project's places
+
+Moved from BOARD.md §0 on 2026-10-05.
+
+**Where things are:**
+
+| What                                  | Where                                                                                                                                                    |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The game (**the one project**)        | GitHub `SheruShafiq/Counterstance`. Mac: `~/Documents/DEV_Personal/Counterstance`. PC: clone it as `Counterstance` (the old `D:\code\MeProjects\Counterstance3D_Opus5.5_Test` folder is retired; see "One project" below)                                                                                                        |
+| GitHub                                | `SheruShafiq/Counterstance` (branch `main`)                                                                                                              |
+| Live build                            | **https://counterstance.vercel.app**. Vercel project "counterstance" auto-deploys `main`: **a push is a deploy.**                                        |
+| The older 2D build (retired)          | `D:\code\MeProjects\Counterstance_Opus5.5_Test` on the PC: reference only, never worked in                                                                                                          |
+| Tech                                  | Three.js r170 from jsDelivr, classic `<script>` JS files in `js/`, all sound synthesized in code (`js/audio.js`, `js/music.js`), no build step to run it |
+| Single-file build                     | `node tools/build.mjs` writes `dist/counterstance.html` (commit it with each pass)                                                                     |
+
+**One project (2026-10-01).** The user: "I have had many iterations of Counterstance across all devices with multiple names, however the current repository is the main one and all other versions are stale ... have this all under one unified project that I can access from everywhere without confusing names or threads."
+
+- **The name is Counterstance**, everywhere: the repo, the folder on every machine, the Vercel project, the build (`dist/counterstance.html`), the Code sidebar group. Not "3D", not "Opus5.5_Test", not "CounterStance".
+- **One repo:** GitHub `SheruShafiq/Counterstance`. Every machine clones it as a folder called `Counterstance` and pulls before working. Nothing lives only on one machine.
+- **Retired:** `Counterstance3D_Opus5.5_Test` (the PC's prototype of this iteration), `Counterstance_Opus5.5_Test` (the 2D build), the old single-file builds in Downloads, and June's movement design docs (moved into `docs/refs/older-iterations/`).
+- **Code sessions** on the Mac are filed under the sidebar group "Counterstance".
+
+**Project_0** (the canon, private; AGENTS rule 14): GitHub `SheruShafiq/project_0` (private); on the Mac `~/Documents/DEV_Personal/Project_0`, on the PC `D:\code\MeProjects\project_0`. Its whole story is in `docs/PROJECT0.md`.
+
+## Research before you design
+
+When the user names a game, show, film or artist:
+1. Search the web; fetch the primary sources (developer interviews, wikis, GDC talks, credible analyses).
+2. Write a section in **docs/RESEARCH.md**, newest first. Start with what the user asked (quoted), then what the reference actually does, then what it means for Counterstance, then **sources as links**.
+3. Separate verified facts from your own analysis, and say when you couldn't verify something.
+4. **Cite it** in the GDD and the changelog.
+5. **When the user sends clips or tracks, measure them** with `dev/refs-analysis/` (frame-by-frame colour and timing, loudness, spectrum, width, rhythm), and compare against the game's own audio rendered offline. Say what was measured and what was only guessed (see RESEARCH "A second look").
+
+The user shares research from other models too (the "Bible", the GPT paper). Treat it as a lead: verify it, keep what's useful, and say what you dropped and why.
+
+## How to make a change
+
+1. **Scope it** against the GDD and BOARD. If it touches a SETTLED rule or something in DONE, ask first.
+   - **Name the problem before solving it** (the engine report's "pre-implementation gate"): "the first Counter hitches" is *first-use shader compilation*; "the camera feels jittery" may be *missing render interpolation*; "a sometimes bug" needs *a seed and a replay*. Then look up the known fix (`docs/refs/GPT_THREEJS_WEBGPU_ENGINE_RESEARCH.md` has a table of them) before inventing one. **Measure before optimising** (the F3 overlay, `node dev/check.mjs --perf`).
+2. **Implement it in the style of the file around it:**
+   - dense lines with a short comment that says *why*, often quoting the user with a date (`// the user, 2026-09-28: "..."`);
+   - `'use strict'`;
+   - reuse the temp vectors (`_v1`, `_v2`) instead of allocating every frame.
+3. **Edit safely:**
+   - Use exact string replacement that asserts a single match. The team's habit is a small Python script with `assert s.count(old) == 1`.
+   - **Never use PowerShell `Set-Content` / `Get-Content -Raw`:** they corrupt UTF-8 (the code has `·`, `→`, `—` and kanji).
+   - For long patches, write the script to a file, then run it; bash heredocs with nested quotes break.
+   - Git's LF→CRLF warnings are harmless.
+4. **Check syntax:** `node --check js/<file>.js` for every file you touched.
+5. **Test in the harness** (§8) with numbers: damage dealt, distances, heights over time, state sequences, `__errs` empty. For visual changes, capture frames and look at them.
+   - **Then run `node dev/check.mjs`** (about 30 s on the Mac, headless, docs/guide/testing.md). It must pass before a push. A `baseline` warning means a number the checks track has moved more than 15%: say so in the report, and if the user approves the change, save a new baseline (`--save-baseline`).
+   - **When you fix a bug, add a check for it** in `dev/checks.js`, so it stays fixed.
+6. **Document it** (§10), including **what you did not check**.
+   - **Clean up once the user settles** (the user, 2026-10-03: "there's alot of testing logic still in the game, like switching versions of the dragon etc when we have clealry settled on one already"). When the user approves one version of something, the next pass removes the others: the losing code paths, their A/B toggles and settings rows, their sounds, their debug keys, and the "try both" lines in the docs. Settings the user wants as choices stay (Classic sounds, the level 3 press mode); test scaffolding goes. Say in the CHANGELOG what was removed. BOARD.md's "Still to be settled" line lists every A/B switch left in the game.
+7. **Build, commit, push:**
+
+   ```
+   node tools/build.mjs
+   git add <the files you changed> dist/counterstance.html
+   git commit -m "..."
+   git push origin main
+   ```
+
+   **Never `git add -A`.** Other sessions (the trailer, other devices) work in the same folder, and `-A` sweeps their files into your commit. On 2026-10-01 it committed the `music/` songs, which the live site then served publicly until `.vercelignore` blocked them. Anything that isn't the game must also be in `.vercelignore`.
+
+   Use a descriptive message; end it with your co-author line if your harness asks for one. Then check the Vercel deployment reaches READY.
+
+   **Cloud sessions** (Claude Code on the web) are given their own branch to push to. That push is not a deploy: say in the report that the user has to merge it into `main` before it's live.
+8. **Report to the user:** what changed, how to try it (keys, the Playground station, the Tab menu), what was measured, what wasn't checked, and any question. Keep questions plain.
+
+## Documentation rules (the diet, 2026-10-05)
+
+The user: "while useful, its also getting enormous and a drag to keep up with". Docs had grown to the size of the code (~500k
+tokens), a code commit carried ~4k tokens of prose across ~7 files, and the first file every session read no longer fit in one
+read. Now: **write the minimum that the next session needs, and generate everything else.**
+
+**Every pass:**
+
+| File | What to write |
+|---|---|
+| `docs/CHANGELOG.md` | One entry at the top: `## YYYY-MM-DD · Title`, then **Asked** (the user's words), **Built** (bullets, numbers), **Checked**, **Not checked**. About 15 lines; the commit messages hold the rest. A new month starts a new archive file (`docs/changelog/YYYY-MM.md`) when this one passes ~150 KB |
+| `BOARD.md` | Move the card (or add one: `CS-###`, the next free number, never reused). No session log, no "previous" chain: the CHANGELOG and git are the history |
+
+**Only when it applies:**
+
+| File | When |
+|---|---|
+| `docs/FEEDBACK.md` | New feedback (from `TEST_FEEDBACK.md` or chat): a row per line, their words, where it went |
+| `docs/GDD.md` | The design changed. Keep a one-line "History (superseded)" when you replace a design |
+| `docs/QUESTIONS.md` | A new decision for the user (numbered, plain words, one example), or an answer (move it to Answered) |
+| `docs/RESEARCH.md` | A reference was researched (sources as links) |
+| `docs/TO_TEST.md` | Something new to play: a short block at the top with concrete steps |
+| `docs/STORY.md`, `Storyboard.md` | Story work (see the story memory: co-written section by section) |
+
+**Never write by hand what a tool generates:** code maps and line counts (`node dev/tools/atlas.mjs`), the state of the board
+(`node dev/tools/digest.mjs`), check results (`dev/shots/check.json`).
+
+Style: plain, specific English. Absolute dates (2026-09-28, never "yesterday"). The user's words in quotes. Numbers where they
+exist. Headers and short bullets rather than walls of text. Reports to the user: short and plain, in this order: what happened,
+where we are, what they can try, what you need from them.
+
+## Two agents in one repo
+
+The user runs more than one agent on Counterstance (Claude Code and Codex, 2026-10-03: "if you can give me or codex directly a task to delegate that way you can both work together in harmony").
+- **Claim your card** on the board (IN PROGRESS, with your name) before you start, and pull first.
+- **Handing work over:** write a brief in `docs/tasks/` (the user's words, what to build, which files are yours and which aren't, what "done" means; `docs/tasks/CODEX_CS-181_SHAPED_DESTRUCTION.md` is the model). The user passes it on.
+- **Stay in your files.** When you need a change in the other agent's files, write the exact lines in your report and let them apply it.
+- **Card numbers:** pull, then take the next free number on `main` (two sessions both took CS-177 on 2026-10-02).
+- **Pushing:** `git pull --rebase` onto `main`, run `node dev/check.mjs` again, then push. Never `git add -A`, never force-push `main`.
+- **Worktrees:** don't leave one with uncommitted work behind (`pose-polish`, from 09-30, can no longer merge cleanly). Commit it to a branch, or discard it and say so.

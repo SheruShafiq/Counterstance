@@ -4,6 +4,17 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-05 · The sweep's first moves: an honest gate, the LLM's eyes, the docs diet, the bugs (CS-193 to CS-196, CS-170)
+
+- **Asked:** "I love the breakthrough ideas ... every session you were complaining that you didn't understand what am saying or can't hear/see"; "Yes please go ahead, all forces ahead!"; "Yeah optimize the docs absolutely"; "I love the idea of options, the more the merrier"; "with silent mode on iPhone makes no sound".
+- **The gate** (CS-193): `check.mjs` runs on the Mac again (the installed Chrome when Playwright's browser is missing) and includes both co-op scripts; comments that swallowed code fail; the clip lint warns only when worse; "baseline" fails when its checks didn't run. 42 checks, ~30 s.
+- **Runs repeat exactly** (CS-170): the harness owns its clock; game logic has its own seeded random stream (`rand`), visuals and sound keep `Math.random` (`crand`). Three runs match from the first, breakables on.
+- **The LLM's eyes** (CS-194): `pose-read.mjs` (a clip in words, frames and craft checks), `pose-sheet.mjs` (the x-ray), the clip lint on the real bodies and Clyde's clips, `model-sheet.js`, `fx-booth.js`, `cam-trace.js`, `frame-metrics.mjs`, loudness in LUFS and the 1 ms start in the sound report, `run.mjs --screenshot` (the phone's buttons). Table: AGENTS §5, docs/guide/testing.md.
+- **The docs diet** (CS-195): AGENTS.md 40 → 12 KB (the detail in `docs/guide/`); the digest printed at session start (~2.5k tokens instead of reading the 110 KB board); BOARD.md 110 → 66 KB (no copied rules, generated code map, session log archived); path-scoped hints in `.claude/rules/`; `atlas.mjs` (where a name is defined), `doc.mjs` (one section of a big doc); the minimum-docs rule; a docs size check. TypeScript added as a dev dependency (the atlas's parser).
+- **Bugs** (CS-196): sound on silent (setting to mute with the switch); the Thunder God lands; story mode's first room; enemy rim normals; a Surge carried into the next fight; phone station hints and Counter labels; dead code (the old snapFX, game.js waves).
+- **Checked:** `node dev/check.mjs` 42 pass, 0 warnings; the Thunder God check fails on the old code and passes on the new; the phone captured at 852×393 with its buttons; the rim fix captured before/after (1,144 pixels, enemies only); fingerprint identical across runs.
+- **Not checked:** nothing played or heard by a person; the silent-switch fix on a real iPhone; the hint files (`.claude/rules/`) and the session-start digest in a fresh session; Codex reading the new AGENTS.md.
+
 ## 2026-10-05 · The sweep: every layer, and what's been holding us back
 
 - **Asked:** "Do a complete sweep of this app, analyse every single thing ... every single layer of this game", six questions (the best way, LLMs seeing posing, code/DX/docs efficiency, everything as code, breakthroughs, principles research, how to convey ideas) and "we are limited by something that neither of us have picked up on". Then: "the documentation ... its also getting enormous and a drag to keep up with".

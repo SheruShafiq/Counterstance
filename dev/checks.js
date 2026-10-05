@@ -513,7 +513,7 @@ check('shot', async () => {
   return { ok: t === 'saved' ? true : false, detail: 'dev/shots/check_dojo.png ' + t };
 }, { draw: true });
 
-// ── The defence benchmark (only with --bench; slow): reading must beat every mash (AGENTS §8) ────────────────────
+// ── The defence benchmark (only with --bench; slow): reading must beat every mash (docs/guide/testing.md) ────────────────────
 check('bench', async () => {
   const B = await import('/dev/bench-defence.js');
   const r = {}; for (const s of ['perfect', 'mashParry', 'mashBackstep', 'mashSideDash', 'guard', 'idle']) Object.assign(r, B.run(45, [1, 2, 3], s));

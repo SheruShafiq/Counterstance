@@ -4,7 +4,7 @@
 
 **Read for this:** the five reports in `docs/refs/` (the engine report, the motion field manual, the Action Direction bible, the animation/SFX paper, the Nolan study), the older movement docs in `docs/refs/older-iterations/`, and `docs/RESEARCH.md`'s summaries of them. **Compared with:** `dev/` (the harness, the driver, the server, the benchmark, the trailer recorder, `refs-analysis/`), `tools/build.mjs`, `.claude/`, AGENTS.md, BOARD.md and the CHANGELOG.
 
-This page is the map for any session doing tooling work. The design side of the same research (the Action Director, smears, the sound hierarchy, the adaptive score) stays on the board as CS-043 to CS-050 and CS-020.
+**Since 2026-10-05 the current list of tools is `docs/guide/testing.md`** (and AGENTS §5); this page is how they came to be. This page is the map for any session doing tooling work. The design side of the same research (the Action Director, smears, the sound hierarchy, the adaptive score) stays on the board as CS-043 to CS-050 and CS-020.
 
 ---
 
