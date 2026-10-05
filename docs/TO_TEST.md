@@ -1,5 +1,9 @@
 # To test
 
+## Clyde's body (2026-10-05, CS-208, GDD 16.1)
+
+- [ ] Play as Clyde (V in the Playground), pause → Try options → "Clyde's body": A as he was, B lean, C athletic, D sturdy. It rebuilds him at once. Mark the one you like (or tell me what to mix: "C's shoulders with B's legs").
+
 ## The strain, the streak's perks (2026-10-05, GDD 6.1)
 
 - [ ] Charge past an old limit (jump, sprint, wheel, dive wave): the strain grows in from quiet, each move its own sound and its own sparks/arcs/smoke on the body (Settings → Strain effects to turn them off).

@@ -23,7 +23,7 @@ This is the single place that says where every card stands. **Every pass moves i
 Agents: **AGENTS.md** (the rules and the loop) and the **digest** (`node dev/tools/digest.mjs`). The places (the repo on each
 machine, the live build, Project_0's repo) are in `docs/guide/working.md`, "The project's places".
 
-**Still to be settled** (A/B switches left in the game; AGENTS §4: they go once the user picks): pause → Try options (what hits freeze on, the overheads' path: CS-199); Settings → HUD → Classic damage numbers (the data style is the default); Settings → Sound → Cached sounds (on; the user to confirm it sounds the same); Settings → Characters → Ink silhouettes (the capsule heroes, kept to compare until the shadows are approved). Kept on purpose as choices: Classic sounds, the parry's darkness. (The level 3 press mode is gone: timed presses are how it works, 2026-10-05.) Removed 2026-10-03: the original Flame Dance (its dragon, its sounds, two settings, N in the Playground).
+**Still to be settled** (A/B switches left in the game; AGENTS §4: they go once the user picks): pause → Try options (what hits freeze on, the overheads' path: CS-199; Clyde's body: CS-208); Settings → HUD → Classic damage numbers (the data style is the default); Settings → Sound → Cached sounds (on; the user to confirm it sounds the same); Settings → Characters → Ink silhouettes (the capsule heroes, kept to compare until the shadows are approved). Kept on purpose as choices: Classic sounds, the parry's darkness. (The level 3 press mode is gone: timed presses are how it works, 2026-10-05.) Removed 2026-10-03: the original Flame Dance (its dragon, its sounds, two settings, N in the Playground).
 
 **Ownership (2026-10-05):** Codex is no longer involved; Claude Code owns everything, its destruction work included (CS-181, CS-192, CS-215; the old brief `docs/tasks/CODEX_CS-181_SHAPED_DESTRUCTION.md` is history).
 
@@ -50,7 +50,6 @@ machine, the live build, Project_0's repo) are in `docs/guide/working.md`, "The 
 | CS-202 | **The UI and the design language, redone** (the user, 2026-10-05: "we need a UI rework, this is awful to read"; "it isn't a samurai story"). Direction first: options to pick from (mockups), then the build | UI, art | FEEDBACK FB-108, FB-117 |
 | CS-204 | **Our own shell: the game as a native app** (iOS first, then Android, Windows), and later a platform for other web games ("like a unity builder"). Fixes what a browser decides for us: the 60 fps cap, the silent switch, haptics, fullscreen. Step 1: a thin iOS shell, measured | Platform | FB-109, FB-112 |
 | CS-206 | **Project_0 written out concretely** as a story bible (places, factions, timeline, the people), written with the user section by section, to keep Counterstance's writing tight | Story | FB-113; docs/PROJECT0.md |
-| CS-208 | **Clyde, again: his gameplay and his look** ("still not happy with him at all"): what's wrong, in the user's words, then options | Combat, art | FB-115 |
 | CS-209 | **How cutscenes and storytelling work** (player-driven, rule 6): an approach to pick, then a test scene | Story, tech | FB-116 |
 | CS-210 | **The world mapped**: a physical place and its lay of the land, for the writing and the levels | World, story | FB-118 |
 | CS-211 | **Aerial versions of every Counter** | Counters | FB-119 |
@@ -138,6 +137,7 @@ machine, the live build, Project_0's repo) are in `docs/guide/working.md`, "The 
 
 | ID | Work |
 | --- | --- |
+| CS-208 | **Clyde, again: his look first** (the user, 2026-10-05: "he doesn't look great... at all... faar too muscular torso? Bizzarely small and rounded face... everything about him so oblong. I hate it. We can't do anything until we fix his design"): four bodies to pick from (pause → Try options → "Clyde's body"; GDD 16.1); then the face, the clothes, his gameplay | Clyde | dress.js |
 | CS-178 | **Clyde, gun-first** (GDD 3.7b): part 1 the free-aim shooter, part 2 the ladder and his Counters (TO TEST). The user isn't happy with his Counters yet (QUESTIONS 129). Next: the gun-arm and Gigaflare (CS-188), the swing (CS-186), his animation set |
 | CS-179 | **The consolidation pass** (the user agreed, 2026-10-02): part 1, each hero a definition (heroes.js, vee.js, clyde.js; proved unchanged by the fingerprint); part 2, the audit (both heroes in a real fight, every feature scenario of 10-01 and 10-02): nothing fills the lens, a restart is a clean slate. Clyde's sword leftovers listed for CS-178. Left: CS-170's root cause (a random stream of the game's own) |
 | CS-030 | **Story mode rebuild:** started from the current `Storyboard.md` (CS-177). Ten locations and opening skeleton built; montage, progression, solo partner, later scenes/encounters/finale remain. |

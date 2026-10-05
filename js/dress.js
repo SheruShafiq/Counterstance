@@ -136,9 +136,9 @@ function profileAt(rows, v, out) {
   return out;
 }
 // the head's jaw: the lower half drawn in (Vee's to a soft point, Clyde's square); the face patch wears the same shape
-function jawShape(g, R, jaw) {
+function jawShape(g, R, jaw, long = 0) { // long: the lower face drawn down further (a longer face, a firmer chin; Clyde's bodies B-D)
   const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) { const y = p.getY(i) / R; if (y < 0) { const q = Math.pow(-y, 1.6); p.setX(i, p.getX(i) * (1 - jaw * q)); p.setZ(i, p.getZ(i) * (1 - jaw * 0.45 * q)); p.setY(i, p.getY(i) * (1 + 0.1 * -y)); } }
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i) / R; if (y < 0) { const q = Math.pow(-y, 1.6); p.setX(i, p.getX(i) * (1 - jaw * q)); p.setZ(i, p.getZ(i) * (1 - jaw * 0.45 * q)); p.setY(i, p.getY(i) * (1 + (0.1 + long) * -y)); } }
   g.computeVertexNormals(); return g;
 }
 
@@ -155,6 +155,29 @@ const DRESS = {
   clyde: { build: BUILD.clyde, torso: CLYDE_TORSO, round: 2.15, skin: '#b07a52', hair: '#17110f', ponytail: false, jaw: 0.12,
     cloth: { henley: '#2a3d60', button: '#d9d2c3', cord: '#0f0f13', joggers: '#18171c', cuff: '#1e1d23', wraps: '#2e7d8c', shoes: '#55565e', sole: '#a39c93', pocket: '#141318' } },
 };
+
+// Clyde's body, as options (CS-208; the user, 2026-10-05: "he doesn't look great... at all... faar too muscular torso? Bizzarely small
+// and rounded face... everything about him so oblong. I hate it. We can't do anything until we fix his design"). A is him as he was
+// (a chest 52 cm across on 0.25 m shoulders, a 0.6 m torso, a head ~9 times into his height: tiny on that frame, the jaw barely
+// drawn in). B-D: a bigger, longer head (about 7.5 heads tall), a firmer jaw, a torso and arms a person has. Pause → Try options.
+// clydeTorso(hip, waist, chest, depth): the ring widths and depths up the torso, from the crotch to the neck, in CLYDE_TORSO's shape
+const clydeTorso = (hip, waist, chest, d, neck = 0.085) => [[-0.24, hip * 0.8, d * 0.68, d * 0.76, 0, 0], [-0.08, hip, d * 0.75, d * 0.83, 0, 0.012], [0.1, waist, d * 0.72, d * 0.76, 0, 0], [0.28, lerp(waist, chest, 0.2), d * 0.76, d * 0.75, 0, 0],
+  [0.45, lerp(waist, chest, 0.55), d * 0.85, d * 0.8, 0, 0], [0.6, chest * 0.94, d * 0.95, d * 0.86, 0.018, 0], [0.72, chest, d * 0.94, d * 0.86, 0.014, 0], [0.82, chest * 0.97, d * 0.82, d * 0.8, 0, 0],
+  [0.89, chest * 0.8, d * 0.7, d * 0.72, 0, 0], [0.95, chest * 0.6, d * 0.62, d * 0.64, 0, 0], [1.0, neck, d * 0.52, d * 0.53, 0, 0]];
+const CLYDE_BODIES = {
+  A: { build: JSON.parse(JSON.stringify(BUILD.clyde)), torso: CLYDE_TORSO, jaw: 0.12, long: 0 },
+  B: { build: { hipH: 1.01, torso: 0.52, neck: 0.09, headR: 0.115, ua: 0.29, fa: 0.27, th: 0.5, sh: 0.5, sw: 0.18, r: { torsoW: 0.19, torsoD: 0.11, ua: 0.052, fa: 0.044, th: 0.08, sh: 0.06, neck: 0.046 } },
+    torso: clydeTorso(0.145, 0.135, 0.18, 0.135, 0.07), jaw: 0.3, long: 0.26, armK: 0.68, legK: 0.74 }, // lean: a runner's frame, long legs
+  C: { build: { hipH: 0.99, torso: 0.54, neck: 0.085, headR: 0.116, ua: 0.3, fa: 0.28, th: 0.49, sh: 0.49, sw: 0.21, r: { torsoW: 0.22, torsoD: 0.125, ua: 0.064, fa: 0.054, th: 0.09, sh: 0.066, neck: 0.055 } },
+    torso: clydeTorso(0.152, 0.142, 0.218, 0.15, 0.08), jaw: 0.26, long: 0.28, armK: 0.8, legK: 0.82 }, // athletic: a clear V, broad shoulders on a chest a person has
+  D: { build: { hipH: 0.93, torso: 0.53, neck: 0.075, headR: 0.12, ua: 0.28, fa: 0.26, th: 0.46, sh: 0.46, sw: 0.2, r: { torsoW: 0.24, torsoD: 0.145, ua: 0.07, fa: 0.06, th: 0.1, sh: 0.074, neck: 0.062 } },
+    torso: clydeTorso(0.185, 0.19, 0.205, 0.185, 0.084), jaw: 0.2, long: 0.2, armK: 0.85, legK: 0.95 }, // sturdy: thick through the middle, heavy not ripped, shorter legs
+};
+function applyClydeBody(key) { // into the objects everything already holds (BUILD.clyde for the rig, DRESS.clyde for the clothes)
+  const v = CLYDE_BODIES[key] || CLYDE_BODIES.A; Object.assign(BUILD.clyde, v.build, { r: { ...CLYDE_BODIES.A.build.r, ...v.build.r } });
+  DRESS.clyde.torso = v.torso; DRESS.clyde.jaw = v.jaw; DRESS.clyde.long = v.long; DRESS.clyde.armK = v.armK || 1; DRESS.clyde.legK = v.legK || 1;
+}
+applyClydeBody(Variant.get('clydeBody'));
 
 // hair, made once: rings from the crown down to a hairline that runs round the head (line(φ): the height it stops at, in head
 // radii; φ 0 the front, ±π/2 the sides, π the back), bulked out by vol(θ, φ)
@@ -204,7 +227,7 @@ class HeroFigure extends Figure {
     const mesh = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; D.add(m); return m; };
     const L = look, c = L.cloth, b = build;
     this.mSkin = T(L.skin); this.mHair = T(L.hair, { rimK: 0.6 }); // (hair keeps a thinner edge than skin and cloth)
-    this.headM = mesh(jawShape(new THREE.SphereGeometry(b.headR, 28, 20), b.headR, L.jaw), this.mSkin);
+    this.headM = mesh(jawShape(new THREE.SphereGeometry(b.headR, 28, 20), b.headR, L.jaw, L.long || 0), this.mSkin);
     if (L.ponytail) { // Vee: long hair swept back off the face, parted, into the ponytail (a rope)
       this.hairM = mesh(hairGeometry(b.headR, (ph) => 0.52 - 0.62 * (1 - Math.cos(ph)) * 0.5 * 1.3 + 0.1 * lobe(ph, 0.35, 0.3) - 0.22 * lobe(ph, -0.3, 0.3), (th, ph) => 0.07 + 0.05 * lobe(ph, Math.PI, 1.2) * Math.sin(th)), this.mHair);
     } else { // Clyde: short at the sides, the top in strands swept back, a few over the forehead
@@ -270,7 +293,7 @@ class HeroFigure extends Figure {
   // forearm, a curved hem that sways); black cargo joggers (baggy, big flap pockets, long ribbed cuffs); his shins wrapped in teal
   // cloth over grey slip-on shoes, the wrap's ends trailing behind ──
   makeClyde(T, loft, mesh) {
-    const c = this.look.cloth, P = this.parts;
+    const c = this.look.cloth, P = this.parts, ka = this.look.armK || 1, kl = this.look.legK || 1; // the sleeves and trouser legs follow the body option (CS-208)
     const henley = T(c.henley, { side: THREE.DoubleSide }), joggers = T(c.joggers, { rimK: 1.15 }), cuff = T(c.cuff), wraps = T(c.wraps, { keep: 0.2 }), shoes = T(c.shoes, { gloss: 0.3 }), sole = T(c.sole), btn = T(c.button, { gloss: 1.8 }), pocket = T(c.pocket);
     P.push({ k: 'torso', l: loft(15, 26, henley, false), v0: -0.27, v1: 1.0, off: 0.02, offAt: (v) => 0.02 + 0.022 * sstep(0.2, -0.27, v), open: (v) => 0.3 * sstep(0.86, 1.0, v), billow: 0.032, sim: { w: (v) => sstep(0.16, -0.27, v), k0: 240, k1: 38, d: 0.34, drag: 0.014, max: 0.11 }, bottom: (th) => -0.1 * lobe(th, Math.PI * 1.5, 0.9) - 0.06 * lobe(th, Math.PI * 0.5, 0.8) + 0.03 * (lobe(th, 0, 0.5) + lobe(th, Math.PI, 0.5)) }); // fitted over the shoulders and chest (his width), oversized below: the shirt-tail hem, long at the back and front, swings like a short coat
     P.push({ k: 'torso', l: loft(5, 18, this.mSkin, false), v0: 0.86, v1: 1.0, off: 0.021, open: () => 0.0, skinV: true }); // the skin in the placket's V
@@ -278,11 +301,11 @@ class HeroFigure extends Figure {
     P.push({ k: 'hood', l: loft(9, 22, henley, false), sim: { w: (v) => sstep(1.0, 0.6, v), k0: 200, k1: 46, d: 0.28, drag: 0.006, max: 0.09 } }); // down on his back: a roll round the neck, the cloth lying on his shoulder blades
     for (const side of ['R', 'L']) {
       // the sleeve over a big arm: the deltoid rounding into the shoulder, the biceps, then the roll at the forearm
-      P.push({ k: 'limb', ch: 'arm' + side, l: loft(13, 16, henley), u0: -0.04, u1: 0.62, r: (u, th) => (u < 0.14 ? lerp(0.06, 0.092, Math.sin(clamp01((u + 0.04) / 0.18) * Math.PI / 2)) : lerp(0.092, 0.074, (u - 0.14) / 0.48) + 0.01 * lobe(u * 7, 2.0, 0.6) * Math.max(0, Math.cos(th))) * (1 + 0.03 * Math.sin(u * 30 + th) * sstep(0.35, 0.55, u)) });
-      P.push({ k: 'limb', ch: 'arm' + side, l: loft(5, 16, henley), u0: 0.55, u1: 0.66, r: (u) => 0.086 + 0.007 * Math.sin((u - 0.55) / 0.11 * Math.PI) }); // the roll
-      P.push({ k: 'limb', ch: 'arm' + side, l: loft(7, 14, this.mSkin), u0: 0.6, u1: 1.0, r: (u) => lerp(0.06, 0.04, (u - 0.6) / 0.4) + 0.009 * Math.sin((u - 0.6) / 0.4 * Math.PI) }); // a forearm like a cable
+      P.push({ k: 'limb', ch: 'arm' + side, l: loft(13, 16, henley), u0: -0.04, u1: 0.62, r: (u, th) => ka * (u < 0.14 ? lerp(0.06, 0.092, Math.sin(clamp01((u + 0.04) / 0.18) * Math.PI / 2)) : lerp(0.092, 0.074, (u - 0.14) / 0.48) + 0.01 * lobe(u * 7, 2.0, 0.6) * Math.max(0, Math.cos(th))) * (1 + 0.03 * Math.sin(u * 30 + th) * sstep(0.35, 0.55, u)) });
+      P.push({ k: 'limb', ch: 'arm' + side, l: loft(5, 16, henley), u0: 0.55, u1: 0.66, r: (u) => ka * (0.086 + 0.007 * Math.sin((u - 0.55) / 0.11 * Math.PI)) }); // the roll
+      P.push({ k: 'limb', ch: 'arm' + side, l: loft(7, 14, this.mSkin), u0: 0.6, u1: 1.0, r: (u) => Math.sqrt(ka) * (lerp(0.06, 0.04, (u - 0.6) / 0.4) + 0.009 * Math.sin((u - 0.6) / 0.4 * Math.PI)) }); // a forearm like a cable
       // the jogger leg: baggy, gathered down into a long ribbed cuff above the wraps (its middle swings a little)
-      P.push({ k: 'limb', ch: 'leg' + side, l: loft(16, 18, joggers), u0: -0.06, u1: 0.7, sim: { w: (u) => sstep(0.25, 0.5, u) * (1 - sstep(0.5, 0.7, u)), k0: 300, k1: 105, d: 0.4, drag: 0.006, max: 0.055 }, r: (u, th) => (u < 0.56 ? lerp(0.16, 0.132, u / 0.56) : lerp(0.128, 0.074, sstep(0.56, 0.7, u))) * (1 + 0.05 * Math.sin(u * 22 + th * 3) * sstep(0.3, 0.6, u)) });
+      P.push({ k: 'limb', ch: 'leg' + side, l: loft(16, 18, joggers), u0: -0.06, u1: 0.7, sim: { w: (u) => sstep(0.25, 0.5, u) * (1 - sstep(0.5, 0.7, u)), k0: 300, k1: 105, d: 0.4, drag: 0.006, max: 0.055 }, r: (u, th) => (u < 0.56 ? kl * lerp(0.16, 0.132, u / 0.56) : lerp(0.128 * kl, 0.074, sstep(0.56, 0.7, u))) * (1 + 0.05 * Math.sin(u * 22 + th * 3) * sstep(0.3, 0.6, u)) });
       P.push({ k: 'limb', ch: 'leg' + side, l: loft(6, 16, cuff), u0: 0.68, u1: 0.79, r: (u, th) => 0.066 + 0.003 * Math.cos(th * 16) });
       P.push({ k: 'limb', ch: 'leg' + side, l: loft(10, 16, wraps), u0: 0.77, u1: 0.96, r: (u, th) => lerp(0.062, 0.053, (u - 0.77) / 0.19) + 0.005 * Math.abs(Math.sin(th * 0.5 + u * 60)) }); // the cloth wound round the shin
       P.push({ k: 'pocket', ch: 'leg' + side, m: mesh(new THREE.BoxGeometry(0.022, 0.13, 0.12), pocket), flap: mesh(new THREE.BoxGeometry(0.026, 0.03, 0.13), joggers) }); // (soft and flat: deeper, they read as boxes)
@@ -415,8 +438,8 @@ class HeroFigure extends Figure {
       } else if (p.k === 'pocket') { // a flap pocket on the outer thigh
         const ch = this.chains[p.ch], at = ch.at(0.36 * ch.L); limbFrame(at.t, legRef, X, Z); const out = p.ch === 'legR' ? 1 : -1;
         _m4.makeBasis(_da.copy(Z).multiplyScalar(out), _db.copy(at.t).negate(), _dz.crossVectors(_da, _db));
-        p.m.position.copy(at.p).addScaledVector(Z, out * 0.148 * s); p.m.quaternion.setFromRotationMatrix(_m4); p.m.scale.setScalar(s);
-        p.flap.position.copy(at.p).addScaledVector(Z, out * 0.152 * s).addScaledVector(at.t, -0.09 * s); p.flap.quaternion.copy(p.m.quaternion); p.flap.scale.setScalar(s);
+        const kl = this.look.legK || 1; p.m.position.copy(at.p).addScaledVector(Z, out * 0.148 * kl * s); p.m.quaternion.setFromRotationMatrix(_m4); p.m.scale.setScalar(s);
+        p.flap.position.copy(at.p).addScaledVector(Z, out * 0.152 * kl * s).addScaledVector(at.t, -0.09 * s); p.flap.quaternion.copy(p.m.quaternion); p.flap.scale.setScalar(s);
       } else if (p.k === 'placket') {
         torsoFrame(0.9); const q = xsec(0.9, Math.PI / 2, 0.024); _m4.makeBasis(X, Tn, Z); p.m.quaternion.setFromRotationMatrix(_m4);
         p.m.position.copy(C).addScaledVector(Z, q[1]).addScaledVector(Tn, -0.02 * s); p.m.scale.setScalar(s);

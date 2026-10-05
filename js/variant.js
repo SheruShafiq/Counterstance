@@ -19,13 +19,21 @@ const Variant = {
       opts: [['A', 'as now', "the blade's angles blend one by one, so an overhead swings round the right side"],
         ['B', 'in its own plane', 'the blade travels in the plane of its cut: overheads come over the top; flat cuts are unchanged']],
     },
+    clydeBody: {
+      name: "Clyde's body", short: 'clyde body', where: 'play as Clyde (V in the Playground); it rebuilds him at once',
+      opts: [['A', 'as he was', 'very wide: a 52 cm chest on huge shoulders, a long torso, a small round head'],
+        ['B', 'lean', "a runner's frame: narrower shoulders, long legs, a bigger, longer head and a firmer jaw"],
+        ['C', 'athletic', 'broad shoulders on a chest a person has, the arms slimmer, the bigger, longer head'],
+        ['D', 'sturdy', 'thick through the middle and heavy, not ripped; shorter legs, the biggest head']],
+    },
   },
   v: {}, votes: {},
   load() { try { const s = JSON.parse(localStorage.getItem('cs3_variants') || '{}'); this.v = s.v || {}; this.votes = s.votes || {}; } catch (e) { /* storage blocked: defaults */ } },
   save() { try { localStorage.setItem('cs3_variants', JSON.stringify({ v: this.v, votes: this.votes })); } catch (e) { /* fine */ } },
   get(id) { const d = this.defs[id]; return (d && this.v[id] && d.opts.some((o) => o[0] === this.v[id])) ? this.v[id] : d ? d.opts[0][0] : 'A'; },
   is(id, key) { return this.get(id) === key; },
-  set(id, key) { this.v[id] = key; this.save(); },
+  set(id, key) { this.v[id] = key; this.save(); if (id === 'clydeBody' && typeof applyClydeBody === 'function') { applyClydeBody(key); this.rebuild('clyde'); } },
+  rebuild(h) { for (const P of [typeof Player !== 'undefined' && Player, typeof Partner !== 'undefined' && Partner]) { if (!P || !P.figs || !P.figs[h]) continue; P.figs[h].setVisible(false); P.figs[h].dispose(); delete P.figs[h]; if (P.hero === h && P.useFig) P.useFig(h); } }, // a body option: the figure made again
   vote(id, key, mark) { const k = id + ':' + key; if (this.votes[k] === mark) delete this.votes[k]; else this.votes[k] = mark; this.save(); },
   // what is being tried right now (not the approved A), for the HUD's corner and a bug report
   active() { return Object.keys(this.defs).filter((id) => this.get(id) !== this.defs[id].opts[0][0]).map((id) => `${this.defs[id].short || id} ${this.get(id)}`); },

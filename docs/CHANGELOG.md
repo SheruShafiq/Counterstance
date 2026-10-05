@@ -4,6 +4,14 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-05 · Clyde's body: four to pick from
+
+- **Asked:** "lets start with Clyde ... hair's good (ish? it's the least uggly part), he doesn't look great... at all... faar too muscular torso? Bizzarely small and rounded face... everything about him so oblong. I hate it. We can't do anything until we fix his design."
+- **Found:** a 52 cm chest on shoulders 0.79 m wide, a 0.6 m torso (Vee 0.5), ~8.6 heads tall with a jaw barely drawn in; his sleeves and joggers sized in absolute numbers for that frame, so any slimmer body still wore the bulk.
+- **Built:** "Clyde's body" in Try options (A as he was, B lean, C athletic, D sturdy; `CLYDE_BODIES`, `applyClydeBody`, dress.js), switched live (the figure rebuilt, yours and your partner's copy of him); `jawShape` takes a `long` (the lower face drawn down); the sleeves, forearms, jogger legs and pockets scale with the body. `dev/scenarios/clyde-bodies.js`: the four in one picture with Vee for scale, heights and shoulder widths.
+- **Checked:** the lineup (A 0.79 m shoulders, 8.6 heads; B 0.59, 6.9; C 0.66, 6.8; D 0.61, 6.6); live switching without errors; 48 checks pass.
+- **Not checked:** in motion (his clips on the new lengths), the face (no face in the shadow look: only the head's shape), co-op where the two of you pick differently (each sees their own pick).
+
 ## 2026-10-05 · The strain held like the dive, a body per move; a perk per streak tier; a hit ends the streak
 
 - **Asked:** "make it more deeper and diverse, you know the kinda sound we have for diving down? ... as full as that"; "Sprint charge should sound different than jump charge"; "be creative man, add more shit, that the player might enjoy and wanna hound after"; "streaks ending is the whole point"; then "they kinda start abruptly and don't feel like they belong, maybe some particle effects from the body itself".
