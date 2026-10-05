@@ -4,6 +4,12 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-06 (in chat, the heroes' designs)
+
+| # | The user | Status |
+|---|---|---|
+| FB-183 | "I don't like any of Clyde's designs, we need to do something new, he needs to look like how he's presented in the story, same for Vee to be honest... neither of their attires, look and feel match whatever Humanity is upto in the Seven thousandth era." | **pitched** directions from the canon (QUESTIONS 150, CS-208) |
+
 ## 2026-10-05 (in chat, after the subtle prompt)
 
 | # | The user | Status |
