@@ -4,6 +4,14 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-06 · The bodies after the Alien X references
+
+- **Asked:** "Vee's thighs are a bit much, and Clyde just looks like a robot... I found some incredible refrences for both of them" (Alien X and a female Celestialsapien, Ben 10: Alien Force; RESEARCH "The heroes from Alien X").
+- **Built:** matte suits (the gloss made the mannequin); the references' rim: wide and hard on the lit side, thinning to points on the far side (per-material `uBandLo/uBandHi/uBandSide` in the shadow shader, the suits only; the rest of the cast unchanged); Clyde on a body of his own for the suit (`CLYDE_BODIES.S`: chest and lats over a narrow waist, a longer neck, long arms, a smaller head drawn to a chin); Vee's thighs back to her own girth, the ankles tapering harder; the torso's top rebuilt from the shoulder joints (full width across the collarbones, the trapezius up to the neck).
+- **Found:** the "shoulder pads" were the arms' tops hanging beside a torso narrower than the joints: found by hiding the arms, then the torso (`model-sheet.js --arg hide=arms|torso`). Two earlier guesses were wrong.
+- **Checked:** the model sheets at each step; 49 checks pass.
+- **Not checked:** in motion; the rim in the game's own light (the sheet's card is grey); the neck still steps in a little at the trapezius.
+
 ## 2026-10-06 · The heroes' new design, step 1: the suited bodies (behind an option)
 
 - **Asked:** "I don't like any of Clyde's designs ... he needs to look like how he's presented in the story, same for Vee"; then, over several rounds (I pitched four directions from the canon, the user picked (a), then asked to be challenged: "don't just go with it, challenge me"), the agreed design (GDD 16.1): full black latex bodysuits, light only in the suits (a lumbar core, razor-thin streaks, two whites), full-black clothes over them (her trousers, ponytail and a thin neck ribbon; his baggy trousers wrapped high, his wrapped hands).

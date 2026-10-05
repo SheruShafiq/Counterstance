@@ -12,6 +12,7 @@ const VIEWS = [['front', 0], ['3/4', Math.PI / 4], ['side', Math.PI / 2], ['back
 for (const hero of (ARGS.hero ? [ARGS.hero] : ['vee', 'clyde'])) {
   Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) q.alive = false; Enemies.list.length = 0; Combat.debt = 0;
   P.setHero(hero, true); place(-95, 7, 0); __run(ARGS.t || 1.2);
+  if (ARGS.hide) { const hid = String(ARGS.hide); for (const p of P.fig.parts || []) if (p.l && ((hid === 'arms' && p.ch && p.ch.startsWith('arm')) || (hid === 'torso' && p.k === 'torso'))) { p.l.mesh.visible = false; const u = p.l.mesh; u.onBeforeRender = () => {}; p.hidden = true; } } // --arg hide=arms|torso: what a shape comes from (debugging a silhouette)
   if (ARGS.pose === 'run') { hold('KeyW', true); __run(0.75); }
   const W = R.world, FXG = R.fxGroup, bg0 = R.bg.clone(), fd0 = World.fogDensity, fov0 = R.camera.fov;
   R.world = new THREE.Group(); R.fxGroup = new THREE.Group(); W.visible = false; FXG.visible = false; R.bg.set('#5a5a5a'); World.fogDensity = 0; P.fig.shadow.visible = false;

@@ -1329,3 +1329,15 @@ Studied as frame sheets (1 fps overviews, and 3–6 fps around the strikes) and 
   - Straight lines with stars at the corners; lightning on the floor and rolling dust.
   - The lull, then the roar; the click and gold star.
   - For the god variant (the user's idea of Zenitsu going up and down with lightning), the moon silhouette.
+
+## The heroes from Alien X (2026-10-06, CS-208)
+
+The user's references for both heroes' bodies: six images of Ben 10: Alien Force's **Alien X** and a **female Celestialsapien**. Alien X: concept art by Eric Canete, the final design by Glenn Wong, colour styling by Chris Hooten ([Ben 10 Wiki](https://ben10.fandom.com/wiki/Alien_X_(Classic))); "a black, blank humanoid with eyes, horns and a star-patterned skin" ([TV Tropes](https://tvtropes.org/pmwiki/pmwiki.php/Characters/Ben10OmnitrixAliensAlienForce)).
+
+What makes them work, and what it means for us:
+- **Matte black.** No shine anywhere; the form is told by the edge. Our latex gloss read as a mannequin ("Clyde just looks like a robot"): drop it.
+- **A wide, hard rim on the lit side,** ending in tapered points, plus a few interior white curves that draw the anatomy (under the pecs, the inside of the leg, the forearm). Ours is a thin even rim. The interior curves are where our razor-thin streaks can run: the light lines *are* the anatomy lines.
+- **Long and tapered, small heads on long necks,** about 8.5-9 heads tall. Limbs taper hard to slim wrists and ankles; feet and hands end in points. Him: all chest and lats over a narrow waist, long arms, big hands. Her: slender, a narrow waist, a modest bust, slim long legs (not heavy thighs), an elongated neck. (So the heroes' earlier complaint, "bizarrely small and rounded face", was the roundness, not the size.)
+- **Tiny white star specks** across the body: the "little lights" idea, already in the reference. Open with the user: specks, streaks, or both.
+- **Glowing almond eyes** in a blank face: our canon has eyes glowing red in combat mode and blue when hacked (PROJECT0 §2).
+
