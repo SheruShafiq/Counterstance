@@ -8,10 +8,25 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const invLerp = (a, b, v) => (v - a) / (b - a);
 const remap = (v, a, b, c, d) => c + (d - c) * clamp01((v - a) / (b - a));
 const sign = (v) => (v < 0 ? -1 : 1);
-const rand = (a = 0, b = 1) => a + Math.random() * (b - a);
+// Two streams of random numbers (CS-170, 2026-10-05). rand / randi / pick / chance draw from the SIMULATION's own stream, seeded
+// at every fight's start (Game.begin; Game.seed fixes it, the harness sets 1): what the enemies decide, where a blow lands, how
+// a prop breaks. crand / crandi / cpick / cchance draw from Math.random, for what is only seen or heard (sparks, rain, the HUD,
+// sound), which also shares Math.random with three.js (four draws for every new 3D object's id). One stream used to feed both,
+// so one extra spark, a lower particle setting or an object made for the first time changed every later enemy decision: no two
+// runs, replays or A/Bs could match. Rule: game logic uses rand; anything drawn per rendered frame or inside FX uses crand.
+const Sim = {
+  s: 0x2545f491,
+  seed(n) { this.s = (n >>> 0) || 1; },
+  next() { let t = this.s = (this.s + 0x6d2b79f5) | 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; },
+};
+const rand = (a = 0, b = 1) => a + Sim.next() * (b - a);
 const randi = (a, b) => Math.floor(rand(a, b + 1));
-const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-const chance = (p) => Math.random() < p;
+const pick = (arr) => arr[Math.floor(Sim.next() * arr.length)];
+const chance = (p) => Sim.next() < p;
+const crand = (a = 0, b = 1) => a + Math.random() * (b - a);
+const crandi = (a, b) => Math.floor(crand(a, b + 1));
+const cpick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const cchance = (p) => Math.random() < p;
 const dist = (ax, ay, bx, by) => Math.hypot(bx - ax, by - ay);
 const angleTo = (ax, ay, bx, by) => Math.atan2(by - ay, bx - ax);
 const wrapAngle = (a) => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };

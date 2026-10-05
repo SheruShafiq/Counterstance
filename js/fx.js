@@ -147,7 +147,7 @@ const FX = {
     this.quad(T_GLOW, h[0], h[1], h[2], '#ffb040', 0.5 * a, 1.6 * w);
     S(fw(-0.3 * w), fw(1.1 * w), 1.1 * w, '#ffa030', 0.7 * a); S(fw(0), fw(0.8 * w), 0.45 * w, '#fff0b0', 0.8 * a);
     for (let i = 0; i < 5; i++) { const s = (i / 4 - 0.5) * 2, f = 1 + 0.25 * Math.sin(t * 15 + i * 2.3), b = off(fw(0.2 * w), N, s * 0.3 * w), e = off(fw(-(1.0 + 0.2 * Math.abs(s)) * w * f), N, s * 0.75 * w); S(b, e, 0.14 * w, '#ffc860', 0.9 * a); }
-    if (Math.random() < 0.6 * a) { const q = pts[Math.floor(Math.random() * n)]; this.ember(q[0], q[1], q[2], { vy: rand(1, 3), life: rand(0.5, 1.1), color: pick(['#ff8a2a', '#ffe28a', '#ff2a55']) }); }
+    if (Math.random() < 0.6 * a) { const q = pts[Math.floor(Math.random() * n)]; this.ember(q[0], q[1], q[2], { vy: crand(1, 3), life: crand(0.5, 1.1), color: cpick(['#ff8a2a', '#ffe28a', '#ff2a55']) }); }
   },
   spark(x, y, z, vx, vy, vz, { color = '#fff', life = 0.35, width = 0.03, drag = 3, grav = 12, len = 0.04, add = true } = {}) {
     return this.p({ t: T_STREAK, x, y, z, vx, vy, vz, life, max: life, color, width, drag, grav, len, add, spark: true });
@@ -155,8 +155,8 @@ const FX = {
   // n sparks in a cone around (dx,dy,dz) with half-angle `spread` (radians)
   burst(x, y, z, n, { dir = null, spread = Math.PI, speed = [4, 12], colors = ['#fff'], life = [0.15, 0.45], width = [0.02, 0.05], grav = 14, drag = 3.5, len = 0.035 } = {}) {
     for (let i = 0; i < n; i++) {
-      const d = randomCone(dir, spread), s = rand(speed[0], speed[1]);
-      this.spark(x, y, z, d[0] * s, d[1] * s, d[2] * s, { color: pick(colors), life: rand(life[0], life[1]), width: rand(width[0], width[1]), grav, drag, len });
+      const d = randomCone(dir, spread), s = crand(speed[0], speed[1]);
+      this.spark(x, y, z, d[0] * s, d[1] * s, d[2] * s, { color: cpick(colors), life: crand(life[0], life[1]), width: crand(width[0], width[1]), grav, drag, len });
     }
   },
   // Welding spatter: white-hot beads that arc out of the contact, hit the
@@ -164,25 +164,25 @@ const FX = {
   // gone. In a blackout they are most of the light there is.
   weld(x, y, z, n, { dir = null, spread = 1.2, speed = [3, 10] } = {}) {
     for (let i = 0; i < n; i++) {
-      const wild = chance(0.22);
+      const wild = cchance(0.22);
       const d = randomCone(wild ? null : dir, wild ? Math.PI : spread);
-      const s = rand(speed[0], speed[1]) * (wild ? 0.55 : 1), life = rand(0.8, 1.6);
+      const s = crand(speed[0], speed[1]) * (wild ? 0.55 : 1), life = crand(0.8, 1.6);
       // born already on their way out: the hit-stop holds them as a starburst, where
       // eighty beads stacked on the contact would bloom into one white ball
-      const pre = rand(0.012, 0.055);
-      this.p({ t: T_STREAK, weld: true, x: x + d[0] * s * pre, y: y + d[1] * s * pre, z: z + d[2] * s * pre, vx: d[0] * s, vy: d[1] * s + rand(0.5, 2.2), vz: d[2] * s, T: rand(0.62, 0.9), cool: rand(0.8, 1.5), life, max: life, width: rand(0.011, 0.022), drag: 0.9, grav: 15, gen: 0, add: true });
+      const pre = crand(0.012, 0.055);
+      this.p({ t: T_STREAK, weld: true, x: x + d[0] * s * pre, y: y + d[1] * s * pre, z: z + d[2] * s * pre, vx: d[0] * s, vy: d[1] * s + crand(0.5, 2.2), vz: d[2] * s, T: crand(0.62, 0.9), cool: crand(0.8, 1.5), life, max: life, width: crand(0.011, 0.022), drag: 0.9, grav: 15, gen: 0, add: true });
     }
     // a few burning globules: fatter, slower, flickering — the little flames
     for (let i = 0, m = Math.max(1, Math.round(n / 14)); i < m; i++) {
-      const d = randomCone(dir, 1.6), s = rand(1.2, 4), life = rand(0.9, 1.5);
-      this.p({ t: T_GLOW, weld: true, glob: true, x, y, z, vx: d[0] * s, vy: d[1] * s + rand(0.5, 1.5), vz: d[2] * s, T: 1, cool: rand(0.7, 1.05), life, max: life, r: rand(0.035, 0.06), drag: 1.8, grav: 9, gen: 1, seed: Math.random() * 100, add: true });
+      const d = randomCone(dir, 1.6), s = crand(1.2, 4), life = crand(0.9, 1.5);
+      this.p({ t: T_GLOW, weld: true, glob: true, x, y, z, vx: d[0] * s, vy: d[1] * s + crand(0.5, 1.5), vz: d[2] * s, T: 1, cool: crand(0.7, 1.05), life, max: life, r: crand(0.035, 0.06), drag: 1.8, grav: 9, gen: 1, seed: Math.random() * 100, add: true });
     }
   },
   // The glint where steel meets steel: a hot core, a four-point star and the
   // long horizontal flare of anime steel. HDR and additive, so it blooms.
   clash(x, y, z, k = 1, accent = '#ffffff') {
     this.p({ t: T_GLOW, x, y, z, r: 0.05 * k, color: [2.2, 2.1, 1.9], life: 0.08, max: 0.08, add: true });
-    this.p({ t: T_STAR, x, y, z, r: 0.6 * k, color: [1.5, 1.45, 1.3], life: 0.1, max: 0.1, rot: rand(-0.25, 0.25), add: true });
+    this.p({ t: T_STAR, x, y, z, r: 0.6 * k, color: [1.5, 1.45, 1.3], life: 0.1, max: 0.1, rot: crand(-0.25, 0.25), add: true });
     this.p({ t: T_STAR, x, y, z, r: 0.25 * k, color: accent, life: 0.16, max: 0.16, rot: Math.PI / 4, add: true });
     const r = Cam.right(_v3);
     this.p({ t: T_STREAK, flare: true, x, y, z, dx: r.x, dy: 0, dz: r.z, len: 2.4 * k, width: 0.012, color: [1.8, 1.6, 1.3], life: 0.1, max: 0.1, add: true });
@@ -198,19 +198,19 @@ const FX = {
   },
   dust(x, y, z, n, { dir = [0, 0], speed = 2, color = '#a08c96', size = [0.25, 0.6], life = [0.4, 0.9], up = 0.8 } = {}) {
     for (let i = 0; i < n; i++) {
-      const a = rand(0, TAU);
-      this.p({ t: T_SOFT, x: x + rand(-0.15, 0.15), y: y + rand(0, 0.1), z: z + rand(-0.15, 0.15), vx: dir[0] * speed * rand(0.3, 1) + Math.cos(a) * rand(0, 0.8), vy: rand(0, up), vz: dir[1] * speed * rand(0.3, 1) + Math.sin(a) * rand(0, 0.8), r: rand(size[0], size[1]), grow: 0.8, life: 0, max: 0, color, alpha: 0.35, drag: 3, add: false });
-      const q = this.list[this.list.length - 1]; q.life = q.max = rand(life[0], life[1]);
+      const a = crand(0, TAU);
+      this.p({ t: T_SOFT, x: x + crand(-0.15, 0.15), y: y + crand(0, 0.1), z: z + crand(-0.15, 0.15), vx: dir[0] * speed * crand(0.3, 1) + Math.cos(a) * crand(0, 0.8), vy: crand(0, up), vz: dir[1] * speed * crand(0.3, 1) + Math.sin(a) * crand(0, 0.8), r: crand(size[0], size[1]), grow: 0.8, life: 0, max: 0, color, alpha: 0.35, drag: 3, add: false });
+      const q = this.list[this.list.length - 1]; q.life = q.max = crand(life[0], life[1]);
     }
   },
   smoke(x, y, z, { r = 1, life = 2, color = '#1a1018', vy = 1.2, alpha = 0.3 } = {}) { return this.p({ t: T_SOFT, x, y, z, vx: World.wind * 0.1, vy, vz: 0, r, grow: 0.9, life, max: life, color, alpha, drag: 0.3, add: false }); },
   ink(x, y, z, n, { dir = null, spread = 0.8, speed = [2, 6], size = [0.03, 0.08], color = '#07060a', accent = COL.red } = {}) {
     for (let i = 0; i < n; i++) {
-      const d = randomCone(dir, spread), s = rand(speed[0], speed[1]), l = rand(0.4, 0.9);
-      this.p({ t: T_BLOB, x, y, z, vx: d[0] * s, vy: d[1] * s, vz: d[2] * s, r: rand(size[0], size[1]), life: l, max: l, color: chance(0.3) ? accent : color, alpha: 1, grav: 14, drag: 1, add: false, floor: true });
+      const d = randomCone(dir, spread), s = crand(speed[0], speed[1]), l = crand(0.4, 0.9);
+      this.p({ t: T_BLOB, x, y, z, vx: d[0] * s, vy: d[1] * s, vz: d[2] * s, r: crand(size[0], size[1]), life: l, max: l, color: cchance(0.3) ? accent : color, alpha: 1, grav: 14, drag: 1, add: false, floor: true });
     }
   },
-  ember(x, y, z, { vx = rand(-0.3, 0.3), vy = rand(0.5, 1.5), vz = rand(-0.3, 0.3), life = rand(1, 3), size = rand(0.03, 0.07), color = COL.ember } = {}) {
+  ember(x, y, z, { vx = crand(-0.3, 0.3), vy = crand(0.5, 1.5), vz = crand(-0.3, 0.3), life = crand(1, 3), size = crand(0.03, 0.07), color = COL.ember } = {}) {
     return this.p({ t: T_EMBER, x, y, z, vx, vy, vz, r: size, life, max: life, color, seed: Math.random() * 100, add: true, ember: true });
   },
   // Chips of the roof (CS-168, the user, 2026-10-02: "I really like the stones flying away on the failed wheel, we need more
@@ -220,13 +220,13 @@ const FX = {
     n = Math.round(n * Math.min(1.5, Settings.get('decals') + 0.25)); if (n <= 0) return;
     const L = Math.hypot(dir[0], dir[1], dir[2]) || 1, d = [dir[0] / L, dir[1] / L, dir[2] / L];
     for (let i = 0; i < n; i++) {
-      const sp = rand(speed[0], speed[1]), vx = (d[0] + rand(-spread, spread)) * sp, vy = (d[1] + rand(0, spread)) * sp + 1, vz = (d[2] + rand(-spread, spread)) * sp;
-      this.shard(x + rand(-0.15, 0.15), y + 0.05, z + rand(-0.15, 0.15), vx, vy, vz, { size: rand(size[0], size[1]), color: pick(['#9a90a4', '#b8aec0', '#7e7488', '#8a8094']), life: rand(0.9, 1.6), grav: 22 });
-      if (chance(streak)) this.spark(x, y + 0.05, z, vx, vy, vz, { color: chance(hot) ? '#ffb070' : '#d8d0e0', life: rand(0.2, 0.45), grav: 22, drag: 0, len: 0.06, width: 0.02 });
+      const sp = crand(speed[0], speed[1]), vx = (d[0] + crand(-spread, spread)) * sp, vy = (d[1] + crand(0, spread)) * sp + 1, vz = (d[2] + crand(-spread, spread)) * sp;
+      this.shard(x + crand(-0.15, 0.15), y + 0.05, z + crand(-0.15, 0.15), vx, vy, vz, { size: crand(size[0], size[1]), color: cpick(['#9a90a4', '#b8aec0', '#7e7488', '#8a8094']), life: crand(0.9, 1.6), grav: 22 });
+      if (cchance(streak)) this.spark(x, y + 0.05, z, vx, vy, vz, { color: cchance(hot) ? '#ffb070' : '#d8d0e0', life: crand(0.2, 0.45), grav: 22, drag: 0, len: 0.06, width: 0.02 });
     }
   },
   shard(x, y, z, vx, vy, vz, { size = 0.12, color = '#2a2230', life = 1.4, grav = 20 } = {}) {
-    return this.p({ shard: true, x, y, z, vx, vy, vz, size, color, life, max: life, grav, rx: rand(0, TAU), ry: rand(0, TAU), vr: rand(-12, 12) });
+    return this.p({ shard: true, x, y, z, vx, vy, vz, size, color, life, max: life, grav, rx: crand(0, TAU), ry: crand(0, TAU), vr: crand(-12, 12) });
   },
   // a slash hanging in space: grows from p1 toward p2, then fades
   slashLine(x1, y1, z1, x2, y2, z2, { color = '#fff', width = 0.06, life = 0.3, delay = 0 } = {}) {
@@ -245,7 +245,7 @@ const FX = {
     LightRig.flashI = Math.max(LightRig.flashI, i);
   },
   screenFlash(a, color = '#ffffff') { a *= Settings.get('flashes'); if (a <= 0) return; this.flash = Math.max(this.flash, a); this.flashColor = color; },
-  impactFrame(x, y, z, { dur = 0.06, mode = 'parry', color = COL.cyan, ang = rand(-0.6, 0.6), chain = false, style = 'burst' } = {}) { // style: burst (radial, the parry's) · cut · drop · ring
+  impactFrame(x, y, z, { dur = 0.06, mode = 'parry', color = COL.cyan, ang = crand(-0.6, 0.6), chain = false, style = 'burst' } = {}) { // style: burst (radial, the parry's) · cut · drop · ring
     if (!Settings.get('inkFrames')) return;
     if (mode === 'black' && (Settings.get('flashes') < 0.5 || this.dark <= 0)) return; // a black card only drops an already dark world to black, so it's never a flash of its own
     if (mode === 'color') { if (Settings.get('flashes') < 0.5 || Time.real - this.lastColorFrame < 0.34) return; this.lastColorFrame = Time.real; } // a solid-colour frame: never more than ~3 a second, and none with flashes turned down
@@ -268,11 +268,11 @@ const FX = {
     for (let i = 0; i < n; i++) {
       let dx, dy, dz;
       if (flat) { const a = Math.random() * TAU; dx = Math.sin(a); dy = 0; dz = Math.cos(a); }
-      else { dx = rand(-1, 1); dy = rand(-1, 1); dz = rand(-1, 1); }
+      else { dx = crand(-1, 1); dy = crand(-1, 1); dz = crand(-1, 1); }
       if (dir) { const k = Math.cos(spread); dx = dir[0] + dx * (1 - k); dy = dir[1] + dy * (1 - k); dz = dir[2] + dz * (1 - k); }
       const L = Math.hypot(dx, dy, dz) || 1; dx /= L; dy /= L; dz /= L;
-      const l = rand(len[0], len[1]), r = r0 * rand(0.6, 1.4);
-      this.slashLine(x + dx * r, y + dy * r, z + dz * r, x + dx * (r + l), y + dy * (r + l), z + dz * (r + l), { color, width, life: life * rand(0.7, 1.2) });
+      const l = crand(len[0], len[1]), r = r0 * crand(0.6, 1.4);
+      this.slashLine(x + dx * r, y + dy * r, z + dz * r, x + dx * (r + l), y + dy * (r + l), z + dz * (r + l), { color, width, life: life * crand(0.7, 1.2) });
     }
   },
   // A crescent: the thick arc a heavy cut leaves hanging in the air (Victor's Heat Smash, the user's clip, 2026-10-01: a blood-red
@@ -348,11 +348,11 @@ const FX = {
     p.y = gy + 0.005;
     const v = -p.vy;
     if (v > 1.2 && !p.glob) {
-      p.vy = v * rand(0.22, 0.42); p.vx *= 0.6; p.vz *= 0.6;
-      if (p.gen === 0 && v > 3 && chance(0.4)) { // a hot bead breaks up when it lands
-        for (let j = 0, m = randi(2, 3); j < m; j++) {
-          const a = rand(0, TAU), s = rand(0.8, 2.6), life = p.life * 0.7;
-          this.p({ t: T_STREAK, weld: true, x: p.x, y: p.y, z: p.z, vx: p.vx * 0.4 + Math.cos(a) * s, vy: rand(0.6, 2.2), vz: p.vz * 0.4 + Math.sin(a) * s, T: p.T * 0.9, cool: p.cool * 1.3, life, max: life, width: p.width * 0.7, drag: 1.2, grav: 15, gen: 1, add: true });
+      p.vy = v * crand(0.22, 0.42); p.vx *= 0.6; p.vz *= 0.6;
+      if (p.gen === 0 && v > 3 && cchance(0.4)) { // a hot bead breaks up when it lands
+        for (let j = 0, m = crandi(2, 3); j < m; j++) {
+          const a = crand(0, TAU), s = crand(0.8, 2.6), life = p.life * 0.7;
+          this.p({ t: T_STREAK, weld: true, x: p.x, y: p.y, z: p.z, vx: p.vx * 0.4 + Math.cos(a) * s, vy: crand(0.6, 2.2), vz: p.vz * 0.4 + Math.sin(a) * s, T: p.T * 0.9, cool: p.cool * 1.3, life, max: life, width: p.width * 0.7, drag: 1.2, grav: 15, gen: 1, add: true });
         }
         p.width *= 0.8;
       }
@@ -548,7 +548,7 @@ function weldColor(T) {
 // random unit vector in a cone around dir (null = sphere)
 function randomCone(dir, spread) {
   let x, y, z;
-  do { x = rand(-1, 1); y = rand(-1, 1); z = rand(-1, 1); } while (x * x + y * y + z * z > 1 || x * x + y * y + z * z < 0.01);
+  do { x = crand(-1, 1); y = crand(-1, 1); z = crand(-1, 1); } while (x * x + y * y + z * z > 1 || x * x + y * y + z * z < 0.01);
   const l = Math.hypot(x, y, z); x /= l; y /= l; z /= l;
   if (!dir || spread >= Math.PI) return [x, y, z];
   // blend toward dir by spread
@@ -619,7 +619,7 @@ const Decals = {
     if(kind==='splat'&&y!==undefined&&size<=.4&&World.groundAt(x,z,y+.05)<y-.08&&Destruct.marks.wallShot(x,y,z,size))return;
     if (!this.sys) this.init();
     const gy = y ?? World.groundAt(x, z, 50); if (!Number.isFinite(gy)) return;
-    const d = { x, y: gy + 0.015, z, size, rot: rand(0, TAU), kind: kind === 'scorch' ? 1 : 0, seed: Math.random() * 10, col: new THREE.Color(color), alpha, life: life * k, t: 0, heat, cool, grow: 0.12 };
+    const d = { x, y: gy + 0.015, z, size, rot: crand(0, TAU), kind: kind === 'scorch' ? 1 : 0, seed: Math.random() * 10, col: new THREE.Color(color), alpha, life: life * k, t: 0, heat, cool, grow: 0.12 };
     if (this.list.length < this.cap) this.list.push(d); else { this.list[this.i] = d; this.i = (this.i + 1) % this.cap; }
   },
   update(dt) {

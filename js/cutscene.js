@@ -118,7 +118,7 @@ const CS_BIRTH = {
     if (t < 6.6 && beat()) Sound.heartbeat ? Sound.heartbeat(0.5) : Sound.kneeLand(0.05); // a heartbeat: hers
     s.seam.material.color.set(mixHex('#7a4a20', '#ffd27a', 0.5 + 0.5 * Math.sin(t * (t < 8 ? 3 : 9)))); // the seams pulse, faster near the end
     if (t > 6.6 && t < 9.8) { // the hatch: a countdown, a hiss, the lid swings
-      if (!s.hissed && t > 8.0) { s.hissed = true; Sound.say('podHiss'); for (let i = 0; i < 12; i++) FX.dust(s.pod.position.x + rand(-0.3, 0.3), s.pod.position.y + 0.3, s.pod.position.z + rand(-0.2, 0.2), 1, { speed: 1.5, up: 1.2, color: '#d8d0c8' }); }
+      if (!s.hissed && t > 8.0) { s.hissed = true; Sound.say('podHiss'); for (let i = 0; i < 12; i++) FX.dust(s.pod.position.x + crand(-0.3, 0.3), s.pod.position.y + 0.3, s.pod.position.z + crand(-0.2, 0.2), 1, { speed: 1.5, up: 1.2, color: '#d8d0c8' }); }
       if (t > 8.0) { const k = Ease.outCubic(clamp01((t - 8.0) / 1.2)); s.lid.rotation.x = 1.9 * k; /* it swings away from us */ s.glow.material.opacity = 0.9 * k; FX.keyLight(s.pod.position.x, s.pod.position.y + 0.6, s.pod.position.z, 1.6 * k, '#ffd9a0'); }
       if (!s.shown && t > 8.9) { s.shown = true; s.baby.fig.setVisible(true); Sound.mercyRelease(); }
     }
@@ -129,14 +129,14 @@ const CS_BIRTH = {
       const dJ = s.dad.J, hx = (dJ.haR.x + dJ.haL.x) / 2, hy = (dJ.haR.y + dJ.haL.y) / 2, hz = (dJ.haR.z + dJ.haL.z) / 2;
       s.baby.x = lerp(s.pod.position.x, hx, lift); s.baby.z = lerp(s.pod.position.z, hz, lift); s.baby.y = lerp(s.pod.position.y - 0.2, hy - 0.25, lift);
       s.baby.yaw = Math.atan2(s.dad.x - s.baby.x, s.dad.z - s.baby.z);
-      if (up > 0 && chance(dt * 20)) FX.ember(hx + rand(-0.4, 0.4), hy + rand(-0.2, 0.4), hz + rand(-0.4, 0.4), { vy: rand(0.3, 1), life: rand(0.6, 1.4), color: '#ffe2b0' });
+      if (up > 0 && cchance(dt * 20)) FX.ember(hx + crand(-0.4, 0.4), hy + crand(-0.2, 0.4), hz + crand(-0.4, 0.4), { vy: crand(0.3, 1), life: crand(0.6, 1.4), color: '#ffe2b0' });
     }
     if (t >= 14 && t < 23) { // the baby's first sight: the implant starting up. Grey, upside down, shaking; the controls (later) reversed
       const gl = s.gl, k = clamp01((t - 14) / 0.4), sh = (1 - clamp01((t - 20) / 3)) * 6;
       gl.style.filter = `grayscale(1) contrast(${1.35 + 0.4 * Math.sin(t * 7)}) brightness(${0.9 + 0.9 * k}) blur(${(1 - clamp01((t - 14) / 5)) * 3}px)`;
       { const bh = s.baby.J.head; FX.keyLight(bh.x, bh.y + 0.3, bh.z, 2.4, '#fff4e8'); } // the light from the open hatch on their faces
       s.baby.fig.setVisible(false); // we are the baby: the camera sits in its head
-      gl.style.transform = `rotate(180deg) translate(${rand(-sh, sh)}px, ${rand(-sh, sh)}px)`;
+      gl.style.transform = `rotate(180deg) translate(${crand(-sh, sh)}px, ${crand(-sh, sh)}px)`;
       const dJ = s.dad.J; s.baby.x = (dJ.haR.x + dJ.haL.x) / 2; s.baby.y = (dJ.haR.y + dJ.haL.y) / 2 - 0.25; s.baby.z = (dJ.haR.z + dJ.haL.z) / 2;
       if (!s.down && t > 14) { s.down = true; s.dad.pose(PD({ hy: -0.06, lean: 34, hdP: 40, rR: 0.3, aR: 0, yR: -0.05, rL: 0.3, aL: 0, yL: -0.05, fRx: 0.16, fRz: 0.25, fLx: -0.16, fLz: -0.1 }), 0.4); s.mom.pose(PD({ hy: -0.2, lean: 30, hdP: 34, rR: 0.3, aR: 40, yR: 0, rL: 0.3, aL: -40, yL: 0, fRx: 0.16, fRz: 0.3, fLx: -0.16, fLz: 0.1 }), 0.8); s.mom.x = s.O.x + 0.1; s.mom.z = s.O.z + 0.4; }
       const lines = ['NEURAL IMPLANT · FIRMWARE 1.0.0', 'SIGNATURE · TOMBAUGH REGIONAL · VALID', 'MOTOR CONTROL ········ CALIBRATING', 'VISION ··············· ▓▓▓▓░░░░', 'HEARING ·············· OK', 'KNOWLEDGE BANK ······· 0.0000001 %', '', 'HELLO.'];

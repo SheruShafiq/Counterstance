@@ -22,6 +22,18 @@ export function playwright() {
   try { return createRequire((process.env.PLAYWRIGHT_DIR || execFileSync('npm', ['root', '-g']).toString().trim()) + '/')('playwright'); } catch (e) { return null; }
 }
 
+// Playwright's own Chromium is a separate download (`npx playwright install chromium`, or bash dev/tools/setup.sh). Where it
+// was never downloaded (the Mac, 2026-10-05: every check failed at boot), use the Chrome that's installed instead.
+let fellBack = false;
+async function launchBrowser(pw, opts) {
+  try { return await pw.chromium.launch(opts); }
+  catch (e) {
+    if (!/Executable doesn't exist|playwright install/i.test(String(e.message))) throw e;
+    try { const b = await pw.chromium.launch({ ...opts, channel: 'chrome' }); if (!fellBack) { fellBack = true; console.error("(headless: Playwright's Chromium isn't installed; using the installed Google Chrome. `npx playwright install chromium` gives the default back.)"); } return b; }
+    catch (e2) { throw new Error(`no browser to run the game in: Playwright's Chromium is missing and so is Google Chrome. Run: bash dev/tools/setup.sh  (${String(e2.message).split('\n')[0]})`); }
+  }
+}
+
 // gpu: draw with the machine's real GPU (macOS: Metal through ANGLE) instead of SwiftShader, for captures that must look
 // like the game (dev/tools/run.mjs scenarios, reference comparisons). The checks don't draw, so they keep the default.
 export async function open({ path: at = '/', seed = 1, w = 960, h = 540, headed = false, gpu = false } = {}) {
@@ -37,7 +49,10 @@ export async function open({ path: at = '/', seed = 1, w = 960, h = 540, headed 
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
-  const browser = await pw.chromium.launch({ headless: !headed, args: ['--autoplay-policy=no-user-gesture-required', '--ignore-gpu-blocklist', ...(gpu ? ['--enable-gpu', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])] : ['--enable-unsafe-swiftshader'])] });
+  // (--disable-features=WebRtcHideLocalIpsWithMdns: two pages on one machine can only open a WebRTC link without mDNS names; the
+  // co-op scripts timed out after 30 s without it, 2026-10-05)
+  const launch = { headless: !headed, args: ['--autoplay-policy=no-user-gesture-required', '--ignore-gpu-blocklist', '--disable-features=WebRtcHideLocalIpsWithMdns', ...(gpu ? ['--enable-gpu', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])] : ['--enable-unsafe-swiftshader'])] };
+  const browser = await launchBrowser(pw, launch);
   const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));

@@ -13,11 +13,20 @@ if (!console.__wrapped) { const ce = console.error.bind(console); console.error 
 // __camSide(dist, height) films the hero from the side, following them: what a contact sheet of a move usually wants.
 window.__cam = (pos, look, fovAdd = 0) => { window.__camFn = pos ? () => ({ menu: true, k: 60, pos: new THREE.Vector3(...pos), look: new THREE.Vector3(...look), fovAdd }) : null; Cam.cine = window.__camFn ? window.__camFn() : null; if (Cam.cine) { Cam.pos.copy(Cam.cine.pos); Cam.look.copy(Cam.cine.look); } }; // jumps there: no glide to wait out
 window.__camSide = (dist = 6, h = 1.4) => { window.__camFn = () => { const r = Cam.right(new THREE.Vector3()); return { menu: true, k: 60, pos: new THREE.Vector3(Player.x + r.x * dist, Player.y + h, Player.z + r.z * dist), look: new THREE.Vector3(Player.x, Player.y + 1, Player.z) }; }; };
-window.__t = performance.now(); Game.lastT = window.__t;
+// The fake clock starts at a fixed time, never the real one: dtReal = (now - lastT) / 1000 rounds differently for every start
+// value, and the fixed-step accumulator then moved a 1/120 s step into another frame, so 2 of 5 identical runs gave different
+// fights (the sweep, 2026-10-05; with a fixed start, 6 of 6 matched).
+window.__t = 1e5; Game.lastT = window.__t;
+// Two things still wrote the real clock into Game.lastT behind the harness's back: the game's last real requestAnimationFrame
+// (queued before the stub above, it fires once with a real timestamp) and Game.resume() (performance.now()). Either made the
+// next frame's dtReal whatever the real clock said (clamped to 50 ms). Every __run starts from the harness's own clock, and
+// resume keeps to it.
+if (!Game.__resumeWrapped) { const res = Game.resume.bind(Game); Game.resume = function (...a) { const r = res(...a); this.lastT = window.__t; return r; }; Game.__resumeWrapped = true; }
 // Start the random sequence over (the same generator dev/headless.mjs seeds the page with). The title screen runs for however
 // many real frames it gets before the harness takes over, and every frame of it draws (rain, embers), so a script that needs
 // the same run every time reseeds where it starts (dev/scenarios/fingerprint.js does, per segment; 2026-10-02).
-window.__reseed = (seed = 1) => { let s = seed * 7919; Math.random = () => { s |= 0; s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+Game.seed = 1; // every fight the harness starts rolls the same simulation dice (util.js Sim, CS-170)
+window.__reseed = (seed = 1) => { Sim.seed(seed); let s = seed * 7919; Math.random = () => { s |= 0; s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 // Timers run on the game's clock, not the wall clock (as the trailer recorder's do): a few effects are scheduled with
 // setTimeout (sparks, sounds, prompts), and on the wall clock they fired at whatever moment the harness happened to reach,
 // drawing from the shared Math.random at a different point each run, so no two runs were the same (2026-10-01).
@@ -39,6 +48,7 @@ if (!window.__audioRnd) {
 }
 window.__run = (sec, each) => {
   const n = Math.max(1, Math.round(sec * 60));
+  Game.lastT = window.__t;
   for (let i = 0; i < n; i++) {
     window.__t += 1000 / 60;
     if (window.__camFn) Cam.cine = window.__camFn();
@@ -52,7 +62,7 @@ window.__shot = (name) => {
   const gl = document.getElementById('gl'), hud = document.getElementById('hud');
   const c = document.createElement('canvas'); c.width = hud.width; c.height = hud.height;
   const g = c.getContext('2d'); g.drawImage(gl, 0, 0, c.width, c.height); g.drawImage(hud, 0, 0);
-  window.__shots.push(fetch('/shot?name=' + name, { method: 'POST', body: c.toDataURL('image/jpeg', 0.85) }));
+  window.__shots.push(fetch('/shot?name=' + name, { method: 'POST', body: c.toDataURL('image/png') })); // lossless: the look lives in the near-black, which JPEG destroys (2026-10-05)
 };
 window.__cells = [];
 window.__cell = (label, x, y, z, size = 420) => {
@@ -71,7 +81,7 @@ window.__sheet = (name, cols = 6) => {
   const g = s.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, s.width, s.height);
   window.__cells.forEach((c, i) => g.drawImage(c, (i % cols) * 300, Math.floor(i / cols) * 300));
   window.__cells = [];
-  return fetch('/shot?name=' + name, { method: 'POST', body: s.toDataURL('image/jpeg', 0.85) });
+  return fetch('/shot?name=' + name, { method: 'POST', body: s.toDataURL('image/png') });
 };
 const orig = Combat.strike.bind(Combat);
 window.__auto = false;

@@ -57,7 +57,7 @@ const Threats = {
     const gy = World.groundAt(x, z, Player.y + 0.5);
     netMute(1); try { Sound.thunderWarn({ pan: panOf(x, z) }); } finally { netMute(-1); }
     if (!ghost && coopOn() && Net.host_) Net.send('ev', { t: 'lz', x: r3(x), z: r3(z) });
-    this.hazards.push({ k: 'lightning', x, y: gy, z, t: 0, T: 1.15, struck: false, glinted: false, seed: Math.random() * 100, ghost });
+    this.hazards.push({ k: 'lightning', x, y: gy, z, t: 0, T: 1.15, struck: false, glinted: false, seed: rand(0, 100), ghost });
   },
   debrisRain(n = 6, heavyChance = 0.15, at = Player) {
     const barrage = Combat.newBarrage(null, n, 'hazard');

@@ -3,7 +3,12 @@
 // a few pose channels) and every enemy's health folded into one hash per segment. A refactor that changes nothing must give the
 // same hashes, run for run. (Each run opens a fresh page, so the random sequence is the same.)
 //   node dev/tools/run.mjs dev/scenarios/fingerprint.js            → { segments: { name: hash }, ... }
-const P = Player, out = {}, trace = {}; Gun.build(P.fig); // his guns made before anything's measured (making 3D objects draws random numbers for their ids) if (ARGS.brk !== 1) Settings.set('breakables', false); // breaks drift run to run (CS-170): off unless --arg brk=1
+const P = Player, out = {}, trace = {};
+// his guns made before anything's measured (making 3D objects draws random numbers for their ids)
+Gun.build(P.fig);
+// Breaks used to drift run to run, so this switched them off (--arg brk=0 still does). The comment above swallowed this line
+// until 2026-10-05, so it never ran; the drift itself is gone since the simulation got its own random stream (CS-170).
+if (ARGS.brk === 0) Settings.set('breakables', false);
 let h = 0x811c9dc5, rows = 0; const mix = (v) => { const s = typeof v === 'number' ? v.toFixed(4) : String(v); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } };
 const clipName = (c) => { if (!c) return '-'; for (const k in A) if (A[k] === c) return k; return '?'; };
 const hs = []; const dump = []; const frame = () => { if (ARGS.hs) hs.push(h); if (ARGS.dbg || ARGS.dumpAll) dump.push([P.x, P.y, P.z, P.yaw, P.state, P.hp, Combat.debt, clipName(P.anim.clip), P.anim.clipT || 0, clipName(P.anim.overlay), P.anim.ovW || 0, Time.hitstop, Time.real, P.time, ...['hy', 'lean', 'rR', 'aR', 'bP', 'bY', 'rL'].map((k) => P.anim.pose[k] || 0), ...Enemies.list.map((e) => [e.hp, e.x, e.z, e.state].join('/'))].map((v) => typeof v === 'number' ? +v.toFixed(4) : v).join(' ')); rows++; mix(P.x); mix(P.y); mix(P.z); mix(P.yaw); mix(P.state); mix(P.hp); mix(Combat.debt); const p = P.anim.pose; for (const k of ['hy', 'lean', 'rR', 'aR', 'bP', 'bY', 'rL']) mix(p[k] || 0); for (const e of Enemies.list) { mix(e.hp); mix(e.x); mix(e.z); mix(e.state); } };

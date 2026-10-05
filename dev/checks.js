@@ -164,9 +164,9 @@ check('determinism', () => {
   // Counters) can still make run 1 differ from what came before. Runs 2 and 3 start from the same leftovers, so they must
   // match: if they don't, something reads the wall clock or an unseeded random (2026-10-01: setTimeout and the sound's
   // randoms were both found this way and moved onto the game's clock and their own stream, dev/harness.js)
-  // (breakables off here: a prop broken mid-run makes repeat runs drift ~0.3 m and the cause isn't found yet, CS-170; co-op sends
-  // breaks over the net, so play doesn't depend on it. This check guards the rest of the simulation.)
-  const brk0 = Settings.v.breakables; Settings.v.breakables = false;
+  // (breakables on: the ~0.3 m drift when a prop broke came from the game sharing Math.random with three.js and the sparks; the
+  // simulation has its own seeded stream now, util.js Sim, CS-170, 2026-10-05. Since then all three runs match, the first too.)
+  const brk0 = Settings.v.breakables; Settings.v.breakables = true;
   const A = play(), B = play(), C3 = play(); Settings.v.breakables = brk0;
   return { ok: B === C3 ? (A === B ? true : 'warn') : false, detail: B !== C3 ? `repeat runs differ: ${B} | ${C3}` : A === B ? 'three runs identical' : `repeat runs identical; the first differs (deeper leftovers from the last check): ${A} | ${B}` };
 });
@@ -183,6 +183,7 @@ check('restart', () => {
   fresh(9, false); const a = snap();
   const e = Enemies.spawn('ronin', Player.x + 1, Player.z + 2.5, { spawn: 'none' }); face(e); window.__auto = true;
   __run(5, (i) => { if (i % 15 === 0) tap('Mouse0'); if (i === 120) tap('ShiftLeft'); });
+  Abilities.surgeT = 6; // a Surge still running at the restart (it carried into the next fight until 2026-10-05)
   window.__auto = false; const b = (fresh(9, false), snap());
   const diff = Object.keys(a).filter((k) => a[k] !== b[k]).map((k) => `${k} ${a[k]}→${b[k]}`);
   return { ok: diff.length ? 'warn' : true, detail: diff.length ? `${diff.length} values carried over: ${diff.slice(0, 12).join(', ')}${diff.length > 12 ? ' …' : ''}` : 'nothing carried over', data: diff };

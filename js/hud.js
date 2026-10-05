@@ -93,7 +93,7 @@ const HUD = {
     if (a.hpPrev === null) a.hpPrev = hp;
     if (hp < a.hpPrev - 0.5) { // hurt: the bar jolts and cracks where it lost, ink spatters the edges
       const lost = (a.hpPrev - hp) / mh; a.hurtT = 1; a.hurtChunk = [hp / mh, a.hpPrev / mh, now]; a.shake = Math.min(1, 0.4 + lost * 4);
-      for (let i = 0; i < 3 + Math.min(4, Math.round(lost * 20)); i++) { const edge = Math.random() < 0.5; a.splats.push({ x: edge ? rand(0, W * 0.3) : rand(0, W), y: edge ? rand(0, H * 0.25) : H - rand(0, H * 0.12), r: rand(10, 34) * s, t: now, n: 5 + Math.floor(rand(0, 5)), seed: Math.random() * 10 }); }
+      for (let i = 0; i < 3 + Math.min(4, Math.round(lost * 20)); i++) { const edge = Math.random() < 0.5; a.splats.push({ x: edge ? crand(0, W * 0.3) : crand(0, W), y: edge ? crand(0, H * 0.25) : H - crand(0, H * 0.12), r: crand(10, 34) * s, t: now, n: 5 + Math.floor(crand(0, 5)), seed: Math.random() * 10 }); }
       if (a.splats.length > 14) a.splats.splice(0, a.splats.length - 14);
     } else if (hp > a.hpPrev + 0.5) a.healT = 1;
     a.hpPrev = hp;
@@ -102,7 +102,7 @@ const HUD = {
     if (d > a.debtPrev) { for (let i = a.debtPrev; i < d; i++) a.births[i] = now + (i - a.debtPrev) * 0.025; } // each new mark slashes in, a stagger apart
     else if (d < a.debtPrev) { // spent: the marks fly off
       const lay = this.markLayout(a.debtPrev, W, H, s, cx);
-      for (let i = d; i < a.debtPrev && a.fly.length < 60; i++) { const p = lay[i]; a.fly.push({ x: p[0], y: p[1], vx: rand(-80, 80) * s, vy: rand(-260, -120) * s, rot: 0.35, vr: rand(-12, 12), t: now }); }
+      for (let i = d; i < a.debtPrev && a.fly.length < 60; i++) { const p = lay[i]; a.fly.push({ x: p[0], y: p[1], vx: crand(-80, 80) * s, vy: crand(-260, -120) * s, rot: 0.35, vr: crand(-12, 12), t: now }); }
       a.births.length = d;
     }
     if (a.debtPrev < Tune.get('costRelease') && d >= Tune.get('costRelease')) a.readyAt = now; // the Counter is ready: a gold sweep and a stamp
@@ -125,10 +125,10 @@ const HUD = {
   edgeWarnAt(x, y, z) { this.edges.push({ p: [x, y, z], t: 0 }); },
   worldText(x, y, z, str, { size = 22, color = '#fff', life = 1.2, vy = 30, pop = 1.6, num = false, tag = '', code = '' } = {}) {
     if (!num) for (let k = 0; k < 5; k++) { if (!this.texts.some((t) => Math.hypot(t.x - x, t.z - z) < 1.5 && Math.abs(t.y - y) < 0.4)) break; y += 0.45; }
-    const t = { x, y, z, str, size, color, life, max: life, rise: 0, vy, pop, num, tag, code, vx: num ? rand(-55, 55) : 0, dx: 0, tilt: num ? rand(-0.12, 0.12) : 0, seed: Math.random() * 100 };
+    const t = { x, y, z, str, size, color, life, max: life, rise: 0, vy, pop, num, tag, code, vx: num ? crand(-55, 55) : 0, dx: 0, tilt: num ? crand(-0.12, 0.12) : 0, seed: Math.random() * 100 };
     this.texts.push(t); return t;
   },
-  worldKanji(x, y, z, ch, { size = 48, life = 0.3 } = {}) { this.kanjis.push({ x, y, z, ch, size, life, max: life, rot: rand(-0.2, 0.2) }); },
+  worldKanji(x, y, z, ch, { size = 48, life = 0.3 } = {}) { this.kanjis.push({ x, y, z, ch, size, life, max: life, rot: crand(-0.2, 0.2) }); },
 
   update(dt) {
     this.hpShown = damp(this.hpShown, Player.hp, 20, dt);

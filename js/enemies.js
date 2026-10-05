@@ -97,7 +97,7 @@ class Enemy {
     this.posture = 0; this.postureMax = cfg.posture + (this.elite ? 2 : 0);
     this.alive = true; this.state = 'spawn'; this.stateT = 0;
     this.onGround = false; this.cooldown = rand(0.6, 1.4) + (opts.delay || 0);
-    this.seed = Math.random() * 100; this.side = chance(0.5) ? 1 : -1; this.time = 0; this.runPhase = 0;
+    this.seed = rand(0, 100); this.side = chance(0.5) ? 1 : -1; this.time = 0; this.runPhase = 0;
     this.atk = null; this.glintT = 0; this.glintHeavy = false; this.hitFlash = 0; this.frozenT = 0; this.shownHpT = 0;
     this.attackCount = 0; this.simple = !!opts.simple;
     const gy = World.groundAt(x, z); this.hoverY = gy + 4.5; this.leash = opts.leash || null;
@@ -787,7 +787,7 @@ class Enemy {
 
 function weighted(opts) {
   const tot = opts.reduce((s, o) => s + o[1], 0);
-  let r = Math.random() * tot;
+  let r = rand(0, tot);
   for (const o of opts) { r -= o[1]; if (r <= 0) return o[0]; }
   return opts[0][0];
 }

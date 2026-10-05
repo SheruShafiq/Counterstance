@@ -493,7 +493,7 @@ const Sound = (() => {
     tone({ type: 'sawtooth', f: 240, f2: 90, t, a: 0.005, d: 0.3, gain: 0.05, dest: d });
   }
   function finisherBeat(i = 0) { // the finisher's cuts: drier, closer and heavier than a string's, a step down each time
-    if (!ok()) return; const t = now(), d = out('sfx', 0), f = ([2400, 1900, 1400][i] || 1600) * rand(0.97, 1.03);
+    if (!ok()) return; const t = now(), d = out('sfx', 0), f = ([2400, 1900, 1400][i] || 1600) * crand(0.97, 1.03);
     crack({ t, gain: 0.6, dest: d, f: 3500 - i * 500, d: 0.018 });
     noise({ t, a: 0.002, d: 0.09, gain: 0.8, dest: d, filter: 'bandpass', f, f2: f * 0.4, q: 3 });
     noise({ buf: brown, t: t + 0.01, a: 0.002, d: 0.12, gain: 1.05, dest: d, filter: 'lowpass', f: 380 });
@@ -537,7 +537,7 @@ const Sound = (() => {
     noise({ buf: brown, t, a: 0.002, d: 0.25, gain: 0.7, dest: d, filter: 'lowpass', f: 700, f2: 160 });
     crack({ t: t + 0.04, gain: 0.55, dest: d, f: 2200, d: 0.02 }); // the bone
     crack({ t: t + 0.09, gain: 0.35, dest: d, f: 1600, d: 0.03 });
-    for (let i = 0; i < 4; i++) noise({ buf: brown, t: t + 0.35 + i * rand(0.06, 0.14), a: 0.002, d: 0.12, gain: rand(0.25, 0.45), dest: d, filter: 'lowpass', f: rand(250, 500) }); // the pieces land, wet
+    for (let i = 0; i < 4; i++) noise({ buf: brown, t: t + 0.35 + i * crand(0.06, 0.14), a: 0.002, d: 0.12, gain: crand(0.25, 0.45), dest: d, filter: 'lowpass', f: crand(250, 500) }); // the pieces land, wet
     sub({ t, f: 70, f2: 28, d: 0.5, gain: 0.8, dest: d });
     duckWorld(0.3, 0.12, 0.4);
   }
@@ -682,9 +682,9 @@ const Sound = (() => {
     schedulePulse();
     crackleT -= dt;
     if (crackleT <= 0) {
-      crackleT = rand(0.03, 0.2);
+      crackleT = crand(0.03, 0.2);
       const v = Settings.get('rain') ?? 0.3;
-      if (v > 0) noise({ d: rand(0.004, 0.02), gain: rand(0.01, 0.05) * (0.6 + intensity) * v, dest: out('world', rand(-1, 1)), filter: 'highpass', f: rand(1500, 5000) });
+      if (v > 0) noise({ d: crand(0.004, 0.02), gain: crand(0.01, 0.05) * (0.6 + intensity) * v, dest: out('world', crand(-1, 1)), filter: 'highpass', f: crand(1500, 5000) });
     }
   }
 
@@ -740,7 +740,7 @@ const Sound = (() => {
     tone({ type: 'sine', f: 165, f2: 58, t, a: 0.002, d: 0.15, gain: 0.3 * L, dest: d, fEnd: 0.11 });
     if (heavy) { steelRing(t, f0 * 0.5, 0.4 * L, d, 1.1); sub({ t, f: 120, f2: 34, d: 0.5, gain: 0.8, dest: d }); scrape(t + 0.03, 0.42, pan); }
     // welding spatter: the sparks tick as they land
-    for (let i = 0, n = heavy ? 14 : 9; i < n; i++) crack({ t: t + rand(0.14, 0.85), gain: rand(0.012, 0.045), dest: out('sfx', clamp(pan + rand(-0.4, 0.4), -1, 1)), f: rand(3500, 9000), d: rand(0.002, 0.006) });
+    for (let i = 0, n = heavy ? 14 : 9; i < n; i++) crack({ t: t + crand(0.14, 0.85), gain: crand(0.012, 0.045), dest: out('sfx', clamp(pan + crand(-0.4, 0.4), -1, 1)), f: crand(3500, 9000), d: crand(0.002, 0.006) });
   }
   // A bind: the ring, a thud of bodies bracing, a short drop.
   function parryMedium({ pan = 0, tier = 0 }) {
@@ -1089,11 +1089,11 @@ const Sound = (() => {
   const CUT_VOICE = [1, 1.12, 0.9, 1.06, 0.8]; let crackRR = 0;
   function slashHit({ pan = 0, power = 1, stop = 0, cut = 0, chain = 0, punish = false, seq = 0 }) {
     if (!ok()) return;
-    const t0 = now() + seq * 0.014, g = (seq ? 0.5 : 1) * Math.pow(10, rand(-1.5, 1.5) / 20), d = out('sfx', pan);
-    const semi = Math.min(5, Math.floor(chain / 2)), pitch = CUT_VOICE[cut % 5] * Math.pow(2, (semi + rand(-0.4, 0.4)) / 12); // a voice per cut, rising with the chain
+    const t0 = now() + seq * 0.014, g = (seq ? 0.5 : 1) * Math.pow(10, crand(-1.5, 1.5) / 20), d = out('sfx', pan);
+    const semi = Math.min(5, Math.floor(chain / 2)), pitch = CUT_VOICE[cut % 5] * Math.pow(2, (semi + crand(-0.4, 0.4)) / 12); // a voice per cut, rising with the chain
     const cf = [2200, 2600, 3000][crackRR++ % 3] * pitch;
     crack({ t: t0, gain: 0.9 * g, dest: d, f: cf, d: 0.02 }); // contact: the crack...
-    for (let i = 0, tt = t0; i < 14; i++, tt += rand(0.003, 0.006)) noise({ t: tt, a: 0.0005, d: 0.0008, gain: 0.16 * g * (1 - i / 16), dest: d, filter: 'bandpass', f: 6000 - i * 280, q: 2 }); // ...and the tear through the body
+    for (let i = 0, tt = t0; i < 14; i++, tt += crand(0.003, 0.006)) noise({ t: tt, a: 0.0005, d: 0.0008, gain: 0.16 * g * (1 - i / 16), dest: d, filter: 'bandpass', f: 6000 - i * 280, q: 2 }); // ...and the tear through the body
     if (punish) { crack({ t: t0, gain: 0.4, dest: d, f: 3400, d: 0.006 }); sub({ t: t0, f: 140, f2: 60, d: 0.1, gain: 0.5, dest: d }); }
     const t = t0 + stop * 0.8; // the weight lands as time resumes, not into the frozen frame
     noise({ t, d: 0.09, gain: 0.85 * g, dest: d, filter: 'lowpass', f: 2200 * pitch, f2: 400 });
@@ -1226,7 +1226,7 @@ const Sound = (() => {
   function thunderWarn({ pan = 0 }) {
     if (!ok()) return;
     const t = now(); const d = out('world', pan);
-    for (let i = 0; i < 10; i++) crack({ t: t + i * rand(0.03, 0.09), gain: rand(0.03, 0.09), dest: d, f: rand(2000, 7000), d: 0.01 });
+    for (let i = 0; i < 10; i++) crack({ t: t + i * crand(0.03, 0.09), gain: crand(0.03, 0.09), dest: d, f: crand(2000, 7000), d: 0.01 });
   }
   function thunder({ pan = 0, near = true }) {
     if (!ok()) return;
@@ -1251,7 +1251,7 @@ const Sound = (() => {
   function debrisBreak({ pan = 0, heavy = false }) {
     if (!ok()) return;
     const t = now(); const d = out('world', pan);
-    for (let i = 0; i < (heavy ? 7 : 4); i++) noise({ t: t + i * 0.02, d: 0.05, gain: 0.3, dest: d, filter: 'bandpass', f: rand(800, 3000), q: 3 });
+    for (let i = 0; i < (heavy ? 7 : 4); i++) noise({ t: t + i * 0.02, d: 0.05, gain: 0.3, dest: d, filter: 'bandpass', f: crand(800, 3000), q: 3 });
     noise({ buf: brown, t, d: heavy ? 0.7 : 0.25, gain: heavy ? 0.9 : 0.4, dest: d, filter: 'lowpass', f: 400, verbAmt: 0.2 });
   }
   function rumble({ dur = 2.5 }) {
@@ -1442,7 +1442,7 @@ const Sound = (() => {
   }
   function releaseSlash(i) {
     if (!ok()) return;
-    const t = now(); const d = out('sfx', rand(-0.6, 0.6));
+    const t = now(); const d = out('sfx', crand(-0.6, 0.6));
     crack({ t, gain: 0.8, dest: d, f: 3000 + i * 300, d: 0.025 });
     noise({ t, a: 0.003, d: 0.22, gain: 0.55, dest: d, filter: 'bandpass', f: 5000, f2: 500, q: 1.2, verbAmt: 0.4 });
     sub({ t, f: 130, f2: 40, d: 0.2, gain: 0.7, dest: d });
@@ -1489,7 +1489,7 @@ const Sound = (() => {
     glide(windG.gain, muted ? 0 : Math.min(0.55, k * 0.008) * (diving ? 1.3 : 1), t, 0.08);
     glide(windF.frequency, Math.min(9000, 350 + k * 28), t, 0.1);
     glide(roarG.gain, muted || !diving ? 0 : Math.min(0.8, Math.max(0, fallV - 22) * 0.012), t, 0.1);
-    if (diving && fallV > 26 && ok() && Math.random() < Math.min(0.5, (fallV - 26) * 0.01)) crack({ t, gain: rand(0.02, 0.07), dest: out('sfx', rand(-0.6, 0.6)), f: rand(2000, 6000), d: rand(0.003, 0.01) });
+    if (diving && fallV > 26 && ok() && Math.random() < Math.min(0.5, (fallV - 26) * 0.01)) crack({ t, gain: crand(0.02, 0.07), dest: out('sfx', crand(-0.6, 0.6)), f: crand(2000, 6000), d: crand(0.003, 0.01) });
   }
   function rushLaunch(bonus = 0) { // the launching step: a boom under the feet
     if (!ok()) return;
@@ -1617,7 +1617,7 @@ const Sound = (() => {
     sub({ t, f: 70, f2: 30, d: 0.4 + k * 0.2, gain: 0.5 + k * 0.4, dest: d });
   }
   function cloudPass(k = 0.5) { // through a deck of cloud: a soft wet whoosh
-    if (!ok()) return; const t = now(), d = out('sfx', rand(-0.3, 0.3));
+    if (!ok()) return; const t = now(), d = out('sfx', crand(-0.3, 0.3));
     noise({ t, a: 0.06, d: 0.45, gain: 0.12 + k * 0.14, dest: d, filter: 'bandpass', f: 500, f2: 2600, q: 0.8, verbAmt: 0.3 });
     noise({ t: t + 0.05, a: 0.02, d: 0.25, gain: 0.05 + k * 0.05, dest: d, filter: 'highpass', f: 5000 });
   }
@@ -1718,7 +1718,7 @@ const Sound = (() => {
     if (!impBuf || impBuf.sampleRate !== ctx.sampleRate) { impBuf = ctx.createBuffer(1, 96, ctx.sampleRate); const d = impBuf.getChannelData(0); d[0] = 1; for (let i = 1; i < 96; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / 14) * 0.6; } // the strike: a spike and a breath of noise (~2 ms)
     s.buffer = impBuf; const eg = ctx.createGain(); eg.gain.value = 1; s.connect(eg);
     M.r.forEach((r, i) => {
-      const f = M.f * pitch * r * (1 + rand(-0.012, 0.012)); if (f > 18000) return; const dec = M.d[i] * damp;
+      const f = M.f * pitch * r * (1 + crand(-0.012, 0.012)); if (f > 18000) return; const dec = M.d[i] * damp;
       const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = Math.min(900, Math.PI * f * dec / 6.9); // Q from the decay time (-60 dB)
       const g = ctx.createGain(); g.gain.value = gain * M.g[i] * bp.Q.value * ctx.sampleRate / (2 * Math.PI * f) * 6; // a narrow band rings only as loud as its bandwidth lets an impulse in: this makes each mode ring at about `gain`
       eg.connect(bp); bp.connect(g); g.connect(dest);
@@ -1750,9 +1750,9 @@ const Sound = (() => {
   // Grit: many tiny grains through a band, their gaps widening like debris settling under gravity (n grains over d seconds).
   function grit({ t = now(), d = 0.6, n = 30, f = 2500, q = 3, gain = 0.25, dest, settle = true, spread = 0.6 }) {
     for (let i = 0; i < n; i++) {
-      const u = i / n, tt = t + (settle ? Math.pow(u, 0.6) : u) * d + rand(-0.01, 0.01) * d;
-      const g = gain * (1 - u * 0.85) * rand(0.4, 1), p = out('sfx', rand(-spread, spread));
-      noise({ t: Math.max(t, tt), a: 0.0003, d: rand(0.002, 0.012), gain: g, dest: p, filter: 'bandpass', f: f * rand(0.6, 1.6), q });
+      const u = i / n, tt = t + (settle ? Math.pow(u, 0.6) : u) * d + crand(-0.01, 0.01) * d;
+      const g = gain * (1 - u * 0.85) * crand(0.4, 1), p = out('sfx', crand(-spread, spread));
+      noise({ t: Math.max(t, tt), a: 0.0003, d: crand(0.002, 0.012), gain: g, dest: p, filter: 'bandpass', f: f * crand(0.6, 1.6), q });
     }
   }
   // A rush of air that rises (or falls) and is cut dead: wide (a different noise in each ear), never a tone.
@@ -1762,7 +1762,7 @@ const Sound = (() => {
       const s = ctx.createBufferSource(); s.buffer = pink; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = q;
       bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + d);
       const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + d * (cut ? 0.92 : 0.4)); g.gain.exponentialRampToValueAtTime(0.0001, t + d + (cut ? 0.004 : d));
-      s.connect(bp); bp.connect(g); g.connect(p); s.start(t, rand(0, 1.5)); s.stop(t + d * 2 + 0.02);
+      s.connect(bp); bp.connect(g); g.connect(p); s.start(t, crand(0, 1.5)); s.stop(t + d * 2 + 0.02);
     }
   }
   // The rooftops answering: two short slaps off the buildings, darker each time (a city at night is a hard, open space).
@@ -1786,11 +1786,11 @@ const Sound = (() => {
   function elimCut(step = 0, { pan = 0, n = 1 } = {}) { // steel through someone: the snap, the blade's short ring (a cut, not a clang), the tear, the body
     if (!ok()) return; const t = now(), B = bus(pan * 0.6, { drive: 1.5 }), more = Math.min(3, Math.max(0, n - 1));
     snap({ t, gain: 1, dest: B, bright: 1.2 }); crunch({ t: t + 0.001, f: [700, 560, 820][step % 3], d: 0.07, gain: 0.55, dest: B });
-    modal({ t, mat: 'katana', pitch: [1, 0.84, 1.12][step % 3] * rand(0.98, 1.02), gain: 0.12, dest: B, damp: 0.45, verbAmt: 0.15 });
+    modal({ t, mat: 'katana', pitch: [1, 0.84, 1.12][step % 3] * crand(0.98, 1.02), gain: 0.12, dest: B, damp: 0.45, verbAmt: 0.15 });
     noise({ t: t + 0.002, a: 0.001, d: 0.11, gain: 0.5, dest: B, filter: 'bandpass', f: 3200, f2: 900, q: 1.2, shaper: softCurve }); // the tear
-    modal({ t: t + 0.004, mat: 'body', pitch: rand(0.9, 1.1), gain: 0.5, dest: B });
+    modal({ t: t + 0.004, mat: 'body', pitch: crand(0.9, 1.1), gain: 0.5, dest: B });
     thump({ t: t + 0.004, f: [52, 46, 58][step % 3], d: 0.22, gain: 0.38, dest: B, click: 0 });
-    for (let i = 0; i < more; i++) { const tt = t + 0.018 + i * rand(0.012, 0.02); snap({ t: tt, gain: 0.45, dest: B, bright: 0.6 }); modal({ t: tt, mat: 'body', pitch: rand(0.8, 1.2), gain: 0.35, dest: B }); } // whoever stood beside them
+    for (let i = 0; i < more; i++) { const tt = t + 0.018 + i * crand(0.012, 0.02); snap({ t: tt, gain: 0.45, dest: B, bright: 0.6 }); modal({ t: tt, mat: 'body', pitch: crand(0.8, 1.2), gain: 0.35, dest: B }); } // whoever stood beside them
     if (step === 0) { air({ t: t + 0.01, d: 0.16, f0: 400, f1: 2400, gain: 0.25, dest: B, cut: false }); roar({ t: t + 0.01, d: 0.3, gain: 0.12, dest: B, f: 1100 }); } // the launch: they go up on a gust, the cut white hot
     if (step === 1) air({ t: t + 0.005, d: 0.14, f0: 2600, f1: 380, gain: 0.22, dest: B, cut: false }); // driven down
     if (step === 2) air({ t: t + 0.005, d: 0.14, f0: 500, f1: 3400, gain: 0.2, dest: B, cut: false }); // and back up
@@ -1806,13 +1806,13 @@ const Sound = (() => {
     if (!ok()) return; const t = now(), B = bus(0, { drive: 2 }), r = t + Math.max(0.03, hold * 0.8);
     snap({ t, gain: 1, dest: B, bright: 1.2 }); crunch({ t, f: 520, d: 0.12, gain: 0.7, dest: B }); crunch({ t: r, f: 900, d: 0.08, gain: 0.4, dest: B });
     modal({ t, mat: 'katana', pitch: 0.7, gain: 0.1, dest: B, damp: 0.6, verbAmt: 0.3 });
-    modal({ t: t + 0.002, mat: 'stone', pitch: rand(0.95, 1.05), gain: 0.7, dest: B });
+    modal({ t: t + 0.002, mat: 'stone', pitch: crand(0.95, 1.05), gain: 0.7, dest: B });
     modal({ t: t + 0.004, mat: 'slab', pitch: 1, gain: 0.6, dest: B, verbAmt: 0.25 });
     thump({ t, f: 40, from: 4, drop: 0.016, d: 0.9, gain: 0.55, dest: B, click: 0 });
     noise({ buf: brown, t: r, a: 0.004, d: 1.2, gain: 0.3, dest: B, filter: 'lowpass', f: 1400, f2: 70, fTime: 1.1, verbAmt: 0.35 }); // the rumble after
     grit({ t: r + 0.04, d: 0.9, n: 34, f: 1800, q: 2.5, gain: 0.45, dest: B }); // slabs and chips raining back down
     roar({ t: r, d: 0.75, gain: 0.35, dest: B, f: 750 }); // the cut burning
-    for (let i = 0; i < Math.min(4, n - 1); i++) modal({ t: t + 0.01 + i * 0.013, mat: 'body', pitch: rand(0.7, 1.1), gain: 0.4, dest: B }); // everyone it took
+    for (let i = 0; i < Math.min(4, n - 1); i++) modal({ t: t + 0.01 + i * 0.013, mat: 'body', pitch: crand(0.7, 1.1), gain: 0.4, dest: B }); // everyone it took
     slap({ t, src: B, gain: 0.3, times: [0.09, 0.17, 0.29] });
     duckWorld(0.25, Math.max(0.06, hold), 0.4);
   }
@@ -1861,7 +1861,7 @@ const Sound = (() => {
     if (edge) flange({ t: t + d * 0.25, d: d * 0.6, f0: f1 * 1.4, f1: f1 * 0.9, gain: gain * edge * 0.5, dest, fb: 0.7, hp: 1200 });
   }
   function cloth({ t = now(), gain = 0.2, dest, n = 2 }) { // fabric snapping taut: a couple of short bands, a few ms apart
-    for (let i = 0; i < n; i++) noise({ t: t + i * rand(0.006, 0.012), a: 0.001, d: rand(0.02, 0.04), gain: gain * (1 - i * 0.3), dest, filter: 'bandpass', f: rand(1100, 2600), q: 1.3 });
+    for (let i = 0; i < n; i++) noise({ t: t + i * crand(0.006, 0.012), a: 0.001, d: crand(0.02, 0.04), gain: gain * (1 - i * 0.3), dest, filter: 'bandpass', f: crand(1100, 2600), q: 1.3 });
   }
   function gas({ t = now(), d = 0.25, gain = 0.3, dest, f = 3800, flutter = 28 }) { // pressurised gas from the rig: an instant hiss that sags, with a flutter in it
     const s = ctx.createBufferSource(); s.buffer = white; const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.setValueAtTime(f, t); hp.frequency.exponentialRampToValueAtTime(f * 0.45, t + d);
@@ -1870,8 +1870,8 @@ const Sound = (() => {
     s.connect(hp); hp.connect(am); am.connect(g); g.connect(dest); s.start(t, Math.random() * 1.5); s.stop(t + d + 0.02); lfo.start(t); lfo.stop(t + d + 0.02);
   }
   function scuff({ t = now(), gain = 0.3, dest, wet = 0 }) { // a foot on stone: grit and a dull knock
-    noise({ t, a: 0.002, d: 0.05, gain: gain * 0.7, dest, filter: 'bandpass', f: rand(1800, 3200), q: 1.1 });
-    modal({ t, mat: 'stone', pitch: rand(1.1, 1.5), gain: gain * 0.35, dest, damp: 0.6 });
+    noise({ t, a: 0.002, d: 0.05, gain: gain * 0.7, dest, filter: 'bandpass', f: crand(1800, 3200), q: 1.1 });
+    modal({ t, mat: 'stone', pitch: crand(1.1, 1.5), gain: gain * 0.35, dest, damp: 0.6 });
     if (wet) noise({ t: t + 0.004, a: 0.001, d: 0.07, gain: wet * gain, dest, filter: 'highpass', f: 5000 }); // rain on the roof: a splash
   }
   // ── Every action its own sound (CS-161, 2026-10-02) ────────────────────────────────────────────────────────────────────────
@@ -1885,7 +1885,7 @@ const Sound = (() => {
   function townGlass(o) {
     const t=now(),B=bus2(o.pan||0,{world:true,drive:1.2,space:.16});
     snap({t,gain:.7,bright:1.6,dest:B});crunch({t:t+.006,f:3200,d:.035,gain:.4,dest:B});
-    for(let i=0;i<7;i++)modal({t:t+.018+i*.033,mat:'katana',pitch:rand(1.4,2.7),gain:.008*(1-i*.09),damp:.08,dest:B});
+    for(let i=0;i<7;i++)modal({t:t+.018+i*.033,mat:'katana',pitch:crand(1.4,2.7),gain:.008*(1-i*.09),damp:.08,dest:B});
     grit({t:t+.025,d:.65,n:22,f:6200,q:4,gain:.18,dest:B});
   }
   function townMetal(o) {
@@ -1899,13 +1899,13 @@ const Sound = (() => {
     const t=now(),B=bus2(o.pan||0,{world:true,drive:2.4,space:.2});
     snap({t,gain:.85,bright:.7,dest:B});crunch({t,f:570,d:.085,gain:.7,dest:B});
     modal({t,mat:'stone',pitch:.9,gain:.23,dest:B});thump({t,f:68,d:.28,gain:.4,dest:B});
-    for(let i=0;i<5;i++)modal({t:t+.06+i*.045,mat:'stone',pitch:rand(1.1,2),gain:.08*(1-i*.14),dest:B});
+    for(let i=0;i<5;i++)modal({t:t+.06+i*.045,mat:'stone',pitch:crand(1.1,2),gain:.08*(1-i*.14),dest:B});
     grit({t:t+.035,d:.8,n:24,f:1600,q:2,gain:.22,dest:B});
   }
   function townCollapse(o) {
     const t=now(),B=bus2(o.pan||0,{world:true,drive:2.5,space:.23});
     crunch({t,f:440,d:.2,gain:.35,dest:B});
-    for(let i=0;i<5;i++){const ti=t+i*.16;modal({t:ti,mat:'stone',pitch:rand(.8,1.3),gain:.16/(1+i*.2),dest:B});thump({t:ti,f:85+i*4,d:.27,gain:.12,dest:B,click:.1});crunch({t:ti+.012,f:680+i*150,d:.07,gain:.24,dest:B});}
+    for(let i=0;i<5;i++){const ti=t+i*.16;modal({t:ti,mat:'stone',pitch:crand(.8,1.3),gain:.16/(1+i*.2),dest:B});thump({t:ti,f:85+i*4,d:.27,gain:.12,dest:B,click:.1});crunch({t:ti+.012,f:680+i*150,d:.07,gain:.24,dest:B});}
     grit({t:t+.08,d:1.15,n:32,f:1500,q:2,gain:.17,dest:B});
   }
   function townPressure(o) {
@@ -1959,7 +1959,7 @@ const Sound = (() => {
     strainShove: [() => swing({ power: 1.5 }), () => { const t = now(), B = bus2(0); swish({ t, d: 0.18, f0: 300, f1: 1500, gain: 0.3, dest: B, edge: 0.3 }); scuff({ t, gain: 0.4, dest: B }); thump({ t, f: 70, d: 0.1, gain: 0.2, dest: B, click: 0 }); }],
     // hits
     hit: [(o) => slashHit(o), (o) => { const { pan = 0, power = 1, stop = 0, cut: c = 0, chain = 0, punish = false, seq = 0 } = o, t0 = now() + seq * 0.014, g = (seq ? 0.55 : 1) * vary(1, 0.15), B = bus2(pan * 0.6, { drive: 1.5, space: 0.1 });
-      const pitch = CUT_VOICE[c % 5] * Math.pow(2, (Math.min(5, Math.floor(chain / 2)) + rand(-0.4, 0.4)) / 12); // a voice per cut, rising with the chain (as before)
+      const pitch = CUT_VOICE[c % 5] * Math.pow(2, (Math.min(5, Math.floor(chain / 2)) + crand(-0.4, 0.4)) / 12); // a voice per cut, rising with the chain (as before)
       snap({ t: t0, gain: 0.9 * g, dest: B, bright: 1.1 }); crunch({ t: t0 + 0.001, f: [650, 560, 760, 520, 880][c % 5] * pitch, d: 0.06, gain: 0.45 * g, dest: B });
       modal({ t: t0, mat: 'katana', pitch: pitch * 1.1, gain: 0.024, dest: B, damp: 0.35 }); noise({ t: t0 + 0.002, a: 0.001, d: 0.09, gain: 0.4 * g, dest: B, filter: 'bandpass', f: 3000 * pitch, f2: 900, q: 1.2, shaper: softCurve });
       if (punish) { snap({ t: t0 + 0.004, gain: 0.4, dest: B, bright: 1.5 }); crunch({ t: t0, f: 420, d: 0.05, gain: 0.35, dest: B }); }
@@ -1975,16 +1975,16 @@ const Sound = (() => {
     chip_metal: [(o) => debrisBreak({ pan: o.pan || 0 }), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true, space: 0.25 }); snap({ t, gain: 0.5, dest: B }); modal({ t, mat: 'plate', pitch: vary(1.2), gain: 0.05, dest: B, damp: 0.9, verbAmt: 0.2 }); }],
     chip_tile: [(o) => debrisBreak({ pan: o.pan || 0 }), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true }); snap({ t, gain: 0.45, dest: B, bright: 1.3 }); modal({ t, mat: 'stone', pitch: 2.6, gain: 0.22, dest: B, damp: 0.4 }); grit({ t, d: 0.15, n: 5, f: 3000, gain: 0.08, dest: B }); }],
     chip_stone: [(o) => debrisBreak({ pan: o.pan || 0 }), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true }); snap({ t, gain: 0.55, dest: B }); modal({ t, mat: 'stone', pitch: 1.3, gain: 0.3, dest: B }); grit({ t, d: 0.25, n: 8, f: 2200, gain: 0.1, dest: B }); }],
-    break_wood: [(o) => debrisBreak({ pan: o.pan || 0, heavy: !!o.big }), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true, drive: 2, space: 0.2 }); snap({ t, gain: 0.8, dest: B }); for (let i = 0; i < 5; i++) noise({ t: t + i * rand(0.008, 0.02), a: 0.001, d: rand(0.04, 0.09), gain: 0.35, dest: B, filter: 'bandpass', f: rand(900, 2200), q: 2.5 }); thump({ t, f: 110, d: 0.12, gain: 0.3, dest: B }); grit({ t: t + 0.08, d: 0.6, n: 12, f: 1300, q: 2, gain: 0.15, dest: B }); }], // splintering: boards cracking one after another, then clattering down
+    break_wood: [(o) => debrisBreak({ pan: o.pan || 0, heavy: !!o.big }), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true, drive: 2, space: 0.2 }); snap({ t, gain: 0.8, dest: B }); for (let i = 0; i < 5; i++) noise({ t: t + i * crand(0.008, 0.02), a: 0.001, d: crand(0.04, 0.09), gain: 0.35, dest: B, filter: 'bandpass', f: crand(900, 2200), q: 2.5 }); thump({ t, f: 110, d: 0.12, gain: 0.3, dest: B }); grit({ t: t + 0.08, d: 0.6, n: 12, f: 1300, q: 2, gain: 0.15, dest: B }); }], // splintering: boards cracking one after another, then clattering down
     break_clay: [(o) => debrisBreak({ pan: o.pan || 0, heavy: !!o.big }), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true, drive: 1.5, space: 0.2 }); snap({ t, gain: 0.8, dest: B, bright: 1.5 }); modal({ t, mat: 'stone', pitch: 2.4, gain: 0.35, dest: B, damp: 0.6 }); grit({ t: t + 0.03, d: 0.5, n: 22, f: 3200, q: 3, gain: 0.2, dest: B }); noise({ buf: brown, t: t + 0.02, a: 0.01, d: 0.3, gain: 0.25, dest: B, filter: 'lowpass', f: 500 }); }], // a pot: a bright crack, shards skittering, the soil slumping out
     break_metal: [(o) => debrisBreak({ pan: o.pan || 0, heavy: !!o.big }), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true, drive: 2, space: 0.35 }); snap({ t, gain: 0.8, dest: B }); modal({ t, mat: 'plate', pitch: vary(0.9), gain: 0.12, dest: B, damp: 1.6, verbAmt: 0.3 }); modal({ t: t + 0.12, mat: 'plate', pitch: vary(1.3), gain: 0.06, dest: B, damp: 1 }); crunch({ t, f: 700, d: 0.08, gain: 0.35, dest: B }); }], // a vent folding: the clang, and the ring off the sheet as it lands
-    break_tile: [(o) => debrisBreak({ pan: o.pan || 0, heavy: !!o.big }), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true, space: 0.2 }); for (let i = 0; i < 6; i++) { const ti = t + i * rand(0.03, 0.07); snap({ t: ti, gain: 0.35, dest: B, bright: 1.4 }); modal({ t: ti, mat: 'stone', pitch: rand(2.2, 3), gain: 0.18, dest: B, damp: 0.5 }); } }], // tiles sliding off one by one, each its own clack
+    break_tile: [(o) => debrisBreak({ pan: o.pan || 0, heavy: !!o.big }), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true, space: 0.2 }); for (let i = 0; i < 6; i++) { const ti = t + i * crand(0.03, 0.07); snap({ t: ti, gain: 0.35, dest: B, bright: 1.4 }); modal({ t: ti, mat: 'stone', pitch: crand(2.2, 3), gain: 0.18, dest: B, damp: 0.5 }); } }], // tiles sliding off one by one, each its own clack
     break_stone: [(o) => debrisBreak({ pan: o.pan || 0, heavy: true }), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true, drive: 2.5, space: 0.3 }); snap({ t, gain: 1, dest: B }); modal({ t, mat: 'slab', gain: 0.45, dest: B }); thump({ t, f: 55, d: 0.35, gain: 0.45, dest: B }); grit({ t: t + 0.05, d: 0.8, n: 26, f: 1800, gain: 0.22, dest: B }); }], // a pillar: the crack, the slab, rubble pouring
     wallBreak: [(o) => debrisBreak({ pan: o.pan || 0, heavy: true }), (o) => { const t = now(), n = Math.min(12, o.n || 1), B = bus2(o.pan || 0, { world: true, drive: 3, space: 0.3 }); snap({ t, gain: 1, dest: B }); crunch({ t, f: 320, d: 0.14, gain: 0.7, dest: B }); modal({ t, mat: 'slab', pitch: vary(0.85), gain: 0.55, dest: B }); thump({ t, f: 42, from: 4, d: 0.5 + n * 0.04, gain: 0.6, dest: B }); grit({ t: t + 0.04, d: 0.6 + n * 0.08, n: 16 + n * 3, f: 1500, q: 2, gain: 0.25, dest: B }); }], // masonry blown out: a crack, the slabs, rubble pouring
-    collapse: [(o) => rumble ? rumble({}) : debrisBreak({ heavy: true }), (o) => { const t = now(), n = Math.min(40, o.n || 4), B = bus2(o.pan || 0, { world: true, drive: 2.5, space: 0.35 }); for (let i = 0; i < Math.min(8, 2 + n / 4); i++) { const ti = t + 0.15 + i * rand(0.05, 0.12); modal({ t: ti, mat: 'slab', pitch: rand(0.6, 1), gain: 0.4, dest: B }); thump({ t: ti, f: rand(36, 52), d: 0.3, gain: 0.35, dest: B, click: 0 }); } noise({ buf: brown, t: t + 0.1, a: 0.08, d: 1.2 + n * 0.03, gain: 0.4, dest: B, filter: 'lowpass', f: 700, f2: 90, fTime: 1.2 }); grit({ t: t + 0.2, d: 1.2, n: 30, f: 1300, gain: 0.25, dest: B }); }], // what's above comes down: a groan, then block after block landing, rubble rolling
+    collapse: [(o) => rumble ? rumble({}) : debrisBreak({ heavy: true }), (o) => { const t = now(), n = Math.min(40, o.n || 4), B = bus2(o.pan || 0, { world: true, drive: 2.5, space: 0.35 }); for (let i = 0; i < Math.min(8, 2 + n / 4); i++) { const ti = t + 0.15 + i * crand(0.05, 0.12); modal({ t: ti, mat: 'slab', pitch: crand(0.6, 1), gain: 0.4, dest: B }); thump({ t: ti, f: crand(36, 52), d: 0.3, gain: 0.35, dest: B, click: 0 }); } noise({ buf: brown, t: t + 0.1, a: 0.08, d: 1.2 + n * 0.03, gain: 0.4, dest: B, filter: 'lowpass', f: 700, f2: 90, fTime: 1.2 }); grit({ t: t + 0.2, d: 1.2, n: 30, f: 1300, gain: 0.25, dest: B }); }], // what's above comes down: a groan, then block after block landing, rubble rolling
     // Clyde's gun (CS-005): a heavy custom pistol and what it becomes. Shots are a supersonic crack, the bark of the round, the
     // buildings answering (a city's slap), the action cycling and the brass landing; never a "pew".
-    pistolShot: [() => gunshot({}), (o) => { const t = now(), B = bus2(o.pan || 0, { drive: 3, space: 0.25 }); snap({ t, gain: 1, dest: B, bright: 1.6 }); noise({ t, a: 0.0003, d: 0.02, gain: 0.7, dest: B, filter: 'highpass', f: 3500 }); crunch({ t, f: vary(520), d: 0.06, gain: 0.6, dest: B }); thump({ t, f: 58, d: 0.18, gain: 0.5, dest: B }); modal({ t: t + 0.035, mat: 'plate', pitch: vary(2.5), gain: 0.015, dest: B, damp: 0.25 }); modal({ t: t + rand(0.4, 0.55), mat: 'plate', pitch: rand(3.6, 4.4), gain: 0.008, dest: B, damp: 0.4 }); slap({ t, src: B, gain: 0.4, times: [0.07, 0.16, 0.31] }); }],
+    pistolShot: [() => gunshot({}), (o) => { const t = now(), B = bus2(o.pan || 0, { drive: 3, space: 0.25 }); snap({ t, gain: 1, dest: B, bright: 1.6 }); noise({ t, a: 0.0003, d: 0.02, gain: 0.7, dest: B, filter: 'highpass', f: 3500 }); crunch({ t, f: vary(520), d: 0.06, gain: 0.6, dest: B }); thump({ t, f: 58, d: 0.18, gain: 0.5, dest: B }); modal({ t: t + 0.035, mat: 'plate', pitch: vary(2.5), gain: 0.015, dest: B, damp: 0.25 }); modal({ t: t + crand(0.4, 0.55), mat: 'plate', pitch: crand(3.6, 4.4), gain: 0.008, dest: B, damp: 0.4 }); slap({ t, src: B, gain: 0.4, times: [0.07, 0.16, 0.31] }); }],
     breakerShot: [() => gunshot({}), (o) => { const t = now(), B = bus2(o.pan || 0, { drive: 4, space: 0.3 }); snap({ t, gain: 1, dest: B, bright: 1.8 }); noise({ t, a: 0.0003, d: 0.03, gain: 0.8, dest: B, filter: 'highpass', f: 3000 }); crunch({ t, f: 380, d: 0.1, gain: 0.75, dest: B }); thump({ t, f: 46, from: 4, d: 0.35, gain: 0.65, dest: B }); air({ t, d: 0.22, f0: 2400, f1: 300, gain: 0.25, dest: B, cut: false }); slap({ t, src: B, gain: 0.5, times: [0.08, 0.18, 0.36] }); }], // the breaker: deeper, and the air torn behind it
     breakerCharge: [() => chargeTick(1), () => { const t = now(), B = bus2(0, { drive: 0, space: 0.1 }); air({ t, d: 0.4, f0: 300, f1: 3200, gain: 0.12, dest: B, q: 5, cut: false }); modal({ t: t + 0.35, mat: 'plate', pitch: 2.2, gain: 0.02, dest: B, damp: 0.3 }); }],
     shotHit: [(o) => slashHit({ pan: o.pan || 0, power: o.power || 1 }), (o) => { const t = now(), B = bus2(o.pan || 0, { drive: 2 }); snap({ t, gain: 0.5, dest: B }); modal({ t, mat: 'body', pitch: vary(1.1), gain: 0.4, dest: B }); noise({ t, a: 0.0005, d: 0.04, gain: 0.3, dest: B, filter: 'bandpass', f: 900, q: 1.5 }); }],
@@ -1999,12 +1999,12 @@ const Sound = (() => {
     whipHit: [(o) => slashHit({ pan: o.pan || 0, power: 1.5 }), (o) => { const t = now(), B = bus2((o.pan || 0) * 0.6, { drive: 2.5 }); snap({ t, gain: 0.8, dest: B }); crunch({ t, f: 420, d: 0.06, gain: 0.5, dest: B }); modal({ t, mat: 'body', pitch: 0.9, gain: 0.5, dest: B }); modal({ t, mat: 'plate', pitch: 1.8, gain: 0.03, dest: B, damp: 0.4 }); thump({ t, f: 60, d: 0.15, gain: 0.3, dest: B, click: 0 }); }], // steel on bone
     gunKick: [() => swing({ power: 1 }), () => { const t = now(), B = bus2(0, { drive: 0, space: 0.08 }); air({ t, d: 0.1, f0: 400, f1: 1500, gain: 0.22, dest: B }); cloth({ t, gain: 0.18, dest: B }); }],
     kickHit: [(o) => slashHit({ pan: o.pan || 0, power: 1.8 }), (o) => { const t = now(), B = bus2((o.pan || 0) * 0.6, { drive: 2.5 }); snap({ t, gain: 0.5, dest: B }); thump({ t, f: 70, d: 0.2, gain: 0.45, dest: B }); modal({ t, mat: 'body', pitch: 0.75, gain: 0.55, dest: B }); }],
-    transform: [() => sheathClick(), (o) => { const t = now(), k = o.k || 0, B = bus2(0, { drive: 2, space: 0.2 }); for (let i = 0; i < 4 + k * 2; i++) modal({ t: t + i * rand(0.025, 0.045), mat: 'plate', pitch: 1.2 + i * 0.12 + k * 0.1, gain: 0.03, dest: B, damp: 0.3 }); if (k) { gas({ t: t + 0.05, d: 0.3, gain: 0.25, dest: B, f: 3500 }); snap({ t: t + 0.2, gain: 0.7, dest: B }); thump({ t: t + 0.2, f: 60 - k * 5, d: 0.3, gain: 0.5, dest: B }); } }], // it unfolds: plates sliding, locking, the pressure; folding back is quieter
+    transform: [() => sheathClick(), (o) => { const t = now(), k = o.k || 0, B = bus2(0, { drive: 2, space: 0.2 }); for (let i = 0; i < 4 + k * 2; i++) modal({ t: t + i * crand(0.025, 0.045), mat: 'plate', pitch: 1.2 + i * 0.12 + k * 0.1, gain: 0.03, dest: B, damp: 0.3 }); if (k) { gas({ t: t + 0.05, d: 0.3, gain: 0.25, dest: B, f: 3500 }); snap({ t: t + 0.2, gain: 0.7, dest: B }); thump({ t: t + 0.2, f: 60 - k * 5, d: 0.3, gain: 0.5, dest: B }); } }], // it unfolds: plates sliding, locking, the pressure; folding back is quieter
     shot_shotgun: [() => gunshot({}), () => { const t = now(), B = bus2(0, { drive: 4, space: 0.3 }); snap({ t, gain: 1, dest: B }); crunch({ t, f: 300, d: 0.12, gain: 0.8, dest: B }); thump({ t, f: 45, from: 4, d: 0.4, gain: 0.7, dest: B }); grit({ t: t + 0.02, d: 0.12, n: 9, f: 3000, q: 4, gain: 0.12, dest: B, settle: false, spread: 0.8 }); slap({ t, src: B, gain: 0.5, times: [0.08, 0.19, 0.38] }); }],
     shotgunPump: [() => sheathClick(), () => { const t = now() + 0.18, B = bus2(0, { drive: 1, space: 0.05 }); noise({ t, a: 0.002, d: 0.06, gain: 0.18, dest: B, filter: 'bandpass', f: 1800, q: 2 }); modal({ t, mat: 'plate', pitch: 1.2, gain: 0.04, dest: B, damp: 0.3 }); snap({ t: t + 0.12, gain: 0.3, dest: B }); modal({ t: t + 0.12, mat: 'plate', pitch: 1.6, gain: 0.05, dest: B, damp: 0.3 }); }],
     shot_sniper: [() => gunshot({}), () => { const t = now(), B = bus2(0, { drive: 4, space: 0.45 }); snap({ t, gain: 1, dest: B, bright: 2 }); noise({ t, a: 0.0003, d: 0.03, gain: 0.9, dest: B, filter: 'highpass', f: 2500 }); crunch({ t, f: 600, d: 0.08, gain: 0.6, dest: B }); thump({ t, f: 40, from: 5, d: 0.6, gain: 0.7, dest: B }); air({ t, d: 0.3, f0: 3000, f1: 800, gain: 0.2, dest: B, cut: false }); slap({ t, src: B, gain: 0.7, times: [0.15, 0.4, 0.8], lp: 1600 }); }], // the crack, and the whole city answering, far
     sniperBolt: [() => sheathClick(), () => { const t = now() + 0.4, B = bus2(0, { drive: 0, space: 0.05 }); for (const [dt, p] of [[0, 1.5], [0.09, 1.1], [0.2, 1.3], [0.29, 1.8]]) { modal({ t: t + dt, mat: 'plate', pitch: p, gain: 0.04, dest: B, damp: 0.3 }); noise({ t: t + dt, a: 0.002, d: 0.04, gain: 0.08, dest: B, filter: 'bandpass', f: 2600, q: 2 }); } }], // up, back, forward, down
-    shot_akimbo: [() => gunshot({}), () => { const t = now(), B = bus2(rand(-0.3, 0.3), { drive: 2.5, space: 0.12 }); snap({ t, gain: 0.7, dest: B, bright: 1.4 }); crunch({ t, f: vary(900, 0.1), d: 0.025, gain: 0.35, dest: B }); thump({ t, f: 80, d: 0.05, gain: 0.2, dest: B, click: 0 }); }],
+    shot_akimbo: [() => gunshot({}), () => { const t = now(), B = bus2(crand(-0.3, 0.3), { drive: 2.5, space: 0.12 }); snap({ t, gain: 0.7, dest: B, bright: 1.4 }); crunch({ t, f: vary(900, 0.1), d: 0.025, gain: 0.35, dest: B }); thump({ t, f: 80, d: 0.05, gain: 0.2, dest: B, click: 0 }); }],
     cannonCharge: [() => beamCharge ? beamCharge({}) : chargeTick(3), () => { const t = now(), B = bus2(0, { drive: 1.5, space: 0.2 }); flange({ t, d: 1.3, f0: 80, f1: 640, gain: 0.25, dest: B, shape: 'swell', buf: pink }); air({ t, d: 1.3, f0: 150, f1: 2400, gain: 0.15, dest: B, q: 3, cut: false }); grit({ t: t + 0.4, d: 0.9, n: 22, f: 7000, q: 8, gain: 0.06, dest: B, settle: false }); }], // power gathering in the coils
     cannonFire: [(o) => explosion({ far: false }), (o) => { const t = now(), k = o.k || 0.6, B = bus2(0, { drive: 4, space: 0.45 }); snap({ t, gain: 1, dest: B, bright: 2 }); thump({ t, f: 32, from: 6, d: 1 + k * 0.5, gain: 0.8, dest: B }); roar({ t, d: 1 + k * 0.4, gain: 0.4, dest: B, f: 900 }); noise({ t, a: 0.001, d: 0.45, gain: 0.3, dest: B, filter: 'highpass', f: 5000 }); crackle({ t, d: 0.8, n: 30, gain: 0.3, dest: B }); slap({ t, src: B, gain: 0.6, times: [0.12, 0.3, 0.6] }); }],
     // Clyde's ladder and Counters (CS-178, 2026-10-03): the gun folding back a form, the Sun Gun's quick beam, the Spree (an electric
@@ -2050,7 +2050,7 @@ const Sound = (() => {
     glintSky: [(o) => glint(o), (o) => { const t = now(), B = bus2(o.pan || 0, { world: true, drive: 0, comp: false, space: 0.5 }); grit({ t, d: 0.35, n: 18, f: 7500, q: 9, gain: 0.07, dest: B, settle: false, spread: 0.9 }); modal({ t: t + 0.05, mat: 'plate', pitch: 3, gain: 0.024, dest: B, damp: 2, verbAmt: 0.5 }); }], // static gathering up there
     // charge releases
     release: [(o) => iaiRelease(o.L), (o) => { const t = now(), L = o.L || 1, B = bus2(0, { drive: 2, space: 0.2 }); snap({ t, gain: 1, dest: B, bright: 1.3 }); swish({ t, d: 0.18 + 0.04 * L, f0: 3600, f1: 700, gain: 0.35, dest: B, edge: 0.7 }); modal({ t, mat: 'katana', pitch: 1.05 - 0.08 * L, gain: 0.032, dest: B, damp: 0.6 + 0.3 * L, verbAmt: 0.3 }); thump({ t, f: 60 - L * 5, d: 0.25 + L * 0.1, gain: 0.45 + 0.1 * L, dest: B }); }],
-    killLine: [(o) => delayedCut(o.n || 1), (o) => { const t = now(), n = Math.min(5, o.n || 1), B = bus2(0, { drive: 2, space: 0.2 }); for (let i = 0; i < n; i++) { const ti = t + i * 0.035; snap({ t: ti, gain: 0.6, dest: B, bright: 1.3 }); noise({ t: ti, a: 0.001, d: 0.16, gain: 0.4, dest: B, filter: 'bandpass', f: 2600, f2: 500, q: 1.3, shaper: softCurve }); modal({ t: ti + 0.004, mat: 'body', pitch: rand(0.8, 1.1), gain: 0.35, dest: B }); } thump({ t, f: 46, d: 0.5, gain: 0.5, dest: B }); }], // the cut arriving after the fact, on each of them
+    killLine: [(o) => delayedCut(o.n || 1), (o) => { const t = now(), n = Math.min(5, o.n || 1), B = bus2(0, { drive: 2, space: 0.2 }); for (let i = 0; i < n; i++) { const ti = t + i * 0.035; snap({ t: ti, gain: 0.6, dest: B, bright: 1.3 }); noise({ t: ti, a: 0.001, d: 0.16, gain: 0.4, dest: B, filter: 'bandpass', f: 2600, f2: 500, q: 1.3, shaper: softCurve }); modal({ t: ti + 0.004, mat: 'body', pitch: crand(0.8, 1.1), gain: 0.35, dest: B }); } thump({ t, f: 46, d: 0.5, gain: 0.5, dest: B }); }], // the cut arriving after the fact, on each of them
   };
   // Each new sound's level, matched to what it replaces: the classic version's level + 3 dB (punchier, the mix kept): the mean of the peak and the loudest-400-ms differences (peaks alone undercount a long tail; the 400 ms alone undercounts a short swish).
   // Measured offline through the whole chain, 2026-10-02 (dev/lab/report.mjs); without it the rebuilt sounds ran 10-15 dB hot and a

@@ -57,7 +57,11 @@ try {
   const rows = JSON.parse(execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'clip-lint.mjs'), '--json'], { stdio: 'pipe' }).toString());
   const n = (r) => rows.filter((x) => x.issues.some((i) => i.rule === r)).length, worst = Math.max(0, ...rows.flatMap((x) => x.issues.filter((i) => i.rule === 'IK_CLAMP').map((i) => i.worstCm)));
   const data = { ikClamp: n('IK_CLAMP'), angleWrap: n('ANGLE_WRAP'), noContact: n('NO_CONTACT'), worstCm: worst };
-  say(rows.length ? 'warn' : true, 'clips', rows.length ? `${rows.length} clips with findings: IK clamp ${data.ikClamp} (worst ${worst} cm), angle wrap ${data.angleWrap}, no contact ${data.noContact} · node dev/tools/clip-lint.mjs` : 'clean');
+  // A ratchet (2026-10-05): the known findings pass; a warning means it got worse than the baseline (a warning on every run, as
+  // this was since 10-01, teaches everyone to ignore warnings)
+  const was = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'dev', 'baseline.json'), 'utf8')).checks.clips; } catch (e) { return null; } })();
+  const worse = was ? Object.keys(data).filter((k) => data[k] > (was[k] ?? 0) + (k === 'worstCm' ? 0.5 : 0)) : [];
+  say(worse.length ? 'warn' : true, 'clips', rows.length ? `${rows.length} clips with findings: IK clamp ${data.ikClamp} (worst ${worst} cm), angle wrap ${data.angleWrap}, no contact ${data.noContact}${worse.length ? ` · WORSE than the baseline: ${worse.map((k) => `${k} ${was[k]}→${data[k]}`).join(', ')}` : ' (known: no worse than the baseline)'} · node dev/tools/clip-lint.mjs` : 'clean');
   results[results.length - 1].data = data;
 } catch (e) { say(false, 'clips', String(e.stderr || e.message).split('\n')[0]); }
 
@@ -87,6 +91,18 @@ if (H) {
   } catch (e) { say(false, 'boot', String(e.message).split('\n')[0] + (pageErrs.length ? ' · ' + pageErrs[0] : ''), Date.now() - tb); }
   await H.close();
 }
+// 5. co-op, two browsers on this machine over a real WebRTC link (rule 11, "co-op first"): the campaign and the town scripts.
+// They ran only by hand until 2026-10-05 (and timed out without the mDNS flag dev/headless.mjs now sets). --no-coop skips them.
+if (!ONLY && !flag('--no-coop')) for (const f of ['campaign-coop.mjs', 'town-coop.mjs']) {
+  const tc = Date.now();
+  try { const out = execFileSync(process.execPath, [path.join(ROOT, 'dev', f)], { stdio: 'pipe', timeout: 120000 }).toString(); const j = JSON.parse(out.slice(out.indexOf('{')));
+    // (the two scripts report differently: { ok, checks: [...] }, or one true/false per step plus { errors: [[], []] })
+    const steps = j.checks ? j.checks.length : Object.values(j).filter((v) => typeof v === 'boolean').length, bad = Object.entries(j).filter(([k, v]) => v === false).map(([k]) => k), errs = (j.errors || []).flat();
+    const ok = (j.ok === true || (j.ok === undefined && steps > 0)) && !bad.length && !errs.length;
+    say(ok, 'coop ' + f.replace('-coop.mjs', ''), ok ? `${steps} steps passed over a real link` : `failed: ${bad.join(', ') || errs[0] || 'see node dev/' + f}`, Date.now() - tc); }
+  catch (e) { say(false, 'coop ' + f.replace('-coop.mjs', ''), (String(e.stderr || '').split('\n').find((l) => /Error|assert|fail/i.test(l)) || String(e.message).split('\n')[0]).slice(0, 200), Date.now() - tc); }
+}
+
 // Approval baselines (the motion manual's idea, for AGENTS rule 12: never dull what the user approved). --save-baseline keeps
 // every check's numbers in dev/baseline.json (commit it when the user approves a build); a full run then lists any number
 // that moved more than 15%. A drift is a question, not a failure: tuning moves numbers on purpose. Subset runs (--only)
@@ -101,7 +117,9 @@ if (flag('--save-baseline')) {
   const b = JSON.parse(fs.readFileSync(BASE, 'utf8')), drift = [];
   for (const r of results) { const was = b.checks[r.name]; if (!was) continue; const now = nums(r);
     for (const [k, v] of Object.entries(was)) { const n = now[k]; if (n === undefined) { drift.push(`${r.name}.${k} gone`); continue; } const d = Math.abs(n - v) / Math.max(1, Math.abs(v)); if (d > 0.15) drift.push(`${r.name}.${k} ${v}→${n}`); } }
-  say(drift.length ? 'warn' : true, 'baseline', drift.length ? `moved since ${b.commit}: ${drift.join(', ')}` : `matches ${b.commit}`);
+  // (a boot failure used to print "matches" here: it compared only the checks that ran, 2026-10-05)
+  const notRun = Object.keys(b.checks).filter((n) => !results.some((r) => r.name === n && r.ok !== false));
+  say(notRun.length ? false : drift.length ? 'warn' : true, 'baseline', notRun.length ? `not compared: ${notRun.join(', ')} didn't run or failed` : drift.length ? `moved since ${b.commit}: ${drift.join(', ')}` : `matches ${b.commit}`);
 }
 const failed = results.filter((r) => r.ok === false), warned = results.filter((r) => r.ok === 'warn');
 fs.mkdirSync(SHOTS, { recursive: true });

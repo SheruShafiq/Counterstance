@@ -1,7 +1,7 @@
 {
- "at": "2026-10-01T21:38:45.197Z",
+ "at": "2026-10-05T09:04:29.093Z",
  "seed": 1,
- "commit": "ad46673",
+ "commit": "1711990",
  "checks": {
   "clips": {
    "ikClamp": 38,
@@ -28,10 +28,10 @@
    "release.dmg": 372,
    "kagura.secs": 5.2,
    "kagura.dmg": 1340,
-   "thunder.secs": 13.8,
+   "thunder.secs": 13.9,
    "thunder.dmg": 266,
    "star.secs": 1.1,
-   "star.dmg": 2421
+   "star.dmg": 2469
   },
   "charge3": {
    "auto": 164,
@@ -40,8 +40,20 @@
   "elimFree": {
    "around": 72
   },
+  "sfx": {
+   "sounds": 115
+  },
+  "walls": {
+   "cells": 14
+  },
   "groundParry": {
    "fall": 41
+  },
+  "townArchitecture": {
+   "floor": -6
+  },
+  "townImpact": {
+   "travelled": 8.537500000000009
   }
  }
 }

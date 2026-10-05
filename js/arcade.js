@@ -51,7 +51,7 @@ const Arcade = {
       this.bossName = [bname, bsub];
       budget *= 0.35; t = 6;
     }
-    const weighted = (opts) => { const tot = opts.reduce((q, o) => q + o[1], 0); let r = Math.random() * tot; for (const o of opts) { r -= o[1]; if (r <= 0) return o[0]; } return opts[0][0]; };
+    const weighted = (opts) => { const tot = opts.reduce((q, o) => q + o[1], 0); let r = rand(0, tot); for (const o of opts) { r -= o[1]; if (r <= 0) return o[0]; } return opts[0][0]; };
     while (budget > 0.8) {
       const type = weighted(pool), cost = ARCADE_COST[type];
       if (cost > budget + 0.5) { budget -= 0.5; continue; }

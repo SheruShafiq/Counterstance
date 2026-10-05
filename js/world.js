@@ -217,23 +217,23 @@ const World = {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new V3(), p = new V3();
     let ri = 0, n = 0;
     for (let tries = 0; n < N && tries < N * 6; tries++) {
-      const a = rand(0, TAU), r = Math.sqrt(rand(0.02, 1)) * rMax;
+      const a = crand(0, TAU), r = Math.sqrt(crand(0.02, 1)) * rMax;
       const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
       if (!keep(x, z)) continue;
-      const w = rand(4, 14), d = rand(4, 14);
-      const top = rand(-26, 12) + (r > rMax * 0.5 ? rand(0, 24) : 0);
+      const w = crand(4, 14), d = crand(4, 14);
+      const top = crand(-26, 12) + (r > rMax * 0.5 ? crand(0, 24) : 0);
       const base = -40;
-      q.setFromAxisAngle(new V3(0, 1, 0), rand(-0.3, 0.3));
+      q.setFromAxisAngle(new V3(0, 1, 0), crand(-0.3, 0.3));
       p.set(x, base, z); s.set(w, top - base, d);
       m.compose(p, q, s); inst.setMatrixAt(n++, m);
       // pagoda tiers on some
-      const tiers = chance(0.35) ? randi(2, 4) : 1;
+      const tiers = cchance(0.35) ? crandi(2, 4) : 1;
       let tw = Math.max(w, d) * 1.15, ty = top;
       for (let k = 0; k < tiers && ri < N * 3; k++) {
         p.set(x, ty, z); s.set(tw, tw * 0.34, tw); m.compose(p, q, s); roofs.setMatrixAt(ri++, m);
         ty += tw * 0.2; tw *= 0.74;
       }
-      if (r > 50 && chance(0.14)) this.fires.push({ x, y: top + 0.3, z, s: rand(3, 6) });
+      if (r > 50 && cchance(0.14)) this.fires.push({ x, y: top + 0.3, z, s: crand(3, 6) });
     }
     inst.count = n; roofs.count = ri;
     G.add(inst, roofs);
@@ -283,7 +283,7 @@ const World = {
     S.add(this.moon);
     // rain: GPU-animated streaks in a box that follows the camera
     const N = window.matchMedia && matchMedia('(pointer: coarse)').matches ? 2500 : 5000, pos = new Float32Array(N * 6), seed = new Float32Array(N * 2); // phones: half the rain
-    for (let i = 0; i < N; i++) { const x = rand(-30, 30), y = rand(0, 30), z = rand(-30, 30); pos.set([x, y, z, x, y, z], i * 6); seed[i * 2] = 0; seed[i * 2 + 1] = 1; }
+    for (let i = 0; i < N; i++) { const x = crand(-30, 30), y = crand(0, 30), z = crand(-30, 30); pos.set([x, y, z, x, y, z], i * 6); seed[i * 2] = 0; seed[i * 2 + 1] = 1; }
     const end = new Float32Array(N * 2); for (let i = 0; i < N; i++) { end[i * 2] = 0; end[i * 2 + 1] = 1; }
     const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); rg.setAttribute('aEnd', new THREE.BufferAttribute(end, 1));
     this.rainMat = Lit.shader(new THREE.ShaderMaterial({
@@ -471,7 +471,7 @@ const World = {
     this.fogBase.lerp(this.fogBaseTarget, 1 - Math.exp(-0.8 * dt)); this.fogDensity = damp(this.fogDensity, this.fogDensityTarget, 0.8, dt);
     this.fogColor.setRGB(this.fogBase.r + this.lightning * 0.25, this.fogBase.g + this.lightning * 0.25, this.fogBase.b + this.lightning * 0.35);
     // embers rise from the streets, smoke drifts from the fires
-    for (let i = 0; this.layout.kind !== 'campaign' && i < 2 + intensity * 3; i++) if (chance(dt * 22)) FX.ember(cam.x + rand(-18, 18), rand(-2, 1), cam.z + rand(-18, 18), { vy: rand(1.2, 3.2), color: chance(0.8) ? COL.ember : COL.gold });
+    for (let i = 0; this.layout.kind !== 'campaign' && i < 2 + intensity * 3; i++) if (cchance(dt * 22)) FX.ember(cam.x + crand(-18, 18), crand(-2, 1), cam.z + crand(-18, 18), { vy: crand(1.2, 3.2), color: cchance(0.8) ? COL.ember : COL.gold });
   },
 
   // ── procedural textures ─────────────────────────────────────────────────────
@@ -488,7 +488,7 @@ const World = {
   windowTexture() {
     const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
     g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128);
-    for (let y = 4; y < 128; y += 10) for (let x = 4; x < 128; x += 9) if (Math.random() < 0.18) { g.fillStyle = Math.random() < 0.7 ? '#ff8a40' : '#ffcf7a'; g.globalAlpha = rand(0.3, 1); g.fillRect(x, y, 4, 6); }
+    for (let y = 4; y < 128; y += 10) for (let x = 4; x < 128; x += 9) if (Math.random() < 0.18) { g.fillStyle = Math.random() < 0.7 ? '#ff8a40' : '#ffcf7a'; g.globalAlpha = crand(0.3, 1); g.fillRect(x, y, 4, 6); }
     g.globalAlpha = 1;
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
   },
