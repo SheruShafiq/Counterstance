@@ -8,6 +8,7 @@
 // picture: the reference | ours | both over each other (the reference red, ours cyan, where they agree white).
 //   node dev/tools/run.mjs dev/scenarios/body-match.js --arg hero=clyde                      → dev/shots/match_clyde.png
 //   --arg ref=dev/refs/alienx/2.png --arg crown=0.86   (crown: where the skull's top is in the reference, 0-1 from its feet)
+//   (ours is measured with the hair hidden, to the skull, as the reference is to its skull, not its horns)
 //   --arg look=B (the outfit option; default B)   --arg turn=0 (our hero's turn, degrees: the reference stands a little turned)
 const HERO = ARGS.hero || 'clyde', REF = ARGS.ref || (HERO === 'clyde' ? 'dev/refs/alienx/2.png' : 'dev/refs/alienx/5.png');
 const CROWN = ARGS.crown || (HERO === 'clyde' ? 0.95 : 0.9), STEP = 0.02, OUTH = 640;
@@ -47,7 +48,9 @@ const FOV = 9, DIST = 14, cam = R.camera, W = R.world, FXG = R.fxGroup, bg0 = R.
 R.world = new THREE.Group(); R.fxGroup = new THREE.Group(); W.visible = false; FXG.visible = false; R.bg.set('#5a5a5a'); World.fogDensity = 0; P.fig.shadow.visible = false; cam.fov = FOV; cam.updateProjectionMatrix();
 const yaw = P.yaw + (ARGS.turn || 0) * Math.PI / 180; cam.position.set(P.x + Math.sin(yaw) * DIST, P.y + 0.95, P.z + Math.cos(yaw) * DIST); cam.lookAt(P.x, P.y + 0.95, P.z); cam.updateMatrixWorld();
 const flat = new THREE.MeshBasicMaterial({ color: '#000' }); R.scene.overrideMaterial = flat;
-const orig = P.render; P.render = function () { orig.call(this); for (const ch of R.actors.children) if (ch !== this.fig.group) ch.visible = false; for (const k of ['gun', 'sword', 'scab', 'blade']) if (this.fig[k]) this.fig[k].visible = false; for (const k in this.fig.guns || {}) this.fig.guns[k].visible = false; if (this.fig.katana) this.fig.katana.visible = false; };
+// (the hair hidden: the reference is measured to its skull, not its horns, so ours is measured to the skull, not the hair. The round-1
+// judges caught it, 2026-10-06: scaled to the hair's top, the hair stood in for a missing neck)
+const orig = P.render; P.render = function () { orig.call(this); const f = this.fig; for (const m of [f.hairM, f.clumpM, f.tieM]) if (m) m.visible = false; for (const r of f.ropes || []) if (r.hair) r.ra.mesh.visible = false; for (const ch of R.actors.children) if (ch !== this.fig.group) ch.visible = false; for (const k of ['gun', 'sword', 'scab', 'blade']) if (this.fig[k]) this.fig[k].visible = false; for (const k in this.fig.guns || {}) this.fig.guns[k].visible = false; if (this.fig.katana) this.fig.katana.visible = false; };
 Game.draw(0); P.render = orig;
 const gl = document.getElementById('gl'), oc = document.createElement('canvas'); oc.width = gl.width; oc.height = gl.height; oc.getContext('2d').drawImage(gl, 0, 0);
 R.scene.overrideMaterial = null; R.world = W; R.fxGroup = FXG; R.bg.copy(bg0); World.fogDensity = fd0; cam.fov = fov0; cam.updateProjectionMatrix(); P.fig.shadow.visible = true; solveRig = solve0;
