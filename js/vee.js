@@ -110,15 +110,18 @@ Object.assign(Player, {
     this.move(dt);
     if (w.e && !w.e.alive) w.e = null;
     if (w.e) this.faceTo(w.e.x, w.e.z); else { const f = Cam.forward(_v1); this.yaw = Math.atan2(f.x, f.z); }
-    const can = Math.min(TH.length, 1 + Math.floor(Math.max(0, Combat.debt) / WHEEL_COST)); // level 1 is free, each one past it costs Weight
-    const want = TH.filter((t) => this.stateT >= t).length;
+    // level 1 is free, each one past it costs Weight; past the last listed level, another every 0.35 s, with no ceiling (2026-10-05)
+    // each level is paid as it's reached, so an interruption costs what was put in, no more (the user, 2026-10-05: "if you get
+    // interrupted before launch, all 500 gone", of what was invested)
+    const can = Math.max(1, w.L) + Math.floor(Math.max(0, Combat.debt) / WHEEL_COST), last = TH[TH.length - 1];
+    const want = TH.filter((t) => this.stateT >= t).length + (this.stateT > last ? Math.floor((this.stateT - last) / 0.35) : 0);
     if (want > w.L && w.L < can) {
-      w.L = Math.min(want, can); Sound.say('wheelLevel', { L: w.L });
-      FX.ring(this.x, this.y + 1, this.z, 0.4, 1.6 + w.L * 0.35, { color: w.L >= 3 ? COL.gold : '#e8f6ff', life: 0.25, thick: 0.06 });
+      const L0 = w.L; w.L = Math.min(want, can); Combat.debt -= WHEEL_COST * (Math.max(1, w.L) - Math.max(1, L0)); Sound.say('wheelLevel', { L: w.L });
+      FX.ring(this.x, this.y + 1, this.z, 0.4, 1.6 + softLv(w.L, 4) * 0.35, { color: w.L >= 3 ? COL.gold : '#e8f6ff', life: 0.25, thick: 0.06 });
       if (w.L >= 2) HUD.notes.push({ text: `WHEEL · LEVEL ${w.L} · −${WHEEL_COST * (w.L - 1)} WEIGHT`, t: 0, color: w.L >= 3 ? COL.gold : '#e8f6ff' });
     }
     if (want > w.L) { w.capT += dt; if (!w.hint) { w.hint = true; FX.text(this.x, this.y + 2.2, this.z, `NO MORE WEIGHT · LEVEL ${w.L}`, { size: 14, color: '#8a8290', life: 1, pop: 1.1 }); Sound.rust(); } }
-    this.wheelDisc(0.8 + 0.15 * w.L, 0.5 + 0.5 * Math.min(1, this.stateT / 0.3));
+    this.wheelDisc(0.8 + 0.15 * softLv(w.L, 4), 0.5 + 0.5 * Math.min(1, this.stateT / 0.3));
     // the blades are already turning while it winds, so they cut whoever is in reach (the user, 2026-10-05: "when charging the wheel,
     // am spinning already, yet if there are enemies in physical range they dont take any damage from me while am charging")
     if ((w.cutT = (w.cutT || 0) - dt) <= 0) {
@@ -129,10 +132,8 @@ Object.assign(Player, {
         Sound.say('wheelHit', { pan: panOf(o.x, o.z), power: 0.5, cut: n % 5, chain: n, seq: 0 });
       }
     }
-    if (chance(dt * 20 * (w.L + 1))) { const a = rand(0, TAU), rr = rand(1, 2); FX.spark(this.x + Math.cos(a) * rr, this.y + 1 + rand(-1, 1), this.z + Math.sin(a) * rr, -Math.cos(a) * rr * 4, 0, -Math.sin(a) * rr * 4, { color: w.L >= 3 ? COL.gold : '#cfe8ff', life: 0.2, grav: 0 }); }
-    const full = w.L >= TH.length && this.stateT > TH[TH.length - 1] + 1;
-    if (!this.attackHeld || this.onGround || w.capT > 1 || full) { // let it go
-      if (w.L >= 2) Combat.debt -= WHEEL_COST * (w.L - 1);
+    if (chance(dt * 20 * (softLv(w.L, 4) + 1))) { const a = rand(0, TAU), rr = rand(1, 2); FX.spark(this.x + Math.cos(a) * rr, this.y + 1 + rand(-1, 1), this.z + Math.sin(a) * rr, -Math.cos(a) * rr * 4, 0, -Math.sin(a) * rr * 4, { color: w.L >= 3 ? COL.gold : '#cfe8ff', life: 0.2, grav: 0 }); }
+    if (!this.attackHeld || this.onGround || w.capT > 1) { // let it go (out of Weight, a second on, it goes by itself)
       const e = w.e || this.wheelTarget(false);
       this.wc = null; this.startWheel(e, w.L);
     }
@@ -146,11 +147,12 @@ Object.assign(Player, {
       const [ax, az] = World.clampInside(this.x + f.x / fl * run, this.z + f.z / fl * run, 0.6);
       aim = [ax, World.groundAt(ax, az, this.y), az];
     }
-    this.whl = { e, L, aim, phase: 'fly', hits: 0, passed: new Set(), cutAt: 0, N: 12 + 6 * L, iv: Math.max(0.02, 0.04 - 0.005 * L), sp: 38 + 8 * L, area: 2.6 + 0.8 * L };
+    const sL = softLv(L, 4); // the hits grow with every level; its speed and reach slow their growth past 4 (no ceiling since 2026-10-05)
+    this.whl = { e, L, aim, phase: 'fly', hits: 0, passed: new Set(), cutAt: 0, N: 12 + 6 * L, iv: Math.max(0.02, 0.04 - 0.005 * L), sp: 38 + 8 * sL, area: 2.6 + 0.8 * sL };
     if (e) this.faceTo(e.x, e.z); else this.faceTo(aim[0], aim[2]);
     this.anim.play(A.wheel, 0); this.anim.clipT = (strikeT(A.wheel) || 0.1) + 0.02; // blades out
-    Sound.say('wheelLaunch', { L }); this.gasPuff(1.4 + 0.3 * L); Cam.punchZoom(-0.06 - 0.01 * L); Cam.addTrauma(0.2 + 0.05 * L);
-    const c = e ? e.center : aim; FX.speedLines = Math.max(FX.speedLines, 0.3 + 0.08 * L); FX.speedCenter = [c[0], c[1], c[2]];
+    Sound.say('wheelLaunch', { L }); this.gasPuff(1.4 + 0.3 * sL); Cam.punchZoom(-0.06 - 0.01 * sL); Cam.addTrauma(0.2 + 0.05 * sL);
+    const c = e ? e.center : aim; FX.speedLines = Math.max(FX.speedLines, 0.3 + 0.08 * sL); FX.speedCenter = [c[0], c[1], c[2]];
   },
   stateWheel(dt) {
     const w = this.whl, e = w.e;
@@ -334,9 +336,13 @@ Object.assign(Player, {
       hit.push([d, e]);
     }
     hit.sort((a, b) => a[0] - b[0]);
-    for (const [d, e] of hit.slice(0, Math.max(1, Math.round(Tune.get('tagMax'))))) {
+    // past the free ones, parries buy more: SPRAY_COST Weight a mark, as many as the fan found and you can pay for (the user,
+    // 2026-10-05: "let's let the user charge it further using parries")
+    const free = Math.max(1, Math.round(Tune.get('tagMax'))), extra = Math.max(0, Math.min(hit.length - free, Math.floor(Math.max(0, Combat.debt) / SPRAY_COST)));
+    if (extra > 0) { Combat.debt -= extra * SPRAY_COST; HUD.notes.push({ text: `SPRAY · +${extra} MARK${extra > 1 ? 'S' : ''} · −${extra * SPRAY_COST} WEIGHT`, t: 0, color: COL.gold }); }
+    for (const [d, e] of hit.slice(0, free + extra)) {
       const ox = e.x - this.x, oz = e.z - this.z;
-      e.lightTag = { by: this, until: now + 8 }; n++;
+      e.lightTag = { by: this, until: now + 8, paid: n >= free }; n++;
       e.takeHit({ dmg: 4, dir: [ox, oz], power: 0.3, kind: 'slash' }); if (e.alive) e.freezeFor(0.12);
       const c = e.center; FX.burst(c[0], c[1], c[2], 8, { speed: [3, 9], colors: ['#ffffff', '#bfe8ff'], life: [0.08, 0.22] }); FX.ring(c[0], c[1], c[2], 0.15, 0.9, { color: '#bfe8ff', life: 0.22, thick: 0.04 });
       Sound.lightTag({ pan: panOf(e.x, e.z), i: n, d });
@@ -344,11 +350,11 @@ Object.assign(Player, {
     Sound.lightSpray({ n }); Cam.addTrauma(0.12); Cam.punchZoom(-0.02);
   },
   stateSpray(dt) { this.physics(dt, [0, 0], 30); if (this.stateT > 0.28) { this.state = 'free'; this.anim.setProc(procIdle, 0.15); } },
-  // whoever she tagged and is still standing, in the order she'll cut them: always the nearest next (up to 8, within 30 m; the spray's cap decides)
+  // whoever she tagged and is still standing, in the order she'll cut them: always the nearest next (within 30 m; as many as are marked)
   chainList() {
     const now = Time.real, left = Enemies.list.filter((e) => e.alive && e.state !== 'spawn' && e.lightTag && e.lightTag.by === this && e.lightTag.until > now && Math.hypot(e.x - this.x, e.z - this.z) < 30);
     const out = []; let x = this.x, z = this.z;
-    while (left.length && out.length < 8) { let bi = 0, bd = Infinity; left.forEach((e, i) => { const d = Math.hypot(e.x - x, e.z - z); if (d < bd) { bd = d; bi = i; } }); const e = left.splice(bi, 1)[0]; out.push(e); x = e.x; z = e.z; }
+    while (left.length) { let bi = 0, bd = Infinity; left.forEach((e, i) => { const d = Math.hypot(e.x - x, e.z - z); if (d < bd) { bd = d; bi = i; } }); const e = left.splice(bi, 1)[0]; out.push(e); x = e.x; z = e.z; }
     return out;
   },
   // Level 1 with marks out: through each of them in turn, a twentieth of a second a leg; like the plain draw-cut they only find out

@@ -55,7 +55,7 @@ const GATHER_TINT = {
   thunder: { main: '#bfe8ff', hi: '#ffffff', list: ['#bfe8ff', '#dff4ff', '#8fc8ff'], bolts: true },
   star: { main: COL.gold, hi: '#ffffff', list: [COL.gold] }, // the Star keeps its gold (approved, 2026-09-28)
 };
-const WHEEL_LEVELS = [0.3, 0.65, 1.0, 1.35], WHEEL_COST = 5; // the wheel's charge: level 1 free, each one past it costs Weight
+const WHEEL_LEVELS = [0.3, 0.65, 1.0, 1.35], WHEEL_COST = 5, SPRAY_COST = 2; // the wheel's charge: level 1 free, each one past it costs Weight
 ATTACKS.spinCut = { clip: 'wheel', active: [0.03, 0.44], range: 2.9, half: 180, dmg: 16, lunge: 0, cancel: 0.46, power: 1.5, momentum: true, spin: [0.02, 0.44], spinN: 2, ghosts: true, stop: 0.04, cut: 3, guardBreak: true, rehit: 0.22 };
 ATTACKS.launcher = { guardBreak: true, clip: 'riseCut', active: [0.08, 0.18], range: 3.1, half: 85, dmg: 30, lunge: 5, cancel: 0.34, power: 2, launch: 16.5, stop: 0.09, cut: 1, follow: true, heavy: true };
 const GROUND_STRING = ['s1', 's2', 's3', 's4', 's5'], AIR_STRING = ['air', 'air2', 'air3', 'airEnd', 'plummet'], AIR_SEQ = ['air', 'air2', 'air3', 'airEnd']; // the air string: four cuts, then round again (the air budget brings you down); the plummet is C
@@ -707,7 +707,8 @@ const Player = {
     this.hp -= dmg;
     Touch.buzz(35);
     if (Settings.get('playerNumbers') && s.dmg > 0) FX.text(this.x, this.y + 2.1, this.z, `-${Math.round(s.dmg)}`, { size: 22 + 4 * Math.log10(s.dmg), color: '#ff4058', life: 1, vy: 110, num: true }); // what that cost you
-    if (!s.friendly) Combat.breakStreak();
+    // a hit costs health, that's it: parries stack until spent (the user, 2026-10-05: "Parries will no longer be lost on hit ... Parries
+    // stack infinitely until spent. On hit you take damage, that's it.")
     if (this.hyperarmor > 0) { FX.glow(this.x, this.y + 1, this.z, 0.8, COL.red, 0.2); if (this.hp <= 0) this.die(); return; }
     this.iframes = 0.35;
     const dx = this.x - s.fx, dz = this.z - s.fz, L = Math.hypot(dx, dz) || 1;
@@ -861,7 +862,7 @@ const Player = {
   },
   abandonGather(reason) {
     Sound.gatherStop(false); Sound.starHum(0); Sound.thunderHum(0); Cam.cine = null; this.sheathed = false;
-    const lost = Combat.debt; Combat.debt = 0; HUD.debtLost(lost, reason);
+    const lost = Combat.debt; Combat.debt = 0; HUD.debtLost(lost, reason); // a Counter's charge holds all your Weight: interrupted, it's what you invested (2026-10-05)
     this.state = 'free'; this.gatherT = 0; this.gatherLevel = 0;
     Time.ambientTarget = 1; Cam.distTarget = Game.camDist();
     this.anim.setProc(procIdle, 0.08);

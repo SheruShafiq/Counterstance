@@ -136,7 +136,7 @@ The default gait. Responsive with weight: a skid when stopping and a pivot when 
 ### 1.3 Sprint and the charged sprint · SETTLED
 - **Sprint (latched):** moving on the ground, **tap Shift**: a dash, and the hero keeps sprinting without holding anything. It works anywhere, including fights. Attacking out of a sprint is a lunge. Parry plants your feet. (The user, 2026-09-25, replacing "hold dash after a dash".)
 - **The charged sprint** (modelled on Iansan's Thunderbolt Rush in Genshin Impact, see RESEARCH.md): **while sprinting, press and hold Shift.** The hero keeps running and coils (about half a second to full). **Let go:** a burst of speed sized by the charge, which bleeds back down to the sprint. A quick tap while sprinting is still the dash, so the dodge is never lost.
-- **Burning parries for speed:** held past the full charge, the coil burns stored Weight one at a time, and **each one raises the sprint itself** (+1.2 m/s each; the burst rides on top). **Five at most** (the user, 2026-09-25): a gold ring and a tick say it's full. It's greed again: how much will you burn?
+- **Burning parries for speed:** held past the full charge, the coil burns stored Weight one at a time, and **each one raises the sprint itself** (+1.2 m/s each; the burst rides on top). **No ceiling since 2026-10-05** (was five, 2026-09-25): every fifth burn a gold ring and a tick. It's greed again: how much will you burn?
 - **Once through the barrier, the rush holds** as long as the momentum does: the burst bleeds away slowly (1.5 m/s² instead of 6), and the far, low, wide camera stays put instead of following the speed back down.
 - **The raise lasts exactly as long as the momentum.** Stop, let go of the stick, hit a wall, get slowed below 80% of the raised speed, climb, attack, parry, get hit: the invested Weight is spent (a falling note says so). Jumps, wall-runs, grapples, vaults and slide-hops carry it. Riding a slide out to a stop loses it.
 - Standing still, Shift is a step back (the dodge); in the air, the air dash.
@@ -382,7 +382,7 @@ Inspired by Cloud in FF7 Rebirth (see RESEARCH.md): the same button does differe
 Hold attack to charge. Each level is a different move:
 - **Level 1: the pass-through slash** (it exists now, needs polish).
 - **Levels 1 and 2 are a pair (2026-10-05, CS-218; the user: "Lvl 2, needs to be utility, 3 is plenty cool ... maybe someway 2 compliments 1?", then "on charge let go at lvl 2 basic attack, she does a quick spray of light or something? Whoever gets hit gets tagged, then if you lvl 1 basic she chains across them at lightning fast speed. Otherwise lvl 1 basic remains the simple dash attack it is currently"). SETTLED:**
-  - **Level 2, the spray:** a flick of the blade throws a fan of light ahead (14 m, ±65°, and anyone within 3 m in front): 4 damage, a 0.12 s stop, and a mark for 8 s (a small pale diamond over them). At most **4 marks**, the nearest first; a new spray replaces the old marks (the user: "there should be a limit on how many people can be tagged"; tune: Playground → "Marks per spray").
+  - **Level 2, the spray:** a flick of the blade throws a fan of light ahead (14 m, ±65°, and anyone within 3 m in front): 4 damage, a 0.12 s stop, and a mark for 8 s (a small pale diamond over them). **4 marks free**, the nearest first; past that each mark costs **2 Weight** (gold diamonds), as many as the fan found and you can pay for (the user: "let's let the user charge it further using parries"); a new spray replaces the old marks (the user: "there should be a limit on how many people can be tagged"; tune: Playground → "Marks per spray").
   - **Level 1 with marks out, the chain:** through each marked enemy in turn, nearest next, 0.05 s a leg (up to 6, within 30 m), untouchable on the way; as with the plain draw-cut they find out at the end, all at once (39 each). With no marks, level 1 is the pass-through cut as before.
   - The launcher is no longer on the charge; it stays on the hold mid-string (the rising cut).
 - *Before 2026-10-05:* **Level 2: a heavy strike that launches the enemy into the air.** Hold attack again and you leap after them into a **juggle state**. Press the landing button to come down on the enemies below, or to drag the launched enemy down with you (a dive-slam, see 1.6).
@@ -453,7 +453,7 @@ The charged attack *is* the heavy attack (pillar 10), and every face button and 
     - **On the ground, it lands:** every hit also cuts everyone within 2.6 m (+0.8 m a level), and the last hit launches them. Then you spring up and away.
   - **Charged:** a hold in the air winds it. The body curls and turns over faster with each level, in a slow hang (-2.5 m/s, then gravity after 1.6 s).
     - Level 1 at 0.3 s is free.
-    - Past it, each level costs **5 Weight** (level 2 at 0.65 s, 3 at 1.0 s, 4 at 1.35 s). Each level is 6 more hits, faster (0.035 → 0.02 s apart), 8 m/s more speed, and a wider landing.
+    - Past it, each level costs **5 Weight**, paid as it's reached (level 2 at 0.65 s, 3 at 1.0 s, 4 at 1.35 s, then one every 0.35 s, no ceiling since 2026-10-05). Each level is 6 more hits, faster (0.035 → 0.02 s apart), 8 m/s more speed, and a wider landing.
     - It stops at what you can pay ("NO MORE WEIGHT · LEVEL n") and lets itself go a second later. A tap throws a level-0 wheel at once.
   - **Hyperarmor while it spins:** a blow still hurts, but can't stop the wheel. The charge *can* be interrupted.
   - **Once per trip through the air.** The air string's send-off and an Enemy Step earn it back.
@@ -670,6 +670,11 @@ Parrying a hazard counts toward your streak. If you're locked on, the parried th
 
 ### 6.1 The shared resource · SETTLED in principle, LORE for the names
 Parries are the currency. The prototype's words "debt" and "answer" will be replaced once the lore is settled.
+- **Kept until spent, no ceilings (SETTLED 2026-10-05).** The user: "Parries will no longer be lost on hit. And we are removing charge caps on things like sprint and jump. Parries stack infinitely until spent. On hit you take damage, that's it." And: "lets say u begin charging star, and you spend 50 out of your 70 parries, and get interrupted, you loose 50 parries, not 70 ... You could have invested 500 parries into worlds highest jump, that's okay, but if you get interrupted before launch, all 500 gone."
+  - A hit (or a fall off the city) costs health only: no Weight, no streak.
+  - **What you put into a charge is gone if it's interrupted; the rest stays.** Each charge pays as it climbs: the jump (3 a tier), the sprint (1 a burn), the wheel (5 a level past the first), the dive wave (10 to start, 5 a level). A Counter's charge holds all your Weight today, so an interruption still takes all of it (QUESTIONS 148 asks about pouring in part of it).
+  - **No ceilings** on the jump's tiers, the sprint's burns, the wheel's levels (past level 4, one every 0.35 s) or the dive wave's (past 6, one a second). Height, speed, hits and damage grow without limit; reach, camera and particles grow ever slower past the old caps (`softLv`); the sounds take the real level and may strain at absurd ones, on purpose ("it kinda conveys how much stress the body is going through").
+  - Measured: 300 Weight in a jump, tier 97, 1.2 km up, down at 303 m/s, landed.
 - **Weight is the force you convert (SETTLED 2026-09-28).** The user: "I just parried a beam and got like 20 parries... but then I parry this big fat hits and still get one... whereas the whole logic is converting incoming force into weapon."
   - A parried blow is worth `(damage / 12) ^ 1.25` Weight (`weightOf`, combat.js). One-Cut blows (999) count as 48 damage. Fractions carry over to the next parry.
   - What each blow is worth:

@@ -10,6 +10,11 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 |---|---|---|
 | FB-153 | "Lvl 3 is perfect, I don't think we can do a better job. Let's call that closed." | **approved, closed** (BOARD DONE) |
 | FB-154 | "The wheel is also AWESOME! Great work." (the wind-up cutting) | **approved** (BOARD DONE) |
+| FB-159 | "okay wow, perfect, much like everything else, let's let the user charge it further using parries." | **approved** the cap; **built** 4 marks free, then 2 Weight a mark (GDD 3.2) |
+| FB-160 | "Parries will no longer be lost on hit. And we are removing charge caps on things like sprint and jump. Parries stack infinitely until spent. On hit you take damage, that's it." | **built** (GDD 6.1; check `weightRules`) |
+| FB-161 | "Iam perfectly fine if the audio genuinely starts falling apart at ridiclous charge levels, it kinda conveys how much stress the body is going through" | **built** the sounds take the real level (guards only against breaking) |
+| FB-162 | "u begin charging star, and you spend 50 out of your 70 parries, and get interrupted, you loose 50 parries, not 70 ... 500 parries into worlds highest jump ... interrupted before launch, all 500 gone" | **built** for the jump, sprint, wheel, dive wave (paid as they charge); the Counter: QUESTIONS 148 |
+| FB-163 | "We'll rework Clyde extenisvely after this too" | **noted** (CS-208); his gun keeps its rungs on a hit now |
 | FB-158 | "That works phenomenal, a bit broken, there should be a limit on how many people can be tagged... It works SO well" | **approved** the pair (BOARD DONE); **built** at most 4 marks, nearest first, a new spray replaces the old (Playground slider "Marks per spray", 1-8) |
 | FB-156 | "B sounds good, on charge let go at lvl 2 basic attack, she does a quick spray of light or something? Whoever gets hit gets tagged, then if you lvl 1 basic she chains across them at lightning fast speed. Otherwise lvl 1 basic remains the simple dash attack it is currently." | **built** CS-218 (GDD 3.2) |
 | FB-157 | "I have much flashier ideas too but they are too crazy for basic attacks." | **noted** worth hearing later (for Counters or abilities) |

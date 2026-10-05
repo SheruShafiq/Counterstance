@@ -4,6 +4,13 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-05 · Weight kept until spent; no ceilings on charges
+
+- **Asked:** "Parries will no longer be lost on hit. And we are removing charge caps on things like sprint and jump ... On hit you take damage, that's it"; "let's let the user charge it further using parries" (the spray); "fine if the audio genuinely starts falling apart at ridiclous charge levels"; "you loose 50 parries, not 70 ... interrupted before launch, all 500 gone".
+- **Built:** a hit (and a fall off the city) costs health only: no Weight, no streak. No ceilings: the jump's tiers, the sprint's burns, the wheel's levels, the dive wave's. The wheel and the wave now pay per level as they charge (were: at release), so an interruption costs what was put in; the jump and sprint already did. The spray: 4 marks free, 2 Weight each past that (gold diamonds). `softLv` (util.js) keeps reach, camera and particle counts growing ever slower past the old caps; the sounds get the real level, guarded only against negative or runaway frequencies and minutes-long tails. The movement substeps go to 32 a frame (uncapped sprints pass 180 m/s). Clyde's ladder check updated (a hit no longer drops his rungs).
+- **Checked:** `weightRules` (a hit keeps 12 Weight and the streak; a jump on 60 Weight reaches tier 8; a wheel hit at level 3 loses its 10, keeps 10; six in the fan on 10 Weight: 6 marked, 6 left); a 300-Weight jump (tier 97, 1.2 km, 303 m/s, landed, no errors); a sprint burning 16 (was 5 max); extreme sounds render (level-60 jump -7.2 LUFS vs -9.4 at 3); 48 checks pass.
+- **Not checked:** played; the dive wave's per-level payment by script; the Counter (unchanged, QUESTIONS 148); the streak now never breaks except on death or a new run, so the tier climbs for the whole run (the music pulse, the sky's heat and the Counter bonus follow it).
+
 ## 2026-10-05 · Level 2's marks capped at four
 
 - **Asked:** "That works phenomenal, a bit broken, there should be a limit on how many people can be tagged... It works SO well".

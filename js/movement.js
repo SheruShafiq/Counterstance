@@ -23,7 +23,7 @@ const MV = {
   DASH: 22, DASH_T: 0.15, DASH_KEEP: 9, DASH_CD: 0.28, BACKSTEP: 14, BACKSTEP_T: 0.17,
   // Iansan's charged sprint: tap to sprint, hold while sprinting to coil, let go to burst.
   // Weight poured in past a full coil raises the sprint itself, until the momentum breaks.
-  RUSH_TAP: 0.15, RUSH_CHARGE: 0.9, RUSH_BURST: 8.5, RUSH_BURN_T: 0.3, RUSH_GAIN: 1.2, RUSH_MAX_BURNS: 5, RUSH_BLEED: 1.5, MOMENTUM_LOST: 0.8, MOMENTUM_GRACE: 0.12,
+  RUSH_TAP: 0.15, RUSH_CHARGE: 0.9, RUSH_BURST: 8.5, RUSH_BURN_T: 0.3, RUSH_GAIN: 1.2, RUSH_BLEED: 1.5, MOMENTUM_LOST: 0.8, MOMENTUM_GRACE: 0.12,
   // Apex's slide (apexmovement.tech, converted at sprint 300 hu/s = 10.5 m/s): no timer, it
   // lasts as long as the speed does. Entering gives +150 hu/s (5.25) up to 400 hu/s (14),
   // once every two seconds. Friction scales with speed, so it tails off like Source's.
@@ -37,7 +37,7 @@ const MV = {
   // The charged jump: on the ground, Space jumps when you let go. A tap is a full
   // jump; held, it winds up: a free charge adds a little, and past full every tier
   // burns 3 Weight and adds a lot.
-  JC_DELAY: 0.2, JC_CHARGE: 0.6, JC_BURN_T: 0.4, JC_COST: 3, JC_MAX_TIER: 5, JC_FREE: 0.35, JC_TIER_V: 2.6,
+  JC_DELAY: 0.2, JC_CHARGE: 0.6, JC_BURN_T: 0.4, JC_COST: 3, JC_FREE: 0.35, JC_TIER_V: 2.6,
   FALL_SAFE: 21, FALL_DMG: 2.2,        // an undived fall is free up to 21 m/s (about 5.5 m); past that the knees give (a stumble, no damage)
   FALL_HURT: 45,                       // and past 45 m/s (about 26 m) it hurts. The user, 2026-10-05: "fall damage is bad ... for a certain height, the character
                                        // just falls and stumbles ... if they slide then they retain momentum otherwise hardstop and half second-second long recovery"
@@ -274,7 +274,7 @@ Object.assign(Player, {
     TownStructure.body(this, dt); // fast movement punches through thin glazing; structural walls still support a wall-run
     this.prevVy = this.vy;
     const S = this.airScale(); // big air: the vertical runs slower than its speed (see airScale)
-    const sp = Math.hypot(this.vx, this.vy * S, this.vz), n = Math.min(12, Math.max(1, Math.ceil(sp * dt / 0.25)));
+    const sp = Math.hypot(this.vx, this.vy * S, this.vz), n = Math.min(32, Math.max(1, Math.ceil(sp * dt / 0.25))); // (32: uncapped sprints go past 180 m/s)
     const h = this.state === 'slide' ? 0.9 : this.h, wasGround = this.onGround;
     let ground = false, wall = null, wallBox = null;
     for (let i = 0; i < n; i++) {
@@ -654,12 +654,12 @@ Object.assign(Player, {
       if (this.rushCharge < 1) {
         this.rushCharge = Math.min(1, this.rushCharge + dt / MV.RUSH_CHARGE);
         if (this.rushCharge >= 1) Sound.say('rushLevel', { L: 1 });
-      } else if (Combat.debt > 0 && this.rushBonus < MV.RUSH_GAIN * MV.RUSH_MAX_BURNS - 0.01) { // past full: pour Weight into the sprint, five at most
+      } else if (Combat.debt > 0) { // past full: pour Weight into the sprint, as much as you hold (no ceiling since 2026-10-05: the user, "we are removing charge caps on things like sprint and jump")
         this.rushBurnT += dt;
         if (this.rushBurnT >= MV.RUSH_BURN_T) {
           this.rushBurnT = 0; Combat.debt--; this.rushBonus += MV.RUSH_GAIN;
           Sound.rushBurn(this.rushBonus); FX.ring(this.x, this.y + 0.05, this.z, 1.6, 0.3, { color: COL.gold, life: 0.25, thick: 0.06, ground: true, ease: 'inCubic' });
-          if (this.rushBonus >= MV.RUSH_GAIN * MV.RUSH_MAX_BURNS - 0.01) { Sound.say('rushLevel', { L: 2 }); FX.ring(this.x, this.y + 1, this.z, 0.2, 1.4, { color: COL.gold, life: 0.3, thick: 0.08 }); } // full: it can't take more
+          if (Math.round(this.rushBonus / MV.RUSH_GAIN) % 5 === 0) { Sound.say('rushLevel', { L: 2 }); FX.ring(this.x, this.y + 1, this.z, 0.2, 1.4, { color: COL.gold, life: 0.3, thick: 0.08 }); } // every fifth: a bigger beat
         }
       }
       this.chargeCrackle(dt);
@@ -1032,7 +1032,7 @@ Object.assign(Player, {
     for (let i = 0; i < 20 + v * 0.5; i++) FX.ember(x + rand(-Rr, Rr) * 0.6, y + 0.1, z + rand(-Rr, Rr) * 0.6, { vy: rand(1, 5), life: rand(0.6, 1.6), color: heat > 0 ? (chance(0.4) ? '#ffe28a' : '#ff6a2a') : '#e8f2ff' });
     if (Game.mode === 'playground') FX.text(x, y + 2.6, z, `${Math.round(v * 3.6)} km/h`, { size: 22 + Math.min(40, v * 0.2), color: heat > 0 ? '#ff9a5a' : '#ffffff', life: 1.6, pop: 2 });
     this.state = 'heroLand'; this.stateT = 0; this.vx *= 0.1; this.vz *= 0.1;
-    this.landPhase = 'buried'; this.waveCharge = 0; this.waveLevel = 0; this.waveHint = false;
+    this.landPhase = 'buried'; this.waveCharge = 0; this.waveLevel = 0; this.wavePaid = 0; this.waveHint = false;
     this.anim.play(A.heroHold, 1);
   },
   secondWave() { // the energy wave off the buried blade, as big as the charge made it
@@ -1057,7 +1057,7 @@ Object.assign(Player, {
     if (s > 0.2) FX.screenFlash(0.06 + 0.47 * s2, w.heat > 0 ? '#ffd2a0' : '#fff3c8');
     this.waveFront = { x: w.x, y: w.y, z: w.z, R: w.R * (1 + 0.05 * k * s), k, s, t: 0, dur: lerp(0.5, 1.6, s), heat: w.heat, dmg: w.dmg, hit: new Set() };
     if (s > 0.2) this.waveColumn = { x: w.x, y: w.y, z: w.z, t: 0, k, s };
-    if (s > 0.3) { this.waveCamT = (1.2 + 0.15 * k) * s; this.waveCamK = k * s * 0.6; Cam.dist += (0.8 + k * 0.2) * s2; }
+    if (s > 0.3) { const sk = softLv(k, 4); this.waveCamT = (1.2 + 0.15 * sk) * s; this.waveCamK = sk * s * 0.6; Cam.dist += (0.8 + sk * 0.2) * s2; } // (soft: levels have no ceiling since 2026-10-05)
     if (Game.mode === 'playground') FX.text(w.x, w.y + 3.2, w.z, `WAVE · LEVEL ${Math.round((k - 1) / 0.5)}`, { size: 16 + s * 18, color: w.heat > 0 ? '#ffb070' : '#ffe7a8', life: 1.4, pop: 1.3 + s * 0.7 });
     Sound.waveBoom(w.v * (0.35 + 0.75 * s));
     if (s < 0.7) Sound.waveRoll(1 - s / 0.7, lerp(0.5, 1.6, s)); // the small ones get a voice of their own
@@ -1105,8 +1105,7 @@ Object.assign(Player, {
       // the second wave costs: 10 Weight to charge it, and letting it go spends everything you hold (the user, 2026-09-25)
       const can = this.diveWave && Combat.debt >= DIVE_WAVE_COST;
       if (this.diveWave && !can && Input.held('slide') && !this.waveHint) { this.waveHint = true; FX.text(this.x, this.y + 2.2, this.z, `WAVE · ${DIVE_WAVE_COST} WEIGHT`, { size: 14, color: '#8a8290', life: 1, pop: 1.1 }); }
-      if (can && Input.held('slide')) { this.landPhase = 'charge'; this.stateT = 0; return; }
-      if (t > 0.45 && can && Input.take('slide', 0.1)) { this.landPhase = 'charge'; this.stateT = 0; return; }
+      if (can && (Input.held('slide') || (t > 0.45 && Input.take('slide', 0.1)))) { this.landPhase = 'charge'; this.stateT = 0; Combat.debt -= DIVE_WAVE_COST; this.wavePaid = DIVE_WAVE_COST; return; } // paid as it charges: interrupted, what's in is gone (2026-10-05)
       if (t > 0.6) { this.landPhase = 'pull'; this.stateT = 0; this.diveWave = null; this.anim.play(A.swordPull, 1); this.pullFX = false; return; }
       if (t > 0.4 && cancel()) { this.diveWave = null; return; }
       return;
@@ -1114,36 +1113,37 @@ Object.assign(Player, {
     if (ph === 'charge') {
       // each level costs Weight (10 to charge, 5 more a level): the charge stops at the level you can pay for (the user,
       // 2026-09-28: "it doesn't seem to stop charging if the available parries are lower than how much you're charging")
-      const TH = [0.35, 0.8, 1.35, 2, 2.8, 3.8], cap = Math.max(0, Math.min(6, Math.floor((Combat.debt - DIVE_WAVE_COST) / 5)));
+      // past the sixth level, another every second, with no ceiling (2026-10-05: "we are removing charge caps")
+      const TH0 = [0.35, 0.8, 1.35, 2, 2.8, 3.8], th = (n) => n < 6 ? TH0[n] : 3.8 + (n - 5), cap = this.waveLevel + Math.max(0, Math.floor(Combat.debt / 5));
       this.waveCharge += dt;
-      if (cap < 6 && this.waveCharge >= TH[cap] - 0.001) { this.waveCharge = TH[cap] - 0.001; this.waveCapT = (this.waveCapT || 0) + dt; if (!this.waveCapHint) { this.waveCapHint = true; FX.text(this.x, this.y + 2.2, this.z, `NO MORE WEIGHT · LEVEL ${cap}`, { size: 14, color: '#8a8290', life: 1, pop: 1.1 }); Sound.rust(); } }
-      const lv = TH.filter((x) => this.waveCharge >= x).length;
+      if (this.waveCharge >= th(cap) - 0.001) { this.waveCharge = th(cap) - 0.001; this.waveCapT = (this.waveCapT || 0) + dt; if (!this.waveCapHint) { this.waveCapHint = true; FX.text(this.x, this.y + 2.2, this.z, `NO MORE WEIGHT · LEVEL ${cap}`, { size: 14, color: '#8a8290', life: 1, pop: 1.1 }); Sound.rust(); } }
+      let lv = 0; while (this.waveCharge >= th(lv)) lv++;
       const tip = [J.tip.x, J.tip.y, J.tip.z];
-      if (lv > this.waveLevel) { // a level: the ground gives a little more
-        this.waveLevel = lv;
-        Sound.say('jumpTier', { tier: lv }); Cam.addTrauma(0.08 + lv * 0.03); Cam.punchZoom(0.01); this.squash(0.94);
-        this.groundCracks(this.x, this.y, this.z, 2 + lv, 0.8 + lv * 0.45, { color: lv >= 4 ? '#ff8a3a' : COL.gold, width: 0.035, life: 2.5 });
-        FX.ring(this.x, this.y + 0.04, this.z, 2 + lv * 0.5, 0.3, { color: COL.gold, life: 0.35, thick: 0.06, ground: true, ease: 'inCubic' });
+      if (lv > this.waveLevel) { // a level: the ground gives a little more (and takes its 5 Weight now)
+        Combat.debt -= 5 * (lv - this.waveLevel); this.wavePaid = (this.wavePaid || 0) + 5 * (lv - this.waveLevel); this.waveLevel = lv;
+        const sl = softLv(lv, 6); Sound.say('jumpTier', { tier: lv }); Cam.addTrauma(0.08 + sl * 0.03); Cam.punchZoom(0.01); this.squash(0.94);
+        this.groundCracks(this.x, this.y, this.z, 2 + Math.round(sl), 0.8 + sl * 0.45, { color: lv >= 4 ? '#ff8a3a' : COL.gold, width: 0.035, life: 2.5 });
+        FX.ring(this.x, this.y + 0.04, this.z, 2 + sl * 0.5, 0.3, { color: COL.gold, life: 0.35, thick: 0.06, ground: true, ease: 'inCubic' });
       }
       const k = Math.min(1, this.waveCharge / 2);
       this.bladeFlash = Math.max(this.bladeFlash, 0.3 + k * 0.7);
-      FX.keyLight(tip[0], this.y + 0.3, tip[2], 0.4 + this.waveLevel * 0.25, COL.gold);
-      for (let i = 0; i < dt * (30 + this.waveLevel * 25); i++) { // energy streams in to the blade
-        const a = rand(0, TAU), rr = rand(2, 4 + this.waveLevel), px = this.x + Math.cos(a) * rr, pz = this.z + Math.sin(a) * rr, py = this.y + rand(0, 2.5);
+      FX.keyLight(tip[0], this.y + 0.3, tip[2], 0.4 + softLv(this.waveLevel, 6) * 0.25, COL.gold);
+      for (let i = 0; i < dt * (30 + softLv(this.waveLevel, 6) * 25); i++) { // energy streams in to the blade
+        const a = rand(0, TAU), rr = rand(2, 4 + softLv(this.waveLevel, 6)), px = this.x + Math.cos(a) * rr, pz = this.z + Math.sin(a) * rr, py = this.y + rand(0, 2.5);
         FX.spark(px, py, pz, (tip[0] - px) * 3, (this.y + 0.2 - py) * 3, (tip[2] - pz) * 3, { color: chance(0.7) ? COL.gold : '#ffffff', life: 0.3, grav: 0, drag: 0.5, width: 0.02, len: 0.02 });
       }
       if (chance(dt * 20)) FX.shard(this.x + rand(-1, 1), this.y + 0.05, this.z + rand(-1, 1), rand(-0.3, 0.3), rand(1, 3), rand(-0.3, 0.3), { size: rand(0.03, 0.07), color: '#3a3042', life: 0.8 }); // grit lifting
-      // a way out on every device: jump or dash drops the charge (nothing spent) and you're up; and a full charge
+      // a way out on every device: jump or dash drops the charge (what you'd put in is gone, since 2026-10-05) and you're up; and a full charge
       // held past a beat lets itself go, so it can never hang
       if (Input.peek('jump', 0.12) || Input.peek('dash', 0.12)) {
         const j = Input.peek('jump', 0.12); Input.take(j ? 'jump' : 'dash');
-        this.diveWave = null; this.waveLevel = 0; HUD.notes.push({ text: 'WAVE DROPPED', t: 0, color: '#8a8290' });
+        this.diveWave = null; this.waveLevel = 0; HUD.notes.push({ text: this.wavePaid ? `WAVE DROPPED  −${this.wavePaid} WEIGHT` : 'WAVE DROPPED', t: 0, color: '#8a8290' }); this.wavePaid = 0;
         this.state = 'free'; this.anim.setProc(procRun, 0.15); if (j) this.jump(MV.JUMP);
         return;
       }
-      if (!Input.held('slide') || this.waveCharge > 3.8 + 1.4 || (this.waveCapT || 0) > 1) { // let it go (a charge that can't grow goes by itself)
+      if (!Input.held('slide') || (this.waveCapT || 0) > 1) { // let it go (a charge that can't grow goes by itself)
         this.landPhase = 'dig'; this.stateT = 0; this.anim.play(A.heroDig, 1); this.waveCapT = 0; this.waveCapHint = false;
-        const spent = Math.min(Combat.debt, DIVE_WAVE_COST + 5 * this.waveLevel); Combat.debt -= spent; HUD.notes.push({ text: `WAVE · LEVEL ${this.waveLevel} · −${spent} WEIGHT`, t: 0, color: COL.gold }); // the level's price, no more
+        HUD.notes.push({ text: `WAVE · LEVEL ${this.waveLevel} · −${this.wavePaid || DIVE_WAVE_COST} WEIGHT`, t: 0, color: COL.gold }); this.wavePaid = 0; // paid as it charged
         this.pendingWave = { ...this.diveWave, t: 0.1, k: 1 + this.waveLevel * 0.5 }; this.diveWave = null;
         Cam.kickDir(0, -1, 0, 0.8);
       }
@@ -1193,25 +1193,25 @@ Object.assign(Player, {
     this.jcT += dt;
     if (this.jcT < MV.JC_DELAY) return;
     if (this.jumpCharge < 1) { this.jumpCharge = Math.min(1, this.jumpCharge + dt / MV.JC_CHARGE); if (this.jumpCharge >= 1) Sound.say('jumpCharged'); }
-    else if (this.jumpTier < MV.JC_MAX_TIER && Combat.debt >= MV.JC_COST) {
+    else if (Combat.debt >= MV.JC_COST) { // a tier per 3 Weight, as many as you hold (no ceiling since 2026-10-05)
       this.jcBurnT += dt;
       if (this.jcBurnT >= MV.JC_BURN_T) {
         this.jcBurnT = 0; Combat.debt -= MV.JC_COST; this.jumpTier++;
-        Sound.say('jumpTier', { tier: this.jumpTier }); Cam.addTrauma(0.06 + this.jumpTier * 0.02);
+        const st = softLv(this.jumpTier); Sound.say('jumpTier', { tier: this.jumpTier }); Cam.addTrauma(0.06 + st * 0.02);
         FX.ring(this.x, this.y + 0.04, this.z, 2.4, 0.4, { color: COL.gold, life: 0.3, thick: 0.08, ground: true, ease: 'inCubic' });
-        FX.burst(this.x, this.y + 0.1, this.z, 6 + this.jumpTier * 2, { dir: [0, 1, 0], spread: 0.6, speed: [2, 5], colors: [COL.gold, '#fff3c8'], life: [0.2, 0.4], grav: 0 });
-        this.groundCracks(this.x, this.y, this.z, 2 + this.jumpTier, 0.6 + this.jumpTier * 0.35, { color: COL.gold, width: 0.03, life: 1.6 });
-        for (let i = 0; i < 4 + this.jumpTier * 2; i++) FX.shard(this.x + rand(-0.8, 0.8), this.y + 0.05, this.z + rand(-0.8, 0.8), rand(-0.5, 0.5), rand(2, 4), rand(-0.5, 0.5), { size: rand(0.03, 0.07), color: '#3a3042', life: 0.7 }); // grit lifting off the ground
+        FX.burst(this.x, this.y + 0.1, this.z, 6 + Math.round(st * 2), { dir: [0, 1, 0], spread: 0.6, speed: [2, 5], colors: [COL.gold, '#fff3c8'], life: [0.2, 0.4], grav: 0 });
+        this.groundCracks(this.x, this.y, this.z, 2 + Math.round(st), 0.6 + st * 0.35, { color: COL.gold, width: 0.03, life: 1.6 });
+        for (let i = 0; i < 4 + st * 2; i++) FX.shard(this.x + rand(-0.8, 0.8), this.y + 0.05, this.z + rand(-0.8, 0.8), rand(-0.5, 0.5), rand(2, 4), rand(-0.5, 0.5), { size: rand(0.03, 0.07), color: '#3a3042', life: 0.7 }); // grit lifting off the ground
       }
     }
     const c = this.jumpCharge, col = this.jumpTier > 0 ? COL.gold : '#e8f2ff';
-    if (chance(dt * (15 + 40 * c + this.jumpTier * 15))) FX.spark(this.x + rand(-0.35, 0.35), this.y + 0.05, this.z + rand(-0.35, 0.35), rand(-0.5, 0.5), rand(2, 5 + this.jumpTier), rand(-0.5, 0.5), { color: col, life: 0.2, grav: 0, width: 0.015 });
+    if (chance(dt * (15 + 40 * c + softLv(this.jumpTier) * 15))) FX.spark(this.x + rand(-0.35, 0.35), this.y + 0.05, this.z + rand(-0.35, 0.35), rand(-0.5, 0.5), rand(2, 5 + softLv(this.jumpTier)), rand(-0.5, 0.5), { color: col, life: 0.2, grav: 0, width: 0.015 });
   },
   // The jump takes whatever's wound up: a little for free, a lot for Weight.
   takeJumpCharge(v) {
     if (!this.jumpCharging() || this.jumpCharge <= 0) return v;
-    const c = this.jumpCharge, tier = this.jumpTier;
-    const out = v * (1 + MV.JC_FREE * c) + tier * MV.JC_TIER_V;
+    const c = this.jumpCharge, T = this.jumpTier, tier = softLv(T); // T the real tier (the height); tier for the show (no ceiling since 2026-10-05)
+    const out = v * (1 + MV.JC_FREE * c) + T * MV.JC_TIER_V;
     this.jcT = -1; this.jumpCharge = 0; this.jumpTier = 0; this.jcBurnT = 0; this.chargedJump = true;
     const k = c + tier * 0.6, x = this.x, y = this.y, z = this.z;
     FX.ring(x, y + 0.04, z, 0.3, 1.6 + tier * 0.9, { color: tier ? COL.gold : '#ffffff', life: 0.35, thick: 0.07, ground: true });
@@ -1228,7 +1228,7 @@ Object.assign(Player, {
     if (tier >= 2) this.groundCracks(x, y, z, 3 + tier * 2, 1.5 + tier * 0.6, { color: tier >= 4 ? '#ff6a2a' : COL.gold, width: 0.04 + tier * 0.006 });
     if (tier >= 2) this.ink(x, y + 1, z, (tier - 1) / 4, COL.gold);
     if (tier >= 3) for (let i = 0; i < 12 + tier * 4; i++) FX.ember(x + rand(-1.5, 1.5), y + 0.1, z + rand(-1.5, 1.5), { vy: rand(1, 4), life: rand(0.6, 1.4), color: chance(0.4) ? '#ffe28a' : '#ff8a3a' });
-    Sound.jumpLaunch(c, tier);
+    Sound.jumpLaunch(c, T); // the real tier: past ~10 the sound strains (the user: "it kinda conveys how much stress the body is going through")
     return out;
   },
   // ── the charged sprint's look and feel (studied from Iansan's clips, RESEARCH.md) ──
@@ -1269,7 +1269,7 @@ Object.assign(Player, {
     for (let i = 0; i < 2 + 3 * charge; i++) this.bolt(x, y + rand(0.4, 1.6), z, x - dx * rand(2, 5) + rand(-1.5, 1.5), y + rand(0, 2.5), z - dz * rand(2, 5) + rand(-1.5, 1.5), { color: i ? col : '#ffffff', width: 0.04, life: 0.18 });
     FX.zoomBlur(x + dx * 2, y + 1.1, z + dz * 2, 0.25 + 0.35 * charge);
     FX.impactLines(x, y + 1.1, z, { n: 10 + Math.floor(10 * charge), len: [1.2, 3], life: 0.14, r0: 0.6, color: col });
-    if (this.rushBonus > 0) this.groundCracks(x, y, z, 3 + Math.floor(this.rushBonus), 2 + this.rushBonus * 0.2, { color: COL.gold, width: 0.04 });
+    if (this.rushBonus > 0) this.groundCracks(x, y, z, 3 + Math.floor(softLv(this.rushBonus, 6)), 2 + this.rushBonus * 0.2, { color: COL.gold, width: 0.04 });
     this.squash(1.1 + 0.06 * charge);
     if (charge > 0.7) this.ink(x, y + 1.1, z, 0.35 + this.rushBonus * 0.06, col);
     // the camera snaps back and wide
@@ -1325,11 +1325,11 @@ Object.assign(Player, {
     if (this.jumpCharging()) { // the jump's ring closes in on the feet as it winds; gold once Weight is in it
       const c = this.jumpCharge, t = this.jumpTier;
       FX.quad(T_GROUND_RING, this.x, this.y + 0.03, this.z, t ? COL.gold : '#e8f2ff', 0.3 + c * 0.5, 1.6 - c * 0.9 + t * 0.12, { thick: 0.07 + t * 0.015 });
-      this.fig.setRim(t ? COL.gold : '#e8f2ff', 1 + c * 0.8 + t * 0.3);
+      this.fig.setRim(t ? COL.gold : '#e8f2ff', 1 + c * 0.8 + softLv(t) * 0.3);
     }
     if (this.rushCharge > 0.02 && this.onGround) {
       const c = this.rushCharge, col = this.rushBonus > 0 ? COL.gold : '#cfefff';
-      FX.quad(T_GROUND_RING, this.x, this.y + 0.03, this.z, col, 0.35 + c * 0.5, 0.5 + c * 0.9 + this.rushBonus * 0.05, { thick: 0.08 });
+      FX.quad(T_GROUND_RING, this.x, this.y + 0.03, this.z, col, 0.35 + c * 0.5, 0.5 + c * 0.9 + softLv(this.rushBonus, 6) * 0.05, { thick: 0.08 });
     }
   },
 });

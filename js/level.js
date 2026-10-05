@@ -148,8 +148,7 @@ const Level = {
     P.scarf.reset(P.x, P.y + 1.5, P.z); P.hair.reset(P.x, P.y + 1.7, P.z); P.tails[0].reset(P.x, P.y + 0.9, P.z); P.tails[1].reset(P.x, P.y + 0.9, P.z); P.smear.hist.length = 0;
     FX.screenFlash(0.3, '#ff2040'); Sound.hurt({ pan: 0, big: false });
     P.hp -= 15; P.iframes = 1;
-    Combat.breakStreak();
-    if (P.hp <= 0) P.die();
+    if (P.hp <= 0) P.die(); // (a fall off the city costs health only, like any hit: 2026-10-05)
     else Prompt.show('The city is a long way down.', { dur: 2.4, key: 'fell' });
   },
 

@@ -328,6 +328,23 @@ check('lightChain', () => {
   const ok = sprayed === 'spray' && tagged === 3 && chained === 'chain' && cut.every((c) => c >= 30) && left === 0 && plain === 'iai' && end === 'free' && capped === Math.round(Tune.get('tagMax'));
   return { ok, data: { tagged, cut: Math.min(...cut) }, detail: `level 2: ${sprayed}, tagged ${tagged} of 3 ahead (the one behind: ${behind.lightTag ? 'tagged!' : 'not'}), ${tagDmg.join('/')} dmg · level 1: ${chained}, cut ${cut.join('/')}, travelled ${maxStep.toFixed(1)} m, ends ${end}, tags left ${left} · level 1 with no tags: ${plain} · six ahead: ${capped} marked (the cap ${Tune.get('tagMax')})` + errsOut() };
 });
+// ── Weight, from 2026-10-05 (the user: "Parries will no longer be lost on hit. And we are removing charge caps on things like sprint and
+// jump ... On hit you take damage, that's it"; "you could have invested 500 parries into worlds highest jump, that's okay, but if you get
+// interrupted before launch, all 500 gone"; of the spray, "let's let the user charge it further using parries") ──
+check('weightRules', () => {
+  const out = [], bad = [];
+  let P = fresh(); Combat.gain(12, 12); const d0 = Combat.debt, s0 = Combat.streak; P.takeHit({ dmg: 5, fx: P.x, fz: P.z - 2, weight: 'light' }); __run(0.05);
+  if (Combat.debt !== d0 || Combat.streak !== s0) bad.push('a hit'); out.push(`a hit: Weight ${d0} → ${Combat.debt}, streak ${s0} → ${Combat.streak}`);
+  P = fresh(); Combat.debt = 60; hold('Space', true); let top = 0; __run(4.2, () => { top = Math.max(top, P.jumpTier || 0); }); const left = Combat.debt; hold('Space', false); __run(0.3);
+  if (top <= 5) bad.push('the jump'); out.push(`a held jump on 60 Weight: tier ${top} (was capped at 5), ${60 - left} spent`);
+  P = fresh(); Combat.debt = 20; mouse(0, true); P.y += 3; P.onGround = false; P.vy = 0; P.attackHeld = true; P.startWheelCharge(null); __run(1.1); const L = P.wc ? P.wc.L : -1, mid = Combat.debt;
+  P.hyperarmor = 0; P.iframes = 0; P.takeHit({ dmg: 5, fx: P.x, fz: P.z - 2, weight: 'heavy' }); mouse(0, false); __run(0.3);
+  if (Combat.debt !== 20 - 5 * (L - 1) || P.state === 'wheel') bad.push('the wheel'); out.push(`a wheel interrupted at level ${L}: Weight 20 → ${mid} as it charged, ${Combat.debt} after (${P.state})`);
+  P = fresh(); Combat.debt = 10; const six = [[0, 6], [1.5, 7], [-1.5, 7.5], [2, 9], [-2, 10], [0, 11]].map(([x, z]) => spawnDummy('ronin', x, z)); face(six[0]); P.target = P.hardLock = null; __run(0.1);
+  mouse(0, true); __run(3, () => P.state === 'iaiCharge' && P.iaiLevel >= 2); mouse(0, false); __run(1 / 60);
+  const marked = six.filter((e) => e.lightTag).length; if (marked !== 6 || Combat.debt !== 10 - 2 * SPRAY_COST) bad.push('the spray'); out.push(`the spray, six ahead on 10 Weight: ${marked} marked, Weight ${Combat.debt}`);
+  return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
+});
 // ── The wheel's charge cuts what it touches (the user, 2026-10-05: "when charging the wheel, am spinning already, yet if there are
 // enemies in physical range they dont take any damage from me while am charging") ──
 check('wheelChargeCuts', () => {
@@ -458,7 +475,7 @@ check('clydeLadder', () => {
   }
   const P = fresh(); Player.setHero('clyde', true); const G = P.gun; Combat.gain(10, 0); const r0 = Gun.stat(G, 'rate'); Combat.gain(19, 0); const r1 = Gun.stat(G, 'rate');
   if (!(r1 < r0) || G.ladder !== 'shotgun') bad.push('no better through its band'); out.push(`shotgun ${r0.toFixed(2)} s → ${r1.toFixed(2)} s a blast`);
-  Combat.gain(7, 0); Combat.debt = 10; Combat.breakStreak(); __run(0.05); if (G.level !== 18 || G.ladder !== 'shotgun') bad.push('a hit'); out.push(`36, a hit (half the Weight) → ${G.level}`);
+  Combat.gain(7, 0); P.takeHit({ dmg: 5, fx: P.x, fz: P.z - 2, weight: 'light' }); __run(0.05); if (G.level !== 36) bad.push('a hit'); out.push(`36, a hit (no Weight lost since 2026-10-05) → ${G.level}`); __run(0.45); P.iframes = 0; P.hp = P.maxHp;
   Combat.debt = 8; hold('KeyE', true); __run(0.3); P.takeHit({ dmg: 5, fx: P.x, fz: P.z - 2, weight: 'light' }); hold('KeyE', false); __run(0.1);
   if (G.level !== 0 || G.ladder !== 'pistol') bad.push('a broken charge'); out.push(`a hit through a charge (all the Weight) → ${G.level} (${G.ladder})`);
   Player.setHero('vee', true);

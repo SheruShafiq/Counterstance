@@ -473,6 +473,9 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+// A level for what's only seen or heard, once charges have no ceiling (2026-10-05): as it is up to k, then it grows by its logarithm,
+// so level 30 is louder and bigger than level 10 without pitches running off the top or particles flooding the frame
+const softLv = (x, k = 5) => (x <= k ? x : k + Math.log2(1 + x - k));
 const lerp = (a, b, t) => a + (b - a) * t;
 const invLerp = (a, b, v) => (v - a) / (b - a);
 const remap = (v, a, b, c, d) => c + (d - c) * clamp01((v - a) / (b - a));
@@ -2153,8 +2156,8 @@ const Sound = (() => {
   function jumpTier(tier) {
     if (!ok()) return;
     const t = now(), d = out('sfx', 0);
-    sub({ t, f: 110 - tier * 8, f2: 45, d: 0.2, gain: 0.5 + tier * 0.06, dest: d });
-    tone({ type: 'triangle', f: 392 * Math.pow(2, tier * 3 / 12), t, a: 0.002, d: 0.3, gain: 0.12, dest: d, verbAmt: 0.4 });
+    sub({ t, f: Math.max(28, 110 - tier * 8), f2: 45, d: 0.2, gain: 0.5 + tier * 0.06, dest: d }); // (guards: tiers have no ceiling since 2026-10-05; past them it may strain, on purpose)
+    tone({ type: 'triangle', f: Math.min(14000, 392 * Math.pow(2, tier * 3 / 12)), t, a: 0.002, d: 0.3, gain: 0.12, dest: d, verbAmt: 0.4 });
     crack({ t, gain: 0.2, dest: d, f: 3000, d: 0.012 });
   }
   // The charged jump leaving the ground: a thump for free, a detonation for Weight.
@@ -2162,11 +2165,11 @@ const Sound = (() => {
     if (!ok()) return;
     if (tier > 0) hush(0.03);
     const t = now() + (tier > 0 ? 0.035 : 0), d = out('sfx', 0), k = c * 0.5 + tier * 0.4;
-    if (tier > 0) { slam({ t, size: Math.min(1.2, tier / 4), dest: d }); jet({ t, d: 0.35 + tier * 0.12, f0: 120, glide: 1.6, gain: 0.12 + tier * 0.04, dest: d }); }
-    if (tier >= 3) explode({ t, size: (tier - 2) * 0.3, dest: d });
-    sub({ t, f: 90, f2: 30, d: 0.3 + tier * 0.08, gain: 0.5 + k * 0.4, dest: d });
-    noise({ buf: brown, t, a: 0.003, d: 0.25 + tier * 0.06, gain: 0.4 + k * 0.3, dest: d, filter: 'lowpass', f: 1800, f2: 150, fTime: 0.25, shaper: softCurve });
-    noise({ t: t + 0.02, a: 0.02, d: 0.35 + tier * 0.1, gain: 0.15 + tier * 0.06, dest: d, filter: 'bandpass', f: 500, f2: 4000, q: 0.9, fTime: 0.35, verbAmt: 0.35 }); // the air rushing past, upward
+    if (tier > 0) { slam({ t, size: Math.min(1.2, tier / 4), dest: d }); jet({ t, d: Math.min(2.5, 0.35 + tier * 0.12), f0: 120, glide: 1.6, gain: 0.12 + tier * 0.04, dest: d }); }
+    if (tier >= 3) explode({ t, size: Math.min(6, (tier - 2) * 0.3), dest: d });
+    sub({ t, f: 90, f2: 30, d: Math.min(2.5, 0.3 + tier * 0.08), gain: 0.5 + k * 0.4, dest: d });
+    noise({ buf: brown, t, a: 0.003, d: Math.min(2.5, 0.25 + tier * 0.06), gain: 0.4 + k * 0.3, dest: d, filter: 'lowpass', f: 1800, f2: 150, fTime: 0.25, shaper: softCurve });
+    noise({ t: t + 0.02, a: 0.02, d: Math.min(2.5, 0.35 + tier * 0.1), gain: 0.15 + tier * 0.06, dest: d, filter: 'bandpass', f: 500, f2: 4000, q: 0.9, fTime: 0.35, verbAmt: 0.35 }); // the air rushing past, upward
     if (tier > 0) crack({ t, gain: 0.3 + tier * 0.1, dest: d, f: 2400, d: 0.025 });
   }
   function rushBurn(bonus) { // Weight poured into the step: each one a notch higher
@@ -6165,7 +6168,7 @@ A.CROUCH = PD({ hy: -0.34, lean: 30, hdP: -18, rR: 0.3, aR: 130, yR: -0.55, bY: 
 A.LEAP = PD({ hy: 0, lean: 34, hdP: -14, rR: 0.32, aR: 125, yR: -0.45, bY: 170, bP: -20, rL: 0.3, aL: -60, yL: -0.3, fRx: 0.12, fRz: 0.38, fRy: 0.42, fLx: -0.12, fLz: -0.45, fLy: 0.28 });
 const PROC_DIVE = procStatic(A.DIVE), PROC_LEAP = procStatic(A.LEAP);
 function PROC_CROUCH(e, out) { // deeper with the charge, deeper still with every tier of Weight
-  const c = Math.max(e.rushCharge || 0, e.jumpCharge || 0) + (e.jumpTier || 0) * 0.15;
+  const c = Math.max(e.rushCharge || 0, e.jumpCharge || 0) + softLv(e.jumpTier || 0) * 0.15; // (soft: tiers have no ceiling since 2026-10-05)
   copyPose(A.CROUCH, out); out.hy -= c * 0.07; out.sq -= c * 0.04;
   out.hy += Math.sin(e.time * 40) * 0.004 * c; // trembling with it
   return out;
@@ -6995,8 +6998,7 @@ const Level = {
     P.scarf.reset(P.x, P.y + 1.5, P.z); P.hair.reset(P.x, P.y + 1.7, P.z); P.tails[0].reset(P.x, P.y + 0.9, P.z); P.tails[1].reset(P.x, P.y + 0.9, P.z); P.smear.hist.length = 0;
     FX.screenFlash(0.3, '#ff2040'); Sound.hurt({ pan: 0, big: false });
     P.hp -= 15; P.iframes = 1;
-    Combat.breakStreak();
-    if (P.hp <= 0) P.die();
+    if (P.hp <= 0) P.die(); // (a fall off the city costs health only, like any hit: 2026-10-05)
     else Prompt.show('The city is a long way down.', { dur: 2.4, key: 'fell' });
   },
 
@@ -7331,7 +7333,7 @@ const PG = {
     ['Enemies', 'enemySpeed', 'Movement speed', 0.25, 3, 0.05, (v) => `×${v.toFixed(2)}`, 'How fast they close in and circle. Their swings keep their timing.'],
     ['You', 'playerDmg', 'Your damage', 0.25, 4, 0.05, (v) => `×${v.toFixed(2)}`],
     ['You', 'parryWindow', 'Parry window', 0.25, 4, 0.05, (v) => `×${v.toFixed(2)} · ${Math.round(150 * v)} ms`, 'How long a press stays open to catch a blow, and how late a press may still catch one.'],
-    ['You', 'tagMax', 'Marks per spray', 1, 8, 1, (v) => `${v}`, "Level 2's spray marks at most this many, the nearest first; a new spray replaces the old marks."],
+    ['You', 'tagMax', 'Free marks per spray', 1, 8, 1, (v) => `${v}`, "Level 2's spray marks this many for free, the nearest first; past that each mark costs 2 Weight. A new spray replaces the old marks."],
     ['You', 'chargeSpeed', 'Charge speed', 0.25, 4, 0.05, (v) => `×${v.toFixed(2)}`, 'How fast a held attack climbs its levels (normally 0.25, 0.65 and 1.15 s).'],
     ['Abilities', 'abilityCost', 'Ability costs', 0, 4, 0.05, (v) => v ? `×${v.toFixed(2)}` : 'free'],
     ['Abilities', 'healMult', 'Heal per Weight', 0.25, 6, 0.05, (v) => `×${v.toFixed(2)}`],
@@ -7704,7 +7706,7 @@ const GATHER_TINT = {
   thunder: { main: '#bfe8ff', hi: '#ffffff', list: ['#bfe8ff', '#dff4ff', '#8fc8ff'], bolts: true },
   star: { main: COL.gold, hi: '#ffffff', list: [COL.gold] }, // the Star keeps its gold (approved, 2026-09-28)
 };
-const WHEEL_LEVELS = [0.3, 0.65, 1.0, 1.35], WHEEL_COST = 5; // the wheel's charge: level 1 free, each one past it costs Weight
+const WHEEL_LEVELS = [0.3, 0.65, 1.0, 1.35], WHEEL_COST = 5, SPRAY_COST = 2; // the wheel's charge: level 1 free, each one past it costs Weight
 ATTACKS.spinCut = { clip: 'wheel', active: [0.03, 0.44], range: 2.9, half: 180, dmg: 16, lunge: 0, cancel: 0.46, power: 1.5, momentum: true, spin: [0.02, 0.44], spinN: 2, ghosts: true, stop: 0.04, cut: 3, guardBreak: true, rehit: 0.22 };
 ATTACKS.launcher = { guardBreak: true, clip: 'riseCut', active: [0.08, 0.18], range: 3.1, half: 85, dmg: 30, lunge: 5, cancel: 0.34, power: 2, launch: 16.5, stop: 0.09, cut: 1, follow: true, heavy: true };
 const GROUND_STRING = ['s1', 's2', 's3', 's4', 's5'], AIR_STRING = ['air', 'air2', 'air3', 'airEnd', 'plummet'], AIR_SEQ = ['air', 'air2', 'air3', 'airEnd']; // the air string: four cuts, then round again (the air budget brings you down); the plummet is C
@@ -8356,7 +8358,8 @@ const Player = {
     this.hp -= dmg;
     Touch.buzz(35);
     if (Settings.get('playerNumbers') && s.dmg > 0) FX.text(this.x, this.y + 2.1, this.z, `-${Math.round(s.dmg)}`, { size: 22 + 4 * Math.log10(s.dmg), color: '#ff4058', life: 1, vy: 110, num: true }); // what that cost you
-    if (!s.friendly) Combat.breakStreak();
+    // a hit costs health, that's it: parries stack until spent (the user, 2026-10-05: "Parries will no longer be lost on hit ... Parries
+    // stack infinitely until spent. On hit you take damage, that's it.")
     if (this.hyperarmor > 0) { FX.glow(this.x, this.y + 1, this.z, 0.8, COL.red, 0.2); if (this.hp <= 0) this.die(); return; }
     this.iframes = 0.35;
     const dx = this.x - s.fx, dz = this.z - s.fz, L = Math.hypot(dx, dz) || 1;
@@ -8510,7 +8513,7 @@ const Player = {
   },
   abandonGather(reason) {
     Sound.gatherStop(false); Sound.starHum(0); Sound.thunderHum(0); Cam.cine = null; this.sheathed = false;
-    const lost = Combat.debt; Combat.debt = 0; HUD.debtLost(lost, reason);
+    const lost = Combat.debt; Combat.debt = 0; HUD.debtLost(lost, reason); // a Counter's charge holds all your Weight: interrupted, it's what you invested (2026-10-05)
     this.state = 'free'; this.gatherT = 0; this.gatherLevel = 0;
     Time.ambientTarget = 1; Cam.distTarget = Game.camDist();
     this.anim.setProc(procIdle, 0.08);
@@ -8644,7 +8647,7 @@ const MV = {
   DASH: 22, DASH_T: 0.15, DASH_KEEP: 9, DASH_CD: 0.28, BACKSTEP: 14, BACKSTEP_T: 0.17,
   // Iansan's charged sprint: tap to sprint, hold while sprinting to coil, let go to burst.
   // Weight poured in past a full coil raises the sprint itself, until the momentum breaks.
-  RUSH_TAP: 0.15, RUSH_CHARGE: 0.9, RUSH_BURST: 8.5, RUSH_BURN_T: 0.3, RUSH_GAIN: 1.2, RUSH_MAX_BURNS: 5, RUSH_BLEED: 1.5, MOMENTUM_LOST: 0.8, MOMENTUM_GRACE: 0.12,
+  RUSH_TAP: 0.15, RUSH_CHARGE: 0.9, RUSH_BURST: 8.5, RUSH_BURN_T: 0.3, RUSH_GAIN: 1.2, RUSH_BLEED: 1.5, MOMENTUM_LOST: 0.8, MOMENTUM_GRACE: 0.12,
   // Apex's slide (apexmovement.tech, converted at sprint 300 hu/s = 10.5 m/s): no timer, it
   // lasts as long as the speed does. Entering gives +150 hu/s (5.25) up to 400 hu/s (14),
   // once every two seconds. Friction scales with speed, so it tails off like Source's.
@@ -8658,7 +8661,7 @@ const MV = {
   // The charged jump: on the ground, Space jumps when you let go. A tap is a full
   // jump; held, it winds up: a free charge adds a little, and past full every tier
   // burns 3 Weight and adds a lot.
-  JC_DELAY: 0.2, JC_CHARGE: 0.6, JC_BURN_T: 0.4, JC_COST: 3, JC_MAX_TIER: 5, JC_FREE: 0.35, JC_TIER_V: 2.6,
+  JC_DELAY: 0.2, JC_CHARGE: 0.6, JC_BURN_T: 0.4, JC_COST: 3, JC_FREE: 0.35, JC_TIER_V: 2.6,
   FALL_SAFE: 21, FALL_DMG: 2.2,        // an undived fall is free up to 21 m/s (about 5.5 m); past that the knees give (a stumble, no damage)
   FALL_HURT: 45,                       // and past 45 m/s (about 26 m) it hurts. The user, 2026-10-05: "fall damage is bad ... for a certain height, the character
                                        // just falls and stumbles ... if they slide then they retain momentum otherwise hardstop and half second-second long recovery"
@@ -8895,7 +8898,7 @@ Object.assign(Player, {
     TownStructure.body(this, dt); // fast movement punches through thin glazing; structural walls still support a wall-run
     this.prevVy = this.vy;
     const S = this.airScale(); // big air: the vertical runs slower than its speed (see airScale)
-    const sp = Math.hypot(this.vx, this.vy * S, this.vz), n = Math.min(12, Math.max(1, Math.ceil(sp * dt / 0.25)));
+    const sp = Math.hypot(this.vx, this.vy * S, this.vz), n = Math.min(32, Math.max(1, Math.ceil(sp * dt / 0.25))); // (32: uncapped sprints go past 180 m/s)
     const h = this.state === 'slide' ? 0.9 : this.h, wasGround = this.onGround;
     let ground = false, wall = null, wallBox = null;
     for (let i = 0; i < n; i++) {
@@ -9275,12 +9278,12 @@ Object.assign(Player, {
       if (this.rushCharge < 1) {
         this.rushCharge = Math.min(1, this.rushCharge + dt / MV.RUSH_CHARGE);
         if (this.rushCharge >= 1) Sound.say('rushLevel', { L: 1 });
-      } else if (Combat.debt > 0 && this.rushBonus < MV.RUSH_GAIN * MV.RUSH_MAX_BURNS - 0.01) { // past full: pour Weight into the sprint, five at most
+      } else if (Combat.debt > 0) { // past full: pour Weight into the sprint, as much as you hold (no ceiling since 2026-10-05: the user, "we are removing charge caps on things like sprint and jump")
         this.rushBurnT += dt;
         if (this.rushBurnT >= MV.RUSH_BURN_T) {
           this.rushBurnT = 0; Combat.debt--; this.rushBonus += MV.RUSH_GAIN;
           Sound.rushBurn(this.rushBonus); FX.ring(this.x, this.y + 0.05, this.z, 1.6, 0.3, { color: COL.gold, life: 0.25, thick: 0.06, ground: true, ease: 'inCubic' });
-          if (this.rushBonus >= MV.RUSH_GAIN * MV.RUSH_MAX_BURNS - 0.01) { Sound.say('rushLevel', { L: 2 }); FX.ring(this.x, this.y + 1, this.z, 0.2, 1.4, { color: COL.gold, life: 0.3, thick: 0.08 }); } // full: it can't take more
+          if (Math.round(this.rushBonus / MV.RUSH_GAIN) % 5 === 0) { Sound.say('rushLevel', { L: 2 }); FX.ring(this.x, this.y + 1, this.z, 0.2, 1.4, { color: COL.gold, life: 0.3, thick: 0.08 }); } // every fifth: a bigger beat
         }
       }
       this.chargeCrackle(dt);
@@ -9653,7 +9656,7 @@ Object.assign(Player, {
     for (let i = 0; i < 20 + v * 0.5; i++) FX.ember(x + rand(-Rr, Rr) * 0.6, y + 0.1, z + rand(-Rr, Rr) * 0.6, { vy: rand(1, 5), life: rand(0.6, 1.6), color: heat > 0 ? (chance(0.4) ? '#ffe28a' : '#ff6a2a') : '#e8f2ff' });
     if (Game.mode === 'playground') FX.text(x, y + 2.6, z, `${Math.round(v * 3.6)} km/h`, { size: 22 + Math.min(40, v * 0.2), color: heat > 0 ? '#ff9a5a' : '#ffffff', life: 1.6, pop: 2 });
     this.state = 'heroLand'; this.stateT = 0; this.vx *= 0.1; this.vz *= 0.1;
-    this.landPhase = 'buried'; this.waveCharge = 0; this.waveLevel = 0; this.waveHint = false;
+    this.landPhase = 'buried'; this.waveCharge = 0; this.waveLevel = 0; this.wavePaid = 0; this.waveHint = false;
     this.anim.play(A.heroHold, 1);
   },
   secondWave() { // the energy wave off the buried blade, as big as the charge made it
@@ -9678,7 +9681,7 @@ Object.assign(Player, {
     if (s > 0.2) FX.screenFlash(0.06 + 0.47 * s2, w.heat > 0 ? '#ffd2a0' : '#fff3c8');
     this.waveFront = { x: w.x, y: w.y, z: w.z, R: w.R * (1 + 0.05 * k * s), k, s, t: 0, dur: lerp(0.5, 1.6, s), heat: w.heat, dmg: w.dmg, hit: new Set() };
     if (s > 0.2) this.waveColumn = { x: w.x, y: w.y, z: w.z, t: 0, k, s };
-    if (s > 0.3) { this.waveCamT = (1.2 + 0.15 * k) * s; this.waveCamK = k * s * 0.6; Cam.dist += (0.8 + k * 0.2) * s2; }
+    if (s > 0.3) { const sk = softLv(k, 4); this.waveCamT = (1.2 + 0.15 * sk) * s; this.waveCamK = sk * s * 0.6; Cam.dist += (0.8 + sk * 0.2) * s2; } // (soft: levels have no ceiling since 2026-10-05)
     if (Game.mode === 'playground') FX.text(w.x, w.y + 3.2, w.z, `WAVE · LEVEL ${Math.round((k - 1) / 0.5)}`, { size: 16 + s * 18, color: w.heat > 0 ? '#ffb070' : '#ffe7a8', life: 1.4, pop: 1.3 + s * 0.7 });
     Sound.waveBoom(w.v * (0.35 + 0.75 * s));
     if (s < 0.7) Sound.waveRoll(1 - s / 0.7, lerp(0.5, 1.6, s)); // the small ones get a voice of their own
@@ -9726,8 +9729,7 @@ Object.assign(Player, {
       // the second wave costs: 10 Weight to charge it, and letting it go spends everything you hold (the user, 2026-09-25)
       const can = this.diveWave && Combat.debt >= DIVE_WAVE_COST;
       if (this.diveWave && !can && Input.held('slide') && !this.waveHint) { this.waveHint = true; FX.text(this.x, this.y + 2.2, this.z, `WAVE · ${DIVE_WAVE_COST} WEIGHT`, { size: 14, color: '#8a8290', life: 1, pop: 1.1 }); }
-      if (can && Input.held('slide')) { this.landPhase = 'charge'; this.stateT = 0; return; }
-      if (t > 0.45 && can && Input.take('slide', 0.1)) { this.landPhase = 'charge'; this.stateT = 0; return; }
+      if (can && (Input.held('slide') || (t > 0.45 && Input.take('slide', 0.1)))) { this.landPhase = 'charge'; this.stateT = 0; Combat.debt -= DIVE_WAVE_COST; this.wavePaid = DIVE_WAVE_COST; return; } // paid as it charges: interrupted, what's in is gone (2026-10-05)
       if (t > 0.6) { this.landPhase = 'pull'; this.stateT = 0; this.diveWave = null; this.anim.play(A.swordPull, 1); this.pullFX = false; return; }
       if (t > 0.4 && cancel()) { this.diveWave = null; return; }
       return;
@@ -9735,36 +9737,37 @@ Object.assign(Player, {
     if (ph === 'charge') {
       // each level costs Weight (10 to charge, 5 more a level): the charge stops at the level you can pay for (the user,
       // 2026-09-28: "it doesn't seem to stop charging if the available parries are lower than how much you're charging")
-      const TH = [0.35, 0.8, 1.35, 2, 2.8, 3.8], cap = Math.max(0, Math.min(6, Math.floor((Combat.debt - DIVE_WAVE_COST) / 5)));
+      // past the sixth level, another every second, with no ceiling (2026-10-05: "we are removing charge caps")
+      const TH0 = [0.35, 0.8, 1.35, 2, 2.8, 3.8], th = (n) => n < 6 ? TH0[n] : 3.8 + (n - 5), cap = this.waveLevel + Math.max(0, Math.floor(Combat.debt / 5));
       this.waveCharge += dt;
-      if (cap < 6 && this.waveCharge >= TH[cap] - 0.001) { this.waveCharge = TH[cap] - 0.001; this.waveCapT = (this.waveCapT || 0) + dt; if (!this.waveCapHint) { this.waveCapHint = true; FX.text(this.x, this.y + 2.2, this.z, `NO MORE WEIGHT · LEVEL ${cap}`, { size: 14, color: '#8a8290', life: 1, pop: 1.1 }); Sound.rust(); } }
-      const lv = TH.filter((x) => this.waveCharge >= x).length;
+      if (this.waveCharge >= th(cap) - 0.001) { this.waveCharge = th(cap) - 0.001; this.waveCapT = (this.waveCapT || 0) + dt; if (!this.waveCapHint) { this.waveCapHint = true; FX.text(this.x, this.y + 2.2, this.z, `NO MORE WEIGHT · LEVEL ${cap}`, { size: 14, color: '#8a8290', life: 1, pop: 1.1 }); Sound.rust(); } }
+      let lv = 0; while (this.waveCharge >= th(lv)) lv++;
       const tip = [J.tip.x, J.tip.y, J.tip.z];
-      if (lv > this.waveLevel) { // a level: the ground gives a little more
-        this.waveLevel = lv;
-        Sound.say('jumpTier', { tier: lv }); Cam.addTrauma(0.08 + lv * 0.03); Cam.punchZoom(0.01); this.squash(0.94);
-        this.groundCracks(this.x, this.y, this.z, 2 + lv, 0.8 + lv * 0.45, { color: lv >= 4 ? '#ff8a3a' : COL.gold, width: 0.035, life: 2.5 });
-        FX.ring(this.x, this.y + 0.04, this.z, 2 + lv * 0.5, 0.3, { color: COL.gold, life: 0.35, thick: 0.06, ground: true, ease: 'inCubic' });
+      if (lv > this.waveLevel) { // a level: the ground gives a little more (and takes its 5 Weight now)
+        Combat.debt -= 5 * (lv - this.waveLevel); this.wavePaid = (this.wavePaid || 0) + 5 * (lv - this.waveLevel); this.waveLevel = lv;
+        const sl = softLv(lv, 6); Sound.say('jumpTier', { tier: lv }); Cam.addTrauma(0.08 + sl * 0.03); Cam.punchZoom(0.01); this.squash(0.94);
+        this.groundCracks(this.x, this.y, this.z, 2 + Math.round(sl), 0.8 + sl * 0.45, { color: lv >= 4 ? '#ff8a3a' : COL.gold, width: 0.035, life: 2.5 });
+        FX.ring(this.x, this.y + 0.04, this.z, 2 + sl * 0.5, 0.3, { color: COL.gold, life: 0.35, thick: 0.06, ground: true, ease: 'inCubic' });
       }
       const k = Math.min(1, this.waveCharge / 2);
       this.bladeFlash = Math.max(this.bladeFlash, 0.3 + k * 0.7);
-      FX.keyLight(tip[0], this.y + 0.3, tip[2], 0.4 + this.waveLevel * 0.25, COL.gold);
-      for (let i = 0; i < dt * (30 + this.waveLevel * 25); i++) { // energy streams in to the blade
-        const a = rand(0, TAU), rr = rand(2, 4 + this.waveLevel), px = this.x + Math.cos(a) * rr, pz = this.z + Math.sin(a) * rr, py = this.y + rand(0, 2.5);
+      FX.keyLight(tip[0], this.y + 0.3, tip[2], 0.4 + softLv(this.waveLevel, 6) * 0.25, COL.gold);
+      for (let i = 0; i < dt * (30 + softLv(this.waveLevel, 6) * 25); i++) { // energy streams in to the blade
+        const a = rand(0, TAU), rr = rand(2, 4 + softLv(this.waveLevel, 6)), px = this.x + Math.cos(a) * rr, pz = this.z + Math.sin(a) * rr, py = this.y + rand(0, 2.5);
         FX.spark(px, py, pz, (tip[0] - px) * 3, (this.y + 0.2 - py) * 3, (tip[2] - pz) * 3, { color: chance(0.7) ? COL.gold : '#ffffff', life: 0.3, grav: 0, drag: 0.5, width: 0.02, len: 0.02 });
       }
       if (chance(dt * 20)) FX.shard(this.x + rand(-1, 1), this.y + 0.05, this.z + rand(-1, 1), rand(-0.3, 0.3), rand(1, 3), rand(-0.3, 0.3), { size: rand(0.03, 0.07), color: '#3a3042', life: 0.8 }); // grit lifting
-      // a way out on every device: jump or dash drops the charge (nothing spent) and you're up; and a full charge
+      // a way out on every device: jump or dash drops the charge (what you'd put in is gone, since 2026-10-05) and you're up; and a full charge
       // held past a beat lets itself go, so it can never hang
       if (Input.peek('jump', 0.12) || Input.peek('dash', 0.12)) {
         const j = Input.peek('jump', 0.12); Input.take(j ? 'jump' : 'dash');
-        this.diveWave = null; this.waveLevel = 0; HUD.notes.push({ text: 'WAVE DROPPED', t: 0, color: '#8a8290' });
+        this.diveWave = null; this.waveLevel = 0; HUD.notes.push({ text: this.wavePaid ? `WAVE DROPPED  −${this.wavePaid} WEIGHT` : 'WAVE DROPPED', t: 0, color: '#8a8290' }); this.wavePaid = 0;
         this.state = 'free'; this.anim.setProc(procRun, 0.15); if (j) this.jump(MV.JUMP);
         return;
       }
-      if (!Input.held('slide') || this.waveCharge > 3.8 + 1.4 || (this.waveCapT || 0) > 1) { // let it go (a charge that can't grow goes by itself)
+      if (!Input.held('slide') || (this.waveCapT || 0) > 1) { // let it go (a charge that can't grow goes by itself)
         this.landPhase = 'dig'; this.stateT = 0; this.anim.play(A.heroDig, 1); this.waveCapT = 0; this.waveCapHint = false;
-        const spent = Math.min(Combat.debt, DIVE_WAVE_COST + 5 * this.waveLevel); Combat.debt -= spent; HUD.notes.push({ text: `WAVE · LEVEL ${this.waveLevel} · −${spent} WEIGHT`, t: 0, color: COL.gold }); // the level's price, no more
+        HUD.notes.push({ text: `WAVE · LEVEL ${this.waveLevel} · −${this.wavePaid || DIVE_WAVE_COST} WEIGHT`, t: 0, color: COL.gold }); this.wavePaid = 0; // paid as it charged
         this.pendingWave = { ...this.diveWave, t: 0.1, k: 1 + this.waveLevel * 0.5 }; this.diveWave = null;
         Cam.kickDir(0, -1, 0, 0.8);
       }
@@ -9814,25 +9817,25 @@ Object.assign(Player, {
     this.jcT += dt;
     if (this.jcT < MV.JC_DELAY) return;
     if (this.jumpCharge < 1) { this.jumpCharge = Math.min(1, this.jumpCharge + dt / MV.JC_CHARGE); if (this.jumpCharge >= 1) Sound.say('jumpCharged'); }
-    else if (this.jumpTier < MV.JC_MAX_TIER && Combat.debt >= MV.JC_COST) {
+    else if (Combat.debt >= MV.JC_COST) { // a tier per 3 Weight, as many as you hold (no ceiling since 2026-10-05)
       this.jcBurnT += dt;
       if (this.jcBurnT >= MV.JC_BURN_T) {
         this.jcBurnT = 0; Combat.debt -= MV.JC_COST; this.jumpTier++;
-        Sound.say('jumpTier', { tier: this.jumpTier }); Cam.addTrauma(0.06 + this.jumpTier * 0.02);
+        const st = softLv(this.jumpTier); Sound.say('jumpTier', { tier: this.jumpTier }); Cam.addTrauma(0.06 + st * 0.02);
         FX.ring(this.x, this.y + 0.04, this.z, 2.4, 0.4, { color: COL.gold, life: 0.3, thick: 0.08, ground: true, ease: 'inCubic' });
-        FX.burst(this.x, this.y + 0.1, this.z, 6 + this.jumpTier * 2, { dir: [0, 1, 0], spread: 0.6, speed: [2, 5], colors: [COL.gold, '#fff3c8'], life: [0.2, 0.4], grav: 0 });
-        this.groundCracks(this.x, this.y, this.z, 2 + this.jumpTier, 0.6 + this.jumpTier * 0.35, { color: COL.gold, width: 0.03, life: 1.6 });
-        for (let i = 0; i < 4 + this.jumpTier * 2; i++) FX.shard(this.x + rand(-0.8, 0.8), this.y + 0.05, this.z + rand(-0.8, 0.8), rand(-0.5, 0.5), rand(2, 4), rand(-0.5, 0.5), { size: rand(0.03, 0.07), color: '#3a3042', life: 0.7 }); // grit lifting off the ground
+        FX.burst(this.x, this.y + 0.1, this.z, 6 + Math.round(st * 2), { dir: [0, 1, 0], spread: 0.6, speed: [2, 5], colors: [COL.gold, '#fff3c8'], life: [0.2, 0.4], grav: 0 });
+        this.groundCracks(this.x, this.y, this.z, 2 + Math.round(st), 0.6 + st * 0.35, { color: COL.gold, width: 0.03, life: 1.6 });
+        for (let i = 0; i < 4 + st * 2; i++) FX.shard(this.x + rand(-0.8, 0.8), this.y + 0.05, this.z + rand(-0.8, 0.8), rand(-0.5, 0.5), rand(2, 4), rand(-0.5, 0.5), { size: rand(0.03, 0.07), color: '#3a3042', life: 0.7 }); // grit lifting off the ground
       }
     }
     const c = this.jumpCharge, col = this.jumpTier > 0 ? COL.gold : '#e8f2ff';
-    if (chance(dt * (15 + 40 * c + this.jumpTier * 15))) FX.spark(this.x + rand(-0.35, 0.35), this.y + 0.05, this.z + rand(-0.35, 0.35), rand(-0.5, 0.5), rand(2, 5 + this.jumpTier), rand(-0.5, 0.5), { color: col, life: 0.2, grav: 0, width: 0.015 });
+    if (chance(dt * (15 + 40 * c + softLv(this.jumpTier) * 15))) FX.spark(this.x + rand(-0.35, 0.35), this.y + 0.05, this.z + rand(-0.35, 0.35), rand(-0.5, 0.5), rand(2, 5 + softLv(this.jumpTier)), rand(-0.5, 0.5), { color: col, life: 0.2, grav: 0, width: 0.015 });
   },
   // The jump takes whatever's wound up: a little for free, a lot for Weight.
   takeJumpCharge(v) {
     if (!this.jumpCharging() || this.jumpCharge <= 0) return v;
-    const c = this.jumpCharge, tier = this.jumpTier;
-    const out = v * (1 + MV.JC_FREE * c) + tier * MV.JC_TIER_V;
+    const c = this.jumpCharge, T = this.jumpTier, tier = softLv(T); // T the real tier (the height); tier for the show (no ceiling since 2026-10-05)
+    const out = v * (1 + MV.JC_FREE * c) + T * MV.JC_TIER_V;
     this.jcT = -1; this.jumpCharge = 0; this.jumpTier = 0; this.jcBurnT = 0; this.chargedJump = true;
     const k = c + tier * 0.6, x = this.x, y = this.y, z = this.z;
     FX.ring(x, y + 0.04, z, 0.3, 1.6 + tier * 0.9, { color: tier ? COL.gold : '#ffffff', life: 0.35, thick: 0.07, ground: true });
@@ -9849,7 +9852,7 @@ Object.assign(Player, {
     if (tier >= 2) this.groundCracks(x, y, z, 3 + tier * 2, 1.5 + tier * 0.6, { color: tier >= 4 ? '#ff6a2a' : COL.gold, width: 0.04 + tier * 0.006 });
     if (tier >= 2) this.ink(x, y + 1, z, (tier - 1) / 4, COL.gold);
     if (tier >= 3) for (let i = 0; i < 12 + tier * 4; i++) FX.ember(x + rand(-1.5, 1.5), y + 0.1, z + rand(-1.5, 1.5), { vy: rand(1, 4), life: rand(0.6, 1.4), color: chance(0.4) ? '#ffe28a' : '#ff8a3a' });
-    Sound.jumpLaunch(c, tier);
+    Sound.jumpLaunch(c, T); // the real tier: past ~10 the sound strains (the user: "it kinda conveys how much stress the body is going through")
     return out;
   },
   // ── the charged sprint's look and feel (studied from Iansan's clips, RESEARCH.md) ──
@@ -9890,7 +9893,7 @@ Object.assign(Player, {
     for (let i = 0; i < 2 + 3 * charge; i++) this.bolt(x, y + rand(0.4, 1.6), z, x - dx * rand(2, 5) + rand(-1.5, 1.5), y + rand(0, 2.5), z - dz * rand(2, 5) + rand(-1.5, 1.5), { color: i ? col : '#ffffff', width: 0.04, life: 0.18 });
     FX.zoomBlur(x + dx * 2, y + 1.1, z + dz * 2, 0.25 + 0.35 * charge);
     FX.impactLines(x, y + 1.1, z, { n: 10 + Math.floor(10 * charge), len: [1.2, 3], life: 0.14, r0: 0.6, color: col });
-    if (this.rushBonus > 0) this.groundCracks(x, y, z, 3 + Math.floor(this.rushBonus), 2 + this.rushBonus * 0.2, { color: COL.gold, width: 0.04 });
+    if (this.rushBonus > 0) this.groundCracks(x, y, z, 3 + Math.floor(softLv(this.rushBonus, 6)), 2 + this.rushBonus * 0.2, { color: COL.gold, width: 0.04 });
     this.squash(1.1 + 0.06 * charge);
     if (charge > 0.7) this.ink(x, y + 1.1, z, 0.35 + this.rushBonus * 0.06, col);
     // the camera snaps back and wide
@@ -9946,11 +9949,11 @@ Object.assign(Player, {
     if (this.jumpCharging()) { // the jump's ring closes in on the feet as it winds; gold once Weight is in it
       const c = this.jumpCharge, t = this.jumpTier;
       FX.quad(T_GROUND_RING, this.x, this.y + 0.03, this.z, t ? COL.gold : '#e8f2ff', 0.3 + c * 0.5, 1.6 - c * 0.9 + t * 0.12, { thick: 0.07 + t * 0.015 });
-      this.fig.setRim(t ? COL.gold : '#e8f2ff', 1 + c * 0.8 + t * 0.3);
+      this.fig.setRim(t ? COL.gold : '#e8f2ff', 1 + c * 0.8 + softLv(t) * 0.3);
     }
     if (this.rushCharge > 0.02 && this.onGround) {
       const c = this.rushCharge, col = this.rushBonus > 0 ? COL.gold : '#cfefff';
-      FX.quad(T_GROUND_RING, this.x, this.y + 0.03, this.z, col, 0.35 + c * 0.5, 0.5 + c * 0.9 + this.rushBonus * 0.05, { thick: 0.08 });
+      FX.quad(T_GROUND_RING, this.x, this.y + 0.03, this.z, col, 0.35 + c * 0.5, 0.5 + c * 0.9 + softLv(this.rushBonus, 6) * 0.05, { thick: 0.08 });
     }
   },
 });
@@ -10107,15 +10110,18 @@ Object.assign(Player, {
     this.move(dt);
     if (w.e && !w.e.alive) w.e = null;
     if (w.e) this.faceTo(w.e.x, w.e.z); else { const f = Cam.forward(_v1); this.yaw = Math.atan2(f.x, f.z); }
-    const can = Math.min(TH.length, 1 + Math.floor(Math.max(0, Combat.debt) / WHEEL_COST)); // level 1 is free, each one past it costs Weight
-    const want = TH.filter((t) => this.stateT >= t).length;
+    // level 1 is free, each one past it costs Weight; past the last listed level, another every 0.35 s, with no ceiling (2026-10-05)
+    // each level is paid as it's reached, so an interruption costs what was put in, no more (the user, 2026-10-05: "if you get
+    // interrupted before launch, all 500 gone", of what was invested)
+    const can = Math.max(1, w.L) + Math.floor(Math.max(0, Combat.debt) / WHEEL_COST), last = TH[TH.length - 1];
+    const want = TH.filter((t) => this.stateT >= t).length + (this.stateT > last ? Math.floor((this.stateT - last) / 0.35) : 0);
     if (want > w.L && w.L < can) {
-      w.L = Math.min(want, can); Sound.say('wheelLevel', { L: w.L });
-      FX.ring(this.x, this.y + 1, this.z, 0.4, 1.6 + w.L * 0.35, { color: w.L >= 3 ? COL.gold : '#e8f6ff', life: 0.25, thick: 0.06 });
+      const L0 = w.L; w.L = Math.min(want, can); Combat.debt -= WHEEL_COST * (Math.max(1, w.L) - Math.max(1, L0)); Sound.say('wheelLevel', { L: w.L });
+      FX.ring(this.x, this.y + 1, this.z, 0.4, 1.6 + softLv(w.L, 4) * 0.35, { color: w.L >= 3 ? COL.gold : '#e8f6ff', life: 0.25, thick: 0.06 });
       if (w.L >= 2) HUD.notes.push({ text: `WHEEL · LEVEL ${w.L} · −${WHEEL_COST * (w.L - 1)} WEIGHT`, t: 0, color: w.L >= 3 ? COL.gold : '#e8f6ff' });
     }
     if (want > w.L) { w.capT += dt; if (!w.hint) { w.hint = true; FX.text(this.x, this.y + 2.2, this.z, `NO MORE WEIGHT · LEVEL ${w.L}`, { size: 14, color: '#8a8290', life: 1, pop: 1.1 }); Sound.rust(); } }
-    this.wheelDisc(0.8 + 0.15 * w.L, 0.5 + 0.5 * Math.min(1, this.stateT / 0.3));
+    this.wheelDisc(0.8 + 0.15 * softLv(w.L, 4), 0.5 + 0.5 * Math.min(1, this.stateT / 0.3));
     // the blades are already turning while it winds, so they cut whoever is in reach (the user, 2026-10-05: "when charging the wheel,
     // am spinning already, yet if there are enemies in physical range they dont take any damage from me while am charging")
     if ((w.cutT = (w.cutT || 0) - dt) <= 0) {
@@ -10126,10 +10132,8 @@ Object.assign(Player, {
         Sound.say('wheelHit', { pan: panOf(o.x, o.z), power: 0.5, cut: n % 5, chain: n, seq: 0 });
       }
     }
-    if (chance(dt * 20 * (w.L + 1))) { const a = rand(0, TAU), rr = rand(1, 2); FX.spark(this.x + Math.cos(a) * rr, this.y + 1 + rand(-1, 1), this.z + Math.sin(a) * rr, -Math.cos(a) * rr * 4, 0, -Math.sin(a) * rr * 4, { color: w.L >= 3 ? COL.gold : '#cfe8ff', life: 0.2, grav: 0 }); }
-    const full = w.L >= TH.length && this.stateT > TH[TH.length - 1] + 1;
-    if (!this.attackHeld || this.onGround || w.capT > 1 || full) { // let it go
-      if (w.L >= 2) Combat.debt -= WHEEL_COST * (w.L - 1);
+    if (chance(dt * 20 * (softLv(w.L, 4) + 1))) { const a = rand(0, TAU), rr = rand(1, 2); FX.spark(this.x + Math.cos(a) * rr, this.y + 1 + rand(-1, 1), this.z + Math.sin(a) * rr, -Math.cos(a) * rr * 4, 0, -Math.sin(a) * rr * 4, { color: w.L >= 3 ? COL.gold : '#cfe8ff', life: 0.2, grav: 0 }); }
+    if (!this.attackHeld || this.onGround || w.capT > 1) { // let it go (out of Weight, a second on, it goes by itself)
       const e = w.e || this.wheelTarget(false);
       this.wc = null; this.startWheel(e, w.L);
     }
@@ -10143,11 +10147,12 @@ Object.assign(Player, {
       const [ax, az] = World.clampInside(this.x + f.x / fl * run, this.z + f.z / fl * run, 0.6);
       aim = [ax, World.groundAt(ax, az, this.y), az];
     }
-    this.whl = { e, L, aim, phase: 'fly', hits: 0, passed: new Set(), cutAt: 0, N: 12 + 6 * L, iv: Math.max(0.02, 0.04 - 0.005 * L), sp: 38 + 8 * L, area: 2.6 + 0.8 * L };
+    const sL = softLv(L, 4); // the hits grow with every level; its speed and reach slow their growth past 4 (no ceiling since 2026-10-05)
+    this.whl = { e, L, aim, phase: 'fly', hits: 0, passed: new Set(), cutAt: 0, N: 12 + 6 * L, iv: Math.max(0.02, 0.04 - 0.005 * L), sp: 38 + 8 * sL, area: 2.6 + 0.8 * sL };
     if (e) this.faceTo(e.x, e.z); else this.faceTo(aim[0], aim[2]);
     this.anim.play(A.wheel, 0); this.anim.clipT = (strikeT(A.wheel) || 0.1) + 0.02; // blades out
-    Sound.say('wheelLaunch', { L }); this.gasPuff(1.4 + 0.3 * L); Cam.punchZoom(-0.06 - 0.01 * L); Cam.addTrauma(0.2 + 0.05 * L);
-    const c = e ? e.center : aim; FX.speedLines = Math.max(FX.speedLines, 0.3 + 0.08 * L); FX.speedCenter = [c[0], c[1], c[2]];
+    Sound.say('wheelLaunch', { L }); this.gasPuff(1.4 + 0.3 * sL); Cam.punchZoom(-0.06 - 0.01 * sL); Cam.addTrauma(0.2 + 0.05 * sL);
+    const c = e ? e.center : aim; FX.speedLines = Math.max(FX.speedLines, 0.3 + 0.08 * sL); FX.speedCenter = [c[0], c[1], c[2]];
   },
   stateWheel(dt) {
     const w = this.whl, e = w.e;
@@ -10331,9 +10336,13 @@ Object.assign(Player, {
       hit.push([d, e]);
     }
     hit.sort((a, b) => a[0] - b[0]);
-    for (const [d, e] of hit.slice(0, Math.max(1, Math.round(Tune.get('tagMax'))))) {
+    // past the free ones, parries buy more: SPRAY_COST Weight a mark, as many as the fan found and you can pay for (the user,
+    // 2026-10-05: "let's let the user charge it further using parries")
+    const free = Math.max(1, Math.round(Tune.get('tagMax'))), extra = Math.max(0, Math.min(hit.length - free, Math.floor(Math.max(0, Combat.debt) / SPRAY_COST)));
+    if (extra > 0) { Combat.debt -= extra * SPRAY_COST; HUD.notes.push({ text: `SPRAY · +${extra} MARK${extra > 1 ? 'S' : ''} · −${extra * SPRAY_COST} WEIGHT`, t: 0, color: COL.gold }); }
+    for (const [d, e] of hit.slice(0, free + extra)) {
       const ox = e.x - this.x, oz = e.z - this.z;
-      e.lightTag = { by: this, until: now + 8 }; n++;
+      e.lightTag = { by: this, until: now + 8, paid: n >= free }; n++;
       e.takeHit({ dmg: 4, dir: [ox, oz], power: 0.3, kind: 'slash' }); if (e.alive) e.freezeFor(0.12);
       const c = e.center; FX.burst(c[0], c[1], c[2], 8, { speed: [3, 9], colors: ['#ffffff', '#bfe8ff'], life: [0.08, 0.22] }); FX.ring(c[0], c[1], c[2], 0.15, 0.9, { color: '#bfe8ff', life: 0.22, thick: 0.04 });
       Sound.lightTag({ pan: panOf(e.x, e.z), i: n, d });
@@ -10341,11 +10350,11 @@ Object.assign(Player, {
     Sound.lightSpray({ n }); Cam.addTrauma(0.12); Cam.punchZoom(-0.02);
   },
   stateSpray(dt) { this.physics(dt, [0, 0], 30); if (this.stateT > 0.28) { this.state = 'free'; this.anim.setProc(procIdle, 0.15); } },
-  // whoever she tagged and is still standing, in the order she'll cut them: always the nearest next (up to 8, within 30 m; the spray's cap decides)
+  // whoever she tagged and is still standing, in the order she'll cut them: always the nearest next (within 30 m; as many as are marked)
   chainList() {
     const now = Time.real, left = Enemies.list.filter((e) => e.alive && e.state !== 'spawn' && e.lightTag && e.lightTag.by === this && e.lightTag.until > now && Math.hypot(e.x - this.x, e.z - this.z) < 30);
     const out = []; let x = this.x, z = this.z;
-    while (left.length && out.length < 8) { let bi = 0, bd = Infinity; left.forEach((e, i) => { const d = Math.hypot(e.x - x, e.z - z); if (d < bd) { bd = d; bi = i; } }); const e = left.splice(bi, 1)[0]; out.push(e); x = e.x; z = e.z; }
+    while (left.length) { let bi = 0, bd = Infinity; left.forEach((e, i) => { const d = Math.hypot(e.x - x, e.z - z); if (d < bd) { bd = d; bi = i; } }); const e = left.splice(bi, 1)[0]; out.push(e); x = e.x; z = e.z; }
     return out;
   },
   // Level 1 with marks out: through each of them in turn, a twentieth of a second a leg; like the plain draw-cut they only find out
@@ -13053,13 +13062,13 @@ const HUD = {
         else if (p && t < 0.2) { ctx.globalAlpha = 0.6 * (1 - t / 0.2); ctx.fillStyle = '#ffe6c4'; ctx.font = `${txs(9, s)}px ${FONT.mono}`; ctx.textAlign = 'center'; ctx.fillText('HOLD', p[0], p[1] - 40 * s); ctx.globalAlpha = 1; }
       }
     }
-    { // level 2's marks (CS-218): a small pale diamond over each one you tagged, fading out in its last second and a half
+    { // level 2's marks (CS-218): a small pale diamond over each one you tagged (gold if bought with Weight), fading out in its last second and a half
       const now = Time.real;
       for (const e of Enemies.list) {
         const g = e.lightTag; if (!e.alive || !g || g.by !== Player || g.until <= now) continue;
         const p = proj(e.x, e.y + (e.h || 1.8) + 0.45, e.z); if (!p) continue;
         const r = 4.5 * s, a = Math.min(1, (g.until - now) / 1.5) * (0.65 + 0.2 * Math.sin(now * 9));
-        ctx.globalAlpha = a; ctx.fillStyle = '#d8f0ff'; ctx.beginPath(); ctx.moveTo(p[0], p[1] - r); ctx.lineTo(p[0] + r * 0.7, p[1]); ctx.lineTo(p[0], p[1] + r); ctx.lineTo(p[0] - r * 0.7, p[1]); ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = a; ctx.fillStyle = g.paid ? '#ffd27a' : '#d8f0ff'; ctx.beginPath(); ctx.moveTo(p[0], p[1] - r); ctx.lineTo(p[0] + r * 0.7, p[1]); ctx.lineTo(p[0], p[1] + r); ctx.lineTo(p[0] - r * 0.7, p[1]); ctx.closePath(); ctx.fill();
       }
       ctx.globalAlpha = 1;
     }
@@ -13740,7 +13749,7 @@ const Game = {
     const hs = Math.hypot(P.vx, P.vz), fall = Math.max(0, -P.vy);
     let d = Math.max(fight, 4.2 + clamp((hs - 7.5) * 0.22, 0, 4) + clamp((fall - 12) * 0.05, 0, 5));
     if (P.waveCamT > 0) d = Math.max(d, 7.5 + (P.waveCamK || 1) * 1.3); // pulled back to watch the dive's wave roll out
-    if (P.rush && P.coilT < 0) d = Math.max(d + 1.6, 8.4) + P.rushBonus * 0.12; // the rush: far back, and it holds for as long as the rush does
+    if (P.rush && P.coilT < 0) d = Math.max(d + 1.6, 8.4) + softLv(P.rushBonus, 6) * 0.12; // the rush: far back, and it holds for as long as the rush does
     d -= (P.rushCharge || 0) * 0.7;                     // the coil draws the camera in, so the break can throw it out
     if (P.state === 'grapple') d += 1.6; // pulled back: you see the swing
     if (P.state === 'elim' && P.elm && P.elm.chase) d = Math.max(d, 8); // level 3's chase crosses the roof and goes up: pulled back to hold it all (distance only, never the yaw)

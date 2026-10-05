@@ -1,5 +1,12 @@
 # To test
 
+## Weight kept until spent, no ceilings (2026-10-05, GDD 6.1)
+
+- [ ] Get hit: health only, your Weight and streak stay.
+- [ ] Hold the jump, the sprint, the wheel or the dive wave as long as your Weight lasts: no ceiling. Interrupt one: only what you'd put in is gone.
+- [ ] Level 2 with more than 4 in the fan: the extras cost 2 Weight each (gold diamonds).
+- [ ] A ridiculous charge (100+ Weight into a jump): the sound strains, on purpose.
+
 ## Level 2's cap (2026-10-05)
 
 - [ ] At most 4 marks per spray, the nearest first (Playground → tuning → "Marks per spray", 1-8, to try other numbers).

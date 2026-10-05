@@ -37,7 +37,7 @@ const Game = {
     const hs = Math.hypot(P.vx, P.vz), fall = Math.max(0, -P.vy);
     let d = Math.max(fight, 4.2 + clamp((hs - 7.5) * 0.22, 0, 4) + clamp((fall - 12) * 0.05, 0, 5));
     if (P.waveCamT > 0) d = Math.max(d, 7.5 + (P.waveCamK || 1) * 1.3); // pulled back to watch the dive's wave roll out
-    if (P.rush && P.coilT < 0) d = Math.max(d + 1.6, 8.4) + P.rushBonus * 0.12; // the rush: far back, and it holds for as long as the rush does
+    if (P.rush && P.coilT < 0) d = Math.max(d + 1.6, 8.4) + softLv(P.rushBonus, 6) * 0.12; // the rush: far back, and it holds for as long as the rush does
     d -= (P.rushCharge || 0) * 0.7;                     // the coil draws the camera in, so the break can throw it out
     if (P.state === 'grapple') d += 1.6; // pulled back: you see the swing
     if (P.state === 'elim' && P.elm && P.elm.chase) d = Math.max(d, 8); // level 3's chase crosses the roof and goes up: pulled back to hold it all (distance only, never the yaw)

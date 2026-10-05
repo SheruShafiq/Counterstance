@@ -1542,8 +1542,8 @@ const Sound = (() => {
   function jumpTier(tier) {
     if (!ok()) return;
     const t = now(), d = out('sfx', 0);
-    sub({ t, f: 110 - tier * 8, f2: 45, d: 0.2, gain: 0.5 + tier * 0.06, dest: d });
-    tone({ type: 'triangle', f: 392 * Math.pow(2, tier * 3 / 12), t, a: 0.002, d: 0.3, gain: 0.12, dest: d, verbAmt: 0.4 });
+    sub({ t, f: Math.max(28, 110 - tier * 8), f2: 45, d: 0.2, gain: 0.5 + tier * 0.06, dest: d }); // (guards: tiers have no ceiling since 2026-10-05; past them it may strain, on purpose)
+    tone({ type: 'triangle', f: Math.min(14000, 392 * Math.pow(2, tier * 3 / 12)), t, a: 0.002, d: 0.3, gain: 0.12, dest: d, verbAmt: 0.4 });
     crack({ t, gain: 0.2, dest: d, f: 3000, d: 0.012 });
   }
   // The charged jump leaving the ground: a thump for free, a detonation for Weight.
@@ -1551,11 +1551,11 @@ const Sound = (() => {
     if (!ok()) return;
     if (tier > 0) hush(0.03);
     const t = now() + (tier > 0 ? 0.035 : 0), d = out('sfx', 0), k = c * 0.5 + tier * 0.4;
-    if (tier > 0) { slam({ t, size: Math.min(1.2, tier / 4), dest: d }); jet({ t, d: 0.35 + tier * 0.12, f0: 120, glide: 1.6, gain: 0.12 + tier * 0.04, dest: d }); }
-    if (tier >= 3) explode({ t, size: (tier - 2) * 0.3, dest: d });
-    sub({ t, f: 90, f2: 30, d: 0.3 + tier * 0.08, gain: 0.5 + k * 0.4, dest: d });
-    noise({ buf: brown, t, a: 0.003, d: 0.25 + tier * 0.06, gain: 0.4 + k * 0.3, dest: d, filter: 'lowpass', f: 1800, f2: 150, fTime: 0.25, shaper: softCurve });
-    noise({ t: t + 0.02, a: 0.02, d: 0.35 + tier * 0.1, gain: 0.15 + tier * 0.06, dest: d, filter: 'bandpass', f: 500, f2: 4000, q: 0.9, fTime: 0.35, verbAmt: 0.35 }); // the air rushing past, upward
+    if (tier > 0) { slam({ t, size: Math.min(1.2, tier / 4), dest: d }); jet({ t, d: Math.min(2.5, 0.35 + tier * 0.12), f0: 120, glide: 1.6, gain: 0.12 + tier * 0.04, dest: d }); }
+    if (tier >= 3) explode({ t, size: Math.min(6, (tier - 2) * 0.3), dest: d });
+    sub({ t, f: 90, f2: 30, d: Math.min(2.5, 0.3 + tier * 0.08), gain: 0.5 + k * 0.4, dest: d });
+    noise({ buf: brown, t, a: 0.003, d: Math.min(2.5, 0.25 + tier * 0.06), gain: 0.4 + k * 0.3, dest: d, filter: 'lowpass', f: 1800, f2: 150, fTime: 0.25, shaper: softCurve });
+    noise({ t: t + 0.02, a: 0.02, d: Math.min(2.5, 0.35 + tier * 0.1), gain: 0.15 + tier * 0.06, dest: d, filter: 'bandpass', f: 500, f2: 4000, q: 0.9, fTime: 0.35, verbAmt: 0.35 }); // the air rushing past, upward
     if (tier > 0) crack({ t, gain: 0.3 + tier * 0.1, dest: d, f: 2400, d: 0.025 });
   }
   function rushBurn(bonus) { // Weight poured into the step: each one a notch higher

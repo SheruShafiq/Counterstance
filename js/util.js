@@ -4,6 +4,9 @@
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+// A level for what's only seen or heard, once charges have no ceiling (2026-10-05): as it is up to k, then it grows by its logarithm,
+// so level 30 is louder and bigger than level 10 without pitches running off the top or particles flooding the frame
+const softLv = (x, k = 5) => (x <= k ? x : k + Math.log2(1 + x - k));
 const lerp = (a, b, t) => a + (b - a) * t;
 const invLerp = (a, b, v) => (v - a) / (b - a);
 const remap = (v, a, b, c, d) => c + (d - c) * clamp01((v - a) / (b - a));

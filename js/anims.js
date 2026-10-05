@@ -484,7 +484,7 @@ A.CROUCH = PD({ hy: -0.34, lean: 30, hdP: -18, rR: 0.3, aR: 130, yR: -0.55, bY: 
 A.LEAP = PD({ hy: 0, lean: 34, hdP: -14, rR: 0.32, aR: 125, yR: -0.45, bY: 170, bP: -20, rL: 0.3, aL: -60, yL: -0.3, fRx: 0.12, fRz: 0.38, fRy: 0.42, fLx: -0.12, fLz: -0.45, fLy: 0.28 });
 const PROC_DIVE = procStatic(A.DIVE), PROC_LEAP = procStatic(A.LEAP);
 function PROC_CROUCH(e, out) { // deeper with the charge, deeper still with every tier of Weight
-  const c = Math.max(e.rushCharge || 0, e.jumpCharge || 0) + (e.jumpTier || 0) * 0.15;
+  const c = Math.max(e.rushCharge || 0, e.jumpCharge || 0) + softLv(e.jumpTier || 0) * 0.15; // (soft: tiers have no ceiling since 2026-10-05)
   copyPose(A.CROUCH, out); out.hy -= c * 0.07; out.sq -= c * 0.04;
   out.hy += Math.sin(e.time * 40) * 0.004 * c; // trembling with it
   return out;
