@@ -12,16 +12,16 @@ const PLAYGROUND = {
   kind: 'playground', title: 'PLAYGROUND', name: 'Every move, a place to try it',
   // player facing: 0 = +z, π/2 = +x, π = −z, −π/2 = −x
   stations: [
-    { name: 'THE SQUARE', note: 'hold SPACE, let go: a charged jump · G for Weight', x: 0, y: 0, z: 12, yaw: Math.PI },
-    { name: 'THE RUNWAY', note: 'tap SHIFT to sprint · hold it while sprinting to charge · G for Weight', x: 12, y: 0, z: 34, yaw: Math.PI / 2 },
-    { name: 'SLIDE HILL', note: 'C on the way down · jump out of it', x: -50, y: 12, z: -96, yaw: 0 },
-    { name: 'THE ALLEY', note: 'jump in and steer along a wall · SPACE to kick across', x: 34.25, y: 0, z: -8, yaw: Math.PI },
-    { name: 'THE CLIMB', note: 'jump into a wall and hold SPACE', x: -5, y: 0, z: -30, yaw: Math.PI },
+    { name: 'THE SQUARE', note: 'hold {jump}, let go: a charged jump · G for Weight', tnote: 'hold JUMP, let go: a charged jump', x: 0, y: 0, z: 12, yaw: Math.PI },
+    { name: 'THE RUNWAY', note: 'tap {dash} to sprint · hold it while sprinting to charge · G for Weight', tnote: 'tap DASH to sprint · hold it while sprinting to charge', x: 12, y: 0, z: 34, yaw: Math.PI / 2 },
+    { name: 'SLIDE HILL', note: '{slide} on the way down · jump out of it', x: -50, y: 12, z: -96, yaw: 0 },
+    { name: 'THE ALLEY', note: 'jump in and steer along a wall · {jump} to kick across', x: 34.25, y: 0, z: -8, yaw: Math.PI },
+    { name: 'THE CLIMB', note: 'jump into a wall and hold {jump}', x: -5, y: 0, z: -30, yaw: Math.PI },
     { name: 'THE HURDLES', note: 'sprint through them, or jump at them', x: -20, y: 0, z: 12, yaw: 0 },
-    { name: 'THE GARDEN', note: 'hold R to aim the grapple, let go to fire', x: 55, y: 0, z: -40, yaw: Math.PI * 0.8 },
-    { name: 'THE DROPS', note: 'hold C in the air to dive', x: -60, y: 0, z: 44, yaw: 0 },
+    { name: 'THE GARDEN', note: 'hold {grapple} to aim the grapple, let go to fire', x: 55, y: 0, z: -40, yaw: Math.PI * 0.8 },
+    { name: 'THE DROPS', note: 'hold {slide} in the air to dive', x: -60, y: 0, z: 44, yaw: 0 },
     { name: 'THE GAPS', note: 'jump, double jump, air dash', x: 18, y: 0, z: 65, yaw: Math.PI / 2 },
-    { name: 'THE DOJO', note: 'TAB: summon anything · T: again · H: clear', x: -95, y: 0, z: 8, yaw: Math.PI },
+    { name: 'THE DOJO', note: 'TAB: summon anything · T: again · H: clear', tnote: 'PAUSE → summon anything', x: -95, y: 0, z: 8, yaw: Math.PI },
   ],
 };
 
@@ -160,6 +160,14 @@ const PG_HAZARDS = [
   ['sniper', 'Sniper', 'the bolt, then the shot'], ['embers', 'Burning shingles', 'cut them back'], ['lightning', 'Lightning'],
   ['rain', 'Falling debris'], ['artillery', 'Artillery'], ['gust', 'Wind shards'], ['collapse', 'Roof collapse'],
 ];
+// A station's note, in the keys of the device in hand: {action} becomes its binding (keyboard or pad); on a phone, tnote if there is
+// one (the phone showed "TAB: summon anything", 2026-10-05), else the action's name. (The garden said "hold R" for months after the
+// grapple moved to X: a note written with the key in it goes stale.)
+const stationNote = (st) => {
+  const touch = typeof Touch !== 'undefined' && Touch.on;
+  if (touch && st.tnote) return st.tnote;
+  return st.note.replace(/\{(\w+)\}/g, (m, a) => touch ? a.toUpperCase() : Input.label(a));
+};
 const PG = {
   last: { k: 'enemy', id: 'ronin' }, n: 1, elite: false, alien: false, built: false,
   invulnerable: false,

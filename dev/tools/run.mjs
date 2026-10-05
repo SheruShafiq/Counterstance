@@ -2,6 +2,8 @@
 // Run a harness scenario headless, from the terminal (dev only).
 //
 //   node dev/tools/run.mjs dev/scenarios/<name>.js [--size 1280x720] [--seed 1] [--swiftshader] [--headed] [--arg key=value ...]
+//                                                   [--screenshot NAME]   the whole page as the player sees it, HTML included
+//                                                   (the phone's touch buttons are HTML: __shot draws only the 3D and the HUD canvases)
 // (each --arg lands in the scenario as ARGS.key; numbers are numbers)   npm run scenario -- dev/scenarios/smoke.js
 //
 // A scenario is a file whose body is an async function with the harness globals in scope (dev/harness.js: __run, place,
@@ -30,6 +32,7 @@ try {
   const out = await H.page.evaluate(`(async () => { const ARGS = ${JSON.stringify(ARGS)};\n${src}\n })()`);
   const errs = await H.page.evaluate(() => window.__errs || []);
   if (errs.length) failed = true;
+  if (opt('--screenshot')) await H.page.screenshot({ path: path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'shots', path.basename(opt('--screenshot')) + '.png') });
   const gl = await H.page.evaluate(() => { const g = R.renderer.getContext(), d = g.getExtension('WEBGL_debug_renderer_info'); return d ? g.getParameter(d.UNMASKED_RENDERER_WEBGL) : 'unknown'; });
   console.log(JSON.stringify({ result: out, errs, consoleErrors: H.errs.slice(0, 10), gl }, null, 1));
 } catch (e) { failed = true; console.log(JSON.stringify({ threw: String((e && e.stack) || e), consoleErrors: H ? H.errs.slice(0, 10) : [] }, null, 1)); }

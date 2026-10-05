@@ -52,12 +52,16 @@ const InkShader = {
     varying vec3 vN; varying vec3 vW; varying vec3 vV;
     void main() {
       vec4 wp = modelMatrix * vec4(position, 1.0);
+      // the normal goes through the inverse transpose: the figures' torsos, pelvises and hands are scaled unevenly, and mat3(model)
+      // alone bent their normals (a 45° normal on a swordsman's torso came out 25° off), so the rim ran across chests instead of
+      // round the outline (found 2026-10-05, the sweep)
       #ifdef USE_INSTANCING
         wp = modelMatrix * instanceMatrix * vec4(position, 1.0);
-        vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
+        mat3 nm = mat3(modelMatrix) * mat3(instanceMatrix);
       #else
-        vN = normalize(mat3(modelMatrix) * normal);
+        mat3 nm = mat3(modelMatrix);
       #endif
+      vN = normalize(transpose(inverse(nm)) * normal);
       vW = wp.xyz;
       vV = normalize(cameraPosition - wp.xyz);
       vec4 mvPosition = viewMatrix * wp;

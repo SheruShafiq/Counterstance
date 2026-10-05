@@ -196,30 +196,6 @@ const Combat = {
     Game.onParry(s, !carried);
   },
 
-  // The first version of the parry look (one look for everything); kept for reference.
-  // Deflect.fx replaced it: every class of blow gets its own answer now.
-  snapFX(s, heavy) {
-    const x = s.x, y = s.y, z = s.z;
-    let ix = x - s.fx, iy = y - s.fy, iz = z - s.fz; const il = Math.hypot(ix, iy, iz) || 1; ix /= il; iy /= il; iz /= il; // incoming dir
-    const accent = tierColor(this.tier);
-    const k = heavy ? 1.3 : 1;
-    // a short freeze on contact — never slow motion
-    Time.freeze(heavy ? PARRY_FREEZE_HEAVY : PARRY_FREEZE);
-    // lights out: the world goes dark; the contact, the steel and the sparks stay lit
-    FX.blackout(heavy ? 0.65 : 0.55);
-    FX.keyLight(x, y, z, heavy ? 1.6 : 1.2, '#fff2dc');
-    FX.clash(x, y, z, k, accent);
-    FX.weld(x, y, z, heavy ? 120 : 85, { dir: [-ix, -iy * 0.3 + 0.25, -iz], spread: 1.15, speed: [3, heavy ? 12 : 10] });
-    FX.shockwave(x, y, z, heavy ? 1.2 : 0.7, 1.6);
-    FX.chroma = Math.max(FX.chroma, heavy ? 0.9 : 0.5);
-    Cam.addTrauma(heavy ? 0.55 : 0.3);
-    Cam.punchZoom(heavy ? 0.05 : 0.03);
-    Cam.kickDir(ix, iy * 0.5, iz, heavy ? 2 : 1.1);
-    Cam.tilt((chance(0.5) ? -1 : 1) * (heavy ? 0.035 : 0.018));
-    if (heavy) FX.ring(Player.x, Player.y + 0.02, Player.z, 0.3, 3.2, { color: accent, life: 0.4, thick: 0.05, ground: true });
-    Sound.parry({ pan: panOf(x, z), weight: s.weight, tier: this.tier });
-  },
-
   // ═════════════════════════════════════════════════════════════════════════
   //  THE WALL — one read at the front of a barrage; the rest are answered
   // ═════════════════════════════════════════════════════════════════════════

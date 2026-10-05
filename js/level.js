@@ -160,7 +160,7 @@ const Level = {
     this.hzT = {}; for (const k in this.fight.hz) this.hzT[k] = this.fight.hz[k] * rand(0.5, 0.9) + 2;
     const w = this.def.wards.find((q) => q.room === i && q.fight); if (w) World.setWard(i, true);
     Game.wave = r.tier;
-    Combat.tokens.melee = r.tier >= 7 ? 3 : 2;
+    Combat.tokens.meleeBonus = r.tier >= 7 ? 1 : 0; // on top of the tuned attackers (2 by default): 3 from tier 7. (Assigning tokens.melee, a getter since the tuning panel, threw on the first room.)
     Sound.waveStart();
     Game.banner = { text: r.name, over: r.boss ? r.sub : `ROOM ${i + 1}`, t: 0, boss: !!r.boss };
     if (r.fog) World.fogBaseTarget.setRGB(...r.fog);

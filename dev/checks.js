@@ -51,7 +51,7 @@ window.__runCheck = async (name, shots) => {
 check('modes', () => {
   const out = [];
   Game.startPlayground(0); __run(1); out.push('playground ' + Game.mode);
-  Game.startStory(0); __run(1.5); out.push('story ' + Game.mode);
+  Game.startStory(0); __run(1.5); Level.beginRoom(0); __run(0.3); out.push('story ' + Game.mode + (Level.fight ? ', room 1 began' : '')); // (the first room threw until 2026-10-05: the 1.5 s here ended before it began)
   Game.start(1); __run(3); out.push(`arcade wave ${Game.wave}, ${Game.queue.length + Enemies.list.length} coming`); // CS-145 threw here
   Game.toTitle && Game.toTitle(); __run(0.5);
   return { ok: !window.__errs.length, detail: out.join(' · ') + errsOut() };
@@ -109,6 +109,22 @@ check('counters', () => {
     if (P.state === 'dead') bad.push(form + ' killed the hero');
   }
   return { ok: bad.length ? false : true, data, detail: out.join(' · ') };
+});
+
+// ── The Thunder God reaches its landing (it threw a ReferenceError at every landing, 2026-10-02 to 10-05: the blast, the
+// crater and the thunderclap never happened, and the counters check above ends before the landing, so nothing saw it) ──
+check('thunderLanding', () => {
+  const P = fresh(); const ens = [spawnDummy('ronin', 0, 4), spawnDummy('ronin', 3, 5), spawnDummy('brute', -3, 6)]; face(ens[0]);
+  // the god-like variant needs the charge held to level 10 (THUNDER_GOD_LEVEL), then clicks through the flurry, then a click to fall
+  // (the Weight picks the form: enough for Thunderclap, less than the Star)
+  const W = Math.ceil(COUNTER_FORMS.thunder.debt) + 1; Combat.debt = W; const craters0 = Destruct.craters ? Destruct.craters.length : -1;
+  hold('KeyE', true); __run(PL.GATHER_LEVELS[THUNDER_GOD_LEVEL - 1] + 0.3, () => { Combat.debt = Math.max(Combat.debt, W); }); hold('KeyE', false);
+  const phases = new Set(); let god = false;
+  __run(60, (i) => { const r = Game.release; if (r && r.phase) { phases.add(r.phase); god = god || !!r.god; if (r.phase !== 'aim' && i % 6 === 0) tap('Mouse0'); if (r.phase === 'aim' && r.t > 0.5) tap('Mouse0'); } return phases.has('sheath') && !Game.release; });
+  if (Game.release) Game.endCounter();
+  const landed = phases.has('fall') && phases.has('sheath');
+  const crater = craters0 < 0 || Destruct.craters.length > craters0;
+  return { ok: god && landed && crater && !window.__errs.length, detail: `${god ? 'god-like' : 'NOT the god-like variant'} · phases: ${[...phases].join(' → ') || 'none'}${landed ? ' · landed' : ' · never landed'}${craters0 >= 0 ? ` · craters ${craters0} → ${Destruct.craters.length}` : ''}` };
 });
 
 // ── Every ability, cast at a fitting target, spends its Weight and doesn't throw ────────────────────────────────

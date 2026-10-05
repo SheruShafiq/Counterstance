@@ -571,7 +571,9 @@ Object.assign(Game, {
         r.phase = 'sheath'; r.t = 0; r.shot = null; Cam.cine = null; P.anim.play(A.zenSheath, 1);
         FX.shockwave(P.x, P.y + 0.5, P.z, 2, 1.2); FX.ring(P.x, P.y + 0.05, P.z, 0.5, 14, { color: '#bfe8ff', life: 0.6, thick: 0.12, ground: true });
         P.groundCracks(P.x, P.y, P.z, 10, 5, { color: '#bfe8ff', width: 0.06, life: 1.6 }); FX.dust(P.x, P.y, P.z, 30, { speed: 9, size: [0.5, 1.2], life: [0.8, 1.6] });
-        Sound.say('godLanding'); Breakables.blast(r.fx, gy, r.fz, 8, 6); Destruct.hit(r.fx, gy + 1, r.fz, 7, 9); Destruct.crater(r.fx, gy, r.fz, 7); Sound.thunderclap(0, 1.4); Cam.addTrauma(1);
+        // (r.fgy: the ground locked at the aim. This read the aim phase's own `gy`, out of scope here, so every landing threw and the
+        // blast, the crater and the thunderclap never happened: 2026-10-02 to 2026-10-05)
+        Sound.say('godLanding'); Breakables.blast(r.fx, r.fgy, r.fz, 8, 6); Destruct.hit(r.fx, r.fgy + 1, r.fz, 7, 9); Destruct.crater(r.fx, r.fgy, r.fz, 7); Sound.thunderclap(0, 1.4); Cam.addTrauma(1);
       }
       return;
     }

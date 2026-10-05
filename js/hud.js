@@ -322,13 +322,20 @@ const HUD = {
         ctx.fillStyle = cur >= 0 ? COUNTER_FORMS[forms[cur]].color : 'rgba(255,207,90,0.5)'; ctx.fillRect(x0, ly, X(d) - x0, 2 * s);
         ctx.font = `${txs(9, s)}px ${FONT.mono}`; ctx.textAlign = 'center';
         const SHORT = { release: 'RELEASE', kagura: 'FLAME DANCE', thunder: 'THUNDERCLAP', star: 'THE STAR' };
-        forms.forEach((f, i) => {
-          const c = COUNTER_FORMS[f], x = X(c.debt), on = i === cur, next = i === cur + 1;
+        // labels that would overlap one already drawn on their row are left out, the current and the next first: on a phone the
+        // ladder is narrow and all four names ran into each other (2026-10-05, the sweep's phone capture)
+        const placed = [], order = [cur + 1, cur, ...forms.map((_, i) => i)].filter((i, k, a) => i >= 0 && i < forms.length && a.indexOf(i) === k);
+        for (const i of order) {
+          const f = forms[i], c = COUNTER_FORMS[f], x = X(c.debt), on = i === cur, next = i === cur + 1;
           ctx.fillStyle = on ? c.color : next ? 'rgba(244,239,228,0.55)' : i < cur ? 'rgba(244,239,228,0.22)' : 'rgba(244,239,228,0.3)';
           ctx.fillRect(x - 1 * s, ly - (on ? 5 : 3) * s, 2 * s, (on ? 12 : 8) * s);
-          const label = next ? `${SHORT[f]} · ${c.debt - d} MORE` : SHORT[f];
-          ctx.globalAlpha = on ? 1 : next ? 0.85 : 0.6; ctx.fillText(label, Math.max(x0 + 30 * s, Math.min(x0 + lw - 30 * s, x)), ly - (i % 2 ? 18 : 8) * s); ctx.globalAlpha = 1;
-        });
+          const label = next ? `${SHORT[f]} · ${c.debt - d} MORE` : SHORT[f], row = i % 2, w = ctx.measureText(label).width, lx = Math.max(x0 + w / 2, Math.min(x0 + lw - w / 2, x));
+          if (placed.some((p) => p.row === row && Math.abs(p.x - lx) < (p.w + w) / 2 + 6 * s)) continue;
+          placed.push({ row, x: lx, w });
+          // (the rows sit a line of text apart: on a phone the old 8 and 18 px, scaled, were closer than the text is tall)
+          const fpx = txs(9, s), y0 = ly - Math.max(8 * s, 4 * s + 4), y1 = y0 - Math.max(10 * s, fpx + 2);
+          ctx.globalAlpha = on ? 1 : next ? 0.85 : 0.6; ctx.fillText(label, lx, row ? y1 : y0); ctx.globalAlpha = 1;
+        }
         if (d > top) { ctx.textAlign = 'left'; ctx.fillStyle = COUNTER_FORMS.star.color; ctx.fillText(`+${d - top}`, x0 + lw + 6 * s, ly + 4 * s); }
       }
       if (sweepU >= 0 && sweepU < 1.6) { const u = Math.min(1, sweepU / 1.6); ctx.save(); ctx.textAlign = 'center'; ctx.globalAlpha = 1 - u; ctx.font = `${(26 + (1 - Math.min(1, sweepU * 5)) * 14) * s}px ${FONT.num}`; ctx.fillStyle = COL.gold; ctx.fillText('READY', cx, by - rows * 12 * s - 66 * s); ctx.restore(); } // the Counter is live

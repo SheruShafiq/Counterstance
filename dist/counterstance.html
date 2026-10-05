@@ -394,6 +394,7 @@
       <div class="set"><label for="s-vol">Volume</label><div class="ctl"><input type="range" id="s-vol" min="0" max="1" step="0.05"><output id="o-vol"></output></div></div>
       <div class="set"><label for="s-sspace">Echo</label><div class="ctl"><input type="range" id="s-sspace" min="0" max="1" step="0.05"><output id="o-sspace"></output></div><p class="d">How much the rooftops ring after the new sounds (reverb and the echo off the buildings). Lower is drier and punchier.</p></div>
       <div class="set"><label for="s-csfx">Classic sounds</label><div class="ctl"><input type="checkbox" id="s-csfx"></div><p class="d">On (the default): the original sounds. Off: the rebuilt set (every action its own sound). Level 3's sounds and Clyde's gun are the same either way.</p></div>
+      <div class="set"><label for="s-silent">Mute with the silent switch</label><div class="ctl"><input type="checkbox" id="s-silent"></div><p class="d">iPhone. Off (the default): the game plays its sound with the phone on silent, and pauses other apps' music while you play. On: the silent switch mutes the game, and your own music can play under it.</p></div>
       <div class="set"><label for="s-bake">Cached sounds</label><div class="ctl"><input type="checkbox" id="s-bake"></div><p class="d">On (the default): sounds that come many times a second (gunfire, impacts, breaking things) are rendered once in a few takes and replayed, so a storm of them can't overload the audio and cut it out. Off: every one made live, as before.</p></div>
       <div class="set"><label for="s-rain">Rain and wind</label><div class="ctl"><input type="range" id="s-rain" min="0" max="1" step="0.05"><output id="o-rain"></output></div><p class="d">The storm's constant hiss. All the way down turns it off.</p></div>
       <h4 class="sgrp">Arcade</h4>
@@ -648,6 +649,11 @@ const Sound = (() => {
   let hardCurve, softCurve;
 
   function init() {
+    // iOS gives a web page the 'ambient' audio session, which the silent switch mutes: on a phone set to silent the whole game
+    // was quiet (the user, 2026-10-05: "with silent mode on iPhone makes no sound"). 'playback' keeps it playing; Settings →
+    // Audio → "Mute with the silent switch" gives the switch back (and lets other apps' music mix in). init() runs on every
+    // press, so a change applies at once. (Safari 16.4+; elsewhere navigator.audioSession doesn't exist.)
+    try { if (navigator.audioSession) navigator.audioSession.type = Settings.get('silentMutes') ? 'ambient' : 'playback'; } catch (e) { /* not this browser */ }
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
@@ -3230,7 +3236,7 @@ const Input = {
 const Settings = {
   DEFAULTS: {
     sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
-    dmgSize: 1, dmgClassic: false, hudScale: 1, hints: true, flashes: 1, inkFrames: true, motionFx: 1, grade: 0.5, grain: 0, shafts: 1, objectBlur: 1, bodyBlur: 1, breakables: true, townLight: 1.2, townGlow: 1, townDestructionFx: 1, rubble: 900, classicSfx: true, bakeSfx: true, sfxSpace: 0.3, hero: 'vee', inkLook: false, bodies: 12, speckle: true, decals: 1, elimPress: false, perfHud: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
+    dmgSize: 1, dmgClassic: false, hudScale: 1, hints: true, flashes: 1, inkFrames: true, motionFx: 1, grade: 0.5, grain: 0, shafts: 1, objectBlur: 1, bodyBlur: 1, breakables: true, townLight: 1.2, townGlow: 1, townDestructionFx: 1, rubble: 900, classicSfx: true, bakeSfx: true, silentMutes: false, sfxSpace: 0.3, hero: 'vee', inkLook: false, bodies: 12, speckle: true, decals: 1, elimPress: false, perfHud: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
     touchMode: 0, tScheme: 0, tSize: 1, tOpacity: 0.8, tLook: 1.15, tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true, tVibe: true, renderScale: 0, // touch (touch.js): tScheme 0 modern · 1 classic; renderScale 0 = auto
   },
   v: null,
@@ -3369,12 +3375,16 @@ const InkShader = {
     varying vec3 vN; varying vec3 vW; varying vec3 vV;
     void main() {
       vec4 wp = modelMatrix * vec4(position, 1.0);
+      // the normal goes through the inverse transpose: the figures' torsos, pelvises and hands are scaled unevenly, and mat3(model)
+      // alone bent their normals (a 45° normal on a swordsman's torso came out 25° off), so the rim ran across chests instead of
+      // round the outline (found 2026-10-05, the sweep)
       #ifdef USE_INSTANCING
         wp = modelMatrix * instanceMatrix * vec4(position, 1.0);
-        vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
+        mat3 nm = mat3(modelMatrix) * mat3(instanceMatrix);
       #else
-        vN = normalize(mat3(modelMatrix) * normal);
+        mat3 nm = mat3(modelMatrix);
       #endif
+      vN = normalize(transpose(inverse(nm)) * normal);
       vW = wp.xyz;
       vV = normalize(cameraPosition - wp.xyz);
       vec4 mvPosition = viewMatrix * wp;
@@ -6790,7 +6800,7 @@ const Level = {
     this.hzT = {}; for (const k in this.fight.hz) this.hzT[k] = this.fight.hz[k] * rand(0.5, 0.9) + 2;
     const w = this.def.wards.find((q) => q.room === i && q.fight); if (w) World.setWard(i, true);
     Game.wave = r.tier;
-    Combat.tokens.melee = r.tier >= 7 ? 3 : 2;
+    Combat.tokens.meleeBonus = r.tier >= 7 ? 1 : 0; // on top of the tuned attackers (2 by default): 3 from tier 7. (Assigning tokens.melee, a getter since the tuning panel, threw on the first room.)
     Sound.waveStart();
     Game.banner = { text: r.name, over: r.boss ? r.sub : `ROOM ${i + 1}`, t: 0, boss: !!r.boss };
     if (r.fog) World.fogBaseTarget.setRGB(...r.fog);
@@ -6865,16 +6875,16 @@ const PLAYGROUND = {
   kind: 'playground', title: 'PLAYGROUND', name: 'Every move, a place to try it',
   // player facing: 0 = +z, π/2 = +x, π = −z, −π/2 = −x
   stations: [
-    { name: 'THE SQUARE', note: 'hold SPACE, let go: a charged jump · G for Weight', x: 0, y: 0, z: 12, yaw: Math.PI },
-    { name: 'THE RUNWAY', note: 'tap SHIFT to sprint · hold it while sprinting to charge · G for Weight', x: 12, y: 0, z: 34, yaw: Math.PI / 2 },
-    { name: 'SLIDE HILL', note: 'C on the way down · jump out of it', x: -50, y: 12, z: -96, yaw: 0 },
-    { name: 'THE ALLEY', note: 'jump in and steer along a wall · SPACE to kick across', x: 34.25, y: 0, z: -8, yaw: Math.PI },
-    { name: 'THE CLIMB', note: 'jump into a wall and hold SPACE', x: -5, y: 0, z: -30, yaw: Math.PI },
+    { name: 'THE SQUARE', note: 'hold {jump}, let go: a charged jump · G for Weight', tnote: 'hold JUMP, let go: a charged jump', x: 0, y: 0, z: 12, yaw: Math.PI },
+    { name: 'THE RUNWAY', note: 'tap {dash} to sprint · hold it while sprinting to charge · G for Weight', tnote: 'tap DASH to sprint · hold it while sprinting to charge', x: 12, y: 0, z: 34, yaw: Math.PI / 2 },
+    { name: 'SLIDE HILL', note: '{slide} on the way down · jump out of it', x: -50, y: 12, z: -96, yaw: 0 },
+    { name: 'THE ALLEY', note: 'jump in and steer along a wall · {jump} to kick across', x: 34.25, y: 0, z: -8, yaw: Math.PI },
+    { name: 'THE CLIMB', note: 'jump into a wall and hold {jump}', x: -5, y: 0, z: -30, yaw: Math.PI },
     { name: 'THE HURDLES', note: 'sprint through them, or jump at them', x: -20, y: 0, z: 12, yaw: 0 },
-    { name: 'THE GARDEN', note: 'hold R to aim the grapple, let go to fire', x: 55, y: 0, z: -40, yaw: Math.PI * 0.8 },
-    { name: 'THE DROPS', note: 'hold C in the air to dive', x: -60, y: 0, z: 44, yaw: 0 },
+    { name: 'THE GARDEN', note: 'hold {grapple} to aim the grapple, let go to fire', x: 55, y: 0, z: -40, yaw: Math.PI * 0.8 },
+    { name: 'THE DROPS', note: 'hold {slide} in the air to dive', x: -60, y: 0, z: 44, yaw: 0 },
     { name: 'THE GAPS', note: 'jump, double jump, air dash', x: 18, y: 0, z: 65, yaw: Math.PI / 2 },
-    { name: 'THE DOJO', note: 'TAB: summon anything · T: again · H: clear', x: -95, y: 0, z: 8, yaw: Math.PI },
+    { name: 'THE DOJO', note: 'TAB: summon anything · T: again · H: clear', tnote: 'PAUSE → summon anything', x: -95, y: 0, z: 8, yaw: Math.PI },
   ],
 };
 
@@ -7013,6 +7023,14 @@ const PG_HAZARDS = [
   ['sniper', 'Sniper', 'the bolt, then the shot'], ['embers', 'Burning shingles', 'cut them back'], ['lightning', 'Lightning'],
   ['rain', 'Falling debris'], ['artillery', 'Artillery'], ['gust', 'Wind shards'], ['collapse', 'Roof collapse'],
 ];
+// A station's note, in the keys of the device in hand: {action} becomes its binding (keyboard or pad); on a phone, tnote if there is
+// one (the phone showed "TAB: summon anything", 2026-10-05), else the action's name. (The garden said "hold R" for months after the
+// grapple moved to X: a note written with the key in it goes stale.)
+const stationNote = (st) => {
+  const touch = typeof Touch !== 'undefined' && Touch.on;
+  if (touch && st.tnote) return st.tnote;
+  return st.note.replace(/\{(\w+)\}/g, (m, a) => touch ? a.toUpperCase() : Input.label(a));
+};
 const PG = {
   last: { k: 'enemy', id: 'ronin' }, n: 1, elite: false, alien: false, built: false,
   invulnerable: false,
@@ -7362,30 +7380,6 @@ const Combat = {
     if (f.active) { f.count++; f.lastLive = Time.real; if (front) f.set.add(b.id); } // any answered blow keeps the Wall up
     else if (front) this.startFlow(b);
     Game.onParry(s, !carried);
-  },
-
-  // The first version of the parry look (one look for everything); kept for reference.
-  // Deflect.fx replaced it: every class of blow gets its own answer now.
-  snapFX(s, heavy) {
-    const x = s.x, y = s.y, z = s.z;
-    let ix = x - s.fx, iy = y - s.fy, iz = z - s.fz; const il = Math.hypot(ix, iy, iz) || 1; ix /= il; iy /= il; iz /= il; // incoming dir
-    const accent = tierColor(this.tier);
-    const k = heavy ? 1.3 : 1;
-    // a short freeze on contact — never slow motion
-    Time.freeze(heavy ? PARRY_FREEZE_HEAVY : PARRY_FREEZE);
-    // lights out: the world goes dark; the contact, the steel and the sparks stay lit
-    FX.blackout(heavy ? 0.65 : 0.55);
-    FX.keyLight(x, y, z, heavy ? 1.6 : 1.2, '#fff2dc');
-    FX.clash(x, y, z, k, accent);
-    FX.weld(x, y, z, heavy ? 120 : 85, { dir: [-ix, -iy * 0.3 + 0.25, -iz], spread: 1.15, speed: [3, heavy ? 12 : 10] });
-    FX.shockwave(x, y, z, heavy ? 1.2 : 0.7, 1.6);
-    FX.chroma = Math.max(FX.chroma, heavy ? 0.9 : 0.5);
-    Cam.addTrauma(heavy ? 0.55 : 0.3);
-    Cam.punchZoom(heavy ? 0.05 : 0.03);
-    Cam.kickDir(ix, iy * 0.5, iz, heavy ? 2 : 1.1);
-    Cam.tilt((chance(0.5) ? -1 : 1) * (heavy ? 0.035 : 0.018));
-    if (heavy) FX.ring(Player.x, Player.y + 0.02, Player.z, 0.3, 3.2, { color: accent, life: 0.4, thick: 0.05, ground: true });
-    Sound.parry({ pan: panOf(x, z), weight: s.weight, tier: this.tier });
   },
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -12836,13 +12830,20 @@ const HUD = {
         ctx.fillStyle = cur >= 0 ? COUNTER_FORMS[forms[cur]].color : 'rgba(255,207,90,0.5)'; ctx.fillRect(x0, ly, X(d) - x0, 2 * s);
         ctx.font = `${txs(9, s)}px ${FONT.mono}`; ctx.textAlign = 'center';
         const SHORT = { release: 'RELEASE', kagura: 'FLAME DANCE', thunder: 'THUNDERCLAP', star: 'THE STAR' };
-        forms.forEach((f, i) => {
-          const c = COUNTER_FORMS[f], x = X(c.debt), on = i === cur, next = i === cur + 1;
+        // labels that would overlap one already drawn on their row are left out, the current and the next first: on a phone the
+        // ladder is narrow and all four names ran into each other (2026-10-05, the sweep's phone capture)
+        const placed = [], order = [cur + 1, cur, ...forms.map((_, i) => i)].filter((i, k, a) => i >= 0 && i < forms.length && a.indexOf(i) === k);
+        for (const i of order) {
+          const f = forms[i], c = COUNTER_FORMS[f], x = X(c.debt), on = i === cur, next = i === cur + 1;
           ctx.fillStyle = on ? c.color : next ? 'rgba(244,239,228,0.55)' : i < cur ? 'rgba(244,239,228,0.22)' : 'rgba(244,239,228,0.3)';
           ctx.fillRect(x - 1 * s, ly - (on ? 5 : 3) * s, 2 * s, (on ? 12 : 8) * s);
-          const label = next ? `${SHORT[f]} · ${c.debt - d} MORE` : SHORT[f];
-          ctx.globalAlpha = on ? 1 : next ? 0.85 : 0.6; ctx.fillText(label, Math.max(x0 + 30 * s, Math.min(x0 + lw - 30 * s, x)), ly - (i % 2 ? 18 : 8) * s); ctx.globalAlpha = 1;
-        });
+          const label = next ? `${SHORT[f]} · ${c.debt - d} MORE` : SHORT[f], row = i % 2, w = ctx.measureText(label).width, lx = Math.max(x0 + w / 2, Math.min(x0 + lw - w / 2, x));
+          if (placed.some((p) => p.row === row && Math.abs(p.x - lx) < (p.w + w) / 2 + 6 * s)) continue;
+          placed.push({ row, x: lx, w });
+          // (the rows sit a line of text apart: on a phone the old 8 and 18 px, scaled, were closer than the text is tall)
+          const fpx = txs(9, s), y0 = ly - Math.max(8 * s, 4 * s + 4), y1 = y0 - Math.max(10 * s, fpx + 2);
+          ctx.globalAlpha = on ? 1 : next ? 0.85 : 0.6; ctx.fillText(label, lx, row ? y1 : y0); ctx.globalAlpha = 1;
+        }
         if (d > top) { ctx.textAlign = 'left'; ctx.fillStyle = COUNTER_FORMS.star.color; ctx.fillText(`+${d - top}`, x0 + lw + 6 * s, ly + 4 * s); }
       }
       if (sweepU >= 0 && sweepU < 1.6) { const u = Math.min(1, sweepU / 1.6); ctx.save(); ctx.textAlign = 'center'; ctx.globalAlpha = 1 - u; ctx.font = `${(26 + (1 - Math.min(1, sweepU * 5)) * 14) * s}px ${FONT.num}`; ctx.fillStyle = COL.gold; ctx.fillText('READY', cx, by - rows * 12 * s - 66 * s); ctx.restore(); } // the Counter is live
@@ -13253,7 +13254,7 @@ const Menu = {
     const pct = (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`);
     range('flash', 'flashes', pct); range('motion', 'motionFx', pct); range('stop', 'hitstop', pct); range('grade', 'grade', pct); range('grain', 'grain', pct);
     range('hud', 'hudScale', (v) => `${Math.round(v * 100)}%`); range('dmgs', 'dmgSize', (v) => `${Math.round(v * 100)}%`);
-    check('ink', 'inkFrames'); check('speckle', 'speckle'); check('elimpress', 'elimPress'); check('perfhud', 'perfHud'); check('csfx', 'classicSfx'); check('bake', 'bakeSfx'); { const el = $('s-hero'); if (el) { el.checked = Settings.get('hero') === 'clyde'; el.addEventListener('change', () => Player.setHero(el.checked ? 'clyde' : 'vee', true)); } } range('sspace', 'sfxSpace', pct); range('shafts', 'shafts', pct); range('oblur', 'objectBlur', pct); range('bblur', 'bodyBlur', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('townlight', 'townLight', pct); range('townglow', 'townGlow', pct); range('townfx', 'townDestructionFx', pct); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
+    check('ink', 'inkFrames'); check('speckle', 'speckle'); check('elimpress', 'elimPress'); check('perfhud', 'perfHud'); check('csfx', 'classicSfx'); check('silent', 'silentMutes'); check('bake', 'bakeSfx'); { const el = $('s-hero'); if (el) { el.checked = Settings.get('hero') === 'clyde'; el.addEventListener('change', () => Player.setHero(el.checked ? 'clyde' : 'vee', true)); } } range('sspace', 'sfxSpace', pct); range('shafts', 'shafts', pct); range('oblur', 'objectBlur', pct); range('bblur', 'bodyBlur', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('townlight', 'townLight', pct); range('townglow', 'townGlow', pct); range('townfx', 'townDestructionFx', pct); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
     range('astart', 'arcadeStart', (v) => `WAVE ${v}${v % 5 === 0 ? ' · BOSS' : ''}`, (v) => { Settings.set('arcadeStart', v); this.refreshTitle(); });
     range('acount', 'arcadeCount', (v) => ['FEWER', 'NORMAL', 'MORE'][v]);
     range('haz', 'hazards', (v) => ['OFF', 'CALM', 'NORMAL', 'WILD'][v]);
@@ -13301,26 +13302,9 @@ function titleCase(s) { return s.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toU
 
 const STEP = 1 / 120;
 
-const WAVES = [
-  null,
-  { spawns: [['ronin', 0, { simple: true }]], hazards: {}, prompt: ['A red glint means it lands on the next beat.', 'PARRY'] },
-  { spawns: [['ronin', 0], ['ronin', 1.5]], hazards: {}, prompt: ['Parry works in every direction. Even behind you.'] },
-  { spawns: [['gunner', 0, { barrageFirst: true }], ['ronin', 6]], hazards: {}, prompt: ['A gunner. Watch the barrel.'] },
-  { spawns: [['brute', 0], ['ronin', 2.5]], hazards: {}, prompt: ['Something heavy.'] },
-  { spawns: [['ronin', 0], ['ronin', 1], ['gunner', 3]], hazards: { lightning: 7, rain: 11 }, prompt: ['The storm joins in. It can be answered too.'] },
-  { spawns: [['dancer', 0], ['ronin', 1.5], ['gunner', 5]], hazards: { lightning: 9, gust: 12 }, prompt: ['A hundred cuts. One answer.'] },
-  { spawns: [['caster', 0], ['brute', 1], ['gunner', 4], ['ronin', 8]], hazards: { artillery: 9, rain: 12 }, prompt: ['Even fire. Even light.'] },
-  { spawns: [['dancer', 0], ['gunner', 0.5], ['gunner', 3], ['ronin', 5], ['brute', 9]], hazards: { lightning: 8, rain: 10, gust: 14, collapse: 6 }, prompt: ['The city is coming down.'] },
-];
-const BANNERS = ['', 'THE FIRST QUESTION', 'FROM EVERY SIDE', 'LEAD', 'WEIGHT', 'WEATHER', 'A HUNDRED CUTS', 'FIRE AND LIGHT', 'THE CITY FALLS'];
-function proceduralWave(n) {
-  const budget = 8 + (n - 8) * 2.2, pool = [['ronin', 2], ['gunner', 2], ['brute', 4], ['dancer', 3], ['caster', 3]], spawns = [];
-  let b = budget, t = 0;
-  while (b > 1.5) { const p = pick(pool.filter((q) => q[1] <= b)); spawns.push([p[0], t, { hpMult: 1 + (n - 8) * 0.06 }]); b -= p[1]; t += rand(0.8, 2.6); }
-  const hz = { lightning: Math.max(4, 9 - n * 0.2), rain: Math.max(5, 11 - n * 0.3), artillery: Math.max(5, 11 - n * 0.3), gust: Math.max(6, 14 - n * 0.3) };
-  if (n % 3 === 0) hz.collapse = 7;
-  return { spawns, hazards: hz, prompt: null };
-}
+// (The Arcade's waves live in arcade.js: Arcade.startWave and Arcade.spawnEnemy, which replace Game.startWave and Game.spawnEnemy
+// through the Object.assign at its end. The first version that stood here, WAVES and proceduralWave, was removed 2026-10-05: it
+// never ran, and read as if it did.)
 
 const Game = {
   state: 'title', mode: 'story', moveDebug: false, pgStation: 0, wave: 1, queue: [], waveT: 0, interT: 0, hz: {}, hzT: {}, deathT: 0, release: null, banner: null, runT: 0,
@@ -13412,7 +13396,7 @@ const Game = {
     Combat.debt = Math.max(keepWeight, 30);
     this.banner = { text: st.name, over: `STATION ${k + 1} OF 10`, t: 0 };
     Prompt.cur = null;
-    if (st.note) Prompt.show(st.note, { dur: 4, delay: 2.2 });
+    if (st.note) Prompt.show(stationNote(st), { dur: 4, delay: 2.2 });
   },
   // Co-op: the playground's stations are each of yours alone. A number key takes only you there (no
   // reload, and the other's world doesn't move), so one of you can drill wall runs while the other spars.
@@ -13427,7 +13411,7 @@ const Game = {
     Combat.debt = Math.max(Combat.debt, 30);
     this.banner = { text: st.name, over: `STATION ${k + 1} OF 10`, t: 0 };
     FX.ring(x, st.y + 0.05, z, 0.3, 3, { color: '#e8e0d8', life: 0.5, thick: 0.06, ground: true });
-    Prompt.cur = null; if (st.note) Prompt.show(st.note, { dur: 4, delay: 1.2 });
+    Prompt.cur = null; if (st.note) Prompt.show(stationNote(st), { dur: 4, delay: 1.2 });
   },
   retry() { if (this.mode === 'campaign') { Campaign.start(Campaign.checkpoint); return; } if (this.mode === 'story') this.startStory(Level.checkpoint); else if (this.mode === 'playground') this.startPlayground(this.pgStation); else this.start(Settings.get('arcadeStart')); }, // the arcade: a new run, never the same wave again
   toTitle() {
@@ -13441,27 +13425,7 @@ const Game = {
   },
   pause() { this.state = 'paused'; Menu.open('pause'); Sound.muffle(400, 0.1); Sound.wind(0, false, 0); Input.unlock(); },
   resume() { this.state = 'play'; Menu.close(); Sound.unmuffle(0.2); this.lastT = performance.now(); Input.clear(); Input.lock(document.getElementById('gl')); },
-  startWave(n) {
-    this.wave = n;
-    const def = WAVES[n] || proceduralWave(n);
-    this.queue = def.spawns.map((s) => ({ type: s[0], t: s[1] + 1.2, opts: s[2] || {} }));
-    this.hz = def.hazards || {}; this.hzT = {}; for (const k in this.hz) this.hzT[k] = this.hz[k] * rand(0.5, 0.9) + 2;
-    this.waveT = 0; World.storm = clamp01((n - 3) / 6);
-    Combat.tokens.melee = n >= 8 ? 3 : 2;
-    Sound.waveStart();
-    this.banner = { text: n < BANNERS.length ? BANNERS[n] : `WAVE ${n}`, t: 0, n };
-    if (def.prompt) setTimeout(() => { if (this.wave === n && this.state === 'play') Prompt.show(def.prompt[0], { sub: def.prompt[1] === 'PARRY' ? `${Input.label('parry')} — PARRY` : null, dur: 5.5 }); }, 2300);
-  },
   remaining() { return (Net.guest_ ? Net.rem : this.queue.length) + Enemies.list.filter((e) => e.alive).length; }, // co-op guest: the host's queue, as it says
-  spawnEnemy(q) {
-    const P = Player;
-    const f = Cam.forward(_v1);
-    // arrive where you can see them: in front, spread across the view
-    const a = Math.atan2(f.x, f.z) + rand(-1.1, 1.1), r = rand(8, 13);
-    let [x, z] = World.clampInside(P.x + Math.sin(a) * r, P.z + Math.cos(a) * r, 1.5);
-    const e = Enemies.spawn(q.type, x, z, { ...q.opts, spawn: q.type === 'caster' ? 'fade' : 'drop' });
-    FX.ring(x, World.groundAt(x, z) + 0.04, z, 1.6, 0.2, { color: e.cfg.rim, life: 0.6, thick: 0.06, ground: true, ease: 'inCubic' });
-  },
 
   // ── events ─────────────────────────────────────────────────────────────────
   onParry(s, manual) {
@@ -14348,7 +14312,9 @@ Object.assign(Game, {
         r.phase = 'sheath'; r.t = 0; r.shot = null; Cam.cine = null; P.anim.play(A.zenSheath, 1);
         FX.shockwave(P.x, P.y + 0.5, P.z, 2, 1.2); FX.ring(P.x, P.y + 0.05, P.z, 0.5, 14, { color: '#bfe8ff', life: 0.6, thick: 0.12, ground: true });
         P.groundCracks(P.x, P.y, P.z, 10, 5, { color: '#bfe8ff', width: 0.06, life: 1.6 }); FX.dust(P.x, P.y, P.z, 30, { speed: 9, size: [0.5, 1.2], life: [0.8, 1.6] });
-        Sound.say('godLanding'); Breakables.blast(r.fx, gy, r.fz, 8, 6); Destruct.hit(r.fx, gy + 1, r.fz, 7, 9); Destruct.crater(r.fx, gy, r.fz, 7); Sound.thunderclap(0, 1.4); Cam.addTrauma(1);
+        // (r.fgy: the ground locked at the aim. This read the aim phase's own `gy`, out of scope here, so every landing threw and the
+        // blast, the crater and the thunderclap never happened: 2026-10-02 to 2026-10-05)
+        Sound.say('godLanding'); Breakables.blast(r.fx, r.fgy, r.fz, 8, 6); Destruct.hit(r.fx, r.fgy + 1, r.fz, 7, 9); Destruct.crater(r.fx, r.fgy, r.fz, 7); Sound.thunderclap(0, 1.4); Cam.addTrauma(1);
       }
       return;
     }

@@ -3,26 +3,9 @@
 
 const STEP = 1 / 120;
 
-const WAVES = [
-  null,
-  { spawns: [['ronin', 0, { simple: true }]], hazards: {}, prompt: ['A red glint means it lands on the next beat.', 'PARRY'] },
-  { spawns: [['ronin', 0], ['ronin', 1.5]], hazards: {}, prompt: ['Parry works in every direction. Even behind you.'] },
-  { spawns: [['gunner', 0, { barrageFirst: true }], ['ronin', 6]], hazards: {}, prompt: ['A gunner. Watch the barrel.'] },
-  { spawns: [['brute', 0], ['ronin', 2.5]], hazards: {}, prompt: ['Something heavy.'] },
-  { spawns: [['ronin', 0], ['ronin', 1], ['gunner', 3]], hazards: { lightning: 7, rain: 11 }, prompt: ['The storm joins in. It can be answered too.'] },
-  { spawns: [['dancer', 0], ['ronin', 1.5], ['gunner', 5]], hazards: { lightning: 9, gust: 12 }, prompt: ['A hundred cuts. One answer.'] },
-  { spawns: [['caster', 0], ['brute', 1], ['gunner', 4], ['ronin', 8]], hazards: { artillery: 9, rain: 12 }, prompt: ['Even fire. Even light.'] },
-  { spawns: [['dancer', 0], ['gunner', 0.5], ['gunner', 3], ['ronin', 5], ['brute', 9]], hazards: { lightning: 8, rain: 10, gust: 14, collapse: 6 }, prompt: ['The city is coming down.'] },
-];
-const BANNERS = ['', 'THE FIRST QUESTION', 'FROM EVERY SIDE', 'LEAD', 'WEIGHT', 'WEATHER', 'A HUNDRED CUTS', 'FIRE AND LIGHT', 'THE CITY FALLS'];
-function proceduralWave(n) {
-  const budget = 8 + (n - 8) * 2.2, pool = [['ronin', 2], ['gunner', 2], ['brute', 4], ['dancer', 3], ['caster', 3]], spawns = [];
-  let b = budget, t = 0;
-  while (b > 1.5) { const p = pick(pool.filter((q) => q[1] <= b)); spawns.push([p[0], t, { hpMult: 1 + (n - 8) * 0.06 }]); b -= p[1]; t += rand(0.8, 2.6); }
-  const hz = { lightning: Math.max(4, 9 - n * 0.2), rain: Math.max(5, 11 - n * 0.3), artillery: Math.max(5, 11 - n * 0.3), gust: Math.max(6, 14 - n * 0.3) };
-  if (n % 3 === 0) hz.collapse = 7;
-  return { spawns, hazards: hz, prompt: null };
-}
+// (The Arcade's waves live in arcade.js: Arcade.startWave and Arcade.spawnEnemy, which replace Game.startWave and Game.spawnEnemy
+// through the Object.assign at its end. The first version that stood here, WAVES and proceduralWave, was removed 2026-10-05: it
+// never ran, and read as if it did.)
 
 const Game = {
   state: 'title', mode: 'story', moveDebug: false, pgStation: 0, wave: 1, queue: [], waveT: 0, interT: 0, hz: {}, hzT: {}, deathT: 0, release: null, banner: null, runT: 0,
@@ -114,7 +97,7 @@ const Game = {
     Combat.debt = Math.max(keepWeight, 30);
     this.banner = { text: st.name, over: `STATION ${k + 1} OF 10`, t: 0 };
     Prompt.cur = null;
-    if (st.note) Prompt.show(st.note, { dur: 4, delay: 2.2 });
+    if (st.note) Prompt.show(stationNote(st), { dur: 4, delay: 2.2 });
   },
   // Co-op: the playground's stations are each of yours alone. A number key takes only you there (no
   // reload, and the other's world doesn't move), so one of you can drill wall runs while the other spars.
@@ -129,7 +112,7 @@ const Game = {
     Combat.debt = Math.max(Combat.debt, 30);
     this.banner = { text: st.name, over: `STATION ${k + 1} OF 10`, t: 0 };
     FX.ring(x, st.y + 0.05, z, 0.3, 3, { color: '#e8e0d8', life: 0.5, thick: 0.06, ground: true });
-    Prompt.cur = null; if (st.note) Prompt.show(st.note, { dur: 4, delay: 1.2 });
+    Prompt.cur = null; if (st.note) Prompt.show(stationNote(st), { dur: 4, delay: 1.2 });
   },
   retry() { if (this.mode === 'campaign') { Campaign.start(Campaign.checkpoint); return; } if (this.mode === 'story') this.startStory(Level.checkpoint); else if (this.mode === 'playground') this.startPlayground(this.pgStation); else this.start(Settings.get('arcadeStart')); }, // the arcade: a new run, never the same wave again
   toTitle() {
@@ -143,27 +126,7 @@ const Game = {
   },
   pause() { this.state = 'paused'; Menu.open('pause'); Sound.muffle(400, 0.1); Sound.wind(0, false, 0); Input.unlock(); },
   resume() { this.state = 'play'; Menu.close(); Sound.unmuffle(0.2); this.lastT = performance.now(); Input.clear(); Input.lock(document.getElementById('gl')); },
-  startWave(n) {
-    this.wave = n;
-    const def = WAVES[n] || proceduralWave(n);
-    this.queue = def.spawns.map((s) => ({ type: s[0], t: s[1] + 1.2, opts: s[2] || {} }));
-    this.hz = def.hazards || {}; this.hzT = {}; for (const k in this.hz) this.hzT[k] = this.hz[k] * rand(0.5, 0.9) + 2;
-    this.waveT = 0; World.storm = clamp01((n - 3) / 6);
-    Combat.tokens.melee = n >= 8 ? 3 : 2;
-    Sound.waveStart();
-    this.banner = { text: n < BANNERS.length ? BANNERS[n] : `WAVE ${n}`, t: 0, n };
-    if (def.prompt) setTimeout(() => { if (this.wave === n && this.state === 'play') Prompt.show(def.prompt[0], { sub: def.prompt[1] === 'PARRY' ? `${Input.label('parry')} — PARRY` : null, dur: 5.5 }); }, 2300);
-  },
   remaining() { return (Net.guest_ ? Net.rem : this.queue.length) + Enemies.list.filter((e) => e.alive).length; }, // co-op guest: the host's queue, as it says
-  spawnEnemy(q) {
-    const P = Player;
-    const f = Cam.forward(_v1);
-    // arrive where you can see them: in front, spread across the view
-    const a = Math.atan2(f.x, f.z) + rand(-1.1, 1.1), r = rand(8, 13);
-    let [x, z] = World.clampInside(P.x + Math.sin(a) * r, P.z + Math.cos(a) * r, 1.5);
-    const e = Enemies.spawn(q.type, x, z, { ...q.opts, spawn: q.type === 'caster' ? 'fade' : 'drop' });
-    FX.ring(x, World.groundAt(x, z) + 0.04, z, 1.6, 0.2, { color: e.cfg.rim, life: 0.6, thick: 0.06, ground: true, ease: 'inCubic' });
-  },
 
   // ── events ─────────────────────────────────────────────────────────────────
   onParry(s, manual) {
