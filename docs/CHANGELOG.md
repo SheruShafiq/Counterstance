@@ -4,6 +4,13 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-06 · The suits lit (cores, data lines), Clyde's console, Vee's katana; a setting for the cloth (CS-220 stage 2, CS-180)
+
+- **Asked (picked):** "their core at the lower back like we discussed as well and small little data lines, razer thin streaks here and there across the body for a stylish look"; "Vee's katana"; "Clyde's console".
+- **Built:** the core: a ring, a dark disc and a bright point on the small of the back, just above the waistband, seated on the skin's own surface each frame (on the torso's shape alone it sank half into his back). The data lines: drawn by the suit's own shader from where each pixel lies on the body (the skin carries `aPar`, `skinParams`), a razor's width at any distance (far off they fade to their share of a pixel instead of flickering), tapered, some in dashes, a packet of light running along each; hers few and off the middle, his in pairs (`SUIT_LINES`); hers a warm white, his a cool one. Both brighten with the Weight, the pulse quickens, and both go out with every parry. Clyde's console: a slim slab on the outside of his left forearm, held by two turns of the wraps, its screen filling with the Weight. Vee's katana (`katanaGeometry`, the heroes only): a curved shinogi blade, dark at the back and polished past a wavy hamon to a bright edge, a kissaki, a bright line along the curved edge, a habaki, an oval tsuba, a tsuka wrapped over pale diamonds, a kashira, a curved saya. Settings → Characters → Cloth that moves (rule 10: 0.24-0.31 ms a frame a hero on the M4 at 60 fps, half that at 120).
+- **Checked:** 54 checks pass; the torsos from ten sides, the forearm and the console close, the katana on a card from its own axes and lights out (`katana.js`).
+- **Not checked:** the pulse and the Weight's brightening in a real fight (stills only); the phone's cost; the katana in the trail and the afterimages.
+
 ## 2026-10-06 · The heroes dressed: her wide trousers and ribbon, his baggy trousers and wraps; her hips toned down (CS-220, stage 1)
 
 - **Asked:** "lets put some clothes and accessories on them, I am sure you can find some notes" (GDD 16.1, agreed this morning); picked: Clyde's wraps "forearms, al the way to wrists, not the hands", Vee's trousers "Floor-length wide"; then, watching: "too flowy ... I can see her whole leg", "her ass is still INSANE ... tone her hip down by like at least 35%", "the pants need to come up a little higher", "waay to reactive when in motion".

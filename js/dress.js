@@ -64,8 +64,32 @@ const ShadowShader = {
       #include <fog_fragment>
     }`,
 };
-function makeShadow(albedo, { gloss = 0, side = THREE.FrontSide, rimK = 1, keep = 0 } = {}) {
-  const m = new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.clone(ShadowShader.uniforms), vertexShader: ShadowShader.vertexShader, fragmentShader: ShadowShader.fragmentShader, fog: true, clipping: true, side });
+// ── the suits' lights (GDD 16.1; the user, 2026-10-06, night: "their core at the lower back like we discussed as well and small little data
+// lines, razer thin streaks here and there across the body for a stylish look"): lines drawn into the suit's own surface, so they stay a
+// razor's width at any distance (each pixel asks how far it is from each line, in metres along and round the body: aPar, skinParams),
+// fading to their share of a pixel far away rather than flickering; tapered at both ends, some broken into dashes; a packet of light runs
+// along each, faster with the Weight. Two whites, one a hero, never red or blue (combat mode and the hack). They go out with every
+// parry, with the world (uLit) ──
+const SUIT_VS = InkShader.vertexShader.replace('varying vec3 vN; varying vec3 vW; varying vec3 vV;', 'varying vec3 vN; varying vec3 vW; varying vec3 vV; attribute vec4 aPar; varying vec4 vPar;').replace('gl_Position = projectionMatrix * mvPosition;', 'gl_Position = projectionMatrix * mvPosition; vPar = aPar;');
+const SUIT_FS = ShadowShader.fragmentShader.replace('void main() {', `uniform vec4 uL0[16]; uniform vec4 uL1[16]; uniform int uLN; uniform vec4 uLen; uniform vec3 uLineCol; uniform float uLineI, uLineT; varying vec4 vPar;
+    float dataLines(float px) {
+      float part = vPar.x, s = vPar.y, r = max(length(vPar.zw), 0.01), th = atan(vPar.w, vPar.z), acc = 0.0;
+      for (int i = 0; i < 16; i++) {
+        if (i >= uLN) break;
+        vec4 a = uL0[i], b = uL1[i]; float pt = floor(b.x + 0.5);
+        if (abs(part - pt) > 0.02) continue;
+        float L = pt < 0.5 ? uLen.x : pt < 1.5 ? uLen.w : pt < 3.5 ? uLen.y : uLen.z, d0 = th - a.y; d0 = mod(d0 + PI, 2.0 * PI) - PI;
+        vec2 p = vec2((s - a.x) * L, d0 * r), q = vec2((a.z - a.x) * L, (a.w - a.y) * r); float h = clamp(dot(p, q) / max(dot(q, q), 1e-8), 0.0, 1.0), d = length(p - q * h);
+        float w = b.y * 0.5, k = (1.0 - smoothstep(w, w + px, d)) * min(1.0, b.y / px), tip = smoothstep(0.0, 0.12, h) * smoothstep(1.0, 0.88, h);
+        float dash = b.w > 0.5 ? step(0.22, fract(h * b.w + b.z)) : 1.0, run = 1.0 + 1.6 * exp(-pow((fract(h - uLineT - b.z) - 0.5) * 8.0, 2.0));
+        acc = max(acc, k * tip * dash * run);
+      }
+      return acc;
+    }
+    void main() {`).replace('col *= uLit;', 'col *= uLit; if (uLN > 0) col += uLineCol * dataLines(max(length(fwidth(vW)) * 0.8, 1e-5)) * uLineI * uLit;');
+function makeShadow(albedo, { gloss = 0, side = THREE.FrontSide, rimK = 1, keep = 0, lines = false } = {}) {
+  const m = new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.clone(ShadowShader.uniforms), vertexShader: lines ? SUIT_VS : ShadowShader.vertexShader, fragmentShader: lines ? SUIT_FS : ShadowShader.fragmentShader, fog: true, clipping: true, side });
+  if (lines) Object.assign(m.uniforms, { uL0: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, uL1: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, uLN: { value: 0 }, uLen: { value: new THREE.Vector4(0.5, 0.55, 0.95, 0.2) }, uLineCol: { value: new THREE.Color('#fff') }, uLineI: { value: 0.6 }, uLineT: { value: 0 } });
   m.uniforms.uAlbedo.value.set(albedo); m.uniforms.uGloss.value = gloss; m.uniforms.uKeep.value = keep; m._rimK = rimK; Object.assign(m.uniforms, SHADE); // (the shared numbers, by reference)
   m.uniforms.uMoonDir.value = LightRig.moonDir; m.uniforms.uFireDir.value = LightRig.fireDir; m.uniforms.uFlashPos.value = LightRig.flashPos; m.uniforms.uFlashColor.value = LightRig.flashColor;
   Lit.shader(m); inkMats.push(m); // (the ink frames flatten it like every figure)
@@ -1044,6 +1068,7 @@ class Skin {
   constructor(bind, mat) {
     const B = this.b = bind, n = B.n; this.pos = new Float32Array(n * 3); this.nor = new Float32Array(n * 3); this.pos.set(B.p0); this.nor.set(B.n0);
     const g = this.geo = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(this.nor, 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(new THREE.BufferAttribute(B.idx, 1));
+    g.setAttribute('aPar', new THREE.BufferAttribute(skinParams(B), 4)); // (where each vertex lies on the body: the suit's lines)
     this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false;
     this.F = new Float64Array(B.nS * 12); this.F.set(B.F0); this.M = new Float64Array(B.nS * 12); this.Q = new Float64Array(B.nS * 8);
     this.pa = [0, 1, 2, 3, 4, 5].map(() => new V3()); this._t = new V3(); this._x = new V3(); this._tp = new V3();
@@ -1116,7 +1141,7 @@ class Skin {
   }
 }
 
-// each vertex of a skin, where it lies on the body (2026-10-06, night, for the clothes and the suit's lights): [part, along, cos θ, sin θ]:
+// each vertex of a skin, where it lies on the body (2026-10-06, night, for the clothes and the suit's lights): [part, along, x, z]:
 // the part (0 the torso, 1 the neck, 2-5 the arms and legs, 6 a hip's bridge, 7 a shoulder's), how far along it (the torso's v, a limb's
 // u) and round it (θ 0 the torso's right or a limb's front, as their rings run), read off the bind pose; made once per bind
 function skinParams(B) {
@@ -1126,8 +1151,8 @@ function skinParams(B) {
     const px = P0[k * 3], py = P0[k * 3 + 1], pz = P0[k * 3 + 2], own = B.gp[k] >= 0, pi = own ? B.gp[k] : 0, q = B.parts[pi]; let i = 0, f = 0;
     if (own) i = B.gr[k]; else { const r = frameBracket(F0.subarray(q.k0 * 12, (q.k0 + q.n) * 12), q.n, px, py, pz); i = r.i; f = r.f; }
     const i1 = Math.min(q.n - 1, i + 1), a = (q.k0 + i) * 12, c = (q.k0 + i1) * 12, L = (o) => F0[a + o] + (F0[c + o] - F0[a + o]) * f;
-    const dx = px - L(0), dy = py - L(1), dz = pz - L(2), x = dx * L(3) + dy * L(4) + dz * L(5), z = dx * L(9) + dy * L(10) + dz * L(11), l = Math.hypot(x, z) || 1;
-    par[k * 4] = own ? pi : py < hipY + 0.05 ? 6 : 7; par[k * 4 + 1] = lerp(q.rp[i], q.rp[i1], f); par[k * 4 + 2] = x / l; par[k * 4 + 3] = z / l;
+    const dx = px - L(0), dy = py - L(1), dz = pz - L(2), x = dx * L(3) + dy * L(4) + dz * L(5), z = dx * L(9) + dy * L(10) + dz * L(11);
+    par[k * 4] = own ? pi : py < hipY + 0.05 ? 6 : 7; par[k * 4 + 1] = lerp(q.rp[i], q.rp[i1], f); par[k * 4 + 2] = x; par[k * 4 + 3] = z; // (in metres: their angle is θ, their length the radius there)
   }
   return (B.par = par);
 }
@@ -1223,6 +1248,23 @@ const VEE_FORM = { bust: { v: 0.6, d: 0.07, lo: 0.17, hi: 0.25, apart: 0.62, wid
 // Measured (dev/scenarios/proportions.js) against the pair sheet's front view, in heads below the chin: the neck widening into the
 // shoulders 0.21, the shoulder line 0.41, the bust's apex 1.07; hers at -0.006 were 0.30 (with the neck fuller), 0.60, 1.24. At -0.05:
 // ~0.2, ~0.47, ~1.12)
+// where each hero's data lines run (GDD 16.1; the user, 2026-10-06, night: "small little data lines, razer thin streaks here and there
+// across the body for a stylish look"): [part, along from, round from, along to, round to, width in mm, dashes, phase]. Part 0 the torso
+// (along its v; round its θ: 0 her right, a quarter round her front, three quarters her back), 1 the neck (θ 0 the face's way), 2 and 3
+// the right and left arm (along u from the shoulder; θ 0 the arm's front, a quarter round the hero's right). Hers few and off the middle,
+// up from the core and over one shoulder; his more, in pairs, a machine's, none on his forearms (wrapped). Below the waistband they'd
+// be under the trousers, so none start there
+const _Q = Math.PI / 2, _B = Math.PI * 1.5;
+const SUIT_LINES = {
+  vee: [[0, 0.35, _B, 0.6, _B, 1.6, 3, 0], [0, 0.32, _B + 0.2, 0.47, _B + 0.9, 1.4, 0, 0.3], [0, 0.32, _B - 0.2, 0.43, _B - 0.75, 1.4, 0, 0.6],
+    [0, 0.7, _B + 0.45, 0.8, _B + 0.8, 1.3, 0, 0.1], [0, 0.74, _B - 0.5, 0.82, _B - 0.78, 1.3, 2, 0.5], [0, 0.86, _Q + 0.3, 0.84, _Q + 0.75, 1.2, 0, 0.8],
+    [0, 0.4, Math.PI - 0.05, 0.55, Math.PI + 0.05, 1.2, 2, 0.2], [2, 0.1, _Q, 0.4, _Q + 0.1, 1.4, 0, 0.4], [3, 0.6, -_Q, 0.9, -_Q - 0.2, 1.3, 3, 0.7], [1, 0.35, Math.PI - 0.45, 0.62, Math.PI - 0.6, 1.1, 0, 0.9]],
+  clyde: [[0, 0.32, _B, 0.66, _B, 1.8, 4, 0], [0, 0.29, _B + 0.2, 0.45, _B + 1.0, 1.6, 0, 0.3], [0, 0.29, _B - 0.2, 0.45, _B - 1.0, 1.6, 0, 0.6],
+    [0, 0.5, _B + 1.15, 0.66, _B + 1.3, 1.4, 2, 0.2], [0, 0.5, _B - 1.15, 0.66, _B - 1.3, 1.4, 2, 0.7], [0, 0.6, _Q - 0.15, 0.66, _Q - 0.75, 1.5, 0, 0.5],
+    [0, 0.9, _Q - 0.3, 0.87, _Q - 0.9, 1.3, 3, 0.1], [2, 0.04, _Q, 0.38, _Q, 1.6, 0, 0.35], [3, 0.04, -_Q, 0.38, -_Q, 1.6, 0, 0.75], [1, 0.3, Math.PI + 0.5, 0.65, Math.PI + 0.5, 1.2, 0, 0.9]],
+};
+const SUIT_WHITE = { vee: '#ffeedd', clyde: '#d8e8ff' }, SUIT_CORE_V = { vee: 0.31, clyde: 0.285 }; // (the two whites: hers warm, his cool)
+
 // (under her trousers, 2026-10-06, night, the user: "Unlike a human's butt that gets like flattened a little by their pants and more
 // defined and attractive since it's so soft, our Vee's 3D butt is hard and when the pants go over it, from the side prespective especially
 // it looks even more bizzare": fabric presses soft glutes, so dressed, hers are a third shallower, their fullness a little higher, spread
@@ -1389,7 +1431,7 @@ setTimeout(prebuildSuits, 1000);
 
 class HeroFigure extends Figure {
   constructor(build, look, opts) {
-    super(build, opts);
+    super(build, { ...opts, katana: 'hero' }); // (the heroes' katana, rig.js: katanaGeometry)
     this.look = look; this.mats = []; this.lofts = []; this.ropes = []; this.lastT = null; this.vel = new V3(); this.lastPos = null; this.speedK = 0;
     this.prim = [this.torso, this.pelvis, this.head, this.neckM, this.uaR, this.faR, this.uaL, this.faL, this.thR, this.shR, this.thL, this.shL, this.handR, this.handL, this.footR, this.footL, this.eye];
     const D = this.dress = new THREE.Group(); this.group.add(D);
@@ -1504,7 +1546,16 @@ class HeroFigure extends Figure {
   // highlight, which shows the form (and every lump: hence the profiles) ──
   makeSuit(T, loft, mesh, who) {
     const P = this.parts, b = this.build, he = who === 'clyde';
-    const suit = this.mSuit = T(he ? '#15161b' : '#17151a', { gloss: 0, rimK: 1.1 }); Object.assign(suit.uniforms, { uBandLo: { value: 0.36 }, uBandHi: { value: 0.42 }, uBandSide: { value: 1 } }); // the wide hard rim on the lit side // matte: the shine made him "a robot" (2026-10-06); the references are told by the edge alone
+    const suit = this.mSuit = T(he ? '#15161b' : '#17151a', { gloss: 0, rimK: 1.1, lines: true }); Object.assign(suit.uniforms, { uBandLo: { value: 0.36 }, uBandHi: { value: 0.42 }, uBandSide: { value: 1 } });
+    // the suit's lights: its data lines (SUIT_LINES), and the core at the small of the back (a ring, a disc, a point), just above the
+    // trousers' waistband; both brighten with the Weight and go out with every parry, with the world
+    { const SL = SUIT_LINES[who], U = suit.uniforms; U.uLN.value = SL.length; SL.forEach((l, i) => { U.uL0.value[i].set(l[1], l[2], l[3], l[4]); U.uL1.value[i].set(l[0], l[5] / 1000, l[7], l[6]); });
+      U.uLen.value.set(b.torso, b.ua + b.fa, b.th + b.sh, (b.neck + b.headR) * 0.8); U.uLineCol.value.set(SUIT_WHITE[who]);
+      const g = this.coreM = new THREE.Group(), mk = (geo, z) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: SUIT_WHITE[who], fog: true, polygonOffset: true, polygonOffsetFactor: -2 })); m.frustumCulled = false; m.position.z = z; g.add(m); return m; };
+      this.core = { v: SUIT_CORE_V[who], col: new THREE.Color(SUIT_WHITE[who]), disc: mk(new THREE.CircleGeometry(0.0195, 32), 0), ring: mk(new THREE.RingGeometry(0.0195, 0.0238, 40), 0.0004), dot: mk(new THREE.CircleGeometry(0.0062, 20), 0.0008) }; this.dress.add(g);
+      // (on the one skin, the surface's own point: the vertex nearest the core's place on the back's middle line, read every frame; on the
+      // torso's shape alone it sank half into his back, where the hips' blend fills it out, 2026-10-06, night)
+      this.core.find = (B) => { const par = skinParams(B); let best = -1, bd = 1e9; for (let k = 0; k < B.n; k++) { if (par[k * 4] !== 0) continue; const th = Math.atan2(par[k * 4 + 3], par[k * 4 + 2]), dth = wrapAngle(th - Math.PI * 1.5), r = Math.hypot(par[k * 4 + 2], par[k * 4 + 3]), d = ((par[k * 4 + 1] - this.core.v) * b.torso) ** 2 + (dth * r) ** 2; if (d < bd) { bd = d; best = k; } } return best; }; } // the wide hard rim on the lit side // matte: the shine made him "a robot" (2026-10-06); the references are told by the edge alone
     const { torsoRows, vTop, vSkin, neckIn, armRad, legRad, u0A, u1A, v0T, neckXZ, torsoV, armU, legU1 } = suitShape(who, b, this.look); this.torsoRows = torsoRows; if (vTop) this.vTop = vTop; this.neckXZ = neckXZ;
     this.limbR = { armR: armRad[0], armL: armRad[1], legR: legRad(-1), legL: legRad(1) }; // (the suit's girths, for what's wound round it: his wraps)
     // the one skin (Try options → "The suits' skin": B; A, the tubes, the default until the user picks; SKIN above): the same shapes
@@ -1577,7 +1628,8 @@ class HeroFigure extends Figure {
         // (its back full from the top, over the seat: a baggy seat hangs loose, where the shell alone showed his glutes as two lumps)
         P.push({ k: 'limb', ch: 'leg' + side, l: loft(20, 26, cloth), u0: -0.04, u1: 0.7, wide: true, caps: 'clyde',
           cloth: { w: (u) => sstep(0.12, 0.34, u) * (1 - sstep(0.5, 0.66, u)), grav: 1, shape: 0.05, hold: 0.5, air: 6, flap: 1.5, max: 0.08, bend: 0.4, bendU: 0.3, damp: 0.04 },
-          r: (u, th) => (u < 0.46 ? lerp(0.105, 0.158, sstep(-0.04, 0.3, u)) : lerp(0.158, 0.058, sstep(0.46, 0.69, u))) * (1 + 0.025 * Math.sin(th * 6 + u * 9) * sstep(0.1, 0.3, u) * (1 - sstep(0.55, 0.68, u)) + 0.42 * Math.max(0, -Math.cos(th)) ** 2 * (1 - sstep(0.06, 0.32, u))) });
+          // (its top ring tucked inside the shell, 2026-10-06, night: drawn at full width it stood out of his hips as a flat cut)
+          r: (u, th) => (u < 0.46 ? lerp(0.105, 0.158, sstep(-0.04, 0.3, u)) : lerp(0.158, 0.058, sstep(0.46, 0.69, u))) * (0.62 + 0.38 * sstep(-0.04, 0.07, u)) * (1 + 0.025 * Math.sin(th * 6 + u * 9) * sstep(0.1, 0.3, u) * (1 - sstep(0.55, 0.68, u)) + 0.42 * Math.max(0, -Math.cos(th)) ** 2 * (1 - sstep(0.06, 0.32, u))) });
         // the wraps round the calf, from the ankle to just under the knee: the suit's own girth, a cloth's thickness, each turn a ridge
         const lr = LR['leg' + side], ar = LR['arm' + side];
         P.push({ k: 'limb', ch: 'leg' + side, l: loft(30, 22, wrap), u0: 0.6, u1: 0.965, r: (u, th) => lr(u, th) + 0.006 + 0.0028 * Math.abs(Math.sin(th * 0.5 + u * 80)) * sstep(0.6, 0.62, u) + 0.004 * (1 - sstep(0.6, 0.63, u)) });
@@ -1586,6 +1638,16 @@ class HeroFigure extends Figure {
         for (const [len, n, k] of [[0.22, 7, 0], [0.16, 5, 1]]) { const tube = loft(n, 6, wrap); this.ropes.push({ tail: 'leg' + side, k, a: new Rope3(n, len / (n - 1), 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} } }); } // (short: long, they lay on the floor like claws, the 10-04 lesson)
         { const tube = loft(7, 6, wrap); this.ropes.push({ tail: 'arm' + side, k: 0, a: new Rope3(7, 0.21 / 6, 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} } }); }
       }
+      // his console (the user picked it, 2026-10-06, night; the tech man's: the one the Handler's fist goes through in the story): a slim
+      // slab on the outside of his left forearm, held on by two turns of the wraps, its screen a strip of his white that fills with the
+      // Weight and goes dark with every parry
+      { const g = this.consoleM = new THREE.Group(), body = T('#24262c', { gloss: 0.7, rimK: 1.3 }), m = (geo, mat) => { const o = new THREE.Mesh(geo, mat); o.frustumCulled = false; g.add(o); return o; };
+        m(new THREE.BoxGeometry(0.044, 0.01, 0.078), body);
+        for (const z of [-0.031, 0.031]) m(new THREE.BoxGeometry(0.047, 0.003, 0.011), wrap).position.set(0, 0.006, z); // (two turns of the wraps across its face)
+        const sm = (c) => new THREE.MeshBasicMaterial({ color: c, fog: true, polygonOffset: true, polygonOffsetFactor: -2 });
+        this.screen2 = { back: m(new THREE.PlaneGeometry(0.034, 0.05), sm('#000')), fill: m(new THREE.PlaneGeometry(0.034, 0.05), sm(SUIT_WHITE.clyde)), col: new THREE.Color(SUIT_WHITE.clyde) };
+        for (const o of [this.screen2.back, this.screen2.fill]) { o.rotation.x = -Math.PI / 2; o.position.y = 0.0053; o.scale.set(0.85, 0.82, 1); } this.screen2.fill.position.y = 0.0057;
+        this.dress.add(g); }
     }
   }
   // the legs inside a trouser leg, for its cloth to rest on: the thigh, the shin in two (the calf swells under the knee), the foot; each
@@ -1786,7 +1848,7 @@ class HeroFigure extends Figure {
           const fl = p.flare ? 1 + p.flare * sk * sstep(0.5, 1, u) : 1, rip = p.flare ? 0.02 * (0.3 + sk) * w : 0, flut = p.flutter ? p.flutter * sk : 0;
           p.l.ring(i, C, X, Tn, Z, (th) => { const r = p.r(u, th) * s * fl * (1 + rip * Math.sin(th * 3 - tt * 13 + u * 7) + flut * Math.sin(tt * 30 + th * 5)); _LV[0] = Math.cos(th) * r; _LV[1] = 0; _LV[2] = Math.sin(th) * r; return _LV; });
         }
-        if (p.cloth && p.caps) this.clothStep(p, dt, this.clothCaps(p, J, s), ent.y + 0.006);
+        if (p.cloth && p.caps) { if (Settings.get('clothSim') !== false) this.clothStep(p, dt, this.clothCaps(p, J, s), ent.y + 0.006); else p.cx = null; } // (Settings → Cloth that moves: rule 10)
         else if (p.cloth) { const L = p.ch === 'legR', a = L ? J.hpR : J.hpL, k = L ? J.knR : J.knL, f = L ? J.ftR : J.ftL, cp = p.cp0 || (p.cp0 = [new Float32Array(8), new Float32Array(8)]);
           cp[0].set([a.x, a.y, a.z, k.x, k.y, k.z, 0.084 * s, 0.062 * s]); cp[1].set([k.x, k.y, k.z, f.x, f.y + 0.03 * s, f.z, 0.06 * s, 0.047 * s]); // the leg inside it: thigh, knee, calf
           this.clothStep(p, dt, cp, ent.y + 0.006); }
@@ -1846,6 +1908,25 @@ class HeroFigure extends Figure {
     }
     // (the one skin is the neck too: its rings' frames, then every vertex moved)
     if (this.skin) { this.skin.neck(this.chains.neck, J.faceF, X, Z); this.skin.apply(s, bre); if (this.shells) for (const sh of this.shells) sh.apply(s); }
+    if (this.consoleM) { // his console: on the outside of the left forearm, toward the wrist, lying along it, its face out (up when the forearm crosses his chest)
+      const ch = this.chains.armL, at = ch.at(0.79 * ch.L), cg = this.consoleM, o = this._cso || (this._cso = [new V3(), new V3(), new V3()]), [ou, al, sd] = o;
+      ou.copy(J.cRt).negate().addScaledVector(at.t, at.t.dot(J.cRt)).multiplyScalar(0.6); al.copy(_du).addScaledVector(at.t, -at.t.y); ou.addScaledVector(al, 0.8); ou.addScaledVector(at.t, -ou.dot(at.t)).normalize();
+      // (seated on the forearm's own surface that way: the suit's girth there, the widest within a few degrees, the wraps, half its thickness)
+      al.copy(at.t); sd.crossVectors(ou, al).normalize(); limbFrame(at.t, J.cF, X, Z); const th = Math.atan2(ou.dot(Z), ou.dot(X)), lr = this.limbR.armL; let rr = 0; for (const d of [-0.35, 0, 0.35]) rr = Math.max(rr, lr(0.79, th + d));
+      _m4.makeBasis(sd, ou, al); cg.quaternion.setFromRotationMatrix(_m4); cg.position.copy(at.p).addScaledVector(ou, (rr + 0.0045 + 0.005) * s); cg.scale.setScalar(s);
+      const wt = ent === Player ? 1 - Math.exp(-(Combat.debt || 0) / 12) : streakGlow(ent.net && ent.net.sk), sc = this.screen2, f = 0.08 + 0.92 * wt;
+      sc.fill.scale.set(0.85, 0.82 * f, 1); sc.fill.position.z = -0.0205 * (1 - f); sc.fill.material.color.copy(sc.col).multiplyScalar(FX.lit * (0.9 + 1.1 * wt)); sc.back.material.color.copy(sc.col).multiplyScalar(FX.lit * 0.06);
+    }
+    if (this.core) { // (after the skin has moved this frame) the core, on the small of the back, a hair proud of it, facing out; the Weight brightens it and quickens the lines' pulse
+      const c = this.core, cz = c.z || (c.z = new V3()), cr = c.r || (c.r = new V3()), cx = c.x || (c.x = new V3()); torsoFrame(c.v);
+      if (c.k === undefined) c.k = this.skin ? c.find(this.skin.b) : -1;
+      if (this.skin && c.k >= 0) { const P = this.skin.pos, N = this.skin.nor, k = c.k * 3; cz.set(N[k], N[k + 1], N[k + 2]); this.coreM.position.set(P[k], P[k + 1], P[k + 2]).addScaledVector(cz, 0.0025 * s); cr.copy(Tn).addScaledVector(cz, -Tn.dot(cz)).normalize(); cx.crossVectors(cr, cz); }
+      else { const q = xsec(c.v, Math.PI * 1.5, 0.0025); this.coreM.position.copy(C).addScaledVector(X, q[0]).addScaledVector(Z, q[1]); cz.copy(Z).negate(); cr.copy(Tn); cx.crossVectors(cr, cz); }
+      _m4.makeBasis(cx, cr, cz); this.coreM.quaternion.setFromRotationMatrix(_m4); this.coreM.scale.setScalar(s);
+      const wt = ent === Player ? 1 - Math.exp(-(Combat.debt || 0) / 12) : streakGlow(ent.net && ent.net.sk), L = FX.lit, U = this.mSuit.uniforms;
+      c.ring.material.color.copy(c.col).multiplyScalar(L * (1.3 + 1.7 * wt)); c.dot.material.color.copy(c.col).multiplyScalar(L * (1.8 + 2.2 * wt)); c.disc.material.color.copy(c.col).multiplyScalar(L * (0.16 + 0.4 * wt));
+      U.uLineI.value = 0.55 + 1.2 * wt; this.lineT = (this.lineT || 0) + dt * (0.22 + 0.9 * wt); U.uLineT.value = this.lineT % 1000;
+    }
     else if (!this.neckIn) {
       for (let i = 0; i < 4; i++) { const at = this.chains.neck.at(this.chains.neck.L * i / 3); limbFrame(at.t, J.faceF, X, Z); const r = b.r.neck * s * (i === 0 ? 1.18 : 1) * (this.neckK || 1), nx = this.neckXZ; this.neck.ring(i, at.p, X, at.t, Z, nx ? (th) => { nx(i / 3, th, _XZ); _LV[0] = _XZ[0] * s; _LV[1] = 0; _LV[2] = _XZ[1] * s; return _LV; } : (th) => { _LV[0] = Math.cos(th) * r; _LV[1] = 0; _LV[2] = Math.sin(th) * r * 1.05; return _LV; }); }
       this.neck.commit();

@@ -260,8 +260,42 @@ function bladeGeometry(len, w = 0.034, curve = 0.05) {
   return g;
 }
 
+// ── the heroes' katana (CS-180; the user, 2026-10-02: "why's Vee's sword a fucking stick?"; picked for the clothes pass, 2026-10-06, night):
+// a curved, single-edged blade, its back toward the curve and its edge on the outside of it, in a shinogi section (a ridge nearer the
+// back, the face falling from it to the edge), the steel dark at the back and polished bright toward the edge (vertex colours under the
+// blade's tint, so the streak and the parry still colour it); its tip a kissaki, the edge sweeping up to the back; a bright line along
+// the edge itself, following the curve. A brass habaki, an oval iron tsuba, an oval tsuka wrapped in dark cord over pale diamonds, a
+// kashira. Built along +y from the hand (the guard at the grip), the back toward +x. ──
+function katanaGeometry(len) {
+  const N = 30, pos = [], col = [], idx = [], edge = [], cx = (t) => 0.026 * t * t; // (the curve: straight at the guard, ~2.6 cm off the line at the tip)
+  // (each section: the back, the ridge, the hamon's dark side and its bright side (a wave along the blade: the temper line), the edge, and
+  // the same down the other face; the steel dark at the back, the polished edge bright past the hamon)
+  const R8 = 8;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, y = t * len, c = cx(t), w = lerp(0.031, 0.023, t), th = lerp(0.0072, 0.0048, t), k = sstep(0.9, 1.0, t), back = c + w / 2 * (1 - k * 0.15), ridge = back - w * 0.3 * (1 - k), ed = lerp(c - w / 2, back, Math.pow(k, 1.4)), h = th / 2 * (1 - Math.pow(k, 2) * 0.9);
+    const hf = 0.5 + 0.09 * Math.sin(t * 46) + 0.04 * Math.sin(t * 17 + 1), hm = lerp(ridge, ed, hf), hh = h * (1 - hf), hm2 = hm - 0.0006;
+    pos.push(back, y, 0, ridge, y, h, hm, y, hh, hm2, y, hh * 0.98, ed, y, 0, hm2, y, -hh * 0.98, hm, y, -hh, ridge, y, -h);
+    col.push(0.2, 0.21, 0.24, 0.3, 0.31, 0.34, 0.36, 0.37, 0.4, 1.15, 1.16, 1.2, 1.5, 1.5, 1.5, 1.15, 1.16, 1.2, 0.36, 0.37, 0.4, 0.3, 0.31, 0.34); edge.push([ed - 0.0004, y]);
+  }
+  for (let i = 0; i < N; i++) for (let q = 0; q < R8; q++) { const a = i * R8 + q, b = i * R8 + (q + 1) % R8, c2 = a + R8, d = b + R8; idx.push(a, c2, b, b, c2, d); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+  // the edge's line: a thin strip along the edge, both faces
+  const ep = [], ei = []; edge.forEach(([x, y], i) => { const w = 0.0009 * (1 - Math.pow(i / N, 6)); ep.push(x, y, -w, x, y, w); if (i) { const a = (i - 1) * 2; ei.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } });
+  const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.Float32BufferAttribute(ep, 3)); eg.setIndex(ei);
+  // the scabbard (saya) along the same curve, an oval round the blade
+  const sp = [], si = [], S = 10; for (let i = 0; i <= N; i++) { const t = i / N, y = t * (len + 0.035), c = cx(Math.min(1, t)) + 0.002; for (let j = 0; j < S; j++) { const a = j / S * Math.PI * 2; sp.push(c + Math.cos(a) * 0.021 * (1 - 0.25 * t * t), y, Math.sin(a) * 0.0135); } if (i) for (let j = 0; j < S; j++) { const a = (i - 1) * S + j, b = (i - 1) * S + (j + 1) % S; si.push(a, a + S, b, b, a + S, b + S); } }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); sg.setIndex(si); sg.computeVertexNormals();
+  return { blade: g, edge: eg, saya: sg, tip: [cx(1), len] };
+}
+function tsukaGeometry(len) { // an oval grip a little waisted, the cord's diamonds pale between dark wraps
+  const N = 26, S = 14, pos = [], col = [], idx = [];
+  for (let i = 0; i <= N; i++) { const t = i / N, y = -t * len, wst = 1 - 0.06 * Math.sin(Math.PI * t); for (let j = 0; j < S; j++) { const a = j / S * Math.PI * 2, u = y / 0.024, v = a / Math.PI, dd = Math.abs(((u + v) % 1 + 1) % 1 - 0.5) + Math.abs(((u - v) % 1 + 1) % 1 - 0.5), dia = dd < 0.32 ? 1 : 0, r = 1 + (dia ? -0.04 : 0.03); pos.push(Math.cos(a) * 0.0135 * wst * r, y, Math.sin(a) * 0.0112 * wst * r); const c = dia ? 0.11 : 0.022; col.push(c, c * 0.95, c * 1.05); } }
+  for (let i = 0; i < N; i++) for (let j = 0; j < S; j++) { const a = i * S + j, b = i * S + (j + 1) % S; idx.push(a, b, a + S, b, b + S, a + S); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+
 class Figure {
-  constructor(build, { rim = '#efe8d8', base = '#0a0910', weapon = 'katana', blade = '#8e9aac', accessories = [] } = {}) {
+  constructor(build, { rim = '#efe8d8', base = '#0a0910', weapon = 'katana', blade = '#8e9aac', accessories = [], katana = '' } = {}) {
     this.build = build;
     const mat = makeInk(rim, base); this.mat = mat;
     const back = makeInk(rim, '#141220', 0.6); this.backMat = back;
@@ -292,6 +326,15 @@ class Figure {
     this.weaponParts = [];
     const addBlade = (len, key) => {
       const bg = new THREE.Group();
+      if (katana === 'hero' && key === 'R') { // (the heroes' katana: katanaGeometry)
+        const K = katanaGeometry(len); this.bladeMat.vertexColors = true; const iron = new THREE.MeshBasicMaterial({ color: '#1c1b20', fog: true }), cord = new THREE.MeshBasicMaterial({ vertexColors: true, fog: true });
+        const bm = new THREE.Mesh(K.blade, this.bladeMat), edge = new THREE.Mesh(K.edge, this.edgeMat), habaki = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.024, 0.0105), new THREE.MeshBasicMaterial({ color: '#4c3e24', fog: true })); habaki.position.set(0.0005, 0.012, 0);
+        const tsuba = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.0055, 26), iron); tsuba.scale.set(1, 1, 0.86); tsuba.position.y = -0.003;
+        const hilt = new THREE.Mesh(tsukaGeometry(build.hilt), cord); hilt.position.y = -0.006; const kashira = new THREE.Mesh(new THREE.CylinderGeometry(0.0128, 0.0122, 0.012, 14), iron); kashira.scale.z = 0.84; kashira.position.y = -0.006 - build.hilt;
+        const saya = new THREE.Mesh(K.saya, new THREE.MeshBasicMaterial({ color: '#121016', fog: true })); saya.visible = false;
+        const kojiri = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.017, 0.035, 10), new THREE.MeshBasicMaterial({ color: '#c8a050' })); kojiri.scale.z = 0.66; kojiri.position.set(K.tip[0], K.tip[1] + 0.02, 0); kojiri.visible = false;
+        bg.add(bm, edge, habaki, tsuba, hilt, kashira, saya, kojiri); g.add(bg); this.weaponParts.push({ g: bg, key, saya, kojiri, bm, edge, habaki }); return;
+      }
       const bm = new THREE.Mesh(bladeGeometry(len, weapon === 'twin' ? 0.028 : 0.034), this.bladeMat);
       const edge = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0025, len * 0.92, 4), this.edgeMat); edge.position.y = len * 0.46;
       const tsuba = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.012, 12), hiltMat);
@@ -380,7 +423,7 @@ class Figure {
       // edge faces away from the body a little: roll around the blade
       w.g.rotateY((ent.anim.pose.bR || 0) + Math.PI / 2);
       w.g.scale.setScalar(s);
-      if (w.saya) { const sh = w.key === 'R' && ent.sheathed; w.saya.visible = w.kojiri.visible = !!sh; w.bm.visible = w.edge.visible = !sh; }
+      if (w.saya) { const sh = w.key === 'R' && ent.sheathed; w.saya.visible = w.kojiri.visible = !!sh; w.bm.visible = w.edge.visible = !sh; if (w.habaki) w.habaki.visible = !sh; }
     }
     // accessories
     const hq = new THREE.Quaternion().setFromUnitVectors(_up, J.torsoUp);

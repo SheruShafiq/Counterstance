@@ -1,5 +1,15 @@
 # To test
 
+## The heroes dressed, lit and armed (2026-10-06, night; CS-220, CS-180)
+
+- [ ] Both heroes in the model viewer (title → Model viewer) and in play: Vee's wide trousers and Clyde's baggy ones at rest, walking, running, sprinting, stopping, jumping, in the wheel and the dive. Calm enough now, or still too much? Too little anywhere?
+- [ ] Vee's hips and seat, bare (Try options → Vee → Clothes → the bare suit) and dressed: about right now, or more?
+- [ ] Vee's ribbon at her neck (a band, a knot behind her left ear, two loose ends); Clyde's wraps on his calves and forearms, their ends.
+- [ ] The cores (the small of the back, just above the waistband) and the data lines: they brighten as your Weight grows and go out with every parry. Too few, too many, too bright, too faint? Watch from the play camera: the core is what you see most.
+- [ ] Clyde's console on his left forearm: its screen fills with the Weight.
+- [ ] Vee's katana up close (the viewer, the Side view) and in a fight: the curve, the bright edge line, the guard, the wrapped grip.
+- [ ] On the iPhone: the frame rate with both heroes dressed (Settings → Characters → Cloth that moves, off, if it drops).
+
 ## Vee's hair, three new (2026-10-06, evening)
 
 - [ ] Pause → Try options → Vee → Hair (or the model viewer's Hair row): ponytail (yours so far, the default), blade tail, sharp bob, swept to one side. Look from the side and running. Which is her, or what to mix?
