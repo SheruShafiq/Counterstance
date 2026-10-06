@@ -29,6 +29,12 @@ const Variant = {
       opts: [['A', 'as he was', 'the 10-04 outfit: the henley, the joggers, the wraps'],
         ['B', 'the suit (in progress)', 'the new design (GDD 16.1), being built in steps: the black latex bodysuit first']],
     },
+    // (2026-10-06: the tubes are A, the default, until the user picks; the one skin, B, is new. The suit itself is still an option)
+    suitSkin: {
+      name: "The suits' skin", short: 'suit skin', where: "either hero in the suit (Vee's or Clyde's outfit B): the shoulders, armpits, hips and neck; it rebuilds them at once",
+      opts: [['A', 'tubes, as before', 'the torso, each limb and the neck their own surface, stuck together at the joints'],
+        ['B', 'one skin', 'one continuous surface, the same shapes: the shoulders, armpits, hips, crotch and neck blend by construction']],
+    },
     clydeBody: {
       name: "Clyde's body", short: 'clyde body', where: 'play as Clyde (V in the Playground); it rebuilds him at once',
       opts: [['A', 'as he was', 'very wide: a 52 cm chest on huge shoulders, a long torso, a small round head'],
@@ -42,7 +48,7 @@ const Variant = {
   save() { try { localStorage.setItem('cs3_variants', JSON.stringify({ v: this.v, votes: this.votes })); } catch (e) { /* fine */ } },
   get(id) { const d = this.defs[id]; return (d && this.v[id] && d.opts.some((o) => o[0] === this.v[id])) ? this.v[id] : d ? d.opts[0][0] : 'A'; },
   is(id, key) { return this.get(id) === key; },
-  set(id, key) { this.v[id] = key; this.save(); if ((id === 'clydeBody' || id === 'clydeLook') && typeof applyClydeBody === 'function') { applyClydeBody(clydeBodyKey()); this.rebuild('clyde'); } if (id === 'veeLook') this.rebuild('vee'); },
+  set(id, key) { this.v[id] = key; this.save(); if ((id === 'clydeBody' || id === 'clydeLook') && typeof applyClydeBody === 'function') { applyClydeBody(clydeBodyKey()); this.rebuild('clyde'); } if (id === 'veeLook') this.rebuild('vee'); if (id === 'suitSkin') { this.rebuild('vee'); this.rebuild('clyde'); } if (/Look$|^suitSkin$|^clydeBody$/.test(id) && typeof prebuildSuits === 'function') prebuildSuits(); },
   rebuild(h) { for (const P of [typeof Player !== 'undefined' && Player, typeof Partner !== 'undefined' && Partner]) { if (!P || !P.figs || !P.figs[h]) continue; P.figs[h].setVisible(false); P.figs[h].dispose(); delete P.figs[h]; if (P.hero === h && P.useFig) P.useFig(h); } }, // a body option: the figure made again
   vote(id, key, mark) { const k = id + ':' + key; if (this.votes[k] === mark) delete this.votes[k]; else this.votes[k] = mark; this.save(); },
   // what is being tried right now (not the approved A), for the HUD's corner and a bug report

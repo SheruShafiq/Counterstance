@@ -272,6 +272,56 @@ check('variants', () => {
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
 });
 
+// ── The suits' one skin (2026-10-06, CS-208; dress.js, SKIN). The critic's round showed the first version's check could not fail
+// (its "none inside out" was the build's own orientation test again) while ordinary sculpting folded the build, and that the skin was
+// wrung in every somersault. So: every body in the suit (Vee, Clyde's suit body and his B, C, D) and eight of a sculptor's ordinary
+// edits are built with the build's full audit (SKIN_AUDIT): one closed surface, open only at the wrists, the ankles and the neck's top
+// (inside the hands, the feet, the head), every edge used once each way, none by three, no triangle facing against the surface at
+// its corners or at its middle, none degenerate. Posed in its own bind, the skin lands on its bind (the frames it rides each frame
+// are the ones it was made with). Through a double jump's somersault (both heroes) and Vee's Counter gather (the chest leaning 75°),
+// no vertex blends parts turned 170° or more apart (the tubes' frames took the hips to 180° in a flip: wrung, a pop at the edge of the
+// blend's hemisphere). The ink look hides it; first person leaves its neck out ──
+check('suitSkin', () => {
+  const out = [], bad = [], keep = ['veeLook', 'clydeLook', 'suitSkin', 'clydeBody'].map((k) => [k, Variant.get(k)]), deep = (o) => JSON.parse(JSON.stringify(o));
+  const VT = deep(DRESS.vee.torso), BV = deep(BUILD.vee), SV = deep(SKIN.vee);
+  Variant.set('veeLook', 'B'); Variant.set('clydeLook', 'B'); Variant.set('suitSkin', 'B'); Variant.set('clydeBody', 'A'); SKIN_AUDIT = true; SKIN_CACHE.clear();
+  const P = fresh(), build = (hero) => { if (P.figs && P.figs[hero]) { P.figs[hero].setVisible(false); P.figs[hero].dispose(); delete P.figs[hero]; } P.setHero(hero, true); return P.fig.skin; };
+  const put = () => { DRESS.vee.torso = deep(VT); Object.assign(BUILD.vee, deep(BV)); Object.assign(SKIN.vee, deep(SV)); applyClydeBody(clydeBodyKey()); };
+  let worstA = 1e9, n = 0;
+  const audit = (name, hero, edit) => {
+    if (edit) edit(); const sk = build(hero); put(); if (!sk) { bad.push(name + ': no skin'); return; }
+    const a = sk.b.audit; n++; worstA = Math.min(worstA, a.minAreaMm2);
+    if (!(a.open === a.ends && !a.three && !a.sameWay && !a.folds && !a.centreFolds && a.minAreaMm2 > 0.5)) bad.push(`${name}: open ${a.open}/${a.ends}, ${a.three} by three, ${a.sameWay} one way, ${a.folds} folded, ${a.centreFolds} facing aside, smallest ${a.minAreaMm2} mm²`);
+  };
+  const rows = (T, k, f) => T.map((r) => { const q = r.slice(); q[k] *= f; return q; });
+  audit('vee', 'vee'); audit('clyde', 'clyde'); for (const b of ['B', 'C', 'D']) { Variant.set('clydeBody', b); audit('clyde ' + b, 'clyde'); } Variant.set('clydeBody', 'A');
+  audit('vee glutes x1.6', 'vee', () => { DRESS.vee.torso = rows(VT, 5, 1.6); }); audit('vee widths x0.9', 'vee', () => { DRESS.vee.torso = rows(VT, 1, 0.9); });
+  audit('vee bust x1.5', 'vee', () => { DRESS.vee.torso = rows(VT, 4, 1.5); }); audit('vee shoulders -2 cm', 'vee', () => { BUILD.vee.sw -= 0.02; });
+  audit('vee torso +10 cm', 'vee', () => { BUILD.vee.torso += 0.1; }); audit('vee bridge rings 6/8', 'vee', () => { SKIN.vee.bridge = [6, 8]; });
+  audit('clyde widths x1.1', 'clyde', () => { DRESS.clyde.torso = rows(DRESS.clyde.torso, 1, 1.1); }); audit('clyde shoulders +3 cm', 'clyde', () => { BUILD.clyde.sw += 0.03; });
+  out.push(`${n} builds (the bodies and 8 edits): each closed but at its 5 ends, every edge once each way, none folded or facing aside, the smallest triangle ${worstA.toFixed(1)} mm²`);
+  // posed in its own bind, at the origin, without the breath: on its bind
+  for (const hero of ['vee', 'clyde']) {
+    const sk = build(hero), B = sk.b, ent = { x: 0, y: 0, z: 0, yaw: 0, build: P.build, anim: { pose: copyPose(B.pose) }, scale: 1, breathV: 0, time: 0 };
+    P.fig.update(solveRig(ent, newJoints()), ent); let d = 0; for (let i = 0; i < B.n * 3; i += 3) d = Math.max(d, Math.hypot(sk.pos[i] - B.p0[i], sk.pos[i + 1] - B.p0[i + 1], sk.pos[i + 2] - B.p0[i + 2]));
+    out.push(`${hero} in its bind: ${(d * 1000).toFixed(3)} mm off`); if (!(d < 1e-4)) bad.push(hero + ': off its bind');
+  }
+  // the most two parts a vertex blends are turned apart, over a run of play
+  const spread = (sk) => { const B = sk.b, Q = sk.Q; let m = 0; for (let v = 0; v < B.n; v++) { const c = B.cnt[v]; if (c < 2) continue; const a = B.ii[v * 6] * 8; for (let e = 1; e < c; e++) { if (B.ww[v * 6 + e] < 0.05) continue; const b = B.ii[v * 6 + e] * 8; m = Math.max(m, 2 * Math.acos(Math.min(1, Math.abs(Q[a] * Q[b] + Q[a + 1] * Q[b + 1] + Q[a + 2] * Q[b + 2] + Q[a + 3] * Q[b + 3])))); } } return m * 180 / Math.PI; };
+  const play = (hero, name, fn) => { const Q = fresh(); build(hero); place(-95, 0, 0); if (window.__reseed) __reseed(5); let m = 0, flip = 0; fn((sec) => __run(sec, () => { m = Math.max(m, spread(Q.fig.skin)); flip = Math.max(flip, Math.abs(Q.anim.pose.flip || 0)); })); out.push(`${name}: parts at most ${m.toFixed(0)}° apart${flip ? `, through a ${(flip * 180 / Math.PI).toFixed(0)}° flip` : ''}`); if (!(m < 170)) bad.push(name); };
+  play('vee', 'Vee double jump', (run) => { tap('Space'); run(0.35); tap('Space'); run(1.0); });
+  play('clyde', 'Clyde double jump', (run) => { tap('Space'); run(0.35); tap('Space'); run(1.0); });
+  play('vee', "Vee's Counter gather", (run) => { spawnDummy('ronin', 0, 5); Combat.debt = 10; hold('KeyE', true); run(0.8); hold('KeyE', false); run(1.5); });
+  // the ink look, first person
+  for (const hero of ['vee', 'clyde']) {
+    const Q = fresh(); const sk = build(hero); Settings.set('inkLook', true); __run(0.05); const inkHid = !Q.fig.dress.visible; Settings.set('inkLook', false); __run(0.05); if (!inkHid || !Q.fig.dress.visible) bad.push(hero + ': the ink look');
+    if (hero === 'clyde') { Q.fpp = true; __run(0.05); const c1 = sk.geo.drawRange.count; Q.fpp = false; __run(0.05); if (c1 !== sk.b.nBody * 3 || sk.geo.drawRange.count !== Infinity) bad.push('first person'); else out.push(`first person leaves out the neck's ${(sk.b.idx.length - c1) / 3} triangles`); }
+  }
+  // (the options and shapes put back, the check's skins let go; the checks after it play Vee)
+  SKIN_AUDIT = false; put(); SKIN_CACHE.clear(); for (const [k, v] of keep) Variant.set(k, v); Player.setHero('vee', true);
+  return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join('; ') : '') + errsOut() };
+});
+
 // ── Performance: what one standard fight costs (draw calls, triangles, shaders) and which shaders compile mid-play ──
 // Headless Chromium draws in software, so its frame times say nothing about a phone: the counts are what's comparable.
 // BUDGET is ours to tune; going over is a warning, not a failure ("Performance should be authored too", the engine report).

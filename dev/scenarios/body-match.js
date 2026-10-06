@@ -37,7 +37,8 @@ const ref = measure(rmask, rc.width, rc.height, CROWN);
 if (ARGS.scanTop) { let top = rc.height, bot = -1; for (let y = 0; y < rc.height; y++) for (let x = 0; x < rc.width; x++) if (rmask[y * rc.width + x]) { top = Math.min(top, y); bot = Math.max(bot, y); } const rows = []; for (let y = top; y < top + (bot - top) * 0.2; y += 6) { const r = runsOf(rmask, rc.width, rc.height, y); rows.push(`${((bot - y) / (bot - top)).toFixed(3)} runs ${r.length} widths ${r.map(([a, b]) => b - a + 1).join(',')}`); } return { top, bot, rows }; } // --arg scanTop=1: where the horns end and the skull begins
 // ── ours: the model sheet's card, a neutral stance ──
 const P = Player; Settings.set('bodyBlur', 0); Settings.set('objectBlur', 0); Settings.set('inkLook', false);
-const look = ARGS.look || 'B'; Variant.set('veeLook', look); Variant.set('clydeLook', look);
+// (--arg skin=A|B: the suit's tubes or its one skin)
+const look = ARGS.look || 'B'; Variant.set('veeLook', look); Variant.set('clydeLook', look); if (ARGS.skin && Variant.defs.suitSkin) Variant.set('suitSkin', String(ARGS.skin));
 Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) q.alive = false; Enemies.list.length = 0; Combat.debt = 0;
 P.setHero(HERO, true); place(-95, 7, 0); __run(0.6);
 // arms hanging a little off the body, the hands by the thighs, the feet a little apart (the reference's stance); held through the solve

@@ -4,6 +4,13 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-06 · The overnight body pass: one skin for the suits, Clyde three rounds toward Alien X (behind options)
+
+- **Asked:** "itterating endlessly until you can recreate that alien X look one for one ... it's the body shape and design"; "I want the agent to have free hand, and do as perfect of a job as possible". In the morning: "Looking great, great progress, the. face and feet shape need some work".
+- **Built (a workflow: an engineer, a critic, a sculptor and three judges a round; the full log is docs/changelog/body-pass-2026-10-06.md):** a continuous skin for the suits (Try options → "The suits' skin", B; the tubes stay A, the default, until the user picks), its critic's three blockers fixed, and its audit as a check (`suitSkin`); Clyde's suit body over three rounds: score 3.31 → 2.23 → 2.30 → 2.24 (body-match, hair hidden), judges 6/6/6 then 7/6/7 (round 3's judges didn't run: the app session ended mid-run); a plate chest, the throat set back under the chin, open long-fingered hands, the glutes and thigh tops, the trapezius flow. Tools: body-match measures to the skull; model-sheet `--arg skin=A|B`; scenarios for the skin's cost, poses, folds and motion.
+- **Checked:** 50 checks pass; outfit A and Vee hash-identical (the log); tubes vs skin on the model sheet (nearly identical standing).
+- **Not checked:** Vee's rounds (not reached), the hair options and the distilled recipe (not reached); the skin in the user's hands.
+
 ## 2026-10-06 · The rulebook: the user's second brain, not an executor; multi-agent when they want it
 
 - **Asked:** "I need you to do better, when I say something, don't just go with it, challenge me ... I want you to be my second brain"; then "Iam not pleased with how many times I have to specify that my messages aren't orders ... you used to be so critical and had such creative ideas"; then "Yes please feel free to rewrite the rule book etc, Iam tired of repeating myself".

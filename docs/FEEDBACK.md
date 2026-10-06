@@ -20,6 +20,7 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-192 | "Once and if we manage to nail the model... I really hope we can learn some way we can re use that formula or way of working, to hopefully not burn this many tokens and effort next time." | **planned** in chat: references first, a number before eyes, the body as data, the recipe as a project skill |
 | FB-193 | "No for now the most expansive (not expensive), is the idea, I want the agent to have free hand, and do as perfect of a job as possible ... once we have it figured out, then we do a efficiency pass, learn from the process and make it as efficient as possible. And then attempt a third character with the new approach" | **built** the relaunched loop (free hand on the technique, a round log, a distilled recipe); the third character: the priest suggested |
 | FB-194 | "Iam not pleased with how many times I have to specify that my messages aren't orders. If I say anything to you, I expect you to question me or help me reach an idea ... you used to be so critical and had such creative ideas, the deeper we are getting into the project the more it's lacking for me..." | **noted** (memory); rewriting AGENTS §2's framing asked, not done |
+| FB-195 | "Looking great, great progress, the. face and feet shape need some work but otherwise loooking great!" (Clyde after the overnight rounds) | **approved** the direction; face and feet next (chat, 2026-10-06) |
 
 ## 2026-10-05 (in chat, after the subtle prompt)
 

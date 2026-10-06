@@ -2,9 +2,12 @@
 // you can"). Per hero: the pure silhouette from eight sides (black on paper, the ink frame's own path: the shape alone, the way TF2
 // judged its classes), the same eight shaded, the head from four sides close, the hands, feet and joints close, a stride seen from
 // the side (the cloth must move while running, not only at a stop) and the big actions. Sheets: dev/shots/harsh_<hero>_<n>.jpg.
-//   node dev/tools/run.mjs dev/scenarios/heroes-harsh.js [--arg hero=vee|clyde] [--arg only=sil,turn,head,detail,stride,action]
+//   node dev/tools/run.mjs dev/scenarios/heroes-harsh.js [--arg hero=vee|clyde] [--arg only=sil,turn,head,detail,stride,action] [--arg look=B] [--arg skin=A|B]
 const P = Player, out = {}, ONLY = ARGS.only ? String(ARGS.only).split(',') : null, want = (k) => !ONLY || ONLY.includes(k);
 const keep = [Settings.get('bodyBlur'), Settings.get('objectBlur')]; Settings.set('bodyBlur', 0); Settings.set('objectBlur', 0);
+// --arg look=B: the outfit option (CS-208), as the model sheet takes it; --arg skin=A|B: how the suit is built (the tubes, or one skin)
+if (ARGS.look) { Variant.set('veeLook', ARGS.look); Variant.set('clydeLook', ARGS.look); }
+if (ARGS.skin && Variant.defs.suitSkin) Variant.set('suitSkin', String(ARGS.skin));
 let sheetN = 0, hero = '';
 const flush = async () => { if (window.__cells.length) await __sheet(`harsh_${hero}_${++sheetN}`, 6); window.__cells = []; };
 const cam = (yawOff, dist, h, lookY) => { const a = P.yaw + yawOff, c = R.camera; c.position.set(P.x + Math.sin(a) * dist, P.y + h, P.z + Math.cos(a) * dist); c.lookAt(P.x, P.y + lookY, P.z); c.updateMatrixWorld(); };

@@ -130,6 +130,12 @@ function limbFrame(t, ref, X, Z) {
   if (l < 0.35) { _dr.copy(_du).addScaledVector(t, -t.dot(_du)); X.addScaledVector(_dr, (0.35 - l) * 3); l = X.length(); } // pointing along its own front: lean on up, smoothly
   X.divideScalar(l || 1); Z.crossVectors(t, X);
 }
+// the shortest turn taking unit a onto unit b, applied to v, into out (R = c·I + [a×b]× + (a×b)(a×b)ᵀ/(1 + c), c = a·b): a and b must
+// not be opposite (the suits' skin keeps them apart: the bind's direction is chosen so no pose points a limb away from it)
+function swingTo(a, b, v, out) {
+  const c = a.dot(b), kx = a.y * b.z - a.z * b.y, ky = a.z * b.x - a.x * b.z, kz = a.x * b.y - a.y * b.x, vx = v.x, vy = v.y, vz = v.z, kv = (kx * vx + ky * vy + kz * vz) / Math.max(1 + c, 1e-6);
+  return out.set(vx * c + (ky * vz - kz * vy) + kx * kv, vy * c + (kz * vx - kx * vz) + ky * kv, vz * c + (kx * vy - ky * vx) + kz * kv);
+}
 const sstep = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const shoulderDome = (u) => u < 0.03 ? Math.sqrt(Math.max(0.06, 1 - ((0.03 - u) / 0.075) ** 2)) : 1; // a sleeve's top rounds off just above the joint, under the shoulder line (higher, it stood up like a pad)
 const lobe = (th, c, w) => { const d = wrapAngle(th - c) / w; return Math.exp(-d * d); };
@@ -140,15 +146,91 @@ function profileAt(rows, v, out) {
   for (let c = 1; c < r1.length; c++) { const p0 = r0[c], p1 = r1[c], p2 = r2[c], p3 = r3[c]; out[c - 1] = 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t); }
   return out;
 }
+// the torso's ring at v, angle θ (0 right, 90° front, 180° left, 270° back): its local x (right) and z (forward) into out. rows: the
+// torso's shape ([v, half-width, front depth, back depth, bust, glutes]), read up to vTop; round: how square the ring is; off: an offset
+// out; sm: how much the bust and glutes smooth into one; s: the body's scale; sw: the breath's swell (1: none). The torso's loft and the
+// suits' one skin both draw from it
+// (the row at v is the same for every θ round a ring: kept from the last call, 2026-10-06; the same numbers for a third of the work)
+// (and a ring's angles are the same ring after ring: the cosine, the sine and their powers kept by angle, 2026-10-06, round 2, where his
+// suit's torso grew to 49 rings of 41 to carry the neck and the pecs' edges; the same numbers, bit for bit)
+const _trow = [0, 0, 0, 0, 0]; let _trR = null, _trV = NaN;
+const _tpT = new Float64Array(256).fill(NaN), _tpE = new Float64Array(256), _tpV = new Float64Array(1024);
+function torsoXZ(rows, vTop, round, v, th, off, sm, s, sw, out) {
+  const vv = Math.min(v, vTop); if (rows !== _trR || vv !== _trV) { profileAt(rows, vv, _trow); _trR = rows; _trV = vv; } const row = _trow, ex = 2 / round;
+  const k = ((th * 40.74366543152521) | 0) & 255, k4 = k * 4; if (_tpT[k] !== th || _tpE[k] !== ex) { const c = Math.cos(th), n = Math.sin(th); _tpT[k] = th; _tpE[k] = ex; _tpV[k4] = c; _tpV[k4 + 1] = n; _tpV[k4 + 2] = Math.sign(c) * Math.pow(Math.abs(c), ex); _tpV[k4 + 3] = Math.sign(n) * Math.pow(Math.abs(n), ex); }
+  const co = _tpV[k4], si = _tpV[k4 + 1];
+  let x = (row[0] * s + off) * _tpV[k4 + 2], z = ((si >= 0 ? row[1] : row[2]) * s + off) * _tpV[k4 + 3];
+  // (rows of 8, his suit body's, 2026-10-06, round 2: the bust is his pecs, [..., bust, glutes, reach, edge]: each pec as thick as the bust
+  // from a shallow sternum valley out to its reach round the ring (radians from the front), softened over edge; the reach grows with
+  // height, so the pecs' lower border climbs from the sternum to the armpit, as the reference's does. Two round lobes read as breasts)
+  // (rows of 10, round 3: [..., reach, edge, mid, midW]: the bust at the sternum is mid of its full thickness, reached by midW radians out;
+  // the lower rows 0 at the sternum, so each pec's lower border ends short of the middle and the chest flows into the abdomen there, as
+  // the reference's sweeps do; one U across the sternum read as a bra line. Rows of 8: a 1 cm sternum valley, 0.8 over 0.16)
+  if (rows[0].length > 7) { if (row[3] > 0 && si > 0) { const d = Math.abs(th - Math.PI / 2); z += row[3] * s * (rows[0].length > 8 ? row[7] + (1 - row[7]) * sstep(0, row[8], d) : 0.8 + 0.2 * sstep(0, 0.16, d)) * (1 + 0.15 * Math.sin(Math.PI * Math.min(1, d / row[5]))) * (1 - sstep(row[5] - row[6], row[5] + row[6], d)); } }
+  else if (row[3] > 0 && si > -0.2) z += row[3] * s * (1 - sm) * (lobe(th, Math.PI / 2 - 0.42, 0.4) + lobe(th, Math.PI / 2 + 0.42, 0.4) + sm * 0.5 * lobe(th, Math.PI / 2, 0.6));
+  if (row[4] > 0) z -= row[4] * s * (1 - sm * 0.6) * (lobe(th, Math.PI * 1.5 - 0.45, 0.42) + lobe(th, Math.PI * 1.5 + 0.45, 0.42));
+  // (rows of 10, round 3: a cleft between the glutes, narrow, a third of their depth: from behind they were one pouch)
+  if (row[4] > 0 && rows[0].length > 8) z += row[4] * s * 0.34 * lobe(th, Math.PI * 1.5, 0.12);
+  out[0] = x * sw; out[1] = z * sw; return out;
+}
+// the pelvis's right (Rp) and own up (Up), from the hip joints (they turn with a flip or a spin: world up here knotted the torso in the
+// wheel); returns the torso's length
+function pelvisFrame(J, Rp, Up) {
+  Rp.subVectors(J.hpR, J.hpL).normalize(); const Lt = J.neck.distanceTo(J.hip) || 0.5;
+  Up.copy(J.hip).multiplyScalar(2).sub(J.hpR).sub(J.hpL); Up.addScaledVector(Rp, -Up.dot(Rp)); if (Up.lengthSq() < 1e-8) Up.set(0, 1, 0); Up.normalize();
+  return Lt;
+}
+// the torso's frame at v (what its rings ride on), into C (on the spine), Tn (along it), X (right), Z (forward): the spine straight
+// down below the hips, a curve up to the neck, on up its line past v 1; the pelvis's right turning into the chest's between them
+function torsoFramer(J, Rp, Up, Lt, C, Tn, X, Z) {
+  const spine = (v, out, tOut) => {
+    if (v < 0) { out.copy(J.hip).addScaledVector(Up, v * Lt); tOut.copy(Up); return; }
+    const p1x = J.hip.x + Up.x * Lt * 0.5, p1y = J.hip.y + Up.y * Lt * 0.5, p1z = J.hip.z + Up.z * Lt * 0.5, a = (1 - v) * (1 - v), bb = 2 * (1 - v) * v, cc = v * v;
+    out.set(J.hip.x * a + p1x * bb + J.neck.x * cc, J.hip.y * a + p1y * bb + J.neck.y * cc, J.hip.z * a + p1z * bb + J.neck.z * cc);
+    tOut.set((p1x - J.hip.x) * (1 - v) + (J.neck.x - p1x) * v, (p1y - J.hip.y) * (1 - v) + (J.neck.y - p1y) * v, (p1z - J.hip.z) * (1 - v) + (J.neck.z - p1z) * v).normalize();
+  };
+  return (v) => { spine(Math.min(v, 1), C, Tn); if (v > 1) C.addScaledVector(Tn, (v - 1) * Lt); const w = sstep(0.1, 0.75, v); X.copy(Rp).lerp(J.cRt, w); X.addScaledVector(Tn, -Tn.dot(X)).normalize(); Z.crossVectors(Tn, X); }; // (Z: forward, X: right)
+}
+// the suit's neck as the torso's own rows (2026-10-06, round 2: a tube of its own met the trapezius in a crease, a wavy collar, its flat
+// top showing under the skull): above the trapezius each row is carried from the spine's line onto the head's (hu, from the neck joint),
+// its right from the chest's onto the face's, b from 0 at dz 0.04 to 1 at 0.16 (metres above the neck joint, the body's own; s its
+// scale), so a nod or a turn bends the neck as one surface while the trapezius stays with the chest
+const _nb = new V3(), _nh = new V3();
+function neckBend(J, hu, dz, s, C, Tn, X, Z) {
+  const b = sstep(0.04, 0.16, dz); if (b <= 0) return;
+  _nb.copy(Tn).multiplyScalar(1 - b).addScaledVector(hu, b); C.copy(J.neck).addScaledVector(_nb, dz * s); Tn.copy(_nb).normalize();
+  _nh.crossVectors(J.faceF, hu); const l = _nh.length(); if (l > 1e-4) X.multiplyScalar(1 - b).addScaledVector(_nh, b / l);
+  X.addScaledVector(Tn, -Tn.dot(X)).normalize(); Z.crossVectors(Tn, X);
+}
 // the head's jaw: the lower half drawn in (Vee's to a soft point, Clyde's square); the face patch wears the same shape
-function jawShape(g, R, jaw, long = 0) { // long: the lower face drawn down further (a longer face, a firmer chin; Clyde's bodies B-D)
+// chin: the lower face brought forward, so the chin stands out over the throat (the suit's, 2026-10-06: the reference's head ends in a
+// pointed chin in front of its neck; drawn in round the head's own axis, the bottom of ours was a dome sitting on the neck)
+function jawShape(g, R, jaw, long = 0, chin = 0) { // long: the lower face drawn down further (a longer face, a firmer chin; Clyde's bodies B-D)
   const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) { const y = p.getY(i) / R; if (y < 0) { const q = Math.pow(-y, 1.6); p.setX(i, p.getX(i) * (1 - jaw * q)); p.setZ(i, p.getZ(i) * (1 - jaw * 0.45 * q)); p.setY(i, p.getY(i) * (1 + (0.1 + long) * -y)); } }
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i) / R; if (y < 0) { const q = Math.pow(-y, 1.6); p.setX(i, p.getX(i) * (1 - jaw * q)); p.setZ(i, p.getZ(i) * (1 - jaw * 0.45 * q) + chin * R * q); p.setY(i, p.getY(i) * (1 + (0.1 + long) * -y)); } }
   g.computeVertexNormals(); return g;
 }
 // the head (CS-192): a skull, not a ball. In the dark a head is all outline, so its profile carries it: the cranium fuller behind and
 // above, the face a flatter plane with a brow, a small nose and a chin, the temples drawn in, the cheekbones out; then the jaw
-function headGeometry(R, jaw, long = 0) {
+// the suit's lower face (2026-10-06, round 2 of the Alien X sculpt; the judges: the egg's point of a jaw hid inside a neck wider than it,
+// "a dome on a pillar"; the reference's head is long and straight-sided down to its jaw, its chin the lowest point, in front of its
+// throat): rows [t, side, front, back, ex] over the lower half (t 0 at the ball's middle, 1 at its bottom; head radii), read from t
+// 0.25 down (above it the ball as it was: the hair is fitted to it). The sides held wide to the jaw's corners, then cut in to the chin;
+// the front held forward to the chin; the back drawn in over the neck; ex below 1 squares the ring off at the jaw. long: the chin
+// dropped below the ball, the drop growing below the cheeks
+function squareJaw(g, R, rows, long) {
+  const p = g.attributes.position, r = [0, 0, 0, 0];
+  for (let i = 0; i < p.count; i++) {
+    const t = -p.getY(i) / R; if (t < 0.25) continue;
+    const tt = Math.min(1, t), s = Math.sqrt(Math.max(1e-4, 1 - tt * tt)), a = p.getX(i) / (R * s), c = p.getZ(i) / (R * s); profileAt(rows, tt, r);
+    const e = r[3], ex = Math.sign(a) * Math.pow(Math.abs(a), e), ez = Math.sign(c) * Math.pow(Math.abs(c), e) * (c > 0 ? r[1] : r[2]);
+    // (rows of 6, round 3: the lower face tilted, each point raised by tilt for each head radius it lies behind the chin's front, so the
+    // jaw's underside climbs from the chin toward the ear, as the reference's jaw line does; it was a flat shelf under a box)
+    p.setXYZ(i, ex * r[0] * R, -R * (tt + long * Math.max(0, (tt - 0.45) / 0.55) ** 2) + (r[4] || 0) * R * Math.min(1.1, Math.max(0, 0.85 - ez)), ez * R);
+  }
+  g.computeVertexNormals(); return g;
+}
+function headGeometry(R, jaw, long = 0, chin = 0, face = null) {
   const g = new THREE.SphereGeometry(R, 40, 28), p = g.attributes.position, G = (x, w) => Math.exp(-(x / w) * (x / w));
   for (let i = 0; i < p.count; i++) {
     let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const nx = x / R, ny = y / R, nz = z / R, front = Math.max(0, nz);
@@ -159,7 +241,7 @@ function headGeometry(R, jaw, long = 0) {
     z += R * (0.03 * G(ny - 0.24, 0.07) * G(nx, 0.38) * front + 0.085 * G(nx, 0.085) * G(ny + 0.12, 0.13) * front * front + 0.03 * G(nx, 0.2) * G(ny + 0.74, 0.09) * front); // brow, nose, chin
     p.setXYZ(i, x, y, z);
   }
-  return jawShape(g, R, jaw, long);
+  return face ? squareJaw(g, R, face, long) : jawShape(g, R, jaw, long, chin);
 }
 // hair as clumps, the way anime draws it (RESEARCH "The models": "start with small, almost jagged shapes at the hairline, then let
 // everything open up into bigger, flowing sections as it moves back"; slicked back, the clumps converge at the back of the head;
@@ -244,12 +326,44 @@ const CLYDE_BODIES = {
     torso: clydeTorso(0.185, 0.19, 0.205, 0.185, 0.084), jaw: 0.2, long: 0.2, armK: 0.94, legK: 1.12 }, // sturdy: thick through the middle, heavy not ripped, shorter legs
   // the suit's (2026-10-06, after the user's Alien X references, RESEARCH): all chest and lats over a narrow waist, a long neck, long
   // arms, a small head drawn to a chin (8.5-9 heads tall: the old complaint was a *round* head, not a small one)
-  S: { build: { hipH: 1.0, torso: 0.55, neck: 0.1, headR: 0.1, ua: 0.31, fa: 0.29, th: 0.5, sh: 0.5, sw: 0.22, r: { torsoW: 0.24, torsoD: 0.13, ua: 0.062, fa: 0.05, th: 0.085, sh: 0.06, neck: 0.058 } },
-    torso: clydeTorso(0.14, 0.122, 0.248, 0.15, 0.072), jaw: 0.34, long: 0.32 },
+  // (2026-10-06, measured against the reference's silhouette, dev/scenarios/body-match.js: shoulders out to its width, a neck as thick as
+  // the head for the trapezius to climb, the elbow down at its 62% and the knee up at its ~30% (long shins), the head ~8 into the height)
+  // (round 2: 1.5 cm more from the torso to the neck, the head where it was: read to the reference's true skull top, 0.958 of the drawing
+  // under its horns, the shoulder line stood 1.5 cm high; the upper arm 1 cm shorter, so the elbow stays at 63.5%)
+  S: { build: { hipH: 1.0, torso: 0.485, neck: 0.165, headR: 0.092, ua: 0.29, fa: 0.28, th: 0.44, sh: 0.56, sw: 0.24, r: { torsoW: 0.24, torsoD: 0.13, ua: 0.07, fa: 0.056, th: 0.08, sh: 0.06, neck: 0.08 } },
+    // (own: its rows are the suit's as they stand, crotch to collarbones, sculpted against the reference's silhouette, 2026-10-06, round 1:
+    // hips no wider than the waist, 15% of the height against 14%; the lats a sharp V just under the armpits, 15% wide at 63% to 23% at
+    // 67%, the chest above held inside the arms; the pecs high and square, their mass at 76-80% over a lower chest that falls back
+    // under them. The others' rows go through suitShape's shaping)
+    // (round 2, the chest: the ribcage set back 1.2 cm under two pecs whose lower border climbs from 72% of the height at the sternum to
+    // 79% at the armpit, the last two columns, torsoXZ: it was one flat plate, a breastplate on a mannequin)
+    // (and the side: the shoulder blades 1.4 cm fuller at 72-74%, the lower back and the waist 1 cm in each side, the waist 1.4 times as
+    // wide as deep, and the glutes' peak down to 51.5% and fuller; from the side he was a column)
+    // (round 3, the judges: from the side the chest was a dome, a bust: now a high square plate, the ribcage 1.5 cm forward under pecs
+    // 3.4-3.6 cm proud, their underside a short step, each pec's lower border dying out short of the sternum (rows of 10: mid, midW);
+    // the upper chest filled at 78-82%, the shoulder blades' fullness 3% higher and the upper back fuller; the hips' shell a little wider
+    // where the thighs leave it, the glutes receding gradually into the thigh with a shallow cleft, no shelf)
+    torso: [[-0.26, 0.02, 0.035, 0.05, 0, 0, 0.42, 0.4, 0.8, 0.16], [-0.24, 0.0507, 0.0714, 0.09, 0, 0.01, 0.42, 0.4, 0.8, 0.16], [-0.19, 0.09, 0.092, 0.112, 0, 0.03, 0.42, 0.4, 0.8, 0.16], [-0.14, 0.122, 0.104, 0.122, 0, 0.04, 0.42, 0.4, 0.8, 0.16], [-0.08, 0.134, 0.11, 0.12, 0, 0.03, 0.42, 0.4, 0.8, 0.16], [0, 0.129, 0.102, 0.11, 0, 0.004, 0.42, 0.4, 0.8, 0.16],
+      [0.1, 0.126, 0.093, 0.103, 0, 0.0001, 0.42, 0.4, 0.8, 0.16], [0.28, 0.139, 0.096, 0.106, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.33, 0.142, 0.102, 0.113, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.37, 0.165, 0.109, 0.12, 0, 0, 0.3, 0.14, 0.8, 0.16], [0.41, 0.192, 0.115, 0.126, 0, 0, 0.3, 0.14, 0.8, 0.16], [0.46, 0.205, 0.121, 0.13, 0, 0, 0.3, 0.14, 0.8, 0.16],
+      [0.56, 0.219, 0.123, 0.136, 0, 0, 0.32, 0.16, 0.8, 0.16], [0.6, 0.223, 0.123, 0.139, 0, 0, 0.6, 0.12, 0, 0.4], [0.625, 0.2245, 0.1225, 0.14, 0.024, 0, 0.62, 0.12, 0, 0.38], [0.65, 0.2275, 0.122, 0.141, 0.034, 0, 0.64, 0.12, 0.1, 0.34], [0.7, 0.2305, 0.121, 0.142, 0.034, 0, 0.68, 0.12, 0.4, 0.28], [0.76, 0.232, 0.119, 0.146, 0.034, 0, 0.74, 0.12, 0.65, 0.22],
+      [0.82, 0.2335, 0.117, 0.143, 0.035, 0, 0.8, 0.12, 0.8, 0.16], [0.86, 0.2352, 0.112, 0.137, 0.036, 0, 0.84, 0.13, 0.8, 0.16]], own: true, jaw: 0.45, long: 0.2, chin: 0.2,
+    // (round 2: the head's lower half its own shape, squareJaw: the sides straight down to the jaw's corners at 91% of the height, as
+    // wide as the neck, then cut in to a chin at 88%, its lowest and most forward point, in front of the throat)
+    // (round 3: [.., tilt]: the taper starts at the cheekbones, 80% of the width at 0.62, a long wedge; the jaw's underside climbs toward
+    // the ear, squareJaw)
+    face: [[0.15, 0.989, 0.989, 0.989, 1, 0], [0.25, 0.968, 0.968, 0.968, 1, 0], [0.35, 0.93, 0.937, 0.94, 1, 0], [0.5, 0.87, 0.875, 0.88, 0.95, 0], [0.62, 0.8, 0.85, 0.8, 0.85, 0.06], [0.75, 0.66, 0.84, 0.62, 0.85, 0.16], [0.86, 0.52, 0.84, 0.42, 0.9, 0.26], [0.94, 0.38, 0.87, 0.26, 0.95, 0.32], [0.985, 0.3, 0.85, 0.12, 1, 0.36], [1, 0.26, 0.79, 0.08, 1, 0.38]],
+    // (round 2: the yoke and the neck its own data too, rows [dz, half-width, front, back, bust, glutes, reach, edge], dz metres above the
+    // neck joint (the neck's rows set 1.5 cm higher when the torso gave the neck 1.5 cm, so they stay with the head):
+    // the trapezius climbing the back and sides of the neck, the neck a trapezoid from under the skull, as wide as the jaw, into the head
+    // as one surface with the torso, bent onto the head's line above the trapezius: neckBend)
+    // (round 3: the throat 3 cm back under the chin, so the chin overhangs it; the trapezius convex and leaving the neck higher, as the
+    // reference's rises from just under the jaw's corners)
+    yoke: [[-0.05, 0.24, 0.103, 0.131, 0.04, 0, 0.88, 0.14, 0.8, 0.16], [-0.025, 0.2496, 0.095, 0.129, 0.034, 0, 0.9, 0.15, 0.8, 0.16], [0, 0.252, 0.09, 0.127, 0.02, 0, 0.9, 0.16, 0.8, 0.16], [0.02, 0.204, 0.084, 0.125, 0.008, 0, 0.8, 0.2, 0.8, 0.16], [0.038, 0.17, 0.07, 0.123, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.056, 0.136, 0.056, 0.12, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.074, 0.104, 0.046, 0.117, 0, 0, 0.42, 0.4, 0.8, 0.16],
+      [0.107, 0.085, 0.036, 0.111, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.125, 0.082, 0.034, 0.104, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.143, 0.0805, 0.036, 0.0975, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.161, 0.0795, 0.038, 0.0915, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.179, 0.078, 0.04, 0.087, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.197, 0.074, 0.04, 0.082, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.215, 0.066, 0.037, 0.075, 0, 0, 0.42, 0.4, 0.8, 0.16]] },
 };
 function applyClydeBody(key) { // into the objects everything already holds (BUILD.clyde for the rig, DRESS.clyde for the clothes)
   const v = CLYDE_BODIES[key] || CLYDE_BODIES.A; Object.assign(BUILD.clyde, v.build, { r: { ...CLYDE_BODIES.A.build.r, ...v.build.r } });
-  DRESS.clyde.torso = v.torso; DRESS.clyde.jaw = v.jaw; DRESS.clyde.long = v.long; DRESS.clyde.armK = v.armK || 1; DRESS.clyde.legK = v.legK || 1;
+  DRESS.clyde.torso = v.torso; DRESS.clyde.own = !!v.own; DRESS.clyde.jaw = v.jaw; DRESS.clyde.long = v.long; DRESS.clyde.chin = v.chin || 0; DRESS.clyde.face = v.face || null; DRESS.clyde.yoke = v.yoke || null; DRESS.clyde.armK = v.armK || 1; DRESS.clyde.legK = v.legK || 1;
 }
 // The heroes' outfits (2026-10-06, CS-208; GDD 16.1, agreed with the user over several rounds): full black latex-like bodysuits on
 // sleek, attractive bodies; light only in the suits (a core at the lumbar spine, razor-thin streaks from it, two shades of white); over
@@ -278,17 +392,661 @@ function fistGeometry() {
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = Math.pow(Math.abs(x) ** 3.2 + Math.abs(y) ** 3.2 + Math.abs(z) ** 3.2, -1 / 3.2); p.setXYZ(i, x * k, y * k, z * k); }
   g.computeVertexNormals(); return g;
 }
+// his suit's open hand, made once (2026-10-06, round 2; the judges: the reference's relaxed hands are open, long and flat, the fingers
+// together and gently curled, the thumb apart, reaching 38.5% of the height at rest, where a fist ended at 42%): lofts in metres (y along
+// the hand from the wrist, x across it, the thumb's side +, z off the palm): the palm from inside the wrist, as wide there as the
+// forearm's end, to 8.4 cm across the knuckles; four fingers side by side, the middle reaching 18.5 cm from the wrist, each curling
+// toward the palm (34° at its tip); the thumb off the palm's front edge, 28° out. A mitten read as a paddle
+function openHandGeometry() {
+  const pos = [], idx = [];
+  // a loft along a centreline from P0 along D0, turned about A (⊥ D0) by curl(s); rows [s, half across (A), half thick (A × d)], N
+  // round; its ends closed by fans
+  const tube = (rows, P0, D0, A, curl, N) => {
+    const base = pos.length / 3, p = P0.slice(), dir = (sv) => { const c = curl(sv), co = Math.cos(c), si = Math.sin(c), k = [A[1] * D0[2] - A[2] * D0[1], A[2] * D0[0] - A[0] * D0[2], A[0] * D0[1] - A[1] * D0[0]]; return [D0[0] * co + k[0] * si, D0[1] * co + k[1] * si, D0[2] * co + k[2] * si]; };
+    let sPrev = rows[0][0];
+    rows.forEach(([sv, hw, ht], r) => {
+      for (let k = 1; k <= 4 && r; k++) { const d = dir(sPrev + (sv - sPrev) * (k - 0.5) / 4); for (let q = 0; q < 3; q++) p[q] += d[q] * (sv - sPrev) / 4; } sPrev = sv;
+      const d = dir(sv), T = [A[1] * d[2] - A[2] * d[1], A[2] * d[0] - A[0] * d[2], A[0] * d[1] - A[1] * d[0]];
+      for (let j = 0; j < N; j++) { const a = j / N * TAU, c = Math.cos(a), sn = Math.sin(a), u = Math.sign(c) * Math.pow(Math.abs(c), 0.6) * hw, w = Math.sign(sn) * Math.pow(Math.abs(sn), 0.85) * ht; pos.push(p[0] + A[0] * u + T[0] * w, p[1] + A[1] * u + T[1] * w, p[2] + A[2] * u + T[2] * w); }
+      if (r) for (let j = 0; j < N; j++) { const a = base + (r - 1) * N + j, b = base + (r - 1) * N + (j + 1) % N; idx.push(a, b, a + N, b, b + N, a + N); }
+    });
+    const R = rows.length, c0 = pos.length / 3; let m = [0, 0, 0]; for (let j = 0; j < N; j++) for (let q = 0; q < 3; q++) m[q] += pos[(base + j) * 3 + q] / N; pos.push(...m);
+    m = [0, 0, 0]; for (let j = 0; j < N; j++) for (let q = 0; q < 3; q++) m[q] += pos[(base + (R - 1) * N + j) * 3 + q] / N; pos.push(...m);
+    for (let j = 0; j < N; j++) { idx.push(c0, base + (j + 1) % N, base + j); idx.push(c0 + 1, base + (R - 1) * N + j, base + (R - 1) * N + (j + 1) % N); }
+  };
+  // (round 3, the judges: big and back-on as the reference's, 9.6 cm across the knuckles, the middle fingertip 21 cm from the wrist (k,
+  // 1.14 of round 2's), the fingers fanned a little and curled further, the thumb along the hand's edge; its root from inside the forearm
+  // to just outside the wrist's end, so the forearm runs on into the back of the hand: flush with it, the rim drew a cuff there)
+  const Y = [0, 1, 0], X = [1, 0, 0], k = 1.14;
+  tube([[-0.045, 0.026, 0.024], [-0.02, 0.0355, 0.0325], [0, 0.0355, 0.033], [0.015, 0.0385, 0.028], [0.03, 0.042, 0.022], [0.05 * k, 0.0395 * k, 0.016 * k], [0.075 * k, 0.0395 * k, 0.0145 * k], [0.092 * k, 0.038 * k, 0.0128 * k], [0.101 * k, 0.035 * k, 0.0105 * k], [0.107 * k, 0.029 * k, 0.007 * k]], [0, 0, 0], Y, X, () => 0, 14);
+  // the fingers: [across, where they leave the palm, length, half width, fan (radians toward the thumb's side)], their backs level with the
+  // knuckles' (centred on the palm, they stepped down from it like a shelf), curling toward the palm mostly near the tips
+  for (const [x, y0, L, hw, f] of [[0.029, 0.084, 0.088, 0.0095, 0.1], [0.0095, 0.086, 0.1, 0.0098, 0.035], [-0.0095, 0.084, 0.094, 0.0095, -0.035], [-0.028, 0.079, 0.076, 0.0085, -0.1]]) {
+    const D = [Math.sin(f), Math.cos(f), 0], Ax = [Math.cos(f), -Math.sin(f), 0];
+    tube([[0, hw * k, 0.0095 * k], [0.015 * k, hw * k, 0.0088 * k], [L * k * 0.5, hw * k * 0.9, 0.0078 * k], [L * k * 0.8, hw * k * 0.78, 0.007 * k], [L * k - 0.006, hw * k * 0.6, 0.0058 * k], [L * k, hw * k * 0.2, 0.002 * k]], [x * k, y0 * k, -0.0035 * k], D, Ax, (sv) => 0.55 * Math.pow(Math.max(0, sv) / (L * k), 1.6), 10);
+  }
+  const D0 = [0.26, 0.93, 0.26], l = Math.hypot(...D0); D0.forEach((v, q) => { D0[q] = v / l; }); const A = [D0[1], -D0[0], 0], la = Math.hypot(...A); A.forEach((v, q) => { A[q] = v / la; });
+  tube([[0, 0.0125 * k, 0.0115 * k], [0.023 * k, 0.0125 * k, 0.011 * k], [0.046 * k, 0.0112 * k, 0.0102 * k], [0.063 * k, 0.0095 * k, 0.009 * k], [0.074 * k, 0.007 * k, 0.007 * k], [0.08 * k, 0.003 * k, 0.003 * k]], [0.029 * k, 0.012, 0.006], D0, A, (sv) => 0.25 * sv / (0.08 * k), 12);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
 // a static shoe or boot, made once: a lofted sole from the heel (z −) to the toe (z +), its height and width along it; heel: lift
-function footGeometry(len, back, wide, high, toe, heel = 0, round = 1) {
-  const R = 14, S = 12, pos = [], idx = [];
+// seal: both ends drawn closed (the suit's foot, 2026-10-06: its open ends read from the side as a slab cut off at the toe and heel)
+function footGeometry(len, back, wide, high, toe, heel = 0, round = 1, seal = 0) {
+  const R = seal ? 18 : 14, S = 12, pos = [], idx = [];
   for (let i = 0; i < R; i++) {
-    const u = i / (R - 1), z = -back + u * len, w = wide * (Math.sin(Math.PI * Math.min(1, u * 1.15 + 0.08)) * 0.75 + 0.25) * (u > 0.82 ? 1 - (u - 0.82) / 0.18 * (1 - toe) : 1);
-    const h = high * (1 - u * 0.62) + 0.012, lift = heel * (1 - sstep(0.25, 0.62, u)); // the heel raised, the ball on the ground
+    const u = i / (R - 1), z = -back + u * len, sl = seal ? Math.min(1, 1.25 * Math.sqrt(Math.sin(Math.PI * u))) : 1, w = sl * wide * (Math.sin(Math.PI * Math.min(1, u * 1.15 + 0.08)) * 0.75 + 0.25) * (u > 0.82 ? 1 - (u - 0.82) / 0.18 * (1 - toe) : 1);
+    const h = (seal ? Math.min(1, 1.6 * Math.pow(Math.sin(Math.PI * u), 0.4)) : 1) * high * (1 - u * 0.62) + 0.012, lift = heel * (1 - sstep(0.25, 0.62, u)); // the heel raised, the ball on the ground
     for (let j = 0; j <= S; j++) { const a = j / S * TAU, c = Math.cos(a), s = Math.sin(a); pos.push(c * w, lift + Math.max(0, s) * h + Math.min(0, s) * 0.012 + h * 0.02, z + Math.abs(c) * 0.004 * round); }
   }
   for (let i = 0; i < R - 1; i++) for (let j = 0; j < S; j++) { const a = i * (S + 1) + j, b = a + 1, c = a + S + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
+// his suit's foot, made once (2026-10-06, round 1 of the Alien X sculpt): a wedge, the reference's: the top one straight line from the
+// front of the ankle (high: its height there, ankleZ from the joint) down to a pointed toe, so the shin's front runs on into it; a
+// narrow sole, flat; the heel rounded up into the Achilles. (The slipper before it was 8 cm tall and level on top: the shin bent into
+// it and it read as a slab from the side.) (Round 2: the top falls steeply off the ankle and flattens toward the toe, cv, so the shin's
+// front curves into it rather than meeting it in a corner; the heel a corner under the Achilles, not a block behind it)
+// (round 3, the judges: a higher instep with a straight top, the reference's wedge (the concave top's front half was a blade, "a flipper
+// on a stick"); fil: of the height at the ankle, how much rises in a fillet just in front of the shin, so the shin's front turns into
+// the instep in a curve rather than meeting it in a corner)
+function wedgeFootGeometry(len, back, wide, high, ankleZ, heelH, cv = 1, fil = 0) {
+  const R = 22, S = 14, pos = [], idx = [];
+  for (let i = 0; i < R; i++) {
+    const u = i / (R - 1), z = -back + u * len, ua = (ankleZ + back) / len, seal = Math.min(1, 1.3 * Math.sqrt(Math.sin(Math.PI * Math.min(1, u * 1.02)))) || 0;
+    // the top: up from the heel's back to the ankle, then straight down to the toe's tip; the width: the heel, the ball, the point
+    const h = (u < ua ? lerp(heelH, high, sstep(0, ua, u)) : 0.014 + (high - fil - 0.014) * Math.pow(1 - (u - ua) / (1 - ua), cv) + fil * Math.max(0, 1 - (u - ua) / (1 - ua) / 0.25) ** 2) * Math.min(1, 1.6 * Math.sqrt(Math.sin(Math.PI * Math.min(1, u)))), w = seal * wide * (u < 0.62 ? lerp(0.84, 1, sstep(0.05, 0.62, u)) : lerp(1, 0.12, sstep(0.62, 1, u)));
+    for (let j = 0; j <= S; j++) { const a = j / S * TAU, c = Math.cos(a), sn = Math.sin(a); pos.push(c * w * (sn < 0 ? 1 : 1 - 0.25 * sn * sn), sn > 0 ? sn * Math.max(h - 0.006, 0.002) + 0.006 : 0.006 + sn * 0.006, z); }
+  }
+  for (let i = 0; i < R - 1; i++) for (let j = 0; j < S; j++) { const a = i * (S + 1) + j, b = a + 1, c = a + S + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+
+// ── the suits' one skin (2026-10-06, CS-208; pause → Try options → "The suits' skin") ─────────────────────────────────────────────────
+// The suit was tubes stuck together at the joints (the torso, each arm and leg, the neck, each lofted through the joints every frame),
+// and every problem of the week was where two met: pads at the shoulders, flaps at the hips, a collar at the neck, a step at the hips.
+// The references (Alien X, the female Celestialsapien) are one flowing surface. So the suit can be one skin, made once per body (and
+// shared by everyone wearing it):
+//   THE SAME SHAPE, AS DATA: each part's solid is its loft (the torso's rows, the limbs' girth profiles: sculpt by editing those) in a
+//   bind pose with the arms and legs out from the body; the body is their smooth union (a smooth minimum, after Quilez), so every join
+//   is rounded by construction, by a radius per junction (SKIN).
+//   ONE MESH: the lofts' own rings and columns where a part is alone (each vertex a ray out from its part's axis to the union's
+//   surface); the torso's grid opens where a limb takes over (a hole at each shoulder; at the hips its bottom ring parts round each
+//   leg, a seam under the crotch) and rings bridge each opening to the limb's first ring: a film spanning the two, carried onto the
+//   surface, then whatever still folds over untangled. Wound one way by its topology, and audited (buildSkin's end, the suitSkin check).
+//   FRAMES THAT FOLLOW THE BODY MOVE IT: the torso's ride its spine (as the loft's), the neck's its head; each limb's rings ride its
+//   parent (the chest's frame at the shoulders, the pelvis's), swung the shortest way from the bind onto where the limb points and
+//   carried along its chain (Skin.limbs: the tubes' fixed reference wrung the hips in every somersault). Where parts meet it blends
+//   their moves as dual quaternions (Kavan et al. 2007: no joint collapsing or twisting like a sweet wrapper), weighted across the
+//   junction's bridge and smoothed over the skin itself (so an armpit never webs to the chest, as a blend by straight-line distance
+//   does). A vertex alone on a part follows its ring's frame: there the skin is the loft through that frame. Its normals come from the
+//   surface as it lies each frame, as the lofts' did.
+// The principles, for any character: one surface, blended by construction, never parts that meet; the shape as data the build reads;
+// the motion as frames the surface rides, each limb's turned against its parent only by a swing, never a twist; a bind pose no move
+// points a limb away from (a blend of two turns 180° apart has no shortest way); blend weights spread over the surface, not through
+// the air; a build that audits itself.
+const SKIN = {
+  // arms: the bind pose's, [degrees from straight down, degrees from straight ahead toward the side] (the arms high: a skin turned far
+  // from its bind folds, and folds on top of a raised shoulder show where folds in a lowered arm's armpit hide; and no move may point
+  // an arm straight away from its bind: over every clip and a survey of play, Clyde's lateral bind was reached to within 0.6° of its
+  // opposite, the forward one leaves 39°; Vee's lateral one leaves 16°); legs: degrees out from the sides; k: how round each junction is
+  // (the smooth union's radius in metres: arm to torso, leg to torso, leg to leg, neck to torso); cut: where the legs part from the
+  // torso (v); armU, legU: where a limb's own rings begin (u: past its junction); bridge: rings across a shoulder, a hip; spread: how
+  // far a junction's bend reaches into the skin (rounds of smoothing its weights: the upper body, the hips); dome: the top of an arm,
+  // a leg rounded off inside the body (metres of u; Vee's thighs end open, which stood out as a shelf at the hip); rows: the torso's
+  // rings, the neck's. (2026-10-06, measured over play with the folds counted each frame: her blend 12 rounds over the upper body halved
+  // the folds and matched her reference no worse; his arms' rings from 0.2 halved his, where a wider blend widened his neck)
+  vee: { arms: [60, 90], legs: 12, k: [0.025, 0.03, 0.015, 0.02], cut: 0.0, armU: 0.15, legU: 0.16, bridge: [4, 6], spread: [12, 20], dome: [0, 0.07], rows: [20, 6] },
+  clyde: { arms: [80, 40], legs: 12, k: [0.03, 0.03, 0.015, 0.02], cut: 0.0, armU: 0.2, legU: 0.16, bridge: [4, 6], spread: [8, 20], dome: [0, 0], rows: [29, 6] },
+};
+// columns round the torso (a multiple of 4: the hips part at its front and back), an arm, a leg (a leg's opening is half the torso's
+// ring and the seam under the crotch, so the seam's points are the leg's columns less half the torso's, and the hip's bridge is all quads)
+const SKIN_COLS = [32, 18, 24], SKIN_CACHE = new Map();
+// (the check sets it: every build then audits itself in full, as the bind's audit)
+let SKIN_AUDIT = false;
+const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+const putFrame = (F, k, C, X, T, Z) => { const o = k * 12; F[o] = C.x; F[o + 1] = C.y; F[o + 2] = C.z; F[o + 3] = X.x; F[o + 4] = X.y; F[o + 5] = X.z; F[o + 6] = T.x; F[o + 7] = T.y; F[o + 8] = T.z; F[o + 9] = Z.x; F[o + 10] = Z.y; F[o + 11] = Z.z; };
+// along frames F (12 a sample: the point, X, T, Z), where p's plane falls: the sample before it and how far on (i, f); clamped at the
+// ends, with how far past them (cap, metres; negative inside)
+const _brk = { i: 0, f: 0, cap: 0 };
+function frameBracket(F, n, px, py, pz) {
+  const dot = (k) => (px - F[k * 12]) * F[k * 12 + 6] + (py - F[k * 12 + 1]) * F[k * 12 + 7] + (pz - F[k * 12 + 2]) * F[k * 12 + 8];
+  // the sample before p's plane, between i0 and i1, nearest p if several
+  const scan = (i0, i1) => {
+    let best = -1, bd = 1e9, bf = 0, prev = dot(i0);
+    for (let i = i0; i < i1; i++) {
+      const o = (i + 1) * 12, next = dot(i + 1);
+      if (prev >= 0 && next < 0) { const f = prev / (prev - next), a = i * 12, cx = F[a] + (F[o] - F[a]) * f - px, cy = F[a + 1] + (F[o + 1] - F[a + 1]) * f - py, cz = F[a + 2] + (F[o + 2] - F[a + 2]) * f - pz, d = cx * cx + cy * cy + cz * cz; if (d < bd) { bd = d; best = i; bf = f; } }
+      prev = next;
+    }
+    _brk.i = best; _brk.f = bf; return best;
+  };
+  // first near where p falls along the line from the first sample to the last (the parts are near straight where the skin is made),
+  // then, if its plane isn't there, along the whole part
+  const e = (n - 1) * 12, lx = F[e] - F[0], ly = F[e + 1] - F[1], lz = F[e + 2] - F[2], l2 = lx * lx + ly * ly + lz * lz;
+  const g = l2 > 1e-9 ? Math.round(((px - F[0]) * lx + (py - F[1]) * ly + (pz - F[2]) * lz) / l2 * (n - 1)) : 0;
+  _brk.cap = -1; if (scan(Math.max(0, Math.min(n - 2, g - 3)), Math.max(1, Math.min(n - 1, g + 3))) >= 0 || scan(0, n - 1) >= 0) return _brk;
+  const first = dot(0); if (first < 0) { _brk.i = 0; _brk.f = 0; _brk.cap = -first; } else { _brk.i = n - 2; _brk.f = 1; _brk.cap = dot(n - 1); }
+  return _brk;
+}
+// a ring's radii at even angles round it (its own angles rise round it once), from its points in order
+function polarRing(ph, rh, n, tab, o, NP) {
+  const u = new Float64Array(n + 1), r = new Float64Array(n + 1); u[0] = ph[0]; r[0] = rh[0];
+  for (let a = 1; a < n; a++) { let d = ph[a] - ph[a - 1]; if (d < -Math.PI) d += TAU; else if (d > Math.PI) d -= TAU; u[a] = u[a - 1] + d; r[a] = rh[a]; }
+  u[n] = u[0] + TAU; r[n] = rh[0];
+  for (let m = 0; m < NP; m++) {
+    let t = m / NP * TAU; while (t < u[0]) t += TAU; while (t >= u[0] + TAU) t -= TAU;
+    let lo = 0, hi = n; while (hi - lo > 1) { const md = (lo + hi) >> 1; if (u[md] <= t) lo = md; else hi = md; }
+    tab[o + m] = r[lo] + (r[hi] - r[lo]) * ((t - u[lo]) / ((u[hi] - u[lo]) || 1));
+  }
+}
+
+// ── making the skin (once per body): spec { b (the build), seat (the head's seat on its point), torso: { rows, vTop, round, off, sm,
+// v0, v1 }, neck (its girth), arm: { u0, u1, n, r(u, θ) }, leg: { u0, u1, n, r: [right, left] } } ──
+function buildSkin(who, sp) {
+  const D = SKIN[who], b = sp.b, NC = SKIN_COLS[0], NA_ = SKIN_COLS[1], NG = SKIN_COLS[2], NP = 96;
+  // the bind pose: the rig's own solve, the arms out from the sides, the legs apart, all else at rest
+  const pose = basePose(), La = (b.ua + b.fa) * 0.995, ae = D.arms[0] * Math.PI / 180, az = D.arms[1] * Math.PI / 180, la = D.legs * Math.PI / 180;
+  Object.assign(pose, { hx: 0, hy: 0, hz: 0, yaw: 0, lean: 0, roll: 0, cYaw: 0, cLean: 0, hdP: 0, hdY: 0, grip: 0, bY: 0, bP: 0, bR: 0, lY: 0, lP: 0, eR: 0, eL: 0, kR: 0, kL: 0, flip: 0, sq: 1, aR: Math.PI / 2, aL: -Math.PI / 2 });
+  // (the arms ae from straight down and az from straight ahead toward the side: the hand's target round the neck, as the rig reads it)
+  { const fw = La * Math.sin(ae) * Math.cos(az), sd = b.sw + La * Math.sin(ae) * Math.sin(az); pose.rR = pose.rL = Math.hypot(fw, sd); pose.aR = Math.atan2(sd, fw); pose.aL = -pose.aR; pose.yR = pose.yL = -0.05 - La * Math.cos(ae); }
+  pose.fRx = 0.1 + (b.hipH - 0.04) * Math.tan(la); pose.fLx = -pose.fRx; pose.fRz = pose.fLz = pose.fRy = pose.fLy = 0;
+  const J = solveRig({ x: 0, y: 0, z: 0, yaw: 0, build: b, anim: { pose }, scale: 1 }, newJoints());
+  const Rp = new V3(), Up = new V3(), Lt = pelvisFrame(J, Rp, Up), C = new V3(), T = new V3(), X = new V3(), Z = new V3(), tf = torsoFramer(J, Rp, Up, Lt, C, T, X, Z);
+  const chain = (pts, rd) => new Chain().set(pts, rd), hu = new V3().subVectors(J.head, J.neck).normalize(), hc = J.head.clone().addScaledVector(hu, sp.seat);
+  const ch = { armR: chain([J.shR, J.elR, J.haR], 0.05), armL: chain([J.shL, J.elL, J.haL], 0.05), legR: chain([J.hpR, J.knR, J.ftR], 0.07), legL: chain([J.hpL, J.knL, J.ftL], 0.07), neck: chain([J.neck.clone().addScaledVector(hu, -0.04), hc.clone().addScaledVector(hu, -0.03)], 0.01) };
+  // the parts: each one's span of params, its frame at a param (into C, X, T, Z, as update() makes it), its ring (local x, z at θ)
+  // the limbs' parents here (the chest's frame at the shoulders' height, the pelvis's: [right, up, forward]); each limb's first
+  // direction, and its front: the front it would have hanging straight down, swung out with it to the bind (so hanging down, an arm or
+  // a leg faces ahead as the tubes' did). Each ring's frame: that front swung the shortest way onto the ring's direction (in the bind
+  // the chain is all but straight, so this is the frame Skin.limbs carries along it)
+  const vs = 1 - 0.05 / b.torso; tf(vs); const pc = [X.clone(), T.clone(), Z.clone()], pp = [Rp.clone(), Up.clone(), new V3().crossVectors(Up, Rp)], lim = {};
+  for (const nm of ['armR', 'armL', 'legR', 'legL']) { const P3 = nm[0] === 'a' ? pc : pp, t0 = ch[nm].at(0).t.clone(), X0 = swingTo(P3[1].clone().negate(), t0, P3[2], new V3()); X0.addScaledVector(t0, -t0.dot(X0)).normalize(); lim[nm] = { t0, X0, par: nm[0] === 'a' ? 0 : 1, tL: P3.map((a) => a.dot(t0)), xL: P3.map((a) => a.dot(X0)) }; }
+  const limbAt = (nm) => { const c = ch[nm], l = lim[nm]; return (u) => { let at; if (u < 0) { at = c.at(0); C.copy(at.p).addScaledVector(at.t, u * c.L); } else { at = c.at(u * c.L); C.copy(at.p); } T.copy(at.t); swingTo(l.t0, T, l.X0, X); X.addScaledVector(T, -T.dot(X)).normalize(); Z.crossVectors(T, X); }; };
+  const domed = (r, d, u0) => d ? (u, th) => r(u, th) * Math.sqrt(Math.max(0.02, 1 - Math.max(0, (u0 + d - u) / d) ** 2)) : r;
+  const ring = (r) => (u, th, o) => { const q = r(u, th); o[0] = Math.cos(th) * q; o[1] = Math.sin(th) * q; return o; };
+  const to = sp.torso, A = sp.arm, L = sp.leg;
+  const parts = [
+    { name: 'torso', p0: to.v0, p1: to.v1, n: D.rows[0], dn: 96, at: tf, xz: (v, th, o) => torsoXZ(to.rows, to.vTop, to.round, v, th, to.off, to.sm, 1, 1, o), cols: NC, ph: 0 },
+    // (the neck's frame faces the face: its 0 is the front, so its columns turn a quarter to meet the torso's, whose 0 is the right; its
+    // foot is rounded off inside the torso: cut flat, as wide as the chest there, it stood out round the chest as a collar's ledge)
+    { name: 'neck', p0: 0, p1: 1, n: D.rows[1], dn: 16, at: (f) => { const at = ch.neck.at(f * ch.neck.L); C.copy(at.p); T.copy(at.t); limbFrame(T, J.faceF, X, Z); }, xz: (f, th, o) => { const dm = Math.sqrt(Math.max(0.02, 1 - Math.max(0, (0.4 - f) / 0.4) ** 2)); if (sp.neckXZ) { sp.neckXZ(f, th, o); o[0] *= dm; o[1] *= dm; return o; } const r = sp.neck * (f < 1 / 3 ? lerp(1.18, 1, f * 3) : 1) * dm; o[0] = Math.cos(th) * r; o[1] = Math.sin(th) * r * 1.05; return o; }, cols: NC, ph: -Math.PI / 2 },
+    { name: 'armR', polar: true, p0: A.u0, p1: A.u1, n: A.n, dn: 64, at: limbAt('armR'), xz: ring(domed(A.r[0], D.dome[0], A.u0)), cols: NA_, ph: 0, start: D.armU },
+    { name: 'armL', polar: true, p0: A.u0, p1: A.u1, n: A.n, dn: 64, at: limbAt('armL'), xz: ring(domed(A.r[1], D.dome[0], A.u0)), cols: NA_, ph: 0, start: D.armU },
+    { name: 'legR', polar: true, p0: L.u0, p1: L.u1, n: L.n, dn: 64, at: limbAt('legR'), xz: ring(domed(L.r[0], D.dome[1], L.u0)), cols: NG, ph: 0, start: D.legU },
+    { name: 'legL', polar: true, p0: L.u0, p1: L.u1, n: L.n, dn: 64, at: limbAt('legL'), xz: ring(domed(L.r[1], D.dome[1], L.u0)), cols: NG, ph: 0, start: D.legU },
+  ];
+  // ── the field: each part's solid (frames at dense samples, its rings as radius tables), their smooth union ──
+  const xz = [0, 0], NA = NP * 4, ph = new Float64Array(NA), rh = new Float64Array(NA);
+  for (const q of parts) {
+    const m = q.dn; q.dF = new Float64Array(m * 12); q.tab = new Float64Array(m * NP); q.lo = [1e9, 1e9, 1e9]; q.hi = [-1e9, -1e9, -1e9];
+    for (let i = 0; i < m; i++) {
+      const s = lerp(q.p0, q.p1, i / (m - 1)); q.at(s); putFrame(q.dF, i, C, X, T, Z); let rmax = 0;
+      // (a limb's ring is its radius at each angle already; the torso's, a squared ellipse with lobes, is resampled to even angles)
+      if (q.polar) for (let a = 0; a < NP; a++) { q.xz(s, a / NP * TAU, xz); rmax = Math.max(rmax, q.tab[i * NP + a] = Math.hypot(xz[0], xz[1])); }
+      else { for (let a = 0; a < NA; a++) { q.xz(s, a / NA * TAU, xz); ph[a] = Math.atan2(xz[1], xz[0]); rh[a] = Math.hypot(xz[0], xz[1]); rmax = Math.max(rmax, rh[a]); } polarRing(ph, rh, NA, q.tab, i * NP, NP); }
+      const e = rmax + 0.08; q.lo[0] = Math.min(q.lo[0], C.x - e); q.lo[1] = Math.min(q.lo[1], C.y - e); q.lo[2] = Math.min(q.lo[2], C.z - e); q.hi[0] = Math.max(q.hi[0], C.x + e); q.hi[1] = Math.max(q.hi[1], C.y + e); q.hi[2] = Math.max(q.hi[2], C.z + e);
+    }
+  }
+  // a part's radius at dense sample i (f on toward the next) and polar angle φ: linear round the ring, Catmull-Rom along the part
+  const radAt = (q, i, f, phi) => {
+    const u = (phi < 0 ? phi + TAU : phi) / TAU * NP, m0 = Math.floor(u), t = u - m0, m = m0 % NP, m1 = (m + 1) % NP, n = q.dn, tab = q.tab;
+    const r = (k) => { const o = (k < 0 ? 0 : k >= n ? n - 1 : k) * NP; return tab[o + m] + (tab[o + m1] - tab[o + m]) * t; };
+    const p0 = r(i - 1), p1 = r(i), p2 = r(i + 1), p3 = r(i + 2);
+    return 0.5 * (2 * p1 + (-p0 + p2) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (-p0 + 3 * p1 - 3 * p2 + p3) * f * f * f);
+  };
+  // a part's signed distance at p (metres, below 0 inside)
+  const fieldOf = (q, px, py, pz) => {
+    if (px < q.lo[0] || py < q.lo[1] || pz < q.lo[2] || px > q.hi[0] || py > q.hi[1] || pz > q.hi[2]) return 1;
+    const F = q.dF, k = frameBracket(F, q.dn, px, py, pz), a = k.i * 12, o = a + 12, f = k.f, g = 1 - f, cap = k.cap;
+    const dx = px - (F[a] * g + F[o] * f), dy = py - (F[a + 1] * g + F[o + 1] * f), dz = pz - (F[a + 2] * g + F[o + 2] * f);
+    const x = dx * (F[a + 3] * g + F[o + 3] * f) + dy * (F[a + 4] * g + F[o + 4] * f) + dz * (F[a + 5] * g + F[o + 5] * f), z = dx * (F[a + 9] * g + F[o + 9] * f) + dy * (F[a + 10] * g + F[o + 10] * f) + dz * (F[a + 11] * g + F[o + 11] * f);
+    return Math.max(Math.hypot(x, z) - radAt(q, k.i, f, Math.atan2(z, x)), cap);
+  };
+  const fs = new Float64Array(6), K = D.k;
+  const fU = (px, py, pz) => { for (let k = 0; k < 6; k++) fs[k] = fieldOf(parts[k], px, py, pz); const f = smin(smin(smin(smin(fs[0], fs[1], K[3]), fs[2], K[0]), fs[3], K[0]), smin(fs[4], fs[5], K[2]), K[1]); return f; };
+  // the union's gradient: central differences for the normals; forward, with the value at hand, to step onto the surface
+  const grad = (p, out, f0) => { const h = 4e-4; if (f0 === undefined) return out.set(fU(p.x + h, p.y, p.z) - fU(p.x - h, p.y, p.z), fU(p.x, p.y + h, p.z) - fU(p.x, p.y - h, p.z), fU(p.x, p.y, p.z + h) - fU(p.x, p.y, p.z - h)).normalize(); return out.set(fU(p.x + h, p.y, p.z) - f0, fU(p.x, p.y + h, p.z) - f0, fU(p.x, p.y, p.z + h) - f0).normalize(); };
+  // out from p (inside the body, or on its surface) along dir to the surface
+  const castOut = (p, dir, out) => {
+    if (fU(p.x, p.y, p.z) > -2e-5) return out.copy(p);
+    let t0 = 0, t1 = 0; for (let t = 0.003; t < 0.32; t += 0.003) if (fU(p.x + dir.x * t, p.y + dir.y * t, p.z + dir.z * t) > 0) { t1 = t; t0 = t - 0.003; break; }
+    if (!t1) return out.copy(p);
+    for (let it = 0; it < 14; it++) { const tm = (t0 + t1) / 2; if (fU(p.x + dir.x * tm, p.y + dir.y * tm, p.z + dir.z * tm) > 0) t1 = tm; else t0 = tm; }
+    return out.copy(p).addScaledVector(dir, (t0 + t1) / 2);
+  };
+  // a point onto the surface where it is nearest (Newton)
+  const _pg = new V3(), project = (p, out) => { out.copy(p); for (let it = 0; it < 8; it++) { const f = fU(out.x, out.y, out.z); if (Math.abs(f) < 2e-5) break; grad(out, _pg, f); out.addScaledVector(_pg, -f); } return out; };
+  // ── the skinning rows: each part's rings, their frames in the bind pose ──
+  let nS = 0; for (const q of parts) { q.k0 = nS; nS += q.n; q.rp = new Float64Array(q.n); for (let i = 0; i < q.n; i++) q.rp[i] = lerp(q.p0, q.p1, i / (q.n - 1)); }
+  // the torso's rings, though, evenly spaced along its steepest meridian, not in height: where its side runs steeply in (the tops of
+  // the shoulders, nearly flat) even rings jumped from the shoulder to the neck in one step, and the shoulder's opening with them
+  { const q = parts[0], m = q.dn, sl = new Float64Array(m); for (let i = 1; i < m; i++) { const a = (i - 1) * 12, o = i * 12; let ds = 0; const dc = Math.hypot(q.dF[o] - q.dF[a], q.dF[o + 1] - q.dF[a + 1], q.dF[o + 2] - q.dF[a + 2]); for (let k = 0; k < NP; k++) ds = Math.max(ds, Math.hypot(dc, q.tab[i * NP + k] - q.tab[(i - 1) * NP + k])); sl[i] = sl[i - 1] + ds; }
+    for (let r = 0, i = 0; r < q.n; r++) { const t = sl[m - 1] * r / (q.n - 1); while (i < m - 2 && sl[i + 1] < t) i++; q.rp[r] = lerp(q.p0, q.p1, (i + (t - sl[i]) / ((sl[i + 1] - sl[i]) || 1)) / (m - 1)); } }
+  const F0 = new Float64Array(nS * 12); for (const q of parts) { q.F0 = new Float64Array(q.n * 12); for (let i = 0; i < q.n; i++) { q.at(q.rp[i]); putFrame(F0, q.k0 + i, C, X, T, Z); putFrame(q.F0, i, C, X, T, Z); } }
+  // ── the vertices ──
+  const PX = [], PY = [], PZ = [], Wt = [], GP = [], GR = [], FR = [], idx = [], p = new V3(), dir = new V3(), out = new V3();
+  const addV = (v, w, gp = -1, gr = -1, fr = 0) => { PX.push(v.x); PY.push(v.y); PZ.push(v.z); for (let k = 0; k < 6; k++) Wt.push(w[k] || 0); GP.push(gp); GR.push(gr); FR.push(fr); return PX.length - 1; };
+  const posOf = (i, o) => o.set(PX[i], PY[i], PZ[i]);
+  const onGrid = (pi, i, j, w) => { const q = parts[pi], s = q.rp[i]; q.at(s); q.xz(s, j / q.cols * TAU + q.ph, xz); p.copy(C).addScaledVector(X, xz[0]).addScaledVector(Z, xz[1]); dir.copy(p).sub(C).normalize(); castOut(p, dir, out); return addV(out, w, pi, i); };
+  const quad = (a, b2, c, d) => { idx.push(a, b2, c, b2, d, c); };
+  // the torso's tube, on up the neck: its rings from the cut, then the neck's above the torso's top
+  const to0 = parts[0], nk = parts[1]; let iCut = 0; for (let i = 0; i < to0.n; i++) if (Math.abs(to0.rp[i] - D.cut) < Math.abs(to0.rp[iCut] - D.cut)) iCut = i;
+  const tubeRows = []; for (let i = iCut; i < to0.n; i++) tubeRows.push([0, i]);
+  { const top = (to0.n - 1) * 12; for (let i = 0; i < nk.n; i++) { const o = i * 12; if ((nk.F0[o] - F0[top]) * hu.x + (nk.F0[o + 1] - F0[top + 1]) * hu.y + (nk.F0[o + 2] - F0[top + 2]) * hu.z > 0.015) tubeRows.push([1, i]); } }
+  const tube = tubeRows.map(([pi, i]) => { const w = [0, 0, 0, 0, 0, 0]; if (pi === 1) w[1] = 1; else { const v = to0.rp[i], nw = to.v1 > 1 ? sstep(1.0, to.v1, v) : 0; w[0] = 1 - nw; w[1] = nw; } return Array.from({ length: NC }, (_, j) => onGrid(pi, i, j, w)); });
+  // each limb's own rings, from where it's past its junction
+  const limbs = {}; for (let pi = 2; pi < 6; pi++) { const q = parts[pi]; let i0 = 0; for (let i = 0; i < q.n; i++) if (Math.abs(q.rp[i] - q.start) < Math.abs(q.rp[i0] - q.start)) i0 = i; const w = [0, 0, 0, 0, 0, 0]; w[pi] = 1; limbs[q.name] = { i0, ids: [] }; for (let i = i0; i < q.n; i++) limbs[q.name].ids.push(Array.from({ length: q.cols }, (_, j) => onGrid(pi, i, j, w))); }
+  // the shoulders' holes: the torso's vertices the arm's surface owns (nearer the arm's solid than the torso's), as a box of rows and
+  // columns round the side (its border stays: the opening's rim), clear of the cut and of the neck
+  const hole = (pi, mid) => {
+    let rlo = 1e9, rhi = -1, clo = 1e9, chi = -1;
+    for (let r = 1; r < tubeRows.length; r++) { if (tubeRows[r][0] !== 0) continue; for (let j = 0; j < NC; j++) { const v = tube[r][j]; fU(PX[v], PY[v], PZ[v]); let own = 0; for (let k = 1; k < 6; k++) if (fs[k] < fs[own]) own = k; if (own !== pi) continue; const c = ((j - mid + NC * 1.5) % NC) - NC / 2; rlo = Math.min(rlo, r); rhi = Math.max(rhi, r); clo = Math.min(clo, c); chi = Math.max(chi, c); } }
+    // (up to the torso's last two rings: the deltoid's cap can rise past the neck joint's height, and a ring kept across it stood out
+    // as a shelf; nothing owned: a small opening where the arm meets the side)
+    let topR = 0; for (let r = 0; r < tubeRows.length; r++) if (tubeRows[r][0] === 0) topR = r;
+    if (rhi < 0) { rlo = rhi = Math.max(2, topR - 6); clo = chi = 0; }
+    rlo = Math.max(rlo, 2); rhi = Math.min(rhi, topR - 2); clo = Math.max(clo, -NC / 4 + 2); chi = Math.min(chi, NC / 4 - 2);
+    return { rlo, rhi, clo, chi, mid };
+  };
+  const holes = [hole(2, 0), hole(3, NC / 2)];
+  // the quad at row r, column j touches an opening
+  const inHole = (r, j) => holes.some((h) => { const c = ((j - h.mid + NC * 1.5) % NC) - NC / 2; return r >= h.rlo - 1 && r <= h.rhi && c >= h.clo - 1 && c <= h.chi; });
+  for (let r = 0; r < tube.length - 1; r++) for (let j = 0; j < NC; j++) if (!inHole(r, j)) quad(tube[r][j], tube[r][(j + 1) % NC], tube[r + 1][j], tube[r + 1][(j + 1) % NC]);
+  for (const nm in limbs) { const g = limbs[nm].ids, nc = g[0].length; for (let i = 0; i < g.length - 1; i++) for (let j = 0; j < nc; j++) quad(g[i][j], g[i][(j + 1) % nc], g[i + 1][j], g[i + 1][(j + 1) % nc]); }
+  // ── bridges: from an opening (loop A) to a limb's first ring (B), rings between them on the union's surface ──
+  const dist = (a, c) => Math.hypot(PX[c] - PX[a], PY[c] - PY[a], PZ[c] - PZ[a]);
+  // a strip of triangles between two closed loops the same way round, from their closest pair: the strip of least total edge length
+  // (Fuchs, Kedem & Uselton 1977, by dynamic programming; a greedy shorter-diagonal walk fanned one vertex across a whole opening)
+  const zipper = (Aa, Bb) => {
+    const na = Aa.length, nb = Bb.length, W1 = nb + 1; let i0 = 0, j0 = 0, bd = 1e9; for (let i = 0; i < na; i++) for (let j = 0; j < nb; j++) { const d = dist(Aa[i], Bb[j]); if (d < bd) { bd = d; i0 = i; j0 = j; } }
+    const A_ = (k) => Aa[(i0 + k) % na], B_ = (k) => Bb[(j0 + k) % nb], cost = new Float64Array((na + 1) * W1).fill(Infinity), from = new Uint8Array((na + 1) * W1); cost[0] = 0;
+    for (let i = 0; i <= na; i++) for (let j = 0; j <= nb; j++) {
+      const o = i * W1 + j;
+      if (i > 0) { const c = cost[o - W1] + dist(A_(i - 1), A_(i)) + dist(A_(i), B_(j)) + dist(B_(j), A_(i - 1)); if (c < cost[o]) { cost[o] = c; from[o] = 1; } }
+      if (j > 0) { const c = cost[o - 1] + dist(A_(i), B_(j - 1)) + dist(B_(j - 1), B_(j)) + dist(B_(j), A_(i)); if (c < cost[o]) { cost[o] = c; from[o] = 2; } }
+    }
+    for (let i = na, j = nb; i || j;) { if (from[i * W1 + j] === 1) { idx.push(A_(i - 1), B_(j), A_(i)); i--; } else { idx.push(A_(i), B_(j - 1), B_(j)); j--; } }
+  };
+  // (2026-10-06, after the critic: each ring was the straight blend between the two loops put on the surface at its nearest point; over
+  // a shoulder's top that took the chord through the body and landed past the opening, and with the opening's few points zipped to the
+  // ring's many, the strip folded over itself, in Vee's bind and in a sculpt's ordinary edits: a glute, a width, the shoulders.) The
+  // rings between take the opening's count of points, quads from the opening out, the last ring zipped to the limb's (where both are
+  // rounds of a tube, a zip is clean); where they lie is settled below, as a film spanning the two loops, then put on the surface
+  const bridge = (Aa, Bb, nK, pT, pL) => {
+    const a = new V3(), c = new V3(), e = new V3(), tg = new V3();
+    // the two loops the same way round: their area vectors (each about its own centre) agree (a winding round the joint's axis was
+    // unreliable where the joint sits near the opening's plane: a ring ran backwards and fanned across it)
+    const area = (ids) => { const m = new V3(), A2 = new V3(); for (const i of ids) m.add(posOf(i, a)); m.divideScalar(ids.length); for (let i = 0; i < ids.length; i++) { posOf(ids[i], a).sub(m); posOf(ids[(i + 1) % ids.length], c).sub(m); A2.add(e.crossVectors(a, c)); } return A2; };
+    if (area(Aa).dot(area(Bb)) < 0) Aa = Aa.slice().reverse();
+    const na = Aa.length, nb = Bb.length, same = na === nb, sA = [0], sB = [0];
+    for (let i = 0; i < na; i++) sA.push(sA[i] + dist(Aa[i], Aa[(i + 1) % na])); for (let i = 0; i < nb; i++) sB.push(sB[i] + dist(Bb[i], Bb[(i + 1) % nb]));
+    // where on the limb's ring each point of the opening goes: the same share of the way round (turned by the offset that brings the
+    // two closest); with as many points on each, point to point
+    const onB = (f, o) => { const t = (((f % 1) + 1) % 1) * sB[nb]; let i = 0; while (i < nb - 1 && sB[i + 1] < t) i++; posOf(Bb[i], o); return o.lerp(posOf(Bb[(i + 1) % nb], c), (t - sB[i]) / ((sB[i + 1] - sB[i]) || 1)); };
+    const NO = same ? nb : 72, tgtOf = (i, off, o) => same ? posOf(Bb[(i + off) % nb], o) : onB(sA[i] / sA[na] + off / NO, o);
+    let best = 0, bc = 1e9; for (let off = 0; off < NO; off++) { let cost = 0; for (let i = 0; i < na; i++) cost += posOf(Aa[i], a).distanceToSquared(tgtOf(i, off, e)); if (cost < bc) { bc = cost; best = off; } }
+    const loops = []; for (let k = 1; k < nK; k++) loops.push([]);
+    for (let i = 0; i < na; i++) { tgtOf(i, best, tg); posOf(Aa[i], a); for (let k = 1; k < nK; k++) { e.copy(a).lerp(tg, k / nK); const w = [0, 0, 0, 0, 0, 0]; w[pT] = 1 - k / nK; w[pL] = k / nK; loops[k - 1].push(addV(e, w, -1, -1, 1)); } }
+    for (let m = 0; m < na; m++) quad(Aa[m], Aa[(m + 1) % na], loops[0][m], loops[0][(m + 1) % na]);
+    for (let k = 0; k < loops.length - 1; k++) for (let m = 0; m < na; m++) quad(loops[k][m], loops[k][(m + 1) % na], loops[k + 1][m], loops[k + 1][(m + 1) % na]);
+    const last = loops[loops.length - 1]; if (same) for (let m = 0; m < nb; m++) quad(last[m], last[(m + 1) % nb], Bb[(m + best) % nb], Bb[(m + 1 + best) % nb]); else zipper(last, Bb);
+  };
+  // the shoulders: the opening's rim, round the box
+  holes.forEach((h, s2) => {
+    const pi = 2 + s2, rim = [], col = (c) => (h.mid + c + NC) % NC;
+    for (let c = h.clo - 1; c <= h.chi + 1; c++) rim.push(tube[h.rlo - 1][col(c)]);
+    for (let r = h.rlo; r <= h.rhi + 1; r++) rim.push(tube[r][col(h.chi + 1)]);
+    for (let c = h.chi; c >= h.clo - 1; c--) rim.push(tube[h.rhi + 1][col(c)]);
+    for (let r = h.rhi; r >= h.rlo; r--) rim.push(tube[r][col(h.clo - 1)]);
+    bridge(rim, limbs[parts[pi].name].ids[0], D.bridge[0], 0, pi);
+  });
+  // the hips: the cut ring parts at its front and back, a seam runs under the crotch between, and each half and the seam bridge to a leg
+  { const cutR = tube[0], q = parts[0]; q.at(q.rp[iCut]); const cc = C.clone(), tz = Z.clone(), tt = T.clone(), seam = [];
+    const ns = NG - NC / 2 - 1; for (let m = 1; m <= ns; m++) { const ps = Math.PI * m / (ns + 1); dir.copy(tz).multiplyScalar(Math.cos(ps)).addScaledVector(tt, -Math.sin(ps)).normalize(); castOut(cc, dir, out); seam.push(addV(out, [1, 0, 0, 0, 0, 0])); }
+    const right = [], left = []; for (let j = NC * 3 / 4; j <= NC + NC / 4; j++) right.push(cutR[j % NC]); right.push(...seam);
+    for (let j = NC / 4; j <= NC * 3 / 4; j++) left.push(cutR[j]); left.push(...seam.slice().reverse());
+    bridge(right, limbs.legR.ids[0], D.bridge[1], 0, 4); bridge(left, limbs.legL.ids[0], D.bridge[1], 0, 5);
+  }
+  const nV = PX.length, nb2 = Array.from({ length: nV }, () => new Set());
+  for (let t = 0; t < idx.length; t += 3) { const a = idx[t], c = idx[t + 1], e = idx[t + 2]; nb2[a].add(c).add(e); nb2[c].add(a).add(e); nb2[e].add(a).add(c); }
+  // ── the triangles all wound one way, by their neighbours (each edge once each way: a closed surface's two sides, by its topology),
+  // then turned to face out where most do. (Each turned out by itself, by the gradient, a fold in the surface stayed hidden: the
+  // triangle turned over to face out, and its edges ran the same way as its neighbours') ──
+  { const nT = idx.length / 3, E = new Map(), seen = new Uint8Array(nT), key = (a, b) => a < b ? a * 1048576 + b : b * 1048576 + a;
+    for (let t = 0; t < nT; t++) for (let k = 0; k < 3; k++) { const ek = key(idx[t * 3 + k], idx[t * 3 + (k + 1) % 3]), l = E.get(ek); if (l) l.push(t); else E.set(ek, [t]); }
+    const dirOf = (t, a, b) => { for (let k = 0; k < 3; k++) if (idx[t * 3 + k] === a && idx[t * 3 + (k + 1) % 3] === b) return 1; return -1; };
+    for (let t0 = 0; t0 < nT; t0++) { if (seen[t0]) continue; seen[t0] = 1; const st = [t0];
+      while (st.length) { const t = st.pop(); for (let k = 0; k < 3; k++) { const a = idx[t * 3 + k], b = idx[t * 3 + (k + 1) % 3]; for (const u of E.get(key(a, b))) { if (seen[u]) continue; seen[u] = 1; if (dirOf(u, a, b) === 1) { const q = u * 3; [idx[q + 1], idx[q + 2]] = [idx[q + 2], idx[q + 1]]; } st.push(u); } } } }
+    let agree = 0; const g1 = new V3(); for (let t = 0; t < nT; t++) { const a = idx[t * 3], c = idx[t * 3 + 1], e = idx[t * 3 + 2]; if (GP[a] !== 0) continue; posOf(a, p).add(posOf(c, dir)).add(posOf(e, out)).divideScalar(3); grad(p, g1); posOf(c, dir).sub(posOf(a, p)); posOf(e, out).sub(p); agree += Math.sign(dir.cross(out).dot(g1)); if (Math.abs(agree) > 60) break; }
+    if (agree < 0) for (let t = 0; t < nT; t++) { const q = t * 3; [idx[q + 1], idx[q + 2]] = [idx[q + 2], idx[q + 1]]; } }
+  // ── where the bridges' rings lie: first a film spanning each opening and its limb's ring (each point to its neighbours' mean, off the
+  // surface: a Tutte embedding of the strip, which doesn't fold), then each point carried onto the surface along the film's normal
+  // there (the film lies close under the junction's fillet, or just over a hollow, so its normals don't cross before they reach it).
+  // Where a triangle still folds over (its normal, as wound, against the surface's at its corners: 41 of 45 builds had some, up to
+  // 24, mostly at a shoulder's crease), its quad split the other way, its points relaxed on the surface with their neighbours, and
+  // what still folds untangled point by point. Over every body and 40 sculpting and tuning edits, none left (2026-10-06); the check
+  // (dev/checks.js, suitSkin) builds the bodies and eight edits each run ──
+  const nrm = (t, o) => { const a = idx[t * 3], c = idx[t * 3 + 1], e = idx[t * 3 + 2]; dir.set(PX[c] - PX[a], PY[c] - PY[a], PZ[c] - PZ[a]); out.set(PX[e] - PX[a], PY[e] - PY[a], PZ[e] - PZ[a]); return o.crossVectors(dir, out); };
+  const free = []; for (let v = 0; v < nV; v++) if (FR[v]) free.push(v);
+  for (let it = 0; it < 80; it++) for (const v of free) { let x = 0, y = 0, z = 0; for (const u of nb2[v]) { x += PX[u]; y += PY[u]; z += PZ[u]; } const k = 1 / nb2[v].size; PX[v] = x * k; PY[v] = y * k; PZ[v] = z * k; }
+  { const FN = new Float64Array(nV * 3), fn0 = new V3(), q = new V3(), gq = new V3();
+    for (let t = 0; t < idx.length / 3; t++) { nrm(t, fn0); for (let k = 0; k < 3; k++) { const v = idx[t * 3 + k]; if (!FR[v]) continue; FN[v * 3] += fn0.x; FN[v * 3 + 1] += fn0.y; FN[v * 3 + 2] += fn0.z; } }
+    for (const v of free) {
+      // (both ways along it, the first crossing each way; the one whose surface faces the way the film does, the nearer if both: the
+      // nearer alone could be the far wall of a crease, between an arm held forward and the chest)
+      posOf(v, p); dir.set(FN[v * 3], FN[v * 3 + 1], FN[v * 3 + 2]).normalize(); const f0 = fU(p.x, p.y, p.z); let best = null, bs = -1e9;
+      for (const sg of [1, -1]) {
+        let t0 = 0, t1 = 0; for (let t = 0.002; t < 0.15; t += 0.002) { q.copy(p).addScaledVector(dir, sg * t); if ((fU(q.x, q.y, q.z) < 0) !== (f0 < 0)) { t1 = t; t0 = t - 0.002; break; } }
+        if (!t1) continue; for (let it = 0; it < 12; it++) { const tm = (t0 + t1) / 2; q.copy(p).addScaledVector(dir, sg * tm); if ((fU(q.x, q.y, q.z) < 0) === (f0 < 0)) t0 = tm; else t1 = tm; }
+        q.copy(p).addScaledVector(dir, sg * (t0 + t1) / 2); grad(q, gq); const sc = gq.dot(dir) - (t0 + t1) * 4; if (sc > bs) { bs = sc; best = q.clone(); }
+      }
+      if (!best || bs < 0) { project(p, q); best = q; }
+      PX[v] = best.x; PY[v] = best.y; PZ[v] = best.z;
+    } }
+  // (each vertex's surface normal, kept, and made again where a vertex moves)
+  const GN = new Float64Array(nV * 3), gOf = (v) => { posOf(v, dir); grad(dir, gn); GN[v * 3] = gn.x; GN[v * 3 + 1] = gn.y; GN[v * 3 + 2] = gn.z; }, fn = new V3(), gn = new V3();
+  const relax = (vs, n) => { for (let it = 0; it < n; it++) for (const v of vs) { p.set(0, 0, 0); for (const u of nb2[v]) p.add(posOf(u, dir)); p.divideScalar(nb2[v].size); project(p, out); PX[v] = out.x; PY[v] = out.y; PZ[v] = out.z; } for (const v of vs) gOf(v); };
+  for (let v = 0; v < nV; v++) gOf(v);
+  // (a triangle a, b, c faces out: against its corners' normals; centre: also against the surface's normal at its middle, put on the
+  // surface, where a big triangle across a crease can face aside while its corners agree)
+  // (the surface's normal near a point: one Newton step onto it, the gradient there, by forward differences: eight field samples)
+  const surfN = (q, o) => { let f = fU(q.x, q.y, q.z); grad(q, o, f); q.addScaledVector(o, -f); f = fU(q.x, q.y, q.z); return grad(q, o, f); };
+  const cq0 = new V3(), cg0 = new V3(), faces = (a, b, c, centre) => {
+    dir.set(PX[b] - PX[a], PY[b] - PY[a], PZ[b] - PZ[a]); out.set(PX[c] - PX[a], PY[c] - PY[a], PZ[c] - PZ[a]); fn.crossVectors(dir, out);
+    if (fn.x * (GN[a * 3] + GN[b * 3] + GN[c * 3]) + fn.y * (GN[a * 3 + 1] + GN[b * 3 + 1] + GN[c * 3 + 1]) + fn.z * (GN[a * 3 + 2] + GN[b * 3 + 2] + GN[c * 3 + 2]) <= 0) return false;
+    if (!centre || !(FR[a] || FR[b] || FR[c])) return true;
+    cq0.set((PX[a] + PX[b] + PX[c]) / 3, (PY[a] + PY[b] + PY[c]) / 3, (PZ[a] + PZ[b] + PZ[c]) / 3); surfN(cq0, cg0); return fn.dot(cg0) > 0;
+  };
+  const folded = (centre) => { const bad = []; for (let t = 0; t < idx.length / 3; t++) if (!faces(idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2], centre)) bad.push(t); return bad; };
+  // (a folded triangle whose quad was split along the wrong diagonal: split along the other, where both halves then face out)
+  const flips = (list, centre) => {
+    const E = new Map(), key = (a, b) => a < b ? a * 1048576 + b : b * 1048576 + a, okT = (a, b, c) => faces(a, b, c, centre);
+    for (let t = 0; t < idx.length / 3; t++) for (let k = 0; k < 3; k++) { const ek = key(idx[t * 3 + k], idx[t * 3 + (k + 1) % 3]), l = E.get(ek); if (l) l.push(t); else E.set(ek, [t]); }
+    let n = 0;
+    for (const t of list) for (let k = 0; k < 3; k++) {
+      const a = idx[t * 3 + k], b = idx[t * 3 + (k + 1) % 3], ct = idx[t * 3 + (k + 2) % 3], l = E.get(key(a, b)); if (!l || l.length !== 2) continue;
+      const u = l[0] === t ? l[1] : l[0]; let cu = -1; for (let j = 0; j < 3; j++) { const w2 = idx[u * 3 + j]; if (w2 !== a && w2 !== b) cu = w2; }
+      if (cu < 0 || E.has(key(ct, cu)) || !okT(a, cu, ct) || !okT(cu, b, ct)) continue;
+      idx[t * 3] = a; idx[t * 3 + 1] = cu; idx[t * 3 + 2] = ct; idx[u * 3] = cu; idx[u * 3 + 1] = b; idx[u * 3 + 2] = ct; n++;
+      // (the edges kept in step: a-b gone, ct-cu new, b-ct now u's, a-cu now t's)
+      E.delete(key(a, b)); E.set(key(ct, cu), [t, u]); const bc = E.get(key(b, ct)), ac = E.get(key(a, cu)); bc[bc.indexOf(t)] = u; ac[ac.indexOf(u)] = t; break;
+    }
+    if (n) { for (const sV of nb2) sV.clear(); for (let t = 0; t < idx.length; t += 3) { const a = idx[t], c = idx[t + 1], e = idx[t + 2]; nb2[a].add(c).add(e); nb2[c].add(a).add(e); nb2[e].add(a).add(c); } }
+    return n;
+  };
+  let bad = folded();
+  for (let round = 0; round < 8 && bad.length; round++) { if (flips(bad)) { bad = folded(); if (!bad.length) break; } const near = new Set(); for (const t of bad) for (let k = 0; k < 3; k++) { const v = idx[t * 3 + k]; for (const u of [v, ...nb2[v]]) { if (FR[u]) near.add(u); for (const w2 of nb2[u]) if (FR[w2]) near.add(w2); } } relax([...near], 10); bad = folded(); }
+  // (what still folds: each free point of it moved, on the surface, to wherever round it its triangles are best opened out: the
+  // smallest of their areas, signed by which way they face, made as large as it will go, from its neighbours' mean, a third of the
+  // way to each neighbour, and small steps round it)
+  const tri = new Map(); for (let t = 0; t < idx.length / 3; t++) for (let k = 0; k < 3; k++) { const v = idx[t * 3 + k]; if (FR[v]) { const l = tri.get(v); if (l) l.push(t); else tri.set(v, [t]); } }
+  let centre = false; const cg = new V3(), cq = new V3(), tu = new V3(), tw = new V3(), worst = (v, x, y, z, nx, ny, nz) => { let m = 1e9; for (const t of tri.get(v) || []) { const q = [0, 1, 2].map((k) => idx[t * 3 + k]), P3 = q.map((w2) => w2 === v ? [x, y, z] : [PX[w2], PY[w2], PZ[w2]]), N3 = q.map((w2) => w2 === v ? [nx, ny, nz] : [GN[w2 * 3], GN[w2 * 3 + 1], GN[w2 * 3 + 2]]);
+    const ux = P3[1][0] - P3[0][0], uy = P3[1][1] - P3[0][1], uz = P3[1][2] - P3[0][2], wx = P3[2][0] - P3[0][0], wy = P3[2][1] - P3[0][1], wz = P3[2][2] - P3[0][2], gx = N3[0][0] + N3[1][0] + N3[2][0], gy = N3[0][1] + N3[1][1] + N3[2][1], gz = N3[0][2] + N3[1][2] + N3[2][2], gl = Math.hypot(gx, gy, gz) || 1;
+    const sx = uy * wz - uz * wy, sy = uz * wx - ux * wz, sz = ux * wy - uy * wx; m = Math.min(m, (sx * gx + sy * gy + sz * gz) / gl);
+    if (centre) { cq0.set((P3[0][0] + P3[1][0] + P3[2][0]) / 3, (P3[0][1] + P3[1][1] + P3[2][1]) / 3, (P3[0][2] + P3[1][2] + P3[2][2]) / 3); surfN(cq0, cg0); m = Math.min(m, sx * cg0.x + sy * cg0.y + sz * cg0.z); } } return m; };
+  const untangle = (vs) => { for (const v of vs) {
+    if (!FR[v]) continue; let bq = worst(v, PX[v], PY[v], PZ[v], GN[v * 3], GN[v * 3 + 1], GN[v * 3 + 2]), bx = PX[v], by = PY[v], bz = PZ[v]; const cands = [];
+    p.set(0, 0, 0); for (const u of nb2[v]) p.add(posOf(u, dir)); cands.push(p.divideScalar(nb2[v].size).clone()); for (const u of nb2[v]) cands.push(posOf(v, p).lerp(posOf(u, dir), 0.33).clone());
+    gn.set(GN[v * 3], GN[v * 3 + 1], GN[v * 3 + 2]); tu.crossVectors(gn, Math.abs(gn.y) < 0.9 ? _du : dir.set(1, 0, 0)).normalize(); tw.crossVectors(gn, tu); let L = 0; for (const u of nb2[v]) L += dist(u, v); L /= nb2[v].size;
+    for (let a = 0; a < 8; a++) for (const r of [0.25, 0.5]) cands.push(posOf(v, p).addScaledVector(tu, Math.cos(a * Math.PI / 4) * r * L).addScaledVector(tw, Math.sin(a * Math.PI / 4) * r * L).clone());
+    for (const c of cands) { project(c, cq); grad(cq, cg); const q = worst(v, cq.x, cq.y, cq.z, cg.x, cg.y, cg.z); if (q > bq) { bq = q; bx = cq.x; by = cq.y; bz = cq.z; } }
+    PX[v] = bx; PY[v] = by; PZ[v] = bz; gOf(v);
+  } };
+  for (let round = 0; round < 6 && bad.length; round++) { const vs = new Set(); for (const t of bad) for (let k = 0; k < 3; k++) { const v = idx[t * 3 + k]; vs.add(v); for (const u of nb2[v]) vs.add(u); } untangle([...vs]); bad = folded(); }
+  // (then the same, each triangle against the surface at its middle too: across the crotch's crease a big one faced aside)
+  centre = true; bad = folded(true);
+  for (let round = 0; round < 4 && bad.length; round++) { if (flips(bad, true)) bad = folded(true); const vs = new Set(); for (const t of bad) for (let k = 0; k < 3; k++) { const v = idx[t * 3 + k]; vs.add(v); for (const u of nb2[v]) vs.add(u); } tri.clear(); for (let t = 0; t < idx.length / 3; t++) for (let k = 0; k < 3; k++) { const v = idx[t * 3 + k]; if (FR[v]) { const l = tri.get(v); if (l) l.push(t); else tri.set(v, [t]); } } untangle([...vs]); bad = folded(true); }
+  // ── the weights: smoothed over the skin (each vertex toward its neighbours' mean), so a junction's bend spreads along the surface ──
+  // (the upper body and the hips each their own reach: spread wide round a shoulder, the arm's weight reached the trapezius and lowering
+  // the arms widened the neck and chest in the most common pose of all; round the hips a wide blend folds less in kicks and crouches)
+  let Wa = Float64Array.from(Wt), Wb = new Float64Array(nV * 6); const upper = new Uint8Array(nV); for (let v = 0; v < nV; v++) upper[v] = PY[v] > J.hip.y + (J.neck.y - J.hip.y) * 0.45 ? 1 : 0;
+  for (let it = 0; it < Math.max(D.spread[0], D.spread[1]); it++) { for (let v = 0; v < nV; v++) { const o = v * 6; for (let k = 0; k < 6; k++) Wb[o + k] = Wa[o + k]; if (it >= D.spread[upper[v] ? 0 : 1]) continue; for (const u of nb2[v]) for (let k = 0; k < 6; k++) Wb[o + k] += Wa[u * 6 + k]; const d = 1 / (1 + nb2[v].size); for (let k = 0; k < 6; k++) Wb[o + k] *= d; } [Wa, Wb] = [Wb, Wa]; }
+  // ── each vertex's rows to ride (up to six: three parts, each two rings round where it lies) ──
+  const used = new Int32Array(nV).fill(-1); let n = 0; for (const v of idx) if (used[v] < 0) used[v] = n++;
+  const p0 = new Float32Array(n * 3), n0 = new Float32Array(n * 3), br = new Float32Array(n * 3), cnt = new Uint8Array(n), ii = new Uint16Array(n * 6), ww = new Float32Array(n * 6), head = new Uint8Array(n), g = new V3();
+  for (let v = 0; v < nV; v++) {
+    const k = used[v]; if (k < 0) continue; posOf(v, p); const o = v * 6, cand = [];
+    for (let pi = 0; pi < 6; pi++) if (Wa[o + pi] > 0.015) cand.push([pi, Wa[o + pi]]);
+    cand.sort((x, y) => y[1] - x[1]); cand.length = Math.min(3, cand.length); const tot = cand.reduce((x, c2) => x + c2[1], 0); let e = 0;
+    for (const [pi, w0] of cand) {
+      const q = parts[pi], w = w0 / tot; let i, f;
+      if (GP[v] === pi) { i = GR[v]; f = 0; } else { const r = frameBracket(q.F0, q.n, p.x, p.y, p.z); i = r.i; f = r.f; }
+      if (f > 0.999) { i++; f = 0; }
+      ii[k * 6 + e] = q.k0 + i; ww[k * 6 + e] = w * (1 - f); e++;
+      if (f > 1e-4) { ii[k * 6 + e] = q.k0 + i + 1; ww[k * 6 + e] = w * f; e++; }
+      // the breath swells the chest's rings: the vertex's offset from the spine there, in the ring's plane
+      if (pi === 0) {
+        const a = (q.k0 + i) * 12, c = a + 12 < (q.k0 + q.n) * 12 ? a + 12 : a, v2 = lerp(q.rp[i], q.rp[Math.min(q.n - 1, i + 1)], f), sw = Math.exp(-(((v2 - 0.7) / 0.16) ** 2)) * w;
+        const dx = p.x - lerp(F0[a], F0[c], f), dy = p.y - lerp(F0[a + 1], F0[c + 1], f), dz = p.z - lerp(F0[a + 2], F0[c + 2], f), tx = lerp(F0[a + 6], F0[c + 6], f), ty = lerp(F0[a + 7], F0[c + 7], f), tz = lerp(F0[a + 8], F0[c + 8], f), al = dx * tx + dy * ty + dz * tz;
+        br[k * 3] = (dx - tx * al) * sw; br[k * 3 + 1] = (dy - ty * al) * sw; br[k * 3 + 2] = (dz - tz * al) * sw;
+      }
+    }
+    cnt[k] = e; p0[k * 3] = p.x; p0[k * 3 + 1] = p.y; p0[k * 3 + 2] = p.z;
+    // the normal: the union's gradient (at a part's open end, a little inside it, where the end's cut doesn't bend it)
+    if (GP[v] >= 0 && GR[v] === parts[GP[v]].n - 1) { const a = (parts[GP[v]].k0 + GR[v]) * 12; p.x -= F0[a + 6] * 0.004; p.y -= F0[a + 7] * 0.004; p.z -= F0[a + 8] * 0.004; grad(p, g); } else g.set(GN[v * 3], GN[v * 3 + 1], GN[v * 3 + 2]);
+    n0[k * 3] = g.x; n0[k * 3 + 1] = g.y; n0[k * 3 + 2] = g.z;
+    head[k] = (GP[v] === 1 || (GP[v] === 0 && parts[0].rp[GR[v]] >= 1.0)) ? 1 : 0;
+  }
+  // the triangles as wound above, the neck's last (first person leaves them out)
+  const body = [], neck = [];
+  for (let t = 0; t < idx.length; t += 3) { const a = used[idx[t]], c = used[idx[t + 1]], e = used[idx[t + 2]]; (head[a] && head[c] && head[e] ? neck : body).push(a, c, e); }
+  // which part's grid each vertex is on, and its row (-1: a bridge's), for the tools and the check
+  const gp = new Int8Array(n), gr = new Int16Array(n); for (let v = 0; v < nV; v++) if (used[v] >= 0) { gp[used[v]] = GP[v]; gr[used[v]] = GR[v]; }
+  // ── the build's own audit (2026-10-06, after the critic: "none inside out" was this build's own orientation test run again, so it could
+  // never fail): always, how many triangles still fold over; with SKIN_AUDIT, each edge used once each way (once at the five open
+  // ends: the wrists, the ankles, the neck's top), none by three, no triangle facing against the field's gradient at its centre, and
+  // the smallest triangle ──
+  const audit = { folds: bad.length };
+  if (SKIN_AUDIT) {
+    const E = new Map(), K = 1048576; for (let t = 0; t < idx.length; t += 3) for (let k = 0; k < 3; k++) { const ek = idx[t + k] * K + idx[t + (k + 1) % 3]; E.set(ek, (E.get(ek) || 0) + 1); }
+    let open = 0, three = 0, same = 0, cf = 0, minA = 1e9; for (const [ek, c] of E) { const a = Math.floor(ek / K), b = ek % K, r = E.get(b * K + a) || 0; if (c > 1) same++; if (a < b || !r) { if (c + r === 1) open++; if (c + r > 2) three++; } }
+    for (let t = 0; t < idx.length / 3; t++) { nrm(t, fn); minA = Math.min(minA, fn.length() / 2); const a = idx[t * 3], c = idx[t * 3 + 1], e = idx[t * 3 + 2]; p.set((PX[a] + PX[c] + PX[e]) / 3, (PY[a] + PY[c] + PY[e]) / 3, (PZ[a] + PZ[c] + PZ[e]) / 3); surfN(p, gn); if (fn.dot(gn) <= 0) cf++; }
+    Object.assign(audit, { open, ends: 2 * NA_ + 2 * NG + NC, three, sameWay: same, centreFolds: cf, minAreaMm2: +(minA * 1e6).toFixed(2), tris: idx.length / 3 });
+  }
+  return { n, nS, p0, n0, br, cnt, ii, ww, F0, idx: (n > 65535 ? Uint32Array : Uint16Array).from([...body, ...neck]), nBody: body.length / 3, parts: parts.map((q) => ({ name: q.name, k0: q.k0, n: q.n, rp: q.rp })), J, gp, gr, audit, pose: copyPose(pose), vs, lim: ['armR', 'armL', 'legR', 'legL'].map((nm) => ({ par: lim[nm].par, tL: lim[nm].tL, xL: lim[nm].xL })) };
+}
+
+// ── a figure's skin: the shared bind, its own vertices, moved every frame by the rows' frames ──
+class Skin {
+  constructor(bind, mat) {
+    const B = this.b = bind, n = B.n; this.pos = new Float32Array(n * 3); this.nor = new Float32Array(n * 3); this.pos.set(B.p0); this.nor.set(B.n0);
+    const g = this.geo = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(this.nor, 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(new THREE.BufferAttribute(B.idx, 1));
+    this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false;
+    this.F = new Float64Array(B.nS * 12); this.F.set(B.F0); this.M = new Float64Array(B.nS * 12); this.Q = new Float64Array(B.nS * 8);
+    this.pa = [0, 1, 2, 3, 4, 5].map(() => new V3()); this._t = new V3(); this._x = new V3(); this._tp = new V3();
+  }
+  showHead(v) { this.geo.setDrawRange(0, v ? Infinity : this.b.nBody * 3); }
+  // the rings' frames now, made as the lofts make them: the torso's (update's torsoFrame), each limb's (its chain), the neck's
+  torso(tf, C, T, X, Z) { const q = this.b.parts[0]; for (let i = 0; i < q.n; i++) { tf(q.rp[i]); putFrame(this.F, q.k0 + i, C, X, T, Z); } }
+  // each limb's rings now (2026-10-06, after the critic: the tubes' frames took their roll from a fixed reference, the facing for the
+  // legs, the chest's level forward for the arms, so in a somersault or a deep lean the limbs turned against the body they hang from
+  // and the skin between was wrung): the first ring's frame is the bind's, carried by the limb's parent (the chest's frame at the
+  // shoulders' height, the pelvis's) and swung the shortest way onto where the limb points now; each ring after it is carried on from
+  // the one before along the limb's chain (a rotation-minimizing frame: its roll never turns over). A limb's roll so follows the body,
+  // and its turn against it is only ever a swing, never a twist
+  limbs(chains, tf, C, Tn, X, Z, Rp, Up) {
+    const B = this.b, A = this.pa, t = this._t, x = this._x, tp = this._tp;
+    tf(B.vs); A[0].copy(X); A[1].copy(Tn); A[2].copy(Z); A[3].copy(Rp); A[4].copy(Up); A[5].crossVectors(Up, Rp);
+    for (let pi = 2; pi < 6; pi++) {
+      const q = B.parts[pi], ch = chains[q.name], l = B.lim[pi - 2], o = l.par * 3, L = ch.L;
+      t.set(0, 0, 0).addScaledVector(A[o], l.tL[0]).addScaledVector(A[o + 1], l.tL[1]).addScaledVector(A[o + 2], l.tL[2]);
+      x.set(0, 0, 0).addScaledVector(A[o], l.xL[0]).addScaledVector(A[o + 1], l.xL[1]).addScaledVector(A[o + 2], l.xL[2]);
+      for (let i = 0; i < q.n; i++) {
+        const u = q.rp[i]; let at; if (u < 0) { at = ch.at(0); _da.copy(at.p).addScaledVector(at.t, u * L); at.p.copy(_da); } else at = ch.at(u * L);
+        swingTo(i ? tp : t, at.t, x, x); x.addScaledVector(at.t, -at.t.dot(x)).normalize(); tp.copy(at.t); Z.crossVectors(at.t, x); putFrame(this.F, q.k0 + i, at.p, x, at.t, Z);
+      }
+    }
+  }
+  neck(ch, faceF, X, Z) { const q = this.b.parts[1]; for (let i = 0; i < q.n; i++) { const at = ch.at(ch.L * q.rp[i]); limbFrame(at.t, faceF, X, Z); putFrame(this.F, q.k0 + i, at.p, X, at.t, Z); } }
+  // every vertex to where its rows' frames carry it: one row's move as a matrix, a blend of several as dual quaternions; s the body's
+  // scale, bre the breath
+  apply(s, bre) {
+    const B = this.b, F = this.F, F0 = B.F0, M = this.M, Q = this.Q, is = 1 / s;
+    for (let k = 0, nS = B.nS; k < nS; k++) {
+      const o = k * 12, Xx = F[o + 3], Xy = F[o + 4], Xz = F[o + 5], Tx = F[o + 6], Ty = F[o + 7], Tz = F[o + 8], Zx = F[o + 9], Zy = F[o + 10], Zz = F[o + 11];
+      const ax = F0[o + 3], ay = F0[o + 4], az = F0[o + 5], bx = F0[o + 6], by = F0[o + 7], bz = F0[o + 8], cx = F0[o + 9], cy = F0[o + 10], cz = F0[o + 11];
+      // R = [X T Z][X0 T0 Z0]ᵀ (the ring's turn from the bind pose), t = C/s − R·C0
+      const r00 = Xx * ax + Tx * bx + Zx * cx, r01 = Xx * ay + Tx * by + Zx * cy, r02 = Xx * az + Tx * bz + Zx * cz;
+      const r10 = Xy * ax + Ty * bx + Zy * cx, r11 = Xy * ay + Ty * by + Zy * cy, r12 = Xy * az + Ty * bz + Zy * cz;
+      const r20 = Xz * ax + Tz * bx + Zz * cx, r21 = Xz * ay + Tz * by + Zz * cy, r22 = Xz * az + Tz * bz + Zz * cz;
+      const tx = F[o] * is - (r00 * F0[o] + r01 * F0[o + 1] + r02 * F0[o + 2]), ty = F[o + 1] * is - (r10 * F0[o] + r11 * F0[o + 1] + r12 * F0[o + 2]), tz = F[o + 2] * is - (r20 * F0[o] + r21 * F0[o + 1] + r22 * F0[o + 2]);
+      M[o] = r00; M[o + 1] = r01; M[o + 2] = r02; M[o + 3] = r10; M[o + 4] = r11; M[o + 5] = r12; M[o + 6] = r20; M[o + 7] = r21; M[o + 8] = r22; M[o + 9] = tx; M[o + 10] = ty; M[o + 11] = tz;
+      let qx, qy, qz, qw; const tr = r00 + r11 + r22;
+      if (tr > 0) { const S = 0.5 / Math.sqrt(tr + 1); qw = 0.25 / S; qx = (r21 - r12) * S; qy = (r02 - r20) * S; qz = (r10 - r01) * S; }
+      else if (r00 > r11 && r00 > r22) { const S = 2 * Math.sqrt(1 + r00 - r11 - r22); qw = (r21 - r12) / S; qx = 0.25 * S; qy = (r01 + r10) / S; qz = (r02 + r20) / S; }
+      else if (r11 > r22) { const S = 2 * Math.sqrt(1 + r11 - r00 - r22); qw = (r02 - r20) / S; qx = (r01 + r10) / S; qy = 0.25 * S; qz = (r12 + r21) / S; }
+      else { const S = 2 * Math.sqrt(1 + r22 - r00 - r11); qw = (r10 - r01) / S; qx = (r02 + r20) / S; qy = (r12 + r21) / S; qz = 0.25 * S; }
+      const q8 = k * 8; Q[q8] = qx; Q[q8 + 1] = qy; Q[q8 + 2] = qz; Q[q8 + 3] = qw;
+      Q[q8 + 4] = 0.5 * (tx * qw + ty * qz - tz * qy); Q[q8 + 5] = 0.5 * (ty * qw + tz * qx - tx * qz); Q[q8 + 6] = 0.5 * (tz * qw + tx * qy - ty * qx); Q[q8 + 7] = -0.5 * (tx * qx + ty * qy + tz * qz);
+    }
+    const P0 = B.p0, BR = B.br, cnt = B.cnt, II = B.ii, WW = B.ww, pos = this.pos, nor = this.nor;
+    for (let v = 0, n = B.n; v < n; v++) {
+      const v3 = v * 3, px = P0[v3] + BR[v3] * bre, py = P0[v3 + 1] + BR[v3 + 1] * bre, pz = P0[v3 + 2] + BR[v3 + 2] * bre, c = cnt[v], v6 = v * 6;
+      if (c === 1) { const o = II[v6] * 12; pos[v3] = (M[o] * px + M[o + 1] * py + M[o + 2] * pz + M[o + 9]) * s; pos[v3 + 1] = (M[o + 3] * px + M[o + 4] * py + M[o + 5] * pz + M[o + 10]) * s; pos[v3 + 2] = (M[o + 6] * px + M[o + 7] * py + M[o + 8] * pz + M[o + 11]) * s; continue; }
+      // dual quaternion blend (each turned to the first's side of the sphere), normalised; then p' = p + 2r×(r×p + w·p) + 2(w·d − dw·r + r×d)
+      const q0 = II[v6] * 8; let rx = 0, ry = 0, rz = 0, rw = 0, dx = 0, dy = 0, dz = 0, dw = 0;
+      for (let e = 0; e < c; e++) { const q = II[v6 + e] * 8; let w = WW[v6 + e]; if (Q[q] * Q[q0] + Q[q + 1] * Q[q0 + 1] + Q[q + 2] * Q[q0 + 2] + Q[q + 3] * Q[q0 + 3] < 0) w = -w; rx += Q[q] * w; ry += Q[q + 1] * w; rz += Q[q + 2] * w; rw += Q[q + 3] * w; dx += Q[q + 4] * w; dy += Q[q + 5] * w; dz += Q[q + 6] * w; dw += Q[q + 7] * w; }
+      const il = 1 / Math.sqrt(rx * rx + ry * ry + rz * rz + rw * rw); rx *= il; ry *= il; rz *= il; rw *= il; dx *= il; dy *= il; dz *= il; dw *= il;
+      const ax = ry * pz - rz * py + rw * px, ay = rz * px - rx * pz + rw * py, az = rx * py - ry * px + rw * pz;
+      pos[v3] = (px + 2 * (ry * az - rz * ay) + 2 * (rw * dx - dw * rx + ry * dz - rz * dy)) * s; pos[v3 + 1] = (py + 2 * (rz * ax - rx * az) + 2 * (rw * dy - dw * ry + rz * dx - rx * dz)) * s; pos[v3 + 2] = (pz + 2 * (rx * ay - ry * ax) + 2 * (rw * dz - dw * rz + rx * dy - ry * dx)) * s;
+    }
+    // the normals from the surface as it now lies (each triangle's, by its area, to its corners), as the lofts make theirs: a normal
+    // turned with the blend no longer fits a stretched armpit, and the rim lit it up in patches with the arms overhead
+    const I = B.idx; nor.fill(0);
+    for (let t = 0, nt = I.length; t < nt; t += 3) {
+      const a = I[t] * 3, b2 = I[t + 1] * 3, c = I[t + 2] * 3, ux = pos[b2] - pos[a], uy = pos[b2 + 1] - pos[a + 1], uz = pos[b2 + 2] - pos[a + 2], vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      nor[a] += nx; nor[a + 1] += ny; nor[a + 2] += nz; nor[b2] += nx; nor[b2 + 1] += ny; nor[b2 + 2] += nz; nor[c] += nx; nor[c + 1] += ny; nor[c + 2] += nz;
+    }
+    for (let k = 0, n3 = B.n * 3; k < n3; k += 3) { const l = 1 / (Math.sqrt(nor[k] * nor[k] + nor[k + 1] * nor[k + 1] + nor[k + 2] * nor[k + 2]) || 1); nor[k] *= l; nor[k + 1] *= l; nor[k + 2] *= l; }
+    this.geo.attributes.position.needsUpdate = true; this.geo.attributes.normal.needsUpdate = true;
+  }
+}
+
+// ── the suit's shapes (2026-10-06, CS-208), as a function of the hero, its build and its look: the tubes and the one skin read the same
+// ones, and a skin can be made ahead of the figure that wears it (prebuildSuits) ──
+function suitShape(who, b, look) {
+  const R = b.r, he = who === 'clyde';
+  const eA = b.ua / (b.ua + b.fa), eL = b.th / (b.th + b.sh); // where the elbow and the knee fall along the limb
+  // [u, girth, front, back, side]: girth in metres; the bulges as fractions of it
+  // his (2026-10-06, the user's Alien X: "recreate that alien X look one for one... it's the body shape and design"): a deltoid
+  // that caps the shoulder wide, the biceps forward, a forearm swelling hard below the elbow to a slim wrist; thighs lean at the
+  // hip (the reference's hips are hardly wider than its waist), a long shin tapering to a thin ankle
+  // (2026-10-06, round 1: the deltoid fuller at its top and below its peak, so the outline runs in one arc from the trapezius with no
+  // dip under it; the elbow a little wider; the forearm the reference's club: a plateau from a sixth of the way down to nearly half,
+  // 15 cm across, then a late, steady taper to a 7 cm wrist; it was a bulb under the elbow, then a cone)
+  const fF = (f) => eA + (1 - eA) * f;
+  // (round 2: the deltoid a cap, its lower part 12% fuller than the arm below and pinched in on the outside where it ends, 69-70% of the
+  // height (pin, armRad), the biceps and triceps under it and the inner arm full; it was the round end of an even tube. The forearm's
+  // club 5% fuller at its peak)
+  // (round 3: the upper arm holds the pinch's line down to the elbow, no lump above it (deltoid, lump, club read as three); the
+  // biceps and triceps kept in profile by the front and back bulges)
+  const ARMC = [[-0.06, R.ua * 0.85, 0, 0, 0.05], [0.0, R.ua * 1.06, 0.03, 0.05, 0.16], [eA * 0.2, R.ua * 1.12, 0.04, 0.06, 0.24], [eA * 0.4, R.ua * 1.04, 0.08, 0.06, 0.12], [eA * 0.58, R.ua * 0.98, 0.18, 0.12, 0.04], [eA * 0.73, R.ua * 0.95, 0.28, 0.2, 0], [eA * 0.86, R.ua * 0.9, 0.06, 0.06, 0],
+    [eA, R.fa * 1.08, 0, 0.04, 0.04], [fF(0.12), R.fa * 1.04, 0.04, 0.04, 0.24], [fF(0.28), R.fa * 1.21, 0.06, 0.04, 0.3], [fF(0.42), R.fa * 1.19, 0.04, 0.02, 0.3], [fF(0.55), R.fa * 0.99, 0.02, 0, 0.26], [fF(0.7), R.fa * 0.82, 0, 0, 0.22], [fF(0.84), R.fa * 0.68, 0, 0, 0.2], [0.97, R.fa * 0.6, 0, 0, 0.18], [1.02, R.fa * 0.56, 0, 0, 0.16]];
+  // (2026-10-06, round 1: the calf a little higher and the shin under it slimming faster, to the reference's widths: 6.7% of the height
+  // at the calf, 5% a third of the way down, 2.7% at three fifths; it stayed a fifth fuller all down the lower leg)
+  const fL = (f) => eL + (1 - eL) * f;
+  // (round 2: the knee a touch slimmer and the calf fuller at its peak, calf to knee 1.3 as the reference's, 1.17 before)
+  // (and the thigh's back full at its top, the lower buttock, so the glutes round into it at a fold, not a shelf over a thin thigh)
+  // (round 3: the hamstrings full at their top, so the glute falls into the thigh no faster than its own slope; the shin's narrowest
+  // up at 9-10% of the height, flaring into the instep below it)
+  const LEGC = [[-0.05, R.th * 1.0, 0.02, 0.3, -0.2], [0.04, R.th * 1.12, 0.06, 0.66, -0.3], [0.1, R.th * 1.06, 0.1, 0.48, -0.22], [eL * 0.34, R.th * 1.0, 0.12, 0.08, -0.1], [eL * 0.76, R.th * 0.8, 0.06, 0, 0], [eL, R.sh * 0.82, 0.08, 0, 0],
+    [fL(0.12), R.sh * 1.1, 0.02, 0.26, 0.08], [fL(0.28), R.sh * 0.84, 0, 0.14, 0], [fL(0.42), R.sh * 0.62, 0, 0.06, 0], [fL(0.6), R.sh * 0.44, 0, 0.02, 0], [fL(0.72), R.sh * 0.385, 0, 0, 0], [fL(0.86), R.sh * 0.41, 0, 0, 0], [0.97, R.sh * 0.48, 0, 0, 0]];
+  const ARM = he ? ARMC : [[-0.04, R.ua * 0.78, 0, 0, 0], [0.03, R.ua * 0.98, 0.02, 0.03, 0.02], [eA * 0.26, R.ua * 1.06, 0.04, 0.05, he ? 0.04 : 0.06], [eA * 0.58, R.ua * 0.98, he ? 0.16 : 0.1, 0.08, 0], [eA * 0.86, R.ua * 0.86, 0.04, 0.02, 0],
+    [eA, R.fa * 0.86, 0, 0.04, 0], [eA + (1 - eA) * 0.24, R.fa * 1.06, 0.04, 0.02, he ? 0.1 : 0.06], [eA + (1 - eA) * 0.6, R.fa * 0.82, 0, 0, 0.02], [0.96, R.fa * 0.6, 0, 0, 0]];
+  const hk = 1; // (her thighs were fuller: "a bit much", 2026-10-06; the references are slender)
+  const LEG = he ? LEGC : [[-0.05, R.th * 1.12 * hk, 0.02, 0.1, 0.06], [0.04, R.th * 1.24 * hk, 0.06, 0.16, 0.1], [eL * 0.34, R.th * 1.08 * hk, 0.1, 0.04, 0.05], [eL * 0.76, R.th * 0.8, 0.06, 0, 0], [eL, R.sh * 0.86, 0.08, 0, 0],
+    [eL + (1 - eL) * 0.26, R.sh * 1.02, 0, 0.2, 0.02], [eL + (1 - eL) * 0.62, R.sh * 0.7, 0, 0.04, 0], [0.97, R.sh * 0.44, 0, 0, 0]]; // (tapering hard to a slim ankle, as the references do)
+  // the torso, the suit's: the shoulders slope down into the arms (the shirt's square shoulder line stood up past them like pads),
+  // the hips widen to take the tops of the thighs in (her more: the hip line)
+  // the torso, the suit's: its top rebuilt from the shoulder joints (2026-10-06: the arms' tops stood up as pads because the torso was
+  // narrower than the joints at their height; found by hiding the arms, then the torso, on the model sheet): full width across the
+  // collarbones at the joints, then the trapezius sloping up to the neck; below, the chest held inside the joints so the arms hang
+  // outside it (the references' lats flare under the armpit); the hips a little wider to take the thighs in (her more)
+  const base = look.torso, nk = base[base.length - 1], sw = b.sw, own = he && look.own;
+  // (his suit body's own rows, S, are the suit's as they stand up to the collarbones: CLYDE_BODIES.S)
+  const below = own ? base.filter((r) => r[0] < 0.88) : base.filter((r) => r[0] < 0.8).map(([v, w, f, bk, bu, gl]) => {
+    const wc = Math.min(w, lerp(w, sw * (he ? 0.96 : 0.9), sstep(0.55, 0.8, v))) * (1 + (he ? 0.07 : 0.06) * sstep(0.32, 0.02, v) * sstep(-0.3, -0.12, v));
+    if (!he) return [v, wc, f, bk, bu, gl];
+    // his: the lats flaring under the arms (the reference's V); the crotch drawn in (its bottom showed between the thighs as a box's);
+    // from the side, the chest a plate over a flat belly, the glutes round (he read as a tube in profile)
+    const cr = sstep(-0.08, -0.24, v);
+    return [v, wc * (1 + 0.09 * Math.exp(-(((v - 0.54) / 0.12) ** 2))) * lerp(1, 0.48, sstep(-0.1, -0.24, v)), f * lerp(1, 0.7, cr) * (1 - 0.1 * Math.exp(-(((v - 0.22) / 0.15) ** 2))), bk * lerp(1, 0.86, cr), bu * 2.2, gl * 2 + 0.016 * Math.exp(-(((v + 0.08) / 0.08) ** 2))];
+  });
+  const at = (v) => { const r = []; profileAt(base, v, r); return r; }, top = (v, w) => { const r = at(v); return [v, w, r[1], r[2], 0, 0]; };
+  let torsoRows = [...below, top(0.86, sw * 0.96), top(0.92, sw * 0.92), top(0.96, lerp(sw * 0.62, nk[1], 0.35)), [1.0, nk[1], nk[2], nk[3], 0, 0]], vTop, vSkin = 0, neckIn = false;
+  // his: the trapezius, a long slope from the shoulder joints up the neck (the reference's neck rises out of it, as thick as the
+  // head); above the neck joint the rows run on up the spine's line, the back deeper than the front, the top tucked inside the neck
+  // (2026-10-06, round 1 of the Alien X sculpt: the yoke 5 cm lower, the torso 5 cm shorter and the neck as much longer. The rows above the
+  // shoulders are placed in metres above the neck joint (dz), so the yoke keeps its shape whatever the torso's length: the trapezius
+  // one straight slope of ~26° from where it leaves the neck to the deltoids' tops, as the reference's, which leaves the neck at 87% of
+  // the height and reaches the deltoids at 82-83%; it rose from 90% at 32° and swallowed the neck)
+  // (the slope a touch concave, steeper where it leaves the neck, as the reference's: 32° there, 20-23° on toward the shoulder; from the
+  // neck to just past the shoulder joints, so it fits any of his bodies: for S, 0.089 m from the middle where it leaves the neck to 0.252
+  // at the joints' height. k: the depths in the body's own, S's 0.13)
+  if (he) { const nr = R.neck, vz = (dz) => 1 + dz / b.torso, k = R.torsoD / 0.13, tt = (dz) => [[0, 1], [0.02, 0.706], [0.038, 0.448], [0.056, 0.2025], [0.074, 0]].find((q) => q[0] === dz)[1];
+    const trap = (dz) => [vz(dz), lerp(nr * 1.11, sw * 1.05, tt(dz)), lerp(nr * 0.875, 0.095 * k, tt(dz)), lerp(nr * 1.075, 0.104 * k, tt(dz)), 0, 0]; vTop = vz(0.11);
+    // (S's pecs' top rounds up into its collarbones; dropping 3 cm in 2, it caught the rim as a hard line across the chest)
+    const sh = own ? [[vz(-0.05), sw, 0.113, 0.1061, 0.03, 0]] : [[-0.26, 0.02, 0.035, 0.05, 0, 0], top(0.86, sw * 0.98), top(vz(-0.05), sw)];
+    torsoRows = [...(own ? below : [sh.shift(), ...below]), ...sh, [vz(-0.025), sw * 1.04, 0.104 * k, 0.108 * k, own ? 0.018 : 0, 0], [...trap(0).slice(0, 4), own ? 0.006 : 0, 0], trap(0.02), trap(0.038), trap(0.056), trap(0.074), [vz(0.092), nr * 0.98, nr * 0.68, nr * 0.98, 0, 0], [vTop, nr * 0.84, nr * 0.52, nr * 0.9, 0, 0]];
+    // (S's yoke and neck are its own rows, up into the head: the tubes' torso carries the neck, the one skin's stops at the old top)
+    if (own && look.yoke) { torsoRows = [...below, ...look.yoke.map((r) => [vz(r[0]), ...r.slice(1)])]; vSkin = vTop; vTop = torsoRows[torsoRows.length - 1][0]; neckIn = true; } }
+  const row = [0, 0, 0, 0]; let rowR = null, rowU = NaN;
+  // (the row at u kept from the last call: the same for every θ round a ring)
+  const girth = (rows, u, th, flat = 1) => { if (rows !== rowR || u !== rowU) { profileAt(rows, u, row); rowR = rows; rowU = u; } const co = Math.cos(th), si = Math.sin(th), g = row[0] * (1 + row[1] * Math.max(0, co) ** 2 + row[2] * Math.max(0, -co) ** 2 + row[3] * si * si); return g * (1 - (1 - flat) * si * si); };
+  // his limbs' tops round off inside the body: the thigh's stood out past the hip as a shelf, the deltoid's above the trapezius as a knob
+  // (the arm's in metres along it, Lc: its top 5 cm above the joint, squarer than a circle, so the cap reaches out under the trapezius'
+  // line as the reference's does, 0.29 m from the middle at 82% of the height)
+  const Lc = b.ua + b.fa, domeA = (u) => { const d = (0.02 - u * Lc) / 0.07; return d > 0 ? Math.cbrt(Math.max(0.05, 1 - d * d * d)) : 1; }, domeL = he && look.own ? (u) => u < 0.06 ? Math.sqrt(Math.max(0.1, 1 - ((0.06 - u) / 0.112) ** 2)) : 1 : (u) => u < 0.03 ? Math.sqrt(Math.max(0.1, 1 - ((0.03 - u) / 0.09) ** 2)) : 1;
+  // (his deltoid's top rises over the joint, as a shoulder's does, and rounds off under the trapezius)
+  // (inS: which side of the ring is the body's, −1 the right arm, +1 the left, as the legs'; his deltoid's pinch is on the outside only)
+  // (what depends on u alone kept from the last call, as girth's row: the same for every θ round a ring)
+  const pin = (u) => 0.2 * Math.exp(-(((u - eA * 0.65) / 0.13) ** 2)), armRadS = (inS) => { let lu = NaN, ld = 1, lp = 0; return (u, th) => { if (u !== lu) { lu = u; ld = he ? domeA(u) : shoulderDome(u); lp = he ? pin(u) : 0; } return girth(ARM, u, th, u > eA ? (he ? 0.92 : 0.86) : 0.94) * ld * (lp ? 1 - lp * Math.max(0, -inS * Math.sin(th)) ** 2 : 1); }; }, armRad = [armRadS(-1), armRadS(1)];
+  // (his thighs: the inner side full at the top, the adductors, so they meet at the crotch while the outer line stays lean; the
+  // ring's +Z is the hero's right, so the inner side is −Z on the right leg, +Z on the left)
+  // (and the outer side of the top lean: the hip line is the thighs' outer edge, 6.5 cm outside joints at ±0.1 m, and it stood 3.5 cm
+  // per side past the reference's; 2026-10-06, round 1)
+  // (round 2, S: the inner side fuller a little lower, so the thighs part under the crotch in a V, and the outer side leaner and over a
+  // wider arc (lp: the hip's outline was the back-outer diagonal, which the lean hardly touched); it parted all at once at 48%, a
+  // swimsuit's bottom)
+  const add = (u) => (he && look.own ? 0.5 : 0.32) * (1 - sstep(he && look.own ? 0.07 : 0.04, eL * 0.6, u)), lean = (u) => (he && look.own ? 0.66 : 0.5) * (1 - sstep(0.02, eL * (he && look.own ? 0.85 : 0.75), u)) + (he && look.own ? 0.24 * (1 - sstep(-0.03, 0.06, u)) : 0);
+  const lp = he && look.own ? 0.75 : 2, legRad = (inS) => { let lu = NaN, ld = 1, la = 0, ll = 0; return (u, th) => { if (u !== lu) { lu = u; ld = domeL(u); la = add(u); ll = lean(u); } return girth(LEG, u, th, u < eL ? 0.95 : 0.9) * (he ? ld * (1 + la * Math.max(0, inS * Math.sin(th)) ** 2) * (1 - ll * Math.max(0, -inS * Math.sin(th)) ** lp) : 1); }; };
+  const u0A = he ? -0.05 / Lc : -0.04, u1A = he ? 1.0 : 0.97, v0T = he ? -0.26 : -0.24;
+  // (the tubes' arm rings, his: 1 cm apart over the deltoid's cap, where they were 3 cm and the cap two facets; 1.5 cm round the
+  // elbow; 2.5-3 cm between)
+  const spaced = (u0, segs, L) => { const o = [u0]; let a = u0; for (const [e, st] of segs) { const n = Math.max(1, Math.round((e - a) * L / st)); for (let i = 1; i <= n; i++) o.push(lerp(a, e, i / n)); a = e; } return o; };
+  const armU = he ? spaced(u0A, [[0.035 / Lc, 0.01], [eA - 0.04 / Lc, 0.03], [eA + 0.05 / Lc, 0.015], [u1A, 0.025]], Lc) : null;
+  // his neck (f 0 at its foot inside the torso, 1 at its top inside the head; θ 0 the front): narrower than the head and shallower
+  // front to back, its top set back behind the jaw so the chin stands out over the throat (2026-10-06: as deep as the head and up to
+  // the nose, it swallowed the jaw, a dome on a pillar; the reference's neck is ~85% of its head's width, the chin in front of it)
+  const neckXZ = neckIn ? (() => { const L = b.neck + b.headR - 0.064, o2 = [0, 0]; return (f, th, o) => { const dz = Math.max(0.074, -0.04 + f * (L + 0.04)); torsoXZ(torsoRows, vTop, look.round, 1 + dz / b.torso, th + Math.PI / 2, 0, 0, 1, 1, o2); o[0] = o2[1]; o[1] = -o2[0]; return o; }; })()
+    : he ? (f, th, o) => { const r = R.neck * (f < 1 / 3 ? lerp(1.18, 1, f * 3) : 1), c = Math.cos(th); o[0] = c * r * (c > 0 ? 0.7 : 0.85) - 0.02 * sstep(0.25, 1, f); o[1] = Math.sin(th) * r * (1 - 0.06 * sstep(0.5, 1, f)); return o; } : null;
+  // (the tubes' torso rings, his: ~2.5 cm apart up to the chest, ~1.3 cm through the yoke, where the trapezius turns into the neck and
+  // the deltoids; evenly spaced every 2.6 cm, the slope's top corner was cut round and wide)
+  // (S's, round 2: 1.5 cm apart over the chest, where the pecs' border runs across the rings, 2.5 cm stepped it; 1.3 cm through the
+  // yoke; 2 cm up the neck)
+  const torsoV = neckIn ? spaced(v0T, [[0.5, 0.025], [1 - 0.09 / b.torso, 0.015], [1 + 0.08 / b.torso, 0.013], [vTop, 0.02]], b.torso)
+    : he ? (() => { const vm = 1 - 0.09 / b.torso, a = Math.round((vm - v0T) * b.torso / 0.025), c = Math.round((vTop - vm) * b.torso / 0.013), o = []; for (let i = 0; i < a; i++) o.push(lerp(v0T, vm, i / a)); for (let i = 0; i <= c; i++) o.push(lerp(vm, vTop, i / c)); return o; })() : null;
+  return { torsoRows, vTop, vSkin, neckIn, armRad, legRad, u0A, u1A, v0T, neckXZ, torsoV, armU };
+}
+// a body's skin: made once and kept (the last eight bodies: a live edit to a row or a build number makes a new one each time); a
+// suitShape may be handed in when the caller has it
+function suitBind(who, b, look, S = suitShape(who, b, look)) {
+  const he = who === 'clyde', key = who + JSON.stringify([b, S.torsoRows, SKIN[who]]); let bind = SKIN_CACHE.get(key);
+  if (bind) { SKIN_CACHE.delete(key); SKIN_CACHE.set(key, bind); return bind; }
+  const sp = { b, seat: he ? -0.034 : -0.024, neck: b.r.neck, neckXZ: S.neckXZ, torso: { rows: S.torsoRows, vTop: S.vTop || 1, round: look.round, off: 0.002, sm: 0.3, v0: S.v0T, v1: he ? S.vSkin || S.vTop : 1.1 }, arm: { u0: S.u0A, u1: S.u1A, n: 22, r: S.armRad }, leg: { u0: -0.05, u1: 0.97, n: 24, r: [S.legRad(-1), S.legRad(1)] } };
+  SKIN_CACHE.set(key, bind = buildSkin(who, sp)); while (SKIN_CACHE.size > 8) SKIN_CACHE.delete(SKIN_CACHE.keys().next().value);
+  return bind;
+}
+// (2026-10-06, after the critic: a skin took 31-39 ms to make on the M4, the first time a suited hero appeared: a swap, a co-op partner
+// joining mid-fight, an option. Both heroes' skins are made ahead, one between frames each, at boot and whenever an option that
+// shapes them changes, so a figure finds its skin made)
+function prebuildSuits() {
+  if (Variant.get('suitSkin') === 'A') return;
+  const todo = ['vee', 'clyde'].filter((w) => OUTFIT[w]() !== 'A'), next = () => { const w = todo.shift(); if (!w) return; suitBind(w, BUILD[w], DRESS[w]); if (todo.length) setTimeout(next, 0); };
+  setTimeout(next, 0);
+}
+setTimeout(prebuildSuits, 1000);
 
 class HeroFigure extends Figure {
   constructor(build, look, opts) {
@@ -301,8 +1059,10 @@ class HeroFigure extends Figure {
     const mesh = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; D.add(m); return m; };
     const L = look, c = L.cloth, b = build;
     this.mSkin = T(L.skin); this.mHair = T(L.hair, { rimK: 0.45 }); // (hair keeps a thinner edge than skin and cloth: brighter, its clumps striped like a helmet)
-    this.headM = mesh(headGeometry(b.headR, L.jaw, L.long || 0), this.mSkin);
-    { const eg = new THREE.SphereGeometry(1, 12, 9), R0 = b.headR, mE = T(L.skin, { rimK: 0.3 }); for (const sd of [1, -1]) { const e = new THREE.Mesh(eg, mE); e.scale.set(R0 * 0.09, R0 * 0.27, R0 * 0.19); e.position.set(sd * R0 * 0.93, -R0 * 0.1, -R0 * 0.08); e.rotation.y = -sd * 0.22; e.frustumCulled = false; this.headM.add(e); } } // the ears, small and close, a quiet edge (a head without them reads as an egg; bigger, they glowed like headphones)
+    this.headM = mesh(headGeometry(b.headR, L.jaw, L.long || 0, L.chin || 0, L.face || null), this.mSkin);
+    // (his suit's head, with a face of its own: the ears sunk nearly flush, 2026-10-06, round 2: they stood 3-5 mm out where the head meets
+    // the neck, the reference has none, and the long jaw keeps the head from reading as an egg)
+    { const eg = new THREE.SphereGeometry(1, 12, 9), R0 = b.headR, mE = T(L.skin, { rimK: 0.3 }), fl = L.face ? 1 : 0; for (const sd of [1, -1]) { const e = new THREE.Mesh(eg, mE); e.scale.set(R0 * (fl ? 0.07 : 0.09), R0 * 0.27, R0 * 0.19); e.position.set(sd * R0 * (fl ? 0.915 : 0.93), -R0 * 0.1, -R0 * 0.08); e.rotation.y = -sd * 0.22; e.frustumCulled = false; this.headM.add(e); } } // the ears, small and close, a quiet edge (a head without them reads as an egg; bigger, they glowed like headphones)
     if (L.ponytail) { // Vee: swept back off her face into the ponytail; the cap under the clumps
       this.hairM = mesh(hairGeometry(b.headR, (ph) => 0.52 - 0.62 * (1 - Math.cos(ph)) * 0.5 * 1.3 + 0.1 * lobe(ph, 0.35, 0.3) - 0.22 * lobe(ph, -0.3, 0.3), (th, ph) => 0.05 + 0.04 * lobe(ph, Math.PI, 1.2) * Math.sin(th)), this.mHair);
     } else { // Clyde: tight at the sides under the clumps
@@ -395,35 +1155,27 @@ class HeroFigure extends Figure {
   // in front, the knee, the calf behind. All in the hero's own girths (build.r), so the same law dresses both. Latex: one hard, glossy
   // highlight, which shows the form (and every lump: hence the profiles) ──
   makeSuit(T, loft, mesh, who) {
-    const P = this.parts, b = this.build, R = b.r, he = who === 'clyde';
+    const P = this.parts, b = this.build, he = who === 'clyde';
     const suit = this.mSuit = T(he ? '#15161b' : '#17151a', { gloss: 0, rimK: 1.1 }); Object.assign(suit.uniforms, { uBandLo: { value: 0.36 }, uBandHi: { value: 0.42 }, uBandSide: { value: 1 } }); // the wide hard rim on the lit side // matte: the shine made him "a robot" (2026-10-06); the references are told by the edge alone
-    const eA = b.ua / (b.ua + b.fa), eL = b.th / (b.th + b.sh); // where the elbow and the knee fall along the limb
-    // [u, girth, front, back, side]: girth in metres; the bulges as fractions of it
-    const ARM = [[-0.04, R.ua * 0.78, 0, 0, 0], [0.03, R.ua * 0.98, 0.02, 0.03, 0.02], [eA * 0.26, R.ua * 1.06, 0.04, 0.05, he ? 0.04 : 0.06], [eA * 0.58, R.ua * 0.98, he ? 0.16 : 0.1, 0.08, 0], [eA * 0.86, R.ua * 0.86, 0.04, 0.02, 0],
-      [eA, R.fa * 0.86, 0, 0.04, 0], [eA + (1 - eA) * 0.24, R.fa * 1.06, 0.04, 0.02, he ? 0.1 : 0.06], [eA + (1 - eA) * 0.6, R.fa * 0.82, 0, 0, 0.02], [0.96, R.fa * 0.6, 0, 0, 0]];
-    const hk = 1; // (her thighs were fuller: "a bit much", 2026-10-06; the references are slender)
-    const LEG = [[-0.05, R.th * 1.12 * hk, 0.02, 0.1, 0.06], [0.04, R.th * 1.24 * hk, 0.06, 0.16, 0.1], [eL * 0.34, R.th * 1.08 * hk, 0.1, 0.04, 0.05], [eL * 0.76, R.th * 0.8, 0.06, 0, 0], [eL, R.sh * 0.86, 0.08, 0, 0],
-      [eL + (1 - eL) * 0.26, R.sh * 1.02, 0, 0.2, 0.02], [eL + (1 - eL) * 0.62, R.sh * 0.7, 0, 0.04, 0], [0.97, R.sh * 0.44, 0, 0, 0]]; // (tapering hard to a slim ankle, as the references do)
-    // the torso, the suit's: the shoulders slope down into the arms (the shirt's square shoulder line stood up past them like pads),
-    // the hips widen to take the tops of the thighs in (her more: the hip line)
-    // the torso, the suit's: its top rebuilt from the shoulder joints (2026-10-06: the arms' tops stood up as pads because the torso was
-    // narrower than the joints at their height; found by hiding the arms, then the torso, on the model sheet): full width across the
-    // collarbones at the joints, then the trapezius sloping up to the neck; below, the chest held inside the joints so the arms hang
-    // outside it (the references' lats flare under the armpit); the hips a little wider to take the thighs in (her more)
-    const base = this.look.torso, nk = base[base.length - 1], sw = b.sw;
-    const below = base.filter((r) => r[0] < 0.8).map(([v, w, f, bk, bu, gl]) => [v, Math.min(w, lerp(w, sw * 0.9, sstep(0.55, 0.8, v))) * (1 + (he ? 0.03 : 0.06) * sstep(0.32, 0.02, v) * sstep(-0.3, -0.12, v)), f, bk, bu, gl]);
-    const at = (v) => { const r = []; profileAt(base, v, r); return r; }, top = (v, w) => { const r = at(v); return [v, w, r[1], r[2], 0, 0]; };
-    this.torsoRows = [...below, top(0.86, sw * 0.96), top(0.92, sw * 0.92), top(0.96, lerp(sw * 0.62, nk[1], 0.35)), [1.0, nk[1], nk[2], nk[3], 0, 0]];
-    const row = [0, 0, 0, 0];
-    const girth = (rows, u, th, flat = 1) => { profileAt(rows, u, row); const co = Math.cos(th), si = Math.sin(th), g = row[0] * (1 + row[1] * Math.max(0, co) ** 2 + row[2] * Math.max(0, -co) ** 2 + row[3] * si * si); return g * (1 - (1 - flat) * si * si); };
-    P.push({ k: 'torso', l: loft(18, 30, suit), v0: -0.24, v1: 1.0, off: 0.002, smooth: 0.3 }); // the body: the hero's own torso, sealed
-    P.push({ k: 'torso', l: loft(4, 22, suit), v0: 1.0, v1: 1.1, off: 0.004 }); // the suit up the neck: a close collar under the jaw (from the trapezius it flared like a turtleneck)
+    const { torsoRows, vTop, vSkin, neckIn, armRad, legRad, u0A, u1A, v0T, neckXZ, torsoV, armU } = suitShape(who, b, this.look); this.torsoRows = torsoRows; if (vTop) this.vTop = vTop; this.neckXZ = neckXZ;
+    // the one skin (Try options → "The suits' skin": B; A, the tubes, the default until the user picks; SKIN above): the same shapes
+    // made one surface, once per body and shared
+    const skin = Variant.get('suitSkin') !== 'A';
+    if (skin) {
+      this.skin = new Skin(suitBind(who, b, this.look, { torsoRows, vTop, vSkin, armRad, legRad, u0A, u1A, v0T, neckXZ }), suit); this.dress.add(this.skin.mesh); P.push({ k: 'skin' }); this.neck.mesh.visible = false;
+    } else {
+      P.push({ k: 'torso', l: loft(torsoV ? torsoV.length : 18, neckIn ? 40 : 30, suit), v0: v0T, v1: this.vTop || 1.0, vs: torsoV, off: 0.002, smooth: 0.3, bend: neckIn }); // the body: the hero's own torso, sealed (S's 40 round: the pecs' edges)
+      // (S's neck is the torso's: its own tube hidden; first person leaves out the rows above the old top, as it left out the neck)
+      if (neckIn) { this.neckIn = P[P.length - 1]; this.neck.mesh.visible = false; const k = torsoV.filter((v) => v <= vSkin + 1e-6).length; this.neckIn.firstPerson = (k - 1) * (this.neckIn.l.C - 1) * 6; }
+      if (!he) P.push({ k: 'torso', l: loft(4, 22, suit), v0: 1.0, v1: 1.1, off: 0.004 }); // the suit up the neck: a close collar under the jaw (from the trapezius it flared like a turtleneck)
+    }
     for (const side of ['R', 'L']) {
-      P.push({ k: 'limb', ch: 'arm' + side, l: loft(22, 18, suit), u0: he ? -0.015 : -0.04, u1: 0.97, r: (u, th) => girth(ARM, u, th, u > eA ? 0.86 : 0.94) * shoulderDome(u) }); // (his cap sat up past his shoulder line like a pad: it starts lower)
-      P.push({ k: 'limb', ch: 'leg' + side, l: loft(24, 18, suit), u0: -0.05, u1: 0.97, r: (u, th) => girth(LEG, u, th, u < eL ? 0.95 : 0.9) });
-      P.push({ k: 'boot', side, m: mesh(footGeometry(he ? 0.27 : 0.245, he ? 0.068 : 0.06, he ? 0.046 : 0.038, he ? 0.085 : 0.08, he ? 0.42 : 0.3, he ? 0.012 : 0.03, 1.1), suit) }); // the suit's own feet: sleek, sealed, a lifted heel (hers a little more), the toe drawn to a soft point
+      if (!skin) { P.push({ k: 'limb', ch: 'arm' + side, l: loft(armU ? armU.length : 22, 18, suit), u0: u0A, u1: u1A, us: armU, r: armRad[side === 'R' ? 0 : 1] }); P.push({ k: 'limb', ch: 'leg' + side, l: loft(24, 18, suit), u0: -0.05, u1: 0.97, r: legRad(side === 'R' ? -1 : 1) }); }
+      P.push({ k: 'boot', side, m: mesh(he ? wedgeFootGeometry(0.253, 0.028, 0.037, 0.155, 0.04, 0.035, 1, 0.045) : footGeometry(0.245, 0.06, 0.038, 0.08, 0.3, 0.03, 1.1), suit) }); // the suit's own feet: sleek, sealed (his the reference's wedge; hers a lifted heel, the toe drawn to a soft point)
     }
     this.neck.mesh.material = suit; for (const h of [...this.hands, ...this.thumbs]) h.material = suit; // gloved; the suit to the jaw
+    // (his free hand open, a fist round a grip: the reference's at rest are open; update() picks by what's in each hand)
+    if (he) { const g = openHandGeometry(); this.openHands = [mesh(g, suit), mesh(g, suit)]; }
     if (!he) { // her high ponytail (GDD 16.1: kept high, so it swings clear of the core on her back), its tie
       this.tieM = mesh(new THREE.TorusGeometry(0.018, 0.007, 6, 12), suit);
       const tube = loft(11, 8, this.mHair); this.ropes.push({ hair: 'tail', a: new Rope3(11, 0.07, 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} } });
@@ -440,6 +1192,9 @@ class HeroFigure extends Figure {
   setHeadVisible(v) { // (first person: the head and its hair step out of the way; the ink head and its band stay hidden)
     if (!this.dressed) return super.setHeadVisible(v);
     this.headM.visible = this.hairM.visible = this.neck.mesh.visible = this.clumpM.visible = v; if (this.tieM) this.tieM.visible = v;
+    // (the one skin's neck: its last triangles, left out)
+    if (this.skin) { this.neck.mesh.visible = false; this.skin.showHead(v); }
+    if (this.neckIn) { this.neck.mesh.visible = false; this.neckIn.l.geo.setDrawRange(0, v ? Infinity : this.neckIn.firstPerson); }
     for (const r of this.ropes) if (r.hair) r.ra.mesh.visible = v;
   }
   dispose() { for (const r of this.ropes) { r.ra.dispose(); if (r.rb) r.rb.dispose(); } super.dispose(); }
@@ -507,7 +1262,7 @@ class HeroFigure extends Figure {
   update(J, ent) {
     super.update(J, ent);
     const on = this.dressed; for (const m of this.prim) m.visible = !on; this.dress.visible = on; if (this.acc.headband) this.acc.headband.visible = !on;
-    if (on) { this.headM.visible = this.hairM.visible = this.neck.mesh.visible = this.clumpM.visible = true; if (this.tieM) this.tieM.visible = true; }
+    if (on) { this.headM.visible = this.hairM.visible = this.neck.mesh.visible = this.clumpM.visible = true; if (this.tieM) this.tieM.visible = true; if (this.skin) { this.neck.mesh.visible = false; this.skin.showHead(true); } if (this.neckIn) { this.neck.mesh.visible = false; this.neckIn.l.geo.setDrawRange(0, Infinity); } }
     this.showRopes(on && this.group.visible);
     if (!on) { this.lastPos = null; return; }
     const b = this.build, s = ent.scale || 1, look = this.look, now = Time.real, dt = this.lastT === null ? 0.016 : clamp(now - this.lastT, 0.0001, 0.05); this.lastT = now;
@@ -516,27 +1271,13 @@ class HeroFigure extends Figure {
     (this.lastPos || (this.lastPos = new V3())).copy(J.hip); if (this.vel.length() > 40) this.vel.set(0, 0, 0); // (a teleport isn't speed)
     const spd = Math.hypot(this.vel.x, this.vel.z), sk = this.speedK = clamp01((spd - 2) / 10), tt = ent.time || now;
     // the frames: the pelvis (from the hip joints), the chest, the spine between them
-    const Rp = _dx.subVectors(J.hpR, J.hpL).normalize(), Lt = J.neck.distanceTo(J.hip) || 0.5;
-    // the pelvis's own up (from the hip joints, which turn with a flip or a spin): world up here knotted the torso in the wheel
-    const Up = this._up || (this._up = new V3()); Up.copy(J.hip).multiplyScalar(2).sub(J.hpR).sub(J.hpL); Up.addScaledVector(Rp, -Up.dot(Rp)); if (Up.lengthSq() < 1e-8) Up.set(0, 1, 0); Up.normalize();
-    const spine = (v, out, tOut) => { // a point (and its direction) on the spine: straight down below the hips, a curve up to the neck
-      if (v < 0) { out.copy(J.hip).addScaledVector(Up, v * Lt); tOut.copy(Up); return; }
-      const p1x = J.hip.x + Up.x * Lt * 0.5, p1y = J.hip.y + Up.y * Lt * 0.5, p1z = J.hip.z + Up.z * Lt * 0.5, a = (1 - v) * (1 - v), bb = 2 * (1 - v) * v, cc = v * v;
-      out.set(J.hip.x * a + p1x * bb + J.neck.x * cc, J.hip.y * a + p1y * bb + J.neck.y * cc, J.hip.z * a + p1z * bb + J.neck.z * cc);
-      tOut.set((p1x - J.hip.x) * (1 - v) + (J.neck.x - p1x) * v, (p1y - J.hip.y) * (1 - v) + (J.neck.y - p1y) * v, (p1z - J.hip.z) * (1 - v) + (J.neck.z - p1z) * v).normalize();
-    };
-    const C = this._C || (this._C = new V3()), Tn = this._T || (this._T = new V3()), X = this._X || (this._X = new V3()), Z = this._Z || (this._Z = new V3()), row = this._row || (this._row = []);
-    const torsoFrame = (v) => { spine(Math.min(v, 1), C, Tn); if (v > 1) C.addScaledVector(Tn, (v - 1) * Lt); const w = sstep(0.1, 0.75, v); X.copy(Rp).lerp(J.cRt, w); X.addScaledVector(Tn, -Tn.dot(X)).normalize(); Z.crossVectors(Tn, X); }; // (Z: forward, X: right)
+    const Rp = _dx, Up = this._up || (this._up = new V3()), Lt = pelvisFrame(J, Rp, Up);
+    const C = this._C || (this._C = new V3()), Tn = this._T || (this._T = new V3()), X = this._X || (this._X = new V3()), Z = this._Z || (this._Z = new V3());
+    const torsoFrame = torsoFramer(J, Rp, Up, Lt, C, Tn, X, Z);
     const bre = (ent.breathV ?? Math.sin((ent.time || 0) * 1.5) * 0.8) * 0.011; // the breath: the ribcage swells with it (manner, anims.js)
-    const xsec = (v, th, off, sm = 0) => { // the torso's ring at v, angle θ (0 right, 90° front, 180° left, 270° back)
-      // (the suit has its own torso: sloped shoulders, hips that take the thighs in)
-      profileAt(this.torsoRows || look.torso, Math.min(v, 1), row); const co = Math.cos(th), si = Math.sin(th), ex = 2 / look.round, sw = 1 + bre * Math.exp(-(((v - 0.7) / 0.16) ** 2));
-      let x = (row[0] * s + off) * Math.sign(co) * Math.pow(Math.abs(co), ex), z = ((si >= 0 ? row[1] : row[2]) * s + off) * Math.sign(si) * Math.pow(Math.abs(si), ex);
-      if (row[3] > 0 && si > -0.2) z += row[3] * s * (1 - sm) * (lobe(th, Math.PI / 2 - 0.42, 0.4) + lobe(th, Math.PI / 2 + 0.42, 0.4) + sm * 0.5 * lobe(th, Math.PI / 2, 0.6));
-      if (row[4] > 0) z -= row[4] * s * (1 - sm * 0.6) * (lobe(th, Math.PI * 1.5 - 0.45, 0.42) + lobe(th, Math.PI * 1.5 + 0.45, 0.42));
-      _XZ[0] = x * sw; _XZ[1] = z * sw; return _XZ;
-    };
-    const legRef = J.F, armRef = J.cF;
+    // the torso's ring at v, angle θ (the suit has its own torso: sloped shoulders, hips that take the thighs in)
+    const xsec = (v, th, off, sm = 0) => torsoXZ(this.torsoRows || look.torso, this.vTop || 1, look.round, v, th, off, sm, s, 1 + bre * Math.exp(-(((v - 0.7) / 0.16) ** 2)), _XZ);
+    const legRef = J.F, armRef = J.cF, hu = this._hu || (this._hu = new V3()); hu.subVectors(J.head, J.neck).normalize();
     this.chains.armR.set([J.shR, J.elR, J.haR], 0.05 * s); this.chains.armL.set([J.shL, J.elL, J.haL], 0.05 * s);
     this.chains.legR.set([J.hpR, J.knR, J.ftR], 0.07 * s); this.chains.legL.set([J.hpL, J.knL, J.ftL], 0.07 * s);
     for (const p of this.parts) {
@@ -544,7 +1285,7 @@ class HeroFigure extends Figure {
         const R = p.l.R;
         // the motion across this ring (local): a shirt billows on the side away from where it's going, and its open front pulls back
         for (let i = 0; i < R; i++) {
-          const v = lerp(p.v0, p.v1, i / (R - 1)); torsoFrame(v); const op = p.open ? p.open(v) : 0, edge = i === R - 1 ? p.top : i === 0 ? p.bottom : null;
+          const v = p.vs ? p.vs[i] : lerp(p.v0, p.v1, i / (R - 1)); torsoFrame(v); if (p.bend && v > 1) neckBend(J, hu, (v - 1) * b.torso, s, C, Tn, X, Z); const op = p.open ? p.open(v) : 0, edge = i === R - 1 ? p.top : i === 0 ? p.bottom : null;
           if (p.sim) { const w = p.sim.w(v); if (w > 0.001) this.follow(p, i, C, w, dt); }
           const t0 = p.open ? Math.PI / 2 + op : 0, t1 = p.open ? Math.PI / 2 - op + TAU : TAU;
           if (p.skinV) { // only the V of the placket: a narrow strip at the front
@@ -562,7 +1303,7 @@ class HeroFigure extends Figure {
       } else if (p.k === 'limb') {
         const ch = this.chains[p.ch], Lc = ch.L, R = p.l.R, ref = p.ch[0] === 'l' ? legRef : armRef;
         for (let i = 0; i < R; i++) {
-          const u = lerp(p.u0, p.u1, i / (R - 1)); let at;
+          const u = p.us ? p.us[i] : lerp(p.u0, p.u1, i / (R - 1)); let at;
           if (u < 0) { at = ch.at(0); _da.copy(at.p).addScaledVector(at.t, u * Lc); _dc.p.copy(_da); at = _dc; } else at = ch.at(u * Lc);
           C.copy(at.p); Tn.copy(at.t);
           if (p.hang) { const h = sstep(0.55, 1.0, u); Tn.lerp(_db.set(0, -1, 0), h * 0.85).normalize(); } // a wide hem hangs: its rings tip level
@@ -575,6 +1316,9 @@ class HeroFigure extends Figure {
           cp[0].set([a.x, a.y, a.z, k.x, k.y, k.z, 0.084 * s, 0.062 * s]); cp[1].set([k.x, k.y, k.z, f.x, f.y + 0.03 * s, f.z, 0.06 * s, 0.047 * s]); // the leg inside it: thigh, knee, calf
           this.clothStep(p, dt, cp, ent.y + 0.006); }
         p.l.commit();
+      } else if (p.k === 'skin') {
+        // the one skin: its rings' frames now (the neck's, and the move itself, wait for the neck below)
+        this.skin.torso(torsoFrame, C, Tn, X, Z); this.skin.limbs(this.chains, torsoFrame, C, Tn, X, Z, Rp, Up);
       } else if (p.k === 'collar') { // a spread collar round the back of the neck, open at the front: up the neck, then folded down and out
         const op = 0.5;
         for (let i = 0; i < 3; i++) {
@@ -612,11 +1356,14 @@ class HeroFigure extends Figure {
     for (const p of this.parts) if (p.sim) p.warm = true;
     { const S = this.segs, big = look === DRESS.clyde, rad = big ? [0.19, 0.078, 0.057, 0.078, 0.057, 0.115, 0.095, 0.115, 0.095, 0.112] : [0.16, 0.056, 0.045, 0.056, 0.045, 0.1, 0.12, 0.1, 0.12, 0.1]; for (let i = 0; i < rad.length; i++) S[i][2] = rad[i] * s; } // the afterimages and blur take the dressed shape
     // the neck, the head, the hair
-    const hu = this._hu || (this._hu = new V3()); hu.subVectors(J.head, J.neck).normalize();
     const hc = this._hc || (this._hc = new V3()); hc.copy(J.head).addScaledVector(hu, (look === DRESS.clyde ? -0.034 : -0.024) * s); // seated a little lower than the rig's head point: a shorter neck
     this.chains.neck.set([_da.copy(J.neck).addScaledVector(hu, -0.04 * s), _dv.copy(hc).addScaledVector(hu, -0.03 * s)], 0.01);
-    for (let i = 0; i < 4; i++) { const at = this.chains.neck.at(this.chains.neck.L * i / 3); limbFrame(at.t, J.faceF, X, Z); const r = b.r.neck * s * (i === 0 ? 1.18 : 1); this.neck.ring(i, at.p, X, at.t, Z, (th) => { _LV[0] = Math.cos(th) * r; _LV[1] = 0; _LV[2] = Math.sin(th) * r * 1.05; return _LV; }); }
-    this.neck.commit();
+    // (the one skin is the neck too: its rings' frames, then every vertex moved)
+    if (this.skin) { this.skin.neck(this.chains.neck, J.faceF, X, Z); this.skin.apply(s, bre); }
+    else if (!this.neckIn) {
+      for (let i = 0; i < 4; i++) { const at = this.chains.neck.at(this.chains.neck.L * i / 3); limbFrame(at.t, J.faceF, X, Z); const r = b.r.neck * s * (i === 0 ? 1.18 : 1), nx = this.neckXZ; this.neck.ring(i, at.p, X, at.t, Z, nx ? (th) => { nx(i / 3, th, _XZ); _LV[0] = _XZ[0] * s; _LV[1] = 0; _LV[2] = _XZ[1] * s; return _LV; } : (th) => { _LV[0] = Math.cos(th) * r; _LV[1] = 0; _LV[2] = Math.sin(th) * r * 1.05; return _LV; }); }
+      this.neck.commit();
+    }
     _dz.copy(J.faceF); _dx.crossVectors(hu, _dz).normalize(); _dr.crossVectors(_dz, _dx).normalize(); _m4.makeBasis(_dx, _dr, _dz);
     const hq = this._hq2 || (this._hq2 = new THREE.Quaternion()); hq.setFromRotationMatrix(_m4);
     for (const m of [this.headM, this.hairM, this.clumpM]) if (m) { m.position.copy(hc); m.quaternion.copy(hq); }
@@ -631,8 +1378,18 @@ class HeroFigure extends Figure {
     if (this.tieM) { this.tieM.position.copy(hc).addScaledVector(_dz, -b.headR * 0.95 * s).addScaledVector(_dr, b.headR * 0.5 * s); this.tieM.quaternion.copy(hq); }
     // the hands: mitts along the forearm, the thumb on the inside
     for (const [i, el, ha, sd] of [[0, J.elR, J.haR, 1], [1, J.elL, J.haL, -1]]) {
-      _da.subVectors(ha, el).normalize(); const h = this.hands[i], t = this.thumbs[i], big = look === DRESS.clyde ? 1.14 : 1;
-      h.position.copy(ha).addScaledVector(_da, 0.03 * s * big); h.quaternion.setFromUnitVectors(_du, _da); h.scale.set(0.026 * s * big, 0.04 * s * big, 0.034 * s * big);
+      // (his suit's fists the reference's: big, as wide as the wrist they end and near the forearm's girth, 2026-10-06; at 0.6 of the
+      // forearm they read as a doll's hands on the new club of a forearm)
+      _da.subVectors(ha, el).normalize(); const h = this.hands[i], t = this.thumbs[i], big = look === DRESS.clyde ? (this.outfit !== 'A' ? 1.5 : 1.14) : 1, hl = look === DRESS.clyde && this.outfit !== 'A' ? 1.1 : 1;
+      // (his suit, 2026-10-06, round 2: a hand holding nothing is open, its palm to the body and turned a little back, the thumb ahead, so
+      // its back shows from the front as the reference's do; a gun in it, a fist. What it holds is read from the guns as the last frame left
+      // them, clyde.js)
+      const oh = this.openHands && this.openHands[i];
+      if (oh) {
+        const G = this.guns, grip = !!G && (i ? G.smgL.visible : G.pistol.visible || G.shotgun.visible || G.sniper.visible || G.smgR.visible || G.cannon.visible); oh.visible = !grip; h.visible = t.visible = grip;
+        if (!grip) { _oh1.copy(J.cRt).multiplyScalar(-0.4 * sd).addScaledVector(J.cF, -1).addScaledVector(_du, -0.3); _oh1.addScaledVector(_da, -_oh1.dot(_da)); if (_oh1.lengthSq() < 1e-6) _oh1.copy(J.cF); _oh1.normalize(); _oh2.crossVectors(_da, _oh1); _ohm.makeBasis(_oh2, _da, _oh1); oh.quaternion.setFromRotationMatrix(_ohm); oh.position.copy(ha); oh.scale.set(sd * s, s, s); continue; }
+      }
+      h.position.copy(ha).addScaledVector(_da, 0.03 * s * big * hl); h.quaternion.setFromUnitVectors(_du, _da); h.scale.set(0.026 * s * big, 0.04 * s * big * hl, 0.034 * s * big);
       _db.crossVectors(_da, J.cRt).normalize(); t.position.copy(ha).addScaledVector(_da, 0.02 * s).addScaledVector(J.cRt, -sd * 0.025 * s * big).addScaledVector(_db, 0.012 * s); t.quaternion.copy(h.quaternion); t.scale.set(0.012 * s * big, 0.028 * s * big, 0.013 * s * big);
     }
     // the ropes: the ponytail, the wrap's ends trailing from the back of the ankles, the drawstrings
@@ -671,4 +1428,4 @@ class HeroFigure extends Figure {
     }
   }
 }
-const _cg = new THREE.Color();
+const _cg = new THREE.Color(), _oh1 = new V3(), _oh2 = new V3(), _ohm = new THREE.Matrix4();
