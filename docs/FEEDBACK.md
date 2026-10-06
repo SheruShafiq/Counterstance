@@ -20,6 +20,9 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-270 | "Gold reload is great, Sun gun is great too, but Sun gun's concept is great, I love the idea and the sfx you built for it, but we can make it much crazier." | **kept** the gold reload, the Sun Gun's idea and its sound; crazier proposed (sweep, ride, stack parries, drain the lights) |
 | FB-271 | "I want slick sliding shooting, I want the player to feel so cool shooting, and i want some of the guns to feel like, that shouldnt be possible, why's that gun doing so much collateral." | **pillars** GDD 3.7c: speed is power, full aim while sliding, no-look shots, overpenetration, the ladder as impossible guns |
 | FB-272 | "Don't implement yet, we are still brainstorming." | **noted** nothing built until the brainstorm settles |
+| FB-273 | "Hmmmmm not a fan... not a fan... maybe making the slide a main focus isn't that great of an idea..." | **heard** GDD 3.7c: the first pitch set aside; why (a list of other games' mechanics, not a fantasy; "slick sliding" pulls against "heavy") |
+| FB-274 | "And alot of his cool is very reliant on having cool animations..." | **agreed, the real risk** GDD 3.7c: his guns as the actors, his body the stage (a few strong, heavy poses; the cool from what each shot does to the world: light, sound, impact, destruction, our proven strengths) |
+| FB-275 | "But we also can't make him exclusively first person to save our ass..." | **discussed** first person when aiming, third for his big moves and the partner, offered as a design choice for the shooting, not a cover; the user's call |
 
 ## 2026-10-06, night (in chat): the clothes
 
