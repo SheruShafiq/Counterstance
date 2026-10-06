@@ -52,4 +52,7 @@ Moved here from AGENTS.md §11 on 2026-10-05; read it before a big change, and a
   slimmed the bodies, the blur's copies (still sized for the old clothes, and drawn when only the camera moved) stood off both heroes
   as translucent blocks, and the user found it first (2026-10-06). After a body change, look once with the game's own settings, the
   camera moving (`dev/scenarios/blur-orbit.js`).
+- **A body matched from the front only fails from every other side** (2026-10-06): Vee's feet were "paper boats", her chin sank into
+  her throat, her thighs were thin from the side, all invisible in the front overlay the shapes were tuned against. Every body change
+  gets looked at from six sides and in motion (`hero-close.js`, `feet-close.js`, `upper-body.js --arg head=1`, `hair-styles.js`).
 

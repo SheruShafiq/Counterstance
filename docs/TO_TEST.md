@@ -1,5 +1,11 @@
 # To test
 
+## Vee from every side (2026-10-06)
+
+- [ ] Vee's feet (a foot in a sock), her chin and throat from the side, her thighs from the side: walk round her (and run, jump, land).
+- [ ] Her hair: pause → Try options → Vee → Hair: long and loose (default), ponytail, braid. Which one?
+- [ ] Clyde's hair: the points flowing on their own in a run, a stop and a turn.
+
 ## Vee, sleeker; Clyde's hair F (2026-10-06)
 
 - [ ] Vee's body (2026-10-06: both heroes now start in their suits; nothing to switch on): run, jump, land, slide, a Counter. Then pause → Try options → Vee → Feet "flat" and Legs "as before" to compare. Does she move as well? Do the approved moves still feel the same?

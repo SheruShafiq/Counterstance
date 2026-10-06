@@ -48,6 +48,12 @@ const Variant = {
     // (2026-10-06, the user: "Vee's figure is starting to come together but still looks no where near as sleek as the original design
     // reference". Measured off image 20: her thigh and shin are the reference's length; its legs are longer by its pointed feet and a
     // shorter torso)
+    veeHair: {
+      group: 'vee', def: 'loose', name: 'Hair', short: "Vee's hair",
+      opts: [['loose', 'long and loose', 'parted in the middle, long hair down her back in seven strands that move on their own'],
+        ['tail', 'ponytail', 'high, fuller: four strands from the tie, each tip apart'],
+        ['braid', 'braid', 'pulled back tight to the nape, one long braid down her back']],
+    },
     veeBody: {
       group: 'vee', def: 'B', name: 'Legs', short: "Vee's legs",
       opts: [['A', 'as before', 'her old proportions'],
@@ -81,7 +87,7 @@ const Variant = {
   def(id) { const d = this.defs[id]; return d ? d.def || d.opts[0][0] : 'A'; },
   get(id) { const d = this.defs[id]; return (d && this.v[id] && d.opts.some((o) => o[0] === this.v[id])) ? this.v[id] : this.def(id); },
   is(id, key) { return this.get(id) === key; },
-  set(id, key) { this.v[id] = key; this.save(); if (/^clyde(Body|Look|Ears|Chin)$/.test(id) && typeof applyClydeBody === 'function') { applyClydeBody(clydeBodyKey()); this.rebuild('clyde'); } if (/^vee(Body|Look)$/.test(id) && typeof applyVeeBody === 'function') applyVeeBody(); if (id === 'veeLook' || id === 'veeBody') this.rebuild('vee'); if (id === 'suitSkin') { this.rebuild('vee'); this.rebuild('clyde'); } if (/Look$|^suitSkin$|^clydeBody$|^veeBody$/.test(id) && typeof prebuildSuits === 'function') prebuildSuits(); },
+  set(id, key) { this.v[id] = key; this.save(); if (/^clyde(Body|Look|Ears|Chin)$/.test(id) && typeof applyClydeBody === 'function') { applyClydeBody(clydeBodyKey()); this.rebuild('clyde'); } if (/^vee(Body|Look)$/.test(id) && typeof applyVeeBody === 'function') applyVeeBody(); if (id === 'veeLook' || id === 'veeBody' || id === 'veeHair') this.rebuild('vee'); if (id === 'suitSkin') { this.rebuild('vee'); this.rebuild('clyde'); } if (/Look$|^suitSkin$|^clydeBody$|^veeBody$/.test(id) && typeof prebuildSuits === 'function') prebuildSuits(); },
   rebuild(h) { for (const P of [typeof Player !== 'undefined' && Player, typeof Partner !== 'undefined' && Partner]) { if (!P || !P.figs || !P.figs[h]) continue; P.figs[h].setVisible(false); P.figs[h].dispose(); delete P.figs[h]; if (P.hero === h && P.useFig) P.useFig(h); } }, // a body option: the figure made again
   // what is switched from its default right now, in words, for the HUD's corner and a bug report
   label(id) { const d = this.defs[id], o = d.opts.find((q) => q[0] === this.get(id)); return o ? o[1] : this.get(id); },

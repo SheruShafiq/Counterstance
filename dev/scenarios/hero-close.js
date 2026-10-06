@@ -7,6 +7,8 @@ if (ARGS.v) for (const kv of String(ARGS.v).split(',')) { const [k, val] = kv.sp
 Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) q.alive = false; Enemies.list.length = 0;
 P.setHero(HERO, true); place(-95, 7, 0); __run(+(ARGS.t || 1.2)); window.__cells = [];
 const parts = P.fig.weaponParts.map((w) => ({ key: w.key, visible: w.g.visible, bm: w.bm && w.bm.visible, saya: w.saya && w.saya.visible }));
-for (const d of TURNS) { const a = P.yaw + d * Math.PI / 180, c = R.camera; c.position.set(P.x + Math.sin(a) * 2.6, P.y + 1.1, P.z + Math.cos(a) * 2.6); c.lookAt(P.x, P.y + 0.9, P.z); c.updateMatrixWorld(); Game.draw(0); __cell(`${HERO} ${d}°`, P.x, P.y + 0.9, P.z, 420); }
+// (the whole figure in frame, its middle at half the head's height; --arg dist)
+const mid = (P.J.head.y - P.y + 0.15) / 2, D = +(ARGS.dist || 3.2);
+for (const d of TURNS) { const a = P.yaw + d * Math.PI / 180, c = R.camera; c.position.set(P.x + Math.sin(a) * D, P.y + mid + 0.15, P.z + Math.cos(a) * D); c.lookAt(P.x, P.y + mid, P.z); c.updateMatrixWorld(); Game.draw(0); __cell(`${HERO} ${d}°`, P.x, P.y + mid, P.z, 460); }
 await __sheet(`close_${HERO}`, 3);
 return { parts, errs: __errs.slice(0, 3) };

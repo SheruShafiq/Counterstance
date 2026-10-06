@@ -3515,6 +3515,12 @@ const Variant = {
     // (2026-10-06, the user: "Vee's figure is starting to come together but still looks no where near as sleek as the original design
     // reference". Measured off image 20: her thigh and shin are the reference's length; its legs are longer by its pointed feet and a
     // shorter torso)
+    veeHair: {
+      group: 'vee', def: 'loose', name: 'Hair', short: "Vee's hair",
+      opts: [['loose', 'long and loose', 'parted in the middle, long hair down her back in seven strands that move on their own'],
+        ['tail', 'ponytail', 'high, fuller: four strands from the tie, each tip apart'],
+        ['braid', 'braid', 'pulled back tight to the nape, one long braid down her back']],
+    },
     veeBody: {
       group: 'vee', def: 'B', name: 'Legs', short: "Vee's legs",
       opts: [['A', 'as before', 'her old proportions'],
@@ -3548,7 +3554,7 @@ const Variant = {
   def(id) { const d = this.defs[id]; return d ? d.def || d.opts[0][0] : 'A'; },
   get(id) { const d = this.defs[id]; return (d && this.v[id] && d.opts.some((o) => o[0] === this.v[id])) ? this.v[id] : this.def(id); },
   is(id, key) { return this.get(id) === key; },
-  set(id, key) { this.v[id] = key; this.save(); if (/^clyde(Body|Look|Ears|Chin)$/.test(id) && typeof applyClydeBody === 'function') { applyClydeBody(clydeBodyKey()); this.rebuild('clyde'); } if (/^vee(Body|Look)$/.test(id) && typeof applyVeeBody === 'function') applyVeeBody(); if (id === 'veeLook' || id === 'veeBody') this.rebuild('vee'); if (id === 'suitSkin') { this.rebuild('vee'); this.rebuild('clyde'); } if (/Look$|^suitSkin$|^clydeBody$|^veeBody$/.test(id) && typeof prebuildSuits === 'function') prebuildSuits(); },
+  set(id, key) { this.v[id] = key; this.save(); if (/^clyde(Body|Look|Ears|Chin)$/.test(id) && typeof applyClydeBody === 'function') { applyClydeBody(clydeBodyKey()); this.rebuild('clyde'); } if (/^vee(Body|Look)$/.test(id) && typeof applyVeeBody === 'function') applyVeeBody(); if (id === 'veeLook' || id === 'veeBody' || id === 'veeHair') this.rebuild('vee'); if (id === 'suitSkin') { this.rebuild('vee'); this.rebuild('clyde'); } if (/Look$|^suitSkin$|^clydeBody$|^veeBody$/.test(id) && typeof prebuildSuits === 'function') prebuildSuits(); },
   rebuild(h) { for (const P of [typeof Player !== 'undefined' && Player, typeof Partner !== 'undefined' && Partner]) { if (!P || !P.figs || !P.figs[h]) continue; P.figs[h].setVisible(false); P.figs[h].dispose(); delete P.figs[h]; if (P.hero === h && P.useFig) P.useFig(h); } }, // a body option: the figure made again
   // what is switched from its default right now, in words, for the HUD's corner and a bug report
   label(id) { const d = this.defs[id], o = d.opts.find((q) => q[0] === this.get(id)); return o ? o[1] : this.get(id); },
@@ -5606,6 +5612,26 @@ const HAIR = {
   // strands lifting off behind it in points, flowing on their own (fw, update)
   clydeF: null,
 };
+// Vee's scalp for the loose hair: parted in the middle, each side swept back and down over the crown to the back of her head, where the
+// strands take over; for the braid: pulled back tight to the nape
+HAIR.veeLoose = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [];
+  for (const sd of [1, -1]) for (const [x0, g0] of [[0.06, 26], [0.22, 30], [0.42, 36], [0.66, 44]]) out.push({ w: 0.36, flat: 0.42, taper: 0.5, sway: false, path: [C(g0, sd * x0, 1.02), C(75, sd * (x0 + 0.18), 1.06), C(125, sd * (x0 * 0.8 + 0.3), 1.07), C(170, sd * (x0 * 0.6 + 0.28), 1.05), C(196, sd * (x0 * 0.5 + 0.22), 1.03)] });
+  return out; })();
+HAIR.veeBack = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [];
+  for (const x0 of [-0.42, -0.14, 0.14, 0.42]) out.push({ w: Math.abs(x0) > 0.3 ? 0.34 : 0.4, flat: 0.4, taper: 0.45, sway: false, path: [C(31, x0, 1.03), C(85, x0 * 0.9, 1.08), C(150, x0 * 0.6, 1.07), C(200, x0 * 0.15, 1.04)] });
+  for (const sd of [1, -1]) out.push({ w: 0.3, flat: 0.4, taper: 0.45, sway: false, path: [C(52, sd * 1.15, 1.0), C(120, sd * 1.1, 1.04), C(175, sd * 0.55, 1.05), C(203, sd * 0.1, 1.04)] });
+  return out; })();
+// Vee's hair in the suit (Try options → Vee → Hair, 2026-10-06; the user: "Vee's hair also aren't great... it's just not good, I don't
+// like the style"): the scalp's clumps, and strands on ropes, each anchored on her head at [back, up, side] in head radii (the head's own
+// frame), n points `seg` apart, a tube round it: r0 at the root swelling by `bulge` near it, tapering to `tip` by the power `taper`;
+// `flat` its thickness against its width (the width across her head); `braid` that many bumps along it. All of them lie against her
+// head, neck, shoulders and back (hairCollide)
+const VEE_HAIR = {
+  // (nine strands, each wider than the gap to the next, so from behind they overlap into one fall of hair: seven narrower read as noodles)
+  loose: { clumps: 'veeLoose', strands: [-64, -48, -32, -16, 0, 16, 32, 48, 64].map((a) => { const r = a * Math.PI / 180; return { at: [Math.cos(r) * 0.92, 0.16 - Math.abs(a) / 64 * 0.24, Math.sin(r) * 0.92], n: 9, seg: 0.058 - Math.abs(a) / 64 * 0.008, r0: 0.042, bulge: 0.01, taper: 1.6, flat: 0.3, tip: 0.006 }; }) },
+  tail: { clumps: 'vee', tie: true, strands: [[0.98, 0.5, 0, 0.026, 11], [0.95, 0.57, 0.13, 0.018, 10], [0.95, 0.57, -0.13, 0.018, 10], [1.0, 0.42, 0.04, 0.017, 9]].map(([bk, up, sd, r0, n]) => ({ at: [bk, up, sd], n, seg: 0.068, r0, bulge: r0 * 0.5, taper: 1.3, flat: 0.75, tip: 0.002 })) },
+  braid: { clumps: 'veeBack', strands: [{ at: [0.9, -0.44, 0], n: 10, seg: 0.06, r0: 0.026, bulge: 0.004, taper: 0.9, flat: 0.85, tip: 0.008, braid: 12 }] },
+};
 HAIR.clydeF = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [...HAIR.clyde];
   [-0.36, -0.12, 0.12, 0.36].forEach((x0, i) => out.push({ flow: true, w: 0.25, flat: 0.5, taper: 0.85, seg: 14, path: [C(96, x0, 1.2), C(134, x0 * 0.92, 1.22), C(157, x0 * 0.88, 1.33 + 0.03 * (i % 2)), C(169, x0 * 0.86, 1.56 + 0.06 * (i % 2))] }));
   for (const sd of [1, -1]) out.push({ flow: true, w: 0.23, flat: 0.48, taper: 0.85, seg: 12, path: [C(80, sd * 0.86, 1.16), C(128, sd * 0.84, 1.18), C(156, sd * 0.72, 1.3), C(168, sd * 0.68, 1.5)] });
@@ -5785,6 +5811,31 @@ function footGeometry(len, back, wide, high, toe, heel = 0, round = 1, seal = 0)
     for (let j = 0; j <= S; j++) { const a = j / S * TAU, c = Math.cos(a), s = Math.sin(a); pos.push(c * w, lift + Math.max(0, s) * h + Math.min(0, s) * 0.012 + h * 0.02, z + Math.abs(c) * 0.004 * round); }
   }
   for (let i = 0; i < R - 1; i++) for (let j = 0; j < S; j++) { const a = i * (S + 1) + j, b = a + 1, c = a + S + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+// a foot in a sock (2026-10-06, the user: "the Alien X female designs essentially just have human shaped sleek fleet without toes. Like
+// how beautiful feet would look in perfect socks or latex"; the wedge before it read as "little paper boats" from everywhere but the
+// front). Rows along the foot from the back of the heel to the toe's tip, z metres from the ankle joint (which stands on the ground):
+// [z, half-width, the top's height, the inner arch's lift, how far the line leans to the big toe's side]. The ring is flat underneath
+// (the heel and the ball on the ground, the inner arch raised), round on top; the sides a little square. medial: +1 the right foot, -1
+// the left (the big toe's side is toward the body). k scales it (his feet)
+// (the instep high at the ankle's front and falling in one curve to the toes, so the shin's front runs into it: lower, they met in a corner)
+const SOCK_FOOT = [[-0.058, 0.004, 0.024, 0, 0], [-0.052, 0.015, 0.042, 0, 0], [-0.04, 0.024, 0.06, 0, 0], [-0.024, 0.028, 0.074, 0, 0], [-0.006, 0.029, 0.084, 0, 0],
+  [0.012, 0.03, 0.088, 0.002, 0], [0.032, 0.031, 0.077, 0.008, 0.001], [0.06, 0.034, 0.061, 0.013, 0.002], [0.09, 0.038, 0.047, 0.011, 0.002], [0.115, 0.042, 0.036, 0.004, 0.003],
+  [0.135, 0.041, 0.03, 0, 0.004], [0.152, 0.037, 0.026, 0, 0.006], [0.166, 0.03, 0.022, 0, 0.008], [0.176, 0.02, 0.018, 0, 0.01], [0.182, 0.008, 0.013, 0, 0.011], [0.184, 0.002, 0.009, 0, 0.011]];
+function sockFootGeometry(medial = 1, k = 1, rows = SOCK_FOOT) {
+  const S = 20, pos = [], idx = [], r = [0, 0, 0, 0];
+  const zs = []; for (let i = 0; i < 46; i++) zs.push(lerp(rows[0][0], rows[rows.length - 1][0], i / 45));
+  for (const z of zs) {
+    profileAt(rows, z, r); const hw = Math.max(0.0005, r[0]), top = r[1], arch = r[2], lean = r[3] * medial;
+    for (let j = 0; j <= S; j++) {
+      const a = j / S * TAU, c = Math.cos(a), sn = Math.sin(a), x = hw * Math.sign(c) * Math.pow(Math.abs(c), 0.8);
+      const inner = Math.max(0, (x * medial) / hw);
+      const y = sn >= 0 ? 0.004 + (top - 0.004) * Math.pow(sn, 0.7) : 0.004 * (1 - Math.pow(-sn, 0.5)) + arch * inner * inner * (1 - Math.pow(-sn, 3) * 0.3);
+      pos.push((x + lean) * k, y * k, z * k);
+    }
+  }
+  for (let i = 0; i < zs.length - 1; i++) for (let j = 0; j < S; j++) { const a = i * (S + 1) + j, b = a + 1, c = a + S + 1, d = c + 1; if (medial > 0) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 // his suit's foot, made once (2026-10-06, round 1 of the Alien X sculpt): a wedge, the reference's: the top one straight line from the
@@ -6274,6 +6325,11 @@ class Skin {
 // Vee's suit, the crotch to the chest: [v, half-width] (v 0 at her hip, her torso 0.5 m; the hip joints at v -0.08, 10 cm out)
 // (and her neck in the suit, a thinner one: image 20's is 3.5% of her height across, hers was 5.2)
 const VEE_NECK = 0.84;
+// her face in the suit, below the cheekbones (squareJaw: [t, side, front, back, ex, tilt], t 0 the head's middle, 1 its bottom)
+// (the jaw's underside rising ~4.5 cm from the chin to its angle under the ear, as a person's, and the chin rounding into it: flatter and
+// squarer, it read as a box from the side)
+const VEE_FACE = [[0.15, 0.99, 0.99, 0.99, 1, 0], [0.25, 0.965, 0.97, 0.97, 1, 0], [0.35, 0.92, 0.94, 0.94, 1, 0], [0.5, 0.84, 0.9, 0.87, 0.97, 0], [0.62, 0.74, 0.88, 0.78, 0.92, 0.06],
+  [0.75, 0.6, 0.86, 0.6, 0.92, 0.19], [0.86, 0.45, 0.84, 0.38, 0.95, 0.31], [0.94, 0.32, 0.8, 0.16, 0.98, 0.39], [0.985, 0.23, 0.72, 0.06, 1, 0.43], [1, 0.17, 0.6, 0.02, 1, 0.45]];
 const VEE_SUIT_W = [[-0.24, 0.1], [-0.18, 0.158], [-0.12, 0.174], [-0.06, 0.177], [0, 0.171], [0.06, 0.157], [0.12, 0.137], [0.18, 0.116], [0.24, 0.1], [0.3, 0.091], [0.36, 0.093], [0.42, 0.102], [0.48, 0.114], [0.54, 0.124], [0.6, 0.13], [0.66, 0.134], [0.72, 0.138], [0.78, 0.14]];
 function suitShape(who, b, look) {
   const R = b.r, he = who === 'clyde';
@@ -6307,8 +6363,11 @@ function suitShape(who, b, look) {
   const hk = 1; // (her thighs were fuller: "a bit much", 2026-10-06; the references are slender)
   // (hers, 2026-10-06, image 20: the thigh's top no wider than the hip's line (the joints are 10 cm out, so its radius is the hips'
   // width), tapering all the way to a knee 4.3 cm in radius, a calf, an ankle of 2.2; they were a fifth fuller, the knee 5 cm)
-  const LEG = he ? LEGC : [[-0.05, R.th * 1.0 * hk, 0.02, 0.1, 0.06], [0.04, R.th * 1.02 * hk, 0.06, 0.16, 0.1], [eL * 0.34, R.th * 0.9 * hk, 0.1, 0.04, 0.05], [eL * 0.76, R.th * 0.66, 0.06, 0, 0], [eL, R.sh * 0.74, 0.08, 0, 0],
-    [eL + (1 - eL) * 0.26, R.sh * 1.0, 0, 0.2, 0.02], [eL + (1 - eL) * 0.62, R.sh * 0.6, 0, 0.04, 0], [0.97, R.sh * 0.38, 0, 0, 0]];
+  // (and from the side, the same day, the user: "Her thighs are also very thin, her thigh to calves ratio don't match at all, from the
+  // side": a thigh is deeper than it is wide, the quadriceps in front, the hamstrings behind; mid-thigh 17.5 cm deep where it was 15.4,
+  // the calf a little leaner, so the thigh is ~1.45 the calf's depth as a person's, not 1.2. From the front it stays as it was, +5%)
+  const LEG = he ? LEGC : [[-0.05, R.th * 1.02 * hk, 0.04, 0.14, 0.04], [0.04, R.th * 1.05 * hk, 0.1, 0.2, 0.06], [eL * 0.34, R.th * 0.95 * hk, 0.16, 0.14, 0.02], [eL * 0.76, R.th * 0.7, 0.12, 0.06, 0], [eL, R.sh * 0.76, 0.08, 0, 0],
+    [eL + (1 - eL) * 0.26, R.sh * 0.96, 0, 0.16, 0.02], [eL + (1 - eL) * 0.62, R.sh * 0.6, 0, 0.04, 0], [0.97, R.sh * 0.38, 0, 0, 0]];
   // the torso, the suit's: the shoulders slope down into the arms (the shirt's square shoulder line stood up past them like pads),
   // the hips widen to take the tops of the thighs in (her more: the hip line)
   // the torso, the suit's: its top rebuilt from the shoulder joints (2026-10-06: the arms' tops stood up as pads because the torso was
@@ -6383,7 +6442,12 @@ function suitShape(who, b, look) {
   // front to back, its top set back behind the jaw so the chin stands out over the throat (2026-10-06: as deep as the head and up to
   // the nose, it swallowed the jaw, a dome on a pillar; the reference's neck is ~85% of its head's width, the chin in front of it)
   const neckXZ = neckIn ? (() => { const L = b.neck + b.headR - 0.064, o2 = [0, 0]; return (f, th, o) => { const dz = Math.max(0.074, -0.04 + f * (L + 0.04)); torsoXZ(torsoRows, vTop, look.round, 1 + dz / b.torso, th + Math.PI / 2, 0, 0, 1, 1, o2); o[0] = o2[1]; o[1] = -o2[0]; return o; }; })()
-    : he ? (f, th, o) => { const r = R.neck * (f < 1 / 3 ? lerp(1.18, 1, f * 3) : 1), c = Math.cos(th); o[0] = c * r * (c > 0 ? 0.7 : 0.85) - 0.02 * sstep(0.25, 1, f); o[1] = Math.sin(th) * r * (1 - 0.06 * sstep(0.5, 1, f)); return o; } : null;
+    : he ? (f, th, o) => { const r = R.neck * (f < 1 / 3 ? lerp(1.18, 1, f * 3) : 1), c = Math.cos(th); o[0] = c * r * (c > 0 ? 0.7 : 0.85) - 0.02 * sstep(0.25, 1, f); o[1] = Math.sin(th) * r * (1 - 0.06 * sstep(0.5, 1, f)); return o; }
+    // (hers, 2026-10-06, the user: "Her face looks perfect from front but looks very wrong from the side, her chin is all sinked into her
+    // throat": the throat drawn back toward the top, so the chin stands in front of it; the nape round)
+    // (and its front sloping, forward at the base and tucked under the jaw at the top, so throat and jaw meet at a person's open angle,
+    // not a box's square corner)
+    : (f, th, o) => { const r = R.neck * VEE_NECK * (f < 1 / 3 ? lerp(1.16, 1, f * 3) : 1), c = Math.cos(th); o[0] = c * r * (c > 0 ? 0.8 : 0.92) + (c > 0 ? c * 0.014 * (1 - sstep(0, 0.6, f)) : 0) - 0.018 * sstep(0.3, 1, f); o[1] = Math.sin(th) * r; return o; };
   // (the tubes' torso rings, his: ~2.5 cm apart up to the chest, ~1.3 cm through the yoke, where the trapezius turns into the neck and
   // the deltoids; evenly spaced every 2.6 cm, the slope's top corner was cut round and wide)
   // (S's, round 2: 1.5 cm apart over the chest, where the pecs' border runs across the rings, 2.5 cm stepped it; 1.3 cm through the
@@ -6425,8 +6489,10 @@ class HeroFigure extends Figure {
     this.mSkin = T(L.skin); this.mHair = T(L.hair, { rimK: 0.45 }); // (hair keeps a thinner edge than skin and cloth: brighter, its clumps striped like a helmet)
     const isC = L === DRESS.clyde, chinK = isC ? Variant.get('clydeChin') : 'A';
     // (her head in the suit, 2026-10-06: image 20's is a long oval, 1.45 times as tall as wide, to a pointed chin; hers was nearly round)
-    const veeSuit = !isC && OUTFIT.vee() !== 'A', HD = veeSuit ? { jaw: 0.46, long: 0.2, chin: 0.1 } : L; this.headS = veeSuit ? [0.86, 1.06, 0.96] : [0.93, 1.05, 0.98]; if (veeSuit) this.neckK = VEE_NECK;
-    this.headM = mesh(headGeometry(b.headR, HD.jaw, HD.long || 0, HD.chin || 0, L.face || null), this.mSkin);
+    // (and from the side, the same day: the egg's bottom of a chin curved straight into her throat; now a jaw of her own, squareJaw's rows,
+    // narrower and finer than his: the chin small and a little forward, the jaw's underside rising from it toward the ear)
+    const veeSuit = !isC && OUTFIT.vee() !== 'A', HD = veeSuit ? { jaw: 0.46, long: 0.12, chin: 0.1, face: VEE_FACE } : L; this.headS = veeSuit ? [0.86, 1.06, 0.96] : [0.93, 1.05, 0.98]; if (veeSuit) this.neckK = VEE_NECK;
+    this.headM = mesh(headGeometry(b.headR, HD.jaw, HD.long || 0, HD.chin || 0, HD.face || L.face || null), this.mSkin);
     // (his chin's line: B lit, the suits' white, thin; C a ridge, dark, that only the rim finds)
     if (chinK !== 'A') { const pts = jawLine(this.headM.geometry); if (pts.length > 4) { const lit = chinK === 'B', m = lit ? new THREE.MeshBasicMaterial({ color: '#dfe7f0' }) : T(L.skin, { rimK: 1.6 }); const j = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, lit ? 0.0011 : 0.0024, 5, false), m); j.frustumCulled = false; this.headM.add(j); this.jawM = j; } }
     // (his suit's head, with a face of its own: the ears sunk nearly flush, 2026-10-06, round 2: they stood 3-5 mm out where the head meets
@@ -6437,7 +6503,8 @@ class HeroFigure extends Figure {
     } else { // Clyde: tight at the sides under the clumps
       this.hairM = mesh(hairGeometry(b.headR, CLYDE_CAP[0], CLYDE_CAP[1]), this.mHair);
     }
-    this.hairC = clumpHair(b.headR, L.ponytail ? HAIR.vee : HAIR.clydeF, this.skullFit ? skullAt(this.headM.geometry) : null); this.clumpM = mesh(this.hairC.geo, this.mHair); this.hsw = { o: [0, 0, 0], v: [0, 0, 0] };
+    this.hairStyle = veeSuit ? VEE_HAIR[Variant.get('veeHair')] || VEE_HAIR.loose : null;
+    this.hairC = clumpHair(b.headR, L.ponytail ? (this.hairStyle ? HAIR[this.hairStyle.clumps] : HAIR.vee) : HAIR.clydeF, this.skullFit ? skullAt(this.headM.geometry) : null); this.clumpM = mesh(this.hairC.geo, this.mHair); this.hsw = { o: [0, 0, 0], v: [0, 0, 0] };
     this.hairM.material.side = THREE.DoubleSide;
     this.neck = loft(4, 12, this.mSkin);
     this.chains = { armR: new Chain(), armL: new Chain(), legR: new Chain(), legL: new Chain(), neck: new Chain() };
@@ -6537,17 +6604,27 @@ class HeroFigure extends Figure {
     }
     for (const side of ['R', 'L']) {
       if (!skin) { P.push({ k: 'limb', ch: 'arm' + side, l: loft(armU ? armU.length : 22, 18, suit), u0: u0A, u1: u1A, us: armU, r: armRad[side === 'R' ? 0 : 1] }); P.push({ k: 'limb', ch: 'leg' + side, l: loft(24, 18, suit), u0: -0.05, u1: legU1, r: legRad(side === 'R' ? -1 : 1) }); }
-      P.push({ k: 'boot', side, m: mesh(he ? wedgeFootGeometry(0.253, 0.028, 0.037, 0.155, 0.04, 0.035, 1, 0.045) : footGeometry(0.245, 0.06, 0.038, 0.08, 0.3, 0.03, 1.1), suit) }); // the suit's own feet: sleek, sealed (his the reference's wedge; hers a lifted heel, the toe drawn to a soft point)
+      // (the suit's own feet: his the reference's wedge; hers a foot in a sock, 2026-10-06, the right one's big toe to the body's side)
+      P.push({ k: 'boot', side, m: mesh(he ? wedgeFootGeometry(0.253, 0.028, 0.037, 0.155, 0.04, 0.035, 1, 0.045) : sockFootGeometry(side === 'R' ? 1 : -1), suit) });
     }
     this.neck.mesh.material = suit; for (const h of [...this.hands, ...this.thumbs]) h.material = suit; // gloved; the suit to the jaw
     // (his free hand open, a fist round a grip: the reference's at rest are open; update() picks by what's in each hand)
     if (he) { const g = openHandGeometry(); this.openHands = [mesh(g, suit), mesh(g, suit)]; }
-    if (!he) { // her high ponytail (GDD 16.1: kept high, so it swings clear of the core on her back), its tie
-      this.tieM = mesh(new THREE.TorusGeometry(0.018, 0.007, 6, 12), suit);
-      const tube = loft(11, 8, this.mHair); this.ropes.push({ hair: 'tail', a: new Rope3(11, 0.07, 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} } });
+    if (!he) { // her hair's strands, the style picked (VEE_HAIR); the tie for the ponytail
+      const st = this.hairStyle || VEE_HAIR.loose; if (st.tie) this.tieM = mesh(new THREE.TorusGeometry(0.018, 0.007, 6, 12), suit);
+      for (const sp of st.strands) { const tube = loft(sp.n, 8, this.mHair); this.ropes.push({ hair: 'strand', sp, a: new Rope3(sp.n, sp.seg, 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} } }); }
     }
   }
 
+  // hair against the body (2026-10-06, the strands): each point pushed out of the head, the neck, the shoulders and three spheres down the
+  // back, and its speed into them dropped with it (Verlet: the old position moves too)
+  hairCollide(pts, hc, J, s) {
+    const S = this._hcol || (this._hcol = Array.from({ length: 7 }, () => [new V3(), 0]));
+    S[0][0].copy(hc); S[0][1] = this.build.headR * 1.04 * s; S[1][0].copy(J.neck).lerp(hc, 0.4); S[1][1] = 0.055 * s;
+    S[2][0].copy(J.shR); S[2][1] = 0.075 * s; S[3][0].copy(J.shL); S[3][1] = 0.075 * s;
+    for (let k = 0; k < 3; k++) { S[4 + k][0].copy(J.neck).lerp(J.hip, 0.12 + k * 0.25); S[4 + k][1] = (0.13 - k * 0.012) * s; }
+    for (let i = 1; i < pts.length; i++) { const p = pts[i]; for (const [c, r] of S) { const dx = p.x - c.x, dy = p.y - c.y, dz = p.z - c.z, d2 = dx * dx + dy * dy + dz * dz; if (d2 < r * r && d2 > 1e-10) { const k = r / Math.sqrt(d2) - 1; p.x += dx * k; p.y += dy * k; p.z += dz * k; p.px += dx * k; p.py += dy * k; p.pz += dz * k; } } }
+  }
   get dressed() { return !Settings.get('inkLook'); }
   ribbonOn(k) { return !this.dressed || (k === 'scarf' && !!this.look.scarf); } // dressed, a hero wears their own hair, and Vee her scarf (Clyde's bright thing is his wraps)
   setRim(c, i) { super.setRim(c, i); const tint = i === undefined ? 1 : clamp(1 - (i - 1) * 1.4, 0.12, 1); for (const m of this.mats) { m.uniforms.uRim.value.set(c); m.uniforms.uTint.value = tint; if (i !== undefined) m.uniforms.uRimI.value = i * m._rimK; } } // (a brighter rim is a signal: the gather's gold, a tier; it keeps its own colour)
@@ -6759,6 +6836,7 @@ class HeroFigure extends Figure {
         H.geo.attributes.position.needsUpdate = true; H.moved = true;
       }
     }
+    (this._hX || (this._hX = new V3())).copy(_dx); (this._hR || (this._hR = new V3())).copy(_dr); (this._hZ || (this._hZ = new V3())).copy(_dz); // (the head's frame, for the hair's strands below)
     if (this.tieM) { this.tieM.position.copy(hc).addScaledVector(_dz, -b.headR * 0.95 * s).addScaledVector(_dr, b.headR * 0.5 * s); this.tieM.quaternion.copy(hq); }
     // the hands: mitts along the forearm, the thumb on the inside
     for (const [i, el, ha, sd] of [[0, J.elR, J.haR, 1], [1, J.elL, J.haL, -1]]) {
@@ -6782,14 +6860,17 @@ class HeroFigure extends Figure {
     for (const r of this.ropes) {
       const fresh = !r.ok; r.ok = true;
       if (r.hair) {
-        _da.copy(hc).addScaledVector(_dz, -b.headR * 0.98 * s).addScaledVector(_dr, b.headR * 0.5 * s);
+        const sp = r.sp, R0 = b.headR * s;
+        if (sp) _da.copy(hc).addScaledVector(this._hZ, -sp.at[0] * R0).addScaledVector(this._hR, sp.at[1] * R0).addScaledVector(this._hX, sp.at[2] * R0);
+        else _da.copy(hc).addScaledVector(_dz, -b.headR * 0.98 * s).addScaledVector(_dr, b.headR * 0.5 * s);
         if (fresh || Math.abs(r.a.pts[0].x - _da.x) + Math.abs(r.a.pts[0].z - _da.z) > 2) r.a.reset(_da.x, _da.y, _da.z);
         r.a.update(_da.x, _da.y, _da.z, dt, { ...o, gravity: 8, flutter: 4 + spd * 0.8, wind: [wind[0] * 0.8, 1.2, wind[2] * 0.8] });
-        if (r.tube) { // the ponytail's tube along the rope: full at the tie, swelling a little, then tapering to its point
-          const pts = r.a.pts, n = pts.length, tg = this._tg || (this._tg = new V3());
-          for (let i = 0; i < n; i++) { const a = pts[Math.max(0, i - 1)], e = pts[Math.min(n - 1, i + 1)]; tg.set(e.x - a.x, e.y - a.y, e.z - a.z).normalize(); limbFrame(tg, _dx, X, Z);
-            const u = i / (n - 1), rr = ((0.031 + 0.017 * Math.sin(Math.min(1, u * 2.5) * Math.PI)) * (1 - Math.pow(u, 1.5)) + 0.003) * s;
-            r.tube.ring(i, pts[i], X, tg, Z, (th) => { _LV[0] = Math.cos(th) * rr; _LV[1] = 0; _LV[2] = Math.sin(th) * rr * 0.72; return _LV; }); }
+        if (sp) this.hairCollide(r.a.pts, hc, J, s);
+        if (r.tube) { // the strand's tube along the rope: full at the root, swelling a little, then tapering to its point
+          const pts = r.a.pts, n = pts.length, tg = this._tg || (this._tg = new V3()), r0 = sp ? sp.r0 : 0.031, bu = sp ? sp.bulge : 0.017, tp = sp ? sp.taper : 1.5, tip = sp ? sp.tip : 0.003, fl = sp ? sp.flat : 0.72, br = sp && sp.braid;
+          for (let i = 0; i < n; i++) { const a = pts[Math.max(0, i - 1)], e = pts[Math.min(n - 1, i + 1)]; tg.set(e.x - a.x, e.y - a.y, e.z - a.z).normalize(); limbFrame(tg, this._hX, X, Z);
+            const u = i / (n - 1), rr = ((r0 + bu * Math.sin(Math.min(1, u * 2.5) * Math.PI)) * (1 - Math.pow(u, tp)) + tip) * s * (br ? 1 + 0.22 * Math.abs(Math.sin(u * br * Math.PI)) : 1);
+            r.tube.ring(i, pts[i], X, tg, Z, (th) => { _LV[0] = Math.cos(th) * rr; _LV[1] = 0; _LV[2] = Math.sin(th) * rr * fl; return _LV; }); }
           r.tube.commit();
         } else { r.ra.update(r.a.pts); r.ra.mat.color.set(look.hair).multiplyScalar(FX.lit * 1.6); }
         continue;

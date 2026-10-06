@@ -13,9 +13,11 @@ const silhouette = (on) => {
 if (ARGS.v) for (const kv of String(ARGS.v).split(',')) { const [k, val] = kv.split(':'); Variant.set(k, val); }
 Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) q.alive = false; Enemies.list.length = 0;
 Player.setHero(HERO, true); place(-95, 7, 0); __run(1.0); window.__cells = [];
-const H = P.J.head, aimY = H.y - P.y - 0.16;
-for (const sil of [false, true]) for (const [nm, a] of [['front', 0], ['3/4', 0.7], ['side', Math.PI / 2], ['back 3/4', Math.PI * 0.8], ['back', Math.PI]]) {
-  const yaw = P.yaw + a, c = R.camera; c.position.set(P.x + Math.sin(yaw) * 1.5, P.y + aimY + 0.05, P.z + Math.cos(yaw) * 1.5); c.lookAt(P.x, P.y + aimY, P.z); c.updateMatrixWorld();
+// (--arg head=1: closer, on the head and neck)
+const H = P.J.head, aimY = H.y - P.y - (ARGS.head ? 0.06 : 0.16), DIST = ARGS.head ? 0.9 : 1.5;
+for (const sil of [false, true]) for (const [nm, a] of [['front', 0], ['3/4', 0.7], ['side', Math.PI / 2], ['other side', -Math.PI / 2], ['back 3/4', Math.PI * 0.8]]) {
+  // (--arg head=1: round the face's own direction: her stance turns the head)
+  const yaw = (ARGS.head ? Math.atan2(P.J.faceF.x, P.J.faceF.z) : P.yaw) + a, c = R.camera; c.position.set(P.x + Math.sin(yaw) * DIST, P.y + aimY + 0.03, P.z + Math.cos(yaw) * DIST); c.lookAt(P.x, P.y + aimY, P.z); c.updateMatrixWorld();
   if (sil) silhouette(true); Game.draw(0); __cell(`${nm}${sil ? ' silhouette' : ''}`, P.x, P.y + aimY, P.z, 360); if (sil) { silhouette(false); Game.draw(0); }
 }
 await __sheet(`upper_${HERO}`, 5);

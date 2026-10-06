@@ -4,6 +4,14 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-06 · Vee from every side: feet in a sock, a jaw, deeper thighs, three hairstyles (stage 2 of the side-view pass)
+
+- **Asked:** "only tried to optimise her feet matching the refrence from one perspective ... little paper boats for feet ... human shaped sleek fleet without toes"; "her chin is all sinked into her throat"; "Her thighs are also very thin, her thigh to calves ratio don't match at all, from the side"; "Vee's hair also aren't great"; "All the issues are from every angle except the front".
+- **Built:** `sockFootGeometry`: a human foot in a sock, rows from the heel to the toe (the heel behind the ankle, the instep high at the ankle's front and falling in one curve, the inner arch raised, the ball the widest, the toe box rounding toward the big toe), mirrored left and right. Her face below the cheekbones from squareJaw's rows (`VEE_FACE`: a small chin forward, the jaw's underside rising ~4.5 cm toward the ear) and her neck's front sloping, tucked under the jaw, forward at the base. The thighs deeper in front and behind, the calves leaner (mid-thigh 17.5 cm deep, ~1.45 the calf). Hair: a strand system (`VEE_HAIR`: ropes anchored on her head, each a tube with its own width, taper and flatness; `hairCollide` keeps them off her head, neck, shoulders and back); three styles in Try options → Vee → Hair: long and loose (the default, nine strands), a fuller ponytail (four strands), a braid.
+- **Tools:** `feet-close.js` (the feet from six sides and as a side silhouette), `upper-body.js --arg head=1` (round the face's own direction), `hair-styles.js`, `hero-close.js` (the whole figure, six sides).
+- **Checked:** 51 checks pass; each change from the front, both sides, behind and running (dev/shots/vee_allround.png).
+- **Not checked:** in the user's hands; the hair against her arms and the sword (it collides with the body only).
+
 ## 2026-10-06 · The blur removed; Clyde's hair F, flowing; Vee flat-footed (stage 1 of the side-view pass)
 
 - **Asked:** "Whatever that blur implementation is, it's terrible remove it, also Vee has two swords it feels?"; "Her feet flat look better"; of Clyde's hair F: "it looks great from the side too, a bit more physics I think, like if his hair could be just a bit more flowy, the points"; "Chin line looks great best". (The whole message: FEEDBACK FB-208 to FB-218.)
