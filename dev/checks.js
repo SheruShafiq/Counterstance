@@ -252,11 +252,11 @@ check('landing', () => {
 
 // ── Options to try (CS-199): each defaults to its `def` (the first option where there's none) until the user picks; every option
 // switches and does what it says: the parry's glow follows the pick, overheads keep to their plane. (2026-10-06, the re-cut for the
-// bodies: the suits, the one skin, Vee's heels and longer legs are the defaults; the page shows only the rows that aren't hidden) ──
+// bodies: the suits, the one skin, Vee's longer legs and Clyde's lit chin line are the defaults; the page shows only the rows that aren't hidden) ──
 check('variants', () => {
   const out = [], bad = [], saved = { ...Variant.v };
   for (const [id, d] of Object.entries(Variant.defs)) { Variant.v[id] = undefined; const want = d.def || d.opts[0][0]; if (Variant.get(id) !== want) bad.push(`${id} doesn't default to ${want}`); }
-  for (const [id, want] of [['veeLook', 'B'], ['clydeLook', 'B'], ['suitSkin', 'B'], ['veeFeet', 'B'], ['veeBody', 'B'], ['clydeHair', 'A']]) if (Variant.def(id) !== want) bad.push(`${id}: the default is ${Variant.def(id)}, not ${want}`);
+  for (const [id, want] of [['veeLook', 'B'], ['clydeLook', 'B'], ['suitSkin', 'B'], ['veeBody', 'B'], ['clydeChin', 'B']]) if (Variant.def(id) !== want) bad.push(`${id}: the default is ${Variant.def(id)}, not ${want}`);
   // the overhead's path: slash3 halfway down, how far the blade points out to the side (in the chest's frame)
   const side = (key) => { Variant.v.bladeArc = key; const p = basePose(); Animator.evalClip(A.slash3, 0.16, copyPose(A.STANCE), p); return Math.abs(Math.sin(p.bY) * Math.cos(p.bP)); };
   const sa = side('A'), sb = side('B'); out.push(`slash3 halfway, the blade out to the side: A ${sa.toFixed(2)}, B ${sb.toFixed(2)}`);
@@ -324,40 +324,19 @@ check('suitSkin', () => {
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join('; ') : '') + errsOut() };
 });
 
-// ── Vee's heels and long legs (2026-10-06, Try options "Vee's feet" B and "Vee's body" B, off by default): on the heels her ankles
-// stand VEE_HEEL off the ground and her hips as much higher, the same pose on a taller stand (rig.js b.heel); the long legs raise her
-// hips by their 7 cm; the skin builds closed on that body (SKIN_AUDIT); and put back, she is as she was ──
-check('veeHeels', () => {
-  const out = [], bad = [], keep = ['veeLook', 'veeFeet', 'veeBody', 'suitSkin'].map((k) => [k, Variant.get(k)]), near = (a, b, t = 0.012) => Math.abs(a - b) < t;
-  const stand = () => { const P = fresh(); P.setHero('vee', true); place(-95, 0, 0); __run(0.6); const J = P.J; return { ank: Math.min(J.ftR.y, J.ftL.y) - P.y, hip: J.hip.y - P.y, shin: J.knR.distanceTo(J.ftR), fig: P.fig }; };
-  Variant.set('veeLook', 'B'); Variant.set('suitSkin', 'B'); Variant.set('veeFeet', 'A'); Variant.set('veeBody', 'A'); const a = stand();
-  Variant.set('veeFeet', 'B'); const h = stand();
+// ── Vee's longer legs (2026-10-06, Try options → Vee → Legs, "longer" by default): her hips 7 cm higher on the same pose, the shins
+// 53 cm; the skin builds closed on that body (SKIN_AUDIT); and switched back, she is as she was ──
+check('veeLegs', () => {
+  const out = [], bad = [], keep = ['veeLook', 'veeBody', 'suitSkin'].map((k) => [k, Variant.get(k)]), near = (a, b, t = 0.012) => Math.abs(a - b) < t;
+  const stand = () => { const P = fresh(); P.setHero('vee', true); place(-95, 0, 0); __run(0.6); const J = P.J; return { hip: J.hip.y - P.y, shin: J.knR.distanceTo(J.ftR), fig: P.fig }; };
+  Variant.set('veeLook', 'B'); Variant.set('suitSkin', 'B'); Variant.set('veeBody', 'A'); const a = stand();
   SKIN_AUDIT = true; SKIN_CACHE.clear(); Variant.set('veeBody', 'B'); const l = stand(); SKIN_AUDIT = false;
-  out.push(`heels: the ankles ${(100 * (h.ank - a.ank)).toFixed(1)} cm up, the hips ${(100 * (h.hip - a.hip)).toFixed(1)} cm; long legs: the hips ${(100 * (l.hip - h.hip)).toFixed(1)} cm more`);
-  if (!near(h.ank - a.ank, VEE_HEEL) || !near(h.hip - a.hip, VEE_HEEL)) bad.push('the heels do not lift her');
-  if (!near(l.hip - h.hip, 0.07, 0.02) || !near(l.shin, 0.53, 0.01)) bad.push('the long legs');
-  if (!h.fig.parts.some((p) => p.k === 'boot' && p.sole)) bad.push('no heel');
+  out.push(`longer legs: the hips ${(100 * (l.hip - a.hip)).toFixed(1)} cm higher, the shins ${(100 * l.shin).toFixed(1)} cm`);
+  if (!near(l.hip - a.hip, 0.07, 0.02) || !near(l.shin, 0.53, 0.01)) bad.push('the long legs');
   const sk = l.fig.skin, au = sk && sk.b.audit; if (!au || !(au.open === au.ends && !au.three && !au.sameWay && !au.folds && !au.centreFolds && au.minAreaMm2 > 0.5)) bad.push('the skin on the long legs');
-  else out.push('the skin on the long legs closed, none folded');
-  for (const [k, v] of keep) Variant.set(k, v); SKIN_CACHE.clear();
-  Variant.set('veeFeet', 'A'); Variant.set('veeBody', 'A'); if (!(BUILD.vee.hipH === 0.96 && !BUILD.vee.heel && BUILD.vee.sh === 0.48)) bad.push('not put back: ' + JSON.stringify([BUILD.vee.hipH, BUILD.vee.heel, BUILD.vee.sh]));
-  for (const [k, v] of keep) Variant.set(k, v); Player.setHero('vee', true);
-  return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join('; ') : '') + errsOut() };
-});
-
-// ── The body blur only for parts that moved (2026-10-06, the user: "What's that weird translucent, white block I keep seeing on both
-// characters everytime I move the camera even the slightest bit"): with the hero standing and the camera orbiting at a mouse's pace
-// (3° a frame) no copies are drawn, body or blade; a double jump's somersault still blurs ──
-check('blurOrbit', () => {
-  const out = [], bad = [], keep = [Settings.get('bodyBlur'), Settings.get('objectBlur'), Settings.get('motionFx')], yaw0 = Cam.yaw; Settings.set('bodyBlur', 1); Settings.set('objectBlur', 1); Settings.set('motionFx', 1);
-  for (const hero of ['vee', 'clyde']) {
-    const P = fresh(); P.setHero(hero, true); place(-95, 0, 0); __run(0.8);
-    let orbit = 0; __run(0.3, () => { Cam.yaw += 0.052; orbit = Math.max(orbit, MotionBlur.dark.m.count + MotionBlur.glow.m.count); });
-    __run(0.5); tap('Space'); __run(0.35); tap('Space'); let flip = 0; __run(0.3, () => { flip = Math.max(flip, MotionBlur.dark.m.count); }); __run(1.2);
-    out.push(`${hero}: orbiting ${orbit} copies, somersault ${flip}`); if (orbit) bad.push(hero + ' blurs while only the camera moves'); if (!flip) bad.push(hero + ' no blur in a somersault');
-  }
-  // (put back: the camera's turn and Vee, or the checks after it aim the wrong way, 2026-10-06: seven failed)
-  Settings.set('bodyBlur', keep[0]); Settings.set('objectBlur', keep[1]); Settings.set('motionFx', keep[2]); Cam.yaw = yaw0; Player.setHero('vee', true); fresh();
+  else out.push('the skin on them closed, none folded');
+  Variant.set('veeBody', 'A'); if (!(BUILD.vee.hipH === 0.96 && BUILD.vee.sh === 0.48)) bad.push('not put back: ' + JSON.stringify([BUILD.vee.hipH, BUILD.vee.sh]));
+  for (const [k, v] of keep) Variant.set(k, v); SKIN_CACHE.clear(); Player.setHero('vee', true);
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join('; ') : '') + errsOut() };
 });
 

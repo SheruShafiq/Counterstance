@@ -48,11 +48,6 @@ const Variant = {
     // (2026-10-06, the user: "Vee's figure is starting to come together but still looks no where near as sleek as the original design
     // reference". Measured off image 20: her thigh and shin are the reference's length; its legs are longer by its pointed feet and a
     // shorter torso)
-    veeFeet: {
-      group: 'vee', def: 'B', name: 'Feet', short: "Vee's feet",
-      opts: [['A', 'flat', 'the suit foot: a low heel, the toe a soft point'],
-        ['B', 'heels', "she stands 9.5 cm up on a thin heel, the toe a point: the line of her leg runs on through the foot, as the reference's pointed feet do"]],
-    },
     veeBody: {
       group: 'vee', def: 'B', name: 'Legs', short: "Vee's legs",
       opts: [['A', 'as before', 'her old proportions'],
@@ -60,21 +55,12 @@ const Variant = {
     },
     // (2026-10-06, the user: "genuinely fuck that hair, we desperately need something else"; "We can skip the ears if it helps"; "What if
     // we give the chin some kind outline?")
-    clydeHair: {
-      group: 'clyde', name: 'Hair', short: "Clyde's hair",
-      opts: [['A', 'slicked back', 'the heavy slicked-back volume'],
-        ['B', 'close crop', 'short and tight to the skull, a jagged fringe at the hairline'],
-        ['C', 'swept points', 'sleek over the skull, the ends lifting off behind in points'],
-        ['D', 'topknot', 'pulled back tight into a short knot at the crown'],
-        ['E', 'shaved', 'the skull bare'],
-        ['F', 'slicked back + points', "the slicked-back volume, with C's points flicking out behind it"]],
-    },
     clydeEars: {
       group: 'clyde', name: 'Ears', short: "Clyde's ears",
       opts: [['A', 'on', 'small ears close to the head'], ['B', 'off', 'one clean shape from the skull to the jaw']],
     },
     clydeChin: {
-      group: 'clyde', name: 'Chin line', short: "Clyde's chin",
+      group: 'clyde', def: 'B', name: 'Chin line', short: "Clyde's chin",
       opts: [['A', 'none', 'no line'], ['B', 'lit', 'a razor-thin white line along the jaw and under the chin'],
         ['C', 'ridge', 'a fine dark ridge along the jaw that only the edge light catches']],
     },
@@ -95,7 +81,7 @@ const Variant = {
   def(id) { const d = this.defs[id]; return d ? d.def || d.opts[0][0] : 'A'; },
   get(id) { const d = this.defs[id]; return (d && this.v[id] && d.opts.some((o) => o[0] === this.v[id])) ? this.v[id] : this.def(id); },
   is(id, key) { return this.get(id) === key; },
-  set(id, key) { this.v[id] = key; this.save(); if (/^clyde(Body|Look|Hair|Ears|Chin)$/.test(id) && typeof applyClydeBody === 'function') { applyClydeBody(clydeBodyKey()); this.rebuild('clyde'); } if (/^vee(Body|Feet|Look)$/.test(id) && typeof applyVeeBody === 'function') applyVeeBody(); if (id === 'veeLook' || id === 'veeBody' || id === 'veeFeet') this.rebuild('vee'); if (id === 'suitSkin') { this.rebuild('vee'); this.rebuild('clyde'); } if (/Look$|^suitSkin$|^clydeBody$|^vee(Body|Feet)$/.test(id) && typeof prebuildSuits === 'function') prebuildSuits(); },
+  set(id, key) { this.v[id] = key; this.save(); if (/^clyde(Body|Look|Ears|Chin)$/.test(id) && typeof applyClydeBody === 'function') { applyClydeBody(clydeBodyKey()); this.rebuild('clyde'); } if (/^vee(Body|Look)$/.test(id) && typeof applyVeeBody === 'function') applyVeeBody(); if (id === 'veeLook' || id === 'veeBody') this.rebuild('vee'); if (id === 'suitSkin') { this.rebuild('vee'); this.rebuild('clyde'); } if (/Look$|^suitSkin$|^clydeBody$|^veeBody$/.test(id) && typeof prebuildSuits === 'function') prebuildSuits(); },
   rebuild(h) { for (const P of [typeof Player !== 'undefined' && Player, typeof Partner !== 'undefined' && Partner]) { if (!P || !P.figs || !P.figs[h]) continue; P.figs[h].setVisible(false); P.figs[h].dispose(); delete P.figs[h]; if (P.hero === h && P.useFig) P.useFig(h); } }, // a body option: the figure made again
   // what is switched from its default right now, in words, for the HUD's corner and a bug report
   label(id) { const d = this.defs[id], o = d.opts.find((q) => q[0] === this.get(id)); return o ? o[1] : this.get(id); },

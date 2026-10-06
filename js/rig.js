@@ -208,10 +208,8 @@ function solveRig(ent, J) {
   frame(hipYaw, _t1, _t2);
   J.hpR.copy(J.hip).addScaledVector(_t2, 0.1 * s).addScaledVector(_U, -0.04 * s);
   J.hpL.copy(J.hip).addScaledVector(_t2, -0.1 * s).addScaledVector(_U, -0.04 * s);
-  // (b.heel: a hero standing on heels, Vee's suit with "Vee's feet" B, 2026-10-06: her ankles that high off the ground, her hips raised
-  // as much in hipH, so every pose is the same pose on a taller stand)
-  const hl = b.heel || 0, fR = new V3().copy(J.root).addScaledVector(Rt, p.fRx * s).addScaledVector(F, p.fRz * s).addScaledVector(_U, (p.fRy + hl) * s);
-  const fL = new V3().copy(J.root).addScaledVector(Rt, p.fLx * s).addScaledVector(F, p.fLz * s).addScaledVector(_U, (p.fLy + hl) * s);
+  const fR = new V3().copy(J.root).addScaledVector(Rt, p.fRx * s).addScaledVector(F, p.fRz * s).addScaledVector(_U, p.fRy * s);
+  const fL = new V3().copy(J.root).addScaledVector(Rt, p.fLx * s).addScaledVector(F, p.fLz * s).addScaledVector(_U, p.fLy * s);
   const pkR = new V3().copy(F).addScaledVector(Rt, 0.25), pkL = new V3().copy(F).addScaledVector(Rt, -0.25);
   if (p.kR) pkR.applyAxisAngle(_t1.subVectors(fR, J.hpR).normalize(), p.kR);
   if (p.kL) pkL.applyAxisAngle(_t1.subVectors(fL, J.hpL).normalize(), p.kL);

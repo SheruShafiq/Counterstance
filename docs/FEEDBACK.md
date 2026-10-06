@@ -33,6 +33,17 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-205 | "try options are confusing as hell I have no idea what am turning off or on" | **fixed** the page cut to the body parts, by hero, in words, each row saying what's on; picks reset once |
 | FB-206 | "I can't test a thing about Vee's body because all her clothes are still on." | **fixed** the suits are the default for both heroes |
 | FB-207 | "What's that weird translucent, white block I keep seeing on both characters everytime I move the camera even the slightest bit...? It's really annoying." | **fixed** the body blur drew copies when only the camera moved, sized for the old clothes; check `blurOrbit` (chat, 2026-10-06) |
+| FB-208 | "Whatever that blur implementation is, it's terrible remove it" | **done** the body and blade blur removed, its settings too (GDD 16.2) (chat, 2026-10-06) |
+| FB-209 | "also Vee has two swords it feels?" | **fixed, most likely** the blur's ghost copy of the blade; gone with it (she carries one katana; the scabbard shows only in the iai stances) |
+| FB-210 | "Vee's body looks soo good! Some small polishes are needed of course but her body looks AWESOME! We are so close to perfection!" | **approved** (BOARD §5) |
+| FB-211 | "Her feet flat look better, but I can tell that you only tried to optimise her feet matching the refrence from one perspective ... it's like little paper boats for feet ... the Alien X female designs essentially just have human shaped sleek fleet without toes. Like how beautiful feet would look in perfect socks or latex" | **done** the heels removed; **in progress** human feet in a sock |
+| FB-212 | "Vee's hair also aren't great... it's just not good, I don't like the style" | **in progress** options |
+| FB-213 | "Her face looks perfect from front but looks very wrong from the side, her chin is all sinked into her throat..." | **in progress** |
+| FB-214 | "Her thighs are also very thin, her thigh to calves ratio don't match at all, from the side." | **in progress** |
+| FB-215 | "All the issues are from every angle except the front, which makes sense whatever your desing method is, only accounts for front." | **agreed** the measuring was front-only; side and 3/4 views from now (lessons) |
+| FB-216 | "Clyde also looks incredible from the front, his chest/frame feels a little too wide, but in general he's the best he's ever looked in a long time. Needs hefty reviewing from his sides, all his animations especially need to be redone, they don't suit his body at all" | **in progress** the frame, the sides; **queued** his animations, after the bodies |
+| FB-217 | "Nevermind on Clyde's hair I just tried the last variant, the one with points, it looks great from the side too, a bit more physics I think, like if his hair could be just a bit more flowy, the points, it'll be perfect I bet." | **done** F is his hair (the other cuts removed); the points on their own looser spring with a flutter |
+| FB-218 | "Chin line looks great best, except it also highlights how humanly incorrect his chin is.... It doesn't look bad, but it does look very inaccurate..." | **done** the lit line by default; **in progress** a human jaw |
 
 ## 2026-10-05 (in chat, after the subtle prompt)
 

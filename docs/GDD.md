@@ -1098,7 +1098,9 @@ The user chose **shadow shapes** (2026-10-03, QUESTIONS 135), then: "Okay, make 
 - **Everything to account for is in [CHARACTERS.md](CHARACTERS.md):** the sketch-to-game pipeline, a continuous body through the joints, clothing as the main "looks better than it is" trick, motion and lighting tricks, the technical checklist (afterimages, the kill split, co-op, phones, settings) and the questions for the design session.
 
 
-### 16.2 Motion blur: bodies and blades, never the world · SETTLED (2026-10-02, CS-164)
+### 16.2 Motion blur: bodies and blades, never the world · REMOVED (2026-10-06; was SETTLED 2026-10-02, CS-164)
+**Removed 2026-10-06:** "Whatever that blur implementation is, it's terrible remove it" (after its copies stood off the slim suits as translucent blocks whenever the camera moved, and its ghost blade read as "two swords"). No blur of bodies or blades now; the sword's own trails are a separate effect and stay. What it was, for history:
+
 The user: "I hate world motion blur, but character blur or object blur like on the gun or sword is great!"
 - **What blurs:** any limb or blade that moved fast **relative to the camera** since the last frame gets a few in-between copies between where it was and where it is, fading toward the old end (`MotionBlur`, fx.js). Bodies are dark copies with a faint rim streak; blades are dense steel streaks (up to 18), so a swing reads as one smear.
 - **What never blurs:** the world, and anything the camera follows (your body while running). A blink (more than 2.5 m in a frame) doesn't either: the ghosts own those.

@@ -4,6 +4,13 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-06 · The blur removed; Clyde's hair F, flowing; Vee flat-footed (stage 1 of the side-view pass)
+
+- **Asked:** "Whatever that blur implementation is, it's terrible remove it, also Vee has two swords it feels?"; "Her feet flat look better"; of Clyde's hair F: "it looks great from the side too, a bit more physics I think, like if his hair could be just a bit more flowy, the points"; "Chin line looks great best". (The whole message: FEEDBACK FB-208 to FB-218.)
+- **Built:** the object and body motion blur removed (fx.js `MotionBlur`, its two settings, its check; GDD 16.2). Vee carries one katana: the "two swords" was most likely the blur's ghost blade. Clyde's hair is F (the cuts B-E, their cap and the Try row removed); its points ride their own looser spring (lagging 1.8x, ±10 cm) with a flutter that grows with speed, each strand out of phase (`fw`, `ph` in clumpHair). The heels removed (the option, the foot, the rig's lift). The chin line lit by default. Check `veeHeels` became `veeLegs`.
+- **Checked:** 51 checks pass; Clyde's hair at a stand, a run, a sprint, a stop and a turn (dev/scenarios/hair-motion.js).
+- **Not checked:** the hair's flow in the user's hands.
+
 ## 2026-10-06 · The translucent blocks when the camera moved (the body blur)
 
 - **Asked:** "What's that weird translucent, white block I keep seeing on both characters everytime I move the camera even the slightest bit...? It's really annoying."

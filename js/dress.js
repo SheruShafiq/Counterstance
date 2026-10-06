@@ -260,8 +260,8 @@ function skullAt(g, W = 40, H = 28) {
   };
 }
 function clumpHair(R, clumps, skull = null) {
-  const pos = [], idx = [], wt = [], c = new V3(), t = new V3(), n = new V3(), bn = new V3(), q = new V3(), sk = new V3();
-  for (const cl of clumps) {
+  const pos = [], idx = [], wt = [], fw = [], ph = [], c = new V3(), t = new V3(), n = new V3(), bn = new V3(), q = new V3(), sk = new V3();
+  for (let ci = 0; ci < clumps.length; ci++) { const cl = clumps[ci];
     const pts = cl.path, N = cl.seg || 12, S = cl.sides || 8, base = pos.length / 3, m = pts.length - 1;
     const at = (u, out) => {
       const f = Math.min(m - 1e-6, Math.max(0, u) * m), i = Math.floor(f), k = f - i, p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(m, i + 2)];
@@ -274,12 +274,13 @@ function clumpHair(R, clumps, skull = null) {
       const u = i / N; at(u, c); at(u + 0.01, q); t.subVectors(q, c).normalize();
       n.copy(c).normalize(); n.addScaledVector(t, -n.dot(t)).normalize(); bn.crossVectors(t, n); // n: off the head, bn: across it
       const w = cl.w * R * Math.pow(Math.max(0, 1 - u), cl.taper ?? 0.9) * (u < 0.1 ? 0.7 + 3 * u : 1) + 0.0008, th = w * (cl.flat ?? 0.45);
-      for (let j = 0; j < S; j++) { const a = j / S * TAU, ca = Math.cos(a), sa = Math.sin(a), ln = th * (sa > 0 ? sa : sa * 0.55) * (0.4 + 0.6 * Math.abs(sa)); pos.push(c.x + bn.x * ca * w + n.x * ln, c.y + bn.y * ca * w + n.y * ln, c.z + bn.z * ca * w + n.z * ln); wt.push(cl.sway === false ? 0 : u); } // a lens, not a tube: sharp at its sides like a drawn clump, full on top, flatter underneath
+      for (let j = 0; j < S; j++) { const a = j / S * TAU, ca = Math.cos(a), sa = Math.sin(a), ln = th * (sa > 0 ? sa : sa * 0.55) * (0.4 + 0.6 * Math.abs(sa)); pos.push(c.x + bn.x * ca * w + n.x * ln, c.y + bn.y * ca * w + n.y * ln, c.z + bn.z * ca * w + n.z * ln); wt.push(cl.sway === false ? 0 : u); fw.push(cl.flow ? u : 0); ph.push(ci * 1.7); } // a lens, not a tube: sharp at its sides like a drawn clump, full on top, flatter underneath
     }
     for (let i = 0; i < N; i++) for (let j = 0; j < S; j++) { const a = base + i * S + j, b = base + i * S + (j + 1) % S; idx.push(a, a + S, b, b, a + S, b + S); }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(idx); g.computeVertexNormals();
-  return { geo: g, base: Float32Array.from(pos), w: Float32Array.from(wt) };
+  // (fw: how much of a strand flows on its own spring and flutters (Clyde's points), along it; ph: each strand's phase, so they don't move as one)
+  return { geo: g, base: Float32Array.from(pos), w: Float32Array.from(wt), fw: Float32Array.from(fw), ph: Float32Array.from(ph), flow: fw.some((x) => x > 0) };
 }
 const HAIR = {
   // Clyde: slicked back with heavy volume (the user, 2026-10-04: "just make it flowy heavy volume slick back"): five broad clumps
@@ -302,39 +303,17 @@ const HAIR = {
     for (const x0 of [-0.42, -0.14, 0.14, 0.42]) out.push({ w: Math.abs(x0) > 0.3 ? 0.34 : 0.4, flat: 0.4, taper: 0.45, sway: false, path: [C(31, x0, 1.03), C(78, x0 * 0.85, 1.11), C(122, x0 * 0.45, 1.09), C(151, x0 * 0.08, 1.05)] });
     for (const sd of [1, -1]) out.push({ w: 0.3, flat: 0.4, taper: 0.45, sway: false, path: [C(52, sd * 1.15, 1.0), C(108, sd * 1.15, 1.05), C(140, sd * 0.5, 1.05), C(152, sd * 0.08, 1.04)] });
     return out; })(),
-  // Clyde's new cuts (Try options → "Clyde's hair", 2026-10-06; the user: "genuinely fuck that hair, we desperately need something
-  // else"): B a close crop, short jagged clumps at the hairline; C swept-back points, sleek over the skull, the ends lifting off it
-  // behind like the reference's horns; D pulled back tight into a short topknot; E shaved to the skull, the reference's bare head
-  clydeB: (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [];
-    [-0.46, -0.3, -0.15, 0, 0.15, 0.3, 0.46].forEach((x0, i) => out.push({ w: 0.24, flat: 0.5, taper: 1.2, sway: false, seg: 8, path: [C(24 + (i % 2) * 3, x0, 1.01), C(46, x0 * 1.02, 1.075 + 0.015 * (i % 2)), C(68, x0 * 1.06, 1.06)] }));
-    for (const x0 of [-0.36, -0.12, 0.12, 0.36]) out.push({ w: 0.26, flat: 0.45, taper: 1.1, sway: false, seg: 8, path: [C(62, x0, 1.03), C(98, x0, 1.065), C(128, x0 * 0.9, 1.04)] });
-    return out; })(),
-  clydeC: (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [];
-    [-0.42, -0.25, -0.08, 0.08, 0.25, 0.42].forEach((x0, i) => out.push({ w: 0.3, flat: 0.5, taper: 0.85, seg: 16, path: [C(25 + (i % 2) * 3, x0, 1.015), C(68, x0, 1.06), C(112, x0 * 0.94, 1.075), C(140, x0 * 0.88, 1.17 + 0.03 * (i % 2)), C(153, x0 * 0.86, 1.44 + 0.06 * (i % 2))] }));
-    for (const sd of [1, -1]) out.push({ w: 0.27, flat: 0.48, taper: 0.85, seg: 14, path: [C(42, sd * 1.0, 1.0), C(104, sd * 1.04, 1.04), C(146, sd * 0.78, 1.14), C(160, sd * 0.72, 1.36)] });
-    return out; })(),
-  clydeD: (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [];
-    for (const x0 of [-0.5, -0.25, 0, 0.25, 0.5]) out.push({ w: 0.2, flat: 0.22, taper: 0.3, sway: false, seg: 10, path: [C(25, x0, 1.01), C(70, x0 * 0.8, 1.035), C(108, x0 * 0.35, 1.04), C(124, x0 * 0.08, 1.04)] }); // combed back tight to the knot
-    out.push({ w: 0.3, flat: 0.95, taper: 0.55, seg: 10, path: [C(116, 0, 1.0), C(130, 0, 1.13), C(145, 0, 1.3), C(155, 0, 1.47)] }); // the topknot, pointing back and up
-    return out; })(),
-  clydeE: [],
-  // F (2026-10-06, the user: "I love his C silhouette the most because of those hair strands sticking out but overall A is his best
-  // hair"): A as it is, on the ball, and from under the back of its crown C's strands, lifting off behind it in points
+  // his hair (2026-10-06, the user: "I love his C silhouette the most because of those hair strands sticking out but overall A is his
+  // best hair", then of F: "the one with points, it looks great from the side too"): A as it is, and from under the back of its crown
+  // strands lifting off behind it in points, flowing on their own (fw, update)
   clydeF: null,
 };
 HAIR.clydeF = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [...HAIR.clyde];
-  [-0.36, -0.12, 0.12, 0.36].forEach((x0, i) => out.push({ w: 0.25, flat: 0.5, taper: 0.85, seg: 14, path: [C(96, x0, 1.2), C(134, x0 * 0.92, 1.22), C(157, x0 * 0.88, 1.33 + 0.03 * (i % 2)), C(169, x0 * 0.86, 1.56 + 0.06 * (i % 2))] }));
-  for (const sd of [1, -1]) out.push({ w: 0.23, flat: 0.48, taper: 0.85, seg: 12, path: [C(80, sd * 0.86, 1.16), C(128, sd * 0.84, 1.18), C(156, sd * 0.72, 1.3), C(168, sd * 0.68, 1.5)] });
+  [-0.36, -0.12, 0.12, 0.36].forEach((x0, i) => out.push({ flow: true, w: 0.25, flat: 0.5, taper: 0.85, seg: 14, path: [C(96, x0, 1.2), C(134, x0 * 0.92, 1.22), C(157, x0 * 0.88, 1.33 + 0.03 * (i % 2)), C(169, x0 * 0.86, 1.56 + 0.06 * (i % 2))] }));
+  for (const sd of [1, -1]) out.push({ flow: true, w: 0.23, flat: 0.48, taper: 0.85, seg: 12, path: [C(80, sd * 0.86, 1.16), C(128, sd * 0.84, 1.18), C(156, sd * 0.72, 1.3), C(168, sd * 0.68, 1.5)] });
   return out; })();
-// the cap under the clumps for each of Clyde's cuts: [how far its line comes down, how far it stands off the skull]
-const CLYDE_CAP = {
-  A: [(ph) => 0.4 - 0.34 * (1 - Math.cos(ph)) * 0.5 - 0.38 * lobe(ph, Math.PI, 0.9) + 0.08 * (lobe(ph, 1.0, 0.3) + lobe(ph, -1.0, 0.3)), (th) => 0.03 + 0.02 * Math.cos(th)],
-  B: [(ph) => 0.42 - 0.3 * (1 - Math.cos(ph)) * 0.5 - 0.42 * lobe(ph, Math.PI, 0.9) + 0.06 * (lobe(ph, 1.0, 0.3) + lobe(ph, -1.0, 0.3)), (th) => 0.022 + 0.012 * Math.cos(th)],
-  C: [(ph) => 0.42 - 0.3 * (1 - Math.cos(ph)) * 0.5 - 0.4 * lobe(ph, Math.PI, 0.9) + 0.08 * (lobe(ph, 1.0, 0.3) + lobe(ph, -1.0, 0.3)), (th) => 0.018 + 0.01 * Math.cos(th)],
-  D: [(ph) => 0.44 - 0.3 * (1 - Math.cos(ph)) * 0.5 - 0.42 * lobe(ph, Math.PI, 0.9) + 0.06 * (lobe(ph, 1.0, 0.3) + lobe(ph, -1.0, 0.3)), () => 0.014],
-  E: [(ph) => 0.4 - 0.3 * (1 - Math.cos(ph)) * 0.5 - 0.44 * lobe(ph, Math.PI, 0.9) + 0.04 * (lobe(ph, 1.0, 0.3) + lobe(ph, -1.0, 0.3)), () => 0.006],
-};
-CLYDE_CAP.F = CLYDE_CAP.A;
+// the cap under Clyde's clumps: [how far its line comes down, how far it stands off the skull]
+const CLYDE_CAP = [(ph) => 0.4 - 0.34 * (1 - Math.cos(ph)) * 0.5 - 0.38 * lobe(ph, Math.PI, 0.9) + 0.08 * (lobe(ph, 1.0, 0.3) + lobe(ph, -1.0, 0.3)), (th) => 0.03 + 0.02 * Math.cos(th)];
 // the jaw's line (Try options → "Clyde's chin", 2026-10-06; the user: "What if we give the chin some kind outline?"): on each column of
 // the head's sphere, where its surface turns from facing out to facing down, the front 200 degrees, ear to ear under the chin
 function jawLine(g, W = 41, H = 29) {
@@ -359,10 +338,10 @@ BUILD.vee = { hipH: 0.96, torso: 0.5, neck: 0.07, headR: 0.098, ua: 0.28, fa: 0.
 // Vee's body (Try options → "Vee's body", 2026-10-06; the user: "still looks no where near as sleek as the original design reference").
 // Measured off image 20, her thigh and shin are about the reference's length; its legs are longer because it stands on pointed feet
 // (a foot's length below the ankle) and its torso is shorter. B: the shins 5 cm longer, the thighs 2, the torso 2 cm shorter (she stands
-// 5 cm taller); with the heels (Vee's feet, B) her crotch is at 54% of her height, the reference's 56%, hers was 49%
-// (and her heels, "Vee's feet" B, in her suit only: she stands on them, VEE_HEEL up, rig.js)
-const VEE_BODIES = { A: { hipH: 0.96, torso: 0.5, th: 0.48, sh: 0.48 }, B: { hipH: 1.03, torso: 0.48, th: 0.5, sh: 0.53 } }, VEE_HEEL = 0.095;
-function applyVeeBody() { const v = VEE_BODIES[Variant.get('veeBody')] || VEE_BODIES.A, heel = Variant.get('veeFeet') === 'B' && Variant.get('veeLook') !== 'A' ? VEE_HEEL : 0; Object.assign(BUILD.vee, v, { hipH: v.hipH + heel, heel }); }
+// 5 cm taller)
+// (her heels went the same day, the user: "Her feet flat look better")
+const VEE_BODIES = { A: { hipH: 0.96, torso: 0.5, th: 0.48, sh: 0.48 }, B: { hipH: 1.03, torso: 0.48, th: 0.5, sh: 0.53 } };
+function applyVeeBody() { Object.assign(BUILD.vee, VEE_BODIES[Variant.get('veeBody')] || VEE_BODIES.A); }
 applyVeeBody();
 BUILD.clyde = { hipH: 0.99, torso: 0.6, neck: 0.06, headR: 0.104, ua: 0.32, fa: 0.3, th: 0.49, sh: 0.49, sw: 0.225, blade: 0.98, hilt: 0.26, r: { torsoW: 0.235, torsoD: 0.13, ua: 0.072, fa: 0.058, th: 0.088, sh: 0.064, neck: 0.062 } };
 const DRESS = {
@@ -1146,7 +1125,7 @@ class HeroFigure extends Figure {
     const mesh = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; D.add(m); return m; };
     const L = look, c = L.cloth, b = build;
     this.mSkin = T(L.skin); this.mHair = T(L.hair, { rimK: 0.45 }); // (hair keeps a thinner edge than skin and cloth: brighter, its clumps striped like a helmet)
-    const isC = L === DRESS.clyde, cut = isC ? Variant.get('clydeHair') : null, chinK = isC ? Variant.get('clydeChin') : 'A';
+    const isC = L === DRESS.clyde, chinK = isC ? Variant.get('clydeChin') : 'A';
     // (her head in the suit, 2026-10-06: image 20's is a long oval, 1.45 times as tall as wide, to a pointed chin; hers was nearly round)
     const veeSuit = !isC && OUTFIT.vee() !== 'A', HD = veeSuit ? { jaw: 0.46, long: 0.2, chin: 0.1 } : L; this.headS = veeSuit ? [0.86, 1.06, 0.96] : [0.93, 1.05, 0.98]; if (veeSuit) this.neckK = VEE_NECK;
     this.headM = mesh(headGeometry(b.headR, HD.jaw, HD.long || 0, HD.chin || 0, L.face || null), this.mSkin);
@@ -1157,10 +1136,10 @@ class HeroFigure extends Figure {
     if (!isC || Variant.get('clydeEars') === 'A') { const eg = new THREE.SphereGeometry(1, 12, 9), R0 = b.headR, mE = T(L.skin, { rimK: 0.3 }), fl = L.face ? 1 : 0; for (const sd of [1, -1]) { const e = new THREE.Mesh(eg, mE); e.scale.set(R0 * (fl ? 0.07 : 0.09), R0 * 0.27, R0 * 0.19); e.position.set(sd * R0 * (fl ? 0.915 : 0.93), -R0 * 0.1, -R0 * 0.08); e.rotation.y = -sd * 0.22; e.frustumCulled = false; this.headM.add(e); } } // the ears, small and close, a quiet edge (a head without them reads as an egg; bigger, they glowed like headphones)
     if (L.ponytail) { // Vee: swept back off her face into the ponytail; the cap under the clumps (in the suit, on her skull, as Clyde's new cuts)
       this.skullFit = OUTFIT.vee() !== 'A'; this.hairM = mesh(hairGeometry(b.headR, (ph) => 0.52 - 0.62 * (1 - Math.cos(ph)) * 0.5 * 1.3 + 0.1 * lobe(ph, 0.35, 0.3) - 0.22 * lobe(ph, -0.3, 0.3), (th, ph) => (this.skullFit ? 0.02 : 0.05) + 0.04 * lobe(ph, Math.PI, 1.2) * Math.sin(th), this.skullFit ? skullAt(this.headM.geometry) : null), this.mHair);
-    } else { // Clyde: tight at the sides under the clumps (the cap of the cut picked; F's is A's, on the ball)
-      const cap = CLYDE_CAP[cut] || CLYDE_CAP.A; this.skullFit = cut !== 'A' && cut !== 'F'; this.hairM = mesh(hairGeometry(b.headR, cap[0], cap[1], this.skullFit ? skullAt(this.headM.geometry) : null), this.mHair);
+    } else { // Clyde: tight at the sides under the clumps
+      this.hairM = mesh(hairGeometry(b.headR, CLYDE_CAP[0], CLYDE_CAP[1]), this.mHair);
     }
-    this.hairC = clumpHair(b.headR, L.ponytail ? HAIR.vee : this.skullFit ? HAIR['clyde' + cut] : cut === 'F' ? HAIR.clydeF : HAIR.clyde, this.skullFit ? skullAt(this.headM.geometry) : null); this.clumpM = mesh(this.hairC.geo, this.mHair); this.hsw = { o: [0, 0, 0], v: [0, 0, 0] };
+    this.hairC = clumpHair(b.headR, L.ponytail ? HAIR.vee : HAIR.clydeF, this.skullFit ? skullAt(this.headM.geometry) : null); this.clumpM = mesh(this.hairC.geo, this.mHair); this.hsw = { o: [0, 0, 0], v: [0, 0, 0] };
     this.hairM.material.side = THREE.DoubleSide;
     this.neck = loft(4, 12, this.mSkin);
     this.chains = { armR: new Chain(), armL: new Chain(), legR: new Chain(), legL: new Chain(), neck: new Chain() };
@@ -1169,9 +1148,6 @@ class HeroFigure extends Figure {
     const who = L === DRESS.vee ? 'vee' : 'clyde', fit = this.outfit = OUTFIT[who]();
     if (fit !== 'A') this.makeSuit(T, loft, mesh, who, fit); else if (who === 'vee') this.makeVee(T, loft, mesh); else this.makeClyde(T, loft, mesh);
     for (const p of this.parts) if (p.sim && p.l) { p.sp = new Float32Array(p.l.R * 3); p.sv = new Float32Array(p.l.R * 3); p.warm = false; }
-    // what the body blur smears for each segment (torso, the arms, the legs, the head, the blade): the dark, a breath of the cloth's colour
-    const seg = fit !== 'A' ? Array(11).fill('#20232a') : L === DRESS.vee ? [c.shirt, c.shirt, L.skin, c.shirt, L.skin, c.trousers, c.trousers, c.trousers, c.trousers, L.hair, '#000'] : [c.henley, c.henley, L.skin, c.henley, L.skin, c.joggers, c.joggers, c.joggers, c.joggers, L.hair, '#000'];
-    this.segBase = seg.map((h) => { const k = new THREE.Color(h); return [0.01 + k.r * 0.06, 0.01 + k.g * 0.06, 0.012 + k.b * 0.06]; });
   }
 
   // ── Vee: the cream cropped shirt (a spread collar, open in a deep V down to a fitted band with two snaps, the elbow sleeves
@@ -1263,11 +1239,7 @@ class HeroFigure extends Figure {
     }
     for (const side of ['R', 'L']) {
       if (!skin) { P.push({ k: 'limb', ch: 'arm' + side, l: loft(armU ? armU.length : 22, 18, suit), u0: u0A, u1: u1A, us: armU, r: armRad[side === 'R' ? 0 : 1] }); P.push({ k: 'limb', ch: 'leg' + side, l: loft(24, 18, suit), u0: -0.05, u1: legU1, r: legRad(side === 'R' ? -1 : 1) }); }
-      // (her heels, Try options → "Vee's feet" B, 2026-10-06: the reference stands on pointed feet, its leg's line running on through the
-      // foot; a heel is the version a person stands on: she stands 9.5 cm up on a thin heel (her ankle there, rig.js), the instep falling
-      // at ~45° to the ball, the toe drawn to a point)
-      const heels = !he && Variant.get('veeFeet') === 'B';
-      P.push({ k: 'boot', side, m: mesh(he ? wedgeFootGeometry(0.253, 0.028, 0.037, 0.155, 0.04, 0.035, 1, 0.045) : heels ? footGeometry(0.235, 0.05, 0.034, 0.07, 0.14, VEE_HEEL, 1.1).translate(0, -VEE_HEEL, 0) : footGeometry(0.245, 0.06, 0.038, 0.08, 0.3, 0.03, 1.1), suit), sole: heels ? mesh(new THREE.CylinderGeometry(0.011, 0.005, VEE_HEEL + 0.005, 8).translate(0, -VEE_HEEL / 2, -0.034), suit) : null }); // the suit's own feet: sleek, sealed (his the reference's wedge; hers a lifted heel, the toe drawn to a soft point)
+      P.push({ k: 'boot', side, m: mesh(he ? wedgeFootGeometry(0.253, 0.028, 0.037, 0.155, 0.04, 0.035, 1, 0.045) : footGeometry(0.245, 0.06, 0.038, 0.08, 0.3, 0.03, 1.1), suit) }); // the suit's own feet: sleek, sealed (his the reference's wedge; hers a lifted heel, the toe drawn to a soft point)
     }
     this.neck.mesh.material = suit; for (const h of [...this.hands, ...this.thumbs]) h.material = suit; // gloved; the suit to the jaw
     // (his free hand open, a fist round a grip: the reference's at rest are open; update() picks by what's in each hand)
@@ -1472,7 +1444,22 @@ class HeroFigure extends Figure {
       const W = this.hsw, tg = [-hv.dot(_dx) * 0.011, -hv.dot(_dr) * 0.008 - 0.004, -hv.dot(_dz) * 0.011], K = 110, Dm = 2 * Math.sqrt(K) * 0.28;
       for (let t = dt; t > 1e-5; t -= 1 / 120) { const h = Math.min(t, 1 / 120); for (let q = 0; q < 3; q++) { W.v[q] += (K * (tg[q] - W.o[q]) - Dm * W.v[q]) * h; W.o[q] = clamp(W.o[q] + W.v[q] * h, -0.045, 0.045); } }
       const H = this.hairC, P = H.geo.attributes.position.array, B = H.base, Wt = H.w, ox = W.o[0] / s, oy = W.o[1] / s, oz = W.o[2] / s;
-      if (Math.abs(ox) + Math.abs(oy) + Math.abs(oz) > 1e-5 || H.moved) { for (let i = 0, k = 0; i < Wt.length; i++, k += 3) { const w = Wt[i] > 0.45 ? ((Wt[i] - 0.45) / 0.55) ** 2 : 0; P[k] = B[k] + ox * w; P[k + 1] = B[k + 1] + oy * w; P[k + 2] = B[k + 2] + oz * w; } H.geo.attributes.position.needsUpdate = true; H.moved = true; }
+      // (Clyde's points, 2026-10-06, the user: "a bit more physics I think, like if his hair could be just a bit more flowy, the points":
+      // a spring of their own, looser, lagging further, and a flutter that grows with speed, each strand a step out of phase)
+      let F2 = null;
+      if (H.flow) {
+        const W2 = this.hsw2 || (this.hsw2 = { o: [0, 0, 0], v: [0, 0, 0], t: 0 }), K2 = 40, D2 = 2 * Math.sqrt(K2) * 0.16;
+        for (let t = dt; t > 1e-5; t -= 1 / 120) { const h = Math.min(t, 1 / 120); for (let q = 0; q < 3; q++) { W2.v[q] += (K2 * (tg[q] * 1.8 - W2.o[q]) - D2 * W2.v[q]) * h; W2.o[q] = clamp(W2.o[q] + W2.v[q] * h, -0.1, 0.1); } }
+        const sp = Math.min(12, hv.length()); W2.t += dt * (7 + 0.9 * sp); F2 = [W2.o[0] / s, W2.o[1] / s, W2.o[2] / s, (0.004 + 0.0018 * sp) / s, W2.t];
+      }
+      if (Math.abs(ox) + Math.abs(oy) + Math.abs(oz) > 1e-5 || H.moved || F2) {
+        for (let i = 0, k = 0; i < Wt.length; i++, k += 3) {
+          const f = F2 ? H.fw[i] : 0;
+          if (f > 0) { const wf = f ** 1.6, a = F2[3] * wf, ph = H.ph[i], tt = F2[4]; P[k] = B[k] + F2[0] * wf + Math.sin(tt + ph) * a; P[k + 1] = B[k + 1] + F2[1] * wf + Math.cos(tt * 0.7 + ph * 1.3) * a * 0.6; P[k + 2] = B[k + 2] + F2[2] * wf + Math.sin(tt * 0.5 + ph) * a * 0.4; continue; }
+          const w = Wt[i] > 0.45 ? ((Wt[i] - 0.45) / 0.55) ** 2 : 0; P[k] = B[k] + ox * w; P[k + 1] = B[k + 1] + oy * w; P[k + 2] = B[k + 2] + oz * w;
+        }
+        H.geo.attributes.position.needsUpdate = true; H.moved = true;
+      }
     }
     if (this.tieM) { this.tieM.position.copy(hc).addScaledVector(_dz, -b.headR * 0.95 * s).addScaledVector(_dr, b.headR * 0.5 * s); this.tieM.quaternion.copy(hq); }
     // the hands: mitts along the forearm, the thumb on the inside
