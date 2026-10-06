@@ -4,6 +4,14 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-06 · Clyde: a narrower frame, a man's jaw, and from the sides (stage 3 of the side-view pass)
+
+- **Asked:** "Clyde also looks incredible from the front, his chest/frame feels a little too wide ... Needs hefty reviewing from his sides"; the chin line "highlights how humanly incorrect his chin is".
+- **Built:** his suit body's frame 5% narrower (the shoulder joints, the chest's rows above the waist, the yoke to the neck); his face below the cheekbones a man's (wide to the jaw's angle under the ear, the underside rising to it, a square chin rounding into it, the lower face shorter: long 0.2 → 0.1); from the sides: the sock foot (12% bigger than hers) for the reference's wedge, the thighs ~1.43 the calf's depth (were 1.18), the ankles a man's (2.8 cm).
+- **Queued:** his animations, redone for this body ("they don't suit his body at all"), once the bodies are settled.
+- **Checked:** 51 checks pass; six sides, the head from five, the feet from six (dev/shots/clyde_allround.png, clyde_head.png, feet_clyde.png).
+- **Not checked:** in the user's hands; whether the narrower frame keeps what they called "INCREDIBLE".
+
 ## 2026-10-06 · Vee from every side: feet in a sock, a jaw, deeper thighs, three hairstyles (stage 2 of the side-view pass)
 
 - **Asked:** "only tried to optimise her feet matching the refrence from one perspective ... little paper boats for feet ... human shaped sleek fleet without toes"; "her chin is all sinked into her throat"; "Her thighs are also very thin, her thigh to calves ratio don't match at all, from the side"; "Vee's hair also aren't great"; "All the issues are from every angle except the front".

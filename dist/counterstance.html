@@ -5714,12 +5714,15 @@ const CLYDE_BODIES = {
     torso: [[-0.26, 0.02, 0.035, 0.05, 0, 0, 0.42, 0.4, 0.8, 0.16], [-0.24, 0.0507, 0.0714, 0.09, 0, 0.01, 0.42, 0.4, 0.8, 0.16], [-0.19, 0.09, 0.092, 0.112, 0, 0.03, 0.42, 0.4, 0.8, 0.16], [-0.14, 0.122, 0.104, 0.122, 0, 0.04, 0.42, 0.4, 0.8, 0.16], [-0.08, 0.134, 0.11, 0.12, 0, 0.03, 0.42, 0.4, 0.8, 0.16], [0, 0.129, 0.102, 0.11, 0, 0.004, 0.42, 0.4, 0.8, 0.16],
       [0.1, 0.126, 0.093, 0.103, 0, 0.0001, 0.42, 0.4, 0.8, 0.16], [0.28, 0.139, 0.096, 0.106, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.33, 0.142, 0.102, 0.113, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.37, 0.165, 0.109, 0.12, 0, 0, 0.3, 0.14, 0.8, 0.16], [0.41, 0.192, 0.115, 0.126, 0, 0, 0.3, 0.14, 0.8, 0.16], [0.46, 0.205, 0.121, 0.13, 0, 0, 0.3, 0.14, 0.8, 0.16],
       [0.56, 0.219, 0.123, 0.136, 0, 0, 0.32, 0.16, 0.8, 0.16], [0.6, 0.223, 0.123, 0.139, 0, 0, 0.6, 0.12, 0, 0.4], [0.625, 0.2245, 0.1225, 0.14, 0.024, 0, 0.62, 0.12, 0, 0.38], [0.65, 0.2275, 0.122, 0.141, 0.034, 0, 0.64, 0.12, 0.1, 0.34], [0.7, 0.2305, 0.121, 0.142, 0.034, 0, 0.68, 0.12, 0.4, 0.28], [0.76, 0.232, 0.119, 0.146, 0.034, 0, 0.74, 0.12, 0.65, 0.22],
-      [0.82, 0.2335, 0.117, 0.143, 0.035, 0, 0.8, 0.12, 0.8, 0.16], [0.86, 0.2352, 0.112, 0.137, 0.036, 0, 0.84, 0.13, 0.8, 0.16]], own: true, jaw: 0.45, long: 0.2, chin: 0.2,
+      [0.82, 0.2335, 0.117, 0.143, 0.035, 0, 0.8, 0.12, 0.8, 0.16], [0.86, 0.2352, 0.112, 0.137, 0.036, 0, 0.84, 0.13, 0.8, 0.16]], own: true, jaw: 0.45, long: 0.1, chin: 0.2,
     // (round 2: the head's lower half its own shape, squareJaw: the sides straight down to the jaw's corners at 91% of the height, as
     // wide as the neck, then cut in to a chin at 88%, its lowest and most forward point, in front of the throat)
     // (round 3: [.., tilt]: the taper starts at the cheekbones, 80% of the width at 0.62, a long wedge; the jaw's underside climbs toward
     // the ear, squareJaw)
-    face: [[0.15, 0.989, 0.989, 0.989, 1, 0], [0.25, 0.968, 0.968, 0.968, 1, 0], [0.35, 0.93, 0.937, 0.94, 1, 0], [0.5, 0.87, 0.875, 0.88, 0.95, 0], [0.62, 0.8, 0.85, 0.8, 0.85, 0.06], [0.75, 0.66, 0.84, 0.62, 0.85, 0.16], [0.86, 0.52, 0.84, 0.42, 0.9, 0.26], [0.94, 0.38, 0.87, 0.26, 0.95, 0.32], [0.985, 0.3, 0.85, 0.12, 1, 0.36], [1, 0.26, 0.79, 0.08, 1, 0.38]],
+    // (2026-10-06, the user, with the chin line on: "it also highlights how humanly incorrect his chin is": the reference's long wedge to
+    // a point read as a beak from the side. Now a man's jaw: wide to its angle under the ear, the underside rising to it, a square
+    // chin rounding into it, the lower face shorter (long 0.1, below))
+    face: [[0.15, 0.99, 0.99, 0.99, 1, 0], [0.25, 0.97, 0.97, 0.97, 1, 0], [0.35, 0.94, 0.94, 0.95, 1, 0], [0.5, 0.9, 0.9, 0.9, 0.95, 0], [0.62, 0.84, 0.88, 0.82, 0.88, 0.06], [0.75, 0.74, 0.86, 0.64, 0.84, 0.18], [0.86, 0.6, 0.84, 0.42, 0.84, 0.3], [0.94, 0.42, 0.8, 0.2, 0.88, 0.38], [0.985, 0.3, 0.72, 0.08, 0.95, 0.42], [1, 0.24, 0.62, 0.03, 1, 0.44]],
     // (round 2: the yoke and the neck its own data too, rows [dz, half-width, front, back, bust, glutes, reach, edge], dz metres above the
     // neck joint (the neck's rows set 1.5 cm higher when the torso gave the neck 1.5 cm, so they stay with the head):
     // the trapezius climbing the back and sides of the neck, the neck a trapezoid from under the skull, as wide as the jaw, into the head
@@ -5729,6 +5732,11 @@ const CLYDE_BODIES = {
     yoke: [[-0.05, 0.24, 0.103, 0.131, 0.04, 0, 0.88, 0.14, 0.8, 0.16], [-0.025, 0.2496, 0.095, 0.129, 0.034, 0, 0.9, 0.15, 0.8, 0.16], [0, 0.252, 0.09, 0.127, 0.02, 0, 0.9, 0.16, 0.8, 0.16], [0.02, 0.204, 0.084, 0.125, 0.008, 0, 0.8, 0.2, 0.8, 0.16], [0.038, 0.17, 0.07, 0.123, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.056, 0.136, 0.056, 0.12, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.074, 0.104, 0.046, 0.117, 0, 0, 0.42, 0.4, 0.8, 0.16],
       [0.107, 0.085, 0.036, 0.111, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.125, 0.082, 0.034, 0.104, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.143, 0.0805, 0.036, 0.0975, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.161, 0.0795, 0.038, 0.0915, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.179, 0.078, 0.04, 0.087, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.197, 0.074, 0.04, 0.082, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.215, 0.066, 0.037, 0.075, 0, 0, 0.42, 0.4, 0.8, 0.16]] },
 };
+// (his suit body's frame 5% narrower across the shoulders and chest, 2026-10-06, the user: "Clyde also looks incredible from the front,
+// his chest/frame feels a little too wide": the shoulder joints, the chest's rows above the waist and the yoke to where it leaves the neck)
+{ const S = CLYDE_BODIES.S; S.build.sw *= 0.95; S.build.r.torsoW *= 0.95;
+  S.torso = S.torso.map((r) => { const q = r.slice(); q[1] *= 1 - 0.05 * sstep(0.45, 0.75, r[0]); return q; });
+  S.yoke = S.yoke.map((r) => { const q = r.slice(); q[1] *= lerp(0.95, 1, sstep(0, 0.06, r[0])); return q; }); }
 function applyClydeBody(key) { // into the objects everything already holds (BUILD.clyde for the rig, DRESS.clyde for the clothes)
   const v = CLYDE_BODIES[key] || CLYDE_BODIES.A; Object.assign(BUILD.clyde, v.build, { r: { ...CLYDE_BODIES.A.build.r, ...v.build.r } });
   DRESS.clyde.torso = v.torso; DRESS.clyde.own = !!v.own; DRESS.clyde.jaw = v.jaw; DRESS.clyde.long = v.long; DRESS.clyde.chin = v.chin || 0; DRESS.clyde.face = v.face || null; DRESS.clyde.yoke = v.yoke || null; DRESS.clyde.armK = v.armK || 1; DRESS.clyde.legK = v.legK || 1;
@@ -6356,8 +6364,10 @@ function suitShape(who, b, look) {
   // (and the thigh's back full at its top, the lower buttock, so the glutes round into it at a fold, not a shelf over a thin thigh)
   // (round 3: the hamstrings full at their top, so the glute falls into the thigh no faster than its own slope; the shin's narrowest
   // up at 9-10% of the height, flaring into the instep below it)
-  const LEGC = [[-0.05, R.th * 1.0, 0.02, 0.3, -0.2], [0.04, R.th * 1.12, 0.06, 0.66, -0.3], [0.1, R.th * 1.06, 0.1, 0.48, -0.22], [eL * 0.34, R.th * 1.0, 0.12, 0.08, -0.1], [eL * 0.76, R.th * 0.8, 0.06, 0, 0], [eL, R.sh * 0.82, 0.08, 0, 0],
-    [fL(0.12), R.sh * 1.1, 0.02, 0.26, 0.08], [fL(0.28), R.sh * 0.84, 0, 0.14, 0], [fL(0.42), R.sh * 0.62, 0, 0.06, 0], [fL(0.6), R.sh * 0.44, 0, 0.02, 0], [fL(0.72), R.sh * 0.385, 0, 0, 0], [fL(0.86), R.sh * 0.41, 0, 0, 0], [0.97, R.sh * 0.48, 0, 0, 0]];
+  // (2026-10-06, from the side, after Vee's: the thigh ~1.43 the calf's depth, a man's, where it was 1.18: the quadriceps fuller in front
+  // down to the teardrop above the knee, the hamstrings behind; the calf a little leaner)
+  const LEGC = [[-0.05, R.th * 1.0, 0.04, 0.3, -0.2], [0.04, R.th * 1.12, 0.1, 0.62, -0.28], [0.1, R.th * 1.08, 0.16, 0.46, -0.2], [eL * 0.34, R.th * 1.04, 0.22, 0.16, -0.08], [eL * 0.6, R.th * 0.92, 0.2, 0.1, -0.02], [eL * 0.8, R.th * 0.8, 0.14, 0.02, 0.02], [eL, R.sh * 0.82, 0.08, 0, 0],
+    [fL(0.12), R.sh * 1.04, 0.02, 0.22, 0.08], [fL(0.28), R.sh * 0.86, 0, 0.14, 0], [fL(0.42), R.sh * 0.66, 0, 0.06, 0], [fL(0.6), R.sh * 0.5, 0, 0.03, 0], [fL(0.72), R.sh * 0.46, 0, 0.02, 0], [fL(0.86), R.sh * 0.48, 0, 0, 0], [0.97, R.sh * 0.52, 0, 0, 0]]; // (the ankle a man's, 2.8 cm, over the sock foot: the reference's 2.3 was spindly over it, 2026-10-06)
   const ARM = he ? ARMC : [[-0.04, R.ua * 0.74, 0, 0, 0], [0.03, R.ua * 0.92, 0.02, 0.03, 0.02], [eA * 0.26, R.ua * 1.0, 0.04, 0.05, he ? 0.04 : 0.06], [eA * 0.58, R.ua * 0.98, he ? 0.16 : 0.1, 0.08, 0], [eA * 0.86, R.ua * 0.86, 0.04, 0.02, 0],
     [eA, R.fa * 0.86, 0, 0.04, 0], [eA + (1 - eA) * 0.24, R.fa * 1.06, 0.04, 0.02, he ? 0.1 : 0.06], [eA + (1 - eA) * 0.6, R.fa * 0.82, 0, 0, 0.02], [0.96, R.fa * 0.6, 0, 0, 0]];
   const hk = 1; // (her thighs were fuller: "a bit much", 2026-10-06; the references are slender)
@@ -6604,8 +6614,9 @@ class HeroFigure extends Figure {
     }
     for (const side of ['R', 'L']) {
       if (!skin) { P.push({ k: 'limb', ch: 'arm' + side, l: loft(armU ? armU.length : 22, 18, suit), u0: u0A, u1: u1A, us: armU, r: armRad[side === 'R' ? 0 : 1] }); P.push({ k: 'limb', ch: 'leg' + side, l: loft(24, 18, suit), u0: -0.05, u1: legU1, r: legRad(side === 'R' ? -1 : 1) }); }
-      // (the suit's own feet: his the reference's wedge; hers a foot in a sock, 2026-10-06, the right one's big toe to the body's side)
-      P.push({ k: 'boot', side, m: mesh(he ? wedgeFootGeometry(0.253, 0.028, 0.037, 0.155, 0.04, 0.035, 1, 0.045) : sockFootGeometry(side === 'R' ? 1 : -1), suit) });
+      // (the suit's own feet: a foot in a sock, 2026-10-06, the right one's big toe to the body's side; his 12% bigger. His were the
+      // reference's wedge, a long flat blade from the side)
+      P.push({ k: 'boot', side, m: mesh(sockFootGeometry(side === 'R' ? 1 : -1, he ? 1.12 : 1), suit) });
     }
     this.neck.mesh.material = suit; for (const h of [...this.hands, ...this.thumbs]) h.material = suit; // gloved; the suit to the jaw
     // (his free hand open, a fist round a grip: the reference's at rest are open; update() picks by what's in each hand)
