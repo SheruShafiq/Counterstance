@@ -5557,19 +5557,24 @@ function jawShape(g, R, jaw, long = 0, chin = 0) { // long: the lower face drawn
 // the front held forward to the chin; the back drawn in over the neck; ex below 1 squares the ring off at the jaw. long: the chin
 // dropped below the ball, the drop growing below the cheeks
 function squareJaw(g, R, rows, long) {
-  const p = g.attributes.position, r = [0, 0, 0, 0];
+  const p = g.attributes.position, r = [0, 0, 0, 0, 0, 0];
   for (let i = 0; i < p.count; i++) {
     const t = -p.getY(i) / R; if (t < 0.25) continue;
     const tt = Math.min(1, t), s = Math.sqrt(Math.max(1e-4, 1 - tt * tt)), a = p.getX(i) / (R * s), c = p.getZ(i) / (R * s); profileAt(rows, tt, r);
     const e = r[3], ex = Math.sign(a) * Math.pow(Math.abs(a), e), ez = Math.sign(c) * Math.pow(Math.abs(c), e) * (c > 0 ? r[1] : r[2]);
     // (rows of 6, round 3: the lower face tilted, each point raised by tilt for each head radius it lies behind the chin's front, so the
     // jaw's underside climbs from the chin toward the ear, as the reference's jaw line does; it was a flat shelf under a box)
-    p.setXYZ(i, ex * r[0] * R, -R * (tt + long * Math.max(0, (tt - 0.45) / 0.55) ** 2) + (r[4] || 0) * R * Math.min(1.1, Math.max(0, 0.85 - ez)), ez * R);
+    // (rows of 7, 2026-10-06, night: [.., ease] the lift eased in behind the chin, so the chin's underside stays low and curves up toward
+    // the neck: linear, the lift began at the chin's front and cut a notch behind it, Clyde's from the side)
+    const lin = Math.min(1.1, Math.max(0, 0.85 - ez)), e7 = r[5] || 0;
+    p.setXYZ(i, ex * r[0] * R, -R * (tt + long * Math.max(0, (tt - 0.45) / 0.55) ** 2) + (r[4] || 0) * R * (e7 ? lerp(lin, lin * lin / 0.85, e7) : lin), ez * R);
   }
   g.computeVertexNormals(); return g;
 }
 function headGeometry(R, jaw, long = 0, chin = 0, face = null) {
-  const g = new THREE.SphereGeometry(R, 40, 28), p = g.attributes.position, G = (x, w) => Math.exp(-(x / w) * (x / w));
+  // (48 round, 36 down, 2026-10-06, night: at 40 by 28 the jaw had five rows from the jaw's angle to the chin, and the chin's turn under
+  // showed as a ledge)
+  const g = new THREE.SphereGeometry(R, 48, 36), p = g.attributes.position, G = (x, w) => Math.exp(-(x / w) * (x / w));
   for (let i = 0; i < p.count; i++) {
     let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const nx = x / R, ny = y / R, nz = z / R, front = Math.max(0, nz);
     if (nz < 0) z *= 1 + 0.12 * -nz * sstep(-0.45, 0.35, ny); // the back of the skull
@@ -5588,8 +5593,8 @@ function headGeometry(R, jaw, long = 0, chin = 0, face = null) {
 // straight back, 220° the nape), x across (+ one side, − the other), r in head radii. Each vertex keeps how far along its clump it
 // is (the tips sway: w)
 // a point on the head's surface by direction (th down from the top, ph round from the front, as hairGeometry's), read off its sphere's
-// grid (SphereGeometry(R, 40, 28), deformed in place by headGeometry)
-function skullAt(g, W = 40, H = 28) {
+// grid (SphereGeometry(R, 48, 36), deformed in place by headGeometry)
+function skullAt(g, W = 48, H = 36) {
   const p = g.attributes.position, a = new V3(), b = new V3(), c = new V3(), d = new V3();
   return (th, ph, out) => {
     const fj = ((ph + Math.PI / 2) / TAU % 1 + 1) % 1 * W, ft = clamp(th / Math.PI, 0, 1) * H, j = Math.min(W - 1, Math.floor(fj)), i = Math.min(H - 1, Math.floor(ft)), u = fj - j, v = ft - i, k = (ii, jj) => ii * (W + 1) + jj;
@@ -5709,7 +5714,7 @@ HAIR.clydeF = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], 
 const CLYDE_CAP = [(ph) => 0.4 - 0.34 * (1 - Math.cos(ph)) * 0.5 - 0.38 * lobe(ph, Math.PI, 0.9) + 0.08 * (lobe(ph, 1.0, 0.3) + lobe(ph, -1.0, 0.3)), (th) => 0.03 + 0.02 * Math.cos(th)];
 // the jaw's line (Clyde's ridge, 2026-10-06; the user: "What if we give the chin some kind outline?"): on each column of
 // the head's sphere, where its surface turns from facing out to facing down, the front 200 degrees, ear to ear under the chin
-function jawLine(g, W = 41, H = 29) {
+function jawLine(g, W = 49, H = 37) {
   const p = g.attributes.position, n = g.attributes.normal, pts = [], a = new V3(), b = new V3();
   for (let j = 0; j < W - 1; j++) {
     for (let i = (H >> 1) + 1; i < H - 1; i++) {
@@ -5783,7 +5788,7 @@ const CLYDE_BODIES = {
     torso: [[-0.26, 0.02, 0.035, 0.05, 0, 0, 0.42, 0.4, 0.8, 0.16], [-0.24, 0.0507, 0.0714, 0.09, 0, 0.01, 0.42, 0.4, 0.8, 0.16], [-0.19, 0.09, 0.092, 0.112, 0, 0.03, 0.42, 0.4, 0.8, 0.16], [-0.14, 0.122, 0.104, 0.122, 0, 0.04, 0.42, 0.4, 0.8, 0.16], [-0.08, 0.134, 0.11, 0.12, 0, 0.03, 0.42, 0.4, 0.8, 0.16], [0, 0.129, 0.102, 0.11, 0, 0.004, 0.42, 0.4, 0.8, 0.16],
       [0.1, 0.126, 0.093, 0.103, 0, 0.0001, 0.42, 0.4, 0.8, 0.16], [0.28, 0.139, 0.096, 0.106, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.33, 0.142, 0.102, 0.113, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.37, 0.165, 0.109, 0.12, 0, 0, 0.3, 0.14, 0.8, 0.16], [0.41, 0.192, 0.115, 0.126, 0, 0, 0.3, 0.14, 0.8, 0.16], [0.46, 0.205, 0.121, 0.13, 0, 0, 0.3, 0.14, 0.8, 0.16],
       [0.56, 0.219, 0.123, 0.136, 0, 0, 0.32, 0.16, 0.8, 0.16], [0.6, 0.223, 0.123, 0.139, 0, 0, 0.6, 0.12, 0, 0.4], [0.625, 0.2245, 0.1225, 0.14, 0.024, 0, 0.62, 0.12, 0, 0.38], [0.65, 0.2275, 0.122, 0.141, 0.034, 0, 0.64, 0.12, 0.1, 0.34], [0.7, 0.2305, 0.121, 0.142, 0.034, 0, 0.68, 0.12, 0.4, 0.28], [0.76, 0.232, 0.119, 0.146, 0.034, 0, 0.74, 0.12, 0.65, 0.22],
-      [0.82, 0.2335, 0.117, 0.143, 0.035, 0, 0.8, 0.12, 0.8, 0.16], [0.86, 0.2352, 0.112, 0.137, 0.036, 0, 0.84, 0.13, 0.8, 0.16]], own: true, jaw: 0.45, long: 0.1, chin: 0.2,
+      [0.82, 0.2335, 0.117, 0.143, 0.035, 0, 0.8, 0.12, 0.8, 0.16], [0.86, 0.2352, 0.112, 0.137, 0.036, 0, 0.84, 0.13, 0.8, 0.16]], own: true, jaw: 0.45, long: 0.07, chin: 0.2,
     // (round 2: the head's lower half its own shape, squareJaw: the sides straight down to the jaw's corners at 91% of the height, as
     // wide as the neck, then cut in to a chin at 88%, its lowest and most forward point, in front of the throat)
     // (round 3: [.., tilt]: the taper starts at the cheekbones, 80% of the width at 0.62, a long wedge; the jaw's underside climbs toward
@@ -5793,7 +5798,11 @@ const CLYDE_BODIES = {
     // chin rounding into it, the lower face shorter (long 0.1, below))
     // (and softer, the same evening, the user: "the jawline on Clyde still looks a bit too extreme": the jaw's angle narrower (the sides
     // 5-10% in from the cheeks down), the ring rounder there (ex), the chin a little less forward and its underside rising less steeply)
-    face: [[0.15, 0.99, 0.99, 0.99, 1, 0], [0.25, 0.97, 0.97, 0.97, 1, 0], [0.35, 0.94, 0.94, 0.95, 1, 0], [0.5, 0.88, 0.9, 0.88, 0.97, 0], [0.62, 0.79, 0.87, 0.78, 0.93, 0.05], [0.75, 0.66, 0.84, 0.6, 0.9, 0.15], [0.86, 0.5, 0.81, 0.38, 0.92, 0.24], [0.94, 0.35, 0.77, 0.17, 0.95, 0.3], [0.985, 0.26, 0.69, 0.07, 0.98, 0.34], [1, 0.2, 0.58, 0.02, 1, 0.36]],
+    // (2026-10-06, night, the user: "The jaw needs imrpvoement on both characters"; in clay: a boot from the side, the chin jutting with a
+    // hard corner under it and the jaw's underside a flat shelf back to the neck; a V from the front. Now a man's chin, broad and a little
+    // square, rounding under (the lift eased in behind it, the rows' 7th column), then the jawline climbing to the neck; the jaw's angle
+    // wide (0.68 at 0.74) and squarer there (ex 0.9); the lower face a touch shorter (long 0.1 → 0.07). dev/scenarios/jaw-lab.js)
+    face: [[0.15, 0.99, 0.99, 0.99, 1, 0, 0], [0.25, 0.97, 0.97, 0.97, 1, 0, 0], [0.35, 0.94, 0.94, 0.95, 1, 0, 0], [0.5, 0.88, 0.9, 0.86, 0.96, 0.02, 0], [0.62, 0.8, 0.87, 0.72, 0.92, 0.12, 0], [0.74, 0.68, 0.84, 0.5, 0.9, 0.3, 0.3], [0.84, 0.54, 0.8, 0.3, 0.92, 0.48, 0.6], [0.92, 0.38, 0.75, 0.12, 0.95, 0.55, 1], [0.97, 0.26, 0.66, 0.03, 0.98, 0.6, 1], [1, 0.16, 0.54, 0, 1, 0.66, 1]],
     // (round 2: the yoke and the neck its own data too, rows [dz, half-width, front, back, bust, glutes, reach, edge], dz metres above the
     // neck joint (the neck's rows set 1.5 cm higher when the torso gave the neck 1.5 cm, so they stay with the head):
     // the trapezius climbing the back and sides of the neck, the neck a trapezoid from under the skull, as wide as the jaw, into the head
@@ -6421,8 +6430,20 @@ const VEE_NECK = 0.84;
 // her face in the suit, below the cheekbones (squareJaw: [t, side, front, back, ex, tilt], t 0 the head's middle, 1 its bottom)
 // (the jaw's underside rising ~4.5 cm from the chin to its angle under the ear, as a person's, and the chin rounding into it: flatter and
 // squarer, it read as a box from the side)
-const VEE_FACE = [[0.15, 0.99, 0.99, 0.99, 1, 0], [0.25, 0.965, 0.97, 0.97, 1, 0], [0.35, 0.92, 0.94, 0.94, 1, 0], [0.5, 0.84, 0.9, 0.87, 0.97, 0], [0.62, 0.74, 0.88, 0.78, 0.92, 0.06],
-  [0.75, 0.6, 0.86, 0.6, 0.92, 0.19], [0.86, 0.45, 0.84, 0.38, 0.95, 0.31], [0.94, 0.32, 0.8, 0.16, 0.98, 0.39], [0.985, 0.23, 0.72, 0.06, 1, 0.43], [1, 0.17, 0.6, 0.02, 1, 0.45]];
+// (2026-10-06, night, the user: "The jaw needs imrpvoement on both characters"; in clay her jaw's underside was a flat shelf back to the
+// neck, the chin a corner in front of it, a boot from the side. Now the underside climbs from the chin at once, ~20° steepening to ~40°
+// toward the neck (tilt up to 0.86, behind the chin), the chin smaller and under the face (front 0.84 → 0.77 at the jaw), as the
+// references' female heads: a long smooth V to a fine point, the jawline rising to behind the ear. dev/scenarios/jaw-lab.js)
+const VEE_FACE = [[0.15, 0.99, 0.99, 0.99, 1, 0], [0.25, 0.965, 0.97, 0.97, 1, 0], [0.35, 0.92, 0.94, 0.94, 1, 0], [0.5, 0.84, 0.89, 0.84, 0.97, 0.03], [0.62, 0.73, 0.86, 0.68, 0.95, 0.16],
+  [0.74, 0.58, 0.82, 0.46, 0.96, 0.36], [0.84, 0.44, 0.77, 0.26, 0.98, 0.56], [0.92, 0.3, 0.69, 0.1, 1, 0.72], [0.97, 0.19, 0.57, 0.02, 1, 0.82], [1, 0.09, 0.42, 0, 1, 0.86]];
+// her head in the suit, in one place (the jaw lab, dev/scenarios/jaw-lab.js, reshapes it live)
+// (neck: her neck's girth against the build's; flare: how much wider its foot is, and over what share of it; top: how much wider under
+// the jaw)
+// (2026-10-06, night: a pole under the jaw in clay, 6 cm across with a turtleneck's block at its foot; the user, watching: "the biggest
+// thing missing for her to make her face look right is a slightly thicker neck/throat, It's WAY too thin". Now 8.8 cm, about half her
+// head's width (the references' slender necks are 40-45%; a person's ~70%), the throat as full as the nape (it was 80% as deep), the
+// foot 20% wider over its lower 45% into the shoulders' top, a touch wider under the jaw)
+const VEE_HEAD = { jaw: 0.46, long: 0.12, chin: 0.1, face: VEE_FACE, neck: 1.22, flare: [1.2, 0.45], top: 0.05, throat: 0.92 };
 const VEE_SUIT_W = [[-0.24, 0.1], [-0.18, 0.158], [-0.12, 0.174], [-0.06, 0.177], [0, 0.171], [0.06, 0.157], [0.12, 0.137], [0.18, 0.116], [0.24, 0.1], [0.3, 0.091], [0.36, 0.093], [0.42, 0.102], [0.48, 0.114], [0.54, 0.124], [0.6, 0.13], [0.66, 0.134], [0.72, 0.138], [0.78, 0.14]];
 function suitShape(who, b, look) {
   const R = b.r, he = who === 'clyde';
@@ -6488,7 +6509,11 @@ function suitShape(who, b, look) {
   // (hers, 2026-10-06, the focused pass after the user's "start with Vee too": the shoulders slope from the joints up into a longer,
   // slimmer neck, as the reference's do; full width held to 0.92 then dropping to the neck, they read as a shelf with pads at its ends)
   let torsoRows = he ? [...below, top(0.86, sw * 0.96), top(0.92, sw * 0.92), top(0.96, lerp(sw * 0.62, nk[1], 0.35)), [1.0, nk[1], nk[2], nk[3], 0, 0]]
-    : [...below, top(0.84, sw * 0.9), top(0.885, sw * 0.82), top(0.925, sw * 0.66), top(0.965, lerp(sw * 0.4, nk[1] * 0.8, 0.5)), [1.0, nk[1] * 0.8, nk[2] * 0.85, nk[3] * 0.85, 0, 0]], vTop, vSkin = 0, neckIn = false;
+    : [...below, top(0.84, sw * 0.9), top(0.885, sw * 0.82), top(0.925, sw * 0.66), top(0.965, lerp(sw * 0.4, nk[1] * 0.88, 0.5)), [1.0, nk[1] * 0.88, nk[2] * 0.9, nk[3] * 0.9, 0, 0],
+      ...(() => { const rn = R.neck * VEE_HEAD.neck; return [[1.04, rn * 1.14, rn * 0.92, rn * 1.04, 0, 0], [1.1, rn * 0.98, rn * 0.8, rn * 0.92, 0, 0]]; })()], vTop, vSkin = 0, neckIn = false;
+  // (hers above the neck joint, 2026-10-06, night: the skin carries her torso on to 1.1 of its length, and past its last row it held that
+  // row's width, 8.4 cm round a 6.5 cm neck: a turtleneck's block under the neck in clay. Now it narrows into the neck's own girth)
+  if (!he) vTop = 1.1; // (read to 1.1: torsoXZ holds a ring past vTop at vTop's)
   // his: the trapezius, a long slope from the shoulder joints up the neck (the reference's neck rises out of it, as thick as the
   // head); above the neck joint the rows run on up the spine's line, the back deeper than the front, the top tucked inside the neck
   // (2026-10-06, round 1 of the Alien X sculpt: the yoke 5 cm lower, the torso 5 cm shorter and the neck as much longer. The rows above the
@@ -6542,7 +6567,7 @@ function suitShape(who, b, look) {
     // throat": the throat drawn back toward the top, so the chin stands in front of it; the nape round)
     // (and its front sloping, forward at the base and tucked under the jaw at the top, so throat and jaw meet at a person's open angle,
     // not a box's square corner)
-    : (f, th, o) => { const r = R.neck * VEE_NECK * (f < 1 / 3 ? lerp(1.16, 1, f * 3) : 1), c = Math.cos(th); o[0] = c * r * (c > 0 ? 0.8 : 0.92) + (c > 0 ? c * 0.014 * (1 - sstep(0, 0.6, f)) : 0) - 0.018 * sstep(0.3, 1, f); o[1] = Math.sin(th) * r; return o; };
+    : (f, th, o) => { const N = VEE_HEAD, r = R.neck * N.neck * (f < N.flare[1] ? lerp(N.flare[0], 1, f / N.flare[1]) : 1) * (1 + N.top * sstep(0.6, 1, f)), c = Math.cos(th); o[0] = c * r * (c > 0 ? N.throat : 0.92) + (c > 0 ? c * 0.014 * (1 - sstep(0, 0.6, f)) : 0) - 0.018 * sstep(0.3, 1, f); o[1] = Math.sin(th) * r; return o; };
   // (the tubes' torso rings, his: ~2.5 cm apart up to the chest, ~1.3 cm through the yoke, where the trapezius turns into the neck and
   // the deltoids; evenly spaced every 2.6 cm, the slope's top corner was cut round and wide)
   // (S's, round 2: 1.5 cm apart over the chest, where the pecs' border runs across the rings, 2.5 cm stepped it; 1.3 cm through the
@@ -6557,7 +6582,7 @@ function suitShape(who, b, look) {
 function suitBind(who, b, look, S = suitShape(who, b, look)) {
   const he = who === 'clyde', key = who + JSON.stringify([b, S.torsoRows, SKIN[who], S.legU1]); let bind = SKIN_CACHE.get(key);
   if (bind) { SKIN_CACHE.delete(key); SKIN_CACHE.set(key, bind); return bind; }
-  const sp = { b, seat: he ? -0.034 : -0.006, neck: b.r.neck * (he ? 1 : VEE_NECK), neckXZ: S.neckXZ, torso: { rows: S.torsoRows, vTop: S.vTop || 1, round: look.round, off: 0.002, sm: 0.3, v0: S.v0T, v1: he ? S.vSkin || S.vTop : 1.1 }, arm: { u0: S.u0A, u1: S.u1A, n: 22, r: S.armRad }, leg: { u0: -0.05, u1: S.legU1, n: 24, r: [S.legRad(-1), S.legRad(1)] } };
+  const sp = { b, seat: he ? -0.034 : -0.006, neck: b.r.neck * (he ? 1 : VEE_HEAD.neck), neckXZ: S.neckXZ, torso: { rows: S.torsoRows, vTop: S.vTop || 1, round: look.round, off: 0.002, sm: 0.3, v0: S.v0T, v1: he ? S.vSkin || S.vTop : 1.1 }, arm: { u0: S.u0A, u1: S.u1A, n: 22, r: S.armRad }, leg: { u0: -0.05, u1: S.legU1, n: 24, r: [S.legRad(-1), S.legRad(1)] } };
   SKIN_CACHE.set(key, bind = buildSkin(who, sp)); while (SKIN_CACHE.size > 8) SKIN_CACHE.delete(SKIN_CACHE.keys().next().value);
   return bind;
 }
@@ -6586,7 +6611,7 @@ class HeroFigure extends Figure {
     // (her head in the suit, 2026-10-06: image 20's is a long oval, 1.45 times as tall as wide, to a pointed chin; hers was nearly round)
     // (and from the side, the same day: the egg's bottom of a chin curved straight into her throat; now a jaw of her own, squareJaw's rows,
     // narrower and finer than his: the chin small and a little forward, the jaw's underside rising from it toward the ear)
-    const veeSuit = !isC && OUTFIT.vee() !== 'A', HD = veeSuit ? { jaw: 0.46, long: 0.12, chin: 0.1, face: VEE_FACE } : L; this.headS = veeSuit ? [0.86, 1.06, 0.96] : [0.93, 1.05, 0.98]; if (veeSuit) this.neckK = VEE_NECK;
+    const veeSuit = !isC && OUTFIT.vee() !== 'A', HD = veeSuit ? VEE_HEAD : L; this.headS = veeSuit ? [0.86, 1.06, 0.96] : [0.93, 1.05, 0.98]; if (veeSuit) this.neckK = VEE_HEAD.neck;
     this.headM = mesh(headGeometry(b.headR, HD.jaw, HD.long || 0, HD.chin || 0, HD.face || L.face || null), this.mSkin);
     // (his chin's line, a ridge: dark, only the rim finds it. The user picked it from three, 2026-10-06: "Ears on, ridge on"; the lit line
     // and none went with the option)

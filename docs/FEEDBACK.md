@@ -4,6 +4,20 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-06, night (in chat, after the viewer and the hair)
+
+| # | The user | Status |
+|---|---|---|
+| FB-227 | "I love it, the models are looking so good, I also love Vee's hair, awesome work! We can still do better though, I believe in you!" | **approved** the direction; which hair "Vee's hair" means: asked (the blade tail assumed) |
+| FB-228 | "You are allowed to use the design sheets or the original images, endlessly for however long you need." (20 images, 14 new: Alien X's official art and the show, the female Celestialsapien from the show, fan art) | **noted** saved in dev/refs/alienx (`official-*`, `show-*`, `fan-*`, `ai-*`) |
+| FB-229 | "The jaw needs imrpvoement on both characters" | **done, round 1** in clay both were a boot from the side (a flat shelf under the jaw, the chin a corner); now the jawline climbs from a rounded chin (Clyde: broad, a little square; Vee: fine) (dev/scenarios/jaw-lab.js) |
+| FB-230 | "the butt and boobs on Vee are not quite right yet" | **building** |
+| FB-231 | "her hairstyle is great but needs further imrpovement." | **building** |
+| FB-232 | "Clyde's frame remains still too wide" | **building** |
+| FB-233 | "but hsi hands, general shape and feet are looking INSANELY good. Love em." | **approved** Clyde's hands, general shape and feet (BOARD §5) |
+| FB-234 | "Keep itterating, keep reviewing, every angle as zoomed in as possible, be the judge, be critical, be creative!" | **noted** the way of working for this pass |
+| FB-235 | "Iam looking at the model as you are working, Vee's and I think the biggest thing missing for her to make her face look right is a slightly thicker neck/throat, It's WAY too thin." (mid-pass) | **done** 6 → 8.8 cm, the throat as full as the nape; the turtleneck block under it gone |
+
 ## 2026-10-06, evening (in chat, after the side-view pass)
 
 | # | The user | Status |

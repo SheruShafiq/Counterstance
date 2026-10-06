@@ -4,6 +4,15 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-06 · The jaws, both heroes; Vee's neck thicker, without its collar block (night, round 1)
+
+- **Asked:** "The jaw needs imrpvoement on both characters"; mid-pass, watching: "the biggest thing missing for her to make her face look right is a slightly thicker neck/throat, It's WAY too thin". (FB-227 to FB-235; 14 new references in dev/refs/alienx.)
+- **Found (in clay, the new `closeup.js`):** both jaws were a boot from the side: the underside a flat shelf back to the neck, the chin a hard corner jutting in front of it; Clyde's a sharp V from the front. Vee's neck a 6 cm pole rising out of a block (her torso's skin runs to 1.1 of its length and held its top row's width past it: a turtleneck).
+- **Built:** both jaws' rows re-cut (squareJaw): the jawline climbs from the chin at once (Vee ~20° steepening to ~40°, a fine chin under the face; Clyde a broad chin a little square, its underside lifted on an eased curve, a new 7th column, so it rounds under with no notch; his lower face a touch shorter, long 0.07). The head's sphere 48 × 36 (was 40 × 28). Vee's neck 8.8 cm (×1.45), the throat as full as the nape, flaring into the shoulders; her torso read to 1.1 and narrowing into the neck. Her head and neck numbers in one place (`VEE_HEAD`).
+- **Tools:** `dev/scenarios/closeup.js` (a part from ten sides in clay, the game's look and silhouette), `dev/scenarios/jaw-lab.js` (both heads under the references' heads, reshaped from arguments), `body-match.js --arg fill=1` (a drawing's white trim counted as body).
+- **Checked:** 53 checks pass; the lab before and after (dev/shots/jawlab_before.png, jawlab_after.png); Vee's neck from ten sides.
+- **Not checked:** in the user's hands; Clyde's ridge on the new jaw in play (it follows the jaw by construction).
+
 ## 2026-10-06 · Deploys unblocked: this machine had no git identity
 
 - **Found:** the live site had none of the evening's three passes. Vercel BLOCKED each deploy: the commits were authored `Masroor Ahmad Shafiq <sheru@masroors-mbp.home>` (git's fallback on this machine, which had no `user.email`), not the account's author.

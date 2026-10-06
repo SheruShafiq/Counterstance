@@ -10,6 +10,7 @@
 //   --arg ref=dev/refs/alienx/2.png --arg crown=0.86   (crown: where the skull's top is in the reference, 0-1 from its feet)
 //   (ours is measured with the hair hidden, to the skull, as the reference is to its skull, not its horns)
 //   --arg look=B (the outfit option; default B)   --arg turn=0 (our hero's turn, degrees: the reference stands a little turned)
+//   Alien X's official art, its white trim counted as body: --arg ref=dev/refs/alienx/official-x-standing.png --arg crown=0.952 --arg turn=18 --arg fill=1
 //   Vee against image 20 (dark on pink): --arg hero=vee --arg ref=dev/refs/alienx/20.webp --arg dark=70 --arg box=40,130,700,1000 --arg close=3 --arg pose=out
 const HERO = ARGS.hero || 'clyde', REF = ARGS.ref || (HERO === 'clyde' ? 'dev/refs/alienx/2.png' : 'dev/refs/alienx/5.png');
 const CROWN = ARGS.crown || (HERO === 'clyde' ? 0.95 : 0.9), STEP = 0.02, OUTH = 640;
@@ -42,6 +43,14 @@ const rc = document.createElement('canvas'); rc.width = img.naturalWidth; rc.hei
 const DARK = ARGS.dark ? +ARGS.dark : 0, LINE = ARGS.outline ? +ARGS.outline : 0, BOX = ARGS.box ? String(ARGS.box).split(',').map(Number) : null;
 let rmask = toMask(rg.getImageData(0, 0, rc.width, rc.height).data, rc.width, rc.height, LINE ? (R, G, B) => Math.min(R, G, B) <= LINE : DARK ? (R, G, B) => Math.max(R, G, B) < DARK : (R, G, B) => 0.3 * R + 0.59 * G + 0.11 * B < 232); // the figure (its black and its grey edge) on the white card
 if (BOX) for (let y = 0; y < rc.height; y++) for (let x = 0; x < rc.width; x++) if (x < BOX[0] || y < BOX[1] || x > BOX[2] || y > BOX[3]) rmask[y * rc.width + x] = 0;
+// (--arg fill=1: a drawing on a white card whose lit side is white trim inside its black outline (Alien X's official art, 2026-10-06): the
+// figure is everything the card's white can't reach from the picture's edges, so the trim counts as body, as it is)
+if (ARGS.fill) { const w = rc.width, h = rc.height, d = rg.getImageData(0, 0, w, h).data, bg = new Uint8Array(w * h), st = [], light = (i) => 0.3 * d[i * 4] + 0.59 * d[i * 4 + 1] + 0.11 * d[i * 4 + 2] > (+ARGS.fill > 1 ? +ARGS.fill : 200);
+  for (let x = 0; x < w; x++) for (const y of [0, h - 1]) if (light(y * w + x)) { bg[y * w + x] = 1; st.push(y * w + x); }
+  for (let y = 0; y < h; y++) for (const x of [0, w - 1]) if (light(y * w + x) && !bg[y * w + x]) { bg[y * w + x] = 1; st.push(y * w + x); }
+  while (st.length) { const i = st.pop(), x = i % w, y = (i / w) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue; const j = yy * w + xx; if (!bg[j] && light(j)) { bg[j] = 1; st.push(j); } } }
+  for (let i = 0; i < w * h; i++) rmask[i] = bg[i] ? 0 : 1;
+  if (BOX) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (x < BOX[0] || y < BOX[1] || x > BOX[2] || y > BOX[3]) rmask[y * w + x] = 0; }
 const morph = (m, w, h, k, grow) => { const o = new Uint8Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = grow ? 0 : 1; for (let dy = -k; dy <= k && v !== (grow ? 1 : 0); dy++) for (let dx = -k; dx <= k; dx++) { if (dx * dx + dy * dy > k * k) continue; const yy = y + dy, xx = x + dx, q = yy >= 0 && xx >= 0 && yy < h && xx < w ? m[yy * w + xx] : 0; if (grow ? q : !q) { v = grow ? 1 : 0; break; } } o[y * w + x] = v; } return o; };
 const closeR = () => { if (ARGS.close) { const k = +ARGS.close; rmask = morph(morph(rmask, rc.width, rc.height, k, true), rc.width, rc.height, k, false); } };
 if (!LINE) closeR();
