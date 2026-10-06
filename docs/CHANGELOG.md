@@ -4,6 +4,11 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-06 · Deploys unblocked: this machine had no git identity
+
+- **Found:** the live site had none of the evening's three passes. Vercel BLOCKED each deploy: the commits were authored `Masroor Ahmad Shafiq <sheru@masroors-mbp.home>` (git's fallback on this machine, which had no `user.email`), not the account's author.
+- **Done:** this repo's git identity set to the one every earlier commit used (`Sheru Shafiq WORK`, the user's email); this commit deploys all three with it. The pushed history left as it is (no force-push). Lesson in docs/guide/lessons.md.
+
 ## 2026-10-06 · Vee's hair: three new to try, and hair that sits on her head
 
 - **Asked:** "I like the pony tail the most on her but that's only because it's the one that looks the most normal... I need something cooler for her."
