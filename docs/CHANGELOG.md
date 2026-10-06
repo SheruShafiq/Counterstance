@@ -4,6 +4,15 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-06 · The blade tail, polished: a sleek scalp, a smooth arc, face locks of hair (night, round 1)
+
+- **Asked:** "her hairstyle is great but needs further imrpovement" (the blade tail, picked tonight).
+- **Found (clay, every side; `closeup.js --arg hide=strands|clumps`):** the cap alone is already sleek; the clumps on it were plates 6-12% off the skull with grooves between and a ledge at the hairline: a helmet. The arc a chain of straight 6 cm segments; the face locks 2.4 mm wires.
+- **Built:** her scalp for the blade tail: the cap thin and tight (`cap` per style: 1.2% off the skull, 0.8% more behind, where 2% and 4% suited hair hanging down), and on it ten fine comb lines drawn up to the tie, each a leaf pointed at both ends (`leaf` in clumpHair), beginning behind the hairline. The locks with twice the points, half as far apart (the same lengths, the same lift); the face locks flat ribbons 4 mm across. The other styles and Clyde's hair untouched.
+- **Tried and dropped:** the plates laid flatter and feathered: they read as ragged bangs.
+- **Checked:** 53 checks pass; clay and the game's look from ten sides (dev/shots/close_vee_hair_blade3.png, close_vee_jaw_scalp4.png); standing, running, sprinting (hairstyles.png, viewer.png).
+- **Not checked:** in the user's hands; a whole fight (the locks against the sword).
+
 ## 2026-10-06 · Clyde's lumps beside the biceps fixed, his pecs a plate; the blade tail Vee's default; a local server for the pane
 
 - **Asked (mid-pass):** "why does clyde have middle boobs"; "from the sides he looks fine but from front and back he has two fat boobs right next to each of his bicep"; "where are Vee's hair that I liked?? Why's she back to a basic pony tail??" (the blade tail, asked and picked); "I meant your browser tab in the Claude harness it keeps opening counterstance's vercel url".

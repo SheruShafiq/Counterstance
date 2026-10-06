@@ -18,6 +18,8 @@ const AT = {
   jaw: [H - y0 - 0.05, 0.0, 0.5], neck: [J.neck.y - y0 + 0.02, 0.0, 0.62], head: [H - y0 - 0.02, 0, 0.62], bust: [mid(J.hip.y, J.neck.y, 0.66) - y0, 0.04, 0.72], glutes: [J.hip.y - y0 - 0.03, -0.05, 0.85],
   hips: [J.hip.y - y0, 0, 1.0], hair: [H - y0 - 0.12, -0.05, 1.05], torso: [mid(J.hip.y, J.neck.y, 0.5) - y0, 0, 1.35], feet: [0.06, 0.05, 0.75], full: [(H - y0 + 0.12) / 2, 0, 4.2], upper: [J.neck.y - y0 - 0.12, 0, 1.9],
 }[PART] || [1, 0, 1];
+// (--arg hide=clumps|cap|strands: one layer of her hair hidden, to see what the others do)
+if (ARGS.hide) { const f = P.fig, h = String(ARGS.hide); const o = P.render; P.render = function () { o.call(this); if (h.includes('clumps') && f.clumpM) f.clumpM.visible = false; if (h.includes('cap') && f.hairM) f.hairM.visible = false; if (h.includes('strands')) for (const r of f.ropes || []) if (r.hair) r.ra.mesh.visible = false; }; }
 const dist = +(ARGS.dist || AT[2]), fwd = new THREE.Vector3(Math.sin(P.yaw), 0, Math.cos(P.yaw)), T = new THREE.Vector3(P.x, y0 + AT[0], P.z).addScaledVector(fwd, AT[1]);
 // the clay: a matcap made here (a soft key from the upper left, a darker underside), so the surface reads with no light in the scene
 const mc = document.createElement('canvas'); mc.width = mc.height = 256; { const g = mc.getContext('2d'), gr = g.createRadialGradient(96, 84, 10, 128, 128, 128); gr.addColorStop(0, '#f4ece2'); gr.addColorStop(0.45, '#b9aea4'); gr.addColorStop(0.85, '#5d5650'); gr.addColorStop(1, '#2a2622'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); }

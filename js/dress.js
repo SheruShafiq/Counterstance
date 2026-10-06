@@ -289,7 +289,9 @@ function clumpHair(R, clumps, skull = null) {
     for (let i = 0; i <= N; i++) {
       const u = i / N; at(u, c); at(u + 0.01, q); t.subVectors(q, c).normalize();
       n.copy(c).normalize(); n.addScaledVector(t, -n.dot(t)).normalize(); bn.crossVectors(t, n); // n: off the head, bn: across it
-      const w = cl.w * R * Math.pow(Math.max(0, 1 - u), cl.taper ?? 0.9) * (u < 0.1 ? 0.7 + 3 * u : 1) + 0.0008, th = w * (cl.flat ?? 0.45);
+      // (feather: over that share of its length the clump rises out of the scalp, thin to full, so a hairline has no ledge, 2026-10-06, night)
+      // (leaf: the clump a leaf's outline instead, pointed at both ends, sin(πu) to that power: a comb line drawn up the scalp)
+      const w = cl.w * R * (cl.leaf ? Math.pow(Math.max(0, Math.sin(Math.PI * Math.min(1, u))), cl.leaf) : Math.pow(Math.max(0, 1 - u), cl.taper ?? 0.9) * (u < 0.1 ? 0.7 + 3 * u : 1)) + 0.0008, th = w * (cl.flat ?? 0.45) * (cl.feather ? 0.08 + 0.92 * sstep(0, cl.feather, u) : 1);
       for (let j = 0; j < S; j++) { const a = j / S * TAU, ca = Math.cos(a), sa = Math.sin(a), ln = th * (sa > 0 ? sa : sa * 0.55) * (0.4 + 0.6 * Math.abs(sa)); pos.push(c.x + bn.x * ca * w + n.x * ln, c.y + bn.y * ca * w + n.y * ln, c.z + bn.z * ca * w + n.z * ln); wt.push(cl.sway === false ? 0 : u); fw.push(cl.flow ? u : 0); ph.push(ci * 1.7); } // a lens, not a tube: sharp at its sides like a drawn clump, full on top, flatter underneath
     }
     for (let i = 0; i < N; i++) for (let j = 0; j < S; j++) { const a = base + i * S + j, b = base + i * S + (j + 1) % S; idx.push(a, a + S, b, b, a + S, b + S); }
@@ -334,12 +336,14 @@ HAIR.veeLoose = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r]
 // the high tail's scalp: everything drawn up to a tie high on the crown (γ ~126°): off the face over the top, the temples swept up and back,
 // the nape pulled up the back of the head
 HAIR.veeHigh = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [];
-  for (const x0 of [-0.42, -0.14, 0.14, 0.42]) out.push({ w: Math.abs(x0) > 0.3 ? 0.34 : 0.4, flat: 0.4, taper: 0.45, sway: false, path: [C(31, x0, 1.03), C(70, x0 * 0.8, 1.12), C(104, x0 * 0.4, 1.11), C(126, x0 * 0.06, 1.07)] });
+  // (2026-10-06, night: in clay the clumps were plates standing 6-12% off her skull, grooves between them and a ledge at the hairline: a
+  // helmet; the cap under them alone is already sleek. Now the cap carries the shape, thin (VEE_HAIR.blade.cap), and on it a few fine comb
+  // lines drawn up to the tie, each a leaf pointed at both ends (leaf), beginning a little behind the hairline so it stays a clean edge)
+  for (const x0 of [-0.5, -0.3, -0.1, 0.1, 0.3, 0.5]) out.push({ w: 0.12, flat: 0.5, leaf: 0.7, sway: false, seg: 14, path: [C(38, x0, 1.02), C(72, x0 * 0.82, 1.035), C(104, x0 * 0.42, 1.035), C(124, x0 * 0.06, 1.025)] });
   for (const sd of [1, -1]) {
-    out.push({ w: 0.3, flat: 0.4, taper: 0.45, sway: false, path: [C(52, sd * 1.15, 1.0), C(100, sd * 1.2, 1.05), C(118, sd * 0.5, 1.07), C(127, sd * 0.07, 1.06)] });
-    out.push({ w: 0.34, flat: 0.4, taper: 0.5, sway: false, path: [C(214, sd * 0.45, 1.0), C(180, sd * 0.42, 1.06), C(150, sd * 0.22, 1.08), C(129, sd * 0.05, 1.07)] });
+    out.push({ w: 0.13, flat: 0.5, leaf: 0.7, sway: false, seg: 14, path: [C(58, sd * 1.1, 1.02), C(98, sd * 1.12, 1.033), C(116, sd * 0.52, 1.033), C(125, sd * 0.07, 1.025)] });
+    out.push({ w: 0.13, flat: 0.5, leaf: 0.7, sway: false, seg: 14, path: [C(200, sd * 0.42, 1.02), C(172, sd * 0.38, 1.033), C(148, sd * 0.2, 1.033), C(128, sd * 0.05, 1.025)] });
   }
-  out.push({ w: 0.36, flat: 0.4, taper: 0.5, sway: false, path: [C(220, 0, 1.0), C(176, 0, 1.07), C(131, 0, 1.07)] });
   return out; })();
 // the side sweep's scalp: parted deep on one side (x −0.55), everything over the crown to the other side and back; the short side tucked
 HAIR.veeSide = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [];
@@ -359,11 +363,13 @@ const VEE_HAIR = {
   // the tie along a direction in the head's frame, [back, up, side], bending down, as much as stiff, fading over stiffN points); four flat
   // locks on one line, so from the side they're one tail, their lengths staggered into points; two thin locks framing the face to the
   // collarbones. Long, and pointed, but the core low on her back stays clear
-  blade: { clumps: 'veeHigh', tie: [0.62, 0.84], strands: [
-    { at: [0.64, 0.86, 0], n: 11, seg: 0.062, r0: 0.04, bulge: 0.014, taper: 1.05, flat: 0.45, tip: 0.0008, lift: [0.7, 0.72, 0], stiff: 0.75, stiffN: 5 },
-    ...[1, -1].map((sd) => ({ at: [0.63, 0.85, 0.045 * sd], n: 9, seg: 0.06, r0: 0.032, bulge: 0.01, taper: 1, flat: 0.45, tip: 0.0008, lift: [0.71, 0.7, 0.025 * sd], stiff: 0.74, stiffN: 5 })),
-    { at: [0.67, 0.81, 0.01], n: 7, seg: 0.058, r0: 0.028, bulge: 0.008, taper: 1, flat: 0.45, tip: 0.0008, lift: [0.72, 0.68, 0], stiff: 0.7, stiffN: 4 },
-    ...[1, -1].map((sd) => ({ at: [-0.42, 0.12, 0.86 * sd], n: 6, seg: 0.045, r0: 0.012, bulge: 0.003, taper: 1.1, flat: 0.35, tip: 0.0006, wrap: true })),
+  blade: { clumps: 'veeHigh', tie: [0.62, 0.84], cap: [0.012, 0.008], strands: [
+    // (2026-10-06, night: twice the points along each lock, half as far apart, the same lengths and the same lift (stiffN doubled): at 6 cm
+    // apart its arc was a chain of straight segments, kinked in clay; the face locks flat ribbons, 4 mm across where they were wires of 2.4)
+    { at: [0.64, 0.86, 0], n: 21, seg: 0.031, r0: 0.04, bulge: 0.014, taper: 1.05, flat: 0.45, tip: 0.0008, lift: [0.7, 0.72, 0], stiff: 0.75, stiffN: 10 },
+    ...[1, -1].map((sd) => ({ at: [0.63, 0.85, 0.045 * sd], n: 17, seg: 0.03, r0: 0.032, bulge: 0.01, taper: 1, flat: 0.45, tip: 0.0008, lift: [0.71, 0.7, 0.025 * sd], stiff: 0.74, stiffN: 10 })),
+    { at: [0.67, 0.81, 0.01], n: 13, seg: 0.029, r0: 0.028, bulge: 0.008, taper: 1, flat: 0.45, tip: 0.0008, lift: [0.72, 0.68, 0], stiff: 0.7, stiffN: 8 },
+    ...[1, -1].map((sd) => ({ at: [-0.42, 0.12, 0.86 * sd], n: 11, seg: 0.0225, r0: 0.02, bulge: 0.003, taper: 1.2, flat: 0.28, tip: 0.0006, wrap: true })),
   ] },
   // cut at the jaw: fourteen wide strands from round the head at the ears' height, each overlapping the next, blunt at their ends, so it
   // falls in one bell and the neck shows under it; two long locks in front, past the chin, to points
@@ -1325,7 +1331,10 @@ class HeroFigure extends Figure {
     // the neck, the reference has none, and the long jaw keeps the head from reading as an egg)
     { const eg = new THREE.SphereGeometry(1, 12, 9), R0 = b.headR, mE = T(L.skin, { rimK: 0.3 }), fl = L.face ? 1 : 0; for (const sd of [1, -1]) { const e = new THREE.Mesh(eg, mE); e.scale.set(R0 * (fl ? 0.07 : 0.09), R0 * 0.27, R0 * 0.19); e.position.set(sd * R0 * (fl ? 0.915 : 0.93), -R0 * 0.1, -R0 * 0.08); e.rotation.y = -sd * 0.22; e.frustumCulled = false; this.headM.add(e); } } // the ears, small and close, a quiet edge (a head without them reads as an egg; bigger, they glowed like headphones)
     if (L.ponytail) { // Vee: swept back off her face into the ponytail; the cap under the clumps (in the suit, on her skull, as Clyde's new cuts)
-      this.skullFit = OUTFIT.vee() !== 'A'; this.hairM = mesh(hairGeometry(b.headR, (ph) => 0.52 - 0.62 * (1 - Math.cos(ph)) * 0.5 * 1.3 + 0.1 * lobe(ph, 0.35, 0.3) - 0.22 * lobe(ph, -0.3, 0.3), (th, ph) => (this.skullFit ? 0.02 : 0.05) + 0.04 * lobe(ph, Math.PI, 1.2) * Math.sin(th), this.skullFit ? skullAt(this.headM.geometry) : null), this.mHair);
+      // (a style's cap: [off the skull, more behind], VEE_HAIR's `cap`; the blade tail's thin and tight, 2026-10-06, night: hair drawn up to
+      // a high tie lies flat, and the old 6% behind, for hair hanging down, stood off her nape as a bowl's rim)
+      const st0 = veeSuit ? VEE_HAIR[Variant.get('veeHair')] || VEE_HAIR.blade : null, cap = (st0 && st0.cap) || [0.02, 0.04];
+      this.skullFit = OUTFIT.vee() !== 'A'; this.hairM = mesh(hairGeometry(b.headR, (ph) => 0.52 - 0.62 * (1 - Math.cos(ph)) * 0.5 * 1.3 + 0.1 * lobe(ph, 0.35, 0.3) - 0.22 * lobe(ph, -0.3, 0.3), (th, ph) => (this.skullFit ? cap[0] : 0.05) + cap[1] * lobe(ph, Math.PI, 1.2) * Math.sin(th), this.skullFit ? skullAt(this.headM.geometry) : null), this.mHair);
     } else { // Clyde: tight at the sides under the clumps
       this.hairM = mesh(hairGeometry(b.headR, CLYDE_CAP[0], CLYDE_CAP[1]), this.mHair);
     }
