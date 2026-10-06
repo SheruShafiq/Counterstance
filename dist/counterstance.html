@@ -5828,9 +5828,12 @@ const CLYDE_BODIES = {
 };
 // (his suit body's frame 5% narrower across the shoulders and chest, 2026-10-06, the user: "Clyde also looks incredible from the front,
 // his chest/frame feels a little too wide": the shoulder joints, the chest's rows above the waist and the yoke to where it leaves the neck)
-{ const S = CLYDE_BODIES.S; S.build.sw *= 0.95; S.build.r.torsoW *= 0.95;
-  S.torso = S.torso.map((r) => { const q = r.slice(); q[1] *= 1 - 0.05 * sstep(0.45, 0.75, r[0]); return q; });
-  S.yoke = S.yoke.map((r) => { const q = r.slice(); q[1] *= lerp(0.95, 1, sstep(0, 0.06, r[0])); return q; }); }
+// (and narrower again, 2026-10-06, night, the user: "Clyde's frame remains still too wide": measured, his shoulders spanned 37.7% of his
+// height, the pair sheet's front view 34%, its back 31.6%; now 13% narrower than the approved body at the shoulders all told, the
+// deltoids' caps slimmer at the side below)
+{ const S = CLYDE_BODIES.S, K = 0.87; S.build.sw *= K; S.build.r.torsoW *= K; S.build.r.ua *= 0.95; // (the upper arms 5% slimmer: they were the pads' other half)
+  S.torso = S.torso.map((r) => { const q = r.slice(); q[1] *= 1 - (1 - K) * sstep(0.45, 0.75, r[0]); return q; });
+  S.yoke = S.yoke.map((r) => { const q = r.slice(); q[1] *= lerp(K, 1, sstep(0, 0.06, r[0])); return q; }); }
 function applyClydeBody(key) { // into the objects everything already holds (BUILD.clyde for the rig, DRESS.clyde for the clothes)
   const v = CLYDE_BODIES[key] || CLYDE_BODIES.A; Object.assign(BUILD.clyde, v.build, { r: { ...CLYDE_BODIES.A.build.r, ...v.build.r } });
   DRESS.clyde.torso = v.torso; DRESS.clyde.own = !!v.own; DRESS.clyde.jaw = v.jaw; DRESS.clyde.long = v.long; DRESS.clyde.chin = v.chin || 0; DRESS.clyde.face = v.face || null; DRESS.clyde.yoke = v.yoke || null; DRESS.clyde.armK = v.armK || 1; DRESS.clyde.legK = v.legK || 1;
@@ -6490,7 +6493,8 @@ function suitShape(who, b, look) {
   // club 5% fuller at its peak)
   // (round 3: the upper arm holds the pinch's line down to the elbow, no lump above it (deltoid, lump, club read as three); the
   // biceps and triceps kept in profile by the front and back bulges)
-  const ARMC = [[-0.06, R.ua * 0.85, 0, 0, 0.05], [0.0, R.ua * 1.06, 0.03, 0.05, 0.16], [eA * 0.2, R.ua * 1.12, 0.04, 0.06, 0.24], [eA * 0.4, R.ua * 1.04, 0.08, 0.06, 0.12], [eA * 0.58, R.ua * 0.98, 0.18, 0.12, 0.04], [eA * 0.73, R.ua * 0.95, 0.28, 0.2, 0], [eA * 0.86, R.ua * 0.9, 0.06, 0.06, 0],
+  // (2026-10-06, night: the cap's side bulge 0.16/0.24/0.12 → 0.1/0.15/0.08: from the front it stood past the shoulder line, part of "too wide")
+  const ARMC = [[-0.06, R.ua * 0.85, 0, 0, 0.05], [0.0, R.ua * 1.06, 0.03, 0.05, 0.1], [eA * 0.2, R.ua * 1.12, 0.04, 0.06, 0.15], [eA * 0.4, R.ua * 1.04, 0.08, 0.06, 0.08], [eA * 0.58, R.ua * 0.98, 0.18, 0.12, 0.04], [eA * 0.73, R.ua * 0.95, 0.28, 0.2, 0], [eA * 0.86, R.ua * 0.9, 0.06, 0.06, 0],
     [eA, R.fa * 1.08, 0, 0.04, 0.04], [fF(0.12), R.fa * 1.04, 0.04, 0.04, 0.24], [fF(0.28), R.fa * 1.21, 0.06, 0.04, 0.3], [fF(0.42), R.fa * 1.19, 0.04, 0.02, 0.3], [fF(0.55), R.fa * 0.99, 0.02, 0, 0.26], [fF(0.7), R.fa * 0.82, 0, 0, 0.22], [fF(0.84), R.fa * 0.68, 0, 0, 0.2], [0.97, R.fa * 0.6, 0, 0, 0.18], [1.02, R.fa * 0.56, 0, 0, 0.16]];
   // (2026-10-06, round 1: the calf a little higher and the shin under it slimming faster, to the reference's widths: 6.7% of the height
   // at the calf, 5% a third of the way down, 2.7% at three fifths; it stayed a fifth fuller all down the lower leg)

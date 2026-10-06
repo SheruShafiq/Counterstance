@@ -4,6 +4,14 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-06 · Clyde's frame narrower again, the deltoid pads gone (night, round 1)
+
+- **Asked:** "Clyde's frame remains still too wide, but hsi hands, general shape and feet are looking INSANELY good. Love em." (FB-232, FB-233: his hands, shape and feet approved, BOARD §5.)
+- **Found (dev/scenarios/proportions.js, a flat front silhouette):** his shoulders spanned 37.7% of his height; the pair sheet's front view 34%, its back 31.6%. In clay the width was as much the deltoids' caps standing out past the shoulder line, on thick upper arms, as the frame: shoulder pads.
+- **Built:** the frame 13% narrower than the approved body at the shoulders all told (the joints, the chest's rows above the waist, the yoke; it was 5%), the deltoids' side bulge cut by a third, the upper arms 5% slimmer: 35.3% of his height. The V from the chest to the waist, the hands and the feet untouched.
+- **Checked:** 53 checks pass (his gun play included); the clip lint the same before and after; the onion (dev/shots/onion_clyde_full.png); the upper body in clay and the game's look (dev/shots/close_clyde_upper.png).
+- **Not checked:** in the user's hands; his animations on the narrower frame (his arms sit 1.6 cm further in each side; his poses are queued to be redone after the bodies anyway).
+
 ## 2026-10-06 · Vee's bust and glutes as round forms; her neck matched to the design sheet (night, round 1)
 
 - **Asked:** "the butt and boobs on Vee are not quite right yet"; while watching: "her neck still feels too tall, the distance between her head and torso vs the provided design sheet, doesn't match".
