@@ -4,6 +4,18 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-06, night (in chat): the clothes
+
+| # | The user | Status |
+|---|---|---|
+| FB-241 | "Alright I think the models are officially good enough, lets put some clothes and accessories on them, I am sure you can find some notes with regards to the ideas I have." | **building** CS-220 from GDD 16.1 (agreed 10-06): challenged first (the wraps would cover his approved hands; black cloth on the black suit needs its own edge; her old waistband sat where the core goes; the 10-04 trousers never flowed in motion); ideas from the story offered (his console, the implants behind the ear, her katana) |
+| FB-242 | (picked) Clyde's hand wraps: "forearms, al the way to wrists, not the hands" | **built** wraps from below the elbow to the wrist, the hands untouched, an end loose at each wrist |
+| FB-243 | (picked) Vee's trousers: "Floor-length wide" | **built** her wide trousers to the floor on the new body (one cut, no options) |
+| FB-244 | (picked) "their core at the lower back like we discussed as well and small little data lines, razer thin streaks here and there across the body for a stylish look." · "Vee's katana" · "Clyde's console" | **next** in CS-220 (the implants behind the ear not picked) |
+| FB-245 | "Her trousers are too flowy I think, everytime she walks they bounce around so much I can see her whole leg, also I think her butt is too exxagerated? Unlike a human's butt that gets like flattened a little by their pants and more defined and attractive since it's so soft, our Vee's 3D butt is hard and when the pants go over it, from the side prespective especially it looks even more bizzare." (mid-pass) | **done** found: the leg hung straight from the thigh at a walk, so the shin swung out through it, and the cloth could go 34 cm off its shape; now it follows the leg from a walk, held closer. Her glutes pressed flatter under the trousers (VEE_DRESSED), the fabric bridging between them |
+| FB-246 | "okay yeah much better, they don't flow like crazy but her ass is still INSANE, it needs to match the rest of her physicuqe, tone her hip down by like at least 35%. also the pants need to come up a little higher, they feel like they are hanging to her buttcrack..." (mid-pass) | **done** on the body itself (the bare suit too): measured, her hips 38 cm across on an 18 cm waist (2.1 times, image 20's extreme); now 31 cm (the curve over the waist 37% less: the hip joints 2.3 cm in each side, the thighs' tops narrower, the hips' rows), the seat 25 → 21 cm deep from the side; the trousers' rise 7 cm higher, a shallow dip behind |
+| FB-247 | "Clyde's trousers are also looking great, but once again are waay to reactive when in motion, when idle they look so good, so did Vee's but in motion its too much." (mid-pass) | **done** the cloth loses its swing fast now (damping, cloth.damp), less air and flap, held closer, both heroes; the idle untouched |
+
 ## 2026-10-06, night (in chat, after the viewer and the hair)
 
 | # | The user | Status |

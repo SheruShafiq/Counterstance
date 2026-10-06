@@ -206,8 +206,9 @@ function solveRig(ent, J) {
   J.pomL.copy(J.haL).addScaledVector(J.lDir, -b.hilt * 0.6 * s);
   // legs: feet in the root frame, knees point forward-out
   frame(hipYaw, _t1, _t2);
-  J.hpR.copy(J.hip).addScaledVector(_t2, 0.1 * s).addScaledVector(_U, -0.04 * s);
-  J.hpL.copy(J.hip).addScaledVector(_t2, -0.1 * s).addScaledVector(_U, -0.04 * s);
+  // (b.hipW: the hip joints' spread, 0.1 m unless the build says; Vee's narrower, 2026-10-06, night: "tone her hip down by like at least 35%")
+  J.hpR.copy(J.hip).addScaledVector(_t2, (b.hipW || 0.1) * s).addScaledVector(_U, -0.04 * s);
+  J.hpL.copy(J.hip).addScaledVector(_t2, -(b.hipW || 0.1) * s).addScaledVector(_U, -0.04 * s);
   const fR = new V3().copy(J.root).addScaledVector(Rt, p.fRx * s).addScaledVector(F, p.fRz * s).addScaledVector(_U, p.fRy * s);
   const fL = new V3().copy(J.root).addScaledVector(Rt, p.fLx * s).addScaledVector(F, p.fLz * s).addScaledVector(_U, p.fLy * s);
   const pkR = new V3().copy(F).addScaledVector(Rt, 0.25), pkL = new V3().copy(F).addScaledVector(Rt, -0.25);

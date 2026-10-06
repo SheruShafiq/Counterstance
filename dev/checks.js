@@ -371,6 +371,31 @@ check('viewer', () => {
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
 });
 
+// ── The clothes over the suits (2026-10-06, night; GDD 16.1): both heroes dressed by default (her trousers, a fitted shell from the waist
+// over the seat and two free legs, her ribbon; his trousers, wraps and their ends); her trousers' hems alive at a run (FB-176: "only animate
+// and flow when she comes to a still stand") and calm at rest (the same night: "everytime she walks they bounce around so much"); "off"
+// brings back the bare suit ──
+check('clothes', () => {
+  const out = [], bad = [], P = fresh(); errs0();
+  // (the hem against its own drawn shape, so the leg's swing is taken out: what the cloth itself does)
+  const hem = (p) => { const l = p.l, R = l.R, C = l.C, a = []; for (let j = 0; j < C; j++) { const k = ((R - 1) * C + j) * 3; a.push(p.cx[k] - p.tg[k], p.cx[k + 1] - p.tg[k + 1], p.cx[k + 2] - p.tg[k + 2]); } return a; };
+  const moved = (a, b) => { let m = 0; for (let i = 0; i < a.length; i += 3) m += Math.hypot(a[i] - b[i], a[i + 1] - b[i + 1], a[i + 2] - b[i + 2]); return m / (a.length / 3); };
+  for (const who of ['vee', 'clyde']) {
+    P.setHero(who, true); __run(0.6); const f = P.fig, legs = f.parts.filter((p) => p.cloth && p.cx), wraps = f.parts.filter((p) => p.k === 'limb' && p.l.mesh.material === f.mWrap).length;
+    out.push(`${who}: ${f.shells ? f.shells.length : 0} shell, ${legs.length} cloth legs${who === 'vee' ? `, ribbon ${f.band ? 'on' : 'off'}` : `, ${wraps} wraps, ${f.ropes.filter((r) => r.tail).length} ends`}`);
+    if (!f.shells || f.shells.length !== 1 || legs.length !== 2 || (who === 'vee' ? !f.band : wraps !== 4)) bad.push(who + ' not dressed');
+    if (who === 'vee') { // at rest, then at a run: the hem's offset from its drawn shape, 0.1 s apart
+      legs[0].keepT = true; __run(1.0); let a = hem(legs[0]); __run(0.1); const rest = moved(a, hem(legs[0]));
+      hold('KeyW', true); __run(1.0); a = hem(legs[0]); __run(0.1); const run = moved(a, hem(legs[0])) ; hold('KeyW', false); __run(0.8);
+      // (at rest the dojo's breeze, 1.2 m/s, ripples it ~1.5 cm a tenth of a second: the idle the user liked)
+      out.push(`her hem's own motion: ${(rest * 100).toFixed(1)} cm at rest (the breeze), ${(run * 100).toFixed(1)} cm at a run (in 0.1 s)`); if (!(rest < 0.04) || !(run > 0.06) || !(run > rest * 4)) bad.push('the hem: still at a run, or restless at rest');
+    }
+  }
+  Variant.set('veeClothes', 'off'); P.setHero('vee', true); __run(0.3); const bare = !P.fig.shells && !P.fig.band && !P.fig.parts.some((p) => p.cloth);
+  out.push(`off: the bare suit ${bare}`); if (!bare) bad.push('off still dressed'); Variant.set('veeClothes', 'on'); P.setHero('vee', true); __run(0.2);
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
+});
+
 // ── Performance: what one standard fight costs (draw calls, triangles, shaders) and which shaders compile mid-play ──
 // Headless Chromium draws in software, so its frame times say nothing about a phone: the counts are what's comparable.
 // BUDGET is ours to tune; going over is a warning, not a failure ("Performance should be authored too", the engine report).

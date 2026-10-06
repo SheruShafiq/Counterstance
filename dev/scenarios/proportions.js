@@ -27,7 +27,7 @@ const scan = (yaw) => {
 const front = scan(P.yaw);
 // (the side scan with the arms raised overhead, so a hanging arm doesn't stand in for the back's line)
 const keepPose = copyPose(VIEW_POSE); Object.assign(VIEW_POSE, { rR: 0.1, aR: d2r(80), yR: 0.62, rL: 0.1, aL: d2r(-80), yL: 0.62 }); __run(0.3);
-const side = scan(P.yaw + Math.PI / 2); copyPose(keepPose, VIEW_POSE); __run(0.2);
+const side = scan(P.yaw + Math.PI / 2), frontUp = scan(P.yaw); copyPose(keepPose, VIEW_POSE); __run(0.2); // (frontUp: the hips and waist from the front with the arms out of the way)
 const bb = new THREE.Box3(); f.headM.updateMatrixWorld(true); bb.setFromObject(f.headM); const crown = bb.max.y, chin = bb.min.y, head = crown - chin;
 const inHeads = (y) => +((chin - y) / head).toFixed(2), rowOf = (S, y) => Math.round(S.H / 2 - (y - mid) / S.mpp), width = (S, y) => { const r = S.rows[rowOf(S, y)]; return r && r[0] >= 0 ? (r[1] - r[0]) * S.mpp : 0; };
 // below the chin: the neck's narrowest, then where it's 1.3 times that, then the shoulder line
@@ -53,5 +53,8 @@ const fullH = crown - y0, pct = (y) => +(100 * (y - y0) / fullH).toFixed(1);
 const depth = (y) => { const r = side.rows[rowOf(side, y)]; return r && r[0] >= 0 ? (r[1] - r[0]) * side.mpp : 0; };
 let wdY = apY, wd = 1e9; for (let y = apY - 0.03; y > glY + 0.03; y -= 0.002) { const d = depth(y); if (d > 0 && d < wd) { wd = d; wdY = y; } }
 const dp = (d) => +(100 * d / fullH).toFixed(1);
+// the hips from the front: the widest between the waist and a little below the glutes' apex (2026-10-06, night: "tone her hip down")
+let hpW = 0, hpY = wY; for (let y = wY; y > glY - head * 0.35; y -= 0.002) { const w = width(frontUp, y); if (w > hpW) { hpW = w; hpY = y; } }
+let wW2 = 1e9; for (let y = apY - head * 0.3; y > glY; y -= 0.002) { const w = width(frontUp, y); if (w > 0 && w < wW2) wW2 = w; }
 for (const m of hidden) m.visible = true; R.world = sv.w; R.world.visible = true; R.bg.copy(sv.bg); World.fogDensity = sv.f; R.bloom = sv.b; R.bloom.enabled = true; R.scene.overrideMaterial = null; Viewer.close();
-return { hero: HERO, sideDepthPctOfHeight: { bust: dp(depth(apY)), waist: dp(wd), glutes: dp(depth(glY)), waistAtPct: pct(wdY) }, pctOfHeightFromFloor: { chin: pct(chin), shoulderLine: pct(shY), bustApex: pct(apY), waist: pct(wY), glutesApex: pct(glY) }, headCm: +(head * 100).toFixed(1), heightHeads: +((crown - y0) / head).toFixed(2), belowChinInHeads: { neckNarrowest: inHeads(nY), neckBase: inHeads(baseY), shoulderLine: inHeads(shY), bustApex: inHeads(apY), waist: inHeads(wY), glutesApex: inHeads(glY) }, bustOutHeads: +(apD / head).toFixed(2), glutesOutHeads: +(glD / head).toFixed(2), waistHeads: +(wW / head).toFixed(2), neckWidthHeads: +(nW / head).toFixed(2), shouldersHeads: +(shW / head).toFixed(2) };
+return { hero: HERO, sideDepthPctOfHeight: { bust: dp(depth(apY)), waist: dp(wd), glutes: dp(depth(glY)), waistAtPct: pct(wdY) }, pctOfHeightFromFloor: { chin: pct(chin), shoulderLine: pct(shY), bustApex: pct(apY), waist: pct(wY), glutesApex: pct(glY) }, headCm: +(head * 100).toFixed(1), heightHeads: +((crown - y0) / head).toFixed(2), belowChinInHeads: { neckNarrowest: inHeads(nY), neckBase: inHeads(baseY), shoulderLine: inHeads(shY), bustApex: inHeads(apY), waist: inHeads(wY), glutesApex: inHeads(glY) }, bustOutHeads: +(apD / head).toFixed(2), glutesOutHeads: +(glD / head).toFixed(2), hipsHeads: +(hpW / head).toFixed(2), hipsCm: +(hpW * 100).toFixed(1), waistCm: +(wW2 * 100).toFixed(1), hipToWaist: +(hpW / wW2).toFixed(2), glutesDepthCm: +(depth(glY) * 100).toFixed(1), waistDepthCm: +(wd * 100).toFixed(1), waistHeads: +(wW / head).toFixed(2), neckWidthHeads: +(nW / head).toFixed(2), shouldersHeads: +(shW / head).toFixed(2) };

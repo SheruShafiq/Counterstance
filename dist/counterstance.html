@@ -3568,6 +3568,16 @@ const Variant = {
         ['bob', 'sharp bob', 'cut to the jaw, the long neck bare under it; two long locks in front, past the chin, to points'],
         ['side', 'swept to one side', 'parted deep and swept over: one side short behind the ear, the other long over the shoulder in pointed locks']],
     },
+    // (the clothes over the suits, 2026-10-06, night; the user: "lets put some clothes and accessories on them": on by default; off is the
+    // bare suit they approved, to compare)
+    veeClothes: {
+      group: 'vee', def: 'on', name: 'Clothes', short: "Vee's clothes",
+      opts: [['on', 'on', 'her wide trousers over the suit, to the floor'], ['off', 'the bare suit', 'the suit alone, as you approved it']],
+    },
+    clydeClothes: {
+      group: 'clyde', def: 'on', name: 'Clothes', short: "Clyde's clothes",
+      opts: [['on', 'on', 'his baggy trousers wrapped high up the calf, his forearms wrapped'], ['off', 'the bare suit', 'the suit alone, as you approved it']],
+    },
     veeBody: {
       group: 'vee', def: 'B', name: 'Legs', short: "Vee's legs",
       opts: [['A', 'as before', 'her old proportions'],
@@ -3590,7 +3600,7 @@ const Variant = {
   def(id) { const d = this.defs[id]; return d ? d.def || d.opts[0][0] : 'A'; },
   get(id) { const d = this.defs[id]; return (d && this.v[id] && d.opts.some((o) => o[0] === this.v[id])) ? this.v[id] : this.def(id); },
   is(id, key) { return this.get(id) === key; },
-  set(id, key) { this.v[id] = key; this.save(); if (/^clyde(Body|Look)$/.test(id) && typeof applyClydeBody === 'function') { applyClydeBody(clydeBodyKey()); this.rebuild('clyde'); } if (/^vee(Body|Look)$/.test(id) && typeof applyVeeBody === 'function') applyVeeBody(); if (id === 'veeLook' || id === 'veeBody' || id === 'veeHair') this.rebuild('vee'); if (id === 'suitSkin') { this.rebuild('vee'); this.rebuild('clyde'); } if (/Look$|^suitSkin$|^clydeBody$|^veeBody$/.test(id) && typeof prebuildSuits === 'function') prebuildSuits(); },
+  set(id, key) { this.v[id] = key; this.save(); if (/^clyde(Body|Look)$/.test(id) && typeof applyClydeBody === 'function') { applyClydeBody(clydeBodyKey()); this.rebuild('clyde'); } if (/^vee(Body|Look)$/.test(id) && typeof applyVeeBody === 'function') applyVeeBody(); if (id === 'veeLook' || id === 'veeBody' || id === 'veeHair' || id === 'veeClothes') this.rebuild('vee'); if (id === 'clydeClothes') this.rebuild('clyde'); if (id === 'suitSkin') { this.rebuild('vee'); this.rebuild('clyde'); } if (/Look$|^suitSkin$|^clydeBody$|^veeBody$/.test(id) && typeof prebuildSuits === 'function') prebuildSuits(); },
   rebuild(h) { for (const P of [typeof Player !== 'undefined' && Player, typeof Partner !== 'undefined' && Partner]) { if (!P || !P.figs || !P.figs[h]) continue; P.figs[h].setVisible(false); P.figs[h].dispose(); delete P.figs[h]; if (P.hero === h && P.useFig) P.useFig(h); } }, // a body option: the figure made again
   // what is switched from its default right now, in words, for the HUD's corner and a bug report
   label(id) { const d = this.defs[id], o = d.opts.find((q) => q[0] === this.get(id)); return o ? o[1] : this.get(id); },
@@ -5024,8 +5034,9 @@ function solveRig(ent, J) {
   J.pomL.copy(J.haL).addScaledVector(J.lDir, -b.hilt * 0.6 * s);
   // legs: feet in the root frame, knees point forward-out
   frame(hipYaw, _t1, _t2);
-  J.hpR.copy(J.hip).addScaledVector(_t2, 0.1 * s).addScaledVector(_U, -0.04 * s);
-  J.hpL.copy(J.hip).addScaledVector(_t2, -0.1 * s).addScaledVector(_U, -0.04 * s);
+  // (b.hipW: the hip joints' spread, 0.1 m unless the build says; Vee's narrower, 2026-10-06, night: "tone her hip down by like at least 35%")
+  J.hpR.copy(J.hip).addScaledVector(_t2, (b.hipW || 0.1) * s).addScaledVector(_U, -0.04 * s);
+  J.hpL.copy(J.hip).addScaledVector(_t2, -(b.hipW || 0.1) * s).addScaledVector(_U, -0.04 * s);
   const fR = new V3().copy(J.root).addScaledVector(Rt, p.fRx * s).addScaledVector(F, p.fRz * s).addScaledVector(_U, p.fRy * s);
   const fL = new V3().copy(J.root).addScaledVector(Rt, p.fLx * s).addScaledVector(F, p.fLz * s).addScaledVector(_U, p.fLy * s);
   const pkR = new V3().copy(F).addScaledVector(Rt, 0.25), pkL = new V3().copy(F).addScaledVector(Rt, -0.25);
@@ -5495,7 +5506,7 @@ function profileAt(rows, v, out) {
 // suit's torso grew to 49 rings of 41 to carry the neck and the pecs' edges; the same numbers, bit for bit)
 const _trow = [0, 0, 0, 0, 0]; let _trR = null, _trV = NaN;
 const _tpT = new Float64Array(256).fill(NaN), _tpE = new Float64Array(256), _tpV = new Float64Array(1024);
-function torsoXZ(rows, vTop, round, v, th, off, sm, s, sw, out) {
+function torsoXZ(rows, vTop, round, v, th, off, sm, s, sw, out, drape = 0) {
   const vv = Math.min(v, vTop); if (rows !== _trR || vv !== _trV) { profileAt(rows, vv, _trow); _trR = rows; _trV = vv; } const row = _trow, ex = 2 / round;
   const k = ((th * 40.74366543152521) | 0) & 255, k4 = k * 4; if (_tpT[k] !== th || _tpE[k] !== ex) { const c = Math.cos(th), n = Math.sin(th); _tpT[k] = th; _tpE[k] = ex; _tpV[k4] = c; _tpV[k4 + 1] = n; _tpV[k4 + 2] = Math.sign(c) * Math.pow(Math.abs(c), ex); _tpV[k4 + 3] = Math.sign(n) * Math.pow(Math.abs(n), ex); }
   const co = _tpV[k4], si = _tpV[k4 + 1];
@@ -5506,7 +5517,7 @@ function torsoXZ(rows, vTop, round, v, th, off, sm, s, sw, out) {
   // (rows of 10, round 3: [..., reach, edge, mid, midW]: the bust at the sternum is mid of its full thickness, reached by midW radians out;
   // the lower rows 0 at the sternum, so each pec's lower border ends short of the middle and the chest flows into the abdomen there, as
   // the reference's sweeps do; one U across the sternum read as a bra line. Rows of 8: a 1 cm sternum valley, 0.8 over 0.16)
-  if (rows.form) { const F = rows.form; z += formAt(F.bust, v, th, Math.PI / 2) * s; z -= formAt(F.glutes, v, th, Math.PI * 1.5) * s; }
+  if (rows.form) { const F = rows.form; z += formAt(F.bust, v, th, Math.PI / 2, drape) * s; z -= formAt(F.glutes, v, th, Math.PI * 1.5, drape) * s; }
   else if (rows[0].length > 7) { if (row[3] > 0 && si > 0) { const d = Math.abs(th - Math.PI / 2); z += row[3] * s * (rows[0].length > 8 ? row[7] + (1 - row[7]) * sstep(0, row[8], d) : 0.8 + 0.2 * sstep(0, 0.16, d)) * (1 + (rows[0].length > 8 ? 0.05 : 0.15) * Math.sin(Math.PI * Math.min(1, d / row[5]))) * (1 - sstep(row[5] - row[6], row[5] + row[6], d)); } }
   else if (row[3] > 0 && si > -0.2) z += row[3] * s * (1 - sm) * (lobe(th, Math.PI / 2 - 0.42, 0.4) + lobe(th, Math.PI / 2 + 0.42, 0.4) + sm * 0.5 * lobe(th, Math.PI / 2, 0.6));
   // (the forms replace the lobes, the glutes' too: both ran at once for an hour, 2026-10-06, night, twice the glutes, a bustle from the side)
@@ -5515,13 +5526,14 @@ function torsoXZ(rows, vTop, round, v, th, off, sm, s, sw, out) {
   if (row[4] > 0 && rows[0].length > 8 && !rows.form) z += row[4] * s * 0.34 * lobe(th, Math.PI * 1.5, 0.12);
   out[0] = x * sw; out[1] = z * sw; return out;
 }
-// one of the forms (VEE_FORM) at v, θ: how far it stands out there, centred round the ring at c (the front, or the back)
-function formAt(F, v, th, c) {
+// one of the forms (VEE_FORM) at v, θ: how far it stands out there, centred round the ring at c (the front, or the back). drape: cloth
+// laid over them (her trousers' seat, 2026-10-06): the hollow between the pair filled toward their full depth, as fabric bridges it
+function formAt(F, v, th, c, drape = 0) {
   const dv = v - F.v; if (dv < -F.lo || dv > F.hi) return 0;
   // (the upper slope an S, level at the apex and at its top: a straight slope off the apex left a point there, a nipple's cone)
   const g = dv < 0 ? Math.pow(Math.max(0, 1 - (dv / F.lo) ** 2), F.pow) : Math.pow(1 - sstep(0, F.hi, dv), F.top);
   const d = wrapAngle(th - c), dome = (t) => t * t < 1 ? Math.pow(1 - t * t, 1.3) : 0, a = Math.max(dome((d - F.apart) / F.wide), dome((d + F.apart) / F.wide));
-  return F.d * g * (Math.abs(d) < F.apart ? smax(a, F.fill, 0.25) : a);
+  return F.d * g * (Math.abs(d) < F.apart ? smax(a, drape ? lerp(F.fill, 1, drape) : F.fill, 0.25) : a);
 }
 const smax = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k * 0.25; };
 // the pelvis's right (Rp) and own up (Up), from the hip joints (they turn with a flip or a spin: world up here knotted the torso in the
@@ -5751,7 +5763,11 @@ function jawLine(g, W = 49, H = 37) {
 const VEE_TORSO = [[-0.24, 0.105, 0.08, 0.095, 0, 0.01], [-0.12, 0.185, 0.098, 0.125, 0, 0.05], [0.0, 0.192, 0.095, 0.118, 0, 0.045], [0.14, 0.158, 0.086, 0.1, 0, 0.015], [0.3, 0.11, 0.072, 0.077, 0, 0], [0.44, 0.118, 0.077, 0.081, 0.022, 0], [0.56, 0.132, 0.083, 0.086, 0.1, 0], [0.66, 0.14, 0.082, 0.086, 0.085, 0], [0.76, 0.146, 0.074, 0.084, 0.02, 0], [0.86, 0.148, 0.064, 0.074, 0, 0], [0.93, 0.128, 0.056, 0.064, 0, 0], [0.975, 0.088, 0.05, 0.054, 0, 0], [1.0, 0.048, 0.042, 0.045, 0, 0]]; // (the shoulders round over to the neck and meet the arms)
 // Clyde: athletic, a V from the shoulders to a narrower waist (the user, 2026-10-04: "a little too bulky and wide"; it was 15% wider)
 const CLYDE_TORSO = [[-0.24, 0.12, 0.092, 0.104, 0, 0], [-0.08, 0.148, 0.1, 0.11, 0, 0.01], [0.1, 0.138, 0.096, 0.1, 0, 0], [0.28, 0.142, 0.1, 0.098, 0, 0], [0.45, 0.172, 0.112, 0.106, 0, 0], [0.6, 0.214, 0.128, 0.117, 0.022, 0], [0.72, 0.238, 0.126, 0.117, 0.017, 0], [0.82, 0.238, 0.11, 0.11, 0, 0], [0.89, 0.21, 0.096, 0.1, 0, 0], [0.95, 0.165, 0.084, 0.088, 0, 0], [0.985, 0.11, 0.074, 0.076, 0, 0], [1.0, 0.08, 0.07, 0.072, 0, 0]];
-BUILD.vee = { hipH: 0.96, torso: 0.5, neck: 0.07, headR: 0.098, ua: 0.28, fa: 0.26, th: 0.48, sh: 0.48, sw: 0.16, blade: 0.98, hilt: 0.26, r: { torsoW: 0.19, torsoD: 0.11, ua: 0.05, fa: 0.042, th: 0.08, sh: 0.058, neck: 0.036 } };
+// (hipW, 2026-10-06, night, the user: "her ass is still INSANE, it needs to match the rest of her physicuqe, tone her hip down by like at
+// least 35%": measured bare, her hips 38 cm across on an 18 cm waist, 2.1 times (image 20's own extreme; a woman's ~1.4, a drawn heroine's
+// ~1.6), the side 25 cm deep at the glutes. Her hip joints 2.3 cm in each side, the hips' curve below the waist half as much (VEE_SUIT_W),
+// the thighs' tops narrower from the front (suitShape), the glutes 45% less proud (VEE_FORM))
+BUILD.vee = { hipW: 0.077, hipH: 0.96, torso: 0.5, neck: 0.07, headR: 0.098, ua: 0.28, fa: 0.26, th: 0.48, sh: 0.48, sw: 0.16, blade: 0.98, hilt: 0.26, r: { torsoW: 0.19, torsoD: 0.11, ua: 0.05, fa: 0.042, th: 0.08, sh: 0.058, neck: 0.036 } };
 // Vee's body (Try options → "Vee's body", 2026-10-06; the user: "still looks no where near as sleek as the original design reference").
 // Measured off image 20, her thigh and shin are about the reference's length; its legs are longer because it stands on pointed feet
 // (a foot's length below the ankle) and its torso is shorter. B: the shins 5 cm longer, the thighs 2, the torso 2 cm shorter (she stands
@@ -6451,6 +6467,74 @@ class Skin {
   }
 }
 
+// each vertex of a skin, where it lies on the body (2026-10-06, night, for the clothes and the suit's lights): [part, along, cos θ, sin θ]:
+// the part (0 the torso, 1 the neck, 2-5 the arms and legs, 6 a hip's bridge, 7 a shoulder's), how far along it (the torso's v, a limb's
+// u) and round it (θ 0 the torso's right or a limb's front, as their rings run), read off the bind pose; made once per bind
+function skinParams(B) {
+  if (B.par) return B.par;
+  const n = B.n, par = new Float32Array(n * 4), F0 = B.F0, P0 = B.p0, hipY = B.J.hip.y;
+  for (let k = 0; k < n; k++) {
+    const px = P0[k * 3], py = P0[k * 3 + 1], pz = P0[k * 3 + 2], own = B.gp[k] >= 0, pi = own ? B.gp[k] : 0, q = B.parts[pi]; let i = 0, f = 0;
+    if (own) i = B.gr[k]; else { const r = frameBracket(F0.subarray(q.k0 * 12, (q.k0 + q.n) * 12), q.n, px, py, pz); i = r.i; f = r.f; }
+    const i1 = Math.min(q.n - 1, i + 1), a = (q.k0 + i) * 12, c = (q.k0 + i1) * 12, L = (o) => F0[a + o] + (F0[c + o] - F0[a + o]) * f;
+    const dx = px - L(0), dy = py - L(1), dz = pz - L(2), x = dx * L(3) + dy * L(4) + dz * L(5), z = dx * L(9) + dy * L(10) + dz * L(11), l = Math.hypot(x, z) || 1;
+    par[k * 4] = own ? pi : py < hipY + 0.05 ? 6 : 7; par[k * 4 + 1] = lerp(q.rp[i], q.rp[i1], f); par[k * 4 + 2] = x / l; par[k * 4 + 3] = z / l;
+  }
+  return (B.par = par);
+}
+// the neck's own surface round a height f up its chain, from a skin's bind (2026-10-06, night, her ribbon: neckXZ is the neck part's
+// shape alone, and where the torso's top blends into it the surface stands out of it, so a band drawn on it sank into her neck): the
+// radius at 36 angles round it (θ 0 the face's way), from the bind's vertices within a centimetre of that height; made once per bind
+function neckRadii(B, seat, f) {
+  const key = 'nr' + seat + ':' + f; if (B[key]) return B[key];
+  const J = B.J, hu = new V3().subVectors(J.head, J.neck).normalize(), hc = J.head.clone().addScaledVector(hu, seat), a = J.neck.clone().addScaledVector(hu, -0.04), b = hc.clone().addScaledVector(hu, -0.03);
+  const T = new V3().subVectors(b, a), L = T.length(); T.divideScalar(L || 1); const C = a.clone().addScaledVector(T, L * f), X = new V3(), Z = new V3(); limbFrame(T, J.faceF, X, Z);
+  const N = 36, r = new Float64Array(N).fill(-1), P = B.p0, d = new V3();
+  for (let k = 0; k < B.n; k++) { d.set(P[k * 3] - C.x, P[k * 3 + 1] - C.y, P[k * 3 + 2] - C.z); if (Math.abs(d.dot(T)) > 0.01) continue; const x = d.dot(X), z = d.dot(Z), rr = Math.hypot(x, z); if (rr > 0.1) continue; const i = Math.round((((Math.atan2(z, x) / TAU) % 1) + 1) % 1 * N) % N; r[i] = Math.max(r[i], rr); }
+  for (let it = 0; it < N; it++) for (let i = 0; i < N; i++) if (r[i] < 0) { const a2 = r[(i + N - 1) % N], b2 = r[(i + 1) % N]; if (a2 > 0 || b2 > 0) r[i] = a2 > 0 && b2 > 0 ? (a2 + b2) / 2 : Math.max(a2, b2); }
+  return (B[key] = r);
+}
+// ── a garment that fits, laid on the skin (2026-10-06, night): the body's own surface where the garment covers it, pushed out by the cloth's
+// thickness and bridging the hollows a cloth bridges (between the glutes, the fold under them), moved with the body every frame, so it
+// fits in any pose (a garment of its own rings parted from the hips' bridges in a stride, and from the front read as shorts with tubes
+// under them). keep(part, along, θ): a vertex is in it (a triangle is, if all three are); push(...): how far out it stands; fill: how
+// much of each hollow it bridges ──
+class Shell {
+  constructor(skin, mat, keep, push, fill = 0, rounds = 3) {
+    const B = skin.b, par = skinParams(B), n = B.n, at = (k) => [par[k * 4], par[k * 4 + 1], Math.atan2(par[k * 4 + 3], par[k * 4 + 2])];
+    this.skin = skin; this.fill = fill; this.rounds = rounds; const inn = new Int32Array(n).fill(-1), ids = [];
+    for (let k = 0; k < n; k++) if (keep(...at(k))) { inn[k] = ids.length; ids.push(k); }
+    const I = B.idx, tri = []; for (let t = 0; t < B.nBody * 3; t += 3) { const a = inn[I[t]], b = inn[I[t + 1]], c = inn[I[t + 2]]; if (a >= 0 && b >= 0 && c >= 0) tri.push(a, b, c); }
+    const m = ids.length; this.ids = Int32Array.from(ids); this.push = Float32Array.from(ids, (k) => push(...at(k)));
+    const nb = Array.from({ length: m }, () => new Set()); for (let t = 0; t < tri.length; t += 3) { const a = tri[t], b = tri[t + 1], c = tri[t + 2]; nb[a].add(b).add(c); nb[b].add(a).add(c); nb[c].add(a).add(b); }
+    const nl = []; this.nbo = new Int32Array(m + 1); for (let i = 0; i < m; i++) { this.nbo[i] = nl.length; nl.push(...nb[i]); } this.nbo[m] = nl.length; this.nbl = Int32Array.from(nl);
+    this.pos = new Float32Array(m * 3); this.nor = new Float32Array(m * 3); this.tmp = new Float32Array(m * 3); this.tri = Uint32Array.from(tri);
+    const g = this.geo = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(this.nor, 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(new THREE.BufferAttribute(this.tri, 1));
+    this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false;
+  }
+  // after the skin's apply: out along its normals, the hollows bridged (each point moved out, never in, toward its neighbours' mean, a
+  // few rounds), the normals from the surface as it lies
+  apply(s) {
+    const S = this.skin, sp = S.pos, sn = S.nor, ids = this.ids, m = ids.length, P = this.pos, N = this.nor, pu = this.push, T = this.tmp, bo = this.nbo, bl = this.nbl;
+    for (let i = 0; i < m; i++) { const k = ids[i] * 3, o = i * 3, d = pu[i] * s; P[o] = sp[k] + sn[k] * d; P[o + 1] = sp[k + 1] + sn[k + 1] * d; P[o + 2] = sp[k + 2] + sn[k + 2] * d; }
+    for (let it = 0; it < this.rounds && this.fill; it++) {
+      T.set(P);
+      for (let i = 0; i < m; i++) {
+        const a = bo[i], b = bo[i + 1]; if (b - a < 3) continue; let x = 0, y = 0, z = 0; for (let e = a; e < b; e++) { const o = bl[e] * 3; x += T[o]; y += T[o + 1]; z += T[o + 2]; }
+        const c = 1 / (b - a), o = i * 3, k = ids[i] * 3, d = (x * c - T[o]) * sn[k] + (y * c - T[o + 1]) * sn[k + 1] + (z * c - T[o + 2]) * sn[k + 2];
+        if (d > 0) { const f = d * this.fill; P[o] += sn[k] * f; P[o + 1] += sn[k + 1] * f; P[o + 2] += sn[k + 2] * f; }
+      }
+    }
+    const I = this.tri; N.fill(0);
+    for (let t = 0, nt = I.length; t < nt; t += 3) {
+      const a = I[t] * 3, b2 = I[t + 1] * 3, c = I[t + 2] * 3, ux = P[b2] - P[a], uy = P[b2 + 1] - P[a + 1], uz = P[b2 + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; N[a] += nx; N[a + 1] += ny; N[a + 2] += nz; N[b2] += nx; N[b2 + 1] += ny; N[b2 + 2] += nz; N[c] += nx; N[c + 1] += ny; N[c + 2] += nz;
+    }
+    for (let k = 0, n3 = m * 3; k < n3; k += 3) { const l = 1 / (Math.sqrt(N[k] * N[k] + N[k + 1] * N[k + 1] + N[k + 2] * N[k + 2]) || 1); N[k] *= l; N[k + 1] *= l; N[k + 2] *= l; }
+    this.geo.attributes.position.needsUpdate = true; this.geo.attributes.normal.needsUpdate = true;
+  }
+}
+
 // ── the suit's shapes (2026-10-06, CS-208), as a function of the hero, its build and its look: the tubes and the one skin read the same
 // ones, and a skin can be made ahead of the figure that wears it (prebuildSuits) ──
 // Vee's suit, the crotch to the chest: [v, half-width] (v 0 at her hip, her torso 0.5 m; the hip joints at v -0.08, 10 cm out)
@@ -6477,7 +6561,7 @@ const VEE_FACE = [[0.15, 0.99, 0.99, 0.99, 1, 0], [0.25, 0.965, 0.97, 0.97, 1, 0
 // bump stuck on)
 // (round 1, against the design sheets in dev/scenarios/torso-lab.js: the bust's lower curve fuller and rounder, a hemisphere from the side
 // where it was a cone; the glutes where they were, out of a hollowed small of the back, the cleft a little clearer)
-const VEE_FORM = { bust: { v: 0.6, d: 0.07, lo: 0.17, hi: 0.25, apart: 0.62, wide: 0.55, fill: 0.45, pow: 0.8, top: 1 }, glutes: { v: -0.06, d: 0.055, lo: 0.16, hi: 0.3, apart: 0.48, wide: 0.58, fill: 0.22, pow: 1, top: 1 }, lumbar: [0.022, 0.22, 0.1] };
+const VEE_FORM = { bust: { v: 0.6, d: 0.07, lo: 0.17, hi: 0.25, apart: 0.62, wide: 0.55, fill: 0.45, pow: 0.8, top: 1 }, glutes: { v: -0.06, d: 0.03, lo: 0.16, hi: 0.3, apart: 0.46, wide: 0.56, fill: 0.24, pow: 1, top: 1 }, lumbar: [0.018, 0.22, 0.1], thigh: [0.11, 0.15] };
 // her head in the suit, in one place (the jaw lab, dev/scenarios/jaw-lab.js, reshapes it live)
 // (neck: her neck's girth against the build's; flare: how much wider its foot is, and over what share of it; top: how much wider under
 // the jaw)
@@ -6490,6 +6574,11 @@ const VEE_FORM = { bust: { v: 0.6, d: 0.07, lo: 0.17, hi: 0.25, apart: 0.62, wid
 // Measured (dev/scenarios/proportions.js) against the pair sheet's front view, in heads below the chin: the neck widening into the
 // shoulders 0.21, the shoulder line 0.41, the bust's apex 1.07; hers at -0.006 were 0.30 (with the neck fuller), 0.60, 1.24. At -0.05:
 // ~0.2, ~0.47, ~1.12)
+// (under her trousers, 2026-10-06, night, the user: "Unlike a human's butt that gets like flattened a little by their pants and more
+// defined and attractive since it's so soft, our Vee's 3D butt is hard and when the pants go over it, from the side prespective especially
+// it looks even more bizzare": fabric presses soft glutes, so dressed, hers are a third shallower, their fullness a little higher, spread
+// wider round her and the hollow between them closed; the bare suit keeps VEE_FORM's, as approved)
+const VEE_DRESSED = { glutes: { d: 0.02, v: -0.045, wide: 0.64, fill: 0.5 } };
 const VEE_HEAD = { jaw: 0.46, long: 0.12, chin: 0.1, face: VEE_FACE, neck: 1.22, flare: [1.2, 0.45], top: 0.05, throat: 0.92, seat: -0.05 };
 const VEE_SUIT_W = [[-0.24, 0.1], [-0.18, 0.158], [-0.12, 0.174], [-0.06, 0.177], [0, 0.171], [0.06, 0.157], [0.12, 0.137], [0.18, 0.116], [0.24, 0.1], [0.3, 0.091], [0.36, 0.093], [0.42, 0.102], [0.48, 0.114], [0.54, 0.124], [0.6, 0.13], [0.66, 0.134], [0.72, 0.138], [0.78, 0.14]];
 function suitShape(who, b, look) {
@@ -6531,7 +6620,8 @@ function suitShape(who, b, look) {
   // side": a thigh is deeper than it is wide, the quadriceps in front, the hamstrings behind; mid-thigh 17.5 cm deep where it was 15.4,
   // the calf a little leaner, so the thigh is ~1.45 the calf's depth as a person's, not 1.2. From the front it stays as it was, +5%)
   const tb = !he && VEE_FORM.thigh ? VEE_FORM.thigh : [0.14, 0.2]; // (her thigh's top behind, under the glutes: VEE_FORM.thigh)
-  const LEG = he ? LEGC : [[-0.05, R.th * 1.02 * hk, 0.04, tb[0], 0.04], [0.04, R.th * 1.05 * hk, 0.1, tb[1], 0.06], [eL * 0.34, R.th * 0.95 * hk, 0.16, 0.14, 0.02], [eL * 0.76, R.th * 0.7, 0.12, 0.06, 0], [eL, R.sh * 0.76, 0.08, 0, 0],
+  // (her thighs' tops narrower from the front, the hips' line, 2026-10-06, night: "tone her hip down")
+  const LEG = he ? LEGC : [[-0.05, R.th * 1.02 * hk, 0.04, tb[0], -0.12], [0.04, R.th * 1.05 * hk, 0.1, tb[1], -0.11], [eL * 0.34, R.th * 0.95 * hk, 0.16, 0.14, -0.03], [eL * 0.76, R.th * 0.7, 0.12, 0.06, 0], [eL, R.sh * 0.76, 0.08, 0, 0],
     [eL + (1 - eL) * 0.26, R.sh * 0.96, 0, 0.16, 0.02], [eL + (1 - eL) * 0.62, R.sh * 0.6, 0, 0.04, 0], [0.97, R.sh * 0.38, 0, 0, 0]];
   // the torso, the suit's: the shoulders slope down into the arms (the shirt's square shoulder line stood up past them like pads),
   // the hips widen to take the tops of the thighs in (her more: the hip line)
@@ -6546,7 +6636,8 @@ function suitShape(who, b, look) {
   // the hips' widest just above the crotch at ~18 cm a side; the depths, the bust and the glutes as her torso's. Her hips were a box
   // from 50% to 58% of her height, shorts, and the waist and hips a quarter wider than the reference's)
   // (with the forms, the base's own bulge behind, at the glutes, eased off: the glutes' domes make it, VEE_FORM)
-  const veeRows = () => VEE_SUIT_W.map(([v, w]) => { const r = [], L = VEE_FORM.lumbar; profileAt(base, v, r); r[2] -= 0.016 * Math.exp(-(((v + 0.1) / 0.12) ** 2)) + L[0] * Math.exp(-(((v - L[1]) / L[2]) ** 2)); return [v, w, r[1], r[2], r[3], r[4]]; });
+  // (the hips' curve below the waist half as much, and the seat 1.8 cm less deep behind, 2026-10-06, night: "tone her hip down by like at least 35%")
+  const veeRows = () => VEE_SUIT_W.map(([v, w0]) => { const r = [], L = VEE_FORM.lumbar, w = v < 0.3 ? 0.091 + (w0 - 0.091) * 0.5 : w0; profileAt(base, v, r); r[2] -= 0.034 * Math.exp(-(((v + 0.07) / 0.14) ** 2)) + L[0] * Math.exp(-(((v - L[1]) / L[2]) ** 2)); return [v, w, r[1], r[2], r[3], r[4]]; });
   const below = own ? base.filter((r) => r[0] < 0.88) : !he ? veeRows() : base.filter((r) => r[0] < 0.8).map(([v, w, f, bk, bu, gl]) => {
     const wc = Math.min(w, lerp(w, sw * (he ? 0.96 : 0.9), sstep(0.55, 0.8, v))) * (1 + (he ? 0.07 : 0.06) * sstep(0.32, 0.02, v) * sstep(-0.3, -0.12, v));
     if (!he) return [v, wc, f, bk, bu, gl];
@@ -6564,7 +6655,7 @@ function suitShape(who, b, look) {
   // (hers above the neck joint, 2026-10-06, night: the skin carries her torso on to 1.1 of its length, and past its last row it held that
   // row's width, 8.4 cm round a 6.5 cm neck: a turtleneck's block under the neck in clay. Now it narrows into the neck's own girth)
   if (!he) vTop = 1.1; // (read to 1.1: torsoXZ holds a ring past vTop at vTop's)
-  if (!he) torsoRows.form = VEE_FORM; // (her bust and glutes as shapes: VEE_FORM, torsoXZ)
+  if (!he) torsoRows.form = Variant.get('veeClothes') !== 'off' && Variant.get('veeLook') !== 'A' ? { ...VEE_FORM, glutes: { ...VEE_FORM.glutes, ...VEE_DRESSED.glutes } } : VEE_FORM; // (her bust and glutes as shapes: VEE_FORM, torsoXZ; pressed by her trousers when she wears them)
   // his: the trapezius, a long slope from the shoulder joints up the neck (the reference's neck rises out of it, as thick as the
   // head); above the neck joint the rows run on up the spine's line, the back deeper than the front, the top tucked inside the neck
   // (2026-10-06, round 1 of the Alien X sculpt: the yoke 5 cm lower, the torso 5 cm shorter and the neck as much longer. The rows above the
@@ -6631,7 +6722,7 @@ function suitShape(who, b, look) {
 // a body's skin: made once and kept (the last eight bodies: a live edit to a row or a build number makes a new one each time); a
 // suitShape may be handed in when the caller has it
 function suitBind(who, b, look, S = suitShape(who, b, look)) {
-  const he = who === 'clyde', key = who + JSON.stringify([b, S.torsoRows, SKIN[who], S.legU1]); let bind = SKIN_CACHE.get(key);
+  const he = who === 'clyde', key = who + JSON.stringify([b, S.torsoRows, S.torsoRows.form || 0, SKIN[who], S.legU1]); let bind = SKIN_CACHE.get(key); // (the forms too: the rows' array alone hid them from the key)
   if (bind) { SKIN_CACHE.delete(key); SKIN_CACHE.set(key, bind); return bind; }
   const sp = { b, seat: he ? -0.034 : VEE_HEAD.seat, neck: b.r.neck * (he ? 1 : VEE_HEAD.neck), neckXZ: S.neckXZ, torso: { rows: S.torsoRows, vTop: S.vTop || 1, round: look.round, off: 0.002, sm: 0.3, v0: S.v0T, v1: he ? S.vSkin || S.vTop : 1.1 }, arm: { u0: S.u0A, u1: S.u1A, n: 22, r: S.armRad }, leg: { u0: -0.05, u1: S.legU1, n: 24, r: [S.legRad(-1), S.legRad(1)] } };
   SKIN_CACHE.set(key, bind = buildSkin(who, sp)); while (SKIN_CACHE.size > 8) SKIN_CACHE.delete(SKIN_CACHE.keys().next().value);
@@ -6686,7 +6777,7 @@ class HeroFigure extends Figure {
     const handG = fistGeometry(), thumbG = new THREE.SphereGeometry(1, 10, 8); this.hands = [mesh(handG, this.mSkin), mesh(handG, this.mSkin)]; this.thumbs = [mesh(thumbG, this.mSkin), mesh(thumbG, this.mSkin)];
     this.parts = [];
     const who = L === DRESS.vee ? 'vee' : 'clyde', fit = this.outfit = OUTFIT[who]();
-    if (fit !== 'A') this.makeSuit(T, loft, mesh, who, fit); else if (who === 'vee') this.makeVee(T, loft, mesh); else this.makeClyde(T, loft, mesh);
+    if (fit !== 'A') { this.makeSuit(T, loft, mesh, who, fit); if (Variant.get(who + 'Clothes') !== 'off') this.makeClothes(T, loft, mesh, who); } else if (who === 'vee') this.makeVee(T, loft, mesh); else this.makeClyde(T, loft, mesh);
     for (const p of this.parts) if (p.sim && p.l) { p.sp = new Float32Array(p.l.R * 3); p.sv = new Float32Array(p.l.R * 3); p.warm = false; }
   }
 
@@ -6766,6 +6857,7 @@ class HeroFigure extends Figure {
     const P = this.parts, b = this.build, he = who === 'clyde';
     const suit = this.mSuit = T(he ? '#15161b' : '#17151a', { gloss: 0, rimK: 1.1 }); Object.assign(suit.uniforms, { uBandLo: { value: 0.36 }, uBandHi: { value: 0.42 }, uBandSide: { value: 1 } }); // the wide hard rim on the lit side // matte: the shine made him "a robot" (2026-10-06); the references are told by the edge alone
     const { torsoRows, vTop, vSkin, neckIn, armRad, legRad, u0A, u1A, v0T, neckXZ, torsoV, armU, legU1 } = suitShape(who, b, this.look); this.torsoRows = torsoRows; if (vTop) this.vTop = vTop; this.neckXZ = neckXZ;
+    this.limbR = { armR: armRad[0], armL: armRad[1], legR: legRad(-1), legL: legRad(1) }; // (the suit's girths, for what's wound round it: his wraps)
     // the one skin (Try options → "The suits' skin": B; A, the tubes, the default until the user picks; SKIN above): the same shapes
     // made one surface, once per body and shared
     const skin = Variant.get('suitSkin') !== 'A';
@@ -6793,17 +6885,83 @@ class HeroFigure extends Figure {
     }
   }
 
+  // ── The clothes over the suits (GDD 16.1; the user, 2026-10-06, night: "lets put some clothes and accessories on them"): full black,
+  // fitted at the frame, loose at the ends. Their edge is the plain ink rim, thinner and softer than the suit's wide hard band, so black
+  // cloth reads as cloth on the black suit. Try options → "Clothes" takes them off (the bare suit, as approved) ──
+  makeClothes(T, loft, mesh, who) {
+    const P = this.parts, he = who === 'clyde'; this.shells = []; this.chainsW = { legR: new Chain(), legL: new Chain() };
+    const cloth = this.mCloth = T(he ? '#1b1a20' : '#1c1a22', { rimK: 1.15, side: THREE.DoubleSide });
+    if (!he) {
+      // her trousers (they "REALLY sell the animation"; "Floor-length wide"): on her hips, the waistband dipping behind so the core shows
+      // above it; the seat over her glutes, the hollow between them bridged as cloth does (drape); each leg falling wide from the top of
+      // the thigh to the floor, its lower part free in the air (clothStep)
+      // (the rise, 2026-10-06, night, the user: "the pants need to come up a little higher, they feel like they are hanging to her buttcrack": the
+      // waistband 7 cm higher, a shallow dip behind; the core sits just above it, on the small of her back)
+      const dip = (th) => 0.035 * lobe(th, Math.PI * 1.5, 0.6), top = (th) => 0.25 - dip(th);
+      if (this.skin) this.shells.push(new Shell(this.skin, cloth, (c, v, th) => c === 6 || (c === 0 && v <= top(th) - 0.012) || ((c === 4 || c === 5) && v <= 0.3), () => 0.012, 1, 4));
+      else P.push({ k: 'torso', l: loft(10, 32, cloth), v0: -0.14, v1: 0.22, off: 0.012, drape: 1, dip, dipW: (v) => sstep(0.0, 0.2, v) });
+      P.push({ k: 'torso', l: loft(4, 32, cloth), vs: [0.195, 0.205, 0.24, 0.25], v0: 0.195, v1: 0.25, offAt: (v) => v < 0.2 || v > 0.245 ? 0.012 : 0.017, drape: 0.3, dip, dipW: () => 1 }); // the waistband, a step proud
+      // (each leg rises inside the fitted shell and comes out of it on the upper thigh, already wide)
+      for (const sh of this.shells) this.dress.add(sh.mesh);
+      // the ribbon at her neck (the user, 2026-10-04: "a very thing piece of little clothe wrapped around her neck with two stray ends";
+      // "we are not putting her scarf back, more like a thin ribbbon"): a band a centimetre tall round the middle of her neck, knotted
+      // behind her left ear, its two ends loose, one longer, trailing over her shoulder blade (off the middle, so her tail doesn't hide them)
+      this.band = { l: loft(3, 30, cloth), f: [0.43, 0.49, 0.55], off: [0.0016, 0.003, 0.0016], knot: Math.PI - 0.62 };
+      this.knotM = mesh(new THREE.SphereGeometry(1, 10, 8), cloth);
+      for (const [len, n, sd] of [[0.42, 11, 1], [0.32, 9, -1]]) { const tube = loft(n, 6, cloth); this.ropes.push({ band: sd, a: new Rope3(n, len / (n - 1), 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} } }); }
+      // (its back fuller near the top, so from the side it falls from the glutes' fullest, as fabric does, not into the fold under them)
+      for (const side of ['R', 'L']) P.push({ k: 'limb', ch: 'leg' + side, l: loft(20, 26, cloth), u0: 0.02, u1: 0.93, hang: true, hangC: [0.22, 0.75], wide: true, caps: 'vee',
+        cloth: { w: (u) => sstep(0.12, 0.75, u), grav: 1, shape: 0.008, hold: 0.7, air: 8, flap: 2, max: 0.13, bend: 0.35, bendU: 0.25, damp: 0.035 },
+        r: (u, th) => lerp(0.082, 0.13, sstep(0.0, 0.45, u)) * (1 + 0.035 * Math.cos(th * 5) * Math.max(0, Math.cos(th)) * (1 - u) + 0.025 * Math.sin(th * 7 + 0.6) * sstep(0.35, 1, u) + 0.32 * Math.max(0, -Math.cos(th)) ** 2 * sstep(0.04, 0.16, u) * (1 - sstep(0.2, 0.55, u))) });
+    } else {
+      // his: big baggy trousers (the user: "give Clyde big baggy pants"), gathered into wraps wound high up the calf ("Gogetas very high leg
+      // wraps, nothing else": Gogeta's leg bands), the core showing above the waistband behind; his forearms wrapped from the elbow to the
+      // wrist, the hands bare ("forearms, al the way to wrists, not the hands": his hands are approved), the wraps' ends loose
+      const wrap = this.mWrap = T('#1d1b20', { rimK: 1.3 }), dip = (th) => 0.03 * lobe(th, Math.PI * 1.5, 0.6), top = (th) => 0.22 - dip(th), LR = this.limbR;
+      if (this.skin) this.shells.push(new Shell(this.skin, cloth, (c, v, th) => c === 6 || (c === 0 && v <= top(th) - 0.012) || ((c === 4 || c === 5) && v <= 0.26), () => 0.022, 1, 8)); // (baggy: the seat bridged smooth, not two lumps)
+      else P.push({ k: 'torso', l: loft(10, 32, cloth), v0: -0.16, v1: 0.2, off: 0.02, dip, dipW: (v) => sstep(-0.02, 0.17, v) });
+      P.push({ k: 'torso', l: loft(4, 32, cloth), vs: [0.165, 0.175, 0.21, 0.22], offAt: (v) => v < 0.17 || v > 0.215 ? 0.02 : 0.026, dip, dipW: () => 1 }); // the waistband (as hers, higher than first drawn)
+      for (const sh of this.shells) this.dress.add(sh.mesh);
+      for (const side of ['R', 'L']) {
+        // the leg: out of the shell on the upper thigh, ballooning through the knee, gathered into the wraps below it (tucked in: its last
+        // ring inside them), free in the middle
+        // (its back full from the top, over the seat: a baggy seat hangs loose, where the shell alone showed his glutes as two lumps)
+        P.push({ k: 'limb', ch: 'leg' + side, l: loft(20, 26, cloth), u0: -0.04, u1: 0.7, wide: true, caps: 'clyde',
+          cloth: { w: (u) => sstep(0.12, 0.34, u) * (1 - sstep(0.5, 0.66, u)), grav: 1, shape: 0.05, hold: 0.5, air: 6, flap: 1.5, max: 0.08, bend: 0.4, bendU: 0.3, damp: 0.04 },
+          r: (u, th) => (u < 0.46 ? lerp(0.105, 0.158, sstep(-0.04, 0.3, u)) : lerp(0.158, 0.058, sstep(0.46, 0.69, u))) * (1 + 0.025 * Math.sin(th * 6 + u * 9) * sstep(0.1, 0.3, u) * (1 - sstep(0.55, 0.68, u)) + 0.42 * Math.max(0, -Math.cos(th)) ** 2 * (1 - sstep(0.06, 0.32, u))) });
+        // the wraps round the calf, from the ankle to just under the knee: the suit's own girth, a cloth's thickness, each turn a ridge
+        const lr = LR['leg' + side], ar = LR['arm' + side];
+        P.push({ k: 'limb', ch: 'leg' + side, l: loft(30, 22, wrap), u0: 0.6, u1: 0.965, r: (u, th) => lr(u, th) + 0.006 + 0.0028 * Math.abs(Math.sin(th * 0.5 + u * 80)) * sstep(0.6, 0.62, u) + 0.004 * (1 - sstep(0.6, 0.63, u)) });
+        P.push({ k: 'limb', ch: 'arm' + side, l: loft(26, 20, wrap), u0: 0.62, u1: 0.995, r: (u, th) => ar(u, th) + 0.0026 + 0.0016 * Math.abs(Math.sin(th * 0.5 - u * 90)) + 0.0015 * (1 - sstep(0.62, 0.64, u)) }); // (thin: thicker, they read as gauntlets on forearms already heavy)
+        // their ends: two from the knot behind the top of each calf's wraps, one from each wrist
+        for (const [len, n, k] of [[0.22, 7, 0], [0.16, 5, 1]]) { const tube = loft(n, 6, wrap); this.ropes.push({ tail: 'leg' + side, k, a: new Rope3(n, len / (n - 1), 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} } }); } // (short: long, they lay on the floor like claws, the 10-04 lesson)
+        { const tube = loft(7, 6, wrap); this.ropes.push({ tail: 'arm' + side, k: 0, a: new Rope3(7, 0.21 / 6, 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} } }); }
+      }
+    }
+  }
+  // the legs inside a trouser leg, for its cloth to rest on: the thigh, the shin in two (the calf swells under the knee), the foot; each
+  // [a, b, radius at a, at b], from the hero's own girths (2026-10-06: the old numbers were the 10-04 legs')
+  clothCaps(p, J, s) {
+    const R = p.ch === 'legR', a = R ? J.hpR : J.hpL, k = R ? J.knR : J.knL, f = R ? J.ftR : J.ftL, he = p.caps === 'clyde', cp = p.cp || (p.cp = [0, 1, 2, 3].map(() => new Float32Array(8)));
+    const r = this.build.r, th = r.th * (he ? 1.25 : 1.22), kn = r.sh * (he ? 0.92 : 0.86), ca = r.sh * (he ? 1.2 : 1.12), an = r.sh * (he ? 0.55 : 0.5);
+    const mx = lerp(k.x, f.x, 0.3), my = lerp(k.y, f.y, 0.3), mz = lerp(k.z, f.z, 0.3);
+    cp[0].set([a.x, a.y, a.z, k.x, k.y, k.z, th * s, kn * s]); cp[1].set([k.x, k.y, k.z, mx, my, mz, kn * s, ca * s]); cp[2].set([mx, my, mz, f.x, f.y + 0.02 * s, f.z, ca * s, an * s]);
+    _da.copy(J.F).addScaledVector(J.Rt, R ? 0.12 : -0.12).setY(0).normalize(); // (the foot points as the feet are drawn)
+    cp[3].set([f.x, f.y - 0.03 * s, f.z, f.x + _da.x * 0.15 * s, f.y - 0.05 * s, f.z + _da.z * 0.15 * s, 0.034 * s, 0.028 * s]);
+    return cp;
+  }
+
   // hair against the body (2026-10-06, the strands): each point pushed out of the head, the neck, the shoulders and three spheres down the
   // back, and its speed into them dropped with it (Verlet: the old position moves too)
-  hairCollide(pts, hc, J, s) {
+  hairCollide(pts, hc, J, s, from = 1, noHead = false) {
     const S = this._hcol || (this._hcol = Array.from({ length: 7 }, () => [new V3(), 0]));
     S[0][0].copy(hc); S[0][1] = this.build.headR * 1.04 * s; S[1][0].copy(J.neck).lerp(hc, 0.4); S[1][1] = 0.055 * s;
     S[2][0].copy(J.shR); S[2][1] = 0.075 * s; S[3][0].copy(J.shL); S[3][1] = 0.075 * s;
     for (let k = 0; k < 3; k++) { S[4 + k][0].copy(J.neck).lerp(J.hip, 0.12 + k * 0.25); S[4 + k][1] = (0.13 - k * 0.012) * s; }
     // (the head as the ellipsoid it's drawn as, headS: as a ball, hair stood 1.7 cm off her temples, her head being 14% narrower, 2026-10-06)
     const hS = this.headS, X = this._hX, Y = this._hR, Z = this._hZ, rh = S[0][1];
-    for (let i = 1; i < pts.length; i++) { const p = pts[i];
-      { const dx = p.x - hc.x, dy = p.y - hc.y, dz = p.z - hc.z, a = (dx * X.x + dy * X.y + dz * X.z) / hS[0], b = (dx * Y.x + dy * Y.y + dz * Y.z) / hS[1], c = (dx * Z.x + dy * Z.y + dz * Z.z) / hS[2], d2 = a * a + b * b + c * c;
+    for (let i = from; i < pts.length; i++) { const p = pts[i];
+      if (!noHead) { const dx = p.x - hc.x, dy = p.y - hc.y, dz = p.z - hc.z, a = (dx * X.x + dy * X.y + dz * X.z) / hS[0], b = (dx * Y.x + dy * Y.y + dz * Y.z) / hS[1], c = (dx * Z.x + dy * Z.y + dz * Z.z) / hS[2], d2 = a * a + b * b + c * c;
         if (d2 < rh * rh && d2 > 1e-10) { const k = rh / Math.sqrt(d2) - 1, ox = (X.x * a * hS[0] + Y.x * b * hS[1] + Z.x * c * hS[2]) * k, oy = (X.y * a * hS[0] + Y.y * b * hS[1] + Z.y * c * hS[2]) * k, oz = (X.z * a * hS[0] + Y.z * b * hS[1] + Z.z * c * hS[2]) * k; p.x += ox; p.y += oy; p.z += oz; p.px += ox; p.py += oy; p.pz += oz; } }
       for (let q = 1; q < S.length; q++) { const [c, r] = S[q], dx = p.x - c.x, dy = p.y - c.y, dz = p.z - c.z, d2 = dx * dx + dy * dy + dz * dz; if (d2 < r * r && d2 > 1e-10) { const k = r / Math.sqrt(d2) - 1; p.x += dx * k; p.y += dy * k; p.z += dz * k; p.px += dx * k; p.py += dy * k; p.pz += dz * k; } } }
   }
@@ -6820,7 +6978,8 @@ class HeroFigure extends Figure {
     // (the one skin's neck: its last triangles, left out)
     if (this.skin) { this.neck.mesh.visible = false; this.skin.showHead(v); }
     if (this.neckIn) { this.neck.mesh.visible = false; this.neckIn.l.geo.setDrawRange(0, v ? Infinity : this.neckIn.firstPerson); }
-    for (const r of this.ropes) if (r.hair) r.ra.mesh.visible = v;
+    for (const r of this.ropes) if (r.hair || r.band) r.ra.mesh.visible = v;
+    if (this.band) { this.band.l.mesh.visible = v; this.knotM.visible = v; }
   }
   dispose() { for (const r of this.ropes) { r.ra.dispose(); if (r.rb) r.rb.dispose(); } super.dispose(); }
 
@@ -6841,27 +7000,47 @@ class HeroFigure extends Figure {
   // it under gravity and the air's drag (so it trails what moves through it and swings with the stride); constraints keep the rings'
   // spacing and girth at the drawn lengths, tether it near its target (it never flies off), push it out of the leg inside it and up
   // off the floor. A spring per ring (the old way) followed the leg too faithfully to show anything until she stopped ──
+  // (cloth.damp, the same night, the user: "Clyde's trousers ... waay to reactive when in motion, when idle they look so good, so did Vee's":
+  // a cloth loses its swing fast, to the air and itself; with almost none, each stride set it bouncing again)
+  // (the air, cloth.air, 2026-10-06, night: the drag toward still air was the same on every particle, so at a run the whole leg trailed
+  // to its tether and held there, one rigid shape: FB-176 again. Now each panel is pushed by the air across it, the share of its speed
+  // through the air along its normal: the front of a trouser leg is pressed to the shin and the back billows, as running in wide
+  // trousers does; a little drag along it; and a flap that runs round and down the cloth, growing with its speed (cloth.flap). The
+  // shape is held only near the waist, so the rest moves)
   clothStep(p, dt, caps, floorY) {
     const l = p.l, R = l.R, C = l.C, S = l.closed ? C - 1 : C, T = l.pos, cf = p.cloth, n = R * C * 3;
-    if (!p.cx) { p.cx = new Float32Array(n); p.cxp = new Float32Array(n); p.cw = new Float32Array(R); p.rv = new Float32Array(R * S); p.ra = new Float32Array(R * S); for (let i = 0; i < R; i++) p.cw[i] = cf.w(lerp(p.u0, p.u1, i / (R - 1))); }
+    if (!p.cx) { p.cx = new Float32Array(n); p.cxp = new Float32Array(n); p.cn = new Float32Array(n); p.ct = 0; p.cw = new Float32Array(R); p.rv = new Float32Array(R * S); p.ra = new Float32Array(R * S); p.rb2 = new Float32Array(R * S); p.rc2 = new Float32Array(R * S); for (let i = 0; i < R; i++) p.cw[i] = cf.w(lerp(p.u0, p.u1, i / (R - 1))); }
     const X = p.cx, Xp = p.cxp, W = p.cw, RV = p.rv, RA = p.ra, L3 = (a, b) => { const x = T[a] - T[b], y = T[a + 1] - T[b + 1], z = T[a + 2] - T[b + 2]; return Math.sqrt(x * x + y * y + z * z); };
-    for (let i = 0; i < R; i++) for (let j = 0; j < S; j++) { const k = (i * C + j) * 3; RA[i * S + j] = L3(k, (i * C + (j + 1) % S) * 3); RV[i * S + j] = i ? L3(k, k - C * 3) : 0; } // the drawn lengths, once a frame
+    const RB = p.rb2, RC = p.rc2, bend = cf.bend || 0;
+    for (let i = 0; i < R; i++) for (let j = 0; j < S; j++) { const k = (i * C + j) * 3; RA[i * S + j] = L3(k, (i * C + (j + 1) % S) * 3); RV[i * S + j] = i ? L3(k, k - C * 3) : 0; if (bend) { RB[i * S + j] = i > 1 ? L3(k, k - C * 6) : 0; RC[i * S + j] = L3(k, (i * C + (j + 2) % S) * 3); } } // the drawn lengths, once a frame (and two apart, for the bend)
     if (!p.cwarm || Math.abs(X[0] - T[0]) + Math.abs(X[1] - T[1]) + Math.abs(X[2] - T[2]) > 1.5) { X.set(T); Xp.set(T); p.cwarm = true; }
+    if (p.keepT) (p.tg || (p.tg = new Float32Array(n))).set(T); // (the drawn shape kept for a tool to measure the cloth against: cloth-motion.js)
     const steps = Math.max(1, Math.min(4, Math.round(dt * 120))), h = dt / steps, g = 9.8 * (cf.grav ?? 1) * h * h, kd = Math.min(1, (cf.drag ?? 3) * h), ax = (World.wind || 0) * h, tether = cf.max ?? 0.2, shape = cf.shape ?? 0.03;
+    const dmp = 1 - (cf.damp ?? 0.002), air = cf.air || 0, kn = air * h * h, kt = air * 0.12 * h * h, fk = (cf.flap || 0) * h * h, wx = this.air[0], wz = this.air[1], N = p.cn;
     for (let st = 0; st < steps; st++) {
-      for (let i = 0; i < R; i++) { // integrate: the air drags each particle toward still air, gravity pulls, the drawn shape is remembered
-        const w = W[i], a = shape + (1 - w) * (1 - w) * 0.6;
+      if (air) { p.ct += h; this.clothNormals(X, N, R, C, S, l.closed); }
+      for (let i = 0; i < R; i++) { // integrate: the air (above), gravity, the drawn shape remembered near the top
+        const w = W[i], a = shape + (cf.hold ? (1 - w) ** 3 * cf.hold : (1 - w) * (1 - w) * 0.6);
         for (let j = 0; j < C; j++) {
           const k = (i * C + j) * 3;
           if (w < 0.002) { Xp[k] = X[k] = T[k]; Xp[k + 1] = X[k + 1] = T[k + 1]; Xp[k + 2] = X[k + 2] = T[k + 2]; continue; }
-          let vx = X[k] - Xp[k], vy = X[k + 1] - Xp[k + 1], vz = X[k + 2] - Xp[k + 2]; vx += (ax - vx) * kd; vy -= vy * kd; vz -= vz * kd;
+          let vx = X[k] - Xp[k], vy = X[k + 1] - Xp[k + 1], vz = X[k + 2] - Xp[k + 2];
+          if (air) {
+            const rx = vx / h - wx, ry = vy / h, rz = vz / h - wz, nx = N[k], ny = N[k + 1], nz = N[k + 2], vn = rx * nx + ry * ny + rz * nz, sp = Math.sqrt(rx * rx + ry * ry + rz * rz);
+            const f = -kn * vn + fk * sp * w * Math.sin(p.ct * 15 - j * 0.85 - i * 0.55), tx = rx - vn * nx, ty = ry - vn * ny, tz = rz - vn * nz;
+            vx += nx * f - tx * kt; vy += ny * f - ty * kt; vz += nz * f - tz * kt;
+          } else { vx += (ax - vx) * kd; vy -= vy * kd; vz -= vz * kd; }
           Xp[k] = X[k]; Xp[k + 1] = X[k + 1]; Xp[k + 2] = X[k + 2];
-          X[k] += vx * 0.998 + (T[k] - X[k]) * a; X[k + 1] += vy * 0.998 - g * w + (T[k + 1] - X[k + 1]) * a; X[k + 2] += vz * 0.998 + (T[k + 2] - X[k + 2]) * a;
+          X[k] += vx * dmp + (T[k] - X[k]) * a; X[k + 1] += vy * dmp - g * w + (T[k + 1] - X[k + 1]) * a; X[k + 2] += vz * dmp + (T[k + 2] - X[k + 2]) * a;
         }
       }
       for (let it = 0; it < 2; it++) {
         for (let i = 1; i < R; i++) { const wa = W[i - 1], wb = W[i]; if (wa + wb < 0.004) continue; for (let j = 0; j < S; j++) this.dist(X, ((i - 1) * C + j) * 3, (i * C + j) * 3, RV[i * S + j], wa, wb); } // down the garment
         for (let i = 0; i < R; i++) { const w = W[i]; if (w < 0.002) continue; for (let j = 0; j < S; j++) this.dist(X, (i * C + j) * 3, (i * C + (j + 1) % S) * 3, RA[i * S + j], w, w); } // round it
+        // (cloth.bend, 2026-10-06, night: points two apart held part of the way to their drawn distance, down it and round it, so it folds in
+        // soft waves; free, it buckled into crumples whose insides caught the rim as specks)
+        if (bend) { for (let i = 2; i < R; i++) { const wa = W[i - 2] * bend, wb = W[i] * bend; if (wa + wb < 0.004) continue; for (let j = 0; j < S; j++) this.dist(X, ((i - 2) * C + j) * 3, (i * C + j) * 3, RB[i * S + j], wa, wb); }
+          for (let i = 0; i < R; i++) { const w = W[i] * bend * (cf.bendU ?? 1); if (w < 0.002) continue; for (let j = 0; j < S; j++) this.dist(X, (i * C + j) * 3, (i * C + (j + 2) % S) * 3, RC[i * S + j], w, w); } }
         for (let i = 0; i < R; i++) { // the leg inside it, the floor, the tether
           const w = W[i]; if (w < 0.002) continue; const mx = tether * w;
           for (let j = 0; j < S; j++) {
@@ -6873,6 +7052,18 @@ class HeroFigure extends Figure {
     }
     if (l.closed) for (let i = 0; i < R; i++) { const a = i * C * 3, b = (i * C + S) * 3; X[b] = X[a]; X[b + 1] = X[a + 1]; X[b + 2] = X[a + 2]; }
     T.set(X); // the loft draws the cloth
+  }
+  // the cloth's normal at each particle, from its neighbours round the ring and down the garment (only its line matters to the air)
+  clothNormals(X, N, R, C, S, closed) {
+    for (let i = 0; i < R; i++) {
+      const im = Math.max(0, i - 1) * C, ip = Math.min(R - 1, i + 1) * C;
+      for (let j = 0; j < C; j++) {
+        const k = (i * C + j) * 3; if (closed && j === S) { N[k] = N[i * C * 3]; N[k + 1] = N[i * C * 3 + 1]; N[k + 2] = N[i * C * 3 + 2]; continue; }
+        const jm = closed ? (j + S - 1) % S : Math.max(0, j - 1), jp = closed ? (j + 1) % S : Math.min(C - 1, j + 1), a = (i * C + jm) * 3, b = (i * C + jp) * 3, c = (im + j) * 3, d = (ip + j) * 3;
+        const ux = X[b] - X[a], uy = X[b + 1] - X[a + 1], uz = X[b + 2] - X[a + 2], vx = X[d] - X[c], vy = X[d + 1] - X[c + 1], vz = X[d + 2] - X[c + 2];
+        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, L = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; N[k] = nx / L; N[k + 1] = ny / L; N[k + 2] = nz / L;
+      }
+    }
   }
   dist(X, a, b, rest, wa, wb) { // two particles at their drawn distance (the inverse masses wa, wb: a pinned one doesn't move)
     const dx = X[b] - X[a], dy = X[b + 1] - X[a + 1], dz = X[b + 2] - X[a + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, c = (d - rest) / (d * (wa + wb));
@@ -6895,17 +7086,22 @@ class HeroFigure extends Figure {
     // it would be going: ent.drift)
     if (this.lastPos && dt > 0.0005) { const k = 1 - Math.exp(-dt * 12), dr = ent.drift; this.vel.x += ((J.hip.x - this.lastPos.x) / dt + (dr ? dr.x : 0) - this.vel.x) * k; this.vel.y += ((J.hip.y - this.lastPos.y) / dt - this.vel.y) * k; this.vel.z += ((J.hip.z - this.lastPos.z) / dt + (dr ? dr.z : 0) - this.vel.z) * k; }
     (this.lastPos || (this.lastPos = new V3())).copy(J.hip); if (this.vel.length() > 40) this.vel.set(0, 0, 0); // (a teleport isn't speed)
-    const spd = Math.hypot(this.vel.x, this.vel.z), sk = this.speedK = clamp01((spd - 2) / 10), tt = ent.time || now;
+    const spd = Math.hypot(this.vel.x, this.vel.z), sk = this.speedK = clamp01((spd - 2) / 10), hk = clamp01(spd / 1.2), tt = ent.time || now; // (hk: moving at all: a hanging trouser leg follows the leg from a walk, 2026-10-06, night, the user: "everytime she walks they bounce around so much I can see her whole leg")
+    // the air the cloth moves through: the wind, and, running on the spot in the model viewer, the air going past as it would (ent.drift)
+    const air = this.air || (this.air = [0, 0]); air[0] = (World.wind || 0) - (ent.drift ? ent.drift.x : 0); air[1] = -(ent.drift ? ent.drift.z : 0);
     // the frames: the pelvis (from the hip joints), the chest, the spine between them
     const Rp = _dx, Up = this._up || (this._up = new V3()), Lt = pelvisFrame(J, Rp, Up);
     const C = this._C || (this._C = new V3()), Tn = this._T || (this._T = new V3()), X = this._X || (this._X = new V3()), Z = this._Z || (this._Z = new V3());
     const torsoFrame = torsoFramer(J, Rp, Up, Lt, C, Tn, X, Z);
     const bre = (ent.breathV ?? Math.sin((ent.time || 0) * 1.5) * 0.8) * 0.011; // the breath: the ribcage swells with it (manner, anims.js)
     // the torso's ring at v, angle θ (the suit has its own torso: sloped shoulders, hips that take the thighs in)
-    const xsec = (v, th, off, sm = 0) => torsoXZ(this.torsoRows || look.torso, this.vTop || 1, look.round, v, th, off, sm, s, 1 + bre * Math.exp(-(((v - 0.7) / 0.16) ** 2)), _XZ);
+    const xsec = (v, th, off, sm = 0, dr = 0) => torsoXZ(this.torsoRows || look.torso, this.vTop || 1, look.round, v, th, off, sm, s, 1 + bre * Math.exp(-(((v - 0.7) / 0.16) ** 2)), _XZ, dr);
     const legRef = J.F, armRef = J.cF, hu = this._hu || (this._hu = new V3()); hu.subVectors(J.head, J.neck).normalize();
     this.chains.armR.set([J.shR, J.elR, J.haR], 0.05 * s); this.chains.armL.set([J.shL, J.elL, J.haL], 0.05 * s);
     this.chains.legR.set([J.hpR, J.knR, J.ftR], 0.07 * s); this.chains.legL.set([J.hpL, J.knL, J.ftL], 0.07 * s);
+    // (a wide trouser leg bends round the knee on a wider curve than the leg: drawn on the leg's own, its rings crossed on the inside of a
+    // high knee and folded into a flat box, 2026-10-06, night)
+    if (this.chainsW) { this.chainsW.legR.set([J.hpR, J.knR, J.ftR], 0.17 * s); this.chainsW.legL.set([J.hpL, J.knL, J.ftL], 0.17 * s); }
     for (const p of this.parts) {
       if (p.k === 'torso') {
         const R = p.l.R;
@@ -6918,27 +7114,31 @@ class HeroFigure extends Figure {
             const t0s = Math.PI / 2 - 0.34 * (v - p.v0) / (p.v1 - p.v0), t1s = Math.PI / 2 + 0.34 * (v - p.v0) / (p.v1 - p.v0);
             p.l.ring(i, C, X, Tn, Z, (th) => { const q = xsec(v, th, 0.003); _LV[0] = q[0]; _LV[1] = 0; _LV[2] = q[1]; return _LV; }, t0s, t1s); continue;
           }
-          const vx = this.vel.dot(X), vz = this.vel.dot(Z), vl = Math.hypot(vx, vz) || 1, bil = p.billow ? p.billow * sk * sstep(0.95, 0.5, v) : 0, off = p.offAt ? p.offAt(v) : p.off;
+          const vx = this.vel.dot(X), vz = this.vel.dot(Z), vl = Math.hypot(vx, vz) || 1, bil = p.billow ? p.billow * sk * sstep(0.95, 0.5, v) : 0, off = p.offAt ? p.offAt(v) : p.off, dw = p.dip ? p.dipW(v) : 0;
           p.l.ring(i, C, X, Tn, Z, (th) => {
-            const q = xsec(v, th, off, p.smooth || (p.shirt ? 0.25 : 0)); let x = q[0], z = q[1];
+            const dv = dw ? p.dip(th) * dw : 0, q = xsec(v - dv, th, off, p.smooth || (p.shirt ? 0.25 : 0), p.drape || 0); let x = q[0], z = q[1]; // (dip: the ring lower round there, a waistband sitting low behind)
             if (bil) { const co = Math.cos(th), si = Math.sin(th), away = Math.max(0, -(co * vx + si * vz) / vl), f = bil * (away + 0.35 * Math.sin(tt * 21 + th * 4 + v * 14)); x += co * f; z += si * f;
               if (p.open) { const ed = Math.max(lobe(th, Math.PI / 2 + op, 0.5), lobe(th, Math.PI / 2 - op + TAU, 0.5)); x -= vx / vl * ed * bil * 0.8; z -= vz / vl * ed * bil * 0.8; } } // the open edges pulled back
-            _LV[0] = x; _LV[1] = edge ? edge(th) * Lt : 0; _LV[2] = z; return _LV; }, t0, t1);
+            _LV[0] = x; _LV[1] = (edge ? edge(th) * Lt : 0) - dv * Lt; _LV[2] = z; return _LV; }, t0, t1);
         }
         p.l.commit();
       } else if (p.k === 'limb') {
-        const ch = this.chains[p.ch], Lc = ch.L, R = p.l.R, ref = p.ch[0] === 'l' ? legRef : armRef;
+        const ch = p.wide && this.chainsW ? this.chainsW[p.ch] : this.chains[p.ch], Lc = ch.L, R = p.l.R, ref = p.ch[0] === 'l' ? legRef : armRef;
         for (let i = 0; i < R; i++) {
           const u = p.us ? p.us[i] : lerp(p.u0, p.u1, i / (R - 1)); let at;
           if (u < 0) { at = ch.at(0); _da.copy(at.p).addScaledVector(at.t, u * Lc); _dc.p.copy(_da); at = _dc; } else at = ch.at(u * Lc);
           C.copy(at.p); Tn.copy(at.t);
-          if (p.hang) { const h = sstep(0.55, 1.0, u); Tn.lerp(_db.set(0, -1, 0), h * 0.85).normalize(); } // a wide hem hangs: its rings tip level
+          // (hangC [from, how much], 2026-10-06, night: a wide trouser leg hangs from the thigh, not along the shin: below `from` its rings
+          // fall straight down from where the leg was there, part of the way; drawn along the bent leg it was a banana from the side)
+          if (p.hangC && u > p.hangC[0]) { const hw = p.hangC[1] * sstep(p.hangC[0], p.hangC[0] + 0.3, u) * (1 - 0.9 * hk), h0 = ch.at(p.hangC[0] * Lc); _hang.copy(h0.p); _hang.y -= (u - p.hangC[0]) * Lc; C.lerp(_hang, hw); if (u >= 0) { const a2 = ch.at(u * Lc); Tn.copy(a2.t); } Tn.lerp(_db.set(0, -1, 0), hw).normalize(); }
+          if (p.hang) { const h = sstep(0.55, 1.0, u) * (p.hangC ? 1 - 0.7 * hk : 1); Tn.lerp(_db.set(0, -1, 0), h * 0.85).normalize(); } // a wide hem hangs: its rings tip level (less at a run, where the leg leads it)
           let w = 0; if (p.sim) { w = p.sim.w(u); if (w > 0.001) this.follow(p, i, C, w, dt); }
           limbFrame(Tn, ref, X, Z);
           const fl = p.flare ? 1 + p.flare * sk * sstep(0.5, 1, u) : 1, rip = p.flare ? 0.02 * (0.3 + sk) * w : 0, flut = p.flutter ? p.flutter * sk : 0;
           p.l.ring(i, C, X, Tn, Z, (th) => { const r = p.r(u, th) * s * fl * (1 + rip * Math.sin(th * 3 - tt * 13 + u * 7) + flut * Math.sin(tt * 30 + th * 5)); _LV[0] = Math.cos(th) * r; _LV[1] = 0; _LV[2] = Math.sin(th) * r; return _LV; });
         }
-        if (p.cloth) { const L = p.ch === 'legR', a = L ? J.hpR : J.hpL, k = L ? J.knR : J.knL, f = L ? J.ftR : J.ftL, cp = p.caps || (p.caps = [new Float32Array(8), new Float32Array(8)]);
+        if (p.cloth && p.caps) this.clothStep(p, dt, this.clothCaps(p, J, s), ent.y + 0.006);
+        else if (p.cloth) { const L = p.ch === 'legR', a = L ? J.hpR : J.hpL, k = L ? J.knR : J.knL, f = L ? J.ftR : J.ftL, cp = p.cp0 || (p.cp0 = [new Float32Array(8), new Float32Array(8)]);
           cp[0].set([a.x, a.y, a.z, k.x, k.y, k.z, 0.084 * s, 0.062 * s]); cp[1].set([k.x, k.y, k.z, f.x, f.y + 0.03 * s, f.z, 0.06 * s, 0.047 * s]); // the leg inside it: thigh, knee, calf
           this.clothStep(p, dt, cp, ent.y + 0.006); }
         p.l.commit();
@@ -6987,8 +7187,16 @@ class HeroFigure extends Figure {
     // the neck, the head, the hair
     const hc = this._hc || (this._hc = new V3()); hc.copy(J.head).addScaledVector(hu, (look === DRESS.clyde ? -0.034 : this.outfit !== 'A' ? VEE_HEAD.seat : -0.024) * s); // seated a little lower than the rig's head point: a shorter neck (hers in the suit: VEE_HEAD.seat)
     this.chains.neck.set([_da.copy(J.neck).addScaledVector(hu, -0.04 * s), _dv.copy(hc).addScaledVector(hu, -0.03 * s)], 0.01);
+    if (this.band && this.skin) { // her ribbon's band, round the neck's own surface (neckRadii; θ 0 the face's way), a hair proud of it
+      const B = this.band, nc = this.chains.neck, rad = B.rad || (B.rad = B.f.map((f) => neckRadii(this.skin.b, VEE_HEAD.seat, f))), rAt = (i, th) => { const t = ((((th / TAU) % 1) + 1) % 1) * 36, k = Math.floor(t) % 36, r = rad[i]; return lerp(r[k], r[(k + 1) % 36], t - Math.floor(t)); };
+      for (let i = 0; i < 3; i++) { const at = nc.at(nc.L * B.f[i]); limbFrame(at.t, J.faceF, X, Z); const o = B.off[i]; B.l.ring(i, at.p, X, at.t, Z, (th) => { const r = (rAt(i, th) + o) * s; _LV[0] = Math.cos(th) * r; _LV[1] = 0; _LV[2] = Math.sin(th) * r; return _LV; }); }
+      B.l.commit();
+      const at = nc.at(nc.L * B.f[1]); limbFrame(at.t, J.faceF, X, Z); const rk = (rAt(1, B.knot) + 0.006) * s, ck = Math.cos(B.knot), sk2 = Math.sin(B.knot);
+      B.at = (B.at || new V3()).copy(at.p).addScaledVector(X, ck * rk).addScaledVector(Z, sk2 * rk); B.out = (B.out || new V3()).copy(X).multiplyScalar(ck).addScaledVector(Z, sk2);
+      this.knotM.position.copy(B.at); this.knotM.quaternion.setFromUnitVectors(_dz.set(0, 0, 1), B.out); this.knotM.scale.set(0.009 * s, 0.007 * s, 0.005 * s);
+    }
     // (the one skin is the neck too: its rings' frames, then every vertex moved)
-    if (this.skin) { this.skin.neck(this.chains.neck, J.faceF, X, Z); this.skin.apply(s, bre); }
+    if (this.skin) { this.skin.neck(this.chains.neck, J.faceF, X, Z); this.skin.apply(s, bre); if (this.shells) for (const sh of this.shells) sh.apply(s); }
     else if (!this.neckIn) {
       for (let i = 0; i < 4; i++) { const at = this.chains.neck.at(this.chains.neck.L * i / 3); limbFrame(at.t, J.faceF, X, Z); const r = b.r.neck * s * (i === 0 ? 1.18 : 1) * (this.neckK || 1), nx = this.neckXZ; this.neck.ring(i, at.p, X, at.t, Z, nx ? (th) => { nx(i / 3, th, _XZ); _LV[0] = _XZ[0] * s; _LV[1] = 0; _LV[2] = _XZ[1] * s; return _LV; } : (th) => { _LV[0] = Math.cos(th) * r; _LV[1] = 0; _LV[2] = Math.sin(th) * r * 1.05; return _LV; }); }
       this.neck.commit();
@@ -7065,6 +7273,27 @@ class HeroFigure extends Figure {
         } else { r.ra.update(r.a.pts); r.ra.mat.color.set(look.hair).multiplyScalar(FX.lit * 1.6); }
         continue;
       }
+      if (r.band) { // her ribbon's ends: from the knot, kept off the head, neck and back (the hair's spheres), flat ribbons tapering to points
+        const B = this.band; if (!B.at) continue; _da.copy(B.at).addScaledVector(J.cRt, r.band * 0.004 * s);
+        if (fresh || Math.abs(r.a.pts[0].x - _da.x) + Math.abs(r.a.pts[0].z - _da.z) > 2) r.a.reset(_da.x, _da.y, _da.z);
+        r.a.update(_da.x, _da.y, _da.z, dt, { ...o, gravity: 7, drag: 0.07, flutter: 6 + spd * 1.6, time: tt + r.band * 0.9, wind: [wind[0] - J.F.x * 0.6, 0.5, wind[2] - J.F.z * 0.6] });
+        this.hairCollide(r.a.pts, hc, J, s, 3, true); // (not the head's ball: it reaches down round the neck, and pushed the ends out sideways from the knot)
+        const pts = r.a.pts, n = pts.length, tg = this._tg || (this._tg = new V3());
+        for (let i = 0; i < n; i++) { const a = pts[Math.max(0, i - 1)], e = pts[Math.min(n - 1, i + 1)]; tg.set(e.x - a.x, e.y - a.y, e.z - a.z).normalize(); limbFrame(tg, J.cRt, X, Z); const u = i / (n - 1), w = (0.008 * (1 - u ** 4) + 0.0008) * s;
+          r.tube.ring(i, pts[i], X, tg, Z, (th) => { _LV[0] = Math.cos(th) * w; _LV[1] = 0; _LV[2] = Math.sin(th) * w * 0.2; return _LV; }); }
+        r.tube.commit(); continue;
+      }
+      if (r.tail) { // his wraps' ends: from the knot behind the top of the calf's wraps, or the outside of the wrist; flat, tapering
+        const leg = r.tail[0] === 'l', R2 = r.tail.endsWith('R'), ch = this.chains[r.tail], at = ch.at((leg ? 0.62 : 0.97) * ch.L); _da.copy(at.p);
+        if (leg) _da.addScaledVector(J.F, -0.055 * s).addScaledVector(J.Rt, (R2 ? 1 : -1) * (0.012 + r.k * 0.012) * s);
+        else { limbFrame(at.t, J.cF, X, Z); _da.addScaledVector(Z, (R2 ? -1 : 1) * 0.045 * s); }
+        if (fresh || Math.abs(r.a.pts[0].x - _da.x) + Math.abs(r.a.pts[0].z - _da.z) > 2) r.a.reset(_da.x, _da.y, _da.z);
+        r.a.update(_da.x, _da.y, _da.z, dt, { ...o, gravity: leg ? 4 : 6, drag: 0.09, flutter: (leg ? 9 : 7) + spd * 2, time: tt + r.k * 0.8 + (R2 ? 0 : 2.1), wind: [wind[0] - J.F.x * 0.8, 0.4, wind[2] - J.F.z * 0.8] });
+        const pts = r.a.pts, n = pts.length, tg = this._tg || (this._tg = new V3()), W0 = leg ? 0.014 : 0.012;
+        for (let i = 0; i < n; i++) { const a = pts[Math.max(0, i - 1)], e = pts[Math.min(n - 1, i + 1)]; tg.set(e.x - a.x, e.y - a.y, e.z - a.z).normalize(); limbFrame(tg, J.Rt, X, Z); const u = i / (n - 1), w = W0 * (1 - 0.45 * u ** 2) * s; // (a cloth strip's end, cut, not a point)
+          r.tube.ring(i, pts[i], X, tg, Z, (th) => { _LV[0] = Math.cos(th) * w; _LV[1] = 0; _LV[2] = Math.sin(th) * w * 0.2; return _LV; }); }
+        r.tube.commit(); continue;
+      }
       if (r.cord) { torsoFrame(0.97); const q = xsec(0.97, Math.PI / 2 + r.cord * 0.35, 0.03); _da.copy(C).addScaledVector(X, q[0]).addScaledVector(Z, q[1]); if (fresh || Math.abs(r.a.pts[0].x - _da.x) > 2) r.a.reset(_da.x, _da.y, _da.z); r.a.update(_da.x, _da.y, _da.z, dt, { ...o, gravity: 12, flutter: 2 }); r.ra.update(r.a.pts); r.ra.mat.color.set(look.cloth.cord).multiplyScalar(FX.lit); continue; }
       const ft = r.side === 'R' ? J.ftR : J.ftL, kn = r.side === 'R' ? J.knR : J.knL; _da.subVectors(kn, ft).normalize();
       _db.copy(ft).addScaledVector(_da, 0.22 * s).addScaledVector(J.F, -0.055 * s); // the knot, at the top of the wraps behind
@@ -7083,7 +7312,7 @@ class HeroFigure extends Figure {
     }
   }
 }
-const _cg = new THREE.Color(), _oh1 = new V3(), _oh2 = new V3(), _ohm = new THREE.Matrix4();
+const _cg = new THREE.Color(), _oh1 = new V3(), _oh2 = new V3(), _ohm = new THREE.Matrix4(), _hang = new V3();
 
 // ── js/anims.js ──
 // ─── Counterstance 3D · animation library ───────────────────────────────────

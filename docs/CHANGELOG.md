@@ -4,6 +4,15 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-06 · The heroes dressed: her wide trousers and ribbon, his baggy trousers and wraps; her hips toned down (CS-220, stage 1)
+
+- **Asked:** "lets put some clothes and accessories on them, I am sure you can find some notes" (GDD 16.1, agreed this morning); picked: Clyde's wraps "forearms, al the way to wrists, not the hands", Vee's trousers "Floor-length wide"; then, watching: "too flowy ... I can see her whole leg", "her ass is still INSANE ... tone her hip down by like at least 35%", "the pants need to come up a little higher", "waay to reactive when in motion".
+- **Built:** `Shell` (a fitted garment laid on the one skin: the body's own surface pushed out, the hollows bridged, moved with it, so it fits in any pose) for the trousers' tops; `skinParams` (where each skin vertex lies: part, along, round); the trouser legs as cloth in the air (`clothStep`: each panel pushed by the air across it, a flap, bending stiffness, damping, rounder knees, hanging from the thigh at rest only). Vee: the trousers, a waistband at the waist dipping a little behind, her ribbon (a band on her neck's measured surface, `neckRadii`; a knot behind her left ear; two loose ends). Clyde: baggy trousers ballooning into wraps wound from the ankle to under the knee (Gogeta's leg bands), his forearms wrapped to the wrist, the ends loose. Try options → "Clothes" for each hero (on, or the bare suit).
+- **Changed on the body, at the user's word:** Vee's hips 38 → 31 cm across (her hip joints 2.3 cm in each side, `hipW`; the hips' curve below the waist halved; the thighs' tops narrower from the front), the seat 25 → 21 cm deep; under the trousers her glutes pressed flatter still.
+- **Tools:** `cloth-motion.js` (the game's run, sprint, stop, turn, jump, with the hem's own motion in numbers), `cloth-walk.js` (the viewer's walk and run from three sides), `closeup.js` parts legs and arms, `proportions.js` hips and depths with the arms raised. A check: `clothes`.
+- **Checked:** 54 checks pass; clay, the game's look and silhouettes from ten sides; in motion from the side and behind; onion of her silhouette before and after.
+- **Not checked:** in the user's hands since the last calming; the wheel, the dive and a real fight in the trousers; Clyde's wraps against his guns; the phone's frame time (two cloth legs a hero).
+
 ## 2026-10-06 · The blade tail, polished: a sleek scalp, a smooth arc, face locks of hair (night, round 1)
 
 - **Asked:** "her hairstyle is great but needs further imrpovement" (the blade tail, picked tonight).

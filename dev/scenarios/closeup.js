@@ -3,7 +3,7 @@
 // no game light: the surface itself, so a crease, a dent or a box shows), the game's own look, and the silhouette. The hero stands in the
 // model viewer's turnaround pose, the weapon put away.
 //   node dev/tools/run.mjs dev/scenarios/closeup.js --arg hero=vee --arg part=bust      → dev/shots/close_vee_bust.png
-//   part: jaw (the head and neck), neck (the neck into the shoulders), upper (the head to the waist), bust, glutes, hips (the pelvis all round), hair (the head and what hangs from it), torso, feet, full
+//   part: jaw (the head and neck), neck (the neck into the shoulders), upper (the head to the waist), bust, glutes, hips (the pelvis all round), hair (the head and what hangs from it), torso, legs (the waist to the floor), arms (the forearms and hands), feet, full
 //   --arg rows=clay,game,sil (which looks, in order)   --arg views=8 (or 4: front, side, back, other side)   --arg v=veeHair:blade (options)
 //   --arg dist=0.6 (override the framing)   --arg pose=idle|run (the viewer's motions; turnaround by default)   --arg name=suffix
 const P = Player, HERO = ARGS.hero || 'vee', PART = ARGS.part || 'jaw', ROWS = String(ARGS.rows || 'clay,game,sil').split(','), NV = +(ARGS.views || 8);
@@ -16,7 +16,7 @@ const J = P.J, y0 = Viewer.y0, H = J.head.y, mid = (a, b, t) => a + (b - a) * t;
 // the part: where to look (height above the feet, how far forward of the body's axis) and how far away
 const AT = {
   jaw: [H - y0 - 0.05, 0.0, 0.5], neck: [J.neck.y - y0 + 0.02, 0.0, 0.62], head: [H - y0 - 0.02, 0, 0.62], bust: [mid(J.hip.y, J.neck.y, 0.66) - y0, 0.04, 0.72], glutes: [J.hip.y - y0 - 0.03, -0.05, 0.85],
-  hips: [J.hip.y - y0, 0, 1.0], hair: [H - y0 - 0.12, -0.05, 1.05], torso: [mid(J.hip.y, J.neck.y, 0.5) - y0, 0, 1.35], feet: [0.06, 0.05, 0.75], full: [(H - y0 + 0.12) / 2, 0, 4.2], upper: [J.neck.y - y0 - 0.12, 0, 1.9],
+  hips: [J.hip.y - y0, 0, 1.0], hair: [H - y0 - 0.12, -0.05, 1.05], torso: [mid(J.hip.y, J.neck.y, 0.5) - y0, 0, 1.35], feet: [0.06, 0.05, 0.75], legs: [(J.hip.y - y0) * 0.55, 0, 2.3], arms: [(J.elR.y + J.haR.y) / 2 - y0, 0, 1.15], full: [(H - y0 + 0.12) / 2, 0, 4.2], upper: [J.neck.y - y0 - 0.12, 0, 1.9],
 }[PART] || [1, 0, 1];
 // (--arg hide=clumps|cap|strands: one layer of her hair hidden, to see what the others do)
 if (ARGS.hide) { const f = P.fig, h = String(ARGS.hide); const o = P.render; P.render = function () { o.call(this); if (h.includes('clumps') && f.clumpM) f.clumpM.visible = false; if (h.includes('cap') && f.hairM) f.hairM.visible = false; if (h.includes('strands')) for (const r of f.ropes || []) if (r.hair) r.ra.mesh.visible = false; }; }
