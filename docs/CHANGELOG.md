@@ -4,6 +4,14 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-06 · Vee's bust and glutes as round forms; her neck matched to the design sheet (night, round 1)
+
+- **Asked:** "the butt and boobs on Vee are not quite right yet"; while watching: "her neck still feels too tall, the distance between her head and torso vs the provided design sheet, doesn't match".
+- **Found:** in clay and against both design sheets' side and back views (new `dev/scenarios/torso-lab.js`): the bust a cone from the side; the glutes a wedge, a bustle: the old glute lobes still ran under the new forms (twice the glutes), and below the hip line the skin is a bridge to the thighs that had 6 rings, three across the glutes' curve. The back dead straight from the side.
+- **Built:** `VEE_FORM`: the bust and glutes as shapes (each a pair of domes round the ring, a round lower curve and a long S above, the valley between part-filled; `formAt`), in place of the lobes; the bust's lower curve fuller (a hemisphere from the side); the small of her back hollowed 2.2 cm, so the glutes rise out of it; 32 rings round her torso (20) and 12 across each hip (6). Her neck: measured against the pair sheet (new `dev/scenarios/proportions.js`, landmarks as shares of the height) and her head seated 4.4 cm lower than this morning in all.
+- **Checked:** 53 checks pass (the skin audits: closed, nothing folded, with the finer rings); the lab's rounds (torsolab_now, _fixed, _t1, _t2); the game's look from ten sides (dev/shots/close_vee_torso.png). Measured: the bust's apex 0.78 of the way from the crotch to the shoulders (the sheets ~0.75).
+- **Not checked:** in the user's hands; in motion (a run, a slide, a Counter's crouch: the forms ride the torso's rings, so they bend with it); the sheets disagree on size (one slender, one curvy): hers sit between.
+
 ## 2026-10-06 · The jaws, both heroes; Vee's neck thicker, without its collar block (night, round 1)
 
 - **Asked:** "The jaw needs imrpvoement on both characters"; mid-pass, watching: "the biggest thing missing for her to make her face look right is a slightly thicker neck/throat, It's WAY too thin". (FB-227 to FB-235; 14 new references in dev/refs/alienx.)

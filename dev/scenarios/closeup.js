@@ -8,6 +8,8 @@
 //   --arg dist=0.6 (override the framing)   --arg pose=idle|run (the viewer's motions; turnaround by default)   --arg name=suffix
 const P = Player, HERO = ARGS.hero || 'vee', PART = ARGS.part || 'jaw', ROWS = String(ARGS.rows || 'clay,game,sil').split(','), NV = +(ARGS.views || 8);
 if (ARGS.v) for (const kv of String(ARGS.v).split(',')) { const [k, val] = kv.split(':'); Variant.set(k, val); }
+// (--arg form='{"bust":{"d":0.08}}': Vee's VEE_FORM reshaped before she's made)
+if (ARGS.form) { const o = JSON.parse(ARGS.form); for (const k in o) if (VEE_FORM[k] && !Array.isArray(o[k])) Object.assign(VEE_FORM[k], o[k]); else VEE_FORM[k] = o[k]; SKIN_CACHE.clear(); Variant.rebuild('vee'); }
 Game.toTitle && Game.state !== 'title' && Game.toTitle(); __run(0.2);
 Viewer.open('title'); Viewer.hero(HERO); Viewer.setMotion(ARGS.pose || 'turn'); __run(ARGS.pose ? 0.9 : 0.6);
 const J = P.J, y0 = Viewer.y0, H = J.head.y, mid = (a, b, t) => a + (b - a) * t;

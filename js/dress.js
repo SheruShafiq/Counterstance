@@ -166,13 +166,24 @@ function torsoXZ(rows, vTop, round, v, th, off, sm, s, sw, out) {
   // (rows of 10, round 3: [..., reach, edge, mid, midW]: the bust at the sternum is mid of its full thickness, reached by midW radians out;
   // the lower rows 0 at the sternum, so each pec's lower border ends short of the middle and the chest flows into the abdomen there, as
   // the reference's sweeps do; one U across the sternum read as a bra line. Rows of 8: a 1 cm sternum valley, 0.8 over 0.16)
-  if (rows[0].length > 7) { if (row[3] > 0 && si > 0) { const d = Math.abs(th - Math.PI / 2); z += row[3] * s * (rows[0].length > 8 ? row[7] + (1 - row[7]) * sstep(0, row[8], d) : 0.8 + 0.2 * sstep(0, 0.16, d)) * (1 + 0.15 * Math.sin(Math.PI * Math.min(1, d / row[5]))) * (1 - sstep(row[5] - row[6], row[5] + row[6], d)); } }
+  if (rows.form) { const F = rows.form; z += formAt(F.bust, v, th, Math.PI / 2) * s; z -= formAt(F.glutes, v, th, Math.PI * 1.5) * s; }
+  else if (rows[0].length > 7) { if (row[3] > 0 && si > 0) { const d = Math.abs(th - Math.PI / 2); z += row[3] * s * (rows[0].length > 8 ? row[7] + (1 - row[7]) * sstep(0, row[8], d) : 0.8 + 0.2 * sstep(0, 0.16, d)) * (1 + 0.15 * Math.sin(Math.PI * Math.min(1, d / row[5]))) * (1 - sstep(row[5] - row[6], row[5] + row[6], d)); } }
   else if (row[3] > 0 && si > -0.2) z += row[3] * s * (1 - sm) * (lobe(th, Math.PI / 2 - 0.42, 0.4) + lobe(th, Math.PI / 2 + 0.42, 0.4) + sm * 0.5 * lobe(th, Math.PI / 2, 0.6));
-  if (row[4] > 0) z -= row[4] * s * (1 - sm * 0.6) * (lobe(th, Math.PI * 1.5 - 0.45, 0.42) + lobe(th, Math.PI * 1.5 + 0.45, 0.42));
+  // (the forms replace the lobes, the glutes' too: both ran at once for an hour, 2026-10-06, night, twice the glutes, a bustle from the side)
+  if (row[4] > 0 && !rows.form) z -= row[4] * s * (1 - sm * 0.6) * (lobe(th, Math.PI * 1.5 - 0.45, 0.42) + lobe(th, Math.PI * 1.5 + 0.45, 0.42));
   // (rows of 10, round 3: a cleft between the glutes, narrow, a third of their depth: from behind they were one pouch)
-  if (row[4] > 0 && rows[0].length > 8) z += row[4] * s * 0.34 * lobe(th, Math.PI * 1.5, 0.12);
+  if (row[4] > 0 && rows[0].length > 8 && !rows.form) z += row[4] * s * 0.34 * lobe(th, Math.PI * 1.5, 0.12);
   out[0] = x * sw; out[1] = z * sw; return out;
 }
+// one of the forms (VEE_FORM) at v, θ: how far it stands out there, centred round the ring at c (the front, or the back)
+function formAt(F, v, th, c) {
+  const dv = v - F.v; if (dv < -F.lo || dv > F.hi) return 0;
+  // (the upper slope an S, level at the apex and at its top: a straight slope off the apex left a point there, a nipple's cone)
+  const g = dv < 0 ? Math.pow(Math.max(0, 1 - (dv / F.lo) ** 2), F.pow) : Math.pow(1 - sstep(0, F.hi, dv), F.top);
+  const d = wrapAngle(th - c), dome = (t) => t * t < 1 ? Math.pow(1 - t * t, 1.3) : 0, a = Math.max(dome((d - F.apart) / F.wide), dome((d + F.apart) / F.wide));
+  return F.d * g * (Math.abs(d) < F.apart ? smax(a, F.fill, 0.25) : a);
+}
+const smax = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k * 0.25; };
 // the pelvis's right (Rp) and own up (Up), from the hip joints (they turn with a flip or a spin: world up here knotted the torso in the
 // wheel); returns the torso's length
 function pelvisFrame(J, Rp, Up) {
@@ -656,7 +667,7 @@ const SKIN = {
   // a leg rounded off inside the body (metres of u; Vee's thighs end open, which stood out as a shelf at the hip); rows: the torso's
   // rings, the neck's. (2026-10-06, measured over play with the folds counted each frame: her blend 12 rounds over the upper body halved
   // the folds and matched her reference no worse; his arms' rings from 0.2 halved his, where a wider blend widened his neck)
-  vee: { arms: [60, 90], legs: 12, k: [0.025, 0.03, 0.015, 0.02], cut: 0.0, armU: 0.15, legU: 0.16, bridge: [4, 6], spread: [12, 20], dome: [0, 0.07], rows: [20, 6] },
+  vee: { arms: [60, 90], legs: 12, k: [0.025, 0.03, 0.015, 0.02], cut: 0.0, armU: 0.15, legU: 0.16, bridge: [4, 12], spread: [12, 20], dome: [0, 0.07], rows: [32, 6] }, // (2026-10-06, night: 32 rings round her torso, at 20, ~3 cm apart, the bust's curve was two rings, a wedge; and 12 across each hip, at 6 the glutes, below the cut, were three, a wedge from the side)
   clyde: { arms: [80, 40], legs: 12, k: [0.03, 0.03, 0.015, 0.02], cut: 0.0, armU: 0.2, legU: 0.16, bridge: [4, 6], spread: [8, 20], dome: [0, 0], rows: [29, 6] },
 };
 // columns round the torso (a multiple of 4: the hips part at its front and back), an arm, a leg (a leg's opening is half the torso's
@@ -1098,6 +1109,19 @@ const VEE_NECK = 0.84;
 // references' female heads: a long smooth V to a fine point, the jawline rising to behind the ear. dev/scenarios/jaw-lab.js)
 const VEE_FACE = [[0.15, 0.99, 0.99, 0.99, 1, 0], [0.25, 0.965, 0.97, 0.97, 1, 0], [0.35, 0.92, 0.94, 0.94, 1, 0], [0.5, 0.84, 0.89, 0.84, 0.97, 0.03], [0.62, 0.73, 0.86, 0.68, 0.95, 0.16],
   [0.74, 0.58, 0.82, 0.46, 0.96, 0.36], [0.84, 0.44, 0.77, 0.26, 0.98, 0.56], [0.92, 0.3, 0.69, 0.1, 1, 0.72], [0.97, 0.19, 0.57, 0.02, 1, 0.82], [1, 0.09, 0.42, 0, 1, 0.86]];
+// her bust and glutes in the suit as shapes, not lobes (2026-10-06, night; the user: "the butt and boobs on Vee are not quite right yet";
+// in clay the bust was one shelf across the chest, a wedge from the side, and the glutes a pad behind ending in a wedge's point: two
+// lobes per ring so close they merged, and a depth read off four rows a hand apart). Each a pair of domes on the torso's ring, round
+// across, apart, the suit filling the valley between them partway; up and down a long upper slope and a round lower curve. v: the
+// apex's height (the torso's own: 0 the hips, 1 the neck); d: how far it stands out (m); lo, hi: how far below and above the apex it
+// reaches (v); apart, wide: the domes' centres either side of the middle and their half-width (radians round the ring); fill: how much
+// of the valley between them the suit fills (0 a cleft to the body, 1 none); pow: the lower curve's fullness (under 1 rounder); top: the
+// upper slope's (over 1 a longer, straighter slope). dev/scenarios/closeup.js --arg form= reshapes them live
+// lumbar: the small of her back drawn in, [metres, v, half-width in v], so the glutes rise out of a hollow (a straight back made them a
+// bump stuck on)
+// (round 1, against the design sheets in dev/scenarios/torso-lab.js: the bust's lower curve fuller and rounder, a hemisphere from the side
+// where it was a cone; the glutes where they were, out of a hollowed small of the back, the cleft a little clearer)
+const VEE_FORM = { bust: { v: 0.6, d: 0.07, lo: 0.17, hi: 0.25, apart: 0.62, wide: 0.55, fill: 0.45, pow: 0.8, top: 1 }, glutes: { v: -0.06, d: 0.055, lo: 0.16, hi: 0.3, apart: 0.48, wide: 0.58, fill: 0.22, pow: 1, top: 1 }, lumbar: [0.022, 0.22, 0.1] };
 // her head in the suit, in one place (the jaw lab, dev/scenarios/jaw-lab.js, reshapes it live)
 // (neck: her neck's girth against the build's; flare: how much wider its foot is, and over what share of it; top: how much wider under
 // the jaw)
@@ -1149,7 +1173,8 @@ function suitShape(who, b, look) {
   // (and from the side, the same day, the user: "Her thighs are also very thin, her thigh to calves ratio don't match at all, from the
   // side": a thigh is deeper than it is wide, the quadriceps in front, the hamstrings behind; mid-thigh 17.5 cm deep where it was 15.4,
   // the calf a little leaner, so the thigh is ~1.45 the calf's depth as a person's, not 1.2. From the front it stays as it was, +5%)
-  const LEG = he ? LEGC : [[-0.05, R.th * 1.02 * hk, 0.04, 0.14, 0.04], [0.04, R.th * 1.05 * hk, 0.1, 0.2, 0.06], [eL * 0.34, R.th * 0.95 * hk, 0.16, 0.14, 0.02], [eL * 0.76, R.th * 0.7, 0.12, 0.06, 0], [eL, R.sh * 0.76, 0.08, 0, 0],
+  const tb = !he && VEE_FORM.thigh ? VEE_FORM.thigh : [0.14, 0.2]; // (her thigh's top behind, under the glutes: VEE_FORM.thigh)
+  const LEG = he ? LEGC : [[-0.05, R.th * 1.02 * hk, 0.04, tb[0], 0.04], [0.04, R.th * 1.05 * hk, 0.1, tb[1], 0.06], [eL * 0.34, R.th * 0.95 * hk, 0.16, 0.14, 0.02], [eL * 0.76, R.th * 0.7, 0.12, 0.06, 0], [eL, R.sh * 0.76, 0.08, 0, 0],
     [eL + (1 - eL) * 0.26, R.sh * 0.96, 0, 0.16, 0.02], [eL + (1 - eL) * 0.62, R.sh * 0.6, 0, 0.04, 0], [0.97, R.sh * 0.38, 0, 0, 0]];
   // the torso, the suit's: the shoulders slope down into the arms (the shirt's square shoulder line stood up past them like pads),
   // the hips widen to take the tops of the thighs in (her more: the hip line)
@@ -1163,7 +1188,8 @@ function suitShape(who, b, look) {
   // design reference"): her own half-widths from the crotch to the chest, one arc from the hips into a waist of ~10% of her height,
   // the hips' widest just above the crotch at ~18 cm a side; the depths, the bust and the glutes as her torso's. Her hips were a box
   // from 50% to 58% of her height, shorts, and the waist and hips a quarter wider than the reference's)
-  const veeRows = () => VEE_SUIT_W.map(([v, w]) => { const r = []; profileAt(base, v, r); return [v, w, r[1], r[2], r[3], r[4]]; });
+  // (with the forms, the base's own bulge behind, at the glutes, eased off: the glutes' domes make it, VEE_FORM)
+  const veeRows = () => VEE_SUIT_W.map(([v, w]) => { const r = [], L = VEE_FORM.lumbar; profileAt(base, v, r); r[2] -= 0.016 * Math.exp(-(((v + 0.1) / 0.12) ** 2)) + L[0] * Math.exp(-(((v - L[1]) / L[2]) ** 2)); return [v, w, r[1], r[2], r[3], r[4]]; });
   const below = own ? base.filter((r) => r[0] < 0.88) : !he ? veeRows() : base.filter((r) => r[0] < 0.8).map(([v, w, f, bk, bu, gl]) => {
     const wc = Math.min(w, lerp(w, sw * (he ? 0.96 : 0.9), sstep(0.55, 0.8, v))) * (1 + (he ? 0.07 : 0.06) * sstep(0.32, 0.02, v) * sstep(-0.3, -0.12, v));
     if (!he) return [v, wc, f, bk, bu, gl];
@@ -1181,6 +1207,7 @@ function suitShape(who, b, look) {
   // (hers above the neck joint, 2026-10-06, night: the skin carries her torso on to 1.1 of its length, and past its last row it held that
   // row's width, 8.4 cm round a 6.5 cm neck: a turtleneck's block under the neck in clay. Now it narrows into the neck's own girth)
   if (!he) vTop = 1.1; // (read to 1.1: torsoXZ holds a ring past vTop at vTop's)
+  if (!he) torsoRows.form = VEE_FORM; // (her bust and glutes as shapes: VEE_FORM, torsoXZ)
   // his: the trapezius, a long slope from the shoulder joints up the neck (the reference's neck rises out of it, as thick as the
   // head); above the neck joint the rows run on up the spine's line, the back deeper than the front, the top tucked inside the neck
   // (2026-10-06, round 1 of the Alien X sculpt: the yoke 5 cm lower, the torso 5 cm shorter and the neck as much longer. The rows above the
