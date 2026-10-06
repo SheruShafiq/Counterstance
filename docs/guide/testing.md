@@ -25,6 +25,8 @@ motion between frames). These show the same things as text and plain pictures. U
 | A refactor changed nothing | `node dev/tools/run.mjs dev/scenarios/fingerprint.js` before and after | one hash per segment of a fixed script for both heroes | ~10 s |
 | Everything works | `node dev/check.mjs` | syntax, the boot list, the build, the clips, code hidden in comments, the feedback ledger, ~35 game checks headless, both co-op scripts over a real link, the baseline | ~30 s |
 
+**The browser pane (2026-10-06):** look at the game there through the local server, never the deployed site (the user: "Test it local my guy"): `preview_start` with `counterstance-node` (`node dev/serve.mjs 8765`, dev/serve.py's twin: no cache, `/shot`, `/lab`). The python3 config can't start from the pane (Xcode's python3 may not read ~/Documents); the first Node launch waits on macOS's Documents prompt. `#viewer` in the address opens the model viewer.
+
 ## Testing: the harness
 
 **The quick way: `node dev/check.mjs`** (or `npm run check`). One command, no browser tab, the same answer on every machine, and it works in a cloud session too:

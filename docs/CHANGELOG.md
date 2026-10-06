@@ -10,7 +10,7 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **Found:** my narrowing an hour before faded in from mid-chest (sstep 0.45 → 0.75), so the lats kept their width, wider than the chest above them: from the front and behind a lump between the torso and each bicep. Looking for "middle boobs" first, his pecs were two mounds centred 18° off the sternum with a cleavage (their lower edge low mid-pec, rising to the sternum). Vee's hair: nothing removed; picks live in the browser, the renders have none.
 - **Built:** the narrowing from the lats up (sstep 0.3 → 0.45): his half-width climbs steadily from the waist to the armpit; his pecs a plate (full to the sternum but for a faint line, the lower edge lowest by the sternum, climbing out to the armpit, thinner, a smaller swell). The blade tail her default (variant.js `def`), so every device and render shows it. `dev/serve.mjs`: dev/serve.py in Node, for the pane (`.claude/launch.json` "counterstance-node").
 - **Checked:** 53 checks pass; Clyde's upper body from four sides in clay and the game's look (dev/shots/close_clyde_upper_lats.png).
-- **Not checked:** the pane on localhost: the server waits on macOS's prompt to read ~/Documents (the user's to allow).
+- **Then:** the pane on http://localhost:8765 (the prompt allowed): the `#viewer` route opens the model viewer, Vee in the blade tail, no errors.
 
 ## 2026-10-06 · Clyde's frame narrower again, the deltoid pads gone (night, round 1)
 
