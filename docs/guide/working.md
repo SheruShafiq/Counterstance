@@ -65,7 +65,7 @@ The user shares research from other models too (the "Bible", the GPT paper). Tre
    git push origin main
    ```
 
-   **Never `git add -A`.** Other sessions (the trailer, other devices) work in the same folder, and `-A` sweeps their files into your commit. On 2026-10-01 it committed the `music/` songs, which the live site then served publicly until `.vercelignore` blocked them. Anything that isn't the game must also be in `.vercelignore`.
+   **Read `git status` before you stage** (2026-10-06, the user: "my work is your work, your work is my work": their notes and songs get committed too; ask only when something looks unfinished or private). The history: other sessions once worked in the same folder, and `-A` swept their files into a commit. On 2026-10-01 it committed the `music/` songs, which the live site then served publicly until `.vercelignore` blocked them. Anything that isn't the game must also be in `.vercelignore`.
 
    Use a descriptive message; end it with your co-author line if your harness asks for one. Then check the Vercel deployment reaches READY.
 

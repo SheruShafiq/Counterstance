@@ -92,8 +92,10 @@ exceedingly dynamic and synced to play, without ever costing agency (CS-020).
 5. **Watch what the user will play in ordinary play** before shipping it (idle, run, jump, get hit, every new action), with the
    game's real rules on (guards, AI, cooldowns), from more than one side. Numbers alone shipped "did u test anything".
 6. **Document the minimum** (§6), including what you did **not** check.
-7. **Build, commit, push:** `node tools/build.mjs`, then `git add <your files> dist/counterstance.html` (**never `git add -A`**:
-   other sessions work in this folder), `git commit`, `git pull --rebase`, `git push origin main`. **A push to `main` is a
+7. **Build, commit, push:** `node tools/build.mjs`, then `git add` what the pass changed and `dist/counterstance.html`.
+   **The user's files are yours too** (2026-10-06: "my work is your work, your work is my work"; only the two of you work here): commit
+   their notes and songs when they're in the tree, and ask only when something looks unfinished or private. Still read `git status`
+   first and keep anything that isn't the game in `.vercelignore`; `git commit`, `git pull --rebase`, `git push origin main`. **A push to `main` is a
    deploy**: the user plays what you push. No branches (rule 15): unfinished work goes to `main` behind a flag, off by default.
 8. **Report plainly** (§2), with how to try it (keys, the Playground station, the Tab menu) and any question.
 
