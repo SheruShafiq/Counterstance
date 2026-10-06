@@ -1105,7 +1105,9 @@ const VEE_FACE = [[0.15, 0.99, 0.99, 0.99, 1, 0], [0.25, 0.965, 0.97, 0.97, 1, 0
 // thing missing for her to make her face look right is a slightly thicker neck/throat, It's WAY too thin". Now 8.8 cm, about half her
 // head's width (the references' slender necks are 40-45%; a person's ~70%), the throat as full as the nape (it was 80% as deep), the
 // foot 20% wider over its lower 45% into the shoulders' top, a touch wider under the jaw)
-const VEE_HEAD = { jaw: 0.46, long: 0.12, chin: 0.1, face: VEE_FACE, neck: 1.22, flare: [1.2, 0.45], top: 0.05, throat: 0.92 };
+// (seat: the head seated that far down its point; the user, watching the fuller neck: "Now her neck+body suit is a bit too long, like
+// distance of her head to her torso": 2 cm lower than the reference's long neck had it, -0.006)
+const VEE_HEAD = { jaw: 0.46, long: 0.12, chin: 0.1, face: VEE_FACE, neck: 1.22, flare: [1.2, 0.45], top: 0.05, throat: 0.92, seat: -0.026 };
 const VEE_SUIT_W = [[-0.24, 0.1], [-0.18, 0.158], [-0.12, 0.174], [-0.06, 0.177], [0, 0.171], [0.06, 0.157], [0.12, 0.137], [0.18, 0.116], [0.24, 0.1], [0.3, 0.091], [0.36, 0.093], [0.42, 0.102], [0.48, 0.114], [0.54, 0.124], [0.6, 0.13], [0.66, 0.134], [0.72, 0.138], [0.78, 0.14]];
 function suitShape(who, b, look) {
   const R = b.r, he = who === 'clyde';
@@ -1244,7 +1246,7 @@ function suitShape(who, b, look) {
 function suitBind(who, b, look, S = suitShape(who, b, look)) {
   const he = who === 'clyde', key = who + JSON.stringify([b, S.torsoRows, SKIN[who], S.legU1]); let bind = SKIN_CACHE.get(key);
   if (bind) { SKIN_CACHE.delete(key); SKIN_CACHE.set(key, bind); return bind; }
-  const sp = { b, seat: he ? -0.034 : -0.006, neck: b.r.neck * (he ? 1 : VEE_HEAD.neck), neckXZ: S.neckXZ, torso: { rows: S.torsoRows, vTop: S.vTop || 1, round: look.round, off: 0.002, sm: 0.3, v0: S.v0T, v1: he ? S.vSkin || S.vTop : 1.1 }, arm: { u0: S.u0A, u1: S.u1A, n: 22, r: S.armRad }, leg: { u0: -0.05, u1: S.legU1, n: 24, r: [S.legRad(-1), S.legRad(1)] } };
+  const sp = { b, seat: he ? -0.034 : VEE_HEAD.seat, neck: b.r.neck * (he ? 1 : VEE_HEAD.neck), neckXZ: S.neckXZ, torso: { rows: S.torsoRows, vTop: S.vTop || 1, round: look.round, off: 0.002, sm: 0.3, v0: S.v0T, v1: he ? S.vSkin || S.vTop : 1.1 }, arm: { u0: S.u0A, u1: S.u1A, n: 22, r: S.armRad }, leg: { u0: -0.05, u1: S.legU1, n: 24, r: [S.legRad(-1), S.legRad(1)] } };
   SKIN_CACHE.set(key, bind = buildSkin(who, sp)); while (SKIN_CACHE.size > 8) SKIN_CACHE.delete(SKIN_CACHE.keys().next().value);
   return bind;
 }
@@ -1593,7 +1595,7 @@ class HeroFigure extends Figure {
     { const S = this.segs, big = look === DRESS.clyde, R0 = b.r, rad = this.outfit !== 'A' ? [R0.torsoW * (big ? 0.66 : 0.58), R0.ua * 0.9, R0.fa * (big ? 1 : 0.85), R0.ua * 0.9, R0.fa * (big ? 1 : 0.85), R0.th * 0.85, R0.sh * 0.72, R0.th * 0.85, R0.sh * 0.72, b.headR * 0.9]
       : big ? [0.19, 0.078, 0.057, 0.078, 0.057, 0.115, 0.095, 0.115, 0.095, 0.112] : [0.16, 0.056, 0.045, 0.056, 0.045, 0.1, 0.12, 0.1, 0.12, 0.1]; for (let i = 0; i < rad.length; i++) S[i][2] = rad[i] * s; } // the afterimages and blur take the dressed shape
     // the neck, the head, the hair
-    const hc = this._hc || (this._hc = new V3()); hc.copy(J.head).addScaledVector(hu, (look === DRESS.clyde ? -0.034 : this.outfit !== 'A' ? -0.006 : -0.024) * s); // seated a little lower than the rig's head point: a shorter neck (her suit's neck the reference's, longer)
+    const hc = this._hc || (this._hc = new V3()); hc.copy(J.head).addScaledVector(hu, (look === DRESS.clyde ? -0.034 : this.outfit !== 'A' ? VEE_HEAD.seat : -0.024) * s); // seated a little lower than the rig's head point: a shorter neck (hers in the suit: VEE_HEAD.seat)
     this.chains.neck.set([_da.copy(J.neck).addScaledVector(hu, -0.04 * s), _dv.copy(hc).addScaledVector(hu, -0.03 * s)], 0.01);
     // (the one skin is the neck too: its rings' frames, then every vertex moved)
     if (this.skin) { this.skin.neck(this.chains.neck, J.faceF, X, Z); this.skin.apply(s, bre); }

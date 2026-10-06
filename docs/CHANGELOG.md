@@ -11,6 +11,7 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **Built:** both jaws' rows re-cut (squareJaw): the jawline climbs from the chin at once (Vee ~20° steepening to ~40°, a fine chin under the face; Clyde a broad chin a little square, its underside lifted on an eased curve, a new 7th column, so it rounds under with no notch; his lower face a touch shorter, long 0.07). The head's sphere 48 × 36 (was 40 × 28). Vee's neck 8.8 cm (×1.45), the throat as full as the nape, flaring into the shoulders; her torso read to 1.1 and narrowing into the neck. Her head and neck numbers in one place (`VEE_HEAD`).
 - **Tools:** `dev/scenarios/closeup.js` (a part from ten sides in clay, the game's look and silhouette), `dev/scenarios/jaw-lab.js` (both heads under the references' heads, reshaped from arguments), `body-match.js --arg fill=1` (a drawing's white trim counted as body).
 - **Checked:** 53 checks pass; the lab before and after (dev/shots/jawlab_before.png, jawlab_after.png); Vee's neck from ten sides.
+- **Then (the user, watching):** "Now her neck+body suit is a bit too long, like distance of her head to her torso": her head seated 2 cm lower on its point (`VEE_HEAD.seat` -0.006 → -0.026, the skin's neck and the head both read it; the rig's joints unchanged).
 - **Not checked:** in the user's hands; Clyde's ridge on the new jaw in play (it follows the jaw by construction).
 
 ## 2026-10-06 · Deploys unblocked: this machine had no git identity

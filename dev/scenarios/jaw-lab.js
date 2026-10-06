@@ -8,6 +8,7 @@ if (ARGS.cface) CLYDE_BODIES.S.face = JSON.parse(ARGS.cface);
 if (ARGS.clong !== undefined) CLYDE_BODIES.S.long = +ARGS.clong;
 if (ARGS.vface) { const f = JSON.parse(ARGS.vface); VEE_FACE.length = 0; VEE_FACE.push(...f); }
 if (ARGS.vlong !== undefined) VEE_HEAD.long = +ARGS.vlong;
+if (ARGS.vseat !== undefined) VEE_HEAD.seat = +ARGS.vseat; // --arg vseat=-0.026 (her head down its point)
 if (ARGS.vneck) { const [k, fl, sh, top, th] = String(ARGS.vneck).split(',').map(Number); VEE_HEAD.neck = k; VEE_HEAD.flare = [fl, sh]; VEE_HEAD.top = top || 0; if (th) VEE_HEAD.throat = th; } // --arg vneck=girth,flare,share,top,throat
 applyClydeBody(clydeBodyKey()); SKIN_CACHE.clear(); Variant.rebuild('vee'); Variant.rebuild('clyde'); // (the figures made at boot keep their heads: made again)
 Game.state !== 'title' && Game.toTitle && Game.toTitle(); __run(0.2);
