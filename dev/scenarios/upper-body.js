@@ -9,6 +9,8 @@ const silhouette = (on) => {
   if (on) { sv.world = R.world; sv.world.visible = false; R.world = new THREE.Object3D(); sv.bg = R.bg.clone(); R.bg.set('#ffffff'); sv.fog = World.fogDensity; World.fogDensity = 0; R.scene.overrideMaterial = BLACK; sv.bloom = R.bloom; sv.bloom.enabled = false; R.bloom = { enabled: true }; }
   else { R.world = sv.world; R.world.visible = true; R.bg.copy(sv.bg); World.fogDensity = sv.fog; R.scene.overrideMaterial = null; R.bloom = sv.bloom; R.bloom.enabled = true; }
 };
+// (--arg v=veeFeet:B,veeBody:B: any Try options, set before the hero is made)
+if (ARGS.v) for (const kv of String(ARGS.v).split(',')) { const [k, val] = kv.split(':'); Variant.set(k, val); }
 Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) q.alive = false; Enemies.list.length = 0;
 Player.setHero(HERO, true); place(-95, 7, 0); __run(1.0); window.__cells = [];
 const H = P.J.head, aimY = H.y - P.y - 0.16;

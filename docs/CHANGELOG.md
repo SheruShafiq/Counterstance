@@ -4,6 +4,15 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-06 · Vee measured against her reference and reshaped; heels and longer legs as options; Clyde's hair F
+
+- **Asked:** "For Clyde I love his C silhouette the most because of those hair strands sticking out but overall A is his best hair. Vee's figure is starting to come together but still looks no where near as sleek as the original design reference" (with 14 references, 9 new: dev/refs/alienx, gitignored).
+- **Found (measured off image 20 by eye on a grid; RESEARCH "The heroes from Alien X"):** her head is not small (13.5% of her height, ours 12%); our hips were a box from 50% to 58% of her height and a quarter too wide with the waist; her long legs are her pointed feet (12.5% of her height below the ankle, ours 5%) and a shorter torso, not longer thighs or shins.
+- **Built:** Vee's suit: her own outline from the crotch to the chest (one arc from the hips into a 10% waist), thighs no wider than the hip line tapering to a 4.3 cm knee and a 2.2 cm ankle, a thinner neck, a longer oval head to a pointed chin. Try options → "Vee's feet" B: heels (she stands 9.5 cm up on a thin heel, the instep falling to a pointed toe; `b.heel` in rig.js lifts the ankles and the hips together, so every pose is the same pose); "Vee's body" B: the shins 5 cm longer, the thighs 2, the torso 2 cm shorter. Clyde's hair F: A as it is with C's strands flicking out behind.
+- **Tools:** `ref-grid.js` (a reference under a measuring grid), `body-match.js` `--arg spec=` (widths read by eye stand in for a trace) and `--arg pose=out`, `compose.js` (cells from several runs side by side), `--arg v=option:pick` on the sheets. Check `veeHeels`.
+- **Checked:** 51 checks pass; the overlay (crotch 49.5% → 54-55% with both options, the reference's 56; hips and waist on its outline); Vee lit from 8 sides, running, sprinting, jumping, striking, sliding on the heels; before/after sheet (dev/shots/vee_compare.png).
+- **Not checked:** in the user's hands; the clip lint and the approved moves on the long legs (same poses, longer legs: crouches read shallower); the heel's spike reads as a post from the side; her outfit A on the long legs.
+
 ## 2026-10-06 · Clyde's head as options (hair, ears, chin); Vee's shoulders and neck (focused, single-agent)
 
 - **Asked:** "Yeah no genuinely fuck that hair, we desperately need something else"; "We can skip the ears if it helps"; "What if we give the chin some kind outline?"; "start with Vee too"; "lets do focused runs from now on instead of multi agents, that way I can also keep an active eye". Feet: "let me test them and the rest of the model in gameplay quickly" (left alone).

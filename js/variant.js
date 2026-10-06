@@ -35,6 +35,19 @@ const Variant = {
       opts: [['A', 'tubes, as before', 'the torso, each limb and the neck their own surface, stuck together at the joints'],
         ['B', 'one skin', 'one continuous surface, the same shapes: the shoulders, armpits, hips, crotch and neck blend by construction']],
     },
+    // (2026-10-06, the user: "Vee's figure is starting to come together but still looks no where near as sleek as the original design
+    // reference". Measured off image 20: her thigh and shin are the reference's length; its legs are longer by its pointed feet and a
+    // shorter torso)
+    veeFeet: {
+      name: "Vee's feet", short: 'vee feet', where: 'Vee in the suit (her outfit B); it rebuilds her at once',
+      opts: [['A', 'as now', 'the suit foot: the heel lifted 3 cm, the toe a soft point'],
+        ['B', 'heels', "she stands on a thin heel 9.5 cm high, the instep falling to a pointed toe: the leg's line runs on through the foot, as the reference's pointed feet do (her moves are the same poses, 9.5 cm higher)"]],
+    },
+    veeBody: {
+      name: "Vee's body", short: 'vee body', where: 'play as Vee (either outfit); it rebuilds her at once',
+      opts: [['A', 'as now', 'her proportions as they are'],
+        ['B', 'long legs', 'the shins 5 cm longer, the thighs 2, the torso 2 cm shorter: she stands 5 cm taller (her moves are the same poses on longer legs)']],
+    },
     // (2026-10-06, the user: "genuinely fuck that hair, we desperately need something else"; "We can skip the ears if it helps"; "What if
     // we give the chin some kind outline?")
     clydeHair: {
@@ -43,7 +56,8 @@ const Variant = {
         ['B', 'close crop', 'short, tight to the skull, a jagged fringe of short clumps at the hairline'],
         ['C', 'swept points', "sleek over the skull, the ends lifting off it behind in points, like the reference's horns"],
         ['D', 'topknot', 'pulled back tight into a short knot at the crown, pointing back'],
-        ['E', 'shaved', "the skull bare, the reference's head"]],
+        ['E', 'shaved', "the skull bare, the reference's head"],
+        ['F', "A with C's strands", "A's slicked-back volume as it is, with C's strands flicking out behind it in points (the user: C's silhouette, A's hair)"]],
     },
     clydeEars: {
       name: "Clyde's ears", short: 'clyde ears', where: 'play as Clyde; it rebuilds him at once',
@@ -67,7 +81,7 @@ const Variant = {
   save() { try { localStorage.setItem('cs3_variants', JSON.stringify({ v: this.v, votes: this.votes })); } catch (e) { /* fine */ } },
   get(id) { const d = this.defs[id]; return (d && this.v[id] && d.opts.some((o) => o[0] === this.v[id])) ? this.v[id] : d ? d.opts[0][0] : 'A'; },
   is(id, key) { return this.get(id) === key; },
-  set(id, key) { this.v[id] = key; this.save(); if (/^clyde(Body|Look|Hair|Ears|Chin)$/.test(id) && typeof applyClydeBody === 'function') { applyClydeBody(clydeBodyKey()); this.rebuild('clyde'); } if (id === 'veeLook') this.rebuild('vee'); if (id === 'suitSkin') { this.rebuild('vee'); this.rebuild('clyde'); } if (/Look$|^suitSkin$|^clydeBody$/.test(id) && typeof prebuildSuits === 'function') prebuildSuits(); },
+  set(id, key) { this.v[id] = key; this.save(); if (/^clyde(Body|Look|Hair|Ears|Chin)$/.test(id) && typeof applyClydeBody === 'function') { applyClydeBody(clydeBodyKey()); this.rebuild('clyde'); } if (/^vee(Body|Feet|Look)$/.test(id) && typeof applyVeeBody === 'function') applyVeeBody(); if (id === 'veeLook' || id === 'veeBody' || id === 'veeFeet') this.rebuild('vee'); if (id === 'suitSkin') { this.rebuild('vee'); this.rebuild('clyde'); } if (/Look$|^suitSkin$|^clydeBody$|^vee(Body|Feet)$/.test(id) && typeof prebuildSuits === 'function') prebuildSuits(); },
   rebuild(h) { for (const P of [typeof Player !== 'undefined' && Player, typeof Partner !== 'undefined' && Partner]) { if (!P || !P.figs || !P.figs[h]) continue; P.figs[h].setVisible(false); P.figs[h].dispose(); delete P.figs[h]; if (P.hero === h && P.useFig) P.useFig(h); } }, // a body option: the figure made again
   vote(id, key, mark) { const k = id + ':' + key; if (this.votes[k] === mark) delete this.votes[k]; else this.votes[k] = mark; this.save(); },
   // what is being tried right now (not the approved A), for the HUD's corner and a bug report

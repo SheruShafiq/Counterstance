@@ -45,4 +45,7 @@ Moved here from AGENTS.md §11 on 2026-10-05; read it before a big change, and a
   hair to the head's own surface (`skullAt`) and wear the head's scale.
 - **An overnight workflow can stall on a permission prompt** even with bypass permissions on (2026-10-06: it waited all morning).
   The user now prefers focused single-agent passes they can watch; a long unattended run needs a check that nothing is waiting.
+- **Measure the reference before reshaping toward it.** "Sleek" sounded like a small head and long thighs; measured (2026-10-06,
+  image 20), her head was bigger than Vee's and her thighs and shins the same length: the long legs were her pointed feet. When a
+  trace can't follow a drawing, read its widths by eye off a grid (`ref-grid.js`) into a spec (`body-match.js --arg spec=`).
 

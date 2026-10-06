@@ -1340,4 +1340,11 @@ What makes them work, and what it means for us:
 - **Long and tapered, small heads on long necks,** about 8.5-9 heads tall. Limbs taper hard to slim wrists and ankles; feet and hands end in points. Him: all chest and lats over a narrow waist, long arms, big hands. Her: slender, a narrow waist, a modest bust, slim long legs (not heavy thighs), an elongated neck. (So the heroes' earlier complaint, "bizarrely small and rounded face", was the roundness, not the size.)
 - **Tiny white star specks** across the body: the "little lights" idea, already in the reference. Open with the user: specks, streaks, or both.
 - **Glowing almond eyes** in a blank face: our canon has eyes glowing red in combat mode and blue when hacked (PROJECT0 §2).
+- **Measured, not guessed (2026-10-06, image 20, the female Celestialsapien front on; `dev/refs/alienx/20.spec.json` by eye off
+  `dev/scenarios/ref-grid.js`, compared in `body-match.js --arg spec=...`):** as fractions of her height, crown to toe tip: the head
+  13.5% crown to chin and 9.5% wide (not small: ours was 12%; "small heads" above was wrong for her), the neck 3.5-4.3% wide, the
+  shoulders 21%, the bust 17% at 73.5%, the waist **10%** at 67%, the hips 20.6% just above the crotch at 56%, each knee 4.9% at
+  **38%**, each calf 6.7%, each ankle 2.6% at 12.5%. Her thigh and shin are about Vee's length; her legs read long because she stands
+  **on pointed feet**, a foot's length (12.5% of her height) below the ankle, and her torso is shorter. A heel is the version a person
+  can stand on: it gets about a third of that; the rest is proportion (Try options "Vee's feet" and "Vee's body").
 

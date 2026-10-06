@@ -1,5 +1,10 @@
 # To test
 
+## Vee, sleeker; Clyde's hair F (2026-10-06)
+
+- [ ] Vee in the suit (outfit B, "The suits' skin" B): the new hips, waist, legs, neck and head. Then Try options → "Vee's feet" B (heels) and "Vee's body" B (long legs), each alone and together: run, jump, land, slide, a Counter. Does she move as well? Do the approved moves still feel the same?
+- [ ] Clyde's hair F: A with C's strands.
+
 ## Clyde's head, Vee's shoulders (2026-10-06)
 
 - [ ] Pause → Try options → "Clyde's hair" (B crop, C swept points, D topknot, E shaved), "Clyde's ears" (B none), "Clyde's chin" (B a lit line, C a ridge). Clyde in the suit (his outfit B). Pick one of each; the losers go.

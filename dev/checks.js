@@ -322,6 +322,27 @@ check('suitSkin', () => {
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join('; ') : '') + errsOut() };
 });
 
+// ── Vee's heels and long legs (2026-10-06, Try options "Vee's feet" B and "Vee's body" B, off by default): on the heels her ankles
+// stand VEE_HEEL off the ground and her hips as much higher, the same pose on a taller stand (rig.js b.heel); the long legs raise her
+// hips by their 7 cm; the skin builds closed on that body (SKIN_AUDIT); and put back, she is as she was ──
+check('veeHeels', () => {
+  const out = [], bad = [], keep = ['veeLook', 'veeFeet', 'veeBody', 'suitSkin'].map((k) => [k, Variant.get(k)]), near = (a, b, t = 0.012) => Math.abs(a - b) < t;
+  const stand = () => { const P = fresh(); P.setHero('vee', true); place(-95, 0, 0); __run(0.6); const J = P.J; return { ank: Math.min(J.ftR.y, J.ftL.y) - P.y, hip: J.hip.y - P.y, shin: J.knR.distanceTo(J.ftR), fig: P.fig }; };
+  Variant.set('veeLook', 'B'); Variant.set('suitSkin', 'B'); Variant.set('veeFeet', 'A'); Variant.set('veeBody', 'A'); const a = stand();
+  Variant.set('veeFeet', 'B'); const h = stand();
+  SKIN_AUDIT = true; SKIN_CACHE.clear(); Variant.set('veeBody', 'B'); const l = stand(); SKIN_AUDIT = false;
+  out.push(`heels: the ankles ${(100 * (h.ank - a.ank)).toFixed(1)} cm up, the hips ${(100 * (h.hip - a.hip)).toFixed(1)} cm; long legs: the hips ${(100 * (l.hip - h.hip)).toFixed(1)} cm more`);
+  if (!near(h.ank - a.ank, VEE_HEEL) || !near(h.hip - a.hip, VEE_HEEL)) bad.push('the heels do not lift her');
+  if (!near(l.hip - h.hip, 0.07, 0.02) || !near(l.shin, 0.53, 0.01)) bad.push('the long legs');
+  if (!h.fig.parts.some((p) => p.k === 'boot' && p.sole)) bad.push('no heel');
+  const sk = l.fig.skin, au = sk && sk.b.audit; if (!au || !(au.open === au.ends && !au.three && !au.sameWay && !au.folds && !au.centreFolds && au.minAreaMm2 > 0.5)) bad.push('the skin on the long legs');
+  else out.push('the skin on the long legs closed, none folded');
+  for (const [k, v] of keep) Variant.set(k, v); SKIN_CACHE.clear();
+  Variant.set('veeFeet', 'A'); Variant.set('veeBody', 'A'); if (!(BUILD.vee.hipH === 0.96 && !BUILD.vee.heel && BUILD.vee.sh === 0.48)) bad.push('not put back: ' + JSON.stringify([BUILD.vee.hipH, BUILD.vee.heel, BUILD.vee.sh]));
+  for (const [k, v] of keep) Variant.set(k, v); Player.setHero('vee', true);
+  return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join('; ') : '') + errsOut() };
+});
+
 // ── Performance: what one standard fight costs (draw calls, triangles, shaders) and which shaders compile mid-play ──
 // Headless Chromium draws in software, so its frame times say nothing about a phone: the counts are what's comparable.
 // BUDGET is ours to tune; going over is a warning, not a failure ("Performance should be authored too", the engine report).

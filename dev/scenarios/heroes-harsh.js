@@ -8,6 +8,8 @@ const keep = [Settings.get('bodyBlur'), Settings.get('objectBlur')]; Settings.se
 // --arg look=B: the outfit option (CS-208), as the model sheet takes it; --arg skin=A|B: how the suit is built (the tubes, or one skin)
 if (ARGS.look) { Variant.set('veeLook', ARGS.look); Variant.set('clydeLook', ARGS.look); }
 if (ARGS.skin && Variant.defs.suitSkin) Variant.set('suitSkin', String(ARGS.skin));
+// --arg v=veeFeet:B,veeBody:B: any Try options (2026-10-06)
+if (ARGS.v) for (const kv of String(ARGS.v).split(',')) { const [k, val] = kv.split(':'); Variant.set(k, val); }
 let sheetN = 0, hero = '';
 const flush = async () => { if (window.__cells.length) await __sheet(`harsh_${hero}_${++sheetN}`, 6); window.__cells = []; };
 const cam = (yawOff, dist, h, lookY) => { const a = P.yaw + yawOff, c = R.camera; c.position.set(P.x + Math.sin(a) * dist, P.y + h, P.z + Math.cos(a) * dist); c.lookAt(P.x, P.y + lookY, P.z); c.updateMatrixWorld(); };

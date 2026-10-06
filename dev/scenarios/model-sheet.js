@@ -10,6 +10,8 @@ if (ARGS.skin) Variant.set('suitSkin', ARGS.skin); // --arg skin=A|B: the suits'
 if (ARGS.look) { Variant.set('veeLook', ARGS.look); Variant.set('clydeLook', ARGS.look); } // --arg look=B: the outfit option (CS-208)
 // --arg skin=A|B: the suit as tubes, or one skin (2026-10-06)
 if (ARGS.skin && Variant.defs.suitSkin) Variant.set('suitSkin', String(ARGS.skin));
+// --arg v=veeFeet:B,veeBody:B: any Try options (2026-10-06)
+if (ARGS.v) for (const kv of String(ARGS.v).split(',')) { const [k, val] = kv.split(':'); Variant.set(k, val); }
 Settings.set('bodyBlur', 0); Settings.set('objectBlur', 0); Settings.set('inkLook', !!ARGS.ink);
 const VIEWS = [['front', 0], ['3/4', Math.PI / 4], ['side', Math.PI / 2], ['back', Math.PI]], CW = 220, CH = 380, FOV = 9, DIST = 14;
 for (const hero of (ARGS.hero ? [ARGS.hero] : ['vee', 'clyde'])) {

@@ -26,6 +26,8 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-198 | "What if we give the chin some kind outline?" | **built** two versions as options ("Clyde's chin": a lit line, a rim-only ridge); flagged: a lit line is close to the reference's white outlines the user ruled out, and light outside the suit |
 | FB-199 | "For the feet, let me test them and the rest of the model in gameplay quickly, then lets see what stands out the most" | **waiting** on the user's play |
 | FB-200 | "start with Vee too, I noticed that the run was hanging waiting on me for some basic permissions this morning despite me having enabled bypass permission ... lets do focused runs from now on instead of multi agents, that way I can also keep an active eye on what you are upto" | **done** Vee's shoulders, neck and hair; focused single-agent passes from now (memory, lessons) |
+| FB-201 | "For Clyde I love his C silhouette the most because of those hair strands sticking out but overall A is his best hair." | **built** F: A with C's strands (Try options → "Clyde's hair"); questioned: A was "genuinely fuck that hair" this morning (chat, 2026-10-06) |
+| FB-202 | "Vee's figure is starting to come together but still looks no where near as sleek as the original design reference. I'll get you more reference to compare from multiple angles and perspectives...." (14 images) | **built** measured against image 20 and reshaped; heels and longer legs as options |
 
 ## 2026-10-05 (in chat, after the subtle prompt)
 
