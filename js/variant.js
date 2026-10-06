@@ -52,9 +52,11 @@ const Variant = {
     // normal... I need something cooler for her": the ponytail the default, the loose hair and the braid gone, three new to try. Her hair
     // is black on black, so each is a different shape against the rim, and moves its own way)
     veeHair: {
-      group: 'vee', def: 'tail', name: 'Hair', short: "Vee's hair",
-      opts: [['tail', 'ponytail', 'high, fuller: four strands from the tie, each tip apart (your pick so far)'],
-        ['blade', 'blade tail', 'tied high on the crown, it rises before it falls: three long flat locks to sharp points, two thin locks framing the face'],
+      // (the blade tail her default, 2026-10-06, night: the user's pick, "I also love Vee's hair", then, seeing the ponytail in the renders: "where
+      // are Vee's hair that I liked??")
+      group: 'vee', def: 'blade', name: 'Hair', short: "Vee's hair",
+      opts: [['tail', 'ponytail', 'high, fuller: four strands from the tie, each tip apart'],
+        ['blade', 'blade tail', 'tied high on the crown, it rises before it falls: long flat locks to sharp points, two thin locks framing the face (yours)'],
         ['bob', 'sharp bob', 'cut to the jaw, the long neck bare under it; two long locks in front, past the chin, to points'],
         ['side', 'swept to one side', 'parted deep and swept over: one side short behind the ear, the other long over the shoulder in pointed locks']],
     },

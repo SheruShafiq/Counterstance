@@ -4,6 +4,14 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-06 · Clyde's lumps beside the biceps fixed, his pecs a plate; the blade tail Vee's default; a local server for the pane
+
+- **Asked (mid-pass):** "why does clyde have middle boobs"; "from the sides he looks fine but from front and back he has two fat boobs right next to each of his bicep"; "where are Vee's hair that I liked?? Why's she back to a basic pony tail??" (the blade tail, asked and picked); "I meant your browser tab in the Claude harness it keeps opening counterstance's vercel url".
+- **Found:** my narrowing an hour before faded in from mid-chest (sstep 0.45 → 0.75), so the lats kept their width, wider than the chest above them: from the front and behind a lump between the torso and each bicep. Looking for "middle boobs" first, his pecs were two mounds centred 18° off the sternum with a cleavage (their lower edge low mid-pec, rising to the sternum). Vee's hair: nothing removed; picks live in the browser, the renders have none.
+- **Built:** the narrowing from the lats up (sstep 0.3 → 0.45): his half-width climbs steadily from the waist to the armpit; his pecs a plate (full to the sternum but for a faint line, the lower edge lowest by the sternum, climbing out to the armpit, thinner, a smaller swell). The blade tail her default (variant.js `def`), so every device and render shows it. `dev/serve.mjs`: dev/serve.py in Node, for the pane (`.claude/launch.json` "counterstance-node").
+- **Checked:** 53 checks pass; Clyde's upper body from four sides in clay and the game's look (dev/shots/close_clyde_upper_lats.png).
+- **Not checked:** the pane on localhost: the server waits on macOS's prompt to read ~/Documents (the user's to allow).
+
 ## 2026-10-06 · Clyde's frame narrower again, the deltoid pads gone (night, round 1)
 
 - **Asked:** "Clyde's frame remains still too wide, but hsi hands, general shape and feet are looking INSANELY good. Love em." (FB-232, FB-233: his hands, shape and feet approved, BOARD §5.)

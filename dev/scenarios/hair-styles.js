@@ -10,5 +10,5 @@ for (const st of STYLES) {
   hold('KeyW', true); __run(1.2); shot(`${st} running`, Math.PI / 2, 2.4, 0.4); hold('KeyW', false); __run(1.0);
 }
 await __sheet('hairstyles', 5);
-Variant.set('veeHair', 'tail');
+Variant.set('veeHair', 'blade');
 return { errs: __errs.slice(0, 3) };

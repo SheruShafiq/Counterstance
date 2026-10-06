@@ -167,7 +167,7 @@ function torsoXZ(rows, vTop, round, v, th, off, sm, s, sw, out) {
   // the lower rows 0 at the sternum, so each pec's lower border ends short of the middle and the chest flows into the abdomen there, as
   // the reference's sweeps do; one U across the sternum read as a bra line. Rows of 8: a 1 cm sternum valley, 0.8 over 0.16)
   if (rows.form) { const F = rows.form; z += formAt(F.bust, v, th, Math.PI / 2) * s; z -= formAt(F.glutes, v, th, Math.PI * 1.5) * s; }
-  else if (rows[0].length > 7) { if (row[3] > 0 && si > 0) { const d = Math.abs(th - Math.PI / 2); z += row[3] * s * (rows[0].length > 8 ? row[7] + (1 - row[7]) * sstep(0, row[8], d) : 0.8 + 0.2 * sstep(0, 0.16, d)) * (1 + 0.15 * Math.sin(Math.PI * Math.min(1, d / row[5]))) * (1 - sstep(row[5] - row[6], row[5] + row[6], d)); } }
+  else if (rows[0].length > 7) { if (row[3] > 0 && si > 0) { const d = Math.abs(th - Math.PI / 2); z += row[3] * s * (rows[0].length > 8 ? row[7] + (1 - row[7]) * sstep(0, row[8], d) : 0.8 + 0.2 * sstep(0, 0.16, d)) * (1 + (rows[0].length > 8 ? 0.05 : 0.15) * Math.sin(Math.PI * Math.min(1, d / row[5]))) * (1 - sstep(row[5] - row[6], row[5] + row[6], d)); } }
   else if (row[3] > 0 && si > -0.2) z += row[3] * s * (1 - sm) * (lobe(th, Math.PI / 2 - 0.42, 0.4) + lobe(th, Math.PI / 2 + 0.42, 0.4) + sm * 0.5 * lobe(th, Math.PI / 2, 0.6));
   // (the forms replace the lobes, the glutes' too: both ran at once for an hour, 2026-10-06, night, twice the glutes, a bustle from the side)
   if (row[4] > 0 && !rows.form) z -= row[4] * s * (1 - sm * 0.6) * (lobe(th, Math.PI * 1.5 - 0.45, 0.42) + lobe(th, Math.PI * 1.5 + 0.45, 0.42));
@@ -460,8 +460,12 @@ const CLYDE_BODIES = {
     // where the thighs leave it, the glutes receding gradually into the thigh with a shallow cleft, no shelf)
     torso: [[-0.26, 0.02, 0.035, 0.05, 0, 0, 0.42, 0.4, 0.8, 0.16], [-0.24, 0.0507, 0.0714, 0.09, 0, 0.01, 0.42, 0.4, 0.8, 0.16], [-0.19, 0.09, 0.092, 0.112, 0, 0.03, 0.42, 0.4, 0.8, 0.16], [-0.14, 0.122, 0.104, 0.122, 0, 0.04, 0.42, 0.4, 0.8, 0.16], [-0.08, 0.134, 0.11, 0.12, 0, 0.03, 0.42, 0.4, 0.8, 0.16], [0, 0.129, 0.102, 0.11, 0, 0.004, 0.42, 0.4, 0.8, 0.16],
       [0.1, 0.126, 0.093, 0.103, 0, 0.0001, 0.42, 0.4, 0.8, 0.16], [0.28, 0.139, 0.096, 0.106, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.33, 0.142, 0.102, 0.113, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.37, 0.165, 0.109, 0.12, 0, 0, 0.3, 0.14, 0.8, 0.16], [0.41, 0.192, 0.115, 0.126, 0, 0, 0.3, 0.14, 0.8, 0.16], [0.46, 0.205, 0.121, 0.13, 0, 0, 0.3, 0.14, 0.8, 0.16],
-      [0.56, 0.219, 0.123, 0.136, 0, 0, 0.32, 0.16, 0.8, 0.16], [0.6, 0.223, 0.123, 0.139, 0, 0, 0.6, 0.12, 0, 0.4], [0.625, 0.2245, 0.1225, 0.14, 0.024, 0, 0.62, 0.12, 0, 0.38], [0.65, 0.2275, 0.122, 0.141, 0.034, 0, 0.64, 0.12, 0.1, 0.34], [0.7, 0.2305, 0.121, 0.142, 0.034, 0, 0.68, 0.12, 0.4, 0.28], [0.76, 0.232, 0.119, 0.146, 0.034, 0, 0.74, 0.12, 0.65, 0.22],
-      [0.82, 0.2335, 0.117, 0.143, 0.035, 0, 0.8, 0.12, 0.8, 0.16], [0.86, 0.2352, 0.112, 0.137, 0.036, 0, 0.84, 0.13, 0.8, 0.16]], own: true, jaw: 0.45, long: 0.07, chin: 0.2,
+      // (2026-10-06, night, the user: "why does clyde have middle boobs": each pec was a mound centred ~18° off the sternum, its lower edge
+      // low in its middle and rising to the sternum (mid 0 low down): two breasts with a cleavage, and the narrower chest bunched them. Now a
+      // man's pec: a plate full to the sternum but for a faint line (mid 0.85), its lower edge lowest by the sternum and climbing out to the
+      // armpit (reach 0.35 → 1.4 rad up the rows), 20-25% thinner, the swell in its middle smaller (torsoXZ))
+      [0.56, 0.219, 0.123, 0.136, 0, 0, 0.32, 0.16, 0.85, 0.1], [0.6, 0.223, 0.123, 0.139, 0, 0, 0.35, 0.16, 0.85, 0.1], [0.625, 0.2245, 0.1225, 0.14, 0.018, 0, 0.55, 0.18, 0.85, 0.1], [0.65, 0.2275, 0.122, 0.141, 0.026, 0, 0.8, 0.18, 0.85, 0.1], [0.7, 0.2305, 0.121, 0.142, 0.027, 0, 1.05, 0.18, 0.85, 0.1], [0.76, 0.232, 0.119, 0.146, 0.027, 0, 1.25, 0.18, 0.85, 0.1],
+      [0.82, 0.2335, 0.117, 0.143, 0.028, 0, 1.35, 0.18, 0.85, 0.1], [0.86, 0.2352, 0.112, 0.137, 0.028, 0, 1.4, 0.18, 0.85, 0.1]], own: true, jaw: 0.45, long: 0.07, chin: 0.2,
     // (round 2: the head's lower half its own shape, squareJaw: the sides straight down to the jaw's corners at 91% of the height, as
     // wide as the neck, then cut in to a chin at 88%, its lowest and most forward point, in front of the throat)
     // (round 3: [.., tilt]: the taper starts at the cheekbones, 80% of the width at 0.62, a long wedge; the jaw's underside climbs toward
@@ -494,7 +498,10 @@ const CLYDE_BODIES = {
 // height, the pair sheet's front view 34%, its back 31.6%; now 13% narrower than the approved body at the shoulders all told, the
 // deltoids' caps slimmer at the side below)
 { const S = CLYDE_BODIES.S, K = 0.87; S.build.sw *= K; S.build.r.torsoW *= K; S.build.r.ua *= 0.95; // (the upper arms 5% slimmer: they were the pads' other half)
-  S.torso = S.torso.map((r) => { const q = r.slice(); q[1] *= 1 - (1 - K) * sstep(0.45, 0.75, r[0]); return q; });
+  // (from the lats up, sstep(0.3, 0.45): faded in from 0.45 to 0.75, the narrowing left the lats their width, wider than the chest above
+  // them, and from the front and behind they swelled out beside the biceps, the user: "from front and back he has two fat boobs right next
+  // to each of his bicep". Now his half-width climbs steadily from the waist to the armpit: a V)
+  S.torso = S.torso.map((r) => { const q = r.slice(); q[1] *= 1 - (1 - K) * sstep(0.3, 0.45, r[0]); return q; });
   S.yoke = S.yoke.map((r) => { const q = r.slice(); q[1] *= lerp(K, 1, sstep(0, 0.06, r[0])); return q; }); }
 function applyClydeBody(key) { // into the objects everything already holds (BUILD.clyde for the rig, DRESS.clyde for the clothes)
   const v = CLYDE_BODIES[key] || CLYDE_BODIES.A; Object.assign(BUILD.clyde, v.build, { r: { ...CLYDE_BODIES.A.build.r, ...v.build.r } });
@@ -1322,7 +1329,7 @@ class HeroFigure extends Figure {
     } else { // Clyde: tight at the sides under the clumps
       this.hairM = mesh(hairGeometry(b.headR, CLYDE_CAP[0], CLYDE_CAP[1]), this.mHair);
     }
-    this.hairStyle = veeSuit ? VEE_HAIR[Variant.get('veeHair')] || VEE_HAIR.tail : null;
+    this.hairStyle = veeSuit ? VEE_HAIR[Variant.get('veeHair')] || VEE_HAIR.blade : null;
     this.hairC = clumpHair(b.headR, L.ponytail ? (this.hairStyle ? HAIR[this.hairStyle.clumps] : HAIR.vee) : HAIR.clydeF, this.skullFit ? skullAt(this.headM.geometry) : null); this.clumpM = mesh(this.hairC.geo, this.mHair); this.hsw = { o: [0, 0, 0], v: [0, 0, 0] };
     this.hairM.material.side = THREE.DoubleSide;
     this.neck = loft(4, 12, this.mSkin);
@@ -1432,7 +1439,7 @@ class HeroFigure extends Figure {
     // (his free hand open, a fist round a grip: the reference's at rest are open; update() picks by what's in each hand)
     if (he) { const g = openHandGeometry(); this.openHands = [mesh(g, suit), mesh(g, suit)]; }
     if (!he) { // her hair's strands, the style picked (VEE_HAIR); the tie for the ponytail
-      const st = this.hairStyle || VEE_HAIR.tail; if (st.tie) this.tieM = mesh(new THREE.TorusGeometry(0.018, 0.007, 6, 12), suit);
+      const st = this.hairStyle || VEE_HAIR.blade; if (st.tie) this.tieM = mesh(new THREE.TorusGeometry(0.018, 0.007, 6, 12), suit);
       for (const sp of st.strands) { const tube = loft(sp.n, 8, this.mHair); this.ropes.push({ hair: 'strand', sp, a: new Rope3(sp.n, sp.seg, 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} } }); }
     }
   }
