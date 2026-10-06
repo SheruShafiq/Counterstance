@@ -612,6 +612,22 @@ In co-op, **basic attacks only** can hit your partner.
 
 ---
 
+### 3.8 Clyde, from scratch · BRAINSTORM (2026-10-07, CS-222)
+
+Supersedes 3.7a and 3.7b once agreed; until then what's built stays playable. The order (the user): "brainstorm the mechanics in chat first then build, then animate".
+
+**The user's (2026-10-07):** "I want him to have a big focus on sliding, I think that could be his thing ... I want to make the most enjoyable gun man ever"; "his movement is gun powered, uses shotgun to launch himself forward and upward, can also use that in air to propell himself forward, but that directly contradicts with the idea of him upgrading guns"; "He needs to be fast, he needs to be heavy, and he needs to be extremely fun to move around with, and if possible some hand to hand melee combat too"; "I want slick sliding shooting, I want the player to feel so cool shooting, and i want some of the guns to feel like, that shouldnt be possible, why's that gun doing so much collateral". **Kept:** the gold reload; the Sun Gun's idea and its sound, "but we can make it much crazier". **Out:** the tech man as gameplay (BOARD §6). **Fixed by the rules:** the one parry (rule 1), no slow motion (2, 4), the camera never turns by itself (5), player driven (6), co-op first (11), phones (10).
+
+**On the table (proposed in chat, 2026-10-07; not agreed):**
+- **Five rules:** speed is power (his shots hit harder the faster he goes); recoil is movement; parries load his shells; the slide is home (full aim while sliding, his fastest way about); collateral is the reward.
+- **Two hands, two jobs** (the contradiction): **the Kicker**, constant, his movement and his point-blank (blast-jumps, air-blasts, slide boosts, the blast punch), its shells loaded by parries; **the Gun**, climbing with the streak.
+- **Movement:** the approved Apex slide, plus a Kicker blast behind him re-boosting it (Sojourn, Vanquish's knee slide); the drift, steering a slide with a burst on release, bigger the longer the drift (Mario Kart's mini-turbo); blast-jumps, air-blasts and a slam (Ultrakill); slide-hops (Titanfall 2); heavy as momentum, a skid to stop, never input lag.
+- **Hand-to-hand:** the slide-kick that launches; the blast punch (Ultrakill's Knuckleblaster); gun-kata at close range chained to the next body; grab, shield, throw; a point-blank execution.
+- **Shooting that feels cool:** no-look shots (where he aims against where he slides picks the pose); the gold reload flips a live casing to shoot into ricochets (Ultrakill's coin); overpenetration through bodies, walls and cars.
+- **The ladder as impossible guns:** the hand cannon (a held breaker drills the street), the rail (a glowing tunnel through buildings), the storm (a one-hand rotary whose recoil slides him), the Sun Gun crazier: swept to cut buildings, ridden to fly, parries stacked into its charge with no ceiling, the city's lights drained block by block to charge it.
+
+**Asked:** the Kicker in his left hand or built into his left forearm; the ladder as forms or one gun growing; the Spider-Man swing (3.7b) kept or replaced by recoil; which ideas land.
+
 ## 4. Defence
 
 ### 4.1 The parry · SETTLED (built)
