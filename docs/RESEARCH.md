@@ -1357,3 +1357,35 @@ What makes them work, and what it means for us:
   "density" in metres, a 1.95 m figure with a 0.7 m chest. What they changed here: Clyde's neck slimmed and his trapezius lowered,
   Vee's heel shortened.
 
+## Overwatch: Sojourn's slide, Shion and Hanzo (2026-10-06, night; CS-222, CS-223)
+
+**Asked:** "I am playing overwatch and I love Sojourns boosted slide in air and on ground, I really want it badly in my actual gameplay for
+Clyde too" (a note for his combat, CS-222); "if some future LLM release is giga smart to pull it off, I wish Vee looked exactly like
+Overwatch's Shion and Clyde looked like Hanzo" (CS-223, parked).
+
+**Sojourn's Power Slide:**
+- Blizzard's text: "Ground slide that can cancel into a high jump". She slides the way she's moving with a speed boost; jumping out of it,
+  at any point, throws her high (a jump late in the slide goes furthest).
+- A 7 s cooldown now (the sources disagree on what it was before).
+- She shoots through it: the Railgun and the Disruptor Shot work during the slide and the jump.
+- Since the patch of 2026-06-30, **Dual Thrusters** (a perk until then) is in her base kit: "Power Slide gains an additional charge and its
+  jump height shifts to lateral movement" (two slides, and the jump out of one goes long rather than high). The same patch: sliding into
+  enemies knocks them into the air.
+- **Not confirmed:** whether a slide can be started in the air. The user's "in air and on ground" may mean the long leap out of it, or the
+  second charge used after the leap. Look in the game before designing.
+- **For us:** the approved Apex slide (GDD 1.8: no timer, Source friction, a 2 s boost cooldown) stays for both heroes. Sojourn's is a
+  different move: an ability on its own cooldown, a big fixed boost, a leap out of it that goes far, shooting all the way. It fits Clyde's
+  gun-first kit (GDD 3.7b) as his own, built with his combat (CS-222).
+
+**Shion** (Overwatch's 52nd hero, June 2026): an omnic, a robot, with a human-like face and white hair, a boss of the Hashimoto clan; a
+clean white business suit, "bright red neon lights that run through the mechanical parts of her body", a scarlet motorcycle, dual pistols
+and a cyber knife; Japanese cyberpunk, with an oni and geisha-mask twist.
+
+**Hanzo:** the Shimada archer: a kimono-style top worn open on one side over the arm with his dragon tattoo (in Overwatch 2 a shirt under
+it), hakama, his hair tied back, a beard; in Overwatch 2 older, greying; dragon spirits on his arrows.
+
+**What it means for us:** both are Blizzard's characters and the game is public, so not copies; and Vee's design is final. The approach is
+what carries: light that runs through the body's mechanical seams (Shion's; close to the circuit the user just approved on Clyde); one
+strong asymmetry (Hanzo's open side); one signature piece each (her motorcycle, his bow). Parked for a later model.
+
+Sources: [Overwatch: Sojourn](https://overwatch.blizzard.com/en-us/heroes/sojourn) · [Overwatch patch notes, June 2026](https://overwatch.blizzard.com/en-us/news/patch-notes/live/2026/06/) · [Overwatch patch notes, August 2025](https://overwatch.blizzard.com/en-us/news/patch-notes/live/2025/08/) · [TechRadar: Sojourn](https://www.techradar.com/how-to/overwatch-2-sojourn-guide-story-abilities-and-tips-on-how-to-get-better) · [IDC Games: Shion](https://idcgames.com/en/overwatch/news/shion,-the-new-cyberpunk-aesthetic-dps-hero,-arrives-in-overwatch-to-dominate-the-battlefield-2026-06-12-11-25-13253) · [PCGamesN: Shion](https://www.pcgamesn.com/overwatch/new-hero-shion) · [Wikipedia: Hanzo](https://en.wikipedia.org/wiki/Hanzo_(Overwatch)) · [Dexerto: the Overwatch 2 redesigns](https://www.dexerto.com/overwatch/overwatch-2-hero-design-changes-revealed-1579045)
