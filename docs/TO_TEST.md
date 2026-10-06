@@ -1,10 +1,15 @@
 # To test
 
+## Clyde's jaw and neck, Vee's feet (2026-10-06, evening)
+
+- [ ] Clyde: the softer jaw (with the ridge, now built in, and his ears), the slimmer neck and the lower trapezius, from the front and the 3/4. Still "extreme", or now too soft?
+- [ ] Vee's feet from the side, standing and running: no lit line under them, the shorter, slimmer heel. (The line was her right foot drawn inside out; Clyde's right foot had the same and is fixed too.)
+
 ## Vee from every side (2026-10-06)
 
-- [ ] Vee's feet (a foot in a sock), her chin and throat from the side, her thighs from the side: walk round her (and run, jump, land).
-- [ ] Her hair: pause → Try options → Vee → Hair: long and loose (default), ponytail, braid. Which one?
-- [ ] Clyde's hair: the points flowing on their own in a run, a stop and a turn.
+- [x] Vee's feet (a foot in a sock), her chin and throat from the side, her thighs from the side: walk round her (and run, jump, land). (Answered 2026-10-06: "her feet are much better", the lit flat line and the heel: fixed above)
+- [x] Her hair: pause → Try options → Vee → Hair: long and loose (default), ponytail, braid. Which one? (Answered: the ponytail, "only because it's the one that looks the most normal... I need something cooler for her")
+- [x] Clyde's hair: the points flowing on their own in a run, a stop and a turn. (Answered: "happy with his hair")
 
 ## Vee, sleeker; Clyde's hair F (2026-10-06)
 
@@ -13,7 +18,7 @@
 
 ## Clyde's head, Vee's shoulders (2026-10-06)
 
-- [ ] Pause → Try options → "Clyde's hair" (B crop, C swept points, D topknot, E shaved), "Clyde's ears" (B none), "Clyde's chin" (B a lit line, C a ridge). Clyde in the suit (his outfit B). Pick one of each; the losers go.
+- [x] Pause → Try options → "Clyde's hair" (B crop, C swept points, D topknot, E shaved), "Clyde's ears" (B none), "Clyde's chin" (B a lit line, C a ridge). (Settled: hair F, "Ears on, ridge on") Clyde in the suit (his outfit B). Pick one of each; the losers go.
 - [ ] Vee in the suit (her outfit B), best with "The suits' skin" on B: sloped shoulders, a longer neck, her hair without the visor edge. Then the feet on both, in play: what stands out most?
 
 ## The new design, step 1: the bodies (2026-10-06, GDD 16.1)

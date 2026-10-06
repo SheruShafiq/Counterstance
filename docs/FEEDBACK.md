@@ -4,6 +4,19 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-06, evening (in chat, after the side-view pass)
+
+| # | The user | Status |
+|---|---|---|
+| FB-219 | "Okay we are getting very close to perfection, the jawline on Clyde still looks a bit too extreme, but the model itself is great." | **done** the jaw's angle narrower and rounder, the chin a little less forward (dev/shots/onion_clyde_head.png) |
+| FB-220 | "I think Clyde is more or less perfect, his neck and shoulders are bit too extreme. But Iam happy with his hair and the rest of him." | **done** the neck 14 cm wide (was 16, wider than his 12 cm jaw: the head sat on a cone) and 13.5 deep (was 15), the trapezius ~26° (was 33°) leaving it lower; his 5%-narrower frame kept (it answers the handoff's question) |
+| FB-221 | "Ears on, ridge on." | **done** settled: the ears and the ridge built in, both rows gone from Try options |
+| FB-222 | "I wish there was some kinda model viewer where I could play around and view models from all angles." | **building** |
+| FB-223 | "As for Vee her feet are much better, but for some reason, some part of them is a flat line, and is also highlighted which is why from the sides it looks like she's walking with flat feet." | **fixed** a bug: her right foot (and Clyde's) was drawn inside out, so from the side you saw the inside of its sole, lit; check `feetOut`. Also found: the feet never tip (they stay level all through a stride): flagged, not changed |
+| FB-224 | "Her heel is also a little too fat, I think it's called Calcaneus??? That's too fat." | **done** the heel 1.2 cm shorter behind the Achilles (3.6 → 2.4 cm past it) and narrower; the arch higher, the outer edge lifted (`VEE_SOCK`) |
+| FB-225 | "I like the pony tail the most on her but that's only because it's the one that looks the most normal... I need something cooler for her." | **building** |
+| FB-226 | "I asked multiple AI models to help you understand the design better, and have more angles to compare against. I don't know how useful it is, but I figured it might help looking at the design from multiple angles to compare against." (six images; two are the same) | **noted** saved in dev/refs/alienx (`ai-*`); what they're good for and not: RESEARCH "The heroes from Alien X" |
+
 ## 2026-10-06 (in chat, the heroes' designs)
 
 | # | The user | Status |

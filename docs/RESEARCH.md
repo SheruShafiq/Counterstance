@@ -1347,4 +1347,13 @@ What makes them work, and what it means for us:
   **38%**, each calf 6.7%, each ankle 2.6% at 12.5%. Her thigh and shin are about Vee's length; her legs read long because she stands
   **on pointed feet**, a foot's length (12.5% of her height) below the ankle, and her torso is shorter. A heel is the version a person
   can stand on: it gets about a third of that; the rest is proportion (Try options "Vee's feet" and "Vee's body").
+- **The AI turnarounds (2026-10-06, evening; the user: "I asked multiple AI models to help you understand the design better ... I don't
+  know how useful it is"):** five sheets in `dev/refs/alienx/ai-*` (two of the six were the same file). Useful as **agreement across
+  sheets**, not as measurements: every one draws the foot as a toe-less wedge with a **small heel** that runs straight on from the
+  Achilles, a flat sole, a seamless ankle; the male neck **narrower than the jaw** with the trapezius starting part way up it (the pair
+  sheet's; the male sheet's bull neck is the outlier); the female side profile with the chin forward of the throat; the back's spine
+  line and shoulder blades. **Not trustworthy:** their proportions disagree with each other (the female sheet is a far heavier hourglass
+  than the pair sheet's, both labelled 7.5 heads), and the three.js "blueprint" is invented: both shoulders at the same coordinates,
+  "density" in metres, a 1.95 m figure with a 0.7 m chest. What they changed here: Clyde's neck slimmed and his trapezius lowered,
+  Vee's heel shortened.
 

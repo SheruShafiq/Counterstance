@@ -252,11 +252,11 @@ check('landing', () => {
 
 // ── Options to try (CS-199): each defaults to its `def` (the first option where there's none) until the user picks; every option
 // switches and does what it says: the parry's glow follows the pick, overheads keep to their plane. (2026-10-06, the re-cut for the
-// bodies: the suits, the one skin, Vee's longer legs and Clyde's lit chin line are the defaults; the page shows only the rows that aren't hidden) ──
+// bodies: the suits, the one skin and Vee's longer legs are the defaults (Clyde's ears and ridge built in, 2026-10-06); the page shows only the rows that aren't hidden) ──
 check('variants', () => {
   const out = [], bad = [], saved = { ...Variant.v };
   for (const [id, d] of Object.entries(Variant.defs)) { Variant.v[id] = undefined; const want = d.def || d.opts[0][0]; if (Variant.get(id) !== want) bad.push(`${id} doesn't default to ${want}`); }
-  for (const [id, want] of [['veeLook', 'B'], ['clydeLook', 'B'], ['suitSkin', 'B'], ['veeBody', 'B'], ['clydeChin', 'B']]) if (Variant.def(id) !== want) bad.push(`${id}: the default is ${Variant.def(id)}, not ${want}`);
+  for (const [id, want] of [['veeLook', 'B'], ['clydeLook', 'B'], ['suitSkin', 'B'], ['veeBody', 'B']]) if (Variant.def(id) !== want) bad.push(`${id}: the default is ${Variant.def(id)}, not ${want}`);
   // the overhead's path: slash3 halfway down, how far the blade points out to the side (in the chest's frame)
   const side = (key) => { Variant.v.bladeArc = key; const p = basePose(); Animator.evalClip(A.slash3, 0.16, copyPose(A.STANCE), p); return Math.abs(Math.sin(p.bY) * Math.cos(p.bP)); };
   const sa = side('A'), sb = side('B'); out.push(`slash3 halfway, the blade out to the side: A ${sa.toFixed(2)}, B ${sb.toFixed(2)}`);
@@ -338,6 +338,19 @@ check('veeLegs', () => {
   Variant.set('veeBody', 'A'); if (!(BUILD.vee.hipH === 0.96 && BUILD.vee.sh === 0.48)) bad.push('not put back: ' + JSON.stringify([BUILD.vee.hipH, BUILD.vee.sh]));
   for (const [k, v] of keep) Variant.set(k, v); SKIN_CACHE.clear(); Player.setHero('vee', true);
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join('; ') : '') + errsOut() };
+});
+
+// ── The suits' feet face out (2026-10-06, evening): the right foot's triangles were wound the other way, so it was drawn inside out and
+// from the side the inside of its sole showed as a lit flat line ("it looks like she's walking with flat feet"). Each foot's normals point
+// away from its middle, for both heroes' feet, right and left ──
+check('feetOut', () => {
+  const out = [], bad = [];
+  for (const [who, g] of [['vee R', sockFootGeometry(1, 1, VEE_SOCK, 0.35)], ['vee L', sockFootGeometry(-1, 1, VEE_SOCK, 0.35)], ['clyde R', sockFootGeometry(1, 1.12)], ['clyde L', sockFootGeometry(-1, 1.12)]]) {
+    const p = g.attributes.position, n = g.attributes.normal, c = new V3(); g.computeBoundingBox(); g.boundingBox.getCenter(c); let o = 0, k = 0;
+    for (let i = 0; i < p.count; i++) { const dx = p.getX(i) - c.x, dy = p.getY(i) - c.y, dz = p.getZ(i) - c.z, l = Math.hypot(dx, dy, dz); if (l < 1e-3) continue; k++; if ((dx * n.getX(i) + dy * n.getY(i) + dz * n.getZ(i)) / l > 0) o++; }
+    out.push(`${who} ${Math.round(100 * o / k)}% out`); if (o / k < 0.9) bad.push(who + ' inside out');
+  }
+  return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
 });
 
 // ── Performance: what one standard fight costs (draw calls, triangles, shaders) and which shaders compile mid-play ──

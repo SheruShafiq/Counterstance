@@ -4,6 +4,16 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-06 · Clyde's jaw and neck toned down, his ears and ridge settled; Vee's feet: an inside-out foot and a smaller heel
+
+- **Asked:** "the jawline on Clyde still looks a bit too extreme"; "his neck and shoulders are bit too extreme. But Iam happy with his hair and the rest of him. Ears on, ridge on"; "some part of them is a flat line, and is also highlighted which is why from the sides it looks like she's walking with flat feet"; "Her heel is also a little too fat". (FEEDBACK FB-219 to FB-226.)
+- **Found:** Clyde's neck was 16 cm wide where his 12 cm jaw met it (the head on a cone) and 15 cm deep. Vee's lit line was a bug: both heroes' right feet were wound inside out (`sockFootGeometry` flipped the winding for the right foot though its rows aren't mirrored), so from the side you saw through the near wall to the inside of the sole, which faces up and caught the suit's wide rim.
+- **Built:** the ears and the ridge built in (Try options' two Clyde rows gone); his jaw's angle narrower and rounder, the chin a little less forward; his neck 14 × 13.5 cm, the trapezius at ~26° (was 33°) leaving it lower; one winding for both feet; Vee's own foot (`VEE_SOCK`): the heel 2.4 cm past the Achilles (was 3.6) and narrower, the inner arch 1.6 cm, the outer edge lifted.
+- **Tools:** `dev/scenarios/onion.js`: a hero's silhouette before and after an edit as one picture (red taken away, blue added), five sides, `--arg part=head|upper|full|feet`. Check `feetOut`.
+- **References:** the user's AI sheets saved to dev/refs/alienx/ai-* (RESEARCH: useful where they agree, the blueprint's numbers invented).
+- **Checked:** 52 checks pass (feetOut new: each foot 99-100% of its normals out); the onion sheets for Clyde's head and shoulders and Vee's feet; both heroes' feet from six sides (dev/shots/feet_vee.png, feet_clyde.png).
+- **Not checked:** in the user's hands. Found and left alone: the feet never tip (a yaw only, dress.js 'boot'), so they stay level through a stride.
+
 ## 2026-10-06 · Clyde: a narrower frame, a man's jaw, and from the sides (stage 3 of the side-view pass)
 
 - **Asked:** "Clyde also looks incredible from the front, his chest/frame feels a little too wide ... Needs hefty reviewing from his sides"; the chin line "highlights how humanly incorrect his chin is".

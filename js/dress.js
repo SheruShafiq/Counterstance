@@ -334,7 +334,7 @@ HAIR.clydeF = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], 
   return out; })();
 // the cap under Clyde's clumps: [how far its line comes down, how far it stands off the skull]
 const CLYDE_CAP = [(ph) => 0.4 - 0.34 * (1 - Math.cos(ph)) * 0.5 - 0.38 * lobe(ph, Math.PI, 0.9) + 0.08 * (lobe(ph, 1.0, 0.3) + lobe(ph, -1.0, 0.3)), (th) => 0.03 + 0.02 * Math.cos(th)];
-// the jaw's line (Try options → "Clyde's chin", 2026-10-06; the user: "What if we give the chin some kind outline?"): on each column of
+// the jaw's line (Clyde's ridge, 2026-10-06; the user: "What if we give the chin some kind outline?"): on each column of
 // the head's sphere, where its surface turns from facing out to facing down, the front 200 degrees, ear to ear under the chin
 function jawLine(g, W = 41, H = 29) {
   const p = g.attributes.position, n = g.attributes.normal, pts = [], a = new V3(), b = new V3();
@@ -418,15 +418,20 @@ const CLYDE_BODIES = {
     // (2026-10-06, the user, with the chin line on: "it also highlights how humanly incorrect his chin is": the reference's long wedge to
     // a point read as a beak from the side. Now a man's jaw: wide to its angle under the ear, the underside rising to it, a square
     // chin rounding into it, the lower face shorter (long 0.1, below))
-    face: [[0.15, 0.99, 0.99, 0.99, 1, 0], [0.25, 0.97, 0.97, 0.97, 1, 0], [0.35, 0.94, 0.94, 0.95, 1, 0], [0.5, 0.9, 0.9, 0.9, 0.95, 0], [0.62, 0.84, 0.88, 0.82, 0.88, 0.06], [0.75, 0.74, 0.86, 0.64, 0.84, 0.18], [0.86, 0.6, 0.84, 0.42, 0.84, 0.3], [0.94, 0.42, 0.8, 0.2, 0.88, 0.38], [0.985, 0.3, 0.72, 0.08, 0.95, 0.42], [1, 0.24, 0.62, 0.03, 1, 0.44]],
+    // (and softer, the same evening, the user: "the jawline on Clyde still looks a bit too extreme": the jaw's angle narrower (the sides
+    // 5-10% in from the cheeks down), the ring rounder there (ex), the chin a little less forward and its underside rising less steeply)
+    face: [[0.15, 0.99, 0.99, 0.99, 1, 0], [0.25, 0.97, 0.97, 0.97, 1, 0], [0.35, 0.94, 0.94, 0.95, 1, 0], [0.5, 0.88, 0.9, 0.88, 0.97, 0], [0.62, 0.79, 0.87, 0.78, 0.93, 0.05], [0.75, 0.66, 0.84, 0.6, 0.9, 0.15], [0.86, 0.5, 0.81, 0.38, 0.92, 0.24], [0.94, 0.35, 0.77, 0.17, 0.95, 0.3], [0.985, 0.26, 0.69, 0.07, 0.98, 0.34], [1, 0.2, 0.58, 0.02, 1, 0.36]],
     // (round 2: the yoke and the neck its own data too, rows [dz, half-width, front, back, bust, glutes, reach, edge], dz metres above the
     // neck joint (the neck's rows set 1.5 cm higher when the torso gave the neck 1.5 cm, so they stay with the head):
     // the trapezius climbing the back and sides of the neck, the neck a trapezoid from under the skull, as wide as the jaw, into the head
     // as one surface with the torso, bent onto the head's line above the trapezius: neckBend)
     // (round 3: the throat 3 cm back under the chin, so the chin overhangs it; the trapezius convex and leaving the neck higher, as the
     // reference's rises from just under the jaw's corners)
-    yoke: [[-0.05, 0.24, 0.103, 0.131, 0.04, 0, 0.88, 0.14, 0.8, 0.16], [-0.025, 0.2496, 0.095, 0.129, 0.034, 0, 0.9, 0.15, 0.8, 0.16], [0, 0.252, 0.09, 0.127, 0.02, 0, 0.9, 0.16, 0.8, 0.16], [0.02, 0.204, 0.084, 0.125, 0.008, 0, 0.8, 0.2, 0.8, 0.16], [0.038, 0.17, 0.07, 0.123, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.056, 0.136, 0.056, 0.12, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.074, 0.104, 0.046, 0.117, 0, 0, 0.42, 0.4, 0.8, 0.16],
-      [0.107, 0.085, 0.036, 0.111, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.125, 0.082, 0.034, 0.104, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.143, 0.0805, 0.036, 0.0975, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.161, 0.0795, 0.038, 0.0915, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.179, 0.078, 0.04, 0.087, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.197, 0.074, 0.04, 0.082, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.215, 0.066, 0.037, 0.075, 0, 0, 0.42, 0.4, 0.8, 0.16]] },
+    // (2026-10-06, evening, the user: "his neck and shoulders are bit too extreme": measured, the neck was 16 cm wide where the jaw (12 cm)
+    // meets it, so from the front the head sat on a cone, and 15 cm deep, a hump behind. Now the neck 14 cm wide and 13.5 deep, the
+    // trapezius leaving it ~2.5 cm lower, at ~26° where it climbed at 33°, as concave; the shoulders' width where it was)
+    yoke: [[-0.05, 0.24, 0.103, 0.131, 0.04, 0, 0.88, 0.14, 0.8, 0.16], [-0.025, 0.2496, 0.095, 0.129, 0.034, 0, 0.9, 0.15, 0.8, 0.16], [0, 0.252, 0.09, 0.127, 0.02, 0, 0.9, 0.16, 0.8, 0.16], [0.02, 0.196, 0.084, 0.125, 0.008, 0, 0.8, 0.2, 0.8, 0.16], [0.038, 0.152, 0.07, 0.121, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.056, 0.112, 0.056, 0.116, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.074, 0.084, 0.046, 0.11, 0, 0, 0.42, 0.4, 0.8, 0.16],
+      [0.09, 0.075, 0.04, 0.105, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.107, 0.072, 0.036, 0.1, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.125, 0.071, 0.034, 0.095, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.143, 0.0705, 0.036, 0.091, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.161, 0.07, 0.038, 0.088, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.179, 0.069, 0.04, 0.085, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.197, 0.067, 0.04, 0.081, 0, 0, 0.42, 0.4, 0.8, 0.16], [0.215, 0.062, 0.037, 0.075, 0, 0, 0.42, 0.4, 0.8, 0.16]] },
 };
 // (his suit body's frame 5% narrower across the shoulders and chest, 2026-10-06, the user: "Clyde also looks incredible from the front,
 // his chest/frame feels a little too wide": the shoulder joints, the chest's rows above the waist and the yoke to where it leaves the neck)
@@ -527,19 +532,30 @@ function footGeometry(len, back, wide, high, toe, heel = 0, round = 1, seal = 0)
 const SOCK_FOOT = [[-0.058, 0.004, 0.024, 0, 0], [-0.052, 0.015, 0.042, 0, 0], [-0.04, 0.024, 0.06, 0, 0], [-0.024, 0.028, 0.074, 0, 0], [-0.006, 0.029, 0.084, 0, 0],
   [0.012, 0.03, 0.088, 0.002, 0], [0.032, 0.031, 0.077, 0.008, 0.001], [0.06, 0.034, 0.061, 0.013, 0.002], [0.09, 0.038, 0.047, 0.011, 0.002], [0.115, 0.042, 0.036, 0.004, 0.003],
   [0.135, 0.041, 0.03, 0, 0.004], [0.152, 0.037, 0.026, 0, 0.006], [0.166, 0.03, 0.022, 0, 0.008], [0.176, 0.02, 0.018, 0, 0.01], [0.182, 0.008, 0.013, 0, 0.011], [0.184, 0.002, 0.009, 0, 0.011]];
-function sockFootGeometry(medial = 1, k = 1, rows = SOCK_FOOT) {
+// hers (2026-10-06, evening, the user: "Her heel is also a little too fat, I think it's called Calcaneus"): the heel 1.2 cm shorter behind
+// the ankle (it stood 3.6 cm past the Achilles' line, now 2.4) and narrower (5.2 cm across at most, was 5.8), rising more steeply into the
+// tendon; the inner arch higher (1.6 cm) and the outer edge lifted too (outer), so from either side the sole is a foot's, not a plank's
+const VEE_SOCK = [[-0.046, 0.004, 0.02, 0, 0], [-0.042, 0.012, 0.036, 0, 0], [-0.034, 0.019, 0.052, 0, 0], [-0.022, 0.023, 0.068, 0, 0], [-0.006, 0.026, 0.082, 0, 0],
+  [0.012, 0.028, 0.088, 0.002, 0], [0.032, 0.03, 0.077, 0.009, 0.001], [0.06, 0.034, 0.061, 0.016, 0.002], [0.09, 0.038, 0.047, 0.014, 0.002], [0.115, 0.042, 0.036, 0.005, 0.003],
+  [0.135, 0.041, 0.03, 0, 0.004], [0.152, 0.037, 0.026, 0, 0.006], [0.166, 0.03, 0.022, 0, 0.008], [0.176, 0.02, 0.018, 0, 0.01], [0.182, 0.008, 0.013, 0, 0.011], [0.184, 0.002, 0.009, 0, 0.011]];
+function sockFootGeometry(medial = 1, k = 1, rows = SOCK_FOOT, outer = 0) { // outer: the outer edge's lift, as a share of the inner arch's
   const S = 20, pos = [], idx = [], r = [0, 0, 0, 0];
   const zs = []; for (let i = 0; i < 46; i++) zs.push(lerp(rows[0][0], rows[rows.length - 1][0], i / 45));
   for (const z of zs) {
     profileAt(rows, z, r); const hw = Math.max(0.0005, r[0]), top = r[1], arch = r[2], lean = r[3] * medial;
     for (let j = 0; j <= S; j++) {
       const a = j / S * TAU, c = Math.cos(a), sn = Math.sin(a), x = hw * Math.sign(c) * Math.pow(Math.abs(c), 0.8);
-      const inner = Math.max(0, (x * medial) / hw);
-      const y = sn >= 0 ? 0.004 + (top - 0.004) * Math.pow(sn, 0.7) : 0.004 * (1 - Math.pow(-sn, 0.5)) + arch * inner * inner * (1 - Math.pow(-sn, 3) * 0.3);
+      // (hers, outer > 0: the side wall stands on the arch's edge, so wall and sole meet; from the sole's edge, the inner side folded in a
+      // notch under the arch. His stays as approved)
+      const inner = Math.max(0, (x * medial) / hw), side = inner * inner + outer * Math.max(0, -(x * medial) / hw) ** 2, base = 0.004 + (outer ? arch * side : 0);
+      const y = sn >= 0 ? base + (top - base) * Math.pow(sn, 0.7) : 0.004 * (1 - Math.pow(-sn, 0.5)) + arch * side * (1 - Math.pow(-sn, 3) * 0.3);
       pos.push((x + lean) * k, y * k, z * k);
     }
   }
-  for (let i = 0; i < zs.length - 1; i++) for (let j = 0; j < S; j++) { const a = i * (S + 1) + j, b = a + 1, c = a + S + 1, d = c + 1; if (medial > 0) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c); }
+  // (one winding for both feet: the rows aren't mirrored, only the arch and the lean. The right foot's was the other way, so it was drawn
+  // inside out, found 2026-10-06, evening: from the side you saw through its near wall to the inside of its sole, which faces up and
+  // caught the rim, a lit flat line along the ground, "it looks like she's walking with flat feet")
+  for (let i = 0; i < zs.length - 1; i++) for (let j = 0; j < S; j++) { const a = i * (S + 1) + j, b = a + 1, c = a + S + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 // his suit's foot, made once (2026-10-06, round 1 of the Alien X sculpt): a wedge, the reference's: the top one straight line from the
@@ -1193,17 +1209,18 @@ class HeroFigure extends Figure {
     const mesh = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; D.add(m); return m; };
     const L = look, c = L.cloth, b = build;
     this.mSkin = T(L.skin); this.mHair = T(L.hair, { rimK: 0.45 }); // (hair keeps a thinner edge than skin and cloth: brighter, its clumps striped like a helmet)
-    const isC = L === DRESS.clyde, chinK = isC ? Variant.get('clydeChin') : 'A';
+    const isC = L === DRESS.clyde;
     // (her head in the suit, 2026-10-06: image 20's is a long oval, 1.45 times as tall as wide, to a pointed chin; hers was nearly round)
     // (and from the side, the same day: the egg's bottom of a chin curved straight into her throat; now a jaw of her own, squareJaw's rows,
     // narrower and finer than his: the chin small and a little forward, the jaw's underside rising from it toward the ear)
     const veeSuit = !isC && OUTFIT.vee() !== 'A', HD = veeSuit ? { jaw: 0.46, long: 0.12, chin: 0.1, face: VEE_FACE } : L; this.headS = veeSuit ? [0.86, 1.06, 0.96] : [0.93, 1.05, 0.98]; if (veeSuit) this.neckK = VEE_NECK;
     this.headM = mesh(headGeometry(b.headR, HD.jaw, HD.long || 0, HD.chin || 0, HD.face || L.face || null), this.mSkin);
-    // (his chin's line: B lit, the suits' white, thin; C a ridge, dark, that only the rim finds)
-    if (chinK !== 'A') { const pts = jawLine(this.headM.geometry); if (pts.length > 4) { const lit = chinK === 'B', m = lit ? new THREE.MeshBasicMaterial({ color: '#dfe7f0' }) : T(L.skin, { rimK: 1.6 }); const j = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, lit ? 0.0011 : 0.0024, 5, false), m); j.frustumCulled = false; this.headM.add(j); this.jawM = j; } }
+    // (his chin's line, a ridge: dark, only the rim finds it. The user picked it from three, 2026-10-06: "Ears on, ridge on"; the lit line
+    // and none went with the option)
+    if (isC) { const pts = jawLine(this.headM.geometry); if (pts.length > 4) { const j = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.0024, 5, false), T(L.skin, { rimK: 1.6 })); j.frustumCulled = false; this.headM.add(j); this.jawM = j; } }
     // (his suit's head, with a face of its own: the ears sunk nearly flush, 2026-10-06, round 2: they stood 3-5 mm out where the head meets
     // the neck, the reference has none, and the long jaw keeps the head from reading as an egg)
-    if (!isC || Variant.get('clydeEars') === 'A') { const eg = new THREE.SphereGeometry(1, 12, 9), R0 = b.headR, mE = T(L.skin, { rimK: 0.3 }), fl = L.face ? 1 : 0; for (const sd of [1, -1]) { const e = new THREE.Mesh(eg, mE); e.scale.set(R0 * (fl ? 0.07 : 0.09), R0 * 0.27, R0 * 0.19); e.position.set(sd * R0 * (fl ? 0.915 : 0.93), -R0 * 0.1, -R0 * 0.08); e.rotation.y = -sd * 0.22; e.frustumCulled = false; this.headM.add(e); } } // the ears, small and close, a quiet edge (a head without them reads as an egg; bigger, they glowed like headphones)
+    { const eg = new THREE.SphereGeometry(1, 12, 9), R0 = b.headR, mE = T(L.skin, { rimK: 0.3 }), fl = L.face ? 1 : 0; for (const sd of [1, -1]) { const e = new THREE.Mesh(eg, mE); e.scale.set(R0 * (fl ? 0.07 : 0.09), R0 * 0.27, R0 * 0.19); e.position.set(sd * R0 * (fl ? 0.915 : 0.93), -R0 * 0.1, -R0 * 0.08); e.rotation.y = -sd * 0.22; e.frustumCulled = false; this.headM.add(e); } } // the ears, small and close, a quiet edge (a head without them reads as an egg; bigger, they glowed like headphones)
     if (L.ponytail) { // Vee: swept back off her face into the ponytail; the cap under the clumps (in the suit, on her skull, as Clyde's new cuts)
       this.skullFit = OUTFIT.vee() !== 'A'; this.hairM = mesh(hairGeometry(b.headR, (ph) => 0.52 - 0.62 * (1 - Math.cos(ph)) * 0.5 * 1.3 + 0.1 * lobe(ph, 0.35, 0.3) - 0.22 * lobe(ph, -0.3, 0.3), (th, ph) => (this.skullFit ? 0.02 : 0.05) + 0.04 * lobe(ph, Math.PI, 1.2) * Math.sin(th), this.skullFit ? skullAt(this.headM.geometry) : null), this.mHair);
     } else { // Clyde: tight at the sides under the clumps
@@ -1312,7 +1329,8 @@ class HeroFigure extends Figure {
       if (!skin) { P.push({ k: 'limb', ch: 'arm' + side, l: loft(armU ? armU.length : 22, 18, suit), u0: u0A, u1: u1A, us: armU, r: armRad[side === 'R' ? 0 : 1] }); P.push({ k: 'limb', ch: 'leg' + side, l: loft(24, 18, suit), u0: -0.05, u1: legU1, r: legRad(side === 'R' ? -1 : 1) }); }
       // (the suit's own feet: a foot in a sock, 2026-10-06, the right one's big toe to the body's side; his 12% bigger. His were the
       // reference's wedge, a long flat blade from the side)
-      P.push({ k: 'boot', side, m: mesh(sockFootGeometry(side === 'R' ? 1 : -1, he ? 1.12 : 1), suit) });
+      // (hers, 2026-10-06, evening: her own rows, VEE_SOCK)
+      P.push({ k: 'boot', side, m: mesh(he ? sockFootGeometry(side === 'R' ? 1 : -1, 1.12) : sockFootGeometry(side === 'R' ? 1 : -1, 1, VEE_SOCK, 0.35), suit) });
     }
     this.neck.mesh.material = suit; for (const h of [...this.hands, ...this.thumbs]) h.material = suit; // gloved; the suit to the jaw
     // (his free hand open, a fist round a grip: the reference's at rest are open; update() picks by what's in each hand)
