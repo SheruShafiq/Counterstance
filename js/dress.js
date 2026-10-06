@@ -1434,8 +1434,9 @@ class HeroFigure extends Figure {
     this.showRopes(on && this.group.visible);
     if (!on) { this.lastPos = null; return; }
     const b = this.build, s = ent.scale || 1, look = this.look, now = Time.real, dt = this.lastT === null ? 0.016 : clamp(now - this.lastT, 0.0001, 0.05); this.lastT = now;
-    // how fast the body is going (what the cloth answers): from where the hips were
-    if (this.lastPos && dt > 0.0005) { const k = 1 - Math.exp(-dt * 12); this.vel.x += ((J.hip.x - this.lastPos.x) / dt - this.vel.x) * k; this.vel.y += ((J.hip.y - this.lastPos.y) / dt - this.vel.y) * k; this.vel.z += ((J.hip.z - this.lastPos.z) / dt - this.vel.z) * k; }
+    // how fast the body is going (what the cloth answers): from where the hips were (and, running on the spot in the model viewer, how fast
+    // it would be going: ent.drift)
+    if (this.lastPos && dt > 0.0005) { const k = 1 - Math.exp(-dt * 12), dr = ent.drift; this.vel.x += ((J.hip.x - this.lastPos.x) / dt + (dr ? dr.x : 0) - this.vel.x) * k; this.vel.y += ((J.hip.y - this.lastPos.y) / dt - this.vel.y) * k; this.vel.z += ((J.hip.z - this.lastPos.z) / dt + (dr ? dr.z : 0) - this.vel.z) * k; }
     (this.lastPos || (this.lastPos = new V3())).copy(J.hip); if (this.vel.length() > 40) this.vel.set(0, 0, 0); // (a teleport isn't speed)
     const spd = Math.hypot(this.vel.x, this.vel.z), sk = this.speedK = clamp01((spd - 2) / 10), tt = ent.time || now;
     // the frames: the pelvis (from the hip joints), the chest, the spine between them

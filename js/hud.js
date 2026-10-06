@@ -150,7 +150,7 @@ const HUD = {
     const ctx = hctx, W0 = hudCanvas.width, H0 = hudCanvas.height, s = U * Settings.get('hudScale');
     let W = W0, H = H0, ox = 0, oy = 0; // the fixed HUD below draws inside the safe area (ox, oy: its offset)
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
-    if (Game.state === 'title' || Game.state === 'victory' || Game.state === 'cutscene' || FX.impact) return; // impact frames stay pure ink; cutscenes have no HUD
+    if (Game.state === 'title' || Game.state === 'victory' || Game.state === 'cutscene' || Game.state === 'viewer' || FX.impact) return; // impact frames stay pure ink; cutscenes have no HUD
     const sp = [0, 0, 0];
     const proj = (x, y, z) => { R.toScreen(x, y, z, sp); return sp[2] < 1 ? [sp[0] * DPR - ox, sp[1] * DPR - oy] : null; };
     ctx.save(); ctx.textBaseline = 'middle';

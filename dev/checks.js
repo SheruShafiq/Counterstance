@@ -353,6 +353,24 @@ check('feetOut', () => {
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
 });
 
+// ── The model viewer (2026-10-06, viewer.js; the user: "some kinda model viewer where I could play around and view models from all
+// angles"): opened from a paused fight it plays every pose with the other hero and the three backdrops, and closing puts the fight back
+// as it was: the same hero where they stood, the game paused, the world drawn, the hero's speed zero ──
+check('viewer', () => {
+  const out = [], bad = [], P = fresh(); P.setHero('vee', true); __run(0.3); errs0();
+  const was = { x: P.x, y: P.y, z: P.z, yaw: P.yaw, hero: P.hero }; Game.pause();
+  Viewer.open('pause'); if (Game.state !== 'viewer') bad.push('did not open: ' + Game.state);
+  Viewer.hero('clyde'); for (const m of ['turn', 'idle', 'walk', 'run', 'sprint', 'rush', 'jump']) { Viewer.setMotion(m); __run(0.25); }
+  for (const b of ['sheet', 'sil', 'night']) { Viewer.setBack(b); __run(0.1); }
+  const head = P.J.head.y - P.y; out.push(`posed as clyde, head ${head.toFixed(2)} m up`); if (!(head > 1.4)) bad.push('the pose');
+  Viewer.close(); __run(0.1);
+  const moved = Math.hypot(P.x - was.x, P.z - was.z) + Math.abs(P.y - was.y);
+  out.push(`back: ${Game.state}, ${Menu.cur}, ${P.hero}, moved ${moved.toFixed(3)} m, world ${R.world.visible ? 'drawn' : 'hidden'}`);
+  if (Game.state !== 'paused' || Menu.cur !== 'pause' || P.hero !== 'vee' || moved > 1e-6 || !R.world.visible || P.yaw !== was.yaw || P.drift) bad.push('not put back');
+  Game.resume(); __run(0.2);
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
+});
+
 // ── Performance: what one standard fight costs (draw calls, triangles, shaders) and which shaders compile mid-play ──
 // Headless Chromium draws in software, so its frame times say nothing about a phone: the counts are what's comparable.
 // BUDGET is ours to tune; going over is a warning, not a failure ("Performance should be authored too", the engine report).

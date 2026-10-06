@@ -1,5 +1,10 @@
 # To test
 
+## The model viewer (2026-10-06, evening)
+
+- [ ] Title → Model viewer (the last entry), or pause → Model viewer (your game waits), or https://counterstance.vercel.app/#viewer. Drag to go round, scroll or pinch to come closer, right-drag or two fingers to move up and down, double-click to start over, Esc to leave. Try "Grey sheet" with the ¾ or Side view against a reference, and "From this device…" to put one of your pictures beside the model (or "Over the model").
+- [ ] On the iPhone: the controls are one row you swipe sideways; "Hide controls" clears the view.
+
 ## Clyde's jaw and neck, Vee's feet (2026-10-06, evening)
 
 - [ ] Clyde: the softer jaw (with the ridge, now built in, and his ears), the slimmer neck and the lower trapezius, from the front and the 3/4. Still "extreme", or now too soft?

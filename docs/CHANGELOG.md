@@ -4,6 +4,14 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-06 · The model viewer
+
+- **Asked:** "I wish there was some kinda model viewer where I could play around and view models from all angles."
+- **Built (`js/viewer.js`):** title → Model viewer (08), pause → Model viewer (solo; the fight waits and comes back as it was), and `#viewer` in the address. The real hero where they stand, posed by the game's own code: a turnaround pose (straight, arms down, the weapon away), idle, walk, run, sprint, rush (on the spot, the stride the game's; the figure told its speed, `Player.drift`, so the hair and cloth stream as in play), a standing jump; 1×, ½×, ¼× or held (the cloth and hair slow with the body). The camera: drag round, scroll or pinch in, right-drag or two fingers up and down, double-click to start over, seven views, a turntable, five framings (the whole, head, chest, hips, feet), always framed in the space the controls leave. Backdrops: the night; a grey sheet with a long lens (14°) and lines a head apart with the count ("8.0 heads tall ... the head 22.1 cm"); the silhouette. A picture from the device beside or over the model, see-through, never uploaded. The current hero's body options (Try options' rows) in the bar. Keys: Esc, Space (hold), T, V, 1-7, the arrows, + and −. Not in co-op.
+- **Hooks:** game.js (the frame, the weapon hidden after the hero's render, the head lines after the draw), hud.js (no HUD), dress.js (`ent.drift` into the body's speed), menu.js (the buttons, `#viewer`).
+- **Checked:** 53 checks pass (`viewer` new: from a paused fight, every pose as the other hero, the three backdrops, closed: the same hero where they stood, paused, the world drawn); `dev/scenarios/viewer.js` from the title; the page at 1280x720 and 852x393 (dev/shots/viewer_page.png, viewer_phone.png).
+- **Not checked:** by hand with a mouse and a finger (the local server can't start in ~/Documents; the live site next); a real iPhone; both heroes side by side (not built: one at a time, V switches).
+
 ## 2026-10-06 · Clyde's jaw and neck toned down, his ears and ridge settled; Vee's feet: an inside-out foot and a smaller heel
 
 - **Asked:** "the jawline on Clyde still looks a bit too extreme"; "his neck and shoulders are bit too extreme. But Iam happy with his hair and the rest of him. Ears on, ridge on"; "some part of them is a flat line, and is also highlighted which is why from the sides it looks like she's walking with flat feet"; "Her heel is also a little too fat". (FEEDBACK FB-219 to FB-226.)

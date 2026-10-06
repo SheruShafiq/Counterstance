@@ -341,6 +341,7 @@ const Game = {
       if (this.state === 'play' && Input.take('pause', 1)) this.pause();
       if (this.state === 'play' || this.state === 'dead' || (this.state === 'paused' && Net.connected)) this.tick(dtReal); // co-op: the world doesn't stop for a menu
       else if (this.state === 'cutscene') Cutscene.tick(dtReal); // a story scene: its own clock, no input but skip
+      else if (this.state === 'viewer') Viewer.tick(dtReal); // the model viewer (viewer.js): the hero posed, the camera the user's
       else this.idle(dtReal);
       if (typeof Campaign !== 'undefined') Campaign.tick(dtReal);
       Net.tick(dtReal); // co-op: the link runs whatever the screen (title, menus, death)
@@ -430,6 +431,7 @@ const Game = {
   drawScene(dtReal) {
     Perf.begin();
     Player.render();
+    if (this.state === 'viewer') Viewer.afterHero();
     Partner.render();
     Enemies.render();
     Threats.render();
@@ -437,5 +439,6 @@ const Game = {
     R.render();
     Perf.end(dtReal);
     HUD.draw();
+    if (this.state === 'viewer') Viewer.afterDraw();
   },
 };

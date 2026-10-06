@@ -30,6 +30,7 @@ const Menu = {
     on('p-quit', () => Game.toTitle());
     on('p-pg', () => PG.active ? PG.open() : Campaign.openLocations());
     on('p-try', () => { Variant.build(); this.open('try'); }); // options to switch between and pick (CS-199)
+    on('m-viewer', () => Viewer.open('title')); on('p-viewer', () => Viewer.open('pause')); // the model viewer (viewer.js)
     on('d-retry', () => Game.retry());
     on('d-top', () => (Game.mode === 'arcade' ? Game.toTitle() : (Game.mode === 'story' || Game.mode === 'campaign') ? Game.toTitle() : Game.start(1)));
     on('v-title', () => Game.toTitle());
@@ -53,6 +54,7 @@ const Menu = {
     for (const b of document.querySelectorAll('#title .mi')) b.disabled = false;
     this.refreshTitle();
     if (this.cur === 'title') this.focusFirst();
+    if (/viewer/.test(location.hash) && !Net.invited) setTimeout(() => { this.unsplash(); Viewer.open('title'); }, 200); // counterstance.vercel.app/#viewer: straight to the model viewer
   },
   refreshTitle() {
     const save = Campaign.clean(store.get(Campaign.SAVE, null));
