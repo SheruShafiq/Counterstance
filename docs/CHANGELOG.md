@@ -4,6 +4,15 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-06 · Vee's hair: three new to try, and hair that sits on her head
+
+- **Asked:** "I like the pony tail the most on her but that's only because it's the one that looks the most normal... I need something cooler for her."
+- **Thought:** her hair is black on black, so "cooler" has to be a shape against the rim and the way it moves. Three different shapes, each a reason: the blade tail (the ponytail you liked, made a silhouette: tied high, arcing over, points), the sharp bob (sleek and far-future, the long neck bare, the opposite of long), swept to one side (asymmetric, one long side to move).
+- **Built:** pause → Try options → Vee → Hair (and the viewer's row): ponytail (the default now), blade tail, sharp bob, swept to one side; the loose hair and the braid gone (they lost to the ponytail), with their scalp and the braid's bumps. New in the strands: a tie's lift (the root drawn toward a curve leaving the tie and bending down, so a tail arcs over before it falls; pushed straight it hung in a hook), `wrap` (a strand's width round the head where it grows: across the head, side strands stood out as fins), the tie where the style puts it.
+- **Fixed on the way:** her hair collided with a ball while her head is drawn 14% narrower (`headS`), so side strands stood 1.7 cm off her temples; the head is now the ellipsoid it's drawn as, and the strands' roots sit on it (the ponytail's moves ~3 mm).
+- **Checked:** 53 checks pass; each style from the front, the side, behind and running (dev/shots/hairstyles.png).
+- **Not checked:** in the user's hands; the styles through a whole fight (only a stand and a sprint); the face locks against the sword.
+
 ## 2026-10-06 · The model viewer
 
 - **Asked:** "I wish there was some kinda model viewer where I could play around and view models from all angles."

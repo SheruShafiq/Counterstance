@@ -1,5 +1,9 @@
 # To test
 
+## Vee's hair, three new (2026-10-06, evening)
+
+- [ ] Pause → Try options → Vee → Hair (or the model viewer's Hair row): ponytail (yours so far, the default), blade tail, sharp bob, swept to one side. Look from the side and running. Which is her, or what to mix?
+
 ## The model viewer (2026-10-06, evening)
 
 - [ ] Title → Model viewer (the last entry), or pause → Model viewer (your game waits), or https://counterstance.vercel.app/#viewer. Drag to go round, scroll or pinch to come closer, right-drag or two fingers to move up and down, double-click to start over, Esc to leave. Try "Grey sheet" with the ¾ or Side view against a reference, and "From this device…" to put one of your pictures beside the model (or "Over the model").

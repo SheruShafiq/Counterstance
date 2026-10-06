@@ -48,11 +48,15 @@ const Variant = {
     // (2026-10-06, the user: "Vee's figure is starting to come together but still looks no where near as sleek as the original design
     // reference". Measured off image 20: her thigh and shin are the reference's length; its legs are longer by its pointed feet and a
     // shorter torso)
+    // (2026-10-06, evening, the user: "I like the pony tail the most on her but that's only because it's the one that looks the most
+    // normal... I need something cooler for her": the ponytail the default, the loose hair and the braid gone, three new to try. Her hair
+    // is black on black, so each is a different shape against the rim, and moves its own way)
     veeHair: {
-      group: 'vee', def: 'loose', name: 'Hair', short: "Vee's hair",
-      opts: [['loose', 'long and loose', 'parted in the middle, long hair down her back in seven strands that move on their own'],
-        ['tail', 'ponytail', 'high, fuller: four strands from the tie, each tip apart'],
-        ['braid', 'braid', 'pulled back tight to the nape, one long braid down her back']],
+      group: 'vee', def: 'tail', name: 'Hair', short: "Vee's hair",
+      opts: [['tail', 'ponytail', 'high, fuller: four strands from the tie, each tip apart (your pick so far)'],
+        ['blade', 'blade tail', 'tied high on the crown, it rises before it falls: three long flat locks to sharp points, two thin locks framing the face'],
+        ['bob', 'sharp bob', 'cut to the jaw, the long neck bare under it; two long locks in front, past the chin, to points'],
+        ['side', 'swept to one side', 'parted deep and swept over: one side short behind the ear, the other long over the shoulder in pointed locks']],
     },
     veeBody: {
       group: 'vee', def: 'B', name: 'Legs', short: "Vee's legs",

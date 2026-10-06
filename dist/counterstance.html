@@ -3556,11 +3556,15 @@ const Variant = {
     // (2026-10-06, the user: "Vee's figure is starting to come together but still looks no where near as sleek as the original design
     // reference". Measured off image 20: her thigh and shin are the reference's length; its legs are longer by its pointed feet and a
     // shorter torso)
+    // (2026-10-06, evening, the user: "I like the pony tail the most on her but that's only because it's the one that looks the most
+    // normal... I need something cooler for her": the ponytail the default, the loose hair and the braid gone, three new to try. Her hair
+    // is black on black, so each is a different shape against the rim, and moves its own way)
     veeHair: {
-      group: 'vee', def: 'loose', name: 'Hair', short: "Vee's hair",
-      opts: [['loose', 'long and loose', 'parted in the middle, long hair down her back in seven strands that move on their own'],
-        ['tail', 'ponytail', 'high, fuller: four strands from the tie, each tip apart'],
-        ['braid', 'braid', 'pulled back tight to the nape, one long braid down her back']],
+      group: 'vee', def: 'tail', name: 'Hair', short: "Vee's hair",
+      opts: [['tail', 'ponytail', 'high, fuller: four strands from the tie, each tip apart (your pick so far)'],
+        ['blade', 'blade tail', 'tied high on the crown, it rises before it falls: three long flat locks to sharp points, two thin locks framing the face'],
+        ['bob', 'sharp bob', 'cut to the jaw, the long neck bare under it; two long locks in front, past the chin, to points'],
+        ['side', 'swept to one side', 'parted deep and swept over: one side short behind the ear, the other long over the shoulder in pointed locks']],
     },
     veeBody: {
       group: 'vee', def: 'B', name: 'Legs', short: "Vee's legs",
@@ -5435,7 +5439,7 @@ class Loft {
 }
 
 // ── along a joint chain: corners rounded (so an elbow or a knee bends as a curve), sampled by arc length ──
-const _dc = { p: new V3(), t: new V3() }, _da = new V3(), _db = new V3(), _dx = new V3(), _dz = new V3(), _dr = new V3(), _du = new V3(0, 1, 0), _dv = new V3();
+const _dc = { p: new V3(), t: new V3() }, _da = new V3(), _db = new V3(), _dx = new V3(), _dz = new V3(), _dr = new V3(), _du = new V3(0, 1, 0), _dv = new V3(), _DOWN = new V3(0, -1, 0);
 class Chain {
   constructor() { this.pts = []; this.dirs = []; this.lens = []; this.L = 0; }
   set(pts, round = 0.06) {
@@ -5642,25 +5646,60 @@ const HAIR = {
   // strands lifting off behind it in points, flowing on their own (fw, update)
   clydeF: null,
 };
-// Vee's scalp for the loose hair: parted in the middle, each side swept back and down over the crown to the back of her head, where the
-// strands take over; for the braid: pulled back tight to the nape
+// Vee's scalp for the bob: parted in the middle, each side swept back and down over the crown to the back of her head, where the
+// strands take over
 HAIR.veeLoose = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [];
   for (const sd of [1, -1]) for (const [x0, g0] of [[0.06, 26], [0.22, 30], [0.42, 36], [0.66, 44]]) out.push({ w: 0.36, flat: 0.42, taper: 0.5, sway: false, path: [C(g0, sd * x0, 1.02), C(75, sd * (x0 + 0.18), 1.06), C(125, sd * (x0 * 0.8 + 0.3), 1.07), C(170, sd * (x0 * 0.6 + 0.28), 1.05), C(196, sd * (x0 * 0.5 + 0.22), 1.03)] });
   return out; })();
-HAIR.veeBack = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [];
-  for (const x0 of [-0.42, -0.14, 0.14, 0.42]) out.push({ w: Math.abs(x0) > 0.3 ? 0.34 : 0.4, flat: 0.4, taper: 0.45, sway: false, path: [C(31, x0, 1.03), C(85, x0 * 0.9, 1.08), C(150, x0 * 0.6, 1.07), C(200, x0 * 0.15, 1.04)] });
-  for (const sd of [1, -1]) out.push({ w: 0.3, flat: 0.4, taper: 0.45, sway: false, path: [C(52, sd * 1.15, 1.0), C(120, sd * 1.1, 1.04), C(175, sd * 0.55, 1.05), C(203, sd * 0.1, 1.04)] });
+// (2026-10-06, evening, the user: "I like the pony tail the most on her but that's only because it's the one that looks the most normal... I
+// need something cooler for her"; the loose hair and the braid lost to the ponytail and went)
+// the high tail's scalp: everything drawn up to a tie high on the crown (γ ~126°): off the face over the top, the temples swept up and back,
+// the nape pulled up the back of the head
+HAIR.veeHigh = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [];
+  for (const x0 of [-0.42, -0.14, 0.14, 0.42]) out.push({ w: Math.abs(x0) > 0.3 ? 0.34 : 0.4, flat: 0.4, taper: 0.45, sway: false, path: [C(31, x0, 1.03), C(70, x0 * 0.8, 1.12), C(104, x0 * 0.4, 1.11), C(126, x0 * 0.06, 1.07)] });
+  for (const sd of [1, -1]) {
+    out.push({ w: 0.3, flat: 0.4, taper: 0.45, sway: false, path: [C(52, sd * 1.15, 1.0), C(100, sd * 1.2, 1.05), C(118, sd * 0.5, 1.07), C(127, sd * 0.07, 1.06)] });
+    out.push({ w: 0.34, flat: 0.4, taper: 0.5, sway: false, path: [C(214, sd * 0.45, 1.0), C(180, sd * 0.42, 1.06), C(150, sd * 0.22, 1.08), C(129, sd * 0.05, 1.07)] });
+  }
+  out.push({ w: 0.36, flat: 0.4, taper: 0.5, sway: false, path: [C(220, 0, 1.0), C(176, 0, 1.07), C(131, 0, 1.07)] });
+  return out; })();
+// the side sweep's scalp: parted deep on one side (x −0.55), everything over the crown to the other side and back; the short side tucked
+HAIR.veeSide = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [];
+  for (const [x0, w] of [[-0.55, 0.3], [-0.32, 0.36], [-0.1, 0.38], [0.14, 0.38], [0.4, 0.34]]) out.push({ w, flat: 0.42, taper: 0.5, sway: false, path: [C(30, x0, 1.04), C(62, x0 * 0.6 + 0.3, 1.13), C(102, x0 * 0.4 + 0.62, 1.12), C(146, x0 * 0.2 + 0.82, 1.07), C(184, 0.86, 1.04)] });
+  out.push({ w: 0.3, flat: 0.4, taper: 0.45, sway: false, path: [C(50, -1.15, 1.0), C(108, -1.12, 1.03), C(166, -0.62, 1.03), C(198, -0.3, 1.02)] });
+  out.push({ w: 0.32, flat: 0.4, taper: 0.45, sway: false, path: [C(46, 1.15, 1.03), C(100, 1.28, 1.07), C(160, 1.02, 1.06), C(196, 0.7, 1.04)] });
+  out.push({ w: 0.36, flat: 0.4, taper: 0.5, sway: false, path: [C(120, -0.3, 1.08), C(170, -0.1, 1.06), C(205, 0.3, 1.03)] });
   return out; })();
 // Vee's hair in the suit (Try options → Vee → Hair, 2026-10-06; the user: "Vee's hair also aren't great... it's just not good, I don't
 // like the style"): the scalp's clumps, and strands on ropes, each anchored on her head at [back, up, side] in head radii (the head's own
 // frame), n points `seg` apart, a tube round it: r0 at the root swelling by `bulge` near it, tapering to `tip` by the power `taper`;
-// `flat` its thickness against its width (the width across her head); `braid` that many bumps along it. All of them lie against her
+// `flat` its thickness against its width (the width across her head). All of them lie against her
 // head, neck, shoulders and back (hairCollide)
 const VEE_HAIR = {
-  // (nine strands, each wider than the gap to the next, so from behind they overlap into one fall of hair: seven narrower read as noodles)
-  loose: { clumps: 'veeLoose', strands: [-64, -48, -32, -16, 0, 16, 32, 48, 64].map((a) => { const r = a * Math.PI / 180; return { at: [Math.cos(r) * 0.92, 0.16 - Math.abs(a) / 64 * 0.24, Math.sin(r) * 0.92], n: 9, seg: 0.058 - Math.abs(a) / 64 * 0.008, r0: 0.042, bulge: 0.01, taper: 1.6, flat: 0.3, tip: 0.006 }; }) },
   tail: { clumps: 'vee', tie: true, strands: [[0.98, 0.5, 0, 0.026, 11], [0.95, 0.57, 0.13, 0.018, 10], [0.95, 0.57, -0.13, 0.018, 10], [1.0, 0.42, 0.04, 0.017, 9]].map(([bk, up, sd, r0, n]) => ({ at: [bk, up, sd], n, seg: 0.068, r0, bulge: r0 * 0.5, taper: 1.3, flat: 0.75, tip: 0.002 })) },
-  braid: { clumps: 'veeBack', strands: [{ at: [0.9, -0.44, 0], n: 10, seg: 0.06, r0: 0.026, bulge: 0.004, taper: 0.9, flat: 0.85, tip: 0.008, braid: 12 }] },
+  // tied high on the crown, it rises out of the tie and arcs over before it falls (lift: the first points drawn toward a curve leaving
+  // the tie along a direction in the head's frame, [back, up, side], bending down, as much as stiff, fading over stiffN points); four flat
+  // locks on one line, so from the side they're one tail, their lengths staggered into points; two thin locks framing the face to the
+  // collarbones. Long, and pointed, but the core low on her back stays clear
+  blade: { clumps: 'veeHigh', tie: [0.62, 0.84], strands: [
+    { at: [0.64, 0.86, 0], n: 11, seg: 0.062, r0: 0.04, bulge: 0.014, taper: 1.05, flat: 0.45, tip: 0.0008, lift: [0.7, 0.72, 0], stiff: 0.75, stiffN: 5 },
+    ...[1, -1].map((sd) => ({ at: [0.63, 0.85, 0.045 * sd], n: 9, seg: 0.06, r0: 0.032, bulge: 0.01, taper: 1, flat: 0.45, tip: 0.0008, lift: [0.71, 0.7, 0.025 * sd], stiff: 0.74, stiffN: 5 })),
+    { at: [0.67, 0.81, 0.01], n: 7, seg: 0.058, r0: 0.028, bulge: 0.008, taper: 1, flat: 0.45, tip: 0.0008, lift: [0.72, 0.68, 0], stiff: 0.7, stiffN: 4 },
+    ...[1, -1].map((sd) => ({ at: [-0.42, 0.12, 0.86 * sd], n: 6, seg: 0.045, r0: 0.012, bulge: 0.003, taper: 1.1, flat: 0.35, tip: 0.0006, wrap: true })),
+  ] },
+  // cut at the jaw: fourteen wide strands from round the head at the ears' height, each overlapping the next, blunt at their ends, so it
+  // falls in one bell and the neck shows under it; two long locks in front, past the chin, to points
+  bob: { clumps: 'veeLoose', strands: [
+    ...[-105, -90, -72, -54, -36, -18, 0, 18, 36, 54, 72, 90, 105].map((a) => { const r = a * Math.PI / 180, e = Math.abs(a) / 105; return { at: [Math.cos(r) * 0.97, 0.04 + 0.1 * e, Math.sin(r) * 0.97], n: 4, seg: 0.04 + 0.008 * e, r0: 0.036 - 0.012 * e * e, bulge: 0.006, taper: 4, flat: 0.3, tip: 0.01, wrap: true }; }),
+    ...[1, -1].map((sd) => ({ at: [-0.5, 0.22, 0.86 * sd], n: 6, seg: 0.05, r0: 0.013, bulge: 0.003, taper: 1.2, flat: 0.35, tip: 0.0008, wrap: true })),
+  ] },
+  // parted deep on one side and swept over: that side short, tucked behind the ear; the other long, down over the shoulder in five
+  // locks to points, one of them in front
+  side: { clumps: 'veeSide', strands: [
+    ...[[30, 8], [52, 9], [74, 9], [96, 8], [118, 7]].map(([a, n]) => { const r = a * Math.PI / 180; return { at: [Math.cos(r) * 0.95, 0.12, Math.sin(r) * 0.95], n, seg: 0.056, r0: 0.03, bulge: 0.008, taper: 1.4, flat: 0.32, tip: 0.001, wrap: true }; }),
+    { at: [-0.25, 0.2, 0.94], n: 8, seg: 0.054, r0: 0.02, bulge: 0.006, taper: 1.3, flat: 0.34, tip: 0.0008, wrap: true },
+    ...[[0, 5], [-30, 4], [-60, 3], [-90, 3]].map(([a, n]) => { const r = a * Math.PI / 180; return { at: [Math.cos(r) * 0.95, 0.05, Math.sin(r) * 0.95], n, seg: 0.045, r0: 0.03, bulge: 0.006, taper: 2.2, flat: 0.32, tip: 0.004, wrap: true }; }),
+  ] },
 };
 HAIR.clydeF = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [...HAIR.clyde];
   [-0.36, -0.12, 0.12, 0.36].forEach((x0, i) => out.push({ flow: true, w: 0.25, flat: 0.5, taper: 0.85, seg: 14, path: [C(96, x0, 1.2), C(134, x0 * 0.92, 1.22), C(157, x0 * 0.88, 1.33 + 0.03 * (i % 2)), C(169, x0 * 0.86, 1.56 + 0.06 * (i % 2))] }));
@@ -6560,7 +6599,7 @@ class HeroFigure extends Figure {
     } else { // Clyde: tight at the sides under the clumps
       this.hairM = mesh(hairGeometry(b.headR, CLYDE_CAP[0], CLYDE_CAP[1]), this.mHair);
     }
-    this.hairStyle = veeSuit ? VEE_HAIR[Variant.get('veeHair')] || VEE_HAIR.loose : null;
+    this.hairStyle = veeSuit ? VEE_HAIR[Variant.get('veeHair')] || VEE_HAIR.tail : null;
     this.hairC = clumpHair(b.headR, L.ponytail ? (this.hairStyle ? HAIR[this.hairStyle.clumps] : HAIR.vee) : HAIR.clydeF, this.skullFit ? skullAt(this.headM.geometry) : null); this.clumpM = mesh(this.hairC.geo, this.mHair); this.hsw = { o: [0, 0, 0], v: [0, 0, 0] };
     this.hairM.material.side = THREE.DoubleSide;
     this.neck = loft(4, 12, this.mSkin);
@@ -6670,7 +6709,7 @@ class HeroFigure extends Figure {
     // (his free hand open, a fist round a grip: the reference's at rest are open; update() picks by what's in each hand)
     if (he) { const g = openHandGeometry(); this.openHands = [mesh(g, suit), mesh(g, suit)]; }
     if (!he) { // her hair's strands, the style picked (VEE_HAIR); the tie for the ponytail
-      const st = this.hairStyle || VEE_HAIR.loose; if (st.tie) this.tieM = mesh(new THREE.TorusGeometry(0.018, 0.007, 6, 12), suit);
+      const st = this.hairStyle || VEE_HAIR.tail; if (st.tie) this.tieM = mesh(new THREE.TorusGeometry(0.018, 0.007, 6, 12), suit);
       for (const sp of st.strands) { const tube = loft(sp.n, 8, this.mHair); this.ropes.push({ hair: 'strand', sp, a: new Rope3(sp.n, sp.seg, 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} } }); }
     }
   }
@@ -6682,7 +6721,12 @@ class HeroFigure extends Figure {
     S[0][0].copy(hc); S[0][1] = this.build.headR * 1.04 * s; S[1][0].copy(J.neck).lerp(hc, 0.4); S[1][1] = 0.055 * s;
     S[2][0].copy(J.shR); S[2][1] = 0.075 * s; S[3][0].copy(J.shL); S[3][1] = 0.075 * s;
     for (let k = 0; k < 3; k++) { S[4 + k][0].copy(J.neck).lerp(J.hip, 0.12 + k * 0.25); S[4 + k][1] = (0.13 - k * 0.012) * s; }
-    for (let i = 1; i < pts.length; i++) { const p = pts[i]; for (const [c, r] of S) { const dx = p.x - c.x, dy = p.y - c.y, dz = p.z - c.z, d2 = dx * dx + dy * dy + dz * dz; if (d2 < r * r && d2 > 1e-10) { const k = r / Math.sqrt(d2) - 1; p.x += dx * k; p.y += dy * k; p.z += dz * k; p.px += dx * k; p.py += dy * k; p.pz += dz * k; } } }
+    // (the head as the ellipsoid it's drawn as, headS: as a ball, hair stood 1.7 cm off her temples, her head being 14% narrower, 2026-10-06)
+    const hS = this.headS, X = this._hX, Y = this._hR, Z = this._hZ, rh = S[0][1];
+    for (let i = 1; i < pts.length; i++) { const p = pts[i];
+      { const dx = p.x - hc.x, dy = p.y - hc.y, dz = p.z - hc.z, a = (dx * X.x + dy * X.y + dz * X.z) / hS[0], b = (dx * Y.x + dy * Y.y + dz * Y.z) / hS[1], c = (dx * Z.x + dy * Z.y + dz * Z.z) / hS[2], d2 = a * a + b * b + c * c;
+        if (d2 < rh * rh && d2 > 1e-10) { const k = rh / Math.sqrt(d2) - 1, ox = (X.x * a * hS[0] + Y.x * b * hS[1] + Z.x * c * hS[2]) * k, oy = (X.y * a * hS[0] + Y.y * b * hS[1] + Z.y * c * hS[2]) * k, oz = (X.z * a * hS[0] + Y.z * b * hS[1] + Z.z * c * hS[2]) * k; p.x += ox; p.y += oy; p.z += oz; p.px += ox; p.py += oy; p.pz += oz; } }
+      for (let q = 1; q < S.length; q++) { const [c, r] = S[q], dx = p.x - c.x, dy = p.y - c.y, dz = p.z - c.z, d2 = dx * dx + dy * dy + dz * dz; if (d2 < r * r && d2 > 1e-10) { const k = r / Math.sqrt(d2) - 1; p.x += dx * k; p.y += dy * k; p.z += dz * k; p.px += dx * k; p.py += dy * k; p.pz += dz * k; } } }
   }
   get dressed() { return !Settings.get('inkLook'); }
   ribbonOn(k) { return !this.dressed || (k === 'scarf' && !!this.look.scarf); } // dressed, a hero wears their own hair, and Vee her scarf (Clyde's bright thing is his wraps)
@@ -6897,7 +6941,7 @@ class HeroFigure extends Figure {
       }
     }
     (this._hX || (this._hX = new V3())).copy(_dx); (this._hR || (this._hR = new V3())).copy(_dr); (this._hZ || (this._hZ = new V3())).copy(_dz); // (the head's frame, for the hair's strands below)
-    if (this.tieM) { this.tieM.position.copy(hc).addScaledVector(_dz, -b.headR * 0.95 * s).addScaledVector(_dr, b.headR * 0.5 * s); this.tieM.quaternion.copy(hq); }
+    if (this.tieM) { const ta = this.hairStyle && Array.isArray(this.hairStyle.tie) ? this.hairStyle.tie : [0.95, 0.5]; this.tieM.position.copy(hc).addScaledVector(_dz, -b.headR * ta[0] * s).addScaledVector(_dr, b.headR * ta[1] * s); this.tieM.quaternion.copy(hq); } // (where the style ties it: the blade tail's high on the crown)
     // the hands: mitts along the forearm, the thumb on the inside
     for (const [i, el, ha, sd] of [[0, J.elR, J.haR, 1], [1, J.elL, J.haL, -1]]) {
       // (his suit's fists the reference's: big, as wide as the wrist they end and near the forearm's girth, 2026-10-06; at 0.6 of the
@@ -6921,15 +6965,22 @@ class HeroFigure extends Figure {
       const fresh = !r.ok; r.ok = true;
       if (r.hair) {
         const sp = r.sp, R0 = b.headR * s;
-        if (sp) _da.copy(hc).addScaledVector(this._hZ, -sp.at[0] * R0).addScaledVector(this._hR, sp.at[1] * R0).addScaledVector(this._hX, sp.at[2] * R0);
+        if (sp) { const hS = this.headS; _da.copy(hc).addScaledVector(this._hZ, -sp.at[0] * R0 * hS[2]).addScaledVector(this._hR, sp.at[1] * R0 * hS[1]).addScaledVector(this._hX, sp.at[2] * R0 * hS[0]); } // (on the head as it's drawn, headS)
         else _da.copy(hc).addScaledVector(_dz, -b.headR * 0.98 * s).addScaledVector(_dr, b.headR * 0.5 * s);
         if (fresh || Math.abs(r.a.pts[0].x - _da.x) + Math.abs(r.a.pts[0].z - _da.z) > 2) r.a.reset(_da.x, _da.y, _da.z);
         r.a.update(_da.x, _da.y, _da.z, dt, { ...o, gravity: 8, flutter: 4 + spd * 0.8, wind: [wind[0] * 0.8, 1.2, wind[2] * 0.8] });
+        if (sp && sp.lift) { // (a tie's lift: the root's first points drawn toward a curve that leaves the tie along the style's direction and bends down, held less and less, so the tail arcs out of it and falls; pushed straight out, it hung in a hook)
+          const L = sp.lift, d = this._lift || (this._lift = new V3()), q = this._liftQ || (this._liftQ = new V3()), pts = r.a.pts; d.copy(this._hZ).multiplyScalar(-L[0]).addScaledVector(this._hR, L[1]).addScaledVector(this._hX, L[2]).normalize();
+          for (let i = 1; i <= sp.stiffN && i < pts.length; i++) { const p = pts[i], a = pts[i - 1], f = i / (sp.stiffN + 1), w = sp.stiff * (1 - f) * (1 - f); q.copy(d).lerp(_DOWN, f * 0.9).normalize(); p.x += (a.x + q.x * sp.seg - p.x) * w; p.y += (a.y + q.y * sp.seg - p.y) * w; p.z += (a.z + q.z * sp.seg - p.z) * w; }
+        }
         if (sp) this.hairCollide(r.a.pts, hc, J, s);
         if (r.tube) { // the strand's tube along the rope: full at the root, swelling a little, then tapering to its point
-          const pts = r.a.pts, n = pts.length, tg = this._tg || (this._tg = new V3()), r0 = sp ? sp.r0 : 0.031, bu = sp ? sp.bulge : 0.017, tp = sp ? sp.taper : 1.5, tip = sp ? sp.tip : 0.003, fl = sp ? sp.flat : 0.72, br = sp && sp.braid;
-          for (let i = 0; i < n; i++) { const a = pts[Math.max(0, i - 1)], e = pts[Math.min(n - 1, i + 1)]; tg.set(e.x - a.x, e.y - a.y, e.z - a.z).normalize(); limbFrame(tg, this._hX, X, Z);
-            const u = i / (n - 1), rr = ((r0 + bu * Math.sin(Math.min(1, u * 2.5) * Math.PI)) * (1 - Math.pow(u, tp)) + tip) * s * (br ? 1 + 0.22 * Math.abs(Math.sin(u * br * Math.PI)) : 1);
+          const pts = r.a.pts, n = pts.length, tg = this._tg || (this._tg = new V3()), r0 = sp ? sp.r0 : 0.031, bu = sp ? sp.bulge : 0.017, tp = sp ? sp.taper : 1.5, tip = sp ? sp.tip : 0.003, fl = sp ? sp.flat : 0.72;
+          // (wrap: its width round the head at its root, so a strand at the side lies flat on it; across the head, as the tail's, it stood out
+          // from the temples as a fin)
+          const wr = sp && sp.wrap ? (this._wr || (this._wr = new V3())).subVectors(pts[0], hc).cross(this._hR).normalize() : this._hX;
+          for (let i = 0; i < n; i++) { const a = pts[Math.max(0, i - 1)], e = pts[Math.min(n - 1, i + 1)]; tg.set(e.x - a.x, e.y - a.y, e.z - a.z).normalize(); limbFrame(tg, wr, X, Z);
+            const u = i / (n - 1), rr = ((r0 + bu * Math.sin(Math.min(1, u * 2.5) * Math.PI)) * (1 - Math.pow(u, tp)) + tip) * s;
             r.tube.ring(i, pts[i], X, tg, Z, (th) => { _LV[0] = Math.cos(th) * rr; _LV[1] = 0; _LV[2] = Math.sin(th) * rr * fl; return _LV; }); }
           r.tube.commit();
         } else { r.ra.update(r.a.pts); r.ra.mat.color.set(look.hair).multiplyScalar(FX.lit * 1.6); }
