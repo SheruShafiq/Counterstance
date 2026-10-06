@@ -599,20 +599,7 @@ What the user asked: "Why can't I aim the gun? I want both TPP and FPP options";
 
 **Build order once agreed:** both on the field and the swap (heroes as instances, CS-051) → his aim, camera and first person → the gun's ladder → his animation set (sheets first) → the Dome → the charge.
 
-### 3.8 Damage numbers · SETTLED
-On by default, optional off. Numbers scale without limit. Big Counters produce absurd numbers on purpose.
-- **As built** (2026-09-26):
-  - Quick hits on one enemy add up into one number.
-  - Numbers run plain to 99,999, then K, M, B, T, then scientific.
-  - Counters are gold and larger, returns cyan, hazards amber.
-- **Numbers as data** (2026-09-29, the default: "more codey or cyberpunky, blade runner, cyberpunk2077"): a monospaced readout that decodes in left to right, splits red and cyan for a beat, rises straight and flickers out, with a small code (CTR, RET, ABL, FIN, ENV, ×2). Settings → Classic damage numbers gives the old ones.
-
-### 3.9 Friendly fire · SETTLED
-In co-op, **basic attacks only** can hit your partner.
-
----
-
-### 3.8 Clyde, from scratch · BRAINSTORM (2026-10-07, CS-222)
+### 3.7c Clyde, from scratch · BRAINSTORM (2026-10-07, CS-222)
 
 Supersedes 3.7a and 3.7b once agreed; until then what's built stays playable. The order (the user): "brainstorm the mechanics in chat first then build, then animate".
 
@@ -627,6 +614,19 @@ Supersedes 3.7a and 3.7b once agreed; until then what's built stays playable. Th
 - **The ladder as impossible guns:** the hand cannon (a held breaker drills the street), the rail (a glowing tunnel through buildings), the storm (a one-hand rotary whose recoil slides him), the Sun Gun crazier: swept to cut buildings, ridden to fly, parries stacked into its charge with no ceiling, the city's lights drained block by block to charge it.
 
 **Asked:** the Kicker in his left hand or built into his left forearm; the ladder as forms or one gun growing; the Spider-Man swing (3.7b) kept or replaced by recoil; which ideas land.
+
+### 3.8 Damage numbers · SETTLED
+On by default, optional off. Numbers scale without limit. Big Counters produce absurd numbers on purpose.
+- **As built** (2026-09-26):
+  - Quick hits on one enemy add up into one number.
+  - Numbers run plain to 99,999, then K, M, B, T, then scientific.
+  - Counters are gold and larger, returns cyan, hazards amber.
+- **Numbers as data** (2026-09-29, the default: "more codey or cyberpunky, blade runner, cyberpunk2077"): a monospaced readout that decodes in left to right, splits red and cyan for a beat, rises straight and flickers out, with a small code (CTR, RET, ABL, FIN, ENV, ×2). Settings → Classic damage numbers gives the old ones.
+
+### 3.9 Friendly fire · SETTLED
+In co-op, **basic attacks only** can hit your partner.
+
+---
 
 ## 4. Defence
 
