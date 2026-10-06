@@ -48,4 +48,8 @@ Moved here from AGENTS.md §11 on 2026-10-05; read it before a big change, and a
 - **Measure the reference before reshaping toward it.** "Sleek" sounded like a small head and long thighs; measured (2026-10-06,
   image 20), her head was bigger than Vee's and her thighs and shins the same length: the long legs were her pointed feet. When a
   trace can't follow a drawing, read its widths by eye off a grid (`ref-grid.js`) into a spec (`body-match.js --arg spec=`).
+- **Review sheets that switch effects off hide what the player sees.** Every body sheet sets the body blur to 0, so after the suits
+  slimmed the bodies, the blur's copies (still sized for the old clothes, and drawn when only the camera moved) stood off both heroes
+  as translucent blocks, and the user found it first (2026-10-06). After a body change, look once with the game's own settings, the
+  camera moving (`dev/scenarios/blur-orbit.js`).
 

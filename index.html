@@ -89,6 +89,8 @@
   #try .panel { gap: 10px; }
   #try-rows { display: grid; gap: 14px; }
   .try-row { border-left: 2px solid rgba(244,239,228,0.15); padding: 4px 0 4px 12px; }
+  #try { background: rgba(6,6,9,0.94); } /* (2026-10-06: the dojo and the controls showed through and fought the words) */
+  .try-g { font: 700 12px/1.2 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: #ffcf5a; margin: 10px 0 -4px; }
   .try-h { font: 800 19px/1.2 var(--serif); color: var(--paper); }
   .try-w { font: 400 12px/1.35 var(--mono); color: var(--paper-dim); margin: 3px 0 6px; }
   .try-what { font: 400 13px/1.35 var(--mono); color: var(--paper); margin: 6px 0; }
@@ -282,7 +284,7 @@
       <button class="mi" id="p-resume" type="button"><span class="mi-k">Resume</span></button>
       <button class="mi" id="p-restart" type="button"><span class="mi-k" id="p-restart-k">Restart room</span><span class="mi-s" id="p-restart-s"></span></button>
       <button class="mi" id="p-options" type="button"><span class="mi-k">Controls &amp; settings</span></button>
-      <button class="mi" id="p-try" type="button"><span class="mi-k">Try options</span><span class="mi-s">Versions of a look, a sound or a move to switch between and pick</span></button>
+      <button class="mi" id="p-try" type="button"><span class="mi-k">Try options</span><span class="mi-s">The bodies: switch a part to compare</span></button>
       <button class="mi" id="p-pg" type="button" hidden><span class="mi-k">Go to · summon</span><span class="mi-s">Any station, any enemy, any hazard (Tab)</span></button>
       <button class="mi" id="p-coop" type="button"><span class="mi-k">Co-op</span></button>
       <button class="mi" id="p-quit" type="button"><span class="mi-k">Quit to title</span></button>
@@ -314,7 +316,7 @@
 
 <section id="try" class="overlay" hidden aria-labelledby="try-h">
   <div class="panel pg-panel">
-    <div class="pg-top"><div class="eyebrow" id="try-h">Try options</div><span class="pg-state">A is always what you approved · switch, play, and say what you think · saved in this browser</span></div>
+    <div class="pg-top"><div class="eyebrow" id="try-h">Try options</div><span class="pg-state">The bodies as they are now · each row shows what's on · tap another to compare · saved in this browser</span></div>
     <div id="try-rows"></div>
     <p id="try-copied" class="try-w"></p>
     <textarea id="try-out" readonly hidden rows="3" aria-label="Your picks"></textarea>

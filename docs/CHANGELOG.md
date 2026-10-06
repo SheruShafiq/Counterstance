@@ -4,6 +4,21 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-06 · The translucent blocks when the camera moved (the body blur)
+
+- **Asked:** "What's that weird translucent, white block I keep seeing on both characters everytime I move the camera even the slightest bit...? It's really annoying."
+- **Found (dev/scenarios/blur-orbit.js):** the body blur (Settings: "Character and blade blur", on) judged motion relative to the camera, so a hero standing still while the camera orbited at a mouse's pace counted as moving: up to 10 translucent, rim-lit copies of each limb stacked on the spot (50 for Vee, 49 for Clyde in a frame). Its cylinders were still the old clothes' (Vee's shin 24 cm across), so on the slim suits they stood off the body as blocks. Every review sheet turns the blur off, which is why no render showed it.
+- **Fixed:** a part is blurred only if it moved in the world too (5 cm a frame; 6 for a blade); in the suits the blur and the afterimages take the suit's girths. Check `blurOrbit`: orbiting draws 0 copies, a double jump's somersault still draws 76 (Vee) and 73 (Clyde).
+- **Checked:** 52 checks pass; the orbit, an attack, a somersault, both heroes. **Not checked:** in the user's hands.
+
+## 2026-10-06 · The suits by default; Try options cut down to the bodies; Clyde's body approved
+
+- **Asked:** "I tested Clyde's body in game, and it looks INCREDIBLE compared to everything so far, try options are confusing as hell I have no idea what am turning off or on, and I can't test a thing about Vee's body because all her clothes are still on"; and "forget every existing feature or choice, we have a sharp goal right now, which is to get the bodies right".
+- **Why it confused:** eleven lettered rows that depended on each other (the heels did nothing without the suit, the skin row nothing out of it, Clyde's "body A" silently became his suit body) and the suits off by default, so the body to judge was two switches deep.
+- **Built:** both heroes in their suits by default, on the one skin (cleaner, and cheaper: 0.09 ms a frame against 0.2-0.32 for the tubes), Vee on her heels and longer legs; the page shows only Vee (feet, legs) and Clyde (hair, ears, chin), in words, the chosen one lit, a line on what it looks like; the old outfits, the skin method, Clyde's old bodies and the two combat options hidden at their defaults (`hide`, `def` in variant.js); the picks saved before reset once (`REV`); the HUD's TRYING line in words; a darker backdrop (the dojo fought the words on the phone). Clyde's suit body approved (BOARD §5).
+- **Checked:** 51 checks pass (the options check reads each row's default); the page at 1280x900 and on the phone (852x393, `dev/scenarios/try-page.js`); both heroes boot suited (the model sheet with no arguments).
+- **Not checked:** in the user's browser (their saved picks reset on first load); co-op with one machine updated and the other not.
+
 ## 2026-10-06 · Vee measured against her reference and reshaped; heels and longer legs as options; Clyde's hair F
 
 - **Asked:** "For Clyde I love his C silhouette the most because of those hair strands sticking out but overall A is his best hair. Vee's figure is starting to come together but still looks no where near as sleek as the original design reference" (with 14 references, 9 new: dev/refs/alienx, gitignored).

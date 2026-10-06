@@ -250,11 +250,13 @@ check('landing', () => {
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
 });
 
-// ── Options to try (CS-199): A is what the user approved and is what everyone gets until they pick; every option switches and
-// does what it says: level 3's lost beats come back with B, the parry's glow follows the pick, overheads keep to their plane ──
+// ── Options to try (CS-199): each defaults to its `def` (the first option where there's none) until the user picks; every option
+// switches and does what it says: the parry's glow follows the pick, overheads keep to their plane. (2026-10-06, the re-cut for the
+// bodies: the suits, the one skin, Vee's heels and longer legs are the defaults; the page shows only the rows that aren't hidden) ──
 check('variants', () => {
   const out = [], bad = [], saved = { ...Variant.v };
-  for (const [id, d] of Object.entries(Variant.defs)) { Variant.v[id] = undefined; if (Variant.get(id) !== d.opts[0][0]) bad.push(`${id} doesn't default to ${d.opts[0][0]}`); }
+  for (const [id, d] of Object.entries(Variant.defs)) { Variant.v[id] = undefined; const want = d.def || d.opts[0][0]; if (Variant.get(id) !== want) bad.push(`${id} doesn't default to ${want}`); }
+  for (const [id, want] of [['veeLook', 'B'], ['clydeLook', 'B'], ['suitSkin', 'B'], ['veeFeet', 'B'], ['veeBody', 'B'], ['clydeHair', 'A']]) if (Variant.def(id) !== want) bad.push(`${id}: the default is ${Variant.def(id)}, not ${want}`);
   // the overhead's path: slash3 halfway down, how far the blade points out to the side (in the chest's frame)
   const side = (key) => { Variant.v.bladeArc = key; const p = basePose(); Animator.evalClip(A.slash3, 0.16, copyPose(A.STANCE), p); return Math.abs(Math.sin(p.bY) * Math.cos(p.bP)); };
   const sa = side('A'), sb = side('B'); out.push(`slash3 halfway, the blade out to the side: A ${sa.toFixed(2)}, B ${sb.toFixed(2)}`);
@@ -340,6 +342,22 @@ check('veeHeels', () => {
   for (const [k, v] of keep) Variant.set(k, v); SKIN_CACHE.clear();
   Variant.set('veeFeet', 'A'); Variant.set('veeBody', 'A'); if (!(BUILD.vee.hipH === 0.96 && !BUILD.vee.heel && BUILD.vee.sh === 0.48)) bad.push('not put back: ' + JSON.stringify([BUILD.vee.hipH, BUILD.vee.heel, BUILD.vee.sh]));
   for (const [k, v] of keep) Variant.set(k, v); Player.setHero('vee', true);
+  return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join('; ') : '') + errsOut() };
+});
+
+// ── The body blur only for parts that moved (2026-10-06, the user: "What's that weird translucent, white block I keep seeing on both
+// characters everytime I move the camera even the slightest bit"): with the hero standing and the camera orbiting at a mouse's pace
+// (3° a frame) no copies are drawn, body or blade; a double jump's somersault still blurs ──
+check('blurOrbit', () => {
+  const out = [], bad = [], keep = [Settings.get('bodyBlur'), Settings.get('objectBlur'), Settings.get('motionFx')], yaw0 = Cam.yaw; Settings.set('bodyBlur', 1); Settings.set('objectBlur', 1); Settings.set('motionFx', 1);
+  for (const hero of ['vee', 'clyde']) {
+    const P = fresh(); P.setHero(hero, true); place(-95, 0, 0); __run(0.8);
+    let orbit = 0; __run(0.3, () => { Cam.yaw += 0.052; orbit = Math.max(orbit, MotionBlur.dark.m.count + MotionBlur.glow.m.count); });
+    __run(0.5); tap('Space'); __run(0.35); tap('Space'); let flip = 0; __run(0.3, () => { flip = Math.max(flip, MotionBlur.dark.m.count); }); __run(1.2);
+    out.push(`${hero}: orbiting ${orbit} copies, somersault ${flip}`); if (orbit) bad.push(hero + ' blurs while only the camera moves'); if (!flip) bad.push(hero + ' no blur in a somersault');
+  }
+  // (put back: the camera's turn and Vee, or the checks after it aim the wrong way, 2026-10-06: seven failed)
+  Settings.set('bodyBlur', keep[0]); Settings.set('objectBlur', keep[1]); Settings.set('motionFx', keep[2]); Cam.yaw = yaw0; Player.setHero('vee', true); fresh();
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join('; ') : '') + errsOut() };
 });
 

@@ -1450,7 +1450,10 @@ class HeroFigure extends Figure {
       }
     }
     for (const p of this.parts) if (p.sim) p.warm = true;
-    { const S = this.segs, big = look === DRESS.clyde, rad = big ? [0.19, 0.078, 0.057, 0.078, 0.057, 0.115, 0.095, 0.115, 0.095, 0.112] : [0.16, 0.056, 0.045, 0.056, 0.045, 0.1, 0.12, 0.1, 0.12, 0.1]; for (let i = 0; i < rad.length; i++) S[i][2] = rad[i] * s; } // the afterimages and blur take the dressed shape
+    // (in the suits the afterimages and the blur take the suit's own girths, from the body's: the clothes' were up to three times a
+    // suited limb's, and stood off it as translucent blocks, 2026-10-06)
+    { const S = this.segs, big = look === DRESS.clyde, R0 = b.r, rad = this.outfit !== 'A' ? [R0.torsoW * (big ? 0.66 : 0.58), R0.ua * 0.9, R0.fa * (big ? 1 : 0.85), R0.ua * 0.9, R0.fa * (big ? 1 : 0.85), R0.th * 0.85, R0.sh * 0.72, R0.th * 0.85, R0.sh * 0.72, b.headR * 0.9]
+      : big ? [0.19, 0.078, 0.057, 0.078, 0.057, 0.115, 0.095, 0.115, 0.095, 0.112] : [0.16, 0.056, 0.045, 0.056, 0.045, 0.1, 0.12, 0.1, 0.12, 0.1]; for (let i = 0; i < rad.length; i++) S[i][2] = rad[i] * s; } // the afterimages and blur take the dressed shape
     // the neck, the head, the hair
     const hc = this._hc || (this._hc = new V3()); hc.copy(J.head).addScaledVector(hu, (look === DRESS.clyde ? -0.034 : this.outfit !== 'A' ? -0.006 : -0.024) * s); // seated a little lower than the rig's head point: a shorter neck (her suit's neck the reference's, longer)
     this.chains.neck.set([_da.copy(J.neck).addScaledVector(hu, -0.04 * s), _dv.copy(hc).addScaledVector(hu, -0.03 * s)], 0.01);

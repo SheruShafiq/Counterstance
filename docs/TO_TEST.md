@@ -2,7 +2,7 @@
 
 ## Vee, sleeker; Clyde's hair F (2026-10-06)
 
-- [ ] Vee in the suit (outfit B, "The suits' skin" B): the new hips, waist, legs, neck and head. Then Try options → "Vee's feet" B (heels) and "Vee's body" B (long legs), each alone and together: run, jump, land, slide, a Counter. Does she move as well? Do the approved moves still feel the same?
+- [ ] Vee's body (2026-10-06: both heroes now start in their suits; nothing to switch on): run, jump, land, slide, a Counter. Then pause → Try options → Vee → Feet "flat" and Legs "as before" to compare. Does she move as well? Do the approved moves still feel the same?
 - [ ] Clyde's hair F: A with C's strands.
 
 ## Clyde's head, Vee's shoulders (2026-10-06)

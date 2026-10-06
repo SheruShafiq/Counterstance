@@ -511,8 +511,11 @@ const MotionBlur = {
       if (!fresh && amt > 0) for (let i = 0; i < S.length; i++) {
         const a = S[i][0], b = S[i][1], o = i * 6, r = S[i][2], blade = i === S.length - 1;
         const dax = a.x - Q[o] - cx, day = a.y - Q[o + 1] - cy, daz = a.z - Q[o + 2] - cz, dbx = b.x - Q[o + 3] - cx, dby = b.y - Q[o + 4] - cy, dbz = b.z - Q[o + 5] - cz;
-        const m = Math.max(Math.hypot(dax, day, daz), Math.hypot(dbx, dby, dbz)), raw = Math.hypot(a.x - Q[o], a.y - Q[o + 1], a.z - Q[o + 2]);
-        if (m < (blade ? 0.09 : 0.07) || raw > 2.5 || (blade && a.distanceToSquared(b) < 1e-4)) continue;
+        const m = Math.max(Math.hypot(dax, day, daz), Math.hypot(dbx, dby, dbz)), raw = Math.hypot(a.x - Q[o], a.y - Q[o + 1], a.z - Q[o + 2]), rawB = Math.hypot(b.x - Q[o + 3], b.y - Q[o + 4], b.z - Q[o + 5]);
+        // (and only a part that moved in the world: the copies run from where it was to where it is, so a part the camera swung past
+        // while it stayed put got them all stacked on itself, a translucent block; 2026-10-06, the user: "What's that weird
+        // translucent, white block I keep seeing on both characters everytime I move the camera even the slightest bit")
+        if (m < (blade ? 0.09 : 0.07) || raw > 2.5 || Math.max(raw, rawB) < (blade ? 0.06 : 0.05) || (blade && a.distanceToSquared(b) < 1e-4)) continue;
         const K = Math.min(blade ? 18 : 10, Math.ceil(m / (blade ? 0.028 : 0.045))); // dense enough to overlap: a smear, not a fan of strands
         for (let k = 1; k <= K; k++) {
           const t = k / (K + 1), w = Math.pow(t, 1.3) * amt; // nearer now: more of it

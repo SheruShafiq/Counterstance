@@ -28,6 +28,11 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-200 | "start with Vee too, I noticed that the run was hanging waiting on me for some basic permissions this morning despite me having enabled bypass permission ... lets do focused runs from now on instead of multi agents, that way I can also keep an active eye on what you are upto" | **done** Vee's shoulders, neck and hair; focused single-agent passes from now (memory, lessons) |
 | FB-201 | "For Clyde I love his C silhouette the most because of those hair strands sticking out but overall A is his best hair." | **built** F: A with C's strands (Try options → "Clyde's hair"); questioned: A was "genuinely fuck that hair" this morning (chat, 2026-10-06) |
 | FB-202 | "Vee's figure is starting to come together but still looks no where near as sleek as the original design reference. I'll get you more reference to compare from multiple angles and perspectives...." (14 images) | **built** measured against image 20 and reshaped; heels and longer legs as options |
+| FB-203 | "Heels are fully optional man, none of my old requests really matter until we get the bodies right, and we'll come up with something new as we go, forget every existing feature or choice, we have a sharp goal right now, which is to get the bodies right, nothing else matters." | **noted** the phase's rule (GDD 16.1, memory); heels on by default (chat, 2026-10-06) |
+| FB-204 | "I tested Clyde's body in game, and it looks INCREDIBLE compared to everything so far" | **approved** his suit body (BOARD §5) |
+| FB-205 | "try options are confusing as hell I have no idea what am turning off or on" | **fixed** the page cut to the body parts, by hero, in words, each row saying what's on; picks reset once |
+| FB-206 | "I can't test a thing about Vee's body because all her clothes are still on." | **fixed** the suits are the default for both heroes |
+| FB-207 | "What's that weird translucent, white block I keep seeing on both characters everytime I move the camera even the slightest bit...? It's really annoying." | **fixed** the body blur drew copies when only the camera moved, sized for the old clothes; check `blurOrbit` (chat, 2026-10-06) |
 
 ## 2026-10-05 (in chat, after the subtle prompt)
 
