@@ -8,3 +8,8 @@ digest, where things stand; if you don't see it, run `node dev/tools/digest.mjs`
 entry and your card moved on BOARD.md; the other docs only when they apply (AGENTS §6).
 
 @AGENTS.md
+
+**Current phase (2026-10-06): the heroes' bodies, nothing else** (the user: "forget every existing feature or choice ... get the bodies
+right"). Focused single-agent passes the user can watch, no workflows. Judge every body change from six sides and in motion
+(`dev/scenarios/hero-close.js`, `feet-close.js`, `upper-body.js --arg head=1`, `hair-styles.js`), never the front alone. Try options
+stay few, by hero, in words. Where it stands and what's next: BOARD.md CS-208.
