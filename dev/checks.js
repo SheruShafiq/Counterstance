@@ -256,7 +256,7 @@ check('landing', () => {
 check('variants', () => {
   const out = [], bad = [], saved = { ...Variant.v };
   for (const [id, d] of Object.entries(Variant.defs)) { Variant.v[id] = undefined; const want = d.def || d.opts[0][0]; if (Variant.get(id) !== want) bad.push(`${id} doesn't default to ${want}`); }
-  for (const [id, want] of [['veeLook', 'B'], ['clydeLook', 'B'], ['suitSkin', 'B'], ['veeBody', 'B']]) if (Variant.def(id) !== want) bad.push(`${id}: the default is ${Variant.def(id)}, not ${want}`);
+  for (const [id, want] of [['veeLook', 'B'], ['clydeLook', 'B'], ['suitSkin', 'B'], ['clydePants', 'cargo']]) if (Variant.def(id) !== want) bad.push(`${id}: the default is ${Variant.def(id)}, not ${want}`);
   // the overhead's path: slash3 halfway down, how far the blade points out to the side (in the chest's frame)
   const side = (key) => { Variant.v.bladeArc = key; const p = basePose(); Animator.evalClip(A.slash3, 0.16, copyPose(A.STANCE), p); return Math.abs(Math.sin(p.bY) * Math.cos(p.bP)); };
   const sa = side('A'), sb = side('B'); out.push(`slash3 halfway, the blade out to the side: A ${sa.toFixed(2)}, B ${sb.toFixed(2)}`);
@@ -324,19 +324,15 @@ check('suitSkin', () => {
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join('; ') : '') + errsOut() };
 });
 
-// ── Vee's longer legs (2026-10-06, Try options → Vee → Legs, "longer" by default): her hips 7 cm higher on the same pose, the shins
-// 53 cm; the skin builds closed on that body (SKIN_AUDIT); and switched back, she is as she was ──
+// ── Vee's longer legs (2026-10-06; hers since her design was settled, the night of 2026-10-06): her hips 1.03 m up on the same pose, the
+// shins 53 cm; the skin builds closed on that body (SKIN_AUDIT) ──
 check('veeLegs', () => {
-  const out = [], bad = [], keep = ['veeLook', 'veeBody', 'suitSkin'].map((k) => [k, Variant.get(k)]), near = (a, b, t = 0.012) => Math.abs(a - b) < t;
-  const stand = () => { const P = fresh(); P.setHero('vee', true); place(-95, 0, 0); __run(0.6); const J = P.J; return { hip: J.hip.y - P.y, shin: J.knR.distanceTo(J.ftR), fig: P.fig }; };
-  Variant.set('veeLook', 'B'); Variant.set('suitSkin', 'B'); Variant.set('veeBody', 'A'); const a = stand();
-  SKIN_AUDIT = true; SKIN_CACHE.clear(); Variant.set('veeBody', 'B'); const l = stand(); SKIN_AUDIT = false;
-  out.push(`longer legs: the hips ${(100 * (l.hip - a.hip)).toFixed(1)} cm higher, the shins ${(100 * l.shin).toFixed(1)} cm`);
-  if (!near(l.hip - a.hip, 0.07, 0.02) || !near(l.shin, 0.53, 0.01)) bad.push('the long legs');
-  const sk = l.fig.skin, au = sk && sk.b.audit; if (!au || !(au.open === au.ends && !au.three && !au.sameWay && !au.folds && !au.centreFolds && au.minAreaMm2 > 0.5)) bad.push('the skin on the long legs');
+  const out = [], bad = [], near = (a, b, t = 0.012) => Math.abs(a - b) < t;
+  const P = fresh(); SKIN_AUDIT = true; SKIN_CACHE.clear(); Variant.rebuild('vee'); P.setHero('vee', true); place(-95, 0, 0); __run(0.6); SKIN_AUDIT = false; const J = P.J, hip = J.hip.y - P.y, shin = J.knR.distanceTo(J.ftR); // (made again, so it audits itself)
+  out.push(`her legs: the hips ${(100 * hip).toFixed(1)} cm up, the shins ${(100 * shin).toFixed(1)} cm`); if (!near(BUILD.vee.hipH, 1.03, 0.001) || !near(shin, 0.53, 0.01)) bad.push('the long legs');
+  const sk = P.fig.skin, au = sk && sk.b.audit; if (!au || !(au.open === au.ends && !au.three && !au.sameWay && !au.folds && !au.centreFolds && au.minAreaMm2 > 0.5)) bad.push('the skin on the long legs');
   else out.push('the skin on them closed, none folded');
-  Variant.set('veeBody', 'A'); if (!(BUILD.vee.hipH === 0.96 && BUILD.vee.sh === 0.48)) bad.push('not put back: ' + JSON.stringify([BUILD.vee.hipH, BUILD.vee.sh]));
-  for (const [k, v] of keep) Variant.set(k, v); SKIN_CACHE.clear(); Player.setHero('vee', true);
+  SKIN_CACHE.clear(); Player.setHero('vee', true);
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join('; ') : '') + errsOut() };
 });
 
@@ -371,10 +367,10 @@ check('viewer', () => {
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
 });
 
-// ── The clothes over the suits (2026-10-06, night; GDD 16.1): both heroes dressed by default (her trousers, a fitted shell from the waist
-// over the seat and two free legs, her ribbon; his trousers, wraps and their ends); her trousers' hems alive at a run (FB-176: "only animate
-// and flow when she comes to a still stand") and calm at rest (the same night: "everytime she walks they bounce around so much"); "off"
-// brings back the bare suit ──
+// ── The clothes over the suits (2026-10-06, night; GDD 16.1): both heroes dressed (her trousers, a fitted shell from the waist over the
+// seat and two free legs, her ribbon; his trousers, wraps and their ends); her trousers' hems alive at a run (FB-176: "only animate and flow
+// when she comes to a still stand") and calm at rest (the same night: "everytime she walks they bounce around so much"); his trousers'
+// options each what they say ──
 check('clothes', () => {
   const out = [], bad = [], P = fresh(); errs0();
   // (the hem against its own drawn shape, so the leg's swing is taken out: what the cloth itself does)
@@ -391,8 +387,11 @@ check('clothes', () => {
       out.push(`her hem's own motion: ${(rest * 100).toFixed(1)} cm at rest (the breeze), ${(run * 100).toFixed(1)} cm at a run (in 0.1 s)`); if (!(rest < 0.04) || !(run > 0.06) || !(run > rest * 4)) bad.push('the hem: still at a run, or restless at rest');
     }
   }
-  Variant.set('veeClothes', 'off'); P.setHero('vee', true); __run(0.3); const bare = !P.fig.shells && !P.fig.band && !P.fig.parts.some((p) => p.cloth);
-  out.push(`off: the bare suit ${bare}`); if (!bare) bad.push('off still dressed'); Variant.set('veeClothes', 'on'); P.setHero('vee', true); __run(0.2);
+  // (his trousers' options: each makes its trousers, "none" leaves the wraps alone; the wrap ends at the side, or none)
+  const keepP = Variant.get('clydePants'), keepE = Variant.get('clydeEnds'), got = [];
+  for (const k of ['cargo', 'tapered', 'none']) { Variant.set('clydePants', k); P.setHero('clyde', true); __run(0.3); const f = P.fig, n = f.parts.filter((p) => p.cloth).length, w = f.parts.filter((p) => p.k === 'limb' && p.l.mesh.material === f.mWrap).length; got.push(`${k} ${n} legs`); if ((k === 'none' ? n !== 0 : n !== 2) || w !== 4) bad.push(`his ${k} trousers`); }
+  Variant.set('clydeEnds', 'none'); P.setHero('clyde', true); __run(0.2); const ends = P.fig.ropes.filter((r) => r.tail && r.tail[0] === 'l').length; if (ends) bad.push('his wrap ends not tucked in');
+  out.push(`his trousers: ${got.join(', ')}; ends tucked in: ${!ends}`); Variant.set('clydePants', keepP); Variant.set('clydeEnds', keepE); P.setHero('vee', true); __run(0.2);
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
 });
 

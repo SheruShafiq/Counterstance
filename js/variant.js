@@ -45,35 +45,25 @@ const Variant = {
       opts: [['A', 'tubes, as before', 'the torso, each limb and the neck their own surface, stuck together at the joints'],
         ['B', 'one skin', 'one continuous surface, the same shapes: the shoulders, armpits, hips, crotch and neck blend by construction']],
     },
-    // (2026-10-06, the user: "Vee's figure is starting to come together but still looks no where near as sleek as the original design
-    // reference". Measured off image 20: her thigh and shin are the reference's length; its legs are longer by its pointed feet and a
-    // shorter torso)
-    // (2026-10-06, evening, the user: "I like the pony tail the most on her but that's only because it's the one that looks the most
-    // normal... I need something cooler for her": the ponytail the default, the loose hair and the braid gone, three new to try. Her hair
-    // is black on black, so each is a different shape against the rim, and moves its own way)
-    veeHair: {
-      // (the blade tail her default, 2026-10-06, night: the user's pick, "I also love Vee's hair", then, seeing the ponytail in the renders: "where
-      // are Vee's hair that I liked??")
-      group: 'vee', def: 'blade', name: 'Hair', short: "Vee's hair",
-      opts: [['tail', 'ponytail', 'high, fuller: four strands from the tie, each tip apart'],
-        ['blade', 'blade tail', 'tied high on the crown, it rises before it falls: long flat locks to sharp points, two thin locks framing the face (yours)'],
-        ['bob', 'sharp bob', 'cut to the jaw, the long neck bare under it; two long locks in front, past the chin, to points'],
-        ['side', 'swept to one side', 'parted deep and swept over: one side short behind the ear, the other long over the shoulder in pointed locks']],
+    // (Vee's rows went with her final design, 2026-10-06, night, the user: "I am happy to announce that Vee as of now is perfected ... This is
+    // it, this is our final design": the blade tail, the longer legs and her clothes are simply hers now)
+    // (Clyde's trousers, the same night, the user: "his pants just look a little too fluff, like too much, and or like too wide ... it doesnt look
+    // as stylish as I was hoping for, like he looked better naked... give me some suggestions what to do with him": the balloons made his V a
+    // bowling pin from the front, as wide at the knees as the shoulders, and hid the long legs. Four to pick from, the suggestion first)
+    clydePants: {
+      // (then the user's eight references, techwear cargo joggers: "just the pants though not the socks or the shoes, the leg wraps and current
+      // feet stay as is"; cargo first, the same cut plain, none. The balloons and the slim cut went: neither is in the references)
+      group: 'clyde', def: 'cargo', name: 'Trousers', short: "Clyde's trousers",
+      opts: [['cargo', 'cargo (your references)', 'roomy through the seat and thigh, tapering, stacked over the wraps; a bellows pocket on each thigh, webbing straps hanging from them and one from his right hip, clips at their ends'],
+        ['tapered', 'plain', 'the same cut, without the pockets and straps'],
+        ['none', 'none', 'the suit, the leg wraps and the forearm wraps, nothing else ("he looked better naked")']],
     },
-    // (the clothes over the suits, 2026-10-06, night; the user: "lets put some clothes and accessories on them": on by default; off is the
-    // bare suit they approved, to compare)
-    veeClothes: {
-      group: 'vee', def: 'on', name: 'Clothes', short: "Vee's clothes",
-      opts: [['on', 'on', 'her wide trousers over the suit, to the floor'], ['off', 'the bare suit', 'the suit alone, as you approved it']],
-    },
-    clydeClothes: {
-      group: 'clyde', def: 'on', name: 'Clothes', short: "Clyde's clothes",
-      opts: [['on', 'on', 'his baggy trousers wrapped high up the calf, his forearms wrapped'], ['off', 'the bare suit', 'the suit alone, as you approved it']],
-    },
-    veeBody: {
-      group: 'vee', def: 'B', name: 'Legs', short: "Vee's legs",
-      opts: [['A', 'as before', 'her old proportions'],
-        ['B', 'longer', "the shins 5 cm longer, the thighs 2, the torso 2 cm shorter: nearer the reference's proportions (the same moves on longer legs)"]],
+    // (and the wraps' loose ends, the user: "the leftover flying ribbon thingies of his leg wraps seem misplaced and also a little too thin": they
+    // hung from behind the calf, edge-on from most sides, so they read as strings)
+    clydeEnds: {
+      group: 'clyde', def: 'side', name: 'Wrap ends', short: "Clyde's wrap ends",
+      opts: [['side', 'at the side, wider', 'knotted on the outside of each leg under the knee, two ends twice as wide, turned to show from the front and the side'],
+        ['none', 'none', 'tucked in: the wraps alone']],
     },
     clydeBody: {
       hide: true,
@@ -92,7 +82,7 @@ const Variant = {
   def(id) { const d = this.defs[id]; return d ? d.def || d.opts[0][0] : 'A'; },
   get(id) { const d = this.defs[id]; return (d && this.v[id] && d.opts.some((o) => o[0] === this.v[id])) ? this.v[id] : this.def(id); },
   is(id, key) { return this.get(id) === key; },
-  set(id, key) { this.v[id] = key; this.save(); if (/^clyde(Body|Look)$/.test(id) && typeof applyClydeBody === 'function') { applyClydeBody(clydeBodyKey()); this.rebuild('clyde'); } if (/^vee(Body|Look)$/.test(id) && typeof applyVeeBody === 'function') applyVeeBody(); if (id === 'veeLook' || id === 'veeBody' || id === 'veeHair' || id === 'veeClothes') this.rebuild('vee'); if (id === 'clydeClothes') this.rebuild('clyde'); if (id === 'suitSkin') { this.rebuild('vee'); this.rebuild('clyde'); } if (/Look$|^suitSkin$|^clydeBody$|^veeBody$/.test(id) && typeof prebuildSuits === 'function') prebuildSuits(); },
+  set(id, key) { this.v[id] = key; this.save(); if (/^clyde(Body|Look)$/.test(id) && typeof applyClydeBody === 'function') { applyClydeBody(clydeBodyKey()); this.rebuild('clyde'); } if (id === 'veeLook') this.rebuild('vee'); if (id === 'clydePants' || id === 'clydeEnds') this.rebuild('clyde'); if (id === 'suitSkin') { this.rebuild('vee'); this.rebuild('clyde'); } if (/Look$|^suitSkin$|^clydeBody$/.test(id) && typeof prebuildSuits === 'function') prebuildSuits(); },
   rebuild(h) { for (const P of [typeof Player !== 'undefined' && Player, typeof Partner !== 'undefined' && Partner]) { if (!P || !P.figs || !P.figs[h]) continue; P.figs[h].setVisible(false); P.figs[h].dispose(); delete P.figs[h]; if (P.hero === h && P.useFig) P.useFig(h); } }, // a body option: the figure made again
   // what is switched from its default right now, in words, for the HUD's corner and a bug report
   label(id) { const d = this.defs[id], o = d.opts.find((q) => q[0] === this.get(id)); return o ? o[1] : this.get(id); },
@@ -107,6 +97,7 @@ const Variant = {
   build() {
     const box = document.getElementById('try-rows'); if (!box || box.dataset.built) return this.sync(); box.dataset.built = '1';
     for (const [g, title] of [['vee', 'Vee, in her suit'], ['clyde', 'Clyde, in his suit']]) {
+      if (!Object.values(this.defs).some((d) => !d.hide && d.group === g)) continue; // (Vee's design is final: no rows, no heading)
       const head = document.createElement('div'); head.className = 'try-g'; head.textContent = title; box.appendChild(head);
       for (const [id, def] of Object.entries(this.defs)) {
         if (def.hide || def.group !== g) continue;

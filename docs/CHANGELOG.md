@@ -4,6 +4,14 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-06 · Vee final; Clyde's trousers from the references: cargo, plain or none; his wrap ends at the side (CS-220)
+
+- **Asked:** "Vee as of now is perfected ... This is it, this is our final design" and "mark Vee as completed"; Clyde: "his pants just look a little too fluff ... like he looked better naked ... the leftover flying ribbon thingies of his leg wraps seem misplaced and also a little too thin. But yeah give me some suggestions"; then eight references, techwear cargo joggers, "just the pants ... the leg wraps and current feet stay as is". Next, after the designs: "redo anims, and rework Clyde's combat from ground up".
+- **Vee:** her final design is simply hers: the blade tail, the longer legs and her clothes are no longer options (the ponytail, the bob, the side sweep and their scalps gone; `veeHair`, `veeBody`, `veeClothes` gone; the Try page shows no Vee heading). Cards: CS-221 (her core reacting to play), CS-222 (Clyde's combat from the ground up), CS-207 (the animations) after the designs.
+- **Clyde:** why the balloons failed: his V became a bowling pin, ~32 cm across at each knee, the legs hidden. Try options → Clyde → Trousers: **cargo** (the default, from the references: roomy through the seat and thigh, tapering, two soft stacks above the wraps, a bellows pocket on the outside of each thigh, webbing straps hanging from them and one from his right hip, each ending in a clip that catches the light; the straps anchored on the trousers' own cloth as it moves, kept off his legs, heavy enough to swing rather than stream), **plain** (the same cut), **none**. Wrap ends: **at the side** (knotted on the outside under the knee, twice as wide, a quarter twist so they show from the front and the side) or **none**. The balloons and the slim cut went (neither in the references).
+- **Checked:** 54 checks pass (`clothes` covers his three trousers and the ends tucked in; `veeLegs` audits her skin on her own legs); the three trousers from four sides in the game's look and clay, walking, running and sprinting (`clyde-pants.js`, `cloth-walk.js`). A glow in my comparison sheet came from the script's own reopening of the viewer: switching in the viewer, closing and reopening it, are all clean.
+- **Not checked:** the straps in a fight (the guns, the wheel); the phone.
+
 ## 2026-10-06 · The suits lit (cores, data lines), Clyde's console, Vee's katana; a setting for the cloth (CS-220 stage 2, CS-180)
 
 - **Asked (picked):** "their core at the lower back like we discussed as well and small little data lines, razer thin streaks here and there across the body for a stylish look"; "Vee's katana"; "Clyde's console".

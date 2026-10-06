@@ -3,7 +3,7 @@
 ## The heroes dressed, lit and armed (2026-10-06, night; CS-220, CS-180)
 
 - [ ] Both heroes in the model viewer (title → Model viewer) and in play: Vee's wide trousers and Clyde's baggy ones at rest, walking, running, sprinting, stopping, jumping, in the wheel and the dive. Calm enough now, or still too much? Too little anywhere?
-- [ ] Vee's hips and seat, bare (Try options → Vee → Clothes → the bare suit) and dressed: about right now, or more?
+- [ ] Clyde's trousers (Try options → Clyde → Trousers, or the viewer's row): cargo (from your references, the default), plain, none; and his Wrap ends (at the side, or none). Which is him?
 - [ ] Vee's ribbon at her neck (a band, a knot behind her left ear, two loose ends); Clyde's wraps on his calves and forearms, their ends.
 - [ ] The cores (the small of the back, just above the waistband) and the data lines: they brighten as your Weight grows and go out with every parry. Too few, too many, too bright, too faint? Watch from the play camera: the core is what you see most.
 - [ ] Clyde's console on his left forearm: its screen fills with the Weight.
