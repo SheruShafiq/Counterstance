@@ -1,3 +1,4 @@
 - All counters need an air variant, with distinct poses more matched for air use, star for example needs an air freindly pose, thunder clap and flash needs to be Z axis to begin with, same for dragon as well, release too.
 - DESTRUCTABLE ENVOIRNMENTS (WIP)
 - Clyde should have alot of his maneuvers with his shotgun, charge his shotgun downwards for a high jump, charge his shotgun aimed at his back for charged sprint, use his shotgun for both offensive and mobility purposes.
+- Juvenile affection plays during the opening cutscene.

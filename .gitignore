@@ -11,3 +11,4 @@ dev/trailer/env.sh
 dev/.venv/
 dev/models/
 dev/refs/
+.DS_Store
