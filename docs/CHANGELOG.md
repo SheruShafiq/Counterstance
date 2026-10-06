@@ -4,6 +4,15 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-06 · Clyde's head as options (hair, ears, chin); Vee's shoulders and neck (focused, single-agent)
+
+- **Asked:** "Yeah no genuinely fuck that hair, we desperately need something else"; "We can skip the ears if it helps"; "What if we give the chin some kind outline?"; "start with Vee too"; "lets do focused runs from now on instead of multi agents, that way I can also keep an active eye". Feet: "let me test them and the rest of the model in gameplay quickly" (left alone).
+- **Found:** every haircut sat on a round ball over a head 7% narrower and 5% taller, so the cap stood proud at the sides and ended in a visor's edge across the forehead: the "helmet". Vee's suit had the same; her shoulders were a flat shelf at full width (the pads) and her neck short.
+- **Built (pause → Try options):** "Clyde's hair" A as now / B close crop / C swept points / D topknot / E shaved, the new cuts fitted to the skull itself (`skullAt`) with the hairline feathered; "Clyde's ears" A / B none; "Clyde's chin" A none / B a razor-thin line of the suits' white along the jaw (`jawLine`: where the head turns from facing out to facing down) / C a dark ridge only the rim finds. Vee's suit: the hair fitted to her skull, the shoulders sloped from the joints into a neck 2 cm longer and a little slimmer, the arm caps rounded under the slope (the one skin only: on the tubes they notch), her tube collar removed.
+- **Tools:** `dev/scenarios/head-options.js` (Clyde's cuts side by side, close and at play distance), `dev/scenarios/upper-body.js` (a hero's head, neck and shoulders from five sides, lit and silhouette).
+- **Checked:** 50 checks pass; the head sheets for every cut and chin; Vee before/after (dev/shots/vee_upper_before|after.png); the tubes build after her changes.
+- **Not checked:** in motion or in play; the lit chin line under the parry's lights-out (it's a plain white line: the suit's lights, step 2, will take it over); Vee's legs and feet; body-match can't measure her (the reference's hair cloak and inner lines break the trace).
+
 ## 2026-10-06 · The overnight body pass: one skin for the suits, Clyde three rounds toward Alien X (behind options)
 
 - **Asked:** "itterating endlessly until you can recreate that alien X look one for one ... it's the body shape and design"; "I want the agent to have free hand, and do as perfect of a job as possible". In the morning: "Looking great, great progress, the. face and feet shape need some work".

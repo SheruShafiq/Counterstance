@@ -1,5 +1,10 @@
 # To test
 
+## Clyde's head, Vee's shoulders (2026-10-06)
+
+- [ ] Pause → Try options → "Clyde's hair" (B crop, C swept points, D topknot, E shaved), "Clyde's ears" (B none), "Clyde's chin" (B a lit line, C a ridge). Clyde in the suit (his outfit B). Pick one of each; the losers go.
+- [ ] Vee in the suit (her outfit B), best with "The suits' skin" on B: sloped shoulders, a longer neck, her hair without the visor edge. Then the feet on both, in play: what stands out most?
+
 ## The new design, step 1: the bodies (2026-10-06, GDD 16.1)
 
 - [ ] Pause → Try options → "Vee's outfit" and "Clyde's outfit" → B: the black latex suits on the reshaped bodies, nothing else yet (the lights and the clothes come next). Do the bodies work before anything goes on them?

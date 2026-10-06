@@ -35,6 +35,25 @@ const Variant = {
       opts: [['A', 'tubes, as before', 'the torso, each limb and the neck their own surface, stuck together at the joints'],
         ['B', 'one skin', 'one continuous surface, the same shapes: the shoulders, armpits, hips, crotch and neck blend by construction']],
     },
+    // (2026-10-06, the user: "genuinely fuck that hair, we desperately need something else"; "We can skip the ears if it helps"; "What if
+    // we give the chin some kind outline?")
+    clydeHair: {
+      name: "Clyde's hair", short: 'clyde hair', where: 'play as Clyde (V in the Playground); it rebuilds him at once',
+      opts: [['A', 'as now', 'slicked back with heavy volume (the one the user hates)'],
+        ['B', 'close crop', 'short, tight to the skull, a jagged fringe of short clumps at the hairline'],
+        ['C', 'swept points', "sleek over the skull, the ends lifting off it behind in points, like the reference's horns"],
+        ['D', 'topknot', 'pulled back tight into a short knot at the crown, pointing back'],
+        ['E', 'shaved', "the skull bare, the reference's head"]],
+    },
+    clydeEars: {
+      name: "Clyde's ears", short: 'clyde ears', where: 'play as Clyde; it rebuilds him at once',
+      opts: [['A', 'as now', 'small ears close to the head'], ['B', 'none', 'no ears: one clean shape from the skull to the jaw']],
+    },
+    clydeChin: {
+      name: "Clyde's chin", short: 'clyde chin', where: 'play as Clyde; close up, a Counter, the model sheet',
+      opts: [['A', 'as now', 'no line'], ['B', 'a lit line', "a razor-thin line of the suits' white along the jaw and under the chin"],
+        ['C', 'a ridge', 'a fine dark ridge along the jaw that only the rim light catches: an outline that appears and disappears with the light']],
+    },
     clydeBody: {
       name: "Clyde's body", short: 'clyde body', where: 'play as Clyde (V in the Playground); it rebuilds him at once',
       opts: [['A', 'as he was', 'very wide: a 52 cm chest on huge shoulders, a long torso, a small round head'],
@@ -48,7 +67,7 @@ const Variant = {
   save() { try { localStorage.setItem('cs3_variants', JSON.stringify({ v: this.v, votes: this.votes })); } catch (e) { /* fine */ } },
   get(id) { const d = this.defs[id]; return (d && this.v[id] && d.opts.some((o) => o[0] === this.v[id])) ? this.v[id] : d ? d.opts[0][0] : 'A'; },
   is(id, key) { return this.get(id) === key; },
-  set(id, key) { this.v[id] = key; this.save(); if ((id === 'clydeBody' || id === 'clydeLook') && typeof applyClydeBody === 'function') { applyClydeBody(clydeBodyKey()); this.rebuild('clyde'); } if (id === 'veeLook') this.rebuild('vee'); if (id === 'suitSkin') { this.rebuild('vee'); this.rebuild('clyde'); } if (/Look$|^suitSkin$|^clydeBody$/.test(id) && typeof prebuildSuits === 'function') prebuildSuits(); },
+  set(id, key) { this.v[id] = key; this.save(); if (/^clyde(Body|Look|Hair|Ears|Chin)$/.test(id) && typeof applyClydeBody === 'function') { applyClydeBody(clydeBodyKey()); this.rebuild('clyde'); } if (id === 'veeLook') this.rebuild('vee'); if (id === 'suitSkin') { this.rebuild('vee'); this.rebuild('clyde'); } if (/Look$|^suitSkin$|^clydeBody$/.test(id) && typeof prebuildSuits === 'function') prebuildSuits(); },
   rebuild(h) { for (const P of [typeof Player !== 'undefined' && Player, typeof Partner !== 'undefined' && Partner]) { if (!P || !P.figs || !P.figs[h]) continue; P.figs[h].setVisible(false); P.figs[h].dispose(); delete P.figs[h]; if (P.hero === h && P.useFig) P.useFig(h); } }, // a body option: the figure made again
   vote(id, key, mark) { const k = id + ':' + key; if (this.votes[k] === mark) delete this.votes[k]; else this.votes[k] = mark; this.save(); },
   // what is being tried right now (not the approved A), for the HUD's corner and a bug report

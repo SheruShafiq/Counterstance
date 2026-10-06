@@ -40,3 +40,9 @@ Moved here from AGENTS.md §11 on 2026-10-05; read it before a big change, and a
 - **A bulk taste change built from words.** 67 new sounds at once, levelled by numbers nobody heard ("classic + 3 dB"), were
   reverted the same day. What got approved fast came from a measured reference (level 3) or a choice (the Flame Dance A/B, the
   four looks). Taste requests start with options the user switches between; one thing changed at a time; loudness-matched.
+- **Hair on a ball over a head that isn't one.** The head is a deformed sphere drawn at a non-uniform scale; the hair was a round cap
+  at a uniform scale, so it stood 7% proud at the sides and ended in a visor's edge: the "helmet" the user hated for a day. Fit the
+  hair to the head's own surface (`skullAt`) and wear the head's scale.
+- **An overnight workflow can stall on a permission prompt** even with bypass permissions on (2026-10-06: it waited all morning).
+  The user now prefers focused single-agent passes they can watch; a long unattended run needs a check that nothing is waiting.
+

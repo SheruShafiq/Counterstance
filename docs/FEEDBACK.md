@@ -21,6 +21,11 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-193 | "No for now the most expansive (not expensive), is the idea, I want the agent to have free hand, and do as perfect of a job as possible ... once we have it figured out, then we do a efficiency pass, learn from the process and make it as efficient as possible. And then attempt a third character with the new approach" | **built** the relaunched loop (free hand on the technique, a round log, a distilled recipe); the third character: the priest suggested |
 | FB-194 | "Iam not pleased with how many times I have to specify that my messages aren't orders. If I say anything to you, I expect you to question me or help me reach an idea ... you used to be so critical and had such creative ideas, the deeper we are getting into the project the more it's lacking for me..." | **noted** (memory); rewriting AGENTS §2's framing asked, not done |
 | FB-195 | "Looking great, great progress, the. face and feet shape need some work but otherwise loooking great!" (Clyde after the overnight rounds) | **approved** the direction; face and feet next (chat, 2026-10-06) |
+| FB-196 | "Yeah no genuinely fuck that hair, we desperately need something else" | **built** four new cuts as options (Try options → "Clyde's hair") (chat, 2026-10-06) |
+| FB-197 | "We can skip the ears if it helps" | **built** as an option ("Clyde's ears" B) |
+| FB-198 | "What if we give the chin some kind outline?" | **built** two versions as options ("Clyde's chin": a lit line, a rim-only ridge); flagged: a lit line is close to the reference's white outlines the user ruled out, and light outside the suit |
+| FB-199 | "For the feet, let me test them and the rest of the model in gameplay quickly, then lets see what stands out the most" | **waiting** on the user's play |
+| FB-200 | "start with Vee too, I noticed that the run was hanging waiting on me for some basic permissions this morning despite me having enabled bypass permission ... lets do focused runs from now on instead of multi agents, that way I can also keep an active eye on what you are upto" | **done** Vee's shoulders, neck and hair; focused single-agent passes from now (memory, lessons) |
 
 ## 2026-10-05 (in chat, after the subtle prompt)
 
