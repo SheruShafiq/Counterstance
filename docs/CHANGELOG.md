@@ -4,6 +4,14 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-07 · The design pass done: Clyde's console the deck, bigger and plainer to see (CS-220, CS-208)
+
+- **Asked:** "I like the display on Clyde's arm alot, the console, just wish it was a little bigger and more obvious to see, other than that. That would be it for our design pass I think." Then: "should we figure out a gameplay loop for him first? I wanna rethink him from scratch" (answered in chat; CS-222).
+- **Built:** the deck is his (the bracer and the holo, their shader modes and the Console row went): 11 cm long and 5 across its top (it was 8 and 3.7), 57° round the forearm, a hair further from the wrist (0.78 of the arm); its screen's glass lit between the marks (far off, the whole screen reads as a panel of light), the frame, ring and log rows bolder, brighter at rest; its face turned a little back, toward the play camera behind him (up still when the forearm comes across his chest).
+- **Closed:** both designs are final (BOARD §5: Clyde's design). CS-208 and CS-220 out of progress; CS-178's next steps superseded by CS-222 (Clyde from scratch, the loop first), now in progress. The Try page has nothing to pick; the old switches the pass left (the old outfits, the tube suits, Clyde's four old bodies) are to go.
+- **Checked:** 54 checks pass (`clothes`: the deck 11.8 cm long with its light); `clyde-gear.js` (the deck from its face, the 3/4, along the forearm, on him, running, from the play camera); the local model viewer (no Console row; the deck plain from the back ¾).
+- **Not checked:** the deck in a real fight from the play camera at a distance; the phone.
+
 ## 2026-10-06 · Clyde: the trousers settled, the wraps knotted at the ankles and wrists, circuit lines, three consoles (CS-220)
 
 - **Asked:** "His arm console doesn't look great, neither, his straps on pants are great but maybe one too many, don't bother with pockets, also his leg wraps knot shot be at the bottom end of his straps, like next to his ankles, and I need something similar on his arms as well, as arm wraps. And also if possible like current lines in in neck going into his chest or something, and not like shaky rounded lines, like tech patterns". For later: Sojourn's slide for Clyde; Vee as Overwatch's Shion and Clyde as Hanzo "if some future LLM release is giga smart to pull it off". Seeing the lines: "ITS SO GOOD! SO are his pants! GREAT WORK!"

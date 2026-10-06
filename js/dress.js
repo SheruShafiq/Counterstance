@@ -109,37 +109,32 @@ const SUIT_FS = ShadowShader.fragmentShader.replace('void main() {', `uniform ve
       return acc;
     }
     void main() {`).replace('col *= uLit;', 'col *= uLit; if (uLN > 0 || uTN > 0) col += uLineCol * max(uLN > 0 ? dataLines(max(length(fwidth(vW)) * 0.8, 1e-5)) : 0.0, traces()) * uLineI * uLit;');
-// his console's light (2026-10-06, night, the user: "His arm console doesn't look great"): drawn here, so it lives. The deck's screen (mode 0):
-// a frame, a ring near the wrist end filling with the Weight, rows of his log scrolling toward the elbow, a cursor blinking, the glass
-// dark between; the holo's panel (1) the same, light alone, with scanlines and a flicker; the bracer's slit (2) lit from the wrist up to
-// the Weight, a brighter head. In his white, out with every parry (uLit)
+// his console's screen (2026-10-06, night; bigger and plainer to see, 2026-10-07): drawn here, so it lives: a frame, a ring near the wrist end
+// filling with the Weight, rows of his log scrolling toward the elbow, a cursor blinking; the glass between them lit a little, so far off
+// the whole screen reads as a panel of light. In his white, out with every parry (uLit)
 const CONSOLE_UI = {
   vertexShader: `varying vec2 vUv;
     #include <fog_pars_vertex>
     void main() { vUv = uv; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
     }`,
-  fragmentShader: `uniform vec3 uCol; uniform float uFill, uT, uLit, uMode; uniform vec2 uSize; varying vec2 vUv;
+  fragmentShader: `uniform vec3 uCol; uniform float uFill, uT, uLit; uniform vec2 uSize; varying vec2 vUv;
     #include <fog_pars_fragment>
     float hash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
     void main() {
-      vec2 p = vUv * uSize; float px = max(length(fwidth(p)), 1e-5), a = 0.0, g = 0.0;
-      if (uMode > 1.5) { float v = vUv.y, head = exp(-pow((v - uFill) * 18.0, 2.0)); a = (v < uFill ? 0.75 + 0.25 * sin(v * 60.0 - uT * 6.0) : 0.1) + 1.5 * head; }
-      else {
-        vec2 q = abs(p - uSize * 0.5) - (uSize * 0.5 - 0.0018); a = max(a, 0.5 * (1.0 - smoothstep(0.0003, 0.0003 + px, abs(max(q.x, q.y)))));
-        vec2 d = p - vec2(uSize.x * 0.5, uSize.y * 0.22); float R = uSize.x * 0.3, r = length(d), ang = fract(atan(d.x, d.y) / 6.2831853 + 1.0);
-        a = max(a, (1.0 - smoothstep(0.0009, 0.0009 + px, abs(r - R))) * (ang < uFill ? 1.0 : 0.15));
-        a = max(a, (1.0 - smoothstep(R * 0.3, R * 0.3 + px, r)) * (0.3 + 0.7 * uFill));
-        float row = 0.0028, y0 = uSize.y * 0.45, y1 = uSize.y - 0.0035, sc = uT * 0.0018, yy = p.y - y0 + mod(sc, row);
-        if (p.y > y0 && p.y < y1 && p.x > 0.0035 && p.x < uSize.x - 0.0035) {
-          float k = floor(yy / row) - floor(sc / row), fy = fract(yy / row), x = (p.x - 0.0035) / (uSize.x - 0.007), len = 0.25 + 0.7 * hash(k * 1.7);
-          float on = step(x, len) * step(0.2, fract(x * (2.0 + floor(hash(k * 3.1) * 3.0)) + hash(k))) * (1.0 - smoothstep(0.3, 0.45, abs(fy - 0.5)));
-          a = max(a, on * (0.25 + 0.45 * hash(k * 7.3)) * smoothstep(y1, y1 - 0.004, p.y));
-        }
-        vec2 c0 = vec2(0.0035, y0 - 0.0026), c1 = vec2(0.0058, y0 - 0.0008), e = max(c0 - p, p - c1); a = max(a, (1.0 - smoothstep(0.0, px, max(e.x, e.y))) * step(0.5, fract(uT * 1.6)));
-        if (uMode > 0.5) { a *= (0.72 + 0.28 * sin(p.y * 2400.0 - uT * 20.0)) * (0.88 + 0.12 * sin(uT * 37.0) * sin(uT * 11.0)); g = 0.07; } else g = 0.035;
+      vec2 p = vUv * uSize; float px = max(length(fwidth(p)), 1e-5), a = 0.0;
+      vec2 q = abs(p - uSize * 0.5) - (uSize * 0.5 - 0.0022); a = max(a, 0.7 * (1.0 - smoothstep(0.0006, 0.0006 + px, abs(max(q.x, q.y)))));
+      vec2 d = p - vec2(uSize.x * 0.5, uSize.y * 0.22); float R = uSize.x * 0.3, r = length(d), ang = fract(atan(d.x, d.y) / 6.2831853 + 1.0);
+      a = max(a, (1.0 - smoothstep(0.0016, 0.0016 + px, abs(r - R))) * (ang < uFill ? 1.0 : 0.2));
+      a = max(a, (1.0 - smoothstep(R * 0.32, R * 0.32 + px, r)) * (0.4 + 0.6 * uFill));
+      float row = 0.0036, y0 = uSize.y * 0.45, y1 = uSize.y - 0.0045, sc = uT * 0.0024, yy = p.y - y0 + mod(sc, row);
+      if (p.y > y0 && p.y < y1 && p.x > 0.0045 && p.x < uSize.x - 0.0045) {
+        float k = floor(yy / row) - floor(sc / row), fy = fract(yy / row), x = (p.x - 0.0045) / (uSize.x - 0.009), len = 0.3 + 0.65 * hash(k * 1.7);
+        float on = step(x, len) * step(0.2, fract(x * (2.0 + floor(hash(k * 3.1) * 3.0)) + hash(k))) * (1.0 - smoothstep(0.25, 0.4, abs(fy - 0.5)));
+        a = max(a, on * (0.45 + 0.45 * hash(k * 7.3)) * smoothstep(y1, y1 - 0.005, p.y));
       }
-      gl_FragColor = vec4(uCol * (a + g) * uLit, 1.0);
+      vec2 c0 = vec2(0.0045, y0 - 0.0034), c1 = vec2(0.0075, y0 - 0.001), e = max(c0 - p, p - c1); a = max(a, (1.0 - smoothstep(0.0, px, max(e.x, e.y))) * step(0.5, fract(uT * 1.6)));
+      gl_FragColor = vec4(uCol * (a + 0.11) * uLit, 1.0);
       #include <fog_fragment>
     }`,
 };
@@ -1734,39 +1729,25 @@ class HeroFigure extends Figure {
         for (const [lim, len, n, k] of [['leg', 0.1, 5, 0], ['leg', 0.075, 4, 1], ['arm', 0.15, 6, 0], ['arm', 0.11, 5, 1]]) { const tube = loft(n, 6, wrap); this.ropes.push({ tail: lim + side, k, a: new Rope3(n, len / (n - 1), 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} }, knot: k ? null : mesh(new THREE.SphereGeometry(1, 10, 8), wrap) }); }
       }
       // his console (the user picked it, 2026-10-06, night; the tech man's: "Every log. Every capture.", the one Hal's fist goes through), on the
-      // outside of his left forearm toward the wrist; Try options → Clyde → Console (the same night, the user: "His arm console doesn't look
-      // great": it was a flat card stood off the arm, a grey screen). Each curved to the forearm (its middle on the surface, its sides round
-      // a cylinder of the forearm's mean girth there), its light his white, filling with the Weight, out with every parry
-      { const g = this.consoleM = new THREE.Group(), kind = Variant.get('clydeConsole'), body = T('#24262c', { gloss: 0.7, rimK: 1.3 }), col = new THREE.Color(SUIT_WHITE.clyde);
-        const m = (geo, mat) => { const o = new THREE.Mesh(geo, mat); o.frustumCulled = false; g.add(o); return o; }, C = this.con = { ui: [], leds: [], col };
-        let R0 = 0; for (let i = 0; i < 16; i++) R0 += LR.armL(0.79, i / 16 * TAU) / 16; R0 += 0.004; // (the forearm's girth there, and the wraps)
+      // outside of his left forearm toward the wrist (the user, the same night: "His arm console doesn't look great": it was a flat card stood
+      // off the arm, a grey screen; of three, the deck: "I like the display on Clyde's arm alot, the console, just wish it was a little bigger
+      // and more obvious to see", 2026-10-07): a wrist computer curved underneath to the forearm (its middle on the surface, its sides round
+      // a cylinder of the forearm's mean girth there), a flat top with chamfered sides, held on by two turns of the wraps round its ends; its
+      // screen drawn live (CONSOLE_UI) in his white: a ring that fills with the Weight, his log scrolling, a cursor; out with every parry.
+      // 11 cm long and 5 across its top (it was 8 and 3.7), the glass lit between the marks, so far off it still reads as a panel of light
+      { const g = this.consoleM = new THREE.Group(), body = T('#24262c', { gloss: 0.7, rimK: 1.3 }), col = new THREE.Color(SUIT_WHITE.clyde);
+        const m = (geo, mat) => { const o = new THREE.Mesh(geo, mat); o.frustumCulled = false; g.add(o); return o; }, C = this.con = { ui: [] };
+        let R0 = 0; for (let i = 0; i < 16; i++) R0 += LR.armL(0.78, i / 16 * TAU) / 16; R0 += 0.004; // (the forearm's girth there, and the wraps)
         const arc = (sh, a0, a1, rho, n) => { for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; sh.lineTo(rho * Math.sin(a), -R0 + rho * Math.cos(a)); } }; // (round the forearm's axis, R0 below the middle)
         const ext = (sh, d, bt, bs) => { const geo = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: true, bevelThickness: bt, bevelSize: bs, bevelSegments: 1, curveSegments: 4 }); geo.translate(0, 0, -d / 2); return geo; };
-        const ui = (mode, w, h, add) => { const mt = new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uCol: { value: col.clone() }, uFill: { value: 0 }, uT: { value: 0 }, uLit: { value: 1 }, uMode: { value: mode }, uSize: { value: new THREE.Vector2(w, h) } }]), vertexShader: CONSOLE_UI.vertexShader, fragmentShader: CONSOLE_UI.fragmentShader, fog: true, side: THREE.DoubleSide, transparent: !!add, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: !add, polygonOffset: true, polygonOffsetFactor: -2 }); C.ui.push(mt); const o = m(new THREE.PlaneGeometry(w, h), mt); o.rotation.x = -Math.PI / 2; return o; };
-        const dot = (r, x, y, z, at) => { const o = m(new THREE.CircleGeometry(r, 16), new THREE.MeshBasicMaterial({ color: col, fog: true, polygonOffset: true, polygonOffsetFactor: -2 })); o.rotation.x = -Math.PI / 2; o.position.set(x, y, z); C.leds.push({ o, at }); return o; };
-        if (kind === 'bracer') { // a slim armour plate, round two thirds of the forearm, a ridge down its middle with one slit of light that fills from the wrist toward the elbow; three points by the wrist
-          const P1 = 1.08, t = 0.004, rw = 0.0045, rh = 0.0022, sh = new THREE.Shape(); sh.moveTo(R0 * Math.sin(P1), -R0 + R0 * Math.cos(P1));
-          arc(sh, P1, rw / R0, R0 + t, 10); sh.lineTo(rw, t + rh); sh.lineTo(-rw, t + rh); arc(sh, -rw / R0, -P1, R0 + t, 10); arc(sh, -P1, P1, R0, 20);
-          m(ext(sh, 0.104, 0.0025, 0.0012), body);
-          ui(2, 0.0024, 0.088, false).position.y = t + rh + 0.0014;
-          const ly = -R0 + Math.sqrt((R0 + t) ** 2 - 0.0092 ** 2) + 0.0015; for (const [z, at] of [[0.03, 0.2], [0.036, 0.5], [0.042, 0.8]]) dot(0.0009, 0.0092, ly, z, at);
-        } else if (kind === 'holo') { // a small emitter on the back of the wrist, its ring lit; a panel of light floating over the forearm toward the elbow, fanned from it
-          m(new THREE.CylinderGeometry(0.0135, 0.0155, 0.006, 24), body).position.set(0, 0.0005, 0.036); // (sunk at its rim into the curve of the forearm)
-          C.ring = m(new THREE.RingGeometry(0.0085, 0.0108, 32), new THREE.MeshBasicMaterial({ color: col, fog: true, polygonOffset: true, polygonOffsetFactor: -2 })); C.ring.rotation.x = -Math.PI / 2; C.ring.position.set(0, 0.0037, 0.036);
-          dot(0.0035, 0, 0.0038, 0.036, 0);
-          const pn = ui(1, 0.05, 0.072, true); pn.position.set(0, 0.03, -0.028); pn.rotation.x = -Math.PI / 2 + 0.12;
-          const lg = new THREE.BufferGeometry().setFromPoints([new V3(0, 0.004, 0.036), new V3(0.025, 0.0257, 0.0077), new V3(0, 0.004, 0.036), new V3(-0.025, 0.0257, 0.0077)]); // (to the panel's near corners)
-          C.lines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, fog: true })); C.lines.frustumCulled = false; g.add(C.lines);
-        } else { // the deck: a wrist computer, curved underneath to the forearm, a flat top with chamfered sides; its screen there: a ring that fills
-          // with the Weight, his log scrolling, a cursor; held on by two turns of the wraps round its ends
-          const P0 = 0.86, ex = R0 * Math.sin(P0), ey = -R0 * (1 - Math.cos(P0)), top = 0.0105, half = 0.0165, sh = new THREE.Shape();
-          sh.moveTo(ex, ey); sh.lineTo(ex + 0.0015, ey + 0.004); sh.lineTo(half, top); sh.lineTo(-half, top); sh.lineTo(-ex - 0.0015, ey + 0.004); arc(sh, -P0, P0, R0, 14);
-          m(ext(sh, 0.08, 0.003, 0.002), body);
-          ui(0, 0.027, 0.06, false).position.y = top + 0.0023;
-          const P2 = P0 + 0.09, bx = R0 * Math.sin(P2), by = -R0 * (1 - Math.cos(P2)), bs = new THREE.Shape(); // (the turns: over its top and sides, down to the forearm)
-          bs.moveTo(bx, by); bs.lineTo(ex + 0.0032, ey + 0.0046); bs.lineTo(half + 0.0016, top + 0.0034); bs.lineTo(-half - 0.0016, top + 0.0034); bs.lineTo(-ex - 0.0032, ey + 0.0046); arc(bs, -P2, P2, R0, 16);
-          const band = ext(bs, 0.008, 0.0006, 0.0004); for (const z of [-0.0365, 0.0365]) m(band, wrap).position.z = z;
-        }
+        const P0 = 1.0, ex = R0 * Math.sin(P0), ey = -R0 * (1 - Math.cos(P0)), top = 0.012, half = 0.022, len = 0.112, sh = new THREE.Shape();
+        sh.moveTo(ex, ey); sh.lineTo(ex + 0.0015, ey + 0.004); sh.lineTo(half, top); sh.lineTo(-half, top); sh.lineTo(-ex - 0.0015, ey + 0.004); arc(sh, -P0, P0, R0, 16);
+        m(ext(sh, len, 0.003, 0.002), body);
+        const ui = new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uCol: { value: col.clone() }, uFill: { value: 0 }, uT: { value: 0 }, uLit: { value: 1 }, uSize: { value: new THREE.Vector2(0.038, 0.086) } }]), vertexShader: CONSOLE_UI.vertexShader, fragmentShader: CONSOLE_UI.fragmentShader, fog: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
+        C.ui.push(ui); const scr = m(new THREE.PlaneGeometry(0.038, 0.086), ui); scr.rotation.x = -Math.PI / 2; scr.position.y = top + 0.0023;
+        const P2 = P0 + 0.09, bx = R0 * Math.sin(P2), by = -R0 * (1 - Math.cos(P2)), bs = new THREE.Shape(); // (the turns: over its top and sides, down to the forearm)
+        bs.moveTo(bx, by); bs.lineTo(ex + 0.0032, ey + 0.0046); bs.lineTo(half + 0.0016, top + 0.0034); bs.lineTo(-half - 0.0016, top + 0.0034); bs.lineTo(-ex - 0.0032, ey + 0.0046); arc(bs, -P2, P2, R0, 18);
+        const band = ext(bs, 0.009, 0.0006, 0.0004); for (const z of [-0.0505, 0.0505]) m(band, wrap).position.z = z;
         this.dress.add(g); }
     }
   }
@@ -2028,17 +2009,15 @@ class HeroFigure extends Figure {
     }
     // (the one skin is the neck too: its rings' frames, then every vertex moved)
     if (this.skin) { this.skin.neck(this.chains.neck, J.faceF, X, Z); this.skin.apply(s, bre); if (this.shells) for (const sh of this.shells) sh.apply(s); }
-    if (this.consoleM) { // his console: on the outside of the left forearm, toward the wrist, lying along it, its face out (up when the forearm crosses his chest)
-      const ch = this.chains.armL, at = ch.at(0.79 * ch.L), cg = this.consoleM, o = this._cso || (this._cso = [new V3(), new V3(), new V3()]), [ou, al, sd] = o;
-      ou.copy(J.cRt).negate().addScaledVector(at.t, at.t.dot(J.cRt)).multiplyScalar(0.6); al.copy(_du).addScaledVector(at.t, -at.t.y); ou.addScaledVector(al, 0.8); ou.addScaledVector(at.t, -ou.dot(at.t)).normalize();
+    if (this.consoleM) { // his console: on the outside of the left forearm, toward the wrist, lying along it, its face out and a little back (to
+      // the play camera behind him; up when the forearm crosses his chest)
+      const ch = this.chains.armL, at = ch.at(0.78 * ch.L), cg = this.consoleM, o = this._cso || (this._cso = [new V3(), new V3(), new V3()]), [ou, al, sd] = o;
+      ou.copy(J.cRt).negate().addScaledVector(at.t, at.t.dot(J.cRt)).multiplyScalar(0.6); al.copy(_du).addScaledVector(at.t, -at.t.y); ou.addScaledVector(al, 0.8).addScaledVector(J.cF, -0.3); ou.addScaledVector(at.t, -ou.dot(at.t)).normalize();
       // (its middle on the forearm's own surface that way: the suit's girth there, the widest within a few degrees, and the wraps)
-      al.copy(at.t); sd.crossVectors(ou, al).normalize(); limbFrame(at.t, J.cF, X, Z); const th = Math.atan2(ou.dot(Z), ou.dot(X)), lr = this.limbR.armL; let rr = 0; for (const d of [-0.35, 0, 0.35]) rr = Math.max(rr, lr(0.79, th + d));
+      al.copy(at.t); sd.crossVectors(ou, al).normalize(); limbFrame(at.t, J.cF, X, Z); const th = Math.atan2(ou.dot(Z), ou.dot(X)), lr = this.limbR.armL; let rr = 0; for (const d of [-0.35, 0, 0.35]) rr = Math.max(rr, lr(0.78, th + d));
       _m4.makeBasis(sd, ou, al); cg.quaternion.setFromRotationMatrix(_m4); cg.position.copy(at.p).addScaledVector(ou, (rr + 0.004) * s); cg.scale.setScalar(s);
-      const wt = ent === Player ? 1 - Math.exp(-(Combat.debt || 0) / 12) : streakGlow(ent.net && ent.net.sk), C2 = this.con, L = FX.lit, f = 0.08 + 0.92 * wt;
-      for (const mt of C2.ui) { const U = mt.uniforms; U.uFill.value = f; U.uT.value = tt; U.uLit.value = L * (0.9 + 0.9 * wt); }
-      for (const d of C2.leds) d.o.material.color.copy(C2.col).multiplyScalar(L * (wt >= d.at ? 1.7 : 0.14));
-      if (C2.ring) C2.ring.material.color.copy(C2.col).multiplyScalar(L * (1.1 + 1.5 * wt));
-      if (C2.lines) C2.lines.material.opacity = L * (0.18 + 0.3 * wt);
+      const wt = ent === Player ? 1 - Math.exp(-(Combat.debt || 0) / 12) : streakGlow(ent.net && ent.net.sk);
+      for (const mt of this.con.ui) { const U = mt.uniforms; U.uFill.value = 0.08 + 0.92 * wt; U.uT.value = tt; U.uLit.value = FX.lit * (1.3 + 0.9 * wt); }
     }
     if (this.core) { // (after the skin has moved this frame) the core, on the small of the back, a hair proud of it, facing out; the Weight brightens it and quickens the lines' pulse
       const c = this.core, cz = c.z || (c.z = new V3()), cr = c.r || (c.r = new V3()), cx = c.x || (c.x = new V3()); torsoFrame(c.v);

@@ -4,7 +4,7 @@
 
 - [ ] Both heroes in the model viewer (title → Model viewer) and in play: Vee's wide trousers and Clyde's baggy ones at rest, walking, running, sprinting, stopping, jumping, in the wheel and the dive. Calm enough now, or still too much? Too little anywhere?
 - [x] Clyde's trousers (Try options → Clyde → Trousers, or the viewer's row): cargo (from your references, the default), plain, none; and his Wrap ends (at the side, or none). Which is him? (Answered 2026-10-06, night: cargo, "don't bother with pockets", a strap fewer, the knots at the ankles; then "SO are his pants!")
-- [ ] Clyde's console (Try options → Clyde → Console, or the viewer's Console row; the Chest frame and the ¾ view show it best): deck, bracer, holo. Which is his? Look in a run too (the viewer's Run).
+- [x] Clyde's console: deck, bracer, holo. Which is his? (Answered 2026-10-07: the deck, "a little bigger and more obvious to see": done, 11 cm now, the screen a panel of light, turned a little toward the camera behind him)
 - [ ] Clyde's wrap knots: over each ankle bone and on the outside of each wrist, two ends each. They should hang clear of the floor at a stand and trail on the move.
 - [x] Clyde's lines: a circuit's traces from his neck into his chest, up his spine from the core. (Answered: "ITS SO GOOD!")
 - [ ] Vee's ribbon at her neck (a band, a knot behind her left ear, two loose ends); Clyde's wraps on his calves and forearms, their ends.

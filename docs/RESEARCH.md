@@ -1377,7 +1377,7 @@ Overwatch's Shion and Clyde looked like Hanzo" (CS-223, parked).
   different move: an ability on its own cooldown, a big fixed boost, a leap out of it that goes far, shooting all the way. It fits Clyde's
   gun-first kit (GDD 3.7b) as his own, built with his combat (CS-222).
 
-**Shion** (Overwatch's 52nd hero, June 2026): an omnic, a robot, with a human-like face and white hair, a boss of the Hashimoto clan; a
+**Shion** (Overwatch's 52nd hero, June 2026; her kit and ultimate: "Overwatch for Clyde", above, where her Satsuriku Spree became his Spree): an omnic, a robot, with a human-like face and white hair, a boss of the Hashimoto clan; a
 clean white business suit, "bright red neon lights that run through the mechanical parts of her body", a scarlet motorcycle, dual pistols
 and a cyber knife; Japanese cyberpunk, with an oni and geisha-mask twist.
 

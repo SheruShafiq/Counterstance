@@ -4,6 +4,14 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-07 (in chat): the designs done; Clyde from scratch
+
+| # | The user | Status |
+|---|---|---|
+| FB-261 | "I like the display on Clyde's arm alot, the console, just wish it was a little bigger and more obvious to see, other than that." | **built** the deck is his (the bracer and holo went): 11 cm long and 5 across its top (it was 8 and 3.7), the glass lit between the marks so far off it reads as a panel of light, the marks bolder, turned a little back toward the play camera |
+| FB-262 | "That would be it for our design pass I think." | **approved** Clyde's final design (BOARD §5); both designs done: CS-208 and CS-220 closed; the old switches the pass left (the old outfits, the tube suits, Clyde's old bodies) to be removed |
+| FB-263 | "Now I want to begin on animations... Clyde needs to be redone on pretty much all levels, but should we figure out a gameplay loop for him first? I wanna rethink him from scratch, get all his mechanics figured out from scratch." | **discussing** CS-222: yes, the loop first (animated before it, his moves would be cut or retimed); then a greybox played, then his animations; meanwhile CS-207 starts on the movement and Vee. Directions and questions put to the user |
+
 ## 2026-10-06, night (in chat): the clothes
 
 | # | The user | Status |

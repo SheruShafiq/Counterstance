@@ -256,7 +256,7 @@ check('landing', () => {
 check('variants', () => {
   const out = [], bad = [], saved = { ...Variant.v };
   for (const [id, d] of Object.entries(Variant.defs)) { Variant.v[id] = undefined; const want = d.def || d.opts[0][0]; if (Variant.get(id) !== want) bad.push(`${id} doesn't default to ${want}`); }
-  for (const [id, want] of [['veeLook', 'B'], ['clydeLook', 'B'], ['suitSkin', 'B'], ['clydeConsole', 'deck']]) if (Variant.def(id) !== want) bad.push(`${id}: the default is ${Variant.def(id)}, not ${want}`);
+  for (const [id, want] of [['veeLook', 'B'], ['clydeLook', 'B'], ['suitSkin', 'B']]) if (Variant.def(id) !== want) bad.push(`${id}: the default is ${Variant.def(id)}, not ${want}`);
   // the overhead's path: slash3 halfway down, how far the blade points out to the side (in the chest's frame)
   const side = (key) => { Variant.v.bladeArc = key; const p = basePose(); Animator.evalClip(A.slash3, 0.16, copyPose(A.STANCE), p); return Math.abs(Math.sin(p.bY) * Math.cos(p.bP)); };
   const sa = side('A'), sb = side('B'); out.push(`slash3 halfway, the blade out to the side: A ${sa.toFixed(2)}, B ${sb.toFixed(2)}`);
@@ -371,7 +371,7 @@ check('viewer', () => {
 // seat and two free legs, her ribbon; his trousers, wraps and their ends); her trousers' hems alive at a run (FB-176: "only animate and flow
 // when she comes to a still stand") and calm at rest (the same night: "everytime she walks they bounce around so much"); his trousers' two
 // straps a leg, each with its tab, the wraps' ends knotted at both ankles and both wrists; his lines drawn flat on his bind (a circuit's,
-// hers as they were); each console option made, with its light ──
+// hers as they were); his console the deck, 11 cm long ("a little bigger and more obvious to see", 2026-10-07), lit ──
 check('clothes', () => {
   const out = [], bad = [], P = fresh(); errs0();
   // (the hem against its own drawn shape, so the leg's swing is taken out: what the cloth itself does)
@@ -395,9 +395,8 @@ check('clothes', () => {
     if (ta.length !== 8 || kn.length !== 4 || ['legR', 'legL', 'armR', 'armL'].some((k) => !kn.some((r) => r.tail === k))) bad.push('his wraps: a knot and two ends at each ankle and wrist');
     for (const r of kn.filter((q) => q.tail[0] === 'l')) if (!(r.knot.position.y - P.y > 0.08 && r.knot.position.y - P.y < 0.17)) bad.push(`the ${r.tail} knot ${((r.knot.position.y - P.y) * 100).toFixed(0)} cm up, not over the ankle bone`);
     if (!(U.uTN.value >= 20 && U.uTPN.value >= 10) || !f.skin || !f.skin.geo.getAttribute('aRest')) bad.push('his circuit lines');
-    const keepC = Variant.get('clydeConsole'), got = [];
-    for (const k of ['deck', 'bracer', 'holo']) { Variant.set('clydeConsole', k); P.setHero('clyde', true); __run(0.3); const c = P.fig.con, g = P.fig.consoleM; got.push(`${k} ${g ? g.children.length : 0} parts`); if (!g || !c || c.ui.length !== 1 || !(c.ui[0].uniforms.uLit.value > 0)) bad.push(`his ${k} console`); }
-    out.push('consoles: ' + got.join(', ')); Variant.set('clydeConsole', keepC);
+    { const c = f.con, g = f.consoleM, geo = g && g.children[0].geometry; if (geo) geo.computeBoundingBox(); const L = geo ? geo.boundingBox.getSize(new THREE.Vector3()).z : 0; // (its own length, along the forearm)
+      out.push(`his console ${g ? g.children.length : 0} parts, ${(L * 100).toFixed(1)} cm long`); if (!g || !c || c.ui.length !== 1 || !(c.ui[0].uniforms.uLit.value > 0) || !(L > 0.105)) bad.push('his console: the deck, 11 cm, lit'); }
     P.setHero('vee', true); __run(0.2); const V = P.fig.mSuit.uniforms; if (V.uTN.value !== 0 || V.uLN.value !== SUIT_LINES.vee.length) bad.push("her lines changed (her design is final)"); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
 });

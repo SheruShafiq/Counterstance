@@ -50,15 +50,9 @@ const Variant = {
     // (Clyde's trousers and his wraps' ends settled, 2026-10-06, night, the user: "his straps on pants are great but maybe one too many, don't
     // bother with pockets, also his leg wraps knot shot be at the bottom end of his straps, like next to his ankles": the cargo cut is his,
     // without its pockets, a strap fewer; plain, none and the ends' rows went)
-    // (his console, the same message: "His arm console doesn't look great, neither": three to pick from, the suggestion first. His lines, "like
-    // current lines in in neck going into his chest or something, and not like shaky rounded lines, like tech patterns", were two, circuit and
-    // seams, until the user saw the circuit: "WOW I just saw Clyde's pattern popup in my viewer, ITS SO GOOD!"; it's his, the seams went)
-    clydeConsole: {
-      group: 'clyde', def: 'deck', name: 'Console', short: "Clyde's console",
-      opts: [['deck', 'deck', 'a wrist computer curved to his forearm, a flat top with a small screen: a ring that fills with the Weight, his log scrolling, a cursor'],
-        ['bracer', 'bracer', 'a slim armour plate along the outside of the forearm, one slit of light that fills toward the elbow with the Weight'],
-        ['holo', 'holo', 'a small emitter on the back of the wrist projecting a panel of light above the forearm: the ring, the log, a flicker']],
-    },
+    // (his console and his lines, settled: the lines a circuit on sight ("WOW I just saw Clyde's pattern popup in my viewer, ITS SO GOOD!",
+    // 2026-10-06, night), the console the deck ("I like the display on Clyde's arm alot", 2026-10-07: bigger now); the seams, the bracer and
+    // the holo went. With them his design is done: "That would be it for our design pass I think")
     clydeBody: {
       hide: true,
       name: "Clyde's body", short: 'clyde body', where: 'play as Clyde (V in the Playground); it rebuilds him at once',
@@ -76,7 +70,7 @@ const Variant = {
   def(id) { const d = this.defs[id]; return d ? d.def || d.opts[0][0] : 'A'; },
   get(id) { const d = this.defs[id]; return (d && this.v[id] && d.opts.some((o) => o[0] === this.v[id])) ? this.v[id] : this.def(id); },
   is(id, key) { return this.get(id) === key; },
-  set(id, key) { this.v[id] = key; this.save(); if (/^clyde(Body|Look)$/.test(id) && typeof applyClydeBody === 'function') { applyClydeBody(clydeBodyKey()); this.rebuild('clyde'); } if (id === 'veeLook') this.rebuild('vee'); if (id === 'clydeConsole') this.rebuild('clyde'); if (id === 'suitSkin') { this.rebuild('vee'); this.rebuild('clyde'); } if (/Look$|^suitSkin$|^clydeBody$/.test(id) && typeof prebuildSuits === 'function') prebuildSuits(); },
+  set(id, key) { this.v[id] = key; this.save(); if (/^clyde(Body|Look)$/.test(id) && typeof applyClydeBody === 'function') { applyClydeBody(clydeBodyKey()); this.rebuild('clyde'); } if (id === 'veeLook') this.rebuild('vee'); if (id === 'suitSkin') { this.rebuild('vee'); this.rebuild('clyde'); } if (/Look$|^suitSkin$|^clydeBody$/.test(id) && typeof prebuildSuits === 'function') prebuildSuits(); },
   rebuild(h) { for (const P of [typeof Player !== 'undefined' && Player, typeof Partner !== 'undefined' && Partner]) { if (!P || !P.figs || !P.figs[h]) continue; P.figs[h].setVisible(false); P.figs[h].dispose(); delete P.figs[h]; if (P.hero === h && P.useFig) P.useFig(h); } }, // a body option: the figure made again
   // what is switched from its default right now, in words, for the HUD's corner and a bug report
   label(id) { const d = this.defs[id], o = d.opts.find((q) => q[0] === this.get(id)); return o ? o[1] : this.get(id); },
