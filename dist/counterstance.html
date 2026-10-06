@@ -6444,8 +6444,11 @@ const VEE_FACE = [[0.15, 0.99, 0.99, 0.99, 1, 0], [0.25, 0.965, 0.97, 0.97, 1, 0
 // head's width (the references' slender necks are 40-45%; a person's ~70%), the throat as full as the nape (it was 80% as deep), the
 // foot 20% wider over its lower 45% into the shoulders' top, a touch wider under the jaw)
 // (seat: the head seated that far down its point; the user, watching the fuller neck: "Now her neck+body suit is a bit too long, like
-// distance of her head to her torso": 2 cm lower than the reference's long neck had it, -0.006)
-const VEE_HEAD = { jaw: 0.46, long: 0.12, chin: 0.1, face: VEE_FACE, neck: 1.22, flare: [1.2, 0.45], top: 0.05, throat: 0.92, seat: -0.026 };
+// distance of her head to her torso", then "the distance between her head and torso vs the provided design sheet, doesn't match".
+// Measured (dev/scenarios/proportions.js) against the pair sheet's front view, in heads below the chin: the neck widening into the
+// shoulders 0.21, the shoulder line 0.41, the bust's apex 1.07; hers at -0.006 were 0.30 (with the neck fuller), 0.60, 1.24. At -0.05:
+// ~0.2, ~0.47, ~1.12)
+const VEE_HEAD = { jaw: 0.46, long: 0.12, chin: 0.1, face: VEE_FACE, neck: 1.22, flare: [1.2, 0.45], top: 0.05, throat: 0.92, seat: -0.05 };
 const VEE_SUIT_W = [[-0.24, 0.1], [-0.18, 0.158], [-0.12, 0.174], [-0.06, 0.177], [0, 0.171], [0.06, 0.157], [0.12, 0.137], [0.18, 0.116], [0.24, 0.1], [0.3, 0.091], [0.36, 0.093], [0.42, 0.102], [0.48, 0.114], [0.54, 0.124], [0.6, 0.13], [0.66, 0.134], [0.72, 0.138], [0.78, 0.14]];
 function suitShape(who, b, look) {
   const R = b.r, he = who === 'clyde';

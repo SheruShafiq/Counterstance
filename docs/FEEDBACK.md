@@ -18,6 +18,7 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-234 | "Keep itterating, keep reviewing, every angle as zoomed in as possible, be the judge, be critical, be creative!" | **noted** the way of working for this pass |
 | FB-235 | "Iam looking at the model as you are working, Vee's and I think the biggest thing missing for her to make her face look right is a slightly thicker neck/throat, It's WAY too thin." (mid-pass) | **done** 6 → 8.8 cm, the throat as full as the nape; the turtleneck block under it gone |
 | FB-236 | "Now her neck+body suit is a bit too long, like distance of her head to her torso" (mid-pass) | **done** her head seated 2 cm lower on the neck (the rig unchanged, so every pose is the same pose) |
+| FB-237 | "All good, also her neck still feels too tall, the distance between her head and torso vs the provided design sheet, doesn't match" (mid-pass) | **done** measured against the pair sheet's front view (dev/scenarios/proportions.js) and matched: her head 4.4 cm lower than this morning in all; the sheet's head is also ~15% bigger against her height (7.3 heads, hers 8.55): asked, not changed |
 
 ## 2026-10-06, evening (in chat, after the side-view pass)
 

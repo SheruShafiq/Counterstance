@@ -12,6 +12,7 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **Tools:** `dev/scenarios/closeup.js` (a part from ten sides in clay, the game's look and silhouette), `dev/scenarios/jaw-lab.js` (both heads under the references' heads, reshaped from arguments), `body-match.js --arg fill=1` (a drawing's white trim counted as body).
 - **Checked:** 53 checks pass; the lab before and after (dev/shots/jawlab_before.png, jawlab_after.png); Vee's neck from ten sides.
 - **Then (the user, watching):** "Now her neck+body suit is a bit too long, like distance of her head to her torso": her head seated 2 cm lower on its point (`VEE_HEAD.seat` -0.006 → -0.026, the skin's neck and the head both read it; the rig's joints unchanged).
+- **And:** "the distance between her head and torso vs the provided design sheet, doesn't match": measured, new `dev/scenarios/proportions.js` (landmarks in heads below the chin, from a flat front silhouette): the sheet's front view 0.21 / 0.41 / 1.07 (the neck widening, the shoulder line, the bust's apex), hers 0.30 / 0.60 / 1.24; the seat to -0.05 → ~0.2 / 0.47 / 1.12. The sheet's head is ~15% bigger against her height (7.3 heads to her 8.55): left, a question.
 - **Not checked:** in the user's hands; Clyde's ridge on the new jaw in play (it follows the jaw by construction).
 
 ## 2026-10-06 · Deploys unblocked: this machine had no git identity
