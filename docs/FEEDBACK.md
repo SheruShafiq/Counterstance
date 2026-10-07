@@ -4,6 +4,17 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-07 (in chat): the UI's design language
+
+| # | The user | Status |
+|---|---|---|
+| FB-302 | "Counterstance's UI and design language etc is still a far cry from the roughly drafted eventual actual lore and story, could you start working on that?" | **built** the direction board, three languages on the same screens (`dev/ui/language.html`, CS-202); nothing in the game yet |
+| FB-303 | "The bodies and character designs are for now finalised, so no ned to worry" | **noted** the bodies phase no longer blocks other work |
+| FB-304 | "I am sure you can make an even prettier hud, so don't worry, plus we always have the approved implementation to look back on" | **noted** the HUD may be redrawn; the approved one is the reference (git) |
+| FB-305 | "Ink impact frames stay, they are fun." | **kept** |
+| FB-306 | "You are going too deep, I just asked to focus on the UI design language, everything else like Vee's weapon or Impact frame have nothing to do with it." | **taken** CS-202 stays the UI's language: type, colour, framing, the screens |
+| FB-307 | "There are other instances of you working on other feature right now, so account for that." | **taken** the board is its own folder (`dev/ui/`); no game file touched |
+
 ## 2026-10-07 (in chat): Vee's hair at speed
 
 | # | The user | Status |

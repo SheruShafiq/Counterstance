@@ -4,6 +4,14 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-07 · The UI's design language: three directions to pick from (CS-202)
+
+- **Asked:** "Counterstance's UI and design language etc is still a far cry from the roughly drafted eventual actual lore and story, could you start working on that?"; then "I just asked to focus on the UI design language", "Ink impact frames stay", and other sessions are working at the same time.
+- **Found:** today's UI still speaks samurai: the red seal with 応, a Japanese Mincho serif, paper-and-ink colours, ink spatters and swipes. The reading problem is separate: 9-12 px mono at 40-60% opacity with 0.3-0.42em letter-spacing.
+- **Built:** `dev/ui/language.html`, a board (not loaded by the game): the same five screens (in a fight, in a fight on the phone at 852x393, title, menu, settings) with the same content, styled three ways. **A, the implant:** the HUD is your own cheap neural implant (Inter Tight, JetBrains Mono, hairlines; amber you, pink partner, red harm, blue only the hack, so enemies are blue). **B, Tombaugh neon:** the town's sign language, after the club's MOTOR / OFF (Big Shoulders Display lit like tubes, Barlow to read). **C, the gate:** the colony authority's ruled, condensed, signal-orange look, with the clock loudest. Shared reading rules: nothing read in play under 12 px, spacing at most 0.14em. `dev/ui/plates.js` renders the fight frames from the game with the HUD blanked.
+- **Checked:** every screen of all three in the browser at 1:1, desktop and phone; fixed what overlapped (the hint over the targeted enemy, the streak's label over the lit sign, the phone's crowded top).
+- **Not checked:** motion (the board is still; the approved HUD's animation carries over unchanged); the clock, times and partner bar are placeholders; nothing in the game changed.
+
 ## 2026-10-07 · Clyde, the heavy: a first playable (CS-222); bodies that fly, skid and splat (CS-224)
 
 - **Asked:** "lets rebuild him with the new set of ideas you just suggested see how that feels"; the dream: "a marraige between Modern Warfare 2019's gun play and feel, with Sifu's hand to hand combat mixed in and Apex's + Sojourns movement while having Hulks build ... if CLyde just could be esssentially DOom eternal, I'd be happy too". On the design (GDD 3.7d): "Doom's loop in third person sounds awesome, as long as our animations deliver", "I like the idea of a dedicated melee button", "lets get building". (A build started too early on "lets rebuild him" was stopped before any code: "Wow wow why you already coding?? We were still discussing", FB-295.)
