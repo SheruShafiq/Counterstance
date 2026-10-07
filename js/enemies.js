@@ -107,7 +107,7 @@ class Enemy {
     if (cfg.fly) { this.y = this.hoverY; this.fadeT = 0; }
     solveRig(this, this.J);
   }
-  get center() { if (this.rag && this.rag.on) { const p = this.rag.p; return [p[0], p[1], p[2]]; } return [this.x, this.y + (this.tumble && this.tumble.lie > 0.5 ? 0.35 : 1.1) * this.scale, this.z]; } // (a ragdoll's middle is its hips; lying, it's down by the roof: bodies.js)
+  get center() { return [this.x, this.y + (this.tumble && this.tumble.lie > 0.5 ? 0.35 : 1.1) * this.scale, this.z]; } // (lying: its middle is down by the roof, bodies.js)
   // who this one is going for: the nearer hero (co-op, net.js); alone, always the player
   get P() { return this.tgt && Net.connected ? this.tgt : Player; }
   strikeTo(s) {
@@ -746,7 +746,7 @@ class Enemy {
         FX.spark(tp.x + Math.cos(a) * r, tp.y + rand(-0.4, 0.4), tp.z + Math.sin(a) * r, -Math.cos(a) * r / 0.12, 0, -Math.sin(a) * r / 0.12, { color: '#5a0018', life: 0.12, grav: 0, drag: 0, width: 0.03, len: 0.03, add: false });
       }
     }
-    if (!this.bodyJoints(dt)) solveRig(this, this.J); // (a ragdoll's points, getting up out of them, a hit's rock: bodies.js)
+    if (!this.bodyJoints(dt)) solveRig(this, this.J); // (with a hit's rock on top: bodies.js)
     if (this.rope) {
       const J = this.J, at = this.cfg.rope.at === 'head' ? J.head : J.hip;
       let ax = at.x - J.cF.x * 0.12, ay = at.y + (this.cfg.rope.at === 'head' ? 0.04 : -0.05), az = at.z - J.cF.z * 0.12; if (this.turned()) [ax, ay, az] = this.bodyPoint(ax, ay, az); // (on the turned body, bodies.js)

@@ -4,6 +4,15 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-07 (in chat): the ragdoll out; the props loved; the shells; the Sun Gun's Counter
+
+| # | The user | Status |
+|---|---|---|
+| FB-311 | "The ragdoll is ragdolling a bit too much, it doesnt look as clean as it did before and getting back up animation for enemies is even worse...." | **built** the ragdoll removed (`js/ragdoll.js` deleted; BOARD §6): Reactive everything is the approved one piece again, with the hits' rock, every hero's heavy hits and the clutter; the get-up redone for every thrown body, on or off: a spring back to the feet (a hop, the body upright in it, landing crouched, up at 0.45 s) in place of a plank hinged up off the roof (CS-224, GDD 8.1) |
+| FB-312 | "Props reacting is nice, it's funny, I like it alot." | **approved** (BOARD §5: the clutter, shoved, tumbling and settling) |
+| FB-313 | "As for your two questions 1) Spend shells from the magzine" | **built** every blast costs a shell from the magazine; the last one starts the reload (GDD 3.7d) |
+| FB-314 | "2) A while back I showed you Bahamut Arisen from FF7 Rebirth's exit animation, that." | **noted** the Sun Gun becomes his biggest Counter on Bahamut Arisen's exit, the Gigaflare (RESEARCH "Gigaflare, and guns that are arms": the charge, the beams raking the floor, the white-out, the gold wave); built with his Counters, next (CS-222) |
+
 ## 2026-10-07 (in chat): the UI's design language
 
 | # | The user | Status |
@@ -41,8 +50,8 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 
 | # | The user | Status |
 |---|---|---|
-| FB-306 | "You know what yeah I like that, screw the weapon ladder, its a shotgun ladder. Make him all shotgun focused, the original idea I had, he boosts himself with shotgun, he jumps high by shooting underneath himself. Heck we can even give him the Doom eternal meat cleaver hook." | **agreed** (GDD 3.7d, the direction): the ladder all shotguns, blast movement, the meathook; designed next in chat, after the reactive pass (as agreed) |
-| FB-307 | "Bun the sun gun, its great and all, but it doesnt work with the ladder, if anything I have a really cool idea to use it as one of the bigger counters, remember we still need to make all his counters." | **agreed** out of the ladder, kept as a Counter; **asked** the user's idea for it; his Counters still to make (CS-222) |
+| FB-306 | "You know what yeah I like that, screw the weapon ladder, its a shotgun ladder. Make him all shotgun focused, the original idea I had, he boosts himself with shotgun, he jumps high by shooting underneath himself. Heck we can even give him the Doom eternal meat cleaver hook." | **agreed** (GDD 3.7d, the direction); **built** the same day: the ladder all shotguns (the pump, the double barrel, the drum, the howitzer), the blasts (Shift, the jump in the air, Shift in a slide), the meathook (TO TEST) |
+| FB-307 | "Bun the sun gun, its great and all, but it doesnt work with the ladder, if anything I have a really cool idea to use it as one of the bigger counters, remember we still need to make all his counters." | **agreed** out of the ladder (built: the shotgun kit has none), kept as a Counter; **asked** the user's idea for it (FB-314: Bahamut Arisen's exit); his Counters still to make (CS-222) |
 | FB-308 | "And yes Reactive enemies, reactive environment, EVERYWHERE!" | **built** Try options → Both → Reactive everything (GDD 8.1): a ragdoll, every hit rocking the body where it lands, every hero's heavy hits throwing, the clutter shoved; CS-224, TO TEST |
 
 ## 2026-10-07 (in chat): the heavy played; the bodies loved

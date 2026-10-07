@@ -12,17 +12,18 @@
 // A thrown body is a projectile: whoever it meets goes down too, with a share of its speed. Killed by force, the whole body flies,
 // lands and stays (a blade's kill cuts it in two; a shot or a boot doesn't). Played and approved the same day (BOARD §5: "I love the
 // enemies tumbling SO much! ... ENEMIES SHOULD HAVE BEEN THIS REACTIVE TO EVERYTHING").
-// REACTIVE EVERYTHING (Try options → Both → Reactive everything; the user: "Ideally if possible for it to be procedural, idk if you did
-// ragdolls", "Reactive enemies, reactive environment, EVERYWHERE!"): the one piece becomes a ragdoll (ragdoll.js); every hit rocks
-// the body where it lands (the head snaps back, the chest rocks, a knee gives); Vee's heavy hits and Clyde's rounds throw too (her
-// blade's kills still come apart, harder); the clutter is shoved, tumbles and slides before it breaks (Props, below). Off: as approved.
-// Co-op: the host's bodies move for the guest, but they don't turn or fold (not yet sent).
+// REACTIVE EVERYTHING (Try options → Both → Reactive everything; the user: "Reactive enemies, reactive environment, EVERYWHERE!"): every
+// hit rocks the body where it lands (the head snaps back, the chest rocks, a knee gives); Vee's heavy hits and Clyde's rounds throw
+// too (her blade's kills still come apart, harder); the clutter is shoved, tumbles and slides before it breaks (Props, below). Off: as
+// approved. (A full ragdoll was tried the same day and taken out, the user: "The ragdoll is ragdolling a bit too much, it doesnt look as
+// clean as it did before and getting back up animation for enemies is even worse": the one piece stays, and they spring back up.)
+// Co-op: the host's bodies move for the guest, but they don't turn (not yet sent).
 'use strict';
 
 const BODY = {
   MIN: 5.5,                    // slower than this (and not up), a throw is a shove, not a flight
   SPLAT: 6, THROUGH: 15,       // into a wall: pinned past 6 m/s; past 15 through it, where the wall gives
-  DOWN: 1.05, RISE: 0.5,       // lying, then getting up (s)
+  DOWN: 1.05, RISE: 0.45,      // lying, then getting up (s)
   SKID: 20,                    // the roof's friction on a body sliding along it (m/s²; at 12 one rammed at full burn slid 20 m, 2026-10-07)
   FALL: 7,                     // landing from higher than this above where it flew from kills it: off a roof is off a roof (Sifu's ledges)
   BOWL: 0.6, KEEP: 0.55,       // a body meeting another: that one takes this share of its speed, this one keeps that share
@@ -66,13 +67,12 @@ Object.assign(Enemy.prototype, {
     if (this.cfg.fly) { this.vx += vx * 0.4; this.vz += vz * 0.4; if (Math.hypot(vx, vz) > 9 || vy > 7) this.knockDown(); return; } // a flyer: out of the sky
     const sp = Math.hypot(vx, vz);
     if (boss || (sp < BODY.MIN && vy < 5 && !this.inBody())) { this.vx += vx; this.vz += vz; return; }
-    if (this.state === 'downed' && vy < 3 && sp < BODY.MIN) { if (Ragdoll.on(this)) Ragdoll.push(this, vx, vy, vz, this.hitY); else { this.vx += vx; this.vz += vz; } return; } // a nudge along the roof
+    if (this.state === 'downed' && vy < 3 && sp < BODY.MIN) { this.vx += vx; this.vz += vz; return; } // a nudge along the roof
     this.fling(vx, vy, vz);
   },
   fling(vx, vy, vz) {
     this.cancelAttack(); Combat.releaseToken(this);
     const was = this.state, sp = Math.hypot(vx, vz), L = sp || 1;
-    if (Reactive.on() && !this.remote) return this.flingRag(vx, vy, vz, was, sp);
     if (was === 'flung') { this.vx += vx; this.vz += vz; this.vy = Math.max(this.vy, vy); }
     else { this.vx = vx; this.vz = vz; this.vy = Math.max(vy, 2.5 + sp * 0.12); this.met = new Set([this, this.thrBy]); }
     this.thrBy = null; this.onGround = false; this.y += 0.04; this.noPhys = false; this.vpx = this.vx; this.vpz = this.vz;
@@ -81,22 +81,13 @@ Object.assign(Enemy.prototype, {
     T.ax = vz / L; T.az = -vx / L; T.w = 3 + sp * 0.32; // head over heels, the head leading the way it goes, faster the harder it went
     this.anim.setProc(procFlung, 0.06);
   },
-  // the ragdoll's flight (Reactive everything): from the body as drawn, every point given the throw, hardest where it landed
-  flingRag(vx, vy, vz, was, sp) {
-    const fresh = !Ragdoll.on(this);
-    if (fresh) { if (this.tumble) { this.tumble.q.identity(); this.tumble.lie = 0; } Ragdoll.start(this); const cs = Math.hypot(this.vx, this.vz); if (cs > sp) { vx = this.vx; vz = this.vz; sp = cs; } vy = Math.max(vy, 2.5 + sp * 0.12, this.vy); this.met = new Set([this, this.thrBy]); this.flyTop = this.y; }
-    Ragdoll.push(this, vx, vy, vz, this.hitY, (3 + sp * 0.32) * (fresh ? 1 : 0.4), fresh);
-    this.thrBy = null; this.noPhys = true; this.state = 'flung'; this.stateT = 0;
-    this.anim.setProc(procFlung, 0.06); // (what a co-op partner's puppet wears)
-  },
   // a hit on a body already off its feet: it twitches, a downed one bounces; its state is its own (a throw with it is resolved apart)
   bodyHit(h, ux, uz) {
     this.hitFlash = 1; this.bodyJolt = 0.12; const p = h.power || 1;
-    if (Ragdoll.on(this)) { if (!h.throw) Ragdoll.push(this, ux * (1 + p), this.state === 'downed' ? 1 + p : 0.4 * p, uz * (1 + p), h.y ?? null); return; } // where it was hit
     if (this.state === 'downed' && !h.throw) { this.vy = Math.max(this.vy, 1.5 + p); this.onGround = false; this.vx += ux; this.vz += uz; }
     if (this.state === 'flung' && !h.throw) { this.vx += ux * p * 0.8; this.vz += uz * p * 0.8; }
   },
-  hold() { this.cancelAttack(); Combat.releaseToken(this); Ragdoll.stop(this); this.state = 'held'; this.stateT = 0; this.noPhys = true; this.vx = this.vy = this.vz = 0; this.anim.setProc(procHeld, 0.06); if (this.tumble) { this.tumble.lie = 0; this.tumble.q.identity(); } }, // (up off the roof, upright, in his hand)
+  hold() { this.cancelAttack(); Combat.releaseToken(this); this.state = 'held'; this.stateT = 0; this.noPhys = true; this.vx = this.vy = this.vz = 0; this.anim.setProc(procHeld, 0.06); if (this.tumble) { this.tumble.lie = 0; this.tumble.q.identity(); } }, // (up off the roof, upright, in his hand)
   // what holding a damage to a body does, without takeHit's own reaction (a splat's damage, a wall's)
   bodyDamage(dmg, dir) {
     if (this.dead || !this.alive) return;
@@ -104,15 +95,13 @@ Object.assign(Enemy.prototype, {
     if (this.hp <= 0) this.die({ dir, kind: 'impact', power: 2 });
   },
 
-  // ── the step of each state (the update's switch); the body's physics follows, unless pinned, held or a ragdoll ──
+  // ── the step of each state (the update's switch); the body's physics follows, unless pinned or held ──
   stateFlung(dt) {
-    const rag = Ragdoll.on(this);
-    if (rag) { Ragdoll.step(this, dt); if (this.ragWall(dt)) return; }
-    else { const T = this.tumble; this.bodyTurn(dt, T.w); if (this.wallHit(dt)) return; }
+    const T = this.tumble; this.bodyTurn(dt, T.w); if (this.wallHit(dt)) return;
     this.bowl();
     this.flyTop = Math.max(this.flyTop ?? this.y, this.y);
     if (this.y < -40) { this.bodyDamage(this.hp + 1, [this.vx, this.vz]); return; } // off the world
-    if (rag ? this.onGround && this.vy < 1.5 && this.stateT > 0.1 : this.onGround && this.stateT > 0.04) this.land();
+    if (this.onGround && this.stateT > 0.04) this.land();
     const sp = Math.hypot(this.vx, this.vz); if (chance(dt * 20) && sp > 6) { const c = this.center; FX.spark(c[0], c[1], c[2], -this.vx * 0.1, 0.4, -this.vz * 0.1, { color: '#ffe0b0', life: 0.12, grav: 0, width: 0.02, len: 0.05 }); }
   },
   // a projectile: whoever it meets goes down too
@@ -137,16 +126,6 @@ Object.assign(Enemy.prototype, {
     if (Reactive.on()) Player.splash(this.x, this.y, this.z, 4 + Math.round(sp * 0.3), 0.8 + sp * 0.05); // (the rain on the roof)
   },
   stateDowned(dt) {
-    if (Ragdoll.on(this)) {
-      Ragdoll.step(this, dt); if (this.ragWall(dt)) return;
-      const s = Math.hypot(this.vx, this.vz);
-      if (this.onGround && s > 3) { // the skid: grit thrown up, a scrape left on the roof
-        if (chance(dt * 30)) FX.dust(this.x, this.y, this.z, 1, { speed: 1.5, size: [0.15, 0.35] });
-        if ((this.skidAt = (this.skidAt || 0) - dt) <= 0) { this.skidAt = 0.07; Decals.add(this.x, this.z, World.groundAt(this.x, this.z, this.y + 0.5), { size: 0.32, color: '#050306', alpha: 0.5, life: 40 }); }
-      }
-      if (this.stateT > this.downFor && !this.dead && (this.rag.asleep || this.stateT > this.downFor + 1.2)) this.rise();
-      return;
-    }
     const T = this.tumble; this.bodyLie(dt, 14);
     if (this.wallHit(dt)) return;
     if (this.onGround) { // the skid: friction on the roof, grit thrown up behind
@@ -155,18 +134,17 @@ Object.assign(Enemy.prototype, {
     } else this.bodyTurn(dt, T.w * 0.3);
     if (this.stateT > this.downFor && this.onGround && !this.dead) this.rise();
   },
+  // up again: a spring back to their feet (a hop, the body turned upright in it, landing crouched), not a plank hinged up off the roof
   rise() {
-    this.state = 'rising'; this.stateT = 0; this.anim.setProc(procRising, 0.1);
-    if (Ragdoll.on(this)) { // up where the hips lie, facing whoever they're after
-      const hp = Ragdoll.at(this, 'hip'); this.x = hp[0]; this.z = hp[2]; this.y = World.groundAt(this.x, this.z, hp[1] + 0.5); this.vx = this.vy = this.vz = 0; this.noPhys = true;
-      const P = this.P; this.yaw = Math.atan2(P.x - this.x, P.z - this.z);
-    }
+    this.state = 'rising'; this.stateT = 0; this.anim.setProc(procRising, 0.05);
+    if (!this.cfg.fly) { this.vy = 4.2; this.onGround = false; } this.vx *= 0.3; this.vz *= 0.3;
+    FX.dust(this.x, this.y, this.z, 6, { speed: 2.5, size: [0.2, 0.45] }); Sound.say('bodyLand', { pan: this.pan, k: 0.15 });
   },
   stateRising(dt) {
-    if (Ragdoll.on(this)) { if (this.stateT >= BODY.RISE) { Ragdoll.stop(this); this.noPhys = false; this.toIdle(); this.cooldown = Math.max(this.cooldown, 0.7); } return; } // (drawn as a blend: bodyJoints)
-    const T = this.tumble, k = clamp01(this.stateT / BODY.RISE); this.brake(dt, 20);
-    T.q.slerp(_bqI, Math.min(1, dt * (4 + 10 * k))); T.lie = Math.max(0, 1 - Ease.inOutSine(k) * 1.1);
-    if (this.stateT >= BODY.RISE) { T.q.identity(); T.lie = 0; this.toIdle(); this.cooldown = Math.max(this.cooldown, 0.7); }
+    const T = this.tumble; this.brake(dt, 12);
+    T.q.slerp(_bqI, 1 - Math.exp(-dt * 16)); T.lie = Math.max(0, T.lie - dt * 7);
+    if (this.onGround && this.stateT > 0.12 && !this.landedUp) { this.landedUp = true; FX.dust(this.x, this.y, this.z, 4, { speed: 2 }); }
+    if (this.stateT >= BODY.RISE && this.onGround) { T.q.identity(); T.lie = 0; this.landedUp = false; this.toIdle(); this.cooldown = Math.max(this.cooldown, 0.6); }
   },
   // into a wall: pinned flat (their back to it, facing out), held while it cracks, then down the wall
   wallHit(dt) {
@@ -176,18 +154,11 @@ Object.assign(Enemy.prototype, {
     if (vin > BODY.THROUGH && Destruct.hit(wx, wy, wz, 1.1, vin / 3.2)) { this.vx = vx * 0.65; this.vz = vz * 0.65; this.wallN = null; Cam.addTrauma(0.2); return false; } // through it
     this.splat(n[0], n[1], vin); return true;
   },
-  // the ragdoll's: a point of the torso into a wall hard (ragdoll.js found it); through it where it gives
-  ragWall() {
-    const W = this.rag.wall; if (!W || W.v < BODY.SPLAT || this.stateT < 0.03 || this.state === 'splat') return false;
-    if (W.v > BODY.THROUGH && Destruct.hit(W.x - W.nx * 0.3, W.y, W.z - W.nz * 0.3, 1.1, W.v / 3.2)) { Cam.addTrauma(0.2); return false; }
-    this.splat(W.nx, W.nz, W.v, W); return true;
-  },
-  splat(nx, nz, vin, W = null) {
+  splat(nx, nz, vin) {
     this.state = 'splat'; this.stateT = 0; this.splatN = [nx, nz]; this.splatV = vin;
-    const k = Math.min(1, (vin - BODY.SPLAT) / 12), hold = 0.32 + Math.min(0.25, vin * 0.015);
-    if (W) this.rag.pin = hold; // the torso pinned to the wall; the arms and legs go on swinging
-    else { this.noPhys = true; this.vx = this.vz = 0; this.vy = 0; this.yaw = Math.atan2(nx, nz); this.anim.setProc(procSplat, 0.04); }
-    const c = W ? [W.x, W.y, W.z] : [this.x - nx * this.r, this.y + 1.1 * this.scale, this.z - nz * this.r];
+    const k = Math.min(1, (vin - BODY.SPLAT) / 12);
+    this.noPhys = true; this.vx = this.vz = 0; this.vy = 0; this.yaw = Math.atan2(nx, nz); this.anim.setProc(procSplat, 0.04);
+    const c = [this.x - nx * this.r, this.y + 1.1 * this.scale, this.z - nz * this.r];
     FX.dust(c[0], c[1], c[2], 10 + Math.round(k * 12), { dir: [nx, nz], speed: 3 + k * 5, size: [0.25, 0.6] }); FX.chips(c[0], c[1], c[2], { dir: [nx, 0.4, nz], n: 4 + Math.round(k * 8), speed: [2, 6], size: [0.02, 0.07] });
     FX.ring(c[0] + nx * 0.05, c[1], c[2] + nz * 0.05, 0.2, 1.4 + k, { color: '#ffe8c8', life: 0.2 });
     Player.wallCracks(c[0], c[1], c[2], nx, nz, 5 + Math.round(k * 5), 0.9 + k * 0.8, { color: '#ffb070', width: 0.03, life: 1.2 });
@@ -197,11 +168,6 @@ Object.assign(Enemy.prototype, {
   },
   stateSplat(dt) {
     const hold = 0.32 + Math.min(0.25, this.splatV * 0.015);
-    if (Ragdoll.on(this)) { // pinned, then down the wall; on the roof, lying
-      Ragdoll.step(this, dt);
-      if (this.stateT > hold + 0.1 && this.onGround && this.vy < 1) { this.state = 'downed'; this.stateT = 0; this.downFor = this.dead ? Infinity : BODY.DOWN + 0.4; this.anim.setProc(procDowned, 0.15); }
-      return;
-    }
     const T = this.tumble; T.q.slerp(_bqI, Math.min(1, dt * 20)); T.lie = 0;
     if (this.stateT < hold) return;
     this.noPhys = false; // down the wall
@@ -220,15 +186,9 @@ Object.assign(Enemy.prototype, {
     const T = this.tumble, s = this.scale, px = this.x, py = this.y + BODY.HIP * s, pz = this.z;
     _bp.set(x - px, y - py, z - pz).applyQuaternion(T.q); return [px + _bp.x, py + _bp.y - T.lie * (BODY.HIP - BODY.LIE) * s, pz + _bp.z];
   },
-  turned() { const T = this.tumble; return !Ragdoll.on(this) && !!T && (this.inBody() || this.dead) && (T.lie > 0.001 || Math.abs(T.q.w) < 0.99995); },
-  // the joints, when they aren't the animation's (animate): the ragdoll's points, or getting up out of them; then a hit's rock on a
-  // standing body. Returns true when the joints are done
+  turned() { const T = this.tumble; return !!T && (this.inBody() || this.dead) && (T.lie > 0.001 || Math.abs(T.q.w) < 0.99995); },
+  // the joints, with a hit's rock on a standing body on top of the animation's (animate). Returns true when it solved them
   bodyJoints(dt) {
-    if (Ragdoll.on(this)) {
-      if (this.state === 'rising') { solveRig(this, this.J); Ragdoll.blend(this, Ease.inOutSine(clamp01(this.stateT / BODY.RISE))); }
-      else Ragdoll.toJ(this);
-      return true;
-    }
     if (this.spr) { solveRig(this, this.J); this.springs(dt); return true; }
     return false;
   },
@@ -253,10 +213,9 @@ Object.assign(Enemy.prototype, {
     J.torsoUp.subVectors(J.neck, J.hip).normalize();
     if (!any) this.spr = null;
   },
-  // after the figure is posed: turn it about its hips and lay it down (render); a ragdoll's joints are already where they are
+  // after the figure is posed: turn it about its hips and lay it down (render)
   bodyRender() {
     const f = this.fig;
-    if (Ragdoll.on(this)) { f.group.quaternion.identity(); f.group.position.set(0, 0, 0); f.group.scale.set(1, 1, 1); f.shadow.visible = false; this.bodyWas = true; return; }
     if (!this.turned()) { if (this.bodyWas) { this.bodyWas = false; f.group.rotation.x = 0; f.group.rotation.z = 0; if (!this.dead) f.shadow.visible = true; } return; } // (upright again: only the twist's turn about y is left)
     this.bodyWas = true; const T = this.tumble, s = this.scale, px = this.x, py = this.y + BODY.HIP * s, pz = this.z;
     _bq.copy(T.q); if (this.bodyJolt > 0) { this.bodyJolt = Math.max(0, this.bodyJolt - 1 / 60); _bq2.setFromAxisAngle(_bv.set(T.ax, 0, T.az), this.bodyJolt * 1.2); _bq.premultiply(_bq2); }
@@ -288,8 +247,8 @@ Enemies.bodyCorpse = function (e, h, dir) {
     e.anim.update(dt, e); if (!e.bodyJoints(dt)) solveRig(e, e.J); e.fig.update(e.J, e); e.bodyRender(); e.fig.setRim(e.cfg.rim, Math.max(0.15, 1 - self.t));
     self.x = e.x; self.z = e.z; self.gy = e.y;
     if (e.y < -60) self.still = true; // off the world
-    else if (e.state === 'downed' && e.stateT > 0.5 && e.onGround && (Ragdoll.on(e) ? e.rag.asleep : Math.hypot(e.vx, e.vz) < 0.2)) {
-      self.still = true; const c = Ragdoll.on(e) ? Ragdoll.at(e, 'hip') : [e.x, e.y + 0.3, e.z];
+    else if (e.state === 'downed' && e.stateT > 0.5 && e.onGround && Math.hypot(e.vx, e.vz) < 0.2) {
+      self.still = true; const c = [e.x, e.y + 0.3, e.z];
       if (mercy) { // the hack leaves them: a thread drawn up out of the body, pale motes (a mercy's, GDD 3.5)
         FX.slashLine(c[0], c[1], c[2], c[0], c[1] + 2.2, c[2], { color: '#cfefff', width: 0.02, life: 0.6 });
         for (let i = 0; i < 8; i++) FX.ember(c[0] + crand(-0.3, 0.3), c[1] + crand(0, 0.3), c[2] + crand(-0.3, 0.3), { vy: crand(1.2, 2.6), life: crand(0.7, 1.4), color: '#cfefff' });
@@ -365,14 +324,15 @@ const Props = {
 const PROP_DMG = { crate: 22, pot: 14, vent: 26, tiles: 16, pillar: 34 };
 
 // ── the poses (placeholders until the animation pass: the user's order, "build, then animate"). The turn does the big work; these are
-// the limbs: thrown limp, lying spread, getting up, splatted, held up by a hand (the ragdoll's limbs are its own) ──
+// the limbs: thrown limp, lying spread, getting up, splatted, held up by a hand ──
 A.E_FLUNG = PD({ hy: -0.1, lean: -24, hdP: -30, rR: 0.5, aR: 120, yR: 0.25, bY: 120, bP: 40, rL: 0.5, aL: -120, yL: 0.2, grip: 0, fRx: 0.2, fRz: 0.3, fRy: 0.15, fLx: -0.22, fLz: -0.25, fLy: 0.05 });
 A.E_DOWN = PD({ hy: 0, lean: 0, hdP: -10, hdY: 25, rR: 0.55, aR: 95, yR: 0.1, bY: 90, bP: 0, rL: 0.55, aL: -95, yL: 0.05, grip: 0, fRx: 0.18, fRz: 0.05, fLx: -0.2, fLz: -0.08 });
+A.E_TUCK = PD({ hy: -0.42, lean: 34, hdP: 18, rR: 0.25, aR: 35, yR: -0.32, bY: 40, bP: -30, rL: 0.25, aL: -35, yL: -0.32, grip: 0, fRx: 0.15, fRz: 0.25, fRy: 0.3, fLx: -0.15, fLz: 0.2, fLy: 0.26 });
 A.E_RISE = PD({ hy: -0.55, lean: 45, hdP: 20, rR: 0.35, aR: 20, yR: -1.0, bY: 30, bP: -20, rL: 0.3, aL: -40, yL: -0.6, grip: 0, fRx: 0.2, fRz: 0.25, fLx: -0.2, fLz: -0.3 });
 A.E_SPLAT = PD({ hy: -0.05, lean: -8, hdP: -15, rR: 0.62, aR: 100, yR: 0.2, bY: 110, bP: 20, rL: 0.62, aL: -100, yL: 0.25, grip: 0, fRx: 0.3, fRz: 0, fRy: 0.12, fLx: -0.32, fLz: -0.04, fLy: 0.05 });
 A.E_HELD = PD({ hy: -0.02, lean: -10, hdP: -25, rR: 0.25, aR: 15, yR: 0, bY: 60, bP: -30, rL: 0.25, aL: -15, yL: -0.02, grip: 0, fRx: 0.12, fRz: 0.1, fLx: -0.12, fLz: -0.06 });
 function procFlung(e, out) { copyPose(A.E_FLUNG, out); const t = e.time * 9 + e.seed; out.aR += Math.sin(t) * 0.5; out.aL += Math.sin(t + 1.3) * 0.5; out.yR += Math.sin(t * 0.7) * 0.15; out.yL += Math.cos(t * 0.8) * 0.15; out.fRz += Math.sin(t * 0.9) * 0.15; out.fLz -= Math.sin(t * 0.9) * 0.15; return out; }
 function procDowned(e, out) { return copyPose(A.E_DOWN, out); }
-function procRising(e, out) { return lerpPose(A.E_RISE, e.stancePose, Ease.inOutSine(clamp01((e.stateT / BODY.RISE - 0.4) / 0.6)), out); }
+function procRising(e, out) { const u = e.stateT / BODY.RISE; return u < 0.45 ? lerpPose(A.E_TUCK, A.E_RISE, Ease.inOutSine(clamp01(u / 0.45)), out) : lerpPose(A.E_RISE, e.stancePose, Ease.inOutSine(clamp01((u - 0.45) / 0.55)), out); } // tucked in the hop, crouched as the feet land, then standing
 function procSplat(e, out) { return copyPose(A.E_SPLAT, out); }
 function procHeld(e, out) { copyPose(A.E_HELD, out); const t = e.time * 14; out.fRz += Math.sin(t) * 0.08; out.fLz += Math.sin(t + 2) * 0.08; return out; }

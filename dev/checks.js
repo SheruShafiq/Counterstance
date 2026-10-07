@@ -401,70 +401,81 @@ check('clothes', () => {
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
 });
 
-// ── Clyde, the heavy (CS-222, GDD 3.7d, 2026-10-07; the user: "Doom's loop in third person sounds awesome ... lets get building"): behind
-// Try options → Clyde → Kit. Shift with burn is his thrusters (a charge spent, whoever's in the path thrown); Z the boot (thrown off its
-// feet; into a wall, a splat; the burn refilled); Z on one lying there, the finisher (the slam against the wall: dead, and he heals); a
-// prop lifted (Z held) and thrown (a click: it breaks on whoever it meets); a breaker round throws and the marker shows; a kill by force
-// leaves the whole body; with the row off he is his gun. (The camera's yaw π: he faces +z, the way they're placed) ──
+// ── Clyde, the heavy: the shotgun (CS-222, GDD 3.7d, 2026-10-07; the user: "screw the weapon ladder, its a shotgun ladder ... he boosts
+// himself with shotgun, he jumps high by shooting underneath himself ... the Doom eternal meat cleaver hook"): behind Try options → Clyde →
+// Kit. His rungs are shotguns (the pump, the double barrel at 10, the drum at 30, the howitzer at 50); Shift fires a blast behind him (a
+// shell spent, whoever's in the path rammed and thrown); a jump in the air fires one under him (a shell, up he goes); the grapple at an
+// enemy reels him to point blank; Z the boot (thrown, into a wall a splat); Z on one lying there, the finisher (the slam: dead, he heals); a
+// prop lifted (Z held) and thrown (a click); a breaker blast throws and the marker shows; a kill leaves the whole body; the howitzer's
+// shell throws the ones round where it lands; with the row off he is his gun. (The camera's yaw π: he faces +z, the way they're placed) ──
 check('heavy', () => {
   const out = [], bad = [], keepK = Variant.get('clydeKit'); errs0();
   Variant.set('clydeKit', 'heavy'); const P = fresh(); P.setHero('clyde', true); __run(0.2);
   if (P.def !== HEROES.clydeHeavy || !P.heavy) bad.push('the Kit row does not route Clyde to the heavy');
-  const clear = () => { for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; for (const c of Enemies.corpses) c.dispose(); Enemies.corpses.length = 0; place(-95, 0, Math.PI); P.vx = P.vz = 0; P.state = 'free'; P.heavy.burn = 3; __run(0.4); }; // (the camera settles behind him)
+  const clear = () => { for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; for (const c of Enemies.corpses) c.dispose(); Enemies.corpses.length = 0; place(-95, 0, Math.PI); P.vx = P.vz = 0; P.state = 'free'; P.gun.ammo = GUN_LADDER[P.gun.ladder].mag; P.gun.rel = 0; P.gun.next = 0; __run(0.4); }; // (the camera settles behind him)
   const still = (e) => { e.think = (dt) => e.brake(dt, 30); return e; }; // (a dummy that stands where it's put: no drifting round the ring)
-  // the thrust: 5 m to one, pushing at it, Shift
-  { clear(); const e = still(spawnDummy('ronin', 0, 5)), h0 = e.hp, z0 = e.z; aimCross(e, 6); hold('KeyW', true); __run(0.1); tap('ShiftLeft'); const st = P.state, burn = P.heavy.burn; __run(0.4); hold('KeyW', false); __run(0.5);
-    out.push(`thrust: ${st}, burn ${burn.toFixed(1)}, rammed one took ${Math.round(h0 - e.hp)} and went ${(e.z - z0).toFixed(1)} m`);
-    if (st !== 'thrust' || !(burn < 2.5) || !(h0 - e.hp > 5) || !(e.z - z0 > 2)) bad.push('the thrust: no burst, no burn spent, or no ram'); }
+  { const r = []; for (const lv of [0, 12, 32, 52]) { Gun.setLevel(P, lv, true); r.push(P.gun.ladder); } Gun.setLevel(P, 0, true); out.push(`the ladder: ${r.join(' → ')}`); if (r.join() !== 'pump,double,drum,howitzer') bad.push('the ladder is not the shotguns'); }
+  // a blast behind him: 5 m to one, pushing at it, Shift
+  { clear(); const e = still(spawnDummy('ronin', 0, 5)), h0 = e.hp, z0 = e.z, a0 = P.gun.ammo; aimCross(e, 6); hold('KeyW', true); __run(0.1); tap('ShiftLeft'); const st = P.state, a1 = P.gun.ammo; __run(0.4); hold('KeyW', false); __run(0.5);
+    out.push(`the blast boost: ${st}, a shell spent (${a0} → ${a1}), the rammed one took ${Math.round(h0 - e.hp)} and went ${(e.z - z0).toFixed(1)} m`);
+    if (st !== 'thrust' || a1 !== a0 - 1 || !(h0 - e.hp > 5) || !(e.z - z0 > 2)) bad.push('the blast boost: no burst, no shell spent, or no ram'); }
+  // a blast under him: jump, then jump again in the air
+  { clear(); const a0 = P.gun.ammo; tap('Space'); __run(0.25); const vy0 = P.vy; tap('Space'); __run(1 / 60); const vy1 = P.vy, a1 = P.gun.ammo; __run(1.2);
+    out.push(`the blast jump: up at ${vy1.toFixed(1)} m/s (was ${vy0.toFixed(1)}), a shell spent (${a0} → ${a1})`); if (!(vy1 > 12) || a1 !== a0 - 1) bad.push('the blast jump: not up, or no shell spent'); }
+  // the meathook: one 10 m off, the grapple held on it and let go
+  { clear(); const e = still(spawnDummy('ronin', 0, 10)); aimCross(e, 6); hold('KeyX', true); __run(0.2); aimCross(e, 2); hold('KeyX', false); let hooked = false; for (let i = 0; i < 70; i++) { __run(1 / 60); if (P.state === 'meathook') hooked = true; }
+    const d = Math.hypot(e.x - P.x, e.z - P.z); out.push(`the meathook: ${hooked ? 'reeled in' : 'NOT hooked'}, ${d.toFixed(1)} m from it after`); if (!hooked || !(d < 2.6)) bad.push('the meathook: never reeled, or not to point blank'); }
   // the boot into a wall 4 m behind them: off its feet, splatted; then the finisher on it where it lies
   { clear(); const x = P.x, z = P.z, gy = World.groundAt(x, z), wall = World.box({ x0: x - 3, x1: x + 3, z0: z + 4.3, z1: z + 4.9, y0: gy, y1: gy + 3 }); World.index();
-    const e = still(spawnDummy('ronin', 0, 1.9)), h0 = e.hp; P.heavy.burn = 1; aimCross(e, 6); tap('KeyZ'); let flung = false, splat = false;
+    const e = still(spawnDummy('ronin', 0, 1.9)), h0 = e.hp; aimCross(e, 6); tap('KeyZ'); let flung = false, splat = false;
     for (let i = 0; i < 60; i++) { __run(1 / 60); if (e.state === 'flung') flung = true; if (e.state === 'splat') splat = true; }
-    __run(0.6); out.push(`boot: took ${Math.round(h0 - e.hp)}, ${flung ? 'flung' : 'never off its feet'}, ${splat ? 'splatted on the wall' : 'no splat'}, now ${e.state}, burn ${P.heavy.burn.toFixed(2)}`);
-    if (!(h0 - e.hp > 8) || !flung) bad.push('the boot: no hit, or not thrown'); if (!splat) bad.push('the boot into a wall: no splat'); if (!(P.heavy.burn >= 1.45)) bad.push('the boot refilled no burn');
-    if (e.alive && e.isDown()) { place(e.x, e.z - 1.6, Math.PI); P.maxHp = 100; P.hp = 50; P.heavy.burn = 0; __run(0.05); aimCross(e, 4); tap('KeyZ'); __run(0.05); const st = P.state, kind = P.fin && P.fin.kind; __run(0.7);
-      out.push(`finisher: ${st} (${kind}), ${e.alive ? 'ALIVE' : 'dead'}, health 50 → ${Math.round(P.hp)}, burn ${P.heavy.burn.toFixed(1)}`);
-      if (st !== 'hFinish' || e.alive || !(P.hp > 55) || !(P.heavy.burn >= 1.4)) bad.push('the finisher: not done, not dead, no health or no burn'); }
+    __run(0.6); out.push(`boot: took ${Math.round(h0 - e.hp)}, ${flung ? 'flung' : 'never off its feet'}, ${splat ? 'splatted on the wall' : 'no splat'}, now ${e.state}`);
+    if (!(h0 - e.hp > 8) || !flung) bad.push('the boot: no hit, or not thrown'); if (!splat) bad.push('the boot into a wall: no splat');
+    if (e.alive && e.isDown()) { place(e.x, e.z - 1.6, Math.PI); P.maxHp = 100; P.hp = 50; __run(0.05); aimCross(e, 4); tap('KeyZ'); __run(0.05); const st = P.state, kind = P.fin && P.fin.kind; __run(0.7);
+      out.push(`finisher: ${st} (${kind}), ${e.alive ? 'ALIVE' : 'dead'}, health 50 → ${Math.round(P.hp)}`);
+      if (st !== 'hFinish' || e.alive || !(P.hp > 55)) bad.push('the finisher: not done, not dead, or no health'); }
     else bad.push(`the booted one isn't down to finish (${e.state})`);
     wall.off = true; World.boxes.splice(World.boxes.indexOf(wall), 1); World.index(); }
   // a crate lifted (Z held) and thrown (a click) at one 8 m off
-  { clear(); const fx = 0, gy = World.groundAt(P.x, P.z + 1.2), b = Breakables.add('crate', P.x, gy, P.z + 1.2, 0), e = still(spawnDummy('ronin', 0, 8)), h0 = e.hp; aimCross(e, 4);
+  { clear(); const gy = World.groundAt(P.x, P.z + 1.2), b = Breakables.add('crate', P.x, gy, P.z + 1.2, 0), e = still(spawnDummy('ronin', 0, 8)), h0 = e.hp; aimCross(e, 4);
     hold('KeyZ', true); __run(0.35); hold('KeyZ', false); const lifted = P.heavy.carry === b; __run(0.3); aimCross(e, 4); tap('Mouse0'); __run(0.7);
     out.push(`a crate: ${lifted ? 'lifted' : 'NOT lifted'}, thrown, the one it met took ${Math.round(h0 - e.hp)}, the crate ${b.alive ? 'whole' : 'broken'}`);
-    if (!lifted || !(h0 - e.hp > 10) || b.alive) bad.push('the crate: not lifted, not thrown, or it missed'); void fx; }
-  // a breaker round throws, the marker shows; a kill by force leaves the whole body
-  { clear(); const e = still(spawnDummy('ronin', 0, 6)); aimCross(e, 6); P.gun.breaker = 1; P.gun.ammo = 12; P.gun.next = 0; tap('Mouse0'); const mk = P.heavy.mk > 0; let flung = false; for (let i = 0; i < 30; i++) { __run(1 / 60); if (e.state === 'flung') flung = true; }
+    if (!lifted || !(h0 - e.hp > 10) || b.alive) bad.push('the crate: not lifted, not thrown, or it missed'); }
+  // a breaker blast throws, the marker shows; a kill leaves the whole body
+  { clear(); const e = still(spawnDummy('ronin', 0, 6)); aimCross(e, 6); P.gun.breaker = 1; tap('Mouse0'); const mk = P.heavy.mk > 0; let flung = false; for (let i = 0; i < 30; i++) { __run(1 / 60); if (e.state === 'flung') flung = true; }
     const k = still(spawnDummy('ronin', 2, 6, 5)); __run(0.3); aimCross(k, 6); P.gun.next = 0; tap('Mouse0'); __run(0.2); const whole = !k.alive && Enemies.corpses.some((c) => c.e === k);
-    out.push(`a breaker: ${flung ? 'thrown' : 'not thrown'}, marker ${mk ? 'shown' : 'none'}; a kill: ${whole ? 'the whole body' : k.alive ? 'ALIVE' : 'cut in two'}`);
-    if (!flung || !mk) bad.push('the breaker: not thrown, or no marker'); if (!whole) bad.push('a kill by a round: not the whole body'); }
-  Variant.set('clydeKit', 'gun'); if (P.def !== HEROES.clyde || P.heavy) bad.push('with the row off Clyde is not his gun'); Variant.set('clydeKit', keepK); P.setHero('vee', true); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; __run(0.1);
+    out.push(`a breaker blast: ${flung ? 'thrown' : 'not thrown'}, marker ${mk ? 'shown' : 'none'}; a kill: ${whole ? 'the whole body' : k.alive ? 'ALIVE' : 'cut in two'}`);
+    if (!flung || !mk) bad.push('the breaker blast: not thrown, or no marker'); if (!whole) bad.push('a kill by a blast: not the whole body'); }
+  // the howitzer: a shell at one 8 m off; the one beside it thrown too
+  { clear(); Gun.setLevel(P, 52, true); P.gun.ammo = GUN_LADDER.howitzer.mag; P.gun.next = 0; const a = still(spawnDummy('ronin', 0, 8)), b = still(spawnDummy('ronin', 1.6, 8)), hb = b.hp; aimCross(a, 6); tap('Mouse0'); let thrown = false; for (let i = 0; i < 30; i++) { __run(1 / 60); if (b.state === 'flung') thrown = true; }
+    out.push(`the howitzer: the one beside took ${Math.round(hb - b.hp)}, ${thrown ? 'thrown' : 'NOT thrown'}`); if (!(hb - b.hp > 5) || !thrown) bad.push("the howitzer's shell: no burst"); Gun.setLevel(P, 0, true); }
+  Variant.set('clydeKit', 'gun'); if (P.def !== HEROES.clyde || P.heavy || P.gun.ladder !== 'pistol') bad.push('with the row off Clyde is not his gun'); Variant.set('clydeKit', keepK); P.setHero('vee', true); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; __run(0.1);
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
 });
 
 // ── Reactive everything (CS-224, 2026-10-07; the user: "Reactive enemies, reactive environment, EVERYWHERE!"): with Try options → Both →
-// Reactive everything on, a heavy cut throws a ragdoll that keeps its bones, lands, lies and gets up; a light one only rocks the body
-// where it lands; a round's kill leaves the whole body, lying still in the end; a blade's kill still comes apart; a crate hit and
+// Reactive everything on, a heavy cut throws the body (the one piece), it lands, lies and springs back up; a light one only rocks the
+// body where it lands; a round's kill leaves the whole body, lying still in the end; a blade's kill still comes apart; a vent hit and
 // surviving is shoved and settles. Off, a heavy cut is the hit it was ──
 check('reactive', () => {
   const out = [], bad = [], keepR = Variant.get('reactive'), keepK = Variant.get('clydeKit'); errs0();
   const P = fresh(); P.setHero('vee', true); Variant.set('reactive', 'on'); __run(0.1);
   const clear = () => { for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; for (const c of Enemies.corpses) c.dispose(); Enemies.corpses.length = 0; place(-95, 0, Math.PI); __run(0.3); };
   const still = (e) => { e.think = (dt) => e.brake(dt, 30); return e; };
-  const stretch = (e) => { let w = 0; RAG_L.forEach((l, n) => { if (l[2] !== 0) return; const p = e.rag.p, a = l[0] * 3, b = l[1] * 3; w = Math.max(w, Math.abs(Math.hypot(p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]) / e.rag.rest[n] - 1)); }); return w; };
-  { clear(); const e = still(spawnDummy('ronin', 0, 2)); __run(0.1); e.takeHit({ dmg: 10, dir: [0, 1], power: 2.6, kind: 'slash', y: e.y + 1.2 }); const seen = new Set(); let worst = 0, nan = false, rag = false;
-    for (let i = 0; i < 300 && e.state !== 'idle'; i++) { __run(1 / 60); seen.add(e.state); if (e.rag && e.rag.on) { rag = true; worst = Math.max(worst, stretch(e)); } if (![e.x, e.y, e.z].every(Number.isFinite)) nan = true; }
-    out.push(`a heavy cut: ${[...seen].join(' → ')}${e.state === 'idle' ? ' → up' : ''}, bones at most ${(worst * 100).toFixed(0)}% off`);
-    if (!rag || !seen.has('flung') || !seen.has('downed') || e.state !== 'idle' || nan || worst > 0.15) bad.push('a heavy cut: no ragdoll, no landing, never up, or bones off'); }
+  { clear(); const e = still(spawnDummy('ronin', 0, 2)); __run(0.1); e.takeHit({ dmg: 10, dir: [0, 1], power: 2.6, kind: 'slash', y: e.y + 1.2 }); const seen = new Set(); let nan = false;
+    for (let i = 0; i < 300 && e.state !== 'idle'; i++) { __run(1 / 60); seen.add(e.state); if (![e.x, e.y, e.z].every(Number.isFinite)) nan = true; }
+    out.push(`a heavy cut: ${[...seen].join(' → ')}${e.state === 'idle' ? ' → up' : ''}`);
+    if (!seen.has('flung') || !seen.has('downed') || !seen.has('rising') || e.state !== 'idle' || nan) bad.push('a heavy cut: not thrown, no landing, or never up'); }
   { clear(); const e = still(spawnDummy('ronin', 0, 2)); __run(0.1); e.takeHit({ dmg: 4, dir: [0, 1], power: 1, kind: 'slash', y: e.y + 1.65 }); __run(0.05); const rocked = !!e.spr, flung = e.state === 'flung'; __run(1);
     out.push(`a light cut to the head: ${rocked ? 'rocked' : 'NOT rocked'}, ${flung ? 'FLUNG' : 'kept its feet'}`); if (!rocked || flung || e.spr) bad.push('a light cut: no rock, thrown, or the rock never settles'); }
   { Variant.set('clydeKit', 'gun'); P.setHero('clyde', true); __run(0.1); clear(); const e = still(spawnDummy('ronin', 0, 4, 5)); aimCross(e, 6); P.gun.ammo = 12; P.gun.next = 0; tap('Mouse0'); __run(0.05);
     const c = Enemies.corpses.find((q) => q.e === e); for (let i = 0; i < 300 && c && !c.still; i++) __run(1 / 60);
-    out.push(`a round's kill: ${c ? (Ragdoll.on(e) ? 'a ragdoll' : 'whole') + (c.still ? ', lying still' : ', STILL MOVING') : 'NOT the whole body'}`); if (!c || !c.still) bad.push("a round's kill: not the whole body, or it never lies still");
+    out.push(`a round's kill: ${c ? 'whole' + (c.still ? ', lying still' : ', STILL MOVING') : 'NOT the whole body'}`); if (!c || !c.still) bad.push("a round's kill: not the whole body, or it never lies still");
     P.setHero('vee', true); __run(0.1); clear(); const v = still(spawnDummy('ronin', 0, 2, 5)); __run(0.1); v.takeHit({ dmg: 50, dir: [0, 1], power: 2.6, kind: 'slash' }); __run(0.05);
     const cut = Enemies.corpses.length && !Enemies.corpses.some((q) => q.e === v); out.push(`a blade's kill: ${cut ? 'in two' : 'WHOLE'}`); if (!cut) bad.push("a blade's kill didn't come apart"); }
   { clear(); const gy = World.groundAt(P.x, P.z + 2), b = Breakables.add('vent', P.x, gy, P.z + 2, 0), x0 = b.x, z0 = b.z; Breakables.damage(b, 1.5, [0, 1]); const moving = Props.flying.some((f) => f.b === b); __run(2.5);
     out.push(`a vent hit and standing: ${moving ? 'shoved' : 'NOT shoved'} ${Math.hypot(b.x - x0, b.z - z0).toFixed(1)} m, ${b.alive && !b.carried ? 'settled' : b.alive ? 'STILL MOVING' : 'broken'}`); if (!moving || !(Math.hypot(b.x - x0, b.z - z0) > 0.5) || (b.alive && b.carried)) bad.push('a prop: not shoved, or never settles'); }
-  { Variant.set('reactive', 'off'); clear(); const e = still(spawnDummy('ronin', 0, 2)); __run(0.1); e.takeHit({ dmg: 10, dir: [0, 1], power: 2.6, kind: 'slash' }); __run(0.3); out.push(`off: a heavy cut leaves it ${e.state}`); if (e.state === 'flung' || e.state === 'downed' || (e.rag && e.rag.on)) bad.push('off, a heavy cut still throws'); }
+  { Variant.set('reactive', 'off'); clear(); const e = still(spawnDummy('ronin', 0, 2)); __run(0.1); e.takeHit({ dmg: 10, dir: [0, 1], power: 2.6, kind: 'slash' }); __run(0.3); out.push(`off: a heavy cut leaves it ${e.state}`); if (e.state === 'flung' || e.state === 'downed') bad.push('off, a heavy cut still throws'); }
   Variant.set('reactive', keepR); Variant.set('clydeKit', keepK); P.setHero('vee', true); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; __run(0.1);
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
 });

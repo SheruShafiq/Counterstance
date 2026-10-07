@@ -23,6 +23,17 @@ const GUN_LADDER = {
   cannon: { name: 'SUN GUN', at: 'gunCannon', mag: 4, reload: 2, rate: [0.5, 0.3], dmg: [55, 95], color: '#ffe7a8' }, // a click: a quick beam; a hold: the full one (the Counter's, smaller)
 };
 const LADDER = ['pistol', 'shotgun', 'sniper', 'cannon'];
+// the heavy's ladder (CS-222, GDD 3.7d; the user, 2026-10-07: "screw the weapon ladder, its a shotgun ladder. Make him all shotgun
+// focused"): every rung a shotgun, on the same rungs (Tune: 10, 30, 50), each better through its band; the Sun Gun off it (one of his
+// Counters). The pump from the start; the double barrel (Doom's Super Shotgun: both barrels a click, two shells); the drum (held, a
+// stream of blasts that keeps bodies in the air); the howitzer (explosive shells: every blast a burst that throws groups and breaks walls)
+Object.assign(GUN_LADDER, {
+  pump: { name: 'PUMP', mag: 8, reload: 1.3, rate: [0.55, 0.38], dmg: [8, 11], pellets: 9, spread: 0.1, color: '#ffb070', snd: 'shot_shotgun' },
+  double: { name: 'DOUBLE BARREL', at: 'gunShotgun', mag: 8, reload: 1.5, rate: [0.62, 0.42], dmg: [9, 13], pellets: 9, spread: 0.12, color: '#ffd28a', snd: 'shot_double' },
+  drum: { name: 'DRUM', at: 'gunSniper', mag: 24, reload: 1.8, rate: [0.15, 0.1], dmg: [6, 8], pellets: 6, spread: 0.09, color: '#ff9a5a', snd: 'shot_drum', auto: true },
+  howitzer: { name: 'HOWITZER', at: 'gunCannon', mag: 6, reload: 1.7, rate: [0.7, 0.5], dmg: [12, 16], pellets: 5, spread: 0.06, color: '#ff6a3a', snd: 'shot_howitzer', blast: 3.6 },
+});
+const SHOT_LADDER = ['pump', 'double', 'drum', 'howitzer'];
 // his Counters: Vee's four Weight rungs pick one of his three (the Spree from the Release's, the Dome from Thunderclap's, the Sun Gun
 // from the Star's); tint: the charge's colours
 const GUN_COUNTERS = { release: 'spree', kagura: 'spree', thunder: 'dome', star: 'sun' };
@@ -49,6 +60,9 @@ const Gun = {
     const guns = {
       pistol: g([B(0.05, 0.26, 0.06, metal, 0, 0.1, 0.03), C(0.016, 0.016, 0.08, dark, 0, 0.26, 0.04), B(0.042, 0.05, 0.13, dark, 0, -0.01, -0.035, 0.25), B(0.008, 0.18, 0.012, glow('#ffb070'), 0.027, 0.11, 0.04)]),
       shotgun: g([C(0.028, 0.028, 0.62, metal, 0, 0.26, 0.04), C(0.034, 0.034, 0.18, dark, 0, 0.2, -0.02), B(0.05, 0.3, 0.07, dark, 0, -0.16, 0), B(0.008, 0.4, 0.012, glow('#ffb070'), 0.03, 0.25, 0.05)]),
+      double: g([C(0.026, 0.026, 0.56, metal, -0.03, 0.24, 0.04), C(0.026, 0.026, 0.56, metal, 0.03, 0.24, 0.04), C(0.05, 0.05, 0.16, dark, 0, 0.02, 0.02), B(0.05, 0.3, 0.07, dark, 0, -0.16, 0), B(0.008, 0.36, 0.012, glow('#ffd28a'), 0, 0.24, 0.07)]),
+      drum: g([C(0.03, 0.03, 0.58, metal, 0, 0.25, 0.04), C(0.09, 0.09, 0.08, dark, 0, 0.06, -0.06, 14), B(0.05, 0.3, 0.07, dark, 0, -0.16, 0), B(0.008, 0.4, 0.012, glow('#ff9a5a'), 0.03, 0.25, 0.05)]),
+      howitzer: g([C(0.06, 0.07, 0.48, metal, 0, 0.2, 0.05, 14), C(0.075, 0.075, 0.04, glow('#ff6a3a'), 0, 0.42, 0.05, 14), C(0.05, 0.05, 0.14, dark, 0, -0.02, 0.0), B(0.05, 0.28, 0.08, dark, 0, -0.17, 0)]),
       sniper: g([C(0.016, 0.02, 0.95, metal, 0, 0.42, 0.04), C(0.03, 0.03, 0.26, dark, 0, 0.12, 0.1), B(0.05, 0.36, 0.08, dark, 0, -0.18, 0), B(0.006, 0.6, 0.01, glow('#ff3a55'), 0.024, 0.32, 0.05)]),
       smgR: g([B(0.045, 0.24, 0.06, metal, 0, 0.08, 0.03), B(0.03, 0.04, 0.14, dark, 0, 0.0, -0.06), B(0.025, 0.12, 0.03, dark, 0, 0.1, -0.06), B(0.006, 0.16, 0.01, glow('#bfe8ff'), 0.024, 0.08, 0.04)]),
       smgL: g([B(0.045, 0.24, 0.06, metal, 0, 0.08, 0.03), B(0.03, 0.04, 0.14, dark, 0, 0.0, -0.06), B(0.025, 0.12, 0.03, dark, 0, 0.1, -0.06), B(0.006, 0.16, 0.01, glow('#bfe8ff'), 0.024, 0.08, 0.04)]),
@@ -68,7 +82,7 @@ const Gun = {
     akimbo: { rR: 0.3, aR: 30, yR: -0.42, bY: 8, bP: -36, bR: 90, rL: 0.3, aL: -30, yL: -0.42, lY: -8, lP: -36, grip: 0 },
     cannon: { rR: 0.3, aR: 22, yR: -0.32, bY: 4, bP: 0, bR: 90, rL: 0.38, aL: -18, yL: -0.26, grip: 0 },
   },
-  AIMP: { pistol: 'C_AIM', shotgun: 'G_SHOTGUN', sniper: 'G_SNIPER', akimbo: 'G_AKIMBO', cannon: 'G_CANNON' },
+  AIMP: { pistol: 'C_AIM', shotgun: 'G_SHOTGUN', sniper: 'G_SNIPER', akimbo: 'G_AKIMBO', cannon: 'G_CANNON', pump: 'G_SHOTGUN', double: 'G_SHOTGUN', drum: 'G_SHOTGUN', howitzer: 'G_SHOTGUN' },
   ARMS: ['rR', 'aR', 'yR', 'bY', 'bP', 'bR', 'rL', 'aL', 'yL', 'lY', 'lP', 'grip', 'eR', 'eL'],
   pose(P, p, dt) {
     const G = P.gun; if (!G) return;
@@ -143,7 +157,7 @@ const Gun = {
     else { p.rR = Math.hypot(hf, hr); p.aR = Math.atan2(hr, hf); p.yR = hu; p.bY = yaw; p.bP = pitch; }
   },
   // which models show for a form, and which hand each sits in
-  shown(form) { return form === 'shotgun' ? ['shotgun'] : form === 'sniper' ? ['sniper'] : form === 'akimbo' ? ['smgR', 'smgL'] : form === 'cannon' ? ['cannon'] : ['pistol']; },
+  shown(form) { return form === 'shotgun' || form === 'pump' ? ['shotgun'] : form === 'double' || form === 'drum' || form === 'howitzer' ? [form] : form === 'sniper' ? ['sniper'] : form === 'akimbo' ? ['smgR', 'smgL'] : form === 'cannon' ? ['cannon'] : ['pistol']; },
   place(ent, form) {
     const fig = ent.fig, J = ent.J; if (!fig || !J) return;
     const guns = this.build(fig), on = ent.hero === 'clyde' && fig.group.visible !== false, show = on ? this.shown(form) : [];
@@ -165,18 +179,19 @@ const Gun = {
 
   // ── the ladder (the user, 2026-10-03: "gun's level should follow the streak, and however much weight you loose on hit, it drops u by
   // that much"): a rung per parry, and a hit takes off the Weight it cost; each form gets better through its band ──
-  ladderOf(level) { let f = 'pistol'; for (const k of LADDER) if (GUN_LADDER[k].at && level >= Tune.get(GUN_LADDER[k].at)) f = k; return f; },
+  ladderOf(level, P = Player) { const L = this.rungs(P); let f = L[0]; for (const k of L) if (GUN_LADDER[k].at && level >= Tune.get(GUN_LADDER[k].at)) f = k; return f; },
+  rungs(P) { return P && P.heavy ? SHOT_LADDER : LADDER; }, // (the heavy's are all shotguns)
   rankK(level, form) { // how far through its band: 0 at its first rung, 1 at its last (the top form stops getting better at the top rung)
-    const i = LADDER.indexOf(form), lo = i > 0 ? Tune.get(GUN_LADDER[form].at) : 0, nx = LADDER[i + 1], hi = nx ? Tune.get(GUN_LADDER[nx].at) - 1 : Tune.get('gunTop');
+    const L = SHOT_LADDER.includes(form) ? SHOT_LADDER : LADDER, i = L.indexOf(form), lo = i > 0 ? Tune.get(GUN_LADDER[form].at) : 0, nx = L[i + 1], hi = nx ? Tune.get(GUN_LADDER[nx].at) - 1 : Tune.get('gunTop');
     return hi > lo ? clamp01((level - lo) / (hi - lo)) : 1;
   },
   stat(G, key) { const v = GUN_LADDER[G.ladder][key]; return lerp(v[0], v[1], this.rankK(G.level, G.ladder)); },
   setLevel(P, lv, quiet = false) {
     const G = P.gun; if (!G) return; lv = Math.max(0, Math.round(lv)); if (lv === G.level) return;
-    const up = lv > G.level, now = this.ladderOf(lv); G.level = lv; if (now === G.ladder) return;
+    const up = lv > G.level, now = this.ladderOf(lv, P); G.level = lv; if (now === G.ladder) return;
     G.ladder = now; const S = GUN_LADDER[now]; G.ammo = S.mag; G.rel = 0; G.chargeT = 0; G.next = Math.max(G.next, 0.15); this.sendForm(P); if (quiet) return;
     const h = P.J.haR; // the beat: the gun unfolds into the next form (or folds back one), on the move, never a stop
-    if (up) { FX.ring(h.x, h.y, h.z, 0.1, 1.4, { color: S.color, life: 0.3, thick: 0.06 }); FX.burst(h.x, h.y, h.z, 18, { speed: [2, 7], colors: ['#ffffff', S.color], life: [0.1, 0.35], grav: 4 }); FX.glow(h.x, h.y, h.z, 0.9, S.color, 0.15); FX.text(P.x, P.y + 2.3, P.z, S.name, { size: 20, color: S.color, life: 1.1, pop: 1.6 }); Sound.say('transform', { k: LADDER.indexOf(now) }); Cam.punchZoom(-0.02); }
+    if (up) { FX.ring(h.x, h.y, h.z, 0.1, 1.4, { color: S.color, life: 0.3, thick: 0.06 }); FX.burst(h.x, h.y, h.z, 18, { speed: [2, 7], colors: ['#ffffff', S.color], life: [0.1, 0.35], grav: 4 }); FX.glow(h.x, h.y, h.z, 0.9, S.color, 0.15); FX.text(P.x, P.y + 2.3, P.z, S.name, { size: 20, color: S.color, life: 1.1, pop: 1.6 }); Sound.say('transform', { k: Math.max(0, this.rungs(P).indexOf(now)) }); Cam.punchZoom(-0.02); }
     else { for (let i = 0; i < 6; i++) FX.shard(h.x, h.y, h.z, rand(-2, 2), rand(1, 3), rand(-2, 2), { size: rand(0.02, 0.05), color: '#2a2832', life: 1.2 }); FX.text(P.x, P.y + 2.2, P.z, S.name, { size: 15, color: '#9a94a8', life: 0.8 }); Sound.say('gunFold'); }
   },
 
@@ -205,7 +220,7 @@ const Gun = {
     return G.aimHit;
   },
   aim(P) { return (P.gun && P.gun.aimHit) || this.aimRay(P); },
-  muzzle(P, left = false) { const J = P.J, h = left ? J.haL : J.haR, d = left ? J.lDir : J.bDir, f = this.held(P.gun), L = f === 'sniper' ? 0.85 : f === 'shotgun' ? 0.6 : f === 'cannon' ? 0.65 : 0.28; return [h.x + d.x * L, h.y + d.y * L, h.z + d.z * L]; },
+  muzzle(P, left = false) { const J = P.J, h = left ? J.haL : J.haR, d = left ? J.lDir : J.bDir, f = this.held(P.gun), L = f === 'sniper' ? 0.85 : f === 'shotgun' || f === 'pump' || f === 'drum' ? 0.6 : f === 'double' ? 0.54 : f === 'howitzer' ? 0.45 : f === 'cannon' ? 0.65 : 0.28; return [h.x + d.x * L, h.y + d.y * L, h.z + d.z * L]; },
 
   // ── the frame: input, timers, the body turned to its aim ──
   update(P, dt) {
@@ -223,7 +238,7 @@ const Gun = {
       if (Input.take('reload', 0.1) && !G.tried) { G.tried = true; if (u >= GUN.SWEET[0] && u <= GUN.SWEET[1]) { G.rel = 0; G.ammo = S.mag; G.breaker = 1; this.reloadFx(P, true); return; } G.rel += 0.55; G.relDur += 0.55; Sound.say('reloadJam'); FX.text(P.x, P.y + 2.1, P.z, 'JAM', { size: 14, color: '#ff6a5a', life: 0.6 }); }
       if (G.rel <= 0) { G.ammo = S.mag; this.reloadFx(P, false); }
     } else if (!G.form && Input.take('reload', 0.1) && G.ammo < S.mag) this.startReload(P);
-    const can = ['free', 'dash', 'slide', 'wallrun', 'grapple', 'attack', 'thrust'].includes(P.state) && !Abilities.open; // (thrust: the heavy shoots through his thrusters' burst, heavy.js)
+    const can = ['free', 'dash', 'slide', 'wallrun', 'grapple', 'attack', 'thrust', 'meathook'].includes(P.state) && !Abilities.open; // (the heavy shoots through his blasts' burst and on the meathook's reel, heavy.js)
     // a press is kept (a quarter second) until the gun can answer it: taking it at once threw away every click made during the
     // cooldown between shots, so fast clicking dropped shots (the user, 2026-10-02: "so buggy")
     const ready = G.form ? G.next <= 0 : (G.next <= 0 || G.ammo <= 0 || this.closeTarget(P));
@@ -234,7 +249,8 @@ const Gun = {
       if (held && can && G.ammo > 0 && G.rel <= 0 && P.state !== 'attack') { G.chargeT += dt; if (G.chargeT > 0.2 && G.chargeT - dt <= 0.2) Sound.say(sun ? 'cannonCharge' : 'breakerCharge'); if (G.chargeT > 0.2) { const m = this.muzzle(P); if (chance(dt * 30)) FX.spark(m[0], m[1], m[2], rand(-1, 1), rand(-1, 1), rand(-1, 1), { color: S.color, life: 0.15, grav: 0 }); G.aimT = 0.3; } }
       else if (!held && G.chargeT > 0) { const c = G.chargeT; G.chargeT = 0; if (sun ? c > 0.2 : c >= full) this.shoot(P, sun ? clamp01((c - 0.2) / (full - 0.2)) : 1); }
       if (tapped && G.chargeT < 0.2) this.press(P);
-    } else if (tapped) this.press(P);
+    } else if (GUN_LADDER[G.ladder].auto) { if (held && can && G.ammo > 0 && G.rel <= 0 && G.next <= 0) this.shoot(P); else if (tapped && G.ammo <= 0) this.press(P); } // the drum: held, it keeps firing
+    else if (tapped) this.press(P);
   },
 
   // gun-fu's reach: the nearest within arm's length in front of him (his facing is the crosshair's direction). A close-range strike
@@ -266,7 +282,18 @@ const Gun = {
     } else if (f === 'sniper') { // one round through everyone in the line and through their guards; the wall behind takes it too
       this.fire(P, { form: f, dmg: d * (brk ? 1.4 : 1), pierce: 8, power: 2.5, push: 4, guardBreak: true, wall: brk ? 4 : 2.6 }); Time.freeze(0.03); Sound.say('sniperBolt');
     } else if (f === 'cannon') this.beam(P, brk ? 1 : charged, true);
+    else if (SHOT_LADDER.includes(f)) this.blast(P, f, brk, d);
     else this.fire(P, brk || charged ? { breaker: true, dmg: GUN.BREAKER } : { dmg: d });
+  },
+  // the heavy's shotguns: a blast of pellets (the double barrel's both barrels, two shells, when it has them; the howitzer's shell bursts
+  // where it lands); at point blank it shoves him back a step: he's heavy, it's heavier
+  blast(P, f, brk, d) {
+    const G = P.gun, S = GUN_LADDER[f], two = f === 'double' && G.ammo >= 1; if (two) G.ammo--;
+    const n = S.pellets * (two ? 2 : 1); let near = 1e9, hx = 0, hy = 0, hz = 0;
+    for (let i = 0; i < n; i++) { const r = this.fire(P, { form: 'shotgun', kit: f, spread: S.spread * (brk ? 0.6 : 1) * (two && i >= S.pellets ? 1.15 : 1), dmg: d * (brk ? 1.5 : 1), guardBreak: brk, push: 6, power: 1.3, wall: i % 3 === 0 ? 3 : 0, silent: i > 0 }); if (r && r.end < near) { near = r.end; hx = r.ex; hy = r.ey; hz = r.ez; } }
+    if (f === 'pump') Sound.say('shotgunPump');
+    if (S.blast && near < 40) Heavy.burst(P, hx, hy, hz, S.blast, brk);
+    if (P.heavy && near < 3.2 && P.state !== 'thrust') { const a = this.aim(P), m = this.muzzle(P), dx = a.x - m[0], dz = a.z - m[2], L = Math.hypot(dx, dz) || 1, k = f === 'double' ? 3.4 : 2.2; P.vx -= dx / L * k; P.vz -= dz / L * k; } // the kick of it at point blank
   },
   startReload(P) { const G = P.gun; if (G.rel > 0) return; G.rel = G.relDur = GUN_LADDER[G.ladder].reload; G.tried = false; G.chargeT = 0; Sound.say('reloadOut'); const h = P.J.haR; FX.shard(h.x, h.y - 0.1, h.z, rand(-1, 1), -1, rand(-1, 1), { size: 0.05, color: '#2a2832', life: 2 }); }, // the empty magazine drops
   reloadFx(P, perfect) {
@@ -276,8 +303,8 @@ const Gun = {
 
   // ── a round: hitscan from the muzzle to the aim (or along a line given), through whatever's in the way ──
   // form: what fired it (its range, look and sound); light: a round from a stream (no world hit-stop: a stream of them stuttered it)
-  fire(P, { form = 'pistol', breaker = false, spread = 0, left = false, dmg = GUN.DMG, pierce = 0, push = 0, power = 1, wall = 0, silent = false, guardBreak = false, dir = null, color = null, kind = 'shot', light = false } = {}) {
-    const G = P.gun, m = this.muzzle(P, left);
+  fire(P, { form = 'pistol', kit = null, breaker = false, spread = 0, left = false, dmg = GUN.DMG, pierce = 0, push = 0, power = 1, wall = 0, silent = false, guardBreak = false, dir = null, color = null, kind = 'shot', light = false, from = null } = {}) { // (kit: which of the heavy's shotguns; from: a muzzle other than his hand's)
+    const G = P.gun, m = from || this.muzzle(P, left);
     let dx, dy, dz; if (dir) { dx = dir[0]; dy = dir[1]; dz = dir[2]; } else { const a = this.aim(P); dx = a.x - m[0]; dy = a.y - m[1]; dz = a.z - m[2]; }
     const L0 = Math.hypot(dx, dy, dz) || 1; dx /= L0; dy /= L0; dz /= L0;
     if (spread) { dx += rand(-spread, spread); dy += rand(-spread, spread) * 0.5; dz += rand(-spread, spread); const L = Math.hypot(dx, dy, dz); dx /= L; dy /= L; dz /= L; }
@@ -298,7 +325,7 @@ const Gun = {
       // a raised guard takes half of a plain round and wears down (it used to stop it: a standing swordsman is always guarding, so most shots just ricocheted)
       if (guarded) { const c = e.center; FX.clash(c[0], c[1], c[2], 0.5, '#ffffff'); Sound.say('ricochet', { pan: panOf(e.x, e.z) }); e.posture = Math.min(e.postureMax, (e.posture || 0) + (form === 'shotgun' ? 0.12 : 0.35)); if (e.posture >= e.postureMax && e.breakPosture) e.breakPosture(); }
       const hv = P.heavy, head = hv && Heavy.isHead(e, m[1] + dy * h.t); // the heavy (heavy.js): heads take more, the round throws by its calibre
-      e.takeHit({ dmg: dmg * (guarded ? 0.5 : 1) * (head ? HV.HEAD : 1), dir: [dx, dz], power: breaker ? 2.2 : power, kind, launch: breaker ? 5 : 0, breakGuard: breaker || guardBreak, light, throw: hv ? Heavy.shotThrow(form, breaker, dx, dz, h.t) : undefined, y: m[1] + dy * h.t });
+      e.takeHit({ dmg: dmg * (guarded ? 0.5 : 1) * (head ? HV.HEAD : 1), dir: [dx, dz], power: breaker ? 2.2 : power, kind, launch: breaker ? 5 : 0, breakGuard: breaker || guardBreak, light, throw: hv ? Heavy.shotThrow(kit || form, breaker, dx, dz, h.t) : undefined, y: m[1] + dy * h.t });
       if (hv) Heavy.marker(P, e, head); else if (e.alive && push) { e.vx += dx * push; e.vz += dz * push; }
       const c = e.center; FX.burst(c[0], c[1], c[2], breaker ? 18 : 8, { dir: [dx, dy + 0.2, dz], spread: 0.6, speed: [3, 10], colors: ['#fff', hot], life: [0.08, 0.25] });
       if (light) this.lightHit(e); else P.onHitEnemy(e, breaker ? 2 : power * 0.6, { stop: breaker ? 0.05 : form !== 'pistol' ? 0.02 : 0.012, cut: 0, hitSnd: 'shotHit', blunt: !!P.heavy }, null);
@@ -319,10 +346,10 @@ const Gun = {
       if (!silent) Sound.say('shotWall', { pan: panOf(ex, ez) });
     }
     Breakables.hitSector && this.propsOnLine(m, dx, dz, end, breaker ? 3 : 1.5);
-    if (!silent) Sound.say(breaker ? 'breakerShot' : SHOT_SND[form] || 'pistolShot', { pan: 0 });
+    if (!silent) Sound.say(breaker ? 'breakerShot' : (kit && GUN_LADDER[kit].snd) || SHOT_SND[form] || 'pistolShot', { pan: 0 });
     // the kick back up the arm (Gun.pose adds it to the held aim), the camera along the shot (once a blast, not once a pellet)
     G.aimT = 0.7; if (left) G.kickL = 1; else G.kick = 1;
-    if (!silent) { Cam.kickDir(-dx, 0.2, -dz, breaker ? 0.9 : { shotgun: 2.4, sniper: 1.4, dome: 0.12, spree: 0.1 }[form] || 0.3); const tr = breaker ? 0.15 : { shotgun: 0.3, sniper: 0.15, dome: 0.02 }[form] || 0; if (tr) Cam.addTrauma(tr); }
+    if (!silent) { Cam.kickDir(-dx, 0.2, -dz, breaker ? 0.9 : { double: 3.2, drum: 0.8, howitzer: 3 }[kit] || { shotgun: 2.4, sniper: 1.4, dome: 0.12, spree: 0.1 }[form] || 0.3); const tr = breaker ? 0.15 : { double: 0.42, drum: 0.08, howitzer: 0.4 }[kit] ?? ({ shotgun: 0.3, sniper: 0.15, dome: 0.02 }[form] || 0); if (tr) Cam.addTrauma(tr); }
     return { end, ex, ey, ez };
   },
   lightHit(e) { // a round from a stream landing: the body's reaction, no hit-stop on the world
@@ -578,13 +605,14 @@ Gun.hud = function (ctx, W, H, s, proj) {
       if (G.chargeT > 0.2) ring((G.chargeT - (G.ladder === 'cannon' ? 0.2 : 0)) / (G.ladder === 'cannon' ? 0.8 : GUN.CHARGE), S.color);
     }
     // the ladder: the form and the rung it's on, a hairline filling toward the next form (the user: "the gun's level should follow the streak")
-    const i = LADDER.indexOf(G.ladder), nx = LADDER[i + 1], lo = i > 0 ? Tune.get(S.at) : 0, hi = nx ? Tune.get(GUN_LADDER[nx].at) : Tune.get('gunTop'), k = hi > lo ? clamp01((G.level - lo) / (hi - lo)) : 1, w = 46 * s, yl = y + (G.chargeT > 0.2 ? 30 : 16) * s;
+    const LL = Gun.rungs(P), i = LL.indexOf(G.ladder), nx = LL[i + 1], lo = i > 0 ? Tune.get(S.at) : 0, hi = nx ? Tune.get(GUN_LADDER[nx].at) : Tune.get('gunTop'), k = hi > lo ? clamp01((G.level - lo) / (hi - lo)) : 1, w = 46 * s, yl = y + (G.chargeT > 0.2 ? 30 : 16) * s;
     ctx.font = `${8 * s}px ${FONT.mono}`; ctx.fillStyle = S.color; ctx.globalAlpha = 0.85; ctx.fillText(`${S.name} · ${G.level}`, x, yl);
     ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(x - w / 2, yl + 4 * s, w, 1.5 * s); ctx.fillStyle = S.color; ctx.fillRect(x - w / 2, yl + 4 * s, w * k, 1.5 * s); ctx.globalAlpha = 1;
   }
   ctx.restore();
 };
 const _gUp = new THREE.Vector3(0, 1, 0), _gV = new THREE.Vector3(), _gD = new THREE.Vector3();
+for (const k of SHOT_LADDER) Gun.READY[k] = Gun.READY.shotgun; // (the heavy's shotguns are carried as the shotgun is)
 
 // ── the poses (overlays: the upper body aims and kicks, the legs keep running) ──
 // (C_AIM, not G_AIM: the enemy gunner's rifle aim in anims.js is A.G_AIM, and this file loads later, so from 2026-10-02 to

@@ -892,7 +892,8 @@ Object.assign(Player, {
     }
     if (h.t < h.T) return;
     if (['strain', 'hurt', 'iai', 'mantle'].includes(this.state)) { this.grappleCharge = Math.min(MV.GRAPPLE_CHARGES, this.grappleCharge + 1); this.retractHook(h); return; } // can't take the pull now: it comes back, and so does the charge
-    this.hook = null; if (e && !this.grappleHeavy(e)) this.yank(e); else this.attachGrapple(h);
+    this.hook = null; if (e && e !== Partner && this.def.meathook && this.def.meathook(this, e)) return; // the hero's own (the heavy: reeled to them, Doom's meathook)
+    if (e && !this.grappleHeavy(e)) this.yank(e); else this.attachGrapple(h);
   },
   yank(e) { // a light enemy: it comes to you, helpless, and lands in front of your blade
     const f = [Math.sin(this.yaw), Math.cos(this.yaw)], to = [this.x + f[0] * 1.6, this.z + f[1] * 1.6];

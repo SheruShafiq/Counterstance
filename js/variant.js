@@ -60,19 +60,20 @@ const Variant = {
     veeSpeed: {
       group: 'vee', def: 'off', name: 'Speed hits', short: "Vee's speed hits", coop: true,
       opts: [['off', 'as she is', 'the spin cut into a group, the dash cut, the sprint lunge: the same hit at any speed'],
-        ['on', 'speed hits (prototype)', "the faster she's going, the harder it lands, no ceiling. On the ground, attack out of a sprint, the rush or a dash: the slash-through, ridden through them at full speed, through guards, the bodies thrown into the others (out of the rush, 20 m/s, they freeze, and the cuts land a beat late, all at once). The air is as it was"]],
+        ['on', 'speed hits (prototype)', "the Flash: at speed on the ground (a sprint, the rush, out of a dash), attack and she's a streak through whoever's on the line, guards or not, landing past them still running; they stand frozen, the sheath clicks and every cut lands at once, the bodies thrown harder the faster she came. Attack again as the cuts land to flash at the next one. The air is as it was"]],
     },
     // (the reactive bodies, 2026-10-07, CS-224: played with Clyde's heavy and approved, "ENEMIES SHOULD HAVE BEEN THIS REACTIVE TO EVERYTHING";
-    // then "Ideally if possible for it to be procedural, idk if you did ragdolls" and "Reactive enemies, reactive environment, EVERYWHERE!")
+    // then "Reactive enemies, reactive environment, EVERYWHERE!". A full ragdoll was tried and taken out the same day: "The ragdoll is
+    // ragdolling a bit too much, it doesnt look as clean as it did before"; the clutter loved: "it's funny, I like it alot")
     reactive: {
       group: 'both', def: 'off', name: 'Reactive everything', short: 'reactive', coop: true,
       opts: [['off', 'as approved', "bodies thrown whole and tumbling (Clyde's heavy kit), as you played them; everything else as it was"],
-        ['on', 'reactive (new)', "a real ragdoll (every limb its own: folding round where it's hit, flopping, lying the way it fell); every hit rocks the body where it lands (the head snaps back, the chest rocks, a knee gives); Vee's heavy hits and Clyde's rounds throw bodies too (her blade's kills still come apart, harder); crates, pots and pillars are shoved, tumble and slide before they break"]],
+        ['on', 'reactive (new)', "the clean thrown bodies everywhere, springing back to their feet; every hit rocks the body where it lands (the head snaps back, the chest rocks, a knee gives); Vee's heavy hits and Clyde's rounds throw bodies too (her blade's kills still come apart, harder); crates, pots and pillars are shoved, tumble and slide before they break"]],
     },
     clydeKit: {
       group: 'clyde', def: 'gun', name: 'Kit', short: "Clyde's kit",
       opts: [['gun', 'the gun (as he is)', 'the gun-first kit: the pistol, the ladder, his Counters'],
-        ['heavy', 'the heavy (new)', "Doom's loop in third person: Shift is his thrusters (three charges, the pips left of the crosshair, refilled by hitting things), Shift in a slide boosts it, Z is melee (the boot, a finisher on the downed, a prop: tap kicks it, hold lifts it, click throws it); a heavier gun; bodies fly, skid and splat on walls"]],
+        ['heavy', 'the shotgun (new)', "all shotgun: his ladder is the pump, the double barrel (10 parries), the drum (30, hold to fire) and the howitzer (50, bursting shells); Shift fires a blast behind him and throws him forward, a jump in the air fires one under him, Shift in a slide blasts it on (each a shell from the magazine); the grapple at an enemy is a meathook; Z is melee (the boot, finishers, props)"]],
     },
     clydeBody: {
       hide: true,

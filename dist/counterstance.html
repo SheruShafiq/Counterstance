@@ -2726,12 +2726,17 @@ const Sound = (() => {
     modal({t:t+.04,mat:'plate',pitch:.7,gain:.055,dest:B,damp:.6});
   }
   // ── Clyde, the heavy (CS-222, GDD 3.7d, 2026-10-07): every action its own (rule 9), made of the kit above ──
-  // The thrusters (the user: "a deeb burn, fuck the hiss, they need to big powerful to drive such a beast of a human being around at super
-  // sonic speeds"): the ignition's whump, a sub sinking under it, a low roar (pink noise round 240 Hz, nothing up where a hiss lives) and a
-  // crackle on top, which a phone's speaker keeps when the low end is gone (CS-112)
-  function thrustBurn() { const t = now(), B = bus2(0, { drive: 3, space: 0.22 }); thump({ t, f: 46, from: 3.5, d: 0.32, gain: 0.75, dest: B }); sub({ f: 110, f2: 38, t, d: 0.4, gain: 0.55, dest: B }); roar({ t: t + 0.01, d: 0.42, gain: 0.34, dest: B, f: 240 }); crackle({ t: t + 0.02, d: 0.34, n: 16, gain: 0.14, dest: B }); }
-  // the slide's boost: a shorter burn, and the knee's scrape kicked up under it
-  function slideBoost() { const t = now(), B = bus2(0, { drive: 3, space: 0.18 }); thump({ t, f: 50, from: 3, d: 0.22, gain: 0.6, dest: B }); roar({ t, d: 0.3, gain: 0.3, dest: B, f: 260 }); grit({ t: t + 0.01, d: 0.25, n: 14, f: 3200, q: 2, gain: 0.12, dest: B, settle: false, spread: 0.7 }); }
+  // His shotguns (the user, 2026-10-07: "its a shotgun ladder"), each its own voice: the double barrel, both barrels at once (two cracks
+  // a hair apart, a deeper body, the street throwing it back longer); the drum, short and punchy so a stream of them stays a rhythm and
+  // not a smear; the howitzer, a cough of a shell and the shell's own burst (the 'blast')
+  function shotDouble() { const t = now(), B = bus2(0, { drive: 4.5, space: 0.32 }); snap({ t, gain: 1, dest: B }); snap({ t: t + 0.006, gain: 0.8, dest: B, bright: 0.8 }); crunch({ t, f: 260, d: 0.15, gain: 0.9, dest: B }); thump({ t, f: 40, from: 4.2, d: 0.5, gain: 0.85, dest: B }); sub({ f: 90, f2: 34, t, d: 0.35, gain: 0.35, dest: B }); grit({ t: t + 0.02, d: 0.16, n: 12, f: 2800, q: 4, gain: 0.13, dest: B, settle: false, spread: 0.8 }); slap({ t, src: B, gain: 0.55, times: [0.09, 0.21, 0.42] }); }
+  function shotDrum() { const t = now(), B = bus2(0, { drive: 3.5, space: 0.18 }); snap({ t, gain: 0.85, dest: B }); crunch({ t, f: 340, d: 0.07, gain: 0.7, dest: B }); thump({ t, f: 52, from: 3.5, d: 0.2, gain: 0.55, dest: B }); slap({ t, src: B, gain: 0.25, times: [0.07, 0.15] }); }
+  function shotHowitzer() { const t = now(), B = bus2(0, { drive: 4, space: 0.3 }); thump({ t, f: 36, from: 4.5, d: 0.5, gain: 0.9, dest: B }); crunch({ t, f: 200, d: 0.14, gain: 0.7, dest: B }); air({ t: t + 0.01, d: 0.14, f0: 300, f1: 1100, gain: 0.2, dest: B }); snap({ t, gain: 0.8, dest: B, bright: 0.7 }); slap({ t, src: B, gain: 0.45, times: [0.1, 0.24] }); }
+  // the blasts that move him: one fired behind him (the boost: the bang, and the rush of air past him), one under him (the jump: the
+  // bang, the roof's dust thrown off it, the air falling away below); the meathook (a heavy launcher's thunk, the line's whine, the bite)
+  function blastBoost() { const t = now(), B = bus2(0, { drive: 3, space: 0.22 }); thump({ t, f: 44, from: 3.8, d: 0.34, gain: 0.7, dest: B }); air({ t: t + 0.01, d: 0.2, f0: 220, f1: 1300, gain: 0.26, dest: B, cut: false }); grit({ t: t + 0.03, d: 0.2, n: 10, f: 2400, q: 3, gain: 0.1, dest: B }); }
+  function blastJump() { const t = now(), B = bus2(0, { drive: 3, space: 0.25 }); thump({ t, f: 40, from: 4, d: 0.4, gain: 0.75, dest: B }); air({ t: t + 0.02, d: 0.26, f0: 900, f1: 260, gain: 0.22, dest: B, cut: false }); grit({ t: t + 0.03, d: 0.3, n: 14, f: 2000, q: 2.5, gain: 0.12, dest: B }); }
+  function meathookSnd() { const t = now(), B = bus2(0, { drive: 2.5, space: 0.2 }); thump({ t, f: 70, d: 0.14, gain: 0.45, dest: B, click: 0.5 }); modal({ t, mat: 'katana', pitch: 0.55, gain: 0.08, dest: B, damp: 0.4 }); air({ t: t + 0.02, d: 0.3, f0: 600, f1: 2200, gain: 0.16, dest: B, cut: false }); thump({ t: t + 0.08, f: 58, d: 0.18, gain: 0.4, dest: B }); modal({ t: t + 0.08, mat: 'body', pitch: 0.8, gain: 0.35, dest: B }); }
   // out of a fast slide: the thrusters kick him up, the air torn upward
   function slideLaunch() { const t = now(), B = bus2(0, { drive: 3, space: 0.25 }); thump({ t, f: 44, from: 3.4, d: 0.3, gain: 0.7, dest: B }); roar({ t, d: 0.36, gain: 0.3, dest: B, f: 230 }); air({ t: t + 0.02, d: 0.2, f0: 300, f1: 1700, gain: 0.22, dest: B, cut: false }); }
   // his shoulder into someone at speed: the crack, a body's thud with the speed in it, the city throwing it back
@@ -2759,8 +2764,6 @@ const Sound = (() => {
   function hitTick() { const t = now(), B = bus2(0, { drive: 0, space: 0 }); noise({ t, a: 0.0002, d: 0.004, gain: 0.35, dest: B, filter: 'highpass', f: 5000 }); tone({ type: 'triangle', f: 2600, f2: 2350, t, d: 0.035, gain: 0.12, dest: B }); }
   function headTick() { const t = now(), B = bus2(0, { drive: 0, space: 0 }); noise({ t, a: 0.0002, d: 0.004, gain: 0.4, dest: B, filter: 'highpass', f: 5500 }); ring({ f: 3200, t, gain: 0.08, d: 0.14, dest: B, verbAmt: 0, partials: [1, 2.7] }); }
   function killTick() { const t = now(), B = bus2(0, { drive: 1, space: 0 }); thump({ t, f: 90, d: 0.08, gain: 0.25, dest: B, click: 0.4 }); tone({ type: 'triangle', f: 1900, f2: 1750, t, d: 0.06, gain: 0.12, dest: B }); ring({ f: 2400, t: t + 0.01, gain: 0.07, d: 0.22, dest: B, verbAmt: 0, partials: [1, 2.32] }); }
-  // a charge of the burn back: the reactor's low hum stepping up, quiet
-  function burnRefill(o = {}) { const t = now(), n = o.n || 1, B = bus2(0, { drive: 0.5, space: 0 }); tone({ type: 'sine', f: 140 + n * 30, f2: 190 + n * 40, t, d: 0.13, gain: 0.1, dest: B }); noise({ t, a: 0.0003, d: 0.006, gain: 0.12, dest: B, filter: 'bandpass', f: 1800, q: 2 }); }
   const SFX = {
     town_glass: [townGlass,townGlass], town_metal: [townMetal,townMetal], town_stone: [townStone,townStone], town_collapse: [townCollapse,townCollapse], town_pressure: [townPressure,townPressure],
     // movement and the rig
@@ -2848,8 +2851,8 @@ const Sound = (() => {
     gunWhip: [() => swing({ power: 1.4 }), () => { const t = now(), B = bus2(0, { drive: 0, space: 0.08 }); swish({ t, d: 0.14, f0: 300, f1: 1600, gain: 0.22, dest: B, edge: 0.2 }); cloth({ t, gain: 0.15, dest: B }); }],
     whipHit: [(o) => slashHit({ pan: o.pan || 0, power: 1.5 }), (o) => { const t = now(), B = bus2((o.pan || 0) * 0.6, { drive: 2.5 }); snap({ t, gain: 0.8, dest: B }); crunch({ t, f: 420, d: 0.06, gain: 0.5, dest: B }); modal({ t, mat: 'body', pitch: 0.9, gain: 0.5, dest: B }); modal({ t, mat: 'plate', pitch: 1.8, gain: 0.03, dest: B, damp: 0.4 }); thump({ t, f: 60, d: 0.15, gain: 0.3, dest: B, click: 0 }); }], // steel on bone
     // (Clyde, the heavy: one voice in both sets, his own)
-    thrustBurn: [thrustBurn, thrustBurn], slideBoost: [slideBoost, slideBoost], slideLaunch: [slideLaunch, slideLaunch], ramHit: [ramHit, ramHit], bootHit: [bootHit, bootHit], bodyHit: [bodyHit, bodyHit], bodyLand: [bodyLand, bodyLand], bodySplat: [bodySplat, bodySplat], slideHit: [slideHit, slideHit],
-    finGrab: [finGrab, finGrab], finHurl: [finHurl, finHurl], finSlam: [finSlam, finSlam], propLift: [propLift, propLift], propThrow: [propThrow, propThrow], propKick: [propKick, propKick], propHit: [propHit, propHit], hitTick: [hitTick, hitTick], headTick: [headTick, headTick], killTick: [killTick, killTick], burnRefill: [burnRefill, burnRefill],
+    shot_double: [shotDouble, shotDouble], shot_drum: [shotDrum, shotDrum], shot_howitzer: [shotHowitzer, shotHowitzer], blastBoost: [blastBoost, blastBoost], blastJump: [blastJump, blastJump], meathook: [meathookSnd, meathookSnd], slideLaunch: [slideLaunch, slideLaunch], ramHit: [ramHit, ramHit], bootHit: [bootHit, bootHit], bodyHit: [bodyHit, bodyHit], bodyLand: [bodyLand, bodyLand], bodySplat: [bodySplat, bodySplat], slideHit: [slideHit, slideHit],
+    finGrab: [finGrab, finGrab], finHurl: [finHurl, finHurl], finSlam: [finSlam, finSlam], propLift: [propLift, propLift], propThrow: [propThrow, propThrow], propKick: [propKick, propKick], propHit: [propHit, propHit], hitTick: [hitTick, hitTick], headTick: [headTick, headTick], killTick: [killTick, killTick],
     gunKick: [() => swing({ power: 1 }), () => { const t = now(), B = bus2(0, { drive: 0, space: 0.08 }); air({ t, d: 0.1, f0: 400, f1: 1500, gain: 0.22, dest: B }); cloth({ t, gain: 0.18, dest: B }); }],
     kickHit: [(o) => slashHit({ pan: o.pan || 0, power: 1.8 }), (o) => { const t = now(), B = bus2((o.pan || 0) * 0.6, { drive: 2.5 }); snap({ t, gain: 0.5, dest: B }); thump({ t, f: 70, d: 0.2, gain: 0.45, dest: B }); modal({ t, mat: 'body', pitch: 0.75, gain: 0.55, dest: B }); }],
     transform: [() => sheathClick(), (o) => { const t = now(), k = o.k || 0, B = bus2(0, { drive: 2, space: 0.2 }); for (let i = 0; i < 4 + k * 2; i++) modal({ t: t + i * crand(0.025, 0.045), mat: 'plate', pitch: 1.2 + i * 0.12 + k * 0.1, gain: 0.03, dest: B, damp: 0.3 }); if (k) { gas({ t: t + 0.05, d: 0.3, gain: 0.25, dest: B, f: 3500 }); snap({ t: t + 0.2, gain: 0.7, dest: B }); thump({ t: t + 0.2, f: 60 - k * 5, d: 0.3, gain: 0.5, dest: B }); } }], // it unfolds: plates sliding, locking, the pressure; folding back is quieter
@@ -2911,13 +2914,13 @@ const Sound = (() => {
   // (2026-10-03, Clyde's ladder and Counters, measured offline against a sound of their kind: gunFold = transform; sunShot = the sniper's
   // shot; spreeIn = lightning − 3 dB; spreeDash = dash + 4; spreeSpin = one twin-gun round + 2; spreePillar = lightning + 1.7; domeRise =
   // Vee's wheel launch + 4; domeEnd = the slam)
-  const TRIM = { throughCut: -15, flashCut: -12, thrustBurn: -6, slideBoost: -7, slideLaunch: -7, ramHit: -6, bootHit: -5, bodyHit: -6, bodyLand: -7, bodySplat: -8, slideHit: -6, finGrab: -8, finHurl: -6, finSlam: -6, propLift: -9, propThrow: -8, propKick: -6, propHit: -6, hitTick: 6, headTick: 6, killTick: -3, burnRefill: 4, town_glass: -9, town_metal: -13, town_stone: -18, town_collapse: -8, town_pressure: -10, gunFold: -10.3, sunShot: 1.9, spreeIn: -3.7, spreeDash: -7.4, spreeSpin: -10.4, spreePillar: -2, domeRise: -11.5, domeEnd: -0.2, pistolShot: -5, breakerShot: -4.7, shot_shotgun: -2.5, shot_sniper: -4.6, shot_akimbo: -5, cannonFire: -2.7, reloadOut: -16, reloadIn: -15, reloadPerfect: -9.5, reloadJam: -14, dryFire: 9.5, breakerCharge: -14, shotgunPump: -15.4, sniperBolt: -15.3, transform: -6.7, cannonCharge: -8.7, shotHit: -1.2, shotWall: -7.7, ricochet: -5.7, whipHit: -2.6, kickHit: -1, gunWhip: -2.3, gunKick: 3.5, wallBreak: -6, collapse: -4, chip_wood: -9, chip_clay: -11, chip_metal: -12, chip_tile: -8, chip_stone: -13, break_wood: -8, break_clay: -9, break_metal: -13, break_tile: -13, break_stone: -10, slamAttack: 3, plummetLand: 3, dragLand: 2, dash: -10.0, airDash: -19.5, blink: -15.2, follow: -9.7, finisherStep: -8.3, enemyDash: -2.3, wheelLaunch: -11.0, wheelCharge: -17.5, grappleArc: -9.5, grappleHop: -5.7, grappleLand: -8.8, wheelKick: -10.9, spinCut: -16.5, catchSnap: -20.6, podHiss: -18.9, doubleJump: -1.4, wallKickOff: -4.8, vault: -9.7, climb: -7.2, wallCatch: -7.5, wallKick: -3.5, slideJump: -4.8, wheelSpring: -5.8, enemyStep: -7.3, swing: -22.2, wheelWhir: 7.9, wheelAir: -5.6, plummetStart: -0.4, dragDown: 0.8, finisherSwing: -24, kaguraSwing: -18.8, dragonDive: -19.8, chiburi: -8.1, thunderCharge: -8.6, swordFlick: -22.1, catchSwing: -9.7, parryRound: -10.8, strainShove: -21.4, hit: -4.3, wheelHit: 12, beamHit: -7.7, kaguraHit: -7.1, dragonBurn: -8.4, kneeHurt: -12.4, wheelLand: -13.7, catchLand: -11.3, sheath: -14.2, blast: -6.4, blastFar: -3.1, waveDrop: -5.9, godLanding: -6.7, lightning: -6.9, thunderFar: -10.1, thunderGod: -5.4, iaiLevel: -17.8, rushLevel: -12.6, jumpCharged: -14.8, wheelLevel: -12.5, jumpTier: -12.9, gatherTier: -17.4, glintEnemy: -11.1, glintSky: -12.6, release: -5.0, killLine: -12.9 };
+  const TRIM = { throughCut: -15, flashCut: -12, shot_double: -3, shot_drum: -6, shot_howitzer: -4, blastBoost: -6, blastJump: -6, meathook: -7, slideLaunch: -7, ramHit: -6, bootHit: -5, bodyHit: -6, bodyLand: -7, bodySplat: -8, slideHit: -6, finGrab: -8, finHurl: -6, finSlam: -6, propLift: -9, propThrow: -8, propKick: -6, propHit: -6, hitTick: 6, headTick: 6, killTick: -3, town_glass: -9, town_metal: -13, town_stone: -18, town_collapse: -8, town_pressure: -10, gunFold: -10.3, sunShot: 1.9, spreeIn: -3.7, spreeDash: -7.4, spreeSpin: -10.4, spreePillar: -2, domeRise: -11.5, domeEnd: -0.2, pistolShot: -5, breakerShot: -4.7, shot_shotgun: -2.5, shot_sniper: -4.6, shot_akimbo: -5, cannonFire: -2.7, reloadOut: -16, reloadIn: -15, reloadPerfect: -9.5, reloadJam: -14, dryFire: 9.5, breakerCharge: -14, shotgunPump: -15.4, sniperBolt: -15.3, transform: -6.7, cannonCharge: -8.7, shotHit: -1.2, shotWall: -7.7, ricochet: -5.7, whipHit: -2.6, kickHit: -1, gunWhip: -2.3, gunKick: 3.5, wallBreak: -6, collapse: -4, chip_wood: -9, chip_clay: -11, chip_metal: -12, chip_tile: -8, chip_stone: -13, break_wood: -8, break_clay: -9, break_metal: -13, break_tile: -13, break_stone: -10, slamAttack: 3, plummetLand: 3, dragLand: 2, dash: -10.0, airDash: -19.5, blink: -15.2, follow: -9.7, finisherStep: -8.3, enemyDash: -2.3, wheelLaunch: -11.0, wheelCharge: -17.5, grappleArc: -9.5, grappleHop: -5.7, grappleLand: -8.8, wheelKick: -10.9, spinCut: -16.5, catchSnap: -20.6, podHiss: -18.9, doubleJump: -1.4, wallKickOff: -4.8, vault: -9.7, climb: -7.2, wallCatch: -7.5, wallKick: -3.5, slideJump: -4.8, wheelSpring: -5.8, enemyStep: -7.3, swing: -22.2, wheelWhir: 7.9, wheelAir: -5.6, plummetStart: -0.4, dragDown: 0.8, finisherSwing: -24, kaguraSwing: -18.8, dragonDive: -19.8, chiburi: -8.1, thunderCharge: -8.6, swordFlick: -22.1, catchSwing: -9.7, parryRound: -10.8, strainShove: -21.4, hit: -4.3, wheelHit: 12, beamHit: -7.7, kaguraHit: -7.1, dragonBurn: -8.4, kneeHurt: -12.4, wheelLand: -13.7, catchLand: -11.3, sheath: -14.2, blast: -6.4, blastFar: -3.1, waveDrop: -5.9, godLanding: -6.7, lightning: -6.9, thunderFar: -10.1, thunderGod: -5.4, iaiLevel: -17.8, rushLevel: -12.6, jumpCharged: -14.8, wheelLevel: -12.5, jumpTier: -12.9, gatherTier: -17.4, glintEnemy: -11.1, glintSky: -12.6, release: -5.0, killLine: -12.9 };
   let trimDb = 0;
   // wetK: how much of the space the new sounds get (the user, 2026-10-02: "they have too much reverb/echo"): Settings → Audio → "Echo"
   // scales the rooftop send, the slaps and the hall sends of every new sound (default 30% of the first pass). The old sounds and
   // level 3's (approved as they are) play at 1.
   // Clyde's gun had no sounds before the new set, so it keeps its own in both (the classic stand-in was a distant enemy's shot)
-  const OWN = new Set(['thrustBurn', 'slideBoost', 'slideLaunch', 'ramHit', 'bootHit', 'bodyHit', 'bodyLand', 'bodySplat', 'slideHit', 'finGrab', 'finHurl', 'finSlam', 'propLift', 'propThrow', 'propKick', 'propHit', 'hitTick', 'headTick', 'killTick', 'burnRefill', 'town_glass','town_metal','town_stone','town_collapse','town_pressure','pistolShot', 'breakerShot', 'breakerCharge', 'shotHit', 'shotWall', 'ricochet', 'dryFire', 'reloadOut', 'reloadIn', 'reloadPerfect', 'reloadJam', 'gunWhip', 'whipHit', 'gunKick', 'kickHit', 'transform', 'shot_shotgun', 'shotgunPump', 'shot_sniper', 'sniperBolt', 'shot_akimbo', 'cannonCharge', 'cannonFire', 'gunFold', 'sunShot', 'spreeIn', 'spreeDash', 'spreeSpin', 'spreePillar', 'domeRise', 'domeEnd']);
+  const OWN = new Set(['shot_double', 'shot_drum', 'shot_howitzer', 'blastBoost', 'blastJump', 'meathook', 'slideLaunch', 'ramHit', 'bootHit', 'bodyHit', 'bodyLand', 'bodySplat', 'slideHit', 'finGrab', 'finHurl', 'finSlam', 'propLift', 'propThrow', 'propKick', 'propHit', 'hitTick', 'headTick', 'killTick', 'town_glass','town_metal','town_stone','town_collapse','town_pressure','pistolShot', 'breakerShot', 'breakerCharge', 'shotHit', 'shotWall', 'ricochet', 'dryFire', 'reloadOut', 'reloadIn', 'reloadPerfect', 'reloadJam', 'gunWhip', 'whipHit', 'gunKick', 'kickHit', 'transform', 'shot_shotgun', 'shotgunPump', 'shot_sniper', 'sniperBolt', 'shot_akimbo', 'cannonCharge', 'cannonFire', 'gunFold', 'sunShot', 'spreeIn', 'spreeDash', 'spreeSpin', 'spreePillar', 'domeRise', 'domeEnd']);
   // ── sounds asked for many times a second, baked (CS-183) ───────────────────────────────────────────────────────────────
   // The user, 2026-10-02: "akimbo machine gun is the perfect example, as soon as too many audios play, the game lags and then the
   // audio goes mute". Measured (dev/scenarios/akimbo-audio.js, on an M4): every round of Twin Storm made three sounds (the shot,
@@ -2931,7 +2934,7 @@ const Sound = (() => {
   const q10 = (x) => Math.round(x * 10) / 10;
   const big = (o, set) => (set === 'c' ? { big: !!o.big } : {}); // (only the old prop breaks get bigger)
   const HOT = { town_glass: 0, town_metal: 0, town_stone: 0, town_collapse: 0, town_pressure: 0, // the action → what its sound depends on besides the pan (applied live), in the set that's playing; 0 = nothing
-    pistolShot: 0, breakerShot: 0, shot_akimbo: 0, shot_shotgun: 0, shot_sniper: 0, shotgunPump: 0, sniperBolt: 0, dryFire: 0,
+    pistolShot: 0, breakerShot: 0, shot_akimbo: 0, shot_shotgun: 0, shot_double: 0, shot_drum: 0, shot_howitzer: 0, blastBoost: 0, shot_sniper: 0, shotgunPump: 0, sniperBolt: 0, dryFire: 0,
     shotHit: 0, shotWall: 0, ricochet: 0, gunWhip: 0, whipHit: 0, gunKick: 0, kickHit: 0, // (the gun's own: always the new set, which ignores the power)
     enemyStep: 0, enemyDash: 0, glintEnemy: (o) => ({ heavy: !!o.heavy }),
     chip_wood: 0, chip_clay: 0, chip_metal: 0, chip_tile: 0, chip_stone: 0, break_stone: 0, break_wood: big, break_clay: big, break_metal: big, break_tile: big,
@@ -3053,7 +3056,7 @@ const Sound = (() => {
     }
     return new Promise((res) => { bakeWait.push(res); pumpBakes(); });
   }
-  const GUN_SOUNDS = ['pistolShot', 'breakerShot', 'shot_akimbo', 'shot_shotgun', 'shot_sniper', 'shotgunPump', 'sniperBolt', 'dryFire', 'shotHit', 'shotWall', 'ricochet', 'gunWhip', 'whipHit', 'gunKick', 'kickHit'];
+  const GUN_SOUNDS = ['pistolShot', 'breakerShot', 'shot_akimbo', 'shot_shotgun', 'shot_double', 'shot_drum', 'shot_howitzer', 'blastBoost', 'shot_sniper', 'shotgunPump', 'sniperBolt', 'dryFire', 'shotHit', 'shotWall', 'ricochet', 'gunWhip', 'whipHit', 'gunKick', 'kickHit'];
   const FIGHT_SOUNDS = ['enemyHit', 'enemyDeath', 'enemyBlock', 'enemySwing', 'enemyStep', 'enemyDash', 'glintEnemy', 'chip_stone', 'chip_tile', 'break_wood', 'break_clay', 'break_tile'];
   function _takes(key) { const B = baked.get(key); return B && B.takes; }
   function _bakeList() { const o = []; for (const [k, B] of baked) o.push([k, B.state, B.takes ? +Math.max(...B.takes.map((T) => T.dur)).toFixed(2) : 0, B.takes ? B.takes[0].parts.map((p) => p.p + (p.buf ? '' : '~')).join('') : '']); return o; }
@@ -3611,19 +3614,20 @@ const Variant = {
     veeSpeed: {
       group: 'vee', def: 'off', name: 'Speed hits', short: "Vee's speed hits", coop: true,
       opts: [['off', 'as she is', 'the spin cut into a group, the dash cut, the sprint lunge: the same hit at any speed'],
-        ['on', 'speed hits (prototype)', "the faster she's going, the harder it lands, no ceiling. On the ground, attack out of a sprint, the rush or a dash: the slash-through, ridden through them at full speed, through guards, the bodies thrown into the others (out of the rush, 20 m/s, they freeze, and the cuts land a beat late, all at once). The air is as it was"]],
+        ['on', 'speed hits (prototype)', "the Flash: at speed on the ground (a sprint, the rush, out of a dash), attack and she's a streak through whoever's on the line, guards or not, landing past them still running; they stand frozen, the sheath clicks and every cut lands at once, the bodies thrown harder the faster she came. Attack again as the cuts land to flash at the next one. The air is as it was"]],
     },
     // (the reactive bodies, 2026-10-07, CS-224: played with Clyde's heavy and approved, "ENEMIES SHOULD HAVE BEEN THIS REACTIVE TO EVERYTHING";
-    // then "Ideally if possible for it to be procedural, idk if you did ragdolls" and "Reactive enemies, reactive environment, EVERYWHERE!")
+    // then "Reactive enemies, reactive environment, EVERYWHERE!". A full ragdoll was tried and taken out the same day: "The ragdoll is
+    // ragdolling a bit too much, it doesnt look as clean as it did before"; the clutter loved: "it's funny, I like it alot")
     reactive: {
       group: 'both', def: 'off', name: 'Reactive everything', short: 'reactive', coop: true,
       opts: [['off', 'as approved', "bodies thrown whole and tumbling (Clyde's heavy kit), as you played them; everything else as it was"],
-        ['on', 'reactive (new)', "a real ragdoll (every limb its own: folding round where it's hit, flopping, lying the way it fell); every hit rocks the body where it lands (the head snaps back, the chest rocks, a knee gives); Vee's heavy hits and Clyde's rounds throw bodies too (her blade's kills still come apart, harder); crates, pots and pillars are shoved, tumble and slide before they break"]],
+        ['on', 'reactive (new)', "the clean thrown bodies everywhere, springing back to their feet; every hit rocks the body where it lands (the head snaps back, the chest rocks, a knee gives); Vee's heavy hits and Clyde's rounds throw bodies too (her blade's kills still come apart, harder); crates, pots and pillars are shoved, tumble and slide before they break"]],
     },
     clydeKit: {
       group: 'clyde', def: 'gun', name: 'Kit', short: "Clyde's kit",
       opts: [['gun', 'the gun (as he is)', 'the gun-first kit: the pistol, the ladder, his Counters'],
-        ['heavy', 'the heavy (new)', "Doom's loop in third person: Shift is his thrusters (three charges, the pips left of the crosshair, refilled by hitting things), Shift in a slide boosts it, Z is melee (the boot, a finisher on the downed, a prop: tap kicks it, hold lifts it, click throws it); a heavier gun; bodies fly, skid and splat on walls"]],
+        ['heavy', 'the shotgun (new)', "all shotgun: his ladder is the pump, the double barrel (10 parries), the drum (30, hold to fire) and the howitzer (50, bursting shells); Shift fires a blast behind him and throws him forward, a jump in the air fires one under him, Shift in a slide blasts it on (each a shell from the magazine); the grapple at an enemy is a meathook; Z is melee (the boot, finishers, props)"]],
     },
     clydeBody: {
       hide: true,
@@ -11506,7 +11510,8 @@ Object.assign(Player, {
     }
     if (h.t < h.T) return;
     if (['strain', 'hurt', 'iai', 'mantle'].includes(this.state)) { this.grappleCharge = Math.min(MV.GRAPPLE_CHARGES, this.grappleCharge + 1); this.retractHook(h); return; } // can't take the pull now: it comes back, and so does the charge
-    this.hook = null; if (e && !this.grappleHeavy(e)) this.yank(e); else this.attachGrapple(h);
+    this.hook = null; if (e && e !== Partner && this.def.meathook && this.def.meathook(this, e)) return; // the hero's own (the heavy: reeled to them, Doom's meathook)
+    if (e && !this.grappleHeavy(e)) this.yank(e); else this.attachGrapple(h);
   },
   yank(e) { // a light enemy: it comes to you, helpless, and lands in front of your blade
     const f = [Math.sin(this.yaw), Math.cos(this.yaw)], to = [this.x + f[0] * 1.6, this.z + f[1] * 1.6];
@@ -13327,7 +13332,7 @@ class Enemy {
     if (cfg.fly) { this.y = this.hoverY; this.fadeT = 0; }
     solveRig(this, this.J);
   }
-  get center() { if (this.rag && this.rag.on) { const p = this.rag.p; return [p[0], p[1], p[2]]; } return [this.x, this.y + (this.tumble && this.tumble.lie > 0.5 ? 0.35 : 1.1) * this.scale, this.z]; } // (a ragdoll's middle is its hips; lying, it's down by the roof: bodies.js)
+  get center() { return [this.x, this.y + (this.tumble && this.tumble.lie > 0.5 ? 0.35 : 1.1) * this.scale, this.z]; } // (lying: its middle is down by the roof, bodies.js)
   // who this one is going for: the nearer hero (co-op, net.js); alone, always the player
   get P() { return this.tgt && Net.connected ? this.tgt : Player; }
   strikeTo(s) {
@@ -13966,7 +13971,7 @@ class Enemy {
         FX.spark(tp.x + Math.cos(a) * r, tp.y + rand(-0.4, 0.4), tp.z + Math.sin(a) * r, -Math.cos(a) * r / 0.12, 0, -Math.sin(a) * r / 0.12, { color: '#5a0018', life: 0.12, grav: 0, drag: 0, width: 0.03, len: 0.03, add: false });
       }
     }
-    if (!this.bodyJoints(dt)) solveRig(this, this.J); // (a ragdoll's points, getting up out of them, a hit's rock: bodies.js)
+    if (!this.bodyJoints(dt)) solveRig(this, this.J); // (with a hit's rock on top: bodies.js)
     if (this.rope) {
       const J = this.J, at = this.cfg.rope.at === 'head' ? J.head : J.hip;
       let ax = at.x - J.cF.x * 0.12, ay = at.y + (this.cfg.rope.at === 'head' ? 0.04 : -0.05), az = at.z - J.cF.z * 0.12; if (this.turned()) [ax, ay, az] = this.bodyPoint(ax, ay, az); // (on the turned body, bodies.js)
@@ -14196,17 +14201,18 @@ const Enemies = {
 // A thrown body is a projectile: whoever it meets goes down too, with a share of its speed. Killed by force, the whole body flies,
 // lands and stays (a blade's kill cuts it in two; a shot or a boot doesn't). Played and approved the same day (BOARD §5: "I love the
 // enemies tumbling SO much! ... ENEMIES SHOULD HAVE BEEN THIS REACTIVE TO EVERYTHING").
-// REACTIVE EVERYTHING (Try options → Both → Reactive everything; the user: "Ideally if possible for it to be procedural, idk if you did
-// ragdolls", "Reactive enemies, reactive environment, EVERYWHERE!"): the one piece becomes a ragdoll (ragdoll.js); every hit rocks
-// the body where it lands (the head snaps back, the chest rocks, a knee gives); Vee's heavy hits and Clyde's rounds throw too (her
-// blade's kills still come apart, harder); the clutter is shoved, tumbles and slides before it breaks (Props, below). Off: as approved.
-// Co-op: the host's bodies move for the guest, but they don't turn or fold (not yet sent).
+// REACTIVE EVERYTHING (Try options → Both → Reactive everything; the user: "Reactive enemies, reactive environment, EVERYWHERE!"): every
+// hit rocks the body where it lands (the head snaps back, the chest rocks, a knee gives); Vee's heavy hits and Clyde's rounds throw
+// too (her blade's kills still come apart, harder); the clutter is shoved, tumbles and slides before it breaks (Props, below). Off: as
+// approved. (A full ragdoll was tried the same day and taken out, the user: "The ragdoll is ragdolling a bit too much, it doesnt look as
+// clean as it did before and getting back up animation for enemies is even worse": the one piece stays, and they spring back up.)
+// Co-op: the host's bodies move for the guest, but they don't turn (not yet sent).
 
 
 const BODY = {
   MIN: 5.5,                    // slower than this (and not up), a throw is a shove, not a flight
   SPLAT: 6, THROUGH: 15,       // into a wall: pinned past 6 m/s; past 15 through it, where the wall gives
-  DOWN: 1.05, RISE: 0.5,       // lying, then getting up (s)
+  DOWN: 1.05, RISE: 0.45,      // lying, then getting up (s)
   SKID: 20,                    // the roof's friction on a body sliding along it (m/s²; at 12 one rammed at full burn slid 20 m, 2026-10-07)
   FALL: 7,                     // landing from higher than this above where it flew from kills it: off a roof is off a roof (Sifu's ledges)
   BOWL: 0.6, KEEP: 0.55,       // a body meeting another: that one takes this share of its speed, this one keeps that share
@@ -14250,13 +14256,12 @@ Object.assign(Enemy.prototype, {
     if (this.cfg.fly) { this.vx += vx * 0.4; this.vz += vz * 0.4; if (Math.hypot(vx, vz) > 9 || vy > 7) this.knockDown(); return; } // a flyer: out of the sky
     const sp = Math.hypot(vx, vz);
     if (boss || (sp < BODY.MIN && vy < 5 && !this.inBody())) { this.vx += vx; this.vz += vz; return; }
-    if (this.state === 'downed' && vy < 3 && sp < BODY.MIN) { if (Ragdoll.on(this)) Ragdoll.push(this, vx, vy, vz, this.hitY); else { this.vx += vx; this.vz += vz; } return; } // a nudge along the roof
+    if (this.state === 'downed' && vy < 3 && sp < BODY.MIN) { this.vx += vx; this.vz += vz; return; } // a nudge along the roof
     this.fling(vx, vy, vz);
   },
   fling(vx, vy, vz) {
     this.cancelAttack(); Combat.releaseToken(this);
     const was = this.state, sp = Math.hypot(vx, vz), L = sp || 1;
-    if (Reactive.on() && !this.remote) return this.flingRag(vx, vy, vz, was, sp);
     if (was === 'flung') { this.vx += vx; this.vz += vz; this.vy = Math.max(this.vy, vy); }
     else { this.vx = vx; this.vz = vz; this.vy = Math.max(vy, 2.5 + sp * 0.12); this.met = new Set([this, this.thrBy]); }
     this.thrBy = null; this.onGround = false; this.y += 0.04; this.noPhys = false; this.vpx = this.vx; this.vpz = this.vz;
@@ -14265,22 +14270,13 @@ Object.assign(Enemy.prototype, {
     T.ax = vz / L; T.az = -vx / L; T.w = 3 + sp * 0.32; // head over heels, the head leading the way it goes, faster the harder it went
     this.anim.setProc(procFlung, 0.06);
   },
-  // the ragdoll's flight (Reactive everything): from the body as drawn, every point given the throw, hardest where it landed
-  flingRag(vx, vy, vz, was, sp) {
-    const fresh = !Ragdoll.on(this);
-    if (fresh) { if (this.tumble) { this.tumble.q.identity(); this.tumble.lie = 0; } Ragdoll.start(this); const cs = Math.hypot(this.vx, this.vz); if (cs > sp) { vx = this.vx; vz = this.vz; sp = cs; } vy = Math.max(vy, 2.5 + sp * 0.12, this.vy); this.met = new Set([this, this.thrBy]); this.flyTop = this.y; }
-    Ragdoll.push(this, vx, vy, vz, this.hitY, (3 + sp * 0.32) * (fresh ? 1 : 0.4), fresh);
-    this.thrBy = null; this.noPhys = true; this.state = 'flung'; this.stateT = 0;
-    this.anim.setProc(procFlung, 0.06); // (what a co-op partner's puppet wears)
-  },
   // a hit on a body already off its feet: it twitches, a downed one bounces; its state is its own (a throw with it is resolved apart)
   bodyHit(h, ux, uz) {
     this.hitFlash = 1; this.bodyJolt = 0.12; const p = h.power || 1;
-    if (Ragdoll.on(this)) { if (!h.throw) Ragdoll.push(this, ux * (1 + p), this.state === 'downed' ? 1 + p : 0.4 * p, uz * (1 + p), h.y ?? null); return; } // where it was hit
     if (this.state === 'downed' && !h.throw) { this.vy = Math.max(this.vy, 1.5 + p); this.onGround = false; this.vx += ux; this.vz += uz; }
     if (this.state === 'flung' && !h.throw) { this.vx += ux * p * 0.8; this.vz += uz * p * 0.8; }
   },
-  hold() { this.cancelAttack(); Combat.releaseToken(this); Ragdoll.stop(this); this.state = 'held'; this.stateT = 0; this.noPhys = true; this.vx = this.vy = this.vz = 0; this.anim.setProc(procHeld, 0.06); if (this.tumble) { this.tumble.lie = 0; this.tumble.q.identity(); } }, // (up off the roof, upright, in his hand)
+  hold() { this.cancelAttack(); Combat.releaseToken(this); this.state = 'held'; this.stateT = 0; this.noPhys = true; this.vx = this.vy = this.vz = 0; this.anim.setProc(procHeld, 0.06); if (this.tumble) { this.tumble.lie = 0; this.tumble.q.identity(); } }, // (up off the roof, upright, in his hand)
   // what holding a damage to a body does, without takeHit's own reaction (a splat's damage, a wall's)
   bodyDamage(dmg, dir) {
     if (this.dead || !this.alive) return;
@@ -14288,15 +14284,13 @@ Object.assign(Enemy.prototype, {
     if (this.hp <= 0) this.die({ dir, kind: 'impact', power: 2 });
   },
 
-  // ── the step of each state (the update's switch); the body's physics follows, unless pinned, held or a ragdoll ──
+  // ── the step of each state (the update's switch); the body's physics follows, unless pinned or held ──
   stateFlung(dt) {
-    const rag = Ragdoll.on(this);
-    if (rag) { Ragdoll.step(this, dt); if (this.ragWall(dt)) return; }
-    else { const T = this.tumble; this.bodyTurn(dt, T.w); if (this.wallHit(dt)) return; }
+    const T = this.tumble; this.bodyTurn(dt, T.w); if (this.wallHit(dt)) return;
     this.bowl();
     this.flyTop = Math.max(this.flyTop ?? this.y, this.y);
     if (this.y < -40) { this.bodyDamage(this.hp + 1, [this.vx, this.vz]); return; } // off the world
-    if (rag ? this.onGround && this.vy < 1.5 && this.stateT > 0.1 : this.onGround && this.stateT > 0.04) this.land();
+    if (this.onGround && this.stateT > 0.04) this.land();
     const sp = Math.hypot(this.vx, this.vz); if (chance(dt * 20) && sp > 6) { const c = this.center; FX.spark(c[0], c[1], c[2], -this.vx * 0.1, 0.4, -this.vz * 0.1, { color: '#ffe0b0', life: 0.12, grav: 0, width: 0.02, len: 0.05 }); }
   },
   // a projectile: whoever it meets goes down too
@@ -14321,16 +14315,6 @@ Object.assign(Enemy.prototype, {
     if (Reactive.on()) Player.splash(this.x, this.y, this.z, 4 + Math.round(sp * 0.3), 0.8 + sp * 0.05); // (the rain on the roof)
   },
   stateDowned(dt) {
-    if (Ragdoll.on(this)) {
-      Ragdoll.step(this, dt); if (this.ragWall(dt)) return;
-      const s = Math.hypot(this.vx, this.vz);
-      if (this.onGround && s > 3) { // the skid: grit thrown up, a scrape left on the roof
-        if (chance(dt * 30)) FX.dust(this.x, this.y, this.z, 1, { speed: 1.5, size: [0.15, 0.35] });
-        if ((this.skidAt = (this.skidAt || 0) - dt) <= 0) { this.skidAt = 0.07; Decals.add(this.x, this.z, World.groundAt(this.x, this.z, this.y + 0.5), { size: 0.32, color: '#050306', alpha: 0.5, life: 40 }); }
-      }
-      if (this.stateT > this.downFor && !this.dead && (this.rag.asleep || this.stateT > this.downFor + 1.2)) this.rise();
-      return;
-    }
     const T = this.tumble; this.bodyLie(dt, 14);
     if (this.wallHit(dt)) return;
     if (this.onGround) { // the skid: friction on the roof, grit thrown up behind
@@ -14339,18 +14323,17 @@ Object.assign(Enemy.prototype, {
     } else this.bodyTurn(dt, T.w * 0.3);
     if (this.stateT > this.downFor && this.onGround && !this.dead) this.rise();
   },
+  // up again: a spring back to their feet (a hop, the body turned upright in it, landing crouched), not a plank hinged up off the roof
   rise() {
-    this.state = 'rising'; this.stateT = 0; this.anim.setProc(procRising, 0.1);
-    if (Ragdoll.on(this)) { // up where the hips lie, facing whoever they're after
-      const hp = Ragdoll.at(this, 'hip'); this.x = hp[0]; this.z = hp[2]; this.y = World.groundAt(this.x, this.z, hp[1] + 0.5); this.vx = this.vy = this.vz = 0; this.noPhys = true;
-      const P = this.P; this.yaw = Math.atan2(P.x - this.x, P.z - this.z);
-    }
+    this.state = 'rising'; this.stateT = 0; this.anim.setProc(procRising, 0.05);
+    if (!this.cfg.fly) { this.vy = 4.2; this.onGround = false; } this.vx *= 0.3; this.vz *= 0.3;
+    FX.dust(this.x, this.y, this.z, 6, { speed: 2.5, size: [0.2, 0.45] }); Sound.say('bodyLand', { pan: this.pan, k: 0.15 });
   },
   stateRising(dt) {
-    if (Ragdoll.on(this)) { if (this.stateT >= BODY.RISE) { Ragdoll.stop(this); this.noPhys = false; this.toIdle(); this.cooldown = Math.max(this.cooldown, 0.7); } return; } // (drawn as a blend: bodyJoints)
-    const T = this.tumble, k = clamp01(this.stateT / BODY.RISE); this.brake(dt, 20);
-    T.q.slerp(_bqI, Math.min(1, dt * (4 + 10 * k))); T.lie = Math.max(0, 1 - Ease.inOutSine(k) * 1.1);
-    if (this.stateT >= BODY.RISE) { T.q.identity(); T.lie = 0; this.toIdle(); this.cooldown = Math.max(this.cooldown, 0.7); }
+    const T = this.tumble; this.brake(dt, 12);
+    T.q.slerp(_bqI, 1 - Math.exp(-dt * 16)); T.lie = Math.max(0, T.lie - dt * 7);
+    if (this.onGround && this.stateT > 0.12 && !this.landedUp) { this.landedUp = true; FX.dust(this.x, this.y, this.z, 4, { speed: 2 }); }
+    if (this.stateT >= BODY.RISE && this.onGround) { T.q.identity(); T.lie = 0; this.landedUp = false; this.toIdle(); this.cooldown = Math.max(this.cooldown, 0.6); }
   },
   // into a wall: pinned flat (their back to it, facing out), held while it cracks, then down the wall
   wallHit(dt) {
@@ -14360,18 +14343,11 @@ Object.assign(Enemy.prototype, {
     if (vin > BODY.THROUGH && Destruct.hit(wx, wy, wz, 1.1, vin / 3.2)) { this.vx = vx * 0.65; this.vz = vz * 0.65; this.wallN = null; Cam.addTrauma(0.2); return false; } // through it
     this.splat(n[0], n[1], vin); return true;
   },
-  // the ragdoll's: a point of the torso into a wall hard (ragdoll.js found it); through it where it gives
-  ragWall() {
-    const W = this.rag.wall; if (!W || W.v < BODY.SPLAT || this.stateT < 0.03 || this.state === 'splat') return false;
-    if (W.v > BODY.THROUGH && Destruct.hit(W.x - W.nx * 0.3, W.y, W.z - W.nz * 0.3, 1.1, W.v / 3.2)) { Cam.addTrauma(0.2); return false; }
-    this.splat(W.nx, W.nz, W.v, W); return true;
-  },
-  splat(nx, nz, vin, W = null) {
+  splat(nx, nz, vin) {
     this.state = 'splat'; this.stateT = 0; this.splatN = [nx, nz]; this.splatV = vin;
-    const k = Math.min(1, (vin - BODY.SPLAT) / 12), hold = 0.32 + Math.min(0.25, vin * 0.015);
-    if (W) this.rag.pin = hold; // the torso pinned to the wall; the arms and legs go on swinging
-    else { this.noPhys = true; this.vx = this.vz = 0; this.vy = 0; this.yaw = Math.atan2(nx, nz); this.anim.setProc(procSplat, 0.04); }
-    const c = W ? [W.x, W.y, W.z] : [this.x - nx * this.r, this.y + 1.1 * this.scale, this.z - nz * this.r];
+    const k = Math.min(1, (vin - BODY.SPLAT) / 12);
+    this.noPhys = true; this.vx = this.vz = 0; this.vy = 0; this.yaw = Math.atan2(nx, nz); this.anim.setProc(procSplat, 0.04);
+    const c = [this.x - nx * this.r, this.y + 1.1 * this.scale, this.z - nz * this.r];
     FX.dust(c[0], c[1], c[2], 10 + Math.round(k * 12), { dir: [nx, nz], speed: 3 + k * 5, size: [0.25, 0.6] }); FX.chips(c[0], c[1], c[2], { dir: [nx, 0.4, nz], n: 4 + Math.round(k * 8), speed: [2, 6], size: [0.02, 0.07] });
     FX.ring(c[0] + nx * 0.05, c[1], c[2] + nz * 0.05, 0.2, 1.4 + k, { color: '#ffe8c8', life: 0.2 });
     Player.wallCracks(c[0], c[1], c[2], nx, nz, 5 + Math.round(k * 5), 0.9 + k * 0.8, { color: '#ffb070', width: 0.03, life: 1.2 });
@@ -14381,11 +14357,6 @@ Object.assign(Enemy.prototype, {
   },
   stateSplat(dt) {
     const hold = 0.32 + Math.min(0.25, this.splatV * 0.015);
-    if (Ragdoll.on(this)) { // pinned, then down the wall; on the roof, lying
-      Ragdoll.step(this, dt);
-      if (this.stateT > hold + 0.1 && this.onGround && this.vy < 1) { this.state = 'downed'; this.stateT = 0; this.downFor = this.dead ? Infinity : BODY.DOWN + 0.4; this.anim.setProc(procDowned, 0.15); }
-      return;
-    }
     const T = this.tumble; T.q.slerp(_bqI, Math.min(1, dt * 20)); T.lie = 0;
     if (this.stateT < hold) return;
     this.noPhys = false; // down the wall
@@ -14404,15 +14375,9 @@ Object.assign(Enemy.prototype, {
     const T = this.tumble, s = this.scale, px = this.x, py = this.y + BODY.HIP * s, pz = this.z;
     _bp.set(x - px, y - py, z - pz).applyQuaternion(T.q); return [px + _bp.x, py + _bp.y - T.lie * (BODY.HIP - BODY.LIE) * s, pz + _bp.z];
   },
-  turned() { const T = this.tumble; return !Ragdoll.on(this) && !!T && (this.inBody() || this.dead) && (T.lie > 0.001 || Math.abs(T.q.w) < 0.99995); },
-  // the joints, when they aren't the animation's (animate): the ragdoll's points, or getting up out of them; then a hit's rock on a
-  // standing body. Returns true when the joints are done
+  turned() { const T = this.tumble; return !!T && (this.inBody() || this.dead) && (T.lie > 0.001 || Math.abs(T.q.w) < 0.99995); },
+  // the joints, with a hit's rock on a standing body on top of the animation's (animate). Returns true when it solved them
   bodyJoints(dt) {
-    if (Ragdoll.on(this)) {
-      if (this.state === 'rising') { solveRig(this, this.J); Ragdoll.blend(this, Ease.inOutSine(clamp01(this.stateT / BODY.RISE))); }
-      else Ragdoll.toJ(this);
-      return true;
-    }
     if (this.spr) { solveRig(this, this.J); this.springs(dt); return true; }
     return false;
   },
@@ -14437,10 +14402,9 @@ Object.assign(Enemy.prototype, {
     J.torsoUp.subVectors(J.neck, J.hip).normalize();
     if (!any) this.spr = null;
   },
-  // after the figure is posed: turn it about its hips and lay it down (render); a ragdoll's joints are already where they are
+  // after the figure is posed: turn it about its hips and lay it down (render)
   bodyRender() {
     const f = this.fig;
-    if (Ragdoll.on(this)) { f.group.quaternion.identity(); f.group.position.set(0, 0, 0); f.group.scale.set(1, 1, 1); f.shadow.visible = false; this.bodyWas = true; return; }
     if (!this.turned()) { if (this.bodyWas) { this.bodyWas = false; f.group.rotation.x = 0; f.group.rotation.z = 0; if (!this.dead) f.shadow.visible = true; } return; } // (upright again: only the twist's turn about y is left)
     this.bodyWas = true; const T = this.tumble, s = this.scale, px = this.x, py = this.y + BODY.HIP * s, pz = this.z;
     _bq.copy(T.q); if (this.bodyJolt > 0) { this.bodyJolt = Math.max(0, this.bodyJolt - 1 / 60); _bq2.setFromAxisAngle(_bv.set(T.ax, 0, T.az), this.bodyJolt * 1.2); _bq.premultiply(_bq2); }
@@ -14472,8 +14436,8 @@ Enemies.bodyCorpse = function (e, h, dir) {
     e.anim.update(dt, e); if (!e.bodyJoints(dt)) solveRig(e, e.J); e.fig.update(e.J, e); e.bodyRender(); e.fig.setRim(e.cfg.rim, Math.max(0.15, 1 - self.t));
     self.x = e.x; self.z = e.z; self.gy = e.y;
     if (e.y < -60) self.still = true; // off the world
-    else if (e.state === 'downed' && e.stateT > 0.5 && e.onGround && (Ragdoll.on(e) ? e.rag.asleep : Math.hypot(e.vx, e.vz) < 0.2)) {
-      self.still = true; const c = Ragdoll.on(e) ? Ragdoll.at(e, 'hip') : [e.x, e.y + 0.3, e.z];
+    else if (e.state === 'downed' && e.stateT > 0.5 && e.onGround && Math.hypot(e.vx, e.vz) < 0.2) {
+      self.still = true; const c = [e.x, e.y + 0.3, e.z];
       if (mercy) { // the hack leaves them: a thread drawn up out of the body, pale motes (a mercy's, GDD 3.5)
         FX.slashLine(c[0], c[1], c[2], c[0], c[1] + 2.2, c[2], { color: '#cfefff', width: 0.02, life: 0.6 });
         for (let i = 0; i < 8; i++) FX.ember(c[0] + crand(-0.3, 0.3), c[1] + crand(0, 0.3), c[2] + crand(-0.3, 0.3), { vy: crand(1.2, 2.6), life: crand(0.7, 1.4), color: '#cfefff' });
@@ -14549,174 +14513,18 @@ const Props = {
 const PROP_DMG = { crate: 22, pot: 14, vent: 26, tiles: 16, pillar: 34 };
 
 // ── the poses (placeholders until the animation pass: the user's order, "build, then animate"). The turn does the big work; these are
-// the limbs: thrown limp, lying spread, getting up, splatted, held up by a hand (the ragdoll's limbs are its own) ──
+// the limbs: thrown limp, lying spread, getting up, splatted, held up by a hand ──
 A.E_FLUNG = PD({ hy: -0.1, lean: -24, hdP: -30, rR: 0.5, aR: 120, yR: 0.25, bY: 120, bP: 40, rL: 0.5, aL: -120, yL: 0.2, grip: 0, fRx: 0.2, fRz: 0.3, fRy: 0.15, fLx: -0.22, fLz: -0.25, fLy: 0.05 });
 A.E_DOWN = PD({ hy: 0, lean: 0, hdP: -10, hdY: 25, rR: 0.55, aR: 95, yR: 0.1, bY: 90, bP: 0, rL: 0.55, aL: -95, yL: 0.05, grip: 0, fRx: 0.18, fRz: 0.05, fLx: -0.2, fLz: -0.08 });
+A.E_TUCK = PD({ hy: -0.42, lean: 34, hdP: 18, rR: 0.25, aR: 35, yR: -0.32, bY: 40, bP: -30, rL: 0.25, aL: -35, yL: -0.32, grip: 0, fRx: 0.15, fRz: 0.25, fRy: 0.3, fLx: -0.15, fLz: 0.2, fLy: 0.26 });
 A.E_RISE = PD({ hy: -0.55, lean: 45, hdP: 20, rR: 0.35, aR: 20, yR: -1.0, bY: 30, bP: -20, rL: 0.3, aL: -40, yL: -0.6, grip: 0, fRx: 0.2, fRz: 0.25, fLx: -0.2, fLz: -0.3 });
 A.E_SPLAT = PD({ hy: -0.05, lean: -8, hdP: -15, rR: 0.62, aR: 100, yR: 0.2, bY: 110, bP: 20, rL: 0.62, aL: -100, yL: 0.25, grip: 0, fRx: 0.3, fRz: 0, fRy: 0.12, fLx: -0.32, fLz: -0.04, fLy: 0.05 });
 A.E_HELD = PD({ hy: -0.02, lean: -10, hdP: -25, rR: 0.25, aR: 15, yR: 0, bY: 60, bP: -30, rL: 0.25, aL: -15, yL: -0.02, grip: 0, fRx: 0.12, fRz: 0.1, fLx: -0.12, fLz: -0.06 });
 function procFlung(e, out) { copyPose(A.E_FLUNG, out); const t = e.time * 9 + e.seed; out.aR += Math.sin(t) * 0.5; out.aL += Math.sin(t + 1.3) * 0.5; out.yR += Math.sin(t * 0.7) * 0.15; out.yL += Math.cos(t * 0.8) * 0.15; out.fRz += Math.sin(t * 0.9) * 0.15; out.fLz -= Math.sin(t * 0.9) * 0.15; return out; }
 function procDowned(e, out) { return copyPose(A.E_DOWN, out); }
-function procRising(e, out) { return lerpPose(A.E_RISE, e.stancePose, Ease.inOutSine(clamp01((e.stateT / BODY.RISE - 0.4) / 0.6)), out); }
+function procRising(e, out) { const u = e.stateT / BODY.RISE; return u < 0.45 ? lerpPose(A.E_TUCK, A.E_RISE, Ease.inOutSine(clamp01(u / 0.45)), out) : lerpPose(A.E_RISE, e.stancePose, Ease.inOutSine(clamp01((u - 0.45) / 0.55)), out); } // tucked in the hop, crouched as the feet land, then standing
 function procSplat(e, out) { return copyPose(A.E_SPLAT, out); }
 function procHeld(e, out) { copyPose(A.E_HELD, out); const t = e.time * 14; out.fRz += Math.sin(t) * 0.08; out.fLz += Math.sin(t + 2) * 0.08; return out; }
-
-// ── js/ragdoll.js ──
-// ─── Counterstance · the ragdoll (CS-224; 2026-10-07) ───────────────────────────────────────────────────────────────────────
-// The user, having played the thrown bodies (bodies.js): "I love the enemies tumbling SO much! ... ENEMIES SHOULD HAVE BEEN THIS REACTIVE
-// TO EVERYTHING ... Ideally if possible for it to be procedural, idk if you did ragdolls, or a scripted animation"; then "Reactive
-// enemies, reactive environment, EVERYWHERE!". The body thrown as one piece (approved, kept as Try options' "off") becomes fifteen
-// points, each its own: the hips, neck and head, the shoulders, elbows and hands, the hip joints, knees and feet, held to their lengths
-// (the torso a rigid box, the head lolling a little, elbows and knees that won't fold flat, knees that bend the right way), solved a few
-// times a step (position-based dynamics, Müller et al. 2007; the hair is the same idea) and pushed out of the roof and the walls. A
-// blow pushes hardest where it lands, so a body folds round a blast to the chest; limbs flop; it folds over an edge and lies the way it
-// fell. rig.js draws an enemy as capsules between its joints, so the figure is simply drawn from the points.
-// Used by bodies.js when Try options → Both → Reactive everything is on.
-
-
-const RAG = { ITER: 8, G: 30, DRAG: 0.4, FRICTION: 7, REST: 12, SLEEP: 0.25, SLEEP_T: 0.5 }; // (REST: how fast a body lying on the roof stops jittering; SLEEP: its middle's speed, below which it lies still)
-// the points, by the rig's joint names; and how big each is against the roof and the walls (× scale)
-const RAG_J = ['hip', 'neck', 'head', 'shR', 'shL', 'elR', 'elL', 'haR', 'haL', 'hpR', 'hpL', 'knR', 'knL', 'ftR', 'ftL'];
-const RAG_R = [0.16, 0.14, 0.13, 0.1, 0.1, 0.07, 0.07, 0.06, 0.06, 0.1, 0.1, 0.08, 0.08, 0.07, 0.07];
-const RAG_TORSO = [0, 1, 3, 4, 9, 10]; // (what a splat pins to the wall)
-// links [a, b, kind, k, via]: kind 0 holds the length; 1 keeps the ends at least k of the limb's straight length apart (an elbow or a
-// knee that won't fold flat; via: the joint between); 2 lets the length give by ±k (the head on its neck)
-const RAG_L = [
-  [0, 1, 0], [0, 3, 0], [0, 4, 0], [1, 3, 0], [1, 4, 0], [3, 4, 0], [0, 9, 0], [0, 10, 0], [9, 10, 0], [1, 9, 0], [1, 10, 0], [3, 9, 0], [4, 10, 0], [3, 10, 0], [4, 9, 0], // the torso, braced
-  [1, 2, 0], [2, 3, 2, 0.12], [2, 4, 2, 0.12], // the head
-  [3, 5, 0], [5, 7, 0], [4, 6, 0], [6, 8, 0], [9, 11, 0], [11, 13, 0], [10, 12, 0], [12, 14, 0], // the limbs
-  [3, 7, 1, 0.42, 5], [4, 8, 1, 0.42, 6], [9, 13, 1, 0.55, 11], [10, 14, 1, 0.55, 12], // elbows and knees
-];
-const _rg = new THREE.Vector3(), _rg2 = new THREE.Vector3(), _rg3 = new THREE.Vector3();
-
-const Ragdoll = {
-  // from the body as it stands (its joints as drawn this frame), every point moving as the body was
-  start(e) {
-    const R = e.rag || (e.rag = { p: new Float32Array(45), v: new Float32Array(45), o: new Float32Array(45), rest: new Float32Array(RAG_L.length), w: [0, 0, 0], snap: null });
-    const J = e.J, s = e.scale || 1, P = R.p, V = R.v;
-    for (let i = 0; i < 15; i++) { const j = J[RAG_J[i]], k = i * 3; P[k] = j.x; P[k + 1] = j.y; P[k + 2] = j.z; V[k] = e.vx; V[k + 1] = e.vy; V[k + 2] = e.vz; }
-    const d = (a, b) => Math.hypot(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]);
-    RAG_L.forEach((l, n) => { R.rest[n] = l[2] === 1 ? l[3] * (d(l[0], l[4]) + d(l[4], l[1])) : d(l[0], l[1]); });
-    R.on = true; R.s = s; R.pin = 0; R.sleep = 0; R.asleep = false; R.wall = null; R.ground = false; R.skidAt = 0;
-    R.w[0] = e.vx; R.w[1] = e.vy; R.w[2] = e.vz;
-    return R;
-  },
-  stop(e) { if (e.rag) e.rag.on = false; },
-  on(e) { return !!(e.rag && e.rag.on); },
-  // a throw: every point given it, hardest round where it landed (y: the hit's height), and a turn head over heels the way it goes
-  push(e, vx, vy, vz, y = null, spin = 0, fresh = false) {
-    const R = e.rag, P = R.p, V = R.v, s = R.s; let cx = 0, cy = 0, cz = 0;
-    for (let i = 0; i < 15; i++) { cx += P[i * 3]; cy += P[i * 3 + 1]; cz += P[i * 3 + 2]; } cx /= 15; cy /= 15; cz /= 15;
-    const L = Math.hypot(vx, vz) || 1, ax = vz / L, az = -vx / L;
-    for (let i = 0; i < 15; i++) {
-      const k = i * 3, w = y === null ? 1 : 0.65 + 0.7 * Math.max(0, 1 - Math.abs(P[k + 1] - y) / (0.7 * s));
-      if (fresh) { V[k] = 0; V[k + 1] = 0; V[k + 2] = 0; }
-      V[k] += vx * w; V[k + 1] += vy * w; V[k + 2] += vz * w;
-      if (spin) { const rx = P[k] - cx, ry = P[k + 1] - cy, rz = P[k + 2] - cz; V[k] += spin * -az * ry; V[k + 1] += spin * (az * rx - ax * rz); V[k + 2] += spin * ax * ry; }
-    }
-    R.sleep = 0; R.asleep = false;
-  },
-  // one step: velocities others wrote (a juggle's lift, a send) carried to every point; gravity; the links; the roof and the walls
-  step(e, dt) {
-    const R = e.rag, P = R.p, V = R.v, O = R.o, s = R.s;
-    if (dt <= 0) return;
-    { const dx = e.vx - R.w[0], dy = e.vy - R.w[1], dz = e.vz - R.w[2]; if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) > 1e-4) { for (let i = 0; i < 15; i++) { V[i * 3] += dx; V[i * 3 + 1] += dy; V[i * 3 + 2] += dz; } R.sleep = 0; R.asleep = false; } }
-    if (R.asleep) return this.out(e);
-    O.set(P); const drag = Math.exp(-RAG.DRAG * dt);
-    for (let i = 0; i < 15; i++) {
-      const k = i * 3; if (R.pin > 0 && RAG_TORSO.includes(i)) { V[k] = V[k + 1] = V[k + 2] = 0; continue; } // pinned to the wall
-      V[k + 1] -= RAG.G * dt; V[k] *= drag; V[k + 1] *= drag; V[k + 2] *= drag;
-      P[k] += V[k] * dt; P[k + 1] += V[k + 1] * dt; P[k + 2] += V[k + 2] * dt;
-    }
-    R.wall = null; R.ground = false; let wallV = 0;
-    for (let it = 0; it < RAG.ITER; it++) {
-      for (let n = 0; n < RAG_L.length; n++) this.link(R, RAG_L[n], R.rest[n]);
-      if (it === 2 || it === RAG.ITER - 1) this.knees(R);
-      if (it % 2 === 1) { const wv = this.collide(R, O, dt, s); if (wv > wallV) wallV = wv; }
-    }
-    if (R.pin > 0) { R.pin -= dt; for (const i of RAG_TORSO) { const k = i * 3; P[k] = O[k]; P[k + 1] = O[k + 1]; P[k + 2] = O[k + 2]; } }
-    let touching = 0; for (let i = 0; i < 15; i++) if (R.touch & (1 << i)) touching++;
-    const lying = touching >= 4 && Math.abs(R.w[0]) + Math.abs(R.w[1]) + Math.abs(R.w[2]) < 1.5 ? Math.exp(-RAG.REST * dt) : 1; // (lying on the roof and nearly still, what's left of the links' jostling dies away; a skid keeps its speed)
-    for (let i = 0; i < 15; i++) {
-      const k = i * 3; V[k] = (P[k] - O[k]) / dt; V[k + 1] = (P[k + 1] - O[k + 1]) / dt; V[k + 2] = (P[k + 2] - O[k + 2]) / dt;
-      if (R.touch & (1 << i)) { const f = Math.exp(-RAG.FRICTION * dt); V[k] *= f; V[k + 2] *= f; }
-      V[k] *= lying; V[k + 1] *= lying; V[k + 2] *= lying;
-    }
-    this.out(e);
-    R.sleep = R.ground && Math.abs(e.vx) + Math.abs(e.vy) + Math.abs(e.vz) < RAG.SLEEP ? R.sleep + dt : 0; if (R.sleep > RAG.SLEEP_T) R.asleep = true;
-  },
-  link(R, l, rest) {
-    const P = R.p, a = l[0] * 3, b = l[1] * 3, dx = P[b] - P[a], dy = P[b + 1] - P[a + 1], dz = P[b + 2] - P[a + 2], d = Math.hypot(dx, dy, dz) || 1e-6;
-    let want = rest; if (l[2] === 1) { if (d >= rest) return; } else if (l[2] === 2) { const lo = rest * (1 - l[3]), hi = rest * (1 + l[3]); if (d >= lo && d <= hi) return; want = d < lo ? lo : hi; }
-    const pa = R.pin > 0 && RAG_TORSO.includes(l[0]), pb = R.pin > 0 && RAG_TORSO.includes(l[1]); if (pa && pb) return;
-    const f = (d - want) / d, wa = pa ? 0 : pb ? 1 : 0.5, wb = pb ? 0 : pa ? 1 : 0.5;
-    P[a] += dx * f * wa; P[a + 1] += dy * f * wa; P[a + 2] += dz * f * wa; P[b] -= dx * f * wb; P[b + 1] -= dy * f * wb; P[b + 2] -= dz * f * wb;
-  },
-  // knees bend forward: a knee behind the line from its hip to its foot (against the body's front) is put back in front of it
-  knees(R) {
-    const P = R.p;
-    _rg.set(P[3] - P[0], P[4] - P[1], P[5] - P[2]); _rg2.set(P[9] - P[12], P[10] - P[13], P[11] - P[14]); // up (hip → neck), right (shL → shR)
-    _rg3.crossVectors(_rg, _rg2).normalize(); // the front
-    for (const [h, k, f] of [[9, 11, 13], [10, 12, 14]]) {
-      const H = h * 3, Kk = k * 3, F = f * 3, mx = (P[H] + P[F]) / 2, my = (P[H + 1] + P[F + 1]) / 2, mz = (P[H + 2] + P[F + 2]) / 2;
-      const off = (P[Kk] - mx) * _rg3.x + (P[Kk + 1] - my) * _rg3.y + (P[Kk + 2] - mz) * _rg3.z;
-      if (off < 0) { P[Kk] -= _rg3.x * off * 1.2; P[Kk + 1] -= _rg3.y * off * 1.2; P[Kk + 2] -= _rg3.z * off * 1.2; }
-    }
-  },
-  // out of the roof and the walls; a torso point hitting a wall hard is a splat (bodies.js reads R.wall)
-  collide(R, O, dt, s) {
-    const P = R.p; let wallV = 0; R.touch = R.touch || 0;
-    for (let i = 0; i < 15; i++) {
-      const k = i * 3, r = RAG_R[i] * s; let x = P[k], y = P[k + 1], z = P[k + 2];
-      const g = World.groundAt(x, z, y + 0.6);
-      if (y < g + r) { y = g + r; R.ground = true; R.touch |= (1 << i); } else R.touch &= ~(1 << i);
-      for (const b of World.near(z)) {
-        if (b.off || y < b.y0 - r || y > b.y1 - 0.05 || x < b.x0 - r || x > b.x1 + r || z < b.z0 - r || z > b.z1 + r) continue;
-        const px0 = x - (b.x0 - r), px1 = (b.x1 + r) - x, pz0 = z - (b.z0 - r), pz1 = (b.z1 + r) - z, m = Math.min(px0, px1, pz0, pz1);
-        let nx = 0, nz = 0; if (m === px0) { x = b.x0 - r; nx = -1; } else if (m === px1) { x = b.x1 + r; nx = 1; } else if (m === pz0) { z = b.z0 - r; nz = -1; } else { z = b.z1 + r; nz = 1; }
-        const vin = -((P[k] - O[k]) / dt * nx + (P[k + 2] - O[k + 2]) / dt * nz);
-        if (RAG_TORSO.includes(i) && vin > wallV) { wallV = vin; R.wall = { nx, nz, v: vin, x, y, z, box: b }; }
-      }
-      if (World.edge) { const H = World.HALF - r; if (x > H) { x = H; } else if (x < -H) { x = -H; } if (z > H) { z = H; } else if (z < -H) { z = -H; } }
-      P[k] = x; P[k + 1] = y; P[k + 2] = z;
-    }
-    return wallV;
-  },
-  // the body's own place and speed, for everything else that asks where it is (the aim, a finisher, the bowling, the clutter): x and z
-  // at the hips, y at its lowest point (its middle, `center`, is the hips: enemies.js)
-  out(e) {
-    const R = e.rag, P = R.p, V = R.v, s = R.s;
-    let low = 1e9; for (let i = 0; i < 15; i++) low = Math.min(low, P[i * 3 + 1] - RAG_R[i] * s);
-    e.x = P[0]; e.z = P[2]; e.y = low;
-    let vx = 0, vy = 0, vz = 0; for (const i of RAG_TORSO) { vx += V[i * 3]; vy += V[i * 3 + 1]; vz += V[i * 3 + 2]; }
-    e.vx = vx / 6; e.vy = vy / 6; e.vz = vz / 6; R.w[0] = e.vx; R.w[1] = e.vy; R.w[2] = e.vz;
-    e.onGround = R.ground;
-  },
-  // the joints the figure is drawn from, out of the points (and the frames the rig would have given them)
-  toJ(e) {
-    const P = e.rag.p, J = e.J;
-    for (let i = 0; i < 15; i++) J[RAG_J[i]].set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
-    this.frames(e);
-    J.root.set(J.hip.x, Math.min(J.ftR.y, J.ftL.y), J.hip.z); J.scarf.copy(J.neck);
-  },
-  frames(e) {
-    const J = e.J, b = e.build, s = e.scale || 1;
-    J.torsoUp.subVectors(J.neck, J.hip).normalize(); J.cRt.subVectors(J.shR, J.shL).normalize();
-    J.cF.crossVectors(J.torsoUp, J.cRt).normalize(); J.Rt.copy(J.cRt); J.F.copy(J.cF); // (the rig's right is front × up)
-    J.faceF.subVectors(J.head, J.neck).normalize().multiplyScalar(0.35).add(J.cF).normalize();
-    J.bDir.subVectors(J.haR, J.elR).normalize(); J.lDir.subVectors(J.haL, J.elL).normalize(); // a weapon goes on along the forearm
-    J.tip.copy(J.haR).addScaledVector(J.bDir, b.blade * s); J.pom.copy(J.haR).addScaledVector(J.bDir, -b.hilt * s);
-    J.tipL.copy(J.haL).addScaledVector(J.lDir, b.blade * 0.72 * s); J.pomL.copy(J.haL).addScaledVector(J.lDir, -b.hilt * 0.6 * s);
-  },
-  // getting up: from where the points lie to the pose the animation gives, over the rise (u 0 → 1)
-  blend(e, u) {
-    const R = e.rag, P = R.p, J = e.J;
-    for (let i = 0; i < 15; i++) J[RAG_J[i]].set(lerp(P[i * 3], J[RAG_J[i]].x, u), lerp(P[i * 3 + 1], J[RAG_J[i]].y, u), lerp(P[i * 3 + 2], J[RAG_J[i]].z, u));
-    this.frames(e);
-  },
-  // where a point of the body is, for an effect (the head, a hand)
-  at(e, name) { const i = RAG_J.indexOf(name) * 3, P = e.rag.p; return [P[i], P[i + 1], P[i + 2]]; },
-};
 
 // ── js/hazards.js ──
 // ─── Counterstance 3D · everything else that can hurt you — all parryable ────
@@ -19094,6 +18902,17 @@ const GUN_LADDER = {
   cannon: { name: 'SUN GUN', at: 'gunCannon', mag: 4, reload: 2, rate: [0.5, 0.3], dmg: [55, 95], color: '#ffe7a8' }, // a click: a quick beam; a hold: the full one (the Counter's, smaller)
 };
 const LADDER = ['pistol', 'shotgun', 'sniper', 'cannon'];
+// the heavy's ladder (CS-222, GDD 3.7d; the user, 2026-10-07: "screw the weapon ladder, its a shotgun ladder. Make him all shotgun
+// focused"): every rung a shotgun, on the same rungs (Tune: 10, 30, 50), each better through its band; the Sun Gun off it (one of his
+// Counters). The pump from the start; the double barrel (Doom's Super Shotgun: both barrels a click, two shells); the drum (held, a
+// stream of blasts that keeps bodies in the air); the howitzer (explosive shells: every blast a burst that throws groups and breaks walls)
+Object.assign(GUN_LADDER, {
+  pump: { name: 'PUMP', mag: 8, reload: 1.3, rate: [0.55, 0.38], dmg: [8, 11], pellets: 9, spread: 0.1, color: '#ffb070', snd: 'shot_shotgun' },
+  double: { name: 'DOUBLE BARREL', at: 'gunShotgun', mag: 8, reload: 1.5, rate: [0.62, 0.42], dmg: [9, 13], pellets: 9, spread: 0.12, color: '#ffd28a', snd: 'shot_double' },
+  drum: { name: 'DRUM', at: 'gunSniper', mag: 24, reload: 1.8, rate: [0.15, 0.1], dmg: [6, 8], pellets: 6, spread: 0.09, color: '#ff9a5a', snd: 'shot_drum', auto: true },
+  howitzer: { name: 'HOWITZER', at: 'gunCannon', mag: 6, reload: 1.7, rate: [0.7, 0.5], dmg: [12, 16], pellets: 5, spread: 0.06, color: '#ff6a3a', snd: 'shot_howitzer', blast: 3.6 },
+});
+const SHOT_LADDER = ['pump', 'double', 'drum', 'howitzer'];
 // his Counters: Vee's four Weight rungs pick one of his three (the Spree from the Release's, the Dome from Thunderclap's, the Sun Gun
 // from the Star's); tint: the charge's colours
 const GUN_COUNTERS = { release: 'spree', kagura: 'spree', thunder: 'dome', star: 'sun' };
@@ -19120,6 +18939,9 @@ const Gun = {
     const guns = {
       pistol: g([B(0.05, 0.26, 0.06, metal, 0, 0.1, 0.03), C(0.016, 0.016, 0.08, dark, 0, 0.26, 0.04), B(0.042, 0.05, 0.13, dark, 0, -0.01, -0.035, 0.25), B(0.008, 0.18, 0.012, glow('#ffb070'), 0.027, 0.11, 0.04)]),
       shotgun: g([C(0.028, 0.028, 0.62, metal, 0, 0.26, 0.04), C(0.034, 0.034, 0.18, dark, 0, 0.2, -0.02), B(0.05, 0.3, 0.07, dark, 0, -0.16, 0), B(0.008, 0.4, 0.012, glow('#ffb070'), 0.03, 0.25, 0.05)]),
+      double: g([C(0.026, 0.026, 0.56, metal, -0.03, 0.24, 0.04), C(0.026, 0.026, 0.56, metal, 0.03, 0.24, 0.04), C(0.05, 0.05, 0.16, dark, 0, 0.02, 0.02), B(0.05, 0.3, 0.07, dark, 0, -0.16, 0), B(0.008, 0.36, 0.012, glow('#ffd28a'), 0, 0.24, 0.07)]),
+      drum: g([C(0.03, 0.03, 0.58, metal, 0, 0.25, 0.04), C(0.09, 0.09, 0.08, dark, 0, 0.06, -0.06, 14), B(0.05, 0.3, 0.07, dark, 0, -0.16, 0), B(0.008, 0.4, 0.012, glow('#ff9a5a'), 0.03, 0.25, 0.05)]),
+      howitzer: g([C(0.06, 0.07, 0.48, metal, 0, 0.2, 0.05, 14), C(0.075, 0.075, 0.04, glow('#ff6a3a'), 0, 0.42, 0.05, 14), C(0.05, 0.05, 0.14, dark, 0, -0.02, 0.0), B(0.05, 0.28, 0.08, dark, 0, -0.17, 0)]),
       sniper: g([C(0.016, 0.02, 0.95, metal, 0, 0.42, 0.04), C(0.03, 0.03, 0.26, dark, 0, 0.12, 0.1), B(0.05, 0.36, 0.08, dark, 0, -0.18, 0), B(0.006, 0.6, 0.01, glow('#ff3a55'), 0.024, 0.32, 0.05)]),
       smgR: g([B(0.045, 0.24, 0.06, metal, 0, 0.08, 0.03), B(0.03, 0.04, 0.14, dark, 0, 0.0, -0.06), B(0.025, 0.12, 0.03, dark, 0, 0.1, -0.06), B(0.006, 0.16, 0.01, glow('#bfe8ff'), 0.024, 0.08, 0.04)]),
       smgL: g([B(0.045, 0.24, 0.06, metal, 0, 0.08, 0.03), B(0.03, 0.04, 0.14, dark, 0, 0.0, -0.06), B(0.025, 0.12, 0.03, dark, 0, 0.1, -0.06), B(0.006, 0.16, 0.01, glow('#bfe8ff'), 0.024, 0.08, 0.04)]),
@@ -19139,7 +18961,7 @@ const Gun = {
     akimbo: { rR: 0.3, aR: 30, yR: -0.42, bY: 8, bP: -36, bR: 90, rL: 0.3, aL: -30, yL: -0.42, lY: -8, lP: -36, grip: 0 },
     cannon: { rR: 0.3, aR: 22, yR: -0.32, bY: 4, bP: 0, bR: 90, rL: 0.38, aL: -18, yL: -0.26, grip: 0 },
   },
-  AIMP: { pistol: 'C_AIM', shotgun: 'G_SHOTGUN', sniper: 'G_SNIPER', akimbo: 'G_AKIMBO', cannon: 'G_CANNON' },
+  AIMP: { pistol: 'C_AIM', shotgun: 'G_SHOTGUN', sniper: 'G_SNIPER', akimbo: 'G_AKIMBO', cannon: 'G_CANNON', pump: 'G_SHOTGUN', double: 'G_SHOTGUN', drum: 'G_SHOTGUN', howitzer: 'G_SHOTGUN' },
   ARMS: ['rR', 'aR', 'yR', 'bY', 'bP', 'bR', 'rL', 'aL', 'yL', 'lY', 'lP', 'grip', 'eR', 'eL'],
   pose(P, p, dt) {
     const G = P.gun; if (!G) return;
@@ -19214,7 +19036,7 @@ const Gun = {
     else { p.rR = Math.hypot(hf, hr); p.aR = Math.atan2(hr, hf); p.yR = hu; p.bY = yaw; p.bP = pitch; }
   },
   // which models show for a form, and which hand each sits in
-  shown(form) { return form === 'shotgun' ? ['shotgun'] : form === 'sniper' ? ['sniper'] : form === 'akimbo' ? ['smgR', 'smgL'] : form === 'cannon' ? ['cannon'] : ['pistol']; },
+  shown(form) { return form === 'shotgun' || form === 'pump' ? ['shotgun'] : form === 'double' || form === 'drum' || form === 'howitzer' ? [form] : form === 'sniper' ? ['sniper'] : form === 'akimbo' ? ['smgR', 'smgL'] : form === 'cannon' ? ['cannon'] : ['pistol']; },
   place(ent, form) {
     const fig = ent.fig, J = ent.J; if (!fig || !J) return;
     const guns = this.build(fig), on = ent.hero === 'clyde' && fig.group.visible !== false, show = on ? this.shown(form) : [];
@@ -19236,18 +19058,19 @@ const Gun = {
 
   // ── the ladder (the user, 2026-10-03: "gun's level should follow the streak, and however much weight you loose on hit, it drops u by
   // that much"): a rung per parry, and a hit takes off the Weight it cost; each form gets better through its band ──
-  ladderOf(level) { let f = 'pistol'; for (const k of LADDER) if (GUN_LADDER[k].at && level >= Tune.get(GUN_LADDER[k].at)) f = k; return f; },
+  ladderOf(level, P = Player) { const L = this.rungs(P); let f = L[0]; for (const k of L) if (GUN_LADDER[k].at && level >= Tune.get(GUN_LADDER[k].at)) f = k; return f; },
+  rungs(P) { return P && P.heavy ? SHOT_LADDER : LADDER; }, // (the heavy's are all shotguns)
   rankK(level, form) { // how far through its band: 0 at its first rung, 1 at its last (the top form stops getting better at the top rung)
-    const i = LADDER.indexOf(form), lo = i > 0 ? Tune.get(GUN_LADDER[form].at) : 0, nx = LADDER[i + 1], hi = nx ? Tune.get(GUN_LADDER[nx].at) - 1 : Tune.get('gunTop');
+    const L = SHOT_LADDER.includes(form) ? SHOT_LADDER : LADDER, i = L.indexOf(form), lo = i > 0 ? Tune.get(GUN_LADDER[form].at) : 0, nx = L[i + 1], hi = nx ? Tune.get(GUN_LADDER[nx].at) - 1 : Tune.get('gunTop');
     return hi > lo ? clamp01((level - lo) / (hi - lo)) : 1;
   },
   stat(G, key) { const v = GUN_LADDER[G.ladder][key]; return lerp(v[0], v[1], this.rankK(G.level, G.ladder)); },
   setLevel(P, lv, quiet = false) {
     const G = P.gun; if (!G) return; lv = Math.max(0, Math.round(lv)); if (lv === G.level) return;
-    const up = lv > G.level, now = this.ladderOf(lv); G.level = lv; if (now === G.ladder) return;
+    const up = lv > G.level, now = this.ladderOf(lv, P); G.level = lv; if (now === G.ladder) return;
     G.ladder = now; const S = GUN_LADDER[now]; G.ammo = S.mag; G.rel = 0; G.chargeT = 0; G.next = Math.max(G.next, 0.15); this.sendForm(P); if (quiet) return;
     const h = P.J.haR; // the beat: the gun unfolds into the next form (or folds back one), on the move, never a stop
-    if (up) { FX.ring(h.x, h.y, h.z, 0.1, 1.4, { color: S.color, life: 0.3, thick: 0.06 }); FX.burst(h.x, h.y, h.z, 18, { speed: [2, 7], colors: ['#ffffff', S.color], life: [0.1, 0.35], grav: 4 }); FX.glow(h.x, h.y, h.z, 0.9, S.color, 0.15); FX.text(P.x, P.y + 2.3, P.z, S.name, { size: 20, color: S.color, life: 1.1, pop: 1.6 }); Sound.say('transform', { k: LADDER.indexOf(now) }); Cam.punchZoom(-0.02); }
+    if (up) { FX.ring(h.x, h.y, h.z, 0.1, 1.4, { color: S.color, life: 0.3, thick: 0.06 }); FX.burst(h.x, h.y, h.z, 18, { speed: [2, 7], colors: ['#ffffff', S.color], life: [0.1, 0.35], grav: 4 }); FX.glow(h.x, h.y, h.z, 0.9, S.color, 0.15); FX.text(P.x, P.y + 2.3, P.z, S.name, { size: 20, color: S.color, life: 1.1, pop: 1.6 }); Sound.say('transform', { k: Math.max(0, this.rungs(P).indexOf(now)) }); Cam.punchZoom(-0.02); }
     else { for (let i = 0; i < 6; i++) FX.shard(h.x, h.y, h.z, rand(-2, 2), rand(1, 3), rand(-2, 2), { size: rand(0.02, 0.05), color: '#2a2832', life: 1.2 }); FX.text(P.x, P.y + 2.2, P.z, S.name, { size: 15, color: '#9a94a8', life: 0.8 }); Sound.say('gunFold'); }
   },
 
@@ -19276,7 +19099,7 @@ const Gun = {
     return G.aimHit;
   },
   aim(P) { return (P.gun && P.gun.aimHit) || this.aimRay(P); },
-  muzzle(P, left = false) { const J = P.J, h = left ? J.haL : J.haR, d = left ? J.lDir : J.bDir, f = this.held(P.gun), L = f === 'sniper' ? 0.85 : f === 'shotgun' ? 0.6 : f === 'cannon' ? 0.65 : 0.28; return [h.x + d.x * L, h.y + d.y * L, h.z + d.z * L]; },
+  muzzle(P, left = false) { const J = P.J, h = left ? J.haL : J.haR, d = left ? J.lDir : J.bDir, f = this.held(P.gun), L = f === 'sniper' ? 0.85 : f === 'shotgun' || f === 'pump' || f === 'drum' ? 0.6 : f === 'double' ? 0.54 : f === 'howitzer' ? 0.45 : f === 'cannon' ? 0.65 : 0.28; return [h.x + d.x * L, h.y + d.y * L, h.z + d.z * L]; },
 
   // ── the frame: input, timers, the body turned to its aim ──
   update(P, dt) {
@@ -19294,7 +19117,7 @@ const Gun = {
       if (Input.take('reload', 0.1) && !G.tried) { G.tried = true; if (u >= GUN.SWEET[0] && u <= GUN.SWEET[1]) { G.rel = 0; G.ammo = S.mag; G.breaker = 1; this.reloadFx(P, true); return; } G.rel += 0.55; G.relDur += 0.55; Sound.say('reloadJam'); FX.text(P.x, P.y + 2.1, P.z, 'JAM', { size: 14, color: '#ff6a5a', life: 0.6 }); }
       if (G.rel <= 0) { G.ammo = S.mag; this.reloadFx(P, false); }
     } else if (!G.form && Input.take('reload', 0.1) && G.ammo < S.mag) this.startReload(P);
-    const can = ['free', 'dash', 'slide', 'wallrun', 'grapple', 'attack', 'thrust'].includes(P.state) && !Abilities.open; // (thrust: the heavy shoots through his thrusters' burst, heavy.js)
+    const can = ['free', 'dash', 'slide', 'wallrun', 'grapple', 'attack', 'thrust', 'meathook'].includes(P.state) && !Abilities.open; // (the heavy shoots through his blasts' burst and on the meathook's reel, heavy.js)
     // a press is kept (a quarter second) until the gun can answer it: taking it at once threw away every click made during the
     // cooldown between shots, so fast clicking dropped shots (the user, 2026-10-02: "so buggy")
     const ready = G.form ? G.next <= 0 : (G.next <= 0 || G.ammo <= 0 || this.closeTarget(P));
@@ -19305,7 +19128,8 @@ const Gun = {
       if (held && can && G.ammo > 0 && G.rel <= 0 && P.state !== 'attack') { G.chargeT += dt; if (G.chargeT > 0.2 && G.chargeT - dt <= 0.2) Sound.say(sun ? 'cannonCharge' : 'breakerCharge'); if (G.chargeT > 0.2) { const m = this.muzzle(P); if (chance(dt * 30)) FX.spark(m[0], m[1], m[2], rand(-1, 1), rand(-1, 1), rand(-1, 1), { color: S.color, life: 0.15, grav: 0 }); G.aimT = 0.3; } }
       else if (!held && G.chargeT > 0) { const c = G.chargeT; G.chargeT = 0; if (sun ? c > 0.2 : c >= full) this.shoot(P, sun ? clamp01((c - 0.2) / (full - 0.2)) : 1); }
       if (tapped && G.chargeT < 0.2) this.press(P);
-    } else if (tapped) this.press(P);
+    } else if (GUN_LADDER[G.ladder].auto) { if (held && can && G.ammo > 0 && G.rel <= 0 && G.next <= 0) this.shoot(P); else if (tapped && G.ammo <= 0) this.press(P); } // the drum: held, it keeps firing
+    else if (tapped) this.press(P);
   },
 
   // gun-fu's reach: the nearest within arm's length in front of him (his facing is the crosshair's direction). A close-range strike
@@ -19337,7 +19161,18 @@ const Gun = {
     } else if (f === 'sniper') { // one round through everyone in the line and through their guards; the wall behind takes it too
       this.fire(P, { form: f, dmg: d * (brk ? 1.4 : 1), pierce: 8, power: 2.5, push: 4, guardBreak: true, wall: brk ? 4 : 2.6 }); Time.freeze(0.03); Sound.say('sniperBolt');
     } else if (f === 'cannon') this.beam(P, brk ? 1 : charged, true);
+    else if (SHOT_LADDER.includes(f)) this.blast(P, f, brk, d);
     else this.fire(P, brk || charged ? { breaker: true, dmg: GUN.BREAKER } : { dmg: d });
+  },
+  // the heavy's shotguns: a blast of pellets (the double barrel's both barrels, two shells, when it has them; the howitzer's shell bursts
+  // where it lands); at point blank it shoves him back a step: he's heavy, it's heavier
+  blast(P, f, brk, d) {
+    const G = P.gun, S = GUN_LADDER[f], two = f === 'double' && G.ammo >= 1; if (two) G.ammo--;
+    const n = S.pellets * (two ? 2 : 1); let near = 1e9, hx = 0, hy = 0, hz = 0;
+    for (let i = 0; i < n; i++) { const r = this.fire(P, { form: 'shotgun', kit: f, spread: S.spread * (brk ? 0.6 : 1) * (two && i >= S.pellets ? 1.15 : 1), dmg: d * (brk ? 1.5 : 1), guardBreak: brk, push: 6, power: 1.3, wall: i % 3 === 0 ? 3 : 0, silent: i > 0 }); if (r && r.end < near) { near = r.end; hx = r.ex; hy = r.ey; hz = r.ez; } }
+    if (f === 'pump') Sound.say('shotgunPump');
+    if (S.blast && near < 40) Heavy.burst(P, hx, hy, hz, S.blast, brk);
+    if (P.heavy && near < 3.2 && P.state !== 'thrust') { const a = this.aim(P), m = this.muzzle(P), dx = a.x - m[0], dz = a.z - m[2], L = Math.hypot(dx, dz) || 1, k = f === 'double' ? 3.4 : 2.2; P.vx -= dx / L * k; P.vz -= dz / L * k; } // the kick of it at point blank
   },
   startReload(P) { const G = P.gun; if (G.rel > 0) return; G.rel = G.relDur = GUN_LADDER[G.ladder].reload; G.tried = false; G.chargeT = 0; Sound.say('reloadOut'); const h = P.J.haR; FX.shard(h.x, h.y - 0.1, h.z, rand(-1, 1), -1, rand(-1, 1), { size: 0.05, color: '#2a2832', life: 2 }); }, // the empty magazine drops
   reloadFx(P, perfect) {
@@ -19347,8 +19182,8 @@ const Gun = {
 
   // ── a round: hitscan from the muzzle to the aim (or along a line given), through whatever's in the way ──
   // form: what fired it (its range, look and sound); light: a round from a stream (no world hit-stop: a stream of them stuttered it)
-  fire(P, { form = 'pistol', breaker = false, spread = 0, left = false, dmg = GUN.DMG, pierce = 0, push = 0, power = 1, wall = 0, silent = false, guardBreak = false, dir = null, color = null, kind = 'shot', light = false } = {}) {
-    const G = P.gun, m = this.muzzle(P, left);
+  fire(P, { form = 'pistol', kit = null, breaker = false, spread = 0, left = false, dmg = GUN.DMG, pierce = 0, push = 0, power = 1, wall = 0, silent = false, guardBreak = false, dir = null, color = null, kind = 'shot', light = false, from = null } = {}) { // (kit: which of the heavy's shotguns; from: a muzzle other than his hand's)
+    const G = P.gun, m = from || this.muzzle(P, left);
     let dx, dy, dz; if (dir) { dx = dir[0]; dy = dir[1]; dz = dir[2]; } else { const a = this.aim(P); dx = a.x - m[0]; dy = a.y - m[1]; dz = a.z - m[2]; }
     const L0 = Math.hypot(dx, dy, dz) || 1; dx /= L0; dy /= L0; dz /= L0;
     if (spread) { dx += rand(-spread, spread); dy += rand(-spread, spread) * 0.5; dz += rand(-spread, spread); const L = Math.hypot(dx, dy, dz); dx /= L; dy /= L; dz /= L; }
@@ -19369,7 +19204,7 @@ const Gun = {
       // a raised guard takes half of a plain round and wears down (it used to stop it: a standing swordsman is always guarding, so most shots just ricocheted)
       if (guarded) { const c = e.center; FX.clash(c[0], c[1], c[2], 0.5, '#ffffff'); Sound.say('ricochet', { pan: panOf(e.x, e.z) }); e.posture = Math.min(e.postureMax, (e.posture || 0) + (form === 'shotgun' ? 0.12 : 0.35)); if (e.posture >= e.postureMax && e.breakPosture) e.breakPosture(); }
       const hv = P.heavy, head = hv && Heavy.isHead(e, m[1] + dy * h.t); // the heavy (heavy.js): heads take more, the round throws by its calibre
-      e.takeHit({ dmg: dmg * (guarded ? 0.5 : 1) * (head ? HV.HEAD : 1), dir: [dx, dz], power: breaker ? 2.2 : power, kind, launch: breaker ? 5 : 0, breakGuard: breaker || guardBreak, light, throw: hv ? Heavy.shotThrow(form, breaker, dx, dz, h.t) : undefined, y: m[1] + dy * h.t });
+      e.takeHit({ dmg: dmg * (guarded ? 0.5 : 1) * (head ? HV.HEAD : 1), dir: [dx, dz], power: breaker ? 2.2 : power, kind, launch: breaker ? 5 : 0, breakGuard: breaker || guardBreak, light, throw: hv ? Heavy.shotThrow(kit || form, breaker, dx, dz, h.t) : undefined, y: m[1] + dy * h.t });
       if (hv) Heavy.marker(P, e, head); else if (e.alive && push) { e.vx += dx * push; e.vz += dz * push; }
       const c = e.center; FX.burst(c[0], c[1], c[2], breaker ? 18 : 8, { dir: [dx, dy + 0.2, dz], spread: 0.6, speed: [3, 10], colors: ['#fff', hot], life: [0.08, 0.25] });
       if (light) this.lightHit(e); else P.onHitEnemy(e, breaker ? 2 : power * 0.6, { stop: breaker ? 0.05 : form !== 'pistol' ? 0.02 : 0.012, cut: 0, hitSnd: 'shotHit', blunt: !!P.heavy }, null);
@@ -19390,10 +19225,10 @@ const Gun = {
       if (!silent) Sound.say('shotWall', { pan: panOf(ex, ez) });
     }
     Breakables.hitSector && this.propsOnLine(m, dx, dz, end, breaker ? 3 : 1.5);
-    if (!silent) Sound.say(breaker ? 'breakerShot' : SHOT_SND[form] || 'pistolShot', { pan: 0 });
+    if (!silent) Sound.say(breaker ? 'breakerShot' : (kit && GUN_LADDER[kit].snd) || SHOT_SND[form] || 'pistolShot', { pan: 0 });
     // the kick back up the arm (Gun.pose adds it to the held aim), the camera along the shot (once a blast, not once a pellet)
     G.aimT = 0.7; if (left) G.kickL = 1; else G.kick = 1;
-    if (!silent) { Cam.kickDir(-dx, 0.2, -dz, breaker ? 0.9 : { shotgun: 2.4, sniper: 1.4, dome: 0.12, spree: 0.1 }[form] || 0.3); const tr = breaker ? 0.15 : { shotgun: 0.3, sniper: 0.15, dome: 0.02 }[form] || 0; if (tr) Cam.addTrauma(tr); }
+    if (!silent) { Cam.kickDir(-dx, 0.2, -dz, breaker ? 0.9 : { double: 3.2, drum: 0.8, howitzer: 3 }[kit] || { shotgun: 2.4, sniper: 1.4, dome: 0.12, spree: 0.1 }[form] || 0.3); const tr = breaker ? 0.15 : { double: 0.42, drum: 0.08, howitzer: 0.4 }[kit] ?? ({ shotgun: 0.3, sniper: 0.15, dome: 0.02 }[form] || 0); if (tr) Cam.addTrauma(tr); }
     return { end, ex, ey, ez };
   },
   lightHit(e) { // a round from a stream landing: the body's reaction, no hit-stop on the world
@@ -19649,13 +19484,14 @@ Gun.hud = function (ctx, W, H, s, proj) {
       if (G.chargeT > 0.2) ring((G.chargeT - (G.ladder === 'cannon' ? 0.2 : 0)) / (G.ladder === 'cannon' ? 0.8 : GUN.CHARGE), S.color);
     }
     // the ladder: the form and the rung it's on, a hairline filling toward the next form (the user: "the gun's level should follow the streak")
-    const i = LADDER.indexOf(G.ladder), nx = LADDER[i + 1], lo = i > 0 ? Tune.get(S.at) : 0, hi = nx ? Tune.get(GUN_LADDER[nx].at) : Tune.get('gunTop'), k = hi > lo ? clamp01((G.level - lo) / (hi - lo)) : 1, w = 46 * s, yl = y + (G.chargeT > 0.2 ? 30 : 16) * s;
+    const LL = Gun.rungs(P), i = LL.indexOf(G.ladder), nx = LL[i + 1], lo = i > 0 ? Tune.get(S.at) : 0, hi = nx ? Tune.get(GUN_LADDER[nx].at) : Tune.get('gunTop'), k = hi > lo ? clamp01((G.level - lo) / (hi - lo)) : 1, w = 46 * s, yl = y + (G.chargeT > 0.2 ? 30 : 16) * s;
     ctx.font = `${8 * s}px ${FONT.mono}`; ctx.fillStyle = S.color; ctx.globalAlpha = 0.85; ctx.fillText(`${S.name} · ${G.level}`, x, yl);
     ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(x - w / 2, yl + 4 * s, w, 1.5 * s); ctx.fillStyle = S.color; ctx.fillRect(x - w / 2, yl + 4 * s, w * k, 1.5 * s); ctx.globalAlpha = 1;
   }
   ctx.restore();
 };
 const _gUp = new THREE.Vector3(0, 1, 0), _gV = new THREE.Vector3(), _gD = new THREE.Vector3();
+for (const k of SHOT_LADDER) Gun.READY[k] = Gun.READY.shotgun; // (the heavy's shotguns are carried as the shotgun is)
 
 // ── the poses (overlays: the upper body aims and kicks, the legs keep running) ──
 // (C_AIM, not G_AIM: the enemy gunner's rifle aim in anims.js is A.G_AIM, and this file loads later, so from 2026-10-02 to
@@ -19738,66 +19574,78 @@ defineHero('clyde', {
 });
 
 // ── js/heavy.js ──
-// ─── Counterstance · Clyde, the heavy: a first playable (CS-222, GDD 3.7d; 2026-10-07) ─────────────────────────────────────
+// ─── Counterstance · Clyde, the heavy: the shotgun (CS-222, GDD 3.7d; 2026-10-07) ────────────────────────────────────────────
 // The user (2026-10-07): "My big fantasy is having a game that has a marraige between Modern Warfare 2019's gun play and feel, with
 // Sifu's hand to hand combat mixed in and Apex's + Sojourns movement while having Hulks build ... if CLyde just could be esssentially
-// DOom eternal, I'd be happy too"; then "Doom's loop in third person sounds awesome, as long as our animations deliver", "I like the
-// idea of a dedicated melee button though for sure" and "lets get building, Iam very curious to see what this feels like".
-// Doom Eternal's loop played in third person: a heavy gunner driven by thrusters, fuelled by the impact of whatever he hits (GDD 3.7d
-// has the why of each piece). Behind Try options → Clyde → Kit → the heavy (rule 15: off by default; the gun as he is stays to compare).
-// The mechanics first, then the animation (the user's order): the poses here are placeholders.
-//   THE BURN      three thruster charges (pips under the crosshair). Spent by the thrust and the slide's boost; refilled by impact (his
-//                 reactor drinks the shock, as an F1 car's KERS does a braking): a boot, a ram, a slide hit, a thrown prop, a parry, a
-//                 kill close by, a finisher; and slowly on its own, so he's never stranded
-//   THE THRUST    Shift with burn: a burst any way, on the ground or in the air, as many as the burn allows; whoever's in the path
-//                 takes his shoulder and flies (momentum is damage), and he ploughs on. No burn: the plain dash. Standing: the backstep,
-//                 the dodge, as ever
-//   THE SLIDE     C is Apex's slide (approved); Shift in it boosts it; sliding into someone knocks them up (Sojourn's); a jump out of a
-//                 fast slide launches him
-//   THE GUN       LMB, as built (the ladder, the gold reload), heavier: each shot lights the roof, throws what it hits by its calibre,
-//                 heads take 1.75×, a hit marker ticks. Close in it stays a gun: melee has its own key
+// DOom eternal, I'd be happy too"; "Doom's loop in third person sounds awesome, as long as our animations deliver". Played: the bodies
+// loved, the kit not ("Clyde's kit as a whole is still nowhere near fun"), the shotgun "the most fun weapon he has". Then: "screw the
+// weapon ladder, its a shotgun ladder. Make him all shotgun focused, the original idea I had, he boosts himself with shotgun, he jumps
+// high by shooting underneath himself. Heck we can even give him the Doom eternal meat cleaver hook"; the shells for it "from the
+// magzine". Behind Try options → Clyde → Kit → the heavy (rule 15: off by default; the gun as he is stays to compare). The mechanics
+// first, then the animation (the user's order): the poses are placeholders.
+//   THE SHOTGUN   LMB: his ladder is all shotguns (clyde.js: the pump, the double barrel, the drum, the howitzer, on the same rungs);
+//                 each shot lights the roof, throws what it hits by its calibre, heads take 1.75×, a hit marker ticks; at point blank
+//                 it shoves him back a step. R and the gold reload as ever
+//   THE BLASTS    a shell from the magazine each (the user's pick: moving costs shots, the gold reload is the rhythm): Shift fires one
+//                 behind him and it throws him forward (on the ground or in the air; whoever's behind takes it, whoever's in his path
+//                 takes his shoulder); a jump in the air fires one under him and he rockets up (no shells: the plain dash, the double
+//                 jump); Shift in a slide fires one behind and the slide takes off. Standing, Shift is the backstep, the dodge, as ever
+//   THE MEATHOOK  the grapple at an enemy (X): the hook bites and reels him to them, fast, firing as he goes, to point blank (Doom
+//                 Eternal's); at anything else the grapple as approved
+//   THE SLIDE     C, Apex's (approved); sliding into someone knocks them up (Sojourn's); a jump out of a fast slide launches him
 //   MELEE (Z)     by what's in reach: a finisher (down, pinned to a wall, or opened), the boot (someone in front), a prop (tap: kick it
 //                 along the roof into their knees; hold: lift it, then LMB or Z throws it at the crosshair)
 //   THE FINISHER  under half a second, never a lock-in (a dash, a jump or a parry cancel it): a wall behind them, the slam; else the
-//                 hurl, thrown where you aim, a body that knocks down whoever it meets. It heals (Doom) and refills the burn
+//                 hurl, thrown where you aim, a body that knocks down whoever it meets. It heals (Doom)
 // Bodies that fly, skid, lie and splat: bodies.js.
 
 
 const HV = {
-  BURN: 3, REGEN: 3.2,                              // charges; seconds for one to come back on its own
-  THRUST: 30, THRUST_T: 0.2, KEEP: 12,              // the burst (m/s, s) and the speed it leaves him with, at least
+  BOOST: 27, BOOST_T: 0.2, KEEP: 12,                // the blast behind him: the speed it throws him to (m/s), how long, what it leaves him with
+  JUMP: 13.5,                                       // the blast under him: up at this
   RAM: 10, MOM: 12,                                 // a shoulder's damage, doubled at 12 m/s: momentum is damage
-  BOOST: 9, CAP: 24, LAUNCH_AT: 13, LAUNCH_V: 13.5, // the slide's boost and its cap; out of a slide faster than LAUNCH_AT, a jump goes up at LAUNCH_V
+  SLIDE: 9, CAP: 24, LAUNCH_AT: 13, LAUNCH_V: 13.5, // a blast in a slide: what it adds, the cap; out of a slide faster than LAUNCH_AT, a jump goes up at LAUNCH_V
+  HOOK: 34, HOOK_T: 1.1,                            // the meathook's reel (m/s) and how long it may take
   KICK_R: 2.6, KICK: 13,                            // the boot: its reach, the throw's speed (his own speed adds to it)
   FIN_R: 2.9, HEAL: 12,                             // a finisher's reach, and what it heals
   LIFT_R: 1.9, TAP: 0.22, THROW_V: 26,              // a prop: its reach; a tap's length (held longer: a lift); a throw's speed
   HEAD: 1.75,                                       // a head's share of a round
-  REFUEL: { boot: 0.5, ram: 0.35, slide: 0.35, prop: 0.35, parry: 0.5, kill: 1, finisher: 1.5 },
 };
 const _hV = new THREE.Vector3();
 
 const Heavy = {
-  init(P) { P.heavy = { burn: HV.BURN, regenT: 0, pip: 0, carry: null, liftT: 0, liftK: 0, press: null, ctx: null, fin: null, boostT: 0, slideHit: null, mk: 0, mkHead: false, mkKill: false, tickAt: -1 }; },
-  leave(P) { // put down: whoever he held drops, whatever he carried or threw breaks where it is
+  init(P) {
+    P.heavy = { carry: null, liftT: 0, liftK: 0, press: null, ctx: null, fin: null, slideHit: null, mk: 0, mkHead: false, mkKill: false, tickAt: -1 };
+    const G = P.gun; if (G) { G.ladder = Gun.ladderOf(G.level, P); G.ammo = GUN_LADDER[G.ladder].mag; G.rel = 0; } // (his rungs are shotguns)
+  },
+  leave(P) { // put down: whoever he held drops, whatever he carried breaks where it is; the gun back to its own rungs
     const H = P.heavy; if (!H) return; this.release(P);
     const b = H.carry; if (b && b.alive && Breakables.list.includes(b)) Breakables.breakIt(b, 0, 1, false, true); // (what's already flying lands by itself: Props)
-    if (P.state === 'thrust' || P.state === 'hFinish') P.state = 'free'; P.heavy = null;
+    if (['thrust', 'hFinish', 'meathook'].includes(P.state)) P.state = 'free'; P.heavy = null;
+    const G = P.gun; if (G) { G.ladder = Gun.ladderOf(G.level, P); G.ammo = GUN_LADDER[G.ladder].mag; G.rel = 0; }
   },
 
-  // ── the burn ──
-  spend(P, n = 1) { const H = P.heavy; if (!H || H.burn < n) return false; H.burn -= n; H.regenT = 0; return true; },
-  refuel(P, n) {
-    const H = P.heavy; if (!H || !(n > 0)) return; const was = Math.floor(H.burn + 1e-6); H.burn = Math.min(HV.BURN, H.burn + n);
-    if (Math.floor(H.burn + 1e-6) > was) { H.pip = 0.35; Sound.say('burnRefill', { n: Math.floor(H.burn + 1e-6) }); }
+  // ── a shell for a blast that moves him: from the magazine, as a shot is (the user's pick); the last one starts the reload ──
+  shellFor(P) {
+    const G = P.gun; if (!G || G.form || G.rel > 0 || G.ammo < 1) return false;
+    G.ammo--; G.aimT = 0; if (G.ammo <= 0) Gun.startReload(P); return true;
+  },
+  // the blast itself: the flash, nine pellets the way it points (whoever's there takes them), the bang
+  blastFx(P, ox, oy, oz, dx, dy, dz, snd) {
+    const G = P.gun, d = Gun.stat(G, 'dmg');
+    for (let i = 0; i < 9; i++) Gun.fire(P, { form: 'shotgun', kit: 'pump', from: [ox, oy, oz], dir: [dx + crand(-0.12, 0.12), dy + crand(-0.06, 0.06), dz + crand(-0.12, 0.12)], dmg: d * 0.8, push: 4, power: 1.2, wall: i % 3 === 0 ? 2 : 0, silent: true });
+    FX.star(ox, oy, oz, 1.1, { color: '#fff2dc', life: 0.06, rot: crand(0, 3) }); FX.glow(ox, oy, oz, 1, '#ffd9a0', 0.08);
+    FX.burst(ox, oy, oz, 16, { dir: [dx, dy, dz], spread: 0.45, speed: [8, 20], colors: ['#ffffff', '#ffd9a0', '#ff9a3a'], life: [0.05, 0.16] });
+    this.muzzle([ox, oy, oz], 'double', true); Sound.say(snd); Sound.say('shot_shotgun', { pan: 0 });
   },
 
-  // ── the frame (before the body's): the burn's own return, the slide's boost, melee, a prop in his hands, the gun, props in flight ──
+  // ── the frame (before the body's): the blasts, melee, a prop in his hands, the gun ──
   update(P, dt) {
     if (!P.heavy) this.init(P); const H = P.heavy;
-    if (H.burn < HV.BURN) { H.regenT += dt; if (H.regenT >= HV.REGEN) { H.regenT = 0; this.refuel(P, 1); } } else H.regenT = 0;
-    H.pip = Math.max(0, H.pip - dt); H.mk = Math.max(0, H.mk - dt); H.boostT = Math.max(0, H.boostT - dt);
+    H.mk = Math.max(0, H.mk - dt);
     if (H.fin && P.state !== 'hFinish') this.release(P); // hit or cancelled out of a finisher: they drop
-    if (P.state === 'slide' && H.burn >= 1 && Input.peek('dash', 0.1)) { Input.take('dash'); this.slideBoost(P); } // (taken before the body reads it as a dash)
+    if (P.state === 'slide' && Input.peek('dash', 0.1) && this.slideBlast(P)) Input.take('dash'); // (taken before the body reads it as a dash)
+    if (!P.onGround && P.coyote <= 0 && P.state === 'free' && !P.wall && Input.peek('jump', 0.12) && !P.enemyStepTarget() && this.blastJump(P)) Input.take('jump'); // (before the double jump)
     this.melee(P, dt);
     if (H.carry) { // his hands are full: no gun; a click throws it
       this.carryTick(P, dt); Gun.aimRay(P);
@@ -19807,25 +19655,26 @@ const Heavy = {
     if (P.state === 'slide') this.slideHits(P); else H.slideHit = null;
   },
 
-  // ── the thrust (Shift, through the body's dash: heroes' `dash` seam) ──
+  // ── the blast behind him (Shift, through the body's dash: heroes' `dash` seam) ──
   thrust(P, mv) {
-    const H = P.heavy; if (!H || P.state === 'hFinish') return false;
+    const H = P.heavy; if (!H || P.state === 'hFinish' || P.state === 'meathook') return false;
     const moving = Math.hypot(mv[0], mv[1]) > 0.2; if (!moving && P.onGround) return false; // standing: the backstep, the dodge
-    if (!this.spend(P, 1)) return false; // no burn: the plain dash
+    if (!this.shellFor(P)) return false; // no shell: the plain dash
     let dx = mv[0], dz = mv[1]; if (!moving) { const f = Cam.forward(_hV); dx = f.x; dz = f.z; } const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
-    const pre = Math.hypot(P.vx, P.vz), sp = Math.max(HV.THRUST, pre + 6);
-    P.thr = { dx, dz, pre, rams: new Set() }; P.vx = dx * sp; P.vz = dz * sp; P.vy = P.onGround ? 0 : Math.max(P.vy, 0.5);
+    const pre = Math.hypot(P.vx, P.vz), sp = Math.max(HV.BOOST, pre + 6);
+    P.thr = { dx, dz, pre, rams: new Set() }; P.vx = dx * sp; P.vz = dz * sp; P.vy = P.onGround ? 0 : Math.max(P.vy, 1);
     P.state = 'thrust'; P.stateT = 0; P.attack = null; P.dashCD = MV.DASH_CD; P.dashDir = [dx, dz]; P.preDashSpeed = pre; P.backstep = false; P.yaw = Math.atan2(dx, dz);
-    P.anim.setProc(PROC_THRUST, 0.04); P.squash(0.86); // (in the air it isn't the air dash: he thrusts as long as the burn lasts, Doom's dash)
-    Sound.say('thrustBurn'); this.burnFx(P, 2.4, dx, dz); Cam.kickDir(-dx, 0, -dz, 1.1); Cam.punchZoom(-0.035); Cam.addTrauma(0.1);
+    P.anim.setProc(PROC_THRUST, 0.04); P.squash(0.86); // (in the air it isn't the air dash: he blasts as long as the shells last)
+    const h = P.J.haR; this.blastFx(P, h.x - dx * 0.4, h.y, h.z - dz * 0.4, -dx, 0, -dz, 'blastBoost'); // the gun swung back, fired behind him
+    Cam.kickDir(-dx, 0, -dz, 1.4); Cam.punchZoom(-0.04); Cam.addTrauma(0.18);
     FX.ring(P.x, P.y + 1, P.z, 0.2, 1.6, { color: '#ffb070', life: 0.2, thick: 0.08 });
-    if (P.onGround) { FX.dust(P.x, P.y, P.z, 8, { dir: [-dx, -dz], speed: 6 }); FX.chips(P.x, P.y, P.z, { dir: [-dx, 0.35, -dz], n: 5, speed: [2, 7], size: [0.02, 0.06] }); }
+    if (P.onGround) { FX.dust(P.x, P.y, P.z, 10, { dir: [-dx, -dz], speed: 7 }); FX.chips(P.x, P.y, P.z, { dir: [-dx, 0.35, -dz], n: 6, speed: [2, 8], size: [0.02, 0.06] }); }
     return true;
   },
   stateThrust(P, dt, mv) {
     const T = P.thr; if (!T) { P.state = 'free'; return; }
     const x0 = P.x, z0 = P.z; P.yaw = Math.atan2(T.dx, T.dz); P.vy = P.onGround ? 0 : Math.max(P.vy - 8 * dt, -2); // flat, as a dash is
-    P.move(dt); this.burnFx(P, 1, T.dx, T.dz);
+    P.move(dt);
     if (Math.floor(P.stateT / 0.03) !== Math.floor((P.stateT - dt) / 0.03)) FX.ghost(P, '#ffb070', 0.22, 0.18);
     for (const e of Enemies.list) { // his shoulder: whoever's in the way flies, and he ploughs on
       if (!e.alive || e.state === 'spawn' || e.state === 'held' || T.rams.has(e) || Math.abs(e.y - P.y) > 1.6) continue;
@@ -19835,17 +19684,27 @@ const Heavy = {
     for (const b of Breakables.list) if (b.alive && !b.carried && Math.abs(b.y - P.y) < 1.5 && segDist2D(x0, z0, P.x, P.z, b.x, b.z) < b.r + 0.6) Breakables.damage(b, 4, [T.dx, T.dz], true); // through the clutter
     if (Input.peek('jump', 0.1) && (P.onGround || P.coyote > 0)) { Input.take('jump'); P.state = 'free'; P.thr = null; const k = Math.max(13, T.pre); P.vx = T.dx * k; P.vz = T.dz * k; P.jump(MV.JUMP * 0.95); return; } // the dash's own rule: a jump keeps the speed
     if (!P.onGround && P.tryWallRun(mv)) { P.thr = null; return; }
-    if (P.stateT >= HV.THRUST_T) { // momentum is sacred: never slower than it found him
+    if (P.stateT >= HV.BOOST_T) { // momentum is sacred: never slower than it found him
       P.state = 'free'; const k = Math.max(HV.KEEP, T.pre); P.vx = T.dx * k; P.vz = T.dz * k; P.thr = null;
       if (P.onGround && P.sprint) { const s = Math.max(k, P.gaitSpeed()); P.vx = T.dx * s; P.vz = T.dz * s; }
     }
+  },
+  // ── the blast under him: a jump in the air (before the double jump: none without a shell) ──
+  blastJump(P) {
+    if (!this.shellFor(P)) return false;
+    P.vy = Math.max(P.vy, HV.JUMP); P.jumpCut = true; P.squash(1.2); // (a blast is never cut short by letting go of jump)
+    this.blastFx(P, P.x, P.y - 0.1, P.z, 0, -1, 0, 'blastJump');
+    FX.ring(P.x, P.y, P.z, 0.2, 2, { color: '#ffb070', life: 0.25, thick: 0.08 }); FX.impactLines(P.x, P.y, P.z, { n: 8, len: [0.6, 1.6], dir: [0, -1, 0], spread: 0.7, life: 0.12, r0: 0.2 });
+    const gy = World.groundAt(P.x, P.z, P.y); if (P.y - gy < 4) { FX.dust(P.x, gy, P.z, 12, { speed: 5 }); FX.ring(P.x, gy + 0.05, P.z, 0.2, 2.4, { color: '#ffd9a0', life: 0.3, thick: 0.06, ground: true }); }
+    Cam.kickDir(0, -1, 0, 1.2); Cam.addTrauma(0.16);
+    return true;
   },
   ram(P, e, sp, dx, dz) {
     const c = e.center, k = 1 + sp / HV.MOM, v = sp * 0.6 + 4;
     e.takeHit({ dmg: HV.RAM * k, dir: [dx, dz], power: 2.2, kind: 'impact', throw: [dx * v, 4.5, dz * v] });
     P.vx *= 0.8; P.vz *= 0.8; this.impact(P, e, 0.24 + Math.min(0.2, sp / 150), dx, dz, 0.04);
     FX.burst(c[0], c[1], c[2], 16, { dir: [dx, 0.2, dz], spread: 0.6, speed: [5, 14], colors: ['#ffffff', '#ffd9a0', '#ff9a3a'], life: [0.08, 0.25] });
-    Sound.say('ramHit', { pan: panOf(e.x, e.z), k: Math.min(1, sp / 30) }); this.refuel(P, HV.REFUEL.ram);
+    Sound.say('ramHit', { pan: panOf(e.x, e.z), k: Math.min(1, sp / 30) });
   },
   // what every blow of his sells, besides the body: a beat held, the body trembling, the camera along it, a star where it landed
   impact(P, e, trauma, dx, dz, stop) {
@@ -19854,21 +19713,15 @@ const Heavy = {
     FX.star(c[0], c[1], c[2], 1, { color: '#fff2dc', life: 0.08, rot: crand(0, 3) }); FX.ring(c[0], c[1], c[2], 0.2, 1.6, { color: '#ffd9a0', life: 0.16 });
     Cam.addTrauma(trauma); Cam.kickDir(dx, 0.1, dz, 0.7); e.sqAt = Time.real;
   },
-  // the flames: out of the backs of his elbows and calves, thrown behind the way he's going
-  burnFx(P, k, dx, dz) {
-    const J = P.J, bx = -dx, bz = -dz;
-    for (const j of [J.elR, J.elL, J.knR, J.knL]) for (let i = 0; i < Math.round(2 * k); i++) FX.spark(j.x, j.y, j.z, bx * rand(8, 16) + rand(-1.5, 1.5), rand(-1, 1.5), bz * rand(8, 16) + rand(-1.5, 1.5), { color: chance(0.5) ? '#ffd9a0' : '#ff9a3a', life: rand(0.06, 0.14), grav: 0, drag: 6, width: 0.035 });
-    if (k > 1) for (const j of [J.knR, J.knL]) FX.glow(j.x, j.y, j.z, 0.45, '#ffb070', 0.08);
-  },
 
-  // ── the slide: Shift boosts it; whoever it meets goes up; a jump out of a fast one launches him ──
-  slideBoost(P) {
-    if (!this.spend(P, 1)) return; const H = P.heavy;
-    const s = Math.hypot(P.vx, P.vz) || 1, dx = P.vx / s, dz = P.vz / s, ns = Math.min(HV.CAP, Math.max(s + HV.BOOST, 16));
-    P.vx = dx * ns; P.vz = dz * ns; H.boostT = 1.2;
-    Sound.say('slideBoost'); this.burnFx(P, 2, dx, dz); Cam.kickDir(-dx, 0, -dz, 0.9); Cam.punchZoom(-0.03);
+  // ── the slide: Shift fires a blast behind and it takes off; whoever it meets goes up; a jump out of a fast one launches him ──
+  slideBlast(P) {
+    if (!this.shellFor(P)) return false;
+    const s = Math.hypot(P.vx, P.vz) || 1, dx = P.vx / s, dz = P.vz / s, ns = Math.min(HV.CAP, Math.max(s + HV.SLIDE, 16));
+    P.vx = dx * ns; P.vz = dz * ns;
+    const h = P.J.haR; this.blastFx(P, h.x - dx * 0.4, h.y, h.z - dz * 0.4, -dx, -0.05, -dz, 'blastBoost'); Cam.kickDir(-dx, 0, -dz, 1); Cam.punchZoom(-0.03);
     const k = P.J.knR; for (let i = 0; i < 14; i++) FX.spark(k.x, P.y + 0.05, k.z, -dx * rand(4, 10) + rand(-2, 2), rand(0.5, 3), -dz * rand(4, 10) + rand(-2, 2), { color: '#ffd9a0', life: rand(0.15, 0.35) }); // off his knee (Vanquish's)
-    FX.ring(P.x, P.y + 0.3, P.z, 0.2, 1.4, { color: '#ffb070', life: 0.2, thick: 0.06 });
+    return true;
   },
   slideHits(P) {
     const H = P.heavy, s = Math.hypot(P.vx, P.vz); if (s < 7) return;
@@ -19879,13 +19732,32 @@ const Heavy = {
       hit.add(e); const k = 1 + s / HV.MOM;
       e.takeHit({ dmg: 7 * k, dir: [dx, dz], power: 1.8, kind: 'impact', throw: [dx * s * 0.3, 9, dz * s * 0.3] }); // up they go (Sojourn's, since 2026-06-30)
       this.impact(P, e, 0.14, dx, dz, 0.03); FX.dust(e.x, e.y, e.z, 8, { speed: 3, up: 2 });
-      Sound.say('slideHit', { pan: panOf(e.x, e.z) }); this.refuel(P, HV.REFUEL.slide);
+      Sound.say('slideHit', { pan: panOf(e.x, e.z) });
     }
   },
   slideJump(P, s) {
     if (s < HV.LAUNCH_AT) return; P.vy = Math.max(P.vy, HV.LAUNCH_V); // (the body's slide-jump has already kept the speed)
-    const dx = P.vx / (Math.hypot(P.vx, P.vz) || 1), dz = P.vz / (Math.hypot(P.vx, P.vz) || 1);
-    Sound.say('slideLaunch'); this.burnFx(P, 2, dx, dz); FX.ring(P.x, P.y + 0.05, P.z, 0.2, 2.2, { color: '#ffb070', life: 0.25, thick: 0.06, ground: true }); FX.dust(P.x, P.y, P.z, 10, { speed: 4, up: 1 }); Cam.kickDir(0, -1, 0, 0.8);
+    Sound.say('slideLaunch'); FX.ring(P.x, P.y + 0.05, P.z, 0.2, 2.2, { color: '#ffb070', life: 0.25, thick: 0.06, ground: true }); FX.dust(P.x, P.y, P.z, 10, { speed: 4, up: 1 }); Cam.kickDir(0, -1, 0, 0.8);
+  },
+
+  // ── the meathook (Doom Eternal's): the grapple at an enemy reels him to them, fast, to point blank, firing as he goes (movement.js
+  // asks, through heroes' `meathook` seam, when the hook bites an enemy) ──
+  meathook(P, e) {
+    if (['dead', 'release', 'gather', 'strain', 'hurt', 'iai', 'mantle', 'hFinish'].includes(P.state)) return false;
+    P.leaveMoveState(); if (P.state === 'attack') P.attack = null;
+    P.state = 'meathook'; P.stateT = 0; P.meat = { e }; P.onGround = false; P.vy = Math.max(P.vy, 2);
+    P.anim.setProc(PROC_THRUST, 0.05); Sound.say('meathook'); Cam.punchZoom(-0.05); Cam.addTrauma(0.12);
+    const c = e.center; FX.impactLines(c[0], c[1], c[2], { n: 8, len: [0.3, 0.9], life: 0.12, r0: 0.1, color: '#ffd9a0' }); FX.star(c[0], c[1], c[2], 0.7, { color: '#ffd9a0', life: 0.15 });
+    return true;
+  },
+  stateMeathook(P, dt, mv) {
+    const M = P.meat, e = M && M.e; if (!e || !e.alive || P.stateT > HV.HOOK_T) { P.state = 'free'; P.meat = null; return; }
+    const c = e.center, dx = c[0] - P.x, dy = c[1] - (P.y + 1.1), dz = c[2] - P.z, d = Math.hypot(dx, dy, dz) || 1, flat = Math.hypot(dx, dz) || 1;
+    if (Input.peek('jump', 0.1) && P.stateT > 0.08) { Input.take('jump'); P.state = 'free'; P.meat = null; P.vy = Math.max(P.vy, 8); P.flipT = 0.0001; Sound.say('grappleHop'); return; } // off the line, over them
+    if (flat - e.r < 1.4) { P.state = 'free'; P.meat = null; P.vx *= 0.08; P.vz *= 0.08; P.vy = Math.min(P.vy, 2); Cam.addTrauma(0.1); return; } // there: point blank, at arm's length
+    P.vx = dx / d * HV.HOOK; P.vy = dy / d * HV.HOOK + 1; P.vz = dz / d * HV.HOOK; P.faceTo(c[0], c[2]); P.move(dt);
+    const h = P.J.haL; FX.slashLine(h.x, h.y, h.z, c[0], c[1], c[2], { color: '#ffd9a0', width: 0.02, life: 0.03 }); // the line, taut
+    if (Math.floor(P.stateT / 0.04) !== Math.floor((P.stateT - dt) / 0.04)) FX.ghost(P, '#ffd9a0', 0.25, 0.18);
   },
 
   // ── melee (its own key): by what's in reach; the HUD shows which ──
@@ -19936,10 +19808,10 @@ const Heavy = {
     const f = P.J.ftR, c = e.center, fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
     FX.star(f.x, f.y, f.z, 1.1, { color: '#fff2dc', life: 0.07, rot: crand(0, 3) }); FX.ring(c[0], c[1], c[2], 0.2, 1.8, { color: '#ffd9a0', life: 0.18 });
     FX.burst(c[0], c[1], c[2], 18, { dir: [fx, 0.25, fz], spread: 0.5, speed: [6, 16], colors: ['#ffffff', '#ffd9a0'], life: [0.08, 0.22] }); FX.dust(c[0], e.y + 0.6, c[2], 8, { dir: [fx, fz], speed: 5 });
-    Cam.addTrauma(0.22); this.refuel(P, HV.REFUEL.boot);
+    Cam.addTrauma(0.22);
   },
 
-  // ── the finisher: a wall behind them, the slam; else the hurl. It heals, and refills the burn ──
+  // ── the finisher: a wall behind them, the slam; else the hurl. It heals ──
   finish(P, e) {
     const boss = !!(e.cfg.boss || (e.opts && e.opts.boss)); let dx = e.x - P.x, dz = e.z - P.z; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
     if (P.state === 'slide') P.endSlide(); P.leaveMoveState(); P.stopSprint();
@@ -19972,8 +19844,8 @@ const Heavy = {
     }
     if (t >= (F.kind === 'slam' ? 0.42 : 0.48)) { P.state = 'free'; P.fin = null; P.heavy.fin = null; }
   },
-  // what a finisher pays: health (Doom's glory kill) and burn
-  paid(P, e) { P.gainHp(HV.HEAL); this.refuel(P, HV.REFUEL.finisher); FX.ring(P.x, P.y + 1, P.z, 0.2, 1.3, { color: '#ffd28a', life: 0.3, thick: 0.05 }); FX.text(P.x, P.y + 2.3, P.z, `+${HV.HEAL}`, { size: 15, color: '#ffd28a', life: 0.8, pop: 1.3 }); },
+  // what a finisher pays: health (Doom's glory kill)
+  paid(P, e) { P.gainHp(HV.HEAL); FX.ring(P.x, P.y + 1, P.z, 0.2, 1.3, { color: '#ffd28a', life: 0.3, thick: 0.05 }); FX.text(P.x, P.y + 2.3, P.z, `+${HV.HEAL}`, { size: 15, color: '#ffd28a', life: 0.8, pop: 1.3 }); },
   hurl(P, F) {
     const e = F.e; F.done = true; const a = Gun.aimRay(P), c = e.center;
     let dx = a.x - c[0], dy = a.y - c[1], dz = a.z - c[2]; const L = Math.hypot(dx, dy, dz) || 1; dx /= L; dy /= L; dz /= L;
@@ -20023,19 +19895,18 @@ const Heavy = {
     b.g.position.set(b.x, b.y, b.z); b.g.rotation.set(0, P.yaw, 0);
     if (H.liftT > 0.2 && P.onGround && Math.hypot(P.vx, P.vz) > 1 && chance(dt * 3)) b.g.rotation.z = crand(-0.04, 0.04); // it sways with his steps
   },
-  refuelOnHit(P) { return () => this.refuel(P, HV.REFUEL.prop); },
   drop(P) { const H = P.heavy, b = H.carry; if (!b) return; H.carry = null; Props.launch(b, P.vx * 0.5, 0, P.vz * 0.5, { dropped: true, spin: [crand(-3, 3), crand(-3, 3)] }); },
   throwProp(P) {
     const H = P.heavy, b = H.carry; if (!b) return; H.carry = null;
     const a = Gun.aimRay(P), h = b.K.s[1], sx = b.x, sy = b.y + h * 0.5, sz = b.z;
     let dx = a.x - sx, dy = a.y - sy, dz = a.z - sz; const L = Math.hypot(dx, dy, dz) || 1; dx /= L; dy /= L; dz /= L;
-    Props.launch(b, dx * HV.THROW_V, dy * HV.THROW_V + Math.min(2.5, L * 0.08), dz * HV.THROW_V, { spin: [crand(-9, 9), crand(-6, 6)], onHit: this.refuelOnHit(P) });
+    Props.launch(b, dx * HV.THROW_V, dy * HV.THROW_V + Math.min(2.5, L * 0.08), dz * HV.THROW_V, { spin: [crand(-9, 9), crand(-6, 6)] });
     P.anim.playOverlay(A.hToss); Sound.say('propThrow'); Cam.kickDir(dx, 0, dz, 0.5); Cam.addTrauma(0.08);
   },
   kickProp(P, b) {
     const f = Cam.forward(_hV), L = Math.hypot(f.x, f.z) || 1, dx = f.x / L, dz = f.z / L;
     P.faceTo(b.x, b.z); P.startAttack('hKick', null); P.faceTo(b.x, b.z); P.attack.lungeV = 0;
-    b.y += 0.05; Props.launch(b, dx * 17, 2.5, dz * 17, { kicked: true, spin: [crand(-6, 6), crand(-12, 12)], onHit: this.refuelOnHit(P) }); // low along the roof: into their knees
+    b.y += 0.05; Props.launch(b, dx * 17, 2.5, dz * 17, { kicked: true, spin: [crand(-6, 6), crand(-12, 12)] }); // low along the roof: into their knees
     Sound.say('propKick', { pan: panOf(b.x, b.z) }); FX.dust(b.x, b.y, b.z, 8, { dir: [dx, dz], speed: 4 }); Cam.addTrauma(0.1);
   },
 
@@ -20043,10 +19914,23 @@ const Heavy = {
   muzzle(m, form, brk) { if (FX.dark > 0) return; FX.keyLight(m[0], m[1], m[2], (brk ? 0.95 : { shotgun: 1.05, sniper: 0.9, dome: 0.3, spree: 0.3 }[form] || 0.6) * Settings.get('flashes'), '#ffcf98'); }, // a parry's dark stays dark (rule 3)
   shotThrow(form, brk, dx, dz, dist) {
     if (brk) return [dx * 9, 3, dz * 9];
-    if (form === 'shotgun') { const k = 1.6 * clamp01(1 - (dist - 6) / 8); return [dx * k, 0.5 * k, dz * k]; } // nine pellets a blast: close in they add up to a throw
+    const near = clamp01(1 - (dist - 6) / 8), K = { shotgun: 1.6, pump: 1.6, double: 1.25, drum: 0.9, howitzer: 1.2 }[form]; // a pellet's share: a blast's add up close in (the double's eighteen, the drum's six again and again: a juggle)
+    if (K) { const k = K * near; return [dx * k, 0.5 * k, dz * k]; }
     if (form === 'sniper') return [dx * 10, 3, dz * 10];
     if (form === 'dome' || form === 'spree') return [dx * 0.6, 0.2, dz * 0.6];
     return [dx * 1.2, 0.3, dz * 1.2]; // a pistol round: a shove (a flying body takes it, the standing barely)
+  },
+  // the howitzer's shell bursting where it landed: whoever's near thrown out of it, the clutter and the walls with it
+  burst(P, x, y, z, R, brk) {
+    for (const e of Enemies.list) {
+      if (!e.alive || e.state === 'spawn' || e.state === 'held') continue; const c = e.center, dx = c[0] - x, dz = c[2] - z, d = Math.hypot(dx, c[1] - y, dz); if (d > R + e.r) continue;
+      const k = 1 - d / (R + e.r), L = Math.hypot(dx, dz) || 1;
+      e.takeHit({ dmg: (18 + 22 * k) * (brk ? 1.4 : 1), dir: [dx / L, dz / L], power: 2.4, kind: 'blast', throw: [dx / L * (6 + 10 * k), 5 + 5 * k, dz / L * (6 + 10 * k)] });
+    }
+    Breakables.blast(x, y, z, R, 4); Destruct.hit(x, y, z, R * 0.5, 5);
+    FX.ring(x, y, z, 0.2, R * 1.2, { color: '#ff9a5a', life: 0.3, thick: 0.1 }); FX.burst(x, y, z, 40, { speed: [6, 18], colors: ['#ffffff', '#ffd9a0', '#ff6a3a'], life: [0.1, 0.4] }); FX.glow(x, y, z, R * 0.8, '#ff9a5a', 0.15);
+    FX.dust(x, y, z, 16, { speed: 6, size: [0.3, 0.8], up: 2 }); FX.shockwave(x, y, z, 0.6, 1.2); if (FX.dark <= 0) FX.keyLight(x, y, z, 1.6 * Settings.get('flashes'), '#ffb070');
+    const dd = Math.hypot(x - P.x, z - P.z); Cam.addTrauma(Math.max(0.12, 0.5 - dd * 0.02)); Sound.say('blast', { pan: panOf(x, z) });
   },
   isHead(e, y) { return !e.inBody() && y > e.y + e.h * 0.8; },
   marker(P, e, head) {
@@ -20054,7 +19938,6 @@ const Heavy = {
     if (H.tickAt === P.time) return; H.tickAt = P.time; // (one tick a step: a shotgun blast is one)
     Sound.say(!e.alive ? 'killTick' : head ? 'headTick' : 'hitTick');
   },
-  onKill(P, e) { if (P.heavy && Math.hypot(e.x - P.x, e.z - P.z) < 6) this.refuel(P, HV.REFUEL.kill); },
 
   // ── his body: the gun's hold, a prop held over his head, the gun's kick leaning him back ──
   pose(P, p, dt) {
@@ -20069,7 +19952,7 @@ const Heavy = {
     const f = ent.fig, eyes = ent === Player && !!ent.fpp; if (f) f.setHeadVisible(!eyes);
     if (ent.ribbons && ent.ribbons.hair) ent.ribbons.hair.mesh.visible = !eyes && ent.visible !== false && (!f || f.ribbonOn('hair'));
   },
-  // ── the HUD: the gun's (crosshair, rounds, ladder), the hit marker, the burn's pips, what melee will do and on whom ──
+  // ── the HUD: the gun's (crosshair, the shells, the ladder), the hit marker, what melee will do and on whom ──
   hud(ctx, W, H0, s, proj) {
     Gun.hud(ctx, W, H0, s, proj);
     const P = Player, H = P.heavy; if (!H || P.state === 'dead') return;
@@ -20078,14 +19961,6 @@ const Heavy = {
       const a = H.mk / 0.2, g = (H.mkKill ? 9 : 7) * s, l = (H.mkKill ? 7 : 5) * s; ctx.globalAlpha = Math.min(1, a * 1.5);
       ctx.strokeStyle = H.mkKill ? '#ff4a3a' : H.mkHead ? '#ffd28a' : '#ffffff'; ctx.lineWidth = (H.mkKill ? 2.4 : 1.8) * s; ctx.beginPath();
       for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { ctx.moveTo(cx + sx * g, cy + sy * g); ctx.lineTo(cx + sx * (g + l), cy + sy * (g + l)); } ctx.stroke(); ctx.globalAlpha = 1;
-    }
-    { // the burn: three pips left of the crosshair, the next one filling
-      const x0 = cx - 34 * s, y0 = cy + 9 * s, w = 4 * s, hgt = 12 * s;
-      for (let i = 0; i < HV.BURN; i++) {
-        const x = x0 - i * 7 * s, full = H.burn >= i + 1 - 1e-6, part = !full && H.burn > i ? H.burn - i : !full && Math.floor(H.burn) === i ? H.regenT / HV.REGEN : 0;
-        ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(x - w / 2, y0 - hgt, w, hgt);
-        ctx.fillStyle = full ? (H.pip > 0 ? '#ffffff' : '#ffb070') : 'rgba(255,176,112,0.45)'; const f = full ? 1 : part; if (f > 0) ctx.fillRect(x - w / 2, y0 - hgt * f, w, hgt * f);
-      }
     }
     const w = H.ctx; if (w && P.state !== 'hFinish') { // what melee does now, and on whom
       const L = Input.label('melee'), txt = { finish: `${L} · FINISH`, kick: `${L} · BOOT`, prop: `${L} · KICK · HOLD: LIFT`, throw: `${L} OR CLICK · THROW` }[w.k];
@@ -20128,11 +20003,10 @@ defineHero('clydeHeavy', {
   pose: (P, p, dt) => Heavy.pose(P, p, dt),
   render: (ent) => Heavy.render(ent),
   hud: (ctx, W, H, s, proj) => Heavy.hud(ctx, W, H, s, proj),
-  dash: (P, mv) => Heavy.thrust(P, mv), // Shift: the thrusters (with burn)
+  dash: (P, mv) => Heavy.thrust(P, mv), // Shift: a blast behind him (a shell)
   slideJump: (P, s) => Heavy.slideJump(P, s),
-  onKill: (P, e) => Heavy.onKill(P, e),
-  onStreak: (P, n) => { HEROES.clyde.onStreak(P, n); Heavy.refuel(P, HV.REFUEL.parry * n); }, // a parry is an impact too
-  states: { ...HEROES.clyde.states, thrust: (P, dt, mv) => Heavy.stateThrust(P, dt, mv), hFinish: (P, dt, mv) => Heavy.stateFinish(P, dt, mv) },
+  meathook: (P, e) => Heavy.meathook(P, e), // the grapple at an enemy: reeled to them
+  states: { ...HEROES.clyde.states, thrust: (P, dt, mv) => Heavy.stateThrust(P, dt, mv), hFinish: (P, dt, mv) => Heavy.stateFinish(P, dt, mv), meathook: (P, dt, mv) => Heavy.stateMeathook(P, dt, mv) },
 });
 
 // ── js/cutscene.js ──
