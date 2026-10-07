@@ -223,6 +223,7 @@ const moon = new THREE.Mesh(new THREE.SphereGeometry(RE * 0.273, 48, 32), new TH
 // the beam that feeds Earth from the Sun: a thread of light, and a line so it still shows from far away
 const beam = { core: new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe6c0, opacity: 0.9, ...add })), line: new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(), new V3()]), new THREE.LineBasicMaterial({ color: 0xffd8a0, opacity: 0.55, ...add })) };
 scene.add(beam.core, beam.line); beam.core.frustumCulled = false; beam.line.frustumCulled = false;
+const recv = sprite(0xfff0d8, RE * 0.26, 0.95, true); scene.add(recv); // the receiver where the beam lands (2026-10-07: "the sun's beam seems misaligned": it ended on bare ring, between two hubs)
 // markers: where a planet is smaller than a pixel, a point of fixed size stands in (dimmed as its true disc grows)
 const MK = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 5 * DPR, sizeAttenuation: false, vertexColors: true, map: glowTex, ...add }));
 MK.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(PL.length * 3), 3)); MK.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(PL.length * 3), 3)); MK.frustumCulled = false; scene.add(MK);
@@ -240,7 +241,7 @@ function updatePlanets(year, tailA) {
   const mp = MK.geometry.attributes.position.array, mc = MK.geometry.attributes.color.array, c = new THREE.Color(), h = innerHeight * DPR, fov = Math.tan(cam.fov * d2r / 2);
   PL.forEach((o, i) => { const p = P[o.k]; helio(o.el, year, p.g.position); mp.set([p.g.position.x, p.g.position.y, p.g.position.z], i * 3);
     const px = p.r / Math.max(1e-12, cam.position.distanceTo(p.g.position)) / fov * h / 2, k = Math.max(0, Math.min(1, (3 - px) / 2));
-    if (o.k === 'earth') { const lk = Math.max(0, Math.min(1, (px - 3) / 14)); E.m.material.uniforms.lights.value = lk; ringMat.uniforms.k.value = lk; tethers.material.opacity = 0.32 * lk; for (const hb of E.hubs) hb.material.opacity = 0.8 * lk; } /* a shrinking Earth's lights fade, or they pile into one bright pixel and the bloom draws it as a square (2026-10-07: "they booth become light squares") */ c.set(o.col).multiplyScalar(k); mc.set([c.r, c.g, c.b], i * 3);
+    if (o.k === 'earth') { const lk = Math.max(0, Math.min(1, (px - 3) / 14)); E.m.material.uniforms.lights.value = lk; ringMat.uniforms.k.value = lk; tethers.material.opacity = 0.32 * lk; for (const hb of E.hubs) hb.material.opacity = 0.8 * lk; recv.material.opacity = 0.95 * Math.max(0.25, lk); } /* a shrinking Earth's lights fade, or they pile into one bright pixel and the bloom draws it as a square (2026-10-07: "they booth become light squares") */ c.set(o.col).multiplyScalar(k); mc.set([c.r, c.g, c.b], i * 3);
     const pos = p.tail.geometry.attributes.position.array; for (let j = 0; j < TN; j++) { const back = TAIL_Y * j / (TN - 1); helio(o.el, year - back, tv).addScaledVector(HEAD, -V_SUN * back); pos.set([tv.x, tv.y, tv.z], j * 3); }
     p.tail.geometry.attributes.position.needsUpdate = true; p.tail.material.opacity = tailA; });
   MK.geometry.attributes.position.needsUpdate = true; MK.geometry.attributes.color.needsUpdate = true; sunTail.material.opacity = tailA; headLine.material.opacity = tailA;
@@ -250,6 +251,7 @@ function updatePlanets(year, tailA) {
   E.eqRing.quaternion.copy(E.m.quaternion); // the orbital ring and its elevators turn with the ground they hang from
   E.m.material.uniforms.sun.value.copy(toS); ringMat.uniforms.sun.value.copy(toS); ringMat.uniforms.center.value.copy(e);
   beam.core.position.copy(a).add(b).multiplyScalar(0.5); beam.core.scale.set(RE * 0.035, len, RE * 0.035); beam.core.quaternion.setFromUnitVectors(new V3(0, 1, 0), b.clone().sub(a).normalize());
+  recv.position.copy(b);
   beam.line.geometry.attributes.position.setXYZ(0, a.x, a.y, a.z); beam.line.geometry.attributes.position.setXYZ(1, b.x, b.y, b.z); beam.line.geometry.attributes.position.needsUpdate = true;
   E.rim.material.uniforms.sun.value.copy(dir).negate();
 }
@@ -296,7 +298,9 @@ const townPts = new THREE.Points(new THREE.BufferGeometry(), townMat); townPts.f
 // the pole: IAU, RA 132.993 Dec -6.163 (Pluto spins backward, axis 119.6 degrees to its orbit); Tombaugh at the heart's west edge (~18N)
 const POLE = (() => { const ra = 132.993 * d2r, de = -6.163 * d2r, eps = 23.4392911 * d2r, q = [Math.cos(de) * Math.cos(ra), Math.cos(de) * Math.sin(ra), Math.sin(de)]; return E2T(q[0], Math.cos(eps) * q[1] + Math.sin(eps) * q[2], -Math.sin(eps) * q[1] + Math.cos(eps) * q[2]).normalize(); })();
 const TOWN_L = new V3(Math.cos(11 * d2r) * Math.cos(-26 * d2r), Math.sin(11 * d2r), -Math.cos(11 * d2r) * Math.sin(-26 * d2r)).normalize(); // the map's L=-26, B=+11
+const CAMDIR0 = new V3(), QNORTH = new THREE.Quaternion(), QI = new THREE.Quaternion(), QT = new THREE.Quaternion();
 let SUNDIR = new V3(), CAMDIR = new V3(), CAMUP = new V3(), FEND = new V3();
+const NORTHK = Q.has('north') ? +Q.get('north') : 0.5;
 const PHASE = (Q.has('phase') ? +Q.get('phase') : 126) * d2r, FOVEND = Q.has('fov') ? +Q.get('fov') : 50, SUNF = Q.has('sunf') ? +Q.get('sunf') : 0.44, TILT = (Q.has('tilt') ? +Q.get('tilt') : -12) * d2r; // ?phase= the angle Sun-Pluto-camera (more: less daylight, the Sun further into frame)
 function setPluto(dir0) {
   SUNDIR.copy(P.pluto.g.position).negate().normalize(); haze.material.uniforms.sun.value.copy(SUNDIR); sun2.position.copy(SUNDIR).multiplyScalar(100); sunStar.position.copy(SUNDIR).multiplyScalar(4e5);
@@ -304,8 +308,11 @@ function setPluto(dir0) {
   const a1 = new V3().crossVectors(POLE, new V3(0, 1, 0)).normalize(), a2 = new V3().crossVectors(POLE, a1), basis = (phi) => { const A = a1.clone().multiplyScalar(Math.cos(phi)).addScaledVector(a2, Math.sin(phi)); return new THREE.Matrix4().makeBasis(A, POLE, new V3().crossVectors(A, POLE)); };
   // the ending mirrors the opening (2026-10-07: Pluto "doesnt feel connected to the rest of the solar system like earth does"): the
   // camera stays on the wide shot's side of Pluto (no swing), turned from the Sun by the phase angle, and frames Pluto with the Sun in it
-  const d0 = (dir0 || wideLook.clone().addScaledVector(wideDir, WIDE[2]).sub(P.pluto.g.position)).clone().normalize(), perp = d0.clone().addScaledVector(SUNDIR, -d0.dot(SUNDIR)).normalize();
+  // in 7755 the north is tipped toward the Sun, and from the wide shot's side the heart sat on the far upper limb (2026-10-07: "the love town
+  // is facing the top"): the camera comes in partly from Pluto's north, NORTHK of the way (the night side seen from above the heart)
+  const d0 = (dir0 || wideLook.clone().addScaledVector(wideDir, WIDE[2]).sub(P.pluto.g.position)).clone().normalize(), pw = d0.clone().addScaledVector(SUNDIR, -d0.dot(SUNDIR)).normalize(), pn = POLE.clone().addScaledVector(SUNDIR, -POLE.dot(SUNDIR)).normalize(), perp = pw.clone().lerp(pn, NORTHK).normalize();
   CAMDIR.copy(SUNDIR).multiplyScalar(Math.cos(PHASE)).addScaledVector(perp, Math.sin(PHASE)).normalize();
+  CAMDIR0.copy(SUNDIR).multiplyScalar(Math.cos(PHASE)).addScaledVector(pw, Math.sin(PHASE)).normalize(); QNORTH.setFromUnitVectors(CAMDIR0, CAMDIR); // the approach heads for CAMDIR0 (no swing far out); the turn to the north is an orbit close in
   // Pluto turned on its real axis until the heart faces the camera from the night side, so its lights show
   const pick = (rising) => { let best = 0, err = 9; for (let i = 0; i < 3600; i++) { const phi = i / 3600 * Math.PI * 2, t = TOWN_L.clone().applyMatrix4(basis(phi)), t2 = TOWN_L.clone().applyMatrix4(basis(phi + 0.01)), el = Math.asin(t.dot(SUNDIR)) / d2r, el2 = Math.asin(t2.dot(SUNDIR)) / d2r;
     if ((el2 > el) === rising && Math.abs(el + 3) < err) { err = Math.abs(el + 3); best = phi; } } return best; };
@@ -535,7 +542,7 @@ function frame(now) {
     // the arc is only ever close in: the approach aims at the arc's start, and the arc unwinds in the last stretch (it ramped up mid-flight,
     // with the camera far out, and swung the whole system across the screen: "a very violent camera shift", 2026-10-07)
     const idle = Math.max(0, fT - FLY), arc = ARC * (1 - sm(0.62, 1, u)) + Math.sin(idle * 0.06) * 0.06 * sm(0, 4, idle);
-    const dir = flight.dir0.clone().lerp(CAMDIR.clone().applyAxisAngle(CAMUP, ARC), sm(0, 0.7, u)).normalize().applyAxisAngle(CAMUP, arc - ARC), up = new V3(0, 1, 0).lerp(CAMUP, sm(0.2, 0.9, u)).normalize();
+    const dir = flight.dir0.clone().lerp(CAMDIR0.clone().applyAxisAngle(CAMUP, ARC), sm(0, 0.7, u)).normalize().applyAxisAngle(CAMUP, arc - ARC).applyQuaternion(QT.slerpQuaternions(QI, QNORTH, sm(0.55, 1, u))), up = new V3(0, 1, 0).lerp(CAMUP, sm(0.2, 0.9, u)).normalize();
     // one viewing direction for both cameras, so the hand-over between the scenes can't turn the view (it snapped at 567 degrees a second)
     const toPluto = dir.clone().negate(), fEnd = toPluto.clone().lerp(SUNDIR, SUNF).normalize();
     const F = pp.clone().addScaledVector(dir, dist).negate().add(flight.look0).normalize().lerp(toPluto, sm(0, 0.5, u)).normalize().lerp(fEnd, sm(0.5, 1, u)).normalize();

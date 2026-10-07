@@ -464,52 +464,9 @@ const HUD = {
     ctx.font = `${txs(10, s)}px ${FONT.mono}`; ctx.fillStyle = up ? '#cfe8ff' : '#ffd9a0'; ctx.fillText(`${up ? '▲' : '▼'} ${Math.round(Math.abs(P.vy) * 3.6)} KM/H`, x - 16 * s, cy + 20 * s);
     ctx.restore();
   },
-  // Damage numbers (GDD 3.8): slammed in huge, white for a frame, then their colour; skewed forward, with a
-  // dark offset shadow; thrown aside as they rise. A hit that adds to one re-slams it.
-  drawNumber(ctx, t, p, s) {
-    const ds = Settings.get('dmgStyle'); if (ds === 1) return this.drawNumberData(ctx, t, p, s); if (ds === 2) return this.drawNumberStrike(ctx, t, p, s); if (ds === 3) return this.drawNumberCallout(ctx, t, p, s); // Settings → Damage numbers style (0 is the classic below)
-    const age = t.max - t.life, a = clamp01(t.life / t.max * 2.5), k = Settings.get('dmgSize');
-    const slam = age < 0.07 ? lerp(2.3, 1.2, age / 0.07) : age < 0.16 ? lerp(1.2, 1, (age - 0.07) / 0.09) : 1;
-    const sz = t.size * s * k;
-    ctx.save(); ctx.translate(p[0] + t.dx, p[1] - t.rise); ctx.rotate(t.tilt); ctx.scale(slam, slam); ctx.transform(1, 0, -0.16, 1, 0, 0); ctx.globalAlpha = a;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `${sz}px ${FONT.num}`; ctx.lineJoin = 'round';
-    ctx.fillStyle = 'rgba(5,4,8,0.85)'; ctx.fillText(t.str, sz * 0.07, sz * 0.09); // the shadow
-    ctx.lineWidth = sz * 0.2; ctx.strokeStyle = '#07060a'; ctx.strokeText(t.str, 0, 0);
-    ctx.fillStyle = age < 0.05 ? '#ffffff' : t.color; ctx.fillText(t.str, 0, 0);
-    if (t.tag) { const w = ctx.measureText(t.str).width; ctx.font = `${sz * 0.45}px ${FONT.num}`; ctx.lineWidth = sz * 0.1; ctx.strokeText(t.tag, w / 2 + sz * 0.35, -sz * 0.35); ctx.fillStyle = COL.gold; ctx.fillText(t.tag, w / 2 + sz * 0.35, -sz * 0.35); }
-    ctx.restore();
-  },
-  // Damage numbers as data (the user, 2026-09-29: "a bit too arcady, I want them more codey or cyberpunky, blade runner,
-  // cyberpunk2077"; RESEARCH "Damage numbers as data"): a monospaced readout that decodes in (the digits scramble and
-  // settle left to right), splits red and cyan for a beat like an optic that can't keep up, rises straight, and
-  // flickers out. A small code says what it was (CTR a Counter, RET a return, ×2 an opened enemy). Classic is a setting.
-  drawNumberData(ctx, t, p, s) {
-    const age = t.max - t.life, k = Settings.get('dmgSize'), sz = t.size * s * k * 0.8;
-    const out = t.life < 0.18 ? (Math.floor(t.life * 60) % 2 ? 0.25 : 1) * (t.life / 0.18) : 1, a = clamp01(Math.min(age / 0.03, 1)) * out;
-    if (a <= 0.01) return;
-    // the decode: each character settles 22 ms after the one before it; until then it's noise
-    const G = '0123456789ABCDEF#%'; let str = '';
-    for (let i = 0; i < t.str.length; i++) { const c = t.str[i]; str += age > 0.05 + i * 0.022 || !/[0-9]/.test(c) ? c : G[Math.floor((t.seed * 7 + i * 13 + age * 90) % G.length)]; }
-    const x = p[0] + t.dx * 0.25, y = p[1] - t.rise * 0.8;
-    ctx.save(); ctx.translate(x, y); ctx.globalAlpha = a;
-    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.font = `600 ${sz}px ${FONT.mono}`;
-    const w = ctx.measureText(str).width, x0 = -w / 2;
-    // the split: strongest as it lands, a hair after
-    const split = age < 0.16 ? (1 - age / 0.16) * sz * 0.12 + 1 : 0.6;
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.fillStyle = 'rgba(255,40,70,0.55)'; ctx.fillText(str, x0 - split, 0);
-    ctx.fillStyle = 'rgba(40,220,255,0.45)'; ctx.fillText(str, x0 + split, 0);
-    ctx.globalCompositeOperation = 'source-over';
-    // a glitch: for its first beat a band of it slips sideways
-    if (age < 0.12) { ctx.save(); ctx.beginPath(); ctx.rect(x0 - 4, -sz * 0.55, w + 8, sz * 0.22); ctx.clip(); ctx.fillStyle = age < 0.04 ? '#ffffff' : t.color; ctx.fillText(str, x0 + (Math.sin(t.seed + age * 200) * sz * 0.18), 0); ctx.restore(); ctx.save(); ctx.beginPath(); ctx.rect(x0 - 4, -sz * 0.33, w + 8, sz * 0.5); ctx.clip(); }
-    ctx.fillStyle = age < 0.04 ? '#ffffff' : t.color; ctx.fillText(str, x0, 0);
-    if (age < 0.12) ctx.restore();
-    // the frame: a thin tick under it, and its code
-    const code = [t.code, t.tag].filter(Boolean).join(' ');
-    ctx.globalAlpha = a * 0.7; ctx.fillStyle = t.color; ctx.fillRect(x0, sz * 0.18, Math.min(w, sz * 0.8 + w * clamp01(age / 0.15)), Math.max(1, sz * 0.05));
-    if (code) { ctx.font = `${Math.max(9, sz * 0.36)}px ${FONT.mono}`; ctx.globalAlpha = a * 0.85; ctx.fillStyle = t.tag ? COL.gold : t.color; ctx.fillText(code, x0 + w + sz * 0.18, -sz * 0.45); }
-    ctx.restore();
-  },
+  // Damage numbers (GDD 3.8): callouts (2026-10-07, the user, of four styles: "I like the way Callouts look the most, just wish the text had
+  // some more fx"; the classic slam, the data readout and the strike are gone). Drawn in hudcode.js
+  drawNumber(ctx, t, p, s) { this.drawNumberCallout(ctx, t, p, s); },
   // The grapple's crosshair, and the playground's movement readout (F3).
   drawMove(ctx, W, H, s) {
     const P = Player;

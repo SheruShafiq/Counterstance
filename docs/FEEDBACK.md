@@ -48,6 +48,16 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-372 | "I must mention again, I FUCKING love our ragdoll system, It has given the game 10x more life." | **approved** (§5, with FB-356) |
 | FB-373 | "Also a sidenote for future, both their clothes, like pants are waay too reactive, ofc the idea is for them to be flowy and animated, but they are waaay too much." | **card** CS-226 (later) |
 
+## 2026-10-07 (in chat): the heart at the top, the rings and beam, two number systems, callouts, the icon
+
+| # | The user | Status |
+|---|---|---|
+| FB-406 | "I must be crazy cuz look at the pluto that am seeing, the love town is facing the top." | **fixed** (my miss: I'd checked a flight started early, from near Earth). In 7755 the north tips toward the Sun, and from the wide shot's side the heart sat on the far upper limb; the last stretch now orbits over Pluto's north (the approach far out unchanged) and the heart arrives upright, facing you |
+| FB-407 | "Also not a fan of the earth's rings still, not to mention the sun's beam seems misaligned." | **fixed** the beam lands on a lit receiver (it ended on bare ring between hubs); **asked** the rings: what bothers you, the look or the layout? |
+| FB-408 | "None of the damage numbers look great, I can't lie I don't even notice a difference ... I tried turning damage numbers off and it also didn't make a damn difference ... Oh I figured it out, the shotgun numbers are different than damage numbers I think." | **answered** Clyde's gold +2/+3 are the shells a kill gives back (heavy.js), not damage |
+| FB-409 | "Knowing that, I switched to Vee, I like the way Callouts look the most, just wish the text had some more fx." | **built** callouts the only damage numbers (strike, data, classic and the setting removed): a spark along the leader, a scanline as the box opens, the number decoding in split and glowing, a flurry pulsing the box with ×N, a Counter gold with brackets and a CTR chip, a folding exit; a merge no longer replays the entrance |
+| FB-410 | "Make the icon half Vee half Clyde" | **built** the game's own render of each hero's bust on black, the left half Vee (her katana), the right Clyde (his circuits, the gauntlet), aligned at the face (`dev/scenarios/icon-heroes.js`); every icon size and the favicon |
+
 ## 2026-10-07 (in chat): Earth's spin, the icons, Pluto turned, damage numbers, the rings' layout
 
 | # | The user | Status |

@@ -287,7 +287,7 @@ const Menu = {
     range('camd', 'camDist', (v) => `×${v.toFixed(2)}`);
     check('soft', 'softLock'); check('cine', 'cinematic'); check('inklook', 'inkLook'); check('clothsim', 'clothSim');
     range('pvol', 'partnerVol', (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`));
-    check('inv', 'invertY'); check('one', 'oneHit'); check('dmg', 'dmgNumbers'); range('dmgstyle', 'dmgStyle', (v) => ['classic', 'data', 'strike', 'callout'][Math.round(v)] || '');
+    check('inv', 'invertY'); check('one', 'oneHit'); check('dmg', 'dmgNumbers');
     check('ff', 'friendlyFire'); $('s-ff').addEventListener('change', () => CoopUI.syncFF());
   },
 };
