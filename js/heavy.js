@@ -132,7 +132,7 @@ const Heavy = {
     L.t += dt;
     if (L.auto) { // the drum, held: it keeps going, the magazine's, then Weight's
       if (!Input.held(L.key)) { H.ld = null; return; }
-      while (L.t >= L.next) { L.next += HV.AUTO_T; const s = this.shell(P, true); if (!s) { H.ld = null; Sound.say('dryFire'); return; } H.ld = null; this.fire(P, { key: L.key, n: 1, mag: 1 }); if (H.ld) return; H.ld = L; }
+      while (L.t >= L.next) { L.next += HV.AUTO_T; const s = this.shell(P, true); if (!s) { H.ld = null; Sound.say('dryFire'); return; } H.ld = null; H.heldAt = P.time; this.fire(P, { key: L.key, n: 1, mag: 1 }); if (H.ld) return; H.ld = L; }
       return;
     }
     if (!L.go && Input.held(L.key)) {
@@ -235,6 +235,9 @@ const Heavy = {
     if (G.ladder === 'howitzer') this.burst(P, m[0], m[1], m[2], 2.4 + 0.8 * k, false); // the howitzer: every blast a shell bursting where it leaves the gun
     return m;
   },
+  // the drum held (a blast every AUTO_T): past its first, he's braced into it, not thrown by each (the user, 2026-10-07: "he keeps shaking
+  // and squeezing in and out" flying up on it): no squash a shot, the recoil a small shudder
+  burning(P) { const H = P.heavy; return !!H && P.time - (H.heldAt ?? -9) < 0.02; },
   boom(P) { return P.gun && P.gun.ladder === 'howitzer' ? HV.BOOM : 1; }, // the howitzer's blasts push harder
   // Shift, moving or in the air: a blast behind him, and he's thrown the way you push (no direction in the air: the way you look)
   thrust(P, mv, n) {
@@ -244,7 +247,7 @@ const Heavy = {
     P.thr = { dx, dz, pre, T: HV.BOOST_T, keep: Math.max(HV.KEEP * k, pre), back: false, rams: new Set() }; P.vx = dx * sp; P.vz = dz * sp; P.vy = P.onGround ? 0 : Math.max(P.vy, 1);
     P.state = 'thrust'; P.stateT = 0; P.attack = null; P.dashDir = [dx, dz]; P.preDashSpeed = pre; P.backstep = false; P.yaw = Math.atan2(dx, dz);
     if (P.onGround) { P.sprint = true; P.walkToggle = false; P.lostT = 0; } // (the run's top gear after it, as the dash latched it)
-    P.anim.setProc(PROC_THRUST, 0.04); P.squash(0.86);
+    P.anim.setProc(PROC_THRUST, 0.04); if (!this.burning(P)) P.squash(0.86);
     const m = this.blastFx(P, -dx, -0.08, -dz, 'blastBoost', n);
     Cam.kickDir(-dx, 0, -dz, 1.1 + 0.3 * k); Cam.punchZoom(-0.04); Cam.addTrauma(0.14 + 0.04 * k);
     FX.ring(m[0], m[1], m[2], 0.15, 1.1 + 0.3 * k, { color: '#ffb070', life: 0.2, thick: 0.08 });
@@ -287,7 +290,7 @@ const Heavy = {
   blastJump(P, n) {
     const k = Math.sqrt(n) * this.boom(P); this.did(P, n >= 3 ? 'loaded' : 'jump');
     if (P.state === 'thrust') P.thr = null; if (P.state === 'attack') P.attack = null; if (P.state !== 'free') { P.leaveMoveState(); P.state = 'free'; P.stateT = 0; }
-    P.vy = Math.max(P.vy, HV.JUMP * k); P.jumpCut = true; P.onGround = false; P.coyote = 0; P.squash(1.2); // (a blast is never cut short by letting go of jump)
+    P.vy = Math.max(P.vy, HV.JUMP * k); P.jumpCut = true; P.onGround = false; P.coyote = 0; if (!this.burning(P)) P.squash(1.2); // (a blast is never cut short by letting go of jump)
     const m = this.blastFx(P, 0, -1, 0, 'blastJump', n);
     FX.ring(m[0], m[1], m[2], 0.15, 1.2 + 0.4 * k, { color: '#ffb070', life: 0.25, thick: 0.08 }); FX.impactLines(m[0], m[1], m[2], { n: 8, len: [0.6, 1.6], dir: [0, -1, 0], spread: 0.7, life: 0.12, r0: 0.15 });
     const gy = World.groundAt(m[0], m[2], P.y); if (P.y - gy < 4) { FX.dust(m[0], gy, m[2], 12, { speed: 5 }); FX.ring(m[0], gy + 0.05, m[2], 0.2, 2 + 0.4 * k, { color: '#ffd9a0', life: 0.3, thick: 0.06, ground: true }); }
@@ -599,7 +602,8 @@ const Heavy = {
     // a blast (or the hook): the gun arm out the way it fires, the barrel along it; swung round while it loads (the press), held after,
     // kicked by the recoil; the free hand off the gun and out for balance; the chest turned for one behind him
     const B = H.bl, L = H.ld; let d = null, w = 0, rec = 0;
-    if (B) { d = B; w = Ease.outCubic(clamp01(B.t / 0.12)); rec = Math.exp(-Math.max(0, B.T - B.t) / 0.05); }
+    const burn = P.time - (H.heldAt ?? -9) < HV.AUTO_T * 2; // (the drum's burn: braced, a shudder, not a kick a shot)
+    if (B) { d = B; w = Ease.outCubic(clamp01(B.t / 0.12)); rec = Math.exp(-Math.max(0, B.T - B.t) / 0.05) * (burn ? 0.2 : 1); }
     else if (L && !L.auto && L.key !== 'attack' && L.n > 0) { const q = this.planDir(P, L); d = { dx: q[0], dy: q[1], dz: q[2] }; w = Ease.outCubic(clamp01(L.t / 0.07)); }
     if (d) {
       const a = this.armT(d.dx, d.dy, d.dz, P.yaw + p.yaw + p.cYaw); p.cYaw -= a.tw * w; p.yaw -= a.tw * 0.35 * w;
@@ -608,7 +612,7 @@ const Heavy = {
       const out = d.dy < -0.6 ? 1 : -1; p.rL = lerp(p.rL, 0.42, w); p.aL = lerp(p.aL, out > 0 ? -1.2 : -0.7, w); p.yL = lerp(p.yL, out > 0 ? -0.1 : -0.25, w); p.grip = 0; // (the free arm flung out: up and wide over a blast down)
     }
     const k = Ease.inOutSine(H.liftK); if (k > 0) { const C = A.H_CARRY; for (const c of ['rR', 'aR', 'yR', 'rL', 'aL', 'yL', 'bY', 'bP', 'lY', 'lP', 'grip', 'hdP']) p[c] = lerp(p[c], C[c], k); p.lean = lerp(p.lean, C.lean, k * 0.6); }
-    const g = P.gun && P.gun.kick; if (g > 0) { p.lean -= 0.06 * g; p.hz = (p.hz || 0) - 0.02 * g; } // the shot's weight goes into him
+    const g = (P.gun && P.gun.kick) * (burn ? 0.2 : 1); if (g > 0) { p.lean -= 0.06 * g; p.hz = (p.hz || 0) - 0.02 * g; } // the shot's weight goes into him
   },
   render(ent) {
     Gun.place(ent, ent === Player ? Gun.held(ent.gun) : ent.gunForm); hideBlade(ent);
