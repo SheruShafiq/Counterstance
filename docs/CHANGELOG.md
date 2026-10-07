@@ -4,6 +4,13 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-07 · The UI's design language, round 3: the title riding with the Sun through the galaxy (CS-202)
+
+- **Asked:** "That title screen is awesome ... The press any key text and style is also incredible. I don't like the viewpoint ... our whole star system is also on the move revolving around the galaxy" (two helix-model videos); "the town glowing so obviously and unrealistically doesnt look great"; the logo "very tacky"; "Not happy with the UI either"; then the UI in code language, "legible enough for anyone"; "Iam not a fan of the orange".
+- **Built:** `dev/ui/title.html` rebuilt. The system is one group carried along +x by the galaxy; the camera rides with it; the planets orbit in a plane whose normal is 30 degrees off the heading (the ecliptic ~60 degrees to it); each planet's path through space is drawn as a trail worked out from the time. True speed by default (48.5 AU per year, so the paths are nearly straight); `?drift=3.2` slows it so the helices read. The Milky Way's band with Sgr A*'s bulge at right angles to the heading, at infinity; dust in the world streaming past. Earth's beam now follows Earth round the Sun. Pluto unchanged, its town ~150 dim points with no glow. The neon sign is gone: three logos (`?logo=1|2|3`, keys 1-3): a terminal prompt, the twin of PRESS ANY KEY, a release tag. The accent is one variable (`?accent=mint|violet|white`). The readouts speak code (`sun.v = 230 km/s`, `build 0.9.7755 · a1f3c9e`, menu flags like `--with-ai`). Both HUDs removed (`hud.html`).
+- **Checked:** captures of the title, mid-warp and the arrival at 1280x720 and 852x393, at both speeds and three framings.
+- **Not checked:** the phone's frame rate; the warp's sound (none); the slowed version's outer trails (they show only part of an orbit, as the long periods are kept).
+
 ## 2026-10-07 · The Flash costs Weight, and she stops dead on landing (CS-225)
 
 - **Asked:** "That is extremely cool, but it feels too strong to be just given away for free now... I especially love the just time concept of her streaking back to others, and I also wish it killed momentum at the end of her landing." Then: "Yeah lets make the weight cost for each flash, no cooldowns, fuck that."

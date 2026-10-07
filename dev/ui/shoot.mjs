@@ -7,7 +7,7 @@ const [pg, name, size = '1280x720', ...steps] = process.argv.slice(2), [w, h] = 
 const pw = playwright(), browser = await pw.chromium.launch({ headless: true, args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=metal'] }).catch(() => pw.chromium.launch({ headless: true, channel: 'chrome', args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=metal'] }));
 const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
 const errs = []; page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-await page.goto('http://localhost:8765/dev/ui/' + pg); await page.waitForTimeout(800);
+await page.goto('http://localhost:8765/dev/ui/' + pg, { waitUntil: 'commit' }); await page.waitForTimeout(1500);
 let n = 0;
 for (let i = 0; i < steps.length; i += 2) {
   if (steps[i]) await page.evaluate(steps[i]);

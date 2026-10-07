@@ -29,30 +29,17 @@ h2 { margin: 0 0 4px; font-size: 19px; font-weight: 650; }
 </head>
 <body>
 <main>
-  <h1>UI language, round 2</h1>
-  <p class="intro">Round 1's verdict: A out, B's blinking neon sign kept and nothing else of B, C's title the closest to the storyboard, and C's HUD the best of the three. Neither was good enough. So this round builds on C. The title is a live 3D scene, and the HUD comes in two versions. Each frame runs live: click into the title and press any key.</p>
-
+  <h1>UI language, round 3</h1>
+  <p class="intro">Round 2's verdict: the title "is awesome", and the Press any key style is "incredible". Not right yet: the viewpoint (the system should be shown moving through the galaxy), the town's glow, the neon logo ("tacky"), the orange, and both HUDs. The UI's direction from here: code, "with small hints and refrences for any actual developers, but be still legible enough for anyone". This round redoes the title. The HUD comes next, once you've seen the pitch.</p>
   <section>
-    <h2>The title</h2>
-    <p class="k">The storyboard's shot: the Sun, Earth's ring city and <b>the beam tying it to the Sun</b>, Mars, Jupiter, Saturn, Neptune, and <b>Pluto barely in frame</b> at the right edge, all in proper perspective. Press any key and the camera <b>warps</b> past Jupiter and Saturn to Pluto. Pluto is painted from New Horizons' images: the heart's ice, Cthulhu's dark belt, the blue haze at its edge. Tombaugh's lights sit just past the day/night line. Then <b>the neon sign blinks on</b> over the menu, as if you'd arrived in town.</p>
-    <div class="row"><a href="title.html" target="_blank">Open full screen</a><a href="title.html?logo=start" target="_blank">The sign lit from the start instead</a></div>
+    <h2>The title: the system as it really moves</h2>
+    <p class="k">The camera rides with the Sun as the galaxy carries it at <b>230 km/s</b> around its centre (the glow in the band behind). The planets' plane is tilted <b>~60°</b> to that heading, so every planet draws a stretched helix. At <b>true speed</b> (the default) the Sun covers about 48 Sun–Earth distances in one Earth year, so the paths stream back almost straight with gentle waves. The corkscrews in the videos come from slowing that drift; the slowed version is linked below. Earth's beam to the Sun is kept. Pluto is unchanged apart from the town, now a faint speck. Click in, press any key.</p>
+    <div class="row"><span>Logo:</span><a href="title.html?logo=1" target="_blank">1 the prompt</a><a href="title.html?logo=2" target="_blank">2 the twin of Press any key</a><a href="title.html?logo=3" target="_blank">3 the release tag</a><span>(or keys 1, 2, 3 in the frame)</span></div>
+    <div class="row"><span>Accent:</span><a href="title.html?accent=mint" target="_blank">mint (a passing build)</a><a href="title.html?accent=violet" target="_blank">violet (a syntax keyword)</a><a href="title.html?accent=white" target="_blank">white (no colour)</a></div>
+    <div class="row"><span>Motion:</span><a href="title.html" target="_blank">true speed</a><a href="title.html?drift=3.2" target="_blank">slowed, the helices visible</a></div>
     <div class="stage" data-w="1280" data-h="720"><iframe src="title.html" title="Title, desktop"></iframe></div>
     <p class="lbl">On the phone (852×393)</p>
     <div class="stage" data-w="852" data-h="393" style="max-width:852px"><iframe src="title.html" title="Title, phone"></iframe></div>
-  </section>
-
-  <section>
-    <h2>The HUD: 1 · The instrument</h2>
-    <p class="k">C's layout, given one system. Corner marks frame the screen, every bar is segmented, the figures are in a wide technical face (Michroma), and every reading sits on its own shade over the lit signs. The clock sits top right with a count to the next wave. White, plus <b>signal orange</b> as the only accent; blue only for the hacked, pink for your partner.</p>
-    <div class="stage" data-w="1280" data-h="720"><iframe src="hud.html?v=1" title="HUD 1, desktop"></iframe></div>
-    <div class="stage" data-w="852" data-h="393" style="max-width:852px"><iframe src="hud.html?v=1&phone=1" title="HUD 1, phone"></iframe></div>
-  </section>
-
-  <section>
-    <h2>The HUD: 2 · The tapes</h2>
-    <p class="k">The same system, built around two tapes, like an aircraft's instruments. <b>Time slides along the top</b>: the next wave is a hatched orange band moving toward the marker, so you <i>see</i> 00:17 coming (the clock runs 6× here so you can see it move). <b>Weight fills along the bottom</b>: one mark per Weight, with each Counter a notch on the same tape. That replaces the separate marks and ladder; the marks can still slash in as they do now. The streak moves to the right edge, clear of the clock.</p>
-    <div class="stage" data-w="1280" data-h="720"><iframe src="hud.html?v=2" title="HUD 2, desktop"></iframe></div>
-    <div class="stage" data-w="852" data-h="393" style="max-width:852px"><iframe src="hud.html?v=2&phone=1" title="HUD 2, phone"></iframe></div>
   </section>
 </main>
 <script>
