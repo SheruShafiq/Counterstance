@@ -31,6 +31,18 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-297 | "Thunderclap is too fast, I don't think it's a problem. Damage scaling with no cieling is also fine, I don't think players will achieve ridiclous speeds easily. We'll worry about Co OP later, hit-stop is a thing, and we are gonna have to tone it down to retain speed for sure." | **built** no ceiling on the damage; hit-stop scaled down with speed; co-op not designed yet |
 | FB-298 | "I like the idea of a heavy slash through on ground and Levi ackerman spinnning beyblade the one that never got built if you are  coming from the air (double jump or grapple etc). Lets get prototyping" | **built** (CS-224): the slash-through on the ground (tiers at 18 and 28 m/s), the beyblade from the air held (FB-064's, never built) |
 
+## 2026-10-07 (in chat): the heavy played; the bodies loved
+
+| # | The user | Status |
+|---|---|---|
+| FB-299 | "Oh my god, I love the enemies tumbling SO much! Why did we not have this before! ENEMIES SHOULD HAVE BEEN THIS REACTIVE TO EVERYTHING, THIS IS SO GOOD! I LOVE IT!" | **approved** (BOARD §5: the reactive enemies, js/bodies.js); why not before: every reaction was a 0.3 s flinch clip and a little push. **Proposed:** reactive to everything, both heroes (CS-224) |
+| FB-300 | "I also really love playing with the shotgun, it' s the most fun weapon. I ADDORE that the shotgun at point blank sends enemies flying too! IT'S SO GOOD! We need to make it a whole system." | **approved** (the point-blank throw); **proposed:** the throw by force as a whole system, every hit of both heroes (CS-224), and Clyde built round the shotgun (CS-222) |
+| FB-301 | "I love that they stick to the wall too, IT'S SO GOOD!" | **approved** (the splat) |
+| FB-302 | "Clyde still feels about as fun as he was 24hrs ago, no improvement yet, I absolutely love this new reactive enemy system though. IT'S SO GOOD!" | **noted** the heavy kit's thrust, boot, finisher and props didn't move him; the fun was the shotgun and the bodies (GDD 3.7d, played) |
+| FB-303 | "I love it, and I want more of it. Ideally if possible for it to be procedural, idk if you did ragdolls, or a scripted animation, but we need this, we need enemies to be more reactive. This is incredible." | **answered** procedural: one thrown body (its speed, gravity, spin, the roof's friction, walls) wearing a few limp poses; not a ragdoll yet. **Proposed:** a true procedural ragdoll (joint by joint, as the hair is), hits by where they land, every hit (CS-224) |
+| FB-304 | "I also love playing shotgun with him, it's the most fun weapon he has. I don't know what that means, but just lettting you know." | **answered** (the reply): one click, the biggest result (a body thrown into the others or onto a wall), at point blank in the thick of it, forgiving to aim; the fists' "shotgun fire on contact" without the fists. **Proposed:** Clyde built round it (CS-222) |
+| FB-305 | "Clyde's kit as a whole is still nowhere near fun." | **noted** CS-222 open; the proposal above |
+
 ## 2026-10-07 (in chat): Clyde, the heavy
 
 | # | The user | Status |

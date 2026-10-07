@@ -12,6 +12,11 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **Checked:** every screen of all three in the browser at 1:1, desktop and phone; fixed what overlapped (the hint over the targeted enemy, the streak's label over the lit sign, the phone's crowded top).
 - **Not checked:** motion (the board is still; the approved HUD's animation carries over unchanged); the clock, times and partner bar are placeholders; nothing in the game changed.
 
+## 2026-10-07 · docs: the heavy played: the bodies approved, the kit not fun yet (CS-222, CS-224)
+
+- **Asked:** "I love the enemies tumbling SO much! ... ENEMIES SHOULD HAVE BEEN THIS REACTIVE TO EVERYTHING"; the shotgun "the most fun weapon he has. I don't know what that means"; "Clyde's kit as a whole is still nowhere near fun".
+- **Recorded:** FB-299 to FB-305; the reactive enemies, the point-blank throw and the splats approved (BOARD §5); GDD 3.7d played, with the read of the shotgun; proposed: CS-224 as a whole system (every hit, both heroes, a true ragdoll), then Clyde round the shotgun. Nothing in the game changed.
+
 ## 2026-10-07 · Clyde, the heavy: a first playable (CS-222); bodies that fly, skid and splat (CS-224)
 
 - **Asked:** "lets rebuild him with the new set of ideas you just suggested see how that feels"; the dream: "a marraige between Modern Warfare 2019's gun play and feel, with Sifu's hand to hand combat mixed in and Apex's + Sojourns movement while having Hulks build ... if CLyde just could be esssentially DOom eternal, I'd be happy too". On the design (GDD 3.7d): "Doom's loop in third person sounds awesome, as long as our animations deliver", "I like the idea of a dedicated melee button", "lets get building". (A build started too early on "lets rebuild him" was stopped before any code: "Wow wow why you already coding?? We were still discussing", FB-295.)
