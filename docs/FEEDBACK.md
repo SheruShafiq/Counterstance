@@ -4,6 +4,14 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-07 (in chat, night): Clyde's style, Vee's turn
+
+| # | The user | Status |
+|---|---|---|
+| FB-401 | "Clyde's animations are fantastic, the reload animations, how he plays around with the gun, it's AWESOME" | **approved** (BOARD §5 with the next pass): the reload a shell at a time, the left hand racking and thumbing shells in |
+| FB-402 | "more of that, I want him to be even more stylistic with the gun and his body, crack his neck, flip around the gun, twist or whatever" | **examined, proposed** (CS-222 flourishes, FB-378 widened): what's loved is the procedural layer on the gun (Gun.pose), so more of it can be built without waiting on the evaluator; when they fire is the question asked |
+| FB-403 | "I also want Vee to have the aniamtions redone and more fun now that we have the animation evaluator update" | **examined, question asked** (CS-207): her strikes are approved; proposed her own personality layer first (the blade's flourishes), the strikes re-cut only where the new curves show a flaw |
+
 ## 2026-10-07 (in chat): the docs, legacy or needed
 
 | # | The user | Status |
