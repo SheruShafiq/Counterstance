@@ -4,6 +4,20 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-07 (in chat): Clyde, every move a blast, played
+
+| # | The user | Status |
+|---|---|---|
+| FB-334 | "Good good good great work, Iam really liking how we are progressing, this is awesome, Clyde's really starting to take shape." | **noted** |
+| FB-335 | "1) Why are my gun upgrades not reflected into my movement? A double barrel for example should mean that much stronger push in movement, similarly the drum should be even crazier, and the last one, the explosive one should be ridiclous" | **proposed** (reply): each rung its own way of moving, with FB-341 |
+| FB-336 | "2) Meat hook works well but isn't nearly as fun for some reason, Iam just pulling into enemies and that's it, there's nothing special about it" | **proposed** (reply): a payoff on arrival, the hook feeding the shells, the slingshot |
+| FB-337 | "3) We need a special dive for him, given that unlike Vee he can reach ridiclous heights much easier." | **proposed** (reply): the meteor, the drop paid by height |
+| FB-338 | "4) THe gun swinigng and pointing in the direction of propulsion isn't very obivious, his animation work across the board is very poor, his walking anaimation sucks, his gun holding sucks, all his animations look exceeedinly awkward" | **proposed** (reply): the blasts read by FX now; his base set (CS-207) next |
+| FB-339 | "5) Good calls u made, and R should let me reload unless I have overflow shells, but if I have even one less shell than base capacity, let me reload." | **approved** the calls; **fixed** R reloads whenever short of a full magazine |
+| FB-340 | "6) I LOVE THE DRUM SO MUCH" | **approved** (BOARD §5) |
+| FB-341 | "7) Shotguns don't feel unique enough, each upgrade should be more distinct" | **proposed** (reply), with FB-335 |
+| FB-342 | "8) Vee's brutal kills are fun, I also love the heavy death FX on Kagero or duelist whatver his name is, more like that, typical finishers like Doom or Sekiro, we don't have the animation budget to pull it off, you are awesome at fx work, so let's do that." | **kept** Vee's brutal kills (FB-326 answered); **proposed** (reply): overkill deaths, FX in place of finishers |
+
 ## 2026-10-07 (in chat): Clyde's shells: kills, holds, Weight, the reload
 
 | # | The user | Status |

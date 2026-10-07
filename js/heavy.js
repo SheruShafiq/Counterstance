@@ -11,8 +11,8 @@
 // default). The mechanics first, then the animation (the user's order): the poses are placeholders.
 //   THE SHELLS    every blast is a shell: the magazine's, then (held) Weight's (Tune: Weight per shell, 4). A kill puts shells back
 //                 (1; a brute 2, the duelist 4, the One Cut 6; an elite one more), past the magazine's size too. Empty, the reload
-//                 starts by itself and it's long (Tune: Shotgun reload, 3.6 s; the gold still finishes it); R does nothing while a
-//                 shell's left. The shells a kill gives during it can be fired
+//                 starts by itself and it's long (Tune: Shotgun reload, 3.6 s; the gold still finishes it); R reloads any time he's
+//                 short of a full magazine, never with the overflow. The shells a kill gives during it can be fired
 //   THE LOADER    attack, jump, Shift: a tap fires one shell; held, another every 0.14 s; let go, one blast of all of them (each shell
 //                 adds the same push: speed as the root of the shells, so the height and the throw grow with each)
 //   THE SHOT      LMB: the ladder all shotguns (clyde.js: the pump, the double barrel, the drum (held it fires, it doesn't load), the

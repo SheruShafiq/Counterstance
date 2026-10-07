@@ -4,6 +4,12 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-07 · Clyde: R reloads whenever short of a full magazine; the drum approved (CS-222)
+
+- **Asked:** "R should let me reload unless I have overflow shells, but if I have even one less shell than base capacity, let me reload"; "I LOVE THE DRUM SO MUCH"; and a batch for next (the rungs moving him differently, the meathook's payoff, a dive, his animation, distinct shotguns, death FX in place of finishers: FB-334 to FB-342, proposed in the reply).
+- **Built:** R reloads whenever he's below the magazine's size (`clyde.js`); the drum in BOARD §5.
+- **Checked:** `node --check`; the `heavy` check. **Not checked:** played.
+
 ## 2026-10-07 · The title: the flight to Pluto without a seam, and 6x the frame rate (CS-202)
 
 - **Asked:** "When zooming into Pluto after pressing play, there's a sudden jump"; "The FPS is understandably a struggle, but I also don't want to sacrifice the visual fidelity".
