@@ -357,9 +357,10 @@ const GAITS = [
   { v: 1.8, A: 0.33, duty: 0.56, lift: 0.12, over: 0, bob: 0.022, fly: 0, hy: -0.025, off: 0 },          // walk
   { v: 7.2, A: 0.34, duty: 0.2, lift: 0.32, over: 0.1, bob: -0.045, fly: 0.05, hy: -0.05, off: -0.04 },   // run
   { v: 10.5, A: 0.35, duty: 0.155, lift: 0.44, over: 0.17, bob: -0.05, fly: 0.07, hy: -0.055, off: -0.06 }, // sprint
-  // the rush (Iansan, measured off the user's clip): about double a sprint's cadence, ~9.5 steps/s at 17 m/s
-  // and climbing with speed, in short snappy contacts, with the feet whipping round in smear arcs
-  { v: 17, A: 0.3, duty: 0.17, lift: 0.46, over: 0.2, bob: -0.04, fly: 0.05, hy: -0.05, off: -0.06 },
+  // the rush: bounding (FB-417, 2026-10-07, the user: "so ducked down and taking 100s of small steps"; it was ~10 steps/s at 17 m/s and the
+  // 14.6 cap past 26, off the Iansan clip): long strides, short contacts and most of each step in the air, ~5.5 steps/s at any rush speed
+  { v: 17, A: 0.5, duty: 0.16, lift: 0.5, over: 0.24, bob: -0.04, fly: 0.12, hy: -0.03, off: -0.04 },
+  { v: 30, A: 0.55, duty: 0.1, lift: 0.52, over: 0.26, bob: -0.03, fly: 0.15, hy: -0.02, off: -0.04 },
 ];
 const _gait = {};
 function gaitAt(v) {
@@ -420,7 +421,7 @@ function procRun(e, out) {
 // The rush: the same body, bounding (the gait table does the flight), leaning further in.
 function procRush(e, out) {
   procRun(e, out);
-  out.lean += d2r(6); out.hdP = -out.lean * 0.45;
+  out.lean = Math.min(out.lean, d2r(26)) + (e.rushCharge || 0) * 0.08; out.hdP = -out.lean * 0.45; // (upright enough to bound: ~45-50° read as ducked, FB-417)
   return out;
 }
 // ─── how a hero carries themselves (CS-189; the user, 2026-10-03: "as expressive as possible with their movements", "Clyde hunches

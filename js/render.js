@@ -485,7 +485,13 @@ const Cam = {
     const HC = (P.def && P.def.cam) || null, fpp = !!(P.fpp && !cine); // the hero's camera (Clyde: over his shoulder; first person)
     this.aimK = damp(this.aimK || 0, P.aiming || (HC && HC.aim) ? 1 : 0, 9, dt);
     if (!P.aiming && this.aimK < 0.98) this.pitch = clamp(this.pitch, lerp(-0.85, -1.4, this.aimK), lerp(0.95, 1.15, this.aimK)); // the range closes back smoothly
-    this.shoulder = damp(this.shoulder, P.aiming ? 0.8 : HC ? HC.shoulder : 0.55, 10, dt);
+    // a hero's parry beat (Clyde's, FB-418: from over his right shoulder his own back hid the limb that parried): the camera eases over his
+    // LEFT shoulder and a little wider, then glides back; held while a flurry keeps coming (one move for the whole flurry). The shoulder
+    // moves the camera and the point it looks at together: a slide, never a turn (rule 5), so the crosshair still points the same way
+    P.beatT = Math.max(0, (P.beatT || 0) - dt); const bt = HC && HC.parryBeat && Settings.get('parryCam') !== false && !fpp ? (P.beatT > 0 ? 1 : 0) : 0;
+    this.beat = damp(this.beat || 0, bt, bt > (this.beat || 0) ? 12 : 4, dt);
+    this.shoulderBase = damp(this.shoulderBase ?? this.shoulder, P.aiming ? 0.8 : HC ? HC.shoulder : 0.55, 10, dt);
+    this.shoulder = lerp(this.shoulderBase, -0.42, this.beat);
     // springs
     this.punchV += (-300 * this.punch - 22 * this.punchV) * dt; this.punch += this.punchV * dt;
     this.kickV.addScaledVector(this.kick, -240 * dt).multiplyScalar(Math.exp(-16 * dt)); this.kick.addScaledVector(this.kickV, dt);
@@ -525,7 +531,7 @@ const Cam = {
       this.look.y = damp(this.look.y, this.lookTarget.y, ky, dt);
       this.look.z = damp(this.look.z, this.lookTarget.z, kf, dt);
       if (airK > 0) { const lim = 0.4 + 1.2 * airK; this.look.y = clamp(this.look.y, this.lookTarget.y - lim, this.lookTarget.y + lim); } // but never loses you
-      const cp = Math.cos(this.pitch), d = this.dist * (1 - (this.aimK || 0) * clamp((-this.pitch - 0.45) / 0.95, 0, 0.6)); // looking steeply up while aiming: in close, so the view clears the roof
+      const cp = Math.cos(this.pitch), d = this.dist * (1 - (this.aimK || 0) * clamp((-this.pitch - 0.45) / 0.95, 0, 0.6)) + 0.6 * (this.beat || 0); // looking steeply up while aiming: in close, so the view clears the roof
       const r = this.right(_v2);
       this.pos.set(this.look.x + Math.sin(this.yaw) * cp * d, this.look.y + Math.sin(this.pitch) * d + 0.4 - this.rushDrop - this.slideDrop, this.look.z + Math.cos(this.yaw) * cp * d).addScaledVector(r, this.shoulder);
       // the swing camera (Imai's ODM cuts: the world turns round a flying body): on the rope, or flying fast, the camera

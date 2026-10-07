@@ -85,6 +85,19 @@ const Gun = {
   AIMP: { pistol: 'C_AIM', shotgun: 'G_SHOTGUN', sniper: 'G_SNIPER', akimbo: 'G_AKIMBO', cannon: 'G_CANNON', pump: 'G_SHOTGUN', double: 'G_SHOTGUN', drum: 'G_SHOTGUN', howitzer: 'G_SHOTGUN' },
   ARMS: ['rR', 'aR', 'yR', 'bY', 'bP', 'bR', 'rL', 'aL', 'yL', 'lY', 'lP', 'grip', 'eR', 'eL'],
   LONG_HANDS: new Set(['shotgun', 'pump', 'double', 'drum', 'howitzer']), // (the long guns his left hand works: racked, loaded, reloaded)
+  // which way he faces (the user, 2026-10-07: "he's always facing in the direction of the camera ... have the TPP camera for him work more
+  // like Fortnite/PUBG"): out of a fight he runs where you push, as Vee does (the body turns him); in one he faces the crosshair, whichever
+  // way his legs go (the strafe, the backpedal). In one = aiming, a shot, a load or a blast, a charge, a parry, and 1.5 s after any of them.
+  // Shots always go to the crosshair; the turn to it is quick (Fortnite's snap), not instant.
+  face(P, dt) {
+    const G = P.gun, H = P.heavy; if (!G || P !== Player) return;
+    if (G.aimT > 0 || G.chargeT > 0.2 || G.spool > 0 || G.form || P.fpp || (H && (H.ld || H.bl || H.hook)) || P.time - (P.lastParryAt ?? -9) < 0.3 || P.guarding) P.fightAt = P.time;
+    P.fighting = P.time - (P.fightAt ?? -9) < 1.5;
+    if (!(P.state === 'free' || P.state === 'dash') || (P.sprint && Math.hypot(P.vx, P.vz) > MV.RUN + 1 && !(G.aimT > 0))) { P.faceYaw = null; return; } // (a sprint faces the run, as ever)
+    if (!P.fighting) { P.faceYaw = null; return; } // (free: the body's own turn to where he's going)
+    const want = Math.atan2(-Math.sin(Cam.yaw), -Math.cos(Cam.yaw)); if (P.faceYaw == null) P.faceYaw = P.yaw; // (his own, kept apart: the body's turn to his running would pull against it)
+    const d = wrapAngle(want - P.faceYaw); P.faceYaw += Math.abs(d) < 0.02 ? d : d * Math.min(1, dt * 28); P.yaw = P.faceYaw; // (~80 ms to come round)
+  },
   pose(P, p, dt) {
     const G = P.gun; if (!G) return;
     if (P === Player && (P.state === 'spreeDash' || P.state === 'spreeSpin' || P.state === 'dome')) return this.specialPose(P, p, dt); // his Counters' own bodies
@@ -769,7 +782,7 @@ const C_LIMB = { chop: ['haL', 'elL'], flick: ['haL', 'elL'], bar: ['haL', 'elL'
 // along a blade, no cut through a fireball). Each limb: the afterimages of it going through (a pale trail of the limb, ~0.1 s), a crack of
 // light where it met, its own sound (audio.js: pChop ... pPalm).
 const Limbs = {
-  set(P, limb, s) { P.limbF = 0; P.limbA = null; P.limb = limb; P.limbT = P.limbT0 = limb === 'chop' || limb === 'flick' ? 0.18 : 0.3; P.limbN = (P.limbN || 0) + 1; P.limbSrc = s && s.src && s.src.alive ? s.src : null; P.limbPrev = null; },
+  set(P, limb, s) { P.beatT = 0.45; P.limbF = 0; P.limbA = null; P.limb = limb; P.limbT = P.limbT0 = limb === 'chop' || limb === 'flick' ? 0.18 : 0.3; P.limbN = (P.limbN || 0) + 1; P.limbSrc = s && s.src && s.src.alive ? s.src : null; P.limbPrev = null; },
   // a light or medium blow (or a shell, a bolt, a wave): the body's parryClip hook. pickFrom cycles in a quick run (the dancer's flurry)
   clip(P, cls, dy, pickFrom, s) {
     const planted = P.onGround && P.state === 'free' && Math.hypot(P.vx, P.vz) < 3, quick = P.time - (P.limbAt ?? -9) < 0.6; P.limbAt = P.time;
@@ -974,9 +987,9 @@ defineHero('clyde', {
   look: DRESS.clyde, build: BUILD.clyde, // his body and clothes (dress.js, CS-006)
   manner: { lean: 0.5, head: 0.8, rate: 0.85, depth: 1.3, bank: 0.65, look: 0.55, stance: { hy: -0.012, lean: -0.05, cLean: -0.03 } }, // heavy: runs tall, head up (it hunched: CS-189), a slow deep breath, wide into a turn, stands back on his heels (anims.js)
   lock: false, // a free-aim shooter (the user, 2026-10-03): no lock, no soft lock, the crosshair always there
-  cam: { shoulder: 0.78, distK: 0.82, aim: true }, // over his right shoulder, a little closer than Vee's, the aiming pitch range
+  cam: { shoulder: 0.78, distK: 0.82, aim: true, parryBeat: true }, // (parryBeat: on his parries the camera eases over his left shoulder: render.js) // over his right shoulder, a little closer than Vee's, the aiming pitch range
   // he faces his crosshair whichever way his legs go (the pose turns the stride: strafes and backpedals); a sprint faces the run
-  postUpdate: (P, dt) => { Limbs.frame(P, dt); if (P.wasSt === 'strain' && P.state === 'free') Flourish.start(P, 'neck'); P.wasSt = P.state; if ((P.state === 'free' || P.state === 'dash') && !(P.sprint && Math.hypot(P.vx, P.vz) > MV.RUN + 1)) P.yaw = Math.atan2(-Math.sin(Cam.yaw), -Math.cos(Cam.yaw)); },
+  postUpdate: (P, dt) => { Limbs.frame(P, dt); if (P.wasSt === 'strain' && P.state === 'free') Flourish.start(P, 'neck'); P.wasSt = P.state; Gun.face(P, dt); },
   reset: (P) => Gun.init(P),
   carry: (P) => P.gun ? { level: P.gun.level } : null, restore: (P, s) => { if (P.gun && s) Gun.setLevel(P, s.level, true); }, // the gun's rung rides with you to another station, as the Weight does (FB-103: "no matter how many parries I have, I always have a handgun": every station change put it back to the pistol)
   enter: (P) => { if (!P.gun) Gun.init(P); Sound.prebake(Sound.GUN_SOUNDS); }, // his rounds rendered ahead, so a storm of them is cheap
