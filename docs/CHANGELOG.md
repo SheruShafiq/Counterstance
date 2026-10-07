@@ -4,6 +4,13 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-07 · The title: the ending connected to the system, and more braams (CS-202)
+
+- **Asked:** Pluto "doesnt feel connected to the rest of the solar system like earth does"; "Love the braaam, more braam like things"; the arrival hit "too high pitched ... how long it goes".
+- **Built:** the ending mirrors the opening. The camera stays on the wide shot's side of Pluto and pushes in (the arc down to 14°); orbits, trails and labels fade with the distance (5 → 0.25 AU) instead of at the start; time slows from a year in ten seconds to real time; the readouts stay and count down (`target = pluto · 2,331 km`). The end frame: the camera 126° round from the Sun (`?phase=`), the view between Pluto and the Sun (`?sunf=`), the two on one line, the lens widening 36° → 50°; the town on the terminator at dawn, so the heart is in the crescent. Pluto's haze lit by the Sun from behind, as New Horizons photographed it leaving. One braam function: soft on the first key, bending down on the jump, deep on the arrival (the high shimmer gone), the whole system's as before; Pluto's chord two octaves lower.
+- **Checked:** the turn rate through the flight (peak 31°/s); 16 frames of the flight; the end frame at three phase angles; levels: the four braams 4-6 dB over their surroundings, no clipping, no errors.
+- **Not checked:** by ear; the crescent's heart is thin at 126° (more daylight means the Sun leaves the frame below ~115°).
+
 ## 2026-10-07 · Clyde: each rung moves him its own way, the meteor, the meathook's pay, the run and its finale (CS-222)
 
 - **Asked:** "Why are my gun upgrades not reflected into my movement? A double barrel ... should mean that much stronger push ... the drum should be even crazier, and ... the explosive one should be ridiclous"; "Shotguns don't feel unique enough"; the meathook "nothing special about it"; "a special dive for him ... make him shoot above himself, to further increase his speed, and crater the ground he drops on"; overkill deaths "as a reward for cool points ... like an ending to a sick combo"; "go for it, implement it all!"

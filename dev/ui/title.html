@@ -89,7 +89,7 @@ canvas { display: block; width: 100%; height: 100%; }
   <div class="stamp fade" id="stamp"><span class="c">// sol · to scale · epoch </span><span class="n" id="epoch">7755.000</span>
 <span class="k">sun.v</span>      = <span class="n">246</span> km/s <span class="c">→ cygnus, 60.6° off the ecliptic</span>
 <span class="k">time.scale</span> = <span class="n" id="rate">1 h/s</span>
-<span class="k">sizes</span>      = <span class="c">true; markers where they'd be < 1 px</span></div>
+<span class="k">target</span>     = <span class="n" id="tgt">earth</span></div>
   <div class="logo fade" id="logo" data-v="1">
     <div class="l l1"><span class="p">&gt;</span>counterstance<span class="cur"></span></div>
     <div class="l l2">Counterstance</div>
@@ -279,9 +279,11 @@ function updatePlanets(year, tailA) {
 // the same dot for Pluto (2026-10-07: "there's a sudden jump")
 const scene2 = new THREE.Scene(), cam2 = new THREE.PerspectiveCamera(36, 16 / 9, 0.001, 1e7), sky2 = sky.clone(); scene2.add(sky2);
 const plutoMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 96), new THREE.MeshStandardMaterial({ map: plutoTexture(), color: 0x8c8c8c, roughness: 1, metalness: 0 })); scene2.add(plutoMesh);
-plutoMesh.add(new THREE.Mesh(new THREE.SphereGeometry(1.025, 96, 64), new THREE.ShaderMaterial({ ...add,
-  vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
-  fragmentShader: 'varying vec3 vN; varying vec3 vV; void main(){ float f = 1.0 - abs(dot(vN, vV)); float a = pow(f, 8.0) * 0.7; gl_FragColor = vec4(vec3(0.42,0.62,1.0) * a, a); }' })));
+// the haze: thin, blue, and brightest where the Sun shines through it from behind, as New Horizons saw it leaving (July 2015)
+const haze = new THREE.Mesh(new THREE.SphereGeometry(1.025, 96, 64), new THREE.ShaderMaterial({ ...add, uniforms: { sun: { value: new V3(1, 0, 0) } },
+  vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vW = normalize((modelMatrix * vec4(normal, 0.0)).xyz); gl_Position = projectionMatrix * mv; }',
+  fragmentShader: 'uniform vec3 sun; varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ float f = 1.0 - abs(dot(vN, vV)); float lit = smoothstep(-0.35, 0.5, dot(vW, sun)); float a = pow(f, 4.5) * (0.08 + 0.75 * lit); gl_FragColor = vec4(vec3(0.42,0.62,1.0) * a, a); }' }));
+scene2.add(haze); haze.scale.setScalar(1);
 const charon = new THREE.Mesh(new THREE.SphereGeometry(606 / 1188, 48, 32), new THREE.MeshStandardMaterial({ color: 0x6c6a6a, roughness: 1 })); charon.position.set(-19591 / 1188, 0, 0); plutoMesh.add(charon); // over the sub-Charon point, opposite Sputnik
 const sun2 = new THREE.DirectionalLight(0xfff0e0, 2.4); scene2.add(sun2); scene2.add(new THREE.AmbientLight(0xffffff, 0.01));
 const sunStar = new THREE.Group(); sunStar.add(sprite(0xffc890, 0.05, 0.9), sprite(0xff9a50, 0.22, 0.12)); scene2.add(sunStar);
@@ -290,18 +292,25 @@ const townPts = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMat
 // the pole: IAU, RA 132.993 Dec -6.163 (Pluto spins backward, axis 119.6 degrees to its orbit); Tombaugh at the heart's west edge (~18N)
 const POLE = (() => { const ra = 132.993 * d2r, de = -6.163 * d2r, eps = 23.4392911 * d2r, q = [Math.cos(de) * Math.cos(ra), Math.cos(de) * Math.sin(ra), Math.sin(de)]; return E2T(q[0], Math.cos(eps) * q[1] + Math.sin(eps) * q[2], -Math.sin(eps) * q[1] + Math.cos(eps) * q[2]).normalize(); })();
 const TOWN_L = new V3(Math.cos(18 * d2r) * Math.cos(-24 * d2r), Math.sin(18 * d2r), -Math.cos(18 * d2r) * Math.sin(-24 * d2r)).normalize(); // the map's L=-24, B=+18
-let SUNDIR = new V3(), CAMDIR = new V3(), CAMUP = new V3();
-function setPluto() {
-  SUNDIR.copy(P.pluto.g.position).negate().normalize(); sun2.position.copy(SUNDIR).multiplyScalar(100); sunStar.position.copy(SUNDIR).multiplyScalar(4e5);
+let SUNDIR = new V3(), CAMDIR = new V3(), CAMUP = new V3(), FEND = new V3();
+const PHASE = (Q.has('phase') ? +Q.get('phase') : 126) * d2r, FOVEND = Q.has('fov') ? +Q.get('fov') : 50, SUNF = Q.has('sunf') ? +Q.get('sunf') : 0.44, TILT = (Q.has('tilt') ? +Q.get('tilt') : -12) * d2r; // ?phase= the angle Sun-Pluto-camera (more: less daylight, the Sun further into frame)
+function setPluto(dir0) {
+  SUNDIR.copy(P.pluto.g.position).negate().normalize(); haze.material.uniforms.sun.value.copy(SUNDIR); sun2.position.copy(SUNDIR).multiplyScalar(100); sunStar.position.copy(SUNDIR).multiplyScalar(4e5);
   // turn Pluto on its real axis until the town is just before sunrise (it spins right-handed about this pole)
   const a1 = new V3().crossVectors(POLE, new V3(0, 1, 0)).normalize(), a2 = new V3().crossVectors(POLE, a1), basis = (phi) => { const A = a1.clone().multiplyScalar(Math.cos(phi)).addScaledVector(a2, Math.sin(phi)); return new THREE.Matrix4().makeBasis(A, POLE, new V3().crossVectors(A, POLE)); };
-  let best = 0, bestErr = 9;
-  for (let i = 0; i < 3600; i++) { const phi = i / 3600 * Math.PI * 2, t = TOWN_L.clone().applyMatrix4(basis(phi)), t2 = TOWN_L.clone().applyMatrix4(basis(phi + 0.01)), el = Math.asin(t.dot(SUNDIR)) / d2r, el2 = Math.asin(t2.dot(SUNDIR)) / d2r;
-    if (el2 > el && Math.abs(el + 4) < bestErr) { bestErr = Math.abs(el + 4); best = phi; } } // just before sunrise: the heart, east of the town, is already in daylight
+  // the ending mirrors the opening (2026-10-07: Pluto "doesnt feel connected to the rest of the solar system like earth does"): the
+  // camera stays on the wide shot's side of Pluto (no swing), turned from the Sun by the phase angle, and frames Pluto with the Sun in it
+  const d0 = (dir0 || wideLook.clone().addScaledVector(wideDir, WIDE[2]).sub(P.pluto.g.position)).clone().normalize(), perp = d0.clone().addScaledVector(SUNDIR, -d0.dot(SUNDIR)).normalize();
+  CAMDIR.copy(SUNDIR).multiplyScalar(Math.cos(PHASE)).addScaledVector(perp, Math.sin(PHASE)).normalize();
+  // Pluto turned on its real axis until the town sits on the terminator just before sunrise
+  const pick = (rising) => { let best = 0, err = 9; for (let i = 0; i < 3600; i++) { const phi = i / 3600 * Math.PI * 2, t = TOWN_L.clone().applyMatrix4(basis(phi)), t2 = TOWN_L.clone().applyMatrix4(basis(phi + 0.01)), el = Math.asin(t.dot(SUNDIR)) / d2r, el2 = Math.asin(t2.dot(SUNDIR)) / d2r;
+    if ((el2 > el) === rising && Math.abs(el + 3) < err) { err = Math.abs(el + 3); best = phi; } } return best; };
+  const best = pick(true); // dawn: the heart, east of the town, is in the daylight on the crescent
   plutoMesh.quaternion.setFromRotationMatrix(basis(best));
   const town = TOWN_L.clone().applyMatrix4(basis(best));
-  const heart = new V3(Math.cos(14 * d2r) * Math.cos(-8 * d2r), Math.sin(14 * d2r), -Math.cos(14 * d2r) * Math.sin(-8 * d2r)).applyMatrix4(basis(best));
-  CAMDIR.copy(heart).addScaledVector(town, 0.6).addScaledVector(SUNDIR, 0.35).normalize(); CAMUP.copy(POLE).addScaledVector(CAMDIR, -POLE.dot(CAMDIR)).normalize();
+  // the end frame: looking between Pluto and the Sun, the two on one horizontal line (the Sun on the right), tilted a little
+  FEND.copy(CAMDIR).negate().lerp(SUNDIR, SUNF).normalize();
+  CAMUP.crossVectors(SUNDIR, CAMDIR.clone().negate()).normalize(); if (SUNDIR.dot(new V3().crossVectors(FEND, CAMUP)) < 0) CAMUP.negate(); CAMUP.applyAxisAngle(FEND, TILT);
   // the town: a few hundred dim lights, as a small town would look from orbit (2026-10-07: no glow)
   const e1 = new V3().crossVectors(TOWN_L, new V3(0, 1, 0)).normalize(), e2 = new V3().crossVectors(e1, TOWN_L), pts = [], cols = [], c = new THREE.Color();
   const put = (u, v, hex, k) => { const q = TOWN_L.clone().addScaledVector(e1, u).addScaledVector(e2, v).normalize().multiplyScalar(1.002); pts.push(q.x, q.y, q.z); c.set(hex).multiplyScalar(k); cols.push(c.r, c.g, c.b); };
@@ -320,7 +329,7 @@ const Snd = (() => {
   let ac = null, master, dry, wet, white, brown, shaper, set = Q.get('sfx') === 'abyss' ? 'abyss' : 'organ', muted = false;
   let chord = null, sub = null, beam = null, flightV = null, near = 0, wide = 0, phase = 0;
   const N = (n) => 27.5 * Math.pow(2, n / 12); // semitones above A0
-  const CH = { open: [12, 19, 24, 27, 31], whole: [8, 15, 20, 24, 27, 32, 36], flight: [10, 17, 22, 26, 29, 34], cold: [51, 58, 63, 67] }; // Am, F(add9), G, C high
+  const CH = { open: [12, 19, 24, 27, 31], whole: [8, 15, 20, 24, 27, 32, 36], flight: [10, 17, 22, 26, 29, 34], cold: [27, 34, 39, 43] }; // the cold chord now C3-E4 (it was C5-E6) // Am, F(add9), G, C high
   const lin = (g, v, t, d = 0.05) => g.gain.setTargetAtTime(v, t, d);
   function init() {
     if (ac) { ac.resume(); return; }
@@ -372,9 +381,20 @@ const Snd = (() => {
     sub.frequency.setTargetAtTime(N(CH[name][0]), t, 1.5); // the chord's root (an octave lower sat near 22 Hz: no speaker plays it, and it ate the headroom)
   }
   const on = () => ac && ac.state === 'running' && !muted;
+  // the braam: detuned saws on a root, its octaves and fifth, through a shaper; a filter that opens fast and closes slow; a sub that drops;
+  // a blast of brown noise. Low roots only (2026-10-07: the arrival's high shimmer was "a little annoying how long it goes and how high it is")
+  function braam(t, root, level = 0.34, len = 7, bend = 1) {
+    const g = ac.createGain(); g.gain.value = 0; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2; const sh = shaper(set === 'abyss' ? 5 : 2.5);
+    for (const [mul, dt] of [[1, -9], [1, 8], [2, -6], [2, 7], [3, 0], [4, 5]]) { const o = mkOsc('sawtooth', root * mul); o.detune.value = dt; if (bend !== 1) o.frequency.exponentialRampToValueAtTime(root * mul * bend, t + len * 0.6); o.connect(sh); o.start(t); o.stop(t + len + 2); }
+    sh.connect(lp); lp.connect(g); g.connect(dry); g.connect(wet);
+    lp.frequency.setValueAtTime(110, t); lp.frequency.exponentialRampToValueAtTime(1500, t + 0.42); lp.frequency.exponentialRampToValueAtTime(240, t + len * 0.7);
+    env(g, t, 0.18, (set === 'abyss' ? 1.25 : 1) * level, len);
+    const s = mkOsc('sine', root), sg = ac.createGain(); s.frequency.setValueAtTime(root, t); s.frequency.exponentialRampToValueAtTime(root * 0.62, t + len * 0.6); s.connect(sg); sg.connect(dry); env(sg, t, 0.08, Math.min(1, level * 2.8), len * 0.7); s.start(t); s.stop(t + len);
+    const nz = src(brown), nl = ac.createBiquadFilter(); nl.type = 'lowpass'; nl.frequency.value = 220; const ng = ac.createGain(); nz.connect(nl); nl.connect(ng); ng.connect(dry); ng.connect(wet); env(ng, t, 0.2, Math.min(0.8, level * 1.8), len * 0.45); nz.start(t); nz.stop(t + len);
+  }
   const env = (g, t0, a, peak, d) => { g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + d); };
   return {
-    init, bloomed: false, labelled: false,
+    init() { init(); braam(ac.currentTime + 0.15, N(12), 0.16, 8); }, bloomed: false, labelled: false,
     mute() { if (!ac) return; muted = !muted; master.gain.setTargetAtTime(muted ? 0 : 0.7, ac.currentTime, 0.05); },
     toggle() { if (!ac) return; set = set === 'organ' ? 'abyss' : 'organ'; if (chord) setChord(chord.name, 2, chord.out.gain.value || 0.2); return set; },
     reset() { this.bloomed = false; this.labelled = false; if (ac) setChord('open', 3, 0.05); },
@@ -384,13 +404,7 @@ const Snd = (() => {
     // the whole system: a braam into the full chord
     bloom() { this.bloomed = true; if (!on()) return 0; const t0 = ac.currentTime, t = t0 + 0.32, root = N(CH.whole[0]); // a beat of near-silence before the hit: weight is contrast
       chord.out.gain.setTargetAtTime(0.004, t0, 0.05); lin(sub.g, 0, t0, 0.05);
-      const g = ac.createGain(); g.gain.value = 0; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2; const sh = shaper(set === 'abyss' ? 5 : 2.5);
-      for (const [mul, dt] of [[1, -9], [1, 8], [2, -6], [2, 7], [3, 0], [4, 5]]) { const o = mkOsc('sawtooth', root * mul); o.detune.value = dt; o.connect(sh); o.start(t); o.stop(t + 9); }
-      sh.connect(lp); lp.connect(g); g.connect(dry); g.connect(wet);
-      lp.frequency.setValueAtTime(120, t); lp.frequency.exponentialRampToValueAtTime(1600, t + 0.45); lp.frequency.exponentialRampToValueAtTime(260, t + 5);
-      env(g, t, 0.18, set === 'abyss' ? 0.42 : 0.34, 7);
-      const s = mkOsc('sine', root), sg = ac.createGain(); s.frequency.setValueAtTime(root, t); s.frequency.exponentialRampToValueAtTime(root * 0.62, t + 4); s.connect(sg); sg.connect(dry); env(sg, t, 0.08, 0.95, 5); s.start(t); s.stop(t + 6);
-      const nz = src(brown), nl = ac.createBiquadFilter(); nl.type = 'lowpass'; nl.frequency.value = 220; const ng = ac.createGain(); nz.connect(nl); nl.connect(ng); ng.connect(dry); ng.connect(wet); env(ng, t, 0.2, 0.6, 3); nz.start(t); nz.stop(t + 4);
+      braam(t, root, 0.34, 7);
       setTimeout(() => { setChord('whole', 2.5, 0.15); chord.lp.frequency.setTargetAtTime(set === 'abyss' ? 1200 : 3200, ac.currentTime, 1); lin(sub.g, 0.1, ac.currentTime, 1.5); }, 320); return 0; },
     key(k = 1) { if (!on()) return; const t = ac.currentTime + 0.005, n = src(white), bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2200 + Math.random() * 1400; bp.Q.value = 1.1; const g = ac.createGain(); n.connect(bp); bp.connect(g); g.connect(dry); env(g, t, 0.001, 0.18 * k, 0.03); n.start(t, Math.random()); n.stop(t + 0.06);
       const o = mkOsc('sine', 140 + Math.random() * 30), g2 = ac.createGain(); o.frequency.exponentialRampToValueAtTime(70, t + 0.05); o.connect(g2); g2.connect(dry); g2.connect(wet); env(g2, t, 0.002, 0.3 * k, 0.07); o.start(t); o.stop(t + 0.12); },
@@ -399,23 +413,21 @@ const Snd = (() => {
     // the jump: a reversed swell into the flight's chord
     go() { if (!on()) return; const t = ac.currentTime, n = src(white), hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.setValueAtTime(400, t); hp.frequency.exponentialRampToValueAtTime(4000, t + 1.4); const g = ac.createGain(); n.connect(hp); hp.connect(g); g.connect(wet); g.connect(dry);
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 1.4); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.8); n.start(t); n.stop(t + 2);
-      lin(beam, 0, t, 0.3); setChord('flight', 3, 0.1); },
+      lin(beam, 0, t, 0.3); setChord('flight', 3, 0.1); braam(t + 0.05, N(10), 0.26, 6, 0.84); },
     flight(speed) { if (!on()) return; const t = ac.currentTime, sp = Math.min(1.2, speed), F = flightV; phase = (phase + sp * 0.012) % 1;
       F.vs.forEach((v) => { const oct = (v.i + phase) % 8, f = 24 * Math.pow(2, oct), x = (oct - 4) / 1.6; v.o.frequency.setTargetAtTime(f, t, 0.02); v.og.gain.setTargetAtTime(Math.exp(-x * x) * 0.09, t, 0.05); });
       lin(F.g, 0.6 * Math.min(1, sp * 1.4), t, 0.15); lin(F.rg, 0.4 * sp, t, 0.1); lin(F.agn, 0.07 * sp, t, 0.1); F.ab.frequency.setTargetAtTime(500 + 1800 * sp, t, 0.1); },
     // the arrival: a deep impact under a reversed cymbal, then Pluto's cold chord
     arrive() { if (!on()) return; const t0 = ac.currentTime, t = t0 + 0.34; // the flight sucks out, then the hit
       lin(flightV.g, 0, t0, 0.06); lin(flightV.rg, 0, t0, 0.08); lin(flightV.agn, 0, t0, 0.06); chord.out.gain.setTargetAtTime(0.003, t0, 0.05);
-      const o = mkOsc('sine', 55), g = ac.createGain(); o.frequency.setValueAtTime(58, t); o.frequency.exponentialRampToValueAtTime(27, t + 3); o.connect(g); g.connect(dry); g.connect(wet); env(g, t, 0.015, 1.0, 4); o.start(t); o.stop(t + 5);
-      const th = mkOsc('sawtooth', 41), sh = shaper(4), tl = ac.createBiquadFilter(); tl.type = 'lowpass'; tl.frequency.value = 320; const tg = ac.createGain(); th.connect(sh); sh.connect(tl); tl.connect(tg); tg.connect(dry); tg.connect(wet); env(tg, t, 0.008, 0.55, 1.6); th.start(t); th.stop(t + 2.5);
-      [N(63), N(70), N(75), N(79)].forEach((f, i) => { const s = mkOsc('sine', f), sg = ac.createGain(); s.connect(sg); sg.connect(wet); env(sg, t + 0.1 + i * 0.12, 0.02, 0.04, 5); s.start(t); s.stop(t + 7); });
+      braam(t, N(3), 0.4, 5.5);
       setTimeout(() => setChord('cold', 5, 0.07), 340); lin(sub.g, 0.08, t + 1, 3); sub.frequency.setTargetAtTime(N(3), t, 2); },
     update() {},
   };
 })();
 
 // ═══ the camera ═══
-const ui = Object.fromEntries(['press', 'logo', 'term', 'stamp', 'foot', 'where', 'again', 'rate', 'epoch', 'typed', 'boot'].map((k) => [k, document.getElementById(k)]));
+const ui = Object.fromEntries(['press', 'logo', 'term', 'stamp', 'foot', 'where', 'again', 'rate', 'epoch', 'typed', 'boot', 'tgt'].map((k) => [k, document.getElementById(k)]));
 ui.logo.dataset.v = Q.get('logo') || '1';
 // one prompt (2026-10-07: "Why are there two press any keys now...?"): a browser starts sound only on a key, so the title waits on black
 // with the logo and PRESS ANY KEY; that key starts the sound and the opening, which then runs on by itself to Pluto (any key skips ahead)
@@ -429,16 +441,16 @@ function frameWide() { // the Sun in the middle, seen side-on to Pluto; the dist
   wideLook.set(0, 0, 0); WIDE[2] = Math.abs(pp.dot(R)) / (0.92 * tanH) + pp.dot(wideDir);
 }
 const easeIO = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, clamp01 = (x) => Math.max(0, Math.min(1, x)), sm = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-const PULL = 16, HOLD = 9, D0 = RE * 7, FLY = 8, ARC = Q.has('arc') ? +Q.get('arc') * d2r : -0.6;
+const PULL = 16, HOLD = 9, D0 = RE * 7, FLY = 8, ARC = Q.has('arc') ? +Q.get('arc') * d2r : -0.25;
 const GATE = !STILL && !Q.has('nogate'); let state = STILL === 'wide' ? 'wide' : GATE ? 'boot' : 'pull', T = STILL === 'wide' ? PULL : 0, fT = 0, flight = null, active = 1, vis = 1, tailK = 0;
 const camPos = new V3(), camLook = new V3();
 function go() {
-  if (state !== 'pull' && state !== 'wide') return; state = 'fly'; Snd.go(); fT = 0; setPluto();
-  const pp = P.pluto.g.position; flight = { from: cam.position.clone(), look0: camLook.clone(), d0: cam.position.distanceTo(pp), dir0: cam.position.clone().sub(pp).normalize() };
-  for (const k of ['press', 'stamp', 'foot']) ui[k].style.opacity = 0; ui.logo.style.opacity = 0;
+  if (state !== 'pull' && state !== 'wide') return; state = 'fly'; Snd.go(); fT = 0;
+  const pp = P.pluto.g.position; flight = { from: cam.position.clone(), look0: camLook.clone(), d0: cam.position.distanceTo(pp), dir0: cam.position.clone().sub(pp).normalize(), visT: 1 }; setPluto(flight.dir0);
+  for (const k of ['press', 'foot']) ui[k].style.opacity = 0; ui.logo.style.opacity = 0; // the readouts stay through the flight, counting down
 }
 function arrive() { // in steps: the logo, then the prompt typing, then the output printed line by line, then where you are
-  state = 'menu'; ui.logo.classList.add('small'); Snd.arrive();
+  state = 'menu'; ui.logo.classList.add('small'); Snd.arrive(); ui.stamp.style.opacity = 0;
   const outLines = [...ui.term.querySelectorAll('.dim, .row, .ps2')]; outLines.forEach((l) => l.classList.add('hid'));
   setTimeout(() => { ui.logo.style.opacity = 1; }, 200);
   setTimeout(() => { ui.term.classList.add('on'); const s = 'counterstance --help'; let i = 0; ui.typed.textContent = '';
@@ -446,7 +458,7 @@ function arrive() { // in steps: the logo, then the prompt typing, then the outp
       setTimeout(() => { Snd.key(0.9); outLines.forEach((l, j) => setTimeout(() => { l.classList.remove('hid'); Snd.tick(1500 + j * 90, 0.35); }, 120 + j * 70)); }, 260); } }, 48 + Math.random() * 30); }, 900);
   setTimeout(() => { ui.where.classList.add('on'); ui.again.classList.add('on'); }, 2600);
 }
-function reset() { state = 'pull'; T = 0; active = 1; Snd.reset(); cam.up.set(0, 1, 0); ui.logo.classList.remove('small'); ui.logo.style.opacity = 1; ui.term.classList.remove('on'); ui.where.classList.remove('on'); ui.again.classList.remove('on'); for (const k of ['stamp', 'foot']) ui[k].style.opacity = 1; }
+function reset() { state = 'pull'; T = 0; active = 1; Snd.reset(); flight = null; cam.fov = cam2.fov = 36; cam.updateProjectionMatrix(); cam2.updateProjectionMatrix(); ui.stamp.style.opacity = 1; cam.up.set(0, 1, 0); ui.logo.classList.remove('small'); ui.logo.style.opacity = 1; ui.term.classList.remove('on'); ui.where.classList.remove('on'); ui.again.classList.remove('on'); for (const k of ['stamp', 'foot']) ui[k].style.opacity = 1; }
 function boot() { if (state !== 'boot') return; Snd.init(); state = 'pull'; T = 0; ui.boot.classList.add('gone'); ui.press.style.opacity = 0; for (const k of ['stamp', 'foot']) ui[k].style.opacity = 1; Snd.key(1); }
 addEventListener('keydown', (e) => { if (e.key === 'm') { Snd.mute(); return; } if (e.key === 's') { Snd.toggle(); return; } if (['1', '2', '3'].includes(e.key)) { ui.logo.dataset.v = e.key; return; } if (state === 'boot') return boot(); Snd.key(1); go(); });
 addEventListener('pointerdown', () => { if (state === 'boot') return boot(); Snd.key(1); go(); });
@@ -467,10 +479,10 @@ updatePlanets(YEAR, 0); frameWide();
 setPluto(); cam2.position.copy(CAMDIR).multiplyScalar(4); cam2.lookAt(0, 0, 0); let warm = true;
 
 let last = performance.now();
-const rateTxt = (r) => r < 1 / 365.25 ? `${(r * 8766).toFixed(r * 8766 < 10 ? 1 : 0)} h/s` : r < 0.1 ? `${(r * 365.25).toFixed(0)} d/s` : `1 yr / ${(1 / r).toFixed(0)} s`;
+const rateTxt = (r) => r < 1 / 31557600 * 1.5 ? 'real time' : r < 1 / 525960 ? `${(r * 525960).toFixed(1)} min/s` : r < 1 / 365.25 ? `${(r * 8766).toFixed(r * 8766 < 10 ? 1 : 0)} h/s` : r < 0.1 ? `${(r * 365.25).toFixed(0)} d/s` : `1 yr / ${(1 / r).toFixed(0)} s`;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); if (PROF) window.__ft.push(now - last); last = now;
-  let rate = 0, tailA = 0; vis += ((state === 'pull' || state === 'wide' ? 1 : 0) - vis) * Math.min(1, dt * 2.5); // orbits and trails fade as the flight starts
+  let rate = 0, tailA = 0; vis += ((state === 'pull' || state === 'wide' ? 1 : flight ? flight.visT : 0) - vis) * Math.min(1, dt * 4); // orbits, trails and labels fade with the distance to Pluto
   if (state === 'boot') { /* black until the first key */ }
   else if (state === 'pull' || state === 'wide') {
     T += dt; const u = clamp01(T / PULL); if (u >= 1) state = 'wide';
@@ -493,10 +505,13 @@ function frame(now) {
     // the arc is only ever close in: the approach aims at the arc's start, and the arc unwinds in the last stretch (it ramped up mid-flight,
     // with the camera far out, and swung the whole system across the screen: "a very violent camera shift", 2026-10-07)
     const idle = Math.max(0, fT - FLY), arc = ARC * (1 - sm(0.62, 1, u)) + Math.sin(idle * 0.06) * 0.06 * sm(0, 4, idle);
-    const dir = flight.dir0.clone().lerp(CAMDIR.clone().applyAxisAngle(CAMUP, ARC), sm(0, 0.62, u)).normalize().applyAxisAngle(CAMUP, arc - ARC), up = new V3(0, 1, 0).lerp(CAMUP, sm(0, 0.62, u)).normalize();
+    const dir = flight.dir0.clone().lerp(CAMDIR.clone().applyAxisAngle(CAMUP, ARC), sm(0, 0.7, u)).normalize().applyAxisAngle(CAMUP, arc - ARC), up = new V3(0, 1, 0).lerp(CAMUP, sm(0.2, 0.9, u)).normalize();
     // one viewing direction for both cameras, so the hand-over between the scenes can't turn the view (it snapped at 567 degrees a second)
-    const toPluto = dir.clone().negate(), offPt = CAMUP.clone().multiplyScalar(0.35).addScaledVector(CAMDIR.clone().cross(CAMUP), -0.25).multiplyScalar(R);
-    const F = pp.clone().addScaledVector(dir, dist).negate().add(flight.look0).normalize().lerp(toPluto, sm(0, 0.5, u)).normalize().lerp(offPt.sub(dir.clone().multiplyScalar(dist)).normalize(), sm(0.55, 1, u)).normalize();
+    const toPluto = dir.clone().negate(), fEnd = toPluto.clone().lerp(SUNDIR, SUNF).normalize();
+    const F = pp.clone().addScaledVector(dir, dist).negate().add(flight.look0).normalize().lerp(toPluto, sm(0, 0.5, u)).normalize().lerp(fEnd, sm(0.5, 1, u)).normalize();
+    flight.visT = sm(Math.log(0.25), Math.log(5), Math.log(dist)); flight.dist = dist;
+    { const f = 36 + (FOVEND - 36) * sm(0.45, 1, u); if (cam.fov !== f) { cam.fov = cam2.fov = f; cam.updateProjectionMatrix(); cam2.updateProjectionMatrix(); } }
+    rate = Math.exp(Math.log(1 / 31557600) + (Math.log(0.1) - Math.log(1 / 31557600)) * flight.visT); YEAR += dt * rate; // time slows back to real time as you arrive: the opening, mirrored
     Snd.flight(Math.abs(Math.log(dist) - (flight.lnd ?? Math.log(dist))) / Math.max(dt, 1e-3) / 4); flight.lnd = Math.log(dist);
     active = dist > 20000 * R ? 1 : 2;
     if (active === 1) { camPos.copy(pp).addScaledVector(dir, dist); camLook.copy(camPos).add(F); cam.up.copy(up); }
@@ -509,11 +524,13 @@ function frame(now) {
     updatePlanets(YEAR, tailK * vis); for (const o of PL) P[o.k].ol.material.opacity = P[o.k].ol0 * vis; cam.position.copy(camPos); cam.lookAt(camLook);
     sunHalo.material.opacity = 0.12 * sm(0.002, 0.05, cam.position.length());
     sky.position.copy(cam.position); rp.scene = scene; rp.camera = cam;
-    const show = (state === 'wide' || state === 'pull') ? sm(0.75, 1, T / PULL) : 0; if (show > 0.05 && !Snd.labelled) { Snd.labelled = true; labels.forEach((l, j) => setTimeout(() => Snd.tick(1700 - j * 80, 0.25), j * 110)); } // labels and the heading, once the system is in view
+    const show = (state === 'wide' || state === 'pull') ? sm(0.75, 1, T / PULL) : vis; if (show > 0.05 && !Snd.labelled) { Snd.labelled = true; labels.forEach((l, j) => setTimeout(() => Snd.tick(1700 - j * 80, 0.25), j * 110)); } // labels and the heading, once the system is in view
     for (const l of labels) { const pp = P[l.o.k].g.position, v = pp.clone().project(cam); l.s.textContent = `r = ${pp.length().toFixed(pp.length() < 2 ? 2 : 1)} au`; l.d.style.opacity = show; l.d.style.left = (v.x * 0.5 + 0.5) * innerWidth + 'px'; l.d.style.top = (-v.y * 0.5 + 0.5) * innerHeight + 'px'; l.d.style.transform = v.x > 0.6 ? 'translate(calc(-100% - 8px), -50%)' : ''; l.d.style.textAlign = v.x > 0.6 ? 'right' : ''; } // near the right edge, the label goes on the left
     { const v = HEAD.clone().multiplyScalar(14).project(cam); headLab.style.opacity = show; headLab.style.left = (v.x * 0.5 + 0.5) * innerWidth + 'px'; headLab.style.top = (-v.y * 0.5 + 0.5) * innerHeight + 'px'; }
   } else { rp.scene = scene2; rp.camera = cam2; for (const l of labels) l.d.style.opacity = 0; headLab.style.opacity = 0; }
-  ui.rate.textContent = rate ? rateTxt(rate) : 'paused'; ui.epoch.textContent = YEAR.toFixed(3);
+  ui.rate.textContent = rate ? rateTxt(rate) : 'paused';
+  { const d = state === 'fly' ? (flight.dist || 0) : state === 'pull' ? cam.position.distanceTo(P.earth.g.position) : cam.position.length(), name = state === 'fly' ? 'pluto' : state === 'pull' && T < PULL * 0.6 ? 'earth' : 'sol';
+    ui.tgt.textContent = `${name} · ${d < 0.01 ? Math.round(d * AU_KM).toLocaleString('en') + ' km' : d.toFixed(d < 10 ? 3 : 1) + ' au'}`; } ui.epoch.textContent = YEAR.toFixed(3);
   if (warm) { warm = false; rp.scene = scene2; rp.camera = cam2; composer.render(); // and the whole system once from the wide shot, for the same reason
     const wc = cam.clone(); wc.position.copy(wideLook).addScaledVector(wideDir, WIDE[2]); wc.lookAt(wideLook); wc.updateMatrixWorld(); tailK = 1; updatePlanets(YEAR, 1); rp.scene = scene; rp.camera = wc; composer.render(); rp.camera = cam; tailK = 0; }
   if (active === 1) { const cp = cam.position.clone(); world.position.copy(cp).negate(); sky.position.set(0, 0, 0); cam.position.set(0, 0, 0); cam.updateMatrixWorld(); const r0 = performance.now(); composer.render(); if (PROF && performance.now() - r0 > 50) console.log('slow render', Math.round(performance.now() - r0), 'ms at T', T.toFixed(2), 'progs', renderer.info.programs.length); cam.position.copy(cp); world.position.set(0, 0, 0); }
@@ -523,7 +540,7 @@ function frame(now) {
 }
 if (STILL === 'pluto') { go(); fT = FLY; arrive(); for (const k of ['press', 'stamp', 'foot']) ui[k].style.opacity = 0; }
 requestAnimationFrame(frame);
-window.__title = { go, reset, cam, cam2, P, THREE, state: () => state, active: () => active };
+window.__title = { go, reset, cam, cam2, P, THREE, state: () => state, active: () => active, dbg: () => ({ SUNDIR, CAMDIR, CAMUP, FEND, sun: sunStar.position.clone() }) };
 </script>
 </body>
 </html>
