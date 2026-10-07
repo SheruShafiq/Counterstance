@@ -10,7 +10,7 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 |---|---|---|
 | FB-448 | "You say you updated the shotgun damage numbers but I still see so many yellow numbers on each shotgun shot..." | **fixed** (with the Clyde session's reading): a blast split into several numbers whenever its pellets differed (a guard breaking partway turned some yellow, the meteor and howitzer counted as ENV); now anything on one enemy within 0.15 s is one number, a broken guard keeps it white with a gold ×2, his blasts aren't ENV |
 | FB-449 | "I like Cyberpunk 2077 UI the most off of the options you just gave me." | **next** the HUD rebuilt toward Cyberpunk 2077's (researched first) |
-| FB-450 | "I like the idea of Earth being wrpaped in thousands of tiny station lights like a jewl, not the idea of it being at the center of every route. And Mars being second and similar too, but we don't have to add that to our existing intro, it's already spectacular. Just the earth's look" | **next** Earth as a jewel: thousands of station lights round it; Mars not in the intro |
+| FB-450 | "I like the idea of Earth being wrpaped in thousands of tiny station lights like a jewl, not the idea of it being at the center of every route. And Mars being second and similar too, but we don't have to add that to our existing intro, it's already spectacular. Just the earth's look" | **built** ~5,000 stations in real orbital shells round Earth (53° constellations, polar, an equatorial band, a 55° middle layer, a few high), gold glints where the Sun catches them, only windows in Earth's shadow, drifting along their orbits; the equatorial ring and elevators kept, the polar pair gone; Mars not in the intro |
 
 ## 2026-10-07 (in chat, late): the options cleanup
 
