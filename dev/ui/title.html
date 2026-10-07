@@ -4,84 +4,76 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Title Prototype</title>
-<!-- CS-202 round 3, 2026-10-07. The storyboard's title ("a distant shot of the entire solar system ... Earth's shining structures and
-     its direct connection to the Sun ... Pluto, barely in frame"; on input the camera "warp-drives forward to the top of Pluto, like
-     Helldivers 2"), and the user's round-2 note: "incorperate the cool fact that our solar systme is also always moving too ... our whole
-     star system is also on the move revolving around the galaxy" (two helix-model videos). The system as it really moves: the Sun at
-     ~230 km/s around the galaxy's centre, its planets' plane ~60 degrees to that motion, so each planet draws a stretched helix.
-     By default the true ratio (the Sun covers ~48 AU in one Earth year: Earth's path is nearly straight); ?drift=3.2 slows
-     the drift so the helices read. ?logo=1|2|3 the three logos (keys 1-3 switch them too). ?still=pluto the arrival. A mockup: index.html
-     never loads it. The UI speaks code (the user, 2026-10-07: "everything should be represented in a coding/software developent like
-     theme with small hints and refrences for any actual developers, but be still legible enough for anyone to play the game"). -->
+<!-- CS-202 round 4, 2026-10-07. The storyboard's title ("a distant shot of the entire solar system ... Earth's shining structures and
+     its direct connection to the Sun, then Mars and Jupiter, then the very distant Neptune and Pluto, barely in frame"), made as
+     accurate as we can (the user: "the camera needs to be much much further back, do some research into our solar system and make it
+     as sceitinfically accurate as possible and then match it with my story"). To scale in AU: the planets where JPL's mean elements put
+     them on 7755-01-01 (extrapolated: right in kind, off by degrees), true eccentricities and inclinations, the ecliptic as three.js'
+     xz plane (ecliptic north is +y). The Sun's heading: 246 km/s toward Cygnus, 60.6 degrees above the ecliptic (the galactic orbit
+     plus the Sun's own motion); the Milky Way laid out by the IAU's galactic frame. Planets are drawn at their true sizes, so far off
+     they are points (a marker of fixed size stands in). It opens on Earth and pulls back until Pluto is barely in frame. Any key flies
+     to Pluto (a second scene, in Pluto radii: floats can't hold Pluto's size at 42 AU). ?still=wide|pluto, ?logo=1|2|3,
+     ?accent=white|mint|violet, ?wide=az,el,dist. A mockup: index.html never loads it. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&family=Saira+Condensed:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@300;400;500&family=JetBrains+Mono:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&family=Saira+Condensed:wght@400;500;600&family=JetBrains+Mono:wght@300;400;500;700&display=swap">
 <style>
-:root { --t: #f2f1ec; --t2: rgba(242,241,236,0.74); --t3: rgba(242,241,236,0.46); --sig: #5ef0a8; --sig-a: rgba(94,240,168,0.14); }
-/* the accent (the user, 2026-10-07: "Iam not a fan of the orange, can it be litteraly anything else"): ?accent=mint (a passing build),
-   violet (a syntax keyword), white (no colour at all). Blue stays the hack's alone */
-:root[data-accent="violet"] { --sig: #c7a2ff; --sig-a: rgba(199,162,255,0.14); }
-:root[data-accent="white"] { --sig: #ffffff; --sig-a: rgba(255,255,255,0.1); }
-html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: var(--t); font-family: "Saira Condensed", sans-serif; }
+:root { --t: #f2f1ec; --t2: rgba(242,241,236,0.74); --t3: rgba(242,241,236,0.45); --t4: rgba(242,241,236,0.28); --sig: #ffffff; }
+/* the accent (2026-10-07: orange out; "Mint isn't great either"): white by default, a terminal's own; selection is inverse video */
+:root[data-accent="mint"] { --sig: #5ef0a8; } :root[data-accent="violet"] { --sig: #c7a2ff; }
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: var(--t); font-family: "JetBrains Mono", monospace; }
 canvas { display: block; width: 100%; height: 100%; }
 .ui { position: fixed; inset: 0; pointer-events: none; }
-.corner { position: absolute; width: 22px; height: 22px; border: 0 solid rgba(242,241,236,0.35); }
+.fade { transition: opacity 0.6s; }
+.corner { position: absolute; width: 22px; height: 22px; border: 0 solid var(--t4); }
 .corner.tl { left: 24px; top: 24px; border-width: 1px 0 0 1px; } .corner.tr { right: 24px; top: 24px; border-width: 1px 1px 0 0; }
 .corner.bl { left: 24px; bottom: 24px; border-width: 0 0 1px 1px; } .corner.br { right: 24px; bottom: 24px; border-width: 0 1px 1px 0; }
-.fade { transition: opacity 0.5s; }
-.stamp { position: absolute; left: 56px; top: 46px; font: 400 12px/1.75 "JetBrains Mono", monospace; color: var(--t3); }
-.stamp .c { color: rgba(242,241,236,0.34); } .stamp .k { color: var(--t2); } .stamp .n { color: var(--sig); }
-.press { position: absolute; left: 50%; bottom: 13%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; font: 600 16px "Saira Condensed"; letter-spacing: 0.32em; text-transform: uppercase; color: var(--t); }
+.stamp { position: absolute; left: 56px; top: 46px; font: 400 12px/1.8 "JetBrains Mono"; color: var(--t3); white-space: pre; }
+.stamp .c { color: var(--t4); } .stamp .k { color: var(--t2); } .stamp .n { color: var(--t); }
+.press { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; font: 600 16px "Saira Condensed"; letter-spacing: 0.32em; text-transform: uppercase; color: var(--t); white-space: nowrap; }
 .press::before, .press::after { content: ""; width: 46px; border-top: 1px solid rgba(242,241,236,0.35); }
 .press i { width: 7px; height: 7px; background: var(--sig); animation: br 1.4s ease-in-out infinite; }
 @keyframes br { 50% { opacity: 0.2; } }
-.foot { position: absolute; right: 56px; bottom: 46px; font: 400 12px/1.75 "JetBrains Mono", monospace; color: var(--t3); text-align: right; }
-.foot b { font-weight: 400; color: var(--t2); } .foot .dot { color: #4fd18b; }
+.foot { position: absolute; right: 56px; bottom: 46px; font: 400 12px/1.8 "JetBrains Mono"; color: var(--t4); text-align: right; }
+.foot b { font-weight: 400; color: var(--t3); }
+.lab { position: absolute; font: 400 11px/1.3 "JetBrains Mono"; color: var(--t3); white-space: nowrap; transform: translate(8px, -50%); transition: opacity 0.4s; }
+.lab small { display: block; font-size: 10px; color: var(--t4); }
+.lab.hi { color: var(--t); } .lab.hi small { color: var(--t3); }
+.head { position: absolute; font: 400 11px "JetBrains Mono"; color: var(--t2); white-space: nowrap; transform: translate(6px, -50%); transition: opacity 0.4s; }
 
-/* the logo: three versions in the press-any-key family (the user, 2026-10-07: the neon sign "looks very tacky and doesn't match the vibe") */
-.logo { position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%); text-align: center; white-space: nowrap; transition: opacity 0.5s; }
+.logo { position: absolute; left: 50%; top: 18%; transform: translate(-50%, -50%); text-align: center; white-space: nowrap; transition: opacity 0.6s; }
 .logo .l { display: none; }
-.logo[data-v="1"] .l1, .logo[data-v="2"] .l2, .logo[data-v="3"] .l3 { display: block; }
-/* 1 · the prompt: the name typed at a terminal, the cursor the press-any-key square */
-.l1 .w { font: 300 clamp(40px, 6.4vw, 84px)/1 "JetBrains Mono", monospace; letter-spacing: -0.02em; color: var(--t); }
-.l1 .w .p { color: var(--sig); margin-right: 0.35em; }
-.l1 .w .cur { display: inline-block; width: 0.5em; height: 0.82em; margin-left: 0.08em; vertical-align: -0.06em; background: var(--sig); animation: br 1.1s steps(1) infinite; }
-.l1 .s { margin-top: 14px; font: 400 14px "JetBrains Mono"; color: var(--t3); }
-/* 2 · the twin of PRESS ANY KEY: the same rules, the same square, larger */
-.l2 .w { display: flex; align-items: center; justify-content: center; gap: 0.5em; font: 500 clamp(30px, 4.6vw, 60px)/1 "Saira Condensed"; letter-spacing: 0.42em; text-transform: uppercase; color: var(--t); padding-left: 0.42em; }
-.l2 .w::before, .l2 .w::after { content: ""; width: 1.4em; border-top: 1px solid rgba(242,241,236,0.4); }
-.l2 .s { margin-top: 16px; font: 400 13px "JetBrains Mono"; letter-spacing: 0.04em; color: var(--t3); }
-.l2 .s i { display: inline-block; width: 7px; height: 7px; background: var(--sig); margin-right: 10px; vertical-align: 1px; }
-/* 3 · the release tag: a wide technical face, versioned like software */
-.l3 .w { font: 400 clamp(30px, 4.8vw, 62px)/1 "Michroma", sans-serif; letter-spacing: 0.12em; color: var(--t); }
-.l3 .w sup { font: 400 0.24em "JetBrains Mono"; letter-spacing: 0; color: var(--sig); vertical-align: 2.6em; margin-left: 0.4em; }
-.l3 .s { margin-top: 16px; font: 400 13px "JetBrains Mono"; color: var(--t3); }
-.l3 .s b { font-weight: 400; color: var(--t2); }
-.logo.small { left: 56px; top: 56px; transform: none; text-align: left; }
-.logo.small .l1 .w { font-size: 38px; } .logo.small .l2 .w { font-size: 26px; justify-content: flex-start; padding-left: 0; } .logo.small .l2 .w::before { display: none; }
-.logo.small .l3 .w { font-size: 28px; } .logo.small .s { font-size: 12px; margin-top: 8px; }
+.logo[data-v="1"] .l1, .logo[data-v="3"] .l3 { display: block; } .logo[data-v="2"] .l2 { display: flex; }
+.l1 { font: 300 clamp(34px, 5vw, 68px)/1 "JetBrains Mono"; letter-spacing: -0.02em; }
+.l1 .p { color: var(--t3); margin-right: 0.35em; }
+.l1 .cur { display: inline-block; width: 0.5em; height: 0.82em; margin-left: 0.08em; vertical-align: -0.06em; background: var(--sig); animation: br 1.1s steps(1) infinite; }
+.l2 { align-items: center; justify-content: center; gap: 0.5em; font: 500 clamp(26px, 3.8vw, 50px)/1 "Saira Condensed"; letter-spacing: 0.42em; text-transform: uppercase; padding-left: 0.42em; }
+.l2::before, .l2::after { content: ""; width: 1.4em; border-top: 1px solid rgba(242,241,236,0.4); }
+.l3 { font: 400 clamp(26px, 3.8vw, 50px)/1 "Michroma"; letter-spacing: 0.12em; }
+.l3 sup { font: 400 0.26em "JetBrains Mono"; letter-spacing: 0; color: var(--t3); vertical-align: 2.4em; margin-left: 0.4em; }
+.logo.small { left: 56px; top: 50px; transform: none; text-align: left; }
+.logo.small .l1 { font-size: 30px; } .logo.small .l2 { font-size: 22px; justify-content: flex-start; padding-left: 0; } .logo.small .l2::before, .logo.small .l2::after { display: none; } .logo.small .l3 { font-size: 22px; }
 
-/* the menu: a word anyone reads, a flag a developer smiles at */
-.menu { position: absolute; left: 56px; bottom: 116px; width: 380px; opacity: 0; transition: opacity 0.6s 0.2s; pointer-events: auto; }
-.menu.on { opacity: 1; }
-.mi { display: grid; grid-template-columns: 30px 1fr auto; align-items: baseline; padding: 9px 12px; border-bottom: 1px solid rgba(242,241,236,0.14); cursor: pointer; }
-.mi:first-child { border-top: 1px solid rgba(242,241,236,0.14); }
-.mi .n { font: 400 12px "JetBrains Mono"; color: var(--t3); }
-.mi .k { font: 600 22px/1.1 "Saira Condensed"; letter-spacing: 0.1em; text-transform: uppercase; color: var(--t2); }
-.mi .s { font: 400 12px "JetBrains Mono"; color: var(--t3); }
-.mi.on, .mi:hover { background: linear-gradient(90deg, var(--sig-a), transparent); box-shadow: inset 2px 0 0 var(--sig); }
-.mi.on .k, .mi:hover .k { color: var(--t); } .mi.on .n, .mi:hover .n { color: var(--sig); }
-.where { position: absolute; right: 56px; bottom: 46px; text-align: right; font: 400 12px/1.75 "JetBrains Mono"; color: var(--t3); opacity: 0; transition: opacity 0.6s 0.4s; }
-.where b { display: block; font: 600 17px "Saira Condensed"; letter-spacing: 0.2em; color: var(--t); }
+/* the menu as a terminal (the user, 2026-10-07: "Maybe we should make the UI look like operating the terminal???"): plain words to
+   read, the flags for the developers; the selected line in inverse video, as a shell's own selection */
+.term { position: absolute; left: 56px; bottom: 96px; font: 400 15px/1.75 "JetBrains Mono"; color: var(--t2); opacity: 0; transition: opacity 0.5s 0.2s; pointer-events: auto; white-space: pre; }
+.term.on { opacity: 1; }
+.term .ps { color: var(--t3); } .term .cmd { color: var(--t); } .term .dim { color: var(--t4); }
+.term .row { display: grid; grid-template-columns: 22px 120px 250px auto; align-items: baseline; padding: 1px 10px 1px 0; cursor: pointer; }
+.term .row b { font-weight: 700; color: var(--t); font-size: 18px; } .term .row .d { color: var(--t3); } .term .row .f { color: var(--t4); }
+.term .row.on { background: var(--sig); } .term .row.on * { color: #000 !important; }
+.term .cur { display: inline-block; width: 0.6em; height: 1.05em; vertical-align: -0.2em; background: var(--sig); animation: br 1.1s steps(1) infinite; }
+.where { position: absolute; right: 56px; bottom: 46px; text-align: right; font: 400 12px/1.8 "JetBrains Mono"; color: var(--t3); opacity: 0; transition: opacity 0.6s 0.4s; white-space: pre; }
+.where b { font-weight: 400; color: var(--t); }
 .where.on { opacity: 1; }
 .again { position: absolute; right: 56px; top: 46px; font: 400 12px "JetBrains Mono"; color: var(--t3); opacity: 0; transition: opacity 0.6s 1s; pointer-events: auto; cursor: pointer; }
 .again.on { opacity: 1; }
 @media (max-width: 700px), (max-height: 450px) {
-  .stamp { display: none; } .foot { right: 28px; bottom: 20px; font-size: 10px; }
-  .menu { left: 28px; bottom: 20px; width: 290px; } .mi { padding: 4px 10px; } .mi .k { font-size: 17px; }
-  .where { right: 28px; bottom: 20px; } .again { right: 28px; top: 20px; }
-  .logo.small { left: 28px; top: 22px; } .logo.small .l1 .w { font-size: 26px; } .logo.small .l2 .w { font-size: 18px; } .logo.small .l3 .w { font-size: 18px; } .logo.small .s { display: none; }
-  .press { bottom: 10%; }
+  .stamp, .lab small { display: none; } .foot { right: 28px; bottom: 18px; font-size: 10px; }
+  .logo { top: 16%; } .press { bottom: 9%; }
+  .term { left: 28px; bottom: 16px; font-size: 12px; line-height: 1.6; } .term .row { grid-template-columns: 18px 86px 170px; } .term .row .f { display: none; } .term .row b { font-size: 14px; }
+  .where { right: 28px; bottom: 18px; font-size: 10px; } .again { right: 28px; top: 18px; }
+  .logo.small { left: 28px; top: 20px; } .logo.small .l1 { font-size: 20px; } .logo.small .l2, .logo.small .l3 { font-size: 15px; }
 }
 </style>
 </head>
@@ -89,21 +81,24 @@ canvas { display: block; width: 100%; height: 100%; }
 <canvas id="c"></canvas>
 <div class="ui" id="ui">
   <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
-  <div class="stamp fade" id="stamp"><span class="c">// sol, as it really moves</span><br><span class="k">sun.v</span> = <span class="n">230</span> km/s <span class="c">→ around Sgr A*</span><br><span class="k">ecliptic</span> ∠ <span class="n">60°</span> <span class="c">to the heading</span><br><span class="k">t</span> = <span id="clock">23:42:18</span> CT</div>
-  <div class="logo" id="logo" data-v="1">
-    <div class="l l1"><div class="w"><span class="p">&gt;</span>counterstance<span class="cur"></span></div><div class="s">// a game about answering</div></div>
-    <div class="l l2"><div class="w">Counterstance</div><div class="s"><i></i>a game about answering</div></div>
-    <div class="l l3"><div class="w">COUNTERSTANCE<sup>v7755</sup></div><div class="s"><b>main</b> · a game about answering</div></div>
+  <div class="stamp fade" id="stamp"><span class="c">// sol · to scale · epoch </span><span class="n" id="epoch">7755.000</span>
+<span class="k">sun.v</span>      = <span class="n">246</span> km/s <span class="c">→ cygnus, 60.6° off the ecliptic</span>
+<span class="k">time.scale</span> = <span class="n" id="rate">1 h/s</span>
+<span class="k">sizes</span>      = <span class="c">true; markers where they'd be < 1 px</span></div>
+  <div class="logo fade" id="logo" data-v="1">
+    <div class="l l1"><span class="p">&gt;</span>counterstance<span class="cur"></span></div>
+    <div class="l l2">Counterstance</div>
+    <div class="l l3">COUNTERSTANCE<sup>v7755</sup></div>
   </div>
   <div class="press fade" id="press"><i></i>Press any key</div>
-  <div class="foot fade" id="foot">headphones on<br><b>build 0.9.7755</b> · <span class="dot">●</span> a1f3c9e</div>
-  <nav class="menu" id="menu">
-    <div class="mi on"><span class="n">01</span><span class="k">New game</span><span class="s">--with-ai</span></div>
-    <div class="mi"><span class="n">02</span><span class="k">Co-op</span><span class="s">--room &lt;name&gt;</span></div>
-    <div class="mi"><span class="n">03</span><span class="k">Settings</span><span class="s">.config</span></div>
-    <div class="mi"><span class="n">04</span><span class="k">Exit</span><span class="s">exit(0)</span></div>
-  </nav>
-  <div class="where" id="where"><b>TOMBAUGH</b>pluto.regions["tombaugh"] · 39.5 AU</div>
+  <div class="foot fade" id="foot"><b>build 0.9.7755</b> · a1f3c9e</div>
+  <div class="term" id="term"><span class="ps">tombaugh@pluto:~$</span> <span class="cmd" id="typed"></span>
+<span class="dim">usage: counterstance &lt;command&gt; [flags]</span>
+
+<div class="row on"><span>›</span><b>new</b><span class="d">start the story</span><span class="f">--with-ai | --with &lt;friend&gt;</span></div><div class="row"><span> </span><b>settings</b><span class="d">video, audio, controls</span><span class="f">~/.config/counterstance</span></div><div class="row"><span> </span><b>exit</b><span class="d">leave</span><span class="f">exit(0)</span></div>
+<span class="ps">tombaugh@pluto:~$</span> <span class="cur"></span></div>
+  <div class="where" id="where"><b>pluto</b> · tombaugh regio
+r = 42.4 au · light from earth 5.9 h</div>
   <div class="again" id="again">▸ replay()</div>
 </div>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
@@ -114,95 +109,58 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-const Q = new URLSearchParams(location.search), STILL = Q.get('still'), REAL = !Q.get('drift') || Q.get('drift') === 'real'; // true speed by default; ?drift=3.2 slows it so the helices read
-document.documentElement.dataset.accent = Q.get('accent') || 'mint';
-const ACC = getComputedStyle(document.documentElement).getPropertyValue('--sig').trim();
-const canvas = document.getElementById('c'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
-const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 16 / 9, 0.01, 6000);
-const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, cam));
-const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.85, 0.55, 0.6); composer.addPass(bloom); composer.addPass(new OutputPass());
-
+const Q = new URLSearchParams(location.search), STILL = Q.get('still');
+document.documentElement.dataset.accent = Q.get('accent') || 'white';
+const V3 = THREE.Vector3, d2r = Math.PI / 180, AU_KM = 149597870.7, DPR = Math.min(devicePixelRatio, 2);
+const E2T = (x, y, z) => new V3(x, z, -y); // ecliptic (x to the equinox, z north) to three.js (y up)
+const canvas = document.getElementById('c'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true });
+renderer.setPixelRatio(DPR); renderer.toneMapping = THREE.ACESFilmicToneMapping;
 const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
   r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.1, 'rgba(255,255,255,0.6)'); r.addColorStop(0.3, 'rgba(255,255,255,0.16)'); r.addColorStop(0.6, 'rgba(255,255,255,0.03)'); r.addColorStop(0.95, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
-const glow = (color, size, opacity = 1) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false })); s.scale.setScalar(size); return s; };
-const dotMat = (color, size, opacity = 1) => new THREE.PointsMaterial({ color, size, map: glowTex, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true });
+const add = { blending: THREE.AdditiveBlending, transparent: true, depthWrite: false };
+const sprite = (color, size, opacity = 1, att = false) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, opacity, sizeAttenuation: att, ...add })); s.scale.setScalar(size); return s; };
 
-// ── the galaxy, at infinity (it follows the camera): the Milky Way's band along the galactic plane (world xz), its bright centre
-// toward -z. The Sun's heading (+x) runs along the band, at right angles to the centre: it orbits it.
-const sky = new THREE.Group(); scene.add(sky);
-{
-  const N = 26000, p = new Float32Array(N * 3), c = new Float32Array(N * 3), col = new THREE.Color();
+// ── the frames: the Sun's heading and the galaxy, in ecliptic coordinates (worked out from the IAU galactic frame, J2000)
+const HEAD = E2T(0.4653, -0.1558, 0.8713).normalize(), V_SUN = 246 * 3.15576e7 / AU_KM; // 246 km/s, ~51.9 AU a year
+const GC = E2T(-0.0549, -0.9938, -0.0965).normalize(), GNP = E2T(-0.8677, -0.0004, 0.4971).normalize(), GY = new V3().crossVectors(GNP, GC);
+function buildSky(scene) { // the Milky Way: a band of stars along the galactic plane, thicker and warmer toward the centre in Sagittarius
+  const sky = new THREE.Group(); scene.add(sky);
+  const N = 30000, p = new Float32Array(N * 3), c = new Float32Array(N * 3), col = new THREE.Color(), R = 5e5;
   for (let i = 0; i < N; i++) {
-    const band = i < N * 0.72, lon = Math.random() * Math.PI * 2, toC = Math.cos(lon + Math.PI / 2); // toC: 1 toward the centre (-z)
-    const lat = band ? (Math.random() - 0.5) * (Math.random() < 0.7 ? 0.12 : 0.36) * (1 + 0.8 * Math.max(0, toC)) : Math.asin(Math.random() * 2 - 1);
-    const v = new THREE.Vector3(Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon)).multiplyScalar(3000); p.set([v.x, v.y, v.z], i * 3);
-    const warm = band ? Math.max(0, toC) : 0; col.setRGB(0.75 + 0.25 * warm, 0.78 + 0.1 * warm, 0.95 - 0.35 * warm).multiplyScalar((band ? 0.25 + 0.55 * Math.random() * (0.6 + 0.6 * warm) : 0.3 + 0.7 * Math.random() * Math.random())); c.set([col.r, col.g, col.b], i * 3);
+    const band = i < N * 0.7, lon = Math.random() * Math.PI * 2, toC = Math.max(0, Math.cos(lon));
+    const lat = band ? (Math.random() - 0.5) * (0.06 + 0.3 * Math.pow(Math.random(), 3)) * (1 + 1.5 * toC * toC) : Math.asin(Math.random() * 2 - 1);
+    const v = GC.clone().multiplyScalar(Math.cos(lat) * Math.cos(lon)).addScaledVector(GY, Math.cos(lat) * Math.sin(lon)).addScaledVector(GNP, Math.sin(lat)).multiplyScalar(R); p.set([v.x, v.y, v.z], i * 3);
+    const w = band ? toC : 0, b = band ? 0.18 + 0.5 * Math.random() * (0.5 + 0.8 * w) : 0.25 + 0.75 * Math.pow(Math.random(), 3);
+    col.setRGB(0.78 + 0.22 * w, 0.8 + 0.08 * w, 0.95 - 0.3 * w).multiplyScalar(b); c.set([col.r, col.g, col.b], i * 3);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-  sky.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 1.4, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
-  // the band's haze and the bulge of the centre, Sagittarius A* inside it
-  for (let i = 0; i < 90; i++) { const lon = i / 90 * Math.PI * 2, toC = Math.max(0, Math.cos(lon + Math.PI / 2)), s = glow(toC > 0.2 ? 0xffd2a0 : 0x9fb4ff, 900 + 600 * toC, 0.012 + 0.04 * toC * toC); s.position.set(Math.cos(lon) * 2900, 0, Math.sin(lon) * 2900); sky.add(s); }
-  const bulge = glow(0xffe0b8, 1100, 0.22); bulge.position.set(0, 0, -2900); sky.add(bulge);
-  const core = glow(0xfff2e0, 260, 0.35); core.position.set(0, 0, -2900); sky.add(core);
+  sky.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 1.3 * DPR, sizeAttenuation: false, vertexColors: true, ...add })));
+  const bulge = sprite(0xffdcb0, 0.9, 0.16); bulge.position.copy(GC).multiplyScalar(R * 0.98); sky.add(bulge);
+  return sky;
 }
-// dust, in the world: the only things not riding with the Sun, so they stream past and the speed shows
-const DUST = 500, dustP = new Float32Array(DUST * 3); for (let i = 0; i < DUST; i++) dustP.set([(Math.random() - 0.5) * 400, (Math.random() - 0.5) * 200, (Math.random() - 0.5) * 300], i * 3);
-const dustG = new THREE.BufferGeometry(); dustG.setAttribute('position', new THREE.BufferAttribute(dustP, 3));
-const dust = new THREE.Points(dustG, new THREE.PointsMaterial({ color: 0xaab4d0, map: glowTex, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending })); dust.frustumCulled = false; scene.add(dust);
 
-// ── the system: one group that the galaxy carries along +x. Everything in it is placed in the Sun's frame.
-const sys = new THREE.Group(); scene.add(sys);
-scene.add(new THREE.AmbientLight(0xffffff, 0.02));
-const sunLight = new THREE.PointLight(0xfff0dd, 3.0, 0, 0); sys.add(sunLight);
-sys.add(new THREE.Mesh(new THREE.SphereGeometry(1.6, 48, 32), new THREE.MeshBasicMaterial({ color: 0xfff3dc })));
-sys.add(glow(0xffb060, 16, 0.9)); sys.add(glow(0xff7a2e, 48, 0.22));
-// the planets' plane: its normal 30 degrees off the heading, 60 off the galactic pole (the ecliptic is tilted ~60 degrees to the galaxy)
-const NRM = new THREE.Vector3(Math.cos(Math.PI / 6), Math.sin(Math.PI / 6), 0).normalize(), E1 = new THREE.Vector3(0, 0, 1), E2 = new THREE.Vector3().crossVectors(NRM, E1).normalize();
-// periods by Kepler, in seconds on screen; Earth's year is 10 s. Radii compressed (not to scale), the order and ratios kept roughly.
-const YEAR = 4, AU_DRIFT = 48.5; // the Sun moves ~48.5 AU in one year
-const ORB = [
-  { k: 'earth', r: 7, P: 1, size: 0.62, color: 0x2d4c6e, a0: 0.3 },
-  { k: 'mars', r: 10, P: 1.88, size: 0.4, color: 0x8a3c22, a0: 2.2 },
-  { k: 'jupiter', r: 16, P: 11.86, size: 1.5, color: 0x9a7a5a, a0: 4.1 },
-  { k: 'saturn', r: 22, P: 29.46, size: 1.25, color: 0xb8a27a, a0: 1.2 },
-  { k: 'neptune', r: 30, P: 164.8, size: 0.95, color: 0x2b4a9a, a0: 5.2 },
-  { k: 'pluto', r: 37, P: 248, size: 0.32, color: 0x8a7a6c, a0: 3.4, inc: 17.2 },
+// ── the planets: JPL's approximate Keplerian elements (J2000; a, e, I, L, dL/century, varpi, d/century, Omega, d/century)
+const PL = [
+  { k: 'mercury', rkm: 2440, col: 0x9a948c, el: [0.38709927, 0.20563593, 7.00497902, 252.25032350, 149472.67411175, 77.45779628, 0.16047689, 48.33076593, -0.12534081] },
+  { k: 'venus', rkm: 6052, col: 0xe8d7a8, el: [0.72333566, 0.00677672, 3.39467605, 181.97909950, 58517.81538729, 131.60246718, 0.00268329, 76.67984255, -0.27769418] },
+  { k: 'earth', rkm: 6371, col: 0x9cc4ff, el: [1.00000261, 0.01671123, -0.00001531, 100.46457166, 35999.37244981, 102.93768193, 0.32327364, 0, 0] },
+  { k: 'mars', rkm: 3390, col: 0xd0603a, el: [1.52371034, 0.09339410, 1.84969142, -4.55343205, 19140.30268499, -23.94362959, 0.44441088, 49.55953891, -0.29257343] },
+  { k: 'jupiter', rkm: 69911, col: 0xd8b58a, el: [5.20288700, 0.04838624, 1.30439695, 34.39644051, 3034.74612775, 14.72847983, 0.21252668, 100.47390909, 0.20469106] },
+  { k: 'saturn', rkm: 58232, col: 0xe4cf9a, el: [9.53667594, 0.05386179, 2.48599187, 49.95424423, 1222.49362201, 92.59887831, -0.41897216, 113.66242448, -0.28867794] },
+  { k: 'uranus', rkm: 25362, col: 0xa8dce4, el: [19.18916464, 0.04725744, 0.77263783, 313.23810451, 428.48202785, 170.95427630, 0.40805281, 74.01692503, 0.04240589] },
+  { k: 'neptune', rkm: 24622, col: 0x6f8ff0, el: [30.06992276, 0.00859048, 1.77004347, -55.12002969, 218.45945325, 44.96476227, -0.32241464, 131.78422574, -0.00508664] },
+  { k: 'pluto', rkm: 1188, col: 0xd8c0a0, el: [39.48211675, 0.24882730, 17.14001206, 238.92903833, 145.20780515, 224.06891629, -0.04062942, 110.30393684, -0.01183482] },
 ];
-// drift in scene units per second: real is 48.5 Earth-orbit radii per Earth year; the default slows it so the helices read
-const DRIFT = REAL ? AU_DRIFT * 7 / YEAR : +(Q.get('drift') || 3.2);
-const planets = {};
-for (const o of ORB) {
-  const g = new THREE.Group(); sys.add(g);
-  const m = new THREE.Mesh(new THREE.SphereGeometry(o.size, 64, 48), new THREE.MeshStandardMaterial({ color: o.color, roughness: 1, metalness: 0 })); g.add(m);
-  let n = NRM, e1 = E1, e2 = E2;
-  if (o.inc) { const q = new THREE.Quaternion().setFromAxisAngle(E2, o.inc * Math.PI / 180); n = NRM.clone().applyQuaternion(q); e1 = E1.clone().applyQuaternion(q); e2 = new THREE.Vector3().crossVectors(n, e1).normalize(); }
-  planets[o.k] = { ...o, g, mesh: m, e1, e2, w: Math.PI * 2 / (o.P * YEAR) };
+// (a, e and I held at J2000: their rates aren't meant for millennia; L, varpi and Omega carried on)
+function helio(el, year, out, Mover) {
+  const [a, e, I, L0, Ld, w0, wd, O0, Od] = el, T = (year - 2000) / 100, varpi = w0 + wd * T, Om = O0 + Od * T, w = (varpi - Om) * d2r;
+  const M = (Mover !== undefined ? Mover : ((L0 + Ld * T - varpi) % 360 + 540) % 360 - 180) * d2r;
+  let E = M + e * Math.sin(M); for (let i = 0; i < 12; i++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+  const xp = a * (Math.cos(E) - e), yp = a * Math.sqrt(1 - e * e) * Math.sin(E), cw = Math.cos(w), sw = Math.sin(w), cO = Math.cos(Om * d2r), sO = Math.sin(Om * d2r), cI = Math.cos(I * d2r), sI = Math.sin(I * d2r);
+  return out.set((cw * cO - sw * sO * cI) * xp + (-sw * cO - cw * sO * cI) * yp, (sw * sI) * xp + (cw * sI) * yp, -((cw * sO + sw * cO * cI) * xp + (-sw * sO + cw * cO * cI) * yp));
 }
-const orbitAt = (pl, t, out) => { const a = pl.a0 + pl.w * t; return out.copy(pl.e1).multiplyScalar(Math.cos(a) * pl.r).addScaledVector(pl.e2, Math.sin(a) * pl.r); };
-function ringBand(parent, r0, r1, color, opacity, normal) {
-  const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 160, 1), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
-  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal); parent.add(m); return m;
-}
-function lights(parent, n, rad, normal, color, size, jitter = 0.04, opacity = 1) {
-  const p = new Float32Array(n * 3), a1 = new THREE.Vector3(1, 0, 0).cross(normal).normalize(), a2 = new THREE.Vector3().crossVectors(normal, a1);
-  for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + Math.random() * 0.05, rr = rad * (1 + (Math.random() - 0.5) * jitter), v = a1.clone().multiplyScalar(Math.cos(a) * rr).addScaledVector(a2, Math.sin(a) * rr).addScaledVector(normal, (Math.random() - 0.5) * jitter * rad); p.set([v.x, v.y, v.z], i * 3); }
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(p, 3)); const pts = new THREE.Points(geo, dotMat(color, size, opacity)); parent.add(pts); return pts;
-}
-// Earth: the shining one. Its ring city, and the beam that feeds it from the Sun
-{ const E = planets.earth.g, tilt = NRM.clone().applyAxisAngle(E1, 0.41);
-  ringBand(E, 0.95, 0.98, 0xffd9a0, 0.65, tilt); ringBand(E, 1.08, 1.09, 0xffd9a0, 0.3, tilt); lights(E, 220, 0.965, tilt, 0xffd08a, 0.04, 0.02); lights(E, 50, 1.35, NRM, 0xffffff, 0.035, 0.25, 0.8);
-  E.add(new THREE.Mesh(new THREE.SphereGeometry(0.645, 48, 32), new THREE.MeshBasicMaterial({ color: 0x6fb6ff, transparent: true, opacity: 0.06, blending: THREE.AdditiveBlending, side: THREE.BackSide, depthWrite: false })));
-  const moon = new THREE.Mesh(new THREE.SphereGeometry(0.17, 24, 16), new THREE.MeshStandardMaterial({ color: 0x8a8a88, roughness: 1 })); moon.position.set(0, 0.3, 1.6); E.add(moon); }
-const beam = (() => { const mat = (o, c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false });
-  const core = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 8, 1, true), mat(0.9, 0xffe2b0)), halo = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1, 8, 1, true), mat(0.12, 0xff9a40));
-  sys.add(core); sys.add(halo); const pulses = []; for (let i = 0; i < 4; i++) { const s = glow(0xfff0d0, 0.35, 0.9); sys.add(s); pulses.push(s); } return { core, halo, pulses }; })();
-// Saturn's rings, in its own tilted plane; Jupiter's moons
-ringBand(planets.saturn.g, 1.7, 2.75, 0xd8c4a0, 0.24, NRM.clone().applyAxisAngle(E1, 0.47)); ringBand(planets.saturn.g, 2.85, 3.0, 0xd8c4a0, 0.1, NRM.clone().applyAxisAngle(E1, 0.47));
-lights(planets.jupiter.g, 4, 2.6, NRM, 0xd8d0c0, 0.12, 0.3, 0.8); lights(planets.mars.g, 40, 0.62, NRM, 0xffd08a, 0.03, 0.03);
-
-// Pluto as New Horizons saw it (the user, 2026-10-07: "use the actual Pluto's imagery as refrence, we want to be as realistic as possible")
-const plutoTex = (() => {
+// Pluto's map takes seconds to paint, so it's painted a few rows a frame while the opening plays (it blocked the load: 2026-10-07)
+const plutoGen = (function* () {
   const W = 2048, H = 1024, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), img = g.createImageData(W, H), d = img.data;
   const hash = (x, y) => { const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return h - Math.floor(h); };
   const vnoise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
@@ -213,7 +171,8 @@ const plutoTex = (() => {
   const blob = (L, B, cl, cb, rl, rb, warp) => { const dl = (L - cl) / rl, db = (B - cb) / rb; return Math.sqrt(dl * dl + db * db) + warp; }; // < 1 inside
   const TAN = [196, 163, 128], TAN2 = [222, 199, 168], ORANGE = [205, 150, 105], NORTH = [214, 206, 196], DARK = [72, 34, 22], DARK2 = [112, 58, 36], ICE = [238, 226, 205], ICE2 = [228, 214, 192];
   const craters = []; for (let i = 0; i < 520; i++) craters.push([hash(i, 1.3) * 360 - 180, hash(i, 7.7) * 150 - 75, 0.3 + Math.pow(hash(i, 3.1), 3) * 1.6]);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; yield t;
+  for (let y = 0; y < H; y++) { if (y % 4 === 0) yield null; if (y % 128 === 127) { g.putImageData(img, 0, 0); t.needsUpdate = true; } for (let x = 0; x < W; x++) {
     const X = x / 2, Y = y / 2, L = x / W * 360 - 180, B = 90 - y / H * 180, n = fbm(X / 64, Y / 64), n2 = fbm(X / 18 + 9, Y / 18 + 4, 4), w = (fbm(X / 90 + 3, Y / 90 + 7, 3) - 0.5) * 0.6;
     let col = mix(TAN, TAN2, sm(0.35, 0.7, n));
     col = mix(col, ORANGE, sm(15, 35, B) * (1 - sm(45, 60, B)) * sm(0.45, 0.65, n2) * 0.7);
@@ -227,126 +186,189 @@ const plutoTex = (() => {
     if (sput < 1.1) { const cells = Math.abs(vnoise(X / 7, Y / 7) - 0.5) < 0.03 ? 0.08 : 0; col = mix(col, mix(ICE, [210, 196, 176], cells), sm(1.1, 0.9, sput)); }
     if (east < 1.1) col = mix(col, mix(ICE2, TAN2, sm(0.45, 0.7, n2)), sm(1.1, 0.85, east) * 0.85);
     const k = (y * W + x) * 4; d[k] = col[0]; d[k + 1] = col[1]; d[k + 2] = col[2]; d[k + 3] = 255;
-  }
-  g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  } }
+  g.putImageData(img, 0, 0); t.needsUpdate = true;
 })();
-const PL = planets.pluto, pluto = PL.g;
-{ const m = PL.mesh.material; m.map = plutoTex; m.color.set(0x9a9a9a); m.needsUpdate = true; }
-{ const haze = new THREE.Mesh(new THREE.SphereGeometry(PL.size * 1.025, 64, 48), new THREE.ShaderMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
-    vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
-    fragmentShader: 'varying vec3 vN; varying vec3 vV; void main(){ float f = 1.0 - abs(dot(vN, vV)); float a = pow(f, 8.0) * 0.75; gl_FragColor = vec4(vec3(0.42,0.62,1.0) * a, a); }' }));
-  pluto.add(haze); }
-const charon = new THREE.Mesh(new THREE.SphereGeometry(PL.size * 0.51, 32, 24), new THREE.MeshStandardMaterial({ color: 0x6c6a6a, roughness: 1 })); charon.position.set(-1.0, 0.15, 0.5); pluto.add(charon);
-// where we arrive is set when the warp starts (Pluto has moved a little by then): a third of the disc in sunlight, the heart across the
-// terminator, the town a few dim lights just inside the night. "the town glowing so obviously and unrealistically doesnt look great"
-// (2026-10-07): no glow, no haze, lights at the brightness a small town would have from orbit
-const townPts = new THREE.Points(new THREE.BufferGeometry(), (() => { const m = dotMat(0xffffff, PL.size * 0.009, 1); m.vertexColors = true; return m; })()); PL.mesh.add(townPts);
-let camDir = new THREE.Vector3(), tUp = new THREE.Vector3();
-function aimPluto() {
-  const pl = pluto.position, toSun = pl.clone().negate().normalize(), side = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), toSun).normalize();
-  camDir = toSun.clone().multiplyScalar(0.35).addScaledVector(side, 0.937).normalize();
-  const perp = toSun.clone().addScaledVector(camDir, -camDir.dot(toSun)).normalize(), westW = perp.clone().negate(), northW = new THREE.Vector3().crossVectors(westW, camDir);
-  PL.mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(camDir, northW, westW));
-  tUp = new THREE.Vector3(0, 1, 0).addScaledVector(camDir, -camDir.y).normalize();
-  // the town in the mesh's own frame: 28 degrees west of the heart's centre (local +x), toward the night (local +z)
-  const a = 28 * Math.PI / 180, town = new THREE.Vector3(Math.cos(a), 0.2, Math.sin(a)).normalize(), e1 = new THREE.Vector3().crossVectors(town, new THREE.Vector3(0, 1, 0)).normalize(), e2 = new THREE.Vector3().crossVectors(e1, town);
-  const pts = [], cols = [], col = new THREE.Color(), R = PL.size * 1.002, S = PL.size / 0.75;
-  const put = (u, v, hex, k) => { const q = town.clone().addScaledVector(e1, u * S).addScaledVector(e2, v * S).normalize().multiplyScalar(R); pts.push(q.x, q.y, q.z); col.set(hex).multiplyScalar(k); cols.push(col.r, col.g, col.b); };
-  for (let r = 0; r < 5; r++) { const ang = r / 5 * Math.PI * 2 + 0.3, len = 0.012 + (r % 2) * 0.01; for (let i = 0; i < 14; i++) { const t = Math.random() * len; put(Math.cos(ang) * t, Math.sin(ang) * t, 0xffc890, 0.25 + Math.random() * 0.25); } }
-  for (let i = 0; i < 70; i++) { const rr = Math.pow(Math.random(), 1.8) * 0.012, an = Math.random() * Math.PI * 2; put(Math.cos(an) * rr * 1.3, Math.sin(an) * rr, 0xffb070, 0.2 + Math.random() * 0.3); }
-  put(0, 0, 0xe8f0ff, 0.7); // the reactor: one point a little whiter than the rest
+const plutoTexture = () => plutoGen.next().value;
+let plutoDone = false; const paintPluto = (ms) => { const t0 = performance.now(); while (!plutoDone && performance.now() - t0 < ms) plutoDone = plutoGen.next().done; };
+
+// ═══ scene 1: the system ═══
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 16 / 9, 1e-7, 1e7);
+const sky = buildSky(scene);
+const RSUN = 696000 / AU_KM;
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(RSUN, 48, 32), new THREE.MeshBasicMaterial({ color: 0xfff3dc })));
+const sunGlow = sprite(0xffc890, 0.05, 0.9), sunHalo = sprite(0xff9a50, 0.22, 0.12); scene.add(sunGlow, sunHalo);
+scene.add(new THREE.PointLight(0xfff0dd, 2.6, 0, 0)); scene.add(new THREE.AmbientLight(0xffffff, 0.015));
+let YEAR = 7755.0;
+const P = {};
+for (const o of PL) {
+  const r = o.rkm / AU_KM, g = new THREE.Group(); scene.add(g);
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 64, 48), new THREE.MeshStandardMaterial({ color: o.col, roughness: 1, metalness: 0 })); g.add(m);
+  const orbit = []; for (let i = 0; i <= 512; i++) orbit.push(helio(o.el, YEAR, new V3(), i / 512 * 360 - 180));
+  const ol = new THREE.Line(new THREE.BufferGeometry().setFromPoints(orbit), new THREE.LineBasicMaterial({ color: 0xffffff, opacity: o.k === 'pluto' ? 0.2 : o.k === 'earth' ? 0.14 : 0.07, ...add })); scene.add(ol);
+  P[o.k] = { ...o, r, g, m, ol };
+}
+// Saturn's rings (true size, in its equator); Earth: the shining one
+{ const S = P.saturn; const ring = new THREE.Mesh(new THREE.RingGeometry(S.r * 1.24, S.r * 2.27, 128), new THREE.MeshBasicMaterial({ color: 0xd8c4a0, opacity: 0.35, side: THREE.DoubleSide, ...add })); ring.rotation.x = Math.PI / 2 - 26.7 * d2r; S.g.add(ring); }
+const E = P.earth, RE = E.r;
+{ // the night side's cities, on land worked out from noise
+  const n = 9000, p = [], hash = (x, y, z) => { const h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return h - Math.floor(h); };
+  const land = (v) => { let s = 0, a = 0.5, f = 1.6; for (let i = 0; i < 4; i++) { s += a * (hash(Math.floor(v.x * f), Math.floor(v.y * f), Math.floor(v.z * f)) ); a *= 0.5; f *= 2; } return s; };
+  for (let i = 0; i < n * 4 && p.length < n * 3; i++) { const v = new V3().randomDirection(); if (land(v) < 0.56 || Math.abs(v.y) > 0.85) continue; v.multiplyScalar(RE * 1.001); p.push(v.x, v.y, v.z); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  E.g.add(new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffc27a, size: RE * 0.012, map: glowTex, sizeAttenuation: true, opacity: 0.85, ...add })));
+  E.m.material.color.set(0x0e1a2c);
+  const rim = new THREE.Mesh(new THREE.SphereGeometry(RE * 1.02, 64, 48), new THREE.ShaderMaterial({ ...add, uniforms: { sun: { value: new V3() } },
+    vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vW = normalize((modelMatrix * vec4(normal,0.0)).xyz); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform vec3 sun; varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 6.0); float lit = 0.25 + 0.75 * smoothstep(-0.3, 0.4, dot(vW, sun)); float a = f * lit; gl_FragColor = vec4(vec3(0.35,0.6,1.0) * a, a); }' }));
+  E.g.add(rim); E.rim = rim;
+  // the ring city in orbit, and its lights
+  const tilt = new THREE.Group(); tilt.rotation.x = 23.4 * d2r; E.g.add(tilt);
+  const band = new THREE.Mesh(new THREE.RingGeometry(RE * 1.55, RE * 1.58, 256), new THREE.MeshBasicMaterial({ color: 0xffd9a0, opacity: 0.55, side: THREE.DoubleSide, ...add })); band.rotation.x = Math.PI / 2; tilt.add(band);
+  const lp = []; for (let i = 0; i < 420; i++) { const a = i / 420 * Math.PI * 2; lp.push(Math.cos(a) * RE * 1.565, (Math.random() - 0.5) * RE * 0.01, Math.sin(a) * RE * 1.565); }
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); tilt.add(new THREE.Points(lg, new THREE.PointsMaterial({ color: 0xffe0b0, size: RE * 0.03, map: glowTex, ...add })));
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(RE * 0.273, 48, 32), new THREE.MeshStandardMaterial({ color: 0x9a9a96, roughness: 1 })); moon.position.set(RE * 60.3 * 0.8, RE * 4, -RE * 60.3 * 0.6); E.g.add(moon);
+}
+// the beam that feeds Earth from the Sun: a thread of light, and a line so it still shows from far away
+const beam = { core: new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe6c0, opacity: 0.9, ...add })), line: new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(), new V3()]), new THREE.LineBasicMaterial({ color: 0xffd8a0, opacity: 0.55, ...add })) };
+scene.add(beam.core, beam.line); beam.core.frustumCulled = false; beam.line.frustumCulled = false;
+// markers: where a planet is smaller than a pixel, a point of fixed size stands in (dimmed as its true disc grows)
+const MK = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 5 * DPR, sizeAttenuation: false, vertexColors: true, map: glowTex, ...add }));
+MK.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(PL.length * 3), 3)); MK.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(PL.length * 3), 3)); MK.frustumCulled = false; scene.add(MK);
+// the motion: each planet's recent path through the galaxy (its orbit, plus how far the Sun has carried it since), and the Sun's own
+const TAIL_Y = 0.35, TN = 160;
+for (const o of PL) { const g = new THREE.BufferGeometry(), col = new Float32Array(TN * 3), c = new THREE.Color(o.col); for (let i = 0; i < TN; i++) { const f = Math.pow(1 - i / (TN - 1), 2) * 0.7; col.set([c.r * f, c.g * f, c.b * f], i * 3); }
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TN * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const l = new THREE.Line(g, new THREE.LineBasicMaterial({ vertexColors: true, ...add })); l.frustumCulled = false; scene.add(l); P[o.k].tail = l; }
+const sunTail = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(), HEAD.clone().multiplyScalar(-V_SUN * 1.2)]), new THREE.LineBasicMaterial({ vertexColors: true, ...add }));
+sunTail.geometry.setAttribute('color', new THREE.Float32BufferAttribute([1, 0.85, 0.6, 0, 0, 0], 3)); sunTail.frustumCulled = false; scene.add(sunTail);
+const headLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(), HEAD.clone().multiplyScalar(14)]), new THREE.LineBasicMaterial({ vertexColors: true, ...add }));
+headLine.geometry.setAttribute('color', new THREE.Float32BufferAttribute([0.5, 0.5, 0.5, 0.9, 0.9, 0.9], 3)); headLine.frustumCulled = false; scene.add(headLine);
+const tv = new V3();
+function updatePlanets(year, tailA) {
+  const mp = MK.geometry.attributes.position.array, mc = MK.geometry.attributes.color.array, c = new THREE.Color(), h = innerHeight * DPR, fov = Math.tan(cam.fov * d2r / 2);
+  PL.forEach((o, i) => { const p = P[o.k]; helio(o.el, year, p.g.position); mp.set([p.g.position.x, p.g.position.y, p.g.position.z], i * 3);
+    const px = p.r / Math.max(1e-12, cam.position.distanceTo(p.g.position)) / fov * h / 2, k = Math.max(0, Math.min(1, (3 - px) / 2)); c.set(o.col).multiplyScalar(k); mc.set([c.r, c.g, c.b], i * 3);
+    const pos = p.tail.geometry.attributes.position.array; for (let j = 0; j < TN; j++) { const back = TAIL_Y * j / (TN - 1); helio(o.el, year - back, tv).addScaledVector(HEAD, -V_SUN * back); pos.set([tv.x, tv.y, tv.z], j * 3); }
+    p.tail.geometry.attributes.position.needsUpdate = true; p.tail.material.opacity = tailA; });
+  MK.geometry.attributes.position.needsUpdate = true; MK.geometry.attributes.color.needsUpdate = true; sunTail.material.opacity = tailA; headLine.material.opacity = tailA;
+  // the beam: from the Sun's face to the ring city
+  const e = P.earth.g.position, dir = tv.copy(e).normalize(), a = dir.clone().multiplyScalar(RSUN * 1.05), b = e.clone().addScaledVector(dir, -RE * 1.56), len = a.distanceTo(b);
+  beam.core.position.copy(a).add(b).multiplyScalar(0.5); beam.core.scale.set(RE * 0.035, len, RE * 0.035); beam.core.quaternion.setFromUnitVectors(new V3(0, 1, 0), dir);
+  beam.line.geometry.attributes.position.setXYZ(0, a.x, a.y, a.z); beam.line.geometry.attributes.position.setXYZ(1, b.x, b.y, b.z); beam.line.geometry.attributes.position.needsUpdate = true;
+  E.rim.material.uniforms.sun.value.copy(dir).negate();
+}
+
+// ═══ scene 2: Pluto, in Pluto radii ═══
+const scene2 = new THREE.Scene(), cam2 = new THREE.PerspectiveCamera(36, 16 / 9, 0.001, 1e7); buildSky(scene2);
+const plutoMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 96), new THREE.MeshStandardMaterial({ map: plutoTexture(), color: 0x8c8c8c, roughness: 1, metalness: 0 })); scene2.add(plutoMesh);
+plutoMesh.add(new THREE.Mesh(new THREE.SphereGeometry(1.025, 96, 64), new THREE.ShaderMaterial({ ...add,
+  vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+  fragmentShader: 'varying vec3 vN; varying vec3 vV; void main(){ float f = 1.0 - abs(dot(vN, vV)); float a = pow(f, 8.0) * 0.7; gl_FragColor = vec4(vec3(0.42,0.62,1.0) * a, a); }' })));
+const charon = new THREE.Mesh(new THREE.SphereGeometry(606 / 1188, 48, 32), new THREE.MeshStandardMaterial({ color: 0x6c6a6a, roughness: 1 })); charon.position.set(-19591 / 1188, 0, 0); plutoMesh.add(charon); // over the sub-Charon point, opposite Sputnik
+const sun2 = new THREE.DirectionalLight(0xfff0e0, 2.4); scene2.add(sun2); scene2.add(new THREE.AmbientLight(0xffffff, 0.01));
+const sunStar = sprite(0xfff0d8, 0.012, 1); scene2.add(sunStar);
+const townPts = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 0.006, map: glowTex, vertexColors: true, ...add })); plutoMesh.add(townPts);
+// the pole: IAU, RA 132.993 Dec -6.163 (Pluto spins backward, axis 119.6 degrees to its orbit); Tombaugh at the heart's west edge (~18N)
+const POLE = (() => { const ra = 132.993 * d2r, de = -6.163 * d2r, eps = 23.4392911 * d2r, q = [Math.cos(de) * Math.cos(ra), Math.cos(de) * Math.sin(ra), Math.sin(de)]; return E2T(q[0], Math.cos(eps) * q[1] + Math.sin(eps) * q[2], -Math.sin(eps) * q[1] + Math.cos(eps) * q[2]).normalize(); })();
+const TOWN_L = new V3(Math.cos(18 * d2r) * Math.cos(-24 * d2r), Math.sin(18 * d2r), -Math.cos(18 * d2r) * Math.sin(-24 * d2r)).normalize(); // the map's L=-24, B=+18
+let SUNDIR = new V3(), CAMDIR = new V3(), CAMUP = new V3();
+function setPluto() {
+  SUNDIR.copy(P.pluto.g.position).negate().normalize(); sun2.position.copy(SUNDIR).multiplyScalar(100); sunStar.position.copy(SUNDIR).multiplyScalar(4e5);
+  // turn Pluto on its real axis until the town is just before sunrise (it spins right-handed about this pole)
+  const a1 = new V3().crossVectors(POLE, new V3(0, 1, 0)).normalize(), a2 = new V3().crossVectors(POLE, a1), basis = (phi) => { const A = a1.clone().multiplyScalar(Math.cos(phi)).addScaledVector(a2, Math.sin(phi)); return new THREE.Matrix4().makeBasis(A, POLE, new V3().crossVectors(A, POLE)); };
+  let best = 0, bestErr = 9;
+  for (let i = 0; i < 3600; i++) { const phi = i / 3600 * Math.PI * 2, t = TOWN_L.clone().applyMatrix4(basis(phi)), t2 = TOWN_L.clone().applyMatrix4(basis(phi + 0.01)), el = Math.asin(t.dot(SUNDIR)) / d2r, el2 = Math.asin(t2.dot(SUNDIR)) / d2r;
+    if (el2 > el && Math.abs(el + 4) < bestErr) { bestErr = Math.abs(el + 4); best = phi; } } // just before sunrise: the heart, east of the town, is already in daylight
+  plutoMesh.quaternion.setFromRotationMatrix(basis(best));
+  const town = TOWN_L.clone().applyMatrix4(basis(best));
+  const heart = new V3(Math.cos(14 * d2r) * Math.cos(-8 * d2r), Math.sin(14 * d2r), -Math.cos(14 * d2r) * Math.sin(-8 * d2r)).applyMatrix4(basis(best));
+  CAMDIR.copy(heart).addScaledVector(town, 0.6).addScaledVector(SUNDIR, 0.35).normalize(); CAMUP.copy(POLE).addScaledVector(CAMDIR, -POLE.dot(CAMDIR)).normalize();
+  // the town: a few hundred dim lights, as a small town would look from orbit (2026-10-07: no glow)
+  const e1 = new V3().crossVectors(TOWN_L, new V3(0, 1, 0)).normalize(), e2 = new V3().crossVectors(e1, TOWN_L), pts = [], cols = [], c = new THREE.Color();
+  const put = (u, v, hex, k) => { const q = TOWN_L.clone().addScaledVector(e1, u).addScaledVector(e2, v).normalize().multiplyScalar(1.002); pts.push(q.x, q.y, q.z); c.set(hex).multiplyScalar(k); cols.push(c.r, c.g, c.b); };
+  for (let r = 0; r < 5; r++) { const an = r / 5 * Math.PI * 2 + 0.3, len = 0.016 + (r % 2) * 0.012; for (let i = 0; i < 16; i++) { const t = Math.random() * len; put(Math.cos(an) * t, Math.sin(an) * t, 0xffc890, 0.25 + Math.random() * 0.25); } }
+  for (let i = 0; i < 90; i++) { const rr = Math.pow(Math.random(), 1.8) * 0.016, an = Math.random() * Math.PI * 2; put(Math.cos(an) * rr * 1.3, Math.sin(an) * rr, 0xffb070, 0.2 + Math.random() * 0.3); }
+  put(0, 0, 0xe8f0ff, 0.6);
   townPts.geometry.dispose(); townPts.geometry = new THREE.BufferGeometry(); townPts.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); townPts.geometry.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
 }
 
-// ── trails: each planet's path through space, worked out from the time (its orbit, plus how far the Sun has come since)
-const TRAIL_T = 70, TN = 900, trails = {};
-for (const o of ORB) {
-  const g = new THREE.BufferGeometry(), pos = new Float32Array(TN * 3), col = new Float32Array(TN * 3);
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const base = new THREE.Color(o.k === 'earth' ? 0xffd6a0 : o.k === 'pluto' ? ACC : 0xb8c4e0);
-  for (let i = 0; i < TN; i++) { const f = Math.pow(1 - i / (TN - 1), 1.6) * (o.k === 'earth' ? 0.9 : o.k === 'pluto' ? 0.8 : 0.5); col.set([base.r * f, base.g * f, base.b * f], i * 3); }
-  const line = new THREE.Line(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); line.frustumCulled = false; sys.add(line); trails[o.k] = line;
-}
-const sunTrail = (() => { const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(-1, 0, 0)]); g.setAttribute('color', new THREE.Float32BufferAttribute([1, 0.75, 0.45, 0, 0, 0], 3));
-  const l = new THREE.Line(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); l.frustumCulled = false; sys.add(l); return l; })();
-const tv = new THREE.Vector3();
-function updateTrails(t, alpha) {
-  for (const o of ORB) {
-    const line = trails[o.k], pos = line.geometry.attributes.position.array, span = Math.min(TRAIL_T, o.P * YEAR * 1.2);
-    for (let i = 0; i < TN; i++) { const back = span * i / (TN - 1); orbitAt(planets[o.k], t - back, tv); tv.x -= DRIFT * back; pos[i * 3] = tv.x; pos[i * 3 + 1] = tv.y; pos[i * 3 + 2] = tv.z; }
-    line.geometry.attributes.position.needsUpdate = true; line.material.opacity = alpha;
-  }
-  sunTrail.scale.x = DRIFT * TRAIL_T; sunTrail.material.opacity = alpha * 0.7;
-}
-
-// ── the camera rides with the Sun (its offset is in the Sun's frame): beside and a little behind, the trails streaming back across the frame
-const SHOT = { off: new THREE.Vector3(...(Q.get('cam') || '14,10,44').split(',').map(Number)), look: new THREE.Vector3(...(Q.get('look') || '-22,-1,0').split(',').map(Number)) };
-const EP = (Q.get('end') || '3.2,-0.1,0,0.25').split(',').map(Number);
-const ui = { press: document.getElementById('press'), logo: document.getElementById('logo'), menu: document.getElementById('menu'), stamp: document.getElementById('stamp'), foot: document.getElementById('foot'), where: document.getElementById('where'), again: document.getElementById('again'), clock: document.getElementById('clock') };
+// ═══ the camera ═══
+const ui = Object.fromEntries(['press', 'logo', 'term', 'stamp', 'foot', 'where', 'again', 'rate', 'epoch', 'typed'].map((k) => [k, document.getElementById(k)]));
 ui.logo.dataset.v = Q.get('logo') || '1';
-let state = 'title', warpT = 0, T = 0, endOff = new THREE.Vector3(), endLook = new THREE.Vector3();
-const WARP = 3.6, clamp01 = (x) => Math.max(0, Math.min(1, x)), ease = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-const curOff = new THREE.Vector3(), curLook = new THREE.Vector3(), fwd = new THREE.Vector3(), tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
-let path, lookPath;
+const labels = PL.filter((o) => !['mercury', 'venus', 'mars'].includes(o.k)).map((o) => { const d = document.createElement('div'); d.className = 'lab' + (o.k === 'pluto' || o.k === 'earth' ? ' hi' : ''); d.innerHTML = `${o.k === 'pluto' ? 'pluto · tombaugh' : o.k}<small></small>`; document.getElementById('ui').appendChild(d); return { o, d, s: d.querySelector('small') }; }); // the inner three sit inside Earth's label at this scale
+const headLab = document.createElement('div'); headLab.className = 'head'; headLab.textContent = '→ cygnus · 246 km/s'; document.getElementById('ui').appendChild(headLab);
+const WIDE = (Q.get('wide') || '108,28').split(',').map(Number); // azimuth, elevation (degrees); the distance is worked out
+const wideDir = new V3(Math.cos(WIDE[1] * d2r) * Math.cos(WIDE[0] * d2r), Math.sin(WIDE[1] * d2r), Math.cos(WIDE[1] * d2r) * Math.sin(WIDE[0] * d2r)), wideLook = new V3();
+function frameWide() { // the Sun in the middle, seen side-on to Pluto; the distance worked out so Pluto sits at 92% of the half-width: barely in frame
+  const fwd = wideDir.clone().negate(), R = new V3().crossVectors(fwd, new V3(0, 1, 0)).normalize(), pp = P.pluto.g.position, tanH = Math.tan(cam.fov * d2r / 2) * cam.aspect;
+  wideLook.set(0, 0, 0); WIDE[2] = Math.abs(pp.dot(R)) / (0.92 * tanH) + pp.dot(wideDir);
+}
+const easeIO = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, clamp01 = (x) => Math.max(0, Math.min(1, x)), sm = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const PULL = 16, D0 = RE * 7;
+let state = STILL === 'wide' ? 'wide' : 'pull', T = STILL === 'wide' ? PULL : 0, fT = 0, flight = null, active = 1;
+const camPos = new V3(), camLook = new V3();
 function go() {
-  if (state !== 'title') return; state = 'warp'; warpT = 0; aimPluto();
-  const pl = pluto.position, s = PL.size / 0.75; endOff.copy(pl).addScaledVector(camDir, EP[0] * s).addScaledVector(tUp, EP[1] * s); endLook.copy(pl).addScaledVector(camDir, EP[2] * s).addScaledVector(tUp, EP[3] * s);
-  path = new THREE.CatmullRomCurve3([SHOT.off.clone(), SHOT.off.clone().multiplyScalar(1.08), pl.clone().multiplyScalar(0.55).add(new THREE.Vector3(0, 12, 0)), pl.clone().addScaledVector(camDir, 9), endOff.clone()], false, 'centripetal');
-  lookPath = new THREE.CatmullRomCurve3([SHOT.look.clone(), SHOT.look.clone(), pl.clone().multiplyScalar(0.8), pl.clone(), endLook.clone()]);
+  if (state !== 'pull' && state !== 'wide') return; state = 'fly'; fT = 0; setPluto();
+  const pp = P.pluto.g.position; flight = { from: cam.position.clone(), look0: camLook.clone(), d0: cam.position.distanceTo(pp), dir0: cam.position.clone().sub(pp).normalize() };
   for (const k of ['press', 'stamp', 'foot']) ui[k].style.opacity = 0; ui.logo.style.opacity = 0;
 }
 function arrive() {
-  state = 'menu'; ui.logo.classList.add('small'); setTimeout(() => { ui.logo.style.opacity = 1; }, 250);
-  ui.menu.classList.add('on'); ui.where.classList.add('on'); ui.again.classList.add('on');
+  state = 'menu'; ui.logo.classList.add('small'); setTimeout(() => { ui.logo.style.opacity = 1; }, 300); ui.term.classList.add('on'); ui.where.classList.add('on'); ui.again.classList.add('on');
+  const s = 'counterstance --help'; let i = 0; ui.typed.textContent = ''; const iv = setInterval(() => { ui.typed.textContent = s.slice(0, ++i); if (i >= s.length) clearInterval(iv); }, 45);
 }
-function reset() {
-  state = 'title'; ui.logo.classList.remove('small'); ui.logo.style.opacity = 1; ui.menu.classList.remove('on'); ui.where.classList.remove('on'); ui.again.classList.remove('on');
-  for (const k of ['press', 'stamp', 'foot']) ui[k].style.opacity = 1;
-}
-addEventListener('keydown', (e) => { if (['1', '2', '3'].includes(e.key)) { ui.logo.dataset.v = e.key; return; } if (state === 'title') go(); });
-addEventListener('pointerdown', () => { if (state === 'title') go(); });
+function reset() { state = 'pull'; T = 0; active = 1; ui.logo.classList.remove('small'); ui.logo.style.opacity = 1; ui.term.classList.remove('on'); ui.where.classList.remove('on'); ui.again.classList.remove('on'); for (const k of ['press', 'stamp', 'foot']) ui[k].style.opacity = 1; }
+addEventListener('keydown', (e) => { if (['1', '2', '3'].includes(e.key)) { ui.logo.dataset.v = e.key; return; } go(); });
+addEventListener('pointerdown', () => go());
 ui.again.addEventListener('pointerdown', (e) => { e.stopPropagation(); reset(); });
+document.querySelectorAll('.term .row').forEach((r) => r.addEventListener('pointerenter', () => { document.querySelectorAll('.term .row').forEach((x) => { x.classList.toggle('on', x === r); x.firstChild.textContent = x === r ? '›' : ' '; }); }));
 
-// the streaks of the warp: lines about the camera, stretched along its heading by the speed
-const STREAKS = 420, stP = new Float32Array(STREAKS * 6), stSeed = []; for (let i = 0; i < STREAKS; i++) stSeed.push([(Math.random() - 0.5) * 60, (Math.random() - 0.5) * 40, Math.random() * 400]);
-const streakGeo = new THREE.BufferGeometry(); streakGeo.setAttribute('position', new THREE.BufferAttribute(stP, 3));
-const streakMat = new THREE.LineBasicMaterial({ color: 0xffe2c0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
-const streaks = new THREE.LineSegments(streakGeo, streakMat); streaks.frustumCulled = false; scene.add(streaks);
-
-function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); composer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+const composer = new EffectComposer(renderer), rp = new RenderPass(scene, cam); composer.addPass(rp);
+const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.8, 0.5, 0.55); composer.addPass(bloom); composer.addPass(new OutputPass());
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); composer.setSize(w, h); for (const c of [cam, cam2]) { c.aspect = w / h; c.updateProjectionMatrix(); } }
 addEventListener('resize', resize); resize();
+updatePlanets(YEAR, 0); frameWide();
 
-let last = performance.now(), trailA = 1;
-const pad = (n) => String(n).padStart(2, '0');
+let last = performance.now();
+const rateTxt = (r) => r < 1 / 365.25 ? `${(r * 8766).toFixed(r * 8766 < 10 ? 1 : 0)} h/s` : r < 0.1 ? `${(r * 365.25).toFixed(0)} d/s` : `1 yr / ${(1 / r).toFixed(0)} s`;
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
-  sys.position.x = DRIFT * T;
-  for (const o of ORB) { const p = planets[o.k]; if (!(o.k === 'pluto' && state !== 'title')) orbitAt(p, T, p.g.position); if (o.k !== 'pluto') p.mesh.rotation.y += dt * 0.05; }
-  // the beam follows Earth round the Sun
-  { const e = planets.earth.g.position, dir = tmp2.copy(e).normalize(), a = tmp.copy(dir).multiplyScalar(1.8), b = e.clone().addScaledVector(dir, -1.0), len = a.distanceTo(b);
-    for (const m of [beam.core, beam.halo]) { m.position.copy(a).add(b).multiplyScalar(0.5); m.scale.set(1, len, 1); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); }
-    beam.pulses.forEach((p, i) => { const u = (T * 0.35 + i / 4) % 1; p.position.lerpVectors(a, b, u); p.material.opacity = Math.sin(u * Math.PI) * 0.9; }); }
-  trailA += ((state === 'title' ? 1 : 0) - trailA) * Math.min(1, dt * 3); updateTrails(T, trailA);
-  let speed = 0;
-  if (state === 'title') { curOff.copy(SHOT.off); curOff.y += Math.sin(T * 0.1) * 0.8; curLook.copy(SHOT.look); }
-  else if (state === 'warp') {
-    warpT += dt; const u = clamp01(warpT / WARP), e = ease(u); path.getPointAt(e, curOff); lookPath.getPointAt(Math.min(1, e * 1.02), curLook);
-    speed = Math.sin(Math.PI * clamp01((u - 0.08) / 0.84)); speed *= speed; if (u >= 1) arrive();
-  } else { curOff.copy(endOff); curLook.copy(endLook); }
-  cam.position.copy(sys.position).add(curOff); cam.lookAt(tmp.copy(sys.position).add(curLook)); cam.fov = 36 + 34 * speed; cam.updateProjectionMatrix();
-  sky.position.copy(cam.position);
-  { const a = dustP; for (let i = 0; i < DUST; i++) { let x = a[i * 3] - sys.position.x; x = ((x + 200) % 400 + 400) % 400 - 200; a[i * 3] = x + sys.position.x; } dustG.attributes.position.needsUpdate = true; }
-  streakMat.opacity = speed * 0.5;
-  if (speed > 0.01) { cam.getWorldDirection(fwd); const right = tmp.crossVectors(fwd, cam.up).normalize(), upv = tmp2.crossVectors(right, fwd).normalize();
-    for (let i = 0; i < STREAKS; i++) { const s = stSeed[i], along = 400 - (((s[2] + warpT * 260) % 400) + 400) % 400, L = 2 + speed * 60;
-      const hx = cam.position.x + right.x * s[0] + upv.x * s[1] + fwd.x * along, hy = cam.position.y + right.y * s[0] + upv.y * s[1] + fwd.y * along, hz = cam.position.z + right.z * s[0] + upv.z * s[1] + fwd.z * along;
-      stP.set([hx, hy, hz, hx - fwd.x * L, hy - fwd.y * L, hz - fwd.z * L], i * 6); } streakGeo.attributes.position.needsUpdate = true; }
-  { const s = 23 * 3600 + 42 * 60 + 18 + Math.floor(T); ui.clock.textContent = `${pad(Math.floor(s / 3600) % 24)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`; }
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; paintPluto(state === 'fly' || state === 'close' ? 40 : 10);
+  let rate = 0, tailA = 0;
+  if (state === 'pull' || state === 'wide') {
+    T += dt; const u = clamp01(T / PULL); if (u >= 1) state = 'wide';
+    rate = Math.exp(Math.log(1 / 8766) + (Math.log(0.1) - Math.log(1 / 8766)) * sm(0.15, 0.9, u)); // an hour a second near Earth, a year in ten seconds wide
+    tailA = sm(0.6, 1, u);
+    const e = P.earth.g.position, away = e.clone().normalize(), dirE = away.clone().addScaledVector(new V3(0, 1, 0), 0.32).addScaledVector(new V3().crossVectors(away, new V3(0, 1, 0)).normalize(), 0.42).normalize();
+    const k = easeIO(u), dist = D0 * Math.pow(WIDE[2] / D0, k), s = sm(0.08, 1, dist / Math.max(1e-9, wideLook.distanceTo(e))), dir = dirE.clone().lerp(wideDir, sm(0.15, 1, u)).normalize(); // the look point moves only once the view is wide enough to hold the move
+    camLook.copy(e).lerp(wideLook, s); camPos.copy(camLook).addScaledVector(dir, dist);
+    if (state === 'wide') { const a = Math.sin((T - PULL) * 0.05) * 0.05; camPos.copy(wideLook).addScaledVector(wideDir.clone().applyAxisAngle(new V3(0, 1, 0), a), WIDE[2]); }
+    YEAR += dt * rate; active = 1;
+  } else if (state === 'fly') {
+    fT += dt; const FLY = 4.2, u = clamp01(fT / FLY), k = easeIO(u), pp = P.pluto.g.position;
+    const dist = flight.d0 * Math.pow((2000 * P.pluto.r) / flight.d0, k), dir = flight.dir0.clone().lerp(CAMDIR, sm(0.1, 0.9, u)).normalize();
+    camPos.copy(pp).addScaledVector(dir, dist); camLook.copy(flight.look0).lerp(pp, sm(0, 0.35, u));
+    if (u >= 1) { state = 'close'; fT = 0; active = 2; }
+  }
+  if (state === 'close' || state === 'menu') {
+    fT += dt; const u = clamp01(fT / 2.6), k = 1 - Math.pow(1 - u, 3), dist = 2000 * Math.pow(3.3 / 2000, k);
+    cam2.position.copy(CAMDIR).multiplyScalar(dist); cam2.up.copy(CAMUP); cam2.lookAt(CAMUP.clone().multiplyScalar(0.35 * sm(0.5, 1, u)).addScaledVector(CAMDIR.clone().cross(CAMUP), -0.25 * sm(0.5, 1, u)));
+    if (state === 'close' && u >= 1) arrive();
+    plutoMesh.rotateOnWorldAxis(POLE, -dt * 0.0004);
+  }
+  if (active === 1) {
+    updatePlanets(YEAR, tailA); cam.position.copy(camPos); cam.lookAt(camLook);
+    sunHalo.material.opacity = 0.12 * sm(0.002, 0.05, cam.position.length());
+    sky.position.copy(cam.position); rp.scene = scene; rp.camera = cam;
+    const show = (state === 'wide' || state === 'pull') ? sm(0.75, 1, T / PULL) : 0; // labels and the heading, once the system is in view
+    for (const l of labels) { const pp = P[l.o.k].g.position, v = pp.clone().project(cam); l.s.textContent = `r = ${pp.length().toFixed(pp.length() < 2 ? 2 : 1)} au`; l.d.style.opacity = show; l.d.style.left = (v.x * 0.5 + 0.5) * innerWidth + 'px'; l.d.style.top = (-v.y * 0.5 + 0.5) * innerHeight + 'px'; l.d.style.transform = v.x > 0.6 ? 'translate(calc(-100% - 8px), -50%)' : ''; l.d.style.textAlign = v.x > 0.6 ? 'right' : ''; } // near the right edge, the label goes on the left
+    { const v = HEAD.clone().multiplyScalar(14).project(cam); headLab.style.opacity = show; headLab.style.left = (v.x * 0.5 + 0.5) * innerWidth + 'px'; headLab.style.top = (-v.y * 0.5 + 0.5) * innerHeight + 'px'; }
+  } else { rp.scene = scene2; rp.camera = cam2; for (const l of labels) l.d.style.opacity = 0; headLab.style.opacity = 0; }
+  ui.rate.textContent = rate ? rateTxt(rate) : 'paused'; ui.epoch.textContent = YEAR.toFixed(3);
   composer.render(); requestAnimationFrame(frame);
 }
-if (STILL === 'pluto') { go(); warpT = WARP; }
+if (STILL === 'pluto') { paintPluto(1e5); setPluto(); state = 'close'; active = 2; fT = 9; arrive(); for (const k of ['press', 'stamp', 'foot']) ui[k].style.opacity = 0; }
 requestAnimationFrame(frame);
-window.__title = { go, reset, cam, planets, sys, SHOT, THREE, state: () => state };
+window.__title = { go, reset, cam, P, THREE, state: () => state };
 </script>
 </body>
 </html>

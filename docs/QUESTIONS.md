@@ -20,6 +20,13 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 
 
 151. **Two settled rules, lifted for Clyde, the heavy?** (2026-10-07, CS-222, GDD 3.7d) Your Sifu and Doom asks change two of them, for him only, behind his Kit row: **things you can pick up and throw** (GDD 3.6 said "no throwable objects"; now a crate or a pot is lifted with Z held and thrown, or kicked along the roof) and **finishers that heal** (GDD 5 said no healing; his finisher gives 12 health, Doom's glory kill). Recommended: yes to both for him (they are the Sifu and Doom in him), Vee unchanged. Keep both, one, or neither?
+152. **Pluto, as science has it, against the story** (2026-10-07, CS-202; the user: "there's a chance my story doesn't match what's sceintifcially possible, in which case we'll address it"). Worked out for 7755 (JPL's elements, IAU's pole; checked against New Horizons' 2015 values). Where they differ, which way do we go?
+   - **"Always pitch-black night"** (LORE 11, Storyboard): the **sky** is always black (Pluto's air is ~10 microbar, nothing to scatter light), and the Sun is a blinding point, as written. But the **ground** isn't always dark: in 7755 it's northern summer, and Tombaugh (~20°N) gets ~96 h of dim daylight in each 153 h Pluto day (NASA: noon on Pluto is about Earth's light ~10 minutes after sunset). Options: (a) the story's ~2 days happen inside one ~57 h night; (b) daylight stays, as a cold dusk under a black sky; (c) move the year to Pluto's winter (~124 years either way), when nights at 20°N are long.
+   - **Rain, fire, open-air sound, breathing** (the town has rain and flames; the club is loud): impossible outdoors on Pluto (~40 K, near vacuum). Tombaugh must live under domes or in pressurised streets (PROJECT0 already powers "domes"). Then rain is the dome's own weather, and a breach is a weapon.
+   - **Charon never rises over Tombaugh:** Sputnik Planitia sits on the side facing away from Charon. No Charon in the town's sky.
+   - **Gravity is 0.063 g:** a gift for the superhuman movement (jumps and falls look plausible), but people, bodies and debris would fall six times slower than on Earth.
+   - **Light from Earth takes 5.9 hours** in 7755. A message to Earth and its answer: ~12 h. Close to the six-hour clock; a coincidence worth using?
+   - **"Where warp stops working":** fiction, no conflict. Pluto is 42.4 AU out in 7755 (between 29.7 and 49.3 over its orbit).
 ## Still to decide
 1. **Split screen:** parked. Co-op is online only for now.
 2. **The Counter list:** how several chargeable Counters relate to the tiers and to stored parries (its own session, after lore).

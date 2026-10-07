@@ -4,6 +4,14 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-07 · The UI's design language, round 4: the title to scale, the menu as a terminal (CS-202)
+
+- **Asked:** "The speed lines look god awful ... waay too much visual noise ... the camera needs to be much much further back, do some research into our solar system and make it as sceitinfically accurate as possible and then match it with my story"; "remove the whole "A game about answering""; "Mint isn't great either"; "Maybe we should make the UI look like operating the terminal???"
+- **Researched:** the Sun's heading in ecliptic coordinates from the IAU galactic frame (246 km/s toward Cygnus, 60.6° off the ecliptic), the planets on 7755-01-01 from JPL's elements, Pluto's season, light and pole (RESEARCH, the new section). The story against it: QUESTIONS 152.
+- **Built:** `dev/ui/title.html` rewritten. To scale in AU with a logarithmic depth buffer: nine bodies at true sizes and positions, true eccentricities and inclinations, markers where a body is under a pixel; short trails of each path through the galaxy and one heading arrow (no long lines). It opens on Earth (night-side cities, the ring city, the beam to the Sun) at an hour a second and pulls back to a year in ten seconds until Pluto is barely in frame (side-on, the distance solved for it). Any key flies to Pluto without speed lines; Pluto is a second scene in Pluto radii (floats can't hold it at 42 AU), on its IAU axis, turned so Tombaugh is just before sunrise with the heart's ice in daylight. Pluto's map is now painted a few rows a frame (it blocked the load for seconds). The menu is a shell session (`counterstance --help`, the commands in plain words, flags beside, inverse-video selection). White accent; the prototype's lines gone.
+- **Checked:** captures of the opening, the wide shot (three angles), the flight and the arrival, at 1280x720 and 852x393.
+- **Not checked:** frame rate on a phone (30k stars twice, bloom, a 2048 map painted in the background); the planets' positions beyond "right in kind" (elements extrapolated 57 centuries); sound.
+
 ## 2026-10-07 · The Flash: less damage, never out of the backstep (CS-225)
 
 - **Asked:** "Good work, everything works quite nicely, it does a bit too much damage, or the enemies are too weak? Idk, also why does the back dash also trigger it??"
