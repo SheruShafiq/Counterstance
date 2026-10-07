@@ -91,11 +91,12 @@ const Menu = {
       $('p-pg').querySelector('.mi-k').textContent = PG.active ? 'Go to · fights · powers' : 'Explore Tombaugh';
       if (Game.mode === 'campaign') { $('p-restart-k').textContent = 'Restart from checkpoint'; $('p-restart-s').textContent = Campaign.def.name; }
     }
+    UIShell.opened(id); // the menus as tools (shell.js)
     requestAnimationFrame(() => this.focusFirst());
   },
   close() {
     for (const o of this.OVERLAYS) $(o).hidden = true;
-    this.cur = null; Title.visible(false); this.cancelCapture(); Input.ui = null;
+    this.cur = null; Title.visible(false); UIShell.cur = null; this.cancelCapture(); Input.ui = null;
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   },
   options(tab) { this.back = this.cur; this.open('options'); this.tab(tab); },
@@ -112,6 +113,7 @@ const Menu = {
     $('tab-controls').setAttribute('aria-selected', c); $('tab-settings').setAttribute('aria-selected', !c);
     $('pane-controls').hidden = !c; $('pane-settings').hidden = c;
     requestAnimationFrame(() => { const first = this.items()[1]; if (first) first.focus({ preventScroll: true }); });
+    if (UIShell.cur === 'options' && UIShell.file !== (c ? 'keys' : 'settings')) { UIShell.file = c ? 'keys' : 'settings'; UIShell.render(); }
   },
   showDead() {
     const story = Game.mode === 'story';
@@ -186,6 +188,7 @@ const Menu = {
   onUi(code) {
     if (!this.ready && this.cur === 'title') return false;
     if (this.cur === 'title' && Title.on) return Title.ui(code); // the terminal takes the keys and the pad
+    if (UIShell.key(this.cur, code)) return true; // so do the menus' tools (shell.js)
     if (this.cur === 'title' && $('title').classList.contains('splash')) { if (!code.startsWith('Arrow')) this.unsplash(); return true; }
     if (this.capturing) { if (code === 'pad:9') { this.cancelCapture(); this.msg('Cancelled.'); } return true; }
     const up = code === 'ArrowUp' || code === 'pad:12', down = code === 'ArrowDown' || code === 'pad:13';

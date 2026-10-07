@@ -4,6 +4,13 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-07 · The menus as tools, not recolours (CS-202)
+
+- **Asked:** "I noticed your menu redesigns are essentially just re colors, feel free to change whatever, swap the whole UI/UX design".
+- **Built:** `js/shell.js` (after skin.js; `UIShell`: dress.js already has `Shell` and `Skin`). Pause: a command palette, typed into (read from key codes, so no letter reaches the game), fuzzy-matched and underlined, ↑↓ Enter, shortcuts shown. Controls & settings: two files in tabs (Tab or the shoulders switch), `settings.toml` (sections, `key = value`, ← → nudge the old control and fire its input/change events, so menu.js saves as before; the description under the file) and `keybindings.json` (← → picks keyboard or pad, Enter starts the old capture, a reset line). Death: a crash log (`FATAL resolve reached 0`, the stats as stack frames, `[r] retry [q] quit`); victory: a clean exit; how it plays: a man page. The old panels stay underneath as the backend. Hooks: Menu.open/close/onUi/tab.
+- **Checked:** in the game headless: the palette filtering "se", settings nudged (invert vertical look → true), the keybindings file, the crash log, the man page; `dev/check.mjs` 55 pass, 2 warn, 0 fail.
+- **Not checked:** a rebind by hand (the capture is the old one); the pad; the phone (touch: tapping lines and values); the co-op panel (net.js) still only skinned.
+
 ## 2026-10-07 · The title: a prettier Earth, a realistic ring, no light squares, the sweep exact (CS-202)
 
 - **Asked:** "make the earth look a bit more prettier and the ring a bit more realistic"; "they booth become light squares for a bit"; (and the sweep, again) "the camera work from earth to sun for some reason got worse".
