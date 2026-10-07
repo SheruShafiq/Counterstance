@@ -1,5 +1,14 @@
 # To test
 
+## Clyde's parries by limb, rebuilt (2026-10-07; CS-222, FB-374, FB-375, FB-380)
+
+- [ ] **The dancer's flurry:** every cut met by his left hand, a knife-hand chop four different ways round, afterimages of the arm, a crack each. Fast enough? Obvious enough from the play camera?
+- [ ] **The brute:** his whole arm and shoulder, leaning in on a braced back leg, then the shove that rocks the brute back.
+- [ ] **Kagerō and the big ones:** the knee raised across a blow at his middle, the elbow from above, the sole at his shins; a ronin's thrust on the forearm; a low cut kicked away.
+- [ ] **Projectiles and beams:** a fireball slapped off to the side (it bursts out there), bullets flicked too fast to see, a beam split on his open palm, lightning caught on it and run down through him.
+- [ ] **The sound:** the shared ring stays; under it his own (a skin crack, a bone knock, a boot). No sword left in it (no shing, no scrape)? Each limb distinct?
+- [ ] **The Wall's end:** he racks the pump (no sword flick).
+
 ## The HUD, the intro skip, the menus by mouse, the ring (2026-10-07; CS-202)
 
 - [ ] **The HUD:** Settings → HUD style: readouts (the default), status line, classic. Fight a few waves in each: does it read at a glance, do the hits, heals, READY and a tier still feel like events? Which one?
@@ -12,7 +21,6 @@
 
 - [ ] **Leaps:** blast along the roof and keep running: past ~9 m/s he leaps, and every landing chips and scorches the roof.
 - [ ] **His left hand:** watch it rack the pump after a shot, thumb shells in as you hold to load, and reload a shell at a time from his belt.
-- [ ] **Parries by limb:** light blows and bullets slapped aside with his open hand, medium on his forearm, heavy ones checked with his knee, his sole (low) or the gun held over his head (high).
 - [ ] **The meathook as a chain:** steer with the movement keys while you're reeled in; it swings and sags.
 
 ## Clyde: the meteor, the crater, the point blank, the blasts' arms (2026-10-07; CS-222)

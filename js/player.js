@@ -649,14 +649,14 @@ const Player = {
     const planted = this.onGround && this.state === 'free' && !moving;
     const pickFrom = (arr) => { this.parryVar = quick ? ((this.parryVar || 0) + 1) % arr.length : randi(0, arr.length - 1); return arr[this.parryVar]; };
     if (cls === 'heavy' && this.onGround && this.state === 'free') {
-      const c = this.def.heavyParry ? this.def.heavyParry(this, dy) : dy > 0.3 ? A.parryRoof : dy < -0.35 ? A.parryGround : pick([A.parryHeavy, A.parryHeavy, A.parryRoof, A.parryGround]); // (a hero's own: Clyde's knee, shin and gun)
+      const c = this.def.heavyParry ? this.def.heavyParry(this, dy, s) : dy > 0.3 ? A.parryRoof : dy < -0.35 ? A.parryGround : pick([A.parryHeavy, A.parryHeavy, A.parryRoof, A.parryGround]); // (a hero's own: Clyde's arm, knee, elbow and sole)
       const push = c.push || (c === A.parryHeavy ? 9 : 6);
       this.state = 'strain'; this.stateT = 0; this.vx = bx * push; this.vz = bz * push;
       this.anim.play(c, 1);
     } else if (cls === 'bullet') this.anim.playOverlay(this.def.flick ? this.def.flick(this, this.parrySide) : A.parryFlicks[this.parrySide]); // only the wrist moves (Clyde: his open hand)
     else if (cls === 'beam') { if (!(this.beamHold > 0)) this.anim.playOverlay(this.def.flick ? this.def.flick(this, this.parrySide) : A.parryFlicks[this.parrySide]); } // then the hold pose takes over
     else {
-      const c = this.def.parryClip(this, cls, dy, pickFrom); // the hero's own answer (Vee's blade, Clyde's forearm)
+      const c = this.def.parryClip(this, cls, dy, pickFrom, s); // the hero's own answer (Vee's blade, Clyde's hand, forearm or foot)
       if (planted) { this.anim.play(c, 1); const k = cls === 'medium' ? 4 : cls === 'light' ? 2.2 : 1.5; this.vx = bx * k; this.vz = bz * k; }
       else this.anim.playOverlay(c);
     }
@@ -673,8 +673,8 @@ const Player = {
     { const L = Math.hypot(this.x - s.fx, this.z - s.fz) || 1; this.ribbonKick([(this.x - s.fx) / L, 0.2, (this.z - s.fz) / L], heavy ? 0.12 : 0.08); } // blown back by the blow
   },
   onFlowEnd(n) {
-    if (this.state === 'free' && this.onGround) this.anim.play(A.chiburi, 1);
-    FX.star(this.J.tip.x, this.J.tip.y, this.J.tip.z, 0.8 + Math.min(n, 30) * 0.05, { color: '#fff', life: 0.4 });
+    if (this.def.flowEnd) this.def.flowEnd(this, n); // (a hero's own: Clyde racks his pump)
+    else { if (this.state === 'free' && this.onGround) this.anim.play(A.chiburi, 1); FX.star(this.J.tip.x, this.J.tip.y, this.J.tip.z, 0.8 + Math.min(n, 30) * 0.05, { color: '#fff', life: 0.4 }); }
     FX.ring(this.x, this.y + 0.04, this.z, 0.5, 4 + n * 0.12, { color: '#fff', life: 0.5, thick: 0.04, ground: true });
   },
   stateStrain(dt) { // driven back, feet skidding, blade locked against it
@@ -685,10 +685,11 @@ const Player = {
       if (chance(dt * 60)) FX.dust(J.ftR.x, this.y, J.ftR.z, 1, { speed: 2, size: [0.15, 0.35] });
       if (chance(dt * 40)) FX.chips(J.ftR.x, this.y, J.ftR.z, { dir: [this.vx, 0.4, this.vz], n: 1, speed: [2, 5], size: [0.02, 0.05] }); // the skid gouges the roof
       if (chance(dt * 60)) FX.spark(J.ftL.x, this.y + 0.03, J.ftL.z, rand(-3, 3), rand(1, 3), rand(-3, 3), { color: COL.gold, life: 0.2 });
-      if (chance(dt * 70)) { const m = rand(0.3, 0.8); FX.spark(lerp(J.haR.x, J.tip.x, m), lerp(J.haR.y, J.tip.y, m), lerp(J.haR.z, J.tip.z, m), rand(-5, 5), rand(-2, 5), rand(-5, 5), { color: pick(['#fff', COL.gold, COL.cyan]), life: 0.18 }); }
+      if (chance(dt * 70) && !this.def.strain) { const m = rand(0.3, 0.8); FX.spark(lerp(J.haR.x, J.tip.x, m), lerp(J.haR.y, J.tip.y, m), lerp(J.haR.z, J.tip.z, m), rand(-5, 5), rand(-2, 5), rand(-5, 5), { color: pick(['#fff', COL.gold, COL.cyan]), life: 0.18 }); }
       Cam.trauma = Math.max(Cam.trauma, 0.22);
     }
-    if (t >= 0.43 && !this.shoved) {
+    if (this.def.strain) this.def.strain(this, t, dt); // a hero's own shove (Clyde's through the limb that took it)
+    else if (t >= 0.43 && !this.shoved) {
       this.shoved = true;
       FX.burst(J.tip.x, J.tip.y, J.tip.z, 18, { dir: [Math.sin(this.yaw), 0.2, Math.cos(this.yaw)], spread: 1, speed: [4, 10], colors: ['#fff', COL.gold], life: [0.1, 0.3] });
       FX.ring(J.tip.x, J.tip.y, J.tip.z, 0.05, 0.9, { color: '#fff', life: 0.2, thick: 0.1 });

@@ -5,6 +5,10 @@
 //   offence(P, mv, canAct)  what a press of attack does          hold(P, mv)      what holding it does
 //   preUpdate(P, dt)        before the body's frame (a gun that reads its own presses and its own cooldown)
 //   parryClip(P, cls, dy, pick)  which pose catches a blow (light, medium, shell, bolt, wave; heavy ones are the body's)
+//   heavyParry(P, dy, s) / flick(P, side)  a heavy blow's strain clip, a bullet's (parryClip gets the blow s too)
+//   deflect(P, s, cls, o) / strain(P, t, dt) / beamAt(P) / beamEnd(P) / flowEnd(P, n)  a parry by the body, not a blade (Clyde's limbs):
+//                           its own layer on the shared parry (deflect.js skips the blade's parts), the strain's shove, a beam split on
+//                           the hand, the Wall's end
 //   pose(P, pose, dt)       what rides on the pose before the rig solves it (Clyde's arms carry the gun)
 //   blade                   a blade that leaves a trail (and blurs)      render(ent)  what's in the hands, every frame
 //   counter(form, level)    what a Counter becomes                       hud(ctx...)  the hero's own HUD (rounds, the reload)
