@@ -24,16 +24,20 @@ const Deflect = {
   // The look and sound of the answer. Called for pressed and carried parries alike.
   fx(s, cls) {
     Touch.haptic(cls === 'heavy' || cls === 'shell' || cls === 'bolt' ? 'heavy' : 'parry'); // (one path for every parry)
-    const P = Player, x = s.x, y = s.y, z = s.z, tier = Combat.tier, accent = tierColor(tier), pan = panOf(x, z);
+    const P = Player; let x = s.x, y = s.y, z = s.z; const tier = Combat.tier, accent = tierColor(tier), pan = panOf(x, z);
     let ix = x - s.fx, iy = y - s.fy, iz = z - s.fz; const il = Math.hypot(ix, iy, iz) || 1; ix /= il; iy /= il; iz /= il; // the blow's direction
     const back = [-ix, -iy * 0.3 + 0.25, -iz];
     const kick = (k) => { Cam.kickDir(ix, iy * 0.4, iz, k); const r = Cam.right(_v1); Cam.snapKick(ix * r.x + iz * r.z, iy * 0.5, 0.008 + k * 0.008); }; // the camera moves with the force, not at random, and the view snaps with it
-    const own = P.def.deflect, body = !!own; let first = false; // a hero who parries with the body (Clyde): the signature stays, a blade's parts go, their own layer after
+    const own = P.def.deflect, body = !!own; let first = false;
+    // (a body's parry: the flare sits on their weapon, a step off the limb, and smaller, so the limb that took it reads: FB-418, the
+    // play camera saw a white blob where his hand was)
+    if (own) { x -= ix * 0.35; y -= iy * 0.35; z -= iz * 0.35; }
+    const clash = (X, Y, Z, k, a) => FX.clash(X, Y, Z, own ? k * 0.5 : k, a); // a hero who parries with the body (Clyde): the signature stays, a blade's parts go, their own layer after
     const _freeze = Time.freeze.bind(Time), freeze = (t) => _freeze(Math.min(t, PARRY_FREEZE_CAP)); // one short stop for every parry: never a hitch in the rhythm
     switch (cls) {
       case 'light': {
         freeze(PARRY_FREEZE); FX.blackout(0.5); FX.keyLight(x, y, z, 1.1, '#fff2dc');
-        FX.clash(x, y, z, 1, accent);
+        clash(x, y, z, 1, accent);
         FX.weld(x, y, z, 75, { dir: back, spread: 1.15, speed: [3, 10] });
         FX.shockwave(x, y, z, 0.6, 1.6); FX.chroma = Math.max(FX.chroma, 0.45);
         kick(1.1); Cam.punchZoom(0.025); Cam.addTrauma(0.14);
@@ -42,7 +46,7 @@ const Deflect = {
       }
       case 'medium': { // a bind: the blades meet and the enemy's is knocked aside
         freeze(0.06); FX.blackout(0.58); FX.keyLight(x, y, z, 1.35, '#fff2dc');
-        FX.clash(x, y, z, 1.15, accent);
+        clash(x, y, z, 1.15, accent);
         FX.weld(x, y, z, 105, { dir: back, spread: 1.2, speed: [3, 11] });
         FX.impactLines(x, y, z, { n: 7, len: [0.4, 1.1], dir: [-ix, -iy, -iz], spread: 1.1, life: 0.1, r0: 0.15 });
         FX.shockwave(x, y, z, 0.9, 1.6); FX.chroma = Math.max(FX.chroma, 0.6);
@@ -54,7 +58,7 @@ const Deflect = {
       case 'heavy': { // silence, a colour frame, then the whole weight of it
         freeze(PARRY_FREEZE_HEAVY); FX.blackout(0.85); FX.keyLight(x, y, z, 2.1, '#fff2dc'); Cam.punchZoom(0.05); FX.shafts(x, y, z, 1, '#fff2dc'); // beams from the contact through the dark
         FX.impactFrame(x, y, z, { dur: 0.1, mode: 'color', color: tier > 0 ? accent : '#ff2440' });
-        FX.clash(x, y, z, 1.5, accent);
+        clash(x, y, z, 1.5, accent);
         FX.weld(x, y, z, 150, { dir: back, spread: 1.2, speed: [3, 13] });
         FX.shockwave(x, y, z, 1.3, 1.5); FX.chroma = Math.max(FX.chroma, 1); FX.zoomBlur(x, y, z, 0.25);
         FX.impactLines(x, y, z, { n: 12, len: [0.8, 2.2], life: 0.14, r0: 0.3 });
@@ -67,7 +71,7 @@ const Deflect = {
       }
       case 'bullet': { // a flick of the wrist; the bullet goes somewhere else entirely
         freeze(0.02); FX.blackout(0.26); FX.keyLight(x, y, z, 0.8, '#fff2dc');
-        FX.clash(x, y, z, 0.6, accent);
+        clash(x, y, z, 0.6, accent);
         const p = s.proj, v = p && Math.hypot(p.vx, p.vy, p.vz) > 1 ? norm3(p.vx, p.vy, p.vz) : [-ix, -iy, -iz]; // already sent back by now
         FX.weld(x, y, z, 26, { dir: v, spread: 0.5, speed: [4, 11] });
         FX.slashLine(x, y, z, x + v[0] * 3, y + v[1] * 3, z + v[2] * 3, { color: '#dff3ff', width: 0.02, life: 0.1 });
@@ -88,7 +92,7 @@ const Deflect = {
       case 'beam': { // the beam splits on the edge and the hero is pushed back through it
         first = !(P.beamHold > 0);
         P.beamHold = 0.22; P.beamAt = [x, y, z]; P.beamDir = [ix, iy, iz];
-        if (first) { freeze(0.05); FX.blackout(0.45); FX.clash(x, y, z, 1.1, accent); kick(1); Cam.addTrauma(0.2); Sound.parry({ pan, weight: 'light', tier, body }); }
+        if (first) { freeze(0.05); FX.blackout(0.45); clash(x, y, z, 1.1, accent); kick(1); Cam.addTrauma(0.2); Sound.parry({ pan, weight: 'light', tier, body }); }
         else { FX.blackout(0.3); Sound.beamTick({ pan }); } // it stays dark while you hold it
         FX.weld(x, y, z, 14, { dir: [-ix, 0.3, -iz], spread: 1.4, speed: [3, 9] });
         break;
@@ -111,7 +115,7 @@ const Deflect = {
         break;
       }
       case 'wave': { // the ground itself came at you: cleave it and it splits around you
-        freeze(0.07); FX.blackout(0.55); FX.clash(x, y, z, 1.1, accent);
+        freeze(0.07); FX.blackout(0.55); clash(x, y, z, 1.1, accent);
         P.groundCracks(x - ix * 0.5, P.y, z - iz * 0.5, 5, 2.4, { color: COL.gold, width: 0.045 });
         for (let i = 0; i < 10; i++) FX.shard(x, P.y + 0.1, z, rand(-4, 4), rand(3, 7), rand(-4, 4), { size: rand(0.06, 0.13), color: '#3a3042', life: 0.9 });
         kick(1.4); Cam.addTrauma(0.28);
