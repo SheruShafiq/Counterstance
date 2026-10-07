@@ -239,9 +239,9 @@ const Heavy = {
     if (Math.hypot(mv[0], mv[1]) <= 0.2 && P.onGround) { const a = Gun.aim(P), sh = P.J.shR, L2 = Math.hypot(a.x - sh.x, a.y - sh.y, a.z - sh.z) || 1; o[0] = (a.x - sh.x) / L2; o[1] = (a.y - sh.y) / L2; o[2] = (a.z - sh.z) / L2; return o; }
     let dx = mv[0], dz = mv[1]; if (Math.hypot(dx, dz) <= 0.2) { const f = Cam.forward(_hV); dx = f.x; dz = f.z; } const L3 = Math.hypot(dx, dz) || 1; o[0] = -dx / L3; o[1] = -0.08; o[2] = -dz / L3; return o;
   },
-  blastFx(P, dx, dy, dz, snd, n = 1) {
+  blastFx(P, dx, dy, dz, snd, n = 1, move = true) { // (move: one that moves him, not a shot at anything: it doesn't raise his aim, Gun.face)
     const G = P.gun, d = Gun.stat(G, 'dmg'), m = this.aimArm(P, dx, dy, dz, 0.34), np = Math.min(45, 9 * n), k = Math.sqrt(n);
-    for (let i = 0; i < np; i++) Gun.fire(P, { form: 'shotgun', kit: 'pump', from: m, dir: [dx + rand(-0.12, 0.12), dy + rand(-0.06, 0.06), dz + rand(-0.12, 0.12)], dmg: d * 0.8, push: 4, power: 1.2, wall: i % 3 === 0 ? 2 : 0, silent: true, throwK: 1 / k });
+    for (let i = 0; i < np; i++) Gun.fire(P, { form: 'shotgun', kit: 'pump', from: m, dir: [dx + rand(-0.12, 0.12), dy + rand(-0.06, 0.06), dz + rand(-0.12, 0.12)], dmg: d * 0.8, push: 4, power: 1.2, wall: i % 3 === 0 ? 2 : 0, silent: true, throwK: 1 / k, move });
     FX.star(m[0], m[1], m[2], 0.85 + 0.25 * k, { color: '#fff2dc', life: 0.06, rot: crand(0, 3) }); FX.glow(m[0], m[1], m[2], 0.8 + 0.2 * k, '#ffd9a0', 0.08);
     FX.burst(m[0], m[1], m[2], Math.round(10 + 6 * k), { dir: [dx, dy, dz], spread: 0.45, speed: [8, 20], colors: ['#ffffff', '#ffd9a0', '#ff9a3a'], life: [0.05, 0.16] });
     for (let i = 0; i < 3; i++) { const L = crand(2, 4.5) * (0.8 + 0.2 * k), j = [crand(-0.08, 0.08), crand(-0.05, 0.05), crand(-0.08, 0.08)]; FX.slashLine(m[0], m[1], m[2], m[0] + (dx + j[0]) * L, m[1] + (dy + j[1]) * L, m[2] + (dz + j[2]) * L, { color: '#ffd9a0', width: 0.035, life: 0.1 }); } // the way it went, streaked: it reads where he can't
@@ -274,7 +274,7 @@ const Heavy = {
     const f = Math.hypot(dx, dz) || 1, bx = -dx / f, bz = -dz / f, k = Math.sqrt(n) * this.boom(P); this.did(P, n >= 3 ? 'loaded' : 'stand');
     P.leaveMoveState(); P.thr = { dx: bx, dz: bz, pre: 0, T: HV.STAND_T, keep: 2, back: true, rams: new Set() };
     P.vx = bx * HV.STAND * k; P.vz = bz * HV.STAND * k; P.state = 'thrust'; P.stateT = 0; P.attack = null; P.anim.setProc(PROC_RECOIL, 0.04); P.squash(1.08);
-    this.blastFx(P, dx, dy, dz, 'blastBoost', n);
+    this.blastFx(P, dx, dy, dz, 'blastBoost', n, false); // (at the crosshair: a shot, he's fighting)
     Cam.kickDir(bx, 0, bz, 0.9 + 0.3 * k); Cam.addTrauma(0.12 + 0.04 * k); FX.dust(P.x, P.y, P.z, 8, { dir: [bx, bz], speed: 4 });
   },
   stateThrust(P, dt, mv) {

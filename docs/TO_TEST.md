@@ -8,7 +8,7 @@
 ## Clyde's facing, the parry camera beat, Vee's rush (2026-10-07, late; CS-222, CS-207, FB-417, FB-418, FB-437)
 
 - [ ] **Clyde's facing:** run without shooting: he faces where he goes; shoot, aim, blast or parry: he turns to the crosshair and holds it 1.5 s. Is 1.5 s the right length?
-- [ ] **The parry camera:** a flurry parried: one ease over his left shoulder and back, once per flurry. A beat, or a nuisance?
+- [ ] **His facing, again** (the jitter fixed): blast around with Shift and jumps (he faces where he goes, never flips), then shoot on the run and sprinting (one turn to the crosshair, held 1.5 s after the last shot). Natural now?
 - [ ] **Vee's charged sprint:** bounding and upright now (5.5 steps a second at 17 m/s, was 10). Better than "ducked down and taking 100s of small steps"?
 
 ## The motion curves: the animation evaluator (2026-10-07; CS-207, FB-424, FB-426)

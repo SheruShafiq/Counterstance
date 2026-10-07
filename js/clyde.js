@@ -87,16 +87,17 @@ const Gun = {
   LONG_HANDS: new Set(['shotgun', 'pump', 'double', 'drum', 'howitzer']), // (the long guns his left hand works: racked, loaded, reloaded)
   // which way he faces (the user, 2026-10-07: "he's always facing in the direction of the camera ... have the TPP camera for him work more
   // like Fortnite/PUBG"): out of a fight he runs where you push, as Vee does (the body turns him); in one he faces the crosshair, whichever
-  // way his legs go (the strafe, the backpedal). In one = aiming, a shot, a load or a blast, a charge, a parry, and 1.5 s after any of them.
-  // Shots always go to the crosshair; the turn to it is quick (Fortnite's snap), not instant.
+  // way his legs go (the strafe, the backpedal). In one = aiming, a shot, loading one with attack, a charge, a parry, the meathook, and 1.5 s
+  // after any of them. Not the blasts that move him (Shift, a jump): they're how he runs; counted, every one turned him to his run and the
+  // fight turned him back, back and forth ("he still jitters back and forth", 2026-10-07). Shots always go to the crosshair.
   face(P, dt) {
     const G = P.gun, H = P.heavy; if (!G || P !== Player) return;
-    if (G.aimT > 0 || G.chargeT > 0.2 || G.spool > 0 || G.form || P.fpp || (H && (H.ld || H.bl || H.hook)) || P.time - (P.lastParryAt ?? -9) < 0.3 || P.guarding) P.fightAt = P.time;
+    if (G.aimT > 0 || G.chargeT > 0.2 || G.spool > 0 || G.form || P.fpp || (H && (H.hook || (H.ld && H.ld.key === 'attack'))) || P.time - (P.lastParryAt ?? -9) < 0.3 || P.guarding) P.fightAt = P.time;
     P.fighting = P.time - (P.fightAt ?? -9) < 1.5;
-    if (!(P.state === 'free' || P.state === 'dash') || (P.sprint && Math.hypot(P.vx, P.vz) > MV.RUN + 1 && !(G.aimT > 0))) { P.faceYaw = null; return; } // (a sprint faces the run, as ever)
+    if (!(P.state === 'free' || P.state === 'dash') || (P.sprint && Math.hypot(P.vx, P.vz) > MV.RUN + 1 && !P.fighting)) { P.faceYaw = null; return; } // (a sprint faces the run, unless he's fighting: on the aim timer alone, shots a second apart flipped him)
     if (!P.fighting) { P.faceYaw = null; return; } // (free: the body's own turn to where he's going)
     const want = Math.atan2(-Math.sin(Cam.yaw), -Math.cos(Cam.yaw)); if (P.faceYaw == null) P.faceYaw = P.yaw; // (his own, kept apart: the body's turn to his running would pull against it)
-    const d = wrapAngle(want - P.faceYaw); P.faceYaw += Math.abs(d) < 0.02 ? d : d * Math.min(1, dt * 28); P.yaw = P.faceYaw; // (~80 ms to come round)
+    const d = wrapAngle(want - P.faceYaw); P.faceYaw += Math.abs(d) < 0.02 ? d : d * Math.min(1, dt * 16); P.yaw = P.faceYaw; // (~150 ms to come round)
   },
   pose(P, p, dt) {
     const G = P.gun; if (!G) return;
@@ -338,7 +339,7 @@ const Gun = {
 
   // ── a round: hitscan from the muzzle to the aim (or along a line given), through whatever's in the way ──
   // form: what fired it (its range, look and sound); light: a round from a stream (no world hit-stop: a stream of them stuttered it)
-  fire(P, { form = 'pistol', kit = null, breaker = false, spread = 0, left = false, dmg = GUN.DMG, pierce = 0, push = 0, power = 1, wall = 0, silent = false, guardBreak = false, dir = null, color = null, kind = 'shot', light = false, from = null, throwK = 1 } = {}) { // (kit: which of the heavy's shotguns; from: a muzzle other than his hand's)
+  fire(P, { move = false, form = 'pistol', kit = null, breaker = false, spread = 0, left = false, dmg = GUN.DMG, pierce = 0, push = 0, power = 1, wall = 0, silent = false, guardBreak = false, dir = null, color = null, kind = 'shot', light = false, from = null, throwK = 1 } = {}) { // (kit: which of the heavy's shotguns; from: a muzzle other than his hand's)
     const G = P.gun, m = from || this.muzzle(P, left);
     let dx, dy, dz; if (dir) { dx = dir[0]; dy = dir[1]; dz = dir[2]; } else { const a = this.aim(P); dx = a.x - m[0]; dy = a.y - m[1]; dz = a.z - m[2]; }
     const L0 = Math.hypot(dx, dy, dz) || 1; dx /= L0; dy /= L0; dz /= L0;
@@ -383,7 +384,7 @@ const Gun = {
     Breakables.hitSector && this.propsOnLine(m, dx, dz, end, breaker ? 3 : 1.5);
     if (!silent) Sound.say(breaker ? 'breakerShot' : (kit && GUN_LADDER[kit].snd) || SHOT_SND[form] || 'pistolShot', { pan: 0 });
     // the kick back up the arm (Gun.pose adds it to the held aim), the camera along the shot (once a blast, not once a pellet)
-    G.aimT = 0.7; if (left) G.kickL = 1; else { G.kick = crand(0.8, 1.25); G.kickJ = crand(-1, 1); } // (each shot's kick a little its own: how hard, which way the muzzle climbs, 2026-10-07)
+    if (!move) G.aimT = 0.7; if (left) G.kickL = 1; else { G.kick = crand(0.8, 1.25); G.kickJ = crand(-1, 1); } // (each shot's kick a little its own: how hard, which way the muzzle climbs, 2026-10-07)
     if (!silent) { Cam.kickDir(-dx, 0.2, -dz, breaker ? 0.9 : { double: 3.2, drum: 0.8, howitzer: 3 }[kit] || { shotgun: 2.4, sniper: 1.4, dome: 0.12, spree: 0.1 }[form] || 0.3); const tr = breaker ? 0.15 : { double: 0.42, drum: 0.08, howitzer: 0.4 }[kit] ?? ({ shotgun: 0.3, sniper: 0.15, dome: 0.02 }[form] || 0); if (tr) Cam.addTrauma(tr); }
     return { end, ex, ey, ez };
   },
@@ -783,7 +784,7 @@ const C_LIMB = { chop: ['haL', 'elL'], flick: ['haL', 'elL'], bar: ['haL', 'elL'
 // along a blade, no cut through a fireball). Each limb: the afterimages of it going through (a pale trail of the limb, ~0.1 s), a crack of
 // light where it met, its own sound (audio.js: pChop ... pPalm).
 const Limbs = {
-  set(P, limb, s) { P.beatT = 0.45; P.limbF = 0; P.limbA = null; P.limb = limb; P.limbT = P.limbT0 = limb === 'chop' || limb === 'flick' ? 0.18 : ['arm', 'knee', 'elbow', 'sole'].includes(limb) ? 0.6 : 0.3; P.limbN = (P.limbN || 0) + 1; P.limbSrc = s && s.src && s.src.alive ? s.src : null; P.limbPrev = null; },
+  set(P, limb, s) { P.limbF = 0; P.limbA = null; P.limb = limb; P.limbT = P.limbT0 = limb === 'chop' || limb === 'flick' ? 0.18 : ['arm', 'knee', 'elbow', 'sole'].includes(limb) ? 0.6 : 0.3; P.limbN = (P.limbN || 0) + 1; P.limbSrc = s && s.src && s.src.alive ? s.src : null; P.limbPrev = null; },
   // a light or medium blow (or a shell, a bolt, a wave): the body's parryClip hook. pickFrom cycles in a quick run (the dancer's flurry)
   clip(P, cls, dy, pickFrom, s) {
     const planted = P.onGround && P.state === 'free' && Math.hypot(P.vx, P.vz) < 3, quick = P.time - (P.limbAt ?? -9) < 0.6; P.limbAt = P.time;
@@ -999,7 +1000,7 @@ defineHero('clyde', {
   look: DRESS.clyde, build: BUILD.clyde, // his body and clothes (dress.js, CS-006)
   manner: { lean: 0.5, head: 0.8, rate: 0.85, depth: 1.3, bank: 0.65, look: 0.55, stance: { hy: -0.012, lean: -0.05, cLean: -0.03 } }, // heavy: runs tall, head up (it hunched: CS-189), a slow deep breath, wide into a turn, stands back on his heels (anims.js)
   lock: false, // a free-aim shooter (the user, 2026-10-03): no lock, no soft lock, the crosshair always there
-  cam: { shoulder: 0.78, distK: 0.82, aim: true, parryBeat: true }, // (parryBeat: on his parries the camera eases over his left shoulder: render.js) // over his right shoulder, a little closer than Vee's, the aiming pitch range
+  cam: { shoulder: 0.78, distK: 0.82, aim: true }, // over his right shoulder, a little closer than Vee's, the aiming pitch range
   // he faces his crosshair whichever way his legs go (the pose turns the stride: strafes and backpedals); a sprint faces the run
   postUpdate: (P, dt) => { Limbs.frame(P, dt); if (P.wasSt === 'strain' && P.state === 'free') Flourish.start(P, 'neck'); P.wasSt = P.state; Gun.face(P, dt); },
   reset: (P) => Gun.init(P),

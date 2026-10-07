@@ -12,12 +12,17 @@ hold('KeyD', true); __run(1.2); out.runRight = { yawOffCamera: deg(wrapAngle(P.y
 tap('Mouse0'); let t = 0; __run(0.4, () => { if (!t && Math.abs(wrapAngle(P.yaw - camYaw())) < 0.1) t = Time.game; }); const t0 = Time.game - 0.4;
 out.shot = { turnedMs: t ? Math.round((t - t0) * 1000) : null, yawOffCamera: deg(wrapAngle(P.yaw - camYaw())), fighting: !!P.fighting };
 __run(2.2); out.after2s = { yawOffCamera: deg(wrapAngle(P.yaw - camYaw())), fighting: !!P.fighting }; hold('KeyD', false); __run(0.4);
-// 3. the parry beat through a dancer's eight cuts
+// 3. running right and blasting with Shift every 0.5 s (how he moves): he should keep facing his run, never flip to the camera and back
+const flips = (sec, each) => { let n = 0, was = null, f = 0; __run(sec, (i) => { if (each) each(i); const off = Math.abs(wrapAngle(P.yaw - camYaw())), st = off < 0.35 ? 'cam' : off > 1.0 ? 'run' : was; if (was && st !== was) n++; if (st) was = st; f++; }); return n; };
+place(-95, 7, 0); Cam.yaw = Math.PI; P.vx = P.vz = 0; P.fightAt = -9; __run(0.5); hold('KeyD', true); __run(0.6);
+out.blastRun = { flips: flips(3, (i) => { if (i % 60 === 0) tap('ShiftLeft'); }), fighting: !!P.fighting };
+// 4. running right and shooting every 0.4 s: he should face the crosshair the whole time (one turn in, none back)
+out.shootRun = { flips: flips(3, (i) => { if (i % 48 === 0) tap('Mouse0'); }), yawOffCamera: deg(wrapAngle(P.yaw - camYaw())) };
+// sprinting and shooting once a second: one turn in, none back
+P.sprint = true; out.sprintShoot = { flips: flips(3, (i) => { P.sprint = true; if (i % 60 === 0) tap('Mouse0'); }) };
+hold('KeyD', false);
+// 5. the camera on a parry: it must not move any more (the beat is gone)
 place(-95, 7, Math.PI); P.vx = P.vz = 0; __run(0.3); const e = Enemies.spawn('dancer', P.x, P.z - 2.2, { spawn: 'none' }); e.hp = e.maxHp = 1e5; e.cooldown = 99; P.faceTo(e.x, e.z); Cam.yaw = P.yaw + Math.PI; __run(0.4);
-window.__auto = true; const f0 = new THREE.Vector3(); R.camera.getWorldDirection(f0); const sh = []; let maxTurn = 0, ups = 0, downs = 0, last = 0, dir = 0;
-e.startHundred(8); window.__cells = [];
-__run(2.2, (i) => { const f = new THREE.Vector3(); R.camera.getWorldDirection(f); maxTurn = Math.max(maxTurn, Math.acos(Math.min(1, f.dot(f0))) * 57.3); const b = Cam.beat || 0; const d = Math.sign(b - last); if (Math.abs(b - last) > 0.002) { if (d > 0 && dir <= 0) ups++; if (d < 0 && dir >= 0) downs++; dir = d; } last = b; if (i % 4 === 0) sh.push(+b.toFixed(2)); if (i % 12 === 0 && window.__cells.length < 12) { Game.draw(0); __cell(`beat ${b.toFixed(2)}`, P.x, P.y + 1.2, P.z, 900); } });
-window.__auto = false;
-out.beat = { peak: Math.max(...sh), easedOut: ups, cameBack: downs, viewTurnedDeg: +maxTurn.toFixed(1), trace: sh.join(' ') };
-await __sheet('clyde_camera', 6);
+window.__auto = true; let sh0 = Cam.shoulder, shMax = 0; e.startHundred(8); __run(2.2, () => { shMax = Math.max(shMax, Math.abs(Cam.shoulder - sh0)); }); window.__auto = false;
+out.parryCamera = { shoulderMovedM: +shMax.toFixed(3) };
 return out;
