@@ -200,7 +200,8 @@ const Heavy = {
   // just looks like he's farting"), nine pellets a shell (whoever's there takes them), the bang ──
   // the gun swung that way (the pose follows, below); the muzzle where the rig will put it, from the chest as it last stood
   aimArm(P, dx, dy, dz, t) {
-    P.heavy.bl = { dx, dy, dz, t, T: t }; const J = P.J, a = this.armT(dx, dy, dz, Math.atan2(J.cF.x, J.cF.z)), s = P.scale || 1;
+    const H = P.heavy, v = H.planV || this.blastV(P); H.planV = null;
+    H.bl = { dx, dy, dz, t, T: t, v }; const J = P.J, a = this.armT(dx, dy, dz, Math.atan2(J.cF.x, J.cF.z), v), s = P.scale || 1;
     const c = Math.atan2(J.cF.x, J.cF.z) - a.tw, fx = Math.sin(c), fz = Math.cos(c), rx = -fz, rz = fx, ca = Math.cos(a.aR), sa = Math.sin(a.aR); // (the chest as the pose will turn it)
     const hx = J.neck.x + (fx * ca + rx * sa) * a.rR * s, hy = J.neck.y + a.yR * s, hz = J.neck.z + (fz * ca + rz * sa) * a.rR * s;
     return [hx + dx * 0.6 * s, hy + dy * 0.6 * s, hz + dz * 0.6 * s];
@@ -209,11 +210,24 @@ const Heavy = {
   // it, low and at his side for a blast down (so it's a gun pointed at the roof, not something out of him). Behind him (2026-10-07, the
   // user: "I can't visually see him bringing his arms around to shoot the shotgun behind or under him"): his chest turns right (tw) so the
   // arm reaches back along his right side, out from it and low, where it's seen from behind him, never out of his back
-  armT(dx, dy, dz, ch) {
+  armT(dx, dy, dz, ch, v = null) {
     const flat = Math.hypot(dx, dz) >= 0.3; let rel = flat ? wrapAngle(ch - Math.atan2(dx, dz)) : 0.9, tw = 0;
-    if (flat) { if (rel < -1.9) rel += TAU; if (rel > 1.9) { tw = Math.min(0.75, rel - 1.9); rel -= tw; } }
+    const V = v ? BLAST_V[v.i] : null;
+    if (flat) { if (rel < -1.9) rel += TAU; if (rel > 1.9) tw = Math.min(0.75, rel - 1.9); if (V && rel > 1.2) tw = clamp(tw * V.twK + V.tw + 0.08 * v.j, 0, 1.1); rel -= tw; }
     const down = Math.max(0, -dy), back = flat ? clamp01((rel - 1.5) / 0.9) : 0;
-    return { tw, rR: 0.52 - 0.2 * down + 0.04 * back, aR: clamp(rel, -0.6, 2.6), yR: -0.2 - 0.42 * down - 0.14 * back, bY: rel, bP: Math.asin(clamp(dy, -1, 1)) };
+    const o = { tw, rR: 0.52 - 0.2 * down + 0.04 * back, aR: clamp(rel, -0.6, 2.6), yR: -0.2 - 0.42 * down - 0.14 * back, bY: rel, bP: Math.asin(clamp(dy, -1, 1)) };
+    if (V) { const k = Math.max(back, down), D = down > back ? V.dn : V; o.rR += D.rR * k + 0.02 * v.j; o.yR += D.yR * k; o.aR = clamp(o.aR + D.aR * k + 0.06 * v.j, -0.9, 2.8); } // (the hand moves; the barrel's way, bY and bP, never does)
+    return o;
+  },
+  // a blast's look, varied (the user, 2026-10-07: "the same repeating animations look a bit weird for example when Clyde keeps shooting
+  // from the back with the same exact movement and speed"): which way round the gun goes (BLAST_V), how hard it kicks, how far he
+  // twists, where the free arm goes; never the same way twice running, the approved one (low along his side) the commonest. Only the look:
+  // the blast's push, its speed and its way are the same every time. The drum's burn keeps one look through it
+  blastV(P) {
+    const H = P.heavy; if (P.time - (H.heldAt ?? -9) < HV.AUTO_T * 2 && H.lastV) return H.lastV;
+    const was = H.lastV ? H.lastV.i : -1; let i = was !== 0 && cchance(0.5) ? 0 : cpick([0, 1, 2, 3].filter((x) => x !== was && x !== 0)) ?? 1;
+    const f = H.lastV ? (H.lastV.f + 1 + (cchance(0.5) ? 1 : 0)) % BLAST_FREE.length : 0;
+    return (H.lastV = { i, j: crand(-1, 1), rec: crand(0.75, 1.3), f, ramp: crand(0.08, 0.15) });
   },
   // the way a blast being loaded will go (Shift: behind his push, or in front standing; a jump: under him, or into the wall), so the gun
   // swings round while it's held and is already there when it fires
@@ -605,13 +619,14 @@ const Heavy = {
     // kicked by the recoil; the free hand off the gun and out for balance; the chest turned for one behind him
     const B = H.bl, L = H.ld; let d = null, w = 0, rec = 0;
     const burn = P.time - (H.heldAt ?? -9) < HV.AUTO_T * 2; // (the drum's burn: braced, a shudder, not a kick a shot)
-    if (B) { d = B; w = Ease.outCubic(clamp01(B.t / 0.12)); rec = Math.exp(-Math.max(0, B.T - B.t) / 0.05) * (burn ? 0.2 : 1); }
-    else if (L && !L.auto && L.key !== 'attack' && L.n > 0) { const q = this.planDir(P, L); d = { dx: q[0], dy: q[1], dz: q[2] }; w = Ease.outCubic(clamp01(L.t / 0.07)); }
+    if (B) { d = B; w = Ease.outCubic(clamp01(B.t / (B.v ? B.v.ramp : 0.12))); rec = Math.exp(-Math.max(0, B.T - B.t) / 0.05) * (burn ? 0.2 : B.v ? B.v.rec : 1); }
+    else if (L && !L.auto && L.key !== 'attack' && L.n > 0) { const q = this.planDir(P, L); H.planV = H.planV || this.blastV(P); d = { dx: q[0], dy: q[1], dz: q[2], v: H.planV }; w = Ease.outCubic(clamp01(L.t / 0.07)); } // (a loaded one keeps the look it swung round to)
     if (d) {
-      const a = this.armT(d.dx, d.dy, d.dz, P.yaw + p.yaw + p.cYaw); p.cYaw -= a.tw * w; p.yaw -= a.tw * 0.35 * w;
+      const a = this.armT(d.dx, d.dy, d.dz, P.yaw + p.yaw + p.cYaw, d.v); p.cYaw -= a.tw * w; p.yaw -= a.tw * 0.35 * w;
       for (const k of ['rR', 'aR', 'yR', 'bY', 'bP']) p[k] = lerp(p[k], a[k], w); p.bR = lerp(p.bR || 0, Math.PI / 2, w);
       if (rec > 0.01) { p.rR -= 0.09 * rec * w; p.bP += 0.32 * rec * w; p.cLean -= 0.06 * rec * w; } // the kick: the gun driven back and up, the chest rocked
-      const out = d.dy < -0.6 ? 1 : -1; p.rL = lerp(p.rL, 0.42, w); p.aL = lerp(p.aL, out > 0 ? -1.2 : -0.7, w); p.yL = lerp(p.yL, out > 0 ? -0.1 : -0.25, w); p.grip = 0; // (the free arm flung out: up and wide over a blast down)
+      const out = d.dy < -0.6 ? 1 : -1, F = d.v ? BLAST_FREE[d.v.f] : null; p.rL = lerp(p.rL, F ? F.rL : 0.42, w); p.aL = lerp(p.aL, (out > 0 ? -1.2 : -0.7) + (F ? F.aL : 0), w); p.yL = lerp(p.yL, (out > 0 ? -0.1 : -0.25) + (F ? F.yL : 0), w); p.grip = 0; // (the free arm flung out: up and wide over a blast down; varied)
+      if (d.v) { p.hdY -= 0.25 * d.v.j * w; p.cLean += 0.05 * d.v.j * w; } // (and the head and chest a little different each time)
     }
     const k = Ease.inOutSine(H.liftK); if (k > 0) { const C = A.H_CARRY; for (const c of ['rR', 'aR', 'yR', 'rL', 'aL', 'yL', 'bY', 'bP', 'lY', 'lP', 'grip', 'hdP']) p[c] = lerp(p[c], C[c], k); p.lean = lerp(p.lean, C.lean, k * 0.6); }
     const g = (P.gun && P.gun.kick) * (burn ? 0.2 : 1); if (g > 0) { p.lean -= 0.06 * g; p.hz = (p.hz || 0) - 0.02 * g; } // the shot's weight goes into him
@@ -679,6 +694,15 @@ const Heavy = {
 // The blast behind: low, leaning into it, a leg trailing; the blast in front, standing: the kick of it rocking him back on his heels;
 // the boot: a push kick, the heel driven through with the hips; a prop held over his head, and thrown
 A.H_THRUST = PD({ hy: -0.16, hz: 0.08, lean: 26, hdP: -10, rR: 0.32, aR: 60, yR: -0.3, bY: 0, bP: -40, bR: 90, rL: 0.34, aL: -60, yL: -0.32, grip: 0, fRx: 0.14, fRz: -0.38, fRy: 0.18, fLx: -0.13, fLz: 0.28 });
+// the ways round for a blast (Heavy.blastV): behind him (scaled by how far behind) and under him (dn); 0 is the approved one, low along his
+// right side ("His arm on the back and underneath look awesome", 2026-10-07): the others join it, never replace it
+const BLAST_V = [
+  { twK: 1, tw: 0, rR: 0, yR: 0, aR: 0, dn: { rR: 0, yR: 0, aR: 0 } }, // low along his side; beside his leg
+  { twK: 0.6, tw: 0, rR: -0.18, yR: 0.42, aR: -0.12, dn: { rR: -0.22, yR: 0.04, aR: -0.55 } }, // over his shoulder, the barrel back past his ear; down between his feet
+  { twK: 1.3, tw: 0.15, rR: 0.06, yR: 0.1, aR: 0.22, dn: { rR: 0.1, yR: 0.06, aR: 0.35 } }, // out wide at arm's length, twisted round to look; out wide of him
+  { twK: 0.8, tw: 0, rR: -0.2, yR: -0.1, aR: -0.2, dn: { rR: -0.12, yR: -0.06, aR: 0.15 } }, // tucked under his arm, close to the hip; close at his side
+];
+const BLAST_FREE = [{ rL: 0.42, aL: 0, yL: 0 }, { rL: 0.4, aL: -0.7, yL: 0.32 }, { rL: 0.5, aL: 0.4, yL: 0.15 }, { rL: 0.34, aL: -0.35, yL: -0.18 }]; // the free arm: out; up and back; forward for balance; low
 const PROC_THRUST = procStatic(A.H_THRUST);
 A.H_RECOIL = PD({ hy: -0.12, hz: -0.06, lean: -14, hdP: 8, rR: 0.36, aR: 14, yR: -0.2, bY: 0, bP: 6, bR: 90, rL: 0.4, aL: -12, yL: -0.18, grip: 0, fRx: 0.15, fRz: 0.26, fLx: -0.15, fLz: -0.32, fLy: 0.04 });
 const PROC_RECOIL = procStatic(A.H_RECOIL);

@@ -1,5 +1,10 @@
 # To test
 
+
+## Clyde's blasts, varied (2026-10-07; FB-438)
+
+- [ ] **Blast behind him a few times running** (Shift moving): the gun goes round a different way each time (low along his side, over his shoulder, out wide, tucked under his arm), the free arm and the kick different too; the push the same every time. Varied enough? Any look you'd cut?
+- [ ] **Under him** (jumps in the air): beside his leg, between his feet, out wide.
 ## Clyde's facing, the parry camera beat, Vee's rush (2026-10-07, late; CS-222, CS-207, FB-417, FB-418, FB-437)
 
 - [ ] **Clyde's facing:** run without shooting: he faces where he goes; shoot, aim, blast or parry: he turns to the crosshair and holds it 1.5 s. Is 1.5 s the right length?

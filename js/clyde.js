@@ -122,7 +122,7 @@ const Gun = {
       const a = this.aim(P), m = this.muzzle(P), pitch = Math.atan2(a.y - m[1], Math.hypot(a.x - m[0], a.z - m[2]) || 1); // pitched at what it's shooting
       t.bP = (AP.bP || 0) + pitch * 0.9; t.yR = (AP.yR || 0) + Math.sin(pitch) * 0.25; if (form === 'akimbo') { t.lP = (AP.lP || 0) + pitch * 0.9; t.yL = (AP.yL || 0) + Math.sin(pitch) * 0.25; }
       if (P.fpp) { t.rR = 0.56; t.yR = -0.02; t.aR = d2r(14); if (form === 'akimbo') { t.rL = 0.56; t.yL = -0.02; t.aL = d2r(-14); } } // first person: out at arm's length, chest high, right of the view, where a shooter holds it (the left gun mirrored); measured from the eye
-      const k = G.kick, kl = G.kickL; t.rR -= 0.07 * k; t.yR += 0.06 * k; t.bP += d2r(form === 'pistol' ? 24 : 16) * k; if (form === 'akimbo') { t.rL -= 0.06 * kl; t.yL += 0.05 * kl; t.lP += d2r(16) * kl; }
+      const k = G.kick, kl = G.kickL; t.rR -= 0.07 * k; t.yR += 0.06 * k; t.aR += 0.06 * (G.kickJ || 0) * k; p.cYaw += 0.04 * (G.kickJ || 0) * k; t.bP += d2r(form === 'pistol' ? 24 : 16) * k; if (form === 'akimbo') { t.rL -= 0.06 * kl; t.yL += 0.05 * kl; t.lP += d2r(16) * kl; }
     } else if (mine && Moves.carries(P, form)) for (const k of this.ARMS) t[k] = p[k]; // carried as his moves carry it (moves.js)
     else for (const k of this.ARMS) t[k] = k in R ? (k === 'aR' || k === 'aL' || k === 'bY' || k === 'bP' || k === 'bR' || k === 'lY' || k === 'lP' ? d2r(R[k]) : R[k]) : p[k];
     const tube = this.LONG_HANDS.has(form) && Moves.on(P);
@@ -383,7 +383,7 @@ const Gun = {
     Breakables.hitSector && this.propsOnLine(m, dx, dz, end, breaker ? 3 : 1.5);
     if (!silent) Sound.say(breaker ? 'breakerShot' : (kit && GUN_LADDER[kit].snd) || SHOT_SND[form] || 'pistolShot', { pan: 0 });
     // the kick back up the arm (Gun.pose adds it to the held aim), the camera along the shot (once a blast, not once a pellet)
-    G.aimT = 0.7; if (left) G.kickL = 1; else G.kick = 1;
+    G.aimT = 0.7; if (left) G.kickL = 1; else { G.kick = crand(0.8, 1.25); G.kickJ = crand(-1, 1); } // (each shot's kick a little its own: how hard, which way the muzzle climbs, 2026-10-07)
     if (!silent) { Cam.kickDir(-dx, 0.2, -dz, breaker ? 0.9 : { double: 3.2, drum: 0.8, howitzer: 3 }[kit] || { shotgun: 2.4, sniper: 1.4, dome: 0.12, spree: 0.1 }[form] || 0.3); const tr = breaker ? 0.15 : { double: 0.42, drum: 0.08, howitzer: 0.4 }[kit] ?? ({ shotgun: 0.3, sniper: 0.15, dome: 0.02 }[form] || 0); if (tr) Cam.addTrauma(tr); }
     return { end, ex, ey, ez };
   },
