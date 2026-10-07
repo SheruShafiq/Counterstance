@@ -4,6 +4,13 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-07 · Animation research: the evaluator, the authoring, the tools (CS-207)
+
+- **Asked:** "a generalised research on animation, how can we improve animations in our game? ... how can we improve our tooling? stack? code? the very understanding of animation?"
+- **Built:** nothing in the game. RESEARCH.md, "Animation, from the engine up": why the 2026-10-05 sweep's flaws happen (rig.js `evalClip` stops the body at every key, `play()` drops the body's speed on a transition, angles blend one by one, hands are written in metres so a new body clamps them, nothing settles), what the field does (curves through keys with passing keys, inertialization and dead blending, springs on the pose, Sakurai's hit reactions, world-space video tracking; motion matching and text-to-motion judged not for us), six new measures, four tools, and the order (the evaluator behind a flag, proved on slash1 first). CS-207's card points to it.
+- **Checked:** `pose-read.mjs slash1` and `--attacks` (the spacing numbers quoted); the sources linked.
+- **Not checked:** whether GVHMR or WHAM run on this Mac; a spring layer's cost on a phone; nothing prototyped.
+
 ## 2026-10-07 · Clyde's fists: a prototype to test the aiming, A, B and C (CS-222)
 
 - **Asked:** after the brainstorm (GDD 3.7c: "he is the weapon"), "I think C is the way, the aiming strategy adjusts according to scenario ... Let's build a prototype to test aiming strategies to see how it works and which one actually is fun to play"; momentum as damage and bodies as projectiles loved.
