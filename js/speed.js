@@ -8,9 +8,8 @@
 //   THE SLASH-THROUGH (on the ground, attack out of a sprint, the rush or a dash): the draw-cut, ridden at full speed through them.
 //     She never brakes; each body costs her a little (a bowling ball through pins). Two tiers you can see and hear (2026-10-07, recalibrated: at 18 and 28 m/s a full sprint, 10.5, looked the same as before, "I sprinted full speed into enemies, and it looks about the same"):
 //     from a sprint (BREAK, 10 m/s) it goes through guards and the bodies fly into the others; from a full rush (FLASH, 20 m/s) she's past them before they know: they stand frozen, the cut lines appear a beat late, and they all go at once.
-//   THE BEYBLADE (in the air at speed: a running double jump, the grapple, the rush's jump, a fall): the spin cut that never ends while
-//     attack is held (FB-064, never built till now): turning faster the faster she goes, cutting everyone round her again and again,
-//     the speed carried; on landing it carves on along the ground until she lets go or runs out of speed.
+// (The beyblade in the air, built the same day, went: "Air spin is already so good, the auto wheel into whatever enemy, feels INCREDIBLE,
+// DON"T TOCUH IT", 2026-10-07. The air is as it was.)
 'use strict';
 
 // (damage grows in a straight line with speed, no ceiling: THRU_DMG at a sprint (10.5 m/s, today's dash cut), BLADE_DMG at 12 m/s; BREAK/FLASH: the tiers; BOWL: the speed kept per body; BLEED: the slow loss
@@ -30,11 +29,6 @@ const Speed = {
   groundReady(P, canAct) {
     const v = this.hs(P), justDashed = canAct && P.time - (P.lastDashAt ?? -9) < 0.18;
     return P.onGround && (P.state === 'dash' || justDashed || ((canAct) && (P.rush || P.sprint) && v > MV.RUN + 1));
-  },
-  airReady(P) {
-    if (P.onGround) return false;
-    const ok = ['free', 'grapple', 'dash', 'launch'].includes(P.state) || (P.state === 'attack' && P.attack && AIR_STRING.includes(P.attack.key));
-    return ok && Math.hypot(P.vx, P.vy, P.vz) >= SPD.BLADE_V;
   },
 
   // ── the slash-through ──
@@ -113,64 +107,6 @@ const Speed = {
     F.list.length = 0;
   },
 
-  // ── the beyblade ──
-  startBlade(P) {
-    const sp = this.hs(P); if (sp > 1) P.yaw = Math.atan2(P.vx, P.vz);
-    P.stopSprint();
-    P.state = 'blade'; P.stateT = 0; P.attack = null; P.comboQueued = false;
-    P.blade = { last: new Map(), turn: 0, turnSaid: 0, landed: false, spiralAt: -1, ghostAt: -1 };
-    P.anim.play(A.wheel, 1.6);
-    Sound.say('spinCut'); P.gasPuff(1.2); Cam.punchZoom(-0.04); FX.whip(1, 0, 0.3);
-    FX.ring(P.x, P.y + 1, P.z, 0.4, 2.8, { color: '#e8f6ff', life: 0.3, thick: 0.05, ground: P.onGround });
-  },
-  stateBlade(P, dt, mv) {
-    const B = P.blade, v3 = Math.hypot(P.vx, P.vy, P.vz), v = Math.max(this.hs(P), v3 * 0.8);
-    const held = P.attackHeld || P.stateT < SPD.BLADE_MIN_T;
-    if (!held || P.stateT > SPD.BLADE_MAX_T || (P.onGround && this.hs(P) < 6 && P.stateT > SPD.BLADE_MIN_T)) { this.endBlade(P); return; }
-    // the turn: faster the faster she goes (2.2 turns a second standing, ~5 at 25 m/s)
-    const w = TAU * (2.2 + v / 8); P.yaw += w * dt; B.turn += w * dt;
-    if (B.turn - B.turnSaid > TAU) { B.turnSaid = B.turn; Sound.say('bladeTurn', { v }); }
-    if (P.anim.clip === A.wheel && P.anim.clipT > 0.2) P.anim.clipT = 0.2; // held out at the cut's widest
-    // carried: the air barely slows her and steers a little; on the ground it carves on, slowly giving
-    if (P.onGround) {
-      if (!B.landed) { B.landed = true; FX.ring(P.x, P.y + 0.05, P.z, 0.4, 3.4, { color: '#e8e0d8', life: 0.3, thick: 0.06, ground: true }); FX.dust(P.x, P.y, P.z, 14, { speed: 5 }); Sound.say('grappleLand'); }
-      const s = this.hs(P), ns = Math.max(0, s - 7 * dt); if (s > 0) { P.vx *= ns / s; P.vz *= ns / s; }
-      if (P.stateT % 0.05 < dt) FX.dust(P.x, P.y, P.z, 2, { speed: 3, size: [0.15, 0.35] });
-    } else { const k = Math.exp(-0.35 * dt); P.vx *= k; P.vz *= k; }
-    if (mv && Math.hypot(mv[0], mv[1]) > 0.2) { P.vx += mv[0] * 6 * dt; P.vz += mv[1] * 6 * dt; }
-    P.gravity(dt, P.onGround ? 1 : 0.35);
-    // the spiral it cuts through the air, and her ghosts
-    if (P.stateT - B.spiralAt > 0.025) { B.spiralAt = P.stateT; const a = P.yaw, r = 1.6; FX.slashLine(P.x + Math.sin(a) * r * 0.4, P.y + 1.05, P.z + Math.cos(a) * r * 0.4, P.x + Math.sin(a) * r, P.y + 1.0, P.z + Math.cos(a) * r, { color: '#ffffff', width: 0.03, life: 0.16 }); }
-    if (P.stateT - B.ghostAt > 0.05) { B.ghostAt = P.stateT; FX.ghost(P, '#e8f6ff', 0.2, 0.14); }
-    this.bladeScan(P, B, v);
-    P.tipPrev = [P.J.tip.x, P.J.tip.y, P.J.tip.z];
-    P.move(dt);
-  },
-  bladeScan(P, B, v) {
-    _spdHit.clear();
-    for (const e of Enemies.list) {
-      if (!this.live(e)) continue;
-      const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz);
-      if (d - e.r > 2.9 || e.y + e.h < P.y - 0.6 || e.y > P.y + 2.3) continue;
-      if (P.time - (B.last.get(e) ?? -9) < SPD.REHIT) continue;
-      B.last.set(e, P.time); _spdHit.add(e);
-      // flung outward and along her line, harder the faster
-      const L = d || 1, sx = Math.sin(P.yaw), sz = Math.cos(P.yaw), k = 2.5 + v * 0.4, hx = P.vx / (this.hs(P) || 1), hz = P.vz / (this.hs(P) || 1);
-      e.takeHit({ dmg: SPD.BLADE_DMG * v / 12, dir: [dx, dz], power: 1 + 0.03 * v, kind: 'slash', light: true });
-      if (e.alive) {
-        e.vx = dx / L * k * 0.6 + hx * k * 0.5 + sz * k * 0.3; e.vz = dz / L * k * 0.6 + hz * k * 0.5 - sx * k * 0.3;
-        if (!e.cfg.fly && v >= SPD.BREAK) { e.vy = Math.max(e.vy, 3); e.onGround = false; this.fly(P, e, 0); }
-      }
-      P.onHitEnemy(e, 1 + 0.03 * v, { stop: this.stop(0.03, v), cut: 3 }, null);
-      const s = Math.hypot(P.vx, P.vz); if (s > 0) { P.vx *= 0.96; P.vz *= 0.96; } // each body takes a little of her speed
-    }
-    Breakables.hitSector(P, 2.9, 180, 1.2, null);
-  },
-  endBlade(P) {
-    P.state = 'free'; P.blade = null;
-    P.anim.play(A.wheel, 1.2); P.anim.clipT = 0.3; // out of it into the wheel's own recovery
-  },
-
   // ── bodies in flight: whoever a thrown body meets goes down with it (one more along) (Clyde's fists' rule, CS-222) ──
   fly(P, e, gen) { const L = P.spdFly || (P.spdFly = []); if (!L.some((f) => f.e === e)) L.push({ e, t: SPD.FLY, gen, hit: new Set([e]) }); },
   flights(P, dt) {
@@ -195,5 +131,5 @@ const Speed = {
 };
 
 // her own states (player.js runs a hero's states it doesn't know itself)
-HEROES.vee.states = Object.assign(HEROES.vee.states || {}, { through: (P, dt) => Speed.stateThrough(P, dt), blade: (P, dt, mv) => Speed.stateBlade(P, dt, mv) });
+HEROES.vee.states = Object.assign(HEROES.vee.states || {}, { through: (P, dt) => Speed.stateThrough(P, dt) });
 HEROES.vee.preUpdate = (P, dt) => Speed.tick(P, dt);

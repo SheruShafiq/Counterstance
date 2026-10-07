@@ -4,6 +4,13 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-07 · Vee's beyblade removed; the air as it was (CS-224)
+
+- **Asked:** "Air spin is already so good, the auto wheel into whatever enemy, feels INCREDIBLE, DON"T TOCUH IT." (and of the speed hits: "It's not great ... the slash isn't nearly as cool as you'd want, and it's blocked half the time ... grapple's horizantal spin cut is also mid as hell")
+- **Built:** the beyblade and its sound (`bladeTurn`) out of speed.js, vee.js and audio.js; with Speed hits on or off, the air is as it was. The slash-through stays behind its row while it's rebuilt (next pass).
+- **Checked:** 54 checks pass (2 warnings: docs size, the sound count from Clyde's kit); "blocked half the time" not reproduced: sprinting at a guarding ronin from 7, 5, 3.5 and 2.5 m, locked or not, the slash-through fired every time, unblocked; most likely the next press, back in the string, meets the guard.
+- **Not checked:** by hand.
+
 ## 2026-10-07 · Vee's speed hits, recalibrated: the change starts at a sprint (CS-224)
 
 - **Asked:** "I don't get it, I sprinted full speed into enemies, and it looks about the same, I grappeled into them, also looks about the same... wht changed???"

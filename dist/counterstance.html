@@ -2777,10 +2777,9 @@ const Sound = (() => {
     grappleLand: [() => flip(), () => { const t = now(), B = bus2(0); scuff({ t, gain: 0.35, dest: B, wet: 0.3 }); thump({ t, f: 80, d: 0.08, gain: 0.2, dest: B, click: 0 }); cloth({ t, gain: 0.15, dest: B }); }],
     wheelKick: [() => { kneeLand(0.8); gasBurst(0.9); }, () => { const t = now(), B = bus2(0, { drive: 2.5 }); snap({ t, gain: 0.7, dest: B }); modal({ t, mat: 'body', pitch: 0.8, gain: 0.5, dest: B }); thump({ t, f: 60, d: 0.2, gain: 0.45, dest: B }); gas({ t: t + 0.01, d: 0.2, gain: 0.25, dest: B }); air({ t, d: 0.12, f0: 600, f1: 200, gain: 0.2, dest: B, cut: false }); }],
     spinCut: [() => { gasBurst(1); cut(3, 1.6); }, () => { const t = now(), B = bus2(0); gas({ t, d: 0.3, gain: 0.3, dest: B }); flange({ t, d: 0.4, f0: 600, f1: 900, gain: 0.18, dest: B, shape: 'swell' }); swish({ t, d: 0.2, f0: 800, f1: 3800, gain: 0.35, dest: B, edge: 0.8 }); modal({ t, mat: 'katana', pitch: 1.2, gain: 0.016, dest: B }); }],
-    // Vee's speed hits (CS-224, a prototype): the slash-through, its late cuts landing together (FLASH), the beyblade's every turn
+    // Vee's speed hits (CS-224, a prototype): the slash-through, its late cuts landing together (FLASH)
     throughCut: [(o) => { gasBurst(0.8 + 0.2 * (o.tier || 1)); cut(2, 1.6 + 0.3 * (o.tier || 1)); }, (o) => { const t = now(), k = o.tier || 1, B = bus2(0, { drive: 1 + k }); air({ t, d: 0.09, f0: 300, f1: 5200, gain: 0.3 + 0.08 * k, dest: B, cut: false }); swish({ t: t + 0.02, d: 0.22, f0: 420, f1: 2600 + 500 * k, gain: 0.42, dest: B, edge: 0.9 }); modal({ t: t + 0.03, mat: 'katana', pitch: 1.05 - 0.08 * k, gain: 0.02, dest: B, verbAmt: 0.25 }); thump({ t, f: 70 - 8 * k, d: 0.12 + 0.03 * k, gain: 0.18 + 0.06 * k, dest: B, click: 0 }); gas({ t, d: 0.18, gain: 0.22, dest: B, f: 3600 }); }], // the draw, ridden at full tilt: a tear, the blade, the weight under it
     flashCut: [(o) => { cut(4, 1.6 + 0.1 * Math.min(o.n || 1, 4)); dashTear(); }, (o) => { const t = now(), n = Math.min(o.n || 1, 6), B = bus2(0, { drive: 2.5, space: 0.25 }); for (let i = 0; i < n; i++) snap({ t: t + i * 0.012, gain: 0.45, dest: B, bright: 1.3 }); swish({ t, d: 0.3, f0: 4200, f1: 300, gain: 0.4, dest: B, edge: 1 }); modal({ t: t + 0.01, mat: 'katana', pitch: 0.85, gain: 0.03, dest: B, verbAmt: 0.4 }); thump({ t, f: 62, d: 0.22, gain: 0.16, dest: B }); grit({ t, d: 0.3, n: 10 + 4 * n, f: 7000, q: 6, gain: 0.07, dest: B, spread: 0.8 }); }], // every cut at once, a beat late
-    bladeTurn: [(o) => cut(3, 1 + Math.min(1, (o.v || 0) / 30)), (o) => { const t = now(), v = Math.min(40, o.v || 0), B = bus2(0); swish({ t, d: 0.1, f0: 900 + v * 30, f1: 3200 + v * 60, gain: 0.26, dest: B, edge: 0.7 }); flange({ t, d: 0.14, f0: 500 + v * 10, f1: 900 + v * 20, gain: 0.1, dest: B, shape: 'swell' }); gas({ t, d: 0.1, gain: 0.12, dest: B, f: 4200 }); }], // one turn of the beyblade, higher the faster
     catchSnap: [() => gasBurst(0.8), () => { const t = now(), B = bus2(0, { drive: 2 }); thump({ t, f: 65, d: 0.14, gain: 0.4, dest: B }); snap({ t, gain: 0.5, dest: B }); modal({ t, mat: 'cable', pitch: 0.8, gain: 0.084, dest: B }); air({ t, d: 0.1, f0: 2000, f1: 400, gain: 0.18, dest: B }); }], // the rope snaps taut, the body arrives
     podHiss: [() => gasBurst(1.2), () => { const t = now(), B = bus2(0, { space: 0.3 }); gas({ t, d: 1.4, gain: 0.2, dest: B, f: 2600, flutter: 18 }); modal({ t, mat: 'plate', pitch: 0.7, gain: 0.048, dest: B, verbAmt: 0.3 }); }],
     // jumps, walls and steps
@@ -2912,7 +2911,7 @@ const Sound = (() => {
   // (2026-10-03, Clyde's ladder and Counters, measured offline against a sound of their kind: gunFold = transform; sunShot = the sniper's
   // shot; spreeIn = lightning − 3 dB; spreeDash = dash + 4; spreeSpin = one twin-gun round + 2; spreePillar = lightning + 1.7; domeRise =
   // Vee's wheel launch + 4; domeEnd = the slam)
-  const TRIM = { throughCut: -15, flashCut: -12, bladeTurn: -12.5, thrustBurn: -6, slideBoost: -7, slideLaunch: -7, ramHit: -6, bootHit: -5, bodyHit: -6, bodyLand: -7, bodySplat: -8, slideHit: -6, finGrab: -8, finHurl: -6, finSlam: -6, propLift: -9, propThrow: -8, propKick: -6, propHit: -6, hitTick: 6, headTick: 6, killTick: -3, burnRefill: 4, town_glass: -9, town_metal: -13, town_stone: -18, town_collapse: -8, town_pressure: -10, gunFold: -10.3, sunShot: 1.9, spreeIn: -3.7, spreeDash: -7.4, spreeSpin: -10.4, spreePillar: -2, domeRise: -11.5, domeEnd: -0.2, pistolShot: -5, breakerShot: -4.7, shot_shotgun: -2.5, shot_sniper: -4.6, shot_akimbo: -5, cannonFire: -2.7, reloadOut: -16, reloadIn: -15, reloadPerfect: -9.5, reloadJam: -14, dryFire: 9.5, breakerCharge: -14, shotgunPump: -15.4, sniperBolt: -15.3, transform: -6.7, cannonCharge: -8.7, shotHit: -1.2, shotWall: -7.7, ricochet: -5.7, whipHit: -2.6, kickHit: -1, gunWhip: -2.3, gunKick: 3.5, wallBreak: -6, collapse: -4, chip_wood: -9, chip_clay: -11, chip_metal: -12, chip_tile: -8, chip_stone: -13, break_wood: -8, break_clay: -9, break_metal: -13, break_tile: -13, break_stone: -10, slamAttack: 3, plummetLand: 3, dragLand: 2, dash: -10.0, airDash: -19.5, blink: -15.2, follow: -9.7, finisherStep: -8.3, enemyDash: -2.3, wheelLaunch: -11.0, wheelCharge: -17.5, grappleArc: -9.5, grappleHop: -5.7, grappleLand: -8.8, wheelKick: -10.9, spinCut: -16.5, catchSnap: -20.6, podHiss: -18.9, doubleJump: -1.4, wallKickOff: -4.8, vault: -9.7, climb: -7.2, wallCatch: -7.5, wallKick: -3.5, slideJump: -4.8, wheelSpring: -5.8, enemyStep: -7.3, swing: -22.2, wheelWhir: 7.9, wheelAir: -5.6, plummetStart: -0.4, dragDown: 0.8, finisherSwing: -24, kaguraSwing: -18.8, dragonDive: -19.8, chiburi: -8.1, thunderCharge: -8.6, swordFlick: -22.1, catchSwing: -9.7, parryRound: -10.8, strainShove: -21.4, hit: -4.3, wheelHit: 12, beamHit: -7.7, kaguraHit: -7.1, dragonBurn: -8.4, kneeHurt: -12.4, wheelLand: -13.7, catchLand: -11.3, sheath: -14.2, blast: -6.4, blastFar: -3.1, waveDrop: -5.9, godLanding: -6.7, lightning: -6.9, thunderFar: -10.1, thunderGod: -5.4, iaiLevel: -17.8, rushLevel: -12.6, jumpCharged: -14.8, wheelLevel: -12.5, jumpTier: -12.9, gatherTier: -17.4, glintEnemy: -11.1, glintSky: -12.6, release: -5.0, killLine: -12.9 };
+  const TRIM = { throughCut: -15, flashCut: -12, thrustBurn: -6, slideBoost: -7, slideLaunch: -7, ramHit: -6, bootHit: -5, bodyHit: -6, bodyLand: -7, bodySplat: -8, slideHit: -6, finGrab: -8, finHurl: -6, finSlam: -6, propLift: -9, propThrow: -8, propKick: -6, propHit: -6, hitTick: 6, headTick: 6, killTick: -3, burnRefill: 4, town_glass: -9, town_metal: -13, town_stone: -18, town_collapse: -8, town_pressure: -10, gunFold: -10.3, sunShot: 1.9, spreeIn: -3.7, spreeDash: -7.4, spreeSpin: -10.4, spreePillar: -2, domeRise: -11.5, domeEnd: -0.2, pistolShot: -5, breakerShot: -4.7, shot_shotgun: -2.5, shot_sniper: -4.6, shot_akimbo: -5, cannonFire: -2.7, reloadOut: -16, reloadIn: -15, reloadPerfect: -9.5, reloadJam: -14, dryFire: 9.5, breakerCharge: -14, shotgunPump: -15.4, sniperBolt: -15.3, transform: -6.7, cannonCharge: -8.7, shotHit: -1.2, shotWall: -7.7, ricochet: -5.7, whipHit: -2.6, kickHit: -1, gunWhip: -2.3, gunKick: 3.5, wallBreak: -6, collapse: -4, chip_wood: -9, chip_clay: -11, chip_metal: -12, chip_tile: -8, chip_stone: -13, break_wood: -8, break_clay: -9, break_metal: -13, break_tile: -13, break_stone: -10, slamAttack: 3, plummetLand: 3, dragLand: 2, dash: -10.0, airDash: -19.5, blink: -15.2, follow: -9.7, finisherStep: -8.3, enemyDash: -2.3, wheelLaunch: -11.0, wheelCharge: -17.5, grappleArc: -9.5, grappleHop: -5.7, grappleLand: -8.8, wheelKick: -10.9, spinCut: -16.5, catchSnap: -20.6, podHiss: -18.9, doubleJump: -1.4, wallKickOff: -4.8, vault: -9.7, climb: -7.2, wallCatch: -7.5, wallKick: -3.5, slideJump: -4.8, wheelSpring: -5.8, enemyStep: -7.3, swing: -22.2, wheelWhir: 7.9, wheelAir: -5.6, plummetStart: -0.4, dragDown: 0.8, finisherSwing: -24, kaguraSwing: -18.8, dragonDive: -19.8, chiburi: -8.1, thunderCharge: -8.6, swordFlick: -22.1, catchSwing: -9.7, parryRound: -10.8, strainShove: -21.4, hit: -4.3, wheelHit: 12, beamHit: -7.7, kaguraHit: -7.1, dragonBurn: -8.4, kneeHurt: -12.4, wheelLand: -13.7, catchLand: -11.3, sheath: -14.2, blast: -6.4, blastFar: -3.1, waveDrop: -5.9, godLanding: -6.7, lightning: -6.9, thunderFar: -10.1, thunderGod: -5.4, iaiLevel: -17.8, rushLevel: -12.6, jumpCharged: -14.8, wheelLevel: -12.5, jumpTier: -12.9, gatherTier: -17.4, glintEnemy: -11.1, glintSky: -12.6, release: -5.0, killLine: -12.9 };
   let trimDb = 0;
   // wetK: how much of the space the new sounds get (the user, 2026-10-02: "they have too much reverb/echo"): Settings → Audio → "Echo"
   // scales the rooftop send, the slaps and the hall sends of every new sound (default 30% of the first pass). The old sounds and
@@ -3612,7 +3611,7 @@ const Variant = {
     veeSpeed: {
       group: 'vee', def: 'off', name: 'Speed hits', short: "Vee's speed hits", coop: true,
       opts: [['off', 'as she is', 'the spin cut into a group, the dash cut, the sprint lunge: the same hit at any speed'],
-        ['on', 'speed hits (prototype)', "the faster she's going, the harder it lands, no ceiling. On the ground, attack out of a sprint, the rush or a dash: the slash-through, ridden through them at full speed, through guards, the bodies thrown into the others (out of the rush, 20 m/s, they freeze, and the cuts land a beat late, all at once). In the air at speed (a running double jump, the grapple, the rush's jump): the beyblade, spinning as long as attack is held, faster the faster she goes, carving on along the ground when she lands"]],
+        ['on', 'speed hits (prototype)', "the faster she's going, the harder it lands, no ceiling. On the ground, attack out of a sprint, the rush or a dash: the slash-through, ridden through them at full speed, through guards, the bodies thrown into the others (out of the rush, 20 m/s, they freeze, and the cuts land a beat late, all at once). The air is as it was"]],
     },
     // (the reactive bodies, 2026-10-07, CS-224: played with Clyde's heavy and approved, "ENEMIES SHOULD HAVE BEEN THIS REACTIVE TO EVERYTHING";
     // then "Ideally if possible for it to be procedural, idk if you did ragdolls" and "Reactive enemies, reactive environment, EVERYWHERE!")
@@ -12072,8 +12071,7 @@ Object.assign(Player, {
     else if (bf && bf.e.alive && ['free', 'attack', 'iai'].includes(this.state)) this.startBlink(bf.e); // the beam found them: behind them before they know
     else if (this.followT > 0 && ft && ft.alive && !ft.onGround && ['free', 'attack'].includes(this.state)) this.startFollow(ft); // after whoever went up
     else if (this.state === 'slide') this.startAttack('slideCut', mv);
-    else if (Speed.on() && Speed.airReady(this)) { this.leaveMoveState(); Speed.startBlade(this); } // speed hits (CS-224, Try options): in the air at speed, the beyblade, held
-    else if (Speed.on() && Speed.groundReady(this, canAct)) { this.leaveMoveState(); Speed.startThrough(this); } // and on the ground, the slash-through
+    else if (Speed.on() && Speed.groundReady(this, canAct)) { this.leaveMoveState(); Speed.startThrough(this); } // speed hits (CS-224, Try options): on the ground at speed, the slash-through
     else if ((this.state === 'grapple' || (this.state === 'free' && !this.onGround && this.time - (this.relAt ?? -9) < 0.6)) && Math.hypot(this.vx, this.vy, this.vz) > 12) { this.leaveMoveState(); this.startSpinCut(); } // the ODM spin
     else if (this.state === 'wallrun' || this.state === 'climb' || this.state === 'grapple') { this.leaveMoveState(); this.startAttack('air', mv); }
     else if (this.onGround && (this.state === 'dash' || this.rush || (this.sprint && Math.hypot(this.vx, this.vz) > MV.SPRINT - 0.5)) && (canAct || this.state === 'dash') && this.crowdAhead() >= 2) { this.leaveMoveState(); this.startSpinCut(); } // into a group at speed: the spin (the user, 2026-09-29: "like a spinning beyblade entering the fight")
@@ -12933,9 +12931,8 @@ Object.assign(Player, {
 //   THE SLASH-THROUGH (on the ground, attack out of a sprint, the rush or a dash): the draw-cut, ridden at full speed through them.
 //     She never brakes; each body costs her a little (a bowling ball through pins). Two tiers you can see and hear (2026-10-07, recalibrated: at 18 and 28 m/s a full sprint, 10.5, looked the same as before, "I sprinted full speed into enemies, and it looks about the same"):
 //     from a sprint (BREAK, 10 m/s) it goes through guards and the bodies fly into the others; from a full rush (FLASH, 20 m/s) she's past them before they know: they stand frozen, the cut lines appear a beat late, and they all go at once.
-//   THE BEYBLADE (in the air at speed: a running double jump, the grapple, the rush's jump, a fall): the spin cut that never ends while
-//     attack is held (FB-064, never built till now): turning faster the faster she goes, cutting everyone round her again and again,
-//     the speed carried; on landing it carves on along the ground until she lets go or runs out of speed.
+// (The beyblade in the air, built the same day, went: "Air spin is already so good, the auto wheel into whatever enemy, feels INCREDIBLE,
+// DON"T TOCUH IT", 2026-10-07. The air is as it was.)
 
 
 // (damage grows in a straight line with speed, no ceiling: THRU_DMG at a sprint (10.5 m/s, today's dash cut), BLADE_DMG at 12 m/s; BREAK/FLASH: the tiers; BOWL: the speed kept per body; BLEED: the slow loss
@@ -12955,11 +12952,6 @@ const Speed = {
   groundReady(P, canAct) {
     const v = this.hs(P), justDashed = canAct && P.time - (P.lastDashAt ?? -9) < 0.18;
     return P.onGround && (P.state === 'dash' || justDashed || ((canAct) && (P.rush || P.sprint) && v > MV.RUN + 1));
-  },
-  airReady(P) {
-    if (P.onGround) return false;
-    const ok = ['free', 'grapple', 'dash', 'launch'].includes(P.state) || (P.state === 'attack' && P.attack && AIR_STRING.includes(P.attack.key));
-    return ok && Math.hypot(P.vx, P.vy, P.vz) >= SPD.BLADE_V;
   },
 
   // ── the slash-through ──
@@ -13038,64 +13030,6 @@ const Speed = {
     F.list.length = 0;
   },
 
-  // ── the beyblade ──
-  startBlade(P) {
-    const sp = this.hs(P); if (sp > 1) P.yaw = Math.atan2(P.vx, P.vz);
-    P.stopSprint();
-    P.state = 'blade'; P.stateT = 0; P.attack = null; P.comboQueued = false;
-    P.blade = { last: new Map(), turn: 0, turnSaid: 0, landed: false, spiralAt: -1, ghostAt: -1 };
-    P.anim.play(A.wheel, 1.6);
-    Sound.say('spinCut'); P.gasPuff(1.2); Cam.punchZoom(-0.04); FX.whip(1, 0, 0.3);
-    FX.ring(P.x, P.y + 1, P.z, 0.4, 2.8, { color: '#e8f6ff', life: 0.3, thick: 0.05, ground: P.onGround });
-  },
-  stateBlade(P, dt, mv) {
-    const B = P.blade, v3 = Math.hypot(P.vx, P.vy, P.vz), v = Math.max(this.hs(P), v3 * 0.8);
-    const held = P.attackHeld || P.stateT < SPD.BLADE_MIN_T;
-    if (!held || P.stateT > SPD.BLADE_MAX_T || (P.onGround && this.hs(P) < 6 && P.stateT > SPD.BLADE_MIN_T)) { this.endBlade(P); return; }
-    // the turn: faster the faster she goes (2.2 turns a second standing, ~5 at 25 m/s)
-    const w = TAU * (2.2 + v / 8); P.yaw += w * dt; B.turn += w * dt;
-    if (B.turn - B.turnSaid > TAU) { B.turnSaid = B.turn; Sound.say('bladeTurn', { v }); }
-    if (P.anim.clip === A.wheel && P.anim.clipT > 0.2) P.anim.clipT = 0.2; // held out at the cut's widest
-    // carried: the air barely slows her and steers a little; on the ground it carves on, slowly giving
-    if (P.onGround) {
-      if (!B.landed) { B.landed = true; FX.ring(P.x, P.y + 0.05, P.z, 0.4, 3.4, { color: '#e8e0d8', life: 0.3, thick: 0.06, ground: true }); FX.dust(P.x, P.y, P.z, 14, { speed: 5 }); Sound.say('grappleLand'); }
-      const s = this.hs(P), ns = Math.max(0, s - 7 * dt); if (s > 0) { P.vx *= ns / s; P.vz *= ns / s; }
-      if (P.stateT % 0.05 < dt) FX.dust(P.x, P.y, P.z, 2, { speed: 3, size: [0.15, 0.35] });
-    } else { const k = Math.exp(-0.35 * dt); P.vx *= k; P.vz *= k; }
-    if (mv && Math.hypot(mv[0], mv[1]) > 0.2) { P.vx += mv[0] * 6 * dt; P.vz += mv[1] * 6 * dt; }
-    P.gravity(dt, P.onGround ? 1 : 0.35);
-    // the spiral it cuts through the air, and her ghosts
-    if (P.stateT - B.spiralAt > 0.025) { B.spiralAt = P.stateT; const a = P.yaw, r = 1.6; FX.slashLine(P.x + Math.sin(a) * r * 0.4, P.y + 1.05, P.z + Math.cos(a) * r * 0.4, P.x + Math.sin(a) * r, P.y + 1.0, P.z + Math.cos(a) * r, { color: '#ffffff', width: 0.03, life: 0.16 }); }
-    if (P.stateT - B.ghostAt > 0.05) { B.ghostAt = P.stateT; FX.ghost(P, '#e8f6ff', 0.2, 0.14); }
-    this.bladeScan(P, B, v);
-    P.tipPrev = [P.J.tip.x, P.J.tip.y, P.J.tip.z];
-    P.move(dt);
-  },
-  bladeScan(P, B, v) {
-    _spdHit.clear();
-    for (const e of Enemies.list) {
-      if (!this.live(e)) continue;
-      const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz);
-      if (d - e.r > 2.9 || e.y + e.h < P.y - 0.6 || e.y > P.y + 2.3) continue;
-      if (P.time - (B.last.get(e) ?? -9) < SPD.REHIT) continue;
-      B.last.set(e, P.time); _spdHit.add(e);
-      // flung outward and along her line, harder the faster
-      const L = d || 1, sx = Math.sin(P.yaw), sz = Math.cos(P.yaw), k = 2.5 + v * 0.4, hx = P.vx / (this.hs(P) || 1), hz = P.vz / (this.hs(P) || 1);
-      e.takeHit({ dmg: SPD.BLADE_DMG * v / 12, dir: [dx, dz], power: 1 + 0.03 * v, kind: 'slash', light: true });
-      if (e.alive) {
-        e.vx = dx / L * k * 0.6 + hx * k * 0.5 + sz * k * 0.3; e.vz = dz / L * k * 0.6 + hz * k * 0.5 - sx * k * 0.3;
-        if (!e.cfg.fly && v >= SPD.BREAK) { e.vy = Math.max(e.vy, 3); e.onGround = false; this.fly(P, e, 0); }
-      }
-      P.onHitEnemy(e, 1 + 0.03 * v, { stop: this.stop(0.03, v), cut: 3 }, null);
-      const s = Math.hypot(P.vx, P.vz); if (s > 0) { P.vx *= 0.96; P.vz *= 0.96; } // each body takes a little of her speed
-    }
-    Breakables.hitSector(P, 2.9, 180, 1.2, null);
-  },
-  endBlade(P) {
-    P.state = 'free'; P.blade = null;
-    P.anim.play(A.wheel, 1.2); P.anim.clipT = 0.3; // out of it into the wheel's own recovery
-  },
-
   // ── bodies in flight: whoever a thrown body meets goes down with it (one more along) (Clyde's fists' rule, CS-222) ──
   fly(P, e, gen) { const L = P.spdFly || (P.spdFly = []); if (!L.some((f) => f.e === e)) L.push({ e, t: SPD.FLY, gen, hit: new Set([e]) }); },
   flights(P, dt) {
@@ -13120,7 +13054,7 @@ const Speed = {
 };
 
 // her own states (player.js runs a hero's states it doesn't know itself)
-HEROES.vee.states = Object.assign(HEROES.vee.states || {}, { through: (P, dt) => Speed.stateThrough(P, dt), blade: (P, dt, mv) => Speed.stateBlade(P, dt, mv) });
+HEROES.vee.states = Object.assign(HEROES.vee.states || {}, { through: (P, dt) => Speed.stateThrough(P, dt) });
 HEROES.vee.preUpdate = (P, dt) => Speed.tick(P, dt);
 
 // ── js/deflect.js ──
