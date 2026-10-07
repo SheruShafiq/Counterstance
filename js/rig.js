@@ -480,6 +480,16 @@ class Rope3 {
       else { a.x += dx * diff * 0.5; a.y += dy * diff * 0.5; a.z += dz * diff * 0.5; b.x -= dx * diff * 0.5; b.y -= dy * diff * 0.5; b.z -= dz * diff * 0.5; }
     }
   }
+  // no link longer than k times its length, root to tip ("follow the leader", Müller et al. 2012), the old position moved with it so its
+  // speed is kept: the four passes above can't hold a rope whose root moves fast (Vee's hair at 20 m/s was 2.5 times its length at 60 fps,
+  // 2026-10-07, the user: "At high speeds they get so ridiculously long")
+  cap(k = 1) {
+    const pts = this.pts, m = this.seg * k;
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.hypot(dx, dy, dz);
+      if (d > m) { const f = m / d - 1, ox = dx * f, oy = dy * f, oz = dz * f; b.x += ox; b.y += oy; b.z += oz; b.px += ox; b.py += oy; b.pz += oz; }
+    }
+  }
 }
 const GLINT = new THREE.Color(2.6, 2.5, 2.3);
 function glintBlade(fig, col, rest = 0.35) {

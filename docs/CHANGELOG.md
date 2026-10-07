@@ -4,6 +4,14 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-07 · Vee's hair keeps its length at speed (CS-208)
+
+- **Asked:** "Are Vee's hair stretchy? At high speeds they get so ridiculously long." Then, on the fix: "a little stretch is fine, but ideally none. 110% is acceptable."
+- **Why (measured):** her strands are Verlet ropes (`Rope3`, rig.js) whose links are pulled back to length by 4 passes a frame, and the faster her head moves the less those passes recover; the backward wind (3 × her speed) pulls them further. In game the longest strand was 115% standing, 255% at 8 m/s, 365% at 14, 485% at 20 and 695% at 30 m/s; on its own, worse at 60 fps than 120.
+- **Built:** `Rope3.cap(k)`: after the passes, root to tip, no link longer than k times its length ("follow the leader", Müller et al. 2012), the old position moved with each point so its speed is kept. dress.js calls `cap(1)` on every hair rope (the strands and the ponytail) after they're pushed off the body: no stretch. Only hair: the ribbon's ends, the wraps, the straps, the drawstrings and the scarf are untouched. 1.1 would allow the 10% the user called acceptable; no Try option, since they want none.
+- **Checked:** a scratch scenario forcing Vee to 0-30 m/s: every strand 100% capped, against the numbers above uncapped; `hair-motion.js --arg hero=vee` (the tail streams flat behind her at a run and a sprint, settles on the stop, no jitter in the sheet); `dev/check.mjs` 52 pass, 3 fail, all Clyde's (comments in clyde.js:243, `fists`, `clyde` gun-fu): the other session's work in progress, uncommitted in the tree, not hair.
+- **Not checked:** played by hand; whether hair that never gives looks stiff on a sudden start (if so, `cap(1.1)`); six sides; the phone. Not in the deploy until the next build: `dist/` was left out of this commit, since building it now would ship the other session's unfinished Clyde work.
+
 ## 2026-10-07 · Vee's speed hits, a prototype: the slash-through and the beyblade (CS-224)
 
 - **Asked:** "if she comes with high speed into enemies, it's just a sorry little spin attack, her momentum doesn't give her power ... the faster you come into enemies the more it delivers". Then, picking: "a heavy slash through on ground and Levi ackerman spinnning beyblade the one that never got built if you are coming from the air"; "Damage scaling with no cieling is also fine"; hit-stop "we are gonna have to tone it down to retain speed"; co-op later; "Lets get prototyping".
