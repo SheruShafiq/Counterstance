@@ -9,20 +9,21 @@
 //   Genji's Swift Strike (Overwatch): a dash through them, and it comes back at once if it did its job, so they chain.
 // THE FLASH: on the ground at speed (a sprint, the rush, out of a dash), attack. She crosses REACH (5 m + 0.45 s × her speed: ~10 m
 // from a sprint, ~14 from the rush) in DASH_T, a white streak, cutting everyone along the line, guard or not (it's too fast to
-// see). She lands past them in zanshin, sliding on at the speed she came in with. Everyone she passed stands frozen; DELAY later the
+// see). She lands past them in zanshin and stops dead. Everyone she passed stands frozen; DELAY later the
 // sheath clicks and every cut lands at once, each body thrown along her line and away from it by the speed (bodies.js: flung,
 // skidding, splatted on walls; a blade's kill comes apart). Damage DMG at a sprint, growing with speed, no ceiling ("Damage scaling
 // with no cieling is also fine"). THE CHAIN: if it cut anyone, attack again from the landing until CHAIN after the click and she
 // flashes at the next one (the stick picks; else the nearest she hasn't just cut), at the chain's speed, as long as each one cuts
-// someone. A miss ends it. Behind Try options → Vee → Speed hits (off by default, rule 15). The air is as it was ("Air spin is already
+// someone and she can pay. Each flash costs COST Weight; can't pay, the ordinary cut. A miss ends it. Behind Try options → Vee → Speed hits (off by default, rule 15). The air is as it was ("Air spin is already
 // so good, the auto wheel into whatever enemy, feels INCREDIBLE, DON"T TOCUH IT").
 'use strict';
 
-// (REACH0 + REACH_K × speed: how far a flash goes; DASH_T: how long it takes; MIN_V: the least speed a flash counts (a standing dash
+// (COST: the Weight each flash spends, chain links too (the user, 2026-10-07: "it feels too strong to be just given away for free" ...
+// "lets make the weight cost for each flash, no cooldowns"): a chain of three is a level-1 Counter's price; REACH0 + REACH_K × speed: how far a flash goes; DASH_T: how long it takes; MIN_V: the least speed a flash counts (a standing dash
 // isn't a rush); DMG: the cut at a sprint, × speed / sprint; WIDTH: how far either side of her line it cuts; DELAY: landing to the
 // click; CHAIN: how long after the click the next press still chains; CONE/NEXT: how far round and how far off the next one may be;
 // THROW0 + THROW_K × speed: how hard a body is thrown)
-const SPD = { REACH0: 5, REACH_K: 0.45, DASH_T: 0.09, MIN_V: 12, DMG: 24, WIDTH: 1.3, DELAY: 0.24, CHAIN: 0.3, CONE: 75, NEXT: 24, THROW0: 5, THROW_K: 0.55 };
+const SPD = { COST: 2, REACH0: 5, REACH_K: 0.45, DASH_T: 0.09, MIN_V: 12, DMG: 24, WIDTH: 1.3, DELAY: 0.24, CHAIN: 0.3, CONE: 75, NEXT: 24, THROW0: 5, THROW_K: 0.55 };
 
 const Speed = {
   on() { return Variant.is('veeSpeed', 'on'); },
@@ -33,9 +34,13 @@ const Speed = {
   // ── what a press can become: a flash at speed, or the next in a chain ──
   groundReady(P, canAct) {
     if (!P.onGround) return false;
-    if (this.chaining(P) && (P.state === 'through' || canAct)) return true;
     const v = this.hs(P), justDashed = canAct && P.time - (P.lastDashAt ?? -9) < 0.18;
-    return P.state === 'dash' || justDashed || (canAct && (P.rush || P.sprint) && v > MV.RUN + 1);
+    const want = (this.chaining(P) && (P.state === 'through' || canAct)) || P.state === 'dash' || justDashed || (canAct && (P.rush || P.sprint) && v > MV.RUN + 1);
+    if (!want) return false;
+    if (Combat.debt >= SPD.COST) return true;
+    // can't pay: the ordinary cut instead, and why (a chain just ends)
+    HUD.notes.push({ text: `FLASH · NEED ${SPD.COST} WEIGHT — PARRY TO EARN IT`, t: 0, color: '#aaa' }); Sound.rust();
+    return false;
   },
   startThrough(P) {
     const F = P.flashC, chain = this.chaining(P);
@@ -54,7 +59,8 @@ const Speed = {
     const tgt = this.pick(P, dx, dz, chain ? SPD.NEXT : reach + 1, chain && !push ? 180 : SPD.CONE, chain ? F.cut : null);
     if (tgt) { const tx = tgt.x - P.x, tz = tgt.z - P.z, L = Math.hypot(tx, tz) || 1; dx = tx / L; dz = tz / L; }
     const far = tgt ? Math.max(reach, Math.hypot(tgt.x - P.x, tgt.z - P.z) + 2.2) : reach; // through them, always out the other side
-    P.stopSprint(); P.sprint = true; // (attacking spends the rush, GDD 1.3, SETTLED; the sprint stays latched, so she comes out running)
+    Combat.debt -= SPD.COST; HUD.notes.push({ text: `FLASH · −${SPD.COST} WEIGHT`, t: 0, color: '#e8f6ff' });
+    P.stopSprint(); // (attacking spends the rush, GDD 1.3, SETTLED)
     P.state = 'through'; P.stateT = 0; P.attack = null; P.comboQueued = false; P.yaw = Math.atan2(dx, dz);
     P.thru = { v, dx, dz, far, x0: P.x, z0: P.z, phase: 'dash', cut: [], landAt: 0 };
     P.flashC = { v, hit: false, until: P.time + SPD.DASH_T + SPD.DELAY + SPD.CHAIN, cut: new Set(chain ? F.cut : []), n: chain ? F.n + 1 : 1 };
@@ -90,10 +96,8 @@ const Speed = {
       if (P.stateT >= SPD.DASH_T || Math.hypot(P.x - T.x0, P.z - T.z0) >= T.far - 0.05 || this.hs(P) < 1) this.land(P, T);
       return;
     }
-    // out: sliding on in zanshin at the speed she came in with, the roof giving it up slowly
-    const s = this.hs(P), ns = Math.max(0, s - 9 * dt); if (s > 0) { P.vx *= ns / s; P.vz *= ns / s; }
-    if (s > 3 && P.stateT % 0.04 < dt) FX.dust(P.x, P.y, P.z, 2, { dir: [-T.dx, -T.dz], speed: 2 + s * 0.1, size: [0.15, 0.35] });
-    P.gravity(dt); P.move(dt);
+    // out: still, in zanshin, her back to them, until the click
+    P.vx = P.vz = 0; P.gravity(dt); P.move(dt);
     if (P.time >= T.landAt + SPD.DELAY) { if (!T.resolved) this.resolve(P, T); if (P.time >= T.landAt + SPD.DELAY + 0.12) { P.state = 'free'; P.thru = null; } }
   },
   // everyone the segment just crossed: marked, frozen where they stand until the click
@@ -111,8 +115,8 @@ const Speed = {
   },
   land(P, T) {
     T.phase = 'out'; T.landAt = P.time; P.stateT = 0;
-    P.vx = T.dx * T.v; P.vz = T.dz * T.v; // she comes out at the speed she went in
-    FX.dust(P.x, P.y, P.z, 12, { dir: [T.dx, T.dz], speed: 3 + T.v * 0.2 });
+    P.vx = P.vz = 0; P.stopSprint(); // she stops dead on landing (the user, 2026-10-07: "I also wish it killed momentum at the end of her landing"); the chain keeps its own speed (flashC.v)
+    FX.dust(P.x, P.y, P.z, 16, { dir: [T.dx, T.dz], speed: 3 + T.v * 0.3 }); Cam.punchZoom(0.02);
     FX.slashLine(P.x - T.dz * 0.9, P.y + 0.05, P.z + T.dx * 0.9, P.x + T.dz * 0.9, P.y + 0.05, P.z - T.dx * 0.9, { color: '#e8f6ff', width: 0.03, life: 0.3 }); // the heels' skid mark
     Cam.kickDir(-T.dx, 0, -T.dz, 0.3);
     if (!T.cut.length) { P.flashC.until = 0; Sound.say('swordFlick'); } // nothing on the line: no chain

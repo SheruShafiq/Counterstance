@@ -4,6 +4,13 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-07 · The Flash costs Weight, and she stops dead on landing (CS-225)
+
+- **Asked:** "That is extremely cool, but it feels too strong to be just given away for free now... I especially love the just time concept of her streaking back to others, and I also wish it killed momentum at the end of her landing." Then: "Yeah lets make the weight cost for each flash, no cooldowns, fuck that."
+- **Built (`js/speed.js`):** every flash spends 2 Weight, chain links too (a chain of three is a level-1 Counter's price); can't pay: the ordinary cut, and a note ("FLASH · NEED 2 WEIGHT — PARRY TO EARN IT", the rust sound); a chain ends where the Weight does. She stops dead on landing and holds zanshin until the click (no slide on); the chain's next flash still goes at the chain's speed. The chain's timing untouched (loved).
+- **Checked:** 54 checks pass on a clean copy (2 warnings: docs size, the sound count); `vee-speed.js --arg weight=20/3/0`: 20 Weight, the line cut and thrown as before (2 spent), a chain of four (8 spent); 3 Weight, one flash and the chain ends; 0, the ordinary cut (the spin cut), no flash.
+- **Not checked:** by hand; whether 2 is the right price in a real fight.
+
 ## 2026-10-07 · Clyde, all shotgun (CS-222); the ragdoll out, a cleaner get-up (CS-224)
 
 - **Asked:** "screw the weapon ladder, its a shotgun ladder. Make him all shotgun focused ... he boosts himself with shotgun, he jumps high by shooting underneath himself. Heck we can even give him the Doom eternal meat cleaver hook"; the Sun Gun out of the ladder, to be a Counter. Then: "The ragdoll is ragdolling a bit too much, it doesnt look as clean as it did before and getting back up animation for enemies is even worse...."; "Props reacting is nice"; the blasts' shells "from the magzine"; the Sun Gun's Counter: Bahamut Arisen's exit.

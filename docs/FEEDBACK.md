@@ -34,6 +34,8 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-299 | "Are Vee's hair stretchy? At high speeds they get so ridiculously long." | **fixed** measured up to 7× at 30 m/s; the hair ropes capped at their length (CS-208) |
 | FB-300 | "a little stretch is fine, but ideally none. 110% is acceptable." | **built** none (`cap(1)`); 1.1 if it looks stiff |
 | FB-301 | "Oh it's not just her hair, her scarf too" | **fixed** her ribbon's ends (4× at 30 m/s) and every other outfit rope, Clyde's wraps and straps included, capped (CS-208) |
+| FB-302 | "That is extremely cool, but it feels too strong to be just given away for free now... I especially love the just time concept of her streaking back to others, and I also wish it killed momentum at the end of her landing." | **built** she stops dead on landing; **loved** the chain's timing (kept as it is); the cost asked (FB-303) |
+| FB-303 | "Yeah lets make the weight cost for each flash, no cooldowns, fuck that. How would u gate the first press behind timing?" | **built** 2 Weight a flash, chain links too, no cooldown; the timing gate answered in chat (not built) |
 
 ## 2026-10-07 (in chat): Vee's speed hits
 
