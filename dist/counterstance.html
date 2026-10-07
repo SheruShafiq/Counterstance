@@ -13390,16 +13390,20 @@ const Deflect = {
   // The look and sound of the answer. Called for pressed and carried parries alike.
   fx(s, cls) {
     Touch.haptic(cls === 'heavy' || cls === 'shell' || cls === 'bolt' ? 'heavy' : 'parry'); // (one path for every parry)
-    const P = Player, x = s.x, y = s.y, z = s.z, tier = Combat.tier, accent = tierColor(tier), pan = panOf(x, z);
+    const P = Player; let x = s.x, y = s.y, z = s.z; const tier = Combat.tier, accent = tierColor(tier), pan = panOf(x, z);
     let ix = x - s.fx, iy = y - s.fy, iz = z - s.fz; const il = Math.hypot(ix, iy, iz) || 1; ix /= il; iy /= il; iz /= il; // the blow's direction
     const back = [-ix, -iy * 0.3 + 0.25, -iz];
     const kick = (k) => { Cam.kickDir(ix, iy * 0.4, iz, k); const r = Cam.right(_v1); Cam.snapKick(ix * r.x + iz * r.z, iy * 0.5, 0.008 + k * 0.008); }; // the camera moves with the force, not at random, and the view snaps with it
-    const own = P.def.deflect, body = !!own; let first = false; // a hero who parries with the body (Clyde): the signature stays, a blade's parts go, their own layer after
+    const own = P.def.deflect, body = !!own; let first = false;
+    // (a body's parry: the flare sits on their weapon, a step off the limb, and smaller, so the limb that took it reads: FB-418, the
+    // play camera saw a white blob where his hand was)
+    if (own) { x -= ix * 0.35; y -= iy * 0.35; z -= iz * 0.35; }
+    const clash = (X, Y, Z, k, a) => FX.clash(X, Y, Z, own ? k * 0.5 : k, a); // a hero who parries with the body (Clyde): the signature stays, a blade's parts go, their own layer after
     const _freeze = Time.freeze.bind(Time), freeze = (t) => _freeze(Math.min(t, PARRY_FREEZE_CAP)); // one short stop for every parry: never a hitch in the rhythm
     switch (cls) {
       case 'light': {
         freeze(PARRY_FREEZE); FX.blackout(0.5); FX.keyLight(x, y, z, 1.1, '#fff2dc');
-        FX.clash(x, y, z, 1, accent);
+        clash(x, y, z, 1, accent);
         FX.weld(x, y, z, 75, { dir: back, spread: 1.15, speed: [3, 10] });
         FX.shockwave(x, y, z, 0.6, 1.6); FX.chroma = Math.max(FX.chroma, 0.45);
         kick(1.1); Cam.punchZoom(0.025); Cam.addTrauma(0.14);
@@ -13408,7 +13412,7 @@ const Deflect = {
       }
       case 'medium': { // a bind: the blades meet and the enemy's is knocked aside
         freeze(0.06); FX.blackout(0.58); FX.keyLight(x, y, z, 1.35, '#fff2dc');
-        FX.clash(x, y, z, 1.15, accent);
+        clash(x, y, z, 1.15, accent);
         FX.weld(x, y, z, 105, { dir: back, spread: 1.2, speed: [3, 11] });
         FX.impactLines(x, y, z, { n: 7, len: [0.4, 1.1], dir: [-ix, -iy, -iz], spread: 1.1, life: 0.1, r0: 0.15 });
         FX.shockwave(x, y, z, 0.9, 1.6); FX.chroma = Math.max(FX.chroma, 0.6);
@@ -13420,7 +13424,7 @@ const Deflect = {
       case 'heavy': { // silence, a colour frame, then the whole weight of it
         freeze(PARRY_FREEZE_HEAVY); FX.blackout(0.85); FX.keyLight(x, y, z, 2.1, '#fff2dc'); Cam.punchZoom(0.05); FX.shafts(x, y, z, 1, '#fff2dc'); // beams from the contact through the dark
         FX.impactFrame(x, y, z, { dur: 0.1, mode: 'color', color: tier > 0 ? accent : '#ff2440' });
-        FX.clash(x, y, z, 1.5, accent);
+        clash(x, y, z, 1.5, accent);
         FX.weld(x, y, z, 150, { dir: back, spread: 1.2, speed: [3, 13] });
         FX.shockwave(x, y, z, 1.3, 1.5); FX.chroma = Math.max(FX.chroma, 1); FX.zoomBlur(x, y, z, 0.25);
         FX.impactLines(x, y, z, { n: 12, len: [0.8, 2.2], life: 0.14, r0: 0.3 });
@@ -13433,7 +13437,7 @@ const Deflect = {
       }
       case 'bullet': { // a flick of the wrist; the bullet goes somewhere else entirely
         freeze(0.02); FX.blackout(0.26); FX.keyLight(x, y, z, 0.8, '#fff2dc');
-        FX.clash(x, y, z, 0.6, accent);
+        clash(x, y, z, 0.6, accent);
         const p = s.proj, v = p && Math.hypot(p.vx, p.vy, p.vz) > 1 ? norm3(p.vx, p.vy, p.vz) : [-ix, -iy, -iz]; // already sent back by now
         FX.weld(x, y, z, 26, { dir: v, spread: 0.5, speed: [4, 11] });
         FX.slashLine(x, y, z, x + v[0] * 3, y + v[1] * 3, z + v[2] * 3, { color: '#dff3ff', width: 0.02, life: 0.1 });
@@ -13454,7 +13458,7 @@ const Deflect = {
       case 'beam': { // the beam splits on the edge and the hero is pushed back through it
         first = !(P.beamHold > 0);
         P.beamHold = 0.22; P.beamAt = [x, y, z]; P.beamDir = [ix, iy, iz];
-        if (first) { freeze(0.05); FX.blackout(0.45); FX.clash(x, y, z, 1.1, accent); kick(1); Cam.addTrauma(0.2); Sound.parry({ pan, weight: 'light', tier, body }); }
+        if (first) { freeze(0.05); FX.blackout(0.45); clash(x, y, z, 1.1, accent); kick(1); Cam.addTrauma(0.2); Sound.parry({ pan, weight: 'light', tier, body }); }
         else { FX.blackout(0.3); Sound.beamTick({ pan }); } // it stays dark while you hold it
         FX.weld(x, y, z, 14, { dir: [-ix, 0.3, -iz], spread: 1.4, speed: [3, 9] });
         break;
@@ -13477,7 +13481,7 @@ const Deflect = {
         break;
       }
       case 'wave': { // the ground itself came at you: cleave it and it splits around you
-        freeze(0.07); FX.blackout(0.55); FX.clash(x, y, z, 1.1, accent);
+        freeze(0.07); FX.blackout(0.55); clash(x, y, z, 1.1, accent);
         P.groundCracks(x - ix * 0.5, P.y, z - iz * 0.5, 5, 2.4, { color: COL.gold, width: 0.045 });
         for (let i = 0; i < 10; i++) FX.shard(x, P.y + 0.1, z, rand(-4, 4), rand(3, 7), rand(-4, 4), { size: rand(0.06, 0.13), color: '#3a3042', life: 0.9 });
         kick(1.4); Cam.addTrauma(0.28);
@@ -20408,6 +20412,7 @@ const Gun = {
     }
     G.kick = Math.max(0, (G.kick || 0) - dt * 7); G.kickL = Math.max(0, (G.kickL || 0) - dt * 7);
     const own = ['attack', 'strain', 'hurt', 'dead', 'gather', 'release', 'mantle', 'climb', 'heroLand', 'finisher', 'catch'].includes(P.state) || P.time - (P.lastParryAt ?? -9) < 0.4 || !!(P.anim.clip && !P.anim.done && P.anim.clip.arms); // (a clip with its own arms: the meteor's landing, the point blank)
+    if (P.time - (P.lastParryAt ?? -9) < 0.05) G.hw = 0; // (a parry owns his arms from its first frame: blended off over 70 ms, the hold was 88% of the pose the freeze holds, FB-418)
     G.hw = approach(G.hw ?? 1, own ? 0 : 1, dt * (own ? 14 : 8)); if (G.hw <= 0.001) return;
     const form = this.held(G), aiming = G.aimT > 0 || G.chargeT > 0.2 || G.spool > 0 || !!P.fpp; // in his eyes the gun is always up, in view
     const R = this.READY[form], AP = A[this.AIMP[form]], t = this._t || (this._t = {});
@@ -20983,13 +20988,15 @@ const C_HIP = { rR: 0.25, aR: 70, yR: -0.3, bY: 0, bP: 0, bR: 90, grip: 0 };
 const C_FEET = { fRx: 0.15, fRz: 0.16, fLx: -0.16, fLz: -0.18 };
 A.C_GUARD = PD({ hy: -0.08, lean: 6, yaw: -8, cYaw: 2, hdP: 4, ...C_HIP, rL: 0.3, aL: -12, yL: -0.24, eL: 30, ...C_FEET }); // between blows: the left hand up, open
 // a chop: met, then through and past it (40 ms of follow-through at ~8 m/s: what the afterimages draw), then the guard again
-const chop = (hit, thru, dur = 0.24) => clip(dur, [K(0.03, PD({ ...C_HIP, ...C_FEET, ...hit }), 'snap', 0.5), K(0.075, PD({ ...C_HIP, ...C_FEET, ...thru }), 'outCubic'), K(dur, A.C_GUARD, 'inOutSine', 0.4)]);
+// (FB-418: from the play camera, behind his shoulder, an arm reaching ahead is end-on, a dot; so every follow-through crosses the screen:
+// out to full arm's length at his side, over his head, across his body, where the camera sees it, and held a beat there)
+const chop = (hit, thru, dur = 0.3) => clip(dur, [K(0.03, PD({ ...C_HIP, ...C_FEET, ...hit }), 'snap', 0.5), K(0.1, PD({ ...C_HIP, ...C_FEET, ...thru }), 'outCubic'), K(0.16, PD({ ...C_HIP, ...C_FEET, ...thru }), 'linear'), K(dur, A.C_GUARD, 'inOutSine', 0.4)]);
 // LIGHT: the knife-hand. Four ways round so a flurry never repeats one: out across his face, in across his chest, down onto a high
 // blow, up under a low one; the head turned off each
-A.cChopOut = chop({ hy: -0.08, lean: 2, cYaw: -4, hdP: -4, hdY: -12, rL: 0.36, aL: 14, yL: 0.06, eL: 40 }, { hy: -0.09, lean: 0, cYaw: -22, hdP: -2, hdY: -18, rL: 0.46, aL: -62, yL: 0.14, eL: 20 });
-A.cChopIn = chop({ hy: -0.1, lean: 6, cYaw: -10, hdP: 4, hdY: -6, rL: 0.42, aL: -34, yL: -0.16, eL: 50 }, { hy: -0.11, lean: 6, cYaw: 16, hdP: 4, hdY: 8, rL: 0.36, aL: 46, yL: -0.26, eL: 70 });
-A.cChopDown = chop({ hy: -0.07, lean: -2, cYaw: -6, hdP: -8, hdY: -8, rL: 0.3, aL: -4, yL: 0.24, eL: 60 }, { hy: -0.13, lean: 10, cYaw: -10, hdP: 6, hdY: -10, rL: 0.42, aL: -24, yL: -0.34, eL: 20 });
-A.cChopUp = chop({ hy: -0.12, lean: 10, cYaw: 6, hdP: 8, hdY: -4, rL: 0.4, aL: 16, yL: -0.38, eL: 30 }, { hy: -0.09, lean: 2, cYaw: -14, hdP: -2, hdY: -12, rL: 0.42, aL: -48, yL: 0.04, eL: 40 });
+A.cChopOut = chop({ hy: -0.08, lean: 2, cYaw: -4, hdP: -4, hdY: -12, rL: 0.36, aL: 14, yL: 0.06, eL: 40 }, { hy: -0.1, lean: 0, roll: 6, cYaw: -26, hdP: -2, hdY: -22, rL: 0.56, aL: -100, yL: 0.12, eL: 0 });
+A.cChopIn = chop({ hy: -0.1, lean: 6, cYaw: -16, hdP: 4, hdY: -6, rL: 0.46, aL: -50, yL: -0.1, eL: 30 }, { hy: -0.12, lean: 6, roll: -6, cYaw: 24, hdP: 4, hdY: 14, rL: 0.42, aL: 70, yL: -0.18, eL: 20 });
+A.cChopDown = chop({ hy: -0.06, lean: -4, cYaw: -6, hdP: -10, hdY: -8, rL: 0.2, aL: -20, yL: 0.42, eL: 40 }, { hy: -0.14, lean: 10, roll: 8, cYaw: -16, hdP: 6, hdY: -14, rL: 0.5, aL: -80, yL: -0.36, eL: 10 });
+A.cChopUp = chop({ hy: -0.12, lean: 10, cYaw: 6, hdP: 8, hdY: -4, rL: 0.42, aL: 20, yL: -0.38, eL: 30 }, { hy: -0.06, lean: -4, roll: 6, cYaw: -18, hdP: -10, hdY: -14, rL: 0.28, aL: -60, yL: 0.44, eL: 10 });
 A.cChops = [A.cChopOut, A.cChopIn, A.cChopDown, A.cChopUp];
 // a bullet: the same hand, smaller and faster, too quick to follow
 A.cFlicks = [chop({ hy: -0.08, cYaw: -4, hdY: -8, rL: 0.38, aL: 8, yL: -0.02, eL: 40 }, { hy: -0.08, cYaw: -12, hdY: -12, rL: 0.42, aL: -40, yL: 0.04, eL: 30 }, 0.16),
@@ -20997,11 +21004,11 @@ A.cFlicks = [chop({ hy: -0.08, cYaw: -4, hdY: -8, rL: 0.38, aL: 8, yL: -0.02, eL
 // MEDIUM: the forearm, the shoulder turned in behind it (the left shoulder forward), then driven out through the blade and a half step in
 const bar = (hit, thru) => clip(0.38, [K(0.035, PD({ ...C_HIP, ...hit }), 'snap', 0.5), K(0.13, PD({ ...C_HIP, ...thru }), 'outCubic'), K(0.38, A.C_GUARD, 'inOutSine', 0.4)]);
 A.cBarHigh = bar({ hy: -0.12, hz: -0.02, lean: -4, yaw: 8, cYaw: 18, hdP: -8, hdY: -14, rL: 0.22, aL: -2, yL: 0.2, eL: 70, fRx: 0.16, fRz: -0.16, fLx: -0.15, fLz: 0.2 },
-  { hy: -0.12, hz: 0.08, lean: 4, yaw: -4, cYaw: -16, hdP: -4, hdY: -16, rL: 0.4, aL: -50, yL: 0.18, eL: 40, fRx: 0.16, fRz: -0.16, fLx: -0.16, fLz: 0.3 });
+  { hy: -0.12, hz: 0.08, lean: 4, yaw: -4, roll: 6, cYaw: -20, hdP: -4, hdY: -18, rL: 0.34, aL: -84, yL: 0.36, eL: 30, fRx: 0.16, fRz: -0.16, fLx: -0.16, fLz: 0.3 });
 A.cBarMid = bar({ hy: -0.13, hz: -0.02, lean: 6, yaw: 8, cYaw: 20, hdP: 6, hdY: -10, rL: 0.26, aL: 2, yL: -0.06, eL: 80, fRx: 0.16, fRz: -0.16, fLx: -0.15, fLz: 0.2 },
-  { hy: -0.13, hz: 0.1, lean: 10, yaw: -6, cYaw: -18, hdP: 6, hdY: -14, rL: 0.44, aL: -54, yL: -0.04, eL: 50, fRx: 0.16, fRz: -0.16, fLx: -0.16, fLz: 0.32 });
+  { hy: -0.13, hz: 0.1, lean: 10, yaw: -6, roll: 6, cYaw: -22, hdP: 6, hdY: -18, rL: 0.56, aL: -96, yL: 0.02, eL: 20, fRx: 0.16, fRz: -0.16, fLx: -0.16, fLz: 0.32 });
 A.cBarLow = bar({ hy: -0.2, hz: -0.02, lean: 16, yaw: 8, cYaw: 18, hdP: 12, hdY: -8, rL: 0.3, aL: 4, yL: -0.42, eL: 90, fRx: 0.17, fRz: -0.18, fLx: -0.17, fLz: 0.22 },
-  { hy: -0.2, hz: 0.08, lean: 18, yaw: -6, cYaw: -16, hdP: 12, hdY: -12, rL: 0.42, aL: -56, yL: -0.4, eL: 60, fRx: 0.17, fRz: -0.18, fLx: -0.18, fLz: 0.32 });
+  { hy: -0.2, hz: 0.08, lean: 18, yaw: -6, roll: 8, cYaw: -20, hdP: 12, hdY: -16, rL: 0.52, aL: -94, yL: -0.36, eL: 30, fRx: 0.17, fRz: -0.18, fLx: -0.18, fLz: 0.32 });
 A.cBars = [A.cBarHigh, A.cBarMid, A.cBarLow];
 // LOW (any blow at his shins, planted): kicked away, the knee chambered and the sole (toes up) meeting it shin-high, then swept out
 // across it and stamped down; the body leaning back off it, the arms out for balance
@@ -21038,14 +21045,14 @@ A.cShakeOut = clip(0.36, [K(0.06, PD({ hy: -0.08, lean: 4, hdP: 6, hdY: -10, ...
 A.cArmCheck = clip(0.8, [
   K(0.04, PD({ hy: -0.16, hz: 0.02, lean: 16, yaw: 22, cYaw: 16, hdP: 14, hdY: -12, ...C_HIP, rL: 0.22, aL: -4, yL: -0.04, eL: 80, fRx: 0.18, fRz: -0.3, fLx: -0.18, fLz: 0.32, tR: 30, sq: 0.93 }), 'snap', 0.5),
   K(0.3, PD({ hy: -0.21, hz: -0.06, lean: 22, yaw: 24, cYaw: 18, hdP: 16, hdY: -12, ...C_HIP, rL: 0.2, aL: -4, yL: -0.06, eL: 80, fRx: 0.18, fRz: -0.34, fLx: -0.18, fLz: 0.28, tR: 40, sq: 0.95 }), 'outCubic'),
-  K(0.43, PD({ hy: -0.1, hz: 0.18, lean: 12, yaw: -8, cYaw: -12, hdP: 8, hdY: -6, ...C_HIP, rL: 0.54, aL: -14, yL: -0.08, eL: 30, fRx: 0.18, fRz: -0.22, fLx: -0.18, fLz: 0.4, tR: 20, sq: 1.04 }), 'snap', 1),
+  K(0.43, PD({ hy: -0.1, hz: 0.18, lean: 12, yaw: -14, roll: 8, cYaw: -22, hdP: 8, hdY: -16, ...C_HIP, rL: 0.58, aL: -92, yL: 0.04, eL: 10, fRx: 0.18, fRz: -0.22, fLx: -0.22, fLz: 0.4, tR: 20, sq: 1.04 }), 'snap', 1),
   K(0.8, A.C_GUARD),
 ]);
 // Kagerō and every other big blow at his middle: the knee raised and turned out across it (Muay Thai's check), the left elbow down on
 // top of it, braced on the other leg; then stamped down through it
 A.cCheckKnee = clip(0.8, [
-  K(0.04, PD({ hy: -0.04, hz: -0.04, lean: -6, yaw: -18, cYaw: 12, hdP: 8, ...C_HIP, rL: 0.2, aL: -10, yL: -0.06, eL: 70, fRx: 0.16, fRz: -0.1, fLx: -0.2, fLz: 0.28, fLy: 0.58, kL: -40, tL: 20, sq: 0.95 }), 'snap', 0.5),
-  K(0.3, PD({ hy: -0.08, hz: -0.08, lean: -10, yaw: -20, cYaw: 14, hdP: 10, ...C_HIP, rL: 0.2, aL: -10, yL: -0.08, eL: 70, fRx: 0.17, fRz: -0.12, fLx: -0.2, fLz: 0.26, fLy: 0.52, kL: -40, tL: 20, sq: 0.97 }), 'outCubic'),
+  K(0.04, PD({ hy: -0.04, hz: -0.04, lean: -6, yaw: -18, roll: -10, cYaw: 12, hdP: 8, ...C_HIP, rL: 0.2, aL: -10, yL: -0.06, eL: 70, fRx: 0.16, fRz: -0.1, fLx: -0.36, fLz: 0.24, fLy: 0.6, kL: -60, tL: 20, sq: 0.95 }), 'snap', 0.5),
+  K(0.3, PD({ hy: -0.08, hz: -0.08, lean: -10, yaw: -20, roll: -10, cYaw: 14, hdP: 10, ...C_HIP, rL: 0.2, aL: -10, yL: -0.08, eL: 70, fRx: 0.17, fRz: -0.12, fLx: -0.36, fLz: 0.22, fLy: 0.54, kL: -60, tL: 20, sq: 0.97 }), 'outCubic'),
   K(0.43, PD({ hy: -0.14, hz: 0.12, lean: 16, yaw: 8, cYaw: -4, hdP: 10, ...C_HIP, rL: 0.4, aL: -40, yL: -0.2, eL: 20, fRx: 0.16, fRz: -0.2, fLx: -0.18, fLz: 0.46, fLy: 0.04, kL: -10, sq: 0.94 }), 'snap', 1),
   K(0.8, A.C_GUARD),
 ]);
@@ -21066,13 +21073,15 @@ A.cCheckSole = clip(0.8, [
 ]);
 A.cArmCheck.push = 4; A.cCheckKnee.push = 7; A.cCheckElbow.push = 6; A.cCheckSole.push = 7; // (how far each drives him back: the brute's least, he's leaning into it)
 // which limb, and where on him it meets the blow (the effects and the afterimages follow it): [a joint, the joint it trails from]
+const LIMB_PIVOT = { knee: 'hpL', sole: 'hpL', kick: 'hpL', stamp: 'hpL', elbow: 'shL' }; // what each limb swings from (the stroke's centre)
+const LIMB_CHAIN = { arm: ['shL', 'elL', 'haL'], bar: ['elL', 'haL'], elbow: ['shL', 'elL', 'haL'], knee: ['hpL', 'knL', 'ftL'], sole: ['knL', 'ftL'], kick: ['hpL', 'knL', 'ftL'], stamp: ['knL', 'ftL'], palm: ['elL', 'haL'], bolt: ['shL', 'elL', 'haL'], slap: ['elL', 'haL'], chop: ['elL', 'haL'], flick: ['elL', 'haL'] }; // what's lit
 const C_LIMB = { chop: ['haL', 'elL'], flick: ['haL', 'elL'], bar: ['haL', 'elL'], slap: ['haL', 'elL'], palm: ['haL', 'elL'], bolt: ['haL', 'elL'], arm: ['elL', 'shL'], elbow: ['elL', 'haL'], knee: ['knL', 'hpL'], sole: ['ftL', 'knL'], kick: ['ftL', 'knL'], stamp: ['ftL', 'knL'] };
 // What his parries do beyond the clip (the hooks below): the limb picked by the blow, and his own layer on the shared parry (Deflect.fx
 // still plays the signature: the freeze, the lights out, the welding sparks, the ring; none of a blade's: no shing, no scrape, no sparks
 // along a blade, no cut through a fireball). Each limb: the afterimages of it going through (a pale trail of the limb, ~0.1 s), a crack of
 // light where it met, its own sound (audio.js: pChop ... pPalm).
 const Limbs = {
-  set(P, limb, s) { P.limb = limb; P.limbT = limb === 'chop' || limb === 'flick' ? 0.11 : 0.16; P.limbN = (P.limbN || 0) + 1; P.limbSrc = s && s.src && s.src.alive ? s.src : null; },
+  set(P, limb, s) { P.limbF = 0; P.limbA = null; P.limb = limb; P.limbT = P.limbT0 = limb === 'chop' || limb === 'flick' ? 0.18 : 0.3; P.limbN = (P.limbN || 0) + 1; P.limbSrc = s && s.src && s.src.alive ? s.src : null; P.limbPrev = null; },
   // a light or medium blow (or a shell, a bolt, a wave): the body's parryClip hook. pickFrom cycles in a quick run (the dancer's flurry)
   clip(P, cls, dy, pickFrom, s) {
     const planted = P.onGround && P.state === 'free' && Math.hypot(P.vx, P.vz) < 3, quick = P.time - (P.limbAt ?? -9) < 0.6; P.limbAt = P.time;
@@ -21104,11 +21113,11 @@ const Limbs = {
     const sx = -iz, sz = ix; // across the blow: where a chop or a slap sends it
     if (limb === 'chop' || limb === 'flick') { // a crack of light where the edge of the hand met it, a short spray off along the chop
       const k = limb === 'flick' ? 0.6 : 1, sd = (P.limbN & 1) ? 1 : -1;
-      FX.star(x, y, z, 0.45 * k, { color: '#ffffff', life: 0.07 }); FX.impactLines(x, y, z, { n: 5, len: [0.25 * k, 0.6 * k], dir: [sx * sd, 0.2, sz * sd], spread: 0.6, life: 0.08, r0: 0.08, width: 0.018 });
+      FX.star(x, y, z, 0.25 * k, { color: '#ffffff', life: 0.06 }); FX.impactLines(x, y, z, { n: 5, len: [0.25 * k, 0.6 * k], dir: [sx * sd, 0.2, sz * sd], spread: 0.6, life: 0.08, r0: 0.08, width: 0.018 });
       FX.burst(x, y, z, 8, { dir: [sx * sd - ix * 0.4, 0.3, sz * sd - iz * 0.4], spread: 0.5, speed: [6, 14], colors: ['#ffffff', '#ffe2b0'], life: [0.05, 0.14], width: [0.01, 0.02] });
       Sound.say(limb === 'flick' ? 'pFlick' : 'pChop', { pan, n: P.limbRun || 0 });
     } else if (limb === 'bar') { // the forearm: a hard knock and the blade thrown off to his left
-      FX.star(x, y, z, 0.7, { color: '#ffffff', life: 0.09 }); FX.impactLines(x, y, z, { n: 8, len: [0.4, 1], dir: [sx, 0.1, sz], spread: 0.9, life: 0.1, r0: 0.12 });
+      FX.star(x, y, z, 0.35, { color: '#ffffff', life: 0.08 }); FX.impactLines(x, y, z, { n: 8, len: [0.4, 1], dir: [sx, 0.1, sz], spread: 0.9, life: 0.1, r0: 0.12 });
       Sound.say('pForearm', { pan });
     } else if (limb === 'kick' || limb === 'stamp') { // the sole: grit and chips off the roof where his foot swept or came down
       FX.chips(x, P.y + 0.05, z, { dir: [-ix, 0.5, -iz], n: 8, speed: [3, 7] }); FX.dust(x, P.y, z, 6, { speed: 2.5 });
@@ -21124,7 +21133,7 @@ const Limbs = {
       for (const [a, b] of [[J.haL, J.elL], [J.elL, J.shL], [J.shL, J.hip], [J.hip, J.ftL], [J.hip, J.ftR]]) P.bolt(a.x, a.y, a.z, b.x, b.y, b.z, { color: '#bfe9ff', width: 0.035, life: 0.3, jag: 0.12, n: 3 });
       Sound.say('pPalm', { pan });
     } else { // heavy: the knee, the elbow, the sole, the arm. A ring off the limb and the body's weight in the sound; the shove comes at 0.43 s (strain)
-      FX.star(x, y, z, 1.1, { color: '#ffffff', life: 0.1 }); FX.impactLines(x, y, z, { n: 10, len: [0.6, 1.6], life: 0.12, r0: 0.25 });
+      FX.star(x, y, z, 0.5, { color: '#ffffff', life: 0.1 }); FX.impactLines(x, y, z, { n: 10, len: [0.6, 1.6], life: 0.12, r0: 0.25 });
       Sound.say({ arm: 'pArm', elbow: 'pElbow', knee: 'pKnee', sole: 'pKick' }[limb] || 'pKnee', { pan });
     }
   },
@@ -21142,11 +21151,33 @@ const Limbs = {
       Cam.kickDir(fx, 0, fz, 1.1); Sound.say('pShove', { limb: P.limb });
     }
   },
-  // every frame (postUpdate): the limb's afterimages while it goes through, a pale trail of it on the dark
+  // every frame (postUpdate) while the limb goes through (FB-418, 2026-10-07: "at least 10 times more obious ... still can't tell that he's
+  // parrying with his limbs"; from the play camera he's a black shape with his back to you and the flare sat on his hand): the limb itself
+  // white-hot joint to joint, the brightest thing on the screen, cooling to amber; its afterimages; and a smear along the path its end
+  // takes (the chop's arc, the kick's sweep)
   frame(P, dt) {
     if (!(P.limbT > 0)) return; P.limbT -= dt; const c = C_LIMB[P.limb]; if (!c || !P.J) return;
-    const a = P.J[c[0]], b = P.J[c[1]], k = clamp01(P.limbT / 0.12);
-    FX.slashLine(b.x, b.y, b.z, a.x, a.y, a.z, { color: '#bcd8ff', width: 0.022 + 0.02 * k, life: 0.09 });
+    const J = P.J, k = clamp01(P.limbT / P.limbT0), hot = k > 0.55 ? '#fff6e8' : k > 0.3 ? '#ffd9a0' : '#ff9a4a';
+    // each point drawn 0.3 m BEHIND the limb along the camera's line of sight: the same place on the screen, so the limb is a black shape
+    // against its own light, backlit (drawn toward the camera instead, the bloom made it a white cloud that hid the arm, 2026-10-07)
+    const C = R.camera.position, v = (j) => { const dx = C.x - j.x, dy = C.y - j.y, dz = C.z - j.z, L = Math.hypot(dx, dy, dz) || 1, m = -0.3 / L; return [j.x + dx * m, j.y + dy * m, j.z + dz * m]; };
+    const line = (p, q, o) => FX.slashLine(p[0], p[1], p[2], q[0], q[1], q[2], o);
+    const chain = (LIMB_CHAIN[P.limb] || [c[1], c[0]]).map((n) => v(J[n]));
+    for (let i = 0; i < chain.length - 1; i++) line(chain[i], chain[i + 1], { color: hot, width: 0.03 + 0.035 * k, life: 0.03 }); // the limb, lit
+    const a = v(J[c[0]]), b = v(J[c[1]]); line(b, a, { color: '#bcd8ff', width: 0.03 + 0.03 * k, life: 0.12 }); // its afterimage
+    const q = P.limbPrev; if (q) line(q, a, { color: '#ffe2b0', width: 0.07 * k + 0.02, life: 0.2 }); // the smear of its path
+    P.limbPrev = a;
+    // the stroke: once the hitstop lets it go, where its end was; five frames on, an arc from there to here round the joint it swings from
+    // (a crescent, as Vee's cuts draw, in his cold rim colour)
+    if (Time.hitstop > 0) return; P.limbF = (P.limbF || 0) + 1;
+    if (P.limbF === 1) P.limbA = a;
+    else if (P.limbF === 6 && P.limbA) {
+      const piv = v(J[LIMB_PIVOT[P.limb] || 'shL']), a0 = P.limbA, d0 = [a0[0] - piv[0], a0[1] - piv[1], a0[2] - piv[2]], d1 = [a[0] - piv[0], a[1] - piv[1], a[2] - piv[2]];
+      const r0 = Math.hypot(...d0), r1 = Math.hypot(...d1); if (r0 < 0.15 || r1 < 0.15) return;
+      const u = d0.map((x) => x / r0), w = d1.map((x) => x / r1), dot = clamp(u[0] * w[0] + u[1] * w[1] + u[2] * w[2], -1, 1), ang = Math.acos(dot); if (ang < 0.35) return; // (it barely moved: no stroke)
+      const pv = [w[0] - u[0] * dot, w[1] - u[1] * dot, w[2] - u[2] * dot], pl = Math.hypot(...pv) || 1;
+      FX.crescent(piv, u, pv.map((x) => x / pl), (r0 + r1) / 2, ang, { w: 0.3, life: 0.26, sweep: 0.05, rim: '#7fb0ff', edge: '#d8ecff', core: '#ffffff' });
+    }
   },
   // the beam held off on his palm (Deflect.frame): it splits there; when it's gone, the hand shaken out
   beamAt(P) { const J = P.J; return [J.haL.x + Math.sin(P.yaw) * 0.06, J.haL.y, J.haL.z + Math.cos(P.yaw) * 0.06]; },
