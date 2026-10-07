@@ -4,17 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#07060a">
+<meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Counterstance">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <title>Counterstance</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Chivo+Mono:wght@400;600&family=Shippori+Mincho+B1:wght@600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Chivo+Mono:wght@400;600&family=Shippori+Mincho+B1:wght@600;800&family=JetBrains+Mono:wght@300;400;500;600;700&family=Saira+Condensed:wght@400;500;600;700&display=swap">
 <style>
   :root {
     color-scheme: dark;
@@ -246,19 +247,24 @@
   #loadveil { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: var(--ink); transition: opacity 0.35s ease; }
   #loadveil.gone { opacity: 0; pointer-events: none; }
   #loadveil[hidden] { display: none; }
-  .lv-in { display: grid; justify-items: center; gap: 18px; }
-  .lv-seal { display: grid; place-items: center; width: 64px; height: 64px; background: var(--red); color: var(--paper); font: 800 38px/1 var(--serif); border-radius: 3px; transform: rotate(-5deg); box-shadow: 0 0 40px rgba(255,45,74,0.35); }
-  .lv-bar { position: relative; width: 180px; height: 2px; background: rgba(244,239,228,0.12); overflow: hidden; }
-  .lv-bar::after { content: ""; position: absolute; inset: 0; width: 40%; background: var(--red); animation: lv-run 0.9s cubic-bezier(0.6, 0, 0.4, 1) infinite; will-change: transform; }
-  @keyframes lv-run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  .lv-in { display: grid; justify-items: start; gap: 14px; min-width: 220px; }
+  /* the veil in the code language (CS-202, 2026-10-07: "I still see bits and pieces here and there like the favicon, loading screen"): the
+     title's prompt with its block cursor, the status as a line of output, a block running along a rule */
+  .lv-seal { font: 400 26px/1 "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace; color: #f2f1ec; letter-spacing: 0.01em; white-space: pre; }
+  .lv-seal::after { content: ""; display: inline-block; width: 0.55em; height: 1.05em; margin-left: 0.12em; vertical-align: -0.18em; background: #f2f1ec; animation: lv-blink 1.1s steps(1) infinite; }
+  @keyframes lv-blink { 50% { opacity: 0; } }
+  .lv-bar { position: relative; width: 100%; height: 1px; background: rgba(242,241,236,0.14); overflow: hidden; }
+  .lv-bar::after { content: ""; position: absolute; left: 0; top: 0; width: 18%; height: 1px; background: #f2f1ec; animation: lv-run 1.1s cubic-bezier(0.6, 0, 0.4, 1) infinite; will-change: transform; }
+  @keyframes lv-run { from { transform: translateX(-100%); } to { transform: translateX(560%); } }
   body.loading #title, body.loading #title * { animation-play-state: paused !important; } /* the logo's cut waits for the veil to lift */
-  .lv-t { font: 600 11px/1 var(--mono); letter-spacing: 0.4em; text-transform: uppercase; color: var(--paper-dim); }
+  .lv-t { font: 400 12px/1 "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace; letter-spacing: 0.04em; text-transform: lowercase; color: rgba(242,241,236,0.5); }
+  .lv-t::before { content: "$ "; color: rgba(242,241,236,0.3); }
   @media (prefers-reduced-motion: reduce) { button { transition: none; } }
 </style>
 </head>
 <body>
 <script>document.body.classList.add('loading');</script>
-<div id="loadveil"><div class="lv-in"><div class="lv-seal">応</div><div class="lv-bar"></div><div class="lv-t" id="lv-t">Loading</div></div></div>
+<div id="loadveil"><div class="lv-in"><div class="lv-seal"><span style="opacity:.45">&gt;</span>counterstance</div><div class="lv-bar"></div><div class="lv-t" id="lv-t">Loading</div></div></div>
 <canvas id="gl" aria-label="Counterstance"></canvas>
 <canvas id="hud" aria-hidden="true"></canvas>
 
@@ -267,7 +273,7 @@
     <div class="t-brand">
       <div class="t-eyebrow">A game about answering</div>
       <h1 id="t-h" class="logo" aria-label="Counterstance">
-        <span class="logo-seal" aria-hidden="true">応</span>
+        <span class="logo-seal" aria-hidden="true">&gt;_</span>
         <span class="logo-word" aria-hidden="true"><span class="lw lw-a">COUNTERSTANCE</span><span class="lw lw-b">COUNTERSTANCE</span><svg class="logo-cut" viewBox="0 0 100 20" preserveAspectRatio="none"><line x1="-3" y1="15.2" x2="103" y2="5.8"/></svg></span>
       </h1>
       <div class="press" id="t-press">Press any key</div>
@@ -473,6 +479,9 @@
       <div class="set"><label for="s-stop">Hit-stop</label><div class="ctl"><input type="range" id="s-stop" min="0" max="1.5" step="0.05"><output id="o-stop"></output></div><p class="d">How long everything holds on a hit.</p></div>
       <h4 class="sgrp">HUD</h4>
       <div class="set"><label for="s-perfhud">Performance overlay</label><div class="ctl"><input type="checkbox" id="s-perfhud"></div><p class="d">Frame time, draw calls, triangles and render scale in the top left. F3 toggles it.</p></div>
+      <div class="set"><label for="s-skipintro">Skip the intro</label><div class="ctl"><input type="checkbox" id="s-skipintro"></div><p class="d">The first key goes straight to Pluto and the menu. For testing; any key skips it anyway once it starts.</p></div>
+      <div class="set"><label for="s-titlering">Earth's ring on the equator</label><div class="ctl"><input type="checkbox" id="s-titlering"></div><p class="d">The title's Earth with a real orbital ring: on the equator, turning with the ground, hung with space elevators; the opening camera comes down to see it. Off: the inclined station. Shows on the next load.</p></div>
+      <div class="set"><label for="s-hudstyle">HUD style</label><div class="ctl"><input type="range" id="s-hudstyle" min="0" max="2" step="1"><output id="o-hudstyle"></output></div><p class="d">Readouts: the code look, where everything was. Status line: everything along the bottom like an editor's, the middle clear. Classic: the old one, to compare.</p></div>
       <div class="set"><label for="s-hud">HUD size</label><div class="ctl"><input type="range" id="s-hud" min="0.75" max="1.4" step="0.05"><output id="o-hud"></output></div></div>
       <div class="set"><label for="s-dmg">Damage numbers</label><div class="ctl"><input type="checkbox" id="s-dmg"></div></div>
       <div class="set"><label for="s-dmgclassic">Classic damage numbers</label><div class="ctl"><input type="checkbox" id="s-dmgclassic"></div><p class="d">Off: numbers read like data (a monospaced readout that decodes in). On: the old big slammed numbers.</p></div>
@@ -529,7 +538,7 @@
   import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
   Object.assign(window, { THREE, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass });
-  const files = ['util', 'audio', 'music', 'input', 'variant', 'time', 'render', 'fx', 'rig', 'dress', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'heroes', 'vee', 'speed', 'deflect', 'enemies', 'bodies', 'hazards', 'breakables', 'hud', 'title', 'skin', 'shell', 'menu', 'game', 'counters', 'arcade', 'net', 'abilities', 'clyde', 'heavy', 'moves', 'cutscene', 'touch', 'town', 'campaign', 'viewer', 'main'];
+  const files = ['util', 'audio', 'music', 'input', 'variant', 'time', 'render', 'fx', 'rig', 'dress', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'heroes', 'vee', 'speed', 'deflect', 'enemies', 'bodies', 'hazards', 'breakables', 'hud', 'hudcode', 'title', 'skin', 'shell', 'menu', 'game', 'counters', 'arcade', 'net', 'abilities', 'clyde', 'heavy', 'moves', 'cutscene', 'touch', 'town', 'campaign', 'viewer', 'main'];
   const load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = `js/${f}.js`; s.onload = res; s.onerror = () => rej(new Error('failed to load ' + f)); document.body.appendChild(s); });
   try { for (const f of files) await load(f); }
   catch (e) { const el = document.getElementById('boot-err'); el.hidden = false; el.textContent = e.message; }

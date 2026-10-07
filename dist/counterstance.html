@@ -1,7 +1,7 @@
 <title>Counterstance</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Chivo+Mono:wght@400;600&family=Shippori+Mincho+B1:wght@600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Chivo+Mono:wght@400;600&family=Shippori+Mincho+B1:wght@600;800&family=JetBrains+Mono:wght@300;400;500;600;700&family=Saira+Condensed:wght@400;500;600;700&display=swap">
 <style>
   :root {
     color-scheme: dark;
@@ -233,17 +233,22 @@
   #loadveil { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: var(--ink); transition: opacity 0.35s ease; }
   #loadveil.gone { opacity: 0; pointer-events: none; }
   #loadveil[hidden] { display: none; }
-  .lv-in { display: grid; justify-items: center; gap: 18px; }
-  .lv-seal { display: grid; place-items: center; width: 64px; height: 64px; background: var(--red); color: var(--paper); font: 800 38px/1 var(--serif); border-radius: 3px; transform: rotate(-5deg); box-shadow: 0 0 40px rgba(255,45,74,0.35); }
-  .lv-bar { position: relative; width: 180px; height: 2px; background: rgba(244,239,228,0.12); overflow: hidden; }
-  .lv-bar::after { content: ""; position: absolute; inset: 0; width: 40%; background: var(--red); animation: lv-run 0.9s cubic-bezier(0.6, 0, 0.4, 1) infinite; will-change: transform; }
-  @keyframes lv-run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  .lv-in { display: grid; justify-items: start; gap: 14px; min-width: 220px; }
+  /* the veil in the code language (CS-202, 2026-10-07: "I still see bits and pieces here and there like the favicon, loading screen"): the
+     title's prompt with its block cursor, the status as a line of output, a block running along a rule */
+  .lv-seal { font: 400 26px/1 "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace; color: #f2f1ec; letter-spacing: 0.01em; white-space: pre; }
+  .lv-seal::after { content: ""; display: inline-block; width: 0.55em; height: 1.05em; margin-left: 0.12em; vertical-align: -0.18em; background: #f2f1ec; animation: lv-blink 1.1s steps(1) infinite; }
+  @keyframes lv-blink { 50% { opacity: 0; } }
+  .lv-bar { position: relative; width: 100%; height: 1px; background: rgba(242,241,236,0.14); overflow: hidden; }
+  .lv-bar::after { content: ""; position: absolute; left: 0; top: 0; width: 18%; height: 1px; background: #f2f1ec; animation: lv-run 1.1s cubic-bezier(0.6, 0, 0.4, 1) infinite; will-change: transform; }
+  @keyframes lv-run { from { transform: translateX(-100%); } to { transform: translateX(560%); } }
   body.loading #title, body.loading #title * { animation-play-state: paused !important; } /* the logo's cut waits for the veil to lift */
-  .lv-t { font: 600 11px/1 var(--mono); letter-spacing: 0.4em; text-transform: uppercase; color: var(--paper-dim); }
+  .lv-t { font: 400 12px/1 "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace; letter-spacing: 0.04em; text-transform: lowercase; color: rgba(242,241,236,0.5); }
+  .lv-t::before { content: "$ "; color: rgba(242,241,236,0.3); }
   @media (prefers-reduced-motion: reduce) { button { transition: none; } }
 </style>
 <script>document.body.classList.add('loading');</script>
-<div id="loadveil"><div class="lv-in"><div class="lv-seal">応</div><div class="lv-bar"></div><div class="lv-t" id="lv-t">Loading</div></div></div>
+<div id="loadveil"><div class="lv-in"><div class="lv-seal"><span style="opacity:.45">&gt;</span>counterstance</div><div class="lv-bar"></div><div class="lv-t" id="lv-t">Loading</div></div></div>
 <canvas id="gl" aria-label="Counterstance"></canvas>
 <canvas id="hud" aria-hidden="true"></canvas>
 
@@ -252,7 +257,7 @@
     <div class="t-brand">
       <div class="t-eyebrow">A game about answering</div>
       <h1 id="t-h" class="logo" aria-label="Counterstance">
-        <span class="logo-seal" aria-hidden="true">応</span>
+        <span class="logo-seal" aria-hidden="true">&gt;_</span>
         <span class="logo-word" aria-hidden="true"><span class="lw lw-a">COUNTERSTANCE</span><span class="lw lw-b">COUNTERSTANCE</span><svg class="logo-cut" viewBox="0 0 100 20" preserveAspectRatio="none"><line x1="-3" y1="15.2" x2="103" y2="5.8"/></svg></span>
       </h1>
       <div class="press" id="t-press">Press any key</div>
@@ -458,6 +463,9 @@
       <div class="set"><label for="s-stop">Hit-stop</label><div class="ctl"><input type="range" id="s-stop" min="0" max="1.5" step="0.05"><output id="o-stop"></output></div><p class="d">How long everything holds on a hit.</p></div>
       <h4 class="sgrp">HUD</h4>
       <div class="set"><label for="s-perfhud">Performance overlay</label><div class="ctl"><input type="checkbox" id="s-perfhud"></div><p class="d">Frame time, draw calls, triangles and render scale in the top left. F3 toggles it.</p></div>
+      <div class="set"><label for="s-skipintro">Skip the intro</label><div class="ctl"><input type="checkbox" id="s-skipintro"></div><p class="d">The first key goes straight to Pluto and the menu. For testing; any key skips it anyway once it starts.</p></div>
+      <div class="set"><label for="s-titlering">Earth's ring on the equator</label><div class="ctl"><input type="checkbox" id="s-titlering"></div><p class="d">The title's Earth with a real orbital ring: on the equator, turning with the ground, hung with space elevators; the opening camera comes down to see it. Off: the inclined station. Shows on the next load.</p></div>
+      <div class="set"><label for="s-hudstyle">HUD style</label><div class="ctl"><input type="range" id="s-hudstyle" min="0" max="2" step="1"><output id="o-hudstyle"></output></div><p class="d">Readouts: the code look, where everything was. Status line: everything along the bottom like an editor's, the middle clear. Classic: the old one, to compare.</p></div>
       <div class="set"><label for="s-hud">HUD size</label><div class="ctl"><input type="range" id="s-hud" min="0.75" max="1.4" step="0.05"><output id="o-hud"></output></div></div>
       <div class="set"><label for="s-dmg">Damage numbers</label><div class="ctl"><input type="checkbox" id="s-dmg"></div></div>
       <div class="set"><label for="s-dmgclassic">Classic damage numbers</label><div class="ctl"><input type="checkbox" id="s-dmgclassic"></div><p class="d">Off: numbers read like data (a monospaced readout that decodes in). On: the old big slammed numbers.</p></div>
@@ -3512,7 +3520,7 @@ const Input = {
 const Settings = {
   DEFAULTS: {
     sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
-    dmgSize: 1, dmgClassic: false, hudScale: 1, hints: true, flashes: 1, inkFrames: true, killFinale: true, strainFx: true, motionFx: 1, posePolish: false, chargeFocus: false, grade: 0.5, parryGlow: 0, grain: 0, shafts: 1, breakables: true, townLight: 1.2, townGlow: 1, townDestructionFx: 1, rubble: 900, classicSfx: true, bakeSfx: true, silentMutes: false, sfxSpace: 0.3, hero: 'vee', inkLook: false, clothSim: true, bodies: 12, speckle: true, decals: 1, perfHud: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
+    dmgSize: 1, dmgClassic: false, hudScale: 1, hudStyle: 1, hints: true, flashes: 1, inkFrames: true, killFinale: true, strainFx: true, motionFx: 1, posePolish: false, chargeFocus: false, grade: 0.5, parryGlow: 0, grain: 0, shafts: 1, breakables: true, townLight: 1.2, townGlow: 1, townDestructionFx: 1, rubble: 900, classicSfx: true, bakeSfx: true, silentMutes: false, sfxSpace: 0.3, hero: 'vee', inkLook: false, clothSim: true, bodies: 12, speckle: true, decals: 1, perfHud: false, skipIntro: false, titleRing: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
     touchMode: 0, tScheme: 0, tSize: 1, tOpacity: 0.8, tLook: 1.15, tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true, tVibe: true, renderScale: 0, // touch (touch.js): tScheme 0 modern · 1 classic; renderScale 0 = auto
   },
   v: null,
@@ -15548,7 +15556,11 @@ const Perf = {
   },
 };
 addEventListener('keydown', (e) => { if (e.code === 'F3') { e.preventDefault(); Settings.set('perfHud', !Settings.get('perfHud')); } });
-const FONT = { num: '"Anton", Impact, "Arial Narrow", sans-serif', mono: '"Chivo Mono", Consolas, monospace', serif: '"Shippori Mincho B1", "Yu Mincho", Georgia, serif' };
+// the fonts, by HUD style (Settings → HUD style; CS-202): classic is the samurai prototype's (Anton, Chivo Mono, Shippori Mincho), the code
+// styles the title's (JetBrains Mono, Saira Condensed). Everything that draws on the HUD reads them here, so it all switches together
+const FONT_CLASSIC = { num: '"Anton", Impact, "Arial Narrow", sans-serif', mono: '"Chivo Mono", Consolas, monospace', serif: '"Shippori Mincho B1", "Yu Mincho", Georgia, serif' };
+const FONT_CODE = { num: '"JetBrains Mono", "SFMono-Regular", Consolas, monospace', mono: '"JetBrains Mono", "SFMono-Regular", Consolas, monospace', serif: '"Saira Condensed", "Arial Narrow", sans-serif' };
+const FONT = { get num() { return (HUD.code ? FONT_CODE : FONT_CLASSIC).num; }, get mono() { return (HUD.code ? FONT_CODE : FONT_CLASSIC).mono; }, get serif() { return (HUD.code ? FONT_CODE : FONT_CLASSIC).serif; } };
 
 const Prompt = {
   cur: null, seen: new Set(),
@@ -15561,6 +15573,7 @@ const Prompt = {
   draw(ctx, W, H) {
     const c = this.cur; if (!c || c.t < 0) return;
     const a = Math.min(1, c.t * 4, (c.dur - c.t) * 2), y = 250 * U;
+    if (HUD.code) return HUD.cPrompt(ctx, c, W, a);
     ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.font = `600 ${22 * U}px ${FONT.serif}`;
     const tw = ctx.measureText(c.text).width, h = c.sub ? 76 * U : 44 * U;
@@ -15622,8 +15635,8 @@ const HUD = {
     for (let i = 0; i < d; i++) { const row = Math.floor(i / per), col = i % per, inRow = row === rows - 1 ? d - row * per : per; out.push([cx + (col - (inRow - 1) / 2) * 9 * s, by - row * 12 * s]); }
     return out;
   },
-  // a slanted bar, like a brush stroke laid down fast
-  slant(ctx, x, y, w, h, k = 0.45) { if (w <= 0) return; const sk = h * k; ctx.beginPath(); ctx.moveTo(x + sk, y); ctx.lineTo(x + w + sk, y); ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath(); ctx.fill(); },
+  // a slanted bar, like a brush stroke laid down fast (square in the code styles: a terminal has no brush)
+  slant(ctx, x, y, w, h, k = 0.45) { if (w <= 0) return; const sk = this.code ? 0 : h * k; ctx.beginPath(); ctx.moveTo(x + sk, y); ctx.lineTo(x + w + sk, y); ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath(); ctx.fill(); },
   streakBroken(n) { this.broken = { n, t: 0 }; },
   debtLost(n, reason) { if (n > 0) this.notes.push({ text: reason === 'broken' ? `CHARGE BROKEN  −${n} WEIGHT` : reason ? `WEIGHT ABANDONED  −${n}` : `−${n} WEIGHT`, t: 0, color: COL.red }); },
   notEnough() { this.notes.push({ text: `NEED ${Tune.get('costRelease')} WEIGHT — PARRY TO EARN IT`, t: 0, color: '#aaa' }); },
@@ -15707,6 +15720,7 @@ const HUD = {
       if (t.num) { this.drawNumber(ctx, t, p, s); continue; }
       const a = clamp01(t.life / t.max * 3), u = 1 - t.life / t.max, sc = 1 + (t.pop - 1) * (1 - Ease.outCubic(Math.min(1, u * 6)));
       ctx.save(); ctx.translate(p[0], p[1] - t.rise); ctx.scale(sc, sc); ctx.globalAlpha = a; ctx.textAlign = 'center';
+      if (this.code) { this.cWorldText(ctx, t, s); ctx.restore(); continue; }
       ctx.font = `${t.size * s}px ${FONT.num}`; ctx.lineJoin = 'round'; ctx.lineWidth = t.size * s * 0.16; ctx.strokeStyle = '#0b0a10';
       ctx.strokeText(t.str, 0, 0); ctx.fillStyle = t.color; ctx.fillText(t.str, 0, 0); ctx.restore();
     }
@@ -15754,7 +15768,7 @@ const HUD = {
     if (Player.state === 'gather' && Player.gatherLevel > 0) {
       const p = proj(Player.x, Player.y + 2.6, Player.z);
       if (p) {
-        const Rn = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'], t = Rn[Player.gatherLevel - 1] || `${Player.gatherLevel}`;
+        const Rn = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'], t = this.code ? `L${Player.gatherLevel}` : Rn[Player.gatherLevel - 1] || `${Player.gatherLevel}`; // (a level, as code writes it)
         ctx.textAlign = 'center'; ctx.font = `${(40 + Math.max(0, 1 - this.gatherLT * 4) * 12) * s}px ${FONT.num}`;
         ctx.lineWidth = 6 * s; ctx.strokeStyle = 'rgba(8,6,12,0.8)'; ctx.strokeText(t, p[0], p[1]); ctx.fillStyle = COL.gold; ctx.fillText(t, p[0], p[1]);
       }
@@ -15781,10 +15795,12 @@ const HUD = {
     // ── fixed HUD (inside the safe area)
     const sf = this.safe; ctx.save(); ctx.translate(sf.l, sf.t); ox = sf.l; oy = sf.t; W = W0 - sf.l - sf.r; H = H0 - sf.t - sf.b;
     const cxw = W / 2; this.watch(W, H, s, cxw); const an = this.anim, now = Time.real, shk = Settings.get('shake');
-    // ink spatter at the edges when you're hurt
-    for (const q of an.splats) { const u = (now - q.t) / 0.9, al = (1 - u) * 0.55 * Math.min(1, Settings.get('flashes') + 0.3); ctx.fillStyle = `rgba(90,4,16,${al})`; for (let k = 0; k < q.n; k++) { const a2 = q.seed + k * 2.39, rr = q.r * (k ? 0.35 + 0.3 * Math.sin(q.seed * 3 + k) : 1), dd = k ? q.r * (0.9 + 0.5 * Math.sin(q.seed + k * 5)) * Math.min(1, u * 6) : 0; ctx.beginPath(); ctx.arc(q.x + Math.cos(a2) * dd, q.y + Math.sin(a2) * dd, Math.max(1, rr), 0, TAU); ctx.fill(); } }
+    const line = this.line, Hb = line ? H - 26 * s : H; // the status line takes the bottom; what sat there moves up over it
+    // ink spatter at the edges when you're hurt (a torn signal in the code styles)
+    if (this.code) this.cTear(ctx, W, H, s); else for (const q of an.splats) { const u = (now - q.t) / 0.9, al = (1 - u) * 0.55 * Math.min(1, Settings.get('flashes') + 0.3); ctx.fillStyle = `rgba(90,4,16,${al})`; for (let k = 0; k < q.n; k++) { const a2 = q.seed + k * 2.39, rr = q.r * (k ? 0.35 + 0.3 * Math.sin(q.seed * 3 + k) : 1), dd = k ? q.r * (0.9 + 0.5 * Math.sin(q.seed + k * 5)) * Math.min(1, u * 6) : 0; ctx.beginPath(); ctx.arc(q.x + Math.cos(a2) * dd, q.y + Math.sin(a2) * dd, Math.max(1, rr), 0, TAU); ctx.fill(); } }
     const jx = (Math.random() - 0.5) * 10 * s * an.shake * shk, jy = (Math.random() - 0.5) * 5 * s * an.shake * shk;
     const hx = 34 * s + jx, hy = 36 * s + jy, hw = 280 * s;
+    if (line) { /* (the status line draws it) */ } else if (this.code) this.cResolve(ctx, hx, hy + 6 * s, hw, s); else {
     ctx.fillStyle = 'rgba(8,6,12,0.6)'; this.slant(ctx, hx - 5 * s, hy - 7 * s, hw + 10 * s, 14 * s);
     ctx.fillStyle = COL.red; this.slant(ctx, hx, hy - 3 * s, hw * clamp01(this.hpTrail / Player.maxHp), 6 * s);
     ctx.fillStyle = Player.hp < 30 ? mixHex('#b0102a', COL.red, heartbeat() * Math.min(1, Settings.get('flashes'))) : COL.paper; this.slant(ctx, hx, hy - 3 * s, hw * clamp01(this.hpShown / Player.maxHp), 6 * s);
@@ -15799,18 +15815,19 @@ const HUD = {
     if (Player.over > 0.5) { ctx.fillStyle = COL.gold; ctx.fillRect(hx, hy - 8 * s, hw * clamp01(Player.over / Player.maxHp), 3 * s); } // overflow: a gold line above the bar
     if (Abilities.surgeT > 0) { ctx.font = `${txs(11, s)}px ${FONT.mono}`; ctx.textAlign = 'left'; ctx.fillStyle = COL.gold; ctx.fillText(`SURGE ×2 WEIGHT · ${Math.ceil(Abilities.surgeT)}`, hx + hw + 14 * s, hy); }
     ctx.font = `${txs(11, s)}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.6)'; ctx.textAlign = 'left'; ctx.fillText('RESOLVE', hx, hy + 18 * s);
+    }
     if (typeof Net !== 'undefined' && Net.connected) { ctx.save(); try { Net.drawHUD(ctx, s, proj, W, H); } finally { ctx.restore(); } } // co-op: your partner's bar, where they are, who's down
     ctx.textAlign = 'right'; ctx.font = `${txs(13, s)}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.7)';
     const story = Game.mode === 'story', pg = Game.mode === 'playground';
     const f = story && Level.fight, left = Game.mode === 'campaign' ? Campaign.queue.length + Enemies.list.filter((e) => e.alive).length : story || pg ? (f ? f.queue.length + Enemies.list.length : 0) : Game.remaining();
-    ctx.fillText(Game.mode === 'campaign' ? Campaign.def.name.toUpperCase() : pg ? `PLAYGROUND · ${PLAYGROUND.stations[Game.pgStation].name}` : story ? (f ? NIGHT_ONE.rooms[f.i].name : `${NIGHT_ONE.title} · ${Level.cleared}/${NIGHT_ONE.rooms.length}`) : `WAVE ${Game.wave}`, W - 34 * s, 34 * s);
+    if (!line) ctx.fillText(this.lc(Game.mode === 'campaign' ? Campaign.def.name.toUpperCase() : pg ? `PLAYGROUND · ${PLAYGROUND.stations[Game.pgStation].name}` : story ? (f ? NIGHT_ONE.rooms[f.i].name : `${NIGHT_ONE.title} · ${Level.cleared}/${NIGHT_ONE.rooms.length}`) : `WAVE ${Game.wave}`), W - 34 * s, 34 * s);
     ctx.fillStyle = 'rgba(244,239,228,0.45)';
-    ctx.fillText(left > 0 ? `${left} REMAIN` : '', W - 34 * s, 54 * s);
-    const trying = Variant.active(); if (trying.length) { ctx.fillStyle = 'rgba(255,207,90,0.75)'; ctx.fillText(`TRYING · ${trying.join(' · ')}`, W - 34 * s, 72 * s); } // pause → Try options (CS-199)
-    ctx.fillText(Sound.muted ? 'SOUND OFF' : '', W - 34 * s, 74 * s);
+    ctx.fillText(left > 0 && !line ? this.lc(`${left} REMAIN`) : '', W - 34 * s, 54 * s);
+    const trying = Variant.active(); if (trying.length) { ctx.fillStyle = 'rgba(255,207,90,0.75)'; ctx.fillText(this.lc(`TRYING · ${trying.join(' · ')}`), W - 34 * s, 72 * s); } // pause → Try options (CS-199)
+    ctx.fillText(Sound.muted ? this.lc('SOUND OFF') : '', W - 34 * s, 74 * s);
     // streak
     const st = Combat.streak, tier = Combat.tier, cx = W / 2, cy = 62 * s;
-    if (st > 0 || this.broken) {
+    if (line) { /* (the status line draws it) */ } else if (this.code) { if (st > 0 || this.broken) this.cStreak(ctx, cx, cy, s); } else if (st > 0 || this.broken) {
       const pop = 1 + this.streakPop * 0.35;
       if (st > 0) { ctx.save(); ctx.translate(cx, cy - 4 * s); ctx.fillStyle = 'rgba(8,6,12,0.55)'; const sw = (90 + this.streakPop * 40) * s; this.slant(ctx, -sw / 2, -24 * s, sw, 40 * s, 0.35); ctx.fillStyle = tier > 0 ? tierColor(tier, 60) : 'rgba(244,239,228,0.5)'; this.slant(ctx, -sw / 2, 16 * s, sw * (0.4 + 0.6 * clamp01((Time.real - (this.anim.streakAt || 0)) * 6)), 2 * s, 0.35); ctx.restore(); } // an ink swipe under the number
       { const u = (Time.real - this.anim.tierAt) / 0.45; if (u >= 0 && u < 1) { ctx.save(); ctx.translate(cx, cy - 6 * s); ctx.globalAlpha = 1 - u; ctx.strokeStyle = tierColor(tier, 70); ctx.lineWidth = (6 - u * 5) * s; ctx.beginPath(); ctx.arc(0, 0, (30 + u * 110) * s, 0, TAU); ctx.stroke(); for (let k = 0; k < 10; k++) { const a2 = k / 10 * TAU + 0.2; ctx.beginPath(); ctx.moveTo(Math.cos(a2) * (40 + u * 90) * s, Math.sin(a2) * (40 + u * 90) * s); ctx.lineTo(Math.cos(a2) * (60 + u * 150) * s, Math.sin(a2) * (60 + u * 150) * s); ctx.stroke(); } ctx.restore(); } } // a tier: a ring and rays burst out of it
@@ -15845,11 +15862,11 @@ const HUD = {
     }
     if (Combat.flow.active && Combat.flow.count > 0) {
       ctx.textAlign = 'center'; ctx.font = `${22 * s}px ${FONT.num}`; ctx.fillStyle = COL.cyan; ctx.globalAlpha = 0.9;
-      ctx.fillText(`THE WALL  ×${Combat.flow.count}`, cx, cy + 96 * s); ctx.globalAlpha = 1;
+      ctx.fillText(this.lc(`THE WALL  ×${Combat.flow.count}`), cx, line ? 40 * s : cy + 96 * s); ctx.globalAlpha = 1;
     }
     // debt marks
     const d = Combat.debt;
-    if (d > 0) {
+    if (d > 0 && !line) {
       const by = H - 40 * s, per = 30, rows = Math.ceil(d / per);
       const sweepU = (Time.real - this.anim.readyAt) / 0.35, sweepX = cx + (sweepU - 0.5) * per * 9 * s * 1.2;
       for (let i = 0; i < d; i++) {
@@ -15867,7 +15884,7 @@ const HUD = {
         ctx.fillStyle = 'rgba(244,239,228,0.14)'; ctx.fillRect(x0, ly, lw, 2 * s);
         ctx.fillStyle = cur >= 0 ? COUNTER_FORMS[forms[cur]].color : 'rgba(255,207,90,0.5)'; ctx.fillRect(x0, ly, X(d) - x0, 2 * s);
         ctx.font = `${txs(9, s)}px ${FONT.mono}`; ctx.textAlign = 'center';
-        const SHORT = { release: 'RELEASE', kagura: 'FLAME DANCE', thunder: 'THUNDERCLAP', star: 'THE STAR' };
+        const SHORT = this.code ? { release: 'release', kagura: 'flame dance', thunder: 'thunderclap', star: 'the star' } : { release: 'RELEASE', kagura: 'FLAME DANCE', thunder: 'THUNDERCLAP', star: 'THE STAR' };
         // labels that would overlap one already drawn on their row are left out, the current and the next first: on a phone the
         // ladder is narrow and all four names ran into each other (2026-10-05, the sweep's phone capture)
         const placed = [], order = [cur + 1, cur, ...forms.map((_, i) => i)].filter((i, k, a) => i >= 0 && i < forms.length && a.indexOf(i) === k);
@@ -15875,7 +15892,7 @@ const HUD = {
           const f = forms[i], c = COUNTER_FORMS[f], x = X(c.debt), on = i === cur, next = i === cur + 1;
           ctx.fillStyle = on ? c.color : next ? 'rgba(244,239,228,0.55)' : i < cur ? 'rgba(244,239,228,0.22)' : 'rgba(244,239,228,0.3)';
           ctx.fillRect(x - 1 * s, ly - (on ? 5 : 3) * s, 2 * s, (on ? 12 : 8) * s);
-          const label = next ? `${SHORT[f]} · ${c.debt - d} MORE` : SHORT[f], row = i % 2, w = ctx.measureText(label).width, lx = Math.max(x0 + w / 2, Math.min(x0 + lw - w / 2, x));
+          const label = next ? `${SHORT[f]} · ${c.debt - d} ${this.lc('MORE')}` : SHORT[f], row = i % 2, w = ctx.measureText(label).width, lx = Math.max(x0 + w / 2, Math.min(x0 + lw - w / 2, x));
           if (placed.some((p) => p.row === row && Math.abs(p.x - lx) < (p.w + w) / 2 + 6 * s)) continue;
           placed.push({ row, x: lx, w });
           // (the rows sit a line of text apart: on a phone the old 8 and 18 px, scaled, were closer than the text is tall)
@@ -15884,15 +15901,15 @@ const HUD = {
         }
         if (d > top) { ctx.textAlign = 'left'; ctx.fillStyle = COUNTER_FORMS.star.color; ctx.fillText(`+${d - top}`, x0 + lw + 6 * s, ly + 4 * s); }
       }
-      if (sweepU >= 0 && sweepU < 1.6) { const u = Math.min(1, sweepU / 1.6); ctx.save(); ctx.textAlign = 'center'; ctx.globalAlpha = 1 - u; ctx.font = `${(26 + (1 - Math.min(1, sweepU * 5)) * 14) * s}px ${FONT.num}`; ctx.fillStyle = COL.gold; ctx.fillText('READY', cx, by - rows * 12 * s - 66 * s); ctx.restore(); } // the Counter is live
+      if (this.code) this.cReady(ctx, cx, by - rows * 12 * s - 66 * s, s, sweepU); else if (sweepU >= 0 && sweepU < 1.6) { const u = Math.min(1, sweepU / 1.6); ctx.save(); ctx.textAlign = 'center'; ctx.globalAlpha = 1 - u; ctx.font = `${(26 + (1 - Math.min(1, sweepU * 5)) * 14) * s}px ${FONT.num}`; ctx.fillStyle = COL.gold; ctx.fillText('READY', cx, by - rows * 12 * s - 66 * s); ctx.restore(); } // the Counter is live
       ctx.textAlign = 'center'; ctx.font = `${txs(12, s)}px ${FONT.mono}`;
       const ready = d >= Tune.get('costRelease'), key = Input.label('release');
       ctx.fillStyle = ready ? mixHex('#b08a3a', COL.gold, 0.55 + 0.45 * Math.sin(Time.real * 4)) : 'rgba(244,239,228,0.5)'; // it breathes, not blinks
-      ctx.fillText(ready && !pg ? `WEIGHT ${d} · HOLD [${key}] · COUNTER` : `WEIGHT ${d}`, cx, by - rows * 12 * s - 8 * s);
+      ctx.fillText(this.code ? (ready && !pg ? `weight ${d} · hold [${key}] → counter` : `weight ${d}`) : ready && !pg ? `WEIGHT ${d} · HOLD [${key}] · COUNTER` : `WEIGHT ${d}`, cx, by - rows * 12 * s - 8 * s);
     }
     for (const f of this.anim.fly) { const u = (Time.real - f.t) / 0.7, tt = Time.real - f.t; ctx.save(); ctx.globalAlpha = 1 - u; ctx.fillStyle = COL.gold; ctx.translate(f.x + f.vx * tt, f.y + f.vy * tt + 600 * s * tt * tt); ctx.rotate(f.rot + f.vr * tt); ctx.fillRect(-1.5 * s, -6 * s, 3 * s, 12 * s); ctx.restore(); } // spent Weight flies off
     ctx.textAlign = 'center';
-    this.notes.forEach((n, i) => { const inK = Ease.outCubic(clamp01(n.t / 0.16)), y = H - 150 * s - i * 20 * s - n.t * 10 * s; ctx.globalAlpha = clamp01(2 - n.t) * inK; ctx.font = `${txs(13, s)}px ${FONT.mono}`; ctx.fillStyle = n.color; ctx.fillText(n.text, cx + (1 - inK) * 26 * s, y);
+    this.notes.forEach((n, i) => { const inK = Ease.outCubic(clamp01(n.t / 0.16)), y = Hb - 150 * s - i * 20 * s - n.t * 10 * s; ctx.globalAlpha = clamp01(2 - n.t) * inK; ctx.font = `${txs(13, s)}px ${FONT.mono}`; ctx.fillStyle = n.color; ctx.fillText(this.lc(n.text), cx + (1 - inK) * 26 * s, y);
       const w = ctx.measureText(n.text).width * Ease.outCubic(clamp01((n.t - 0.05) / 0.22)); ctx.fillRect(cx - w / 2, y + 9 * s, w, 1.5 * s); }); // slid in, and underlined in ink
     ctx.globalAlpha = 1;
     if (Settings.get('hints') && !Touch.on && (pg || (story ? Level.cleared <= 1 : Game.wave <= 3 || Net.connected)) && Game.state === 'play') {
@@ -15904,7 +15921,7 @@ const HUD = {
         : [mv, `${L('jump')} jump ×2 · hold: charge · into a wall, hold: climb`, `${L('dash')} sprint · sprinting: tap dash, hold charge`, `${L('slide')} slide / stand · air: tap slide, hold dive`, `${L('grapple')} grapple (hold: aim) · ${L('walk')} walk`, 'TAB go anywhere, summon anything · T again · 1–9 stations · G +10 weight · F3 readout']
         : [`${mv} · ${L('jump')} jump ×2 · ${L('dash')} dash (hold: sprint) · ${L('slide')} slide`, `${L('attack')} attack (hold: draw-cut; beside an opened enemy: finish) · ${L('parry')} parry (hold: guard) · ${L('release')} collect · ${L('lock')} lock`];
       lines.push(`${L('ability')} tap: ability · hold: choose · ${L('use')} hold: pour more`);
-      lines.forEach((ln, i) => ctx.fillText(ln, 34 * s, H - 24 * s - (lines.length - 1 - i) * 17 * s));
+      lines.forEach((ln, i) => ctx.fillText(ln, 34 * s, Hb - 24 * s - (lines.length - 1 - i) * 17 * s));
     }
     // the duel: his resolve along the bottom
     const boss = story && Level.boss;
@@ -15916,11 +15933,12 @@ const HUD = {
       ctx.fillStyle = boss.hp < boss.maxHp * 0.5 ? COL.red : '#f4e2b0'; ctx.fillRect(bx, by - 1 * s, bw * clamp01(boss.hp / boss.maxHp), 5 * s);
       for (let i = 0; i < boss.postureMax; i++) { ctx.fillStyle = i < Math.floor(boss.posture) ? COL.gold : 'rgba(255,255,255,0.18)'; ctx.fillRect(bx + i * 14 * s, by + 9 * s, 11 * s, 3 * s); }
     }
-    ctx.save(); try { Arcade.drawHUD(ctx, s, W, H); } finally { ctx.restore(); }
-    ctx.save(); try { Abilities.drawHUD(ctx, s, W, H, proj); } finally { ctx.restore(); }
+    ctx.save(); try { Arcade.drawHUD(ctx, s, W, Hb); } finally { ctx.restore(); }
+    ctx.save(); try { Abilities.drawHUD(ctx, s, W, Hb, proj); } finally { ctx.restore(); }
     // wave banner
     const b = Game.banner;
-    if (b && Game.state === 'play') {
+    if (b && Game.state === 'play' && this.code) this.cBanner(ctx, b, W, H, s);
+    else if (b && Game.state === 'play') {
       const a = b.hold ? Math.min(1, b.t * 2) : Math.min(1, b.t * 3, (2.4 - b.t) * 2);
       ctx.globalAlpha = a; ctx.textAlign = 'center';
       ctx.font = `${txs(13, s)}px ${FONT.mono}`; ctx.fillStyle = COL.red; ctx.fillText(b.over || `WAVE ${b.n}`, W / 2, H * 0.34 - 36 * s);
@@ -15930,7 +15948,8 @@ const HUD = {
       ctx.globalAlpha = 1;
     }
     this.drawAltimeter(ctx, W, H, s);
-    const hd = Player.def; if (hd.hud) hd.hud(ctx, W, H, s, proj); // the hero's own (Clyde's rounds and reload)
+    const hd = Player.def; if (hd.hud) hd.hud(ctx, W, Hb, s, proj); // the hero's own (Clyde's rounds and reload)
+    if (line && Game.state === 'play') this.cStatus(ctx, W, H, s);
     ctx.restore(); ox = oy = 0; W = W0; H = H0; // back to the whole screen: the crosshair sits at its true middle
     Perf.draw(ctx, s);
     this.drawMove(ctx, W, H, s);
@@ -16032,6 +16051,181 @@ const HUD = {
     ctx.fillStyle = '#cfefff'; lines.forEach((l, i) => ctx.fillText(l, 28 * s, (86 + i * 17) * s));
   },
 };
+
+// ── js/hudcode.js ──
+
+// ─── Counterstance · the HUD in the code language (CS-202, 2026-10-07) ─────────────────────────────────────────────────────────────────
+// The user: "Yeah revamp all the HUD, battle too, and retain if not upgrade the hud animations and visuals"; the language, from the title
+// and the menus: "everything should be represented in a coding/software developent like theme with small hints and refrences for any actual
+// developers, but be still legible enough for anyone to play the game". Settings → HUD style: readouts (the default), status line, classic.
+// The fonts are the title's (JetBrains Mono for data, Saira Condensed for words that shout); the ink and brush shapes of the samurai
+// prototype become a terminal's: cells, rules, brackets, inverse video, a block cursor. Every animation the old HUD had is kept, translated:
+// the hurt chunk falls out of the bar cell by cell, a heal scans along it, the edges tear like a bad signal instead of spattering ink, each
+// Weight mark still slashes in and flies off when spent, READY flashes in inverse video, a tier bursts out in brackets, a broken streak
+// still splits. hud.js draws the rest and asks HUD.code where the two differ.
+const MONO = '"JetBrains Mono", "SFMono-Regular", Consolas, monospace', DISP = '"Saira Condensed", "Arial Narrow", sans-serif';
+const CK = { ink: '#f2f1ec', dim: 'rgba(242,241,236,0.55)', faint: 'rgba(242,241,236,0.14)', plate: 'rgba(3,3,5,0.66)', red: '#ff4a5e', mint: '#9fffc8' };
+// what the hero is doing, as an editor's mode (vim's NORMAL is the nod): legible to anyone, a wink to anyone who's used one
+function heroMode(P) {
+  const st = P.state;
+  if (st === 'dead' || P.hp <= 0) return ['DOWN', CK.red];
+  if (st === 'gather') return [`GATHER ${P.gatherLevel > 0 ? 'L' + P.gatherLevel : ''}`.trim(), COL.gold];
+  if (st === 'hurt' || st === 'stumble' || st === 'deflected') return ['HIT', CK.red];
+  if (P.rust > 0) return ['NO PARRY', '#a9a9bd'];
+  if (P.guarding) return ['GUARD', '#bfe0ff'];
+  if (/attack|chain|follow|finisher|launch|iai|wheel|dragSlam|spray|elim|catch/.test(st)) return ['ATTACK', CK.ink];
+  if (/dash|blink|slide|dive|grapple|wallrun|climb|mantle|heroLand/.test(st)) return ['MOVE', CK.ink];
+  return [P.onGround === false ? 'AIR' : 'NORMAL', CK.dim];
+}
+Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({ // (descriptors, not assign: assign would freeze the getters into values)
+  get code() { return Settings.get('hudStyle') > 0; },
+  get line() { return Settings.get('hudStyle') === 2; },
+  lc(t) { return this.code ? String(t).toLowerCase() : t; },
+  // the abilities' marks as a programmer would write them (the old ✚ ✦ ◈ ➶ ⇡ ✺ read as kanji: 2026-10-07, "alot of moves with some kinda
+  // kanji or katakana in them, revamp those to match the theme too")
+  GLYPH: { heal: '+', revive: '<3', shield: '[ ]', lance: '->', launch: '^', surge: 'x2' },
+  glyph(ab) { return this.code ? this.GLYPH[ab.id] || ab.glyph : ab.glyph; },
+  font(w, px, fam = MONO) { return `${w} ${px}px ${fam}`; },
+  spaced(ctx, em) { if ('letterSpacing' in ctx) ctx.letterSpacing = em ? `${em}px` : '0px'; },
+
+  // ── resolve: a row of cells, each 4% (the lost ones flash white and fall out; a heal scans along; low, they pulse red) ──
+  cResolve(ctx, x, y, w, s) {
+    const P = Player, an = this.anim, now = Time.real, mh = P.maxHp, n = 25, gap = 2 * s, cw = (w - gap * (n - 1)) / n, ch = 8 * s;
+    const shown = clamp01(this.hpShown / mh), trail = clamp01(this.hpTrail / mh), low = P.hp < 30, beat = heartbeat() * Math.min(1, Settings.get('flashes'));
+    const [mode, mc] = heroMode(P);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.font = this.font(600, txs(12, s));
+    const name = (P.def && P.def.name || 'you').toLowerCase(); ctx.fillStyle = CK.ink; ctx.fillText(name, x, y - 9 * s);
+    let tx = x + ctx.measureText(name).width + 10 * s; ctx.font = this.font(400, txs(11, s));
+    ctx.fillStyle = CK.dim; ctx.fillText('resolve', tx, y - 9 * s); tx += ctx.measureText('resolve ').width;
+    ctx.font = this.font(600, txs(12, s)); ctx.fillStyle = low ? mixHex(CK.red, '#ffffff', beat * 0.4) : CK.ink; const hv = `${Math.max(0, Math.ceil(P.hp))}`; ctx.fillText(hv, tx, y - 9 * s); tx += ctx.measureText(hv + '  ').width;
+    { ctx.font = this.font(600, txs(10, s)); const mw = ctx.measureText(mode).width + 10 * s; ctx.fillStyle = mc === CK.dim ? 'rgba(242,241,236,0.12)' : mc; ctx.fillRect(x + w - mw, y - 21 * s, mw, 15 * s); ctx.fillStyle = mc === CK.dim ? CK.dim : '#000'; ctx.textAlign = 'right'; ctx.fillText(mode, x + w - 5 * s, y - 9.5 * s); ctx.textAlign = 'left'; } // the mode, in inverse video like vim's
+    for (let i = 0; i < n; i++) {
+      const a = i / n, cx = x + i * (cw + gap), f = clamp01((shown - a) * n), tf = clamp01((trail - a) * n);
+      ctx.fillStyle = CK.faint; ctx.fillRect(cx, y, cw, ch);
+      if (tf > f) { ctx.fillStyle = 'rgba(255,74,94,0.55)'; ctx.fillRect(cx, y, cw * tf, ch); } // what was just lost, draining
+      if (f > 0) { ctx.fillStyle = low ? mixHex('#b0102a', CK.red, beat) : CK.ink; ctx.fillRect(cx, y, cw * f, ch); }
+    }
+    if (an.hurtChunk && now - an.hurtChunk[2] < 0.55) { // the cells that were lost: white for a beat, then they drop out of the row
+      const [a0, a1, t0] = an.hurtChunk, u = (now - t0) / 0.55, i0 = Math.floor(a0 * n), i1 = Math.min(n, Math.ceil(a1 * n));
+      for (let i = i0; i < i1; i++) { const k = (i - i0 + 1) * 0.37, dy = Math.max(0, u - 0.12) * (18 + 10 * Math.sin(k * 7)) * s, dx = Math.sin(k * 13) * u * 6 * s;
+        ctx.save(); ctx.globalAlpha = 1 - u; ctx.translate(x + i * (cw + gap) + cw / 2 + dx, y + ch / 2 + dy); ctx.rotate(Math.sin(k * 5) * u * 0.9); ctx.fillStyle = u < 0.12 ? '#ffffff' : CK.red; ctx.fillRect(-cw / 2, -ch / 2, cw, ch); ctx.restore(); }
+    }
+    if (an.healT > 0) { const u = 1 - an.healT, hi = Math.floor(shown * n * u); for (let i = Math.max(0, hi - 3); i <= hi && i < n; i++) { ctx.globalAlpha = an.healT * (1 - (hi - i) / 4); ctx.fillStyle = CK.mint; ctx.fillRect(x + i * (cw + gap), y, cw, ch); } ctx.globalAlpha = 1; } // a heal scans along it
+    if (P.over > 0.5) { ctx.fillStyle = COL.gold; ctx.fillRect(x, y - 4 * s, w * clamp01(P.over / mh), 2 * s); } // overflow: a gold line over the cells
+    if (Abilities.surgeT > 0) { ctx.font = this.font(500, txs(11, s)); ctx.fillStyle = COL.gold; ctx.fillText(`surge ×2 weight · ${Math.ceil(Abilities.surgeT)}s`, x, y + ch + 16 * s); }
+  },
+  // hurt: the screen's edges tear like a bad signal (it was ink spattering in): bands slip sideways, split red and cyan
+  cTear(ctx, W, H, s) {
+    const an = this.anim, now = Time.real, k = Math.min(1, Settings.get('flashes') + 0.3);
+    for (const q of an.splats) {
+      const u = (now - q.t) / 0.9; if (u >= 1) continue; const a = (1 - u) * 0.5 * k, bw = q.r * (5 + (q.seed % 3)), bh = Math.max(2, q.r * 0.22), sh = Math.sin(q.seed * 9 + u * 30) * q.r * 0.6 * (1 - u);
+      ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,40,70,${a})`; ctx.fillRect(q.x - bw / 2 + sh, q.y, bw, bh); ctx.fillStyle = `rgba(40,200,255,${a * 0.6})`; ctx.fillRect(q.x - bw / 2 - sh * 0.7, q.y + bh * 0.6, bw * 0.8, bh * 0.5);
+      ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(0,0,0,${a * 0.9})`; ctx.fillRect(q.x - bw / 2 + sh * 1.6, q.y + bh * 1.4, bw * 0.6, Math.max(1, bh * 0.4));
+    }
+  },
+  // the streak: the count, its tier as a tag, what it gives and what's next as comments under it
+  cStreak(ctx, cx, cy, s) {
+    const st = Combat.streak, tier = Combat.tier, pop = 1 + this.streakPop * 0.35, col = tier > 0 ? tierColor(tier, 78) : CK.ink;
+    { const u = (Time.real - this.anim.tierAt) / 0.5; if (u >= 0 && u < 1) { // a tier: selection brackets burst out of it, a scanline across
+      ctx.save(); ctx.translate(cx, cy - 8 * s); ctx.globalAlpha = 1 - u; ctx.strokeStyle = tierColor(tier, 70); ctx.lineWidth = (3 - u * 2) * s; const e = Ease.outCubic(u), bw = (40 + e * 150) * s, bh = (26 + e * 70) * s, L = 14 * s;
+      ctx.beginPath(); for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.moveTo(sx * bw, sy * (bh - L)); ctx.lineTo(sx * bw, sy * bh); ctx.lineTo(sx * (bw - L), sy * bh); } ctx.stroke();
+      ctx.globalAlpha = (1 - u) * 0.6; ctx.fillStyle = tierColor(tier, 70); ctx.fillRect(-bw * 1.4, -1 * s, bw * 2.8, 2 * s); ctx.restore(); } }
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(pop, pop); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = this.font(600, 56 * s); ctx.lineJoin = 'round'; ctx.lineWidth = 6 * s; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+    if (this.broken && st === 0) { // broken: it splits, red
+      const u = this.broken.t, txt = `${this.broken.n}`; ctx.globalAlpha = 1 - u;
+      for (const [y0, sg] of [[-80, -1], [0, 1]]) { ctx.save(); ctx.beginPath(); ctx.rect(-200 * s, y0 * s, 400 * s, 80 * s); ctx.clip(); ctx.translate(sg * u * 30 * s, sg * u * 16 * s); ctx.strokeText(txt, 0, 0); ctx.fillStyle = CK.red; ctx.fillText(txt, 0, 0); ctx.restore(); }
+      ctx.font = this.font(500, txs(11, s)); ctx.fillStyle = CK.red; ctx.fillText('streak lost', 0, 40 * s);
+    } else {
+      const txt = `${st}`; ctx.strokeText(txt, 0, 0); ctx.fillStyle = col; ctx.fillText(txt, 0, 0);
+      if (this.streakPop > 0.3) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = this.streakPop - 0.3; ctx.fillStyle = '#fff'; ctx.fillText(txt, 0, 0); }
+    }
+    ctx.restore();
+    if (st <= 0) return;
+    const next = tierThreshold(tier + 1), prev = tier > 0 ? tierThreshold(tier) : 0, nextName = tier + 1 <= this.seenTiers ? tierName(tier + 1) : '???';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = this.font(500, txs(11, s));
+    const lab = tier > 0 ? `parry streak  [${tierName(tier).toLowerCase()}]` : 'parry streak'; ctx.fillStyle = tier > 0 ? tierColor(tier, 75) : CK.dim; ctx.fillText(lab, cx, cy + 36 * s);
+    const bw = 150 * s, n = 15, cw = (bw - (n - 1) * 2 * s) / n, f = clamp01((st - prev) / (next - prev)); // the way to the next tier, in cells
+    for (let i = 0; i < n; i++) { ctx.fillStyle = i / n < f ? (tier > 0 ? tierColor(tier, 70) : CK.ink) : CK.faint; ctx.fillRect(cx - bw / 2 + i * (cw + 2 * s), cy + 48 * s, cw, 3 * s); }
+    const fs = txs(10, s), l1 = tier > 0 ? `// weight +${10 * tier}% · damage +${5 * tier}% · ${Array.from({ length: tier }, (_, i) => perkAt(i + 1).short).filter((x, i) => i < 7 || i === tier - 1).join(' · ').toLowerCase()}${Combat.halo ? ' · halo ready' : ''}` : '// every tier: more weight, more damage, and a perk';
+    const l2 = `// next: ${nextName.toLowerCase()} at ${next} — ${perkAt(tier + 1).text.toLowerCase()}`, y1 = cy + 62 * s + fs * 0.6, y2 = y1 + fs * 1.45;
+    ctx.font = this.font(400, fs); const w = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width) + 16 * s;
+    ctx.fillStyle = CK.plate; ctx.fillRect(cx - w / 2, y1 - fs * 0.95, w, fs * 2.9);
+    ctx.fillStyle = tier > 0 ? tierColor(tier, 82) : CK.dim; ctx.fillText(l1, cx, y1); ctx.fillStyle = CK.dim; ctx.fillText(l2, cx, y2);
+  },
+  // READY: the word flashes in inverse video, then breathes amber
+  cReady(ctx, cx, y, s, sweepU) {
+    if (!(sweepU >= 0 && sweepU < 1.6)) return; const u = Math.min(1, sweepU / 1.6);
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = this.font(700, (20 + (1 - Math.min(1, sweepU * 5)) * 10) * s); this.spaced(ctx, 4 * s);
+    const w = ctx.measureText('READY').width + 22 * s, h = 30 * s, inv = sweepU < 0.5 && Math.floor(sweepU * 14) % 2 === 0;
+    ctx.globalAlpha = 1 - u; if (inv) { ctx.fillStyle = COL.gold; ctx.fillRect(cx - w / 2, y - h / 2, w, h); } else { ctx.strokeStyle = COL.gold; ctx.lineWidth = 1.5 * s; ctx.strokeRect(cx - w / 2, y - h / 2, w, h); }
+    ctx.fillStyle = inv ? '#000' : COL.gold; ctx.fillText('READY', cx + 2 * s, y + 1 * s); this.spaced(ctx, 0); ctx.restore();
+  },
+  // the wave banner: a prompt types the command, the word lands, a rule draws itself out behind a block cursor
+  cBanner(ctx, b, W, H, s) {
+    const a = b.hold ? Math.min(1, b.t * 2) : Math.min(1, b.t * 3, (2.4 - b.t) * 2), y = H * 0.34; ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const cmd = `$ ${(b.over || `wave ${b.n}`).toLowerCase()}`, typed = cmd.slice(0, Math.max(2, Math.floor(b.t * 60)));
+    ctx.font = this.font(500, txs(13, s)); ctx.fillStyle = CK.dim; ctx.fillText(typed, W / 2, y - 40 * s);
+    const slam = 1 + (1 - Ease.outCubic(Math.min(1, b.t * 8))) * 0.25; ctx.save(); ctx.translate(W / 2 + (1 - Ease.outCubic(Math.min(1, b.t * 2))) * 40 * s, y); ctx.scale(slam, slam);
+    ctx.font = this.font(600, 50 * s, DISP); this.spaced(ctx, 7 * s); ctx.fillStyle = CK.ink; ctx.fillText(String(b.text).toUpperCase(), 0, 0); this.spaced(ctx, 0); ctx.restore();
+    const tw = Math.min(W * 0.6, 420 * s) * Ease.outCubic(clamp01((b.t - 0.1) / 0.35)), ry = y + 30 * s; ctx.fillStyle = CK.dim; ctx.fillRect(W / 2 - tw / 2, ry, tw, 1.5 * s);
+    if (tw > 0 && Math.floor(b.t * 3) % 2 === 0) { ctx.fillStyle = CK.ink; ctx.fillRect(W / 2 + tw / 2 + 2 * s, ry - 6 * s, 7 * s, 13 * s); } // the cursor at the rule's head
+    ctx.restore();
+  },
+  // a caption (the tutorial's): a line printed in a terminal, its sub as a comment
+  cPrompt(ctx, c, W, a) {
+    const y = 250 * U; ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    const main = `› ${c.text}`, n = Math.min(main.length, Math.floor(c.t * 90) + 1), shown = main.slice(0, n);
+    ctx.font = this.font(500, 19 * U); const tw = ctx.measureText(main).width; ctx.font = this.font(400, 13 * U); const sw = c.sub ? ctx.measureText('// ' + c.sub.toLowerCase()).width : 0;
+    const w = Math.max(tw, sw) + 44 * U, h = c.sub ? 70 * U : 42 * U, x = W / 2 - w / 2;
+    ctx.fillStyle = CK.plate; ctx.fillRect(x, y - 21 * U, w, h); ctx.fillStyle = CK.ink; ctx.fillRect(x, y - 21 * U, 2 * U, h);
+    ctx.font = this.font(500, 19 * U); ctx.fillStyle = CK.ink; ctx.fillText(shown, x + 22 * U, y);
+    if (n < main.length || Math.floor(c.t * 2.4) % 2 === 0) { ctx.fillRect(x + 22 * U + ctx.measureText(shown).width + 3 * U, y - 10 * U, 9 * U, 20 * U); } // the cursor, typing then blinking
+    if (c.sub && n >= main.length) { ctx.font = this.font(400, 13 * U); ctx.fillStyle = COL.gold; ctx.fillText('// ' + c.sub.toLowerCase(), x + 22 * U, y + 30 * U); }
+    ctx.restore();
+  },
+  // a word over the fight (GUARDED, PAID, a Counter's name): condensed caps, spaced, on a dark stroke
+  cWorldText(ctx, t, s) {
+    ctx.font = this.font(600, t.size * s, DISP); this.spaced(ctx, t.size * s * 0.08); ctx.lineJoin = 'round'; ctx.lineWidth = t.size * s * 0.2; ctx.strokeStyle = 'rgba(0,0,0,0.88)';
+    const str = String(t.str).toUpperCase(); ctx.strokeText(str, 0, 0); ctx.fillStyle = t.color; ctx.fillText(str, 0, 0); this.spaced(ctx, 0);
+  },
+
+  // ── the status line (HUD style 2): everything you track, along the bottom like an editor's (vim's, tmux's), the middle left clear ──
+  cStatus(ctx, W, H, s) {
+    const P = Player, h = 26 * s, y = H - h, mh = P.maxHp, [mode, mc] = heroMode(P), d = Combat.debt, ready = d >= Tune.get('costRelease'), an = this.anim, now = Time.real;
+    ctx.save(); ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(3,3,5,0.78)'; ctx.fillRect(0, y, W, h); ctx.fillStyle = CK.faint; ctx.fillRect(0, y, W, 1);
+    let x = 0; const seg = (txt, fg, bg, w0) => { ctx.font = this.font(600, txs(12, s)); const w = w0 || ctx.measureText(txt).width + 22 * s; if (bg) { ctx.fillStyle = bg; ctx.fillRect(x, y, w, h); } ctx.fillStyle = fg; ctx.textAlign = 'left'; ctx.fillText(txt, x + 11 * s, y + h / 2 + 1); x += w; ctx.fillStyle = CK.faint; ctx.fillRect(x, y + 5 * s, 1, h - 10 * s); return w; };
+    seg(` ${mode} `, mc === CK.dim ? '#000' : '#000', mc === CK.dim ? CK.ink : mc);
+    seg((P.def && P.def.name || 'you').toLowerCase(), CK.ink);
+    { // resolve, as cells inside the line
+      const low = P.hp < 30, n = 20, cw = 5 * s, gap = 2 * s, x0 = x + 11 * s; ctx.font = this.font(400, txs(11, s)); ctx.fillStyle = CK.dim; ctx.textAlign = 'left'; ctx.fillText('resolve', x0, y + h / 2 + 1); const bx = x0 + ctx.measureText('resolve ').width;
+      const f0 = clamp01(this.hpShown / mh), tr = clamp01(this.hpTrail / mh), beat = heartbeat() * Math.min(1, Settings.get('flashes'));
+      for (let i = 0; i < n; i++) { const a = i / n, f = clamp01((f0 - a) * n), tf = clamp01((tr - a) * n), cx = bx + i * (cw + gap); ctx.fillStyle = CK.faint; ctx.fillRect(cx, y + 8 * s, cw, h - 16 * s); if (tf > f) { ctx.fillStyle = 'rgba(255,74,94,0.6)'; ctx.fillRect(cx, y + 8 * s, cw * tf, h - 16 * s); } if (f > 0) { ctx.fillStyle = low ? mixHex('#b0102a', CK.red, beat) : CK.ink; ctx.fillRect(cx, y + 8 * s, cw * f, h - 16 * s); } }
+      if (an.hurtChunk && now - an.hurtChunk[2] < 0.5) { const u = (now - an.hurtChunk[2]) / 0.5; ctx.fillStyle = `rgba(255,255,255,${1 - u})`; const i0 = Math.floor(an.hurtChunk[0] * n), i1 = Math.ceil(an.hurtChunk[1] * n); ctx.fillRect(bx + i0 * (cw + gap), y + 8 * s - u * 6 * s, (i1 - i0) * (cw + gap), h - 16 * s); }
+      ctx.font = this.font(600, txs(12, s)); ctx.fillStyle = low ? CK.red : CK.ink; const vx = bx + n * (cw + gap) + 6 * s; ctx.fillText(`${Math.max(0, Math.ceil(P.hp))}`, vx, y + h / 2 + 1);
+      x = vx + ctx.measureText('000').width + 12 * s; ctx.fillStyle = CK.faint; ctx.fillRect(x, y + 5 * s, 1, h - 10 * s);
+    }
+    { // Weight: the count, its marks in miniature, the next Counter and how far
+      const forms = ['release', 'kagura', 'thunder', 'star'], SHORT = { release: 'release', kagura: 'flame dance', thunder: 'thunderclap', star: 'the star' }; let cur = -1; forms.forEach((f, i) => { if (d >= COUNTER_FORMS[f].debt) cur = i; });
+      const nx = forms[cur + 1], key = Input.label('release'), x0 = x + 11 * s; ctx.font = this.font(400, txs(11, s)); ctx.fillStyle = CK.dim; ctx.textAlign = 'left'; ctx.fillText('weight', x0, y + h / 2 + 1);
+      let tx = x0 + ctx.measureText('weight ').width; ctx.font = this.font(600, txs(12, s)); ctx.fillStyle = ready ? COL.gold : CK.ink; ctx.fillText(`${d}`, tx, y + h / 2 + 1); tx += ctx.measureText(`${d} `).width + 2 * s;
+      const shownMarks = Math.min(d, 24); for (let i = 0; i < shownMarks; i++) { const age = now - (an.births[i] ?? -9), k = age < 0 ? 0 : age < 0.18 ? Ease.outBack(age / 0.18) : 1; if (k <= 0) continue; ctx.save(); ctx.translate(tx + i * 4 * s, y + h / 2); ctx.rotate(0.35); ctx.scale(1, k); ctx.fillStyle = age < 0.08 ? '#fff' : ready ? COL.gold : 'rgba(255,207,90,0.55)'; ctx.fillRect(-0.8 * s, -5 * s, 1.6 * s, 10 * s); ctx.restore(); }
+      tx += shownMarks * 4 * s + 10 * s; ctx.font = this.font(400, txs(11, s));
+      const msg = cur >= 0 ? `${SHORT[forms[cur]]} ready · hold [${key}]${nx ? ` · ${SHORT[nx]} in ${COUNTER_FORMS[nx].debt - d}` : ''}` : `release in ${Tune.get('costRelease') - d}`;
+      ctx.fillStyle = cur >= 0 ? COUNTER_FORMS[forms[cur]].color : CK.dim; ctx.fillText(msg, tx, y + h / 2 + 1); x = tx + ctx.measureText(msg).width + 12 * s;
+      const sweepU = (now - an.readyAt) / 0.35; if (sweepU >= 0 && sweepU < 1) { ctx.globalAlpha = 1 - sweepU; ctx.fillStyle = COL.gold; ctx.fillRect(x0 - 11 * s, y, x - x0 + 11 * s, h); ctx.globalAlpha = 1; }
+    }
+    { // the right end: the streak, then where you are
+      const st = Combat.streak, tier = Combat.tier; ctx.textAlign = 'right'; let rx = W - 14 * s;
+      const story = Game.mode === 'story', pg = Game.mode === 'playground', where = Game.mode === 'campaign' ? Campaign.def.name : pg ? `playground/${PLAYGROUND.stations[Game.pgStation].name}` : story ? (Level.fight ? NIGHT_ONE.rooms[Level.fight.i].name : NIGHT_ONE.title) : `wave ${Game.wave}`, left = Game.mode === 'arcade' ? Game.remaining() : 0;
+      if (left > 0) { ctx.font = this.font(400, txs(11, s)); ctx.fillStyle = CK.dim; ctx.fillText(`${left} remain`, rx, y + h / 2 + 1); rx -= ctx.measureText(`${left} remain`).width + 10 * s; ctx.fillStyle = CK.faint; ctx.fillRect(rx + 4 * s, y + 5 * s, 1, h - 10 * s); rx -= 6 * s; }
+      ctx.font = this.font(400, txs(11, s)); ctx.fillStyle = CK.dim; ctx.fillText(String(where).toLowerCase(), rx, y + h / 2 + 1); rx -= ctx.measureText(String(where)).width + 14 * s;
+      ctx.fillStyle = CK.faint; ctx.fillRect(rx + 6 * s, y + 5 * s, 1, h - 10 * s);
+      ctx.font = this.font(600, txs(12, s)); const pop = this.streakPop; ctx.fillStyle = this.broken && st === 0 ? CK.red : tier > 0 ? tierColor(tier, 78) : CK.ink; const sv = this.broken && st === 0 ? `${this.broken.n} lost` : `${st}`; ctx.fillText(sv, rx, y + h / 2 + 1 - pop * 3 * s);
+      rx -= ctx.measureText(sv).width + 6 * s; ctx.font = this.font(400, txs(11, s)); ctx.fillStyle = CK.dim; ctx.fillText(tier > 0 ? `streak [${tierName(tier).toLowerCase()}]` : 'streak', rx, y + h / 2 + 1);
+    }
+    ctx.restore();
+  },
+}));
 
 // ── js/title.js ──
 
@@ -16237,6 +16431,13 @@ E.m.quaternion.setFromUnitVectors(new V3(0, 1, 0), EPOLE); // its axis
 // on the equator, and from the opening's camera that's edge-on, 0.6°). Two rails, segmented modules, eight hubs; lit by the Sun as metal,
 // dark where Earth's shadow falls across it, its windows glowing everywhere; the beam lands on the hub facing the Sun
 const tilt = new THREE.Group(); E.g.add(tilt); E.tilt = tilt;
+// which ring (2026-10-07, the user: "something about it's ring still doesnt feel quite right, it looks unrealistic"): 'station' the inclined
+// one above; 'eq' a real orbital ring (Paul Birch, 1982): on the equator, where anything that circles a planet whole has to sit, turning with
+// the ground and hung with space elevators down to it. Seen from the ecliptic in early January the equator opens ~23° to the camera (the
+// solstice tips the pole along the Sun line), so the opening's camera comes down to the ecliptic for it: OPEN_EQ, the up of its view. Keys 7, 8
+let RING = Settings.get('titleRing') ? 'eq' : 'station'; const OPEN_EQ = Q.has('openeq') ? +Q.get('openeq') : 0;
+const tethers = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xd8e4f0, opacity: 0.32, ...add })); tilt.add(tethers);
+{ const v = []; for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2 + 0.2; for (const dx of [-0.004, 0.004]) { const c = Math.cos(a + dx), sn = Math.sin(a + dx); v.push(c * RE * 1.001, 0, sn * RE * 1.001, c * RE * 1.49, 0, sn * RE * 1.49); } } tethers.geometry.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); } // two cables each, a hair apart
 const ringMat = new THREE.ShaderMaterial({ ...add, side: THREE.DoubleSide, uniforms: { sun: { value: new V3(1, 0, 0) }, center: { value: new V3() }, re: { value: RE }, k: { value: 1 } },
   vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 vL; varying vec3 vP; void main(){ vL = position; vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;\n#include <logdepthbuf_vertex>\n}',
   fragmentShader: '#include <logdepthbuf_pars_fragment>\nuniform vec3 sun; uniform vec3 center; uniform float re; uniform float k; varying vec3 vL; varying vec3 vP;\nfloat h(float n){ return fract(sin(n * 91.7) * 43758.5); }\nvoid main(){\n#include <logdepthbuf_fragment>\nfloat r = length(vL.xy) / re, a = atan(vL.y, vL.x) / 6.2831853 + 0.5;\n float rail = smoothstep(0.012, 0.0, abs(r - 1.505)) + smoothstep(0.012, 0.0, abs(r - 1.595)) + 0.6 * smoothstep(0.004, 0.0, abs(r - 1.55));\n float seg = a * 720.0, si = floor(seg), sf = fract(seg), mod_ = step(0.08, sf) * step(sf, 0.92) * step(1.515, r) * step(r, 1.585);\n vec3 p = vP - center; float s = dot(p, sun); float lit = (s > 0.0 || length(p - s * sun) > re) ? 1.0 : 0.0;\n float body = (0.35 * mod_ + rail) * (0.12 + 0.88 * lit * (0.55 + 0.45 * abs(dot(normalize(cross(dFdx(vP), dFdy(vP))), sun))));\n float win = mod_ * step(0.55, h(si)) * step(abs(r - 1.55), 0.022) * (0.6 + 0.4 * h(si + 7.0));\n vec3 c = vec3(0.78, 0.74, 0.66) * body + vec3(1.0, 0.78, 0.48) * win * 0.9;\n gl_FragColor = vec4(c * k * 0.6, 1.0); }' });
@@ -16265,13 +16466,14 @@ function updatePlanets(year, tailA) {
   const mp = MK.geometry.attributes.position.array, mc = MK.geometry.attributes.color.array, c = new THREE.Color(), h = innerHeight * DPR, fov = Math.tan(cam.fov * d2r / 2);
   PL.forEach((o, i) => { const p = P[o.k]; helio(o.el, year, p.g.position); mp.set([p.g.position.x, p.g.position.y, p.g.position.z], i * 3);
     const px = p.r / Math.max(1e-12, cam.position.distanceTo(p.g.position)) / fov * h / 2, k = Math.max(0, Math.min(1, (3 - px) / 2));
-    if (o.k === 'earth') { const lk = Math.max(0, Math.min(1, (px - 3) / 14)); E.m.material.uniforms.lights.value = lk; ringMat.uniforms.k.value = lk; for (const hb of E.hubs) hb.material.opacity = 0.8 * lk; } /* a shrinking Earth's lights fade, or they pile into one bright pixel and the bloom draws it as a square (2026-10-07: "they booth become light squares") */ c.set(o.col).multiplyScalar(k); mc.set([c.r, c.g, c.b], i * 3);
+    if (o.k === 'earth') { const lk = Math.max(0, Math.min(1, (px - 3) / 14)); E.m.material.uniforms.lights.value = lk; ringMat.uniforms.k.value = lk; tethers.material.opacity = 0.32 * lk; for (const hb of E.hubs) hb.material.opacity = 0.8 * lk; } /* a shrinking Earth's lights fade, or they pile into one bright pixel and the bloom draws it as a square (2026-10-07: "they booth become light squares") */ c.set(o.col).multiplyScalar(k); mc.set([c.r, c.g, c.b], i * 3);
     const pos = p.tail.geometry.attributes.position.array; for (let j = 0; j < TN; j++) { const back = TAIL_Y * j / (TN - 1); helio(o.el, year - back, tv).addScaledVector(HEAD, -V_SUN * back); pos.set([tv.x, tv.y, tv.z], j * 3); }
     p.tail.geometry.attributes.position.needsUpdate = true; p.tail.material.opacity = tailA; });
   MK.geometry.attributes.position.needsUpdate = true; MK.geometry.attributes.color.needsUpdate = true; sunTail.material.opacity = tailA; headLine.material.opacity = tailA;
   // the beam: from the Sun's face to the ring city
   const e = P.earth.g.position, dir = tv.copy(e).normalize(), a = dir.clone().multiplyScalar(RSUN * 1.05), rn = new V3(0, 1, 0).applyQuaternion(E.tilt.quaternion), toS = dir.clone().negate(), rq = toS.clone().addScaledVector(rn, -toS.dot(rn)).normalize(), b = e.clone().addScaledVector(rq, RE * 1.55), len = a.distanceTo(b); // the receiver: the ring's point nearest the Sun
   E.m.quaternion.setFromUnitVectors(new V3(0, 1, 0), EPOLE).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), ((year - 7645) * 366.256 % 1) * Math.PI * 2)); // a sidereal day per turn, on its real axis
+  if (RING === 'eq') E.tilt.quaternion.copy(E.m.quaternion); // the orbital ring and its elevators turn with the ground they hang from
   E.m.material.uniforms.sun.value.copy(toS); ringMat.uniforms.sun.value.copy(toS); ringMat.uniforms.center.value.copy(e);
   beam.core.position.copy(a).add(b).multiplyScalar(0.5); beam.core.scale.set(RE * 0.035, len, RE * 0.035); beam.core.quaternion.setFromUnitVectors(new V3(0, 1, 0), b.clone().sub(a).normalize());
   beam.line.geometry.attributes.position.setXYZ(0, a.x, a.y, a.z); beam.line.geometry.attributes.position.setXYZ(1, b.x, b.y, b.z); beam.line.geometry.attributes.position.needsUpdate = true;
@@ -16354,6 +16556,7 @@ const Snd = (() => {
   const N = (n) => 27.5 * Math.pow(2, n / 12); // semitones above A0
   const CH = { open: [12, 19, 24, 27, 31], whole: [8, 15, 20, 24, 27, 32, 36], flight: [10, 17, 22, 26, 29, 34], cold: [27, 34, 39, 43] }; // the cold chord now C3-E4 (it was C5-E6) // Am, F(add9), G, C high
   const lin = (g, v, t, d = 0.05) => g.gain.setTargetAtTime(v, t, d);
+  const live = [], keep = (...gs) => { live.push(...gs); if (live.length > 60) live.splice(0, live.length - 60); }; // the hits still sounding, for a skip to silence
   function init() {
     if (ac) { ac.resume(); return; }
     ac = new (window.AudioContext || window.webkitAudioContext)();
@@ -16409,11 +16612,11 @@ const Snd = (() => {
   function braam(t, root, level = 0.34, len = 7, bend = 1) {
     const g = ac.createGain(); g.gain.value = 0; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2; const sh = shaper(set === 'abyss' ? 5 : 2.5);
     for (const [mul, dt] of [[1, -9], [1, 8], [2, -6], [2, 7], [3, 0], [4, 5]]) { const o = mkOsc('sawtooth', root * mul); o.detune.value = dt; if (bend !== 1) o.frequency.exponentialRampToValueAtTime(root * mul * bend, t + len * 0.6); o.connect(sh); o.start(t); o.stop(t + len + 2); }
-    sh.connect(lp); lp.connect(g); g.connect(dry); g.connect(wet);
+    sh.connect(lp); lp.connect(g); g.connect(dry); g.connect(wet); keep(g);
     lp.frequency.setValueAtTime(110, t); lp.frequency.exponentialRampToValueAtTime(1500, t + 0.42); lp.frequency.exponentialRampToValueAtTime(240, t + len * 0.7);
     env(g, t, 0.18, (set === 'abyss' ? 1.25 : 1) * level, len);
-    const s = mkOsc('sine', root), sg = ac.createGain(); s.frequency.setValueAtTime(root, t); s.frequency.exponentialRampToValueAtTime(root * 0.62, t + len * 0.6); s.connect(sg); sg.connect(dry); env(sg, t, 0.08, Math.min(1, level * 2.8), len * 0.7); s.start(t); s.stop(t + len);
-    const nz = src(brown), nl = ac.createBiquadFilter(); nl.type = 'lowpass'; nl.frequency.value = 220; const ng = ac.createGain(); nz.connect(nl); nl.connect(ng); ng.connect(dry); ng.connect(wet); env(ng, t, 0.2, Math.min(0.8, level * 1.8), len * 0.45); nz.start(t); nz.stop(t + len);
+    const s = mkOsc('sine', root), sg = ac.createGain(); s.frequency.setValueAtTime(root, t); s.frequency.exponentialRampToValueAtTime(root * 0.62, t + len * 0.6); s.connect(sg); sg.connect(dry); keep(sg); env(sg, t, 0.08, Math.min(1, level * 2.8), len * 0.7); s.start(t); s.stop(t + len);
+    const nz = src(brown), nl = ac.createBiquadFilter(); nl.type = 'lowpass'; nl.frequency.value = 220; const ng = ac.createGain(); nz.connect(nl); nl.connect(ng); ng.connect(dry); ng.connect(wet); keep(ng); env(ng, t, 0.2, Math.min(0.8, level * 1.8), len * 0.45); nz.start(t); nz.stop(t + len);
   }
   const env = (g, t0, a, peak, d) => { g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + d); };
   return {
@@ -16435,10 +16638,10 @@ const Snd = (() => {
     tick(f = 1600, k = 1) { if (!on()) return; const t = ac.currentTime, o = mkOsc('sine', f), g = ac.createGain(); o.connect(g); g.connect(dry); g.connect(wet); env(g, t, 0.002, 0.05 * k, 0.06); o.start(t); o.stop(t + 0.1); },
     select() { if (!on()) return; const t = ac.currentTime; [[N(60), 0], [N(67), 0.08]].forEach(([f, d]) => { const o = mkOsc('sine', f), g = ac.createGain(); o.connect(g); g.connect(dry); g.connect(wet); env(g, t + d, 0.004, 0.07, 0.3); o.start(t + d); o.stop(t + d + 0.5); }); },
     // the jump: a reversed swell into the flight's chord
-    go() { if (!on()) return; const t = ac.currentTime, n = src(white), hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.setValueAtTime(400, t); hp.frequency.exponentialRampToValueAtTime(4000, t + 1.4); const g = ac.createGain(); n.connect(hp); hp.connect(g); g.connect(wet); g.connect(dry);
+    go() { if (!on()) return; const t = ac.currentTime, n = src(white), hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.setValueAtTime(400, t); hp.frequency.exponentialRampToValueAtTime(4000, t + 1.4); const g = ac.createGain(); n.connect(hp); hp.connect(g); g.connect(wet); g.connect(dry); keep(g);
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 1.4); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.8); n.start(t); n.stop(t + 2);
       lin(beam, 0, t, 0.3); setChord('flight', 3, 0.1); braam(t + 0.05, N(10), 0.26, 6, 0.84); },
-    flight(speed) { if (!on()) return; const t = ac.currentTime, sp = Math.min(1.2, speed), F = flightV; phase = (phase + sp * 0.012) % 1;
+    flight(speed) { if (!on() || !Number.isFinite(speed)) return; const t = ac.currentTime, sp = Math.min(1.2, speed), F = flightV; phase = (phase + sp * 0.012) % 1;
       F.vs.forEach((v) => { const oct = (v.i + phase) % 8, f = 24 * Math.pow(2, oct), x = (oct - 4) / 1.6; v.o.frequency.setTargetAtTime(f, t, 0.02); v.og.gain.setTargetAtTime(Math.exp(-x * x) * 0.09, t, 0.05); });
       lin(F.g, 0.6 * Math.min(1, sp * 1.4), t, 0.15); lin(F.rg, 0.4 * sp, t, 0.1); lin(F.agn, 0.07 * sp, t, 0.1); F.ab.frequency.setTargetAtTime(500 + 1800 * sp, t, 0.1); },
     // the arrival: a deep impact under a reversed cymbal, then Pluto's cold chord
@@ -16446,12 +16649,15 @@ const Snd = (() => {
       lin(flightV.g, 0, t0, 0.06); lin(flightV.rg, 0, t0, 0.08); lin(flightV.agn, 0, t0, 0.06); chord.out.gain.setTargetAtTime(0.003, t0, 0.05);
       braam(t, N(3), 0.4, 5.5);
       setTimeout(() => setChord('cold', 5, 0.07), 340); lin(sub.g, 0.08, t + 1, 3); sub.frequency.setTargetAtTime(N(3), t, 2); },
+    // a skip: everything out in a few hundredths, the hall left to ring under the cut; the arrival's hit follows
+    skip() { if (!on()) return; const t = ac.currentTime; for (const g of live.splice(0)) { const p = g.gain; if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else p.cancelScheduledValues(t); p.setTargetAtTime(0.0001, t, 0.03); }
+      for (const g of [beam, sub.g, flightV.g, flightV.rg, flightV.agn, chord.out]) lin(g, 0, t, 0.03); },
     update() {},
   };
 })();
 
 // ═══ the camera ═══
-const ui = Object.fromEntries(['press', 'logo', 'term', 'stamp', 'foot', 'where', 'again', 'rate', 'epoch', 'typed', 'boot', 'tgt', 'wr'].map((k) => [k, root.getElementById(k)]));
+const ui = Object.fromEntries(['press', 'logo', 'term', 'stamp', 'foot', 'where', 'again', 'rate', 'epoch', 'typed', 'boot', 'tgt', 'wr', 'cut', 'skip'].map((k) => [k, root.getElementById(k)]));
 ui.logo.dataset.v = Q.get('logo') || '1';
 // one prompt (2026-10-07: "Why are there two press any keys now...?"): a browser starts sound only on a key, so the title waits on black
 // with the logo and PRESS ANY KEY; that key starts the sound and the opening, which then runs on by itself to Pluto (any key skips ahead)
@@ -16471,13 +16677,31 @@ const easeIO = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
 const PULL = 16, HOLD = 9, D0 = RE * 7, FLY = 8, ARC = Q.has('arc') ? +Q.get('arc') * d2r : -0.25;
 const GATE = !STILL && !Q.has('nogate'); let state = STILL === 'wide' ? 'wide' : GATE ? 'boot' : 'pull', T = STILL === 'wide' ? PULL : 0, fT = 0, flight = null, active = 1, vis = 1, tailK = 0;
 const camPos = new V3(), camLook = new V3();
-function go() {
-  if (state !== 'pull' && state !== 'wide') return; state = 'fly'; Snd.go(); fT = 0;
+const pullRate = (u) => Math.exp(Math.log(1 / 8766) + (Math.log(0.1) - Math.log(1 / 8766)) * sm(0.15, 0.9, u)); // an hour a second near Earth, a year in ten seconds wide
+const flyRate = (v) => Math.exp(Math.log(1 / 31557600) + (Math.log(0.1) - Math.log(1 / 31557600)) * v); // time slows back to real time as you arrive: the opening, mirrored
+const flyDist = (u, d0) => { const f = Math.pow(sm(0, 1, u), 1.6), k = 1 - (1 - f) * (1 - f); return d0 * Math.pow(3.3 * P.pluto.r / d0, k); };
+// any key once the opening runs skips it (2026-10-07: "Don't let the user input decide when we should start transitioning to pluto, let
+// the whole sequence play out at the perfect pace ... with an option to skip if any other key is pressed"; a key used to start the flight
+// from wherever the camera was, and the sounds piled up). A cut to black, the clock run forward as the opening would have, the arrival.
+let cutting = false;
+function skip() {
+  if (cutting || !['pull', 'wide', 'fly'].includes(state)) return; cutting = true; Snd.skip(); ui.cut.classList.add('on'); ui.skip.style.opacity = 0;
+  setTimeout(() => {
+    const step = 1 / 30, d0 = state === 'fly' ? flight.d0 : new V3().copy(wideLook).addScaledVector(wideDir, WIDE[2]).distanceTo(P.pluto.g.position);
+    if (state !== 'fly') { for (let t = T; t < PULL; t += step) YEAR += pullRate(t / PULL) * step; YEAR += 0.1 * Math.max(0, PULL + HOLD - Math.max(T, PULL)); }
+    for (let t = state === 'fly' ? fT : 0; t < FLY * 0.88; t += step) YEAR += flyRate(sm(Math.log(0.25), Math.log(5), Math.log(flyDist(t / FLY, d0)))) * step;
+    if (state !== 'fly') { state = 'wide'; T = PULL + HOLD; camPos.copy(wideLook).addScaledVector(wideDir, WIDE[2]); camLook.copy(wideLook); cam.position.copy(camPos); go(true); }
+    fT = FLY * 0.88; vis = 0; tailK = 0; Snd.bloomed = Snd.labelled = true; arrive(); cutting = false; // the last second of the approach plays under the fade-in
+    requestAnimationFrame(() => ui.cut.classList.remove('on'));
+  }, 200);
+}
+function go(quiet) {
+  if (state !== 'pull' && state !== 'wide') return; state = 'fly'; if (!quiet) Snd.go(); fT = 0;
   const pp = P.pluto.g.position; flight = { from: cam.position.clone(), look0: camLook.clone(), d0: cam.position.distanceTo(pp), dir0: cam.position.clone().sub(pp).normalize(), visT: 1 }; setPluto(flight.dir0);
   for (const k of ['press', 'foot']) ui[k].style.opacity = 0; ui.logo.style.opacity = 0; // the readouts stay through the flight, counting down
 }
 function arrive() { // in steps: the logo, then the prompt typing, then the output printed line by line, then where you are
-  state = 'menu'; ui.logo.classList.add('small'); Snd.arrive(); ui.stamp.style.opacity = 0;
+  state = 'menu'; ui.skip.style.opacity = 0; ui.logo.classList.add('small'); Snd.arrive(); ui.stamp.style.opacity = 0;
   { const pe = P.pluto.g.position.distanceTo(P.earth.g.position); ui.wr.textContent = `r = ${P.pluto.g.position.length().toFixed(1)} au · light from earth ${(pe * 499.005 / 3600).toFixed(1)} h`; }
   buildRows(); const outLines = [...ui.term.querySelectorAll('.dim, .row, .ps2')]; outLines.forEach((l) => l.classList.add('hid'));
   setTimeout(() => { ui.logo.style.opacity = 1; }, 200);
@@ -16486,8 +16710,8 @@ function arrive() { // in steps: the logo, then the prompt typing, then the outp
       setTimeout(() => { Snd.key(0.9); outLines.forEach((l, j) => setTimeout(() => { l.classList.remove('hid'); Snd.tick(1500 + j * 90, 0.35); }, 120 + j * 70)); }, 260); } }, 48 + Math.random() * 30); }, 900);
   setTimeout(() => { ui.where.classList.add('on'); ui.again.classList.add('on'); }, 2600);
 }
-function reset() { state = 'pull'; T = 0; active = 1; Snd.reset(); flight = null; cam.fov = cam2.fov = 36; cam.updateProjectionMatrix(); cam2.updateProjectionMatrix(); ui.stamp.style.opacity = 1; cam.up.set(0, 1, 0); ui.logo.classList.remove('small'); ui.logo.style.opacity = 1; ui.term.classList.remove('on'); ui.where.classList.remove('on'); ui.again.classList.remove('on'); for (const k of ['stamp', 'foot']) ui[k].style.opacity = 1; }
-function boot() { if (state !== 'boot') return; Snd.init(); state = 'pull'; T = 0; ui.boot.classList.add('gone'); ui.press.style.opacity = 0; for (const k of ['stamp', 'foot']) ui[k].style.opacity = 1; Snd.key(1); }
+function reset() { state = 'pull'; T = 0; active = 1; Snd.reset(); flight = null; cam.fov = cam2.fov = 36; cam.updateProjectionMatrix(); cam2.updateProjectionMatrix(); ui.stamp.style.opacity = 1; cam.up.set(0, 1, 0); ui.logo.classList.remove('small'); ui.logo.style.opacity = 1; ui.term.classList.remove('on'); ui.where.classList.remove('on'); ui.again.classList.remove('on'); for (const k of ['stamp', 'foot', 'skip']) ui[k].style.opacity = 1; }
+function boot() { if (state !== 'boot') return; Snd.init(); state = 'pull'; T = 0; ui.boot.classList.add('gone'); ui.press.style.opacity = 0; for (const k of ['stamp', 'foot']) ui[k].style.opacity = 1; ui.skip.style.opacity = 1; Snd.key(1); }
 ui.again.addEventListener('pointerdown', (e) => { e.stopPropagation(); reset(); });
 
 // everything but the sky in one group, moved each frame so the camera sits at the origin: Earth is 1 AU out and the camera a few Earth
@@ -16501,7 +16725,8 @@ updatePlanets(YEAR, 0); frameWide();
 { // the ring city opened toward the opening's camera, ~28° (on the equator it was seen edge-on, a line: "The light ring around earth is too thin")
   const e = P.earth.g.position, away = e.clone().normalize(), dirE = away.clone().addScaledVector(new V3(0, 1, 0), 0.32).addScaledVector(new V3().crossVectors(away, new V3(0, 1, 0)).normalize(), 0.42).normalize();
   const up = new V3(0, 1, 0).addScaledVector(dirE, -dirE.y).normalize(), n = up.multiplyScalar(Math.cos(28 * d2r)).addScaledVector(dirE, Math.sin(28 * d2r)).normalize();
-  E.tilt.quaternion.setFromUnitVectors(new V3(0, 1, 0), n); }
+  E.tiltStation = new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), n); setRing(RING); }
+function setRing(r) { RING = r; tethers.visible = r === 'eq'; if (r === 'station') E.tilt.quaternion.copy(E.tiltStation); } // (the equatorial one turns with Earth, in updatePlanets)
 // Pluto's scene drawn once in the first frame, then drawn over: the GPU builds its pipelines on the first real draw, not on compile, and
 // building them at the hand-over stalled it (~2 s in the profile, 2026-10-07)
 setPluto(); cam2.position.copy(CAMDIR).multiplyScalar(4); cam2.lookAt(0, 0, 0); let warm = true;
@@ -16516,11 +16741,11 @@ function frame(now) {
   // until u hit start"); the key starts the pull-back from exactly here
   if (state === 'pull' || state === 'wide' || state === 'boot') {
     if (state !== 'boot') T += dt; const u = clamp01(T / PULL); if (u >= 1) state = 'wide';
-    rate = Math.exp(Math.log(1 / 8766) + (Math.log(0.1) - Math.log(1 / 8766)) * sm(0.15, 0.9, u)); // an hour a second near Earth, a year in ten seconds wide
+    rate = pullRate(u);
     tailA = tailK = sm(0.6, 1, u);
     YEAR += dt * rate; helio(P.earth.el, YEAR, P.earth.g.position); // Earth moved first, then the camera placed on it (it was the other
     // way round: the camera aimed at last frame's Earth, a frame's orbital motion behind, which shook as frame times varied: 2026-10-07)
-    const e = P.earth.g.position, away = e.clone().normalize(), dirE = away.clone().addScaledVector(new V3(0, 1, 0), 0.32).addScaledVector(new V3().crossVectors(away, new V3(0, 1, 0)).normalize(), 0.42).normalize();
+    const e = P.earth.g.position, away = e.clone().normalize(), dirE = away.clone().addScaledVector(new V3(0, 1, 0), RING === 'eq' ? OPEN_EQ : 0.32).addScaledVector(new V3().crossVectors(away, new V3(0, 1, 0)).normalize(), 0.42).normalize();
     const k = easeIO(u), dist = D0 * Math.pow(WIDE[2] / D0, k), s = sm(0.08, 1, dist / Math.max(1e-9, wideLook.distanceTo(e))), dir = dirE.clone().lerp(wideDir, sm(0.15, 1, u)).normalize(); // the look point moves only once the view is wide enough to hold the move
     camLook.copy(e).lerp(wideLook, s); camPos.copy(camLook).addScaledVector(dir, dist);
     if (state === 'wide' && T > PULL + HOLD && !STILL) { go(); }
@@ -16541,7 +16766,7 @@ function frame(now) {
     const F = pp.clone().addScaledVector(dir, dist).negate().add(flight.look0).normalize().lerp(toPluto, sm(0, 0.5, u)).normalize().lerp(fEnd, sm(0.5, 1, u)).normalize();
     flight.visT = sm(Math.log(0.25), Math.log(5), Math.log(dist)); flight.dist = dist;
     { const f = 36 + (FOVEND - 36) * sm(0.45, 1, u); if (cam.fov !== f) { cam.fov = cam2.fov = f; cam.updateProjectionMatrix(); cam2.updateProjectionMatrix(); } }
-    rate = Math.exp(Math.log(1 / 31557600) + (Math.log(0.1) - Math.log(1 / 31557600)) * flight.visT); YEAR += dt * rate; // time slows back to real time as you arrive: the opening, mirrored
+    rate = flyRate(flight.visT); YEAR += dt * rate;
     Snd.flight(Math.abs(Math.log(dist) - (flight.lnd ?? Math.log(dist))) / Math.max(dt, 1e-3) / 4); flight.lnd = Math.log(dist);
     active = dist > 20000 * R ? 1 : 2;
     if (active === 1) { camPos.copy(pp).addScaledVector(dir, dist); camLook.copy(camPos).add(F); cam.up.copy(up); }
@@ -16582,13 +16807,12 @@ function frame(now) {
     }
     function select(i) { if (!rows.length) return; sel = (i + rows.length) % rows.length; root.querySelectorAll('#rows .row').forEach((el, j) => { el.classList.toggle('on', j === sel); el.firstChild.textContent = j === sel ? '›' : ' '; }); }
     function activate(i) { const r = rows[i]; if (!r || r.b.disabled) { Snd.tick(320, 0.6); return; } Snd.select(); r.b.click(); }
-    function fromGame() { if (state !== 'boot') return; boot(); Menu.unsplash(); if (typeof Touch !== 'undefined' && Touch.on && Touch.fullscreen) Touch.fullscreen(); }
+    function fromGame() { if (state !== 'boot') return; boot(); Menu.unsplash(); if (typeof Touch !== 'undefined' && Touch.on && Touch.fullscreen) Touch.fullscreen(); if (Settings.get('skipIntro')) skip(); } // Settings → Skip the intro (for testing: "its quite a hassle waiting for the whole thing")
     function key(code) {
       if (!Menu.ready) return true;
       const arrow = code.startsWith('Arrow') || /^pad:1[2-5]$/.test(code);
       if (state === 'boot') { if (!arrow) fromGame(); return true; }
-      if (state === 'pull' || state === 'wide') { if (!arrow) { Snd.key(1); go(); } return true; }
-      if (state === 'fly') return true;
+      if (state === 'pull' || state === 'wide' || state === 'fly') { if (!arrow) skip(); return true; }
       if (code === 'KeyM') { Snd.mute(); return true; }
       if (code === 'ArrowUp' || code === 'pad:12') { select(sel - 1); Snd.tick(1400, 0.4); return true; }
       if (code === 'ArrowDown' || code === 'pad:13') { select(sel + 1); Snd.tick(1400, 0.4); return true; }
@@ -16607,11 +16831,9 @@ function frame(now) {
     init() {
       if (api) return;
       const fonts = document.createElement('link'); fonts.rel = 'stylesheet'; fonts.href = 'https://fonts.googleapis.com/css2?family=Michroma&family=Saira+Condensed:wght@400;500;600&family=JetBrains+Mono:wght@300;400;500;700&display=swap'; document.head.appendChild(fonts);
-      // the loading veil loses its seal (a prototype's, "a samurai story" it isn't): a prompt instead
-      const st = document.createElement('style'); st.textContent = '#loadveil .lv-seal { background: none; box-shadow: none; transform: none; width: auto; height: auto; font: 300 30px/1 "JetBrains Mono", monospace; color: #f2f1ec; } #loadveil .lv-t { font-family: "JetBrains Mono", monospace; letter-spacing: 0.2em; }'; document.head.appendChild(st);
-      const seal = document.querySelector('#loadveil .lv-seal'); if (seal) seal.textContent = '>_';
+      // (the loading veil is the code language's own now, in index.html)
       host = document.createElement('div'); host.id = 'title3'; host.hidden = true; document.body.appendChild(host);
-      root = host.attachShadow({ mode: 'open' }); root.innerHTML = `<style>${"\n:host { --t: #f2f1ec; --t2: rgba(242,241,236,0.74); --t3: rgba(242,241,236,0.45); --t4: rgba(242,241,236,0.28); --sig: #ffffff; }\n/* the accent (2026-10-07: orange out; \"Mint isn't great either\"): white by default, a terminal's own; selection is inverse video */\n:host { position: fixed; inset: 0; z-index: 25; background: #000; overflow: hidden; color: var(--t); font-family: \"JetBrains Mono\", monospace; -webkit-user-select: none; user-select: none; }\n:host([hidden]) { display: none; }\ncanvas { display: block; width: 100%; height: 100%; position: absolute; inset: 0; }\n.ui { position: fixed; inset: 0; pointer-events: none; z-index: 6; }\n.fade { transition: opacity 0.6s; }\n.corner { position: absolute; width: 22px; height: 22px; border: 0 solid var(--t4); }\n.corner.tl { left: 24px; top: 24px; border-width: 1px 0 0 1px; } .corner.tr { right: 24px; top: 24px; border-width: 1px 1px 0 0; }\n.corner.bl { left: 24px; bottom: 24px; border-width: 0 0 1px 1px; } .corner.br { right: 24px; bottom: 24px; border-width: 0 1px 1px 0; }\n.stamp { position: absolute; left: 56px; top: 46px; font: 400 12px/1.8 \"JetBrains Mono\"; color: var(--t3); white-space: pre; }\n.stamp .c { color: var(--t4); } .stamp .k { color: var(--t2); } .stamp .n { color: var(--t); }\n.press { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; font: 600 16px \"Saira Condensed\"; letter-spacing: 0.32em; text-transform: uppercase; color: var(--t); white-space: nowrap; }\n.press::before, .press::after { content: \"\"; width: 46px; border-top: 1px solid rgba(242,241,236,0.35); }\n.press i { width: 7px; height: 7px; background: var(--sig); animation: br 1.4s ease-in-out infinite; }\n@keyframes br { 50% { opacity: 0.2; } }\n.foot { position: absolute; right: 56px; bottom: 46px; font: 400 12px/1.8 \"JetBrains Mono\"; color: var(--t4); text-align: right; }\n.foot b { font-weight: 400; color: var(--t3); }\n.lab { position: absolute; font: 400 11px/1.3 \"JetBrains Mono\"; color: var(--t3); white-space: nowrap; transform: translate(8px, -50%); transition: opacity 0.4s; }\n.lab small { display: block; font-size: 10px; color: var(--t4); }\n.lab.hi { color: var(--t); } .lab.hi small { color: var(--t3); }\n.head { position: absolute; font: 400 11px \"JetBrains Mono\"; color: var(--t2); white-space: nowrap; transform: translate(6px, -50%); transition: opacity 0.4s; }\n\n.logo { position: absolute; left: 50%; top: 18%; transform: translate(-50%, -50%); text-align: center; white-space: nowrap; transition: opacity 0.6s; }\n.logo .l { display: none; }\n.logo[data-v=\"1\"] .l1, .logo[data-v=\"3\"] .l3 { display: block; } .logo[data-v=\"2\"] .l2 { display: flex; }\n.l1 { font: 300 clamp(34px, 5vw, 68px)/1 \"JetBrains Mono\"; letter-spacing: -0.02em; }\n.l1 .p { color: var(--t3); margin-right: 0.35em; }\n.l1 .cur { display: inline-block; width: 0.5em; height: 0.82em; margin-left: 0.08em; vertical-align: -0.06em; background: var(--sig); animation: br 1.1s steps(1) infinite; }\n.l2 { align-items: center; justify-content: center; gap: 0.5em; font: 500 clamp(26px, 3.8vw, 50px)/1 \"Saira Condensed\"; letter-spacing: 0.42em; text-transform: uppercase; padding-left: 0.42em; }\n.l2::before, .l2::after { content: \"\"; width: 1.4em; border-top: 1px solid rgba(242,241,236,0.4); }\n.l3 { font: 400 clamp(26px, 3.8vw, 50px)/1 \"Michroma\"; letter-spacing: 0.12em; }\n.l3 sup { font: 400 0.26em \"JetBrains Mono\"; letter-spacing: 0; color: var(--t3); vertical-align: 2.4em; margin-left: 0.4em; }\n.logo.small { left: 56px; top: 50px; transform: none; text-align: left; }\n.logo.small .l1 { font-size: 30px; } .logo.small .l2 { font-size: 22px; justify-content: flex-start; padding-left: 0; } .logo.small .l2::before, .logo.small .l2::after { display: none; } .logo.small .l3 { font-size: 22px; }\n\n/* the menu as a terminal (the user, 2026-10-07: \"Maybe we should make the UI look like operating the terminal???\"): plain words to\n   read, the flags for the developers; the selected line in inverse video, as a shell's own selection */\n.term { position: absolute; left: 56px; bottom: 96px; font: 400 15px/1.75 \"JetBrains Mono\"; color: var(--t2); opacity: 0; transition: opacity 0.5s 0.2s; pointer-events: auto; white-space: pre; }\n.term.on { opacity: 1; }\n.term .ps { color: var(--t3); } .term .hid { opacity: 0; } .term .dim, .term .row, .term .ps2 { transition: opacity 0.12s; } .term .cmd { color: var(--t); } .term .dim { color: var(--t4); }\n.term .row { display: grid; grid-template-columns: 22px 136px minmax(0, 430px) auto; column-gap: 18px; align-items: baseline; padding: 1px 10px 1px 0; cursor: pointer; }\n.term .row .d { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.term .row b { font-weight: 700; color: var(--t); font-size: 18px; } .term .row .d { color: var(--t3); } .term .row .f { color: var(--t4); }\n.term .row.off b, .term .row.off .d { opacity: 0.4; } .term .row.on { background: var(--sig); } .term .row.on * { color: #000 !important; }\n.term .cur { display: inline-block; width: 0.6em; height: 1.05em; vertical-align: -0.2em; background: var(--sig); animation: br 1.1s steps(1) infinite; }\n.where { position: absolute; right: 56px; bottom: 46px; text-align: right; font: 400 12px/1.8 \"JetBrains Mono\"; color: var(--t3); opacity: 0; transition: opacity 0.6s 0.4s; white-space: pre; }\n.where b { font-weight: 400; color: var(--t); }\n.where.on { opacity: 1; }\n.again { position: absolute; right: 56px; top: 46px; font: 400 12px \"JetBrains Mono\"; color: var(--t3); opacity: 0; transition: opacity 0.6s 1s; pointer-events: auto; cursor: pointer; }\n.again.on { opacity: 1; }\n.boot { position: fixed; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; gap: 14px; background: transparent; font: 400 18px \"JetBrains Mono\"; color: var(--t); transition: opacity 1.2s; cursor: pointer; }\n.boot .bp { color: var(--t3); margin-right: 0.6em; } .boot .bc { display: inline-block; width: 0.6em; height: 1.05em; margin-left: 0.15em; vertical-align: -0.2em; background: var(--sig); animation: br 1.1s steps(1) infinite; }\n.boot small { font: 600 12px \"Saira Condensed\"; letter-spacing: 0.32em; text-transform: uppercase; color: var(--t3); }\n.boot.gone { opacity: 0; pointer-events: none; }\n@media (max-width: 700px), (max-height: 450px) {\n  .stamp, .lab small { display: none; } .foot { right: 28px; bottom: 18px; font-size: 10px; }\n  .logo { top: 16%; } .press { bottom: 9%; }\n  .term { left: 28px; bottom: 16px; font-size: 12px; line-height: 1.6; } .term .row { grid-template-columns: 18px 96px minmax(0, 260px); column-gap: 10px; } .term .row .f { display: none; } .term .row b { font-size: 14px; }\n  .where { right: 28px; bottom: 18px; font-size: 10px; } .again { right: 28px; top: 18px; }\n  .logo.small { left: 28px; top: 20px; } .logo.small .l1 { font-size: 20px; } .logo.small .l2, .logo.small .l3 { font-size: 15px; }\n}\n"}</style>${"\n<canvas id=\"c\"></canvas>\n<div class=\"boot\" id=\"boot\"></div>\n<div class=\"ui\" id=\"ui\">\n  <div class=\"corner tl\"></div><div class=\"corner tr\"></div><div class=\"corner bl\"></div><div class=\"corner br\"></div>\n  <div class=\"stamp fade\" id=\"stamp\"><span class=\"c\">// sol \u00b7 to scale \u00b7 epoch </span><span class=\"n\" id=\"epoch\">7755.000</span>\n<span class=\"k\">sun.v</span>      = <span class=\"n\">246</span> km/s <span class=\"c\">\u2192 cygnus, 60.6\u00b0 off the ecliptic</span>\n<span class=\"k\">time.scale</span> = <span class=\"n\" id=\"rate\">1 h/s</span>\n<span class=\"k\">target</span>     = <span class=\"n\" id=\"tgt\">earth</span></div>\n  <div class=\"logo fade\" id=\"logo\" data-v=\"1\">\n    <div class=\"l l1\"><span class=\"p\">&gt;</span>counterstance<span class=\"cur\"></span></div>\n    <div class=\"l l2\">Counterstance</div>\n    <div class=\"l l3\">COUNTERSTANCE<sup>v7645</sup></div>\n  </div>\n  <div class=\"press fade\" id=\"press\"><i></i>Press any key</div>\n  <div class=\"foot fade\" id=\"foot\"><b>build 0.9.7645</b> \u00b7 a1f3c9e</div>\n  <div class=\"term\" id=\"term\"><span class=\"ps\">tombaugh@pluto:~$</span> <span class=\"cmd\" id=\"typed\"></span>\n<span class=\"dim\">usage: counterstance &lt;command&gt; [flags]</span>\n\n<div id=\"rows\"></div>\n<span class=\"ps ps2\">tombaugh@pluto:~$ <span class=\"cur\"></span></span></div>\n  <div class=\"where\" id=\"where\"><b>pluto</b> \u00b7 tombaugh regio, 38\u00b0N \u00b7 polar night\n<span id=\"wr\">r = 39.0 au \u00b7 light from earth 5.4 h</span></div>\n  <div class=\"again\" id=\"again\">\u25b8 replay()</div>\n</div>\n"}`;
+      root = host.attachShadow({ mode: 'open' }); root.innerHTML = `<style>${"\n:host { --t: #f2f1ec; --t2: rgba(242,241,236,0.74); --t3: rgba(242,241,236,0.45); --t4: rgba(242,241,236,0.28); --sig: #ffffff; }\n/* the accent (2026-10-07: orange out; \"Mint isn't great either\"): white by default, a terminal's own; selection is inverse video */\n:host { position: fixed; inset: 0; z-index: 25; background: #000; overflow: hidden; color: var(--t); font-family: \"JetBrains Mono\", monospace; -webkit-user-select: none; user-select: none; }\n:host([hidden]) { display: none; }\ncanvas { display: block; width: 100%; height: 100%; position: absolute; inset: 0; }\n.ui { position: fixed; inset: 0; pointer-events: none; z-index: 6; }\n.fade { transition: opacity 0.6s; }\n.corner { position: absolute; width: 22px; height: 22px; border: 0 solid var(--t4); }\n.corner.tl { left: 24px; top: 24px; border-width: 1px 0 0 1px; } .corner.tr { right: 24px; top: 24px; border-width: 1px 1px 0 0; }\n.corner.bl { left: 24px; bottom: 24px; border-width: 0 0 1px 1px; } .corner.br { right: 24px; bottom: 24px; border-width: 0 1px 1px 0; }\n.stamp { position: absolute; left: 56px; top: 46px; font: 400 12px/1.8 \"JetBrains Mono\"; color: var(--t3); white-space: pre; }\n.stamp .c { color: var(--t4); } .stamp .k { color: var(--t2); } .stamp .n { color: var(--t); }\n.press { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; font: 600 16px \"Saira Condensed\"; letter-spacing: 0.32em; text-transform: uppercase; color: var(--t); white-space: nowrap; }\n.press::before, .press::after { content: \"\"; width: 46px; border-top: 1px solid rgba(242,241,236,0.35); }\n.press i { width: 7px; height: 7px; background: var(--sig); animation: br 1.4s ease-in-out infinite; }\n@keyframes br { 50% { opacity: 0.2; } }\n.cut { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.6s ease-out; z-index: 4; } .cut.on { opacity: 1; transition: opacity 0.16s ease-in; }\n.skip { position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); font: 400 11px/1 \"JetBrains Mono\"; letter-spacing: 0.08em; color: var(--t4); white-space: nowrap; }\n.foot { position: absolute; right: 56px; bottom: 46px; font: 400 12px/1.8 \"JetBrains Mono\"; color: var(--t4); text-align: right; }\n.foot b { font-weight: 400; color: var(--t3); }\n.lab { position: absolute; font: 400 11px/1.3 \"JetBrains Mono\"; color: var(--t3); white-space: nowrap; transform: translate(8px, -50%); transition: opacity 0.4s; }\n.lab small { display: block; font-size: 10px; color: var(--t4); }\n.lab.hi { color: var(--t); } .lab.hi small { color: var(--t3); }\n.head { position: absolute; font: 400 11px \"JetBrains Mono\"; color: var(--t2); white-space: nowrap; transform: translate(6px, -50%); transition: opacity 0.4s; }\n\n.logo { position: absolute; left: 50%; top: 18%; transform: translate(-50%, -50%); text-align: center; white-space: nowrap; transition: opacity 0.6s; }\n.logo .l { display: none; }\n.logo[data-v=\"1\"] .l1, .logo[data-v=\"3\"] .l3 { display: block; } .logo[data-v=\"2\"] .l2 { display: flex; }\n.l1 { font: 300 clamp(34px, 5vw, 68px)/1 \"JetBrains Mono\"; letter-spacing: -0.02em; }\n.l1 .p { color: var(--t3); margin-right: 0.35em; }\n.l1 .cur { display: inline-block; width: 0.5em; height: 0.82em; margin-left: 0.08em; vertical-align: -0.06em; background: var(--sig); animation: br 1.1s steps(1) infinite; }\n.l2 { align-items: center; justify-content: center; gap: 0.5em; font: 500 clamp(26px, 3.8vw, 50px)/1 \"Saira Condensed\"; letter-spacing: 0.42em; text-transform: uppercase; padding-left: 0.42em; }\n.l2::before, .l2::after { content: \"\"; width: 1.4em; border-top: 1px solid rgba(242,241,236,0.4); }\n.l3 { font: 400 clamp(26px, 3.8vw, 50px)/1 \"Michroma\"; letter-spacing: 0.12em; }\n.l3 sup { font: 400 0.26em \"JetBrains Mono\"; letter-spacing: 0; color: var(--t3); vertical-align: 2.4em; margin-left: 0.4em; }\n.logo.small { left: 56px; top: 50px; transform: none; text-align: left; }\n.logo.small .l1 { font-size: 30px; } .logo.small .l2 { font-size: 22px; justify-content: flex-start; padding-left: 0; } .logo.small .l2::before, .logo.small .l2::after { display: none; } .logo.small .l3 { font-size: 22px; }\n\n/* the menu as a terminal (the user, 2026-10-07: \"Maybe we should make the UI look like operating the terminal???\"): plain words to\n   read, the flags for the developers; the selected line in inverse video, as a shell's own selection */\n.term { position: absolute; left: 56px; bottom: 96px; font: 400 15px/1.75 \"JetBrains Mono\"; color: var(--t2); opacity: 0; transition: opacity 0.5s 0.2s; pointer-events: auto; white-space: pre; }\n.term.on { opacity: 1; }\n.term .ps { color: var(--t3); } .term .hid { opacity: 0; } .term .dim, .term .row, .term .ps2 { transition: opacity 0.12s; } .term .cmd { color: var(--t); } .term .dim { color: var(--t4); }\n.term .row { display: grid; grid-template-columns: 22px 136px minmax(0, 430px) auto; column-gap: 18px; align-items: baseline; padding: 1px 10px 1px 0; cursor: pointer; }\n.term .row .d { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.term .row b { font-weight: 700; color: var(--t); font-size: 18px; } .term .row .d { color: var(--t3); } .term .row .f { color: var(--t4); }\n.term .row.off b, .term .row.off .d { opacity: 0.4; } .term .row.on { background: var(--sig); } .term .row.on * { color: #000 !important; }\n.term .cur { display: inline-block; width: 0.6em; height: 1.05em; vertical-align: -0.2em; background: var(--sig); animation: br 1.1s steps(1) infinite; }\n.where { position: absolute; right: 56px; bottom: 46px; text-align: right; font: 400 12px/1.8 \"JetBrains Mono\"; color: var(--t3); opacity: 0; transition: opacity 0.6s 0.4s; white-space: pre; }\n.where b { font-weight: 400; color: var(--t); }\n.where.on { opacity: 1; }\n.again { position: absolute; right: 56px; top: 46px; font: 400 12px \"JetBrains Mono\"; color: var(--t3); opacity: 0; transition: opacity 0.6s 1s; pointer-events: auto; cursor: pointer; }\n.again.on { opacity: 1; }\n.boot { position: fixed; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; gap: 14px; background: transparent; font: 400 18px \"JetBrains Mono\"; color: var(--t); transition: opacity 1.2s; cursor: pointer; }\n.boot .bp { color: var(--t3); margin-right: 0.6em; } .boot .bc { display: inline-block; width: 0.6em; height: 1.05em; margin-left: 0.15em; vertical-align: -0.2em; background: var(--sig); animation: br 1.1s steps(1) infinite; }\n.boot small { font: 600 12px \"Saira Condensed\"; letter-spacing: 0.32em; text-transform: uppercase; color: var(--t3); }\n.boot.gone { opacity: 0; pointer-events: none; }\n@media (max-width: 700px), (max-height: 450px) {\n  .stamp, .lab small { display: none; } .foot { right: 28px; bottom: 18px; font-size: 10px; }\n  .logo { top: 16%; } .press { bottom: 9%; }\n  .term { left: 28px; bottom: 16px; font-size: 12px; line-height: 1.6; } .term .row { grid-template-columns: 18px 96px minmax(0, 260px); column-gap: 10px; } .term .row .f { display: none; } .term .row b { font-size: 14px; }\n  .where { right: 28px; bottom: 18px; font-size: 10px; } .again { right: 28px; top: 18px; }\n  .logo.small { left: 28px; top: 20px; } .logo.small .l1 { font-size: 20px; } .logo.small .l2, .logo.small .l3 { font-size: 15px; }\n}\n"}</style>${"\n<canvas id=\"c\"></canvas>\n<div class=\"boot\" id=\"boot\"></div>\n<div class=\"cut\" id=\"cut\"></div>\n<div class=\"ui\" id=\"ui\">\n  <div class=\"corner tl\"></div><div class=\"corner tr\"></div><div class=\"corner bl\"></div><div class=\"corner br\"></div>\n  <div class=\"stamp fade\" id=\"stamp\"><span class=\"c\">// sol \u00b7 to scale \u00b7 epoch </span><span class=\"n\" id=\"epoch\">7755.000</span>\n<span class=\"k\">sun.v</span>      = <span class=\"n\">246</span> km/s <span class=\"c\">\u2192 cygnus, 60.6\u00b0 off the ecliptic</span>\n<span class=\"k\">time.scale</span> = <span class=\"n\" id=\"rate\">1 h/s</span>\n<span class=\"k\">target</span>     = <span class=\"n\" id=\"tgt\">earth</span></div>\n  <div class=\"logo fade\" id=\"logo\" data-v=\"1\">\n    <div class=\"l l1\"><span class=\"p\">&gt;</span>counterstance<span class=\"cur\"></span></div>\n    <div class=\"l l2\">Counterstance</div>\n    <div class=\"l l3\">COUNTERSTANCE<sup>v7645</sup></div>\n  </div>\n  <div class=\"press fade\" id=\"press\"><i></i>Press any key</div>\n  <div class=\"skip fade\" id=\"skip\" style=\"opacity:0\">press any key to skip</div>\n  <div class=\"foot fade\" id=\"foot\"><b>build 0.9.7645</b> \u00b7 a1f3c9e</div>\n  <div class=\"term\" id=\"term\"><span class=\"ps\">tombaugh@pluto:~$</span> <span class=\"cmd\" id=\"typed\"></span>\n<span class=\"dim\">usage: counterstance &lt;command&gt; [flags]</span>\n\n<div id=\"rows\"></div>\n<span class=\"ps ps2\">tombaugh@pluto:~$ <span class=\"cur\"></span></span></div>\n  <div class=\"where\" id=\"where\"><b>pluto</b> \u00b7 tombaugh regio, 38\u00b0N \u00b7 polar night\n<span id=\"wr\">r = 39.0 au \u00b7 light from earth 5.4 h</span></div>\n  <div class=\"again\" id=\"again\">\u25b8 replay()</div>\n</div>\n"}`;
       try { api = setup(); this.on = true; } catch (e) { console.error('title', e); host.remove(); api = null; this.on = false; }
     },
     visible(v) { if (api) (v ? api.show() : api.hide()); },
@@ -16728,7 +16950,7 @@ const UIShell = {
   .sh-ph { color: rgba(242,241,236,0.3); }
   .sh-row { display: grid; grid-template-columns: 22px minmax(120px, auto) 1fr auto; column-gap: 12px; align-items: baseline; padding: 5px 10px 5px 4px; cursor: pointer; }
   .sh-row b { font-weight: 700; font-size: 17px; } .sh-row .d { color: var(--sk-dim); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sh-row .s { color: rgba(242,241,236,0.35); font-size: 12px; }
-  .sh-row.on { background: var(--paper); } .sh-row.on * { color: #000 !important; }
+  .sh-row.on { background: var(--paper); } .sh-row.on * { color: #000 !important; } .sh-row:not(.on):hover { background: rgba(242,241,236,0.08); }
   .sh-row mark { background: none; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
   .sh-hint { font-size: 12px; color: rgba(242,241,236,0.38); padding-top: 4px; border-top: 1px solid var(--sk-faint); }
   .sh-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--sk-faint); font-size: 13px; }
@@ -16739,6 +16961,8 @@ const UIShell = {
   .sh-ln .v { color: #9fd8ff; } .sh-ln .vt { color: #b7f0c0; } .sh-ln .vf { color: #ff9e9e; } .sh-ln .c { color: rgba(242,241,236,0.32); }
   .sh-ln.on { background: rgba(242,241,236,0.1); box-shadow: inset 2px 0 0 var(--paper); } .sh-ln.on .arrow { color: var(--paper); }
   .sh-ln .arrow { color: transparent; } .sh-ln.wait .v { background: var(--paper); color: #000; }
+  .sh-ln:hover { background: rgba(242,241,236,0.05); } .sh-ln:hover .arrow { color: var(--sk-dim); } .sh-ln .arrow b { font-weight: 400; padding: 0 5px; cursor: pointer; } .sh-ln .arrow b:hover { color: var(--paper); background: rgba(242,241,236,0.16); }
+  .sh-ln span.v[data-c] { cursor: pointer; } .sh-ln span.v[data-c]:hover { box-shadow: inset 0 -1px 0 currentColor; } .sh-x { cursor: pointer; } .sh-x:hover { color: var(--paper) !important; }
   .sh-doc { font-size: 13px; color: var(--sk-dim); min-height: 2.6em; white-space: normal; border-top: 1px solid var(--sk-faint); padding-top: 8px; }
   .sh-log { white-space: pre-wrap; font-size: 15px; line-height: 1.7; }
   .sh-log .fatal { color: #ff8f8f; font-weight: 700; } .sh-log .ok { color: #b7f0c0; font-weight: 700; } .sh-log .big { font: 600 clamp(34px, 6vw, 56px)/1 "Saira Condensed", sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: var(--paper); display: block; margin: 4px 0 10px; }
@@ -16767,9 +16991,14 @@ const UIShell = {
     const keys = { resume: 'esc', 'quit to title': '', 'co-op': 'F2' };
     v.el.innerHTML = `<div class="sh-in"><span class="p">›</span><span>${this.esc(v.q)}${v.q ? '' : '<span class="sh-ph">type a command</span>'}<span class="sh-cur"></span></span></div>
       <div>${v.items.map((r, i) => `<div class="sh-row${i === v.sel ? ' on' : ''}" data-i="${i}"><span>${i === v.sel ? '›' : ''}</span><b>${mark(r.k)}</b><span class="d">${this.esc(r.d)}</span><span class="s">${keys[r.k] || ''}</span></div>`).join('') || '<div class="sh-dim">no command matches</div>'}</div>
-      <div class="sh-hint">type to filter · ↑↓ choose · enter run · esc resume</div>`;
-    v.el.querySelectorAll('.sh-row').forEach((el) => { el.onpointerenter = () => { v.sel = +el.dataset.i; this.palette(v); }; el.onclick = (e) => { e.stopPropagation(); v.sel = +el.dataset.i; this.run(v); }; });
+      <div class="sh-hint">type to filter · ↑↓ or click · enter run · <span class="sh-x" data-close>esc resume</span></div>`;
+    v.el.querySelector('[data-close]').onclick = (e) => { e.stopPropagation(); Menu.goBack(); };
+    this.clicks(v, () => this.run(v));
+    v.el.querySelector('.sh-in').onclick = (e) => e.stopPropagation();
   },
+  // rows answer the mouse as well as the keys (2026-10-07: "they should also still be clickable"): a hover moves the highlight in place
+  // (re-rendering under the pointer split a click's press and release across two rows, so it never counted), a click runs it
+  clicks(v, run) { const rows = [...v.el.querySelectorAll('.sh-row')]; rows.forEach((el) => { el.onpointerenter = () => { v.sel = +el.dataset.i; rows.forEach((r) => { const on = r === el; r.classList.toggle('on', on); r.firstElementChild.textContent = on ? '›' : ''; }); }; el.onclick = (e) => { e.stopPropagation(); v.sel = +el.dataset.i; run(); }; }); },
   config(v) { // settings.toml and keybindings.json, edited in place
     const lines = []; let n = 0;
     if (this.file === 'settings') {
@@ -16782,7 +17011,7 @@ const UIShell = {
         if (inp.type === 'checkbox') { val = inp.checked ? 'true' : 'false'; cls = inp.checked ? 'vt' : 'vf'; }
         else if (inp.tagName === 'SELECT') val = `"${inp.options[inp.selectedIndex] ? inp.options[inp.selectedIndex].text : inp.value}"`;
         else val = out && out.textContent ? out.textContent : inp.value;
-        lines.push({ t: 'set', inp, d: d || label, html: `<span class="k">${this.snake(label)}</span> = <span class="${cls}">${this.esc(val)}</span><span class="arrow">  ‹ ›</span>` });
+        lines.push({ t: 'set', inp, d: d || label, html: `<span class="k">${this.snake(label)}</span> = <span class="${cls}">${this.esc(val)}</span>${inp.type === 'checkbox' ? '<span class="arrow">  ⏎ toggle</span>' : '<span class="arrow">  <b data-n="-1">‹</b><b data-n="1">›</b></span>'}` });
       }
     } else {
       lines.push({ t: 'sec', html: '<span class="c">// keyboard · mouse, gamepad. enter: rebind the selected one</span>' }); lines.push({ t: 'sec', html: '{' });
@@ -16790,7 +17019,7 @@ const UIShell = {
         if (tr.classList.contains('grp')) { lines.push({ t: 'sec', html: `  <span class="c">// ${this.esc(tr.textContent.trim().toLowerCase())}</span>` }); continue; }
         const tds = tr.querySelectorAll('td'), bs = tr.querySelectorAll('.bind'); if (!tds.length) continue;
         const col = v.col || 0, names = [...bs].map((b) => this.esc(b.textContent.trim() || '—'));
-        lines.push({ t: 'bind', bs, d: tds[0].textContent, html: `  <span class="k">"${this.snake(tds[0].textContent.split(/[(·]/)[0])}"</span>: [${names.map((nm, i) => `<span class="v"${i === col ? ' data-col' : ''}>"${nm}"</span>`).join(', ')}],` });
+        lines.push({ t: 'bind', bs, d: tds[0].textContent, html: `  <span class="k">"${this.snake(tds[0].textContent.split(/[(·]/)[0])}"</span>: [${names.map((nm, i) => `<span class="v" data-c="${i}"${i === col ? ' data-col' : ''}>"${nm}"</span>`).join(', ')}],` });
       }
       lines.push({ t: 'sec', html: '}' }); lines.push({ t: 'blank' });
       lines.push({ t: 'reset', d: 'every binding back to its default', html: '<span class="c">// </span><span class="k">reset to defaults</span>' });
@@ -16798,11 +17027,15 @@ const UIShell = {
     v.lines = lines; const pick = lines.map((l, i) => ['set', 'bind', 'reset'].includes(l.t) ? i : -1).filter((i) => i >= 0); v.pick = pick;
     v.sel = Math.max(0, Math.min(v.sel, pick.length - 1)); const on = pick[v.sel];
     const msg = this.file === 'keys' ? (document.getElementById('bind-msg') || {}).textContent : '';
-    v.el.innerHTML = `<div class="sh-tabs"><span data-f="settings" class="${this.file === 'settings' ? 'on' : ''}">settings.toml</span><span data-f="keys" class="${this.file === 'keys' ? 'on' : ''}">keybindings.json</span><span class="sh-faint" style="margin-left:auto">tab switches · esc saves and closes</span></div>
+    v.el.innerHTML = `<div class="sh-tabs"><span data-f="settings" class="${this.file === 'settings' ? 'on' : ''}">settings.toml</span><span data-f="keys" class="${this.file === 'keys' ? 'on' : ''}">keybindings.json</span><span class="sh-faint sh-x" data-close style="margin-left:auto">tab switches · esc saves and closes ×</span></div>
       <div class="sh-file">${lines.map((l, i) => `<div class="sh-ln${i === on ? ' on' : ''}${l.t === 'bind' && l.bs && [...l.bs].some((b) => b.classList.contains('wait')) ? ' wait' : ''}" data-l="${i}"><i>${++n}</i><span>${l.html || ''}</span></div>`).join('')}</div>
       <div class="sh-doc">${this.esc(msg || (lines[on] && lines[on].d) || '')}</div>`;
     v.el.querySelectorAll('.sh-tabs span[data-f]').forEach((t) => { t.onclick = (e) => { e.stopPropagation(); this.switchFile(t.dataset.f); }; });
-    v.el.querySelectorAll('.sh-ln').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); const k = pick.indexOf(+el.dataset.l); if (k < 0) return; if (k === v.sel) this.enter(v); else { v.sel = k; this.config(v); } }; });
+    v.el.querySelector('[data-close]').onclick = (e) => { e.stopPropagation(); Menu.goBack(); };
+    // one click does it: a switch flips, ‹ › step a value, a key's name starts its rebind; anywhere else on a line selects it
+    v.el.querySelectorAll('.sh-ln').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); const k = pick.indexOf(+el.dataset.l); if (k < 0) return; v.sel = k; const l = lines[+el.dataset.l], n = e.target.closest('[data-n]'), c = e.target.closest('[data-c]');
+      if (l.t === 'set' && n) { this.nudge(l.inp, +n.dataset.n); this.config(v); } else if (l.t === 'set' && l.inp.type === 'checkbox' || l.t === 'reset') this.enter(v); else if (l.t === 'bind' && c) { v.col = +c.dataset.c; this.enter(v); } else this.config(v); };
+      el.onwheel = (e) => { const l = lines[+el.dataset.l]; if (l.t !== 'set' || l.inp.type === 'checkbox') return; e.preventDefault(); v.sel = pick.indexOf(+el.dataset.l); this.nudge(l.inp, e.deltaY < 0 ? 1 : -1); this.config(v); }; });
     const onEl = v.el.querySelector('.sh-ln.on'); if (onEl) onEl.scrollIntoView({ block: 'nearest' });
   },
   log(v, id) { // death: a crash log; victory: a clean exit
@@ -16813,11 +17046,12 @@ const UIShell = {
       ? `<span class="fatal">FATAL</span> resolve reached 0<span class="big">You fell.</span>    at <b>parry_streak</b>   <span class="sh-dim">best ${this.esc(t('d-streak'))}</span>\n    at <b>the_wall</b>       <span class="sh-dim">biggest ${this.esc(t('d-wall'))}</span>\n    at <b>counters</b>       <span class="sh-dim">${this.esc(t('d-rel'))}</span>\n${t('d-best') ? `<span class="sh-dim">    ${this.esc(t('d-best'))}</span>\n` : ''}\n<span class="sh-dim">process exited with code 1</span>`
       : `<span class="ok">✓</span> ${this.esc(document.querySelector('#victory .eyebrow') ? document.querySelector('#victory .eyebrow').textContent : 'cleared')}<span class="big">Cleared.</span><span class="sh-dim">${this.esc((document.querySelector('#victory .sub') || {}).textContent || '')}</span>\n\n    time          <b>${this.esc(t('v-time'))}</b>\n    best streak   <b>${this.esc(t('v-streak'))}</b>\n    biggest wall  <b>${this.esc(t('v-wall'))}</b>\n    counters      <b>${this.esc(t('v-rel'))}</b>\n\n<span class="sh-dim">exit 0</span>`;
     v.el.innerHTML = `<div class="sh-log">${body}</div><div>${acts.map(([k, , w, d], i) => `<div class="sh-row${i === v.sel ? ' on' : ''}" data-i="${i}"><span>${i === v.sel ? '›' : ''}</span><b>[${k}] ${this.esc(w)}</b><span class="d">${this.esc(d)}</span><span class="s"></span></div>`).join('')}</div>`;
-    v.el.querySelectorAll('.sh-row').forEach((el) => { el.onpointerenter = () => { v.sel = +el.dataset.i; this.log(v, id); }; el.onclick = (e) => { e.stopPropagation(); v.sel = +el.dataset.i; this.run(v); }; });
+    this.clicks(v, () => this.run(v));
   },
   man(v) { // how it plays: a man page
     const rules = [...document.querySelectorAll('#howto .rules li')].map((li) => ({ k: li.querySelector('.k').textContent, t: li.querySelector('.k').nextElementSibling.innerHTML }));
-    v.el.innerHTML = `<div class="sh-man"><h4>NAME</h4><div class="r">counterstance — answer every blow</div><h4>SYNOPSIS</h4><div class="r">parry what you see coming; let the weight of it answer for you</div>${rules.map((r) => `<h4>${this.esc(r.k)}</h4><div class="r">${r.t}</div>`).join('')}<h4>SEE ALSO</h4><div class="r">keybindings.json(5), settings.toml(5)</div></div><div class="sh-hint">↑↓ scroll · esc or enter back</div>`;
+    v.el.innerHTML = `<div class="sh-man"><h4>NAME</h4><div class="r">counterstance — answer every blow</div><h4>SYNOPSIS</h4><div class="r">parry what you see coming; let the weight of it answer for you</div>${rules.map((r) => `<h4>${this.esc(r.k)}</h4><div class="r">${r.t}</div>`).join('')}<h4>SEE ALSO</h4><div class="r">keybindings.json(5), settings.toml(5)</div></div><div class="sh-hint sh-x" data-close>↑↓ scroll · esc or enter back ×</div>`;
+    v.el.querySelector('[data-close]').onclick = (e) => { e.stopPropagation(); Menu.goBack(); };
   },
   // ── acting ──
   run(v) {
@@ -17133,8 +17367,8 @@ const Menu = {
     range('sens', 'sens', (v) => `×${v.toFixed(2)}`);
     const pct = (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`);
     range('flash', 'flashes', pct); range('motion', 'motionFx', pct); range('stop', 'hitstop', pct); range('grade', 'grade', pct); range('pglow', 'parryGlow', (v) => ['Swell', 'Steady', 'Tight'][v] || 'Swell'); range('grain', 'grain', pct);
-    range('hud', 'hudScale', (v) => `${Math.round(v * 100)}%`); range('dmgs', 'dmgSize', (v) => `${Math.round(v * 100)}%`);
-    check('pose', 'posePolish'); check('chargefocus', 'chargeFocus'); check('ink', 'inkFrames'); check('finale', 'killFinale'); check('strainfx', 'strainFx'); check('speckle', 'speckle'); check('perfhud', 'perfHud'); check('csfx', 'classicSfx'); check('silent', 'silentMutes'); check('bake', 'bakeSfx'); { const el = $('s-hero'); if (el) { el.checked = Settings.get('hero') === 'clyde'; el.addEventListener('change', () => Player.setHero(el.checked ? 'clyde' : 'vee', true)); } } range('sspace', 'sfxSpace', pct); range('shafts', 'shafts', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('townlight', 'townLight', pct); range('townglow', 'townGlow', pct); range('townfx', 'townDestructionFx', pct); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
+    range('hud', 'hudScale', (v) => `${Math.round(v * 100)}%`); range('hudstyle', 'hudStyle', (v) => ['classic', 'readouts', 'status line'][Math.round(v)] || ''); range('dmgs', 'dmgSize', (v) => `${Math.round(v * 100)}%`);
+    check('pose', 'posePolish'); check('chargefocus', 'chargeFocus'); check('ink', 'inkFrames'); check('finale', 'killFinale'); check('strainfx', 'strainFx'); check('speckle', 'speckle'); check('perfhud', 'perfHud'); check('skipintro', 'skipIntro'); check('titlering', 'titleRing'); check('csfx', 'classicSfx'); check('silent', 'silentMutes'); check('bake', 'bakeSfx'); { const el = $('s-hero'); if (el) { el.checked = Settings.get('hero') === 'clyde'; el.addEventListener('change', () => Player.setHero(el.checked ? 'clyde' : 'vee', true)); } } range('sspace', 'sfxSpace', pct); range('shafts', 'shafts', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('townlight', 'townLight', pct); range('townglow', 'townGlow', pct); range('townfx', 'townDestructionFx', pct); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
     range('astart', 'arcadeStart', (v) => `WAVE ${v}${v % 5 === 0 ? ' · BOSS' : ''}`, (v) => { Settings.set('arcadeStart', v); this.refreshTitle(); });
     range('acount', 'arcadeCount', (v) => ['FEWER', 'NORMAL', 'MORE'][v]);
     range('haz', 'hazards', (v) => ['OFF', 'CALM', 'NORMAL', 'WILD'][v]);
@@ -18539,8 +18773,8 @@ const Arcade = {
     ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
     ctx.font = `${30 * s}px ${FONT.num}`; ctx.fillStyle = COL.paper; ctx.fillText(Math.round(this.shown).toLocaleString('en-US'), W - 34 * s, 98 * s);
     const m = this.mult();
-    ctx.font = `${txs(12, s)}px ${FONT.mono}`; ctx.fillStyle = m > 1.4 ? COL.gold : 'rgba(244,239,228,0.6)'; ctx.fillText(`SCORE ×${m.toFixed(2)}${Net.connected ? ' · TOGETHER' : ''}`, W - 34 * s, 122 * s);
-    ctx.fillStyle = 'rgba(244,239,228,0.4)'; ctx.fillText(`BEST ${this.best.toLocaleString('en-US')}`, W - 34 * s, 140 * s);
+    ctx.font = `${txs(12, s)}px ${FONT.mono}`; ctx.fillStyle = m > 1.4 ? COL.gold : 'rgba(244,239,228,0.6)'; ctx.fillText(HUD.lc(`SCORE ×${m.toFixed(2)}${Net.connected ? ' · TOGETHER' : ''}`), W - 34 * s, 122 * s);
+    ctx.fillStyle = 'rgba(244,239,228,0.4)'; ctx.fillText(HUD.lc(`BEST ${this.best.toLocaleString('en-US')}`), W - 34 * s, 140 * s);
     // the boss's bar
     const b = this.boss;
     if (b && b.alive) {
@@ -19736,8 +19970,8 @@ const Abilities = {
       ctx.globalAlpha = ok ? 1 : 0.35;
       ctx.fillStyle = on ? 'rgba(20,16,26,0.95)' : 'rgba(12,10,16,0.8)'; ctx.beginPath(); ctx.arc(x, y, (on ? 34 : 27) * s, 0, TAU); ctx.fill();
       ctx.lineWidth = (on ? 3 : 1.5) * s; ctx.strokeStyle = on ? ab.color : 'rgba(244,239,228,0.3)'; ctx.stroke();
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = ab.color; ctx.font = `${(on ? 26 : 20) * s}px ${FONT.num}`; ctx.fillText(ab.glyph, x, y - 2 * s);
-      ctx.font = `${10 * s}px ${FONT.mono}`; ctx.fillStyle = on ? '#f4efe4' : 'rgba(244,239,228,0.6)'; ctx.fillText(`${ab.name} · ${ab.cost}${ab.charge ? '+' : ''}`, x, y + (on ? 48 : 40) * s);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = ab.color; ctx.font = `${HUD.code ? 700 : 400} ${(on ? 26 : 20) * (HUD.code ? 0.8 : 1) * s}px ${FONT.num}`; ctx.fillText(HUD.glyph(ab), x, y - 2 * s);
+      ctx.font = `${10 * s}px ${FONT.mono}`; ctx.fillStyle = on ? '#f4efe4' : 'rgba(244,239,228,0.6)'; ctx.fillText(HUD.lc(`${ab.name} · ${ab.cost}${ab.charge ? '+' : ''}`), x, y + (on ? 48 : 40) * s);
     });
     ctx.globalAlpha = 1;
     if (!this.cast && !(Input.touchHeld && Input.touchHeld.has('ability'))) { // the pointer: where the mouse is pointing
@@ -19747,18 +19981,18 @@ const Abilities = {
     }
     // the middle: what it does, who it's for, what's in it
     const ab = this.ab, T = this.target, c = this.cast;
-    ctx.textAlign = 'center'; ctx.fillStyle = ab.color; ctx.font = `${22 * s}px ${FONT.num}`; ctx.fillText(ab.name, cx, cy - 16 * s);
+    ctx.textAlign = 'center'; ctx.fillStyle = ab.color; ctx.font = `${HUD.code ? 600 : 400} ${22 * s}px ${FONT.num}`; ctx.fillText(HUD.lc(ab.name), cx, cy - 16 * s);
     const tname = !T ? 'NO ONE IN REACH' : T === Player ? 'YOU' : T === Partner ? Partner.label : `${T.type.toUpperCase()}${T.elite ? ' · ELITE' : ''} · ${Math.round(this.dist(T))} M`;
     const nT = this.targetsFor(ab).length;
-    ctx.font = `${11 * s}px ${FONT.mono}`; ctx.fillStyle = '#f4efe4'; ctx.fillText(nT > 1 ? `◂ ${tname} ▸` : tname, cx, cy + 6 * s);
+    ctx.font = `${11 * s}px ${FONT.mono}`; ctx.fillStyle = '#f4efe4'; ctx.fillText(HUD.lc(nT > 1 ? `◂ ${tname} ▸` : tname), cx, cy + 6 * s);
     if (c) {
       const pre = ab.id === 'heal' ? `+${8 * c.w} HP` : ab.id === 'lance' ? `${25 + 18 * c.w} DAMAGE` : ab.id === 'launch' ? `${c.w} WEIGHT UP` : '';
-      ctx.fillStyle = COL.gold; ctx.font = `${16 * s}px ${FONT.num}`; ctx.fillText(`${c.w} WEIGHT · ${pre}`, cx, cy + 28 * s);
+      ctx.fillStyle = COL.gold; ctx.font = `${16 * s}px ${FONT.num}`; ctx.fillText(HUD.lc(`${c.w} WEIGHT · ${pre}`), cx, cy + 28 * s);
       ctx.lineWidth = 4 * s; ctx.strokeStyle = ab.color; ctx.beginPath(); ctx.arc(cx, cy, R - 44 * s, -Math.PI / 2, -Math.PI / 2 + TAU * ((c.w % 10) / 10 || 1)); ctx.stroke();
     } else {
       ctx.fillStyle = 'rgba(244,239,228,0.55)'; ctx.font = `${10 * s}px ${FONT.mono}`;
       const lines = wrapWords(ab.desc, 34); lines.forEach((l, i) => ctx.fillText(l, cx, cy + (26 + i * 13) * s));
-      ctx.fillStyle = COL.gold; ctx.fillText(`MOUSE: POINT · SCROLL: TARGET · LET GO: READY · TAP ${Input.label('ability')}: USE · ${Input.label('use')}${ab.charge ? ' HOLD: POUR MORE' : ': USE'}`, cx, cy + R + 66 * s);
+      ctx.fillStyle = COL.gold; ctx.fillText(HUD.code ? `mouse: point · scroll: target · let go: ready · tap [${Input.label('ability')}]: use · [${Input.label('use')}]${ab.charge ? ' hold: pour more' : ': use'}` : `MOUSE: POINT · SCROLL: TARGET · LET GO: READY · TAP ${Input.label('ability')}: USE · ${Input.label('use')}${ab.charge ? ' HOLD: POUR MORE' : ': USE'}`, cx, cy + R + 66 * s);
     }
     // the target, in the world
     if (T && T !== Player) {
@@ -19774,10 +20008,10 @@ const Abilities = {
     ctx.save(); ctx.globalAlpha = ok ? 1 : 0.45;
     ctx.fillStyle = 'rgba(12,10,16,0.75)'; ctx.beginPath(); ctx.arc(x - r, y - r, r, 0, TAU); ctx.fill();
     ctx.lineWidth = 1.5 * s; ctx.strokeStyle = ab.color; ctx.stroke();
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = ab.color; ctx.font = `${16 * s}px ${FONT.num}`; ctx.fillText(ab.glyph, x - r, y - r);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = ab.color; ctx.font = `${HUD.code ? 700 : 400} ${(HUD.code ? 13 : 16) * s}px ${FONT.num}`; ctx.fillText(HUD.glyph(ab), x - r, y - r);
     ctx.textAlign = 'right'; ctx.font = `${10 * s}px ${FONT.mono}`; ctx.fillStyle = '#f4efe4';
-    ctx.fillText(`${ab.name} · ${ab.cost}${ab.charge ? '+' : ''}`, x - 2 * r - 8 * s, y - r - 6 * s);
-    ctx.fillStyle = 'rgba(244,239,228,0.55)'; ctx.fillText(`TAP ${Input.label('ability')} · HOLD: CHOOSE`, x - 2 * r - 8 * s, y - r + 8 * s);
+    ctx.fillText(HUD.lc(`${ab.name} · ${ab.cost}${ab.charge ? '+' : ''}`), x - 2 * r - 8 * s, y - r - 6 * s);
+    ctx.fillStyle = 'rgba(244,239,228,0.55)'; ctx.fillText(HUD.code ? `tap [${Input.label('ability')}] · hold: choose` : `TAP ${Input.label('ability')} · HOLD: CHOOSE`, x - 2 * r - 8 * s, y - r + 8 * s);
     ctx.restore();
   },
   init() {
@@ -22130,7 +22364,7 @@ const Touch = {
       ABILITIES.forEach((ab, i) => {
         const a = -Math.PI / 2 + i / ABILITIES.length * TAU, b = document.createElement('div');
         b.className = 'ab'; b.style.setProperty('--c', ab.color); b.style.left = cx + Math.cos(a) * R0 + 'px'; b.style.top = cy + Math.sin(a) * R0 + 'px';
-        b.innerHTML = `<div>${ab.glyph}<small>${ab.name} ${ab.cost}${ab.charge ? '+' : ''}</small></div>`;
+        b.innerHTML = `<div>${HUD.glyph(ab)}<small>${ab.name} ${ab.cost}${ab.charge ? '+' : ''}</small></div>`;
         b.addEventListener('pointerdown', (e) => {
           e.preventDefault(); e.stopPropagation(); try { b.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
           if (Abilities.sel !== i) { Abilities.sel = i; Abilities.tgtI = Abilities.defaultTarget(ab, Abilities.targetsFor(ab)); }
@@ -23036,7 +23270,7 @@ const Viewer = {
   // the installable app (manifest.webmanifest): on an iPhone, the only way to a truly full screen
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   const fontsReady = document.fonts && document.fonts.load
-    ? Promise.all(['40px "Anton"', '600 20px "Shippori Mincho B1"', '12px "Chivo Mono"'].map((f) => document.fonts.load(f)).concat(document.fonts.load('800 80px "Shippori Mincho B1"', '応'))).catch(() => {})
+    ? Promise.all(['40px "Anton"', '600 20px "Shippori Mincho B1"', '12px "Chivo Mono"', '400 12px "JetBrains Mono"', '600 12px "JetBrains Mono"', '600 20px "Saira Condensed"'].map((f) => document.fonts.load(f))).catch(() => {})
     : Promise.resolve();
   Promise.race([fontsReady, new Promise((r) => setTimeout(r, 1500))]).then(() => Menu.setReady());
 })();

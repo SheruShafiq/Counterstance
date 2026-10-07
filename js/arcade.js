@@ -166,8 +166,8 @@ const Arcade = {
     ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
     ctx.font = `${30 * s}px ${FONT.num}`; ctx.fillStyle = COL.paper; ctx.fillText(Math.round(this.shown).toLocaleString('en-US'), W - 34 * s, 98 * s);
     const m = this.mult();
-    ctx.font = `${txs(12, s)}px ${FONT.mono}`; ctx.fillStyle = m > 1.4 ? COL.gold : 'rgba(244,239,228,0.6)'; ctx.fillText(`SCORE ×${m.toFixed(2)}${Net.connected ? ' · TOGETHER' : ''}`, W - 34 * s, 122 * s);
-    ctx.fillStyle = 'rgba(244,239,228,0.4)'; ctx.fillText(`BEST ${this.best.toLocaleString('en-US')}`, W - 34 * s, 140 * s);
+    ctx.font = `${txs(12, s)}px ${FONT.mono}`; ctx.fillStyle = m > 1.4 ? COL.gold : 'rgba(244,239,228,0.6)'; ctx.fillText(HUD.lc(`SCORE ×${m.toFixed(2)}${Net.connected ? ' · TOGETHER' : ''}`), W - 34 * s, 122 * s);
+    ctx.fillStyle = 'rgba(244,239,228,0.4)'; ctx.fillText(HUD.lc(`BEST ${this.best.toLocaleString('en-US')}`), W - 34 * s, 140 * s);
     // the boss's bar
     const b = this.boss;
     if (b && b.alive) {

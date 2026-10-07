@@ -34,6 +34,8 @@ canvas { display: block; width: 100%; height: 100%; }
 .press::before, .press::after { content: ""; width: 46px; border-top: 1px solid rgba(242,241,236,0.35); }
 .press i { width: 7px; height: 7px; background: var(--sig); animation: br 1.4s ease-in-out infinite; }
 @keyframes br { 50% { opacity: 0.2; } }
+.cut { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.6s ease-out; z-index: 4; } .cut.on { opacity: 1; transition: opacity 0.16s ease-in; }
+.skip { position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); font: 400 11px/1 "JetBrains Mono"; letter-spacing: 0.08em; color: var(--t4); white-space: nowrap; }
 .foot { position: absolute; right: 56px; bottom: 46px; font: 400 12px/1.8 "JetBrains Mono"; color: var(--t4); text-align: right; }
 .foot b { font-weight: 400; color: var(--t3); }
 .lab { position: absolute; font: 400 11px/1.3 "JetBrains Mono"; color: var(--t3); white-space: nowrap; transform: translate(8px, -50%); transition: opacity 0.4s; }
@@ -85,6 +87,7 @@ canvas { display: block; width: 100%; height: 100%; }
 <body>
 <canvas id="c"></canvas>
 <div class="boot" id="boot"></div>
+<div class="cut" id="cut"></div>
 <div class="ui" id="ui">
   <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
   <div class="stamp fade" id="stamp"><span class="c">// sol · to scale · epoch </span><span class="n" id="epoch">7755.000</span>
@@ -97,6 +100,7 @@ canvas { display: block; width: 100%; height: 100%; }
     <div class="l l3">COUNTERSTANCE<sup>v7645</sup></div>
   </div>
   <div class="press fade" id="press"><i></i>Press any key</div>
+  <div class="skip fade" id="skip" style="opacity:0">press any key to skip</div>
   <div class="foot fade" id="foot"><b>build 0.9.7645</b> · a1f3c9e</div>
   <div class="term" id="term"><span class="ps">tombaugh@pluto:~$</span> <span class="cmd" id="typed"></span>
 <span class="dim">usage: counterstance &lt;command&gt; [flags]</span>
@@ -299,6 +303,13 @@ E.m.quaternion.setFromUnitVectors(new V3(0, 1, 0), EPOLE); // its axis
 // on the equator, and from the opening's camera that's edge-on, 0.6°). Two rails, segmented modules, eight hubs; lit by the Sun as metal,
 // dark where Earth's shadow falls across it, its windows glowing everywhere; the beam lands on the hub facing the Sun
 const tilt = new THREE.Group(); E.g.add(tilt); E.tilt = tilt;
+// which ring (2026-10-07, the user: "something about it's ring still doesnt feel quite right, it looks unrealistic"): 'station' the inclined
+// one above; 'eq' a real orbital ring (Paul Birch, 1982): on the equator, where anything that circles a planet whole has to sit, turning with
+// the ground and hung with space elevators down to it. Seen from the ecliptic in early January the equator opens ~23° to the camera (the
+// solstice tips the pole along the Sun line), so the opening's camera comes down to the ecliptic for it: OPEN_EQ, the up of its view. Keys 7, 8
+let RING = Q.get('ring') === 'eq' ? 'eq' : 'station'; const OPEN_EQ = Q.has('openeq') ? +Q.get('openeq') : 0;
+const tethers = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xd8e4f0, opacity: 0.32, ...add })); tilt.add(tethers);
+{ const v = []; for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2 + 0.2; for (const dx of [-0.004, 0.004]) { const c = Math.cos(a + dx), sn = Math.sin(a + dx); v.push(c * RE * 1.001, 0, sn * RE * 1.001, c * RE * 1.49, 0, sn * RE * 1.49); } } tethers.geometry.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); } // two cables each, a hair apart
 const ringMat = new THREE.ShaderMaterial({ ...add, side: THREE.DoubleSide, uniforms: { sun: { value: new V3(1, 0, 0) }, center: { value: new V3() }, re: { value: RE }, k: { value: 1 } },
   vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 vL; varying vec3 vP; void main(){ vL = position; vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;\n#include <logdepthbuf_vertex>\n}',
   fragmentShader: '#include <logdepthbuf_pars_fragment>\nuniform vec3 sun; uniform vec3 center; uniform float re; uniform float k; varying vec3 vL; varying vec3 vP;\nfloat h(float n){ return fract(sin(n * 91.7) * 43758.5); }\nvoid main(){\n#include <logdepthbuf_fragment>\nfloat r = length(vL.xy) / re, a = atan(vL.y, vL.x) / 6.2831853 + 0.5;\n float rail = smoothstep(0.012, 0.0, abs(r - 1.505)) + smoothstep(0.012, 0.0, abs(r - 1.595)) + 0.6 * smoothstep(0.004, 0.0, abs(r - 1.55));\n float seg = a * 720.0, si = floor(seg), sf = fract(seg), mod_ = step(0.08, sf) * step(sf, 0.92) * step(1.515, r) * step(r, 1.585);\n vec3 p = vP - center; float s = dot(p, sun); float lit = (s > 0.0 || length(p - s * sun) > re) ? 1.0 : 0.0;\n float body = (0.35 * mod_ + rail) * (0.12 + 0.88 * lit * (0.55 + 0.45 * abs(dot(normalize(cross(dFdx(vP), dFdy(vP))), sun))));\n float win = mod_ * step(0.55, h(si)) * step(abs(r - 1.55), 0.022) * (0.6 + 0.4 * h(si + 7.0));\n vec3 c = vec3(0.78, 0.74, 0.66) * body + vec3(1.0, 0.78, 0.48) * win * 0.9;\n gl_FragColor = vec4(c * k * 0.6, 1.0); }' });
@@ -327,13 +338,14 @@ function updatePlanets(year, tailA) {
   const mp = MK.geometry.attributes.position.array, mc = MK.geometry.attributes.color.array, c = new THREE.Color(), h = innerHeight * DPR, fov = Math.tan(cam.fov * d2r / 2);
   PL.forEach((o, i) => { const p = P[o.k]; helio(o.el, year, p.g.position); mp.set([p.g.position.x, p.g.position.y, p.g.position.z], i * 3);
     const px = p.r / Math.max(1e-12, cam.position.distanceTo(p.g.position)) / fov * h / 2, k = Math.max(0, Math.min(1, (3 - px) / 2));
-    if (o.k === 'earth') { const lk = Math.max(0, Math.min(1, (px - 3) / 14)); E.m.material.uniforms.lights.value = lk; ringMat.uniforms.k.value = lk; for (const hb of E.hubs) hb.material.opacity = 0.8 * lk; } /* a shrinking Earth's lights fade, or they pile into one bright pixel and the bloom draws it as a square (2026-10-07: "they booth become light squares") */ c.set(o.col).multiplyScalar(k); mc.set([c.r, c.g, c.b], i * 3);
+    if (o.k === 'earth') { const lk = Math.max(0, Math.min(1, (px - 3) / 14)); E.m.material.uniforms.lights.value = lk; ringMat.uniforms.k.value = lk; tethers.material.opacity = 0.32 * lk; for (const hb of E.hubs) hb.material.opacity = 0.8 * lk; } /* a shrinking Earth's lights fade, or they pile into one bright pixel and the bloom draws it as a square (2026-10-07: "they booth become light squares") */ c.set(o.col).multiplyScalar(k); mc.set([c.r, c.g, c.b], i * 3);
     const pos = p.tail.geometry.attributes.position.array; for (let j = 0; j < TN; j++) { const back = TAIL_Y * j / (TN - 1); helio(o.el, year - back, tv).addScaledVector(HEAD, -V_SUN * back); pos.set([tv.x, tv.y, tv.z], j * 3); }
     p.tail.geometry.attributes.position.needsUpdate = true; p.tail.material.opacity = tailA; });
   MK.geometry.attributes.position.needsUpdate = true; MK.geometry.attributes.color.needsUpdate = true; sunTail.material.opacity = tailA; headLine.material.opacity = tailA;
   // the beam: from the Sun's face to the ring city
   const e = P.earth.g.position, dir = tv.copy(e).normalize(), a = dir.clone().multiplyScalar(RSUN * 1.05), rn = new V3(0, 1, 0).applyQuaternion(E.tilt.quaternion), toS = dir.clone().negate(), rq = toS.clone().addScaledVector(rn, -toS.dot(rn)).normalize(), b = e.clone().addScaledVector(rq, RE * 1.55), len = a.distanceTo(b); // the receiver: the ring's point nearest the Sun
   E.m.quaternion.setFromUnitVectors(new V3(0, 1, 0), EPOLE).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), ((year - 7645) * 366.256 % 1) * Math.PI * 2)); // a sidereal day per turn, on its real axis
+  if (RING === 'eq') E.tilt.quaternion.copy(E.m.quaternion); // the orbital ring and its elevators turn with the ground they hang from
   E.m.material.uniforms.sun.value.copy(toS); ringMat.uniforms.sun.value.copy(toS); ringMat.uniforms.center.value.copy(e);
   beam.core.position.copy(a).add(b).multiplyScalar(0.5); beam.core.scale.set(RE * 0.035, len, RE * 0.035); beam.core.quaternion.setFromUnitVectors(new V3(0, 1, 0), b.clone().sub(a).normalize());
   beam.line.geometry.attributes.position.setXYZ(0, a.x, a.y, a.z); beam.line.geometry.attributes.position.setXYZ(1, b.x, b.y, b.z); beam.line.geometry.attributes.position.needsUpdate = true;
@@ -416,6 +428,7 @@ const Snd = (() => {
   const N = (n) => 27.5 * Math.pow(2, n / 12); // semitones above A0
   const CH = { open: [12, 19, 24, 27, 31], whole: [8, 15, 20, 24, 27, 32, 36], flight: [10, 17, 22, 26, 29, 34], cold: [27, 34, 39, 43] }; // the cold chord now C3-E4 (it was C5-E6) // Am, F(add9), G, C high
   const lin = (g, v, t, d = 0.05) => g.gain.setTargetAtTime(v, t, d);
+  const live = [], keep = (...gs) => { live.push(...gs); if (live.length > 60) live.splice(0, live.length - 60); }; // the hits still sounding, for a skip to silence
   function init() {
     if (ac) { ac.resume(); return; }
     ac = new (window.AudioContext || window.webkitAudioContext)();
@@ -471,11 +484,11 @@ const Snd = (() => {
   function braam(t, root, level = 0.34, len = 7, bend = 1) {
     const g = ac.createGain(); g.gain.value = 0; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2; const sh = shaper(set === 'abyss' ? 5 : 2.5);
     for (const [mul, dt] of [[1, -9], [1, 8], [2, -6], [2, 7], [3, 0], [4, 5]]) { const o = mkOsc('sawtooth', root * mul); o.detune.value = dt; if (bend !== 1) o.frequency.exponentialRampToValueAtTime(root * mul * bend, t + len * 0.6); o.connect(sh); o.start(t); o.stop(t + len + 2); }
-    sh.connect(lp); lp.connect(g); g.connect(dry); g.connect(wet);
+    sh.connect(lp); lp.connect(g); g.connect(dry); g.connect(wet); keep(g);
     lp.frequency.setValueAtTime(110, t); lp.frequency.exponentialRampToValueAtTime(1500, t + 0.42); lp.frequency.exponentialRampToValueAtTime(240, t + len * 0.7);
     env(g, t, 0.18, (set === 'abyss' ? 1.25 : 1) * level, len);
-    const s = mkOsc('sine', root), sg = ac.createGain(); s.frequency.setValueAtTime(root, t); s.frequency.exponentialRampToValueAtTime(root * 0.62, t + len * 0.6); s.connect(sg); sg.connect(dry); env(sg, t, 0.08, Math.min(1, level * 2.8), len * 0.7); s.start(t); s.stop(t + len);
-    const nz = src(brown), nl = ac.createBiquadFilter(); nl.type = 'lowpass'; nl.frequency.value = 220; const ng = ac.createGain(); nz.connect(nl); nl.connect(ng); ng.connect(dry); ng.connect(wet); env(ng, t, 0.2, Math.min(0.8, level * 1.8), len * 0.45); nz.start(t); nz.stop(t + len);
+    const s = mkOsc('sine', root), sg = ac.createGain(); s.frequency.setValueAtTime(root, t); s.frequency.exponentialRampToValueAtTime(root * 0.62, t + len * 0.6); s.connect(sg); sg.connect(dry); keep(sg); env(sg, t, 0.08, Math.min(1, level * 2.8), len * 0.7); s.start(t); s.stop(t + len);
+    const nz = src(brown), nl = ac.createBiquadFilter(); nl.type = 'lowpass'; nl.frequency.value = 220; const ng = ac.createGain(); nz.connect(nl); nl.connect(ng); ng.connect(dry); ng.connect(wet); keep(ng); env(ng, t, 0.2, Math.min(0.8, level * 1.8), len * 0.45); nz.start(t); nz.stop(t + len);
   }
   const env = (g, t0, a, peak, d) => { g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + d); };
   return {
@@ -497,10 +510,10 @@ const Snd = (() => {
     tick(f = 1600, k = 1) { if (!on()) return; const t = ac.currentTime, o = mkOsc('sine', f), g = ac.createGain(); o.connect(g); g.connect(dry); g.connect(wet); env(g, t, 0.002, 0.05 * k, 0.06); o.start(t); o.stop(t + 0.1); },
     select() { if (!on()) return; const t = ac.currentTime; [[N(60), 0], [N(67), 0.08]].forEach(([f, d]) => { const o = mkOsc('sine', f), g = ac.createGain(); o.connect(g); g.connect(dry); g.connect(wet); env(g, t + d, 0.004, 0.07, 0.3); o.start(t + d); o.stop(t + d + 0.5); }); },
     // the jump: a reversed swell into the flight's chord
-    go() { if (!on()) return; const t = ac.currentTime, n = src(white), hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.setValueAtTime(400, t); hp.frequency.exponentialRampToValueAtTime(4000, t + 1.4); const g = ac.createGain(); n.connect(hp); hp.connect(g); g.connect(wet); g.connect(dry);
+    go() { if (!on()) return; const t = ac.currentTime, n = src(white), hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.setValueAtTime(400, t); hp.frequency.exponentialRampToValueAtTime(4000, t + 1.4); const g = ac.createGain(); n.connect(hp); hp.connect(g); g.connect(wet); g.connect(dry); keep(g);
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 1.4); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.8); n.start(t); n.stop(t + 2);
       lin(beam, 0, t, 0.3); setChord('flight', 3, 0.1); braam(t + 0.05, N(10), 0.26, 6, 0.84); },
-    flight(speed) { if (!on()) return; const t = ac.currentTime, sp = Math.min(1.2, speed), F = flightV; phase = (phase + sp * 0.012) % 1;
+    flight(speed) { if (!on() || !Number.isFinite(speed)) return; const t = ac.currentTime, sp = Math.min(1.2, speed), F = flightV; phase = (phase + sp * 0.012) % 1;
       F.vs.forEach((v) => { const oct = (v.i + phase) % 8, f = 24 * Math.pow(2, oct), x = (oct - 4) / 1.6; v.o.frequency.setTargetAtTime(f, t, 0.02); v.og.gain.setTargetAtTime(Math.exp(-x * x) * 0.09, t, 0.05); });
       lin(F.g, 0.6 * Math.min(1, sp * 1.4), t, 0.15); lin(F.rg, 0.4 * sp, t, 0.1); lin(F.agn, 0.07 * sp, t, 0.1); F.ab.frequency.setTargetAtTime(500 + 1800 * sp, t, 0.1); },
     // the arrival: a deep impact under a reversed cymbal, then Pluto's cold chord
@@ -508,12 +521,15 @@ const Snd = (() => {
       lin(flightV.g, 0, t0, 0.06); lin(flightV.rg, 0, t0, 0.08); lin(flightV.agn, 0, t0, 0.06); chord.out.gain.setTargetAtTime(0.003, t0, 0.05);
       braam(t, N(3), 0.4, 5.5);
       setTimeout(() => setChord('cold', 5, 0.07), 340); lin(sub.g, 0.08, t + 1, 3); sub.frequency.setTargetAtTime(N(3), t, 2); },
+    // a skip: everything out in a few hundredths, the hall left to ring under the cut; the arrival's hit follows
+    skip() { if (!on()) return; const t = ac.currentTime; for (const g of live.splice(0)) { const p = g.gain; if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else p.cancelScheduledValues(t); p.setTargetAtTime(0.0001, t, 0.03); }
+      for (const g of [beam, sub.g, flightV.g, flightV.rg, flightV.agn, chord.out]) lin(g, 0, t, 0.03); },
     update() {},
   };
 })();
 
 // ═══ the camera ═══
-const ui = Object.fromEntries(['press', 'logo', 'term', 'stamp', 'foot', 'where', 'again', 'rate', 'epoch', 'typed', 'boot', 'tgt', 'wr'].map((k) => [k, document.getElementById(k)]));
+const ui = Object.fromEntries(['press', 'logo', 'term', 'stamp', 'foot', 'where', 'again', 'rate', 'epoch', 'typed', 'boot', 'tgt', 'wr', 'cut', 'skip'].map((k) => [k, document.getElementById(k)]));
 ui.logo.dataset.v = Q.get('logo') || '1';
 // one prompt (2026-10-07: "Why are there two press any keys now...?"): a browser starts sound only on a key, so the title waits on black
 // with the logo and PRESS ANY KEY; that key starts the sound and the opening, which then runs on by itself to Pluto (any key skips ahead)
@@ -533,13 +549,31 @@ const easeIO = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
 const PULL = 16, HOLD = 9, D0 = RE * 7, FLY = 8, ARC = Q.has('arc') ? +Q.get('arc') * d2r : -0.25;
 const GATE = !STILL && !Q.has('nogate'); let state = STILL === 'wide' ? 'wide' : GATE ? 'boot' : 'pull', T = STILL === 'wide' ? PULL : 0, fT = 0, flight = null, active = 1, vis = 1, tailK = 0;
 const camPos = new V3(), camLook = new V3();
-function go() {
-  if (state !== 'pull' && state !== 'wide') return; state = 'fly'; Snd.go(); fT = 0;
+const pullRate = (u) => Math.exp(Math.log(1 / 8766) + (Math.log(0.1) - Math.log(1 / 8766)) * sm(0.15, 0.9, u)); // an hour a second near Earth, a year in ten seconds wide
+const flyRate = (v) => Math.exp(Math.log(1 / 31557600) + (Math.log(0.1) - Math.log(1 / 31557600)) * v); // time slows back to real time as you arrive: the opening, mirrored
+const flyDist = (u, d0) => { const f = Math.pow(sm(0, 1, u), 1.6), k = 1 - (1 - f) * (1 - f); return d0 * Math.pow(3.3 * P.pluto.r / d0, k); };
+// any key once the opening runs skips it (2026-10-07: "Don't let the user input decide when we should start transitioning to pluto, let
+// the whole sequence play out at the perfect pace ... with an option to skip if any other key is pressed"; a key used to start the flight
+// from wherever the camera was, and the sounds piled up). A cut to black, the clock run forward as the opening would have, the arrival.
+let cutting = false;
+function skip() {
+  if (cutting || !['pull', 'wide', 'fly'].includes(state)) return; cutting = true; Snd.skip(); ui.cut.classList.add('on'); ui.skip.style.opacity = 0;
+  setTimeout(() => {
+    const step = 1 / 30, d0 = state === 'fly' ? flight.d0 : new V3().copy(wideLook).addScaledVector(wideDir, WIDE[2]).distanceTo(P.pluto.g.position);
+    if (state !== 'fly') { for (let t = T; t < PULL; t += step) YEAR += pullRate(t / PULL) * step; YEAR += 0.1 * Math.max(0, PULL + HOLD - Math.max(T, PULL)); }
+    for (let t = state === 'fly' ? fT : 0; t < FLY * 0.88; t += step) YEAR += flyRate(sm(Math.log(0.25), Math.log(5), Math.log(flyDist(t / FLY, d0)))) * step;
+    if (state !== 'fly') { state = 'wide'; T = PULL + HOLD; camPos.copy(wideLook).addScaledVector(wideDir, WIDE[2]); camLook.copy(wideLook); cam.position.copy(camPos); go(true); }
+    fT = FLY * 0.88; vis = 0; tailK = 0; Snd.bloomed = Snd.labelled = true; arrive(); cutting = false; // the last second of the approach plays under the fade-in
+    requestAnimationFrame(() => ui.cut.classList.remove('on'));
+  }, 200);
+}
+function go(quiet) {
+  if (state !== 'pull' && state !== 'wide') return; state = 'fly'; if (!quiet) Snd.go(); fT = 0;
   const pp = P.pluto.g.position; flight = { from: cam.position.clone(), look0: camLook.clone(), d0: cam.position.distanceTo(pp), dir0: cam.position.clone().sub(pp).normalize(), visT: 1 }; setPluto(flight.dir0);
   for (const k of ['press', 'foot']) ui[k].style.opacity = 0; ui.logo.style.opacity = 0; // the readouts stay through the flight, counting down
 }
 function arrive() { // in steps: the logo, then the prompt typing, then the output printed line by line, then where you are
-  state = 'menu'; ui.logo.classList.add('small'); Snd.arrive(); ui.stamp.style.opacity = 0;
+  state = 'menu'; ui.skip.style.opacity = 0; ui.logo.classList.add('small'); Snd.arrive(); ui.stamp.style.opacity = 0;
   { const pe = P.pluto.g.position.distanceTo(P.earth.g.position); ui.wr.textContent = `r = ${P.pluto.g.position.length().toFixed(1)} au · light from earth ${(pe * 499.005 / 3600).toFixed(1)} h`; }
   const outLines = [...ui.term.querySelectorAll('.dim, .row, .ps2')]; outLines.forEach((l) => l.classList.add('hid'));
   setTimeout(() => { ui.logo.style.opacity = 1; }, 200);
@@ -548,10 +582,10 @@ function arrive() { // in steps: the logo, then the prompt typing, then the outp
       setTimeout(() => { Snd.key(0.9); outLines.forEach((l, j) => setTimeout(() => { l.classList.remove('hid'); Snd.tick(1500 + j * 90, 0.35); }, 120 + j * 70)); }, 260); } }, 48 + Math.random() * 30); }, 900);
   setTimeout(() => { ui.where.classList.add('on'); ui.again.classList.add('on'); }, 2600);
 }
-function reset() { state = 'pull'; T = 0; active = 1; Snd.reset(); flight = null; cam.fov = cam2.fov = 36; cam.updateProjectionMatrix(); cam2.updateProjectionMatrix(); ui.stamp.style.opacity = 1; cam.up.set(0, 1, 0); ui.logo.classList.remove('small'); ui.logo.style.opacity = 1; ui.term.classList.remove('on'); ui.where.classList.remove('on'); ui.again.classList.remove('on'); for (const k of ['stamp', 'foot']) ui[k].style.opacity = 1; }
-function boot() { if (state !== 'boot') return; Snd.init(); state = 'pull'; T = 0; ui.boot.classList.add('gone'); ui.press.style.opacity = 0; for (const k of ['stamp', 'foot']) ui[k].style.opacity = 1; Snd.key(1); }
-addEventListener('keydown', (e) => { if (e.key === 'm') { Snd.mute(); return; } if (e.key === 's') { Snd.toggle(); return; } if (['1', '2', '3'].includes(e.key)) { ui.logo.dataset.v = e.key; return; } if (state === 'boot') return boot(); Snd.key(1); go(); });
-addEventListener('pointerdown', () => { if (state === 'boot') return boot(); Snd.key(1); go(); });
+function reset() { state = 'pull'; T = 0; active = 1; Snd.reset(); flight = null; cam.fov = cam2.fov = 36; cam.updateProjectionMatrix(); cam2.updateProjectionMatrix(); ui.stamp.style.opacity = 1; cam.up.set(0, 1, 0); ui.logo.classList.remove('small'); ui.logo.style.opacity = 1; ui.term.classList.remove('on'); ui.where.classList.remove('on'); ui.again.classList.remove('on'); for (const k of ['stamp', 'foot', 'skip']) ui[k].style.opacity = 1; }
+function boot() { if (state !== 'boot') return; Snd.init(); state = 'pull'; T = 0; ui.boot.classList.add('gone'); ui.press.style.opacity = 0; for (const k of ['stamp', 'foot']) ui[k].style.opacity = 1; ui.skip.style.opacity = 1; Snd.key(1); }
+addEventListener('keydown', (e) => { if (e.key === 'm') { Snd.mute(); return; } if (e.key === 's') { Snd.toggle(); return; } if (['1', '2', '3'].includes(e.key)) { ui.logo.dataset.v = e.key; return; } if (e.key === '7' || e.key === '8') { setRing(e.key === '8' ? 'eq' : 'station'); return; } if (state === 'boot') return boot(); skip(); });
+addEventListener('pointerdown', () => { if (state === 'boot') return boot(); skip(); });
 ui.again.addEventListener('pointerdown', (e) => { e.stopPropagation(); reset(); });
 document.querySelectorAll('.term .row').forEach((r) => r.addEventListener('pointerdown', (e) => { e.stopPropagation(); Snd.select(); }));
 document.querySelectorAll('.term .row').forEach((r) => r.addEventListener('pointerenter', () => { Snd.tick(1400, 0.4); document.querySelectorAll('.term .row').forEach((x) => { x.classList.toggle('on', x === r); x.firstChild.textContent = x === r ? '›' : ' '; }); }));
@@ -567,7 +601,8 @@ updatePlanets(YEAR, 0); frameWide();
 { // the ring city opened toward the opening's camera, ~28° (on the equator it was seen edge-on, a line: "The light ring around earth is too thin")
   const e = P.earth.g.position, away = e.clone().normalize(), dirE = away.clone().addScaledVector(new V3(0, 1, 0), 0.32).addScaledVector(new V3().crossVectors(away, new V3(0, 1, 0)).normalize(), 0.42).normalize();
   const up = new V3(0, 1, 0).addScaledVector(dirE, -dirE.y).normalize(), n = up.multiplyScalar(Math.cos(28 * d2r)).addScaledVector(dirE, Math.sin(28 * d2r)).normalize();
-  E.tilt.quaternion.setFromUnitVectors(new V3(0, 1, 0), n); }
+  E.tiltStation = new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), n); setRing(RING); }
+function setRing(r) { RING = r; tethers.visible = r === 'eq'; if (r === 'station') E.tilt.quaternion.copy(E.tiltStation); } // (the equatorial one turns with Earth, in updatePlanets)
 // Pluto's scene drawn once in the first frame, then drawn over: the GPU builds its pipelines on the first real draw, not on compile, and
 // building them at the hand-over stalled it (~2 s in the profile, 2026-10-07)
 setPluto(); cam2.position.copy(CAMDIR).multiplyScalar(4); cam2.lookAt(0, 0, 0); let warm = true;
@@ -581,11 +616,11 @@ function frame(now) {
   // until u hit start"); the key starts the pull-back from exactly here
   if (state === 'pull' || state === 'wide' || state === 'boot') {
     if (state !== 'boot') T += dt; const u = clamp01(T / PULL); if (u >= 1) state = 'wide';
-    rate = Math.exp(Math.log(1 / 8766) + (Math.log(0.1) - Math.log(1 / 8766)) * sm(0.15, 0.9, u)); // an hour a second near Earth, a year in ten seconds wide
+    rate = pullRate(u);
     tailA = tailK = sm(0.6, 1, u);
     YEAR += dt * rate; helio(P.earth.el, YEAR, P.earth.g.position); // Earth moved first, then the camera placed on it (it was the other
     // way round: the camera aimed at last frame's Earth, a frame's orbital motion behind, which shook as frame times varied: 2026-10-07)
-    const e = P.earth.g.position, away = e.clone().normalize(), dirE = away.clone().addScaledVector(new V3(0, 1, 0), 0.32).addScaledVector(new V3().crossVectors(away, new V3(0, 1, 0)).normalize(), 0.42).normalize();
+    const e = P.earth.g.position, away = e.clone().normalize(), dirE = away.clone().addScaledVector(new V3(0, 1, 0), RING === 'eq' ? OPEN_EQ : 0.32).addScaledVector(new V3().crossVectors(away, new V3(0, 1, 0)).normalize(), 0.42).normalize();
     const k = easeIO(u), dist = D0 * Math.pow(WIDE[2] / D0, k), s = sm(0.08, 1, dist / Math.max(1e-9, wideLook.distanceTo(e))), dir = dirE.clone().lerp(wideDir, sm(0.15, 1, u)).normalize(); // the look point moves only once the view is wide enough to hold the move
     camLook.copy(e).lerp(wideLook, s); camPos.copy(camLook).addScaledVector(dir, dist);
     if (state === 'wide' && T > PULL + HOLD && !STILL) { go(); }
@@ -606,7 +641,7 @@ function frame(now) {
     const F = pp.clone().addScaledVector(dir, dist).negate().add(flight.look0).normalize().lerp(toPluto, sm(0, 0.5, u)).normalize().lerp(fEnd, sm(0.5, 1, u)).normalize();
     flight.visT = sm(Math.log(0.25), Math.log(5), Math.log(dist)); flight.dist = dist;
     { const f = 36 + (FOVEND - 36) * sm(0.45, 1, u); if (cam.fov !== f) { cam.fov = cam2.fov = f; cam.updateProjectionMatrix(); cam2.updateProjectionMatrix(); } }
-    rate = Math.exp(Math.log(1 / 31557600) + (Math.log(0.1) - Math.log(1 / 31557600)) * flight.visT); YEAR += dt * rate; // time slows back to real time as you arrive: the opening, mirrored
+    rate = flyRate(flight.visT); YEAR += dt * rate;
     Snd.flight(Math.abs(Math.log(dist) - (flight.lnd ?? Math.log(dist))) / Math.max(dt, 1e-3) / 4); flight.lnd = Math.log(dist);
     active = dist > 20000 * R ? 1 : 2;
     if (active === 1) { camPos.copy(pp).addScaledVector(dir, dist); camLook.copy(camPos).add(F); cam.up.copy(up); }

@@ -1,5 +1,13 @@
 # To test
 
+## The HUD, the intro skip, the menus by mouse, the ring (2026-10-07; CS-202)
+
+- [ ] **The HUD:** Settings → HUD style: readouts (the default), status line, classic. Fight a few waves in each: does it read at a glance, do the hits, heals, READY and a tier still feel like events? Which one?
+- [ ] **The skip:** press a key on the title, then any key while it flies: a cut to black, the arrival. Settings → Skip the intro: the first key goes straight to Pluto.
+- [ ] **Menus by mouse:** pause (click a command), settings (click a switch, ‹ › on a value, a key's name to rebind), close.
+- [ ] **The ring:** Settings → Earth's ring on the equator, reload: the real orbital ring with its elevators, Earth's tilt showing. Better than the station? Does the opening's sweep still land?
+- [ ] **The icon and the loading veil** (add to the home screen again to see the new icon on the iPhone).
+
 ## Clyde: leaps, his left hand, his parries, the chain (2026-10-07; CS-207, CS-222)
 
 - [ ] **Leaps:** blast along the roof and keep running: past ~9 m/s he leaps, and every landing chips and scorches the roof.

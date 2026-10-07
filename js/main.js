@@ -9,7 +9,7 @@
   // the installable app (manifest.webmanifest): on an iPhone, the only way to a truly full screen
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   const fontsReady = document.fonts && document.fonts.load
-    ? Promise.all(['40px "Anton"', '600 20px "Shippori Mincho B1"', '12px "Chivo Mono"'].map((f) => document.fonts.load(f)).concat(document.fonts.load('800 80px "Shippori Mincho B1"', '応'))).catch(() => {})
+    ? Promise.all(['40px "Anton"', '600 20px "Shippori Mincho B1"', '12px "Chivo Mono"', '400 12px "JetBrains Mono"', '600 12px "JetBrains Mono"', '600 20px "Saira Condensed"'].map((f) => document.fonts.load(f))).catch(() => {})
     : Promise.resolve();
   Promise.race([fontsReady, new Promise((r) => setTimeout(r, 1500))]).then(() => Menu.setReady());
 })();

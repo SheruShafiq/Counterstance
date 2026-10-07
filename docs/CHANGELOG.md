@@ -4,6 +4,14 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-07 · The HUD in the code language, the intro skip, clickable menus, the leftovers, a real ring to compare (CS-202)
+
+- **Asked:** "revamp all the HUD, battle too, and retain if not upgrade the hud animations"; "bits and pieces here and there like the favicon, loading screen"; "they should also still be clickable"; "a way to cut the intro short ... an option to skip if any other key is pressed, and a option in the settings"; the ring "looks unrealistic, where are you getting the ideas from?"; "kanji or katakana" in moves; "The year, how consequential is it?"
+- **Built:** `js/hudcode.js` (after hud.js) and Settings → HUD style (readouts, the default; status line; classic): the title's fonts through one `FONT` table (so Clyde's gun, the co-op bars and the arcade score follow), resolve as 25 cells (lost ones flash and fall out, a heal scans, low pulses red, the hero's mode in inverse video like vim's), a torn signal at the edges for the ink spatter, the streak as a count with `//` comments, READY in inverse video, a tier's brackets bursting, the wave banner typed with a cursor, captions printed in a terminal, words over the fight in Saira caps, gather levels as L2, the abilities' marks as `+ <3 [ ] -> ^ x2`. The status line: mode, name, resolve, Weight's marks and the next Counter, streak, wave, along the bottom.
+- **Built:** the intro: keys no longer launch the flight; any key once it runs cuts to the arrival (`skip()`: sounds silenced, the clock run forward); Settings → Skip the intro. Menus: one click does it (a hover no longer re-renders the rows; ‹ › on values, a key's name rebinds, close clickable). Icons from `icons/icon.svg` (`dev/tools/icons.mjs`), an SVG favicon, the veil as the prompt over a running rule, the manifest's words. Settings → Earth's ring on the equator (Birch's orbital ring with elevators; the camera down to the ecliptic): to compare, off by default.
+- **Checked:** `dev/scenarios/hud-styles.js` (the three styles at five moments, real fights); the skip in the mockup and the game (the arrival lands; one NaN in the flight's sound seen once and guarded); palette, settings and close by mouse in the game; the ring options captured; `dev/check.mjs` 56 pass (new: hudStyles), 2 warn, 0 fail.
+- **Not checked:** played by hand; the phone (touch on lines; the status line's width at 852 px); co-op's partner bar in the new fonts; the equatorial ring's whole sweep (only the waiting shot).
+
 ## 2026-10-07 · The menus as tools, not recolours (CS-202)
 
 - **Asked:** "I noticed your menu redesigns are essentially just re colors, feel free to change whatever, swap the whole UI/UX design".

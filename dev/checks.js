@@ -867,6 +867,17 @@ check('soundLoad', async () => {
 
 // ── Nothing fills the lens (the audit, 2026-10-02): a lamp's head beside the camera filled a fifth of the screen as a flat orange
 // disc, and a body the camera came to rest beside filled a corner; both step out of the picture there, and come back ──
+// the code-language HUD (CS-202, 2026-10-07): the style follows the setting (its getters were once copied as values, so classic never came
+// back), each style draws a fight without an error, and the pause palette's rows survive a hover (a re-render under the pointer ate clicks)
+check('hudStyles', () => {
+  const P = fresh(), out = [], bad = [], was = Settings.get('hudStyle');
+  const e = spawnDummy('ronin', 2, -2, 1); e.shownHpT = 2; Combat.streak = 6; Combat.debt = 9; Game.banner = { text: 'check', t: 0.4, n: 2 };
+  for (const st of [0, 1, 2]) { Settings.v.hudStyle = st; const n0 = __errs.length; let threw = null; try { HUD.draw(); } catch (x) { threw = x.message; }
+    const ok = HUD.code === st > 0 && HUD.line === (st === 2) && FONT.num.includes(st ? 'JetBrains' : 'Anton') && !threw && __errs.length === n0; out.push(`${['classic', 'readouts', 'status line'][st]} ${ok ? 'ok' : 'WRONG' + (threw ? ' ' + threw : '')}`); if (!ok) bad.push('style ' + st); }
+  Settings.v.hudStyle = was; Game.banner = null; Combat.streak = 0; Combat.debt = 0;
+  const v = UIShell.views.pause; if (v) { const keep = UIShell.cur; UIShell.cur = 'pause'; v.q = ''; v.sel = 0; UIShell.palette(v); const r = v.el.querySelectorAll('.sh-row')[1]; if (r) { r.onpointerenter(); const same = v.el.querySelectorAll('.sh-row')[1] === r && v.sel === 1; out.push(`palette hover keeps the row: ${same}`); if (!same) bad.push('palette'); } UIShell.cur = keep; }
+  return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
+});
 check('nearLens', () => {
   const P = fresh(), out = [], bad = [];
   const e = spawnDummy('ronin', 2, -2, 1); e.takeHit({ dmg: 50, dir: [1, 0], power: 1, kind: 'slash' }); __run(2.5);

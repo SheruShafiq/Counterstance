@@ -19,6 +19,18 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-372 | "I must mention again, I FUCKING love our ragdoll system, It has given the game 10x more life." | **approved** (§5, with FB-356) |
 | FB-373 | "Also a sidenote for future, both their clothes, like pants are waay too reactive, ofc the idea is for them to be flowy and animated, but they are waaay too much." | **card** CS-226 (later) |
 
+## 2026-10-07 (in chat): the rest of the UI, the ring, the intro skip, the year, the HUD
+
+| # | The user | Status |
+|---|---|---|
+| FB-365 | "The UI still doesnt feel fully overhauled, I still see bits and pieces here and there like the favicon, loading screen etc" | **built** the icons (the title's prompt and block cursor, from `icons/icon.svg`, `dev/tools/icons.mjs`), an SVG favicon, the loading veil as the title's prompt over a running rule, the manifest (no "A game about answering"), the last 応 seals gone |
+| FB-366 | "I like that the menus are search based, but they should also still be clickable, it's a little unintuitive." | **fixed** a hover re-rendered the list under the pointer, so a click's press and release landed on different rows; now every row, tab and value answers one click (‹ › step a value, a key's name starts its rebind, a switch flips), and close is clickable; a check guards it |
+| FB-367 | "Love the earth, it looks so good, something about it's ring still doesnt feel quite right, it looks unrealistic, where are you getting the ideas from? the lore?" | **answered, options** the storyboard says only "Earth's shining structures and its direct connection to the Sun"; the ring and its tilt were mine (tilted so the camera could see it; nothing real orbits like that). Built the real one to compare: an orbital ring on the equator turning with Earth, hung with space elevators, the camera at the ecliptic so it opens ~23° (Settings → Earth's ring on the equator; mockup keys 7, 8) |
+| FB-368 | "I'd also love a way to cut the intro short ... Don't let the user input decide when we should start transitioning to pluto, let the whole sequence play out at the perfect pace ... with an option to skip if any other key is pressed, and a option in the settings to always skip it for like dev purposes." | **built** keys no longer start the flight; once it runs, any key cuts to black and lands on the arrival (the sounds silenced, the clock run forward as the opening would have); "press any key to skip" shows while it runs; Settings → Skip the intro |
+| FB-369 | "The year, how consequential is it to our plot?" | **answered** very, for the canon, not for play: Pluto's blast is what starts Project_0's war early (prologue 7765, its hero born ~7757); 7645 puts a century in between. Recommended keeping 7755 with the town low on the heart (a ~2.5-day night inside a 6.4-day rotation); QUESTIONS 152 |
+| FB-370 | "Yeah revamp all the HUD, battle too, and retain if not upgrade the hud animations and visuals." | **built** `js/hudcode.js`: Settings → HUD style: readouts (default), status line, classic; every old animation kept or translated (cells falling out, a heal scan, a torn signal for the ink, READY in inverse video, a tier's brackets, the split) |
+| FB-371 | "There's also alot of moves with some kinda kanji or katakana in them, revamp those to match the theme too." | **built** the abilities' marks (✚ ✦ ◈ ➶ ⇡ ✺, likely what read as kanji) as code: `+ <3 [ ] -> ^ x2`; no CJK left in the game's text or fonts (the Japanese serif only in classic); asked which move if any remain |
+
 ## 2026-10-07 (in chat): the meteor, the crater, the point blank, the blasts' arms
 
 | # | The user | Status |

@@ -17,7 +17,7 @@ const UIShell = {
   .sh-ph { color: rgba(242,241,236,0.3); }
   .sh-row { display: grid; grid-template-columns: 22px minmax(120px, auto) 1fr auto; column-gap: 12px; align-items: baseline; padding: 5px 10px 5px 4px; cursor: pointer; }
   .sh-row b { font-weight: 700; font-size: 17px; } .sh-row .d { color: var(--sk-dim); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sh-row .s { color: rgba(242,241,236,0.35); font-size: 12px; }
-  .sh-row.on { background: var(--paper); } .sh-row.on * { color: #000 !important; }
+  .sh-row.on { background: var(--paper); } .sh-row.on * { color: #000 !important; } .sh-row:not(.on):hover { background: rgba(242,241,236,0.08); }
   .sh-row mark { background: none; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
   .sh-hint { font-size: 12px; color: rgba(242,241,236,0.38); padding-top: 4px; border-top: 1px solid var(--sk-faint); }
   .sh-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--sk-faint); font-size: 13px; }
@@ -28,6 +28,8 @@ const UIShell = {
   .sh-ln .v { color: #9fd8ff; } .sh-ln .vt { color: #b7f0c0; } .sh-ln .vf { color: #ff9e9e; } .sh-ln .c { color: rgba(242,241,236,0.32); }
   .sh-ln.on { background: rgba(242,241,236,0.1); box-shadow: inset 2px 0 0 var(--paper); } .sh-ln.on .arrow { color: var(--paper); }
   .sh-ln .arrow { color: transparent; } .sh-ln.wait .v { background: var(--paper); color: #000; }
+  .sh-ln:hover { background: rgba(242,241,236,0.05); } .sh-ln:hover .arrow { color: var(--sk-dim); } .sh-ln .arrow b { font-weight: 400; padding: 0 5px; cursor: pointer; } .sh-ln .arrow b:hover { color: var(--paper); background: rgba(242,241,236,0.16); }
+  .sh-ln span.v[data-c] { cursor: pointer; } .sh-ln span.v[data-c]:hover { box-shadow: inset 0 -1px 0 currentColor; } .sh-x { cursor: pointer; } .sh-x:hover { color: var(--paper) !important; }
   .sh-doc { font-size: 13px; color: var(--sk-dim); min-height: 2.6em; white-space: normal; border-top: 1px solid var(--sk-faint); padding-top: 8px; }
   .sh-log { white-space: pre-wrap; font-size: 15px; line-height: 1.7; }
   .sh-log .fatal { color: #ff8f8f; font-weight: 700; } .sh-log .ok { color: #b7f0c0; font-weight: 700; } .sh-log .big { font: 600 clamp(34px, 6vw, 56px)/1 "Saira Condensed", sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: var(--paper); display: block; margin: 4px 0 10px; }
@@ -56,9 +58,14 @@ const UIShell = {
     const keys = { resume: 'esc', 'quit to title': '', 'co-op': 'F2' };
     v.el.innerHTML = `<div class="sh-in"><span class="p">›</span><span>${this.esc(v.q)}${v.q ? '' : '<span class="sh-ph">type a command</span>'}<span class="sh-cur"></span></span></div>
       <div>${v.items.map((r, i) => `<div class="sh-row${i === v.sel ? ' on' : ''}" data-i="${i}"><span>${i === v.sel ? '›' : ''}</span><b>${mark(r.k)}</b><span class="d">${this.esc(r.d)}</span><span class="s">${keys[r.k] || ''}</span></div>`).join('') || '<div class="sh-dim">no command matches</div>'}</div>
-      <div class="sh-hint">type to filter · ↑↓ choose · enter run · esc resume</div>`;
-    v.el.querySelectorAll('.sh-row').forEach((el) => { el.onpointerenter = () => { v.sel = +el.dataset.i; this.palette(v); }; el.onclick = (e) => { e.stopPropagation(); v.sel = +el.dataset.i; this.run(v); }; });
+      <div class="sh-hint">type to filter · ↑↓ or click · enter run · <span class="sh-x" data-close>esc resume</span></div>`;
+    v.el.querySelector('[data-close]').onclick = (e) => { e.stopPropagation(); Menu.goBack(); };
+    this.clicks(v, () => this.run(v));
+    v.el.querySelector('.sh-in').onclick = (e) => e.stopPropagation();
   },
+  // rows answer the mouse as well as the keys (2026-10-07: "they should also still be clickable"): a hover moves the highlight in place
+  // (re-rendering under the pointer split a click's press and release across two rows, so it never counted), a click runs it
+  clicks(v, run) { const rows = [...v.el.querySelectorAll('.sh-row')]; rows.forEach((el) => { el.onpointerenter = () => { v.sel = +el.dataset.i; rows.forEach((r) => { const on = r === el; r.classList.toggle('on', on); r.firstElementChild.textContent = on ? '›' : ''; }); }; el.onclick = (e) => { e.stopPropagation(); v.sel = +el.dataset.i; run(); }; }); },
   config(v) { // settings.toml and keybindings.json, edited in place
     const lines = []; let n = 0;
     if (this.file === 'settings') {
@@ -71,7 +78,7 @@ const UIShell = {
         if (inp.type === 'checkbox') { val = inp.checked ? 'true' : 'false'; cls = inp.checked ? 'vt' : 'vf'; }
         else if (inp.tagName === 'SELECT') val = `"${inp.options[inp.selectedIndex] ? inp.options[inp.selectedIndex].text : inp.value}"`;
         else val = out && out.textContent ? out.textContent : inp.value;
-        lines.push({ t: 'set', inp, d: d || label, html: `<span class="k">${this.snake(label)}</span> = <span class="${cls}">${this.esc(val)}</span><span class="arrow">  ‹ ›</span>` });
+        lines.push({ t: 'set', inp, d: d || label, html: `<span class="k">${this.snake(label)}</span> = <span class="${cls}">${this.esc(val)}</span>${inp.type === 'checkbox' ? '<span class="arrow">  ⏎ toggle</span>' : '<span class="arrow">  <b data-n="-1">‹</b><b data-n="1">›</b></span>'}` });
       }
     } else {
       lines.push({ t: 'sec', html: '<span class="c">// keyboard · mouse, gamepad. enter: rebind the selected one</span>' }); lines.push({ t: 'sec', html: '{' });
@@ -79,7 +86,7 @@ const UIShell = {
         if (tr.classList.contains('grp')) { lines.push({ t: 'sec', html: `  <span class="c">// ${this.esc(tr.textContent.trim().toLowerCase())}</span>` }); continue; }
         const tds = tr.querySelectorAll('td'), bs = tr.querySelectorAll('.bind'); if (!tds.length) continue;
         const col = v.col || 0, names = [...bs].map((b) => this.esc(b.textContent.trim() || '—'));
-        lines.push({ t: 'bind', bs, d: tds[0].textContent, html: `  <span class="k">"${this.snake(tds[0].textContent.split(/[(·]/)[0])}"</span>: [${names.map((nm, i) => `<span class="v"${i === col ? ' data-col' : ''}>"${nm}"</span>`).join(', ')}],` });
+        lines.push({ t: 'bind', bs, d: tds[0].textContent, html: `  <span class="k">"${this.snake(tds[0].textContent.split(/[(·]/)[0])}"</span>: [${names.map((nm, i) => `<span class="v" data-c="${i}"${i === col ? ' data-col' : ''}>"${nm}"</span>`).join(', ')}],` });
       }
       lines.push({ t: 'sec', html: '}' }); lines.push({ t: 'blank' });
       lines.push({ t: 'reset', d: 'every binding back to its default', html: '<span class="c">// </span><span class="k">reset to defaults</span>' });
@@ -87,11 +94,15 @@ const UIShell = {
     v.lines = lines; const pick = lines.map((l, i) => ['set', 'bind', 'reset'].includes(l.t) ? i : -1).filter((i) => i >= 0); v.pick = pick;
     v.sel = Math.max(0, Math.min(v.sel, pick.length - 1)); const on = pick[v.sel];
     const msg = this.file === 'keys' ? (document.getElementById('bind-msg') || {}).textContent : '';
-    v.el.innerHTML = `<div class="sh-tabs"><span data-f="settings" class="${this.file === 'settings' ? 'on' : ''}">settings.toml</span><span data-f="keys" class="${this.file === 'keys' ? 'on' : ''}">keybindings.json</span><span class="sh-faint" style="margin-left:auto">tab switches · esc saves and closes</span></div>
+    v.el.innerHTML = `<div class="sh-tabs"><span data-f="settings" class="${this.file === 'settings' ? 'on' : ''}">settings.toml</span><span data-f="keys" class="${this.file === 'keys' ? 'on' : ''}">keybindings.json</span><span class="sh-faint sh-x" data-close style="margin-left:auto">tab switches · esc saves and closes ×</span></div>
       <div class="sh-file">${lines.map((l, i) => `<div class="sh-ln${i === on ? ' on' : ''}${l.t === 'bind' && l.bs && [...l.bs].some((b) => b.classList.contains('wait')) ? ' wait' : ''}" data-l="${i}"><i>${++n}</i><span>${l.html || ''}</span></div>`).join('')}</div>
       <div class="sh-doc">${this.esc(msg || (lines[on] && lines[on].d) || '')}</div>`;
     v.el.querySelectorAll('.sh-tabs span[data-f]').forEach((t) => { t.onclick = (e) => { e.stopPropagation(); this.switchFile(t.dataset.f); }; });
-    v.el.querySelectorAll('.sh-ln').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); const k = pick.indexOf(+el.dataset.l); if (k < 0) return; if (k === v.sel) this.enter(v); else { v.sel = k; this.config(v); } }; });
+    v.el.querySelector('[data-close]').onclick = (e) => { e.stopPropagation(); Menu.goBack(); };
+    // one click does it: a switch flips, ‹ › step a value, a key's name starts its rebind; anywhere else on a line selects it
+    v.el.querySelectorAll('.sh-ln').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); const k = pick.indexOf(+el.dataset.l); if (k < 0) return; v.sel = k; const l = lines[+el.dataset.l], n = e.target.closest('[data-n]'), c = e.target.closest('[data-c]');
+      if (l.t === 'set' && n) { this.nudge(l.inp, +n.dataset.n); this.config(v); } else if (l.t === 'set' && l.inp.type === 'checkbox' || l.t === 'reset') this.enter(v); else if (l.t === 'bind' && c) { v.col = +c.dataset.c; this.enter(v); } else this.config(v); };
+      el.onwheel = (e) => { const l = lines[+el.dataset.l]; if (l.t !== 'set' || l.inp.type === 'checkbox') return; e.preventDefault(); v.sel = pick.indexOf(+el.dataset.l); this.nudge(l.inp, e.deltaY < 0 ? 1 : -1); this.config(v); }; });
     const onEl = v.el.querySelector('.sh-ln.on'); if (onEl) onEl.scrollIntoView({ block: 'nearest' });
   },
   log(v, id) { // death: a crash log; victory: a clean exit
@@ -102,11 +113,12 @@ const UIShell = {
       ? `<span class="fatal">FATAL</span> resolve reached 0<span class="big">You fell.</span>    at <b>parry_streak</b>   <span class="sh-dim">best ${this.esc(t('d-streak'))}</span>\n    at <b>the_wall</b>       <span class="sh-dim">biggest ${this.esc(t('d-wall'))}</span>\n    at <b>counters</b>       <span class="sh-dim">${this.esc(t('d-rel'))}</span>\n${t('d-best') ? `<span class="sh-dim">    ${this.esc(t('d-best'))}</span>\n` : ''}\n<span class="sh-dim">process exited with code 1</span>`
       : `<span class="ok">✓</span> ${this.esc(document.querySelector('#victory .eyebrow') ? document.querySelector('#victory .eyebrow').textContent : 'cleared')}<span class="big">Cleared.</span><span class="sh-dim">${this.esc((document.querySelector('#victory .sub') || {}).textContent || '')}</span>\n\n    time          <b>${this.esc(t('v-time'))}</b>\n    best streak   <b>${this.esc(t('v-streak'))}</b>\n    biggest wall  <b>${this.esc(t('v-wall'))}</b>\n    counters      <b>${this.esc(t('v-rel'))}</b>\n\n<span class="sh-dim">exit 0</span>`;
     v.el.innerHTML = `<div class="sh-log">${body}</div><div>${acts.map(([k, , w, d], i) => `<div class="sh-row${i === v.sel ? ' on' : ''}" data-i="${i}"><span>${i === v.sel ? '›' : ''}</span><b>[${k}] ${this.esc(w)}</b><span class="d">${this.esc(d)}</span><span class="s"></span></div>`).join('')}</div>`;
-    v.el.querySelectorAll('.sh-row').forEach((el) => { el.onpointerenter = () => { v.sel = +el.dataset.i; this.log(v, id); }; el.onclick = (e) => { e.stopPropagation(); v.sel = +el.dataset.i; this.run(v); }; });
+    this.clicks(v, () => this.run(v));
   },
   man(v) { // how it plays: a man page
     const rules = [...document.querySelectorAll('#howto .rules li')].map((li) => ({ k: li.querySelector('.k').textContent, t: li.querySelector('.k').nextElementSibling.innerHTML }));
-    v.el.innerHTML = `<div class="sh-man"><h4>NAME</h4><div class="r">counterstance — answer every blow</div><h4>SYNOPSIS</h4><div class="r">parry what you see coming; let the weight of it answer for you</div>${rules.map((r) => `<h4>${this.esc(r.k)}</h4><div class="r">${r.t}</div>`).join('')}<h4>SEE ALSO</h4><div class="r">keybindings.json(5), settings.toml(5)</div></div><div class="sh-hint">↑↓ scroll · esc or enter back</div>`;
+    v.el.innerHTML = `<div class="sh-man"><h4>NAME</h4><div class="r">counterstance — answer every blow</div><h4>SYNOPSIS</h4><div class="r">parry what you see coming; let the weight of it answer for you</div>${rules.map((r) => `<h4>${this.esc(r.k)}</h4><div class="r">${r.t}</div>`).join('')}<h4>SEE ALSO</h4><div class="r">keybindings.json(5), settings.toml(5)</div></div><div class="sh-hint sh-x" data-close>↑↓ scroll · esc or enter back ×</div>`;
+    v.el.querySelector('[data-close]').onclick = (e) => { e.stopPropagation(); Menu.goBack(); };
   },
   // ── acting ──
   run(v) {

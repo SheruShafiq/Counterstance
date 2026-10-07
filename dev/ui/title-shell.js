@@ -30,13 +30,12 @@ const Title = (() => {
     }
     function select(i) { if (!rows.length) return; sel = (i + rows.length) % rows.length; root.querySelectorAll('#rows .row').forEach((el, j) => { el.classList.toggle('on', j === sel); el.firstChild.textContent = j === sel ? '›' : ' '; }); }
     function activate(i) { const r = rows[i]; if (!r || r.b.disabled) { Snd.tick(320, 0.6); return; } Snd.select(); r.b.click(); }
-    function fromGame() { if (state !== 'boot') return; boot(); Menu.unsplash(); if (typeof Touch !== 'undefined' && Touch.on && Touch.fullscreen) Touch.fullscreen(); }
+    function fromGame() { if (state !== 'boot') return; boot(); Menu.unsplash(); if (typeof Touch !== 'undefined' && Touch.on && Touch.fullscreen) Touch.fullscreen(); if (Settings.get('skipIntro')) skip(); } // Settings → Skip the intro (for testing: "its quite a hassle waiting for the whole thing")
     function key(code) {
       if (!Menu.ready) return true;
       const arrow = code.startsWith('Arrow') || /^pad:1[2-5]$/.test(code);
       if (state === 'boot') { if (!arrow) fromGame(); return true; }
-      if (state === 'pull' || state === 'wide') { if (!arrow) { Snd.key(1); go(); } return true; }
-      if (state === 'fly') return true;
+      if (state === 'pull' || state === 'wide' || state === 'fly') { if (!arrow) skip(); return true; }
       if (code === 'KeyM') { Snd.mute(); return true; }
       if (code === 'ArrowUp' || code === 'pad:12') { select(sel - 1); Snd.tick(1400, 0.4); return true; }
       if (code === 'ArrowDown' || code === 'pad:13') { select(sel + 1); Snd.tick(1400, 0.4); return true; }
@@ -55,9 +54,7 @@ const Title = (() => {
     init() {
       if (api) return;
       const fonts = document.createElement('link'); fonts.rel = 'stylesheet'; fonts.href = 'https://fonts.googleapis.com/css2?family=Michroma&family=Saira+Condensed:wght@400;500;600&family=JetBrains+Mono:wght@300;400;500;700&display=swap'; document.head.appendChild(fonts);
-      // the loading veil loses its seal (a prototype's, "a samurai story" it isn't): a prompt instead
-      const st = document.createElement('style'); st.textContent = '#loadveil .lv-seal { background: none; box-shadow: none; transform: none; width: auto; height: auto; font: 300 30px/1 "JetBrains Mono", monospace; color: #f2f1ec; } #loadveil .lv-t { font-family: "JetBrains Mono", monospace; letter-spacing: 0.2em; }'; document.head.appendChild(st);
-      const seal = document.querySelector('#loadveil .lv-seal'); if (seal) seal.textContent = '>_';
+      // (the loading veil is the code language's own now, in index.html)
       host = document.createElement('div'); host.id = 'title3'; host.hidden = true; document.body.appendChild(host);
       root = host.attachShadow({ mode: 'open' }); root.innerHTML = `<style>${/*CSS*/}</style>${/*BODY*/}`;
       try { api = setup(); this.on = true; } catch (e) { console.error('title', e); host.remove(); api = null; this.on = false; }
