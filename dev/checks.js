@@ -439,7 +439,7 @@ check('heavy', () => {
     out.push(`Weight: ${n} shells for ${20 - d} Weight, up at ${vy.toFixed(1)} m/s`); if (!(n >= 3) || 20 - d !== n * Tune.get('shellWeight') || !(vy > 20)) bad.push('Weight: no shells bought, or no blast'); }
   // a kill: a shell back (a ronin), two (a brute), past the magazine
   { clear(8); const e = still(spawnDummy('ronin', 0, 4, 5)); aimCross(e, 6); tap('Mouse0'); __run(0.3); const a1 = P.gun.ammo, b = still(spawnDummy('brute', 2, 5, 5)); __run(0.2); aimCross(b, 6); P.gun.next = 0; tap('Mouse0'); __run(0.3);
-    out.push(`kills: a ronin, 8 → ${a1}; a brute, → ${P.gun.ammo} (the magazine ${GUN_LADDER[P.gun.ladder].mag})`); if (a1 !== 8 || P.gun.ammo !== 9) bad.push('a kill: no shells back, or not past the magazine'); }
+    out.push(`kills: a ronin, 8 → ${a1}; a brute, → ${P.gun.ammo} (the magazine ${GUN_LADDER[P.gun.ladder].mag})`); if (a1 !== 9 || P.gun.ammo !== 11) bad.push('a kill: no shells back, or not past the magazine'); } // (a swordsman 2 back, a brute 3, 2026-10-07)
   // held, the shot loads
   { clear(); const e = still(spawnDummy('ronin', 0, 5)), h0 = e.hp; aimCross(e, 6); mouse(0, true); __run(0.5); const n = P.heavy.ld && P.heavy.ld.n; mouse(0, false); __run(0.3);
     out.push(`the shot held: ${n} shells, it took ${Math.round(h0 - e.hp)}`); if (!(n >= 3) || !(h0 - e.hp > 150)) bad.push('the shot held: not loaded, or no harder'); }

@@ -168,7 +168,7 @@ const Moves = {
   },
   // the arms' weight: the hands chase where the carry puts them through springs, and every footfall or landing dips them
   ARMS: ['rR', 'aR', 'yR', 'bY', 'bP', 'rL', 'aL', 'yL'],
-  arms(e, o, m, hl = 0.055) {
+  arms(e, o, m, hl = 0.065) {
     const dt = m.dt, A = m.arm, kick = m.hit; m.hit = 0;
     if (m.fresh || !A.rR) for (const k of this.ARMS) A[k] = { x: o[k], v: 0 };
     for (const k of this.ARMS) {
@@ -177,7 +177,8 @@ const Moves = {
       if (k === 'bP') s.v -= kick * 4;
       o[k] = dt > 0 ? spring(s, o[k], k === 'bY' || k === 'aR' ? hl * 1.3 : hl, dt) : (s.x = o[k]);
     }
-    const cl = m.cl; cl.v += kick * 1.5; o.cLean += dt > 0 ? spring(cl, 0, 0.07, dt) : 0; // the chest takes the step too
+    const cl = m.cl; cl.v += kick * 3; o.cLean += dt > 0 ? spring(cl, 0, 0.08, dt) : 0; // the chest takes the step too
+    const hd = m.hd || (m.hd = { x: 0, v: 0 }); hd.v += kick * 2.4; o.hdP += dt > 0 ? spring(hd, 0, 0.1, dt) : 0; // and the head nods with it, a beat late (2026-10-07, the user: "his torso and neck feel very stiff still")
   },
 
   // ── the strafe: he faces his aim; the legs turn toward where he's going ──
@@ -207,7 +208,7 @@ function mvRun(e, out) {
   const acc = m.dt > 0 && !m.fresh ? (v - m.lastV) / m.dt : 0; m.brake = damp(m.brake || 0, clamp01(-acc / 28) * clamp01(v / 2), 14, m.dt); // braking: the feet out ahead, the body back
   M.turnLegs(out, d);
   // the hips go some way with the legs; the chest stays on the aim and counters the hips' swing (less with both hands on the gun)
-  const counter = 0.18; // (both hands on the gun: the shoulders can't swing far)
+  const counter = 0.32; // (both hands on the gun, but the shoulders still work against the hips: it was 0.18, "very stiff")
   m.hipY = damp(m.hipY, clamp(-d * 0.55, -0.85, 0.85), 10, m.dt); // (+ yaw turns the hips left: toward a stride to the right is −)
   const swing = out.yaw; out.yaw = m.hipY + swing; out.cYaw = -m.hipY - swing * (1 + counter);
   // the lean: into the run ahead of him; sideways a roll into the side he's going; back on a backpedal; into a start; into a turn
@@ -215,7 +216,7 @@ function mvRun(e, out) {
   out.lean = out.lean * Math.max(ahead, 0) - (back ? 0.06 * g.rn + 0.02 : 0) + (e.accelLean || 0) - 0.22 * m.brake;
   out.hy -= 0.04 * m.brake; out.fRz += 0.14 * m.brake * ahead; out.fLz += 0.14 * m.brake * ahead;
   out.roll = -out.pR * 0.45 + lat * 0.08 * g.rn; // (into a turn: manner's bank, anims.js, as every run has it)
-  out.cLean = 0.03 * g.rn;
+  out.cLean = 0.06 * g.rn; out.roll += g.side * 0.045 * (0.4 + 0.6 * g.rn); // (curled over the gun; the shoulders tip over the planted foot)
   // the head: level, whatever the chest does (a runner's eyes stay still)
   out.hdP = -out.lean * 0.7 - out.cLean * 0.5; out.hdY = 0;
   // landing, still moving: a smaller give, carried through
@@ -269,10 +270,12 @@ function mvIdle(e, out) {
   // the hips follow the feet; the chest stays on the aim
   const avg = wrapAngle((out.fRa + out.fLa) / 2 - (ST[0][2] + ST[1][2]) / 2);
   out.yaw = clamp(-avg * 0.75, -0.9, 0.9) - 0.16; out.cYaw = -out.yaw + 0.04;
-  out.lean = 0.08; out.roll = -out.pR * 0.35; out.cLean = -0.02;
+  // loose (2026-10-07, "he still stands too stiff and awkward"): settled into the gun, the shoulders tipped against the hips, the chin down a
+  // touch and a little off his line, the whole top of him drifting slowly as he breathes
+  const t = e.time; out.lean = 0.1 + Math.sin(t * 0.8 + 1) * 0.014; out.roll = -out.pR * 0.9 + Math.sin(t * 0.6) * 0.02; out.cLean = 0.05; out.cYaw += Math.sin(t * 1.1) * 0.035; out.hdY = 0.08 + Math.sin(t * 0.45) * 0.06; out.hy -= 0.015;
   // the breath (manner: deep after effort), into the chest and shoulders
   const br = e.breathPh !== undefined ? Math.sin(e.breathPh) * (e.breathK || 1) : Math.sin(e.time * 1.4);
-  out.hy += br * 0.006; out.cLean -= br * 0.014; out.hdP = 0.02 - br * 0.01;
+  out.hy += br * 0.008; out.cLean -= br * 0.022; out.hdP = 0.08 - br * 0.012;
   // a stop: the body carries on over the planted feet, then settles back
   const P0 = m.stop; if (P0.t < 0.9 && P0.k > 0) { const u = P0.t, f = u < 0.07 ? u / 0.07 : Math.exp(-(u - 0.07) / 0.16) * Math.cos((u - 0.07) * 9); out.lean += P0.k * 0.3 * f; out.hdP -= P0.k * 0.18 * f; out.hy -= P0.k * 0.07 * Math.sin(Math.PI * clamp01(u / 0.4)); m.hit += u < 0.02 ? P0.k * 0.8 : 0; } // (and the gun swings on with it)
   // landing standing still: the knees give, the body folds over them, then up

@@ -1,5 +1,13 @@
 # To test
 
+## Clyde: the meteor, the crater, the point blank, the blasts' arms (2026-10-07; CS-222)
+
+- [ ] **The meteor** (hold C high up): the dive's sounds and fire, him pitched over head first, swinging his feet under him at the end; **the crater**: a hole in the roof, the ink, the cracks glowing, him down on a knee in it. Worth it now? Too bright?
+- [ ] **Shells per kill:** 2 a swordsman, 3 a brute. Enough?
+- [ ] **The blasts:** hold Shift or jump a moment and watch the gun swing round first (behind: along his right side; under: beside his leg); is it still a fart?
+- [ ] **The meathook's point blank:** a ring closes on them as you're reeled in; when it meets the gold one (a ting), fire: the gun kicks up, spins round his hand and racks.
+- [ ] **Standing and running:** looser up top? Too wobbly?
+
 ## Clyde's basics: what's still to play (2026-10-07; CS-207)
 
 - [ ] Played: low ready picked, the legs approved. Now his always (no row). Still to try: **stopping** at a run (he brakes, carries on over his feet, settles), **turning the camera standing still** (his feet stay put and step round), **the slide** (C at a run), **a wall run**, **left alone** a few seconds (a neck roll).

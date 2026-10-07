@@ -33,6 +33,13 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **Written:** its name (cinematic hybrid trailer scoring: Interstellar's organ, Inception's braam) and its recipe as a settled rule at the top of GDD §17, so every sound pass starts from it; BOARD §5; a memory for the agent.
 - **Not done:** the game's own sounds are not yet moved toward it (that's a pass of its own, to propose).
 
+## 2026-10-07 · Clyde: the meteor as a dive, a crater worth it, the point blank shown, arms that swing to the blast, looser (CS-222, CS-207)
+
+- **Asked:** "Why is his dive lacking all the work we put in to sell the epicness of Vee's dive?"; "the crater is sad"; the meathook's point blank "needs to be conveyed better ... specialised animation on success"; "not getting enough shells per kill"; "I can't visually see him bringing his arms around to shoot the shotgun behind or under him"; "he still stands too stiff and awkward".
+- **Built (`js/heavy.js`, `js/moves.js`, `js/movement.js`, `js/audio.js`):** the meteor sounds as the dive does (a hero's `diving` hook: the drone, the wind; the start, the swell timed to the roof) and burns as it does (`diveFX`); its pose pitched over head first, legs trailing, swinging under him in the last 0.24 s. The crater: the dive's impact in full plus his gunfire, and a landing clip in it (a knee down, the gun smoking). Shells per kill: 2 / 3 / 6 / 8 (+1 elite). The blasts: the gun swings round while held (`planDir`), the chest turns for a blast behind so it comes out along his right side, held 0.34 s, the recoil, the free arm out. The point blank: a ring closing on them as he's reeled in, a cue on arrival (`pbCue`, new, -26 LUFS), and on success a clip (kicked up, spun a full turn round his hand, racked: `spinCock`, new, ~-24 LUFS). Looser: his idle settled into the gun with the shoulders against the hips and a slow drift; running, a chest and head spring on every step, more shoulder.
+- **Checked:** `dev/check.mjs` 55 pass, 2 warn; clip lint at the baseline's counts; frames of the meteor, the crater, a blast behind and under from the play camera, the reel and the point blank.
+- **Not checked:** played or heard in a fight; co-op (the point blank clip and the crater on a partner); the phone.
+
 ## 2026-10-07 · Clyde: low ready settled, the meteor never kills (CS-207, CS-222)
 
 - **Asked:** "I think low ready is my personal favourite ... the leg work is great too, extremely happy with the animations there"; "the meteor keeps killing me, leave me at 1 hp"; also "his torso and neck feel very stiff", the blasts' direction still not visible, the meathook "not as fun", the loaded shot not reading (proposed in the reply, nothing built).

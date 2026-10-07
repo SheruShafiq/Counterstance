@@ -4,6 +4,19 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-07 (in chat): the meteor, the crater, the point blank, the blasts' arms
+
+| # | The user | Status |
+|---|---|---|
+| FB-356 | "Small mention I love that when I shoot the caster in the air he genuinely flips and drops, ITS SO GOOD, our ragdoll system is working SO WELL!" | **approved** (BOARD §5: the reactive bodies, thrown whole; not the removed ragdoll) |
+| FB-357 | "Why is his dive lacking all the work we put in to sell the epicness of Vee's dive? The sounds are missing, his pose is also so straight up for falling from such a height and such a speed." | **built** the meteor with the dive's start, drone, wind, swell and fire; pitched over head first, legs trailing, swinging under him before the roof |
+| FB-358 | "Also the crater is sad. It's very shit." | **rebuilt** the dive's impact in full (a hole in the roof, freeze, ink, zoom blur, glowing cracks, shockwave, km/h) with his gunfire (a fire ring, spent shells, a smoke column); he lands in it, a knee down, the gun smoking |
+| FB-359 | "I like the special kill on meat hook if it's timed correctly, it needs to be conveyed better though, and also have specialised animation on success. Feels nice too." | **built** a ring closing on them as he's reeled in (gold as he arrives), a cue sound and a white ring for the window; on success the gun kicked up, spun a full turn round his hand and racked (its own sound) |
+| FB-360 | "Reload is painfully slow and that's intended so it's good, not getting enough shells per kill though." | **kept** the reload; **raised** shells per kill: a swordsman 2, a brute 3, the duelist 6, the herald 8 (elite +1) |
+| FB-361 | "The blast streak still does feel like a fart because I can't visually see him bringing his arms around to shoot the shotgun behind or under him." | **built** the gun swings round while the blast is held (there before it fires); behind him his chest turns so it comes out along his right side, low; held after, kicked by the recoil, the free arm flung out |
+| FB-362 | "His basics are nice, his idle is great too, I also like the current flowing through his cricuits, but he still stands too stiff and awkward." | **approved** the idle and the circuit (§5); **loosened** the torso and neck: settled into the gun, shoulders against the hips, the head off his line, a slow drift; running, the chest and head take each step a beat late, the shoulders work more |
+| FB-363 | "Also stop checking vercel deployments everytime and comparing it to vercel, just focus on localhost until we actually finish something, feel free to commit and push but don't have to check vercel every single time." | **noted** (memory; no deploy checks per push) |
+
 ## 2026-10-07 (in chat): his basics and the shotgun pass, played
 
 | # | The user | Status |

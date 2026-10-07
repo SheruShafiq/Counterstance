@@ -101,7 +101,8 @@ Object.assign(Player, {
     Sound.strainHold('jump', this.jcT >= 0 ? this.jumpTier || 0 : 0); Sound.strainHold('rush', this.coilT >= MV.RUSH_TAP ? (this.rushBonus || 0) / MV.RUSH_GAIN : 0); // the body labouring past the old ceilings, held while it charges
     this.strainFX(dt);
     Sound.strainHold('wheel', this.state === 'wheelCharge' && this.wc ? this.wc.L : 0, 4); Sound.strainHold('wave', this.state === 'heroLand' && this.landPhase === 'charge' ? this.waveLevel || 0 : 0, 6);
-    Sound.diveDrone(this.state === 'dive' ? Math.max(1, -this.vy) : this.state === 'heroLand' && this.landPhase === 'charge' ? 18 + this.waveCharge * 22 : 0);
+    const diving = this.state === 'dive' || !!(this.def.diving && this.def.diving(this)); // (a hero's own dive sounds as the dive does: the heavy's meteor)
+    Sound.diveDrone(diving ? Math.max(1, -this.vy) : this.state === 'heroLand' && this.landPhase === 'charge' ? 18 + this.waveCharge * 22 : 0);
     this.updateHook(dt);
     if (this.pendingWave) { this.pendingWave.t -= dt; if (this.pendingWave.t <= 0) this.secondWave(); }
     if (!this.onGround) this.apexY = Math.max(this.apexY, this.y); else this.apexY = this.y;
@@ -112,7 +113,7 @@ Object.assign(Player, {
     }
     this.bigAir(dt);
     const climbing = this.vy > 0 && (this.airK || 0) > 0.1;
-    Sound.wind(Math.max(0, climbing ? this.vy : -this.vy), this.state === 'dive' || (climbing && this.airK > 0.3), Math.hypot(this.vx, this.vz));
+    Sound.wind(Math.max(0, climbing ? this.vy : -this.vy), diving || (climbing && this.airK > 0.3), Math.hypot(this.vx, this.vz));
   },
 
   // ── big air (the user, 2026-09-26: "going up in the sky doesn't feel as high or impactful as it needs to ...
