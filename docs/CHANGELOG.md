@@ -4,6 +4,14 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-07 · The Flash: less damage, never out of the backstep (CS-225)
+
+- **Asked:** "Good work, everything works quite nicely, it does a bit too much damage, or the enemies are too weak? Idk, also why does the back dash also trigger it??"
+- **Why:** the Flash, not the enemies: a ronin has 60 HP against her ordinary cuts' 12-16; the Flash did 24-27 at a sprint, 37 JUST, 46 from the rush (nearly a line killed by one). The backstep is a dash, and the Flash took any dash.
+- **Built:** the cut 16 at a sprint (her dash cut's), still × speed / 10.5 with no ceiling; JUST ×1.25 (was 1.35). Never out of the backstep (it's the dodge): attack after one is the dash cut, as before. Enemies untouched (shared by both heroes).
+- **Checked:** a backstep then attack: the dash cut, no draw; a forward dash then a hold: the draw; `vee-speed.js`: 18 at a sprint, 23 JUST, 30 from the rush (all four still downed and thrown 8 and 14 m).
+- **Not checked:** by hand.
+
 ## 2026-10-07 · The Flash's draw: hold to draw, let go to flash, JUST when the ring turns gold (CS-225)
 
 - **Asked:** "How would u gate the first press behind timing?"; then, of the three ways offered: "Held like a draw sounds the coolest"; "I am not fully understanding anymore how it'll work, just build it, I'll test".

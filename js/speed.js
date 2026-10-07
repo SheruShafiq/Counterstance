@@ -11,7 +11,7 @@
 // from a sprint, ~14 from the rush) in DASH_T, a white streak, cutting everyone along the line, guard or not (it's too fast to
 // see). She lands past them in zanshin and stops dead. Everyone she passed stands frozen; DELAY later the
 // sheath clicks and every cut lands at once, each body thrown along her line and away from it by the speed (bodies.js: flung,
-// skidding, splatted on walls; a blade's kill comes apart). Damage DMG at a sprint, growing with speed, no ceiling ("Damage scaling
+// skidding, splatted on walls; a blade's kill comes apart). Damage DMG at a sprint (16, her dash cut's; it was 24, "it does a bit too much damage", 2026-10-07), growing with speed, no ceiling ("Damage scaling
 // with no cieling is also fine"). THE CHAIN: if it cut anyone, attack again from the landing until CHAIN after the click and she
 // flashes at the next one (the stick picks; else the nearest she hasn't just cut), at the chain's speed, as long as each one cuts
 // someone and she can pay. Each flash costs COST Weight; can't pay, the ordinary cut. A miss ends it. Behind Try options → Vee → Speed hits (off by default, rule 15). The air is as it was ("Air spin is already
@@ -24,7 +24,7 @@
 // isn't a rush); DMG: the cut at a sprint, × speed / sprint; WIDTH: how far either side of her line it cuts; DELAY: landing to the
 // click; CHAIN: how long after the click the next press still chains; CONE/NEXT: how far round and how far off the next one may be;
 // THROW0 + THROW_K × speed: how hard a body is thrown)
-const SPD = { COST: 2, JUST_W: 2.5, JUST_K: 1.35, REACH0: 5, REACH_K: 0.45, DASH_T: 0.09, MIN_V: 12, DMG: 24, WIDTH: 1.3, DELAY: 0.24, CHAIN: 0.3, CONE: 75, NEXT: 24, THROW0: 5, THROW_K: 0.55 };
+const SPD = { COST: 2, JUST_W: 2.5, JUST_K: 1.25, REACH0: 5, REACH_K: 0.45, DASH_T: 0.09, MIN_V: 12, DMG: 16, WIDTH: 1.3, DELAY: 0.24, CHAIN: 0.3, CONE: 75, NEXT: 24, THROW0: 5, THROW_K: 0.55 };
 
 const Speed = {
   on() { return Variant.is('veeSpeed', 'on'); },
@@ -35,8 +35,8 @@ const Speed = {
   // ── what a press can become: a flash at speed, or the next in a chain ──
   groundReady(P, canAct) {
     if (!P.onGround) return false;
-    const v = this.hs(P), justDashed = canAct && P.time - (P.lastDashAt ?? -9) < 0.18;
-    const want = (this.chaining(P) && (P.state === 'through' || canAct)) || P.state === 'dash' || justDashed || (canAct && (P.rush || P.sprint) && v > MV.RUN + 1);
+    const v = this.hs(P), dashed = !P.backstep && (P.state === 'dash' || (canAct && P.time - (P.lastDashAt ?? -9) < 0.18)); // (never out of the backstep: that's the dodge, 2026-10-07: "why does the back dash also trigger it??")
+    const want = (this.chaining(P) && (P.state === 'through' || canAct)) || dashed || (canAct && (P.rush || P.sprint) && v > MV.RUN + 1);
     if (!want || P.flashDraw) return false;
     if (this.chaining(P) && Combat.debt < SPD.COST) { this.broke(); P.flashC.until = 0; return false; } // can't pay: the chain ends here
     return true;
