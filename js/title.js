@@ -129,25 +129,86 @@ for (const o of PL) {
 // Saturn's rings (true size, in its equator); Earth: the shining one
 { const S = P.saturn; const ring = new THREE.Mesh(new THREE.RingGeometry(S.r * 1.24, S.r * 2.27, 128), new THREE.MeshBasicMaterial({ color: 0xd8c4a0, opacity: 0.35, side: THREE.DoubleSide, ...add })); ring.rotation.x = Math.PI / 2 - 26.7 * d2r; S.g.add(ring); }
 const E = P.earth, RE = E.r;
-{ // the night side's cities, on land worked out from noise
-  const n = 9000, p = [], hash = (x, y, z) => { const h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return h - Math.floor(h); };
-  const land = (v) => { let s = 0, a = 0.5, f = 1.6; for (let i = 0; i < 4; i++) { s += a * (hash(Math.floor(v.x * f), Math.floor(v.y * f), Math.floor(v.z * f)) ); a *= 0.5; f *= 2; } return s; };
-  for (let i = 0; i < n * 4 && p.length < n * 3; i++) { const v = new V3().randomDirection(); if (land(v) < 0.56 || Math.abs(v.y) > 0.85) continue; v.multiplyScalar(RE * 1.001); p.push(v.x, v.y, v.z); }
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-  E.g.add(new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffc27a, size: RE * 0.012, map: glowTex, sizeAttenuation: true, opacity: 0.85, ...add })));
-  E.m.material.color.set(0x0e1a2c);
-  const rim = new THREE.Mesh(new THREE.SphereGeometry(RE * 1.02, 64, 48), new THREE.ShaderMaterial({ ...add, uniforms: { sun: { value: new V3() } },
+// Earth (2026-10-07: "just make the earth look a bit more prettier and the ring a bit more realistic"): the real continents (coarse outlines
+// drawn from memory, their coasts roughened with noise) painted by a worker into a day map (oceans, land by climate, ice, clouds) and a night
+// map (cities along the coasts, the dense regions brightest); a shader lights the day by the Sun, shows the cities only at night, warms the
+// terminator; it turns on its real axis (23.44°) at the real rate
+const EPOLE = new V3(0, Math.cos(23.4393 * d2r), Math.sin(23.4393 * d2r)); // ecliptic (0, -sin ε, cos ε) in this frame
+const earthMaps = { day: new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 2048, height: 1024 })), night: new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 2048, height: 1024 })) };
+for (const t of Object.values(earthMaps)) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; }
+function earthWorker() { onmessage = () => {
+  const W = 2048, H = 1024, MW = 1024, MH = 512;
+  const POLY = { // [lon, lat], coarse
+    na: [[-168,66],[-162,70],[-156,71],[-140,70],[-128,70],[-115,68],[-95,72],[-82,73],[-75,68],[-64,60],[-58,54],[-55,50],[-66,45],[-70,43],[-75,38],[-76,35],[-81,31],[-80,26],[-82,25],[-84,30],[-90,30],[-97,27],[-97,22],[-92,18],[-87,21],[-88,16],[-83,10],[-79,9],[-82,8],[-86,12],[-92,14],[-96,16],[-105,20],[-106,24],[-110,24],[-112,31],[-117,32],[-121,35],[-124,40],[-124,48],[-130,54],[-136,58],[-145,60],[-152,60],[-158,57],[-165,60]],
+    gl: [[-55,60],[-45,60],[-40,65],[-22,70],[-18,77],[-22,82],[-35,83.5],[-60,82],[-68,77],[-60,75],[-55,70],[-52,65]],
+    sa: [[-80,9],[-75,11],[-62,10],[-52,5],[-50,0],[-35,-5],[-39,-15],[-41,-22],[-48,-26],[-53,-34],[-58,-38],[-65,-42],[-67,-47],[-69,-52],[-72,-54],[-75,-50],[-73,-40],[-71,-30],[-71,-20],[-76,-14],[-81,-6],[-80,0],[-77,5]],
+    eu: [[-10,36],[-9,43],[-2,44],[-5,48],[2,51],[8,54],[8,57],[5,58],[5,62],[15,69],[25,71],[40,68],[45,68],[60,70],[70,73],[80,73],[100,77],[115,74],[130,72],[140,72],[160,70],[170,70],[180,68],[180,65],[175,62],[163,60],[160,54],[156,51],[150,59],[142,59],[140,53],[135,44],[130,42],[128,38],[126,35],[121,31],[122,26],[118,24],[110,21],[108,17],[106,10],[104,9],[100,13],[100,7],[103,2],[100,4],[98,9],[97,17],[94,16],[92,22],[88,22],[80,15],[78,8],[72,20],[67,25],[57,25],[56,27],[50,30],[48,29],[51,25],[55,26],[56,24],[59,22],[55,17],[52,16],[45,13],[43,13],[39,22],[35,28],[34,31],[36,36],[30,36],[27,37],[26,40],[23,40],[21,37],[15,40],[12,44],[13,45],[16,41],[18,40],[12,38],[10,44],[3,43],[-1,37],[-6,36]],
+    af: [[-17,21],[-16,28],[-10,30],[-6,36],[0,36],[10,37],[11,33],[20,31],[25,32],[32,31],[35,28],[43,12],[51,12],[50,4],[40,-3],[40,-11],[35,-20],[33,-26],[28,-33],[20,-35],[18,-32],[12,-18],[13,-8],[9,-1],[9,4],[3,6],[-5,5],[-8,4],[-13,8],[-17,14]],
+    au: [[114,-22],[114,-34],[118,-35],[124,-34],[131,-31],[135,-35],[138,-35],[141,-38],[146,-39],[150,-37],[153,-29],[153,-25],[146,-19],[145,-15],[142,-11],[141,-17],[136,-12],[131,-11],[127,-14],[122,-18]],
+    an: [[-180,-90],[180,-90],[180,-72],[150,-68],[100,-66],[60,-67],[20,-69],[-10,-71],[-40,-77],[-60,-73],[-60,-64],[-70,-68],[-100,-73],[-140,-75],[-180,-72]],
+    uk: [[-6,50],[2,51],[0,54],[-3,59],[-6,58],[-5,54]], ie: [[-10,52],[-6,52],[-6,55],[-8,55]], jp: [[130,31],[136,34],[140,35],[142,40],[145,44],[141,45],[139,40],[135,35],[130,34]],
+    mg: [[44,-12],[50,-15],[48,-25],[44,-24]], su: [[95,5],[106,-6],[103,-4],[98,2]], bo: [[109,1],[117,7],[119,1],[116,-4],[110,-3]], jv: [[105,-6],[115,-8],[114,-8.7],[106,-7]],
+    ng: [[131,-1],[141,-3],[150,-10],[143,-9],[138,-8]], ph: [[120,18],[122,18],[126,7],[122,7]], nz: [[166,-46],[174,-41],[178,-38],[173,-35],[171,-44]], is: [[-24,64],[-14,64],[-14,66],[-22,66.5]],
+    lk: [[80,6],[82,7],[80,10]], cu: [[-85,22],[-74,20],[-77,23]], sv: [[10,77],[25,77],[20,80],[12,80]], nv: [[52,71],[58,75],[68,77],[60,72]],
+  };
+  const WATER = [[[47,37],[54,37],[54,42],[52,46],[48,46],[47,42]], [[28,41],[41,41],[41,46],[33,46],[29,45]], [[-95,59],[-80,51],[-77,60],[-85,65],[-94,62]]]; // the Caspian, the Black Sea, Hudson Bay
+  const inside = (pl, x, y) => { let c = false; for (let i = 0, j = pl.length - 1; i < pl.length; j = i++) { const [xi, yi] = pl[i], [xj, yj] = pl[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+  const mask = new Float32Array(MW * MH);
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const L = x / MW * 360 - 180, B = 90 - (y + 0.5) / MH * 180; let land = false; for (const k in POLY) if (inside(POLY[k], L, B)) { land = true; break; } if (land) for (const w of WATER) if (inside(w, L, B)) { land = false; break; } mask[y * MW + x] = land ? 1 : 0; }
+  const blur = new Float32Array(MW * MH); { const r = 7; const tmp = new Float32Array(MW * MH); for (let y = 0; y < MH; y++) { let s = 0; for (let x = -r; x <= r; x++) s += mask[y * MW + ((x + MW) % MW)]; for (let x = 0; x < MW; x++) { tmp[y * MW + x] = s / (2 * r + 1); s += mask[y * MW + ((x + r + 1) % MW)] - mask[y * MW + ((x - r + MW) % MW)]; } }
+    for (let x = 0; x < MW; x++) { let s = 0; for (let y = -r; y <= r; y++) s += tmp[Math.min(MH - 1, Math.max(0, y)) * MW + x]; for (let y = 0; y < MH; y++) { blur[y * MW + x] = s / (2 * r + 1); s += tmp[Math.min(MH - 1, y + r + 1) * MW + x] - tmp[Math.max(0, y - r) * MW + x]; } } }
+  const hash = (x, y) => { const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return h - Math.floor(h); };
+  const vn = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
+  const fbm = (x, y, o = 5) => { let s = 0, a = 0.5, f = 1; for (let i = 0; i < o; i++) { s += a * vn(x * f, y * f); a *= 0.5; f *= 2.02; } return s; };
+  const samp = (a, L, B) => { const fx = ((L + 180) / 360 * MW - 0.5 + MW) % MW, fy = Math.min(MH - 1.001, Math.max(0, (90 - B) / 180 * MH - 0.5)), x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0, x1 = (x0 + 1) % MW;
+    return (a[y0 * MW + x0] * (1 - tx) + a[y0 * MW + x1] * tx) * (1 - ty) + (a[(y0 + 1) * MW + x0] * (1 - tx) + a[(y0 + 1) * MW + x1] * tx) * ty; };
+  const mix = (A, B, t) => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t], sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const POP = [[-10, 40, 36, 60, 1], [-100, -70, 25, 48, 1], [-125, -115, 32, 49, 0.8], [100, 145, 20, 45, 1], [68, 90, 8, 32, 1], [30, 60, 15, 38, 0.6], [95, 125, -8, 20, 0.7], [-60, -35, -35, -5, 0.6], [-17, 40, -35, 37, 0.32], [30, 33, 22, 31, 0.9], [30, 60, 50, 60, 0.5], [140, 153, -38, -25, 0.6], [-105, -95, 18, 25, 0.6]];
+  const day = new Uint8ClampedArray(W * H * 4), night = new Uint8ClampedArray(W * H * 4);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const L0 = x / W * 360 - 180, B0 = 90 - (y + 0.5) / H * 180, X = x / 2, Y = y / 2;
+    const L = L0 + (fbm(X / 40, Y / 40, 4) - 0.5) * 2.2, B = B0 + (fbm(X / 40 + 7, Y / 40 + 3, 4) - 0.5) * 1.6, m = samp(mask, L, B), land = m > 0.5, near = samp(blur, L0, B0), n = fbm(X / 26, Y / 26), a = Math.abs(B0);
+    let c;
+    if (land) {
+      const desert = (B0 > 14 && B0 < 33 && L0 > -17 && L0 < 60) || (B0 > -31 && B0 < -19 && L0 > 115 && L0 < 145) || (B0 > 36 && B0 < 48 && L0 > 55 && L0 < 112) || (B0 > -28 && B0 < -15 && L0 > 12 && L0 < 25) || (B0 > 25 && B0 < 37 && L0 > -118 && L0 < -105);
+      c = desert ? mix([188, 156, 108], [210, 178, 128], n) : a > 58 ? mix([110, 104, 88], [140, 132, 116], n) : mix([44, 72, 36], [96, 104, 58], sm(0.3, 0.7, n) * (a > 40 ? 0.6 : 1));
+      if (a > 66 || (B0 > 60 && L0 > -60 && L0 < -15) || B0 < -62) c = mix(c, [232, 238, 244], sm(0.3, 0.6, n + (a - 66) / 20));
+    } else { c = mix([6, 20, 46], [14, 44, 78], sm(0.25, 0.8, near) * 0.9 + n * 0.15); if (a > 72) c = mix(c, [220, 230, 240], sm(72, 82, a)); }
+    // clouds: bands of weather, swirled
+    const cl = sm(0.56, 0.78, fbm(X / 18 + 20, Y / 9 + 5, 5) * (0.75 + 0.35 * Math.cos(B0 * 0.105) ** 2));
+    c = mix(c, [236, 240, 246], cl * 0.85);
+    const k = (y * W + x) * 4; day[k] = c[0]; day[k + 1] = c[1]; day[k + 2] = c[2]; day[k + 3] = 255;
+    // cities: on land, densest near the coasts and in the crowded regions, in clusters; dimmed by cloud
+    if (land) { let w = 0.07; for (const [l0, l1, b0, b1, v] of POP) if (L0 > l0 && L0 < l1 && B0 > b0 && B0 < b1) w = Math.max(w, v);
+      const coast = 1 - sm(0.55, 0.95, near), cluster = sm(0.45, 0.8, fbm(X / 3 + 3, Y / 3 + 9, 4)), spark = hash(x, y) < 0.22 ? 1 : 0.15, v = w * (0.35 + 0.9 * coast) * cluster * spark * (1 - cl * 0.7);
+      night[k] = 255 * Math.min(1, v * 1.15); night[k + 1] = 200 * Math.min(1, v); night[k + 2] = 120 * Math.min(1, v * 0.9); }
+    night[k + 3] = 255;
+  }
+  postMessage([day.buffer, night.buffer], [day.buffer, night.buffer]);
+}; }
+{ const w = new Worker(URL.createObjectURL(new Blob([`(${earthWorker})()`], { type: 'text/javascript' })));
+  w.onmessage = (e) => { for (const [k, buf] of [['day', e.data[0]], ['night', e.data[1]]]) { earthMaps[k].image.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(buf), 2048, 1024), 0, 0); earthMaps[k].needsUpdate = true; renderer.initTexture(earthMaps[k]); } w.terminate(); };
+  w.postMessage(0); }
+E.m.material = new THREE.ShaderMaterial({ uniforms: { day: { value: earthMaps.day }, night: { value: earthMaps.night }, sun: { value: new V3(1, 0, 0) }, lights: { value: 1 } },
+  vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vW = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#include <logdepthbuf_vertex>\n}',
+  fragmentShader: '#include <logdepthbuf_pars_fragment>\nuniform sampler2D day; uniform sampler2D night; uniform vec3 sun; uniform float lights; varying vec2 vUv; varying vec3 vW; void main(){\n#include <logdepthbuf_fragment>\nfloat l = dot(normalize(vW), sun); vec3 d = texture2D(day, vUv).rgb, n = texture2D(night, vUv).rgb;\n vec3 c = d * (0.015 + 1.05 * max(l, 0.0)) + vec3(1.0, 0.42, 0.18) * 0.1 * exp(-l * l / 0.006) * step(-0.12, l);\n c += n * (1.0 - smoothstep(-0.1, 0.12, l)) * 1.25 * lights;\n gl_FragColor = vec4(c, 1.0); }' });
+E.m.quaternion.setFromUnitVectors(new V3(0, 1, 0), EPOLE); // its axis
+{ const rim = new THREE.Mesh(new THREE.SphereGeometry(RE * 1.02, 64, 48), new THREE.ShaderMaterial({ ...add, uniforms: { sun: { value: new V3() } },
     vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vW = normalize((modelMatrix * vec4(normal,0.0)).xyz); gl_Position = projectionMatrix * mv; }',
-    fragmentShader: 'uniform vec3 sun; varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 6.0); float lit = 0.25 + 0.75 * smoothstep(-0.3, 0.4, dot(vW, sun)); float a = f * lit; gl_FragColor = vec4(vec3(0.35,0.6,1.0) * a, a); }' }));
-  E.g.add(rim); E.rim = rim;
-  // the ring city in orbit, and its lights
-  const tilt = new THREE.Group(); tilt.rotation.x = 23.4 * d2r; E.g.add(tilt); E.tilt = tilt;
-  // the ring city: a broad band, a fainter inner one and a thin outer line (2026-10-07: "The light ring around earth is too thin")
-  for (const [r0, r1, o] of [[1.5, 1.61, 0.2], [1.43, 1.47, 0.09], [1.66, 1.672, 0.28]]) { const band = new THREE.Mesh(new THREE.RingGeometry(RE * r0, RE * r1, 256), new THREE.MeshBasicMaterial({ color: 0xffd9a0, opacity: o, side: THREE.DoubleSide, ...add })); band.rotation.x = Math.PI / 2; tilt.add(band); }
-  const lp = []; for (let i = 0; i < 2600; i++) { const a = Math.random() * Math.PI * 2, r = RE * (1.5 + Math.random() * 0.11); lp.push(Math.cos(a) * r, (Math.random() - 0.5) * RE * 0.012, Math.sin(a) * r); }
-  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); tilt.add(new THREE.Points(lg, new THREE.PointsMaterial({ color: 0xffe0b0, size: RE * 0.04, map: glowTex, ...add })));
-  const moon = new THREE.Mesh(new THREE.SphereGeometry(RE * 0.273, 48, 32), new THREE.MeshStandardMaterial({ color: 0x9a9a96, roughness: 1 })); moon.position.set(RE * 60.3 * 0.8, RE * 4, -RE * 60.3 * 0.6); E.g.add(moon);
-}
+    fragmentShader: 'uniform vec3 sun; varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 5.0); float lit = 0.18 + 0.82 * smoothstep(-0.25, 0.35, dot(vW, sun)); float a = f * lit; gl_FragColor = vec4(vec3(0.32,0.58,1.0) * a, a); }' }));
+  E.g.add(rim); E.rim = rim; }
+// the ring station (2026-10-07: "the ring a bit more realistic"): a free orbital ring, inclined so the opening sees it (a tethered one must sit
+// on the equator, and from the opening's camera that's edge-on, 0.6°). Two rails, segmented modules, eight hubs; lit by the Sun as metal,
+// dark where Earth's shadow falls across it, its windows glowing everywhere; the beam lands on the hub facing the Sun
+const tilt = new THREE.Group(); E.g.add(tilt); E.tilt = tilt;
+const ringMat = new THREE.ShaderMaterial({ ...add, side: THREE.DoubleSide, uniforms: { sun: { value: new V3(1, 0, 0) }, center: { value: new V3() }, re: { value: RE }, k: { value: 1 } },
+  vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 vL; varying vec3 vP; void main(){ vL = position; vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;\n#include <logdepthbuf_vertex>\n}',
+  fragmentShader: '#include <logdepthbuf_pars_fragment>\nuniform vec3 sun; uniform vec3 center; uniform float re; uniform float k; varying vec3 vL; varying vec3 vP;\nfloat h(float n){ return fract(sin(n * 91.7) * 43758.5); }\nvoid main(){\n#include <logdepthbuf_fragment>\nfloat r = length(vL.xy) / re, a = atan(vL.y, vL.x) / 6.2831853 + 0.5;\n float rail = smoothstep(0.012, 0.0, abs(r - 1.505)) + smoothstep(0.012, 0.0, abs(r - 1.595)) + 0.6 * smoothstep(0.004, 0.0, abs(r - 1.55));\n float seg = a * 720.0, si = floor(seg), sf = fract(seg), mod_ = step(0.08, sf) * step(sf, 0.92) * step(1.515, r) * step(r, 1.585);\n vec3 p = vP - center; float s = dot(p, sun); float lit = (s > 0.0 || length(p - s * sun) > re) ? 1.0 : 0.0;\n float body = (0.35 * mod_ + rail) * (0.12 + 0.88 * lit * (0.55 + 0.45 * abs(dot(normalize(cross(dFdx(vP), dFdy(vP))), sun))));\n float win = mod_ * step(0.55, h(si)) * step(abs(r - 1.55), 0.022) * (0.6 + 0.4 * h(si + 7.0));\n vec3 c = vec3(0.78, 0.74, 0.66) * body + vec3(1.0, 0.78, 0.48) * win * 0.9;\n gl_FragColor = vec4(c * k * 0.6, 1.0); }' });
+{ const ring = new THREE.Mesh(new THREE.RingGeometry(RE * 1.49, RE * 1.61, 512, 1), ringMat); tilt.add(ring); E.ring = ring; // RingGeometry lies in its own xy plane: turned into the group's xz below
+  ring.rotation.x = Math.PI / 2;
+  const hubs = new THREE.Group(); tilt.add(hubs); E.hubs = [];
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, s = sprite(0xffe0b0, RE * 0.16, 0.8, true); s.position.set(Math.cos(a) * RE * 1.55, 0, Math.sin(a) * RE * 1.55); hubs.add(s); E.hubs.push(s); } }
+const moon = new THREE.Mesh(new THREE.SphereGeometry(RE * 0.273, 48, 32), new THREE.MeshStandardMaterial({ color: 0x9a9a96, roughness: 1 })); moon.position.set(RE * 60.3 * 0.8, RE * 4, -RE * 60.3 * 0.6); E.g.add(moon);
 // the beam that feeds Earth from the Sun: a thread of light, and a line so it still shows from far away
 const beam = { core: new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe6c0, opacity: 0.9, ...add })), line: new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(), new V3()]), new THREE.LineBasicMaterial({ color: 0xffd8a0, opacity: 0.55, ...add })) };
 scene.add(beam.core, beam.line); beam.core.frustumCulled = false; beam.line.frustumCulled = false;
@@ -167,13 +228,16 @@ const tv = new V3();
 function updatePlanets(year, tailA) {
   const mp = MK.geometry.attributes.position.array, mc = MK.geometry.attributes.color.array, c = new THREE.Color(), h = innerHeight * DPR, fov = Math.tan(cam.fov * d2r / 2);
   PL.forEach((o, i) => { const p = P[o.k]; helio(o.el, year, p.g.position); mp.set([p.g.position.x, p.g.position.y, p.g.position.z], i * 3);
-    const px = p.r / Math.max(1e-12, cam.position.distanceTo(p.g.position)) / fov * h / 2, k = Math.max(0, Math.min(1, (3 - px) / 2)); c.set(o.col).multiplyScalar(k); mc.set([c.r, c.g, c.b], i * 3);
+    const px = p.r / Math.max(1e-12, cam.position.distanceTo(p.g.position)) / fov * h / 2, k = Math.max(0, Math.min(1, (3 - px) / 2));
+    if (o.k === 'earth') { const lk = Math.max(0, Math.min(1, (px - 3) / 14)); E.m.material.uniforms.lights.value = lk; ringMat.uniforms.k.value = lk; for (const hb of E.hubs) hb.material.opacity = 0.8 * lk; } // a shrinking Earth's lights fade, or they pile into one bright pixel and the bloom draws it as a square (2026-10-07: "they booth become light squares") c.set(o.col).multiplyScalar(k); mc.set([c.r, c.g, c.b], i * 3);
     const pos = p.tail.geometry.attributes.position.array; for (let j = 0; j < TN; j++) { const back = TAIL_Y * j / (TN - 1); helio(o.el, year - back, tv).addScaledVector(HEAD, -V_SUN * back); pos.set([tv.x, tv.y, tv.z], j * 3); }
     p.tail.geometry.attributes.position.needsUpdate = true; p.tail.material.opacity = tailA; });
   MK.geometry.attributes.position.needsUpdate = true; MK.geometry.attributes.color.needsUpdate = true; sunTail.material.opacity = tailA; headLine.material.opacity = tailA;
   // the beam: from the Sun's face to the ring city
-  const e = P.earth.g.position, dir = tv.copy(e).normalize(), a = dir.clone().multiplyScalar(RSUN * 1.05), b = e.clone().addScaledVector(dir, -RE * 1.56), len = a.distanceTo(b);
-  beam.core.position.copy(a).add(b).multiplyScalar(0.5); beam.core.scale.set(RE * 0.035, len, RE * 0.035); beam.core.quaternion.setFromUnitVectors(new V3(0, 1, 0), dir);
+  const e = P.earth.g.position, dir = tv.copy(e).normalize(), a = dir.clone().multiplyScalar(RSUN * 1.05), rn = new V3(0, 1, 0).applyQuaternion(E.tilt.quaternion), toS = dir.clone().negate(), rq = toS.clone().addScaledVector(rn, -toS.dot(rn)).normalize(), b = e.clone().addScaledVector(rq, RE * 1.55), len = a.distanceTo(b); // the receiver: the ring's point nearest the Sun
+  E.m.quaternion.setFromUnitVectors(new V3(0, 1, 0), EPOLE).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), ((year - 7645) * 366.256 % 1) * Math.PI * 2)); // a sidereal day per turn, on its real axis
+  E.m.material.uniforms.sun.value.copy(toS); ringMat.uniforms.sun.value.copy(toS); ringMat.uniforms.center.value.copy(e);
+  beam.core.position.copy(a).add(b).multiplyScalar(0.5); beam.core.scale.set(RE * 0.035, len, RE * 0.035); beam.core.quaternion.setFromUnitVectors(new V3(0, 1, 0), b.clone().sub(a).normalize());
   beam.line.geometry.attributes.position.setXYZ(0, a.x, a.y, a.z); beam.line.geometry.attributes.position.setXYZ(1, b.x, b.y, b.z); beam.line.geometry.attributes.position.needsUpdate = true;
   E.rim.material.uniforms.sun.value.copy(dir).negate();
 }
@@ -358,12 +422,10 @@ ui.logo.dataset.v = Q.get('logo') || '1';
 if (STILL || Q.has('nogate')) { ui.boot.classList.add('gone'); ui.press.style.opacity = 0; } else for (const k of ['stamp', 'foot']) ui[k].style.opacity = 0;
 const labels = PL.filter((o) => !['mercury', 'venus', 'mars'].includes(o.k)).map((o) => { const d = document.createElement('div'); d.className = 'lab' + (o.k === 'pluto' || o.k === 'earth' ? ' hi' : ''); d.innerHTML = `${o.k === 'pluto' ? 'pluto · tombaugh' : o.k}<small></small>`; root.getElementById('ui').appendChild(d); return { o, d, s: d.querySelector('small') }; }); // the inner three sit inside Earth's label at this scale
 const headLab = document.createElement('div'); headLab.className = 'head'; headLab.textContent = '→ cygnus · 246 km/s'; root.getElementById('ui').appendChild(headLab);
-// azimuth, elevation (degrees); the distance is worked out. The azimuth stays 108°: from the opening's Earth shot that's a ~126° sweep, the
-// Earth-to-Sun move the user called "perfection" (letting the azimuth follow Pluto in 7645 cut it to a 12° pull-back: "the camera work from
-// earth to sun for some reason got worse"). The elevation is picked (18-40°) to set Pluto mid-height at its edge, clear of the readouts.
-const WIDE = Q.has('wide') ? Q.get('wide').split(',').map(Number) : (() => { const v = helio(P.pluto.el, YEAR, new V3()), c = new THREE.PerspectiveCamera(36, innerWidth / innerHeight || 16 / 9, 1e-3, 1e5); let best = 28, err = 9;
-  for (let el = 18; el <= 40; el += 1) { const d = new V3(Math.cos(el * d2r) * Math.cos(108 * d2r), Math.sin(el * d2r), Math.cos(el * d2r) * Math.sin(108 * d2r)); c.position.copy(d).multiplyScalar(100); c.lookAt(0, 0, 0); c.updateMatrixWorld(); const y = v.clone().project(c).y; if (Math.abs(y + 0.05) < err) { err = Math.abs(y + 0.05); best = el; } }
-  return [108, best]; })();
+// azimuth, elevation (degrees); the distance is worked out. 108° and 28°, exactly: from the opening's Earth shot that's the ~126° sweep the
+// user called "perfection". Changing either reroutes it (following Pluto's azimuth cut it to 12°; picking the elevation for Pluto's label
+// lost the Sun mid-sweep: "the camera work from earth to sun for some reason got worse"). Pluto's label moves instead, never the camera.
+const WIDE = Q.has('wide') ? Q.get('wide').split(',').map(Number) : [108, 28];
 const wideDir = new V3(Math.cos(WIDE[1] * d2r) * Math.cos(WIDE[0] * d2r), Math.sin(WIDE[1] * d2r), Math.cos(WIDE[1] * d2r) * Math.sin(WIDE[0] * d2r)), wideLook = new V3();
 function frameWide() { // the Sun in the middle, seen side-on to Pluto; the distance worked out so Pluto sits at 92% of the half-width: barely in frame
   const fwd = wideDir.clone().negate(), R = new V3().crossVectors(fwd, new V3(0, 1, 0)).normalize(), pp = P.pluto.g.position, tanH = Math.tan(cam.fov * d2r / 2) * cam.aspect;
@@ -448,7 +510,7 @@ function frame(now) {
     active = dist > 20000 * R ? 1 : 2;
     if (active === 1) { camPos.copy(pp).addScaledVector(dir, dist); camLook.copy(camPos).add(F); cam.up.copy(up); }
     else { cam2.position.copy(dir).multiplyScalar(dist / R); cam2.up.copy(up); cam2.lookAt(cam2.position.clone().add(F)); sky2.position.copy(cam2.position);
-      const px = 1 / (dist / R) / Math.tan(cam2.fov * d2r / 2) * innerHeight * DPR / 2, mkK = Math.max(0, Math.min(1, (3 - px) / 2)), c = new THREE.Color(P.pluto.col).multiplyScalar(mkK); mk2.geometry.attributes.color.setXYZ(0, c.r, c.g, c.b); mk2.geometry.attributes.color.needsUpdate = true; }
+      const px = 1 / (dist / R) / Math.tan(cam2.fov * d2r / 2) * innerHeight * DPR / 2, mkK = Math.max(0, Math.min(1, (3 - px) / 2)), _f = (townMat.uniforms.fade.value = Math.max(0, Math.min(1, (px - 8) / 40))), c = new THREE.Color(P.pluto.col).multiplyScalar(mkK); mk2.geometry.attributes.color.setXYZ(0, c.r, c.g, c.b); mk2.geometry.attributes.color.needsUpdate = true; }
     if (state === 'fly' && u >= 0.88) arrive();
     plutoMesh.rotateOnWorldAxis(POLE, -dt * 0.0004);
   }
@@ -457,7 +519,7 @@ function frame(now) {
     sunHalo.material.opacity = 0.12 * sm(0.002, 0.05, cam.position.length());
     sky.position.copy(cam.position); rp.scene = scene; rp.camera = cam;
     const show = (state === 'wide' || state === 'pull') ? sm(0.75, 1, T / PULL) : vis; if (show > 0.05 && !Snd.labelled) { Snd.labelled = true; labels.forEach((l, j) => setTimeout(() => Snd.tick(1700 - j * 80, 0.25), j * 110)); } // labels and the heading, once the system is in view
-    for (const l of labels) { const pp = P[l.o.k].g.position, v = pp.clone().project(cam); l.s.textContent = `r = ${pp.length().toFixed(pp.length() < 2 ? 2 : 1)} au`; l.d.style.opacity = show; l.d.style.left = (v.x * 0.5 + 0.5) * innerWidth + 'px'; l.d.style.top = (-v.y * 0.5 + 0.5) * innerHeight + 'px'; l.d.style.transform = v.x > 0.6 ? 'translate(calc(-100% - 8px), -50%)' : ''; l.d.style.textAlign = v.x > 0.6 ? 'right' : ''; } // near the right edge, the label goes on the left
+    for (const l of labels) { const pp = P[l.o.k].g.position, v = pp.clone().project(cam); l.s.textContent = `r = ${pp.length().toFixed(pp.length() < 2 ? 2 : 1)} au`; l.d.style.opacity = show; l.d.style.left = (v.x * 0.5 + 0.5) * innerWidth + 'px'; l.d.style.top = (-v.y * 0.5 + 0.5) * innerHeight + 'px'; const corner = v.x < -0.45 && v.y > 0.45; l.d.style.transform = v.x > 0.6 ? 'translate(calc(-100% - 8px), -50%)' : corner ? 'translate(8px, 70%)' : ''; l.d.style.textAlign = v.x > 0.6 ? 'right' : ''; } // near the right edge the label goes left; under the readouts it drops below its point // near the right edge, the label goes on the left
     { const v = HEAD.clone().multiplyScalar(14).project(cam); headLab.style.opacity = show; headLab.style.left = (v.x * 0.5 + 0.5) * innerWidth + 'px'; headLab.style.top = (-v.y * 0.5 + 0.5) * innerHeight + 'px'; }
   } else { rp.scene = scene2; rp.camera = cam2; for (const l of labels) l.d.style.opacity = 0; headLab.style.opacity = 0; }
   ui.rate.textContent = rate ? rateTxt(rate) : 'paused';

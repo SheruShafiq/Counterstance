@@ -15,6 +15,8 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-360 | "Reload is painfully slow and that's intended so it's good, not getting enough shells per kill though." | **kept** the reload; **raised** shells per kill: a swordsman 2, a brute 3, the duelist 6, the herald 8 (elite +1) |
 | FB-361 | "The blast streak still does feel like a fart because I can't visually see him bringing his arms around to shoot the shotgun behind or under him." | **built** the gun swings round while the blast is held (there before it fires); behind him his chest turns so it comes out along his right side, low; held after, kicked by the recoil, the free arm flung out |
 | FB-362 | "His basics are nice, his idle is great too, I also like the current flowing through his cricuits, but he still stands too stiff and awkward." | **approved** the idle and the circuit (§5); **loosened** the torso and neck: settled into the gun, shoulders against the hips, the head off his line, a slow drift; running, the chest and head take each step a beat late, the shoulders work more |
+| FB-363 | "Small thing I noticed as we are coming up on Pluto and also when we are zooming away from Earth, they booth become light squares for a bit, can we fix that?" | **fixed** a planet's lights (cities, ring, Pluto's settlements) fade as it shrinks below ~15 px; together in a pixel or two they bloomed into squares |
+| FB-364 | "ALso I noticed your menu redesigns are essentially just re colors, feel free to change whatever, swap the whole UI/UX design" | **next** the menus redesigned as tools (a command palette, a config file, a crash log), not recoloured |
 | FB-363 | "Also stop checking vercel deployments everytime and comparing it to vercel, just focus on localhost until we actually finish something, feel free to commit and push but don't have to check vercel every single time." | **noted** (memory; no deploy checks per push) |
 
 ## 2026-10-07 (in chat): his basics and the shotgun pass, played
@@ -149,7 +151,7 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-359 | "And yeah continue on to revamp the whole UI and everything else" | **next** the rest of the UI in the code language, the HUD |
 | FB-360 | "The light ring around earth is too thin, the camera work from earth to sun for some reason got worse" | **fixed** the sweep: the wide shot's azimuth back to 108° (letting it follow Pluto in 7645 had cut the Earth-to-Sun sweep from ~126° to 12°), its elevation picked to keep Pluto clear of the readouts; the ring: wider bands and opened ~28° toward the camera (it was seen edge-on) |
 | FB-361 | "the night lights on pluto look INCREDIBLE" | **approved** (BOARD §5) |
-| FB-362 | "just make the earth look a bit more prettier and the ring a bit more realistic, and I think its perfect, it can't get better than this" | **next** |
+| FB-362 | "just make the earth look a bit more prettier and the ring a bit more realistic, and I think its perfect, it can't get better than this" | **built** Earth from the real continents (a day map with climate, ice and clouds, a night map of cities along the coasts), turning on its real axis; the ring an orbital station (rails, modules, hubs, sunlit metal, Earth's shadow, windows), the beam landing on its hub |
 
 ## 2026-10-07 (in chat): Vee's hair at speed
 

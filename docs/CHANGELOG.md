@@ -4,6 +4,14 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-07 · The title: a prettier Earth, a realistic ring, no light squares, the sweep exact (CS-202)
+
+- **Asked:** "make the earth look a bit more prettier and the ring a bit more realistic"; "they booth become light squares for a bit"; (and the sweep, again) "the camera work from earth to sun for some reason got worse".
+- **Found:** the wide shot's elevation, picked to keep Pluto's label clear, rerouted the sweep and lost the Sun mid-way: 108°/28° restored exactly, the label moves instead. A shrinking planet's lights piled into a pixel or two and bloomed square. A tethered (equatorial) ring is edge-on (0.6°) from the opening camera.
+- **Built:** Earth: a worker paints a day map (real continents from coarse outlines drawn from memory, coasts roughened, climate colours, ice, clouds) and a night map (cities by region and coast); a shader lights day by the Sun, shows the cities at night, warms the terminator; it turns a sidereal day per turn on its 23.44° axis; the atmosphere rim lit by the Sun. The ring: a free orbital station, inclined ~28°: rails, 720 segments, windows, eight hubs, sunlit metal, dark in Earth's shadow; the beam ends on the hub facing the Sun. Lights fade as a planet drops below ~15 px.
+- **Checked:** captures of the waiting Earth (mockup and game), mid-pull-back (the Sun in frame again), the wide shot; `dev/check.mjs`.
+- **Not checked:** the continents' shapes against a real map (coarse by design); the phone.
+
 ## 2026-10-07 · Every menu in the code language; the Earth-to-Sun sweep back (CS-202)
 
 - **Asked:** "continue on to revamp the whole UI and everything else"; "the camera work from earth to sun for some reason got worse"; "The light ring around earth is too thin".
