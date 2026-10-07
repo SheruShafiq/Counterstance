@@ -266,7 +266,7 @@ const Menu = {
     const pct = (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`);
     range('flash', 'flashes', pct); range('motion', 'motionFx', pct); range('stop', 'hitstop', pct); range('grade', 'grade', pct); range('pglow', 'parryGlow', (v) => ['Swell', 'Steady', 'Tight'][v] || 'Swell'); range('grain', 'grain', pct);
     range('hud', 'hudScale', (v) => `${Math.round(v * 100)}%`); range('hudstyle', 'hudStyle', (v) => ['classic', 'readouts', 'status line'][Math.round(v)] || ''); range('dmgs', 'dmgSize', (v) => `${Math.round(v * 100)}%`);
-    check('pose', 'posePolish'); check('chargefocus', 'chargeFocus'); check('ink', 'inkFrames'); check('finale', 'killFinale'); check('strainfx', 'strainFx'); check('speckle', 'speckle'); check('perfhud', 'perfHud'); check('skipintro', 'skipIntro'); check('parrycam', 'parryCam'); check('csfx', 'classicSfx'); check('silent', 'silentMutes'); check('bake', 'bakeSfx'); { const el = $('s-hero'); if (el) { el.checked = Settings.get('hero') === 'clyde'; el.addEventListener('change', () => Player.setHero(el.checked ? 'clyde' : 'vee', true)); } } range('sspace', 'sfxSpace', pct); range('shafts', 'shafts', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('townlight', 'townLight', pct); range('townglow', 'townGlow', pct); range('townfx', 'townDestructionFx', pct); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
+    check('pose', 'posePolish'); check('chargefocus', 'chargeFocus'); check('ink', 'inkFrames'); check('finale', 'killFinale'); check('strainfx', 'strainFx'); check('speckle', 'speckle'); check('perfhud', 'perfHud'); check('skipintro', 'skipIntro'); check('csfx', 'classicSfx'); check('silent', 'silentMutes'); check('bake', 'bakeSfx'); { const el = $('s-hero'); if (el) { el.checked = Settings.get('hero') === 'clyde'; el.addEventListener('change', () => Player.setHero(el.checked ? 'clyde' : 'vee', true)); } } range('sspace', 'sfxSpace', pct); range('shafts', 'shafts', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('townlight', 'townLight', pct); range('townglow', 'townGlow', pct); range('townfx', 'townDestructionFx', pct); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
     range('astart', 'arcadeStart', (v) => `WAVE ${v}${v % 5 === 0 ? ' · BOSS' : ''}`, (v) => { Settings.set('arcadeStart', v); this.refreshTitle(); });
     range('acount', 'arcadeCount', (v) => ['FEWER', 'NORMAL', 'MORE'][v]);
     range('haz', 'hazards', (v) => ['OFF', 'CALM', 'NORMAL', 'WILD'][v]);
@@ -285,7 +285,7 @@ const Menu = {
     range('rain', 'rain', (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`), (v) => { Settings.set('rain', v); Sound.setAmbience(v); });
     range('fov', 'fov', (v) => `${Math.round(v)}°`);
     range('camd', 'camDist', (v) => `×${v.toFixed(2)}`);
-    check('soft', 'softLock'); check('cine', 'cinematic'); check('inklook', 'inkLook'); check('clothsim', 'clothSim');
+    check('soft', 'softLock'); check('cine', 'cinematic'); check('clothsim', 'clothSim');
     range('pvol', 'partnerVol', (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`));
     check('inv', 'invertY'); check('one', 'oneHit'); check('dmg', 'dmgNumbers');
     check('ff', 'friendlyFire'); $('s-ff').addEventListener('change', () => CoopUI.syncFF());
