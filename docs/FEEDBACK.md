@@ -4,6 +4,21 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-07 (in chat): leaps, his left hand, his parries, the chain
+
+| # | The user | Status |
+|---|---|---|
+| FB-364 | "Incredible work so far, the crater looks much nicer" | **noted** (the crater kept) |
+| FB-365 | "I don't like how his fast sprint animations look, he looks weird when he's running at such high speeds, I understand his strides should be bigger, but at that point make them leaps, and to sell the weight, leave some debris or mini craters where-ever his footlands." | **built** past 9 m/s the steps get fewer (to ~2.5 a second at 15 m/s), each a leap (the push leg trailing, the next reaching far ahead); each landing scorches and chips the roof, a puff, a ring, a dip of the camera, its own thud (`leapLand`) |
+| FB-366 | "His arm on the back and underneath look awesome, love it." | **approved** (BOARD §5) |
+| FB-367 | "his very detailed other arm doesnt look great though, it's so detailed with fingers and all it's kinda doing nothing most of the time, it should incorporated into the animations, reload animations, restocking the gun etc etc." | **built** his left hand racks the pump after each shot, thumbs each shell in as a shot is loaded, and the reload is a tube's: the gun canted, a shell at a time from his belt to the port (a click each), then racked |
+| FB-368 | "Still missing also extensive animations for him parrying everything with his limbs like we discussed a while ago." | **built** by the blow's weight (GDD 3.7c): light blows and bullets his open hand; medium his forearm (kept); heavy his legs: a knee check, high the gun held over his head as a bar, low his sole; still the one parry (rule 1) |
+| FB-369 | "Meat hook feels great, I like it, slight wish is that I could strafe him as well, in the air with movement keys, a bit more control and more chain like feeling?" | **approved** (§5); **built** a chain: it reels in, he swings under it and carries his momentum, the keys push him round them (from 22 m holding D: an arc ~4 m wide, there in 0.73 s), the chain sagging when he's inside its length |
+| FB-370 | "Still not alot of worth in spending all my shells in one shot, it doesnt feel great." | **proposed** (reply): tiers that do what a single shell can't |
+| FB-371 | "His posture is much better though I like it. Now we need some personality and style like Vee, how she shakes her sword after a heavy parry or pulls her sword out of the ground after a dive etc." | **approved** the posture (§5); **proposed** (reply): his flourishes |
+| FB-372 | "I must mention again, I FUCKING love our ragdoll system, It has given the game 10x more life." | **approved** (§5, with FB-356) |
+| FB-373 | "Also a sidenote for future, both their clothes, like pants are waay too reactive, ofc the idea is for them to be flowy and animated, but they are waaay too much." | **card** CS-226 (later) |
+
 ## 2026-10-07 (in chat): the meteor, the crater, the point blank, the blasts' arms
 
 | # | The user | Status |

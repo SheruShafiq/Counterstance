@@ -47,7 +47,7 @@ const HV = {
   TAP: 0.16, LOAD_T: 0.14,                          // held past TAP, a press loads another shell every LOAD_T
   RAM: 10, MOM: 12,                                 // a shoulder's damage, doubled at 12 m/s: momentum is damage
   SLIDE: 9, CAP: 24, LAUNCH_AT: 13, LAUNCH_V: 13.5, // a blast in a slide: what it adds, the cap; out of a slide faster than LAUNCH_AT, a jump goes up at LAUNCH_V
-  HOOK: 34, HOOK_T: 1.1, HOOK_R: 32, HOOK_V: 140, HOOK_CD: 2, // the meathook: the reel (m/s), its longest (s), its reach (m), the hook's flight (m/s), its recharge (s)
+  HOOK: 34, HOOK_T: 1.6, HOOK_R: 32, HOOK_V: 140, HOOK_CD: 2, // the meathook: the reel (m/s), its longest (s), its reach (m), the hook's flight (m/s), its recharge (s)
   KICK_R: 2.6, KICK: 13,                            // the boot: its reach, the throw's speed (his own speed adds to it)
   LIFT_R: 1.9, PTAP: 0.22, THROW_V: 26,             // a prop: its reach; a tap's length (held longer: a lift); a throw's speed
   HEAD: 1.75,                                       // a head's share of a round
@@ -145,6 +145,7 @@ const Heavy = {
   fireNow(P) { const H = P.heavy, L = H.ld; H.ld = null; if (L.auto) return; if (L.key === 'attack' && P.gun.next > 0) { P.gun.ammo += L.mag; return; } this.fire(P, L); },
   unload(P) { const H = P.heavy, L = H.ld; H.ld = null; if (L && P.gun && !L.auto) P.gun.ammo += L.mag; },
   loadFx(P, L, gold) { // a shell chambered: a click that climbs with each, a spark at the gun (gold: one bought with Weight)
+    if (L.key === 'attack') P.heavy.thumbAt = P.time; // (his left hand thumbs it in: Gun.pose)
     const m = Gun.muzzle(P); FX.spark(m[0], m[1], m[2], crand(-1, 1), crand(1, 3), crand(-1, 1), { color: gold ? '#ffb040' : '#fff2dc', life: 0.2 });
     if (L.n > 1) FX.ring(m[0], m[1], m[2], 0.05, 0.2 + 0.05 * Math.min(10, L.n), { color: gold ? '#ffb040' : '#ffd9a0', life: 0.15, thick: 0.04 });
     if (gold) FX.glow(m[0], m[1], m[2], 0.45, '#ffb040', 0.1);
@@ -400,9 +401,20 @@ const Heavy = {
     if (flat - (e.r || 0.4) < 1.4) { P.state = 'free'; P.meat = null; P.vx *= 0.08; P.vz *= 0.08; P.vy = Math.min(P.vy, 2); Cam.addTrauma(0.1); P.heavy.arriveAt = P.time; FX.ring(c[0], c[1], c[2], 0.2, 1.2, { color: '#ffd28a', life: HV.PB_T, thick: 0.06 }); FX.ring(c[0], c[1], c[2], 0.45, 0.45, { color: '#ffffff', life: HV.PB_T, thick: 0.1 }); FX.glow(c[0], c[1], c[2], 0.9, '#ffd28a', HV.PB_T); Sound.say('pbCue'); return; } // there: point blank, at arm's length (fire now: twice the shot)
     { const u = 1 - clamp01((flat - (e.r || 0.4) - 1.4) / M.d0), r = 0.45 + 1.6 * (1 - u) * (1 - u); FX.ring(c[0], c[1], c[2], r, r, { color: u > 0.8 ? '#ffd28a' : '#ff9a5a', life: 0.035, thick: 0.03 + 0.05 * u }); } // (closing on them as he comes: when it meets the gold one he's there; fire then, the user: "it needs to be conveyed better")
     if (!M.big) { e.freezeFor(0.06); e.vx = e.vz = 0; } // a small one held on the hook (a big one isn't: it can swing at him)
-    const m2 = Math.hypot(mv[0], mv[1]), sx = m2 > 0.2 ? mv[0] / m2 * 5 : 0, sz = m2 > 0.2 ? mv[1] / m2 * 5 : 0; // a little steer: the swing
-    P.vx = dx / d * HV.HOOK + sx; P.vy = dy / d * HV.HOOK + 1; P.vz = dz / d * HV.HOOK + sz; P.faceTo(c[0], c[2]); P.move(dt);
-    const s = P.J.shR, L = Math.hypot(c[0] - s.x, c[1] - s.y, c[2] - s.z) || 1; this.chain(this.aimArm(P, (c[0] - s.x) / L, (c[1] - s.y) / L, (c[2] - s.z) / L, 0.1), c); // the chain, taut
+    // a chain, not a winch (2026-10-07, the user: "I could strafe him as well, in the air with movement keys, a bit more control and more chain
+    // like feeling"): it reels in at HOOK; inside its length he's free (gravity swings him, his momentum carries), at its length it holds him
+    // and pulls; the movement keys push him round them (a strafe on the chain, as far as a third of the way round)
+    if (M.L === undefined) { M.L = d; M.sp = Math.max(HV.HOOK * 0.6, Math.hypot(P.vx, P.vy, P.vz)); }
+    M.L = Math.max(1.2, M.L - HV.HOOK * dt);
+    const ux = dx / d, uy = dy / d, uz = dz / d, m2 = Math.hypot(mv[0], mv[1]);
+    if (m2 > 0.2) { let sx = mv[0] / m2, sz = mv[1] / m2; const along = sx * ux + sz * uz; sx -= along * ux; sz -= along * uz; P.vx += sx * 20 * dt; P.vz += sz * 20 * dt; } // (the keys: across the chain)
+    P.vy -= MV.GRAV * 0.55 * dt; // swinging under it
+    const pull = P.vx * ux + P.vy * uy + P.vz * uz, want = HV.HOOK * 0.85; if (pull < want) { const a = Math.min(want - pull, 90 * dt); P.vx += ux * a; P.vy += uy * a; P.vz += uz * a; } // reeled: never slower toward them than the chain
+    const sp = Math.hypot(P.vx, P.vy, P.vz), cap = HV.HOOK * 1.35; if (sp > cap) { P.vx *= cap / sp; P.vy *= cap / sp; P.vz *= cap / sp; }
+    P.faceTo(c[0], c[2]); P.move(dt);
+    { const ex = P.x - c[0], ey = P.y + 1.1 - c[1], ez = P.z - c[2], dd = Math.hypot(ex, ey, ez) || 1; if (dd > M.L) { const out = (P.vx * ex + P.vy * ey + P.vz * ez) / dd; if (out > 0) { P.vx -= ex / dd * out; P.vy -= ey / dd * out; P.vz -= ez / dd * out; } const k = Math.min(dd - M.L, 40 * dt) / dd; P.x -= ex * k; P.z -= ez * k; P.y -= ey * k; } } // at its length: no further out, and drawn in as it shortens (a swing that closes)
+    const s = P.J.shR, L = Math.hypot(c[0] - s.x, c[1] - s.y, c[2] - s.z) || 1, m = this.aimArm(P, (c[0] - s.x) / L, (c[1] - s.y) / L, (c[2] - s.z) / L, 0.1), slack = clamp01((M.L - d) / 1.5);
+    if (slack > 0.05) { const mx = (m[0] + c[0]) / 2, my = (m[1] + c[1]) / 2 - slack * 0.6, mz = (m[2] + c[2]) / 2, mid = this._mid || (this._mid = [0, 0, 0]); mid[0] = mx; mid[1] = my; mid[2] = mz; this.chain(m, mid); this.chain(mid, c); } else this.chain(m, c); // the chain: taut, or sagging when he's inside its length
     if (Math.floor(P.stateT / 0.04) !== Math.floor((P.stateT - dt) / 0.04)) FX.ghost(P, '#ffd9a0', 0.25, 0.18);
   },
 

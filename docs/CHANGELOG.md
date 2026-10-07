@@ -48,6 +48,13 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **Written:** its name (cinematic hybrid trailer scoring: Interstellar's organ, Inception's braam) and its recipe as a settled rule at the top of GDD §17, so every sound pass starts from it; BOARD §5; a memory for the agent.
 - **Not done:** the game's own sounds are not yet moved toward it (that's a pass of its own, to propose).
 
+## 2026-10-07 · Clyde: leaps at speed, his left hand at work, his parries by limb, the meathook a chain (CS-207, CS-222)
+
+- **Asked:** "at that point make them leaps ... leave some debris or mini craters where-ever his footlands"; his left hand "should incorporated into the animations, reload animations, restocking the gun"; "Still missing also extensive animations for him parrying everything with his limbs"; the meathook "strafe him as well, in the air with movement keys ... more chain like feeling". Proposed in the reply, nothing built: the loaded shot's worth, his flourishes; the clothes noted (CS-226).
+- **Built:** leaps past 9 m/s (`moves.js`: the cadence falls to ~2.5 steps a second at 15 m/s, a leap swing; each landing a scorch, chips, dust, a ring, a camera dip and `leapLand`, new, -25 LUFS). His left hand (`clyde.js Gun.pose`): the pump racked after a shot, a shell thumbed in per loaded shell, the reload a tube's (canted, belt to port a shell at a time with a click, racked). Parries by limb (`clyde.js`; the hooks `heavyParry` and `flick` in `player.js`): the open hand (light, bullets), the forearm (medium), the knee check, the gun as a bar overhead and the sole (heavy). The meathook a chain (`heavy.js`): reeled at 34 m/s, gravity and momentum inside its length, the keys across it, held to its length; 1.6 s to get there (was 1.1).
+- **Checked:** `dev/check.mjs` 55 pass, 2 warn; Vee's fingerprint unchanged; frames of the leaps at 15 m/s, the rack, the loading, the reload, the five parries; the strafed meathook traced.
+- **Not checked:** played; the parries against real blows of each weight (staged by hand); co-op.
+
 ## 2026-10-07 · Clyde: the meteor as a dive, a crater worth it, the point blank shown, arms that swing to the blast, looser (CS-222, CS-207)
 
 - **Asked:** "Why is his dive lacking all the work we put in to sell the epicness of Vee's dive?"; "the crater is sad"; the meathook's point blank "needs to be conveyed better ... specialised animation on success"; "not getting enough shells per kill"; "I can't visually see him bringing his arms around to shoot the shotgun behind or under him"; "he still stands too stiff and awkward".

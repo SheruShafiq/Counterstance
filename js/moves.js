@@ -28,7 +28,7 @@ const MOVES = {
   WALK_V: 1.8, RUN_V: 7.2,
   walk: { A: 0.48, hy: -0.035, vault: 0.03, lift: 0.1, lean: 0.05, push: 0.42, off: -0.08 },
   run: { A: 0.45, rate: 10.05, hy: -0.055, dip: 0.065, fly: 0.05, lift: 0.42, lean: 0.21, push: 0.8, off: -0.12 },
-  RATE_MAX: 11.6, TOE: 0.17, // (the foot rolls on its ball, ~17 cm ahead of the ankle on his foot: the ankle rises by this × sin(pitch))
+  RATE_MAX: 11.6, TOE: 0.17, LEAP_V: 9, LEAP_FULL: 13, // (the foot rolls on its ball, ~17 cm ahead of the ankle on his foot: the ankle rises by this × sin(pitch))
   // where each foot stands, in his stance (root frame): bladed, the gun side back
   stance: [[0.16, -0.09, 0.12], [-0.15, 0.1, -0.06]],
 };
@@ -38,6 +38,9 @@ const MOVES = {
 const SWING = {
   run: [[0, -1, 0], [0.28, -0.72, 0.95], [0.55, 0.2, 0.86], [0.8, 1.22, 0.36], [1, 1, 0]],
   walk: [[0, -1, 0], [0.35, -0.42, 1], [0.66, 0.4, 0.72], [0.86, 1.05, 0.3], [1, 1, 0]],
+  // a leap (blasted along the roof, 2026-10-07: "he looks weird when he's running at such high speeds ... make them leaps"): the leg that
+  // pushed trails far behind through the flight, swings through as the other lands, and reaches far ahead for the next landing
+  leap: [[0, -1, 0], [0.22, -1.45, 0.55], [0.45, -1.2, 0.62], [0.53, 0.1, 0.8], [0.63, 1.35, 0.62], [0.85, 1.6, 0.32], [1, 1, 0]],
 };
 // the foot's pitch through the swing (+ toes down): after the push the foot hangs, then lifts its toes to land (the walk on its heel)
 const SWING_TOE = { run: [[0, 0.8], [0.25, 1.05], [0.55, 0.45], [0.85, -0.12], [1, 0]], walk: [[0, 0.42], [0.3, 0.45], [0.7, 0.05], [0.9, -0.2], [1, -0.24]] };
@@ -82,7 +85,8 @@ const Moves = {
     if (v <= MOVES.WALK_V) { const A = lerp(0.22, W.A, clamp01(v / MOVES.WALK_V)); return Math.PI * 0.6 * Math.max(v, 0.3) / A; }
     const wr = Math.PI * 0.6 * MOVES.WALK_V / W.A;
     if (v <= MOVES.RUN_V) return lerp(wr, R.rate, (v - MOVES.WALK_V) / (MOVES.RUN_V - MOVES.WALK_V));
-    return Math.min(MOVES.RATE_MAX, R.rate + (v - MOVES.RUN_V) * 0.3);
+    const top = Math.min(MOVES.RATE_MAX, R.rate + (v - MOVES.RUN_V) * 0.3); // (past a run: the steps get fewer, not faster; leaps, the user, 2026-10-07: "at that point make them leaps")
+    return v <= MOVES.LEAP_V ? top : lerp(R.rate + (MOVES.LEAP_V - MOVES.RUN_V) * 0.3, 7.2, clamp01((v - MOVES.LEAP_V) / 7));
   },
   // ── state, per body ──
   st(e) {
@@ -111,7 +115,7 @@ const Moves = {
     const W = MOVES.walk, R = MOVES.run, rate = this.rate(v);
     const uR = clamp01((v - MOVES.WALK_V) / (MOVES.RUN_V - MOVES.WALK_V)), A = v <= MOVES.WALK_V ? lerp(0.22, W.A, clamp01(v / MOVES.WALK_V)) : lerp(W.A, R.A, uR);
     const duty = clamp(A * rate / (Math.PI * Math.max(v, 0.3)), 0.07, 0.62), rn = sstep(0.54, 0.4, duty); // rn: how much of a run it is (a walk always has a foot down)
-    const fast = clamp01((v - MOVES.RUN_V) / 8), off = lerp(W.off, R.off, rn) - fast * 0.04, lift = lerp(W.lift, R.lift, rn) * (0.6 + 0.4 * clamp01(v / 4)) + fast * 0.08, push = lerp(W.push, R.push, rn);
+    const lp = sstep(MOVES.LEAP_V, MOVES.LEAP_FULL, v), fast = clamp01((v - MOVES.RUN_V) / 8), off = lerp(W.off, R.off, rn) - fast * 0.04, lift = lerp(W.lift, R.lift, rn) * (0.6 + 0.4 * clamp01(v / 4)) + fast * 0.08, push = lerp(W.push, R.push, rn);
     // the phase: his own, run backwards for a backpedal (continuous across the switch)
     const dph = (e.runPhase || 0) - m.rp; m.rp = e.runPhase || 0; m.ph += m.back ? -dph : dph;
     const T = m.tmp || (m.tmp = [[0, 0], [0, 0]]); let hyR = 0, flight = true;
@@ -126,26 +130,37 @@ const Moves = {
       } else {
         const u = (p - st) / (TAU - st), land = -2 * (1 - duty) / duty, E = m.end || (m.end = [[0, -3.2], [0, -2.4]]); E[0][0] = land; E[1][0] = land; // (the swing's last moment at the roof's speed under him)
         const a = crKeys(SWING.run, u, T[0], E[0]), b = crKeys(SWING.walk, u, T[1], E[1]), w = (1 - u) * (1 - u);
-        z = off + A * lerp(b[0], a[0], rn) + MOVES.TOE * (1 - Math.cos(push)) * w; y = lift * lerp(b[1], a[1], rn) + MOVES.TOE * Math.sin(push) * w;
+        let sz = lerp(b[0], a[0], rn), sy = lerp(b[1], a[1], rn); if (lp > 0) { const c = crKeys(SWING.leap, u, T[2] || (T[2] = [0, 0]), E[0]); sz = lerp(sz, c[0], lp); sy = lerp(sy, c[1] * 1.1, lp); }
+        z = off + A * sz + MOVES.TOE * (1 - Math.cos(push)) * w; y = lift * sy + MOVES.TOE * Math.sin(push) * w;
         toe = lerp(crKeys(SWING_TOE.walk, u, T[1])[0], crKeys(SWING_TOE.run, u, T[0])[0], rn);
       }
       const k = f ? 'L' : 'R'; out['f' + k + 'z'] = z; out['f' + k + 'y'] = y; out['t' + k] = toe;
       out['f' + k + 'x'] = f ? -0.11 : 0.11;
-      if (onG && !m.inSt[f]) m.hit += lerp(0.25, 0.6, rn) * clamp01(v / 5); // a footfall: the gun and chest take it (the springs, below)
+      if (onG && !m.inSt[f]) { m.hit += lerp(0.25, 0.6, rn) * clamp01(v / 5) + 0.5 * lp; if (lp > 0.25 && e === Player) this.stomp(e, z, f ? -0.11 : 0.11, m.legDir, lp); } // a footfall: the gun and chest take it (the springs, below); a leap's lands like one
       m.inSt[f] = onG;
     }
     // the hips: the walk vaults over the planted leg (highest mid-stance), the run sinks on it and floats between steps
     const pd = Math.PI * duty, ph = m.ph;
     let hy = lerp(W.hy, R.hy, rn) - fast * 0.015 + lerp(W.vault * Math.cos(2 * (ph - pd)), 0, rn) + hyR;
-    if (flight && duty < 0.5) { const q = ((ph % Math.PI) + Math.PI) % Math.PI, fu = clamp01((q - 2 * pd) / (Math.PI - 2 * pd)); hy += rn * (R.fly + fast * 0.04) * Math.sin(Math.PI * fu); }
+    if (flight && duty < 0.5) { const q = ((ph % Math.PI) + Math.PI) % Math.PI, fu = clamp01((q - 2 * pd) / (Math.PI - 2 * pd)); hy += rn * (R.fly + fast * 0.04 + lp * 0.1) * Math.sin(Math.PI * fu); }
     out.hy = hy; out.hz = 0.02 * rn;
     const side = Math.cos(ph - pd); // +1 over the right foot, −1 over the left
     out.hx = side * lerp(0.024, 0.008, rn); out.pR = side * lerp(0.09, 0.06, rn); // over the planted foot; the free side's hip drops
     out.yaw = clamp((out.fRz - out.fLz) / (2 * A), -1.2, 1.2) * lerp(0.13, 0.19, rn); // the hip of the leg ahead goes ahead (+ yaw: the right hip forward)
-    out.lean = lerp(W.lean, R.lean, rn) + fast * 0.12;
+    out.lean = lerp(W.lean, R.lean, rn) + fast * 0.12 + lp * 0.08;
     return { rn, duty, A, side, fast };
   },
 
+  // a leap landing (2026-10-07: "to sell the weight, leave some debris or mini craters where-ever his footlands"): the roof scorched and
+  // chipped under the foot, a puff and a ring, a thud you feel (the camera dips)
+  stomp(e, z, x, d, k) {
+    const c = Math.cos(d), s = Math.sin(d), w = this.toWorld(e, x * c + z * s, -x * s + z * c, this._sw || (this._sw = [0, 0])), y = e.y, sp = Math.hypot(e.vx, e.vz) || 1;
+    Decals.add(w[0], w[1], y, { kind: 'scorch', size: 0.45 + 0.35 * k, color: '#050405', alpha: 0.8, heat: 0.35 * k, cool: 0.5, life: 18 });
+    FX.chips(w[0], y, w[1], { dir: [e.vx / sp, 0.7, e.vz / sp], n: 2 + Math.round(4 * k), speed: [2, 5 + 3 * k], size: [0.02, 0.06] });
+    FX.dust(w[0], y, w[1], 3 + Math.round(3 * k), { speed: 2 + 2 * k, size: [0.2, 0.5] });
+    FX.ring(w[0], y + 0.03, w[1], 0.1, 0.7 + 0.5 * k, { color: '#e8e0d4', life: 0.18, thick: 0.04, ground: true });
+    Cam.kickDir(0, -1, 0, 0.12 + 0.12 * k); Sound.say('leapLand', { k });
+  },
   // ── the gun: where his hands carry it, moving with the body ──
   // intent, solved to channels: the right hand's grip at (x right, y up, z ahead) from the neck in the chest's level frame, the gun's
   // yaw and pitch (degrees; yaw + to his right), the left hand on its forend d along the barrel, or free

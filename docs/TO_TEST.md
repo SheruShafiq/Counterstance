@@ -1,5 +1,12 @@
 # To test
 
+## Clyde: leaps, his left hand, his parries, the chain (2026-10-07; CS-207, CS-222)
+
+- [ ] **Leaps:** blast along the roof and keep running: past ~9 m/s he leaps, and every landing chips and scorches the roof.
+- [ ] **His left hand:** watch it rack the pump after a shot, thumb shells in as you hold to load, and reload a shell at a time from his belt.
+- [ ] **Parries by limb:** light blows and bullets slapped aside with his open hand, medium on his forearm, heavy ones checked with his knee, his sole (low) or the gun held over his head (high).
+- [ ] **The meathook as a chain:** steer with the movement keys while you're reeled in; it swings and sags.
+
 ## Clyde: the meteor, the crater, the point blank, the blasts' arms (2026-10-07; CS-222)
 
 - [ ] **The meteor** (hold C high up): the dive's sounds and fire, him pitched over head first, swinging his feet under him at the end; **the crater**: a hole in the roof, the ink, the cracks glowing, him down on a knee in it. Worth it now? Too bright?

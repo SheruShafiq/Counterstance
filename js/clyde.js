@@ -84,6 +84,7 @@ const Gun = {
   },
   AIMP: { pistol: 'C_AIM', shotgun: 'G_SHOTGUN', sniper: 'G_SNIPER', akimbo: 'G_AKIMBO', cannon: 'G_CANNON', pump: 'G_SHOTGUN', double: 'G_SHOTGUN', drum: 'G_SHOTGUN', howitzer: 'G_SHOTGUN' },
   ARMS: ['rR', 'aR', 'yR', 'bY', 'bP', 'bR', 'rL', 'aL', 'yL', 'lY', 'lP', 'grip', 'eR', 'eL'],
+  LONG_HANDS: new Set(['shotgun', 'pump', 'double', 'drum', 'howitzer']), // (the long guns his left hand works: racked, loaded, reloaded)
   pose(P, p, dt) {
     const G = P.gun; if (!G) return;
     if (P === Player && (P.state === 'spreeDash' || P.state === 'spreeSpin' || P.state === 'dome')) return this.specialPose(P, p, dt); // his Counters' own bodies
@@ -110,7 +111,15 @@ const Gun = {
       const k = G.kick, kl = G.kickL; t.rR -= 0.07 * k; t.yR += 0.06 * k; t.bP += d2r(form === 'pistol' ? 24 : 16) * k; if (form === 'akimbo') { t.rL -= 0.06 * kl; t.yL += 0.05 * kl; t.lP += d2r(16) * kl; }
     } else if (mine && Moves.carries(P, form)) for (const k of this.ARMS) t[k] = p[k]; // carried as his moves carry it (moves.js)
     else for (const k of this.ARMS) t[k] = k in R ? (k === 'aR' || k === 'aL' || k === 'bY' || k === 'bP' || k === 'bR' || k === 'lY' || k === 'lP' ? d2r(R[k]) : R[k]) : p[k];
-    if (G.rel > 0 && !G.form) { // the reload: the gun comes up and tips to the left, the off hand drops to the belt for the magazine, slaps it home, then racks the slide
+    const tube = this.LONG_HANDS.has(form) && Moves.on(P);
+    if (G.rel > 0 && !G.form && tube) { // a shotgun's reload (2026-10-07, the user: "his very detailed other arm ... should incorporated into the animations, reload animations,
+      // restocking the gun"): the gun canted, its port up, the left hand from the belt to the port a shell at a time, then the pump racked
+      const u = 1 - G.rel / G.relDur, n = Math.max(1, GUN_LADDER[G.ladder] ? GUN_LADDER[G.ladder].mag : 6), cyc = clamp01(u / 0.85) * n, c = cyc % 1, i = Math.floor(cyc);
+      Object.assign(t, { rR: 0.22, aR: d2r(16), yR: -0.26, bY: d2r(-26), bP: d2r(-6), bR: d2r(150), grip: 0 });
+      if (u < 0.85) { Moves.onGun(t, 0.02, 0.09); const pr = t.rL, pa = t.aL, py = t.yL, bw = Math.sin(Math.PI * c); t.rL = lerp(pr, 0.2, bw); t.aL = lerp(pa, d2r(-74), bw); t.yL = lerp(py, -0.52, bw); t.eL = 0.3 * bw;
+        if (P === Player && i !== G.relShell && i > 0 && i <= n) Sound.say('shellLoad', { n: i }); G.relShell = i; } // (a click as each goes in)
+      else { const r = clamp01((u - 0.85) / 0.15); t.bR = d2r(lerp(150, 90, Ease.outCubic(clamp01(r * 3)))); Moves.onGun(t, 0.21 - 0.15 * Math.sin(Math.PI * r), 0.03); }
+    } else if (G.rel > 0 && !G.form) { // the reload: the gun comes up and tips to the left, the off hand drops to the belt for the magazine, slaps it home, then racks the slide
       const u = 1 - G.rel / G.relDur, belt = Math.sin(Math.PI * clamp01(u / 0.45)), rack = clamp01((u - 0.7) / 0.2);
       Object.assign(t, { rR: 0.26, aR: d2r(12), yR: -0.16, bY: d2r(-38), bP: d2r(46), bR: d2r(150), grip: 0 });
       t.rL = lerp(0.2, 0.3, belt); t.aL = d2r(lerp(4, -60, belt)); t.yL = lerp(-0.2, -0.55, belt);
@@ -130,6 +139,11 @@ const Gun = {
       }
     }
     if (aiming && G.chargeT > 0.2) t.rR -= 0.04; // drawn in a little, bracing for the breaker
+    if (tube && !(G.rel > 0)) { // his left hand works the gun (2026-10-07): racks the pump after a shot; thumbs each shell in as a blast is loaded
+      const r = (P.time - (G.rackAt ?? -9) - 0.07) / 0.24, h = P.heavy ? (P.time - (P.heavy.thumbAt ?? -9)) / 0.13 : 9;
+      if (r >= 0 && r <= 1) Moves.onGun(t, 0.21 - 0.15 * Math.sin(Math.PI * r), 0.03);
+      else if (h >= 0 && h <= 1) { const s = Math.sin(Math.PI * h); Moves.onGun(t, lerp(0.21, 0.02, s), lerp(0.03, 0.1, s)); }
+    }
     const w = Ease.inOutSine(G.hw), sm = 1 - Math.exp(-dt * 30); // blended in (a whip hands back to the hold over a few frames), and eased so a pose change isn't a snap
     G.cur = G.cur || {}; for (const k of this.ARMS) { const want = lerp(p[k] ?? 0, t[k] ?? 0, w); G.cur[k] = G.cur[k] === undefined ? want : lerp(G.cur[k], want, aiming && (G.kick > 0.6 || G.kickL > 0.6) ? 1 : sm); p[k] = G.cur[k]; }
   },
@@ -280,7 +294,7 @@ const Gun = {
     G.ammo--; G.next = this.stat(G, 'rate'); const d = this.stat(G, 'dmg');
     if (f === 'shotgun') { // nine pellets, a wide blast that throws them and takes the clutter with it (a breaker shell: tighter, through a guard)
       for (let i = 0; i < 9; i++) this.fire(P, { form: f, spread: brk ? 0.06 : 0.1, dmg: d * (brk ? 1.5 : 1), guardBreak: brk, push: 6, power: 1.3, wall: i % 3 === 0 ? 3 : 0, silent: i > 0 });
-      Sound.say('shotgunPump');
+      Sound.say('shotgunPump'); G.rackAt = P.time;
     } else if (f === 'sniper') { // one round through everyone in the line and through their guards; the wall behind takes it too
       this.fire(P, { form: f, dmg: d * (brk ? 1.4 : 1), pierce: 8, power: 2.5, push: 4, guardBreak: true, wall: brk ? 4 : 2.6 }); Time.freeze(0.03); Sound.say('sniperBolt');
     } else if (f === 'cannon') this.beam(P, brk ? 1 : charged, true);
@@ -295,7 +309,7 @@ const Gun = {
     const G = P.gun, S = GUN_LADDER[f], k0 = f === 'double' ? 2 : 1; let k = n; if (!k) { k = 1; if (f === 'double' && G.ammo >= 1) { G.ammo--; k = 2; } } // (not loaded: the drum's, held, a shell a blast)
     const pb = !!P.heavy && Heavy.pointBlank(P), np = S.pellets * k, tk = Math.sqrt(k0 / k) * (pb ? 1.6 : 1), gb = brk || pb || k >= 3; if (pb) d *= 2; let near = 1e9, hx = 0, hy = 0, hz = 0; // (the meathook's point blank: twice the shot) // (each pellet's throw a little less in a loaded blast: the whole grows as the root of its shells; three shells or more go through a guard)
     for (let i = 0; i < np; i++) { const r = this.fire(P, { form: 'shotgun', kit: f, spread: S.spread * (brk ? 0.6 : 1) * (1 + 0.1 * (k - k0)) * (i >= S.pellets ? 1.15 : 1), dmg: d * (brk ? 1.5 : 1), guardBreak: gb, push: 6, power: 1.3, wall: i % 3 === 0 ? 3 : 0, silent: i > 0, throwK: tk }); if (r && r.end < near) { near = r.end; hx = r.ex; hy = r.ey; hz = r.ez; } }
-    if (f === 'pump') Sound.say('shotgunPump');
+    if (f === 'pump') { Sound.say('shotgunPump'); G.rackAt = P.time; } // (and his left hand racks it: Gun.pose)
     if (S.blast && near < 40) Heavy.burst(P, hx, hy, hz, S.blast * Math.sqrt(k / k0), brk);
     if (P.heavy && near < 3.2 && P.state !== 'thrust') { const a = this.aim(P), m = this.muzzle(P), dx = a.x - m[0], dz = a.z - m[2], L = Math.hypot(dx, dz) || 1, kb = (f === 'double' ? 3.4 : 2.2) * Math.sqrt(k / k0); P.vx -= dx / L * kb; P.vz -= dz / L * kb; } // the kick of it at point blank
   },
@@ -652,6 +666,36 @@ A.cParryHigh = parryClip(PD({ hy: -0.12, hz: -0.05, lean: -6, hdP: -10, rR: 0.25
 A.cParryMid = parryClip(PD({ hy: -0.12, hz: -0.06, lean: -2, hdP: 2, rR: 0.25, aR: 70, yR: -0.3, bY: 0, bP: 0, bR: 90, rL: 0.3, aL: 4, yL: -0.06, grip: 0, eL: 80, fRx: 0.15, fRz: 0.2, fLx: -0.17, fLz: -0.2 }), PD({ hy: -0.15, hz: -0.1, lean: -6, hdP: 0, rR: 0.25, aR: 70, yR: -0.3, bY: 0, bP: 0, bR: 90, rL: 0.28, aL: 4, yL: -0.08, grip: 0, eL: 80, fRx: 0.15, fRz: 0.2, fLx: -0.17, fLz: -0.2 }));
 A.cParryLow = parryClip(PD({ hy: -0.24, hz: -0.04, lean: 14, hdP: 12, rR: 0.25, aR: 70, yR: -0.4, bY: 0, bP: 0, bR: 90, rL: 0.3, aL: 10, yL: -0.42, grip: 0, eL: 90, fRx: 0.17, fRz: 0.24, fLx: -0.19, fLz: -0.24 }), PD({ hy: -0.26, hz: -0.08, lean: 12, hdP: 12, rR: 0.25, aR: 70, yR: -0.4, bY: 0, bP: 0, bR: 90, rL: 0.28, aL: 10, yL: -0.42, grip: 0, eL: 90, fRx: 0.17, fRz: 0.24, fLx: -0.19, fLz: -0.24 }));
 A.cParries = [A.cParryHigh, A.cParryMid, A.cParryLow];
+// his parry by limb (GDD 3.7c, the user: "parrying away light hits with hands, stronger with his arms and even stronger with legs and knees";
+// 2026-10-07: "Still missing also extensive animations for him parrying everything with his limbs"). Still the one parry (rule 1: one press,
+// sound, look and freeze); the limb follows the blow's weight. The gun drawn back to his hip in his right hand throughout.
+const C_HIP = { rR: 0.25, aR: 70, yR: -0.3, bY: 0, bP: 0, bR: 90, grip: 0 };
+// LIGHT, and bullets: the open hand, a boxer's parry: the palm snaps across his face or chest and slaps it aside, the head turning off it
+A.cSlapHigh = parryClip(PD({ hy: -0.08, lean: -4, cYaw: -8, hdP: -4, hdY: -12, ...C_HIP, rL: 0.34, aL: 16, yL: 0.12, eL: 40, fRx: 0.15, fRz: 0.16, fLx: -0.16, fLz: -0.18 }), PD({ hy: -0.1, lean: -6, cYaw: -14, hdP: -2, hdY: -16, ...C_HIP, rL: 0.3, aL: 40, yL: 0.08, eL: 50, fRx: 0.15, fRz: 0.16, fLx: -0.16, fLz: -0.18 }), A.STANCE, 0.3);
+A.cSlapMid = parryClip(PD({ hy: -0.1, lean: 2, cYaw: -10, hdP: 4, hdY: -8, ...C_HIP, rL: 0.36, aL: 12, yL: -0.1, eL: 30, fRx: 0.15, fRz: 0.18, fLx: -0.16, fLz: -0.2 }), PD({ hy: -0.12, lean: 0, cYaw: -16, hdP: 4, hdY: -12, ...C_HIP, rL: 0.3, aL: 42, yL: -0.14, eL: 40, fRx: 0.15, fRz: 0.18, fLx: -0.16, fLz: -0.2 }), A.STANCE, 0.3);
+A.cSlaps = [A.cSlapHigh, A.cSlapMid];
+A.cFlicks = [clip(0.22, A.cSlapHigh.keys.map((k, i, a) => ({ ...k, t: k.t * 0.22 / 0.3 }))), clip(0.22, A.cSlapMid.keys.map((k) => ({ ...k, t: k.t * 0.22 / 0.3 })))];
+// HEAVY: the legs. Mid: the knee raised and turned out across it (Muay Thai's check), braced on the other leg, then stamped down through it;
+// high: the gun held across over his head in both hands, the bar it lands on; low: the sole, toes up, checking it at the shin, then stamped
+A.cCheckKnee = clip(0.8, [
+  K(0.04, PD({ hy: -0.06, hz: -0.04, lean: -10, yaw: -18, cYaw: 12, hdP: 6, ...C_HIP, aR: 60, yR: -0.36, rL: 0.26, aL: -12, yL: 0.04, eL: 60, fRx: 0.16, fRz: -0.1, fLx: -0.2, fLz: 0.26, fLy: 0.5, kL: -40, tL: 20, sq: 0.95 }), 'snap', 0.5),
+  K(0.3, PD({ hy: -0.1, hz: -0.08, lean: -14, yaw: -20, cYaw: 14, hdP: 8, ...C_HIP, aR: 60, yR: -0.36, rL: 0.26, aL: -12, yL: 0.02, eL: 60, fRx: 0.17, fRz: -0.12, fLx: -0.2, fLz: 0.24, fLy: 0.44, kL: -40, tL: 20, sq: 0.97 }), 'outCubic'),
+  K(0.43, PD({ hy: -0.12, hz: 0.1, lean: 14, yaw: 8, cYaw: -4, hdP: 8, ...C_HIP, aR: 60, yR: -0.36, rL: 0.44, aL: -8, yL: -0.14, eL: 20, fRx: 0.16, fRz: -0.2, fLx: -0.18, fLz: 0.46, fLy: 0.06, kL: -10 }), 'snap', 1),
+  K(0.8, A.STANCE),
+]);
+A.cCheckGun = clip(0.8, [
+  K(0.04, PD({ hy: -0.2, hz: -0.05, lean: 6, hdP: -16, rR: 0.25, aR: 40, yR: 0.24, bY: -90, bP: 0, bR: 90, rL: 0.24, aL: -36, yL: 0.24, grip: 0, fRx: 0.22, fRz: 0.2, fLx: -0.22, fLz: -0.24, sq: 0.9 }), 'snap', 0.5),
+  K(0.3, PD({ hy: -0.27, hz: -0.08, lean: 8, hdP: -12, rR: 0.25, aR: 40, yR: 0.18, bY: -90, bP: 0, bR: 90, rL: 0.24, aL: -36, yL: 0.18, grip: 0, fRx: 0.23, fRz: 0.21, fLx: -0.23, fLz: -0.25, sq: 0.93 }), 'outCubic'),
+  K(0.43, PD({ hy: -0.04, hz: 0.06, lean: -4, hdP: -18, rR: 0.27, aR: 40, yR: 0.4, bY: -90, bP: 0, bR: 90, rL: 0.26, aL: -36, yL: 0.4, grip: 0, fRx: 0.2, fRz: 0.22, fLx: -0.2, fLz: -0.22, sq: 1.05 }), 'snap', 1),
+  K(0.8, A.STANCE),
+]);
+A.cCheckSole = clip(0.8, [
+  K(0.04, PD({ hy: -0.1, hz: -0.06, lean: -16, cYaw: 8, hdP: 14, ...C_HIP, rL: 0.32, aL: -40, yL: -0.1, fRx: 0.16, fRz: -0.12, fLx: -0.12, fLz: 0.4, fLy: 0.2, tL: -40, sq: 0.95 }), 'snap', 0.5),
+  K(0.3, PD({ hy: -0.14, hz: -0.1, lean: -18, cYaw: 8, hdP: 14, ...C_HIP, rL: 0.32, aL: -40, yL: -0.1, fRx: 0.17, fRz: -0.14, fLx: -0.12, fLz: 0.36, fLy: 0.18, tL: -40 }), 'outCubic'),
+  K(0.43, PD({ hy: -0.16, hz: 0.1, lean: 18, hdP: 16, ...C_HIP, rL: 0.4, aL: -30, yL: -0.3, fRx: 0.16, fRz: -0.2, fLx: -0.14, fLz: 0.5, fLy: 0, sq: 0.92 }), 'snap', 1),
+  K(0.8, A.STANCE),
+]);
+A.cCheckKnee.push = 7; A.cCheckGun.push = 6; A.cCheckSole.push = 7;
 ATTACKS.gWhip = { clip: 'gWhip', active: [0.09, 0.17], range: 2.2, half: 70, dmg: 18, lunge: 4, cancel: 0.28, power: 1.5, stop: 0.05, cut: 2, snd: 'gunWhip', hitSnd: 'whipHit' };
 ATTACKS.gKick = { clip: 'gKick', active: [0.09, 0.17], range: 2.3, half: 60, dmg: 12, lunge: 3, cancel: 0.3, power: 2, stop: 0.04, cut: 0, push: 9, snd: 'gunKick', hitSnd: 'kickHit' };
 // the Counters' bodies: the Spree's dash (low, the guns trailing), its spin (both guns straight out to his sides) and the stance held
@@ -678,7 +722,9 @@ defineHero('clyde', {
   enter: (P) => { if (!P.gun) Gun.init(P); Sound.prebake(Sound.GUN_SOUNDS); }, // his rounds rendered ahead, so a storm of them is cheap
   leave: (P) => { if (P.gun && P.gun.form) Gun.endForm(P); if (P.gun) P.gun.preview = null; P.fpp = false; if (P.fig) P.fig.setHeadVisible(true); },
   preUpdate: (P, dt) => Gun.update(P, dt), // the gun reads its own presses (kept until it can answer them) and its own cooldown
-  parryClip: (P, cls, dy, pickFrom) => pickFrom(A.cParries), // on his forearm
+  parryClip: (P, cls, dy, pickFrom) => pickFrom(cls === 'light' ? A.cSlaps : A.cParries), // by limb: a light blow his open hand, the rest his forearm
+  heavyParry: (P, dy) => dy > 0.3 ? A.cCheckGun : dy < -0.35 ? A.cCheckSole : A.cCheckKnee, // a heavy one his legs (or the gun over his head)
+  flick: (P, side) => A.cFlicks[side], // a bullet: slapped aside
   pose: (P, p, dt) => Gun.pose(P, p, dt),
   moves: (P, proc) => Moves.swap(P, proc), // his own stand, walk, run, jump, landing and slide (moves.js)
   gaitRate: (P, v) => Moves.rate(v), // and his own cadence with them

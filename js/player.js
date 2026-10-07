@@ -649,12 +649,12 @@ const Player = {
     const planted = this.onGround && this.state === 'free' && !moving;
     const pickFrom = (arr) => { this.parryVar = quick ? ((this.parryVar || 0) + 1) % arr.length : randi(0, arr.length - 1); return arr[this.parryVar]; };
     if (cls === 'heavy' && this.onGround && this.state === 'free') {
-      const c = dy > 0.3 ? A.parryRoof : dy < -0.35 ? A.parryGround : pick([A.parryHeavy, A.parryHeavy, A.parryRoof, A.parryGround]);
-      const push = c === A.parryHeavy ? 9 : 6;
+      const c = this.def.heavyParry ? this.def.heavyParry(this, dy) : dy > 0.3 ? A.parryRoof : dy < -0.35 ? A.parryGround : pick([A.parryHeavy, A.parryHeavy, A.parryRoof, A.parryGround]); // (a hero's own: Clyde's knee, shin and gun)
+      const push = c.push || (c === A.parryHeavy ? 9 : 6);
       this.state = 'strain'; this.stateT = 0; this.vx = bx * push; this.vz = bz * push;
       this.anim.play(c, 1);
-    } else if (cls === 'bullet') this.anim.playOverlay(A.parryFlicks[this.parrySide]); // only the wrist moves
-    else if (cls === 'beam') { if (!(this.beamHold > 0)) this.anim.playOverlay(A.parryFlicks[this.parrySide]); } // then the hold pose takes over
+    } else if (cls === 'bullet') this.anim.playOverlay(this.def.flick ? this.def.flick(this, this.parrySide) : A.parryFlicks[this.parrySide]); // only the wrist moves (Clyde: his open hand)
+    else if (cls === 'beam') { if (!(this.beamHold > 0)) this.anim.playOverlay(this.def.flick ? this.def.flick(this, this.parrySide) : A.parryFlicks[this.parrySide]); } // then the hold pose takes over
     else {
       const c = this.def.parryClip(this, cls, dy, pickFrom); // the hero's own answer (Vee's blade, Clyde's forearm)
       if (planted) { this.anim.play(c, 1); const k = cls === 'medium' ? 4 : cls === 'light' ? 2.2 : 1.5; this.vx = bx * k; this.vz = bz * k; }
