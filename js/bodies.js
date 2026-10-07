@@ -4,11 +4,10 @@
 // (Max Payne 3's bodies: Euphoria moves them by the force and where it came from). A hit carrying a throw (takeHit's h.throw, a
 // velocity; the throws of one step add up, so nine pellets throw as one blast) takes them off their feet:
 //   flung    head over heels the way it was sent, limp, keeping its speed in the air
-//   downed   it lands, skids on its back (or its front, hit from behind) and lies a beat: finishable
+//   downed   it lands, skids on its back (or its front, hit from behind) and lies a beat (the heavy's boot punts it)
 //   rising   it gets up
 //   splat    into a wall faster than 6 m/s: pinned flat while the wall cracks (damage by the speed), then it slides down; past 15 m/s
 //            it breaks the wall where the wall gives, and goes on through
-//   held     a hand has it (Clyde's finisher, heavy.js)
 // A thrown body is a projectile: whoever it meets goes down too, with a share of its speed. Killed by force, the whole body flies,
 // lands and stays (a blade's kill cuts it in two; a shot or a boot doesn't). Played and approved the same day (BOARD §5: "I love the
 // enemies tumbling SO much! ... ENEMIES SHOULD HAVE BEEN THIS REACTIVE TO EVERYTHING").
@@ -31,7 +30,7 @@ const BODY = {
   MASS: { ronin: 1, gunner: 0.95, dancer: 0.85, brute: 2.2, caster: 1 },
   SPR_K: 260, SPR_C: 22,       // a hit's rock on a standing body: the spring that brings it back (stiffness, damping)
 };
-const BODY_STATES = new Set(['flung', 'downed', 'rising', 'splat', 'held']);
+const BODY_STATES = new Set(['flung', 'downed', 'rising', 'splat']);
 const _bq = new THREE.Quaternion(), _bq2 = new THREE.Quaternion(), _bqI = new THREE.Quaternion(), _bv = new THREE.Vector3(), _bv2 = new THREE.Vector3(), _bp = new THREE.Vector3();
 
 // ── the switch, and what a hit with no throw of its own throws when it's on ──
@@ -54,13 +53,13 @@ const Reactive = {
 
 Object.assign(Enemy.prototype, {
   inBody() { return BODY_STATES.has(this.state); },
-  // finishable where it lies (heavy.js): down, pinned to a wall, or held
+  // down where it lies, or pinned to a wall
   isDown() { return this.alive && (this.state === 'downed' || this.state === 'splat'); },
   massK() { return (BODY.MASS[this.type] || 1) * (this.elite ? 1.3 : 1); },
   addThrow(v) { const a = this.thr || (this.thr = [0, 0, 0]); a[0] += v[0]; a[1] += v[1]; a[2] += v[2]; },
   // the step's throws, once: a flight, or (too slow) a shove. A boss is never flung; a brute's committed swing rides most of it out
   takeThrow() {
-    const a = this.thr; this.thr = null; if (!a || !this.alive || this.state === 'held') return;
+    const a = this.thr; this.thr = null; if (!a || !this.alive) return;
     const boss = !!(this.cfg.boss || (this.opts && this.opts.boss)), m = this.massK() * (boss ? 4 : 1);
     let vx = a[0] / m, vy = a[1] / m, vz = a[2] / m;
     if (this.state === 'attack' && this.atk && this.atk.def && this.atk.def.armor) { vx *= 0.4; vy *= 0.4; vz *= 0.4; }
@@ -87,7 +86,6 @@ Object.assign(Enemy.prototype, {
     if (this.state === 'downed' && !h.throw) { this.vy = Math.max(this.vy, 1.5 + p); this.onGround = false; this.vx += ux; this.vz += uz; }
     if (this.state === 'flung' && !h.throw) { this.vx += ux * p * 0.8; this.vz += uz * p * 0.8; }
   },
-  hold() { this.cancelAttack(); Combat.releaseToken(this); this.state = 'held'; this.stateT = 0; this.noPhys = true; this.vx = this.vy = this.vz = 0; this.anim.setProc(procHeld, 0.06); if (this.tumble) { this.tumble.lie = 0; this.tumble.q.identity(); } }, // (up off the roof, upright, in his hand)
   // what holding a damage to a body does, without takeHit's own reaction (a splat's damage, a wall's)
   bodyDamage(dmg, dir) {
     if (this.dead || !this.alive) return;
@@ -95,7 +93,7 @@ Object.assign(Enemy.prototype, {
     if (this.hp <= 0) this.die({ dir, kind: 'impact', power: 2 });
   },
 
-  // ── the step of each state (the update's switch); the body's physics follows, unless pinned or held ──
+  // ── the step of each state (the update's switch); the body's physics follows, unless pinned ──
   stateFlung(dt) {
     const T = this.tumble; this.bodyTurn(dt, T.w); if (this.wallHit(dt)) return;
     this.bowl();
@@ -108,7 +106,7 @@ Object.assign(Enemy.prototype, {
   bowl() {
     const sp = Math.hypot(this.vx, this.vz); if (sp <= 4.5) return;
     for (const o of Enemies.list) {
-      if (o === this || (this.met && this.met.has(o)) || !o.alive || o.state === 'spawn' || o.state === 'held') continue;
+      if (o === this || (this.met && this.met.has(o)) || !o.alive || o.state === 'spawn') continue;
       if (Math.abs(o.y - this.y) > 1.5 || Math.hypot(o.x - this.x, o.z - this.z) > this.r + o.r + 0.25) continue;
       if (this.met) this.met.add(o); const ux = this.vx / sp, uz = this.vz / sp; o.thrBy = this;
       o.takeHit({ dmg: sp * 0.8, dir: [ux, uz], power: 2.2, kind: 'impact', throw: [ux * sp * BODY.BOWL, 3.5, uz * sp * BODY.BOWL] });
@@ -230,7 +228,7 @@ Object.assign(Enemy.prototype, {
 Enemies.bodyCorpse = function (e, h, dir) {
   e.dead = true; e.alive = false; const mercy = e.faction !== 'alien';
   if (e.cfg.fly) e.cfg = Object.assign({}, e.cfg, { fly: false }); // (a flyer's body falls like any other: its hover goes with it)
-  const was = e.diedIn; e.state = BODY_STATES.has(was) ? (was === 'held' || was === 'rising' ? 'downed' : was) : 'free';
+  const was = e.diedIn; e.state = BODY_STATES.has(was) ? (was === 'rising' ? 'downed' : was) : 'free';
   if (e.ribbon) { e.ribbon.dispose(); e.ribbon = null; }
   if (h.throw) e.addThrow(h.throw); // (the killing blow's own throw)
   const a = e.thr, m = e.massK(); e.thr = null;
@@ -291,7 +289,7 @@ const Props = {
       const sp = Math.hypot(f.vx, f.vz), ux = f.vx / (sp || 1), uz = f.vz / (sp || 1), cy = b.y + h * 0.5;
       let end = f.t > (f.rest ? 6 : 4), brk = !f.rest;
       if (!f.dropped && sp > 4) for (const e of Enemies.list) { // whoever it meets takes it: a thrown one sends them flying, a kicked or shoved one takes their legs
-        if (!e.alive || e.state === 'spawn' || e.state === 'held' || f.hit.has(e)) continue;
+        if (!e.alive || e.state === 'spawn' || f.hit.has(e)) continue;
         if (Math.hypot(e.x - b.x, e.z - b.z) > e.r + b.r * 0.7 + 0.1 || cy < e.y - 0.2 || b.y > e.y + e.h) continue;
         f.hit.add(e); const low = f.kicked || f.rest;
         if (low) e.takeHit({ dmg: 6 + sp * 0.4, dir: [ux, uz], power: 1.6, kind: 'impact', throw: [ux * Math.max(4, sp * 0.4), 5.5, uz * Math.max(4, sp * 0.4)] }); // the legs taken from under them
@@ -324,15 +322,13 @@ const Props = {
 const PROP_DMG = { crate: 22, pot: 14, vent: 26, tiles: 16, pillar: 34 };
 
 // ── the poses (placeholders until the animation pass: the user's order, "build, then animate"). The turn does the big work; these are
-// the limbs: thrown limp, lying spread, getting up, splatted, held up by a hand ──
+// the limbs: thrown limp, lying spread, getting up, splatted ──
 A.E_FLUNG = PD({ hy: -0.1, lean: -24, hdP: -30, rR: 0.5, aR: 120, yR: 0.25, bY: 120, bP: 40, rL: 0.5, aL: -120, yL: 0.2, grip: 0, fRx: 0.2, fRz: 0.3, fRy: 0.15, fLx: -0.22, fLz: -0.25, fLy: 0.05 });
 A.E_DOWN = PD({ hy: 0, lean: 0, hdP: -10, hdY: 25, rR: 0.55, aR: 95, yR: 0.1, bY: 90, bP: 0, rL: 0.55, aL: -95, yL: 0.05, grip: 0, fRx: 0.18, fRz: 0.05, fLx: -0.2, fLz: -0.08 });
 A.E_TUCK = PD({ hy: -0.42, lean: 34, hdP: 18, rR: 0.25, aR: 35, yR: -0.32, bY: 40, bP: -30, rL: 0.25, aL: -35, yL: -0.32, grip: 0, fRx: 0.15, fRz: 0.25, fRy: 0.3, fLx: -0.15, fLz: 0.2, fLy: 0.26 });
 A.E_RISE = PD({ hy: -0.55, lean: 45, hdP: 20, rR: 0.35, aR: 20, yR: -1.0, bY: 30, bP: -20, rL: 0.3, aL: -40, yL: -0.6, grip: 0, fRx: 0.2, fRz: 0.25, fLx: -0.2, fLz: -0.3 });
 A.E_SPLAT = PD({ hy: -0.05, lean: -8, hdP: -15, rR: 0.62, aR: 100, yR: 0.2, bY: 110, bP: 20, rL: 0.62, aL: -100, yL: 0.25, grip: 0, fRx: 0.3, fRz: 0, fRy: 0.12, fLx: -0.32, fLz: -0.04, fLy: 0.05 });
-A.E_HELD = PD({ hy: -0.02, lean: -10, hdP: -25, rR: 0.25, aR: 15, yR: 0, bY: 60, bP: -30, rL: 0.25, aL: -15, yL: -0.02, grip: 0, fRx: 0.12, fRz: 0.1, fLx: -0.12, fLz: -0.06 });
 function procFlung(e, out) { copyPose(A.E_FLUNG, out); const t = e.time * 9 + e.seed; out.aR += Math.sin(t) * 0.5; out.aL += Math.sin(t + 1.3) * 0.5; out.yR += Math.sin(t * 0.7) * 0.15; out.yL += Math.cos(t * 0.8) * 0.15; out.fRz += Math.sin(t * 0.9) * 0.15; out.fLz -= Math.sin(t * 0.9) * 0.15; return out; }
 function procDowned(e, out) { return copyPose(A.E_DOWN, out); }
 function procRising(e, out) { const u = e.stateT / BODY.RISE; return u < 0.45 ? lerpPose(A.E_TUCK, A.E_RISE, Ease.inOutSine(clamp01(u / 0.45)), out) : lerpPose(A.E_RISE, e.stancePose, Ease.inOutSine(clamp01((u - 0.45) / 0.55)), out); } // tucked in the hop, crouched as the feet land, then standing
 function procSplat(e, out) { return copyPose(A.E_SPLAT, out); }
-function procHeld(e, out) { copyPose(A.E_HELD, out); const t = e.time * 14; out.fRz += Math.sin(t) * 0.08; out.fLz += Math.sin(t + 2) * 0.08; return out; }

@@ -4,21 +4,25 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-07 (in chat): Clyde's shells: kills, holds, Weight, the reload
+
+| # | The user | Status |
+|---|---|---|
+| FB-325 | "1) Killing an enemy puts one shell back is great" | **built** a kill's shells go straight into the magazine |
+| FB-326 | "our finishers never look great, I don't think we should bother with finishers, the kinda animation excellency we need to make finishers worth putting in, we don't have it...." | **built** Clyde's finisher removed (the slam, the hurl, the heal, its sounds; BOARD §6); Z on one lying down punts it; **asked** whether Vee's kills go too (untouched) |
+| FB-327 | "But yeah, one shell on basic enemy and maybe two shells on bigger, three on bigger etc, that's a good flow, shells should also overflow, if you get kills beyond your max reload capacity." | **built** 1; a brute 2; the duelist 4; the One Cut 6; an elite one more; past the magazine's size (gold pips) |
+| FB-328 | "If possible holding primary fire should let you load in multiple shells, and if shells run out, use weight/parries to further charge, same for jump, same for slide, same for dash. Except it costs lets say 4 or 5 weight per shell." | **built** attack, jump and Shift held load a shell every 0.14 s, one blast on letting go; past the magazine, 4 Weight a shell (Tune) |
+| FB-329 | "2) Yeah standing shift should be a blast point blank forward too, and unlike Vee, no dodge there, and hence also spammable." | **built** a point-blank blast in front that kicks him back 2.3 m; no dodge window, no cooldown |
+| FB-330 | "Make the reload a punishment, all spam will be punished by painfully long reload, hence forcing player to be careful with their amno budget." | **built** the reload only when empty, by itself, 3.6 s (Tune), the gold still finishes it; a kill's shells can be fired during it |
+
 ## 2026-10-07 (in chat): Clyde all shotgun, played
 
 | # | The user | Status |
 |---|---|---|
 | FB-315 | "This is incredible, so much fun, especially him having seemingly infinite jumps, dashes and slide boosts thanks to his shotgun back shots ... BUT THIS IS GREAT!" | **approved** (BOARD §5: Clyde all shotgun, the blast movement); **noted** part of "seemingly infinite" is a fallback: empty or reloading, Shift and jump fall back to the plain dash and double jump, which FB-318 takes away (the empty gun, asked: GDD 3.7d) |
-| FB-316 | "(need to do a better job eventually animating it to convey what the idea is though, cuz now it just looks like he's farting)" | **open** the flash leaves from behind his hips at hand height, the gun never pointed; **proposed** now, cheaply: the gun swung to where each blast goes, the flash from its muzzle; the animation itself in CS-207 |
-| FB-317 | "Also let's replace his grapple hook for a shotgun meat cleaver just like Doom eternal." | **proposed** (GDD 3.7d, RESEARCH): fired from under the shotgun's barrel on a chain, enemies only (and the partner), he flies to them, the small ones held, a jump lets go with the speed, a short recharge, no shell; the grapple gone for him (Vee keeps hers). Today's meathook flew from his hand on the grapple's line, so it read as the grapple |
-| FB-318 | "Mint isn't great either, but its better than orange." | **built** white by default (a terminal's own; selection in inverse video); mint and violet kept as links |
-| FB-319 | "The speed lines look god awful" | **removed**; the flight to Pluto is a clean move |
-| FB-320 | "the solar system is much more in line with how I had it in my head but it's waay too much visual noise and not very clear as to what's going on, the camera needs to be much much further back" | **built** round 4: to scale, wide enough that Pluto is barely in frame; short trails and one heading arrow instead of long lines; labels |
-| FB-321 | "do some research into our solar system and make it as sceitinfically accurate as possible and then match it with my story, there's a chance my story doesn't match what's sceintifcially possible, in which case we'll address it" | **built** the real geometry for 7755 (RESEARCH, 2026-10-07); the mismatches as QUESTIONS 152 |
-| FB-322 | "remove the whole "A game about answering" all these things are remnants of the original prototype." | **removed** from the title, with "headphones on" (the game's own copies are for the build) |
-| FB-323 | "The whole coding look is great though, I love the flags in the ui options, it's great." | **approved** the code language and the flags (BOARD §5) |
-| FB-324 | "Maybe we should make the UI look like operating the terminal???" | **built** for the menu, as a mockup: a shell session; recommended against for the HUD in a fight (legibility); a status line instead, to pitch |
-| FB-318 | "Also take away his other movement options, no double jump, no dashes for him, all movement is shotgun based." | **proposed** (GDD 3.7d): no double jump, no plain dash; the backstep, the jump off an enemy and the wall kick become blasts too; his legs stay (the run, the ground jump, the slide, the wall run, the climb, the vault); **asked** what refills an empty gun (a kill gives a shell back, Shotgun Cop Man's rule: recommended) |
+| FB-316 | "(need to do a better job eventually animating it to convey what the idea is though, cuz now it just looks like he's farting)" | **built** the cheap half: the gun arm swung the way each blast fires, the flash at its muzzle (behind him, down beside his leg, into a wall); the animation itself in CS-207 |
+| FB-317 | "Also let's replace his grapple hook for a shotgun meat cleaver just like Doom eternal." | **built** as proposed: X fires a chain from the barrel at whoever's nearest the crosshair (an enemy, or the partner), he's reeled in, the small ones held, a jump lets go with the speed, a 2 s recharge, no shell; no grapple for him |
+| FB-318 | "Also take away his other movement options, no double jump, no dashes for him, all movement is shotgun based." | **built** no double jump, no dash, no air dash; the jump off an enemy and the kick off a wall are blasts; his legs stay (the run, the ground jump, the slide, the wall-run, the climb); the empty gun answered (FB-325, FB-328) |
 
 ## 2026-10-07 (in chat): the ragdoll out; the props loved; the shells; the Sun Gun's Counter
 
@@ -52,6 +56,13 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-315 | "Not happy with the UI either." | **taken** both HUDs dropped (`dev/ui/hud.html` removed); the next HUD pitched in words first |
 | FB-316 | "For the UI I want to use as much code language, and realism as possible, everything should be represented in a coding/software developent like theme with small hints and refrences for any actual developers, but be still legible enough for anyone to play the game" | **taken** the direction for CS-202; the title's readouts, logo and menu already speak it |
 | FB-317 | "Iam not a fan of the orange, can it be litteraly anything else" | **built** the accent as one variable: mint (recommended), violet, white; blue stays the hack's |
+| FB-318 | "Mint isn't great either, but its better than orange." | **built** white by default (a terminal's own; selection in inverse video); mint and violet kept as links |
+| FB-319 | "The speed lines look god awful" | **removed**; the flight to Pluto is a clean move |
+| FB-320 | "the solar system is much more in line with how I had it in my head but it's waay too much visual noise and not very clear as to what's going on, the camera needs to be much much further back" | **built** round 4: to scale, wide enough that Pluto is barely in frame; short trails and one heading arrow instead of long lines; labels |
+| FB-321 | "do some research into our solar system and make it as sceitinfically accurate as possible and then match it with my story, there's a chance my story doesn't match what's sceintifcially possible, in which case we'll address it" | **built** the real geometry for 7755 (RESEARCH, 2026-10-07); the mismatches as QUESTIONS 152 |
+| FB-322 | "remove the whole "A game about answering" all these things are remnants of the original prototype." | **removed** from the title, with "headphones on" (the game's own copies are for the build) |
+| FB-323 | "The whole coding look is great though, I love the flags in the ui options, it's great." | **approved** the code language and the flags (BOARD §5) |
+| FB-324 | "Maybe we should make the UI look like operating the terminal???" | **built** for the menu, as a mockup: a shell session; recommended against for the HUD in a fight (legibility); a status line instead, to pitch |
 
 ## 2026-10-07 (in chat): Vee's hair at speed
 

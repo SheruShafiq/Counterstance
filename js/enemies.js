@@ -145,11 +145,10 @@ class Enemy {
         if (chance(dt * 6)) FX.star(this.x + rand(-0.3, 0.3), this.y + 2.2 * this.scale, this.z + rand(-0.3, 0.3), 0.3, { color: this.cfg.rim, life: 0.4 });
         if (this.stateT > 1.9) { this.posture = 0; this.toIdle(); }
         break;
-      case 'flung': this.stateFlung(dt); break; // bodies.js: thrown, lying, getting up, splatted on a wall, held
+      case 'flung': this.stateFlung(dt); break; // bodies.js: thrown, lying, getting up, splatted on a wall
       case 'downed': this.stateDowned(dt); break;
       case 'rising': this.stateRising(dt); break;
       case 'splat': this.stateSplat(dt); break;
-      case 'held': break;
     }
     if (!this.noPhys) this.physics(dt);
     this.animate(dt);
@@ -554,7 +553,7 @@ class Enemy {
     if (boss) Game.bossKill(this, h, [dx / L, dz / L]);
     if (this.ribbon) this.ribbon.dispose();
     Game.onEnemyKilled(this);
-    if (Player.def.onKill) Player.def.onKill(Player, this); // (the heavy: a kill close by refuels his thrusters)
+    if (Player.def.onKill) Player.def.onKill(Player, this); // (the heavy: shells back, heavy.js)
   }
 
   // A mercy kill (a finisher on one of the hacked townsfolk): no split, no blood. The hack leaves them (a thread of

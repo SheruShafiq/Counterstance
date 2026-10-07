@@ -238,6 +238,9 @@ const Tune = {
     // Clyde's gun (the user, 2026-10-03: "10 parries gives u a shotgun ... at 30 it auto upgrades to next level"): the rung each form
     // starts at (a rung per parry; a hit takes off the Weight it cost), and the rung where the last one stops getting better
     gunShotgun: 10, gunSniper: 30, gunCannon: 50, gunTop: 80,
+    // Clyde, the shotgun (heavy.js; the user, 2026-10-07): an empty gun's held blast keeps loading shells for Weight ("4 or 5 weight per
+    // shell"); the reload, long on purpose ("Make the reload a punishment"), the pump's in seconds (the others a little longer)
+    shellWeight: 4, shellReload: 3.6,
   },
   v: null,
   load() { this.v = { ...this.DEFAULTS, ...store.get('tune_v1', {}) }; },

@@ -13,6 +13,8 @@
 //   postUpdate(P, dt)       after the body's frame (Clyde faces his crosshair, whichever way his legs go)
 //   onStreak(P, n)          the streak grew by n parries       onHitLoss(P, n, share)  a hit took n Weight, that share of it (Clyde's gun)
 //   states: { name(P, dt, mv) }  the hero's own states (Clyde's Counters: the Spree's dash and spin, the Dome)
+//   dash(P, mv) / jumpHold(P) / hook(P) / slideJump(P, s) / onKill(P, e)  the body's moves taken over, and a kill (the heavy, heavy.js:
+//                           no dash, a held jump loads a blast, X his meathook, a launch out of a fast slide, shells back)
 //   gather(P, dt, form, CL) / gatherPose(e, out) / gatherTint(form)  its own charge for a Counter (Clyde's: no sword stance)
 //   lock                    false: no hard lock and no soft lock (a free-aim shooter)
 //   cam                     the camera's profile: { shoulder, distK, aim } (over the shoulder, closer, the aiming pitch range)

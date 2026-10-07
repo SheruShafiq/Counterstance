@@ -73,7 +73,7 @@ const Variant = {
     clydeKit: {
       group: 'clyde', def: 'gun', name: 'Kit', short: "Clyde's kit",
       opts: [['gun', 'the gun (as he is)', 'the gun-first kit: the pistol, the ladder, his Counters'],
-        ['heavy', 'the shotgun (new)', "all shotgun: his ladder is the pump, the double barrel (10 parries), the drum (30, hold to fire) and the howitzer (50, bursting shells); Shift fires a blast behind him and throws him forward, a jump in the air fires one under him, Shift in a slide blasts it on (each a shell from the magazine); the grapple at an enemy is a meathook; Z is melee (the boot, finishers, props)"]],
+        ['heavy', 'the shotgun (new)', "all shotgun, every move a blast: Shift fires one behind him and throws him on (standing, one in front that kicks him back), a jump in the air fires one under him (beside an enemy, down into them; on a wall, into it), Shift in a slide blasts it on; no double jump, no dash. Hold attack, jump or Shift to load more shells into one blast; past the magazine, Weight buys them. A kill puts shells back (more for bigger ones, past the magazine); an empty gun reloads, slowly. X is the meathook (at an enemy, from the barrel). The ladder: the pump, the double barrel (10 parries), the drum (30), the howitzer (50). Z is the boot and props"]],
     },
     clydeBody: {
       hide: true,

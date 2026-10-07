@@ -268,6 +268,8 @@ const PG = {
     ['Clyde', 'gunShotgun', 'Shotgun from', 1, 60, 1, (v) => `${v} parries`],
     ['Clyde', 'gunSniper', 'Sniper from', 2, 90, 1, (v) => `${v} parries`],
     ['Clyde', 'gunCannon', 'Sun Gun from', 3, 120, 1, (v) => `${v} parries`],
+    ['Clyde', 'shellWeight', 'Weight per shell', 1, 15, 1, (v) => `${v}`, 'The shotgun kit: once the magazine is empty, a held blast (attack, jump or Shift) keeps loading shells for this much Weight each.'],
+    ['Clyde', 'shellReload', 'Shotgun reload', 0.5, 8, 0.1, (v) => `${v.toFixed(1)} s`, "The shotgun kit's reload when the gun runs dry (the pump's; the others a little longer). Long on purpose: the price of spending every shell. The gold still finishes it."],
     ['Clyde', 'gunTop', 'Sun Gun at its best', 4, 200, 1, (v) => `${v} parries`, 'His gun climbs a rung for every parry and drops as many rungs as the Weight a hit costs you. Each form gets faster and harder through its band. N in the Playground: +10 rungs.'],
   ],
   openTune() {

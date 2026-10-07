@@ -85,7 +85,7 @@ Object.assign(Player, {
     }
     this.updateJumpCharge(dt);
     // the grapple: hold to aim, let go to fire
-    if (Input.take('grapple', 0.1) && this.state !== 'dead' && this.state !== 'release') this.aiming = true;
+    if (Input.take('grapple', 0.1) && this.state !== 'dead' && this.state !== 'release') { if (this.def.hook) this.def.hook(this); else this.aiming = true; } // (the heavy: his meathook, heavy.js)
     if (this.aiming) {
       this.updateAim();
       if (!Input.held('grapple')) { this.aiming = false; this.fireHook(); }
@@ -616,7 +616,7 @@ Object.assign(Player, {
   // Pushing a direction, the dash goes that way; standing still it's a short
   // step back that keeps you facing the fight. Either one opens the dodge window.
   startDash(mv) {
-    if (this.def.dash && this.def.dash(this, mv)) return; // the hero's own (Clyde, the heavy: his thrusters, heavy.js)
+    if (this.def.dash && this.def.dash(this, mv)) return; // the hero's own (Clyde, the heavy: none, every Shift is a blast, heavy.js)
     let dx = mv[0], dz = mv[1];
     const back = Math.hypot(dx, dz) < 0.2 && this.onGround;
     if (Math.hypot(dx, dz) < 0.2) { dx = Math.sin(this.yaw); dz = Math.cos(this.yaw); }
@@ -826,6 +826,7 @@ Object.assign(Player, {
   // One-tap grapple (a touch assist): what's under the middle of the screen if it can bite; otherwise a
   // look round ahead, high first, for something to hook (a lip over a wall is best).
   autoGrapple() {
+    if (this.def.hook) return this.def.hook(this); // (the heavy: his meathook finds its own)
     if (this.hook || this.state === 'grapple' || ['dead', 'release', 'gather'].includes(this.state)) return;
     if (this.grappleCharge <= 0) { this.aim = null; return this.fireHook(); } // the dry throw says why
     this.updateAim();
@@ -892,7 +893,7 @@ Object.assign(Player, {
     }
     if (h.t < h.T) return;
     if (['strain', 'hurt', 'iai', 'mantle'].includes(this.state)) { this.grappleCharge = Math.min(MV.GRAPPLE_CHARGES, this.grappleCharge + 1); this.retractHook(h); return; } // can't take the pull now: it comes back, and so does the charge
-    this.hook = null; if (e && e !== Partner && this.def.meathook && this.def.meathook(this, e)) return; // the hero's own (the heavy: reeled to them, Doom's meathook)
+    this.hook = null;
     if (e && !this.grappleHeavy(e)) this.yank(e); else this.attachGrapple(h);
   },
   yank(e) { // a light enemy: it comes to you, helpless, and lands in front of your blade
@@ -1230,6 +1231,7 @@ Object.assign(Player, {
     }
     this.jcT += dt;
     if (this.jcT < MV.JC_DELAY) return;
+    if (this.def.jumpHold && this.def.jumpHold(this)) { this.jcT = -1; this.jumpCharge = 0; this.jumpTier = 0; this.jcBurnT = 0; return; } // the hero's own (the heavy: held, it loads shells for a launch, heavy.js)
     if (this.jumpCharge < 1) { this.jumpCharge = Math.min(1, this.jumpCharge + dt * Combat.chargeRate() / MV.JC_CHARGE); if (this.jumpCharge >= 1) Sound.say('jumpCharged'); }
     else if (Combat.debt >= MV.JC_COST) { // a tier per 3 Weight, as many as you hold (no ceiling since 2026-10-05)
       this.jcBurnT += dt * Combat.chargeRate();

@@ -1,5 +1,17 @@
 # To test
 
+## Clyde, every move a blast (2026-10-07; CS-222, GDD 3.7d)
+
+- [ ] Pause → Try options → Clyde → Kit → **the shotgun (new)**; V swaps heroes in the Playground, Tab summons a group. Best with Both heroes → Reactive everything on.
+- [ ] **Only the gun moves you now:** no double jump, no dash. Shift fires a blast behind you (standing still: in front of you, and it kicks you back; spam it); a jump in the air fires one under you (beside an enemy, down into them; on a wall, into it). Running, the jump off the ground, the slide, wall-running and climbing are still your legs.
+- [ ] **Hold to load:** hold attack, jump or Shift and the shells click in (the count above your shells); let go and they all go at once: higher, faster, harder (three or more go through a guard). On the ground, hold jump for the launch.
+- [ ] **Out of shells:** keep holding and Weight buys them (4 each: the gold ones); a tap does nothing. The reload starts by itself and it's long (3.6 s; the gold still saves you). Kills put shells back (1 a swordsman, 2 a brute, more for bosses), even past the magazine (the gold pips).
+- [ ] **The meathook:** X at whoever has the gold brackets (near the crosshair): the chain from your barrel, and you're reeled in; jump to let go and fly past, Shift to blast out; 2 s to recharge.
+- [ ] **No finisher:** Z on one lying down punts them.
+- [ ] **The blasts' look:** the gun now points where each blast goes (a placeholder until the animation pass). Still a fart?
+- [ ] Too stingy, too generous? The Playground's tuning panel, Clyde: Weight per shell, Shotgun reload.
+- [ ] Not in it yet: his Counters (the Sun Gun as the Gigaflare), his own animations, the phone's melee button.
+
 ## Reactive everything: the one piece again, the hits' rock, a cleaner get-up (2026-10-07; CS-224, GDD 8.1)
 
 - [ ] Pause → Try options → Both heroes → Reactive everything → **reactive (new)**; fight with either hero (the Playground's Tab summons; ronin and a brute are good, a few crates around).

@@ -402,39 +402,59 @@ check('clothes', () => {
 });
 
 // ── Clyde, the heavy: the shotgun (CS-222, GDD 3.7d, 2026-10-07; the user: "screw the weapon ladder, its a shotgun ladder ... he boosts
-// himself with shotgun, he jumps high by shooting underneath himself ... the Doom eternal meat cleaver hook"): behind Try options → Clyde →
-// Kit. His rungs are shotguns (the pump, the double barrel at 10, the drum at 30, the howitzer at 50); Shift fires a blast behind him (a
-// shell spent, whoever's in the path rammed and thrown); a jump in the air fires one under him (a shell, up he goes); the grapple at an
-// enemy reels him to point blank; Z the boot (thrown, into a wall a splat); Z on one lying there, the finisher (the slam: dead, he heals); a
-// prop lifted (Z held) and thrown (a click); a breaker blast throws and the marker shows; a kill leaves the whole body; the howitzer's
-// shell throws the ones round where it lands; with the row off he is his gun. (The camera's yaw π: he faces +z, the way they're placed) ──
+// himself with shotgun, he jumps high by shooting underneath himself"; then "no double jump, no dashes for him, all movement is shotgun
+// based", "holding primary fire should let you load in multiple shells ... use weight/parries to further charge", a kill a shell back,
+// "shells should also overflow", "Make the reload a punishment", the meathook "just like Doom eternal", no finishers): behind Try options
+// → Clyde → Kit. His rungs are shotguns; Shift, moving, fires a blast behind him (a shell, whoever's in his path rammed); standing, one in
+// front that kicks him back (no dodge); a jump in the air, one under him; held, a blast loads more (Shift: faster; the shot: harder), and
+// past the magazine Weight buys them; empty, no double jump, no dash, and a long reload; a kill puts shells back (a brute two), past the
+// magazine; X at an enemy, the meathook; Z the boot (thrown, into a wall a splat; one lying there punted); a prop lifted and thrown; a
+// breaker blast throws and the marker shows; a kill leaves the whole body; the howitzer's shell throws the ones round where it lands; with
+// the row off he is his gun. (The camera's yaw π: he faces +z, the way they're placed) ──
 check('heavy', () => {
   const out = [], bad = [], keepK = Variant.get('clydeKit'); errs0();
   Variant.set('clydeKit', 'heavy'); const P = fresh(); P.setHero('clyde', true); __run(0.2);
   if (P.def !== HEROES.clydeHeavy || !P.heavy) bad.push('the Kit row does not route Clyde to the heavy');
-  const clear = () => { for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; for (const c of Enemies.corpses) c.dispose(); Enemies.corpses.length = 0; place(-95, 0, Math.PI); P.vx = P.vz = 0; P.state = 'free'; P.gun.ammo = GUN_LADDER[P.gun.ladder].mag; P.gun.rel = 0; P.gun.next = 0; __run(0.4); }; // (the camera settles behind him)
+  const clear = (ammo) => { for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; for (const c of Enemies.corpses) c.dispose(); Enemies.corpses.length = 0; place(-95, 0, Math.PI); P.vx = P.vz = 0; P.state = 'free'; P.gun.ammo = ammo ?? GUN_LADDER[P.gun.ladder].mag; P.gun.rel = 0; P.gun.next = 0; P.heavy.ld = null; P.heavy.hookCD = 0; Combat.debt = 0; __run(0.4); }; // (the camera settles behind him)
   const still = (e) => { e.think = (dt) => e.brake(dt, 30); return e; }; // (a dummy that stands where it's put: no drifting round the ring)
   { const r = []; for (const lv of [0, 12, 32, 52]) { Gun.setLevel(P, lv, true); r.push(P.gun.ladder); } Gun.setLevel(P, 0, true); out.push(`the ladder: ${r.join(' → ')}`); if (r.join() !== 'pump,double,drum,howitzer') bad.push('the ladder is not the shotguns'); }
   // a blast behind him: 5 m to one, pushing at it, Shift
-  { clear(); const e = still(spawnDummy('ronin', 0, 5)), h0 = e.hp, z0 = e.z, a0 = P.gun.ammo; aimCross(e, 6); hold('KeyW', true); __run(0.1); tap('ShiftLeft'); const st = P.state, a1 = P.gun.ammo; __run(0.4); hold('KeyW', false); __run(0.5);
+  { clear(); const e = still(spawnDummy('ronin', 0, 5)), h0 = e.hp, z0 = e.z, a0 = P.gun.ammo; aimCross(e, 6); hold('KeyW', true); __run(0.1); tap('ShiftLeft'); __run(1 / 60); const st = P.state, a1 = P.gun.ammo; __run(0.4); hold('KeyW', false); __run(0.5);
     out.push(`the blast boost: ${st}, a shell spent (${a0} → ${a1}), the rammed one took ${Math.round(h0 - e.hp)} and went ${(e.z - z0).toFixed(1)} m`);
     if (st !== 'thrust' || a1 !== a0 - 1 || !(h0 - e.hp > 5) || !(e.z - z0 > 2)) bad.push('the blast boost: no burst, no shell spent, or no ram'); }
+  // standing, Shift: a blast in front of him, and he's kicked back (no dodge in it)
+  { clear(); const e = still(spawnDummy('ronin', 0, 2.2)), h0 = e.hp, z0 = P.z; aimCross(e, 6); tap('ShiftLeft'); __run(1 / 60); const dodge = P.dodgeWin > 0; __run(0.4);
+    out.push(`standing, Shift: back ${(z0 - P.z).toFixed(1)} m, the one in front took ${Math.round(h0 - e.hp)}${dodge ? ', A DODGE' : ''}`); if (!(z0 - P.z > 1) || !(h0 - e.hp > 5) || dodge) bad.push('standing, Shift: no kick back, no hit, or a dodge'); }
+  // held: Shift loads (half a second: three shells more), and he goes faster
+  { clear(); hold('KeyW', true); __run(0.1); hold('ShiftLeft', true); __run(0.5); const n = P.heavy.ld && P.heavy.ld.n; hold('ShiftLeft', false); __run(1 / 60); const sp = Math.hypot(P.vx, P.vz); hold('KeyW', false); __run(0.4);
+    out.push(`Shift held: ${n} shells, ${sp.toFixed(0)} m/s`); if (!(n >= 3) || !(sp > 40)) bad.push('Shift held: no shells loaded, or no faster'); }
   // a blast under him: jump, then jump again in the air
   { clear(); const a0 = P.gun.ammo; tap('Space'); __run(0.25); const vy0 = P.vy; tap('Space'); __run(1 / 60); const vy1 = P.vy, a1 = P.gun.ammo; __run(1.2);
     out.push(`the blast jump: up at ${vy1.toFixed(1)} m/s (was ${vy0.toFixed(1)}), a shell spent (${a0} → ${a1})`); if (!(vy1 > 12) || a1 !== a0 - 1) bad.push('the blast jump: not up, or no shell spent'); }
-  // the meathook: one 10 m off, the grapple held on it and let go
-  { clear(); const e = still(spawnDummy('ronin', 0, 10)); aimCross(e, 6); hold('KeyX', true); __run(0.2); aimCross(e, 2); hold('KeyX', false); let hooked = false; for (let i = 0; i < 70; i++) { __run(1 / 60); if (P.state === 'meathook') hooked = true; }
-    const d = Math.hypot(e.x - P.x, e.z - P.z); out.push(`the meathook: ${hooked ? 'reeled in' : 'NOT hooked'}, ${d.toFixed(1)} m from it after`); if (!hooked || !(d < 2.6)) bad.push('the meathook: never reeled, or not to point blank'); }
-  // the boot into a wall 4 m behind them: off its feet, splatted; then the finisher on it where it lies
+  // empty: no double jump, no dash, and the reload long
+  { clear(0); __run(0.05); const rd = P.gun.relDur; tap('Space'); __run(0.25); const vy0 = P.vy; tap('Space'); __run(2 / 60); const vy1 = P.vy; __run(1); hold('KeyW', true); tap('ShiftLeft'); __run(2 / 60); const st = P.state; hold('KeyW', false); __run(0.5);
+    out.push(`empty: the reload ${rd.toFixed(1)} s; a jump in the air: ${vy1 > vy0 + 3 ? 'UP' : 'nothing'}; Shift: ${st}`); if (!(rd >= 3) || vy1 > vy0 + 3 || st === 'thrust' || st === 'dash') bad.push('empty: a double jump or a dash, or a short reload'); }
+  // Weight: empty, a jump held in the air buys the shells
+  { clear(0); Combat.debt = 20; __run(0.05); tap('Space'); __run(0.2); hold('Space', true); __run(0.6); const n = P.heavy.ld && P.heavy.ld.n, d = Combat.debt; hold('Space', false); __run(1 / 60); const vy = P.vy; __run(1.5); Combat.debt = 0;
+    out.push(`Weight: ${n} shells for ${20 - d} Weight, up at ${vy.toFixed(1)} m/s`); if (!(n >= 3) || 20 - d !== n * Tune.get('shellWeight') || !(vy > 20)) bad.push('Weight: no shells bought, or no blast'); }
+  // a kill: a shell back (a ronin), two (a brute), past the magazine
+  { clear(8); const e = still(spawnDummy('ronin', 0, 4, 5)); aimCross(e, 6); tap('Mouse0'); __run(0.3); const a1 = P.gun.ammo, b = still(spawnDummy('brute', 2, 5, 5)); __run(0.2); aimCross(b, 6); P.gun.next = 0; tap('Mouse0'); __run(0.3);
+    out.push(`kills: a ronin, 8 → ${a1}; a brute, → ${P.gun.ammo} (the magazine ${GUN_LADDER[P.gun.ladder].mag})`); if (a1 !== 8 || P.gun.ammo !== 9) bad.push('a kill: no shells back, or not past the magazine'); }
+  // held, the shot loads
+  { clear(); const e = still(spawnDummy('ronin', 0, 5)), h0 = e.hp; aimCross(e, 6); mouse(0, true); __run(0.5); const n = P.heavy.ld && P.heavy.ld.n; mouse(0, false); __run(0.3);
+    out.push(`the shot held: ${n} shells, it took ${Math.round(h0 - e.hp)}`); if (!(n >= 3) || !(h0 - e.hp > 150)) bad.push('the shot held: not loaded, or no harder'); }
+  // the meathook: X at one 12 m off
+  { clear(); const e = still(spawnDummy('ronin', 0, 12)); aimCross(e, 8); tap('KeyX'); let hooked = false, grapple = false; for (let i = 0; i < 80; i++) { __run(1 / 60); if (P.state === 'meathook') hooked = true; if (P.state === 'grapple' || P.hook) grapple = true; }
+    const d = Math.hypot(e.x - P.x, e.z - P.z); out.push(`the meathook: ${hooked ? 'reeled in' : 'NOT hooked'}, ${d.toFixed(1)} m from it after${grapple ? ', THE GRAPPLE' : ''}`); if (!hooked || !(d < 2.6) || grapple) bad.push('the meathook: never reeled, not to point blank, or the grapple'); }
+  // the boot into a wall 4 m behind them: off its feet, splatted; then the boot again where it lies: punted
   { clear(); const x = P.x, z = P.z, gy = World.groundAt(x, z), wall = World.box({ x0: x - 3, x1: x + 3, z0: z + 4.3, z1: z + 4.9, y0: gy, y1: gy + 3 }); World.index();
     const e = still(spawnDummy('ronin', 0, 1.9)), h0 = e.hp; aimCross(e, 6); tap('KeyZ'); let flung = false, splat = false;
     for (let i = 0; i < 60; i++) { __run(1 / 60); if (e.state === 'flung') flung = true; if (e.state === 'splat') splat = true; }
     __run(0.6); out.push(`boot: took ${Math.round(h0 - e.hp)}, ${flung ? 'flung' : 'never off its feet'}, ${splat ? 'splatted on the wall' : 'no splat'}, now ${e.state}`);
     if (!(h0 - e.hp > 8) || !flung) bad.push('the boot: no hit, or not thrown'); if (!splat) bad.push('the boot into a wall: no splat');
-    if (e.alive && e.isDown()) { place(e.x, e.z - 1.6, Math.PI); P.maxHp = 100; P.hp = 50; __run(0.05); aimCross(e, 4); tap('KeyZ'); __run(0.05); const st = P.state, kind = P.fin && P.fin.kind; __run(0.7);
-      out.push(`finisher: ${st} (${kind}), ${e.alive ? 'ALIVE' : 'dead'}, health 50 → ${Math.round(P.hp)}`);
-      if (st !== 'hFinish' || e.alive || !(P.hp > 55)) bad.push('the finisher: not done, not dead, or no health'); }
-    else bad.push(`the booted one isn't down to finish (${e.state})`);
+    if (e.alive && e.isDown()) { place(e.x, e.z - 1.6, Math.PI); __run(0.05); aimCross(e, 4); const k = P.heavy.ctx && P.heavy.ctx.k; tap('KeyZ'); let again = false; for (let i = 0; i < 40; i++) { __run(1 / 60); if (e.state === 'flung' || e.state === 'splat') again = true; }
+      out.push(`lying there: Z is ${k === 'kick' ? 'the boot' : k}, ${again ? 'punted' : 'NOT punted'}`); if (k !== 'kick' || !again) bad.push('the boot on one lying there: not punted'); }
+    else bad.push(`the booted one isn't down (${e.state})`);
     wall.off = true; World.boxes.splice(World.boxes.indexOf(wall), 1); World.index(); }
   // a crate lifted (Z held) and thrown (a click) at one 8 m off
   { clear(); const gy = World.groundAt(P.x, P.z + 1.2), b = Breakables.add('crate', P.x, gy, P.z + 1.2, 0), e = still(spawnDummy('ronin', 0, 8)), h0 = e.hp; aimCross(e, 4);
@@ -442,7 +462,7 @@ check('heavy', () => {
     out.push(`a crate: ${lifted ? 'lifted' : 'NOT lifted'}, thrown, the one it met took ${Math.round(h0 - e.hp)}, the crate ${b.alive ? 'whole' : 'broken'}`);
     if (!lifted || !(h0 - e.hp > 10) || b.alive) bad.push('the crate: not lifted, not thrown, or it missed'); }
   // a breaker blast throws, the marker shows; a kill leaves the whole body
-  { clear(); const e = still(spawnDummy('ronin', 0, 6)); aimCross(e, 6); P.gun.breaker = 1; tap('Mouse0'); const mk = P.heavy.mk > 0; let flung = false; for (let i = 0; i < 30; i++) { __run(1 / 60); if (e.state === 'flung') flung = true; }
+  { clear(); const e = still(spawnDummy('ronin', 0, 6)); aimCross(e, 6); P.gun.breaker = 1; tap('Mouse0'); __run(1 / 60); const mk = P.heavy.mk > 0; let flung = false; for (let i = 0; i < 30; i++) { __run(1 / 60); if (e.state === 'flung') flung = true; }
     const k = still(spawnDummy('ronin', 2, 6, 5)); __run(0.3); aimCross(k, 6); P.gun.next = 0; tap('Mouse0'); __run(0.2); const whole = !k.alive && Enemies.corpses.some((c) => c.e === k);
     out.push(`a breaker blast: ${flung ? 'thrown' : 'not thrown'}, marker ${mk ? 'shown' : 'none'}; a kill: ${whole ? 'the whole body' : k.alive ? 'ALIVE' : 'cut in two'}`);
     if (!flung || !mk) bad.push('the breaker blast: not thrown, or no marker'); if (!whole) bad.push('a kill by a blast: not the whole body'); }
