@@ -4,6 +4,14 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-07 · The title: one prompt, the flight without the lurch, and a score with weight (CS-202)
+
+- **Asked:** "Why are there two press any keys now...?"; the Earth-to-Sun stretch "isn't as cool as it was in the previous pass"; "Transition from the entire system to pluto also has a very violent camera shift now ... the arrival at pluto is great though love it"; "The sfx is not great, it doesnt convey the gravity and scale and heft of an interstellar spectacle".
+- **Measured:** the camera's turning rate through the flight (new probe): a 567°/s snap at the scene hand-over, which the new ease reached before the view had turned to Pluto; the pass before peaked at 39°/s. Earth-to-Sun: frames from both passes side by side are the same (the stars, the boot fade and the sound differ).
+- **Built:** one prompt (black, the logo, PRESS ANY KEY; then the opening, 9 s on the whole system, the flight on its own; any key skips). One view direction shared by both cameras, the arc kept close in, a slow start back: peak 51°/s, no snap. The sound rebuilt as a score with two characters (`?sfx=abyss`, S switches; M mutes): a 9 s dark hall with pre-delay; organ (a pipe-organ periodic wave, Am → F(add9) → G → a high C) or abyss (detuned saws, a resonant filter, a growl of formant-filtered brown noise); a sub on the chord's root; the opening's chord growing with the view; a braam when the system is whole (detuned saws through a shaper, a filter sweep, a sub drop, a brown-noise blast); a Shepard tone over a rumble and air for the flight; a deep impact for the arrival, then the cold chord; a beat of near-silence before the braam and the impact.
+- **Checked (levels only, with a meter):** organ: the bed -19 dB RMS before the braam, the braam -11.7, the hold back near -20, the flight about -17, the impact -12.9; peaks about -3.5, no clipping. Abyss: the braam 14 dB over its bed. No errors through the whole sequence with either.
+- **Not checked:** by ear (the user's); a phone's speakers (the bass is built for headphones and good speakers).
+
 ## 2026-10-07 · The title: Earth steady, finer stars, the arrival as camera work, and its sound (CS-202)
 
 - **Asked:** "Earth is shaking alot for the first couple seconds"; "stars look too thick now"; "The last 1-2 seconds of panning into pluto and transitioning to UI reveal don't look that great, camera work needs improvement"; "Also we need SFX for all of this."

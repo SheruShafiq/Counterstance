@@ -23,7 +23,7 @@
 :root[data-accent="mint"] { --sig: #5ef0a8; } :root[data-accent="violet"] { --sig: #c7a2ff; }
 html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: var(--t); font-family: "JetBrains Mono", monospace; }
 canvas { display: block; width: 100%; height: 100%; }
-.ui { position: fixed; inset: 0; pointer-events: none; }
+.ui { position: fixed; inset: 0; pointer-events: none; z-index: 6; }
 .fade { transition: opacity 0.6s; }
 .corner { position: absolute; width: 22px; height: 22px; border: 0 solid var(--t4); }
 .corner.tl { left: 24px; top: 24px; border-width: 1px 0 0 1px; } .corner.tr { right: 24px; top: 24px; border-width: 1px 1px 0 0; }
@@ -83,7 +83,7 @@ canvas { display: block; width: 100%; height: 100%; }
 </head>
 <body>
 <canvas id="c"></canvas>
-<div class="boot" id="boot"><div><span class="bp">$</span> ./counterstance<span class="bc"></span></div><small>any key</small></div>
+<div class="boot" id="boot"></div>
 <div class="ui" id="ui">
   <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
   <div class="stamp fade" id="stamp"><span class="c">// sol · to scale · epoch </span><span class="n" id="epoch">7755.000</span>
@@ -311,56 +311,105 @@ function setPluto() {
   townPts.geometry.dispose(); townPts.geometry = new THREE.BufferGeometry(); townPts.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); townPts.geometry.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
 }
 
-// ═══ sound: every sound synthesized here (rule 9; 2026-10-07: "we need SFX for all of this"). A dark bed with a long reverb, Earth's beam
-// humming while you're near it, the bed widening as the system comes into view and a deep swell when it's whole, ticks for the labels,
-// a keystroke, a rush that follows the flight's real speed, a settle on arrival, and the terminal's typing. M mutes.
+// ═══ sound: every sound synthesized here (rule 9). Round 2 (2026-10-07: "it doesnt convey the gravity and scale and heft of an interstellar
+// spectacle"): a score, not effects. Two characters to pick from (S switches, ?sfx=abyss): "organ", pipe-organ chords in the spirit of
+// Interstellar over a sub-bass floor and a 9 s dark hall; "abyss", detuned brass-like drones and a throat-like growl. The opening's chord
+// grows with the view and resolves into a braam when the system is whole; the flight is a Shepard tone (it rises forever) over a rumble;
+// the arrival is a reversed swell into a deep impact, then a cold high chord. M mutes.
 const Snd = (() => {
-  let ac = null, out, verb, noise, bed, beam, rush, cold, muted = false;
-  const env = (g, t0, a, peak, d) => { g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(1e-4, t0 + a + d); };
-  const osc = (type, f) => { const o = ac.createOscillator(); o.type = type; o.frequency.value = f; return o; };
-  const gain = (v, ...to) => { const g = ac.createGain(); g.gain.value = v; to.forEach((n) => g.connect(n)); return g; };
-  const noiseSrc = () => { const n = ac.createBufferSource(); n.buffer = noise; n.loop = true; return n; };
+  let ac = null, master, dry, wet, white, brown, shaper, set = Q.get('sfx') === 'abyss' ? 'abyss' : 'organ', muted = false;
+  let chord = null, sub = null, beam = null, flightV = null, near = 0, wide = 0, phase = 0;
+  const N = (n) => 27.5 * Math.pow(2, n / 12); // semitones above A0
+  const CH = { open: [12, 19, 24, 27, 31], whole: [8, 15, 20, 24, 27, 32, 36], flight: [10, 17, 22, 26, 29, 34], cold: [51, 58, 63, 67] }; // Am, F(add9), G, C high
+  const lin = (g, v, t, d = 0.05) => g.gain.setTargetAtTime(v, t, d);
   function init() {
     if (ac) { ac.resume(); return; }
     ac = new (window.AudioContext || window.webkitAudioContext)();
-    const comp = ac.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 3; comp.connect(ac.destination);
-    out = gain(0.9, comp);
-    verb = ac.createConvolver(); { const len = ac.sampleRate * 6, ir = ac.createBuffer(2, len, ac.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2) * Math.min(1, i / (ac.sampleRate * 0.03)); } verb.buffer = ir; }
-    verb.connect(gain(0.55, out));
-    noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-    // the bed: A and E low, the fifth and octave coming in as the view widens; a cutoff breathing slowly; a little hiss
-    { const g = gain(0, out, verb), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380; lp.Q.value = 0.6; lp.connect(g);
-      const lfo = osc('sine', 0.045), lg = gain(140, lp.frequency); lfo.connect(lg); lfo.start();
-      const v = [[55, 'sine', 0.5, 0], [55.4, 'triangle', 0.18, 0], [82.41, 'triangle', 0.16, 0], [110.2, 'sine', 0, 0.16], [164.8, 'sine', 0, 0.09], [220.4, 'sine', 0, 0.05]].map(([f, t, a, w]) => { const o = osc(t, f), vg = gain(a, lp); o.connect(vg); o.start(); return { vg, a, w }; });
-      const h = noiseSrc(), bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = 0.4; h.connect(bp); bp.connect(gain(0.012, g)); h.start();
-      bed = { g, lp, v }; g.gain.linearRampToValueAtTime(0.22, ac.currentTime + 4); }
-    // Earth's beam: a bright, thin hum, pulsing with the light running down it
-    { const g = gain(0, out, verb), trem = gain(0.5, g); const lfo = osc('sine', 1.4), lg = gain(0.5, trem.gain); lfo.connect(lg); lfo.start();
-      for (const [f, a] of [[330, 0.05], [495.4, 0.03], [660, 0.02], [990.6, 0.008]]) { const o = osc('sine', f); o.connect(gain(a, trem)); o.start(); } beam = g; }
-    // the rush: noise through a band that climbs with the speed, and a sub under it
-    { const g = gain(0, out, verb), n = noiseSrc(), bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.4; n.connect(bp); bp.connect(g); n.start();
-      const sub = osc('sine', 38), sg = gain(0, out); sub.connect(sg); sub.start(); rush = { g, bp, sub, sg }; }
-    // Pluto: colder, a high thin tone breathing over the bed
-    { const g = gain(0, out, verb), o = osc('sine', 1567.98), am = gain(0.5, g); o.connect(am); o.start(); const l = osc('sine', 0.11), lg = gain(0.5, am.gain); l.connect(lg); l.start(); cold = g; }
+    const lim = ac.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.003; lim.release.value = 0.3; lim.connect(ac.destination);
+    master = ac.createGain(); master.gain.value = 0.7; master.connect(lim);
+    if (PROF) { const an = ac.createAnalyser(); an.fftSize = 2048; lim.connect(an); const buf = new Float32Array(2048); let pk = 0, ss = 0, n = 0; setInterval(() => { an.getFloatTimeDomainData(buf); for (const x of buf) { pk = Math.max(pk, Math.abs(x)); ss += x * x; n++; } }, 50); setInterval(() => { console.log('level', (performance.now() / 1000).toFixed(1), (20 * Math.log10(Math.sqrt(ss / Math.max(1, n)) + 1e-9)).toFixed(1), 'dB rms, peak', (20 * Math.log10(pk + 1e-9)).toFixed(1)); pk = ss = n = 0; }, 500); }
+    // a dark hall: 9 s, highs dying faster than lows, a little pre-delay
+    const len = ac.sampleRate * 9, ir = ac.createBuffer(2, len, ac.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < len; i++) { const t = i / len, k = 0.02 + 0.9 * t; lp += k * ((Math.random() * 2 - 1) - lp); d[i] = lp * Math.pow(1 - t, 2.2) * Math.min(1, i / (ac.sampleRate * 0.05)); } }
+    const conv = ac.createConvolver(); conv.buffer = ir; const pre = ac.createDelay(); pre.delayTime.value = 0.04; pre.connect(conv); conv.connect(master);
+    wet = ac.createGain(); wet.gain.value = 0.9; wet.connect(pre); dry = ac.createGain(); dry.gain.value = 0.55; dry.connect(master);
+    white = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate); brown = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate);
+    { const w = white.getChannelData(0), b = brown.getChannelData(0); let l = 0; for (let i = 0; i < w.length; i++) { w[i] = Math.random() * 2 - 1; l = (l + 0.02 * w[i]) / 1.02; b[i] = l * 3.5; } }
+    shaper = (amt) => { const ws = ac.createWaveShaper(), c = new Float32Array(2048); for (let i = 0; i < 2048; i++) { const x = i / 1024 - 1; c[i] = Math.tanh(x * amt) / Math.tanh(amt); } ws.curve = c; return ws; };
+    // the floor: a sub that never leaves
+    sub = mkOsc('sine', N(0)); sub.g = ac.createGain(); sub.g.gain.value = 0; sub.connect(sub.g); sub.g.connect(dry); sub.start();
+    // Earth's beam: a glassy cluster, slowly beating, only while you're near it
+    beam = ac.createGain(); beam.gain.value = 0; beam.connect(dry); beam.connect(wet);
+    for (const [f, a] of [[N(48), 0.03], [N(48) * 1.0035, 0.03], [N(55), 0.02], [N(60), 0.012], [N(67), 0.006]]) { const o = mkOsc('sine', f), g = ac.createGain(); g.gain.value = a; o.connect(g); g.connect(beam); o.start(); }
+    // the flight: a Shepard tone (eight octaves gliding up under a bell-shaped window: it rises and never arrives), a rumble, air
+    { const g = ac.createGain(); g.gain.value = 0; g.connect(dry); g.connect(wet); const vs = [];
+      for (let i = 0; i < 8; i++) { const o = mkOsc('triangle', 30), og = ac.createGain(); og.gain.value = 0; o.connect(og); og.connect(g); o.start(); vs.push({ o, og, i }); }
+      const rum = src(brown), rl = ac.createBiquadFilter(); rl.type = 'lowpass'; rl.frequency.value = 90; const rg = ac.createGain(); rg.gain.value = 0; rum.connect(rl); rl.connect(rg); rg.connect(dry); rum.start();
+      const air = src(white), ab = ac.createBiquadFilter(); ab.type = 'bandpass'; ab.Q.value = 0.7; ab.frequency.value = 700; const agn = ac.createGain(); agn.gain.value = 0; air.connect(ab); ab.connect(agn); agn.connect(dry); agn.connect(wet); air.start();
+      flightV = { g, vs, rg, agn, ab }; }
+    setChord('open', 6, 0.0);
+  }
+  const mkOsc = (type, f) => { const o = ac.createOscillator(); o.type = type; o.frequency.value = f; return o; };
+  const src = (buf) => { const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; return s; };
+  const organWave = () => { const h = [0, 1, 0.62, 0.32, 0.46, 0.1, 0.26, 0.04, 0.09, 0, 0.03, 0, 0.04, 0, 0, 0, 0.05], re = new Float32Array(h.length), im = Float32Array.from(h); return ac.createPeriodicWave(re, im); };
+  // one note of the bed, in the chosen character
+  function note(f, out, vel) {
+    const g = ac.createGain(); g.gain.value = vel; g.connect(out); const oscs = [];
+    if (set === 'organ') { const w = organWave(); for (const dt of [-4, 4]) { const o = mkOsc('sine', f); o.setPeriodicWave(w); o.detune.value = dt; o.connect(g); oscs.push(o); } }
+    else { for (const dt of [-11, 0, 9]) { const o = mkOsc('sawtooth', f); o.detune.value = dt; const og = ac.createGain(); og.gain.value = 0.5; o.connect(og); og.connect(g); oscs.push(o); } }
+    oscs.forEach((o) => o.start()); return { g, stop: (t) => oscs.forEach((o) => o.stop(t)) };
+  }
+  function setChord(name, fade = 4, level = 0.0) {
+    const t = ac.currentTime, old = chord;
+    const out = ac.createGain(); out.gain.value = 0; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = set === 'abyss' ? 4 : 0.5; lp.frequency.value = set === 'abyss' ? 260 : 500; lp.connect(out); out.connect(dry); out.connect(wet);
+    const notes = CH[name].map((n, k) => note(N(n), lp, (set === 'organ' ? 0.11 : 0.07) / (1 + k * 0.18)));
+    let growl = null;
+    if (set === 'abyss') { const n = src(brown), b1 = ac.createBiquadFilter(), b2 = ac.createBiquadFilter(); b1.type = b2.type = 'bandpass'; b1.frequency.value = 230; b2.frequency.value = 640; b1.Q.value = b2.Q.value = 6; const gg = ac.createGain(); gg.gain.value = 0.5; n.connect(b1); n.connect(b2); b1.connect(gg); b2.connect(gg); gg.connect(lp); n.start(); growl = n;
+      const l = mkOsc('sine', 0.07), lg = ac.createGain(); lg.gain.value = 60; l.connect(lg); lg.connect(b1.frequency); l.start(); }
+    out.gain.setTargetAtTime(level, t, fade / 3);
+    chord = { out, lp, notes, growl, name };
+    if (old) { old.out.gain.setTargetAtTime(0, t, fade / 3); const end = t + fade * 2.5; old.notes.forEach((n) => n.stop(end)); if (old.growl) old.growl.stop(end); }
+    sub.frequency.setTargetAtTime(N(CH[name][0]), t, 1.5); // the chord's root (an octave lower sat near 22 Hz: no speaker plays it, and it ate the headroom)
   }
   const on = () => ac && ac.state === 'running' && !muted;
+  const env = (g, t0, a, peak, d) => { g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + d); };
   return {
     init, bloomed: false, labelled: false,
-    mute() { if (!ac) return; muted = !muted; out.gain.setTargetAtTime(muted ? 0 : 0.9, ac.currentTime, 0.05); },
-    scene(near, wide) { if (!on()) return; const t = ac.currentTime; beam.gain.setTargetAtTime(0.9 * near, t, 0.3);
-      for (const v of bed.v) v.vg.gain.setTargetAtTime(v.a + v.w * wide, t, 0.5); bed.lp.frequency.setTargetAtTime(380 + 500 * wide, t, 0.8); },
-    bloom() { this.bloomed = true; if (!on()) return 0; const t = ac.currentTime, o = osc('sine', 46), g = gain(0, out, verb); o.frequency.exponentialRampToValueAtTime(34, t + 5); o.connect(g); env(g, t, 1.2, 0.5, 5); o.start(t); o.stop(t + 7);
-      const o2 = osc('triangle', 92), g2 = gain(0, verb); o2.connect(g2); env(g2, t, 1.5, 0.12, 5); o2.start(t); o2.stop(t + 7); return 0; },
-    key(k = 1) { if (!on()) return; const t = ac.currentTime + 0.005, n = noiseSrc(), hp = ac.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.value = 2400 + Math.random() * 1600; hp.Q.value = 1.2; const g = gain(0, out); n.connect(hp); hp.connect(g); env(g, t, 0.001, 0.22 * k, 0.025); n.start(t, Math.random()); n.stop(t + 0.06);
-      const o = osc('sine', 170 + Math.random() * 40), g2 = gain(0, out); o.frequency.exponentialRampToValueAtTime(90, t + 0.03); o.connect(g2); env(g2, t, 0.001, 0.25 * k, 0.04); o.start(t); o.stop(t + 0.08); },
-    tick(f = 1600, k = 1) { if (!on()) return; const t = ac.currentTime, o = osc('sine', f), g = gain(0, out, verb); o.connect(g); env(g, t, 0.002, 0.06 * k, 0.05); o.start(t); o.stop(t + 0.1); },
-    select() { if (!on()) return; const t = ac.currentTime; [[880, 0], [1318.5, 0.07]].forEach(([f, d]) => { const o = osc('sine', f), g = gain(0, out, verb); o.connect(g); env(g, t + d, 0.004, 0.08, 0.18); o.start(t + d); o.stop(t + d + 0.3); }); },
-    go() { if (!on()) return; const t = ac.currentTime, o = osc('sine', 110), g = gain(0, out, verb); o.frequency.exponentialRampToValueAtTime(440, t + 1.6); o.connect(g); env(g, t, 1.2, 0.12, 0.8); o.start(t); o.stop(t + 2.8);
-      beam.gain.setTargetAtTime(0, t, 0.3); for (const v of bed.v) v.vg.gain.setTargetAtTime(v.a * 0.6, t, 1); },
-    flight(speed) { if (!on()) return; const t = ac.currentTime, sp = Math.min(1.2, speed); rush.g.gain.setTargetAtTime(0.32 * sp, t, 0.08); rush.bp.frequency.setTargetAtTime(180 + 2600 * sp, t, 0.08); rush.sg.gain.setTargetAtTime(0.35 * sp, t, 0.1); rush.sub.frequency.setTargetAtTime(34 + 30 * sp, t, 0.1); },
-    arrive() { if (!on()) return; const t = ac.currentTime, o = osc('sine', 62), g = gain(0, out, verb); o.frequency.exponentialRampToValueAtTime(38, t + 2.5); o.connect(g); env(g, t, 0.05, 0.45, 3); o.start(t); o.stop(t + 4);
-      [1318.5, 1975.5, 2637].forEach((f, i) => { const s = osc('sine', f), sg = gain(0, verb); s.connect(sg); env(sg, t + 0.05 + i * 0.09, 0.01, 0.05, 3); s.start(t); s.stop(t + 4); });
-      cold.gain.setTargetAtTime(0.012, t + 1, 2); bed.lp.frequency.setTargetAtTime(240, t, 2); for (const v of bed.v) v.vg.gain.setTargetAtTime(v.a, t, 2); },
+    mute() { if (!ac) return; muted = !muted; master.gain.setTargetAtTime(muted ? 0 : 0.7, ac.currentTime, 0.05); },
+    toggle() { if (!ac) return; set = set === 'organ' ? 'abyss' : 'organ'; if (chord) setChord(chord.name, 2, chord.out.gain.value || 0.2); return set; },
+    reset() { this.bloomed = false; this.labelled = false; if (ac) setChord('open', 3, 0.05); },
+    // the opening: the chord grows and brightens as the view widens; the beam's cluster while near Earth
+    scene(n, w) { if (!on()) return; const t = ac.currentTime; near = n; wide = w;
+      lin(beam, 0.9 * n, t, 0.4); lin(chord.out, 0.05 + 0.26 * w * w, t, 0.6); chord.lp.frequency.setTargetAtTime((set === 'abyss' ? 260 : 450) + (set === 'abyss' ? 900 : 2600) * w * w, t, 0.8); lin(sub.g, 0.13 * w * w, t, 0.8); },
+    // the whole system: a braam into the full chord
+    bloom() { this.bloomed = true; if (!on()) return 0; const t0 = ac.currentTime, t = t0 + 0.32, root = N(CH.whole[0]); // a beat of near-silence before the hit: weight is contrast
+      chord.out.gain.setTargetAtTime(0.004, t0, 0.05); lin(sub.g, 0, t0, 0.05);
+      const g = ac.createGain(); g.gain.value = 0; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2; const sh = shaper(set === 'abyss' ? 5 : 2.5);
+      for (const [mul, dt] of [[1, -9], [1, 8], [2, -6], [2, 7], [3, 0], [4, 5]]) { const o = mkOsc('sawtooth', root * mul); o.detune.value = dt; o.connect(sh); o.start(t); o.stop(t + 9); }
+      sh.connect(lp); lp.connect(g); g.connect(dry); g.connect(wet);
+      lp.frequency.setValueAtTime(120, t); lp.frequency.exponentialRampToValueAtTime(1600, t + 0.45); lp.frequency.exponentialRampToValueAtTime(260, t + 5);
+      env(g, t, 0.18, set === 'abyss' ? 0.42 : 0.34, 7);
+      const s = mkOsc('sine', root), sg = ac.createGain(); s.frequency.setValueAtTime(root, t); s.frequency.exponentialRampToValueAtTime(root * 0.62, t + 4); s.connect(sg); sg.connect(dry); env(sg, t, 0.08, 0.95, 5); s.start(t); s.stop(t + 6);
+      const nz = src(brown), nl = ac.createBiquadFilter(); nl.type = 'lowpass'; nl.frequency.value = 220; const ng = ac.createGain(); nz.connect(nl); nl.connect(ng); ng.connect(dry); ng.connect(wet); env(ng, t, 0.2, 0.6, 3); nz.start(t); nz.stop(t + 4);
+      setTimeout(() => { setChord('whole', 2.5, 0.15); chord.lp.frequency.setTargetAtTime(set === 'abyss' ? 1200 : 3200, ac.currentTime, 1); lin(sub.g, 0.1, ac.currentTime, 1.5); }, 320); return 0; },
+    key(k = 1) { if (!on()) return; const t = ac.currentTime + 0.005, n = src(white), bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2200 + Math.random() * 1400; bp.Q.value = 1.1; const g = ac.createGain(); n.connect(bp); bp.connect(g); g.connect(dry); env(g, t, 0.001, 0.18 * k, 0.03); n.start(t, Math.random()); n.stop(t + 0.06);
+      const o = mkOsc('sine', 140 + Math.random() * 30), g2 = ac.createGain(); o.frequency.exponentialRampToValueAtTime(70, t + 0.05); o.connect(g2); g2.connect(dry); g2.connect(wet); env(g2, t, 0.002, 0.3 * k, 0.07); o.start(t); o.stop(t + 0.12); },
+    tick(f = 1600, k = 1) { if (!on()) return; const t = ac.currentTime, o = mkOsc('sine', f), g = ac.createGain(); o.connect(g); g.connect(dry); g.connect(wet); env(g, t, 0.002, 0.05 * k, 0.06); o.start(t); o.stop(t + 0.1); },
+    select() { if (!on()) return; const t = ac.currentTime; [[N(60), 0], [N(67), 0.08]].forEach(([f, d]) => { const o = mkOsc('sine', f), g = ac.createGain(); o.connect(g); g.connect(dry); g.connect(wet); env(g, t + d, 0.004, 0.07, 0.3); o.start(t + d); o.stop(t + d + 0.5); }); },
+    // the jump: a reversed swell into the flight's chord
+    go() { if (!on()) return; const t = ac.currentTime, n = src(white), hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.setValueAtTime(400, t); hp.frequency.exponentialRampToValueAtTime(4000, t + 1.4); const g = ac.createGain(); n.connect(hp); hp.connect(g); g.connect(wet); g.connect(dry);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 1.4); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.8); n.start(t); n.stop(t + 2);
+      lin(beam, 0, t, 0.3); setChord('flight', 3, 0.1); },
+    flight(speed) { if (!on()) return; const t = ac.currentTime, sp = Math.min(1.2, speed), F = flightV; phase = (phase + sp * 0.012) % 1;
+      F.vs.forEach((v) => { const oct = (v.i + phase) % 8, f = 24 * Math.pow(2, oct), x = (oct - 4) / 1.6; v.o.frequency.setTargetAtTime(f, t, 0.02); v.og.gain.setTargetAtTime(Math.exp(-x * x) * 0.09, t, 0.05); });
+      lin(F.g, 0.6 * Math.min(1, sp * 1.4), t, 0.15); lin(F.rg, 0.4 * sp, t, 0.1); lin(F.agn, 0.07 * sp, t, 0.1); F.ab.frequency.setTargetAtTime(500 + 1800 * sp, t, 0.1); },
+    // the arrival: a deep impact under a reversed cymbal, then Pluto's cold chord
+    arrive() { if (!on()) return; const t0 = ac.currentTime, t = t0 + 0.34; // the flight sucks out, then the hit
+      lin(flightV.g, 0, t0, 0.06); lin(flightV.rg, 0, t0, 0.08); lin(flightV.agn, 0, t0, 0.06); chord.out.gain.setTargetAtTime(0.003, t0, 0.05);
+      const o = mkOsc('sine', 55), g = ac.createGain(); o.frequency.setValueAtTime(58, t); o.frequency.exponentialRampToValueAtTime(27, t + 3); o.connect(g); g.connect(dry); g.connect(wet); env(g, t, 0.015, 1.0, 4); o.start(t); o.stop(t + 5);
+      const th = mkOsc('sawtooth', 41), sh = shaper(4), tl = ac.createBiquadFilter(); tl.type = 'lowpass'; tl.frequency.value = 320; const tg = ac.createGain(); th.connect(sh); sh.connect(tl); tl.connect(tg); tg.connect(dry); tg.connect(wet); env(tg, t, 0.008, 0.55, 1.6); th.start(t); th.stop(t + 2.5);
+      [N(63), N(70), N(75), N(79)].forEach((f, i) => { const s = mkOsc('sine', f), sg = ac.createGain(); s.connect(sg); sg.connect(wet); env(sg, t + 0.1 + i * 0.12, 0.02, 0.04, 5); s.start(t); s.stop(t + 7); });
+      setTimeout(() => setChord('cold', 5, 0.07), 340); lin(sub.g, 0.08, t + 1, 3); sub.frequency.setTargetAtTime(N(3), t, 2); },
     update() {},
   };
 })();
@@ -368,7 +417,9 @@ const Snd = (() => {
 // ═══ the camera ═══
 const ui = Object.fromEntries(['press', 'logo', 'term', 'stamp', 'foot', 'where', 'again', 'rate', 'epoch', 'typed', 'boot'].map((k) => [k, document.getElementById(k)]));
 ui.logo.dataset.v = Q.get('logo') || '1';
-if (STILL || Q.has('nogate')) ui.boot.classList.add('gone'); else for (const k of ['press', 'stamp', 'foot', 'logo']) ui[k].style.opacity = 0;
+// one prompt (2026-10-07: "Why are there two press any keys now...?"): a browser starts sound only on a key, so the title waits on black
+// with the logo and PRESS ANY KEY; that key starts the sound and the opening, which then runs on by itself to Pluto (any key skips ahead)
+if (STILL || Q.has('nogate')) { ui.boot.classList.add('gone'); ui.press.style.opacity = 0; } else for (const k of ['stamp', 'foot']) ui[k].style.opacity = 0;
 const labels = PL.filter((o) => !['mercury', 'venus', 'mars'].includes(o.k)).map((o) => { const d = document.createElement('div'); d.className = 'lab' + (o.k === 'pluto' || o.k === 'earth' ? ' hi' : ''); d.innerHTML = `${o.k === 'pluto' ? 'pluto · tombaugh' : o.k}<small></small>`; document.getElementById('ui').appendChild(d); return { o, d, s: d.querySelector('small') }; }); // the inner three sit inside Earth's label at this scale
 const headLab = document.createElement('div'); headLab.className = 'head'; headLab.textContent = '→ cygnus · 246 km/s'; document.getElementById('ui').appendChild(headLab);
 const WIDE = (Q.get('wide') || '108,28').split(',').map(Number); // azimuth, elevation (degrees); the distance is worked out
@@ -378,7 +429,7 @@ function frameWide() { // the Sun in the middle, seen side-on to Pluto; the dist
   wideLook.set(0, 0, 0); WIDE[2] = Math.abs(pp.dot(R)) / (0.92 * tanH) + pp.dot(wideDir);
 }
 const easeIO = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, clamp01 = (x) => Math.max(0, Math.min(1, x)), sm = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-const PULL = 16, D0 = RE * 7, FLY = 8, ARC = Q.has('arc') ? +Q.get('arc') * d2r : -0.6;
+const PULL = 16, HOLD = 9, D0 = RE * 7, FLY = 8, ARC = Q.has('arc') ? +Q.get('arc') * d2r : -0.6;
 const GATE = !STILL && !Q.has('nogate'); let state = STILL === 'wide' ? 'wide' : GATE ? 'boot' : 'pull', T = STILL === 'wide' ? PULL : 0, fT = 0, flight = null, active = 1, vis = 1, tailK = 0;
 const camPos = new V3(), camLook = new V3();
 function go() {
@@ -395,9 +446,9 @@ function arrive() { // in steps: the logo, then the prompt typing, then the outp
       setTimeout(() => { Snd.key(0.9); outLines.forEach((l, j) => setTimeout(() => { l.classList.remove('hid'); Snd.tick(1500 + j * 90, 0.35); }, 120 + j * 70)); }, 260); } }, 48 + Math.random() * 30); }, 900);
   setTimeout(() => { ui.where.classList.add('on'); ui.again.classList.add('on'); }, 2600);
 }
-function reset() { state = 'pull'; T = 0; active = 1; cam.up.set(0, 1, 0); ui.logo.classList.remove('small'); ui.logo.style.opacity = 1; ui.term.classList.remove('on'); ui.where.classList.remove('on'); ui.again.classList.remove('on'); for (const k of ['press', 'stamp', 'foot']) ui[k].style.opacity = 1; }
-function boot() { if (state !== 'boot') return; Snd.init(); state = 'pull'; T = 0; ui.boot.classList.add('gone'); for (const k of ['press', 'stamp', 'foot', 'logo']) ui[k].style.opacity = 1; Snd.key(1); }
-addEventListener('keydown', (e) => { if (e.key === 'm') { Snd.mute(); return; } if (['1', '2', '3'].includes(e.key)) { ui.logo.dataset.v = e.key; return; } if (state === 'boot') return boot(); Snd.key(1); go(); });
+function reset() { state = 'pull'; T = 0; active = 1; Snd.reset(); cam.up.set(0, 1, 0); ui.logo.classList.remove('small'); ui.logo.style.opacity = 1; ui.term.classList.remove('on'); ui.where.classList.remove('on'); ui.again.classList.remove('on'); for (const k of ['stamp', 'foot']) ui[k].style.opacity = 1; }
+function boot() { if (state !== 'boot') return; Snd.init(); state = 'pull'; T = 0; ui.boot.classList.add('gone'); ui.press.style.opacity = 0; for (const k of ['stamp', 'foot']) ui[k].style.opacity = 1; Snd.key(1); }
+addEventListener('keydown', (e) => { if (e.key === 'm') { Snd.mute(); return; } if (e.key === 's') { Snd.toggle(); return; } if (['1', '2', '3'].includes(e.key)) { ui.logo.dataset.v = e.key; return; } if (state === 'boot') return boot(); Snd.key(1); go(); });
 addEventListener('pointerdown', () => { if (state === 'boot') return boot(); Snd.key(1); go(); });
 ui.again.addEventListener('pointerdown', (e) => { e.stopPropagation(); reset(); });
 document.querySelectorAll('.term .row').forEach((r) => r.addEventListener('pointerdown', (e) => { e.stopPropagation(); Snd.select(); }));
@@ -430,20 +481,26 @@ function frame(now) {
     const e = P.earth.g.position, away = e.clone().normalize(), dirE = away.clone().addScaledVector(new V3(0, 1, 0), 0.32).addScaledVector(new V3().crossVectors(away, new V3(0, 1, 0)).normalize(), 0.42).normalize();
     const k = easeIO(u), dist = D0 * Math.pow(WIDE[2] / D0, k), s = sm(0.08, 1, dist / Math.max(1e-9, wideLook.distanceTo(e))), dir = dirE.clone().lerp(wideDir, sm(0.15, 1, u)).normalize(); // the look point moves only once the view is wide enough to hold the move
     camLook.copy(e).lerp(wideLook, s); camPos.copy(camLook).addScaledVector(dir, dist);
-    if (state === 'wide') { const a = Math.sin((T - PULL) * 0.05) * 0.05; camPos.copy(wideLook).addScaledVector(wideDir.clone().applyAxisAngle(new V3(0, 1, 0), a), WIDE[2]); }
+    if (state === 'wide' && T > PULL + HOLD && !STILL) { go(); }
+    else if (state === 'wide') { const a = Math.sin((T - PULL) * 0.05) * 0.05; camPos.copy(wideLook).addScaledVector(wideDir.clone().applyAxisAngle(new V3(0, 1, 0), a), WIDE[2]); }
     active = 1; Snd.scene(1 - sm(0.02, 0.3, u), u, state === 'wide' && !Snd.bloomed ? Snd.bloom() : 0);
   } else if (state === 'fly' || state === 'menu') {
     // one move, start to finish (it was two, the first ending at a standstill and the second starting at speed: the jump). Distances
     // ease in log space; the hand-over to Pluto's scene happens at 20000 Pluto radii, where Pluto is a dot in both
     // the arrival (2026-10-07: "The last 1-2 seconds ... camera work needs improvement"): the ease settles long instead of stopping, the
     // camera arcs round Pluto through the last part so the terminator sweeps across, and it keeps drifting once there
-    fT += dt; const u = clamp01(fT / FLY), f = sm(0, 1, u), k = 1 - (1 - f) * (1 - f), pp = P.pluto.g.position, R = P.pluto.r, dist = flight.d0 * Math.pow(3.3 * R / flight.d0, k);
-    const idle = Math.max(0, fT - FLY), arc = ARC * sm(0.3, 0.6, u) * (1 - sm(0.6, 1, u)) + Math.sin(idle * 0.06) * 0.06 * sm(0, 4, idle);
-    const dir = flight.dir0.clone().lerp(CAMDIR, sm(0.05, 0.5, u)).normalize().applyAxisAngle(CAMUP, arc), up = new V3(0, 1, 0).lerp(CAMUP, sm(0.05, 0.5, u)).normalize();
+    fT += dt; const u = clamp01(fT / FLY), f = Math.pow(sm(0, 1, u), 1.6), k = 1 - (1 - f) * (1 - f), pp = P.pluto.g.position, R = P.pluto.r, dist = flight.d0 * Math.pow(3.3 * R / flight.d0, k);
+    // the arc is only ever close in: the approach aims at the arc's start, and the arc unwinds in the last stretch (it ramped up mid-flight,
+    // with the camera far out, and swung the whole system across the screen: "a very violent camera shift", 2026-10-07)
+    const idle = Math.max(0, fT - FLY), arc = ARC * (1 - sm(0.62, 1, u)) + Math.sin(idle * 0.06) * 0.06 * sm(0, 4, idle);
+    const dir = flight.dir0.clone().lerp(CAMDIR.clone().applyAxisAngle(CAMUP, ARC), sm(0, 0.62, u)).normalize().applyAxisAngle(CAMUP, arc - ARC), up = new V3(0, 1, 0).lerp(CAMUP, sm(0, 0.62, u)).normalize();
+    // one viewing direction for both cameras, so the hand-over between the scenes can't turn the view (it snapped at 567 degrees a second)
+    const toPluto = dir.clone().negate(), offPt = CAMUP.clone().multiplyScalar(0.35).addScaledVector(CAMDIR.clone().cross(CAMUP), -0.25).multiplyScalar(R);
+    const F = pp.clone().addScaledVector(dir, dist).negate().add(flight.look0).normalize().lerp(toPluto, sm(0, 0.5, u)).normalize().lerp(offPt.sub(dir.clone().multiplyScalar(dist)).normalize(), sm(0.55, 1, u)).normalize();
     Snd.flight(Math.abs(Math.log(dist) - (flight.lnd ?? Math.log(dist))) / Math.max(dt, 1e-3) / 4); flight.lnd = Math.log(dist);
     active = dist > 20000 * R ? 1 : 2;
-    if (active === 1) { camPos.copy(pp).addScaledVector(dir, dist); camLook.copy(flight.look0).lerp(pp, sm(0, 0.3, u)); cam.up.copy(up); }
-    else { const off = sm(0.55, 1, u); cam2.position.copy(dir).multiplyScalar(dist / R); cam2.up.copy(up); cam2.lookAt(CAMUP.clone().multiplyScalar(0.35 * off).addScaledVector(CAMDIR.clone().cross(CAMUP), -0.25 * off)); sky2.position.copy(cam2.position);
+    if (active === 1) { camPos.copy(pp).addScaledVector(dir, dist); camLook.copy(camPos).add(F); cam.up.copy(up); }
+    else { cam2.position.copy(dir).multiplyScalar(dist / R); cam2.up.copy(up); cam2.lookAt(cam2.position.clone().add(F)); sky2.position.copy(cam2.position);
       const px = 1 / (dist / R) / Math.tan(cam2.fov * d2r / 2) * innerHeight * DPR / 2, mkK = Math.max(0, Math.min(1, (3 - px) / 2)), c = new THREE.Color(P.pluto.col).multiplyScalar(mkK); mk2.geometry.attributes.color.setXYZ(0, c.r, c.g, c.b); mk2.geometry.attributes.color.needsUpdate = true; }
     if (state === 'fly' && u >= 0.88) arrive();
     plutoMesh.rotateOnWorldAxis(POLE, -dt * 0.0004);
@@ -466,7 +523,7 @@ function frame(now) {
 }
 if (STILL === 'pluto') { go(); fT = FLY; arrive(); for (const k of ['press', 'stamp', 'foot']) ui[k].style.opacity = 0; }
 requestAnimationFrame(frame);
-window.__title = { go, reset, cam, P, THREE, state: () => state };
+window.__title = { go, reset, cam, cam2, P, THREE, state: () => state, active: () => active };
 </script>
 </body>
 </html>
