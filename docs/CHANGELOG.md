@@ -4,6 +4,14 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-07 · The title: Earth steady, finer stars, the arrival as camera work, and its sound (CS-202)
+
+- **Asked:** "Earth is shaking alot for the first couple seconds"; "stars look too thick now"; "The last 1-2 seconds of panning into pluto and transitioning to UI reveal don't look that great, camera work needs improvement"; "Also we need SFX for all of this."
+- **Found:** the shake was order, not precision: the camera was placed on Earth's position before Earth moved for the frame (measured: Earth's screen wobble 1.25e-2 before, 2.7e-3 after, at even frame times; worse at real uneven ones). A first draw of Pluto's scene stalled the GPU at the hand-over. (The 2 s stalls headless Chrome shows in the opening are its own: a bare three.js page stalls 5-11 s.)
+- **Built:** Earth moved first, then the camera; the scene rendered camera-relative too. Stars: one device pixel (2.6 before), the brightest 2% larger and soft. The arrival: an ease that settles long, a 34° arc round Pluto's axis through the approach, a slow drift after; the logo, the prompt typing, the output printed line by line, then where you are. Pluto's scene drawn once (then over) in the first frame, its map uploaded as soon as it's painted. Sound, all synthesized (WebAudio): the bed (A and E, the fifth and octave coming in as the view widens, a breathing cutoff, a long dark reverb), Earth's beam hum fading with distance, a deep swell when the system is whole, ticks as the labels appear, keystrokes, the engage, a rush following the flight's real speed in log distance, the arrival (a low settle and a glassy shimmer, then a colder bed), the terminal's typing and selection; a boot prompt (`$ ./counterstance`) because a browser starts sound only on a key; M mutes.
+- **Checked:** Earth's screen position over 90 frames, before and after; captures of the arrival (13 frames); the flight's frame times in half seconds (no stall at the hand-over); no errors through boot, opening, flight and arrival with sound on.
+- **Not checked:** the sound by ear, or its levels (set low; the lab's loudness tools are for the game's own sounds); Safari; a phone.
+
 ## 2026-10-07 · Clyde: R reloads whenever short of a full magazine; the drum approved (CS-222)
 
 - **Asked:** "R should let me reload unless I have overflow shells, but if I have even one less shell than base capacity, let me reload"; "I LOVE THE DRUM SO MUCH"; and a batch for next (the rungs moving him differently, the meathook's payoff, a dive, his animation, distinct shotguns, death FX in place of finishers: FB-334 to FB-342, proposed in the reply).

@@ -58,7 +58,7 @@ canvas { display: block; width: 100%; height: 100%; }
    read, the flags for the developers; the selected line in inverse video, as a shell's own selection */
 .term { position: absolute; left: 56px; bottom: 96px; font: 400 15px/1.75 "JetBrains Mono"; color: var(--t2); opacity: 0; transition: opacity 0.5s 0.2s; pointer-events: auto; white-space: pre; }
 .term.on { opacity: 1; }
-.term .ps { color: var(--t3); } .term .cmd { color: var(--t); } .term .dim { color: var(--t4); }
+.term .ps { color: var(--t3); } .term .hid { opacity: 0; } .term .dim, .term .row, .term .ps2 { transition: opacity 0.12s; } .term .cmd { color: var(--t); } .term .dim { color: var(--t4); }
 .term .row { display: grid; grid-template-columns: 22px 120px 250px auto; align-items: baseline; padding: 1px 10px 1px 0; cursor: pointer; }
 .term .row b { font-weight: 700; color: var(--t); font-size: 18px; } .term .row .d { color: var(--t3); } .term .row .f { color: var(--t4); }
 .term .row.on { background: var(--sig); } .term .row.on * { color: #000 !important; }
@@ -68,6 +68,10 @@ canvas { display: block; width: 100%; height: 100%; }
 .where.on { opacity: 1; }
 .again { position: absolute; right: 56px; top: 46px; font: 400 12px "JetBrains Mono"; color: var(--t3); opacity: 0; transition: opacity 0.6s 1s; pointer-events: auto; cursor: pointer; }
 .again.on { opacity: 1; }
+.boot { position: fixed; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; gap: 14px; background: #000; font: 400 18px "JetBrains Mono"; color: var(--t); transition: opacity 1.2s; cursor: pointer; }
+.boot .bp { color: var(--t3); margin-right: 0.6em; } .boot .bc { display: inline-block; width: 0.6em; height: 1.05em; margin-left: 0.15em; vertical-align: -0.2em; background: var(--sig); animation: br 1.1s steps(1) infinite; }
+.boot small { font: 600 12px "Saira Condensed"; letter-spacing: 0.32em; text-transform: uppercase; color: var(--t3); }
+.boot.gone { opacity: 0; pointer-events: none; }
 @media (max-width: 700px), (max-height: 450px) {
   .stamp, .lab small { display: none; } .foot { right: 28px; bottom: 18px; font-size: 10px; }
   .logo { top: 16%; } .press { bottom: 9%; }
@@ -79,6 +83,7 @@ canvas { display: block; width: 100%; height: 100%; }
 </head>
 <body>
 <canvas id="c"></canvas>
+<div class="boot" id="boot"><div><span class="bp">$</span> ./counterstance<span class="bc"></span></div><small>any key</small></div>
 <div class="ui" id="ui">
   <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
   <div class="stamp fade" id="stamp"><span class="c">// sol · to scale · epoch </span><span class="n" id="epoch">7755.000</span>
@@ -96,7 +101,7 @@ canvas { display: block; width: 100%; height: 100%; }
 <span class="dim">usage: counterstance &lt;command&gt; [flags]</span>
 
 <div class="row on"><span>›</span><b>new</b><span class="d">start the story</span><span class="f">--with-ai | --with &lt;friend&gt;</span></div><div class="row"><span> </span><b>settings</b><span class="d">video, audio, controls</span><span class="f">~/.config/counterstance</span></div><div class="row"><span> </span><b>exit</b><span class="d">leave</span><span class="f">exit(0)</span></div>
-<span class="ps">tombaugh@pluto:~$</span> <span class="cur"></span></div>
+<span class="ps ps2">tombaugh@pluto:~$ <span class="cur"></span></span></div>
   <div class="where" id="where"><b>pluto</b> · tombaugh regio
 r = 42.4 au · light from earth 5.9 h</div>
   <div class="again" id="again">▸ replay()</div>
@@ -133,8 +138,12 @@ function buildSky(scene) { // the Milky Way: a band of stars along the galactic 
     const w = band ? toC : 0, b = band ? 0.18 + 0.5 * Math.random() * (0.5 + 0.8 * w) : 0.25 + 0.75 * Math.pow(Math.random(), 3);
     col.setRGB(0.78 + 0.22 * w, 0.8 + 0.08 * w, 0.95 - 0.3 * w).multiplyScalar(b); c.set([col.r, col.g, col.b], i * 3);
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-  sky.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 1.3 * DPR, sizeAttenuation: false, vertexColors: true, ...add })));
+  // most stars one fine device pixel, brightness telling them apart; the brightest 2% a little larger and soft (2026-10-07: they were
+  // 2.6 device pixels each, "the dots are too thick")
+  const fine = [[], []], big = [[], []];
+  for (let i = 0; i < N; i++) { const lum = c[i * 3] + c[i * 3 + 1] + c[i * 3 + 2], t = lum > 1.75 ? big : fine; t[0].push(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]); t[1].push(c[i * 3] * (t === big ? 1 : 1.25), c[i * 3 + 1] * (t === big ? 1 : 1.25), c[i * 3 + 2] * (t === big ? 1 : 1.25)); }
+  for (const [[pp, cc], size, map] of [[fine, 1.15, null], [big, 2.6, glowTex]]) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3));
+    sky.add(new THREE.Points(g, new THREE.PointsMaterial({ size, map, sizeAttenuation: false, vertexColors: true, ...add }))); }
   const bulge = sprite(0xffdcb0, 0.9, 0.16); bulge.position.copy(GC).multiplyScalar(R * 0.98); sky.add(bulge);
   return sky;
 }
@@ -195,7 +204,7 @@ const plutoCanvas = Object.assign(document.createElement('canvas'), { width: 204
 plutoTex.colorSpace = THREE.SRGBColorSpace; plutoTex.anisotropy = 8;
 let plutoDone = false;
 { const w = new Worker(URL.createObjectURL(new Blob([`(${plutoWorker})()`], { type: 'text/javascript' })));
-  const t0 = performance.now(); w.onmessage = (e) => { console.log('pluto map', Math.round(performance.now() - t0), 'ms'); plutoCanvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(e.data), 2048, 1024), 0, 0); plutoTex.needsUpdate = true; plutoDone = true; w.terminate(); }; w.postMessage(0); }
+  const t0 = performance.now(); w.onmessage = (e) => { if (PROF) console.log('pluto map', Math.round(performance.now() - t0), 'ms'); plutoCanvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(e.data), 2048, 1024), 0, 0); plutoTex.needsUpdate = true; plutoDone = true; w.terminate(); renderer.initTexture(plutoTex); /* uploaded now, not at the hand-over */ }; w.postMessage(0); }
 const plutoTexture = () => plutoTex;
 
 // ═══ scene 1: the system ═══
@@ -302,9 +311,64 @@ function setPluto() {
   townPts.geometry.dispose(); townPts.geometry = new THREE.BufferGeometry(); townPts.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); townPts.geometry.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
 }
 
+// ═══ sound: every sound synthesized here (rule 9; 2026-10-07: "we need SFX for all of this"). A dark bed with a long reverb, Earth's beam
+// humming while you're near it, the bed widening as the system comes into view and a deep swell when it's whole, ticks for the labels,
+// a keystroke, a rush that follows the flight's real speed, a settle on arrival, and the terminal's typing. M mutes.
+const Snd = (() => {
+  let ac = null, out, verb, noise, bed, beam, rush, cold, muted = false;
+  const env = (g, t0, a, peak, d) => { g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(1e-4, t0 + a + d); };
+  const osc = (type, f) => { const o = ac.createOscillator(); o.type = type; o.frequency.value = f; return o; };
+  const gain = (v, ...to) => { const g = ac.createGain(); g.gain.value = v; to.forEach((n) => g.connect(n)); return g; };
+  const noiseSrc = () => { const n = ac.createBufferSource(); n.buffer = noise; n.loop = true; return n; };
+  function init() {
+    if (ac) { ac.resume(); return; }
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    const comp = ac.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 3; comp.connect(ac.destination);
+    out = gain(0.9, comp);
+    verb = ac.createConvolver(); { const len = ac.sampleRate * 6, ir = ac.createBuffer(2, len, ac.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2) * Math.min(1, i / (ac.sampleRate * 0.03)); } verb.buffer = ir; }
+    verb.connect(gain(0.55, out));
+    noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    // the bed: A and E low, the fifth and octave coming in as the view widens; a cutoff breathing slowly; a little hiss
+    { const g = gain(0, out, verb), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380; lp.Q.value = 0.6; lp.connect(g);
+      const lfo = osc('sine', 0.045), lg = gain(140, lp.frequency); lfo.connect(lg); lfo.start();
+      const v = [[55, 'sine', 0.5, 0], [55.4, 'triangle', 0.18, 0], [82.41, 'triangle', 0.16, 0], [110.2, 'sine', 0, 0.16], [164.8, 'sine', 0, 0.09], [220.4, 'sine', 0, 0.05]].map(([f, t, a, w]) => { const o = osc(t, f), vg = gain(a, lp); o.connect(vg); o.start(); return { vg, a, w }; });
+      const h = noiseSrc(), bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = 0.4; h.connect(bp); bp.connect(gain(0.012, g)); h.start();
+      bed = { g, lp, v }; g.gain.linearRampToValueAtTime(0.22, ac.currentTime + 4); }
+    // Earth's beam: a bright, thin hum, pulsing with the light running down it
+    { const g = gain(0, out, verb), trem = gain(0.5, g); const lfo = osc('sine', 1.4), lg = gain(0.5, trem.gain); lfo.connect(lg); lfo.start();
+      for (const [f, a] of [[330, 0.05], [495.4, 0.03], [660, 0.02], [990.6, 0.008]]) { const o = osc('sine', f); o.connect(gain(a, trem)); o.start(); } beam = g; }
+    // the rush: noise through a band that climbs with the speed, and a sub under it
+    { const g = gain(0, out, verb), n = noiseSrc(), bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.4; n.connect(bp); bp.connect(g); n.start();
+      const sub = osc('sine', 38), sg = gain(0, out); sub.connect(sg); sub.start(); rush = { g, bp, sub, sg }; }
+    // Pluto: colder, a high thin tone breathing over the bed
+    { const g = gain(0, out, verb), o = osc('sine', 1567.98), am = gain(0.5, g); o.connect(am); o.start(); const l = osc('sine', 0.11), lg = gain(0.5, am.gain); l.connect(lg); l.start(); cold = g; }
+  }
+  const on = () => ac && ac.state === 'running' && !muted;
+  return {
+    init, bloomed: false, labelled: false,
+    mute() { if (!ac) return; muted = !muted; out.gain.setTargetAtTime(muted ? 0 : 0.9, ac.currentTime, 0.05); },
+    scene(near, wide) { if (!on()) return; const t = ac.currentTime; beam.gain.setTargetAtTime(0.9 * near, t, 0.3);
+      for (const v of bed.v) v.vg.gain.setTargetAtTime(v.a + v.w * wide, t, 0.5); bed.lp.frequency.setTargetAtTime(380 + 500 * wide, t, 0.8); },
+    bloom() { this.bloomed = true; if (!on()) return 0; const t = ac.currentTime, o = osc('sine', 46), g = gain(0, out, verb); o.frequency.exponentialRampToValueAtTime(34, t + 5); o.connect(g); env(g, t, 1.2, 0.5, 5); o.start(t); o.stop(t + 7);
+      const o2 = osc('triangle', 92), g2 = gain(0, verb); o2.connect(g2); env(g2, t, 1.5, 0.12, 5); o2.start(t); o2.stop(t + 7); return 0; },
+    key(k = 1) { if (!on()) return; const t = ac.currentTime + 0.005, n = noiseSrc(), hp = ac.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.value = 2400 + Math.random() * 1600; hp.Q.value = 1.2; const g = gain(0, out); n.connect(hp); hp.connect(g); env(g, t, 0.001, 0.22 * k, 0.025); n.start(t, Math.random()); n.stop(t + 0.06);
+      const o = osc('sine', 170 + Math.random() * 40), g2 = gain(0, out); o.frequency.exponentialRampToValueAtTime(90, t + 0.03); o.connect(g2); env(g2, t, 0.001, 0.25 * k, 0.04); o.start(t); o.stop(t + 0.08); },
+    tick(f = 1600, k = 1) { if (!on()) return; const t = ac.currentTime, o = osc('sine', f), g = gain(0, out, verb); o.connect(g); env(g, t, 0.002, 0.06 * k, 0.05); o.start(t); o.stop(t + 0.1); },
+    select() { if (!on()) return; const t = ac.currentTime; [[880, 0], [1318.5, 0.07]].forEach(([f, d]) => { const o = osc('sine', f), g = gain(0, out, verb); o.connect(g); env(g, t + d, 0.004, 0.08, 0.18); o.start(t + d); o.stop(t + d + 0.3); }); },
+    go() { if (!on()) return; const t = ac.currentTime, o = osc('sine', 110), g = gain(0, out, verb); o.frequency.exponentialRampToValueAtTime(440, t + 1.6); o.connect(g); env(g, t, 1.2, 0.12, 0.8); o.start(t); o.stop(t + 2.8);
+      beam.gain.setTargetAtTime(0, t, 0.3); for (const v of bed.v) v.vg.gain.setTargetAtTime(v.a * 0.6, t, 1); },
+    flight(speed) { if (!on()) return; const t = ac.currentTime, sp = Math.min(1.2, speed); rush.g.gain.setTargetAtTime(0.32 * sp, t, 0.08); rush.bp.frequency.setTargetAtTime(180 + 2600 * sp, t, 0.08); rush.sg.gain.setTargetAtTime(0.35 * sp, t, 0.1); rush.sub.frequency.setTargetAtTime(34 + 30 * sp, t, 0.1); },
+    arrive() { if (!on()) return; const t = ac.currentTime, o = osc('sine', 62), g = gain(0, out, verb); o.frequency.exponentialRampToValueAtTime(38, t + 2.5); o.connect(g); env(g, t, 0.05, 0.45, 3); o.start(t); o.stop(t + 4);
+      [1318.5, 1975.5, 2637].forEach((f, i) => { const s = osc('sine', f), sg = gain(0, verb); s.connect(sg); env(sg, t + 0.05 + i * 0.09, 0.01, 0.05, 3); s.start(t); s.stop(t + 4); });
+      cold.gain.setTargetAtTime(0.012, t + 1, 2); bed.lp.frequency.setTargetAtTime(240, t, 2); for (const v of bed.v) v.vg.gain.setTargetAtTime(v.a, t, 2); },
+    update() {},
+  };
+})();
+
 // ═══ the camera ═══
-const ui = Object.fromEntries(['press', 'logo', 'term', 'stamp', 'foot', 'where', 'again', 'rate', 'epoch', 'typed'].map((k) => [k, document.getElementById(k)]));
+const ui = Object.fromEntries(['press', 'logo', 'term', 'stamp', 'foot', 'where', 'again', 'rate', 'epoch', 'typed', 'boot'].map((k) => [k, document.getElementById(k)]));
 ui.logo.dataset.v = Q.get('logo') || '1';
+if (STILL || Q.has('nogate')) ui.boot.classList.add('gone'); else for (const k of ['press', 'stamp', 'foot', 'logo']) ui[k].style.opacity = 0;
 const labels = PL.filter((o) => !['mercury', 'venus', 'mars'].includes(o.k)).map((o) => { const d = document.createElement('div'); d.className = 'lab' + (o.k === 'pluto' || o.k === 'earth' ? ' hi' : ''); d.innerHTML = `${o.k === 'pluto' ? 'pluto · tombaugh' : o.k}<small></small>`; document.getElementById('ui').appendChild(d); return { o, d, s: d.querySelector('small') }; }); // the inner three sit inside Earth's label at this scale
 const headLab = document.createElement('div'); headLab.className = 'head'; headLab.textContent = '→ cygnus · 246 km/s'; document.getElementById('ui').appendChild(headLab);
 const WIDE = (Q.get('wide') || '108,28').split(',').map(Number); // azimuth, elevation (degrees); the distance is worked out
@@ -314,66 +378,91 @@ function frameWide() { // the Sun in the middle, seen side-on to Pluto; the dist
   wideLook.set(0, 0, 0); WIDE[2] = Math.abs(pp.dot(R)) / (0.92 * tanH) + pp.dot(wideDir);
 }
 const easeIO = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, clamp01 = (x) => Math.max(0, Math.min(1, x)), sm = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-const PULL = 16, D0 = RE * 7, FLY = 7;
-let state = STILL === 'wide' ? 'wide' : 'pull', T = STILL === 'wide' ? PULL : 0, fT = 0, flight = null, active = 1, vis = 1, tailK = 0;
+const PULL = 16, D0 = RE * 7, FLY = 8, ARC = Q.has('arc') ? +Q.get('arc') * d2r : -0.6;
+const GATE = !STILL && !Q.has('nogate'); let state = STILL === 'wide' ? 'wide' : GATE ? 'boot' : 'pull', T = STILL === 'wide' ? PULL : 0, fT = 0, flight = null, active = 1, vis = 1, tailK = 0;
 const camPos = new V3(), camLook = new V3();
 function go() {
-  if (state !== 'pull' && state !== 'wide') return; state = 'fly'; fT = 0; setPluto();
+  if (state !== 'pull' && state !== 'wide') return; state = 'fly'; Snd.go(); fT = 0; setPluto();
   const pp = P.pluto.g.position; flight = { from: cam.position.clone(), look0: camLook.clone(), d0: cam.position.distanceTo(pp), dir0: cam.position.clone().sub(pp).normalize() };
   for (const k of ['press', 'stamp', 'foot']) ui[k].style.opacity = 0; ui.logo.style.opacity = 0;
 }
-function arrive() {
-  state = 'menu'; ui.logo.classList.add('small'); setTimeout(() => { ui.logo.style.opacity = 1; }, 300); ui.term.classList.add('on'); ui.where.classList.add('on'); ui.again.classList.add('on');
-  const s = 'counterstance --help'; let i = 0; ui.typed.textContent = ''; const iv = setInterval(() => { ui.typed.textContent = s.slice(0, ++i); if (i >= s.length) clearInterval(iv); }, 45);
+function arrive() { // in steps: the logo, then the prompt typing, then the output printed line by line, then where you are
+  state = 'menu'; ui.logo.classList.add('small'); Snd.arrive();
+  const outLines = [...ui.term.querySelectorAll('.dim, .row, .ps2')]; outLines.forEach((l) => l.classList.add('hid'));
+  setTimeout(() => { ui.logo.style.opacity = 1; }, 200);
+  setTimeout(() => { ui.term.classList.add('on'); const s = 'counterstance --help'; let i = 0; ui.typed.textContent = '';
+    const iv = setInterval(() => { ui.typed.textContent = s.slice(0, ++i); Snd.key(0.5); if (i >= s.length) { clearInterval(iv);
+      setTimeout(() => { Snd.key(0.9); outLines.forEach((l, j) => setTimeout(() => { l.classList.remove('hid'); Snd.tick(1500 + j * 90, 0.35); }, 120 + j * 70)); }, 260); } }, 48 + Math.random() * 30); }, 900);
+  setTimeout(() => { ui.where.classList.add('on'); ui.again.classList.add('on'); }, 2600);
 }
 function reset() { state = 'pull'; T = 0; active = 1; cam.up.set(0, 1, 0); ui.logo.classList.remove('small'); ui.logo.style.opacity = 1; ui.term.classList.remove('on'); ui.where.classList.remove('on'); ui.again.classList.remove('on'); for (const k of ['press', 'stamp', 'foot']) ui[k].style.opacity = 1; }
-addEventListener('keydown', (e) => { if (['1', '2', '3'].includes(e.key)) { ui.logo.dataset.v = e.key; return; } go(); });
-addEventListener('pointerdown', () => go());
+function boot() { if (state !== 'boot') return; Snd.init(); state = 'pull'; T = 0; ui.boot.classList.add('gone'); for (const k of ['press', 'stamp', 'foot', 'logo']) ui[k].style.opacity = 1; Snd.key(1); }
+addEventListener('keydown', (e) => { if (e.key === 'm') { Snd.mute(); return; } if (['1', '2', '3'].includes(e.key)) { ui.logo.dataset.v = e.key; return; } if (state === 'boot') return boot(); Snd.key(1); go(); });
+addEventListener('pointerdown', () => { if (state === 'boot') return boot(); Snd.key(1); go(); });
 ui.again.addEventListener('pointerdown', (e) => { e.stopPropagation(); reset(); });
-document.querySelectorAll('.term .row').forEach((r) => r.addEventListener('pointerenter', () => { document.querySelectorAll('.term .row').forEach((x) => { x.classList.toggle('on', x === r); x.firstChild.textContent = x === r ? '›' : ' '; }); }));
+document.querySelectorAll('.term .row').forEach((r) => r.addEventListener('pointerdown', (e) => { e.stopPropagation(); Snd.select(); }));
+document.querySelectorAll('.term .row').forEach((r) => r.addEventListener('pointerenter', () => { Snd.tick(1400, 0.4); document.querySelectorAll('.term .row').forEach((x) => { x.classList.toggle('on', x === r); x.firstChild.textContent = x === r ? '›' : ' '; }); }));
 
+// everything but the sky in one group, moved each frame so the camera sits at the origin: Earth is 1 AU out and the camera a few Earth
+// radii from it, and the GPU's 32-bit floats can't hold that difference steadily (2026-10-07: "Earth is shaking alot")
+const world = new THREE.Group(); for (const o of [...scene.children]) if (o !== sky) world.add(o); scene.add(world);
 const composer = new EffectComposer(renderer), rp = new RenderPass(scene, cam); composer.addPass(rp);
 const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.8, 0.5, 0.55); composer.addPass(bloom); composer.addPass(new OutputPass());
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); composer.setSize(w, h); if (Q.has('bloom')) bloom.setSize(w * DPR * +Q.get('bloom'), h * DPR * +Q.get('bloom')); for (const c of [cam, cam2]) { c.aspect = w / h; c.updateProjectionMatrix(); } }
 addEventListener('resize', resize); resize();
 updatePlanets(YEAR, 0); frameWide();
+// Pluto's scene drawn once in the first frame, then drawn over: the GPU builds its pipelines on the first real draw, not on compile, and
+// building them at the hand-over stalled it (~2 s in the profile, 2026-10-07)
+setPluto(); cam2.position.copy(CAMDIR).multiplyScalar(4); cam2.lookAt(0, 0, 0); let warm = true;
 
 let last = performance.now();
 const rateTxt = (r) => r < 1 / 365.25 ? `${(r * 8766).toFixed(r * 8766 < 10 ? 1 : 0)} h/s` : r < 0.1 ? `${(r * 365.25).toFixed(0)} d/s` : `1 yr / ${(1 / r).toFixed(0)} s`;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); if (PROF) window.__ft.push(now - last); last = now;
   let rate = 0, tailA = 0; vis += ((state === 'pull' || state === 'wide' ? 1 : 0) - vis) * Math.min(1, dt * 2.5); // orbits and trails fade as the flight starts
-  if (state === 'pull' || state === 'wide') {
+  if (state === 'boot') { /* black until the first key */ }
+  else if (state === 'pull' || state === 'wide') {
     T += dt; const u = clamp01(T / PULL); if (u >= 1) state = 'wide';
     rate = Math.exp(Math.log(1 / 8766) + (Math.log(0.1) - Math.log(1 / 8766)) * sm(0.15, 0.9, u)); // an hour a second near Earth, a year in ten seconds wide
     tailA = tailK = sm(0.6, 1, u);
+    YEAR += dt * rate; helio(P.earth.el, YEAR, P.earth.g.position); // Earth moved first, then the camera placed on it (it was the other
+    // way round: the camera aimed at last frame's Earth, a frame's orbital motion behind, which shook as frame times varied: 2026-10-07)
     const e = P.earth.g.position, away = e.clone().normalize(), dirE = away.clone().addScaledVector(new V3(0, 1, 0), 0.32).addScaledVector(new V3().crossVectors(away, new V3(0, 1, 0)).normalize(), 0.42).normalize();
     const k = easeIO(u), dist = D0 * Math.pow(WIDE[2] / D0, k), s = sm(0.08, 1, dist / Math.max(1e-9, wideLook.distanceTo(e))), dir = dirE.clone().lerp(wideDir, sm(0.15, 1, u)).normalize(); // the look point moves only once the view is wide enough to hold the move
     camLook.copy(e).lerp(wideLook, s); camPos.copy(camLook).addScaledVector(dir, dist);
     if (state === 'wide') { const a = Math.sin((T - PULL) * 0.05) * 0.05; camPos.copy(wideLook).addScaledVector(wideDir.clone().applyAxisAngle(new V3(0, 1, 0), a), WIDE[2]); }
-    YEAR += dt * rate; active = 1;
+    active = 1; Snd.scene(1 - sm(0.02, 0.3, u), u, state === 'wide' && !Snd.bloomed ? Snd.bloom() : 0);
   } else if (state === 'fly' || state === 'menu') {
     // one move, start to finish (it was two, the first ending at a standstill and the second starting at speed: the jump). Distances
     // ease in log space; the hand-over to Pluto's scene happens at 20000 Pluto radii, where Pluto is a dot in both
-    fT += dt; const u = clamp01(fT / FLY), k = easeIO(u), pp = P.pluto.g.position, R = P.pluto.r, dist = flight.d0 * Math.pow(3.3 * R / flight.d0, k);
-    const dir = flight.dir0.clone().lerp(CAMDIR, sm(0.05, 0.55, u)).normalize(), up = new V3(0, 1, 0).lerp(CAMUP, sm(0.05, 0.55, u)).normalize();
+    // the arrival (2026-10-07: "The last 1-2 seconds ... camera work needs improvement"): the ease settles long instead of stopping, the
+    // camera arcs round Pluto through the last part so the terminator sweeps across, and it keeps drifting once there
+    fT += dt; const u = clamp01(fT / FLY), f = sm(0, 1, u), k = 1 - (1 - f) * (1 - f), pp = P.pluto.g.position, R = P.pluto.r, dist = flight.d0 * Math.pow(3.3 * R / flight.d0, k);
+    const idle = Math.max(0, fT - FLY), arc = ARC * sm(0.3, 0.6, u) * (1 - sm(0.6, 1, u)) + Math.sin(idle * 0.06) * 0.06 * sm(0, 4, idle);
+    const dir = flight.dir0.clone().lerp(CAMDIR, sm(0.05, 0.5, u)).normalize().applyAxisAngle(CAMUP, arc), up = new V3(0, 1, 0).lerp(CAMUP, sm(0.05, 0.5, u)).normalize();
+    Snd.flight(Math.abs(Math.log(dist) - (flight.lnd ?? Math.log(dist))) / Math.max(dt, 1e-3) / 4); flight.lnd = Math.log(dist);
     active = dist > 20000 * R ? 1 : 2;
     if (active === 1) { camPos.copy(pp).addScaledVector(dir, dist); camLook.copy(flight.look0).lerp(pp, sm(0, 0.3, u)); cam.up.copy(up); }
-    else { const off = sm(0.82, 1, u); cam2.position.copy(dir).multiplyScalar(dist / R); cam2.up.copy(up); cam2.lookAt(CAMUP.clone().multiplyScalar(0.35 * off).addScaledVector(CAMDIR.clone().cross(CAMUP), -0.25 * off)); sky2.position.copy(cam2.position);
+    else { const off = sm(0.55, 1, u); cam2.position.copy(dir).multiplyScalar(dist / R); cam2.up.copy(up); cam2.lookAt(CAMUP.clone().multiplyScalar(0.35 * off).addScaledVector(CAMDIR.clone().cross(CAMUP), -0.25 * off)); sky2.position.copy(cam2.position);
       const px = 1 / (dist / R) / Math.tan(cam2.fov * d2r / 2) * innerHeight * DPR / 2, mkK = Math.max(0, Math.min(1, (3 - px) / 2)), c = new THREE.Color(P.pluto.col).multiplyScalar(mkK); mk2.geometry.attributes.color.setXYZ(0, c.r, c.g, c.b); mk2.geometry.attributes.color.needsUpdate = true; }
-    if (state === 'fly' && u >= 1) arrive();
+    if (state === 'fly' && u >= 0.88) arrive();
     plutoMesh.rotateOnWorldAxis(POLE, -dt * 0.0004);
   }
   if (active === 1) {
     updatePlanets(YEAR, tailK * vis); for (const o of PL) P[o.k].ol.material.opacity = P[o.k].ol0 * vis; cam.position.copy(camPos); cam.lookAt(camLook);
     sunHalo.material.opacity = 0.12 * sm(0.002, 0.05, cam.position.length());
     sky.position.copy(cam.position); rp.scene = scene; rp.camera = cam;
-    const show = (state === 'wide' || state === 'pull') ? sm(0.75, 1, T / PULL) : 0; // labels and the heading, once the system is in view
+    const show = (state === 'wide' || state === 'pull') ? sm(0.75, 1, T / PULL) : 0; if (show > 0.05 && !Snd.labelled) { Snd.labelled = true; labels.forEach((l, j) => setTimeout(() => Snd.tick(1700 - j * 80, 0.25), j * 110)); } // labels and the heading, once the system is in view
     for (const l of labels) { const pp = P[l.o.k].g.position, v = pp.clone().project(cam); l.s.textContent = `r = ${pp.length().toFixed(pp.length() < 2 ? 2 : 1)} au`; l.d.style.opacity = show; l.d.style.left = (v.x * 0.5 + 0.5) * innerWidth + 'px'; l.d.style.top = (-v.y * 0.5 + 0.5) * innerHeight + 'px'; l.d.style.transform = v.x > 0.6 ? 'translate(calc(-100% - 8px), -50%)' : ''; l.d.style.textAlign = v.x > 0.6 ? 'right' : ''; } // near the right edge, the label goes on the left
     { const v = HEAD.clone().multiplyScalar(14).project(cam); headLab.style.opacity = show; headLab.style.left = (v.x * 0.5 + 0.5) * innerWidth + 'px'; headLab.style.top = (-v.y * 0.5 + 0.5) * innerHeight + 'px'; }
   } else { rp.scene = scene2; rp.camera = cam2; for (const l of labels) l.d.style.opacity = 0; headLab.style.opacity = 0; }
   ui.rate.textContent = rate ? rateTxt(rate) : 'paused'; ui.epoch.textContent = YEAR.toFixed(3);
-  composer.render(); requestAnimationFrame(frame);
+  if (warm) { warm = false; rp.scene = scene2; rp.camera = cam2; composer.render(); // and the whole system once from the wide shot, for the same reason
+    const wc = cam.clone(); wc.position.copy(wideLook).addScaledVector(wideDir, WIDE[2]); wc.lookAt(wideLook); wc.updateMatrixWorld(); tailK = 1; updatePlanets(YEAR, 1); rp.scene = scene; rp.camera = wc; composer.render(); rp.camera = cam; tailK = 0; }
+  if (active === 1) { const cp = cam.position.clone(); world.position.copy(cp).negate(); sky.position.set(0, 0, 0); cam.position.set(0, 0, 0); cam.updateMatrixWorld(); const r0 = performance.now(); composer.render(); if (PROF && performance.now() - r0 > 50) console.log('slow render', Math.round(performance.now() - r0), 'ms at T', T.toFixed(2), 'progs', renderer.info.programs.length); cam.position.copy(cp); world.position.set(0, 0, 0); }
+  else composer.render();
+  Snd.update(dt);
+  requestAnimationFrame(frame);
 }
 if (STILL === 'pluto') { go(); fT = FLY; arrive(); for (const k of ['press', 'stamp', 'foot']) ui[k].style.opacity = 0; }
 requestAnimationFrame(frame);
