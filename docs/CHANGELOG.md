@@ -4,6 +4,14 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-07 · Vee's speed hits, recalibrated: the change starts at a sprint (CS-224)
+
+- **Asked:** "I don't get it, I sprinted full speed into enemies, and it looks about the same, I grappeled into them, also looks about the same... wht changed???"
+- **Why:** my tiers were out of reach. A full sprint is 10.5 m/s and a fresh rush 13-19, but the first visible tier was 18 and the late cuts 28; under 18 the slash-through was tuned to "about today's hit" and a raised guard still stopped it. The grapple: hooking a light enemy yanks it to her, and the press is the catch cut (first in the press's order), so the beyblade never came.
+- **Built:** the tiers at 10 (any sprint: through guards, bodies thrown into the others) and 20 m/s (the rush: they freeze, the cuts land late, all at once). The grapple unchanged (a question for the user).
+- **Checked:** `vee-speed.js`: at 10.5 m/s on, she went 7.4 m through the line, cut three of four (17-33), out at 8.9 m/s; off, 0 on all four, she stopped dead.
+- **Not checked:** by hand.
+
 ## 2026-10-07 · The UI's design language, round 2: the title as a scene, two HUDs on C (CS-202)
 
 - **Asked:** "a is complete dogshit, I like the linking neon sign of B, nothing else from B, C's title screen is the closest to what I described in my storyboard but nowhere near good enough. C's in game hud is the better out of the three, but not nearly good enough." Mid-pass: "Why are you making a litteral heart on Pluto, use the actual Pluto's imagery as refrence, we want to be as realistic as possible."

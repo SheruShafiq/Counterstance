@@ -3,9 +3,10 @@
 ## Vee's speed hits: the slash-through and the beyblade (2026-10-07; CS-224)
 
 - [ ] Pause → Try options → Vee → Speed hits → **speed hits (prototype)**; summon a line of ronin (Tab) in the Playground.
-- [ ] **On the ground:** attack out of a sprint, the rush (the charged sprint) or a dash: the slash-through. Out of a plain sprint it's about today's hit (a raised guard still stops it). Charge the rush past **18 m/s**: it breaks guards and the bodies fly into the others. Past **28 m/s**: a boom, they freeze where they stand, and the cuts land a beat late, all at once. She keeps going through them. Does the speed pay now?
+- [ ] **On the ground:** attack out of a sprint, the rush (the charged sprint) or a dash: the slash-through. Out of a full sprint she goes **through** them: through guards, keeping her speed, the bodies thrown into the others. Out of the rush (**20 m/s**, about a burst and a charge level): a boom, they freeze where they stand, and the cuts land a beat late, all at once. She keeps going through them. Does the speed pay now?
 - [ ] **In the air at speed** (a running double jump, the grapple, the rush's jump): press attack and **hold it**: the beyblade, spinning as long as you hold, faster the faster you're going, cutting everyone round you; land still holding and it carves on along the ground.
 - [ ] Off again for the comparison: the spin cut into a group stops her dead (it sets her speed to zero as it swings).
+- [ ] The grapple: hooking a ronin (or any light enemy) still **yanks it to you** and the press is the catch cut, as before; the beyblade comes when the grapple carries **you** (a wall, a roof, a heavy).
 - [ ] Not in it yet: the enemies' reactions (CS-224's other half), co-op, the phone by hand. In the air at speed, holding attack is now the beyblade, not the wheel down into the ground (below 13.5 m/s the wheel is as ever). Placeholder poses (the draw-cut, the wheel's pose held); three new sounds.
 
 ## Clyde, the heavy: a first playable (2026-10-07; CS-222, GDD 3.7d)

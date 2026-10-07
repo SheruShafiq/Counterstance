@@ -6,9 +6,8 @@
 // think players will achieve ridiclous speeds easily"); the hit-stop toned down "to retain speed". Behind Try options → Vee → Speed
 // hits (off by default, rule 15). Everything reads her speed at the moment of contact:
 //   THE SLASH-THROUGH (on the ground, attack out of a sprint, the rush or a dash): the draw-cut, ridden at full speed through them.
-//     She never brakes; each body costs her a little (a bowling ball through pins). Three tiers you can see and hear:
-//     past a sprint, the cut, harder the faster; from BREAK (18 m/s) it breaks guards and the bodies fly into the others; from FLASH
-//     (28 m/s) she's past them before they know: they stand frozen, the cut lines appear a beat late, and they all go at once.
+//     She never brakes; each body costs her a little (a bowling ball through pins). Two tiers you can see and hear (2026-10-07, recalibrated: at 18 and 28 m/s a full sprint, 10.5, looked the same as before, "I sprinted full speed into enemies, and it looks about the same"):
+//     from a sprint (BREAK, 10 m/s) it goes through guards and the bodies fly into the others; from a full rush (FLASH, 20 m/s) she's past them before they know: they stand frozen, the cut lines appear a beat late, and they all go at once.
 //   THE BEYBLADE (in the air at speed: a running double jump, the grapple, the rush's jump, a fall): the spin cut that never ends while
 //     attack is held (FB-064, never built till now): turning faster the faster she goes, cutting everyone round her again and again,
 //     the speed carried; on landing it carves on along the ground until she lets go or runs out of speed.
@@ -17,7 +16,7 @@
 // (damage grows in a straight line with speed, no ceiling: THRU_DMG at a sprint (10.5 m/s, today's dash cut), BLADE_DMG at 12 m/s; BREAK/FLASH: the tiers; BOWL: the speed kept per body; BLEED: the slow loss
 // while cutting through, m/s²; THRU_T: how long the slash-through cuts; BLADE_V: the air speed that makes a press the beyblade;
 // REHIT: how soon the spin cuts the same one again; FLY: how long a thrown body knocks over whoever it meets)
-const SPD = { BREAK: 18, FLASH: 28, BOWL: 0.9, BLEED: 3, THRU_T: 0.4, THRU_MIN: 15, THRU_DMG: 16, BLADE_V: 13.5, BLADE_DMG: 9, BLADE_MIN_T: 0.45, BLADE_MAX_T: 3, REHIT: 0.2, FLY: 0.7, FLASH_DELAY: 0.16 };
+const SPD = { BREAK: 10, FLASH: 20, BOWL: 0.9, BLEED: 3, THRU_T: 0.4, THRU_MIN: 15, THRU_DMG: 16, BLADE_V: 13.5, BLADE_DMG: 9, BLADE_MIN_T: 0.45, BLADE_MAX_T: 3, REHIT: 0.2, FLY: 0.7, FLASH_DELAY: 0.16 };
 const _spdHit = new Set();
 
 const Speed = {

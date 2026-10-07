@@ -60,7 +60,7 @@ const Variant = {
     veeSpeed: {
       group: 'vee', def: 'off', name: 'Speed hits', short: "Vee's speed hits", coop: true,
       opts: [['off', 'as she is', 'the spin cut into a group, the dash cut, the sprint lunge: the same hit at any speed'],
-        ['on', 'speed hits (prototype)', "the faster she's going, the harder it lands, no ceiling. On the ground, attack out of a sprint, the rush or a dash: the slash-through, ridden through them at full speed (from 18 m/s it breaks guards and throws bodies into the others; from 28 m/s they freeze, and the cuts land a beat late, all at once). In the air at speed (a running double jump, the grapple, the rush's jump): the beyblade, spinning as long as attack is held, faster the faster she goes, carving on along the ground when she lands"]],
+        ['on', 'speed hits (prototype)', "the faster she's going, the harder it lands, no ceiling. On the ground, attack out of a sprint, the rush or a dash: the slash-through, ridden through them at full speed, through guards, the bodies thrown into the others (out of the rush, 20 m/s, they freeze, and the cuts land a beat late, all at once). In the air at speed (a running double jump, the grapple, the rush's jump): the beyblade, spinning as long as attack is held, faster the faster she goes, carving on along the ground when she lands"]],
     },
     clydeKit: {
       group: 'clyde', def: 'gun', name: 'Kit', short: "Clyde's kit",
