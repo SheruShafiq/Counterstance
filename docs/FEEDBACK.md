@@ -25,6 +25,8 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-403 | "I also want Vee to have the aniamtions redone and more fun now that we have the animation evaluator update" | **examined, question asked** (CS-207): her strikes are approved; proposed her own personality layer first (the blade's flourishes), the strikes re-cut only where the new curves show a flaw |
 | FB-404 | "Ah fine, I got over excited, we don't need to redo her. And yeah I like your suggestions alot like neck crack after a heavy parry or a gun spun after a kill. Those are the kinda things I also want for Vee and general clean up for her, like improved sprinting posing etc" | **go** (CS-222 flourishes, earned moments, any input cancels); Vee's flourishes and clean-up (her sprint) next, CS-207 |
 | FB-405 | "Clyde looks hilarious when he's flying upwards using the drum, cuz of the repeated shots he keeps shaking and squeezing in and out." | **fixed**: past the burn's first shot no squash a shot and the recoil a fifth: squash frame-to-frame 0.059 → 0.005, the lean's 4× steadier, the same climb (15.4 m in 1.2 s) |
+| FB-417 | "Vee's animations are fun but her charged sprint still looks so weird, she's like so ducked down and taking 100s of small steps, it looks so weird." | **next** (CS-207): the charged sprint's posture and stride |
+| FB-418 | "Clyde's parry animations need to be at least 10 times more obious to convey what he's doing, still can't tell that he's parrying with his limbs..." | **next** (CS-222): first what the play camera actually shows at a parry, then the fix |
 
 ## 2026-10-07 (in chat): the docs, legacy or needed
 
@@ -59,6 +61,12 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-371 | "His posture is much better though I like it. Now we need some personality and style like Vee, how she shakes her sword after a heavy parry or pulls her sword out of the ground after a dive etc." | **approved** the posture (§5); **proposed** (reply): his flourishes |
 | FB-372 | "I must mention again, I FUCKING love our ragdoll system, It has given the game 10x more life." | **approved** (§5, with FB-356) |
 | FB-373 | "Also a sidenote for future, both their clothes, like pants are waay too reactive, ofc the idea is for them to be flowy and animated, but they are waaay too much." | **card** CS-226 (later) |
+
+## 2026-10-07 (in chat): the icon, a shotgun and a sword
+
+| # | The user | Status |
+|---|---|---|
+| FB-419 | "I have an idea, for the icon, a shotgun and a sword, make it work." | **built** Vee's katana and Clyde's pump shotgun as flat vectors (`dev/ui/icon-weapons.mjs`), three arrangements (A crossed, B the parry: the blade down on the barrel, a spark at the contact, C side by side); B in the app and the favicon; the silhouette options removed |
 
 ## 2026-10-07 (in chat): the beam behind Earth, the icon again, Pluto restored, callouts lighter
 
