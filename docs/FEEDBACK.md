@@ -15,6 +15,7 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-443 | "Ignore all iPhone testing for now, lets perfect PC first." | **noted** PC first |
 | FB-444 | "Also the shotgun damage numbers need to be worked in to your new style too please" | **built** Clyde's damage already ran through the callouts (a blast's pellets add up into one per enemy); the gold +2/+3 he saw are shells back on a kill, now callouts tagged SHELLS |
 | FB-445 | "Whenever I reload the page for half second I still see the old Ashina backdrop before it switches to pitch black, still remnants?" | **fixed** the old title was a see-through gradient over the game's old 3D title scene, drawn whenever the new title wasn't covering; the game no longer draws it while the new title exists, and the old section is solid black |
+| FB-446 | "Iam starting to think maybe it gets too dark on parry as well for me to see anything, and unlike Vee's sword his arm doesnt have a glowing outline..." | **built** the outline (his parrying limb's edges drawn as light, both sides of each bone, held through a heavy one's strain); the thick backlight behind it out (it bloomed into a white cloud over him). **Asked**: the darkness itself is rule 3 and a kept choice: lift *him* a little in it (his own body, not the world), once dress.js is free |
 
 ## 2026-10-07 (in chat, late evening): the board cleanup's eight decisions
 
