@@ -1,6 +1,12 @@
 # To test
 
 
+
+## Clyde: parries facing the blow, the wave's kick, the neck rarer (2026-10-07; FB-452 to FB-454)
+
+- [ ] **A blow from his side or behind:** he turns to it for the parry, then back to the crosshair.
+- [ ] **A brute's ground wave:** the kick through it and the stomp after. Aggressive enough now?
+- [ ] **Heavy parries:** the neck crack only now and then.
 ## The options cleanup (2026-10-07, late; FB-439)
 
 - [ ] Nothing new to play: the heroes, the reactive bodies and the speed hits should be exactly as they were (the body hashes and the simulation's fingerprint match). If anything looks or feels different (the bodies, the hair, the hands, a hit's reaction), say what.

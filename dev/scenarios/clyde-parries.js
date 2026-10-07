@@ -3,7 +3,7 @@
 // the contact, the follow-through and after; then the same from the game's own camera. Also the projectiles and a beam (Deflect.fx with
 // a made-up blow: no enemy needed for the look).
 //   node dev/tools/run.mjs dev/scenarios/clyde-parries.js [--arg only=dancer,ronin,thrust,low,brute,sweep,duelist,herald,shell,bullet,beam,bolt] [--arg kit=heavy]
-const P = Player, V3 = THREE.Vector3, ONLY = String(ARGS.only || 'dancer,ronin,thrust,low,brute,sweep,duelist,herald,shell,bullet,beam,bolt').split(',');
+const P = Player, V3 = THREE.Vector3, ONLY = String(ARGS.only || 'dancer,ronin,thrust,low,brute,sweep,duelist,herald,shell,bullet,beam,bolt,wave,side').split(',');
 const keepK = Variant.get('clydeKit');
 Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) q.alive = false; Enemies.list.length = 0;
 Variant.set('clydeKit', ARGS.kit || 'heavy'); P.setHero('clyde', true); window.__cells = [];
@@ -48,6 +48,12 @@ far('shell', { kind: 'projectile', weight: 'medium', proj: { kind: 'fireball', v
 far('bullet', { kind: 'projectile', weight: 'light', proj: { kind: 'bullet', vx: 0, vy: 0, vz: 0 } });
 far('beam', { kind: 'beam', weight: 'light' });
 far('bolt', { kind: 'bolt', weight: 'heavy' });
+far('wave', { kind: 'wave', weight: 'heavy', y: Player.y + 0.2 });
+if (ONLY.includes('side')) { // a blow from his left, with the camera behind him: he should face it for the parry, then come back round (FB-449)
+  fresh(); P.fightAt = P.time; const camY = Math.atan2(-Math.sin(Cam.yaw), -Math.cos(Cam.yaw)), e = Enemies.spawn('ronin', P.x - Math.cos(P.yaw) * 2.2, P.z + Math.sin(P.yaw) * 2.2, { spawn: 'none' }); e.hp = e.maxHp = 1e5; e.cooldown = 99; __run(0.2);
+  const n0 = seen.length; e.startMelee(MELEE.thrust); let at = -1, off = null, back = null; __run(2.6, () => { if (at < 0 && seen.length > n0) at = P.time; if (at > 0 && off === null && P.time - at > 0.15) off = Math.round(wrapAngle(P.yaw - Math.atan2(e.x - P.x, e.z - P.z)) * 57.3); if (at > 0 && P.time - at > 1.2 && back === null) back = Math.round(wrapAngle(P.yaw - Math.atan2(-Math.sin(Cam.yaw), -Math.cos(Cam.yaw))) * 57.3); });
+  out.side = { facingTheBlowDeg: off, backOnCrosshairDeg: back };
+}
 window.__auto = false; P.onParry = was;
 await __sheet('clyde_parries', 6);
 Variant.set('clydeKit', keepK);

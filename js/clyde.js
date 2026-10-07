@@ -96,6 +96,7 @@ const Gun = {
     P.fighting = P.time - (P.fightAt ?? -9) < 1.5;
     if (!(P.state === 'free' || P.state === 'dash') || (P.sprint && Math.hypot(P.vx, P.vz) > MV.RUN + 1 && !P.fighting)) { P.faceYaw = null; return; } // (a sprint faces the run, unless he's fighting: on the aim timer alone, shots a second apart flipped him)
     if (!P.fighting) { P.faceYaw = null; return; } // (free: the body's own turn to where he's going)
+    if (P.time - (P.lastParryAt ?? -9) < 0.5) { P.faceYaw = P.yaw; return; } // a parry faces the blow (onParry turns him to it) for its half second, then he comes back round to the crosshair (held to the camera, every parry was played facing the same way: FB-449)
     const want = Math.atan2(-Math.sin(Cam.yaw), -Math.cos(Cam.yaw)); if (P.faceYaw == null) P.faceYaw = P.yaw; // (his own, kept apart: the body's turn to his running would pull against it)
     const d = wrapAngle(want - P.faceYaw); P.faceYaw += Math.abs(d) < 0.02 ? d : d * Math.min(1, dt * 16); P.yaw = P.faceYaw; // (~150 ms to come round)
   },
@@ -720,12 +721,17 @@ A.cKickAway = clip(0.44, [
   K(0.22, PD({ hy: -0.12, lean: 8, yaw: -8, cYaw: -2, hdP: 10, hdY: -10, ...C_HIP, rL: 0.32, aL: -40, yL: -0.3, eL: 30, fRx: 0.15, fRz: -0.1, fLx: -0.3, fLz: 0.26, fLy: 0, sq: 0.95 }), 'inCubic'),
   K(0.44, A.C_GUARD, 'inOutSine'),
 ]);
-// a wave along the roof: stamped out, the heel driven down into it where it meets him
-A.cStamp = clip(0.5, [
-  K(0.035, PD({ hy: -0.2, hz: 0.04, lean: 16, hdP: 18, ...C_HIP, rL: 0.4, aL: -76, yL: -0.24, eL: 20, fRx: 0.16, fRz: -0.2, fLx: -0.14, fLz: 0.4, sq: 0.9 }), 'snap', 0.5),
-  K(0.16, PD({ hy: -0.22, hz: 0.04, lean: 14, hdP: 14, ...C_HIP, rL: 0.4, aL: -70, yL: -0.28, eL: 20, fRx: 0.16, fRz: -0.2, fLx: -0.14, fLz: 0.4 }), 'outCubic'),
-  K(0.5, A.C_GUARD, 'inOutSine'),
+// a wave along the roof: kicked, then stamped out (FB-449, 2026-10-07: "the kick to parry the wave coming on ground needs to be more obvious
+// and agressive, too subtle"): the sole driven through it knee-high, his body thrown back off the kick, the arms out; then that heel
+// brought down hard into the roof in front of him (the stomp's own crack, ring and thump at STOMP_T), the weight dropped onto it
+A.cStamp = clip(0.7, [
+  K(0.035, PD({ hy: -0.02, hz: -0.06, lean: -24, yaw: 8, cYaw: 6, hdP: 22, ...C_HIP, rL: 0.42, aL: -100, yL: -0.12, eL: 10, fRx: 0.16, fRz: -0.18, fLx: -0.08, fLz: 0.62, fLy: 0.46, kL: -10, tL: -50, sq: 0.96 }), 'snap', 0.5),
+  K(0.12, PD({ hy: 0.02, hz: -0.04, lean: -18, yaw: 6, cYaw: 4, hdP: 18, ...C_HIP, rL: 0.4, aL: -96, yL: -0.04, eL: 10, fRx: 0.16, fRz: -0.18, fLx: -0.1, fLz: 0.5, fLy: 0.62, kL: -30, tL: -20 }), 'outCubic'),
+  K(0.2, PD({ hy: -0.26, hz: 0.12, lean: 22, cYaw: -2, hdP: 24, ...C_HIP, rL: 0.4, aL: -70, yL: -0.36, eL: 20, fRx: 0.17, fRz: -0.24, fLx: -0.14, fLz: 0.46, fLy: 0, tL: 0, sq: 0.86 }), 'inCubic'),
+  K(0.34, PD({ hy: -0.24, hz: 0.1, lean: 18, hdP: 20, ...C_HIP, rL: 0.38, aL: -64, yL: -0.38, eL: 20, fRx: 0.17, fRz: -0.24, fLx: -0.14, fLz: 0.46, sq: 0.92 }), 'outCubic'),
+  K(0.7, A.C_GUARD, 'inOutSine'),
 ]);
+const STOMP_T = 0.2; // (when the heel hits the roof, A.cStamp's third key)
 // a fireball or a shell: slapped somewhere else, a backhand across the whole of him, his head going with it to see where
 A.cSlapAway = clip(0.4, [
   K(0.035, PD({ hy: -0.1, lean: 4, yaw: 6, cYaw: 12, hdP: 0, hdY: 0, ...C_HIP, rL: 0.46, aL: 12, yL: -0.04, eL: 20, ...C_FEET }), 'snap', 0.5),
@@ -784,7 +790,7 @@ const C_LIMB = { chop: ['haL', 'elL'], flick: ['haL', 'elL'], bar: ['haL', 'elL'
 // along a blade, no cut through a fireball). Each limb: the afterimages of it going through (a pale trail of the limb, ~0.1 s), a crack of
 // light where it met, its own sound (audio.js: pChop ... pPalm).
 const Limbs = {
-  set(P, limb, s) { P.limbF = 0; P.limbA = null; P.limb = limb; P.limbT = P.limbT0 = limb === 'chop' || limb === 'flick' ? 0.18 : ['arm', 'knee', 'elbow', 'sole'].includes(limb) ? 0.6 : 0.3; P.limbN = (P.limbN || 0) + 1; P.limbSrc = s && s.src && s.src.alive ? s.src : null; P.limbPrev = null; },
+  set(P, limb, s) { P.stompAt = limb === 'stamp' ? P.time + STOMP_T : 0; P.limbF = 0; P.limbA = null; P.limb = limb; P.limbT = P.limbT0 = limb === 'chop' || limb === 'flick' ? 0.18 : ['arm', 'knee', 'elbow', 'sole'].includes(limb) ? 0.6 : 0.3; P.limbN = (P.limbN || 0) + 1; P.limbSrc = s && s.src && s.src.alive ? s.src : null; P.limbPrev = null; },
   // a light or medium blow (or a shell, a bolt, a wave): the body's parryClip hook. pickFrom cycles in a quick run (the dancer's flurry)
   clip(P, cls, dy, pickFrom, s) {
     const planted = P.onGround && P.state === 'free' && Math.hypot(P.vx, P.vz) < 3, quick = P.time - (P.limbAt ?? -9) < 0.6; P.limbAt = P.time;
@@ -822,7 +828,12 @@ const Limbs = {
     } else if (limb === 'bar') { // the forearm: a hard knock and the blade thrown off to his left
       FX.star(x, y, z, 0.35, { color: '#ffffff', life: 0.08 }); FX.impactLines(x, y, z, { n: 8, len: [0.4, 1], dir: [sx, 0.1, sz], spread: 0.9, life: 0.1, r0: 0.12 });
       Sound.say('pForearm', { pan });
-    } else if (limb === 'kick' || limb === 'stamp') { // the sole: grit and chips off the roof where his foot swept or came down
+    } else if (limb === 'stamp') { // the wave kicked: the sole through it, the roof's stone thrown back the way it came, a crack split ahead of him
+      for (let i = 0; i < 18; i++) FX.shard(x - ix * 0.3, P.y + 0.2, z - iz * 0.3, -ix * crand(4, 9) + crand(-2, 2), crand(2, 6), -iz * crand(4, 9) + crand(-2, 2), { size: crand(0.05, 0.12), color: '#3a3042', life: 0.9 });
+      FX.chips(x, P.y + 0.1, z, { dir: [-ix, 0.6, -iz], n: 14, speed: [4, 10] }); FX.dust(x, P.y, z, 12, { dir: [-ix, -iz], speed: 5 });
+      FX.impactLines(x, P.y + 0.4, z, { n: 10, len: [0.6, 1.6], dir: [-ix, 0.15, -iz], spread: 0.8, life: 0.12, r0: 0.15 }); FX.star(x, P.y + 0.45, z, 0.6, { color: '#ffffff', life: 0.08 });
+      Cam.kickDir(-ix, 0.2, -iz, 1.2); Cam.addTrauma(0.3); Sound.say('pKick', { pan });
+    } else if (limb === 'kick') { // the sole: grit and chips off the roof where his foot swept or came down
       FX.chips(x, P.y + 0.05, z, { dir: [-ix, 0.5, -iz], n: 8, speed: [3, 7] }); FX.dust(x, P.y, z, 6, { speed: 2.5 });
       FX.impactLines(x, P.y + 0.3, z, { n: 6, len: [0.3, 0.8], life: 0.1, r0: 0.1, flat: true });
       Sound.say(limb === 'stamp' ? 'pStamp' : 'pKick', { pan });
@@ -839,6 +850,13 @@ const Limbs = {
       FX.star(x, y, z, 0.5, { color: '#ffffff', life: 0.1 }); FX.impactLines(x, y, z, { n: 10, len: [0.6, 1.6], life: 0.12, r0: 0.25 });
       Sound.say({ arm: 'pArm', elbow: 'pElbow', knee: 'pKnee', sole: 'pKick' }[limb] || 'pKnee', { pan });
     }
+  },
+  // the stomp after the wave's kick (STOMP_T): the heel into the roof, cracks out from it, a ring along the roof, dust, the thump
+  stomp(P) {
+    const f = P.J.ftL, y = P.y;
+    P.groundCracks(f.x, y, f.z, 7, 2.2, { color: COL.gold, width: 0.045 }); FX.ring(f.x, y + 0.03, f.z, 0.2, 3, { color: '#ffd9a0', life: 0.35, thick: 0.07, ground: true });
+    FX.dust(f.x, y, f.z, 16, { speed: 6, size: [0.3, 0.8] }); FX.chips(f.x, y, f.z, { dir: [0, 1, 0], n: 10, speed: [3, 8] }); FX.keyLight(f.x, y + 0.3, f.z, 0.9, '#ffb070');
+    Cam.kickDir(0, -1, 0, 1.2); Cam.addTrauma(0.32); P.squash(0.9); Sound.say('pStamp', { pan: 0 });
   },
   // the strain (player.js stateStrain): the feet skid as ever; no sparks along a blade. At 0.43 s the shove: through the limb, and the
   // brute (the arm's) knocked off his feet
@@ -859,6 +877,7 @@ const Limbs = {
   // white-hot joint to joint, the brightest thing on the screen, cooling to amber; its afterimages; and a smear along the path its end
   // takes (the chop's arc, the kick's sweep)
   frame(P, dt) {
+    if (P.limb === 'stamp' && P.stompAt && P.time >= P.stompAt) { P.stompAt = 0; this.stomp(P); }
     if (!(P.limbT > 0)) return; P.limbT -= dt; const c = C_LIMB[P.limb]; if (!c || !P.J) return;
     const J = P.J, k = clamp01(P.limbT / P.limbT0), hot = k > 0.55 ? '#fff6e8' : k > 0.3 ? '#ffd9a0' : '#ff9a4a';
     // each point drawn 0.3 m BEHIND the limb along the camera's line of sight: the same place on the screen, so the limb is a black shape
@@ -1002,7 +1021,7 @@ defineHero('clyde', {
   lock: false, // a free-aim shooter (the user, 2026-10-03): no lock, no soft lock, the crosshair always there
   cam: { shoulder: 0.78, distK: 0.82, aim: true }, // over his right shoulder, a little closer than Vee's, the aiming pitch range
   // he faces his crosshair whichever way his legs go (the pose turns the stride: strafes and backpedals); a sprint faces the run
-  postUpdate: (P, dt) => { Limbs.frame(P, dt); if (P.wasSt === 'strain' && P.state === 'free') Flourish.start(P, 'neck'); P.wasSt = P.state; Gun.face(P, dt); },
+  postUpdate: (P, dt) => { Limbs.frame(P, dt); if (P.wasSt === 'strain' && P.state === 'free' && P.time - (P.neckAt ?? -99) > 25 && cchance(0.3)) { P.neckAt = P.time; Flourish.start(P, 'neck'); } P.wasSt = P.state; Gun.face(P, dt); },
   reset: (P) => Gun.init(P),
   carry: (P) => P.gun ? { level: P.gun.level } : null, restore: (P, s) => { if (P.gun && s) Gun.setLevel(P, s.level, true); }, // the gun's rung rides with you to another station, as the Weight does (FB-103: "no matter how many parries I have, I always have a handgun": every station change put it back to the pistol)
   enter: (P) => { if (!P.gun) Gun.init(P); Sound.prebake(Sound.GUN_SOUNDS); }, // his rounds rendered ahead, so a storm of them is cheap
