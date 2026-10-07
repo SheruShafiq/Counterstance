@@ -4,6 +4,13 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-07 · The UI's design language, round 2: the title as a scene, two HUDs on C (CS-202)
+
+- **Asked:** "a is complete dogshit, I like the linking neon sign of B, nothing else from B, C's title screen is the closest to what I described in my storyboard but nowhere near good enough. C's in game hud is the better out of the three, but not nearly good enough." Mid-pass: "Why are you making a litteral heart on Pluto, use the actual Pluto's imagery as refrence, we want to be as realistic as possible."
+- **Built:** `dev/ui/title.html`, the storyboard's title in three.js r170 with bloom. The Sun at the left edge, Earth's ring city tied to it by a beam of light, then Mars, Jupiter, Saturn and Neptune, and Pluto barely in frame (placed in screen space, so it holds on a phone's wider screen). Any key warps (3.4 s, star streaks, the field of view widening) past Jupiter and Saturn to Pluto. Pluto is painted from the New Horizons colour images: Sputnik Planitia's ice, the mottled east lobe, Cthulhu Macula, a pale north, small craters, the blue haze at the limb. Tombaugh is a small cluster of lights on the heart's west edge, just past the terminator. Then B's neon sign flickers on over the menu (`?logo=start` lights it from the first frame). `dev/ui/hud.html`: **1, the instrument** (C's layout with one system: corner marks, segmented bars, Michroma figures, shades behind readings) and **2, the tapes** (time sliding along the top toward a hatched wave band; Weight filling a tape along the bottom with each Counter a notch; the streak at the right edge). `dev/ui/shoot.mjs` captures these pages headless. Round 1's A and B taken off the board.
+- **Checked:** captures of the title, mid-warp and the arrival at 1280x720 and 852x393, and of both HUDs at both sizes; fixed what overlapped.
+- **Not checked:** the frame rate on a phone (bloom and a 2048 map); the sound of the warp (none yet); the HUD in motion beyond the time tape; how either HUD reads in a real fight.
+
 ## 2026-10-07 · The UI's design language: three directions to pick from (CS-202)
 
 - **Asked:** "Counterstance's UI and design language etc is still a far cry from the roughly drafted eventual actual lore and story, could you start working on that?"; then "I just asked to focus on the UI design language", "Ink impact frames stay", and other sessions are working at the same time.

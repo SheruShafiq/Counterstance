@@ -4,457 +4,62 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>UI Language Board</title>
-<!-- CS-202, 2026-10-07: the UI's design language, three directions on the same screens, for the user to pick from. A mockup, not the
-     game: nothing here is loaded by index.html. The fight frames are real game frames with the HUD blanked (dev/ui/plates.js). -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Big+Shoulders+Display:wght@500;700;900&family=Barlow+Semi+Condensed:wght@500;600;700&family=Saira+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<!-- CS-202. Round 1 (2026-10-07): A the implant, B Tombaugh neon, C the gate. The user: "a is complete dogshit, I like the linking
+     neon sign of B, nothing else from B, C's title screen is the closest to what I described in my storyboard but nowhere near good
+     enough. C's in game hud is the better out of the three, but not nearly good enough." Round 2: the title as a live scene with B's
+     sign, and two takes on C's HUD. Not loaded by the game. -->
 <style>
-/* ── the board itself (neutral, so it never competes with the mockups) */
 :root { --bg: #050507; --fg: #e8e4dc; --dim: #8d8a84; --line: #24232a; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, -apple-system, sans-serif; }
-.top { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; padding: 12px 16px; background: rgba(5,5,7,0.94); border-bottom: 1px solid var(--line); backdrop-filter: blur(6px); }
-.top h1 { font-size: 15px; margin: 0; font-weight: 600; letter-spacing: 0.02em; }
-.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-.tabs button { all: unset; cursor: pointer; padding: 6px 12px; border: 1px solid var(--line); border-radius: 4px; color: var(--dim); font-size: 13px; }
-.tabs button[aria-pressed="true"] { color: var(--fg); border-color: #6b675f; background: #15141a; }
-main { max-width: 1340px; margin: 0 auto; padding: 18px 16px 80px; }
-.intro { color: var(--dim); max-width: 78ch; margin: 0 0 22px; }
-.intro b { color: var(--fg); font-weight: 600; }
-.dir { margin: 0 0 46px; }
-.dir header { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; margin-bottom: 10px; }
-.dir header h2 { margin: 0; font-size: 21px; font-weight: 650; }
-.dir header .k { color: var(--dim); font-size: 14px; }
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 26px; color: var(--dim); font-size: 14px; margin: 12px 0 0; }
-.notes p { margin: 0; } .notes b { color: var(--fg); font-weight: 600; }
-.stage { position: relative; width: 100%; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: #000; }
-.stage.phone { max-width: 852px; }
-.frame { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; background: #000; }
-
-/* ── shared screen geometry (each direction restyles it, never re-lays it out) */
-.scr { position: absolute; inset: 0; display: none; }
-.plate { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.only { display: none; }
-.frame[data-w="852"] .desk-only { display: none !important; }
-.hud > * { position: absolute; }
-.hp { left: 34px; top: 26px; width: 300px; }
-.phone-f .hp { width: 200px; left: 22px; top: 16px; }
-.mate { left: 34px; top: 82px; width: 170px; }
-.phone-f .mate { left: 22px; top: 66px; width: 130px; }
-.where { right: 34px; top: 24px; text-align: right; }
-.phone-f .where { right: 22px; top: 14px; }
-.streak { left: 50%; top: 18px; transform: translateX(-50%); text-align: center; }
-.phone-f .streak { top: 8px; } .phone-f .streak .perks, .phone-f .streak .p { display: none; } .phone-f .streak .n { font-size: 40px !important; } /* the phone: the number and its tier, nothing more */
-.streak .l, .where .l2 { display: inline-block; background: rgba(0,0,0,0.55); padding: 1px 8px; } /* every direction: the world behind is lit signs */
-.tip { left: 34px; top: 122px; white-space: nowrap; }
-.phone-f .tip { left: 22px; top: 96px; }
-.ladder { left: 50%; bottom: 30px; transform: translateX(-50%); width: 420px; text-align: center; }
-.phone-f .ladder { width: 330px; bottom: 14px; }
-.heal { right: 34px; bottom: 30px; text-align: right; }
-.phone-f .heal { right: 22px; bottom: 14px; }
-.tgt { left: calc(47.4% - 22px); top: calc(25.4% - 6px); width: 44px; height: 64px; }
-.phone-f .tgt { left: calc(47.9% - 16px); top: calc(24.6% - 4px); width: 32px; height: 40px; }
-.ebar { left: calc(47.4% - 30px); top: calc(25.4% - 26px); width: 60px; }
-.phone-f .ebar { left: calc(47.9% - 24px); top: calc(24.6% - 22px); width: 48px; }
-.dmg { left: calc(29.9% + 16px); top: calc(23% - 6px); }
-.phone-f .dmg { left: calc(33.5% + 12px); top: calc(20% - 4px); }
-.lad-track { position: relative; height: 2px; margin: 26px 0 10px; }
-.lad-fill { position: absolute; left: 0; top: 0; bottom: 0; }
-.lad-tick { position: absolute; top: -4px; width: 2px; height: 10px; transform: translateX(-1px); }
-.lad-lab { position: absolute; bottom: 12px; transform: translateX(-50%); white-space: nowrap; }
-.marks { display: flex; justify-content: center; gap: 4px; height: 14px; margin-top: 6px; }
-.marks i { width: 3px; height: 12px; display: block; }
-.menu-l { position: absolute; left: 7%; top: 30%; display: grid; gap: 4px; }
-.mi { display: grid; grid-template-columns: 44px auto; align-items: center; padding: 7px 16px 7px 0; }
-.mi .n { grid-row: 1 / span 2; } .mi .s { grid-column: 2; }
-.mi:not(.on) .s { display: none; }
-.set-p { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 760px; max-height: 640px; }
-.set-row { display: grid; grid-template-columns: 1fr 260px; gap: 2px 22px; align-items: center; padding: 11px 0; }
-.set-row .d { grid-column: 1 / -1; margin: 0; }
-.rng { position: relative; height: 4px; } .rng i { position: absolute; left: 0; top: 0; bottom: 0; display: block; }
-.rng b { position: absolute; top: 50%; width: 14px; height: 14px; transform: translate(-50%, -50%); }
-.tg { width: 40px; height: 22px; position: relative; justify-self: start; } .tg b { position: absolute; top: 3px; width: 16px; height: 16px; }
-
-/* ═══════ A · THE IMPLANT ═════════════════════════════════════════════════════════════════════
-   The HUD is Clyde's or Vee's own neural implant: cheap Tombaugh-grade firmware. Hairlines, no plates where none are needed,
-   one reading face, one data face. Colour is meaning: amber = you, pink = your partner, blue = the hack (enemies are hacked
-   people, so everything about them is blue), red = harm. */
-.dA { --t: #efe9de; --t2: rgba(239,233,222,0.74); --t3: rgba(239,233,222,0.46); --amb: #ffb547; --pink: #ff8fb0; --hack: #5fb4ff; --red: #ff3b4e; --hair: rgba(239,233,222,0.32);
-  font-family: "Inter Tight", system-ui, sans-serif; color: var(--t); }
-.dA .hud { text-shadow: 0 1px 2px rgba(0,0,0,0.85), 0 0 8px rgba(0,0,0,0.5); }
-.dA .mono, .dA .num { font-family: "JetBrains Mono", monospace; font-variant-numeric: tabular-nums; }
-.dA .scr.title { background: radial-gradient(120% 90% at 78% 30%, #120d08 0%, #000 60%); }
-.dA .boot { display: block; position: absolute; left: 56px; top: 50px; font: 400 13px/1.75 "JetBrains Mono", monospace; color: var(--t3); }
-.dA .boot span { display: block; opacity: 0; animation: aIn 0.01s forwards; }
-.dA .boot span:nth-child(1) { animation-delay: 0.2s } .dA .boot span:nth-child(2) { animation-delay: 0.55s } .dA .boot span:nth-child(3) { animation-delay: 0.9s } .dA .boot span:nth-child(4) { animation-delay: 1.3s; color: var(--amb) }
-@keyframes aIn { to { opacity: 1; } }
-.dA .logo { position: absolute; left: 56px; bottom: 150px; }
-.dA .logo .pre { font: 500 13px/1 "JetBrains Mono", monospace; color: var(--amb); letter-spacing: 0.08em; }
-.dA .logo h1 { margin: 14px 0 0; font: 300 92px/0.9 "Inter Tight"; letter-spacing: -0.035em; color: var(--t); }
-.dA .logo h1 em { font-style: normal; font-weight: 700; }
-.dA .logo .sub { margin-top: 18px; font-size: 18px; color: var(--t2); }
-.dA .reticle { display: block; position: absolute; left: 50px; bottom: 136px; width: 640px; height: 170px; border-left: 1px solid var(--hair); }
-.dA .reticle::before, .dA .reticle::after { content: ""; position: absolute; left: 0; width: 14px; border-top: 1px solid var(--amb); }
-.dA .reticle::before { top: 0 } .dA .reticle::after { bottom: 0 }
-.dA .press { position: absolute; left: 56px; bottom: 82px; font: 500 15px/1 "JetBrains Mono", monospace; color: var(--t2); animation: aBreath 2.4s ease-in-out infinite; }
-.dA .press::before { content: "▸ "; color: var(--amb); }
-@keyframes aBreath { 50% { opacity: 0.45; } }
-.dA .foot { position: absolute; right: 48px; bottom: 40px; font: 400 13px/1 "JetBrains Mono", monospace; color: var(--t3); }
-.dA .scr.menu .plate { filter: brightness(0.32) saturate(0.7); }
-.dA .menu-h { position: absolute; left: 7%; top: 13%; }
-.dA .menu-h .pre { font: 500 13px/1 "JetBrains Mono", monospace; color: var(--amb); }
-.dA .menu-h h1 { margin: 10px 0 0; font: 300 50px/1 "Inter Tight"; letter-spacing: -0.03em; } .dA .menu-h h1 em { font-style: normal; font-weight: 700; }
-.dA .mi { border-left: 1px solid transparent; padding-left: 14px; margin-left: -15px; }
-.dA .mi .n { font: 400 13px/1 "JetBrains Mono", monospace; color: var(--t3); }
-.dA .mi .k { font: 500 25px/1.15 "Inter Tight"; color: var(--t2); letter-spacing: -0.01em; }
-.dA .mi .s { font-size: 15px; color: var(--t2); margin-top: 3px; }
-.dA .mi.on { border-left-color: var(--amb); background: linear-gradient(90deg, rgba(255,181,71,0.10), transparent 70%); }
-.dA .mi.on .k { color: var(--t); font-weight: 600; } .dA .mi.on .n { color: var(--amb); }
-.dA .hp .row { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; color: var(--t2); margin-bottom: 7px; }
-.dA .hp .row b { font: 500 15px "JetBrains Mono"; color: var(--t); }
-.dA .bar { position: relative; height: 4px; background: rgba(239,233,222,0.14); }
-.dA .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--t); }
-.dA .bar u { position: absolute; top: 0; bottom: 0; background: var(--red); }
-.dA .bar::after { content: ""; position: absolute; right: -1px; top: -4px; height: 12px; border-right: 1px solid var(--hair); }
-.dA .mate .row { display: flex; justify-content: space-between; font-size: 13px; color: var(--pink); margin-bottom: 5px; }
-.dA .mate .bar i { background: var(--pink); } .dA .mate .bar { height: 2px; }
-.dA .where .l1 { font-size: 15px; font-weight: 500; color: var(--t); }
-.dA .where .l2 { font: 400 13px/1.6 "JetBrains Mono"; color: var(--t3); }
-.dA .clock { margin-top: 10px; font: 500 22px/1 "JetBrains Mono"; color: var(--t); }
-.dA .clock small { display: inline-block; margin-top: 5px; background: rgba(0,0,0,0.55); padding: 1px 6px; font: 400 13px "JetBrains Mono"; color: var(--red); }
-.dA .streak .n { font: 300 50px/1 "Inter Tight"; letter-spacing: -0.04em; color: var(--amb); }
-.dA .streak .l { font-size: 14px; font-weight: 500; color: var(--t); margin-top: 4px; }
-.dA .streak .l span { color: var(--amb); }
-.dA .streak .p { margin-top: 8px; width: 160px; height: 2px; margin-left: auto; margin-right: auto; background: rgba(239,233,222,0.16); position: relative; }
-.dA .streak .p i { position: absolute; left: 0; top: 0; bottom: 0; width: 64%; background: var(--amb); }
-.dA .streak .perks { margin-top: 9px; font: 400 13px/1.55 "JetBrains Mono"; color: var(--t2); background: rgba(0,0,0,0.5); padding: 2px 10px; }
-.dA .tip { font-size: 16px; color: var(--t); padding: 7px 14px; border-left: 2px solid var(--amb); background: rgba(0,0,0,0.45); }
-.dA .tip kbd { font: 500 13px "JetBrains Mono"; padding: 1px 6px; border: 1px solid var(--hair); border-radius: 3px; }
-.dA .tgt { border: 1px solid transparent; }
-.dA .tgt::before, .dA .tgt::after { content: ""; position: absolute; width: 9px; height: 9px; border: 1.5px solid var(--hack); }
-.dA .tgt::before { left: -1px; top: -1px; border-right: 0; border-bottom: 0; } .dA .tgt::after { right: -1px; bottom: -1px; border-left: 0; border-top: 0; }
-.dA .ebar .b { height: 3px; background: rgba(0,0,0,0.6); } .dA .ebar .b i { display: block; height: 100%; width: 70%; background: var(--hack); }
-.dA .ebar .pp { display: flex; gap: 3px; margin-top: 3px; } .dA .ebar .pp i { width: 9px; height: 2px; background: rgba(239,233,222,0.3); } .dA .ebar .pp i.on { background: var(--amb); }
-.dA .ebar .tag { font: 500 11px "JetBrains Mono"; color: var(--hack); margin-bottom: 3px; white-space: nowrap; }
-.dA .dmg { font: 500 16px "JetBrains Mono"; color: var(--t); } .dA .dmg small { color: var(--amb); font-size: 12px; margin-left: 5px; }
-.dA .lad-track { background: rgba(239,233,222,0.16); } .dA .lad-fill { background: #ff3a55; }
-.dA .lad-tick { background: rgba(239,233,222,0.4); } .dA .lad-tick.on { background: #ff3a55; height: 14px; top: -6px; }
-.dA .lad-lab { font: 400 12px "JetBrains Mono"; color: var(--t3); } .dA .lad-lab.on { color: #ff6a80; } .dA .lad-lab.nx { color: var(--t); }
-.dA .marks i { background: var(--amb); } .dA .marks i.dim { background: rgba(255,181,71,0.35); }
-.dA .wt { font: 500 14px "JetBrains Mono"; color: var(--amb); margin-top: 6px; }
-.dA .heal { font: 500 14px "JetBrains Mono"; color: var(--t); } .dA .heal small { display: block; font: 400 12px "JetBrains Mono"; color: var(--t3); margin-top: 4px; }
-.dA .scr.settings .plate { filter: brightness(0.22) saturate(0.6); }
-.dA .set-p { background: rgba(4,4,6,0.86); border-left: 1px solid var(--amb); padding: 30px 40px; }
-.dA .set-p h3 { margin: 0 0 6px; font: 300 34px/1 "Inter Tight"; letter-spacing: -0.02em; }
-.dA .set-p .grp { margin: 24px 0 2px; font: 500 13px "JetBrains Mono"; color: var(--amb); }
-.dA .set-row { border-bottom: 1px solid rgba(239,233,222,0.1); font-size: 17px; }
-.dA .set-row.on { background: linear-gradient(90deg, rgba(255,181,71,0.08), transparent); }
-.dA .set-row .d { font-size: 14px; color: var(--t2); }
-.dA .set-row output { font: 500 14px "JetBrains Mono"; color: var(--amb); }
-.dA .ctl { display: grid; grid-template-columns: 1fr 52px; gap: 14px; align-items: center; }
-.dA .rng { background: rgba(239,233,222,0.18); height: 2px; } .dA .rng i { background: var(--amb); } .dA .rng b { width: 2px; height: 14px; background: var(--t); }
-.dA .tg { border: 1px solid var(--hair); border-radius: 2px; } .dA .tg b { left: 3px; background: var(--t3); } .dA .tg.on { border-color: var(--amb); } .dA .tg.on b { left: 21px; background: var(--amb); }
-.dA .glitch { display: block; position: absolute; inset: 0; pointer-events: none; }
-
-/* ═══════ B · TOMBAUGH NEON ═══════════════════════════════════════════════════════════════════
-   The UI speaks the town's sign language: the club's MOTOR / OFF and the strip's POOL / CLOSED are already in the game. Tall
-   condensed sign letters lit like tubes for the few big words; a plain condensed face for anything you read. */
-.dB { --t: #fff3e8; --t2: rgba(255,243,232,0.78); --t3: rgba(255,243,232,0.5); --amb: #ffa040; --pink: #ff5c9a; --hack: #6fe8ff; --red: #ff3355;
-  font-family: "Barlow Semi Condensed", sans-serif; font-weight: 500; color: var(--t); }
-.dB .sign { font-family: "Big Shoulders Display", sans-serif; text-transform: uppercase; }
-.dB .glow-a { color: #fff1dc; text-shadow: 0 0 2px #fff, 0 0 8px var(--amb), 0 0 22px var(--amb), 0 0 46px rgba(255,140,40,0.6); }
-.dB .glow-p { color: #ffe3ee; text-shadow: 0 0 2px #fff, 0 0 8px var(--pink), 0 0 24px var(--pink); }
-.dB .scr.title { background: radial-gradient(90% 70% at 50% 60%, #1a0710 0%, #000 65%); }
-.dB .tube { display: block; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -58%); width: 900px; height: 300px; border: 2px solid rgba(255,92,154,0.55); border-radius: 18px; box-shadow: 0 0 18px rgba(255,92,154,0.35), inset 0 0 18px rgba(255,92,154,0.2); }
-.dB .faded { display: block; position: absolute; left: 50%; top: 23%; transform: translateX(-50%); font: 700 22px "Big Shoulders Display"; letter-spacing: 0.3em; color: rgba(255,92,154,0.18); }
-.dB .logo { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-62%); text-align: center; }
-.dB .logo .pre { font: 700 20px "Big Shoulders Display"; letter-spacing: 0.24em; color: var(--pink); text-shadow: 0 0 10px var(--pink); }
-.dB .logo h1 { margin: 6px 0 0; font: 900 132px/0.9 "Big Shoulders Display"; letter-spacing: 0.02em; animation: bFlick 5s infinite; }
-.dB .logo h1 em { font-style: normal; }
-.dB .logo .sub { margin-top: 12px; font-size: 21px; color: var(--t2); letter-spacing: 0.02em; }
-@keyframes bFlick { 0%, 7%, 9%, 60%, 61.5%, 100% { opacity: 1 } 8%, 61% { opacity: 0.35 } }
-.dB .press { position: absolute; left: 0; right: 0; bottom: 110px; text-align: center; font: 700 22px "Big Shoulders Display"; letter-spacing: 0.18em; color: var(--amb); text-shadow: 0 0 10px var(--amb); animation: aBreath 2.4s ease-in-out infinite; }
-.dB .foot { position: absolute; right: 44px; bottom: 36px; font-size: 15px; color: var(--t3); }
-.dB .scr.menu .plate { filter: brightness(0.4) saturate(1.1); }
-.dB .menu-h { position: absolute; left: 7%; top: 11%; }
-.dB .menu-h .pre { font: 700 16px "Big Shoulders Display"; letter-spacing: 0.24em; color: var(--pink); }
-.dB .menu-h h1 { margin: 2px 0 0; font: 900 68px/0.95 "Big Shoulders Display"; }
-.dB .mi .n { font: 700 16px "Big Shoulders Display"; color: rgba(255,160,64,0.55); }
-.dB .mi .k { font: 700 32px/1.05 "Big Shoulders Display"; text-transform: uppercase; letter-spacing: 0.04em; color: rgba(255,243,232,0.62); }
-.dB .mi .s { font-size: 17px; color: var(--t2); }
-.dB .mi.on .k { color: #fff1dc; text-shadow: 0 0 8px var(--amb), 0 0 24px var(--amb); } .dB .mi.on .n { color: var(--amb); }
-.dB .hp .row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
-.dB .hp .row span { font: 700 18px "Big Shoulders Display"; letter-spacing: 0.12em; color: var(--t2); } .dB .hp .row b { font: 700 22px "Big Shoulders Display"; }
-.dB .bar { position: relative; height: 7px; border-radius: 4px; background: rgba(0,0,0,0.6); box-shadow: inset 0 0 0 1px rgba(255,243,232,0.18); }
-.dB .bar i { position: absolute; left: 1px; top: 1px; bottom: 1px; border-radius: 3px; background: #fff1dc; box-shadow: 0 0 8px var(--amb), 0 0 18px rgba(255,140,40,0.6); }
-.dB .bar u { position: absolute; top: 1px; bottom: 1px; background: var(--red); box-shadow: 0 0 10px var(--red); }
-.dB .mate .row { display: flex; justify-content: space-between; font-size: 16px; color: var(--pink); margin-bottom: 4px; }
-.dB .mate .bar { height: 5px; } .dB .mate .bar i { background: #ffd1e2; box-shadow: 0 0 8px var(--pink); }
-.dB .where .l1 { font: 700 22px "Big Shoulders Display"; text-transform: uppercase; letter-spacing: 0.08em; }
-.dB .where .l2 { font-size: 16px; color: var(--t2); }
-.dB .clock { margin-top: 8px; display: inline-block; padding: 2px 10px; border: 1.5px solid var(--red); border-radius: 6px; font: 700 28px/1.1 "Big Shoulders Display"; color: #ffd6dc; text-shadow: 0 0 10px var(--red); box-shadow: 0 0 12px rgba(255,51,85,0.4); }
-.dB .clock small { display: block; font: 600 13px "Barlow Semi Condensed"; letter-spacing: 0.05em; text-shadow: none; color: var(--t2); }
-.dB .streak .n { font: 900 56px/1 "Big Shoulders Display"; }
-.dB .streak .n { color: #fff1dc; text-shadow: 0 0 6px var(--amb), 0 0 20px var(--amb); }
-.dB .streak .l { font: 700 17px "Big Shoulders Display"; letter-spacing: 0.14em; text-transform: uppercase; }
-.dB .streak .l span { color: var(--amb); }
-.dB .streak .p { margin: 6px auto 0; width: 160px; height: 3px; border-radius: 2px; background: rgba(255,243,232,0.16); position: relative; }
-.dB .streak .p i { position: absolute; left: 0; top: 0; bottom: 0; width: 64%; background: var(--amb); box-shadow: 0 0 8px var(--amb); }
-.dB .streak .perks { margin-top: 8px; font-size: 16px; line-height: 1.35; color: var(--t2); background: rgba(0,0,0,0.55); padding: 4px 12px; border-radius: 4px; }
-.dB .tip { font-size: 19px; padding: 6px 16px; border-radius: 8px; background: rgba(10,0,6,0.7); border: 1.5px solid rgba(255,92,154,0.7); box-shadow: 0 0 14px rgba(255,92,154,0.35); }
-.dB .tip kbd { font: 700 17px "Big Shoulders Display"; color: var(--pink); }
-.dB .tgt { border: 1.5px solid var(--hack); border-radius: 6px; box-shadow: 0 0 10px var(--hack); opacity: 0.85; }
-.dB .ebar .b { height: 4px; border-radius: 2px; background: rgba(0,0,0,0.6); } .dB .ebar .b i { display: block; height: 100%; width: 70%; border-radius: 2px; background: var(--hack); box-shadow: 0 0 6px var(--hack); }
-.dB .ebar .pp { display: flex; gap: 3px; margin-top: 3px; } .dB .ebar .pp i { width: 9px; height: 3px; border-radius: 2px; background: rgba(255,243,232,0.25); } .dB .ebar .pp i.on { background: var(--amb); box-shadow: 0 0 5px var(--amb); }
-.dB .ebar .tag { display: none; }
-.dB .dmg { font: 900 30px "Big Shoulders Display"; color: #fff1dc; text-shadow: 0 0 8px var(--amb); } .dB .dmg small { display: none; }
-.dB .lad-track { background: rgba(255,243,232,0.16); height: 3px; border-radius: 2px; } .dB .lad-fill { background: #ff3a55; box-shadow: 0 0 10px #ff3a55; }
-.dB .lad-tick { background: rgba(255,243,232,0.4); } .dB .lad-tick.on { background: #ff6a80; box-shadow: 0 0 6px #ff3a55; height: 14px; top: -5px; }
-.dB .lad-lab { font: 700 15px "Big Shoulders Display"; letter-spacing: 0.06em; color: var(--t3); } .dB .lad-lab.on { color: #ffc4cf; text-shadow: 0 0 8px #ff3a55; } .dB .lad-lab.nx { color: var(--t); }
-.dB .marks i { background: var(--amb); box-shadow: 0 0 5px var(--amb); border-radius: 1px; } .dB .marks i.dim { background: rgba(255,160,64,0.35); box-shadow: none; }
-.dB .wt { font: 700 20px "Big Shoulders Display"; letter-spacing: 0.1em; color: #fff1dc; text-shadow: 0 0 8px var(--amb); margin-top: 6px; }
-.dB .heal { font: 700 22px "Big Shoulders Display"; letter-spacing: 0.08em; } .dB .heal small { display: block; font: 500 15px "Barlow Semi Condensed"; color: var(--t2); letter-spacing: 0; }
-.dB .scr.settings .plate { filter: brightness(0.28); }
-.dB .set-p { background: rgba(8,2,6,0.9); border: 1.5px solid rgba(255,92,154,0.5); border-radius: 14px; box-shadow: 0 0 30px rgba(255,92,154,0.18); padding: 26px 40px; }
-.dB .set-p h3 { margin: 0; font: 900 48px/1 "Big Shoulders Display"; text-transform: uppercase; color: #ffe3ee; text-shadow: 0 0 10px var(--pink); }
-.dB .set-p .grp { margin: 20px 0 0; font: 700 18px "Big Shoulders Display"; letter-spacing: 0.18em; color: var(--amb); text-transform: uppercase; }
-.dB .set-row { font-size: 20px; border-bottom: 1px solid rgba(255,243,232,0.08); }
-.dB .set-row.on { color: #fff1dc; text-shadow: 0 0 8px rgba(255,160,64,0.6); }
-.dB .set-row .d { font-size: 16px; color: var(--t2); text-shadow: none; }
-.dB .set-row output { font: 700 20px "Big Shoulders Display"; color: var(--amb); }
-.dB .ctl { display: grid; grid-template-columns: 1fr 52px; gap: 14px; align-items: center; }
-.dB .rng { background: rgba(255,243,232,0.15); border-radius: 2px; } .dB .rng i { background: var(--amb); box-shadow: 0 0 8px var(--amb); border-radius: 2px; } .dB .rng b { border-radius: 50%; background: #fff1dc; box-shadow: 0 0 10px var(--amb); }
-.dB .tg { border-radius: 11px; background: rgba(255,243,232,0.12); } .dB .tg b { left: 3px; border-radius: 50%; background: var(--t3); } .dB .tg.on { background: rgba(255,92,154,0.35); box-shadow: 0 0 10px rgba(255,92,154,0.5); } .dB .tg.on b { left: 21px; background: #fff; }
-
-/* ═══════ C · THE GATE ═════════════════════════════════════════════════════════════════════════
-   Humanity's own institutional language, the one building the gate: a colony-authority look. Condensed capitals, a ruled grid,
-   coordinates and ticks, signal orange. The clock is the centre of it. Ties to Project_0's "military font" opening. */
-.dC { --t: #f1f1ee; --t2: rgba(241,241,238,0.72); --t3: rgba(241,241,238,0.45); --sig: #ff6a1a; --pink: #ff8fb0; --hack: #5fb4ff; --red: #ff3b4e; --rule: rgba(241,241,238,0.22);
-  font-family: "Saira Condensed", sans-serif; font-weight: 500; color: var(--t); }
-.dC .mono { font-family: "IBM Plex Mono", monospace; }
-.dC .scr.title { background: #000; }
-.dC .orbit { display: block; position: absolute; left: 0; right: 0; top: 56%; height: 1px; background: linear-gradient(90deg, rgba(255,140,40,0.7), rgba(241,241,238,0.14) 30%, rgba(241,241,238,0.08)); }
-.dC .orbit i { position: absolute; top: 50%; border-radius: 50%; transform: translate(-50%, -50%); background: var(--t2); }
-.dC .orbit i::after { content: attr(data-n); position: absolute; top: 14px; left: 50%; transform: translateX(-50%); font: 400 12px "IBM Plex Mono"; color: var(--t3); white-space: nowrap; }
-.dC .orbit .sun { left: 2%; width: 26px; height: 26px; background: #ffd08a; box-shadow: 0 0 40px 12px rgba(255,150,50,0.5); }
-.dC .orbit .pluto { background: var(--sig); box-shadow: 0 0 0 6px rgba(255,106,26,0.18); }
-.dC .orbit .pluto::after { color: var(--sig); }
-.dC .logo { position: absolute; left: 64px; top: 92px; }
-.dC .logo .pre { font: 400 13px "IBM Plex Mono"; color: var(--sig); letter-spacing: 0.06em; }
-.dC .logo h1 { margin: 10px 0 0; font: 600 96px/0.9 "Saira Condensed"; text-transform: uppercase; letter-spacing: 0.01em; }
-.dC .logo h1 em { font-style: normal; color: var(--sig); }
-.dC .logo .sub { margin-top: 14px; font-size: 21px; color: var(--t2); }
-.dC .press { position: absolute; left: 64px; bottom: 76px; font: 600 17px "Saira Condensed"; letter-spacing: 0.14em; text-transform: uppercase; color: var(--t); padding: 8px 14px; border: 1px solid var(--rule); }
-.dC .press::before { content: ""; display: inline-block; width: 8px; height: 8px; background: var(--sig); margin-right: 10px; animation: aBreath 1.4s infinite; }
-.dC .foot { position: absolute; right: 56px; bottom: 80px; text-align: right; font: 400 13px/1.7 "IBM Plex Mono"; color: var(--t3); }
-.dC .grid { display: block; position: absolute; inset: 0; background-image: linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, var(--rule) 1px, transparent 1px); background-size: 160px 160px; opacity: 0.18; pointer-events: none; }
-.dC .scr.menu .plate { filter: brightness(0.3) grayscale(0.5); }
-.dC .menu-h { position: absolute; left: 7%; top: 11%; }
-.dC .menu-h .pre { font: 400 13px "IBM Plex Mono"; color: var(--sig); }
-.dC .menu-h h1 { margin: 6px 0 0; font: 600 58px/1 "Saira Condensed"; text-transform: uppercase; } .dC .menu-h h1 em { font-style: normal; color: var(--sig); }
-.dC .menu-l { gap: 0; border-top: 1px solid var(--rule); }
-.dC .mi { border-bottom: 1px solid var(--rule); width: 460px; }
-.dC .mi .n { font: 400 13px "IBM Plex Mono"; color: var(--t3); }
-.dC .mi .k { font: 600 27px/1.1 "Saira Condensed"; text-transform: uppercase; letter-spacing: 0.03em; color: var(--t2); }
-.dC .mi .s { font-size: 17px; color: var(--t2); }
-.dC .mi.on { background: var(--sig); } .dC .mi.on .k, .dC .mi.on .s, .dC .mi.on .n { color: #120600; }
-.dC .hp .row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; font: 600 15px "Saira Condensed"; letter-spacing: 0.1em; color: var(--t2); }
-.dC .hp .row b { font: 500 15px "IBM Plex Mono"; color: var(--t); letter-spacing: 0; }
-.dC .bar { position: relative; height: 8px; border: 1px solid var(--rule); background: repeating-linear-gradient(90deg, transparent 0 29px, rgba(241,241,238,0.25) 29px 30px); }
-.dC .bar i { position: absolute; left: 1px; top: 1px; bottom: 1px; background: var(--t); }
-.dC .bar u { position: absolute; top: 1px; bottom: 1px; background: var(--red); }
-.dC .mate .row { display: flex; justify-content: space-between; font: 600 14px "Saira Condensed"; letter-spacing: 0.08em; color: var(--pink); margin-bottom: 4px; }
-.dC .mate .bar { height: 5px; } .dC .mate .bar i { background: var(--pink); }
-.dC .where .l1 { font: 600 18px "Saira Condensed"; letter-spacing: 0.08em; text-transform: uppercase; }
-.dC .where .l2 { font: 400 13px "IBM Plex Mono"; color: var(--t3); }
-.dC .clock { margin-top: 8px; font: 500 30px/1 "IBM Plex Mono"; letter-spacing: -0.02em; }
-.dC .clock small { display: block; margin-top: 6px; font: 600 14px "Saira Condensed"; letter-spacing: 0.1em; color: #120600; background: var(--sig); padding: 2px 8px; }
-.dC .streak { top: 16px; }
-.dC .streak .n { font: 600 52px/1 "Saira Condensed"; color: var(--t); }
-.dC .streak .l { font: 600 15px "Saira Condensed"; letter-spacing: 0.14em; text-transform: uppercase; color: var(--t2); }
-.dC .streak .l span { color: var(--sig); }
-.dC .streak .p { margin: 6px auto 0; width: 170px; height: 4px; border: 1px solid var(--rule); position: relative; }
-.dC .streak .p i { position: absolute; left: 0; top: 0; bottom: 0; width: 64%; background: var(--sig); }
-.dC .streak .perks { margin-top: 7px; font: 400 13px/1.5 "IBM Plex Mono"; color: var(--t2); background: rgba(0,0,0,0.6); padding: 3px 10px; }
-.dC .tip { font-size: 18px; background: rgba(0,0,0,0.7); border: 1px solid var(--rule); padding: 5px 14px 5px 12px; }
-.dC .tip::before { content: "NOTE"; font: 600 13px "Saira Condensed"; letter-spacing: 0.12em; background: var(--sig); color: #120600; padding: 1px 6px; margin-right: 10px; }
-.dC .tip kbd { font: 500 14px "IBM Plex Mono"; border: 1px solid var(--rule); padding: 0 5px; }
-.dC .tgt { border: 1px dashed var(--hack); }
-.dC .tgt::after { content: "TGT"; position: absolute; left: 100%; top: -2px; margin-left: 4px; font: 500 11px "IBM Plex Mono"; color: var(--hack); }
-.dC .ebar .b { height: 4px; border: 1px solid rgba(95,180,255,0.5); } .dC .ebar .b i { display: block; height: 100%; width: 70%; background: var(--hack); }
-.dC .ebar .pp { display: flex; gap: 2px; margin-top: 3px; } .dC .ebar .pp i { width: 9px; height: 3px; background: rgba(241,241,238,0.25); } .dC .ebar .pp i.on { background: var(--sig); }
-.dC .ebar .tag { display: none; }
-.dC .dmg { font: 500 16px "IBM Plex Mono"; color: var(--t); background: rgba(0,0,0,0.5); padding: 0 4px; } .dC .dmg small { color: var(--sig); font-size: 12px; margin-left: 4px; }
-.dC .lad-track { height: 4px; border: 1px solid var(--rule); } .dC .lad-fill { background: #ff3a55; }
-.dC .lad-tick { background: rgba(241,241,238,0.45); } .dC .lad-tick.on { background: #ff3a55; height: 14px; top: -6px; }
-.dC .lad-lab { font: 600 14px "Saira Condensed"; letter-spacing: 0.08em; color: var(--t3); } .dC .lad-lab.on { color: #ff6a80; } .dC .lad-lab.nx { color: var(--t); }
-.dC .marks i { background: var(--sig); } .dC .marks i.dim { background: rgba(255,106,26,0.35); }
-.dC .wt { font: 600 17px "Saira Condensed"; letter-spacing: 0.1em; color: var(--sig); margin-top: 6px; }
-.dC .heal { font: 600 18px "Saira Condensed"; letter-spacing: 0.08em; } .dC .heal small { display: block; font: 400 12px "IBM Plex Mono"; color: var(--t3); letter-spacing: 0; }
-.dC .scr.settings .plate { filter: brightness(0.2) grayscale(0.6); }
-.dC .set-p { background: rgba(0,0,0,0.9); border: 1px solid var(--rule); padding: 0 36px 26px; }
-.dC .set-p h3 { margin: 0 -36px; padding: 14px 36px; font: 600 30px/1 "Saira Condensed"; text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid var(--rule); display: flex; justify-content: space-between; align-items: baseline; }
-.dC .set-p h3::after { content: "CFG / 04"; font: 400 13px "IBM Plex Mono"; color: var(--t3); }
-.dC .set-p .grp { margin: 20px 0 0; font: 600 15px "Saira Condensed"; letter-spacing: 0.16em; color: var(--sig); text-transform: uppercase; }
-.dC .set-row { font-size: 19px; border-bottom: 1px solid rgba(241,241,238,0.1); }
-.dC .set-row.on { box-shadow: inset 3px 0 0 var(--sig); padding-left: 12px; margin-left: -12px; }
-.dC .set-row .d { font-size: 16px; color: var(--t2); }
-.dC .set-row output { font: 500 14px "IBM Plex Mono"; color: var(--t); }
-.dC .ctl { display: grid; grid-template-columns: 1fr 52px; gap: 14px; align-items: center; }
-.dC .rng { border: 1px solid var(--rule); height: 8px; } .dC .rng i { background: var(--sig); } .dC .rng b { width: 3px; height: 16px; background: var(--t); }
-.dC .tg { border: 1px solid var(--rule); } .dC .tg b { left: 3px; background: var(--t3); } .dC .tg.on { background: var(--sig); border-color: var(--sig); } .dC .tg.on b { left: 21px; background: #120600; }
-.dC .only.c { display: block; } .dB .only.b { display: block; } .dA .only.a { display: block; }
+main { max-width: 1340px; margin: 0 auto; padding: 22px 16px 80px; }
+h1 { font-size: 20px; margin: 0 0 6px; font-weight: 650; }
+.intro { color: var(--dim); max-width: 80ch; margin: 0 0 30px; }
+section { margin: 0 0 54px; }
+h2 { margin: 0 0 4px; font-size: 19px; font-weight: 650; }
+.k { color: var(--dim); margin: 0 0 12px; max-width: 86ch; }
+.k b { color: var(--fg); font-weight: 600; }
+.row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 0 0 10px; font-size: 14px; }
+.row a { color: var(--fg); }
+.stage { position: relative; width: 100%; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: #000; margin-bottom: 10px; }
+.stage iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; }
+.pair { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.lbl { font-size: 13px; color: var(--dim); margin: 0 0 6px; }
 </style>
 </head>
 <body>
-<div class="top">
-  <h1>UI language: three directions</h1>
-  <div class="tabs" id="screens" role="group" aria-label="Screen">
-    <button data-s="fight" aria-pressed="true">In a fight</button>
-    <button data-s="fight-phone">In a fight, on the phone</button>
-    <button data-s="title">Title</button>
-    <button data-s="menu">Menu</button>
-    <button data-s="settings">Settings</button>
-  </div>
-  <div class="tabs" id="dirs" role="group" aria-label="Directions">
-    <button data-d="all" aria-pressed="true">All three</button>
-    <button data-d="A">A</button><button data-d="B">B</button><button data-d="C">C</button>
-  </div>
-</div>
 <main>
-  <p class="intro">The same screens with the same content in three design languages, so you're comparing only the look. The fight frames are <b>real game frames</b> with the HUD hidden, and the phone frame is at the <b>iPhone's true size</b> (852×393). Every direction follows the same reading rules: nothing you read in play under 12 px, no letter-spacing wider than 0.14em, and no text below about 70% opacity. The game's animation stays as it is; only the look changes. Placeholders: the clock and its times, the town names, the co-op partner bar.</p>
+  <h1>UI language, round 2</h1>
+  <p class="intro">Round 1's verdict: A out, B's blinking neon sign kept and nothing else of B, C's title the closest to the storyboard, and C's HUD the best of the three. Neither was good enough. So this round builds on C. The title is a live 3D scene, and the HUD comes in two versions. Each frame runs live: click into the title and press any key.</p>
 
-  <section class="dir" data-dir="A">
-    <header><h2>A · The implant</h2><span class="k">the HUD is your own neural implant: cheap Tombaugh-grade firmware</span></header>
-    <div class="stage"><div class="frame dA"></div></div>
-    <div class="notes">
-      <p><b>Why.</b> Everyone in 7755 sees through an implant that paints every surface, so the UI is the one thing that's literally in the world. Each choice has a reason: thin firmware hairlines, one face for reading (Inter Tight) and one for data (JetBrains Mono).</p>
-      <p><b>Colour is meaning.</b> Amber is you, pink is your partner, red is harm, and <b>blue is only ever the hack</b>. The enemies are hacked people, so everything about them is blue. That gives blue a job later: when it creeps into <i>your</i> HUD, it should scare you.</p>
-      <p><b>Risk.</b> It's the quietest of the three. Over a busy fight, hairlines can go thin, and it needs the dark plates where the frame is bright.</p>
-    </div>
+  <section>
+    <h2>The title</h2>
+    <p class="k">The storyboard's shot: the Sun, Earth's ring city and <b>the beam tying it to the Sun</b>, Mars, Jupiter, Saturn, Neptune, and <b>Pluto barely in frame</b> at the right edge, all in proper perspective. Press any key and the camera <b>warps</b> past Jupiter and Saturn to Pluto. Pluto is painted from New Horizons' images: the heart's ice, Cthulhu's dark belt, the blue haze at its edge. Tombaugh's lights sit just past the day/night line. Then <b>the neon sign blinks on</b> over the menu, as if you'd arrived in town.</p>
+    <div class="row"><a href="title.html" target="_blank">Open full screen</a><a href="title.html?logo=start" target="_blank">The sign lit from the start instead</a></div>
+    <div class="stage" data-w="1280" data-h="720"><iframe src="title.html" title="Title, desktop"></iframe></div>
+    <p class="lbl">On the phone (852×393)</p>
+    <div class="stage" data-w="852" data-h="393" style="max-width:852px"><iframe src="title.html" title="Title, phone"></iframe></div>
   </section>
 
-  <section class="dir" data-dir="B">
-    <header><h2>B · Tombaugh neon</h2><span class="k">the UI speaks the town's own sign language</span></header>
-    <div class="stage"><div class="frame dB"></div></div>
-    <div class="notes">
-      <p><b>Why.</b> The town already has a voice: the club's MOTOR / OFF and the strip's POOL / CLOSED. Here the big words are lit like sign tubes (Big Shoulders Display), and anything you read is in a plain condensed face (Barlow).</p>
-      <p><b>Colour.</b> Amber tubes for you, the club's pink for your partner and the frames, cyan-blue for the hacked. It's the loudest and the most "Pluto at night".</p>
-      <p><b>Risk.</b> Glow costs contrast and some phone performance, it's closest to stock cyberpunk, and the HUD competes with the town's real neon for your eye.</p>
-    </div>
+  <section>
+    <h2>The HUD: 1 · The instrument</h2>
+    <p class="k">C's layout, given one system. Corner marks frame the screen, every bar is segmented, the figures are in a wide technical face (Michroma), and every reading sits on its own shade over the lit signs. The clock sits top right with a count to the next wave. White, plus <b>signal orange</b> as the only accent; blue only for the hacked, pink for your partner.</p>
+    <div class="stage" data-w="1280" data-h="720"><iframe src="hud.html?v=1" title="HUD 1, desktop"></iframe></div>
+    <div class="stage" data-w="852" data-h="393" style="max-width:852px"><iframe src="hud.html?v=1&phone=1" title="HUD 1, phone"></iframe></div>
   </section>
 
-  <section class="dir" data-dir="C">
-    <header><h2>C · The gate</h2><span class="k">the colony authority's language: the institution building humanity's first gate</span></header>
-    <div class="stage"><div class="frame dC"></div></div>
-    <div class="notes">
-      <p><b>Why.</b> It reads like official equipment: ruled lines, coordinates, ticks, condensed capitals (Saira Condensed) and a mono for figures (IBM Plex). The clock is the loudest thing on screen, as the storyboard's real clock wants. The title is the solar system with Pluto at the far end.</p>
-      <p><b>Colour.</b> White and signal orange. Blue is still the hack's, and pink is still your partner's.</p>
-      <p><b>Risk.</b> It's cold. It sells the world and the scale, not two newlyweds, and it's the furthest from the game's tiny-bright-highlights look.</p>
-    </div>
+  <section>
+    <h2>The HUD: 2 · The tapes</h2>
+    <p class="k">The same system, built around two tapes, like an aircraft's instruments. <b>Time slides along the top</b>: the next wave is a hatched orange band moving toward the marker, so you <i>see</i> 00:17 coming (the clock runs 6× here so you can see it move). <b>Weight fills along the bottom</b>: one mark per Weight, with each Counter a notch on the same tape. That replaces the separate marks and ladder; the marks can still slash in as they do now. The streak moves to the right edge, clear of the clock.</p>
+    <div class="stage" data-w="1280" data-h="720"><iframe src="hud.html?v=2" title="HUD 2, desktop"></iframe></div>
+    <div class="stage" data-w="852" data-h="393" style="max-width:852px"><iframe src="hud.html?v=2&phone=1" title="HUD 2, phone"></iframe></div>
   </section>
 </main>
-
-<template id="t-title">
-  <div class="scr title">
-    <div class="only c grid"></div>
-    <div class="only c orbit"><i class="sun" data-n="SOL"></i><i style="left:20%;width:7px;height:7px" data-n="EARTH"></i><i style="left:28%;width:5px;height:5px" data-n="MARS"></i><i style="left:44%;width:12px;height:12px" data-n="JUPITER"></i><i style="left:58%;width:10px;height:10px" data-n="SATURN"></i><i style="left:76%;width:7px;height:7px" data-n="NEPTUNE"></i><i class="pluto" style="left:94%;width:5px;height:5px" data-n="PLUTO · TOMBAUGH"></i></div>
-    <div class="only a boot"><span>implant 4.2.11 · basic tier · Tombaugh depot</span><span>visual overlay ........ ok</span><span>motor link ............ ok</span><span>owner recognised</span></div>
-    <div class="only a reticle"></div>
-    <div class="only b faded">LOVE TOWN</div>
-    <div class="only b tube"></div>
-    <div class="logo"><div class="pre">TOMBAUGH · PLUTO · 7755</div><h1 class="sign glow-a">COUNTER<em>STANCE</em></h1><div class="sub">A game about answering.</div></div>
-    <div class="press">Press any key</div>
-    <div class="foot">Headphones on · build 0.9</div>
-  </div>
-</template>
-<template id="t-menu">
-  <div class="scr menu">
-    <img class="plate" src="fight-desk.jpg" alt="">
-    <div class="menu-h"><div class="pre">TOMBAUGH · PLUTO · 7755</div><h1 class="sign">COUNTER<em>STANCE</em></h1></div>
-    <nav class="menu-l">
-      <div class="mi on"><span class="n">01</span><span class="k">New campaign</span><span class="s">Chapter 1 · the club</span></div>
-      <div class="mi"><span class="n">02</span><span class="k">Explore Tombaugh</span><span class="s"></span></div>
-      <div class="mi"><span class="n">03</span><span class="k">Arcade</span><span class="s"></span></div>
-      <div class="mi"><span class="n">04</span><span class="k">Playground</span><span class="s"></span></div>
-      <div class="mi"><span class="n">05</span><span class="k">Co-op</span><span class="s"></span></div>
-      <div class="mi"><span class="n">06</span><span class="k">Settings</span><span class="s"></span></div>
-      <div class="mi"><span class="n">07</span><span class="k">Controls</span><span class="s"></span></div>
-    </nav>
-  </div>
-</template>
-<template id="t-fight">
-  <div class="scr fight">
-    <img class="plate" src="fight-desk.jpg" alt="">
-    <div class="hud">
-      <div class="hp"><div class="row"><span>Resolve</span><b class="num">82</b></div><div class="bar"><i style="width:82%"></i><u style="left:82%;width:7%"></u></div></div>
-      <div class="mate"><div class="row"><span>Clyde</span><span class="mono">64</span></div><div class="bar"><i style="width:64%"></i></div></div>
-      <div class="where"><div class="l1">The club · dance floor</div><div class="l2 mono">6 remain</div><div class="clock">00:16:42<small>next at 00:17</small></div></div>
-      <div class="streak"><div class="n">14</div><div class="l">Parry streak · <span>Tide</span></div><div class="p"><i></i></div><div class="perks mono">Weight +20% · damage +10%<span class="desk-only"> · next: Gale at 26</span></div></div>
-      <div class="tip">Hold <kbd>Space</kbd>, let go: a charged jump</div>
-      <div class="tgt"></div>
-      <div class="ebar"><div class="tag">hacked · 70</div><div class="b"><i></i></div><div class="pp"><i class="on"></i><i class="on"></i><i></i></div></div>
-      <div class="dmg">24<small>cut</small></div>
-      <div class="ladder">
-        <div class="lad-track"><div class="lad-fill" style="width:63.6%"></div>
-          <i class="lad-tick" style="left:27.3%"></i><i class="lad-tick on" style="left:54.5%"></i><i class="lad-tick" style="left:72.7%"></i><i class="lad-tick" style="left:100%"></i>
-          <span class="lad-lab desk-only" style="left:27.3%">Release</span><span class="lad-lab on" style="left:54.5%">Flame dance</span><span class="lad-lab nx" style="left:72.7%;bottom:30px">Thunderclap · 2 more</span><span class="lad-lab desk-only" style="left:100%;bottom:12px;transform:translateX(-100%)">The Star</span>
-        </div>
-        <div class="marks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-        <div class="wt">Weight 14 · hold Q · Counter</div>
-      </div>
-      <div class="heal">Heal ×1<small>tap F · hold: choose</small></div>
-    </div>
-  </div>
-</template>
-<template id="t-settings">
-  <div class="scr settings">
-    <img class="plate" src="fight-desk.jpg" alt="">
-    <div class="set-p">
-      <h3>Settings</h3>
-      <div class="grp">Effects</div>
-      <div class="set-row on"><span>Screen shake</span><span class="ctl"><span class="rng"><i style="width:70%"></i><b style="left:70%"></b></span><output>70%</output></span></div>
-      <div class="set-row"><span>Ink impact frames</span><span class="tg on"><b></b></span><p class="d">The black-and-white frames on the heaviest moments.</p></div>
-      <div class="grp">HUD</div>
-      <div class="set-row"><span>HUD size</span><span class="ctl"><span class="rng"><i style="width:40%"></i><b style="left:40%"></b></span><output>100%</output></span></div>
-      <div class="set-row"><span>Control hints</span><span class="tg"><b></b></span><p class="d">The key reminders along the bottom.</p></div>
-      <div class="grp">Sound</div>
-      <div class="set-row"><span>Volume</span><span class="ctl"><span class="rng"><i style="width:85%"></i><b style="left:85%"></b></span><output>85%</output></span></div>
-    </div>
-  </div>
-</template>
-
 <script>
 'use strict';
-// One markup per screen, styled three ways: the directions can't drift apart in content, only in language.
-const SIZES = { desk: [1280, 720], phone: [852, 393] };
-let screen = 'fight', dir = 'all';
-function render() {
-  const phone = screen === 'fight-phone', name = phone ? 'fight' : screen, [w, h] = SIZES[phone ? 'phone' : 'desk'];
-  document.querySelectorAll('.dir').forEach((sec) => {
-    sec.hidden = dir !== 'all' && sec.dataset.dir !== dir;
-    const st = sec.querySelector('.stage'), fr = sec.querySelector('.frame');
-    fr.innerHTML = document.getElementById('t-' + name).innerHTML;
-    fr.querySelectorAll('img.plate').forEach((im) => { im.src = phone ? 'fight-phone.jpg' : 'fight-desk.jpg'; });
-    fr.classList.toggle('phone-f', phone); st.classList.toggle('phone', phone);
-    fr.dataset.w = w; fr.style.width = w + 'px'; fr.style.height = h + 'px';
-    fr.querySelectorAll('.scr').forEach((s) => { s.style.display = 'block'; });
-  });
-  fit();
-}
-function fit() {
-  document.querySelectorAll('.dir:not([hidden])').forEach((sec) => {
-    const st = sec.querySelector('.stage'), fr = sec.querySelector('.frame'), w = +fr.dataset.w, h = parseFloat(fr.style.height);
-    const k = Math.min(1, st.clientWidth / w); fr.style.transform = `scale(${k})`; st.style.height = h * k + 'px';
-  });
-}
-for (const [id, key] of [['screens', 's'], ['dirs', 'd']]) document.getElementById(id).addEventListener('click', (ev) => {
-  const b = ev.target.closest('button'); if (!b) return;
-  document.querySelectorAll(`#${id} button`).forEach((x) => x.setAttribute('aria-pressed', x === b));
-  if (key === 's') screen = b.dataset.s; else dir = b.dataset.d; render();
-});
-addEventListener('resize', fit); render();
+// each frame renders at its true size and is scaled to fit the column
+function fit() { document.querySelectorAll('.stage').forEach((st) => { const w = +st.dataset.w, h = +st.dataset.h, k = Math.min(1, st.clientWidth / w), f = st.querySelector('iframe'); f.width = w; f.height = h; f.style.transform = `scale(${k})`; st.style.height = h * k + 'px'; }); }
+addEventListener('resize', fit); fit();
 </script>
 </body>
 </html>

@@ -14,6 +14,9 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-305 | "Ink impact frames stay, they are fun." | **kept** |
 | FB-306 | "You are going too deep, I just asked to focus on the UI design language, everything else like Vee's weapon or Impact frame have nothing to do with it." | **taken** CS-202 stays the UI's language: type, colour, framing, the screens |
 | FB-307 | "There are other instances of you working on other feature right now, so account for that." | **taken** the board is its own folder (`dev/ui/`); no game file touched |
+| FB-308 | "a is complete dogshit, I like the linking neon sign of B, nothing else from B, C's title screen is the closest to what I described in my storyboard but nowhere near good enough." | **rejected** A, and B but for its blinking neon sign (kept, as the title's sign); **built** round 2's title from C: a live 3D scene of the storyboard's shot and the warp to Pluto (`dev/ui/title.html`) |
+| FB-309 | "C's in game hud is the better out of the three, but not nearly good enough." | **built** two takes on C: 1 the instrument, 2 the tapes (`dev/ui/hud.html`) |
+| FB-310 | "Why are you making a litteral heart on Pluto, use the actual Pluto's imagery as refrence, we want to be as realistic as possible." | **fixed** Pluto painted from the New Horizons images (Sputnik Planitia's ice, Cthulhu Macula, the pale north, the blue haze at the limb); the town a small cluster of lights on the heart's western edge, just past the terminator |
 
 ## 2026-10-07 (in chat): Vee's hair at speed
 
