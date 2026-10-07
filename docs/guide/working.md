@@ -21,7 +21,7 @@ Moved from BOARD.md §0 on 2026-10-05.
 
 - **The name is Counterstance**, everywhere: the repo, the folder on every machine, the Vercel project, the build (`dist/counterstance.html`), the Code sidebar group. Not "3D", not "Opus5.5_Test", not "CounterStance".
 - **One repo:** GitHub `SheruShafiq/Counterstance`. Every machine clones it as a folder called `Counterstance` and pulls before working. Nothing lives only on one machine.
-- **Retired:** `Counterstance3D_Opus5.5_Test` (the PC's prototype of this iteration), `Counterstance_Opus5.5_Test` (the 2D build), the old single-file builds in Downloads, and June's movement design docs (moved into `docs/refs/older-iterations/`).
+- **Retired:** `Counterstance3D_Opus5.5_Test` (the PC's prototype of this iteration), `Counterstance_Opus5.5_Test` (the 2D build), the old single-file builds in Downloads, and June's movement design docs (in `docs/archive/older-iterations/`).
 - **Code sessions** on the Mac are filed under the sidebar group "Counterstance".
 
 **Project_0** (the canon, private; AGENTS rule 14): GitHub `SheruShafiq/project_0` (private); on the Mac `~/Documents/DEV_Personal/Project_0`, on the PC `D:\code\MeProjects\project_0`. Its whole story is in `docs/PROJECT0.md`.
@@ -84,7 +84,7 @@ between while playing (pause → **Try options**), gives a verdict on (love / fi
 3. Prove each option does what it says: add it to the `variants` check in `dev/checks.js` (numbers, not "it ran").
 4. Measure it with the right eyes (AGENTS §5) and put a line in `docs/TO_TEST.md`: where to look, what differs.
 5. **When the user picks:** build the winner in as the plain behaviour, delete the option (its def, its `Variant.is` branches, its
-   check lines), and say so in the CHANGELOG. Options are scaffolding, not settings (Settings are for choices the user keeps).
+   check lines), and say so in the commit message. Options are scaffolding, not settings (Settings are for choices the user keeps).
 Never offer something REJECTED (BOARD.md §6) as an option.
 
 ## Documentation rules (the diet, 2026-10-05)
@@ -97,8 +97,8 @@ read. Now: **write the minimum that the next session needs, and generate everyth
 
 | File | What to write |
 |---|---|
-| `docs/CHANGELOG.md` | One entry at the top: `## YYYY-MM-DD · Title`, then **Asked** (the user's words), **Built** (bullets, numbers), **Checked**, **Not checked**. About 15 lines; the commit messages hold the rest. A new month starts a new archive file (`docs/changelog/YYYY-MM.md`) when this one passes ~150 KB |
-| `BOARD.md` | Move the card (or add one: `CS-###`, the next free number, never reused). No session log, no "previous" chain: the CHANGELOG and git are the history |
+| The commit message | The subject: what was built, with the card (`Clyde (CS-222): ...`). The body: **Asked:** the user's words; **Checked:** what you ran and looked at, with numbers; **Not checked:** what you didn't (played by hand, the phone, co-op...). A few lines. The digest shows the last three. (Until 2026-10-07 this was `docs/CHANGELOG.md`, retired because it repeated the commits; it's in `docs/archive/changelog/`.) |
+| `BOARD.md` | Move the card (or add one: `CS-###`, the next free number, never reused). No session log, no "previous" chain: git is the history |
 
 **Only when it applies:**
 
@@ -122,7 +122,7 @@ where we are, what they can try, what you need from them.
 
 **Since 2026-10-05 only Claude Code works on Counterstance** (the user: "Codex is also officially no longer involved in the project in any capacity ... you are in charge of EVERYTHING!"). Several Claude sessions can still share the folder, so these still hold. Before that, the user ran two agents (Claude Code and Codex, 2026-10-03: "if you can give me or codex directly a task to delegate that way you can both work together in harmony").
 - **Claim your card** on the board (IN PROGRESS, with your name) before you start, and pull first.
-- **Handing work over:** write a brief in `docs/tasks/` (the user's words, what to build, which files are yours and which aren't, what "done" means; `docs/tasks/CODEX_CS-181_SHAPED_DESTRUCTION.md` is the model). The user passes it on.
+- **Handing work over:** write the brief on the card in BOARD.md (the user's words, what to build, which files are yours and which aren't, what "done" means). The old Codex briefs are in `docs/archive/tasks/`.
 - **Stay in your files.** When you need a change in the other agent's files, write the exact lines in your report and let them apply it.
 - **Card numbers:** pull, then take the next free number on `main` (two sessions both took CS-177 on 2026-10-02).
 - **Pushing:** `git pull --rebase` onto `main`, run `node dev/check.mjs` again, then push. Never `git add -A`, never force-push `main`.

@@ -2,7 +2,7 @@
 // a long lens (near orthographic, so sizes compare), four views (front, 3/4, side, back), each twice: the pure silhouette (black on
 // grey) and the game's own shading. Plus the silhouette in numbers: its width every 10 cm of height, per view, so a shape can be
 // checked against a sketch or a previous version without a picture. The in-scene review sheets (heroes-review.js) cost ~4k
-// tokens with ~20% of cells unusable; this is ~900 and found five silhouette problems they hid (docs/AUDIT_2026-10-05.md §1 B).
+// tokens with ~20% of cells unusable; this is ~900 and found five silhouette problems they hid (docs/archive/AUDIT_2026-10-05.md §1 B).
 //   node dev/tools/run.mjs dev/scenarios/model-sheet.js                       → dev/shots/model_vee.png, model_clyde.png + widths
 //   --arg look=B (the outfit option)   --arg skin=A|B (the suit's tubes or its one skin)   --arg hero=vee   --arg pose=run (mid-stride)   --arg bodyOnly=1 (the body without the sword and the gun)   --arg ink=1 (old look)
 const P = Player, out = {};

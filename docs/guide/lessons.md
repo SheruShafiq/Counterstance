@@ -18,7 +18,7 @@ Moved here from AGENTS.md §11 on 2026-10-05; read it before a big change, and a
 - **Answering a question the user didn't ask** with a big unrequested rework. If you have a bigger idea, offer it as a menu of options (the user likes choosing).
 - **Pushing from a machine with no git identity** (2026-10-06, evening): three pushes went out as `Masroor Ahmad Shafiq <sheru@masroors-mbp.home>` (git's fallback from the user and host names), and Vercel BLOCKED all three deploys: the author must be the account's (`Sheru Shafiq WORK <humaira.laeeq@gmail.com>`). Nothing says so in the terminal; the site just stays on the old build. On a new machine, `git config user.name` / `user.email` first (set in this repo since), and after a push that matters, check the deploy went READY (the Vercel tools' `list_deployments`, or the live page has the change).
 
-## Found by the sweep (2026-10-05, docs/AUDIT_2026-10-05.md)
+## Found by the sweep (2026-10-05, docs/archive/AUDIT_2026-10-05.md)
 
 - **Checking the variable the code set, not what reached the player.** The parry check said "lights down to 0" (it read `FX.lit`)
   while the screen at that moment was up to 78% brighter than the frame before (the blackout raises the bloom); the sound check

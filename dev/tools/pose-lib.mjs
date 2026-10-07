@@ -1,7 +1,7 @@
 // Dev-only: how an LLM sees a pose or a clip (CS-194, 2026-10-05). The game's look was chosen because it hides pose flaws
 // ("makes the animations look WAY better than they are"), so a session judging a pose from it is half blind. On ten factual
 // questions about slash1 the game's look answered about 1.5, an x-ray stick sheet about 7.5, this text all 10, at the same cost
-// (docs/AUDIT_2026-10-05.md §1 B). This solves clips with the game's own rig (rig-node.mjs) on the body that really plays them
+// (docs/archive/AUDIT_2026-10-05.md §1 B). This solves clips with the game's own rig (rig-node.mjs) on the body that really plays them
 // and reports them in words and numbers: the pose in body terms, the motion in 60 fps frames, and the craft checks.
 // Used by pose-read.mjs (text) and pose-sheet.mjs (the x-ray picture).
 import { loadRig } from './rig-node.mjs';

@@ -1,7 +1,7 @@
 # Testing and the tools: how to see what you built
 
 Moved here from AGENTS.md §8 on 2026-10-05. AGENTS.md §5 has the short table (a change → the cheapest evidence); this is the
-detail. docs/TOOLING.md is the history of how the tools came to be.
+detail. How the tools came to be: docs/archive/TOOLING.md (history, not instructions).
 
 ## The perception tools (2026-10-05): look with these, not with the game's look
 
@@ -40,13 +40,19 @@ motion between frames). These show the same things as text and plain pictures. U
 
 **Proving a refactor changes nothing: `node dev/tools/run.mjs dev/scenarios/fingerprint.js`.** It plays a fixed script for both heroes (Vee's string, launcher, charge, level 3, the wheel, parries, a Counter; Clyde's shots, gun-fu, breaker and reload, a form, parries) and folds every frame's body, pose and enemies into a hash per segment. Same code, same hashes, every run (it reseeds per segment, `__reseed`). Run it before and after: any segment that changes changed behaviour. Making a 3D object draws random numbers for its id, so building something earlier or later shifts the sequence (build it before the script starts).
 
-**Animating from a reference** (the user, 2026-10-01: "If I give you a refrence you should be able to animate it 1:1"): `docs/TOOLING.md` §6. Track the clip (`dev/tools/ref_pose.py`), convert it to a clip with its error measured through our own solver (`dev/tools/pose-to-clip.mjs`), then look at it beside the reference (`dev/scenarios/compare-ref.js`). Never call a pose done from the numbers alone: look at the comparison sheet.
+**Animating from a reference** (the user, 2026-10-01: "If I give you a refrence you should be able to animate it 1:1"). Setup once per machine: `bash dev/tools/setup.sh` (`--node-only` skips the Python half: a venv in `dev/.venv` with MediaPipe **0.10.21**, as 1.0.1 crashes on macOS). The clip goes in `dev/refs/NAME/` (git-ignored: references are never committed or served).
+1. **Track:** `dev/.venv/bin/python dev/tools/ref_pose.py CLIP --out dev/refs/NAME [--t0 a --t1 b] [--people 2]` → `pose.json`, `frames/`, and `check.png` (every skeleton over its frame: **look at it first**, a wrong detection is obvious there).
+2. **Convert:** `node dev/tools/pose-to-clip.mjs dev/refs/NAME --pick t:x,y --t0 a --t1 b --name clipName [--grip 0] [--blade bY,bP] [--air]` → `clip.js` (paste into anims.js), `keys.json`, `report.json`. Retargets by bone direction on our proportions, solves every frame with the game's own `solveRig` (`rig-node.mjs`), reports the error per bone and joint and where the holds and the strike are. `--grip 0` when the reference's hands meet with no sword between them (Victor's overhead: 8.4° → 5.2° RMS).
+3. **Look:** `node dev/tools/run.mjs dev/scenarios/compare-ref.js --arg ref=NAME [--arg every=2] [--arg clip=A.name]` → `dev/shots/compare_NAME.png`, each reference frame beside our figure (`clip=` poses an existing clip instead).
+4. **Into the game:** paste the clip, mark its contact (`markers: { contact: t }`), then the harness and `node dev/check.mjs` (the `clips` lint).
+
+Its limits (say them in a report): the sword is a guess (it follows the forearm or `--blade`; check it by eye); a camera cut needs its own `--pick`; no travel (lunges and blinks are authored in the attack); depth is the weakest axis; holds come from jittery hand speed; motion blur and anime lose the tracker (then pose by eye with `dev/scenarios/pose-side.js --arg poses=A,B`). Never call a pose done from the numbers alone: look at the comparison sheet.
 
 **The user's feedback:** every line of `TEST_FEEDBACK.md` gets a row in `docs/FEEDBACK.md` (FB-###: their words, then built / approved / open card / question / noted). `node dev/tools/feedback.mjs` lists anything missing. Do this first when a new batch arrives, before building.
 
-What the checks can't judge is feel, a pose or a sound: those still need frames you look at, and the user. `docs/TOOLING.md` maps the tooling against the research.
+What the checks can't judge is feel, a pose or a sound: those still need frames you look at, and the user.
 
-**The Lab** (`dev/lab/`, http://localhost:8767/lab through `dev/serve.py`): creative tools on top of the running game, for the user and for you. Sound (render, see, compare and build sounds from `audio.js`'s own kit), Particles (every FX call, a composer, fire on every parry), Cloth (rope tuning, a better solver, a cape), Motion (pause, step, fixed cameras, paths, a move measured: blade speed vs the strike key and the hit, IK clamps, a clip lint), Music (the user's stems mixed by the fight's heat). **Headless:** `node dev/lab/report.mjs sound "Sound.parry({})"` (a spectrogram and the checklist), `motion s1 s3` (a chart and numbers), `smoke` (every tab; run it after changing the Lab). Use it before changing a sound, an effect or an animation: measure first, then change, then measure again. Details: `docs/TOOLING.md` §5.
+**The Lab** (`dev/lab/`, http://localhost:8767/lab through `dev/serve.py`): creative tools on top of the running game, for the user and for you. Sound (render, see, compare and build sounds from `audio.js`'s own kit), Particles (every FX call, a composer, fire on every parry), Cloth (rope tuning, a better solver, a cape), Motion (pause, step, fixed cameras, paths, a move measured: blade speed vs the strike key and the hit, IK clamps, a clip lint), Music (the user's stems mixed by the fight's heat). **Headless:** `node dev/lab/report.mjs sound "Sound.parry({})"` (a spectrogram and the checklist), `motion s1 s3` (a chart and numbers), `smoke` (every tab; run it after changing the Lab). Use it before changing a sound, an effect or an animation: measure first, then change, then measure again. The research behind each tab: `docs/archive/TOOLING.md` §5.
 
 **By hand, in a page.** The in-app preview pane often doesn't fire `requestAnimationFrame`, and its screenshots time out. So the game is driven on a fake clock:
 

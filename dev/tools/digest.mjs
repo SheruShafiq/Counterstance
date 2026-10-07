@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Dev-only: where the project stands, in ~2k tokens, generated from BOARD.md, the CHANGELOG, QUESTIONS and git (the docs diet,
+// Dev-only: where the project stands, in ~2k tokens, generated from BOARD.md, QUESTIONS and git (the docs diet,
 // 2026-10-05: the user, "its also getting enormous and a drag to keep up with"). A session reads this instead of all of BOARD.md
 // (33.6k tokens, more than one read returns, so DONE and REJECTED, the lists that protect the user's trust, were the part cut).
 // Claude Code prints it at every session start (.claude/hooks/session-start.sh); any other agent runs it first.
@@ -12,12 +12,12 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (f) => { try { return fs.readFileSync(path.join(ROOT, f), 'utf8'); } catch (e) { return ''; } };
 const git = (...a) => { try { return execFileSync('git', ['-C', ROOT, ...a], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch (e) { return ''; } };
-const B = read('BOARD.md'), C = read('docs/CHANGELOG.md'), Q = read('docs/QUESTIONS.md');
+const B = read('BOARD.md'), Q = read('docs/QUESTIONS.md');
 const section = (n) => { const m = B.match(new RegExp(`^## ${n}\\..*$([\\s\\S]*?)(?=^## \\d|$(?![\\s\\S]))`, 'm')); return m ? m[1] : ''; };
 const clean = (t, w) => { t = t.replace(/\*\*|`/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\s+/g, ' ').trim(); return t.length > w ? t.slice(0, w - 1) + '…' : t; };
 const cards = (sec, w = 110) => [...sec.matchAll(/^\| (CS-\d+)\s*\| (.*?) \|/gm)].map((m) => `${m[1]} ${clean(m[2], w)}`);
 const L = [];
-L.push(`# Counterstance, where it stands (generated ${new Date().toISOString().slice(0, 10)} from BOARD.md, the CHANGELOG, QUESTIONS and git: node dev/tools/digest.mjs)`);
+L.push(`# Counterstance, where it stands (generated ${new Date().toISOString().slice(0, 10)} from BOARD.md, QUESTIONS and git: node dev/tools/digest.mjs)`);
 L.push('HOW TO WORK WITH THE USER: their second brain, not their executor. Examine every message before you build: challenge it, bring ideas, recommend; they decide. Small fixes and plain go-aheads just get done (AGENTS §2).');
 L.push(`git: ${git('log', '-1', '--format=%h %ad %s', '--date=short').slice(0, 120)}`);
 const dirty = git('status', '--short').split('\n').filter((l) => l && !/\.DS_Store/.test(l));
@@ -32,7 +32,8 @@ L.push('\n## Approved: never dull these (rule 12; BOARD.md §5 has the user\'s w
 for (const m of section(5).matchAll(/^\| ([^|]{2,40}?)\s*\| (.*?)\s*\|\s*$/gm)) { if (/^(Area|-)/.test(m[1])) continue; const bold = [...m[2].matchAll(/\*\*([^*]{3,70})\*\*/g)].map((x) => x[1]); L.push(`- ${m[1].trim()}: ${clean(bold.length ? bold.slice(0, 4).join('; ') : m[2], 150)}`); }
 L.push('\n## Rejected: never bring back (BOARD.md §6)');
 for (const m of section(6).matchAll(/^\| (.+?)\s*\| (.+?)\s*\|\s*$/gm)) { if (/^(What|-)/.test(m[1])) continue; L.push(`- ${clean(m[1], 120)}`); }
-L.push('\n## The last 3 passes (docs/CHANGELOG.md)', ...[...C.matchAll(/^## (2026-\d\d-\d\d · .*)$/gm)].slice(0, 3).map((m) => `- ${clean(m[1], 140)}`));
+// the commit message is the record since 2026-10-07 (the CHANGELOG repeated it): its subject, and what the pass didn't check
+L.push('\n## The last 3 passes (git log; each body has Asked, Checked, Not checked)', ...git('log', '-3', '--format=%h %ad %s%x1f%b%x1e', '--date=short').split('\x1e').filter((c) => c.trim()).map((c) => { const [s, b = ''] = c.trim().split('\x1f'), nc = b.match(/^\**Not checked:?\**:?\s*(.*)$/mi); return `- ${clean(s, 140)}${nc ? `\n  not checked: ${clean(nc[1], 140)}` : ''}`; }));
 const open = []; let inOpen = false;
 for (const line of Q.split('\n')) { if (/^## /.test(line)) inOpen = /^## Open/i.test(line) || /^## Still to decide/i.test(line); const m = inOpen && line.match(/^(\d{1,3})\. (.*)$/); if (m && !/^\*\*Answered|^Answered|^\*\*Withdrawn/.test(m[2])) open.push([+m[1], clean(m[2], 90)]); }
 open.sort((a, b) => b[0] - a[0]);

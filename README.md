@@ -10,7 +10,7 @@ python -m http.server 8000
 
 Then open http://localhost:8000. **Playground** on the title screen is the movement test range: nine stations, one per move. Or run `node tools/build.mjs` to get the single-file `dist/counterstance.html`.
 
-**Where everything stands, and how to resume in a new session: [BOARD.md](BOARD.md). Agents (any model): read [AGENTS.md](AGENTS.md) first.** Design: [docs/GDD.md](docs/GDD.md) (source of truth) and [docs/OVERVIEW.md](docs/OVERVIEW.md) (the whole game start to finish, plus open questions). Every pass: [docs/CHANGELOG.md](docs/CHANGELOG.md). [docs/VISION.md](docs/VISION.md) is historical.
+**Where everything stands, and how to resume in a new session: [BOARD.md](BOARD.md). Agents (any model): read [AGENTS.md](AGENTS.md) first.** Design: [docs/GDD.md](docs/GDD.md) (source of truth). Every pass: the git log. History (never instructions): [docs/archive/](docs/archive/).
 
 ## Controls
 
@@ -58,4 +58,4 @@ Then open http://localhost:8000. **Playground** on the title screen is the movem
 
 **Checking a change:** `npm install` once (three r170, for the dev tools only), then `node dev/check.mjs`: it boots the game headless and runs every check in `dev/checks.js` and both co-op scripts in about 30 seconds (docs/guide/testing.md; agents start with AGENTS.md).
 
-**The Lab** (creative tools on the running game: sounds, particles, cloth, motion, music): `python3 dev/serve.py 8767`, then open http://localhost:8767/lab (docs/TOOLING.md §5).
+**The Lab** (creative tools on the running game: sounds, particles, cloth, motion, music): `python3 dev/serve.py 8767`, then open http://localhost:8767/lab (docs/guide/testing.md, "The Lab").

@@ -15,7 +15,7 @@ package.json        dev tools only: three r170 for the headless check (the game 
 .claude/            settings.json + hooks/session-start.sh (a cloud session installs three on start)
 tools/build.mjs     bundles everything into dist/counterstance.html
 dist/               the single-file build (commit it with each pass)
-docs/               GDD, STORY, LORE, CHARACTERS, RESEARCH, QUESTIONS, TO_TEST, TESTED, CHANGELOG, OVERVIEW, VISION, PROJECT0 (the Project_0 canon), TIMELINE (Counterstance to Project_0), TOOLING (the tooling against the research), FEEDBACK (every line of the user's feedback and where it went)
+docs/               GDD, STORY, LORE, CHARACTERS, RESEARCH, QUESTIONS, TO_TEST, PROJECT0 (the Project_0 canon), TIMELINE (Counterstance to Project_0), FEEDBACK (every line of the user's feedback and where it went), guide/, refs/ (research reports), archive/ (history: never read for instructions)
 Storyboard.md       THE storyboard: one living document, plain prose and script, no status tags (open questions go to docs/QUESTIONS.md)
 BOARD.md            the project board (update it every pass)
 sw.js, manifest.webmanifest, icons/   the PWA (the service worker keeps no offline copy on purpose)

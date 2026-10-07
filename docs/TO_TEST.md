@@ -189,7 +189,7 @@ Pause → **Try options**. A is always what you approved. Switch, play, give eac
 - [ ] Co-op: guest summons a fight and carves a trench; both see the same damage. Try on the phone; judge sound weight and frame rate. Settings → Destruction effects reduces dust/shards; Marks on the world controls scars.
 
 
-Play at **https://counterstance.vercel.app**. Only what you haven't played yet is here. Everything you've already tested is in [TESTED.md](TESTED.md), with your verdict on each. Anything a script could check, I checked myself (e.g. the docs are a 404 on the live site, and no kanji is left).
+Play at **https://counterstance.vercel.app**. Only what you haven't played yet is here. What you've approved is on BOARD.md §5; older verdicts are in [archive/TESTED.md](archive/TESTED.md). Anything a script could check, I checked myself (e.g. the docs are a 404 on the live site, and no kanji is left).
 
 ## 0. The heroes as shadows (2026-10-04, CS-006, CS-189)
 
@@ -340,7 +340,7 @@ Open a terminal in the repo: `python3 dev/serve.py 8767`, then **http://localhos
 
 ## 1. Left from the 2026-09-29 fixes
 
-The rest of this batch you played on 2026-10-01 (TESTED.md).
+The rest of this batch you played on 2026-10-01 (archive/TESTED.md).
 
 - [ ] **Spin cut at speed:** dash or sprint at 2+ enemies and press attack: you spin into them.
 - [ ] **Landings:** a normal landing takes it in the knees with a ring of dust; a big fall goes all the way down and holds a beat.

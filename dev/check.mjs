@@ -75,16 +75,16 @@ try {
 } catch (e) { say(false, 'comments', String(e.stderr || e.message).split('\n')[0]); }
 
 // 3b3. the docs stay small enough to read (the docs diet, 2026-10-05): AGENTS.md is loaded by every session (Anthropic's
-// guidance: under ~200 lines); BOARD.md must fit in one read (25k tokens); the CHANGELOG under the Read tool's 256 KB; a card ID
+// guidance: under ~200 lines); BOARD.md must fit in one read (25k tokens); a card ID
 // is a row in one column only; the digest runs.
 { const size = (f) => { try { return fs.statSync(path.join(ROOT, f)).size; } catch (e) { return 0; } }, bad = [];
-  const LIMITS = { 'AGENTS.md': 16e3, 'CLAUDE.md': 2e3, 'BOARD.md': 80e3, 'docs/CHANGELOG.md': 200e3 };
+  const LIMITS = { 'AGENTS.md': 16e3, 'CLAUDE.md': 2e3, 'BOARD.md': 80e3 };
   for (const [f, max] of Object.entries(LIMITS)) if (size(f) > max) bad.push(`${f} ${(size(f) / 1024).toFixed(0)} KB > ${(max / 1024).toFixed(0)} KB`);
   // (a card's parts may sit in two columns, CS-178's do; the same card twice in one column is a slip)
   const twice = fs.readFileSync(path.join(ROOT, 'BOARD.md'), 'utf8').split(/^## /m).flatMap((col) => { const ids = [...col.matchAll(/^\| (CS-\d+)(?:, CS-\d+)* \|/gm)].map((m) => m[1]); return ids.filter((id, i) => ids.indexOf(id) !== i); });
   if (twice.length) bad.push(`a card twice in one column of BOARD.md: ${[...new Set(twice)].join(', ')}`);
   try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'digest.mjs')], { stdio: 'pipe' }); } catch (e) { bad.push('the digest fails: node dev/tools/digest.mjs'); }
-  say(bad.length ? 'warn' : true, 'docs', bad.length ? bad.join(' · ') + ' (docs/guide/working.md, "Documentation rules")' : `AGENTS ${(size('AGENTS.md') / 1024).toFixed(0)} KB · BOARD ${(size('BOARD.md') / 1024).toFixed(0)} KB · CHANGELOG ${(size('docs/CHANGELOG.md') / 1024).toFixed(0)} KB · the digest runs`); }
+  say(bad.length ? 'warn' : true, 'docs', bad.length ? bad.join(' · ') + ' (docs/guide/working.md, "Documentation rules")' : `AGENTS ${(size('AGENTS.md') / 1024).toFixed(0)} KB · BOARD ${(size('BOARD.md') / 1024).toFixed(0)} KB · the digest runs`); }
 
 // 3c. the feedback ledger: every line of TEST_FEEDBACK.md is in docs/FEEDBACK.md with where it went (dev/tools/feedback.mjs)
 try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'feedback.mjs')], { stdio: 'pipe' }); say(true, 'feedback', 'every line in docs/FEEDBACK.md'); }

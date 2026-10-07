@@ -1,8 +1,8 @@
 # Counterstance: the board
 
-**Last updated:** 2026-10-05: the docs diet (CS-195): this board keeps the columns only. Where things stand in ~2k tokens: `node dev/tools/digest.mjs` (printed at every Claude session start). The history of passes: `docs/CHANGELOG.md`.
+**Last updated:** 2026-10-05: the docs diet (CS-195): this board keeps the columns only. Where things stand in ~2k tokens: `node dev/tools/digest.mjs` (printed at every Claude session start). The history of passes: `git log` (the commit messages; the CHANGELOG was retired 2026-10-07, `docs/archive/`).
 
-This is the single place that says where every card stands. **Every pass moves its card before it ends** (no session log: the CHANGELOG and git are the history). It works like a Jira board in one file:
+This is the single place that says where every card stands. **Every pass moves its card before it ends** (no session log: git is the history). It works like a Jira board in one file:
 
 - a card has an ID (`CS-###`), a status column, an area, and links to the docs;
 - a card moves between columns; it is never deleted (DONE and REJECTED keep the history).
@@ -25,7 +25,7 @@ machine, the live build, Project_0's repo) are in `docs/guide/working.md`, "The 
 
 **Still to be settled** (A/B switches left in the game; AGENTS §4: they go once the user picks): pause → Try options, cut down to the bodies on 2026-10-06 (Both: Reactive everything (off: the one piece, approved; on: the one piece with the hits' rock, every hero's heavy hits throwing and the clutter (the clutter approved, the ragdoll removed)): CS-224; Clyde's Kit (the gun, or the shotgun, the heavy rebuilt): CS-222; nothing else to pick (both designs final, 2026-10-07); hidden at their defaults: the old outfits, how the suit is built and Clyde's old bodies, to remove now the designs are done; what hits freeze on and the overheads' path, for the animation pass); Settings → Poses (Codex's refined crouches and landings, charge sparks at the sword: off, to try); Settings → HUD → Classic damage numbers (the data style is the default); Settings → HUD → HUD style (readouts, the default; status line; classic: CS-202); Settings → HUD → Earth's ring on the equator (off: the inclined station; CS-202); Settings → Sound → Cached sounds (on; the user to confirm it sounds the same); Settings → Characters → Ink silhouettes (the capsule heroes, kept to compare until the shadows are approved). Kept on purpose as choices: Classic sounds, the parry's darkness. (The level 3 press mode is gone: timed presses are how it works, 2026-10-05.) Removed 2026-10-03: the original Flame Dance (its dragon, its sounds, two settings, N in the Playground).
 
-**Ownership (2026-10-05):** Codex is no longer involved; Claude Code owns everything, its destruction work included (CS-181, CS-192, CS-215; the old brief `docs/tasks/CODEX_CS-181_SHAPED_DESTRUCTION.md` is history).
+**Ownership (2026-10-05):** Codex is no longer involved; Claude Code owns everything, its destruction work included (CS-181, CS-192, CS-215; the old brief is in `docs/archive/tasks/`).
 
 ## 1. NEEDS THE USER (blocked on a decision)
 
@@ -148,7 +148,7 @@ machine, the live build, Project_0's repo) are in `docs/guide/working.md`, "The 
 
 ## 4. TO TEST (built, checked by script, waiting for the user's hands)
 
-`docs/TO_TEST.md` holds only what hasn't been played. What's been played is in `docs/TESTED.md` with the verdicts.
+`docs/TO_TEST.md` holds only what hasn't been played. What's been played and approved moves to §5 (DONE) with the user's words; the old verdicts are in `docs/archive/TESTED.md`.
 
 | ID     | Batch | Date | Items |
 | ------ | ----- | ---- | ----- |
@@ -209,6 +209,7 @@ machine, the live build, Project_0's repo) are in `docs/guide/working.md`, "The 
 | Reactive enemies (CS-224) | 2026-10-07, played with Clyde's heavy: "I love the enemies tumbling SO much! Why did we not have this before! ENEMIES SHOULD HAVE BEEN THIS REACTIVE TO EVERYTHING"; the shotgun at point blank throwing them ("I ADDORE that the shotgun at point blank sends enemies flying too!"); the wall splats ("I love that they stick to the wall too, IT'S SO GOOD!"). `js/bodies.js`: thrown, tumbling, skidding, lying, getting up, pinned to walls, knocking each other down; the whole body when killed by force. The shotgun "the most fun weapon he has". (The get-up redone the same day, after "getting back up animation for enemies is even worse": a spring to the feet) |
 | Clyde, all shotgun (CS-222) | 2026-10-07: "This is incredible, so much fun, especially him having seemingly infinite jumps, dashes and slide boosts thanks to his shotgun back shots ... BUT THIS IS GREAT!" `js/heavy.js`, `js/clyde.js` (Try options → Clyde → Kit → the shotgun): the shotgun ladder; the blasts that move him (Shift fires one behind him, a jump in the air one under him, Shift in a slide one behind). Not their look yet: "it just looks like he's farting" |
 | Clyde's drum (CS-222) | 2026-10-07: "I LOVE THE DRUM SO MUCH" (the shotgun's third rung, from 30 parries: 24 shells, held it fires) |
+| Tombaugh destruction (CS-185) | "INCREDIBLE work on destruction! It's soo good!" (with "need a bit more fx and sfx work": CS-192) |
 | Reactive props (CS-224) | 2026-10-07: "Props reacting is nice, it's funny, I like it alot." `js/bodies.js` (Props, Try options → Both → Reactive everything): a prop hit and surviving is shoved, tumbles and slides, takes the legs of whoever it meets and settles where it stops; thrown or kicked by Clyde it breaks where it lands |
 | Clyde's body (CS-208) | **His suit body** (S, on the one skin), 2026-10-06, tested in game: "it looks INCREDIBLE compared to everything so far" |
 | Clyde's hair (CS-208) | **F, the slicked-back volume with points flicking out behind**, 2026-10-06: "the one with points, it looks great from the side too" (then flowing on their own spring, as asked) |

@@ -3,7 +3,7 @@
 // Tabs: Sound (hear any sound alone, see it, build new ones from layers), Particles (fire and tune any effect),
 // Cloth (the scarf, hair and tails live, and a cape prototype), Motion (pause, step, slow, and the blade's path and
 // speed on any attack), Music (your own tracks and stems, mixed by the fight's heat, cuts on the bar).
-// ` (backquote) hides the panel. The research behind each tab is in docs/TOOLING.md §5.
+// ` (backquote) hides the panel. The research behind each tab is in docs/archive/TOOLING.md §5.
 // Everything here works on the running game from outside: it wraps, it never edits the game's files.
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 while (typeof Game === 'undefined' || typeof R === 'undefined' || !R.renderer || typeof Menu === 'undefined') await sleep(50);

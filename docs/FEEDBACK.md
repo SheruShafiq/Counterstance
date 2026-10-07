@@ -2,7 +2,14 @@
 
 Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WONDERING.md`) lands here with where it went, so nothing is silently dropped (AGENTS §2: "Address every item"). `node dev/tools/feedback.mjs` lists any line of `TEST_FEEDBACK.md` that isn't here yet (and `node dev/check.mjs` warns about it). Newest batch first. The user's words are quoted exactly; a status is one of **built** (and where), **approved** (nothing to do), **open** (the card), **question** (QUESTIONS #), **noted** (no action, and why).
 
-Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
+Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
+
+## 2026-10-07 (in chat): the docs, legacy or needed
+
+| # | The user | Status |
+|---|---|---|
+| FB-380 | "How much of the documentation history is technically irrelevant for the agent to their best job? There's alot of documentation in this project and Iam not certain if all of it's necassary and not just legacy fun facts." | **answered**: ~2 MB of text, but a session loads ~8k tokens; the cost was stale docs that still sounded in charge (OVERVIEW) and writing every pass into 4-6 files |
+| FB-381 | "Sounds good I like all the suggestions and recommendations" | **built** `docs/archive/` (the CHANGELOG, OVERVIEW, VISION, TOOLING, TESTED, the audit, Codex's briefs, June's docs; its README says why each); the CHANGELOG retired: the commit message carries Asked / Checked / Not checked (AGENTS §6), the digest shows the last three; TOOLING's reference pipeline moved into `docs/guide/testing.md`; TESTED's one approval missing from BOARD §5 (Tombaugh destruction) added |
 
 ## 2026-10-07 (in chat): the parry vision, the chain's speed
 

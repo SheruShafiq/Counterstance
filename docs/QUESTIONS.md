@@ -2,7 +2,7 @@
 
 Everything not yet decided, after the answers of 2026-09-25. Answered questions have moved into `GDD.md`. Numbering restarts here.
 
-## Open (2026-10-05, the sweep; details in docs/AUDIT_2026-10-05.md §7)
+## Open (2026-10-05, the sweep; details in docs/archive/AUDIT_2026-10-05.md §7)
 
 139. **The 55 ms freeze cap: parries only, or every freeze?** Today only the parry is capped. Kills stop for up to 160 ms, Vee's finisher 140 ms, the dive up to 300 ms, and a guard break during level 3 for 60 ms.
 140. **The touch "Camera follows you" assist** (on by default) turns the camera by itself: with the stick held sideways it spins about 120° a second. Keep it, make it opt-in, or remove it (rule 5)?
@@ -125,7 +125,7 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 119. **Answered 2026-10-02: all code.** "We can't involve third party sfx, unless u can avail them yourself somehow. I rely on you for all content generation." (Was: all code on the new kit, or real recordings mixed in.)
 120. **Answered 2026-10-02: yes, with a toggle.** "let's revamp them with the new system ... Feel free to rebuild the sfx, and give me a toggle to switch back and forth between the two." Built: 67 actions, Settings → Audio → Classic sounds (CS-161).
 
-## Open (2026-10-01, the tooling pass; details in docs/TOOLING.md)
+## Open (2026-10-01, the tooling pass; details in docs/archive/TOOLING.md)
 
 115. **Answered 2026-10-01: "No, no github checks".** Sessions run the check before pushing; nothing on GitHub. (Was: should a failed check stop a deploy, with GitHub running it on every push?)
 116. **Asked again, plainly (2026-10-01; the first time the answer was "What?"):** when you restart the Playground, a couple of tiny internal values from your last fight stay behind. Example: which of the parry animations plays next. You'd never notice it while playing; it only makes my automatic tests a little less repeatable. **May I reset them on restart?** It changes nothing you can see or feel. (CS-149)

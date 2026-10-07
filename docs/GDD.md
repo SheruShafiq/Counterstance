@@ -12,12 +12,10 @@ Every decision is marked:
 
 **Companion files:**
 - `QUESTIONS.md`: every open question, including the parked lore ones.
-- `OVERVIEW.md`: the game walked from launch to credits.
 - `RESEARCH.md`: notes on the references.
 - `LORE.md`: the story, world and characters, in progress.
 - `PROJECT0.md`: the Project_0 canon (world, plot, characters) that Counterstance lives in and must never contradict.
-- `CHANGELOG.md`: every implementation pass.
-- `VISION.md`: historical.
+- Every implementation pass: the git log (`git log`; the old CHANGELOG and VISION.md are in `archive/`).
 
 Last full update: 2026-09-25 (the answers to the 131 questions).
 
@@ -80,7 +78,7 @@ An outside review (another Claude Code session, 2026-09-28) found places where t
 | Healing | **Parries heal nothing. The story heals nothing** (only the heal ability, with Weight). **Arcade:** a cleared wave brings you up to **at least 40%** (never down, never past what you had). The user, 2026-09-28 | 5, and the code's old +1 per parry and +35 per wave |
 | The dodge | **Only the standing backstep dodges**; a dash in any direction (or in the air) has no dodge in it, so dashing into a blow takes it. A backstep that dodges nothing leaves you **winded** for 1.2 s: another backstep then is a quarter-speed stumble with no dodge, and re-arms the winded state. A backstep that reads a blow costs nothing and keeps the reward (the slow beat and the riposte). The user, 2026-09-28: "a one off here and there life saver", never "an actual good way out" | 4.7 "every dash opens the dodge window" |
 | Controls | **E** Counter (hold), **Q** abilities (hold to choose, tap to use), **F** use and pour, **arrow keys** turn the camera. There is no hero switching. Gamepad: X attack, Y Counter, LB abilities, **L3 use and pour** (moved off X on 2026-09-28: it made every cut cast the ready ability) | 7's keyboard table (Q Counter, E abilities, arrows switch heroes) |
-| Solo | Your partner is on **autopilot**, always present, no switching (STORY v2) | Pillar 9 ("an AI you can take control of"), OVERVIEW |
+| Solo | Your partner is on **autopilot**, always present, no switching (STORY v2) | Pillar 9 ("an AI you can take control of"), OVERVIEW (archived) |
 | Weapons | Vee: one sword. Clyde: ranged (gun combat still to design) | 3.7 "one sword per hero" |
 | Tone | Much less edgy than before (STORY v2) | LORE 8 "Yoko Taro all the way" |
 | Revive | Any of: the Revive ability (12 Weight, from 40 m), standing beside a downed partner (about 1.6 s), getting up alone after 15 s, and a cleared Arcade wave (co-op passes 2-3, at the user's request) | 6.3 "only the revive ability" |

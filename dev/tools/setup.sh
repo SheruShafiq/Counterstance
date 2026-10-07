@@ -23,4 +23,4 @@ M=dev/models/pose_landmarker_heavy.task
 echo "── checking"
 dev/.venv/bin/python -c "import mediapipe, cv2; print('mediapipe', mediapipe.__version__, '· opencv', cv2.__version__)"
 node dev/tools/clip-lint.mjs | head -1
-echo "ready: node dev/check.mjs · node dev/tools/run.mjs dev/scenarios/smoke.js · docs/TOOLING.md §6 for references"
+echo "ready: node dev/check.mjs · node dev/tools/run.mjs dev/scenarios/smoke.js · docs/guide/testing.md for references"

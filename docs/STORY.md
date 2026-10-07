@@ -590,7 +590,7 @@ The existing **Night One** (the Burning Ward, Kagerō) was built before the lore
 
 ## 5. Progression: no skill tree, three honest things
 
-A skill tree would put a number between the player and the parry, and the design already rejects stats, gear and stamina (OVERVIEW). **Recommendation:**
+A skill tree would put a number between the player and the parry, and the design already rejects stats, gear and stamina (GDD). **Recommendation:**
 
 1. **The story unlocks movement and systems, diegetically:**
    - the parry field (vignette 2);

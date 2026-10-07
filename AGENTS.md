@@ -127,12 +127,12 @@ can judge is feel and taste: that is the user's, through options they pick from.
 
 ## 6. Documentation: the minimum per pass
 
-- **Always:** one entry at the top of `docs/CHANGELOG.md` (about 15 lines: **Asked** in the user's words, **Built**, **Checked**,
-  **Not checked**) and the card moved on `BOARD.md`.
+- **Always:** the commit message is the record (no CHANGELOG since 2026-10-07: it repeated the commits): the subject says what
+  was built, the body has **Asked:** (the user's words), **Checked:**, **Not checked:** (a few lines). And the card moved on `BOARD.md`.
 - **When it applies:** `docs/FEEDBACK.md` (new feedback), `docs/GDD.md` (the design changed), `docs/QUESTIONS.md` (a decision
   for the user, numbered, plain), `docs/RESEARCH.md` (a reference researched, with links), `docs/TO_TEST.md` (something to play).
 - **Never by hand:** code maps, line counts, board summaries, session logs: `node dev/tools/atlas.mjs`, `node dev/tools/digest.mjs`
-  and git hold them.
+  and git hold them. **`docs/archive/` is history** (the old CHANGELOG, VISION, OVERVIEW, TOOLING, the audit): never instructions.
 - Plain, specific English; absolute dates; the user's words in quotes; numbers where they exist.
 
 ## 7. Where things are
@@ -140,12 +140,11 @@ can judge is feel and taste: that is the user's, through options they pick from.
 | Need | Where |
 |---|---|
 | How the code is built: the repo, load order, singletons, the player, animation, enemies, co-op, update order, units, performance and settings | `docs/guide/architecture.md` |
-| The tools and the harness, in detail | `docs/guide/testing.md` (history: `docs/TOOLING.md`) |
-| Research rules, a change step by step, the docs, two agents in one repo (claim your card, stay in your files, briefs in `docs/tasks/`) | `docs/guide/working.md` |
+| The tools and the harness, in detail | `docs/guide/testing.md` |
+| Research rules, a change step by step, the docs, two agents in one repo (claim your card, stay in your files) | `docs/guide/working.md` |
 | What has gone wrong before | `docs/guide/lessons.md` |
 | Where a name is defined | `node dev/tools/atlas.mjs <Name>` |
 | One section of a big doc | `node dev/tools/doc.mjs <GDD\|RESEARCH\|STORY\|QUESTIONS...> <section or --toc>` |
-| The board, the design (source of truth), the log | `BOARD.md`, `docs/GDD.md`, `docs/CHANGELOG.md` (archives in `docs/changelog/`) |
+| The board, the design (source of truth), the log | `BOARD.md`, `docs/GDD.md`, `git log` (before 2026-10-07: `docs/archive/changelog/`) |
 | Questions, research, feedback, what to play | `docs/QUESTIONS.md`, `docs/RESEARCH.md`, `docs/FEEDBACK.md`, `docs/TO_TEST.md` |
 | The story | `Storyboard.md` (the one living storyboard), `docs/STORY.md`, `docs/LORE.md`, `docs/PROJECT0.md`, `docs/TIMELINE.md` |
-| The 2026-10-05 sweep: what limits the project, and the plan | `docs/AUDIT_2026-10-05.md` |
