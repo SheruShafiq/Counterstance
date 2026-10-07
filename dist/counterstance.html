@@ -17127,6 +17127,9 @@ function frame(now) {
       if (api) return;
       const fonts = document.createElement('link'); fonts.rel = 'stylesheet'; fonts.href = 'https://fonts.googleapis.com/css2?family=Michroma&family=Saira+Condensed:wght@400;500;600&family=JetBrains+Mono:wght@300;400;500;700&display=swap'; document.head.appendChild(fonts);
       // (the loading veil is the code language's own now, in index.html)
+      // the old title stays only as the buttons' backend: solid black, nothing of it painted (it was a see-through gradient over the game's
+      // old 3D backdrop, which showed for a moment on a reload)
+      { const st = document.createElement('style'); st.textContent = '#title { background: #000 !important; } #title > * { visibility: hidden !important; }'; document.head.appendChild(st); }
       host = document.createElement('div'); host.id = 'title3'; host.hidden = true; document.body.appendChild(host);
       root = host.attachShadow({ mode: 'open' }); root.innerHTML = `<style>${"\n:host { --t: #f2f1ec; --t2: rgba(242,241,236,0.74); --t3: rgba(242,241,236,0.45); --t4: rgba(242,241,236,0.28); --sig: #ffffff; }\n/* the accent (2026-10-07: orange out; \"Mint isn't great either\"): white by default, a terminal's own; selection is inverse video */\n:host { position: fixed; inset: 0; z-index: 25; background: #000; overflow: hidden; color: var(--t); font-family: \"JetBrains Mono\", monospace; -webkit-user-select: none; user-select: none; }\n:host([hidden]) { display: none; }\ncanvas { display: block; width: 100%; height: 100%; position: absolute; inset: 0; }\n.ui { position: fixed; inset: 0; pointer-events: none; z-index: 6; }\n.fade { transition: opacity 0.6s; }\n.corner { position: absolute; width: 22px; height: 22px; border: 0 solid var(--t4); }\n.corner.tl { left: 24px; top: 24px; border-width: 1px 0 0 1px; } .corner.tr { right: 24px; top: 24px; border-width: 1px 1px 0 0; }\n.corner.bl { left: 24px; bottom: 24px; border-width: 0 0 1px 1px; } .corner.br { right: 24px; bottom: 24px; border-width: 0 1px 1px 0; }\n.stamp { position: absolute; left: 56px; top: 46px; font: 400 12px/1.8 \"JetBrains Mono\"; color: var(--t3); white-space: pre; }\n.stamp .c { color: var(--t4); } .stamp .k { color: var(--t2); } .stamp .n { color: var(--t); }\n.press { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; font: 600 16px \"Saira Condensed\"; letter-spacing: 0.32em; text-transform: uppercase; color: var(--t); white-space: nowrap; }\n.press::before, .press::after { content: \"\"; width: 46px; border-top: 1px solid rgba(242,241,236,0.35); }\n.press i { width: 7px; height: 7px; background: var(--sig); animation: br 1.4s ease-in-out infinite; }\n@keyframes br { 50% { opacity: 0.2; } }\n.cut { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.6s ease-out; z-index: 4; } .cut.on { opacity: 1; transition: opacity 0.16s ease-in; }\n.skip { position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); font: 400 11px/1 \"JetBrains Mono\"; letter-spacing: 0.08em; color: var(--t4); white-space: nowrap; }\n.foot { position: absolute; right: 56px; bottom: 46px; font: 400 12px/1.8 \"JetBrains Mono\"; color: var(--t4); text-align: right; }\n.foot b { font-weight: 400; color: var(--t3); }\n.lab { position: absolute; font: 400 11px/1.3 \"JetBrains Mono\"; color: var(--t3); white-space: nowrap; transform: translate(8px, -50%); transition: opacity 0.4s; }\n.lab small { display: block; font-size: 10px; color: var(--t4); }\n.lab.hi { color: var(--t); } .lab.hi small { color: var(--t3); }\n.head { position: absolute; font: 400 11px \"JetBrains Mono\"; color: var(--t2); white-space: nowrap; transform: translate(6px, -50%); transition: opacity 0.4s; }\n\n.logo { position: absolute; left: 50%; top: 18%; transform: translate(-50%, -50%); text-align: center; white-space: nowrap; transition: opacity 0.6s; }\n.logo .l { display: none; }\n.logo[data-v=\"1\"] .l1, .logo[data-v=\"3\"] .l3 { display: block; } .logo[data-v=\"2\"] .l2 { display: flex; }\n.l1 { font: 300 clamp(34px, 5vw, 68px)/1 \"JetBrains Mono\"; letter-spacing: -0.02em; }\n.l1 .p { color: var(--t3); margin-right: 0.35em; }\n.l1 .cur { display: inline-block; width: 0.5em; height: 0.82em; margin-left: 0.08em; vertical-align: -0.06em; background: var(--sig); animation: br 1.1s steps(1) infinite; }\n.l2 { align-items: center; justify-content: center; gap: 0.5em; font: 500 clamp(26px, 3.8vw, 50px)/1 \"Saira Condensed\"; letter-spacing: 0.42em; text-transform: uppercase; padding-left: 0.42em; }\n.l2::before, .l2::after { content: \"\"; width: 1.4em; border-top: 1px solid rgba(242,241,236,0.4); }\n.l3 { font: 400 clamp(26px, 3.8vw, 50px)/1 \"Michroma\"; letter-spacing: 0.12em; }\n.l3 sup { font: 400 0.26em \"JetBrains Mono\"; letter-spacing: 0; color: var(--t3); vertical-align: 2.4em; margin-left: 0.4em; }\n.logo.small { left: 56px; top: 50px; transform: none; text-align: left; }\n.logo.small .l1 { font-size: 30px; } .logo.small .l2 { font-size: 22px; justify-content: flex-start; padding-left: 0; } .logo.small .l2::before, .logo.small .l2::after { display: none; } .logo.small .l3 { font-size: 22px; }\n\n/* the menu as a terminal (the user, 2026-10-07: \"Maybe we should make the UI look like operating the terminal???\"): plain words to\n   read, the flags for the developers; the selected line in inverse video, as a shell's own selection */\n.term { position: absolute; left: 56px; bottom: 96px; font: 400 15px/1.75 \"JetBrains Mono\"; color: var(--t2); opacity: 0; transition: opacity 0.5s 0.2s; pointer-events: auto; white-space: pre; }\n.term.on { opacity: 1; }\n.term .ps { color: var(--t3); } .term .hid { opacity: 0; } .term .dim, .term .row, .term .ps2 { transition: opacity 0.12s; } .term .cmd { color: var(--t); } .term .dim { color: var(--t4); }\n.term .row { display: grid; grid-template-columns: 22px 136px minmax(0, 430px) auto; column-gap: 18px; align-items: baseline; padding: 1px 10px 1px 0; cursor: pointer; }\n.term .row .d { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.term .row b { font-weight: 700; color: var(--t); font-size: 18px; } .term .row .d { color: var(--t3); } .term .row .f { color: var(--t4); }\n.term .row.off b, .term .row.off .d { opacity: 0.4; } .term .row.on { background: var(--sig); } .term .row.on * { color: #000 !important; }\n.term .cur { display: inline-block; width: 0.6em; height: 1.05em; vertical-align: -0.2em; background: var(--sig); animation: br 1.1s steps(1) infinite; }\n.where { position: absolute; right: 56px; bottom: 46px; text-align: right; font: 400 12px/1.8 \"JetBrains Mono\"; color: var(--t3); opacity: 0; transition: opacity 0.6s 0.4s; white-space: pre; }\n.where b { font-weight: 400; color: var(--t); }\n.where.on { opacity: 1; }\n.again { position: absolute; right: 56px; top: 46px; font: 400 12px \"JetBrains Mono\"; color: var(--t3); opacity: 0; transition: opacity 0.6s 1s; pointer-events: auto; cursor: pointer; }\n.again.on { opacity: 1; }\n.boot { position: fixed; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; gap: 14px; background: transparent; font: 400 18px \"JetBrains Mono\"; color: var(--t); transition: opacity 1.2s; cursor: pointer; }\n.boot .bp { color: var(--t3); margin-right: 0.6em; } .boot .bc { display: inline-block; width: 0.6em; height: 1.05em; margin-left: 0.15em; vertical-align: -0.2em; background: var(--sig); animation: br 1.1s steps(1) infinite; }\n.boot small { font: 600 12px \"Saira Condensed\"; letter-spacing: 0.32em; text-transform: uppercase; color: var(--t3); }\n.boot.gone { opacity: 0; pointer-events: none; }\n@media (max-width: 700px), (max-height: 450px) {\n  .stamp, .lab small { display: none; } .foot { right: 28px; bottom: 18px; font-size: 10px; }\n  .logo { top: 16%; } .press { bottom: 9%; }\n  .term { left: 28px; bottom: 16px; font-size: 12px; line-height: 1.6; } .term .row { grid-template-columns: 18px 96px minmax(0, 260px); column-gap: 10px; } .term .row .f { display: none; } .term .row b { font-size: 14px; }\n  .where { right: 28px; bottom: 18px; font-size: 10px; } .again { right: 28px; top: 18px; }\n  .logo.small { left: 28px; top: 20px; } .logo.small .l1 { font-size: 20px; } .logo.small .l2, .logo.small .l3 { font-size: 15px; }\n}\n"}</style>${"\n<canvas id=\"c\"></canvas>\n<div class=\"boot\" id=\"boot\"></div>\n<div class=\"cut\" id=\"cut\"></div>\n<div class=\"ui\" id=\"ui\">\n  <div class=\"corner tl\"></div><div class=\"corner tr\"></div><div class=\"corner bl\"></div><div class=\"corner br\"></div>\n  <div class=\"stamp fade\" id=\"stamp\"><span class=\"c\">// sol \u00b7 to scale \u00b7 epoch </span><span class=\"n\" id=\"epoch\">7755.000</span>\n<span class=\"k\">sun.v</span>      = <span class=\"n\">246</span> km/s <span class=\"c\">\u2192 cygnus, 60.6\u00b0 off the ecliptic</span>\n<span class=\"k\">time.scale</span> = <span class=\"n\" id=\"rate\">1 h/s</span>\n<span class=\"k\">target</span>     = <span class=\"n\" id=\"tgt\">earth</span></div>\n  <div class=\"logo fade\" id=\"logo\" data-v=\"1\">\n    <div class=\"l l1\"><span class=\"p\">&gt;</span>counterstance<span class=\"cur\"></span></div>\n    <div class=\"l l2\">Counterstance</div>\n    <div class=\"l l3\">COUNTERSTANCE<sup>v7755</sup></div>\n  </div>\n  <div class=\"press fade\" id=\"press\"><i></i>Press any key</div>\n  <div class=\"skip fade\" id=\"skip\" style=\"opacity:0\">press any key to skip</div>\n  <div class=\"foot fade\" id=\"foot\"><b>build 0.9.7755</b> \u00b7 a1f3c9e</div>\n  <div class=\"term\" id=\"term\"><span class=\"ps\">tombaugh@pluto:~$</span> <span class=\"cmd\" id=\"typed\"></span>\n<span class=\"dim\">usage: counterstance &lt;command&gt; [flags]</span>\n\n<div id=\"rows\"></div>\n<span class=\"ps ps2\">tombaugh@pluto:~$</span></div>\n  <div class=\"where\" id=\"where\"><b>pluto</b> \u00b7 tombaugh, 11\u00b0N \u00b7 night\n<span id=\"wr\">r = 39.0 au \u00b7 light from earth 5.4 h</span></div>\n  <div class=\"again\" id=\"again\">\u25b8 replay()</div>\n</div>\n"}`;
       try { api = setup(); this.on = true; } catch (e) { console.error('title', e); host.remove(); api = null; this.on = false; }
@@ -17202,12 +17205,31 @@ const UISkin = {
   .try-g { color: var(--paper) !important; } .try-h { font: 700 17px/1.2 var(--mono) !important; }
   .try-row .mi[aria-pressed="true"] { background: var(--paper) !important; } .try-row .mi[aria-pressed="true"] * { color: #000 !important; }
   kbd { font-family: var(--mono); background: transparent; color: var(--paper); box-shadow: inset 0 0 0 1px rgba(242,241,236,0.45); }
-  #coop .box { font-family: var(--mono); border-radius: 3px; }
-  #coop h2 { font-family: "Saira Condensed", sans-serif !important; }
+  /* the co-op panel as a terminal session (2026-10-07, "Redo the ones that aren't done yet"): a window with its path, the heading a
+     command, the fields typed into on a line, the buttons bracketed, the status a log line, the how-to a comment. net.js keeps the markup */
+  #coop { background: rgba(0,0,0,0.74) !important; backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); font: 400 13px/1.6 var(--mono) !important; }
+  #coop .box { background: #050506 !important; border: 1px solid var(--sk-faint) !important; border-radius: 3px; padding: 0 24px 18px !important; box-shadow: 0 24px 80px rgba(0,0,0,0.65); }
+  #coop .box::before { content: "●  ●  ●    ~/counterstance/coop — ssh tombaugh"; display: block; margin: 0 -24px 16px; padding: 9px 14px; border-bottom: 1px solid var(--sk-faint); font: 400 12px/1 var(--mono); color: var(--sk-dim); letter-spacing: 0.02em; white-space: pre; }
+  #coop h2 { font: 600 16px/1.3 var(--mono) !important; letter-spacing: 0.02em !important; text-transform: none !important; }
+  #coop h2::before { content: "$ "; color: var(--sk-dim); } #coop h2 b { color: #ff8fb0; font-weight: 400; }
+  #coop p { color: var(--sk-dim) !important; font-size: 12.5px; } #coop p::before { content: "# "; color: rgba(242,241,236,0.3); }
+  #coop label.lab { width: auto !important; min-width: 70px; color: var(--sk-dim) !important; font: 400 13px var(--mono) !important; letter-spacing: 0 !important; text-transform: lowercase !important; }
+  #coop label.lab::after { content: " ="; }
+  #coop input.field { background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--sk-faint) !important; border-radius: 0; font: 600 18px/1.2 var(--mono) !important; letter-spacing: 0.12em !important; color: #9fd8ff !important; padding: 6px 2px !important; caret-color: #f2f1ec; }
+  #coop input.field:focus { outline: none; border-bottom-color: var(--paper) !important; } #coop input.name { font-size: 14px !important; letter-spacing: 0.04em !important; text-transform: none !important; }
+  #coop button { font: 500 13px/1 var(--mono) !important; letter-spacing: 0.02em !important; text-transform: lowercase !important; background: transparent !important; color: var(--paper) !important; box-shadow: inset 0 0 0 1px rgba(242,241,236,0.35) !important; border-radius: 2px; padding: 9px 14px !important; }
+  #coop button::before { content: "[ "; color: var(--sk-dim); } #coop button::after { content: " ]"; color: var(--sk-dim); }
+  #coop #co-connect-room, #coop button:hover { background: var(--paper) !important; color: #000 !important; } #coop #co-connect-room::before, #coop #co-connect-room::after, #coop button:hover::before, #coop button:hover::after { color: #000; }
+  #coop .status { color: #ffd27a !important; font-size: 13px; } #coop .status:not(:empty)::before { content: "> "; color: var(--sk-dim); }
+  #coop .how { color: var(--sk-dim) !important; border-top-color: var(--sk-faint) !important; font-size: 12px !important; } #coop .how::before { content: "// "; } #coop .how b { color: #ff8fb0 !important; }
+  #coop textarea { background: transparent !important; border: 1px solid var(--sk-faint) !important; color: #9fd8ff !important; font-family: var(--mono) !important; }
+  #coop summary { font-family: var(--mono); color: var(--sk-dim) !important; } #coop .k { color: #ffd27a !important; }
+  #coop input[type="checkbox"] { width: 34px; height: 18px; }
+  #co-badge { font-family: var(--mono) !important; letter-spacing: 0.04em !important; text-transform: lowercase; }
   #townmenu h2 { font: 600 30px/1 "Saira Condensed", sans-serif; letter-spacing: 0.14em; text-transform: uppercase; }
   `,
   // the path each window shows: where you are, as a developer would see it
-  PATHS: { pause: '~/counterstance — paused (^Z)', dead: '~/counterstance — exited, code 1', victory: '~/counterstance — exited, code 0', options: '~/.config/counterstance', howto: 'man counterstance', pgmenu: '~/counterstance/playground', try: '~/counterstance/try --options', tune: '~/counterstance/tune.json', townmenu: '~/tombaugh' },
+  PATHS: { pause: '~/counterstance — paused (^Z)', dead: '~/counterstance — exited, code 1', victory: '~/counterstance — exited, code 0', options: '~/.config/counterstance', howto: 'man counterstance', pgmenu: '~/counterstance/playground', try: '~/counterstance/try --options', tune: '~/counterstance/tune.json', townmenu: '~/tombaugh — explore' },
   init() {
     const st = document.createElement('style'); st.id = 'skin'; st.textContent = this.CSS; document.head.appendChild(st);
     this.dress(); new MutationObserver(() => this.dress()).observe(document.body, { childList: true }); // menus built later (the town's) get dressed too
@@ -17247,6 +17269,8 @@ const UIShell = {
   .sh-row b { font-weight: 700; font-size: 17px; } .sh-row .d { color: var(--sk-dim); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sh-row .s { color: rgba(242,241,236,0.35); font-size: 12px; }
   .sh-row.on { background: var(--paper); } .sh-row.on * { color: #000 !important; } .sh-row:not(.on):hover { background: rgba(242,241,236,0.08); }
   .sh-row mark { background: none; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+  .sh-grp { font-size: 12px; color: var(--sk-dim); padding: 10px 4px 2px; } .sh-list { max-height: min(56vh, 520px); overflow: auto; scrollbar-width: thin; }
+  .sh-flags { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; font-size: 13px; padding: 2px 0 6px; border-bottom: 1px solid var(--sk-faint); } .sh-flags b { font-weight: 600; padding: 0 4px; }
   .sh-hint { font-size: 12px; color: rgba(242,241,236,0.38); padding-top: 4px; border-top: 1px solid var(--sk-faint); }
   .sh-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--sk-faint); font-size: 13px; }
   .sh-tabs span { padding: 6px 14px; color: var(--sk-dim); cursor: pointer; } .sh-tabs span.on { color: var(--paper); box-shadow: inset 0 -2px 0 var(--paper); }
@@ -17266,38 +17290,57 @@ const UIShell = {
   @media (max-width: 700px), (max-height: 460px) { .sh-view { min-width: 0; } .sh-row { grid-template-columns: 18px auto 1fr; } .sh-row .s { display: none; } .sh-file { max-height: 52vh; font-size: 13px; } }
   `,
   views: {}, cur: null,
+  // every menu that's a tool now; the dev panels joined 2026-10-07 ("Redo the ones that aren't done yet"): the Playground and the town's
+  // menu are palettes like pause, Tuning a tune.toml and Try options a try.toml edited like settings (the co-op panel is styled in skin.js)
+  IDS: ['pause', 'options', 'dead', 'victory', 'howto', 'pgmenu', 'try', 'tune', 'townmenu'], PALETTES: ['pause', 'pgmenu', 'townmenu'], CONFIGS: ['options', 'tune', 'try'],
+  ensure(id) { if (this.views[id]) return; const panel = document.querySelector(`#${id} > .panel`); if (!panel) return; const v = document.createElement('div'); v.className = 'sh-view'; panel.appendChild(v); panel.classList.add('sh-on'); this.views[id] = { panel, el: v, sel: 0 }; },
   init() {
     const st = document.createElement('style'); st.id = 'shell'; st.textContent = this.CSS; document.head.appendChild(st);
-    for (const id of ['pause', 'options', 'dead', 'victory', 'howto']) { const panel = document.querySelector(`#${id} > .panel`); if (!panel) continue; const v = document.createElement('div'); v.className = 'sh-view'; panel.appendChild(v); panel.classList.add('sh-on'); this.views[id] = { panel, el: v, sel: 0 }; }
+    for (const id of this.IDS) this.ensure(id);
     const bb = document.getElementById('binds-body'); if (bb) new MutationObserver(() => { if (this.cur === 'options' && this.file === 'keys') this.render(); }).observe(bb, { childList: true, subtree: true, characterData: true, attributes: true });
   },
   esc: (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'),
   snake: (t) => String(t).trim().toLowerCase().replace(/[·&/]+/g, ' ').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''),
-  opened(id) { this.cur = this.views[id] ? id : null; if (!this.cur) return; const v = this.views[id]; v.sel = 0; v.q = ''; if (id === 'options') this.file = document.getElementById('tab-controls').getAttribute('aria-selected') === 'true' ? 'keys' : 'settings'; this.render(); },
+  opened(id) { this.ensure(id); this.cur = this.views[id] ? id : null; if (!this.cur) return; const v = this.views[id]; v.sel = 0; v.q = ''; if (id === 'options') this.file = document.getElementById('tab-controls').getAttribute('aria-selected') === 'true' ? 'keys' : 'settings'; this.render(); },
   // ── the views ──
   render() {
     const id = this.cur, v = this.views[id]; if (!v) return;
-    if (id === 'pause') this.palette(v); else if (id === 'options') this.config(v); else if (id === 'dead' || id === 'victory') this.log(v, id); else if (id === 'howto') this.man(v);
+    if (this.PALETTES.includes(id)) this.palette(v); else if (this.CONFIGS.includes(id)) this.config(v); else if (id === 'dead' || id === 'victory') this.log(v, id); else if (id === 'howto') this.man(v);
   },
-  palette(v) { // pause: the commands, filtered as you type
-    const all = [...document.querySelectorAll('#pause .menu .mi')].filter((b) => !b.hidden).map((b) => ({ b, k: b.querySelector('.mi-k').textContent.trim().toLowerCase(), d: (b.querySelector('.mi-s') || {}).textContent || '' }));
+  items(id) { // a palette's commands: the old panel's buttons, their words, and (in the Playground) the column they sat in
+    const k = (b) => (b.querySelector('.mi-k') || b).textContent.trim().toLowerCase(), d = (b) => (b.querySelector('.mi-s') || {}).textContent || '';
+    if (id === 'pause') return [...document.querySelectorAll('#pause .menu .mi')].filter((b) => !b.hidden).map((b) => ({ b, k: k(b), d: d(b) }));
+    if (id === 'townmenu') return [...document.querySelectorAll('#townmenu [data-town], #townmenu [data-back]')].map((b) => b.dataset.town ? { b, k: 'cd ' + this.snake(k(b)).replace(/_/g, '-'), d: d(b) } : { b, k: 'back', d: '' });
+    const out = []; for (const nav of document.querySelectorAll('#pgmenu nav.menu')) { const h = nav.previousElementSibling, g = h && h.matches('.sgrp') ? h.textContent.trim().toLowerCase() : 'playground'; for (const b of nav.querySelectorAll('.mi')) if (!b.hidden) out.push({ b, k: k(b).replace(/^\d+ · /, ''), d: d(b), g }); }
+    return out;
+  },
+  flags() { // the Playground's options as flags you click: how many, elite, alien, invulnerable
+    const n = document.getElementById('pg-n'), on = (id) => { const e = document.getElementById(id); return e && e.checked; }, st = [(document.getElementById('pg-state') || {}).textContent, (document.getElementById('pg-power-state') || {}).textContent].filter(Boolean).join(' · ');
+    return `<div class="sh-flags"><span class="sh-dim">summon</span> <span class="sh-x" data-f="pg-n" data-n="-1">‹</span><b>--count ${n ? n.value : 1}</b><span class="sh-x" data-f="pg-n" data-n="1">›</span> <span class="sh-x" data-f="pg-elite">[${on('pg-elite') ? 'x' : ' '}] --elite</span> <span class="sh-x" data-f="pg-alien">[${on('pg-alien') ? 'x' : ' '}] --alien</span> <span class="sh-x" data-f="pg-safe">[${on('pg-safe') ? 'x' : ' '}] invulnerable</span>${st ? `<span class="sh-dim" style="margin-left:auto">${this.esc(st)}</span>` : ''}</div>`;
+  },
+  palette(v) { // pause, the Playground, the town's menu: the commands, filtered as you type
+    const id = this.cur, all = this.items(id);
     const q = v.q.toLowerCase(), hit = (s) => { let i = 0; for (const ch of s) if (ch === q[i]) i++; return i === q.length; }, mark = (s) => { if (!q) return this.esc(s); let i = 0, out = ''; for (const ch of s) { if (ch === q[i]) { out += `<mark>${this.esc(ch)}</mark>`; i++; } else out += this.esc(ch); } return out; };
-    v.items = q ? all.filter((r) => hit(r.k) || r.d.toLowerCase().includes(q)) : all; v.sel = Math.max(0, Math.min(v.sel, v.items.length - 1));
-    const keys = { resume: 'esc', 'quit to title': '', 'co-op': 'F2' };
-    v.el.innerHTML = `<div class="sh-in"><span class="p">›</span><span>${this.esc(v.q)}${v.q ? '' : '<span class="sh-ph">type a command</span>'}<span class="sh-cur"></span></span></div>
-      <div>${v.items.map((r, i) => `<div class="sh-row${i === v.sel ? ' on' : ''}" data-i="${i}"><span>${i === v.sel ? '›' : ''}</span><b>${mark(r.k)}</b><span class="d">${this.esc(r.d)}</span><span class="s">${keys[r.k] || ''}</span></div>`).join('') || '<div class="sh-dim">no command matches</div>'}</div>
-      <div class="sh-hint">type to filter · ↑↓ or click · enter run · <span class="sh-x" data-close>esc resume</span></div>`;
+    v.items = q ? all.filter((r) => hit(r.k) || (r.g && hit(r.g + ' ' + r.k)) || r.d.toLowerCase().includes(q)) : all; v.sel = Math.max(0, Math.min(v.sel, v.items.length - 1));
+    const keys = { resume: 'esc', 'quit to title': '', 'co-op': 'F2' }, ph = { pause: 'type a command', pgmenu: 'go to, summon, hazards, fights, powers…', townmenu: 'cd to a place' }[id], back = id === 'pause' ? 'esc resume' : 'esc back';
+    let g0 = null; const rows = v.items.map((r, i) => { const head = !q && r.g && r.g !== g0 ? `<div class="sh-grp">## ${this.esc(r.g)}</div>` : ''; g0 = r.g; return `${head}<div class="sh-row${i === v.sel ? ' on' : ''}" data-i="${i}"><span>${i === v.sel ? '›' : ''}</span><b>${mark(r.k)}</b><span class="d">${this.esc(r.d)}</span><span class="s">${id === 'pause' ? keys[r.k] || '' : q && r.g ? this.esc(r.g) : ''}</span></div>`; }).join('');
+    { const l0 = v.el.querySelector('.sh-list'); if (l0) v.scroll = l0.scrollTop; }
+    v.el.innerHTML = `<div class="sh-in"><span class="p">›</span><span>${this.esc(v.q)}${v.q ? '' : `<span class="sh-ph">${ph}</span>`}<span class="sh-cur"></span></span></div>${id === 'pgmenu' ? this.flags() : ''}
+      <div class="sh-list">${rows || '<div class="sh-dim">no command matches</div>'}</div>
+      <div class="sh-hint">type to filter · ↑↓ or click · enter run · <span class="sh-x" data-close>${back}</span></div>`;
     v.el.querySelector('[data-close]').onclick = (e) => { e.stopPropagation(); Menu.goBack(); };
+    v.el.querySelectorAll('[data-f]').forEach((f) => { f.onclick = (e) => { e.stopPropagation(); const inp = document.getElementById(f.dataset.f); if (inp) this.nudge(inp, +(f.dataset.n || 1)); this.palette(v); }; });
     this.clicks(v, () => this.run(v));
     v.el.querySelector('.sh-in').onclick = (e) => e.stopPropagation();
+    const list = v.el.querySelector('.sh-list'); if (list) { list.scrollTop = v.scroll || 0; list.onscroll = () => { v.scroll = list.scrollTop; }; const on = list.querySelector('.sh-row.on'); if (on && v.keyed) { on.scrollIntoView({ block: 'nearest' }); v.keyed = false; v.scroll = list.scrollTop; } }
   },
   // rows answer the mouse as well as the keys (2026-10-07: "they should also still be clickable"): a hover moves the highlight in place
   // (re-rendering under the pointer split a click's press and release across two rows, so it never counted), a click runs it
   clicks(v, run) { const rows = [...v.el.querySelectorAll('.sh-row')]; rows.forEach((el) => { el.onpointerenter = () => { v.sel = +el.dataset.i; rows.forEach((r) => { const on = r === el; r.classList.toggle('on', on); r.firstElementChild.textContent = on ? '›' : ''; }); }; el.onclick = (e) => { e.stopPropagation(); v.sel = +el.dataset.i; run(); }; }); },
-  config(v) { // settings.toml and keybindings.json, edited in place
-    const lines = []; let n = 0;
-    if (this.file === 'settings') {
-      for (const el of document.querySelectorAll('#pane-settings .opt-scroll > *')) {
+  config(v) { // settings.toml and keybindings.json; tune.toml (Tuning); try.toml (Try options): edited in place
+    const lines = [], id = this.cur, file = id === 'options' ? this.file : id; let n = 0;
+    if (file === 'settings' || file === 'tune') {
+      for (const el of document.querySelectorAll(file === 'tune' ? '#tune-rows > *' : '#pane-settings .opt-scroll > *')) {
         if (el.matches('.sgrp')) { if (lines.length) lines.push({ t: 'blank' }); lines.push({ t: 'sec', html: `<span class="sec">[${this.snake(el.textContent)}]</span>` }); continue; }
         if (!el.matches('.set') || el.hidden || getComputedStyle(el).display === 'none' && !el.closest('.sh-on')) continue;
         const inp = el.querySelector('input, select'); if (!inp) continue;
@@ -17308,6 +17351,14 @@ const UIShell = {
         else val = out && out.textContent ? out.textContent : inp.value;
         lines.push({ t: 'set', inp, d: d || label, html: `<span class="k">${this.snake(label)}</span> = <span class="${cls}">${this.esc(val)}</span>${inp.type === 'checkbox' ? '<span class="arrow">  ⏎ toggle</span>' : '<span class="arrow">  <b data-n="-1">‹</b><b data-n="1">›</b></span>'}` });
       }
+      if (file === 'tune') { lines.push({ t: 'blank' }); lines.push({ t: 'act', btn: 'tune-reset', d: 'every number back to its default', html: '<span class="c">// </span><span class="k">reset to defaults</span>' }); }
+    } else if (file === 'try') {
+      for (const el of document.querySelectorAll('#try-rows > *')) {
+        if (el.matches('.try-g')) { if (lines.length) lines.push({ t: 'blank' }); lines.push({ t: 'sec', html: `<span class="sec">[${this.snake(el.textContent)}]</span>` }); continue; }
+        if (!el.matches('.try-row')) continue; const opts = [...el.querySelectorAll('.try-opt')], on = opts.find((b) => b.getAttribute('aria-pressed') === 'true');
+        lines.push({ t: 'opt', row: el, d: (el.querySelector('.try-what') || {}).textContent || '', html: `<span class="k">${this.snake((el.querySelector('.try-h') || {}).textContent || '')}</span> = <span class="v">"${this.esc(on ? on.textContent.trim().toLowerCase() : '')}"</span><span class="arrow">  <b data-n="-1">‹</b><b data-n="1">›</b></span><span class="c">  # ${opts.map((b) => this.esc(b.textContent.trim().toLowerCase())).join(' | ')}</span>` });
+      }
+      lines.push({ t: 'blank' }); lines.push({ t: 'act', btn: 'try-copy', d: (document.getElementById('try-copied') || {}).textContent || 'one line with every pick, to paste into the chat', html: '<span class="c">// </span><span class="k">copy my picks</span>' });
     } else {
       lines.push({ t: 'sec', html: '<span class="c">// keyboard · mouse, gamepad. enter: rebind the selected one</span>' }); lines.push({ t: 'sec', html: '{' });
       for (const tr of document.querySelectorAll('#binds-body tr')) {
@@ -17317,26 +17368,27 @@ const UIShell = {
         lines.push({ t: 'bind', bs, d: tds[0].textContent, html: `  <span class="k">"${this.snake(tds[0].textContent.split(/[(·]/)[0])}"</span>: [${names.map((nm, i) => `<span class="v" data-c="${i}"${i === col ? ' data-col' : ''}>"${nm}"</span>`).join(', ')}],` });
       }
       lines.push({ t: 'sec', html: '}' }); lines.push({ t: 'blank' });
-      lines.push({ t: 'reset', d: 'every binding back to its default', html: '<span class="c">// </span><span class="k">reset to defaults</span>' });
+      lines.push({ t: 'act', btn: 'bind-reset', d: 'every binding back to its default', html: '<span class="c">// </span><span class="k">reset to defaults</span>' });
     }
-    v.lines = lines; const pick = lines.map((l, i) => ['set', 'bind', 'reset'].includes(l.t) ? i : -1).filter((i) => i >= 0); v.pick = pick;
+    v.lines = lines; const pick = lines.map((l, i) => ['set', 'bind', 'act', 'opt'].includes(l.t) ? i : -1).filter((i) => i >= 0); v.pick = pick;
     v.sel = Math.max(0, Math.min(v.sel, pick.length - 1)); const on = pick[v.sel];
-    const msg = this.file === 'keys' ? (document.getElementById('bind-msg') || {}).textContent : '';
+    const msg = file === 'keys' ? (document.getElementById('bind-msg') || {}).textContent : '';
     { const f0 = v.el.querySelector('.sh-file'); if (f0) v.scroll = f0.scrollTop; }
-    v.el.innerHTML = `<div class="sh-tabs"><span data-f="settings" class="${this.file === 'settings' ? 'on' : ''}">settings.toml</span><span data-f="keys" class="${this.file === 'keys' ? 'on' : ''}">keybindings.json</span><span class="sh-faint sh-x" data-close style="margin-left:auto">tab switches · esc saves and closes ×</span></div>
+    const tabs = id === 'options' ? `<span data-f="settings" class="${file === 'settings' ? 'on' : ''}">settings.toml</span><span data-f="keys" class="${file === 'keys' ? 'on' : ''}">keybindings.json</span>` : `<span class="on">${file}.toml</span>`;
+    v.el.innerHTML = `<div class="sh-tabs">${tabs}<span class="sh-faint sh-x" data-close style="margin-left:auto">${id === 'options' ? 'tab switches · ' : ''}esc saves and closes ×</span></div>
       <div class="sh-file">${lines.map((l, i) => `<div class="sh-ln${i === on ? ' on' : ''}${l.t === 'bind' && l.bs && [...l.bs].some((b) => b.classList.contains('wait')) ? ' wait' : ''}" data-l="${i}"><i>${++n}</i><span>${l.html || ''}</span></div>`).join('')}</div>
       <div class="sh-doc">${this.esc(msg || (lines[on] && lines[on].d) || '')}</div>`;
     v.el.querySelectorAll('.sh-tabs span[data-f]').forEach((t) => { t.onclick = (e) => { e.stopPropagation(); this.switchFile(t.dataset.f); }; });
     v.el.querySelector('[data-close]').onclick = (e) => { e.stopPropagation(); Menu.goBack(); };
     // one click does it: a switch flips, ‹ › step a value, a key's name starts its rebind; anywhere else on a line selects it
     v.el.querySelectorAll('.sh-ln').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); const k = pick.indexOf(+el.dataset.l); if (k < 0) return; v.sel = k; const l = lines[+el.dataset.l], n = e.target.closest('[data-n]'), c = e.target.closest('[data-c]');
-      if (l.t === 'set' && n) { this.nudge(l.inp, +n.dataset.n); this.config(v); } else if (l.t === 'set' && l.inp.type === 'checkbox' || l.t === 'reset') this.enter(v); else if (l.t === 'bind' && c) { v.col = +c.dataset.c; this.enter(v); } else this.config(v); };
+      if (l.t === 'set' && n) { this.nudge(l.inp, +n.dataset.n); this.config(v); } else if (l.t === 'opt') { this.pickOpt(l.row, n ? +n.dataset.n : 1); this.config(v); } else if (l.t === 'set' && l.inp.type === 'checkbox' || l.t === 'act') this.enter(v); else if (l.t === 'bind' && c) { v.col = +c.dataset.c; this.enter(v); } else this.config(v); };
     });
     // the file keeps where you'd scrolled it when it redraws (it reset to the top, then jumped to the selected line: 2026-10-07, "the menu
     // keeps teleporting around if I stop scrolling and continue scrolling"; the wheel also used to change any slider it passed over); it
     // follows the selection only when the keys moved it
-    const file = v.el.querySelector('.sh-file'); if (file) { file.scrollTop = v.scroll || 0; file.onscroll = () => { v.scroll = file.scrollTop; }; }
-    const onEl = v.el.querySelector('.sh-ln.on'); if (onEl && v.keyed) { onEl.scrollIntoView({ block: 'nearest' }); v.keyed = false; if (file) v.scroll = file.scrollTop; }
+    const box = v.el.querySelector('.sh-file'); if (box) { box.scrollTop = v.scroll || 0; box.onscroll = () => { v.scroll = box.scrollTop; }; }
+    const onEl = v.el.querySelector('.sh-ln.on'); if (onEl && v.keyed) { onEl.scrollIntoView({ block: 'nearest' }); v.keyed = false; if (box) v.scroll = box.scrollTop; }
   },
   log(v, id) { // death: a crash log; victory: a clean exit
     const t = (s) => (document.getElementById(s) || {}).textContent || '', dead = id === 'dead';
@@ -17355,7 +17407,7 @@ const UIShell = {
   },
   // ── acting ──
   run(v) {
-    if (this.cur === 'pause') { const r = v.items && v.items[v.sel]; if (r) r.b.click(); }
+    if (this.PALETTES.includes(this.cur)) { const r = v.items && v.items[v.sel]; if (r) r.b.click(); if (this.cur === 'pgmenu' && Menu.cur === 'pgmenu') this.palette(v); }
     else if (this.cur === 'dead' || this.cur === 'victory') { const a = v.acts[v.sel], b = a && document.getElementById(a[1]); if (b) b.click(); }
   },
   switchFile(f) { this.file = f; const v = this.views.options; v.sel = 0; v.col = 0; v.scroll = 0; Menu.tab(f === 'keys' ? 'controls' : 'settings'); this.render(); },
@@ -17366,24 +17418,25 @@ const UIShell = {
     inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true }));
     if (typeof Sound !== 'undefined' && Sound.ui) Sound.ui();
   },
-  enter(v) { const l = v.lines[v.pick[v.sel]]; if (!l) return; if (l.t === 'set') { this.nudge(l.inp, 1); this.config(v); } else if (l.t === 'bind') { const b = l.bs[v.col || 0]; if (b && !b.classList.contains('fixed')) b.click(); setTimeout(() => this.config(v), 0); } else if (l.t === 'reset') { document.getElementById('bind-reset').click(); this.config(v); } },
+  pickOpt(row, dir) { const opts = [...row.querySelectorAll('.try-opt')], i = opts.findIndex((b) => b.getAttribute('aria-pressed') === 'true'); const b = opts[(i + dir + opts.length) % opts.length]; if (b) b.click(); },
+  enter(v) { const l = v.lines[v.pick[v.sel]]; if (!l) return; if (l.t === 'set') { this.nudge(l.inp, 1); this.config(v); } else if (l.t === 'opt') { this.pickOpt(l.row, 1); this.config(v); } else if (l.t === 'act') { const b = document.getElementById(l.btn); if (b) b.click(); setTimeout(() => this.config(v), 0); } else if (l.t === 'bind') { const b = l.bs[v.col || 0]; if (b && !b.classList.contains('fixed')) b.click(); setTimeout(() => this.config(v), 0); } },
   key(id, code) {
     if (!this.views[id] || id !== this.cur) return false;
     const v = this.views[id], up = code === 'ArrowUp' || code === 'pad:12', down = code === 'ArrowDown' || code === 'pad:13', left = code === 'ArrowLeft' || code === 'pad:14', right = code === 'ArrowRight' || code === 'pad:15', ok = code === 'Enter' || code === 'NumpadEnter' || code === 'pad:0';
     if (code === 'Escape' || code === 'pad:1') return false; // menu.js goes back
-    if (id === 'pause') {
-      if (up || down) { v.sel = Math.max(0, Math.min((v.items || []).length - 1, v.sel + (up ? -1 : 1))); this.palette(v); return true; }
+    if (this.PALETTES.includes(id)) {
+      if (up || down) { v.sel = Math.max(0, Math.min((v.items || []).length - 1, v.sel + (up ? -1 : 1))); v.keyed = true; this.palette(v); return true; }
       if (ok) { this.run(v); return true; }
       if (code === 'Backspace') { v.q = v.q.slice(0, -1); v.sel = 0; this.palette(v); return true; }
       const ch = /^Key([A-Z])$/.exec(code) ? code.slice(3).toLowerCase() : /^Digit(\d)$/.exec(code) ? code.slice(5) : code === 'Space' ? ' ' : code === 'Minus' ? '-' : null;
       if (ch) { v.q += ch; v.sel = 0; this.palette(v); return true; }
       return true;
     }
-    if (id === 'options') {
-      if (code === 'Tab' || code === 'pad:4' || code === 'pad:5') { this.switchFile(this.file === 'keys' ? 'settings' : 'keys'); return true; }
+    if (this.CONFIGS.includes(id)) {
+      if (id === 'options' && code === 'Tab' || code === 'pad:4' || code === 'pad:5') { this.switchFile(this.file === 'keys' ? 'settings' : 'keys'); return true; }
       if (up || down) { v.sel = Math.max(0, Math.min(v.pick.length - 1, v.sel + (up ? -1 : 1))); v.keyed = true; this.config(v); return true; }
       const l = v.lines[v.pick[v.sel]];
-      if ((left || right) && l) { if (l.t === 'set') { this.nudge(l.inp, left ? -1 : 1); this.config(v); } else if (l.t === 'bind') { v.col = left ? 0 : 1; this.config(v); } return true; }
+      if ((left || right) && l) { if (l.t === 'set') { this.nudge(l.inp, left ? -1 : 1); this.config(v); } else if (l.t === 'opt') { this.pickOpt(l.row, left ? -1 : 1); this.config(v); } else if (l.t === 'bind') { v.col = left ? 0 : 1; this.config(v); } return true; }
       if (ok || code === 'Space') { this.enter(v); return true; }
       return true;
     }
@@ -18138,7 +18191,10 @@ const Game = {
   },
   skipBreak() { if (!this.interT) return; this.interT = 0; this.skipHinted = false; this.saveBests(); this.startWave(this.wave + 1); },
   draw(dtReal) {
-    if (this.state === 'title' && Title.covers()) return; // the title (CS-202) covers the screen: nothing of the world to draw under it
+    // the new title (CS-202) replaces the old one's 3D backdrop entirely: while it exists, nothing of the old scene is drawn on the title, even
+    // before it covers the screen or behind settings opened from it (2026-10-07: "for half second I still see the old Ashina backdrop")
+    if (this.state === 'title' && Title.on) { if (!this.titleCleared) { this.titleCleared = true; const r = R.renderer, c0 = r.getClearColor(new THREE.Color()), a0 = r.getClearAlpha(); r.setRenderTarget(null); r.setClearColor(0x000000, 1); r.clear(); r.setClearColor(c0, a0); } return; }
+    this.titleCleared = false;
     Net.muted++; // what's drawn every frame here is drawn on both machines already: don't send it
     try { this.drawScene(dtReal); } finally { Net.muted--; }
   },
@@ -21442,7 +21498,7 @@ const Heavy = {
     const H = P.heavy, G = P.gun; if (!H || !G || G.form) return;
     if (Time.coop && !(P.time - (e.heavyAt ?? -9) < 2.5)) return;
     const n = (KILL_SHELLS[e.type] || 2) + (e.elite ? 1 : 0), c = e.center; G.ammo += n; H.back = { n, t: 0.8 };
-    FX.text(c[0], c[1] + 0.8, c[2], `+${n}`, { size: 13 + 2 * n, color: '#ffd28a', life: 0.7, pop: 1.2 }); Sound.say('shellBack', { n });
+    FX.text(c[0], c[1] + 0.8, c[2], `+${n}`, { size: 20 + 2 * n, color: '#ffd28a', life: 0.9, num: true, code: 'SHELLS' }); Sound.say('shellBack', { n });
     this.runKill(P, e);
     if (P.anim.clip !== A.hPointBlank || P.anim.done) Flourish.start(P, 'spin'); // the gun spun round his hand (the point blank spins its own)
   },
