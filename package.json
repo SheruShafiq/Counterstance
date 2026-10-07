@@ -5,6 +5,7 @@
   "scripts": {
     "check": "node dev/check.mjs",
     "build": "node tools/build.mjs",
+    "dev": "node dev/serve.mjs 8770 --open",
     "serve": "python3 dev/serve.py 8767",
     "lint:clips": "node dev/tools/clip-lint.mjs",
     "scenario": "node dev/tools/run.mjs",
