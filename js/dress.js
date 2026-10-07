@@ -2111,6 +2111,7 @@ class HeroFigure extends Figure {
         if (fresh || Math.abs(r.a.pts[0].x - _da.x) + Math.abs(r.a.pts[0].z - _da.z) > 2) r.a.reset(_da.x, _da.y, _da.z);
         r.a.update(_da.x, _da.y, _da.z, dt, { ...o, gravity: 7, drag: 0.07, flutter: 6 + spd * 1.6, time: tt + r.band * 0.9, wind: [wind[0] - J.F.x * 0.6, 0.5, wind[2] - J.F.z * 0.6] });
         this.hairCollide(r.a.pts, hc, J, s, 3, true); // (not the head's ball: it reaches down round the neck, and pushed the ends out sideways from the knot)
+        r.a.cap(1); // (every rope on the outfits keeps its length too: her ribbon's ends were 1.6 times theirs at a sprint, Clyde's wrap ends 3.3, the user: "it's not just her hair, her scarf too", 2026-10-07)
         const pts = r.a.pts, n = pts.length, tg = this._tg || (this._tg = new V3());
         for (let i = 0; i < n; i++) { const a = pts[Math.max(0, i - 1)], e = pts[Math.min(n - 1, i + 1)]; tg.set(e.x - a.x, e.y - a.y, e.z - a.z).normalize(); limbFrame(tg, J.cRt, X, Z); const u = i / (n - 1), w = (0.008 * (1 - u ** 4) + 0.0008) * s;
           r.tube.ring(i, pts[i], X, tg, Z, (th) => { _LV[0] = Math.cos(th) * w; _LV[1] = 0; _LV[2] = Math.sin(th) * w * 0.2; return _LV; }); }
@@ -2130,6 +2131,7 @@ class HeroFigure extends Figure {
         cp[0].set([hp.x, hp.y, hp.z, kn.x, kn.y, kn.z, 0.128 * s, 0.1 * s]); cp[1].set([kn.x, kn.y, kn.z, fo.x, fo.y, fo.z, 0.098 * s, 0.07 * s]);
         const pts = r.a.pts, n = pts.length, X3 = this._sx || (this._sx = new Float32Array(3));
         for (let q = 2; q < n; q++) { const pt = pts[q]; X3[0] = pt.x; X3[1] = pt.y; X3[2] = pt.z; for (const c of cp) this.pushOut(X3, 0, c); const dx = X3[0] - pt.x, dy = X3[1] - pt.y, dz = X3[2] - pt.z; pt.x += dx; pt.y += dy; pt.z += dz; pt.px += dx; pt.py += dy; pt.pz += dz; }
+        r.a.cap(1);
         const tg = this._tg || (this._tg = new V3()), rf = this._tref || (this._tref = new V3());
         for (let q = 0; q < n; q++) { const a = pts[Math.max(0, q - 1)], e = pts[Math.min(n - 1, q + 1)]; tg.set(e.x - a.x, e.y - a.y, e.z - a.z).normalize(); rf.crossVectors(nrm, tg); if (rf.lengthSq() < 1e-6) rf.copy(J.Rt); limbFrame(tg, rf, X, Z); const w = 0.0125 * s;
           r.tube.ring(q, pts[q], X, tg, Z, (th) => { _LV[0] = Math.cos(th) * w; _LV[1] = 0; _LV[2] = Math.sin(th) * w * 0.16; return _LV; }); }
@@ -2146,18 +2148,19 @@ class HeroFigure extends Figure {
         _da.copy(at.p).addScaledVector(out, rr + 0.005 * s).addScaledVector(at.t, (r.k ? 0.005 : -0.003) * s);
         if (fresh || Math.abs(r.a.pts[0].x - _da.x) + Math.abs(r.a.pts[0].z - _da.z) > 2) r.a.reset(_da.x, _da.y, _da.z);
         r.a.update(_da.x, _da.y, _da.z, dt, { ...o, gravity: leg ? 4 : 6, drag: 0.09, flutter: (leg ? 9 : 7) + spd * 2, time: tt + r.k * 0.8 + (R2 ? 0 : 2.1) + (leg ? 0 : 1.3), wind: [wind[0] - J.F.x * 0.8, 0.4, wind[2] - J.F.z * 0.8] });
+        r.a.cap(1);
         const pts = r.a.pts, n = pts.length, tg = this._tg || (this._tg = new V3()), W0 = leg ? 0.022 : 0.016, rf = this._tref || (this._tref = new V3()), fw = leg ? J.F : J.cF;
         for (let i = 0; i < n; i++) { const a = pts[Math.max(0, i - 1)], e = pts[Math.min(n - 1, i + 1)]; tg.set(e.x - a.x, e.y - a.y, e.z - a.z).normalize(); const uu = i / (n - 1);
           rf.copy(fw).multiplyScalar(Math.cos(uu * 1.4)).addScaledVector(out, Math.sin(uu * 1.4)); limbFrame(tg, rf, X, Z); const w = W0 * (1 - 0.45 * uu ** 2) * s; // (a cloth strip's end, cut, not a point)
           r.tube.ring(i, pts[i], X, tg, Z, (th) => { _LV[0] = Math.cos(th) * w; _LV[1] = 0; _LV[2] = Math.sin(th) * w * 0.2; return _LV; }); }
         r.tube.commit(); continue;
       }
-      if (r.cord) { torsoFrame(0.97); const q = xsec(0.97, Math.PI / 2 + r.cord * 0.35, 0.03); _da.copy(C).addScaledVector(X, q[0]).addScaledVector(Z, q[1]); if (fresh || Math.abs(r.a.pts[0].x - _da.x) > 2) r.a.reset(_da.x, _da.y, _da.z); r.a.update(_da.x, _da.y, _da.z, dt, { ...o, gravity: 12, flutter: 2 }); r.ra.update(r.a.pts); r.ra.mat.color.set(look.cloth.cord).multiplyScalar(FX.lit); continue; }
+      if (r.cord) { torsoFrame(0.97); const q = xsec(0.97, Math.PI / 2 + r.cord * 0.35, 0.03); _da.copy(C).addScaledVector(X, q[0]).addScaledVector(Z, q[1]); if (fresh || Math.abs(r.a.pts[0].x - _da.x) > 2) r.a.reset(_da.x, _da.y, _da.z); r.a.update(_da.x, _da.y, _da.z, dt, { ...o, gravity: 12, flutter: 2 }); r.a.cap(1); r.ra.update(r.a.pts); r.ra.mat.color.set(look.cloth.cord).multiplyScalar(FX.lit); continue; }
       const ft = r.side === 'R' ? J.ftR : J.ftL, kn = r.side === 'R' ? J.knR : J.knL; _da.subVectors(kn, ft).normalize();
       _db.copy(ft).addScaledVector(_da, 0.22 * s).addScaledVector(J.F, -0.055 * s); // the knot, at the top of the wraps behind
       if (fresh || Math.abs(r.a.pts[0].x - _db.x) + Math.abs(r.a.pts[0].z - _db.z) > 2) { r.a.reset(_db.x, _db.y, _db.z); r.b.reset(_db.x, _db.y, _db.z); }
       const ow = { ...o, gravity: 3.2, drag: 0.1, wind: [wind[0] - J.F.x * 0.9, 0.4, wind[2] - J.F.z * 0.9] }; // light cloth: it rests behind the heel at a stand (it splayed on the floor like claws) and streams on the move
-      r.a.update(_db.x, _db.y, _db.z, dt, ow); r.b.update(_db.x, _db.y - 0.01, _db.z, dt, { ...ow, flutter: o.flutter * 1.3, time: tt + 0.7 });
+      r.a.update(_db.x, _db.y, _db.z, dt, ow); r.b.update(_db.x, _db.y - 0.01, _db.z, dt, { ...ow, flutter: o.flutter * 1.3, time: tt + 0.7 }); r.a.cap(1); r.b.cap(1);
       r.ra.update(r.a.pts); r.rb.update(r.b.pts);
       for (const rb of [r.ra, r.rb]) rb.mat.color.set(look.cloth.wraps).multiplyScalar(FX.lit * 0.55); // dark cloth, like the rest of him (the user, 2026-10-04: "why are Clyde's shoe straps blue still")
     }

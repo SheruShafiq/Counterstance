@@ -4,6 +4,14 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-07 · Every rope on the outfits keeps its length at speed: her ribbon, his wraps and straps (CS-208)
+
+- **Asked:** "Oh it's not just her hair, her scarf too" (her scarf being the neck ribbon's ends since the final design).
+- **Measured (a scratch scenario, 50 frames at a set speed):** Vee's ribbon ends 122% of their length standing, 164% at 8 m/s, 288% at 20, 400% at 30; Clyde's wrap ends 334% at 8 m/s and 497% at 30, his leg straps 186% and 453%. The same cause as the hair.
+- **Built:** `cap(1)` on every rope in dress.js, after its push off the body: the ribbon's ends, the leg straps, the wraps' ends, the drawstrings, the old outfit's wraps. All 100% now at 0-30 m/s. Clyde's wraps were approved (his bright thing); at rest they're unchanged, at speed they trail at their own length instead of growing.
+- **Checked:** the measures above, after; a side sheet of both at 0, 9 and 20 m/s, two frames apart (`ropes_speed.png`: trailing, steady); `dev/check.mjs` 50 pass, 2 warn, 3 fail, all the other session's uncommitted Clyde work (clyde.js:243's comment, `heavy`, `clyde` gun-fu; the IK clamps and the new sounds).
+- **Not checked:** played; six sides. The old white scarf rope (player.js, hidden on both heroes) still stretches to 128% at 30 m/s; left, as nothing shows it and player.js holds the other session's edits. Not deployed until the next build (as above).
+
 ## 2026-10-07 · Vee's hair keeps its length at speed (CS-208)
 
 - **Asked:** "Are Vee's hair stretchy? At high speeds they get so ridiculously long." Then, on the fix: "a little stretch is fine, but ideally none. 110% is acceptable."

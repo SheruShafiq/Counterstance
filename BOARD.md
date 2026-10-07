@@ -151,7 +151,7 @@ machine, the live build, Project_0's repo) are in `docs/guide/working.md`, "The 
 
 | ID     | Batch | Date | Items |
 | ------ | ----- | ---- | ----- |
-| CS-208 | **Vee's hair keeps its length at speed** | 2026-10-07 | Sprint, rush or dash as Vee: the strands and tail stream flat behind her and never grow (they were up to 2.5× at a sprint, 7× at 30 m/s). Stiff on a sudden start? Then a 10% give |
+| CS-208 | **The heroes' hair, ribbon, wraps and straps keep their length at speed** | 2026-10-07 | Sprint, rush or dash as either: Vee's hair and ribbon ends, Clyde's wraps and straps trail behind and never grow (up to 2.5-3.3× at a sprint before, 4-7× at 30 m/s). Stiff on a sudden start? Then a 10% give |
 | CS-224 | **Vee's speed hits: the slash-through and the beyblade (prototype)** | 2026-10-07 | Try options → Vee → Speed hits; a rush or a dash into a line, a running double jump or the grapple into a group with attack held; does speed pay now? (docs/TO_TEST.md) |
 | CS-222 | **Clyde's fists: the aiming prototype** | 2026-10-07 | Try options → Clyde → Kit → fists (prototype); A the crosshair, B the keys, C distance decides (Z switches in play); which feels right? (docs/TO_TEST.md) |
 | CS-220, CS-180 | **The heroes dressed, lit and armed** | 2026-10-06, night | Vee's wide trousers and her ribbon, Clyde's cargo trousers and his wraps knotted at the ankles and wrists; the suits' cores, her data lines and his circuit; Clyde's console (the deck); Vee's katana (CS-180: "why's Vee's sword a fucking stick?"); Settings → Characters → Cloth that moves (docs/TO_TEST.md) |
