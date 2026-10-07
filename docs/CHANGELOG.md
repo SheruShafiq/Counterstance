@@ -4,6 +4,15 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-07 · Vee's speed hits rebuilt: the Flash (CS-225)
+
+- **Asked:** "It's not great... I don't like it, the slash isn't nearly as cool as you'd want, and it's blocked half the time... no amount of speed seems to make an impact really... grapple's horizantal spin cut is also mid as hell. I don't know how what to do"; then, on the proposal (the victim first, references, one move at a time): "Okay go for it, rebuild it."
+- **Why the first one failed (the reply):** the impact lives in the victim and every hit ended in the same flinch; the draw-cut ridden at 10 m/s is just a moving cut; the second press fell back into the string and met the guard.
+- **Built (`js/speed.js`, the same row):** the Flash, on Zenitsu's Thunderclap and Flash and Genji's Swift Strike. At speed on the ground, attack: a streak (5 m + 0.45 s × speed, ~10 m from a sprint, ~14 from the rush) in 0.09 s, bent onto whoever's nearest the line (75°), cutting everyone within 1.3 m of it, guards or not; she lands past them in zanshin at the speed she came in with, the sprint still latched; they stand frozen; 0.24 s later the sheath clicks and every cut lands at once (24 × speed / 10.5, no ceiling), each body thrown along and away from her line (5 + 0.55 × speed m/s) through bodies.js (flung, downed, splatted; a blade's kill comes apart); one 40 ms freeze, one ink frame at most every 0.4 s. The chain: if it cut anyone, a press until 0.3 s after the click flashes at the next (the stick, or the nearest not yet cut, within 24 m), same speed; a miss ends it. The old slash-through's code and tiers went; the streak drawn thin (the black look).
+- **Checked:** 54 checks pass on a clean copy (HEAD + speed.js; 2 warnings: docs size, the sound count); `vee-speed.js` (real HP): off, a sprint into a guarding line cut one for 32 and she stopped; on, at a sprint all four cut (27 each), downed, thrown 8 m, her out at 10.5 m/s; out of the rush all four for 46, thrown 14 m; the chain: four presses, A, then C, then C and B, then a miss; the sheet (the streak, the line frozen, the click, the four tumbling).
+- **Not checked:** by hand; the phone; co-op; walls in the way of the streak; its own sounds and poses (placeholders).
+- **Also:** a CS-224 row was twice in BOARD's TO TEST; Vee's speed hits are CS-225 now.
+
 ## 2026-10-07 · Vee's beyblade removed; the air as it was (CS-224)
 
 - **Asked:** "Air spin is already so good, the auto wheel into whatever enemy, feels INCREDIBLE, DON"T TOCUH IT." (and of the speed hits: "It's not great ... the slash isn't nearly as cool as you'd want, and it's blocked half the time ... grapple's horizantal spin cut is also mid as hell")

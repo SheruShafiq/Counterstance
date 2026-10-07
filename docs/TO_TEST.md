@@ -9,13 +9,13 @@
 - [ ] **The clutter:** hit a crate, a vent or a pillar without breaking it: it's shoved, tumbles and slides, and takes the legs of whoever it meets.
 - [ ] Not yet: your co-op partner sees the bodies move but not fold; Vee's speed hits throw their own way.
 
-## Vee's speed hits: the slash-through and the beyblade (2026-10-07; CS-224)
+## Vee's speed hits: the Flash (2026-10-07, rebuilt; CS-225)
 
-- [ ] Pause → Try options → Vee → Speed hits → **speed hits (prototype)**; summon a line of ronin (Tab) in the Playground.
-- [ ] **On the ground:** attack out of a sprint, the rush (the charged sprint) or a dash: the slash-through. Out of a full sprint she goes **through** them: through guards, keeping her speed, the bodies thrown into the others. Out of the rush (**20 m/s**, about a burst and a charge level): a boom, they freeze where they stand, and the cuts land a beat late, all at once. She keeps going through them. Does the speed pay now?
-- [ ] The air is as it was: the beyblade went ("Air spin is already so good ... DON"T TOCUH IT").
-- [ ] Off again for the comparison: the spin cut into a group stops her dead (it sets her speed to zero as it swings).
-- [ ] Not in it yet: the enemies' reactions (CS-224's other half), co-op, the phone by hand. Placeholder pose (the draw-cut).
+- [ ] Pause → Try options → Vee → Speed hits → **speed hits (prototype)**; summon a few ronin (Tab) in the Playground.
+- [ ] **Sprint at them** (or come out of the rush, or a dash) and press attack: she's a streak, ~10 m from a sprint, ~14 m from the rush, through whoever's on the line, guards or not. She lands past them, back turned, still running; they stand frozen; the sheath clicks and every cut lands at once, the bodies thrown along her line, harder the faster she came (from the rush they go ~14 m and splat on walls).
+- [ ] **Chain it:** press attack again as the cuts land (or just after): she flashes at the next one (push the stick to choose, or let it pick the nearest), at the same speed, for as long as each flash cuts someone. A miss ends it.
+- [ ] Off again for the comparison. The air is exactly as it was.
+- [ ] Not in it yet: its own sounds (a placeholder launch, the finisher's sheath, the late cuts' sound), its own poses (the Counter's draw-cut), co-op, the phone by hand.
 
 ## Clyde, the heavy: a first playable (2026-10-07; CS-222, GDD 3.7d)
 
