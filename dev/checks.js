@@ -263,9 +263,10 @@ check('variants', () => {
   if (!(sb < 0.3)) bad.push('the overhead still swings round the side with B');
   // hits freeze on: the frame the first hit of the string holds (A the contact key, B the blade's fastest frame, earlier)
   const held = (key) => { Variant.v.hitFrame = key; const P = fresh(); const e = spawnDummy('ronin', 0, 2.2, 1e5); face(e); __run(0.2); let t = null; tap('Mouse0'); __run(0.5, () => { if (Time.hitstop > 0 && t === null) t = P.anim.clipT; }); return t; };
-  const ha = held('A'), hb = held('B'), sT = strikeT(A.slash1);
-  out.push(`the first hit holds slash1 at ${ha === null ? 'no hit' : ha.toFixed(3)} s with A, ${hb === null ? 'no hit' : hb.toFixed(3)} s with B (its contact key ${sT.toFixed(3)})`);
-  if (!(ha !== null && hb !== null && ha >= sT && hb < sT)) bad.push('hits freeze on');
+  const ha = held('A'), hb = held('B'), sT = strikeT(A.slash1), pk = strikePeakT(A.slash1, Player.build);
+  // (read two frames after the snap; on the curves the fastest frame is 15 ms before the contact, so B reads past it: judge the snap's target)
+  out.push(`the first hit holds slash1 at ${ha === null ? 'no hit' : ha.toFixed(3)} s with A, ${hb === null ? 'no hit' : hb.toFixed(3)} s with B (its contact key ${sT.toFixed(3)}, the fastest frame ${pk.toFixed(3)})`);
+  if (!(ha !== null && hb !== null && ha >= sT && hb < ha && pk < sT)) bad.push('hits freeze on');
   // the parry's darkness: the glow's numbers follow the pick (render runs, so draw a couple of frames)
   const glow = {}; __draw(true); fresh(); for (const [k, n] of [['A', 0], ['B', 1], ['C', 2]]) { Settings.v.parryGlow = n; FX.lit = 0.04; __run(2 / 60); glow[k] = +R.bloom.strength.toFixed(2); } Settings.v.parryGlow = 0; __draw(false);
   out.push(`the parry's darkness (a setting now): swell ${glow.A}, steady ${glow.B}, tight ${glow.C}`);
@@ -273,6 +274,41 @@ check('variants', () => {
   Variant.v = saved; Variant.sync && document.querySelector('.try-row') && Variant.sync();
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
 });
+
+// ── Motion curves (CS-207, 2026-10-07; rig.js, the evaluator rewritten): what must hold on every clip, both switches. Every key's
+// pose is reached exactly at its time (the curve passes through the keys, so what a hit-stop holds is unchanged); no frame is NaN; at
+// the contact frame the blade moves faster than on the old evaluator (which eased each stretch to rest: 0-13% of its peak on every
+// attack, the sweep of 2026-10-05); and a cancel keeps the body's speed within reason instead of restarting from a snapshot ──
+check('curves', () => {
+  const out = [], bad = [], keep = Variant.v.curves, start = copyPose(A.STANCE), ent = { x: 0, y: 0, z: 0, yaw: 0, build: BUILD.vee, anim: { pose: null } }, p = basePose(), J = newJoints();
+  const clips = Object.entries(A).filter(([, c]) => c && c.keys && c.dur);
+  let worst = 0, nan = 0;
+  for (const on of ['on', 'off']) { Variant.v.curves = on; for (const [, c] of clips) {
+    for (const key of c.keys) { Animator.evalClip(c, key.t, start, p); const kp = poseArt(key.p); for (const ch of CHANNELS) { if (!Number.isFinite(p[ch])) { nan++; continue; } worst = Math.max(worst, Math.abs(p[ch] - kp[ch])); } }
+    for (let t = 0; t <= c.dur; t += 1 / 120) { Animator.evalClip(c, t, start, p); for (const ch of CHANNELS) if (!Number.isFinite(p[ch])) { nan++; break; } } } }
+  out.push(`${clips.length} clips on both switches: every key reached (worst ${(worst * 1e3).toFixed(3)} milli-units off), NaN frames ${nan}`); if (worst > 1e-6 || nan) bad.push('a key missed or a NaN frame');
+  const tip = (c, t, v) => { Animator.evalClip(c, t, start, p); ent.anim.pose = p; solveRig(ent, J); return v.copy(J.tip); };
+  const va = new THREE.Vector3(), vb = new THREE.Vector3(), speedAt = (c, t) => tip(c, Math.max(0, t - 1 / 240), va).distanceTo(tip(c, t, vb)) * 240;
+  const share = (c) => { const sT = strikeT(c), i = c.keys.findIndex((k) => Math.abs(k.t - sT) < 1e-6), t0 = i > 0 ? c.keys[i - 1].t : 0; let pk = 0; for (let t = t0 + 1 / 240; t <= sT + 1e-9; t += 1 / 240) pk = Math.max(pk, speedAt(c, t)); return pk > 0 ? speedAt(c, sT) / pk : 0; };
+  const atk = [...new Set(Object.values(ATTACKS).map((a) => a && a.clip).filter((k) => k && A[k] && A[k].keys && strikeT(A[k]) !== null))], sh = {};
+  for (const on of ['on', 'off']) { Variant.v.curves = on; sh[on] = atk.map((k) => share(A[k])); }
+  const mean = (xs) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length), faster = atk.filter((k, i) => sh.on[i] > sh.off[i]), slower = atk.filter((k, i) => sh.on[i] < sh.off[i]);
+  out.push(`at the contact the tip moves ${Math.round(100 * mean(sh.on))}% of the cut's peak on the curves, ${Math.round(100 * mean(sh.off))}% before: faster on ${faster.length} of ${atk.length} attacks${slower.length ? ` (slower: ${slower.join(', ')})` : ''}`);
+  if (!(mean(sh.on) > mean(sh.off) && slower.length <= 1)) bad.push('the contact is no faster on the curves');
+  // a cancel: slash1 cut into slash2 at 0.1 s; the tip's speed on the frame before and the frame after the switch
+  const carry = (on) => { Variant.v.curves = on; const an = new Animator(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), at = (v) => { ent.anim.pose = an.pose; solveRig(ent, J); return v.copy(J.tip); };
+    an.play(A.slash1); for (let i = 0; i < 11; i++) an.update(1 / 120); at(a); an.update(1 / 120); at(b); an.play(A.slash2); an.update(1 / 120); at(c); return [a.distanceTo(b) * 120, b.distanceTo(c) * 120]; };
+  const [b0, a0] = carry('on'), [b1, a1] = carry('off');
+  out.push(`a cancel (slash1 into slash2 at 0.1 s): the tip ${b0.toFixed(0)} → ${a0.toFixed(0)} m/s across the switch on the curves, ${b1.toFixed(0)} → ${a1.toFixed(0)} before`);
+  if (!(a0 >= 0.3 * b0 && a0 <= 3 * b0)) bad.push('a cancel drops or jumps the speed');
+  Variant.v.curves = keep;
+  return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
+});
+
+// ── A hidden Try option is a deletion owed (2026-10-07, the user: "I assumed when I approve a design the other options get deleted,
+// apparently not"): when the user picked, the losing rows came off the page but their code stayed. A warning until the cleanup
+// pass removes them (AGENTS §4: build the winner, remove the losers) ──
+check('tryHidden', () => { const h = Object.entries(Variant.defs).filter(([, d]) => d.hide).map(([id]) => id); return { ok: h.length ? 'warn' : true, detail: h.length ? `${h.length} hidden, their losing code still in: ${h.join(', ')} (delete the losers: AGENTS §4)` : 'none' }; });
 
 // ── The suits' one skin (2026-10-06, CS-208; dress.js, SKIN). The critic's round showed the first version's check could not fail
 // (its "none inside out" was the build's own orientation test again) while ordinary sculpting folded the build, and that the skin was

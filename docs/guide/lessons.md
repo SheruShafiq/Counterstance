@@ -56,4 +56,7 @@ Moved here from AGENTS.md §11 on 2026-10-05; read it before a big change, and a
 - **A body matched from the front only fails from every other side** (2026-10-06): Vee's feet were "paper boats", her chin sank into
   her throat, her thighs were thin from the side, all invisible in the front overlay the shapes were tuned against. Every body change
   gets looked at from six sides and in motion (`hero-close.js`, `feet-close.js`, `upper-body.js --arg head=1`, `hair-styles.js`).
-
+- **An option hidden instead of deleted** (2026-10-07): when the user picked a design, the losing rows came off the Try page (`hide: true`,
+  "to remove later") and their code stayed, six of them by the evening. The user had assumed the losers were gone ("I assumed when I approve
+  a design the other options get deleted, apparently not"). A pick means a deletion in the same pass, code paths included;
+  `node dev/check.mjs` warns on every hidden option (tryHidden) until it's gone.

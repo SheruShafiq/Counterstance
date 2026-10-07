@@ -4,6 +4,18 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-07 (in chat, evening): the critique, the options, the evaluator, Q144, the arcade
+
+| # | The user | Status |
+|---|---|---|
+| FB-406 | "I have been developing this game extensively for the last couple weeks and have been trying to make it for about a year now, what do you think of it? Iam just hear for your opinions and critiques. What am I doing great? What's stupid? What's so obvious I could have done but haven't been." | **answered** in chat, from the docs, the code and harness fights: great: the signature (one parry, lights out), the rules, the tooling, everything in code, co-op played; stupid: breadth over depth (77 ready, 30 to test, 22 waiting), rebuilding as a habit, the options tax, Q144 unanswered, a canon bigger than the game, co-op first but solo-shaped, one tester; obvious: the first five minutes, strangers playing, the enemies' bodies, the evaluator, the AI partner, a phone frame time, music, section two |
+| FB-407 | "No deleting trial options is not me, I assumed when I approve a design the other options get deleted, apparently not." | **noted**, the agent's miss: when the user picked, rows were hidden (`hide: true`) and their code stayed (six: the old outfits, the suit's tubes, Clyde's old bodies, the two craft options). `node dev/check.mjs` now warns on every hidden option (tryHidden); the cleanup pass deletes them (lessons.md) |
+| FB-408 | "I also wanna fix the animation evaluator asap, as Iam in the middle of animation improvement pass." | **built** (CS-207, js/rig.js: Motion curves) |
+| FB-409 | "Yes reactive everything, speed hits are good, Clyde's kit is good and wip. Still working on the rest." | **picked**: Reactive everything and Speed hits on by default (BOARD §5; the losers to delete in the cleanup pass); Clyde's kit: the shotgun stays the direction, in progress (CS-222, the session on it told); the settings rows (Poses, damage numbers, HUD style, Earth's ring, cached sounds): waiting |
+| FB-410 | "Please fix the evaluator and notify the other Claude instance thats busy animating Clyde." | **built** the evaluator; the CS-222 session told before and after (it paused its posing until this landed) |
+| FB-411 | "I still don't understand why I should bother finishing a vertical slice until I am satisfied with the mechanics and systems. So No on Q144, I am not gonna build a night that I might have to scrape later because I make a drastic lore change or system change." | **answered** QUESTIONS 144: no; CS-201 to REJECTED (BOARD §6) |
+| FB-412 | "Arcade mode needs a overhaul too." | **open** CS-227 (NEEDS THE USER): what's wrong with it as it plays, and what it should be, then a PITCH |
+
 ## 2026-10-07 (in chat, night): Clyde's style, Vee's turn
 
 | # | The user | Status |

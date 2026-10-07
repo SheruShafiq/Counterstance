@@ -1,5 +1,16 @@
 # To test
 
+## The motion curves: the animation evaluator (2026-10-07; CS-207, FB-408, FB-410)
+
+Pause → Try options → Both → **Motion curves**: on (the default) is the new evaluator, off is the old one; switch mid-fight to compare. Every clip runs on it, both heroes and the enemies. The keys and their timing are the same; only the in-betweens changed.
+
+- [ ] **The string on a dummy** (station 0, T): does each cut gather speed into the hit instead of arriving slowed, and keep moving after it instead of dying at the follow-through? Does the hit-stop frame still read as the hit?
+- [ ] **Cancels:** a cut into the next cut, a cut into a dash, a dash into a cut: no hitch at the switch (the body keeps its speed)?
+- [ ] **The approved moves, unchanged in intent:** level 3 ("perfect, no notes"), the wheel ("DON'T TOUCH IT"), the jump and landing, the air string, the Counters' gathers. Anything that feels softer, slower or wrong: say which, and whether off brings it back.
+- [ ] **Clyde:** his parries by limb (the chops, the knee, the sole; tuned on the old in-betweens: the CS-222 session re-tunes what you name), his blasts' arms, his reload.
+- [ ] **Overheads** (slash3, the air split, level 3's overhead): over the top now, not round the side?
+- [ ] The word: keep (the old evaluator is deleted) or off (and what it lost).
+
 ## Clyde's parries by limb, rebuilt (2026-10-07; CS-222, FB-374, FB-375, FB-380)
 
 - [ ] **The dancer's flurry:** every cut met by his left hand, a knife-hand chop four different ways round, afterimages of the arm, a crack each. Fast enough? Obvious enough from the play camera?

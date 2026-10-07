@@ -8,10 +8,12 @@
 //   node dev/tools/pose-read.mjs --attacks           every attack, one line each: the checks that fail
 //   node dev/tools/pose-read.mjs --list              every clip and pose, and the body it plays on
 //   --arc                                            with the option "Overhead cuts' path" B (the blade in its cut's plane)
+//   --old                                            on the evaluator before the curves ("Motion curves" off): every stretch from rest to rest
 // The picture of the same clip: node dev/tools/pose-sheet.mjs slash1
 import { R, clipInfo, readout, analyse } from './pose-lib.mjs';
 
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
+if (args.includes('--old')) R.Animator.curves = false; // the evaluator before the curves (Try options → Motion curves off; CS-207, 2026-10-07)
 if (args.includes('--arc')) R.Animator.bladeArc = true; // the option "Overhead cuts' path" B (Variant bladeArc, CS-199)
 const name = args.find((a, i) => !a.startsWith('--') && (i === 0 || !['--build'].includes(args[i - 1])));
 if (args.includes('--list')) {

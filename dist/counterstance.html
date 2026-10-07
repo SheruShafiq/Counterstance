@@ -3651,16 +3651,24 @@ const Variant = {
     // third person sounds awesome ... lets get building": the heavy, GDD 3.7d, behind the Kit row, off by default (rule 15))
     // (Vee's speed hits, 2026-10-07, CS-224: "the faster you come into enemies the more it delivers"; their pick: "a heavy slash through
     // on ground and Levi ackerman spinnning beyblade ... if you are coming from the air". A prototype, off by default (rule 15))
+    // (the curves, 2026-10-07, CS-207: the evaluator rewritten, RESEARCH "Animation, from the engine up"; the user: "fix the animation
+    // evaluator asap". Off is the old evaluator, kept one switch away until the user has played the approved moves on the curves)
+    curves: {
+      group: 'both', def: 'on', name: 'Motion curves', short: 'curves',
+      opts: [['off', 'as before', "every key a full stop: each stretch of a move eases from rest to rest, so the blade is nearly still at the contact and a cancel drops the body's speed for a frame"],
+        ['on', 'curves through the keys (new)', "one curve through every key: the body keeps its speed through a passing key and stops only where it turns back or holds; a cancel carries its speed into the next move; the blade and the hands travel their own paths (an overhead over the top). The keys, their timing and what hits are unchanged"]],
+    },
     veeSpeed: {
-      group: 'vee', def: 'off', name: 'Speed hits', short: "Vee's speed hits", coop: true,
+      group: 'vee', def: 'on', name: 'Speed hits', short: "Vee's speed hits", coop: true,
       opts: [['off', 'as she is', 'the spin cut into a group, the dash cut, the sprint lunge: the same hit at any speed'],
         ['on', 'speed hits (prototype)', "the Flash. At a sprint or out of the rush, HOLD attack: she runs on with her hand on the hilt and a ring sits on the one ahead, closing as you close in. LET GO to flash: a streak through whoever's on the line (2 Weight). Let go when the ring turns gold (they're at the edge of her reach) and it's JUST: free and harder. She stops dead past them; the cuts land at once when the sheath clicks. Press again as they land to flash at the next one (2 Weight each). The air is as it was"]],
     },
+    // (2026-10-07, evening, the user: "Yes reactive everything, speed hits are good, Clyde's kit is good and wip": reactive and the speed hits on by default; the losers go in the cleanup pass)
     // (the reactive bodies, 2026-10-07, CS-224: played with Clyde's heavy and approved, "ENEMIES SHOULD HAVE BEEN THIS REACTIVE TO EVERYTHING";
     // then "Reactive enemies, reactive environment, EVERYWHERE!". A full ragdoll was tried and taken out the same day: "The ragdoll is
     // ragdolling a bit too much, it doesnt look as clean as it did before"; the clutter loved: "it's funny, I like it alot")
     reactive: {
-      group: 'both', def: 'off', name: 'Reactive everything', short: 'reactive', coop: true,
+      group: 'both', def: 'on', name: 'Reactive everything', short: 'reactive', coop: true,
       opts: [['off', 'as approved', "bodies thrown whole and tumbling (Clyde's heavy kit), as you played them; everything else as it was"],
         ['on', 'reactive (new)', "the clean thrown bodies everywhere, springing back to their feet; every hit rocks the body where it lands (the head snaps back, the chest rocks, a knee gives); Vee's heavy hits and Clyde's rounds throw bodies too (her blade's kills still come apart, harder); crates, pots and pillars are shoved, tumble and slide before they break"]],
     },
@@ -4969,6 +4977,124 @@ function arcBlade(y0, p0, y1, p1, e, out) {
   out.bP = p; out.bY = Math.abs(Math.cos(p)) < 1e-3 ? yl : y + 2 * Math.PI * Math.round((yl - y) / (2 * Math.PI));
 }
 
+// ─── Motion curves (CS-207, 2026-10-07; RESEARCH "Animation, from the engine up", the user: "fix the animation evaluator asap") ──
+// The old evaluator (Animator.evalSegments, kept as the "off" switch) eased each stretch between two keys on its own, from rest to
+// rest: every key a full stop, the blade nearly still at the contact (5% of its peak on slash1), a cancel dropping the body's speed
+// for a frame. With curves on, each channel runs on ONE monotone cubic through its keys (Fritsch-Butland slopes, no overshoot): the
+// speed carries through a passing key, and stops only where that channel turns back, holds, waits for its chain delay, or at the end.
+// The contact key ('snap') arrives at the cut's own pace (capped at 4x the follow-through's, a settle of at most ~4% past it). A new
+// clip starts with the speed the body had (inertialization: Bollo, Gears of War 4), bounded, so a cancel flows into the next move.
+// The blade's direction and each hand's place are one track each (a great circle for a steep cut, as the "overhead cuts' path" option
+// did; the hand straight across the chest where the line clears the body, else round it), on the same kind of curve. The keys, their
+// times, the chain delays, strikeT and what hits are unchanged: only the in-betweens. Try options → Both → Motion curves (off: the
+// old evaluator, until the user confirms); Animator.curves = true/false forces it (the tools in Node, where there is no Variant: on).
+const NC = CHANNELS.length, CV_EPS = 1e-7, CV_VS = 12, CV_IX = {}; CHANNELS.forEach((c, j) => (CV_IX[c] = j));
+const CV_VT = [['bY', 'bP', 'bY'], ['rR', 'aR', 'rR'], ['rL', 'aL', 'rL']]; // the vector tracks: their two channels, and the channel whose chain delay they keep
+const curvesOn = () => Animator.curves !== undefined ? Animator.curves : typeof Variant !== 'undefined' ? Variant.is('curves', 'on') : true;
+const cvPolish = () => !!(typeof Settings !== 'undefined' && Settings.get('posePolish'));
+const herm = (u, a, b) => (u * u * u - 2 * u * u + u) * a + (3 * u * u - 2 * u * u * u) + (u * u * u - u * u) * b; // 0 → 1 with end slopes a, b (per unit of u)
+// the slope at a key between two stretches of one track that move the same way (track units a second): Fritsch-Butland's weighted
+// harmonic mean keeps the curve monotone (never past a key, never back); the contact keeps the cut's pace into the follow-through
+function cvSlope(S0, T0, S1, T1, snap) { if (!(S0 > 0 && S1 > 0)) return 0; if (snap) return Math.min(S0, 4 * S1); const a = (1 + T1 / (T0 + T1)) / 3; return (S0 * S1) / (a * S1 + (1 - a) * S0); }
+// one stretch of the blade's track, into d at o: [mode, L, Ax, Ay, Az, Nx, Ny, Nz, Bx, By, Bz, th]. mode 0: its two angles blended
+// (L in angle space); mode 1: a great circle about N by th (L = |th|), the way arcBlade chose (the long way when the plain blend's
+// middle lies the other side). The chest's frame, as arcDir: x right, y up, z forward.
+function cvBladeSeg(d, o, y0, p0, y1, p1, arcOK) {
+  const ax = Math.sin(y0) * Math.cos(p0), ay = Math.sin(p0), az = Math.cos(y0) * Math.cos(p0), bx = Math.sin(y1) * Math.cos(p1), by = Math.sin(p1), bz = Math.cos(y1) * Math.cos(p1);
+  d[o] = 0; d[o + 1] = Math.hypot(y1 - y0, p1 - p0); d[o + 2] = ax; d[o + 3] = ay; d[o + 4] = az; d[o + 8] = bx; d[o + 9] = by; d[o + 10] = bz; d[o + 11] = 0;
+  if (!arcOK) return;
+  const my = (y0 + y1) / 2, mp = (p0 + p1) / 2, mx = Math.sin(my) * Math.cos(mp), mY = Math.sin(mp), mz = Math.cos(my) * Math.cos(mp);
+  let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx, n2 = nx * nx + ny * ny + nz * nz;
+  if (n2 < 1e-6) { nx = ay * mz - az * mY; ny = az * mx - ax * mz; nz = ax * mY - ay * mx; n2 = nx * nx + ny * ny + nz * nz; if (n2 < 1e-6) return; }
+  const inv = 1 / Math.sqrt(n2); nx *= inv; ny *= inv; nz *= inv;
+  if (Math.abs(ny) > 0.75) return; // a flat cut: its plane is near level
+  if (Math.abs(mx * nx + mY * ny + mz * nz) < 0.4) return; // the plain blend stays within ~23° of the plane: leave it
+  const th = Math.acos(clamp(ax * bx + ay * by + az * bz, -1, 1)), c = Math.cos(th / 2), sn = Math.sin(th / 2), k = nx * ax + ny * ay + nz * az;
+  const sx = ax * c + (ny * az - nz * ay) * sn + nx * k * (1 - c), sy = ay * c + (nz * ax - nx * az) * sn + ny * k * (1 - c), sz = az * c + (nx * ay - ny * ax) * sn + nz * k * (1 - c);
+  const dS = sx * mx + sy * mY + sz * mz, long = Math.abs(dS) < 0.3 ? sy < 0 : dS < 0;
+  d[o] = 1; d[o + 5] = nx; d[o + 6] = ny; d[o + 7] = nz; d[o + 11] = long ? th - 2 * Math.PI : th; d[o + 1] = Math.abs(d[o + 11]);
+}
+// one stretch of a hand's track: [mode, L, f0, q0, f1, q1, r0, a0, r1, a1]. The hand sits at radius r, angle a round the neck
+// (f forward, q to the right). mode 1: a straight line across, when the line clears 60% of the nearer radius from the neck's axis;
+// mode 0: round the body (radius and angle blended), when a straight line would pass through it.
+function cvHandSeg(d, o, r0, a0, r1, a1) {
+  const f0 = r0 * Math.cos(a0), q0 = r0 * Math.sin(a0), f1 = r1 * Math.cos(a1), q1 = r1 * Math.sin(a1), dx = f1 - f0, dy = q1 - q0, l2 = dx * dx + dy * dy;
+  d[o + 2] = f0; d[o + 3] = q0; d[o + 4] = f1; d[o + 5] = q1; d[o + 6] = r0; d[o + 7] = a0; d[o + 8] = r1; d[o + 9] = a1;
+  const tt = l2 > 1e-9 ? clamp01(-(f0 * dx + q0 * dy) / l2) : 0, near = Math.hypot(f0 + dx * tt, q0 + dy * tt), straight = near >= 0.6 * Math.min(r0, r1);
+  d[o] = straight ? 1 : 0; d[o + 1] = straight ? Math.sqrt(l2) : Math.hypot(r1 - r0, ((r0 + r1) / 2) * (a1 - a0));
+}
+const cvVecSegs = (clip, dst, o, p0, p1, yawD) => { // the three vector tracks' stretch from pose p0 to p1 (both keyed by channel index)
+  cvBladeSeg(dst, o, p0[CV_IX.bY], p0[CV_IX.bP], p1[CV_IX.bY], p1[CV_IX.bP], !clip.spin && yawD < 0.52);
+  cvHandSeg(dst, o + CV_VS, p0[CV_IX.rR], p0[CV_IX.aR], p1[CV_IX.rR], p1[CV_IX.aR]);
+  cvHandSeg(dst, o + 2 * CV_VS, p0[CV_IX.rL], p0[CV_IX.aL], p1[CV_IX.rL], p1[CV_IX.aL]);
+};
+// does the track keep moving the same way through the key between stretch d0 (at o0) and d1 (at o1)? (the chord's turn)
+const cvSameWay = (v, d0, o0, d1, o1) => {
+  if (v === 0) return (d0[o0 + 8] - d0[o0 + 2]) * (d1[o1 + 8] - d1[o1 + 2]) + (d0[o0 + 9] - d0[o0 + 3]) * (d1[o1 + 9] - d1[o1 + 3]) + (d0[o0 + 10] - d0[o0 + 4]) * (d1[o1 + 10] - d1[o1 + 4]) > 0;
+  return (d0[o0 + 4] - d0[o0 + 2]) * (d1[o1 + 4] - d1[o1 + 2]) + (d0[o0 + 5] - d0[o0 + 3]) * (d1[o1 + 5] - d1[o1 + 3]) > 0;
+};
+// the slope at keys[i] (i < n-1) of scalar track j, given stretch i's length, direction and duration (stretch i+1 is in C)
+function cvKeySlope(C, i, j, len0, sgn0, T0) {
+  const c = CHANNELS[j], span1 = C.t[i + 1] - C.t[i] || 1e-4;
+  if (CHAIN[c] * C.chain[i + 1] > 0) return 0; // the next stretch waits for its chain delay: the track rests through the wait
+  if (sgn0 * C.sgn[(i + 1) * NC + j] <= 0) return 0; // a hold on either side, or it turns back
+  return cvSlope(len0 / T0, T0, C.len[(i + 1) * NC + j] / span1, span1, C.snap[i]);
+}
+function cvKeySlopeV(C, i, v, d0, o0, T0) {
+  const span1 = C.t[i + 1] - C.t[i] || 1e-4, o1 = ((i + 1) * 3 + v) * CV_VS, L0 = d0[o0 + 1], L1 = C.vs[o1 + 1];
+  if (CHAIN[CV_VT[v][2]] * C.chain[i + 1] > 0 || L0 < CV_EPS || L1 < CV_EPS || !cvSameWay(v, d0, o0, C.vs, o1)) return 0;
+  return cvSlope(L0 / T0, T0, L1 / span1, span1, C.snap[i]);
+}
+// what a clip holds that no play changes (cached on it): its keys' values, each stretch's length and way, the slopes at keys 1..n-1
+function cvBuild(clip) {
+  const keys = clip.keys, n = keys.length, polish = cvPolish();
+  let C = clip._cv; if (C && C.polish === polish) return C;
+  C = clip._cv = { polish, n, t: new Float64Array(n), chain: new Float64Array(n), snap: new Uint8Array(n), v: new Float64Array(n * NC), len: new Float64Array(n * NC), sgn: new Int8Array(n * NC), m: new Float64Array(n * NC), vs: new Float64Array(n * 3 * CV_VS), vm: new Float64Array(n * 3) };
+  for (let i = 0; i < n; i++) { const k = keys[i], p = poseArt(k.p); C.t[i] = k.t; C.chain[i] = k.chain || 0; C.snap[i] = k.e === 'snap' ? 1 : 0; for (let j = 0; j < NC; j++) C.v[i * NC + j] = p[CHANNELS[j]]; }
+  for (let i = 1; i < n; i++) {
+    const p0 = C.v.subarray((i - 1) * NC, i * NC), p1 = C.v.subarray(i * NC, (i + 1) * NC);
+    for (let j = 0; j < NC; j++) { const d = p1[j] - p0[j]; C.len[i * NC + j] = Math.abs(d); C.sgn[i * NC + j] = d > CV_EPS ? 1 : d < -CV_EPS ? -1 : 0; }
+    cvVecSegs(clip, C.vs, i * 3 * CV_VS, p0, p1, Math.abs(p1[CV_IX.yaw] + p1[CV_IX.cYaw] - p0[CV_IX.yaw] - p0[CV_IX.cYaw]));
+  }
+  for (let i = 1; i < n - 1; i++) {
+    const span = C.t[i] - C.t[i - 1] || 1e-4;
+    for (let j = 0; j < NC; j++) C.m[i * NC + j] = cvKeySlope(C, i, j, C.len[i * NC + j], C.sgn[i * NC + j], span * (1 - CHAIN[CHANNELS[j]] * C.chain[i]));
+    for (let v = 0; v < 3; v++) C.vm[i * 3 + v] = cvKeySlopeV(C, i, v, C.vs, (i * 3 + v) * CV_VS, span * (1 - CHAIN[CV_VT[v][2]] * C.chain[i]));
+  }
+  return C; // (the last key's slopes stay 0: a clip ends at rest)
+}
+// what one play of a clip adds: the stretch from the pose it starts in, the speed it starts with, and the slope at its first key
+function cvState() { return { clip: null, C: null, s0: new Float64Array(NC), len0: new Float64Array(NC), sgn0: new Int8Array(NC), m0: new Float64Array(NC), mk0: new Float64Array(NC), vs0: new Float64Array(3 * CV_VS), vm0: new Float64Array(3), vmk0: new Float64Array(3) }; }
+function cvBegin(st, clip, start, vel) {
+  const C = cvBuild(clip), n = C.n, t0 = C.t[0] || 1e-4, chain0 = C.chain[0]; st.clip = clip; st.C = C;
+  for (let j = 0; j < NC; j++) {
+    const c = CHANNELS[j], d = C.v[j] - start[c], dl = CHAIN[c] * chain0, T0 = t0 * (1 - dl), len = Math.abs(d), sgn = d > CV_EPS ? 1 : d < -CV_EPS ? -1 : 0, S0 = len / T0;
+    st.s0[j] = start[c]; st.len0[j] = len; st.sgn0[j] = sgn;
+    st.m0[j] = dl > 0 || !(S0 > 0) ? 0 : clamp(vel[c] * sgn, -S0, 3 * S0); // the speed it had, along this stretch: never faster than three times its pace, never further back than its pace
+    st.mk0[j] = n > 1 ? cvKeySlope(C, 0, j, len, sgn, T0) : 0;
+  }
+  cvVecSegs(clip, st.vs0, 0, st.s0, C.v, Math.abs(C.v[CV_IX.yaw] + C.v[CV_IX.cYaw] - start.yaw - start.cYaw));
+  for (let v = 0; v < 3; v++) {
+    const o = v * CV_VS, d = st.vs0, dl = CHAIN[CV_VT[v][2]] * chain0, T0 = t0 * (1 - dl), L = d[o + 1], S0 = L / T0;
+    let m0 = 0;
+    if (!(dl > 0) && S0 > 0) { // the track's own speed, from the channels' (the direction's derivative; the hand's in its plane), along the stretch's start
+      if (v === 0) {
+        const y = start.bY, p = start.bP, vy = vel.bY, vp = vel.bP, cy = Math.cos(y), sy = Math.sin(y), cp = Math.cos(p), sp = Math.sin(p);
+        const dx = cy * cp * vy - sy * sp * vp, dy = cp * vp, dz = -sy * cp * vy - cy * sp * vp;
+        let tx, ty, tz; if (d[o] === 1) { tx = d[o + 6] * d[o + 4] - d[o + 7] * d[o + 3]; ty = d[o + 7] * d[o + 2] - d[o + 5] * d[o + 4]; tz = d[o + 5] * d[o + 3] - d[o + 6] * d[o + 2]; if (d[o + 11] < 0) { tx = -tx; ty = -ty; tz = -tz; } } else { tx = d[o + 8] - d[o + 2]; ty = d[o + 9] - d[o + 3]; tz = d[o + 10] - d[o + 4]; }
+        const tl = Math.hypot(tx, ty, tz); if (tl > 1e-9) m0 = (dx * tx + dy * ty + dz * tz) / tl;
+      } else {
+        const [rc, ac] = CV_VT[v], r = start[rc], a = start[ac], vr = vel[rc], va = vel[ac], ca = Math.cos(a), sa = Math.sin(a);
+        const df = ca * vr - r * sa * va, dq = sa * vr + r * ca * va, tx = d[o + 4] - d[o + 2], ty = d[o + 5] - d[o + 3], tl = Math.hypot(tx, ty); if (tl > 1e-9) m0 = (df * tx + dq * ty) / tl;
+      }
+      m0 = clamp(m0, -S0, 3 * S0);
+    }
+    st.vm0[v] = m0; st.vmk0[v] = n > 1 ? cvKeySlopeV(C, 0, v, st.vs0, o, T0) : 0;
+  }
+  return st;
+}
+const _cvTmp = cvState(), _cvZero = {}; for (const c of CHANNELS) _cvZero[c] = 0;
+
 // ─── Animator (same model as the 2D build: clip or procedural base + upper overlay)
 class Animator {
   constructor() {
@@ -4977,14 +5103,48 @@ class Animator {
     this.proc = null; this.procBlend = 1; this.procBlendDur = 0.1; this.procFrom = basePose();
     this.overlay = null; this.ovT = 0; this.ovStart = basePose(); this.ovW = 0;
     this.done = true; this._tmp = basePose();
+    this.vel = { ..._cvZero }; this.prev = basePose(); this.hasPrev = false; this.cv = cvState(); this.cvOv = cvState(); // (the curves: the speed the body has, what this play of a clip adds)
   }
-  play(clip, speed = 1) { copyPose(this.pose, this.clipStart); this.clip = clip; this.clipT = 0; this.speed = speed; this.proc = null; this.done = false; }
+  play(clip, speed = 1) { copyPose(this.pose, this.clipStart); this.clip = clip; this.clipT = 0; this.speed = speed; this.proc = null; this.done = false; if (curvesOn()) cvBegin(this.cv, clip, this.clipStart, this.vel); }
   setProc(fn, blend = 0.12) {
     if (this.proc === fn && !this.clip) return;
     copyPose(this.pose, this.procFrom); this.proc = fn; this.clip = null; this.procBlend = 0; this.procBlendDur = blend; this.done = true;
   }
-  playOverlay(clip) { copyPose(this.pose, this.ovStart); this.overlay = clip; this.ovT = 0; this.ovW = 1; }
-  static evalClip(clip, t, start, out) {
+  playOverlay(clip) { copyPose(this.pose, this.ovStart); this.overlay = clip; this.ovT = 0; this.ovW = 1; if (curvesOn()) cvBegin(this.cvOv, clip, this.ovStart, this.vel); }
+  // the pose of a clip at t, from the pose it started in. st: what this play adds (an Animator's); without one, a start from rest
+  static evalClip(clip, t, start, out, st) {
+    if (!curvesOn()) return Animator.evalSegments(clip, t, start, out);
+    const keys = clip.keys, n = keys.length;
+    if (t >= keys[n - 1].t) return copyPose(poseArt(keys[n - 1].p), out);
+    if (!st || st.clip !== clip || st.C !== clip._cv || st.C.polish !== cvPolish()) st = cvBegin(_cvTmp, clip, start, _cvZero);
+    const C = st.C; let i = 0; while (i < n && C.t[i] <= t) i++; // the stretch keys[i-1] → keys[i]; i = 0: from the start pose
+    const tPrev = i ? C.t[i - 1] : 0, span = C.t[i] - tPrev || 1e-4, u = clamp01((t - tPrev) / span), chain = C.chain[i], last = i === n - 1;
+    for (let j = 0; j < NC; j++) {
+      const c = CHANNELS[j], v1 = C.v[i * NC + j], v0 = i ? C.v[(i - 1) * NC + j] : st.s0[j], L = i ? C.len[i * NC + j] : st.len0[j];
+      if (L < CV_EPS) { out[c] = v1; continue; }
+      const dl = CHAIN[c] * chain; let s = 0;
+      if (u > dl) { const T = span * (1 - dl), mA = i === 0 ? st.m0[j] : i === 1 ? st.mk0[j] : C.m[(i - 1) * NC + j], mB = last ? 0 : i === 0 ? st.mk0[j] : C.m[i * NC + j]; s = herm((u - dl) / (1 - dl), (mA * T) / L, (mB * T) / L); }
+      out[c] = v0 + (v1 - v0) * s;
+    }
+    for (let v = 0; v < 3; v++) { // the vector tracks, over the channel values (which serve to unwrap the angles)
+      const d = i ? C.vs : st.vs0, o = (i ? i * 3 + v : v) * CV_VS, L = d[o + 1]; if (L < CV_EPS) continue;
+      const [c0, c1, cc] = CV_VT[v], dl = CHAIN[cc] * chain; let s = 0;
+      if (u > dl) { const T = span * (1 - dl), mA = i === 0 ? st.vm0[v] : i === 1 ? st.vmk0[v] : C.vm[(i - 1) * 3 + v], mB = last ? 0 : i === 0 ? st.vmk0[v] : C.vm[i * 3 + v]; s = herm((u - dl) / (1 - dl), (mA * T) / L, (mB * T) / L); }
+      const j0 = CV_IX[c0], j1 = CV_IX[c1], a0 = i ? C.v[(i - 1) * NC + j0] : st.s0[j0], a1 = C.v[i * NC + j0], b0 = i ? C.v[(i - 1) * NC + j1] : st.s0[j1], b1 = C.v[i * NC + j1];
+      if (d[o] !== 1) { out[c0] = a0 + (a1 - a0) * s; out[c1] = b0 + (b1 - b0) * s; continue; } // its two angles blended, at the track's own pace
+      if (v === 0) { // the great circle: A turned th·s about N
+        const th = d[o + 11] * s, c = Math.cos(th), sn = Math.sin(th), ax = d[o + 2], ay = d[o + 3], az = d[o + 4], nx = d[o + 5], ny = d[o + 6], nz = d[o + 7], k = (nx * ax + ny * ay + nz * az) * (1 - c);
+        const x = ax * c + (ny * az - nz * ay) * sn + nx * k, y = ay * c + (nz * ax - nx * az) * sn + ny * k, z = az * c + (nx * ay - ny * ax) * sn + nz * k;
+        const p = Math.asin(clamp(y, -1, 1)), yw = Math.atan2(x, z), ref = out.bY; out.bP = p; out.bY = Math.abs(Math.cos(p)) < 1e-3 ? ref : yw + 2 * Math.PI * Math.round((ref - yw) / (2 * Math.PI));
+      } else { // straight across: the line from (f0, q0) to (f1, q1), back to radius and angle
+        const f = d[o + 2] + (d[o + 4] - d[o + 2]) * s, q = d[o + 3] + (d[o + 5] - d[o + 3]) * s, ref = out[c1], an = Math.atan2(q, f);
+        out[c0] = Math.hypot(f, q); out[c1] = an + 2 * Math.PI * Math.round((ref - an) / (2 * Math.PI));
+      }
+    }
+    return out;
+  }
+  // the evaluator before the curves (2026-10-07): each stretch eased on its own, from rest to rest. "Motion curves" off.
+  static evalSegments(clip, t, start, out) {
     const keys = clip.keys;
     if (t >= keys[keys.length - 1].t) return copyPose(poseArt(keys[keys.length - 1].p), out);
     let prevP = start, prevT = 0, k = 0;
@@ -5005,7 +5165,7 @@ class Animator {
   update(dt, ctx) {
     if (this.clip) {
       this.clipT += dt * this.speed;
-      Animator.evalClip(this.clip, this.clipT, this.clipStart, this.basePose);
+      Animator.evalClip(this.clip, this.clipT, this.clipStart, this.basePose, this.cv);
       if (this.clipT >= this.clip.dur) { if (this.clip.loop) this.clipT %= this.clip.dur; else this.done = true; }
     } else if (this.proc) {
       const target = this.proc(ctx, this._tmp);
@@ -5015,11 +5175,13 @@ class Animator {
     copyPose(this.basePose, this.pose);
     if (this.overlay) {
       this.ovT += dt;
-      const ov = Animator.evalClip(this.overlay, this.ovT, this.ovStart, this._tmp);
+      const ov = Animator.evalClip(this.overlay, this.ovT, this.ovStart, this._tmp, this.cvOv);
       if (this.ovT >= this.overlay.dur) this.ovW = Math.max(0, this.ovW - dt / 0.08);
       lerpPose(this.pose, ov, this.ovW, this.pose, UPPER);
       if (this.ovW <= 0) this.overlay = null;
     }
+    // the speed the body has, per channel, for the next clip to start with (the curves); a frozen frame (dt 0) keeps the last
+    if (dt > 1e-5) { if (this.hasPrev) for (let j = 0; j < NC; j++) { const c = CHANNELS[j]; this.vel[c] = (this.pose[c] - this.prev[c]) / dt; } copyPose(this.pose, this.prev); this.hasPrev = true; }
     // (animating on twos was removed 2026-09-29, the user: "Animation on twos sucks")
     return this.pose;
   }

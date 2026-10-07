@@ -57,16 +57,24 @@ const Variant = {
     // third person sounds awesome ... lets get building": the heavy, GDD 3.7d, behind the Kit row, off by default (rule 15))
     // (Vee's speed hits, 2026-10-07, CS-224: "the faster you come into enemies the more it delivers"; their pick: "a heavy slash through
     // on ground and Levi ackerman spinnning beyblade ... if you are coming from the air". A prototype, off by default (rule 15))
+    // (the curves, 2026-10-07, CS-207: the evaluator rewritten, RESEARCH "Animation, from the engine up"; the user: "fix the animation
+    // evaluator asap". Off is the old evaluator, kept one switch away until the user has played the approved moves on the curves)
+    curves: {
+      group: 'both', def: 'on', name: 'Motion curves', short: 'curves',
+      opts: [['off', 'as before', "every key a full stop: each stretch of a move eases from rest to rest, so the blade is nearly still at the contact and a cancel drops the body's speed for a frame"],
+        ['on', 'curves through the keys (new)', "one curve through every key: the body keeps its speed through a passing key and stops only where it turns back or holds; a cancel carries its speed into the next move; the blade and the hands travel their own paths (an overhead over the top). The keys, their timing and what hits are unchanged"]],
+    },
     veeSpeed: {
-      group: 'vee', def: 'off', name: 'Speed hits', short: "Vee's speed hits", coop: true,
+      group: 'vee', def: 'on', name: 'Speed hits', short: "Vee's speed hits", coop: true,
       opts: [['off', 'as she is', 'the spin cut into a group, the dash cut, the sprint lunge: the same hit at any speed'],
         ['on', 'speed hits (prototype)', "the Flash. At a sprint or out of the rush, HOLD attack: she runs on with her hand on the hilt and a ring sits on the one ahead, closing as you close in. LET GO to flash: a streak through whoever's on the line (2 Weight). Let go when the ring turns gold (they're at the edge of her reach) and it's JUST: free and harder. She stops dead past them; the cuts land at once when the sheath clicks. Press again as they land to flash at the next one (2 Weight each). The air is as it was"]],
     },
+    // (2026-10-07, evening, the user: "Yes reactive everything, speed hits are good, Clyde's kit is good and wip": reactive and the speed hits on by default; the losers go in the cleanup pass)
     // (the reactive bodies, 2026-10-07, CS-224: played with Clyde's heavy and approved, "ENEMIES SHOULD HAVE BEEN THIS REACTIVE TO EVERYTHING";
     // then "Reactive enemies, reactive environment, EVERYWHERE!". A full ragdoll was tried and taken out the same day: "The ragdoll is
     // ragdolling a bit too much, it doesnt look as clean as it did before"; the clutter loved: "it's funny, I like it alot")
     reactive: {
-      group: 'both', def: 'off', name: 'Reactive everything', short: 'reactive', coop: true,
+      group: 'both', def: 'on', name: 'Reactive everything', short: 'reactive', coop: true,
       opts: [['off', 'as approved', "bodies thrown whole and tumbling (Clyde's heavy kit), as you played them; everything else as it was"],
         ['on', 'reactive (new)', "the clean thrown bodies everywhere, springing back to their feet; every hit rocks the body where it lands (the head snaps back, the chest rocks, a knee gives); Vee's heavy hits and Clyde's rounds throw bodies too (her blade's kills still come apart, harder); crates, pots and pillars are shoved, tumble and slide before they break"]],
     },
