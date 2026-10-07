@@ -21155,6 +21155,7 @@ A.cCheckSole = clip(0.8, [
 ]);
 A.cArmCheck.push = 4; A.cCheckKnee.push = 7; A.cCheckElbow.push = 6; A.cCheckSole.push = 7; // (how far each drives him back: the brute's least, he's leaning into it)
 // which limb, and where on him it meets the blow (the effects and the afterimages follow it): [a joint, the joint it trails from]
+const LIMB_R = { elL: 0.065, haL: 0.055, knL: 0.09, ftL: 0.065 }; // each bone's half-thickness, by the joint it ends at (the outline's)
 const LIMB_PIVOT = { knee: 'hpL', sole: 'hpL', kick: 'hpL', stamp: 'hpL', elbow: 'shL' }; // what each limb swings from (the stroke's centre)
 const LIMB_CHAIN = { arm: ['shL', 'elL', 'haL'], bar: ['elL', 'haL'], elbow: ['shL', 'elL', 'haL'], knee: ['hpL', 'knL', 'ftL'], sole: ['knL', 'ftL'], kick: ['hpL', 'knL', 'ftL'], stamp: ['knL', 'ftL'], palm: ['elL', 'haL'], bolt: ['shL', 'elL', 'haL'], slap: ['elL', 'haL'], chop: ['elL', 'haL'], flick: ['elL', 'haL'] }; // what's lit
 const C_LIMB = { chop: ['haL', 'elL'], flick: ['haL', 'elL'], bar: ['haL', 'elL'], slap: ['haL', 'elL'], palm: ['haL', 'elL'], bolt: ['haL', 'elL'], arm: ['elL', 'shL'], elbow: ['elL', 'haL'], knee: ['knL', 'hpL'], sole: ['ftL', 'knL'], kick: ['ftL', 'knL'], stamp: ['ftL', 'knL'] };
@@ -21163,7 +21164,7 @@ const C_LIMB = { chop: ['haL', 'elL'], flick: ['haL', 'elL'], bar: ['haL', 'elL'
 // along a blade, no cut through a fireball). Each limb: the afterimages of it going through (a pale trail of the limb, ~0.1 s), a crack of
 // light where it met, its own sound (audio.js: pChop ... pPalm).
 const Limbs = {
-  set(P, limb, s) { P.beatT = 0.45; P.limbF = 0; P.limbA = null; P.limb = limb; P.limbT = P.limbT0 = limb === 'chop' || limb === 'flick' ? 0.18 : 0.3; P.limbN = (P.limbN || 0) + 1; P.limbSrc = s && s.src && s.src.alive ? s.src : null; P.limbPrev = null; },
+  set(P, limb, s) { P.beatT = 0.45; P.limbF = 0; P.limbA = null; P.limb = limb; P.limbT = P.limbT0 = limb === 'chop' || limb === 'flick' ? 0.18 : ['arm', 'knee', 'elbow', 'sole'].includes(limb) ? 0.6 : 0.3; P.limbN = (P.limbN || 0) + 1; P.limbSrc = s && s.src && s.src.alive ? s.src : null; P.limbPrev = null; },
   // a light or medium blow (or a shell, a bolt, a wave): the body's parryClip hook. pickFrom cycles in a quick run (the dancer's flurry)
   clip(P, cls, dy, pickFrom, s) {
     const planted = P.onGround && P.state === 'free' && Math.hypot(P.vx, P.vz) < 3, quick = P.time - (P.limbAt ?? -9) < 0.6; P.limbAt = P.time;
@@ -21245,9 +21246,20 @@ const Limbs = {
     const C = R.camera.position, v = (j) => { const dx = C.x - j.x, dy = C.y - j.y, dz = C.z - j.z, L = Math.hypot(dx, dy, dz) || 1, m = -0.3 / L; return [j.x + dx * m, j.y + dy * m, j.z + dz * m]; };
     const line = (p, q, o) => FX.slashLine(p[0], p[1], p[2], q[0], q[1], q[2], o);
     const chain = (LIMB_CHAIN[P.limb] || [c[1], c[0]]).map((n) => v(J[n]));
-    for (let i = 0; i < chain.length - 1; i++) line(chain[i], chain[i + 1], { color: hot, width: 0.03 + 0.035 * k, life: 0.03 }); // the limb, lit
-    const a = v(J[c[0]]), b = v(J[c[1]]); line(b, a, { color: '#bcd8ff', width: 0.03 + 0.03 * k, life: 0.12 }); // its afterimage
-    const q = P.limbPrev; if (q) line(q, a, { color: '#ffe2b0', width: 0.07 * k + 0.02, life: 0.2 }); // the smear of its path
+    for (let i = 0; i < chain.length - 1; i++) line(chain[i], chain[i + 1], { color: hot, width: 0.012 + 0.01 * k, life: 0.03 }); // the limb's core, behind it (thin: a thick one bloomed into a white cloud over him, FB-439)
+    // its glowing outline, as Vee's blade glows (FB-439, 2026-10-07: "it gets too dark on parry ... unlike Vee's sword his arm doesnt have a
+    // glowing outline"): his body takes the lights out with the world, so the limb's edges are drawn as light, both sides of each bone at
+    // its thickness, square to the camera's line, 0.15 m toward it (on its own edge, his own surface hid half); held through the strain
+    const names = LIMB_CHAIN[P.limb] || [c[1], c[0]], glow = P.state === 'strain' ? 1 : Math.max(k, 0.35), col = glow > 0.6 ? '#eef6ff' : '#bcd8ff';
+    for (let i = 0; i < names.length - 1; i++) {
+      const A0 = J[names[i]], B0 = J[names[i + 1]], r = LIMB_R[names[i + 1]] || 0.055, sx = B0.x - A0.x, sy = B0.y - A0.y, sz = B0.z - A0.z;
+      const mx = (A0.x + B0.x) / 2 - C.x, my = (A0.y + B0.y) / 2 - C.y, mz = (A0.z + B0.z) / 2 - C.z, ml = Math.hypot(mx, my, mz) || 1;
+      let px = sy * mz - sz * my, py = sz * mx - sx * mz, pz = sx * my - sy * mx; const pl = Math.hypot(px, py, pz) || 1; px *= r / pl; py *= r / pl; pz *= r / pl;
+      const tc = (j, sg) => { const x = j.x + px * sg, y = j.y + py * sg, z = j.z + pz * sg, dx = C.x - x, dy = C.y - y, dz = C.z - z, L = Math.hypot(dx, dy, dz) || 1, m = 0.15 / L; return [x + dx * m, y + dy * m, z + dz * m]; };
+      for (const sg of [1, -1]) line(tc(A0, sg), tc(B0, sg), { color: col, width: 0.016 + 0.01 * glow, life: 0.03 });
+    }
+    const a = v(J[c[0]]), b = v(J[c[1]]); line(b, a, { color: '#7fa8e0', width: 0.012 + 0.012 * k, life: 0.12 }); // its afterimage
+    const q = P.limbPrev; if (q) line(q, a, { color: '#c8a070', width: 0.03 * k + 0.012, life: 0.2 }); // the smear of its path
     P.limbPrev = a;
     // the stroke: once the hitstop lets it go, where its end was; five frames on, an arc from there to here round the joint it swings from
     // (a crescent, as Vee's cuts draw, in his cold rim colour)
