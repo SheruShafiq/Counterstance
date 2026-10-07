@@ -1,17 +1,9 @@
 # To test
 
-## Clyde's basics: how he stands, walks, runs, jumps, lands and slides (2026-10-07; CS-207)
+## Clyde's basics: what's still to play (2026-10-07; CS-207)
 
-- [ ] Pause → Try options → Clyde → **Moves**: one hand, low ready or port arms (the legs are the same in all three; "as he moves now" is the old). Works with either Kit, best with the shotgun. Also in the model viewer (title → Model viewer → Clyde → idle, walk, run, jump).
-- [ ] **The run:** his own stride, fewer and longer steps than Vee's, the back foot rolling onto its toes and pushing off, the knee driving through, his weight landing on each step; the free arm pumping (one hand).
-- [ ] **The walk** (Alt): heavier, heel first, the gun on his shoulder (one hand).
-- [ ] **Sideways and backwards:** he keeps facing the crosshair; the legs turn toward where he goes (the feet cross over), backwards a backpedal.
-- [ ] **Stopping:** let go at a run: he brakes, his body carries on over his feet, then settles, and his back foot steps in.
-- [ ] **Turning on the spot:** stand still and turn the camera: his feet stay put and step round (they used to slide round with him).
-- [ ] **Jumping:** the push, the knees gathering at the top, the legs reaching for the roof just before it, a landing that gives as hard as it was (running, he runs through it).
-- [ ] **The slide** (C at a run): low, one leg out, the other folded under, leaning back, the gun forward. And a wall run.
-- [ ] **Left alone** a few seconds with nobody near, he rolls his neck.
-- [ ] Which carry? Too heavy, too bouncy, too stiff anywhere? Not in it: his blasts' poses (the thrust, the meteor, the recoil), until the combat settles.
+- [ ] Played: low ready picked, the legs approved. Now his always (no row). Still to try: **stopping** at a run (he brakes, carries on over his feet, settles), **turning the camera standing still** (his feet stay put and step round), **the slide** (C at a run), **a wall run**, **left alone** a few seconds (a neck roll).
+- [ ] **The meteor** no longer kills you: from any height it leaves at least 1 HP (it costs what a dive does).
 
 ## Clyde, every move a blast (2026-10-07; CS-222, GDD 3.7d)
 

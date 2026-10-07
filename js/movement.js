@@ -359,6 +359,7 @@ Object.assign(Player, {
     if (this.state === 'wheel') return; // the wheel meets the ground on purpose: no fall, no landing
     if (this.state === 'elim' || this.state === 'dragSlam' || this.state === 'chain') return; // an attack that drives you into the roof lands on its own terms: no fall (the chase's slam hurt the knees, 2026-10-05)
     if (this.state === 'dive') { this.diveImpact(v); return; }
+    if (this.def.landing && this.def.landing(this, v)) return; // a hero's own landing (Clyde's meteor: its crater, never the fall's damage)
     const armed = this.slideArmed; this.slideArmed = false;
     if (armed && ['free', 'dash', 'attack', 'launch'].includes(this.state) && Math.hypot(this.vx, this.vz) > MV.SLIDE_AIR_ENTER) {
       this.cDownAt = -1;

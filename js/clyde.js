@@ -680,8 +680,8 @@ defineHero('clyde', {
   preUpdate: (P, dt) => Gun.update(P, dt), // the gun reads its own presses (kept until it can answer them) and its own cooldown
   parryClip: (P, cls, dy, pickFrom) => pickFrom(A.cParries), // on his forearm
   pose: (P, p, dt) => Gun.pose(P, p, dt),
-  moves: (P, proc) => Moves.swap(P, proc), // his own stand, walk, run, jump, landing and slide, when Try options → Clyde → Moves says (moves.js)
-  gaitRate: (P, v) => Moves.on(P) ? Moves.rate(v) : gaitRate(v), // and his own cadence with them
+  moves: (P, proc) => Moves.swap(P, proc), // his own stand, walk, run, jump, landing and slide (moves.js)
+  gaitRate: (P, v) => Moves.rate(v), // and his own cadence with them
   render: (ent) => {
     Gun.place(ent, ent === Player ? Gun.held(ent.gun) : ent.gunForm); hideBlade(ent); if (ent === Player && ent.gun && ent.gun.dome) Gun.domeDraw(ent);
     const f = ent.fig, eyes = ent === Player && !!ent.fpp; // first person: his head and what's on it step out of the way

@@ -407,11 +407,13 @@ const Heavy = {
     const m2 = Math.hypot(mv[0], mv[1]); if (m2 > 0.2) { P.vx += mv[0] / m2 * 8 * dt; P.vz += mv[1] / m2 * 8 * dt; } // a little steer on the way down
     P.vy -= MV.GRAV * 1.4 * dt; M.v = Math.max(M.v, -P.vy); P.move(dt); this.aimArm(P, 0, 1, 0, 0.1);
     if (Math.floor(P.stateT / 0.03) !== Math.floor((P.stateT - dt) / 0.03)) FX.ghost(P, '#ffb070', 0.22, 0.16);
-    if (P.onGround) this.crater(P, M);
+    if (P.state === 'meteor' && P.onGround) this.crater(P, M); // (the landing itself usually got there first: def.landing)
   },
   crater(P, M) { // the landing: everyone round it thrown out and up, the roof broken where he hit
     const v = Math.max(8, M.v), x = P.x, y = P.y, z = P.z, R = Math.min(9, 2.4 + v / 12 + 0.3 * M.n), dmg = 18 + v * 1.1 + 6 * M.n;
     P.state = 'free'; P.met = null; P.vx *= 0.2; P.vz *= 0.2; P.vy = 0;
+    // it costs him as the dive does, never the last point (the user, 2026-10-07: "the meteor keeps killing me, leave me at 1 hp": the landing went through the fall's damage)
+    const pct = clamp01((v - 35) / 160); if (pct > 0) { P.hp = Math.max(1, P.hp - P.maxHp * pct); FX.redFlash = Math.max(FX.redFlash, pct); }
     for (const e of Enemies.list) {
       if (!e.alive || e.state === 'spawn') continue; const dx = e.x - x, dz = e.z - z, d = Math.hypot(dx, dz); if (d > R + e.r || Math.abs(e.y - y) > 3) continue;
       const k = 1 - d / (R + e.r), L = d || 1; e.heavyAt = P.time;
@@ -635,5 +637,6 @@ defineHero('clydeHeavy', {
   slideJump: (P, s) => Heavy.slideJump(P, s),
   onKill: (P, e) => Heavy.onKill(P, e), // shells back, the run
   dive: (P) => Heavy.meteor(P), // C held in the air: the meteor
+  landing: (P, v) => { if (P.state !== 'meteor' || !P.met) return false; Heavy.crater(P, P.met); return true; }, // the meteor lands as its crater, never as a fall
   states: { ...HEROES.clyde.states, thrust: (P, dt, mv) => Heavy.stateThrust(P, dt, mv), meathook: (P, dt, mv) => Heavy.stateMeathook(P, dt, mv), meteor: (P, dt, mv) => Heavy.stateMeteor(P, dt, mv) },
 });

@@ -4,6 +4,18 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-07 (in chat): his basics and the shotgun pass, played
+
+| # | The user | Status |
+|---|---|---|
+| FB-349 | "I think low ready is my personal favourite, he looks very cool, the leg work is great too, extremely happy with the animations there," | **approved** (BOARD §5); **settled** low ready his carry, always on (the Moves row, one hand and port arms removed) |
+| FB-350 | "his torso and neck feel very stiff still and I still cant visually see the concept of his movement coming from him shooting his shotgun in varying direction." | **proposed** (reply): the torso and neck on springs and the blasts' poses that sell the push, as options (CS-207) |
+| FB-351 | "Meat cleaver is starting to feel ever so better, but still not as fun as it's in doom eternal, doesnt mean we need to emulate doom eternal, we just need to find our own reasons to make it cool." | **proposed** (reply): our own reason for it (CS-222) |
+| FB-352 | "His charged shotgun, so loading up many shells into one shot towards enemy, outside of damage numbers, doesn't quite convey how cool that is and how much more stronger that makes your shot." | **proposed** (reply): loading and release that read without numbers (CS-222) |
+| FB-353 | "THE GUNS TRANSLATE SO WELL TO MOVEMENT IT"S INCREDIBLE. 10/10 LOVE IT!" | **approved** (BOARD §5) |
+| FB-354 | "Also the meteor keeps killing me, leave me at 1 hp." | **fixed** its landing went through the fall's damage (it can kill past ~26 m); now it lands only as its crater and costs what a dive does, never the last point (60 m at 5 HP: 1 HP after; the `moves` check) |
+| FB-355 | "did I forget to give feedback on anything??" | **answered** (reply): the untested items listed |
+
 ## 2026-10-07 (in chat): his basics, while the shotgun pass waits to be played
 
 | # | The user | Status |

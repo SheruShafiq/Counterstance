@@ -451,7 +451,7 @@ function manner(e, p, dt) {
   // into a turn: from how fast the heading swings, at speed (turning left, the body leans left)
   const h = Math.atan2(e.vx, e.vz), rate = e._h === undefined || v < 1.5 ? 0 : wrapAngle(h - e._h) / dt; e._h = h;
   e.turn = damp(e.turn || 0, clamp(rate, -6, 6), 10, dt);
-  e.bankK = damp(e.bankK || 0, run && e.onGround ? clamp(-e.turn * v * 0.013 * M.bank, -0.36, 0.36) : 0, 9, dt); p.roll += e.bankK;
+  e.bankK = damp(e.bankK || 0, (run || (!own && a.proc && a.proc.banks)) && e.onGround ? clamp(-e.turn * v * 0.013 * M.bank, -0.36, 0.36) : 0, 9, dt); p.roll += e.bankK;
   // into a start (the lean into the push, procRun reads it) and past a stop (a kick to the chest that a spring rocks back once)
   const fv = e.vx * Math.sin(e.yaw) + e.vz * Math.cos(e.yaw), dv = e._fv === undefined ? 0 : fv - e._fv, acc = dv / dt; e._fv = fv;
   e.accelLean = damp(e.accelLean || 0, e.onGround && free ? clamp(acc * 0.012, 0, 0.22) : 0, 8, dt);

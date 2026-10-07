@@ -17,6 +17,13 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **Written:** its name (cinematic hybrid trailer scoring: Interstellar's organ, Inception's braam) and its recipe as a settled rule at the top of GDD §17, so every sound pass starts from it; BOARD §5; a memory for the agent.
 - **Not done:** the game's own sounds are not yet moved toward it (that's a pass of its own, to propose).
 
+## 2026-10-07 · Clyde: low ready settled, the meteor never kills (CS-207, CS-222)
+
+- **Asked:** "I think low ready is my personal favourite ... the leg work is great too, extremely happy with the animations there"; "the meteor keeps killing me, leave me at 1 hp"; also "his torso and neck feel very stiff", the blasts' direction still not visible, the meathook "not as fun", the loaded shot not reading (proposed in the reply, nothing built).
+- **Built:** low ready is his carry, always (`js/moves.js`: the Moves row, one hand and port arms removed, `js/variant.js`). The meteor's landing went through the fall's damage (lethal past ~26 m): a hero's own `landing` hook (`movement.js onLand`) now hands it to the crater, which costs what a dive does and never the last point.
+- **Checked:** `moves` (now with the meteor: 60 m at 5 HP leaves 1 HP) and `heavy` pass; the full check below.
+- **Not checked:** played.
+
 ## 2026-10-07 · Clyde's basics: his own stand, walk, run, jump, landing and slide (CS-207)
 
 - **Asked:** "continue on to animations of the basics, better walk run, jump etc etc all the basics that have a lower likelihood for drastic change. Do proper extended research before you begin so that you can deliver a spectacular product" (after FB-338: "his walking animation sucks, his gun holding sucks").

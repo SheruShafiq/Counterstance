@@ -489,12 +489,12 @@ check('heavy', () => {
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
 });
 // ── Clyde's basics (CS-207, 2026-10-07; the user: "his walking animation sucks, his gun holding sucks", then "continue on to animations of
-// the basics, better walk run, jump etc"): his own stand, walk, run, jump, landing and slide (moves.js, Try options → Clyde → Moves). His
+// the basics, better walk run, jump etc"): his own stand, walk, run, jump, landing and slide (moves.js; low ready, settled 2026-10-07). His
 // procs take over; a planted foot stays planted in a run; a stop carries his body on over his feet; turning with the camera on the spot his
-// feet stay put and step (no sliding round); his legs reach for the roof before a landing; his slide is his; nothing NaN; 'old' is as he was
+// feet stay put and step (no sliding round); his legs reach for the roof before a landing; his slide is his; nothing NaN
 check('moves', () => {
-  const out = [], bad = [], keepK = Variant.get('clydeKit'), keepM = Variant.get('clydeMoves'); errs0();
-  Variant.set('clydeKit', 'heavy'); Variant.set('clydeMoves', 'hand'); const P = fresh(); P.setHero('clyde', true); place(-95, 0, Math.PI); __run(0.6);
+  const out = [], bad = [], keepK = Variant.get('clydeKit'); errs0();
+  Variant.set('clydeKit', 'heavy'); const P = fresh(); P.setHero('clyde', true); place(-95, 0, Math.PI); __run(0.6);
   const finite = () => CHANNELS.every((c) => Number.isFinite(P.anim.pose[c]));
   // the run: his own proc, his cadence; a planted foot doesn't skate
   hold('KeyW', true); __run(1); let slip = 0, nan = false; const at = { R: null, L: null };
@@ -518,10 +518,12 @@ check('moves', () => {
   out.push(`jump: feet ${r1(reach * 100)} cm up just before the roof`);
   // the slide: his own
   __run(0.6); tap('KeyC'); __run(0.2); const sl = P.state === 'slide' ? P.anim.proc && P.anim.proc.name : 'no slide'; if (sl !== 'mvSlide') bad.push('his slide is ' + sl); hold('KeyW', false); __run(1.2);
-  // as he was: the shared procs
-  Variant.set('clydeMoves', 'old'); hold('KeyW', true); __run(0.8); const old = P.anim.proc && P.anim.proc.name; hold('KeyW', false); if (old !== 'procRun') bad.push('with the row off he runs in ' + old);
-  out.push(`slide ${sl}; off: ${old}`);
-  Variant.set('clydeMoves', keepM); Variant.set('clydeKit', keepK); P.setHero('vee', true);
+  out.push(`slide ${sl}`);
+  // the meteor never kills him (the user, 2026-10-07: "the meteor keeps killing me, leave me at 1 hp"): from 60 m at 5 HP he lands alive
+  place(-95, 0, Math.PI); __run(0.3); P.y += 60; P.vy = 0; P.onGround = false; P.maxHp = 100; P.hp = 5; P.state = 'free'; __run(0.1); hold('KeyC', true); let met = false;
+  for (let i = 0; i < 400 && !(met && P.onGround); i++) { __run(1 / 60); if (P.state === 'meteor') met = true; } hold('KeyC', false); __run(0.3);
+  if (!met) bad.push('no meteor'); if (P.hp < 1 || P.state === 'dead') bad.push(`the meteor killed him (${P.hp} HP)`); out.push(`meteor from 60 m at 5 HP: ${Math.round(P.hp)} HP after`); P.maxHp = P.hp = 1e6;
+  Variant.set('clydeKit', keepK); P.setHero('vee', true);
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
 });
 

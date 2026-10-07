@@ -75,16 +75,8 @@ const Variant = {
       opts: [['gun', 'the gun (as he is)', 'the gun-first kit: the pistol, the ladder, his Counters'],
         ['heavy', 'the shotgun (new)', "all shotgun, every move a blast: Shift fires one behind him and throws him on (standing, one in front that kicks him back), a jump in the air fires one under him (beside an enemy, down into them; on a wall, into it), Shift in a slide blasts it on; no double jump, no dash. Hold attack, jump or Shift to load more shells into one blast; past the magazine, Weight buys them. A kill puts shells back (more for bigger ones, past the magazine); an empty gun reloads, slowly. X is the meathook (at an enemy, from the barrel; a shell on the bite, point blank as you arrive). C held in the air: the meteor. The ladder, each moving you its own way: the pump, the double barrel (10 parries, both barrels), the drum (30, a jetpack held), the howitzer (50, every blast explodes). Chained kills build a run; the one that reaches 8 is a finale. Z is the boot and props"]],
     },
-    // (Clyde's basics, 2026-10-07, CS-207; the user: "his walking animation sucks, his gun holding sucks, all his animations look exceedingly
-    // awkward", then "continue on to animations of the basics, better walk run, jump etc etc": his own locomotion, moves.js, in three carries
-    // of the gun; the legs, the turns, the jump and the slide are the same in all three. Off by default (rule 15))
-    clydeMoves: {
-      group: 'clyde', def: 'old', name: 'Moves', short: "Clyde's moves",
-      opts: [['old', 'as he moves now', "Vee's gait with the gun held still at his chest; his feet slide round when the camera turns"],
-        ['hand', 'one hand (new)', "his own walk and run (planted feet that push off, the hips over them, the pelvis and chest working against each other), steps to turn on the spot, a jump that pushes, tucks and reaches for the roof, a landing that gives, his own slide. The gun one-handed: on his shoulder standing and walking, swinging at his side as he runs, the free arm pumping"],
-        ['ready', 'low ready (new)', 'the same moves; the gun in both hands at low ready, the stock at his shoulder and the muzzle down toward the roof ahead: compact and steady, ready to fire'],
-        ['port', 'port arms (new)', 'the same moves; the gun in both hands across his chest, the muzzle up past his left shoulder, the arms pumping it as he runs']],
-    },
+    // (Clyde's basics, 2026-10-07, CS-207: his own locomotion, moves.js, tried in three carries; settled the same day, the user: "I think low ready
+    // is my personal favourite, he looks very cool, the leg work is great too, extremely happy with the animations there": the Moves row went)
     clydeBody: {
       hide: true,
       name: "Clyde's body", short: 'clyde body', where: 'play as Clyde (V in the Playground); it rebuilds him at once',

@@ -5,7 +5,7 @@
 // What it was: Vee's sword gait with the shotgun pinned to his chest (Gun.READY), so the arms never moved; a run that sat back on its
 // hips, knees bent throughout and never pushed off; a jump with no push, no tuck and no reach for the ground; and, as he always faces his
 // crosshair, a camera turn spun him on the spot with his feet sliding round.
-// What this is, his own procedural locomotion (an option: Try options → Clyde → Moves; 'old' is as he was):
+// What this is, his own procedural locomotion (an option at first; settled 2026-10-07 on low ready):
 //   the gait      his cadence and stride (heavier than Vee's: fewer, longer steps, more time in the air), the planted foot rolling onto
 //                 its toes into a push-off, the swing's heel kick and knee drive and its paw back to the ground, the hips over the feet
 //                 (no sitting), the pelvis turning and tilting with the legs, the chest countering them, the head steady
@@ -16,8 +16,7 @@
 //   the air       the push off the roof, the knees tucked at the top, the legs reaching for the roof just before it comes (from the time
 //                 left to it), and a landing that gives as hard as it was, run through when he's moving
 //   the slide     low, the lead leg out, the other folded under, leaning back with the gun forward
-//   the gun       carried three ways (Moves: low ready, port arms, one hand), its weight on springs: it lags the body and dips on
-//                 every footfall
+//   the gun       at low ready (the user's pick of three), its weight on springs: it lags the body and dips on every footfall
 // The feet's channels it writes (rig.js, 2026-10-07): pR the pelvis's tilt, tR/tL each foot's pitch (the push-off), fRa/fLa each foot's
 // turn off his facing (a planted foot keeps its own). Root frame: x to his right, z ahead; the arms' frame: the chest's, round the neck.
 'use strict';
@@ -31,7 +30,7 @@ const MOVES = {
   run: { A: 0.45, rate: 10.05, hy: -0.055, dip: 0.065, fly: 0.05, lift: 0.42, lean: 0.21, push: 0.8, off: -0.12 },
   RATE_MAX: 11.6, TOE: 0.17, // (the foot rolls on its ball, ~17 cm ahead of the ankle on his foot: the ankle rises by this × sin(pitch))
   // where each foot stands, in his stance (root frame): bladed, the gun side back
-  stance: { ready: [[0.16, -0.09, 0.12], [-0.15, 0.1, -0.06]], port: [[0.16, -0.06, 0.1], [-0.16, 0.08, -0.04]], hand: [[0.17, -0.03, 0.14], [-0.17, 0.05, -0.1]] },
+  stance: [[0.16, -0.09, 0.12], [-0.15, 0.1, -0.06]],
 };
 // the swing, foot by foot (u through the swing; z in units of A about the stance's middle, −1 where it left and +1 where it lands; y in
 // units of the lift): the run's heel kicks up behind, the knee drives through high, the leg reaches past and paws back to the roof; the
@@ -63,8 +62,7 @@ function spring(s, goal, hl, dt) {
 
 const Moves = {
   // ── switches ──
-  on(e) { return typeof Variant !== 'undefined' && !Variant.is('clydeMoves', 'old'); },
-  style() { const s = typeof Variant !== 'undefined' ? Variant.get('clydeMoves') : 'hand'; return MOVES.stance[s] ? s : 'hand'; },
+  on(e) { return true; }, // (his, since the user settled it, 2026-10-07: "the leg work is great too, extremely happy with the animations"; the Moves row went)
   LONG: new Set(['shotgun', 'pump', 'double', 'drum', 'howitzer', 'sniper']),
   carries(e, form) { return this.on(e) && this.LONG.has(form) && !!(e.anim.proc && e.anim.proc.mv); }, // (in his own moves only; the pistol, the twin guns and every other pose keep their holds: Gun.READY)
   // the body's proc, swapped for his own (player.js animate, through his definition's moves)
@@ -148,7 +146,7 @@ const Moves = {
     return { rn, duty, A, side, fast };
   },
 
-  // ── the gun: where his hands carry it, by style, moving with the body ──
+  // ── the gun: where his hands carry it, moving with the body ──
   // intent, solved to channels: the right hand's grip at (x right, y up, z ahead) from the neck in the chest's level frame, the gun's
   // yaw and pitch (degrees; yaw + to his right), the left hand on its forend d along the barrel, or free
   grip(o, x, y, z, yw, pt) { o.rR = Math.hypot(x, z); o.aR = Math.atan2(x, z); o.yR = y; o.bY = d2r(yw); o.bP = d2r(pt); o.bR = Math.PI / 2; o.grip = 0; },
@@ -160,34 +158,16 @@ const Moves = {
   free(o, x, y, z) { o.rL = Math.hypot(x, z); o.aL = Math.atan2(x, z); o.yL = y; },
   // c: { mode, rn (run share), sw (+1 the right leg ahead), v, fall (0..1 falling), up (0..1 rising) }
   carry(e, o, c) {
-    const S = this.style(), sw = c.sw || 0, rn = c.rn || 0, air = c.mode === 'air', sl = c.mode === 'slide';
+    const sw = c.sw || 0, rn = c.rn || 0, air = c.mode === 'air', sl = c.mode === 'slide';
     o.eR = 0; o.eL = 0; o.lY = 0; o.lP = 0;
-    if (S === 'ready') { // low ready: the stock at his shoulder, the muzzle down toward the roof ahead; both hands, compact, steady
-      if (sl) { this.grip(o, 0.1, -0.12, 0.26, -10, -6); this.onGun(o); return; }
-      const lift = air ? 0.05 + 0.04 * c.fall : 0;
-      this.grip(o, 0.09 + 0.02 * rn, -0.2 - 0.03 * rn + lift + 0.012 * rn * sw, 0.2 + 0.015 * rn * sw, -14 + 3 * rn * sw, -38 - 10 * rn + (air ? 20 * c.fall + 8 : 0)); this.onGun(o);
-    } else if (S === 'port') { // port arms: across his chest, the muzzle up past his left shoulder; the arms pump it as he runs
-      if (sl) { this.grip(o, 0.12, -0.14, 0.28, -10, -10); this.onGun(o); return; }
-      const pump = rn * sw, up = air ? 0.04 + 0.05 * c.fall : 0;
-      this.grip(o, 0.15 + 0.01 * rn, -0.36 + 0.035 * pump + up, 0.2 - 0.03 * pump + 0.02 * rn, -78 + 6 * pump, 55 + 5 * rn - 6 * pump); this.onGun(o, 0.24, 0.02); // (the muzzle clears his left shoulder: seen from behind)
-    } else { // one hand: on his shoulder standing and walking; down at his side as he runs, the arm swinging, the free arm pumping
-      const v = c.v || 0, run = air ? 1 : c.pace ?? sstep(2.4, 4.6, v);
-      if (sl) { this.grip(o, 0.2, -0.2, 0.34, -4, -6); this.free(o, -0.32, -0.52, -0.22); return; }
-      // the shoulder: the grip in front of it, the barrel up and back over it, the stock forward under it
-      const sx = 0.19, sy = -0.18 + 0.01 * sw * (1 - run), sz = 0.12, syw = 172, spt = 52;
-      // the side: the arm hanging, swinging against the right leg; the muzzle forward and down, rocking with the swing
-      const a = air ? 0 : -sw * rn, fl = air ? c.fall : 0, dx = 0.27 + (air ? 0.08 + 0.06 * fl : 0), dy = -0.56 + 0.06 * Math.max(0, a) + (air ? 0.16 + 0.26 * fl : 0), dz = 0.03 + 0.13 * a - 0.08 * fl, dyw = 8 + (air ? 14 + 16 * fl : 0), dpt = -34 + 14 * a + (air ? 10 + 40 * fl : 0);
-      this.grip(o, lerp(sx, dx, run), lerp(sy, dy, run), lerp(sz, dz, run), lerp(syw, dyw, run), lerp(spt, dpt, run));
-      // the free arm: a hand on his hip standing; swinging walking; pumping, the elbow bent, running; out for balance in the air
-      const st = Math.max(sstep(0.3, 1.4, v), run), b = sw * lerp(0.6, 1, rn);
-      if (air) this.free(o, -0.36 - 0.06 * c.fall, -0.3 + 0.18 * c.fall, 0.08 - 0.05 * c.fall);
-      else if (st <= 0) { this.free(o, -0.2, -0.5, 0.0); o.eL = -0.6; }
-      else { const hx = lerp(-0.2, lerp(-0.26, -0.16, rn), st), hy = lerp(-0.5, lerp(-0.5, -0.32 + 0.12 * b, rn), st), hz = lerp(0, lerp(0.02 + 0.12 * b, 0.04 + 0.2 * b, rn), st); this.free(o, hx, hy, hz); o.eL = lerp(-0.6, 0, st); }
-    }
+    // low ready (the user's pick, 2026-10-07: "I think low ready is my personal favourite, he looks very cool"; one hand and port arms went):
+    // the stock at his shoulder, the muzzle down toward the roof ahead; both hands, compact, steady
+    if (sl) { this.grip(o, 0.1, -0.12, 0.26, -10, -6); this.onGun(o); return; }
+    const lift = air ? 0.05 + 0.04 * c.fall : 0;
+    this.grip(o, 0.09 + 0.02 * rn, -0.2 - 0.03 * rn + lift + 0.012 * rn * sw, 0.2 + 0.015 * rn * sw, -14 + 3 * rn * sw, -38 - 10 * rn + (air ? 20 * c.fall + 8 : 0)); this.onGun(o);
   },
   // the arms' weight: the hands chase where the carry puts them through springs, and every footfall or landing dips them
   ARMS: ['rR', 'aR', 'yR', 'bY', 'bP', 'rL', 'aL', 'yL'],
-  pace(m, v) { const want = sstep(2.4, 4.6, v); m.pc = m.pc === undefined ? want : damp(m.pc, want, want > m.pc ? 12 : 2.2, m.dt); return m.pc; }, // (how far into a run the carry is: quick to take the gun down, slow to shoulder it again, so a quick turn about keeps it down)
   arms(e, o, m, hl = 0.055) {
     const dt = m.dt, A = m.arm, kick = m.hit; m.hit = 0;
     if (m.fresh || !A.rR) for (const k of this.ARMS) A[k] = { x: o[k], v: 0 };
@@ -227,15 +207,14 @@ function mvRun(e, out) {
   const acc = m.dt > 0 && !m.fresh ? (v - m.lastV) / m.dt : 0; m.brake = damp(m.brake || 0, clamp01(-acc / 28) * clamp01(v / 2), 14, m.dt); // braking: the feet out ahead, the body back
   M.turnLegs(out, d);
   // the hips go some way with the legs; the chest stays on the aim and counters the hips' swing (less with both hands on the gun)
-  const S = M.style(), counter = S === 'hand' ? 0.55 : S === 'port' ? 0.3 : 0.18;
+  const counter = 0.18; // (both hands on the gun: the shoulders can't swing far)
   m.hipY = damp(m.hipY, clamp(-d * 0.55, -0.85, 0.85), 10, m.dt); // (+ yaw turns the hips left: toward a stride to the right is −)
   const swing = out.yaw; out.yaw = m.hipY + swing; out.cYaw = -m.hipY - swing * (1 + counter);
   // the lean: into the run ahead of him; sideways a roll into the side he's going; back on a backpedal; into a start; into a turn
   const ahead = back ? -0.45 : Math.cos(d), lat = back ? 0 : Math.sin(d);
   out.lean = out.lean * Math.max(ahead, 0) - (back ? 0.06 * g.rn + 0.02 : 0) + (e.accelLean || 0) - 0.22 * m.brake;
   out.hy -= 0.04 * m.brake; out.fRz += 0.14 * m.brake * ahead; out.fLz += 0.14 * m.brake * ahead;
-  m.bank = damp(m.bank, clamp(-(e.turn || 0) * v * 0.012, -0.3, 0.3), 9, m.dt);
-  out.roll = -out.pR * 0.45 + lat * 0.08 * g.rn + m.bank;
+  out.roll = -out.pR * 0.45 + lat * 0.08 * g.rn; // (into a turn: manner's bank, anims.js, as every run has it)
   out.cLean = 0.03 * g.rn;
   // the head: level, whatever the chest does (a runner's eyes stay still)
   out.hdP = -out.lean * 0.7 - out.cLean * 0.5; out.hdY = 0;
@@ -243,7 +222,7 @@ function mvRun(e, out) {
   const L = m.land; if (L.t < 0.5) { const env = L.t < 0.05 ? L.t / 0.05 : Math.exp(-(L.t - 0.05) / 0.11); out.hy -= (0.02 + 0.07 * L.k) * env * 0.7; out.lean += (0.04 + 0.1 * L.k) * env * 0.6; }
   // the gun, swung against the leg ahead (the right leg ahead: the right arm back)
   const sw = Math.cos(m.ph) * (back ? 0.4 : 1); // (going backwards the arms stay closer: a backpedal is guarded)
-  M.carry(e, out, { mode: 'run', rn: g.rn, sw, v, pace: M.pace(m, v) });
+  M.carry(e, out, { mode: 'run', rn: g.rn, sw, v });
   M.arms(e, out, m);
   m.lastV = v;
   return out;
@@ -252,7 +231,7 @@ function mvRun(e, out) {
 // standing: planted feet, the weight on the back leg, steps back under him when they're out of place
 const _w2 = [0, 0], _r2 = [0, 0];
 function mvIdle(e, out) {
-  const M = Moves, m = M.tick(e, 'idle'), S = M.style(), ST = MOVES.stance[S], dt = m.dt, F = m.feet;
+  const M = Moves, m = M.tick(e, 'idle'), ST = MOVES.stance, dt = m.dt, F = m.feet;
   copyPose(A.STANCE, out); out.grip = 0;
   if (m.enter) { // where the feet are now (out of a stride, a landing, a clip) is where they stay, until they step
     const v0 = m.fresh ? 0 : m.vPk || 0, pv = e.anim.pose; m.stop.t = 0; m.stop.k = clamp01((v0 - 2) / 4.5); // (how fast he was going before he braked)
@@ -289,8 +268,8 @@ function mvIdle(e, out) {
   out.hx = (wside + sway) * 0.03; out.pR = (wside + sway) * 0.07; out.hy = -0.03 - 0.012 * Math.abs(wside);
   // the hips follow the feet; the chest stays on the aim
   const avg = wrapAngle((out.fRa + out.fLa) / 2 - (ST[0][2] + ST[1][2]) / 2);
-  out.yaw = clamp(-avg * 0.75, -0.9, 0.9) + (S === 'hand' ? -0.06 : -0.16); out.cYaw = -out.yaw + (S === 'hand' ? 0 : 0.04);
-  out.lean = S === 'hand' ? 0.02 : 0.08; out.roll = -out.pR * 0.35; out.cLean = -0.02;
+  out.yaw = clamp(-avg * 0.75, -0.9, 0.9) - 0.16; out.cYaw = -out.yaw + 0.04;
+  out.lean = 0.08; out.roll = -out.pR * 0.35; out.cLean = -0.02;
   // the breath (manner: deep after effort), into the chest and shoulders
   const br = e.breathPh !== undefined ? Math.sin(e.breathPh) * (e.breathK || 1) : Math.sin(e.time * 1.4);
   out.hy += br * 0.006; out.cLean -= br * 0.014; out.hdP = 0.02 - br * 0.01;
@@ -307,7 +286,7 @@ function mvIdle(e, out) {
     if (u >= 1 || !calm) m.fidT = 0;
     else { out.hdY += Math.sin(a) * 0.5 * w; out.hdP += (0.25 - Math.cos(a) * 0.25) * w; out.roll += Math.sin(a) * 0.05 * w; out.cLean -= 0.05 * w * Math.max(0, Math.sin(Math.PI * u)); out.hy += 0.012 * w * Math.max(0, Math.sin(Math.PI * u * 2)); }
   }
-  M.carry(e, out, { mode: 'idle', rn: 0, sw: 0, v: Math.hypot(e.vx, e.vz), pace: M.pace(m, Math.hypot(e.vx, e.vz)) });
+  M.carry(e, out, { mode: 'idle', rn: 0, sw: 0, v: Math.hypot(e.vx, e.vz) });
   M.arms(e, out, m, 0.07);
   m.lastV = Math.hypot(e.vx, e.vz);
   return out;
@@ -345,7 +324,7 @@ function mvAir(e, out) {
   out.lean = lerp(lerp(0.12, 0.04, fall), 0.1, reach) + 0.06 * take + (Ai.run ? 0.08 * (1 - fall) : 0);
   out.yaw = 0; out.cYaw = 0; out.roll = 0; out.cLean = 0.04 * (1 - fall);
   out.hdP = -out.lean * 0.7 + 0.1 * reach; out.hdY = 0;
-  M.carry(e, out, { mode: 'air', rn: 1, sw: 0, v, fall, up }); M.pace(m, Math.max(v, 4.6)); // (off the roof the gun's come down: it lands that way)
+  M.carry(e, out, { mode: 'air', rn: 1, sw: 0, v, fall, up });
   M.arms(e, out, m, 0.08);
   m.lastV = v;
   return out;
@@ -374,4 +353,5 @@ function mvSlide(e, out) {
   return out;
 }
 
+mvRun.banks = true;
 for (const f of [mvRun, mvIdle, mvAir, mvSlide, mvWallRun]) f.mv = true; // (his own: Gun.pose lets them carry the gun)
