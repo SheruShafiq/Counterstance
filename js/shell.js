@@ -94,6 +94,7 @@ const UIShell = {
     v.lines = lines; const pick = lines.map((l, i) => ['set', 'bind', 'reset'].includes(l.t) ? i : -1).filter((i) => i >= 0); v.pick = pick;
     v.sel = Math.max(0, Math.min(v.sel, pick.length - 1)); const on = pick[v.sel];
     const msg = this.file === 'keys' ? (document.getElementById('bind-msg') || {}).textContent : '';
+    { const f0 = v.el.querySelector('.sh-file'); if (f0) v.scroll = f0.scrollTop; }
     v.el.innerHTML = `<div class="sh-tabs"><span data-f="settings" class="${this.file === 'settings' ? 'on' : ''}">settings.toml</span><span data-f="keys" class="${this.file === 'keys' ? 'on' : ''}">keybindings.json</span><span class="sh-faint sh-x" data-close style="margin-left:auto">tab switches · esc saves and closes ×</span></div>
       <div class="sh-file">${lines.map((l, i) => `<div class="sh-ln${i === on ? ' on' : ''}${l.t === 'bind' && l.bs && [...l.bs].some((b) => b.classList.contains('wait')) ? ' wait' : ''}" data-l="${i}"><i>${++n}</i><span>${l.html || ''}</span></div>`).join('')}</div>
       <div class="sh-doc">${this.esc(msg || (lines[on] && lines[on].d) || '')}</div>`;
@@ -102,8 +103,12 @@ const UIShell = {
     // one click does it: a switch flips, ‹ › step a value, a key's name starts its rebind; anywhere else on a line selects it
     v.el.querySelectorAll('.sh-ln').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); const k = pick.indexOf(+el.dataset.l); if (k < 0) return; v.sel = k; const l = lines[+el.dataset.l], n = e.target.closest('[data-n]'), c = e.target.closest('[data-c]');
       if (l.t === 'set' && n) { this.nudge(l.inp, +n.dataset.n); this.config(v); } else if (l.t === 'set' && l.inp.type === 'checkbox' || l.t === 'reset') this.enter(v); else if (l.t === 'bind' && c) { v.col = +c.dataset.c; this.enter(v); } else this.config(v); };
-      el.onwheel = (e) => { const l = lines[+el.dataset.l]; if (l.t !== 'set' || l.inp.type === 'checkbox') return; e.preventDefault(); v.sel = pick.indexOf(+el.dataset.l); this.nudge(l.inp, e.deltaY < 0 ? 1 : -1); this.config(v); }; });
-    const onEl = v.el.querySelector('.sh-ln.on'); if (onEl) onEl.scrollIntoView({ block: 'nearest' });
+    });
+    // the file keeps where you'd scrolled it when it redraws (it reset to the top, then jumped to the selected line: 2026-10-07, "the menu
+    // keeps teleporting around if I stop scrolling and continue scrolling"; the wheel also used to change any slider it passed over); it
+    // follows the selection only when the keys moved it
+    const file = v.el.querySelector('.sh-file'); if (file) { file.scrollTop = v.scroll || 0; file.onscroll = () => { v.scroll = file.scrollTop; }; }
+    const onEl = v.el.querySelector('.sh-ln.on'); if (onEl && v.keyed) { onEl.scrollIntoView({ block: 'nearest' }); v.keyed = false; if (file) v.scroll = file.scrollTop; }
   },
   log(v, id) { // death: a crash log; victory: a clean exit
     const t = (s) => (document.getElementById(s) || {}).textContent || '', dead = id === 'dead';
@@ -125,7 +130,7 @@ const UIShell = {
     if (this.cur === 'pause') { const r = v.items && v.items[v.sel]; if (r) r.b.click(); }
     else if (this.cur === 'dead' || this.cur === 'victory') { const a = v.acts[v.sel], b = a && document.getElementById(a[1]); if (b) b.click(); }
   },
-  switchFile(f) { this.file = f; const v = this.views.options; v.sel = 0; v.col = 0; Menu.tab(f === 'keys' ? 'controls' : 'settings'); this.render(); },
+  switchFile(f) { this.file = f; const v = this.views.options; v.sel = 0; v.col = 0; v.scroll = 0; Menu.tab(f === 'keys' ? 'controls' : 'settings'); this.render(); },
   nudge(inp, dir) { // one step of the old control, and its events, so menu.js saves it
     if (inp.type === 'checkbox') inp.checked = !inp.checked;
     else if (inp.tagName === 'SELECT') inp.selectedIndex = Math.max(0, Math.min(inp.options.length - 1, inp.selectedIndex + dir));
@@ -148,7 +153,7 @@ const UIShell = {
     }
     if (id === 'options') {
       if (code === 'Tab' || code === 'pad:4' || code === 'pad:5') { this.switchFile(this.file === 'keys' ? 'settings' : 'keys'); return true; }
-      if (up || down) { v.sel = Math.max(0, Math.min(v.pick.length - 1, v.sel + (up ? -1 : 1))); this.config(v); return true; }
+      if (up || down) { v.sel = Math.max(0, Math.min(v.pick.length - 1, v.sel + (up ? -1 : 1))); v.keyed = true; this.config(v); return true; }
       const l = v.lines[v.pick[v.sel]];
       if ((left || right) && l) { if (l.t === 'set') { this.nudge(l.inp, left ? -1 : 1); this.config(v); } else if (l.t === 'bind') { v.col = left ? 0 : 1; this.config(v); } return true; }
       if (ok || code === 'Space') { this.enter(v); return true; }
