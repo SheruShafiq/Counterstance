@@ -766,7 +766,7 @@ const Net = {
       ctx.fillText(line, W / 2, H * 0.36 + 30 * s);
     }
   },
-  forwardHit(e, h) { this.send('ev', { t: 'hit', id: e.netId, h: { dmg: h.dmg, dir: h.dir, power: h.power, kind: h.kind, launch: h.launch, to: h.to, breakGuard: h.breakGuard } }); },
+  forwardHit(e, h) { this.send('ev', { t: 'hit', id: e.netId, h: { dmg: h.dmg, dir: h.dir, power: h.power, kind: h.kind, launch: h.launch, to: h.to, breakGuard: h.breakGuard, throw: h.throw } }); }, // (throw: a body sent flying, bodies.js)
   // (a guest's 'grounded' and 'ability' hits travel as kinds: the host's takeHit does the rest)
 
   init() {

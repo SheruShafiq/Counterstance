@@ -8,12 +8,15 @@
 - [ ] Off again for the comparison: the spin cut into a group stops her dead (it sets her speed to zero as it swings).
 - [ ] Not in it yet: the enemies' reactions (CS-224's other half), co-op, the phone by hand. In the air at speed, holding attack is now the beyblade, not the wheel down into the ground (below 13.5 m/s the wheel is as ever). Placeholder poses (the draw-cut, the wheel's pose held); three new sounds.
 
-## Clyde's fists: the aiming prototype (2026-10-07; CS-222)
+## Clyde, the heavy: a first playable (2026-10-07; CS-222, GDD 3.7d)
 
-- [ ] Pause → Try options → Clyde → Kit → **fists (prototype)**; then play him (V in the Playground swaps heroes) and summon a few with Tab (ronin and a brute are good). Left click: if the diamond is on someone, the thrusters carry you to them and the punch fires out of your knuckles (right, left, then a kick); if not, a blast where the crosshair points.
-- [ ] **Z** switches the aiming in play (the line under the crosshair says which): **A** the crosshair (it goes where you look), **B** the keys (push toward someone to hit them), **C** distance decides (A at range; close in, push toward one to hit that one, push nothing and it goes where you look). Fight with each for a while. Which one feels right, and what does it get wrong?
-- [ ] Also try: punching one into the others (they go down with it), and into a wall; the faster you come in, the harder it hits.
-- [ ] Not in it yet: E (no Counters), the full burn, the charge, the Sun Gun, the phone. Placeholder poses and sounds.
+- [ ] Pause → Try options → Clyde → Kit → **the heavy (new)**; play him (V in the Playground swaps heroes) and summon a group with Tab (ronin, a gunner, a brute). The poses are placeholders: judge how the hits and the movement feel (the animation pass follows, your order).
+- [ ] **Shift, moving:** the thrusters (three charges: the amber pips left of the crosshair). Through someone: your shoulder throws them, and you plough on. In the air too, as many as you have. The pips come back when you hit things (a boot, a ram, a slide hit, a thrown prop, a parry, a kill close by, a finisher) and slowly on their own. Standing still, Shift is still the backstep (the dodge).
+- [ ] **C, then Shift in the slide:** the boost. Slide into someone: they go up. Jump out of a fast slide: the launch.
+- [ ] **Z, melee** (the line above the crosshair says what it'll do): someone in front, **the boot** (into the others, into a wall: the splat, off the roof); someone lying there or pinned to a wall (or opened by your parries), **the finisher** (a wall behind them: the slam; else you hurl them where you aim; it heals you and refills the burn); a crate or a pot, **tap Z** kicks it along the roof into their knees, **hold Z** lifts it over your head, then a click or Z throws it.
+- [ ] **The gun:** every shot lights the roof; a breaker round (hold, or the gold reload) or a shotgun blast close in throws them; heads take more; the tick of the hit marker (red on a kill). Kill one with the gun: the whole body flies and stays (no more halves).
+- [ ] Does Doom's loop work in third person? What's the best part, and what's missing first?
+- [ ] Not in it yet: the slam out of the air (the dive his way), the Sun Gun crazier, the forearm rig, his own animations, the phone (no melee button on touch), co-op beyond working (your partner sees the bodies move but not turn). Two settled rules change for him, to confirm: things you can pick up and throw (GDD 3.6 said none) and finishers that heal (GDD 5 said no healing): QUESTIONS 151.
 
 ## The heroes dressed, lit and armed (2026-10-06, night; CS-220, CS-180)
 

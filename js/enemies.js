@@ -107,7 +107,7 @@ class Enemy {
     if (cfg.fly) { this.y = this.hoverY; this.fadeT = 0; }
     solveRig(this, this.J);
   }
-  get center() { return [this.x, this.y + 1.1 * this.scale, this.z]; }
+  get center() { return [this.x, this.y + (this.tumble && this.tumble.lie > 0.5 ? 0.35 : 1.1) * this.scale, this.z]; } // (lying: its middle is down by the roof, bodies.js)
   // who this one is going for: the nearer hero (co-op, net.js); alone, always the player
   get P() { return this.tgt && Net.connected ? this.tgt : Player; }
   strikeTo(s) {
@@ -132,6 +132,7 @@ class Enemy {
     this.time += dt; this.stateT += dt;
     this.glintT = Math.max(0, this.glintT - dt); this.hitFlash = Math.max(0, this.hitFlash - dt * 5); this.shownHpT = Math.max(0, this.shownHpT - dt);
     if (this.frozenT > 0) { this.frozenT -= dt; this.animate(0); return; }
+    if (this.thr) this.takeThrow(); // a hit's throw: off their feet, or a shove (bodies.js)
     this.cooldown -= dt;
     if (this.state !== 'broken' && this.state !== 'stagger') this.posture = Math.max(0, this.posture - dt * 0.18);
     switch (this.state) {
@@ -144,8 +145,13 @@ class Enemy {
         if (chance(dt * 6)) FX.star(this.x + rand(-0.3, 0.3), this.y + 2.2 * this.scale, this.z + rand(-0.3, 0.3), 0.3, { color: this.cfg.rim, life: 0.4 });
         if (this.stateT > 1.9) { this.posture = 0; this.toIdle(); }
         break;
+      case 'flung': this.stateFlung(dt); break; // bodies.js: thrown, lying, getting up, splatted on a wall, held
+      case 'downed': this.stateDowned(dt); break;
+      case 'rising': this.stateRising(dt); break;
+      case 'splat': this.stateSplat(dt); break;
+      case 'held': break;
     }
-    this.physics(dt);
+    if (!this.noPhys) this.physics(dt);
     this.animate(dt);
   }
   toIdle() { this.state = 'idle'; this.stateT = 0; this.atk = null; this.anim.setProc(procEnemyIdle, 0.15); }
@@ -173,7 +179,7 @@ class Enemy {
     const pvy = this.vy;
     const res = World.moveBody(b, dt);
     this.x = b.x; this.y = b.y; this.z = b.z; this.vx = b.vx; this.vy = b.vy; this.vz = b.vz;
-    if (this.leash) this.keepIn();
+    if (this.leash && !(this.inBody && this.inBody())) this.keepIn(); // (a thrown body isn't kept to its room: off a roof is off the roof, GDD 3.6)
     const was = this.onGround; this.onGround = res.ground; this.wallN = res.wall ? res.wallN : null;
     if (this.onGround && !was && pvy < -8) { FX.dust(this.x, this.y, this.z, 8 * this.scale, { speed: 3 }); FX.chips(this.x, this.y, this.z, { dir: [0, 1, 0], n: Math.min(10, 2 + Math.round(-pvy * 0.3)), speed: [2, 3 - pvy * 0.15], spread: 1.3 }); /* a body slammed into the roof chips it */ Sound.land(false, this.scale > 1.1 ? 24 : 10); if (this.scale > 1.1) Cam.addTrauma(0.2); FX.ring(this.x, this.y + 0.03, this.z, 0.2, 1.6 * this.scale, { color: this.cfg.rim, life: 0.3, thick: 0.05, ground: true }); }
   }
@@ -484,6 +490,8 @@ class Enemy {
     FX.ink(this.x, this.y + 1.1 * this.scale, this.z, broken ? 16 : 8, { dir: [dx / L, 0.3, dz / L], spread: 1.2, speed: [2, 7] });
     if (broken && !h.light) { Time.freeze(0.06); FX.star(this.x, this.y + 1.1, this.z, 1.4, { color: COL.gold, life: 0.25 }); Cam.addTrauma(0.2); } // (light: one round of a stream; 22 a second each holding the world 60 ms froze Clyde's Dome 60% of the time, 2026-10-03)
     if (this.hp <= 0) { this.die(h); return; }
+    if (h.throw) this.addThrow(h.throw); // (resolved with the step's others: a flight or a shove, bodies.js)
+    if (this.inBody && this.inBody()) return this.bodyHit(h, dx / L, dz / L);
     const committed = this.state === 'attack' && this.atk && (this.atk.locked || (this.atk.def && this.atk.def.armor));
     if (h.kind === 'burst' && committed) return;
     if (committed && h.power < 1.4) { this.vx += dx / L; this.vz += dz / L; return; } // the blade is coming regardless — answer it
@@ -518,7 +526,7 @@ class Enemy {
   }
   die(h) {
     if (!this.alive) return;
-    this.alive = false; this.cancelAttack(); this.state = 'dead';
+    this.diedIn = this.state; this.alive = false; this.cancelAttack(); this.state = 'dead';
     Combat.releaseToken(this); Combat.stats.kills++;
     const [cx, cy, cz] = this.center;
     const [dx, dz] = h.dir || [0, 1]; const L = Math.hypot(dx, dz) || 1;
@@ -538,10 +546,12 @@ class Enemy {
     if (h.kind !== 'finisher') Sound.enemyDeath({ pan: this.pan });
     if (blade) Sound.killConfirm({ pan: this.pan });
     Time.freeze(blade ? 0.09 : 0.05);
-    Enemies.corpse(this, [dx / L, dz / L], boss ? 0.55 : 0.16, brutal);
+    if (!boss && (h.throw || this.thr || BODY_STATES.has(this.diedIn))) Enemies.bodyCorpse(this, h, [dx / L, dz / L]); // killed by force: the whole body flies (bodies.js); a blade's kill comes apart
+    else Enemies.corpse(this, [dx / L, dz / L], boss ? 0.55 : 0.16, brutal);
     if (boss) Game.bossKill(this, h, [dx / L, dz / L]);
     if (this.ribbon) this.ribbon.dispose();
     Game.onEnemyKilled(this);
+    if (Player.def.onKill) Player.def.onKill(Player, this); // (the heavy: a kill close by refuels his thrusters)
   }
 
   // A mercy kill (a finisher on one of the hacked townsfolk): no split, no blood. The hack leaves them (a thread of
@@ -736,7 +746,8 @@ class Enemy {
     solveRig(this, this.J);
     if (this.rope) {
       const J = this.J, at = this.cfg.rope.at === 'head' ? J.head : J.hip;
-      this.rope.update(at.x - J.cF.x * 0.12, at.y + (this.cfg.rope.at === 'head' ? 0.04 : -0.05), at.z - J.cF.z * 0.12, dt || 0.0001, { gravity: this.cfg.rope.at === 'head' ? 6 : 14, wind: [World.wind * 3 - this.vx * 2, 0, -this.vz * 2], drag: 0.07, flutter: 8 + Math.hypot(this.vx, this.vz), time: this.time + this.seed, floor: this.y + 0.03 });
+      let ax = at.x - J.cF.x * 0.12, ay = at.y + (this.cfg.rope.at === 'head' ? 0.04 : -0.05), az = at.z - J.cF.z * 0.12; if (this.turned()) [ax, ay, az] = this.bodyPoint(ax, ay, az); // (on the turned body, bodies.js)
+      this.rope.update(ax, ay, az, dt || 0.0001, { gravity: this.cfg.rope.at === 'head' ? 6 : 14, wind: [World.wind * 3 - this.vx * 2, 0, -this.vz * 2], drag: 0.07, flutter: 8 + Math.hypot(this.vx, this.vz), time: this.time + this.seed, floor: this.y + 0.03 });
     }
   }
   render() {
@@ -754,6 +765,7 @@ class Enemy {
       const now = Time.real, dtt = Math.min(0.05, now - (this.twistT ?? now)); this.twistT = now;
       const t = this.twist || 0; f.group.rotation.y = t;
       if (t) { const c = Math.cos(t), sn = Math.sin(t), px = this.x, pz = this.z; f.group.position.x += px - (c * px + sn * pz); f.group.position.z += pz - (-sn * px + c * pz); this.twist *= Math.exp(-dtt * 12); if (Math.abs(this.twist) < 0.005) this.twist = 0; } }
+    this.bodyRender(); // thrown, lying, getting up: turned about its hips (bodies.js)
     // the enemy's blade leaves a smear while it swings (gold for heavy, crimson for a parry-only blow)
     if (this.state === 'attack' && this.alive && this.J.tip) {
       if (!this.smear) this.smear = EnemySmears.take();
@@ -804,7 +816,7 @@ function fmtDmg(n) {
 // Hits that land on one enemy in quick succession add up into one number (a flurry reads as a total).
 function dmgNumber(e, dmg, kind, broken) {
   if (!Settings.get('dmgNumbers') || !(dmg > 0)) return;
-  const counter = !['slash', 'reflect', 'hazard', 'blast', 'bolt', 'recoil', 'iai', 'ability', 'grounded', 'finisher'].includes(kind);
+  const counter = !['slash', 'reflect', 'hazard', 'blast', 'bolt', 'recoil', 'iai', 'ability', 'grounded', 'finisher', 'shot', 'impact'].includes(kind); // (Clyde's rounds and a body's impacts were shown as Counters, gold and CTR, 2026-10-07)
   const col = counter ? COL.gold : broken ? '#ffe08a' : kind === 'reflect' ? COL.cyan : kind === 'ability' ? '#d8b8ff' : kind === 'finisher' ? '#ffe08a' : kind === 'hazard' || kind === 'blast' || kind === 'bolt' ? '#ffb070' : '#f4efe4';
   const size = (n) => (counter ? 28 : 21) + 5 * Math.log10(Math.max(1, n));
   const t = e.numT;

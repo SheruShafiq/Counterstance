@@ -616,6 +616,7 @@ Object.assign(Player, {
   // Pushing a direction, the dash goes that way; standing still it's a short
   // step back that keeps you facing the fight. Either one opens the dodge window.
   startDash(mv) {
+    if (this.def.dash && this.def.dash(this, mv)) return; // the hero's own (Clyde, the heavy: his thrusters, heavy.js)
     let dx = mv[0], dz = mv[1];
     const back = Math.hypot(dx, dz) < 0.2 && this.onGround;
     if (Math.hypot(dx, dz) < 0.2) { dx = Math.sin(this.yaw); dz = Math.cos(this.yaw); }
@@ -782,7 +783,7 @@ Object.assign(Player, {
     if (Input.peek('jump', 0.12)) {
       Input.take('jump'); this.endSlide();
       const L = s || 1, k = Math.max(s * 1.05, 9); this.vx = this.vx / L * k; this.vz = this.vz / L * k;
-      this.jump(this.takeJumpCharge(MV.SLIDE_JUMP)); Sound.say('slideJump');
+      this.jump(this.takeJumpCharge(MV.SLIDE_JUMP)); Sound.say('slideJump'); if (this.def.slideJump) this.def.slideJump(this, s); // (the heavy: out of a fast slide, a launch)
       return;
     }
     // off an edge: the momentum goes with you, and you're still crouched, so you land sliding

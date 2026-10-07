@@ -83,7 +83,7 @@ const Gun = {
       }
     }
     G.kick = Math.max(0, (G.kick || 0) - dt * 7); G.kickL = Math.max(0, (G.kickL || 0) - dt * 7);
-    const own = ['attack', 'strain', 'hurt', 'dead', 'gather', 'release', 'mantle', 'climb', 'heroLand', 'finisher', 'catch'].includes(P.state) || P.time - (P.lastParryAt ?? -9) < 0.4;
+    const own = ['attack', 'strain', 'hurt', 'dead', 'gather', 'release', 'mantle', 'climb', 'heroLand', 'finisher', 'catch', 'hFinish'].includes(P.state) || P.time - (P.lastParryAt ?? -9) < 0.4;
     G.hw = approach(G.hw ?? 1, own ? 0 : 1, dt * (own ? 14 : 8)); if (G.hw <= 0.001) return;
     const form = this.held(G), aiming = G.aimT > 0 || G.chargeT > 0.2 || G.spool > 0 || !!P.fpp; // in his eyes the gun is always up, in view
     const R = this.READY[form], AP = A[this.AIMP[form]], t = this._t || (this._t = {});
@@ -189,7 +189,7 @@ const Gun = {
     const t0 = P.fpp || (G && G.form === 'dome') ? 0.3 : Math.max(0.3, (P.x - o.x) * d.x + (P.y + 1.2 - o.y) * d.y + (P.z - o.z) * d.z - 0.8); // from just before Clyde himself along the line (what's between the camera and him doesn't count; one right in front of him does)
     let best = far, e0 = null;
     for (const e of Enemies.list) { // a vertical capsule round each body: the ray's closest pass to its axis
-      if (!e.alive || e.state === 'spawn') continue;
+      if (!e.alive || e.state === 'spawn' || e.state === 'held') continue; // (one in his hand isn't what he's aiming at)
       const r = e.r + 0.08, ax = e.x, az = e.z, y0 = e.y + r * 0.5, y1 = e.y + e.h - r * 0.3;
       const ux = d.x, uz = d.z, wx = o.x - ax, wz = o.z - az, a = ux * ux + uz * uz;
       if (a < 1e-6) continue;
@@ -223,7 +223,7 @@ const Gun = {
       if (Input.take('reload', 0.1) && !G.tried) { G.tried = true; if (u >= GUN.SWEET[0] && u <= GUN.SWEET[1]) { G.rel = 0; G.ammo = S.mag; G.breaker = 1; this.reloadFx(P, true); return; } G.rel += 0.55; G.relDur += 0.55; Sound.say('reloadJam'); FX.text(P.x, P.y + 2.1, P.z, 'JAM', { size: 14, color: '#ff6a5a', life: 0.6 }); }
       if (G.rel <= 0) { G.ammo = S.mag; this.reloadFx(P, false); }
     } else if (!G.form && Input.take('reload', 0.1) && G.ammo < S.mag) this.startReload(P);
-    const can = ['free', 'dash', 'slide', 'wallrun', 'grapple', 'attack'].includes(P.state) && !Abilities.open;
+    const can = ['free', 'dash', 'slide', 'wallrun', 'grapple', 'attack', 'thrust'].includes(P.state) && !Abilities.open; // (thrust: the heavy shoots through his thrusters' burst, heavy.js)
     // a press is kept (a quarter second) until the gun can answer it: taking it at once threw away every click made during the
     // cooldown between shots, so fast clicking dropped shots (the user, 2026-10-02: "so buggy")
     const ready = G.form ? G.next <= 0 : (G.next <= 0 || G.ammo <= 0 || this.closeTarget(P));
@@ -240,7 +240,7 @@ const Gun = {
   // gun-fu's reach: the nearest within arm's length in front of him (his facing is the crosshair's direction). A close-range strike
   // doesn't wait for the crosshair to be exactly on a body a step away, the way a shooter's quick melee doesn't
   closeTarget(P) {
-    if (!P.onGround || P.state === 'attack') return null; let best = null, bd = 1e9; const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
+    if (P.heavy || !P.onGround || P.state === 'attack') return null; let best = null, bd = 1e9; const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw); // (the heavy has his own melee key: close in, his gun stays a gun)
     for (const e of Enemies.list) { if (!e.alive || e.state === 'spawn') continue; const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz); if (d > GUN.CLOSE + e.r || d > bd) continue; if ((dx * fx + dz * fz) / (d || 1) < 0.6) continue; bd = d; best = e; }
     return best;
   },
@@ -297,16 +297,18 @@ const Gun = {
       const e = h.e, guarded = !breaker && !guardBreak && e.guards && e.guards(P);
       // a raised guard takes half of a plain round and wears down (it used to stop it: a standing swordsman is always guarding, so most shots just ricocheted)
       if (guarded) { const c = e.center; FX.clash(c[0], c[1], c[2], 0.5, '#ffffff'); Sound.say('ricochet', { pan: panOf(e.x, e.z) }); e.posture = Math.min(e.postureMax, (e.posture || 0) + (form === 'shotgun' ? 0.12 : 0.35)); if (e.posture >= e.postureMax && e.breakPosture) e.breakPosture(); }
-      e.takeHit({ dmg: dmg * (guarded ? 0.5 : 1), dir: [dx, dz], power: breaker ? 2.2 : power, kind, launch: breaker ? 5 : 0, breakGuard: breaker || guardBreak, light });
-      if (e.alive && push) { e.vx += dx * push; e.vz += dz * push; }
+      const hv = P.heavy, head = hv && Heavy.isHead(e, m[1] + dy * h.t); // the heavy (heavy.js): heads take more, the round throws by its calibre
+      e.takeHit({ dmg: dmg * (guarded ? 0.5 : 1) * (head ? HV.HEAD : 1), dir: [dx, dz], power: breaker ? 2.2 : power, kind, launch: breaker ? 5 : 0, breakGuard: breaker || guardBreak, light, throw: hv ? Heavy.shotThrow(form, breaker, dx, dz, h.t) : undefined });
+      if (hv) Heavy.marker(P, e, head); else if (e.alive && push) { e.vx += dx * push; e.vz += dz * push; }
       const c = e.center; FX.burst(c[0], c[1], c[2], breaker ? 18 : 8, { dir: [dx, dy + 0.2, dz], spread: 0.6, speed: [3, 10], colors: ['#fff', hot], life: [0.08, 0.25] });
-      if (light) this.lightHit(e); else P.onHitEnemy(e, breaker ? 2 : power * 0.6, { stop: breaker ? 0.05 : form !== 'pistol' ? 0.02 : 0.012, cut: 0, hitSnd: 'shotHit' }, null);
+      if (light) this.lightHit(e); else P.onHitEnemy(e, breaker ? 2 : power * 0.6, { stop: breaker ? 0.05 : form !== 'pistol' ? 0.02 : 0.012, cut: 0, hitSnd: 'shotHit', blunt: !!P.heavy }, null);
       end = h.t; n++; if (n > passes) break;
     }
     // the tracer, the flash, the brass
     const ex = m[0] + dx * end, ey = m[1] + dy * end, ez = m[2] + dz * end, col = color || (breaker ? '#ffb070' : form === 'pistol' ? '#fff2dc' : (GUN_LADDER[form] || GUN_LADDER.pistol).color);
     FX.slashLine(m[0], m[1], m[2], ex, ey, ez, { color: col, width: breaker || form === 'sniper' ? 0.05 : 0.022, life: form === 'sniper' ? 0.35 : 0.08 });
     FX.glow(m[0], m[1], m[2], breaker ? 0.6 : 0.35, '#ffd9a0', 0.05); FX.star(m[0], m[1], m[2], breaker ? 0.6 : 0.35, { color: '#fff2dc', life: 0.05, rot: rand(0, 3) });
+    if (P.heavy && !silent) Heavy.muzzle(m, form, breaker); // the heavy: every shot lights the roof
     for (let i = 0; i < 4; i++) FX.spark(m[0], m[1], m[2], dx * rand(4, 9) + rand(-1, 1), dy * 4 + rand(-1, 1), dz * rand(4, 9) + rand(-1, 1), { color: '#ffd9a0', life: 0.06, grav: 0, len: 0.08 });
     if (!silent) { const h = left ? P.J.haL : P.J.haR, rt = Cam.right(_gV); FX.shard(h.x, h.y + 0.05, h.z, rt.x * (left ? -2 : 2) + rand(-0.5, 0.5), rand(2, 3.5), rt.z * (left ? -2 : 2) + rand(-0.5, 0.5), { size: 0.025, color: '#c8a050', life: 1.4, grav: 18 }); } // the brass
     if (end === wallT && wh) { // it hit the world: sparks, a chip, a mark; heavy rounds take the wall with them
@@ -372,7 +374,7 @@ const Gun = {
     const G = P.gun, a = this.aim(P), m = this.muzzle(P), dx0 = a.x - m[0], dz0 = a.z - m[2], L = Math.hypot(dx0, dz0) || 1, dx = dx0 / L, dz = dz0 / L;
     const len = rung ? 36 : 70, W = rung ? 0.4 + k * 0.8 : 1.2 + k * 1.6, dmg = rung ? this.stat(G, 'dmg') * (0.5 + k) : G.formDmg * (0.22 + 0.2 * k), big = !rung || k > 0.95;
     const ex = m[0] + dx * len, ez = m[2] + dz * len;
-    for (const e of Enemies.list) { if (!e.alive || e.state === 'spawn') continue; if (segDist2D(m[0], m[2], ex, ez, e.x, e.z) < W + e.r && Math.abs(e.y + 1 - m[1]) < 3) { e.takeHit({ dmg, dir: [dx, dz], power: rung ? 1.6 + k : 3, kind: rung ? 'shot' : 'release', launch: rung ? 2 + 4 * k : 8, breakGuard: true }); if (e.alive) { const v = rung ? 3 + 5 * k : 10; e.vx += dx * v; e.vz += dz * v; } } }
+    for (const e of Enemies.list) { if (!e.alive || e.state === 'spawn') continue; if (segDist2D(m[0], m[2], ex, ez, e.x, e.z) < W + e.r && Math.abs(e.y + 1 - m[1]) < 3) { const v = rung ? 3 + 5 * k : 10; e.takeHit({ dmg, dir: [dx, dz], power: rung ? 1.6 + k : 3, kind: rung ? 'shot' : 'release', launch: rung ? 2 + 4 * k : 8, breakGuard: true, throw: P.heavy ? [dx * (v + 6), 4 + 4 * k, dz * (v + 6)] : undefined }); if (e.alive && !P.heavy) { e.vx += dx * v; e.vz += dz * v; } } }
     Destruct.line(m[0], m[2], ex, ez, m[1], W, rung ? 2 + 4 * k : 10);
     if (!rung) for (let d = 8; d < len; d += 12) { const px = m[0] + dx * d, pz = m[2] + dz * d, gy = World.groundAt(px, pz, m[1] + 2); if (Number.isFinite(gy) && m[1] - gy < 2.5) Destruct.crater(px, gy, pz, 1.2 + k); }
     for (const b of Breakables.list) if (b.alive && segDist2D(m[0], m[2], ex, ez, b.x, b.z) < W + b.r) Breakables.damage(b, rung ? 3 + 4 * k : 9, [dx, dz], true);

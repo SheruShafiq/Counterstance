@@ -29,7 +29,7 @@ for (const [name, c] of Object.entries(R.A)) {
     R.RigDebug.on = false;
   }
   for (let i = 1; i < c.keys.length; i++) for (const ch of R.ANGLE_CH) { const a = c.keys[i - 1].p[ch], z = c.keys[i].p[ch]; if (Math.abs(z - a) > Math.PI && !c.spin) issues.push({ rule: 'ANGLE_WRAP', channel: ch, at: c.keys[i].t, deg: +((z - a) * 180 / Math.PI).toFixed(0) }); }
-  if (R.strikeT(c) === null && !c.travel && !/stance|idle|land|glance|chiburi|mantle|death|hurt/i.test(name)) issues.push({ rule: 'NO_CONTACT' }); // (travel: a pose held on the way, no contact by design: Clyde's fists' lunge)
+  if (R.strikeT(c) === null && !c.travel && !/stance|idle|land|glance|chiburi|mantle|death|hurt/i.test(name)) issues.push({ rule: 'NO_CONTACT' }); // (travel: a pose held on the way, no contact by design)
   if (issues.length) rows.push({ clip: name, dur: +c.dur.toFixed(2), issues });
 }
 if (args.includes('--json')) console.log(JSON.stringify(rows, null, 1));

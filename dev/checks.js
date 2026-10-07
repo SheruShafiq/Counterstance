@@ -401,27 +401,43 @@ check('clothes', () => {
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
 });
 
-// ── Clyde's fists, a prototype (CS-222, 2026-10-07; the user: "Let's build a prototype to test aiming strategies"): behind Try options
-// → Clyde → Kit, Clyde routed to his fists; each aiming sends the punch where it says (A the crosshair, keys or not; B the keys; C the
-// crosshair pushing nothing, in a brawl the keys pushing toward one close by); a press at 8 m lunges, lands and throws; with the row off
-// he is his gun ──
-check('fists', () => {
-  const out = [], bad = [], keepK = Variant.get('clydeKit'), keepA = Variant.get('clydeAim'); errs0();
-  Variant.set('clydeKit', 'fists'); const P = fresh(); P.setHero('clyde', true); __run(0.2);
-  if (P.def !== HEROES.clydeFists) bad.push('the Kit row does not route Clyde to his fists');
-  const scene = () => { for (const q of Enemies.list) q.alive = false; Enemies.list.length = 0; place(-95, 0, 0); P.yaw = 0; P.vx = P.vz = 0; P.state = 'free'; __run(0.05); return { E1: spawnDummy('ronin', 0, 8), E2: spawnDummy('ronin', -2.2, 2.2), E3: spawnDummy('ronin', 2.2, 2.2) }; };
-  const nm = (S, e) => (e ? Object.keys(S).find((k) => S[k] === e) : 'none');
-  const want = { A: ['E1', 'E1'], B: [null, 'E2'], C: ['E1', 'E2'] }; // (B pushing nothing: the near ones and the one ahead score near alike, by design)
-  for (const m of ['A', 'B', 'C']) {
-    Variant.set('clydeAim', m); const S = scene(); aimCross(S.E1, 8); const a = nm(S, P.fists && P.fists.pick);
-    hold('KeyD', true); __run(0.1); aimCross(S.E1, 2); const b = nm(S, P.fists && P.fists.pick); hold('KeyD', false); __run(0.05);
-    out.push(`${m}: on E1 ${a}, pushing right ${b}`);
-    if (want[m][0] && a !== want[m][0]) bad.push(`${m} on E1 picked ${a}`); if (b !== want[m][1]) bad.push(`${m} pushing right picked ${b}`);
-  }
-  { Variant.set('clydeAim', 'A'); const S = scene(), x0 = P.x, z0 = P.z, h0 = S.E1.hp, ez = S.E1.z; aimCross(S.E1, 8); tap('Mouse0'); __run(0.9);
-    const went = Math.hypot(P.x - x0, P.z - z0), flew = S.E1.z - ez, dmg = h0 - S.E1.hp; out.push(`a press at 8 m: he went ${went.toFixed(1)} m, E1 took ${Math.round(dmg)} and flew ${flew.toFixed(1)} m`);
-    if (!(went > 5 && dmg > 15 && flew > 3)) bad.push('the press: no lunge, no hit or no throw'); }
-  Variant.set('clydeAim', keepA); Variant.set('clydeKit', 'gun'); if (P.def !== HEROES.clyde) bad.push('with the row off Clyde is not his gun'); Variant.set('clydeKit', keepK); P.setHero('vee', true); __run(0.1);
+// ── Clyde, the heavy (CS-222, GDD 3.7d, 2026-10-07; the user: "Doom's loop in third person sounds awesome ... lets get building"): behind
+// Try options → Clyde → Kit. Shift with burn is his thrusters (a charge spent, whoever's in the path thrown); Z the boot (thrown off its
+// feet; into a wall, a splat; the burn refilled); Z on one lying there, the finisher (the slam against the wall: dead, and he heals); a
+// prop lifted (Z held) and thrown (a click: it breaks on whoever it meets); a breaker round throws and the marker shows; a kill by force
+// leaves the whole body; with the row off he is his gun. (The camera's yaw π: he faces +z, the way they're placed) ──
+check('heavy', () => {
+  const out = [], bad = [], keepK = Variant.get('clydeKit'); errs0();
+  Variant.set('clydeKit', 'heavy'); const P = fresh(); P.setHero('clyde', true); __run(0.2);
+  if (P.def !== HEROES.clydeHeavy || !P.heavy) bad.push('the Kit row does not route Clyde to the heavy');
+  const clear = () => { for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; for (const c of Enemies.corpses) c.dispose(); Enemies.corpses.length = 0; place(-95, 0, Math.PI); P.vx = P.vz = 0; P.state = 'free'; P.heavy.burn = 3; __run(0.4); }; // (the camera settles behind him)
+  const still = (e) => { e.think = (dt) => e.brake(dt, 30); return e; }; // (a dummy that stands where it's put: no drifting round the ring)
+  // the thrust: 5 m to one, pushing at it, Shift
+  { clear(); const e = still(spawnDummy('ronin', 0, 5)), h0 = e.hp, z0 = e.z; aimCross(e, 6); hold('KeyW', true); __run(0.1); tap('ShiftLeft'); const st = P.state, burn = P.heavy.burn; __run(0.4); hold('KeyW', false); __run(0.5);
+    out.push(`thrust: ${st}, burn ${burn.toFixed(1)}, rammed one took ${Math.round(h0 - e.hp)} and went ${(e.z - z0).toFixed(1)} m`);
+    if (st !== 'thrust' || !(burn < 2.5) || !(h0 - e.hp > 5) || !(e.z - z0 > 2)) bad.push('the thrust: no burst, no burn spent, or no ram'); }
+  // the boot into a wall 4 m behind them: off its feet, splatted; then the finisher on it where it lies
+  { clear(); const x = P.x, z = P.z, gy = World.groundAt(x, z), wall = World.box({ x0: x - 3, x1: x + 3, z0: z + 4.3, z1: z + 4.9, y0: gy, y1: gy + 3 }); World.index();
+    const e = still(spawnDummy('ronin', 0, 1.9)), h0 = e.hp; P.heavy.burn = 1; aimCross(e, 6); tap('KeyZ'); let flung = false, splat = false;
+    for (let i = 0; i < 60; i++) { __run(1 / 60); if (e.state === 'flung') flung = true; if (e.state === 'splat') splat = true; }
+    __run(0.6); out.push(`boot: took ${Math.round(h0 - e.hp)}, ${flung ? 'flung' : 'never off its feet'}, ${splat ? 'splatted on the wall' : 'no splat'}, now ${e.state}, burn ${P.heavy.burn.toFixed(2)}`);
+    if (!(h0 - e.hp > 8) || !flung) bad.push('the boot: no hit, or not thrown'); if (!splat) bad.push('the boot into a wall: no splat'); if (!(P.heavy.burn >= 1.45)) bad.push('the boot refilled no burn');
+    if (e.alive && e.isDown()) { place(e.x, e.z - 1.6, Math.PI); P.maxHp = 100; P.hp = 50; P.heavy.burn = 0; __run(0.05); aimCross(e, 4); tap('KeyZ'); __run(0.05); const st = P.state, kind = P.fin && P.fin.kind; __run(0.7);
+      out.push(`finisher: ${st} (${kind}), ${e.alive ? 'ALIVE' : 'dead'}, health 50 → ${Math.round(P.hp)}, burn ${P.heavy.burn.toFixed(1)}`);
+      if (st !== 'hFinish' || e.alive || !(P.hp > 55) || !(P.heavy.burn >= 1.4)) bad.push('the finisher: not done, not dead, no health or no burn'); }
+    else bad.push(`the booted one isn't down to finish (${e.state})`);
+    wall.off = true; World.boxes.splice(World.boxes.indexOf(wall), 1); World.index(); }
+  // a crate lifted (Z held) and thrown (a click) at one 8 m off
+  { clear(); const fx = 0, gy = World.groundAt(P.x, P.z + 1.2), b = Breakables.add('crate', P.x, gy, P.z + 1.2, 0), e = still(spawnDummy('ronin', 0, 8)), h0 = e.hp; aimCross(e, 4);
+    hold('KeyZ', true); __run(0.35); hold('KeyZ', false); const lifted = P.heavy.carry === b; __run(0.3); aimCross(e, 4); tap('Mouse0'); __run(0.7);
+    out.push(`a crate: ${lifted ? 'lifted' : 'NOT lifted'}, thrown, the one it met took ${Math.round(h0 - e.hp)}, the crate ${b.alive ? 'whole' : 'broken'}`);
+    if (!lifted || !(h0 - e.hp > 10) || b.alive) bad.push('the crate: not lifted, not thrown, or it missed'); void fx; }
+  // a breaker round throws, the marker shows; a kill by force leaves the whole body
+  { clear(); const e = still(spawnDummy('ronin', 0, 6)); aimCross(e, 6); P.gun.breaker = 1; P.gun.ammo = 12; P.gun.next = 0; tap('Mouse0'); const mk = P.heavy.mk > 0; let flung = false; for (let i = 0; i < 30; i++) { __run(1 / 60); if (e.state === 'flung') flung = true; }
+    const k = still(spawnDummy('ronin', 2, 6, 5)); __run(0.3); aimCross(k, 6); P.gun.next = 0; tap('Mouse0'); __run(0.2); const whole = !k.alive && Enemies.corpses.some((c) => c.e === k);
+    out.push(`a breaker: ${flung ? 'thrown' : 'not thrown'}, marker ${mk ? 'shown' : 'none'}; a kill: ${whole ? 'the whole body' : k.alive ? 'ALIVE' : 'cut in two'}`);
+    if (!flung || !mk) bad.push('the breaker: not thrown, or no marker'); if (!whole) bad.push('a kill by a round: not the whole body'); }
+  Variant.set('clydeKit', 'gun'); if (P.def !== HEROES.clyde || P.heavy) bad.push('with the row off Clyde is not his gun'); Variant.set('clydeKit', keepK); P.setHero('vee', true); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; __run(0.1);
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
 });
 

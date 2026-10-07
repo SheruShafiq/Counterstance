@@ -25,9 +25,9 @@ const HEROES = {};
 function defineHero(id, def) { return (HEROES[id] = Object.assign({ id, name: id, rim: '#efe8d8', blade: true }, def)); }
 
 Player.hero = 'vee';
-// (a hero's kit: Clyde's fists, a prototype behind Try options → Clyde → Kit (CS-222, 2026-10-07), is a second definition of him; the
-// same body, the same id, its own hooks)
-function heroDef(h) { const d = HEROES[h] || HEROES.vee; return d.id === 'clyde' && HEROES.clydeFists && typeof Variant !== 'undefined' && Variant.is('clydeKit', 'fists') ? HEROES.clydeFists : d; }
+// (a hero's kit: Clyde, the heavy, a first playable behind Try options → Clyde → Kit (CS-222, GDD 3.7d, 2026-10-07), is a second
+// definition of him; the same body, the same id, its own hooks)
+function heroDef(h) { const d = HEROES[h] || HEROES.vee; return d.id === 'clyde' && HEROES.clydeHeavy && typeof Variant !== 'undefined' && Variant.is('clydeKit', 'heavy') ? HEROES.clydeHeavy : d; }
 Object.defineProperty(Player, 'def', { get() { return heroDef(this.hero); }, configurable: true });
 // Take up a hero (V in the Playground, Settings → Combat → Play as Clyde): the one put down lets go of whatever it held.
 Player.setHero = function (h, quiet = false) {

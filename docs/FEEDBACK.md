@@ -4,6 +4,38 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-07 (in chat): Vee's hair at speed
+
+| # | The user | Status |
+|---|---|---|
+| FB-299 | "Are Vee's hair stretchy? At high speeds they get so ridiculously long." | **fixed** measured up to 7× at 30 m/s; the hair ropes capped at their length (CS-208) |
+| FB-300 | "a little stretch is fine, but ideally none. 110% is acceptable." | **built** none (`cap(1)`); 1.1 if it looks stiff |
+| FB-301 | "Oh it's not just her hair, her scarf too" | **fixed** her ribbon's ends (4× at 30 m/s) and every other outfit rope, Clyde's wraps and straps included, capped (CS-208) |
+
+## 2026-10-07 (in chat): Vee's speed hits
+
+| # | The user | Status |
+|---|---|---|
+| FB-296 | "one of the biggest gap for me in her combat right now is her speed, if she comes with high speed into enemies, it's just a sorry little spin attack, her momentum doesn't give her power, which is sad, what can we do, what can we add to her combat kit to make speed a viable play path, the faster you come into enemies the more it delivers" | **built** as a prototype (CS-224, Try options → Vee → Speed hits): why it was sad (the ground spin cut zeroes her speed; flat damage), the slash-through and the beyblade |
+| FB-297 | "Thunderclap is too fast, I don't think it's a problem. Damage scaling with no cieling is also fine, I don't think players will achieve ridiclous speeds easily. We'll worry about Co OP later, hit-stop is a thing, and we are gonna have to tone it down to retain speed for sure." | **built** no ceiling on the damage; hit-stop scaled down with speed; co-op not designed yet |
+| FB-298 | "I like the idea of a heavy slash through on ground and Levi ackerman spinnning beyblade the one that never got built if you are  coming from the air (double jump or grapple etc). Lets get prototyping" | **built** (CS-224): the slash-through on the ground (tiers at 18 and 28 m/s), the beyblade from the air held (FB-064's, never built) |
+
+## 2026-10-07 (in chat): Clyde, the heavy
+
+| # | The user | Status |
+|---|---|---|
+| FB-288 | "1) Yeah ranged first was the original idea so let's stick to it" | **agreed** the gun stays his first tool (GDD 3.7d); the fists prototype lost, to be removed with the next build (AGENTS §4) |
+| FB-289 | "2) Yeah lets rebuild him with the new set of ideas you just suggested see how that feels" | **built** after the design was discussed (FB-295, FB-298): GDD 3.7d's thrusters, the slide's boost, the boot, the finisher, lifting and throwing, a heavier shot, bodies that fly, skid and splat (CS-224) |
+| FB-290 | "3) What I love about Sifu is how incredibly smoothly the combat flows, how awesome the envoirnment reacts to the character and enemies, like I can just pick a bottle up and chuck it at an enemy or kick a table into their knees to stagger them, its soo cool, and the finishers are ven cooler." | **built** for Clyde (GDD 3.7d): hold Z by a prop to lift it, a click or Z throws it; tap Z kicks it along the roof into their knees; finishers by place (a wall behind them: the slam; else the hurl). The flow from the loop (every action cancels, the burn rewards chaining), not from combos. **Question:** this lifts GDD 3.6's settled "no throwable objects" for him (QUESTIONS 151) |
+| FB-291 | "Don't know if we can exactly work that into our game, but it's the only game that has succesfully translated badass slick action from the likes of Donny Yen and Bruce Lee and John Wick succesfully into a game." | **noted** what carries is what physics sells (the room, the bodies, the finishers); its choreography doesn't (round 6, RESEARCH) |
+| FB-292 | "My big fantasy is having a game that has a marraige between Modern Warfare 2019's gun play and feel, with Sifu's hand to hand combat mixed in and Apex's + Sojourns movement while having Hulks build." | **built** as one design (GDD 3.7d, each game for what it's best at): MW's shot (light, a throw by calibre, heads, hit markers), Apex's slide with Sojourn's and Vanquish's boost and launch, Sifu's room, Hulk's lifting; his body stays as approved |
+| FB-293 | "I also deeply love Doom eternal, I love that game SO much. Low key if CLyde just could be esssentially DOom eternal, I'd be happy too." | **built** Doom's loop as his spine (GDD 3.7d): the burn refilled by impact, finishers that heal. **Question:** healing from finishers changes GDD 5's "no healing" for him (QUESTIONS 151) |
+| FB-294 | "I totally understand if am asking for the impossible here. and most of my choices and ideas directly conflict with what makes the other as good as it is. But you know, Iam just conveying everything that made my eyes pop. And then use your endless intelligence to help figure out the best possible gameplay we can make for our guy here." | **answered** GDD 3.7d: where the five games fight, and the call for each |
+| FB-296 | "Doom's loop in third person sounds awesome, as long as our animations deliver" | **agreed** the mechanics first with placeholder poses (the user's order), the animation pass right after it's played (CS-207); the moves chosen to read through physics, light and sound |
+| FB-297 | "Isn't F already taken? I like the idea of a dedicated melee button though for sure" | **built** melee on its own action, **Z** (rebindable; V swaps heroes, G gives Weight in the Playground; F uses the ready ability and is story mode's interact); the pad's D-pad up for now |
+| FB-298 | "And yeah lets get building, Iam very curious to see what this feels like" | **built** GDD 3.7d's first playable: Try options → Clyde → Kit → the heavy (new) (CS-222, TO TEST) |
+| FB-295 | "Wow wow why you already coding?? We were still discussing" | **owned** I read "lets rebuild him... see how that feels" as a go (AGENTS §2: a pick isn't a go-ahead); stopped with no code changed, only these notes, now marked as a proposal |
+
 ## 2026-10-07 (in chat): the designs done; Clyde from scratch
 
 | # | The user | Status |

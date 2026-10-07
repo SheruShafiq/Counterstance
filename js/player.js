@@ -395,11 +395,11 @@ const Player = {
         if (!def.guardBreak && e.guards(this)) { this.onBlocked(e, def, at); continue; } // met the guard (GDD 8)
         const airborne = !e.onGround && !this.onGround;
         if (e.cfg.fly && !this.onGround) { e.takeHit({ dmg: def.dmg, dir: [e.x - this.x, e.z - this.z], power: def.power * 0.6, kind: 'slash' }); this.onHitEnemy(e, def.power, def, at); this.vy = Math.max(this.vy, 0); this.airSend(e, def, at); continue; } // cut where it floats (the user: "just let me kill the bastard as he's floating, and if he floats away then chase him down")
-        e.takeHit({ dmg: def.dmg * (at.dmgK || 1), dir: [e.x - this.x, e.z - this.z], power: def.power, kind: 'slash', launch: def.launch }); // (dmgK: the hit's own scale, Clyde's fists' momentum)
+        e.takeHit({ dmg: def.dmg * (at.dmgK || 1), dir: [e.x - this.x, e.z - this.z], power: def.power, kind: def.kind || 'slash', launch: def.launch, throw: def.throwAt ? def.throwAt(this, e, at) : undefined }); // (dmgK: the hit's own scale, momentum; throwAt: a body sent flying, bodies.js; the heavy's boot)
         if (airborne && e.alive) { const k = 1 - this.airTired(); e.vy = Math.max(e.vy, 3.5 * k); e.vx *= 0.3; e.vz *= 0.3; this.vy = Math.max(this.vy, 0); this.juggleT = 1.2; } // a juggle: the cut stops your fall (it doesn't lift you), and keeps them up
         this.airSend(e, def, at);
         if (def.push && e.alive) { const dx = e.x - this.x, dz = e.z - this.z, L = Math.hypot(dx, dz) || 1; e.vx += dx / L * def.push; e.vz += dz / L * def.push; } // a kick sends them
-        if (def.onHit) def.onHit(this, e, at); // (what this attack does on landing besides: Clyde's fists fire)
+        if (def.onHit) def.onHit(this, e, at); // (what this attack does on landing besides: the heavy's boot, heavy.js)
         if (def.follow && e.alive && !this.followT) { this.followTarget = e; this.followT = 0.7; e.vx *= 0.2; e.vz *= 0.2; FX.text(e.x, e.y + 2.4, e.z, `${Input.label('attack')} · FOLLOW`, { size: 13, color: '#e8e0d8', life: 0.6, pop: 1.1 }); }
         this.onHitEnemy(e, def.power, def, at);
       }
@@ -442,6 +442,7 @@ const Player = {
   },
   // Every hit reads along the blade's real motion: the cut mark, the spray and the camera's kick all
   // follow the direction the tip was travelling, so each cut of the string lands differently.
+  bluntDir(e) { const dx = e.x - this.x, dz = e.z - this.z, L = Math.hypot(dx, dz) || 1; return [dx / L, 0.1, dz / L]; }, // a blow without a blade: from him to them
   cutDir() {
     const J = this.J, p = this.tipPrev || [J.tip.x, J.tip.y - 0.1, J.tip.z];
     let d = [J.tip.x - p[0], J.tip.y - p[1], J.tip.z - p[2]]; const L = Math.hypot(...d);
@@ -454,7 +455,7 @@ const Player = {
       if (o) { this.staticAt = Time.real; const a = e.center, b = o.center; this.bolt(a[0], a[1], a[2], b[0], b[1], b[2], { color: tierColor(4, 80), width: 0.03, life: 0.14 }); o.takeHit({ dmg: 4 + 2 * Combat.tier, dir: [o.x - e.x, o.z - e.z], power: 0.3, kind: 'slash' }); Sound.streakStatic(panOf(o.x, o.z)); }
     }
     if (Tune.get('weightPerHit') > 0) Combat.addWeight(Tune.get('weightPerHit'));
-    const big = power > 1.5, d = this.cutDir();
+    const big = power > 1.5, d = def.blunt ? this.bluntDir(e) : this.cutDir(); // (blunt: a boot, a round, no blade: no cut's lines, heavy.js)
     // the held frame shows the blade through them (its strike key), not still cocked back
     // (the option "Hits freeze on" B, CS-199: the blade's fastest frame instead, the swing at full speed with its trail; the
     // contact key is where the 'snap' ease has nearly stopped it)
@@ -470,14 +471,14 @@ const Player = {
     const r = Cam.right(_v1), lat = d[0] * r.x + d[2] * r.z; Cam.tilt(-Math.sign(lat) * 0.012 * power); // the frame leans with the cut
     Cam.snapKick(lat, d[1], 0.012 * power); // and the view snaps along it, then settles
     this.ribbonKick(d, 0.06 * Math.min(1.6, power)); // the scarf and hair whip with the cut
-    this.smear.holdUntil = this.time + 0.09; // the blade's arc lingers
-    { const H = this.smear.hist, n = H.length; for (let i = Math.max(1, n - 7); i < n; i++) FX.slashLine(H[i - 1].tx, H[i - 1].ty, H[i - 1].tz, H[i].tx, H[i].ty, H[i].tz, { color: '#ffffff', width: 0.012 + 0.012 * (i / n), life: 0.28 }); } // and its curve hangs in the air a moment
+    if (!def.blunt) this.smear.holdUntil = this.time + 0.09; // the blade's arc lingers
+    if (!def.blunt) { const H = this.smear.hist, n = H.length; for (let i = Math.max(1, n - 7); i < n; i++) FX.slashLine(H[i - 1].tx, H[i - 1].ty, H[i - 1].tz, H[i].tx, H[i].ty, H[i].tz, { color: '#ffffff', width: 0.012 + 0.012 * (i / n), life: 0.28 }); } // and its curve hangs in the air a moment
     if (big || def.finisher || def.launch >= 15) e.sqAt = Time.real; // two frames of an extreme squash on the body (Imai: 1-2 frames of 24)
     // the catch cut: a light enemy still flying in on your line, cut as it arrives
     if (e.yankUntil && Time.real < e.yankUntil && !e.caught) { e.caught = true; const c = e.center; FX.impactFrame(c[0], c[1], c[2], { dur: 0.07, mode: 'parry', color: '#cfefff', style: 'cut', ang: 0 }); Time.freeze(0.08); Sound.say('catchSnap'); FX.word('CATCH', c[0], c[1] + 1.6, c[2], 'CAUGHT', { size: 18, color: '#cfefff', life: 0.7, pop: 1.5 }); Cam.addTrauma(0.25); }
     const hx = e.x, hy = e.y + 1.1 * e.scale, hz = e.z, L = 0.9 + power * 0.2;
-    FX.slashLine(hx - d[0] * L, hy - d[1] * L, hz - d[2] * L, hx + d[0] * L, hy + d[1] * L, hz + d[2] * L, { color: '#fff', width: 0.05 + power * 0.02, life: 0.18 });
-    FX.slashLine(hx - d[0] * L * 0.8, hy - d[1] * L * 0.8 - 0.04, hz - d[2] * L * 0.8, hx + d[0] * L * 0.8, hy + d[1] * L * 0.8 - 0.04, hz + d[2] * L * 0.8, { color: COL.red, width: 0.02, life: 0.22 });
+    if (!def.blunt) FX.slashLine(hx - d[0] * L, hy - d[1] * L, hz - d[2] * L, hx + d[0] * L, hy + d[1] * L, hz + d[2] * L, { color: '#fff', width: 0.05 + power * 0.02, life: 0.18 });
+    if (!def.blunt) FX.slashLine(hx - d[0] * L * 0.8, hy - d[1] * L * 0.8 - 0.04, hz - d[2] * L * 0.8, hx + d[0] * L * 0.8, hy + d[1] * L * 0.8 - 0.04, hz + d[2] * L * 0.8, { color: COL.red, width: 0.02, life: 0.22 });
     FX.burst(hx, hy, hz, big ? 22 : 12, { dir: d, spread: 0.7, speed: [4, 12], colors: ['#fff', COL.gold], life: [0.08, 0.25] });
     FX.star(hx, hy, hz, big ? 1.1 : 0.7, { color: punish ? '#ff4058' : '#fff', life: 0.12, rot: Math.atan2(d[1], Math.hypot(d[0], d[2])) });
     this.squash(big ? 0.9 : 0.95);
@@ -905,6 +906,7 @@ const Player = {
       else if (this.state === 'grapple') proc = procGrapple;
       else if (this.state === 'dive') proc = PROC_DIVE;
       else if (this.state === 'launch') proc = PROC_DASH;
+      else if (this.def.states && this.def.states[this.state]) proc = null; // a hero's own state keeps its own (the heavy's thrust)
       else if (this.onGround && this.state === 'free' && this.rush && Math.hypot(this.vx, this.vz) > MV.SPRINT) proc = procRush;
       else if (this.onGround && this.state === 'free' && ((this.jumpCharging() && Math.hypot(this.vx, this.vz) < 3) || (this.rushCharge > 0.05 && Math.hypot(this.vx, this.vz) < 1))) proc = PROC_CROUCH;
       else if (!this.onGround) proc = this.rush ? PROC_LEAP : procAir;

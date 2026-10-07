@@ -95,7 +95,7 @@ const Breakables = {
     }
   },
   damage(b, power, dir, big = false) {
-    if (!b.alive) return;
+    if (!b.alive || b.carried) return; // (in Clyde's hands or in flight: heavy.js breaks it where it lands)
     b.hp -= Math.max(0.5, power);
     const L = Math.hypot(dir[0], dir[1]) || 1, ux = dir[0] / L, uz = dir[1] / L;
     if (b.hp > 0) { // chipped: a piece flies, it shudders
@@ -153,7 +153,7 @@ const Breakables = {
   // bodies flung into them (called from the enemies' update): fast enough, and it breaks
   bodyCheck(e) {
     const sp = Math.hypot(e.vx || 0, e.vz || 0); if (sp < 6) return;
-    if (sp > 11 && Time.game - (e.wallHitAt ?? -9) > 0.4) { const nx = e.x + e.vx / sp * (e.r + 0.3), nz = e.z + e.vz / sp * (e.r + 0.3); if (World.solidAt(nx, e.y + 1, nz)) { e.wallHitAt = Time.game; Destruct.hit(nx, e.y + 1, nz, 1.3, sp / 3.5); } } // thrown through a wall
+    if (sp > 11 && Time.game - (e.wallHitAt ?? -9) > 0.4 && !(e.inBody && (e.inBody() || e.dead))) { const nx = e.x + e.vx / sp * (e.r + 0.3), nz = e.z + e.vz / sp * (e.r + 0.3); if (World.solidAt(nx, e.y + 1, nz)) { e.wallHitAt = Time.game; Destruct.hit(nx, e.y + 1, nz, 1.3, sp / 3.5); } } // thrown through a wall
     for (const b of this.list) if (b.alive && Math.abs(e.y - b.y) < b.h && Math.hypot(e.x - b.x, e.z - b.z) < b.r + (e.r || 0.4) + 0.2) this.damage(b, sp / 3, [e.vx, e.vz], true);
   },
 };
