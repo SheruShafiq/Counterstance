@@ -34,6 +34,14 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-297 | "Thunderclap is too fast, I don't think it's a problem. Damage scaling with no cieling is also fine, I don't think players will achieve ridiclous speeds easily. We'll worry about Co OP later, hit-stop is a thing, and we are gonna have to tone it down to retain speed for sure." | **built** no ceiling on the damage; hit-stop scaled down with speed; co-op not designed yet |
 | FB-298 | "I like the idea of a heavy slash through on ground and Levi ackerman spinnning beyblade the one that never got built if you are  coming from the air (double jump or grapple etc). Lets get prototyping" | **built** (CS-224): the slash-through on the ground (tiers at 18 and 28 m/s), the beyblade from the air held (FB-064's, never built) |
 
+## 2026-10-07 (in chat): the shotgun ladder; reactive everything
+
+| # | The user | Status |
+|---|---|---|
+| FB-306 | "You know what yeah I like that, screw the weapon ladder, its a shotgun ladder. Make him all shotgun focused, the original idea I had, he boosts himself with shotgun, he jumps high by shooting underneath himself. Heck we can even give him the Doom eternal meat cleaver hook." | **agreed** (GDD 3.7d, the direction): the ladder all shotguns, blast movement, the meathook; designed next in chat, after the reactive pass (as agreed) |
+| FB-307 | "Bun the sun gun, its great and all, but it doesnt work with the ladder, if anything I have a really cool idea to use it as one of the bigger counters, remember we still need to make all his counters." | **agreed** out of the ladder, kept as a Counter; **asked** the user's idea for it; his Counters still to make (CS-222) |
+| FB-308 | "And yes Reactive enemies, reactive environment, EVERYWHERE!" | **built** Try options → Both → Reactive everything (GDD 8.1): a ragdoll, every hit rocking the body where it lands, every hero's heavy hits throwing, the clutter shoved; CS-224, TO TEST |
+
 ## 2026-10-07 (in chat): the heavy played; the bodies loved
 
 | # | The user | Status |

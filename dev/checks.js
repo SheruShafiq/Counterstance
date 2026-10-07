@@ -441,6 +441,34 @@ check('heavy', () => {
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
 });
 
+// ── Reactive everything (CS-224, 2026-10-07; the user: "Reactive enemies, reactive environment, EVERYWHERE!"): with Try options → Both →
+// Reactive everything on, a heavy cut throws a ragdoll that keeps its bones, lands, lies and gets up; a light one only rocks the body
+// where it lands; a round's kill leaves the whole body, lying still in the end; a blade's kill still comes apart; a crate hit and
+// surviving is shoved and settles. Off, a heavy cut is the hit it was ──
+check('reactive', () => {
+  const out = [], bad = [], keepR = Variant.get('reactive'), keepK = Variant.get('clydeKit'); errs0();
+  const P = fresh(); P.setHero('vee', true); Variant.set('reactive', 'on'); __run(0.1);
+  const clear = () => { for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; for (const c of Enemies.corpses) c.dispose(); Enemies.corpses.length = 0; place(-95, 0, Math.PI); __run(0.3); };
+  const still = (e) => { e.think = (dt) => e.brake(dt, 30); return e; };
+  const stretch = (e) => { let w = 0; RAG_L.forEach((l, n) => { if (l[2] !== 0) return; const p = e.rag.p, a = l[0] * 3, b = l[1] * 3; w = Math.max(w, Math.abs(Math.hypot(p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]) / e.rag.rest[n] - 1)); }); return w; };
+  { clear(); const e = still(spawnDummy('ronin', 0, 2)); __run(0.1); e.takeHit({ dmg: 10, dir: [0, 1], power: 2.6, kind: 'slash', y: e.y + 1.2 }); const seen = new Set(); let worst = 0, nan = false, rag = false;
+    for (let i = 0; i < 300 && e.state !== 'idle'; i++) { __run(1 / 60); seen.add(e.state); if (e.rag && e.rag.on) { rag = true; worst = Math.max(worst, stretch(e)); } if (![e.x, e.y, e.z].every(Number.isFinite)) nan = true; }
+    out.push(`a heavy cut: ${[...seen].join(' → ')}${e.state === 'idle' ? ' → up' : ''}, bones at most ${(worst * 100).toFixed(0)}% off`);
+    if (!rag || !seen.has('flung') || !seen.has('downed') || e.state !== 'idle' || nan || worst > 0.15) bad.push('a heavy cut: no ragdoll, no landing, never up, or bones off'); }
+  { clear(); const e = still(spawnDummy('ronin', 0, 2)); __run(0.1); e.takeHit({ dmg: 4, dir: [0, 1], power: 1, kind: 'slash', y: e.y + 1.65 }); __run(0.05); const rocked = !!e.spr, flung = e.state === 'flung'; __run(1);
+    out.push(`a light cut to the head: ${rocked ? 'rocked' : 'NOT rocked'}, ${flung ? 'FLUNG' : 'kept its feet'}`); if (!rocked || flung || e.spr) bad.push('a light cut: no rock, thrown, or the rock never settles'); }
+  { Variant.set('clydeKit', 'gun'); P.setHero('clyde', true); __run(0.1); clear(); const e = still(spawnDummy('ronin', 0, 4, 5)); aimCross(e, 6); P.gun.ammo = 12; P.gun.next = 0; tap('Mouse0'); __run(0.05);
+    const c = Enemies.corpses.find((q) => q.e === e); for (let i = 0; i < 300 && c && !c.still; i++) __run(1 / 60);
+    out.push(`a round's kill: ${c ? (Ragdoll.on(e) ? 'a ragdoll' : 'whole') + (c.still ? ', lying still' : ', STILL MOVING') : 'NOT the whole body'}`); if (!c || !c.still) bad.push("a round's kill: not the whole body, or it never lies still");
+    P.setHero('vee', true); __run(0.1); clear(); const v = still(spawnDummy('ronin', 0, 2, 5)); __run(0.1); v.takeHit({ dmg: 50, dir: [0, 1], power: 2.6, kind: 'slash' }); __run(0.05);
+    const cut = Enemies.corpses.length && !Enemies.corpses.some((q) => q.e === v); out.push(`a blade's kill: ${cut ? 'in two' : 'WHOLE'}`); if (!cut) bad.push("a blade's kill didn't come apart"); }
+  { clear(); const gy = World.groundAt(P.x, P.z + 2), b = Breakables.add('vent', P.x, gy, P.z + 2, 0), x0 = b.x, z0 = b.z; Breakables.damage(b, 1.5, [0, 1]); const moving = Props.flying.some((f) => f.b === b); __run(2.5);
+    out.push(`a vent hit and standing: ${moving ? 'shoved' : 'NOT shoved'} ${Math.hypot(b.x - x0, b.z - z0).toFixed(1)} m, ${b.alive && !b.carried ? 'settled' : b.alive ? 'STILL MOVING' : 'broken'}`); if (!moving || !(Math.hypot(b.x - x0, b.z - z0) > 0.5) || (b.alive && b.carried)) bad.push('a prop: not shoved, or never settles'); }
+  { Variant.set('reactive', 'off'); clear(); const e = still(spawnDummy('ronin', 0, 2)); __run(0.1); e.takeHit({ dmg: 10, dir: [0, 1], power: 2.6, kind: 'slash' }); __run(0.3); out.push(`off: a heavy cut leaves it ${e.state}`); if (e.state === 'flung' || e.state === 'downed' || (e.rag && e.rag.on)) bad.push('off, a heavy cut still throws'); }
+  Variant.set('reactive', keepR); Variant.set('clydeKit', keepK); P.setHero('vee', true); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; __run(0.1);
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
+});
+
 // ── Performance: what one standard fight costs (draw calls, triangles, shaders) and which shaders compile mid-play ──
 // Headless Chromium draws in software, so its frame times say nothing about a phone: the counts are what's comparable.
 // BUDGET is ours to tune; going over is a warning, not a failure ("Performance should be authored too", the engine report).

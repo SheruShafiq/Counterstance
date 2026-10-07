@@ -107,7 +107,7 @@ class Enemy {
     if (cfg.fly) { this.y = this.hoverY; this.fadeT = 0; }
     solveRig(this, this.J);
   }
-  get center() { return [this.x, this.y + (this.tumble && this.tumble.lie > 0.5 ? 0.35 : 1.1) * this.scale, this.z]; } // (lying: its middle is down by the roof, bodies.js)
+  get center() { if (this.rag && this.rag.on) { const p = this.rag.p; return [p[0], p[1], p[2]]; } return [this.x, this.y + (this.tumble && this.tumble.lie > 0.5 ? 0.35 : 1.1) * this.scale, this.z]; } // (a ragdoll's middle is its hips; lying, it's down by the roof: bodies.js)
   // who this one is going for: the nearer hero (co-op, net.js); alone, always the player
   get P() { return this.tgt && Net.connected ? this.tgt : Player; }
   strikeTo(s) {
@@ -490,8 +490,10 @@ class Enemy {
     FX.ink(this.x, this.y + 1.1 * this.scale, this.z, broken ? 16 : 8, { dir: [dx / L, 0.3, dz / L], spread: 1.2, speed: [2, 7] });
     if (broken && !h.light) { Time.freeze(0.06); FX.star(this.x, this.y + 1.1, this.z, 1.4, { color: COL.gold, life: 0.25 }); Cam.addTrauma(0.2); } // (light: one round of a stream; 22 a second each holding the world 60 ms froze Clyde's Dome 60% of the time, 2026-10-03)
     if (this.hp <= 0) { this.die(h); return; }
-    if (h.throw) this.addThrow(h.throw); // (resolved with the step's others: a flight or a shove, bodies.js)
+    this.hitY = h.y ?? null; const reactive = Reactive.on(), thr = h.throw || (reactive ? Reactive.throwFor(this, h, dx / L, dz / L) : null); // (Reactive everything: a hit with no throw of its own may have one, bodies.js)
+    if (thr) this.addThrow(thr); // (resolved with the step's others: a flight or a shove, bodies.js)
     if (this.inBody && this.inBody()) return this.bodyHit(h, dx / L, dz / L);
+    if (reactive) this.hitSpring(h, dx / L, dz / L); // where it landed: the head snaps back, the chest rocks, a knee gives
     const committed = this.state === 'attack' && this.atk && (this.atk.locked || (this.atk.def && this.atk.def.armor));
     if (h.kind === 'burst' && committed) return;
     if (committed && h.power < 1.4) { this.vx += dx / L; this.vz += dz / L; return; } // the blade is coming regardless — answer it
@@ -546,8 +548,9 @@ class Enemy {
     if (h.kind !== 'finisher') Sound.enemyDeath({ pan: this.pan });
     if (blade) Sound.killConfirm({ pan: this.pan });
     Time.freeze(blade ? 0.09 : 0.05);
-    if (!boss && (h.throw || this.thr || BODY_STATES.has(this.diedIn))) Enemies.bodyCorpse(this, h, [dx / L, dz / L]); // killed by force: the whole body flies (bodies.js); a blade's kill comes apart
-    else Enemies.corpse(this, [dx / L, dz / L], boss ? 0.55 : 0.16, brutal);
+    const reactive = Reactive.on(), cut = reactive && Reactive.blade(h); // (Reactive everything: every kill but a blade's leaves the whole body; a blade's comes apart, flung by what threw it)
+    if (!boss && !cut && (h.throw || this.thr || BODY_STATES.has(this.diedIn) || reactive)) Enemies.bodyCorpse(this, h, [dx / L, dz / L]); // killed by force: the whole body flies (bodies.js); a blade's kill comes apart
+    else Enemies.corpse(this, [dx / L, dz / L], boss ? 0.55 : 0.16, brutal, cut ? Reactive.throwFor(this, h, dx / L, dz / L) : null);
     if (boss) Game.bossKill(this, h, [dx / L, dz / L]);
     if (this.ribbon) this.ribbon.dispose();
     Game.onEnemyKilled(this);
@@ -743,7 +746,7 @@ class Enemy {
         FX.spark(tp.x + Math.cos(a) * r, tp.y + rand(-0.4, 0.4), tp.z + Math.sin(a) * r, -Math.cos(a) * r / 0.12, 0, -Math.sin(a) * r / 0.12, { color: '#5a0018', life: 0.12, grav: 0, drag: 0, width: 0.03, len: 0.03, add: false });
       }
     }
-    solveRig(this, this.J);
+    if (!this.bodyJoints(dt)) solveRig(this, this.J); // (a ragdoll's points, getting up out of them, a hit's rock: bodies.js)
     if (this.rope) {
       const J = this.J, at = this.cfg.rope.at === 'head' ? J.head : J.hip;
       let ax = at.x - J.cF.x * 0.12, ay = at.y + (this.cfg.rope.at === 'head' ? 0.04 : -0.05), az = at.z - J.cF.z * 0.12; if (this.turned()) [ax, ay, az] = this.bodyPoint(ax, ay, az); // (on the turned body, bodies.js)
@@ -840,6 +843,7 @@ const Enemies = {
     for (const e of this.list) { e.update(dt); if (!e.remote) Breakables.bodyCheck(e); } // a body sent flying breaks what it hits (CS-121)
     this.list = this.list.filter((e) => e.alive);
     this.updateCorpses(dt);
+    Props.update(dt); // the clutter shoved, thrown or kicked (bodies.js)
   },
   // The dead fall apart even while a Counter holds the world (game.js), so a kill made during it lands in the shot,
   // not all at once when it ends (the user, 2026-09-29: "the dead bodies appear out of no where right after the counter animation finishes")
@@ -890,7 +894,7 @@ const Enemies = {
   },
   // brutal (an alien finished, GDD 3.5; the user, 2026-09-29: "feel free to make it brutalar, as brutal as you can"):
   // a second cut across the first, four pieces flung hard, ichor pumping out of them and pooling on the roof
-  corpse(e, dir, hold = 0.1, brutal = false) {
+  corpse(e, dir, hold = 0.1, brutal = false, push = null) { // (push: the throw of the blow that killed them, Reactive everything)
     const g0 = e.fig.group;
     g0.updateMatrixWorld(true);
     const c = e.center, cp = new V3(c[0], c[1], c[2]);
@@ -915,6 +919,7 @@ const Enemies = {
       if (pi) grp.traverse((o) => { if (o.geometry === e.fig.shadow.geometry) o.visible = false; });
       const out = n.clone().multiplyScalar(sg[0] * 1.5); if (n2) out.addScaledVector(n2, sg[1] * 1.5);
       const v = new V3(swing.x * 2 * sg[0] + out.x, 2 + rand(0, 2), swing.z * 2 * sg[0] + out.z).multiplyScalar(fling); if (brutal) v.y = rand(4, 9);
+      if (push) { v.x += push[0] * 0.6; v.y += push[1] * 0.4; v.z += push[2] * 0.6; }
       halves.push({ grp, locals, mats, v, w: new V3(rand(-3, 3), rand(-2, 2), rand(-3, 3)).multiplyScalar(fling), off: new V3(), rot: new THREE.Quaternion(), pivot: cp.clone(), pooled: 0 });
     });
     e.fig.shadow.visible = false;

@@ -62,6 +62,13 @@ const Variant = {
       opts: [['off', 'as she is', 'the spin cut into a group, the dash cut, the sprint lunge: the same hit at any speed'],
         ['on', 'speed hits (prototype)', "the faster she's going, the harder it lands, no ceiling. On the ground, attack out of a sprint, the rush or a dash: the slash-through, ridden through them at full speed, through guards, the bodies thrown into the others (out of the rush, 20 m/s, they freeze, and the cuts land a beat late, all at once). In the air at speed (a running double jump, the grapple, the rush's jump): the beyblade, spinning as long as attack is held, faster the faster she goes, carving on along the ground when she lands"]],
     },
+    // (the reactive bodies, 2026-10-07, CS-224: played with Clyde's heavy and approved, "ENEMIES SHOULD HAVE BEEN THIS REACTIVE TO EVERYTHING";
+    // then "Ideally if possible for it to be procedural, idk if you did ragdolls" and "Reactive enemies, reactive environment, EVERYWHERE!")
+    reactive: {
+      group: 'both', def: 'off', name: 'Reactive everything', short: 'reactive', coop: true,
+      opts: [['off', 'as approved', "bodies thrown whole and tumbling (Clyde's heavy kit), as you played them; everything else as it was"],
+        ['on', 'reactive (new)', "a real ragdoll (every limb its own: folding round where it's hit, flopping, lying the way it fell); every hit rocks the body where it lands (the head snaps back, the chest rocks, a knee gives); Vee's heavy hits and Clyde's rounds throw bodies too (her blade's kills still come apart, harder); crates, pots and pillars are shoved, tumble and slide before they break"]],
+    },
     clydeKit: {
       group: 'clyde', def: 'gun', name: 'Kit', short: "Clyde's kit",
       opts: [['gun', 'the gun (as he is)', 'the gun-first kit: the pistol, the ladder, his Counters'],
@@ -90,7 +97,7 @@ const Variant = {
   label(id) { const d = this.defs[id], o = d.opts.find((q) => q[0] === this.get(id)); return o ? o[1] : this.get(id); },
   active() { return Object.keys(this.defs).filter((id) => this.get(id) !== this.def(id)).map((id) => `${this.defs[id].short || this.defs[id].name} ${this.label(id)}`); },
   picks() {
-    const d = new Date().toISOString().slice(0, 10), G = { vee: 'Vee', clyde: 'Clyde' }, rows = [];
+    const d = new Date().toISOString().slice(0, 10), G = { both: 'Both', vee: 'Vee', clyde: 'Clyde' }, rows = [];
     for (const g of Object.keys(G)) { const r = Object.entries(this.defs).filter(([, def]) => !def.hide && def.group === g).map(([id, def]) => `${def.name} ${this.label(id)}`); if (r.length) rows.push(`${G[g]}: ${r.join(' · ')}`); }
     const off = this.active().filter((t) => !rows.join(' ').includes(t)); if (off.length) rows.push('also: ' + off.join(' · '));
     return `MY PICKS (${d}): ` + rows.join(' | ');
@@ -98,7 +105,7 @@ const Variant = {
   // the pause menu's page (built once; index.html has the empty section)
   build() {
     const box = document.getElementById('try-rows'); if (!box || box.dataset.built) return this.sync(); box.dataset.built = '1';
-    for (const [g, title] of [['vee', 'Vee'], ['clyde', 'Clyde']]) {
+    for (const [g, title] of [['both', 'Both heroes'], ['vee', 'Vee'], ['clyde', 'Clyde']]) {
       if (!Object.values(this.defs).some((d) => !d.hide && d.group === g)) continue; // (Vee's design is final: no rows, no heading)
       const head = document.createElement('div'); head.className = 'try-g'; head.textContent = title; box.appendChild(head);
       for (const [id, def] of Object.entries(this.defs)) {

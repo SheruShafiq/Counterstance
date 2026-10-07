@@ -671,6 +671,8 @@ Round 7 of 3.7c's brainstorm, written out as one design. A build started on "let
 
 **Played (the user, 2026-10-07):** "Oh my god, I love the enemies tumbling SO much! ... ENEMIES SHOULD HAVE BEEN THIS REACTIVE TO EVERYTHING"; "I ADDORE that the shotgun at point blank sends enemies flying"; "I love that they stick to the wall too"; but "Clyde still feels about as fun as he was 24hrs ago" and "Clyde's kit as a whole is still nowhere near fun"; the shotgun "the most fun weapon he has. I don't know what that means". **Read (the reply):** the shotgun is his one tool where a click makes the biggest thing happen (a body thrown into the others or onto a wall), at point blank in the thick of it, forgiving to aim: the fists' "shotgun fire on contact" without the fists. The thrust, the boot, the finisher and the props fed nothing, and he starts on the pistol, ten parries from the shotgun. **Proposed:** the reactions as a whole system first (CS-224: every hit, both heroes, a true ragdoll), then Clyde round the shotgun: he starts with it, the ladder grows it (slugs, explosive shells, the Sun Gun at the top), the thrust gets him to point blank, blasts keep bodies in the air; the rest cut.
 
+**The direction (the user, 2026-10-07):** "screw the weapon ladder, its a shotgun ladder. Make him all shotgun focused, the original idea I had, he boosts himself with shotgun, he jumps high by shooting underneath himself. Heck we can even give him the Doom eternal meat cleaver hook"; the Sun Gun out of the ladder ("I have a really cool idea to use it as one of the bigger counters, remember we still need to make all his counters"). The knot of round 1 (gun-powered movement against changing guns) undone: every rung is a shotgun. To design next, in chat.
+
 **Left out of this proposal:** his slam (the dive, his way); the Sun Gun crazier; the forearm rig (a look, so options first); his own animations (the user's order: the mechanics, then the animation); co-op beyond not breaking; the phone's buttons; Vee's side of CS-224.
 
 ### 3.8 Damage numbers · SETTLED
@@ -991,6 +993,15 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
 - **No cap on how many attack at once.** Whatever is coming, parry it.
 - **The guard** (SETTLED): enemies block basic attacks, and mashing gets you deflected and countered. Parries crack their posture. Opened enemies fall fast. A small posture bar is shown.
 
+
+### 8.1 Bodies that sell every hit · APPROVED (the one piece) and FIRST PLAYABLE (the ragdoll), CS-224
+- **Approved, 2026-10-07** (played with Clyde's heavy, GDD 3.7d): "I love the enemies tumbling SO much! Why did we not have this before! ENEMIES SHOULD HAVE BEEN THIS REACTIVE TO EVERYTHING"; the shotgun at point blank throwing them; "I love that they stick to the wall too". A hit's throw takes a body off its feet (flung, tumbling), it lands, skids, lies a beat (finishable) and gets up; into a wall over 6 m/s it's pinned (the splat), over 15 through where the wall gives; a thrown body knocks over whoever it meets; a fall over 7 m kills; killed by force, the whole body stays. `js/bodies.js`.
+- **Reactive everything** (the user, the same day: "Ideally if possible for it to be procedural, idk if you did ragdolls ... we need enemies to be more reactive"; "Reactive enemies, reactive environment, EVERYWHERE!"), Try options → Both → Reactive everything, off by default until picked:
+  - **A ragdoll** (`js/ragdoll.js`): fifteen points (hips, neck, head, shoulders, elbows, hands, hip joints, knees, feet) held to their lengths, the torso a braced box, the head lolling a little, elbows and knees that won't fold flat, knees that bend forward; solved eight times a step (position-based dynamics) against the roof and the walls. A blow pushes hardest where it lands, so a body folds round a blast to the chest. The figure is drawn from the points; getting up blends from where it lies to the animation. A splat pins the torso while the limbs swing, then it slides down and slumps. About 0.02 ms a body a frame (12 at once: 0.21 ms, on an M4).
+  - **Every hit rocks a standing body where it lands:** the head snaps back, the chest rocks, a knee gives (springs on the joints, settling in about a quarter of a second).
+  - **Every hero's heavy hits throw:** Vee's of power 2 and up (the charged cuts, Counters, the dive's wave), launchers straight up and staying near, Clyde's rounds a shove each (a shotgun's nine add up). Not level 3's beats, the grapple's pull or a finisher's timing. Her blade's kills still come apart, flung by the blow.
+  - **The clutter:** a prop hit and surviving is shoved, tumbles and slides, takes the legs of whoever it meets, and settles where it stops; thrown or kicked by Clyde it breaks where it lands.
+  - **Not yet:** the co-op partner sees the bodies move but not fold; Vee's speed hits throw their own way (`speed.js`); lanterns, railings, stairs.
 ---
 
 ## 9. Bosses

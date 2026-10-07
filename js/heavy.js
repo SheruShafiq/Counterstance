@@ -34,14 +34,13 @@ const HV = {
   HEAD: 1.75,                                       // a head's share of a round
   REFUEL: { boot: 0.5, ram: 0.35, slide: 0.35, prop: 0.35, parry: 0.5, kill: 1, finisher: 1.5 },
 };
-const PROP_DMG = { crate: 22, pot: 14, vent: 26, tiles: 16, pillar: 34 };
 const _hV = new THREE.Vector3();
 
 const Heavy = {
-  init(P) { P.heavy = { burn: HV.BURN, regenT: 0, pip: 0, carry: null, liftT: 0, liftK: 0, flying: [], press: null, ctx: null, fin: null, boostT: 0, slideHit: null, mk: 0, mkHead: false, mkKill: false, tickAt: -1 }; },
+  init(P) { P.heavy = { burn: HV.BURN, regenT: 0, pip: 0, carry: null, liftT: 0, liftK: 0, press: null, ctx: null, fin: null, boostT: 0, slideHit: null, mk: 0, mkHead: false, mkKill: false, tickAt: -1 }; },
   leave(P) { // put down: whoever he held drops, whatever he carried or threw breaks where it is
     const H = P.heavy; if (!H) return; this.release(P);
-    for (const b of [H.carry, ...H.flying.map((f) => f.b)]) if (b && b.alive && Breakables.list.includes(b)) Breakables.breakIt(b, 0, 1, false, true);
+    const b = H.carry; if (b && b.alive && Breakables.list.includes(b)) Breakables.breakIt(b, 0, 1, false, true); // (what's already flying lands by itself: Props)
     if (P.state === 'thrust' || P.state === 'hFinish') P.state = 'free'; P.heavy = null;
   },
 
@@ -65,7 +64,6 @@ const Heavy = {
       if (H.carry && Input.peek('attack', 0.2) && !Abilities.open) { Input.take('attack'); this.throwProp(P); }
     } else Gun.update(P, dt); // the gun as built: it reads its own presses
     H.liftK = approach(H.liftK, H.carry ? 1 : 0, dt * (H.carry ? 7 : 5));
-    this.flights(P, dt);
     if (P.state === 'slide') this.slideHits(P); else H.slideHit = null;
   },
 
@@ -270,10 +268,10 @@ const Heavy = {
     const e = F.e; if (!F.done && e.alive && e.state === 'held') { e.state = 'free'; e.noPhys = false; e.fling(F.dx * 2, 2.5, F.dz * 2); }
   },
 
-  // ── props: a tap kicks one along the roof into their knees (Sifu's table); a hold lifts it over his head (Hulk's) ──
-  takeProp(b) { b.carried = true; if (b.box) { b.box.off = true; const i = World.boxes.indexOf(b.box); if (i >= 0) World.boxes.splice(i, 1); World.index(); } },
+  // ── props: a tap kicks one along the roof into their knees (Sifu's table); a hold lifts it over his head (Hulk's). In flight they're
+  // the clutter's own (Props, bodies.js): whoever one meets takes it, and it breaks where it lands ──
   lift(P, b) {
-    this.takeProp(b); const H = P.heavy; H.carry = b; H.liftT = 0; H.from = [b.x, b.y, b.z];
+    Props.take(b); const H = P.heavy; H.carry = b; H.liftT = 0; H.from = [b.x, b.y, b.z];
     Sound.say('propLift'); FX.dust(b.x, b.y, b.z, 6, { speed: 2 }); Cam.addTrauma(0.06);
   },
   carryTick(P, dt) {
@@ -285,48 +283,20 @@ const Heavy = {
     b.g.position.set(b.x, b.y, b.z); b.g.rotation.set(0, P.yaw, 0);
     if (H.liftT > 0.2 && P.onGround && Math.hypot(P.vx, P.vz) > 1 && chance(dt * 3)) b.g.rotation.z = crand(-0.04, 0.04); // it sways with his steps
   },
-  drop(P) { const H = P.heavy, b = H.carry; if (!b) return; H.carry = null; H.flying.push({ b, vx: P.vx * 0.5, vy: 0, vz: P.vz * 0.5, spin: [crand(-3, 3), crand(-3, 3)], t: 0, kicked: false, dropped: true, hit: new Set() }); },
+  refuelOnHit(P) { return () => this.refuel(P, HV.REFUEL.prop); },
+  drop(P) { const H = P.heavy, b = H.carry; if (!b) return; H.carry = null; Props.launch(b, P.vx * 0.5, 0, P.vz * 0.5, { dropped: true, spin: [crand(-3, 3), crand(-3, 3)] }); },
   throwProp(P) {
     const H = P.heavy, b = H.carry; if (!b) return; H.carry = null;
     const a = Gun.aimRay(P), h = b.K.s[1], sx = b.x, sy = b.y + h * 0.5, sz = b.z;
     let dx = a.x - sx, dy = a.y - sy, dz = a.z - sz; const L = Math.hypot(dx, dy, dz) || 1; dx /= L; dy /= L; dz /= L;
-    H.flying.push({ b, vx: dx * HV.THROW_V, vy: dy * HV.THROW_V + Math.min(2.5, L * 0.08), vz: dz * HV.THROW_V, spin: [crand(-9, 9), crand(-6, 6)], t: 0, kicked: false, hit: new Set() });
+    Props.launch(b, dx * HV.THROW_V, dy * HV.THROW_V + Math.min(2.5, L * 0.08), dz * HV.THROW_V, { spin: [crand(-9, 9), crand(-6, 6)], onHit: this.refuelOnHit(P) });
     P.anim.playOverlay(A.hToss); Sound.say('propThrow'); Cam.kickDir(dx, 0, dz, 0.5); Cam.addTrauma(0.08);
   },
   kickProp(P, b) {
-    this.takeProp(b); const f = Cam.forward(_hV), L = Math.hypot(f.x, f.z) || 1, dx = f.x / L, dz = f.z / L;
+    const f = Cam.forward(_hV), L = Math.hypot(f.x, f.z) || 1, dx = f.x / L, dz = f.z / L;
     P.faceTo(b.x, b.z); P.startAttack('hKick', null); P.faceTo(b.x, b.z); P.attack.lungeV = 0;
-    b.y += 0.05; P.heavy.flying.push({ b, vx: dx * 17, vy: 2.5, vz: dz * 17, spin: [crand(-6, 6), crand(-12, 12)], t: 0, kicked: true, hit: new Set() }); // low along the roof: into their knees
+    b.y += 0.05; Props.launch(b, dx * 17, 2.5, dz * 17, { kicked: true, spin: [crand(-6, 6), crand(-12, 12)], onHit: this.refuelOnHit(P) }); // low along the roof: into their knees
     Sound.say('propKick', { pan: panOf(b.x, b.z) }); FX.dust(b.x, b.y, b.z, 8, { dir: [dx, dz], speed: 4 }); Cam.addTrauma(0.1);
-  },
-  // props in flight: whoever one meets takes it (a thrown one sends them flying, a kicked one takes their legs), then it breaks
-  flights(P, dt) {
-    const H = P.heavy;
-    for (let i = H.flying.length - 1; i >= 0; i--) {
-      const f = H.flying[i], b = f.b, h = b.K.s[1]; f.t += dt;
-      if (!b.alive || !Breakables.list.includes(b)) { H.flying.splice(i, 1); continue; }
-      f.vy -= 24 * dt; b.x += f.vx * dt; b.y += f.vy * dt; b.z += f.vz * dt;
-      const sp = Math.hypot(f.vx, f.vz), ux = f.vx / (sp || 1), uz = f.vz / (sp || 1), cy = b.y + h * 0.5;
-      let end = f.t > 4;
-      if (!f.dropped && sp > 4) for (const e of Enemies.list) {
-        if (!e.alive || e.state === 'spawn' || e.state === 'held' || f.hit.has(e)) continue;
-        if (Math.hypot(e.x - b.x, e.z - b.z) > e.r + b.r * 0.7 + 0.1 || cy < e.y - 0.2 || b.y > e.y + e.h) continue;
-        f.hit.add(e);
-        if (f.kicked) e.takeHit({ dmg: 10, dir: [ux, uz], power: 1.6, kind: 'impact', throw: [ux * 6, 5.5, uz * 6] }); // the legs taken out from under them
-        else e.takeHit({ dmg: PROP_DMG[b.kind] || 18, dir: [ux, uz], power: 2.4, kind: 'impact', throw: [ux * sp * 0.5, 4, uz * sp * 0.5] });
-        this.impact(P, e, 0.16, ux, uz, 0.035); Sound.say('propHit', { pan: panOf(e.x, e.z) }); this.refuel(P, HV.REFUEL.prop);
-        end = !f.kicked || f.hit.size > 2; if (end) break; // (a kicked one can take a second pair of legs)
-      }
-      for (const o of Breakables.list) if (o !== b && o.alive && !o.carried && Math.abs(o.y - b.y) < o.h && Math.hypot(o.x - b.x, o.z - b.z) < o.r + b.r * 0.6) Breakables.damage(o, 3, [ux, uz], true);
-      const gy = World.groundAt(b.x, b.z, b.y + 0.5);
-      if (b.y <= gy) {
-        if (f.kicked && sp > 3 && f.t < 2.5) { b.y = gy; f.vy = 0; const ns = Math.max(0, sp - 9 * dt); f.vx = ux * ns; f.vz = uz * ns; if (chance(dt * 30)) FX.dust(b.x, b.y, b.z, 1, { speed: 1.5 }); } // it skids on along the roof
-        else end = true;
-      }
-      if (World.solidAt(b.x, cy, b.z)) end = true;
-      if (end) { H.flying.splice(i, 1); b.y = Math.max(b.y, Number.isFinite(gy) ? gy : b.y); Breakables.breakIt(b, ux, uz, true, true); if (b.kind === 'pillar') Destruct.hit(b.x, cy, b.z, 1.2, 4); continue; }
-      b.g.position.set(b.x, b.y, b.z); b.g.rotation.x += f.spin[0] * dt; b.g.rotation.z += f.spin[1] * dt;
-    }
   },
 
   // ── the gun's weight (clyde.js asks when he's the heavy): light, the throw by calibre, heads, the marker ──
@@ -406,7 +376,7 @@ A.hHurl = clip(0.5, [K(0.09, A.H_GRAB, 'outQuad'), K(0.22, A.H_LIFT, 'outCubic')
 A.hSlam = clip(0.44, [K(0.09, A.H_GRAB, 'outQuad'), K(0.2, A.H_SLAM, 'snap', 1), K(0.3, A.H_SLAM, 'linear'), K(0.44, A.STANCE, 'inOutSine', 0.5)]);
 A.H_CARRY = PD({ lean: -4, hdP: -8, rR: 0.2, aR: 30, yR: 0.46, bY: 0, bP: 60, bR: 90, rL: 0.2, aL: -30, yL: 0.46, lY: 0, lP: 60, grip: 0 });
 A.hToss = clip(0.36, [K(0.06, PD({ lean: -10, hdP: -6, rR: 0.16, aR: 30, yR: 0.48, bY: 0, bP: 70, bR: 90, rL: 0.16, aL: -30, yL: 0.48, lY: 0, lP: 70, grip: 0 }), 'outQuad'), K(0.13, PD({ lean: 18, hdP: 8, rR: 0.45, aR: 12, yR: 0.02, bY: 0, bP: 0, bR: 90, rL: 0.45, aL: -12, yL: 0.02, lY: 0, lP: 0, grip: 0 }), 'snap', 1), K(0.36, PD({ lean: 6, rR: 0.4, aR: 20, yR: -0.2, bY: 0, bP: -20, bR: 90, rL: 0.4, aL: -20, yL: -0.2, grip: 0 }), 'inOutSine')]);
-ATTACKS.hKick = { clip: 'hKick', active: [0.1, 0.19], range: 2.7, half: 55, dmg: 14, lunge: 3, cancel: 0.3, power: 2.4, stop: 0.065, cut: 0, guardBreak: true, kind: 'impact', blunt: true, snd: 'gunKick', hitSnd: 'bootHit', throwAt: (P, e, at) => Heavy.kickThrow(P, e, at), onHit: (P, e, at) => Heavy.kickHit(P, e, at) };
+ATTACKS.hKick = { clip: 'hKick', active: [0.1, 0.19], range: 2.7, half: 55, dmg: 14, lunge: 3, cancel: 0.3, power: 2.4, stop: 0.065, cut: 0, guardBreak: true, kind: 'impact', blunt: true, snd: 'gunKick', hitSnd: 'bootHit', hitY: (P) => P.J.ftR.y, throwAt: (P, e, at) => Heavy.kickThrow(P, e, at), onHit: (P, e, at) => Heavy.kickHit(P, e, at) };
 
 // ── the kit (heroes.js): Clyde, the heavy; Player.def routes to it when Try options → Clyde → Kit says so ──
 defineHero('clydeHeavy', {

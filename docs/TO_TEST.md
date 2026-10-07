@@ -1,5 +1,14 @@
 # To test
 
+## Reactive everything: the ragdoll, the hits' rock, the clutter (2026-10-07; CS-224, GDD 8.1)
+
+- [ ] Pause → Try options → Both heroes → Reactive everything → **reactive (new)**; then fight with either hero (the Playground's Tab summons; ronin and a brute are good, a few crates around).
+- [ ] **The ragdoll:** Clyde's shotgun at point blank, a breaker, Vee's charged cuts, a Counter: the body folds round where it's hit, flops, cartwheels, lies the way it fell and gets up out of it. Into a wall: pinned, the arms and legs still swinging, then down the wall in a slump. Better or worse than the one piece you loved (switch back to compare)?
+- [ ] **Light hits rock them where they land:** a cut or a round to the head snaps it back; to the chest, the chest rocks; to the legs, a knee gives.
+- [ ] **Vee too:** her heavy hits now throw bodies (her blade's kills still come apart, harder). Her string, level 3 and her finisher keep them where they are.
+- [ ] **The clutter:** hit a crate, a vent or a pillar without breaking it: it's shoved, tumbles and slides, and takes the legs of whoever it meets.
+- [ ] Not yet: your co-op partner sees the bodies move but not fold; Vee's speed hits throw their own way.
+
 ## Vee's speed hits: the slash-through and the beyblade (2026-10-07; CS-224)
 
 - [ ] Pause → Try options → Vee → Speed hits → **speed hits (prototype)**; summon a line of ronin (Tab) in the Playground.
