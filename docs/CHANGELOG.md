@@ -4,6 +4,12 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-07 · The sound's direction, settled (CS-202)
+
+- **Asked:** "The SFX is DAMN NEAR perfect, I actually got chills ... I don't know what this taste or direction of sound is called, but this, this is what I want, always!"
+- **Written:** its name (cinematic hybrid trailer scoring: Interstellar's organ, Inception's braam) and its recipe as a settled rule at the top of GDD §17, so every sound pass starts from it; BOARD §5; a memory for the agent.
+- **Not done:** the game's own sounds are not yet moved toward it (that's a pass of its own, to propose).
+
 ## 2026-10-07 · Clyde's basics: his own stand, walk, run, jump, landing and slide (CS-207)
 
 - **Asked:** "continue on to animations of the basics, better walk run, jump etc etc all the basics that have a lower likelihood for drastic change. Do proper extended research before you begin so that you can deliver a spectacular product" (after FB-338: "his walking animation sucks, his gun holding sucks").

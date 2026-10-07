@@ -108,6 +108,7 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-343 | "still not a fan of the way we end up at pluto, it doesnt feel connected to the rest of the solar system like earth does." | **rebuilt** the ending as the opening mirrored: the camera pushes in from the wide shot's side (no swing; peak turn 31°/s), orbits, trails and labels fade with the distance, time slows back to real time, the readouts count down to Pluto; the end frame holds Pluto backlit by the Sun in the same frame, its haze bright on the Sun's side (`?phase=`, 126° by default: a crescent, the heart on it) |
 | FB-344 | "Love the braaam, more braam like things." | **built** one braam, reused: soft on the first key, bending down on the jump, deep on the arrival, besides the whole system's |
 | FB-345 | "Arrival hit is a bit too high pitched, it works but it's a little annoying how long it goes and how high it is" | **fixed** the high shimmer (1.2-2.6 kHz, 5 s) gone; the arrival is a low braam; Pluto's chord moved down two octaves (C3-E4) |
+| FB-346 | "The SFX is DAMN NEAR perfect, I actually got chills looking at it. SO GOOD. I LOVE IT, ITS PERFECT! And for future I don't know what this taste or direction of sound is called, but this, this is what I want, always!" | **approved, settled** named (cinematic hybrid trailer scoring) and written as the direction: GDD §17; BOARD §5 |
 
 ## 2026-10-07 (in chat): Vee's hair at speed
 
