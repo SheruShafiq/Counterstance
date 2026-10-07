@@ -47,7 +47,7 @@ const HV = {
   TAP: 0.16, LOAD_T: 0.14,                          // held past TAP, a press loads another shell every LOAD_T
   RAM: 10, MOM: 12,                                 // a shoulder's damage, doubled at 12 m/s: momentum is damage
   SLIDE: 9, CAP: 24, LAUNCH_AT: 13, LAUNCH_V: 13.5, // a blast in a slide: what it adds, the cap; out of a slide faster than LAUNCH_AT, a jump goes up at LAUNCH_V
-  HOOK: 34, HOOK_T: 1.6, HOOK_R: 32, HOOK_V: 140, HOOK_CD: 2, // the meathook: the reel (m/s), its longest (s), its reach (m), the hook's flight (m/s), its recharge (s)
+  HOOK: 21, HOOK_T: 2.4, HOOK_R: 32, HOOK_V: 140, HOOK_CD: 2, // the meathook: the reel (m/s; 34 until 2026-10-07: "pulling me in a bit too fast ... it barely makes a difference" to swing), its longest (s), its reach (m), the hook's flight (m/s), its recharge (s)
   KICK_R: 2.6, KICK: 13,                            // the boot: its reach, the throw's speed (his own speed adds to it)
   LIFT_R: 1.9, PTAP: 0.22, THROW_V: 26,             // a prop: its reach; a tap's length (held longer: a lift); a throw's speed
   HEAD: 1.75,                                       // a head's share of a round
@@ -407,7 +407,7 @@ const Heavy = {
     if (M.L === undefined) { M.L = d; M.sp = Math.max(HV.HOOK * 0.6, Math.hypot(P.vx, P.vy, P.vz)); }
     M.L = Math.max(1.2, M.L - HV.HOOK * dt);
     const ux = dx / d, uy = dy / d, uz = dz / d, m2 = Math.hypot(mv[0], mv[1]);
-    if (m2 > 0.2) { let sx = mv[0] / m2, sz = mv[1] / m2; const along = sx * ux + sz * uz; sx -= along * ux; sz -= along * uz; P.vx += sx * 20 * dt; P.vz += sz * 20 * dt; } // (the keys: across the chain)
+    if (m2 > 0.2) { let sx = mv[0] / m2, sz = mv[1] / m2; const along = sx * ux + sz * uz; sx -= along * ux; sz -= along * uz; P.vx += sx * 30 * dt; P.vz += sz * 30 * dt; } // (the keys: across the chain)
     P.vy -= MV.GRAV * 0.55 * dt; // swinging under it
     const pull = P.vx * ux + P.vy * uy + P.vz * uz, want = HV.HOOK * 0.85; if (pull < want) { const a = Math.min(want - pull, 90 * dt); P.vx += ux * a; P.vy += uy * a; P.vz += uz * a; } // reeled: never slower toward them than the chain
     const sp = Math.hypot(P.vx, P.vy, P.vz), cap = HV.HOOK * 1.35; if (sp > cap) { P.vx *= cap / sp; P.vy *= cap / sp; P.vz *= cap / sp; }

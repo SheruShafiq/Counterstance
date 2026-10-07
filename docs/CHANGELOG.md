@@ -56,6 +56,13 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **Written:** its name (cinematic hybrid trailer scoring: Interstellar's organ, Inception's braam) and its recipe as a settled rule at the top of GDD §17, so every sound pass starts from it; BOARD §5; a memory for the agent.
 - **Not done:** the game's own sounds are not yet moved toward it (that's a pass of its own, to propose).
 
+## 2026-10-07 · Clyde: the meathook reels slower, so the swing counts (CS-222)
+
+- **Asked:** "the meathook might be pulling me in a bit too fast ... I can swing about a little with movement keys but it's so fast, it barely makes a difference". Also the parry vision, the loaded shot and his flourishes: the next pass (BOARD CS-222, "Next").
+- **Built:** the reel 34 → 21 m/s, the keys across the chain 20 → 30 m/s², 2.4 s to get there at most.
+- **Checked:** the `heavy` check (reeled in, 1.7 m from it); traced from 22 m holding D: an arc ~6.5 m wide, there in 1.1 s.
+- **Not checked:** played.
+
 ## 2026-10-07 · Clyde: leaps at speed, his left hand at work, his parries by limb, the meathook a chain (CS-207, CS-222)
 
 - **Asked:** "at that point make them leaps ... leave some debris or mini craters where-ever his footlands"; his left hand "should incorporated into the animations, reload animations, restocking the gun"; "Still missing also extensive animations for him parrying everything with his limbs"; the meathook "strafe him as well, in the air with movement keys ... more chain like feeling". Proposed in the reply, nothing built: the loaded shot's worth, his flourishes; the clothes noted (CS-226).

@@ -4,6 +4,17 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-07 (in chat): the parry vision, the chain's speed
+
+| # | The user | Status |
+|---|---|---|
+| FB-374 | "Parry with limbs is a good start but needs to be much much more good looking and obvious, for dancer for example he can parry the whole flurry away with essentially just his hand parrying everything away with a chop at super fast speed, with the brute he needs his whole arm, the on ground layer can be kicked away to parry, Kagero or any bigger hits require his knee or elbow. Beem can be split in half with his hand and bigger projectiles slapped away, smaller ones also slapped away at high speed with hands. DO you understand the vision???" | **next pass** (CS-222, BOARD: the vision restated as a table: per attacker and blow, a limb, a motion, its own sound and impact); question asked: his own parry sound and look, or the shared signature (rules 1, 3) |
+| FB-375 | "The current animations for parries you just made are too primitive and have very obvious fx and sfx remnants from Vee." | **next pass** with FB-374 (the strain's sparks along a blade, the steel ring) |
+| FB-376 | "You know what am realizing, I think the meathook might be pulling me in a bit too fast, I see that I can swing about a little with movement keys but it's so fast, it barely makes a difference." | **fixed** the reel 34 → 21 m/s, the keys 20 → 30 m/s²: from 22 m holding D, an arc ~6.5 m wide (was 4), there in 1.1 s; 2.4 s to get there at most |
+| FB-377 | "Still not a fance of the visualisation and fx work of loading all shells into one shot, at any of the shotgun level really..." | **next pass** (the tiers and the brace proposed, unanswered) |
+| FB-378 | "I like the personality ideas but none of them are visible in game yet." | **next pass**: build 1-4 (the neck roll and rack after a heavy parry, rising from the crater gun on shoulder, the finale spin, the gold reload's flip-cock) |
+| FB-379 | "Also would our work benefit from me restarting this continuation in a different thread? I keep having to compact conversation every 5-9 messages." | **answered** yes; the handoff is BOARD CS-222's "Next" |
+
 ## 2026-10-07 (in chat): leaps, his left hand, his parries, the chain
 
 | # | The user | Status |
