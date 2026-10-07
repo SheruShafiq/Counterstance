@@ -307,14 +307,19 @@ const tilt = new THREE.Group(); E.g.add(tilt); E.tilt = tilt;
 // above, a real orbital ring on the equator (Paul Birch, 1982: turning with the ground, hung with space elevators down to it), and a third
 // crossing the station like an X. Each at its own height (1.30, 1.55, 1.80 Earth radii), so they cross on screen and never in space
 const eqRing = new THREE.Group(), xRing = new THREE.Group(); E.g.add(eqRing, xRing); E.eqRing = eqRing; E.xRing = xRing;
-const R_EQ = 1.30 / 1.55, R_X = (Q.has('rx') ? +Q.get('rx') : 1.72) / 1.55, X_ANG = Q.has('xang') ? +Q.get('xang') : 34; // each ring's scale against the station's
+// The layout (2026-10-07: "their positioning could be either cooler or more scientifically accurate"): both. Earth's equatorial bulge twists
+// any ring that circles it at a slant, turning its plane round the pole (nodal precession, as for satellites), so a fixed crossing can't
+// last; it vanishes for exactly two tilts: on the equator, and over the poles. So: one equatorial ring and two polar ones, their planes at
+// right angles to the equator and to each other's sides of the view, like a gyroscope. ?rings=x: the earlier crossing, to compare
+const RINGS = Q.get('rings') === 'x' ? 'x' : 'polar', PA = Q.has('pa') ? +Q.get('pa') : 25, PB = Q.has('pb') ? +Q.get('pb') : -75; // the polar two: one nearly face-on (a halo round Earth), one nearly edge-on
+const R_A = RINGS === 'x' ? 1 : (Q.has('ra') ? +Q.get('ra') : 1.25) / 1.55, R_EQ = (RINGS === 'x' ? 1.30 : Q.has('re') ? +Q.get('re') : 1.62) / 1.55, R_X = (Q.has('rx') ? +Q.get('rx') : RINGS === 'x' ? 1.72 : 1.42) / 1.55, X_ANG = Q.has('xang') ? +Q.get('xang') : 34; // each ring's scale against the station's
 const tethers = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xd8e4f0, opacity: 0.32, ...add })); eqRing.add(tethers);
 { const v = []; for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2 + 0.2; for (const dx of [-0.004, 0.004]) { const c = Math.cos(a + dx), sn = Math.sin(a + dx); v.push(c * RE * 1.001, 0, sn * RE * 1.001, c * RE * 1.49 * R_EQ, 0, sn * RE * 1.49 * R_EQ); } } tethers.geometry.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); } // two cables each, a hair apart
 const ringMat = new THREE.ShaderMaterial({ ...add, side: THREE.DoubleSide, uniforms: { sun: { value: new V3(1, 0, 0) }, center: { value: new V3() }, re: { value: RE }, k: { value: 1 } },
   vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 vL; varying vec3 vP; void main(){ vL = position; vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;\n#include <logdepthbuf_vertex>\n}',
   fragmentShader: '#include <logdepthbuf_pars_fragment>\nuniform vec3 sun; uniform vec3 center; uniform float re; uniform float k; varying vec3 vL; varying vec3 vP;\nfloat h(float n){ return fract(sin(n * 91.7) * 43758.5); }\nvoid main(){\n#include <logdepthbuf_fragment>\nfloat r = length(vL.xy) / re, a = atan(vL.y, vL.x) / 6.2831853 + 0.5;\n float rail = smoothstep(0.012, 0.0, abs(r - 1.505)) + smoothstep(0.012, 0.0, abs(r - 1.595)) + 0.6 * smoothstep(0.004, 0.0, abs(r - 1.55));\n float seg = a * 720.0, si = floor(seg), sf = fract(seg), mod_ = step(0.08, sf) * step(sf, 0.92) * step(1.515, r) * step(r, 1.585);\n vec3 p = vP - center; float s = dot(p, sun); float lit = (s > 0.0 || length(p - s * sun) > re) ? 1.0 : 0.0;\n float body = (0.35 * mod_ + rail) * (0.12 + 0.88 * lit * (0.55 + 0.45 * abs(dot(normalize(cross(dFdx(vP), dFdy(vP))), sun))));\n float win = mod_ * step(0.55, h(si)) * step(abs(r - 1.55), 0.022) * (0.6 + 0.4 * h(si + 7.0));\n vec3 c = vec3(0.78, 0.74, 0.66) * body + vec3(1.0, 0.78, 0.48) * win * 0.9;\n gl_FragColor = vec4(c * k * 0.6, 1.0); }' });
 E.hubs = [];
-for (const [g, k, nh] of [[tilt, 1, 8], [eqRing, R_EQ, 6], [xRing, R_X, 10]]) { const ring = new THREE.Mesh(new THREE.RingGeometry(RE * 1.49, RE * 1.61, 512, 1), ringMat); ring.rotation.x = Math.PI / 2; ring.scale.setScalar(k); g.add(ring); if (g === tilt) E.ring = ring; // RingGeometry lies in its own xy plane: turned into the group's xz (the pattern scales with it)
+for (const [g, k, nh] of [[tilt, R_A, 8], [eqRing, R_EQ, 6], [xRing, R_X, 10]]) { const ring = new THREE.Mesh(new THREE.RingGeometry(RE * 1.49, RE * 1.61, 512, 1), ringMat); ring.rotation.x = Math.PI / 2; ring.scale.setScalar(k); g.add(ring); if (g === tilt) E.ring = ring; // RingGeometry lies in its own xy plane: turned into the group's xz (the pattern scales with it)
   for (let i = 0; i < nh; i++) { const a = i / nh * Math.PI * 2 + k, s = sprite(0xffe0b0, RE * 0.16 * k, 0.8, true); s.position.set(Math.cos(a) * RE * 1.55 * k, 0, Math.sin(a) * RE * 1.55 * k); g.add(s); E.hubs.push(s); } }
 const moon = new THREE.Mesh(new THREE.SphereGeometry(RE * 0.273, 48, 32), new THREE.MeshStandardMaterial({ color: 0x9a9a96, roughness: 1 })); moon.position.set(RE * 60.3 * 0.8, RE * 4, -RE * 60.3 * 0.6); E.g.add(moon);
 // the beam that feeds Earth from the Sun: a thread of light, and a line so it still shows from far away
@@ -342,7 +347,7 @@ function updatePlanets(year, tailA) {
     p.tail.geometry.attributes.position.needsUpdate = true; p.tail.material.opacity = tailA; });
   MK.geometry.attributes.position.needsUpdate = true; MK.geometry.attributes.color.needsUpdate = true; sunTail.material.opacity = tailA; headLine.material.opacity = tailA;
   // the beam: from the Sun's face to the ring city
-  const e = P.earth.g.position, dir = tv.copy(e).normalize(), a = dir.clone().multiplyScalar(RSUN * 1.05), rn = new V3(0, 1, 0).applyQuaternion(E.tilt.quaternion), toS = dir.clone().negate(), rq = toS.clone().addScaledVector(rn, -toS.dot(rn)).normalize(), b = e.clone().addScaledVector(rq, RE * 1.55), len = a.distanceTo(b); // the receiver: the ring's point nearest the Sun
+  const e = P.earth.g.position, dir = tv.copy(e).normalize(), a = dir.clone().multiplyScalar(RSUN * 1.05), rn = new V3(0, 1, 0).applyQuaternion(E.tilt.quaternion), toS = dir.clone().negate(), rq = toS.clone().addScaledVector(rn, -toS.dot(rn)).normalize(), b = e.clone().addScaledVector(rq, RE * 1.55 * R_A), len = a.distanceTo(b); // the receiver: the ring's point nearest the Sun
   E.m.quaternion.setFromUnitVectors(new V3(0, 1, 0), EPOLE).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), ((year - 7755) * 366.256 % 1) * Math.PI * 2)); // a sidereal day per turn, on its real axis
   E.eqRing.quaternion.copy(E.m.quaternion); // the orbital ring and its elevators turn with the ground they hang from
   E.m.material.uniforms.sun.value.copy(toS); ringMat.uniforms.sun.value.copy(toS); ringMat.uniforms.center.value.copy(e);
@@ -548,7 +553,7 @@ const easeIO = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
 const PULL = 16, HOLD = 9, D0 = RE * 7, FLY = 8, ARC = Q.has('arc') ? +Q.get('arc') * d2r : -0.25;
 const GATE = !STILL && !Q.has('nogate'); let state = STILL === 'wide' ? 'wide' : GATE ? 'boot' : 'pull', T = STILL === 'wide' ? PULL : 0, fT = 0, flight = null, active = 1, vis = 1, tailK = 0;
 const camPos = new V3(), camLook = new V3();
-const pullRate = (u) => Math.exp(Math.log(1 / 262980) + (Math.log(0.1) - Math.log(1 / 262980)) * sm(0.15, 0.9, u)); // two minutes a second near Earth (an hour spun it 15° a second: "The earth's roation is ridiclously fast", 2026-10-07), a year in ten seconds wide
+const pullRate = (u) => Math.exp(Math.log(1 / 35064) + (Math.log(0.1) - Math.log(1 / 35064)) * sm(0.15, 0.9, u)); // fifteen minutes a second near Earth, a turn in ~1.5 min (an hour spun it 15° a second, "ridiclously fast"; two minutes, "it doesnt it even seem like it's rotating": 2026-10-07), a year in ten seconds wide
 const flyRate = (v) => Math.exp(Math.log(1 / 31557600) + (Math.log(0.1) - Math.log(1 / 31557600)) * v); // time slows back to real time as you arrive: the opening, mirrored
 const flyDist = (u, d0) => { const f = Math.pow(sm(0, 1, u), 1.6), k = 1 - (1 - f) * (1 - f); return d0 * Math.pow(3.3 * P.pluto.r / d0, k); };
 // any key once the opening runs skips it (2026-10-07: "Don't let the user input decide when we should start transitioning to pluto, let
@@ -600,8 +605,9 @@ updatePlanets(YEAR, 0); frameWide();
 { // the ring city opened toward the opening's camera, ~28° (on the equator it was seen edge-on, a line: "The light ring around earth is too thin")
   const e = P.earth.g.position, away = e.clone().normalize(), dirE = away.clone().addScaledVector(new V3(0, 1, 0), 0.32).addScaledVector(new V3().crossVectors(away, new V3(0, 1, 0)).normalize(), 0.42).normalize();
   const up = new V3(0, 1, 0).addScaledVector(dirE, -dirE.y).normalize(), n = up.multiplyScalar(Math.cos(28 * d2r)).addScaledVector(dirE, Math.sin(28 * d2r)).normalize();
-  E.tilt.quaternion.setFromUnitVectors(new V3(0, 1, 0), n);
-  E.xRing.quaternion.setFromUnitVectors(new V3(0, 1, 0), n.clone().applyAxisAngle(dirE, X_ANG * d2r)); } // the third: the station's plane turned about the view, so the two cross like an X
+  if (RINGS === 'x') { E.tilt.quaternion.setFromUnitVectors(new V3(0, 1, 0), n); E.xRing.quaternion.setFromUnitVectors(new V3(0, 1, 0), n.clone().applyAxisAngle(dirE, X_ANG * d2r)); } // (the crossing layout: the station's plane turned about the view)
+  else { const vp = dirE.clone().addScaledVector(EPOLE, -dirE.dot(EPOLE)).normalize(); // the polar two: their axes in the equator's plane, either side of the view
+    E.tilt.quaternion.setFromUnitVectors(new V3(0, 1, 0), vp.clone().applyAxisAngle(EPOLE, PA * d2r)); E.xRing.quaternion.setFromUnitVectors(new V3(0, 1, 0), vp.clone().applyAxisAngle(EPOLE, PB * d2r)); } }
 // Pluto's scene drawn once in the first frame, then drawn over: the GPU builds its pipelines on the first real draw, not on compile, and
 // building them at the hand-over stalled it (~2 s in the profile, 2026-10-07)
 setPluto(); cam2.position.copy(CAMDIR).multiplyScalar(4); cam2.lookAt(0, 0, 0); let warm = true;

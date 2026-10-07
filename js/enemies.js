@@ -822,7 +822,7 @@ function dmgNumber(e, dmg, kind, broken) {
   const col = counter ? COL.gold : broken ? '#ffe08a' : kind === 'reflect' ? COL.cyan : kind === 'ability' ? '#d8b8ff' : kind === 'finisher' ? '#ffe08a' : kind === 'hazard' || kind === 'blast' || kind === 'bolt' ? '#ffb070' : '#f4efe4';
   const size = (n) => (counter ? 28 : 21) + 5 * Math.log10(Math.max(1, n));
   const t = e.numT;
-  if (t && t.life > t.max - 0.45 && t.color === col && HUD.texts.includes(t)) { t.sum += dmg; t.str = fmtDmg(t.sum); t.size = size(t.sum); t.life = t.max; t.vy = Math.max(t.vy, 60); return; } // adds up, and slams again
+  if (t && t.life > t.max - 0.45 && t.color === col && HUD.texts.includes(t)) { t.sum += dmg; t.hits = (t.hits || 1) + 1; t.str = fmtDmg(t.sum); t.size = size(t.sum); t.life = t.max; t.vy = Math.max(t.vy, 60); return; } // adds up, and slams again
   const c = e.center;
   const code = counter ? 'CTR' : kind === 'reflect' ? 'RET' : kind === 'ability' ? 'ABL' : kind === 'finisher' ? 'FIN' : kind === 'hazard' || kind === 'blast' || kind === 'bolt' ? 'ENV' : '';
   const nt = FX.text(c[0] + rand(-0.3, 0.3), c[1] + 0.8 * e.scale, c[2] + rand(-0.3, 0.3), fmtDmg(dmg), { size: size(dmg), color: col, life: counter ? 1.5 : 1.1, vy: counter ? 150 : 120, num: true, tag: broken ? '×2' : '', code });

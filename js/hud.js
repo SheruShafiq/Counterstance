@@ -467,7 +467,7 @@ const HUD = {
   // Damage numbers (GDD 3.8): slammed in huge, white for a frame, then their colour; skewed forward, with a
   // dark offset shadow; thrown aside as they rise. A hit that adds to one re-slams it.
   drawNumber(ctx, t, p, s) {
-    if (!Settings.get('dmgClassic')) return this.drawNumberData(ctx, t, p, s);
+    const ds = Settings.get('dmgStyle'); if (ds === 1) return this.drawNumberData(ctx, t, p, s); if (ds === 2) return this.drawNumberStrike(ctx, t, p, s); if (ds === 3) return this.drawNumberCallout(ctx, t, p, s); // Settings → Damage numbers style (0 is the classic below)
     const age = t.max - t.life, a = clamp01(t.life / t.max * 2.5), k = Settings.get('dmgSize');
     const slam = age < 0.07 ? lerp(2.3, 1.2, age / 0.07) : age < 0.16 ? lerp(1.2, 1, (age - 0.07) / 0.09) : 1;
     const sz = t.size * s * k;

@@ -243,3 +243,42 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({ // (descriptors,
     ctx.restore();
   },
 }));
+// ── damage numbers on enemies (2026-10-07, the user: "the damage numbers on hitting enemies could be cooler"): Settings → Damage numbers
+// style: classic, data (the decoding readout), strike, callout. Hits on one enemy in quick succession add up into one (enemies.js), and each
+// new hit slams it again with its count ──
+Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
+  // strike: slammed in white at twice its size, split red and cyan for a beat, a flare thrown out along it; a Counter's snaps into brackets;
+  // ×N for a flurry; it rises, shrinks and blinks out
+  drawNumberStrike(ctx, t, p, s) {
+    const age = t.max - t.life, sz = t.size * s * Settings.get('dmgSize') * 0.95, big = t.code === 'CTR' || t.code === 'FIN' || t.size > 32;
+    const slam = age < 0.06 ? lerp(2.4, 1.12, age / 0.06) : age < 0.15 ? lerp(1.12, 1, (age - 0.06) / 0.09) : 1, out = t.life < 0.22 ? t.life / 0.22 : 1;
+    const a = out < 1 ? out * (Math.floor(t.life * 50) % 2 ? 0.6 : 1) : 1; if (a <= 0.01) return;
+    ctx.save(); ctx.translate(p[0] + t.dx * 0.35, p[1] - t.rise * 0.7); ctx.scale(slam * (0.7 + 0.3 * out), slam * (0.7 + 0.3 * out)); ctx.transform(1, 0, -0.14, 1, 0, 0); ctx.globalAlpha = a;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = this.font(800, sz); const w = ctx.measureText(t.str).width;
+    if (age < 0.2) { const u = age / 0.2, L = (w * 0.6 + sz * 2.2 * Ease.outCubic(u)); ctx.globalAlpha = a * (1 - u); ctx.fillStyle = t.color; ctx.fillRect(w / 2 + 4 * s, -1 * s, L - w / 2, 2 * s); ctx.fillRect(-L, -1 * s, L - w / 2 - 4 * s, 2 * s); ctx.globalAlpha = a; } // the flare
+    ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillText(t.str, sz * 0.06, sz * 0.08);
+    if (age < 0.12) { const sp = (1 - age / 0.12) * sz * 0.12 + 1; ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,40,70,0.7)'; ctx.fillText(t.str, -sp, 0); ctx.fillStyle = 'rgba(40,220,255,0.6)'; ctx.fillText(t.str, sp, 0); ctx.globalCompositeOperation = 'source-over'; }
+    ctx.lineJoin = 'round'; ctx.lineWidth = sz * 0.14; ctx.strokeStyle = '#05040a'; ctx.strokeText(t.str, 0, 0); ctx.fillStyle = age < 0.05 ? '#ffffff' : t.color; ctx.fillText(t.str, 0, 0);
+    if (big) { const k = age < 0.12 ? lerp(1.7, 1, Ease.outCubic(age / 0.12)) : 1, bw = (w / 2 + sz * 0.35) * k, bh = sz * 0.62 * k, L = sz * 0.28; ctx.strokeStyle = t.color; ctx.lineWidth = Math.max(1.5, sz * 0.06); ctx.beginPath(); // a Counter's: brackets snap shut round it
+      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.moveTo(sx * bw, sy * (bh - L)); ctx.lineTo(sx * bw, sy * bh); ctx.lineTo(sx * (bw - L), sy * bh); } ctx.stroke(); }
+    const code = [t.code, t.tag].filter(Boolean).join(' '); ctx.textAlign = 'left'; ctx.font = this.font(700, Math.max(9, sz * 0.34));
+    if (t.hits > 1) { const pk = Math.max(0, 1 - age / 0.2); ctx.save(); ctx.translate(w / 2 + sz * 0.2, -sz * 0.42); ctx.scale(1 + pk * 0.6, 1 + pk * 0.6); ctx.fillStyle = '#ffffff'; ctx.fillText(`×${t.hits}`, 0, 0); ctx.restore(); }
+    if (code) { ctx.fillStyle = t.tag ? COL.gold : t.color; ctx.fillText(code.slice(0, Math.ceil(code.length * Math.min(1, age / 0.12))), w / 2 + sz * 0.2, sz * 0.38); }
+    ctx.restore();
+  },
+  // callout: a thin leader drawn out from where it hit to a tagged box beside it, like a targeting readout; it holds, then flickers out
+  drawNumberCallout(ctx, t, p, s) {
+    const age = t.max - t.life, sz = t.size * s * Settings.get('dmgSize') * 0.62, side = (t.seed % 2 < 1 ? 1 : -1), out = t.life < 0.2 ? (Math.floor(t.life * 60) % 2 ? 0.2 : 1) * t.life / 0.2 : 1;
+    if (out <= 0.01) return; const u = Math.min(1, age / 0.09), ex = p[0] + side * (34 * s + sz * 0.8) * u, ey = p[1] - (40 * s + sz) * u - t.rise * 0.25;
+    ctx.save(); ctx.globalAlpha = out; ctx.strokeStyle = t.color; ctx.lineWidth = Math.max(1, 1.2 * s); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(ex, ey); ctx.lineTo(ex + side * 10 * s * u, ey); ctx.stroke();
+    ctx.fillStyle = t.color; ctx.fillRect(p[0] - 2 * s, p[1] - 2 * s, 4 * s, 4 * s);
+    if (u >= 1) {
+      const code = [t.code, t.tag, t.hits > 1 ? `×${t.hits}` : ''].filter(Boolean).join(' '); ctx.font = this.font(700, sz); const w1 = ctx.measureText(t.str).width; ctx.font = this.font(600, Math.max(9, sz * 0.42)); const w2 = code ? ctx.measureText(code).width + 8 * s : 0;
+      const bw = w1 + w2 + 14 * s, bh = sz * 1.25, bx = side > 0 ? ex + 10 * s : ex - 10 * s - bw, by = ey - bh / 2, open = Math.min(1, (age - 0.09) / 0.07);
+      ctx.fillStyle = 'rgba(3,3,6,0.78)'; ctx.fillRect(bx, by, bw * open, bh); ctx.strokeRect(bx, by, bw * open, bh);
+      if (open >= 1) { ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.font = this.font(700, sz); ctx.fillStyle = age < 0.2 ? '#ffffff' : t.color; ctx.fillText(t.str, bx + 7 * s, by + bh / 2 + 1);
+        if (code) { ctx.font = this.font(600, Math.max(9, sz * 0.42)); ctx.fillStyle = t.tag ? COL.gold : 'rgba(242,241,236,0.7)'; ctx.fillText(code, bx + 7 * s + w1 + 8 * s, by + bh / 2 + 1); } }
+    }
+    ctx.restore();
+  },
+}));

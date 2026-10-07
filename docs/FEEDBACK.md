@@ -38,6 +38,17 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-372 | "I must mention again, I FUCKING love our ragdoll system, It has given the game 10x more life." | **approved** (§5, with FB-356) |
 | FB-373 | "Also a sidenote for future, both their clothes, like pants are waay too reactive, ofc the idea is for them to be flowy and animated, but they are waaay too much." | **card** CS-226 (later) |
 
+## 2026-10-07 (in chat): Earth's spin, the icons, Pluto turned, damage numbers, the rings' layout
+
+| # | The user | Status |
+|---|---|---|
+| FB-395 | "Now the earth is rotating too slow, it doesnt it even seem like it's rotating" | **fixed** the opening's clock at 15 min a second (a turn in ~1.5 min; 1 h was 15°/s, 2 min looked still) |
+| FB-396 | "all the icons suck that you presented" | **removed** the five candidates; directions pitched in words, nothing drawn until one is chosen |
+| FB-397 | "also why did pluto turn?? Is it updating according to Pluto's rotation in realtime." | **answered** the season: 7755 puts the Sun 46.7° north on Pluto, so the heart's north is in daylight (its lights off) and the axis sits at another angle to the Sun line; not real time (a slow drift, ~1.4° a minute). Camera further behind Pluto tried (140°, 152°): the heart drops behind the menu, so 126° kept |
+| FB-398 | "Health bar looks good" | **approved** (the readouts' RESOLVE) |
+| FB-399 | "the damage numbers on hitting enemies could be cooler" | **options** Settings → Damage numbers style: strike (default: slammed, split, flared, bracketed on a Counter, ×N on a flurry), callout (a leader to a tagged box), data, classic |
+| FB-400 | "The rings look cooler but I think their positioning could be either cooler or more scientifically accurate." | **built** both: one equatorial ring (with elevators) and two polar ones, the only tilts Earth's bulge doesn't twist (nodal precession is zero at 0° and 90°), one nearly face-on as a halo, one near edge-on: a gyroscope |
+
 ## 2026-10-07 (in chat): the icon, one cursor, Earth's rings, 7755, the HUD's motion
 
 | # | The user | Status |

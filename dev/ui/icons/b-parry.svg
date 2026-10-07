@@ -1,3 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><filter id="g" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter></defs>
-<rect width="512" height="512" fill="#000"/><path d="M70 430 L300 200" stroke="#d9e2ee" stroke-width="10" stroke-linecap="round"/><path d="M460 400 L230 190" stroke="#d9e2ee" stroke-width="10" stroke-linecap="round" opacity="0.75"/>
-<circle cx="268" cy="224" r="70" fill="#ff9a3a" filter="url(#g)" opacity="0.8"/><path d="M268 120 L280 212 L380 224 L280 236 L268 330 L256 236 L160 224 L256 212 Z" fill="#fff"/><circle cx="268" cy="224" r="16" fill="#fff"/></svg>

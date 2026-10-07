@@ -467,7 +467,7 @@
       <div class="set"><label for="s-hudstyle">HUD style</label><div class="ctl"><input type="range" id="s-hudstyle" min="0" max="2" step="1"><output id="o-hudstyle"></output></div><p class="d">Readouts: the code look, where everything was. Status line: everything along the bottom like an editor's, the middle clear. Classic: the old one, to compare.</p></div>
       <div class="set"><label for="s-hud">HUD size</label><div class="ctl"><input type="range" id="s-hud" min="0.75" max="1.4" step="0.05"><output id="o-hud"></output></div></div>
       <div class="set"><label for="s-dmg">Damage numbers</label><div class="ctl"><input type="checkbox" id="s-dmg"></div></div>
-      <div class="set"><label for="s-dmgclassic">Classic damage numbers</label><div class="ctl"><input type="checkbox" id="s-dmgclassic"></div><p class="d">Off: numbers read like data (a monospaced readout that decodes in). On: the old big slammed numbers.</p></div>
+      <div class="set"><label for="s-dmgstyle">Damage numbers style</label><div class="ctl"><input type="range" id="s-dmgstyle" min="0" max="3" step="1"><output id="o-dmgstyle"></output></div><p class="d">Strike: slammed in, split, flared, bracketed on a Counter, ×N for a flurry. Callout: a leader to a tagged box, like a targeting readout. Data: a readout that decodes in. Classic: the old big slammed numbers.</p></div>
       <div class="set"><label for="s-dmgs">Damage number size</label><div class="ctl"><input type="range" id="s-dmgs" min="0.6" max="2" step="0.05"><output id="o-dmgs"></output></div></div>
       <div class="set"><label for="s-pnum">Damage you take</label><div class="ctl"><input type="checkbox" id="s-pnum"></div><p class="d">A red number over your hero when you're hit.</p></div>
       <div class="set"><label for="s-hints">Control hints</label><div class="ctl"><input type="checkbox" id="s-hints"></div><p class="d">The key reminders along the bottom.</p></div>
@@ -3542,7 +3542,7 @@ const Input = {
 const Settings = {
   DEFAULTS: {
     sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
-    dmgSize: 1, dmgClassic: false, hudScale: 1, hudStyle: 1, hints: true, flashes: 1, inkFrames: true, killFinale: true, strainFx: true, motionFx: 1, posePolish: false, chargeFocus: false, grade: 0.5, parryGlow: 0, grain: 0, shafts: 1, breakables: true, townLight: 1.2, townGlow: 1, townDestructionFx: 1, rubble: 900, classicSfx: true, bakeSfx: true, silentMutes: false, sfxSpace: 0.3, hero: 'vee', inkLook: false, clothSim: true, bodies: 12, speckle: true, decals: 1, perfHud: false, skipIntro: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
+    dmgSize: 1, dmgClassic: false, dmgStyle: 2, hudScale: 1, hudStyle: 1, hints: true, flashes: 1, inkFrames: true, killFinale: true, strainFx: true, motionFx: 1, posePolish: false, chargeFocus: false, grade: 0.5, parryGlow: 0, grain: 0, shafts: 1, breakables: true, townLight: 1.2, townGlow: 1, townDestructionFx: 1, rubble: 900, classicSfx: true, bakeSfx: true, silentMutes: false, sfxSpace: 0.3, hero: 'vee', inkLook: false, clothSim: true, bodies: 12, speckle: true, decals: 1, perfHud: false, skipIntro: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
     touchMode: 0, tScheme: 0, tSize: 1, tOpacity: 0.8, tLook: 1.15, tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true, tVibe: true, renderScale: 0, // touch (touch.js): tScheme 0 modern · 1 classic; renderScale 0 = auto
   },
   v: null,
@@ -14163,7 +14163,7 @@ function dmgNumber(e, dmg, kind, broken) {
   const col = counter ? COL.gold : broken ? '#ffe08a' : kind === 'reflect' ? COL.cyan : kind === 'ability' ? '#d8b8ff' : kind === 'finisher' ? '#ffe08a' : kind === 'hazard' || kind === 'blast' || kind === 'bolt' ? '#ffb070' : '#f4efe4';
   const size = (n) => (counter ? 28 : 21) + 5 * Math.log10(Math.max(1, n));
   const t = e.numT;
-  if (t && t.life > t.max - 0.45 && t.color === col && HUD.texts.includes(t)) { t.sum += dmg; t.str = fmtDmg(t.sum); t.size = size(t.sum); t.life = t.max; t.vy = Math.max(t.vy, 60); return; } // adds up, and slams again
+  if (t && t.life > t.max - 0.45 && t.color === col && HUD.texts.includes(t)) { t.sum += dmg; t.hits = (t.hits || 1) + 1; t.str = fmtDmg(t.sum); t.size = size(t.sum); t.life = t.max; t.vy = Math.max(t.vy, 60); return; } // adds up, and slams again
   const c = e.center;
   const code = counter ? 'CTR' : kind === 'reflect' ? 'RET' : kind === 'ability' ? 'ABL' : kind === 'finisher' ? 'FIN' : kind === 'hazard' || kind === 'blast' || kind === 'bolt' ? 'ENV' : '';
   const nt = FX.text(c[0] + rand(-0.3, 0.3), c[1] + 0.8 * e.scale, c[2] + rand(-0.3, 0.3), fmtDmg(dmg), { size: size(dmg), color: col, life: counter ? 1.5 : 1.1, vy: counter ? 150 : 120, num: true, tag: broken ? '×2' : '', code });
@@ -16012,7 +16012,7 @@ const HUD = {
   // Damage numbers (GDD 3.8): slammed in huge, white for a frame, then their colour; skewed forward, with a
   // dark offset shadow; thrown aside as they rise. A hit that adds to one re-slams it.
   drawNumber(ctx, t, p, s) {
-    if (!Settings.get('dmgClassic')) return this.drawNumberData(ctx, t, p, s);
+    const ds = Settings.get('dmgStyle'); if (ds === 1) return this.drawNumberData(ctx, t, p, s); if (ds === 2) return this.drawNumberStrike(ctx, t, p, s); if (ds === 3) return this.drawNumberCallout(ctx, t, p, s); // Settings → Damage numbers style (0 is the classic below)
     const age = t.max - t.life, a = clamp01(t.life / t.max * 2.5), k = Settings.get('dmgSize');
     const slam = age < 0.07 ? lerp(2.3, 1.2, age / 0.07) : age < 0.16 ? lerp(1.2, 1, (age - 0.07) / 0.09) : 1;
     const sz = t.size * s * k;
@@ -16330,6 +16330,45 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({ // (descriptors,
     ctx.restore();
   },
 }));
+// ── damage numbers on enemies (2026-10-07, the user: "the damage numbers on hitting enemies could be cooler"): Settings → Damage numbers
+// style: classic, data (the decoding readout), strike, callout. Hits on one enemy in quick succession add up into one (enemies.js), and each
+// new hit slams it again with its count ──
+Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
+  // strike: slammed in white at twice its size, split red and cyan for a beat, a flare thrown out along it; a Counter's snaps into brackets;
+  // ×N for a flurry; it rises, shrinks and blinks out
+  drawNumberStrike(ctx, t, p, s) {
+    const age = t.max - t.life, sz = t.size * s * Settings.get('dmgSize') * 0.95, big = t.code === 'CTR' || t.code === 'FIN' || t.size > 32;
+    const slam = age < 0.06 ? lerp(2.4, 1.12, age / 0.06) : age < 0.15 ? lerp(1.12, 1, (age - 0.06) / 0.09) : 1, out = t.life < 0.22 ? t.life / 0.22 : 1;
+    const a = out < 1 ? out * (Math.floor(t.life * 50) % 2 ? 0.6 : 1) : 1; if (a <= 0.01) return;
+    ctx.save(); ctx.translate(p[0] + t.dx * 0.35, p[1] - t.rise * 0.7); ctx.scale(slam * (0.7 + 0.3 * out), slam * (0.7 + 0.3 * out)); ctx.transform(1, 0, -0.14, 1, 0, 0); ctx.globalAlpha = a;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = this.font(800, sz); const w = ctx.measureText(t.str).width;
+    if (age < 0.2) { const u = age / 0.2, L = (w * 0.6 + sz * 2.2 * Ease.outCubic(u)); ctx.globalAlpha = a * (1 - u); ctx.fillStyle = t.color; ctx.fillRect(w / 2 + 4 * s, -1 * s, L - w / 2, 2 * s); ctx.fillRect(-L, -1 * s, L - w / 2 - 4 * s, 2 * s); ctx.globalAlpha = a; } // the flare
+    ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillText(t.str, sz * 0.06, sz * 0.08);
+    if (age < 0.12) { const sp = (1 - age / 0.12) * sz * 0.12 + 1; ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,40,70,0.7)'; ctx.fillText(t.str, -sp, 0); ctx.fillStyle = 'rgba(40,220,255,0.6)'; ctx.fillText(t.str, sp, 0); ctx.globalCompositeOperation = 'source-over'; }
+    ctx.lineJoin = 'round'; ctx.lineWidth = sz * 0.14; ctx.strokeStyle = '#05040a'; ctx.strokeText(t.str, 0, 0); ctx.fillStyle = age < 0.05 ? '#ffffff' : t.color; ctx.fillText(t.str, 0, 0);
+    if (big) { const k = age < 0.12 ? lerp(1.7, 1, Ease.outCubic(age / 0.12)) : 1, bw = (w / 2 + sz * 0.35) * k, bh = sz * 0.62 * k, L = sz * 0.28; ctx.strokeStyle = t.color; ctx.lineWidth = Math.max(1.5, sz * 0.06); ctx.beginPath(); // a Counter's: brackets snap shut round it
+      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.moveTo(sx * bw, sy * (bh - L)); ctx.lineTo(sx * bw, sy * bh); ctx.lineTo(sx * (bw - L), sy * bh); } ctx.stroke(); }
+    const code = [t.code, t.tag].filter(Boolean).join(' '); ctx.textAlign = 'left'; ctx.font = this.font(700, Math.max(9, sz * 0.34));
+    if (t.hits > 1) { const pk = Math.max(0, 1 - age / 0.2); ctx.save(); ctx.translate(w / 2 + sz * 0.2, -sz * 0.42); ctx.scale(1 + pk * 0.6, 1 + pk * 0.6); ctx.fillStyle = '#ffffff'; ctx.fillText(`×${t.hits}`, 0, 0); ctx.restore(); }
+    if (code) { ctx.fillStyle = t.tag ? COL.gold : t.color; ctx.fillText(code.slice(0, Math.ceil(code.length * Math.min(1, age / 0.12))), w / 2 + sz * 0.2, sz * 0.38); }
+    ctx.restore();
+  },
+  // callout: a thin leader drawn out from where it hit to a tagged box beside it, like a targeting readout; it holds, then flickers out
+  drawNumberCallout(ctx, t, p, s) {
+    const age = t.max - t.life, sz = t.size * s * Settings.get('dmgSize') * 0.62, side = (t.seed % 2 < 1 ? 1 : -1), out = t.life < 0.2 ? (Math.floor(t.life * 60) % 2 ? 0.2 : 1) * t.life / 0.2 : 1;
+    if (out <= 0.01) return; const u = Math.min(1, age / 0.09), ex = p[0] + side * (34 * s + sz * 0.8) * u, ey = p[1] - (40 * s + sz) * u - t.rise * 0.25;
+    ctx.save(); ctx.globalAlpha = out; ctx.strokeStyle = t.color; ctx.lineWidth = Math.max(1, 1.2 * s); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(ex, ey); ctx.lineTo(ex + side * 10 * s * u, ey); ctx.stroke();
+    ctx.fillStyle = t.color; ctx.fillRect(p[0] - 2 * s, p[1] - 2 * s, 4 * s, 4 * s);
+    if (u >= 1) {
+      const code = [t.code, t.tag, t.hits > 1 ? `×${t.hits}` : ''].filter(Boolean).join(' '); ctx.font = this.font(700, sz); const w1 = ctx.measureText(t.str).width; ctx.font = this.font(600, Math.max(9, sz * 0.42)); const w2 = code ? ctx.measureText(code).width + 8 * s : 0;
+      const bw = w1 + w2 + 14 * s, bh = sz * 1.25, bx = side > 0 ? ex + 10 * s : ex - 10 * s - bw, by = ey - bh / 2, open = Math.min(1, (age - 0.09) / 0.07);
+      ctx.fillStyle = 'rgba(3,3,6,0.78)'; ctx.fillRect(bx, by, bw * open, bh); ctx.strokeRect(bx, by, bw * open, bh);
+      if (open >= 1) { ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.font = this.font(700, sz); ctx.fillStyle = age < 0.2 ? '#ffffff' : t.color; ctx.fillText(t.str, bx + 7 * s, by + bh / 2 + 1);
+        if (code) { ctx.font = this.font(600, Math.max(9, sz * 0.42)); ctx.fillStyle = t.tag ? COL.gold : 'rgba(242,241,236,0.7)'; ctx.fillText(code, bx + 7 * s + w1 + 8 * s, by + bh / 2 + 1); } }
+    }
+    ctx.restore();
+  },
+}));
 
 // ── js/title.js ──
 
@@ -16539,14 +16578,19 @@ const tilt = new THREE.Group(); E.g.add(tilt); E.tilt = tilt;
 // above, a real orbital ring on the equator (Paul Birch, 1982: turning with the ground, hung with space elevators down to it), and a third
 // crossing the station like an X. Each at its own height (1.30, 1.55, 1.80 Earth radii), so they cross on screen and never in space
 const eqRing = new THREE.Group(), xRing = new THREE.Group(); E.g.add(eqRing, xRing); E.eqRing = eqRing; E.xRing = xRing;
-const R_EQ = 1.30 / 1.55, R_X = (Q.has('rx') ? +Q.get('rx') : 1.72) / 1.55, X_ANG = Q.has('xang') ? +Q.get('xang') : 34; // each ring's scale against the station's
+// The layout (2026-10-07: "their positioning could be either cooler or more scientifically accurate"): both. Earth's equatorial bulge twists
+// any ring that circles it at a slant, turning its plane round the pole (nodal precession, as for satellites), so a fixed crossing can't
+// last; it vanishes for exactly two tilts: on the equator, and over the poles. So: one equatorial ring and two polar ones, their planes at
+// right angles to the equator and to each other's sides of the view, like a gyroscope. ?rings=x: the earlier crossing, to compare
+const RINGS = Q.get('rings') === 'x' ? 'x' : 'polar', PA = Q.has('pa') ? +Q.get('pa') : 25, PB = Q.has('pb') ? +Q.get('pb') : -75; // the polar two: one nearly face-on (a halo round Earth), one nearly edge-on
+const R_A = RINGS === 'x' ? 1 : (Q.has('ra') ? +Q.get('ra') : 1.25) / 1.55, R_EQ = (RINGS === 'x' ? 1.30 : Q.has('re') ? +Q.get('re') : 1.62) / 1.55, R_X = (Q.has('rx') ? +Q.get('rx') : RINGS === 'x' ? 1.72 : 1.42) / 1.55, X_ANG = Q.has('xang') ? +Q.get('xang') : 34; // each ring's scale against the station's
 const tethers = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xd8e4f0, opacity: 0.32, ...add })); eqRing.add(tethers);
 { const v = []; for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2 + 0.2; for (const dx of [-0.004, 0.004]) { const c = Math.cos(a + dx), sn = Math.sin(a + dx); v.push(c * RE * 1.001, 0, sn * RE * 1.001, c * RE * 1.49 * R_EQ, 0, sn * RE * 1.49 * R_EQ); } } tethers.geometry.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); } // two cables each, a hair apart
 const ringMat = new THREE.ShaderMaterial({ ...add, side: THREE.DoubleSide, uniforms: { sun: { value: new V3(1, 0, 0) }, center: { value: new V3() }, re: { value: RE }, k: { value: 1 } },
   vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 vL; varying vec3 vP; void main(){ vL = position; vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;\n#include <logdepthbuf_vertex>\n}',
   fragmentShader: '#include <logdepthbuf_pars_fragment>\nuniform vec3 sun; uniform vec3 center; uniform float re; uniform float k; varying vec3 vL; varying vec3 vP;\nfloat h(float n){ return fract(sin(n * 91.7) * 43758.5); }\nvoid main(){\n#include <logdepthbuf_fragment>\nfloat r = length(vL.xy) / re, a = atan(vL.y, vL.x) / 6.2831853 + 0.5;\n float rail = smoothstep(0.012, 0.0, abs(r - 1.505)) + smoothstep(0.012, 0.0, abs(r - 1.595)) + 0.6 * smoothstep(0.004, 0.0, abs(r - 1.55));\n float seg = a * 720.0, si = floor(seg), sf = fract(seg), mod_ = step(0.08, sf) * step(sf, 0.92) * step(1.515, r) * step(r, 1.585);\n vec3 p = vP - center; float s = dot(p, sun); float lit = (s > 0.0 || length(p - s * sun) > re) ? 1.0 : 0.0;\n float body = (0.35 * mod_ + rail) * (0.12 + 0.88 * lit * (0.55 + 0.45 * abs(dot(normalize(cross(dFdx(vP), dFdy(vP))), sun))));\n float win = mod_ * step(0.55, h(si)) * step(abs(r - 1.55), 0.022) * (0.6 + 0.4 * h(si + 7.0));\n vec3 c = vec3(0.78, 0.74, 0.66) * body + vec3(1.0, 0.78, 0.48) * win * 0.9;\n gl_FragColor = vec4(c * k * 0.6, 1.0); }' });
 E.hubs = [];
-for (const [g, k, nh] of [[tilt, 1, 8], [eqRing, R_EQ, 6], [xRing, R_X, 10]]) { const ring = new THREE.Mesh(new THREE.RingGeometry(RE * 1.49, RE * 1.61, 512, 1), ringMat); ring.rotation.x = Math.PI / 2; ring.scale.setScalar(k); g.add(ring); if (g === tilt) E.ring = ring; // RingGeometry lies in its own xy plane: turned into the group's xz (the pattern scales with it)
+for (const [g, k, nh] of [[tilt, R_A, 8], [eqRing, R_EQ, 6], [xRing, R_X, 10]]) { const ring = new THREE.Mesh(new THREE.RingGeometry(RE * 1.49, RE * 1.61, 512, 1), ringMat); ring.rotation.x = Math.PI / 2; ring.scale.setScalar(k); g.add(ring); if (g === tilt) E.ring = ring; // RingGeometry lies in its own xy plane: turned into the group's xz (the pattern scales with it)
   for (let i = 0; i < nh; i++) { const a = i / nh * Math.PI * 2 + k, s = sprite(0xffe0b0, RE * 0.16 * k, 0.8, true); s.position.set(Math.cos(a) * RE * 1.55 * k, 0, Math.sin(a) * RE * 1.55 * k); g.add(s); E.hubs.push(s); } }
 const moon = new THREE.Mesh(new THREE.SphereGeometry(RE * 0.273, 48, 32), new THREE.MeshStandardMaterial({ color: 0x9a9a96, roughness: 1 })); moon.position.set(RE * 60.3 * 0.8, RE * 4, -RE * 60.3 * 0.6); E.g.add(moon);
 // the beam that feeds Earth from the Sun: a thread of light, and a line so it still shows from far away
@@ -16574,7 +16618,7 @@ function updatePlanets(year, tailA) {
     p.tail.geometry.attributes.position.needsUpdate = true; p.tail.material.opacity = tailA; });
   MK.geometry.attributes.position.needsUpdate = true; MK.geometry.attributes.color.needsUpdate = true; sunTail.material.opacity = tailA; headLine.material.opacity = tailA;
   // the beam: from the Sun's face to the ring city
-  const e = P.earth.g.position, dir = tv.copy(e).normalize(), a = dir.clone().multiplyScalar(RSUN * 1.05), rn = new V3(0, 1, 0).applyQuaternion(E.tilt.quaternion), toS = dir.clone().negate(), rq = toS.clone().addScaledVector(rn, -toS.dot(rn)).normalize(), b = e.clone().addScaledVector(rq, RE * 1.55), len = a.distanceTo(b); // the receiver: the ring's point nearest the Sun
+  const e = P.earth.g.position, dir = tv.copy(e).normalize(), a = dir.clone().multiplyScalar(RSUN * 1.05), rn = new V3(0, 1, 0).applyQuaternion(E.tilt.quaternion), toS = dir.clone().negate(), rq = toS.clone().addScaledVector(rn, -toS.dot(rn)).normalize(), b = e.clone().addScaledVector(rq, RE * 1.55 * R_A), len = a.distanceTo(b); // the receiver: the ring's point nearest the Sun
   E.m.quaternion.setFromUnitVectors(new V3(0, 1, 0), EPOLE).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), ((year - 7755) * 366.256 % 1) * Math.PI * 2)); // a sidereal day per turn, on its real axis
   E.eqRing.quaternion.copy(E.m.quaternion); // the orbital ring and its elevators turn with the ground they hang from
   E.m.material.uniforms.sun.value.copy(toS); ringMat.uniforms.sun.value.copy(toS); ringMat.uniforms.center.value.copy(e);
@@ -16780,7 +16824,7 @@ const easeIO = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
 const PULL = 16, HOLD = 9, D0 = RE * 7, FLY = 8, ARC = Q.has('arc') ? +Q.get('arc') * d2r : -0.25;
 const GATE = !STILL && !Q.has('nogate'); let state = STILL === 'wide' ? 'wide' : GATE ? 'boot' : 'pull', T = STILL === 'wide' ? PULL : 0, fT = 0, flight = null, active = 1, vis = 1, tailK = 0;
 const camPos = new V3(), camLook = new V3();
-const pullRate = (u) => Math.exp(Math.log(1 / 262980) + (Math.log(0.1) - Math.log(1 / 262980)) * sm(0.15, 0.9, u)); // two minutes a second near Earth (an hour spun it 15° a second: "The earth's roation is ridiclously fast", 2026-10-07), a year in ten seconds wide
+const pullRate = (u) => Math.exp(Math.log(1 / 35064) + (Math.log(0.1) - Math.log(1 / 35064)) * sm(0.15, 0.9, u)); // fifteen minutes a second near Earth, a turn in ~1.5 min (an hour spun it 15° a second, "ridiclously fast"; two minutes, "it doesnt it even seem like it's rotating": 2026-10-07), a year in ten seconds wide
 const flyRate = (v) => Math.exp(Math.log(1 / 31557600) + (Math.log(0.1) - Math.log(1 / 31557600)) * v); // time slows back to real time as you arrive: the opening, mirrored
 const flyDist = (u, d0) => { const f = Math.pow(sm(0, 1, u), 1.6), k = 1 - (1 - f) * (1 - f); return d0 * Math.pow(3.3 * P.pluto.r / d0, k); };
 // any key once the opening runs skips it (2026-10-07: "Don't let the user input decide when we should start transitioning to pluto, let
@@ -16828,8 +16872,9 @@ updatePlanets(YEAR, 0); frameWide();
 { // the ring city opened toward the opening's camera, ~28° (on the equator it was seen edge-on, a line: "The light ring around earth is too thin")
   const e = P.earth.g.position, away = e.clone().normalize(), dirE = away.clone().addScaledVector(new V3(0, 1, 0), 0.32).addScaledVector(new V3().crossVectors(away, new V3(0, 1, 0)).normalize(), 0.42).normalize();
   const up = new V3(0, 1, 0).addScaledVector(dirE, -dirE.y).normalize(), n = up.multiplyScalar(Math.cos(28 * d2r)).addScaledVector(dirE, Math.sin(28 * d2r)).normalize();
-  E.tilt.quaternion.setFromUnitVectors(new V3(0, 1, 0), n);
-  E.xRing.quaternion.setFromUnitVectors(new V3(0, 1, 0), n.clone().applyAxisAngle(dirE, X_ANG * d2r)); } // the third: the station's plane turned about the view, so the two cross like an X
+  if (RINGS === 'x') { E.tilt.quaternion.setFromUnitVectors(new V3(0, 1, 0), n); E.xRing.quaternion.setFromUnitVectors(new V3(0, 1, 0), n.clone().applyAxisAngle(dirE, X_ANG * d2r)); } // (the crossing layout: the station's plane turned about the view)
+  else { const vp = dirE.clone().addScaledVector(EPOLE, -dirE.dot(EPOLE)).normalize(); // the polar two: their axes in the equator's plane, either side of the view
+    E.tilt.quaternion.setFromUnitVectors(new V3(0, 1, 0), vp.clone().applyAxisAngle(EPOLE, PA * d2r)); E.xRing.quaternion.setFromUnitVectors(new V3(0, 1, 0), vp.clone().applyAxisAngle(EPOLE, PB * d2r)); } }
 // Pluto's scene drawn once in the first frame, then drawn over: the GPU builds its pipelines on the first real draw, not on compile, and
 // building them at the hand-over stalled it (~2 s in the profile, 2026-10-07)
 setPluto(); cam2.position.copy(CAMDIR).multiplyScalar(4); cam2.lookAt(0, 0, 0); let warm = true;
@@ -17492,7 +17537,7 @@ const Menu = {
     range('camd', 'camDist', (v) => `×${v.toFixed(2)}`);
     check('soft', 'softLock'); check('cine', 'cinematic'); check('inklook', 'inkLook'); check('clothsim', 'clothSim');
     range('pvol', 'partnerVol', (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`));
-    check('inv', 'invertY'); check('one', 'oneHit'); check('dmg', 'dmgNumbers'); check('dmgclassic', 'dmgClassic');
+    check('inv', 'invertY'); check('one', 'oneHit'); check('dmg', 'dmgNumbers'); range('dmgstyle', 'dmgStyle', (v) => ['classic', 'data', 'strike', 'callout'][Math.round(v)] || '');
     check('ff', 'friendlyFire'); $('s-ff').addEventListener('change', () => CoopUI.syncFF());
   },
 };
