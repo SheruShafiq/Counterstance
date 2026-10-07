@@ -242,6 +242,7 @@ The user has carried this one "for a long time". It's used once, to kill the ali
 
 - **Tombaugh lives under domes** (the user: "Yes domes, the story's end is also pluto's end so it dome breaching should work right"): Pluto's surface is ~40 K and near vacuum (~10 microbar), so the rain, the fires, the loud streets and the breathing all happen inside. A breach is a weapon, and the ending's.
 - **Artificial gravity inside the domes** ("They have fake gravity inside the dome for human's qol"): Pluto's own is 0.063 g.
-- **Always dark:** the heart's winter, with Tombaugh on its northern rim (~38°N) in polar night for years; the sky is black anyway (no air to scatter light) and the Sun a blinding star. The year this puts Counterstance in (~7645 rather than ~7755) is still open: QUESTIONS 152.
+- **Always dark, in 7755** (the user, 2026-10-07: "we'll stick to the original 7755"): it's the heart's summer (the Sun 46.7° north), so Tombaugh sits low on the heart's western rim, ~11°N, where the Sun still sets; Pluto turns once in 6.4 Earth days, so a night there lasts ~2.8 days (66 h), longer than the whole story (~44 h): it all happens in one night. The sky is black anyway (no air to scatter light) and the Sun a blinding star. QUESTIONS 152.
 - **Charon never rises over the heart** (Sputnik Planitia faces away from it).
-- **Light from Earth takes ~5-6 hours** (5.4 h in 7645): "Sure why not".
+- **Earth's rings** (the title, 2026-10-07: "give it a couple more intersecting rings, I'll work it into lore"): three ring stations at 1.30, 1.55 and 1.80 Earth radii (~1,900, ~3,500 and ~5,100 km up), each in its own plane so they cross on sight but never meet; the lowest on the equator, turning with the ground and hung with space elevators; the Sun's beam lands on the middle one. What they are is the user's to write.
+- **Light from Earth takes ~5-6 hours** (6.0 h in 7755): "Sure why not".

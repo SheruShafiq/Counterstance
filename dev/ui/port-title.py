@@ -24,8 +24,6 @@ assert '<div id="rows"></div>' in body
 for imp in re.findall(r'^import .*\n', code, flags=re.M): code = code.replace(imp, '')
 code = rep(code, code[code.index('const Q = new URLSearchParams'):code.index('\n', code.index('const Q = new URLSearchParams'))], "const Q = new URLSearchParams(''), STILL = null, PROF = false;")
 code = rep(code, "document.documentElement.dataset.accent = Q.get('accent') || 'white';\n", '')
-# the ring to compare (Settings → Earth's ring on the equator), read once as the title starts
-code = rep(code, "let RING = Q.get('ring') === 'eq' ? 'eq' : 'station';", "let RING = Settings.get('titleRing') ? 'eq' : 'station';")
 code = code.replace('document.getElementById(', 'root.getElementById(').replace('document.querySelectorAll(', 'root.querySelectorAll(')
 # input comes from the game's menu (Menu.onUi), not window listeners
 start = code.index("addEventListener('keydown'"); end = code.index('\n', code.index("root.querySelectorAll('.term .row').forEach((r) => r.addEventListener('pointerenter'"))

@@ -285,7 +285,7 @@ const HUD = {
     if (this.code) this.cTear(ctx, W, H, s); else for (const q of an.splats) { const u = (now - q.t) / 0.9, al = (1 - u) * 0.55 * Math.min(1, Settings.get('flashes') + 0.3); ctx.fillStyle = `rgba(90,4,16,${al})`; for (let k = 0; k < q.n; k++) { const a2 = q.seed + k * 2.39, rr = q.r * (k ? 0.35 + 0.3 * Math.sin(q.seed * 3 + k) : 1), dd = k ? q.r * (0.9 + 0.5 * Math.sin(q.seed + k * 5)) * Math.min(1, u * 6) : 0; ctx.beginPath(); ctx.arc(q.x + Math.cos(a2) * dd, q.y + Math.sin(a2) * dd, Math.max(1, rr), 0, TAU); ctx.fill(); } }
     const jx = (Math.random() - 0.5) * 10 * s * an.shake * shk, jy = (Math.random() - 0.5) * 5 * s * an.shake * shk;
     const hx = 34 * s + jx, hy = 36 * s + jy, hw = 280 * s;
-    if (line) { /* (the status line draws it) */ } else if (this.code) this.cResolve(ctx, hx, hy + 6 * s, hw, s); else {
+    if (line) { /* (the status line draws it) */ } else if (this.code) this.cResolve(ctx, hx, hy + 26 * s, hw, s); else {
     ctx.fillStyle = 'rgba(8,6,12,0.6)'; this.slant(ctx, hx - 5 * s, hy - 7 * s, hw + 10 * s, 14 * s);
     ctx.fillStyle = COL.red; this.slant(ctx, hx, hy - 3 * s, hw * clamp01(this.hpTrail / Player.maxHp), 6 * s);
     ctx.fillStyle = Player.hp < 30 ? mixHex('#b0102a', COL.red, heartbeat() * Math.min(1, Settings.get('flashes'))) : COL.paper; this.slant(ctx, hx, hy - 3 * s, hw * clamp01(this.hpShown / Player.maxHp), 6 * s);
@@ -305,14 +305,15 @@ const HUD = {
     ctx.textAlign = 'right'; ctx.font = `${txs(13, s)}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.7)';
     const story = Game.mode === 'story', pg = Game.mode === 'playground';
     const f = story && Level.fight, left = Game.mode === 'campaign' ? Campaign.queue.length + Enemies.list.filter((e) => e.alive).length : story || pg ? (f ? f.queue.length + Enemies.list.length : 0) : Game.remaining();
-    if (!line) ctx.fillText(this.lc(Game.mode === 'campaign' ? Campaign.def.name.toUpperCase() : pg ? `PLAYGROUND · ${PLAYGROUND.stations[Game.pgStation].name}` : story ? (f ? NIGHT_ONE.rooms[f.i].name : `${NIGHT_ONE.title} · ${Level.cleared}/${NIGHT_ONE.rooms.length}`) : `WAVE ${Game.wave}`), W - 34 * s, 34 * s);
+    if (this.code && !line) this.cWave(ctx, W, s);
+    if (!line && !this.code) ctx.fillText(this.lc(Game.mode === 'campaign' ? Campaign.def.name.toUpperCase() : pg ? `PLAYGROUND · ${PLAYGROUND.stations[Game.pgStation].name}` : story ? (f ? NIGHT_ONE.rooms[f.i].name : `${NIGHT_ONE.title} · ${Level.cleared}/${NIGHT_ONE.rooms.length}`) : `WAVE ${Game.wave}`), W - 34 * s, 34 * s);
     ctx.fillStyle = 'rgba(244,239,228,0.45)';
-    ctx.fillText(left > 0 && !line ? this.lc(`${left} REMAIN`) : '', W - 34 * s, 54 * s);
-    const trying = Variant.active(); if (trying.length) { ctx.fillStyle = 'rgba(255,207,90,0.75)'; ctx.fillText(this.lc(`TRYING · ${trying.join(' · ')}`), W - 34 * s, 72 * s); } // pause → Try options (CS-199)
-    ctx.fillText(Sound.muted ? this.lc('SOUND OFF') : '', W - 34 * s, 74 * s);
+    ctx.fillText(left > 0 && !line && !this.code ? this.lc(`${left} REMAIN`) : '', W - 34 * s, 54 * s);
+    const trying = Variant.active(); if (trying.length && !(this.code && !line)) { ctx.fillStyle = 'rgba(255,207,90,0.75)'; ctx.fillText(this.lc(`TRYING · ${trying.join(' · ')}`), W - 34 * s, 72 * s); } // pause → Try options (CS-199)
+    ctx.fillText(Sound.muted && !(this.code && !line) ? this.lc('SOUND OFF') : '', W - 34 * s, 74 * s);
     // streak
     const st = Combat.streak, tier = Combat.tier, cx = W / 2, cy = 62 * s;
-    if (line) { /* (the status line draws it) */ } else if (this.code) { if (st > 0 || this.broken) this.cStreak(ctx, cx, cy, s); } else if (st > 0 || this.broken) {
+    if (line) { /* (the status line draws it) */ } else if (this.code) this.cStreak(ctx, cx, cy, s); else if (st > 0 || this.broken) {
       const pop = 1 + this.streakPop * 0.35;
       if (st > 0) { ctx.save(); ctx.translate(cx, cy - 4 * s); ctx.fillStyle = 'rgba(8,6,12,0.55)'; const sw = (90 + this.streakPop * 40) * s; this.slant(ctx, -sw / 2, -24 * s, sw, 40 * s, 0.35); ctx.fillStyle = tier > 0 ? tierColor(tier, 60) : 'rgba(244,239,228,0.5)'; this.slant(ctx, -sw / 2, 16 * s, sw * (0.4 + 0.6 * clamp01((Time.real - (this.anim.streakAt || 0)) * 6)), 2 * s, 0.35); ctx.restore(); } // an ink swipe under the number
       { const u = (Time.real - this.anim.tierAt) / 0.45; if (u >= 0 && u < 1) { ctx.save(); ctx.translate(cx, cy - 6 * s); ctx.globalAlpha = 1 - u; ctx.strokeStyle = tierColor(tier, 70); ctx.lineWidth = (6 - u * 5) * s; ctx.beginPath(); ctx.arc(0, 0, (30 + u * 110) * s, 0, TAU); ctx.stroke(); for (let k = 0; k < 10; k++) { const a2 = k / 10 * TAU + 0.2; ctx.beginPath(); ctx.moveTo(Math.cos(a2) * (40 + u * 90) * s, Math.sin(a2) * (40 + u * 90) * s); ctx.lineTo(Math.cos(a2) * (60 + u * 150) * s, Math.sin(a2) * (60 + u * 150) * s); ctx.stroke(); } ctx.restore(); } } // a tier: a ring and rays burst out of it
@@ -351,7 +352,7 @@ const HUD = {
     }
     // debt marks
     const d = Combat.debt;
-    if (d > 0 && !line) {
+    if (this.code && !line) this.cWeight(ctx, cx, H, s, proj, pg); else if (d > 0 && !line) {
       const by = H - 40 * s, per = 30, rows = Math.ceil(d / per);
       const sweepU = (Time.real - this.anim.readyAt) / 0.35, sweepX = cx + (sweepU - 0.5) * per * 9 * s * 1.2;
       for (let i = 0; i < d; i++) {
@@ -406,6 +407,7 @@ const HUD = {
         : [mv, `${L('jump')} jump ×2 · hold: charge · into a wall, hold: climb`, `${L('dash')} sprint · sprinting: tap dash, hold charge`, `${L('slide')} slide / stand · air: tap slide, hold dive`, `${L('grapple')} grapple (hold: aim) · ${L('walk')} walk`, 'TAB go anywhere, summon anything · T again · 1–9 stations · G +10 weight · F3 readout']
         : [`${mv} · ${L('jump')} jump ×2 · ${L('dash')} dash (hold: sprint) · ${L('slide')} slide`, `${L('attack')} attack (hold: draw-cut; beside an opened enemy: finish) · ${L('parry')} parry (hold: guard) · ${L('release')} collect · ${L('lock')} lock`];
       lines.push(`${L('ability')} tap: ability · hold: choose · ${L('use')} hold: pour more`);
+      if (this.code) { const out = [], maxW = W * 0.3; for (const ln of lines) { let cur = ''; for (const part of ln.split(' · ')) { const t = cur ? cur + ' · ' + part : part; if (cur && ctx.measureText(t).width > maxW) { out.push(cur); cur = part; } else cur = t; } out.push(cur); } lines.length = 0; lines.push(...out); } // kept to the left third, clear of the Weight meter
       lines.forEach((ln, i) => ctx.fillText(ln, 34 * s, Hb - 24 * s - (lines.length - 1 - i) * 17 * s));
     }
     // the duel: his resolve along the bottom

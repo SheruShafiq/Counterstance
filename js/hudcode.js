@@ -33,31 +33,51 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({ // (descriptors,
   font(w, px, fam = MONO) { return `${w} ${px}px ${fam}`; },
   spaced(ctx, em) { if ('letterSpacing' in ctx) ctx.letterSpacing = em ? `${em}px` : '0px'; },
 
-  // ── resolve: a row of cells, each 4% (the lost ones flash white and fall out; a heal scans along; low, they pulse red) ──
+  // ── motion (2026-10-07, the user: the new HUD "needs alot more motion, fluidity and clarity. it's not very obvious what is what") ──
+  // every value glides to where it's going, numbers roll and scramble as they change and flash which way they went, each panel slides in
+  // when it starts to matter and away when it stops, and a parry's Weight flies from you into its meter. One clock for all of it
+  cv: {}, flyers: [],
+  step() { const now = Time.real; if (now !== this.cvNow) { this.cvDt = Math.min(0.1, Math.max(0, now - (this.cvNow ?? now))); this.cvNow = now; } return this.cvDt || 0; }, // once a frame, however many widgets ask
+  tw(k, target, dt, rate = 10) { const c = this.cv; if (c[k] === undefined || !Number.isFinite(c[k])) c[k] = target; c[k] += (target - c[k]) * (1 - Math.exp(-rate * dt)); if (Math.abs(target - c[k]) < 1e-4) c[k] = target; return c[k]; },
+  vis(k, on, dt, rate = 7) { return this.tw('v_' + k, on ? 1 : 0, dt, rate); },
+  // a rolling number: it counts toward the value (no scramble: scrambled digits read as wrong numbers) and remembers when and which way it moved
+  num(k, v, dt, rate = 14) { const c = this.cv, p = c['n_' + k]; if (p !== undefined && v !== p) { c['dir_' + k] = v > p ? 1 : -1; c['at_' + k] = Time.real; } c['n_' + k] = v;
+    const r = this.tw('r_' + k, v, dt, rate), shown = Math.round(r), age = Time.real - (c['at_' + k] ?? -9); let str = `${shown}`;
+    return { str, dir: c['dir_' + k] || 0, k: Math.max(0, 1 - age / 0.45) }; },
+  label(ctx, t, x, y, s, col = 'rgba(242,241,236,0.72)', align = 'left') { ctx.font = this.font(600, txs(11, s) * 1.05, DISP); this.spaced(ctx, 1.6 * s); ctx.textAlign = align; ctx.fillStyle = col; ctx.fillText(t, x, y); this.spaced(ctx, 0); },
+  chip(ctx, t, x, y, s, bg, fg = '#000', align = 'left', px = 10) { ctx.font = this.font(700, txs(px, s)); const w = ctx.measureText(t).width + 10 * s, h = (px + 6) * s, x0 = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x; ctx.fillStyle = bg; ctx.fillRect(x0, y - h / 2, w, h); ctx.fillStyle = fg; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(t, x0 + 5 * s, y + 0.5 * s); return w; },
+
+  // ── resolve: RESOLVE, the number rolling, 25 cells gliding (the lost ones flash white and fall out; a heal scans; low, they pulse red) ──
   cResolve(ctx, x, y, w, s) {
-    const P = Player, an = this.anim, now = Time.real, mh = P.maxHp, n = 25, gap = 2 * s, cw = (w - gap * (n - 1)) / n, ch = 8 * s;
+    const P = Player, an = this.anim, now = Time.real, dt = this.step(), mh = P.maxHp, n = 25, gap = 2 * s, cw = (w - gap * (n - 1)) / n, ch = 9 * s, ty = y - 8 * s; // the label, the number, then the cells
     const shown = clamp01(this.hpShown / mh), trail = clamp01(this.hpTrail / mh), low = P.hp < 30, beat = heartbeat() * Math.min(1, Settings.get('flashes'));
-    const [mode, mc] = heroMode(P);
-    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.font = this.font(600, txs(12, s));
-    const name = (P.def && P.def.name || 'you').toLowerCase(); ctx.fillStyle = CK.ink; ctx.fillText(name, x, y - 9 * s);
-    let tx = x + ctx.measureText(name).width + 10 * s; ctx.font = this.font(400, txs(11, s));
-    ctx.fillStyle = CK.dim; ctx.fillText('resolve', tx, y - 9 * s); tx += ctx.measureText('resolve ').width;
-    ctx.font = this.font(600, txs(12, s)); ctx.fillStyle = low ? mixHex(CK.red, '#ffffff', beat * 0.4) : CK.ink; const hv = `${Math.max(0, Math.ceil(P.hp))}`; ctx.fillText(hv, tx, y - 9 * s); tx += ctx.measureText(hv + '  ').width;
-    { ctx.font = this.font(600, txs(10, s)); const mw = ctx.measureText(mode).width + 10 * s; ctx.fillStyle = mc === CK.dim ? 'rgba(242,241,236,0.12)' : mc; ctx.fillRect(x + w - mw, y - 21 * s, mw, 15 * s); ctx.fillStyle = mc === CK.dim ? CK.dim : '#000'; ctx.textAlign = 'right'; ctx.fillText(mode, x + w - 5 * s, y - 9.5 * s); ctx.textAlign = 'left'; } // the mode, in inverse video like vim's
+    const intro = this.vis('res', Game.state === 'play', dt, 5), sx = (1 - Ease.outCubic(intro)) * -40 * s; ctx.save(); ctx.globalAlpha = intro; ctx.translate(sx, 0); // slides in as the fight starts
+    ctx.textBaseline = 'alphabetic'; this.label(ctx, 'RESOLVE', x, ty - 28 * s, s, low ? mixHex(CK.red, '#ffffff', beat * 0.3) : undefined);
+    const hv = this.num('hp', Math.max(0, Math.ceil(P.hp)), dt, 12), hit = hv.dir < 0 ? hv.k : 0, heal = hv.dir > 0 ? hv.k : 0;
+    ctx.save(); ctx.translate(x, ty); ctx.scale(1 + hit * 0.25, 1 + hit * 0.25); ctx.font = this.font(600, 26 * s); ctx.textAlign = 'left';
+    ctx.fillStyle = hit > 0.05 ? mixHex(CK.ink, CK.red, Math.min(1, hit * 1.6)) : heal > 0.05 ? mixHex(CK.ink, CK.mint, heal) : low ? mixHex('#ff8090', CK.red, beat) : CK.ink;
+    ctx.fillText(hv.str, (Math.random() - 0.5) * hit * 6 * s, 0); const vw = ctx.measureText(hv.str).width; ctx.restore();
+    ctx.font = this.font(400, txs(11, s)); ctx.fillStyle = CK.dim; ctx.textAlign = 'left'; ctx.fillText(`/ ${mh}`, x + vw + 8 * s, ty - 1 * s);
+    { // the state, only when it means something (the old tag said NORMAL most of the time and read as noise): slides in, typed
+      const [mode, mc] = heroMode(P), on = !['NORMAL', 'MOVE', 'ATTACK', 'AIR'].includes(mode); if (on) this.cv.modeTxt = mode, this.cv.modeCol = mc;
+      const mv = this.vis('mode', on, dt, 12); if (mv > 0.02 && this.cv.modeTxt) { ctx.globalAlpha = intro * mv; const t = this.cv.modeTxt.slice(0, Math.ceil(this.cv.modeTxt.length * Math.min(1, mv * 1.4))); this.chip(ctx, t, x + w + (1 - mv) * 20 * s, ty - 8 * s, s, this.cv.modeCol, '#000', 'right'); ctx.globalAlpha = intro; }
+    }
+    const fShown = this.tw('hpf', shown, dt, 9); // the cells glide to the value, a wave along the row
     for (let i = 0; i < n; i++) {
-      const a = i / n, cx = x + i * (cw + gap), f = clamp01((shown - a) * n), tf = clamp01((trail - a) * n);
+      const a = i / n, cx = x + i * (cw + gap), f = clamp01((fShown - a) * n), tf = clamp01((trail - a) * n), edge = Math.abs(fShown * n - i - 0.5) < 1.2;
       ctx.fillStyle = CK.faint; ctx.fillRect(cx, y, cw, ch);
       if (tf > f) { ctx.fillStyle = 'rgba(255,74,94,0.55)'; ctx.fillRect(cx, y, cw * tf, ch); } // what was just lost, draining
-      if (f > 0) { ctx.fillStyle = low ? mixHex('#b0102a', CK.red, beat) : CK.ink; ctx.fillRect(cx, y, cw * f, ch); }
+      if (f > 0) { ctx.fillStyle = low ? mixHex('#b0102a', CK.red, beat) : CK.ink; const lift = edge && hv.k > 0 ? hv.k * 3 * s : 0; ctx.fillRect(cx, y - lift, cw * f, ch + lift); }
     }
     if (an.hurtChunk && now - an.hurtChunk[2] < 0.55) { // the cells that were lost: white for a beat, then they drop out of the row
       const [a0, a1, t0] = an.hurtChunk, u = (now - t0) / 0.55, i0 = Math.floor(a0 * n), i1 = Math.min(n, Math.ceil(a1 * n));
-      for (let i = i0; i < i1; i++) { const k = (i - i0 + 1) * 0.37, dy = Math.max(0, u - 0.12) * (18 + 10 * Math.sin(k * 7)) * s, dx = Math.sin(k * 13) * u * 6 * s;
-        ctx.save(); ctx.globalAlpha = 1 - u; ctx.translate(x + i * (cw + gap) + cw / 2 + dx, y + ch / 2 + dy); ctx.rotate(Math.sin(k * 5) * u * 0.9); ctx.fillStyle = u < 0.12 ? '#ffffff' : CK.red; ctx.fillRect(-cw / 2, -ch / 2, cw, ch); ctx.restore(); }
+      for (let i = i0; i < i1; i++) { const k = (i - i0 + 1) * 0.37, dy = Math.max(0, u - 0.12) * (22 + 12 * Math.sin(k * 7)) * s, dx = Math.sin(k * 13) * u * 8 * s;
+        ctx.save(); ctx.globalAlpha = (1 - u) * intro; ctx.translate(x + i * (cw + gap) + cw / 2 + dx, y + ch / 2 + dy); ctx.rotate(Math.sin(k * 5) * u * 1.2); ctx.fillStyle = u < 0.12 ? '#ffffff' : CK.red; ctx.fillRect(-cw / 2, -ch / 2, cw, ch); ctx.restore(); }
     }
-    if (an.healT > 0) { const u = 1 - an.healT, hi = Math.floor(shown * n * u); for (let i = Math.max(0, hi - 3); i <= hi && i < n; i++) { ctx.globalAlpha = an.healT * (1 - (hi - i) / 4); ctx.fillStyle = CK.mint; ctx.fillRect(x + i * (cw + gap), y, cw, ch); } ctx.globalAlpha = 1; } // a heal scans along it
+    if (an.healT > 0) { const u = 1 - an.healT, hi = Math.floor(shown * n * u); for (let i = Math.max(0, hi - 3); i <= hi && i < n; i++) { ctx.globalAlpha = an.healT * (1 - (hi - i) / 4) * intro; ctx.fillStyle = CK.mint; ctx.fillRect(x + i * (cw + gap), y, cw, ch); } ctx.globalAlpha = intro; } // a heal scans along it
     if (P.over > 0.5) { ctx.fillStyle = COL.gold; ctx.fillRect(x, y - 4 * s, w * clamp01(P.over / mh), 2 * s); } // overflow: a gold line over the cells
-    if (Abilities.surgeT > 0) { ctx.font = this.font(500, txs(11, s)); ctx.fillStyle = COL.gold; ctx.fillText(`surge ×2 weight · ${Math.ceil(Abilities.surgeT)}s`, x, y + ch + 16 * s); }
+    if (Abilities.surgeT > 0) { ctx.font = this.font(500, txs(11, s)); ctx.fillStyle = COL.gold; ctx.textAlign = 'left'; ctx.fillText(`SURGE ×2 WEIGHT · ${Math.ceil(Abilities.surgeT)}s`, x, y + ch + 18 * s); }
+    ctx.restore();
   },
   // hurt: the screen's edges tear like a bad signal (it was ink spattering in): bands slip sideways, split red and cyan
   cTear(ctx, W, H, s) {
@@ -68,34 +88,86 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({ // (descriptors,
       ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(0,0,0,${a * 0.9})`; ctx.fillRect(q.x - bw / 2 + sh * 1.6, q.y + bh * 1.4, bw * 0.6, Math.max(1, bh * 0.4));
     }
   },
-  // the streak: the count, its tier as a tag, what it gives and what's next as comments under it
+  // ── the wave, top right: WAVE and its number; how many are left, ticking down with a flash as each falls ──
+  cWave(ctx, W, s) {
+    const dt = this.step(), story = Game.mode === 'story', pg = Game.mode === 'playground', camp = Game.mode === 'campaign', f = story && Level.fight;
+    const left = camp ? Campaign.queue.length + Enemies.list.filter((e) => e.alive).length : story || pg ? (f ? f.queue.length + Enemies.list.length : 0) : Game.remaining();
+    const x = W - 34 * s, intro = this.vis('wave', Game.state === 'play', dt, 5); ctx.save(); ctx.globalAlpha = intro; ctx.translate((1 - Ease.outCubic(intro)) * 40 * s, 0); ctx.textBaseline = 'alphabetic';
+    if (camp || pg || story) { this.label(ctx, camp ? 'CHAPTER' : pg ? 'PLAYGROUND' : 'NIGHT ONE', x, 30 * s, s, undefined, 'right'); ctx.font = this.font(600, txs(15, s), DISP); this.spaced(ctx, 1 * s); ctx.fillStyle = CK.ink; ctx.textAlign = 'right';
+      ctx.fillText(String(camp ? Campaign.def.name : pg ? PLAYGROUND.stations[Game.pgStation].name : f ? NIGHT_ONE.rooms[f.i].name : NIGHT_ONE.title).toUpperCase(), x, 50 * s); this.spaced(ctx, 0); }
+    else { const wv = this.num('wave', Game.wave, dt, 20); this.label(ctx, 'WAVE', x - 40 * s, 30 * s, s, undefined, 'right'); ctx.save(); ctx.translate(x, 34 * s); ctx.scale(1 + wv.k * 0.4, 1 + wv.k * 0.4); ctx.font = this.font(600, 26 * s); ctx.fillStyle = CK.ink; ctx.textAlign = 'right'; ctx.fillText(wv.str.padStart(2, '0'), 0, 0); ctx.restore(); }
+    if (left > 0) { const lv = this.num('left', left, dt, 20); ctx.font = this.font(500, txs(12, s)); ctx.textAlign = 'right'; ctx.fillStyle = lv.dir < 0 && lv.k > 0 ? mixHex(CK.dim, '#ffffff', lv.k) : CK.dim; ctx.fillText(`${lv.str} LEFT`, x + lv.k * -4 * s, 66 * s); }
+    const trying = Variant.active(); ctx.font = this.font(400, txs(10, s)); ctx.fillStyle = 'rgba(255,207,90,0.75)'; if (trying.length) ctx.fillText(`TRYING · ${trying.join(' · ')}`.toLowerCase(), x, 164 * s);
+    ctx.fillStyle = CK.dim; if (Sound.muted) ctx.fillText('sound off', x, trying.length ? 178 * s : 164 * s);
+    ctx.restore();
+  },
+  // the streak: the count, its tier as a chip, the way to the next tier in cells; what the tier gives only for a few seconds after it lands
   cStreak(ctx, cx, cy, s) {
-    const st = Combat.streak, tier = Combat.tier, pop = 1 + this.streakPop * 0.35, col = tier > 0 ? tierColor(tier, 78) : CK.ink;
-    { const u = (Time.real - this.anim.tierAt) / 0.5; if (u >= 0 && u < 1) { // a tier: selection brackets burst out of it, a scanline across
+    const dt = this.step(), st = Combat.streak, tier = Combat.tier, col = tier > 0 ? tierColor(tier, 78) : CK.ink, now = Time.real;
+    const v = this.vis('streak', st > 0 || !!this.broken, dt, 8); if (v < 0.01) return; const drop = (1 - Ease.outBack(Math.min(1, v))) * -26 * s;
+    ctx.save(); ctx.globalAlpha = Math.min(1, v); ctx.translate(0, drop);
+    { const u = (now - this.anim.tierAt) / 0.5; if (u >= 0 && u < 1) { // a tier: selection brackets burst out of it, a scanline across
       ctx.save(); ctx.translate(cx, cy - 8 * s); ctx.globalAlpha = 1 - u; ctx.strokeStyle = tierColor(tier, 70); ctx.lineWidth = (3 - u * 2) * s; const e = Ease.outCubic(u), bw = (40 + e * 150) * s, bh = (26 + e * 70) * s, L = 14 * s;
       ctx.beginPath(); for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.moveTo(sx * bw, sy * (bh - L)); ctx.lineTo(sx * bw, sy * bh); ctx.lineTo(sx * (bw - L), sy * bh); } ctx.stroke();
       ctx.globalAlpha = (1 - u) * 0.6; ctx.fillStyle = tierColor(tier, 70); ctx.fillRect(-bw * 1.4, -1 * s, bw * 2.8, 2 * s); ctx.restore(); } }
-    ctx.save(); ctx.translate(cx, cy); ctx.scale(pop, pop); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = this.font(600, 56 * s); ctx.lineJoin = 'round'; ctx.lineWidth = 6 * s; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+    ctx.textBaseline = 'alphabetic'; this.label(ctx, 'PARRY STREAK', cx, cy - 34 * s, s, undefined, 'center');
+    const pop = 1 + this.streakPop * 0.45; ctx.save(); ctx.translate(cx, cy); ctx.scale(pop, pop); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = this.font(600, 50 * s); ctx.lineJoin = 'round'; ctx.lineWidth = 6 * s; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
     if (this.broken && st === 0) { // broken: it splits, red
-      const u = this.broken.t, txt = `${this.broken.n}`; ctx.globalAlpha = 1 - u;
+      const u = this.broken.t, txt = `${this.broken.n}`; ctx.globalAlpha = Math.min(1, v) * (1 - u);
       for (const [y0, sg] of [[-80, -1], [0, 1]]) { ctx.save(); ctx.beginPath(); ctx.rect(-200 * s, y0 * s, 400 * s, 80 * s); ctx.clip(); ctx.translate(sg * u * 30 * s, sg * u * 16 * s); ctx.strokeText(txt, 0, 0); ctx.fillStyle = CK.red; ctx.fillText(txt, 0, 0); ctx.restore(); }
-      ctx.font = this.font(500, txs(11, s)); ctx.fillStyle = CK.red; ctx.fillText('streak lost', 0, 40 * s);
-    } else {
-      const txt = `${st}`; ctx.strokeText(txt, 0, 0); ctx.fillStyle = col; ctx.fillText(txt, 0, 0);
-      if (this.streakPop > 0.3) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = this.streakPop - 0.3; ctx.fillStyle = '#fff'; ctx.fillText(txt, 0, 0); }
+      ctx.restore(); ctx.textBaseline = 'alphabetic'; this.label(ctx, 'LOST', cx, cy + 40 * s, s, CK.red, 'center'); ctx.restore(); return;
     }
+    const txt = `${st}`; ctx.strokeText(txt, 0, 0); ctx.fillStyle = col; ctx.fillText(txt, 0, 0);
+    if (this.streakPop > 0.2) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (this.streakPop - 0.2) * Math.min(1, v); ctx.fillStyle = '#fff'; ctx.fillText(txt, 0, 0); }
     ctx.restore();
-    if (st <= 0) return;
     const next = tierThreshold(tier + 1), prev = tier > 0 ? tierThreshold(tier) : 0, nextName = tier + 1 <= this.seenTiers ? tierName(tier + 1) : '???';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = this.font(500, txs(11, s));
-    const lab = tier > 0 ? `parry streak  [${tierName(tier).toLowerCase()}]` : 'parry streak'; ctx.fillStyle = tier > 0 ? tierColor(tier, 75) : CK.dim; ctx.fillText(lab, cx, cy + 36 * s);
-    const bw = 150 * s, n = 15, cw = (bw - (n - 1) * 2 * s) / n, f = clamp01((st - prev) / (next - prev)); // the way to the next tier, in cells
-    for (let i = 0; i < n; i++) { ctx.fillStyle = i / n < f ? (tier > 0 ? tierColor(tier, 70) : CK.ink) : CK.faint; ctx.fillRect(cx - bw / 2 + i * (cw + 2 * s), cy + 48 * s, cw, 3 * s); }
-    const fs = txs(10, s), l1 = tier > 0 ? `// weight +${10 * tier}% · damage +${5 * tier}% · ${Array.from({ length: tier }, (_, i) => perkAt(i + 1).short).filter((x, i) => i < 7 || i === tier - 1).join(' · ').toLowerCase()}${Combat.halo ? ' · halo ready' : ''}` : '// every tier: more weight, more damage, and a perk';
-    const l2 = `// next: ${nextName.toLowerCase()} at ${next} — ${perkAt(tier + 1).text.toLowerCase()}`, y1 = cy + 62 * s + fs * 0.6, y2 = y1 + fs * 1.45;
-    ctx.font = this.font(400, fs); const w = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width) + 16 * s;
-    ctx.fillStyle = CK.plate; ctx.fillRect(cx - w / 2, y1 - fs * 0.95, w, fs * 2.9);
-    ctx.fillStyle = tier > 0 ? tierColor(tier, 82) : CK.dim; ctx.fillText(l1, cx, y1); ctx.fillStyle = CK.dim; ctx.fillText(l2, cx, y2);
+    if (tier > 0) this.chip(ctx, tierName(tier).toUpperCase(), cx, cy + 36 * s, s, tierColor(tier, 70), '#000', 'center');
+    const bw = 150 * s, n = 15, cw = (bw - (n - 1) * 2 * s) / n, f = this.tw('stf', clamp01((st - prev) / (next - prev)), dt, 10); // the way to the next tier, in cells
+    for (let i = 0; i < n; i++) { ctx.fillStyle = i / n < f ? (tier > 0 ? tierColor(tier, 70) : CK.ink) : CK.faint; ctx.fillRect(cx - bw / 2 + i * (cw + 2 * s), cy + 50 * s, cw, 3 * s); }
+    ctx.font = this.font(400, txs(10, s)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = CK.dim; ctx.fillText(`${next - st} to ${nextName.toLowerCase()}`, cx, cy + 62 * s);
+    const pk = this.vis('perk', now - this.anim.tierAt < 4 || now - (this.anim.streakAt || -9) < 3, dt, 6); // less is more: the perks show as a tier lands, then go
+    if (pk > 0.02) { const fs = txs(10, s), l1 = tier > 0 ? `// weight +${10 * tier}% · damage +${5 * tier}% · ${perkAt(tier).short.toLowerCase()}${Combat.halo ? ' · halo ready' : ''}` : '// every tier: more weight, more damage, a perk';
+      const l2 = `// next: ${perkAt(tier + 1).text.toLowerCase()}`, y1 = cy + 80 * s + (1 - pk) * 8 * s; ctx.globalAlpha = pk * Math.min(1, v); ctx.font = this.font(400, fs); const w = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width) + 16 * s;
+      ctx.fillStyle = CK.plate; ctx.fillRect(cx - w / 2, y1 - fs * 0.95, w, fs * 2.9); ctx.fillStyle = tier > 0 ? tierColor(tier, 82) : CK.dim; ctx.fillText(l1, cx, y1); ctx.fillStyle = CK.dim; ctx.fillText(l2, cx, y1 + fs * 1.45); }
+    ctx.restore();
+  },
+  // ── Weight, bottom middle: WEIGHT and its number; a meter to the next Counter with each one's mark on it; READY as a key to press. Every
+  // parry's Weight flies from you into it; the marks still slash in under it and fly off when spent ──
+  cWeight(ctx, cx, H, s, proj, pg) {
+    const dt = this.step(), d = Combat.debt, an = this.anim, now = Time.real, v = this.vis('w', d > 0, dt, 7), c = this.cv;
+    if (d > (c.dPrev ?? d) && Game.state === 'play') { const p = proj(Player.x, Player.y + 1.4, Player.z); if (p) for (let i = 0; i < Math.min(6, d - c.dPrev); i++) this.flyers.push({ x: p[0], y: p[1], t: now + i * 0.04, a: crand(-1, 1) }); }
+    c.dPrev = d; if (this.flyers.length > 24) this.flyers.splice(0, this.flyers.length - 24);
+    const by = H - 40 * s, per = 30, rows = Math.max(1, Math.ceil(d / per)), forms = ['release', 'kagura', 'thunder', 'star'], NAME = { release: 'RELEASE', kagura: 'FLAME DANCE', thunder: 'THUNDERCLAP', star: 'THE STAR' };
+    let cur = -1; forms.forEach((f, i) => { if (d >= COUNTER_FORMS[f].debt) cur = i; }); const nx = forms[cur + 1], top = COUNTER_FORMS.star.debt;
+    const lw = Math.min(320 * s, ctx.canvas.width * 0.5), x0 = cx - lw / 2, ly = by - rows * 12 * s - 14 * s, hy = ly - 18 * s, tx = x0, valX = x0 + 64 * s;
+    if (v > 0.01) {
+      ctx.save(); ctx.globalAlpha = Math.min(1, v); ctx.translate(0, (1 - Ease.outCubic(Math.min(1, v))) * 28 * s);
+      for (let i = 0; i < d; i++) { // the marks, as before: each slashes in
+        const row = Math.floor(i / per), col = i % per, inRow = row === rows - 1 ? d - row * per : per, x = cx + (col - (inRow - 1) / 2) * 9 * s, y = by - row * 12 * s;
+        const age = now - (an.births[i] ?? -9), k = age < 0 ? 0 : age < 0.18 ? Ease.outBack(age / 0.18) : 1; if (k <= 0) continue;
+        ctx.fillStyle = age < 0.08 ? '#ffffff' : cur >= 0 ? COL.gold : 'rgba(255,207,90,0.5)'; ctx.save(); ctx.translate(x, y - (1 - k) * 8 * s); ctx.rotate(0.35 + (1 - k) * 0.8); ctx.scale(1, k); ctx.fillRect(-1.5 * s, -6 * s, 3 * s, 12 * s); ctx.restore();
+      }
+      const f = this.tw('wf', clamp01(d / top), dt, 8), fc = cur >= 0 ? COUNTER_FORMS[forms[cur]].color : 'rgba(255,207,90,0.6)'; // the meter glides; each Counter's mark on it
+      ctx.fillStyle = CK.faint; ctx.fillRect(x0, ly, lw, 3 * s); ctx.fillStyle = fc; ctx.fillRect(x0, ly, lw * f, 3 * s);
+      ctx.fillStyle = '#fff'; ctx.globalAlpha = Math.min(1, v) * (0.5 + 0.5 * Math.sin(now * 6)); ctx.fillRect(x0 + lw * f - 1 * s, ly - 2 * s, 2 * s, 7 * s); ctx.globalAlpha = Math.min(1, v);
+      forms.forEach((fm, i) => { const x = x0 + lw * COUNTER_FORMS[fm].debt / top, on = i <= cur; ctx.fillStyle = on ? COUNTER_FORMS[fm].color : 'rgba(242,241,236,0.35)'; ctx.fillRect(x - 1 * s, ly - (on ? 4 : 2) * s, 2 * s, (on ? 11 : 7) * s); });
+      ctx.textBaseline = 'alphabetic'; this.label(ctx, 'WEIGHT', tx, hy, s);
+      const wv = this.num('w', d, dt, 16), pulse = Math.max(c.wPulse || 0, wv.dir > 0 ? wv.k * 0.6 : 0); c.wPulse = Math.max(0, (c.wPulse || 0) - dt * 4);
+      ctx.save(); ctx.translate(valX, hy + 1 * s); ctx.scale(1 + pulse * 0.3, 1 + pulse * 0.3); ctx.font = this.font(600, 22 * s); ctx.textAlign = 'left'; ctx.fillStyle = pulse > 0.05 ? mixHex(COL.gold, '#ffffff', pulse) : cur >= 0 ? COL.gold : CK.ink; ctx.fillText(wv.str, 0, 0); ctx.restore();
+      c.wValX = valX + 10 * s; c.wValY = hy - 8 * s;
+      const key = Input.label('release'), rx = x0 + lw;
+      if (cur >= 0 && !pg) { const br = 0.75 + 0.25 * Math.sin(now * 5); ctx.globalAlpha = Math.min(1, v) * br; this.chip(ctx, `HOLD ${key} · ${NAME[forms[cur]]}`, rx, hy - 6 * s, s, COUNTER_FORMS[forms[cur]].color, '#000', 'right', 11); ctx.globalAlpha = Math.min(1, v); }
+      if (nx) { ctx.font = this.font(400, txs(10, s)); ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = CK.dim; ctx.fillText(`${COUNTER_FORMS[nx].debt - d} more to ${NAME[nx].toLowerCase()}`, rx, ly + 18 * s); }
+      ctx.restore();
+    }
+    this.cReady(ctx, cx, hy - 40 * s, s, (now - an.readyAt) / 0.35);
+    for (let i = this.flyers.length - 1; i >= 0; i--) { // the Weight a parry earned, flying from you into the meter: a curve, a short trail, a pulse where it lands
+      const q = this.flyers[i], u = (now - q.t) / 0.42; if (u < 0) continue; if (u >= 1) { c.wPulse = 1; this.flyers.splice(i, 1); continue; }
+      const ex = c.wValX ?? cx, ey = c.wValY ?? H - 80 * s, mx = (q.x + ex) / 2 + q.a * 120 * s, my = Math.min(q.y, ey) - 90 * s;
+      for (let k = 0; k < 5; k++) { const e = Ease.inOutCubic ? Ease.inOutCubic(Math.max(0, u - k * 0.03)) : Math.max(0, u - k * 0.03), o = 1 - e; const px = o * o * q.x + 2 * o * e * mx + e * e * ex, py = o * o * q.y + 2 * o * e * my + e * e * ey;
+        ctx.globalAlpha = (1 - k / 5) * (0.4 + 0.6 * u); ctx.fillStyle = k ? COL.gold : '#fff'; const r = (3.2 - k * 0.5) * s; ctx.fillRect(px - r / 2, py - r / 2, r, r); }
+      ctx.globalAlpha = 1;
+    }
   },
   // READY: the word flashes in inverse video, then breathes amber
   cReady(ctx, cx, y, s, sweepU) {
@@ -113,7 +185,7 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({ // (descriptors,
     const slam = 1 + (1 - Ease.outCubic(Math.min(1, b.t * 8))) * 0.25; ctx.save(); ctx.translate(W / 2 + (1 - Ease.outCubic(Math.min(1, b.t * 2))) * 40 * s, y); ctx.scale(slam, slam);
     ctx.font = this.font(600, 50 * s, DISP); this.spaced(ctx, 7 * s); ctx.fillStyle = CK.ink; ctx.fillText(String(b.text).toUpperCase(), 0, 0); this.spaced(ctx, 0); ctx.restore();
     const tw = Math.min(W * 0.6, 420 * s) * Ease.outCubic(clamp01((b.t - 0.1) / 0.35)), ry = y + 30 * s; ctx.fillStyle = CK.dim; ctx.fillRect(W / 2 - tw / 2, ry, tw, 1.5 * s);
-    if (tw > 0 && Math.floor(b.t * 3) % 2 === 0) { ctx.fillStyle = CK.ink; ctx.fillRect(W / 2 + tw / 2 + 2 * s, ry - 6 * s, 7 * s, 13 * s); } // the cursor at the rule's head
+    if (tw > 0 && b.t < 0.45) { ctx.fillStyle = CK.ink; ctx.fillRect(W / 2 + tw / 2 + 2 * s, ry - 6 * s, 7 * s, 13 * s); } // the cursor at the rule's head
     ctx.restore();
   },
   // a caption (the tutorial's): a line printed in a terminal, its sub as a comment
@@ -124,7 +196,7 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({ // (descriptors,
     const w = Math.max(tw, sw) + 44 * U, h = c.sub ? 70 * U : 42 * U, x = W / 2 - w / 2;
     ctx.fillStyle = CK.plate; ctx.fillRect(x, y - 21 * U, w, h); ctx.fillStyle = CK.ink; ctx.fillRect(x, y - 21 * U, 2 * U, h);
     ctx.font = this.font(500, 19 * U); ctx.fillStyle = CK.ink; ctx.fillText(shown, x + 22 * U, y);
-    if (n < main.length || Math.floor(c.t * 2.4) % 2 === 0) { ctx.fillRect(x + 22 * U + ctx.measureText(shown).width + 3 * U, y - 10 * U, 9 * U, 20 * U); } // the cursor, typing then blinking
+    if (n < main.length) { ctx.fillRect(x + 22 * U + ctx.measureText(shown).width + 3 * U, y - 10 * U, 9 * U, 20 * U); } // the cursor while it types, then gone (one cursor a screen: "less is more")
     if (c.sub && n >= main.length) { ctx.font = this.font(400, 13 * U); ctx.fillStyle = COL.gold; ctx.fillText('// ' + c.sub.toLowerCase(), x + 22 * U, y + 30 * U); }
     ctx.restore();
   },

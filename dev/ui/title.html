@@ -97,17 +97,17 @@ canvas { display: block; width: 100%; height: 100%; }
   <div class="logo fade" id="logo" data-v="1">
     <div class="l l1"><span class="p">&gt;</span>counterstance<span class="cur"></span></div>
     <div class="l l2">Counterstance</div>
-    <div class="l l3">COUNTERSTANCE<sup>v7645</sup></div>
+    <div class="l l3">COUNTERSTANCE<sup>v7755</sup></div>
   </div>
   <div class="press fade" id="press"><i></i>Press any key</div>
   <div class="skip fade" id="skip" style="opacity:0">press any key to skip</div>
-  <div class="foot fade" id="foot"><b>build 0.9.7645</b> · a1f3c9e</div>
+  <div class="foot fade" id="foot"><b>build 0.9.7755</b> · a1f3c9e</div>
   <div class="term" id="term"><span class="ps">tombaugh@pluto:~$</span> <span class="cmd" id="typed"></span>
 <span class="dim">usage: counterstance &lt;command&gt; [flags]</span>
 
 <div class="row on"><span>›</span><b>new</b><span class="d">start the story</span><span class="f">--with-ai | --with &lt;friend&gt;</span></div><div class="row"><span> </span><b>settings</b><span class="d">video, audio, controls</span><span class="f">~/.config/counterstance</span></div><div class="row"><span> </span><b>exit</b><span class="d">leave</span><span class="f">exit(0)</span></div>
-<span class="ps ps2">tombaugh@pluto:~$ <span class="cur"></span></span></div>
-  <div class="where" id="where"><b>pluto</b> · tombaugh regio, 38°N · polar night
+<span class="ps ps2">tombaugh@pluto:~$</span></div>
+  <div class="where" id="where"><b>pluto</b> · tombaugh, 11°N · night
 <span id="wr">r = 39.0 au · light from earth 5.4 h</span></div>
   <div class="again" id="again">▸ replay()</div>
 </div>
@@ -219,7 +219,7 @@ const RSUN = 696000 / AU_KM;
 scene.add(new THREE.Mesh(new THREE.SphereGeometry(RSUN, 48, 32), new THREE.MeshBasicMaterial({ color: 0xfff3dc })));
 const sunGlow = sprite(0xffc890, 0.05, 0.9), sunHalo = sprite(0xff9a50, 0.22, 0.12); scene.add(sunGlow, sunHalo);
 scene.add(new THREE.PointLight(0xfff0dd, 2.6, 0, 0)); scene.add(new THREE.AmbientLight(0xffffff, 0.015));
-let YEAR = Q.has('year') ? +Q.get('year') : 7645.0; // northern winter at the heart: Tombaugh (38°N) in polar night for years (the user, 2026-10-07: "switch to winter, I can't have a daylight game"; the year itself is QUESTIONS 152)
+let YEAR = Q.has('year') ? +Q.get('year') : 7755.0; // the canon's year (the user, 2026-10-07: "we'll stick to the original 7755"). It's the heart's summer (the Sun 46.7° north), so Tombaugh sits low on the heart's western rim, 11°N, where it still sets: a night of 2.8 Earth days, longer than the story (QUESTIONS 152)
 const P = {};
 for (const o of PL) {
   const r = o.rkm / AU_KM, g = new THREE.Group(); scene.add(g);
@@ -303,20 +303,19 @@ E.m.quaternion.setFromUnitVectors(new V3(0, 1, 0), EPOLE); // its axis
 // on the equator, and from the opening's camera that's edge-on, 0.6°). Two rails, segmented modules, eight hubs; lit by the Sun as metal,
 // dark where Earth's shadow falls across it, its windows glowing everywhere; the beam lands on the hub facing the Sun
 const tilt = new THREE.Group(); E.g.add(tilt); E.tilt = tilt;
-// which ring (2026-10-07, the user: "something about it's ring still doesnt feel quite right, it looks unrealistic"): 'station' the inclined
-// one above; 'eq' a real orbital ring (Paul Birch, 1982): on the equator, where anything that circles a planet whole has to sit, turning with
-// the ground and hung with space elevators down to it. Seen from the ecliptic in early January the equator opens ~23° to the camera (the
-// solstice tips the pole along the Sun line), so the opening's camera comes down to the ecliptic for it: OPEN_EQ, the up of its view. Keys 7, 8
-let RING = Q.get('ring') === 'eq' ? 'eq' : 'station'; const OPEN_EQ = Q.has('openeq') ? +Q.get('openeq') : 0;
-const tethers = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xd8e4f0, opacity: 0.32, ...add })); tilt.add(tethers);
-{ const v = []; for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2 + 0.2; for (const dx of [-0.004, 0.004]) { const c = Math.cos(a + dx), sn = Math.sin(a + dx); v.push(c * RE * 1.001, 0, sn * RE * 1.001, c * RE * 1.49, 0, sn * RE * 1.49); } } tethers.geometry.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); } // two cables each, a hair apart
+// three rings, crossing (2026-10-07, the user: "give it a couple more intersecting rings, I'll work it into lore"): the inclined station
+// above, a real orbital ring on the equator (Paul Birch, 1982: turning with the ground, hung with space elevators down to it), and a third
+// crossing the station like an X. Each at its own height (1.30, 1.55, 1.80 Earth radii), so they cross on screen and never in space
+const eqRing = new THREE.Group(), xRing = new THREE.Group(); E.g.add(eqRing, xRing); E.eqRing = eqRing; E.xRing = xRing;
+const R_EQ = 1.30 / 1.55, R_X = (Q.has('rx') ? +Q.get('rx') : 1.72) / 1.55, X_ANG = Q.has('xang') ? +Q.get('xang') : 34; // each ring's scale against the station's
+const tethers = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xd8e4f0, opacity: 0.32, ...add })); eqRing.add(tethers);
+{ const v = []; for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2 + 0.2; for (const dx of [-0.004, 0.004]) { const c = Math.cos(a + dx), sn = Math.sin(a + dx); v.push(c * RE * 1.001, 0, sn * RE * 1.001, c * RE * 1.49 * R_EQ, 0, sn * RE * 1.49 * R_EQ); } } tethers.geometry.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); } // two cables each, a hair apart
 const ringMat = new THREE.ShaderMaterial({ ...add, side: THREE.DoubleSide, uniforms: { sun: { value: new V3(1, 0, 0) }, center: { value: new V3() }, re: { value: RE }, k: { value: 1 } },
   vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 vL; varying vec3 vP; void main(){ vL = position; vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;\n#include <logdepthbuf_vertex>\n}',
   fragmentShader: '#include <logdepthbuf_pars_fragment>\nuniform vec3 sun; uniform vec3 center; uniform float re; uniform float k; varying vec3 vL; varying vec3 vP;\nfloat h(float n){ return fract(sin(n * 91.7) * 43758.5); }\nvoid main(){\n#include <logdepthbuf_fragment>\nfloat r = length(vL.xy) / re, a = atan(vL.y, vL.x) / 6.2831853 + 0.5;\n float rail = smoothstep(0.012, 0.0, abs(r - 1.505)) + smoothstep(0.012, 0.0, abs(r - 1.595)) + 0.6 * smoothstep(0.004, 0.0, abs(r - 1.55));\n float seg = a * 720.0, si = floor(seg), sf = fract(seg), mod_ = step(0.08, sf) * step(sf, 0.92) * step(1.515, r) * step(r, 1.585);\n vec3 p = vP - center; float s = dot(p, sun); float lit = (s > 0.0 || length(p - s * sun) > re) ? 1.0 : 0.0;\n float body = (0.35 * mod_ + rail) * (0.12 + 0.88 * lit * (0.55 + 0.45 * abs(dot(normalize(cross(dFdx(vP), dFdy(vP))), sun))));\n float win = mod_ * step(0.55, h(si)) * step(abs(r - 1.55), 0.022) * (0.6 + 0.4 * h(si + 7.0));\n vec3 c = vec3(0.78, 0.74, 0.66) * body + vec3(1.0, 0.78, 0.48) * win * 0.9;\n gl_FragColor = vec4(c * k * 0.6, 1.0); }' });
-{ const ring = new THREE.Mesh(new THREE.RingGeometry(RE * 1.49, RE * 1.61, 512, 1), ringMat); tilt.add(ring); E.ring = ring; // RingGeometry lies in its own xy plane: turned into the group's xz below
-  ring.rotation.x = Math.PI / 2;
-  const hubs = new THREE.Group(); tilt.add(hubs); E.hubs = [];
-  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, s = sprite(0xffe0b0, RE * 0.16, 0.8, true); s.position.set(Math.cos(a) * RE * 1.55, 0, Math.sin(a) * RE * 1.55); hubs.add(s); E.hubs.push(s); } }
+E.hubs = [];
+for (const [g, k, nh] of [[tilt, 1, 8], [eqRing, R_EQ, 6], [xRing, R_X, 10]]) { const ring = new THREE.Mesh(new THREE.RingGeometry(RE * 1.49, RE * 1.61, 512, 1), ringMat); ring.rotation.x = Math.PI / 2; ring.scale.setScalar(k); g.add(ring); if (g === tilt) E.ring = ring; // RingGeometry lies in its own xy plane: turned into the group's xz (the pattern scales with it)
+  for (let i = 0; i < nh; i++) { const a = i / nh * Math.PI * 2 + k, s = sprite(0xffe0b0, RE * 0.16 * k, 0.8, true); s.position.set(Math.cos(a) * RE * 1.55 * k, 0, Math.sin(a) * RE * 1.55 * k); g.add(s); E.hubs.push(s); } }
 const moon = new THREE.Mesh(new THREE.SphereGeometry(RE * 0.273, 48, 32), new THREE.MeshStandardMaterial({ color: 0x9a9a96, roughness: 1 })); moon.position.set(RE * 60.3 * 0.8, RE * 4, -RE * 60.3 * 0.6); E.g.add(moon);
 // the beam that feeds Earth from the Sun: a thread of light, and a line so it still shows from far away
 const beam = { core: new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe6c0, opacity: 0.9, ...add })), line: new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(), new V3()]), new THREE.LineBasicMaterial({ color: 0xffd8a0, opacity: 0.55, ...add })) };
@@ -344,8 +343,8 @@ function updatePlanets(year, tailA) {
   MK.geometry.attributes.position.needsUpdate = true; MK.geometry.attributes.color.needsUpdate = true; sunTail.material.opacity = tailA; headLine.material.opacity = tailA;
   // the beam: from the Sun's face to the ring city
   const e = P.earth.g.position, dir = tv.copy(e).normalize(), a = dir.clone().multiplyScalar(RSUN * 1.05), rn = new V3(0, 1, 0).applyQuaternion(E.tilt.quaternion), toS = dir.clone().negate(), rq = toS.clone().addScaledVector(rn, -toS.dot(rn)).normalize(), b = e.clone().addScaledVector(rq, RE * 1.55), len = a.distanceTo(b); // the receiver: the ring's point nearest the Sun
-  E.m.quaternion.setFromUnitVectors(new V3(0, 1, 0), EPOLE).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), ((year - 7645) * 366.256 % 1) * Math.PI * 2)); // a sidereal day per turn, on its real axis
-  if (RING === 'eq') E.tilt.quaternion.copy(E.m.quaternion); // the orbital ring and its elevators turn with the ground they hang from
+  E.m.quaternion.setFromUnitVectors(new V3(0, 1, 0), EPOLE).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), ((year - 7755) * 366.256 % 1) * Math.PI * 2)); // a sidereal day per turn, on its real axis
+  E.eqRing.quaternion.copy(E.m.quaternion); // the orbital ring and its elevators turn with the ground they hang from
   E.m.material.uniforms.sun.value.copy(toS); ringMat.uniforms.sun.value.copy(toS); ringMat.uniforms.center.value.copy(e);
   beam.core.position.copy(a).add(b).multiplyScalar(0.5); beam.core.scale.set(RE * 0.035, len, RE * 0.035); beam.core.quaternion.setFromUnitVectors(new V3(0, 1, 0), b.clone().sub(a).normalize());
   beam.line.geometry.attributes.position.setXYZ(0, a.x, a.y, a.z); beam.line.geometry.attributes.position.setXYZ(1, b.x, b.y, b.z); beam.line.geometry.attributes.position.needsUpdate = true;
@@ -389,11 +388,11 @@ const townPts = new THREE.Points(new THREE.BufferGeometry(), townMat); townPts.f
   for (let i = 0; i < 4; i++) road(west[(i * 5) % west.length], east[(i * 3) % east.length]);
   for (let i = 0; i < 3; i++) road(west[i * 2], west[(i * 2 + 9) % west.length]);
   for (let i = 0; i < 260; i++) { const L = -28 + Math.random() * 46, B = -14 + Math.random() * 42; if (((L + 8) / 20) ** 2 + ((B - 14) / 30) ** 2 < 0.8 && Math.random() < 0.5) put(L, B, 0xffd0a0, 0.1 + Math.random() * 0.15); } // outposts on the ice
-  town(-14, 38, 160, 0.7, 0.75); put(-14, 38, 0xe8f0ff, 0.9); // Tombaugh on the heart's northern rim (38°N: polar night all winter), the reactor at its heart
+  town(-26, 11, 160, 0.7, 0.75); put(-26, 11, 0xe8f0ff, 0.9); // Tombaugh on the heart's western rim (11°N: in 7755's summer the Sun still sets there), the reactor at its heart
   townPts.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); townPts.geometry.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); }
 // the pole: IAU, RA 132.993 Dec -6.163 (Pluto spins backward, axis 119.6 degrees to its orbit); Tombaugh at the heart's west edge (~18N)
 const POLE = (() => { const ra = 132.993 * d2r, de = -6.163 * d2r, eps = 23.4392911 * d2r, q = [Math.cos(de) * Math.cos(ra), Math.cos(de) * Math.sin(ra), Math.sin(de)]; return E2T(q[0], Math.cos(eps) * q[1] + Math.sin(eps) * q[2], -Math.sin(eps) * q[1] + Math.cos(eps) * q[2]).normalize(); })();
-const TOWN_L = new V3(Math.cos(18 * d2r) * Math.cos(-24 * d2r), Math.sin(18 * d2r), -Math.cos(18 * d2r) * Math.sin(-24 * d2r)).normalize(); // the map's L=-24, B=+18
+const TOWN_L = new V3(Math.cos(11 * d2r) * Math.cos(-26 * d2r), Math.sin(11 * d2r), -Math.cos(11 * d2r) * Math.sin(-26 * d2r)).normalize(); // the map's L=-26, B=+11
 let SUNDIR = new V3(), CAMDIR = new V3(), CAMUP = new V3(), FEND = new V3();
 const PHASE = (Q.has('phase') ? +Q.get('phase') : 126) * d2r, FOVEND = Q.has('fov') ? +Q.get('fov') : 50, SUNF = Q.has('sunf') ? +Q.get('sunf') : 0.44, TILT = (Q.has('tilt') ? +Q.get('tilt') : -12) * d2r; // ?phase= the angle Sun-Pluto-camera (more: less daylight, the Sun further into frame)
 function setPluto(dir0) {
@@ -549,7 +548,7 @@ const easeIO = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
 const PULL = 16, HOLD = 9, D0 = RE * 7, FLY = 8, ARC = Q.has('arc') ? +Q.get('arc') * d2r : -0.25;
 const GATE = !STILL && !Q.has('nogate'); let state = STILL === 'wide' ? 'wide' : GATE ? 'boot' : 'pull', T = STILL === 'wide' ? PULL : 0, fT = 0, flight = null, active = 1, vis = 1, tailK = 0;
 const camPos = new V3(), camLook = new V3();
-const pullRate = (u) => Math.exp(Math.log(1 / 8766) + (Math.log(0.1) - Math.log(1 / 8766)) * sm(0.15, 0.9, u)); // an hour a second near Earth, a year in ten seconds wide
+const pullRate = (u) => Math.exp(Math.log(1 / 262980) + (Math.log(0.1) - Math.log(1 / 262980)) * sm(0.15, 0.9, u)); // two minutes a second near Earth (an hour spun it 15° a second: "The earth's roation is ridiclously fast", 2026-10-07), a year in ten seconds wide
 const flyRate = (v) => Math.exp(Math.log(1 / 31557600) + (Math.log(0.1) - Math.log(1 / 31557600)) * v); // time slows back to real time as you arrive: the opening, mirrored
 const flyDist = (u, d0) => { const f = Math.pow(sm(0, 1, u), 1.6), k = 1 - (1 - f) * (1 - f); return d0 * Math.pow(3.3 * P.pluto.r / d0, k); };
 // any key once the opening runs skips it (2026-10-07: "Don't let the user input decide when we should start transitioning to pluto, let
@@ -584,7 +583,7 @@ function arrive() { // in steps: the logo, then the prompt typing, then the outp
 }
 function reset() { state = 'pull'; T = 0; active = 1; Snd.reset(); flight = null; cam.fov = cam2.fov = 36; cam.updateProjectionMatrix(); cam2.updateProjectionMatrix(); ui.stamp.style.opacity = 1; cam.up.set(0, 1, 0); ui.logo.classList.remove('small'); ui.logo.style.opacity = 1; ui.term.classList.remove('on'); ui.where.classList.remove('on'); ui.again.classList.remove('on'); for (const k of ['stamp', 'foot', 'skip']) ui[k].style.opacity = 1; }
 function boot() { if (state !== 'boot') return; Snd.init(); state = 'pull'; T = 0; ui.boot.classList.add('gone'); ui.press.style.opacity = 0; for (const k of ['stamp', 'foot']) ui[k].style.opacity = 1; ui.skip.style.opacity = 1; Snd.key(1); }
-addEventListener('keydown', (e) => { if (e.key === 'm') { Snd.mute(); return; } if (e.key === 's') { Snd.toggle(); return; } if (['1', '2', '3'].includes(e.key)) { ui.logo.dataset.v = e.key; return; } if (e.key === '7' || e.key === '8') { setRing(e.key === '8' ? 'eq' : 'station'); return; } if (state === 'boot') return boot(); skip(); });
+addEventListener('keydown', (e) => { if (e.key === 'm') { Snd.mute(); return; } if (e.key === 's') { Snd.toggle(); return; } if (['1', '2', '3'].includes(e.key)) { ui.logo.dataset.v = e.key; return; }  if (state === 'boot') return boot(); skip(); });
 addEventListener('pointerdown', () => { if (state === 'boot') return boot(); skip(); });
 ui.again.addEventListener('pointerdown', (e) => { e.stopPropagation(); reset(); });
 document.querySelectorAll('.term .row').forEach((r) => r.addEventListener('pointerdown', (e) => { e.stopPropagation(); Snd.select(); }));
@@ -601,8 +600,8 @@ updatePlanets(YEAR, 0); frameWide();
 { // the ring city opened toward the opening's camera, ~28° (on the equator it was seen edge-on, a line: "The light ring around earth is too thin")
   const e = P.earth.g.position, away = e.clone().normalize(), dirE = away.clone().addScaledVector(new V3(0, 1, 0), 0.32).addScaledVector(new V3().crossVectors(away, new V3(0, 1, 0)).normalize(), 0.42).normalize();
   const up = new V3(0, 1, 0).addScaledVector(dirE, -dirE.y).normalize(), n = up.multiplyScalar(Math.cos(28 * d2r)).addScaledVector(dirE, Math.sin(28 * d2r)).normalize();
-  E.tiltStation = new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), n); setRing(RING); }
-function setRing(r) { RING = r; tethers.visible = r === 'eq'; if (r === 'station') E.tilt.quaternion.copy(E.tiltStation); } // (the equatorial one turns with Earth, in updatePlanets)
+  E.tilt.quaternion.setFromUnitVectors(new V3(0, 1, 0), n);
+  E.xRing.quaternion.setFromUnitVectors(new V3(0, 1, 0), n.clone().applyAxisAngle(dirE, X_ANG * d2r)); } // the third: the station's plane turned about the view, so the two cross like an X
 // Pluto's scene drawn once in the first frame, then drawn over: the GPU builds its pipelines on the first real draw, not on compile, and
 // building them at the hand-over stalled it (~2 s in the profile, 2026-10-07)
 setPluto(); cam2.position.copy(CAMDIR).multiplyScalar(4); cam2.lookAt(0, 0, 0); let warm = true;
@@ -620,7 +619,7 @@ function frame(now) {
     tailA = tailK = sm(0.6, 1, u);
     YEAR += dt * rate; helio(P.earth.el, YEAR, P.earth.g.position); // Earth moved first, then the camera placed on it (it was the other
     // way round: the camera aimed at last frame's Earth, a frame's orbital motion behind, which shook as frame times varied: 2026-10-07)
-    const e = P.earth.g.position, away = e.clone().normalize(), dirE = away.clone().addScaledVector(new V3(0, 1, 0), RING === 'eq' ? OPEN_EQ : 0.32).addScaledVector(new V3().crossVectors(away, new V3(0, 1, 0)).normalize(), 0.42).normalize();
+    const e = P.earth.g.position, away = e.clone().normalize(), dirE = away.clone().addScaledVector(new V3(0, 1, 0), 0.32).addScaledVector(new V3().crossVectors(away, new V3(0, 1, 0)).normalize(), 0.42).normalize();
     const k = easeIO(u), dist = D0 * Math.pow(WIDE[2] / D0, k), s = sm(0.08, 1, dist / Math.max(1e-9, wideLook.distanceTo(e))), dir = dirE.clone().lerp(wideDir, sm(0.15, 1, u)).normalize(); // the look point moves only once the view is wide enough to hold the move
     camLook.copy(e).lerp(wideLook, s); camPos.copy(camLook).addScaledVector(dir, dist);
     if (state === 'wide' && T > PULL + HOLD && !STILL) { go(); }
