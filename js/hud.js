@@ -143,6 +143,7 @@ const HUD = {
     for (const n of this.notes) n.t += dt; this.notes = this.notes.filter((n) => n.t < 2);
     for (const e of this.edges) e.t += dt; this.edges = this.edges.filter((e) => e.t < 0.6);
     for (const t of this.texts) {
+      if (t.follow) { const c = t.follow.center; if (c && Number.isFinite(c[0])) { t.x = c[0] + t.fo[0]; t.y = c[1] + t.fo[1]; t.z = c[2] + t.fo[2]; } } // a callout stays on the body it hit as it moves (2026-10-07)
       t.life -= dt; t.rise += t.vy * dt * U; t.vy *= Math.exp(-3 * dt);
       if (t.num) { t.dx += t.vx * dt * U; t.vx *= Math.exp(-4 * dt); t.vy -= 40 * dt; } // a number is thrown: out, up, and settling back
     }

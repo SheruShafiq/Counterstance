@@ -250,29 +250,29 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({ // (descriptors,
 // chip; it leaves by folding the box back into the line and the line back into the hit ──
 Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
   drawNumberCallout(ctx, t, p, s) {
-    const now = Time.real, age = now - (t.born ?? (t.born = now)), sz = t.size * s * Settings.get('dmgSize') * 0.66, side = (t.seed % 2 < 1 ? 1 : -1), big = t.code === 'CTR' || t.code === 'FIN';
+    const now = Time.real, age = now - (t.born ?? (t.born = now)), sz = t.size * s * Settings.get('dmgSize') * 0.54, side = (t.seed % 2 < 1 ? 1 : -1), big = t.code === 'CTR' || t.code === 'FIN';
     if ((t.hits || 1) !== (t.seenHits || 1)) { t.seenHits = t.hits; t.bumpAt = now; } const bump = Math.max(0, 1 - (now - (t.bumpAt ?? -9)) / 0.25);
     const outU = t.life < 0.24 ? 1 - t.life / 0.24 : 0, lead = Math.min(1, age / 0.08) * (1 - Ease.inOutCubic(Math.max(0, (outU - 0.5) * 2)));
     const ex = p[0] + side * (30 * s + sz * 0.7) * lead, ey = p[1] - (36 * s + sz * 0.9) * lead - t.rise * 0.25;
-    ctx.save(); ctx.lineCap = 'square';
-    ctx.strokeStyle = t.color; ctx.globalAlpha = 0.85; ctx.lineWidth = Math.max(1, 1.2 * s); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(ex, ey); ctx.lineTo(ex + side * 10 * s * lead, ey); ctx.stroke();
-    ctx.globalAlpha = 1; ctx.fillStyle = t.color; ctx.fillRect(p[0] - 2 * s, p[1] - 2 * s, 4 * s, 4 * s);
+    ctx.save(); ctx.lineCap = 'square'; const A = big ? 0.9 : 0.72; ctx.globalAlpha = A; // lighter than it was (2026-10-07: "a bit too opaque and prominent")
+    ctx.strokeStyle = t.color; ctx.globalAlpha = A * 0.7; ctx.lineWidth = Math.max(1, 1 * s); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(ex, ey); ctx.lineTo(ex + side * 10 * s * lead, ey); ctx.stroke();
+    ctx.globalAlpha = A; ctx.fillStyle = t.color; ctx.fillRect(p[0] - 1.5 * s, p[1] - 1.5 * s, 3 * s, 3 * s);
     if (age < 0.12) { ctx.fillStyle = '#fff'; ctx.shadowColor = t.color; ctx.shadowBlur = 10 * s; ctx.fillRect(ex - 2.5 * s, ey - 2.5 * s, 5 * s, 5 * s); ctx.shadowBlur = 0; } // the spark at the leader's head
     const open = Math.max(0, Math.min(1, (age - 0.07) / 0.08)) * (1 - Ease.inOutCubic(Math.min(1, outU * 2)));
     if (open > 0) {
       const code = [t.code, t.tag].filter(Boolean).join(' '); ctx.font = this.font(800, sz); const w1 = ctx.measureText(t.str).width; ctx.font = this.font(700, Math.max(9, sz * 0.4)); const wc = code ? ctx.measureText(code).width + 10 * s : 0, wh = t.hits > 1 ? ctx.measureText(`×${t.hits}`).width + 8 * s : 0;
       const bw = w1 + wc + wh + 16 * s, bh = sz * 1.3, bx = side > 0 ? ex + 10 * s : ex - 10 * s - bw * open, by = ey - bh / 2, k = 1 + bump * 0.18;
       ctx.translate(ex + side * 10 * s, ey); ctx.scale(k, k); ctx.translate(-(ex + side * 10 * s), -ey);
-      ctx.fillStyle = 'rgba(3,3,6,0.82)'; ctx.fillRect(bx, by, bw * open, bh);
-      ctx.strokeStyle = big ? COL.gold : t.color; ctx.lineWidth = Math.max(1, (big ? 1.8 : 1.1) * s); ctx.strokeRect(bx, by, bw * open, bh);
+      ctx.fillStyle = 'rgba(3,3,6,0.42)'; ctx.fillRect(bx, by, bw * open, bh);
+      ctx.strokeStyle = big ? COL.gold : t.color; ctx.lineWidth = Math.max(1, (big ? 1.4 : 0.9) * s); ctx.globalAlpha = A * 0.75; ctx.strokeRect(bx, by, bw * open, bh); ctx.globalAlpha = A;
       if (big) { const L = 6 * s, o = 3 * s; ctx.beginPath(); for (const [x, y, dx, dy] of [[bx - o, by - o, 1, 1], [bx + bw * open + o, by - o, -1, 1], [bx - o, by + bh + o, 1, -1], [bx + bw * open + o, by + bh + o, -1, -1]]) { ctx.moveTo(x + dx * L, y); ctx.lineTo(x, y); ctx.lineTo(x, y + dy * L); } ctx.stroke(); }
-      if (open < 1 || age < 0.3) { const u = Math.min(1, (age - 0.07) / 0.23); ctx.globalAlpha = 0.5 * (1 - u); ctx.fillStyle = '#fff'; ctx.fillRect(bx, by + bh * u, bw * open, Math.max(1, 1.5 * s)); ctx.globalAlpha = 1; } // a scanline down the box as it opens
+      if (open < 1 || age < 0.3) { const u = Math.min(1, (age - 0.07) / 0.23); ctx.globalAlpha = A * 0.5 * (1 - u); ctx.fillStyle = '#fff'; ctx.fillRect(bx, by + bh * u, bw * open, Math.max(1, 1.5 * s)); ctx.globalAlpha = A; } // a scanline down the box as it opens
       if (open >= 1) {
         const rev = age - 0.15, flash = Math.max(bump, rev < 0.08 ? 1 - rev / 0.08 : 0); let str = t.str;
         if (rev < 0.1) { const G = '0123456789#%&'; str = [...t.str].map((ch, i) => /\d/.test(ch) && rev < 0.03 + i * 0.025 ? G[Math.floor((t.seed * 7 + i * 13 + rev * 200) % G.length)] : ch).join(''); } // it decodes in, once
         const tx = bx + 8 * s, ty = by + bh / 2 + 1; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.font = this.font(800, sz);
         if (flash > 0.05) { const sp = flash * sz * 0.1 + 0.5; ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,40,70,${0.7 * flash})`; ctx.fillText(str, tx - sp, ty); ctx.fillStyle = `rgba(40,220,255,${0.6 * flash})`; ctx.fillText(str, tx + sp, ty); ctx.globalCompositeOperation = 'source-over'; }
-        ctx.shadowColor = t.color; ctx.shadowBlur = (6 + 10 * flash) * s; ctx.fillStyle = flash > 0.5 ? '#ffffff' : t.color; ctx.fillText(str, tx, ty); ctx.shadowBlur = 0;
+        ctx.shadowColor = t.color; ctx.shadowBlur = (3 + 9 * flash) * s; ctx.fillStyle = flash > 0.5 ? '#ffffff' : t.color; ctx.fillText(str, tx, ty); ctx.shadowBlur = 0;
         let cx = tx + w1 + 10 * s; ctx.font = this.font(700, Math.max(9, sz * 0.4));
         if (code) { if (big) { const cw = ctx.measureText(code).width + 6 * s; ctx.fillStyle = COL.gold; ctx.fillRect(cx - 3 * s, ty - sz * 0.3, cw, sz * 0.6); ctx.fillStyle = '#000'; } else ctx.fillStyle = t.tag ? COL.gold : 'rgba(242,241,236,0.7)'; ctx.fillText(code, cx, ty + 0.5 * s); cx += ctx.measureText(code).width + 10 * s; }
         if (t.hits > 1) { ctx.save(); ctx.translate(cx, ty); ctx.scale(1 + bump * 0.5, 1 + bump * 0.5); ctx.fillStyle = '#fff'; ctx.fillText(`×${t.hits}`, 0, 0.5 * s); ctx.restore(); }

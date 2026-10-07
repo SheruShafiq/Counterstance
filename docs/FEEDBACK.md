@@ -60,6 +60,15 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-372 | "I must mention again, I FUCKING love our ragdoll system, It has given the game 10x more life." | **approved** (§5, with FB-356) |
 | FB-373 | "Also a sidenote for future, both their clothes, like pants are waay too reactive, ofc the idea is for them to be flowy and animated, but they are waaay too much." | **card** CS-226 (later) |
 
+## 2026-10-07 (in chat): the beam behind Earth, the icon again, Pluto restored, callouts lighter
+
+| # | The user | Status |
+|---|---|---|
+| FB-413 | "I'd rather have the beam shoot into the other side of the planet that I can't see, I don't like it shooting into a receiver into the orbit." | **built** the beam ends on Earth's day side, behind the planet from the opening; the receiver gone |
+| FB-414 | "Also god awful logo my guy... genuinely.... Really? You want two cropped images of them as our logo?? Seriously wtf." | **owned, options** the crops are gone; three flat silhouettes cut from the models (`dev/scenarios/icon-sil.js`, `dev/shots/icon_sil.png`): A back to back from the chest up, B back to back whole (in the app as a stand-in), C one figure split |
+| FB-415 | "Pluto looks good again, I don't know why it keeps changing, but yay restored!" | **approved**; why it changed: the year moved the season, and my earlier checks started the flight from the wrong place |
+| FB-416 | "Damage numbers look great, just a bit too opaque and prominent and their point of origins doesn't follow the point of origin if the body moves for example." | **fixed** callouts smaller, see-through (box 42%, the whole ~72%), a thinner leader and less glow; each follows the body it hit (HUD.update) |
+
 ## 2026-10-07 (in chat): the heart at the top, the rings and beam, two number systems, callouts, the icon
 
 | # | The user | Status |

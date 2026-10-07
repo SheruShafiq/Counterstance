@@ -826,7 +826,7 @@ function dmgNumber(e, dmg, kind, broken) {
   const c = e.center;
   const code = counter ? 'CTR' : kind === 'reflect' ? 'RET' : kind === 'ability' ? 'ABL' : kind === 'finisher' ? 'FIN' : kind === 'hazard' || kind === 'blast' || kind === 'bolt' ? 'ENV' : '';
   const nt = FX.text(c[0] + rand(-0.3, 0.3), c[1] + 0.8 * e.scale, c[2] + rand(-0.3, 0.3), fmtDmg(dmg), { size: size(dmg), color: col, life: counter ? 1.5 : 1.1, vy: counter ? 150 : 120, num: true, tag: broken ? '×2' : '', code });
-  if (nt) { nt.sum = dmg; e.numT = nt; }
+  if (nt) { nt.sum = dmg; e.numT = nt; nt.follow = e; nt.fo = [nt.x - c[0], nt.y - c[1], nt.z - c[2]]; } // (it follows the body: HUD.update)
 }
 
 // ─── the crowd & the dead ───────────────────────────────────────────────────
