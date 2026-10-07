@@ -91,8 +91,8 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 
 ## Open (2026-10-04, the heroes as shadows)
 
-137. **The eye close-ups:** you chose close-ups of their eyes at big moments (a Counter, a story beat). They carry the story's face moments ("smiling", "tears running down endlessly, smiling and furious"), so they have to be drawn well. Shall I make one as a mockup for you to judge before it goes in the game?
-138. **The rest of the cast:** the enemies and the townsfolk are still the old capsule figures. Should they become shadows in clothes too (simple outfits, hats, coats), so the hacked crowd's blue eyes light up a dark crowd of people?
+137. **Answered 2026-10-07: still wished for, parked** ("I still wish we could do eyes yeah, but claude just isn't able to pull off expressive eyes..."; BOARD CS-190: what failed were faces on the 3D heads; the drawn strip is a mockup away, when asked). The question was: you chose close-ups of their eyes at big moments (a Counter, a story beat). They carry the story's face moments ("smiling", "tears running down endlessly, smiling and furious"), so they have to be drawn well. Shall I make one as a mockup for you to judge before it goes in the game?
+138. **Answered 2026-10-07: yes** ("Enemies will be like our player characters"; BOARD CS-191, READY). The question was: the enemies and the townsfolk are still the old capsule figures. Should they become shadows in clothes too (simple outfits, hats, coats), so the hacked crowd's blue eyes light up a dark crowd of people?
 
 ## Open (2026-10-03, the heroes' looks: CS-006)
 

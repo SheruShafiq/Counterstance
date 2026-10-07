@@ -1,6 +1,6 @@
 # To test
 
-## The motion curves: the animation evaluator (2026-10-07; CS-207, FB-408, FB-410)
+## The motion curves: the animation evaluator (2026-10-07; CS-207, FB-424, FB-426)
 
 Pause → Try options → Both → **Motion curves**: on (the default) is the new evaluator, off is the old one; switch mid-fight to compare. Every clip runs on it, both heroes and the enemies. The keys and their timing are the same; only the in-betweens changed.
 

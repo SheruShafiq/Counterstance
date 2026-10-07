@@ -100,7 +100,7 @@ An outside review (another Claude Code session, 2026-09-28) found places where t
 4. **The animation is the game.** Hitboxes never read the art.
 5. **Learn it the hard way.** You read enemies from their bodies and their sounds. (The glints stayed after all: QUESTIONS 36, and the table above.)
 6. **Maximum player control.** The camera is always yours. Every automatic assist (cinematic cameras, soft lock) can be switched off.
-7. **One difficulty.** Plus an optional one-hit-death setting. There are no difficulty levels, no assist mode and no New Game+. (The phone's touch assists are optional controls, not a mode: see the table above.)
+7. **One difficulty.** Plus an optional one-hit-death setting. There are no difficulty levels, no assist mode and no New Game+. (The phone's touch assists are optional controls, not a mode: see the table above.) **PROPOSED (2026-10-07, CS-227):** the arcade scales to its players and to how the fight goes ("dynamic difficulty"); scaling is not a mode, but this line must say so once the arcade's pitch is settled.
 8. **Time effects are solo-only.** Slow motion, freezes and time-stops all exist in solo. In co-op they're switched off and replaced by co-op alternatives (see 18.2).
 9. **Together.** Two heroes, always both present. In solo, the other hero is on autopilot, with no switching (STORY v2, 2026-09-28).
 10. **Everything can be charged.** Attacks, sprints, Counters (there will be several), abilities: holding makes it bigger, with no ceiling.
@@ -252,6 +252,7 @@ The NieR dash: short, fast, in any direction, one in the air, cancelling ordinar
 - Sliding gets you under some head-height attacks, but it isn't a defence system.
 
 ### 1.9 Grapple · SETTLED (from the Pathfinder research, see RESEARCH.md)
+**PROPOSED for Vee (2026-10-07, CS-186):** "I do wanna redo Vee's hook too, make it work more like the attack on titan games." Research the AoT games' ODM first, then versions beside this grapple (approved) behind Try options; the user picks. Clyde's is the meathook (3.7d).
 - **Aim:** hold the grapple button and a crosshair dot appears; you aim like a shooter. In range, the dot turns blue.
   - **A press always throws it** (2026-09-26, the user: "if it failed then it simply returned"):
     - If there's something to bite, it bites.
@@ -1008,6 +1009,7 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
 ---
 
 ## 8. Enemies
+- **Their bodies (2026-10-07, CS-191): "Enemies will be like our player characters"**: the cast as shadows in clothes on the heroes' build (16.1), their own gaits; told apart at a glance. Not built.
 - **The guard, as built** (2026-09-26): ronin, dancers, the duelist and brutes guard their front (±75°) against basic cuts while they aren't busy (idle, on the ground).
   - A blocked cut sparks, ends your lunge, and wears their posture a little, but a guard alone never opens them.
   - **Three blocked in 1.3 s: DEFLECTED.** You're shoved back, and they counter at once with a fast cut. You can parry it: you're never locked out.
@@ -1110,6 +1112,7 @@ The lore session is running in `LORE.md`: its constraints, the starting pitches,
   - **Hazards:** calmer (Settings → Hazards, default CALM, one at a time), and far easier to parry: 0.45 s early or 0.3 s late still counts.
 
 ### 14.A Arcade, rebuilt for co-op (2026-09-26) · `js/arcade.js`
+**PROPOSED (2026-10-07, CS-227), the design to beat:** "The arcade needs to be much bigger experience, upto 6 co op people can join and everyone can use both Clyde and Vee and switch in realtime, absolute mental chaose fun, dynamic difficulty, crazy fun terrain and constantly moving scenarios to be able to destroy new and bigger environment." A PITCH first; what it changes is on the card (the link is built for two, `Partner` is singular, pillar 7, the enemy count). Everything below is the ten-wave cycle as built.
 The user: "the arcade mode needs to be more extravagant, cuz that's kinda the only mode worth playing in CO OP."
 - **Every wave has a name and a twist**, in a ten-wave cycle (after wave 10, some twists come at random):
   - **Swarm:** many quick swordsmen.
