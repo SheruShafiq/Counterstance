@@ -19,6 +19,8 @@ const UIShell = {
   .sh-row b { font-weight: 700; font-size: 17px; } .sh-row .d { color: var(--sk-dim); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sh-row .s { color: rgba(242,241,236,0.35); font-size: 12px; }
   .sh-row.on { background: var(--paper); } .sh-row.on * { color: #000 !important; } .sh-row:not(.on):hover { background: rgba(242,241,236,0.08); }
   .sh-row mark { background: none; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+  .sh-grp { font-size: 12px; color: var(--sk-dim); padding: 10px 4px 2px; } .sh-list { max-height: min(56vh, 520px); overflow: auto; scrollbar-width: thin; }
+  .sh-flags { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; font-size: 13px; padding: 2px 0 6px; border-bottom: 1px solid var(--sk-faint); } .sh-flags b { font-weight: 600; padding: 0 4px; }
   .sh-hint { font-size: 12px; color: rgba(242,241,236,0.38); padding-top: 4px; border-top: 1px solid var(--sk-faint); }
   .sh-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--sk-faint); font-size: 13px; }
   .sh-tabs span { padding: 6px 14px; color: var(--sk-dim); cursor: pointer; } .sh-tabs span.on { color: var(--paper); box-shadow: inset 0 -2px 0 var(--paper); }
@@ -38,38 +40,57 @@ const UIShell = {
   @media (max-width: 700px), (max-height: 460px) { .sh-view { min-width: 0; } .sh-row { grid-template-columns: 18px auto 1fr; } .sh-row .s { display: none; } .sh-file { max-height: 52vh; font-size: 13px; } }
   `,
   views: {}, cur: null,
+  // every menu that's a tool now; the dev panels joined 2026-10-07 ("Redo the ones that aren't done yet"): the Playground and the town's
+  // menu are palettes like pause, Tuning a tune.toml and Try options a try.toml edited like settings (the co-op panel is styled in skin.js)
+  IDS: ['pause', 'options', 'dead', 'victory', 'howto', 'pgmenu', 'try', 'tune', 'townmenu'], PALETTES: ['pause', 'pgmenu', 'townmenu'], CONFIGS: ['options', 'tune', 'try'],
+  ensure(id) { if (this.views[id]) return; const panel = document.querySelector(`#${id} > .panel`); if (!panel) return; const v = document.createElement('div'); v.className = 'sh-view'; panel.appendChild(v); panel.classList.add('sh-on'); this.views[id] = { panel, el: v, sel: 0 }; },
   init() {
     const st = document.createElement('style'); st.id = 'shell'; st.textContent = this.CSS; document.head.appendChild(st);
-    for (const id of ['pause', 'options', 'dead', 'victory', 'howto']) { const panel = document.querySelector(`#${id} > .panel`); if (!panel) continue; const v = document.createElement('div'); v.className = 'sh-view'; panel.appendChild(v); panel.classList.add('sh-on'); this.views[id] = { panel, el: v, sel: 0 }; }
+    for (const id of this.IDS) this.ensure(id);
     const bb = document.getElementById('binds-body'); if (bb) new MutationObserver(() => { if (this.cur === 'options' && this.file === 'keys') this.render(); }).observe(bb, { childList: true, subtree: true, characterData: true, attributes: true });
   },
   esc: (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'),
   snake: (t) => String(t).trim().toLowerCase().replace(/[·&/]+/g, ' ').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''),
-  opened(id) { this.cur = this.views[id] ? id : null; if (!this.cur) return; const v = this.views[id]; v.sel = 0; v.q = ''; if (id === 'options') this.file = document.getElementById('tab-controls').getAttribute('aria-selected') === 'true' ? 'keys' : 'settings'; this.render(); },
+  opened(id) { this.ensure(id); this.cur = this.views[id] ? id : null; if (!this.cur) return; const v = this.views[id]; v.sel = 0; v.q = ''; if (id === 'options') this.file = document.getElementById('tab-controls').getAttribute('aria-selected') === 'true' ? 'keys' : 'settings'; this.render(); },
   // ── the views ──
   render() {
     const id = this.cur, v = this.views[id]; if (!v) return;
-    if (id === 'pause') this.palette(v); else if (id === 'options') this.config(v); else if (id === 'dead' || id === 'victory') this.log(v, id); else if (id === 'howto') this.man(v);
+    if (this.PALETTES.includes(id)) this.palette(v); else if (this.CONFIGS.includes(id)) this.config(v); else if (id === 'dead' || id === 'victory') this.log(v, id); else if (id === 'howto') this.man(v);
   },
-  palette(v) { // pause: the commands, filtered as you type
-    const all = [...document.querySelectorAll('#pause .menu .mi')].filter((b) => !b.hidden).map((b) => ({ b, k: b.querySelector('.mi-k').textContent.trim().toLowerCase(), d: (b.querySelector('.mi-s') || {}).textContent || '' }));
+  items(id) { // a palette's commands: the old panel's buttons, their words, and (in the Playground) the column they sat in
+    const k = (b) => (b.querySelector('.mi-k') || b).textContent.trim().toLowerCase(), d = (b) => (b.querySelector('.mi-s') || {}).textContent || '';
+    if (id === 'pause') return [...document.querySelectorAll('#pause .menu .mi')].filter((b) => !b.hidden).map((b) => ({ b, k: k(b), d: d(b) }));
+    if (id === 'townmenu') return [...document.querySelectorAll('#townmenu [data-town], #townmenu [data-back]')].map((b) => b.dataset.town ? { b, k: 'cd ' + this.snake(k(b)).replace(/_/g, '-'), d: d(b) } : { b, k: 'back', d: '' });
+    const out = []; for (const nav of document.querySelectorAll('#pgmenu nav.menu')) { const h = nav.previousElementSibling, g = h && h.matches('.sgrp') ? h.textContent.trim().toLowerCase() : 'playground'; for (const b of nav.querySelectorAll('.mi')) if (!b.hidden) out.push({ b, k: k(b).replace(/^\d+ · /, ''), d: d(b), g }); }
+    return out;
+  },
+  flags() { // the Playground's options as flags you click: how many, elite, alien, invulnerable
+    const n = document.getElementById('pg-n'), on = (id) => { const e = document.getElementById(id); return e && e.checked; }, st = [(document.getElementById('pg-state') || {}).textContent, (document.getElementById('pg-power-state') || {}).textContent].filter(Boolean).join(' · ');
+    return `<div class="sh-flags"><span class="sh-dim">summon</span> <span class="sh-x" data-f="pg-n" data-n="-1">‹</span><b>--count ${n ? n.value : 1}</b><span class="sh-x" data-f="pg-n" data-n="1">›</span> <span class="sh-x" data-f="pg-elite">[${on('pg-elite') ? 'x' : ' '}] --elite</span> <span class="sh-x" data-f="pg-alien">[${on('pg-alien') ? 'x' : ' '}] --alien</span> <span class="sh-x" data-f="pg-safe">[${on('pg-safe') ? 'x' : ' '}] invulnerable</span>${st ? `<span class="sh-dim" style="margin-left:auto">${this.esc(st)}</span>` : ''}</div>`;
+  },
+  palette(v) { // pause, the Playground, the town's menu: the commands, filtered as you type
+    const id = this.cur, all = this.items(id);
     const q = v.q.toLowerCase(), hit = (s) => { let i = 0; for (const ch of s) if (ch === q[i]) i++; return i === q.length; }, mark = (s) => { if (!q) return this.esc(s); let i = 0, out = ''; for (const ch of s) { if (ch === q[i]) { out += `<mark>${this.esc(ch)}</mark>`; i++; } else out += this.esc(ch); } return out; };
-    v.items = q ? all.filter((r) => hit(r.k) || r.d.toLowerCase().includes(q)) : all; v.sel = Math.max(0, Math.min(v.sel, v.items.length - 1));
-    const keys = { resume: 'esc', 'quit to title': '', 'co-op': 'F2' };
-    v.el.innerHTML = `<div class="sh-in"><span class="p">›</span><span>${this.esc(v.q)}${v.q ? '' : '<span class="sh-ph">type a command</span>'}<span class="sh-cur"></span></span></div>
-      <div>${v.items.map((r, i) => `<div class="sh-row${i === v.sel ? ' on' : ''}" data-i="${i}"><span>${i === v.sel ? '›' : ''}</span><b>${mark(r.k)}</b><span class="d">${this.esc(r.d)}</span><span class="s">${keys[r.k] || ''}</span></div>`).join('') || '<div class="sh-dim">no command matches</div>'}</div>
-      <div class="sh-hint">type to filter · ↑↓ or click · enter run · <span class="sh-x" data-close>esc resume</span></div>`;
+    v.items = q ? all.filter((r) => hit(r.k) || (r.g && hit(r.g + ' ' + r.k)) || r.d.toLowerCase().includes(q)) : all; v.sel = Math.max(0, Math.min(v.sel, v.items.length - 1));
+    const keys = { resume: 'esc', 'quit to title': '', 'co-op': 'F2' }, ph = { pause: 'type a command', pgmenu: 'go to, summon, hazards, fights, powers…', townmenu: 'cd to a place' }[id], back = id === 'pause' ? 'esc resume' : 'esc back';
+    let g0 = null; const rows = v.items.map((r, i) => { const head = !q && r.g && r.g !== g0 ? `<div class="sh-grp">## ${this.esc(r.g)}</div>` : ''; g0 = r.g; return `${head}<div class="sh-row${i === v.sel ? ' on' : ''}" data-i="${i}"><span>${i === v.sel ? '›' : ''}</span><b>${mark(r.k)}</b><span class="d">${this.esc(r.d)}</span><span class="s">${id === 'pause' ? keys[r.k] || '' : q && r.g ? this.esc(r.g) : ''}</span></div>`; }).join('');
+    { const l0 = v.el.querySelector('.sh-list'); if (l0) v.scroll = l0.scrollTop; }
+    v.el.innerHTML = `<div class="sh-in"><span class="p">›</span><span>${this.esc(v.q)}${v.q ? '' : `<span class="sh-ph">${ph}</span>`}<span class="sh-cur"></span></span></div>${id === 'pgmenu' ? this.flags() : ''}
+      <div class="sh-list">${rows || '<div class="sh-dim">no command matches</div>'}</div>
+      <div class="sh-hint">type to filter · ↑↓ or click · enter run · <span class="sh-x" data-close>${back}</span></div>`;
     v.el.querySelector('[data-close]').onclick = (e) => { e.stopPropagation(); Menu.goBack(); };
+    v.el.querySelectorAll('[data-f]').forEach((f) => { f.onclick = (e) => { e.stopPropagation(); const inp = document.getElementById(f.dataset.f); if (inp) this.nudge(inp, +(f.dataset.n || 1)); this.palette(v); }; });
     this.clicks(v, () => this.run(v));
     v.el.querySelector('.sh-in').onclick = (e) => e.stopPropagation();
+    const list = v.el.querySelector('.sh-list'); if (list) { list.scrollTop = v.scroll || 0; list.onscroll = () => { v.scroll = list.scrollTop; }; const on = list.querySelector('.sh-row.on'); if (on && v.keyed) { on.scrollIntoView({ block: 'nearest' }); v.keyed = false; v.scroll = list.scrollTop; } }
   },
   // rows answer the mouse as well as the keys (2026-10-07: "they should also still be clickable"): a hover moves the highlight in place
   // (re-rendering under the pointer split a click's press and release across two rows, so it never counted), a click runs it
   clicks(v, run) { const rows = [...v.el.querySelectorAll('.sh-row')]; rows.forEach((el) => { el.onpointerenter = () => { v.sel = +el.dataset.i; rows.forEach((r) => { const on = r === el; r.classList.toggle('on', on); r.firstElementChild.textContent = on ? '›' : ''; }); }; el.onclick = (e) => { e.stopPropagation(); v.sel = +el.dataset.i; run(); }; }); },
-  config(v) { // settings.toml and keybindings.json, edited in place
-    const lines = []; let n = 0;
-    if (this.file === 'settings') {
-      for (const el of document.querySelectorAll('#pane-settings .opt-scroll > *')) {
+  config(v) { // settings.toml and keybindings.json; tune.toml (Tuning); try.toml (Try options): edited in place
+    const lines = [], id = this.cur, file = id === 'options' ? this.file : id; let n = 0;
+    if (file === 'settings' || file === 'tune') {
+      for (const el of document.querySelectorAll(file === 'tune' ? '#tune-rows > *' : '#pane-settings .opt-scroll > *')) {
         if (el.matches('.sgrp')) { if (lines.length) lines.push({ t: 'blank' }); lines.push({ t: 'sec', html: `<span class="sec">[${this.snake(el.textContent)}]</span>` }); continue; }
         if (!el.matches('.set') || el.hidden || getComputedStyle(el).display === 'none' && !el.closest('.sh-on')) continue;
         const inp = el.querySelector('input, select'); if (!inp) continue;
@@ -80,6 +101,14 @@ const UIShell = {
         else val = out && out.textContent ? out.textContent : inp.value;
         lines.push({ t: 'set', inp, d: d || label, html: `<span class="k">${this.snake(label)}</span> = <span class="${cls}">${this.esc(val)}</span>${inp.type === 'checkbox' ? '<span class="arrow">  ⏎ toggle</span>' : '<span class="arrow">  <b data-n="-1">‹</b><b data-n="1">›</b></span>'}` });
       }
+      if (file === 'tune') { lines.push({ t: 'blank' }); lines.push({ t: 'act', btn: 'tune-reset', d: 'every number back to its default', html: '<span class="c">// </span><span class="k">reset to defaults</span>' }); }
+    } else if (file === 'try') {
+      for (const el of document.querySelectorAll('#try-rows > *')) {
+        if (el.matches('.try-g')) { if (lines.length) lines.push({ t: 'blank' }); lines.push({ t: 'sec', html: `<span class="sec">[${this.snake(el.textContent)}]</span>` }); continue; }
+        if (!el.matches('.try-row')) continue; const opts = [...el.querySelectorAll('.try-opt')], on = opts.find((b) => b.getAttribute('aria-pressed') === 'true');
+        lines.push({ t: 'opt', row: el, d: (el.querySelector('.try-what') || {}).textContent || '', html: `<span class="k">${this.snake((el.querySelector('.try-h') || {}).textContent || '')}</span> = <span class="v">"${this.esc(on ? on.textContent.trim().toLowerCase() : '')}"</span><span class="arrow">  <b data-n="-1">‹</b><b data-n="1">›</b></span><span class="c">  # ${opts.map((b) => this.esc(b.textContent.trim().toLowerCase())).join(' | ')}</span>` });
+      }
+      lines.push({ t: 'blank' }); lines.push({ t: 'act', btn: 'try-copy', d: (document.getElementById('try-copied') || {}).textContent || 'one line with every pick, to paste into the chat', html: '<span class="c">// </span><span class="k">copy my picks</span>' });
     } else {
       lines.push({ t: 'sec', html: '<span class="c">// keyboard · mouse, gamepad. enter: rebind the selected one</span>' }); lines.push({ t: 'sec', html: '{' });
       for (const tr of document.querySelectorAll('#binds-body tr')) {
@@ -89,26 +118,27 @@ const UIShell = {
         lines.push({ t: 'bind', bs, d: tds[0].textContent, html: `  <span class="k">"${this.snake(tds[0].textContent.split(/[(·]/)[0])}"</span>: [${names.map((nm, i) => `<span class="v" data-c="${i}"${i === col ? ' data-col' : ''}>"${nm}"</span>`).join(', ')}],` });
       }
       lines.push({ t: 'sec', html: '}' }); lines.push({ t: 'blank' });
-      lines.push({ t: 'reset', d: 'every binding back to its default', html: '<span class="c">// </span><span class="k">reset to defaults</span>' });
+      lines.push({ t: 'act', btn: 'bind-reset', d: 'every binding back to its default', html: '<span class="c">// </span><span class="k">reset to defaults</span>' });
     }
-    v.lines = lines; const pick = lines.map((l, i) => ['set', 'bind', 'reset'].includes(l.t) ? i : -1).filter((i) => i >= 0); v.pick = pick;
+    v.lines = lines; const pick = lines.map((l, i) => ['set', 'bind', 'act', 'opt'].includes(l.t) ? i : -1).filter((i) => i >= 0); v.pick = pick;
     v.sel = Math.max(0, Math.min(v.sel, pick.length - 1)); const on = pick[v.sel];
-    const msg = this.file === 'keys' ? (document.getElementById('bind-msg') || {}).textContent : '';
+    const msg = file === 'keys' ? (document.getElementById('bind-msg') || {}).textContent : '';
     { const f0 = v.el.querySelector('.sh-file'); if (f0) v.scroll = f0.scrollTop; }
-    v.el.innerHTML = `<div class="sh-tabs"><span data-f="settings" class="${this.file === 'settings' ? 'on' : ''}">settings.toml</span><span data-f="keys" class="${this.file === 'keys' ? 'on' : ''}">keybindings.json</span><span class="sh-faint sh-x" data-close style="margin-left:auto">tab switches · esc saves and closes ×</span></div>
+    const tabs = id === 'options' ? `<span data-f="settings" class="${file === 'settings' ? 'on' : ''}">settings.toml</span><span data-f="keys" class="${file === 'keys' ? 'on' : ''}">keybindings.json</span>` : `<span class="on">${file}.toml</span>`;
+    v.el.innerHTML = `<div class="sh-tabs">${tabs}<span class="sh-faint sh-x" data-close style="margin-left:auto">${id === 'options' ? 'tab switches · ' : ''}esc saves and closes ×</span></div>
       <div class="sh-file">${lines.map((l, i) => `<div class="sh-ln${i === on ? ' on' : ''}${l.t === 'bind' && l.bs && [...l.bs].some((b) => b.classList.contains('wait')) ? ' wait' : ''}" data-l="${i}"><i>${++n}</i><span>${l.html || ''}</span></div>`).join('')}</div>
       <div class="sh-doc">${this.esc(msg || (lines[on] && lines[on].d) || '')}</div>`;
     v.el.querySelectorAll('.sh-tabs span[data-f]').forEach((t) => { t.onclick = (e) => { e.stopPropagation(); this.switchFile(t.dataset.f); }; });
     v.el.querySelector('[data-close]').onclick = (e) => { e.stopPropagation(); Menu.goBack(); };
     // one click does it: a switch flips, ‹ › step a value, a key's name starts its rebind; anywhere else on a line selects it
     v.el.querySelectorAll('.sh-ln').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); const k = pick.indexOf(+el.dataset.l); if (k < 0) return; v.sel = k; const l = lines[+el.dataset.l], n = e.target.closest('[data-n]'), c = e.target.closest('[data-c]');
-      if (l.t === 'set' && n) { this.nudge(l.inp, +n.dataset.n); this.config(v); } else if (l.t === 'set' && l.inp.type === 'checkbox' || l.t === 'reset') this.enter(v); else if (l.t === 'bind' && c) { v.col = +c.dataset.c; this.enter(v); } else this.config(v); };
+      if (l.t === 'set' && n) { this.nudge(l.inp, +n.dataset.n); this.config(v); } else if (l.t === 'opt') { this.pickOpt(l.row, n ? +n.dataset.n : 1); this.config(v); } else if (l.t === 'set' && l.inp.type === 'checkbox' || l.t === 'act') this.enter(v); else if (l.t === 'bind' && c) { v.col = +c.dataset.c; this.enter(v); } else this.config(v); };
     });
     // the file keeps where you'd scrolled it when it redraws (it reset to the top, then jumped to the selected line: 2026-10-07, "the menu
     // keeps teleporting around if I stop scrolling and continue scrolling"; the wheel also used to change any slider it passed over); it
     // follows the selection only when the keys moved it
-    const file = v.el.querySelector('.sh-file'); if (file) { file.scrollTop = v.scroll || 0; file.onscroll = () => { v.scroll = file.scrollTop; }; }
-    const onEl = v.el.querySelector('.sh-ln.on'); if (onEl && v.keyed) { onEl.scrollIntoView({ block: 'nearest' }); v.keyed = false; if (file) v.scroll = file.scrollTop; }
+    const box = v.el.querySelector('.sh-file'); if (box) { box.scrollTop = v.scroll || 0; box.onscroll = () => { v.scroll = box.scrollTop; }; }
+    const onEl = v.el.querySelector('.sh-ln.on'); if (onEl && v.keyed) { onEl.scrollIntoView({ block: 'nearest' }); v.keyed = false; if (box) v.scroll = box.scrollTop; }
   },
   log(v, id) { // death: a crash log; victory: a clean exit
     const t = (s) => (document.getElementById(s) || {}).textContent || '', dead = id === 'dead';
@@ -127,7 +157,7 @@ const UIShell = {
   },
   // ── acting ──
   run(v) {
-    if (this.cur === 'pause') { const r = v.items && v.items[v.sel]; if (r) r.b.click(); }
+    if (this.PALETTES.includes(this.cur)) { const r = v.items && v.items[v.sel]; if (r) r.b.click(); if (this.cur === 'pgmenu' && Menu.cur === 'pgmenu') this.palette(v); }
     else if (this.cur === 'dead' || this.cur === 'victory') { const a = v.acts[v.sel], b = a && document.getElementById(a[1]); if (b) b.click(); }
   },
   switchFile(f) { this.file = f; const v = this.views.options; v.sel = 0; v.col = 0; v.scroll = 0; Menu.tab(f === 'keys' ? 'controls' : 'settings'); this.render(); },
@@ -138,24 +168,25 @@ const UIShell = {
     inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true }));
     if (typeof Sound !== 'undefined' && Sound.ui) Sound.ui();
   },
-  enter(v) { const l = v.lines[v.pick[v.sel]]; if (!l) return; if (l.t === 'set') { this.nudge(l.inp, 1); this.config(v); } else if (l.t === 'bind') { const b = l.bs[v.col || 0]; if (b && !b.classList.contains('fixed')) b.click(); setTimeout(() => this.config(v), 0); } else if (l.t === 'reset') { document.getElementById('bind-reset').click(); this.config(v); } },
+  pickOpt(row, dir) { const opts = [...row.querySelectorAll('.try-opt')], i = opts.findIndex((b) => b.getAttribute('aria-pressed') === 'true'); const b = opts[(i + dir + opts.length) % opts.length]; if (b) b.click(); },
+  enter(v) { const l = v.lines[v.pick[v.sel]]; if (!l) return; if (l.t === 'set') { this.nudge(l.inp, 1); this.config(v); } else if (l.t === 'opt') { this.pickOpt(l.row, 1); this.config(v); } else if (l.t === 'act') { const b = document.getElementById(l.btn); if (b) b.click(); setTimeout(() => this.config(v), 0); } else if (l.t === 'bind') { const b = l.bs[v.col || 0]; if (b && !b.classList.contains('fixed')) b.click(); setTimeout(() => this.config(v), 0); } },
   key(id, code) {
     if (!this.views[id] || id !== this.cur) return false;
     const v = this.views[id], up = code === 'ArrowUp' || code === 'pad:12', down = code === 'ArrowDown' || code === 'pad:13', left = code === 'ArrowLeft' || code === 'pad:14', right = code === 'ArrowRight' || code === 'pad:15', ok = code === 'Enter' || code === 'NumpadEnter' || code === 'pad:0';
     if (code === 'Escape' || code === 'pad:1') return false; // menu.js goes back
-    if (id === 'pause') {
-      if (up || down) { v.sel = Math.max(0, Math.min((v.items || []).length - 1, v.sel + (up ? -1 : 1))); this.palette(v); return true; }
+    if (this.PALETTES.includes(id)) {
+      if (up || down) { v.sel = Math.max(0, Math.min((v.items || []).length - 1, v.sel + (up ? -1 : 1))); v.keyed = true; this.palette(v); return true; }
       if (ok) { this.run(v); return true; }
       if (code === 'Backspace') { v.q = v.q.slice(0, -1); v.sel = 0; this.palette(v); return true; }
       const ch = /^Key([A-Z])$/.exec(code) ? code.slice(3).toLowerCase() : /^Digit(\d)$/.exec(code) ? code.slice(5) : code === 'Space' ? ' ' : code === 'Minus' ? '-' : null;
       if (ch) { v.q += ch; v.sel = 0; this.palette(v); return true; }
       return true;
     }
-    if (id === 'options') {
-      if (code === 'Tab' || code === 'pad:4' || code === 'pad:5') { this.switchFile(this.file === 'keys' ? 'settings' : 'keys'); return true; }
+    if (this.CONFIGS.includes(id)) {
+      if (id === 'options' && code === 'Tab' || code === 'pad:4' || code === 'pad:5') { this.switchFile(this.file === 'keys' ? 'settings' : 'keys'); return true; }
       if (up || down) { v.sel = Math.max(0, Math.min(v.pick.length - 1, v.sel + (up ? -1 : 1))); v.keyed = true; this.config(v); return true; }
       const l = v.lines[v.pick[v.sel]];
-      if ((left || right) && l) { if (l.t === 'set') { this.nudge(l.inp, left ? -1 : 1); this.config(v); } else if (l.t === 'bind') { v.col = left ? 0 : 1; this.config(v); } return true; }
+      if ((left || right) && l) { if (l.t === 'set') { this.nudge(l.inp, left ? -1 : 1); this.config(v); } else if (l.t === 'opt') { this.pickOpt(l.row, left ? -1 : 1); this.config(v); } else if (l.t === 'bind') { v.col = left ? 0 : 1; this.config(v); } return true; }
       if (ok || code === 'Space') { this.enter(v); return true; }
       return true;
     }

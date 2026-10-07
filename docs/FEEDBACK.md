@@ -4,6 +4,18 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-07 (in chat): the HUD unloved, Earth's purpose, the rest of the menus, scrolling, PC first, shells, the old backdrop
+
+| # | The user | Status |
+|---|---|---|
+| FB-439 | "On Decisions, Iam not happy with either of the HUD layout really..." | **asked** what's missing, with references to react to (no third blind round) |
+| FB-440 | "As for earth's rings, I don't know what am not a fan of ... what I want is to make it super obvious that Earth is humanity's prized possesion, their absolute kingdom center, and the most decorated, followed closely by Mars, as stated in the lore, I figured rings would make that work but maybe not???" | **pitched** decoration that says centre, not only rings: every route in the system converging on Earth in the wide shot, a glittering shell of stations, traffic to the Moon; Mars the same, smaller |
+| FB-441 | "Redo the ones that aren't done yet" | **built** the Playground and the town's menu as palettes (search everything: "brute", "cd the-club"; the Playground's options as flags), Tuning a tune.toml, Try options a try.toml, the co-op panel a terminal session (shell.js, skin.js) |
+| FB-442 | "also scrolling in the settings menu doesnt quite work consistently, the menu keeps teleporting around if I stop scrolling and continue scrolling." | **fixed** (mine): the wheel changed whatever slider it passed and the file redrew to the top, then jumped to that line; now the wheel only scrolls and the file keeps its place |
+| FB-443 | "Ignore all iPhone testing for now, lets perfect PC first." | **noted** PC first |
+| FB-444 | "Also the shotgun damage numbers need to be worked in to your new style too please" | **built** Clyde's damage already ran through the callouts (a blast's pellets add up into one per enemy); the gold +2/+3 he saw are shells back on a kill, now callouts tagged SHELLS |
+| FB-445 | "Whenever I reload the page for half second I still see the old Ashina backdrop before it switches to pitch black, still remnants?" | **fixed** the old title was a see-through gradient over the game's old 3D title scene, drawn whenever the new title wasn't covering; the game no longer draws it while the new title exists, and the old section is solid black |
+
 ## 2026-10-07 (in chat, late evening): the board cleanup's eight decisions
 
 | # | The user | Status |

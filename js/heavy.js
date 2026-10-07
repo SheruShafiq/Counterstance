@@ -88,7 +88,7 @@ const Heavy = {
     const H = P.heavy, G = P.gun; if (!H || !G || G.form) return;
     if (Time.coop && !(P.time - (e.heavyAt ?? -9) < 2.5)) return;
     const n = (KILL_SHELLS[e.type] || 2) + (e.elite ? 1 : 0), c = e.center; G.ammo += n; H.back = { n, t: 0.8 };
-    FX.text(c[0], c[1] + 0.8, c[2], `+${n}`, { size: 13 + 2 * n, color: '#ffd28a', life: 0.7, pop: 1.2 }); Sound.say('shellBack', { n });
+    FX.text(c[0], c[1] + 0.8, c[2], `+${n}`, { size: 20 + 2 * n, color: '#ffd28a', life: 0.9, num: true, code: 'SHELLS' }); Sound.say('shellBack', { n });
     this.runKill(P, e);
     if (P.anim.clip !== A.hPointBlank || P.anim.done) Flourish.start(P, 'spin'); // the gun spun round his hand (the point blank spins its own)
   },

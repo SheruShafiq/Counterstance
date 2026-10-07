@@ -55,6 +55,9 @@ const Title = (() => {
       if (api) return;
       const fonts = document.createElement('link'); fonts.rel = 'stylesheet'; fonts.href = 'https://fonts.googleapis.com/css2?family=Michroma&family=Saira+Condensed:wght@400;500;600&family=JetBrains+Mono:wght@300;400;500;700&display=swap'; document.head.appendChild(fonts);
       // (the loading veil is the code language's own now, in index.html)
+      // the old title stays only as the buttons' backend: solid black, nothing of it painted (it was a see-through gradient over the game's
+      // old 3D backdrop, which showed for a moment on a reload)
+      { const st = document.createElement('style'); st.textContent = '#title { background: #000 !important; } #title > * { visibility: hidden !important; }'; document.head.appendChild(st); }
       host = document.createElement('div'); host.id = 'title3'; host.hidden = true; document.body.appendChild(host);
       root = host.attachShadow({ mode: 'open' }); root.innerHTML = `<style>${/*CSS*/}</style>${/*BODY*/}`;
       try { api = setup(); this.on = true; } catch (e) { console.error('title', e); host.remove(); api = null; this.on = false; }

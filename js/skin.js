@@ -60,12 +60,31 @@ const UISkin = {
   .try-g { color: var(--paper) !important; } .try-h { font: 700 17px/1.2 var(--mono) !important; }
   .try-row .mi[aria-pressed="true"] { background: var(--paper) !important; } .try-row .mi[aria-pressed="true"] * { color: #000 !important; }
   kbd { font-family: var(--mono); background: transparent; color: var(--paper); box-shadow: inset 0 0 0 1px rgba(242,241,236,0.45); }
-  #coop .box { font-family: var(--mono); border-radius: 3px; }
-  #coop h2 { font-family: "Saira Condensed", sans-serif !important; }
+  /* the co-op panel as a terminal session (2026-10-07, "Redo the ones that aren't done yet"): a window with its path, the heading a
+     command, the fields typed into on a line, the buttons bracketed, the status a log line, the how-to a comment. net.js keeps the markup */
+  #coop { background: rgba(0,0,0,0.74) !important; backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); font: 400 13px/1.6 var(--mono) !important; }
+  #coop .box { background: #050506 !important; border: 1px solid var(--sk-faint) !important; border-radius: 3px; padding: 0 24px 18px !important; box-shadow: 0 24px 80px rgba(0,0,0,0.65); }
+  #coop .box::before { content: "●  ●  ●    ~/counterstance/coop — ssh tombaugh"; display: block; margin: 0 -24px 16px; padding: 9px 14px; border-bottom: 1px solid var(--sk-faint); font: 400 12px/1 var(--mono); color: var(--sk-dim); letter-spacing: 0.02em; white-space: pre; }
+  #coop h2 { font: 600 16px/1.3 var(--mono) !important; letter-spacing: 0.02em !important; text-transform: none !important; }
+  #coop h2::before { content: "$ "; color: var(--sk-dim); } #coop h2 b { color: #ff8fb0; font-weight: 400; }
+  #coop p { color: var(--sk-dim) !important; font-size: 12.5px; } #coop p::before { content: "# "; color: rgba(242,241,236,0.3); }
+  #coop label.lab { width: auto !important; min-width: 70px; color: var(--sk-dim) !important; font: 400 13px var(--mono) !important; letter-spacing: 0 !important; text-transform: lowercase !important; }
+  #coop label.lab::after { content: " ="; }
+  #coop input.field { background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--sk-faint) !important; border-radius: 0; font: 600 18px/1.2 var(--mono) !important; letter-spacing: 0.12em !important; color: #9fd8ff !important; padding: 6px 2px !important; caret-color: #f2f1ec; }
+  #coop input.field:focus { outline: none; border-bottom-color: var(--paper) !important; } #coop input.name { font-size: 14px !important; letter-spacing: 0.04em !important; text-transform: none !important; }
+  #coop button { font: 500 13px/1 var(--mono) !important; letter-spacing: 0.02em !important; text-transform: lowercase !important; background: transparent !important; color: var(--paper) !important; box-shadow: inset 0 0 0 1px rgba(242,241,236,0.35) !important; border-radius: 2px; padding: 9px 14px !important; }
+  #coop button::before { content: "[ "; color: var(--sk-dim); } #coop button::after { content: " ]"; color: var(--sk-dim); }
+  #coop #co-connect-room, #coop button:hover { background: var(--paper) !important; color: #000 !important; } #coop #co-connect-room::before, #coop #co-connect-room::after, #coop button:hover::before, #coop button:hover::after { color: #000; }
+  #coop .status { color: #ffd27a !important; font-size: 13px; } #coop .status:not(:empty)::before { content: "> "; color: var(--sk-dim); }
+  #coop .how { color: var(--sk-dim) !important; border-top-color: var(--sk-faint) !important; font-size: 12px !important; } #coop .how::before { content: "// "; } #coop .how b { color: #ff8fb0 !important; }
+  #coop textarea { background: transparent !important; border: 1px solid var(--sk-faint) !important; color: #9fd8ff !important; font-family: var(--mono) !important; }
+  #coop summary { font-family: var(--mono); color: var(--sk-dim) !important; } #coop .k { color: #ffd27a !important; }
+  #coop input[type="checkbox"] { width: 34px; height: 18px; }
+  #co-badge { font-family: var(--mono) !important; letter-spacing: 0.04em !important; text-transform: lowercase; }
   #townmenu h2 { font: 600 30px/1 "Saira Condensed", sans-serif; letter-spacing: 0.14em; text-transform: uppercase; }
   `,
   // the path each window shows: where you are, as a developer would see it
-  PATHS: { pause: '~/counterstance — paused (^Z)', dead: '~/counterstance — exited, code 1', victory: '~/counterstance — exited, code 0', options: '~/.config/counterstance', howto: 'man counterstance', pgmenu: '~/counterstance/playground', try: '~/counterstance/try --options', tune: '~/counterstance/tune.json', townmenu: '~/tombaugh' },
+  PATHS: { pause: '~/counterstance — paused (^Z)', dead: '~/counterstance — exited, code 1', victory: '~/counterstance — exited, code 0', options: '~/.config/counterstance', howto: 'man counterstance', pgmenu: '~/counterstance/playground', try: '~/counterstance/try --options', tune: '~/counterstance/tune.json', townmenu: '~/tombaugh — explore' },
   init() {
     const st = document.createElement('style'); st.id = 'skin'; st.textContent = this.CSS; document.head.appendChild(st);
     this.dress(); new MutationObserver(() => this.dress()).observe(document.body, { childList: true }); // menus built later (the town's) get dressed too

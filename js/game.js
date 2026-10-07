@@ -425,7 +425,10 @@ const Game = {
   },
   skipBreak() { if (!this.interT) return; this.interT = 0; this.skipHinted = false; this.saveBests(); this.startWave(this.wave + 1); },
   draw(dtReal) {
-    if (this.state === 'title' && Title.covers()) return; // the title (CS-202) covers the screen: nothing of the world to draw under it
+    // the new title (CS-202) replaces the old one's 3D backdrop entirely: while it exists, nothing of the old scene is drawn on the title, even
+    // before it covers the screen or behind settings opened from it (2026-10-07: "for half second I still see the old Ashina backdrop")
+    if (this.state === 'title' && Title.on) { if (!this.titleCleared) { this.titleCleared = true; const r = R.renderer, c0 = r.getClearColor(new THREE.Color()), a0 = r.getClearAlpha(); r.setRenderTarget(null); r.setClearColor(0x000000, 1); r.clear(); r.setClearColor(c0, a0); } return; }
+    this.titleCleared = false;
     Net.muted++; // what's drawn every frame here is drawn on both machines already: don't send it
     try { this.drawScene(dtReal); } finally { Net.muted--; }
   },
