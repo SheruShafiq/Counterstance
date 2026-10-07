@@ -4,6 +4,13 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-07 · The Flash's draw: hold to draw, let go to flash, JUST when the ring turns gold (CS-225)
+
+- **Asked:** "How would u gate the first press behind timing?"; then, of the three ways offered: "Held like a draw sounds the coolest"; "I am not fully understanding anymore how it'll work, just build it, I'll test".
+- **Built (`js/speed.js`, `vee.js`, the row's words in `variant.js`):** at speed, pressing attack starts the draw (a chain's press still flashes at once, its timing kept): she runs on, the blade back in its scabbard (the click), her arms in Zenitsu's grip (A.ZEN's laid over the run, leaning in). A ring sits on the one ahead (within 75° of her running line, reach + 14 m), wide while they're out of reach and closing as she closes; within 2.5 m inside the edge of her reach it turns gold, with a tick, a glint on them and her hand burning gold; too close, grey. Letting go flashes: in the gold, JUST (free, 1.35× the cut and the throw, the word JUST); otherwise 2 Weight, and only as far as her reach (the ring shows who's ahead; it doesn't stretch the flash). The window is metres, so the faster she runs, the shorter it is. Stopping, jumping or getting hit takes the hand off the hilt. The charged draw-cut isn't started by a hold while she's drawing (standing, walking: as ever).
+- **Checked:** 54 checks pass on a clean copy (2 warnings: docs size, the sound count); `vee-speed.js` DRAW: at a sprint toward one ronin 24 m ahead: a tap (let go at 22.7 m) and an early release (15.9 m) flash 10.4 m and miss, 2 Weight each; let go at 9.2 m (gold) JUST, 0 Weight, 37 damage; late (4.9 m) 2 Weight, 27; the sheet (the ring wide at 23 m, closing, gold at 10.4 m with her hand alight).
+- **Not checked:** by hand; whether 2.5 m is a fair window at the rush's speed; the pose from six sides (placeholder).
+
 ## 2026-10-07 · The UI's design language, round 3: the title riding with the Sun through the galaxy (CS-202)
 
 - **Asked:** "That title screen is awesome ... The press any key text and style is also incredible. I don't like the viewpoint ... our whole star system is also on the move revolving around the galaxy" (two helix-model videos); "the town glowing so obviously and unrealistically doesnt look great"; the logo "very tacky"; "Not happy with the UI either"; then the UI in code language, "legible enough for anyone"; "Iam not a fan of the orange".

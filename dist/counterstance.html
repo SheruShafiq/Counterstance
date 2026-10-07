@@ -3614,7 +3614,7 @@ const Variant = {
     veeSpeed: {
       group: 'vee', def: 'off', name: 'Speed hits', short: "Vee's speed hits", coop: true,
       opts: [['off', 'as she is', 'the spin cut into a group, the dash cut, the sprint lunge: the same hit at any speed'],
-        ['on', 'speed hits (prototype)', "the Flash: at speed on the ground (a sprint, the rush, out of a dash), attack and she's a streak through whoever's on the line, guards or not, landing past them still running; they stand frozen, the sheath clicks and every cut lands at once, the bodies thrown harder the faster she came. Attack again as the cuts land to flash at the next one. The air is as it was"]],
+        ['on', 'speed hits (prototype)', "the Flash. At a sprint or out of the rush, HOLD attack: she runs on with her hand on the hilt and a ring sits on the one ahead, closing as you close in. LET GO to flash: a streak through whoever's on the line (2 Weight). Let go when the ring turns gold (they're at the edge of her reach) and it's JUST: free and harder. She stops dead past them; the cuts land at once when the sheath clicks. Press again as they land to flash at the next one (2 Weight each). The air is as it was"]],
     },
     // (the reactive bodies, 2026-10-07, CS-224: played with Clyde's heavy and approved, "ENEMIES SHOULD HAVE BEEN THIS REACTIVE TO EVERYTHING";
     // then "Reactive enemies, reactive environment, EVERYWHERE!". A full ragdoll was tried and taken out the same day: "The ragdoll is
@@ -12076,7 +12076,7 @@ Object.assign(Player, {
     else if (bf && bf.e.alive && ['free', 'attack', 'iai'].includes(this.state)) this.startBlink(bf.e); // the beam found them: behind them before they know
     else if (this.followT > 0 && ft && ft.alive && !ft.onGround && ['free', 'attack'].includes(this.state)) this.startFollow(ft); // after whoever went up
     else if (this.state === 'slide') this.startAttack('slideCut', mv);
-    else if (Speed.on() && Speed.groundReady(this, canAct)) { this.leaveMoveState(); Speed.startThrough(this); } // speed hits (CS-224, Try options): on the ground at speed, the slash-through
+    else if (Speed.on() && Speed.groundReady(this, canAct)) { this.leaveMoveState(); Speed.press(this); } // speed hits (CS-225, Try options): on the ground at speed, the draw (held), or the next flash in a chain
     else if ((this.state === 'grapple' || (this.state === 'free' && !this.onGround && this.time - (this.relAt ?? -9) < 0.6)) && Math.hypot(this.vx, this.vy, this.vz) > 12) { this.leaveMoveState(); this.startSpinCut(); } // the ODM spin
     else if (this.state === 'wallrun' || this.state === 'climb' || this.state === 'grapple') { this.leaveMoveState(); this.startAttack('air', mv); }
     else if (this.onGround && (this.state === 'dash' || this.rush || (this.sprint && Math.hypot(this.vx, this.vz) > MV.SPRINT - 0.5)) && (canAct || this.state === 'dash') && this.crowdAhead() >= 2) { this.leaveMoveState(); this.startSpinCut(); } // into a group at speed: the spin (the user, 2026-09-29: "like a spinning beyblade entering the fight")
@@ -12093,7 +12093,7 @@ Object.assign(Player, {
     if (this.attackHeld && this.onGround && this.attackDownAt >= 0) {
       const midString = this.state === 'attack' && this.attack && GROUND_STRING.includes(this.attack.key) && this.attack.key !== 's1';
       if (midString && this.time - this.attackDownAt > 0.2) { this.attackDownAt = -1; this.startAttack('riseCut', mv); }
-      else if ((this.state === 'attack' || this.state === 'free') && !midString && this.time - this.attackDownAt > 0.3) this.startIaiCharge();
+      else if ((this.state === 'attack' || this.state === 'free') && !midString && !this.flashDraw && this.time - this.attackDownAt > 0.3) this.startIaiCharge(); // (at speed with Speed hits on, the hold is the Flash's draw: speed.js)
     }
     if (this.attackHeld && !this.onGround && this.attackDownAt >= 0 && !this.wheelUsed && this.time - this.attackDownAt > 0.25 && (this.state === 'free' || (this.state === 'attack' && this.attack && AIR_STRING.includes(this.attack.key)))) { this.leaveMoveState(); this.startWheelCharge(null); } // held in the air: the wheel, down into the ground
   },
@@ -12946,12 +12946,13 @@ Object.assign(Player, {
 // so good, the auto wheel into whatever enemy, feels INCREDIBLE, DON"T TOCUH IT").
 
 
-// (COST: the Weight each flash spends, chain links too (the user, 2026-10-07: "it feels too strong to be just given away for free" ...
+// (JUST_W: the JUST window, metres inside the edge of her reach; JUST_K: how much harder a JUST flash cuts and throws;
+// COST: the Weight each flash spends, chain links too (the user, 2026-10-07: "it feels too strong to be just given away for free" ...
 // "lets make the weight cost for each flash, no cooldowns"): a chain of three is a level-1 Counter's price; REACH0 + REACH_K × speed: how far a flash goes; DASH_T: how long it takes; MIN_V: the least speed a flash counts (a standing dash
 // isn't a rush); DMG: the cut at a sprint, × speed / sprint; WIDTH: how far either side of her line it cuts; DELAY: landing to the
 // click; CHAIN: how long after the click the next press still chains; CONE/NEXT: how far round and how far off the next one may be;
 // THROW0 + THROW_K × speed: how hard a body is thrown)
-const SPD = { COST: 2, REACH0: 5, REACH_K: 0.45, DASH_T: 0.09, MIN_V: 12, DMG: 24, WIDTH: 1.3, DELAY: 0.24, CHAIN: 0.3, CONE: 75, NEXT: 24, THROW0: 5, THROW_K: 0.55 };
+const SPD = { COST: 2, JUST_W: 2.5, JUST_K: 1.35, REACH0: 5, REACH_K: 0.45, DASH_T: 0.09, MIN_V: 12, DMG: 24, WIDTH: 1.3, DELAY: 0.24, CHAIN: 0.3, CONE: 75, NEXT: 24, THROW0: 5, THROW_K: 0.55 };
 
 const Speed = {
   on() { return Variant.is('veeSpeed', 'on'); },
@@ -12964,14 +12965,52 @@ const Speed = {
     if (!P.onGround) return false;
     const v = this.hs(P), justDashed = canAct && P.time - (P.lastDashAt ?? -9) < 0.18;
     const want = (this.chaining(P) && (P.state === 'through' || canAct)) || P.state === 'dash' || justDashed || (canAct && (P.rush || P.sprint) && v > MV.RUN + 1);
-    if (!want) return false;
-    if (Combat.debt >= SPD.COST) return true;
-    // can't pay: the ordinary cut instead, and why (a chain just ends)
-    HUD.notes.push({ text: `FLASH · NEED ${SPD.COST} WEIGHT — PARRY TO EARN IT`, t: 0, color: '#aaa' }); Sound.rust();
-    return false;
+    if (!want || P.flashDraw) return false;
+    if (this.chaining(P) && Combat.debt < SPD.COST) { this.broke(); P.flashC.until = 0; return false; } // can't pay: the chain ends here
+    return true;
   },
-  startThrough(P) {
-    const F = P.flashC, chain = this.chaining(P);
+  broke() { HUD.notes.push({ text: `FLASH · NEED ${SPD.COST} WEIGHT — PARRY TO EARN IT`, t: 0, color: '#aaa' }); Sound.rust(); },
+  // a press at speed: in a chain, the next flash at once; otherwise the draw (the user, 2026-10-07: "Held like a draw sounds the coolest")
+  press(P) { if (this.chaining(P)) this.startThrough(P); else this.startDraw(P); },
+
+  // ── THE DRAW: held at speed, she runs on with the blade back in its scabbard and her hand on the hilt; a ring sits on whoever the
+  // flash would go for and closes as she closes on them. Let go: the flash. Let go as the ring turns gold (they're at the edge of her
+  // reach, the longest flash she can land: the window JUST_W metres deep, so the faster she runs the shorter it is) and it's JUST:
+  // free, harder. Otherwise it costs COST, as a tap does. ──
+  startDraw(P) {
+    P.flashDraw = { t: 0, e: null, d: 0, reach: 0, just: false, w: 0 }; P.sheathed = true;
+    Sound.say('sheath', { v: 'finisher' }); const h = P.J.haR; FX.star(h.x, h.y, h.z, 0.5, { color: '#e8f6ff', life: 0.15 });
+  },
+  drawTick(P, dt) {
+    const D = P.flashDraw, v = this.hs(P);
+    if (!this.on() || !P.onGround || !['free', 'dash'].includes(P.state) || (v < MV.RUN && D.t > 0.12)) return this.endDraw(P); // stopped, jumped, hit: the hand comes off the hilt
+    D.t += dt; D.w = Math.min(1, D.w + dt / 0.08);
+    const reach = SPD.REACH0 + SPD.REACH_K * Math.max(v, SPD.MIN_V), dx = v > 1 ? P.vx / v : Math.sin(P.yaw), dz = v > 1 ? P.vz / v : Math.cos(P.yaw);
+    const e = this.pick(P, dx, dz, reach + 14, SPD.CONE, null); D.e = e; D.reach = reach;
+    if (e) {
+      const d = Math.hypot(e.x - P.x, e.z - P.z), early = d > reach + 0.3, late = d < reach - SPD.JUST_W; D.d = d; D.just = !early && !late;
+      // the ring: wide while they're out of reach, closing on them as she closes; gold in the window; grey once she's too close
+      const r = (early ? 1.3 + Math.min(5, (d - reach) * 0.45) : 1.3) * e.scale, col = D.just ? COL.gold : late ? '#8a8a96' : '#e8f6ff';
+      FX.quad(T_GROUND_RING, e.x, e.y + 0.06, e.z, col, D.just ? 1 : 0.7, r, { thick: D.just ? 0.16 : 0.08 });
+      if (D.just) { FX.quad(T_GROUND_RING, e.x, e.y + 0.06, e.z, '#ffffff', 0.5, r * (0.6 + 0.15 * Math.sin(P.time * 40)), { thick: 0.06 }); const h = P.J.haR; FX.quad(T_GLOW, h.x, h.y, h.z, COL.gold, 0.9, 0.5); } // and her hand on the hilt burns gold
+      if (D.just && !D.wasJust) { Sound.say('swordFlick', { pan: e.pan }); FX.star(e.x, e.y + 1.1 * e.scale, e.z, 0.6, { color: COL.gold, life: 0.12 }); } // the moment: a glint and a tick
+      D.wasJust = D.just;
+    } else D.just = false;
+    if (!Input.held('attack')) { // let go: the flash
+      const just = D.just, tgt = D.e && D.d <= D.reach + 0.5 ? D.e : null; this.endDraw(P, true); // (the ring shows who's ahead; the flash only goes as far as its reach)
+      if (!just && Combat.debt < SPD.COST) { this.broke(); return; }
+      this.startThrough(P, { just, tgt });
+    }
+  },
+  endDraw(P, drawn) { P.flashDraw = null; P.sheathed = false; if (!drawn) Sound.say('swordFlick'); },
+  // the run with her hand on the hilt (laid over whatever the legs are doing): Zenitsu's arms (A.ZEN), leaning in
+  pose(P, pose) {
+    const D = P.flashDraw; if (!D) return; const w = D.w;
+    for (const k of ['rR', 'aR', 'yR', 'bY', 'bP', 'rL', 'aL', 'yL', 'grip']) pose[k] += (A.ZEN[k] - pose[k]) * w;
+    pose.lean += 12 * Math.PI / 180 * w; pose.hdP += 8 * Math.PI / 180 * w;
+  },
+  startThrough(P, o = {}) {
+    const F = P.flashC, chain = this.chaining(P), just = !!o.just;
     if (P.thru && !P.thru.resolved && P.thru.landAt) this.resolve(P, P.thru); // pressed before the click: the last one's cuts land now
     let v;
     if (chain) v = F.v;
@@ -12984,13 +13023,14 @@ const Speed = {
     const mv = P.worldMove(Input.stick()), push = Math.hypot(mv[0], mv[1]) > 0.3;
     let dx = push ? mv[0] : this.hs(P) > 1 ? P.vx : Math.sin(P.yaw), dz = push ? mv[1] : this.hs(P) > 1 ? P.vz : Math.cos(P.yaw);
     { const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L; }
-    const tgt = this.pick(P, dx, dz, chain ? SPD.NEXT : reach + 1, chain && !push ? 180 : SPD.CONE, chain ? F.cut : null);
+    const tgt = o.tgt && this.live(o.tgt) ? o.tgt : this.pick(P, dx, dz, chain ? SPD.NEXT : reach + 1, chain && !push ? 180 : SPD.CONE, chain ? F.cut : null);
     if (tgt) { const tx = tgt.x - P.x, tz = tgt.z - P.z, L = Math.hypot(tx, tz) || 1; dx = tx / L; dz = tz / L; }
     const far = tgt ? Math.max(reach, Math.hypot(tgt.x - P.x, tgt.z - P.z) + 2.2) : reach; // through them, always out the other side
-    Combat.debt -= SPD.COST; HUD.notes.push({ text: `FLASH · −${SPD.COST} WEIGHT`, t: 0, color: '#e8f6ff' });
+    if (just) { HUD.notes.push({ text: 'JUST FLASH · FREE', t: 0, color: COL.gold }); FX.word('JUST', P.x, P.y + 2.4, P.z, 'JUST', { size: 20, color: COL.gold, life: 0.6, pop: 1.5 }); }
+    else { Combat.debt -= SPD.COST; HUD.notes.push({ text: `FLASH · −${SPD.COST} WEIGHT`, t: 0, color: '#e8f6ff' }); }
     P.stopSprint(); // (attacking spends the rush, GDD 1.3, SETTLED)
     P.state = 'through'; P.stateT = 0; P.attack = null; P.comboQueued = false; P.yaw = Math.atan2(dx, dz);
-    P.thru = { v, dx, dz, far, x0: P.x, z0: P.z, phase: 'dash', cut: [], landAt: 0 };
+    P.thru = { v, dx, dz, far, x0: P.x, z0: P.z, phase: 'dash', cut: [], landAt: 0, just };
     P.flashC = { v, hit: false, until: P.time + SPD.DASH_T + SPD.DELAY + SPD.CHAIN, cut: new Set(chain ? F.cut : []), n: chain ? F.n + 1 : 1 };
     P.vx = dx * far / SPD.DASH_T; P.vz = dz * far / SPD.DASH_T; P.vy = 0;
     P.anim.play(A.iaiRelease, 1); P.anim.clipT = Math.max(0, (strikeT(A.iaiRelease) || 0.05) - 0.01); // the draw at once
@@ -13052,7 +13092,7 @@ const Speed = {
   // the click: every cut at once
   resolve(P, T) {
     T.resolved = true; if (!T.cut.length) return;
-    const v = T.v, dmg = SPD.DMG * v / MV.SPRINT, k = SPD.THROW0 + SPD.THROW_K * v;
+    const v = T.v, jk = T.just ? SPD.JUST_K : 1, dmg = SPD.DMG * v / MV.SPRINT * jk, k = (SPD.THROW0 + SPD.THROW_K * v) * jk;
     let n = 0;
     for (const { e, side } of T.cut) {
       if (!e.alive) continue; n++;
@@ -13074,12 +13114,13 @@ const Speed = {
     if (P.flashC) { P.flashC.until = P.time + SPD.CHAIN; if (P.flashC.n > 1) FX.text(P.x, P.y + 2.4, P.z, `×${P.flashC.n}`, { size: 18, color: '#ffffff', life: 0.6, pop: 1.4 }); } // the window runs from the click
   },
   // every frame Vee is in play (her preUpdate): a flash left mid-way (hurt, a parry) still lands its cuts at the click
-  tick(P, dt) { const T = P.thru; if (T && P.state !== 'through' && !T.resolved && T.landAt && P.time >= T.landAt + SPD.DELAY) { this.resolve(P, T); P.thru = null; } },
+  tick(P, dt) { if (P.flashDraw) this.drawTick(P, dt); const T = P.thru; if (T && P.state !== 'through' && !T.resolved && T.landAt && P.time >= T.landAt + SPD.DELAY) { this.resolve(P, T); P.thru = null; } },
 };
 
 // her own state (player.js runs a hero's states it doesn't know itself)
 HEROES.vee.states = Object.assign(HEROES.vee.states || {}, { through: (P, dt) => Speed.stateThrough(P, dt) });
 HEROES.vee.preUpdate = (P, dt) => Speed.tick(P, dt);
+HEROES.vee.pose = (P, pose) => Speed.pose(P, pose);
 
 // ── js/deflect.js ──
 // ─── Counterstance 3D · the deflect: one parry, answered in the right hand ──

@@ -60,7 +60,7 @@ const Variant = {
     veeSpeed: {
       group: 'vee', def: 'off', name: 'Speed hits', short: "Vee's speed hits", coop: true,
       opts: [['off', 'as she is', 'the spin cut into a group, the dash cut, the sprint lunge: the same hit at any speed'],
-        ['on', 'speed hits (prototype)', "the Flash: at speed on the ground (a sprint, the rush, out of a dash), attack and she's a streak through whoever's on the line, guards or not, landing past them still running; they stand frozen, the sheath clicks and every cut lands at once, the bodies thrown harder the faster she came. Attack again as the cuts land to flash at the next one. The air is as it was"]],
+        ['on', 'speed hits (prototype)', "the Flash. At a sprint or out of the rush, HOLD attack: she runs on with her hand on the hilt and a ring sits on the one ahead, closing as you close in. LET GO to flash: a streak through whoever's on the line (2 Weight). Let go when the ring turns gold (they're at the edge of her reach) and it's JUST: free and harder. She stops dead past them; the cuts land at once when the sheath clicks. Press again as they land to flash at the next one (2 Weight each). The air is as it was"]],
     },
     // (the reactive bodies, 2026-10-07, CS-224: played with Clyde's heavy and approved, "ENEMIES SHOULD HAVE BEEN THIS REACTIVE TO EVERYTHING";
     // then "Reactive enemies, reactive environment, EVERYWHERE!". A full ragdoll was tried and taken out the same day: "The ragdoll is

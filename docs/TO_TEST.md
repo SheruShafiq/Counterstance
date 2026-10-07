@@ -12,12 +12,14 @@
 
 ## Vee's speed hits: the Flash (2026-10-07, rebuilt; CS-225)
 
-- [ ] Pause → Try options → Vee → Speed hits → **speed hits (prototype)**; summon a few ronin (Tab) in the Playground.
-- [ ] **Sprint at them** (or come out of the rush, or a dash) and press attack: she's a streak, ~10 m from a sprint, ~14 m from the rush, through whoever's on the line, guards or not. She lands past them, back turned, and stops dead; they stand frozen; the sheath clicks and every cut lands at once, the bodies thrown along her line, harder the faster she came (from the rush they go ~14 m and splat on walls).
-- [ ] **It costs 2 Weight a flash** (parry to earn it), chain links too; without it you get the ordinary cut and a note. Is 2 right?
-- [ ] **Chain it:** press attack again as the cuts land (or just after): she flashes at the next one (push the stick to choose, or let it pick the nearest), at the same speed, for as long as each flash cuts someone. A miss ends it.
-- [ ] Off again for the comparison. The air is exactly as it was.
-- [ ] Not in it yet: its own sounds (a placeholder launch, the finisher's sheath, the late cuts' sound), its own poses (the Counter's draw-cut), co-op, the phone by hand.
+**In one line: at speed, hold attack to draw, let go to flash; let go when the ring turns gold and it's free.**
+
+- [ ] Pause → Try options → Vee → Speed hits → **speed hits (prototype)**; summon a few ronin (Tab) in the Playground; parry a few times first (each flash costs 2 Weight).
+- [ ] **Sprint at them and hold attack:** she keeps running with her hand on the hilt; a white ring sits on the one ahead, shrinking as you close in.
+- [ ] **Let go:** the flash, a streak through everyone on the line (guards don't stop it); she stops dead past them; the sheath clicks and they all go at once, thrown harder the faster you came (the rush: much harder).
+- [ ] **Let go when the ring turns gold** (a tick, her hand burns gold): JUST, free and harder. Too early and the flash falls short; too late (grey) it's a normal one.
+- [ ] **Chain:** press attack again as the cuts land: she flashes to the next one at once (2 Weight each; out of Weight, the chain ends).
+- [ ] The air is exactly as it was. Placeholders: the poses (borrowed), the sounds (borrowed).
 
 ## The heroes dressed, lit and armed (2026-10-06, night; CS-220, CS-180)
 

@@ -32,7 +32,24 @@ const chain = () => {
   __run(1.2); Speed.startThrough = st;
   return { flashes, 'longest chain': maxN, 'Weight left': Combat.debt, hits: report(S, b) };
 };
+// DRAW: hold attack at a sprint toward one ronin 24 m ahead, let go at a set distance from it (or tap): the flash, JUST or not, and
+// what it cost
+const sheetDraw = !ARGS.nosheet;
+const draw = (at) => {
+  Variant.set('veeSpeed', 'on'); const [x, z] = start(); const e = ronin(x, z + 24); __run(0.05); const hp = e.hp, w0 = Combat.debt;
+  P.sprint = true; P.vz = MV.SPRINT; hold('KeyW', true); __run(1 / 60); P.vz = MV.SPRINT;
+  hold('Mouse0', true); Input.mouse.b[0] = true; __run(1 / 60); const drawing = !!P.flashDraw; let ring = '', reach = 0;
+  const keepQ = []; const q0 = FX.quad.bind(FX); FX.quad = (...a) => { keepQ.push(a); return q0(...a); }; // (this frame's quads, put back for the snapshot: they're spent by the frame's own render)
+  const shot = (lb) => { for (const a of keepQ) q0(...a); keepQ.length = 0; const T = [P.x, P.y + 1, P.z + 3]; R.camera.position.set(P.x + 2.2, P.y + 2.6, P.z - 4.2); R.camera.lookAt(e.x, e.y + 0.5, e.z); R.camera.updateMatrixWorld(); Game.draw(0); __cell(lb, T[0], T[1], T[2], 420); };
+  if (at === 'tap') { __run(0.07); } else { let t = 0, f = 0; while (Math.hypot(e.x - P.x, e.z - P.z) > at && t < 4) { __run(1 / 60); t += 1 / 60; if (!(sheetDraw && at === 9.2 && f++ % 6 === 0)) keepQ.length = 0; else shot(`draw · ${Math.hypot(e.x - P.x, e.z - P.z).toFixed(1)} m · ${P.flashDraw && P.flashDraw.just ? 'GOLD' : 'ring'}`); } }
+  if (P.flashDraw) { ring = P.flashDraw.just ? 'gold' : 'white'; reach = +P.flashDraw.reach.toFixed(1); }
+  FX.quad = q0;
+  const d = +Math.hypot(e.x - P.x, e.z - P.z).toFixed(1);
+  hold('Mouse0', false); Input.mouse.b[0] = false; __run(1 / 60); const just = !!(P.thru && P.thru.just), did = P.state; hold('KeyW', false); __run(1);
+  return { drawing, 'let go at (m)': d, reach, ring, did, just, 'Weight spent': w0 - Combat.debt, dmg: Math.round(hp - Math.max(0, e.hp)), them: e.alive ? e.state : 'DEAD' };
+};
 const out = { line: {} };
+out.draw = { tap: draw('tap'), early: draw(16), just: draw(9.2), late: draw(5) };
 for (const v of [10.5, 20]) { out.line[`off ${v}`] = line('off', v); out.line[`on ${v}`] = line('on', v, v === 20 && !ARGS.nosheet); }
 out.chain = chain();
 Variant.set('veeSpeed', keep); Enemies.reset();

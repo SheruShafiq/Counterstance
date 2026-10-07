@@ -28,6 +28,8 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 |---|---|---|
 | FB-302 | "Counterstance's UI and design language etc is still a far cry from the roughly drafted eventual actual lore and story, could you start working on that?" | **built** the direction board, three languages on the same screens (`dev/ui/language.html`, CS-202); nothing in the game yet |
 | FB-303 | "The bodies and character designs are for now finalised, so no ned to worry" | **noted** the bodies phase no longer blocks other work |
+| FB-304 | "Held like a draw sounds the coolest" | **built** the draw (CS-225): hold at speed, a ring closing on the one ahead, let go in the gold for a free JUST flash |
+| FB-305 | "I am not fully understanding anymore how it'll work, just build it, I'll test and opefully understands what the heck to do with it." | **built**; the rule put in one line in TO_TEST and the Try options row: hold to draw, let go to flash, let go in the gold for free |
 | FB-304 | "I am sure you can make an even prettier hud, so don't worry, plus we always have the approved implementation to look back on" | **noted** the HUD may be redrawn; the approved one is the reference (git) |
 | FB-305 | "Ink impact frames stay, they are fun." | **kept** |
 | FB-306 | "You are going too deep, I just asked to focus on the UI design language, everything else like Vee's weapon or Impact frame have nothing to do with it." | **taken** CS-202 stays the UI's language: type, colour, framing, the screens |
