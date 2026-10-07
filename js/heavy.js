@@ -90,6 +90,7 @@ const Heavy = {
     const n = (KILL_SHELLS[e.type] || 2) + (e.elite ? 1 : 0), c = e.center; G.ammo += n; H.back = { n, t: 0.8 };
     FX.text(c[0], c[1] + 0.8, c[2], `+${n}`, { size: 13 + 2 * n, color: '#ffd28a', life: 0.7, pop: 1.2 }); Sound.say('shellBack', { n });
     this.runKill(P, e);
+    if (P.anim.clip !== A.hPointBlank || P.anim.done) Flourish.start(P, 'spin'); // the gun spun round his hand (the point blank spins its own)
   },
   // ── the run (the user: "like an ending to a sick combo, like player should know that if they see the special kill death animation they
   // have done something cool"): kills chained add up; the one that reaches FINALE ends it with the duelist's death ──
@@ -487,6 +488,7 @@ const Heavy = {
     if (Game.mode === 'playground') FX.text(x, y + 2.6, z, `${Math.round(v * 3.6)} km/h`, { size: 22 + Math.min(40, v * 0.2), color: '#ff9a5a', life: 1.6, pop: 2 });
     Sound.diveImpact(v); Sound.say('blast', { pan: 0 }); P.squash(Math.max(0.55, 0.78 - v * 0.004));
     P.anim.play(A.hMeteorLand, 1); // down in it, one knee to the roof, the gun smoking; up again (moving cuts it short)
+    Flourish.start(P, 'shoulder', 2.5); // and up out of it with the gun on his shoulder
   },
 
   // ── melee (its own key): by what's in reach; the HUD shows which ──

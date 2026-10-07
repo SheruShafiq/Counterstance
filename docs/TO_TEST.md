@@ -11,6 +11,16 @@ Pause → Try options → Both → **Motion curves**: on (the default) is the ne
 - [ ] **Overheads** (slash3, the air split, level 3's overhead): over the top now, not round the side?
 - [ ] The word: keep (the old evaluator is deleted) or off (and what it lost).
 
+## Clyde's flourishes and the drum (2026-10-07; CS-222, FB-402, FB-404, FB-405)
+
+- [ ] **After a heavy parry** (one that drives him back): his left hand to the back of his neck, the head cracked right, then left (a pop each), chin up, the pump racked.
+- [ ] **A kill:** the gun spun a full turn round his hand, caught and racked (it waits until you stop aiming; any shot cuts it).
+- [ ] **The gold reload:** the flip-cock, the gun flung up and over backwards, caught low, racked by it.
+- [ ] **Up out of the meteor's crater:** the gun swung onto his shoulder. **A new gun on the ladder:** brought up in front of his face and looked over.
+- [ ] **At rest after a fight** (6 s still, nobody near): the shoulders rolled and the neck round, the barrel tapped twice on his palm; the next time, the gun on his shoulder.
+- [ ] Too often? Too rare? Any you'd cut or want more of?
+- [ ] **The drum flying up:** still shaking? (The first shot kicks, the rest he's braced.)
+
 ## Clyde's parries by limb, rebuilt (2026-10-07; CS-222, FB-374, FB-375, FB-380)
 
 - [ ] **The dancer's flurry:** every cut met by his left hand, a knife-hand chop four different ways round, afterimages of the arm, a crack each. Fast enough? Obvious enough from the play camera?

@@ -144,6 +144,7 @@ const Gun = {
       if (r >= 0 && r <= 1) Moves.onGun(t, 0.21 - 0.15 * Math.sin(Math.PI * r), 0.03);
       else if (h >= 0 && h <= 1) { const s = Math.sin(Math.PI * h); Moves.onGun(t, lerp(0.21, 0.02, s), lerp(0.03, 0.1, s)); }
     }
+    Flourish.apply(P, p, t, dt, aiming); // his flourishes (below), over the hold
     const w = Ease.inOutSine(G.hw), sm = 1 - Math.exp(-dt * 30); // blended in (a whip hands back to the hold over a few frames), and eased so a pose change isn't a snap
     G.cur = G.cur || {}; for (const k of this.ARMS) { const want = lerp(p[k] ?? 0, t[k] ?? 0, w); G.cur[k] = G.cur[k] === undefined ? want : lerp(G.cur[k], want, aiming && (G.kick > 0.6 || G.kickL > 0.6) ? 1 : sm); p[k] = G.cur[k]; }
   },
@@ -207,6 +208,7 @@ const Gun = {
     const up = lv > G.level, now = this.ladderOf(lv, P); G.level = lv; if (now === G.ladder) return;
     G.ladder = now; const S = GUN_LADDER[now]; G.ammo = P.heavy ? Math.max(G.ammo, S.mag) : S.mag; G.rel = 0; G.chargeT = 0; G.next = Math.max(G.next, 0.15); this.sendForm(P); if (quiet) return;
     const h = P.J.haR; // the beat: the gun unfolds into the next form (or folds back one), on the move, never a stop
+    if (up) Flourish.start(P, 'inspect', 2); // (a new gun: looked over)
     if (up) { FX.ring(h.x, h.y, h.z, 0.1, 1.4, { color: S.color, life: 0.3, thick: 0.06 }); FX.burst(h.x, h.y, h.z, 18, { speed: [2, 7], colors: ['#ffffff', S.color], life: [0.1, 0.35], grav: 4 }); FX.glow(h.x, h.y, h.z, 0.9, S.color, 0.15); FX.text(P.x, P.y + 2.3, P.z, S.name, { size: 20, color: S.color, life: 1.1, pop: 1.6 }); Sound.say('transform', { k: Math.max(0, this.rungs(P).indexOf(now)) }); Cam.punchZoom(-0.02); }
     else { for (let i = 0; i < 6; i++) FX.shard(h.x, h.y, h.z, rand(-2, 2), rand(1, 3), rand(-2, 2), { size: rand(0.02, 0.05), color: '#2a2832', life: 1.2 }); FX.text(P.x, P.y + 2.2, P.z, S.name, { size: 15, color: '#9a94a8', life: 0.8 }); Sound.say('gunFold'); }
   },
@@ -316,7 +318,7 @@ const Gun = {
   reloadOf(P) { const f = P.gun.ladder, S = GUN_LADDER[f]; return P.heavy && SHOT_LADDER.includes(f) ? Tune.get('shellReload') * (S.reloadK || 1) : S.reload; }, // (the heavy's: long on purpose, the user: "Make the reload a punishment")
   startReload(P) { const G = P.gun; if (G.rel > 0) return; G.rel = G.relDur = this.reloadOf(P); G.tried = false; G.chargeT = 0; Sound.say('reloadOut'); const h = P.J.haR; FX.shard(h.x, h.y - 0.1, h.z, rand(-1, 1), -1, rand(-1, 1), { size: 0.05, color: '#2a2832', life: 2 }); }, // the empty magazine drops
   reloadFx(P, perfect) {
-    Sound.say(perfect ? 'reloadPerfect' : 'reloadIn'); const h = P.J.haR;
+    Sound.say(perfect ? 'reloadPerfect' : 'reloadIn'); const h = P.J.haR; if (perfect) Flourish.start(P, 'flip'); // (the gold one: the flip-cock)
     if (perfect) { FX.star(h.x, h.y, h.z, 0.9, { color: '#ffb070', life: 0.3 }); FX.text(P.x, P.y + 2.1, P.z, 'BREAKER', { size: 15, color: '#ffb070', life: 0.8, pop: 1.3 }); }
   },
 
@@ -854,6 +856,89 @@ A.C_KATA = PD({ hy: -0.18, lean: 10, yaw: -20, cYaw: -10, hdP: 6, rR: 0.62, aR: 
 A.C_GATHER_TWIN = PD({ hy: -0.16, lean: 6, hdP: 8, rR: 0.3, aR: -24, yR: -0.3, bY: -60, bP: -40, bR: 90, rL: 0.3, aL: 24, yL: -0.3, lY: 60, lP: -40, grip: 0, fRx: 0.24, fRz: 0.12, fLx: -0.24, fLz: -0.14 });
 A.C_GATHER_SUN = PD({ hy: -0.18, lean: 8, hdP: 6, rR: 0.32, aR: 26, yR: -0.42, bY: 4, bP: -30, bR: 90, rL: 0.42, aL: 2, yL: -0.34, grip: 0, fRx: 0.24, fRz: 0.16, fLx: -0.24, fLz: -0.2 });
 
+// ── his flourishes (CS-222, FB-378, FB-402/404; the user, 2026-10-07: "how he plays around with the gun, it's AWESOME, more of that ... crack
+// his neck, flip around the gun, twist"): laid over the hold every frame, as the reload is (Gun.pose), never a clip. Each on a moment he's
+// earned, never at random: a heavy parry (the neck cracked, then the rack), a kill (the gun spun round his hand), the gold reload (the
+// flip-cock), up out of the crater (the gun onto his shoulder), a new rung (the gun looked over), and at rest after a fight (the shoulders
+// rolled, the barrel tapped on his palm, or the shoulder; never the same twice running). Rule 6: nothing is held from you; aiming, a shot,
+// a blast, a parry, a reload or a Counter cuts one dead; running doesn't (he can spin it on the move).
+const FL = {
+  neck: { T: 1.5, at: { 0.3: 'neckCrack', 0.58: 'neckCrack', 0.88: 'rack' } },
+  spin: { T: 0.9, at: { 0: 'spin', 0.66: 'rack0' } },
+  flip: { T: 1.0, at: { 0.08: 'flipCock' } },
+  shoulder: { T: 2.2, at: { 0.2: 'gunShoulder' } },
+  roll: { T: 2.6, at: { 0.12: 'shoulderRoll', 0.7: 'gunTap', 0.8: 'gunTap' } },
+  inspect: { T: 1.4, at: { 0.15: 'gunCheck', 0.8: 'rack' } },
+};
+const Flourish = {
+  start(P, k, wait = 1.2) { const G = P.gun; if (!G || G.form || P !== Player) return; G.fl = { k, u: 0, done: {}, until: P.time + wait }; }, // (it waits for its moment: a kill shot leaves him aiming 0.6 s)
+  // which one at rest: never the same twice running
+  idle(P, G) { const k = G.flLast === 'roll' ? 'shoulder' : 'roll'; G.flLast = k; this.start(P, k); },
+  cut(P, G) { if (G.fl && G.fl.k === 'spin' || G.fl && G.fl.k === 'flip') { if (G.cur && G.cur.bP !== undefined) G.cur.bP = wrapAngle(G.cur.bP); } G.fl = null; }, // (a cut spin: the gun's angle handed back unwound)
+  // every frame from Gun.pose, after the hold's targets (t, the arms) are set and before they're blended in; p is the body
+  apply(P, p, t, dt, aiming) {
+    const G = P.gun; if (P !== Player) return;
+    const H = P.heavy, busy = aiming || G.rel > 0 || G.form || P.parryWin > 0 || !['free', 'strain'].includes(P.state) || (H && (H.ld || H.bl || H.liftK > 0.05)) || P.fpp;
+    // at rest after a fight: past 6 s still, nothing near, one of the rest's
+    const rest = !busy && Gun.held(G) !== 'pistol' && P.state === 'free' && P.onGround && Math.hypot(P.vx, P.vz) < 0.5 && !nearestThreat(P, 14) && !G.fl;
+    G.restT = rest ? (G.restT || 0) + dt : Math.min(0, G.restT || 0); if (G.restT > 6) { G.restT = -9; this.idle(P, G); }
+    const F = G.fl; if (!F) return;
+    if (F.u === 0) { if (P.time > F.until) { G.fl = null; return; } if (busy) return; } // (not begun: it waits, then gives up)
+    else if (busy) return this.cut(P, G);
+    const D = FL[F.k]; F.u += dt / D.T; const u = Math.min(1, F.u);
+    for (const s in D.at) if (u >= +s && !F.done[s]) { F.done[s] = true; this.cue(P, G, D.at[s]); }
+    const env = (a, b) => Ease.inOutSine(clamp01(Math.min(u / a, (1 - u) / (1 - b)))); // in over [0, a], held, out over [b, 1]
+    const mix = (k, v, w) => { t[k] = lerp(t[k], v, w); }, mixP = (k, v, w) => { p[k] = lerp(p[k], v, w); };
+    const lhOff = (w) => { mix('rL', 0.3, w); mix('aL', d2r(-56), w); mix('yL', -0.4, w); mix('eL', 0.4, w); }; // the free hand off the gun, down at his side
+    const bump = (a, b) => Math.sin(Math.PI * clamp01((u - a) / (b - a)));
+    switch (F.k) {
+      case 'neck': { // the left hand to the back of his neck; the head driven right and down (pop), then left (pop), then up, a breath; the rack
+        const w = env(0.14, 0.82); mix('rL', 0.06, w); mix('aL', d2r(-30), w); mix('yL', 0.04, w); mix('eL', 1.5, w); mix('grip', 0, w);
+        const a = Ease.inOutSine(clamp01((u - 0.14) / 0.16)) - Ease.inOutSine(clamp01((u - 0.4) / 0.18)) * 2 + Ease.inOutSine(clamp01((u - 0.66) / 0.16)); // right → left → centre
+        const dn = bump(0.14, 0.72), up = bump(0.7, 0.95);
+        p.hdY += 0.55 * a; p.hdP += 0.42 * dn - 0.18 * up; p.cYaw -= 0.08 * a; p.roll = (p.roll || 0) - 0.05 * a * dn; p.lean -= 0.04 * up;
+        if (u >= 0.3 && u < 0.33 || u >= 0.58 && u < 0.61) p.hdP += 0.08; // (the pop: a jolt as it goes)
+        break;
+      }
+      case 'spin': { // the arm out, the left hand off; the gun spun a full turn forward round his trigger finger, caught; the hand back to rack it
+        const w = env(0.1, 0.62); mix('rR', t.rR + 0.1, w); mix('aR', t.aR + d2r(18), w); mix('yR', t.yR + 0.06, w); lhOff(env(0.06, 0.6));
+        if (u < 1) t.bP -= TAU * Ease.outQuad(clamp01((u - 0.1) / 0.42)); else if (G.cur) G.cur.bP += TAU; // (one turn: handed back unwound)
+        p.hdY += 0.12 * w; break;
+      }
+      case 'flip': { // the flip-cock: flung up and out to his right, the gun over backwards round his hand, caught low and racked by it
+        const fl = bump(0.05, 0.55), w = env(0.05, 0.7); mix('rR', t.rR + 0.12, w); mix('aR', t.aR + d2r(30), w); t.yR += 0.24 * fl - 0.05 * bump(0.5, 0.75);
+        if (u < 1) t.bP += TAU * Ease.inOutSine(clamp01((u - 0.08) / 0.42)); else if (G.cur) G.cur.bP -= TAU;
+        lhOff(env(0.05, 0.65)); p.hdP -= 0.12 * fl; p.cYaw += 0.1 * fl; break;
+      }
+      case 'shoulder': { // swung up onto his right shoulder, the barrel back over it; held, the chin up; down again
+        const w = env(0.2, 0.82); mix('rR', 0.1, w); mix('aR', d2r(34), w); mix('yR', 0.02, w); mix('bY', d2r(168), w); mix('bP', d2r(38), w); mix('bR', d2r(90), w); mix('eR', -0.3, w);
+        lhOff(w); mixP('hdP', p.hdP - 0.12, w); p.hdY -= 0.18 * w; p.cYaw += 0.06 * w; break;
+      }
+      case 'roll': { // the shoulders rolled, the neck round once; then the gun across him and the barrel tapped on his open palm, twice
+        const r = env(0.06, 0.55), s = Math.sin(TAU * 2 * clamp01(u / 0.55)), c = Math.cos(TAU * clamp01((u - 0.1) / 0.45));
+        p.cLean += 0.07 * s * r; p.hy += 0.02 * Math.abs(s) * r; p.hdY += 0.3 * Math.sin(TAU * clamp01((u - 0.1) / 0.45)) * r; p.hdP += 0.2 * (1 - c) * r * 0.5;
+        const w = env(0.6, 0.94) * (u > 0.55 ? 1 : 0), tap = 0.05 * (bump(0.66, 0.74) + bump(0.76, 0.84));
+        mix('rR', 0.3, w); mix('aR', d2r(8), w); mix('yR', -0.26 - tap, w); mix('bY', d2r(-58), w); mix('bP', d2r(4) - tap, w); mix('bR', d2r(90), w);
+        mix('rL', 0.44, w); mix('aL', d2r(-34), w); mix('yL', -0.32, w); mix('grip', 0, w); p.hdY -= 0.2 * w; p.hdP += 0.15 * w; break;
+      }
+      case 'inspect': { // the new gun up in front of his face, turned over and looked along; the rack
+        const w = env(0.18, 0.72), tw = bump(0.2, 0.7); mix('rR', 0.3, w); mix('aR', d2r(-4), w); mix('yR', -0.04, w); mix('bY', d2r(-66), w); mix('bP', d2r(12), w); t.bR += d2r(80) * tw * w;
+        p.hdY -= 0.3 * w; p.hdP += 0.16 * w; break;
+      }
+    }
+    if (u >= 1) G.fl = null;
+  },
+  cue(P, G, s) {
+    const long = Gun.LONG_HANDS.has(Gun.held(G)), h = P.J.haR;
+    if (s === 'rack' || s === 'rack0') { if (long) { G.rackAt = P.time; if (s === 'rack') Sound.say('shotgunPump'); } return; } // (rack0: the spin's own sound has the clack)
+    if (s === 'spin') return Sound.say('spinCock', { delay: 0.05 });
+    if (s === 'neckCrack') { const n = P.J.neck; for (let i = 0; i < 3; i++) FX.spark(n.x, n.y + 0.05, n.z, crand(-0.6, 0.6), crand(0.2, 1), crand(-0.6, 0.6), { color: '#ffe2b0', life: 0.12 }); } // (a glint off the pop)
+    if (s === 'gunShoulder') FX.dust(h.x, h.y, h.z, 2, { speed: 0.4, size: [0.15, 0.3] });
+    if (s === 'flipCock' && long) G.rackAt = P.time + 0.5;
+    Sound.say(s);
+  },
+};
+
 // ── who he is (heroes.js): the body reads these at its seams, for the player and for a partner playing him ──
 // (They were patches wrapped round Player.update, render and init and Partner.render; CS-179 made them a definition.)
 const hideBlade = (ent) => { if (ent.smear) ent.smear.mesh.visible = false; const S = ent.fig && ent.fig.segs; if (S && S[10]) S[10][1].copy(S[10][0]); }; // no blade: no trail, no blade blur
@@ -864,7 +949,7 @@ defineHero('clyde', {
   lock: false, // a free-aim shooter (the user, 2026-10-03): no lock, no soft lock, the crosshair always there
   cam: { shoulder: 0.78, distK: 0.82, aim: true }, // over his right shoulder, a little closer than Vee's, the aiming pitch range
   // he faces his crosshair whichever way his legs go (the pose turns the stride: strafes and backpedals); a sprint faces the run
-  postUpdate: (P, dt) => { Limbs.frame(P, dt); if ((P.state === 'free' || P.state === 'dash') && !(P.sprint && Math.hypot(P.vx, P.vz) > MV.RUN + 1)) P.yaw = Math.atan2(-Math.sin(Cam.yaw), -Math.cos(Cam.yaw)); },
+  postUpdate: (P, dt) => { Limbs.frame(P, dt); if (P.wasSt === 'strain' && P.state === 'free') Flourish.start(P, 'neck'); P.wasSt = P.state; if ((P.state === 'free' || P.state === 'dash') && !(P.sprint && Math.hypot(P.vx, P.vz) > MV.RUN + 1)) P.yaw = Math.atan2(-Math.sin(Cam.yaw), -Math.cos(Cam.yaw)); },
   reset: (P) => Gun.init(P),
   carry: (P) => P.gun ? { level: P.gun.level } : null, restore: (P, s) => { if (P.gun && s) Gun.setLevel(P, s.level, true); }, // the gun's rung rides with you to another station, as the Weight does (FB-103: "no matter how many parries I have, I always have a handgun": every station change put it back to the pistol)
   enter: (P) => { if (!P.gun) Gun.init(P); Sound.prebake(Sound.GUN_SOUNDS); }, // his rounds rendered ahead, so a storm of them is cheap
@@ -886,6 +971,7 @@ defineHero('clyde', {
     if (f) f.setHeadVisible(!eyes);
     if (ent.ribbons && ent.ribbons.hair) ent.ribbons.hair.mesh.visible = !eyes && ent.visible !== false && (!f || f.ribbonOn('hair'));
   },
+  onKill: (P, e) => Flourish.start(P, 'spin'), // a kill: the gun spun round his hand (the heavy's own onKill does it too)
   counter: (form, level) => Gun.startForm(form, level), // his Counters: the Spree, the Dome, the Sun Gun; you play them
   hud: (ctx, W, H, s, proj) => Gun.hud(ctx, W, H, s, proj),
   // the ladder follows the streak: a rung a parry; a hit takes off the Weight it cost you (combat.js)
