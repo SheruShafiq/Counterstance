@@ -395,10 +395,11 @@ const Player = {
         if (!def.guardBreak && e.guards(this)) { this.onBlocked(e, def, at); continue; } // met the guard (GDD 8)
         const airborne = !e.onGround && !this.onGround;
         if (e.cfg.fly && !this.onGround) { e.takeHit({ dmg: def.dmg, dir: [e.x - this.x, e.z - this.z], power: def.power * 0.6, kind: 'slash' }); this.onHitEnemy(e, def.power, def, at); this.vy = Math.max(this.vy, 0); this.airSend(e, def, at); continue; } // cut where it floats (the user: "just let me kill the bastard as he's floating, and if he floats away then chase him down")
-        e.takeHit({ dmg: def.dmg, dir: [e.x - this.x, e.z - this.z], power: def.power, kind: 'slash', launch: def.launch });
+        e.takeHit({ dmg: def.dmg * (at.dmgK || 1), dir: [e.x - this.x, e.z - this.z], power: def.power, kind: 'slash', launch: def.launch }); // (dmgK: the hit's own scale, Clyde's fists' momentum)
         if (airborne && e.alive) { const k = 1 - this.airTired(); e.vy = Math.max(e.vy, 3.5 * k); e.vx *= 0.3; e.vz *= 0.3; this.vy = Math.max(this.vy, 0); this.juggleT = 1.2; } // a juggle: the cut stops your fall (it doesn't lift you), and keeps them up
         this.airSend(e, def, at);
         if (def.push && e.alive) { const dx = e.x - this.x, dz = e.z - this.z, L = Math.hypot(dx, dz) || 1; e.vx += dx / L * def.push; e.vz += dz / L * def.push; } // a kick sends them
+        if (def.onHit) def.onHit(this, e, at); // (what this attack does on landing besides: Clyde's fists fire)
         if (def.follow && e.alive && !this.followT) { this.followTarget = e; this.followT = 0.7; e.vx *= 0.2; e.vz *= 0.2; FX.text(e.x, e.y + 2.4, e.z, `${Input.label('attack')} · FOLLOW`, { size: 13, color: '#e8e0d8', life: 0.6, pop: 1.1 }); }
         this.onHitEnemy(e, def.power, def, at);
       }

@@ -31,7 +31,10 @@ export function loadRig({ heroes = false } = {}) {
   const before = new Set(Object.keys(vm.runInContext('A', ctx)));
   vm.runInContext(cl.slice(a, b), ctx, { filename: 'clyde.js (poses)' });
   R.CLYDE = Object.keys(vm.runInContext('A', ctx)).filter((k) => !before.has(k));
-  for (const m of (pl + '\n' + cl).matchAll(/^ATTACKS\.[\w.]+ = .*;$/gm)) { try { vm.runInContext(m[0], ctx); } catch (e) { /* a line that needs the page */ } }
+  // Clyde's fists (a prototype, CS-222, 2026-10-07): the block between its own two headings of fists.js, its clips Clyde's
+  const fi = fs.existsSync(path.join(ROOT, 'js', 'fists.js')) ? read('fists.js') : '', fa = fi.indexOf("// ── the fists' poses"), fb = fi.indexOf('// ── the kit');
+  if (fa >= 0 && fb > fa) { const b2 = new Set(Object.keys(vm.runInContext('A', ctx))); vm.runInContext(fi.slice(fa, fb).replace(/^ATTACKS\..*$/gm, ''), ctx, { filename: 'fists.js (poses)' }); R.CLYDE.push(...Object.keys(vm.runInContext('A', ctx)).filter((k) => !b2.has(k))); }
+  for (const m of (pl + '\n' + cl + '\n' + fi).matchAll(/^ATTACKS\.[\w.]+ = .*;$/gm)) { try { vm.runInContext(m[0], ctx); } catch (e) { /* a line that needs the page */ } }
   R.ATTACKS = vm.runInContext('ATTACKS', ctx);
   R.buildFor = (name) => R.CLYDE.includes(name) ? 'clyde' : 'vee';
   return R;

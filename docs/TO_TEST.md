@@ -1,5 +1,12 @@
 # To test
 
+## Clyde's fists: the aiming prototype (2026-10-07; CS-222)
+
+- [ ] Pause → Try options → Clyde → Kit → **fists (prototype)**; then play him (V in the Playground swaps heroes) and summon a few with Tab (ronin and a brute are good). Left click: if the diamond is on someone, the thrusters carry you to them and the punch fires out of your knuckles (right, left, then a kick); if not, a blast where the crosshair points.
+- [ ] **Z** switches the aiming in play (the line under the crosshair says which): **A** the crosshair (it goes where you look), **B** the keys (push toward someone to hit them), **C** distance decides (A at range; close in, push toward one to hit that one, push nothing and it goes where you look). Fight with each for a while. Which one feels right, and what does it get wrong?
+- [ ] Also try: punching one into the others (they go down with it), and into a wall; the faster you come in, the harder it hits.
+- [ ] Not in it yet: E (no Counters), the full burn, the charge, the Sun Gun, the phone. Placeholder poses and sounds.
+
 ## The heroes dressed, lit and armed (2026-10-06, night; CS-220, CS-180)
 
 - [ ] Both heroes in the model viewer (title → Model viewer) and in play: Vee's wide trousers and Clyde's baggy ones at rest, walking, running, sprinting, stopping, jumping, in the wheel and the dive. Calm enough now, or still too much? Too little anywhere?

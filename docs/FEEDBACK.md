@@ -29,6 +29,11 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-279 | "Yeah targetting is a tough one, I want the traditional smooth, flawless FPS feel... but also need a Sifu style brawler to work in there... And Iam not sure what that looks like...." | **approaches** GDD 3.7c round 4: the crosshair is the fist (Halo, Destiny, Doomfist); look with the mouse, punch with the keys (Sifu, Arkham); distance decides (Warframe); to be settled by feel, all three switchable in the first test |
 | FB-280 | "Thrusters will sound like a deeb burn, fuck the hiss, they need to big powerful to drive such a beast of a human being around at super sonic speeds" | **agreed** the burn: an ignition whump, a low roar with a crackle that survives phone speakers (CS-112), a cough at cutoff; a sonic boom at top speed proposed |
 | FB-281 | "Yeah every limb doesnt need to necesaarily shoot, it's just an idea.... We should continue brainstorming, more ideas more approaches." | **brainstorming** GDD 3.7c round 4: more ideas, and three engines for him (shells, heat, momentum) |
+| FB-282 | "I think C is the way, the aiming strategy adjusts according to scenario" | **built** as the default in the aiming prototype (CS-222), beside A and B to compare (Z in play) |
+| FB-283 | "I love the idea of momentum being damage, also something I really wanna work on with Vee, her high speed attacks are sad..." | **built** for Clyde in the prototype (a punch's damage doubles at 12 m/s); **open** CS-224 for Vee's high-speed attacks |
+| FB-284 | "Body as projectiles is great too, love the idea..." | **built** in the prototype: a punched body knocks down whoever it meets, one more along; through walls above 11 m/s (Breakables.bodyCheck, as before) |
+| FB-285 | "I love majority ideas here, but we need to figure that aiming part first." | **noted** the aiming first; the rest of GDD 3.7c waits |
+| FB-286 | "Let's build a prototype to test aiming strategies to see how it works and which one actually is fun to play" | **built** Try options → Clyde → Kit → fists (prototype); Fists: aiming A, B, C (Z switches in play) |
 
 ## 2026-10-06, night (in chat): the clothes
 

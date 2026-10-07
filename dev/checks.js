@@ -401,6 +401,30 @@ check('clothes', () => {
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
 });
 
+// ── Clyde's fists, a prototype (CS-222, 2026-10-07; the user: "Let's build a prototype to test aiming strategies"): behind Try options
+// → Clyde → Kit, Clyde routed to his fists; each aiming sends the punch where it says (A the crosshair, keys or not; B the keys; C the
+// crosshair pushing nothing, in a brawl the keys pushing toward one close by); a press at 8 m lunges, lands and throws; with the row off
+// he is his gun ──
+check('fists', () => {
+  const out = [], bad = [], keepK = Variant.get('clydeKit'), keepA = Variant.get('clydeAim'); errs0();
+  Variant.set('clydeKit', 'fists'); const P = fresh(); P.setHero('clyde', true); __run(0.2);
+  if (P.def !== HEROES.clydeFists) bad.push('the Kit row does not route Clyde to his fists');
+  const scene = () => { for (const q of Enemies.list) q.alive = false; Enemies.list.length = 0; place(-95, 0, 0); P.yaw = 0; P.vx = P.vz = 0; P.state = 'free'; __run(0.05); return { E1: spawnDummy('ronin', 0, 8), E2: spawnDummy('ronin', -2.2, 2.2), E3: spawnDummy('ronin', 2.2, 2.2) }; };
+  const nm = (S, e) => (e ? Object.keys(S).find((k) => S[k] === e) : 'none');
+  const want = { A: ['E1', 'E1'], B: [null, 'E2'], C: ['E1', 'E2'] }; // (B pushing nothing: the near ones and the one ahead score near alike, by design)
+  for (const m of ['A', 'B', 'C']) {
+    Variant.set('clydeAim', m); const S = scene(); aimCross(S.E1, 8); const a = nm(S, P.fists && P.fists.pick);
+    hold('KeyD', true); __run(0.1); aimCross(S.E1, 2); const b = nm(S, P.fists && P.fists.pick); hold('KeyD', false); __run(0.05);
+    out.push(`${m}: on E1 ${a}, pushing right ${b}`);
+    if (want[m][0] && a !== want[m][0]) bad.push(`${m} on E1 picked ${a}`); if (b !== want[m][1]) bad.push(`${m} pushing right picked ${b}`);
+  }
+  { Variant.set('clydeAim', 'A'); const S = scene(), x0 = P.x, z0 = P.z, h0 = S.E1.hp, ez = S.E1.z; aimCross(S.E1, 8); tap('Mouse0'); __run(0.9);
+    const went = Math.hypot(P.x - x0, P.z - z0), flew = S.E1.z - ez, dmg = h0 - S.E1.hp; out.push(`a press at 8 m: he went ${went.toFixed(1)} m, E1 took ${Math.round(dmg)} and flew ${flew.toFixed(1)} m`);
+    if (!(went > 5 && dmg > 15 && flew > 3)) bad.push('the press: no lunge, no hit or no throw'); }
+  Variant.set('clydeAim', keepA); Variant.set('clydeKit', 'gun'); if (P.def !== HEROES.clyde) bad.push('with the row off Clyde is not his gun'); Variant.set('clydeKit', keepK); P.setHero('vee', true); __run(0.1);
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
+});
+
 // ── Performance: what one standard fight costs (draw calls, triangles, shaders) and which shaders compile mid-play ──
 // Headless Chromium draws in software, so its frame times say nothing about a phone: the counts are what's comparable.
 // BUDGET is ours to tune; going over is a warning, not a failure ("Performance should be authored too", the engine report).

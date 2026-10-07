@@ -53,6 +53,19 @@ const Variant = {
     // (his console and his lines, settled: the lines a circuit on sight ("WOW I just saw Clyde's pattern popup in my viewer, ITS SO GOOD!",
     // 2026-10-06, night), the console the deck ("I like the display on Clyde's arm alot", 2026-10-07: bigger now); the seams, the bracer and
     // the holo went. With them his design is done: "That would be it for our design pass I think")
+    // (Clyde from scratch, 2026-10-07, CS-222, GDD 3.7c: "Let's build a prototype to test aiming strategies to see how it works and which
+    // one actually is fun to play". His fists behind the Kit row, off by default (rule 15); the aiming three ways, Z switching in play)
+    clydeKit: {
+      group: 'clyde', def: 'gun', name: 'Kit', short: "Clyde's kit",
+      opts: [['gun', 'the gun (as he is)', 'the gun-first kit: the pistol, the ladder, his Counters'],
+        ['fists', 'fists (prototype)', "he is the weapon: the thrusters carry a punch to whoever it's for, and it fires out of his knuckles on contact; right, left, then a heel-blast kick; with no one in reach, a blast at the crosshair. A test of the aiming: Z switches A, B and C in play"]],
+    },
+    clydeAim: {
+      group: 'clyde', def: 'C', name: 'Fists: aiming', short: "Clyde's aiming",
+      opts: [['A', 'A: the crosshair', 'every punch goes where you look: on whoever the crosshair is on, or nearest it, and the thrusters carry him there (up to 11 m)'],
+        ['B', 'B: the keys', 'punches go to whoever you push toward (Sifu, Arkham): look at one, hit another; blasts go to the crosshair'],
+        ['C', 'C: distance decides', "free aim as A until someone's within 4.5 m; then push toward one of them and the punch goes to that one, push nothing and it goes where you look (your pick)"]],
+    },
     clydeBody: {
       hide: true,
       name: "Clyde's body", short: 'clyde body', where: 'play as Clyde (V in the Playground); it rebuilds him at once',
@@ -70,7 +83,7 @@ const Variant = {
   def(id) { const d = this.defs[id]; return d ? d.def || d.opts[0][0] : 'A'; },
   get(id) { const d = this.defs[id]; return (d && this.v[id] && d.opts.some((o) => o[0] === this.v[id])) ? this.v[id] : this.def(id); },
   is(id, key) { return this.get(id) === key; },
-  set(id, key) { this.v[id] = key; this.save(); if (/^clyde(Body|Look)$/.test(id) && typeof applyClydeBody === 'function') { applyClydeBody(clydeBodyKey()); this.rebuild('clyde'); } if (id === 'veeLook') this.rebuild('vee'); if (id === 'suitSkin') { this.rebuild('vee'); this.rebuild('clyde'); } if (/Look$|^suitSkin$|^clydeBody$/.test(id) && typeof prebuildSuits === 'function') prebuildSuits(); },
+  set(id, key) { this.v[id] = key; this.save(); if (/^clyde(Body|Look)$/.test(id) && typeof applyClydeBody === 'function') { applyClydeBody(clydeBodyKey()); this.rebuild('clyde'); } if (id === 'veeLook') this.rebuild('vee'); if (id === 'clydeKit' && typeof Player !== 'undefined' && Player.hero === 'clyde' && typeof HEROES !== 'undefined') { const was = key === 'fists' ? HEROES.clyde : HEROES.clydeFists, now = Player.def; if (was && was !== now && was.leave) was.leave(Player); if (now && now.enter) now.enter(Player); } if (id === 'suitSkin') { this.rebuild('vee'); this.rebuild('clyde'); } if (/Look$|^suitSkin$|^clydeBody$/.test(id) && typeof prebuildSuits === 'function') prebuildSuits(); },
   rebuild(h) { for (const P of [typeof Player !== 'undefined' && Player, typeof Partner !== 'undefined' && Partner]) { if (!P || !P.figs || !P.figs[h]) continue; P.figs[h].setVisible(false); P.figs[h].dispose(); delete P.figs[h]; if (P.hero === h && P.useFig) P.useFig(h); } }, // a body option: the figure made again
   // what is switched from its default right now, in words, for the HUD's corner and a bug report
   label(id) { const d = this.defs[id], o = d.opts.find((q) => q[0] === this.get(id)); return o ? o[1] : this.get(id); },
