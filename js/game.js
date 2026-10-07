@@ -425,6 +425,7 @@ const Game = {
   },
   skipBreak() { if (!this.interT) return; this.interT = 0; this.skipHinted = false; this.saveBests(); this.startWave(this.wave + 1); },
   draw(dtReal) {
+    if (this.state === 'title' && Title.covers()) return; // the title (CS-202) covers the screen: nothing of the world to draw under it
     Net.muted++; // what's drawn every frame here is drawn on both machines already: don't send it
     try { this.drawScene(dtReal); } finally { Net.muted--; }
   },

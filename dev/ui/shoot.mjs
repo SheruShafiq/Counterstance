@@ -6,7 +6,7 @@ import path from 'node:path';
 const [pg, name, size = '1280x720', ...steps] = process.argv.slice(2), [w, h] = size.split('x').map(Number);
 const pw = playwright(), browser = await pw.chromium.launch({ headless: true, args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=metal', '--autoplay-policy=no-user-gesture-required'] }).catch(() => pw.chromium.launch({ headless: true, channel: 'chrome', args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=metal', '--autoplay-policy=no-user-gesture-required'] }));
 const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
-const errs = []; page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' || m.text().startsWith('pluto map') || m.text().startsWith('level')) errs.push(m.text()); });
+const errs = []; page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' || m.text().startsWith('pluto map') || m.text().startsWith('level') || m.text().startsWith('title')) errs.push(m.text()); });
 await page.goto('http://localhost:8765/dev/ui/' + pg, { waitUntil: 'commit' }); await page.waitForTimeout(1500);
 let n = 0;
 for (let i = 0; i < steps.length; i += 2) {

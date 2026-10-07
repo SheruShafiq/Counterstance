@@ -1,0 +1,494 @@
+'use strict';
+// ─── Counterstance · the title (CS-202, 2026-10-07) ─────────────────────────────────────────────────────────────────────────────────────
+// GENERATED from dev/ui/title.html by dev/ui/port-title.py: change the mockup, then port (this file's own shell is dev/ui/title-shell.js).
+// The solar system to scale in 7755: it opens on Earth (its ring city, its beam to the Sun), pulls back until Pluto is barely in frame
+// while the galaxy carries the system toward Cygnus, then flies to Pluto, backlit with the Sun in frame, and the menu is a terminal.
+// The user, 2026-10-07: "I love the solar system representation SO MUCH"; the score: "DAMN NEAR perfect, I actually got chills".
+// Its own canvas, renderer and sound, in a shadow root over the game (the game's CSS can't reach it). The game's menu stays the backend:
+// each command presses the old title's button, so every action, save, co-op and disabled state works as it did. Menu.open/close show
+// and hide it, Menu.onUi gives it the keys and the pad, and the game skips drawing its own title scene behind it.
+const Title = (() => {
+  let host = null, root = null, api = null;
+  // the terminal's commands: the plain word anyone reads, the flag a developer smiles at (2026-10-07: "I love the flags in the ui options")
+  const MENU = [['m-continue', 'continue', '--from checkpoint'], ['m-story', 'new', '--campaign'], ['m-town', 'explore', 'cd ~/tombaugh'], ['m-arcade', 'arcade', '--waves'],
+    ['m-playground', 'playground', '--every-move'], ['m-coop', 'coop', '--room <name>'], ['m-howto', 'man', 'counterstance(6)'], ['m-settings', 'settings', '~/.config/counterstance'],
+    ['m-controls', 'controls', '--bind'], ['m-viewer', 'viewer', '--models']];
+  function setup() {
+    const { THREE, EffectComposer, RenderPass, UnrealBloomPass, OutputPass } = window;
+    let shown = false, running = false, sel = 0, rows = [];
+
+
+const Q = new URLSearchParams(''), STILL = null, PROF = false;
+const V3 = THREE.Vector3, d2r = Math.PI / 180, AU_KM = 149597870.7, DPR = Math.min(devicePixelRatio, 2);
+const E2T = (x, y, z) => new V3(x, z, -y); // ecliptic (x to the equinox, z north) to three.js (y up)
+const canvas = root.getElementById('c'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true });
+renderer.setPixelRatio(DPR); renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.1, 'rgba(255,255,255,0.6)'); r.addColorStop(0.3, 'rgba(255,255,255,0.16)'); r.addColorStop(0.6, 'rgba(255,255,255,0.03)'); r.addColorStop(0.95, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+const add = { blending: THREE.AdditiveBlending, transparent: true, depthWrite: false };
+const sprite = (color, size, opacity = 1, att = false) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, opacity, sizeAttenuation: att, ...add })); s.scale.setScalar(size); return s; };
+
+// ── the frames: the Sun's heading and the galaxy, in ecliptic coordinates (worked out from the IAU galactic frame, J2000)
+const HEAD = E2T(0.4653, -0.1558, 0.8713).normalize(), V_SUN = 246 * 3.15576e7 / AU_KM; // 246 km/s, ~51.9 AU a year
+const GC = E2T(-0.0549, -0.9938, -0.0965).normalize(), GNP = E2T(-0.8677, -0.0004, 0.4971).normalize(), GY = new V3().crossVectors(GNP, GC);
+function buildSky(scene) { // the Milky Way: a band of stars along the galactic plane, thicker and warmer toward the centre in Sagittarius
+  const sky = new THREE.Group(); scene.add(sky);
+  const N = 30000, p = new Float32Array(N * 3), c = new Float32Array(N * 3), col = new THREE.Color(), R = 5e5;
+  for (let i = 0; i < N; i++) {
+    const band = i < N * 0.7, lon = Math.random() * Math.PI * 2, toC = Math.max(0, Math.cos(lon));
+    const lat = band ? (Math.random() - 0.5) * (0.06 + 0.3 * Math.pow(Math.random(), 3)) * (1 + 1.5 * toC * toC) : Math.asin(Math.random() * 2 - 1);
+    const v = GC.clone().multiplyScalar(Math.cos(lat) * Math.cos(lon)).addScaledVector(GY, Math.cos(lat) * Math.sin(lon)).addScaledVector(GNP, Math.sin(lat)).multiplyScalar(R); p.set([v.x, v.y, v.z], i * 3);
+    const w = band ? toC : 0, b = band ? 0.18 + 0.5 * Math.random() * (0.5 + 0.8 * w) : 0.25 + 0.75 * Math.pow(Math.random(), 3);
+    col.setRGB(0.78 + 0.22 * w, 0.8 + 0.08 * w, 0.95 - 0.3 * w).multiplyScalar(b); c.set([col.r, col.g, col.b], i * 3);
+  }
+  // most stars one fine device pixel, brightness telling them apart; the brightest 2% a little larger and soft (2026-10-07: they were
+  // 2.6 device pixels each, "the dots are too thick")
+  const fine = [[], []], big = [[], []];
+  for (let i = 0; i < N; i++) { const lum = c[i * 3] + c[i * 3 + 1] + c[i * 3 + 2], t = lum > 1.75 ? big : fine; t[0].push(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]); t[1].push(c[i * 3] * (t === big ? 1 : 1.25), c[i * 3 + 1] * (t === big ? 1 : 1.25), c[i * 3 + 2] * (t === big ? 1 : 1.25)); }
+  for (const [[pp, cc], size, map] of [[fine, 1.15, null], [big, 2.6, glowTex]]) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3));
+    sky.add(new THREE.Points(g, new THREE.PointsMaterial({ size, map, sizeAttenuation: false, vertexColors: true, ...add }))); }
+  const bulge = sprite(0xffdcb0, 0.9, 0.16); bulge.position.copy(GC).multiplyScalar(R * 0.98); sky.add(bulge);
+  return sky;
+}
+
+// ── the planets: JPL's approximate Keplerian elements (J2000; a, e, I, L, dL/century, varpi, d/century, Omega, d/century)
+const PL = [
+  { k: 'mercury', rkm: 2440, col: 0x9a948c, el: [0.38709927, 0.20563593, 7.00497902, 252.25032350, 149472.67411175, 77.45779628, 0.16047689, 48.33076593, -0.12534081] },
+  { k: 'venus', rkm: 6052, col: 0xe8d7a8, el: [0.72333566, 0.00677672, 3.39467605, 181.97909950, 58517.81538729, 131.60246718, 0.00268329, 76.67984255, -0.27769418] },
+  { k: 'earth', rkm: 6371, col: 0x9cc4ff, el: [1.00000261, 0.01671123, -0.00001531, 100.46457166, 35999.37244981, 102.93768193, 0.32327364, 0, 0] },
+  { k: 'mars', rkm: 3390, col: 0xd0603a, el: [1.52371034, 0.09339410, 1.84969142, -4.55343205, 19140.30268499, -23.94362959, 0.44441088, 49.55953891, -0.29257343] },
+  { k: 'jupiter', rkm: 69911, col: 0xd8b58a, el: [5.20288700, 0.04838624, 1.30439695, 34.39644051, 3034.74612775, 14.72847983, 0.21252668, 100.47390909, 0.20469106] },
+  { k: 'saturn', rkm: 58232, col: 0xe4cf9a, el: [9.53667594, 0.05386179, 2.48599187, 49.95424423, 1222.49362201, 92.59887831, -0.41897216, 113.66242448, -0.28867794] },
+  { k: 'uranus', rkm: 25362, col: 0xa8dce4, el: [19.18916464, 0.04725744, 0.77263783, 313.23810451, 428.48202785, 170.95427630, 0.40805281, 74.01692503, 0.04240589] },
+  { k: 'neptune', rkm: 24622, col: 0x6f8ff0, el: [30.06992276, 0.00859048, 1.77004347, -55.12002969, 218.45945325, 44.96476227, -0.32241464, 131.78422574, -0.00508664] },
+  { k: 'pluto', rkm: 1188, col: 0xd8c0a0, el: [39.48211675, 0.24882730, 17.14001206, 238.92903833, 145.20780515, 224.06891629, -0.04062942, 110.30393684, -0.01183482] },
+];
+// (a, e and I held at J2000: their rates aren't meant for millennia; L, varpi and Omega carried on)
+function helio(el, year, out, Mover) {
+  const [a, e, I, L0, Ld, w0, wd, O0, Od] = el, T = (year - 2000) / 100, varpi = w0 + wd * T, Om = O0 + Od * T, w = (varpi - Om) * d2r;
+  const M = (Mover !== undefined ? Mover : ((L0 + Ld * T - varpi) % 360 + 540) % 360 - 180) * d2r;
+  let E = M + e * Math.sin(M); for (let i = 0; i < 12; i++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+  const xp = a * (Math.cos(E) - e), yp = a * Math.sqrt(1 - e * e) * Math.sin(E), cw = Math.cos(w), sw = Math.sin(w), cO = Math.cos(Om * d2r), sO = Math.sin(Om * d2r), cI = Math.cos(I * d2r), sI = Math.sin(I * d2r);
+  return out.set((cw * cO - sw * sO * cI) * xp + (-sw * cO - cw * sO * cI) * yp, (sw * sI) * xp + (cw * sI) * yp, -((cw * sO + sw * cO * cI) * xp + (-sw * sO + cw * cO * cI) * yp));
+}
+// Pluto's map takes seconds to paint: a worker paints it off the main thread while the opening plays. (Painted a few rows a frame, it
+// cost ~55 ms of every frame, ~16 fps at Retina: the profile, 2026-10-07. Off the thread: ~8.5 ms a frame, the look unchanged.)
+function plutoWorker() { onmessage = () => {
+  const W = 2048, H = 1024, d = new Uint8ClampedArray(W * H * 4);
+  const hash = (x, y) => { const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return h - Math.floor(h); };
+  const vnoise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    const a = hash(xi, yi), b = hash(xi + 1, yi), cc = hash(xi, yi + 1), e = hash(xi + 1, yi + 1); return a + (b - a) * u + (cc - a) * v + (a - b - cc + e) * u * v; };
+  const fbm = (x, y, o = 5) => { let s = 0, a = 0.5, f = 1; for (let i = 0; i < o; i++) { s += a * vnoise(x * f, y * f); a *= 0.5; f *= 2.03; } return s; };
+  const mix = (A, B, t) => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t];
+  const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const blob = (L, B, cl, cb, rl, rb, warp) => { const dl = (L - cl) / rl, db = (B - cb) / rb; return Math.sqrt(dl * dl + db * db) + warp; }; // < 1 inside
+  const TAN = [196, 163, 128], TAN2 = [222, 199, 168], ORANGE = [205, 150, 105], NORTH = [214, 206, 196], DARK = [72, 34, 22], DARK2 = [112, 58, 36], ICE = [238, 226, 205], ICE2 = [228, 214, 192];
+  const craters = []; for (let i = 0; i < 520; i++) craters.push([hash(i, 1.3) * 360 - 180, hash(i, 7.7) * 150 - 75, 0.3 + Math.pow(hash(i, 3.1), 3) * 1.6]);
+  const grid = Array.from({ length: 18 * 36 }, () => []); // each crater in the 10-degree cells it reaches: a pixel checks a few, not all 520
+  for (const c of craters) for (let b = Math.floor((c[1] - 2.2 + 90) / 10); b <= Math.floor((c[1] + 2.2 + 90) / 10); b++) for (let l = Math.floor((c[0] - 4.5 + 180) / 10); l <= Math.floor((c[0] + 4.5 + 180) / 10); l++) if (b >= 0 && b < 18) grid[b * 36 + ((l % 36) + 36) % 36].push(c);
+  for (let y = 0; y < H; y++) { for (let x = 0; x < W; x++) {
+    const X = x / 2, Y = y / 2, L = x / W * 360 - 180, B = 90 - y / H * 180, n = fbm(X / 64, Y / 64), n2 = fbm(X / 18 + 9, Y / 18 + 4, 4), w = (fbm(X / 90 + 3, Y / 90 + 7, 3) - 0.5) * 0.6;
+    let col = mix(TAN, TAN2, sm(0.35, 0.7, n));
+    col = mix(col, ORANGE, sm(15, 35, B) * (1 - sm(45, 60, B)) * sm(0.45, 0.65, n2) * 0.7);
+    col = mix(col, NORTH, sm(48, 72, B + (n - 0.5) * 20));
+    for (const [cl, cb, r] of grid[Math.min(17, Math.floor((B + 90) / 10)) * 36 + Math.floor((L + 180) / 10) % 36]) { const dl = (L - cl) * Math.cos(B * Math.PI / 180), q = Math.hypot(dl, B - cb) / r; if (q < 1.1) col = mix(col, q < 0.8 ? [160, 132, 106] : [228, 212, 192], q < 0.8 ? 0.18 : 0.1); }
+    const cth = blob(L, B, -78, -8, 62, 20, w + (n2 - 0.5) * 0.35);
+    if (cth < 1.15) col = mix(col, mix(DARK, DARK2, sm(0.3, 0.7, n2)), sm(1.15, 0.85, cth));
+    const krun = blob(L, B, 58, -14, 20, 11, w * 0.8 + (n2 - 0.5) * 0.4);
+    if (krun < 1.15) col = mix(col, mix(DARK, DARK2, n2), sm(1.15, 0.85, krun) * 0.9);
+    const sput = blob(L, B, -8, 14, 20, 30, w * 0.5), east = blob(L, B, 20, 6, 20, 24, w * 0.9 + (n2 - 0.5) * 0.3);
+    if (sput < 1.1) { const cells = Math.abs(vnoise(X / 7, Y / 7) - 0.5) < 0.03 ? 0.08 : 0; col = mix(col, mix(ICE, [210, 196, 176], cells), sm(1.1, 0.9, sput)); }
+    if (east < 1.1) col = mix(col, mix(ICE2, TAN2, sm(0.45, 0.7, n2)), sm(1.1, 0.85, east) * 0.85);
+    const k = (y * W + x) * 4; d[k] = col[0]; d[k + 1] = col[1]; d[k + 2] = col[2]; d[k + 3] = 255;
+  } }
+  postMessage(d.buffer, [d.buffer]);
+}; }
+const plutoCanvas = Object.assign(document.createElement('canvas'), { width: 2048, height: 1024 }), plutoTex = new THREE.CanvasTexture(plutoCanvas);
+plutoTex.colorSpace = THREE.SRGBColorSpace; plutoTex.anisotropy = 8;
+let plutoDone = false;
+{ const w = new Worker(URL.createObjectURL(new Blob([`(${plutoWorker})()`], { type: 'text/javascript' })));
+  const t0 = performance.now(); w.onmessage = (e) => { if (PROF) console.log('pluto map', Math.round(performance.now() - t0), 'ms'); plutoCanvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(e.data), 2048, 1024), 0, 0); plutoTex.needsUpdate = true; plutoDone = true; w.terminate(); renderer.initTexture(plutoTex); /* uploaded now, not at the hand-over */ }; w.postMessage(0); }
+const plutoTexture = () => plutoTex;
+
+// ═══ scene 1: the system ═══
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 16 / 9, 1e-7, 1e7);
+const sky = buildSky(scene);
+const RSUN = 696000 / AU_KM;
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(RSUN, 48, 32), new THREE.MeshBasicMaterial({ color: 0xfff3dc })));
+const sunGlow = sprite(0xffc890, 0.05, 0.9), sunHalo = sprite(0xff9a50, 0.22, 0.12); scene.add(sunGlow, sunHalo);
+scene.add(new THREE.PointLight(0xfff0dd, 2.6, 0, 0)); scene.add(new THREE.AmbientLight(0xffffff, 0.015));
+let YEAR = 7755.0;
+const P = {};
+for (const o of PL) {
+  const r = o.rkm / AU_KM, g = new THREE.Group(); scene.add(g);
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 64, 48), new THREE.MeshStandardMaterial({ color: o.col, roughness: 1, metalness: 0 })); g.add(m);
+  const orbit = []; for (let i = 0; i <= 512; i++) orbit.push(helio(o.el, YEAR, new V3(), i / 512 * 360 - 180));
+  const ol = new THREE.Line(new THREE.BufferGeometry().setFromPoints(orbit), new THREE.LineBasicMaterial({ color: 0xffffff, opacity: o.k === 'pluto' ? 0.2 : o.k === 'earth' ? 0.14 : 0.07, ...add })); scene.add(ol);
+  P[o.k] = { ...o, r, g, m, ol, ol0: ol.material.opacity };
+}
+// Saturn's rings (true size, in its equator); Earth: the shining one
+{ const S = P.saturn; const ring = new THREE.Mesh(new THREE.RingGeometry(S.r * 1.24, S.r * 2.27, 128), new THREE.MeshBasicMaterial({ color: 0xd8c4a0, opacity: 0.35, side: THREE.DoubleSide, ...add })); ring.rotation.x = Math.PI / 2 - 26.7 * d2r; S.g.add(ring); }
+const E = P.earth, RE = E.r;
+{ // the night side's cities, on land worked out from noise
+  const n = 9000, p = [], hash = (x, y, z) => { const h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return h - Math.floor(h); };
+  const land = (v) => { let s = 0, a = 0.5, f = 1.6; for (let i = 0; i < 4; i++) { s += a * (hash(Math.floor(v.x * f), Math.floor(v.y * f), Math.floor(v.z * f)) ); a *= 0.5; f *= 2; } return s; };
+  for (let i = 0; i < n * 4 && p.length < n * 3; i++) { const v = new V3().randomDirection(); if (land(v) < 0.56 || Math.abs(v.y) > 0.85) continue; v.multiplyScalar(RE * 1.001); p.push(v.x, v.y, v.z); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  E.g.add(new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffc27a, size: RE * 0.012, map: glowTex, sizeAttenuation: true, opacity: 0.85, ...add })));
+  E.m.material.color.set(0x0e1a2c);
+  const rim = new THREE.Mesh(new THREE.SphereGeometry(RE * 1.02, 64, 48), new THREE.ShaderMaterial({ ...add, uniforms: { sun: { value: new V3() } },
+    vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vW = normalize((modelMatrix * vec4(normal,0.0)).xyz); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform vec3 sun; varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 6.0); float lit = 0.25 + 0.75 * smoothstep(-0.3, 0.4, dot(vW, sun)); float a = f * lit; gl_FragColor = vec4(vec3(0.35,0.6,1.0) * a, a); }' }));
+  E.g.add(rim); E.rim = rim;
+  // the ring city in orbit, and its lights
+  const tilt = new THREE.Group(); tilt.rotation.x = 23.4 * d2r; E.g.add(tilt);
+  const band = new THREE.Mesh(new THREE.RingGeometry(RE * 1.55, RE * 1.58, 256), new THREE.MeshBasicMaterial({ color: 0xffd9a0, opacity: 0.55, side: THREE.DoubleSide, ...add })); band.rotation.x = Math.PI / 2; tilt.add(band);
+  const lp = []; for (let i = 0; i < 420; i++) { const a = i / 420 * Math.PI * 2; lp.push(Math.cos(a) * RE * 1.565, (Math.random() - 0.5) * RE * 0.01, Math.sin(a) * RE * 1.565); }
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); tilt.add(new THREE.Points(lg, new THREE.PointsMaterial({ color: 0xffe0b0, size: RE * 0.03, map: glowTex, ...add })));
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(RE * 0.273, 48, 32), new THREE.MeshStandardMaterial({ color: 0x9a9a96, roughness: 1 })); moon.position.set(RE * 60.3 * 0.8, RE * 4, -RE * 60.3 * 0.6); E.g.add(moon);
+}
+// the beam that feeds Earth from the Sun: a thread of light, and a line so it still shows from far away
+const beam = { core: new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe6c0, opacity: 0.9, ...add })), line: new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(), new V3()]), new THREE.LineBasicMaterial({ color: 0xffd8a0, opacity: 0.55, ...add })) };
+scene.add(beam.core, beam.line); beam.core.frustumCulled = false; beam.line.frustumCulled = false;
+// markers: where a planet is smaller than a pixel, a point of fixed size stands in (dimmed as its true disc grows)
+const MK = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 5 * DPR, sizeAttenuation: false, vertexColors: true, map: glowTex, ...add }));
+MK.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(PL.length * 3), 3)); MK.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(PL.length * 3), 3)); MK.frustumCulled = false; scene.add(MK);
+// the motion: each planet's recent path through the galaxy (its orbit, plus how far the Sun has carried it since), and the Sun's own
+const TAIL_Y = 0.35, TN = 160;
+for (const o of PL) { const g = new THREE.BufferGeometry(), col = new Float32Array(TN * 3), c = new THREE.Color(o.col); for (let i = 0; i < TN; i++) { const f = Math.pow(1 - i / (TN - 1), 2) * 0.7; col.set([c.r * f, c.g * f, c.b * f], i * 3); }
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TN * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const l = new THREE.Line(g, new THREE.LineBasicMaterial({ vertexColors: true, ...add })); l.frustumCulled = false; scene.add(l); P[o.k].tail = l; }
+const sunTail = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(), HEAD.clone().multiplyScalar(-V_SUN * 1.2)]), new THREE.LineBasicMaterial({ vertexColors: true, ...add }));
+sunTail.geometry.setAttribute('color', new THREE.Float32BufferAttribute([1, 0.85, 0.6, 0, 0, 0], 3)); sunTail.frustumCulled = false; scene.add(sunTail);
+const headLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(), HEAD.clone().multiplyScalar(14)]), new THREE.LineBasicMaterial({ vertexColors: true, ...add }));
+headLine.geometry.setAttribute('color', new THREE.Float32BufferAttribute([0.5, 0.5, 0.5, 0.9, 0.9, 0.9], 3)); headLine.frustumCulled = false; scene.add(headLine);
+const tv = new V3();
+function updatePlanets(year, tailA) {
+  const mp = MK.geometry.attributes.position.array, mc = MK.geometry.attributes.color.array, c = new THREE.Color(), h = innerHeight * DPR, fov = Math.tan(cam.fov * d2r / 2);
+  PL.forEach((o, i) => { const p = P[o.k]; helio(o.el, year, p.g.position); mp.set([p.g.position.x, p.g.position.y, p.g.position.z], i * 3);
+    const px = p.r / Math.max(1e-12, cam.position.distanceTo(p.g.position)) / fov * h / 2, k = Math.max(0, Math.min(1, (3 - px) / 2)); c.set(o.col).multiplyScalar(k); mc.set([c.r, c.g, c.b], i * 3);
+    const pos = p.tail.geometry.attributes.position.array; for (let j = 0; j < TN; j++) { const back = TAIL_Y * j / (TN - 1); helio(o.el, year - back, tv).addScaledVector(HEAD, -V_SUN * back); pos.set([tv.x, tv.y, tv.z], j * 3); }
+    p.tail.geometry.attributes.position.needsUpdate = true; p.tail.material.opacity = tailA; });
+  MK.geometry.attributes.position.needsUpdate = true; MK.geometry.attributes.color.needsUpdate = true; sunTail.material.opacity = tailA; headLine.material.opacity = tailA;
+  // the beam: from the Sun's face to the ring city
+  const e = P.earth.g.position, dir = tv.copy(e).normalize(), a = dir.clone().multiplyScalar(RSUN * 1.05), b = e.clone().addScaledVector(dir, -RE * 1.56), len = a.distanceTo(b);
+  beam.core.position.copy(a).add(b).multiplyScalar(0.5); beam.core.scale.set(RE * 0.035, len, RE * 0.035); beam.core.quaternion.setFromUnitVectors(new V3(0, 1, 0), dir);
+  beam.line.geometry.attributes.position.setXYZ(0, a.x, a.y, a.z); beam.line.geometry.attributes.position.setXYZ(1, b.x, b.y, b.z); beam.line.geometry.attributes.position.needsUpdate = true;
+  E.rim.material.uniforms.sun.value.copy(dir).negate();
+}
+
+// ═══ scene 2: Pluto, in Pluto radii ═══
+// the hand-over between the scenes is invisible when everything you can see matches: the same stars (one sky, shared), the same Sun,
+// the same dot for Pluto (2026-10-07: "there's a sudden jump")
+const scene2 = new THREE.Scene(), cam2 = new THREE.PerspectiveCamera(36, 16 / 9, 0.001, 1e7), sky2 = sky.clone(); scene2.add(sky2);
+const plutoMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 96), new THREE.MeshStandardMaterial({ map: plutoTexture(), color: 0x8c8c8c, roughness: 1, metalness: 0 })); scene2.add(plutoMesh);
+// the haze: thin, blue, and brightest where the Sun shines through it from behind, as New Horizons saw it leaving (July 2015)
+const haze = new THREE.Mesh(new THREE.SphereGeometry(1.025, 96, 64), new THREE.ShaderMaterial({ ...add, uniforms: { sun: { value: new V3(1, 0, 0) } },
+  vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vW = normalize((modelMatrix * vec4(normal, 0.0)).xyz); gl_Position = projectionMatrix * mv; }',
+  fragmentShader: 'uniform vec3 sun; varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ float f = 1.0 - abs(dot(vN, vV)); float lit = smoothstep(-0.35, 0.5, dot(vW, sun)); float a = pow(f, 4.5) * (0.08 + 0.75 * lit); gl_FragColor = vec4(vec3(0.42,0.62,1.0) * a, a); }' }));
+scene2.add(haze); haze.scale.setScalar(1);
+const charon = new THREE.Mesh(new THREE.SphereGeometry(606 / 1188, 48, 32), new THREE.MeshStandardMaterial({ color: 0x6c6a6a, roughness: 1 })); charon.position.set(-19591 / 1188, 0, 0); plutoMesh.add(charon); // over the sub-Charon point, opposite Sputnik
+const sun2 = new THREE.DirectionalLight(0xfff0e0, 2.4); scene2.add(sun2); scene2.add(new THREE.AmbientLight(0xffffff, 0.01));
+const sunStar = new THREE.Group(); sunStar.add(sprite(0xffc890, 0.05, 0.9), sprite(0xff9a50, 0.22, 0.12)); scene2.add(sunStar);
+const mk2 = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3)).setAttribute('color', new THREE.Float32BufferAttribute([0, 0, 0], 3)), MK.material); mk2.frustumCulled = false; scene2.add(mk2);
+const townPts = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 0.006, map: glowTex, vertexColors: true, ...add })); plutoMesh.add(townPts);
+// the pole: IAU, RA 132.993 Dec -6.163 (Pluto spins backward, axis 119.6 degrees to its orbit); Tombaugh at the heart's west edge (~18N)
+const POLE = (() => { const ra = 132.993 * d2r, de = -6.163 * d2r, eps = 23.4392911 * d2r, q = [Math.cos(de) * Math.cos(ra), Math.cos(de) * Math.sin(ra), Math.sin(de)]; return E2T(q[0], Math.cos(eps) * q[1] + Math.sin(eps) * q[2], -Math.sin(eps) * q[1] + Math.cos(eps) * q[2]).normalize(); })();
+const TOWN_L = new V3(Math.cos(18 * d2r) * Math.cos(-24 * d2r), Math.sin(18 * d2r), -Math.cos(18 * d2r) * Math.sin(-24 * d2r)).normalize(); // the map's L=-24, B=+18
+let SUNDIR = new V3(), CAMDIR = new V3(), CAMUP = new V3(), FEND = new V3();
+const PHASE = (Q.has('phase') ? +Q.get('phase') : 126) * d2r, FOVEND = Q.has('fov') ? +Q.get('fov') : 50, SUNF = Q.has('sunf') ? +Q.get('sunf') : 0.44, TILT = (Q.has('tilt') ? +Q.get('tilt') : -12) * d2r; // ?phase= the angle Sun-Pluto-camera (more: less daylight, the Sun further into frame)
+function setPluto(dir0) {
+  SUNDIR.copy(P.pluto.g.position).negate().normalize(); haze.material.uniforms.sun.value.copy(SUNDIR); sun2.position.copy(SUNDIR).multiplyScalar(100); sunStar.position.copy(SUNDIR).multiplyScalar(4e5);
+  // turn Pluto on its real axis until the town is just before sunrise (it spins right-handed about this pole)
+  const a1 = new V3().crossVectors(POLE, new V3(0, 1, 0)).normalize(), a2 = new V3().crossVectors(POLE, a1), basis = (phi) => { const A = a1.clone().multiplyScalar(Math.cos(phi)).addScaledVector(a2, Math.sin(phi)); return new THREE.Matrix4().makeBasis(A, POLE, new V3().crossVectors(A, POLE)); };
+  // the ending mirrors the opening (2026-10-07: Pluto "doesnt feel connected to the rest of the solar system like earth does"): the
+  // camera stays on the wide shot's side of Pluto (no swing), turned from the Sun by the phase angle, and frames Pluto with the Sun in it
+  const d0 = (dir0 || wideLook.clone().addScaledVector(wideDir, WIDE[2]).sub(P.pluto.g.position)).clone().normalize(), perp = d0.clone().addScaledVector(SUNDIR, -d0.dot(SUNDIR)).normalize();
+  CAMDIR.copy(SUNDIR).multiplyScalar(Math.cos(PHASE)).addScaledVector(perp, Math.sin(PHASE)).normalize();
+  // Pluto turned on its real axis until the town sits on the terminator just before sunrise
+  const pick = (rising) => { let best = 0, err = 9; for (let i = 0; i < 3600; i++) { const phi = i / 3600 * Math.PI * 2, t = TOWN_L.clone().applyMatrix4(basis(phi)), t2 = TOWN_L.clone().applyMatrix4(basis(phi + 0.01)), el = Math.asin(t.dot(SUNDIR)) / d2r, el2 = Math.asin(t2.dot(SUNDIR)) / d2r;
+    if ((el2 > el) === rising && Math.abs(el + 3) < err) { err = Math.abs(el + 3); best = phi; } } return best; };
+  const best = pick(true); // dawn: the heart, east of the town, is in the daylight on the crescent
+  plutoMesh.quaternion.setFromRotationMatrix(basis(best));
+  const town = TOWN_L.clone().applyMatrix4(basis(best));
+  // the end frame: looking between Pluto and the Sun, the two on one horizontal line (the Sun on the right), tilted a little
+  FEND.copy(CAMDIR).negate().lerp(SUNDIR, SUNF).normalize();
+  CAMUP.crossVectors(SUNDIR, CAMDIR.clone().negate()).normalize(); if (SUNDIR.dot(new V3().crossVectors(FEND, CAMUP)) < 0) CAMUP.negate(); CAMUP.applyAxisAngle(FEND, TILT);
+  // the town: a few hundred dim lights, as a small town would look from orbit (2026-10-07: no glow)
+  const e1 = new V3().crossVectors(TOWN_L, new V3(0, 1, 0)).normalize(), e2 = new V3().crossVectors(e1, TOWN_L), pts = [], cols = [], c = new THREE.Color();
+  const put = (u, v, hex, k) => { const q = TOWN_L.clone().addScaledVector(e1, u).addScaledVector(e2, v).normalize().multiplyScalar(1.002); pts.push(q.x, q.y, q.z); c.set(hex).multiplyScalar(k); cols.push(c.r, c.g, c.b); };
+  for (let r = 0; r < 5; r++) { const an = r / 5 * Math.PI * 2 + 0.3, len = 0.016 + (r % 2) * 0.012; for (let i = 0; i < 16; i++) { const t = Math.random() * len; put(Math.cos(an) * t, Math.sin(an) * t, 0xffc890, 0.25 + Math.random() * 0.25); } }
+  for (let i = 0; i < 90; i++) { const rr = Math.pow(Math.random(), 1.8) * 0.016, an = Math.random() * Math.PI * 2; put(Math.cos(an) * rr * 1.3, Math.sin(an) * rr, 0xffb070, 0.2 + Math.random() * 0.3); }
+  put(0, 0, 0xe8f0ff, 0.6);
+  townPts.geometry.dispose(); townPts.geometry = new THREE.BufferGeometry(); townPts.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); townPts.geometry.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+}
+
+// ═══ sound: every sound synthesized here (rule 9). Round 2 (2026-10-07: "it doesnt convey the gravity and scale and heft of an interstellar
+// spectacle"): a score, not effects. Two characters to pick from (S switches, ?sfx=abyss): "organ", pipe-organ chords in the spirit of
+// Interstellar over a sub-bass floor and a 9 s dark hall; "abyss", detuned brass-like drones and a throat-like growl. The opening's chord
+// grows with the view and resolves into a braam when the system is whole; the flight is a Shepard tone (it rises forever) over a rumble;
+// the arrival is a reversed swell into a deep impact, then a cold high chord. M mutes.
+const Snd = (() => {
+  let ac = null, master, dry, wet, white, brown, shaper, set = Q.get('sfx') === 'abyss' ? 'abyss' : 'organ', muted = false;
+  let chord = null, sub = null, beam = null, flightV = null, near = 0, wide = 0, phase = 0;
+  const N = (n) => 27.5 * Math.pow(2, n / 12); // semitones above A0
+  const CH = { open: [12, 19, 24, 27, 31], whole: [8, 15, 20, 24, 27, 32, 36], flight: [10, 17, 22, 26, 29, 34], cold: [27, 34, 39, 43] }; // the cold chord now C3-E4 (it was C5-E6) // Am, F(add9), G, C high
+  const lin = (g, v, t, d = 0.05) => g.gain.setTargetAtTime(v, t, d);
+  function init() {
+    if (ac) { ac.resume(); return; }
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    const lim = ac.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.003; lim.release.value = 0.3; lim.connect(ac.destination);
+    master = ac.createGain(); master.gain.value = 0.7; master.connect(lim);
+    if (PROF) { const an = ac.createAnalyser(); an.fftSize = 2048; lim.connect(an); const buf = new Float32Array(2048); let pk = 0, ss = 0, n = 0; setInterval(() => { an.getFloatTimeDomainData(buf); for (const x of buf) { pk = Math.max(pk, Math.abs(x)); ss += x * x; n++; } }, 50); setInterval(() => { console.log('level', (performance.now() / 1000).toFixed(1), (20 * Math.log10(Math.sqrt(ss / Math.max(1, n)) + 1e-9)).toFixed(1), 'dB rms, peak', (20 * Math.log10(pk + 1e-9)).toFixed(1)); pk = ss = n = 0; }, 500); }
+    // a dark hall: 9 s, highs dying faster than lows, a little pre-delay
+    const len = ac.sampleRate * 9, ir = ac.createBuffer(2, len, ac.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < len; i++) { const t = i / len, k = 0.02 + 0.9 * t; lp += k * ((Math.random() * 2 - 1) - lp); d[i] = lp * Math.pow(1 - t, 2.2) * Math.min(1, i / (ac.sampleRate * 0.05)); } }
+    const conv = ac.createConvolver(); conv.buffer = ir; const pre = ac.createDelay(); pre.delayTime.value = 0.04; pre.connect(conv); conv.connect(master);
+    wet = ac.createGain(); wet.gain.value = 0.9; wet.connect(pre); dry = ac.createGain(); dry.gain.value = 0.55; dry.connect(master);
+    white = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate); brown = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate);
+    { const w = white.getChannelData(0), b = brown.getChannelData(0); let l = 0; for (let i = 0; i < w.length; i++) { w[i] = Math.random() * 2 - 1; l = (l + 0.02 * w[i]) / 1.02; b[i] = l * 3.5; } }
+    shaper = (amt) => { const ws = ac.createWaveShaper(), c = new Float32Array(2048); for (let i = 0; i < 2048; i++) { const x = i / 1024 - 1; c[i] = Math.tanh(x * amt) / Math.tanh(amt); } ws.curve = c; return ws; };
+    // the floor: a sub that never leaves
+    sub = mkOsc('sine', N(0)); sub.g = ac.createGain(); sub.g.gain.value = 0; sub.connect(sub.g); sub.g.connect(dry); sub.start();
+    // Earth's beam: a glassy cluster, slowly beating, only while you're near it
+    beam = ac.createGain(); beam.gain.value = 0; beam.connect(dry); beam.connect(wet);
+    for (const [f, a] of [[N(48), 0.03], [N(48) * 1.0035, 0.03], [N(55), 0.02], [N(60), 0.012], [N(67), 0.006]]) { const o = mkOsc('sine', f), g = ac.createGain(); g.gain.value = a; o.connect(g); g.connect(beam); o.start(); }
+    // the flight: a Shepard tone (eight octaves gliding up under a bell-shaped window: it rises and never arrives), a rumble, air
+    { const g = ac.createGain(); g.gain.value = 0; g.connect(dry); g.connect(wet); const vs = [];
+      for (let i = 0; i < 8; i++) { const o = mkOsc('triangle', 30), og = ac.createGain(); og.gain.value = 0; o.connect(og); og.connect(g); o.start(); vs.push({ o, og, i }); }
+      const rum = src(brown), rl = ac.createBiquadFilter(); rl.type = 'lowpass'; rl.frequency.value = 90; const rg = ac.createGain(); rg.gain.value = 0; rum.connect(rl); rl.connect(rg); rg.connect(dry); rum.start();
+      const air = src(white), ab = ac.createBiquadFilter(); ab.type = 'bandpass'; ab.Q.value = 0.7; ab.frequency.value = 700; const agn = ac.createGain(); agn.gain.value = 0; air.connect(ab); ab.connect(agn); agn.connect(dry); agn.connect(wet); air.start();
+      flightV = { g, vs, rg, agn, ab }; }
+    setChord('open', 6, 0.0);
+  }
+  const mkOsc = (type, f) => { const o = ac.createOscillator(); o.type = type; o.frequency.value = f; return o; };
+  const src = (buf) => { const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; return s; };
+  const organWave = () => { const h = [0, 1, 0.62, 0.32, 0.46, 0.1, 0.26, 0.04, 0.09, 0, 0.03, 0, 0.04, 0, 0, 0, 0.05], re = new Float32Array(h.length), im = Float32Array.from(h); return ac.createPeriodicWave(re, im); };
+  // one note of the bed, in the chosen character
+  function note(f, out, vel) {
+    const g = ac.createGain(); g.gain.value = vel; g.connect(out); const oscs = [];
+    if (set === 'organ') { const w = organWave(); for (const dt of [-4, 4]) { const o = mkOsc('sine', f); o.setPeriodicWave(w); o.detune.value = dt; o.connect(g); oscs.push(o); } }
+    else { for (const dt of [-11, 0, 9]) { const o = mkOsc('sawtooth', f); o.detune.value = dt; const og = ac.createGain(); og.gain.value = 0.5; o.connect(og); og.connect(g); oscs.push(o); } }
+    oscs.forEach((o) => o.start()); return { g, stop: (t) => oscs.forEach((o) => o.stop(t)) };
+  }
+  function setChord(name, fade = 4, level = 0.0) {
+    const t = ac.currentTime, old = chord;
+    const out = ac.createGain(); out.gain.value = 0; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = set === 'abyss' ? 4 : 0.5; lp.frequency.value = set === 'abyss' ? 260 : 500; lp.connect(out); out.connect(dry); out.connect(wet);
+    const notes = CH[name].map((n, k) => note(N(n), lp, (set === 'organ' ? 0.11 : 0.07) / (1 + k * 0.18)));
+    let growl = null;
+    if (set === 'abyss') { const n = src(brown), b1 = ac.createBiquadFilter(), b2 = ac.createBiquadFilter(); b1.type = b2.type = 'bandpass'; b1.frequency.value = 230; b2.frequency.value = 640; b1.Q.value = b2.Q.value = 6; const gg = ac.createGain(); gg.gain.value = 0.5; n.connect(b1); n.connect(b2); b1.connect(gg); b2.connect(gg); gg.connect(lp); n.start(); growl = n;
+      const l = mkOsc('sine', 0.07), lg = ac.createGain(); lg.gain.value = 60; l.connect(lg); lg.connect(b1.frequency); l.start(); }
+    out.gain.setTargetAtTime(level, t, fade / 3);
+    chord = { out, lp, notes, growl, name };
+    if (old) { old.out.gain.setTargetAtTime(0, t, fade / 3); const end = t + fade * 2.5; old.notes.forEach((n) => n.stop(end)); if (old.growl) old.growl.stop(end); }
+    sub.frequency.setTargetAtTime(N(CH[name][0]), t, 1.5); // the chord's root (an octave lower sat near 22 Hz: no speaker plays it, and it ate the headroom)
+  }
+  const on = () => ac && ac.state === 'running' && !muted;
+  // the braam: detuned saws on a root, its octaves and fifth, through a shaper; a filter that opens fast and closes slow; a sub that drops;
+  // a blast of brown noise. Low roots only (2026-10-07: the arrival's high shimmer was "a little annoying how long it goes and how high it is")
+  function braam(t, root, level = 0.34, len = 7, bend = 1) {
+    const g = ac.createGain(); g.gain.value = 0; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2; const sh = shaper(set === 'abyss' ? 5 : 2.5);
+    for (const [mul, dt] of [[1, -9], [1, 8], [2, -6], [2, 7], [3, 0], [4, 5]]) { const o = mkOsc('sawtooth', root * mul); o.detune.value = dt; if (bend !== 1) o.frequency.exponentialRampToValueAtTime(root * mul * bend, t + len * 0.6); o.connect(sh); o.start(t); o.stop(t + len + 2); }
+    sh.connect(lp); lp.connect(g); g.connect(dry); g.connect(wet);
+    lp.frequency.setValueAtTime(110, t); lp.frequency.exponentialRampToValueAtTime(1500, t + 0.42); lp.frequency.exponentialRampToValueAtTime(240, t + len * 0.7);
+    env(g, t, 0.18, (set === 'abyss' ? 1.25 : 1) * level, len);
+    const s = mkOsc('sine', root), sg = ac.createGain(); s.frequency.setValueAtTime(root, t); s.frequency.exponentialRampToValueAtTime(root * 0.62, t + len * 0.6); s.connect(sg); sg.connect(dry); env(sg, t, 0.08, Math.min(1, level * 2.8), len * 0.7); s.start(t); s.stop(t + len);
+    const nz = src(brown), nl = ac.createBiquadFilter(); nl.type = 'lowpass'; nl.frequency.value = 220; const ng = ac.createGain(); nz.connect(nl); nl.connect(ng); ng.connect(dry); ng.connect(wet); env(ng, t, 0.2, Math.min(0.8, level * 1.8), len * 0.45); nz.start(t); nz.stop(t + len);
+  }
+  const env = (g, t0, a, peak, d) => { g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + d); };
+  return {
+    init() { init(); braam(ac.currentTime + 0.15, N(12), 0.16, 8); }, bloomed: false, labelled: false,
+    mute() { if (!ac) return; muted = !muted; master.gain.setTargetAtTime(muted ? 0 : 0.7, ac.currentTime, 0.05); },
+    duck(d) { if (!ac) return; master.gain.setTargetAtTime(d || muted ? 0 : 0.7, ac.currentTime, d ? 0.25 : 0.8); }, // the game's title: quiet while you play, back when you return
+    toggle() { if (!ac) return; set = set === 'organ' ? 'abyss' : 'organ'; if (chord) setChord(chord.name, 2, chord.out.gain.value || 0.2); return set; },
+    reset() { this.bloomed = false; this.labelled = false; if (ac) setChord('open', 3, 0.05); },
+    // the opening: the chord grows and brightens as the view widens; the beam's cluster while near Earth
+    scene(n, w) { if (!on()) return; const t = ac.currentTime; near = n; wide = w;
+      lin(beam, 0.9 * n, t, 0.4); lin(chord.out, 0.05 + 0.26 * w * w, t, 0.6); chord.lp.frequency.setTargetAtTime((set === 'abyss' ? 260 : 450) + (set === 'abyss' ? 900 : 2600) * w * w, t, 0.8); lin(sub.g, 0.13 * w * w, t, 0.8); },
+    // the whole system: a braam into the full chord
+    bloom() { this.bloomed = true; if (!on()) return 0; const t0 = ac.currentTime, t = t0 + 0.32, root = N(CH.whole[0]); // a beat of near-silence before the hit: weight is contrast
+      chord.out.gain.setTargetAtTime(0.004, t0, 0.05); lin(sub.g, 0, t0, 0.05);
+      braam(t, root, 0.34, 7);
+      setTimeout(() => { setChord('whole', 2.5, 0.15); chord.lp.frequency.setTargetAtTime(set === 'abyss' ? 1200 : 3200, ac.currentTime, 1); lin(sub.g, 0.1, ac.currentTime, 1.5); }, 320); return 0; },
+    key(k = 1) { if (!on()) return; const t = ac.currentTime + 0.005, n = src(white), bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2200 + Math.random() * 1400; bp.Q.value = 1.1; const g = ac.createGain(); n.connect(bp); bp.connect(g); g.connect(dry); env(g, t, 0.001, 0.18 * k, 0.03); n.start(t, Math.random()); n.stop(t + 0.06);
+      const o = mkOsc('sine', 140 + Math.random() * 30), g2 = ac.createGain(); o.frequency.exponentialRampToValueAtTime(70, t + 0.05); o.connect(g2); g2.connect(dry); g2.connect(wet); env(g2, t, 0.002, 0.3 * k, 0.07); o.start(t); o.stop(t + 0.12); },
+    tick(f = 1600, k = 1) { if (!on()) return; const t = ac.currentTime, o = mkOsc('sine', f), g = ac.createGain(); o.connect(g); g.connect(dry); g.connect(wet); env(g, t, 0.002, 0.05 * k, 0.06); o.start(t); o.stop(t + 0.1); },
+    select() { if (!on()) return; const t = ac.currentTime; [[N(60), 0], [N(67), 0.08]].forEach(([f, d]) => { const o = mkOsc('sine', f), g = ac.createGain(); o.connect(g); g.connect(dry); g.connect(wet); env(g, t + d, 0.004, 0.07, 0.3); o.start(t + d); o.stop(t + d + 0.5); }); },
+    // the jump: a reversed swell into the flight's chord
+    go() { if (!on()) return; const t = ac.currentTime, n = src(white), hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.setValueAtTime(400, t); hp.frequency.exponentialRampToValueAtTime(4000, t + 1.4); const g = ac.createGain(); n.connect(hp); hp.connect(g); g.connect(wet); g.connect(dry);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 1.4); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.8); n.start(t); n.stop(t + 2);
+      lin(beam, 0, t, 0.3); setChord('flight', 3, 0.1); braam(t + 0.05, N(10), 0.26, 6, 0.84); },
+    flight(speed) { if (!on()) return; const t = ac.currentTime, sp = Math.min(1.2, speed), F = flightV; phase = (phase + sp * 0.012) % 1;
+      F.vs.forEach((v) => { const oct = (v.i + phase) % 8, f = 24 * Math.pow(2, oct), x = (oct - 4) / 1.6; v.o.frequency.setTargetAtTime(f, t, 0.02); v.og.gain.setTargetAtTime(Math.exp(-x * x) * 0.09, t, 0.05); });
+      lin(F.g, 0.6 * Math.min(1, sp * 1.4), t, 0.15); lin(F.rg, 0.4 * sp, t, 0.1); lin(F.agn, 0.07 * sp, t, 0.1); F.ab.frequency.setTargetAtTime(500 + 1800 * sp, t, 0.1); },
+    // the arrival: a deep impact under a reversed cymbal, then Pluto's cold chord
+    arrive() { if (!on()) return; const t0 = ac.currentTime, t = t0 + 0.34; // the flight sucks out, then the hit
+      lin(flightV.g, 0, t0, 0.06); lin(flightV.rg, 0, t0, 0.08); lin(flightV.agn, 0, t0, 0.06); chord.out.gain.setTargetAtTime(0.003, t0, 0.05);
+      braam(t, N(3), 0.4, 5.5);
+      setTimeout(() => setChord('cold', 5, 0.07), 340); lin(sub.g, 0.08, t + 1, 3); sub.frequency.setTargetAtTime(N(3), t, 2); },
+    update() {},
+  };
+})();
+
+// ═══ the camera ═══
+const ui = Object.fromEntries(['press', 'logo', 'term', 'stamp', 'foot', 'where', 'again', 'rate', 'epoch', 'typed', 'boot', 'tgt'].map((k) => [k, root.getElementById(k)]));
+ui.logo.dataset.v = Q.get('logo') || '1';
+// one prompt (2026-10-07: "Why are there two press any keys now...?"): a browser starts sound only on a key, so the title waits on black
+// with the logo and PRESS ANY KEY; that key starts the sound and the opening, which then runs on by itself to Pluto (any key skips ahead)
+if (STILL || Q.has('nogate')) { ui.boot.classList.add('gone'); ui.press.style.opacity = 0; } else for (const k of ['stamp', 'foot']) ui[k].style.opacity = 0;
+const labels = PL.filter((o) => !['mercury', 'venus', 'mars'].includes(o.k)).map((o) => { const d = document.createElement('div'); d.className = 'lab' + (o.k === 'pluto' || o.k === 'earth' ? ' hi' : ''); d.innerHTML = `${o.k === 'pluto' ? 'pluto · tombaugh' : o.k}<small></small>`; root.getElementById('ui').appendChild(d); return { o, d, s: d.querySelector('small') }; }); // the inner three sit inside Earth's label at this scale
+const headLab = document.createElement('div'); headLab.className = 'head'; headLab.textContent = '→ cygnus · 246 km/s'; root.getElementById('ui').appendChild(headLab);
+const WIDE = (Q.get('wide') || '108,28').split(',').map(Number); // azimuth, elevation (degrees); the distance is worked out
+const wideDir = new V3(Math.cos(WIDE[1] * d2r) * Math.cos(WIDE[0] * d2r), Math.sin(WIDE[1] * d2r), Math.cos(WIDE[1] * d2r) * Math.sin(WIDE[0] * d2r)), wideLook = new V3();
+function frameWide() { // the Sun in the middle, seen side-on to Pluto; the distance worked out so Pluto sits at 92% of the half-width: barely in frame
+  const fwd = wideDir.clone().negate(), R = new V3().crossVectors(fwd, new V3(0, 1, 0)).normalize(), pp = P.pluto.g.position, tanH = Math.tan(cam.fov * d2r / 2) * cam.aspect;
+  wideLook.set(0, 0, 0); WIDE[2] = Math.abs(pp.dot(R)) / (0.92 * tanH) + pp.dot(wideDir);
+}
+const easeIO = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, clamp01 = (x) => Math.max(0, Math.min(1, x)), sm = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const PULL = 16, HOLD = 9, D0 = RE * 7, FLY = 8, ARC = Q.has('arc') ? +Q.get('arc') * d2r : -0.25;
+const GATE = !STILL && !Q.has('nogate'); let state = STILL === 'wide' ? 'wide' : GATE ? 'boot' : 'pull', T = STILL === 'wide' ? PULL : 0, fT = 0, flight = null, active = 1, vis = 1, tailK = 0;
+const camPos = new V3(), camLook = new V3();
+function go() {
+  if (state !== 'pull' && state !== 'wide') return; state = 'fly'; Snd.go(); fT = 0;
+  const pp = P.pluto.g.position; flight = { from: cam.position.clone(), look0: camLook.clone(), d0: cam.position.distanceTo(pp), dir0: cam.position.clone().sub(pp).normalize(), visT: 1 }; setPluto(flight.dir0);
+  for (const k of ['press', 'foot']) ui[k].style.opacity = 0; ui.logo.style.opacity = 0; // the readouts stay through the flight, counting down
+}
+function arrive() { // in steps: the logo, then the prompt typing, then the output printed line by line, then where you are
+  state = 'menu'; ui.logo.classList.add('small'); Snd.arrive(); ui.stamp.style.opacity = 0;
+  buildRows(); const outLines = [...ui.term.querySelectorAll('.dim, .row, .ps2')]; outLines.forEach((l) => l.classList.add('hid'));
+  setTimeout(() => { ui.logo.style.opacity = 1; }, 200);
+  setTimeout(() => { ui.term.classList.add('on'); const s = 'counterstance --help'; let i = 0; ui.typed.textContent = '';
+    const iv = setInterval(() => { ui.typed.textContent = s.slice(0, ++i); Snd.key(0.5); if (i >= s.length) { clearInterval(iv);
+      setTimeout(() => { Snd.key(0.9); outLines.forEach((l, j) => setTimeout(() => { l.classList.remove('hid'); Snd.tick(1500 + j * 90, 0.35); }, 120 + j * 70)); }, 260); } }, 48 + Math.random() * 30); }, 900);
+  setTimeout(() => { ui.where.classList.add('on'); ui.again.classList.add('on'); }, 2600);
+}
+function reset() { state = 'pull'; T = 0; active = 1; Snd.reset(); flight = null; cam.fov = cam2.fov = 36; cam.updateProjectionMatrix(); cam2.updateProjectionMatrix(); ui.stamp.style.opacity = 1; cam.up.set(0, 1, 0); ui.logo.classList.remove('small'); ui.logo.style.opacity = 1; ui.term.classList.remove('on'); ui.where.classList.remove('on'); ui.again.classList.remove('on'); for (const k of ['stamp', 'foot']) ui[k].style.opacity = 1; }
+function boot() { if (state !== 'boot') return; Snd.init(); state = 'pull'; T = 0; ui.boot.classList.add('gone'); ui.press.style.opacity = 0; for (const k of ['stamp', 'foot']) ui[k].style.opacity = 1; Snd.key(1); }
+ui.again.addEventListener('pointerdown', (e) => { e.stopPropagation(); reset(); });
+
+// everything but the sky in one group, moved each frame so the camera sits at the origin: Earth is 1 AU out and the camera a few Earth
+// radii from it, and the GPU's 32-bit floats can't hold that difference steadily (2026-10-07: "Earth is shaking alot")
+const world = new THREE.Group(); for (const o of [...scene.children]) if (o !== sky) world.add(o); scene.add(world);
+const composer = new EffectComposer(renderer), rp = new RenderPass(scene, cam); composer.addPass(rp);
+const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.8, 0.5, 0.55); composer.addPass(bloom); composer.addPass(new OutputPass());
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); composer.setSize(w, h); if (Q.has('bloom')) bloom.setSize(w * DPR * +Q.get('bloom'), h * DPR * +Q.get('bloom')); for (const c of [cam, cam2]) { c.aspect = w / h; c.updateProjectionMatrix(); } }
+window.addEventListener('resize', resize); resize();
+updatePlanets(YEAR, 0); frameWide();
+// Pluto's scene drawn once in the first frame, then drawn over: the GPU builds its pipelines on the first real draw, not on compile, and
+// building them at the hand-over stalled it (~2 s in the profile, 2026-10-07)
+setPluto(); cam2.position.copy(CAMDIR).multiplyScalar(4); cam2.lookAt(0, 0, 0); let warm = true;
+
+let last = performance.now();
+const rateTxt = (r) => r < 1 / 31557600 * 1.5 ? 'real time' : r < 1 / 525960 ? `${(r * 525960).toFixed(1)} min/s` : r < 1 / 365.25 ? `${(r * 8766).toFixed(r * 8766 < 10 ? 1 : 0)} h/s` : r < 0.1 ? `${(r * 365.25).toFixed(0)} d/s` : `1 yr / ${(1 / r).toFixed(0)} s`;
+function frame(now) {
+  if (!shown) { running = false; return; }
+  const dt = Math.min(0.05, (now - last) / 1000); if (PROF) window.__ft.push(now - last); last = now;
+  let rate = 0, tailA = 0; vis += ((state === 'pull' || state === 'wide' ? 1 : flight ? flight.visT : 0) - vis) * Math.min(1, dt * 4); // orbits, trails and labels fade with the distance to Pluto
+  if (state === 'boot') { /* black until the first key */ }
+  else if (state === 'pull' || state === 'wide') {
+    T += dt; const u = clamp01(T / PULL); if (u >= 1) state = 'wide';
+    rate = Math.exp(Math.log(1 / 8766) + (Math.log(0.1) - Math.log(1 / 8766)) * sm(0.15, 0.9, u)); // an hour a second near Earth, a year in ten seconds wide
+    tailA = tailK = sm(0.6, 1, u);
+    YEAR += dt * rate; helio(P.earth.el, YEAR, P.earth.g.position); // Earth moved first, then the camera placed on it (it was the other
+    // way round: the camera aimed at last frame's Earth, a frame's orbital motion behind, which shook as frame times varied: 2026-10-07)
+    const e = P.earth.g.position, away = e.clone().normalize(), dirE = away.clone().addScaledVector(new V3(0, 1, 0), 0.32).addScaledVector(new V3().crossVectors(away, new V3(0, 1, 0)).normalize(), 0.42).normalize();
+    const k = easeIO(u), dist = D0 * Math.pow(WIDE[2] / D0, k), s = sm(0.08, 1, dist / Math.max(1e-9, wideLook.distanceTo(e))), dir = dirE.clone().lerp(wideDir, sm(0.15, 1, u)).normalize(); // the look point moves only once the view is wide enough to hold the move
+    camLook.copy(e).lerp(wideLook, s); camPos.copy(camLook).addScaledVector(dir, dist);
+    if (state === 'wide' && T > PULL + HOLD && !STILL) { go(); }
+    else if (state === 'wide') { const a = Math.sin((T - PULL) * 0.05) * 0.05; camPos.copy(wideLook).addScaledVector(wideDir.clone().applyAxisAngle(new V3(0, 1, 0), a), WIDE[2]); }
+    active = 1; Snd.scene(1 - sm(0.02, 0.3, u), u, state === 'wide' && !Snd.bloomed ? Snd.bloom() : 0);
+  } else if (state === 'fly' || state === 'menu') {
+    // one move, start to finish (it was two, the first ending at a standstill and the second starting at speed: the jump). Distances
+    // ease in log space; the hand-over to Pluto's scene happens at 20000 Pluto radii, where Pluto is a dot in both
+    // the arrival (2026-10-07: "The last 1-2 seconds ... camera work needs improvement"): the ease settles long instead of stopping, the
+    // camera arcs round Pluto through the last part so the terminator sweeps across, and it keeps drifting once there
+    fT += dt; const u = clamp01(fT / FLY), f = Math.pow(sm(0, 1, u), 1.6), k = 1 - (1 - f) * (1 - f), pp = P.pluto.g.position, R = P.pluto.r, dist = flight.d0 * Math.pow(3.3 * R / flight.d0, k);
+    // the arc is only ever close in: the approach aims at the arc's start, and the arc unwinds in the last stretch (it ramped up mid-flight,
+    // with the camera far out, and swung the whole system across the screen: "a very violent camera shift", 2026-10-07)
+    const idle = Math.max(0, fT - FLY), arc = ARC * (1 - sm(0.62, 1, u)) + Math.sin(idle * 0.06) * 0.06 * sm(0, 4, idle);
+    const dir = flight.dir0.clone().lerp(CAMDIR.clone().applyAxisAngle(CAMUP, ARC), sm(0, 0.7, u)).normalize().applyAxisAngle(CAMUP, arc - ARC), up = new V3(0, 1, 0).lerp(CAMUP, sm(0.2, 0.9, u)).normalize();
+    // one viewing direction for both cameras, so the hand-over between the scenes can't turn the view (it snapped at 567 degrees a second)
+    const toPluto = dir.clone().negate(), fEnd = toPluto.clone().lerp(SUNDIR, SUNF).normalize();
+    const F = pp.clone().addScaledVector(dir, dist).negate().add(flight.look0).normalize().lerp(toPluto, sm(0, 0.5, u)).normalize().lerp(fEnd, sm(0.5, 1, u)).normalize();
+    flight.visT = sm(Math.log(0.25), Math.log(5), Math.log(dist)); flight.dist = dist;
+    { const f = 36 + (FOVEND - 36) * sm(0.45, 1, u); if (cam.fov !== f) { cam.fov = cam2.fov = f; cam.updateProjectionMatrix(); cam2.updateProjectionMatrix(); } }
+    rate = Math.exp(Math.log(1 / 31557600) + (Math.log(0.1) - Math.log(1 / 31557600)) * flight.visT); YEAR += dt * rate; // time slows back to real time as you arrive: the opening, mirrored
+    Snd.flight(Math.abs(Math.log(dist) - (flight.lnd ?? Math.log(dist))) / Math.max(dt, 1e-3) / 4); flight.lnd = Math.log(dist);
+    active = dist > 20000 * R ? 1 : 2;
+    if (active === 1) { camPos.copy(pp).addScaledVector(dir, dist); camLook.copy(camPos).add(F); cam.up.copy(up); }
+    else { cam2.position.copy(dir).multiplyScalar(dist / R); cam2.up.copy(up); cam2.lookAt(cam2.position.clone().add(F)); sky2.position.copy(cam2.position);
+      const px = 1 / (dist / R) / Math.tan(cam2.fov * d2r / 2) * innerHeight * DPR / 2, mkK = Math.max(0, Math.min(1, (3 - px) / 2)), c = new THREE.Color(P.pluto.col).multiplyScalar(mkK); mk2.geometry.attributes.color.setXYZ(0, c.r, c.g, c.b); mk2.geometry.attributes.color.needsUpdate = true; }
+    if (state === 'fly' && u >= 0.88) arrive();
+    plutoMesh.rotateOnWorldAxis(POLE, -dt * 0.0004);
+  }
+  if (active === 1) {
+    updatePlanets(YEAR, tailK * vis); for (const o of PL) P[o.k].ol.material.opacity = P[o.k].ol0 * vis; cam.position.copy(camPos); cam.lookAt(camLook);
+    sunHalo.material.opacity = 0.12 * sm(0.002, 0.05, cam.position.length());
+    sky.position.copy(cam.position); rp.scene = scene; rp.camera = cam;
+    const show = (state === 'wide' || state === 'pull') ? sm(0.75, 1, T / PULL) : vis; if (show > 0.05 && !Snd.labelled) { Snd.labelled = true; labels.forEach((l, j) => setTimeout(() => Snd.tick(1700 - j * 80, 0.25), j * 110)); } // labels and the heading, once the system is in view
+    for (const l of labels) { const pp = P[l.o.k].g.position, v = pp.clone().project(cam); l.s.textContent = `r = ${pp.length().toFixed(pp.length() < 2 ? 2 : 1)} au`; l.d.style.opacity = show; l.d.style.left = (v.x * 0.5 + 0.5) * innerWidth + 'px'; l.d.style.top = (-v.y * 0.5 + 0.5) * innerHeight + 'px'; l.d.style.transform = v.x > 0.6 ? 'translate(calc(-100% - 8px), -50%)' : ''; l.d.style.textAlign = v.x > 0.6 ? 'right' : ''; } // near the right edge, the label goes on the left
+    { const v = HEAD.clone().multiplyScalar(14).project(cam); headLab.style.opacity = show; headLab.style.left = (v.x * 0.5 + 0.5) * innerWidth + 'px'; headLab.style.top = (-v.y * 0.5 + 0.5) * innerHeight + 'px'; }
+  } else { rp.scene = scene2; rp.camera = cam2; for (const l of labels) l.d.style.opacity = 0; headLab.style.opacity = 0; }
+  ui.rate.textContent = rate ? rateTxt(rate) : 'paused';
+  { const d = state === 'fly' ? (flight.dist || 0) : state === 'pull' ? cam.position.distanceTo(P.earth.g.position) : cam.position.length(), name = state === 'fly' ? 'pluto' : state === 'pull' && T < PULL * 0.6 ? 'earth' : 'sol';
+    ui.tgt.textContent = `${name} · ${d < 0.01 ? Math.round(d * AU_KM).toLocaleString('en') + ' km' : d.toFixed(d < 10 ? 3 : 1) + ' au'}`; } ui.epoch.textContent = YEAR.toFixed(3);
+  if (warm) { warm = false; rp.scene = scene2; rp.camera = cam2; composer.render(); // and the whole system once from the wide shot, for the same reason
+    const wc = cam.clone(); wc.position.copy(wideLook).addScaledVector(wideDir, WIDE[2]); wc.lookAt(wideLook); wc.updateMatrixWorld(); tailK = 1; updatePlanets(YEAR, 1); rp.scene = scene; rp.camera = wc; composer.render(); rp.camera = cam; tailK = 0; }
+  if (active === 1) { const cp = cam.position.clone(); world.position.copy(cp).negate(); sky.position.set(0, 0, 0); cam.position.set(0, 0, 0); cam.updateMatrixWorld(); const r0 = performance.now(); composer.render(); if (PROF && performance.now() - r0 > 50) console.log('slow render', Math.round(performance.now() - r0), 'ms at T', T.toFixed(2), 'progs', renderer.info.programs.length); cam.position.copy(cp); world.position.set(0, 0, 0); }
+  else composer.render();
+  Snd.update(dt);
+  requestAnimationFrame(frame);
+}
+
+    // ── the game's side ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+    function buildRows() { // from the old title's buttons: their words, whether they show, whether they work yet
+      const box = root.getElementById('rows'); if (!box) return;
+      const keep = rows[sel] && rows[sel].id;
+      rows = MENU.map(([id, cmd, flag]) => ({ id, cmd, flag, b: document.getElementById(id) })).filter((r) => r.b && !r.b.hidden);
+      box.innerHTML = rows.map((r, i) => { const d = r.b.querySelector('.mi-s'), k = r.b.querySelector('.mi-k'); return `<div class="row${r.b.disabled ? ' off' : ''}" data-i="${i}"><span> </span><b>${r.cmd}</b><span class="d">${(d && d.textContent || k && k.textContent || '').replace(/</g, '&lt;')}</span><span class="f">${r.flag.replace(/</g, '&lt;')}</span></div>`; }).join('');
+      box.querySelectorAll('.row').forEach((el) => { const i = +el.dataset.i;
+        el.addEventListener('pointerenter', () => { if (i !== sel) { select(i); Snd.tick(1400, 0.4); } });
+        el.addEventListener('pointerdown', (e) => { e.stopPropagation(); select(i); activate(i); }); });
+      const k = rows.findIndex((r) => r.id === keep); select(k >= 0 ? k : Math.max(0, rows.findIndex((r) => !r.b.disabled)));
+    }
+    function select(i) { if (!rows.length) return; sel = (i + rows.length) % rows.length; root.querySelectorAll('#rows .row').forEach((el, j) => { el.classList.toggle('on', j === sel); el.firstChild.textContent = j === sel ? '›' : ' '; }); }
+    function activate(i) { const r = rows[i]; if (!r || r.b.disabled) { Snd.tick(320, 0.6); return; } Snd.select(); r.b.click(); }
+    function fromGame() { if (state !== 'boot') return; boot(); Menu.unsplash(); if (typeof Touch !== 'undefined' && Touch.on && Touch.fullscreen) Touch.fullscreen(); }
+    function key(code) {
+      if (!Menu.ready) return true;
+      const arrow = code.startsWith('Arrow') || /^pad:1[2-5]$/.test(code);
+      if (state === 'boot') { if (!arrow) fromGame(); return true; }
+      if (state === 'pull' || state === 'wide') { if (!arrow) { Snd.key(1); go(); } return true; }
+      if (state === 'fly') return true;
+      if (code === 'KeyM') { Snd.mute(); return true; }
+      if (code === 'ArrowUp' || code === 'pad:12') { select(sel - 1); Snd.tick(1400, 0.4); return true; }
+      if (code === 'ArrowDown' || code === 'pad:13') { select(sel + 1); Snd.tick(1400, 0.4); return true; }
+      if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space' || code === 'pad:0') { activate(sel); return true; }
+      return false;
+    }
+    root.host.addEventListener('pointerdown', () => key('pointer'));
+    return {
+      show() { root.host.hidden = false; shown = true; Snd.duck(false); if (state === 'menu') buildRows(); if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } },
+      hide() { root.host.hidden = true; shown = false; Snd.duck(true); },
+      key, boot: fromGame, refresh() { if (state === 'menu') buildRows(); }, covers: () => shown,
+    };
+  }
+  return {
+    on: false,
+    init() {
+      if (api) return;
+      const fonts = document.createElement('link'); fonts.rel = 'stylesheet'; fonts.href = 'https://fonts.googleapis.com/css2?family=Michroma&family=Saira+Condensed:wght@400;500;600&family=JetBrains+Mono:wght@300;400;500;700&display=swap'; document.head.appendChild(fonts);
+      // the loading veil loses its seal (a prototype's, "a samurai story" it isn't): a prompt instead
+      const st = document.createElement('style'); st.textContent = '#loadveil .lv-seal { background: none; box-shadow: none; transform: none; width: auto; height: auto; font: 300 30px/1 "JetBrains Mono", monospace; color: #f2f1ec; } #loadveil .lv-t { font-family: "JetBrains Mono", monospace; letter-spacing: 0.2em; }'; document.head.appendChild(st);
+      const seal = document.querySelector('#loadveil .lv-seal'); if (seal) seal.textContent = '>_';
+      host = document.createElement('div'); host.id = 'title3'; host.hidden = true; document.body.appendChild(host);
+      root = host.attachShadow({ mode: 'open' }); root.innerHTML = `<style>${"\n:host { --t: #f2f1ec; --t2: rgba(242,241,236,0.74); --t3: rgba(242,241,236,0.45); --t4: rgba(242,241,236,0.28); --sig: #ffffff; }\n/* the accent (2026-10-07: orange out; \"Mint isn't great either\"): white by default, a terminal's own; selection is inverse video */\n:host { position: fixed; inset: 0; z-index: 25; background: #000; overflow: hidden; color: var(--t); font-family: \"JetBrains Mono\", monospace; -webkit-user-select: none; user-select: none; }\n:host([hidden]) { display: none; }\ncanvas { display: block; width: 100%; height: 100%; position: absolute; inset: 0; }\n.ui { position: fixed; inset: 0; pointer-events: none; z-index: 6; }\n.fade { transition: opacity 0.6s; }\n.corner { position: absolute; width: 22px; height: 22px; border: 0 solid var(--t4); }\n.corner.tl { left: 24px; top: 24px; border-width: 1px 0 0 1px; } .corner.tr { right: 24px; top: 24px; border-width: 1px 1px 0 0; }\n.corner.bl { left: 24px; bottom: 24px; border-width: 0 0 1px 1px; } .corner.br { right: 24px; bottom: 24px; border-width: 0 1px 1px 0; }\n.stamp { position: absolute; left: 56px; top: 46px; font: 400 12px/1.8 \"JetBrains Mono\"; color: var(--t3); white-space: pre; }\n.stamp .c { color: var(--t4); } .stamp .k { color: var(--t2); } .stamp .n { color: var(--t); }\n.press { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; font: 600 16px \"Saira Condensed\"; letter-spacing: 0.32em; text-transform: uppercase; color: var(--t); white-space: nowrap; }\n.press::before, .press::after { content: \"\"; width: 46px; border-top: 1px solid rgba(242,241,236,0.35); }\n.press i { width: 7px; height: 7px; background: var(--sig); animation: br 1.4s ease-in-out infinite; }\n@keyframes br { 50% { opacity: 0.2; } }\n.foot { position: absolute; right: 56px; bottom: 46px; font: 400 12px/1.8 \"JetBrains Mono\"; color: var(--t4); text-align: right; }\n.foot b { font-weight: 400; color: var(--t3); }\n.lab { position: absolute; font: 400 11px/1.3 \"JetBrains Mono\"; color: var(--t3); white-space: nowrap; transform: translate(8px, -50%); transition: opacity 0.4s; }\n.lab small { display: block; font-size: 10px; color: var(--t4); }\n.lab.hi { color: var(--t); } .lab.hi small { color: var(--t3); }\n.head { position: absolute; font: 400 11px \"JetBrains Mono\"; color: var(--t2); white-space: nowrap; transform: translate(6px, -50%); transition: opacity 0.4s; }\n\n.logo { position: absolute; left: 50%; top: 18%; transform: translate(-50%, -50%); text-align: center; white-space: nowrap; transition: opacity 0.6s; }\n.logo .l { display: none; }\n.logo[data-v=\"1\"] .l1, .logo[data-v=\"3\"] .l3 { display: block; } .logo[data-v=\"2\"] .l2 { display: flex; }\n.l1 { font: 300 clamp(34px, 5vw, 68px)/1 \"JetBrains Mono\"; letter-spacing: -0.02em; }\n.l1 .p { color: var(--t3); margin-right: 0.35em; }\n.l1 .cur { display: inline-block; width: 0.5em; height: 0.82em; margin-left: 0.08em; vertical-align: -0.06em; background: var(--sig); animation: br 1.1s steps(1) infinite; }\n.l2 { align-items: center; justify-content: center; gap: 0.5em; font: 500 clamp(26px, 3.8vw, 50px)/1 \"Saira Condensed\"; letter-spacing: 0.42em; text-transform: uppercase; padding-left: 0.42em; }\n.l2::before, .l2::after { content: \"\"; width: 1.4em; border-top: 1px solid rgba(242,241,236,0.4); }\n.l3 { font: 400 clamp(26px, 3.8vw, 50px)/1 \"Michroma\"; letter-spacing: 0.12em; }\n.l3 sup { font: 400 0.26em \"JetBrains Mono\"; letter-spacing: 0; color: var(--t3); vertical-align: 2.4em; margin-left: 0.4em; }\n.logo.small { left: 56px; top: 50px; transform: none; text-align: left; }\n.logo.small .l1 { font-size: 30px; } .logo.small .l2 { font-size: 22px; justify-content: flex-start; padding-left: 0; } .logo.small .l2::before, .logo.small .l2::after { display: none; } .logo.small .l3 { font-size: 22px; }\n\n/* the menu as a terminal (the user, 2026-10-07: \"Maybe we should make the UI look like operating the terminal???\"): plain words to\n   read, the flags for the developers; the selected line in inverse video, as a shell's own selection */\n.term { position: absolute; left: 56px; bottom: 96px; font: 400 15px/1.75 \"JetBrains Mono\"; color: var(--t2); opacity: 0; transition: opacity 0.5s 0.2s; pointer-events: auto; white-space: pre; }\n.term.on { opacity: 1; }\n.term .ps { color: var(--t3); } .term .hid { opacity: 0; } .term .dim, .term .row, .term .ps2 { transition: opacity 0.12s; } .term .cmd { color: var(--t); } .term .dim { color: var(--t4); }\n.term .row { display: grid; grid-template-columns: 22px 136px minmax(0, 430px) auto; column-gap: 18px; align-items: baseline; padding: 1px 10px 1px 0; cursor: pointer; }\n.term .row .d { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.term .row b { font-weight: 700; color: var(--t); font-size: 18px; } .term .row .d { color: var(--t3); } .term .row .f { color: var(--t4); }\n.term .row.off b, .term .row.off .d { opacity: 0.4; } .term .row.on { background: var(--sig); } .term .row.on * { color: #000 !important; }\n.term .cur { display: inline-block; width: 0.6em; height: 1.05em; vertical-align: -0.2em; background: var(--sig); animation: br 1.1s steps(1) infinite; }\n.where { position: absolute; right: 56px; bottom: 46px; text-align: right; font: 400 12px/1.8 \"JetBrains Mono\"; color: var(--t3); opacity: 0; transition: opacity 0.6s 0.4s; white-space: pre; }\n.where b { font-weight: 400; color: var(--t); }\n.where.on { opacity: 1; }\n.again { position: absolute; right: 56px; top: 46px; font: 400 12px \"JetBrains Mono\"; color: var(--t3); opacity: 0; transition: opacity 0.6s 1s; pointer-events: auto; cursor: pointer; }\n.again.on { opacity: 1; }\n.boot { position: fixed; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; gap: 14px; background: #000; font: 400 18px \"JetBrains Mono\"; color: var(--t); transition: opacity 1.2s; cursor: pointer; }\n.boot .bp { color: var(--t3); margin-right: 0.6em; } .boot .bc { display: inline-block; width: 0.6em; height: 1.05em; margin-left: 0.15em; vertical-align: -0.2em; background: var(--sig); animation: br 1.1s steps(1) infinite; }\n.boot small { font: 600 12px \"Saira Condensed\"; letter-spacing: 0.32em; text-transform: uppercase; color: var(--t3); }\n.boot.gone { opacity: 0; pointer-events: none; }\n@media (max-width: 700px), (max-height: 450px) {\n  .stamp, .lab small { display: none; } .foot { right: 28px; bottom: 18px; font-size: 10px; }\n  .logo { top: 16%; } .press { bottom: 9%; }\n  .term { left: 28px; bottom: 16px; font-size: 12px; line-height: 1.6; } .term .row { grid-template-columns: 18px 96px minmax(0, 260px); column-gap: 10px; } .term .row .f { display: none; } .term .row b { font-size: 14px; }\n  .where { right: 28px; bottom: 18px; font-size: 10px; } .again { right: 28px; top: 18px; }\n  .logo.small { left: 28px; top: 20px; } .logo.small .l1 { font-size: 20px; } .logo.small .l2, .logo.small .l3 { font-size: 15px; }\n}\n"}</style>${"\n<canvas id=\"c\"></canvas>\n<div class=\"boot\" id=\"boot\"></div>\n<div class=\"ui\" id=\"ui\">\n  <div class=\"corner tl\"></div><div class=\"corner tr\"></div><div class=\"corner bl\"></div><div class=\"corner br\"></div>\n  <div class=\"stamp fade\" id=\"stamp\"><span class=\"c\">// sol \u00b7 to scale \u00b7 epoch </span><span class=\"n\" id=\"epoch\">7755.000</span>\n<span class=\"k\">sun.v</span>      = <span class=\"n\">246</span> km/s <span class=\"c\">\u2192 cygnus, 60.6\u00b0 off the ecliptic</span>\n<span class=\"k\">time.scale</span> = <span class=\"n\" id=\"rate\">1 h/s</span>\n<span class=\"k\">target</span>     = <span class=\"n\" id=\"tgt\">earth</span></div>\n  <div class=\"logo fade\" id=\"logo\" data-v=\"1\">\n    <div class=\"l l1\"><span class=\"p\">&gt;</span>counterstance<span class=\"cur\"></span></div>\n    <div class=\"l l2\">Counterstance</div>\n    <div class=\"l l3\">COUNTERSTANCE<sup>v7755</sup></div>\n  </div>\n  <div class=\"press fade\" id=\"press\"><i></i>Press any key</div>\n  <div class=\"foot fade\" id=\"foot\"><b>build 0.9.7755</b> \u00b7 a1f3c9e</div>\n  <div class=\"term\" id=\"term\"><span class=\"ps\">tombaugh@pluto:~$</span> <span class=\"cmd\" id=\"typed\"></span>\n<span class=\"dim\">usage: counterstance &lt;command&gt; [flags]</span>\n\n<div id=\"rows\"></div>\n<span class=\"ps ps2\">tombaugh@pluto:~$ <span class=\"cur\"></span></span></div>\n  <div class=\"where\" id=\"where\"><b>pluto</b> \u00b7 tombaugh regio\nr = 42.4 au \u00b7 light from earth 5.9 h</div>\n  <div class=\"again\" id=\"again\">\u25b8 replay()</div>\n</div>\n"}`;
+      try { api = setup(); this.on = true; } catch (e) { console.error('title', e); host.remove(); api = null; this.on = false; }
+    },
+    visible(v) { if (api) (v ? api.show() : api.hide()); },
+    ui(code) { return api ? api.key(code) : false; },
+    boot() { if (api) api.boot(); },
+    refresh() { if (api) api.refresh(); },
+    covers() { return !!api && api.covers(); },
+  };
+})();

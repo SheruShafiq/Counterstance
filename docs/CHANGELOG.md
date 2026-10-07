@@ -4,6 +4,13 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-07 · The new title, live in the game (CS-202)
+
+- **Asked:** "lets get this hud live first, I still see the title screen etc on the existing game."
+- **Built:** `js/title.js` (loaded before menu.js), generated from the mockup by `dev/ui/port-title.py` around `dev/ui/title-shell.js`: its own canvas, renderer and sound in a shadow root over the game (the game's CSS shares class names with it). The terminal's commands are the old title's buttons (continue, new, explore, arcade, playground, coop, man, settings, controls, viewer: their live descriptions, hidden and disabled states), so menu.js keeps every action. Hooks: Menu.open/close show and hide it; Menu.onUi gives it the keys and the pad; Menu.unsplash lets it boot (the old blade draw retired with the old title); Game.draw skips the world while it covers the screen; its sound ducks while you play and returns with you. Coming back to the title lands on Pluto with the terminal. The loading veil's seal is a prompt now.
+- **Checked:** in the game headless: the prompt, the opening, the terminal with every command, Down Down Enter starts the Arcade (the title hidden, the game drawing), Game.toTitle back to Pluto; `dev/check.mjs` 55 pass, 2 warn (the sound count, from another pass's new sounds), 0 fail.
+- **Not checked:** an iPhone (touch: the first tap boots it; the rows take taps) and its frame rate with the title's scene; the pad by hand; pause, settings and the rest still in the old style.
+
 ## 2026-10-07 · The sound's direction, settled (CS-202)
 
 - **Asked:** "The SFX is DAMN NEAR perfect, I actually got chills ... I don't know what this taste or direction of sound is called, but this, this is what I want, always!"

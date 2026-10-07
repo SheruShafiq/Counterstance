@@ -109,6 +109,10 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-344 | "Love the braaam, more braam like things." | **built** one braam, reused: soft on the first key, bending down on the jump, deep on the arrival, besides the whole system's |
 | FB-345 | "Arrival hit is a bit too high pitched, it works but it's a little annoying how long it goes and how high it is" | **fixed** the high shimmer (1.2-2.6 kHz, 5 s) gone; the arrival is a low braam; Pluto's chord moved down two octaves (C3-E4) |
 | FB-346 | "The SFX is DAMN NEAR perfect, I actually got chills looking at it. SO GOOD. I LOVE IT, ITS PERFECT! And for future I don't know what this taste or direction of sound is called, but this, this is what I want, always!" | **approved, settled** named (cinematic hybrid trailer scoring) and written as the direction: GDD §17; BOARD §5 |
+| FB-347 | "Yeah absolutely, we'll get around to seeing what the existing audio when reworked with this style would sound like." | **later** the game's sounds in the score's direction, a pass of its own |
+| FB-348 | "Where can I see the logos?" | **answered** keys 1-3 in the mockup, and the board's links; logo 1 ships |
+| FB-349 | "The earth to sun and half way to pluto is perfection, no notes, the final transition is still not as perfect, I do love the final shot of pluto in comparision to the sun though, it's incredible." | **approved** the opening to halfway and the final shot (BOARD §5); **open** the last stretch |
+| FB-350 | "The in fight hud needs to be changed to, but lets get this hud live first, I still see the title screen etc on the existing game." | **built** the title live in the game (`js/title.js`); the HUD next |
 
 ## 2026-10-07 (in chat): Vee's hair at speed
 

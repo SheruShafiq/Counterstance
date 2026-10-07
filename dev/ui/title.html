@@ -59,9 +59,10 @@ canvas { display: block; width: 100%; height: 100%; }
 .term { position: absolute; left: 56px; bottom: 96px; font: 400 15px/1.75 "JetBrains Mono"; color: var(--t2); opacity: 0; transition: opacity 0.5s 0.2s; pointer-events: auto; white-space: pre; }
 .term.on { opacity: 1; }
 .term .ps { color: var(--t3); } .term .hid { opacity: 0; } .term .dim, .term .row, .term .ps2 { transition: opacity 0.12s; } .term .cmd { color: var(--t); } .term .dim { color: var(--t4); }
-.term .row { display: grid; grid-template-columns: 22px 120px 250px auto; align-items: baseline; padding: 1px 10px 1px 0; cursor: pointer; }
+.term .row { display: grid; grid-template-columns: 22px 136px minmax(0, 430px) auto; column-gap: 18px; align-items: baseline; padding: 1px 10px 1px 0; cursor: pointer; }
+.term .row .d { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .term .row b { font-weight: 700; color: var(--t); font-size: 18px; } .term .row .d { color: var(--t3); } .term .row .f { color: var(--t4); }
-.term .row.on { background: var(--sig); } .term .row.on * { color: #000 !important; }
+.term .row.off b, .term .row.off .d { opacity: 0.4; } .term .row.on { background: var(--sig); } .term .row.on * { color: #000 !important; }
 .term .cur { display: inline-block; width: 0.6em; height: 1.05em; vertical-align: -0.2em; background: var(--sig); animation: br 1.1s steps(1) infinite; }
 .where { position: absolute; right: 56px; bottom: 46px; text-align: right; font: 400 12px/1.8 "JetBrains Mono"; color: var(--t3); opacity: 0; transition: opacity 0.6s 0.4s; white-space: pre; }
 .where b { font-weight: 400; color: var(--t); }
@@ -75,7 +76,7 @@ canvas { display: block; width: 100%; height: 100%; }
 @media (max-width: 700px), (max-height: 450px) {
   .stamp, .lab small { display: none; } .foot { right: 28px; bottom: 18px; font-size: 10px; }
   .logo { top: 16%; } .press { bottom: 9%; }
-  .term { left: 28px; bottom: 16px; font-size: 12px; line-height: 1.6; } .term .row { grid-template-columns: 18px 86px 170px; } .term .row .f { display: none; } .term .row b { font-size: 14px; }
+  .term { left: 28px; bottom: 16px; font-size: 12px; line-height: 1.6; } .term .row { grid-template-columns: 18px 96px minmax(0, 260px); column-gap: 10px; } .term .row .f { display: none; } .term .row b { font-size: 14px; }
   .where { right: 28px; bottom: 18px; font-size: 10px; } .again { right: 28px; top: 18px; }
   .logo.small { left: 28px; top: 20px; } .logo.small .l1 { font-size: 20px; } .logo.small .l2, .logo.small .l3 { font-size: 15px; }
 }
@@ -396,6 +397,7 @@ const Snd = (() => {
   return {
     init() { init(); braam(ac.currentTime + 0.15, N(12), 0.16, 8); }, bloomed: false, labelled: false,
     mute() { if (!ac) return; muted = !muted; master.gain.setTargetAtTime(muted ? 0 : 0.7, ac.currentTime, 0.05); },
+    duck(d) { if (!ac) return; master.gain.setTargetAtTime(d || muted ? 0 : 0.7, ac.currentTime, d ? 0.25 : 0.8); }, // the game's title: quiet while you play, back when you return
     toggle() { if (!ac) return; set = set === 'organ' ? 'abyss' : 'organ'; if (chord) setChord(chord.name, 2, chord.out.gain.value || 0.2); return set; },
     reset() { this.bloomed = false; this.labelled = false; if (ac) setChord('open', 3, 0.05); },
     // the opening: the chord grows and brightens as the view widens; the beam's cluster while near Earth

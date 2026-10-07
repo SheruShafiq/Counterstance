@@ -46,6 +46,7 @@ const Menu = {
     document.addEventListener('focusin', (e) => { for (const el of document.querySelectorAll('.focus')) el.classList.remove('focus'); if (this.cur && e.target.closest && e.target.closest('.overlay')) e.target.classList.add('focus'); });
     this.initSettings();
     this.renderBinds();
+    Title.init(); // the title (CS-202): the solar system and the terminal, over the game; this menu stays its backend
     this.open('title');
   },
   setReady() {
@@ -72,12 +73,13 @@ const Menu = {
       $('m-arcade-s').textContent = Net.role === 'guest' ? 'Together · join your partner, or start a run' : 'Together · waves scale for two';
     }
     $('m-coop').querySelector('.mi-s').textContent = co ? `Connected${Partner.name ? ' with ' + titleCase(Partner.name) : ''} · F2` : 'Two computers, one room name (F2 any time)';
+    Title.refresh();
   },
 
   // ── overlays ───────────────────────────────────────────────────────────────
   open(id) {
     for (const o of this.OVERLAYS) $(o).hidden = o !== id;
-    this.cur = id;
+    this.cur = id; Title.visible(id === 'title');
     Input.ui = (code) => this.onUi(code);
     if (id === 'title') this.refreshTitle();
     if (id === 'pause') {
@@ -93,7 +95,7 @@ const Menu = {
   },
   close() {
     for (const o of this.OVERLAYS) $(o).hidden = true;
-    this.cur = null; this.cancelCapture(); Input.ui = null;
+    this.cur = null; Title.visible(false); this.cancelCapture(); Input.ui = null;
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   },
   options(tab) { this.back = this.cur; this.open('options'); this.tab(tab); },
@@ -177,12 +179,13 @@ const Menu = {
   // opens the menu; it's also the gesture that lets the browser start the sound.
   unsplash() {
     const t = $('title'); if (!t.classList.contains('splash')) return;
-    t.classList.remove('splash'); Sound.init(); Sound.titleCut();
+    t.classList.remove('splash'); Sound.init(); if (Title.on) Title.boot(); else Sound.titleCut(); // the new title brings its own score (CS-202)
     if (Touch.on) Touch.fullscreen(); // the first tap on a phone: full screen, sideways
     requestAnimationFrame(() => this.focusFirst());
   },
   onUi(code) {
     if (!this.ready && this.cur === 'title') return false;
+    if (this.cur === 'title' && Title.on) return Title.ui(code); // the terminal takes the keys and the pad
     if (this.cur === 'title' && $('title').classList.contains('splash')) { if (!code.startsWith('Arrow')) this.unsplash(); return true; }
     if (this.capturing) { if (code === 'pad:9') { this.cancelCapture(); this.msg('Cancelled.'); } return true; }
     const up = code === 'ArrowUp' || code === 'pad:12', down = code === 'ArrowDown' || code === 'pad:13';
