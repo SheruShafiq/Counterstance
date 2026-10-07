@@ -472,7 +472,7 @@ const Heavy = {
     for (const e of Enemies.list) {
       if (!e.alive || e.state === 'spawn') continue; const dx = e.x - x, dz = e.z - z, d = Math.hypot(dx, dz); if (d > R + e.r || Math.abs(e.y - y) > 3) continue;
       const k = 1 - d / (R + e.r), L = d || 1; e.heavyAt = P.time;
-      e.takeHit({ dmg: dmg * (0.5 + 0.5 * k), dir: [dx / L, dz / L], power: 3, kind: 'blast', throw: [dx / L * (5 + 9 * k), 7 + 8 * k, dz / L * (5 + 9 * k)] });
+      e.takeHit({ dmg: dmg * (0.5 + 0.5 * k), dir: [dx / L, dz / L], power: 3, kind: 'blast', gun: true, throw: [dx / L * (5 + 9 * k), 7 + 8 * k, dz / L * (5 + 9 * k)] });
     }
     // the roof: the clutter gone, a hole where he hit (the dive's crater), broken further out
     Breakables.blast(x, y + 0.3, z, R + 1, 5 + v * 0.05); Destruct.hit(x, y + 0.6, z, 1.5 + v * 0.05, 6 + v / 9); if (v > 20) Destruct.crater(x, y, z, 1 + v * 0.04); if (TownStructure.active) TownStructure.hit(x, y, z, R * 0.4, 6);
@@ -597,7 +597,7 @@ const Heavy = {
     for (const e of Enemies.list) {
       if (!e.alive || e.state === 'spawn') continue; const c = e.center, dx = c[0] - x, dz = c[2] - z, d = Math.hypot(dx, c[1] - y, dz); if (d > R + e.r) continue;
       const k = 1 - d / (R + e.r), L = Math.hypot(dx, dz) || 1; e.heavyAt = P.time;
-      e.takeHit({ dmg: (18 + 22 * k) * (brk ? 1.4 : 1), dir: [dx / L, dz / L], power: 2.4, kind: 'blast', throw: [dx / L * (6 + 10 * k), 5 + 5 * k, dz / L * (6 + 10 * k)] });
+      e.takeHit({ dmg: (18 + 22 * k) * (brk ? 1.4 : 1), dir: [dx / L, dz / L], power: 2.4, kind: 'blast', gun: true, throw: [dx / L * (6 + 10 * k), 5 + 5 * k, dz / L * (6 + 10 * k)] });
     }
     Breakables.blast(x, y, z, R, 4); Destruct.hit(x, y, z, R * 0.5, 5);
     FX.ring(x, y, z, 0.2, R * 1.2, { color: '#ff9a5a', life: 0.3, thick: 0.1 }); FX.burst(x, y, z, 40, { speed: [6, 18], colors: ['#ffffff', '#ffd9a0', '#ff6a3a'], life: [0.1, 0.4] }); FX.glow(x, y, z, R * 0.8, '#ff9a5a', 0.15);

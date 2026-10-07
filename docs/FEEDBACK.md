@@ -4,6 +4,20 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-07 (in chat): yellow shotgun numbers, Cyberpunk's HUD, Earth a jewel
+
+| # | The user | Status |
+|---|---|---|
+| FB-448 | "You say you updated the shotgun damage numbers but I still see so many yellow numbers on each shotgun shot..." | **fixed** (with the Clyde session's reading): a blast split into several numbers whenever its pellets differed (a guard breaking partway turned some yellow, the meteor and howitzer counted as ENV); now anything on one enemy within 0.15 s is one number, a broken guard keeps it white with a gold ×2, his blasts aren't ENV |
+| FB-449 | "I like Cyberpunk 2077 UI the most off of the options you just gave me." | **next** the HUD rebuilt toward Cyberpunk 2077's (researched first) |
+| FB-450 | "I like the idea of Earth being wrpaped in thousands of tiny station lights like a jewl, not the idea of it being at the center of every route. And Mars being second and similar too, but we don't have to add that to our existing intro, it's already spectacular. Just the earth's look" | **next** Earth as a jewel: thousands of station lights round it; Mars not in the intro |
+
+## 2026-10-07 (in chat, late): the options cleanup
+
+| # | The user | Status |
+|---|---|---|
+| FB-439 | "Go for it, clean up" | **built**: the six hidden design rows, the Ink silhouettes setting and the off paths of Reactive everything and Speed hits deleted with their code (variant.js, dress.js, bodies.js, speed.js, vee.js, enemies.js, breakables.js, rig.js, player.js, index.html, menu.js, input.js, the tools' --arc, a scenario); the drag slam (CS-146) measured already fixed and given a check; the bodies and the simulation unchanged (body-hash, fingerprint) |
+
 ## 2026-10-07 (in chat): the HUD unloved, Earth's purpose, the rest of the menus, scrolling, PC first, shells, the old backdrop
 
 | # | The user | Status |

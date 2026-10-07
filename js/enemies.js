@@ -484,7 +484,7 @@ class Enemy {
     }
     const dm = h.dmg * (broken ? 2 : 1) * (h.kind === 'release' && Net.merged() ? 1.5 : 1) * Tune.get('playerDmg') * (Net.muted ? 1 : Combat.dmgBonus()); // co-op: merged Counters hit half again as hard; the streak's bonus (a partner's hit arrives with theirs)
     this.hp -= dm; this.hitFlash = 1; this.shownHpT = 2.5;
-    dmgNumber(this, dm, h.kind, broken);
+    dmgNumber(this, dm, h.kind, broken, h);
     const [dx, dz] = h.dir || [0, 1]; const L = Math.hypot(dx, dz) || 1;
     FX.ink(this.x, this.y + 1.1 * this.scale, this.z, broken ? 16 : 8, { dir: [dx / L, 0.3, dz / L], spread: 1.2, speed: [2, 7] });
     if (broken && !h.light) { Time.freeze(0.06); FX.star(this.x, this.y + 1.1, this.z, 1.4, { color: COL.gold, life: 0.25 }); Cam.addTrauma(0.2); } // (light: one round of a stream; 22 a second each holding the world 60 ms froze Clyde's Dome 60% of the time, 2026-10-03)
@@ -816,17 +816,22 @@ function fmtDmg(n) {
   return n.toExponential(1).replace('+', '');
 }
 // Hits that land on one enemy in quick succession add up into one number (a flurry reads as a total).
-function dmgNumber(e, dmg, kind, broken) {
+function dmgNumber(e, dmg, kind, broken, h) {
   if (!Settings.get('dmgNumbers') || !(dmg > 0)) return;
   const counter = !['slash', 'reflect', 'hazard', 'blast', 'bolt', 'recoil', 'iai', 'ability', 'grounded', 'finisher', 'shot', 'impact'].includes(kind); // (Clyde's rounds and a body's impacts were shown as Counters, gold and CTR, 2026-10-07)
-  const col = counter ? COL.gold : broken ? '#ffe08a' : kind === 'reflect' ? COL.cyan : kind === 'ability' ? '#d8b8ff' : kind === 'finisher' ? '#ffe08a' : kind === 'hazard' || kind === 'blast' || kind === 'bolt' ? '#ffb070' : '#f4efe4';
+  // a broken guard no longer turns the number yellow (its gold ×2 says it), and Clyde's blasts (h.gun) aren't the environment's: 2026-10-07,
+  // "so many yellow numbers on each shotgun shot"
+  const env = !(h && h.gun) && (kind === 'hazard' || kind === 'blast' || kind === 'bolt');
+  const col = counter ? COL.gold : kind === 'reflect' ? COL.cyan : kind === 'ability' ? '#d8b8ff' : kind === 'finisher' ? '#ffe08a' : env ? '#ffb070' : '#f4efe4', rank = (c) => (c === COL.gold ? 3 : c === '#f4efe4' ? 0 : 1);
   const size = (n) => (counter ? 28 : 21) + 5 * Math.log10(Math.max(1, n));
   const t = e.numT;
-  if (t && t.life > t.max - 0.45 && t.color === col && HUD.texts.includes(t)) { t.sum += dmg; t.hits = (t.hits || 1) + 1; t.str = fmtDmg(t.sum); t.size = size(t.sum); t.life = t.max; t.vy = Math.max(t.vy, 60); return; } // adds up, and slams again
+  // adds up, and slams again: the same colour within 0.45 s, and anything at all within 0.15 s (a blast's pellets are one number per enemy,
+  // whatever happened inside it), the strongest colour kept
+  if (t && HUD.texts.includes(t) && (t.color === col ? t.life > t.max - 0.45 : Time.real - (t.lastHit || 0) < 0.15)) { t.sum += dmg; t.hits = (t.hits || 1) + 1; t.str = fmtDmg(t.sum); t.size = size(t.sum); t.life = t.max; t.vy = Math.max(t.vy, 60); t.lastHit = Time.real; if (rank(col) > rank(t.color)) t.color = col; if (broken) t.tag = '×2'; return; }
   const c = e.center;
-  const code = counter ? 'CTR' : kind === 'reflect' ? 'RET' : kind === 'ability' ? 'ABL' : kind === 'finisher' ? 'FIN' : kind === 'hazard' || kind === 'blast' || kind === 'bolt' ? 'ENV' : '';
+  const code = counter ? 'CTR' : kind === 'reflect' ? 'RET' : kind === 'ability' ? 'ABL' : kind === 'finisher' ? 'FIN' : env ? 'ENV' : '';
   const nt = FX.text(c[0] + rand(-0.3, 0.3), c[1] + 0.8 * e.scale, c[2] + rand(-0.3, 0.3), fmtDmg(dmg), { size: size(dmg), color: col, life: counter ? 1.5 : 1.1, vy: counter ? 150 : 120, num: true, tag: broken ? '×2' : '', code });
-  if (nt) { nt.sum = dmg; e.numT = nt; nt.follow = e; nt.fo = [nt.x - c[0], nt.y - c[1], nt.z - c[2]]; } // (it follows the body: HUD.update)
+  if (nt) { nt.sum = dmg; nt.lastHit = Time.real; e.numT = nt; nt.follow = e; nt.fo = [nt.x - c[0], nt.y - c[1], nt.z - c[2]]; } // (it follows the body: HUD.update)
 }
 
 // ─── the crowd & the dead ───────────────────────────────────────────────────
