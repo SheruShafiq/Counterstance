@@ -55,6 +55,13 @@ const Variant = {
     // the holo went. With them his design is done: "That would be it for our design pass I think")
     // (Clyde from scratch, 2026-10-07, CS-222, GDD 3.7c: "Let's build a prototype to test aiming strategies to see how it works and which
     // one actually is fun to play". His fists behind the Kit row, off by default (rule 15); the aiming three ways, Z switching in play)
+    // (Vee's speed hits, 2026-10-07, CS-224: "the faster you come into enemies the more it delivers"; their pick: "a heavy slash through
+    // on ground and Levi ackerman spinnning beyblade ... if you are coming from the air". A prototype, off by default (rule 15))
+    veeSpeed: {
+      group: 'vee', def: 'off', name: 'Speed hits', short: "Vee's speed hits", coop: true,
+      opts: [['off', 'as she is', 'the spin cut into a group, the dash cut, the sprint lunge: the same hit at any speed'],
+        ['on', 'speed hits (prototype)', "the faster she's going, the harder it lands, no ceiling. On the ground, attack out of a sprint, the rush or a dash: the slash-through, ridden through them at full speed (from 18 m/s it breaks guards and throws bodies into the others; from 28 m/s they freeze, and the cuts land a beat late, all at once). In the air at speed (a running double jump, the grapple, the rush's jump): the beyblade, spinning as long as attack is held, faster the faster she goes, carving on along the ground when she lands"]],
+    },
     clydeKit: {
       group: 'clyde', def: 'gun', name: 'Kit', short: "Clyde's kit",
       opts: [['gun', 'the gun (as he is)', 'the gun-first kit: the pistol, the ladder, his Counters'],
@@ -97,7 +104,7 @@ const Variant = {
   // the pause menu's page (built once; index.html has the empty section)
   build() {
     const box = document.getElementById('try-rows'); if (!box || box.dataset.built) return this.sync(); box.dataset.built = '1';
-    for (const [g, title] of [['vee', 'Vee, in her suit'], ['clyde', 'Clyde, in his suit']]) {
+    for (const [g, title] of [['vee', 'Vee'], ['clyde', 'Clyde']]) {
       if (!Object.values(this.defs).some((d) => !d.hide && d.group === g)) continue; // (Vee's design is final: no rows, no heading)
       const head = document.createElement('div'); head.className = 'try-g'; head.textContent = title; box.appendChild(head);
       for (const [id, def] of Object.entries(this.defs)) {
