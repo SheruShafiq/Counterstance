@@ -456,11 +456,10 @@ const Player = {
     }
     if (Tune.get('weightPerHit') > 0) Combat.addWeight(Tune.get('weightPerHit'));
     const big = power > 1.5, d = def.blunt ? this.bluntDir(e) : this.cutDir(); // (blunt: a boot, a round, no blade: no cut's lines, heavy.js)
-    // the held frame shows the blade through them (its strike key), not still cocked back
-    // (the option "Hits freeze on" B, CS-199: the blade's fastest frame instead, the swing at full speed with its trail; the
-    // contact key is where the 'snap' ease has nearly stopped it)
+    // the held frame shows the blade through them (its strike key), not still cocked back (on the curves it arrives there at the
+    // cut's pace, rig.js; the "hits freeze on" option went with the cleanup of 2026-10-07)
     const an = this.anim, sT = strikeT(an.clip);
-    if (this.state === 'attack' && sT !== null && an.clipT < sT && sT - an.clipT < 0.1) { const pk = Variant.is('hitFrame', 'B') ? strikePeakT(an.clip, this.build) : null; an.clipT = pk !== null ? Math.max(an.clipT, pk) : sT + 0.008; }
+    if (this.state === 'attack' && sT !== null && an.clipT < sT && sT - an.clipT < 0.1) an.clipT = sT + 0.008;
     const stop = def.stop ?? (big ? 0.085 : 0.05), hs = Settings.get('hitstop');
     // caught mid-wind-up: a punish (it reads as the interrupt it is)
     const punish = e.state === 'attack' && e.atk && e.atk.def && e.atk.def.hits && e.atk.t < e.atk.def.hits[0].t;

@@ -100,7 +100,7 @@ const Breakables = {
     const L = Math.hypot(dir[0], dir[1]) || 1, ux = dir[0] / L, uz = dir[1] / L;
     if (b.hp > 0) { // chipped: a piece flies, it shudders
       this.spawnPieces(b, 2, ux, uz, 0.5); b.g.rotation.z = rand(-0.06, 0.06); b.g.rotation.x = rand(-0.06, 0.06);
-      Sound.say('chip_' + b.K.mat, { pan: panOf(b.x, b.z) }); if (Reactive.on()) Props.shove(b, power, ux, uz); return; // (Reactive everything: shoved, it tumbles and slides: bodies.js)
+      Sound.say('chip_' + b.K.mat, { pan: panOf(b.x, b.z) }); Props.shove(b, power, ux, uz); return; // (Reactive everything: shoved, it tumbles and slides: bodies.js)
     }
     this.breakIt(b, ux, uz, big, true);
   },

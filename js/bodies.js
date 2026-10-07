@@ -35,7 +35,6 @@ const _bq = new THREE.Quaternion(), _bq2 = new THREE.Quaternion(), _bqI = new TH
 
 // ── the switch, and what a hit with no throw of its own throws when it's on ──
 const Reactive = {
-  on() { return typeof Variant !== 'undefined' && Variant.is('reactive', 'on'); },
   // Vee's heavy hits (power 2 and up: the charged cuts, the Counters, the dive's wave), a launcher (up, staying near), Clyde's rounds (a
   // shove each, a shotgun's nine adding up to a throw). Not level 3's beats (each blinks to them where they stand), the grapple's pull,
   // a finisher's own timing, or a flyer (its own rule)
@@ -121,7 +120,7 @@ Object.assign(Enemy.prototype, {
     if (fell > BODY.FALL && !this.dead) { this.bodyDamage(this.hp + 1, [this.vx, this.vz]); FX.dust(this.x, this.y, this.z, 12, { speed: 4 }); Sound.say('bodyLand', { pan: this.pan, k: 1 }); return; } // the fall kills them
     this.state = 'downed'; this.stateT = 0; this.downFor = this.dead ? Infinity : BODY.DOWN + Math.min(0.6, sp * 0.03); this.anim.setProc(procDowned, 0.08);
     FX.dust(this.x, this.y, this.z, 6 + Math.round(sp * 0.5), { speed: 2 + sp * 0.2 }); Sound.say('bodyLand', { pan: this.pan, k: Math.min(1, sp / 14) });
-    if (Reactive.on()) Player.splash(this.x, this.y, this.z, 4 + Math.round(sp * 0.3), 0.8 + sp * 0.05); // (the rain on the roof)
+    Player.splash(this.x, this.y, this.z, 4 + Math.round(sp * 0.3), 0.8 + sp * 0.05); // (the rain on the roof)
   },
   stateDowned(dt) {
     const T = this.tumble; this.bodyLie(dt, 14);

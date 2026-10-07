@@ -69,8 +69,7 @@ if (ARGS.scanTop) { let top = rc.height, bot = -1; for (let y = 0; y < rc.height
 // ── ours: the model sheet's card, a neutral stance ──
 const P = Player; Settings.set('bodyBlur', 0); Settings.set('objectBlur', 0); Settings.set('inkLook', false);
 // (--arg skin=A|B: the suit's tubes or its one skin)
-const look = ARGS.look || 'B'; Variant.set('veeLook', look); Variant.set('clydeLook', look); if (ARGS.skin && Variant.defs.suitSkin) Variant.set('suitSkin', String(ARGS.skin));
-// (--arg v=veeFeet:B,veeBody:B: any Try options, set before the hero is made)
+const look = ARGS.look || 'B'; // (--arg v=veeFeet:B,veeBody:B: any Try options, set before the hero is made)
 if (ARGS.v) for (const kv of String(ARGS.v).split(',')) { const [k, val] = kv.split(':'); Variant.set(k, val); }
 Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) q.alive = false; Enemies.list.length = 0; Combat.debt = 0;
 P.setHero(HERO, true); place(-95, 7, 0); __run(0.6);

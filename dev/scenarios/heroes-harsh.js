@@ -6,8 +6,7 @@
 const P = Player, out = {}, ONLY = ARGS.only ? String(ARGS.only).split(',') : null, want = (k) => !ONLY || ONLY.includes(k);
 const keep = [Settings.get('bodyBlur'), Settings.get('objectBlur')]; Settings.set('bodyBlur', 0); Settings.set('objectBlur', 0);
 // --arg look=B: the outfit option (CS-208), as the model sheet takes it; --arg skin=A|B: how the suit is built (the tubes, or one skin)
-if (ARGS.look) { Variant.set('veeLook', ARGS.look); Variant.set('clydeLook', ARGS.look); }
-if (ARGS.skin && Variant.defs.suitSkin) Variant.set('suitSkin', String(ARGS.skin));
+if (ARGS.look) { }
 // --arg v=veeFeet:B,veeBody:B: any Try options (2026-10-06)
 if (ARGS.v) for (const kv of String(ARGS.v).split(',')) { const [k, val] = kv.split(':'); Variant.set(k, val); }
 let sheetN = 0, hero = '';

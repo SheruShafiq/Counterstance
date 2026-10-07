@@ -12,8 +12,6 @@
 const P = Player, HERO = ARGS.hero || 'vee', TOP = ARGS.top || 8, out = { hero: HERO, segs: {} };
 Settings.set('bodyBlur', 0); Settings.set('objectBlur', 0); Settings.set('inkLook', false);
 if (ARGS.over) { const o = JSON.parse(ARGS.over); for (const h in o) Object.assign(SKIN[h], o[h]); }
-if (ARGS.body) Variant.set('clydeBody', String(ARGS.body));
-Variant.set('veeLook', 'B'); Variant.set('clydeLook', 'B'); Variant.set('suitSkin', 'B');
 if (P.figs) for (const h of ['vee', 'clyde']) if (P.figs[h]) { P.figs[h].setVisible(false); P.figs[h].dispose(); delete P.figs[h]; }
 const mouse = (i, on) => { hold('Mouse' + i, on); Input.mouse.b[i] = on; };
 const reset = (hero) => {

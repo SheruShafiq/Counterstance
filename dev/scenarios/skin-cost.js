@@ -6,10 +6,8 @@
 //   node dev/tools/run.mjs dev/scenarios/skin-cost.js [--arg hero=vee|clyde] [--arg skin=A|B] [--arg look=B] [--arg reps=10]
 const P = Player, out = {}, REPS = ARGS.reps || 10, FR = ARGS.frames || 300;
 Settings.set('bodyBlur', 0); Settings.set('objectBlur', 0); Settings.set('inkLook', false);
-const look = ARGS.look || 'B'; Variant.set('veeLook', look); Variant.set('clydeLook', look);
-const skins = ARGS.skin ? [String(ARGS.skin)] : (Variant.defs.suitSkin ? ['A', 'B'] : ['A']);
+const look = ARGS.look || 'B'; const skins = ARGS.skin ? [String(ARGS.skin)] : (Variant.defs.suitSkin ? ['A', 'B'] : ['A']);
 for (const hero of (ARGS.hero ? [ARGS.hero] : ['vee', 'clyde'])) for (const sk of skins) {
-  if (Variant.defs.suitSkin) Variant.set('suitSkin', sk);
   Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) q.alive = false; Enemies.list.length = 0; Combat.debt = 0;
   const t0 = performance.now(); P.setHero(hero, true); const build = performance.now() - t0; place(-95, 7, 0); __run(0.5);
   const per = []; let n = 0;

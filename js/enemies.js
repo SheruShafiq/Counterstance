@@ -489,10 +489,10 @@ class Enemy {
     FX.ink(this.x, this.y + 1.1 * this.scale, this.z, broken ? 16 : 8, { dir: [dx / L, 0.3, dz / L], spread: 1.2, speed: [2, 7] });
     if (broken && !h.light) { Time.freeze(0.06); FX.star(this.x, this.y + 1.1, this.z, 1.4, { color: COL.gold, life: 0.25 }); Cam.addTrauma(0.2); } // (light: one round of a stream; 22 a second each holding the world 60 ms froze Clyde's Dome 60% of the time, 2026-10-03)
     if (this.hp <= 0) { this.die(h); return; }
-    this.hitY = h.y ?? null; const reactive = Reactive.on(), thr = h.throw || (reactive ? Reactive.throwFor(this, h, dx / L, dz / L) : null); // (Reactive everything: a hit with no throw of its own may have one, bodies.js)
+    this.hitY = h.y ?? null; const thr = h.throw || Reactive.throwFor(this, h, dx / L, dz / L); // (Reactive everything: a hit with no throw of its own may have one, bodies.js)
     if (thr) this.addThrow(thr); // (resolved with the step's others: a flight or a shove, bodies.js)
     if (this.inBody && this.inBody()) return this.bodyHit(h, dx / L, dz / L);
-    if (reactive) this.hitSpring(h, dx / L, dz / L); // where it landed: the head snaps back, the chest rocks, a knee gives
+    this.hitSpring(h, dx / L, dz / L); // where it landed: the head snaps back, the chest rocks, a knee gives
     const committed = this.state === 'attack' && this.atk && (this.atk.locked || (this.atk.def && this.atk.def.armor));
     if (h.kind === 'burst' && committed) return;
     if (committed && h.power < 1.4) { this.vx += dx / L; this.vz += dz / L; return; } // the blade is coming regardless — answer it
@@ -547,8 +547,8 @@ class Enemy {
     if (h.kind !== 'finisher') Sound.enemyDeath({ pan: this.pan });
     if (blade) Sound.killConfirm({ pan: this.pan });
     Time.freeze(blade ? 0.09 : 0.05);
-    const reactive = Reactive.on(), cut = reactive && Reactive.blade(h); // (Reactive everything: every kill but a blade's leaves the whole body; a blade's comes apart, flung by what threw it)
-    if (!boss && !cut && (h.throw || this.thr || BODY_STATES.has(this.diedIn) || reactive)) Enemies.bodyCorpse(this, h, [dx / L, dz / L]); // killed by force: the whole body flies (bodies.js); a blade's kill comes apart
+    const cut = Reactive.blade(h); // (Reactive everything: every kill but a blade's leaves the whole body; a blade's comes apart, flung by what threw it)
+    if (!boss && !cut) Enemies.bodyCorpse(this, h, [dx / L, dz / L]); // killed by force: the whole body flies (bodies.js); a blade's kill comes apart
     else Enemies.corpse(this, [dx / L, dz / L], boss ? 0.55 : 0.16, brutal, cut ? Reactive.throwFor(this, h, dx / L, dz / L) : null);
     if (boss) Game.bossKill(this, h, [dx / L, dz / L]);
     if (this.ribbon) this.ribbon.dispose();

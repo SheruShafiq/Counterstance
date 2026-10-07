@@ -27,7 +27,6 @@
 const SPD = { COST: 2, JUST_W: 2.5, JUST_K: 1.25, REACH0: 5, REACH_K: 0.45, DASH_T: 0.09, MIN_V: 12, DMG: 16, WIDTH: 1.3, DELAY: 0.24, CHAIN: 0.3, CONE: 75, NEXT: 24, THROW0: 5, THROW_K: 0.55 };
 
 const Speed = {
-  on() { return Variant.is('veeSpeed', 'on'); },
   hs(P) { return Math.hypot(P.vx, P.vz); },
   live(e) { return e && e.alive && e.state !== 'spawn'; },
   chaining(P) { const F = P.flashC; return !!(F && F.hit && P.time <= F.until); },
@@ -55,7 +54,7 @@ const Speed = {
   },
   drawTick(P, dt) {
     const D = P.flashDraw, v = this.hs(P);
-    if (!this.on() || !P.onGround || !['free', 'dash'].includes(P.state) || (v < MV.RUN && D.t > 0.12)) return this.endDraw(P); // stopped, jumped, hit: the hand comes off the hilt
+    if (!P.onGround || !['free', 'dash'].includes(P.state) || (v < MV.RUN && D.t > 0.12)) return this.endDraw(P); // stopped, jumped, hit: the hand comes off the hilt
     D.t += dt; D.w = Math.min(1, D.w + dt / 0.08);
     const reach = SPD.REACH0 + SPD.REACH_K * Math.max(v, SPD.MIN_V), dx = v > 1 ? P.vx / v : Math.sin(P.yaw), dz = v > 1 ? P.vz / v : Math.cos(P.yaw);
     const e = this.pick(P, dx, dz, reach + 14, SPD.CONE, null); D.e = e; D.reach = reach;

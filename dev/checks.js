@@ -256,22 +256,27 @@ check('landing', () => {
 check('variants', () => {
   const out = [], bad = [], saved = { ...Variant.v };
   for (const [id, d] of Object.entries(Variant.defs)) { Variant.v[id] = undefined; const want = d.def || d.opts[0][0]; if (Variant.get(id) !== want) bad.push(`${id} doesn't default to ${want}`); }
-  for (const [id, want] of [['veeLook', 'B'], ['clydeLook', 'B'], ['suitSkin', 'B']]) if (Variant.def(id) !== want) bad.push(`${id}: the default is ${Variant.def(id)}, not ${want}`);
-  // the overhead's path: slash3 halfway down, how far the blade points out to the side (in the chest's frame)
-  const side = (key) => { Variant.v.bladeArc = key; const p = basePose(); Animator.evalClip(A.slash3, 0.16, copyPose(A.STANCE), p); return Math.abs(Math.sin(p.bY) * Math.cos(p.bP)); };
-  const sa = side('A'), sb = side('B'); out.push(`slash3 halfway, the blade out to the side: A ${sa.toFixed(2)}, B ${sb.toFixed(2)}`);
-  if (!(sb < 0.3)) bad.push('the overhead still swings round the side with B');
-  // hits freeze on: the frame the first hit of the string holds (A the contact key, B the blade's fastest frame, earlier)
-  const held = (key) => { Variant.v.hitFrame = key; const P = fresh(); const e = spawnDummy('ronin', 0, 2.2, 1e5); face(e); __run(0.2); let t = null; tap('Mouse0'); __run(0.5, () => { if (Time.hitstop > 0 && t === null) t = P.anim.clipT; }); return t; };
-  const ha = held('A'), hb = held('B'), sT = strikeT(A.slash1), pk = strikePeakT(A.slash1, Player.build);
-  // (read two frames after the snap; on the curves the fastest frame is 15 ms before the contact, so B reads past it: judge the snap's target)
-  out.push(`the first hit holds slash1 at ${ha === null ? 'no hit' : ha.toFixed(3)} s with A, ${hb === null ? 'no hit' : hb.toFixed(3)} s with B (its contact key ${sT.toFixed(3)}, the fastest frame ${pk.toFixed(3)})`);
-  if (!(ha !== null && hb !== null && ha >= sT && hb < ha && pk < sT)) bad.push('hits freeze on');
   // the parry's darkness: the glow's numbers follow the pick (render runs, so draw a couple of frames)
   const glow = {}; __draw(true); fresh(); for (const [k, n] of [['A', 0], ['B', 1], ['C', 2]]) { Settings.v.parryGlow = n; FX.lit = 0.04; __run(2 / 60); glow[k] = +R.bloom.strength.toFixed(2); } Settings.v.parryGlow = 0; __draw(false);
   out.push(`the parry's darkness (a setting now): swell ${glow.A}, steady ${glow.B}, tight ${glow.C}`);
   if (!(glow.A > glow.B && glow.C === 0.35)) bad.push('parry darkness');
   Variant.v = saved; Variant.sync && document.querySelector('.try-row') && Variant.sync();
+  return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
+});
+
+// ── The drag slam (CS-146, found 2026-10-01: the hero took fall damage on landing, −33, and on a level roof the dragged enemy was placed
+// inside the roof and fell through it forever; measured fixed 2026-10-07, the landing's exemption of 2026-10-05): from 6 m and from 20 m,
+// the hero lands unhurt and the enemy is on the roof again within two seconds (dev/scenarios/drag-slam.js) ──
+check('dragSlam', () => {
+  const out = [], bad = [];
+  for (const h of [6, 20]) {
+    const P = fresh(); P.maxHp = P.hp = 100; const e = spawnDummy('ronin', 0, 2); e.think = (dt) => e.brake(dt, 30); face(e); __run(0.2); const gy = World.groundAt(P.x, P.z);
+    P.y = gy + h; P.vy = 0; P.onGround = false; P.state = 'free'; e.y = P.y + 1; e.vy = 0; e.onGround = false; __run(0.05);
+    P.startDragSlam(); const grabbed = !!P.dragged; let minHp = 100, stumbled = false; __run(2.5, () => { minHp = Math.min(minHp, P.hp); if (P.state === 'stumble') stumbled = true; });
+    const ey = +(e.y - World.groundAt(e.x, e.z, e.y + 1)).toFixed(2);
+    out.push(`${h} m: ${grabbed ? 'grabbed' : 'NOT grabbed'}, hp ${minHp}${stumbled ? ', stumbled' : ''}, the enemy ${ey} m off the roof (${e.state})`);
+    if (!grabbed || minHp < 100 || stumbled || Math.abs(ey) > 0.5 || !e.alive) bad.push(`${h} m`);
+  }
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
 });
 
@@ -312,7 +317,7 @@ check('tryHidden', () => { const h = Object.entries(Variant.defs).filter(([, d])
 
 // ── The suits' one skin (2026-10-06, CS-208; dress.js, SKIN). The critic's round showed the first version's check could not fail
 // (its "none inside out" was the build's own orientation test again) while ordinary sculpting folded the build, and that the skin was
-// wrung in every somersault. So: every body in the suit (Vee, Clyde's suit body and his B, C, D) and eight of a sculptor's ordinary
+// wrung in every somersault. So: both bodies in the suit and eight of a sculptor's ordinary
 // edits are built with the build's full audit (SKIN_AUDIT): one closed surface, open only at the wrists, the ankles and the neck's top
 // (inside the hands, the feet, the head), every edge used once each way, none by three, no triangle facing against the surface at
 // its corners or at its middle, none degenerate. Posed in its own bind, the skin lands on its bind (the frames it rides each frame
@@ -320,11 +325,11 @@ check('tryHidden', () => { const h = Object.entries(Variant.defs).filter(([, d])
 // no vertex blends parts turned 170° or more apart (the tubes' frames took the hips to 180° in a flip: wrung, a pop at the edge of the
 // blend's hemisphere). The ink look hides it; first person leaves its neck out ──
 check('suitSkin', () => {
-  const out = [], bad = [], keep = ['veeLook', 'clydeLook', 'suitSkin', 'clydeBody'].map((k) => [k, Variant.get(k)]), deep = (o) => JSON.parse(JSON.stringify(o));
+  const out = [], bad = [], deep = (o) => JSON.parse(JSON.stringify(o));
   const VT = deep(DRESS.vee.torso), BV = deep(BUILD.vee), SV = deep(SKIN.vee);
-  Variant.set('veeLook', 'B'); Variant.set('clydeLook', 'B'); Variant.set('suitSkin', 'B'); Variant.set('clydeBody', 'A'); SKIN_AUDIT = true; SKIN_CACHE.clear();
+  SKIN_AUDIT = true; SKIN_CACHE.clear();
   const P = fresh(), build = (hero) => { if (P.figs && P.figs[hero]) { P.figs[hero].setVisible(false); P.figs[hero].dispose(); delete P.figs[hero]; } P.setHero(hero, true); return P.fig.skin; };
-  const put = () => { DRESS.vee.torso = deep(VT); Object.assign(BUILD.vee, deep(BV)); Object.assign(SKIN.vee, deep(SV)); applyClydeBody(clydeBodyKey()); };
+  const put = () => { DRESS.vee.torso = deep(VT); Object.assign(BUILD.vee, deep(BV)); Object.assign(SKIN.vee, deep(SV)); applyClydeBody(); };
   let worstA = 1e9, n = 0;
   const audit = (name, hero, edit) => {
     if (edit) edit(); const sk = build(hero); put(); if (!sk) { bad.push(name + ': no skin'); return; }
@@ -332,7 +337,7 @@ check('suitSkin', () => {
     if (!(a.open === a.ends && !a.three && !a.sameWay && !a.folds && !a.centreFolds && a.minAreaMm2 > 0.5)) bad.push(`${name}: open ${a.open}/${a.ends}, ${a.three} by three, ${a.sameWay} one way, ${a.folds} folded, ${a.centreFolds} facing aside, smallest ${a.minAreaMm2} mm²`);
   };
   const rows = (T, k, f) => T.map((r) => { const q = r.slice(); q[k] *= f; return q; });
-  audit('vee', 'vee'); audit('clyde', 'clyde'); for (const b of ['B', 'C', 'D']) { Variant.set('clydeBody', b); audit('clyde ' + b, 'clyde'); } Variant.set('clydeBody', 'A');
+  audit('vee', 'vee'); audit('clyde', 'clyde');
   audit('vee glutes x1.6', 'vee', () => { DRESS.vee.torso = rows(VT, 5, 1.6); }); audit('vee widths x0.9', 'vee', () => { DRESS.vee.torso = rows(VT, 1, 0.9); });
   audit('vee bust x1.5', 'vee', () => { DRESS.vee.torso = rows(VT, 4, 1.5); }); audit('vee shoulders -2 cm', 'vee', () => { BUILD.vee.sw -= 0.02; });
   audit('vee torso +10 cm', 'vee', () => { BUILD.vee.torso += 0.1; }); audit('vee bridge rings 6/8', 'vee', () => { SKIN.vee.bridge = [6, 8]; });
@@ -350,13 +355,13 @@ check('suitSkin', () => {
   play('vee', 'Vee double jump', (run) => { tap('Space'); run(0.35); tap('Space'); run(1.0); });
   play('clyde', 'Clyde double jump', (run) => { tap('Space'); run(0.35); tap('Space'); run(1.0); });
   play('vee', "Vee's Counter gather", (run) => { spawnDummy('ronin', 0, 5); Combat.debt = 10; hold('KeyE', true); run(0.8); hold('KeyE', false); run(1.5); });
-  // the ink look, first person
+  // first person
   for (const hero of ['vee', 'clyde']) {
-    const Q = fresh(); const sk = build(hero); Settings.set('inkLook', true); __run(0.05); const inkHid = !Q.fig.dress.visible; Settings.set('inkLook', false); __run(0.05); if (!inkHid || !Q.fig.dress.visible) bad.push(hero + ': the ink look');
+    const Q = fresh(); const sk = build(hero); __run(0.05); if (!Q.fig.dress.visible) bad.push(hero + ': not dressed');
     if (hero === 'clyde') { Q.fpp = true; __run(0.05); const c1 = sk.geo.drawRange.count; Q.fpp = false; __run(0.05); if (c1 !== sk.b.nBody * 3 || sk.geo.drawRange.count !== Infinity) bad.push('first person'); else out.push(`first person leaves out the neck's ${(sk.b.idx.length - c1) / 3} triangles`); }
   }
   // (the options and shapes put back, the check's skins let go; the checks after it play Vee)
-  SKIN_AUDIT = false; put(); SKIN_CACHE.clear(); for (const [k, v] of keep) Variant.set(k, v); Player.setHero('vee', true);
+  SKIN_AUDIT = false; put(); SKIN_CACHE.clear(); Player.setHero('vee', true);
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join('; ') : '') + errsOut() };
 });
 
@@ -568,8 +573,8 @@ check('moves', () => {
 // body where it lands; a round's kill leaves the whole body, lying still in the end; a blade's kill still comes apart; a vent hit and
 // surviving is shoved and settles. Off, a heavy cut is the hit it was ──
 check('reactive', () => {
-  const out = [], bad = [], keepR = Variant.get('reactive'), keepK = Variant.get('clydeKit'); errs0();
-  const P = fresh(); P.setHero('vee', true); Variant.set('reactive', 'on'); __run(0.1);
+  const out = [], bad = [], keepK = Variant.get('clydeKit'); errs0();
+  const P = fresh(); P.setHero('vee', true); __run(0.1);
   const clear = () => { for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; for (const c of Enemies.corpses) c.dispose(); Enemies.corpses.length = 0; place(-95, 0, Math.PI); __run(0.3); };
   const still = (e) => { e.think = (dt) => e.brake(dt, 30); return e; };
   { clear(); const e = still(spawnDummy('ronin', 0, 2)); __run(0.1); e.takeHit({ dmg: 10, dir: [0, 1], power: 2.6, kind: 'slash', y: e.y + 1.2 }); const seen = new Set(); let nan = false;
@@ -585,8 +590,7 @@ check('reactive', () => {
     const cut = Enemies.corpses.length && !Enemies.corpses.some((q) => q.e === v); out.push(`a blade's kill: ${cut ? 'in two' : 'WHOLE'}`); if (!cut) bad.push("a blade's kill didn't come apart"); }
   { clear(); const gy = World.groundAt(P.x, P.z + 2), b = Breakables.add('vent', P.x, gy, P.z + 2, 0), x0 = b.x, z0 = b.z; Breakables.damage(b, 1.5, [0, 1]); const moving = Props.flying.some((f) => f.b === b); __run(2.5);
     out.push(`a vent hit and standing: ${moving ? 'shoved' : 'NOT shoved'} ${Math.hypot(b.x - x0, b.z - z0).toFixed(1)} m, ${b.alive && !b.carried ? 'settled' : b.alive ? 'STILL MOVING' : 'broken'}`); if (!moving || !(Math.hypot(b.x - x0, b.z - z0) > 0.5) || (b.alive && b.carried)) bad.push('a prop: not shoved, or never settles'); }
-  { Variant.set('reactive', 'off'); clear(); const e = still(spawnDummy('ronin', 0, 2)); __run(0.1); e.takeHit({ dmg: 10, dir: [0, 1], power: 2.6, kind: 'slash' }); __run(0.3); out.push(`off: a heavy cut leaves it ${e.state}`); if (e.state === 'flung' || e.state === 'downed') bad.push('off, a heavy cut still throws'); }
-  Variant.set('reactive', keepR); Variant.set('clydeKit', keepK); P.setHero('vee', true); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; __run(0.1);
+  Variant.set('clydeKit', keepK); P.setHero('vee', true); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; __run(0.1);
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
 });
 

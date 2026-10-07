@@ -1,6 +1,10 @@
 # To test
 
 
+## The options cleanup (2026-10-07, late; FB-439)
+
+- [ ] Nothing new to play: the heroes, the reactive bodies and the speed hits should be exactly as they were (the body hashes and the simulation's fingerprint match). If anything looks or feels different (the bodies, the hair, the hands, a hit's reaction), say what.
+
 ## Clyde's blasts, varied (2026-10-07; FB-438)
 
 - [ ] **Blast behind him a few times running** (Shift moving): the gun goes round a different way each time (low along his side, over his shoulder, out wide, tucked under his arm), the free arm and the kick different too; the push the same every time. Varied enough? Any look you'd cut?

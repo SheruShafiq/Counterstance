@@ -3,8 +3,7 @@
 //   node dev/tools/run.mjs dev/scenarios/upper-body.js --arg hero=vee [--arg look=B] [--arg skin=B]
 const P = Player, HERO = ARGS.hero || 'vee';
 Settings.set('bodyBlur', 0); Settings.set('objectBlur', 0);
-Variant.set(HERO + 'Look', ARGS.look || 'B'); if (ARGS.skin) Variant.set('suitSkin', String(ARGS.skin));
-const BLACK = new THREE.MeshBasicMaterial({ color: 0x000000 }), sv = {};
+Variant.set(HERO + 'Look', ARGS.look || 'B'); const BLACK = new THREE.MeshBasicMaterial({ color: 0x000000 }), sv = {};
 const silhouette = (on) => {
   if (on) { sv.world = R.world; sv.world.visible = false; R.world = new THREE.Object3D(); sv.bg = R.bg.clone(); R.bg.set('#ffffff'); sv.fog = World.fogDensity; World.fogDensity = 0; R.scene.overrideMaterial = BLACK; sv.bloom = R.bloom; sv.bloom.enabled = false; R.bloom = { enabled: true }; }
   else { R.world = sv.world; R.world.visible = true; R.bg.copy(sv.bg); World.fogDensity = sv.fog; R.scene.overrideMaterial = null; R.bloom = sv.bloom; R.bloom.enabled = true; }

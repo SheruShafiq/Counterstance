@@ -6,7 +6,6 @@
 const P = Player, out = {};
 Settings.set('bodyBlur', 0); Settings.set('objectBlur', 0); Settings.set('inkLook', false);
 for (const hero of (ARGS.hero ? [ARGS.hero] : ['vee', 'clyde'])) for (const look of (ARGS.look ? [String(ARGS.look)] : ['A', 'B'])) {
-  Variant.set('veeLook', look); Variant.set('clydeLook', look); if (ARGS.skin && Variant.defs.suitSkin) Variant.set('suitSkin', String(ARGS.skin));
   if (window.__reseed) __reseed(3);
   Game.startPlayground(9); __run(0.3); for (const q of Enemies.list) q.alive = false; Enemies.list.length = 0; Combat.debt = 0;
   P.setHero(hero, true); place(-95, 7, 0); P.hp = P.maxHp; if (window.__reseed) __reseed(7); __run(0.4);

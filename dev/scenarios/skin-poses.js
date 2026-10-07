@@ -7,7 +7,6 @@
 //     (the window's centre, metres up)] [--arg name=...]                                     → dev/shots/skin_<hero>_<skin>[_name].png
 const HERO = ARGS.hero || 'clyde', SKIN_ = String(ARGS.skin || 'B'), P = Player, out = {};
 Settings.set('bodyBlur', 0); Settings.set('objectBlur', 0); Settings.set('inkLook', false);
-Variant.set('veeLook', 'B'); Variant.set('clydeLook', 'B'); if (Variant.defs.suitSkin) Variant.set('suitSkin', SKIN_);
 Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) q.alive = false; Enemies.list.length = 0; Combat.debt = 0;
 P.setHero(HERO, true); place(-95, 7, 0); __run(0.6);
 const b = P.build, L = b.ua + b.fa, d = (x) => x * Math.PI / 180;

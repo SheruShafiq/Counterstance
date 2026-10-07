@@ -8,7 +8,6 @@
 //   rest) → dev/shots/folds_<hero>.png
 const HERO = ARGS.hero || 'clyde', P = Player, out = { hero: HERO, poses: {} };
 Settings.set('bodyBlur', 0); Settings.set('objectBlur', 0); Settings.set('inkLook', false);
-Variant.set('veeLook', 'B'); Variant.set('clydeLook', 'B'); Variant.set('suitSkin', 'B');
 Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) q.alive = false; Enemies.list.length = 0; Combat.debt = 0;
 P.setHero(HERO, true); place(-95, 7, 0); __run(0.4);
 const b = P.build, L = b.ua + b.fa;

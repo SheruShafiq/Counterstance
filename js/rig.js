@@ -35,7 +35,7 @@ function lerpPose(a, b, t, out = {}, mask = null) { for (const c of CHANNELS) ou
 // steep (an overhead, a diagonal) moves the blade along the great circle through its two keys, the way round nearer the plain
 // blend (a toss-up goes over the top). Left as they are: flat cuts (a level plane), cuts that already keep to their plane, and cuts
 // where the chest turns more than ~30° (the body's turn carries the blade round: the rising cut's 62° twist, made worse by a plane).
-// Animator.bladeArc turns it on where there's no Variant (the tools in Node: pose-read.mjs --arc).
+// (The option went with the cleanup of 2026-10-07: the curves take the blade's plane; Animator.bladeArc keeps it for the old evaluator in the tools.)
 const _arcA = new V3(), _arcB = new V3(), _arcM = new V3(), _arcN = new V3(), _arcS = new V3();
 const arcDir = (y, p, out) => out.set(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)); // the chest's frame, as dirIn: x right, y up, z forward
 function arcBlade(y0, p0, y1, p1, e, out) {
@@ -231,7 +231,7 @@ class Animator {
       if (chain) { const dl = CHAIN[c] * chain; uc = clamp01((u - dl) / (1 - dl)); }
       out[c] = prevP[c] + (target[c] - prevP[c]) * ease(uc);
     }
-    if (!clip.spin && Math.abs(key.p.yaw + key.p.cYaw - prevP.yaw - prevP.cYaw) < 0.52 && (Animator.bladeArc || (typeof Variant !== 'undefined' && Variant.is('bladeArc', 'B')))) {
+    if (!clip.spin && Math.abs(key.p.yaw + key.p.cYaw - prevP.yaw - prevP.cYaw) < 0.52 && Animator.bladeArc) {
       const ub = chain ? clamp01((u - CHAIN.bY * chain) / (1 - CHAIN.bY * chain)) : u;
       arcBlade(prevP.bY, prevP.bP, key.p.bY, key.p.bP, ease(ub), out);
     }
@@ -265,20 +265,6 @@ function clip(dur, keys, loop = false) { return { dur, loop, keys }; }
 // The moment a clip's blade lands: its first 'snap' key (cached). A hit-stop holds THIS frame, the blade
 // already through the body, not the frame before it with the blade still cocked (presentation pass, CI-01).
 function strikeT(c) { if (!c) return null; if (c._strikeT === undefined) { const k = c.keys.find((q) => q.e === 'snap'); c._strikeT = c.markers && c.markers.contact !== undefined ? c.markers.contact : k ? k.t : null; } return c._strikeT; }
-// The frame where the blade moves fastest on its way to the contact (an option, CS-199: "Hits freeze on"). The 'snap' ease is
-// fastest at the start of its segment and nearly still at its key, so a hit-stop held on the contact key holds a blade that has
-// already slowed (in all 13 attacks the tip peaks 17-112 ms before it: the sweep, 2026-10-05). Sampled once per clip and body.
-const _peakT = new Map(), _pkEnt = { x: 0, y: 0, z: 0, yaw: 0, build: null, anim: { pose: null } }, _pkPrev = new V3();
-function strikePeakT(clip, build) {
-  const sT = strikeT(clip); if (sT === null || !build) return null;
-  let m = _peakT.get(clip); if (!m) _peakT.set(clip, (m = new Map()));
-  if (m.has(build)) return m.get(build);
-  const ks = clip.keys, i = ks.findIndex((k) => Math.abs(k.t - sT) < 1e-6), t0 = i > 0 ? ks[i - 1].t : 0;
-  const J = newJoints(), p = basePose(), start = copyPose(typeof A !== 'undefined' && A.STANCE ? A.STANCE : basePose());
-  _pkEnt.build = build; _pkEnt.anim.pose = p; let best = -1, bestT = sT;
-  for (let t = t0, n = 0; t <= sT + 1e-6; t += 1 / 240, n++) { Animator.evalClip(clip, t, start, p); solveRig(_pkEnt, J); if (n) { const v = J.tip.distanceTo(_pkPrev); if (v > best) { best = v; bestT = t; } } _pkPrev.copy(J.tip); }
-  m.set(build, bestT); return bestT;
-}
 // Clips may name their moments explicitly (GPT's motion manual: "never infer a semantic event from an easing mode"):
 // clip.markers = { contact, anticipationEnd, recover, ... } in seconds. strikeT reads markers.contact first, the first 'snap' key otherwise.
 const K = (t, p, e = 'inOutSine', chain = 0) => ({ t, p, e, chain });
