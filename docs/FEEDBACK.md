@@ -4,6 +4,12 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-07 (in chat): his basics, while the shotgun pass waits to be played
+
+| # | The user | Status |
+|---|---|---|
+| FB-348 | "I dont have time to test the latest pass, but until I do continue on to animations of the basics, better walk run, jump etc etc all the basics that have a lower likelihood for drastic change. Do proper extended research before you begin so that you can deliver a spectacular product." | **researched** (RESEARCH "Clyde's basics") and **built** as an option: his own stand, walk, run, strafe, backpedal, stop, turn on the spot, jump, landing, wall run and slide, the gun carried three ways (Try options → Clyde → Moves, moves.js); his blasts' poses left for after the combat settles. TO TEST |
+
 ## 2026-10-07 (in chat): Clyde, go on the batch
 
 | # | The user | Status |

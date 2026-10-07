@@ -10,15 +10,18 @@
 'use strict';
 
 const d2r = (d) => (d * Math.PI) / 180;
-const CHANNELS = ['hx', 'hy', 'hz', 'yaw', 'lean', 'roll', 'cYaw', 'cLean', 'hdP', 'hdY', 'rR', 'aR', 'yR', 'bY', 'bP', 'bR', 'rL', 'aL', 'yL', 'grip', 'lY', 'lP', 'fRx', 'fRz', 'fRy', 'fLx', 'fLz', 'fLy', 'sq', 'flip', 'eR', 'eL', 'kR', 'kL'];
+const CHANNELS = ['hx', 'hy', 'hz', 'yaw', 'lean', 'roll', 'cYaw', 'cLean', 'hdP', 'hdY', 'rR', 'aR', 'yR', 'bY', 'bP', 'bR', 'rL', 'aL', 'yL', 'grip', 'lY', 'lP', 'fRx', 'fRz', 'fRy', 'fLx', 'fLz', 'fLy', 'sq', 'flip', 'eR', 'eL', 'kR', 'kL', 'pR', 'tR', 'tL', 'fRa', 'fLa'];
 // eR/eL, kR/kL (2026-10-01, for copying references 1:1): which way each elbow and knee points, as a turn of the IK pole about
 // the shoulder-to-hand (hip-to-foot) line. 0 is the old fixed direction, so every pose authored before keeps its look.
-const ANGLE_CH = new Set(['yaw', 'lean', 'roll', 'cYaw', 'cLean', 'hdP', 'hdY', 'aR', 'bY', 'bP', 'bR', 'aL', 'lY', 'lP', 'flip', 'eR', 'eL', 'kR', 'kL']);
+// pR, tR/tL, fRa/fLa (2026-10-07, CS-207, Clyde's basics: feet that stay planted and push off): the pelvis's tilt (+ the right hip up, the
+// left down: the hip of a swinging leg drops), each foot's pitch (+ the heel up, the toes down: the push-off) and its turn off the body's
+// facing (+ to the right; a planted foot keeps its own while the body turns above it). 0 in every pose made before them.
+const ANGLE_CH = new Set(['yaw', 'lean', 'roll', 'cYaw', 'cLean', 'hdP', 'hdY', 'aR', 'bY', 'bP', 'bR', 'aL', 'lY', 'lP', 'flip', 'eR', 'eL', 'kR', 'kL', 'pR', 'tR', 'tL', 'fRa', 'fLa']);
 const UPPER = new Set(['cYaw', 'cLean', 'hdP', 'hdY', 'rR', 'aR', 'yR', 'bY', 'bP', 'bR', 'rL', 'aL', 'yL', 'grip', 'lY', 'lP']);
-const CHAIN = { hx: 0, hy: 0, hz: 0, yaw: 0.02, lean: 0.06, roll: 0.06, cYaw: 0.12, cLean: 0.12, hdP: 0.2, hdY: 0.2, rR: 0.22, aR: 0.24, yR: 0.22, bY: 0.44, bP: 0.44, bR: 0.4, rL: 0.2, aL: 0.22, yL: 0.2, grip: 0.1, lY: 0.44, lP: 0.44, fRx: 0, fRz: 0, fRy: 0.04, fLx: 0, fLz: 0, fLy: 0.04, sq: 0, flip: 0, eR: 0.22, eL: 0.2, kR: 0, kL: 0 };
+const CHAIN = { hx: 0, hy: 0, hz: 0, yaw: 0.02, lean: 0.06, roll: 0.06, cYaw: 0.12, cLean: 0.12, hdP: 0.2, hdY: 0.2, rR: 0.22, aR: 0.24, yR: 0.22, bY: 0.44, bP: 0.44, bR: 0.4, rL: 0.2, aL: 0.22, yL: 0.2, grip: 0.1, lY: 0.44, lP: 0.44, fRx: 0, fRz: 0, fRy: 0.04, fLx: 0, fLz: 0, fLy: 0.04, sq: 0, flip: 0, eR: 0.22, eL: 0.2, kR: 0, kL: 0, pR: 0, tR: 0, tL: 0, fRa: 0, fLa: 0 };
 
 function basePose() {
-  return { hx: 0, hy: 0, hz: 0, yaw: 0, lean: 0, roll: 0, cYaw: 0, cLean: 0, hdP: 0, hdY: 0, rR: 0.3, aR: 0.5, yR: -0.35, bY: 0, bP: 0, bR: 0, rL: 0.3, aL: -0.5, yL: -0.4, grip: 0, lY: 0, lP: -0.5, fRx: 0.14, fRz: 0.05, fRy: 0, fLx: -0.14, fLz: -0.05, fLy: 0, sq: 1, flip: 0, eR: 0, eL: 0, kR: 0, kL: 0 };
+  return { hx: 0, hy: 0, hz: 0, yaw: 0, lean: 0, roll: 0, cYaw: 0, cLean: 0, hdP: 0, hdY: 0, rR: 0.3, aR: 0.5, yR: -0.35, bY: 0, bP: 0, bR: 0, rL: 0.3, aL: -0.5, yL: -0.4, grip: 0, lY: 0, lP: -0.5, fRx: 0.14, fRz: 0.05, fRy: 0, fLx: -0.14, fLz: -0.05, fLy: 0, sq: 1, flip: 0, eR: 0, eL: 0, kR: 0, kL: 0, pR: 0, tR: 0, tL: 0, fRa: 0, fLa: 0 };
 }
 function copyPose(p, out = {}) { for (const c of CHANNELS) out[c] = p[c]; return out; }
 function P(over, base) { const p = copyPose(base || basePose()); for (const k in over) p[k] = over[k]; return p; }
@@ -207,8 +210,9 @@ function solveRig(ent, J) {
   // legs: feet in the root frame, knees point forward-out
   frame(hipYaw, _t1, _t2);
   // (b.hipW: the hip joints' spread, 0.1 m unless the build says; Vee's narrower, 2026-10-06, night: "tone her hip down by like at least 35%")
-  J.hpR.copy(J.hip).addScaledVector(_t2, (b.hipW || 0.1) * s).addScaledVector(_U, -0.04 * s);
-  J.hpL.copy(J.hip).addScaledVector(_t2, -(b.hipW || 0.1) * s).addScaledVector(_U, -0.04 * s);
+  const pl = Math.sin(p.pR || 0) * (b.hipW || 0.1); // (the pelvis's tilt: one hip joint up, the other down)
+  J.hpR.copy(J.hip).addScaledVector(_t2, (b.hipW || 0.1) * s).addScaledVector(_U, (-0.04 + pl) * s);
+  J.hpL.copy(J.hip).addScaledVector(_t2, -(b.hipW || 0.1) * s).addScaledVector(_U, (-0.04 - pl) * s);
   const fR = new V3().copy(J.root).addScaledVector(Rt, p.fRx * s).addScaledVector(F, p.fRz * s).addScaledVector(_U, p.fRy * s);
   const fL = new V3().copy(J.root).addScaledVector(Rt, p.fLx * s).addScaledVector(F, p.fLz * s).addScaledVector(_U, p.fLy * s);
   const pkR = new V3().copy(F).addScaledVector(Rt, 0.25), pkL = new V3().copy(F).addScaledVector(Rt, -0.25);

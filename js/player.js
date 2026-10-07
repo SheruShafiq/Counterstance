@@ -912,6 +912,7 @@ const Player = {
       else if (!this.onGround) proc = this.rush ? PROC_LEAP : procAir;
       else if (Math.hypot(this.vx, this.vz) > 0.8 && this.state === 'free') proc = procRun;
       else proc = procIdle;
+      if (proc && this.def.moves) proc = this.def.moves(this, proc); // a hero's own locomotion in place of the shared one (Clyde's basics, moves.js)
       if (proc && proc !== a.proc) a.setProc(proc, this.onGround ? 0.12 : 0.1);
     }
     a.update(dt, this);

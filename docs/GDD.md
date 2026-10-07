@@ -129,6 +129,7 @@ A light stick tilt walks; the keyboard has a walk key. It blends into the run.
   - **Run:** one hand, the blade trailing low behind, the free arm pumping.
   - **Sprint:** a charge in *waki-gamae*: both hands at the right hip, the blade flat behind, a deep lean.
   - **The rush:** the same charge, at about double the sprint's cadence (9–10 steps/s, rising with speed, measured off Iansan). The feet whip round in smear arcs.
+- **Clyde's own moves** (2026-10-07, CS-207, an option: Try options → Clyde → Moves; `js/moves.js`, RESEARCH "Clyde's basics"). The gaits above were posed for Vee and her sword; Clyde gets his own, heavier: fewer, longer steps (135 a minute walking, 192 running), planted feet that roll into a push-off, the hips over the feet, the pelvis turning and tilting with the legs, the chest countering. He always faces his aim, so his legs turn toward where he goes (a backpedal past ~110°), and standing he turns with the camera on planted feet that step back under him. His jump pushes, gathers and reaches for the roof; his landing gives by how hard it was; his slide is low, one leg folded under. The gun is carried one of three ways (one hand, low ready, port arms: the user picks), its weight on springs. Faster than a run (blasted along the roof) his strides become long bounds, never a faster scurry.
 
 ### 1.2 Run · SETTLED
 The default gait. Responsive with weight: a skid when stopping and a pivot when reversing, both cancellable. The speed is tuned in play (around 6.5–7 m/s).

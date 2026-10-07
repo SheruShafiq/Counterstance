@@ -3633,6 +3633,16 @@ const Variant = {
       opts: [['gun', 'the gun (as he is)', 'the gun-first kit: the pistol, the ladder, his Counters'],
         ['heavy', 'the shotgun (new)', "all shotgun, every move a blast: Shift fires one behind him and throws him on (standing, one in front that kicks him back), a jump in the air fires one under him (beside an enemy, down into them; on a wall, into it), Shift in a slide blasts it on; no double jump, no dash. Hold attack, jump or Shift to load more shells into one blast; past the magazine, Weight buys them. A kill puts shells back (more for bigger ones, past the magazine); an empty gun reloads, slowly. X is the meathook (at an enemy, from the barrel; a shell on the bite, point blank as you arrive). C held in the air: the meteor. The ladder, each moving you its own way: the pump, the double barrel (10 parries, both barrels), the drum (30, a jetpack held), the howitzer (50, every blast explodes). Chained kills build a run; the one that reaches 8 is a finale. Z is the boot and props"]],
     },
+    // (Clyde's basics, 2026-10-07, CS-207; the user: "his walking animation sucks, his gun holding sucks, all his animations look exceedingly
+    // awkward", then "continue on to animations of the basics, better walk run, jump etc etc": his own locomotion, moves.js, in three carries
+    // of the gun; the legs, the turns, the jump and the slide are the same in all three. Off by default (rule 15))
+    clydeMoves: {
+      group: 'clyde', def: 'old', name: 'Moves', short: "Clyde's moves",
+      opts: [['old', 'as he moves now', "Vee's gait with the gun held still at his chest; his feet slide round when the camera turns"],
+        ['hand', 'one hand (new)', "his own walk and run (planted feet that push off, the hips over them, the pelvis and chest working against each other), steps to turn on the spot, a jump that pushes, tucks and reaches for the roof, a landing that gives, his own slide. The gun one-handed: on his shoulder standing and walking, swinging at his side as he runs, the free arm pumping"],
+        ['ready', 'low ready (new)', 'the same moves; the gun in both hands at low ready, the stock at his shoulder and the muzzle down toward the roof ahead: compact and steady, ready to fire'],
+        ['port', 'port arms (new)', 'the same moves; the gun in both hands across his chest, the muzzle up past his left shoulder, the arms pumping it as he runs']],
+    },
     clydeBody: {
       hide: true,
       name: "Clyde's body", short: 'clyde body', where: 'play as Clyde (V in the Playground); it rebuilds him at once',
@@ -4889,15 +4899,18 @@ const Decals = {
 
 
 const d2r = (d) => (d * Math.PI) / 180;
-const CHANNELS = ['hx', 'hy', 'hz', 'yaw', 'lean', 'roll', 'cYaw', 'cLean', 'hdP', 'hdY', 'rR', 'aR', 'yR', 'bY', 'bP', 'bR', 'rL', 'aL', 'yL', 'grip', 'lY', 'lP', 'fRx', 'fRz', 'fRy', 'fLx', 'fLz', 'fLy', 'sq', 'flip', 'eR', 'eL', 'kR', 'kL'];
+const CHANNELS = ['hx', 'hy', 'hz', 'yaw', 'lean', 'roll', 'cYaw', 'cLean', 'hdP', 'hdY', 'rR', 'aR', 'yR', 'bY', 'bP', 'bR', 'rL', 'aL', 'yL', 'grip', 'lY', 'lP', 'fRx', 'fRz', 'fRy', 'fLx', 'fLz', 'fLy', 'sq', 'flip', 'eR', 'eL', 'kR', 'kL', 'pR', 'tR', 'tL', 'fRa', 'fLa'];
 // eR/eL, kR/kL (2026-10-01, for copying references 1:1): which way each elbow and knee points, as a turn of the IK pole about
 // the shoulder-to-hand (hip-to-foot) line. 0 is the old fixed direction, so every pose authored before keeps its look.
-const ANGLE_CH = new Set(['yaw', 'lean', 'roll', 'cYaw', 'cLean', 'hdP', 'hdY', 'aR', 'bY', 'bP', 'bR', 'aL', 'lY', 'lP', 'flip', 'eR', 'eL', 'kR', 'kL']);
+// pR, tR/tL, fRa/fLa (2026-10-07, CS-207, Clyde's basics: feet that stay planted and push off): the pelvis's tilt (+ the right hip up, the
+// left down: the hip of a swinging leg drops), each foot's pitch (+ the heel up, the toes down: the push-off) and its turn off the body's
+// facing (+ to the right; a planted foot keeps its own while the body turns above it). 0 in every pose made before them.
+const ANGLE_CH = new Set(['yaw', 'lean', 'roll', 'cYaw', 'cLean', 'hdP', 'hdY', 'aR', 'bY', 'bP', 'bR', 'aL', 'lY', 'lP', 'flip', 'eR', 'eL', 'kR', 'kL', 'pR', 'tR', 'tL', 'fRa', 'fLa']);
 const UPPER = new Set(['cYaw', 'cLean', 'hdP', 'hdY', 'rR', 'aR', 'yR', 'bY', 'bP', 'bR', 'rL', 'aL', 'yL', 'grip', 'lY', 'lP']);
-const CHAIN = { hx: 0, hy: 0, hz: 0, yaw: 0.02, lean: 0.06, roll: 0.06, cYaw: 0.12, cLean: 0.12, hdP: 0.2, hdY: 0.2, rR: 0.22, aR: 0.24, yR: 0.22, bY: 0.44, bP: 0.44, bR: 0.4, rL: 0.2, aL: 0.22, yL: 0.2, grip: 0.1, lY: 0.44, lP: 0.44, fRx: 0, fRz: 0, fRy: 0.04, fLx: 0, fLz: 0, fLy: 0.04, sq: 0, flip: 0, eR: 0.22, eL: 0.2, kR: 0, kL: 0 };
+const CHAIN = { hx: 0, hy: 0, hz: 0, yaw: 0.02, lean: 0.06, roll: 0.06, cYaw: 0.12, cLean: 0.12, hdP: 0.2, hdY: 0.2, rR: 0.22, aR: 0.24, yR: 0.22, bY: 0.44, bP: 0.44, bR: 0.4, rL: 0.2, aL: 0.22, yL: 0.2, grip: 0.1, lY: 0.44, lP: 0.44, fRx: 0, fRz: 0, fRy: 0.04, fLx: 0, fLz: 0, fLy: 0.04, sq: 0, flip: 0, eR: 0.22, eL: 0.2, kR: 0, kL: 0, pR: 0, tR: 0, tL: 0, fRa: 0, fLa: 0 };
 
 function basePose() {
-  return { hx: 0, hy: 0, hz: 0, yaw: 0, lean: 0, roll: 0, cYaw: 0, cLean: 0, hdP: 0, hdY: 0, rR: 0.3, aR: 0.5, yR: -0.35, bY: 0, bP: 0, bR: 0, rL: 0.3, aL: -0.5, yL: -0.4, grip: 0, lY: 0, lP: -0.5, fRx: 0.14, fRz: 0.05, fRy: 0, fLx: -0.14, fLz: -0.05, fLy: 0, sq: 1, flip: 0, eR: 0, eL: 0, kR: 0, kL: 0 };
+  return { hx: 0, hy: 0, hz: 0, yaw: 0, lean: 0, roll: 0, cYaw: 0, cLean: 0, hdP: 0, hdY: 0, rR: 0.3, aR: 0.5, yR: -0.35, bY: 0, bP: 0, bR: 0, rL: 0.3, aL: -0.5, yL: -0.4, grip: 0, lY: 0, lP: -0.5, fRx: 0.14, fRz: 0.05, fRy: 0, fLx: -0.14, fLz: -0.05, fLy: 0, sq: 1, flip: 0, eR: 0, eL: 0, kR: 0, kL: 0, pR: 0, tR: 0, tL: 0, fRa: 0, fLa: 0 };
 }
 function copyPose(p, out = {}) { for (const c of CHANNELS) out[c] = p[c]; return out; }
 function P(over, base) { const p = copyPose(base || basePose()); for (const k in over) p[k] = over[k]; return p; }
@@ -5086,8 +5099,9 @@ function solveRig(ent, J) {
   // legs: feet in the root frame, knees point forward-out
   frame(hipYaw, _t1, _t2);
   // (b.hipW: the hip joints' spread, 0.1 m unless the build says; Vee's narrower, 2026-10-06, night: "tone her hip down by like at least 35%")
-  J.hpR.copy(J.hip).addScaledVector(_t2, (b.hipW || 0.1) * s).addScaledVector(_U, -0.04 * s);
-  J.hpL.copy(J.hip).addScaledVector(_t2, -(b.hipW || 0.1) * s).addScaledVector(_U, -0.04 * s);
+  const pl = Math.sin(p.pR || 0) * (b.hipW || 0.1); // (the pelvis's tilt: one hip joint up, the other down)
+  J.hpR.copy(J.hip).addScaledVector(_t2, (b.hipW || 0.1) * s).addScaledVector(_U, (-0.04 + pl) * s);
+  J.hpL.copy(J.hip).addScaledVector(_t2, -(b.hipW || 0.1) * s).addScaledVector(_U, (-0.04 - pl) * s);
   const fR = new V3().copy(J.root).addScaledVector(Rt, p.fRx * s).addScaledVector(F, p.fRz * s).addScaledVector(_U, p.fRy * s);
   const fL = new V3().copy(J.root).addScaledVector(Rt, p.fLx * s).addScaledVector(F, p.fLz * s).addScaledVector(_U, p.fLy * s);
   const pkR = new V3().copy(F).addScaledVector(Rt, 0.25), pkL = new V3().copy(F).addScaledVector(Rt, -0.25);
@@ -5633,6 +5647,7 @@ class Loft {
 
 // ── along a joint chain: corners rounded (so an elbow or a knee bends as a curve), sampled by arc length ──
 const _dc = { p: new V3(), t: new V3() }, _da = new V3(), _db = new V3(), _dx = new V3(), _dz = new V3(), _dr = new V3(), _du = new V3(0, 1, 0), _dv = new V3(), _DOWN = new V3(0, -1, 0);
+const _fqx = new THREE.Quaternion(), _dx1 = new V3(1, 0, 0);
 class Chain {
   constructor() { this.pts = []; this.dirs = []; this.lens = []; this.L = 0; }
   set(pts, round = 0.06) {
@@ -7431,7 +7446,9 @@ class HeroFigure extends Figure {
         p.at.forEach(([v, th0], i) => { torsoFrame(v); const q = xsec(v, Math.PI / 2 + th0, p.off); p.list[i].position.copy(C).addScaledVector(X, q[0]).addScaledVector(Z, q[1]); p.list[i].scale.setScalar(s); });
       } else if (p.k === 'boot' || p.k === 'shoe') {
         const ft = p.side === 'R' ? J.ftR : J.ftL, kn = p.side === 'R' ? J.knR : J.knL, q = this._fq || (this._fq = new THREE.Quaternion());
-        _db.copy(J.F).addScaledVector(J.Rt, p.side === 'R' ? 0.12 : -0.12).setY(0).normalize(); q.setFromUnitVectors(_dz.set(0, 0, 1), _db);
+        const po = ent.anim && ent.anim.pose, fa = po ? (p.side === 'R' ? po.fRa : po.fLa) || 0 : 0, fp = po ? (p.side === 'R' ? po.tR : po.tL) || 0 : 0; // (each foot's own turn and pitch, rig.js: a planted foot, the push-off)
+        _db.copy(J.F).multiplyScalar(Math.cos(fa)).addScaledVector(J.Rt, Math.sin(fa) + (p.side === 'R' ? 0.12 : -0.12)).setY(0).normalize(); q.setFromUnitVectors(_dz.set(0, 0, 1), _db);
+        if (fp) q.multiply(_fqx.setFromAxisAngle(_dx1, fp)); // (about the foot's own side to side: + lifts the heel, the toes down)
         for (const m of [p.m, p.sole]) if (m) { m.position.copy(ft); m.quaternion.copy(q); m.scale.setScalar(s); }
         if (p.shaft) { _da.subVectors(kn, ft).normalize(); p.shaft.position.copy(ft).addScaledVector(_da, 0.1 * s); p.shaft.quaternion.setFromUnitVectors(_du, _da); p.shaft.scale.setScalar(s); }
       } else if (p.k === 'pocket') { // a flap pocket on the outer thigh
@@ -10550,6 +10567,7 @@ const Player = {
       else if (!this.onGround) proc = this.rush ? PROC_LEAP : procAir;
       else if (Math.hypot(this.vx, this.vz) > 0.8 && this.state === 'free') proc = procRun;
       else proc = procIdle;
+      if (proc && this.def.moves) proc = this.def.moves(this, proc); // a hero's own locomotion in place of the shared one (Clyde's basics, moves.js)
       if (proc && proc !== a.proc) a.setProc(proc, this.onGround ? 0.12 : 0.1);
     }
     a.update(dt, this);
@@ -10957,7 +10975,7 @@ Object.assign(Player, {
   stride(dt, sp) {
     const s = clamp01(sp / MV.RUN);
     const prev = this.runPhase;
-    this.runPhase += gaitRate(sp) * dt; // the cadence that keeps a planted foot planted (anims.js)
+    this.runPhase += (this.def.gaitRate ? this.def.gaitRate(this, sp) : gaitRate(sp)) * dt; // the cadence that keeps a planted foot planted (anims.js; a hero's own: moves.js)
     if (Math.floor(prev / Math.PI) !== Math.floor(this.runPhase / Math.PI)) {
       Sound.step(0, clamp01((sp - 6) / 10));
       if (this.onGround && sp > 3) this.splash(this.x, this.y, this.z, sp > 9 ? 4 : 2, 0.8 + sp * 0.04);
@@ -12018,6 +12036,8 @@ Object.assign(Player, {
 //   dash(P, mv) / jumpHold(P) / hook(P) / slideJump(P, s) / onKill(P, e)  the body's moves taken over, and a kill (the heavy, heavy.js:
 //                           no dash, a held jump loads a blast, X his meathook, a launch out of a fast slide, shells back)
 //   gather(P, dt, form, CL) / gatherPose(e, out) / gatherTint(form)  its own charge for a Counter (Clyde's: no sword stance)
+//   moves(P, proc) / gaitRate(P, v)  its own locomotion in place of the shared procs, and its cadence (Clyde's basics, moves.js:
+//                           his stand, walk, run, strafe, jump, landing and slide, behind Try options → Clyde → Moves)
 //   lock                    false: no hard lock and no soft lock (a free-aim shooter)
 //   cam                     the camera's profile: { shoulder, distK, aim } (over the shoulder, closer, the aiming pitch range)
 //   name, rim               who it is, and the rim light it wears
@@ -17732,7 +17752,7 @@ Object.assign(Game, {
 //    come through a quieter bus (a setting): side by side, you hear their laptop too.
 
 
-const NET_PROTO = 13; // 13 (2026-10-05): 12 twice, merged: the campaign sandbox summons' height and material destruction (main), and 'sk', the streak, so a partner's blade and rig glow with it (heroes-models-pass, 2026-10-04).  // 11: host-owned architectural damage and reconnect snapshot. // 10: campaign locations, checkpoints, clock and objectives. // 9 (2026-10-02): 'hero', 'gform' (Clyde). 8 // 8 (2026-10-02): 'dst', 'dsl', 'crt' (walls carved, craters). 7 (2026-10-02): 'brk', a prop broken (CS-121). 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
+const NET_PROTO = 14; // 14 (2026-10-07): five pose channels at the end (the pelvis's tilt, each foot's pitch and turn: Clyde's basics, CS-207). 13 (2026-10-05): 12 twice, merged: the campaign sandbox summons' height and material destruction (main), and 'sk', the streak, so a partner's blade and rig glow with it (heroes-models-pass, 2026-10-04).  // 11: host-owned architectural damage and reconnect snapshot. // 10: campaign locations, checkpoints, clock and objectives. // 9 (2026-10-02): 'hero', 'gform' (Clyde). 8 // 8 (2026-10-02): 'dst', 'dsl', 'crt' (walls carved, craters). 7 (2026-10-02): 'brk', a prop broken (CS-121). 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
 const NET_PROTO_OLD = 4; // bumped when the messages change: two different builds warn instead of misbehaving
 
 const b64u = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -19017,7 +19037,8 @@ const Gun = {
   pose(P, p, dt) {
     const G = P.gun; if (!G) return;
     if (P === Player && (P.state === 'spreeDash' || P.state === 'spreeSpin' || P.state === 'dome')) return this.specialPose(P, p, dt); // his Counters' own bodies
-    if (P === Player && P.onGround && P.state === 'free') { // strafing: the run's stride turned toward his motion, the chest on the aim
+    const mine = Moves.on(P); // (his own moves, moves.js: the legs turn themselves and the arms carry the gun; the old hold otherwise)
+    if (P === Player && P.onGround && P.state === 'free' && !mine) { // strafing: the run's stride turned toward his motion, the chest on the aim
       const v = Math.hypot(P.vx, P.vz);
       if (v > 0.6) {
         const rel = wrapAngle(Math.atan2(P.vx, P.vz) - P.yaw), c = Math.cos(rel), sn = Math.sin(rel); // (the rig's right is F × up)
@@ -19037,7 +19058,8 @@ const Gun = {
       t.bP = (AP.bP || 0) + pitch * 0.9; t.yR = (AP.yR || 0) + Math.sin(pitch) * 0.25; if (form === 'akimbo') { t.lP = (AP.lP || 0) + pitch * 0.9; t.yL = (AP.yL || 0) + Math.sin(pitch) * 0.25; }
       if (P.fpp) { t.rR = 0.56; t.yR = -0.02; t.aR = d2r(14); if (form === 'akimbo') { t.rL = 0.56; t.yL = -0.02; t.aL = d2r(-14); } } // first person: out at arm's length, chest high, right of the view, where a shooter holds it (the left gun mirrored); measured from the eye
       const k = G.kick, kl = G.kickL; t.rR -= 0.07 * k; t.yR += 0.06 * k; t.bP += d2r(form === 'pistol' ? 24 : 16) * k; if (form === 'akimbo') { t.rL -= 0.06 * kl; t.yL += 0.05 * kl; t.lP += d2r(16) * kl; }
-    } else for (const k of this.ARMS) t[k] = k in R ? (k === 'aR' || k === 'aL' || k === 'bY' || k === 'bP' || k === 'bR' || k === 'lY' || k === 'lP' ? d2r(R[k]) : R[k]) : p[k];
+    } else if (mine && Moves.carries(P, form)) for (const k of this.ARMS) t[k] = p[k]; // carried as his moves carry it (moves.js)
+    else for (const k of this.ARMS) t[k] = k in R ? (k === 'aR' || k === 'aL' || k === 'bY' || k === 'bP' || k === 'bR' || k === 'lY' || k === 'lP' ? d2r(R[k]) : R[k]) : p[k];
     if (G.rel > 0 && !G.form) { // the reload: the gun comes up and tips to the left, the off hand drops to the belt for the magazine, slaps it home, then racks the slide
       const u = 1 - G.rel / G.relDur, belt = Math.sin(Math.PI * clamp01(u / 0.45)), rack = clamp01((u - 0.7) / 0.2);
       Object.assign(t, { rR: 0.26, aR: d2r(12), yR: -0.16, bY: d2r(-38), bP: d2r(46), bR: d2r(150), grip: 0 });
@@ -19608,6 +19630,8 @@ defineHero('clyde', {
   preUpdate: (P, dt) => Gun.update(P, dt), // the gun reads its own presses (kept until it can answer them) and its own cooldown
   parryClip: (P, cls, dy, pickFrom) => pickFrom(A.cParries), // on his forearm
   pose: (P, p, dt) => Gun.pose(P, p, dt),
+  moves: (P, proc) => Moves.swap(P, proc), // his own stand, walk, run, jump, landing and slide, when Try options → Clyde → Moves says (moves.js)
+  gaitRate: (P, v) => Moves.on(P) ? Moves.rate(v) : gaitRate(v), // and his own cadence with them
   render: (ent) => {
     Gun.place(ent, ent === Player ? Gun.held(ent.gun) : ent.gunForm); hideBlade(ent); if (ent === Player && ent.gun && ent.gun.dome) Gun.domeDraw(ent);
     const f = ent.fig, eyes = ent === Player && !!ent.fpp; // first person: his head and what's on it step out of the way
@@ -20268,6 +20292,385 @@ defineHero('clydeHeavy', {
   dive: (P) => Heavy.meteor(P), // C held in the air: the meteor
   states: { ...HEROES.clyde.states, thrust: (P, dt, mv) => Heavy.stateThrust(P, dt, mv), meathook: (P, dt, mv) => Heavy.stateMeathook(P, dt, mv), meteor: (P, dt, mv) => Heavy.stateMeteor(P, dt, mv) },
 });
+
+// ── js/moves.js ──
+// ─── Counterstance · Clyde's basics: how he stands, walks, runs, jumps, lands and slides (CS-207, 2026-10-07) ──────────────────────
+// The user, 2026-10-07: "his animation work across the board is very poor, his walking animation sucks, his gun holding sucks, all his
+// animations look exceedingly awkward"; then "continue on to animations of the basics, better walk run, jump etc etc all the basics ...
+// Do proper extended research before you begin so that you can deliver a spectacular product" (RESEARCH.md, "Clyde's basics").
+// What it was: Vee's sword gait with the shotgun pinned to his chest (Gun.READY), so the arms never moved; a run that sat back on its
+// hips, knees bent throughout and never pushed off; a jump with no push, no tuck and no reach for the ground; and, as he always faces his
+// crosshair, a camera turn spun him on the spot with his feet sliding round.
+// What this is, his own procedural locomotion (an option: Try options → Clyde → Moves; 'old' is as he was):
+//   the gait      his cadence and stride (heavier than Vee's: fewer, longer steps, more time in the air), the planted foot rolling onto
+//                 its toes into a push-off, the swing's heel kick and knee drive and its paw back to the ground, the hips over the feet
+//                 (no sitting), the pelvis turning and tilting with the legs, the chest countering them, the head steady
+//   the strafe    he faces his aim, so his legs turn toward where he's going (the hips take part, the chest stays on the aim, the
+//                 knees and feet point along the stride); going backwards the cycle runs in reverse, a backpedal
+//   standing      his feet stay planted while he turns with the camera; past a twist, or out of place after a stop, they step back
+//                 under him one at a time (the stop is the same steps); his weight on his back leg; the breath
+//   the air       the push off the roof, the knees tucked at the top, the legs reaching for the roof just before it comes (from the time
+//                 left to it), and a landing that gives as hard as it was, run through when he's moving
+//   the slide     low, the lead leg out, the other folded under, leaning back with the gun forward
+//   the gun       carried three ways (Moves: low ready, port arms, one hand), its weight on springs: it lags the body and dips on
+//                 every footfall
+// The feet's channels it writes (rig.js, 2026-10-07): pR the pelvis's tilt, tR/tL each foot's pitch (the push-off), fRa/fLa each foot's
+// turn off his facing (a planted foot keeps its own). Root frame: x to his right, z ahead; the arms' frame: the chest's, round the neck.
+
+
+// his gait from a slow walk to blasted along the roof: half the stance's travel A (m), cadence (phase rad/s; a step is π), how deep the
+// hips sit and drop on the planted leg, how high the flight lifts them, the swing's lift (m), the forward lean (rad); the feet's push-off
+// pitch; where the stance sits under the hips (off: behind them, so the hips ride ahead of the feet: a run never sits back)
+const MOVES = {
+  WALK_V: 1.8, RUN_V: 7.2,
+  walk: { A: 0.48, hy: -0.035, vault: 0.03, lift: 0.1, lean: 0.05, push: 0.42, off: -0.08 },
+  run: { A: 0.45, rate: 10.05, hy: -0.055, dip: 0.065, fly: 0.05, lift: 0.42, lean: 0.21, push: 0.8, off: -0.12 },
+  RATE_MAX: 11.6, TOE: 0.17, // (the foot rolls on its ball, ~17 cm ahead of the ankle on his foot: the ankle rises by this × sin(pitch))
+  // where each foot stands, in his stance (root frame): bladed, the gun side back
+  stance: { ready: [[0.16, -0.09, 0.12], [-0.15, 0.1, -0.06]], port: [[0.16, -0.06, 0.1], [-0.16, 0.08, -0.04]], hand: [[0.17, -0.03, 0.14], [-0.17, 0.05, -0.1]] },
+};
+// the swing, foot by foot (u through the swing; z in units of A about the stance's middle, −1 where it left and +1 where it lands; y in
+// units of the lift): the run's heel kicks up behind, the knee drives through high, the leg reaches past and paws back to the roof; the
+// walk's foot passes low. Through the keys, never stopping at them (Catmull-Rom: the research's first lesson)
+const SWING = {
+  run: [[0, -1, 0], [0.28, -0.72, 0.95], [0.55, 0.2, 0.86], [0.8, 1.22, 0.36], [1, 1, 0]],
+  walk: [[0, -1, 0], [0.35, -0.42, 1], [0.66, 0.4, 0.72], [0.86, 1.05, 0.3], [1, 1, 0]],
+};
+// the foot's pitch through the swing (+ toes down): after the push the foot hangs, then lifts its toes to land (the walk on its heel)
+const SWING_TOE = { run: [[0, 0.8], [0.25, 1.05], [0.55, 0.45], [0.85, -0.12], [1, 0]], walk: [[0, 0.42], [0.3, 0.45], [0.7, 0.05], [0.9, -0.2], [1, -0.24]] };
+const _cr = [0, 0];
+// end: the tangents at the last key, if given (the foot meets the roof moving with it: no skating into the plant)
+function crKeys(keys, u, out = _cr, end = null) { // Catmull-Rom through [u, a, b] keys (or [u, a]); non-uniform: the tangents from the neighbours
+  const n = keys.length; let i = 0; while (i < n - 2 && u > keys[i + 1][0]) i++;
+  const k0 = keys[Math.max(0, i - 1)], k1 = keys[i], k2 = keys[i + 1], k3 = keys[Math.min(n - 1, i + 2)], du = k2[0] - k1[0] || 1e-6, t = clamp01((u - k1[0]) / du);
+  const t2 = t * t, t3 = t2 * t, h00 = 2 * t3 - 3 * t2 + 1, h10 = t3 - 2 * t2 + t, h01 = -2 * t3 + 3 * t2, h11 = t3 - t2;
+  for (let c = 1; c < k1.length; c++) {
+    const m1 = (k2[c] - k0[c]) / ((k2[0] - k0[0]) || 1e-6) * du, m2 = (end && i + 2 >= n ? end[c - 1] : (k3[c] - k1[c]) / ((k3[0] - k1[0]) || 1e-6)) * du;
+    out[c - 1] = h00 * k1[c] + h10 * m1 + h01 * k2[c] + h11 * m2;
+  }
+  return out;
+}
+// (sstep, the smoothstep: dress.js)
+// a critically damped spring by its half-life (Holden, "Spring-It-On"): x chases goal, v its speed
+function spring(s, goal, hl, dt) {
+  const y = 1.3863 / Math.max(1e-4, hl), j0 = s.x - goal, j1 = s.v + j0 * y, e = Math.exp(-y * dt);
+  s.x = e * (j0 + j1 * dt) + goal; s.v = e * (s.v - j1 * y * dt); return s.x;
+}
+
+const Moves = {
+  // ── switches ──
+  on(e) { return typeof Variant !== 'undefined' && !Variant.is('clydeMoves', 'old'); },
+  style() { const s = typeof Variant !== 'undefined' ? Variant.get('clydeMoves') : 'hand'; return MOVES.stance[s] ? s : 'hand'; },
+  LONG: new Set(['shotgun', 'pump', 'double', 'drum', 'howitzer', 'sniper']),
+  carries(e, form) { return this.on(e) && this.LONG.has(form) && !!(e.anim.proc && e.anim.proc.mv); }, // (in his own moves only; the pistol, the twin guns and every other pose keep their holds: Gun.READY)
+  // the body's proc, swapped for his own (player.js animate, through his definition's moves)
+  swap(e, proc) {
+    if (!this.on(e)) return proc;
+    if (proc === procIdle) return mvIdle;
+    if (proc === procRun || proc === procRush) return mvRun;
+    if (proc === procAir || proc === PROC_LEAP) return mvAir;
+    if (proc === PROC_SLIDE) return mvSlide;
+    if (proc === procWallRun) return mvWallRun; // (the shared one strides at the shared cadence: at his, its feet would skate)
+    return proc;
+  },
+  // his cadence (movement.js stride, the viewer): a step is π of phase; it never outruns his legs, so a planted foot never skates (the
+  // share of the stride on the ground shrinks instead: faster than a run, longer bounds)
+  rate(v) {
+    const W = MOVES.walk, R = MOVES.run;
+    if (v <= MOVES.WALK_V) { const A = lerp(0.22, W.A, clamp01(v / MOVES.WALK_V)); return Math.PI * 0.6 * Math.max(v, 0.3) / A; }
+    const wr = Math.PI * 0.6 * MOVES.WALK_V / W.A;
+    if (v <= MOVES.RUN_V) return lerp(wr, R.rate, (v - MOVES.WALK_V) / (MOVES.RUN_V - MOVES.WALK_V));
+    return Math.min(MOVES.RATE_MAX, R.rate + (v - MOVES.RUN_V) * 0.3);
+  },
+  // ── state, per body ──
+  st(e) {
+    let m = e.mv; if (m) return m;
+    m = e.mv = { t: e.time, dt: 0, ph: e.runPhase || 0, rp: e.runPhase || 0, back: false, legDir: 0, hipY: 0, bank: 0, mode: '', lastV: 0,
+      feet: [{ x: 0, z: 0, h: 0, step: null, down: true }, { x: 0, z: 0, h: 0, step: null, down: true }], stepGap: 0,
+      land: { t: 9, k: 0 }, stop: { t: 9, k: 0 }, air: { t: 0, run: false, vy: 0, gy: 0, lead: 1 }, inSt: [true, true], hit: 0,
+      arm: {}, cl: { x: 0, v: 0 } };
+    return m;
+  },
+  tick(e, mode) { // the time since its last pose (the procs get no dt), and what it was doing
+    const m = this.st(e), gap = e.time - m.t, dt = clamp(gap, 0, 0.05); m.t = e.time; m.dt = dt;
+    const was = m.mode; m.mode = mode; m.fresh = gap > 0.1 || gap < 0; m.enter = was !== mode || m.fresh; // (a clip played in between: start over from the pose as it is)
+    m.yawRate = dt > 0 && !m.fresh ? wrapAngle(e.yaw - (m.yaw ?? e.yaw)) / dt : 0; m.yaw = e.yaw;
+    // landed: the give, by how hard (the run carries it through, smaller)
+    if (was === 'air' && !m.fresh && mode !== 'air' && mode !== 'slide') { const s = Math.max(0, -m.air.vy); m.land.t = 0; m.land.k = clamp01((s - 2) / 16); m.hit += 0.5 + m.land.k; }
+    m.land.t += dt; m.stop.t += dt;
+    return m;
+  },
+  // root frame ↔ world (x to his right, z ahead; the rig's right is (−cos, sin) of the yaw)
+  toRoot(e, wx, wz, out) { const dx = wx - e.x, dz = wz - e.z, c = Math.cos(e.yaw), s = Math.sin(e.yaw); out[0] = -dx * c + dz * s; out[1] = dx * s + dz * c; return out; },
+  toWorld(e, x, z, out) { const c = Math.cos(e.yaw), s = Math.sin(e.yaw); out[0] = e.x - x * c + z * s; out[1] = e.z + x * s + z * c; return out; },
+
+  // ── the gait: both feet, the hips, the chest, from the phase ──
+  gait(e, out, m, v) {
+    const W = MOVES.walk, R = MOVES.run, rate = this.rate(v);
+    const uR = clamp01((v - MOVES.WALK_V) / (MOVES.RUN_V - MOVES.WALK_V)), A = v <= MOVES.WALK_V ? lerp(0.22, W.A, clamp01(v / MOVES.WALK_V)) : lerp(W.A, R.A, uR);
+    const duty = clamp(A * rate / (Math.PI * Math.max(v, 0.3)), 0.07, 0.62), rn = sstep(0.54, 0.4, duty); // rn: how much of a run it is (a walk always has a foot down)
+    const fast = clamp01((v - MOVES.RUN_V) / 8), off = lerp(W.off, R.off, rn) - fast * 0.04, lift = lerp(W.lift, R.lift, rn) * (0.6 + 0.4 * clamp01(v / 4)) + fast * 0.08, push = lerp(W.push, R.push, rn);
+    // the phase: his own, run backwards for a backpedal (continuous across the switch)
+    const dph = (e.runPhase || 0) - m.rp; m.rp = e.runPhase || 0; m.ph += m.back ? -dph : dph;
+    const T = m.tmp || (m.tmp = [[0, 0], [0, 0]]); let hyR = 0, flight = true;
+    for (let f = 0; f < 2; f++) { // 0 right, 1 left
+      const p = (((m.ph + f * Math.PI) % TAU) + TAU) % TAU, st = TAU * duty, onG = p < st;
+      let z, y, toe;
+      if (onG) { // planted: the ankle goes back under him with the roof; then the heel rises and the foot rolls over its ball
+        const u = p / st; flight = false;
+        toe = lerp(-0.24 * (1 - sstep(0, 0.16, u)), 0, rn) + push * sstep(lerp(0.6, 0.45, rn), 1, u); const tp = Math.max(0, toe);
+        z = off + A - 2 * A * u + MOVES.TOE * (1 - Math.cos(tp)); y = MOVES.TOE * Math.sin(tp);
+        hyR += -lerp(0, R.dip, rn) * Math.sin(Math.PI * Math.pow(u, 0.8)) * (0.5 + 0.5 * clamp01(v / 5)); // the down: the leg takes his weight
+      } else {
+        const u = (p - st) / (TAU - st), land = -2 * (1 - duty) / duty, E = m.end || (m.end = [[0, -3.2], [0, -2.4]]); E[0][0] = land; E[1][0] = land; // (the swing's last moment at the roof's speed under him)
+        const a = crKeys(SWING.run, u, T[0], E[0]), b = crKeys(SWING.walk, u, T[1], E[1]), w = (1 - u) * (1 - u);
+        z = off + A * lerp(b[0], a[0], rn) + MOVES.TOE * (1 - Math.cos(push)) * w; y = lift * lerp(b[1], a[1], rn) + MOVES.TOE * Math.sin(push) * w;
+        toe = lerp(crKeys(SWING_TOE.walk, u, T[1])[0], crKeys(SWING_TOE.run, u, T[0])[0], rn);
+      }
+      const k = f ? 'L' : 'R'; out['f' + k + 'z'] = z; out['f' + k + 'y'] = y; out['t' + k] = toe;
+      out['f' + k + 'x'] = f ? -0.11 : 0.11;
+      if (onG && !m.inSt[f]) m.hit += lerp(0.25, 0.6, rn) * clamp01(v / 5); // a footfall: the gun and chest take it (the springs, below)
+      m.inSt[f] = onG;
+    }
+    // the hips: the walk vaults over the planted leg (highest mid-stance), the run sinks on it and floats between steps
+    const pd = Math.PI * duty, ph = m.ph;
+    let hy = lerp(W.hy, R.hy, rn) - fast * 0.015 + lerp(W.vault * Math.cos(2 * (ph - pd)), 0, rn) + hyR;
+    if (flight && duty < 0.5) { const q = ((ph % Math.PI) + Math.PI) % Math.PI, fu = clamp01((q - 2 * pd) / (Math.PI - 2 * pd)); hy += rn * (R.fly + fast * 0.04) * Math.sin(Math.PI * fu); }
+    out.hy = hy; out.hz = 0.02 * rn;
+    const side = Math.cos(ph - pd); // +1 over the right foot, −1 over the left
+    out.hx = side * lerp(0.024, 0.008, rn); out.pR = side * lerp(0.09, 0.06, rn); // over the planted foot; the free side's hip drops
+    out.yaw = clamp((out.fRz - out.fLz) / (2 * A), -1.2, 1.2) * lerp(0.13, 0.19, rn); // the hip of the leg ahead goes ahead (+ yaw: the right hip forward)
+    out.lean = lerp(W.lean, R.lean, rn) + fast * 0.12;
+    return { rn, duty, A, side, fast };
+  },
+
+  // ── the gun: where his hands carry it, by style, moving with the body ──
+  // intent, solved to channels: the right hand's grip at (x right, y up, z ahead) from the neck in the chest's level frame, the gun's
+  // yaw and pitch (degrees; yaw + to his right), the left hand on its forend d along the barrel, or free
+  grip(o, x, y, z, yw, pt) { o.rR = Math.hypot(x, z); o.aR = Math.atan2(x, z); o.yR = y; o.bY = d2r(yw); o.bP = d2r(pt); o.bR = Math.PI / 2; o.grip = 0; },
+  onGun(o, d = 0.21, drop = 0.03) {
+    const x = o.rR * Math.sin(o.aR), z = o.rR * Math.cos(o.aR), cp = Math.cos(o.bP);
+    const lx = x + Math.sin(o.bY) * cp * d, ly = o.yR + Math.sin(o.bP) * d - drop, lz = z + Math.cos(o.bY) * cp * d;
+    o.rL = Math.hypot(lx, lz); o.aL = Math.atan2(lx, lz); o.yL = ly;
+  },
+  free(o, x, y, z) { o.rL = Math.hypot(x, z); o.aL = Math.atan2(x, z); o.yL = y; },
+  // c: { mode, rn (run share), sw (+1 the right leg ahead), v, fall (0..1 falling), up (0..1 rising) }
+  carry(e, o, c) {
+    const S = this.style(), sw = c.sw || 0, rn = c.rn || 0, air = c.mode === 'air', sl = c.mode === 'slide';
+    o.eR = 0; o.eL = 0; o.lY = 0; o.lP = 0;
+    if (S === 'ready') { // low ready: the stock at his shoulder, the muzzle down toward the roof ahead; both hands, compact, steady
+      if (sl) { this.grip(o, 0.1, -0.12, 0.26, -10, -6); this.onGun(o); return; }
+      const lift = air ? 0.05 + 0.04 * c.fall : 0;
+      this.grip(o, 0.09 + 0.02 * rn, -0.2 - 0.03 * rn + lift + 0.012 * rn * sw, 0.2 + 0.015 * rn * sw, -14 + 3 * rn * sw, -38 - 10 * rn + (air ? 20 * c.fall + 8 : 0)); this.onGun(o);
+    } else if (S === 'port') { // port arms: across his chest, the muzzle up past his left shoulder; the arms pump it as he runs
+      if (sl) { this.grip(o, 0.12, -0.14, 0.28, -10, -10); this.onGun(o); return; }
+      const pump = rn * sw, up = air ? 0.04 + 0.05 * c.fall : 0;
+      this.grip(o, 0.15 + 0.01 * rn, -0.36 + 0.035 * pump + up, 0.2 - 0.03 * pump + 0.02 * rn, -78 + 6 * pump, 55 + 5 * rn - 6 * pump); this.onGun(o, 0.24, 0.02); // (the muzzle clears his left shoulder: seen from behind)
+    } else { // one hand: on his shoulder standing and walking; down at his side as he runs, the arm swinging, the free arm pumping
+      const v = c.v || 0, run = air ? 1 : c.pace ?? sstep(2.4, 4.6, v);
+      if (sl) { this.grip(o, 0.2, -0.2, 0.34, -4, -6); this.free(o, -0.32, -0.52, -0.22); return; }
+      // the shoulder: the grip in front of it, the barrel up and back over it, the stock forward under it
+      const sx = 0.19, sy = -0.18 + 0.01 * sw * (1 - run), sz = 0.12, syw = 172, spt = 52;
+      // the side: the arm hanging, swinging against the right leg; the muzzle forward and down, rocking with the swing
+      const a = air ? 0 : -sw * rn, fl = air ? c.fall : 0, dx = 0.27 + (air ? 0.08 + 0.06 * fl : 0), dy = -0.56 + 0.06 * Math.max(0, a) + (air ? 0.16 + 0.26 * fl : 0), dz = 0.03 + 0.13 * a - 0.08 * fl, dyw = 8 + (air ? 14 + 16 * fl : 0), dpt = -34 + 14 * a + (air ? 10 + 40 * fl : 0);
+      this.grip(o, lerp(sx, dx, run), lerp(sy, dy, run), lerp(sz, dz, run), lerp(syw, dyw, run), lerp(spt, dpt, run));
+      // the free arm: a hand on his hip standing; swinging walking; pumping, the elbow bent, running; out for balance in the air
+      const st = Math.max(sstep(0.3, 1.4, v), run), b = sw * lerp(0.6, 1, rn);
+      if (air) this.free(o, -0.36 - 0.06 * c.fall, -0.3 + 0.18 * c.fall, 0.08 - 0.05 * c.fall);
+      else if (st <= 0) { this.free(o, -0.2, -0.5, 0.0); o.eL = -0.6; }
+      else { const hx = lerp(-0.2, lerp(-0.26, -0.16, rn), st), hy = lerp(-0.5, lerp(-0.5, -0.32 + 0.12 * b, rn), st), hz = lerp(0, lerp(0.02 + 0.12 * b, 0.04 + 0.2 * b, rn), st); this.free(o, hx, hy, hz); o.eL = lerp(-0.6, 0, st); }
+    }
+  },
+  // the arms' weight: the hands chase where the carry puts them through springs, and every footfall or landing dips them
+  ARMS: ['rR', 'aR', 'yR', 'bY', 'bP', 'rL', 'aL', 'yL'],
+  pace(m, v) { const want = sstep(2.4, 4.6, v); m.pc = m.pc === undefined ? want : damp(m.pc, want, want > m.pc ? 12 : 2.2, m.dt); return m.pc; }, // (how far into a run the carry is: quick to take the gun down, slow to shoulder it again, so a quick turn about keeps it down)
+  arms(e, o, m, hl = 0.055) {
+    const dt = m.dt, A = m.arm, kick = m.hit; m.hit = 0;
+    if (m.fresh || !A.rR) for (const k of this.ARMS) A[k] = { x: o[k], v: 0 };
+    for (const k of this.ARMS) {
+      const s = A[k] || (A[k] = { x: o[k], v: 0 });
+      if (k === 'yR' || k === 'yL') s.v -= kick * 2;
+      if (k === 'bP') s.v -= kick * 4;
+      o[k] = dt > 0 ? spring(s, o[k], k === 'bY' || k === 'aR' ? hl * 1.3 : hl, dt) : (s.x = o[k]);
+    }
+    const cl = m.cl; cl.v += kick * 1.5; o.cLean += dt > 0 ? spring(cl, 0, 0.07, dt) : 0; // the chest takes the step too
+  },
+
+  // ── the strafe: he faces his aim; the legs turn toward where he's going ──
+  // returns the legs' direction (root frame, + to his right); backwards past ~110° the cycle runs in reverse
+  strafe(e, m, v) {
+    if (v < 0.4) return m.legDir;
+    const mt = wrapAngle(e.yaw - Math.atan2(e.vx, e.vz)), am = Math.abs(mt);
+    if (!m.back && am > 1.95) m.back = true; else if (m.back && am < 1.65) m.back = false; // (a little hysteresis: the hips flip once)
+    const want = m.back ? wrapAngle(mt - Math.PI) : mt;
+    m.legDir += clamp(wrapAngle(want - m.legDir), -1, 1) * clamp01(m.dt * 14);
+    return m.legDir;
+  },
+  turnLegs(o, d) { // the stride's feet, turned to d about him; the knees and feet along it
+    const c = Math.cos(d), s = Math.sin(d);
+    for (const k of ['R', 'L']) { const x = o['f' + k + 'x'], z = o['f' + k + 'z']; o['f' + k + 'x'] = x * c + z * s; o['f' + k + 'z'] = -x * s + z * c; }
+    o.kR = d * 0.9; o.kL = d * 0.9; o.fRa = d * 0.85; o.fLa = d * 0.85;
+  },
+};
+
+// ── the procs (anims.js's shape: (body, out) → out) ──
+function mvRun(e, out) {
+  const M = Moves, m = M.tick(e, 'run'), v = Math.hypot(e.vx, e.vz);
+  copyPose(A.STANCE, out); out.grip = 0;
+  const d = M.strafe(e, m, v), g = M.gait(e, out, m, v), back = m.back;
+  if (m.enter) m.brake = 0;
+  m.vPk = Math.max(v, (m.vPk || 0) - m.dt * 4); // (the speed he's braking from, for the stop)
+  const acc = m.dt > 0 && !m.fresh ? (v - m.lastV) / m.dt : 0; m.brake = damp(m.brake || 0, clamp01(-acc / 28) * clamp01(v / 2), 14, m.dt); // braking: the feet out ahead, the body back
+  M.turnLegs(out, d);
+  // the hips go some way with the legs; the chest stays on the aim and counters the hips' swing (less with both hands on the gun)
+  const S = M.style(), counter = S === 'hand' ? 0.55 : S === 'port' ? 0.3 : 0.18;
+  m.hipY = damp(m.hipY, clamp(-d * 0.55, -0.85, 0.85), 10, m.dt); // (+ yaw turns the hips left: toward a stride to the right is −)
+  const swing = out.yaw; out.yaw = m.hipY + swing; out.cYaw = -m.hipY - swing * (1 + counter);
+  // the lean: into the run ahead of him; sideways a roll into the side he's going; back on a backpedal; into a start; into a turn
+  const ahead = back ? -0.45 : Math.cos(d), lat = back ? 0 : Math.sin(d);
+  out.lean = out.lean * Math.max(ahead, 0) - (back ? 0.06 * g.rn + 0.02 : 0) + (e.accelLean || 0) - 0.22 * m.brake;
+  out.hy -= 0.04 * m.brake; out.fRz += 0.14 * m.brake * ahead; out.fLz += 0.14 * m.brake * ahead;
+  m.bank = damp(m.bank, clamp(-(e.turn || 0) * v * 0.012, -0.3, 0.3), 9, m.dt);
+  out.roll = -out.pR * 0.45 + lat * 0.08 * g.rn + m.bank;
+  out.cLean = 0.03 * g.rn;
+  // the head: level, whatever the chest does (a runner's eyes stay still)
+  out.hdP = -out.lean * 0.7 - out.cLean * 0.5; out.hdY = 0;
+  // landing, still moving: a smaller give, carried through
+  const L = m.land; if (L.t < 0.5) { const env = L.t < 0.05 ? L.t / 0.05 : Math.exp(-(L.t - 0.05) / 0.11); out.hy -= (0.02 + 0.07 * L.k) * env * 0.7; out.lean += (0.04 + 0.1 * L.k) * env * 0.6; }
+  // the gun, swung against the leg ahead (the right leg ahead: the right arm back)
+  const sw = Math.cos(m.ph) * (back ? 0.4 : 1); // (going backwards the arms stay closer: a backpedal is guarded)
+  M.carry(e, out, { mode: 'run', rn: g.rn, sw, v, pace: M.pace(m, v) });
+  M.arms(e, out, m);
+  m.lastV = v;
+  return out;
+}
+
+// standing: planted feet, the weight on the back leg, steps back under him when they're out of place
+const _w2 = [0, 0], _r2 = [0, 0];
+function mvIdle(e, out) {
+  const M = Moves, m = M.tick(e, 'idle'), S = M.style(), ST = MOVES.stance[S], dt = m.dt, F = m.feet;
+  copyPose(A.STANCE, out); out.grip = 0;
+  if (m.enter) { // where the feet are now (out of a stride, a landing, a clip) is where they stay, until they step
+    const v0 = m.fresh ? 0 : m.vPk || 0, pv = e.anim.pose; m.stop.t = 0; m.stop.k = clamp01((v0 - 2) / 4.5); // (how fast he was going before he braked)
+    for (let f = 0; f < 2; f++) { const j = f ? e.J.ftL : e.J.ftR, q = F[f]; q.x = j.x; q.z = j.z; q.h = e.yaw - ((f ? pv.fLa : pv.fRa) || 0); q.step = null; q.down = j.y - e.y < 0.05; }
+    m.stepGap = 0.05;
+  }
+  // each foot: where it stands in his frame, how far off its place, and its turn off his facing
+  let worst = -1, wErr = 0; const err = m.err || (m.err = [0, 0]);
+  for (let f = 0; f < 2; f++) {
+    const q = F[f], t = ST[f], r = M.toRoot(e, q.x, q.z, _r2), fa = wrapAngle(e.yaw - q.h), de = Math.hypot(r[0] - t[0], r[1] - t[1]), ae = Math.abs(wrapAngle(fa - t[2]));
+    err[f] = Math.max(de / 0.2, ae / 0.6, q.down ? 0 : 9);
+    if (!q.step && err[f] > wErr) { wErr = err[f]; worst = f; }
+  }
+  m.stepGap -= dt;
+  const busy = F[0].step || F[1].step, other = worst >= 0 ? F[1 - worst] : null;
+  if (!busy && worst >= 0 && m.stepGap <= 0 && (wErr > 1 || (m.paired && wErr > 0.3))) { // a step: the one furthest out first; its partner follows if it needs to
+    const q = F[worst], fast = Math.abs(m.yawRate) > 4 || wErr > 2;
+    q.step = { t: 0, dur: fast ? 0.15 : 0.22, x0: q.x, z0: q.z, h0: q.h }; m.paired = !m.paired && err[1 - worst] > 0.3; m.stepGap = 0.02;
+  } else if (!busy && wErr <= 0.3) m.paired = false;
+  for (let f = 0; f < 2; f++) {
+    const q = F[f], t = ST[f], k = f ? 'L' : 'R';
+    if (q.step) { // the arc to its place (recomputed as he turns: it lands where the stance wants it then)
+      const s = q.step; s.t += dt; const u = clamp01(s.t / s.dur), eu = Ease.inOutSine(u), w = M.toWorld(e, t[0], t[1], _w2);
+      q.x = lerp(s.x0, w[0], eu); q.z = lerp(s.z0, w[1], eu); q.h = s.h0 + wrapAngle(e.yaw - t[2] - s.h0) * eu;
+      out['f' + k + 'y'] = 0.075 * Math.sin(Math.PI * u); out['t' + k] = -0.18 * Math.sin(Math.PI * u);
+      if (u >= 1) { q.step = null; q.down = true; if (typeof Sound !== 'undefined' && e === Player) Sound.step(f ? -0.3 : 0.3, 0); m.hit += 0.15; }
+    } else { out['f' + k + 'y'] = 0; out['t' + k] = 0; }
+    const r = M.toRoot(e, q.x, q.z, _r2); out['f' + k + 'x'] = r[0]; out['f' + k + 'z'] = r[1];
+    const fa = wrapAngle(e.yaw - q.h); out['f' + k + 'a'] = fa; out['k' + k] = fa * 0.8;
+  }
+  // the weight: on the planted foot while the other steps, else on the back (right) leg; the free hip drops, the knee eases
+  const stepping = F[0].step ? 0 : F[1].step ? 1 : -1, onR = stepping === 0 ? 0 : stepping === 1 ? 1 : 0.72;
+  m.wt = damp(m.wt ?? onR, onR, stepping >= 0 ? 14 : 3, dt); const wside = m.wt * 2 - 1, sway = Math.sin(e.time * 0.55) * 0.12; // (a slow shift, ~11 s)
+  out.hx = (wside + sway) * 0.03; out.pR = (wside + sway) * 0.07; out.hy = -0.03 - 0.012 * Math.abs(wside);
+  // the hips follow the feet; the chest stays on the aim
+  const avg = wrapAngle((out.fRa + out.fLa) / 2 - (ST[0][2] + ST[1][2]) / 2);
+  out.yaw = clamp(-avg * 0.75, -0.9, 0.9) + (S === 'hand' ? -0.06 : -0.16); out.cYaw = -out.yaw + (S === 'hand' ? 0 : 0.04);
+  out.lean = S === 'hand' ? 0.02 : 0.08; out.roll = -out.pR * 0.35; out.cLean = -0.02;
+  // the breath (manner: deep after effort), into the chest and shoulders
+  const br = e.breathPh !== undefined ? Math.sin(e.breathPh) * (e.breathK || 1) : Math.sin(e.time * 1.4);
+  out.hy += br * 0.006; out.cLean -= br * 0.014; out.hdP = 0.02 - br * 0.01;
+  // a stop: the body carries on over the planted feet, then settles back
+  const P0 = m.stop; if (P0.t < 0.9 && P0.k > 0) { const u = P0.t, f = u < 0.07 ? u / 0.07 : Math.exp(-(u - 0.07) / 0.16) * Math.cos((u - 0.07) * 9); out.lean += P0.k * 0.3 * f; out.hdP -= P0.k * 0.18 * f; out.hy -= P0.k * 0.07 * Math.sin(Math.PI * clamp01(u / 0.4)); m.hit += u < 0.02 ? P0.k * 0.8 : 0; } // (and the gun swings on with it)
+  // landing standing still: the knees give, the body folds over them, then up
+  const L = m.land; if (L.t < 0.6) { const env = L.t < 0.05 ? L.t / 0.05 : Math.exp(-(L.t - 0.05) / 0.14); out.hy -= (0.03 + 0.12 * L.k) * env; out.lean += (0.06 + 0.16 * L.k) * env; }
+  // left alone (still, nobody near) every so often he rolls his neck and settles his shoulders (silent: no gun handled, rule 9)
+  const calm = Math.hypot(e.vx, e.vz) < 0.3 && !F[0].step && !F[1].step && m.land.t > 1 && (typeof nearestThreat !== 'function' || !nearestThreat(e, 14));
+  m.calmT = calm ? (m.calmT || 0) + dt : 0;
+  if (m.calmT > 7 && !(m.fidT > 0)) { m.fidT = 1e-4; m.calmT = -((e.time * 7.31) % 1) * 5; } // (the next one 7-12 s on; not Math.random: the game shares it, CS-170)
+  if (m.fidT > 0) {
+    m.fidT += dt; const u = m.fidT / 1.8, w = Ease.inOutSine(clamp01(Math.min(u / 0.2, (1 - u) / 0.25))), a = u * TAU * 1.1;
+    if (u >= 1 || !calm) m.fidT = 0;
+    else { out.hdY += Math.sin(a) * 0.5 * w; out.hdP += (0.25 - Math.cos(a) * 0.25) * w; out.roll += Math.sin(a) * 0.05 * w; out.cLean -= 0.05 * w * Math.max(0, Math.sin(Math.PI * u)); out.hy += 0.012 * w * Math.max(0, Math.sin(Math.PI * u * 2)); }
+  }
+  M.carry(e, out, { mode: 'idle', rn: 0, sw: 0, v: Math.hypot(e.vx, e.vz), pace: M.pace(m, Math.hypot(e.vx, e.vz)) });
+  M.arms(e, out, m, 0.07);
+  m.lastV = Math.hypot(e.vx, e.vz);
+  return out;
+}
+
+// the air: the push, the tuck at the top, the reach for the roof before it comes. Legs as [x, z, height, pitch]; the leap's and the
+// push's are [the lead leg, the trail leg], the rest [right, left]
+const AIR = {
+  tuck: [[0.13, 0.06, 0.42, 0.35], [-0.13, -0.05, 0.36, 0.3]], leap: [[0.13, 0.26, 0.36, 0.25], [0.13, -0.28, 0.3, 0.9]],
+  drop: [[0.15, 0.2, 0.26, 0.2], [-0.15, -0.14, 0.32, 0.55]], land: [[0.16, 0.1, 0.04, 0.22], [-0.15, -0.06, 0.07, 0.18]],
+  push: [[0.13, 0.2, 0.28, -0.1], [0.13, -0.26, 0.06, 0.95]],
+  _m: [[0, 0, 0, 0], [0, 0, 0, 0]],
+  mix(a, b, k, f) { const o = this._m[f]; for (let i = 0; i < 4; i++) o[i] = lerp(i ? a[i] : Math.abs(a[i]), i ? b[i] : Math.abs(b[i]), k); return o; }, // (the leap gathering into a tuck at the top)
+};
+const air4 = (a, b, c, d, i, fall, reach, take) => lerp(lerp(lerp(a[i], b[i], fall), c[i], reach), d[i], take);
+function mvAir(e, out) {
+  const M = Moves, m = M.tick(e, 'air'), Ai = m.air, v = Math.hypot(e.vx, e.vz);
+  if (m.enter) { Ai.t = 0; Ai.run = v > 3.5; Ai.gy = e.y; Ai.lead = (e.mv.inSt && !e.mv.inSt[0]) ? 1 : -1; Ai.push = e.vy > 3; }
+  Ai.t += m.dt; Ai.vy = e.vy;
+  copyPose(A.STANCE, out); out.grip = 0;
+  // the time left to the roof under him (falling): the legs reach for it in the last fifth of a second
+  const gy = (typeof World !== 'undefined' && World.groundAt) ? World.groundAt(e.x, e.z, e.y + 0.1) : Ai.gy, h = Math.max(0, e.y - (Number.isFinite(gy) ? gy : Ai.gy));
+  const sdn = Math.max(0, -e.vy), g = MV.GRAV * MV.FALL_MULT, tg = e.vy < 0 ? (-sdn + Math.sqrt(sdn * sdn + 2 * g * h)) / g : 9;
+  const up = clamp01(e.vy / 9), fall = sstep(1, -7, e.vy), reach = sstep(0.24, 0.07, tg), take = Ai.push ? 1 - sstep(0.07, 0.2, Ai.t) : 0;
+  // the legs (root frame x, z, the foot's height, its pitch): the tuck (both knees up, rising and at the top) or a running leap (the lead
+  // knee up, the trail leg back), the drop (open, falling), the reach for the roof, and the push off it
+  const lead = Ai.lead > 0 ? 0 : 1;
+  for (let f = 0; f < 2; f++) {
+    const a = Ai.run ? AIR.mix(AIR.leap[f === lead ? 0 : 1], AIR.tuck[f], 0.55 * (1 - up) * (1 - fall), f) : AIR.tuck[f], b = AIR.drop[f], c = AIR.land[f], d = AIR.push[f === lead ? 0 : 1], k = f ? 'L' : 'R', sx = f ? -1 : 1;
+    out['f' + k + 'x'] = Math.abs(air4(a, b, c, d, 0, fall, reach, take)) * sx; out['f' + k + 'z'] = air4(a, b, c, d, 1, fall, reach, take);
+    out['f' + k + 'y'] = air4(a, b, c, d, 2, fall, reach, take); out['t' + k] = air4(a, b, c, d, 3, fall, reach, take); out['k' + k] = 0; out['f' + k + 'a'] = 0;
+  }
+  // the body: stretched up off the push, curled at the top, upright and open falling, a little forward to meet the roof
+  out.hy = lerp(-0.02, 0, take) - 0.03 * (1 - fall) * (1 - take); out.hx = 0; out.pR = 0;
+  out.lean = lerp(lerp(0.12, 0.04, fall), 0.1, reach) + 0.06 * take + (Ai.run ? 0.08 * (1 - fall) : 0);
+  out.yaw = 0; out.cYaw = 0; out.roll = 0; out.cLean = 0.04 * (1 - fall);
+  out.hdP = -out.lean * 0.7 + 0.1 * reach; out.hdY = 0;
+  M.carry(e, out, { mode: 'air', rn: 1, sw: 0, v, fall, up }); M.pace(m, Math.max(v, 4.6)); // (off the roof the gun's come down: it lands that way)
+  M.arms(e, out, m, 0.08);
+  m.lastV = v;
+  return out;
+}
+
+// running along a wall: his run, tilted off the wall so his feet are on it (anims.js procWallRun's tilt)
+function mvWallRun(e, out) {
+  mvRun(e, out);
+  out.roll += e.wallRoll || 0; out.hx = -Math.sign(e.wallRoll || 0) * 0.12; out.lean += d2r(6); out.hdP -= d2r(4);
+  return out;
+}
+
+// the slide: low, the lead leg out along the roof, the other folded under him, leaning back, the gun forward
+function mvSlide(e, out) {
+  const M = Moves, m = M.tick(e, 'slide'), v = Math.hypot(e.vx, e.vz), sk = clamp01((v - 4) / 10);
+  copyPose(A.STANCE, out);
+  out.hy = -0.5 - 0.04 * sk + Math.sin(e.time * 37) * 0.004 * sk; out.hz = -0.04; out.hx = 0.03; out.pR = 0.12;
+  out.fLx = -0.08; out.fLz = 0.78 + 0.04 * sk; out.fLy = 0.03; out.tL = -0.35; out.fLa = -0.1; out.kL = 0;
+  out.fRx = 0.24; out.fRz = -0.02; out.fRy = 0; out.tR = 0.55; out.fRa = 1.0; out.kR = 1.1;
+  m.bank = damp(m.bank, clamp(-(e.turn || 0) * v * 0.012, -0.28, 0.28), 8, m.dt);
+  out.lean = -0.46 - 0.16 * sk; out.cLean = 0.14; out.roll = 0.06 + m.bank; out.yaw = -0.1; out.cYaw = 0.1;
+  out.hdP = -(out.lean + out.cLean) * 0.65; out.hdY = 0;
+  M.carry(e, out, { mode: 'slide', rn: 0, sw: 0, v });
+  M.arms(e, out, m, 0.06);
+  m.lastV = v;
+  return out;
+}
+
+for (const f of [mvRun, mvIdle, mvAir, mvSlide, mvWallRun]) f.mv = true; // (his own: Gun.pose lets them carry the gun)
 
 // ── js/cutscene.js ──
 // ─── Counterstance 3D · cutscenes (a test, 2026-10-01) ──────────────────────
@@ -21492,7 +21895,7 @@ const Viewer = {
         if (u < air) { P.onGround = false; P.vy = MV.JUMP - g * u; P.y = this.y0 + MV.JUMP * u - 0.5 * g * u * u; } else { P.onGround = true; P.vy = 0; P.y = this.y0; }
       } else { P.onGround = true; P.vy = 0; P.y = this.y0; }
       P.vx = Math.sin(P.yaw) * sp; P.vz = Math.cos(P.yaw) * sp;
-      if (sp) { P.runPhase += gaitRate(sp) * dt; this._drift.x = P.vx; this._drift.z = P.vz; P.drift = this._drift; } else P.drift = null;
+      if (sp) { P.runPhase += (P.def.gaitRate ? P.def.gaitRate(P, sp) : gaitRate(sp)) * dt; this._drift.x = P.vx; this._drift.z = P.vz; P.drift = this._drift; } else P.drift = null;
       if (dt > 0) P.animate(dt);
     }
     // the camera: glides to a framing, turns on its own only if asked (the turntable)

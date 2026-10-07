@@ -333,7 +333,7 @@ Object.assign(Player, {
   stride(dt, sp) {
     const s = clamp01(sp / MV.RUN);
     const prev = this.runPhase;
-    this.runPhase += gaitRate(sp) * dt; // the cadence that keeps a planted foot planted (anims.js)
+    this.runPhase += (this.def.gaitRate ? this.def.gaitRate(this, sp) : gaitRate(sp)) * dt; // the cadence that keeps a planted foot planted (anims.js; a hero's own: moves.js)
     if (Math.floor(prev / Math.PI) !== Math.floor(this.runPhase / Math.PI)) {
       Sound.step(0, clamp01((sp - 6) / 10));
       if (this.onGround && sp > 3) this.splash(this.x, this.y, this.z, sp > 9 ? 4 : 2, 0.8 + sp * 0.04);

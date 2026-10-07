@@ -67,7 +67,7 @@ const Viewer = {
         if (u < air) { P.onGround = false; P.vy = MV.JUMP - g * u; P.y = this.y0 + MV.JUMP * u - 0.5 * g * u * u; } else { P.onGround = true; P.vy = 0; P.y = this.y0; }
       } else { P.onGround = true; P.vy = 0; P.y = this.y0; }
       P.vx = Math.sin(P.yaw) * sp; P.vz = Math.cos(P.yaw) * sp;
-      if (sp) { P.runPhase += gaitRate(sp) * dt; this._drift.x = P.vx; this._drift.z = P.vz; P.drift = this._drift; } else P.drift = null;
+      if (sp) { P.runPhase += (P.def.gaitRate ? P.def.gaitRate(P, sp) : gaitRate(sp)) * dt; this._drift.x = P.vx; this._drift.z = P.vz; P.drift = this._drift; } else P.drift = null;
       if (dt > 0) P.animate(dt);
     }
     // the camera: glides to a framing, turns on its own only if asked (the turntable)

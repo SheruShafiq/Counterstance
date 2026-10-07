@@ -16,6 +16,8 @@
 //   dash(P, mv) / jumpHold(P) / hook(P) / slideJump(P, s) / onKill(P, e)  the body's moves taken over, and a kill (the heavy, heavy.js:
 //                           no dash, a held jump loads a blast, X his meathook, a launch out of a fast slide, shells back)
 //   gather(P, dt, form, CL) / gatherPose(e, out) / gatherTint(form)  its own charge for a Counter (Clyde's: no sword stance)
+//   moves(P, proc) / gaitRate(P, v)  its own locomotion in place of the shared procs, and its cadence (Clyde's basics, moves.js:
+//                           his stand, walk, run, strafe, jump, landing and slide, behind Try options → Clyde → Moves)
 //   lock                    false: no hard lock and no soft lock (a free-aim shooter)
 //   cam                     the camera's profile: { shoulder, distK, aim } (over the shoulder, closer, the aiming pitch range)
 //   name, rim               who it is, and the rim light it wears

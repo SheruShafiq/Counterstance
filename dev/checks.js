@@ -488,6 +488,42 @@ check('heavy', () => {
   Variant.set('clydeKit', 'gun'); if (P.def !== HEROES.clyde || P.heavy || P.gun.ladder !== 'pistol') bad.push('with the row off Clyde is not his gun'); Variant.set('clydeKit', keepK); P.setHero('vee', true); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; __run(0.1);
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
 });
+// ── Clyde's basics (CS-207, 2026-10-07; the user: "his walking animation sucks, his gun holding sucks", then "continue on to animations of
+// the basics, better walk run, jump etc"): his own stand, walk, run, jump, landing and slide (moves.js, Try options → Clyde → Moves). His
+// procs take over; a planted foot stays planted in a run; a stop carries his body on over his feet; turning with the camera on the spot his
+// feet stay put and step (no sliding round); his legs reach for the roof before a landing; his slide is his; nothing NaN; 'old' is as he was
+check('moves', () => {
+  const out = [], bad = [], keepK = Variant.get('clydeKit'), keepM = Variant.get('clydeMoves'); errs0();
+  Variant.set('clydeKit', 'heavy'); Variant.set('clydeMoves', 'hand'); const P = fresh(); P.setHero('clyde', true); place(-95, 0, Math.PI); __run(0.6);
+  const finite = () => CHANNELS.every((c) => Number.isFinite(P.anim.pose[c]));
+  // the run: his own proc, his cadence; a planted foot doesn't skate
+  hold('KeyW', true); __run(1); let slip = 0, nan = false; const at = { R: null, L: null };
+  __run(1, () => { if (!finite()) nan = true; for (const [k, j] of [['R', P.J.ftR], ['L', P.J.ftL]]) { const down = j.y - P.y < 0.02; if (down && at[k]) slip = Math.max(slip, Math.hypot(j.x - at[k].x, j.z - at[k].z)); at[k] = down ? (at[k] || j.clone()) : null; } });
+  const runProc = P.anim.proc && P.anim.proc.name; if (runProc !== 'mvRun') bad.push('his run is ' + runProc); if (slip > 0.04) bad.push(`a planted foot skates ${r1(slip * 100)} cm`); if (nan) bad.push('a pose channel went NaN running');
+  out.push(`run ${runProc}, planted feet slip ≤${r1(slip * 100)} cm`);
+  // the stop: his body carries on over his feet, then settles
+  hold('KeyW', false); let lean = 0; __run(0.6, () => { lean = Math.max(lean, P.anim.pose.lean); });
+  if (!(P.anim.proc && P.anim.proc.name === 'mvIdle')) bad.push('he does not stand in his own idle after a stop');
+  if (lean < 0.12) bad.push(`the stop doesn't carry him on (${r1(lean * 57.3)}°)`); out.push(`stop: pitches ${r1(lean * 57.3)}° over his feet`);
+  // turning on the spot with the camera: the feet stay where they are between steps, and step
+  __run(0.8); let steps = 0, moved = 0; const was = [P.J.ftR.clone(), P.J.ftL.clone()], stepping = () => P.mv.feet.some((q) => q.step);
+  __run(0.7, () => { Cam.yaw += (Math.PI / 2) / 42; const st = stepping(); if (st && !P.mv._st) steps++; P.mv._st = st; if (!st) { for (const [i, j] of [[0, P.J.ftR], [1, P.J.ftL]]) { if (P.mv.feet[i].step === null && was[i]) moved = Math.max(moved, Math.hypot(j.x - was[i].x, j.z - was[i].z)); was[i] = j.clone(); } } else { was[0] = P.J.ftR.clone(); was[1] = P.J.ftL.clone(); } });
+  __run(0.6); const twist = Math.abs(P.anim.pose.yaw);
+  if (!steps) bad.push('turning 90° on the spot took no step'); if (moved > 0.03) bad.push(`a standing foot slid ${r1(moved * 100)} cm turning`); if (twist > 0.6) bad.push(`his hips stayed twisted ${r1(twist * 57.3)}°`);
+  out.push(`90° on the spot: ${steps} steps, feet slid ≤${r1(moved * 100)} cm, hips ${r1(twist * 57.3)}° after`);
+  // the jump: the legs reach for the roof before it comes, and he lands in his own moves
+  hold('KeyW', true); __run(0.6); tap('Space'); let reach = 9, air = false;
+  for (let i = 0; i < 90 && !(air && P.onGround); i++) { __run(1 / 60); if (!P.onGround) { air = true; if (P.vy < 0 && P.y - World.groundAt(P.x, P.z, P.y + 0.1) < 0.25) reach = Math.min(reach, Math.max(P.anim.pose.fRy, P.anim.pose.fLy)); } }
+  __run(0.1); if (!air) bad.push('no jump'); if (reach > 0.12) bad.push(`his feet aren't reaching for the roof (${r1(reach * 100)} cm up)`); if (!finite()) bad.push('NaN after the landing');
+  out.push(`jump: feet ${r1(reach * 100)} cm up just before the roof`);
+  // the slide: his own
+  __run(0.6); tap('KeyC'); __run(0.2); const sl = P.state === 'slide' ? P.anim.proc && P.anim.proc.name : 'no slide'; if (sl !== 'mvSlide') bad.push('his slide is ' + sl); hold('KeyW', false); __run(1.2);
+  // as he was: the shared procs
+  Variant.set('clydeMoves', 'old'); hold('KeyW', true); __run(0.8); const old = P.anim.proc && P.anim.proc.name; hold('KeyW', false); if (old !== 'procRun') bad.push('with the row off he runs in ' + old);
+  out.push(`slide ${sl}; off: ${old}`);
+  Variant.set('clydeMoves', keepM); Variant.set('clydeKit', keepK); P.setHero('vee', true);
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
+});
 
 // ── Reactive everything (CS-224, 2026-10-07; the user: "Reactive enemies, reactive environment, EVERYWHERE!"): with Try options → Both →
 // Reactive everything on, a heavy cut throws the body (the one piece), it lands, lies and springs back up; a light one only rocks the

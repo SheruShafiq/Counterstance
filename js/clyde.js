@@ -87,7 +87,8 @@ const Gun = {
   pose(P, p, dt) {
     const G = P.gun; if (!G) return;
     if (P === Player && (P.state === 'spreeDash' || P.state === 'spreeSpin' || P.state === 'dome')) return this.specialPose(P, p, dt); // his Counters' own bodies
-    if (P === Player && P.onGround && P.state === 'free') { // strafing: the run's stride turned toward his motion, the chest on the aim
+    const mine = Moves.on(P); // (his own moves, moves.js: the legs turn themselves and the arms carry the gun; the old hold otherwise)
+    if (P === Player && P.onGround && P.state === 'free' && !mine) { // strafing: the run's stride turned toward his motion, the chest on the aim
       const v = Math.hypot(P.vx, P.vz);
       if (v > 0.6) {
         const rel = wrapAngle(Math.atan2(P.vx, P.vz) - P.yaw), c = Math.cos(rel), sn = Math.sin(rel); // (the rig's right is F × up)
@@ -107,7 +108,8 @@ const Gun = {
       t.bP = (AP.bP || 0) + pitch * 0.9; t.yR = (AP.yR || 0) + Math.sin(pitch) * 0.25; if (form === 'akimbo') { t.lP = (AP.lP || 0) + pitch * 0.9; t.yL = (AP.yL || 0) + Math.sin(pitch) * 0.25; }
       if (P.fpp) { t.rR = 0.56; t.yR = -0.02; t.aR = d2r(14); if (form === 'akimbo') { t.rL = 0.56; t.yL = -0.02; t.aL = d2r(-14); } } // first person: out at arm's length, chest high, right of the view, where a shooter holds it (the left gun mirrored); measured from the eye
       const k = G.kick, kl = G.kickL; t.rR -= 0.07 * k; t.yR += 0.06 * k; t.bP += d2r(form === 'pistol' ? 24 : 16) * k; if (form === 'akimbo') { t.rL -= 0.06 * kl; t.yL += 0.05 * kl; t.lP += d2r(16) * kl; }
-    } else for (const k of this.ARMS) t[k] = k in R ? (k === 'aR' || k === 'aL' || k === 'bY' || k === 'bP' || k === 'bR' || k === 'lY' || k === 'lP' ? d2r(R[k]) : R[k]) : p[k];
+    } else if (mine && Moves.carries(P, form)) for (const k of this.ARMS) t[k] = p[k]; // carried as his moves carry it (moves.js)
+    else for (const k of this.ARMS) t[k] = k in R ? (k === 'aR' || k === 'aL' || k === 'bY' || k === 'bP' || k === 'bR' || k === 'lY' || k === 'lP' ? d2r(R[k]) : R[k]) : p[k];
     if (G.rel > 0 && !G.form) { // the reload: the gun comes up and tips to the left, the off hand drops to the belt for the magazine, slaps it home, then racks the slide
       const u = 1 - G.rel / G.relDur, belt = Math.sin(Math.PI * clamp01(u / 0.45)), rack = clamp01((u - 0.7) / 0.2);
       Object.assign(t, { rR: 0.26, aR: d2r(12), yR: -0.16, bY: d2r(-38), bP: d2r(46), bR: d2r(150), grip: 0 });
@@ -678,6 +680,8 @@ defineHero('clyde', {
   preUpdate: (P, dt) => Gun.update(P, dt), // the gun reads its own presses (kept until it can answer them) and its own cooldown
   parryClip: (P, cls, dy, pickFrom) => pickFrom(A.cParries), // on his forearm
   pose: (P, p, dt) => Gun.pose(P, p, dt),
+  moves: (P, proc) => Moves.swap(P, proc), // his own stand, walk, run, jump, landing and slide, when Try options → Clyde → Moves says (moves.js)
+  gaitRate: (P, v) => Moves.on(P) ? Moves.rate(v) : gaitRate(v), // and his own cadence with them
   render: (ent) => {
     Gun.place(ent, ent === Player ? Gun.held(ent.gun) : ent.gunForm); hideBlade(ent); if (ent === Player && ent.gun && ent.gun.dome) Gun.domeDraw(ent);
     const f = ent.fig, eyes = ent === Player && !!ent.fpp; // first person: his head and what's on it step out of the way
