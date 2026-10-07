@@ -141,10 +141,11 @@ const E = P.earth, RE = E.r;
     fragmentShader: 'uniform vec3 sun; varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 6.0); float lit = 0.25 + 0.75 * smoothstep(-0.3, 0.4, dot(vW, sun)); float a = f * lit; gl_FragColor = vec4(vec3(0.35,0.6,1.0) * a, a); }' }));
   E.g.add(rim); E.rim = rim;
   // the ring city in orbit, and its lights
-  const tilt = new THREE.Group(); tilt.rotation.x = 23.4 * d2r; E.g.add(tilt);
-  const band = new THREE.Mesh(new THREE.RingGeometry(RE * 1.55, RE * 1.58, 256), new THREE.MeshBasicMaterial({ color: 0xffd9a0, opacity: 0.55, side: THREE.DoubleSide, ...add })); band.rotation.x = Math.PI / 2; tilt.add(band);
-  const lp = []; for (let i = 0; i < 420; i++) { const a = i / 420 * Math.PI * 2; lp.push(Math.cos(a) * RE * 1.565, (Math.random() - 0.5) * RE * 0.01, Math.sin(a) * RE * 1.565); }
-  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); tilt.add(new THREE.Points(lg, new THREE.PointsMaterial({ color: 0xffe0b0, size: RE * 0.03, map: glowTex, ...add })));
+  const tilt = new THREE.Group(); tilt.rotation.x = 23.4 * d2r; E.g.add(tilt); E.tilt = tilt;
+  // the ring city: a broad band, a fainter inner one and a thin outer line (2026-10-07: "The light ring around earth is too thin")
+  for (const [r0, r1, o] of [[1.5, 1.61, 0.2], [1.43, 1.47, 0.09], [1.66, 1.672, 0.28]]) { const band = new THREE.Mesh(new THREE.RingGeometry(RE * r0, RE * r1, 256), new THREE.MeshBasicMaterial({ color: 0xffd9a0, opacity: o, side: THREE.DoubleSide, ...add })); band.rotation.x = Math.PI / 2; tilt.add(band); }
+  const lp = []; for (let i = 0; i < 2600; i++) { const a = Math.random() * Math.PI * 2, r = RE * (1.5 + Math.random() * 0.11); lp.push(Math.cos(a) * r, (Math.random() - 0.5) * RE * 0.012, Math.sin(a) * r); }
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); tilt.add(new THREE.Points(lg, new THREE.PointsMaterial({ color: 0xffe0b0, size: RE * 0.04, map: glowTex, ...add })));
   const moon = new THREE.Mesh(new THREE.SphereGeometry(RE * 0.273, 48, 32), new THREE.MeshStandardMaterial({ color: 0x9a9a96, roughness: 1 })); moon.position.set(RE * 60.3 * 0.8, RE * 4, -RE * 60.3 * 0.6); E.g.add(moon);
 }
 // the beam that feeds Earth from the Sun: a thread of light, and a line so it still shows from far away
@@ -357,9 +358,12 @@ ui.logo.dataset.v = Q.get('logo') || '1';
 if (STILL || Q.has('nogate')) { ui.boot.classList.add('gone'); ui.press.style.opacity = 0; } else for (const k of ['stamp', 'foot']) ui[k].style.opacity = 0;
 const labels = PL.filter((o) => !['mercury', 'venus', 'mars'].includes(o.k)).map((o) => { const d = document.createElement('div'); d.className = 'lab' + (o.k === 'pluto' || o.k === 'earth' ? ' hi' : ''); d.innerHTML = `${o.k === 'pluto' ? 'pluto · tombaugh' : o.k}<small></small>`; root.getElementById('ui').appendChild(d); return { o, d, s: d.querySelector('small') }; }); // the inner three sit inside Earth's label at this scale
 const headLab = document.createElement('div'); headLab.className = 'head'; headLab.textContent = '→ cygnus · 246 km/s'; root.getElementById('ui').appendChild(headLab);
-// azimuth, elevation (degrees); the distance is worked out. The azimuth follows Pluto, 89° round from it, so it lands on the right edge in any
-// year (108° was picked by hand for 7755's Pluto; in 7645 it put Pluto top-left, under the readouts)
-const WIDE = Q.has('wide') ? Q.get('wide').split(',').map(Number) : (() => { const v = helio(P.pluto.el, YEAR, new V3()); return [Math.atan2(v.z, v.x) / d2r + 89, 28]; })();
+// azimuth, elevation (degrees); the distance is worked out. The azimuth stays 108°: from the opening's Earth shot that's a ~126° sweep, the
+// Earth-to-Sun move the user called "perfection" (letting the azimuth follow Pluto in 7645 cut it to a 12° pull-back: "the camera work from
+// earth to sun for some reason got worse"). The elevation is picked (18-40°) to set Pluto mid-height at its edge, clear of the readouts.
+const WIDE = Q.has('wide') ? Q.get('wide').split(',').map(Number) : (() => { const v = helio(P.pluto.el, YEAR, new V3()), c = new THREE.PerspectiveCamera(36, innerWidth / innerHeight || 16 / 9, 1e-3, 1e5); let best = 28, err = 9;
+  for (let el = 18; el <= 40; el += 1) { const d = new V3(Math.cos(el * d2r) * Math.cos(108 * d2r), Math.sin(el * d2r), Math.cos(el * d2r) * Math.sin(108 * d2r)); c.position.copy(d).multiplyScalar(100); c.lookAt(0, 0, 0); c.updateMatrixWorld(); const y = v.clone().project(c).y; if (Math.abs(y + 0.05) < err) { err = Math.abs(y + 0.05); best = el; } }
+  return [108, best]; })();
 const wideDir = new V3(Math.cos(WIDE[1] * d2r) * Math.cos(WIDE[0] * d2r), Math.sin(WIDE[1] * d2r), Math.cos(WIDE[1] * d2r) * Math.sin(WIDE[0] * d2r)), wideLook = new V3();
 function frameWide() { // the Sun in the middle, seen side-on to Pluto; the distance worked out so Pluto sits at 92% of the half-width: barely in frame
   const fwd = wideDir.clone().negate(), R = new V3().crossVectors(fwd, new V3(0, 1, 0)).normalize(), pp = P.pluto.g.position, tanH = Math.tan(cam.fov * d2r / 2) * cam.aspect;
@@ -396,6 +400,10 @@ const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.8, 0.5, 0.55); comp
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); composer.setSize(w, h); if (Q.has('bloom')) bloom.setSize(w * DPR * +Q.get('bloom'), h * DPR * +Q.get('bloom')); for (const c of [cam, cam2]) { c.aspect = w / h; c.updateProjectionMatrix(); } }
 window.addEventListener('resize', resize); resize();
 updatePlanets(YEAR, 0); frameWide();
+{ // the ring city opened toward the opening's camera, ~28° (on the equator it was seen edge-on, a line: "The light ring around earth is too thin")
+  const e = P.earth.g.position, away = e.clone().normalize(), dirE = away.clone().addScaledVector(new V3(0, 1, 0), 0.32).addScaledVector(new V3().crossVectors(away, new V3(0, 1, 0)).normalize(), 0.42).normalize();
+  const up = new V3(0, 1, 0).addScaledVector(dirE, -dirE.y).normalize(), n = up.multiplyScalar(Math.cos(28 * d2r)).addScaledVector(dirE, Math.sin(28 * d2r)).normalize();
+  E.tilt.quaternion.setFromUnitVectors(new V3(0, 1, 0), n); }
 // Pluto's scene drawn once in the first frame, then drawn over: the GPU builds its pipelines on the first real draw, not on compile, and
 // building them at the hand-over stalled it (~2 s in the profile, 2026-10-07)
 setPluto(); cam2.position.copy(CAMDIR).multiplyScalar(4); cam2.lookAt(0, 0, 0); let warm = true;

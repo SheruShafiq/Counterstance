@@ -134,6 +134,9 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-357 | "For the finale, yeah it aint great that we can't see the iconic heart, if possible maybe have it night lit? Like building lights and what not? How earth looks like at night due to all light pollution? Something similar? To make the heart visible??" | **built** the colony's lights along the rim of the ice plain (organic, broken, like coastlines on Earth at night), roads, outposts, Tombaugh the brightest; only on the night side; Pluto turned so the heart faces the camera from the night. Works in the heart's winter (in its summer the heart faces the Sun) |
 | FB-358 | "I love the sun in shot its cool" | **approved** |
 | FB-359 | "And yeah continue on to revamp the whole UI and everything else" | **next** the rest of the UI in the code language, the HUD |
+| FB-360 | "The light ring around earth is too thin, the camera work from earth to sun for some reason got worse" | **fixed** the sweep: the wide shot's azimuth back to 108° (letting it follow Pluto in 7645 had cut the Earth-to-Sun sweep from ~126° to 12°), its elevation picked to keep Pluto clear of the readouts; the ring: wider bands and opened ~28° toward the camera (it was seen edge-on) |
+| FB-361 | "the night lights on pluto look INCREDIBLE" | **approved** (BOARD §5) |
+| FB-362 | "just make the earth look a bit more prettier and the ring a bit more realistic, and I think its perfect, it can't get better than this" | **next** |
 
 ## 2026-10-07 (in chat): Vee's hair at speed
 

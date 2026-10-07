@@ -16169,10 +16169,11 @@ const E = P.earth, RE = E.r;
     fragmentShader: 'uniform vec3 sun; varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 6.0); float lit = 0.25 + 0.75 * smoothstep(-0.3, 0.4, dot(vW, sun)); float a = f * lit; gl_FragColor = vec4(vec3(0.35,0.6,1.0) * a, a); }' }));
   E.g.add(rim); E.rim = rim;
   // the ring city in orbit, and its lights
-  const tilt = new THREE.Group(); tilt.rotation.x = 23.4 * d2r; E.g.add(tilt);
-  const band = new THREE.Mesh(new THREE.RingGeometry(RE * 1.55, RE * 1.58, 256), new THREE.MeshBasicMaterial({ color: 0xffd9a0, opacity: 0.55, side: THREE.DoubleSide, ...add })); band.rotation.x = Math.PI / 2; tilt.add(band);
-  const lp = []; for (let i = 0; i < 420; i++) { const a = i / 420 * Math.PI * 2; lp.push(Math.cos(a) * RE * 1.565, (Math.random() - 0.5) * RE * 0.01, Math.sin(a) * RE * 1.565); }
-  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); tilt.add(new THREE.Points(lg, new THREE.PointsMaterial({ color: 0xffe0b0, size: RE * 0.03, map: glowTex, ...add })));
+  const tilt = new THREE.Group(); tilt.rotation.x = 23.4 * d2r; E.g.add(tilt); E.tilt = tilt;
+  // the ring city: a broad band, a fainter inner one and a thin outer line (2026-10-07: "The light ring around earth is too thin")
+  for (const [r0, r1, o] of [[1.5, 1.61, 0.2], [1.43, 1.47, 0.09], [1.66, 1.672, 0.28]]) { const band = new THREE.Mesh(new THREE.RingGeometry(RE * r0, RE * r1, 256), new THREE.MeshBasicMaterial({ color: 0xffd9a0, opacity: o, side: THREE.DoubleSide, ...add })); band.rotation.x = Math.PI / 2; tilt.add(band); }
+  const lp = []; for (let i = 0; i < 2600; i++) { const a = Math.random() * Math.PI * 2, r = RE * (1.5 + Math.random() * 0.11); lp.push(Math.cos(a) * r, (Math.random() - 0.5) * RE * 0.012, Math.sin(a) * r); }
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); tilt.add(new THREE.Points(lg, new THREE.PointsMaterial({ color: 0xffe0b0, size: RE * 0.04, map: glowTex, ...add })));
   const moon = new THREE.Mesh(new THREE.SphereGeometry(RE * 0.273, 48, 32), new THREE.MeshStandardMaterial({ color: 0x9a9a96, roughness: 1 })); moon.position.set(RE * 60.3 * 0.8, RE * 4, -RE * 60.3 * 0.6); E.g.add(moon);
 }
 // the beam that feeds Earth from the Sun: a thread of light, and a line so it still shows from far away
@@ -16385,9 +16386,12 @@ ui.logo.dataset.v = Q.get('logo') || '1';
 if (STILL || Q.has('nogate')) { ui.boot.classList.add('gone'); ui.press.style.opacity = 0; } else for (const k of ['stamp', 'foot']) ui[k].style.opacity = 0;
 const labels = PL.filter((o) => !['mercury', 'venus', 'mars'].includes(o.k)).map((o) => { const d = document.createElement('div'); d.className = 'lab' + (o.k === 'pluto' || o.k === 'earth' ? ' hi' : ''); d.innerHTML = `${o.k === 'pluto' ? 'pluto · tombaugh' : o.k}<small></small>`; root.getElementById('ui').appendChild(d); return { o, d, s: d.querySelector('small') }; }); // the inner three sit inside Earth's label at this scale
 const headLab = document.createElement('div'); headLab.className = 'head'; headLab.textContent = '→ cygnus · 246 km/s'; root.getElementById('ui').appendChild(headLab);
-// azimuth, elevation (degrees); the distance is worked out. The azimuth follows Pluto, 89° round from it, so it lands on the right edge in any
-// year (108° was picked by hand for 7755's Pluto; in 7645 it put Pluto top-left, under the readouts)
-const WIDE = Q.has('wide') ? Q.get('wide').split(',').map(Number) : (() => { const v = helio(P.pluto.el, YEAR, new V3()); return [Math.atan2(v.z, v.x) / d2r + 89, 28]; })();
+// azimuth, elevation (degrees); the distance is worked out. The azimuth stays 108°: from the opening's Earth shot that's a ~126° sweep, the
+// Earth-to-Sun move the user called "perfection" (letting the azimuth follow Pluto in 7645 cut it to a 12° pull-back: "the camera work from
+// earth to sun for some reason got worse"). The elevation is picked (18-40°) to set Pluto mid-height at its edge, clear of the readouts.
+const WIDE = Q.has('wide') ? Q.get('wide').split(',').map(Number) : (() => { const v = helio(P.pluto.el, YEAR, new V3()), c = new THREE.PerspectiveCamera(36, innerWidth / innerHeight || 16 / 9, 1e-3, 1e5); let best = 28, err = 9;
+  for (let el = 18; el <= 40; el += 1) { const d = new V3(Math.cos(el * d2r) * Math.cos(108 * d2r), Math.sin(el * d2r), Math.cos(el * d2r) * Math.sin(108 * d2r)); c.position.copy(d).multiplyScalar(100); c.lookAt(0, 0, 0); c.updateMatrixWorld(); const y = v.clone().project(c).y; if (Math.abs(y + 0.05) < err) { err = Math.abs(y + 0.05); best = el; } }
+  return [108, best]; })();
 const wideDir = new V3(Math.cos(WIDE[1] * d2r) * Math.cos(WIDE[0] * d2r), Math.sin(WIDE[1] * d2r), Math.cos(WIDE[1] * d2r) * Math.sin(WIDE[0] * d2r)), wideLook = new V3();
 function frameWide() { // the Sun in the middle, seen side-on to Pluto; the distance worked out so Pluto sits at 92% of the half-width: barely in frame
   const fwd = wideDir.clone().negate(), R = new V3().crossVectors(fwd, new V3(0, 1, 0)).normalize(), pp = P.pluto.g.position, tanH = Math.tan(cam.fov * d2r / 2) * cam.aspect;
@@ -16424,6 +16428,10 @@ const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.8, 0.5, 0.55); comp
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); composer.setSize(w, h); if (Q.has('bloom')) bloom.setSize(w * DPR * +Q.get('bloom'), h * DPR * +Q.get('bloom')); for (const c of [cam, cam2]) { c.aspect = w / h; c.updateProjectionMatrix(); } }
 window.addEventListener('resize', resize); resize();
 updatePlanets(YEAR, 0); frameWide();
+{ // the ring city opened toward the opening's camera, ~28° (on the equator it was seen edge-on, a line: "The light ring around earth is too thin")
+  const e = P.earth.g.position, away = e.clone().normalize(), dirE = away.clone().addScaledVector(new V3(0, 1, 0), 0.32).addScaledVector(new V3().crossVectors(away, new V3(0, 1, 0)).normalize(), 0.42).normalize();
+  const up = new V3(0, 1, 0).addScaledVector(dirE, -dirE.y).normalize(), n = up.multiplyScalar(Math.cos(28 * d2r)).addScaledVector(dirE, Math.sin(28 * d2r)).normalize();
+  E.tilt.quaternion.setFromUnitVectors(new V3(0, 1, 0), n); }
 // Pluto's scene drawn once in the first frame, then drawn over: the GPU builds its pipelines on the first real draw, not on compile, and
 // building them at the hand-over stalled it (~2 s in the profile, 2026-10-07)
 setPluto(); cam2.position.copy(CAMDIR).multiplyScalar(4); cam2.lookAt(0, 0, 0); let warm = true;
@@ -16543,6 +16551,92 @@ function frame(now) {
     covers() { return !!api && api.covers(); },
   };
 })();
+
+// ── js/skin.js ──
+
+// ─── Counterstance · the skin: every menu in the code language (CS-202, 2026-10-07) ───────────────────────────────────────────────────────
+// The user: "everything should be represented in a coding/software developent like theme with small hints and refrences for any actual
+// developers, but be still legible enough for anyone"; "continue on to revamp the whole UI and everything else". The title is js/title.js;
+// this is everything else that's HTML (pause, death, victory, settings and controls, how it plays, the Playground's and the town's menus,
+// Try options, Tuning, the co-op panel): the old fonts and accents swapped through the page's own variables (the serif, Anton and the red
+// and gold gone), each panel a terminal window with a path bar, headings as prompts, the selection in inverse video (the title's own),
+// checkboxes as [x]. Words stay plain; the paths and prompts are the developer's nods. Loaded after title.js, before menu.js.
+const UISkin = {
+  CSS: `
+  :root {
+    --ink: #000; --paper: #f2f1ec; --paper-dim: rgba(242,241,236,0.62); --red: #f2f1ec; --gold: #f2f1ec; --cyan: #9fd8ff;
+    --serif: "Saira Condensed", "Arial Narrow", sans-serif; --mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace; --num: "JetBrains Mono", monospace;
+    --sk-dim: rgba(242,241,236,0.45); --sk-faint: rgba(242,241,236,0.16);
+  }
+  .overlay:not(#title) { background: rgba(0,0,0,0.74); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+  .overlay:not(#title) > .panel { background: #050506; border: 1px solid var(--sk-faint); border-radius: 3px; box-shadow: 0 24px 80px rgba(0,0,0,0.65); padding: 0 26px 22px; gap: 16px; }
+  .sk-bar { display: flex; align-items: center; gap: 7px; margin: 0 -26px; padding: 9px 14px; border-bottom: 1px solid var(--sk-faint); font: 400 12px/1 var(--mono); color: var(--sk-dim); letter-spacing: 0.02em; }
+  .sk-bar i { width: 9px; height: 9px; border-radius: 50%; background: rgba(242,241,236,0.18); }
+  .sk-bar span { margin-left: 8px; }
+  .overlay:not(#title) .eyebrow { font: 400 13px/1.4 var(--mono); letter-spacing: 0.02em; text-transform: none; color: var(--sk-dim); }
+  .overlay:not(#title) .eyebrow::before { content: "$ "; color: var(--sk-dim); }
+  .overlay:not(#title) h2 { font: 600 clamp(30px, 5vw, 48px)/1 "Saira Condensed", sans-serif; letter-spacing: 0.14em; text-transform: uppercase; }
+  .overlay:not(#title) .sub { font: 400 14px/1.5 var(--mono); color: var(--paper-dim); }
+  .overlay:not(#title) .menu { gap: 0; max-width: none; }
+  .overlay:not(#title) .mi { display: grid; grid-template-columns: 18px auto 1fr; column-gap: 10px; align-items: baseline; padding: 6px 12px 6px 4px; border-left: 0; border-radius: 0; }
+  .overlay:not(#title) .mi::before { content: " "; font: 700 14px var(--mono); color: inherit; white-space: pre; }
+  .overlay:not(#title) .mi .mi-k { font: 700 18px/1.3 var(--mono); color: var(--paper); text-transform: lowercase; }
+  .overlay:not(#title) .menu.small .mi .mi-k { font-size: 17px; }
+  .overlay:not(#title) .mi .mi-s { font: 400 13px/1.3 var(--mono); color: var(--sk-dim); }
+  .overlay:not(#title) .mi:hover, .overlay:not(#title) .mi:focus, .overlay:not(#title) .mi.focus { background: var(--paper); outline: none; }
+  .overlay:not(#title) .mi:hover::before, .overlay:not(#title) .mi:focus::before, .overlay:not(#title) .mi.focus::before { content: "›"; color: #000; }
+  .overlay:not(#title) .mi:hover *, .overlay:not(#title) .mi:focus *, .overlay:not(#title) .mi.focus * { color: #000 !important; }
+  .overlay:not(#title) .mi:disabled { opacity: 0.4; }
+  .overlay:not(#title) .stats { gap: 28px; }
+  .overlay:not(#title) .stat .v { font: 300 40px/1 var(--mono); }
+  .overlay:not(#title) .stat .l { font: 400 11px/1.4 var(--mono); letter-spacing: 0.08em; text-transform: lowercase; color: var(--sk-dim); }
+  .overlay:not(#title) .stat .l::before { content: "// "; }
+  .rules li .k { font: 700 13px/1.4 var(--mono) !important; letter-spacing: 0.06em; color: var(--paper) !important; }
+  .rules li b { font-weight: 700; }
+  .overlay:not(#title) button:not(.mi):not(.bind) { font: 500 13px/1 var(--mono); letter-spacing: 0.04em; text-transform: none; border-radius: 2px; }
+  .tabs button { font: 500 14px/1 var(--mono) !important; text-transform: lowercase !important; letter-spacing: 0.02em !important; }
+  .tabs button[aria-selected="true"] { background: var(--paper) !important; color: #000 !important; }
+  .sgrp { font: 600 12px/1 var(--mono) !important; letter-spacing: 0.04em !important; text-transform: none !important; color: var(--paper) !important; }
+  .sgrp::before { content: "## "; color: var(--sk-dim); }
+  .set label { font: 500 15px/1.35 var(--mono); }
+  .set .d { font: 400 13px/1.45 var(--mono); color: var(--sk-dim); }
+  .set output { color: var(--paper) !important; font-family: var(--mono) !important; }
+  input[type="range"] { accent-color: #f2f1ec; }
+  input[type="checkbox"] { appearance: none; -webkit-appearance: none; width: 36px; height: 20px; margin: 0; border: 1px solid rgba(242,241,236,0.45); border-radius: 2px; position: relative; cursor: pointer; background: transparent; }
+  input[type="checkbox"]::after { content: " "; position: absolute; inset: 0; display: grid; place-items: center; font: 700 12px/18px var(--mono); color: var(--paper); text-align: center; }
+  input[type="checkbox"]:checked { background: var(--paper); }
+  input[type="checkbox"]:checked::after { content: "x"; color: #000; }
+  .binds th, .binds td, .binds tr.grp td { font-family: var(--mono) !important; } .binds td { font-size: 14px; }
+  .binds tr.grp td { color: var(--paper) !important; letter-spacing: 0.04em !important; text-transform: none !important; }
+  .binds tr.grp td::before { content: "## "; color: var(--sk-dim); }
+  .bind { font-family: var(--mono) !important; }
+  .bind.wait { background: var(--paper) !important; color: #000 !important; }
+  .hint, .pg-state, .try-w, .try-what { font-family: var(--mono) !important; }
+  .try-g { color: var(--paper) !important; } .try-h { font: 700 17px/1.2 var(--mono) !important; }
+  .try-row .mi[aria-pressed="true"] { background: var(--paper) !important; } .try-row .mi[aria-pressed="true"] * { color: #000 !important; }
+  kbd { font-family: var(--mono); background: transparent; color: var(--paper); box-shadow: inset 0 0 0 1px rgba(242,241,236,0.45); }
+  #coop .box { font-family: var(--mono); border-radius: 3px; }
+  #coop h2 { font-family: "Saira Condensed", sans-serif !important; }
+  #townmenu h2 { font: 600 30px/1 "Saira Condensed", sans-serif; letter-spacing: 0.14em; text-transform: uppercase; }
+  `,
+  // the path each window shows: where you are, as a developer would see it
+  PATHS: { pause: '~/counterstance — paused (^Z)', dead: '~/counterstance — exited, code 1', victory: '~/counterstance — exited, code 0', options: '~/.config/counterstance', howto: 'man counterstance', pgmenu: '~/counterstance/playground', try: '~/counterstance/try --options', tune: '~/counterstance/tune.json', townmenu: '~/tombaugh' },
+  init() {
+    const st = document.createElement('style'); st.id = 'skin'; st.textContent = this.CSS; document.head.appendChild(st);
+    this.dress(); new MutationObserver(() => this.dress()).observe(document.body, { childList: true }); // menus built later (the town's) get dressed too
+    // the old words that were the prototype's theme (2026-10-07: "these things are remnants of the original prototype")
+    const set = (sel, text) => { const el = document.querySelector(sel); if (el) el.textContent = text; };
+    set('#dead .eyebrow', 'process exited'); set('#victory h2', 'Cleared.');
+  },
+  dress() {
+    for (const sec of document.querySelectorAll('section.overlay:not(#title), div.overlay')) {
+      const panel = sec.querySelector(':scope > .panel'); if (!panel || panel.querySelector(':scope > .sk-bar')) continue;
+      const bar = document.createElement('div'); bar.className = 'sk-bar'; bar.innerHTML = `<i></i><i></i><i></i><span>${this.PATHS[sec.id] || '~/counterstance/' + sec.id}</span>`;
+      panel.insertBefore(bar, panel.firstChild);
+    }
+  },
+};
+UISkin.init();
 
 // ── js/menu.js ──
 // ─── Counterstance 3D · menus: title, pause, death, victory, options ────────
