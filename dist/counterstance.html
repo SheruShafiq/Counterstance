@@ -436,10 +436,8 @@
       <div class="set"><label for="s-camd">Camera distance</label><div class="ctl"><input type="range" id="s-camd" min="0.7" max="1.6" step="0.05"><output id="o-camd"></output></div></div>
       <div class="set"><label for="s-soft">Soft lock</label><div class="ctl"><input type="checkbox" id="s-soft"></div><p class="d">Cuts turn toward the enemy you're pushing at. Off: they go exactly where you face. The hard lock (middle mouse) works either way.</p></div>
       <div class="set"><label for="s-cine">Cinematic cameras</label><div class="ctl"><input type="checkbox" id="s-cine"></div><p class="d">The composed shots in Counters. Off: the camera stays behind you.</p></div>
-      <div class="set"><label for="s-parrycam">Clyde's parry camera</label><div class="ctl"><input type="checkbox" id="s-parrycam"></div><p class="d">On Clyde's parries the camera eases over his left shoulder and back.</p></div>
       <div class="set"><label for="s-shake">Screen shake</label><div class="ctl"><input type="range" id="s-shake" min="0" max="1.5" step="0.05"><output id="o-shake"></output></div></div>
       <h4 class="sgrp">Characters</h4>
-      <div class="set"><label for="s-inklook">Ink silhouettes</label><div class="ctl"><input type="checkbox" id="s-inklook"></div><p class="d">The heroes as they were: capsule figures. Off: shadows in the shapes of their clothes, their colours only in the light.</p></div>
       <div class="set"><label for="s-clothsim">Cloth that moves</label><div class="ctl"><input type="checkbox" id="s-clothsim"></div><p class="d">The heroes' trousers move in the air and settle (about a third of a millisecond a frame for each hero on a Mac). Off: they follow the legs as drawn, for a slower phone.</p></div>
       <h4 class="sgrp">Effects</h4>
       <div class="set"><label for="s-flash">Flashes</label><div class="ctl"><input type="range" id="s-flash" min="0" max="1.5" step="0.05"><output id="o-flash"></output></div><p class="d">Full-screen flashes (lightning, big hits). Turn down if they're uncomfortable.</p></div>
@@ -3553,8 +3551,8 @@ const Input = {
 // ─── player settings (persisted) ─────────────────────────────────────────────
 const Settings = {
   DEFAULTS: {
-    sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, parryCam: true, fov: 58, camDist: 1,
-    dmgSize: 1, hudScale: 1, hudStyle: 1, hints: true, flashes: 1, inkFrames: true, killFinale: true, strainFx: true, motionFx: 1, posePolish: false, chargeFocus: false, grade: 0.5, parryGlow: 0, grain: 0, shafts: 1, breakables: true, townLight: 1.2, townGlow: 1, townDestructionFx: 1, rubble: 900, classicSfx: true, bakeSfx: true, silentMutes: false, sfxSpace: 0.3, hero: 'vee', inkLook: false, clothSim: true, bodies: 12, speckle: true, decals: 1, perfHud: false, skipIntro: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
+    sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
+    dmgSize: 1, hudScale: 1, hudStyle: 1, hints: true, flashes: 1, inkFrames: true, killFinale: true, strainFx: true, motionFx: 1, posePolish: false, chargeFocus: false, grade: 0.5, parryGlow: 0, grain: 0, shafts: 1, breakables: true, townLight: 1.2, townGlow: 1, townDestructionFx: 1, rubble: 900, classicSfx: true, bakeSfx: true, silentMutes: false, sfxSpace: 0.3, hero: 'vee', clothSim: true, bodies: 12, speckle: true, decals: 1, perfHud: false, skipIntro: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
     touchMode: 0, tScheme: 0, tSize: 1, tOpacity: 0.8, tLook: 1.15, tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true, tVibe: true, renderScale: 0, // touch (touch.js): tScheme 0 modern · 1 classic; renderScale 0 = auto
   },
   v: null,
@@ -17715,7 +17713,7 @@ const Menu = {
     const pct = (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`);
     range('flash', 'flashes', pct); range('motion', 'motionFx', pct); range('stop', 'hitstop', pct); range('grade', 'grade', pct); range('pglow', 'parryGlow', (v) => ['Swell', 'Steady', 'Tight'][v] || 'Swell'); range('grain', 'grain', pct);
     range('hud', 'hudScale', (v) => `${Math.round(v * 100)}%`); range('hudstyle', 'hudStyle', (v) => ['classic', 'readouts', 'status line'][Math.round(v)] || ''); range('dmgs', 'dmgSize', (v) => `${Math.round(v * 100)}%`);
-    check('pose', 'posePolish'); check('chargefocus', 'chargeFocus'); check('ink', 'inkFrames'); check('finale', 'killFinale'); check('strainfx', 'strainFx'); check('speckle', 'speckle'); check('perfhud', 'perfHud'); check('skipintro', 'skipIntro'); check('parrycam', 'parryCam'); check('csfx', 'classicSfx'); check('silent', 'silentMutes'); check('bake', 'bakeSfx'); { const el = $('s-hero'); if (el) { el.checked = Settings.get('hero') === 'clyde'; el.addEventListener('change', () => Player.setHero(el.checked ? 'clyde' : 'vee', true)); } } range('sspace', 'sfxSpace', pct); range('shafts', 'shafts', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('townlight', 'townLight', pct); range('townglow', 'townGlow', pct); range('townfx', 'townDestructionFx', pct); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
+    check('pose', 'posePolish'); check('chargefocus', 'chargeFocus'); check('ink', 'inkFrames'); check('finale', 'killFinale'); check('strainfx', 'strainFx'); check('speckle', 'speckle'); check('perfhud', 'perfHud'); check('skipintro', 'skipIntro'); check('csfx', 'classicSfx'); check('silent', 'silentMutes'); check('bake', 'bakeSfx'); { const el = $('s-hero'); if (el) { el.checked = Settings.get('hero') === 'clyde'; el.addEventListener('change', () => Player.setHero(el.checked ? 'clyde' : 'vee', true)); } } range('sspace', 'sfxSpace', pct); range('shafts', 'shafts', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('townlight', 'townLight', pct); range('townglow', 'townGlow', pct); range('townfx', 'townDestructionFx', pct); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
     range('astart', 'arcadeStart', (v) => `WAVE ${v}${v % 5 === 0 ? ' · BOSS' : ''}`, (v) => { Settings.set('arcadeStart', v); this.refreshTitle(); });
     range('acount', 'arcadeCount', (v) => ['FEWER', 'NORMAL', 'MORE'][v]);
     range('haz', 'hazards', (v) => ['OFF', 'CALM', 'NORMAL', 'WILD'][v]);
@@ -17734,7 +17732,7 @@ const Menu = {
     range('rain', 'rain', (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`), (v) => { Settings.set('rain', v); Sound.setAmbience(v); });
     range('fov', 'fov', (v) => `${Math.round(v)}°`);
     range('camd', 'camDist', (v) => `×${v.toFixed(2)}`);
-    check('soft', 'softLock'); check('cine', 'cinematic'); check('inklook', 'inkLook'); check('clothsim', 'clothSim');
+    check('soft', 'softLock'); check('cine', 'cinematic'); check('clothsim', 'clothSim');
     range('pvol', 'partnerVol', (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`));
     check('inv', 'invertY'); check('one', 'oneHit'); check('dmg', 'dmgNumbers');
     check('ff', 'friendlyFire'); $('s-ff').addEventListener('change', () => CoopUI.syncFF());
