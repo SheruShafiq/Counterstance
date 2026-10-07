@@ -63,6 +63,9 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-322 | "remove the whole "A game about answering" all these things are remnants of the original prototype." | **removed** from the title, with "headphones on" (the game's own copies are for the build) |
 | FB-323 | "The whole coding look is great though, I love the flags in the ui options, it's great." | **approved** the code language and the flags (BOARD §5) |
 | FB-324 | "Maybe we should make the UI look like operating the terminal???" | **built** for the menu, as a mockup: a shell session; recommended against for the HUD in a fight (legibility); a status line instead, to pitch |
+| FB-331 | "I love it, I love the solar system representation SO MUCH, INCREDIBLE WORK! I love the animation, and the massive zoom out, I love the realtimeness, ITS SO GOOD!" | **approved** (BOARD §5) |
+| FB-332 | "When zooming into Pluto after pressing play, there's a sudden jump, the transition isnt nearly as flawless as it was with zooming out of earth" | **fixed** one continuous move (it was two, stitched at a standstill), the same stars, Sun and Pluto dot on both sides of the scene change, the roll eased in, orbits and trails faded |
+| FB-333 | "The FPS is understandably a struggle, but I also don't want to sacrifice the visual fidelity, its SO GOOD!" | **fixed, nothing given up** measured: painting Pluto's map took ~55 ms of every frame; now a worker paints it in ~1 s with the craters bucketed; 64 → ~7-10 ms a frame at Retina |
 
 ## 2026-10-07 (in chat): Vee's hair at speed
 

@@ -4,6 +4,14 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-07 · The title: the flight to Pluto without a seam, and 6x the frame rate (CS-202)
+
+- **Asked:** "When zooming into Pluto after pressing play, there's a sudden jump"; "The FPS is understandably a struggle, but I also don't want to sacrifice the visual fidelity".
+- **Measured first** (`dev/ui/prof.mjs`, 1440x900 at 2x): ~64 ms a frame in the opening and the flight. Painting Pluto's map a few rows a frame took ~55 ms of it (a step was 4 rows x 2048 pixels x 520 craters each). With it off, ~8.5 ms. The bloom's resolution: no measurable difference, so it stays full.
+- **Built:** the map painted by a Web Worker, its craters bucketed into 10-degree cells (a pixel checks a few, not 520): ~1 s off the main thread, the same picture. The flight is one move (7 s, distance eased in log space, start to 3.3 Pluto radii); the scene changes at 20000 Pluto radii where Pluto is a dot in both, and both show the same sky (one, shared), the same Sun, the same dot; the camera's roll toward Pluto's axis eases in early; orbits and trails fade as the flight starts.
+- **Checked:** 16 frames across the flight (no jump at the hand-over); the profile, four runs: 6.4-10.5 ms average.
+- **Not checked:** an actual iPhone or the user's Mac in Safari (headless Chrome with Metal here); the first frame that uploads the 2048 map to the GPU (a short spike).
+
 ## 2026-10-07 · Clyde, every move a blast: kills give shells back, holds load more, Weight past the magazine, a long reload, Doom's meathook; his finisher out (CS-222)
 
 - **Asked:** "replace his grapple hook for a shotgun meat cleaver just like Doom eternal"; "no double jump, no dashes for him, all movement is shotgun based"; the blasts "just looks like he's farting"; then "Killing an enemy puts one shell back is great ... one shell on basic enemy and maybe two shells on bigger ... shells should also overflow"; "holding primary fire should let you load in multiple shells, and if shells run out, use weight/parries to further charge, same for jump, same for slide, same for dash ... 4 or 5 weight per shell"; "standing shift should be a blast point blank forward too ... no dodge there, and hence also spammable"; "Make the reload a punishment"; "I don't think we should bother with finishers".

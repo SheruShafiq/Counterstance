@@ -109,7 +109,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-const Q = new URLSearchParams(location.search), STILL = Q.get('still');
+const Q = new URLSearchParams(location.search), STILL = Q.get('still'), PROF = Q.has('prof'); if (PROF) window.__ft = []; // ?prof: frame times, for dev/ui's profiler
 document.documentElement.dataset.accent = Q.get('accent') || 'white';
 const V3 = THREE.Vector3, d2r = Math.PI / 180, AU_KM = 149597870.7, DPR = Math.min(devicePixelRatio, 2);
 const E2T = (x, y, z) => new V3(x, z, -y); // ecliptic (x to the equinox, z north) to three.js (y up)
@@ -159,9 +159,10 @@ function helio(el, year, out, Mover) {
   const xp = a * (Math.cos(E) - e), yp = a * Math.sqrt(1 - e * e) * Math.sin(E), cw = Math.cos(w), sw = Math.sin(w), cO = Math.cos(Om * d2r), sO = Math.sin(Om * d2r), cI = Math.cos(I * d2r), sI = Math.sin(I * d2r);
   return out.set((cw * cO - sw * sO * cI) * xp + (-sw * cO - cw * sO * cI) * yp, (sw * sI) * xp + (cw * sI) * yp, -((cw * sO + sw * cO * cI) * xp + (-sw * sO + cw * cO * cI) * yp));
 }
-// Pluto's map takes seconds to paint, so it's painted a few rows a frame while the opening plays (it blocked the load: 2026-10-07)
-const plutoGen = (function* () {
-  const W = 2048, H = 1024, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), img = g.createImageData(W, H), d = img.data;
+// Pluto's map takes seconds to paint: a worker paints it off the main thread while the opening plays. (Painted a few rows a frame, it
+// cost ~55 ms of every frame, ~16 fps at Retina: the profile, 2026-10-07. Off the thread: ~8.5 ms a frame, the look unchanged.)
+function plutoWorker() { onmessage = () => {
+  const W = 2048, H = 1024, d = new Uint8ClampedArray(W * H * 4);
   const hash = (x, y) => { const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return h - Math.floor(h); };
   const vnoise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
     const a = hash(xi, yi), b = hash(xi + 1, yi), cc = hash(xi, yi + 1), e = hash(xi + 1, yi + 1); return a + (b - a) * u + (cc - a) * v + (a - b - cc + e) * u * v; };
@@ -171,13 +172,14 @@ const plutoGen = (function* () {
   const blob = (L, B, cl, cb, rl, rb, warp) => { const dl = (L - cl) / rl, db = (B - cb) / rb; return Math.sqrt(dl * dl + db * db) + warp; }; // < 1 inside
   const TAN = [196, 163, 128], TAN2 = [222, 199, 168], ORANGE = [205, 150, 105], NORTH = [214, 206, 196], DARK = [72, 34, 22], DARK2 = [112, 58, 36], ICE = [238, 226, 205], ICE2 = [228, 214, 192];
   const craters = []; for (let i = 0; i < 520; i++) craters.push([hash(i, 1.3) * 360 - 180, hash(i, 7.7) * 150 - 75, 0.3 + Math.pow(hash(i, 3.1), 3) * 1.6]);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; yield t;
-  for (let y = 0; y < H; y++) { if (y % 4 === 0) yield null; if (y % 128 === 127) { g.putImageData(img, 0, 0); t.needsUpdate = true; } for (let x = 0; x < W; x++) {
+  const grid = Array.from({ length: 18 * 36 }, () => []); // each crater in the 10-degree cells it reaches: a pixel checks a few, not all 520
+  for (const c of craters) for (let b = Math.floor((c[1] - 2.2 + 90) / 10); b <= Math.floor((c[1] + 2.2 + 90) / 10); b++) for (let l = Math.floor((c[0] - 4.5 + 180) / 10); l <= Math.floor((c[0] + 4.5 + 180) / 10); l++) if (b >= 0 && b < 18) grid[b * 36 + ((l % 36) + 36) % 36].push(c);
+  for (let y = 0; y < H; y++) { for (let x = 0; x < W; x++) {
     const X = x / 2, Y = y / 2, L = x / W * 360 - 180, B = 90 - y / H * 180, n = fbm(X / 64, Y / 64), n2 = fbm(X / 18 + 9, Y / 18 + 4, 4), w = (fbm(X / 90 + 3, Y / 90 + 7, 3) - 0.5) * 0.6;
     let col = mix(TAN, TAN2, sm(0.35, 0.7, n));
     col = mix(col, ORANGE, sm(15, 35, B) * (1 - sm(45, 60, B)) * sm(0.45, 0.65, n2) * 0.7);
     col = mix(col, NORTH, sm(48, 72, B + (n - 0.5) * 20));
-    for (const [cl, cb, r] of craters) { const dl = (L - cl) * Math.cos(B * Math.PI / 180), q = Math.hypot(dl, B - cb) / r; if (q < 1.1) col = mix(col, q < 0.8 ? [160, 132, 106] : [228, 212, 192], q < 0.8 ? 0.18 : 0.1); }
+    for (const [cl, cb, r] of grid[Math.min(17, Math.floor((B + 90) / 10)) * 36 + Math.floor((L + 180) / 10) % 36]) { const dl = (L - cl) * Math.cos(B * Math.PI / 180), q = Math.hypot(dl, B - cb) / r; if (q < 1.1) col = mix(col, q < 0.8 ? [160, 132, 106] : [228, 212, 192], q < 0.8 ? 0.18 : 0.1); }
     const cth = blob(L, B, -78, -8, 62, 20, w + (n2 - 0.5) * 0.35);
     if (cth < 1.15) col = mix(col, mix(DARK, DARK2, sm(0.3, 0.7, n2)), sm(1.15, 0.85, cth));
     const krun = blob(L, B, 58, -14, 20, 11, w * 0.8 + (n2 - 0.5) * 0.4);
@@ -187,10 +189,14 @@ const plutoGen = (function* () {
     if (east < 1.1) col = mix(col, mix(ICE2, TAN2, sm(0.45, 0.7, n2)), sm(1.1, 0.85, east) * 0.85);
     const k = (y * W + x) * 4; d[k] = col[0]; d[k + 1] = col[1]; d[k + 2] = col[2]; d[k + 3] = 255;
   } }
-  g.putImageData(img, 0, 0); t.needsUpdate = true;
-})();
-const plutoTexture = () => plutoGen.next().value;
-let plutoDone = false; const paintPluto = (ms) => { const t0 = performance.now(); while (!plutoDone && performance.now() - t0 < ms) plutoDone = plutoGen.next().done; };
+  postMessage(d.buffer, [d.buffer]);
+}; }
+const plutoCanvas = Object.assign(document.createElement('canvas'), { width: 2048, height: 1024 }), plutoTex = new THREE.CanvasTexture(plutoCanvas);
+plutoTex.colorSpace = THREE.SRGBColorSpace; plutoTex.anisotropy = 8;
+let plutoDone = false;
+{ const w = new Worker(URL.createObjectURL(new Blob([`(${plutoWorker})()`], { type: 'text/javascript' })));
+  const t0 = performance.now(); w.onmessage = (e) => { console.log('pluto map', Math.round(performance.now() - t0), 'ms'); plutoCanvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(e.data), 2048, 1024), 0, 0); plutoTex.needsUpdate = true; plutoDone = true; w.terminate(); }; w.postMessage(0); }
+const plutoTexture = () => plutoTex;
 
 // ═══ scene 1: the system ═══
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 16 / 9, 1e-7, 1e7);
@@ -206,7 +212,7 @@ for (const o of PL) {
   const m = new THREE.Mesh(new THREE.SphereGeometry(r, 64, 48), new THREE.MeshStandardMaterial({ color: o.col, roughness: 1, metalness: 0 })); g.add(m);
   const orbit = []; for (let i = 0; i <= 512; i++) orbit.push(helio(o.el, YEAR, new V3(), i / 512 * 360 - 180));
   const ol = new THREE.Line(new THREE.BufferGeometry().setFromPoints(orbit), new THREE.LineBasicMaterial({ color: 0xffffff, opacity: o.k === 'pluto' ? 0.2 : o.k === 'earth' ? 0.14 : 0.07, ...add })); scene.add(ol);
-  P[o.k] = { ...o, r, g, m, ol };
+  P[o.k] = { ...o, r, g, m, ol, ol0: ol.material.opacity };
 }
 // Saturn's rings (true size, in its equator); Earth: the shining one
 { const S = P.saturn; const ring = new THREE.Mesh(new THREE.RingGeometry(S.r * 1.24, S.r * 2.27, 128), new THREE.MeshBasicMaterial({ color: 0xd8c4a0, opacity: 0.35, side: THREE.DoubleSide, ...add })); ring.rotation.x = Math.PI / 2 - 26.7 * d2r; S.g.add(ring); }
@@ -260,14 +266,17 @@ function updatePlanets(year, tailA) {
 }
 
 // ═══ scene 2: Pluto, in Pluto radii ═══
-const scene2 = new THREE.Scene(), cam2 = new THREE.PerspectiveCamera(36, 16 / 9, 0.001, 1e7); buildSky(scene2);
+// the hand-over between the scenes is invisible when everything you can see matches: the same stars (one sky, shared), the same Sun,
+// the same dot for Pluto (2026-10-07: "there's a sudden jump")
+const scene2 = new THREE.Scene(), cam2 = new THREE.PerspectiveCamera(36, 16 / 9, 0.001, 1e7), sky2 = sky.clone(); scene2.add(sky2);
 const plutoMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 96), new THREE.MeshStandardMaterial({ map: plutoTexture(), color: 0x8c8c8c, roughness: 1, metalness: 0 })); scene2.add(plutoMesh);
 plutoMesh.add(new THREE.Mesh(new THREE.SphereGeometry(1.025, 96, 64), new THREE.ShaderMaterial({ ...add,
   vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
   fragmentShader: 'varying vec3 vN; varying vec3 vV; void main(){ float f = 1.0 - abs(dot(vN, vV)); float a = pow(f, 8.0) * 0.7; gl_FragColor = vec4(vec3(0.42,0.62,1.0) * a, a); }' })));
 const charon = new THREE.Mesh(new THREE.SphereGeometry(606 / 1188, 48, 32), new THREE.MeshStandardMaterial({ color: 0x6c6a6a, roughness: 1 })); charon.position.set(-19591 / 1188, 0, 0); plutoMesh.add(charon); // over the sub-Charon point, opposite Sputnik
 const sun2 = new THREE.DirectionalLight(0xfff0e0, 2.4); scene2.add(sun2); scene2.add(new THREE.AmbientLight(0xffffff, 0.01));
-const sunStar = sprite(0xfff0d8, 0.012, 1); scene2.add(sunStar);
+const sunStar = new THREE.Group(); sunStar.add(sprite(0xffc890, 0.05, 0.9), sprite(0xff9a50, 0.22, 0.12)); scene2.add(sunStar);
+const mk2 = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3)).setAttribute('color', new THREE.Float32BufferAttribute([0, 0, 0], 3)), MK.material); mk2.frustumCulled = false; scene2.add(mk2);
 const townPts = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 0.006, map: glowTex, vertexColors: true, ...add })); plutoMesh.add(townPts);
 // the pole: IAU, RA 132.993 Dec -6.163 (Pluto spins backward, axis 119.6 degrees to its orbit); Tombaugh at the heart's west edge (~18N)
 const POLE = (() => { const ra = 132.993 * d2r, de = -6.163 * d2r, eps = 23.4392911 * d2r, q = [Math.cos(de) * Math.cos(ra), Math.cos(de) * Math.sin(ra), Math.sin(de)]; return E2T(q[0], Math.cos(eps) * q[1] + Math.sin(eps) * q[2], -Math.sin(eps) * q[1] + Math.cos(eps) * q[2]).normalize(); })();
@@ -305,8 +314,8 @@ function frameWide() { // the Sun in the middle, seen side-on to Pluto; the dist
   wideLook.set(0, 0, 0); WIDE[2] = Math.abs(pp.dot(R)) / (0.92 * tanH) + pp.dot(wideDir);
 }
 const easeIO = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, clamp01 = (x) => Math.max(0, Math.min(1, x)), sm = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-const PULL = 16, D0 = RE * 7;
-let state = STILL === 'wide' ? 'wide' : 'pull', T = STILL === 'wide' ? PULL : 0, fT = 0, flight = null, active = 1;
+const PULL = 16, D0 = RE * 7, FLY = 7;
+let state = STILL === 'wide' ? 'wide' : 'pull', T = STILL === 'wide' ? PULL : 0, fT = 0, flight = null, active = 1, vis = 1, tailK = 0;
 const camPos = new V3(), camLook = new V3();
 function go() {
   if (state !== 'pull' && state !== 'wide') return; state = 'fly'; fT = 0; setPluto();
@@ -317,7 +326,7 @@ function arrive() {
   state = 'menu'; ui.logo.classList.add('small'); setTimeout(() => { ui.logo.style.opacity = 1; }, 300); ui.term.classList.add('on'); ui.where.classList.add('on'); ui.again.classList.add('on');
   const s = 'counterstance --help'; let i = 0; ui.typed.textContent = ''; const iv = setInterval(() => { ui.typed.textContent = s.slice(0, ++i); if (i >= s.length) clearInterval(iv); }, 45);
 }
-function reset() { state = 'pull'; T = 0; active = 1; ui.logo.classList.remove('small'); ui.logo.style.opacity = 1; ui.term.classList.remove('on'); ui.where.classList.remove('on'); ui.again.classList.remove('on'); for (const k of ['press', 'stamp', 'foot']) ui[k].style.opacity = 1; }
+function reset() { state = 'pull'; T = 0; active = 1; cam.up.set(0, 1, 0); ui.logo.classList.remove('small'); ui.logo.style.opacity = 1; ui.term.classList.remove('on'); ui.where.classList.remove('on'); ui.again.classList.remove('on'); for (const k of ['press', 'stamp', 'foot']) ui[k].style.opacity = 1; }
 addEventListener('keydown', (e) => { if (['1', '2', '3'].includes(e.key)) { ui.logo.dataset.v = e.key; return; } go(); });
 addEventListener('pointerdown', () => go());
 ui.again.addEventListener('pointerdown', (e) => { e.stopPropagation(); reset(); });
@@ -325,38 +334,38 @@ document.querySelectorAll('.term .row').forEach((r) => r.addEventListener('point
 
 const composer = new EffectComposer(renderer), rp = new RenderPass(scene, cam); composer.addPass(rp);
 const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.8, 0.5, 0.55); composer.addPass(bloom); composer.addPass(new OutputPass());
-function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); composer.setSize(w, h); for (const c of [cam, cam2]) { c.aspect = w / h; c.updateProjectionMatrix(); } }
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); composer.setSize(w, h); if (Q.has('bloom')) bloom.setSize(w * DPR * +Q.get('bloom'), h * DPR * +Q.get('bloom')); for (const c of [cam, cam2]) { c.aspect = w / h; c.updateProjectionMatrix(); } }
 addEventListener('resize', resize); resize();
 updatePlanets(YEAR, 0); frameWide();
 
 let last = performance.now();
 const rateTxt = (r) => r < 1 / 365.25 ? `${(r * 8766).toFixed(r * 8766 < 10 ? 1 : 0)} h/s` : r < 0.1 ? `${(r * 365.25).toFixed(0)} d/s` : `1 yr / ${(1 / r).toFixed(0)} s`;
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now; paintPluto(state === 'fly' || state === 'close' ? 40 : 10);
-  let rate = 0, tailA = 0;
+  const dt = Math.min(0.05, (now - last) / 1000); if (PROF) window.__ft.push(now - last); last = now;
+  let rate = 0, tailA = 0; vis += ((state === 'pull' || state === 'wide' ? 1 : 0) - vis) * Math.min(1, dt * 2.5); // orbits and trails fade as the flight starts
   if (state === 'pull' || state === 'wide') {
     T += dt; const u = clamp01(T / PULL); if (u >= 1) state = 'wide';
     rate = Math.exp(Math.log(1 / 8766) + (Math.log(0.1) - Math.log(1 / 8766)) * sm(0.15, 0.9, u)); // an hour a second near Earth, a year in ten seconds wide
-    tailA = sm(0.6, 1, u);
+    tailA = tailK = sm(0.6, 1, u);
     const e = P.earth.g.position, away = e.clone().normalize(), dirE = away.clone().addScaledVector(new V3(0, 1, 0), 0.32).addScaledVector(new V3().crossVectors(away, new V3(0, 1, 0)).normalize(), 0.42).normalize();
     const k = easeIO(u), dist = D0 * Math.pow(WIDE[2] / D0, k), s = sm(0.08, 1, dist / Math.max(1e-9, wideLook.distanceTo(e))), dir = dirE.clone().lerp(wideDir, sm(0.15, 1, u)).normalize(); // the look point moves only once the view is wide enough to hold the move
     camLook.copy(e).lerp(wideLook, s); camPos.copy(camLook).addScaledVector(dir, dist);
     if (state === 'wide') { const a = Math.sin((T - PULL) * 0.05) * 0.05; camPos.copy(wideLook).addScaledVector(wideDir.clone().applyAxisAngle(new V3(0, 1, 0), a), WIDE[2]); }
     YEAR += dt * rate; active = 1;
-  } else if (state === 'fly') {
-    fT += dt; const FLY = 4.2, u = clamp01(fT / FLY), k = easeIO(u), pp = P.pluto.g.position;
-    const dist = flight.d0 * Math.pow((2000 * P.pluto.r) / flight.d0, k), dir = flight.dir0.clone().lerp(CAMDIR, sm(0.1, 0.9, u)).normalize();
-    camPos.copy(pp).addScaledVector(dir, dist); camLook.copy(flight.look0).lerp(pp, sm(0, 0.35, u));
-    if (u >= 1) { state = 'close'; fT = 0; active = 2; }
-  }
-  if (state === 'close' || state === 'menu') {
-    fT += dt; const u = clamp01(fT / 2.6), k = 1 - Math.pow(1 - u, 3), dist = 2000 * Math.pow(3.3 / 2000, k);
-    cam2.position.copy(CAMDIR).multiplyScalar(dist); cam2.up.copy(CAMUP); cam2.lookAt(CAMUP.clone().multiplyScalar(0.35 * sm(0.5, 1, u)).addScaledVector(CAMDIR.clone().cross(CAMUP), -0.25 * sm(0.5, 1, u)));
-    if (state === 'close' && u >= 1) arrive();
+  } else if (state === 'fly' || state === 'menu') {
+    // one move, start to finish (it was two, the first ending at a standstill and the second starting at speed: the jump). Distances
+    // ease in log space; the hand-over to Pluto's scene happens at 20000 Pluto radii, where Pluto is a dot in both
+    fT += dt; const u = clamp01(fT / FLY), k = easeIO(u), pp = P.pluto.g.position, R = P.pluto.r, dist = flight.d0 * Math.pow(3.3 * R / flight.d0, k);
+    const dir = flight.dir0.clone().lerp(CAMDIR, sm(0.05, 0.55, u)).normalize(), up = new V3(0, 1, 0).lerp(CAMUP, sm(0.05, 0.55, u)).normalize();
+    active = dist > 20000 * R ? 1 : 2;
+    if (active === 1) { camPos.copy(pp).addScaledVector(dir, dist); camLook.copy(flight.look0).lerp(pp, sm(0, 0.3, u)); cam.up.copy(up); }
+    else { const off = sm(0.82, 1, u); cam2.position.copy(dir).multiplyScalar(dist / R); cam2.up.copy(up); cam2.lookAt(CAMUP.clone().multiplyScalar(0.35 * off).addScaledVector(CAMDIR.clone().cross(CAMUP), -0.25 * off)); sky2.position.copy(cam2.position);
+      const px = 1 / (dist / R) / Math.tan(cam2.fov * d2r / 2) * innerHeight * DPR / 2, mkK = Math.max(0, Math.min(1, (3 - px) / 2)), c = new THREE.Color(P.pluto.col).multiplyScalar(mkK); mk2.geometry.attributes.color.setXYZ(0, c.r, c.g, c.b); mk2.geometry.attributes.color.needsUpdate = true; }
+    if (state === 'fly' && u >= 1) arrive();
     plutoMesh.rotateOnWorldAxis(POLE, -dt * 0.0004);
   }
   if (active === 1) {
-    updatePlanets(YEAR, tailA); cam.position.copy(camPos); cam.lookAt(camLook);
+    updatePlanets(YEAR, tailK * vis); for (const o of PL) P[o.k].ol.material.opacity = P[o.k].ol0 * vis; cam.position.copy(camPos); cam.lookAt(camLook);
     sunHalo.material.opacity = 0.12 * sm(0.002, 0.05, cam.position.length());
     sky.position.copy(cam.position); rp.scene = scene; rp.camera = cam;
     const show = (state === 'wide' || state === 'pull') ? sm(0.75, 1, T / PULL) : 0; // labels and the heading, once the system is in view
@@ -366,7 +375,7 @@ function frame(now) {
   ui.rate.textContent = rate ? rateTxt(rate) : 'paused'; ui.epoch.textContent = YEAR.toFixed(3);
   composer.render(); requestAnimationFrame(frame);
 }
-if (STILL === 'pluto') { paintPluto(1e5); setPluto(); state = 'close'; active = 2; fT = 9; arrive(); for (const k of ['press', 'stamp', 'foot']) ui[k].style.opacity = 0; }
+if (STILL === 'pluto') { go(); fT = FLY; arrive(); for (const k of ['press', 'stamp', 'foot']) ui[k].style.opacity = 0; }
 requestAnimationFrame(frame);
 window.__title = { go, reset, cam, P, THREE, state: () => state };
 </script>
