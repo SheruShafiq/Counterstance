@@ -1389,3 +1389,11 @@ what carries: light that runs through the body's mechanical seams (Shion's; clos
 strong asymmetry (Hanzo's open side); one signature piece each (her motorcycle, his bow). Parked for a later model.
 
 Sources: [Overwatch: Sojourn](https://overwatch.blizzard.com/en-us/heroes/sojourn) · [Overwatch patch notes, June 2026](https://overwatch.blizzard.com/en-us/news/patch-notes/live/2026/06/) · [Overwatch patch notes, August 2025](https://overwatch.blizzard.com/en-us/news/patch-notes/live/2025/08/) · [TechRadar: Sojourn](https://www.techradar.com/how-to/overwatch-2-sojourn-guide-story-abilities-and-tips-on-how-to-get-better) · [IDC Games: Shion](https://idcgames.com/en/overwatch/news/shion,-the-new-cyberpunk-aesthetic-dps-hero,-arrives-in-overwatch-to-dominate-the-battlefield-2026-06-12-11-25-13253) · [PCGamesN: Shion](https://www.pcgamesn.com/overwatch/new-hero-shion) · [Wikipedia: Hanzo](https://en.wikipedia.org/wiki/Hanzo_(Overwatch)) · [Dexerto: the Overwatch 2 redesigns](https://www.dexerto.com/overwatch/overwatch-2-hero-design-changes-revealed-1579045)
+
+## Sifu's hand-to-hand, against ours (2026-10-07, CS-222)
+
+**Asked:** "hand to hand combat never feels great in action RPGs, never felt great in Naraka or Warframe. We gotta fully commit to Sifu, which is kinda impossible because we don't have the kinda animation expertise".
+- Sloclap brought in a Pak Mei master, Benjamin Colussi, to choreograph Sifu's combat; his movements were motion-captured and then refined by animators, over 160 action motions in all. Moves change with the situation (contextual animation): attacks that slam enemies into walls, counters.
+- **For us:** the feel is bought with choreography, motion capture and synced, situational animation, the three things code-built poses do worst. A blade reads through its arc, its trail and light (ours); a fist only through the body and the one it lands on. What carries over cheaply is the victim's side: big, physical, weight-driven reactions (CS-224).
+
+Sources: [Unreal Engine: Old Boy, John Wick, Sifu: the design of a Pak Mei master](https://www.unrealengine.com/developer-interviews/old-boy-john-wick-sifu-the-design-of-a-pak-mei-master) · [EIP: Sloclap brought in a kung fu master to choreograph combat](https://eip.gg/sifu/news/sloclap-brought-in-a-kung-fu-master-to-choreograph-combat/)
