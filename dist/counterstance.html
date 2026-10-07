@@ -467,7 +467,6 @@
       <div class="set"><label for="s-hudstyle">HUD style</label><div class="ctl"><input type="range" id="s-hudstyle" min="0" max="2" step="1"><output id="o-hudstyle"></output></div><p class="d">Readouts: the code look, where everything was. Status line: everything along the bottom like an editor's, the middle clear. Classic: the old one, to compare.</p></div>
       <div class="set"><label for="s-hud">HUD size</label><div class="ctl"><input type="range" id="s-hud" min="0.75" max="1.4" step="0.05"><output id="o-hud"></output></div></div>
       <div class="set"><label for="s-dmg">Damage numbers</label><div class="ctl"><input type="checkbox" id="s-dmg"></div></div>
-      <div class="set"><label for="s-dmgstyle">Damage numbers style</label><div class="ctl"><input type="range" id="s-dmgstyle" min="0" max="3" step="1"><output id="o-dmgstyle"></output></div><p class="d">Strike: slammed in, split, flared, bracketed on a Counter, ×N for a flurry. Callout: a leader to a tagged box, like a targeting readout. Data: a readout that decodes in. Classic: the old big slammed numbers.</p></div>
       <div class="set"><label for="s-dmgs">Damage number size</label><div class="ctl"><input type="range" id="s-dmgs" min="0.6" max="2" step="0.05"><output id="o-dmgs"></output></div></div>
       <div class="set"><label for="s-pnum">Damage you take</label><div class="ctl"><input type="checkbox" id="s-pnum"></div><p class="d">A red number over your hero when you're hit.</p></div>
       <div class="set"><label for="s-hints">Control hints</label><div class="ctl"><input type="checkbox" id="s-hints"></div><p class="d">The key reminders along the bottom.</p></div>
@@ -3542,7 +3541,7 @@ const Input = {
 const Settings = {
   DEFAULTS: {
     sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
-    dmgSize: 1, dmgClassic: false, dmgStyle: 2, hudScale: 1, hudStyle: 1, hints: true, flashes: 1, inkFrames: true, killFinale: true, strainFx: true, motionFx: 1, posePolish: false, chargeFocus: false, grade: 0.5, parryGlow: 0, grain: 0, shafts: 1, breakables: true, townLight: 1.2, townGlow: 1, townDestructionFx: 1, rubble: 900, classicSfx: true, bakeSfx: true, silentMutes: false, sfxSpace: 0.3, hero: 'vee', inkLook: false, clothSim: true, bodies: 12, speckle: true, decals: 1, perfHud: false, skipIntro: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
+    dmgSize: 1, hudScale: 1, hudStyle: 1, hints: true, flashes: 1, inkFrames: true, killFinale: true, strainFx: true, motionFx: 1, posePolish: false, chargeFocus: false, grade: 0.5, parryGlow: 0, grain: 0, shafts: 1, breakables: true, townLight: 1.2, townGlow: 1, townDestructionFx: 1, rubble: 900, classicSfx: true, bakeSfx: true, silentMutes: false, sfxSpace: 0.3, hero: 'vee', inkLook: false, clothSim: true, bodies: 12, speckle: true, decals: 1, perfHud: false, skipIntro: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
     touchMode: 0, tScheme: 0, tSize: 1, tOpacity: 0.8, tLook: 1.15, tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true, tVibe: true, renderScale: 0, // touch (touch.js): tScheme 0 modern · 1 classic; renderScale 0 = auto
   },
   v: null,
@@ -16009,52 +16008,9 @@ const HUD = {
     ctx.font = `${txs(10, s)}px ${FONT.mono}`; ctx.fillStyle = up ? '#cfe8ff' : '#ffd9a0'; ctx.fillText(`${up ? '▲' : '▼'} ${Math.round(Math.abs(P.vy) * 3.6)} KM/H`, x - 16 * s, cy + 20 * s);
     ctx.restore();
   },
-  // Damage numbers (GDD 3.8): slammed in huge, white for a frame, then their colour; skewed forward, with a
-  // dark offset shadow; thrown aside as they rise. A hit that adds to one re-slams it.
-  drawNumber(ctx, t, p, s) {
-    const ds = Settings.get('dmgStyle'); if (ds === 1) return this.drawNumberData(ctx, t, p, s); if (ds === 2) return this.drawNumberStrike(ctx, t, p, s); if (ds === 3) return this.drawNumberCallout(ctx, t, p, s); // Settings → Damage numbers style (0 is the classic below)
-    const age = t.max - t.life, a = clamp01(t.life / t.max * 2.5), k = Settings.get('dmgSize');
-    const slam = age < 0.07 ? lerp(2.3, 1.2, age / 0.07) : age < 0.16 ? lerp(1.2, 1, (age - 0.07) / 0.09) : 1;
-    const sz = t.size * s * k;
-    ctx.save(); ctx.translate(p[0] + t.dx, p[1] - t.rise); ctx.rotate(t.tilt); ctx.scale(slam, slam); ctx.transform(1, 0, -0.16, 1, 0, 0); ctx.globalAlpha = a;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `${sz}px ${FONT.num}`; ctx.lineJoin = 'round';
-    ctx.fillStyle = 'rgba(5,4,8,0.85)'; ctx.fillText(t.str, sz * 0.07, sz * 0.09); // the shadow
-    ctx.lineWidth = sz * 0.2; ctx.strokeStyle = '#07060a'; ctx.strokeText(t.str, 0, 0);
-    ctx.fillStyle = age < 0.05 ? '#ffffff' : t.color; ctx.fillText(t.str, 0, 0);
-    if (t.tag) { const w = ctx.measureText(t.str).width; ctx.font = `${sz * 0.45}px ${FONT.num}`; ctx.lineWidth = sz * 0.1; ctx.strokeText(t.tag, w / 2 + sz * 0.35, -sz * 0.35); ctx.fillStyle = COL.gold; ctx.fillText(t.tag, w / 2 + sz * 0.35, -sz * 0.35); }
-    ctx.restore();
-  },
-  // Damage numbers as data (the user, 2026-09-29: "a bit too arcady, I want them more codey or cyberpunky, blade runner,
-  // cyberpunk2077"; RESEARCH "Damage numbers as data"): a monospaced readout that decodes in (the digits scramble and
-  // settle left to right), splits red and cyan for a beat like an optic that can't keep up, rises straight, and
-  // flickers out. A small code says what it was (CTR a Counter, RET a return, ×2 an opened enemy). Classic is a setting.
-  drawNumberData(ctx, t, p, s) {
-    const age = t.max - t.life, k = Settings.get('dmgSize'), sz = t.size * s * k * 0.8;
-    const out = t.life < 0.18 ? (Math.floor(t.life * 60) % 2 ? 0.25 : 1) * (t.life / 0.18) : 1, a = clamp01(Math.min(age / 0.03, 1)) * out;
-    if (a <= 0.01) return;
-    // the decode: each character settles 22 ms after the one before it; until then it's noise
-    const G = '0123456789ABCDEF#%'; let str = '';
-    for (let i = 0; i < t.str.length; i++) { const c = t.str[i]; str += age > 0.05 + i * 0.022 || !/[0-9]/.test(c) ? c : G[Math.floor((t.seed * 7 + i * 13 + age * 90) % G.length)]; }
-    const x = p[0] + t.dx * 0.25, y = p[1] - t.rise * 0.8;
-    ctx.save(); ctx.translate(x, y); ctx.globalAlpha = a;
-    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.font = `600 ${sz}px ${FONT.mono}`;
-    const w = ctx.measureText(str).width, x0 = -w / 2;
-    // the split: strongest as it lands, a hair after
-    const split = age < 0.16 ? (1 - age / 0.16) * sz * 0.12 + 1 : 0.6;
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.fillStyle = 'rgba(255,40,70,0.55)'; ctx.fillText(str, x0 - split, 0);
-    ctx.fillStyle = 'rgba(40,220,255,0.45)'; ctx.fillText(str, x0 + split, 0);
-    ctx.globalCompositeOperation = 'source-over';
-    // a glitch: for its first beat a band of it slips sideways
-    if (age < 0.12) { ctx.save(); ctx.beginPath(); ctx.rect(x0 - 4, -sz * 0.55, w + 8, sz * 0.22); ctx.clip(); ctx.fillStyle = age < 0.04 ? '#ffffff' : t.color; ctx.fillText(str, x0 + (Math.sin(t.seed + age * 200) * sz * 0.18), 0); ctx.restore(); ctx.save(); ctx.beginPath(); ctx.rect(x0 - 4, -sz * 0.33, w + 8, sz * 0.5); ctx.clip(); }
-    ctx.fillStyle = age < 0.04 ? '#ffffff' : t.color; ctx.fillText(str, x0, 0);
-    if (age < 0.12) ctx.restore();
-    // the frame: a thin tick under it, and its code
-    const code = [t.code, t.tag].filter(Boolean).join(' ');
-    ctx.globalAlpha = a * 0.7; ctx.fillStyle = t.color; ctx.fillRect(x0, sz * 0.18, Math.min(w, sz * 0.8 + w * clamp01(age / 0.15)), Math.max(1, sz * 0.05));
-    if (code) { ctx.font = `${Math.max(9, sz * 0.36)}px ${FONT.mono}`; ctx.globalAlpha = a * 0.85; ctx.fillStyle = t.tag ? COL.gold : t.color; ctx.fillText(code, x0 + w + sz * 0.18, -sz * 0.45); }
-    ctx.restore();
-  },
+  // Damage numbers (GDD 3.8): callouts (2026-10-07, the user, of four styles: "I like the way Callouts look the most, just wish the text had
+  // some more fx"; the classic slam, the data readout and the strike are gone). Drawn in hudcode.js
+  drawNumber(ctx, t, p, s) { this.drawNumberCallout(ctx, t, p, s); },
   // The grapple's crosshair, and the playground's movement readout (F3).
   drawMove(ctx, W, H, s) {
     const P = Player;
@@ -16330,41 +16286,40 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({ // (descriptors,
     ctx.restore();
   },
 }));
-// ── damage numbers on enemies (2026-10-07, the user: "the damage numbers on hitting enemies could be cooler"): Settings → Damage numbers
-// style: classic, data (the decoding readout), strike, callout. Hits on one enemy in quick succession add up into one (enemies.js), and each
-// new hit slams it again with its count ──
+// ── damage numbers: callouts (2026-10-07, the user: "the damage numbers on hitting enemies could be cooler"; of strike, callout, data and
+// classic: "I like the way Callouts look the most, just wish the text had some more fx"). A leader shoots out from the hit with a spark at
+// its head, a box opens along it with a scanline, the number decodes in split red and cyan and glowing in its colour; a flurry on the same
+// enemy (enemies.js adds them up) pulses the box, flashes the number and pops a ×N; a Counter's box is gold-framed with brackets and a CTR
+// chip; it leaves by folding the box back into the line and the line back into the hit ──
 Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
-  // strike: slammed in white at twice its size, split red and cyan for a beat, a flare thrown out along it; a Counter's snaps into brackets;
-  // ×N for a flurry; it rises, shrinks and blinks out
-  drawNumberStrike(ctx, t, p, s) {
-    const age = t.max - t.life, sz = t.size * s * Settings.get('dmgSize') * 0.95, big = t.code === 'CTR' || t.code === 'FIN' || t.size > 32;
-    const slam = age < 0.06 ? lerp(2.4, 1.12, age / 0.06) : age < 0.15 ? lerp(1.12, 1, (age - 0.06) / 0.09) : 1, out = t.life < 0.22 ? t.life / 0.22 : 1;
-    const a = out < 1 ? out * (Math.floor(t.life * 50) % 2 ? 0.6 : 1) : 1; if (a <= 0.01) return;
-    ctx.save(); ctx.translate(p[0] + t.dx * 0.35, p[1] - t.rise * 0.7); ctx.scale(slam * (0.7 + 0.3 * out), slam * (0.7 + 0.3 * out)); ctx.transform(1, 0, -0.14, 1, 0, 0); ctx.globalAlpha = a;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = this.font(800, sz); const w = ctx.measureText(t.str).width;
-    if (age < 0.2) { const u = age / 0.2, L = (w * 0.6 + sz * 2.2 * Ease.outCubic(u)); ctx.globalAlpha = a * (1 - u); ctx.fillStyle = t.color; ctx.fillRect(w / 2 + 4 * s, -1 * s, L - w / 2, 2 * s); ctx.fillRect(-L, -1 * s, L - w / 2 - 4 * s, 2 * s); ctx.globalAlpha = a; } // the flare
-    ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillText(t.str, sz * 0.06, sz * 0.08);
-    if (age < 0.12) { const sp = (1 - age / 0.12) * sz * 0.12 + 1; ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,40,70,0.7)'; ctx.fillText(t.str, -sp, 0); ctx.fillStyle = 'rgba(40,220,255,0.6)'; ctx.fillText(t.str, sp, 0); ctx.globalCompositeOperation = 'source-over'; }
-    ctx.lineJoin = 'round'; ctx.lineWidth = sz * 0.14; ctx.strokeStyle = '#05040a'; ctx.strokeText(t.str, 0, 0); ctx.fillStyle = age < 0.05 ? '#ffffff' : t.color; ctx.fillText(t.str, 0, 0);
-    if (big) { const k = age < 0.12 ? lerp(1.7, 1, Ease.outCubic(age / 0.12)) : 1, bw = (w / 2 + sz * 0.35) * k, bh = sz * 0.62 * k, L = sz * 0.28; ctx.strokeStyle = t.color; ctx.lineWidth = Math.max(1.5, sz * 0.06); ctx.beginPath(); // a Counter's: brackets snap shut round it
-      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.moveTo(sx * bw, sy * (bh - L)); ctx.lineTo(sx * bw, sy * bh); ctx.lineTo(sx * (bw - L), sy * bh); } ctx.stroke(); }
-    const code = [t.code, t.tag].filter(Boolean).join(' '); ctx.textAlign = 'left'; ctx.font = this.font(700, Math.max(9, sz * 0.34));
-    if (t.hits > 1) { const pk = Math.max(0, 1 - age / 0.2); ctx.save(); ctx.translate(w / 2 + sz * 0.2, -sz * 0.42); ctx.scale(1 + pk * 0.6, 1 + pk * 0.6); ctx.fillStyle = '#ffffff'; ctx.fillText(`×${t.hits}`, 0, 0); ctx.restore(); }
-    if (code) { ctx.fillStyle = t.tag ? COL.gold : t.color; ctx.fillText(code.slice(0, Math.ceil(code.length * Math.min(1, age / 0.12))), w / 2 + sz * 0.2, sz * 0.38); }
-    ctx.restore();
-  },
-  // callout: a thin leader drawn out from where it hit to a tagged box beside it, like a targeting readout; it holds, then flickers out
   drawNumberCallout(ctx, t, p, s) {
-    const age = t.max - t.life, sz = t.size * s * Settings.get('dmgSize') * 0.62, side = (t.seed % 2 < 1 ? 1 : -1), out = t.life < 0.2 ? (Math.floor(t.life * 60) % 2 ? 0.2 : 1) * t.life / 0.2 : 1;
-    if (out <= 0.01) return; const u = Math.min(1, age / 0.09), ex = p[0] + side * (34 * s + sz * 0.8) * u, ey = p[1] - (40 * s + sz) * u - t.rise * 0.25;
-    ctx.save(); ctx.globalAlpha = out; ctx.strokeStyle = t.color; ctx.lineWidth = Math.max(1, 1.2 * s); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(ex, ey); ctx.lineTo(ex + side * 10 * s * u, ey); ctx.stroke();
-    ctx.fillStyle = t.color; ctx.fillRect(p[0] - 2 * s, p[1] - 2 * s, 4 * s, 4 * s);
-    if (u >= 1) {
-      const code = [t.code, t.tag, t.hits > 1 ? `×${t.hits}` : ''].filter(Boolean).join(' '); ctx.font = this.font(700, sz); const w1 = ctx.measureText(t.str).width; ctx.font = this.font(600, Math.max(9, sz * 0.42)); const w2 = code ? ctx.measureText(code).width + 8 * s : 0;
-      const bw = w1 + w2 + 14 * s, bh = sz * 1.25, bx = side > 0 ? ex + 10 * s : ex - 10 * s - bw, by = ey - bh / 2, open = Math.min(1, (age - 0.09) / 0.07);
-      ctx.fillStyle = 'rgba(3,3,6,0.78)'; ctx.fillRect(bx, by, bw * open, bh); ctx.strokeRect(bx, by, bw * open, bh);
-      if (open >= 1) { ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.font = this.font(700, sz); ctx.fillStyle = age < 0.2 ? '#ffffff' : t.color; ctx.fillText(t.str, bx + 7 * s, by + bh / 2 + 1);
-        if (code) { ctx.font = this.font(600, Math.max(9, sz * 0.42)); ctx.fillStyle = t.tag ? COL.gold : 'rgba(242,241,236,0.7)'; ctx.fillText(code, bx + 7 * s + w1 + 8 * s, by + bh / 2 + 1); } }
+    const now = Time.real, age = now - (t.born ?? (t.born = now)), sz = t.size * s * Settings.get('dmgSize') * 0.66, side = (t.seed % 2 < 1 ? 1 : -1), big = t.code === 'CTR' || t.code === 'FIN';
+    if ((t.hits || 1) !== (t.seenHits || 1)) { t.seenHits = t.hits; t.bumpAt = now; } const bump = Math.max(0, 1 - (now - (t.bumpAt ?? -9)) / 0.25);
+    const outU = t.life < 0.24 ? 1 - t.life / 0.24 : 0, lead = Math.min(1, age / 0.08) * (1 - Ease.inOutCubic(Math.max(0, (outU - 0.5) * 2)));
+    const ex = p[0] + side * (30 * s + sz * 0.7) * lead, ey = p[1] - (36 * s + sz * 0.9) * lead - t.rise * 0.25;
+    ctx.save(); ctx.lineCap = 'square';
+    ctx.strokeStyle = t.color; ctx.globalAlpha = 0.85; ctx.lineWidth = Math.max(1, 1.2 * s); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(ex, ey); ctx.lineTo(ex + side * 10 * s * lead, ey); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.fillStyle = t.color; ctx.fillRect(p[0] - 2 * s, p[1] - 2 * s, 4 * s, 4 * s);
+    if (age < 0.12) { ctx.fillStyle = '#fff'; ctx.shadowColor = t.color; ctx.shadowBlur = 10 * s; ctx.fillRect(ex - 2.5 * s, ey - 2.5 * s, 5 * s, 5 * s); ctx.shadowBlur = 0; } // the spark at the leader's head
+    const open = Math.max(0, Math.min(1, (age - 0.07) / 0.08)) * (1 - Ease.inOutCubic(Math.min(1, outU * 2)));
+    if (open > 0) {
+      const code = [t.code, t.tag].filter(Boolean).join(' '); ctx.font = this.font(800, sz); const w1 = ctx.measureText(t.str).width; ctx.font = this.font(700, Math.max(9, sz * 0.4)); const wc = code ? ctx.measureText(code).width + 10 * s : 0, wh = t.hits > 1 ? ctx.measureText(`×${t.hits}`).width + 8 * s : 0;
+      const bw = w1 + wc + wh + 16 * s, bh = sz * 1.3, bx = side > 0 ? ex + 10 * s : ex - 10 * s - bw * open, by = ey - bh / 2, k = 1 + bump * 0.18;
+      ctx.translate(ex + side * 10 * s, ey); ctx.scale(k, k); ctx.translate(-(ex + side * 10 * s), -ey);
+      ctx.fillStyle = 'rgba(3,3,6,0.82)'; ctx.fillRect(bx, by, bw * open, bh);
+      ctx.strokeStyle = big ? COL.gold : t.color; ctx.lineWidth = Math.max(1, (big ? 1.8 : 1.1) * s); ctx.strokeRect(bx, by, bw * open, bh);
+      if (big) { const L = 6 * s, o = 3 * s; ctx.beginPath(); for (const [x, y, dx, dy] of [[bx - o, by - o, 1, 1], [bx + bw * open + o, by - o, -1, 1], [bx - o, by + bh + o, 1, -1], [bx + bw * open + o, by + bh + o, -1, -1]]) { ctx.moveTo(x + dx * L, y); ctx.lineTo(x, y); ctx.lineTo(x, y + dy * L); } ctx.stroke(); }
+      if (open < 1 || age < 0.3) { const u = Math.min(1, (age - 0.07) / 0.23); ctx.globalAlpha = 0.5 * (1 - u); ctx.fillStyle = '#fff'; ctx.fillRect(bx, by + bh * u, bw * open, Math.max(1, 1.5 * s)); ctx.globalAlpha = 1; } // a scanline down the box as it opens
+      if (open >= 1) {
+        const rev = age - 0.15, flash = Math.max(bump, rev < 0.08 ? 1 - rev / 0.08 : 0); let str = t.str;
+        if (rev < 0.1) { const G = '0123456789#%&'; str = [...t.str].map((ch, i) => /\d/.test(ch) && rev < 0.03 + i * 0.025 ? G[Math.floor((t.seed * 7 + i * 13 + rev * 200) % G.length)] : ch).join(''); } // it decodes in, once
+        const tx = bx + 8 * s, ty = by + bh / 2 + 1; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.font = this.font(800, sz);
+        if (flash > 0.05) { const sp = flash * sz * 0.1 + 0.5; ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,40,70,${0.7 * flash})`; ctx.fillText(str, tx - sp, ty); ctx.fillStyle = `rgba(40,220,255,${0.6 * flash})`; ctx.fillText(str, tx + sp, ty); ctx.globalCompositeOperation = 'source-over'; }
+        ctx.shadowColor = t.color; ctx.shadowBlur = (6 + 10 * flash) * s; ctx.fillStyle = flash > 0.5 ? '#ffffff' : t.color; ctx.fillText(str, tx, ty); ctx.shadowBlur = 0;
+        let cx = tx + w1 + 10 * s; ctx.font = this.font(700, Math.max(9, sz * 0.4));
+        if (code) { if (big) { const cw = ctx.measureText(code).width + 6 * s; ctx.fillStyle = COL.gold; ctx.fillRect(cx - 3 * s, ty - sz * 0.3, cw, sz * 0.6); ctx.fillStyle = '#000'; } else ctx.fillStyle = t.tag ? COL.gold : 'rgba(242,241,236,0.7)'; ctx.fillText(code, cx, ty + 0.5 * s); cx += ctx.measureText(code).width + 10 * s; }
+        if (t.hits > 1) { ctx.save(); ctx.translate(cx, ty); ctx.scale(1 + bump * 0.5, 1 + bump * 0.5); ctx.fillStyle = '#fff'; ctx.fillText(`×${t.hits}`, 0, 0.5 * s); ctx.restore(); }
+      }
     }
     ctx.restore();
   },
@@ -16596,6 +16551,7 @@ const moon = new THREE.Mesh(new THREE.SphereGeometry(RE * 0.273, 48, 32), new TH
 // the beam that feeds Earth from the Sun: a thread of light, and a line so it still shows from far away
 const beam = { core: new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe6c0, opacity: 0.9, ...add })), line: new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(), new V3()]), new THREE.LineBasicMaterial({ color: 0xffd8a0, opacity: 0.55, ...add })) };
 scene.add(beam.core, beam.line); beam.core.frustumCulled = false; beam.line.frustumCulled = false;
+const recv = sprite(0xfff0d8, RE * 0.26, 0.95, true); scene.add(recv); // the receiver where the beam lands (2026-10-07: "the sun's beam seems misaligned": it ended on bare ring, between two hubs)
 // markers: where a planet is smaller than a pixel, a point of fixed size stands in (dimmed as its true disc grows)
 const MK = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 5 * DPR, sizeAttenuation: false, vertexColors: true, map: glowTex, ...add }));
 MK.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(PL.length * 3), 3)); MK.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(PL.length * 3), 3)); MK.frustumCulled = false; scene.add(MK);
@@ -16613,7 +16569,7 @@ function updatePlanets(year, tailA) {
   const mp = MK.geometry.attributes.position.array, mc = MK.geometry.attributes.color.array, c = new THREE.Color(), h = innerHeight * DPR, fov = Math.tan(cam.fov * d2r / 2);
   PL.forEach((o, i) => { const p = P[o.k]; helio(o.el, year, p.g.position); mp.set([p.g.position.x, p.g.position.y, p.g.position.z], i * 3);
     const px = p.r / Math.max(1e-12, cam.position.distanceTo(p.g.position)) / fov * h / 2, k = Math.max(0, Math.min(1, (3 - px) / 2));
-    if (o.k === 'earth') { const lk = Math.max(0, Math.min(1, (px - 3) / 14)); E.m.material.uniforms.lights.value = lk; ringMat.uniforms.k.value = lk; tethers.material.opacity = 0.32 * lk; for (const hb of E.hubs) hb.material.opacity = 0.8 * lk; } /* a shrinking Earth's lights fade, or they pile into one bright pixel and the bloom draws it as a square (2026-10-07: "they booth become light squares") */ c.set(o.col).multiplyScalar(k); mc.set([c.r, c.g, c.b], i * 3);
+    if (o.k === 'earth') { const lk = Math.max(0, Math.min(1, (px - 3) / 14)); E.m.material.uniforms.lights.value = lk; ringMat.uniforms.k.value = lk; tethers.material.opacity = 0.32 * lk; for (const hb of E.hubs) hb.material.opacity = 0.8 * lk; recv.material.opacity = 0.95 * Math.max(0.25, lk); } /* a shrinking Earth's lights fade, or they pile into one bright pixel and the bloom draws it as a square (2026-10-07: "they booth become light squares") */ c.set(o.col).multiplyScalar(k); mc.set([c.r, c.g, c.b], i * 3);
     const pos = p.tail.geometry.attributes.position.array; for (let j = 0; j < TN; j++) { const back = TAIL_Y * j / (TN - 1); helio(o.el, year - back, tv).addScaledVector(HEAD, -V_SUN * back); pos.set([tv.x, tv.y, tv.z], j * 3); }
     p.tail.geometry.attributes.position.needsUpdate = true; p.tail.material.opacity = tailA; });
   MK.geometry.attributes.position.needsUpdate = true; MK.geometry.attributes.color.needsUpdate = true; sunTail.material.opacity = tailA; headLine.material.opacity = tailA;
@@ -16623,6 +16579,7 @@ function updatePlanets(year, tailA) {
   E.eqRing.quaternion.copy(E.m.quaternion); // the orbital ring and its elevators turn with the ground they hang from
   E.m.material.uniforms.sun.value.copy(toS); ringMat.uniforms.sun.value.copy(toS); ringMat.uniforms.center.value.copy(e);
   beam.core.position.copy(a).add(b).multiplyScalar(0.5); beam.core.scale.set(RE * 0.035, len, RE * 0.035); beam.core.quaternion.setFromUnitVectors(new V3(0, 1, 0), b.clone().sub(a).normalize());
+  recv.position.copy(b);
   beam.line.geometry.attributes.position.setXYZ(0, a.x, a.y, a.z); beam.line.geometry.attributes.position.setXYZ(1, b.x, b.y, b.z); beam.line.geometry.attributes.position.needsUpdate = true;
   E.rim.material.uniforms.sun.value.copy(dir).negate();
 }
@@ -16669,7 +16626,9 @@ const townPts = new THREE.Points(new THREE.BufferGeometry(), townMat); townPts.f
 // the pole: IAU, RA 132.993 Dec -6.163 (Pluto spins backward, axis 119.6 degrees to its orbit); Tombaugh at the heart's west edge (~18N)
 const POLE = (() => { const ra = 132.993 * d2r, de = -6.163 * d2r, eps = 23.4392911 * d2r, q = [Math.cos(de) * Math.cos(ra), Math.cos(de) * Math.sin(ra), Math.sin(de)]; return E2T(q[0], Math.cos(eps) * q[1] + Math.sin(eps) * q[2], -Math.sin(eps) * q[1] + Math.cos(eps) * q[2]).normalize(); })();
 const TOWN_L = new V3(Math.cos(11 * d2r) * Math.cos(-26 * d2r), Math.sin(11 * d2r), -Math.cos(11 * d2r) * Math.sin(-26 * d2r)).normalize(); // the map's L=-26, B=+11
+const CAMDIR0 = new V3(), QNORTH = new THREE.Quaternion(), QI = new THREE.Quaternion(), QT = new THREE.Quaternion();
 let SUNDIR = new V3(), CAMDIR = new V3(), CAMUP = new V3(), FEND = new V3();
+const NORTHK = Q.has('north') ? +Q.get('north') : 0.5;
 const PHASE = (Q.has('phase') ? +Q.get('phase') : 126) * d2r, FOVEND = Q.has('fov') ? +Q.get('fov') : 50, SUNF = Q.has('sunf') ? +Q.get('sunf') : 0.44, TILT = (Q.has('tilt') ? +Q.get('tilt') : -12) * d2r; // ?phase= the angle Sun-Pluto-camera (more: less daylight, the Sun further into frame)
 function setPluto(dir0) {
   SUNDIR.copy(P.pluto.g.position).negate().normalize(); haze.material.uniforms.sun.value.copy(SUNDIR); sun2.position.copy(SUNDIR).multiplyScalar(100); sunStar.position.copy(SUNDIR).multiplyScalar(4e5);
@@ -16677,8 +16636,11 @@ function setPluto(dir0) {
   const a1 = new V3().crossVectors(POLE, new V3(0, 1, 0)).normalize(), a2 = new V3().crossVectors(POLE, a1), basis = (phi) => { const A = a1.clone().multiplyScalar(Math.cos(phi)).addScaledVector(a2, Math.sin(phi)); return new THREE.Matrix4().makeBasis(A, POLE, new V3().crossVectors(A, POLE)); };
   // the ending mirrors the opening (2026-10-07: Pluto "doesnt feel connected to the rest of the solar system like earth does"): the
   // camera stays on the wide shot's side of Pluto (no swing), turned from the Sun by the phase angle, and frames Pluto with the Sun in it
-  const d0 = (dir0 || wideLook.clone().addScaledVector(wideDir, WIDE[2]).sub(P.pluto.g.position)).clone().normalize(), perp = d0.clone().addScaledVector(SUNDIR, -d0.dot(SUNDIR)).normalize();
+  // in 7755 the north is tipped toward the Sun, and from the wide shot's side the heart sat on the far upper limb (2026-10-07: "the love town
+  // is facing the top"): the camera comes in partly from Pluto's north, NORTHK of the way (the night side seen from above the heart)
+  const d0 = (dir0 || wideLook.clone().addScaledVector(wideDir, WIDE[2]).sub(P.pluto.g.position)).clone().normalize(), pw = d0.clone().addScaledVector(SUNDIR, -d0.dot(SUNDIR)).normalize(), pn = POLE.clone().addScaledVector(SUNDIR, -POLE.dot(SUNDIR)).normalize(), perp = pw.clone().lerp(pn, NORTHK).normalize();
   CAMDIR.copy(SUNDIR).multiplyScalar(Math.cos(PHASE)).addScaledVector(perp, Math.sin(PHASE)).normalize();
+  CAMDIR0.copy(SUNDIR).multiplyScalar(Math.cos(PHASE)).addScaledVector(pw, Math.sin(PHASE)).normalize(); QNORTH.setFromUnitVectors(CAMDIR0, CAMDIR); // the approach heads for CAMDIR0 (no swing far out); the turn to the north is an orbit close in
   // Pluto turned on its real axis until the heart faces the camera from the night side, so its lights show
   const pick = (rising) => { let best = 0, err = 9; for (let i = 0; i < 3600; i++) { const phi = i / 3600 * Math.PI * 2, t = TOWN_L.clone().applyMatrix4(basis(phi)), t2 = TOWN_L.clone().applyMatrix4(basis(phi + 0.01)), el = Math.asin(t.dot(SUNDIR)) / d2r, el2 = Math.asin(t2.dot(SUNDIR)) / d2r;
     if ((el2 > el) === rising && Math.abs(el + 3) < err) { err = Math.abs(el + 3); best = phi; } } return best; };
@@ -16908,7 +16870,7 @@ function frame(now) {
     // the arc is only ever close in: the approach aims at the arc's start, and the arc unwinds in the last stretch (it ramped up mid-flight,
     // with the camera far out, and swung the whole system across the screen: "a very violent camera shift", 2026-10-07)
     const idle = Math.max(0, fT - FLY), arc = ARC * (1 - sm(0.62, 1, u)) + Math.sin(idle * 0.06) * 0.06 * sm(0, 4, idle);
-    const dir = flight.dir0.clone().lerp(CAMDIR.clone().applyAxisAngle(CAMUP, ARC), sm(0, 0.7, u)).normalize().applyAxisAngle(CAMUP, arc - ARC), up = new V3(0, 1, 0).lerp(CAMUP, sm(0.2, 0.9, u)).normalize();
+    const dir = flight.dir0.clone().lerp(CAMDIR0.clone().applyAxisAngle(CAMUP, ARC), sm(0, 0.7, u)).normalize().applyAxisAngle(CAMUP, arc - ARC).applyQuaternion(QT.slerpQuaternions(QI, QNORTH, sm(0.55, 1, u))), up = new V3(0, 1, 0).lerp(CAMUP, sm(0.2, 0.9, u)).normalize();
     // one viewing direction for both cameras, so the hand-over between the scenes can't turn the view (it snapped at 567 degrees a second)
     const toPluto = dir.clone().negate(), fEnd = toPluto.clone().lerp(SUNDIR, SUNF).normalize();
     const F = pp.clone().addScaledVector(dir, dist).negate().add(flight.look0).normalize().lerp(toPluto, sm(0, 0.5, u)).normalize().lerp(fEnd, sm(0.5, 1, u)).normalize();
@@ -17537,7 +17499,7 @@ const Menu = {
     range('camd', 'camDist', (v) => `×${v.toFixed(2)}`);
     check('soft', 'softLock'); check('cine', 'cinematic'); check('inklook', 'inkLook'); check('clothsim', 'clothSim');
     range('pvol', 'partnerVol', (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`));
-    check('inv', 'invertY'); check('one', 'oneHit'); check('dmg', 'dmgNumbers'); range('dmgstyle', 'dmgStyle', (v) => ['classic', 'data', 'strike', 'callout'][Math.round(v)] || '');
+    check('inv', 'invertY'); check('one', 'oneHit'); check('dmg', 'dmgNumbers');
     check('ff', 'friendlyFire'); $('s-ff').addEventListener('change', () => CoopUI.syncFF());
   },
 };
