@@ -21,6 +21,7 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-377 | "Still not a fance of the visualisation and fx work of loading all shells into one shot, at any of the shotgun level really..." | **next pass** (the tiers and the brace proposed, unanswered) |
 | FB-378 | "I like the personality ideas but none of them are visible in game yet." | **next pass**: build 1-4 (the neck roll and rack after a heavy parry, rising from the crater gun on shoulder, the finale spin, the gold reload's flip-cock) |
 | FB-379 | "Also would our work benefit from me restarting this continuation in a different thread? I keep having to compact conversation every 5-9 messages." | **answered** yes; the handoff is BOARD CS-222's "Next" |
+| FB-380 | "No Clyde's parries should feel like the same mechanic but with the style, personality and weight of his own" | **settled** the shared signature stays (rules 1, 3: lights out, the ring, the freeze); his own motion, impact and sound layered on it; Vee's sword leftovers out (BOARD CS-222 Next) |
 
 ## 2026-10-07 (in chat): leaps, his left hand, his parries, the chain
 
