@@ -11,6 +11,11 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 - **Checked:** 54 checks pass on a clean copy (2 warnings: docs size, the sound count); `vee-speed.js --arg weight=20/3/0`: 20 Weight, the line cut and thrown as before (2 spent), a chain of four (8 spent); 3 Weight, one flash and the chain ends; 0, the ordinary cut (the spin cut), no flash.
 - **Not checked:** by hand; whether 2 is the right price in a real fight.
 
+## 2026-10-07 · docs: Clyde all shotgun played and approved; the meathook and every move a blast, proposed (CS-222)
+
+- **Asked:** "This is incredible, so much fun, especially him having seemingly infinite jumps, dashes and slide boosts thanks to his shotgun back shots ... now it just looks like he's farting ... BUT THIS IS GREAT!"; "let's replace his grapple hook for a shotgun meat cleaver just like Doom eternal"; "no double jump, no dashes for him, all movement is shotgun based".
+- **Recorded:** FB-315 to FB-318; the shotgun kit approved (BOARD §5); researched Doom Eternal's meat hook, Shotgun Cop Man, Downwell and the Force-A-Nature (RESEARCH); proposed in GDD 3.7d: the hook from under the barrel, enemies only; the backstep, the jump off an enemy and the wall kick as blasts; a kill gives a shell back (asked); the blasts aimed from the gun. Nothing in the game changed.
+
 ## 2026-10-07 · Clyde, all shotgun (CS-222); the ragdoll out, a cleaner get-up (CS-224)
 
 - **Asked:** "screw the weapon ladder, its a shotgun ladder. Make him all shotgun focused ... he boosts himself with shotgun, he jumps high by shooting underneath himself. Heck we can even give him the Doom eternal meat cleaver hook"; the Sun Gun out of the ladder, to be a Counter. Then: "The ragdoll is ragdolling a bit too much, it doesnt look as clean as it did before and getting back up animation for enemies is even worse...."; "Props reacting is nice"; the blasts' shells "from the magzine"; the Sun Gun's Counter: Bahamut Arisen's exit.

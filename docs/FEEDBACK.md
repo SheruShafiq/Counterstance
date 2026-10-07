@@ -4,6 +4,15 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-07 (in chat): Clyde all shotgun, played
+
+| # | The user | Status |
+|---|---|---|
+| FB-315 | "This is incredible, so much fun, especially him having seemingly infinite jumps, dashes and slide boosts thanks to his shotgun back shots ... BUT THIS IS GREAT!" | **approved** (BOARD §5: Clyde all shotgun, the blast movement); **noted** part of "seemingly infinite" is a fallback: empty or reloading, Shift and jump fall back to the plain dash and double jump, which FB-318 takes away (the empty gun, asked: GDD 3.7d) |
+| FB-316 | "(need to do a better job eventually animating it to convey what the idea is though, cuz now it just looks like he's farting)" | **open** the flash leaves from behind his hips at hand height, the gun never pointed; **proposed** now, cheaply: the gun swung to where each blast goes, the flash from its muzzle; the animation itself in CS-207 |
+| FB-317 | "Also let's replace his grapple hook for a shotgun meat cleaver just like Doom eternal." | **proposed** (GDD 3.7d, RESEARCH): fired from under the shotgun's barrel on a chain, enemies only (and the partner), he flies to them, the small ones held, a jump lets go with the speed, a short recharge, no shell; the grapple gone for him (Vee keeps hers). Today's meathook flew from his hand on the grapple's line, so it read as the grapple |
+| FB-318 | "Also take away his other movement options, no double jump, no dashes for him, all movement is shotgun based." | **proposed** (GDD 3.7d): no double jump, no plain dash; the backstep, the jump off an enemy and the wall kick become blasts too; his legs stay (the run, the ground jump, the slide, the wall run, the climb, the vault); **asked** what refills an empty gun (a kill gives a shell back, Shotgun Cop Man's rule: recommended) |
+
 ## 2026-10-07 (in chat): the ragdoll out; the props loved; the shells; the Sun Gun's Counter
 
 | # | The user | Status |

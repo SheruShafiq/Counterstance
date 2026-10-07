@@ -19,16 +19,6 @@
 - [ ] Off again for the comparison. The air is exactly as it was.
 - [ ] Not in it yet: its own sounds (a placeholder launch, the finisher's sheath, the late cuts' sound), its own poses (the Counter's draw-cut), co-op, the phone by hand.
 
-## Clyde, all shotgun (2026-10-07; CS-222, GDD 3.7d)
-
-- [ ] Pause → Try options → Clyde → Kit → **the shotgun (new)**; play him (V in the Playground swaps heroes) and summon a group with Tab (ronin, a gunner, a brute). Best with Both heroes → Reactive everything on. The poses are placeholders: judge the feel (the animation pass follows, your order).
-- [ ] **The ladder is all shotguns:** the pump to start; the double barrel at 10 parries (both barrels at once, a body thrown far); the drum at 30 (hold to fire); the howitzer at 50 (a slug that bursts where it lands, throwing everyone round it).
-- [ ] **Moving costs shells** (your pick): Shift, moving, fires one behind you and throws you forward, in the air too (whoever's in front takes your shoulder); a jump in the air fires one under you, up high (before the double jump, while you have a shell); Shift in a slide fires one and the slide takes off (jump out of it to launch). Empty, it's the plain dash and double jump: reload (the gold reload) to fly again.
-- [ ] **The meathook:** X at an enemy reels you to them, firing as you go, to point blank; jump to hop off. At anything else, the grapple as ever.
-- [ ] Z is melee as before: the boot, the finisher (it heals), props kicked, lifted and thrown.
-- [ ] Is he fun now? The best part, and what's missing first?
-- [ ] Not in it yet: his own Counters (the Sun Gun as the Gigaflare, next; the gun's three stand in), his own animations, the phone (no melee button on touch), co-op beyond working. Still open: QUESTIONS 151 (things to pick up and throw, finishers that heal).
-
 ## The heroes dressed, lit and armed (2026-10-06, night; CS-220, CS-180)
 
 - [ ] Both heroes in the model viewer (title → Model viewer) and in play: Vee's wide trousers and Clyde's baggy ones at rest, walking, running, sprinting, stopping, jumping, in the wheel and the dive. Calm enough now, or still too much? Too little anywhere?
