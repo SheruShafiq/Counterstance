@@ -1,5 +1,11 @@
 # To test
 
+## Clyde's facing, the parry camera beat, Vee's rush (2026-10-07, late; CS-222, CS-207, FB-417, FB-418, FB-437)
+
+- [ ] **Clyde's facing:** run without shooting: he faces where he goes; shoot, aim, blast or parry: he turns to the crosshair and holds it 1.5 s. Is 1.5 s the right length?
+- [ ] **The parry camera:** a flurry parried: one ease over his left shoulder and back, once per flurry. A beat, or a nuisance?
+- [ ] **Vee's charged sprint:** bounding and upright now (5.5 steps a second at 17 m/s, was 10). Better than "ducked down and taking 100s of small steps"?
+
 ## The motion curves: the animation evaluator (2026-10-07; CS-207, FB-424, FB-426)
 
 Pause → Try options → Both → **Motion curves**: on (the default) is the new evaluator, off is the old one; switch mid-fight to compare. Every clip runs on it, both heroes and the enemies. The keys and their timing are the same; only the in-betweens changed.
