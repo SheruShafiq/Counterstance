@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import { playwright } from '../headless.mjs';
 const SHIP = (process.argv.find((a) => a.startsWith('ship=')) || '').slice(5);
-const VEE = '#f2f1ec', CLY = '#8fd0ff', INK = '#000';
+const VEE = '#f2f1ec', CLY = '#8fd0ff', INK = '#000'; // (the spark() and A/B/C arrangements of the first round: superseded by the couple's three below)
 // the katana, pointing +x, its guard at 0: a curved blade with a ridge, the tip's angle, a habaki, an oval tsuba, a wrapped grip, a cap
 function katana(L) {
   const b = L * 0.7, w = L * 0.028, sori = L * 0.035, g = L * 0.26;
@@ -31,14 +31,20 @@ function shotgun(L) {
 }
 const spark = (x, y, r) => `<g transform="translate(${x} ${y})"><circle r="${r * 1.6}" fill="#ff9a3a" opacity="0.55" filter="url(#glow)"/><path d="M 0 ${-r * 1.5} L ${r * 0.16} ${-r * 0.16} L ${r * 1.5} 0 L ${r * 0.16} ${r * 0.16} L 0 ${r * 1.5} L ${-r * 0.16} ${r * 0.16} L ${-r * 1.5} 0 L ${-r * 0.16} ${-r * 0.16} Z" fill="#fff"/><circle r="${r * 0.28}" fill="#fff"/></g>`;
 const svg = (body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="14"/></filter></defs><rect width="512" height="512" fill="#000"/>${body}</svg>`;
-const L = 560;
+const L = 560, RED = '#ff3a55', GOLD = '#ffd27a';
+// the love in it (2026-10-07, the user: "these are the primary weapons of our main couple, and I need to make it look like they are in love"):
+// a red cord from her katana's grip binds them, two rings on it (in the story she proposes and he pulls out a ring of his own)
+const heartPath = (x, y, r) => `M ${x} ${y + r * 0.9} C ${x - r * 1.5} ${y - r * 0.1} ${x - r * 0.9} ${y - r * 1.25} ${x} ${y - r * 0.45} C ${x + r * 0.9} ${y - r * 1.25} ${x + r * 1.5} ${y - r * 0.1} ${x} ${y + r * 0.9} Z`;
+const rings = (x, y, r) => `<g fill="none" stroke="${GOLD}" stroke-width="${r * 0.32}"><circle cx="${x - r * 0.45}" cy="${y}" r="${r}"/><circle cx="${x + r * 0.45}" cy="${y + r * 0.25}" r="${r}"/></g>`;
+const lean = (body) => `<g transform="translate(196 342) rotate(-60)" fill="${CLY}" color="${CLY}">${shotgun(L * 0.66)}</g><g transform="translate(338 348) rotate(-120) scale(1 -1)" fill="${VEE}">${katana(L * 0.7)}</g>${body}`;
 const OPTS = {
-  // A crossed: the sword from lower left to upper right over the shotgun the other way, a spark where they cross
-  A: svg(`<g transform="translate(256 262) rotate(-45) translate(${L * 0.05} 0)" fill="${CLY}" color="${CLY}">${shotgun(L * 0.86)}</g><g transform="translate(256 256) rotate(-135) translate(${-L * 0.18} 0) scale(1 -1)" fill="${VEE}">${katana(L)}</g>${spark(256, 258, 26)}`),
-  // B the parry: the blade's edge comes down onto the barrel near its muzzle, an inverted V, the spark at the contact
-  B: svg(`<g transform="translate(196 330) rotate(-60)" fill="${CLY}" color="${CLY}">${shotgun(L * 0.66)}</g><g transform="translate(338 336) rotate(-120) scale(1 -1)" fill="${VEE}">${katana(L * 0.7)}</g>${spark(262, 142, 30)}`),
-  // C partners: side by side, both pointing up and the same way, the sword in front
-  C: svg(`<g transform="translate(300 300) rotate(-60)" fill="${CLY}" color="${CLY}">${shotgun(L * 0.82)}</g><g transform="translate(230 330) rotate(-60)" fill="${VEE}">${katana(L * 0.92)}</g>`),
+  // 1 tied together: leaning into each other, bound at the top by the cord, the rings hanging in the space between them
+  '1 tied': svg(lean(`<g fill="none" stroke="${RED}" stroke-linecap="round"><path d="M 236 150 L 290 136 M 238 166 L 290 152 M 242 182 L 286 170" stroke-width="7"/><path d="M 262 176 C 250 220 272 250 258 296" stroke-width="5"/></g>${rings(258, 316, 15)}`)),
+  // 2 a heart knot: crossed, the cord tied at the cross in a small heart, its ends trailing
+  '2 knot': svg(`<g transform="translate(256 262) rotate(-45) translate(${L * 0.05} 0)" fill="${CLY}" color="${CLY}">${shotgun(L * 0.82)}</g><g transform="translate(256 256) rotate(-135) translate(${-L * 0.18} 0) scale(1 -1)" fill="${VEE}">${katana(L * 0.95)}</g>
+    <path d="${heartPath(256, 250, 34)}" fill="none" stroke="${RED}" stroke-width="9" stroke-linejoin="round"/><g fill="none" stroke="${RED}" stroke-width="6" stroke-linecap="round"><path d="M 256 282 C 248 320 270 346 252 384"/><path d="M 256 282 C 270 318 286 330 296 368"/></g>${rings(252, 402, 13)}`),
+  // 3 a softer spark: the parry, its light a small heart
+  '3 heart spark': svg(lean(`<g transform="translate(262 136)"><circle r="54" fill="#ff7a8a" opacity="0.45" filter="url(#glow)"/><path d="${heartPath(0, 0, 24)}" fill="#fff"/></g>`)),
 };
 fs.mkdirSync('dev/shots', { recursive: true });
 for (const [k, s] of Object.entries(OPTS)) fs.writeFileSync(`dev/shots/icon_weapons_${k}.svg`, s);

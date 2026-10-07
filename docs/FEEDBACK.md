@@ -66,6 +66,7 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 
 | # | The user | Status |
 |---|---|---|
+| FB-420 | "The idea is of course these are the primary weapons of our main couple, and I need to make it look like they are in love." | **built** three: tied together (leaning, bound at the top, rings hanging), a heart knot (crossed, the red cord tied in a small heart at the cross, two rings on it: in the app), a heart-shaped spark; the rings are theirs (she proposes, he pulls out his own) |
 | FB-419 | "I have an idea, for the icon, a shotgun and a sword, make it work." | **built** Vee's katana and Clyde's pump shotgun as flat vectors (`dev/ui/icon-weapons.mjs`), three arrangements (A crossed, B the parry: the blade down on the barrel, a spark at the contact, C side by side); B in the app and the favicon; the silhouette options removed |
 
 ## 2026-10-07 (in chat): the beam behind Earth, the icon again, Pluto restored, callouts lighter
