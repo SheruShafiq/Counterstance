@@ -469,6 +469,22 @@ check('heavy', () => {
   // the howitzer: a shell at one 8 m off; the one beside it thrown too
   { clear(); Gun.setLevel(P, 52, true); P.gun.ammo = GUN_LADDER.howitzer.mag; P.gun.next = 0; const a = still(spawnDummy('ronin', 0, 8)), b = still(spawnDummy('ronin', 1.6, 8)), hb = b.hp; aimCross(a, 6); tap('Mouse0'); let thrown = false; for (let i = 0; i < 30; i++) { __run(1 / 60); if (b.state === 'flung') thrown = true; }
     out.push(`the howitzer: the one beside took ${Math.round(hb - b.hp)}, ${thrown ? 'thrown' : 'NOT thrown'}`); if (!(hb - b.hp > 5) || !thrown) bad.push("the howitzer's shell: no burst"); Gun.setLevel(P, 0, true); }
+  // the rungs move him their own ways: the double, two shells a blast and a bigger kick; the drum held, a jetpack; the howitzer's blasts burst
+  { clear(); Gun.setLevel(P, 12, true); P.gun.ammo = 8; tap('Space'); __run(0.25); tap('Space'); __run(1 / 60); const dv = P.vy, da = P.gun.ammo; __run(1.5);
+    Gun.setLevel(P, 32, true); P.gun.ammo = 24; P.state = 'free'; tap('Space'); __run(0.25); const y0 = P.y; hold('Space', true); __run(1); const rose = P.y - y0, ra = P.gun.ammo; hold('Space', false); __run(3);
+    Gun.setLevel(P, 52, true); place(-95, 0, Math.PI); P.gun.ammo = 6; __run(0.3); const e = still(spawnDummy('ronin', 1.5, 0.5)); tap('Space'); __run(0.15); tap('Space'); let fl = false; for (let i = 0; i < 30; i++) { __run(1 / 60); if (e.state === 'flung') fl = true; } __run(1.5); Gun.setLevel(P, 0, true);
+    out.push(`the double: up at ${dv.toFixed(1)} for 2 shells (${da}); the drum held 1 s: up ${rose.toFixed(1)} m (${24 - ra} shells); the howitzer's blast jump: the one beside ${fl ? 'thrown' : 'NOT thrown'}`);
+    if (!(dv > 17) || da !== 6 || !(rose > 6) || !fl) bad.push('the rungs: the double, the drum or the howitzer moves him as the pump does'); }
+  // the meteor: high up, C held: down, and the one beside the landing thrown
+  { clear(); tap('Space'); __run(0.2); hold('Space', true); __run(0.45); hold('Space', false); __run(0.4); const e = still(spawnDummy('ronin', 1.5, 0)); e.x = P.x + 1.5; e.z = P.z; hold('KeyC', true); let met = false, fl = false; for (let i = 0; i < 130; i++) { __run(1 / 60); if (P.state === 'meteor') met = true; if (e.state === 'flung') fl = true; } hold('KeyC', false);
+    out.push(`the meteor: ${met ? 'dived' : 'NO DIVE'}, the one by the crater ${fl ? 'thrown' : 'NOT thrown'}`); if (!met || !fl) bad.push('the meteor: no dive, or no crater'); __run(0.5); }
+  // the meathook pays: a shell on the bite; a shot as he arrives, point blank
+  { clear(); P.gun.ammo = 5; const e = still(spawnDummy('ronin', 0, 12)); aimCross(e, 8); tap('KeyX'); let at = false; for (let i = 0; i < 80 && !at; i++) { __run(1 / 60); at = P.heavy.arriveAt > 0 && P.time - P.heavy.arriveAt < 0.05; } const a1 = P.gun.ammo, h0 = e.hp; aimCross(e, 1); tap('Mouse0'); __run(0.3);
+    out.push(`the meathook's pay: a shell (5 → ${a1}), the point blank shot took ${Math.round(h0 - e.hp)}`); if (a1 !== 6 || !(h0 - e.hp > 120)) bad.push("the meathook's pay: no shell, or no point blank"); }
+  // the run: kills chained, in the air and varied, end in a finale (the magazine filled)
+  { clear(); let fin = 0; const orig = Heavy.finale; Heavy.finale = function (...a) { fin++; return orig.apply(this, a); };
+    for (let i = 0; i < 5; i++) { const e = still(spawnDummy('ronin', 0, 4, 5)); aimCross(e, 4); P.gun.next = 0; if (i % 2) { tap('Space'); __run(0.2); aimCross(e, 2); } tap('Mouse0'); __run(0.4); }
+    Heavy.finale = orig; out.push(`the run: ${fin} finale`); if (fin !== 1) bad.push('the run: no finale'); }
   Variant.set('clydeKit', 'gun'); if (P.def !== HEROES.clyde || P.heavy || P.gun.ladder !== 'pistol') bad.push('with the row off Clyde is not his gun'); Variant.set('clydeKit', keepK); P.setHero('vee', true); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; __run(0.1);
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
 });

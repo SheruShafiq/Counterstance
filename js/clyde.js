@@ -29,9 +29,9 @@ const LADDER = ['pistol', 'shotgun', 'sniper', 'cannon'];
 // stream of blasts that keeps bodies in the air); the howitzer (explosive shells: every blast a burst that throws groups and breaks walls)
 Object.assign(GUN_LADDER, {
   pump: { name: 'PUMP', mag: 8, reload: 1.3, reloadK: 1, rate: [0.55, 0.38], dmg: [8, 11], pellets: 9, spread: 0.1, color: '#ffb070', snd: 'shot_shotgun' },
-  double: { name: 'DOUBLE BARREL', at: 'gunShotgun', mag: 8, reload: 1.5, reloadK: 1.1, rate: [0.62, 0.42], dmg: [9, 13], pellets: 9, spread: 0.12, color: '#ffd28a', snd: 'shot_double' },
+  double: { name: 'DOUBLE BARREL', at: 'gunShotgun', mag: 8, reload: 1.5, reloadK: 1.1, rate: [0.62, 0.42], dmg: [9, 13], pellets: 9, spread: 0.17, color: '#ffd28a', snd: 'shot_double' },
   drum: { name: 'DRUM', at: 'gunSniper', mag: 24, reload: 1.8, reloadK: 1.3, rate: [0.15, 0.1], dmg: [6, 8], pellets: 6, spread: 0.09, color: '#ff9a5a', snd: 'shot_drum', auto: true },
-  howitzer: { name: 'HOWITZER', at: 'gunCannon', mag: 6, reload: 1.7, reloadK: 1.2, rate: [0.7, 0.5], dmg: [12, 16], pellets: 5, spread: 0.06, color: '#ff6a3a', snd: 'shot_howitzer', blast: 3.6 },
+  howitzer: { name: 'HOWITZER', at: 'gunCannon', mag: 6, reload: 1.7, reloadK: 1.2, rate: [0.7, 0.5], dmg: [12, 16], pellets: 5, spread: 0.06, color: '#ff6a3a', snd: 'shot_howitzer', blast: 4.4 },
 });
 const SHOT_LADDER = ['pump', 'double', 'drum', 'howitzer'];
 // his Counters: Vee's four Weight rungs pick one of his three (the Spree from the Release's, the Dome from Thunderclap's, the Sun Gun
@@ -288,10 +288,10 @@ const Gun = {
   // the heavy's shotguns: a blast of pellets (the double barrel's both barrels, two shells, when it has them; the howitzer's shell bursts
   // where it lands); at point blank it shoves him back a step: he's heavy, it's heavier
   // the heavy's shot (heavy.js), its shells already loaded and paid for: n of them in one blast
-  loaded(P, n) { const G = P.gun, brk = G.breaker > 0; if (brk) G.breaker--; G.next = this.stat(G, 'rate'); G.aimT = 0.6; this.blast(P, G.ladder, brk, this.stat(G, 'dmg'), n); },
+  loaded(P, n) { const G = P.gun, brk = G.breaker > 0; if (brk) G.breaker--; Heavy.did(P, n >= 3 ? 'loaded' : 'shot'); G.next = this.stat(G, 'rate'); G.aimT = 0.6; this.blast(P, G.ladder, brk, this.stat(G, 'dmg'), n); },
   blast(P, f, brk, d, n = 0) {
     const G = P.gun, S = GUN_LADDER[f], k0 = f === 'double' ? 2 : 1; let k = n; if (!k) { k = 1; if (f === 'double' && G.ammo >= 1) { G.ammo--; k = 2; } } // (not loaded: the drum's, held, a shell a blast)
-    const np = S.pellets * k, tk = Math.sqrt(k0 / k), gb = brk || k >= 3; let near = 1e9, hx = 0, hy = 0, hz = 0; // (each pellet's throw a little less in a loaded blast: the whole grows as the root of its shells; three shells or more go through a guard)
+    const pb = !!P.heavy && Heavy.pointBlank(P), np = S.pellets * k, tk = Math.sqrt(k0 / k) * (pb ? 1.6 : 1), gb = brk || pb || k >= 3; if (pb) d *= 2; let near = 1e9, hx = 0, hy = 0, hz = 0; // (the meathook's point blank: twice the shot) // (each pellet's throw a little less in a loaded blast: the whole grows as the root of its shells; three shells or more go through a guard)
     for (let i = 0; i < np; i++) { const r = this.fire(P, { form: 'shotgun', kit: f, spread: S.spread * (brk ? 0.6 : 1) * (1 + 0.1 * (k - k0)) * (i >= S.pellets ? 1.15 : 1), dmg: d * (brk ? 1.5 : 1), guardBreak: gb, push: 6, power: 1.3, wall: i % 3 === 0 ? 3 : 0, silent: i > 0, throwK: tk }); if (r && r.end < near) { near = r.end; hx = r.ex; hy = r.ey; hz = r.ez; } }
     if (f === 'pump') Sound.say('shotgunPump');
     if (S.blast && near < 40) Heavy.burst(P, hx, hy, hz, S.blast * Math.sqrt(k / k0), brk);

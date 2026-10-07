@@ -991,6 +991,7 @@ Object.assign(Player, {
     return this.y - World.groundAt(this.x, this.z, this.y) > 1.2;
   },
   startDive() {
+    if (this.def.dive && this.def.dive(this)) return; // the hero's own (the heavy: the meteor, heavy.js)
     this.swelled = false;
     this.leaveMoveState();
     this.state = 'dive'; this.stateT = 0; this.attack = null; this.stopSprint();

@@ -4,6 +4,16 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-07 (in chat): Clyde, go on the batch
+
+| # | The user | Status |
+|---|---|---|
+| FB-343 | "There was a gun beyond Howitzer!? I didn't know that, I had 320 parry streak and didn't see it." | **answered** there isn't: four rungs, the howitzer (the explosive one) the last, from 50 parries; the ladder checked |
+| FB-344 | "And yeah I like the meathook ideas, they don't still sound all that great but lets see." | **built** a shell on the bite; a shot as he arrives, point blank (twice the damage, guards broken) |
+| FB-345 | "For meteor make him shoot above himself, to further increase his speed, and crater the ground he drops on" | **built** the meteor: C held in the air, the gun up, blasts over him drive him down; the crater by speed |
+| FB-346 | "I also love the suggestion of overkill animations deaths, and I agree it happening on every single kill is noise, we need to somehow give it as a reward for cool points, I want it to be a cool thing, like an ending to a sick combo, like player should know that if they see the special kill death animation they have done something cool or good." | **built** the run: chained kills score (air, variety, the big moves, overkill); at 8 the kill that gets there is the finale (the duelist's death, the magazine filled), the run ended; Settings → Finale kills |
+| FB-347 | "Other than that, go for it, implement it all!" | **built** the rungs moving him (double, drum jetpack, howitzer explosions), more distinct shotguns, the blasts streaked; his animation pass next (CS-207, options) |
+
 ## 2026-10-07 (in chat): Clyde, every move a blast, played
 
 | # | The user | Status |

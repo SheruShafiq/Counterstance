@@ -28,6 +28,15 @@
 //                 the speed (Doom's swing past), Shift to blast out of it; a recharge, no shell. No grapple: nothing in reach, a rattle
 //   MELEE (Z)     the boot (whoever's in front, standing or lying: the lying ones punted), a prop (tap: kick it along the roof into
 //                 their knees; hold: lift it, then LMB or Z throws it at the crosshair)
+//   THE RUNGS     each moves him its own way (the user: "Why are my gun upgrades not reflected into my movement?"): the pump as above;
+//                 the double barrel, both barrels in every blast (two shells, one huge kick); the drum, held, keeps blasting (a
+//                 jetpack, 8 a second); the howitzer, every blast an explosion where it leaves the gun (a rocket jump)
+//   THE HOOK'S PAY a bite puts a shell in the gun; a shot in the first 0.3 s after arriving is point blank: twice the damage, the throw
+//   THE METEOR    C held in the air: the gun up, a blast over him drives him down (held, more of them, faster); the roof cratered
+//                 where he lands, bigger the faster he came
+//   THE RUN       kills chained within 3.5 s add up points (one more in the air, for a new move, for a big one: the meteor, the
+//                 hook's point blank, the stomp, three shells, an overkill); at 8 the kill that gets there is the run's finale: the
+//                 duelist's death (the blackout, the flash, the world split), and the magazine filled. The run ends with it
 // Bodies that fly, skid, lie and splat: bodies.js.
 'use strict';
 
@@ -42,22 +51,27 @@ const HV = {
   KICK_R: 2.6, KICK: 13,                            // the boot: its reach, the throw's speed (his own speed adds to it)
   LIFT_R: 1.9, PTAP: 0.22, THROW_V: 26,             // a prop: its reach; a tap's length (held longer: a lift); a throw's speed
   HEAD: 1.75,                                       // a head's share of a round
+  AUTO_T: 0.12, AUTO_V: 42,                         // the drum held: a blast every AUTO_T; its flight never past AUTO_V (m/s)
+  BOOM: 1.35,                                       // the howitzer: its blasts push this much harder
+  PB_T: 0.3,                                        // the meathook's point blank: a shot this soon after arriving
+  METEOR_V: 26, METEOR_ADD: 10, METEOR_T: 0.15,     // the meteor: down at this off the first blast, each one more adds this, every METEOR_T held
+  RUN_T: 3.5, FINALE: 8,                            // the run: how long a kill keeps it going; the points that make the finale
 };
 const KILL_SHELLS = { brute: 2, duelist: 4, herald: 6 }; // what a kill puts back ("one shell on basic enemy and maybe two shells on bigger, three on bigger etc"); an elite one more
-const BLAST_ST = new Set(['free', 'dash', 'slide', 'wallrun', 'climb', 'thrust', 'launch', 'meathook']); // where Shift is a blast
+const BLAST_ST = new Set(['free', 'dash', 'slide', 'wallrun', 'climb', 'thrust', 'launch', 'meathook', 'meteor']); // where Shift is a blast
 const JUMP_ST = new Set(['free', 'dash', 'wallrun', 'thrust', 'launch']);                             // where a jump in the air is one
-const SHOT_ST = new Set(['free', 'dash', 'slide', 'wallrun', 'attack', 'thrust', 'meathook']);        // where the gun fires (clyde.js's)
+const SHOT_ST = new Set(['free', 'dash', 'slide', 'wallrun', 'attack', 'thrust', 'meathook', 'meteor']);        // where the gun fires (clyde.js's)
 const _hV = new THREE.Vector3();
 
 const Heavy = {
   init(P) {
-    P.heavy = { carry: null, liftT: 0, liftK: 0, press: null, ctx: null, slideHit: null, mk: 0, mkHead: false, mkKill: false, tickAt: -1, ld: null, bl: null, hook: null, hookCD: 0, aimE: null, back: null };
+    P.heavy = { carry: null, liftT: 0, liftK: 0, press: null, ctx: null, slideHit: null, mk: 0, mkHead: false, mkKill: false, tickAt: -1, ld: null, bl: null, hook: null, hookCD: 0, aimE: null, back: null, arriveAt: -9, act: null, run: { pts: 0, t: 0, last: null, add: null } };
     const G = P.gun; if (G) { G.ladder = Gun.ladderOf(G.level, P); G.ammo = GUN_LADDER[G.ladder].mag; G.rel = 0; } // (his rungs are shotguns)
   },
   leave(P) { // put down: whatever he carried breaks where it is; the gun back to its own rungs
     const H = P.heavy; if (!H) return;
     const b = H.carry; if (b && b.alive && Breakables.list.includes(b)) Breakables.breakIt(b, 0, 1, false, true); // (what's already flying lands by itself: Props)
-    if (['thrust', 'meathook'].includes(P.state)) P.state = 'free'; P.heavy = null; P.meat = null; P.thr = null;
+    if (['thrust', 'meathook', 'meteor'].includes(P.state)) P.state = 'free'; P.heavy = null; P.meat = null; P.thr = null;
     const G = P.gun; if (G) { G.ladder = Gun.ladderOf(G.level, P); G.ammo = GUN_LADDER[G.ladder].mag; G.rel = 0; }
   },
 
@@ -75,18 +89,52 @@ const Heavy = {
     if (Time.coop && !(P.time - (e.heavyAt ?? -9) < 2.5)) return;
     const n = (KILL_SHELLS[e.type] || 1) + (e.elite ? 1 : 0), c = e.center; G.ammo += n; H.back = { n, t: 0.8 };
     FX.text(c[0], c[1] + 0.8, c[2], `+${n}`, { size: 13 + 2 * n, color: '#ffd28a', life: 0.7, pop: 1.2 }); Sound.say('shellBack', { n });
+    this.runKill(P, e);
+  },
+  // ── the run (the user: "like an ending to a sick combo, like player should know that if they see the special kill death animation they
+  // have done something cool"): kills chained add up; the one that reaches FINALE ends it with the duelist's death ──
+  did(P, k) { P.heavy.act = { k, t: P.time }; }, // what he just did (a kill within a second and a half is that move's)
+  runKill(P, e) {
+    const H = P.heavy, R = H.run, a = H.act && P.time - H.act.t < 1.5 ? H.act.k : 'shot';
+    let pts = 1 + (P.onGround ? 0 : 1) + (a !== R.last ? 1 : 0) + (['meteor', 'hookshot', 'stomp', 'loaded'].includes(a) ? 1 : 0) + (e.hp < -0.5 * e.maxHp ? 1 : 0);
+    if (R.t <= 0) R.pts = 0; R.pts += pts; R.t = HV.RUN_T; R.last = a; R.add = { n: pts, t: 0.7 };
+    if (R.pts >= HV.FINALE) { const total = R.pts; R.pts = 0; R.t = 0; R.last = null; this.finale(P, e, total); }
+  },
+  // the finale: the duelist's death (game.js, bossKill), on an ordinary body; the magazine filled for it
+  finale(P, e, total) {
+    const c = e.center, G = P.gun, on = Settings.get('killFinale') !== false, hs = Settings.get('hitstop');
+    if (G && !G.form) { G.ammo = Math.max(G.ammo, GUN_LADDER[G.ladder].mag); G.rel = 0; }
+    FX.text(c[0], c[1] + 1.4, c[2], `FINALE · ${total}`, { size: 24, color: '#ffd28a', life: 1.3, pop: 1.6 }); Touch.haptic('boss');
+    if (!on) { Sound.say('killTick'); return; }
+    Net.muted++;
+    try {
+      Time.freeze(0.14 * hs); FX.blackout(1); Sound.hush(0.3); Sound.finisherKill(0.14);
+      FX.impactFrame(c[0], c[1], c[2], { dur: 0.08, mode: 'color', color: '#b0001e' }); FX.impactFrame(c[0], c[1], c[2], { dur: 0.16, mode: 'due', color: '#ffffff', chain: true });
+      const dx = c[0] - P.x, dz = c[2] - P.z; FX.split = { t: 0, dur: 0.9, ang: Math.atan2(dz, dx) * 0.3, x: c[0], y: c[1], z: c[2], count: 1 };
+      FX.burst(c[0], c[1], c[2], 40, { speed: [6, 20], colors: ['#ffffff', '#ffd28a', '#ff6a3a'], life: [0.2, 0.6] }); FX.glow(c[0], c[1], c[2], 2.4, '#ff9a5a', 0.3);
+      if (e.faction === 'alien') FX.ink(c[0], c[1], c[2], 80, { dir: [dx, 0.6, dz], spread: 1.4, speed: [5, 16], size: [0.04, 0.14], color: BLOOD, accent: BLOOD_HI }); // (the hacked are spared the gore: GDD 3.5)
+      Cam.addTrauma(0.45);
+    } finally { Net.muted--; }
   },
 
   // ── the loader: a press of attack, jump or Shift takes a shell; held past TAP, another every LOAD_T; let go, all of them in one blast ──
   begin(P, key, first = HV.TAP) {
     const H = P.heavy; if (H.ld) { if (H.ld.key === key) return; this.fireNow(P); } // (one blast at a time: a new press fires the one held)
-    const s = this.shell(P, false); H.ld = { key, t: 0, next: first, n: s ? 1 : 0, mag: s === 'mag' ? 1 : 0, go: false };
-    if (s) this.loadFx(P, H.ld, false);
+    const G = P.gun, auto = key !== 'attack' && G && G.ladder === 'drum'; // (the drum held: a blast every AUTO_T, no loading)
+    const L = H.ld = { key, t: 0, next: auto ? HV.AUTO_T : first, n: 0, mag: 0, go: false, auto };
+    for (let i = 0; i < (key !== 'attack' && G && G.ladder === 'double' ? 2 : 1); i++) { const s = this.shell(P, false); if (!s) break; L.n++; L.mag++; } // (the double barrel: both barrels in every blast)
+    if (auto) { if (L.n) { H.ld = null; this.fire(P, L); H.ld = L; L.n = L.mag = 0; } else { H.ld = null; this.dry(P, key); } return; }
+    if (L.n) this.loadFx(P, L, false);
   },
   loadTick(P, dt) {
     const H = P.heavy, L = H.ld; if (!L) return;
     if (['hurt', 'dead', 'release', 'gather', 'strain', 'mantle'].includes(P.state) || P.parryWin > 0 || (P.gun && P.gun.form)) return this.unload(P); // a blow, a parry, a Counter: the shells back in the gun, the Weight gone
     L.t += dt;
+    if (L.auto) { // the drum, held: it keeps going, the magazine's, then Weight's
+      if (!Input.held(L.key)) { H.ld = null; return; }
+      while (L.t >= L.next) { L.next += HV.AUTO_T; const s = this.shell(P, true); if (!s) { H.ld = null; Sound.say('dryFire'); return; } H.ld = null; this.fire(P, { key: L.key, n: 1, mag: 1 }); if (H.ld) return; H.ld = L; }
+      return;
+    }
     if (!L.go && Input.held(L.key)) {
       while (L.t >= L.next) { L.next += HV.LOAD_T; const s = this.shell(P, true); if (!s) break; L.n++; if (s === 'mag') L.mag++; this.loadFx(P, L, s === 'weight'); }
       return;
@@ -94,8 +142,8 @@ const Heavy = {
     L.go = true; if (L.key === 'attack' && P.gun.next > 0) return; // (the pump still cycling: it fires the moment it can)
     H.ld = null; this.fire(P, L);
   },
-  fireNow(P) { const H = P.heavy, L = H.ld; H.ld = null; if (L.key === 'attack' && P.gun.next > 0) { P.gun.ammo += L.mag; return; } this.fire(P, L); },
-  unload(P) { const H = P.heavy, L = H.ld; H.ld = null; if (L && P.gun) P.gun.ammo += L.mag; },
+  fireNow(P) { const H = P.heavy, L = H.ld; H.ld = null; if (L.auto) return; if (L.key === 'attack' && P.gun.next > 0) { P.gun.ammo += L.mag; return; } this.fire(P, L); },
+  unload(P) { const H = P.heavy, L = H.ld; H.ld = null; if (L && P.gun && !L.auto) P.gun.ammo += L.mag; },
   loadFx(P, L, gold) { // a shell chambered: a click that climbs with each, a spark at the gun (gold: one bought with Weight)
     const m = Gun.muzzle(P); FX.spark(m[0], m[1], m[2], crand(-1, 1), crand(1, 3), crand(-1, 1), { color: gold ? '#ffb040' : '#fff2dc', life: 0.2 });
     if (L.n > 1) FX.ring(m[0], m[1], m[2], 0.05, 0.2 + 0.05 * Math.min(10, L.n), { color: gold ? '#ffb040' : '#ffd9a0', life: 0.15, thick: 0.04 });
@@ -122,6 +170,7 @@ const Heavy = {
     if (!P.heavy) this.init(P); const H = P.heavy, G = P.gun;
     H.mk = Math.max(0, H.mk - dt); H.hookCD = Math.max(0, H.hookCD - dt);
     if (H.bl && (H.bl.t -= dt) <= 0) H.bl = null; if (H.back && (H.back.t -= dt) <= 0) H.back = null;
+    if (H.run.t > 0) H.run.t -= dt; if (H.run.add && (H.run.add.t -= dt) <= 0) H.run.add = null;
     P.airJumps = 0; P.airDash = 0; // (no double jump, no air dash: every move is the gun's)
     if (G && !G.form && G.ammo <= 0 && G.rel <= 0) Gun.startReload(P); // empty: the reload, long ("Make the reload a punishment")
     this.inputs(P); this.loadTick(P, dt); this.hookTick(P, dt);
@@ -164,14 +213,18 @@ const Heavy = {
     for (let i = 0; i < np; i++) Gun.fire(P, { form: 'shotgun', kit: 'pump', from: m, dir: [dx + rand(-0.12, 0.12), dy + rand(-0.06, 0.06), dz + rand(-0.12, 0.12)], dmg: d * 0.8, push: 4, power: 1.2, wall: i % 3 === 0 ? 2 : 0, silent: true, throwK: 1 / k });
     FX.star(m[0], m[1], m[2], 0.85 + 0.25 * k, { color: '#fff2dc', life: 0.06, rot: crand(0, 3) }); FX.glow(m[0], m[1], m[2], 0.8 + 0.2 * k, '#ffd9a0', 0.08);
     FX.burst(m[0], m[1], m[2], Math.round(10 + 6 * k), { dir: [dx, dy, dz], spread: 0.45, speed: [8, 20], colors: ['#ffffff', '#ffd9a0', '#ff9a3a'], life: [0.05, 0.16] });
+    for (let i = 0; i < 3; i++) { const L = crand(2, 4.5) * (0.8 + 0.2 * k), j = [crand(-0.08, 0.08), crand(-0.05, 0.05), crand(-0.08, 0.08)]; FX.slashLine(m[0], m[1], m[2], m[0] + (dx + j[0]) * L, m[1] + (dy + j[1]) * L, m[2] + (dz + j[2]) * L, { color: '#ffd9a0', width: 0.035, life: 0.1 }); } // the way it went, streaked: it reads where he can't
+    for (let i = 1; i <= 3; i++) FX.dust(m[0] + dx * i * 0.7, m[1] + dy * i * 0.7, m[2] + dz * i * 0.7, 2, { speed: 1.2, size: [0.2, 0.45] }); // and its smoke along it
     this.muzzle(m, 'double', true); Sound.say(snd); Sound.say('shot_shotgun', { pan: 0 });
+    if (G.ladder === 'howitzer') this.burst(P, m[0], m[1], m[2], 2.4 + 0.8 * k, false); // the howitzer: every blast a shell bursting where it leaves the gun
     return m;
   },
+  boom(P) { return P.gun && P.gun.ladder === 'howitzer' ? HV.BOOM : 1; }, // the howitzer's blasts push harder
   // Shift, moving or in the air: a blast behind him, and he's thrown the way you push (no direction in the air: the way you look)
   thrust(P, mv, n) {
     const moving = Math.hypot(mv[0], mv[1]) > 0.2; let dx = mv[0], dz = mv[1]; if (!moving) { const f = Cam.forward(_hV); dx = f.x; dz = f.z; } const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
     P.leaveMoveState(); P.meat = null;
-    const k = Math.sqrt(n), pre = Math.hypot(P.vx, P.vz), sp = Math.max(HV.BOOST * k, pre + 6 * k);
+    const auto = P.gun && P.gun.ladder === 'drum', k = Math.sqrt(n) * this.boom(P), pre = Math.hypot(P.vx, P.vz), sp = auto ? Math.min(HV.AUTO_V, Math.max(HV.BOOST, pre + 2)) : Math.max(HV.BOOST * k, pre + 6 * k); this.did(P, n >= 3 ? 'loaded' : 'dash');
     P.thr = { dx, dz, pre, T: HV.BOOST_T, keep: Math.max(HV.KEEP * k, pre), back: false, rams: new Set() }; P.vx = dx * sp; P.vz = dz * sp; P.vy = P.onGround ? 0 : Math.max(P.vy, 1);
     P.state = 'thrust'; P.stateT = 0; P.attack = null; P.dashDir = [dx, dz]; P.preDashSpeed = pre; P.backstep = false; P.yaw = Math.atan2(dx, dz);
     if (P.onGround) { P.sprint = true; P.walkToggle = false; P.lostT = 0; } // (the run's top gear after it, as the dash latched it)
@@ -184,7 +237,7 @@ const Heavy = {
   // Shift standing: a blast in front of him, point blank, and the kick throws him back (no dodge in it, the user's: so it can be spammed)
   standBlast(P, n) {
     const a = Gun.aim(P), s = P.J.shR; let dx = a.x - s.x, dy = a.y - s.y, dz = a.z - s.z; const L = Math.hypot(dx, dy, dz) || 1; dx /= L; dy /= L; dz /= L;
-    const f = Math.hypot(dx, dz) || 1, bx = -dx / f, bz = -dz / f, k = Math.sqrt(n);
+    const f = Math.hypot(dx, dz) || 1, bx = -dx / f, bz = -dz / f, k = Math.sqrt(n) * this.boom(P); this.did(P, n >= 3 ? 'loaded' : 'stand');
     P.leaveMoveState(); P.thr = { dx: bx, dz: bz, pre: 0, T: HV.STAND_T, keep: 2, back: true, rams: new Set() };
     P.vx = bx * HV.STAND * k; P.vz = bz * HV.STAND * k; P.state = 'thrust'; P.stateT = 0; P.attack = null; P.anim.setProc(PROC_RECOIL, 0.04); P.squash(1.08);
     this.blastFx(P, dx, dy, dz, 'blastBoost', n);
@@ -216,7 +269,7 @@ const Heavy = {
     this.blastJump(P, n);
   },
   blastJump(P, n) {
-    const k = Math.sqrt(n);
+    const k = Math.sqrt(n) * this.boom(P); this.did(P, n >= 3 ? 'loaded' : 'jump');
     if (P.state === 'thrust') P.thr = null; if (P.state === 'attack') P.attack = null; if (P.state !== 'free') { P.leaveMoveState(); P.state = 'free'; P.stateT = 0; }
     P.vy = Math.max(P.vy, HV.JUMP * k); P.jumpCut = true; P.onGround = false; P.coyote = 0; P.squash(1.2); // (a blast is never cut short by letting go of jump)
     const m = this.blastFx(P, 0, -1, 0, 'blastJump', n);
@@ -225,18 +278,18 @@ const Heavy = {
     Cam.kickDir(0, -1, 0, 1 + 0.3 * k); Cam.addTrauma(0.12 + 0.04 * k);
   },
   wallBlast(P, n) { // into the wall, and off it (the body's kick off a wall: its angle, its speed, its cracks); more shells, higher and further
-    const k = Math.sqrt(n), N = P.state === 'wallrun' ? P.wallN : P.wall;
+    const k = Math.sqrt(n) * this.boom(P), N = P.state === 'wallrun' ? P.wallN : P.wall; this.did(P, 'wall');
     if (P.state === 'wallrun') P.wallKick(); else P.wallKickOff();
     P.jumpCut = true; P.vy *= k; P.vx += N[0] * 4 * (k - 1); P.vz += N[1] * 4 * (k - 1);
     this.blastFx(P, -N[0], -0.15, -N[1], 'blastBoost', n);
   },
   stomp(P, e, n) { // beside an enemy in the air: down into them, and up off them (the step off an enemy, his way)
-    P.enemyStep(e); const k = Math.sqrt(n); P.vy = Math.max(P.vy, HV.JUMP * k); P.jumpCut = true;
+    P.enemyStep(e); const k = Math.sqrt(n) * this.boom(P); P.vy = Math.max(P.vy, HV.JUMP * k); P.jumpCut = true; this.did(P, 'stomp');
     const c = e.center, s = P.J.shR, dx = c[0] - s.x, dy = Math.min(c[1] - s.y, -0.4), dz = c[2] - s.z, L = Math.hypot(dx, dy, dz) || 1;
     this.blastFx(P, dx / L, dy / L, dz / L, 'blastJump', n); Cam.addTrauma(0.1);
   },
   ram(P, e, sp, dx, dz) {
-    const c = e.center, k = 1 + sp / HV.MOM, v = sp * 0.6 + 4; e.heavyAt = P.time;
+    const c = e.center, k = 1 + sp / HV.MOM, v = sp * 0.6 + 4; e.heavyAt = P.time; this.did(P, 'ram');
     e.takeHit({ dmg: HV.RAM * k, dir: [dx, dz], power: 2.2, kind: 'impact', throw: [dx * v, 4.5, dz * v] });
     P.vx *= 0.8; P.vz *= 0.8; this.impact(P, e, 0.24 + Math.min(0.2, sp / 150), dx, dz, 0.04);
     FX.burst(c[0], c[1], c[2], 16, { dir: [dx, 0.2, dz], spread: 0.6, speed: [5, 14], colors: ['#ffffff', '#ffd9a0', '#ff9a3a'], life: [0.08, 0.25] });
@@ -252,7 +305,7 @@ const Heavy = {
 
   // ── the slide: Shift fires a blast behind and it takes off; whoever it meets goes up; a jump out of a fast one launches him ──
   slideBlast(P, n) {
-    const k = Math.sqrt(n), s = Math.hypot(P.vx, P.vz) || 1, dx = P.vx / s, dz = P.vz / s, ns = Math.min(HV.CAP * k, Math.max(s + HV.SLIDE * k, 16));
+    const k = Math.sqrt(n) * this.boom(P), s = Math.hypot(P.vx, P.vz) || 1, dx = P.vx / s, dz = P.vz / s, ns = Math.min(HV.CAP * k, Math.max(s + HV.SLIDE * k, 16)); this.did(P, 'slide');
     P.vx = dx * ns; P.vz = dz * ns;
     this.blastFx(P, -dx, -0.08, -dz, 'blastBoost', n); Cam.kickDir(-dx, 0, -dz, 1); Cam.punchZoom(-0.03);
     const kn = P.J.knR; for (let i = 0; i < 14; i++) FX.spark(kn.x, P.y + 0.05, kn.z, -dx * crand(4, 10) + crand(-2, 2), crand(0.5, 3), -dz * crand(4, 10) + crand(-2, 2), { color: '#ffd9a0', life: crand(0.15, 0.35) }); // off his knee (Vanquish's)
@@ -307,12 +360,18 @@ const Heavy = {
     const m = this.aimArm(P, (c[0] - s.x) / L, (c[1] - s.y) / L, (c[2] - s.z) / L, 0.12); this.chain(m, [lerp(m[0], c[0], u), lerp(m[1], c[1], u), lerp(m[2], c[2], u)]);
     if (u >= 1) { H.hook = null; this.meathook(P, e); }
   },
+  // a shot in the first PB_T after the hook arrives: twice the damage, more throw (clyde.js asks; once)
+  pointBlank(P) {
+    const H = P.heavy; if (!H || P.time - H.arriveAt > HV.PB_T) return false; H.arriveAt = -9; this.did(P, 'hookshot');
+    Time.freeze(0.06 * Settings.get('hitstop')); Cam.addTrauma(0.3); FX.text(P.x, P.y + 2.3, P.z, 'POINT BLANK', { size: 16, color: '#ffd28a', life: 0.7, pop: 1.4 }); return true;
+  },
   chain(a, b) { FX.slashLine(a[0], a[1], a[2], b[0], b[1], b[2], { color: '#5a4c44', width: 0.032, life: 0.03 }); FX.slashLine(a[0], a[1] + 0.012, a[2], b[0], b[1] + 0.012, b[2], { color: '#ffd9a0', width: 0.008, life: 0.03 }); }, // iron, a hot glint along it
   meathook(P, e) { // it bites: reeled in
     if (['dead', 'release', 'gather', 'strain', 'hurt', 'mantle'].includes(P.state)) return false;
     if (P.state === 'slide') P.endSlide(); P.leaveMoveState(); if (P.state === 'attack') P.attack = null;
     const big = e === Partner || P.grappleHeavy(e); P.state = 'meathook'; P.stateT = 0; P.meat = { e, big }; P.thr = null; P.onGround = false; P.vy = Math.max(P.vy, 2);
     if (e !== Partner) { e.heavyAt = P.time; if (!big && e.cancelAttack) e.cancelAttack(); } // (a small one's swing dies on the hook)
+    if (e !== Partner && P.gun && !P.gun.form) { P.gun.ammo++; P.heavy.back = { n: 1, t: 0.8 }; Sound.say('shellBack', { n: 1 }); } // the bite pays a shell (Doom's flaming hook pays armour)
     P.anim.setProc(PROC_THRUST, 0.05); Sound.say('meathook', { pan: panOf(e.x, e.z) }); Cam.punchZoom(-0.05); Cam.addTrauma(0.12);
     const c = this.hookPt(e); FX.impactLines(c[0], c[1], c[2], { n: 8, len: [0.3, 0.9], life: 0.12, r0: 0.1, color: '#ffd9a0' }); FX.star(c[0], c[1], c[2], 0.7, { color: '#ffd9a0', life: 0.15 });
     return true;
@@ -321,12 +380,49 @@ const Heavy = {
     const M = P.meat, e = M && M.e; if (!e || !(e === Partner ? Partner.here : e.alive) || P.stateT > HV.HOOK_T) { P.state = 'free'; P.meat = null; return; }
     const c = this.hookPt(e), dx = c[0] - P.x, dy = c[1] - (P.y + 1.1), dz = c[2] - P.z, d = Math.hypot(dx, dy, dz) || 1, flat = Math.hypot(dx, dz) || 1;
     if (Input.peek('jump', 0.1) && P.stateT > 0.08) { Input.take('jump'); P.state = 'free'; P.meat = null; P.vy = Math.max(P.vy, 8); P.jumpCut = true; P.flipT = 0.0001; Sound.say('grappleHop'); return; } // off the chain with the speed: over them, or past (Doom's swing)
-    if (flat - (e.r || 0.4) < 1.4) { P.state = 'free'; P.meat = null; P.vx *= 0.08; P.vz *= 0.08; P.vy = Math.min(P.vy, 2); Cam.addTrauma(0.1); return; } // there: point blank, at arm's length
+    if (flat - (e.r || 0.4) < 1.4) { P.state = 'free'; P.meat = null; P.vx *= 0.08; P.vz *= 0.08; P.vy = Math.min(P.vy, 2); Cam.addTrauma(0.1); P.heavy.arriveAt = P.time; FX.ring(c[0], c[1], c[2], 0.2, 1.2, { color: '#ffd28a', life: HV.PB_T, thick: 0.06 }); return; } // there: point blank, at arm's length (fire now: twice the shot)
     if (!M.big) { e.freezeFor(0.06); e.vx = e.vz = 0; } // a small one held on the hook (a big one isn't: it can swing at him)
     const m2 = Math.hypot(mv[0], mv[1]), sx = m2 > 0.2 ? mv[0] / m2 * 5 : 0, sz = m2 > 0.2 ? mv[1] / m2 * 5 : 0; // a little steer: the swing
     P.vx = dx / d * HV.HOOK + sx; P.vy = dy / d * HV.HOOK + 1; P.vz = dz / d * HV.HOOK + sz; P.faceTo(c[0], c[2]); P.move(dt);
     const s = P.J.shR, L = Math.hypot(c[0] - s.x, c[1] - s.y, c[2] - s.z) || 1; this.chain(this.aimArm(P, (c[0] - s.x) / L, (c[1] - s.y) / L, (c[2] - s.z) / L, 0.1), c); // the chain, taut
     if (Math.floor(P.stateT / 0.04) !== Math.floor((P.stateT - dt) / 0.04)) FX.ghost(P, '#ffd9a0', 0.25, 0.18);
+  },
+
+  // ── the meteor (the user: "make him shoot above himself, to further increase his speed, and crater the ground he drops on"): C held
+  // in the air (movement.js asks at the dive); the gun up, a blast over him drives him down; held, another every METEOR_T (the
+  // magazine's, then Weight's); the roof cratered where he lands, wider and harder the faster he came ──
+  meteor(P) {
+    if (P.state === 'meathook') return false; P.leaveMoveState(); P.thr = null; P.meat = null; if (P.state === 'attack') P.attack = null;
+    P.state = 'meteor'; P.stateT = 0; P.met = { next: HV.METEOR_T, n: 0, y0: P.y, v: 0 }; P.anim.setProc(PROC_METEOR, 0.06); this.did(P, 'meteor');
+    if (this.shell(P, false)) this.meteorBlast(P); else { P.vy = Math.min(P.vy, -12); Sound.say('dryFire'); }
+    return true;
+  },
+  meteorBlast(P) {
+    const M = P.met; M.n++; P.vy = Math.min(P.vy, 0) - (M.n === 1 ? HV.METEOR_V : HV.METEOR_ADD) * this.boom(P); P.vx *= 0.5; P.vz *= 0.5;
+    this.blastFx(P, 0, 1, 0, 'blastJump', 1); Cam.kickDir(0, 1, 0, 0.9); Cam.addTrauma(0.12); FX.ghost(P, '#ffb070', 0.3, 0.2);
+  },
+  stateMeteor(P, dt, mv) {
+    const M = P.met; if (!M) { P.state = 'free'; return; }
+    if (Input.held('slide') && P.stateT >= M.next) { M.next += HV.METEOR_T; if (this.shell(P, true)) this.meteorBlast(P); }
+    const m2 = Math.hypot(mv[0], mv[1]); if (m2 > 0.2) { P.vx += mv[0] / m2 * 8 * dt; P.vz += mv[1] / m2 * 8 * dt; } // a little steer on the way down
+    P.vy -= MV.GRAV * 1.4 * dt; M.v = Math.max(M.v, -P.vy); P.move(dt); this.aimArm(P, 0, 1, 0, 0.1);
+    if (Math.floor(P.stateT / 0.03) !== Math.floor((P.stateT - dt) / 0.03)) FX.ghost(P, '#ffb070', 0.22, 0.16);
+    if (P.onGround) this.crater(P, M);
+  },
+  crater(P, M) { // the landing: everyone round it thrown out and up, the roof broken where he hit
+    const v = Math.max(8, M.v), x = P.x, y = P.y, z = P.z, R = Math.min(9, 2.4 + v / 12 + 0.3 * M.n), dmg = 18 + v * 1.1 + 6 * M.n;
+    P.state = 'free'; P.met = null; P.vx *= 0.2; P.vz *= 0.2; P.vy = 0;
+    for (const e of Enemies.list) {
+      if (!e.alive || e.state === 'spawn') continue; const dx = e.x - x, dz = e.z - z, d = Math.hypot(dx, dz); if (d > R + e.r || Math.abs(e.y - y) > 3) continue;
+      const k = 1 - d / (R + e.r), L = d || 1; e.heavyAt = P.time;
+      e.takeHit({ dmg: dmg * (0.5 + 0.5 * k), dir: [dx / L, dz / L], power: 3, kind: 'blast', throw: [dx / L * (5 + 9 * k), 7 + 8 * k, dz / L * (5 + 9 * k)] });
+    }
+    Breakables.blast(x, y + 0.3, z, R, 5); Destruct.hit(x, y, z, R * 0.6, 6); if (TownStructure.active) TownStructure.hit(x, y, z, R * 0.4, 6);
+    P.groundCracks(x, y, z, 8 + Math.round(R), R * 0.9, { color: '#ffb070', width: 0.05, life: 2.4 }); Decals.add(x, z, y, { size: R * 0.8, color: '#050405', alpha: 0.9, heat: 0.8, cool: 0.05, life: 60 });
+    FX.shockwave(x, y + 0.1, z, 0.6, R * 0.25); FX.ring(x, y + 0.05, z, 0.3, R * 1.3, { color: '#ffb070', life: 0.35, thick: 0.12, ground: true }); FX.dust(x, y, z, 30, { speed: 6 + v * 0.1, size: [0.4, 1], up: 3 });
+    FX.burst(x, y + 0.2, z, 40, { dir: [0, 1, 0], spread: 1.2, speed: [6, 18], colors: ['#ffffff', '#ffd9a0', '#ff6a3a'], life: [0.15, 0.45] }); for (let i = 0; i < 14; i++) FX.shard(x + crand(-1, 1), y + 0.1, z + crand(-1, 1), crand(-4, 4), crand(4, 10), crand(-4, 4), { size: crand(0.05, 0.14), color: '#2a2832', life: 1.6 });
+    if (FX.dark <= 0) FX.keyLight(x, y + 0.5, z, 1.8 * Settings.get('flashes'), '#ffb070');
+    Time.freeze(Math.min(0.09, 0.03 + v / 900) * Settings.get('hitstop')); Cam.addTrauma(Math.min(0.75, 0.3 + v / 80)); Cam.kickDir(0, -1, 0, 1.4); Sound.say('blast', { pan: 0 }); Sound.say('bodyLand', { k: 1 }); P.squash(0.7); Touch.haptic('finisher');
   },
 
   // ── melee (its own key): by what's in reach; the HUD shows which ──
@@ -370,7 +466,7 @@ const Heavy = {
   },
   kickThrow(P, e, at) { const v = HV.KICK + (at.speed0 || 0) * 0.6, fx = Math.sin(P.yaw), fz = Math.cos(P.yaw); return [fx * v, 3.5, fz * v]; },
   kickHit(P, e, at) {
-    const f = P.J.ftR, c = e.center, fx = Math.sin(P.yaw), fz = Math.cos(P.yaw); e.heavyAt = P.time;
+    const f = P.J.ftR, c = e.center, fx = Math.sin(P.yaw), fz = Math.cos(P.yaw); e.heavyAt = P.time; this.did(P, 'boot');
     FX.star(f.x, f.y, f.z, 1.1, { color: '#fff2dc', life: 0.07, rot: crand(0, 3) }); FX.ring(c[0], c[1], c[2], 0.2, 1.8, { color: '#ffd9a0', life: 0.18 });
     FX.burst(c[0], c[1], c[2], 18, { dir: [fx, 0.25, fz], spread: 0.5, speed: [6, 16], colors: ['#ffffff', '#ffd9a0'], life: [0.08, 0.22] }); FX.dust(c[0], e.y + 0.6, c[2], 8, { dir: [fx, fz], speed: 5 });
     Cam.addTrauma(0.22);
@@ -410,7 +506,7 @@ const Heavy = {
   muzzle(m, form, brk) { if (FX.dark > 0) return; FX.keyLight(m[0], m[1], m[2], (brk ? 0.95 : { shotgun: 1.05, sniper: 0.9, dome: 0.3, spree: 0.3 }[form] || 0.6) * Settings.get('flashes'), '#ffcf98'); }, // a parry's dark stays dark (rule 3)
   shotThrow(form, brk, dx, dz, dist, K0 = 1) {
     if (brk) return [dx * 9, 3, dz * 9];
-    const near = clamp01(1 - (dist - 6) / 8), K = { shotgun: 1.6, pump: 1.6, double: 1.25, drum: 0.9, howitzer: 1.2 }[form]; // a pellet's share: a blast's add up close in (the double's eighteen, the drum's six again and again: a juggle)
+    const near = clamp01(1 - (dist - 6) / 8), K = { shotgun: 1.6, pump: 1.6, double: 1.8, drum: 0.9, howitzer: 1.2 }[form]; // a pellet's share: a blast's add up close in (the double's eighteen, the drum's six again and again: a juggle)
     if (K) { const k = K * near * K0; return [dx * k, 0.5 * k, dz * k]; } // (K0: a loaded blast's pellets each a little less, so the throw grows as the root of its shells)
     if (form === 'sniper') return [dx * 10, 3, dz * 10];
     if (form === 'dome' || form === 'spree') return [dx * 0.6, 0.2, dz * 0.6];
@@ -494,6 +590,12 @@ const Heavy = {
       for (let i = 0; i < Math.min(L.n, 20); i++) { ctx.fillStyle = i < L.mag ? '#ffffff' : '#ffb040'; ctx.fillRect(lx + i * lg - 2 * s, ly, 4 * s, 9 * s); }
       ctx.fillStyle = L.n > L.mag ? '#ffb040' : '#ffffff'; ctx.fillText(`×${L.n}`, x, ly - 5 * s);
     }
+    const R = H && H.run; if (R && R.t > 0 && R.pts > 0) { // the run: its points toward the finale, a hairline that empties as its time does
+      const ry = y + 34 * s, w2 = 60 * s; ctx.globalAlpha = Math.min(1, R.t * 2); ctx.fillStyle = R.pts >= HV.FINALE - 2 ? '#ffd28a' : '#e8e0d8'; ctx.fillText(`RUN ${R.pts} / ${HV.FINALE}`, x, ry);
+      ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(x - w2 / 2, ry + 4 * s, w2, 1.5 * s); ctx.fillStyle = '#ffd28a'; ctx.fillRect(x - w2 / 2, ry + 4 * s, w2 * clamp01(R.t / HV.RUN_T), 1.5 * s);
+      if (R.add) { ctx.fillStyle = '#ffd28a'; ctx.fillText(`+${R.add.n}`, x + 44 * s, ry - (0.7 - R.add.t) * 12 * s); }
+      ctx.globalAlpha = 1;
+    }
     if (H && H.back) { ctx.globalAlpha = Math.min(1, H.back.t * 2); ctx.fillStyle = '#ffd28a'; ctx.fillText(`+${H.back.n}`, x0 + tot * gap + 10 * s, y - 8 * s - (0.8 - H.back.t) * 10 * s); ctx.globalAlpha = 1; } // a kill's shells, coming back
   },
 };
@@ -505,6 +607,8 @@ A.H_THRUST = PD({ hy: -0.16, hz: 0.08, lean: 26, hdP: -10, rR: 0.32, aR: 60, yR:
 const PROC_THRUST = procStatic(A.H_THRUST);
 A.H_RECOIL = PD({ hy: -0.12, hz: -0.06, lean: -14, hdP: 8, rR: 0.36, aR: 14, yR: -0.2, bY: 0, bP: 6, bR: 90, rL: 0.4, aL: -12, yL: -0.18, grip: 0, fRx: 0.15, fRz: 0.26, fLx: -0.15, fLz: -0.32, fLy: 0.04 });
 const PROC_RECOIL = procStatic(A.H_RECOIL);
+A.H_METEOR = PD({ hy: -0.2, lean: 8, hdP: 30, rR: 0.3, aR: 20, yR: 0.3, bY: 0, bP: 88, bR: 90, rL: 0.4, aL: -60, yL: -0.1, grip: 0, fRx: 0.16, fRz: 0.12, fRy: 0.42, fLx: -0.16, fLz: -0.05, fLy: 0.3 }); // knees up, the gun straight over him
+const PROC_METEOR = procStatic(A.H_METEOR);
 A.hKick = clip(0.48, [
   K(0.07, PD({ hy: -0.04, lean: -6, hdP: 4, rR: 0.36, aR: 40, yR: -0.12, bY: 0, bP: 4, bR: 90, rL: 0.3, aL: -60, yL: -0.24, grip: 0, fRx: 0.1, fRz: 0.28, fRy: 0.62, fLx: -0.14, fLz: -0.12 }), 'outQuad'),
   K(0.13, PD({ hy: -0.02, hz: 0.06, lean: -22, hdP: 10, rR: 0.42, aR: 34, yR: -0.04, bY: 0, bP: 4, bR: 90, rL: 0.32, aL: -80, yL: -0.18, grip: 0, fRx: 0.06, fRz: 0.95, fRy: 0.78, fLx: -0.12, fLz: -0.24, sq: 0.95 }), 'snap', 1),
@@ -529,6 +633,7 @@ defineHero('clydeHeavy', {
   jumpHold: (P) => Heavy.jumpHold(P), // jump held on the ground: the launch loads
   hook: (P) => Heavy.hookFire(P), // X: the meathook, never the grapple
   slideJump: (P, s) => Heavy.slideJump(P, s),
-  onKill: (P, e) => Heavy.onKill(P, e), // shells back
-  states: { ...HEROES.clyde.states, thrust: (P, dt, mv) => Heavy.stateThrust(P, dt, mv), meathook: (P, dt, mv) => Heavy.stateMeathook(P, dt, mv) },
+  onKill: (P, e) => Heavy.onKill(P, e), // shells back, the run
+  dive: (P) => Heavy.meteor(P), // C held in the air: the meteor
+  states: { ...HEROES.clyde.states, thrust: (P, dt, mv) => Heavy.stateThrust(P, dt, mv), meathook: (P, dt, mv) => Heavy.stateMeathook(P, dt, mv), meteor: (P, dt, mv) => Heavy.stateMeteor(P, dt, mv) },
 });

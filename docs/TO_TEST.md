@@ -10,6 +10,10 @@
 - [ ] **No finisher:** Z on one lying down punts them.
 - [ ] **The blasts' look:** the gun now points where each blast goes (a placeholder until the animation pass). Still a fart?
 - [ ] Too stingy, too generous? The Playground's tuning panel, Clyde: Weight per shell, Shotgun reload.
+- [ ] **Each gun moves you its own way:** the double barrel kicks twice as hard (two shells a blast); the drum, hold Shift or jump: a jetpack; the howitzer: every blast explodes (a rocket jump that throws whoever's near).
+- [ ] **The meteor:** high up, hold C: the gun up, you're blasted down (keep holding: faster), and you crater where you land.
+- [ ] **The meathook:** the bite gives you a shell; fire as you arrive (the gold ring): POINT BLANK, twice the shot.
+- [ ] **The run:** chain kills (in the air, a different move each time, the big ones) and watch RUN n / 8 under your shells; the kill that reaches 8 is the finale. Does it feel earned? (Settings → Finale kills)
 - [ ] Not in it yet: his Counters (the Sun Gun as the Gigaflare), his own animations, the phone's melee button.
 
 ## Reactive everything: the one piece again, the hits' rock, a cleaner get-up (2026-10-07; CS-224, GDD 8.1)
