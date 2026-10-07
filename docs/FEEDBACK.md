@@ -125,6 +125,15 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-348 | "Where can I see the logos?" | **answered** keys 1-3 in the mockup, and the board's links; logo 1 ships |
 | FB-349 | "The earth to sun and half way to pluto is perfection, no notes, the final transition is still not as perfect, I do love the final shot of pluto in comparision to the sun though, it's incredible." | **approved** the opening to halfway and the final shot (BOARD §5); **open** the last stretch |
 | FB-350 | "The in fight hud needs to be changed to, but lets get this hud live first, I still see the title screen etc on the existing game." | **built** the title live in the game (`js/title.js`); the HUD next |
+| FB-351 | "We need better loading handeling, when I drop for a good minute or so counterstance logo is redering on top of a black screen, compared to what I'd imagine would be an endless shot of earth until u hit start and then we begin our incredible intro." | **built** waiting on the key is the opening's first frame, live: Earth turning, its beam, the logo; the key starts the pull-back from there |
+| FB-352 | "And i think the final transition is good, Iam happy let's conclude it here." | **approved** (BOARD §5) |
+| FB-353 | "1) Yeah swith to winter, I can't have a daylight game" | **built, year asked** the heart's winter is ~7640-7660 (or ~7890, after Project_0's war began); the title runs in 7645 with Tombaugh on the heart's northern rim (38°N: polar night for years); which year Counterstance takes (it was ~7755, "a decade before" Project_0's prologue) is QUESTIONS 152 |
+| FB-354 | "2) Yes domes, the story's end is also pluto's end so it dome breaching should work right" | **canon** Tombaugh lives under domes; a breach is a weapon (LORE) |
+| FB-355 | "3) They have fake gravity inside the dome for human's qol" | **canon** artificial gravity inside the domes (LORE); Charon's question unanswered (it never rises over the heart) |
+| FB-356 | "5) Sure why not" | **canon** light from Earth takes ~5-6 hours (5.4 h in 7645, 5.9 h in 7755); usable in the story |
+| FB-357 | "For the finale, yeah it aint great that we can't see the iconic heart, if possible maybe have it night lit? Like building lights and what not? How earth looks like at night due to all light pollution? Something similar? To make the heart visible??" | **built** the colony's lights along the rim of the ice plain (organic, broken, like coastlines on Earth at night), roads, outposts, Tombaugh the brightest; only on the night side; Pluto turned so the heart faces the camera from the night. Works in the heart's winter (in its summer the heart faces the Sun) |
+| FB-358 | "I love the sun in shot its cool" | **approved** |
+| FB-359 | "And yeah continue on to revamp the whole UI and everything else" | **next** the rest of the UI in the code language, the HUD |
 
 ## 2026-10-07 (in chat): Vee's hair at speed
 

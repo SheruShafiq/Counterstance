@@ -237,3 +237,11 @@ The user has carried this one "for a long time". It's used once, to kill the ali
 - The alien is the priest who married them, which makes the confrontation personal from the first frame.
 - Canon says Vee survives (item 17). The user's description says "his lover", which would be the alternate ending where Clyde wins the duel. The scene works for either.
 - The ending (item 14) has the survivor fleeing in a stolen craft. Half of Pluto turned to dust is the thing they flee from, and possibly the first thing Earth sees on those screens.
+
+## Added 2026-10-07 (with the user, QUESTIONS 152)
+
+- **Tombaugh lives under domes** (the user: "Yes domes, the story's end is also pluto's end so it dome breaching should work right"): Pluto's surface is ~40 K and near vacuum (~10 microbar), so the rain, the fires, the loud streets and the breathing all happen inside. A breach is a weapon, and the ending's.
+- **Artificial gravity inside the domes** ("They have fake gravity inside the dome for human's qol"): Pluto's own is 0.063 g.
+- **Always dark:** the heart's winter, with Tombaugh on its northern rim (~38°N) in polar night for years; the sky is black anyway (no air to scatter light) and the Sun a blinding star. The year this puts Counterstance in (~7645 rather than ~7755) is still open: QUESTIONS 152.
+- **Charon never rises over the heart** (Sputnik Planitia faces away from it).
+- **Light from Earth takes ~5-6 hours** (5.4 h in 7645): "Sure why not".

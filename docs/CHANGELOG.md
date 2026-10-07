@@ -4,6 +4,14 @@ Newest first. Each pass lists what changed, why, and how it was checked. "Checke
 
 **Archive:** September 2026 (2026-09-23 to 2026-09-30) is in [changelog/2026-09.md](changelog/2026-09.md). Split 2026-10-05: this file was 2.6 KB from the size the Read tool can open whole.
 
+## 2026-10-07 · The title: Earth while it waits, winter, and the heart lit at night (CS-202)
+
+- **Asked:** "an endless shot of earth until u hit start"; "switch to winter, I can't have a daylight game"; domes, artificial gravity, the light delay; the heart "night lit ... How earth looks like at night"; "I love the sun in shot".
+- **Found:** Pluto's seasons are fixed: the heart's winter is ~7640-7660 or ~7890, not ~7755; and only in its winter can the heart face a camera that has the Sun in frame from the night side (in 7755 the heart faces the Sun).
+- **Built (mockup, ported to js/title.js):** while it waits on the key, the opening's first frame lives (Earth turning, the beam), the black gone. The year 7645 (one number; QUESTIONS 152); the wide shot's azimuth follows Pluto so it lands on the right edge in any year. The colony's lights: settlements along the rim of the ice plain with an organic, broken outline, fewer on the east lobe, curved roads, outposts, Tombaugh on the northern rim (38°N) the brightest; a shader shows them only on the night side; Pluto turned so the heart faces the camera from the night. The location line computes the distance and the light delay. LORE: domes, gravity, always dark, Charon, the light delay.
+- **Checked:** captures of the waiting Earth, the wide shot in 7645 and 7755, the end frame in both years; `dev/check.mjs` 55 pass, 2 warn, 0 fail.
+- **Not checked:** the phone; the lights' density by eye at phone size.
+
 ## 2026-10-07 · The new title, live in the game (CS-202)
 
 - **Asked:** "lets get this hud live first, I still see the title screen etc on the existing game."
