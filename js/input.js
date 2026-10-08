@@ -199,14 +199,15 @@ const Input = {
 const Settings = {
   DEFAULTS: {
     sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
-    dmgSize: 1, hudScale: 1, hudStyle: 1, hints: true, flashes: 1, inkFrames: true, killFinale: true, strainFx: true, motionFx: 1, posePolish: false, chargeFocus: false, grade: 0.5, parryGlow: 0, grain: 0, shafts: 1, breakables: true, townLight: 1.2, townGlow: 1, townDestructionFx: 1, rubble: 900, classicSfx: true, bakeSfx: true, silentMutes: false, sfxSpace: 0.3, hero: 'vee', clothSim: true, bodies: 12, speckle: true, decals: 1, perfHud: false, skipIntro: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
+    dmgSize: 1, hudScale: 1, hudStyle: 3, hints: true, flashes: 1, inkFrames: true, killFinale: true, strainFx: true, motionFx: 1, posePolish: false, chargeFocus: false, grade: 0.5, parryGlow: 0, grain: 0, shafts: 1, breakables: true, townLight: 1.2, townGlow: 1, townDestructionFx: 1, rubble: 900, classicSfx: true, bakeSfx: true, silentMutes: false, sfxSpace: 0.3, hero: 'vee', clothSim: true, bodies: 12, speckle: true, decals: 1, perfHud: false, skipIntro: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
     touchMode: 0, tScheme: 0, tSize: 1, tOpacity: 0.8, tLook: 1.15, tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true, tVibe: true, renderScale: 0, // touch (touch.js): tScheme 0 modern · 1 classic; renderScale 0 = auto
   },
   v: null,
   load() {
     const saved = store.get('settings_v1', {});
     if (!saved._m2) { saved.friendlyFire = false; saved._m2 = 1; } // 2026-09-26: friendly fire is off unless you turn it on ("far too much chaos")
-    if (!saved._m3) { saved.classicSfx = true; saved._m3 = 1; } // 2026-10-02: the original sounds back (the user: "Can u take away the new sfx except charge basic lvl 3?")
+    if (!saved._m3) { saved.classicSfx = true; saved._m3 = 1; }
+    if (!saved._m4) { saved.hudStyle = 3; saved._m4 = 1; } // 2026-10-08: the implant HUD for everyone once ("let's go with Cyberpunk 2077's HUD"); after that, your pick stays // 2026-10-02: the original sounds back (the user: "Can u take away the new sfx except charge basic lvl 3?")
     this.v = { ...this.DEFAULTS, ...saved };
   },
   get(k) { if (!this.v) this.load(); return this.v[k]; },

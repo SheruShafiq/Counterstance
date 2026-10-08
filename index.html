@@ -15,7 +15,7 @@
 <title>Counterstance</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Chivo+Mono:wght@400;600&family=Shippori+Mincho+B1:wght@600;800&family=JetBrains+Mono:wght@300;400;500;600;700&family=Saira+Condensed:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Chivo+Mono:wght@400;600&family=Shippori+Mincho+B1:wght@600;800&family=JetBrains+Mono:wght@300;400;500;600;700&family=Saira+Condensed:wght@400;500;600;700&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root {
     color-scheme: dark;
@@ -479,7 +479,7 @@
       <h4 class="sgrp">HUD</h4>
       <div class="set"><label for="s-perfhud">Performance overlay</label><div class="ctl"><input type="checkbox" id="s-perfhud"></div><p class="d">Frame time, draw calls, triangles and render scale in the top left. F3 toggles it.</p></div>
       <div class="set"><label for="s-skipintro">Skip the intro</label><div class="ctl"><input type="checkbox" id="s-skipintro"></div><p class="d">The first key goes straight to Pluto and the menu. For testing; any key skips it anyway once it starts.</p></div>
-      <div class="set"><label for="s-hudstyle">HUD style</label><div class="ctl"><input type="range" id="s-hudstyle" min="0" max="2" step="1"><output id="o-hudstyle"></output></div><p class="d">Readouts: the code look, where everything was. Status line: everything along the bottom like an editor's, the middle clear. Classic: the old one, to compare.</p></div>
+      <div class="set"><label for="s-hudstyle">HUD style</label><div class="ctl"><input type="range" id="s-hudstyle" min="0" max="3" step="1"><output id="o-hudstyle"></output></div><p class="d">Implant: Cyberpunk-like, each hero's own (the default). Readouts: the code look, where everything was. Status line: everything along the bottom like an editor's, the middle clear. Classic: the old one, to compare.</p></div>
       <div class="set"><label for="s-hud">HUD size</label><div class="ctl"><input type="range" id="s-hud" min="0.75" max="1.4" step="0.05"><output id="o-hud"></output></div></div>
       <div class="set"><label for="s-dmg">Damage numbers</label><div class="ctl"><input type="checkbox" id="s-dmg"></div></div>
       <div class="set"><label for="s-dmgs">Damage number size</label><div class="ctl"><input type="range" id="s-dmgs" min="0.6" max="2" step="0.05"><output id="o-dmgs"></output></div></div>
@@ -535,7 +535,7 @@
   import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
   Object.assign(window, { THREE, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass });
-  const files = ['util', 'audio', 'music', 'input', 'variant', 'time', 'render', 'fx', 'rig', 'dress', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'heroes', 'vee', 'speed', 'deflect', 'enemies', 'bodies', 'hazards', 'breakables', 'hud', 'hudcode', 'title', 'skin', 'shell', 'menu', 'game', 'counters', 'arcade', 'net', 'abilities', 'clyde', 'heavy', 'moves', 'cutscene', 'touch', 'town', 'campaign', 'viewer', 'main'];
+  const files = ['util', 'audio', 'music', 'input', 'variant', 'time', 'render', 'fx', 'rig', 'dress', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'heroes', 'vee', 'speed', 'deflect', 'enemies', 'bodies', 'hazards', 'breakables', 'hud', 'hudcode', 'hudimplant', 'title', 'skin', 'shell', 'menu', 'game', 'counters', 'arcade', 'net', 'abilities', 'clyde', 'heavy', 'moves', 'cutscene', 'touch', 'town', 'campaign', 'viewer', 'main'];
   const load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = `js/${f}.js`; s.onload = res; s.onerror = () => rej(new Error('failed to load ' + f)); document.body.appendChild(s); });
   try { for (const f of files) await load(f); }
   catch (e) { const el = document.getElementById('boot-err'); el.hidden = false; el.textContent = e.message; }

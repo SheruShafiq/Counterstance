@@ -912,8 +912,8 @@ check('soundLoad', async () => {
 check('hudStyles', () => {
   const P = fresh(), out = [], bad = [], was = Settings.get('hudStyle');
   const e = spawnDummy('ronin', 2, -2, 1); e.shownHpT = 2; Combat.streak = 6; Combat.debt = 9; Game.banner = { text: 'check', t: 0.4, n: 2 };
-  for (const st of [0, 1, 2]) { Settings.v.hudStyle = st; const n0 = __errs.length; let threw = null; try { HUD.draw(); } catch (x) { threw = x.message; }
-    const ok = HUD.code === st > 0 && HUD.line === (st === 2) && FONT.num.includes(st ? 'JetBrains' : 'Anton') && !threw && __errs.length === n0; out.push(`${['classic', 'readouts', 'status line'][st]} ${ok ? 'ok' : 'WRONG' + (threw ? ' ' + threw : '')}`); if (!ok) bad.push('style ' + st); }
+  for (const st of [0, 1, 2, 3]) { Settings.v.hudStyle = st; const n0 = __errs.length; let threw = null; try { HUD.draw(); } catch (x) { threw = x.message; }
+    const ok = HUD.code === st > 0 && HUD.line === (st === 2) && HUD.imp === (st === 3) && FONT.num.includes(st ? 'JetBrains' : 'Anton') && !threw && __errs.length === n0; out.push(`${['classic', 'readouts', 'status line', 'implant'][st]} ${ok ? 'ok' : 'WRONG' + (threw ? ' ' + threw : '')}`); if (!ok) bad.push('style ' + st); }
   Settings.v.hudStyle = was; Game.banner = null; Combat.streak = 0; Combat.debt = 0;
   const v = UIShell.views.pause; if (v) { const keep = UIShell.cur; UIShell.cur = 'pause'; v.q = ''; v.sel = 0; UIShell.palette(v); const r = v.el.querySelectorAll('.sh-row')[1]; if (r) { r.onpointerenter(); const same = v.el.querySelectorAll('.sh-row')[1] === r && v.sel === 1; out.push(`palette hover keeps the row: ${same}`); if (!same) bad.push('palette'); } UIShell.cur = keep; }
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };

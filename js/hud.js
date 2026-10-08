@@ -116,6 +116,7 @@ const HUD = {
     a.fly = a.fly.filter((f) => now - f.t < 0.7); a.splats = a.splats.filter((q) => now - q.t < 0.9);
   },
   markLayout(d, W, H, s, cx) {
+    if (this.imp) return this.iMarkLayout(d, W, H, s);
     const by = H - 40 * s, per = 30, rows = Math.ceil(d / per), out = [];
     for (let i = 0; i < d; i++) { const row = Math.floor(i / per), col = i % per, inRow = row === rows - 1 ? d - row * per : per; out.push([cx + (col - (inRow - 1) / 2) * 9 * s, by - row * 12 * s]); }
     return out;
@@ -239,6 +240,7 @@ const HUD = {
     for (const e of Enemies.list) {
       if (!e.alive || e.shownHpT <= 0) continue;
       const p = proj(e.x, e.y + e.h + 0.35, e.z); if (!p) continue;
+      if (this.imp) { this.iEnemy(ctx, e, p, s); continue; }
       const w = 46 * s * e.scale; ctx.globalAlpha = clamp01(e.shownHpT);
       ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(p[0] - w / 2 - 1, p[1] - 1, w + 2, 5 * s);
       ctx.fillStyle = e.cfg.rim; ctx.fillRect(p[0] - w / 2, p[1], w * clamp01(e.hp / e.maxHp), 3 * s);
@@ -281,12 +283,12 @@ const HUD = {
     // ── fixed HUD (inside the safe area)
     const sf = this.safe; ctx.save(); ctx.translate(sf.l, sf.t); ox = sf.l; oy = sf.t; W = W0 - sf.l - sf.r; H = H0 - sf.t - sf.b;
     const cxw = W / 2; this.watch(W, H, s, cxw); const an = this.anim, now = Time.real, shk = Settings.get('shake');
-    const line = this.line, Hb = line ? H - 26 * s : H; // the status line takes the bottom; what sat there moves up over it
+    const line = this.line, imp = this.imp, Hb = line ? H - 26 * s : H; // the status line takes the bottom; what sat there moves up over it
     // ink spatter at the edges when you're hurt (a torn signal in the code styles)
     if (this.code) this.cTear(ctx, W, H, s); else for (const q of an.splats) { const u = (now - q.t) / 0.9, al = (1 - u) * 0.55 * Math.min(1, Settings.get('flashes') + 0.3); ctx.fillStyle = `rgba(90,4,16,${al})`; for (let k = 0; k < q.n; k++) { const a2 = q.seed + k * 2.39, rr = q.r * (k ? 0.35 + 0.3 * Math.sin(q.seed * 3 + k) : 1), dd = k ? q.r * (0.9 + 0.5 * Math.sin(q.seed + k * 5)) * Math.min(1, u * 6) : 0; ctx.beginPath(); ctx.arc(q.x + Math.cos(a2) * dd, q.y + Math.sin(a2) * dd, Math.max(1, rr), 0, TAU); ctx.fill(); } }
     const jx = (Math.random() - 0.5) * 10 * s * an.shake * shk, jy = (Math.random() - 0.5) * 5 * s * an.shake * shk;
     const hx = 34 * s + jx, hy = 36 * s + jy, hw = 280 * s;
-    if (line) { /* (the status line draws it) */ } else if (this.code) this.cResolve(ctx, hx, hy + 26 * s, hw, s); else {
+    if (line || imp) { /* (the status line or the implant draws it) */ } else if (this.code) this.cResolve(ctx, hx, hy + 26 * s, hw, s); else {
     ctx.fillStyle = 'rgba(8,6,12,0.6)'; this.slant(ctx, hx - 5 * s, hy - 7 * s, hw + 10 * s, 14 * s);
     ctx.fillStyle = COL.red; this.slant(ctx, hx, hy - 3 * s, hw * clamp01(this.hpTrail / Player.maxHp), 6 * s);
     ctx.fillStyle = Player.hp < 30 ? mixHex('#b0102a', COL.red, heartbeat() * Math.min(1, Settings.get('flashes'))) : COL.paper; this.slant(ctx, hx, hy - 3 * s, hw * clamp01(this.hpShown / Player.maxHp), 6 * s);
@@ -306,7 +308,7 @@ const HUD = {
     ctx.textAlign = 'right'; ctx.font = `${txs(13, s)}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.7)';
     const story = Game.mode === 'story', pg = Game.mode === 'playground';
     const f = story && Level.fight, left = Game.mode === 'campaign' ? Campaign.queue.length + Enemies.list.filter((e) => e.alive).length : story || pg ? (f ? f.queue.length + Enemies.list.length : 0) : Game.remaining();
-    if (this.code && !line) this.cWave(ctx, W, s);
+    if (this.code && !line && !imp) this.cWave(ctx, W, s);
     if (!line && !this.code) ctx.fillText(this.lc(Game.mode === 'campaign' ? Campaign.def.name.toUpperCase() : pg ? `PLAYGROUND · ${PLAYGROUND.stations[Game.pgStation].name}` : story ? (f ? NIGHT_ONE.rooms[f.i].name : `${NIGHT_ONE.title} · ${Level.cleared}/${NIGHT_ONE.rooms.length}`) : `WAVE ${Game.wave}`), W - 34 * s, 34 * s);
     ctx.fillStyle = 'rgba(244,239,228,0.45)';
     ctx.fillText(left > 0 && !line && !this.code ? this.lc(`${left} REMAIN`) : '', W - 34 * s, 54 * s);
@@ -314,7 +316,7 @@ const HUD = {
     ctx.fillText(Sound.muted && !(this.code && !line) ? this.lc('SOUND OFF') : '', W - 34 * s, 74 * s);
     // streak
     const st = Combat.streak, tier = Combat.tier, cx = W / 2, cy = 62 * s;
-    if (line) { /* (the status line draws it) */ } else if (this.code) this.cStreak(ctx, cx, cy, s); else if (st > 0 || this.broken) {
+    if (line || imp) { /* (the status line or the implant draws it) */ } else if (this.code) this.cStreak(ctx, cx, cy, s); else if (st > 0 || this.broken) {
       const pop = 1 + this.streakPop * 0.35;
       if (st > 0) { ctx.save(); ctx.translate(cx, cy - 4 * s); ctx.fillStyle = 'rgba(8,6,12,0.55)'; const sw = (90 + this.streakPop * 40) * s; this.slant(ctx, -sw / 2, -24 * s, sw, 40 * s, 0.35); ctx.fillStyle = tier > 0 ? tierColor(tier, 60) : 'rgba(244,239,228,0.5)'; this.slant(ctx, -sw / 2, 16 * s, sw * (0.4 + 0.6 * clamp01((Time.real - (this.anim.streakAt || 0)) * 6)), 2 * s, 0.35); ctx.restore(); } // an ink swipe under the number
       { const u = (Time.real - this.anim.tierAt) / 0.45; if (u >= 0 && u < 1) { ctx.save(); ctx.translate(cx, cy - 6 * s); ctx.globalAlpha = 1 - u; ctx.strokeStyle = tierColor(tier, 70); ctx.lineWidth = (6 - u * 5) * s; ctx.beginPath(); ctx.arc(0, 0, (30 + u * 110) * s, 0, TAU); ctx.stroke(); for (let k = 0; k < 10; k++) { const a2 = k / 10 * TAU + 0.2; ctx.beginPath(); ctx.moveTo(Math.cos(a2) * (40 + u * 90) * s, Math.sin(a2) * (40 + u * 90) * s); ctx.lineTo(Math.cos(a2) * (60 + u * 150) * s, Math.sin(a2) * (60 + u * 150) * s); ctx.stroke(); } ctx.restore(); } } // a tier: a ring and rays burst out of it
@@ -353,7 +355,7 @@ const HUD = {
     }
     // debt marks
     const d = Combat.debt;
-    if (this.code && !line) this.cWeight(ctx, cx, H, s, proj, pg); else if (d > 0 && !line) {
+    if (imp) { /* (the implant draws it) */ } else if (this.code && !line) this.cWeight(ctx, cx, H, s, proj, pg); else if (d > 0 && !line) {
       const by = H - 40 * s, per = 30, rows = Math.ceil(d / per);
       const sweepU = (Time.real - this.anim.readyAt) / 0.35, sweepX = cx + (sweepU - 0.5) * per * 9 * s * 1.2;
       for (let i = 0; i < d; i++) {
@@ -396,7 +398,7 @@ const HUD = {
     }
     for (const f of this.anim.fly) { const u = (Time.real - f.t) / 0.7, tt = Time.real - f.t; ctx.save(); ctx.globalAlpha = 1 - u; ctx.fillStyle = COL.gold; ctx.translate(f.x + f.vx * tt, f.y + f.vy * tt + 600 * s * tt * tt); ctx.rotate(f.rot + f.vr * tt); ctx.fillRect(-1.5 * s, -6 * s, 3 * s, 12 * s); ctx.restore(); } // spent Weight flies off
     ctx.textAlign = 'center';
-    this.notes.forEach((n, i) => { const inK = Ease.outCubic(clamp01(n.t / 0.16)), y = Hb - 150 * s - i * 20 * s - n.t * 10 * s; ctx.globalAlpha = clamp01(2 - n.t) * inK; ctx.font = `${txs(13, s)}px ${FONT.mono}`; ctx.fillStyle = n.color; ctx.fillText(this.lc(n.text), cx + (1 - inK) * 26 * s, y);
+    if (!imp) this.notes.forEach((n, i) => { const inK = Ease.outCubic(clamp01(n.t / 0.16)), y = Hb - 150 * s - i * 20 * s - n.t * 10 * s; ctx.globalAlpha = clamp01(2 - n.t) * inK; ctx.font = `${txs(13, s)}px ${FONT.mono}`; ctx.fillStyle = n.color; ctx.fillText(this.lc(n.text), cx + (1 - inK) * 26 * s, y);
       const w = ctx.measureText(n.text).width * Ease.outCubic(clamp01((n.t - 0.05) / 0.22)); ctx.fillRect(cx - w / 2, y + 9 * s, w, 1.5 * s); }); // slid in, and underlined in ink
     ctx.globalAlpha = 1;
     if (Settings.get('hints') && !Touch.on && (pg || (story ? Level.cleared <= 1 : Game.wave <= 3 || Net.connected)) && Game.state === 'play') {
@@ -409,7 +411,7 @@ const HUD = {
         : [`${mv} · ${L('jump')} jump ×2 · ${L('dash')} dash (hold: sprint) · ${L('slide')} slide`, `${L('attack')} attack (hold: draw-cut; beside an opened enemy: finish) · ${L('parry')} parry (hold: guard) · ${L('release')} collect · ${L('lock')} lock`];
       lines.push(`${L('ability')} tap: ability · hold: choose · ${L('use')} hold: pour more`);
       if (this.code) { const out = [], maxW = W * 0.3; for (const ln of lines) { let cur = ''; for (const part of ln.split(' · ')) { const t = cur ? cur + ' · ' + part : part; if (cur && ctx.measureText(t).width > maxW) { out.push(cur); cur = part; } else cur = t; } out.push(cur); } lines.length = 0; lines.push(...out); } // kept to the left third, clear of the Weight meter
-      lines.forEach((ln, i) => ctx.fillText(ln, 34 * s, Hb - 24 * s - (lines.length - 1 - i) * 17 * s));
+      lines.forEach((ln, i) => ctx.fillText(ln, 34 * s, imp ? 152 * s + i * 17 * s : Hb - 24 * s - (lines.length - 1 - i) * 17 * s)); // (under the vitals in the implant: Weight has the bottom left)
     }
     // the duel: his resolve along the bottom
     const boss = story && Level.boss;
@@ -425,7 +427,8 @@ const HUD = {
     ctx.save(); try { Abilities.drawHUD(ctx, s, W, Hb, proj); } finally { ctx.restore(); }
     // wave banner
     const b = Game.banner;
-    if (b && Game.state === 'play' && this.code) this.cBanner(ctx, b, W, H, s);
+    if (b && Game.state === 'play' && imp) this.iBanner(ctx, b, W, H, s);
+    else if (b && Game.state === 'play' && this.code) this.cBanner(ctx, b, W, H, s);
     else if (b && Game.state === 'play') {
       const a = b.hold ? Math.min(1, b.t * 2) : Math.min(1, b.t * 3, (2.4 - b.t) * 2);
       ctx.globalAlpha = a; ctx.textAlign = 'center';
@@ -438,6 +441,7 @@ const HUD = {
     this.drawAltimeter(ctx, W, H, s);
     const hd = Player.def; if (hd.hud) hd.hud(ctx, W, Hb, s, proj); // the hero's own (Clyde's rounds and reload)
     if (line && Game.state === 'play') this.cStatus(ctx, W, H, s);
+    if (imp && Game.state === 'play') this.iDraw(ctx, W, H, s, proj);
     ctx.restore(); ox = oy = 0; W = W0; H = H0; // back to the whole screen: the crosshair sits at its true middle
     Perf.draw(ctx, s);
     this.drawMove(ctx, W, H, s);

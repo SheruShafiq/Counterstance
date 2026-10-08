@@ -243,6 +243,7 @@ const Abilities = {
   },
   // closed: the ready ability, bottom right, with the key and who it would go to
   drawReady(ctx, s, W, H, proj) {
+    if (HUD.imp) return; // (the implant HUD draws it over Weight)
     if (Game.state !== 'play' || Game.mode === 'story' && !Settings.get('hints') || (typeof Touch !== 'undefined' && Touch.on)) return;
     const ab = this.ab, ok = this.usable(ab), x = W - 34 * s, y = H - 34 * s, r = 17 * s;
     ctx.save(); ctx.globalAlpha = ok ? 1 : 0.45;
