@@ -16,12 +16,6 @@ const Variant = {
     // (the cleanup of 2026-10-07, the user: "Go for it, clean up": the six hidden design rows and their losing code went (the old outfits,
     // the suit as tubes, Clyde's old bodies, the hit frame and the blade's path), and the two picked rows (Reactive everything, Speed hits:
     // on, their off paths gone). What stays is unpicked: Clyde's kit ("good and wip"); the curves row went 2026-10-08, "Keep")
-    parryDark: { // (2026-10-08, the user: "I think we make the parry too dark, or darkness is prolonged for too long, I still can't make heads or tails of how Clyde parries each hit")
-      group: 'both', def: 'short', name: 'Parry darkness', short: 'parry dark',
-      opts: [['long', 'as it was', 'every parry drops the world to almost black for half a second (a heavy one most of a second), and a flurry is fought in the dark'],
-        ['short', 'half as long (new)', 'the same black, gone in half the time: a light parry a quarter of a second, a heavy one under half'],
-        ['light', 'half as long, not as deep (new)', 'half the time, and the world keeps about a third of its light, so you see the heroes and the enemy through it']],
-    },
     veeRush: { // (2026-10-08, the user: "Not a fan of new Vee's sprint, I like her accelerated steps ... I want more cooler poses, like naruto run or something similar from Demon slayer at high speed"; the CS-222 session's row, anims.js reads it)
       group: 'vee', def: 'naruto', name: 'Charged sprint', short: "Vee's sprint",
       opts: [['bound', 'bounding (the last one)', 'long bounding strides, about 5.5 a second, upright'],

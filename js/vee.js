@@ -7,7 +7,7 @@
 'use strict';
 
 defineHero('vee', {
-  name: 'Vee', rim: '#efe8d8', blade: true,
+  name: 'Vee', rim: '#efe8d8', blade: true, parryDark: 'parryDarkVee', // (how dark her parries make it: Settings)
   look: DRESS.vee, build: BUILD.vee, // her body and clothes (dress.js, CS-006)
   manner: { lean: 1, head: 0, rate: 1.1, depth: 0.9, bank: 1.15, look: 1, stance: null }, // light and quick: her low charge of a run, a quick breath, sharp into a turn, eyes on them (anims.js)
   offence: (P, mv, canAct) => P.attackInput(mv, canAct),

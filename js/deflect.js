@@ -32,9 +32,10 @@ const Deflect = {
     // (a body's parry: the flare sits on their weapon, a step off the limb, and smaller, so the limb that took it reads: FB-418, the
     // play camera saw a white blob where his hand was)
     if (own) { x -= ix * 0.35; y -= iy * 0.35; z -= iz * 0.35; }
-    // the parry's dark, by the Try option (the user, 2026-10-08: "I think we make the parry too dark, or darkness is prolonged for too long, I
-    // still can't make heads or tails of how Clyde parries each hit"): as it was, half as long, or half as long and not as deep
-    const pd = Variant.get('parryDark'), blackout = (t) => { FX.blackout(pd === 'long' ? t : t * 0.5); if (pd === 'light') FX.darkLift = 0.3; };
+    // the parry's dark, per hero, in Settings (the user, 2026-10-08: "reducing darkness helps alot, make it a tweakable thing in settings";
+    // "no darkness on Clyde parrying, but yeah darkness on Vee"): 1 as it was (near black, half a second), less is shorter and shallower,
+    // 0 none (his: the flash, the sparks, the ring and the freeze still sell it; rule 3's exception, the user's)
+    const pk = clamp01(Settings.get(P.def.parryDark || 'parryDarkVee') ?? 0.5), blackout = (t) => { if (pk <= 0.001) return; FX.blackout(t * pk); FX.darkLift = Math.max(FX.darkLift, (1 - pk) * 0.45); };
     const clash = (X, Y, Z, k, a) => FX.clash(X, Y, Z, own ? k * 0.5 : k, a); // a hero who parries with the body (Clyde): the signature stays, a blade's parts go, their own layer after
     const _freeze = Time.freeze.bind(Time), freeze = (t) => _freeze(Math.min(t, PARRY_FREEZE_CAP)); // one short stop for every parry: never a hitch in the rhythm
     switch (cls) {

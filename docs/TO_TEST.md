@@ -4,6 +4,12 @@
 
 
 
+
+## The parry's darkness per hero, the brute's kick, livelier chops (2026-10-08; FB-468 to FB-471)
+
+- [ ] **Settings → Vee's / Clyde's parry darkness:** Clyde none, Vee 50% to start. Can you read his parries now? Where do you want Vee's?
+- [ ] **The brute's sweep:** Clyde meets it with a big push-kick and shoves him back; the slam from above still takes the arm.
+- [ ] **A dancer's flurry:** his body in each chop now (the sink, the turn, the arm whipping past and springing back). Cooler?
 ## Vee's flourishes (2026-10-08; CS-207, FB-458)
 
 - [ ] **A kill:** the blood flicked off the blade in one snap; the next kill, the blade flipped to a reverse grip along her forearm and back. Alternating.

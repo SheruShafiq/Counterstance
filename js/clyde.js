@@ -91,7 +91,7 @@ const Gun = {
   // curled at rest, flung open off a blast; the flourishes their own (the palm open for the barrel's taps)
   hands(P) {
     if (P !== Player) return; const G = P.gun, H = P.heavy, sp = Math.hypot(P.vx, P.vz); let l = 0.45;
-    if (P.limbT > 0) l = { chop: -1, flick: -1, slap: -0.9, palm: -1, bolt: -0.8, bar: 1, arm: 1, elbow: 1, knee: 0.85, sole: 0.85, kick: 0.85, stamp: 0.85 }[P.limb] ?? 0.45;
+    if (P.limbT > 0) l = { chop: -1, flick: -1, slap: -0.9, palm: -1, bolt: -0.8, bar: 1, arm: 1, elbow: 1, knee: 0.85, sole: 0.85, kick: 0.85, stamp: 0.85, bigkick: 0.85 }[P.limb] ?? 0.45;
     else if (G && G.fl && G.fl.u > 0) l = G.fl.k === 'roll' ? (G.fl.u > 0.55 ? -0.6 : 0.5) : G.fl.k === 'neck' ? 0.35 : 0.6;
     else if (G && (P.time - (G.rackAt ?? -9) < 0.4 || G.rel > 0 || (H && P.time - (H.thumbAt ?? -9) < 0.2))) l = 0.8;
     else if (H && H.bl) l = 0.1;
@@ -706,7 +706,15 @@ A.C_GUARD = PD({ hy: -0.08, lean: 6, yaw: -8, cYaw: 2, hdP: 4, ...C_HIP, rL: 0.3
 // a chop: met, then through and past it (40 ms of follow-through at ~8 m/s: what the afterimages draw), then the guard again
 // (FB-418: from the play camera, behind his shoulder, an arm reaching ahead is end-on, a dot; so every follow-through crosses the screen:
 // out to full arm's length at his side, over his head, across his body, where the camera sees it, and held a beat there)
-const chop = (hit, thru, dur = 0.3) => clip(dur, [K(0.03, PD({ ...C_HIP, ...C_FEET, ...hit }), 'snap', 0.5), K(0.1, PD({ ...C_HIP, ...C_FEET, ...thru }), 'outCubic'), K(0.16, PD({ ...C_HIP, ...C_FEET, ...thru }), 'linear'), K(dur, A.C_GUARD, 'inOutSine', 0.4)]);
+// (2026-10-08, the user: "using his hands to parry the flurry away, it's looking quite nice, I do wish it was a bit cooler though, the motion is
+// very stiff still": only the arm moved, out to a pose and back. Now his body is in each: he sinks into the cut (the knees), the hips and
+// chest turn with it, the arm whips past where it stops (an overshoot) and springs back a little before it's held, the head snapping on)
+const chop = (hit, thru, dur = 0.3) => {
+  const H = PD({ ...C_HIP, ...C_FEET, ...hit, hy: (hit.hy ?? -0.08) - 0.03 }), T = PD({ ...C_HIP, ...C_FEET, ...thru, hy: (thru.hy ?? -0.08) - 0.07, lean: (thru.lean ?? 0) + 4 });
+  const O = P({}, T), Rb = P({}, T); for (const k of ['aL', 'yL', 'rL', 'cYaw', 'hdY', 'roll', 'yaw']) { const d = T[k] - H[k]; O[k] = T[k] + d * 0.18; Rb[k] = T[k] - d * 0.07; }
+  O.yaw = T.yaw + (T.cYaw - H.cYaw) * 0.35; O.hy = T.hy - 0.02; Rb.hy = T.hy + 0.015; // (the hips follow the chest round; the sink's deepest at the overshoot)
+  return clip(dur, [K(0.03, H, 'snap', 0.5), K(0.075, O, 'outCubic'), K(0.13, Rb, 'inOutSine'), K(0.17, T, 'inOutSine'), K(dur, A.C_GUARD, 'inOutSine', 0.4)]);
+};
 // LIGHT: the knife-hand. Four ways round so a flurry never repeats one: out across his face, in across his chest, down onto a high
 // blow, up under a low one; the head turned off each
 A.cChopOut = chop({ hy: -0.08, lean: 2, cYaw: -4, hdP: -4, hdY: -12, rL: 0.36, aL: 14, yL: 0.06, eL: 40 }, { hy: -0.1, lean: 0, roll: 6, cYaw: -26, hdP: -2, hdY: -22, rL: 0.56, aL: -100, yL: 0.12, eL: 0 });
@@ -792,18 +800,29 @@ A.cCheckSole = clip(0.8, [
   K(0.43, PD({ hy: -0.18, hz: 0.1, lean: 18, hdP: 16, ...C_HIP, rL: 0.36, aL: -50, yL: -0.3, eL: 20, fRx: 0.16, fRz: -0.2, fLx: -0.14, fLz: 0.5, fLy: 0, sq: 0.92 }), 'snap', 1),
   K(0.8, A.C_GUARD),
 ]);
-A.cArmCheck.push = 4; A.cCheckKnee.push = 7; A.cCheckElbow.push = 6; A.cCheckSole.push = 7; // (how far each drives him back: the brute's least, he's leaning into it)
+// the brute's sweep (2026-10-08, the user: "Clyde seems to be parrying even the brute with his arm... Where's bigger parries? Like using his
+// kick to parry"): a push-kick, the sole into the club hip-high, his body thrown back behind it and the arms out; driven back, the leg
+// still out; then the hips driven through it at the shove, the brute kicked off his feet, and the foot stamped down (the slam from above
+// keeps the whole arm)
+A.cKickBig = clip(0.8, [
+  K(0.04, PD({ hy: -0.04, hz: -0.08, lean: -26, yaw: 10, cYaw: 6, hdP: 20, hdY: -6, ...C_HIP, rL: 0.44, aL: -104, yL: -0.08, eL: 10, fRx: 0.16, fRz: -0.2, fLx: -0.06, fLz: 0.62, fLy: 0.78, kL: -10, tL: -60, tR: 20, sq: 0.95 }), 'snap', 0.5),
+  K(0.3, PD({ hy: -0.1, hz: -0.14, lean: -30, yaw: 10, cYaw: 6, hdP: 22, hdY: -6, ...C_HIP, rL: 0.42, aL: -100, yL: -0.06, eL: 10, fRx: 0.17, fRz: -0.24, fLx: -0.06, fLz: 0.56, fLy: 0.7, kL: -14, tL: -60, tR: 30 }), 'outCubic'),
+  K(0.43, PD({ hy: -0.08, hz: 0.1, lean: -12, yaw: 4, cYaw: 0, hdP: 14, hdY: -4, ...C_HIP, rL: 0.46, aL: -112, yL: 0.02, eL: 0, fRx: 0.16, fRz: -0.26, fLx: -0.06, fLz: 0.8, fLy: 0.8, kL: 0, tL: -70, sq: 1.05 }), 'snap', 1),
+  K(0.58, PD({ hy: -0.16, hz: 0.14, lean: 16, hdP: 14, ...C_HIP, rL: 0.38, aL: -70, yL: -0.34, eL: 20, fRx: 0.17, fRz: -0.26, fLx: -0.14, fLz: 0.5, fLy: 0, sq: 0.92 }), 'inCubic'),
+  K(0.8, A.C_GUARD),
+]);
+A.cKickBig.push = 5; A.cArmCheck.push = 4; A.cCheckKnee.push = 7; A.cCheckElbow.push = 6; A.cCheckSole.push = 7; // (how far each drives him back: the brute's least, he's leaning into it)
 // which limb, and where on him it meets the blow (the effects and the afterimages follow it): [a joint, the joint it trails from]
 const LIMB_R = { elL: 0.065, haL: 0.055, knL: 0.09, ftL: 0.065 }; // each bone's half-thickness, by the joint it ends at (the outline's)
-const LIMB_PIVOT = { knee: 'hpL', sole: 'hpL', kick: 'hpL', stamp: 'hpL', elbow: 'shL' }; // what each limb swings from (the stroke's centre)
-const LIMB_CHAIN = { arm: ['shL', 'elL', 'haL'], bar: ['elL', 'haL'], elbow: ['shL', 'elL', 'haL'], knee: ['hpL', 'knL', 'ftL'], sole: ['knL', 'ftL'], kick: ['hpL', 'knL', 'ftL'], stamp: ['knL', 'ftL'], palm: ['elL', 'haL'], bolt: ['shL', 'elL', 'haL'], slap: ['elL', 'haL'], chop: ['elL', 'haL'], flick: ['elL', 'haL'] }; // what's lit
-const C_LIMB = { chop: ['haL', 'elL'], flick: ['haL', 'elL'], bar: ['haL', 'elL'], slap: ['haL', 'elL'], palm: ['haL', 'elL'], bolt: ['haL', 'elL'], arm: ['elL', 'shL'], elbow: ['elL', 'haL'], knee: ['knL', 'hpL'], sole: ['ftL', 'knL'], kick: ['ftL', 'knL'], stamp: ['ftL', 'knL'] };
+const LIMB_PIVOT = { bigkick: 'hpL', knee: 'hpL', sole: 'hpL', kick: 'hpL', stamp: 'hpL', elbow: 'shL' }; // what each limb swings from (the stroke's centre)
+const LIMB_CHAIN = { bigkick: ['hpL', 'knL', 'ftL'], arm: ['shL', 'elL', 'haL'], bar: ['elL', 'haL'], elbow: ['shL', 'elL', 'haL'], knee: ['hpL', 'knL', 'ftL'], sole: ['knL', 'ftL'], kick: ['hpL', 'knL', 'ftL'], stamp: ['knL', 'ftL'], palm: ['elL', 'haL'], bolt: ['shL', 'elL', 'haL'], slap: ['elL', 'haL'], chop: ['elL', 'haL'], flick: ['elL', 'haL'] }; // what's lit
+const C_LIMB = { bigkick: ['ftL', 'knL'], chop: ['haL', 'elL'], flick: ['haL', 'elL'], bar: ['haL', 'elL'], slap: ['haL', 'elL'], palm: ['haL', 'elL'], bolt: ['haL', 'elL'], arm: ['elL', 'shL'], elbow: ['elL', 'haL'], knee: ['knL', 'hpL'], sole: ['ftL', 'knL'], kick: ['ftL', 'knL'], stamp: ['ftL', 'knL'] };
 // What his parries do beyond the clip (the hooks below): the limb picked by the blow, and his own layer on the shared parry (Deflect.fx
 // still plays the signature: the freeze, the lights out, the welding sparks, the ring; none of a blade's: no shing, no scrape, no sparks
 // along a blade, no cut through a fireball). Each limb: the afterimages of it going through (a pale trail of the limb, ~0.1 s), a crack of
 // light where it met, its own sound (audio.js: pChop ... pPalm).
 const Limbs = {
-  set(P, limb, s) { P.stompAt = limb === 'stamp' ? P.time + STOMP_T : 0; P.limbF = 0; P.limbA = null; P.limb = limb; P.limbT = P.limbT0 = limb === 'chop' || limb === 'flick' ? 0.18 : ['arm', 'knee', 'elbow', 'sole'].includes(limb) ? 0.6 : 0.3; P.limbN = (P.limbN || 0) + 1; P.limbSrc = s && s.src && s.src.alive ? s.src : null; P.limbPrev = null; },
+  set(P, limb, s) { P.stompAt = limb === 'stamp' ? P.time + STOMP_T : 0; P.limbF = 0; P.limbA = null; P.limb = limb; P.limbT = P.limbT0 = limb === 'chop' || limb === 'flick' ? 0.18 : ['arm', 'knee', 'elbow', 'sole', 'bigkick'].includes(limb) ? 0.6 : 0.3; P.limbN = (P.limbN || 0) + 1; P.limbSrc = s && s.src && s.src.alive ? s.src : null; P.limbPrev = null; },
   // a light or medium blow (or a shell, a bolt, a wave): the body's parryClip hook. pickFrom cycles in a quick run (the dancer's flurry)
   clip(P, cls, dy, pickFrom, s) {
     const planted = P.onGround && P.state === 'free' && Math.hypot(P.vx, P.vz) < 3, quick = P.time - (P.limbAt ?? -9) < 0.6; P.limbAt = P.time;
@@ -822,7 +841,7 @@ const Limbs = {
   // the rest (Kagerō's, a ronin's cleave) the knee
   heavy(P, dy, s) {
     const big = s && s.src && s.src.cfg && s.src.cfg.build === 'brute';
-    if (big) { this.set(P, 'arm', s); return A.cArmCheck; }
+    if (big) { if (dy > 0.3) { this.set(P, 'arm', s); return A.cArmCheck; } this.set(P, 'bigkick', s); return A.cKickBig; } // (the slam from above: the arm; the sweep: the kick)
     if (dy > 0.3) { this.set(P, 'elbow', s); return A.cCheckElbow; }
     if (dy < -0.35) { this.set(P, 'sole', s); return A.cCheckSole; }
     this.set(P, 'knee', s); return A.cCheckKnee;
@@ -861,7 +880,7 @@ const Limbs = {
       Sound.say('pPalm', { pan });
     } else { // heavy: the knee, the elbow, the sole, the arm. A ring off the limb and the body's weight in the sound; the shove comes at 0.43 s (strain)
       FX.star(x, y, z, 0.5, { color: '#ffffff', life: 0.1 }); FX.impactLines(x, y, z, { n: 10, len: [0.6, 1.6], life: 0.12, r0: 0.25 });
-      Sound.say({ arm: 'pArm', elbow: 'pElbow', knee: 'pKnee', sole: 'pKick' }[limb] || 'pKnee', { pan });
+      Sound.say({ arm: 'pArm', elbow: 'pElbow', knee: 'pKnee', sole: 'pKick', bigkick: 'pArm' }[limb] || 'pKnee', { pan });
     }
   },
   // the stomp after the wave's kick (STOMP_T): the heel into the roof, cracks out from it, a ring along the roof, dust, the thump
@@ -880,8 +899,8 @@ const Limbs = {
       P.shoved = true; const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
       FX.burst(j.x, j.y, j.z, 14, { dir: [fx, 0.2, fz], spread: 0.9, speed: [4, 10], colors: ['#ffffff', COL.gold], life: [0.08, 0.24] });
       FX.ring(j.x, j.y, j.z, 0.05, 0.8, { color: '#ffffff', life: 0.18, thick: 0.08 }); FX.impactLines(j.x, j.y, j.z, { n: 7, len: [0.4, 1], dir: [fx, 0.1, fz], spread: 0.8, life: 0.1, r0: 0.1 });
-      if (P.limb === 'knee' || P.limb === 'sole' || P.limb === 'elbow') { FX.dust(P.x, P.y, P.z, 8, { speed: 3 }); P.groundCracks(P.J.ftL.x, P.y, P.J.ftL.z, 3, 0.9, { color: COL.gold, width: 0.03 }); } // stamped down
-      const e = P.limbSrc; if (P.limb === 'arm' && e && e.alive && !e.remote) { e.vx += fx * 6; e.vz += fz * 6; e.shake && e.shake(0.18, 0.12, false); } // the brute rocked off his feet
+      if (P.limb === 'knee' || P.limb === 'sole' || P.limb === 'elbow' || P.limb === 'bigkick') { FX.dust(P.x, P.y, P.z, 8, { speed: 3 }); P.groundCracks(P.J.ftL.x, P.y, P.J.ftL.z, 3, 0.9, { color: COL.gold, width: 0.03 }); } // stamped down
+      const e = P.limbSrc; if ((P.limb === 'arm' || P.limb === 'bigkick') && e && e.alive && !e.remote) { e.vx += fx * 6; e.vz += fz * 6; e.shake && e.shake(0.18, 0.12, false); } // the brute rocked off his feet
       Cam.kickDir(fx, 0, fz, 1.1); Sound.say('pShove', { limb: P.limb });
     }
   },
@@ -1030,7 +1049,7 @@ const Flourish = {
 // (They were patches wrapped round Player.update, render and init and Partner.render; CS-179 made them a definition.)
 const hideBlade = (ent) => { if (ent.smear) ent.smear.mesh.visible = false; const S = ent.fig && ent.fig.segs; if (S && S[10]) S[10][1].copy(S[10][0]); }; // no blade: no trail, no blade blur
 defineHero('clyde', {
-  name: 'Clyde', rim: '#bcd8ff', blade: false, sounds: Sound.GUN_SOUNDS, // (his rounds, cached ahead: CS-183)
+  name: 'Clyde', rim: '#bcd8ff', blade: false, parryDark: 'parryDarkClyde', // (none by default: the user, 2026-10-08) sounds: Sound.GUN_SOUNDS, // (his rounds, cached ahead: CS-183)
   look: DRESS.clyde, build: BUILD.clyde, // his body and clothes (dress.js, CS-006)
   manner: { lean: 0.5, head: 0.8, rate: 0.85, depth: 1.3, bank: 0.65, look: 0.55, stance: { hy: -0.012, lean: -0.05, cLean: -0.03 } }, // heavy: runs tall, head up (it hunched: CS-189), a slow deep breath, wide into a turn, stands back on his heels (anims.js)
   lock: false, // a free-aim shooter (the user, 2026-10-03): no lock, no soft lock, the crosshair always there

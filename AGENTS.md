@@ -59,7 +59,7 @@ The user set each of these. They are not style preferences.
 |---|---|---|
 | 1 | **One parry.** Pressed or carried by the Wall: one code path, sound, look, freeze and animation family | "Just another parry, happening right after the other". Texture comes from the blow's weight |
 | 2 | **No slow motion on a parry or the Wall, ever.** A parry's freeze is capped at **55 ms** | Heavy parries are sold by a deeper blackout, light and camera. (Whether the cap covers every freeze, kills included, is QUESTIONS 139) |
-| 3 | **Every parry cuts the world's light** (lights out, welding sparks); the sound is Ashina's struck-steel ring | The signature of the game |
+| 3 | **Every parry cuts the world's light** (lights out, welding sparks); the sound is Ashina's struck-steel ring | The signature of the game. How dark and for how long is a setting per hero, and **Clyde's parries keep the lights on by default** (the user, 2026-10-08: "no darkness on Clyde parrying, but yeah darkness on Vee") |
 | 4 | **Slow motion only in solo.** In co-op (`Time.coop`) use alternatives | Two players can't share a slowed clock |
 | 5 | **The camera never turns by itself.** Offsets, lag, zoom, shake and composed shots that glide back are fine; changing the player's yaw is not | (The touch "Camera follows you" assist does turn it: QUESTIONS 140) |
 | 6 | **Everything is player driven.** No cutscene Counters, no taking the controller away, no quantising a player action to a beat | The finale is the only scripted exception (not built) |
