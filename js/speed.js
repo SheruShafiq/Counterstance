@@ -191,4 +191,4 @@ const Speed = {
 // her own state (player.js runs a hero's states it doesn't know itself)
 HEROES.vee.states = Object.assign(HEROES.vee.states || {}, { through: (P, dt) => Speed.stateThrough(P, dt) });
 HEROES.vee.preUpdate = (P, dt) => Speed.tick(P, dt);
-HEROES.vee.pose = (P, pose) => Speed.pose(P, pose);
+{ const own = HEROES.vee.pose; HEROES.vee.pose = (P, pose, dt) => { Speed.pose(P, pose); if (own) own(P, pose, dt); }; } // (after hers, not instead: it replaced her flourishes' hook, vee.js, 2026-10-08)

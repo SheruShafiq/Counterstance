@@ -3,6 +3,14 @@
 
 
 
+
+## Vee's flourishes (2026-10-08; CS-207, FB-458)
+
+- [ ] **A kill:** the blood flicked off the blade in one snap; the next kill, the blade flipped to a reverse grip along her forearm and back. Alternating.
+- [ ] **The end of a Wall:** half sheathed at her left hip, a click, drawn again (in place of the old flick).
+- [ ] **A heavy parry, now and then:** the katana spun once round her hand at her side.
+- [ ] **At rest after a fight** (6 s still, nobody near): the blade on her shoulder; the next time, her hand to her scarf.
+- [ ] Any press cuts one; moving doesn't. Too often, too rare?
 ## The parry's darkness, Clyde's hands, his twirl (2026-10-08; FB-455 to FB-459)
 
 - [ ] **Try options → Both → Parry darkness:** half as long is on now; also try "not as deep" (the world stays a third lit) and "as it was". Can you read Clyde's parries in one of them? Which for Vee?
