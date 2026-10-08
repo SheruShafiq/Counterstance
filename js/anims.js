@@ -357,18 +357,17 @@ const GAITS = [
   { v: 1.8, A: 0.33, duty: 0.56, lift: 0.12, over: 0, bob: 0.022, fly: 0, hy: -0.025, off: 0 },          // walk
   { v: 7.2, A: 0.34, duty: 0.2, lift: 0.32, over: 0.1, bob: -0.045, fly: 0.05, hy: -0.05, off: -0.04 },   // run
   { v: 10.5, A: 0.35, duty: 0.155, lift: 0.44, over: 0.17, bob: -0.05, fly: 0.07, hy: -0.055, off: -0.06 }, // sprint
-  // the rush: bounding (FB-417, 2026-10-07, the user: "so ducked down and taking 100s of small steps"; it was ~10 steps/s at 17 m/s and the
-  // 14.6 cap past 26, off the Iansan clip): long strides, short contacts and most of each step in the air, ~5.5 steps/s at any rush speed
-  { v: 17, A: 0.5, duty: 0.16, lift: 0.5, over: 0.24, bob: -0.04, fly: 0.12, hy: -0.03, off: -0.04 },
-  { v: 30, A: 0.55, duty: 0.1, lift: 0.52, over: 0.26, bob: -0.03, fly: 0.15, hy: -0.02, off: -0.04 },
+  // the rush (2026-10-08, the user's three references, RESEARCH "Anime high-speed runs": a sprinter's form): the fast steps the user
+  // loved (~9.6 a second at 17 m/s: A and duty as the Iansan row had them), the stance set back under the hips (off) so the planted leg
+  // leaves straight behind at toe-off, a high heel kick and a high knee drive (lift, over), the hips low; at 30 m/s the stance grows so the
+  // cadence stays under gaitRate's cap. (The bounding rows of 2026-10-07, ~5.5 steps/s, went: "now her speed isn't sold as well")
+  { v: 17, A: 0.3, duty: 0.17, lift: 0.46, over: 0.28, bob: -0.04, fly: 0.06, hy: -0.08, off: -0.24 },
+  { v: 30, A: 0.4, duty: 0.17, lift: 0.5, over: 0.32, bob: -0.03, fly: 0.07, hy: -0.08, off: -0.26 },
 ];
-// the rush's fast steps, back (2026-10-08, the user: "Not a fan of new Vee's sprint, I like her accelerated steps, now her speed isn't sold
-// as well"): the Iansan row as it was, ~9.5 steps/s at 17 m/s and climbing; for the anime poses (rushStyle), the bounding rows for 'bound'
-const GAITS_FAST = [...GAITS.slice(0, 4), { v: 17, A: 0.3, duty: 0.17, lift: 0.46, over: 0.2, bob: -0.04, fly: 0.05, hy: -0.05, off: -0.06 }];
-const rushStyle = () => (typeof Variant !== 'undefined' && Variant.defs.veeRush ? Variant.get('veeRush') : 'naruto'); // (Try options → Vee → Charged sprint)
+const rushStyle = () => (typeof Variant !== 'undefined' && Variant.defs.veeRush ? Variant.get('veeRush') : 'sprint'); // (Try options → Vee → Charged sprint)
 const _gait = {};
 function gaitAt(v) {
-  const G = v > 10.5 && rushStyle() !== 'bound' ? GAITS_FAST : GAITS; let a = G[0], b = G[0], u = 0;
+  const G = GAITS; let a = G[0], b = G[0], u = 0;
   if (v >= G[G.length - 1].v) a = b = G[G.length - 1];
   else for (let i = 0; i < G.length - 1; i++) if (v < G[i + 1].v) { a = G[i]; b = G[i + 1]; u = clamp01((v - a.v) / (b.v - a.v)); break; }
   for (const k in a) _gait[k] = lerp(a[k], b[k], u);
@@ -422,21 +421,41 @@ function procRun(e, out) {
   out.rL = c.rL + Math.max(0, sw) * 0.08; out.aL = d2r(c.aL + c.armL * 0.5 * sw); out.yL = c.yL + c.pumpY * sw; // the free arm pumps
   return out;
 }
-// The rush: the same body, bounding (the gait table does the flight), leaning further in.
+// The rush at top speed: a sprinter's form (2026-10-08, the user's three references, after "Not a fan of Vee's pose during any of the new
+// extreme sprint": RESEARCH "Anime high-speed runs", the references). The torso one line from the push-off foot to the head, ~36°
+// forward, the head up and looking ahead; the rear leg straight behind at toe-off and the lead knee driven high and forward (the gait
+// table's rush rows); the arms bent at the elbow and pumping straight front and back, opposite the legs (each hand a point in the
+// chest's frame, so the pump is a line beside the body, not a swing round it); the toes pointed behind, the feet flat ahead; the
+// pelvis dropping on the swinging side; dust off the push-off foot; the fast steps the user loved; afterimages at speed.
+//   'sprint'  both arms pump; the blade carried streaming back from the fist as it swings
+//   'blade'   the sword arm trails straight back with the blade streaming (Naruto's arm), the free arm pumps
+//   'naruto'  the last pose (both arms and the blade straight back, the chest pitched 48°), kept to compare
 function procRush(e, out) {
-  procRun(e, out); const st = rushStyle();
-  if (st === 'bound') { out.lean = Math.min(out.lean, d2r(26)) + (e.rushCharge || 0) * 0.08; out.hdP = -out.lean * 0.45; return out; } // (upright enough to bound: ~45-50° read as ducked, FB-417)
-  // the anime runs at top speed (2026-10-08, the user: "I want more cooler poses, like naruto run or something similar from Demon slayer at high
-  // speed"; RESEARCH "Anime high-speed runs"): the fast steps, the head up and level with the chest pitched down, the feet whipping low
-  const sp = Math.hypot(e.vx, e.vz), k = clamp01((sp - MV.SPRINT) / 5); // (eased in as the rush builds)
-  const want = st === 'naruto'
-    ? { hy: -0.1, lean: d2r(48), cYaw: 0, rR: 0.52, aR: d2r(168), yR: -0.12, bY: d2r(180), bP: d2r(14), bR: d2r(90), grip: 0, rL: 0.52, aL: d2r(-168), yL: -0.12 } // both arms trailing straight back, the blade streaming behind
-    : { hy: -0.16, lean: d2r(42), cYaw: d2r(-14), rR: 0.2, aR: d2r(-42), yR: -0.6, bY: d2r(-168), bP: d2r(8), bR: 0, grip: 0, rL: 0.22, aL: d2r(-66), yL: -0.62 }; // thunderclap: crouched, both hands at her left hip, the hilt ready to draw
+  procRun(e, out); const st = rushStyle(), sp = Math.hypot(e.vx, e.vz), k = clamp01((sp - MV.SPRINT) / 5), sw = Math.cos(e.runPhase); // k: eased in as the rush builds; sw +1: the right foot forward, the left arm leads
+  const want = {};
+  if (st === 'naruto') Object.assign(want, { hy: -0.1, lean: d2r(48), cYaw: 0, rR: 0.52, aR: d2r(168), yR: -0.12, bY: d2r(180), bP: d2r(14), bR: d2r(90), grip: 0, rL: 0.52, aL: d2r(-168), yL: -0.12 });
+  else {
+    // a pumping arm: lead +1 forward (the fist before the chest at chin height, the elbow down), −1 back (the hand behind the hip, the elbow high)
+    // (e: the elbow's turn about the shoulder-to-hand line: the back-swinging arm's elbow up behind the shoulder, as the references', not hanging)
+    const pump = (lead, side) => { const f = 0.08 + 0.26 * lead, r = 0.16 * side, y = lerp(-0.46, -0.1, (lead + 1) / 2); return { r: Math.hypot(f, r), a: Math.atan2(r, f), y, e: side * 1.5 * clamp01(-lead) }; };
+    const L = pump(sw, -1); Object.assign(want, { hy: -0.14, lean: d2r(36), grip: 0, bR: d2r(90), rL: L.r, aL: L.a, yL: L.y, eL: L.e });
+    if (st === 'blade') Object.assign(want, { rR: 0.5, aR: d2r(168), yR: -0.14, bY: d2r(180), bP: d2r(12), eR: 0 });
+    else { const R = pump(-sw, 1); Object.assign(want, { rR: R.r, aR: R.a, yR: R.y, bY: d2r(180), bP: d2r(-12 + 14 * sw), eR: R.e }); } // the blade streams back from the fist: level behind her when the arm is back, dipping below the shoulder as the fist comes forward (never up past her head like a flag)
+  }
   for (const c in want) out[c] = lerp(out[c], want[c], k);
-  out.cYaw = lerp(out.cYaw, want.cYaw, k) + out.yaw * -0.3 * (1 - k); out.hdP = -out.lean * 0.62; out.hdY = 0;
-  if (st === 'iai') { out.fRy *= 1 - 0.45 * k; out.fLy *= 1 - 0.45 * k; } // (her feet barely leave the roof)
-  if (k > 0.6 && e === Player && Settings.get('motionFx') > 0 && Time.real - (e.rushGhostAt ?? -9) > 0.05) { e.rushGhostAt = Time.real; FX.ghost(e, st === 'naruto' ? '#e8f2ff' : '#ffe6a8', 0.22 * Settings.get('motionFx'), 0.16); } // afterimages at speed
-  return out;
+  if (st === 'naruto') out.cYaw = lerp(out.cYaw, 0, k) + out.yaw * -0.3 * (1 - k);
+  out.hdP = -out.lean * (st === 'naruto' ? 0.62 : 0.72); out.hdY = 0; // the head up, the eyes ahead
+  if (st !== 'naruto') { // the feet and the pelvis (Clyde's channels, CS-207): toes down behind, flat ahead; the swinging side's hip drops
+    out.tR = clamp(-out.fRz * 1.4, -0.25, 0.75) * k; out.tL = clamp(-out.fLz * 1.4, -0.25, 0.75) * k;
+    out.pR = -(out.fRy - out.fLy) * d2r(14) * k;
+  }
+  if (k > 0.6 && e === Player && Settings.get('motionFx') > 0) {
+    if (Time.real - (e.rushGhostAt ?? -9) > 0.05) { e.rushGhostAt = Time.real; FX.ghost(e, '#e8f2ff', 0.22 * Settings.get('motionFx'), 0.16); } // afterimages at speed
+    if (st !== 'naruto' && e.J) { // dust off the push-off foot, the moment it leaves the roof (the references' "pro tip 3")
+      const g = gaitAt(sp), R = footAt(e.runPhase, g), L = footAt(e.runPhase + Math.PI, g), was = e.rushDown || (e.rushDown = { R: true, L: true });
+      for (const [key, foot, j] of [['R', R, e.J.ftR], ['L', L, e.J.ftL]]) { const down = foot[2] >= 0; if (was[key] && !down && e.onGround) FX.dust(j.x, e.y, j.z, Math.round(3 * Settings.get('motionFx')), { dir: [-e.vx / sp, -e.vz / sp], speed: 2.5, size: [0.1, 0.24] }); was[key] = down; }
+    }
+  }
   return out;
 }
 // ─── how a hero carries themselves (CS-189; the user, 2026-10-03: "as expressive as possible with their movements", "Clyde hunches

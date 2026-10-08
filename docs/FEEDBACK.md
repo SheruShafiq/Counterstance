@@ -4,6 +4,12 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-08 (in chat, afternoon): Vee's sprint, the references
+
+| # | The user | Status |
+|---|---|---|
+| FB-472 | "Still not a fan of Vee's pose during any of the new extreme sprint, here's some references" (three images: an anime girl's sprint from the side with "pro tips" marked, a boy's sprint from the front, a woman sprinting from the side) | **built** (CS-207, js/anims.js procRush, Try options → Vee → Charged sprint): what the three share, as numbers (RESEARCH "Anime high-speed runs", the references): the torso one line from the push-off foot to the head, 30-40° forward, the head up; the rear leg straight behind at toe-off; the lead knee driven high, the thigh level; the arms bent ~90° pumping front and back opposite the legs, the back elbow high; hair and dust streaming. 'sprint' (the default) and 'blade' (the sword arm trailing) are that form on her fast steps (9.8 a second at 17 m/s); 'naruto' kept to compare; bounding and Thunderclap rejected and gone |
+
 ## 2026-10-08 (in chat, afternoon): the phone, researched
 
 | # | The user | Status |

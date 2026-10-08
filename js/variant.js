@@ -16,11 +16,11 @@ const Variant = {
     // (the cleanup of 2026-10-07, the user: "Go for it, clean up": the six hidden design rows and their losing code went (the old outfits,
     // the suit as tubes, Clyde's old bodies, the hit frame and the blade's path), and the two picked rows (Reactive everything, Speed hits:
     // on, their off paths gone). What stays is unpicked: Clyde's kit ("good and wip"); the curves row went 2026-10-08, "Keep")
-    veeRush: { // (2026-10-08, the user: "Not a fan of new Vee's sprint, I like her accelerated steps ... I want more cooler poses, like naruto run or something similar from Demon slayer at high speed"; the CS-222 session's row, anims.js reads it)
-      group: 'vee', def: 'naruto', name: 'Charged sprint', short: "Vee's sprint",
-      opts: [['bound', 'bounding (the last one)', 'long bounding strides, about 5.5 a second, upright'],
-        ['naruto', 'the Naruto run (new)', 'her fast steps back (about 10 a second), the chest pitched low and forward, both arms and the blade streaming straight back, afterimages at speed'],
-        ['iai', 'Thunderclap (new)', "her fast steps, crouched lowest, both hands at her left hip on the hilt as if about to draw (Zenitsu's dash), her feet skimming the roof, golden afterimages"]],
+    veeRush: { // (2026-10-08, the user: "Not a fan of new Vee's sprint, I like her accelerated steps ... I want more cooler poses"; then, on the three built, "Still not a fan of Vee's pose during any of the new extreme sprint, here's some references": a sprinter's form, anims.js procRush)
+      group: 'vee', def: 'sprint', name: 'Charged sprint', short: "Vee's sprint",
+      opts: [['sprint', "a sprinter's form (new)", "the references: the torso one line from the push-off foot to the head, leaning 36°, the head up; the rear leg straight behind at toe-off, the lead knee driven high; both arms bent and pumping front and back opposite the legs, the blade streaming back from her fist; toes pointed behind; her fast steps; dust off the push-off foot, afterimages at speed"],
+        ['blade', 'the sword arm back (new)', 'the same body and legs; the sword arm trails straight back with the blade streaming, only the free arm pumps'],
+        ['naruto', 'the Naruto run (the last one)', 'both arms and the blade straight back, the chest pitched 48°, on the new legs']],
     },
     clydeKit: {
       group: 'clyde', def: 'gun', name: 'Kit', short: "Clyde's kit",

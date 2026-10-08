@@ -5,6 +5,15 @@
 
 
 
+## Vee's charged sprint, the references' form (2026-10-08, afternoon; CS-207, FB-472)
+
+Try options → Vee → Charged sprint, then hold the charged sprint on a long roof (the Runway, station 2) and watch her from the side and from behind.
+
+- [ ] **A sprinter's form** (the default): the lean in one line from the push-off foot to the head, the head up; the rear leg straight behind as it leaves; the lead knee high; both arms pumping bent, the back elbow high; the blade streaming back from her fist; toes pointed behind; dust off each push-off; her fast steps. Against your three references: what's still off?
+- [ ] **The sword arm back:** the same legs and torso, the sword arm trailing straight with the blade streaming, only the free arm pumps. Cleaner, or less alive?
+- [ ] **The Naruto run** (the last one): on the new legs, for comparison only.
+- [ ] The word: which one, or what to change.
+
 ## The parry's darkness per hero, the brute's kick, livelier chops (2026-10-08; FB-468 to FB-471)
 
 - [ ] **Settings → Vee's / Clyde's parry darkness:** Clyde none, Vee 50% to start. Can you read his parries now? Where do you want Vee's?
