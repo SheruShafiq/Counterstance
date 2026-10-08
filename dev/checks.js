@@ -280,34 +280,32 @@ check('dragSlam', () => {
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
 });
 
-// ── Motion curves (CS-207, 2026-10-07; rig.js, the evaluator rewritten): what must hold on every clip, both switches. Every key's
-// pose is reached exactly at its time (the curve passes through the keys, so what a hit-stop holds is unchanged); no frame is NaN; at
-// the contact frame the blade moves faster than on the old evaluator (which eased each stretch to rest: 0-13% of its peak on every
-// attack, the sweep of 2026-10-05); and a cancel keeps the body's speed within reason instead of restarting from a snapshot ──
+// ── Motion curves (CS-207, 2026-10-07; rig.js, the evaluator; kept 2026-10-08): what must hold on every clip. Every key's pose is
+// reached exactly at its time (the curve passes through the keys, so what a hit-stop holds is the key); no frame is NaN; at the contact
+// frame the blade keeps a real share of the cut's peak (the old evaluator eased each stretch to rest: 0% at 240 Hz, 0-13% at 60); and a
+// cancel keeps the body's speed within reason instead of restarting from a snapshot (41 → 134 m/s before) ──
 check('curves', () => {
-  const out = [], bad = [], keep = Variant.v.curves, start = copyPose(A.STANCE), ent = { x: 0, y: 0, z: 0, yaw: 0, build: BUILD.vee, anim: { pose: null } }, p = basePose(), J = newJoints();
+  const out = [], bad = [], start = copyPose(A.STANCE), ent = { x: 0, y: 0, z: 0, yaw: 0, build: BUILD.vee, anim: { pose: null } }, p = basePose(), J = newJoints();
   const clips = Object.entries(A).filter(([, c]) => c && c.keys && c.dur);
   let worst = 0, nan = 0;
-  for (const on of ['on', 'off']) { Variant.v.curves = on; for (const [, c] of clips) {
+  for (const [, c] of clips) {
     for (const key of c.keys) { Animator.evalClip(c, key.t, start, p); const kp = poseArt(key.p); for (const ch of CHANNELS) { if (!Number.isFinite(p[ch])) { nan++; continue; } worst = Math.max(worst, Math.abs(p[ch] - kp[ch])); } }
-    for (let t = 0; t <= c.dur; t += 1 / 120) { Animator.evalClip(c, t, start, p); for (const ch of CHANNELS) if (!Number.isFinite(p[ch])) { nan++; break; } } } }
-  out.push(`${clips.length} clips on both switches: every key reached (worst ${(worst * 1e3).toFixed(3)} milli-units off), NaN frames ${nan}`); if (worst > 1e-6 || nan) bad.push('a key missed or a NaN frame');
+    for (let t = 0; t <= c.dur; t += 1 / 120) { Animator.evalClip(c, t, start, p); for (const ch of CHANNELS) if (!Number.isFinite(p[ch])) { nan++; break; } }
+  }
+  out.push(`${clips.length} clips: every key reached (worst ${(worst * 1e3).toFixed(3)} milli-units off), NaN frames ${nan}`); if (worst > 1e-6 || nan) bad.push('a key missed or a NaN frame');
   const tip = (c, t, v) => { Animator.evalClip(c, t, start, p); ent.anim.pose = p; solveRig(ent, J); return v.copy(J.tip); };
   const va = new THREE.Vector3(), vb = new THREE.Vector3(), speedAt = (c, t) => tip(c, Math.max(0, t - 1 / 240), va).distanceTo(tip(c, t, vb)) * 240;
   const share = (c) => { const sT = strikeT(c), i = c.keys.findIndex((k) => Math.abs(k.t - sT) < 1e-6), t0 = i > 0 ? c.keys[i - 1].t : 0; let pk = 0; for (let t = t0 + 1 / 240; t <= sT + 1e-9; t += 1 / 240) pk = Math.max(pk, speedAt(c, t)); return pk > 0 ? speedAt(c, sT) / pk : 0; };
-  const atk = [...new Set(Object.values(ATTACKS).map((a) => a && a.clip).filter((k) => k && A[k] && A[k].keys && strikeT(A[k]) !== null))], sh = {};
-  for (const on of ['on', 'off']) { Variant.v.curves = on; sh[on] = atk.map((k) => share(A[k])); }
-  const mean = (xs) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length), faster = atk.filter((k, i) => sh.on[i] > sh.off[i]), slower = atk.filter((k, i) => sh.on[i] < sh.off[i]);
-  out.push(`at the contact the tip moves ${Math.round(100 * mean(sh.on))}% of the cut's peak on the curves, ${Math.round(100 * mean(sh.off))}% before: faster on ${faster.length} of ${atk.length} attacks${slower.length ? ` (slower: ${slower.join(', ')})` : ''}`);
-  if (!(mean(sh.on) > mean(sh.off) && slower.length <= 1)) bad.push('the contact is no faster on the curves');
+  const atk = [...new Set(Object.values(ATTACKS).map((a) => a && a.clip).filter((k) => k && A[k] && A[k].keys && strikeT(A[k]) !== null))], sh = atk.map((k) => share(A[k]));
+  const mean = sh.reduce((a, b) => a + b, 0) / Math.max(1, sh.length), still = atk.filter((k, i) => sh[i] < 0.03);
+  out.push(`at the contact the tip moves ${Math.round(100 * mean)}% of the cut's peak over ${atk.length} attacks${still.length ? ` (near still: ${still.join(', ')})` : ''}`);
+  if (!(mean >= 0.1)) bad.push('the contact has slowed to a stop again');
   // a cancel: slash1 cut into slash2 at 0.1 s; the tip's speed on the frame before and the frame after the switch
-  const carry = (on) => { Variant.v.curves = on; const an = new Animator(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), at = (v) => { ent.anim.pose = an.pose; solveRig(ent, J); return v.copy(J.tip); };
-    an.play(A.slash1); for (let i = 0; i < 11; i++) an.update(1 / 120); at(a); an.update(1 / 120); at(b); an.play(A.slash2); an.update(1 / 120); at(c); return [a.distanceTo(b) * 120, b.distanceTo(c) * 120]; };
-  const [b0, a0] = carry('on'), [b1, a1] = carry('off');
-  out.push(`a cancel (slash1 into slash2 at 0.1 s): the tip ${b0.toFixed(0)} → ${a0.toFixed(0)} m/s across the switch on the curves, ${b1.toFixed(0)} → ${a1.toFixed(0)} before`);
+  const an = new Animator(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), at = (v) => { ent.anim.pose = an.pose; solveRig(ent, J); return v.copy(J.tip); };
+  an.play(A.slash1); for (let i = 0; i < 11; i++) an.update(1 / 120); at(a); an.update(1 / 120); at(b); an.play(A.slash2); an.update(1 / 120); at(c); const b0 = a.distanceTo(b) * 120, a0 = b.distanceTo(c) * 120;
+  out.push(`a cancel (slash1 into slash2 at 0.1 s): the tip ${b0.toFixed(0)} → ${a0.toFixed(0)} m/s across the switch`);
   if (!(a0 >= 0.3 * b0 && a0 <= 3 * b0)) bad.push('a cancel drops or jumps the speed');
-  Variant.v.curves = keep;
-  return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
+  return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut(), data: { contact: Math.round(100 * mean) } };
 });
 
 // ── A hidden Try option is a deletion owed (2026-10-07, the user: "I assumed when I approve a design the other options get deleted,

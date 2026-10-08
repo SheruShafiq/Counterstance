@@ -21,10 +21,6 @@
 - [ ] **A blow from his side or behind:** he turns to it for the parry, then back to the crosshair.
 - [ ] **A brute's ground wave:** the kick through it and the stomp after. Aggressive enough now?
 - [ ] **Heavy parries:** the neck crack only now and then.
-## The options cleanup (2026-10-07, late; FB-439)
-
-- [ ] Nothing new to play: the heroes, the reactive bodies and the speed hits should be exactly as they were (the body hashes and the simulation's fingerprint match). If anything looks or feels different (the bodies, the hair, the hands, a hit's reaction), say what.
-
 ## Clyde's blasts, varied (2026-10-07; FB-438)
 
 - [ ] **Blast behind him a few times running** (Shift moving): the gun goes round a different way each time (low along his side, over his shoulder, out wide, tucked under his arm), the free arm and the kick different too; the push the same every time. Varied enough? Any look you'd cut?
@@ -34,17 +30,6 @@
 - [ ] **Clyde's facing:** run without shooting: he faces where he goes; shoot, aim, blast or parry: he turns to the crosshair and holds it 1.5 s. Is 1.5 s the right length?
 - [ ] **His facing, again** (the jitter fixed): blast around with Shift and jumps (he faces where he goes, never flips), then shoot on the run and sprinting (one turn to the crosshair, held 1.5 s after the last shot). Natural now?
 - [ ] **Vee's charged sprint:** bounding and upright now (5.5 steps a second at 17 m/s, was 10). Better than "ducked down and taking 100s of small steps"?
-
-## The motion curves: the animation evaluator (2026-10-07; CS-207, FB-424, FB-426)
-
-Pause → Try options → Both → **Motion curves**: on (the default) is the new evaluator, off is the old one; switch mid-fight to compare. Every clip runs on it, both heroes and the enemies. The keys and their timing are the same; only the in-betweens changed.
-
-- [ ] **The string on a dummy** (station 0, T): does each cut gather speed into the hit instead of arriving slowed, and keep moving after it instead of dying at the follow-through? Does the hit-stop frame still read as the hit?
-- [ ] **Cancels:** a cut into the next cut, a cut into a dash, a dash into a cut: no hitch at the switch (the body keeps its speed)?
-- [ ] **The approved moves, unchanged in intent:** level 3 ("perfect, no notes"), the wheel ("DON'T TOUCH IT"), the jump and landing, the air string, the Counters' gathers. Anything that feels softer, slower or wrong: say which, and whether off brings it back.
-- [ ] **Clyde:** his parries by limb (the chops, the knee, the sole; tuned on the old in-betweens: the CS-222 session re-tunes what you name), his blasts' arms, his reload.
-- [ ] **Overheads** (slash3, the air split, level 3's overhead): over the top now, not round the side?
-- [ ] The word: keep (the old evaluator is deleted) or off (and what it lost).
 
 ## Clyde's flourishes and the drum (2026-10-07; CS-222, FB-402, FB-404, FB-405)
 

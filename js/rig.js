@@ -30,50 +30,26 @@ function PD(over, base) { const o = {}; for (const k in over) o[k] = ANGLE_CH.ha
 function poseArt(p) { return p.polish && typeof Settings !== 'undefined' && Settings.get('posePolish') ? p.polish : p; } // (the offline pose tools have no Settings: the approved poses)
 function lerpPose(a, b, t, out = {}, mask = null) { for (const c of CHANNELS) out[c] = mask && !mask.has(c) ? a[c] : a[c] + (b[c] - a[c]) * t; return out; }
 
-// The blade through a cut (an option, CS-199: "Overhead cuts' path"). bY and bP blended one by one swing an overhead round the
-// side: slash3 points straight out to the right halfway down (the sweep, 2026-10-05). With the option on, a cut whose plane is
-// steep (an overhead, a diagonal) moves the blade along the great circle through its two keys, the way round nearer the plain
-// blend (a toss-up goes over the top). Left as they are: flat cuts (a level plane), cuts that already keep to their plane, and cuts
-// where the chest turns more than ~30° (the body's turn carries the blade round: the rising cut's 62° twist, made worse by a plane).
-// (The option went with the cleanup of 2026-10-07: the curves take the blade's plane; Animator.bladeArc keeps it for the old evaluator in the tools.)
-const _arcA = new V3(), _arcB = new V3(), _arcM = new V3(), _arcN = new V3(), _arcS = new V3();
-const arcDir = (y, p, out) => out.set(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)); // the chest's frame, as dirIn: x right, y up, z forward
-function arcBlade(y0, p0, y1, p1, e, out) {
-  arcDir(y0, p0, _arcA); arcDir(y1, p1, _arcB); arcDir((y0 + y1) / 2, (p0 + p1) / 2, _arcM); // _arcM: where the plain blend is halfway
-  _arcN.crossVectors(_arcA, _arcB); if (_arcN.lengthSq() < 1e-6) _arcN.crossVectors(_arcA, _arcM); if (_arcN.lengthSq() < 1e-6) return;
-  _arcN.normalize();
-  if (Math.abs(_arcN.y) > 0.75) return; // a flat cut: its plane is near level
-  if (Math.abs(_arcM.dot(_arcN)) < 0.4) return; // the plain blend stays within ~23° of the plane: leave it
-  const th = Math.acos(clamp(_arcA.dot(_arcB), -1, 1));
-  _arcS.copy(_arcA).applyAxisAngle(_arcN, th / 2); // the short way round's middle (the long way's is its opposite)
-  const dS = _arcS.dot(_arcM), long = Math.abs(dS) < 0.3 ? _arcS.y < 0 : dS < 0;
-  _arcS.copy(_arcA).applyAxisAngle(_arcN, (long ? th - 2 * Math.PI : th) * e);
-  const p = Math.asin(clamp(_arcS.y, -1, 1)), y = Math.atan2(_arcS.x, _arcS.z), yl = out.bY;
-  out.bP = p; out.bY = Math.abs(Math.cos(p)) < 1e-3 ? yl : y + 2 * Math.PI * Math.round((yl - y) / (2 * Math.PI));
-}
-
-// ─── Motion curves (CS-207, 2026-10-07; RESEARCH "Animation, from the engine up", the user: "fix the animation evaluator asap") ──
-// The old evaluator (Animator.evalSegments, kept as the "off" switch) eased each stretch between two keys on its own, from rest to
-// rest: every key a full stop, the blade nearly still at the contact (5% of its peak on slash1), a cancel dropping the body's speed
-// for a frame. With curves on, each channel runs on ONE monotone cubic through its keys (Fritsch-Butland slopes, no overshoot): the
-// speed carries through a passing key, and stops only where that channel turns back, holds, waits for its chain delay, or at the end.
-// The contact key ('snap') arrives at the cut's own pace (capped at 4x the follow-through's, a settle of at most ~4% past it). A new
-// clip starts with the speed the body had (inertialization: Bollo, Gears of War 4), bounded, so a cancel flows into the next move.
-// The blade's direction and each hand's place are one track each (a great circle for a steep cut, as the "overhead cuts' path" option
-// did; the hand straight across the chest where the line clears the body, else round it), on the same kind of curve. The keys, their
-// times, the chain delays, strikeT and what hits are unchanged: only the in-betweens. Try options → Both → Motion curves (off: the
-// old evaluator, until the user confirms); Animator.curves = true/false forces it (the tools in Node, where there is no Variant: on).
+// ─── Motion curves (CS-207, 2026-10-07; RESEARCH "Animation, from the engine up"; the user: "fix the animation evaluator asap", then
+// "Keep" on 2026-10-08, when the old evaluator went) ─────────────────────────────────────────────────────────────────────────
+// Each channel runs on ONE monotone cubic through its keys (Fritsch-Butland slopes, no overshoot): the speed carries through a passing
+// key, and stops only where that channel turns back, holds, waits for its chain delay, or at the end. The contact key ('snap') arrives at
+// the cut's own pace (capped at 4x the follow-through's, a settle of at most ~4% past it). A new clip starts with the speed the body had
+// (inertialization: Bollo, Gears of War 4), bounded, so a cancel flows into the next move. The blade's direction and each hand's place
+// are one track each (a great circle for a steep cut; the hand straight across the chest where the line clears the body, else round it),
+// on the same kind of curve. The keys, their times, the chain delays, strikeT and what hits are what they were: a key's pose is the pose
+// at its time, exactly. (Before it, each stretch between two keys eased on its own from rest to rest: every key a full stop, the blade
+// at 5% of its peak at slash1's contact, a cancel dropping the body's speed for a frame.)
 const NC = CHANNELS.length, CV_EPS = 1e-7, CV_VS = 12, CV_IX = {}; CHANNELS.forEach((c, j) => (CV_IX[c] = j));
 const CV_VT = [['bY', 'bP', 'bY'], ['rR', 'aR', 'rR'], ['rL', 'aL', 'rL']]; // the vector tracks: their two channels, and the channel whose chain delay they keep
-const curvesOn = () => Animator.curves !== undefined ? Animator.curves : typeof Variant !== 'undefined' ? Variant.is('curves', 'on') : true;
 const cvPolish = () => !!(typeof Settings !== 'undefined' && Settings.get('posePolish'));
 const herm = (u, a, b) => (u * u * u - 2 * u * u + u) * a + (3 * u * u - 2 * u * u * u) + (u * u * u - u * u) * b; // 0 → 1 with end slopes a, b (per unit of u)
 // the slope at a key between two stretches of one track that move the same way (track units a second): Fritsch-Butland's weighted
 // harmonic mean keeps the curve monotone (never past a key, never back); the contact keeps the cut's pace into the follow-through
 function cvSlope(S0, T0, S1, T1, snap) { if (!(S0 > 0 && S1 > 0)) return 0; if (snap) return Math.min(S0, 4 * S1); const a = (1 + T1 / (T0 + T1)) / 3; return (S0 * S1) / (a * S1 + (1 - a) * S0); }
 // one stretch of the blade's track, into d at o: [mode, L, Ax, Ay, Az, Nx, Ny, Nz, Bx, By, Bz, th]. mode 0: its two angles blended
-// (L in angle space); mode 1: a great circle about N by th (L = |th|), the way arcBlade chose (the long way when the plain blend's
-// middle lies the other side). The chest's frame, as arcDir: x right, y up, z forward.
+// (L in angle space); mode 1: a great circle about N by th (L = |th|), the long way when the plain blend's middle lies the other side.
+// The chest's frame: x right, y up, z forward.
 function cvBladeSeg(d, o, y0, p0, y1, p1, arcOK) {
   const ax = Math.sin(y0) * Math.cos(p0), ay = Math.sin(p0), az = Math.cos(y0) * Math.cos(p0), bx = Math.sin(y1) * Math.cos(p1), by = Math.sin(p1), bz = Math.cos(y1) * Math.cos(p1);
   d[o] = 0; d[o + 1] = Math.hypot(y1 - y0, p1 - p0); d[o + 2] = ax; d[o + 3] = ay; d[o + 4] = az; d[o + 8] = bx; d[o + 9] = by; d[o + 10] = bz; d[o + 11] = 0;
@@ -180,15 +156,14 @@ class Animator {
     this.done = true; this._tmp = basePose();
     this.vel = { ..._cvZero }; this.prev = basePose(); this.hasPrev = false; this.cv = cvState(); this.cvOv = cvState(); // (the curves: the speed the body has, what this play of a clip adds)
   }
-  play(clip, speed = 1) { copyPose(this.pose, this.clipStart); this.clip = clip; this.clipT = 0; this.speed = speed; this.proc = null; this.done = false; if (curvesOn()) cvBegin(this.cv, clip, this.clipStart, this.vel); }
+  play(clip, speed = 1) { copyPose(this.pose, this.clipStart); this.clip = clip; this.clipT = 0; this.speed = speed; this.proc = null; this.done = false; cvBegin(this.cv, clip, this.clipStart, this.vel); }
   setProc(fn, blend = 0.12) {
     if (this.proc === fn && !this.clip) return;
     copyPose(this.pose, this.procFrom); this.proc = fn; this.clip = null; this.procBlend = 0; this.procBlendDur = blend; this.done = true;
   }
-  playOverlay(clip) { copyPose(this.pose, this.ovStart); this.overlay = clip; this.ovT = 0; this.ovW = 1; if (curvesOn()) cvBegin(this.cvOv, clip, this.ovStart, this.vel); }
+  playOverlay(clip) { copyPose(this.pose, this.ovStart); this.overlay = clip; this.ovT = 0; this.ovW = 1; cvBegin(this.cvOv, clip, this.ovStart, this.vel); }
   // the pose of a clip at t, from the pose it started in. st: what this play adds (an Animator's); without one, a start from rest
   static evalClip(clip, t, start, out, st) {
-    if (!curvesOn()) return Animator.evalSegments(clip, t, start, out);
     const keys = clip.keys, n = keys.length;
     if (t >= keys[n - 1].t) return copyPose(poseArt(keys[n - 1].p), out);
     if (!st || st.clip !== clip || st.C !== clip._cv || st.C.polish !== cvPolish()) st = cvBegin(_cvTmp, clip, start, _cvZero);
@@ -215,25 +190,6 @@ class Animator {
         const f = d[o + 2] + (d[o + 4] - d[o + 2]) * s, q = d[o + 3] + (d[o + 5] - d[o + 3]) * s, ref = out[c1], an = Math.atan2(q, f);
         out[c0] = Math.hypot(f, q); out[c1] = an + 2 * Math.PI * Math.round((ref - an) / (2 * Math.PI));
       }
-    }
-    return out;
-  }
-  // the evaluator before the curves (2026-10-07): each stretch eased on its own, from rest to rest. "Motion curves" off.
-  static evalSegments(clip, t, start, out) {
-    const keys = clip.keys;
-    if (t >= keys[keys.length - 1].t) return copyPose(poseArt(keys[keys.length - 1].p), out);
-    let prevP = start, prevT = 0, k = 0;
-    while (k < keys.length && keys[k].t <= t) { prevP = poseArt(keys[k].p); prevT = keys[k].t; k++; }
-    const key = keys[k], span = key.t - prevT || 1e-4, u = clamp01((t - prevT) / span);
-    const ease = Ease[key.e || 'inOutSine'], chain = key.chain || 0, target = poseArt(key.p);
-    for (const c of CHANNELS) {
-      let uc = u;
-      if (chain) { const dl = CHAIN[c] * chain; uc = clamp01((u - dl) / (1 - dl)); }
-      out[c] = prevP[c] + (target[c] - prevP[c]) * ease(uc);
-    }
-    if (!clip.spin && Math.abs(key.p.yaw + key.p.cYaw - prevP.yaw - prevP.cYaw) < 0.52 && Animator.bladeArc) {
-      const ub = chain ? clamp01((u - CHAIN.bY * chain) / (1 - CHAIN.bY * chain)) : u;
-      arcBlade(prevP.bY, prevP.bP, key.p.bY, key.p.bP, ease(ub), out);
     }
     return out;
   }

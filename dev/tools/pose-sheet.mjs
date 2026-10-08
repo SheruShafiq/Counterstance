@@ -16,7 +16,6 @@ import { R, clipInfo, sample, solve, loc, analyse, deg, JOINTS } from './pose-li
 import { renderHTML, SHOTS } from '../headless.mjs';
 
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
-if (args.includes('--old')) R.Animator.curves = false; // the evaluator before the curves (Try options → Motion curves off; CS-207, 2026-10-07)
 const name = args.find((a, i) => !a.startsWith('--') && (i === 0 || !['--build', '--frames', '--out'].includes(args[i - 1])));
 if (!name) { console.error('usage: node dev/tools/pose-sheet.mjs <clip | A.POSE,A.POSE> [--frames N] [--build vee|clyde|player] [--out name]'); process.exit(2); }
 

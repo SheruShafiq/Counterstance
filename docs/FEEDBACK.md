@@ -4,6 +4,14 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-08 (in chat, morning): the evaluator kept, the cleanup, Vee's sprint
+
+| # | The user | Status |
+|---|---|---|
+| FB-460 | "1) Keep" (the evaluator, the motion curves) | **approved** (BOARD §5); the old evaluator, its Try row, the tools' --old and the check's other half deleted the same morning |
+| FB-461 | "2) Can't tell" (the options cleanup: nothing should look or feel different) | **noted**: the right answer; the body hashes and the fingerprint said the same |
+| FB-462 | "3) Not a fan of new Vee's sprint, I like her accelerated steps, now her speed isn't sold as well... and I want more cooler poses, like naruto run or something similar from Demon slayer at high speed, whatever anime characters do at high speed running." | **handed to the CS-222 session** (its FB-417 rebuild, CS-207; it agreed the cadence sold the speed): the accelerated steps back, the pose at top speed from the references (Naruto's run: the arms trailing, the torso low and forward; Demon Slayer's sprints: the lean, the feet barely touching, ghosts and dust), as options to switch between, researched first; after Vee's flourishes |
+
 ## 2026-10-08 (in chat): Earth too much, the Cyberpunk HUD per hero, colour, animation everywhere, settings at a glance
 
 | # | The user | Status |

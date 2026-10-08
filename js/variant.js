@@ -15,12 +15,7 @@ const Variant = {
   defs: {
     // (the cleanup of 2026-10-07, the user: "Go for it, clean up": the six hidden design rows and their losing code went (the old outfits,
     // the suit as tubes, Clyde's old bodies, the hit frame and the blade's path), and the two picked rows (Reactive everything, Speed hits:
-    // on, their off paths gone). What stays is unpicked: Clyde's kit ("good and wip") and the curves (until the approved moves are played on them))
-    curves: {
-      group: 'both', def: 'on', name: 'Motion curves', short: 'curves',
-      opts: [['off', 'as before', "every key a full stop: each stretch of a move eases from rest to rest, so the blade is nearly still at the contact and a cancel drops the body's speed for a frame"],
-        ['on', 'curves through the keys (new)', "one curve through every key: the body keeps its speed through a passing key and stops only where it turns back or holds; a cancel carries its speed into the next move; the blade and the hands travel their own paths (an overhead over the top). The keys, their timing and what hits are unchanged"]],
-    },
+    // on, their off paths gone). What stays is unpicked: Clyde's kit ("good and wip"); the curves row went 2026-10-08, "Keep")
     parryDark: { // (2026-10-08, the user: "I think we make the parry too dark, or darkness is prolonged for too long, I still can't make heads or tails of how Clyde parries each hit")
       group: 'both', def: 'short', name: 'Parry darkness', short: 'parry dark',
       opts: [['long', 'as it was', 'every parry drops the world to almost black for half a second (a heavy one most of a second), and a flurry is fought in the dark'],
