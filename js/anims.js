@@ -362,9 +362,13 @@ const GAITS = [
   { v: 17, A: 0.5, duty: 0.16, lift: 0.5, over: 0.24, bob: -0.04, fly: 0.12, hy: -0.03, off: -0.04 },
   { v: 30, A: 0.55, duty: 0.1, lift: 0.52, over: 0.26, bob: -0.03, fly: 0.15, hy: -0.02, off: -0.04 },
 ];
+// the rush's fast steps, back (2026-10-08, the user: "Not a fan of new Vee's sprint, I like her accelerated steps, now her speed isn't sold
+// as well"): the Iansan row as it was, ~9.5 steps/s at 17 m/s and climbing; for the anime poses (rushStyle), the bounding rows for 'bound'
+const GAITS_FAST = [...GAITS.slice(0, 4), { v: 17, A: 0.3, duty: 0.17, lift: 0.46, over: 0.2, bob: -0.04, fly: 0.05, hy: -0.05, off: -0.06 }];
+const rushStyle = () => (typeof Variant !== 'undefined' && Variant.defs.veeRush ? Variant.get('veeRush') : 'naruto'); // (Try options → Vee → Charged sprint)
 const _gait = {};
 function gaitAt(v) {
-  const G = GAITS; let a = G[0], b = G[0], u = 0;
+  const G = v > 10.5 && rushStyle() !== 'bound' ? GAITS_FAST : GAITS; let a = G[0], b = G[0], u = 0;
   if (v >= G[G.length - 1].v) a = b = G[G.length - 1];
   else for (let i = 0; i < G.length - 1; i++) if (v < G[i + 1].v) { a = G[i]; b = G[i + 1]; u = clamp01((v - a.v) / (b.v - a.v)); break; }
   for (const k in a) _gait[k] = lerp(a[k], b[k], u);
@@ -420,8 +424,19 @@ function procRun(e, out) {
 }
 // The rush: the same body, bounding (the gait table does the flight), leaning further in.
 function procRush(e, out) {
-  procRun(e, out);
-  out.lean = Math.min(out.lean, d2r(26)) + (e.rushCharge || 0) * 0.08; out.hdP = -out.lean * 0.45; // (upright enough to bound: ~45-50° read as ducked, FB-417)
+  procRun(e, out); const st = rushStyle();
+  if (st === 'bound') { out.lean = Math.min(out.lean, d2r(26)) + (e.rushCharge || 0) * 0.08; out.hdP = -out.lean * 0.45; return out; } // (upright enough to bound: ~45-50° read as ducked, FB-417)
+  // the anime runs at top speed (2026-10-08, the user: "I want more cooler poses, like naruto run or something similar from Demon slayer at high
+  // speed"; RESEARCH "Anime high-speed runs"): the fast steps, the head up and level with the chest pitched down, the feet whipping low
+  const sp = Math.hypot(e.vx, e.vz), k = clamp01((sp - MV.SPRINT) / 5); // (eased in as the rush builds)
+  const want = st === 'naruto'
+    ? { hy: -0.1, lean: d2r(48), cYaw: 0, rR: 0.52, aR: d2r(168), yR: -0.12, bY: d2r(180), bP: d2r(14), bR: d2r(90), grip: 0, rL: 0.52, aL: d2r(-168), yL: -0.12 } // both arms trailing straight back, the blade streaming behind
+    : { hy: -0.16, lean: d2r(42), cYaw: d2r(-14), rR: 0.2, aR: d2r(-42), yR: -0.6, bY: d2r(-168), bP: d2r(8), bR: 0, grip: 0, rL: 0.22, aL: d2r(-66), yL: -0.62 }; // thunderclap: crouched, both hands at her left hip, the hilt ready to draw
+  for (const c in want) out[c] = lerp(out[c], want[c], k);
+  out.cYaw = lerp(out.cYaw, want.cYaw, k) + out.yaw * -0.3 * (1 - k); out.hdP = -out.lean * 0.62; out.hdY = 0;
+  if (st === 'iai') { out.fRy *= 1 - 0.45 * k; out.fLy *= 1 - 0.45 * k; } // (her feet barely leave the roof)
+  if (k > 0.6 && e === Player && Settings.get('motionFx') > 0 && Time.real - (e.rushGhostAt ?? -9) > 0.05) { e.rushGhostAt = Time.real; FX.ghost(e, st === 'naruto' ? '#e8f2ff' : '#ffe6a8', 0.22 * Settings.get('motionFx'), 0.16); } // afterimages at speed
+  return out;
   return out;
 }
 // ─── how a hero carries themselves (CS-189; the user, 2026-10-03: "as expressive as possible with their movements", "Clyde hunches
