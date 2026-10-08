@@ -3370,6 +3370,8 @@ const ACTIONS = [
   ['camL', 'Turn camera left', 'Camera'], ['camR', 'Turn camera right', 'Camera'],
   ['mute', 'Mute', 'Other'],
 ];
+// what a hint calls each action on a phone (the touch buttons' names; lock is a tap on the enemy)
+const TOUCH_WORDS = { attack: 'ATTACK', parry: 'PARRY', release: 'COUNTER', dash: 'DASH', jump: 'JUMP', ability: 'ABILITY', use: 'ABILITY', reload: 'RELOAD', grapple: 'HOOK', slide: 'SLIDE', lock: 'TAP AN ENEMY', melee: 'ATTACK' };
 const DEFAULT_BINDS = {
   kb: { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', dash: 'ShiftLeft', slide: 'KeyC', grapple: 'KeyX', walk: 'AltLeft', attack: 'Mouse0', parry: 'Mouse2', release: 'KeyE', camL: 'ArrowLeft', camR: 'ArrowRight', mute: 'KeyM', ability: 'KeyQ', use: 'KeyF', lock: 'Mouse1', reload: 'KeyR', melee: 'KeyZ' }, // reload on R, grapple on X (the user, 2026-10-02: "Why's it X to reload? Make grapple X")
   // standard mapping: 0 A · 1 B · 2 X · 3 Y · 4 LB · 5 RB · 6 LT · 7 RT · 10 LS · 11 RS
@@ -3421,7 +3423,8 @@ const Input = {
     this.saveBinds();
     return owner || null;
   },
-  label(action, dev = this.lastDevice) {
+  label(action, dev) { // (dev given: that device's binding, as the rebinding screen asks)
+    if (dev === undefined) { dev = this.lastDevice; if (dev !== 'pad' && typeof Touch !== 'undefined' && Touch.on && TOUCH_WORDS[action]) return TOUCH_WORDS[action]; } // a phone shows its buttons, not keys (2026-10-08: "HOLD E" on an iPhone)
     if (dev === 'pad') { const i = this.binds.pad[action]; return i == null ? '—' : PAD_NAMES[i] || `B${i}`; }
     return keyLabel(this.binds.kb[action]);
   },
@@ -16413,23 +16416,45 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
   },
   // text on the lens: red and cyan ghosts, split further toward the screen's edges (the Kiroshi optics) and more when hurt
   iText(ctx, str, x, y, font, col, align, W, k = 1) {
+    if (this.tMin) font = font.replace(/([\d.]+)px/, (m, v) => Math.max(+v, this.tMin) + 'px'); // on a phone, no word under the floor
     ctx.font = font; ctx.textAlign = align || 'left'; const d = ((x - W / 2) / W) * 3.4 * k * (1 + this.anim.hurtT * 1.6);
     if (Math.abs(d) > 0.35) { const a0 = ctx.globalAlpha; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a0 * 0.42; ctx.fillStyle = '#ff2848'; ctx.fillText(str, x - d, y); ctx.fillStyle = '#28d8ff'; ctx.fillText(str, x + d, y); ctx.globalAlpha = a0; ctx.globalCompositeOperation = 'source-over'; }
     ctx.fillStyle = col; ctx.fillText(str, x, y); return ctx.measureText(str).width;
   },
-  iChip(ctx, t, x, y, s, bg, fg = '#000', align = 'left', px = 11) { ctx.font = `700 ${px * s}px ${RJ}`; const w = ctx.measureText(t).width + 12 * s, h = (px + 5) * s, x0 = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x; ctx.fillStyle = bg; this.iPara(ctx, x0, y - h / 2, w, h, 3 * s); ctx.fill(); ctx.fillStyle = fg; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(t, x0 + 6 * s, y + 0.5 * s); return w; },
+  iChip(ctx, t, x, y, s, bg, fg = '#000', align = 'left', px = 11) { if (this.tMin) px = Math.max(px, this.tMin / s); ctx.font = `700 ${px * s}px ${RJ}`; const w = ctx.measureText(t).width + 12 * s, h = (px + 5) * s, x0 = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x; ctx.fillStyle = bg; this.iPara(ctx, x0, y - h / 2, w, h, 3 * s); ctx.fill(); ctx.fillStyle = fg; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(t, x0 + 6 * s, y + 0.5 * s); return w; },
 
   // ── the whole of it, after the world's marks (hud.js calls it in the fixed HUD) ──
   iDraw(ctx, W, H, s, proj) {
     const dt = this.step(), boot = this.vis('iboot', Game.state === 'play', dt, 3.5), an = this.anim;
     ctx.save(); ctx.textBaseline = 'alphabetic';
     if (an.shake > 0.05) ctx.translate((Math.random() - 0.5) * 8 * s * an.shake, (Math.random() - 0.5) * 4 * s * an.shake); // a hit shakes the lens
-    this.iVitals(ctx, W, H, s, dt, boot); this.iRadar(ctx, W, H, s, dt, boot); this.iWeight(ctx, W, H, s, dt, boot, proj);
-    if (Player.def && Player.def.name === 'Clyde') this.iGun(ctx, W, H, s, dt, boot); else this.iBlade(ctx, W, H, s, dt, boot);
-    this.iNotes(ctx, W, H, s, dt);
+    const gun = () => (Player.def && Player.def.name === 'Clyde' ? this.iGun(ctx, W, H, s, dt, boot) : this.iBlade(ctx, W, H, s, dt, boot));
+    if (typeof Touch !== 'undefined' && Touch.on) { // a phone: each panel moved off the thumbs and scaled up (iTouchLay)
+      const L = this.iTouchLay(W, H, s);
+      this.iPanel(ctx, L.vitals, () => this.iVitals(ctx, W, H, s, dt, boot)); this.iPanel(ctx, L.radar, () => this.iRadar(ctx, W, H, s, dt, boot));
+      this.iPanel(ctx, L.weight, () => this.iWeight(ctx, W, H, s, dt, boot, proj)); this.iPanel(ctx, L.blade, gun); this.iPanel(ctx, L.notes, () => this.iNotes(ctx, W, H, s, dt));
+    } else { this.iVitals(ctx, W, H, s, dt, boot); this.iRadar(ctx, W, H, s, dt, boot); this.iWeight(ctx, W, H, s, dt, boot, proj); gun(); this.iNotes(ctx, W, H, s, dt); }
     if (an.hurtT > 0.02) { ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++) { const y = Math.random() * H, h = (2 + Math.random() * 10) * s; ctx.fillStyle = `rgba(255,40,72,${0.12 * an.hurtT})`; ctx.fillRect(0, y, W, h); } ctx.globalCompositeOperation = 'source-over'; } // and tears it with a few bands
     ctx.restore();
   },
+  // ── on a phone (CS-119, 2026-10-08; RESEARCH "Mobile"): the thumbs own both bottom corners, and the Weight and blade panels sat under the
+  // stick and the Parry button, their words 5 px. So each panel moves where nothing covers it (Genshin's and PUBG's vitals sit bottom
+  // centre): the vitals top left, the radar top right, the blade or the gun top centre, Weight bottom centre between the thumbs; scaled up,
+  // and no word under 10.5 px. Each: its desktop corner (from), where it goes (to), its scale (k), its size before scaling (w, h), and
+  // which corner 'to' is (right, bottom). The layout check (dev/checks.js, phoneLayout) reads it against the buttons
+  iTouchLay(W, H, s) {
+    const d = DPR, f = Math.min(1, W / (852 * d)), top = 8 * d, gun = Player.def && Player.def.name === 'Clyde' && Player.gun && typeof GUN_LADDER !== 'undefined', bw = (gun ? 270 : 250) * s, bh = (gun ? 96 : 86) * s, gw = this.iWeightGeo(W, H, s).w + 40 * s;
+    const kV = 1.3 * f, kR = 1.1 * f, kB = 1.25 * f, kW = 1.1 * f; // (f: an iPhone SE is narrower than a 15 Pro, so the panels shrink with it; their words don't)
+    return {
+      vitals: { from: [24 * s, 20 * s], to: [10 * d, top], k: kV, w: 356 * s, h: 78 * s },
+      radar: { from: [W - 34 * s, 34 * s], to: [W - 10 * d, top + 4 * d], k: kR, w: 250 * s, h: 104 * s, right: true },
+      blade: { from: [W - 24 * s, H - (gun ? 128 : 120) * s], to: [W / 2 + bw * kB / 2, top], k: kB, w: bw, h: bh, right: true },
+      weight: { from: [24 * s, H - 18 * s], to: [W * 0.44 - gw * kW / 2, H - 10 * d], k: kW, w: gw, h: 66 * s, bottom: true }, // between the thumbs, a little left of centre (the Counter button)
+      notes: { from: [W - 34 * s, H * 0.42], to: [W * 0.64, H * 0.25], k: 1.1 * f, w: 260 * s, h: 22 * s, right: true },
+    };
+  },
+  iRect(L) { return [L.to[0] - (L.right ? L.w * L.k : 0), L.to[1] - (L.bottom ? L.h * L.k : 0), L.w * L.k, L.h * L.k]; }, // on screen
+  iPanel(ctx, L, fn) { ctx.save(); ctx.translate(L.to[0], L.to[1]); ctx.scale(L.k, L.k); ctx.translate(-L.from[0], -L.from[1]); this.tL = L; this.tMin = 10.5 * DPR / L.k; fn(); ctx.restore(); this.tL = null; this.tMin = 0; },
   // ── top left: the vitals. The name, COMBAT MODE, the number, 20 cells; overheal as gold cells past the end; the state, when it matters ──
   iVitals(ctx, W, H, s, dt, boot) {
     const P = Player, pal = this.pal(), an = this.anim, now = Time.real, mh = P.maxHp, x = 34 * s + (1 - Ease.outCubic(boot)) * -60 * s, y = 34 * s, w = 280 * s, n = 20, low = P.hp < 30, beat = heartbeat() * Math.min(1, Settings.get('flashes'));
@@ -16479,7 +16504,7 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
     ctx.restore();
   },
   // spent Weight flies from these cells (hud.js's watch asks where they were)
-  iMarkLayout(d, W, H, s) { const L = this.iWeightGeo(W, H, s), out = []; for (let i = 0; i < d; i++) { const row = i < L.top ? 0 : 1 + Math.floor((i - L.top) / L.top), col = i < L.top ? i : (i - L.top) % L.top; out.push([L.x + col * (L.cw + L.gap) + L.cw / 2, L.y - row * (L.ch + 5 * s) + L.ch / 2]); } return out; },
+  iMarkLayout(d, W, H, s) { const L = this.iWeightGeo(W, H, s), out = [], T = typeof Touch !== 'undefined' && Touch.on ? this.iTouchLay(W, H, s).weight : null; for (let i = 0; i < d; i++) { const row = i < L.top ? 0 : 1 + Math.floor((i - L.top) / L.top), col = i < L.top ? i : (i - L.top) % L.top; const x = L.x + col * (L.cw + L.gap) + L.cw / 2, y = L.y - row * (L.ch + 5 * s) + L.ch / 2; out.push(T ? [(x - T.from[0]) * T.k + T.to[0], (y - T.from[1]) * T.k + T.to[1]] : [x, y]); } return out; },
   iWeightGeo(W, H, s) { const top = COUNTER_FORMS.star.debt, cw = 9 * s, gap = 3 * s; return { top, cw, gap, ch: 15 * s, x: 34 * s, y: H - 52 * s, w: top * (cw + gap) - gap }; },
   // ── bottom left: Weight. One cell a point, each Counter's stretch in its colour, a mark and a name where each begins; the ready one's
   // key and name; the overflow past the Star in white-hot rows above; every gain flies in from you, every spend flies off; the ability ──
@@ -16501,18 +16526,18 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
     ctx.textBaseline = 'alphabetic'; forms.forEach((f, i) => { const fx = x + (COUNTER_FORMS[f].debt - 1) * (G.cw + G.gap) + G.cw, on = i === cur, nxt = i === cur + 1, past = i < cur; ctx.fillStyle = FORM_COL[f]; ctx.globalAlpha = v * (on || past ? 1 : nxt ? 0.75 : 0.35); ctx.fillRect(fx + 1 * s, G.y - 3 * s, 1.5 * s, G.ch + 6 * s); }); ctx.globalAlpha = v; // where each Counter begins
     { let lx = x; if (cur >= 0) lx += this.iText(ctx, this.formName(forms[cur]), lx, G.y + G.ch + 13 * s, `700 ${9.5 * s}px ${RJ}`, FORM_COL[forms[cur]], 'left', W) + 10 * s; if (nx) this.iText(ctx, `NEXT ${this.formName(nx)} +${COUNTER_FORMS[nx].debt - d}`, lx, G.y + G.ch + 13 * s, `600 ${9.5 * s}px ${RJ}`, 'rgba(246,236,232,0.55)', 'left', W); } // the one you have, and the next, on one line
     const wv = this.num('iwt', d, dt, 16), pul = Math.max(c.iwPulse || 0, wv.dir > 0 ? wv.k * 0.6 : 0); c.iwPulse = Math.max(0, (c.iwPulse || 0) - dt * 4);
-    const hy = G.y - rowsUp * (G.ch + 5 * s) - 10 * s; this.iText(ctx, 'WEIGHT', x, hy, `600 ${11 * s}px ${RJ}`, pal.weight, 'left', W);
-    ctx.save(); ctx.translate(x + 54 * s, hy + 2 * s); ctx.scale(1 + pul * 0.3, 1 + pul * 0.3); this.iText(ctx, wv.str, 0, 0, `700 ${22 * s}px ${RJ}`, pul > 0.05 ? mixHex(pal.weight, '#ffffff', pul) : cur >= 0 ? pal.weight : pal.text, 'left', W); ctx.restore();
-    c.wValX = x + 64 * s; c.wValY = hy - 8 * s;
-    if (cur >= 0) { const br = 0.75 + 0.25 * Math.sin(now * 5); ctx.globalAlpha = v * br; this.iChip(ctx, `HOLD ${Input.label('release')} · ${this.formName(forms[cur])}`, x + G.w + 20 * s, hy - 4 * s, s, FORM_COL[forms[cur]], '#000', 'right', 11); ctx.globalAlpha = v; }
+    const hy = G.y - rowsUp * (G.ch + 5 * s) - 10 * s, lw = this.iText(ctx, 'WEIGHT', x, hy, `600 ${11 * s}px ${RJ}`, pal.weight, 'left', W), nx0 = x + Math.max(54 * s, lw + 8 * s); // (past the word, however big the phone's floor made it)
+    ctx.save(); ctx.translate(nx0, hy + 2 * s); ctx.scale(1 + pul * 0.3, 1 + pul * 0.3); this.iText(ctx, wv.str, 0, 0, `700 ${22 * s}px ${RJ}`, pul > 0.05 ? mixHex(pal.weight, '#ffffff', pul) : cur >= 0 ? pal.weight : pal.text, 'left', W); ctx.restore();
+    c.wValX = nx0 + 10 * s; c.wValY = hy - 8 * s;
+    if (cur >= 0) { const br = 0.75 + 0.25 * Math.sin(now * 5); ctx.globalAlpha = v * br; this.iChip(ctx, `HOLD ${Input.label('release')} · ${this.formName(forms[cur])}`, x + G.w + 20 * s, hy - 4 * s - (this.tMin ? 22 * s : 0), s, FORM_COL[forms[cur]], '#000', 'right', 11); ctx.globalAlpha = v; }
     ctx.restore();
     this.cReady(ctx, x + G.w - 40 * s, hy - 4 * s, s, (now - an.readyAt) / 0.35);
-    for (let i = this.flyers.length - 1; i >= 0; i--) { const q = this.flyers[i], u = (now - q.t) / 0.42; if (u < 0) continue; if (u >= 1) { c.iwPulse = 1; this.flyers.splice(i, 1); continue; } const ex = c.wValX, ey = c.wValY, mx = (q.x + ex) / 2 + q.a * 120 * s, my = Math.min(q.y, ey) - 90 * s; for (let k = 0; k < 5; k++) { const e = Ease.inOutCubic(Math.max(0, u - k * 0.03)), o = 1 - e, px = o * o * q.x + 2 * o * e * mx + e * e * ex, py = o * o * q.y + 2 * o * e * my + e * e * ey; ctx.globalAlpha = (1 - k / 5) * (0.4 + 0.6 * u); ctx.fillStyle = k ? pal.weight : '#fff'; const rr = (3.2 - k * 0.5) * s; ctx.fillRect(px - rr / 2, py - rr / 2, rr, rr); } ctx.globalAlpha = 1; } // a parry's Weight, flying in
+    for (let i = this.flyers.length - 1; i >= 0; i--) { const q = this.flyers[i], u = (now - q.t) / 0.42; if (u < 0) continue; if (u >= 1) { c.iwPulse = 1; this.flyers.splice(i, 1); continue; } const T = this.tL, qx = T ? (q.x - T.to[0]) / T.k + T.from[0] : q.x, qy = T ? (q.y - T.to[1]) / T.k + T.from[1] : q.y; const ex = c.wValX, ey = c.wValY, mx = (qx + ex) / 2 + q.a * 120 * s, my = Math.min(qy, ey) - 90 * s; for (let k = 0; k < 5; k++) { const e = Ease.inOutCubic(Math.max(0, u - k * 0.03)), o = 1 - e, px = o * o * qx + 2 * o * e * mx + e * e * ex, py = o * o * qy + 2 * o * e * my + e * e * ey; ctx.globalAlpha = (1 - k / 5) * (0.4 + 0.6 * u); ctx.fillStyle = k ? pal.weight : '#fff'; const rr = (3.2 - k * 0.5) * s; ctx.fillRect(px - rr / 2, py - rr / 2, rr, rr); } ctx.globalAlpha = 1; } // a parry's Weight, flying in
     this.iAbility(ctx, W, H, s, dt, boot, x, hy - 30 * s);
   },
   // the ready ability over Weight: its mark, its name, its cost as cells (lit as far as your Weight covers it), tap and hold
-  iAbility(ctx, W, H, s, dt, boot, x, y) {
-    if (Game.mode === 'story' && !Settings.get('hints') || Abilities.open) return; const ab = Abilities.ab, ok = Abilities.usable(ab), pal = this.pal(), cost = ab.cost, d = Combat.debt;
+  iAbility(ctx, W, H, s, dt, boot, x, y) { // (not on a phone: the Ability button shows its Weight)
+    if (Game.mode === 'story' && !Settings.get('hints') || Abilities.open || (typeof Touch !== 'undefined' && Touch.on)) return; const ab = Abilities.ab, ok = Abilities.usable(ab), pal = this.pal(), cost = ab.cost, d = Combat.debt;
     ctx.save(); ctx.globalAlpha = boot * (ok ? 1 : 0.5); const bx = x, by = y - 22 * s, sz = 24 * s;
     ctx.fillStyle = 'rgba(2,2,5,0.5)'; this.iPara(ctx, bx, by, sz, sz, 5 * s); ctx.fill(); ctx.strokeStyle = ab.color; ctx.lineWidth = Math.max(1, 1.2 * s); ctx.stroke();
     ctx.textBaseline = 'middle'; this.iText(ctx, this.glyph(ab), bx + sz / 2 + 2.5 * s, by + sz / 2 + 1 * s, `700 ${12 * s}px ${MONO}`, ab.color, 'center', W);
@@ -22930,6 +22955,7 @@ const TOUCH_ICONS = { // 24×24, stroked
   finish: '<path d="M5 5l14 14M19 5L5 19"/><circle cx="12" cy="12" r="9.5"/>',
   dive: '<path d="M12 3v14"/><path d="M6 12l6 7 6-7"/><path d="M5 22h14"/>',
   stand: '<path d="M12 21V7"/><path d="M6 12l6-6 6 6"/>',
+  reload: '<path d="M19 12a7 7 0 1 1-2.05-4.95"/><path d="M19 4.5V8h-3.5"/>',
   pause: '<path d="M8 5v14M16 5v14"/>',
   fs: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
 };
@@ -22940,6 +22966,8 @@ const TOUCH_LAYOUT = {
   classic: [['parry', 'Parry', 72, 80, 100, '#8ff4ff'], ['attack', 'Attack', 192, 58, 90, '#f4efe4'], ['jump', 'Jump', 64, 204, 70, '#f4efe4'], ['dash', 'Dash', 172, 176, 64, '#f4efe4'],
     ['slide', 'Slide', 296, 40, 58, '#f4efe4'], ['release', 'Counter', 282, 126, 58, '#ffcf5a'], ['ability', 'Ability', 158, 276, 54, '#8fffc8'], ['grapple', 'Hook', 64, 306, 54, '#bfe0ff'], ['lock', 'Lock', 260, 236, 50, '#ff5a6e']],
 };
+// a hero's own buttons, added to the scheme's (Clyde's active reload had no button on a phone: 2026-10-08, CS-119)
+const TOUCH_EXTRA = { Clyde: { modern: [['reload', 'Reload', 270, 236, 56, '#ffb347']], classic: [['reload', 'Reload', 360, 190, 56, '#ffb347']] } };
 const TOUCH_PRESETS = { // what each scheme switches on (each stays its own switch after)
   modern: { tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true },
   classic: { tParry: 0, tCamera: false, tLock: false, tSprint: false, tGrapple: false, tAutoCombo: false, tAutoCounter: false },
@@ -22972,7 +23000,16 @@ const Touch = {
     const pad = Input.pad, pr = PAD[kind];
     if (pr && pad && pad.vibrationActuator && Settings.get('tVibe') !== false) try { pad.vibrationActuator.playEffect('dual-rumble', { duration: pr[0], weakMagnitude: pr[1], strongMagnitude: pr[2] }); } catch (e) { /* no rumble */ }
   },
-  buzz(ms = 8) { if (this.on && Settings.get('tVibe') && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { /* not here */ } }, // Android; an iPhone's browser has no vibration
+  buzz(ms = 8) {
+    if (!this.on || !Settings.get('tVibe')) return;
+    if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) { /* not here */ } return; } // Android
+    // an iPhone's Safari has no vibration, but clicking a switch's label ticks the Taptic Engine (Safari 17.4+; RESEARCH "Mobile").
+    // One strength only, so a pattern becomes a tick at the start of each of its pulses: a heavy parry knocks twice (2026-10-08)
+    if (!this.isIOS()) return;
+    if (!this.tick) { const l = document.createElement('label'); l.setAttribute('aria-hidden', 'true'); l.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none'; l.innerHTML = '<input type="checkbox" switch tabindex="-1">'; document.body.appendChild(l); this.tick = l; }
+    const tick = () => { const now = performance.now(); if (now - (this.tickAt || 0) < 35) return; this.tickAt = now; try { this.tick.click(); } catch (e) { /* not here */ } };
+    if (Array.isArray(ms)) { let t = 0; ms.forEach((d, i) => { if (!(i % 2)) { if (t) setTimeout(tick, t); else tick(); } t += d; }); } else tick();
+  },
 
   init() {
     this.build();
@@ -23021,8 +23058,9 @@ const Touch = {
         box-shadow: inset 0 0 0 1.5px rgba(244,239,228,calc(0.34 * var(--to))), inset 0 -6px 12px rgba(0,0,0,0.25), 0 6px 18px rgba(0,0,0,0.35);
         color: rgba(244,239,228,calc(0.95 * var(--to))); }
       #touch .tb::before { content: ""; position: absolute; inset: calc(-10px * var(--ts)); border-radius: 50%; } /* a hit area bigger than it looks */
-      #touch .tb svg.ic { width: 40%; height: 40%; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; margin-top: -10%; }
-      #touch .tb .lb { position: absolute; bottom: 15%; left: 4%; right: 4%; text-align: center; font: 600 calc(min(8px, var(--s) * 0.13) * var(--ts))/1 var(--mono, monospace); letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.75; white-space: nowrap; overflow: hidden; }
+      #touch .tb svg.ic { width: 44%; height: 44%; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; } /* icons only, as every phone game does: 7 px words were unreadable (2026-10-08) */
+      #touch .tb .lb { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); padding: 3px 7px; border-radius: 3px; background: color-mix(in srgb, var(--acc) 85%, black); color: #000; font: 700 11px/1 var(--mono, monospace); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }
+      #touch .tb .lb.show { opacity: 1; transition: none; }
       #touch .tb .mt { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); pointer-events: none; }
       #touch .tb .mt circle { fill: none; stroke-width: 3; }
       #touch .tb .mt .bg { stroke: rgba(244,239,228,0.1); }
@@ -23037,7 +23075,7 @@ const Touch = {
       @keyframes t-warn { from { box-shadow: inset 0 0 0 2px #ff2d4a, 0 0 10px rgba(255,45,74,0.5); } to { box-shadow: inset 0 0 0 3px #ff2d4a, 0 0 34px rgba(255,45,74,0.95); } }
       #touch .tb.flip .ic { animation: t-flip 0.22s ease; }
       @keyframes t-flip { from { transform: scale(0.4) rotate(-40deg); opacity: 0; } to { transform: none; opacity: 1; } }
-      #touch .tb .wt { position: absolute; top: 12%; right: 16%; font: 400 calc(11px * var(--ts))/1 var(--num, sans-serif); color: var(--acc); }
+      #touch .tb .wt { position: absolute; top: 8%; right: 10%; font: 700 max(11px, calc(12px * var(--ts)))/1 var(--num, sans-serif); color: var(--acc); }
       #touch .sm { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 96px); width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: rgba(12,10,16,0.55); box-shadow: inset 0 0 0 1px rgba(244,239,228,0.3); color: rgba(244,239,228,0.85); }
       #touch .sm svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
       #touch .sm.on { background: rgba(255,45,74,0.5); }
@@ -23055,7 +23093,7 @@ const Touch = {
       #t-abil { position: fixed; inset: 0; z-index: 21; display: none; pointer-events: none; }
       #t-abil.live { display: block; }
       #t-abil .ab { position: absolute; width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%; pointer-events: auto; display: grid; place-items: center; text-align: center; background: radial-gradient(circle at 50% 35%, rgba(40,32,48,0.92), rgba(9,7,13,0.92) 72%); box-shadow: inset 0 0 0 2px var(--c), 0 6px 18px rgba(0,0,0,0.4); color: var(--c); font: 400 26px/1 var(--num, sans-serif); touch-action: none; transition: transform 0.12s ease; }
-      #t-abil .ab small { display: block; font: 600 8px/1.2 var(--mono, monospace); letter-spacing: 0.1em; color: #f4efe4; margin-top: 3px; }
+      #t-abil .ab small { display: block; font: 600 11px/1.2 var(--mono, monospace); letter-spacing: 0.1em; color: #f4efe4; margin-top: 3px; }
       #t-abil .ab.off { opacity: 0.35; }
       #t-abil .ab.sel { transform: scale(1.14); box-shadow: inset 0 0 0 3px var(--c), 0 0 24px var(--c); }
       #t-abil .arr { position: absolute; top: 50%; width: 56px; height: 56px; margin-top: -28px; border-radius: 50%; pointer-events: auto; display: grid; place-items: center; background: rgba(12,10,16,0.85); box-shadow: inset 0 0 0 1px rgba(244,239,228,0.4); color: #f4efe4; font: 600 22px/1 var(--mono, monospace); touch-action: none; }
@@ -23067,7 +23105,7 @@ const Touch = {
       #t-scheme .card { all: unset; box-sizing: border-box; cursor: pointer; padding: 18px; border-radius: 6px; background: rgba(18,15,24,0.95); box-shadow: inset 0 0 0 1.5px rgba(244,239,228,0.25); display: grid; gap: 8px; align-content: start; }
       #t-scheme .card.rec { box-shadow: inset 0 0 0 2px #ff2d4a; }
       #t-scheme .card b { font: 400 30px/1 var(--num, sans-serif); letter-spacing: 0.06em; color: #f4efe4; }
-      #t-scheme .card i { font: normal 600 10px/1 var(--mono, monospace); letter-spacing: 0.2em; color: #ff2d4a; text-transform: uppercase; }
+      #t-scheme .card i { font: normal 600 11px/1 var(--mono, monospace); letter-spacing: 0.2em; color: #ff2d4a; text-transform: uppercase; }
       #t-scheme .card span { font: 12px/1.5 var(--mono, monospace); color: rgba(244,239,228,0.72); }
       #t-scheme p { margin: 0; text-align: center; font: 11px/1.4 var(--mono, monospace); color: rgba(244,239,228,0.5); }
       #rotate { position: fixed; inset: 0; z-index: 60; display: none; place-items: center; background: #07060a; color: #f4efe4; font: 600 13px/1.6 var(--mono, monospace); letter-spacing: 0.2em; text-transform: uppercase; text-align: center; padding: 24px; }
@@ -23123,16 +23161,21 @@ const Touch = {
     this.layout();
   },
   place(n, x, y) { n.style.left = x + 'px'; n.style.top = y + 'px'; },
+  buttons(scheme = this.scheme, hero = Player.def && Player.def.name) { const x = TOUCH_EXTRA[hero]; return x ? TOUCH_LAYOUT[scheme].concat(x[scheme]) : TOUCH_LAYOUT[scheme]; },
+  // where each button sits on a screen of vw × vh CSS px (no safe area): [action, cx, cy, radius]. The layout check reads it
+  rects(vw, vh, scheme = this.scheme, hero) { const ts = Settings.get('tSize') * clamp(Math.min(vh, vw) / 430, 0.72, 1.15); return this.buttons(scheme, hero).map(([a, , r, b, sz]) => [a, vw - r * ts, vh - b * ts, Math.max(44, sz * ts) / 2]); },
   // (re)build the buttons for the scheme
   layout() {
     const el = this.el; el.textContent = ''; this.btn = {};
     el.insertAdjacentHTML('beforeend', '<div class="stick-hint"></div><div class="stick-base"></div><div class="stick-knob"></div>');
     this.hint = el.querySelector('.stick-hint'); this.base = el.querySelector('.stick-base'); this.knob = el.querySelector('.stick-knob');
-    for (const [a, label, r, b, s, acc] of TOUCH_LAYOUT[this.scheme]) {
+    this.hero = Player.def && Player.def.name;
+    for (const [a, label, r, b, s, acc] of this.buttons()) {
       const d = document.createElement('div'); d.className = 'tb' + (acc !== '#f4efe4' ? ' acc' : ''); d.dataset.a = a;
       d.style.cssText = `right:calc(env(safe-area-inset-right, 0px) + ${r}px * var(--ts));bottom:calc(env(safe-area-inset-bottom, 0px) + ${b}px * var(--ts));--s:${s}px;--acc:${acc}`;
-      const meter = a === 'release' || a === 'dash' || a === 'ability' ? `<svg class="mt" viewBox="0 0 40 40"><circle class="bg" cx="20" cy="20" r="18.5"/><circle class="fg" cx="20" cy="20" r="18.5" stroke-dasharray="116.2" stroke-dashoffset="116.2"/></svg>` : '';
-      d.innerHTML = `${meter}<svg class="ic" viewBox="0 0 24 24">${TOUCH_ICONS[a === 'context' ? 'grapple' : a]}</svg><span class="lb">${label}</span>${a === 'ability' ? '<span class="wt"></span>' : ''}`;
+      const meter = a === 'release' || a === 'dash' || a === 'ability' || a === 'reload' ? `<svg class="mt" viewBox="0 0 40 40"><circle class="bg" cx="20" cy="20" r="18.5"/><circle class="fg" cx="20" cy="20" r="18.5" stroke-dasharray="116.2" stroke-dashoffset="116.2"/></svg>` : '';
+      d.setAttribute('aria-label', label); 
+      d.innerHTML = `${meter}<svg class="ic" viewBox="0 0 24 24">${TOUCH_ICONS[a === 'context' ? 'grapple' : a]}</svg>${a === 'context' ? '<span class="lb"></span>' : ''}${a === 'ability' ? '<span class="wt"></span>' : ''}`;
       el.appendChild(d); this.btn[a] = d; this.wireButton(d, a);
     }
     for (const [k, left] of [['pause', 14], ['fs', 62]]) {
@@ -23264,7 +23307,7 @@ const Touch = {
     } else if (this.btn.attack) this.btn.attack.classList.remove('dim');
     // Modern's tap on Counter: gathering for you, then letting go
     // a failsafe: a held move with no thumb on any button (a lost pointer-up) is let go after a moment
-    if (!this.el.querySelector('.tb.on')) { this.idleHeldT = (this.idleHeldT || 0) + dt; if (this.idleHeldT > 0.25) for (const k of ['slide', 'attack', 'parry', 'dash', 'jump', 'grapple', 'lock']) if (Input.touchHeld.has(k)) { Input.touchHeld.delete(k); Input.release(k); } } else this.idleHeldT = 0;
+    if (!this.el.querySelector('.tb.on')) { this.idleHeldT = (this.idleHeldT || 0) + dt; if (this.idleHeldT > 0.25) for (const k of ['slide', 'attack', 'parry', 'dash', 'jump', 'grapple', 'lock', 'reload']) if (Input.touchHeld.has(k)) { Input.touchHeld.delete(k); Input.release(k); } } else this.idleHeldT = 0;
     if (this.autoCounter > 0) { this.autoCounter -= dt; if (this.autoCounter <= 0 || (P.state !== 'gather' && this.autoCounter < 0.8)) { this.autoCounter = 0; Input.touchHeld.delete('release'); Input.release('release'); } }
     // the parry button flashes when a blow is on its way to you
     if (this.btn.parry) { const k = this.threat(), b = this.btn.parry; b.classList.toggle('warn', !!k); b.classList.toggle('w-heavy', k === 'heavy'); b.classList.toggle('w-pierce', k === 'pierce'); if (k === 'pierce' && this.lastThreat !== 'pierce') this.buzz(12); this.lastThreat = k; }
@@ -23273,14 +23316,22 @@ const Touch = {
     this.meter('dash', 1 - (P.dashCD || 0) / MV.DASH_CD);
     this.meter('ability', Math.min(1, Combat.debt / 12)); const wt = this.btn.ability && this.btn.ability.querySelector('.wt'); if (wt) { const s = String(Combat.debt); if (wt.textContent !== s) wt.textContent = s; }
     if (this.btn.lock) this.btn.lock.classList.toggle('on', !!P.hardLock);
+    if ((P.def && P.def.name) !== this.hero) this.layout();
+    if (this.btn.reload) { // Clyde's reload: the ring is the reload's progress, and the button glows gold in its window (press it then)
+      const G = P.gun, S = G && typeof GUN_LADDER !== 'undefined' && GUN_LADDER[G.ladder], b = this.btn.reload, rel = G && G.rel > 0, u = rel ? 1 - G.rel / G.relDur : 0;
+      const gold = rel && !G.tried && u >= GUN.SWEET[0] && u <= GUN.SWEET[1]; b.classList.toggle('warn', gold); b.classList.toggle('w-heavy', gold);
+      if (gold && !this.goldWas) this.buzz(10); this.goldWas = gold;
+      this.meter('reload', rel ? u : 0); b.classList.toggle('dim', !rel && !!(G && S && G.ammo >= (S.mag || 1)));
+    }
     // the context button
     if (this.btn.context && (this.ctxT = (this.ctxT || 0) - dt) <= 0) {
       this.ctxT = 0.12;
       const [k, label] = this.context();
       if (k !== this.ctxKind) {
         this.ctxKind = k; const b = this.btn.context;
-        b.querySelector('.ic').innerHTML = TOUCH_ICONS[k]; b.querySelector('.lb').textContent = label;
+        b.querySelector('.ic').innerHTML = TOUCH_ICONS[k]; const lb = b.querySelector('.lb'); lb.textContent = label;
         b.classList.remove('flip'); void b.offsetWidth; b.classList.add('flip');
+        if (k !== 'grapple') { lb.classList.add('show'); clearTimeout(this.lbT); this.lbT = setTimeout(() => lb.classList.remove('show'), 1600); } else lb.classList.remove('show'); // the word, only while it's new
         b.style.setProperty('--acc', { revive: '#ff8fb0', finish: '#ffcf5a', dive: '#ffd9a0', slide: '#f4efe4', stand: '#f4efe4', grapple: '#bfe0ff' }[k]);
       }
       this.btn.context.classList.toggle('dim', k === 'grapple' && (P.grappleCharge <= 0 || P.state === 'grapple'));
