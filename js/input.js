@@ -15,6 +15,8 @@ const ACTIONS = [
   ['camL', 'Turn camera left', 'Camera'], ['camR', 'Turn camera right', 'Camera'],
   ['mute', 'Mute', 'Other'],
 ];
+// what a hint calls each action on a phone (the touch buttons' names; lock is a tap on the enemy)
+const TOUCH_WORDS = { attack: 'ATTACK', parry: 'PARRY', release: 'COUNTER', dash: 'DASH', jump: 'JUMP', ability: 'ABILITY', use: 'ABILITY', reload: 'RELOAD', grapple: 'HOOK', slide: 'SLIDE', lock: 'TAP AN ENEMY', melee: 'ATTACK' };
 const DEFAULT_BINDS = {
   kb: { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', dash: 'ShiftLeft', slide: 'KeyC', grapple: 'KeyX', walk: 'AltLeft', attack: 'Mouse0', parry: 'Mouse2', release: 'KeyE', camL: 'ArrowLeft', camR: 'ArrowRight', mute: 'KeyM', ability: 'KeyQ', use: 'KeyF', lock: 'Mouse1', reload: 'KeyR', melee: 'KeyZ' }, // reload on R, grapple on X (the user, 2026-10-02: "Why's it X to reload? Make grapple X")
   // standard mapping: 0 A · 1 B · 2 X · 3 Y · 4 LB · 5 RB · 6 LT · 7 RT · 10 LS · 11 RS
@@ -66,7 +68,8 @@ const Input = {
     this.saveBinds();
     return owner || null;
   },
-  label(action, dev = this.lastDevice) {
+  label(action, dev) { // (dev given: that device's binding, as the rebinding screen asks)
+    if (dev === undefined) { dev = this.lastDevice; if (dev !== 'pad' && typeof Touch !== 'undefined' && Touch.on && TOUCH_WORDS[action]) return TOUCH_WORDS[action]; } // a phone shows its buttons, not keys (2026-10-08: "HOLD E" on an iPhone)
     if (dev === 'pad') { const i = this.binds.pad[action]; return i == null ? '—' : PAD_NAMES[i] || `B${i}`; }
     return keyLabel(this.binds.kb[action]);
   },

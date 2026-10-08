@@ -1061,3 +1061,27 @@ check('townImpact', () => {
   TownStructure.reset();const reset=Destruct.marks.rows.length===0&&TownStructure.nodes.every(n=>n.alive);
   return {ok:caught&&travelled>8&&scar&&cleaned&&continuous&&reset,detail:'wall seams, surface scars, destroyed-owner cleanup, continuous trench, reset',data:{caught,travelled,scar,cleaned,continuous,reset}};
 });
+
+// CS-119 (2026-10-08): on a phone the HUD sat under the Parry button and the stick, and the buttons' words were 7 px ("the controls
+// ... just don't feel great, the menus, the UI"). Three iPhones sideways (SE, 15 Pro, Pro Max), both schemes, both heroes: no button on
+// another, no HUD panel under a button or on another panel or off the screen, and no touch text under 11 px.
+check('phoneLayout', () => {
+  fresh(); const tm = Settings.get('touchMode'), hero0 = Player.def.name.toLowerCase(), bad = []; Settings.set('touchMode', 1); Touch.apply(); __run(0.05);
+  const hit = (c, r, m = 2) => { const nx = clamp(c[1], r[0], r[0] + r[2]), ny = clamp(c[2], r[1], r[1] + r[3]); return Math.hypot(c[1] - nx, c[2] - ny) < c[3] + m; };
+  const over = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
+  let n = 0;
+  for (const hero of ['vee', 'clyde']) {
+    Player.setHero(hero); __run(0.05);
+    for (const [vw, vh] of [[667, 375], [852, 393], [932, 430]]) for (const scheme of ['modern', 'classic']) {
+      const at = `${hero} ${scheme} ${vw}×${vh}`, B = Touch.rects(vw, vh, scheme, Player.def.name), d = DPR, W = vw * d, H = vh * d, s = Math.min(H / 720, W / 1100) * Settings.get('hudScale');
+      const L = HUD.iTouchLay(W, H, s), P = Object.entries(L).map(([k, l]) => [k, HUD.iRect(l).map((v) => v / d)]);
+      for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) if (Math.hypot(B[i][1] - B[j][1], B[i][2] - B[j][2]) < B[i][3] + B[j][3]) bad.push(`${at}: ${B[i][0]} on ${B[j][0]}`);
+      for (const [k, r] of P) { n++; if (r[0] < 0 || r[1] < 0 || r[0] + r[2] > vw || r[1] + r[3] > vh) bad.push(`${at}: ${k} off screen`); for (const b of B) if (hit(b, r)) bad.push(`${at}: ${k} under ${b[0]}`); }
+      for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) if (over(P[i][1], P[j][1])) bad.push(`${at}: ${P[i][0]} on ${P[j][0]}`);
+    }
+  }
+  const small = [...document.querySelectorAll('#touch *, #t-abil *, #t-scheme *')].filter((e) => [...e.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 11).map((e) => e.className || e.tagName);
+  if (small.length) bad.push(`text under 11 px: ${[...new Set(small)].join(', ')}`);
+  Player.setHero(hero0); Settings.set('touchMode', tm); Touch.apply();
+  return { ok: !bad.length, detail: bad.length ? bad.slice(0, 6).join(' · ') + (bad.length > 6 ? ` (+${bad.length - 6})` : '') : `${n} panels against every button, 3 iPhones × 2 schemes × 2 heroes; touch text 11 px and up` };
+});

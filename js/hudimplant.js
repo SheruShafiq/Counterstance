@@ -29,23 +29,45 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
   },
   // text on the lens: red and cyan ghosts, split further toward the screen's edges (the Kiroshi optics) and more when hurt
   iText(ctx, str, x, y, font, col, align, W, k = 1) {
+    if (this.tMin) font = font.replace(/([\d.]+)px/, (m, v) => Math.max(+v, this.tMin) + 'px'); // on a phone, no word under the floor
     ctx.font = font; ctx.textAlign = align || 'left'; const d = ((x - W / 2) / W) * 3.4 * k * (1 + this.anim.hurtT * 1.6);
     if (Math.abs(d) > 0.35) { const a0 = ctx.globalAlpha; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a0 * 0.42; ctx.fillStyle = '#ff2848'; ctx.fillText(str, x - d, y); ctx.fillStyle = '#28d8ff'; ctx.fillText(str, x + d, y); ctx.globalAlpha = a0; ctx.globalCompositeOperation = 'source-over'; }
     ctx.fillStyle = col; ctx.fillText(str, x, y); return ctx.measureText(str).width;
   },
-  iChip(ctx, t, x, y, s, bg, fg = '#000', align = 'left', px = 11) { ctx.font = `700 ${px * s}px ${RJ}`; const w = ctx.measureText(t).width + 12 * s, h = (px + 5) * s, x0 = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x; ctx.fillStyle = bg; this.iPara(ctx, x0, y - h / 2, w, h, 3 * s); ctx.fill(); ctx.fillStyle = fg; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(t, x0 + 6 * s, y + 0.5 * s); return w; },
+  iChip(ctx, t, x, y, s, bg, fg = '#000', align = 'left', px = 11) { if (this.tMin) px = Math.max(px, this.tMin / s); ctx.font = `700 ${px * s}px ${RJ}`; const w = ctx.measureText(t).width + 12 * s, h = (px + 5) * s, x0 = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x; ctx.fillStyle = bg; this.iPara(ctx, x0, y - h / 2, w, h, 3 * s); ctx.fill(); ctx.fillStyle = fg; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(t, x0 + 6 * s, y + 0.5 * s); return w; },
 
   // ── the whole of it, after the world's marks (hud.js calls it in the fixed HUD) ──
   iDraw(ctx, W, H, s, proj) {
     const dt = this.step(), boot = this.vis('iboot', Game.state === 'play', dt, 3.5), an = this.anim;
     ctx.save(); ctx.textBaseline = 'alphabetic';
     if (an.shake > 0.05) ctx.translate((Math.random() - 0.5) * 8 * s * an.shake, (Math.random() - 0.5) * 4 * s * an.shake); // a hit shakes the lens
-    this.iVitals(ctx, W, H, s, dt, boot); this.iRadar(ctx, W, H, s, dt, boot); this.iWeight(ctx, W, H, s, dt, boot, proj);
-    if (Player.def && Player.def.name === 'Clyde') this.iGun(ctx, W, H, s, dt, boot); else this.iBlade(ctx, W, H, s, dt, boot);
-    this.iNotes(ctx, W, H, s, dt);
+    const gun = () => (Player.def && Player.def.name === 'Clyde' ? this.iGun(ctx, W, H, s, dt, boot) : this.iBlade(ctx, W, H, s, dt, boot));
+    if (typeof Touch !== 'undefined' && Touch.on) { // a phone: each panel moved off the thumbs and scaled up (iTouchLay)
+      const L = this.iTouchLay(W, H, s);
+      this.iPanel(ctx, L.vitals, () => this.iVitals(ctx, W, H, s, dt, boot)); this.iPanel(ctx, L.radar, () => this.iRadar(ctx, W, H, s, dt, boot));
+      this.iPanel(ctx, L.weight, () => this.iWeight(ctx, W, H, s, dt, boot, proj)); this.iPanel(ctx, L.blade, gun); this.iPanel(ctx, L.notes, () => this.iNotes(ctx, W, H, s, dt));
+    } else { this.iVitals(ctx, W, H, s, dt, boot); this.iRadar(ctx, W, H, s, dt, boot); this.iWeight(ctx, W, H, s, dt, boot, proj); gun(); this.iNotes(ctx, W, H, s, dt); }
     if (an.hurtT > 0.02) { ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++) { const y = Math.random() * H, h = (2 + Math.random() * 10) * s; ctx.fillStyle = `rgba(255,40,72,${0.12 * an.hurtT})`; ctx.fillRect(0, y, W, h); } ctx.globalCompositeOperation = 'source-over'; } // and tears it with a few bands
     ctx.restore();
   },
+  // ── on a phone (CS-119, 2026-10-08; RESEARCH "Mobile"): the thumbs own both bottom corners, and the Weight and blade panels sat under the
+  // stick and the Parry button, their words 5 px. So each panel moves where nothing covers it (Genshin's and PUBG's vitals sit bottom
+  // centre): the vitals top left, the radar top right, the blade or the gun top centre, Weight bottom centre between the thumbs; scaled up,
+  // and no word under 10.5 px. Each: its desktop corner (from), where it goes (to), its scale (k), its size before scaling (w, h), and
+  // which corner 'to' is (right, bottom). The layout check (dev/checks.js, phoneLayout) reads it against the buttons
+  iTouchLay(W, H, s) {
+    const d = DPR, f = Math.min(1, W / (852 * d)), top = 8 * d, gun = Player.def && Player.def.name === 'Clyde' && Player.gun && typeof GUN_LADDER !== 'undefined', bw = (gun ? 270 : 250) * s, bh = (gun ? 96 : 86) * s, gw = this.iWeightGeo(W, H, s).w + 40 * s;
+    const kV = 1.3 * f, kR = 1.1 * f, kB = 1.25 * f, kW = 1.1 * f; // (f: an iPhone SE is narrower than a 15 Pro, so the panels shrink with it; their words don't)
+    return {
+      vitals: { from: [24 * s, 20 * s], to: [10 * d, top], k: kV, w: 356 * s, h: 78 * s },
+      radar: { from: [W - 34 * s, 34 * s], to: [W - 10 * d, top + 4 * d], k: kR, w: 250 * s, h: 104 * s, right: true },
+      blade: { from: [W - 24 * s, H - (gun ? 128 : 120) * s], to: [W / 2 + bw * kB / 2, top], k: kB, w: bw, h: bh, right: true },
+      weight: { from: [24 * s, H - 18 * s], to: [W * 0.44 - gw * kW / 2, H - 10 * d], k: kW, w: gw, h: 66 * s, bottom: true }, // between the thumbs, a little left of centre (the Counter button)
+      notes: { from: [W - 34 * s, H * 0.42], to: [W * 0.64, H * 0.25], k: 1.1 * f, w: 260 * s, h: 22 * s, right: true },
+    };
+  },
+  iRect(L) { return [L.to[0] - (L.right ? L.w * L.k : 0), L.to[1] - (L.bottom ? L.h * L.k : 0), L.w * L.k, L.h * L.k]; }, // on screen
+  iPanel(ctx, L, fn) { ctx.save(); ctx.translate(L.to[0], L.to[1]); ctx.scale(L.k, L.k); ctx.translate(-L.from[0], -L.from[1]); this.tL = L; this.tMin = 10.5 * DPR / L.k; fn(); ctx.restore(); this.tL = null; this.tMin = 0; },
   // ── top left: the vitals. The name, COMBAT MODE, the number, 20 cells; overheal as gold cells past the end; the state, when it matters ──
   iVitals(ctx, W, H, s, dt, boot) {
     const P = Player, pal = this.pal(), an = this.anim, now = Time.real, mh = P.maxHp, x = 34 * s + (1 - Ease.outCubic(boot)) * -60 * s, y = 34 * s, w = 280 * s, n = 20, low = P.hp < 30, beat = heartbeat() * Math.min(1, Settings.get('flashes'));
@@ -95,7 +117,7 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
     ctx.restore();
   },
   // spent Weight flies from these cells (hud.js's watch asks where they were)
-  iMarkLayout(d, W, H, s) { const L = this.iWeightGeo(W, H, s), out = []; for (let i = 0; i < d; i++) { const row = i < L.top ? 0 : 1 + Math.floor((i - L.top) / L.top), col = i < L.top ? i : (i - L.top) % L.top; out.push([L.x + col * (L.cw + L.gap) + L.cw / 2, L.y - row * (L.ch + 5 * s) + L.ch / 2]); } return out; },
+  iMarkLayout(d, W, H, s) { const L = this.iWeightGeo(W, H, s), out = [], T = typeof Touch !== 'undefined' && Touch.on ? this.iTouchLay(W, H, s).weight : null; for (let i = 0; i < d; i++) { const row = i < L.top ? 0 : 1 + Math.floor((i - L.top) / L.top), col = i < L.top ? i : (i - L.top) % L.top; const x = L.x + col * (L.cw + L.gap) + L.cw / 2, y = L.y - row * (L.ch + 5 * s) + L.ch / 2; out.push(T ? [(x - T.from[0]) * T.k + T.to[0], (y - T.from[1]) * T.k + T.to[1]] : [x, y]); } return out; },
   iWeightGeo(W, H, s) { const top = COUNTER_FORMS.star.debt, cw = 9 * s, gap = 3 * s; return { top, cw, gap, ch: 15 * s, x: 34 * s, y: H - 52 * s, w: top * (cw + gap) - gap }; },
   // ── bottom left: Weight. One cell a point, each Counter's stretch in its colour, a mark and a name where each begins; the ready one's
   // key and name; the overflow past the Star in white-hot rows above; every gain flies in from you, every spend flies off; the ability ──
@@ -117,18 +139,18 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
     ctx.textBaseline = 'alphabetic'; forms.forEach((f, i) => { const fx = x + (COUNTER_FORMS[f].debt - 1) * (G.cw + G.gap) + G.cw, on = i === cur, nxt = i === cur + 1, past = i < cur; ctx.fillStyle = FORM_COL[f]; ctx.globalAlpha = v * (on || past ? 1 : nxt ? 0.75 : 0.35); ctx.fillRect(fx + 1 * s, G.y - 3 * s, 1.5 * s, G.ch + 6 * s); }); ctx.globalAlpha = v; // where each Counter begins
     { let lx = x; if (cur >= 0) lx += this.iText(ctx, this.formName(forms[cur]), lx, G.y + G.ch + 13 * s, `700 ${9.5 * s}px ${RJ}`, FORM_COL[forms[cur]], 'left', W) + 10 * s; if (nx) this.iText(ctx, `NEXT ${this.formName(nx)} +${COUNTER_FORMS[nx].debt - d}`, lx, G.y + G.ch + 13 * s, `600 ${9.5 * s}px ${RJ}`, 'rgba(246,236,232,0.55)', 'left', W); } // the one you have, and the next, on one line
     const wv = this.num('iwt', d, dt, 16), pul = Math.max(c.iwPulse || 0, wv.dir > 0 ? wv.k * 0.6 : 0); c.iwPulse = Math.max(0, (c.iwPulse || 0) - dt * 4);
-    const hy = G.y - rowsUp * (G.ch + 5 * s) - 10 * s; this.iText(ctx, 'WEIGHT', x, hy, `600 ${11 * s}px ${RJ}`, pal.weight, 'left', W);
-    ctx.save(); ctx.translate(x + 54 * s, hy + 2 * s); ctx.scale(1 + pul * 0.3, 1 + pul * 0.3); this.iText(ctx, wv.str, 0, 0, `700 ${22 * s}px ${RJ}`, pul > 0.05 ? mixHex(pal.weight, '#ffffff', pul) : cur >= 0 ? pal.weight : pal.text, 'left', W); ctx.restore();
-    c.wValX = x + 64 * s; c.wValY = hy - 8 * s;
-    if (cur >= 0) { const br = 0.75 + 0.25 * Math.sin(now * 5); ctx.globalAlpha = v * br; this.iChip(ctx, `HOLD ${Input.label('release')} · ${this.formName(forms[cur])}`, x + G.w + 20 * s, hy - 4 * s, s, FORM_COL[forms[cur]], '#000', 'right', 11); ctx.globalAlpha = v; }
+    const hy = G.y - rowsUp * (G.ch + 5 * s) - 10 * s, lw = this.iText(ctx, 'WEIGHT', x, hy, `600 ${11 * s}px ${RJ}`, pal.weight, 'left', W), nx0 = x + Math.max(54 * s, lw + 8 * s); // (past the word, however big the phone's floor made it)
+    ctx.save(); ctx.translate(nx0, hy + 2 * s); ctx.scale(1 + pul * 0.3, 1 + pul * 0.3); this.iText(ctx, wv.str, 0, 0, `700 ${22 * s}px ${RJ}`, pul > 0.05 ? mixHex(pal.weight, '#ffffff', pul) : cur >= 0 ? pal.weight : pal.text, 'left', W); ctx.restore();
+    c.wValX = nx0 + 10 * s; c.wValY = hy - 8 * s;
+    if (cur >= 0) { const br = 0.75 + 0.25 * Math.sin(now * 5); ctx.globalAlpha = v * br; this.iChip(ctx, `HOLD ${Input.label('release')} · ${this.formName(forms[cur])}`, x + G.w + 20 * s, hy - 4 * s - (this.tMin ? 22 * s : 0), s, FORM_COL[forms[cur]], '#000', 'right', 11); ctx.globalAlpha = v; }
     ctx.restore();
     this.cReady(ctx, x + G.w - 40 * s, hy - 4 * s, s, (now - an.readyAt) / 0.35);
-    for (let i = this.flyers.length - 1; i >= 0; i--) { const q = this.flyers[i], u = (now - q.t) / 0.42; if (u < 0) continue; if (u >= 1) { c.iwPulse = 1; this.flyers.splice(i, 1); continue; } const ex = c.wValX, ey = c.wValY, mx = (q.x + ex) / 2 + q.a * 120 * s, my = Math.min(q.y, ey) - 90 * s; for (let k = 0; k < 5; k++) { const e = Ease.inOutCubic(Math.max(0, u - k * 0.03)), o = 1 - e, px = o * o * q.x + 2 * o * e * mx + e * e * ex, py = o * o * q.y + 2 * o * e * my + e * e * ey; ctx.globalAlpha = (1 - k / 5) * (0.4 + 0.6 * u); ctx.fillStyle = k ? pal.weight : '#fff'; const rr = (3.2 - k * 0.5) * s; ctx.fillRect(px - rr / 2, py - rr / 2, rr, rr); } ctx.globalAlpha = 1; } // a parry's Weight, flying in
+    for (let i = this.flyers.length - 1; i >= 0; i--) { const q = this.flyers[i], u = (now - q.t) / 0.42; if (u < 0) continue; if (u >= 1) { c.iwPulse = 1; this.flyers.splice(i, 1); continue; } const T = this.tL, qx = T ? (q.x - T.to[0]) / T.k + T.from[0] : q.x, qy = T ? (q.y - T.to[1]) / T.k + T.from[1] : q.y; const ex = c.wValX, ey = c.wValY, mx = (qx + ex) / 2 + q.a * 120 * s, my = Math.min(qy, ey) - 90 * s; for (let k = 0; k < 5; k++) { const e = Ease.inOutCubic(Math.max(0, u - k * 0.03)), o = 1 - e, px = o * o * qx + 2 * o * e * mx + e * e * ex, py = o * o * qy + 2 * o * e * my + e * e * ey; ctx.globalAlpha = (1 - k / 5) * (0.4 + 0.6 * u); ctx.fillStyle = k ? pal.weight : '#fff'; const rr = (3.2 - k * 0.5) * s; ctx.fillRect(px - rr / 2, py - rr / 2, rr, rr); } ctx.globalAlpha = 1; } // a parry's Weight, flying in
     this.iAbility(ctx, W, H, s, dt, boot, x, hy - 30 * s);
   },
   // the ready ability over Weight: its mark, its name, its cost as cells (lit as far as your Weight covers it), tap and hold
-  iAbility(ctx, W, H, s, dt, boot, x, y) {
-    if (Game.mode === 'story' && !Settings.get('hints') || Abilities.open) return; const ab = Abilities.ab, ok = Abilities.usable(ab), pal = this.pal(), cost = ab.cost, d = Combat.debt;
+  iAbility(ctx, W, H, s, dt, boot, x, y) { // (not on a phone: the Ability button shows its Weight)
+    if (Game.mode === 'story' && !Settings.get('hints') || Abilities.open || (typeof Touch !== 'undefined' && Touch.on)) return; const ab = Abilities.ab, ok = Abilities.usable(ab), pal = this.pal(), cost = ab.cost, d = Combat.debt;
     ctx.save(); ctx.globalAlpha = boot * (ok ? 1 : 0.5); const bx = x, by = y - 22 * s, sz = 24 * s;
     ctx.fillStyle = 'rgba(2,2,5,0.5)'; this.iPara(ctx, bx, by, sz, sz, 5 * s); ctx.fill(); ctx.strokeStyle = ab.color; ctx.lineWidth = Math.max(1, 1.2 * s); ctx.stroke();
     ctx.textBaseline = 'middle'; this.iText(ctx, this.glyph(ab), bx + sz / 2 + 2.5 * s, by + sz / 2 + 1 * s, `700 ${12 * s}px ${MONO}`, ab.color, 'center', W);

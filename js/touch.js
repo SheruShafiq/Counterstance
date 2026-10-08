@@ -32,6 +32,7 @@ const TOUCH_ICONS = { // 24×24, stroked
   finish: '<path d="M5 5l14 14M19 5L5 19"/><circle cx="12" cy="12" r="9.5"/>',
   dive: '<path d="M12 3v14"/><path d="M6 12l6 7 6-7"/><path d="M5 22h14"/>',
   stand: '<path d="M12 21V7"/><path d="M6 12l6-6 6 6"/>',
+  reload: '<path d="M19 12a7 7 0 1 1-2.05-4.95"/><path d="M19 4.5V8h-3.5"/>',
   pause: '<path d="M8 5v14M16 5v14"/>',
   fs: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
 };
@@ -42,6 +43,8 @@ const TOUCH_LAYOUT = {
   classic: [['parry', 'Parry', 72, 80, 100, '#8ff4ff'], ['attack', 'Attack', 192, 58, 90, '#f4efe4'], ['jump', 'Jump', 64, 204, 70, '#f4efe4'], ['dash', 'Dash', 172, 176, 64, '#f4efe4'],
     ['slide', 'Slide', 296, 40, 58, '#f4efe4'], ['release', 'Counter', 282, 126, 58, '#ffcf5a'], ['ability', 'Ability', 158, 276, 54, '#8fffc8'], ['grapple', 'Hook', 64, 306, 54, '#bfe0ff'], ['lock', 'Lock', 260, 236, 50, '#ff5a6e']],
 };
+// a hero's own buttons, added to the scheme's (Clyde's active reload had no button on a phone: 2026-10-08, CS-119)
+const TOUCH_EXTRA = { Clyde: { modern: [['reload', 'Reload', 270, 236, 56, '#ffb347']], classic: [['reload', 'Reload', 360, 190, 56, '#ffb347']] } };
 const TOUCH_PRESETS = { // what each scheme switches on (each stays its own switch after)
   modern: { tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true },
   classic: { tParry: 0, tCamera: false, tLock: false, tSprint: false, tGrapple: false, tAutoCombo: false, tAutoCounter: false },
@@ -74,7 +77,16 @@ const Touch = {
     const pad = Input.pad, pr = PAD[kind];
     if (pr && pad && pad.vibrationActuator && Settings.get('tVibe') !== false) try { pad.vibrationActuator.playEffect('dual-rumble', { duration: pr[0], weakMagnitude: pr[1], strongMagnitude: pr[2] }); } catch (e) { /* no rumble */ }
   },
-  buzz(ms = 8) { if (this.on && Settings.get('tVibe') && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { /* not here */ } }, // Android; an iPhone's browser has no vibration
+  buzz(ms = 8) {
+    if (!this.on || !Settings.get('tVibe')) return;
+    if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) { /* not here */ } return; } // Android
+    // an iPhone's Safari has no vibration, but clicking a switch's label ticks the Taptic Engine (Safari 17.4+; RESEARCH "Mobile").
+    // One strength only, so a pattern becomes a tick at the start of each of its pulses: a heavy parry knocks twice (2026-10-08)
+    if (!this.isIOS()) return;
+    if (!this.tick) { const l = document.createElement('label'); l.setAttribute('aria-hidden', 'true'); l.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none'; l.innerHTML = '<input type="checkbox" switch tabindex="-1">'; document.body.appendChild(l); this.tick = l; }
+    const tick = () => { const now = performance.now(); if (now - (this.tickAt || 0) < 35) return; this.tickAt = now; try { this.tick.click(); } catch (e) { /* not here */ } };
+    if (Array.isArray(ms)) { let t = 0; ms.forEach((d, i) => { if (!(i % 2)) { if (t) setTimeout(tick, t); else tick(); } t += d; }); } else tick();
+  },
 
   init() {
     this.build();
@@ -123,8 +135,9 @@ const Touch = {
         box-shadow: inset 0 0 0 1.5px rgba(244,239,228,calc(0.34 * var(--to))), inset 0 -6px 12px rgba(0,0,0,0.25), 0 6px 18px rgba(0,0,0,0.35);
         color: rgba(244,239,228,calc(0.95 * var(--to))); }
       #touch .tb::before { content: ""; position: absolute; inset: calc(-10px * var(--ts)); border-radius: 50%; } /* a hit area bigger than it looks */
-      #touch .tb svg.ic { width: 40%; height: 40%; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; margin-top: -10%; }
-      #touch .tb .lb { position: absolute; bottom: 15%; left: 4%; right: 4%; text-align: center; font: 600 calc(min(8px, var(--s) * 0.13) * var(--ts))/1 var(--mono, monospace); letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.75; white-space: nowrap; overflow: hidden; }
+      #touch .tb svg.ic { width: 44%; height: 44%; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; } /* icons only, as every phone game does: 7 px words were unreadable (2026-10-08) */
+      #touch .tb .lb { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); padding: 3px 7px; border-radius: 3px; background: color-mix(in srgb, var(--acc) 85%, black); color: #000; font: 700 11px/1 var(--mono, monospace); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }
+      #touch .tb .lb.show { opacity: 1; transition: none; }
       #touch .tb .mt { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); pointer-events: none; }
       #touch .tb .mt circle { fill: none; stroke-width: 3; }
       #touch .tb .mt .bg { stroke: rgba(244,239,228,0.1); }
@@ -139,7 +152,7 @@ const Touch = {
       @keyframes t-warn { from { box-shadow: inset 0 0 0 2px #ff2d4a, 0 0 10px rgba(255,45,74,0.5); } to { box-shadow: inset 0 0 0 3px #ff2d4a, 0 0 34px rgba(255,45,74,0.95); } }
       #touch .tb.flip .ic { animation: t-flip 0.22s ease; }
       @keyframes t-flip { from { transform: scale(0.4) rotate(-40deg); opacity: 0; } to { transform: none; opacity: 1; } }
-      #touch .tb .wt { position: absolute; top: 12%; right: 16%; font: 400 calc(11px * var(--ts))/1 var(--num, sans-serif); color: var(--acc); }
+      #touch .tb .wt { position: absolute; top: 8%; right: 10%; font: 700 max(11px, calc(12px * var(--ts)))/1 var(--num, sans-serif); color: var(--acc); }
       #touch .sm { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 96px); width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: rgba(12,10,16,0.55); box-shadow: inset 0 0 0 1px rgba(244,239,228,0.3); color: rgba(244,239,228,0.85); }
       #touch .sm svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
       #touch .sm.on { background: rgba(255,45,74,0.5); }
@@ -157,7 +170,7 @@ const Touch = {
       #t-abil { position: fixed; inset: 0; z-index: 21; display: none; pointer-events: none; }
       #t-abil.live { display: block; }
       #t-abil .ab { position: absolute; width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%; pointer-events: auto; display: grid; place-items: center; text-align: center; background: radial-gradient(circle at 50% 35%, rgba(40,32,48,0.92), rgba(9,7,13,0.92) 72%); box-shadow: inset 0 0 0 2px var(--c), 0 6px 18px rgba(0,0,0,0.4); color: var(--c); font: 400 26px/1 var(--num, sans-serif); touch-action: none; transition: transform 0.12s ease; }
-      #t-abil .ab small { display: block; font: 600 8px/1.2 var(--mono, monospace); letter-spacing: 0.1em; color: #f4efe4; margin-top: 3px; }
+      #t-abil .ab small { display: block; font: 600 11px/1.2 var(--mono, monospace); letter-spacing: 0.1em; color: #f4efe4; margin-top: 3px; }
       #t-abil .ab.off { opacity: 0.35; }
       #t-abil .ab.sel { transform: scale(1.14); box-shadow: inset 0 0 0 3px var(--c), 0 0 24px var(--c); }
       #t-abil .arr { position: absolute; top: 50%; width: 56px; height: 56px; margin-top: -28px; border-radius: 50%; pointer-events: auto; display: grid; place-items: center; background: rgba(12,10,16,0.85); box-shadow: inset 0 0 0 1px rgba(244,239,228,0.4); color: #f4efe4; font: 600 22px/1 var(--mono, monospace); touch-action: none; }
@@ -169,7 +182,7 @@ const Touch = {
       #t-scheme .card { all: unset; box-sizing: border-box; cursor: pointer; padding: 18px; border-radius: 6px; background: rgba(18,15,24,0.95); box-shadow: inset 0 0 0 1.5px rgba(244,239,228,0.25); display: grid; gap: 8px; align-content: start; }
       #t-scheme .card.rec { box-shadow: inset 0 0 0 2px #ff2d4a; }
       #t-scheme .card b { font: 400 30px/1 var(--num, sans-serif); letter-spacing: 0.06em; color: #f4efe4; }
-      #t-scheme .card i { font: normal 600 10px/1 var(--mono, monospace); letter-spacing: 0.2em; color: #ff2d4a; text-transform: uppercase; }
+      #t-scheme .card i { font: normal 600 11px/1 var(--mono, monospace); letter-spacing: 0.2em; color: #ff2d4a; text-transform: uppercase; }
       #t-scheme .card span { font: 12px/1.5 var(--mono, monospace); color: rgba(244,239,228,0.72); }
       #t-scheme p { margin: 0; text-align: center; font: 11px/1.4 var(--mono, monospace); color: rgba(244,239,228,0.5); }
       #rotate { position: fixed; inset: 0; z-index: 60; display: none; place-items: center; background: #07060a; color: #f4efe4; font: 600 13px/1.6 var(--mono, monospace); letter-spacing: 0.2em; text-transform: uppercase; text-align: center; padding: 24px; }
@@ -225,16 +238,21 @@ const Touch = {
     this.layout();
   },
   place(n, x, y) { n.style.left = x + 'px'; n.style.top = y + 'px'; },
+  buttons(scheme = this.scheme, hero = Player.def && Player.def.name) { const x = TOUCH_EXTRA[hero]; return x ? TOUCH_LAYOUT[scheme].concat(x[scheme]) : TOUCH_LAYOUT[scheme]; },
+  // where each button sits on a screen of vw × vh CSS px (no safe area): [action, cx, cy, radius]. The layout check reads it
+  rects(vw, vh, scheme = this.scheme, hero) { const ts = Settings.get('tSize') * clamp(Math.min(vh, vw) / 430, 0.72, 1.15); return this.buttons(scheme, hero).map(([a, , r, b, sz]) => [a, vw - r * ts, vh - b * ts, Math.max(44, sz * ts) / 2]); },
   // (re)build the buttons for the scheme
   layout() {
     const el = this.el; el.textContent = ''; this.btn = {};
     el.insertAdjacentHTML('beforeend', '<div class="stick-hint"></div><div class="stick-base"></div><div class="stick-knob"></div>');
     this.hint = el.querySelector('.stick-hint'); this.base = el.querySelector('.stick-base'); this.knob = el.querySelector('.stick-knob');
-    for (const [a, label, r, b, s, acc] of TOUCH_LAYOUT[this.scheme]) {
+    this.hero = Player.def && Player.def.name;
+    for (const [a, label, r, b, s, acc] of this.buttons()) {
       const d = document.createElement('div'); d.className = 'tb' + (acc !== '#f4efe4' ? ' acc' : ''); d.dataset.a = a;
       d.style.cssText = `right:calc(env(safe-area-inset-right, 0px) + ${r}px * var(--ts));bottom:calc(env(safe-area-inset-bottom, 0px) + ${b}px * var(--ts));--s:${s}px;--acc:${acc}`;
-      const meter = a === 'release' || a === 'dash' || a === 'ability' ? `<svg class="mt" viewBox="0 0 40 40"><circle class="bg" cx="20" cy="20" r="18.5"/><circle class="fg" cx="20" cy="20" r="18.5" stroke-dasharray="116.2" stroke-dashoffset="116.2"/></svg>` : '';
-      d.innerHTML = `${meter}<svg class="ic" viewBox="0 0 24 24">${TOUCH_ICONS[a === 'context' ? 'grapple' : a]}</svg><span class="lb">${label}</span>${a === 'ability' ? '<span class="wt"></span>' : ''}`;
+      const meter = a === 'release' || a === 'dash' || a === 'ability' || a === 'reload' ? `<svg class="mt" viewBox="0 0 40 40"><circle class="bg" cx="20" cy="20" r="18.5"/><circle class="fg" cx="20" cy="20" r="18.5" stroke-dasharray="116.2" stroke-dashoffset="116.2"/></svg>` : '';
+      d.setAttribute('aria-label', label); 
+      d.innerHTML = `${meter}<svg class="ic" viewBox="0 0 24 24">${TOUCH_ICONS[a === 'context' ? 'grapple' : a]}</svg>${a === 'context' ? '<span class="lb"></span>' : ''}${a === 'ability' ? '<span class="wt"></span>' : ''}`;
       el.appendChild(d); this.btn[a] = d; this.wireButton(d, a);
     }
     for (const [k, left] of [['pause', 14], ['fs', 62]]) {
@@ -366,7 +384,7 @@ const Touch = {
     } else if (this.btn.attack) this.btn.attack.classList.remove('dim');
     // Modern's tap on Counter: gathering for you, then letting go
     // a failsafe: a held move with no thumb on any button (a lost pointer-up) is let go after a moment
-    if (!this.el.querySelector('.tb.on')) { this.idleHeldT = (this.idleHeldT || 0) + dt; if (this.idleHeldT > 0.25) for (const k of ['slide', 'attack', 'parry', 'dash', 'jump', 'grapple', 'lock']) if (Input.touchHeld.has(k)) { Input.touchHeld.delete(k); Input.release(k); } } else this.idleHeldT = 0;
+    if (!this.el.querySelector('.tb.on')) { this.idleHeldT = (this.idleHeldT || 0) + dt; if (this.idleHeldT > 0.25) for (const k of ['slide', 'attack', 'parry', 'dash', 'jump', 'grapple', 'lock', 'reload']) if (Input.touchHeld.has(k)) { Input.touchHeld.delete(k); Input.release(k); } } else this.idleHeldT = 0;
     if (this.autoCounter > 0) { this.autoCounter -= dt; if (this.autoCounter <= 0 || (P.state !== 'gather' && this.autoCounter < 0.8)) { this.autoCounter = 0; Input.touchHeld.delete('release'); Input.release('release'); } }
     // the parry button flashes when a blow is on its way to you
     if (this.btn.parry) { const k = this.threat(), b = this.btn.parry; b.classList.toggle('warn', !!k); b.classList.toggle('w-heavy', k === 'heavy'); b.classList.toggle('w-pierce', k === 'pierce'); if (k === 'pierce' && this.lastThreat !== 'pierce') this.buzz(12); this.lastThreat = k; }
@@ -375,14 +393,22 @@ const Touch = {
     this.meter('dash', 1 - (P.dashCD || 0) / MV.DASH_CD);
     this.meter('ability', Math.min(1, Combat.debt / 12)); const wt = this.btn.ability && this.btn.ability.querySelector('.wt'); if (wt) { const s = String(Combat.debt); if (wt.textContent !== s) wt.textContent = s; }
     if (this.btn.lock) this.btn.lock.classList.toggle('on', !!P.hardLock);
+    if ((P.def && P.def.name) !== this.hero) this.layout();
+    if (this.btn.reload) { // Clyde's reload: the ring is the reload's progress, and the button glows gold in its window (press it then)
+      const G = P.gun, S = G && typeof GUN_LADDER !== 'undefined' && GUN_LADDER[G.ladder], b = this.btn.reload, rel = G && G.rel > 0, u = rel ? 1 - G.rel / G.relDur : 0;
+      const gold = rel && !G.tried && u >= GUN.SWEET[0] && u <= GUN.SWEET[1]; b.classList.toggle('warn', gold); b.classList.toggle('w-heavy', gold);
+      if (gold && !this.goldWas) this.buzz(10); this.goldWas = gold;
+      this.meter('reload', rel ? u : 0); b.classList.toggle('dim', !rel && !!(G && S && G.ammo >= (S.mag || 1)));
+    }
     // the context button
     if (this.btn.context && (this.ctxT = (this.ctxT || 0) - dt) <= 0) {
       this.ctxT = 0.12;
       const [k, label] = this.context();
       if (k !== this.ctxKind) {
         this.ctxKind = k; const b = this.btn.context;
-        b.querySelector('.ic').innerHTML = TOUCH_ICONS[k]; b.querySelector('.lb').textContent = label;
+        b.querySelector('.ic').innerHTML = TOUCH_ICONS[k]; const lb = b.querySelector('.lb'); lb.textContent = label;
         b.classList.remove('flip'); void b.offsetWidth; b.classList.add('flip');
+        if (k !== 'grapple') { lb.classList.add('show'); clearTimeout(this.lbT); this.lbT = setTimeout(() => lb.classList.remove('show'), 1600); } else lb.classList.remove('show'); // the word, only while it's new
         b.style.setProperty('--acc', { revive: '#ff8fb0', finish: '#ffcf5a', dive: '#ffd9a0', slide: '#f4efe4', stand: '#f4efe4', grapple: '#bfe0ff' }[k]);
       }
       this.btn.context.classList.toggle('dim', k === 'grapple' && (P.grappleCharge <= 0 || P.state === 'grapple'));
