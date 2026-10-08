@@ -9,6 +9,8 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | # | The user | Status |
 |---|---|---|
 | FB-465 | "I want to improve the mobile experience, the controls other than the movement stick just don't feel great, the menus, the UI, the game as a whole just isn't optimized for mobile gaming at all... Perform deep research on what most popular games do and how they approach mobile ports." (Control, Genshin and HoYoverse, CoD Mobile, PUBG, Apex Legends Mobile) | **researched** RESEARCH "Mobile: how the big phone games do touch" (CS-119); measured our phone first; proposals and a question in chat (it overrides FB-443 "PC first" and the bodies-only phase); nothing built |
+| FB-466 | "I told the redesign pass to ignore mobile at the time yeah, so that we can work on it here right now." | **taken** the phone is the work of this session; FB-443 was for the other pass |
+| FB-467 | "Heroes bodies are sorted how has that not updated yet, we are currently at the animation pass. I have said it like 10 times already." | **fixed** CLAUDE.md's phase line said "the heroes' bodies, nothing else" since 2026-10-06; rewritten (the animation pass, the phone), with a rule that whoever hears a phase change rewrites it the same pass |
 
 ## 2026-10-08 (in chat, morning): the evaluator kept, the cleanup, Vee's sprint
 

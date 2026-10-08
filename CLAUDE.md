@@ -9,7 +9,7 @@ Asked / Checked / Not checked and your card moved on BOARD.md; the other docs on
 
 @AGENTS.md
 
-**Current phase (2026-10-06): the heroes' bodies, nothing else** (the user: "forget every existing feature or choice ... get the bodies
-right"). Focused single-agent passes the user can watch, no workflows. Judge every body change from six sides and in motion
-(`dev/scenarios/hero-close.js`, `feet-close.js`, `upper-body.js --arg head=1`, `hair-styles.js`), never the front alone. Try options
-stay few, by hero, in words. Where it stands and what's next: BOARD.md CS-208.
+**Current work (2026-10-08): the heroes' bodies are done; the animation pass is on (CS-207, CS-222), and the phone (CS-119) in
+its own session.** (The user, 2026-10-08: "Heroes bodies are sorted how has that not updated yet, we are currently at the animation
+pass. I have said it like 10 times already.") The bodies-only rule of 2026-10-06 is over. **Keep this line true:** whoever hears the
+phase change rewrites it in the same pass. A stale line here misleads every session that starts.
