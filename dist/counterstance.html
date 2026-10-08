@@ -3626,6 +3626,12 @@ const Variant = {
       opts: [['off', 'as before', "every key a full stop: each stretch of a move eases from rest to rest, so the blade is nearly still at the contact and a cancel drops the body's speed for a frame"],
         ['on', 'curves through the keys (new)', "one curve through every key: the body keeps its speed through a passing key and stops only where it turns back or holds; a cancel carries its speed into the next move; the blade and the hands travel their own paths (an overhead over the top). The keys, their timing and what hits are unchanged"]],
     },
+    parryDark: { // (2026-10-08, the user: "I think we make the parry too dark, or darkness is prolonged for too long, I still can't make heads or tails of how Clyde parries each hit")
+      group: 'both', def: 'short', name: 'Parry darkness', short: 'parry dark',
+      opts: [['long', 'as it was', 'every parry drops the world to almost black for half a second (a heavy one most of a second), and a flurry is fought in the dark'],
+        ['short', 'half as long (new)', 'the same black, gone in half the time: a light parry a quarter of a second, a heavy one under half'],
+        ['light', 'half as long, not as deep (new)', 'half the time, and the world keeps about a third of its light, so you see the heroes and the enemy through it']],
+    },
     clydeKit: {
       group: 'clyde', def: 'gun', name: 'Kit', short: "Clyde's kit",
       opts: [['gun', 'the gun (as he is)', 'the gun-first kit: the pistol, the ladder, his Counters'],
@@ -4371,7 +4377,7 @@ const FX = {
   impact: null, split: null, shock: null, skyTear: 0, line: null,
   speedLines: 0, speedCenter: [0, 0, 0], blur: 0, blurCenter: [0, 0, 0],
   // lights out: FX.lit is how much of the world's light is on (1 = all of it)
-  lit: 1, dark: 0, darkFloor: 0.035, darkFade: 0.3,
+  lit: 1, dark: 0, darkFloor: 0.035, darkFade: 0.3, darkLift: 0, // (darkLift: how much light a parry's dark leaves, by the Try option: deflect.js)
   sparkPos: new V3(), sparkI: 0,
 
   init() {
@@ -4665,7 +4671,7 @@ const FX = {
     if (this.shock) { this.shock.r += dtReal * this.shock.speed; this.shock.a *= Math.exp(-dtReal * 3.5); if (this.shock.r > 1.6 || this.shock.a < 0.02) this.shock = null; }
     // lights out: snap into the dark, ease back out of it
     this.dark = Math.max(0, this.dark - dtReal);
-    const fade = this.darkFade, lo = lerp(0.6, this.darkFloor, clamp01(Settings.get('flashes')));
+    if (this.dark <= 0) this.darkLift = 0; const fade = this.darkFade, lo = Math.max(this.darkLift, lerp(0.6, this.darkFloor, clamp01(Settings.get('flashes'))));
     const want = this.dark <= 0 ? 1 : this.dark > fade ? lo : lo + (1 - lo) * Ease.inOutSine(1 - this.dark / fade);
     this.lit = want < this.lit ? want : Math.min(want, this.lit + dtReal / 0.06);
     // once the contact flash has faded, the falling sparks are the light
@@ -6182,7 +6188,7 @@ function fistGeometry() {
 // the hand from the wrist, x across it, the thumb's side +, z off the palm): the palm from inside the wrist, as wide there as the
 // forearm's end, to 8.4 cm across the knuckles; four fingers side by side, the middle reaching 18.5 cm from the wrist, each curling
 // toward the palm (34° at its tip); the thumb off the palm's front edge, 28° out. A mitten read as a paddle
-function openHandGeometry() {
+function openHandGeometry(curl = 0) { // curl: 0 the approved relaxed hand, 1 a fist, -1 flat (the knife-hand); the same mesh at every curl, so they blend (handShape)
   const pos = [], idx = [];
   // a loft along a centreline from P0 along D0, turned about A (⊥ D0) by curl(s); rows [s, half across (A), half thick (A × d)], N
   // round; its ends closed by fans
@@ -6208,12 +6214,19 @@ function openHandGeometry() {
   // knuckles' (centred on the palm, they stepped down from it like a shelf), curling toward the palm mostly near the tips
   for (const [x, y0, L, hw, f] of [[0.029, 0.084, 0.088, 0.0095, 0.1], [0.0095, 0.086, 0.1, 0.0098, 0.035], [-0.0095, 0.084, 0.094, 0.0095, -0.035], [-0.028, 0.079, 0.076, 0.0085, -0.1]]) {
     const D = [Math.sin(f), Math.cos(f), 0], Ax = [Math.cos(f), -Math.sin(f), 0];
-    tube([[0, hw * k, 0.0095 * k], [0.015 * k, hw * k, 0.0088 * k], [L * k * 0.5, hw * k * 0.9, 0.0078 * k], [L * k * 0.8, hw * k * 0.78, 0.007 * k], [L * k - 0.006, hw * k * 0.6, 0.0058 * k], [L * k, hw * k * 0.2, 0.002 * k]], [x * k, y0 * k, -0.0035 * k], D, Ax, (sv) => 0.55 * Math.pow(Math.max(0, sv) / (L * k), 1.6), 10);
+    tube([[0, hw * k, 0.0095 * k], [0.015 * k, hw * k, 0.0088 * k], [L * k * 0.5, hw * k * 0.9, 0.0078 * k], [L * k * 0.8, hw * k * 0.78, 0.007 * k], [L * k - 0.006, hw * k * 0.6, 0.0058 * k], [L * k, hw * k * 0.2, 0.002 * k]], [x * k, y0 * k, -0.0035 * k], D, Ax, (sv) => { const u = Math.max(0, sv) / (L * k), r = 0.55 * Math.pow(u, 1.6); return curl >= 0 ? lerp(r, 1.45 * Math.min(1, u / 0.12) + 2.9 * u, curl) : lerp(r, 0.04 * u, -curl); }, 10); // (a fist bends at the knuckle, then down the finger into the palm)
   }
   const D0 = [0.26, 0.93, 0.26], l = Math.hypot(...D0); D0.forEach((v, q) => { D0[q] = v / l; }); const A = [D0[1], -D0[0], 0], la = Math.hypot(...A); A.forEach((v, q) => { A[q] = v / la; });
-  tube([[0, 0.0125 * k, 0.0115 * k], [0.023 * k, 0.0125 * k, 0.011 * k], [0.046 * k, 0.0112 * k, 0.0102 * k], [0.063 * k, 0.0095 * k, 0.009 * k], [0.074 * k, 0.007 * k, 0.007 * k], [0.08 * k, 0.003 * k, 0.003 * k]], [0.029 * k, 0.012, 0.006], D0, A, (sv) => 0.25 * sv / (0.08 * k), 12);
+  tube([[0, 0.0125 * k, 0.0115 * k], [0.023 * k, 0.0125 * k, 0.011 * k], [0.046 * k, 0.0112 * k, 0.0102 * k], [0.063 * k, 0.0095 * k, 0.009 * k], [0.074 * k, 0.007 * k, 0.007 * k], [0.08 * k, 0.003 * k, 0.003 * k]], [0.029 * k, 0.012, 0.006], D0, A, (sv) => (curl >= 0 ? lerp(0.25, 1.1, curl) : lerp(0.25, 0.05, -curl)) * sv / (0.08 * k), 12);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
+// his hand's three shapes, made once (2026-10-08, the user: "his hands are just wide open at all times, either make his hands less detailed
+// like Vee or make sure his fingers positioning and bends make sense"): the fingers' bend blended between them per hand, every frame it
+// changes: -1 flat (a chop, a slap, a palm), 0 the approved relaxed hand, 1 a fist. What he wants comes from his definition (ent.handPose)
+const HAND_SHAPES = {
+  make() { if (this.base) return; this.base = openHandGeometry(0); this.flat = openHandGeometry(-1).attributes.position.array; this.fist = openHandGeometry(1).attributes.position.array; this.rest = this.base.attributes.position.array.slice(); },
+  blend(g, c) { const P = g.attributes.position, a = P.array, r = this.rest, o = c >= 0 ? this.fist : this.flat, k = Math.abs(c); for (let i = 0; i < a.length; i++) a[i] = r[i] + (o[i] - r[i]) * k; P.needsUpdate = true; g.computeVertexNormals(); },
+};
 // a static shoe or boot, made once: a lofted sole from the heel (z −) to the toe (z +), its height and width along it; heel: lift
 // seal: both ends drawn closed (the suit's foot, 2026-10-06: its open ends read from the side as a slab cut off at the toe and heel)
 // a foot in a sock (2026-10-06, the user: "the Alien X female designs essentially just have human shaped sleek fleet without toes. Like
@@ -7140,7 +7153,7 @@ class HeroFigure extends Figure {
     }
     this.neck.mesh.material = suit; for (const h of [...this.hands, ...this.thumbs]) h.material = suit; // gloved; the suit to the jaw
     // (his free hand open, a fist round a grip: the reference's at rest are open; update() picks by what's in each hand)
-    if (he) { const g = openHandGeometry(); this.openHands = [mesh(g, suit), mesh(g, suit)]; }
+    if (he) { HAND_SHAPES.make(); this.openHands = [mesh(HAND_SHAPES.base.clone(), suit), mesh(HAND_SHAPES.base.clone(), suit)]; this.handC = [0.4, 0.4]; this.handDrawn = [null, null]; }
     if (!he) { // her hair's strands, the style picked (VEE_HAIR); the tie for the ponytail
       const st = this.hairStyle || VEE_HAIR.blade; if (st.tie) this.tieM = mesh(new THREE.TorusGeometry(0.018, 0.007, 6, 12), suit);
       for (const sp of st.strands) { const tube = loft(sp.n, 8, this.mHair); this.ropes.push({ hair: 'strand', sp, a: new Rope3(sp.n, sp.seg, 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} } }); }
@@ -7559,6 +7572,7 @@ class HeroFigure extends Figure {
       const oh = this.openHands && this.openHands[i];
       if (oh) {
         const G = this.guns, grip = !!G && (i ? G.smgL.visible : G.pistol.visible || G.shotgun.visible || G.sniper.visible || G.smgR.visible || G.cannon.visible); oh.visible = !grip; h.visible = t.visible = grip;
+        if (!grip) { const want = ent.handPose ? ent.handPose[i] : 0.4, c = this.handC[i] += (want - this.handC[i]) * Math.min(1, dt * 18); if (this.handDrawn[i] === null || Math.abs(c - this.handDrawn[i]) > 0.02) { HAND_SHAPES.blend(oh.geometry, clamp(c, -1, 1)); this.handDrawn[i] = c; } } // (the fingers: ~55 ms to close or open)
         if (!grip) { _oh1.copy(J.cRt).multiplyScalar(-0.4 * sd).addScaledVector(J.cF, -1).addScaledVector(_du, -0.3); _oh1.addScaledVector(_da, -_oh1.dot(_da)); if (_oh1.lengthSq() < 1e-6) _oh1.copy(J.cF); _oh1.normalize(); _oh2.crossVectors(_da, _oh1); _ohm.makeBasis(_oh2, _da, _oh1); oh.quaternion.setFromRotationMatrix(_ohm); oh.position.copy(ha); oh.scale.set(sd * s, s, s); continue; }
       }
       h.position.copy(ha).addScaledVector(_da, 0.03 * s * big * hl); h.quaternion.setFromUnitVectors(_du, _da); h.scale.set(0.026 * s * big, 0.04 * s * big * hl, 0.034 * s * big);
@@ -13210,11 +13224,14 @@ const Deflect = {
     // (a body's parry: the flare sits on their weapon, a step off the limb, and smaller, so the limb that took it reads: FB-418, the
     // play camera saw a white blob where his hand was)
     if (own) { x -= ix * 0.35; y -= iy * 0.35; z -= iz * 0.35; }
+    // the parry's dark, by the Try option (the user, 2026-10-08: "I think we make the parry too dark, or darkness is prolonged for too long, I
+    // still can't make heads or tails of how Clyde parries each hit"): as it was, half as long, or half as long and not as deep
+    const pd = Variant.get('parryDark'), blackout = (t) => { FX.blackout(pd === 'long' ? t : t * 0.5); if (pd === 'light') FX.darkLift = 0.3; };
     const clash = (X, Y, Z, k, a) => FX.clash(X, Y, Z, own ? k * 0.5 : k, a); // a hero who parries with the body (Clyde): the signature stays, a blade's parts go, their own layer after
     const _freeze = Time.freeze.bind(Time), freeze = (t) => _freeze(Math.min(t, PARRY_FREEZE_CAP)); // one short stop for every parry: never a hitch in the rhythm
     switch (cls) {
       case 'light': {
-        freeze(PARRY_FREEZE); FX.blackout(0.5); FX.keyLight(x, y, z, 1.1, '#fff2dc');
+        freeze(PARRY_FREEZE); blackout(0.5); FX.keyLight(x, y, z, 1.1, '#fff2dc');
         clash(x, y, z, 1, accent);
         FX.weld(x, y, z, 75, { dir: back, spread: 1.15, speed: [3, 10] });
         FX.shockwave(x, y, z, 0.6, 1.6); FX.chroma = Math.max(FX.chroma, 0.45);
@@ -13223,7 +13240,7 @@ const Deflect = {
         break;
       }
       case 'medium': { // a bind: the blades meet and the enemy's is knocked aside
-        freeze(0.06); FX.blackout(0.58); FX.keyLight(x, y, z, 1.35, '#fff2dc');
+        freeze(0.06); blackout(0.58); FX.keyLight(x, y, z, 1.35, '#fff2dc');
         clash(x, y, z, 1.15, accent);
         FX.weld(x, y, z, 105, { dir: back, spread: 1.2, speed: [3, 11] });
         FX.impactLines(x, y, z, { n: 7, len: [0.4, 1.1], dir: [-ix, -iy, -iz], spread: 1.1, life: 0.1, r0: 0.15 });
@@ -13234,7 +13251,7 @@ const Deflect = {
         break;
       }
       case 'heavy': { // silence, a colour frame, then the whole weight of it
-        freeze(PARRY_FREEZE_HEAVY); FX.blackout(0.85); FX.keyLight(x, y, z, 2.1, '#fff2dc'); Cam.punchZoom(0.05); FX.shafts(x, y, z, 1, '#fff2dc'); // beams from the contact through the dark
+        freeze(PARRY_FREEZE_HEAVY); blackout(0.85); FX.keyLight(x, y, z, 2.1, '#fff2dc'); Cam.punchZoom(0.05); FX.shafts(x, y, z, 1, '#fff2dc'); // beams from the contact through the dark
         FX.impactFrame(x, y, z, { dur: 0.1, mode: 'color', color: tier > 0 ? accent : '#ff2440' });
         clash(x, y, z, 1.5, accent);
         FX.weld(x, y, z, 150, { dir: back, spread: 1.2, speed: [3, 13] });
@@ -13248,7 +13265,7 @@ const Deflect = {
         break;
       }
       case 'bullet': { // a flick of the wrist; the bullet goes somewhere else entirely
-        freeze(0.02); FX.blackout(0.26); FX.keyLight(x, y, z, 0.8, '#fff2dc');
+        freeze(0.02); blackout(0.26); FX.keyLight(x, y, z, 0.8, '#fff2dc');
         clash(x, y, z, 0.6, accent);
         const p = s.proj, v = p && Math.hypot(p.vx, p.vy, p.vz) > 1 ? norm3(p.vx, p.vy, p.vz) : [-ix, -iy, -iz]; // already sent back by now
         FX.weld(x, y, z, 26, { dir: v, spread: 0.5, speed: [4, 11] });
@@ -13258,7 +13275,7 @@ const Deflect = {
         break;
       }
       case 'shell': { // cut it in two and let it burst behind the blade
-        freeze(0.07); FX.blackout(0.5); FX.keyLight(x, y, z, 1.4, '#ffd9a8');
+        freeze(0.07); blackout(0.5); FX.keyLight(x, y, z, 1.4, '#ffd9a8');
         const r = Cam.right(_v3), a = [r.x * 0.9, 0.6, r.z * 0.9];
         if (!own) { FX.slashLine(x - a[0], y - a[1], z - a[2], x + a[0], y + a[1], z + a[2], { color: '#ffffff', width: 0.06, life: 0.18 }); FX.burst(x, y, z, 24, { speed: [3, 10], colors: ['#ffe28a', '#ff7a2a', '#ffffff'], life: [0.15, 0.5] }); } // (cut in two; a hero's own slaps it away)
         FX.weld(x, y, z, 60, { dir: [-ix, 0.3, -iz], spread: 1.3, speed: [3, 10] });
@@ -13270,13 +13287,13 @@ const Deflect = {
       case 'beam': { // the beam splits on the edge and the hero is pushed back through it
         first = !(P.beamHold > 0);
         P.beamHold = 0.22; P.beamAt = [x, y, z]; P.beamDir = [ix, iy, iz];
-        if (first) { freeze(0.05); FX.blackout(0.45); clash(x, y, z, 1.1, accent); kick(1); Cam.addTrauma(0.2); Sound.parry({ pan, weight: 'light', tier, body }); }
-        else { FX.blackout(0.3); Sound.beamTick({ pan }); } // it stays dark while you hold it
+        if (first) { freeze(0.05); blackout(0.45); clash(x, y, z, 1.1, accent); kick(1); Cam.addTrauma(0.2); Sound.parry({ pan, weight: 'light', tier, body }); }
+        else { blackout(0.3); Sound.beamTick({ pan }); } // it stays dark while you hold it
         FX.weld(x, y, z, 14, { dir: [-ix, 0.3, -iz], spread: 1.4, speed: [3, 9] });
         break;
       }
       case 'bolt': { // lightning caught on the blade: it crawls down the body and grounds out
-        freeze(0.09); FX.blackout(0.8); FX.keyLight(x, y, z, 2, '#cfefff');
+        freeze(0.09); blackout(0.8); FX.keyLight(x, y, z, 2, '#cfefff');
         FX.impactFrame(x, y, z, { dur: 0.09, mode: 'color', color: '#bfe9ff' });
         const J = P.J;
         if (!own) { // down the blade, through the hand and the hips, out through the feet (a hero's own: Clyde's through his palm)
@@ -13293,7 +13310,7 @@ const Deflect = {
         break;
       }
       case 'wave': { // the ground itself came at you: cleave it and it splits around you
-        freeze(0.07); FX.blackout(0.55); clash(x, y, z, 1.1, accent);
+        freeze(0.07); blackout(0.55); clash(x, y, z, 1.1, accent);
         P.groundCracks(x - ix * 0.5, P.y, z - iz * 0.5, 5, 2.4, { color: COL.gold, width: 0.045 });
         for (let i = 0; i < 10; i++) FX.shard(x, P.y + 0.1, z, rand(-4, 4), rand(3, 7), rand(-4, 4), { size: rand(0.06, 0.13), color: '#3a3042', life: 0.9 });
         kick(1.4); Cam.addTrauma(0.28);
@@ -20291,6 +20308,19 @@ const Gun = {
   AIMP: { pistol: 'C_AIM', shotgun: 'G_SHOTGUN', sniper: 'G_SNIPER', akimbo: 'G_AKIMBO', cannon: 'G_CANNON', pump: 'G_SHOTGUN', double: 'G_SHOTGUN', drum: 'G_SHOTGUN', howitzer: 'G_SHOTGUN' },
   ARMS: ['rR', 'aR', 'yR', 'bY', 'bP', 'bR', 'rL', 'aL', 'yL', 'lY', 'lP', 'grip', 'eR', 'eL'],
   LONG_HANDS: new Set(['shotgun', 'pump', 'double', 'drum', 'howitzer']), // (the long guns his left hand works: racked, loaded, reloaded)
+  // what his hands do (dress.js HAND_SHAPES; the user, 2026-10-08: "his hands are just wide open at all times ... make sure his fingers
+  // positioning and bends make sense"): -1 flat, 0 relaxed, 1 a fist, for a hand that isn't holding the gun. The left: a knife-hand to chop,
+  // slap or take a beam on, a fist behind a forearm, a shoulder or an elbow; round the pump to rack it or load; closed as he runs, loosely
+  // curled at rest, flung open off a blast; the flourishes their own (the palm open for the barrel's taps)
+  hands(P) {
+    if (P !== Player) return; const G = P.gun, H = P.heavy, sp = Math.hypot(P.vx, P.vz); let l = 0.45;
+    if (P.limbT > 0) l = { chop: -1, flick: -1, slap: -0.9, palm: -1, bolt: -0.8, bar: 1, arm: 1, elbow: 1, knee: 0.85, sole: 0.85, kick: 0.85, stamp: 0.85 }[P.limb] ?? 0.45;
+    else if (G && G.fl && G.fl.u > 0) l = G.fl.k === 'roll' ? (G.fl.u > 0.55 ? -0.6 : 0.5) : G.fl.k === 'neck' ? 0.35 : 0.6;
+    else if (G && (P.time - (G.rackAt ?? -9) < 0.4 || G.rel > 0 || (H && P.time - (H.thumbAt ?? -9) < 0.2))) l = 0.8;
+    else if (H && H.bl) l = 0.1;
+    else l = sp > MV.RUN ? 0.85 : sp > 1 ? 0.65 : 0.45;
+    P.handPose = P.handPose || [0.5, 0.45]; P.handPose[0] = H && H.liftK > 0.3 ? 0.75 : 0.5; P.handPose[1] = l;
+  },
   // which way he faces (the user, 2026-10-07: "he's always facing in the direction of the camera ... have the TPP camera for him work more
   // like Fortnite/PUBG"): out of a fight he runs where you push, as Vee does (the body turns him); in one he faces the crosshair, whichever
   // way his legs go (the strafe, the backpedal). In one = aiming, a shot, loading one with attack, a charge, a parry, the meathook, and 1.5 s
@@ -21142,7 +21172,7 @@ A.C_GATHER_SUN = PD({ hy: -0.18, lean: 8, hdP: 6, rR: 0.32, aR: 26, yR: -0.42, b
 // a blast, a parry, a reload or a Counter cuts one dead; running doesn't (he can spin it on the move).
 const FL = {
   neck: { T: 1.5, at: { 0.3: 'neckCrack', 0.58: 'neckCrack', 0.88: 'rack' } },
-  spin: { T: 0.9, at: { 0: 'spin', 0.66: 'rack0' } },
+  spin: { T: 1.1, at: { 0: 'spin', 0.74: 'rack0' } },
   flip: { T: 1.0, at: { 0.08: 'flipCock' } },
   shoulder: { T: 2.2, at: { 0.2: 'gunShoulder' } },
   roll: { T: 2.6, at: { 0.12: 'shoulderRoll', 0.7: 'gunTap', 0.8: 'gunTap' } },
@@ -21152,7 +21182,7 @@ const Flourish = {
   start(P, k, wait = 1.2) { const G = P.gun; if (!G || G.form || P !== Player) return; G.fl = { k, u: 0, done: {}, until: P.time + wait }; }, // (it waits for its moment: a kill shot leaves him aiming 0.6 s)
   // which one at rest: never the same twice running
   idle(P, G) { const k = G.flLast === 'roll' ? 'shoulder' : 'roll'; G.flLast = k; this.start(P, k); },
-  cut(P, G) { if (G.fl && G.fl.k === 'spin' || G.fl && G.fl.k === 'flip') { if (G.cur && G.cur.bP !== undefined) G.cur.bP = wrapAngle(G.cur.bP); } G.fl = null; }, // (a cut spin: the gun's angle handed back unwound)
+  cut(P, G) { if (G.fl && (G.fl.k === 'spin' || G.fl.k === 'flip') && G.cur) { if (G.cur.bP !== undefined) G.cur.bP = wrapAngle(G.cur.bP); if (G.cur.bY !== undefined) G.cur.bY = wrapAngle(G.cur.bY); } G.fl = null; }, // (a cut spin: the gun's angle handed back unwound)
   // every frame from Gun.pose, after the hold's targets (t, the arms) are set and before they're blended in; p is the body
   apply(P, p, t, dt, aiming) {
     const G = P.gun; if (P !== Player) return;
@@ -21178,10 +21208,12 @@ const Flourish = {
         if (u >= 0.3 && u < 0.33 || u >= 0.58 && u < 0.61) p.hdP += 0.08; // (the pop: a jolt as it goes)
         break;
       }
-      case 'spin': { // the arm out, the left hand off; the gun spun a full turn forward round his trigger finger, caught; the hand back to rack it
-        const w = env(0.1, 0.62); mix('rR', t.rR + 0.1, w); mix('aR', t.aR + d2r(18), w); mix('yR', t.yR + 0.06, w); lhOff(env(0.06, 0.6));
-        if (u < 1) t.bP -= TAU * Ease.outQuad(clamp01((u - 0.1) / 0.42)); else if (G.cur) G.cur.bP += TAU; // (one turn: handed back unwound)
-        p.hdY += 0.12 * w; break;
+      case 'spin': { // after a kill (2026-10-08, the user: the flip after the reload and this one "Too similar"): not end over end in front of him
+        // like the flip-cock, but the arm dropped to his side and the gun twirled flat round his trigger finger, a revolver's twirl, twice
+        // round; then up again and racked. The head turns from it, to the next one
+        const w = env(0.12, 0.7); mix('rR', 0.22, w); mix('aR', d2r(68), w); mix('yR', -0.52, w); mix('bP', d2r(-10), w); mix('bR', d2r(90), w); lhOff(env(0.08, 0.66));
+        if (u < 1) t.bY += 2 * TAU * Ease.outQuad(clamp01((u - 0.12) / 0.48)); else if (G.cur) G.cur.bY -= 2 * TAU; // (two turns: handed back unwound)
+        p.hdY -= 0.2 * w; p.cYaw += 0.06 * w; p.lean -= 0.03 * w; break;
       }
       case 'flip': { // the flip-cock: flung up and out to his right, the gun over backwards round his hand, caught low and racked by it
         const fl = bump(0.05, 0.55), w = env(0.05, 0.7); mix('rR', t.rR + 0.12, w); mix('aR', t.aR + d2r(30), w); t.yR += 0.24 * fl - 0.05 * bump(0.5, 0.75);
@@ -21227,7 +21259,7 @@ defineHero('clyde', {
   lock: false, // a free-aim shooter (the user, 2026-10-03): no lock, no soft lock, the crosshair always there
   cam: { shoulder: 0.78, distK: 0.82, aim: true }, // over his right shoulder, a little closer than Vee's, the aiming pitch range
   // he faces his crosshair whichever way his legs go (the pose turns the stride: strafes and backpedals); a sprint faces the run
-  postUpdate: (P, dt) => { Limbs.frame(P, dt); if (P.wasSt === 'strain' && P.state === 'free' && P.time - (P.neckAt ?? -99) > 25 && cchance(0.3)) { P.neckAt = P.time; Flourish.start(P, 'neck'); } P.wasSt = P.state; Gun.face(P, dt); },
+  postUpdate: (P, dt) => { Limbs.frame(P, dt); if (P.wasSt === 'strain' && P.state === 'free' && P.time - (P.neckAt ?? -99) > 25 && cchance(0.3)) { P.neckAt = P.time; Flourish.start(P, 'neck'); } P.wasSt = P.state; Gun.face(P, dt); Gun.hands(P); },
   reset: (P) => Gun.init(P),
   carry: (P) => P.gun ? { level: P.gun.level } : null, restore: (P, s) => { if (P.gun && s) Gun.setLevel(P, s.level, true); }, // the gun's rung rides with you to another station, as the Weight does (FB-103: "no matter how many parries I have, I always have a handgun": every station change put it back to the pistol)
   enter: (P) => { if (!P.gun) Gun.init(P); Sound.prebake(Sound.GUN_SOUNDS); }, // his rounds rendered ahead, so a storm of them is cheap
