@@ -85,6 +85,19 @@ const Gun = {
   AIMP: { pistol: 'C_AIM', shotgun: 'G_SHOTGUN', sniper: 'G_SNIPER', akimbo: 'G_AKIMBO', cannon: 'G_CANNON', pump: 'G_SHOTGUN', double: 'G_SHOTGUN', drum: 'G_SHOTGUN', howitzer: 'G_SHOTGUN' },
   ARMS: ['rR', 'aR', 'yR', 'bY', 'bP', 'bR', 'rL', 'aL', 'yL', 'lY', 'lP', 'grip', 'eR', 'eL'],
   LONG_HANDS: new Set(['shotgun', 'pump', 'double', 'drum', 'howitzer']), // (the long guns his left hand works: racked, loaded, reloaded)
+  // what his hands do (dress.js HAND_SHAPES; the user, 2026-10-08: "his hands are just wide open at all times ... make sure his fingers
+  // positioning and bends make sense"): -1 flat, 0 relaxed, 1 a fist, for a hand that isn't holding the gun. The left: a knife-hand to chop,
+  // slap or take a beam on, a fist behind a forearm, a shoulder or an elbow; round the pump to rack it or load; closed as he runs, loosely
+  // curled at rest, flung open off a blast; the flourishes their own (the palm open for the barrel's taps)
+  hands(P) {
+    if (P !== Player) return; const G = P.gun, H = P.heavy, sp = Math.hypot(P.vx, P.vz); let l = 0.45;
+    if (P.limbT > 0) l = { chop: -1, flick: -1, slap: -0.9, palm: -1, bolt: -0.8, bar: 1, arm: 1, elbow: 1, knee: 0.85, sole: 0.85, kick: 0.85, stamp: 0.85 }[P.limb] ?? 0.45;
+    else if (G && G.fl && G.fl.u > 0) l = G.fl.k === 'roll' ? (G.fl.u > 0.55 ? -0.6 : 0.5) : G.fl.k === 'neck' ? 0.35 : 0.6;
+    else if (G && (P.time - (G.rackAt ?? -9) < 0.4 || G.rel > 0 || (H && P.time - (H.thumbAt ?? -9) < 0.2))) l = 0.8;
+    else if (H && H.bl) l = 0.1;
+    else l = sp > MV.RUN ? 0.85 : sp > 1 ? 0.65 : 0.45;
+    P.handPose = P.handPose || [0.5, 0.45]; P.handPose[0] = H && H.liftK > 0.3 ? 0.75 : 0.5; P.handPose[1] = l;
+  },
   // which way he faces (the user, 2026-10-07: "he's always facing in the direction of the camera ... have the TPP camera for him work more
   // like Fortnite/PUBG"): out of a fight he runs where you push, as Vee does (the body turns him); in one he faces the crosshair, whichever
   // way his legs go (the strafe, the backpedal). In one = aiming, a shot, loading one with attack, a charge, a parry, the meathook, and 1.5 s
@@ -936,7 +949,7 @@ A.C_GATHER_SUN = PD({ hy: -0.18, lean: 8, hdP: 6, rR: 0.32, aR: 26, yR: -0.42, b
 // a blast, a parry, a reload or a Counter cuts one dead; running doesn't (he can spin it on the move).
 const FL = {
   neck: { T: 1.5, at: { 0.3: 'neckCrack', 0.58: 'neckCrack', 0.88: 'rack' } },
-  spin: { T: 0.9, at: { 0: 'spin', 0.66: 'rack0' } },
+  spin: { T: 1.1, at: { 0: 'spin', 0.74: 'rack0' } },
   flip: { T: 1.0, at: { 0.08: 'flipCock' } },
   shoulder: { T: 2.2, at: { 0.2: 'gunShoulder' } },
   roll: { T: 2.6, at: { 0.12: 'shoulderRoll', 0.7: 'gunTap', 0.8: 'gunTap' } },
@@ -946,7 +959,7 @@ const Flourish = {
   start(P, k, wait = 1.2) { const G = P.gun; if (!G || G.form || P !== Player) return; G.fl = { k, u: 0, done: {}, until: P.time + wait }; }, // (it waits for its moment: a kill shot leaves him aiming 0.6 s)
   // which one at rest: never the same twice running
   idle(P, G) { const k = G.flLast === 'roll' ? 'shoulder' : 'roll'; G.flLast = k; this.start(P, k); },
-  cut(P, G) { if (G.fl && G.fl.k === 'spin' || G.fl && G.fl.k === 'flip') { if (G.cur && G.cur.bP !== undefined) G.cur.bP = wrapAngle(G.cur.bP); } G.fl = null; }, // (a cut spin: the gun's angle handed back unwound)
+  cut(P, G) { if (G.fl && (G.fl.k === 'spin' || G.fl.k === 'flip') && G.cur) { if (G.cur.bP !== undefined) G.cur.bP = wrapAngle(G.cur.bP); if (G.cur.bY !== undefined) G.cur.bY = wrapAngle(G.cur.bY); } G.fl = null; }, // (a cut spin: the gun's angle handed back unwound)
   // every frame from Gun.pose, after the hold's targets (t, the arms) are set and before they're blended in; p is the body
   apply(P, p, t, dt, aiming) {
     const G = P.gun; if (P !== Player) return;
@@ -972,10 +985,12 @@ const Flourish = {
         if (u >= 0.3 && u < 0.33 || u >= 0.58 && u < 0.61) p.hdP += 0.08; // (the pop: a jolt as it goes)
         break;
       }
-      case 'spin': { // the arm out, the left hand off; the gun spun a full turn forward round his trigger finger, caught; the hand back to rack it
-        const w = env(0.1, 0.62); mix('rR', t.rR + 0.1, w); mix('aR', t.aR + d2r(18), w); mix('yR', t.yR + 0.06, w); lhOff(env(0.06, 0.6));
-        if (u < 1) t.bP -= TAU * Ease.outQuad(clamp01((u - 0.1) / 0.42)); else if (G.cur) G.cur.bP += TAU; // (one turn: handed back unwound)
-        p.hdY += 0.12 * w; break;
+      case 'spin': { // after a kill (2026-10-08, the user: the flip after the reload and this one "Too similar"): not end over end in front of him
+        // like the flip-cock, but the arm dropped to his side and the gun twirled flat round his trigger finger, a revolver's twirl, twice
+        // round; then up again and racked. The head turns from it, to the next one
+        const w = env(0.12, 0.7); mix('rR', 0.22, w); mix('aR', d2r(68), w); mix('yR', -0.52, w); mix('bP', d2r(-10), w); mix('bR', d2r(90), w); lhOff(env(0.08, 0.66));
+        if (u < 1) t.bY += 2 * TAU * Ease.outQuad(clamp01((u - 0.12) / 0.48)); else if (G.cur) G.cur.bY -= 2 * TAU; // (two turns: handed back unwound)
+        p.hdY -= 0.2 * w; p.cYaw += 0.06 * w; p.lean -= 0.03 * w; break;
       }
       case 'flip': { // the flip-cock: flung up and out to his right, the gun over backwards round his hand, caught low and racked by it
         const fl = bump(0.05, 0.55), w = env(0.05, 0.7); mix('rR', t.rR + 0.12, w); mix('aR', t.aR + d2r(30), w); t.yR += 0.24 * fl - 0.05 * bump(0.5, 0.75);
@@ -1021,7 +1036,7 @@ defineHero('clyde', {
   lock: false, // a free-aim shooter (the user, 2026-10-03): no lock, no soft lock, the crosshair always there
   cam: { shoulder: 0.78, distK: 0.82, aim: true }, // over his right shoulder, a little closer than Vee's, the aiming pitch range
   // he faces his crosshair whichever way his legs go (the pose turns the stride: strafes and backpedals); a sprint faces the run
-  postUpdate: (P, dt) => { Limbs.frame(P, dt); if (P.wasSt === 'strain' && P.state === 'free' && P.time - (P.neckAt ?? -99) > 25 && cchance(0.3)) { P.neckAt = P.time; Flourish.start(P, 'neck'); } P.wasSt = P.state; Gun.face(P, dt); },
+  postUpdate: (P, dt) => { Limbs.frame(P, dt); if (P.wasSt === 'strain' && P.state === 'free' && P.time - (P.neckAt ?? -99) > 25 && cchance(0.3)) { P.neckAt = P.time; Flourish.start(P, 'neck'); } P.wasSt = P.state; Gun.face(P, dt); Gun.hands(P); },
   reset: (P) => Gun.init(P),
   carry: (P) => P.gun ? { level: P.gun.level } : null, restore: (P, s) => { if (P.gun && s) Gun.setLevel(P, s.level, true); }, // the gun's rung rides with you to another station, as the Weight does (FB-103: "no matter how many parries I have, I always have a handgun": every station change put it back to the pistol)
   enter: (P) => { if (!P.gun) Gun.init(P); Sound.prebake(Sound.GUN_SOUNDS); }, // his rounds rendered ahead, so a storm of them is cheap

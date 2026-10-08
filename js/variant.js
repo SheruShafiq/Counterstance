@@ -21,6 +21,12 @@ const Variant = {
       opts: [['off', 'as before', "every key a full stop: each stretch of a move eases from rest to rest, so the blade is nearly still at the contact and a cancel drops the body's speed for a frame"],
         ['on', 'curves through the keys (new)', "one curve through every key: the body keeps its speed through a passing key and stops only where it turns back or holds; a cancel carries its speed into the next move; the blade and the hands travel their own paths (an overhead over the top). The keys, their timing and what hits are unchanged"]],
     },
+    parryDark: { // (2026-10-08, the user: "I think we make the parry too dark, or darkness is prolonged for too long, I still can't make heads or tails of how Clyde parries each hit")
+      group: 'both', def: 'short', name: 'Parry darkness', short: 'parry dark',
+      opts: [['long', 'as it was', 'every parry drops the world to almost black for half a second (a heavy one most of a second), and a flurry is fought in the dark'],
+        ['short', 'half as long (new)', 'the same black, gone in half the time: a light parry a quarter of a second, a heavy one under half'],
+        ['light', 'half as long, not as deep (new)', 'half the time, and the world keeps about a third of its light, so you see the heroes and the enemy through it']],
+    },
     clydeKit: {
       group: 'clyde', def: 'gun', name: 'Kit', short: "Clyde's kit",
       opts: [['gun', 'the gun (as he is)', 'the gun-first kit: the pistol, the ladder, his Counters'],

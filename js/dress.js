@@ -593,7 +593,7 @@ function fistGeometry() {
 // the hand from the wrist, x across it, the thumb's side +, z off the palm): the palm from inside the wrist, as wide there as the
 // forearm's end, to 8.4 cm across the knuckles; four fingers side by side, the middle reaching 18.5 cm from the wrist, each curling
 // toward the palm (34° at its tip); the thumb off the palm's front edge, 28° out. A mitten read as a paddle
-function openHandGeometry() {
+function openHandGeometry(curl = 0) { // curl: 0 the approved relaxed hand, 1 a fist, -1 flat (the knife-hand); the same mesh at every curl, so they blend (handShape)
   const pos = [], idx = [];
   // a loft along a centreline from P0 along D0, turned about A (⊥ D0) by curl(s); rows [s, half across (A), half thick (A × d)], N
   // round; its ends closed by fans
@@ -619,12 +619,19 @@ function openHandGeometry() {
   // knuckles' (centred on the palm, they stepped down from it like a shelf), curling toward the palm mostly near the tips
   for (const [x, y0, L, hw, f] of [[0.029, 0.084, 0.088, 0.0095, 0.1], [0.0095, 0.086, 0.1, 0.0098, 0.035], [-0.0095, 0.084, 0.094, 0.0095, -0.035], [-0.028, 0.079, 0.076, 0.0085, -0.1]]) {
     const D = [Math.sin(f), Math.cos(f), 0], Ax = [Math.cos(f), -Math.sin(f), 0];
-    tube([[0, hw * k, 0.0095 * k], [0.015 * k, hw * k, 0.0088 * k], [L * k * 0.5, hw * k * 0.9, 0.0078 * k], [L * k * 0.8, hw * k * 0.78, 0.007 * k], [L * k - 0.006, hw * k * 0.6, 0.0058 * k], [L * k, hw * k * 0.2, 0.002 * k]], [x * k, y0 * k, -0.0035 * k], D, Ax, (sv) => 0.55 * Math.pow(Math.max(0, sv) / (L * k), 1.6), 10);
+    tube([[0, hw * k, 0.0095 * k], [0.015 * k, hw * k, 0.0088 * k], [L * k * 0.5, hw * k * 0.9, 0.0078 * k], [L * k * 0.8, hw * k * 0.78, 0.007 * k], [L * k - 0.006, hw * k * 0.6, 0.0058 * k], [L * k, hw * k * 0.2, 0.002 * k]], [x * k, y0 * k, -0.0035 * k], D, Ax, (sv) => { const u = Math.max(0, sv) / (L * k), r = 0.55 * Math.pow(u, 1.6); return curl >= 0 ? lerp(r, 1.45 * Math.min(1, u / 0.12) + 2.9 * u, curl) : lerp(r, 0.04 * u, -curl); }, 10); // (a fist bends at the knuckle, then down the finger into the palm)
   }
   const D0 = [0.26, 0.93, 0.26], l = Math.hypot(...D0); D0.forEach((v, q) => { D0[q] = v / l; }); const A = [D0[1], -D0[0], 0], la = Math.hypot(...A); A.forEach((v, q) => { A[q] = v / la; });
-  tube([[0, 0.0125 * k, 0.0115 * k], [0.023 * k, 0.0125 * k, 0.011 * k], [0.046 * k, 0.0112 * k, 0.0102 * k], [0.063 * k, 0.0095 * k, 0.009 * k], [0.074 * k, 0.007 * k, 0.007 * k], [0.08 * k, 0.003 * k, 0.003 * k]], [0.029 * k, 0.012, 0.006], D0, A, (sv) => 0.25 * sv / (0.08 * k), 12);
+  tube([[0, 0.0125 * k, 0.0115 * k], [0.023 * k, 0.0125 * k, 0.011 * k], [0.046 * k, 0.0112 * k, 0.0102 * k], [0.063 * k, 0.0095 * k, 0.009 * k], [0.074 * k, 0.007 * k, 0.007 * k], [0.08 * k, 0.003 * k, 0.003 * k]], [0.029 * k, 0.012, 0.006], D0, A, (sv) => (curl >= 0 ? lerp(0.25, 1.1, curl) : lerp(0.25, 0.05, -curl)) * sv / (0.08 * k), 12);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
+// his hand's three shapes, made once (2026-10-08, the user: "his hands are just wide open at all times, either make his hands less detailed
+// like Vee or make sure his fingers positioning and bends make sense"): the fingers' bend blended between them per hand, every frame it
+// changes: -1 flat (a chop, a slap, a palm), 0 the approved relaxed hand, 1 a fist. What he wants comes from his definition (ent.handPose)
+const HAND_SHAPES = {
+  make() { if (this.base) return; this.base = openHandGeometry(0); this.flat = openHandGeometry(-1).attributes.position.array; this.fist = openHandGeometry(1).attributes.position.array; this.rest = this.base.attributes.position.array.slice(); },
+  blend(g, c) { const P = g.attributes.position, a = P.array, r = this.rest, o = c >= 0 ? this.fist : this.flat, k = Math.abs(c); for (let i = 0; i < a.length; i++) a[i] = r[i] + (o[i] - r[i]) * k; P.needsUpdate = true; g.computeVertexNormals(); },
+};
 // a static shoe or boot, made once: a lofted sole from the heel (z −) to the toe (z +), its height and width along it; heel: lift
 // seal: both ends drawn closed (the suit's foot, 2026-10-06: its open ends read from the side as a slab cut off at the toe and heel)
 // a foot in a sock (2026-10-06, the user: "the Alien X female designs essentially just have human shaped sleek fleet without toes. Like
@@ -1551,7 +1558,7 @@ class HeroFigure extends Figure {
     }
     this.neck.mesh.material = suit; for (const h of [...this.hands, ...this.thumbs]) h.material = suit; // gloved; the suit to the jaw
     // (his free hand open, a fist round a grip: the reference's at rest are open; update() picks by what's in each hand)
-    if (he) { const g = openHandGeometry(); this.openHands = [mesh(g, suit), mesh(g, suit)]; }
+    if (he) { HAND_SHAPES.make(); this.openHands = [mesh(HAND_SHAPES.base.clone(), suit), mesh(HAND_SHAPES.base.clone(), suit)]; this.handC = [0.4, 0.4]; this.handDrawn = [null, null]; }
     if (!he) { // her hair's strands, the style picked (VEE_HAIR); the tie for the ponytail
       const st = this.hairStyle || VEE_HAIR.blade; if (st.tie) this.tieM = mesh(new THREE.TorusGeometry(0.018, 0.007, 6, 12), suit);
       for (const sp of st.strands) { const tube = loft(sp.n, 8, this.mHair); this.ropes.push({ hair: 'strand', sp, a: new Rope3(sp.n, sp.seg, 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} } }); }
@@ -1970,6 +1977,7 @@ class HeroFigure extends Figure {
       const oh = this.openHands && this.openHands[i];
       if (oh) {
         const G = this.guns, grip = !!G && (i ? G.smgL.visible : G.pistol.visible || G.shotgun.visible || G.sniper.visible || G.smgR.visible || G.cannon.visible); oh.visible = !grip; h.visible = t.visible = grip;
+        if (!grip) { const want = ent.handPose ? ent.handPose[i] : 0.4, c = this.handC[i] += (want - this.handC[i]) * Math.min(1, dt * 18); if (this.handDrawn[i] === null || Math.abs(c - this.handDrawn[i]) > 0.02) { HAND_SHAPES.blend(oh.geometry, clamp(c, -1, 1)); this.handDrawn[i] = c; } } // (the fingers: ~55 ms to close or open)
         if (!grip) { _oh1.copy(J.cRt).multiplyScalar(-0.4 * sd).addScaledVector(J.cF, -1).addScaledVector(_du, -0.3); _oh1.addScaledVector(_da, -_oh1.dot(_da)); if (_oh1.lengthSq() < 1e-6) _oh1.copy(J.cF); _oh1.normalize(); _oh2.crossVectors(_da, _oh1); _ohm.makeBasis(_oh2, _da, _oh1); oh.quaternion.setFromRotationMatrix(_ohm); oh.position.copy(ha); oh.scale.set(sd * s, s, s); continue; }
       }
       h.position.copy(ha).addScaledVector(_da, 0.03 * s * big * hl); h.quaternion.setFromUnitVectors(_du, _da); h.scale.set(0.026 * s * big, 0.04 * s * big * hl, 0.034 * s * big);

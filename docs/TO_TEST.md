@@ -2,6 +2,12 @@
 
 
 
+
+## The parry's darkness, Clyde's hands, his twirl (2026-10-08; FB-455 to FB-459)
+
+- [ ] **Try options → Both → Parry darkness:** half as long is on now; also try "not as deep" (the world stays a third lit) and "as it was". Can you read Clyde's parries in one of them? Which for Vee?
+- [ ] **His hands:** loosely curled at rest, closed running, flat for a chop, a fist behind a forearm block, round the pump to rack.
+- [ ] **After a kill:** the gun twirled flat at his side, twice round, then racked. Different enough from the gold reload's flip?
 ## Clyde: parries facing the blow, the wave's kick, the neck rarer (2026-10-07; FB-452 to FB-454)
 
 - [ ] **A blow from his side or behind:** he turns to it for the parry, then back to the crosshair.

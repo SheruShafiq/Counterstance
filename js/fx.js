@@ -81,7 +81,7 @@ const FX = {
   impact: null, split: null, shock: null, skyTear: 0, line: null,
   speedLines: 0, speedCenter: [0, 0, 0], blur: 0, blurCenter: [0, 0, 0],
   // lights out: FX.lit is how much of the world's light is on (1 = all of it)
-  lit: 1, dark: 0, darkFloor: 0.035, darkFade: 0.3,
+  lit: 1, dark: 0, darkFloor: 0.035, darkFade: 0.3, darkLift: 0, // (darkLift: how much light a parry's dark leaves, by the Try option: deflect.js)
   sparkPos: new V3(), sparkI: 0,
 
   init() {
@@ -375,7 +375,7 @@ const FX = {
     if (this.shock) { this.shock.r += dtReal * this.shock.speed; this.shock.a *= Math.exp(-dtReal * 3.5); if (this.shock.r > 1.6 || this.shock.a < 0.02) this.shock = null; }
     // lights out: snap into the dark, ease back out of it
     this.dark = Math.max(0, this.dark - dtReal);
-    const fade = this.darkFade, lo = lerp(0.6, this.darkFloor, clamp01(Settings.get('flashes')));
+    if (this.dark <= 0) this.darkLift = 0; const fade = this.darkFade, lo = Math.max(this.darkLift, lerp(0.6, this.darkFloor, clamp01(Settings.get('flashes'))));
     const want = this.dark <= 0 ? 1 : this.dark > fade ? lo : lo + (1 - lo) * Ease.inOutSine(1 - this.dark / fade);
     this.lit = want < this.lit ? want : Math.min(want, this.lit + dtReal / 0.06);
     // once the contact flash has faded, the falling sparks are the light
