@@ -4,6 +4,12 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-08 (in chat, afternoon): the phone, researched
+
+| # | The user | Status |
+|---|---|---|
+| FB-465 | "I want to improve the mobile experience, the controls other than the movement stick just don't feel great, the menus, the UI, the game as a whole just isn't optimized for mobile gaming at all... Perform deep research on what most popular games do and how they approach mobile ports." (Control, Genshin and HoYoverse, CoD Mobile, PUBG, Apex Legends Mobile) | **researched** RESEARCH "Mobile: how the big phone games do touch" (CS-119); measured our phone first; proposals and a question in chat (it overrides FB-443 "PC first" and the bodies-only phase); nothing built |
+
 ## 2026-10-08 (in chat, morning): the evaluator kept, the cleanup, Vee's sprint
 
 | # | The user | Status |
