@@ -12122,7 +12122,77 @@ defineHero('vee', {
   parryClip: (P, cls, dy, pickFrom) => (cls === 'medium' ? pickFrom(A.parryMediums)
     : cls === 'shell' ? A.parryCleave : cls === 'bolt' ? A.parryBolt : cls === 'wave' ? A.parryWave
     : pickFrom(dy > 0.4 ? A.parryHighs : dy < -0.45 ? A.parryLows : A.parryMids)),
+  pose: (P, p, dt) => VeeFlourish.apply(P, p, dt), // her flourishes, over whatever the body is doing
+  postUpdate: (P, dt) => VeeFlourish.watch(P, dt),
+  reset: (P) => { P.vfl = null; P.vflKill = null; P.vflRest = 0; P.vflRestK = null; P.vflSpinAt = -99; P.vflWas = null; }, // (a fresh start forgets her flourishes) // a heavy parry's strain ending, rest after a fight
+  onKill: (P, e) => VeeFlourish.start(P, VeeFlourish.killOne(P)), // a kill: the blood flicked off, or the blade flipped to a reverse grip and back
+  flowEnd: (P) => { VeeFlourish.start(P, 'noto', 0.6); FX.star(P.J.tip.x, P.J.tip.y, P.J.tip.z, 0.6, { color: '#fff', life: 0.3 }); }, // the Wall's end: half sheathed and drawn again (was the chiburi clip)
 });
+
+// ── her flourishes (CS-207; the user, 2026-10-07: "neck crack after a heavy parry or a gun spun after a kill. Those are the kinda things I
+// also want for Vee"; 2026-10-08: "Go in Vee's flourishes"): laid over her pose every frame (the pose hook), as Clyde's are over his hold.
+// Each on a moment she's earned: a heavy parry, now and then (the katana spun once at her side); a kill (the blood flicked off the blade,
+// or the blade flipped to a reverse grip along her forearm and back, never the same twice running); the Wall's end (half sheathed at her
+// left hip, a click, drawn again); at rest after a fight (the blade on her shoulder, or her scarf settled). Rule 6: any press, a parry, a
+// dash, an attack or a guard cuts one; moving doesn't. One not begun waits a little for its moment
+const VFL = { spin: { T: 0.8, at: { 0.2: 'swordFlick' } }, flick: { T: 0.75, at: { 0.3: 'chiburi' } }, reverse: { T: 1.2, at: { 0.12: 'swordFlick', 0.72: 'swordFlick' } },
+  noto: { T: 1.3, at: { 0.48: 'sheath', 0.8: 'swordFlick' } }, shoulder: { T: 2.4, at: { 0.2: 'swordFlick' } }, scarf: { T: 1.8, at: {} } };
+const VeeFlourish = {
+  start(P, k, wait = 1.2) { if (P !== Player || P.hero !== 'vee') return; P.vfl = { k, u: 0, done: {}, until: P.time + wait }; },
+  killOne(P) { const k = P.vflKill === 'flick' ? 'reverse' : 'flick'; P.vflKill = k; return k; },
+  watch(P, dt) {
+    if (P !== Player) return;
+    if (P.vflWas === 'strain' && P.state === 'free' && P.time - (P.vflSpinAt ?? -99) > 15 && cchance(0.4)) { P.vflSpinAt = P.time; this.start(P, 'spin'); } // (now and then: not every heavy parry, as Clyde's neck taught)
+    P.vflWas = P.state;
+    const rest = this.calm(P) && P.onGround && Math.hypot(P.vx, P.vz) < 0.5 && !nearestThreat(P, 14) && !P.vfl;
+    P.vflRest = rest ? (P.vflRest || 0) + dt : Math.min(0, P.vflRest || 0); if (P.vflRest > 6) { P.vflRest = -10; this.start(P, P.vflRestK === 'shoulder' ? 'scarf' : 'shoulder'); P.vflRestK = P.vfl && P.vfl.k; }
+  },
+  calm(P) { return P.state === 'free' && !(P.parryWin > 0) && !P.guarding && !(P.rushCharge > 0) && !P.jumpCharging?.() && !Input.held('attack'); },
+  apply(P, p, dt) {
+    const F = P.vfl; if (!F || P !== Player) return;
+    const busy = !this.calm(P) || (P.anim.clip && !P.anim.done && P.anim.clip !== A.chiburi);
+    if (F.u === 0) { if (P.time > F.until) { P.vfl = null; return; } if (busy) return; } else if (busy) { P.vfl = null; return; }
+    const D = VFL[F.k]; F.u += dt / D.T; const u = Math.min(1, F.u);
+    for (const s in D.at) if (u >= +s && !F.done[s]) { F.done[s] = true; Sound.say(D.at[s]); this.cue(P, F.k, D.at[s]); }
+    const env = (a, b) => Ease.inOutSine(clamp01(Math.min(u / a, (1 - u) / (1 - b)))), mix = (k, v, w) => { p[k] = lerp(p[k], v, w); }, bump = (a, b) => Math.sin(Math.PI * clamp01((u - a) / (b - a)));
+    switch (F.k) {
+      case 'spin': { // the arm out at her side, the katana spun once round her hand in the plane beside her, caught back to her guard
+        const w = env(0.15, 0.7); mix('rR', 0.46, w); mix('aR', d2r(84), w); mix('yR', -0.3, w); mix('grip', 0, w); mix('bR', 0, w);
+        const sp = Ease.inOutSine(clamp01((u - 0.15) / 0.45)); mix('bY', d2r(80), w); p.bP = lerp(p.bP, d2r(20) - (sp < 1 ? TAU * sp : 0), w); p.hdY += 0.15 * w; break; // (a full turn; once round it's the same angle again, handed back as it, never unwound)
+      }
+      case 'flick': { // chiburi: the blade raised a little, then whipped down and out to her right in one snap, the blood off it; held, then back
+        const up = Ease.inOutSine(clamp01(u / 0.3)), sn = Ease.outCubic(clamp01((u - 0.3) / 0.1)), w = env(0.12, 0.72); mix('grip', 0, w);
+        mix('rR', lerp(0.32, 0.56, sn), w); mix('aR', d2r(lerp(60, 52, sn)), w); mix('yR', lerp(0.0, -0.42, sn) + 0.06 * up * (1 - sn), w); mix('bY', d2r(lerp(70, 40, sn)), w); mix('bP', d2r(lerp(50, -36, sn)), w);
+        p.lean += 0.06 * sn * w; p.hdP += 0.1 * sn * w; break;
+      }
+      case 'reverse': { // flipped to a reverse grip, the blade laid back along her forearm, held a beat low at her side; flipped back
+        const fl = Ease.inOutSine(clamp01((u - 0.08) / 0.12)) - Ease.inOutSine(clamp01((u - 0.68) / 0.12)), w = env(0.08, 0.86);
+        mix('grip', 0, w); mix('rR', 0.3, w); mix('aR', d2r(70), w); mix('yR', -0.42, w); mix('bR', 0, w);
+        p.bY = lerp(p.bY, d2r(lerp(20, 190, fl)), w); p.bP = lerp(p.bP, d2r(lerp(10, -12, fl)), w); p.cYaw += 0.08 * fl * w; p.hdY += 0.2 * fl * w; break;
+      }
+      case 'noto': { // half sheathed: the blade across to her left hip, point back, slid halfway into the saya (her left hand at its mouth), a
+        // click; held a breath; drawn out again and back to her guard
+        const w = env(0.2, 0.84), sl = Ease.inOutSine(clamp01((u - 0.22) / 0.26)) - Ease.outCubic(clamp01((u - 0.78) / 0.1));
+        mix('rR', lerp(0.3, 0.16, sl), w); mix('aR', d2r(-32), w); mix('yR', -0.5, w); mix('bY', d2r(-170), w); mix('bP', d2r(-14), w); mix('bR', 0, w); mix('grip', 0, w);
+        mix('rL', 0.2, w); mix('aL', d2r(-46), w); mix('yL', -0.6, w); p.hdP += 0.14 * w; p.hdY -= 0.15 * w; p.cYaw -= 0.12 * w; break;
+      }
+      case 'shoulder': { // the blade rested on her right shoulder, the edge up, the point behind her; the head easy; then down
+        const w = env(0.18, 0.84); mix('rR', 0.16, w); mix('aR', d2r(36), w); mix('yR', -0.02, w); mix('bY', d2r(172), w); mix('bP', d2r(22), w); mix('bR', d2r(90), w); mix('grip', 0, w);
+        p.hdY += 0.12 * w; p.hdP -= 0.06 * w; p.lean -= 0.04 * w; break;
+      }
+      case 'scarf': { // her free hand up to the scarf at her throat, settling it, her head turned into it
+        const w = env(0.2, 0.75), t = Math.sin(TAU * 1.5 * u) * 0.02; mix('grip', 0, w); mix('rL', 0.12, w); mix('aL', d2r(-10), w); mix('yL', 0.02 + t, w); mix('eL', 1.2, w);
+        p.hdY -= 0.25 * w; p.hdP += 0.12 * w; break;
+      }
+    }
+    if (u >= 1) P.vfl = null;
+  },
+  cue(P, k, s) {
+    const J = P.J;
+    if (k === 'flick' && s === 'chiburi') for (let i = 0; i < 8; i++) FX.ink(J.tip.x, J.tip.y, J.tip.z, 1, { dir: [crand(-1, 1), -0.6, crand(-1, 1)], speed: [2, 5], color: COL.redDeep, accent: COL.red }); // (what came off the blade)
+    if (k === 'noto' && s === 'sheath') FX.star(J.haR.x, J.haR.y, J.haR.z, 0.35, { color: '#fff2dc', life: 0.12 });
+  },
+};
 
 Object.assign(Player, {
   // ── what a press of attack does ────────────────────────────────────────────────────────────────────────────────────
@@ -13188,7 +13258,7 @@ const Speed = {
 // her own state (player.js runs a hero's states it doesn't know itself)
 HEROES.vee.states = Object.assign(HEROES.vee.states || {}, { through: (P, dt) => Speed.stateThrough(P, dt) });
 HEROES.vee.preUpdate = (P, dt) => Speed.tick(P, dt);
-HEROES.vee.pose = (P, pose) => Speed.pose(P, pose);
+{ const own = HEROES.vee.pose; HEROES.vee.pose = (P, pose, dt) => { Speed.pose(P, pose); if (own) own(P, pose, dt); }; } // (after hers, not instead: it replaced her flourishes' hook, vee.js, 2026-10-08)
 
 // ── js/deflect.js ──
 // ─── Counterstance 3D · the deflect: one parry, answered in the right hand ──
