@@ -6,7 +6,7 @@
 // Played by audio.js whatever the Sounds option says: these actions had no sound before.
 'use strict';
 
-(() => {
+Deep.recipe(function (Deep) {
   const D = Deep, { rr, rnd, clamp, canvas, put, putPair, noise, svf, sat, ad, shape, modes, contact, MAT, strike, grains, pebble, crinkle, wet, aeolian, wander, rumble, boom, room, finish } = D;
   const nrm = (x, pk = 1) => { let m = 0; for (let i = 0; i < x.length; i++) m = Math.max(m, Math.abs(x[i])); if (m > 0) { const g = pk / m; for (let i = 0; i < x.length; i++) x[i] *= g; } return x; };
   const burst = (sec, f, q, a, d, color = 'white') => nrm(shape(svf(noise(sec, color), { type: 'bp', f, q }), ad(sec, a, d, 0.6)));
@@ -47,6 +47,24 @@
     put(out, zing(f0 * fall, 0.18, 0.6, 0.1), dur, { gain: 0.3, width: 0.4 });
     putPair(out, () => boom(0.4, { at: 0.02, d: 0.12, lo: 160, hi: 320 }), dur, { gain: 0.25 * g, common: 0.4 });
     room(out, { amt: 0.18, tail: 0.5 }); out.L.set(svf(out.L, { type: 'lp', f: 7000, q: 0.6 })); out.R.set(svf(out.R, { type: 'lp', f: 7000, q: 0.6 })); return finish(out, -6); });
+
+  // ── bladeShrink: the pair to the grow (the Vee session, 2026-10-09; the user: "her blade length increases and decreases, I wish that
+  // was made obvious with sfx and fx on/around the blade"). The steel drawn back home: its ring rising as it shortens (a shorter blade
+  // rings higher, the grow's fall mirrored), a band of light pulled back down toward her hand, a few ticks slowing, a soft seat as it
+  // locks at its length. Short (~0.2 s) and under the swing: it comes twice in a six-cut string ──
+  D.def('vee_shrink', ({ k = 1 } = {}) => { const g = clamp(k, 0.15, 1), dur = 0.12 + 0.1 * g, sec = dur + 0.45, out = canvas(sec), f0 = rr(520, 600), rise = Math.pow(2, 5 / 12 * g);
+    const n = D.N(sec), ex = shape(noise(sec, 'pink'), ad(sec, 0.01, dur * 0.9, 1)), bank = flat(MAT.blade(f0, 0.12)).filter(([f]) => f < 7000);
+    const bow = () => { const y = new Float32Array(n), ph = rr(0, 1); for (const [f, dd, a] of bank) { let y1 = 0, y2 = 0, c1 = 0, c2 = 0, b = 0; const r = Math.exp(-6.91 / (Math.max(0.02, dd) * D.SR));
+        for (let i = 0; i < n; i++) { if ((i & 63) === 0) { const u = clamp(i / D.SR / dur, 0, 1), ff = f * (1 + (rise - 1) * Math.sqrt(u)) * (1 + 0.002 * Math.sin(ph + i / D.SR * 31)), w = 2 * Math.PI * ff / D.SR; c1 = 2 * r * Math.cos(w); c2 = -r * r; b = a * Math.sin(w); }
+          const v = b * ex[i] + c1 * y1 + c2 * y2; y2 = y1; y1 = v; y[i] += v; } } return nrm(y); };
+    putPair(out, bow, 0, { gain: 0.16, common: 0.5 });
+    putPair(out, () => burst(dur + 0.05, (t) => 3200 - 2000 * clamp(t / dur, 0, 1), 0.8, 0.004, dur * 0.8, 'pink'), 0, { gain: 0.45, common: 0.3 });
+    // the slide home: steel on steel, a soft hiss falling as it slows (the sheathe's kin, not its copy)
+    putPair(out, () => burst(dur + 0.04, (t) => 2300 - 1100 * clamp(t / dur, 0, 1), 0.6, 0.006, dur * 0.85, 'white'), 0, { gain: 0.4, common: 0.4 });
+    putPair(out, () => { const y = new Float32Array(D.N(dur + 0.05)); let t = 0.005; while (t < dur) { const x = modes(contact({ ms: 0.06, hard: 0.9 }), MAT.trinket(rr(2800, 5000), 0.1), 0.04), o = D.N(t); for (let i = 0; i < x.length && o + i < y.length; i++) y[o + i] += x[i] * rr(0.3, 1); t += rr(0.015, 0.03) * (1 + 1.5 * t / dur); } return nrm(y); }, 0, { gain: 0.18, common: 0 });
+    put(out, dark(f0 * rise, 0.03, 0.15, 0.3), dur, { gain: 0.12, width: 0.3 });
+    putPair(out, () => boom(0.2, { at: 0.01, d: 0.05, lo: 260, hi: 480, slap: 0.6 }), dur, { gain: 0.18, common: 0.5 });
+    room(out, { amt: 0.12, tail: 0.3 }); out.L.set(svf(out.L, { type: 'lp', f: 7000, q: 0.6 })); out.R.set(svf(out.R, { type: 'lp', f: 7000, q: 0.6 })); return finish(out, -6); });
 
   // ── bladeThrow: the blade leaves her hand spinning. The flick of the release (cloth, the hand), then the spin: the blade's air pulsing
   // with each turn (an aeolian whose speed rises and falls with the rotation), pulling away (quieter, darker, off to one side) ──
@@ -104,4 +122,4 @@
     put(out, dark(f0, 0.08, 0.25, 0.3), sl, { gain: 0.1, width: 0.3 });
     putPair(out, () => boom(0.3, { at: 0.015, d: 0.06, lo: 220, hi: 420, slap: 0.8 }), sl, { gain: 0.3, common: 0.5 });
     return finish(room(out, { amt: 0.1, tail: 0.25 }), -6); });
-})();
+});

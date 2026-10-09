@@ -2438,6 +2438,8 @@ const Sound = (() => {
     // says (these had no sound before). Levels against their nearest kin today: the draw a sword flick's (0.0057) and a little over,
     // the sheathe the sheath's (0.0162), the throw the swing's (with its 5 dB), the impale a strong hit's, the catch under a hit
     bladeGrow: { own: 'vee_grow', vs: [{ o: { k: 0.4 }, n: 2 }, { o: { k: 1 }, n: 2 }], pick: (o) => ((o.k ?? 1) < 0.6 ? 0 : 1), ref: (v) => (v ? 0.018 : 0.0135) },
+    // (the shrink, the grow's pair (the Vee session, 2026-10-09): under the swing (0.014), twice a six-cut string)
+    bladeShrink: { own: 'vee_shrink', vs: [{ o: { k: 0.4 }, n: 2 }, { o: { k: 1 }, n: 2 }], pick: (o) => ((o.k ?? 1) < 0.6 ? 0 : 1), ref: (v) => (v ? 0.008 : 0.006) },
     bladeThrow: { own: 'vee_throw', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.014 },
     bladeImpale: { own: 'vee_impale', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.03879 },
     bladeCatch: { own: 'vee_catch', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0134 },
@@ -2452,15 +2454,37 @@ const Sound = (() => {
   const veeOn = () => typeof Variant !== 'undefined' && !!Variant.defs.veeMotion && Variant.get('veeMotion') !== 'off';
   const deepSet = () => (typeof Deep !== 'undefined' && Deep.DEFS.b_swing ? 'b' : null);
   // render the chosen set's takes, one per idle moment (a take is ~10-40 ms on a laptop)
+  // the takes rendered off the main thread: a Web Worker built from the kit's and the recipes' own source (DeepKit, Deep.recipes), so the
+  // game's frames never pay for them (one take per idle moment left them ~20 s behind the start, with a hitch at each). Where a worker
+  // can't be made, the idle moments render them as before
+  let deepW = null, deepWDead = false, deepJobN = 0; const deepJobs = new Map(), deepPend = new Map();
+  function deepWorker() {
+    if (deepW || deepWDead || typeof Worker === 'undefined' || typeof DeepKit !== 'function' || !Deep.recipes) return deepW;
+    try {
+      const src = `'use strict';\n${DeepKit.toString()}\nconst Deep = DeepKit();\n${Deep.recipes.map((f) => `Deep.recipe(${f.toString()});`).join('\n')}\n` +
+        'onmessage = (e) => { const { id, recipe, take, o, rate } = e.data; try { const c = Deep.render(recipe, take, o, rate), loud = Deep.loudK(c.L, c.R, rate); postMessage({ id, L: c.L, R: c.R, loud }, [c.L.buffer, c.R.buffer]); } catch (err) { postMessage({ id, err: String(err) }); } };';
+      deepW = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+      deepW.onmessage = (e) => { const { id, L, R, loud, err } = e.data, j = deepJobs.get(id); deepJobs.delete(id); if (!j) return; if (err || !ctx) return j.fail(); const b = ctx.createBuffer(2, L.length, j.rate); b.copyToChannel(L, 0); b.copyToChannel(R, 1); j.done({ b, loud }); };
+      deepW.onerror = () => { deepWDead = true; deepW = null; const js = [...deepJobs.values()]; deepJobs.clear(); js.forEach((j) => j.fail()); };
+    } catch (e) { deepWDead = true; deepW = null; }
+    return deepW;
+  }
+  const deepRender = (recipe, take, o, done, fail) => { const w = deepWorker(); if (!w) return false; const id = ++deepJobN; deepJobs.set(id, { done, fail, rate: ctx.sampleRate }); w.postMessage({ id, recipe, take, o, rate: ctx.sampleRate }); return true; };
   function deepPrepare(now = false) { // (now: render everything at once, for the checks: their clock is fixed, no idle moment comes)
     const set = deepSet(); if (!ctx || ctx instanceof OfflineAudioContext || typeof Deep === 'undefined') return;
     for (const [name, D] of Object.entries(DEEP)) { const s = D.own ? (veeOn() || deepWant.has(name) ? 'own' : null) : set; if (!s) continue;
-      D.vs.forEach((V, vi) => { for (let i = 0; i < V.n; i++) { const key = `${s}|${name}|${vi}`; if (!deepTakes.has(key)) deepTakes.set(key, []); if (deepTakes.get(key).length + deepQ.filter((j) => j.key === key).length < V.n) deepQ.push({ key, recipe: D.own || `${s}_${DEEP_NAME[name]}`, o: V.o, take: i }); } }); }
+      D.vs.forEach((V, vi) => { for (let i = 0; i < V.n; i++) { const key = `${s}|${name}|${vi}`; if (!deepTakes.has(key)) deepTakes.set(key, []); if (deepTakes.get(key).length + deepQ.filter((j) => j.key === key).length + (deepPend.get(key) || 0) < V.n) deepQ.push({ key, recipe: D.own || `${s}_${DEEP_NAME[name]}`, o: V.o, take: i }); } }); }
     if (now) { while (deepQ.length) { const j = deepQ.shift(); if (Deep.DEFS[j.recipe]) { const c = Deep.render(j.recipe, j.take, j.o, ctx.sampleRate); deepTakes.get(j.key).push({ b: Deep.toBuffer(ctx, c), loud: Deep.loudK(c.L, c.R) }); } } return; }
+    if (deepWorker()) { while (deepQ.length) { const j = deepQ.shift(); if (!Deep.DEFS[j.recipe]) continue; deepPend.set(j.key, (deepPend.get(j.key) || 0) + 1);
+        const off = () => deepPend.set(j.key, deepPend.get(j.key) - 1);
+        deepRender(j.recipe, j.take, j.o, (r) => { off(); deepTakes.get(j.key).push(r); }, () => { off(); if (deepWDead) deepPrepare(); }); } return; }
     if (deepBusy || !deepQ.length) return; deepBusy = true;
     const idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 400 }) : setTimeout(f, 40));
-    const step = () => { const j = deepQ.shift(); if (!j) { deepBusy = false; return; }
-      if (Deep.DEFS[j.recipe]) { const c = Deep.render(j.recipe, j.take, j.o, ctx.sampleRate), b = Deep.toBuffer(ctx, c); deepTakes.get(j.key).push({ b, loud: Deep.loudK(c.L, c.R) }); }
+    // (as many takes as the idle moment has room for, at least one: one per moment left the takes ~20 s behind the start once take B
+    // was always on, the game busy and an idle moment up to 0.4 s away; today's played meanwhile, Vee's own stayed silent)
+    const step = (dl) => { do { const j = deepQ.shift(); if (!j) { deepBusy = false; return; }
+        if (Deep.DEFS[j.recipe]) { const c = Deep.render(j.recipe, j.take, j.o, ctx.sampleRate), b = Deep.toBuffer(ctx, c); deepTakes.get(j.key).push({ b, loud: Deep.loudK(c.L, c.R) }); }
+      } while (dl && dl.timeRemaining && !dl.didTimeout && dl.timeRemaining() > 12);
       idle(step); };
     idle(step);
   }
@@ -2487,6 +2511,9 @@ const Sound = (() => {
     if (bedLoops || (bedBusy && !sync) || bedMode() === 'off' || !ctx || ctx instanceof OfflineAudioContext) return; // (sync: the checks, whose clock never gives an idle moment, render it now even with one pending)
     const mk = (n) => { const c = Deep.render(n, 0, {}, ctx.sampleRate); return { b: Deep.toBuffer(ctx, c), loud: Deep.loudK(c.L, c.R) }; };
     if (sync) { bedLoops = [mk('bed_low'), mk('bed_air')]; return; }
+    if (deepWorker()) { bedBusy = true; const got = [];
+      const one = (n, i) => deepRender(n, 0, {}, (r) => { got[i] = r; if (got[0] && got[1] && !bedLoops) { bedLoops = got; bedBusy = false; } }, () => { bedBusy = false; });
+      one('bed_low', 0); one('bed_air', 1); return; }
     const idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 600 }) : setTimeout(f, 60)); bedBusy = true;
     idle(() => { const a = mk('bed_low'); idle(() => { if (!bedLoops) bedLoops = [a, mk('bed_air')]; bedBusy = false; }); });
   }
@@ -2561,7 +2588,7 @@ const Sound = (() => {
   function musicIn() { if (!ctx || ctx instanceof OfflineAudioContext) return null; if (!musicBus) { musicBus = ctx.createGain(); musicBus.connect(master); } return musicBus; }
   return {
     get ctx() { return ctx; }, musicIn,
-    init, deepPrepare, bedPrepare, get bedStats() { return { ready: !!bedLoops, on: !!bed, energy: +bedNow(now()).toFixed(3) }; }, get deepStats() { let ready = 0; for (const T of deepTakes.values()) ready += T.length; return { ready, queued: deepQ.length, played: { ...deepN } }; }, _force, _measure, _render, _renderTimeline, _kit, bakeStats, _bakeList, _takes, prebake, GUN_SOUNDS, FIGHT_SOUNDS, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, setVolume, now,
+    init, deepPrepare, bedPrepare, get bedStats() { return { ready: !!bedLoops, on: !!bed, energy: +bedNow(now()).toFixed(3) }; }, get deepStats() { let ready = 0; for (const T of deepTakes.values()) ready += T.length; return { ready, queued: deepQ.length + [...deepPend.values()].reduce((a, b) => a + b, 0), worker: !!deepW, played: { ...deepN } }; }, _force, _measure, _render, _renderTimeline, _kit, bakeStats, _bakeList, _takes, prebake, GUN_SOUNDS, FIGHT_SOUNDS, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, setVolume, now,
     muffle, unmuffle, hush, tickAmbience, taiko, restoreMix, guard, get restores() { return restores; }, get stalls() { return stalls; }, get heals() { return heals; }, _healMaster: () => healMaster(),
     parry, whiff, rust, block, swing, slashHit, chargeTick, iaiRelease, delayedCut, mercyCut, mercyRelease, mercyFall, brutalTear, wheelGround, waveRoll,
     hurt, breakCharge, death, glint, enemySwing: hotFn('enemySwing', enemySwing), gunshot, barrageCharge, reflect, enemyHit: hotFn('enemyHit', enemyHit), stagger, enemyDeath: hotFn('enemyDeath', enemyDeath),

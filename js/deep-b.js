@@ -5,7 +5,7 @@
 // hundreds of tiny events, and every take rolls its own timings and levels so repeats never machine-gun. Loads after deepkit.js.
 'use strict';
 
-(() => {
+Deep.recipe(function (Deep) {
   const D = Deep, { rr, rnd, gauss, N, clamp, canvas, put, noise, svf, onepole, sat, ad, shape, modes, contact, MAT, strike, grains, pebble, crinkle, wet, aeolian, room, finish } = D;
 
   // ── helpers the kit lacks (kept here: the kit is the other designer's) ──
@@ -148,4 +148,4 @@
     const L = onepole(out.L, 8500), R = onepole(out.R, 8500); out.L.set(L); out.R.set(R); // distance: the top rolled off gently
     return finish(out, -6);
   });
-})();
+});

@@ -7,7 +7,7 @@
 // Flow's muffle and the hush before a big hit take it too. No tones in it: nothing musical (the orchestral first take was rejected).
 'use strict';
 
-(() => {
+Deep.recipe(function (Deep) {
   const D = Deep, { rr, rnd, canvas, putPair, noise, svf, shape, ad, wander, rumble, grains, crinkle, pebble } = D;
   const nrm = (x, pk = 1) => { let m = 0; for (let i = 0; i < x.length; i++) m = Math.max(m, Math.abs(x[i])); if (m > 0) { const g = pk / m; for (let i = 0; i < x.length; i++) x[i] *= g; } return x; };
   // a loop: render `sec` plus a crossfade's length, then fold the end over the start (equal power), so it plays round without a seam
@@ -26,4 +26,4 @@
     putPair(c, () => nrm(grains(sec, Math.round(26 * sec), () => crinkle(rr(0.2, 1), 2200, 7500), { decay: 0 })), 0, { gain: 0.3, common: 0 });
     putPair(c, () => nrm(grains(sec, Math.round(3 * sec), () => pebble(rr(0.2, 0.7), rr(0.1, 0.2)), { decay: 0 })), 0, { gain: 0.18, common: 0 });
   }));
-})();
+});

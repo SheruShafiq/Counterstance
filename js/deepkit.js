@@ -13,7 +13,9 @@
 // load, not in play. Classic script; also loads in node (dev/sound/measure.mjs) through `module.exports`.
 'use strict';
 
-const Deep = (() => {
+// The kit is a named function so its own source can build a Web Worker (audio.js renders the takes off the main thread, 2026-10-09:
+// one per idle moment left them ~20 s behind the start); the recipe files register through Deep.recipe(fn) for the same reason
+function DeepKit() {
   let SR = 48000;
   // ── randomness: one seeded stream per take (a take renders the same every time) ──
   let s0 = 1; const seed = (n) => { s0 = (n * 7919 + 13) | 0; }, rnd = () => { s0 = s0 + 0x6d2b79f5 | 0; let t = Math.imul(s0 ^ s0 >>> 15, 1 | s0); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -196,7 +198,10 @@ const Deep = (() => {
   // into a WebAudio buffer (the booth, later the game)
   function toBuffer(ctx, c) { const b = ctx.createBuffer(2, c.L.length, SR); b.copyToChannel(c.L, 0); b.copyToChannel(c.R, 1); return b; }
 
-  return { get SR() { return SR; }, seed, rnd, rr, gauss, N, db, clamp, canvas, put, mix, scale, noise, wander, ad, shape, svf, onepole, sat, contact, MAT, modes, strike,
-    grains, pebble, crinkle, wet, aeolian, putPair, rumble, dive, boom, room, finish, loudK, def, DEFS, render, toBuffer };
-})();
+  const RECIPES = [], api = { get SR() { return SR; }, seed, rnd, rr, gauss, N, db, clamp, canvas, put, mix, scale, noise, wander, ad, shape, svf, onepole, sat, contact, MAT, modes, strike,
+    grains, pebble, crinkle, wet, aeolian, putPair, rumble, dive, boom, room, finish, loudK, def, DEFS, render, toBuffer,
+    recipe: (fn) => { RECIPES.push(fn); fn(api); }, recipes: RECIPES };
+  return api;
+}
+const Deep = DeepKit();
 if (typeof module !== 'undefined') module.exports = Deep;
