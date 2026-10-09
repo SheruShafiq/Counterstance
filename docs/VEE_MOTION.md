@@ -109,7 +109,7 @@ enemy without a hit). Options:
   Counters, and growing out of the scabbard on a draw-cut. The most expressive (Kokushibo's blade lengthens as his fight escalates;
   Nomura's "lengthening and shortening as needed").
 - **B3. Speed decides:** the faster she runs, the longer it trails behind her ("procedurally extreme", the run sketch).
-- Recommended: B2, with B3 on the run. The growth itself: light running up the edge (her amber), a rising ring of its own (rule 9),
+- **Settled (2026-10-09): B2, with B3 on the run.** The user: "Yea it's gameplay, not just visualisation. B2) Each move has it's own length and B3 on the run." Recommended as proposed: The growth itself: light running up the edge (her amber), a rising ring of its own (rule 9),
   and a setting (rule 10).
 
 **Superseded proposal (lengths trial):** the length is one number, so a Try option could switch between 0.98, 1.3, 1.6 and 2.2 m,
@@ -132,7 +132,7 @@ verb: **the draw-cut** (iai), the first strike out of the sheath.
 **Settled (2026-10-09):** "Sheethe has to be on her waist, it sounds great!" And the parry from the scabbard: "There's no risk with
 the sheete, if anything it's even cooler if she pulls her sword out of the sheethe and parries with it, wouldn't that be FANTASTIC!"
 Agreed: the draw-parry is the parry with the draw as its first frames (the same window, sound, freeze and darkness: rule 1's one
-parry, its texture from where the blade started). Still open: automatic, a key, or both (proposed: automatic, a style key).
+parry, its texture from where the blade started). **Settled (2026-10-09): automatic, with an optional key** ("I think automatic and optional key is a good call").
 
 **Critique:**
 - **The scabbard must live on her hip,** empty when the blade is out, with its own swing. Her sketches already know why: samurai
@@ -201,7 +201,7 @@ settles her scarf (js/vee.js).
 
 ## Open questions (round 1)
 
-1. ~~The blade~~: B, the blade that grows (settled 2026-10-09). **When it grows:** B1, B2 or B3 (§1)?
+1. ~~The blade~~: B, the blade that grows; each move its own length, speed on the run (B2 + B3, settled 2026-10-09).
 2. ~~A blade that grows in her world~~: yes (the user, 2026-10-09).
-3. **The sheath:** automatic with a style key, as proposed, or should the key be the main way?
+3. ~~The sheath~~: automatic, with an optional key (settled 2026-10-09).
 4. **Base idle:** is the blade upright by her head (as read), or resting on her shoulder?
