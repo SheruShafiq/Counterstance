@@ -14,6 +14,8 @@ defineHero('vee', {
   hold: (P, mv) => P.holdInput(mv),
   render: (ent) => { const f = ent.fig; if (!f) return; for (const w of f.weaponParts) w.g.visible = w.g.userData.hidden !== true; if (f.guns) for (const k in f.guns) f.guns[k].visible = false; VeeMove.render(ent); }, // the katana in her hands (and nobody's gun); the motion pass's scabbard at her hip (veemove.js)
   // the answer fits the blow: a bind for a sword, a cleave for a fireball or a wave, the blade raised for lightning
+  groundString: (P) => VeeMove.on(P) ? VEE_STRING : null, // (the motion pass: the six cuts, §8)
+  states: { vThrowB: (P, dt) => VeeMove.stateThrowB(P, dt), vThrowC: (P, dt) => VeeMove.stateThrowC(P, dt) }, // (the motion pass's throws b and c, veemove.js)
   parryFace: (P, s) => VeeMove.parryFace(P, s), // (the motion pass: planted, a part turn; veemove.js)
   parryClip: (P, cls, dy, pickFrom, s) => VeeMove.parryClip(P, cls, dy, s) || (cls === 'medium' ? pickFrom(A.parryMediums)
     : cls === 'shell' ? A.parryCleave : cls === 'bolt' ? A.parryBolt : cls === 'wave' ? A.parryWave
@@ -118,16 +120,18 @@ Object.assign(Player, {
     else if (this.onGround && (this.state === 'dash' || (canAct && this.time - (this.lastDashAt ?? -9) < 0.18))) this.startAttack('dashCut', mv); // right out of a dash
     else if (this.onGround && canAct && this.sprint && Math.hypot(this.vx, this.vz) > MV.RUN + 1) this.startAttack('sprintLunge', mv); // out of a sprint
     else if (canAct || atCancel || this.state === 'dash' || this.state === 'launch') {
-      const next = this.nextStringKey();
-      if (next) this.startAttack(next, mv);
+      const next = this.nextStringKey(), far = next === 's1' ? VeeMove.throwTarget(this) : null;
+      if (far) VeeMove.startThrowB(this, far); // (the motion pass: locked on past the lunge's reach, the planted throw, §8)
+      else if (next) this.startAttack(next, mv);
     } else if (this.state === 'attack') this.comboQueued = true;
   },
   // ── what holding it does: from the start of a string, the charge; held on a later cut of the string, a quick launcher
   // (GDD 3.1); held in the air, the wheel, down into the ground ──
   holdInput(mv) {
     if (this.attackHeld && this.onGround && this.attackDownAt >= 0) {
-      const midString = this.state === 'attack' && this.attack && GROUND_STRING.includes(this.attack.key) && this.attack.key !== 's1';
-      if (midString && this.time - this.attackDownAt > 0.2) { this.attackDownAt = -1; this.startAttack('riseCut', mv); }
+      const midString = this.state === 'attack' && this.attack && this.groundString().includes(this.attack.key) && this.attack.key !== 's1';
+      if (midString && this.attack.key === 's5' && VeeMove.on(this)) { /* (the motion pass: held on the last cut is the boomerang, veemove.js update) */ }
+      else if (midString && this.time - this.attackDownAt > 0.2) { this.attackDownAt = -1; this.startAttack('riseCut', mv); }
       else if ((this.state === 'attack' || this.state === 'free') && !midString && !this.flashDraw && this.time - this.attackDownAt > 0.3) this.startIaiCharge(); // (at speed with Speed hits on, the hold is the Flash's draw: speed.js)
     }
     if (this.attackHeld && !this.onGround && this.attackDownAt >= 0 && !this.wheelUsed && this.time - this.attackDownAt > 0.25 && (this.state === 'free' || (this.state === 'attack' && this.attack && AIR_STRING.includes(this.attack.key)))) { this.leaveMoveState(); this.startWheelCharge(null); } // held in the air: the wheel, down into the ground
@@ -136,7 +140,7 @@ Object.assign(Player, {
   // ── the strings, the wheel, the catch cut, the spin cut ─────────────────────────────────────────────────────────────
   // the next cut of whichever string you're in (ground or air); null after a finisher
   nextStringKey() {
-    const S = this.onGround ? GROUND_STRING : AIR_STRING, at = this.state === 'attack' && this.attack ? this.attack.key : null, i = S.indexOf(at);
+    const S = this.onGround ? this.groundString() : AIR_STRING, at = this.state === 'attack' && this.attack ? this.attack.key : null, i = S.indexOf(at);
     if (!this.onGround) { const j = AIR_SEQ.indexOf(at); return j < 0 || j === AIR_SEQ.length - 1 ? 'air' : AIR_SEQ[j + 1]; } // in the air it never ends by itself
     if (i < 0) return S[0];
     return i + 1 < S.length ? S[i + 1] : null;

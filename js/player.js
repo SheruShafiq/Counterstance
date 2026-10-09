@@ -319,12 +319,13 @@ const Player = {
     FX.dust(this.x, this.y + 0.9, this.z, Math.round(6 + 8 * k), { dir: [bx, bz], speed: 3 + 5 * k, color: '#dfe6ee', size: [0.2, 0.55], life: [0.25, 0.55], up: by * 3 });
     for (let i = 0; i < 6 * k; i++) FX.spark(this.x, this.y + 0.9, this.z, bx * rand(6, 14) + rand(-2, 2), by * rand(6, 14) + rand(-1, 2), bz * rand(6, 14) + rand(-2, 2), { color: '#f4f8ff', life: 0.18, grav: 0, drag: 4, width: 0.02 });
   },
+  groundString() { return (this.def.groundString && this.def.groundString(this)) || GROUND_STRING; }, // (a hero's own string: Vee's six cuts in the motion pass, veemove.js)
   startAttack(key, mv) {
     const def = ATTACKS[key];
-    const chained = this.state === 'attack' && this.attack && (GROUND_STRING.includes(this.attack.key) || AIR_STRING.includes(this.attack.key));
+    const chained = this.state === 'attack' && this.attack && (this.groundString().includes(this.attack.key) || AIR_STRING.includes(this.attack.key));
     this.state = 'attack'; this.stateT = 0;
     this.attack = { def, key, t: 0, hits: new Set(), swung: false, lungeV: def.lunge };
-    this.combo = Math.max(GROUND_STRING.indexOf(key), AIR_STRING.indexOf(key)) + 1;
+    this.combo = Math.max(this.groundString().indexOf(key), AIR_STRING.indexOf(key)) + 1;
     this.chainHits = chained ? this.chainHits || 0 : 0;
     this.comboQueued = false;
     const carrySpeed = Math.hypot(this.vx, this.vz);
@@ -365,6 +366,7 @@ const Player = {
     if (def.slam && !at.slammed && at.t >= def.slam) { at.slammed = true; this.groundSlam(1, [Math.sin(this.yaw), Math.cos(this.yaw)]); }
     if (def.spin && at.t >= def.spin[0] && at.t <= def.spin[1]) this.yaw += TAU * (def.spinN || 1) * dt / (def.spin[1] - def.spin[0]); // the whole body turns (once, or twice for the spin cut)
     if (def.rehit && !at.rehitDone && at.t >= def.rehit) { at.rehitDone = true; at.hits.clear(); } // the second turn cuts them again
+    if (def.rehits) { let n = 0; for (const x of def.rehits) if (at.t >= x) n++; if (n > (at.rehitN || 0)) { at.rehitN = n; at.hits.clear(); } } // a flurry: each of its cuts cuts again (Vee's knife, veemove.js)
     if (def.momentum && at.t - (at.spiralAt ?? -1) > 0.03) { at.spiralAt = at.t; const a = this.yaw, r = 1.5; FX.slashLine(this.x + Math.sin(a) * r * 0.4, this.y + 1.05, this.z + Math.cos(a) * r * 0.4, this.x + Math.sin(a) * r, this.y + 1.0, this.z + Math.cos(a) * r, { color: '#ffffff', width: 0.03, life: 0.18 }); } // the spiral it cuts through the air
     if (def.ghosts && at.t - (at.ghostAt ?? -1) > 0.045) { at.ghostAt = at.t; FX.ghost(this, '#e8f6ff', 0.22, 0.16); }
     if (at.t >= def.active[0] && at.t <= def.active[1]) this.hitScan(def, at);
@@ -374,7 +376,7 @@ const Player = {
     else { this.vx = approach(this.vx, mv[0] * MV.RUN, 12 * dt); this.vz = approach(this.vz, mv[1] * MV.RUN, 12 * dt); }
     this.gravity(dt, this.onGround ? 1 : def.momentum ? 0.35 : at.hits.size ? lerp(0.12, 1, this.airTired()) : 1); // a cut that connects holds you where you are (DMC's hang on contact); a miss falls; the budget ends it
     this.move(dt);
-    if (this.comboQueued && at.t >= def.cancel) { const next = this.nextStringKey(); if (next && (this.onGround === GROUND_STRING.includes(next))) { this.startAttack(next, mv); return; } }
+    if (this.comboQueued && at.t >= def.cancel) { const next = this.nextStringKey(); if (next && (this.onGround === this.groundString().includes(next))) { this.startAttack(next, mv); return; } }
     if (at.t > def.active[1] && this.onGround && Input.peek('jump', 0.12)) { Input.take('jump'); this.state = 'free'; this.attack = null; this.jump(MV.JUMP); return; }
     if (at.t >= def.cancel && Math.hypot(mv[0], mv[1]) > 0.3 && !this.comboQueued) { this.state = 'free'; this.attack = null; this.anim.setProc(procRun, 0.12); return; }
     if (this.anim.done) { this.state = 'free'; this.attack = null; this.combo = 0; }
