@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Score Sounds</title>
+<!-- 2026-10-09: the title's Zimmer direction (GDD §17) tried on the game's big moments. Each row plays today's sound (Now) and the
+     score's take on it (Score); the fight at the top plays 25 seconds of both. Nothing here is in the game: dev/ui/score-sfx.js holds
+     the sounds, built on the game's own js/audio.js (its master chain, so levels compare). Three characters: organ (the title's),
+     abyss (brass), bass (bowed double basses and Sawano's ostinato: the user's taste, 2026-10-09). ?abyss or ?bass starts in one. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root { --bg: #000; --t: #f2f1ec; --t2: rgba(242,241,236,0.7); --t3: rgba(242,241,236,0.42); --line: rgba(242,241,236,0.12); --amber: #ffb347; --amber2: rgba(255,179,71,0.14); }
+html, body { margin: 0; background: var(--bg); color: var(--t); font: 400 13px/1.55 "JetBrains Mono", monospace; }
+main { max-width: 860px; margin: 0 auto; padding: 40px 16px 80px; }
+h1 { font: 600 30px/1 "Saira Condensed", sans-serif; letter-spacing: 0.14em; text-transform: uppercase; margin: 0 0 6px; }
+.sub { color: var(--t3); margin: 0 0 28px; max-width: 64ch; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 26px; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.bar .lab { color: var(--t3); margin-right: 4px; }
+.row { display: grid; grid-template-columns: 1fr auto; gap: 6px 18px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.row h2 { font: 600 18px/1.1 "Saira Condensed", sans-serif; letter-spacing: 0.08em; text-transform: uppercase; margin: 0; }
+.row p { margin: 0; color: var(--t2); grid-column: 1; }
+.row .now, .row .sc { color: var(--t3); }
+.row .sc b { color: var(--amber); font-weight: 500; }
+.btns { grid-column: 2; grid-row: 1 / span 3; display: flex; gap: 8px; align-items: start; }
+button { font: 500 13px "JetBrains Mono", monospace; color: var(--t); background: transparent; border: 1px solid var(--line); padding: 8px 14px; cursor: pointer; letter-spacing: 0.06em; }
+button:hover { border-color: var(--t3); }
+button.score { border-color: rgba(255,179,71,0.5); color: var(--amber); }
+button.score:hover, button.on { background: var(--amber2); border-color: var(--amber); color: var(--amber); }
+.lv { grid-column: 1; color: var(--t3); font-size: 11px; min-height: 1em; }
+@media (max-width: 600px) { .row { grid-template-columns: 1fr; } .btns { grid-column: 1; grid-row: auto; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Score sounds</h1>
+  <p class="sub">The title's direction (Interstellar's organ, Inception's braam, Sawano's double basses) on the game's big beats only. <b style="color:var(--amber);font-weight:500">Now</b> is the game today; <b style="color:var(--amber);font-weight:500">Score</b> is the new take. Headphones or good speakers: half of it is below 80 Hz. Keys: 1–8 play a row's Score, Shift+1–8 its Now, C switches the character.</p>
+  <div class="bar">
+    <span class="lab">Character</span><button id="c-organ" class="on">Organ</button><button id="c-abyss">Abyss (brass)</button><button id="c-bass">Contrabass</button>
+    <span class="lab" style="margin-left:18px">25 s fight</span><button id="f-now">Now</button><button id="f-score" class="score">Score</button><button id="stop">Stop</button>
+  </div>
+  <div id="rows"></div>
+</main>
+<script>'use strict';
+// the game's audio.js needs a Settings and crand (util.js); a stub with the game's defaults
+const Settings = { v: { volume: 0.85, rain: 0, sfxSpace: 0.3, bakeSfx: false, classicSfx: true, silentMutes: false }, get(k) { return this.v[k]; }, set(k, x) { this.v[k] = x; } };
+</script>
+<script src="../../js/util.js"></script>
+<script src="../../js/audio.js"></script>
+<script src="score-sfx.js"></script>
+<script>'use strict';
+const S = ScoreSfx, seq = (steps) => { stopAll(); for (const [at, fn] of steps) timers.push(setTimeout(fn, at * 1000)); };
+let timers = []; const stopAll = () => { timers.forEach(clearTimeout); timers = []; };
+const charge = (sc) => [[0, () => sc ? S.chargeLevel(1) : Sound.say('iaiLevel', { L: 1 })], [0.7, () => sc ? S.chargeLevel(2) : Sound.say('iaiLevel', { L: 2 })], [1.4, () => sc ? S.chargeLevel(3) : Sound.say('iaiLevel', { L: 3 })], [2.3, () => sc ? S.release(3) : Sound.say('release', { L: 3 })]];
+const ROWS = [
+  { k: 'waveStart', h: 'A wave begins', now: 'three taiko hits', sc: 'the hall <b>breathing in</b> for a second (Contrabass: a bar and a half of <b>spiccato basses</b>, Sawano), then a <b>braam</b> on A with the taiko on it', N: () => Sound.waveStart(), S: () => S.waveStart(), len: 6 },
+  { k: 'parryHeavy', h: 'Heavy parry', now: 'the cut, the ring, the bell under it', sc: 'all of that untouched (rule 3), plus a <b>sub</b> punched into the blackout and a low <b>organ chord</b> blooming as the lights return', N: () => Sound.parryHeavy({}), S: () => S.parryHeavy({}), len: 3 },
+  { k: 'charge', h: 'Charge, levels 1–3 and release', now: 'a ring per level, then the release', sc: 'each level <b>stacks a note</b> of the chord over a held floor, a <b>Shepard tone</b> rising under it; the release (approved) <b>cuts it dead</b>, a braam under level 3', N: () => seq(charge(false)), S: () => seq(charge(true)), len: 6 },
+  { k: 'finisherKill', h: 'Finisher kill', now: 'crack, shing, a ring through the freeze, a drop-boom', sc: 'the same, with a <b>braam falling a step</b> on the release', N: () => { Sound.hush(0.3); Sound.finisherKill(0.14); }, S: () => S.finisherKill(0.14), len: 5 },
+  { k: 'lastKill', h: 'The last kill of a room', now: 'after the hush, a low swell', sc: 'the hush, a <b>braam</b>, and the chord <b>lifting to C major</b>: the room is yours', N: () => { Sound.hush(0.3); Sound.lastKill(); }, S: () => S.lastKill(), len: 8 },
+  { k: 'bossFelled', h: 'A boss goes down', now: 'a gong and a long low fall', sc: 'the gong, then <b>two braams</b> (the Inception figure: A, then E below) and a <b>long organ chord</b> opening slowly', N: () => Sound.bossFelled(), S: () => S.bossFelled(), len: 11 },
+  { k: 'death', h: 'You die', now: 'a hush, a falling sub, a low bell', sc: 'all that, under an <b>A minor chord sinking</b> a whole tone as it darkens, and a <b>Shepard falling</b> forever', N: () => Sound.death(), S: () => S.death(), len: 6 },
+  { k: 'partner', h: 'Partner down, then revived', now: 'two falling notes; later a rising fifth', sc: 'two low organ notes falling and a <b>clock</b> starting (Interstellar\'s "Mountains"): every second you haven\'t reached them. The revive: a <b>rising fifth</b> and a soft braam', N: () => seq([[0, () => Sound.partnerDown()], [4.8, () => Sound.reviveUp()]]), S: () => seq([[0, () => S.partnerDown()], [4.8, () => S.reviveUp()]]), len: 9 },
+];
+// 25 seconds of a fight: a wave, parries light and heavy, a charge, kills, the room's last body
+const parry = (L) => () => Sound.parry({ weight: L ? 'light' : 'light', pan: crand(-0.4, 0.4) });
+const fight = (sc) => [[0, () => sc ? S.waveStart() : Sound.waveStart()], [2.6, parry(1)], [3.3, parry(1)], [3.75, parry(1)], [4.6, () => sc ? S.parryHeavy({}) : Sound.parryHeavy({})],
+  [6.4, () => Sound.parryMedium({})], [7.2, parry(1)], [7.6, parry(1)], ...charge(sc).map(([t, f]) => [t + 8.6, f]), [11.6, () => Sound.killConfirm({})],
+  [12.8, parry(1)], [13.4, parry(1)], [14.2, () => sc ? S.parryHeavy({}) : Sound.parryHeavy({})], [15.6, () => sc ? S.finisherKill(0.14) : (Sound.hush(0.3), Sound.finisherKill(0.14))],
+  [18.2, parry(1)], [18.9, () => Sound.killConfirm({})], [19.8, () => sc ? S.lastKill() : (Sound.hush(0.3), Sound.lastKill())]];
+const go = (f) => () => { Sound.init(); f(); };
+const rows = document.getElementById('rows');
+ROWS.forEach((r, i) => { const d = document.createElement('div'); d.className = 'row';
+  d.innerHTML = `<h2>${i + 1} · ${r.h}</h2><div class="btns"><button>Now</button><button class="score">Score</button></div><p class="now">Now: ${r.now}</p><p class="sc">Score: ${r.sc}</p><div class="lv" id="lv-${r.k}"></div>`;
+  const [bn, bs] = d.querySelectorAll('button'); bn.onclick = go(r.N); bs.onclick = go(r.S); rows.appendChild(d); });
+document.getElementById('f-now').onclick = go(() => seq(fight(false)));
+document.getElementById('f-score').onclick = go(() => seq(fight(true)));
+document.getElementById('stop').onclick = () => { stopAll(); if (Sound.ctx) Sound.hush(0.5); };
+const CH = ['organ', 'abyss', 'bass'], setChar = (c) => { S.char = c; for (const k of CH) document.getElementById('c-' + k).classList.toggle('on', c === k); };
+for (const k of CH) document.getElementById('c-' + k).onclick = () => setChar(k);
+for (const k of CH) if (location.search.includes(k)) setChar(k);
+addEventListener('keydown', (e) => { const n = +e.code.replace('Digit', ''); if (n >= 1 && n <= ROWS.length) go(e.shiftKey ? ROWS[n - 1].N : ROWS[n - 1].S)(); if (e.code === 'KeyC') setChar(CH[(CH.indexOf(S.char) + 1) % 3]); });
+// levels, measured offline through the same chain (peak, and the loudest 400 ms): Score should sit at or a little over Now, never past -1 dB
+async function measure() {
+  const db = (x) => (20 * Math.log10(x + 1e-9)).toFixed(1);
+  const lv = async (fn, secs) => { const b = await Sound._render(fn, secs), d = b.getChannelData(0), w = 17640; let pk = 0, best = 0, acc = 0;
+    for (let i = 0; i < d.length; i++) { const v = d[i]; pk = Math.max(pk, Math.abs(v)); acc += v * v; if (i >= w) acc -= d[i - w] * d[i - w]; if (i >= w - 1) best = Math.max(best, acc / w); }
+    return { pk: db(pk), loud: db(Math.sqrt(Math.max(0, best))) }; };
+  const out = {};
+  for (const r of ROWS) { if (r.k === 'charge' || r.k === 'partner') continue; // (sequences: their timers can't run offline)
+    const a = await lv(r.N, r.len), b = await lv(r.S, r.len); out[r.k] = { now: a, score: b };
+    document.getElementById('lv-' + r.k).textContent = `levels · now: peak ${a.pk} dB, loudest 400 ms ${a.loud} dB · score: peak ${b.pk} dB, loudest ${b.loud} dB`; }
+  return out;
+}
+window.measure = measure;
+</script>
+</body>
+</html>

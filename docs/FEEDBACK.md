@@ -4,6 +4,13 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-09 (in chat): the score's direction for the game's sounds
+
+| # | The user | Status |
+|---|---|---|
+| FB-503 | "In the UI redesign session I loved the SFX you eventually made using the Hans Zimmer idea, I want a similar direction for SFX across the board, the interstellar, Hans Zimmer sound and feel, I want you to put together a small revamp of some of our main sounds in the game and figure out what they'd sound like with that new direction" | **open** CS-228: a listening booth (`dev/ui/score.html`), eight big moments as Now and Score in three characters, nothing in the game yet. Questioned "across the board": scoped to the big beats |
+| FB-504 | "If it helps some of my favourite composers are hans zimmer, Hiroyuki Sawano, love me a good double bass you know something like Bowed contrabass." | **open** CS-228: a third character, Contrabass (bowed basses under the chords and braams, Sawano's spiccato ostinato into a wave, a bowed tremolo on the charge) |
+
 ## 2026-10-09 (in chat): Vee's motion, round 3 (the slide)
 
 | # | The user | Status |
