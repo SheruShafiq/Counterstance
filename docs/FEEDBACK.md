@@ -4,6 +4,19 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-09 (in chat): Vee's motion, the info dump, round 1 (the direction, the blade, the sheath, the idle)
+
+Six sketch pages in `docs/refs/vee/`; everything researched and critiqued in `docs/VEE_MOTION.md`. No implementation this round (the user: "No implementation this round unless I explicitly say so for trial purposes").
+
+| # | The user | Status |
+|---|---|---|
+| FB-474 | "I want her to be as elegant as 2B, if possible I'd like to recreate someone as elegant and sexy as 2B. How they recreate it through subtle animations and beautiful transitions between each move and animation cancelling, I wanna create that, so I'll dump plenty of 2B animations your way to take inspiration from." | **open** CS-207; researched, VEE_MOTION §0 (Platinum's own words, what elegance is made of as craft) |
+| FB-475 | "Unlike 2B however, she's also Goofy, like my wife, so I want her to have little silly animations too, cute little dances whole idling, tripping over sometimes like a looney toons character when running too fast or jumping from a uncomfortable height etc." | **open** CS-207; VEE_MOTION §0: proposed rules so a trip never costs control (rule 6) and never replaces the approved landings |
+| FB-476 | "I want her to have a Sephiroth like sword, this is not a must have, but if we can, it'd be great. The Masamune, extremely loong and stylish sword. 1) We have plenty inspiration to draw from his rebirth moveset 2) It's fucking badass" | **open** CS-207; VEE_MOTION §1: the costs (Sephiroth's object, reach, camera, the sheath) and three ways to have both; a lengths trial proposed |
+| FB-477 | "giving her a demon slayer sheethe, and work her moveset around having her sword sheethed or unsheethed at all times with either an input key to sheethe or unsheete, and or automatically do it based off of gameplay context. All my drawings have sheethed and unsheeted variants." | **open** CS-207; VEE_MOTION §2: the scabbard on her hip, one body with two arm layers, automatic with a style key, rule 1 for a parry from the sheath |
+| FB-478 | The idle sheet: "BASE", "Idle2, leaning on sword", "After a while or maybe on a keypress she puts her sword into her sheetle, Demon slayer style. Another idle could be her getting her hair fixed." | **open** CS-207; VEE_MOTION §3: a ladder of idles, elegant first and goofy last |
+| FB-479 | The rest of the sheets (walk, jog, run, charged sprint, dash, back dash, slide, charge jump, high jump, air time, dive, dive land; "Dive recovery is all perfect") | **open** CS-207; transcribed in VEE_MOTION §4, each to its own round; the dive recovery kept (rule 12) |
+
 ## 2026-10-09 (in chat): the trial options cleaned up
 
 | # | The user | Status |
