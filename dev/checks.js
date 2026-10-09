@@ -998,6 +998,26 @@ check('veeGripSounds', () => {
   return { ok: grip <= 6 && P.vGrip !== 0, detail: `12 s after two cuts: flicks ${n.swordFlick || 0}, draws ${n.vDraw || 0}, sheathes ${n.vSheathe || 0} (grip ${P.vGrip})` + errsOut() };
 });
 
+// ── Vee's arms under the motion pass (CS-207, 2026-10-09, the user: "her fixing her hair breaks her arms in even crazier ways"; "sometimes
+// she's holding the two hand hold pose but there's no sword in that hand"; "Sometimes she even just starts laying down on the ground"). The
+// full audit, every move: dev/scenarios/vee-arms.js ──
+check('veeArms', () => {
+  const keep = Variant.get('veeMotion'); Variant.set('veeMotion', 'on'); const P = fresh(); P.setHero('vee', true); P.vm = null; P.vGrip = 1; __run(0.3);
+  const bad = { empty: 0, waist: 0, head: 0, across: 0 }, side = new THREE.Vector3();
+  const look = () => { const J = P.J, hand = P.fig && P.fig.weaponParts[0]; if (hand && !hand.g.visible && P.anim.pose.grip > 0.5) bad.empty++;
+    side.subVectors(J.elL, J.hip); if (side.dot(J.cRt) > -0.1 && J.elL.y < J.neck.y) bad.waist++; // (the scabbard hand's elbow: at least 10 cm out to her left)
+    if (J.haR.distanceTo(J.head) < 0.1 || J.haL.distanceTo(J.head) < 0.1) bad.head++; side.subVectors(J.elR, J.hip); if (side.dot(J.cRt) < -0.03) bad.across++; };
+  let low = 0;
+  try {
+    __run(7, () => { look(); }); // (past the old glance at 5.5 s)
+    const m = VeeMove.st(P); VeeMove.startAct(P, m, 'hair'); __run(m.act.T, () => { look(); }); VeeMove.startAct(P, m, 'stretch'); __run(m.act.T, () => { look(); });
+    hold('KeyW', true); __run(1.5, () => { look(); }); hold('KeyW', false); hold('Space', true); __run(1 / 60); hold('Space', false); __run(1.4, () => { look(); });
+    const d = __stageWall(); P.setHero('vee', true); P.vm = null; P.vGrip = 2; __run(5, () => { low = Math.min(low, P.anim.pose.hy); });
+  } finally { Variant.set('veeMotion', keep); }
+  const ok = !bad.empty && !bad.waist && !bad.head && !bad.across && low > -0.25;
+  return { ok, detail: `frames: the empty two-hand hold ${bad.empty}, the scabbard elbow in her waist ${bad.waist}, a hand in her head ${bad.head}, the sword arm across her belly ${bad.across}; under the Wall her hips at worst ${low.toFixed(2)} m (was −0.53)` + errsOut() };
+});
+
 // ── The two finisher kills (GDD 3.5): townsfolk laid down, an alien torn apart; both run to the end without throwing ──
 check('kills', () => {
   fresh(); const a = spawnDummy('ronin', -2, 4, 10), b = spawnDummy('ronin', 2, 4, 10); b.faction = 'alien';

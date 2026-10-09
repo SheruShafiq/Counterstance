@@ -22,6 +22,13 @@ Moved here from AGENTS.md §11 on 2026-10-05; read it before a big change, and a
 - **Answering a question the user didn't ask** with a big unrequested rework. If you have a bigger idea, offer it as a menu of options (the user likes choosing).
 - **Pushing from a machine with no git identity** (2026-10-06, evening): three pushes went out as `Masroor Ahmad Shafiq <sheru@masroors-mbp.home>` (git's fallback from the user and host names), and Vercel BLOCKED all three deploys: the author must be the account's (`Sheru Shafiq WORK <humaira.laeeq@gmail.com>`). Nothing says so in the terminal; the site just stays on the old build. On a new machine, `git config user.name` / `user.email` first (set in this repo since), and after a push that matters, check the deploy went READY (the Vercel tools' `list_deployments`, or the live page has the change).
 
+- **Arms judged by eye on thumbnails** (2026-10-09, Vee's motion pass): the review filmed every move from four sides as 300 px x-rays and
+  called it done; the user found elbows bending backwards, hands through her head, a two-hand grip round a sheathed blade, the Wall laying
+  her on the roof ("you should have been able to see that the directions her arms are twisting and bending, make no godamn sense"). Two of
+  the causes were invisible in stills: a 6 s overlay that never ran in a short scene, and a crouch that only added up over many parries.
+  Measure joints, every frame, in long scenes too: `dev/scenarios/vee-arms.js` (shoulder twist, elbow crush, inside the body, the wrist
+  against the blade, the empty grip), then look at its worst frames big.
+
 ## Found by the sweep (2026-10-05, docs/archive/AUDIT_2026-10-05.md)
 
 - **Checking the variable the code set, not what reached the player.** The parry check said "lights down to 0" (it read `FX.lit`)

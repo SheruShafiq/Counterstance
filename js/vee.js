@@ -873,13 +873,15 @@ Object.assign(Player, {
     const idle = this.state === 'free' && this.onGround && Math.hypot(this.vx, this.vz) < 0.5 && !this.guarding;
     if (this.chiburiAt && this.time >= this.chiburiAt) {
       this.chiburiAt = 0;
-      if (idle || (this.state === 'free' && this.onGround)) {
+      if ((idle || (this.state === 'free' && this.onGround)) && !VeeMove.on(this)) { // (the motion pass: her own sheathe ends a fight; this two-handed clip played round a sheathed blade, 2026-10-09)
         this.anim.playOverlay(A.chiburi); const J = this.J, s = Math.sin(this.yaw + 1.2), c = Math.cos(this.yaw + 1.2);
         setTimeout(() => { const t = this.J.tip; for (let i = 0; i < 9; i++) FX.spark(t.x, t.y, t.z, s * rand(3, 7), rand(-1, 2), c * rand(3, 7), { color: '#3a0612', life: 0.45, grav: 22, width: 0.03, add: false }); Sound.say('chiburi'); }, 70); // the drops flung off the edge
       }
     }
     this.idleT = idle ? (this.idleT || 0) + dt : 0;
-    if (this.idleT > 5.5 && !Enemies.list.some((q) => q.alive && Math.hypot(q.x - this.x, q.z - this.z) < 14)) { this.idleT = -rand(2, 5); this.anim.playOverlay(A.glance); }
+    // (the motion pass has its own idle ladder: the glance was a two-handed clip over it, every ~6 s, the left hand gripping a sheathed
+    // blade, 2026-10-09, the user: "sometimes she's holding the two hand hold pose but there's no sword in that hand")
+    if (this.idleT > 5.5 && !VeeMove.on(this) && !Enemies.list.some((q) => q.alive && Math.hypot(q.x - this.x, q.z - this.z) < 14)) { this.idleT = -rand(2, 5); this.anim.playOverlay(A.glance); }
   },
   updatePendingCuts(dt) {
     if (!this.pendingCuts || !this.pendingCuts.length) return;
