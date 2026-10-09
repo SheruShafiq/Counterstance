@@ -30,11 +30,7 @@ machine, the live build, Project_0's repo) are in `docs/guide/working.md`, "The 
 
 ## 1. NEEDS THE USER (blocked on a decision)
 
-A new one goes here, numbered in docs/QUESTIONS.md, and stays until the user answers.
-
-| ID | What | Since |
-| --- | --- | --- |
-| CS-228 | **The sounds are beeps: rebuild the kit itself** (the user, 2026-10-09: "everything sounds like poom, pim, pam, bim, bom, basic early 2000s nintendo beeps and boops, rather than diverse, in depth multi layered sounds"). Measured: half of each set is mostly a few clean tones (classic 56 of 164, the rebuilt set 75), ~40 a tone sliding over an octave; four to six modes per material, one 96-sample click as every contact, sine subs for weight. QUESTIONS 153: deeper synthesis proven on four everyday sounds first, or recorded/generated material (rule 9) | 2026-10-09 |
+None. A new one goes here, numbered in docs/QUESTIONS.md, and stays until the user answers.
 
 ## 2. READY (decided, not built), in rough priority order
 
@@ -80,6 +76,7 @@ A new one goes here, numbered in docs/QUESTIONS.md, and stays until the user ans
 | --- | --- | --- | --- |
 | CS-207 | **Clyde's basics: his own stand, walk, run, jump, landing and slide; the animation evaluator (motion curves, 2026-10-07, evening)** | 2026-10-07 | **Played 2026-10-07:** low ready picked, the legs approved (§5), now his always (the row and the other carries gone); "his torso and neck feel very stiff still" (proposed: CS-207). Not yet played: the stop, turning on the spot, the slide, the wall run (docs/TO_TEST.md). **The evaluator:** played, "Keep" (2026-10-08, §5). **Vee's charged sprint** (2026-10-09, FB-473): "none of Vee's new poses are great"; the row gone, the sprinter's form the one rush; what's off against the references? |
 | CS-208 | **The heroes' hair, ribbon, wraps and straps keep their length at speed** | 2026-10-07 | Sprint, rush or dash as either: Vee's hair and ribbon ends, Clyde's wraps and straps trail behind and never grow (up to 2.5-3.3× at a sprint before, 4-7× at 30 m/s). Stiff on a sudden start? Then a 10% give |
+| CS-228 | **The sounds rebuilt from the ground up: the deep kit and four everyday sounds, two takes (a booth)** | 2026-10-09 | The user: "everything sounds like poom, pim, pam, bim, bom ... rather than diverse, in depth multi layered sounds"; (a) chosen, Fable as a second designer. `dev/sound/deep-kit.js` computes samples itself: dense mode banks (a blade ~40 modes in beating pairs, stone ~60), Hertz contacts, grain textures (grit, cloth, wet), a blade's air from vortex shedding, a rooftop space; rendered once into takes. A sword through air, a blade into a body, a hard landing, an enemy dying: A (`deep-a.js`, lead) and B (`deep-b.js`, Fable) against Now and the 10-01 set in `dev/sound/booth.html`, level-matched. Nothing in the game yet: the winner goes in behind a setting, then the rest of the sounds |
 | CS-225 | **Vee's speed hits: the Flash (prototype, rebuilt)** | 2026-10-07 | Try options → Vee → Speed hits; at a sprint or out of the rush, attack into a group; then attack again as the cuts land to chain to the next; does speed pay now? (docs/TO_TEST.md) |
 | CS-224 | **Reactive everything: the hits' rock, every hero's heavy hits; a cleaner get-up** | 2026-10-07 | **Played 2026-10-07:** the ragdoll "ragdolling a bit too much" (removed, §6), the props approved (§5). Now the one piece again, with the hits' rock and Vee's heavy hits throwing; every get-up a spring to the feet (docs/TO_TEST.md) |
 | CS-222 | **Clyde, every move a blast: shells back from kills, held blasts, Weight, a long reload, the meathook from the barrel** | 2026-10-07 | Try options → Clyde → Kit → the shotgun (new); no double jump or dash: Shift, a jump in the air and Shift standing are blasts; hold to load more; kills put shells back; X at the gold brackets. Fun, and is the reload's price right? (docs/TO_TEST.md; Tuning panel → Clyde). The shotgun before it: approved (§5) |

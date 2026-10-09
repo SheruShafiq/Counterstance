@@ -6,6 +6,13 @@
 
 
 
+## The sounds rebuilt: four everyday ones, two takes (2026-10-09; CS-228, FB-505, FB-506)
+
+Run the dev server, open http://localhost:8765/dev/sound/booth.html, headphones on. Nothing in the game changed.
+- [ ] **Each row: Now, then A, then B** (each press is the next variation; tick ×6 to hear them in a run). Do A or B still sound like beeps? Which is closer, and what's missing?
+- [ ] **A few seconds of a fight** in each set: does it sound like a real fight now?
+- [ ] **The landing** is matched to today's, which is very quiet: should landings be louder?
+
 ## Clyde, only the shotgun now (2026-10-09; FB-480)
 
 - [ ] **Play Clyde as you did the shotgun build:** nothing should be different, except Try options is empty and the old gun kit can't be chosen.

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sound Booth</title>
+<!-- CS-228, 2026-10-09: the deep kit's first four sounds against the game's. Now is the game today (its default, the classic set);
+     10-01 is the set rebuilt on 2026-10-01 (where it has the sound); A is deep-a.js, B is Fable's deep-b.js. Every take is
+     level-matched to Now (the loudest 400 ms), so the louder one never wins for being louder. Nothing here is in the game. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root { --bg: #000; --t: #f2f1ec; --t2: rgba(242,241,236,0.7); --t3: rgba(242,241,236,0.42); --line: rgba(242,241,236,0.12); --amber: #ffb347; --amber2: rgba(255,179,71,0.14); }
+html, body { margin: 0; background: var(--bg); color: var(--t); font: 400 13px/1.55 "JetBrains Mono", monospace; }
+main { max-width: 900px; margin: 0 auto; padding: 40px 16px 80px; }
+h1 { font: 600 30px/1 "Saira Condensed", sans-serif; letter-spacing: 0.14em; text-transform: uppercase; margin: 0 0 6px; }
+.sub { color: var(--t3); margin: 0 0 24px; max-width: 70ch; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 18px; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.lab { color: var(--t3); margin-right: 2px; }
+.row { display: grid; grid-template-columns: 1fr auto; gap: 4px 18px; padding: 16px 0; border-bottom: 1px solid var(--line); align-items: start; }
+.row h2 { font: 600 18px/1.1 "Saira Condensed", sans-serif; letter-spacing: 0.08em; text-transform: uppercase; margin: 0; }
+.row p { margin: 0; color: var(--t3); grid-column: 1; }
+.btns { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+button { font: 500 13px "JetBrains Mono", monospace; color: var(--t); background: transparent; border: 1px solid var(--line); padding: 8px 14px; cursor: pointer; letter-spacing: 0.06em; min-width: 64px; }
+button:hover { border-color: var(--t3); }
+button.deep { border-color: rgba(255,179,71,0.5); color: var(--amber); }
+button.deep:hover, button.on { background: var(--amber2); border-color: var(--amber); color: var(--amber); }
+button:disabled { opacity: 0.25; cursor: default; }
+#status { color: var(--t3); min-height: 1.5em; }
+@media (max-width: 640px) { .row { grid-template-columns: 1fr; } .btns { grid-column: 1; grid-row: auto; justify-content: flex-start; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Sound booth</h1>
+  <p class="sub">Four everyday sounds rebuilt from the ground up. <b>Now</b> is the game today, <b>10-01</b> the set rebuilt on 1 October, <b style="color:var(--amber)">A</b> and <b style="color:var(--amber)">B</b> the new takes (A mine, B Fable's). Every press plays the next variation; all are level-matched to Now. Headphones. Keys: 1–4 pick a row, Q W E R play Now, 10-01, A, B.</p>
+  <div class="bar">
+    <label class="lab"><input type="checkbox" id="rep"> ×6 at game pace</label>
+    <span class="lab" style="margin-left:14px">A few seconds of a fight</span>
+    <button data-fight="now">Now</button><button data-fight="new">10-01</button><button data-fight="a" class="deep">A</button><button data-fight="b" class="deep">B</button>
+  </div>
+  <div id="status">Press anything to start (the takes render once, about a second).</div>
+  <div id="rows"></div>
+</main>
+<script>'use strict';
+const Settings = { v: { volume: 0.85, rain: 0, sfxSpace: 0.3, bakeSfx: false, classicSfx: true, silentMutes: false }, get(k) { return this.v[k]; }, set(k, x) { this.v[k] = x; } };
+</script>
+<script src="../../js/util.js"></script>
+<script src="../../js/audio.js"></script>
+<script src="deep-kit.js"></script>
+<script src="deep-a.js"></script>
+<script src="deep-b.js" onerror="window.noB = true"></script>
+<script>'use strict';
+const TAKES = 6;
+// the four sounds: how the game plays each today (classic and the 10-01 set), the deep recipes' names and their arguments per take
+const ROWS = [
+  { k: 'swing', h: 'A sword through air', p: 'Vee\'s cut, five directions (a take each); up to three or four a second in a fight', pace: 0.3,
+    now: (i) => say(true, 'swing', { c: i % 5, p: 1 }), new: (i) => say(false, 'swing', { c: i % 5, p: 1 }), arg: (i) => ({ cut: i % 5, power: 1 }) },
+  { k: 'hit', h: 'A blade into a body', p: 'the most frequent impact in the game; the last two takes at high power (bone)', pace: 0.32,
+    now: (i) => say(true, 'hit', { power: i >= 4 ? 2 : 1 }), new: (i) => say(false, 'hit', { power: i >= 4 ? 2 : 1 }), arg: (i) => ({ power: i >= 4 ? 2.2 : 1 }) },
+  { k: 'land', h: 'A hard landing', p: 'onto the stone roof from a big jump (takes alternate a jump and a long drop)', pace: 0.95,
+    now: (i) => Sound.land(i % 2 === 1, i % 2 ? 30 : 18), new: null, arg: (i) => ({ v: i % 2 ? 30 : 18 }) },
+  { k: 'death', h: 'An enemy dying', p: 'after the killing cut: the knees, the body, their sword dropped', pace: 1.7,
+    now: () => Sound.enemyDeath({ pan: 0 }), new: null, arg: () => ({}) },
+];
+function say(classic, name, o) { Settings.set('classicSfx', classic); try { Sound.say(name, o); } finally { Settings.set('classicSfx', true); } }
+const bufs = {}, gains = {}, next = {}; let ready = false;
+const status = (s) => { document.getElementById('status').textContent = s; };
+const loud = (L, R) => { const n = L.length, w = Math.round(0.4 * 48000); let acc = 0, best = 0; for (let i = 0; i < n; i++) { const v = (L[i] + R[i]) * 0.5; acc += v * v; if (i >= w) { const u = (L[i - w] + R[i - w]) * 0.5; acc -= u * u; } best = Math.max(best, acc); } return Math.sqrt(best / w); };
+async function prepare() {
+  if (ready) return; Sound.init(); status('rendering…'); await new Promise((r) => setTimeout(r, 30)); const ctx = Sound.ctx;
+  for (const r of ROWS) {
+    // Now's loudness, through the game's chain offline (the mean over its takes)
+    let ref = 0; for (let i = 0; i < TAKES; i++) { const b = await Sound._render(() => r.now(i), 2.5); ref += loud(b.getChannelData(0), b.getChannelData(1)) / TAKES; }
+    for (const set of ['a', 'b']) { const name = `${set}_${r.k}`; if (!Deep.DEFS[name]) continue; bufs[name] = [];
+      for (let i = 0; i < TAKES; i++) { const c = Deep.render(name, i, r.arg(i)); bufs[name].push(Deep.toBuffer(ctx, c)); gains[name + i] = ref / Math.max(1e-6, loud(c.L, c.R)); } }
+  }
+  ready = true; status('ready · level-matched to Now' + (window.noB ? ' · B: Fable is still working on it' : ''));
+}
+function playDeep(name, i, at = 0) { const ctx = Sound.ctx, s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = bufs[name][i % TAKES]; g.gain.value = gains[name + (i % TAKES)]; s.connect(g); g.connect(Sound.musicIn()); s.start(ctx.currentTime + 0.01 + at); }
+function play(r, set) { const n = document.getElementById('rep').checked ? 6 : 1;
+  for (let j = 0; j < n; j++) { const i = (next[r.k + set] = ((next[r.k + set] ?? -1) + 1)) % TAKES, at = j * r.pace;
+    if (set === 'a' || set === 'b') playDeep(`${set}_${r.k}`, i, at); else setTimeout(() => r[set](i), at * 1000); } }
+const rows = document.getElementById('rows'); let sel = 0;
+ROWS.forEach((r, ri) => { const d = document.createElement('div'); d.className = 'row';
+  d.innerHTML = `<h2>${ri + 1} · ${r.h}</h2><div class="btns"><button data-s="now">Now</button><button data-s="new"${r.new ? '' : ' disabled title="no 10-01 version of this one"'}>10-01</button><button data-s="a" class="deep">A</button><button data-s="b" class="deep"${window.noB ? ' disabled' : ''}>B</button></div><p>${r.p}</p>`;
+  d.querySelectorAll('button').forEach((b) => b.onclick = async () => { sel = ri; await prepare(); play(r, b.dataset.s); }); rows.appendChild(d); });
+// a few seconds of a fight, in one set: cuts that land, a heavy one, a kill, a landing
+document.querySelectorAll('[data-fight]').forEach((b) => b.onclick = async () => { await prepare(); const set = b.dataset.fight, [S, H, L, Dd] = ROWS, deep = set === 'a' || set === 'b';
+  if (deep && !bufs[`${set}_swing`]) return; let k = 0;
+  const go = (r, i, at) => deep ? playDeep(`${set}_${r.k}`, i, at) : setTimeout(() => (r[set] || r.now)(i), at * 1000);
+  const plan = [[S, 0, 0], [H, 0, 0.09], [S, 1, 0.42], [H, 1, 0.5], [S, 2, 0.86], [S, 3, 1.4], [H, 4, 1.52], [Dd, 0, 1.6], [S, 4, 2.6], [H, 2, 2.7], [L, 1, 3.6], [S, 0, 4.4], [H, 5, 4.52], [Dd, 1, 4.6]];
+  for (const [r, i, at] of plan) go(r, i, at); });
+addEventListener('keydown', async (e) => { const n = +e.key; if (n >= 1 && n <= ROWS.length) { sel = n - 1; return; } const set = { q: 'now', w: 'new', e: 'a', r: 'b' }[e.key]; if (!set) return;
+  const r = ROWS[sel]; if ((set === 'new' && !r.new) || (set === 'b' && window.noB)) return; await prepare(); play(r, set); });
+</script>
+</body>
+</html>
