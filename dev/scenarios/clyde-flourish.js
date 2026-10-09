@@ -2,10 +2,10 @@
 // a kill for the spin, the gold reload for the flip-cock, a new rung for the look-over, rest after a fight for the roll and the shoulder),
 // x-ray sticks of him from the front-left through it, the play camera at its peak, and the rules checked: it ran, the gun's angle came back
 // unwound after a spin or a flip, and aiming cuts one dead.
-//   node dev/tools/run.mjs dev/scenarios/clyde-flourish.js [--arg only=neck,spin,flip,inspect,roll,shoulder] [--arg kit=heavy]
-const P = Player, ONLY = String(ARGS.only || 'neck,spin,flip,inspect,roll,shoulder').split(','), keepK = Variant.get('clydeKit');
+//   node dev/tools/run.mjs dev/scenarios/clyde-flourish.js [--arg only=neck,spin,flip,inspect,roll,shoulder]
+const P = Player, ONLY = String(ARGS.only || 'neck,spin,flip,inspect,roll,shoulder').split(',');
 Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) q.alive = false; Enemies.list.length = 0;
-Variant.set('clydeKit', ARGS.kit || 'heavy'); P.setHero('clyde', true); window.__cells = [];
+P.setHero('clyde', true); window.__cells = [];
 const G = () => P.gun;
 const clear = () => { for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; };
 const fresh = () => { clear(); place(-95, 7, Math.PI); P.vx = P.vz = P.vy = 0; P.state = 'free'; P.hp = P.maxHp; G().fl = null; G().restT = -99; G().aimT = 0; __run(0.5); };
@@ -45,5 +45,4 @@ if (ONLY.includes('roll') || ONLY.includes('shoulder')) { // at rest, nothing ne
   fresh(); Flourish.start(P, 'roll'); __run(0.5); const was = G().fl && G().fl.k; G().aimT = 0.5; __run(1 / 60); out.cut = { was, after: G().fl ? G().fl.k : null };
 }
 { const all = window.__cells; window.__cells = all.slice(0, 24); await __sheet('clyde_flourish', 6); window.__cells = all.slice(24); if (window.__cells.length) await __sheet('clyde_flourish2', 6); } // (two sheets: a picture that stays readable)
-Variant.set('clydeKit', keepK);
 return { out, errs: __errs.slice(0, 5) };

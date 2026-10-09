@@ -2,13 +2,12 @@
 // the run, a strafe, a backpedal, a start, a stop, a turn back, the jump (take-off, rise, top, fall, landing) and the slide; a strip
 // of frames from the side (the craft: weight, the stride, the arms) and some from the play camera (what the player sees), plus the
 // numbers: the hips' rise and fall per stride, the head's, how far the gun swings, the feet's slip on the ground.
-//   node dev/tools/run.mjs dev/scenarios/moves.js --arg hero=clyde [--arg kit=heavy] [--arg only=idle,walk,run,strafe,back,stop,turn,jump,slide] [--arg name=x] [--arg v=key:val,...]
+//   node dev/tools/run.mjs dev/scenarios/moves.js --arg hero=clyde [--arg only=idle,walk,run,strafe,back,stop,turn,jump,slide] [--arg name=x] [--arg v=key:val,...]
 const P = Player, HERO = ARGS.hero || 'clyde', ONLY = String(ARGS.only || 'idle,walk,run,strafe,back,stop,turn,pivot,jump,slide').split(','), V3 = THREE.Vector3;
-const keepK = Variant.get('clydeKit'), keep = {};
+const keep = {};
 if (ARGS.v) for (const kv of String(ARGS.v).split(',')) { const [k, val] = kv.split(':'); keep[k] = Variant.get(k); Variant.set(k, val); }
 const blur = [Settings.get('bodyBlur'), Settings.get('objectBlur')]; Settings.set('bodyBlur', 0); Settings.set('objectBlur', 0);
 Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) q.alive = false; Enemies.list.length = 0;
-if (HERO === 'clyde') Variant.set('clydeKit', ARGS.kit || 'heavy');
 P.setHero(HERO, true); window.__cells = [];
 const fresh = () => { place(-95, 7, 0); P.vx = P.vz = P.vy = 0; P.state = 'free'; P.walkToggle = false; Cam.yaw = Math.PI; Cam.pitch = 0.1; P.hp = P.maxHp; for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'Space', 'KeyC']) hold(k, false); __run(0.6); };
 const side = (label, a = -Math.PI / 2, D = 4.2, size = +(ARGS.size || 600)) => { // beside him, square to his facing, the whole body
@@ -61,5 +60,5 @@ if (ARGS.xray) { // the sticks: a stride of each gait, a stop, a jump, a strafe 
 }
 if (ONLY.includes('slide')) { fresh(); hold('KeyW', true); __run(1.2); tap('KeyC'); strip('slide', 0.9, 6); out.slide = { state: P.state }; hold('KeyW', false); } await page('slide');
 for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'Space', 'KeyC']) hold(k, false);
-for (const k in keep) Variant.set(k, keep[k]); Variant.set('clydeKit', keepK); Settings.set('bodyBlur', blur[0]); Settings.set('objectBlur', blur[1]); P.setHero('vee', true);
+for (const k in keep) Variant.set(k, keep[k]); Settings.set('bodyBlur', blur[0]); Settings.set('objectBlur', blur[1]); P.setHero('vee', true);
 return { out, errs: __errs.slice(0, 5) };

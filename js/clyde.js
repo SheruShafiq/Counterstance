@@ -22,7 +22,6 @@ const GUN_LADDER = {
   sniper: { name: 'SNIPER', at: 'gunSniper', mag: 5, reload: 1.6, rate: [0.95, 0.55], dmg: [80, 130], color: '#ff3a55' }, // through everyone in the line, and their guards
   cannon: { name: 'SUN GUN', at: 'gunCannon', mag: 4, reload: 2, rate: [0.5, 0.3], dmg: [55, 95], color: '#ffe7a8' }, // a click: a quick beam; a hold: the full one (the Counter's, smaller)
 };
-const LADDER = ['pistol', 'shotgun', 'sniper', 'cannon'];
 // the heavy's ladder (CS-222, GDD 3.7d; the user, 2026-10-07: "screw the weapon ladder, its a shotgun ladder. Make him all shotgun
 // focused"): every rung a shotgun, on the same rungs (Tune: 10, 30, 50), each better through its band; the Sun Gun off it (one of his
 // Counters). The pump from the start; the double barrel (Doom's Super Shotgun: both barrels a click, two shells); the drum (held, a
@@ -117,15 +116,6 @@ const Gun = {
     const G = P.gun; if (!G) return;
     if (P === Player && (P.state === 'spreeDash' || P.state === 'spreeSpin' || P.state === 'dome')) return this.specialPose(P, p, dt); // his Counters' own bodies
     const mine = Moves.on(P); // (his own moves, moves.js: the legs turn themselves and the arms carry the gun; the old hold otherwise)
-    if (P === Player && P.onGround && P.state === 'free' && !mine) { // strafing: the run's stride turned toward his motion, the chest on the aim
-      const v = Math.hypot(P.vx, P.vz);
-      if (v > 0.6) {
-        const rel = wrapAngle(Math.atan2(P.vx, P.vz) - P.yaw), c = Math.cos(rel), sn = Math.sin(rel); // (the rig's right is F × up)
-        for (const [xk, zk] of [['fRx', 'fRz'], ['fLx', 'fLz']]) { const x = p[xk], z = p[zk]; p[xk] = x * c - z * sn; p[zk] = x * sn + z * c; }
-        const back = Math.abs(rel) > 1.75, tw = clamp(back ? wrapAngle(rel - Math.PI) : rel, -1.2, 1.2) * 0.4; // the hips go some way with the legs
-        p.yaw += tw; p.cYaw -= tw; p.lean *= c >= 0 ? c : c * 0.3; // no forward lean sideways; a little back on a backpedal
-      }
-    }
     G.kick = Math.max(0, (G.kick || 0) - dt * 7); G.kickL = Math.max(0, (G.kickL || 0) - dt * 7);
     const own = ['attack', 'strain', 'hurt', 'dead', 'gather', 'release', 'mantle', 'climb', 'heroLand', 'finisher', 'catch'].includes(P.state) || P.time - (P.lastParryAt ?? -9) < 0.4 || !!(P.anim.clip && !P.anim.done && P.anim.clip.arms); // (a clip with its own arms: the meteor's landing, the point blank)
     if (P.time - (P.lastParryAt ?? -9) < 0.05) G.hw = 0; // (a parry owns his arms from its first frame: blended off over 70 ms, the hold was 88% of the pose the freeze holds, FB-418)
@@ -148,24 +138,6 @@ const Gun = {
       if (u < 0.85) { Moves.onGun(t, 0.02, 0.09); const pr = t.rL, pa = t.aL, py = t.yL, bw = Math.sin(Math.PI * c); t.rL = lerp(pr, 0.2, bw); t.aL = lerp(pa, d2r(-74), bw); t.yL = lerp(py, -0.52, bw); t.eL = 0.3 * bw;
         if (P === Player && i !== G.relShell && i > 0 && i <= n) Sound.say('shellLoad', { n: i }); G.relShell = i; } // (a click as each goes in)
       else { const r = clamp01((u - 0.85) / 0.15); t.bR = d2r(lerp(150, 90, Ease.outCubic(clamp01(r * 3)))); Moves.onGun(t, 0.21 - 0.15 * Math.sin(Math.PI * r), 0.03); }
-    } else if (G.rel > 0 && !G.form) { // the reload: the gun comes up and tips to the left, the off hand drops to the belt for the magazine, slaps it home, then racks the slide
-      const u = 1 - G.rel / G.relDur, belt = Math.sin(Math.PI * clamp01(u / 0.45)), rack = clamp01((u - 0.7) / 0.2);
-      Object.assign(t, { rR: 0.26, aR: d2r(12), yR: -0.16, bY: d2r(-38), bP: d2r(46), bR: d2r(150), grip: 0 });
-      t.rL = lerp(0.2, 0.3, belt); t.aL = d2r(lerp(4, -60, belt)); t.yL = lerp(-0.2, -0.55, belt);
-      if (rack > 0) { t.rL = 0.24 - 0.08 * Math.sin(Math.PI * rack); t.aL = d2r(8); t.yL = -0.12; }
-      if (u > 0.45 && u < 0.55) t.yR += 0.03 * Math.sin((u - 0.45) * 31); // seated: a jolt
-    }
-    // his own idle (CS-006, CS-189: what's his alone): every so often at rest, pistol in hand (the left hand free) and nobody near, the
-    // tech man brings his left forearm up and reads the screen on his rig (dress.js), head bowed to it
-    if (P === Player) {
-      const rest = !aiming && form === 'pistol' && P.state === 'free' && P.onGround && Math.hypot(P.vx, P.vz) < 0.5 && !own && G.rel <= 0 && !nearestThreat(P, 14);
-      G.idleT = rest ? (G.idleT || 0) + dt : Math.min(0, G.idleT || 0); if (!rest) G.fidT = 0;
-      if (rest && G.idleT > 6 && !(G.fidT > 0)) { G.idleT = -3 - ((P.time * 7.31) % 1) * 4; G.fidT = 1e-4; } // (not Math.random: the game shares it, CS-170)
-      if (G.fidT > 0) {
-        G.fidT += dt; const u = G.fidT / 2.4;
-        if (u >= 1) G.fidT = 0;
-        else { const e = Ease.inOutSine(clamp01(Math.min(u / 0.16, (1 - u) / 0.2))); t.rL = lerp(t.rL, 0.3, e); t.aL = lerp(t.aL, d2r(-10), e); t.yL = lerp(t.yL, -0.3, e); t.eL = lerp(t.eL || 0, 1.2, e); p.hdY = lerp(p.hdY, -0.3, e); p.hdP = lerp(p.hdP, 0.95, e); p.cYaw = lerp(p.cYaw, -0.08, e); }
-      }
     }
     if (aiming && G.chargeT > 0.2) t.rR -= 0.04; // drawn in a little, bracing for the breaker
     if (tube && !(G.rel > 0)) { // his left hand works the gun (2026-10-07): racks the pump after a shot; thumbs each shell in as a blast is loaded
@@ -221,21 +193,21 @@ const Gun = {
   sendForm(P) { const f = this.held(P.gun); if (f !== P.gun.sent) { P.gun.sent = f; Net.send('ev', { t: 'gform', f }); } }, // a partner sees what's in his hands
 
   // ── state ──
-  init(P) { P.gun = { ammo: GUN.MAG, rel: 0, relDur: 0, tried: false, breaker: 0, next: 0, chargeT: 0, form: null, formT: 0, shots: 0, combo: 0, comboT: 0, aimT: 0, hand: 0, held: false, spool: 0, level: 0, ladder: 'pistol', sent: 'pistol', preview: null }; },
+  init(P) { P.gun = { ammo: GUN.MAG, rel: 0, relDur: 0, tried: false, breaker: 0, next: 0, chargeT: 0, form: null, formT: 0, shots: 0, combo: 0, comboT: 0, aimT: 0, hand: 0, held: false, spool: 0, level: 0, ladder: 'pump', sent: 'pump', preview: null }; P.gun.ammo = GUN_LADDER.pump.mag; },
 
   // ── the ladder (the user, 2026-10-03: "gun's level should follow the streak, and however much weight you loose on hit, it drops u by
   // that much"): a rung per parry, and a hit takes off the Weight it cost; each form gets better through its band ──
   ladderOf(level, P = Player) { const L = this.rungs(P); let f = L[0]; for (const k of L) if (GUN_LADDER[k].at && level >= Tune.get(GUN_LADDER[k].at)) f = k; return f; },
-  rungs(P) { return P && P.heavy ? SHOT_LADDER : LADDER; }, // (the heavy's are all shotguns)
+  rungs() { return SHOT_LADDER; }, // (all shotguns: the gun kit's pistol, sniper and cannon went with it, 2026-10-09)
   rankK(level, form) { // how far through its band: 0 at its first rung, 1 at its last (the top form stops getting better at the top rung)
-    const L = SHOT_LADDER.includes(form) ? SHOT_LADDER : LADDER, i = L.indexOf(form), lo = i > 0 ? Tune.get(GUN_LADDER[form].at) : 0, nx = L[i + 1], hi = nx ? Tune.get(GUN_LADDER[nx].at) - 1 : Tune.get('gunTop');
+    const L = SHOT_LADDER, i = L.indexOf(form), lo = i > 0 ? Tune.get(GUN_LADDER[form].at) : 0, nx = L[i + 1], hi = nx ? Tune.get(GUN_LADDER[nx].at) - 1 : Tune.get('gunTop');
     return hi > lo ? clamp01((level - lo) / (hi - lo)) : 1;
   },
   stat(G, key) { const v = GUN_LADDER[G.ladder][key]; return lerp(v[0], v[1], this.rankK(G.level, G.ladder)); },
   setLevel(P, lv, quiet = false) {
     const G = P.gun; if (!G) return; lv = Math.max(0, Math.round(lv)); if (lv === G.level) return;
     const up = lv > G.level, now = this.ladderOf(lv, P); G.level = lv; if (now === G.ladder) return;
-    G.ladder = now; const S = GUN_LADDER[now]; G.ammo = P.heavy ? Math.max(G.ammo, S.mag) : S.mag; G.rel = 0; G.chargeT = 0; G.next = Math.max(G.next, 0.15); this.sendForm(P); if (quiet) return;
+    G.ladder = now; const S = GUN_LADDER[now]; G.ammo = Math.max(G.ammo, S.mag); G.rel = 0; G.chargeT = 0; G.next = Math.max(G.next, 0.15); this.sendForm(P); if (quiet) return;
     const h = P.J.haR; // the beat: the gun unfolds into the next form (or folds back one), on the move, never a stop
     if (up) Flourish.start(P, 'inspect', 2); // (a new gun: looked over)
     if (up) { FX.ring(h.x, h.y, h.z, 0.1, 1.4, { color: S.color, life: 0.3, thick: 0.06 }); FX.burst(h.x, h.y, h.z, 18, { speed: [2, 7], colors: ['#ffffff', S.color], life: [0.1, 0.35], grav: 4 }); FX.glow(h.x, h.y, h.z, 0.9, S.color, 0.15); FX.text(P.x, P.y + 2.3, P.z, S.name, { size: 20, color: S.color, life: 1.1, pop: 1.6 }); Sound.say('transform', { k: Math.max(0, this.rungs(P).indexOf(now)) }); Cam.punchZoom(-0.02); }
@@ -275,62 +247,33 @@ const Gun = {
     if (G.preview && P.state !== 'gather') { G.preview = null; this.sendForm(P); } // a charge let go of (or spent): the coming Counter's gun goes away
     if (!G.form && Input.take('lock', 0.1)) { P.fpp = !P.fpp; Sound.lockOn(P.fpp); } // the middle mouse: in and out of his eyes (he has no lock to put there)
     this.aimRay(P);
-    G.next -= dt; G.comboT -= dt; G.aimT -= dt; if (G.comboT <= 0) G.combo = 0;
+    G.next -= dt; G.aimT -= dt;
     if (G.form === 'spree') return this.spreeTick(P, dt); // his Counters read their own presses
     if (G.form === 'dome') return this.domeTick(P, dt);
     if (G.form) { G.formT -= dt; if (G.formT <= 0 || G.shots <= 0) this.endForm(P); }
     // the reload: the bar runs; a second press in the gold finishes it at once with a breaker chambered; outside it, it drags
     if (G.rel > 0) {
       G.rel -= dt; const u = 1 - G.rel / G.relDur;
-      if (Input.take('reload', 0.1) && !G.tried) { G.tried = true; if (u >= GUN.SWEET[0] && u <= GUN.SWEET[1]) { G.rel = 0; G.ammo = P.heavy ? Math.max(G.ammo, S.mag) : S.mag; G.breaker = 1; this.reloadFx(P, true); return; } G.rel += 0.55; G.relDur += 0.55; Sound.say('reloadJam'); FX.text(P.x, P.y + 2.1, P.z, 'JAM', { size: 14, color: '#ff6a5a', life: 0.6 }); }
-      if (G.rel <= 0) { G.ammo = P.heavy ? Math.max(G.ammo, S.mag) : S.mag; this.reloadFx(P, false); }
+      if (G.relDur - G.rel > 0.15 && Input.take('reload', 0.1) && !G.tried) { // (not in its first 0.15 s: empty, the reload starts itself, and the R pressed for it landed a frame later as the gold's try, at 0%: a jam every time, found 2026-10-09)
+        G.tried = true; if (u >= GUN.SWEET[0] && u <= GUN.SWEET[1]) { G.rel = 0; G.ammo = Math.max(G.ammo, S.mag); G.breaker = 1; this.reloadFx(P, true); return; } G.rel += 0.55; G.relDur += 0.55; Sound.say('reloadJam'); FX.text(P.x, P.y + 2.1, P.z, 'JAM', { size: 14, color: '#ff6a5a', life: 0.6 }); }
+      if (G.rel <= 0) { G.ammo = Math.max(G.ammo, S.mag); this.reloadFx(P, false); }
     } else if (!G.form && Input.take('reload', 0.1) && G.ammo < S.mag) this.startReload(P); // (the heavy too, the user, 2026-10-07: "R should let me reload unless I have overflow shells")
     const can = ['free', 'dash', 'slide', 'wallrun', 'grapple', 'attack', 'thrust', 'meathook'].includes(P.state) && !Abilities.open; // (the heavy shoots through his blasts' burst and on the meathook's reel, heavy.js)
     // a press is kept (a quarter second) until the gun can answer it: taking it at once threw away every click made during the
     // cooldown between shots, so fast clicking dropped shots (the user, 2026-10-02: "so buggy")
-    const ready = G.form ? G.next <= 0 : (G.next <= 0 || G.ammo <= 0 || this.closeTarget(P));
-    const tapped = (!P.heavy || GUN_LADDER[G.ladder].auto) && can && ready && Input.peek('attack', 0.25) && Input.take('attack', 0.25), held = Input.held('attack') && !Abilities.open;
+    const ready = G.form ? G.next <= 0 : (G.next <= 0 || G.ammo <= 0);
+    const tapped = GUN_LADDER[G.ladder].auto && can && ready && Input.peek('attack', 0.25) && Input.take('attack', 0.25), held = Input.held('attack') && !Abilities.open;
     if (G.form) { this.sunInput(P, dt, held); return; }
-    if (G.ladder === 'pistol' || G.ladder === 'cannon') { // a hold charges (a ring closing on the muzzle): the pistol a breaker round, the Sun Gun its full beam; let go to fire
-      const sun = G.ladder === 'cannon', full = sun ? 1 : GUN.CHARGE;
-      if (held && can && G.ammo > 0 && G.rel <= 0 && P.state !== 'attack') { G.chargeT += dt; if (G.chargeT > 0.2 && G.chargeT - dt <= 0.2) Sound.say(sun ? 'cannonCharge' : 'breakerCharge'); if (G.chargeT > 0.2) { const m = this.muzzle(P); if (chance(dt * 30)) FX.spark(m[0], m[1], m[2], rand(-1, 1), rand(-1, 1), rand(-1, 1), { color: S.color, life: 0.15, grav: 0 }); G.aimT = 0.3; } }
-      else if (!held && G.chargeT > 0) { const c = G.chargeT; G.chargeT = 0; if (sun ? c > 0.2 : c >= full) this.shoot(P, sun ? clamp01((c - 0.2) / (full - 0.2)) : 1); }
-      if (tapped && G.chargeT < 0.2) this.press(P);
-    } else if (GUN_LADDER[G.ladder].auto) { if (held && can && G.ammo > 0 && (G.rel <= 0 || P.heavy) && G.next <= 0) this.shoot(P); else if (tapped && G.ammo <= 0) this.press(P); } // the drum: held, it keeps firing
-    else if (tapped) this.press(P);
+    if (GUN_LADDER[G.ladder].auto) { if (held && can && G.ammo > 0 && G.next <= 0) this.shoot(P); else if (tapped && G.ammo <= 0) this.press(P); } // the drum: held, it keeps firing (every other shot is heavy.js's: loaded, then fired)
   },
 
-  // gun-fu's reach: the nearest within arm's length in front of him (his facing is the crosshair's direction). A close-range strike
-  // doesn't wait for the crosshair to be exactly on a body a step away, the way a shooter's quick melee doesn't
-  closeTarget(P) {
-    if (P.heavy || !P.onGround || P.state === 'attack') return null; let best = null, bd = 1e9; const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw); // (the heavy has his own melee key: close in, his gun stays a gun)
-    for (const e of Enemies.list) { if (!e.alive || e.state === 'spawn') continue; const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz); if (d > GUN.CLOSE + e.r || d > bd) continue; if ((dx * fx + dz * fz) / (d || 1) < 0.6) continue; bd = d; best = e; }
-    return best;
-  },
-  press(P) {
-    const G = P.gun, near = this.closeTarget(P);
-    // close in: gun-fu (the press becomes a strike; the string goes whip, shot, kick, shot)
-    if (near && (G.combo % 2 === 0)) {
-      P.faceTo(near.x, near.z); const key = G.combo % 4 === 0 ? 'gWhip' : 'gKick'; G.combo++; G.comboT = 0.9; P.startAttack(key, null); return;
-    }
-    if (G.next > 0) return;
-    this.shoot(P); G.combo = (G.combo + 1) % 4; G.comboT = 0.9;
-  },
-  // one pull of the trigger in the ladder's form (charged: the pistol's breaker, or how full the Sun Gun's beam is); a breaker
-  // chambered by the gold reload goes first
-  shoot(P, charged = 0) {
+  press(P) { if (P.gun.next > 0) return; this.shoot(P); },
+  // one pull of the trigger (the drum's, held; a breaker chambered by the gold reload goes first)
+  shoot(P) {
     const G = P.gun, f = G.ladder;
     if (G.ammo <= 0) { if (G.rel <= 0) { Sound.say('dryFire'); this.startReload(P); } return; }
     const brk = G.breaker > 0; if (brk) G.breaker--;
-    G.ammo--; G.next = this.stat(G, 'rate'); const d = this.stat(G, 'dmg');
-    if (f === 'shotgun') { // nine pellets, a wide blast that throws them and takes the clutter with it (a breaker shell: tighter, through a guard)
-      for (let i = 0; i < 9; i++) this.fire(P, { form: f, spread: brk ? 0.06 : 0.1, dmg: d * (brk ? 1.5 : 1), guardBreak: brk, push: 6, power: 1.3, wall: i % 3 === 0 ? 3 : 0, silent: i > 0 });
-      Sound.say('shotgunPump'); G.rackAt = P.time;
-    } else if (f === 'sniper') { // one round through everyone in the line and through their guards; the wall behind takes it too
-      this.fire(P, { form: f, dmg: d * (brk ? 1.4 : 1), pierce: 8, power: 2.5, push: 4, guardBreak: true, wall: brk ? 4 : 2.6 }); Time.freeze(0.03); Sound.say('sniperBolt');
-    } else if (f === 'cannon') this.beam(P, brk ? 1 : charged, true);
-    else if (SHOT_LADDER.includes(f)) this.blast(P, f, brk, d);
-    else this.fire(P, brk || charged ? { breaker: true, dmg: GUN.BREAKER } : { dmg: d });
+    G.ammo--; G.next = this.stat(G, 'rate'); this.blast(P, f, brk, this.stat(G, 'dmg'));
   },
   // the heavy's shotguns: a blast of pellets (the double barrel's both barrels, two shells, when it has them; the howitzer's shell bursts
   // where it lands); at point blank it shoves him back a step: he's heavy, it's heavier
@@ -679,19 +622,6 @@ A.G_SNIPER = PD({ hy: -0.1, lean: 10, yaw: -20, cYaw: -12, hdP: 10, hdY: 10, rR:
 A.gRecoilSniper = clip(0.9, [K(0.03, P({ lean: d2r(-4), rR: 0.18, bP: d2r(14) }, A.G_SNIPER), 'snap'), K(0.25, A.G_SNIPER, 'outCubic'), K(0.5, P({ rR: 0.3, yR: -0.1 }, A.G_SNIPER), 'inOutSine'), K(0.9, A.G_SNIPER, 'outCubic')]); // and the bolt
 A.G_CANNON = PD({ hy: -0.08, lean: -4, yaw: -10, hdP: 6, rR: 0.3, aR: 18, yR: -0.3, bY: 0, bP: 4, bR: 90, rL: 0.38, aL: -20, yL: -0.26, grip: 0 });
 A.gRecoilCannon = clip(0.7, [K(0.04, P({ lean: d2r(-16), rR: 0.22, bP: d2r(24) }, A.G_CANNON), 'snap'), K(0.35, A.G_CANNON, 'outCubic'), K(0.7, A.G_CANNON)]);
-// gun-fu: the pistol-whip (over and down across them) and a front kick
-A.gWhip = clip(0.42, [
-  K(0.06, PD({ hy: -0.06, lean: -6, yaw: -30, cYaw: -20, hdP: 2, rR: 0.3, aR: 40, yR: 0.3, bY: 160, bP: 50, bR: 90, rL: 0.3, aL: -60, yL: -0.3, grip: 0, fRx: 0.14, fRz: 0.2, fLx: -0.16, fLz: -0.2 }), 'outQuad'),
-  K(0.12, PD({ hy: -0.18, hz: 0.2, lean: 30, yaw: 20, cYaw: 16, hdP: 10, rR: 0.42, aR: -10, yR: -0.3, bY: -20, bP: -40, bR: 90, rL: 0.3, aL: -80, yL: -0.3, grip: 0, fRx: 0.14, fRz: 0.45, fLx: -0.16, fLz: -0.25, sq: 0.94 }), 'snap', 1),
-  K(0.26, PD({ hy: -0.16, hz: 0.18, lean: 26, yaw: 24, cYaw: 18, hdP: 10, rR: 0.4, aR: -20, yR: -0.34, bY: -30, bP: -44, bR: 90, rL: 0.3, aL: -80, yL: -0.3, grip: 0, fRx: 0.14, fRz: 0.45, fLx: -0.16, fLz: -0.25 }), 'outBackSoft'),
-  K(0.42, A.STANCE, 'inOutSine', 0.5),
-]);
-A.gKick = clip(0.46, [
-  K(0.06, PD({ hy: -0.04, lean: -10, hdP: 4, rR: 0.4, aR: 30, yR: -0.1, bY: 0, bP: 4, bR: 90, rL: 0.3, aL: -60, yL: -0.3, fRx: 0.1, fRz: 0.3, fRy: 0.5, fLx: -0.14, fLz: -0.16 }), 'outQuad'),
-  K(0.12, PD({ hy: -0.02, lean: -20, hdP: 8, rR: 0.42, aR: 30, yR: -0.06, bY: 0, bP: 4, bR: 90, rL: 0.3, aL: -70, yL: -0.24, fRx: 0.06, fRz: 0.85, fRy: 0.7, fLx: -0.12, fLz: -0.2, sq: 0.95 }), 'snap', 1),
-  K(0.26, PD({ hy: -0.03, lean: -16, hdP: 6, rR: 0.42, aR: 30, yR: -0.06, bY: 0, bP: 4, bR: 90, rL: 0.3, aL: -70, yL: -0.24, fRx: 0.08, fRz: 0.7, fRy: 0.55, fLx: -0.12, fLz: -0.2 }), 'outBackSoft'),
-  K(0.46, A.STANCE, 'inOutSine', 0.5),
-]);
 // his parries by limb (CS-222; GDD 3.7c, the user: "parrying away light hits with hands, stronger with his arms and even stronger with
 // legs and knees"; 2026-10-07, FB-374: "for dancer ... he can parry the whole flurry away with essentially just his hand parrying
 // everything away with a chop at super fast speed, with the brute he needs his whole arm, the on ground layer can be kicked away to
@@ -950,8 +880,6 @@ const Limbs = {
   // the Wall's end: no chiburi (a sword's), the pump racked
   flowEnd(P) { if (P.gun && Gun.LONG_HANDS.has(Gun.held(P.gun))) { P.gun.rackAt = P.time; Sound.say('shotgunPump'); } },
 };
-ATTACKS.gWhip = { clip: 'gWhip', active: [0.09, 0.17], range: 2.2, half: 70, dmg: 18, lunge: 4, cancel: 0.28, power: 1.5, stop: 0.05, cut: 2, snd: 'gunWhip', hitSnd: 'whipHit' };
-ATTACKS.gKick = { clip: 'gKick', active: [0.09, 0.17], range: 2.3, half: 60, dmg: 12, lunge: 3, cancel: 0.3, power: 2, stop: 0.04, cut: 0, push: 9, snd: 'gunKick', hitSnd: 'kickHit' };
 // the Counters' bodies: the Spree's dash (low, the guns trailing), its spin (both guns straight out to his sides) and the stance held
 // after it (one gun forward, one back); the charge, braced (the twin guns crossed, or the Sun Gun at the hip)
 A.C_DASH = PD({ hy: -0.22, hz: 0.1, lean: 28, hdP: 10, rR: 0.5, aR: 150, yR: -0.25, bY: 170, bP: -10, bR: 90, rL: 0.5, aL: -150, yL: -0.25, lY: -170, lP: -10, grip: 0, fRx: 0.14, fRz: 0.5, fLx: -0.14, fLz: -0.45, fLy: 0.1 });

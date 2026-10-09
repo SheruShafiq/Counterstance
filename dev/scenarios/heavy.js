@@ -4,9 +4,9 @@
 // point blank, the howitzer's shell; and 'arm': close frames of him on each blast, the gun pointed the way it fires (the user: "it just
 // looks like he's farting"). Frames from the side (dev/shots/heavy[_name].png); --arg trace=1 returns the states frame by frame instead.
 //   node dev/tools/run.mjs dev/scenarios/heavy.js [--arg only=thrust,stand,load,jump,stomp,hook,boot,punt,crate,breaker,double,howitzer,arm] [--arg trace=1] [--arg name=x]
-const P = Player, keepK = Variant.get('clydeKit'), ONLY = String(ARGS.only || 'thrust,stand,load,jump,stomp,hook,boot,punt,crate,breaker,double,howitzer,arm').split(','), TRACE = String(ARGS.trace) === '1', V3 = THREE.Vector3;
+const P = Player, ONLY = String(ARGS.only || 'thrust,stand,load,jump,stomp,hook,boot,punt,crate,breaker,double,howitzer,arm').split(','), TRACE = String(ARGS.trace) === '1', V3 = THREE.Vector3;
 Game.startPlayground(9); __run(0.4);
-Variant.set('clydeKit', 'heavy'); P.setHero('clyde', true); __run(0.2); window.__cells = [];
+P.setHero('clyde', true); __run(0.2); window.__cells = [];
 const clear = () => { for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; for (const c of Enemies.corpses) c.dispose(); Enemies.corpses.length = 0; place(-95, 0, Math.PI); P.vx = P.vz = 0; P.state = 'free'; P.gun.ammo = GUN_LADDER[P.gun.ladder].mag; P.gun.rel = 0; P.gun.next = 0; P.maxHp = P.hp = 100; P.heavy.ld = null; P.heavy.hookCD = 0; __run(0.4); }; // (the camera settles behind him)
 const dummy = (dx, dz, hp = 1e5) => { const e = Enemies.spawn('ronin', P.x + dx, P.z + dz, { spawn: 'none' }); e.hp = e.maxHp = hp; e.cooldown = 99; e.guards = () => false; e.think = (dt) => e.brake(dt, 30); return e; }; // (stands where it's put)
 const _d = new V3();
@@ -40,6 +40,6 @@ if (ONLY.includes('arm')) { // close on him, two frames into each blast: the gun
   clear(); const e = dummy(0, 3); aim(e); tap('ShiftLeft'); __run(2 / 60); close('standing: in front, kicked back'); __run(0.5);
   clear(); const f = dummy(0, 12); aim(f); tap('KeyX'); __run(4 / 60); close('the meathook: from the barrel'); __run(0.6);
 }
-Variant.set('clydeKit', keepK); P.setHero('vee', true); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0;
+P.setHero('vee', true); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0;
 if (!TRACE && window.__cells.length) await __sheet('heavy' + (ARGS.name ? '_' + ARGS.name : ''), 5);
 return { out, log: TRACE ? log : undefined, errs: __errs.slice(0, 3) };

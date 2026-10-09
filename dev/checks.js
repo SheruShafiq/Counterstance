@@ -451,9 +451,9 @@ check('clothes', () => {
 // breaker blast throws and the marker shows; a kill leaves the whole body; the howitzer's shell throws the ones round where it lands; with
 // the row off he is his gun. (The camera's yaw π: he faces +z, the way they're placed) ──
 check('heavy', () => {
-  const out = [], bad = [], keepK = Variant.get('clydeKit'); errs0();
-  Variant.set('clydeKit', 'heavy'); const P = fresh(); P.setHero('clyde', true); __run(0.2);
-  if (P.def !== HEROES.clydeHeavy || !P.heavy) bad.push('the Kit row does not route Clyde to the heavy');
+  const out = [], bad = []; errs0();
+  const P = fresh(); P.setHero('clyde', true); __run(0.2);
+  if (P.def !== HEROES.clydeHeavy || !P.heavy) bad.push('Clyde is not the shotgun build');
   const clear = (ammo) => { for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; for (const c of Enemies.corpses) c.dispose(); Enemies.corpses.length = 0; place(-95, 0, Math.PI); P.vx = P.vz = 0; P.state = 'free'; P.gun.ammo = ammo ?? GUN_LADDER[P.gun.ladder].mag; P.gun.rel = 0; P.gun.next = 0; P.heavy.ld = null; P.heavy.hookCD = 0; Combat.debt = 0; __run(0.4); }; // (the camera settles behind him)
   const still = (e) => { e.think = (dt) => e.brake(dt, 30); return e; }; // (a dummy that stands where it's put: no drifting round the ring)
   { const r = []; for (const lv of [0, 12, 32, 52]) { Gun.setLevel(P, lv, true); r.push(P.gun.ladder); } Gun.setLevel(P, 0, true); out.push(`the ladder: ${r.join(' → ')}`); if (r.join() !== 'pump,double,drum,howitzer') bad.push('the ladder is not the shotguns'); }
@@ -524,7 +524,7 @@ check('heavy', () => {
   { clear(); let fin = 0; const orig = Heavy.finale; Heavy.finale = function (...a) { fin++; return orig.apply(this, a); };
     for (let i = 0; i < 5; i++) { const e = still(spawnDummy('ronin', 0, 4, 5)); aimCross(e, 4); P.gun.next = 0; if (i % 2) { tap('Space'); __run(0.2); aimCross(e, 2); } tap('Mouse0'); __run(0.4); }
     Heavy.finale = orig; out.push(`the run: ${fin} finale`); if (fin !== 1) bad.push('the run: no finale'); }
-  Variant.set('clydeKit', 'gun'); if (P.def !== HEROES.clyde || P.heavy || P.gun.ladder !== 'pistol') bad.push('with the row off Clyde is not his gun'); Variant.set('clydeKit', keepK); P.setHero('vee', true); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; __run(0.1);
+  P.setHero('vee', true); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; __run(0.1);
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
 });
 // ── Clyde's basics (CS-207, 2026-10-07; the user: "his walking animation sucks, his gun holding sucks", then "continue on to animations of
@@ -532,8 +532,8 @@ check('heavy', () => {
 // procs take over; a planted foot stays planted in a run; a stop carries his body on over his feet; turning with the camera on the spot his
 // feet stay put and step (no sliding round); his legs reach for the roof before a landing; his slide is his; nothing NaN
 check('moves', () => {
-  const out = [], bad = [], keepK = Variant.get('clydeKit'); errs0();
-  Variant.set('clydeKit', 'heavy'); const P = fresh(); P.setHero('clyde', true); place(-95, 0, Math.PI); __run(0.6);
+  const out = [], bad = []; errs0();
+  const P = fresh(); P.setHero('clyde', true); place(-95, 0, Math.PI); __run(0.6);
   const finite = () => CHANNELS.every((c) => Number.isFinite(P.anim.pose[c]));
   // the run: his own proc, his cadence; a planted foot doesn't skate
   hold('KeyW', true); __run(1); let slip = 0, nan = false; const at = { R: null, L: null };
@@ -562,7 +562,7 @@ check('moves', () => {
   place(-95, 0, Math.PI); __run(0.3); P.y += 60; P.vy = 0; P.onGround = false; P.maxHp = 100; P.hp = 5; P.state = 'free'; __run(0.1); hold('KeyC', true); let met = false;
   for (let i = 0; i < 400 && !(met && P.onGround); i++) { __run(1 / 60); if (P.state === 'meteor') met = true; } hold('KeyC', false); __run(0.3);
   if (!met) bad.push('no meteor'); if (P.hp < 1 || P.state === 'dead') bad.push(`the meteor killed him (${P.hp} HP)`); out.push(`meteor from 60 m at 5 HP: ${Math.round(P.hp)} HP after`); P.maxHp = P.hp = 1e6;
-  Variant.set('clydeKit', keepK); P.setHero('vee', true);
+  P.setHero('vee', true);
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
 });
 
@@ -571,7 +571,7 @@ check('moves', () => {
 // body where it lands; a round's kill leaves the whole body, lying still in the end; a blade's kill still comes apart; a vent hit and
 // surviving is shoved and settles. Off, a heavy cut is the hit it was ──
 check('reactive', () => {
-  const out = [], bad = [], keepK = Variant.get('clydeKit'); errs0();
+  const out = [], bad = []; errs0();
   const P = fresh(); P.setHero('vee', true); __run(0.1);
   const clear = () => { for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; for (const c of Enemies.corpses) c.dispose(); Enemies.corpses.length = 0; place(-95, 0, Math.PI); __run(0.3); };
   const still = (e) => { e.think = (dt) => e.brake(dt, 30); return e; };
@@ -581,14 +581,14 @@ check('reactive', () => {
     if (!seen.has('flung') || !seen.has('downed') || !seen.has('rising') || e.state !== 'idle' || nan) bad.push('a heavy cut: not thrown, no landing, or never up'); }
   { clear(); const e = still(spawnDummy('ronin', 0, 2)); __run(0.1); e.takeHit({ dmg: 4, dir: [0, 1], power: 1, kind: 'slash', y: e.y + 1.65 }); __run(0.05); const rocked = !!e.spr, flung = e.state === 'flung'; __run(1);
     out.push(`a light cut to the head: ${rocked ? 'rocked' : 'NOT rocked'}, ${flung ? 'FLUNG' : 'kept its feet'}`); if (!rocked || flung || e.spr) bad.push('a light cut: no rock, thrown, or the rock never settles'); }
-  { Variant.set('clydeKit', 'gun'); P.setHero('clyde', true); __run(0.1); clear(); const e = still(spawnDummy('ronin', 0, 4, 5)); aimCross(e, 6); P.gun.ammo = 12; P.gun.next = 0; tap('Mouse0'); __run(0.05);
+  { P.setHero('clyde', true); __run(0.1); clear(); const e = still(spawnDummy('ronin', 0, 4, 5)); aimCross(e, 6); P.gun.ammo = 12; P.gun.next = 0; tap('Mouse0'); __run(0.05);
     const c = Enemies.corpses.find((q) => q.e === e); for (let i = 0; i < 300 && c && !c.still; i++) __run(1 / 60);
     out.push(`a round's kill: ${c ? 'whole' + (c.still ? ', lying still' : ', STILL MOVING') : 'NOT the whole body'}`); if (!c || !c.still) bad.push("a round's kill: not the whole body, or it never lies still");
     P.setHero('vee', true); __run(0.1); clear(); const v = still(spawnDummy('ronin', 0, 2, 5)); __run(0.1); v.takeHit({ dmg: 50, dir: [0, 1], power: 2.6, kind: 'slash' }); __run(0.05);
     const cut = Enemies.corpses.length && !Enemies.corpses.some((q) => q.e === v); out.push(`a blade's kill: ${cut ? 'in two' : 'WHOLE'}`); if (!cut) bad.push("a blade's kill didn't come apart"); }
   { clear(); const gy = World.groundAt(P.x, P.z + 2), b = Breakables.add('vent', P.x, gy, P.z + 2, 0), x0 = b.x, z0 = b.z; Breakables.damage(b, 1.5, [0, 1]); const moving = Props.flying.some((f) => f.b === b); __run(2.5);
     out.push(`a vent hit and standing: ${moving ? 'shoved' : 'NOT shoved'} ${Math.hypot(b.x - x0, b.z - z0).toFixed(1)} m, ${b.alive && !b.carried ? 'settled' : b.alive ? 'STILL MOVING' : 'broken'}`); if (!moving || !(Math.hypot(b.x - x0, b.z - z0) > 0.5) || (b.alive && b.carried)) bad.push('a prop: not shoved, or never settles'); }
-  Variant.set('clydeKit', keepK); P.setHero('vee', true); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; __run(0.1);
+  P.setHero('vee', true); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; __run(0.1);
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
 });
 
@@ -776,16 +776,14 @@ check('walls', () => {
   return { ok: solid0 && gone && left === 0 && craters === 1 && back, data: { cells }, detail: `${Destruct.list.length} pieces of world can break · the wall: ${cells} blocks, ${left} left standing, its space clear: ${gone} · a crater made: ${craters === 1} · a restart puts it back: ${back}` + errsOut() };
 });
 
-// ── Clyde's gun (CS-005, the user, 2026-10-02: "a heavy pistol by default that becomes like a powerful shotgun on counter lvl 1,
-// an ultra powerful sniper on counter lvl 2, akimbo machine guns at 3, and laser canon or sum lvl4"): shots land, a perfect reload
-// chambers a breaker, gun-fu close in, and each Counter rung becomes its gun and hurts ──
+// ── Clyde's gun (CS-005, CS-222; the shotgun build since 2026-10-09, the user: "Clyde's new shotgun build is fully approved"): blasts land,
+// the gold reload chambers a breaker, each Counter (the Spree, the Dome, the Sun Gun) becomes its gun and hurts, no click is lost ──
 check('clyde', () => {
   const P = fresh(); Player.setHero('clyde', true); const out = [], bad = [];
   const dummy = (dz) => { const e = spawnDummy('ronin', 0, dz, 1e5); face(e); __run(0.1); aimCross(e); return e; };
-  let e = dummy(8); __run(0.2); let h = e.hp; for (let i = 0; i < 3; i++) { aimCross(e, 2); tap('Mouse0'); __run(0.2); } if (!(h - e.hp > 0) || P.gun.ammo !== GUN.MAG - 3) bad.push('shots'); out.push(`3 shots −${Math.round(h - e.hp)}, ${P.gun.ammo} left`);
-  P.gun.ammo = 0; tap('KeyR'); __run(GUN.RELOAD * 0.5); tap('KeyR'); __run(0.05); if (!(P.gun.breaker && P.gun.ammo === GUN.MAG)) bad.push('reload'); out.push(`perfect reload: breaker ${P.gun.breaker}`);
-  fresh(); Player.setHero('clyde', true); e = spawnDummy('ronin', 0, 1.4, 1e5); face(e); const ex = e.x, ez = e.z, pin = () => { e.x = ex; e.z = ez; e.vx = e.vz = 0; }; __run(0.1, pin); h = e.hp; let fu = 0; const at0 = Player.startAttack; Player.startAttack = function (k, mv) { if (k === 'gWhip' || k === 'gKick') fu++; return at0.call(this, k, mv); };
-  for (let i = 0; i < 2; i++) { face(e); pin(); tap('Mouse0'); __run(0.4, pin); } /* turned to face it: a strike at arm's length takes who's in front */ Player.startAttack = at0; if (!(h - e.hp > 0) || !fu) bad.push('gun-fu'); out.push(`gun-fu ×${fu} −${Math.round(h - e.hp)}`); // held at 1.4 m (a dummy backs off past reach)
+  // (the shotgun build since 2026-10-09, the gun kit gone: "Clyde's new shotgun build is fully approved")
+  let e = dummy(8); __run(0.2); let h = e.hp; const a0s = P.gun.ammo; for (let i = 0; i < 3; i++) { aimCross(e, 2); tap('Mouse0'); __run(0.65); } if (!(h - e.hp > 0) || P.gun.ammo !== a0s - 3) bad.push('shots'); out.push(`3 blasts −${Math.round(h - e.hp)}, ${P.gun.ammo} left`);
+  { __run(0.8); P.gun.ammo = 0; P.gun.rel = 0; tap('KeyR'); __run(0.05); const G = P.gun; if (!(G.rel > 0)) { Gun.startReload(P); __run(0.02); } for (let i = 0; i < 400 && G.rel > 0; i++) { if (1 - G.rel / G.relDur > GUN.SWEET[0] + 0.02) { tap('KeyR'); break; } __run(1 / 60); } __run(0.05); if (!(G.breaker && G.ammo >= GUN_LADDER[G.ladder].mag)) bad.push('reload'); out.push(`gold reload: breaker ${G.breaker}, ${G.ammo} shells`); }
   // his Counters (2026-10-03): the Spree (a press: a dash and a spin), the Dome (hold: both guns), the Sun Gun (hold, let go: the beam)
   for (const [debt, form] of [[9, 'spree'], [13, 'spree'], [17, 'dome'], [24, 'sun']]) {
     fresh(); Player.setHero('clyde', true); e = dummy(7); __run(0.1); Combat.debt = debt; hold('KeyE', true); __run(PL.GATHER_LEVELS[0] + 0.15); hold('KeyE', false); __run(0.3);
@@ -798,7 +796,8 @@ check('clyde', () => {
   // guard stopped every round; a phantom blade trail swung with him; a Counter's gun wouldn't fire its first presses
   fresh(); Player.setHero('clyde', true); e = spawnDummy('ronin', 0, 8, 1e5); e.guards = (q) => Enemy.prototype.guards.call(e, q); face(e); __run(0.2); aimCross(e);
   const a0 = P.gun.ammo; h = e.hp; __run(2, (i) => { if (i % 6 === 0) { aimCross(e, 1); tap('Mouse0'); } }); const fired = a0 - P.gun.ammo, guardedDmg = Math.round(h - e.hp);
-  if (fired < 10) bad.push('dropped clicks'); if (!(guardedDmg > 0)) bad.push('the guard stops rounds'); out.push(`20 clicks in 2 s: ${fired} shots, −${guardedDmg} through a guard`);
+  // (the pump cycles in ~0.5 s: a click is kept until it can answer, so as many blasts as it can fire)
+  if (fired < 3) bad.push('dropped clicks'); if (!(guardedDmg > 0)) bad.push('the guard stops rounds'); out.push(`20 clicks in 2 s: ${fired} shots, −${guardedDmg} through a guard`);
   __run(0.1); if (P.smear.mesh.visible) bad.push('phantom blade trail'); out.push(`blade trail ${P.smear.mesh.visible ? 'SHOWN' : 'hidden'}`);
   fresh(); Player.setHero('clyde', true); e = dummy(8); __run(0.1); Combat.debt = 9; hold('KeyE', true); __run(PL.GATHER_LEVELS[0] + 0.15); hold('KeyE', false); __run(0.38); aimCross(e, 3); h = e.hp; tap('Mouse0'); __run(0.9);
   if (!(h - e.hp > 0)) bad.push('the Counter ignores its first press'); out.push(`first press after the Counter −${Math.round(h - e.hp)}`); P.gun.formT = 0; __run(0.3);
@@ -806,27 +805,26 @@ check('clyde', () => {
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
 });
 
-// ── Clyde's ladder (CS-178, the user, 2026-10-03: "gun's level should follow the streak, and however much weight you loose on hit,
-// it drops u by that much"): a rung a parry; the shotgun from 10, the sniper from 30, the Sun Gun from 50, each firing and better
-// through its band; a hit drops it by the Weight it cost, a hit through a charge by all of it ──
+// ── Clyde's ladder (CS-178, CS-222: a shotgun ladder, the user, 2026-10-07: "screw the weapon ladder, its a shotgun ladder"): a rung a
+// parry; the double barrel from 10, the drum from 30, the howitzer from 50, each firing and better through its band; a hit costs no rung,
+// a hit through a charge costs the charge's ──
 check('clydeLadder', () => {
   const out = [], bad = [];
-  for (const [rung, form] of [[0, 'pistol'], [10, 'shotgun'], [30, 'sniper'], [50, 'cannon']]) {
+  for (const [rung, form] of [[0, 'pump'], [10, 'double'], [30, 'drum'], [50, 'howitzer']]) {
     const P = fresh(); Player.setHero('clyde', true); Combat.gain(rung, 0); __run(0.1); const e = spawnDummy('ronin', 0, 6, 1e5); face(e); __run(0.1); aimCross(e);
-    const h = e.hp; for (let i = 0; i < 2; i++) { aimCross(e, 1); tap('Mouse0'); __run(1.0); } const d = Math.round(h - e.hp);
+    const h = e.hp; if (form === 'drum') { aimCross(e, 1); mouse(0, true); __run(0.8); mouse(0, false); __run(0.3); } else for (let i = 0; i < 2; i++) { aimCross(e, 1); tap('Mouse0'); __run(1.0); } const d = Math.round(h - e.hp);
     if (P.gun.ladder !== form || !(d > 0)) bad.push(form); out.push(`${rung}: ${P.gun.ladder} −${d}`);
   }
   const P = fresh(); Player.setHero('clyde', true); const G = P.gun; Combat.gain(10, 0); const r0 = Gun.stat(G, 'rate'); Combat.gain(19, 0); const r1 = Gun.stat(G, 'rate');
-  if (!(r1 < r0) || G.ladder !== 'shotgun') bad.push('no better through its band'); out.push(`shotgun ${r0.toFixed(2)} s → ${r1.toFixed(2)} s a blast`);
+  if (!(r1 < r0) || G.ladder !== 'double') bad.push('no better through its band'); out.push(`double ${r0.toFixed(2)} s → ${r1.toFixed(2)} s a blast`);
   Combat.gain(7, 0); P.takeHit({ dmg: 5, fx: P.x, fz: P.z - 2, weight: 'light' }); __run(0.05); if (G.level !== 36) bad.push('a hit'); out.push(`36, a hit (no Weight lost since 2026-10-05) → ${G.level}`); __run(0.45); P.iframes = 0; P.hp = P.maxHp;
   Combat.debt = 8; hold('KeyE', true); __run(0.3); P.takeHit({ dmg: 5, fx: P.x, fz: P.z - 2, weight: 'light' }); hold('KeyE', false); __run(0.1);
-  if (G.level !== 9 || G.ladder !== 'pistol') bad.push('a broken charge'); out.push(`a hit through a charge on 8 Weight (the Release's price, 6 of 8, is gone since 2026-10-05) → ${G.level} (${G.ladder})`);
-  // as it's played (FB-103: "no matter how many parries I have, I always have a handgun"): real parries against a real attacker climb
-  // it to the shotgun in his hands, and a station change keeps the rung (it put him back to the pistol every time)
+  if (G.level !== 9 || G.ladder !== 'pump') bad.push('a broken charge'); out.push(`a hit through a charge on 8 Weight → ${G.level} (${G.ladder})`);
+  // as it's played (FB-103: the ladder never climbed in play): real parries against a real attacker climb it to the double barrel in his
+  // hands, and a station change keeps the rung
   { const P2 = fresh(); Player.setHero('clyde', true); const r = Enemies.spawn('ronin', P2.x, P2.z - 2.2, { spawn: 'none' }); r.hp = r.maxHp = 1e6; r.cooldown = 0; face(r); window.__auto = true;
-    let n = 0, at = P2.lastParryAt; __run(30, () => { if (P2.lastParryAt !== at) { at = P2.lastParryAt; n++; } return P2.gun.level >= 12; }); window.__auto = false; r.alive = false; Enemies.list.length = 0;
-    const g = Gun.build(P2.fig), shown = Object.keys(g).filter((k) => g[k].visible).join('+'); __run(0.1);
-    if (P2.gun.ladder !== 'shotgun' || !Gun.shown('shotgun').every((k) => g[k].visible)) bad.push('real parries'); out.push(`${n} real parries → ${P2.gun.level} (${P2.gun.ladder}, in his hands: ${Object.keys(g).filter((k) => g[k].visible).join('+') || shown})`);
+    let n = 0, at = P2.lastParryAt; __run(30, () => { if (P2.lastParryAt !== at) { at = P2.lastParryAt; n++; } return P2.gun.level >= 12; }); window.__auto = false; r.alive = false; Enemies.list.length = 0; __run(0.1);
+    if (P2.gun.ladder !== 'double') bad.push('real parries'); out.push(`${n} real parries → ${P2.gun.level} (${P2.gun.ladder})`);
     const lv = P2.gun.level; Game.startPlayground(3); __run(0.3); if (Player.gun.level !== lv) bad.push('a station change'); out.push(`a station change keeps ${Player.gun.level} of ${lv}`); }
   Player.setHero('vee', true);
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };

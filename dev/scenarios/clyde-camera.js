@@ -4,7 +4,7 @@
 // his left shoulder once and back once (no wobble), and the view's direction (where the crosshair points) never moves. Frames of the beat.
 //   node dev/tools/run.mjs dev/scenarios/clyde-camera.js
 const P = Player; Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) q.alive = false; Enemies.list.length = 0;
-Variant.set('clydeKit', 'heavy'); P.setHero('clyde', true); place(-95, 7, 0); Cam.yaw = Math.PI; __run(0.6);
+P.setHero('clyde', true); place(-95, 7, 0); Cam.yaw = Math.PI; __run(0.6);
 const deg = (a) => Math.round(a * 57.3), camYaw = () => Math.atan2(-Math.sin(Cam.yaw), -Math.cos(Cam.yaw)), out = {};
 // 1. run to his right (D), out of a fight: he should face the way he runs, not the camera
 hold('KeyD', true); __run(1.2); out.runRight = { yawOffCamera: deg(wrapAngle(P.yaw - camYaw())), fighting: !!P.fighting };

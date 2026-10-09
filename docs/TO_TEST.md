@@ -5,6 +5,11 @@
 
 
 
+
+## Clyde, only the shotgun now (2026-10-09; FB-480)
+
+- [ ] **Play Clyde as you did the shotgun build:** nothing should be different, except Try options is empty and the old gun kit can't be chosen.
+- [ ] **Run dry and press R:** the reload no longer jams on its own (it did every time); press again in the gold for the breaker shell.
 ## Vee's charged sprint (2026-10-09; CS-207, FB-473)
 
 - [ ] The one rush now (the sprinter's form). You said none of the new poses are great: from the play camera, with the references beside it, what's off: the push-off leg's reach, the arm swing's size, the lean, the head, the blade? One line per thing.

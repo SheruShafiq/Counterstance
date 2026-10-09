@@ -7,7 +7,7 @@
 // the line of action, the silhouette of the limbs, where the blade is against the body.
 //   node dev/tools/pose-sheet.mjs slash1                 → dev/shots/pose_slash1.png (+ .svg)
 //   node dev/tools/pose-sheet.mjs slash1 --frames 4      every 4th 120 Hz frame instead of the keys
-//   node dev/tools/pose-sheet.mjs gWhip --build vee      on another body (default: the one that plays it)
+//   node dev/tools/pose-sheet.mjs slash1 --build clyde      on another body (default: the one that plays it)
 //   node dev/tools/pose-sheet.mjs A.STANCE,A.GUARD       poses side by side (one row each)
 // About 1 s; the PNG is ~800 px wide (about 1k image tokens for four keys).
 import fs from 'node:fs';

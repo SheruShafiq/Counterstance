@@ -4,7 +4,7 @@
 // how far the flash was from the gun's real muzzle; x-ray sticks of him from behind at each.
 //   node dev/tools/run.mjs dev/scenarios/clyde-blast-vary.js
 const P = Player; Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) q.alive = false; Enemies.list.length = 0;
-Variant.set('clydeKit', 'heavy'); P.setHero('clyde', true); window.__cells = [];
+P.setHero('clyde', true); window.__cells = [];
 const xray = (label) => {
   const J = P.J, c = document.createElement('canvas'); c.width = c.height = 300; const g = c.getContext('2d'); g.fillStyle = '#0b0d12'; g.fillRect(0, 0, 300, 300);
   const a = Cam.yaw, rx = -Math.cos(a + Math.PI), rz = Math.sin(a + Math.PI), S = 110, ox = 150, oy = 268, pt = (v) => [ox - ((v.x - P.x) * rx + (v.z - P.z) * rz) * S, oy - (v.y - P.y) * S];

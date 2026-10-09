@@ -2,11 +2,10 @@
 // for each: which limb took it (the log), and x-ray sticks of him from the front (his left limbs blue, the right red, the gun gold) at
 // the contact, the follow-through and after; then the same from the game's own camera. Also the projectiles and a beam (Deflect.fx with
 // a made-up blow: no enemy needed for the look).
-//   node dev/tools/run.mjs dev/scenarios/clyde-parries.js [--arg only=dancer,ronin,thrust,low,brute,sweep,duelist,herald,shell,bullet,beam,bolt] [--arg kit=heavy]
+//   node dev/tools/run.mjs dev/scenarios/clyde-parries.js [--arg only=dancer,ronin,thrust,low,brute,sweep,duelist,herald,shell,bullet,beam,bolt]
 const P = Player, V3 = THREE.Vector3, ONLY = String(ARGS.only || 'dancer,ronin,thrust,low,brute,sweep,duelist,herald,shell,bullet,beam,bolt,wave,side').split(',');
-const keepK = Variant.get('clydeKit');
 Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) q.alive = false; Enemies.list.length = 0;
-Variant.set('clydeKit', ARGS.kit || 'heavy'); P.setHero('clyde', true); window.__cells = [];
+P.setHero('clyde', true); window.__cells = [];
 const log = [], seen = [];
 const was = P.onParry.bind(P); P.onParry = function (s, heavy, cls) { was(s, heavy, cls); seen.push({ cls, dy: +(s.y - (P.y + 1.25)).toFixed(2), limb: P.limb, clip: Object.keys(A).find((k) => A[k] === P.anim.clip || A[k] === P.anim.overlay) || '?', state: P.state }); };
 const fresh = () => { for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; place(-95, 7, Math.PI); P.vx = P.vz = P.vy = 0; P.state = 'free'; P.hp = P.maxHp; P.rust = 0; Combat.flow.active = false; __run(0.5); };
@@ -56,5 +55,4 @@ if (ONLY.includes('side')) { // a blow from his left, with the camera behind him
 }
 window.__auto = false; P.onParry = was;
 await __sheet('clyde_parries', 6);
-Variant.set('clydeKit', keepK);
 return { out, errs: __errs.slice(0, 5) };

@@ -15,12 +15,7 @@ const Variant = {
   defs: {
     // (the cleanup of 2026-10-07, the user: "Go for it, clean up": the six hidden design rows and their losing code went (the old outfits,
     // the suit as tubes, Clyde's old bodies, the hit frame and the blade's path), and the two picked rows (Reactive everything, Speed hits:
-    // on, their off paths gone). What stays is unpicked: Clyde's kit ("good and wip"); the curves row went 2026-10-08, "Keep")
-    clydeKit: {
-      group: 'clyde', def: 'gun', name: 'Kit', short: "Clyde's kit",
-      opts: [['gun', 'the gun (as he is)', 'the gun-first kit: the pistol, the ladder, his Counters'],
-        ['heavy', 'the shotgun (new)', "all shotgun, every move a blast: Shift fires one behind him and throws him on (standing, one in front that kicks him back), a jump in the air fires one under him (beside an enemy, down into them; on a wall, into it), Shift in a slide blasts it on; no double jump, no dash. Hold attack, jump or Shift to load more shells into one blast; past the magazine, Weight buys them. A kill puts shells back (more for bigger ones, past the magazine); an empty gun reloads, slowly. X is the meathook (at an enemy, from the barrel; a shell on the bite, point blank as you arrive). C held in the air: the meteor. The ladder, each moving you its own way: the pump, the double barrel (10 parries, both barrels), the drum (30, a jetpack held), the howitzer (50, every blast explodes). Chained kills build a run; the one that reaches 8 is a finale. Z is the boot and props"]],
-    },
+    // on, their off paths gone). Clyde's kit went 2026-10-09 (the shotgun "fully approved"); the curves row went 2026-10-08, "Keep")
   },
   v: {}, votes: {},
   // (rev 2, 2026-10-06: the picks saved before the re-cut were made blind, "I have no idea what am turning off or on": dropped once)
@@ -30,7 +25,7 @@ const Variant = {
   def(id) { const d = this.defs[id]; return d ? d.def || d.opts[0][0] : 'A'; },
   get(id) { const d = this.defs[id]; return (d && this.v[id] && d.opts.some((o) => o[0] === this.v[id])) ? this.v[id] : this.def(id); },
   is(id, key) { return this.get(id) === key; },
-  set(id, key) { this.v[id] = key; this.save(); if (id === 'clydeKit' && typeof Player !== 'undefined' && Player.hero === 'clyde' && typeof HEROES !== 'undefined') { const was = key === 'heavy' ? HEROES.clyde : HEROES.clydeHeavy, now = Player.def; if (was && was !== now && was.leave) was.leave(Player); if (now && now.enter) now.enter(Player); } },
+  set(id, key) { this.v[id] = key; this.save(); },
   rebuild(h) { for (const P of [typeof Player !== 'undefined' && Player, typeof Partner !== 'undefined' && Partner]) { if (!P || !P.figs || !P.figs[h]) continue; P.figs[h].setVisible(false); P.figs[h].dispose(); delete P.figs[h]; if (P.hero === h && P.useFig) P.useFig(h); } }, // a body option: the figure made again
   // what is switched from its default right now, in words, for the HUD's corner and a bug report
   label(id) { const d = this.defs[id], o = d.opts.find((q) => q[0] === this.get(id)); return o ? o[1] : this.get(id); },

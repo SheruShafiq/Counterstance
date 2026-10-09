@@ -4,7 +4,7 @@
 // about 0.1 s. (dev/tools/pose-lib.mjs says why; docs/RESEARCH.md "Principles, and how to measure them" says what the checks mean.)
 //   node dev/tools/pose-read.mjs slash1              every key in body terms, the motion, the checks (~1k tokens)
 //   node dev/tools/pose-read.mjs slash1 --brief      the keys' timing and the checks only (~150 tokens)
-//   node dev/tools/pose-read.mjs gWhip --build vee   on another body (default: the one that plays it)
+//   node dev/tools/pose-read.mjs slash1 --build clyde   on another body (default: the one that plays it)
 //   node dev/tools/pose-read.mjs --attacks           every attack, one line each: the checks that fail
 //   node dev/tools/pose-read.mjs --list              every clip and pose, and the body it plays on
 // The picture of the same clip: node dev/tools/pose-sheet.mjs slash1
