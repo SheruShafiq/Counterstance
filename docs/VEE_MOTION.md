@@ -243,7 +243,7 @@ push better than legs ever could.
 **Concerns:**
 - **A held pose that glides too long reads as skating.** Fine at 9 frames; then the front foot (already reaching in the drive pose)
   must strike the ground and become the first step of the run, so the glide hands over without a pose of its own.
-- **The dash goes any direction.** The drive pose only works facing forward. Proposed: forward and diagonal dashes in the drive pose;
+- **The dash goes any direction.** The drive pose only works facing forward. Settled 2026-10-09 ("Yeah Dash directions are correct too"): forward and diagonal dashes in the drive pose;
   a sideways dash as a low side-push (the trailing leg straight, the body tilted away); the back dash her own sketch (leaning back as
   she glides away).
 - **From behind** (the play camera), the most readable part is the arm thrown high behind her: take the woman's photo.
@@ -265,11 +265,23 @@ nearly flat, and a white wedge of shockwave peeling off her, a plume of earth le
 would wait. **Proposed (my idea): the press still backsteps at once, and holding past it turns the backstep into the load.** She
 skids back and sinks into the blocks (anticipation in the opposite direction, the oldest trick in animation), her thighs load, the
 ground cracks; let go and she explodes forward. A tap is still the dodge, never delayed.
+**Settled (2026-10-09):** "I love the idea of back-dash transitioning into a sprint charge, it's AWESOME!" The press backsteps at
+once; held, the backstep becomes the load; let go to launch.
+
 **One system, two ways in:** the standing charge leads into the same charged sprint (the same Weight burning, the same break, the
 same rush); only the start differs (planted, so the ground cracks).
 **Pitou on Vee:**
-- The thighs swelling reads in silhouette (our bodies are shadow shapes): a squash-and-stretch of the thigh shapes as the charge builds.
-  The veins become amber cracks of light climbing her legs (the GDD's crackle that "climbs the body", made specific).
+- **No swelling** (settled 2026-10-09: "No we shouldn't swell it necessarily but we do need something to portray the pressure and
+  charge in legs"). The pressure, without changing her shape (options to pick from when it's built):
+  - **Light:** amber cracks of light climbing her legs from the feet, brighter as it charges (the GDD's crackle that "climbs the body").
+  - **Strain:** a fine tremor in the legs and hips that grows with the charge, the knees sinking deeper in small steps, the feet
+    grinding a few millimetres back (the backstep's skid never quite stops).
+  - **The ground giving:** cracks spreading out from her feet in stages, grit and small stones lifting and hopping round her feet, a
+    ring of dust pushed outward (the anime sign of pressure).
+  - **Her clothes:** the flared trousers pressed to her legs, ripples running up the fabric, the ponytail and scarf lifting.
+  - **Sound:** a rising groan of strain and the ground crunching under her (rule 9).
+  - **Camera:** drawn in low towards her legs as it charges, never turning (rule 5).
+  - Recommended together: the strain, the ground and the light; the cloth and the sound on top.
 - The ground: cracks with glowing amber seams that sink and fade (a decal; a setting).
 - The launch is a flat leap, not a run: the tight ball for the first moment, then the glider stretch while airborne (the blade
   trailing far behind, long, B3), landing into the sprinter's run.
@@ -294,9 +306,9 @@ world's light (rule 3, already the look); the incoming blows readable as streaks
 
 ## Open questions (round 2)
 
-1. **The standing charge:** the backstep that becomes the load, as proposed, or another way in?
-2. **Dashes in other directions:** the drive pose forward, a side-push sideways, her back dash backwards: right?
-3. **The Pitou thighs:** a real swell of the silhouette (cartoon), or only the light climbing them?
+1. ~~The standing charge~~: the backstep becomes the load (settled 2026-10-09).
+2. ~~Dashes in other directions~~: the drive pose forward and diagonal, a side-push sideways, her back dash backwards (settled 2026-10-09).
+3. ~~The Pitou thighs~~: no swelling; the pressure shown by strain, the ground, light, cloth and sound (settled 2026-10-09).
 
 ## Open questions (round 1)
 

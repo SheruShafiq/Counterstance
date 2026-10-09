@@ -8,6 +8,9 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 
 | # | The user | Status |
 |---|---|---|
+| FB-497 | "I love the idea of back-dash transitioning into a sprint charge, it's AWESOME!" | **noted** settled, VEE_MOTION §5 |
+| FB-498 | "Yeah Dash directions are correct too" | **noted** settled, VEE_MOTION §5 |
+| FB-499 | "No we shouldn't swell it necessarily but we do need something to portray the pressure and charge in legs" | **open** CS-207; VEE_MOTION §5: strain, the ground, light, cloth, sound (options) |
 | FB-491 | "I agree with your concerns on the blade pointing forward while walking, I'll trust you with the call there, I bet the 2B animations also have something to learn from." | **open** CS-207; the walk's round (2B's walk studied, docs/refs/2b/NOTES.md §1) |
 | FB-492 | "My wife's redrawing the poses for that too, so hopefully it should draw better too." | **noted** (VEE_MOTION header) |
 | FB-493 | "For the dash and charged sprint I have two ideas (images attached) 1) All dashes start with a none leg work pose, with the idea being she pushed herself forward really hard with one of her feet so she's like a couple centimeters above ground hence doesn't need to run, like 2B" | **open** CS-207; VEE_MOTION §5, idea 1 |
