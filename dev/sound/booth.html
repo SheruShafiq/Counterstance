@@ -67,12 +67,12 @@ const ROWS = [
 function say(classic, name, o) { Settings.set('classicSfx', classic); try { Sound.say(name, o); } finally { Settings.set('classicSfx', true); } }
 const bufs = {}, gains = {}, next = {}; let ready = false;
 const status = (s) => { document.getElementById('status').textContent = s; };
-const loud = (L, R) => { const n = L.length, w = Math.round(0.4 * 48000); let acc = 0, best = 0; for (let i = 0; i < n; i++) { const v = (L[i] + R[i]) * 0.5; acc += v * v; if (i >= w) { const u = (L[i - w] + R[i - w]) * 0.5; acc -= u * u; } best = Math.max(best, acc); } return Math.sqrt(best / w); };
+const loud = (L, R, sr = 48000) => Deep.loudK(L, R, sr), loudRaw = (L, R) => { const n = L.length, w = Math.round(0.4 * 48000); let acc = 0, best = 0; for (let i = 0; i < n; i++) { const v = (L[i] + R[i]) * 0.5; acc += v * v; if (i >= w) { const u = (L[i - w] + R[i - w]) * 0.5; acc -= u * u; } best = Math.max(best, acc); } return Math.sqrt(best / w); };
 async function prepare() {
   if (ready) return; Sound.init(); status('rendering…'); await new Promise((r) => setTimeout(r, 30)); const ctx = Sound.ctx;
   for (const r of ROWS) {
     // Now's loudness, through the game's chain offline (the mean over its takes)
-    let ref = 0; for (let i = 0; i < TAKES; i++) { const b = await Sound._render(() => r.now(i), 2.5); ref += loud(b.getChannelData(0), b.getChannelData(1)) / TAKES; }
+    let ref = 0; for (let i = 0; i < TAKES; i++) { const b = await Sound._render(() => r.now(i), 2.5); ref += loud(b.getChannelData(0), b.getChannelData(1), b.sampleRate) / TAKES; }
     for (const set of ['a', 'b']) { const name = `${set}_${r.k}`; if (!Deep.DEFS[name]) continue; bufs[name] = [];
       for (let i = 0; i < TAKES; i++) { const c = Deep.render(name, i, r.arg(i)); bufs[name].push(Deep.toBuffer(ctx, c)); gains[name + i] = ref / Math.max(1e-6, loud(c.L, c.R)); } }
   }

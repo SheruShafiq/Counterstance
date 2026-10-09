@@ -151,6 +151,13 @@ const Deep = (() => {
     for (let i = 0; i < out.L.length; i++) { out.L[i] *= g; out.R[i] *= g; } // (a soft fade on the last 20 ms: no click at the end)
     const f = N(0.02); for (let i = 0; i < f; i++) { const k = i / f, j = out.L.length - 1 - i; out.L[j] *= k; out.R[j] *= k; } return out; }
 
+  // ── how loud it sounds: the loudest 400 ms, K-weighted the way loudness meters hear (the lows below ~60 Hz count less, the presence
+  // above ~1.5 kHz about 4 dB more). 2026-10-09: matched by plain energy, the new swing (more low-mid weight) came out "a bit too quiet"
+  function loudK(L, R, sr = SR) { const n = L.length, m = new Float32Array(n); for (let i = 0; i < n; i++) m[i] = (L[i] + R[i]) * 0.5;
+    const saved = SR; SR = sr; const hp = svf(m, { type: 'hp', f: 60, q: 0.5 }), hi = svf(hp, { type: 'hp', f: 1500, q: 0.7 }); SR = saved;
+    const w = Math.round(0.4 * sr); let acc = 0, best = 0; for (let i = 0; i < n; i++) { const v = hp[i] + 0.58 * hi[i]; acc += v * v; if (i >= w) { const u = hp[i - w] + 0.58 * hi[i - w]; acc -= u * u; } if (acc > best) best = acc; }
+    return Math.sqrt(best / w); }
+
   // ── the sounds: recipes register here (`Deep.def(name, fn)`; fn(o) returns a finished canvas) and render into takes ──
   const DEFS = {};
   function def(name, fn) { DEFS[name] = fn; }
@@ -159,6 +166,6 @@ const Deep = (() => {
   function toBuffer(ctx, c) { const b = ctx.createBuffer(2, c.L.length, SR); b.copyToChannel(c.L, 0); b.copyToChannel(c.R, 1); return b; }
 
   return { get SR() { return SR; }, seed, rnd, rr, gauss, N, db, clamp, canvas, put, mix, scale, noise, wander, ad, shape, svf, onepole, sat, contact, MAT, modes, strike,
-    grains, pebble, crinkle, wet, aeolian, room, finish, def, DEFS, render, toBuffer };
+    grains, pebble, crinkle, wet, aeolian, room, finish, loudK, def, DEFS, render, toBuffer };
 })();
 if (typeof module !== 'undefined') module.exports = Deep;

@@ -2,6 +2,19 @@
 
 Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
 
+## Demon Slayer's sound: Tanjiro against Daki (2026-10-09, CS-228)
+
+The user, 2026-10-09: "I also love the sounds from demon slayer if you wanna use those as refrence" ([Tanjiro vs Daki 4k ND](https://www.youtube.com/watch?v=0yYKIM9CsCo), 1:53, a fan upload of the Entertainment District arc). A full mix (score, voices, effects), so the effects were found as the sharpest attacks above 1.5 kHz (spectral flux, the 24 strongest), then each studied as a spectrogram beside its frame. Numbers measured; the rest read off the pictures.
+
+1. **The attack is a wall.** In every one of the eight studied (the blade clashing in fire at 51.4 s, Daki's kick at 17.5 s, the sash strikes at 78-81 s), 20 Hz to 16 kHz light up in the same frame. A cut is the whole spectrum at once, not a click in one band.
+2. **Then a dense body, held.** After the attack, noise fills roughly 200 Hz-16 kHz for 0.3-1 s and more: depth is density over time, not a few resonances decaying. Almost nothing in the effects is a clean line; the curved lines in the pictures are the voices.
+3. **Bright, with the weight underneath.** The 24 strongest attacks centre at 2.9-6.5 kHz; only 1-19% of their energy is below 200 Hz. The low end is a continuous bed under everything (the score, rumble); the effects carry the top.
+4. **Moves are trains of events.** Daki's sashes (78-81 s) are dozens of small cracks and whips a second, not one sound per strike.
+5. **Breath as rhythm.** Tanjiro's Total Concentration breathing (10.4 s) is bands of breath noise pulsing about 1.3 times a second: the character's state, heard.
+6. **Mixed hot:** the effects sit on top of the score and the voices, never under them.
+
+**What it means for the deep kit:** take B, the user's favourite so far, is dark (a hit centres near 1 kHz) where the reference is bright: a sheared, sparking top over B's weight is the obvious next try. The bodies of our hits could be held longer and denser (0.1-0.2 s today), from the material and the air rather than the room (the user found echo "too much" in October). The swing's air (the user: "THIS, this is the depth") already works the reference's way: dense noise held over the whole move.
+
 ## Mobile: how the big phone games do touch, menus and UI, and where we stand (2026-10-08, CS-119)
 
 **Asked:** "the controls other than the movement stick just don't feel great, the menus, the UI, the game as a whole just isn't optimized for mobile gaming at all... Perform deep research on what most popular games do and how they approach mobile ports." Named: Control (iPhone), Genshin and HoYoverse's games, CoD Mobile, PUBG Mobile, Apex Legends Mobile. Nothing built.
