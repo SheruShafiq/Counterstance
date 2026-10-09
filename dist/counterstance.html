@@ -751,6 +751,7 @@ const Sound = (() => {
     buildGraph();
     started = true;
     startAmbience();
+    deepPrepare(); // (the new sounds' takes, if Try options has them on: CS-228)
   }
   function buildGraph() {
     master = ctx.createGain(); master.gain.value = muted ? 0 : Settings.get('volume');
@@ -1974,7 +1975,8 @@ const Sound = (() => {
   // A landing is two feet and the wet grit under them, with the body's weight in it only after a real
   // drop (the user, 2026-09-26: an explosive sound "on the smallest landing"). The booms belong to the dive.
   function land(hard, v = 0) {
-    if (!ok()) return; const t = now(), d = out('sfx', 0), k = Math.min(1, Math.max(0, (v - 6) / 18));
+    if (!ok()) return; if (deepPlay('land', { v })) { if (hard && v > 30) slam({ t: now(), size: Math.min(0.5, (v - 30) / 40), dest: out('sfx', 0) }); return; }
+    const t = now(), d = out('sfx', 0), k = Math.min(1, Math.max(0, (v - 6) / 18));
     noise({ t, d: 0.035 + k * 0.03, gain: 0.2 + k * 0.16, dest: d, filter: 'lowpass', f: 950 - k * 250 }); // the first foot
     noise({ t: t + 0.045, d: 0.03 + k * 0.02, gain: 0.13 + k * 0.1, dest: d, filter: 'lowpass', f: 1050 - k * 250 }); // the second
     if (k > 0.3) tone({ type: 'sine', f: 120, f2: 55, t, a: 0.002, d: 0.08 + k * 0.05, gain: 0.06 + k * 0.12, dest: d }); // the body's weight
@@ -3087,8 +3089,44 @@ const Sound = (() => {
     L.v = null; liveOf(name, set)(o);
   }
   const baking = () => !!bakeCap || Settings.get('bakeSfx') === false;
+  // ── the deep kit's sounds (CS-228). The user, 2026-10-09, on the booth: "I love the new sounds, especially the sound through air,
+  // THIS, this is the depth I was looking for ... but I won't know until i play them in game". Pause → Try options → "Sounds": today's,
+  // or take A (deep-a.js) or B (Fable's, deep-b.js) in place of today's swing, hit, landing and enemy death. Each is rendered once into
+  // a few takes (js/deepkit.js computes the samples), one take per idle moment so no frame waits on it, and played as a buffer; until
+  // a sound's takes exist, today's plays. Each is matched to today's loudness (the loudest 400 ms through this chain, measured
+  // 2026-10-09 in the booth's way), so a pick is about the sound, not the level.
+  // name → the variants to render (each its arguments and takes), which one a call wants, today's loudness for it (linear)
+  const DEEP = {
+    swing: { vs: [0, 1, 2, 3, 4].map((c) => ({ o: { cut: c, power: 1 }, n: 2 })), pick: (o) => (o.c || 0) % 5, ref: () => 0.00916, k: (o) => Math.sqrt(clamp(o.p || 1, 0.5, 2)) },
+    hit: { vs: [{ o: { power: 1 }, n: 4 }, { o: { power: 2.2 }, n: 3 }], pick: (o) => ((o.power || 1) >= 1.5 ? 1 : 0), ref: (v) => (v ? 0.04802 : 0.03021), k: (o) => (o.seq ? 0.5 : 1), at: (o) => (o.seq || 0) * 0.014 },
+    land: { vs: [12, 20, 30].map((v) => ({ o: { v }, n: 2 })), pick: (o) => (o.v < 16 ? 0 : o.v < 25 ? 1 : 2), ref: (v) => [0.00178, 0.00301, 0.00367][v] },
+    enemyDeath: { vs: [{ o: {}, n: 4 }], pick: () => 0, ref: () => 0.01846, world: true },
+  };
+  const DEEP_NAME = { swing: 'swing', hit: 'hit', land: 'land', enemyDeath: 'death' }, deepTakes = new Map(), deepLast = new Map(), deepN = {}; let deepQ = [], deepBusy = false;
+  const deepSet = () => (typeof Deep !== 'undefined' && typeof Variant !== 'undefined' ? { a: 'a', b: 'b' }[Variant.get('deepSfx')] || null : null);
+  const loud400 = (L, R) => { const w = Math.round(0.4 * Deep.SR); let acc = 0, best = 0; for (let i = 0; i < L.length; i++) { const v = (L[i] + R[i]) * 0.5; acc += v * v; if (i >= w) { const u = (L[i - w] + R[i - w]) * 0.5; acc -= u * u; } if (acc > best) best = acc; } return Math.sqrt(best / w); };
+  // render the chosen set's takes, one per idle moment (a take is ~10-40 ms on a laptop)
+  function deepPrepare(now = false) { // (now: render everything at once, for the checks: their clock is fixed, no idle moment comes)
+    const set = deepSet(); if (!set || !ctx || ctx instanceof OfflineAudioContext) return;
+    for (const [name, D] of Object.entries(DEEP)) D.vs.forEach((V, vi) => { for (let i = 0; i < V.n; i++) { const key = `${set}|${name}|${vi}`; if (!deepTakes.has(key)) deepTakes.set(key, []); if (deepTakes.get(key).length + deepQ.filter((j) => j.key === key).length < V.n) deepQ.push({ key, recipe: `${set}_${DEEP_NAME[name]}`, o: V.o, take: i }); } });
+    if (now) { while (deepQ.length) { const j = deepQ.shift(); if (Deep.DEFS[j.recipe]) { const c = Deep.render(j.recipe, j.take, j.o, ctx.sampleRate); deepTakes.get(j.key).push({ b: Deep.toBuffer(ctx, c), loud: loud400(c.L, c.R) }); } } return; }
+    if (deepBusy || !deepQ.length) return; deepBusy = true;
+    const idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 400 }) : setTimeout(f, 40));
+    const step = () => { const j = deepQ.shift(); if (!j) { deepBusy = false; return; }
+      if (Deep.DEFS[j.recipe]) { const c = Deep.render(j.recipe, j.take, j.o, ctx.sampleRate), b = Deep.toBuffer(ctx, c); deepTakes.get(j.key).push({ b, loud: loud400(c.L, c.R) }); }
+      idle(step); };
+    idle(step);
+  }
+  // play one in place of today's sound; false when the option is off or its takes aren't ready (today's plays instead)
+  function deepPlay(name, o = {}) {
+    const set = deepSet(); if (!set || bakeCap || !ctx || ctx instanceof OfflineAudioContext) return false; const D = DEEP[name]; if (!D) return false;
+    const vi = D.pick(o), T = deepTakes.get(`${set}|${name}|${vi}`); if (!T || !T.length) { deepPrepare(); return false; }
+    const key = `${set}|${name}|${vi}`; let i = Math.floor(crand(0, T.length)); if (T.length > 1 && i === deepLast.get(key)) i = (i + 1) % T.length; deepLast.set(key, i); // (never the same take twice running)
+    const tk = T[i], src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = tk.b; g.gain.value = D.ref(vi) / Math.max(1e-6, tk.loud) * (D.k ? D.k(o) : 1);
+    src.connect(g); g.connect(out(D.world ? 'world' : 'sfx', o.pan || 0)); src.start(now() + (D.at ? D.at(o) : 0)); deepN[name] = (deepN[name] || 0) + 1; return true;
+  }
   function say(name, o = {}) {
-    if (!ok()) return; const e = SFX[name]; if (!e) return; const classic = classicOn() && !OWN.has(name);
+    if (!ok()) return; if (deepPlay(name, o)) return; const e = SFX[name]; if (!e) return; const classic = classicOn() && !OWN.has(name);
     if (name in HOT && !baking()) return hot(name, classic ? 'c' : 'n', o, HOT[name]);
     if (classic) return e[0](o);
     trimDb = TRIM[name] || 0; wetK = Settings.get('sfxSpace'); try { e[1](o); } finally { trimDb = 0; wetK = 1; }
@@ -3096,7 +3134,7 @@ const Sound = (() => {
   // the plain calls a fight makes many times a second (the enemy's own hit, death, block, swing), through the same door
   const HOT_FN = { enemyHit: 0, enemyDeath: 0, enemyBlock: (o) => ({ n: Math.min(6, o.n || 0) }), enemySwing: (o) => ({ heavy: !!o.heavy }) };
   const HOT_FN_SRC = {};
-  function hotFn(name, fn) { HOT_FN_SRC[name] = fn; const norm = HOT_FN[name]; return function (o = {}) { if (!ok()) return; if (baking()) return fn(o); return hot(name, 'f', o || {}, norm); }; }
+  function hotFn(name, fn) { HOT_FN_SRC[name] = fn; const norm = HOT_FN[name]; return function (o = {}) { if (!ok()) return; if (deepPlay(name, o || {})) return; if (baking()) return fn(o); return hot(name, 'f', o || {}, norm); }; }
   // Baked ahead (Clyde chosen, a fight starting), so even the first shots are cheap. Resolves when the queue is empty.
   function prebake(names) {
     if (!ctx || ctx instanceof OfflineAudioContext || Settings.get('bakeSfx') === false) return Promise.resolve();
@@ -3128,7 +3166,7 @@ const Sound = (() => {
   function musicIn() { if (!ctx || ctx instanceof OfflineAudioContext) return null; if (!musicBus) { musicBus = ctx.createGain(); musicBus.connect(master); } return musicBus; }
   return {
     get ctx() { return ctx; }, musicIn,
-    init, _force, _measure, _render, _renderTimeline, _kit, bakeStats, _bakeList, _takes, prebake, GUN_SOUNDS, FIGHT_SOUNDS, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, setVolume, now,
+    init, deepPrepare, get deepStats() { let ready = 0; for (const T of deepTakes.values()) ready += T.length; return { ready, queued: deepQ.length, played: { ...deepN } }; }, _force, _measure, _render, _renderTimeline, _kit, bakeStats, _bakeList, _takes, prebake, GUN_SOUNDS, FIGHT_SOUNDS, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, setVolume, now,
     muffle, unmuffle, hush, tickAmbience, taiko, restoreMix, guard, get restores() { return restores; }, get stalls() { return stalls; }, get heals() { return heals; }, _healMaster: () => healMaster(),
     parry, whiff, rust, block, swing, slashHit, chargeTick, iaiRelease, delayedCut, mercyCut, mercyRelease, mercyFall, brutalTear, wheelGround, waveRoll,
     hurt, breakCharge, death, glint, enemySwing: hotFn('enemySwing', enemySwing), gunshot, barrageCharge, reflect, enemyHit: hotFn('enemyHit', enemyHit), stagger, enemyDeath: hotFn('enemyDeath', enemyDeath),
@@ -3141,6 +3179,444 @@ const Sound = (() => {
     elimBlink, elimCut, elimRaise, elimSlam, elimBuild, elimRush, elimCue, strain, strainHold, streakStatic, streakVoid, streakHalo, lightSpray, lightTag, chainLeg,
     say, get SFX() { return SFX; },
   };
+})();
+
+// ── js/deepkit.js ──
+// ─── Counterstance · the deep kit (CS-228; the game plays it behind pause → Try options → Sounds; dev/sound/booth.html compares) ──
+// The user, 2026-10-09: "everything sounds like poom, pim, pam, bim, bom, basic early 2000s nintendo beeps and boops, rather than
+// diverse, in depth multi layered sounds." Measured: half of each set is mostly a handful of clean tones; the kit was ten WebAudio
+// primitives, 4-6 modes a material, one 96-sample click as every contact, and sine subs sliding down for weight (QUESTIONS 153).
+// This kit computes the samples itself (no node graph), so a sound can afford what real ones are made of:
+//   · materials as dense banks of resonances (a blade ~40 modes in beating pairs, stone ~60, a body's cavity ~24), highs dying first;
+//   · contacts shaped by what meets what (a Hertz pulse: hard and short is bright, soft and long is dark) with the surfaces' roughness;
+//   · textures as hundreds of tiny events (grit, cloth, wet flesh, debris), each its own tiny body;
+//   · a blade through air from physics (vortex shedding along the blade: each strip's pitch is its speed over its thickness);
+//   · weight from dense low-mid bodies and air, saturated, never a clean sine sliding down;
+//   · a rooftop space: early reflections off nearby walls and a short dark tail (the user found the old echo too much: it stays low).
+// Every sound is rendered offline into a few takes (seeded, so a take is the same every time) and played as buffers, so the cost is at
+// load, not in play. Classic script; also loads in node (dev/sound/measure.mjs) through `module.exports`.
+
+
+const Deep = (() => {
+  let SR = 48000;
+  // ── randomness: one seeded stream per take (a take renders the same every time) ──
+  let s0 = 1; const seed = (n) => { s0 = (n * 7919 + 13) | 0; }, rnd = () => { s0 = s0 + 0x6d2b79f5 | 0; let t = Math.imul(s0 ^ s0 >>> 15, 1 | s0); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const rr = (a, b) => a + (b - a) * rnd(), gauss = () => { let u = 0; for (let i = 0; i < 6; i++) u += rnd(); return u - 3; }, N = (sec) => Math.max(1, Math.round(sec * SR));
+  const db = (x) => Math.pow(10, x / 20), clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+
+  // ── a stereo canvas, and placing a mono layer on it (gain, pan, a start time, a little width from a delayed copy) ──
+  function canvas(sec) { return { L: new Float32Array(N(sec)), R: new Float32Array(N(sec)), sec }; }
+  function put(out, x, at = 0, { gain = 1, pan = 0, width = 0 } = {}) {
+    const o = Math.round(at * SR), gl = gain * Math.cos((pan + 1) * Math.PI / 4) * Math.SQRT2, gr = gain * Math.sin((pan + 1) * Math.PI / 4) * Math.SQRT2, w = Math.round(width * 0.0006 * SR), n = out.L.length;
+    for (let i = 0; i < x.length; i++) { const j = o + i; if (j < 0) continue; if (j >= n) break; out.L[j] += x[i] * gl; const k = j + w; if (k < n) out.R[k] += x[i] * gr; }
+    return out;
+  }
+  const mix = (n, ...xs) => { const y = new Float32Array(n); for (const [x, g = 1, at = 0] of xs) { const o = Math.round(at * SR); for (let i = 0; i < x.length && o + i < n; i++) if (o + i >= 0) y[o + i] += x[i] * g; } return y; };
+  const scale = (x, g) => { for (let i = 0; i < x.length; i++) x[i] *= g; return x; };
+
+  // ── sources ──
+  function noise(sec, color = 'white') {
+    const n = N(sec), y = new Float32Array(n); let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, l = 0;
+    for (let i = 0; i < n; i++) { const w = rnd() * 2 - 1;
+      if (color === 'white') y[i] = w;
+      else if (color === 'pink') { b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759; b2 = 0.969 * b2 + w * 0.153852; b3 = 0.8665 * b3 + w * 0.3104856; b4 = 0.55 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.016898; y[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11; b6 = w * 0.115926; }
+      else { l = (l + 0.02 * w) / 1.02; y[i] = l * 3.5; } }
+    return y;
+  }
+  // a slowly wandering value (0 centred, about ±1): what keeps a held layer from sounding like a machine
+  function wander(sec, rate = 8) { const n = N(sec), y = new Float32Array(n), step = Math.max(1, Math.round(SR / rate)); let a = gauss() * 0.5, b = gauss() * 0.5;
+    for (let i = 0; i < n; i++) { if (i % step === 0) { a = b; b = gauss() * 0.5; } const u = (i % step) / step, s = u * u * (3 - 2 * u); y[i] = a + (b - a) * s; } return y; }
+
+  // ── envelopes: a fast rise and an exponential fall (`a`, `d` in seconds, the fall to -60 dB) ──
+  function ad(sec, a = 0.002, d = 0.2, curve = 1) { const n = N(sec), y = new Float32Array(n), na = Math.max(1, N(a)), k = 6.91 / Math.max(1e-4, d);
+    for (let i = 0; i < n; i++) { const t = i / SR; y[i] = i < na ? Math.pow(i / na, curve) : Math.exp(-k * (t - a)); } return y; }
+  const shape = (x, e) => { for (let i = 0; i < x.length; i++) x[i] *= e[i] !== undefined ? e[i] : 0; return x; };
+
+  // ── filters: a state-variable filter (Zavalishin's TPT), its cutoff a number or a function of time (seconds), updated every 16 ──
+  function svf(x, { type = 'lp', f = 1000, q = 0.707 } = {}) {
+    const y = new Float32Array(x.length), fn = typeof f === 'function' ? f : null; let ic1 = 0, ic2 = 0, a1 = 0, a2 = 0, a3 = 0;
+    const k = 1 / q, set = (hz) => { const g = Math.tan(Math.PI * clamp(hz, 15, SR * 0.45) / SR); a1 = 1 / (1 + g * (g + k)); a2 = g * a1; a3 = g * a2; }; set(fn ? fn(0) : f);
+    for (let i = 0; i < x.length; i++) { if (fn && (i & 15) === 0) set(fn(i / SR));
+      const v3 = x[i] - ic2, v1 = a1 * ic1 + a2 * v3, v2 = ic2 + a2 * ic1 + a3 * v3; ic1 = 2 * v1 - ic1; ic2 = 2 * v2 - ic2;
+      y[i] = type === 'lp' ? v2 : type === 'bp' ? v1 * k : type === 'hp' ? x[i] - k * v1 - v2 : x[i] - k * v1; } // ('bp' at unity gain; else a notch)
+    return y;
+  }
+  const onepole = (x, hz) => { const y = new Float32Array(x.length), a = Math.exp(-2 * Math.PI * hz / SR); let s = 0; for (let i = 0; i < x.length; i++) { s = x[i] * (1 - a) + s * a; y[i] = s; } return y; };
+  // saturation (tanh, gain-compensated): harmonics from a body's low end, so a laptop and a phone hear the weight
+  const sat = (x, drive = 2) => { const c = 1 / Math.tanh(drive); for (let i = 0; i < x.length; i++) x[i] = Math.tanh(x[i] * drive) * c; return x; };
+
+  // ── contact: two surfaces meeting (Hertz): a pulse `ms` long, its shape harder (sharper) with `hard`; the surfaces' roughness on top.
+  // Its area is 1 whatever its length (the same push): a longer, softer contact only darkens what it strikes, it doesn't make it louder
+  // (2026-10-09: unscaled, a 4 ms footfall rang a body ~50 dB over a pebble's click and no recipe's balance held)
+  function contact({ ms = 1.5, hard = 0.5, rough = 0.2, sec = null } = {}) {
+    const n = N(sec || ms / 1000 * 3 + 0.01), w = Math.max(2, N(ms / 1000)), y = new Float32Array(n), p = 1.5 - hard; let area = 0;
+    for (let i = 0; i < w; i++) { y[i] = Math.pow(Math.sin(Math.PI * i / w), Math.max(0.3, p)); area += y[i]; }
+    for (let i = 0; i < w; i++) y[i] /= area;
+    if (rough > 0) for (let i = 0; i < w * 2 && i < n; i++) y[i] += (rnd() * 2 - 1) * rough * Math.exp(-i / w) / w;
+    return y;
+  }
+
+  // ── materials: banks of modes (frequency, -60 dB decay in seconds, amplitude), each take its own ──
+  // `damp` < 1 shortens every decay (held in a hand, buried in flesh); highs die faster than lows everywhere (`dk`)
+  const BEAM = [1, 2.756, 5.404, 8.933, 13.344, 18.638, 24.81, 31.87, 39.81, 48.6];
+  const MAT = {
+    // a blade: a free-free beam's bending modes, each split into a beating pair (the edge and the spine aren't the same), and the
+    // cross-section's plate modes high up; long rings when free
+    blade(f0 = 520, damp = 1) { const m = []; BEAM.forEach((r, i) => { const f = f0 * r * (1 + gauss() * 0.004); if (f > 16000) return; const d = 2.4 * damp / (1 + i * 0.55), a = 1 / (1 + i * 0.35);
+        m.push([f, d, a]); m.push([f * (1 + rr(0.0015, 0.004)), d * rr(0.7, 1), a * rr(0.4, 0.8)]); });
+      for (let i = 0; i < 18; i++) { const f = rr(2800, 12500); m.push([f, rr(0.15, 0.6) * damp * 2200 / f, rr(0.05, 0.25)]); } return m; },
+    // stone: dense, short, irregular (a roof slab, rubble); `size` lowers it
+    stone(size = 1, damp = 1) { const m = [], f0 = 210 / size; for (let i = 0; i < 60; i++) { const f = f0 * Math.pow(1 + i * rr(0.6, 1.4), 1.18); if (f > 14000) break; m.push([f, damp * rr(0.03, 0.09) * Math.pow(400 / f, 0.35), rr(0.3, 1) / Math.pow(1 + i, 0.45)]); } return m; },
+    // a body: the chest and the belly as damped cavities (weight you feel, not a tone), the skin and the gear on it brighter and shorter
+    body(size = 1, damp = 1) { const m = []; for (let i = 0; i < 16; i++) m.push([rr(62, 260) / size, damp * rr(0.05, 0.13), rr(0.5, 1)]); for (let i = 0; i < 8; i++) m.push([rr(300, 900), damp * rr(0.02, 0.05), rr(0.1, 0.3)]); return m; },
+    // wood (a crate, a scabbard, a staff)
+    wood(size = 1, damp = 1) { const m = [], f0 = 190 / size; for (let i = 0; i < 30; i++) { const f = f0 * (1 + i * rr(0.7, 1.5)); if (f > 9000) break; m.push([f, damp * rr(0.05, 0.16) * Math.pow(300 / f, 0.4), rr(0.3, 1) / (1 + i * 0.3)]); } return m; },
+    // small metal (a buckle, a guard, a ring on a belt): high and short, a jingle
+    trinket(f0 = 2600, damp = 1) { const m = []; for (let i = 0; i < 8; i++) m.push([f0 * [1, 1.51, 2.12, 2.84, 3.5, 4.3, 5.1, 6.2][i] * rr(0.97, 1.03), damp * rr(0.08, 0.25), 1 / (1 + i * 0.5)]); return m; },
+    // bone: a dry, high crack
+    bone(damp = 1) { const m = []; for (let i = 0; i < 14; i++) m.push([rr(700, 4500), damp * rr(0.012, 0.035), rr(0.3, 1)]); return m; },
+  };
+  // the bank, driven by an excitation: each mode a two-pole resonator (`a` its share); the whole bank scaled so a unit strike peaks near 1
+  // whatever the material's number of modes (a 24-mode body and a 60-mode stone sit at the same level for the same push)
+  function modes(exc, bank, sec) {
+    const n = N(sec), y = new Float32Array(n); let sum = 0; for (const m of bank) if (m[0] < SR * 0.45) sum += m[2]; const norm = 1 / Math.max(1e-6, sum);
+    for (const [f, d, a] of bank) { if (f >= SR * 0.45) continue; const w = 2 * Math.PI * f / SR, r = Math.exp(-6.91 / (Math.max(0.002, d) * SR)), c1 = 2 * r * Math.cos(w), c2 = -r * r, b = a * norm * Math.sin(w);
+      let y1 = 0, y2 = 0; const stop = Math.min(n, N(d * 1.1) + exc.length);
+      for (let i = 0; i < stop; i++) { const v = b * (i < exc.length ? exc[i] : 0) + c1 * y1 + c2 * y2; y2 = y1; y1 = v; y[i] += v; } }
+    return y;
+  }
+  const strike = (mat, { ms = 1, hard = 0.6, rough = 0.15, sec = 1, args = [] } = {}) => modes(contact({ ms, hard, rough }), MAT[mat](...args), sec);
+
+  // ── textures: `count` tiny events over `sec`, their density falling with `decay` (0 = even); `make(i, u)` builds each (u: 0..1 in time) ──
+  function grains(sec, count, make, { decay = 3, spread = 1 } = {}) {
+    const y = new Float32Array(N(sec));
+    for (let i = 0; i < count; i++) { const u = decay > 0 ? -Math.log(1 - rnd() * (1 - Math.exp(-decay))) / decay : rnd(), g = make(i, u), o = Math.round(u * sec * spread * SR);
+      for (let j = 0; j < g.length && o + j < y.length; j++) y[o + j] += g[j]; }
+    return y;
+  }
+  // one grain of grit: a pebble's click and its tiny ring
+  const pebble = (k = 1, size = 0.12) => modes(contact({ ms: rr(0.08, 0.3), hard: 0.8, rough: 0.3 }), MAT.stone(size * rr(0.6, 1.6), 0.5), 0.05).map((v) => v * k * rr(0.2, 1));
+  // one crinkle of cloth: a short band of noise
+  const crinkle = (k = 1, lo = 1500, hi = 6500) => { const d = rr(0.0015, 0.006); return shape(svf(noise(d + 0.004), { type: 'bp', f: rr(lo, hi), q: rr(1.5, 4) }), ad(d + 0.004, 0.0004, d)).map((v) => v * k * rr(0.2, 1)); };
+  // one wet click: a small resonant pop (flesh, blood)
+  const wet = (k = 1, lo = 450, hi = 1800) => { const f = rr(lo, hi), d = rr(0.008, 0.03), x = noise(d + 0.01); return shape(svf(x, { type: 'bp', f: (t) => f * (1 + t * rr(4, 14)), q: rr(5, 12) }), ad(d + 0.01, 0.0015, d)).map((v) => v * k); };
+
+  // ── air: a blade through it. Vortex shedding off each strip of the blade: pitch = 0.2 · speed / thickness; loudness ∝ speed³.
+  // `v(u)` is the tip's speed (m/s) over the swing (u 0..1), `dur` its length; the strips from the guard (r 0.25) to the tip (r 1)
+  function aeolian({ dur = 0.25, vmax = 30, thick = 0.007, strips = 6, v = null, pass = 0.55, low = 0.5 } = {}) { // (low: the arm's push of air)
+    const sec = dur + 0.05, n = N(sec), y = new Float32Array(n), V = v || ((u) => Math.pow(Math.sin(Math.PI * Math.pow(u, 0.7)), 1.6));
+    for (let s = 0; s < strips; s++) { const r = 0.25 + 0.75 * s / Math.max(1, strips - 1), jitter = wander(sec, rr(20, 60)), src = noise(sec, 'white');
+      const fOf = (t) => { const u = clamp(t / dur, 0, 1), sp = vmax * V(u) * r, dop = 1 + 0.06 * Math.cos(Math.PI * clamp((u - pass) * 3, -1, 1)); return Math.max(60, 0.2 * sp / thick * dop * (1 + 0.05 * jitter[Math.min(n - 1, Math.round(t * SR))])); };
+      const band = svf(src, { type: 'bp', f: fOf, q: rr(2.5, 5) });
+      for (let i = 0; i < n; i++) { const u = clamp(i / SR / dur, 0, 1), sp = V(u) * r; band[i] *= Math.pow(sp, 3) * (1 + 0.25 * jitter[i]) * (0.6 + 0.4 * r); }
+      for (let i = 0; i < n; i++) y[i] += band[i]; }
+    // the turbulence behind the blade: broadband, darker, and the arm and sleeve moving the air (low)
+    const turb = svf(noise(sec, 'pink'), { type: 'lp', f: (t) => 600 + 3200 * V(clamp(t / dur, 0, 1)) });
+    const whump = svf(noise(sec, 'brown'), { type: 'lp', f: 260 });
+    for (let i = 0; i < n; i++) { const u = clamp(i / SR / dur, 0, 1), sp = V(u); y[i] += turb[i] * 0.35 * Math.pow(sp, 2.5) + whump[i] * low * Math.pow(sp, 2); }
+    return y;
+  }
+
+  // ── the rooftop space: early reflections off nearby walls (dark, alternating sides) and a short dark tail; `amt` 0..1, kept low ──
+  function room(out, { amt = 0.25, size = 1, tail = 0.5 } = {}) {
+    if (amt <= 0) return out; const n = out.L.length, M = new Float32Array(n); for (let i = 0; i < n; i++) M[i] = (out.L[i] + out.R[i]) * 0.5;
+    const dark = onepole(M, 3200), taps = [[0.009, 0.42, -0.7], [0.0145, 0.33, 0.6], [0.021, 0.27, -0.3], [0.031, 0.2, 0.8], [0.043, 0.15, -0.8], [0.058, 0.1, 0.4]];
+    for (const [d, g, p] of taps) { const o = Math.round(d * size * SR), gl = g * amt * (1 - p) * 0.7, gr = g * amt * (1 + p) * 0.7; for (let i = 0; i + o < n; i++) { out.L[i + o] += dark[i] * gl; out.R[i + o] += dark[i] * gr; } }
+    if (tail > 0) { // four delay lines, fed back through a Householder matrix, damped (highs die first)
+      const len = [1171, 1453, 1777, 2111].map((l) => Math.round(l * size * SR / 48000)), buf = len.map((l) => new Float32Array(l)), ix = [0, 0, 0, 0], lp = [0, 0, 0, 0], fb = 0.55 + 0.25 * tail, dmp = 0.45;
+      for (let i = 0; i < n; i++) { const o = buf.map((b, k) => b[ix[k]]); for (let k = 0; k < 4; k++) lp[k] = o[k] * (1 - dmp) + lp[k] * dmp; const s = (lp[0] + lp[1] + lp[2] + lp[3]) * 0.5;
+        for (let k = 0; k < 4; k++) { buf[k][ix[k]] = dark[i] * 0.3 + (lp[k] - s) * fb; ix[k] = (ix[k] + 1) % len[k]; }
+        out.L[i] += (o[0] + o[2]) * amt * 0.35; out.R[i] += (o[1] + o[3]) * amt * 0.35; } }
+    return out;
+  }
+
+  // ── finishing: the whole sound to a peak (dBFS), and its stereo samples ──
+  function finish(out, peakDb = -6) { let pk = 0; for (let i = 0; i < out.L.length; i++) pk = Math.max(pk, Math.abs(out.L[i]), Math.abs(out.R[i])); const g = pk > 0 ? db(peakDb) / pk : 1;
+    for (let i = 0; i < out.L.length; i++) { out.L[i] *= g; out.R[i] *= g; } // (a soft fade on the last 20 ms: no click at the end)
+    const f = N(0.02); for (let i = 0; i < f; i++) { const k = i / f, j = out.L.length - 1 - i; out.L[j] *= k; out.R[j] *= k; } return out; }
+
+  // ── the sounds: recipes register here (`Deep.def(name, fn)`; fn(o) returns a finished canvas) and render into takes ──
+  const DEFS = {};
+  function def(name, fn) { DEFS[name] = fn; }
+  function render(name, take = 0, o = {}, rate = 48000) { SR = rate; seed(take * 101 + name.length * 7 + 1); return DEFS[name](o); }
+  // into a WebAudio buffer (the booth, later the game)
+  function toBuffer(ctx, c) { const b = ctx.createBuffer(2, c.L.length, SR); b.copyToChannel(c.L, 0); b.copyToChannel(c.R, 1); return b; }
+
+  return { get SR() { return SR; }, seed, rnd, rr, gauss, N, db, clamp, canvas, put, mix, scale, noise, wander, ad, shape, svf, onepole, sat, contact, MAT, modes, strike,
+    grains, pebble, crinkle, wet, aeolian, room, finish, def, DEFS, render, toBuffer };
+})();
+if (typeof module !== 'undefined') module.exports = Deep;
+
+// ── js/deep-a.js ──
+// ─── Counterstance · the deep kit's first four sounds, take A (CS-228; dev/sound/booth.html; take B is Fable's, deep-b.js) ────────
+// The four everyday sounds the user hears most (QUESTIONS 153, answered 2026-10-09: "Yes please, a, rebuild it"): a sword through air,
+// a blade into a body, a heavy landing, an enemy dying. Each is what the moment is physically made of, layer by layer, every layer
+// changing over time and each take its own: no layer is a clean tone, nothing slides in pitch, weight lives in bodies and air.
+
+
+(() => {
+  const D = Deep, { rr, put, canvas, finish, room, grains, crinkle, wet, pebble, strike, modes, contact, MAT, svf, noise, shape, ad, sat, wander, aeolian, clamp } = D;
+  // a layer whose pan moves (a blade crossing in front of you)
+  const sweep = (out, x, at, gain, p0, p1, steps = 6) => { const n = x.length, seg = Math.ceil(n / steps);
+    for (let s = 0; s < steps; s++) { const part = x.subarray(s * seg, Math.min(n, (s + 1) * seg + 64)).slice(); for (let i = Math.max(0, part.length - 64); i < part.length; i++) part[i] *= (part.length - i) / 64;
+      if (s > 0) for (let i = 0; i < Math.min(64, part.length); i++) part[i] *= i / 64; put(out, part, at + s * seg / D.SR, { gain, pan: p0 + (p1 - p0) * (s + 0.5) / steps }); } };
+  // filtered noise with an envelope: the shortest way to a band of air, a scuff, a puff
+  const band = (sec, { color = 'white', type = 'bp', f = 1000, q = 1, a = 0.002, d = sec } = {}) => shape(svf(noise(sec, color), { type, f, q }), ad(sec, a, d));
+  // a flap of cloth: a low band fluttering (the coat, the sleeve), `rate` flaps a second
+  const flap = (sec, rate = 30, f = 320) => { const x = band(sec, { color: 'pink', f, q: 1.4, a: sec * 0.25, d: sec * 0.8 }), w = wander(sec, rate); for (let i = 0; i < x.length; i++) x[i] *= 0.6 + 0.6 * Math.abs(w[i]); return x; };
+
+  // ── a sword through air. The blade's air along its length (pitch from each strip's speed, physics), the sleeve and coat fluttering
+  // with the speed, the weight shifting first (a foot, the cloth pulled), a tick from the guard as the grip tightens. Five cuts: each its
+  // own speed curve, length and direction across you
+  const CUT = [{ dur: 0.21, vmax: 30, p: [-0.55, 0.5], skew: 0.65 }, { dur: 0.23, vmax: 28, p: [0.55, -0.45], skew: 0.75 }, { dur: 0.15, vmax: 34, p: [-0.1, 0.25], skew: 0.5 },
+    { dur: 0.29, vmax: 26, p: [-0.25, 0.3], skew: 0.95 }, { dur: 0.25, vmax: 31, p: [0.35, -0.35], skew: 0.6 }];
+  D.def('a_swing', ({ power = 1, cut = 0 } = {}) => {
+    const C = CUT[cut % 5], k = clamp(power, 0.5, 2), dur = C.dur * rr(0.93, 1.07) * (1 + 0.08 * (k - 1)), out = canvas(dur + 0.5), lead = 0.025;
+    const V = (u) => Math.pow(Math.sin(Math.PI * Math.pow(u, C.skew)), 1.5);
+    const air = aeolian({ dur, vmax: C.vmax * rr(0.94, 1.06) * (0.85 + 0.15 * k), strips: 7, v: V, pass: rr(0.45, 0.6), low: 0.12 + 0.08 * k }); sweep(out, air, lead, 0.9, C.p[0], C.p[1]);
+    // the tip alone, a little apart: the edge's own thin line across the sweep
+    const tip = aeolian({ dur, vmax: C.vmax * 1.05, strips: 2, thick: 0.004, v: V }); sweep(out, tip, lead + 0.003, 0.25, C.p[0] * 1.2, C.p[1] * 1.2);
+    // the sleeve and coat: crinkles thickest where the arm is fastest, a low flutter under them
+    const cl = grains(dur, Math.round(26 * k), () => crinkle(0.5, 1800, 6000), { decay: 0 }); for (let i = 0; i < cl.length; i++) cl[i] *= V(clamp(i / D.SR / dur, 0, 1)); put(out, cl, lead, { gain: 0.35, pan: (C.p[0] + C.p[1]) * 0.3, width: 1 });
+    put(out, flap(dur * 1.2, rr(22, 34), rr(240, 380)), lead - 0.01, { gain: 0.22 * k, pan: 0, width: 1 });
+    // the weight going first: the foot turning on stone, the cloth pulled tight, the guard's tick under the grip
+    put(out, band(0.05, { f: rr(1200, 2200), q: 1.1, a: 0.008, d: 0.04 }), 0, { gain: 0.06 * k, pan: rr(-0.2, 0.2) });
+    put(out, grains(0.03, 6, () => crinkle(0.5, 1500, 4500)), 0.004, { gain: 0.2 });
+    put(out, strike('trinket', { ms: 0.12, hard: 0.9, sec: 0.12, args: [rr(3400, 4200), 0.25] }), 0.006, { gain: 0.07, pan: rr(-0.1, 0.1) });
+    room(out, { amt: 0.12, tail: 0.3 }); return finish(out, -6);
+  });
+
+  // ── a blade into a body. Within a millisecond: the edge meeting cloth and skin (a dull steel tick, the blade held and buried), a dry
+  // crack of the impact; then the cloth parting (threads breaking, a rip), the flesh (a wet band opening, small wet pops), the body taking
+  // it (a damped cavity, saturated so a phone hears the weight); bone at high power; a buckle on some; drops landing after on the bigger ones
+  D.def('a_hit', ({ power = 1 } = {}) => {
+    const k = clamp(power, 0.5, 2.5), out = canvas(0.9), pan = rr(-0.12, 0.12);
+    put(out, strike('blade', { ms: 0.22, hard: 0.85, rough: 0.3, sec: 0.25, args: [rr(470, 600), 0.045] }), 0, { gain: 0.35, pan });
+    put(out, sat(band(0.012, { type: 'hp', f: 1600, a: 0.0003, d: 0.006 }), 3), 0, { gain: 0.55 * (0.8 + 0.2 * k), pan });
+    // the cloth: a dense run of threads breaking, and the rip's band moving up as it opens
+    put(out, grains(0.05, Math.round(rr(70, 110)), () => crinkle(0.6, 2200, 7500), { decay: 1.8 }), 0.0015, { gain: 0.5, pan, width: 1 });
+    { const d = rr(0.035, 0.055), x = shape(svf(noise(d + 0.01), { type: 'bp', f: (t) => rr(2300, 2700) * (1 + 1.2 * t / d), q: 2.2 }), ad(d + 0.01, 0.002, d)), w = wander(d + 0.01, 280); for (let i = 0; i < x.length; i++) x[i] *= 0.5 + Math.abs(w[i]); put(out, x, 0.002, { gain: 0.35, pan }); }
+    // the flesh: two formants opening (a slice is a band of noise that changes shape), and the wet pops riding it
+    { const d = rr(0.07, 0.11) * (0.85 + 0.15 * k), f1 = rr(700, 950), f2 = rr(1500, 2100), n = noise(d + 0.02), a = svf(n, { type: 'bp', f: (t) => f1 * (1 + 0.8 * t / d), q: 2.5 }), b = svf(n, { type: 'bp', f: (t) => f2 * (1 + 0.5 * t / d), q: 3 }), e = ad(d + 0.02, 0.003, d);
+      const x = new Float32Array(a.length); for (let i = 0; i < x.length; i++) x[i] = (a[i] + 0.6 * b[i]) * e[i]; put(out, x, 0.003, { gain: 0.6, pan }); }
+    put(out, grains(0.12, Math.round(rr(7, 13) * (0.7 + 0.3 * k)), () => wet(0.5, 450, 1700), { decay: 2.5 }), 0.004, { gain: 0.35, pan, width: 1 });
+    // the body taking the blow: a damped cavity struck softly, and a short brown push of air, both driven so the low-mids carry it
+    put(out, sat(strike('body', { ms: rr(5, 8), hard: 0.25, rough: 0.05, sec: 0.35, args: [rr(0.85, 1.15)] }), 2.2), 0.001, { gain: 3.2 * (0.7 + 0.3 * k), pan });
+    put(out, sat(band(0.12, { color: 'brown', type: 'lp', f: rr(300, 420), a: 0.002, d: 0.09 }), 1.8), 0.001, { gain: 0.8 * k, pan });
+    if (k > 1.3) put(out, strike('bone', { ms: 0.35, hard: 0.9, rough: 0.4, sec: 0.12, args: [0.9] }), rr(0.007, 0.014), { gain: 1.2 * (k - 1.1), pan });
+    if (rr(0, 1) < 0.4) put(out, strike('trinket', { ms: 0.2, hard: 0.8, sec: 0.25, args: [rr(2200, 3200), 0.5] }), rr(0.01, 0.03), { gain: 0.2, pan: pan + rr(-0.2, 0.2) });
+    if (k > 1) put(out, grains(0.3, Math.round(3 + 3 * k), () => wet(0.3, 900, 2600), { decay: 0.5 }), rr(0.12, 0.18), { gain: 0.18, pan, width: 1 });
+    room(out, { amt: 0.16, tail: 0.35 }); return finish(out, -6);
+  });
+
+  // ── a hard landing on the roof. Two feet, each heel then toe, a few hundredths apart; the grit under the soles crushed and the slide of
+  // the scuff; the knees taking the weight (the body's cavity, the roof's own low answer); the scabbard knocking the hip, a buckle; the
+  // coat settling; dust; pebbles skittering away. `v`: the fall speed (8 a hop, 30 a long drop)
+  D.def('a_land', ({ v = 18 } = {}) => {
+    const k = clamp((v - 8) / 24, 0, 1), out = canvas(1.3), feet = [[0, -0.15, 1], [rr(0.012, 0.035), 0.15, rr(0.65, 0.85)]];
+    for (const [t, p, g] of feet) for (const [dt, hard, gg] of [[0, 0.5, 1], [rr(0.006, 0.011), 0.35, 0.6]]) {
+      const exc = contact({ ms: 2.6 - 1.2 * k, hard, rough: 0.25 }); put(out, modes(exc, MAT.stone(rr(1.0, 1.4), 0.8), 0.25), t + dt, { gain: 2.4 * g * gg * (0.5 + 0.5 * k), pan: p });
+      put(out, modes(contact({ ms: 4, hard: 0.2 }), MAT.body(1.4, 0.6), 0.2), t + dt, { gain: 0.5 * g * gg * (0.4 + 0.6 * k), pan: p }); }
+    put(out, grains(0.14, Math.round(24 + 50 * k), () => pebble(0.7), { decay: 4 }), 0.001, { gain: 0.7, pan: 0, width: 1 });
+    if (k > 0.2) put(out, shape(svf(noise(0.08), { type: 'bp', f: (t) => 1300 + 9000 * t, q: 1.2 }), ad(0.08, 0.01, 0.06)), 0.015, { gain: 0.12 * k, pan: rr(-0.2, 0.2) });
+    // the weight: the knees bend into it, the body's cavity driven, and the roof's slab answering low (no sine: a big damped stone)
+    put(out, sat(strike('body', { ms: 10 - 3 * k, hard: 0.2, sec: 0.4, args: [1.2] }), 2.6), 0.02, { gain: 2.2 * (0.3 + 0.7 * k) });
+    put(out, sat(modes(contact({ ms: 9, hard: 0.2 }), MAT.stone(3.6, 2.2), 0.5), 2.4), 0.004, { gain: 1.3 * k });
+    put(out, sat(band(0.2, { color: 'brown', type: 'lp', f: 260, a: 0.004, d: 0.14 }), 2.4), 0.002, { gain: 0.4 * k });
+    // the kit on the body: the scabbard's knock (wood), a buckle or two, the coat
+    put(out, strike('wood', { ms: 1.5, hard: 0.5, sec: 0.2, args: [rr(1.6, 2.2), 0.6] }), rr(0.03, 0.05), { gain: 0.4 * (0.4 + 0.6 * k), pan: 0.25 });
+    for (let i = 0, n = 1 + Math.round(2 * k); i < n; i++) put(out, strike('trinket', { ms: 0.2, hard: 0.8, sec: 0.25, args: [rr(2400, 3600), 0.5] }), rr(0.03, 0.16), { gain: 0.12, pan: rr(-0.4, 0.4) });
+    put(out, grains(0.3, Math.round(30 + 30 * k), () => crinkle(0.5, 1200, 5000), { decay: 3 }), 0.01, { gain: 0.25, width: 1 });
+    put(out, flap(0.22, rr(18, 26), rr(200, 320)), 0.02, { gain: 0.3 * k, width: 1 });
+    // dust lifting, and the pebbles thrown skittering off on both sides
+    put(out, band(0.6, { color: 'pink', type: 'hp', f: 700, a: 0.03, d: 0.45 }), 0.02, { gain: 0.05 + 0.06 * k, width: 1 });
+    for (const p of [-0.6, 0.6]) put(out, grains(0.8, Math.round(4 + 16 * k), () => pebble(0.6, 0.18), { decay: 2.2 }), 0.03, { gain: 0.28, pan: p });
+    room(out, { amt: 0.22, tail: 0.45 }); return finish(out, -6);
+  });
+
+  // ── an enemy dying. The cloth slumping, the knees meeting the roof (one, then the other), their sword let go: it strikes the stone and
+  // bounces, each bounce quicker and quieter, the same blade ringing on until it settles and the stone damps it; the body coming down
+  // after (the biggest, softest blow), an arm after it; dust, a last pebble, the cloth settling
+  D.def('a_death', () => {
+    const out = canvas(2.4);
+    put(out, grains(0.18, 30, () => crinkle(0.5, 1200, 4500), { decay: 1 }), 0, { gain: 0.25, width: 1 });
+    put(out, flap(0.25, rr(14, 20), rr(180, 300)), 0, { gain: 0.25, width: 1 });
+    const t1 = rr(0.13, 0.2);
+    for (const [dt, p] of [[0, -0.1], [rr(0.05, 0.11), 0.12]]) { put(out, sat(svf(strike('body', { ms: 3.5, hard: 0.3, sec: 0.3, args: [0.6, 0.4] }), { type: 'hp', f: 150 }), 3), t1 + dt, { gain: 1.6, pan: p });
+      put(out, modes(contact({ ms: 3, hard: 0.35, rough: 0.2 }), MAT.stone(1.3, 0.7), 0.2), t1 + dt, { gain: 1.0, pan: p }); put(out, grains(0.06, 10, () => pebble(0.5)), t1 + dt, { gain: 0.3, pan: p }); }
+    // the sword: one blade, struck again at every bounce (its ring carries across them), then the stone damps it where it lies
+    { const bank = MAT.blade(rr(480, 620), 0.8), t = t1 + rr(0.04, 0.12), exc = new Float32Array(D.N(1.2)); let at = 0, gap = rr(0.15, 0.22), g = 1;
+      for (let i = 0; i < 6; i++) { const c = contact({ ms: rr(0.12, 0.2), hard: 0.9, rough: 0.35 }), o = D.N(at); for (let j = 0; j < c.length && o + j < exc.length; j++) exc[o + j] += c[j] * g;
+        put(out, modes(contact({ ms: 0.3, hard: 0.8, rough: 0.3 }), MAT.stone(0.8, 0.5), 0.1), t + at, { gain: 0.7 * g, pan: 0.35 }); at += gap; gap *= rr(0.52, 0.66); g *= rr(0.45, 0.6); }
+      for (let i = 0; i < 7; i++) { const o = D.N(at + i * rr(0.006, 0.012)), c = contact({ ms: 0.1, hard: 0.9 }); for (let j = 0; j < c.length && o + j < exc.length; j++) exc[o + j] += c[j] * 0.04; }
+      const ring = modes(exc, bank, 1.6), lay = D.N(at + 0.04); for (let i = lay; i < ring.length; i++) ring[i] *= Math.exp(-(i - lay) / D.SR / 0.07);
+      put(out, ring, t, { gain: 0.07, pan: 0.35, width: 1 }); }
+    // the body: the torso coming down on the roof, the slab answering, the air pushed out of the coat; an arm after
+    const t2 = t1 + rr(0.3, 0.42);
+    put(out, sat(svf(strike('body', { ms: 5, hard: 0.25, sec: 0.5, args: [0.75, 0.4] }), { type: 'hp', f: 120 }), 3), t2, { gain: 2.2, pan: -0.05 }); // (a fall is the coat and the chest, 120-800 Hz: the soft long contact alone left only the lowest modes, a "poom")
+    put(out, sat(band(0.14, { color: 'pink', f: rr(260, 420), q: 1.3, a: 0.003, d: 0.1 }), 2), t2, { gain: 0.9 }); // (the thud a phone can play: the coat and the chest, 250-450 Hz)
+    put(out, sat(modes(contact({ ms: 11, hard: 0.2 }), MAT.stone(2.4, 2), 0.5), 2.5), t2, { gain: 0.6 });
+    put(out, sat(band(0.25, { color: 'pink', f: 380, q: 0.9, a: 0.006, d: 0.18 }), 1.5), t2, { gain: 0.5, width: 1 });
+    put(out, flap(0.18, 22, 260), t2, { gain: 0.3, width: 1 });
+    put(out, sat(svf(strike('body', { ms: 3, hard: 0.3, sec: 0.25, args: [0.6, 0.4] }), { type: 'hp', f: 150 }), 2), t2 + rr(0.09, 0.15), { gain: 1.1, pan: rr(-0.4, -0.2) });
+    put(out, grains(0.5, 26, () => pebble(0.5, 0.16), { decay: 2.5 }), t2, { gain: 0.3, width: 1 });
+    put(out, band(0.7, { color: 'pink', type: 'hp', f: 600, a: 0.04, d: 0.5 }), t2, { gain: 0.06, width: 1 });
+    put(out, grains(0.6, 22, () => crinkle(0.4, 1200, 4000), { decay: 2 }), t2 + 0.05, { gain: 0.2, width: 1 });
+    room(out, { amt: 0.25, tail: 0.5 }); return finish(out, -6);
+  });
+})();
+
+// ── js/deep-b.js ──
+// ─── Counterstance · deep recipes, take B (CS-228): the user compares this with take A and picks ───────────────────────────────
+// The brief (the user, 2026-10-09): "everything sounds like poom, pim, pam, bim, bom ... rather than diverse, in depth multi layered
+// sounds". The approach here: every sound is a short film of separate physical events, each its own layer with its own timing, so
+// nothing is one tone with an envelope. Weight lives in saturated low-mid bodies (a phone keeps the harmonics), textures are
+// hundreds of tiny events, and every take rolls its own timings and levels so repeats never machine-gun. Loads after deepkit.js.
+
+
+(() => {
+  const D = Deep, { rr, rnd, gauss, N, clamp, canvas, put, noise, svf, onepole, sat, ad, shape, modes, contact, MAT, strike, grains, pebble, crinkle, wet, aeolian, room, finish } = D;
+
+  // ── helpers the kit lacks (kept here: the kit is the other designer's) ──
+  // a layer scaled to a known peak, so the mix below is a choice and not whatever the resonators happened to output
+  const nrm = (x, pk = 1) => { let m = 0; for (let i = 0; i < x.length; i++) m = Math.max(m, Math.abs(x[i])); if (m > 0) { const g = pk / m; for (let i = 0; i < x.length; i++) x[i] *= g; } return x; };
+  // a mono layer placed with a pan that travels along its length (`pan(u)`, u 0..1): a blade crosses the stereo field, the kit's put can't
+  function sweep(out, x, at, pan, gain = 1) { const o = Math.round(at * D.SR), n = out.L.length;
+    for (let i = 0; i < x.length; i++) { const j = o + i; if (j < 0) continue; if (j >= n) break; const a = (pan(i / x.length) + 1) * Math.PI / 4; out.L[j] += x[i] * gain * Math.cos(a) * Math.SQRT2; out.R[j] += x[i] * gain * Math.sin(a) * Math.SQRT2; } return out; }
+  // a band of noise with a fast rise and a fall (`f` a number or a function of time): cloth parting, a sole's slap, a robe hitting stone
+  const burst = (sec, f, q, a, d, color = 'white') => nrm(shape(svf(noise(sec, color), { type: 'bp', f, q }), ad(sec, a, d, 0.6)));
+  // weight: a body's cavity driven by a soft contact plus a short brown rumble, then saturated so the harmonics carry on a phone speaker.
+  // Never a sine: the user's "poom" was exactly that
+  // `mid` is a low-mid slap (150-450 Hz) under the same envelope: the part of weight a phone keeps (first measure: -12 dB lost without it)
+  function thud(sec, { size = 1, ms = 6, hard = 0.25, drive = 3, damp = 1, sub = 0.5, subHz = 70, subD = 0.12, mid = 0.6 } = {}) {
+    const body = nrm(modes(contact({ ms, hard, rough: 0.05 }), MAT.body(size, damp), sec)), low = nrm(shape(svf(noise(sec, 'brown'), { type: 'lp', f: subHz, q: 0.9 }), ad(sec, 0.0015, subD)));
+    const slap = nrm(shape(svf(noise(sec, 'pink'), { type: 'bp', f: rr(170, 300), q: 0.55 }), ad(sec, 0.001, subD * 0.7)));
+    for (let i = 0; i < body.length; i++) body[i] += low[i] * sub + slap[i] * mid; return nrm(sat(body, drive)); }
+  // one loose roof tile chattering (a stone grain bigger and ringier than the kit's pebble)
+  const tile = (k = 1) => nrm(modes(contact({ ms: rr(0.3, 0.8), hard: 0.7, rough: 0.2 }), MAT.stone(rr(0.4, 0.75), 0.6), 0.09), k * rr(0.3, 1));
+  // a katana meeting stone: the edge's clack through the stone and the blade's own ring, damped more the flatter it lies (`lie` 0..1)
+  function bladeOnStone(sec, f0, lie, hard = 0.9) { const exc = contact({ ms: 0.25 + 0.3 * lie, hard, rough: 0.3 });
+    const ring = nrm(modes(exc, MAT.blade(f0, 0.22 - 0.14 * lie), sec)), clack = nrm(modes(exc, MAT.stone(0.9, 0.6), Math.min(sec, 0.18)));
+    for (let i = 0; i < clack.length; i++) ring[i] = ring[i] * 0.4 + clack[i]; return nrm(ring); }
+
+  // ── b_swing: Vee's katana through air. Five cuts, each its own speed curve, length, pass point and travel across the stereo field ──
+  // The blade is the kit's vortex-shedding air; on top the edge's thin strip hisses higher (it is thinner, so sheds faster), the sleeve
+  // and hakama crinkle at the blade's speed, and the hips push a low whump at the start: the body moves before the blade does
+  const CUTS = [
+    { dur: 0.26, V: (u) => Math.pow(Math.sin(Math.PI * Math.pow(u, 0.8)), 1.6), pass: 0.5, pan: (u) => -0.8 + 1.6 * u, thick: 0.007, snap: 0 },            // horizontal slash, left to right
+    { dur: 0.22, V: (u) => (u < 0.72 ? Math.pow(u / 0.72, 1.4) : Math.pow(1 - (u - 0.72) / 0.28, 0.5)), pass: 0.72, pan: (u) => -0.15 + 0.25 * u, thick: 0.007, snap: 1 },  // overhead cut: accelerates, stops hard
+    { dur: 0.24, V: (u) => Math.pow(Math.sin(Math.PI * Math.pow(u, 0.45)), 1.3), pass: 0.3, pan: (u) => 0.7 - 1.2 * u, thick: 0.007, snap: 0 },             // rising cut: early peak, slows as it climbs
+    { dur: 0.17, V: (u) => Math.pow(Math.sin(Math.PI * Math.pow(u, 0.9)), 3.2), pass: 0.6, pan: (u) => 0.05 * Math.sin(u * 6), thick: 0.0035, strips: 3, snap: 0 },  // thrust: point first, thin and brief
+    { dur: 0.34, V: (u) => Math.pow(Math.sin(Math.PI * Math.pow(u, 0.9)), 1.15), pass: 0.55, pan: (u) => Math.sin(u * Math.PI * 1.5) * 0.9, thick: 0.0075, snap: 0 },  // wide spinning sweep, around and back
+  ];
+  D.def('b_swing', ({ power = 1, cut = 0 } = {}) => {
+    const p = clamp(power, 0.5, 2), c = CUTS[((cut | 0) % 5 + 5) % 5], dur = c.dur * (1 + 0.1 * (p - 1)) * rr(0.96, 1.04), vmax = 26 * Math.pow(p, 0.55) * rr(0.93, 1.07), sec = dur + 0.08, out = canvas(sec + 0.06);
+    // the blade: body of the swing, and the edge: the same physics on a strip ten times thinner, high-passed so only its hiss is added
+    const blade = nrm(aeolian({ dur, vmax, thick: c.thick, strips: c.strips || 6, v: c.V, pass: c.pass }));
+    const edge = nrm(svf(aeolian({ dur, vmax, thick: c.thick * 0.14, strips: 2, v: c.V, pass: c.pass }), { type: 'hp', f: 3200, q: 0.6 }));
+    sweep(out, blade, 0, c.pan, 1); sweep(out, edge, 0, c.pan, c.thick < 0.005 ? 0.42 : 0.24);
+    // the wake: broadband turbulence behind the blade, wide and dark, following its speed (the shedding bands alone read as tones)
+    const wake = noise(sec, 'pink'); for (let i = 0; i < wake.length; i++) wake[i] *= Math.pow(c.V(clamp(i / D.SR / dur, 0, 1)), 2.2);
+    sweep(out, nrm(svf(wake, { type: 'lp', f: (t) => 500 + 2600 * c.V(clamp(t / dur, 0, 1)), q: 0.5 })), 0, c.pan, 0.55);
+    // the hips' push a few ms before the blade moves, dark and saturated: the weight of the person swinging, scaled by power
+    put(out, thud(0.16, { size: 1.3, ms: 9, hard: 0.15, drive: 3, sub: 0.6, subHz: 85, subD: 0.07 }), 0, { gain: 0.26 * Math.pow(p, 1.3), width: 0.6 });
+    // the sleeve and hakama: crinkles at the blade's speed, travelling with it; the overhead cut's sleeve snaps when the blade stops
+    const V = c.V, cloth = grains(sec, Math.round(16 + 12 * p), (i, u) => crinkle(Math.pow(V(clamp(u * sec / dur, 0, 1)), 1.5), 1100, 5200), { decay: 0 });
+    sweep(out, nrm(cloth), 0, (u) => c.pan(u) * 0.6, 0.22);
+    if (c.snap) put(out, burst(0.05, rr(1800, 3200), 1.4, 0.0005, 0.02), dur * 0.72, { gain: 0.22, pan: c.pan(0.72) * 0.5 });
+    // the step into the cut: a little grit under the lead foot, off to one side
+    put(out, nrm(grains(0.07, 7, () => pebble(0.7, 0.1), { decay: 4 })), rr(0, 0.01), { gain: 0.1, pan: rr(-0.4, 0.4) });
+    return finish(room(out, { amt: 0.07, tail: 0.2 }), -6);
+  });
+
+  // ── b_hit: the blade landing in a body in clothes and light gear. The most frequent impact: punch in the first sample, done in 0.6 s ──
+  // Order of events, as the blade goes in: the edge's tick, cloth and leather parting, flesh, the chest's weight (saturated), bone at
+  // high power, the held blade's damped answer, a buckle jolting, the blade's follow-through air. Each take shifts its timings
+  D.def('b_hit', ({ power = 1 } = {}) => {
+    const p = clamp(power, 0.5, 2.5), out = canvas(0.72), j = () => rr(0, 0.0025);
+    // the edge arrives: a hard sub-ms contact plus a 3 ms high tick, the first thing the ear gets
+    put(out, nrm(contact({ ms: 0.3, hard: 0.95, rough: 0.5, sec: 0.01 })), 0, { gain: 0.55 });
+    put(out, burst(0.012, rr(6500, 11000), 0.9, 0.0002, 0.003), 0, { gain: 0.4 });
+    // cloth and leather parting: a descending band (bright at the surface, dull inside), and a lacquered-leather knock from the gear
+    put(out, burst(0.07, (t) => 600 + 3000 * Math.exp(-t * 45), 1.3, 0.0004, 0.035), j(), { gain: 0.6, width: 0.4 });
+    put(out, nrm(strike('wood', { ms: 0.7, hard: 0.7, rough: 0.2, sec: 0.12, args: [0.55, 0.5] })), j(), { gain: rr(0.12, 0.3), pan: rr(-0.3, 0.3) });
+    // flesh: a few wet pops in the first 60 ms, low and short (weight, not gore)
+    put(out, nrm(grains(0.12, Math.round(8 + 5 * p), (i, u) => wet(1 - u * 0.6, 320, 1300), { decay: 5 })), 0.001 + j(), { gain: 0.42, width: 0.5 });
+    // the chest's weight: the layer that carries the hit; deeper, longer and more saturated with power
+    // (a small `size`: the chest's modes then sit at 100-400 Hz, where a phone still has them; the sub below is only a fraction)
+    put(out, thud(0.5, { size: 0.55 + 0.15 * p, ms: 4 + 2 * p, hard: 0.35, drive: 2.5 + p, damp: 1.8, sub: 0.14 + 0.1 * p, subHz: 64, subD: 0.07 + 0.045 * p, mid: 0.9 }), 0, { gain: 0.85 * Math.pow(p, 0.5), width: 0.3 });
+    // the slap: a thick thing hitting a torso is mostly this, a short saturated band around 300-700 Hz
+    put(out, nrm(sat(burst(0.1, rr(320, 700), 0.8, 0.0005, 0.045, 'pink'), 3)), 0.0005, { gain: 0.7, width: 0.3 });
+    // bone: only past medium power, a dry crack a few ms in (the blade reaches it after the flesh)
+    if (p > 1.2) put(out, nrm(strike('bone', { ms: 0.3, hard: 0.9, rough: 0.3, sec: 0.08 })), 0.003 + j(), { gain: Math.min(0.6, (p - 1.2) * 0.5), pan: rr(-0.2, 0.2) });
+    // the katana's own answer, held in a hand and buried: a short damped zing, quiet (a ring is a tone; this stays a flavour)
+    put(out, nrm(modes(contact({ ms: 0.5, hard: 0.9, rough: 0.2 }), MAT.blade(rr(470, 580), 0.08), 0.3)), 0.002 + j(), { gain: 0.11, width: 0.8 });
+    // a buckle or ring on the belt jolts, somewhere, a bit later
+    put(out, nrm(strike('trinket', { ms: 0.2, hard: 0.9, rough: 0.1, sec: 0.25, args: [rr(2200, 3600), 0.5] })), rr(0.006, 0.022), { gain: rr(0.05, 0.14), pan: rr(-0.6, 0.6) });
+    // the blade carries on through and out: a short low whoosh after the contact
+    put(out, nrm(aeolian({ dur: 0.13, vmax: 11 + 4 * p, thick: 0.007, strips: 4, v: (u) => Math.pow(1 - u, 1.4) })), 0.01, { gain: 0.22, pan: rr(-0.3, 0.3) });
+    return finish(room(out, { amt: 0.17, tail: 0.4 }), -6);
+  });
+
+  // ── b_land: a hero landing hard on a stone roof. Two feet, then the body sinks: two beats, not one. The roof answers; grit skids ──
+  D.def('b_land', ({ v = 18 } = {}) => {
+    const s = clamp(v, 8, 32) / 18, out = canvas(1.05), feet = [[0, -0.3], [rr(0.008, 0.03), 0.3]];
+    for (const [t, pan] of feet) { // each sole: a soft-ish contact into the slab (leather on stone), with the sole's slap on top
+      put(out, nrm(modes(contact({ ms: 2.6 / Math.pow(s, 0.3), hard: 0.35, rough: 0.25 }), MAT.stone(1.05 + rr(-0.1, 0.1), 0.8), 0.35)), t, { gain: 0.7, pan: pan * rr(0.6, 1.2) });
+      put(out, burst(0.03, rr(900, 2200), 1.5, 0.0003, 0.012), t, { gain: 0.35, pan }); }
+    // the weight: a tall body's mass arriving a hair after the soles, saturated, deeper and longer the faster the fall
+    put(out, thud(0.6, { size: 1.5, ms: 8, hard: 0.2, drive: 2 + s, sub: 0.38, subHz: 56, subD: 0.1 + 0.08 * s, mid: 0.8 }), 0.004, { gain: Math.pow(s, 1.2), width: 0.3 });
+    // the roof: a big slab's low knock and the structure's short rumble underneath (highs die first: a onepole on the brown noise)
+    put(out, nrm(modes(contact({ ms: 5, hard: 0.3, rough: 0.1 }), MAT.stone(3.2, 1.6), 0.5)), 0.006, { gain: 0.32 * s, width: 0.5 });
+    put(out, nrm(sat(shape(onepole(noise(0.6, 'brown'), 220), ad(0.6, 0.002, 0.22 + 0.1 * s)), 2.5)), 0.008, { gain: 0.3 * s });
+    // loose tiles chattering around the landing, wider and more of them with speed
+    const tiles = Math.round(5 + 9 * s); for (let i = 0; i < tiles; i++) put(out, tile(1), rr(0.01, 0.04) + Math.pow(rnd(), 1.6) * 0.32, { gain: rr(0.08, 0.22), pan: rr(-0.9, 0.9) });
+    // grit scattering from under the soles, and the sole skidding a few centimetres
+    put(out, nrm(grains(0.35, Math.round(60 + 40 * s), () => pebble(rr(0.3, 1), rr(0.08, 0.16)), { decay: 6 })), 0.002, { gain: 0.3, width: 0.8 });
+    put(out, burst(0.14, (t) => 2600 - 1100 * Math.min(1, t * 8), 0.8, 0.005, 0.07, 'pink'), rr(0.008, 0.02), { gain: 0.14, pan: rr(-0.4, 0.4) });
+    // gear: the scabbard swings into the hip, a buckle and a ring on the belt answer
+    put(out, nrm(strike('wood', { ms: 1.2, hard: 0.5, rough: 0.15, sec: 0.25, args: [1.1, 0.8] })), rr(0.05, 0.12), { gain: 0.22, pan: rr(-0.5, 0) });
+    put(out, nrm(strike('trinket', { ms: 0.2, hard: 0.9, rough: 0.1, sec: 0.3, args: [rr(2400, 3400), 0.7] })), rr(0.03, 0.09), { gain: 0.11, pan: rr(0, 0.6) });
+    put(out, nrm(strike('trinket', { ms: 0.2, hard: 0.9, rough: 0.1, sec: 0.25, args: [rr(3000, 4200), 0.5] })), rr(0.12, 0.2), { gain: 0.06, pan: rr(-0.6, 0.6) });
+    // clothes settling through the crouch
+    put(out, nrm(grains(0.5, 26, () => crinkle(1, 900, 4000), { decay: 2 })), 0.02, { gain: 0.2, width: 0.6 });
+    // the crouch: the knees absorb the rest, a second softer low push
+    put(out, thud(0.3, { size: 1.6, ms: 14, hard: 0.1, drive: 2, sub: 0.5, subHz: 60, subD: 0.09 }), rr(0.09, 0.16), { gain: 0.38 * s, width: 0.3 });
+    return finish(room(out, { amt: 0.22, size: 1.1, tail: 0.5 }), -6);
+  });
+
+  // ── b_death: after the killing cut. Knees, then the body, then the katana hits stone and bounces to rest, then the cloth settles ──
+  // Heard on the world bus, often far: the top is gently rolled off and the room is a touch bigger than on the player's own sounds
+  D.def('b_death', () => {
+    const out = canvas(2.0), tF = rr(0.28, 0.42), tS = tF + rr(0.05, 0.22), f0 = rr(440, 600), panK = rr(-0.5, 0.5);
+    // the knees: two soft knocks into the slab, close together, the torso's weight behind them, cloth and a buckle
+    for (const [t, pan] of [[0, -0.2], [rr(0.015, 0.04), 0.2]]) put(out, nrm(modes(contact({ ms: 5, hard: 0.2, rough: 0.1 }), MAT.stone(1.2, 0.9), 0.3)), t, { gain: 0.5, pan });
+    put(out, thud(0.4, { size: 1.3, ms: 9, hard: 0.15, drive: 2.5, sub: 0.45, subHz: 70, subD: 0.08 }), 0.004, { gain: 0.6, width: 0.3 });
+    put(out, nrm(grains(0.3, 14, () => crinkle(1, 800, 3800), { decay: 3 })), 0.01, { gain: 0.15, width: 0.5 });
+    put(out, nrm(strike('trinket', { ms: 0.2, hard: 0.9, rough: 0.1, sec: 0.25, args: [rr(2400, 3600), 0.6] })), rr(0.02, 0.06), { gain: 0.08, pan: rr(-0.5, 0.5) });
+    // the body falls: the heaviest beat, the roof's slab answering, the robe slapping the stone, grit, the scabbard knocking, gear
+    put(out, thud(0.7, { size: 1.3, ms: 12, hard: 0.1, drive: 3, sub: 0.4, subHz: 50, subD: 0.16, mid: 1 }), tF, { gain: 1, width: 0.3 });
+    put(out, nrm(modes(contact({ ms: 6, hard: 0.25, rough: 0.1 }), MAT.stone(3.2, 1.6), 0.5)), tF + 0.003, { gain: 0.35, width: 0.5 });
+    put(out, burst(0.12, 300, 0.7, 0.004, 0.08, 'pink'), tF + 0.002, { gain: 0.3, width: 0.5 });
+    put(out, nrm(grains(0.3, 50, () => pebble(rr(0.3, 1), rr(0.09, 0.18)), { decay: 5 })), tF, { gain: 0.2, width: 0.8 });
+    put(out, nrm(strike('wood', { ms: 1.4, hard: 0.5, rough: 0.15, sec: 0.25, args: [1.1, 0.8] })), tF + rr(0.02, 0.06), { gain: 0.25, pan: rr(-0.4, 0.4) });
+    put(out, nrm(strike('trinket', { ms: 0.2, hard: 0.9, rough: 0.1, sec: 0.3, args: [rr(2200, 3200), 0.7] })), tF + rr(0.01, 0.05), { gain: 0.1, pan: rr(-0.6, 0.6) });
+    put(out, nrm(strike('trinket', { ms: 0.2, hard: 0.9, rough: 0.1, sec: 0.25, args: [rr(3000, 4400), 0.5] })), tF + rr(0.08, 0.16), { gain: 0.06, pan: rr(-0.6, 0.6) });
+    // the katana: hits, bounces two or three times (each interval shorter, ballistically), skids a little across the field, then
+    // rocks to rest in a skitter of tiny contacts; the ring is damped more each time it lies flatter
+    let t = tS, gap = rr(0.14, 0.22); const bounces = 2 + (rnd() < 0.5 ? 1 : 0);
+    for (let k = 0; k <= bounces; k++) { const lie = k / bounces, g = Math.pow(0.58, k);
+      put(out, bladeOnStone(1.1 - 0.25 * k, f0, lie, 0.9 - 0.15 * lie), t, { gain: 0.3 * g, pan: panK + k * rr(-0.12, 0.12), width: 0.9 });
+      put(out, nrm(grains(0.05, 4, () => pebble(0.6, 0.1), { decay: 5 })), t, { gain: 0.08 * g, pan: panK });
+      t += gap; gap *= rr(0.52, 0.68); }
+    put(out, nrm(grains(0.16, 9, () => nrm(modes(contact({ ms: 0.15, hard: 0.9, rough: 0.2 }), MAT.blade(f0, 0.07), 0.06), rr(0.3, 1)), { decay: 4 })), t, { gain: 0.1, pan: panK });
+    // an arm or the head comes to rest later, soft; the cloth settles for a second
+    put(out, thud(0.3, { size: 0.8, ms: 7, hard: 0.15, drive: 2, sub: 0.3, subHz: 90, subD: 0.05 }), tF + rr(0.45, 0.8), { gain: 0.2, pan: rr(-0.4, 0.4) });
+    put(out, nrm(grains(1.0, 34, () => crinkle(1, 700, 3600), { decay: 2.5 })), tF + 0.02, { gain: 0.16, width: 0.6 });
+    room(out, { amt: 0.3, size: 1.2, tail: 0.6 });
+    const L = onepole(out.L, 8500), R = onepole(out.R, 8500); out.L.set(L); out.R.set(R); // distance: the top rolled off gently
+    return finish(out, -6);
+  });
 })();
 
 // ── js/music.js ──
@@ -3624,6 +4100,10 @@ const Tune = {
 const Variant = {
   // id: { name, where (how to see it), opts: [[key, label, what it does]], coop: true if it changes the simulation (both players should match) }
   defs: {
+    // CS-228, 2026-10-09: the sounds rebuilt from the ground up (js/deepkit.js). The user, on the booth: "THIS, this is the depth I was
+    // looking for ... but I won't know until i play them in game". Today's stays the default until they pick
+    deepSfx: { name: 'Sounds: swing, hit, landing, enemy death', short: 'Sounds', group: 'both', onSet: () => Sound.deepPrepare(),
+      opts: [['off', 'Today\'s', 'the sounds as they are today'], ['a', 'New, take A', 'the rebuilt sounds, take A (Claude\'s): sharper, brighter hits'], ['b', 'New, take B', 'the rebuilt sounds, take B (Fable\'s): darker, weightier hits; landings in two beats']] },
     // (the cleanup of 2026-10-07, the user: "Go for it, clean up": the six hidden design rows and their losing code went (the old outfits,
     // the suit as tubes, Clyde's old bodies, the hit frame and the blade's path), and the two picked rows (Reactive everything, Speed hits:
     // on, their off paths gone). Clyde's kit went 2026-10-09 (the shotgun "fully approved"); the curves row went 2026-10-08, "Keep")
@@ -3636,7 +4116,7 @@ const Variant = {
   def(id) { const d = this.defs[id]; return d ? d.def || d.opts[0][0] : 'A'; },
   get(id) { const d = this.defs[id]; return (d && this.v[id] && d.opts.some((o) => o[0] === this.v[id])) ? this.v[id] : this.def(id); },
   is(id, key) { return this.get(id) === key; },
-  set(id, key) { this.v[id] = key; this.save(); },
+  set(id, key) { this.v[id] = key; this.save(); const d = this.defs[id]; if (d && d.onSet) d.onSet(key); },
   rebuild(h) { for (const P of [typeof Player !== 'undefined' && Player, typeof Partner !== 'undefined' && Partner]) { if (!P || !P.figs || !P.figs[h]) continue; P.figs[h].setVisible(false); P.figs[h].dispose(); delete P.figs[h]; if (P.hero === h && P.useFig) P.useFig(h); } }, // a body option: the figure made again
   // what is switched from its default right now, in words, for the HUD's corner and a bug report
   label(id) { const d = this.defs[id], o = d.opts.find((q) => q[0] === this.get(id)); return o ? o[1] : this.get(id); },
