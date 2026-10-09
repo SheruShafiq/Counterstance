@@ -2,19 +2,25 @@
 //   node dev/sound/measure.mjs                       every sound in every recipe file: a line each
 //   node dev/sound/measure.mjs a_swing b_hit --png   those, with spectrograms in dev/shots/deep/ (and WAVs, always)
 //   node dev/sound/measure.mjs a_swing --takes 4     the variation between takes
-// The numbers: `tones` is the share of what the ear hears (above 150 Hz, A-weighted roughly) in the six strongest peaks: a beep is
-// ~100%, noise a few %, a real struck blade 60-90% (rings are tones; a blade that rings is fine, a hit that's only tones isn't).
-// `slide`: octaves the strongest tone travels (over 1 with high `tones` is the "poom"/"pew"). `layers`: how many distinct bands carry
-// energy at some moment (a rough count of what's going on). `phone`: dB a phone speaker loses (below ~200 Hz gone).
-import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath } from 'url';
+// The numbers, with what four professional sound redesigns measure (RESEARCH "Four sound redesigns", 2026-10-09; the user's picks):
+//   `clean`: the share of moments where one clean tone (its skirt) holds over 40% of 200 Hz-10 kHz. The redesigns' events 18-49%
+//            (medians, each event's first 500 ms, measured with this function); today's strong hit, block and hurt 94-100%; the new
+//            swings 6-29%, hits 67-100%, deaths 63-79%. The beep's real fingerprint (2026-10-09: `tones`, below, scored the redesigns
+//            52-67%, as "tonal" as our old sounds: pitched material is fine when it's rich and embedded; a lone clean tone isn't).
+//   `glide`: octaves a second those clean tones travel (the "poom", the "pew"). The redesigns 0.2-1.6; the new deaths 6-10.
+//   `width`: side against mid, dB. The redesigns -3 to -10 (textures differ in each ear); the new ones -8 to -22 (near mono).
+//   `tones`: the share of the six strongest peaks (kept for comparison; read `clean`). `layers`: bands active at once.
+//   `phone`: dB a phone speaker loses (below ~200 Hz gone).
+import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath, pathToFileURL } from 'url';
 const require = createRequire(import.meta.url), HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE, '..', '..'), OUT = path.join(ROOT, 'dev', 'shots', 'deep');
 globalThis.Deep = require('../../js/deepkit.js');
 const FILES = { a: 'deep-a.js', b: 'deep-b.js' }, loaded = {};
 for (const [k, f] of Object.entries(FILES)) { const p = path.join(ROOT, 'js', f); if (!fs.existsSync(p)) continue; const before = new Set(Object.keys(Deep.DEFS)); require(p); loaded[k] = Object.keys(Deep.DEFS).filter((n) => !before.has(n)); }
-const args = process.argv.slice(2), png = args.includes('--png'), ti = args.indexOf('--takes'), takes = ti >= 0 ? +args[ti + 1] : 1;
+const MAIN = import.meta.url === pathToFileURL(process.argv[1] || '').href;
+const args = MAIN ? process.argv.slice(2) : [], png = args.includes('--png'), ti = args.indexOf('--takes'), takes = ti >= 0 ? +args[ti + 1] : 1;
 const want = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--takes');
-const list = want.length ? want : Object.values(loaded).flat();
-fs.mkdirSync(OUT, { recursive: true });
+const list = !MAIN ? [] : want.length ? want : Object.values(loaded).flat();
+if (MAIN) fs.mkdirSync(OUT, { recursive: true });
 
 function fft(re, im) { const n = re.length; for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } }
   for (let len = 2; len <= n; len <<= 1) { const a = -2 * Math.PI / len, wr = Math.cos(a), wi = Math.sin(a); for (let i = 0; i < n; i += len) { let cr = 1, ci = 0; for (let k = 0; k < len / 2; k++) { const h = i + k + len / 2, vr = re[h] * cr - im[h] * ci, vi = re[h] * ci + im[h] * cr; re[h] = re[i + k] - vr; im[h] = im[i + k] - vi; re[i + k] += vr; im[i + k] += vi; const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t; } } } }
@@ -31,10 +37,16 @@ export function analyse(L, R, sr) {
     // bands (third-octave-ish, 150 Hz to 16 kHz) holding at least 3% of this frame's energy
     let c = 0; for (let lo2 = 150; lo2 < 16000; lo2 *= 1.41) { let s2 = 0; for (let b = Math.ceil(lo2 * Nf / sr); b < Math.min(Nf / 2, lo2 * 1.41 * Nf / sr); b++) s2 += f.p[b]; if (s2 > f.e * 0.03) c++; } layers = Math.max(layers, c); }
   const slide = peaks.length > 2 ? Math.log2(Math.max(...peaks) / Math.max(150, Math.min(...peaks))) : 0;
+  // clean tones: per frame, does one peak (its skirt) hold over 40% of 200 Hz-10 kHz? and how fast do those clean peaks move?
+  const c0 = Math.ceil(200 * Nf / sr), c1 = Math.floor(10000 * Nf / sr); let cleanN = 0, liveN = 0, glideOct = 0, lastF = 0;
+  for (const f of frames) { if (f.e < maxE * 1e-3) { lastF = 0; continue; } liveN++; let tot = 0, qb = c0; for (let b = c0; b <= c1; b++) { tot += f.raw[b]; if (f.raw[b] > f.raw[qb]) qb = b; }
+    // (±8 bins of 11.7 Hz: a tone's skirt in the Hann window, ~200 Hz)
+    let s5 = 0; for (let d = -8; d <= 8; d++) s5 += f.raw[qb + d] || 0; if (tot > 0 && s5 / tot > 0.4) { cleanN++; const hz = qb * sr / Nf; if (lastF) glideOct += Math.abs(Math.log2(hz / lastF)); lastF = hz; } else lastF = 0; }
+  let sd = 0, md = 0; for (let i = 0; i < n; i++) { const a = (L[i] + R[i]) * 0.5, b = (L[i] - R[i]) * 0.5; md += a * a; sd += b * b; }
   const env = []; const w5 = Math.round(sr * 0.005); for (let i = 0; i < n; i += w5) { let s = 0; for (let j = i; j < Math.min(n, i + w5); j++) s += x[j] * x[j]; env.push(Math.sqrt(s / w5)); }
   const ep = Math.max(...env); let st = 0; while (env[st] < ep * 0.01) st++; let end = env.length - 1; while (end > st && env[end] < ep * 0.003) end--;
   const live = frames.filter((f) => f.e > maxE * 1e-3), cent = live.length ? [live[0].cent, live[live.length - 1].cent] : [0, 0];
-  return { peakDb: 20 * Math.log10(pk + 1e-9), tones: totE ? tonE / totE : 0, slide, layers, lengthS: (end - st) * 0.005, centStart: cent[0], centEnd: cent[1], phoneDb: -10 * Math.log10(1 - lo / Math.max(1e-12, er)), frames, sr, Nf, hop };
+  return { peakDb: 20 * Math.log10(pk + 1e-9), tones: totE ? tonE / totE : 0, slide, clean: liveN ? cleanN / liveN : 0, glide: liveN ? glideOct / (liveN * hop / sr) : 0, width: 10 * Math.log10((sd + 1e-12) / (md + 1e-12)), layers, lengthS: (end - st) * 0.005, centStart: cent[0], centEnd: cent[1], phoneDb: -10 * Math.log10(1 - lo / Math.max(1e-12, er)), frames, sr, Nf, hop };
 }
 function wav(file, L, R, sr) { const n = L.length, b = Buffer.alloc(44 + n * 4); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 4, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(2, 22); b.writeUInt32LE(sr, 24); b.writeUInt32LE(sr * 4, 28); b.writeUInt16LE(4, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 4, 40);
   for (let i = 0; i < n; i++) { b.writeInt16LE(Math.round(Math.max(-1, Math.min(1, L[i])) * 32767), 44 + i * 4); b.writeInt16LE(Math.round(Math.max(-1, Math.min(1, R[i])) * 32767), 46 + i * 4); } fs.writeFileSync(file, b); }
@@ -49,6 +61,6 @@ for (const name of list) { if (!Deep.DEFS[name]) { console.log(`${name}: no such
   const rows = [];
   for (let k = 0; k < takes; k++) { const t0 = performance.now(), c = Deep.render(name, k), ms = performance.now() - t0, A = analyse(c.L, c.R, Deep.SR);
     wav(path.join(OUT, `${name}_${k}.wav`), c.L, c.R, Deep.SR); if (png && k === 0) await spectrogram(path.join(OUT, `${name}.png`), A, `${name} · tones ${pc(A.tones)} · ${f1(A.lengthS)} s`);
-    rows.push(`${name.padEnd(16)} take ${k} · tones ${pc(A.tones).padStart(4)} · slide ${f1(A.slide)} oct · layers ${String(A.layers).padStart(2)} · ${f1(A.lengthS)} s · bright ${Math.round(A.centStart)}→${Math.round(A.centEnd)} Hz · phone −${f1(A.phoneDb)} dB · peak ${f1(A.peakDb)} · ${Math.round(ms)} ms to render`); }
+    rows.push(`${name.padEnd(16)} take ${k} · clean ${pc(A.clean).padStart(4)} · glide ${f1(A.glide)} oct/s · width ${f1(A.width)} dB · tones ${pc(A.tones).padStart(4)} · layers ${String(A.layers).padStart(2)} · ${f1(A.lengthS)} s · bright ${Math.round(A.centStart)}→${Math.round(A.centEnd)} Hz · phone −${f1(A.phoneDb)} dB · peak ${f1(A.peakDb)} · ${Math.round(ms)} ms to render`); }
   console.log(rows.join('\n')); }
-console.log(`(WAVs${png ? ' and spectrograms' : ''} in dev/shots/deep/)`);
+if (MAIN) console.log(`(WAVs${png ? ' and spectrograms' : ''} in dev/shots/deep/)`);

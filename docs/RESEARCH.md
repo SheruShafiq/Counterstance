@@ -2,18 +2,48 @@
 
 Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
 
+## Four sound redesigns: what makes them deep (2026-10-09, CS-228)
+
+The user, 2026-10-09: "here's better videos to learns sfx from, music and dialogue (mostly) free": [Tengen vs Gyutaro, Sound Redesign](https://www.youtube.com/watch?v=0Kim77YDaCY) (VulpezEdits, Demon Slayer, 25 s), and three "Total Sound Re-DESIGN"s by seikatsu audio: [Saber Alter vs Rider](https://www.youtube.com/watch?v=kJpq9lsldUk) (Fate HF, 3:34), [Excalibur](https://www.youtube.com/watch?v=OAtKdUY_Gnc) (52 s; its pacing is studied above, "Excalibur: the top Counter's reference") and [Benimaru, Crimson Moon](https://www.youtube.com/watch?v=SpcDOqDPVXM) (Fire Force, 28 s). Studied as numbers (every sound event found by spectral flux: 154, 1405, 400 and 143 of them, 7-9 a second), spectrograms beside the frames, and the same meter on ours (`dev/sound/measure.mjs`; today's sounds, the new takes, and a five-second fight in each set). The clips stay out of the repo.
+
+**Measured** (medians; the redesigns' events are each event's first 500 ms):
+
+| | the four redesigns | our fight, today's | our fight, new A / B |
+|---|---|---|---|
+| one clean tone dominating (`clean`) | 18-49% | 69% | 47% / 62% |
+| clean tones gliding (`glide`, octaves a second) | 0.2-1.6 | 1.3 | 1.7 / 3.1 |
+| width (side against mid) | -3 to -10 dB | -10 dB | -19 / -11 dB |
+| energy below 200 Hz | 65-81% | 87% | 86% / 74% |
+| brightness (centroid) | 0.4-1.5 kHz | | |
+| time within 20 dB of the loudest moment | 86-99% | 24% | 16% / 18% |
+| half the time, below the loudest by | 4-11 dB | 38 dB | 46 / 41 dB |
+
+Single sounds: the new swings measure like the redesigns (clean 6-29%, no glide); the new hits (67-100%) and deaths (63-79%, gliding 6-10 octaves a second) still have a clean tone at their core (the body's resonance, made more of a tone by saturating it); today's strong hit, block and hurt 94-100%. Every new sound is narrower than the redesigns.
+
+**What the depth is made of:**
+1. **It never stops.** A redesigned fight is a wall: Tengen's sits within 10 dB of its loudest moment 95% of the time. Sounds overlap (each event has 2-3 more starting within its first 300 ms); every action's tail is still sounding when the next lands. The only drops are deliberate: near-silence for up to a second before the biggest hit (Benimaru 12.5-13.3 s). Ours is blips over silence.
+2. **The lows are a field, not a note.** Under Tengen's fight the lows are hundreds of short, irregular thumps (a rumble built from impacts); the mids a speckled crackle; thin quiet blade rings (0.2-0.5 s) sit embedded in hiss above. No layer stands alone.
+3. **Pitched material, but rich and fast.** Rider's biggest hits are sub booms, pitched: a dive of ~0.1 s (about 300 Hz to 40 Hz) into a sub that flutters ~20 times a second (a rumble, not a tone); harmonics that curve down together; stacks with vibrato. Pitch is welcome when it's many partials moving together inside texture; a lone clean line is the beep.
+4. **The weight arrives just after the crack.** Events peak a median 38-47 ms after their onset (the crack first, the body and the low end building behind it). Ours peak within 2 ms. (Measured inside dense mixes, so read it as "crack, then boom", not an exact figure.)
+5. **Wide.** Textures differ in each ear (-3 to -10 dB side against mid); ours are near mono.
+6. **Bass-heavy where speakers allow:** most of the energy below 200 Hz, the effects centred at 0.4-1.5 kHz. Ours already carry as much low end; it's not the gap (and a phone loses it, the exciter in audio.js stands in).
+
+**Caveats:** these are cinematic set pieces, mixed for a film, not moment-to-moment play. In a game sound is also information (an enemy's glint before a strike, the parry's timing); a Tengen-style wall would bury the tells. The translation is beds and tails that duck under the tells, and the full wall for the set pieces (the Counters, level 3).
+
+**What it means for the deep kit** (proposals): keep the swing (approved; it already measures like the redesigns). Take the poom out of the hits and deaths (the body as a dense, noise-driven rumble; a fast dive into a fluttering sub where a boom is wanted; no saturated narrow resonance), the crack first and the weight 20-50 ms behind it, stereo textures that differ in each ear, tails of material and air (0.4-1.5 s, low) so a fight's sounds overlap into a texture. Separately, a fight bed (the seething low field, ember crackle, air) that swells with the fight, ducks under every tell and drops to near-silence before the big hits: the largest single gap, and a design decision because of readability, so an option to try.
+
 ## Demon Slayer's sound: Tanjiro against Daki (2026-10-09, CS-228)
 
 The user, 2026-10-09: "I also love the sounds from demon slayer if you wanna use those as refrence" ([Tanjiro vs Daki 4k ND](https://www.youtube.com/watch?v=0yYKIM9CsCo), 1:53, a fan upload of the Entertainment District arc). A full mix (score, voices, effects), so the effects were found as the sharpest attacks above 1.5 kHz (spectral flux, the 24 strongest), then each studied as a spectrogram beside its frame. Numbers measured; the rest read off the pictures.
 
 1. **The attack is a wall.** In every one of the eight studied (the blade clashing in fire at 51.4 s, Daki's kick at 17.5 s, the sash strikes at 78-81 s), 20 Hz to 16 kHz light up in the same frame. A cut is the whole spectrum at once, not a click in one band.
 2. **Then a dense body, held.** After the attack, noise fills roughly 200 Hz-16 kHz for 0.3-1 s and more: depth is density over time, not a few resonances decaying. Almost nothing in the effects is a clean line; the curved lines in the pictures are the voices.
-3. **Bright, with the weight underneath.** The 24 strongest attacks centre at 2.9-6.5 kHz; only 1-19% of their energy is below 200 Hz. The low end is a continuous bed under everything (the score, rumble); the effects carry the top.
+3. ~~**Bright, with the weight underneath.**~~ **Corrected the same day:** the 24 attacks were found by searching above 1.5 kHz, so of course they were bright (2.9-6.5 kHz). Measured whole, four redesigns centre at 0.4-1.5 kHz with 65-81% below 200 Hz ("Four sound redesigns", above).
 4. **Moves are trains of events.** Daki's sashes (78-81 s) are dozens of small cracks and whips a second, not one sound per strike.
 5. **Breath as rhythm.** Tanjiro's Total Concentration breathing (10.4 s) is bands of breath noise pulsing about 1.3 times a second: the character's state, heard.
 6. **Mixed hot:** the effects sit on top of the score and the voices, never under them.
 
-**What it means for the deep kit:** take B, the user's favourite so far, is dark (a hit centres near 1 kHz) where the reference is bright: a sheared, sparking top over B's weight is the obvious next try. The bodies of our hits could be held longer and denser (0.1-0.2 s today), from the material and the air rather than the room (the user found echo "too much" in October). The swing's air (the user: "THIS, this is the depth") already works the reference's way: dense noise held over the whole move.
+**What it means for the deep kit:** ~~a sheared, sparking top over B's weight~~ (withdrawn 2026-10-09: it came from the biased brightness above; B's darkness is in line with the redesigns). The bodies of our hits could be held longer and denser (0.1-0.2 s today), from the material and the air rather than the room (the user found echo "too much" in October). The swing's air (the user: "THIS, this is the depth") already works the reference's way: dense noise held over the whole move.
 
 ## Mobile: how the big phone games do touch, menus and UI, and where we stand (2026-10-08, CS-119)
 
