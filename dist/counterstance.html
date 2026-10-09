@@ -3115,7 +3115,7 @@ const Sound = (() => {
     vSheathe: { own: 'vee_sheathe', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.006, k: (o) => (o.soft ? 0.35 : 1) },
     bladeDrag: { own: 'vee_drag', vs: [{ o: {}, n: 1 }], pick: () => 0, ref: () => 0.014, loop: true }, // (held by dragTick, never played by deepPlay)
   };
-  const DEEP_NAME = { swing: 'swing', hit: 'hit', land: 'land', enemyDeath: 'death' }, deepTakes = new Map(), deepLast = new Map(), deepN = {}, deepWant = new Set(); let deepQ = [], deepBusy = false;
+  const DEEP_NAME = { swing: 'swing', hit: 'hit', land: 'land', enemyDeath: 'death' }, deepTakes = new Map(), deepLast = new Map(), deepN = {}, deepWant = new Set(), deepVoices = new Map(), deepLastT = new Map(); let deepQ = [], deepBusy = false;
   // Vee's own are rendered ahead when her motion pass is on (Try options), otherwise on their first call (that one call silent)
   const veeOn = () => typeof Variant !== 'undefined' && !!Variant.defs.veeMotion && Variant.get('veeMotion') !== 'off';
   const deepSet = () => (typeof Deep !== 'undefined' && typeof Variant !== 'undefined' ? { a: 'a', b: 'b', c: 'c' }[Variant.get('deepSfx')] || null : null);
@@ -3136,9 +3136,10 @@ const Sound = (() => {
   function deepPlay(name, o = {}) {
     const D = DEEP[name]; if (!D || D.loop) return false; const set = D.own ? 'own' : deepSet(); if (!set || bakeCap || !ctx || ctx instanceof OfflineAudioContext) return false;
     const vi = D.pick(o), T = deepTakes.get(`${set}|${name}|${vi}`); if (!T || !T.length) { if (D.own) deepWant.add(name); deepPrepare(); return false; }
+    { const t0 = now(), V = (deepVoices.get(name) || []).filter((e) => e > t0); if (V.length >= 6 || t0 - (deepLastT.get(name) ?? -9) < 0.04) return true; deepLastT.set(name, t0); deepVoices.set(name, V); }
     const key = `${set}|${name}|${vi}`; let i = Math.floor(crand(0, T.length)); if (T.length > 1 && i === deepLast.get(key)) i = (i + 1) % T.length; deepLast.set(key, i); // (never the same take twice running)
     const tk = T[i], src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = tk.b; g.gain.value = D.ref(vi) / Math.max(1e-6, tk.loud) * (D.k ? D.k(o) : 1);
-    src.connect(g); g.connect(out(D.world ? 'world' : 'sfx', o.pan || 0)); src.start(now() + (D.at ? D.at(o) : 0)); deepN[name] = (deepN[name] || 0) + 1; return true;
+    src.connect(g); g.connect(out(D.world ? 'world' : 'sfx', o.pan || 0)); src.start(now() + (D.at ? D.at(o) : 0)); deepVoices.get(name).push(now() + tk.b.duration); deepN[name] = (deepN[name] || 0) + 1; return true;
   }
   // ── the fight bed (CS-228, js/deep-bed.js): pause → Try options → "Fight bed" (off, low, full). The redesigns the user sent never
   // stop (a fight within 20 dB of its loudest moment 86-99% of the time; ours 16-24%): this is the layer under the fight, the low field
@@ -3177,8 +3178,12 @@ const Sound = (() => {
     if (!ctx || ctx instanceof OfflineAudioContext || bakeCap || typeof Deep === 'undefined') return; const T = deepTakes.get('own|bladeDrag|0');
     if (!T || !T.length) { deepWant.add('bladeDrag'); deepPrepare(); return; }
     const t = now(), v = clamp(o.v || 8, 0, 30), k = Math.pow(clamp((v - 2) / 14, 0, 1), 0.8);
+    // (a guard, 2026-10-09: a stuck trigger held it on under Vee standing still, the user's "extremely loud screeching sound". A real
+    // knee slide never drags 4 s: past that it fades and stays silent until the calls pause half a second)
+    if (drag && t - drag.last > 0.5) { drag.since = t; drag.blocked = false; }
+    if (drag && (drag.blocked || t - drag.since > 4)) { if (!drag.blocked) { drag.blocked = true; const q = drag.g.gain; q.cancelScheduledValues(t); q.setTargetAtTime(0, t, 0.15); } drag.last = t; return; }
     if (!drag) { const src = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = T[0].b; src.loop = true; lp.type = 'lowpass'; lp.Q.value = 0.5; g.gain.value = 0;
-      src.connect(lp); lp.connect(g); g.connect(out('sfx', 0)); src.start(t, crand(0, T[0].b.duration)); drag = { src, lp, g, base: DEEP.bladeDrag.ref() / Math.max(1e-6, T[0].loud), last: t };
+      src.connect(lp); lp.connect(g); g.connect(out('sfx', 0)); src.start(t, crand(0, T[0].b.duration)); drag = { src, lp, g, base: DEEP.bladeDrag.ref() / Math.max(1e-6, T[0].loud), last: t, since: t, blocked: false };
       const watch = setInterval(() => { if (!drag || now() - drag.last > 1) { if (drag) { try { drag.src.stop(); } catch (e) { /* stopped */ } drag = null; } clearInterval(watch); } }, 500); }
     drag.last = t; const p = drag.g.gain; p.cancelScheduledValues(t); p.setTargetAtTime(drag.base * (0.25 + 0.75 * k), t, 0.03); p.setTargetAtTime(0, t + 0.16, 0.05);
     drag.lp.frequency.setTargetAtTime(1800 + 4200 * k, t, 0.05); deepN.bladeDrag = (deepN.bladeDrag || 0) + 1;
