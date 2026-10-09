@@ -13,6 +13,15 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-505 | "No no my guy you fundamentally misunderstood my request... I gave you a flavor and the problem is that our sounds are still beeps and boops with orchestral braams and roars... it's now epically silly instead of just being silly. Our whole problem is that everything sounds like poom, pim, pam, bim, bom, basic early 2000s nintendo beeps and boops, rather than diverse, in depth multi layered sounds." | **open** CS-228, QUESTIONS 153: the booth removed (REJECTED); the kit measured and diagnosed |
 | FB-506 | "Yes please, a, rebuild it, and I request to involve a Fable instance of sub agent, I like Fable's tastes in some regards." | **built** CS-228: the deep kit (`dev/sound/deep-kit.js`) and the four sounds in two takes, A (lead) and B (Fable), in `dev/sound/booth.html` |
 
+## 2026-10-09 (in chat): Vee's motion, round 6 (air time, the air string, the jog and run)
+
+| # | The user | Status |
+|---|---|---|
+| FB-522 | "Yeah that's the drawn walk" | **noted** VEE_MOTION §10 |
+| FB-523 | "Air string is essentially just the wheel for now, but that's more of a thing like a way she goes from one target to another, the attacks after that are still shit, more inspiration to draw from Nier??" | **open** CS-207; VEE_MOTION §11: 2B's aerial attacks studied; proposed, the string orbits the target, the plunge-and-pin |
+| FB-524 | "Air time is her being at height without necassarily diving, I think her pose for that is not great currently and needs to be more in vein of how you'd actually be in air, my drawing is shit but that's roughly the ida in mind" | **open** CS-207; VEE_MOTION §11: the real airborne body; the fall that warns, asked |
+| FB-525 | "For jog and run, for now just use my sketches" | **noted** VEE_MOTION §11 |
+
 ## 2026-10-09 (in chat): Vee's motion, round 5 (the flurry and the Wall)
 
 | # | The user | Status |

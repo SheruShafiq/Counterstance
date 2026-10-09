@@ -640,6 +640,61 @@ the play camera sees her back).
 **The recording:** the user will try to film her doing it; the rhythm and the size of the sway are what the drawing can't give.
 (The filming advice below applies: fitted clothes, a plain wall, from behind and the side, slow motion.)
 
+## 11. Air time, the air string, the jog and run (round 6)
+
+**The user, 2026-10-09:** "Yeah that's the drawn walk" (the wife's walk, §10). "Air string is essentially just the wheel for now, but
+that's more of a thing like a way she goes from one target to another, the attacks after that are still shit, more inspiration to draw
+from Nier??" "Air time is her being at height without necassarily diving, I think her pose for that is not great currently and needs to
+be more in vein of how you'd actually be in air, my drawing is shit but that's roughly the ida in mind" (sheet 3: arms out, knees bent).
+"For jog and run, for now just use my sketches."
+
+### The jog and run: the user's sketches, as transcribed (§4)
+Sheathed: the jog is the walk with a light lean forward, a hand on the scabbard; the run adds the second hand on the hilt. Drawn: the run
+"procedurally extreme" (the faster, the more she leans and the further the arms reach back), the blade trailing; the drawn jog "Look at
+2B's animation with swords" (2B's run: ~15 frames a step, the feet on one line, the arms low; `docs/refs/2b/NOTES.md` §1). The drawn
+walk is now the wife's reverse grip, so the drawn jog and run carry the blade the same way, along the forearm, as speed builds.
+
+### Air time: how a body really is in the air
+**Now:** `procAir` blends two poses by the vertical speed (`A.AIR_UP` to `A.AIR_DOWN`) with a small nod of the head: the same shape
+every jump, whatever the speed, the height or the fall.
+**A real airborne body** (parkour drops, long jumps, 2B's "tight, then open"):
+- **Rising:** long, the legs trailing, toes pointed, the arms low.
+- **The top:** a brief float, the knees coming up, the arms spreading for balance.
+- **Falling:** the knees bent and the legs a little apart (one leading), **the arms out and rising for balance**, the head and eyes down
+  on the landing spot, the hair and clothes streaming up harder the faster she falls.
+- **Out of a run** the legs keep a stride (one forward, one back, the long jump's hitch); **out of a standing jump** they come together
+  under her.
+- **The blade:** drawn, held out to the side like a tightrope walker's pole, or along her forearm in reverse grip; sheathed, a hand pinning
+  the scabbard.
+**My idea: the pose tells you how far you're falling.** The knees give from 5.5 m and real damage starts past 26 m (GDD 1.5). So: a short
+drop, the relaxed fall; past the knees' height, **her arms start windmilling** (a cartoon balance-flail: it's the goofy side, and it
+warns the player to tap C for the landing slide, §6, whose tuck then shows it's armed); past the dangerous height, the flail turns
+desperate. The pose becomes the warning, with no HUD.
+
+### The air string (after the wheel): what 2B does
+2B's aerial attacks (`docs/refs/vee/air/ref-2b-airlight.jpg`, `ref-2b-airheavy.jpg`; the showcase's Small Sword chapter):
+- **She rises with the enemy** (the launch takes both up) and **stays with it**: the string moves where the target goes.
+- **The cuts orbit the target:** each cut comes from another side (over it, beside it, under it), so the enemy is the centre and she
+  moves round it; the body stays upright with long lines (never tumbling: the user's 2026-09-28 dislike).
+- **Each cut changes plane,** at the ground string's rhythm.
+- **It ends hard:** a knock away, or the **plunge** (the large sword's air heavy): she rises above, drives the blade straight down through
+  the enemy and pins it to the ground, landing on it.
+**Ours now** (GDD 3.4): four cuts in place (the rising cut, the turn, the split, the send-off); the user: "the attacks after that are still
+shit".
+**Proposed:**
+- **The air string orbits:** each cut carries her round the target in a short air step (under it, over it, beside it), the target the
+  centre; four positions, four planes.
+- **The lengths** (authored, §8): the rising cut at katana length, a knife flurry close in, the split over the head long, the send-off a
+  long thrust that sends them off (and earns the wheel, as now).
+- **The pin as its other ending:** the plummet (C, exists) becomes 2B's plunge: from above, the blade driven down through the juggled
+  enemy, pinned to the ground, her landing on the hilt.
+- Each cut its own sound and effect (FB-508).
+
+## Open questions (round 6)
+
+1. **The fall that warns:** the windmilling arms past the knees' height?
+2. **The air string that orbits,** with the plunge-and-pin on C as its other ending?
+
 ## Recording the user (2026-10-09)
 
 **The user:** "I was also considering recording my self in the future, I have a big broad sword like Cloud and a katana. Only problem
