@@ -17,6 +17,7 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 
 | # | The user | Status |
 |---|---|---|
+| FB-517 | "I also absolutely love the sparks work in the clip, especially when that horizantal slash comes his way and slices it clean into two and the sparks blasting backawards with it, it's SO clean. And the final rush he does towards Daki too." | **open** CS-207; VEE_MOTION §9: the split and the rush studied; both asked |
 | FB-514 | "Let's talk flurry, cuz that's another one that stands out to me alot, I want her to swing her sword around the match the hits coming towards her rather than rotate around, I want her parries to be stylish, and dynamic based off of hits coming her way, her arm movement, the direction of her sword." (two Demon Slayer recordings) | **open** CS-207; VEE_MOTION §9: studied; ours turns to face every blow and picks the pose by height only; proposed, the blade meets the blow |
 | FB-515 | "I have a prototype my wife's drawing where she walks around with her sword in reverse grip, and if she the.n parries she uses the reverse blade to parry it and then spins it back into her two hands to continue normal combat." | **open** CS-207; VEE_MOTION §9: fits the drawn walk, throw a and the draw-parry; asked |
 | FB-516 | "In the tanjiro clip I sent you he matches all of Daki's attacks perfectly timing the direction and orientation of the sword with the incoming attack. I have much more prolonged scene of that fight I really lick for you to review." | **open** asked for the longer scene |

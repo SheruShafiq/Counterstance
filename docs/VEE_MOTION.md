@@ -559,6 +559,23 @@ sword with the incoming attack. I have much more prolonged scene of that fight I
 5. **The incoming blows read as lines** (the enemy's weapon trails), so the player sees what she's meeting.
 - **Rule 1 holds:** still one parry (path, sound, look, freeze); the texture comes from the blow's weight and now its direction.
 
+### The two moments the user loved
+**The user, 2026-10-09:** "I also absolutely love the sparks work in the clip, especially when that horizantal slash comes his way and
+slices it clean into two and the sparks blasting backawards with it, it's SO clean. And the final rush he does towards Daki too."
+(`ref-ds-split.jpg`, `ref-ds-rush.jpg`)
+- **The split:** first the attack alone, a thin line growing across an empty sky (a beat of anticipation with nothing else on
+  screen); then he sets his edge straight into its line, and the sash is **split lengthwise**, the two halves peeling past either side
+  of him while **the sparks stream backward along them, carried by the attack's own momentum**; he doesn't move; his clothes whip; the
+  halves flap away and embers drift. Why it's clean: one line in, two lines out, the sparks travelling the way the blow was already
+  going, and a still defender. **For Vee:** a long, straight blow met edge-on (a thrust, a lash, an arrow, a beam: the beam already
+  splits in two, `Deflect`) splits along its line, the halves passing her on either side, the sparks streaming past her with the blow's
+  speed. Its own sound and effect (FB-508).
+- **The rush:** after the barrage he charges *up the line of it* toward Daki, cutting through the sashes on the way, and every arc his blade
+  draws **stays behind him as a corridor of fire** while he's already at the front; it ends on her face, shocked. **For Vee:** the answer
+  to a Wall: straight after it, her dash or attack becomes the rush up the barrage's line to its source, cutting what's in the way, her
+  amber trails hanging in the air behind her for a moment. **Rule 6:** it has to be the player's press (never automatic, never a cutscene);
+  the Wall's end opens a short window for it.
+
 ### The reverse grip (the wife's prototype)
 **The idea:** walking in combat with the blade in reverse grip; a parry uses the reversed blade; then she spins it back into two hands
 for the string. **It fits three things already settled:**
@@ -576,6 +593,8 @@ slower than now (the spin back is fast, inside the first cut's wind-up).
 1. **The blade meets the blow** as proposed (planted feet, the pose from the blow's direction, no reset, the trail drawing the figure)?
 2. **The reverse grip as her drawn walk and ready stance** in combat (sheathed out of combat, reverse in combat, forward once she attacks)?
 3. **Send the longer Daki scene** (a file or a link), and **the wife's reverse-grip drawing** when it's ready.
+4. **The rush after a Wall:** a press in a short window after the Wall becomes the rush up its line to the source, the trail hanging behind her?
+5. **The split:** long straight blows met edge-on split along their line, the halves past her, the sparks streaming on with the blow?
 
 ## Recording the user (2026-10-09)
 
