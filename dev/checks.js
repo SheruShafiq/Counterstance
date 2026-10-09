@@ -988,6 +988,16 @@ check('slideUnstuck', () => {
   return { ok: wasSlide && P.state !== 'slide', detail: `slid ${wasSlide} · still sliding after 2.5 s blocked under a slab: ${P.state === 'slide'}` + errsOut() };
 });
 
+// ── Vee's motion pass: after a cut, her grip changes once, not every frame (2026-10-09: the flip back to reverse grip restarted every frame,
+// its flick ~30 a second: "every like 10 seconds or so an extremely loud screeching sound ... I can't test a thing") ──
+check('veeGripSounds', () => {
+  const keep = Variant.get('veeMotion'); Variant.set('veeMotion', 'on'); const P = fresh(); P.setHero('vee', true); P.vm = null; P.vGrip = 2; __run(0.3);
+  const n = {}, say = Sound.say; Sound.say = function (k, o) { n[k] = (n[k] || 0) + 1; return say.call(this, k, o); };
+  try { tap('Mouse0'); __run(0.4); tap('Mouse0'); __run(12); } finally { Sound.say = say; Variant.set('veeMotion', keep); }
+  const grip = (n.swordFlick || 0) + (n.vDraw || 0) + (n.vSheathe || 0);
+  return { ok: grip <= 6 && P.vGrip !== 0, detail: `12 s after two cuts: flicks ${n.swordFlick || 0}, draws ${n.vDraw || 0}, sheathes ${n.vSheathe || 0} (grip ${P.vGrip})` + errsOut() };
+});
+
 // ── The two finisher kills (GDD 3.5): townsfolk laid down, an alien torn apart; both run to the end without throwing ──
 check('kills', () => {
   fresh(); const a = spawnDummy('ronin', -2, 4, 10), b = spawnDummy('ronin', 2, 4, 10); b.faction = 'alien';

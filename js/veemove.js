@@ -125,7 +125,7 @@ const VeeMove = {
     const revParry = m.parryFrom === VG.REV && P.time - (m.parryAt ?? -9) < 0.45 && P.state !== 'attack'; // (the wife's prototype: the reversed blade takes it, then spins into her two hands)
     if (m.parryFrom === VG.REV && !revParry && P.vGrip === VG.REV && P.time - (m.parryAt ?? -9) < 0.8) { m.parryFrom = 0; this.grip(P, VG.FWD, 'flip'); m.lastCut = P.time; }
     if (cutting && P.vGrip !== VG.FWD && !revParry && !(m.tr && m.tr.how === 'flip')) this.grip(P, VG.FWD, P.vGrip === VG.SHEATH ? 'snapDraw' : 'snap');
-    else if (!cutting && P.vGrip === VG.FWD && P.time - m.lastCut > VM.REVERSE_AFTER && P.state === 'free' && !leaning) this.grip(P, VG.REV, 'flip');
+    else if (!cutting && P.vGrip === VG.FWD && P.time - m.lastCut > VM.REVERSE_AFTER && P.state === 'free' && !leaning && !m.tr) this.grip(P, VG.REV, 'flip'); // (!m.tr: without it the flip restarted every frame, its flick ~30 a second: the user's screech, 2026-10-09)
     else if (threat && P.vGrip === VG.SHEATH && P.state === 'free' && !m.tr) this.grip(P, VG.REV, 'draw', true);
     else if (P.vGrip !== VG.SHEATH && m.calm > VM.SHEATHE_AFTER && P.state === 'free' && P.onGround && !m.tr && !m.act && !leaning && P.hp >= 30) this.grip(P, VG.SHEATH, 'sheathe', true);
     if (Input.take('reload', 0.1) && P.state === 'free' && !m.tr) { if (P.vGrip === VG.SHEATH) this.grip(P, VG.REV, 'draw'); else { this.grip(P, VG.SHEATH, 'sheathe'); m.calm = VM.SHEATHE_AFTER; } }
@@ -151,6 +151,7 @@ const VeeMove = {
   // a change of grip: snap (a cut takes it, the clip does the moving), draw, sheathe, flip (forward ↔ reversed)
   grip(P, to, how, soft = false) {
     const m = this.st(P), from = P.vGrip;
+    if (m.tr && m.tr.to === to && how !== 'snap' && how !== 'snapDraw') return; // (already on its way there: never restart it, nor its sound)
     if (how === 'snap' || how === 'snapDraw') { P.vGrip = to; m.tr = null; if (how === 'snapDraw') this.drawFx(P); return; }
     const T = how === 'draw' ? VM.DRAW_T : how === 'sheathe' ? VM.SHEATHE_T : VM.FLIP_T;
     m.tr = { how, from, to, u: 0, T, swapAt: how === 'draw' ? 0.38 : how === 'sheathe' ? 0.82 : 0.5, swapped: false, soft };
