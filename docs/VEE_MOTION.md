@@ -55,6 +55,17 @@ near) and only after something the player chose (a very long drop taken without 
 it at once; rare enough to stay a treat (a pratfall every time is a bug report). The approved landings (§5: "Jump is perfected")
 stay the landings; a flop would be a rare variation, never a replacement.
 
+**2B, studied frame by frame (2026-10-09):** the full report is `docs/refs/2b/NOTES.md` (with contact sheets; the user's video,
+"the best collection of video visualisations of 2B animations"). What it changed here:
+- Confirmed: stillness (her base idle stays within ±1% of her height for 16 s; variety comes from rare, long idle performances),
+  one line underfoot (seen from behind, like our camera), overlap that settles (~10-15 frames), long lines (tight then open in the
+  air), moves that chain with no recovery pose (a dodge straight into an attack).
+- Refined: contrapposto shows in her combat stances and the arms-crossed wait (5-7°), not the neutral stand (nearly square); the head
+  isn't level, it bobs gently (~2% of her height walking, ~4.5% running).
+- The rhythm to steal: a light hit is ~3 frames of wind-up, 6-7 of swing, 8-14 of follow-through. "Responsiveness lives in the front
+  of the move, elegance in the back." Heavy is a held top (14 frames) and a fast fall (8), with the hips leading the blade by 10-15.
+- Her weapon rest is our auto-sheathe: a flourish, one held beat, the weapon away; her stance closes from wide to narrow.
+
 **Settled (2026-10-09):** "goofy should be once every 10 times or something, not an actual gameplay thing". About one in ten of the
 moments that qualify (a very long drop, a sprint stopped hard, a long idle), never in a fight, never costing control.
 
@@ -198,6 +209,94 @@ settles her scarf (js/vee.js).
 - **Dive land** (sheet 4, `dive-land-closeup.jpg`): on one knee, a hand to the ground, the blade planted upright beside her, the
   head down. The user: "I am unable to draw it as well as I'd like."
 - **Dive recovery:** "is all perfect" (keep it: rule 12).
+
+## 5. The dash, the charged sprint, the high jump (round 2) and the Wall's reference
+
+**The user, 2026-10-09:** "For the dash and charged sprint I have two ideas (images attached) 1) All dashes start with a none leg
+work pose, with the idea being she pushed herself forward really hard with one of her feet so she's like a couple centimeters above
+ground hence doesn't need to run, like 2B 2) And I want to be able to charge sprint before running like how I can charge the jump,
+where the idea is she explodes off of the ground". On Pitou: "not exactly her flying but focus more on how she expands her thighs,
+super charges them and launches herself forward cracking the ground beneath her. What I do want you to focus on is how pitou looks,
+like her body and effects around her and her pose when she's travelling at that disgusting speed". On Superman: "a great reference
+when a character is jumping max speed upwards and how they should be posing". And a Demon Slayer clip "for you for a reference on
+parrying ... of how I envisioned The Wall/Flurry parrying originally."
+
+**References** (`docs/refs/vee/dash/`): three sprint-start photos (`sprint-start-*`); contact sheets of the clips (`ref-pitou-launch.jpg`,
+`ref-pitou-flight.jpg`, `ref-superman-launch.jpg`, `ref-parry-flurry.jpg`). The clips themselves are in `~/Movies/CounterstanceRefs/`
+(not the repo): Hunter x Hunter, "Neferpitou's legs" (YouTube `MwoPUt7r91Q`); Man of Steel, breaking the sound barrier
+(`LNWUiOFB0ac`); the user's Demon Slayer screen recording (Tanjiro against Gyutaro's blood sickles, Entertainment District).
+
+**What exists now (GDD 1.3, 1.7):** a tap of Shift while moving is the dash (0.15 s at 22 m/s, `MV.DASH_T`, js/movement.js), and the
+sprint latches after it. Holding Shift *while sprinting* is the charged sprint: she coils while running, and letting go breaks the
+barrier into the rush (the break: a flash, a ring, ground shards, a sonic crack). **Standing still, Shift is the backstep, the dodge**
+(its dodge window opens on the press). The rush's pose is the sprinter's form built 2026-10-08 (FB-472), not yet played.
+
+### What the sprint-start photos show (the drive phase)
+One straight line from the back foot's toe through the hip to the head, 40-45° off the ground; the back leg fully straight; the
+front thigh driven up to level, the shin hanging under the knee; the arms opposite the legs and bent ~90°, the back arm thrown high
+behind her (in the woman's photo almost vertical); open, flat hands; the head in line with the spine, looking down the track, not up.
+
+### Idea 1: every dash is a push and a glide
+**For it:** 2B's dash is exactly this (a blurred, low glide for ~10 frames, the body almost gone, then straight into the next move
+with no recovery pose). Our dash lasts 9 frames: there's no time for steps anyway, so the pose is the whole move. It sells one huge
+push better than legs ever could.
+**Concerns:**
+- **A held pose that glides too long reads as skating.** Fine at 9 frames; then the front foot (already reaching in the drive pose)
+  must strike the ground and become the first step of the run, so the glide hands over without a pose of its own.
+- **The dash goes any direction.** The drive pose only works facing forward. Proposed: forward and diagonal dashes in the drive pose;
+  a sideways dash as a low side-push (the trailing leg straight, the body tilted away); the back dash her own sketch (leaning back as
+  she glides away).
+- **From behind** (the play camera), the most readable part is the arm thrown high behind her: take the woman's photo.
+- **The blade:** drawn, the sword hand is the back arm, so the blade sweeps up and behind her, which is the user's own sketch
+  (`sprint-sword-back.jpg`) and B3's long trailing blade; sheathed, her left hand pins the scabbard and the right arm drives.
+- **Details that sell it:** she really is a few centimetres up; one puff of dust at the push foot, the trailing toe skimming a line
+  of grit; an amber afterimage trail as an option (2B's blue ghosts; a setting, rule 10).
+- **Overlap:** the drive pose is the same family as yesterday's rush form (torso 36°, back leg straight, lead thigh level). The dash
+  can be that form, frozen, before the rush exists at all.
+
+### Idea 2: charging the sprint standing still
+**What Pitou does** (frame by frame): (1) **the load:** a deep crouch, the camera tight on her thighs as they swell, the veins
+standing out, the ground under her feet cracking and sinking; (2) **the launch:** radial speed lines, a burst of earth, and she's a
+dot in the sky by the next shot; the launch frame itself is barely shown, and the absence sells the speed; (3) **just after:** a
+tight ball, the knees up to the chest, the legs folded under, the body hunched, the head down, the hair streaming straight back;
+(4) **at speed:** fully stretched like a glider, arms flung wide (one ahead, one behind), legs trailing straight together, the body
+nearly flat, and a white wedge of shockwave peeling off her, a plume of earth left where she took off.
+**The catch: standing Shift is the dodge.** If holding Shift charges, a tap can't backstep on the press any more, and the dodge
+would wait. **Proposed (my idea): the press still backsteps at once, and holding past it turns the backstep into the load.** She
+skids back and sinks into the blocks (anticipation in the opposite direction, the oldest trick in animation), her thighs load, the
+ground cracks; let go and she explodes forward. A tap is still the dodge, never delayed.
+**One system, two ways in:** the standing charge leads into the same charged sprint (the same Weight burning, the same break, the
+same rush); only the start differs (planted, so the ground cracks).
+**Pitou on Vee:**
+- The thighs swelling reads in silhouette (our bodies are shadow shapes): a squash-and-stretch of the thigh shapes as the charge builds.
+  The veins become amber cracks of light climbing her legs (the GDD's crackle that "climbs the body", made specific).
+- The ground: cracks with glowing amber seams that sink and fade (a decal; a setting).
+- The launch is a flat leap, not a run: the tight ball for the first moment, then the glider stretch while airborne (the blade
+  trailing far behind, long, B3), landing into the sprinter's run.
+- The wedge peeling off her is Superman's vapour cone turned on its side: the break's "ring around the body" becomes a cone.
+
+### The high jump (Superman)
+**What he does:** the body perfectly straight, arms down along his sides, legs together, utterly still while he rises; a flat disc of
+cloud bursts at his feet as he breaks through, and stays behind; then one thin contrail. The stillness sells the power (no flailing),
+and it matches 2B's rise (long and pointed). It's arms down, not the fist up, as in the user's sketch.
+**On Vee (the charged jump's top):** rising straight, arms along her sides, toes pointed, the blade point-down along her leg (drawn)
+or sheathed, the ponytail and scarf streaming straight down; a flat ring of dust and air at the take-off that stays where it was;
+then at the top she opens out (the "air time" sketch; tight, then open).
+
+### The Wall and the flurry (Demon Slayer)
+**What Tanjiro does:** stays planted in a low, wide stance, the legs barely moving; the blade traces one continuous figure, meeting
+each sickle from a new angle without ever going back to a guard; each meeting is a starburst of yellow-orange sparks that lights him
+(his face lit orange in the close-ups); the incoming blows are visible red streaks, so you see what he's parrying.
+**For us (its own round later):** one continuous blade path through a chain of parries (each starts from where the last ended, which
+is rule 1's "just another parry, happening right after the other"); the sparks as the only light on her after the parry cuts the
+world's light (rule 3, already the look); the incoming blows readable as streaks; a composed camera beat that glides back is allowed
+(rule 5), never a cut that takes control.
+
+## Open questions (round 2)
+
+1. **The standing charge:** the backstep that becomes the load, as proposed, or another way in?
+2. **Dashes in other directions:** the drive pose forward, a side-push sideways, her back dash backwards: right?
+3. **The Pitou thighs:** a real swell of the silhouette (cartoon), or only the light climbing them?
 
 ## Open questions (round 1)
 

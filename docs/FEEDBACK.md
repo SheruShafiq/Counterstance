@@ -4,6 +4,17 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-09 (in chat): Vee's motion, round 2 (the dash, the charged sprint, the high jump, the Wall's reference)
+
+| # | The user | Status |
+|---|---|---|
+| FB-491 | "I agree with your concerns on the blade pointing forward while walking, I'll trust you with the call there, I bet the 2B animations also have something to learn from." | **open** CS-207; the walk's round (2B's walk studied, docs/refs/2b/NOTES.md §1) |
+| FB-492 | "My wife's redrawing the poses for that too, so hopefully it should draw better too." | **noted** (VEE_MOTION header) |
+| FB-493 | "For the dash and charged sprint I have two ideas (images attached) 1) All dashes start with a none leg work pose, with the idea being she pushed herself forward really hard with one of her feet so she's like a couple centimeters above ground hence doesn't need to run, like 2B" | **open** CS-207; VEE_MOTION §5, idea 1 |
+| FB-494 | "2) And I want to be able to charge sprint before running like how I can charge the jump, where the idea is she explodes off of the ground" (Hunter x Hunter, MwoPUt7r91Q) "not exactly her flying but focus more on how she expands her thighs, super charges them and launches herself forward cracking the ground beneath her. What I do want you to focus on is how pitou looks, like her body and effects around her and her pose when she's travelling at that disgusting speed, how her body is posing, her body's shape and pose etc etc" | **open** CS-207; VEE_MOTION §5, idea 2 (standing Shift is the dodge: proposed, the backstep becomes the load); question asked |
+| FB-495 | "This super man video is also a great reference when a character is jumping max speed upwards and how they should be posing" (LNWUiOFB0ac) | **open** CS-207; VEE_MOTION §5, the high jump |
+| FB-496 | "I also got a small video from demon slayer for you for a reference on parrying I have as well, of how I envisioned The Wall/Flurry parrying originally." (a screen recording) | **open** CS-207; VEE_MOTION §5, the Wall (its own round later) |
+
 ## 2026-10-09 (in chat): Vee's motion, the info dump, round 1 (the direction, the blade, the sheath, the idle)
 
 Six sketch pages in `docs/refs/vee/`; everything researched and critiqued in `docs/VEE_MOTION.md`. No implementation this round (the user: "No implementation this round unless I explicitly say so for trial purposes").
