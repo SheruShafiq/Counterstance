@@ -8,9 +8,9 @@
 // energy at some moment (a rough count of what's going on). `phone`: dB a phone speaker loses (below ~200 Hz gone).
 import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath } from 'url';
 const require = createRequire(import.meta.url), HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE, '..', '..'), OUT = path.join(ROOT, 'dev', 'shots', 'deep');
-globalThis.Deep = require('./deep-kit.js');
+globalThis.Deep = require('../../js/deepkit.js');
 const FILES = { a: 'deep-a.js', b: 'deep-b.js' }, loaded = {};
-for (const [k, f] of Object.entries(FILES)) { const p = path.join(HERE, f); if (!fs.existsSync(p)) continue; const before = new Set(Object.keys(Deep.DEFS)); require(p); loaded[k] = Object.keys(Deep.DEFS).filter((n) => !before.has(n)); }
+for (const [k, f] of Object.entries(FILES)) { const p = path.join(ROOT, 'js', f); if (!fs.existsSync(p)) continue; const before = new Set(Object.keys(Deep.DEFS)); require(p); loaded[k] = Object.keys(Deep.DEFS).filter((n) => !before.has(n)); }
 const args = process.argv.slice(2), png = args.includes('--png'), ti = args.indexOf('--takes'), takes = ti >= 0 ? +args[ti + 1] : 1;
 const want = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--takes');
 const list = want.length ? want : Object.values(loaded).flat();

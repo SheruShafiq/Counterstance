@@ -83,6 +83,7 @@ const Sound = (() => {
     buildGraph();
     started = true;
     startAmbience();
+    deepPrepare(); // (the new sounds' takes, if Try options has them on: CS-228)
   }
   function buildGraph() {
     master = ctx.createGain(); master.gain.value = muted ? 0 : Settings.get('volume');
@@ -1306,7 +1307,8 @@ const Sound = (() => {
   // A landing is two feet and the wet grit under them, with the body's weight in it only after a real
   // drop (the user, 2026-09-26: an explosive sound "on the smallest landing"). The booms belong to the dive.
   function land(hard, v = 0) {
-    if (!ok()) return; const t = now(), d = out('sfx', 0), k = Math.min(1, Math.max(0, (v - 6) / 18));
+    if (!ok()) return; if (deepPlay('land', { v })) { if (hard && v > 30) slam({ t: now(), size: Math.min(0.5, (v - 30) / 40), dest: out('sfx', 0) }); return; }
+    const t = now(), d = out('sfx', 0), k = Math.min(1, Math.max(0, (v - 6) / 18));
     noise({ t, d: 0.035 + k * 0.03, gain: 0.2 + k * 0.16, dest: d, filter: 'lowpass', f: 950 - k * 250 }); // the first foot
     noise({ t: t + 0.045, d: 0.03 + k * 0.02, gain: 0.13 + k * 0.1, dest: d, filter: 'lowpass', f: 1050 - k * 250 }); // the second
     if (k > 0.3) tone({ type: 'sine', f: 120, f2: 55, t, a: 0.002, d: 0.08 + k * 0.05, gain: 0.06 + k * 0.12, dest: d }); // the body's weight
@@ -2419,8 +2421,44 @@ const Sound = (() => {
     L.v = null; liveOf(name, set)(o);
   }
   const baking = () => !!bakeCap || Settings.get('bakeSfx') === false;
+  // ── the deep kit's sounds (CS-228). The user, 2026-10-09, on the booth: "I love the new sounds, especially the sound through air,
+  // THIS, this is the depth I was looking for ... but I won't know until i play them in game". Pause → Try options → "Sounds": today's,
+  // or take A (deep-a.js) or B (Fable's, deep-b.js) in place of today's swing, hit, landing and enemy death. Each is rendered once into
+  // a few takes (js/deepkit.js computes the samples), one take per idle moment so no frame waits on it, and played as a buffer; until
+  // a sound's takes exist, today's plays. Each is matched to today's loudness (the loudest 400 ms through this chain, measured
+  // 2026-10-09 in the booth's way), so a pick is about the sound, not the level.
+  // name → the variants to render (each its arguments and takes), which one a call wants, today's loudness for it (linear)
+  const DEEP = {
+    swing: { vs: [0, 1, 2, 3, 4].map((c) => ({ o: { cut: c, power: 1 }, n: 2 })), pick: (o) => (o.c || 0) % 5, ref: () => 0.00916, k: (o) => Math.sqrt(clamp(o.p || 1, 0.5, 2)) },
+    hit: { vs: [{ o: { power: 1 }, n: 4 }, { o: { power: 2.2 }, n: 3 }], pick: (o) => ((o.power || 1) >= 1.5 ? 1 : 0), ref: (v) => (v ? 0.04802 : 0.03021), k: (o) => (o.seq ? 0.5 : 1), at: (o) => (o.seq || 0) * 0.014 },
+    land: { vs: [12, 20, 30].map((v) => ({ o: { v }, n: 2 })), pick: (o) => (o.v < 16 ? 0 : o.v < 25 ? 1 : 2), ref: (v) => [0.00178, 0.00301, 0.00367][v] },
+    enemyDeath: { vs: [{ o: {}, n: 4 }], pick: () => 0, ref: () => 0.01846, world: true },
+  };
+  const DEEP_NAME = { swing: 'swing', hit: 'hit', land: 'land', enemyDeath: 'death' }, deepTakes = new Map(), deepLast = new Map(), deepN = {}; let deepQ = [], deepBusy = false;
+  const deepSet = () => (typeof Deep !== 'undefined' && typeof Variant !== 'undefined' ? { a: 'a', b: 'b' }[Variant.get('deepSfx')] || null : null);
+  const loud400 = (L, R) => { const w = Math.round(0.4 * Deep.SR); let acc = 0, best = 0; for (let i = 0; i < L.length; i++) { const v = (L[i] + R[i]) * 0.5; acc += v * v; if (i >= w) { const u = (L[i - w] + R[i - w]) * 0.5; acc -= u * u; } if (acc > best) best = acc; } return Math.sqrt(best / w); };
+  // render the chosen set's takes, one per idle moment (a take is ~10-40 ms on a laptop)
+  function deepPrepare(now = false) { // (now: render everything at once, for the checks: their clock is fixed, no idle moment comes)
+    const set = deepSet(); if (!set || !ctx || ctx instanceof OfflineAudioContext) return;
+    for (const [name, D] of Object.entries(DEEP)) D.vs.forEach((V, vi) => { for (let i = 0; i < V.n; i++) { const key = `${set}|${name}|${vi}`; if (!deepTakes.has(key)) deepTakes.set(key, []); if (deepTakes.get(key).length + deepQ.filter((j) => j.key === key).length < V.n) deepQ.push({ key, recipe: `${set}_${DEEP_NAME[name]}`, o: V.o, take: i }); } });
+    if (now) { while (deepQ.length) { const j = deepQ.shift(); if (Deep.DEFS[j.recipe]) { const c = Deep.render(j.recipe, j.take, j.o, ctx.sampleRate); deepTakes.get(j.key).push({ b: Deep.toBuffer(ctx, c), loud: loud400(c.L, c.R) }); } } return; }
+    if (deepBusy || !deepQ.length) return; deepBusy = true;
+    const idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 400 }) : setTimeout(f, 40));
+    const step = () => { const j = deepQ.shift(); if (!j) { deepBusy = false; return; }
+      if (Deep.DEFS[j.recipe]) { const c = Deep.render(j.recipe, j.take, j.o, ctx.sampleRate), b = Deep.toBuffer(ctx, c); deepTakes.get(j.key).push({ b, loud: loud400(c.L, c.R) }); }
+      idle(step); };
+    idle(step);
+  }
+  // play one in place of today's sound; false when the option is off or its takes aren't ready (today's plays instead)
+  function deepPlay(name, o = {}) {
+    const set = deepSet(); if (!set || bakeCap || !ctx || ctx instanceof OfflineAudioContext) return false; const D = DEEP[name]; if (!D) return false;
+    const vi = D.pick(o), T = deepTakes.get(`${set}|${name}|${vi}`); if (!T || !T.length) { deepPrepare(); return false; }
+    const key = `${set}|${name}|${vi}`; let i = Math.floor(crand(0, T.length)); if (T.length > 1 && i === deepLast.get(key)) i = (i + 1) % T.length; deepLast.set(key, i); // (never the same take twice running)
+    const tk = T[i], src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = tk.b; g.gain.value = D.ref(vi) / Math.max(1e-6, tk.loud) * (D.k ? D.k(o) : 1);
+    src.connect(g); g.connect(out(D.world ? 'world' : 'sfx', o.pan || 0)); src.start(now() + (D.at ? D.at(o) : 0)); deepN[name] = (deepN[name] || 0) + 1; return true;
+  }
   function say(name, o = {}) {
-    if (!ok()) return; const e = SFX[name]; if (!e) return; const classic = classicOn() && !OWN.has(name);
+    if (!ok()) return; if (deepPlay(name, o)) return; const e = SFX[name]; if (!e) return; const classic = classicOn() && !OWN.has(name);
     if (name in HOT && !baking()) return hot(name, classic ? 'c' : 'n', o, HOT[name]);
     if (classic) return e[0](o);
     trimDb = TRIM[name] || 0; wetK = Settings.get('sfxSpace'); try { e[1](o); } finally { trimDb = 0; wetK = 1; }
@@ -2428,7 +2466,7 @@ const Sound = (() => {
   // the plain calls a fight makes many times a second (the enemy's own hit, death, block, swing), through the same door
   const HOT_FN = { enemyHit: 0, enemyDeath: 0, enemyBlock: (o) => ({ n: Math.min(6, o.n || 0) }), enemySwing: (o) => ({ heavy: !!o.heavy }) };
   const HOT_FN_SRC = {};
-  function hotFn(name, fn) { HOT_FN_SRC[name] = fn; const norm = HOT_FN[name]; return function (o = {}) { if (!ok()) return; if (baking()) return fn(o); return hot(name, 'f', o || {}, norm); }; }
+  function hotFn(name, fn) { HOT_FN_SRC[name] = fn; const norm = HOT_FN[name]; return function (o = {}) { if (!ok()) return; if (deepPlay(name, o || {})) return; if (baking()) return fn(o); return hot(name, 'f', o || {}, norm); }; }
   // Baked ahead (Clyde chosen, a fight starting), so even the first shots are cheap. Resolves when the queue is empty.
   function prebake(names) {
     if (!ctx || ctx instanceof OfflineAudioContext || Settings.get('bakeSfx') === false) return Promise.resolve();
@@ -2460,7 +2498,7 @@ const Sound = (() => {
   function musicIn() { if (!ctx || ctx instanceof OfflineAudioContext) return null; if (!musicBus) { musicBus = ctx.createGain(); musicBus.connect(master); } return musicBus; }
   return {
     get ctx() { return ctx; }, musicIn,
-    init, _force, _measure, _render, _renderTimeline, _kit, bakeStats, _bakeList, _takes, prebake, GUN_SOUNDS, FIGHT_SOUNDS, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, setVolume, now,
+    init, deepPrepare, get deepStats() { let ready = 0; for (const T of deepTakes.values()) ready += T.length; return { ready, queued: deepQ.length, played: { ...deepN } }; }, _force, _measure, _render, _renderTimeline, _kit, bakeStats, _bakeList, _takes, prebake, GUN_SOUNDS, FIGHT_SOUNDS, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, setVolume, now,
     muffle, unmuffle, hush, tickAmbience, taiko, restoreMix, guard, get restores() { return restores; }, get stalls() { return stalls; }, get heals() { return heals; }, _healMaster: () => healMaster(),
     parry, whiff, rust, block, swing, slashHit, chargeTick, iaiRelease, delayedCut, mercyCut, mercyRelease, mercyFall, brutalTear, wheelGround, waveRoll,
     hurt, breakCharge, death, glint, enemySwing: hotFn('enemySwing', enemySwing), gunshot, barrageCharge, reflect, enemyHit: hotFn('enemyHit', enemyHit), stagger, enemyDeath: hotFn('enemyDeath', enemyDeath),

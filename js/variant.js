@@ -13,6 +13,10 @@
 const Variant = {
   // id: { name, where (how to see it), opts: [[key, label, what it does]], coop: true if it changes the simulation (both players should match) }
   defs: {
+    // CS-228, 2026-10-09: the sounds rebuilt from the ground up (js/deepkit.js). The user, on the booth: "THIS, this is the depth I was
+    // looking for ... but I won't know until i play them in game". Today's stays the default until they pick
+    deepSfx: { name: 'Sounds: swing, hit, landing, enemy death', short: 'Sounds', group: 'both', onSet: () => Sound.deepPrepare(),
+      opts: [['off', 'Today\'s', 'the sounds as they are today'], ['a', 'New, take A', 'the rebuilt sounds, take A (Claude\'s): sharper, brighter hits'], ['b', 'New, take B', 'the rebuilt sounds, take B (Fable\'s): darker, weightier hits; landings in two beats']] },
     // (the cleanup of 2026-10-07, the user: "Go for it, clean up": the six hidden design rows and their losing code went (the old outfits,
     // the suit as tubes, Clyde's old bodies, the hit frame and the blade's path), and the two picked rows (Reactive everything, Speed hits:
     // on, their off paths gone). Clyde's kit went 2026-10-09 (the shotgun "fully approved"); the curves row went 2026-10-08, "Keep")
@@ -25,7 +29,7 @@ const Variant = {
   def(id) { const d = this.defs[id]; return d ? d.def || d.opts[0][0] : 'A'; },
   get(id) { const d = this.defs[id]; return (d && this.v[id] && d.opts.some((o) => o[0] === this.v[id])) ? this.v[id] : this.def(id); },
   is(id, key) { return this.get(id) === key; },
-  set(id, key) { this.v[id] = key; this.save(); },
+  set(id, key) { this.v[id] = key; this.save(); const d = this.defs[id]; if (d && d.onSet) d.onSet(key); },
   rebuild(h) { for (const P of [typeof Player !== 'undefined' && Player, typeof Partner !== 'undefined' && Partner]) { if (!P || !P.figs || !P.figs[h]) continue; P.figs[h].setVisible(false); P.figs[h].dispose(); delete P.figs[h]; if (P.hero === h && P.useFig) P.useFig(h); } }, // a body option: the figure made again
   // what is switched from its default right now, in words, for the HUD's corner and a bug report
   label(id) { const d = this.defs[id], o = d.opts.find((q) => q[0] === this.get(id)); return o ? o[1] : this.get(id); },

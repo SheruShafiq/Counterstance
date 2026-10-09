@@ -1,4 +1,4 @@
-// ─── Counterstance · the deep kit (CS-228; a prototype: dev/sound/booth.html plays it, the game doesn't load it yet) ─────────────
+// ─── Counterstance · the deep kit (CS-228; the game plays it behind pause → Try options → Sounds; dev/sound/booth.html compares) ──
 // The user, 2026-10-09: "everything sounds like poom, pim, pam, bim, bom, basic early 2000s nintendo beeps and boops, rather than
 // diverse, in depth multi layered sounds." Measured: half of each set is mostly a handful of clean tones; the kit was ten WebAudio
 // primitives, 4-6 modes a material, one 96-sample click as every contact, and sine subs sliding down for weight (QUESTIONS 153).

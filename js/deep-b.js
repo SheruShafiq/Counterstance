@@ -2,7 +2,7 @@
 // The brief (the user, 2026-10-09): "everything sounds like poom, pim, pam, bim, bom ... rather than diverse, in depth multi layered
 // sounds". The approach here: every sound is a short film of separate physical events, each its own layer with its own timing, so
 // nothing is one tone with an envelope. Weight lives in saturated low-mid bodies (a phone keeps the harmonics), textures are
-// hundreds of tiny events, and every take rolls its own timings and levels so repeats never machine-gun. Loads after deep-kit.js.
+// hundreds of tiny events, and every take rolls its own timings and levels so repeats never machine-gun. Loads after deepkit.js.
 'use strict';
 
 (() => {
