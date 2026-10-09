@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // Run a harness scenario headless, from the terminal (dev only).
 //
-//   node dev/tools/run.mjs dev/scenarios/<name>.js [--size 1280x720] [--seed 1] [--swiftshader] [--headed] [--arg key=value ...]
+//   node dev/tools/run.mjs dev/scenarios/<name>.js [--size 1280x720] [--seed 1] [--swiftshader] [--headed] [--webkit] [--arg key=value ...]
 //                                                   [--screenshot NAME]   the whole page as the player sees it, HTML included
 //                                                   (the phone's touch buttons are HTML: __shot draws only the 3D and the HUD canvases)
 // (each --arg lands in the scenario as ARGS.key; numbers are numbers)   npm run scenario -- dev/scenarios/smoke.js
 //
 // A scenario is a file whose body is an async function with the harness globals in scope (dev/harness.js: __run, place,
 // tap, hold, __cam, __shot...). Whatever it returns is printed as JSON, with every error. Captures land in dev/shots/.
+// --webkit: in WebKit, Safari's engine (the iPhone's), for what Chromium hides; the GPU flags are Chromium's, so it draws its own way.
 // Exit code 1 if it threw or anything reached __errs.
 // It opens the game through dev/headless.mjs (the same server, seeded Math.random and three from node_modules as
 // dev/check.mjs), on the real GPU by default so captures look like the game; --swiftshader for a machine without one.

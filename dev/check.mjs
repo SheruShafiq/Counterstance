@@ -4,12 +4,13 @@
 // Options:  --only a,b   run only these checks · --perf   add the performance check (draws frames: a few minutes headless)
 //           --shots   save frames to dev/shots/check_*.png · --bench   add the defence benchmark (slow) · --seed N   the seed
 //           for Math.random (default 1) · --headed   show the browser · --save-baseline   keep this run's numbers (below)
+//           --webkit   in WebKit, Safari's engine (the iPhone's), instead of Chromium (dev/headless.mjs)
 // Writes dev/shots/check.json (every result, the performance numbers) and exits 1 if anything failed.
 // Why it exists (2026-10-01): every check used to need a browser tab and a hand pasting into its console, and a cloud
 // session can't reach jsDelivr at all, so the game never booted there. This serves three from node_modules instead,
 // runs the same harness (dev/harness.js, dev/drive.js), and gives the same answer on every machine.
 import { execFileSync } from 'child_process';
-import { open } from './headless.mjs';
+import { open, ENGINE } from './headless.mjs';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -115,7 +116,10 @@ if (H) {
 }
 // 5. co-op, two browsers on this machine over a real WebRTC link (rule 11, "co-op first"): the campaign and the town scripts.
 // They ran only by hand until 2026-10-05 (and timed out without the mDNS flag dev/headless.mjs now sets). --no-coop skips them.
-if (!ONLY && !flag('--no-coop')) for (const f of ['campaign-coop.mjs', 'town-coop.mjs']) {
+// In WebKit they're skipped: WebKit gives a page no host ICE candidates without a camera grant, so two pages on one machine with
+// no STUN never link (both timed out at 120 s, 2026-10-09); a harness limit, not the game's.
+if (ENGINE === 'webkit' && !ONLY && !flag('--no-coop')) say('warn', 'coop', 'skipped in WebKit (no local link without STUN): run the check without --webkit for co-op');
+else if (!ONLY && !flag('--no-coop')) for (const f of ['campaign-coop.mjs', 'town-coop.mjs']) {
   const tc = Date.now();
   try { const out = execFileSync(process.execPath, [path.join(ROOT, 'dev', f)], { stdio: 'pipe', timeout: 120000 }).toString(); const j = JSON.parse(out.slice(out.indexOf('{')));
     // (the two scripts report differently: { ok, checks: [...] }, or one true/false per step plus { errors: [[], []] })

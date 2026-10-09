@@ -23,6 +23,7 @@ motion between frames). These show the same things as text and plain pictures. U
 | A sound | `node dev/lab/report.mjs sound "Sound.parry({})"` | loudness in LUFS (and on a phone model), the start at 1 ms (click, then build), energy by band, a spectrogram | ~2 s, ~400 tokens |
 | The camera | `node dev/tools/run.mjs dev/scenarios/cam-trace.js --swiftshader` | one line per moment of a fight: yaw drift with no input (rule 5), shake, punch, FOV, distance, who covers whom | ~10 s, <1k tokens |
 | The phone | `node dev/tools/run.mjs dev/scenarios/phone.js --size 852x393 --screenshot phone` | the whole page as the player sees it, touch buttons included (`__shot` can't see HTML) | ~5 s |
+| Safari's engine (the iPhone's) | add `--webkit` to `dev/check.mjs` or any `run.mjs` scenario (once: `npx playwright install webkit`) | the same checks and frames in desktop WebKit, for what Chromium hides; co-op is skipped there (no local link without STUN) | as Chromium |
 | A refactor changed nothing | `node dev/tools/run.mjs dev/scenarios/fingerprint.js` before and after | one hash per segment of a fixed script for both heroes | ~10 s |
 | Everything works | `node dev/check.mjs` | syntax, the boot list, the build, the clips, code hidden in comments, the feedback ledger, ~35 game checks headless, both co-op scripts over a real link, the baseline | ~30 s |
 

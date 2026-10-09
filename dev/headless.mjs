@@ -45,6 +45,12 @@ export async function renderHTML(html, out, { w = 1200, h = 800 } = {}) {
   finally { await browser.close(); }
 }
 
+// --webkit on any tool's command line (or ENGINE=webkit, which the co-op scripts check.mjs starts inherit): run the game in WebKit,
+// Safari's engine, the one the iPhone runs; Chromium hides Safari-only bugs (2026-10-09). Desktop WebKit, not iOS Safari: close,
+// not the same. `npx playwright install webkit` once.
+export const ENGINE = process.env.ENGINE || (process.argv.includes('--webkit') ? 'webkit' : 'chromium');
+process.env.ENGINE = ENGINE;
+
 // gpu: draw with the machine's real GPU (macOS: Metal through ANGLE) instead of SwiftShader, for captures that must look
 // like the game (dev/tools/run.mjs scenarios, reference comparisons). The checks don't draw, so they keep the default.
 export async function open({ path: at = '/', seed = 1, w = 960, h = 540, headed = false, gpu = false } = {}) {
@@ -63,7 +69,7 @@ export async function open({ path: at = '/', seed = 1, w = 960, h = 540, headed 
   // (--disable-features=WebRtcHideLocalIpsWithMdns: two pages on one machine can only open a WebRTC link without mDNS names; the
   // co-op scripts timed out after 30 s without it, 2026-10-05)
   const launch = { headless: !headed, args: ['--autoplay-policy=no-user-gesture-required', '--ignore-gpu-blocklist', '--disable-features=WebRtcHideLocalIpsWithMdns', ...(gpu ? ['--enable-gpu', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])] : ['--enable-unsafe-swiftshader'])] };
-  const browser = await launchBrowser(pw, launch);
+  const browser = ENGINE === 'webkit' ? await pw.webkit.launch({ headless: !headed }) : await launchBrowser(pw, launch);
   const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
