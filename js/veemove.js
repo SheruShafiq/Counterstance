@@ -28,7 +28,7 @@ const VM = {
   REVERSE_AFTER: 1.6, // after her last cut (s), the blade back along her forearm
   THREAT: 14, // m: anyone this close and the blade is out
   DRAW_T: 0.3, SHEATHE_T: 1.25, FLIP_T: 0.24,
-  LEAN_AT: 9, HAIR_AT: 20, GOOFY_AT: 31, LADDER: 42, // calm seconds, sheathed: the idle ladder's steps (then round again)
+  LEAN_AT: 16, HAIR_AT: 34, GOOFY_AT: 52, LADDER: 75, // calm seconds, sheathed: the idle ladder's steps (then round again; the lean once per calm: 2026-10-09, the user: "every like 10 seconds or so an extremely loud screeching sound")
   KNEES: 5.5, DEADLY: 26, // m of fall: where the knees give, where it hurts (GDD 1.5)
 };
 const VG = { SHEATH: 1, REV: 2, FWD: 3 }; // her grip (Partner reads vGrip from the snapshot)
@@ -50,6 +50,7 @@ const VA = {
 // Skewer and Pierce); 5 the wheel at full length, and at the end of the turn she lets the hilt go, the blade turns once round her hand, caught
 // (throw a); 6 the fall, back at katana length. Reach is gameplay: each cut's sector is its blade's length. ──
 const VEE_STRING = ['s1', 's2', 'sFl', 's3L', 's4L', 's5'];
+const VAIR = {}; // her take on the shared air cuts (attackDef)
 {
   const kn = (o) => PD(Object.assign({ bK: 0.42 }, o)); // a knife's length
   const cut = (yaw, cYaw, rR, aR, yR, bY, bP, bR, lean, hz) => kn({ hy: -0.16, hz, lean, yaw, cYaw, hdP: 8, rR, aR, yR, bY, bP, bR, rL: 0.28, aL: -60, yL: -0.34, grip: 0, fRx: 0.15, fRz: 0.3, fLx: -0.16, fLz: -0.22 });
@@ -64,15 +65,24 @@ const VEE_STRING = ['s1', 's2', 'sFl', 's3L', 's4L', 's5'];
     K(0.62, A.STANCE, 'inOutSine', 0.5),
   ]);
   // the thrust, grown: the same body as the string's thrust (A.thrust), the blade lengthening through the strike, back as she recovers
-  const grow = (c, ks) => ({ ...c, keys: c.keys.map((k, i) => ({ ...k, p: P({ bK: ks[i] }, k.p) })) });
+  const grow = (c, ks) => ({ ...c, keys: c.keys.map((k, i) => ({ ...k, p: ks[i] > 1.2 ? P({ bK: ks[i], rR: Math.min(k.p.rR, 0.5), fLz: Math.max(k.p.fLz, -0.4), hz: Math.min(k.p.hz || 0, 0.3) }, k.p) : P({ bK: ks[i] }, k.p) })) }); // (grown, the blade reaches: the arm and the lunge needn't over-reach)
   A.vThrustLong = grow(A.thrust, [1.05, 1.85, 1.8, 1]);
-  for (const i of [1, 2]) { const q = A.vThrustLong.keys[i].p = copyPose(A.vThrustLong.keys[i].p); q.rR = 0.5; q.hz = 0.3; q.fLz = -0.4; } // (the blade's length reaches: the arm needn't over-reach as the short thrust's does)
   A.vWheelLong = { ...grow(A.wheel, [1.15, 1.7, 1.7, 1]), dur: 0.62, keys: grow(A.wheel, [1.15, 1.7, 1.7, 1]).keys.map((k, i, a) => i === a.length - 1 ? { ...k, t: 0.62 } : k) };
-  for (const i of [1, 2]) { const q = A.vWheelLong.keys[i].p = copyPose(A.vWheelLong.keys[i].p); q.rR = 0.58; }
   A.vWheelLong.spin = true; // (the lint: a full turn of the blade is meant)
   ATTACKS.sFl = { clip: 'vKnife', active: [0.08, 0.37], rehits: [0.15, 0.21, 0.27, 0.33], range: 1.9, half: 85, dmg: 5, lunge: 4, cancel: 0.4, power: 0.7, stop: 0.02, cut: 0 };
   ATTACKS.s3L = { ...ATTACKS.s3, clip: 'vThrustLong', range: 5.6, half: 18 };
   ATTACKS.s4L = { ...ATTACKS.s4, clip: 'vWheelLong', range: 3.9, cancel: 0.36 };
+  // the air string (§11, settled: "the air string that orbits"): the rising cut at katana length, a knife flurry close in (the legs tucked), the
+  // split over her head long, the send-off a long thrust; each cut a step round the target (VeeMove.orbit)
+  const tuck = (c) => ({ ...c, keys: c.keys.map((k) => ({ ...k, p: P({ fRy: 0.32, fLy: 0.24, fRz: 0.12, fLz: -0.1, hy: Math.max(k.p.hy, -0.06) }, k.p) })) });
+  A.vAirKnife = tuck(A.vKnife);
+  A.vAirSplit = grow(A.airSplit, A.airSplit.keys.map((k, i) => i === 0 ? 1.1 : i === A.airSplit.keys.length - 1 ? 1 : 1.6));
+  A.vAirSplit.keys.forEach((k) => { k.p = P({ rR: Math.min(k.p.rR, 0.3), rL: Math.min(k.p.rL, 0.3), yR: clamp(k.p.yR, -0.36, 0.3), yL: clamp(k.p.yL, -0.36, 0.3) }, k.p); }); // (over her head, two hands: kept inside her reach)
+  A.vAirSend = grow(A.airSend, A.airSend.keys.map((k, i) => i === 0 ? 1.05 : i === A.airSend.keys.length - 1 ? 1 : 1.8));
+  A.vAirSend.keys.forEach((k) => { k.p = P({ fLz: Math.max(k.p.fLz, -0.24), fLy: Math.max(k.p.fLy || 0, 0.1) }, k.p); });
+  VAIR.air2 = { ...ATTACKS.air2, clip: 'vAirKnife', range: 1.9, half: 90, dmg: 4, rehits: [0.15, 0.21, 0.27, 0.33], active: [0.08, 0.37], cancel: 0.4, spin: undefined, stop: 0.02 };
+  VAIR.air3 = { ...ATTACKS.air3, clip: 'vAirSplit', range: 3.6 };
+  VAIR.airEnd = { ...ATTACKS.airEnd, clip: 'vAirSend', range: 4.2 };
 }
 const _vmA = new THREE.Vector3(), _vmB = new THREE.Vector3(), _vmM = new THREE.Matrix4(), _vmX = new THREE.Vector3(), _vmY = new THREE.Vector3(), _vmZ = new THREE.Vector3(), _vmO = [0, 0, 0];
 
@@ -116,19 +126,20 @@ const VeeMove = {
     if (m.parryFrom === VG.REV && !revParry && P.vGrip === VG.REV && P.time - (m.parryAt ?? -9) < 0.8) { m.parryFrom = 0; this.grip(P, VG.FWD, 'flip'); m.lastCut = P.time; }
     if (cutting && P.vGrip !== VG.FWD && !revParry && !(m.tr && m.tr.how === 'flip')) this.grip(P, VG.FWD, P.vGrip === VG.SHEATH ? 'snapDraw' : 'snap');
     else if (!cutting && P.vGrip === VG.FWD && P.time - m.lastCut > VM.REVERSE_AFTER && P.state === 'free' && !leaning) this.grip(P, VG.REV, 'flip');
-    else if (threat && P.vGrip === VG.SHEATH && P.state === 'free' && !m.tr) this.grip(P, VG.REV, 'draw');
-    else if (P.vGrip !== VG.SHEATH && m.calm > VM.SHEATHE_AFTER && P.state === 'free' && P.onGround && !m.tr && !m.act && !leaning && P.hp >= 30) this.grip(P, VG.SHEATH, 'sheathe');
+    else if (threat && P.vGrip === VG.SHEATH && P.state === 'free' && !m.tr) this.grip(P, VG.REV, 'draw', true);
+    else if (P.vGrip !== VG.SHEATH && m.calm > VM.SHEATHE_AFTER && P.state === 'free' && P.onGround && !m.tr && !m.act && !leaning && P.hp >= 30) this.grip(P, VG.SHEATH, 'sheathe', true);
     if (Input.take('reload', 0.1) && P.state === 'free' && !m.tr) { if (P.vGrip === VG.SHEATH) this.grip(P, VG.REV, 'draw'); else { this.grip(P, VG.SHEATH, 'sheathe'); m.calm = VM.SHEATHE_AFTER; } }
     // throw c (§8): a press during the string's last cut, held a fifth of a second (in the air of its hop too), and the blade goes out and home
     if (P.state === 'attack' && P.attack && P.attack.key === 's5' && Input.held('attack') && (P.attackDownAt ?? -9) >= P.time - P.attack.t && P.time - P.attackDownAt > 0.2) { P.attackDownAt = -1; this.startThrowC(P); }
     if (m.tr) { m.tr.u += dt / m.tr.T; if (m.tr.swapAt !== undefined && !m.tr.swapped && m.tr.u >= m.tr.swapAt) this.swap(P, m.tr); if (m.tr.u >= 1) { if (!m.tr.swapped) this.swap(P, m.tr); m.tr = null; } }
+    this.orbit(P, m, dt); this.pin(P, m, dt); this.load(P, m, dt);
     // the idle ladder's clock: standing still, sheathed and calm
     const still = P.state === 'free' && P.onGround && Math.hypot(P.vx, P.vz) < 0.5 && !(P.anim.clip && !P.anim.done);
-    if (!(still && calmNow)) { m.ladder = 0; if (m.act) this.endAct(P, m); } else if (!m.tr) m.ladder += dt;
+    if (!(still && calmNow)) { m.ladder = 0; if (m.act) this.endAct(P, m); if (!calmNow) m.leaned = false; } else if (!m.tr) m.ladder += dt;
     if (still && calmNow && !m.act && !m.tr && P.vGrip === VG.SHEATH) {
       const L = m.ladder % VM.LADDER, was = (m.ladder - dt) % VM.LADDER;
       const at = (t) => L >= t && was < t;
-      if (at(VM.LEAN_AT)) this.startAct(P, m, 'lean'); else if (at(VM.HAIR_AT)) this.startAct(P, m, 'hair');
+      if (at(VM.LEAN_AT) && !m.leaned) this.startAct(P, m, 'lean'); else if (at(VM.HAIR_AT)) this.startAct(P, m, 'hair');
       else if (at(VM.GOOFY_AT)) this.startAct(P, m, cchance(0.1) ? 'dance' : 'stretch'); // (goofy once in ten, the user: "once every 10 times or something")
     }
     if (m.act) { m.act.u += dt / m.act.T; if (m.act.u >= 1) this.endAct(P, m); }
@@ -138,32 +149,32 @@ const VeeMove = {
     m.wasState = P.state;
   },
   // a change of grip: snap (a cut takes it, the clip does the moving), draw, sheathe, flip (forward ↔ reversed)
-  grip(P, to, how) {
+  grip(P, to, how, soft = false) {
     const m = this.st(P), from = P.vGrip;
     if (how === 'snap' || how === 'snapDraw') { P.vGrip = to; m.tr = null; if (how === 'snapDraw') this.drawFx(P); return; }
     const T = how === 'draw' ? VM.DRAW_T : how === 'sheathe' ? VM.SHEATHE_T : VM.FLIP_T;
-    m.tr = { how, from, to, u: 0, T, swapAt: how === 'draw' ? 0.38 : how === 'sheathe' ? 0.82 : 0.5, swapped: false };
+    m.tr = { how, from, to, u: 0, T, swapAt: how === 'draw' ? 0.38 : how === 'sheathe' ? 0.82 : 0.5, swapped: false, soft };
     if (how === 'flip') Sound.say('swordFlick');
   },
   swap(P, tr) {
     tr.swapped = true; P.vGrip = tr.to;
-    if (tr.how === 'draw') this.drawFx(P);
-    if (tr.how === 'sheathe') { Sound.say('sheath'); this.hip(P, P.anim.pose, _vmA, _vmB); FX.star(_vmA.x, _vmA.y, _vmA.z, 0.35, { color: '#fff3c8', life: 0.22 }); }
+    if (tr.how === 'draw') this.drawFx(P, tr.soft);
+    if (tr.how === 'sheathe') { Sound.say('vSheathe', { soft: !!tr.soft }); this.hip(P, P.anim.pose, _vmA, _vmB); FX.star(_vmA.x, _vmA.y, _vmA.z, 0.35, { color: '#fff3c8', life: 0.22 }); }
   },
-  drawFx(P) { this.hip(P, P.anim.pose, _vmA, _vmB); FX.star(_vmA.x, _vmA.y, _vmA.z, 0.5, { color: '#fff', life: 0.18 }); Sound.say('swordFlick'); },
-  startAct(P, m, k) { m.act = { k, u: 0, T: { lean: 7.5, hair: 3.2, dance: 6.4, stretch: 3.4 }[k] }; m.acts++; if (k === 'lean') { P.vGrip = VG.FWD; this.drawFx(P); } },
-  endAct(P, m) { if (m.act && m.act.k === 'lean' && P.vGrip === VG.FWD) { P.vGrip = VG.SHEATH; Sound.say('sheath'); } m.act = null; },
+  drawFx(P, soft) { this.hip(P, P.anim.pose, _vmA, _vmB); FX.star(_vmA.x, _vmA.y, _vmA.z, 0.5, { color: '#fff', life: 0.18 }); Sound.say('vDraw', { soft: !!soft }); }, // (soft: one she does by herself, not one the player asked for: a third of the level) // (its own sounds: the sound session's, js/deep-vee.js)
+  startAct(P, m, k) { m.act = { k, u: 0, T: { lean: 7.5, hair: 3.2, dance: 6.4, stretch: 3.4 }[k] }; m.acts++; if (k === 'lean') { m.leaned = true; P.vGrip = VG.FWD; this.drawFx(P, true); } },
+  endAct(P, m) { if (m.act && m.act.k === 'lean' && P.vGrip === VG.FWD) { P.vGrip = VG.SHEATH; Sound.say('vSheathe', { soft: true }); } m.act = null; },
 
   // ── the pose, every frame before the solve (her definition's pose hook) ──
   pose(P, p, dt) {
     if (!this.on(P)) return;
-    const m = this.st(P), a = P.anim, own = !!a.clip && !a.done, v = Math.hypot(P.vx, P.vz), t = P.time;
+    const m = this.st(P), a = P.anim, own = (!!a.clip && !a.done) || (!!a.overlay && (a.ovW || 0) > 0.02), v = Math.hypot(P.vx, P.vz), t = P.time; // (an upper-body overlay too: a parry on the move is one, and the layers were drawing over it)
     m.breath += dt * (P.hp < 30 ? 7.5 : 2.6);
     const free = P.state === 'free' && !own, W = m.w;
     // each layer eased in and out (a tenth of a second), so a change of what she's doing never pops: each works on its own copy of the body's
     // pose, mixed back by its weight
     const want = { idle: free && P.onGround && v < 0.8 ? 1 : 0, loco: free && P.onGround && v >= 0.8 ? 1 : 0, air: free && !P.onGround ? 1 : 0 };
-    for (const k in want) W[k] = damp(W[k], want[k], want[k] ? 14 : 22, dt);
+    for (const k in want) W[k] = own ? 0 : damp(W[k], want[k], want[k] ? 14 : 22, dt); // (a clip or an overlay takes the body at once: the animator blends from the pose as it was; a fading layer painted over a parry's first frames)
     const T = m.tgt || (m.tgt = {});
     if (W.idle > 0.002) { copyPose(p, T); this.idle(P, T, m, t); this.mixPose(p, T, W.idle); }
     if (W.loco > 0.002) { copyPose(p, T); this.loco(P, T, m, v, t); this.mixPose(p, T, W.loco); }
@@ -172,13 +183,17 @@ const VeeMove = {
     else if (P.state === 'dash' && !own) this.dash(P, p, m);
     else if (P.state === 'dive' && !own) this.dive(P, p, m, v);
     else if (P.state === 'vThrowB' || P.state === 'vThrowC') this.throwPose(P, p);
-    if (free && P.onGround && P.jumpCharging && P.jumpCharging() && v < 3) this.coil(P, p, m, t);
+    if (free && P.onGround && P.jumpCharging && P.jumpCharging() && v < 3) this.coil(P, p, m, t, dt);
+    if (m.loadL && free) this.blocks(P, p, m.loadL.c, t);
+    if (P.state === 'heroLand') this.heroLand(P, p);
     if (m.exit && free) this.exitSlide(P, p, m);
+    if (!(P.jumpCharging && P.jumpCharging())) m.coilL = null;
     if (m.tr) this.transition(P, p, m);
     // throw a (§8): at the end of the long wheel's turn she lets the hilt go, the blade turns once round her hand and she catches it
-    if (P.state === 'attack' && P.attack && P.attack.key === 's4L') { const u = clamp01((P.attack.t - 0.3) / 0.16); if (u > 0 && u < 1) { p.bP += TAU * Ease.inOutSine(u); p.grip = 0; } if (u >= 1 && !P.attack.caught) { P.attack.caught = true; Sound.say('swordFlick'); } }
+    if (P.state === 'attack' && P.attack && P.attack.key === 's4L') { const u = clamp01((P.attack.t - 0.3) / 0.16); if (u > 0 && u < 1) { p.bP += TAU * Ease.inOutSine(u); p.grip = 0; } if (u >= 1 && !P.attack.caught) { P.attack.caught = true; Sound.say('bladeCatch'); } }
     // the blade that grows (§1): light runs up the edge while it lengthens (its own sound to come, FB-508)
-    const bk = p.bK ?? 1; if (P.J && bk > (m.lastBK ?? 1) + 0.004 && Settings.get('motionFx') > 0) { const J = P.J; FX.spark(J.tip.x, J.tip.y, J.tip.z, crand(-1, 1), crand(0, 1.5), crand(-1, 1), { color: COL.gold, life: 0.18 }); if (crand(0, 1) < 0.5) FX.slashLine(J.haR.x, J.haR.y, J.haR.z, J.tip.x, J.tip.y, J.tip.z, { color: '#ffd28a', width: 0.012, life: 0.08 }); }
+    const bk = p.bK ?? 1; if (bk > (m.lastBK ?? 1) + 0.004 && !m.growing) { m.growing = true; Sound.say('bladeGrow', { k: clamp01((bk - 1) / 1) }); } else if (bk <= (m.lastBK ?? 1)) m.growing = false;
+    if (P.J && bk > (m.lastBK ?? 1) + 0.004 && Settings.get('motionFx') > 0) { const J = P.J; FX.spark(J.tip.x, J.tip.y, J.tip.z, crand(-1, 1), crand(0, 1.5), crand(-1, 1), { color: COL.gold, life: 0.18 }); if (crand(0, 1) < 0.5) FX.slashLine(J.haR.x, J.haR.y, J.haR.z, J.tip.x, J.tip.y, J.tip.z, { color: '#ffd28a', width: 0.012, life: 0.08 }); }
     m.lastBK = bk;
     if (P.state !== 'dash') m.dashIn = false;
     if (P.state !== 'slide') m.slideIn = 0;
@@ -223,7 +238,7 @@ const VeeMove = {
     if (hurt) { p.lean = lerp(p.lean, d2r(14), w); p.hdP = lerp(p.hdP, d2r(26) + b * 0.06, w); p.hy = lerp(p.hy, -0.12 - Math.abs(b) * 0.02, w); }
     this.st(P).leanAt = P.time; p.sR = lerp(p.sR, 0.01 + b * (hurt ? 0.02 : 0.006), w);
     this.hip(P, p, _vmA, _vmB); this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.06, _vmA.y + 0.03, _vmA.z + _vmB.z * 0.06, w);
-    if (P.vGrip !== VG.FWD && w > 0.5) { P.vGrip = VG.FWD; this.drawFx(P); } // (out of the scabbard to lean on: hurt, she stays on it)
+    if (P.vGrip !== VG.FWD && w > 0.5) { P.vGrip = VG.FWD; this.drawFx(P, true); } // (out of the scabbard to lean on: hurt, she stays on it)
   },
   // the wife's dance: "Hips and shoulders move parallel to one another. Legs stay facing forward and barely sway with the hips. Head slightly
   // extruded forward, while chin moves closer to chest. Making neck appear shorter." The arms bent, hands up by her shoulders; the shoulders
@@ -325,6 +340,7 @@ const VeeMove = {
       const tp = P.J.tip, gy = World.groundAt(tp.x, tp.z, tp.y + 0.3);
       if (tp.y - gy < 0.12) {
         m.sparkT -= dt;
+        m.dragSnd = (m.dragSnd || 0) - dt; if (m.dragSnd <= 0) { m.dragSnd = 0.1; Sound.say('bladeDrag', { v }); } // (its own sound, the sound session's: FB-508)
         if (m.sparkT <= 0) { m.sparkT = 0.03; FX.spark(tp.x, gy + 0.02, tp.z, -P.vx * crand(0.3, 0.6) + crand(-1, 1), crand(1, 3.5), -P.vz * crand(0.3, 0.6) + crand(-1, 1), { color: COL.gold, life: crand(0.15, 0.35) }); }
         if (m.tipPt && v > 3) FX.slashLine(m.tipPt[0], gy + 0.025, m.tipPt[1], tp.x, gy + 0.025, tp.z, { color: '#ffd28a', width: 0.02, life: 0.35 });
         m.tipPt = m.tipPt || [0, 0]; m.tipPt[0] = tp.x; m.tipPt[1] = tp.z;
@@ -368,7 +384,8 @@ const VeeMove = {
 
   // Pitou's coil (§7): a deep squat, the knees wide and high, the free hand flat on the roof between her feet, the head low; the blade's point
   // stabbed into the roof beside her (forward or reversed); deeper with the charge, trembling with it
-  coil(P, p, m, t) {
+  coil(P, p, m, t, dt) {
+    if (P === Player) { m.coilL = m.coilL || { stage: 0 }; this.pressure(P, m, Math.min(1, (P.jumpCharge || 0) + (P.jumpTier || 0) * 0.3), m.coilL, dt); }
     const c = Math.max(P.jumpCharge || 0, 0) + Math.min(3, P.jumpTier || 0) * 0.12, w = 0.6 + 0.4 * clamp01(c * 2);
     this.mixPose(p, { hy: -0.62 - 0.06 * c + Math.sin(t * 40) * 0.004 * c, hz: 0.0, lean: d2r(58), yaw: 0, cYaw: 0, roll: 0, hdP: d2r(4), hdY: 0,
       fRx: 0.3, fRz: 0.02, fLx: -0.3, fLz: -0.02, fRa: d2r(30), fLa: -d2r(30), kR: d2r(50), kL: -d2r(50), tR: 0.35, tL: 0.35 }, w);
@@ -432,26 +449,129 @@ const VeeMove = {
     const B = _vmX.crossVectors(A, D); if (B.lengthSq() < 0.04) B.crossVectors(_vmY.set(0, 1, 0), D); B.normalize();
     if (B.y < -0.25) B.negate(); // the tip up, not down into the roof
     const Rx = -Math.cos(P.yaw), Rz = Math.sin(P.yaw); if (Math.abs(B.y) < 0.35 && B.x * Rx + B.z * Rz > 0) B.negate(); // level: the tip to her left, the hand on her right
-    const rev = from === VG.REV; if (rev) B.negate(); // reversed: the blade runs back across her forearm the other way
+    const rev = from === VG.REV; // reversed (the wife's page): the same line across her chest, the blade along the edge of her forearm (bR)
     // where they meet: ahead of her toward the blow, at its height (s.y), and the hand on her blade's line so that point is 40% up it
     const cy = clamp(s.y - P.y, 0.55, 1.75), C = _vmZ.set(P.x - D.x * 0.55, P.y + cy, P.z - D.z * 0.55);
     const hx = C.x - B.x * len * 0.4, hy = C.y - B.y * len * 0.4, hz = C.z - B.z * len * 0.4;
-    const base = copyPose(P.anim.pose), strike = copyPose(base), c = this.toChest(P, hx, hy, hz);
-    strike.rR = clamp(c[0], 0.12, 0.58); strike.aR = c[1]; strike.yR = clamp(c[2], -0.75, 0.25);
-    const bd = this.toChest(P, J.neck.x + B.x, J.neck.y, J.neck.z + B.z); strike.bY = bd[1]; strike.bP = Math.asin(clamp(B.y, -1, 1)); strike.bR = rev ? d2r(90) : 0;
+    const base = copyPose(P.anim.pose), strike = copyPose(base);
     const tw = clamp(m.pTwist || 0, -1.1, 1.1); m.pTwist = 0;
     const med = cls === 'medium';
     strike.cYaw = (base.cYaw || 0) + tw * (med ? 0.55 : 0.35); strike.yaw = (base.yaw || 0) + tw * (med ? 0.25 : 0.12);
+    // the hand and the blade in the chest's frame AS THE STRIKE WILL HAVE IT (her yaw has just turned, and the strike twists the hips and chest):
+    // the last solve's frame put the blade a turn off (found 2026-10-09, the third review: a ronin's thrust met by a blade pointing at him)
+    const ch = P.yaw + strike.yaw + strike.cYaw, cfx = Math.sin(ch), cfz = Math.cos(ch), crx = -Math.cos(ch), crz = Math.sin(ch);
+    const inChest = (dx, dy, dz, out) => { const rx = dx * crx + dz * crz, fz = dx * cfx + dz * cfz; out[0] = Math.hypot(rx, fz); out[1] = Math.atan2(rx, fz); out[2] = dy; return out; };
+    const c = inChest(hx - J.neck.x, hy - J.neck.y, hz - J.neck.z, _vmO);
+    strike.rR = clamp(c[0], 0.12, 0.58); strike.aR = c[1]; strike.yR = clamp(c[2], -0.75, 0.25);
+    strike.bY = inChest(B.x, 0, B.z, _vmO)[1]; strike.bP = Math.asin(clamp(B.y, -1, 1)); strike.bR = rev ? d2r(90) : 0;
     strike.lean = (base.lean || 0) + (med ? d2r(6) : d2r(2)); strike.hy = (base.hy || 0) - (med ? 0.05 : 0.02);
     strike.grip = med && !rev ? 1 : 0; if (!strike.grip) { strike.rL = 0.32; strike.aL = -d2r(58); strike.yL = -0.34; } // light: one hand, the other out for balance
     strike.eR = 0; strike.hdY = tw * 0.4; strike.hdP = (base.hdP || 0) + (cy < 0.9 ? d2r(12) : cy > 1.4 ? -d2r(8) : 0);
     // the recoil: the hand driven a little back along the blow, the blade turned by it; then held near where it met, easing toward her guard
-    const recoil = copyPose(strike), k = med ? 0.08 : 0.05, rc = this.toChest(P, hx + D.x * k, hy - 0.02, hz + D.z * k);
+    const recoil = copyPose(strike), k = med ? 0.08 : 0.05, rc = inChest(hx + D.x * k - J.neck.x, hy - 0.02 - J.neck.y, hz + D.z * k - J.neck.z, [0, 0, 0]);
     recoil.rR = clamp(rc[0], 0.12, 0.58); recoil.aR = rc[1]; recoil.yR = clamp(rc[2], -0.75, 0.25); recoil.bY += (B.x * D.z - B.z * D.x) * 0.18; recoil.hy -= 0.02;
     const hold = lerpPose(recoil, base, 0.35);
     if (from === VG.SHEATH) this.drawFx(P); // from the scabbard: the draw is these first frames
     m.parryFrom = from; m.parryAt = P.time;
     return clip(med ? 0.55 : 0.46, [K(0.035, strike, 'snap', 0.5), K(med ? 0.14 : 0.12, recoil, 'outCubic'), K(med ? 0.55 : 0.46, hold, 'inOutSine')]);
+  },
+
+  // ── the standing charge (§5, settled 2026-10-09: "I love the idea of back-dash transitioning into a sprint charge, it's AWESOME!") ──
+  // Standing, Shift is the backstep, the dodge, on the press as ever (a tap never waits); held past it, the backstep becomes the load: she skids
+  // back and sinks into the blocks (the anticipation the opposite way), the pressure builds in her legs, the ground gives; let go and she bursts
+  // forward into the same charged sprint (the same charge, the same Weight poured past full, the same break: movement.js launchRush).
+  load(P, m, dt) {
+    if (!m.loadL && P.state === 'dash' && P.backstep && P.onGround && Input.held('dash') && P.stateT >= 0.12) { m.loadL = { t: 0, c: 0, stage: 0, burn: 0 }; P.state = 'free'; P.stateT = 0; }
+    const L = m.loadL; if (!L) return;
+    if (!Input.held('dash') || P.state !== 'free' || !P.onGround) { // let go: the burst (a charge that never built is just the step back it was)
+      const c = L.c; m.loadL = null; P.rushCharge = 0;
+      if (P.state === 'free' && P.onGround && c > 0.12) { P.sprint = true; P.walkToggle = false; P.lostT = 0; P.launchRush(P.worldMove(Input.stick()), c); }
+      return;
+    }
+    L.t += dt; P.vx *= Math.exp(-14 * dt); P.vz *= Math.exp(-14 * dt);
+    if (L.t > 0.08) {
+      if (L.c < 1) { L.c = Math.min(1, L.c + dt * Combat.chargeRate() / MV.RUSH_CHARGE); if (L.c >= 1) Sound.say('rushLevel', { L: 1 }); }
+      else if (Combat.debt > 0) { L.burn += dt * Combat.chargeRate(); if (L.burn >= MV.RUSH_BURN_T) { L.burn = 0; Combat.debt--; P.rushBonus += MV.RUSH_GAIN; Sound.rushBurn(P.rushBonus); this.crack(P, 1.4); } }
+    }
+    P.rushCharge = L.c; Sound.rushHum(L.c, P.rushBonus);
+    this.pressure(P, m, L.c, L, dt);
+  },
+  // the pressure in her legs (§5, settled: "I like all the suggestions, especially the clothes, sound and ground giving way"): the ground cracking
+  // in stages round her feet, grit hopping, the light climbing her legs; the strain is in her pose (a tremor, the knees sinking)
+  pressure(P, m, c, L, dt) {
+    const k = Settings.get('motionFx'); if (!(k > 0) || !P.J) return;
+    const st = c >= 0.98 ? 3 : c >= 0.6 ? 2 : c >= 0.3 ? 1 : 0; if (st > L.stage) { L.stage = st; this.crack(P, 0.6 + st * 0.35); }
+    L.grit = (L.grit || 0) - dt; if (L.grit <= 0) { L.grit = 0.05 / (0.3 + c); const a = crand(0, TAU), r = crand(0.15, 0.6), gy = World.groundAt(P.x, P.z, P.y + 0.3); FX.chips(P.x + Math.sin(a) * r, gy, P.z + Math.cos(a) * r, { dir: [0, 1, 0], n: 1, speed: [0.8, 1.6 + 2 * c], size: [0.015, 0.04] }); }
+    if (crand(0, 1) < (0.2 + 0.8 * c) * k) { const J = P.J, f = crand(0, 1) < 0.5, ft = f ? J.ftR : J.ftL, hp = f ? J.hpR : J.hpL, u = crand(0, c); FX.spark(lerp(ft.x, hp.x, u), lerp(ft.y, hp.y, u), lerp(ft.z, hp.z, u), crand(-0.3, 0.3), crand(0.5, 1.6), crand(-0.3, 0.3), { color: COL.gold, life: 0.16, grav: 0 }); }
+  },
+  crack(P, r) { const gy = World.groundAt(P.x, P.z, P.y + 0.3); P.groundCracks(P.x, gy, P.z, 4 + Math.round(r * 3), r, { color: '#ffb35a', width: 0.03, life: 2.4 }); FX.ring(P.x, gy + 0.03, P.z, 0.2, r + 0.4, { color: '#e8dccb', life: 0.25, thick: 0.04, ground: true }); FX.dust(P.x, gy, P.z, 4, { speed: 1.5 + r, size: [0.15, 0.35] }); Cam.kickDir(0, -1, 0, 0.06 + 0.04 * r); },
+  // in the blocks: the right foot ahead, the left knee near the roof behind, the hands down on the roof, low and leaning, the head down
+  blocks(P, p, c, t) {
+    const w = 0.7 + 0.3 * c;
+    this.mixPose(p, { hy: -0.42 - 0.08 * c + Math.sin(t * 40) * 0.004 * c, hz: 0.06, lean: d2r(52 + 8 * c), yaw: 0, cYaw: 0, roll: 0, hdP: d2r(18), hdY: 0,
+      fRx: 0.12, fRz: 0.26, fRy: 0, tR: 0.2, fLx: -0.12, fLz: -0.46 - 0.04 * c, fLy: 0, tL: 0.95, kR: 0, kL: 0, grip: 0 }, w);
+    if (!P.J) return; const F0 = Math.sin(P.yaw), F2 = Math.cos(P.yaw), R0 = -Math.cos(P.yaw), R2 = Math.sin(P.yaw), gy = World.groundAt(P.x, P.z, P.y + 0.3);
+    this.handTo(P, p, 'L', P.x + F0 * 0.42 - R0 * 0.16, gy + 0.04, P.z + F2 * 0.42 - R2 * 0.16, w);
+    if (P.vGrip === VG.SHEATH) this.handTo(P, p, 'R', P.x + F0 * 0.42 + R0 * 0.16, gy + 0.04, P.z + F2 * 0.42 + R2 * 0.16, w);
+    else { this.handTo(P, p, 'R', P.x + F0 * 0.4 + R0 * 0.2, gy + 0.08, P.z + F2 * 0.4 + R2 * 0.2, w); this.mixPose(p, { bY: d2r(176), bP: d2r(P.vGrip === VG.REV ? 30 : 8), bR: d2r(90) }, w); } // (the blade along her arm, back past her)
+  },
+  // the wife's dive landing (§7: "focus on the drawing my wife made"): on one knee, the other foot planted, a fist on the roof, the blade planted
+  // upright beside her, the head bowed; the wave and the pull-out as they are (approved)
+  heroLand(P, p) {
+    if (P.landPhase !== 'buried' && P.landPhase !== 'charge') return;
+    const w = clamp01(P.stateT / 0.06);
+    this.mixPose(p, { hy: -0.56, hz: 0.04, lean: d2r(40), yaw: d2r(6), cYaw: d2r(10), roll: 0, hdP: d2r(32), hdY: 0, rR: 0.42, aR: d2r(62), yR: -0.78, bY: d2r(40), bP: d2r(-86), bR: 0, grip: 0,
+      fRx: 0.16, fRz: 0.34, fRy: 0, tR: 0, fLx: -0.14, fLz: -0.3, fLy: 0, tL: 0.95 }, w);
+    if (P.J) { const F0 = Math.sin(P.yaw), F2 = Math.cos(P.yaw), R0 = -Math.cos(P.yaw), R2 = Math.sin(P.yaw), gy = World.groundAt(P.x, P.z, P.y + 0.3); this.handTo(P, p, 'L', P.x + F0 * 0.34 - R0 * 0.22, gy + 0.06, P.z + F2 * 0.34 - R2 * 0.22, w); }
+  },
+  // the split (§9, settled 2026-10-09: "Yeah would love that"): a bullet met edge-on, her blade's line pointed straight back down its path; it
+  // splits in two, the halves going on past her either side, the sparks carried on with them (Tanjiro and the sash)
+  flick(P, side, s) {
+    if (!this.on(P) || !s || !P.J) return null;
+    const D = _vmA.set(P.x - s.fx, 0, P.z - s.fz); if (D.lengthSq() < 1e-4) return null; D.normalize();
+    const nx = -D.z, nz = D.x, y = clamp(s.y, P.y + 0.6, P.y + 1.8), cx = P.x - D.x * 0.5, cz = P.z - D.z * 0.5;
+    for (const sd of [-1, 1]) FX.slashLine(cx + nx * 0.05 * sd, y, cz + nz * 0.05 * sd, cx + D.x * 3 + nx * 0.5 * sd, y - 0.05, cz + D.z * 3 + nz * 0.5 * sd, { color: '#fff3c8', width: 0.018, life: 0.22 });
+    if (Settings.get('motionFx') > 0) for (let i = 0; i < 14; i++) { const sd = i % 2 ? 1 : -1, sp = crand(8, 18); FX.spark(cx, y, cz, D.x * sp + nx * sd * crand(1, 4), crand(-0.5, 1.5), D.z * sp + nz * sd * crand(1, 4), { color: i % 3 ? COL.gold : '#fff', life: crand(0.12, 0.3), grav: 4 }); }
+    const strike = copyPose(P.anim.pose), bd = this.toChest(P, P.J.neck.x - D.x, P.J.neck.y, P.J.neck.z - D.z), hc = this.toChest(P, cx + D.x * 0.12, y - 0.05, cz + D.z * 0.12);
+    strike.bY = bd[1]; strike.bP = 0; strike.bR = d2r(90); strike.rR = clamp(hc[0], 0.15, 0.5); strike.aR = hc[1]; strike.yR = clamp(hc[2], -0.7, 0.2); strike.grip = 0;
+    return clip(0.3, [K(0.03, strike, 'snap', 0.5), K(0.3, lerpPose(strike, P.anim.pose, 0.5), 'outCubic')]);
+  },
+
+  // ── the air string that orbits (§11, settled 2026-10-09: "yea I like both those ideas") ──
+  // 2B in the air: she stays with the enemy and cuts round it: each cut of the air string starts with a short step round the target (under it,
+  // beside it, above it, the far side), the enemy the centre, her body upright (never tumbling: the user's 2026-09-28 dislike). The plummet
+  // (C) becomes 2B's plunge: over the juggled enemy, it drags them down with her and pins them to the roof.
+  attackDef(P, key, def) { return this.on(P) && VAIR[key] ? VAIR[key] : null; },
+  airTarget(P) {
+    let best = null, bd = 4.5; for (const e of Enemies.list) { if (!e.alive || e.state === 'spawn' || e.onGround) continue; const d = Math.hypot(e.x - P.x, e.y - P.y, e.z - P.z); if (d < bd) { bd = d; best = e; } }
+    return best;
+  },
+  orbit(P, m, dt) {
+    const at = P.attack, step = { air: [-0.55, 0], air2: [0, 1.75], air3: [1.25, 1.75], airEnd: [0.15, 1.75] }[at && at.key];
+    if (step && at.t <= dt * 1.5 && !m.orb) {
+      const e = this.airTarget(P); if (e) {
+        const c = e.center, a0 = Math.atan2(P.x - c[0], P.z - c[2]), a = a0 + step[1], r = 1.35;
+        m.orb = { e, t: 0, x0: P.x, y0: P.y, z0: P.z, x1: c[0] + Math.sin(a) * r, y1: c[1] - 1.0 + step[0], z1: c[2] + Math.cos(a) * r, key: at.key };
+        if (step[1]) FX.ghost(P, '#e8f6ff', 0.3, 0.14);
+      }
+    }
+    if (m.orb) {
+      const O = m.orb; O.t += dt; const u = Ease.outCubic(clamp01(O.t / 0.08));
+      if (!P.attack || P.attack.key !== O.key || !O.e.alive || O.t > 0.12) m.orb = null;
+      else { P.x = lerp(O.x0, O.x1, u); P.y = Math.max(lerp(O.y0, O.y1, u), World.groundAt(P.x, P.z, P.y) + 0.05); P.z = lerp(O.z0, O.z1, u); P.vy = Math.max(P.vy, 0); P.faceTo(O.e.x, O.e.z); }
+    }
+  },
+  pin(P, m, dt) {
+    const at = P.attack; if (!at || at.key !== 'plummet') { m.pinE = null; return; }
+    if (at.t <= dt * 1.5) { let best = null, bd = 2.6; for (const e of Enemies.list) { if (!e.alive || e.state === 'spawn') continue; const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < bd && e.y < P.y + 0.3) { bd = d; best = e; } } m.pinE = best; m.pinned = false; }
+    const e = m.pinE; if (!e || !e.alive) return;
+    if (!at.landed) { // over them, and they go down with her, under her blade
+      P.x = lerp(P.x, e.x, 0.25); P.z = lerp(P.z, e.z, 0.25);
+      if (!e.onGround && at.t > 0.06) { e.y = Math.max(World.groundAt(e.x, e.z, e.y), P.y - 1.15); e.vy = Math.min(e.vy, P.vy); e.vx *= 0.5; e.vz *= 0.5; }
+    } else if (!m.pinned) { // the roof takes them: pinned
+      m.pinned = true; e.takeHit({ dmg: 10, dir: [0, 0], power: 1.6, kind: 'pierce', y: e.y + 0.4 }); e.freezeFor && e.freezeFor(0.7); e.vx = e.vz = 0;
+      P.onHitEnemy(e, 1.6, { stop: 0.08, cut: 4 }, null); FX.burst(e.x, e.y + 0.3, e.z, 18, { dir: [0, 1, 0], spread: 1.2, speed: [3, 9], colors: ['#fff', COL.gold], life: [0.1, 0.35] }); Sound.say('bladeImpale');
+    }
   },
 
   // ── the throws (§8, settled: "I love all 3 a, b and c") ──
@@ -466,7 +586,7 @@ const VeeMove = {
   startThrowB(P, e) {
     P.leaveMoveState && P.leaveMoveState(); P.state = 'vThrowB'; P.stateT = 0; P.attack = null; P.vGrip = VG.FWD; P.faceTo(e.x, e.z);
     P.vx = P.vz = 0; P.vt = { k: 'b', e, ph: 'throw', t: 0, pos: new THREE.Vector3(), dir: new THREE.Vector3(), spin: 0, hit: false, a0: 0 };
-    Sound.say('swing', { c: 2, p: 1.4 });
+    Sound.say('bladeThrow');
   },
   stateThrowB(P, dt) {
     const T = P.vt; if (!T || !T.e) { P.state = 'free'; return; } T.t += dt; const e = T.e, c = e.center;
@@ -476,7 +596,7 @@ const VeeMove = {
       const to = _vmA.set(c[0], c[1] + 0.1, c[2]).sub(T.pos), d = to.length(), step = 70 * dt;
       if (d <= step || !e.alive) { T.pos.set(c[0], c[1] + 0.1, c[2]).addScaledVector(T.dir, -0.35); T.ph = 'dash'; T.t = 0;
         if (e.alive) { e.takeHit({ dmg: 18, dir: [e.x - P.x, e.z - P.z], power: 1.4, kind: 'pierce', y: c[1] }); P.onHitEnemy(e, 1.4, { stop: 0.07, cut: 2 }, null); e.freezeFor && e.freezeFor(0.25); }
-        FX.burst(T.pos.x, T.pos.y, T.pos.z, 14, { dir: [-T.dir.x, 0.2, -T.dir.z], spread: 0.8, speed: [3, 8], colors: ['#fff', COL.gold], life: [0.1, 0.3] }); Sound.say('swordFlick');
+        FX.burst(T.pos.x, T.pos.y, T.pos.z, 14, { dir: [-T.dir.x, 0.2, -T.dir.z], spread: 0.8, speed: [3, 8], colors: ['#fff', COL.gold], life: [0.1, 0.3] }); Sound.say('bladeImpale');
       } else T.pos.addScaledVector(to.normalize(), step);
     } else if (T.ph === 'dash') { // after it, fast and low
       const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz);
@@ -497,7 +617,7 @@ const VeeMove = {
     P.state = 'vThrowC'; P.stateT = 0; P.attack = null; P.vGrip = VG.FWD; P.vx *= 0.2; P.vz *= 0.2;
     const f = Cam.forward(_vmA); if (P.target && P.target.alive) P.faceTo(P.target.x, P.target.z); else P.yaw = Math.atan2(f.x, f.z);
     P.vt = { k: 'c', ph: 'throw', t: 0, pos: new THREE.Vector3(), dir: new THREE.Vector3(), o: new THREE.Vector3(), spin: 0, out: new Set(), back: new Set() };
-    Sound.say('swing', { c: 3, p: 1.3 });
+    Sound.say('bladeThrow');
   },
   stateThrowC(P, dt) {
     const T = P.vt; if (!T) { P.state = 'free'; return; } T.t += dt; T.spin += dt * 28;
@@ -508,7 +628,7 @@ const VeeMove = {
       const set = u < 0.5 ? T.out : T.back;
       for (const e of Enemies.list) { if (!e.alive || set.has(e) || e.state === 'spawn') continue; const c = e.center; if (Math.hypot(c[0] - T.pos.x, c[2] - T.pos.z) < 1.4 + (e.r || 0.4) && Math.abs(c[1] - T.pos.y) < 1.4) { set.add(e); e.takeHit({ dmg: 12, dir: [T.dir.x, T.dir.z], power: 1.1, kind: 'slash', y: c[1] }); P.onHitEnemy(e, 1.1, { stop: 0.03, cut: 3 }, null); } }
       if (Settings.get('motionFx') > 0 && crand(0, 1) < 0.6) FX.spark(T.pos.x, T.pos.y, T.pos.z, crand(-2, 2), crand(-1, 2), crand(-2, 2), { color: COL.gold, life: 0.2 });
-      if (u >= 1) { P.vt = null; P.state = 'free'; P.anim.setProc(procIdle, 0.1); Sound.say('swordFlick'); FX.star(home.x, home.y, home.z, 0.5, { color: '#fff', life: 0.2 }); }
+      if (u >= 1) { P.vt = null; P.state = 'free'; P.anim.setProc(procIdle, 0.1); Sound.say('bladeCatch'); FX.star(home.x, home.y, home.z, 0.5, { color: '#fff', life: 0.2 }); }
     }
     P.vx *= Math.exp(-6 * dt); P.vz *= Math.exp(-6 * dt); P.gravity(dt); P.move(dt);
   },

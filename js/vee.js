@@ -15,6 +15,8 @@ defineHero('vee', {
   render: (ent) => { const f = ent.fig; if (!f) return; for (const w of f.weaponParts) w.g.visible = w.g.userData.hidden !== true; if (f.guns) for (const k in f.guns) f.guns[k].visible = false; VeeMove.render(ent); }, // the katana in her hands (and nobody's gun); the motion pass's scabbard at her hip (veemove.js)
   // the answer fits the blow: a bind for a sword, a cleave for a fireball or a wave, the blade raised for lightning
   groundString: (P) => VeeMove.on(P) ? VEE_STRING : null, // (the motion pass: the six cuts, §8)
+  flick: (P, side, s) => VeeMove.flick(P, side, s), // (the motion pass: a bullet met edge-on and split, §9; null: the shared flick)
+  attackDef: (P, key, def) => VeeMove.attackDef(P, key, def), // (the motion pass: the air string's lengths, §11)
   states: { vThrowB: (P, dt) => VeeMove.stateThrowB(P, dt), vThrowC: (P, dt) => VeeMove.stateThrowC(P, dt) }, // (the motion pass's throws b and c, veemove.js)
   parryFace: (P, s) => VeeMove.parryFace(P, s), // (the motion pass: planted, a part turn; veemove.js)
   parryClip: (P, cls, dy, pickFrom, s) => VeeMove.parryClip(P, cls, dy, s) || (cls === 'medium' ? pickFrom(A.parryMediums)

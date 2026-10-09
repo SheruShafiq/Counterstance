@@ -20,7 +20,7 @@ const xray = (label, e) => {
 };
 const watch = (sec, max, e, tag) => { let n = 0, last = P.lastParryAt || -9; __run(sec, () => { if ((P.lastParryAt || -9) !== last && n < max) { last = P.lastParryAt; n++; __run(0.03); out.contacts.push({ tag, t: +P.time.toFixed(2), yaw: +P.yaw.toFixed(2), aR: +P.anim.pose.aR.toFixed(2), bY: +P.anim.pose.bY.toFixed(2), bP: +P.anim.pose.bP.toFixed(2), grip: +P.anim.pose.grip.toFixed(2), vg: P.vGrip }); side(`${tag} ${n}`); side(`${tag} ${n} · behind`, Math.PI, 3.8, 0.8); xray(`${tag} ${n}`, e); } }); };
 // one ronin, every cut parried on contact
-{ const r = __stageSingle(); __auto = true; P.vm = null; P.vGrip = 2; r.cooldown = 0; watch(6, 4, r, 'single'); __auto = false; await __sheet(`vp_${MODE}_single`, 6); }
+{ const r = __stageSingle(); __auto = true; P.vm = null; P.vGrip = 2; r.cooldown = 0; watch(3, 2, r, 'single rev'); P.vm = null; P.vGrip = 3; watch(3, 2, r, 'single fwd'); __auto = false; await __sheet(`vp_${MODE}_single`, 6); }
 // the dancer's hundred cuts, carried by the Wall
 { const d = __stageWall(); P.vm = null; P.vGrip = 2; watch(5, 8, d, 'wall'); await __sheet(`vp_${MODE}_wall`, 6); }
 // from the scabbard: the draw-parry

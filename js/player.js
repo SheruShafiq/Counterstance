@@ -321,7 +321,7 @@ const Player = {
   },
   groundString() { return (this.def.groundString && this.def.groundString(this)) || GROUND_STRING; }, // (a hero's own string: Vee's six cuts in the motion pass, veemove.js)
   startAttack(key, mv) {
-    const def = ATTACKS[key];
+    let def = ATTACKS[key]; const od = this.def.attackDef && this.def.attackDef(this, key, def); if (od) def = od; // (a hero's own take on a shared cut: Vee's air string in the motion pass, veemove.js)
     const chained = this.state === 'attack' && this.attack && (this.groundString().includes(this.attack.key) || AIR_STRING.includes(this.attack.key));
     this.state = 'attack'; this.stateT = 0;
     this.attack = { def, key, t: 0, hits: new Set(), swung: false, lungeV: def.lunge };
@@ -654,7 +654,7 @@ const Player = {
       const push = c.push || (c === A.parryHeavy ? 9 : 6);
       this.state = 'strain'; this.stateT = 0; this.vx = bx * push; this.vz = bz * push;
       this.anim.play(c, 1);
-    } else if (cls === 'bullet') this.anim.playOverlay(this.def.flick ? this.def.flick(this, this.parrySide) : A.parryFlicks[this.parrySide]); // only the wrist moves (Clyde: his open hand)
+    } else if (cls === 'bullet') this.anim.playOverlay((this.def.flick && this.def.flick(this, this.parrySide, s)) || A.parryFlicks[this.parrySide]); // only the wrist moves (Clyde: his open hand)
     else if (cls === 'beam') { if (!(this.beamHold > 0)) this.anim.playOverlay(this.def.flick ? this.def.flick(this, this.parrySide) : A.parryFlicks[this.parrySide]); } // then the hold pose takes over
     else {
       const c = this.def.parryClip(this, cls, dy, pickFrom, s); // the hero's own answer (Vee's blade, Clyde's hand, forearm or foot)

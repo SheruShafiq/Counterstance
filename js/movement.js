@@ -359,6 +359,7 @@ Object.assign(Player, {
   onLand(v) {
     if (this.state === 'wheel') return; // the wheel meets the ground on purpose: no fall, no landing
     if (this.state === 'elim' || this.state === 'dragSlam' || this.state === 'chain') return; // an attack that drives you into the roof lands on its own terms: no fall (the chase's slam hurt the knees, 2026-10-05)
+    if (this.state === 'attack' && this.attack && this.attack.def.plummet) return; // the plummet too (it drives down at 30 m/s: since 2026-10-05 every one ended in the knees' stumble and its ground pop never ran; found 2026-10-09)
     if (this.state === 'dive') { this.diveImpact(v); return; }
     if (this.def.landing && this.def.landing(this, v)) return; // a hero's own landing (Clyde's meteor: its crater, never the fall's damage)
     const armed = this.slideArmed; this.slideArmed = false;

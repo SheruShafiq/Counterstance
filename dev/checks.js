@@ -968,6 +968,15 @@ check('groundParry', () => {
   return { ok, data: { fall: none.dmg }, detail: `35 m: unanswered −${none.dmg} · pressed 0.2 s before −${early.dmg} (parried ${early.parried}) · pressed 0.03 s after −${late.dmg}` + errsOut() };
 });
 
+// ── The plummet lands as itself (2026-10-09): it drives down at 30 m/s, and since the knees' stumble (2026-10-05) every one ended in it, so
+// its ground pop never ran. It lands with its slam: no stumble, and the one standing beside the landing is popped up ──
+check('plummetLands', () => {
+  const P = fresh(); const e = spawnDummy('ronin', 1.6, 0, 9999); __run(0.2);
+  P.y += 4; P.vy = 0; P.onGround = false; P.startAttack('plummet', [0, 0]); let stumbled = false, popped = false;
+  __run(1.2, () => { if (P.state === 'stumble') stumbled = true; if (!e.onGround || e.vy > 0) popped = true; });
+  return { ok: !stumbled && popped, detail: `from 4 m: stumbled ${stumbled} · the one beside it popped up ${popped}` + errsOut() };
+});
+
 // ── The two finisher kills (GDD 3.5): townsfolk laid down, an alien torn apart; both run to the end without throwing ──
 check('kills', () => {
   fresh(); const a = spawnDummy('ronin', -2, 4, 10), b = spawnDummy('ronin', 2, 4, 10); b.faction = 'alien';
