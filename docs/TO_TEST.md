@@ -6,12 +6,6 @@
 
 
 
-## The score's sounds, a listening booth (2026-10-09; CS-228, FB-503, FB-504)
-
-Run the dev server, open http://localhost:8765/dev/ui/score.html, headphones on. Nothing in the game changed.
-- [ ] **The 25 s fight, Now then Score,** in each character (Organ, Abyss, Contrabass): which character, and is it too much when it's all together?
-- [ ] **Each of the eight rows:** which Score takes to keep, which to drop, which to push further.
-
 ## Clyde, only the shotgun now (2026-10-09; FB-480)
 
 - [ ] **Play Clyde as you did the shotgun build:** nothing should be different, except Try options is empty and the old gun kit can't be chosen.
