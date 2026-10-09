@@ -13,6 +13,14 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-505 | "No no my guy you fundamentally misunderstood my request... I gave you a flavor and the problem is that our sounds are still beeps and boops with orchestral braams and roars... it's now epically silly instead of just being silly. Our whole problem is that everything sounds like poom, pim, pam, bim, bom, basic early 2000s nintendo beeps and boops, rather than diverse, in depth multi layered sounds." | **open** CS-228, QUESTIONS 153: the booth removed (REJECTED); the kit measured and diagnosed |
 | FB-506 | "Yes please, a, rebuild it, and I request to involve a Fable instance of sub agent, I like Fable's tastes in some regards." | **built** CS-228: the deep kit (`dev/sound/deep-kit.js`) and the four sounds in two takes, A (lead) and B (Fable), in `dev/sound/booth.html` |
 
+## 2026-10-09 (in chat): Vee's motion, round 5 (the flurry and the Wall)
+
+| # | The user | Status |
+|---|---|---|
+| FB-514 | "Let's talk flurry, cuz that's another one that stands out to me alot, I want her to swing her sword around the match the hits coming towards her rather than rotate around, I want her parries to be stylish, and dynamic based off of hits coming her way, her arm movement, the direction of her sword." (two Demon Slayer recordings) | **open** CS-207; VEE_MOTION §9: studied; ours turns to face every blow and picks the pose by height only; proposed, the blade meets the blow |
+| FB-515 | "I have a prototype my wife's drawing where she walks around with her sword in reverse grip, and if she the.n parries she uses the reverse blade to parry it and then spins it back into her two hands to continue normal combat." | **open** CS-207; VEE_MOTION §9: fits the drawn walk, throw a and the draw-parry; asked |
+| FB-516 | "In the tanjiro clip I sent you he matches all of Daki's attacks perfectly timing the direction and orientation of the sword with the incoming attack. I have much more prolonged scene of that fight I really lick for you to review." | **open** asked for the longer scene |
+
 ## 2026-10-09 (in chat): Vee's motion, round 4 (the charge jump, the dive, the basic chain)
 
 | # | The user | Status |

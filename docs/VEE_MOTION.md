@@ -514,6 +514,69 @@ the body barely moving, the long blade doing the work. ([mp1st](https://mp1st.co
    perfectly fine by me, I hated how basic and one way our basic string was to begin with, very unfun and painfully static." (So the
    builder's brief is as much the *motion* as the moves: every cut changes plane, no dead holds, the body leading the blade.)
 
+## 9. The flurry and the Wall: the blade meets the blow (round 5)
+
+**The user, 2026-10-09:** "Let's talk flurry, cuz that's another one that stands out to me alot, I want her to swing her sword around
+the match the hits coming towards her rather than rotate around, I want her parries to be stylish, and dynamic based off of hits
+coming her way, her arm movement, the direction of her sword. I have a prototype my wife's drawing where she walks around with her sword
+in reverse grip, and if she the.n parries she uses the reverse blade to parry it and then spins it back into her two hands to continue
+normal combat. In the tanjiro clip I sent you he matches all of Daki's attacks perfectly timing the direction and orientation of the
+sword with the incoming attack. I have much more prolonged scene of that fight I really lick for you to review."
+
+**References:** two more screen recordings of Tanjiro against Daki's sashes (Entertainment District arc), 18 s and 27 s, in
+`~/Movies/CounterstanceRefs/demonslayer/`; contact sheets in `docs/refs/vee/parry/`.
+
+### What Tanjiro does (frame by frame)
+- **He stays planted.** The feet hardly move through a whole barrage; the hips and chest twist a little toward each blow. He never
+  turns his whole body to face each one.
+- **The blade goes to the blow:** each sash is met where it arrives (high, low, left, right, in front of his face), so the contact points
+  move round him, not one spot.
+- **The blade's angle is set by the blow:** across the line the sash travels, so each contact deflects it (a vertical blade for a sideways
+  lash, a flat one for a downward one, diagonal for a diagonal). In the close-ups his hands and blade change angle on every hit.
+- **One continuous path:** the blade never returns to a guard between contacts; it travels from one meeting straight to the next, and its
+  trail draws the whole defence as one figure (in the opening shot, a full ring of flame in front of him with the sashes breaking on it).
+- **Every contact is a starburst where they meet,** and the sparks are the light on him (his face lit orange in the close-ups); the
+  incoming sashes are visible lines, so you see what he's meeting.
+
+### What ours does now (js/player.js `onParry`, js/anims.js, js/vee.js)
+1. **Every parry turns her whole body to face the attacker** (`faceTo`), which is the "rotate around" the user sees in a flurry from
+   several sides.
+2. **The pose is picked by height and then cycled or random** (`pickFrom`), the side flipping every quick parry: it knows high, mid or low,
+   but **not where the blow comes from or which way it's swinging**.
+3. **Each parry clip goes back to the stance in 0.38 s,** so in a flurry the blade keeps resetting instead of travelling on.
+(Rule 1 is fine as is: one code path, one sound, one freeze; only the pose is chosen.)
+
+### Proposed: the blade meets the blow
+1. **The feet stay planted** in a flurry: the hips and chest twist toward the blow (up to ~60°), the body only turns fully for a blow
+   from behind (that already draws the blade's path round, `parryRound`).
+2. **The pose comes from the blow's geometry:** where it arrives on her (a clock face round her body, and its height) and which way the
+   attacking weapon is travelling (down, across, rising, a thrust). The blade is placed across that line at the contact point.
+   - Built as a **set of authored strikes** (eight directions round her, forehand and backhand, high and low: stylish poses, 2B's
+     elegance) **chosen and blended by the blow's angle**, rather than pure maths (which would be accurate but stiff).
+3. **No reset:** after a contact the blade stays near where it met the blow and drifts home slowly; the next parry starts from there.
+   In a fast barrage the blade travels straight from contact to contact, and **its trail draws the figure** (Tanjiro's ring).
+4. **The sparks at the meeting point are the light on her** (rule 3's darkness already makes the sparks the only light).
+5. **The incoming blows read as lines** (the enemy's weapon trails), so the player sees what she's meeting.
+- **Rule 1 holds:** still one parry (path, sound, look, freeze); the texture comes from the blow's weight and now its direction.
+
+### The reverse grip (the wife's prototype)
+**The idea:** walking in combat with the blade in reverse grip; a parry uses the reversed blade; then she spins it back into two hands
+for the string. **It fits three things already settled:**
+- **It solves the drawn walk** (the blade pointed forward is hidden from the play camera, §4): reversed, the blade lies back along her
+  forearm and shows behind her elbow toward the camera.
+- **The spin back into two hands is throw a** (let go and catch, §8): the same move, one language.
+- **One parry, three openings:** from the sheath (the draw-parry, §2), from reverse grip, from the forward grip. Same parry, different
+  first frames, as rule 1 allows.
+**Concerns:** the reverse grip is compact, so it suits close, fast blows (a knife's reach, like the flurry cut); a heavy blow taken on a
+reversed blade should look like it costs her (the strain, then the spin back). And the first attack out of reverse grip must not be
+slower than now (the spin back is fast, inside the first cut's wind-up).
+
+## Open questions (round 5)
+
+1. **The blade meets the blow** as proposed (planted feet, the pose from the blow's direction, no reset, the trail drawing the figure)?
+2. **The reverse grip as her drawn walk and ready stance** in combat (sheathed out of combat, reverse in combat, forward once she attacks)?
+3. **Send the longer Daki scene** (a file or a link), and **the wife's reverse-grip drawing** when it's ready.
+
 ## Recording the user (2026-10-09)
 
 **The user:** "I was also considering recording my self in the future, I have a big broad sword like Cloud and a katana. Only problem
