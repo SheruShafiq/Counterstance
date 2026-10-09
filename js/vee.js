@@ -830,7 +830,9 @@ Object.assign(Player, {
     if (!f.wh && !f.mercy && this.stateT >= BEATS[1] - 0.04) { f.wh = true; Sound.say('finisherSwing'); }
     if (!f.drawn && f.beat >= 2 && this.stateT >= (f.mercy ? 0.08 : 0.3)) { // the held draw: dark and quiet, only the blade and their rim lit
       f.drawn = true; this.anim.play(A.finDraw, 1);
-      FX.blackout(0.36); Sound.hush(0.24); const J = this.J; FX.keyLight(J.tip.x, J.tip.y, J.tip.z, 1.5, '#fff3c8');
+      // (no total hush on a mercy kill: 2026-10-09, the user: "whenever someone's staggered and I go in for the finisher, in this case,
+      // mercy kill, all audio cuts out for like half a second". mercyCut ducks the world itself, so the room still goes quiet)
+      FX.blackout(0.36); if (!f.mercy) Sound.hush(0.24); const J = this.J; FX.keyLight(J.tip.x, J.tip.y, J.tip.z, 1.5, '#fff3c8');
       e.hitFlash = 0.8; Cam.punchZoom(0.04);
     }
     while (f.beat < 3 && this.stateT >= BEATS[f.beat]) {
@@ -851,7 +853,7 @@ Object.assign(Player, {
       Time.freeze(last ? 0.14 : 0.05);
       const mercy = last && !boss && e.faction !== 'alien', alien = e.faction === 'alien';
       if (mercy) { // one of the townsfolk: no colour, no crash, the cut and the dark (the user: "quietly and softly put down")
-        Sound.hush(0.2);
+        // (its hush is gone: it came after the cut and silenced the cut itself; a silence goes before a hit, never after: RESEARCH, Fire Force)
       } else if (last) { // the kill: a crimson flash into ink (an alien's own green), and gold scratches hang where the cuts went
         FX.impactFrame(c[0], c[1], c[2], { dur: alien ? 0.09 : 0.06, mode: 'color', color: '#ff2440' }); FX.impactFrame(c[0], c[1], c[2], { dur: alien ? 0.2 : 0.12, mode: 'parry', color: COL.gold, chain: true });
         if (alien) { FX.ink(c[0], c[1], c[2], 70, { dir: [dx, 0.5, dz], spread: 1.4, speed: [4, 14], size: [0.04, 0.14], color: BLOOD, accent: BLOOD_HI }); FX.floodTo('#3a0610', 0.5); FX.slashLine(c[0] + dz * 1.8, c[1] + 1.2, c[2] - dx * 1.8, c[0] - dz * 1.8, c[1] - 1.2, c[2] + dx * 1.8, { color: '#ff5060', width: 0.09, life: 0.5 }); } // the brutal one: their insides everywhere, and the second cut across the first
