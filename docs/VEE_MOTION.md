@@ -282,6 +282,7 @@ same rush); only the start differs (planted, so the ground cracks).
   - **Sound:** a rising groan of strain and the ground crunching under her (rule 9).
   - **Camera:** drawn in low towards her legs as it charges, never turning (rule 5).
   - Recommended together: the strain, the ground and the light; the cloth and the sound on top.
+  - **The user, 2026-10-09:** "I like all the suggestions, especially the clothes, sound and ground giving way." All of them, as options.
 - The ground: cracks with glowing amber seams that sink and fade (a decal; a setting).
 - The launch is a flat leap, not a run: the tight ball for the first moment, then the glider stretch while airborne (the blade
   trailing far behind, long, B3), landing into the sprinter's run.
@@ -303,6 +304,85 @@ each sickle from a new angle without ever going back to a guard; each meeting is
 is rule 1's "just another parry, happening right after the other"); the sparks as the only light on her after the parry cuts the
 world's light (rule 3, already the look); the incoming blows readable as streaks; a composed camera beat that glides back is allowed
 (rule 5), never a cut that takes control.
+
+## 6. The slide (round 3)
+
+**The user, 2026-10-09:** "It's not as smooth as I'd like, I want you to do deep research on what makes Apex slide so good and it
+works exactly, how you can cancel into it at any point, how it transitions in and out of crouching, how the character prematurely
+poses to visually confirm that you will be sliding when you hit the ground etc etc etc etc". The sketch (sheet 3): "any pose" →
+low, feet first: "check Apex".
+
+### How Apex's slide works (measured)
+From the Apex Movement wiki and ApexRuntime (an Apex movement re-implementation measured tick by tick against the game; converted at
+sprint 300 hu/s = 10.5 m/s, as the GDD does):
+- **Starts:** crouch on the ground above ~200 hu/s (7 m/s); or **in the air with crouch held** above 90 hu/s across and falling
+  faster than 200 hu/s: you land already sliding. Crouch-walking off an edge counts. No direction input is needed.
+- **The boost:** +150 hu/s (5.25 m/s; 172.5 with the weapon holstered) on the first frame, capped at 400-460 hu/s (14-16 m/s), once
+  every 2 s. **Only a slide started from a sprint on the ground gets it**: landing slides get none (156 of 168 measured).
+- **No timer.** Friction is a constant plus a share of the speed (98.9 u/s² + 0.356 × v), so a fast slide sheds fast and then
+  tails off; it ends at 125 hu/s (4.4 m/s). Slopes add gravity along them (downhill it speeds up).
+- **Steering:** short taps ignored, held input steers a little and costs speed, pushing against it costs a lot.
+- **Getting up:** letting go of crouch above 350 hu/s (12.25 m/s) **doesn't stand you up**: the slide goes on, with extra drag
+  (310 u/s²) until it's slow enough. Standing early (but not too early) is faster than sprinting.
+- **Crouching isn't instant:** the view goes down over **0.38 s** and back up over **0.22 s**, but the body's collision snaps to
+  crouched on the slide's first frame. (The look eases; the gameplay doesn't wait.)
+- **Out of it:** a jump keeps the speed (×0.94, at least 350 hu/s); jumping in the first 0.206 s throws the boost away (the
+  "deadslide"). Coyote time 0.2 s off an edge, and off an edge in a slide you keep the slide.
+- **Titanfall's lessons** (Respawn, the same movement's origin): the slide was nearly cut, then "people loved it"; a baseball slide
+  "looked wrong", so it became a John Woo knee slide, the gun tipped ~45° to show the pose; **the camera tilting *before* a wall-run,
+  as you jump toward the wall, "immediately improved the feel"**: anticipation shown before the move starts.
+  ([Game Developer: Titanfall's controls](https://www.gamedeveloper.com/design/designer-interview-getting-i-titanfall-i-s-controls-just-right),
+  [Apex Movement wiki: Slide](https://apexmovement.tech/wiki/tech/General_Tech%3EFundamentals%3ESlide%3EFundamental_Slide_Tech_Article),
+  [ApexRuntime](https://github.com/ixbh/ApexRuntime), `sheets/constants.tsv`)
+
+### The premature pose: what third-person Apex shows (frame by frame)
+Two third-person clips (`docs/refs/vee/slide/`; the clips in `~/Movies/CounterstanceRefs/apex/`): **with crouch held in the air, the
+legend pulls her knees up into a compact tuck and holds it all the way down** (Wraith, held for most of a second), so from behind
+you can see the slide coming before she lands; on contact she drops straight into it, one leg out, the other folded under, an arm
+out for balance, dust thrown back at the camera. The crouch in the air is the confirmation; nothing else is needed.
+
+### What our slide does now (js/movement.js, js/anims.js)
+The mechanics already follow Apex's numbers (GDD 1.8). **The animation is where it isn't smooth:**
+1. **One frozen pose** (`A.SLIDE`, `procStatic`), blended in over **0.06 s** (a 4-frame pop) and out over 0.12 s.
+2. **Nothing shows when it's armed in the air** (`slideArmed` changes no pose): the landing slide comes out of nowhere.
+3. **The pose doesn't respond** to speed, slope, steering or time. (Clyde's own slide, `mvSlide` in js/moves.js, gets lower and
+   leans back with speed and banks into turns: a start, but no entry, no tuck and no exit either.)
+4. **No entry:** no drop into it (the lead foot shooting out, the hips falling, the knee folding, a hand to the ground).
+5. **No exit:** standing up or running out of speed goes straight back to the run or the idle.
+6. **The camera is already good:** it drops 0.55 m (easing in ~0.17 s), widens 5°, and rolls into a steer.
+7. **Small differences from Apex:** our landing slides get the boost (Apex's don't); a tap stands her up at any speed (Apex keeps a
+   fast slide going). Both make ours a little more generous; neither is what feels rough.
+
+### Proposed: a slide in five parts (each from the evidence above)
+1. **The tuck (armed in the air):** the moment C arms the landing slide, she pulls her knees up and leans back a touch, one hand
+   reaching down, and holds it to the ground. The camera starts its drop in the air (Titanfall's lesson). Tap again to disarm: she
+   opens out.
+2. **The drop (the first ~0.1-0.15 s):** the lead leg shoots forward, the hips fall past the slide height and settle (the squash is
+   already there), the back knee folds under, the free hand plants and drags. The collision is crouched at once (Apex); only the look
+   eases.
+3. **The ride (alive, not frozen):** faster, lower and leaning further back, the hair and scarf streaming; downhill, more lean;
+   steering, a bank into the turn with the trailing hand dragging on the inside; a fine judder from the ground. **As it slows, she
+   rises a little toward a crouch**, so the end is visible before it comes.
+4. **The exits, each its own:** fast (a tap, or a jump): the folded leg pushes and she pops straight up into the run at the run's
+   speed, no stop; slow (it runs out): she rises through a crouch in ~0.22 s (Apex's crouch-out) and settles, the arms out and in
+   (2B); a jump: the push off the folded leg, into the tuck; an attack: the rising cut (`slideCut`, exists).
+5. **The blade and the sheath** (her own touch): drawn, the blade trails low behind her and **its tip drags on the ground**, the amber
+   scrape line and sparks coming off the steel instead of the heel; sheathed, her left hand pins the scabbard and the right trails its
+   fingertips through the grit.
+
+**Cancelling into it:** it can already start from a dash, a free state, a landing, an iai stance and an attack's recovery, but not
+inside an attack's cutting frames, and a press there is forgotten after 0.12 s. Proposed: a press that comes during those frames
+**waits** and fires on the first frame it can (a longer buffer), so it never feels eaten.
+
+**For the builder:** the body procedurally (Clyde's `mvSlide` is the pattern: speed, bank, judder), with the tuck as a pose over the
+air when `slideArmed`, and timed entry and exit layers; look with `dev/scenarios/moves.js --arg xray=1` from the side and from behind.
+
+## Open questions (round 3)
+
+1. **The pose itself:** her sketch (on her back, feet first, a baseball slide) or the knee slide (Titanfall's John Woo slide, nearer
+   to what Apex's legends do)? As options to pick from.
+2. **The blade dragging** its tip along the ground in sparks: yes?
+3. **Exactly Apex:** no boost on landing slides, and a fast slide that won't stand up on a tap? Or keep ours more generous?
 
 ## Open questions (round 2)
 

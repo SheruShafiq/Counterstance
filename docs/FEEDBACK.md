@@ -4,6 +4,13 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-09 (in chat): Vee's motion, round 3 (the slide)
+
+| # | The user | Status |
+|---|---|---|
+| FB-500 | "I like all the suggestions, especially the clothes, sound and ground giving way." (the charge's pressure in her legs) | **noted** all as options, VEE_MOTION §5 |
+| FB-501 | "I think let's next talk about slide? It's not as smooth as I'd like, I want you to do deep research on what makes Apex slide so good and it works exactly, how you can cancel into it at any point, how it transitions in and out of crouching, how the character prematurely poses to visually confirm that you will be sliding when you hit the ground etc etc etc etc" | **open** CS-207; researched (Apex measured, Titanfall's designers, third-person Apex frame by frame), VEE_MOTION §6; three questions asked |
+
 ## 2026-10-09 (in chat): Vee's motion, round 2 (the dash, the charged sprint, the high jump, the Wall's reference)
 
 | # | The user | Status |
