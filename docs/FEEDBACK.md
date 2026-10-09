@@ -11,6 +11,13 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-503 | "In the UI redesign session I loved the SFX you eventually made using the Hans Zimmer idea, I want a similar direction for SFX across the board, the interstellar, Hans Zimmer sound and feel, I want you to put together a small revamp of some of our main sounds in the game and figure out what they'd sound like with that new direction" | **open** CS-228: a listening booth (`dev/ui/score.html`), eight big moments as Now and Score in three characters, nothing in the game yet. Questioned "across the board": scoped to the big beats |
 | FB-504 | "If it helps some of my favourite composers are hans zimmer, Hiroyuki Sawano, love me a good double bass you know something like Bowed contrabass." | **open** CS-228: a third character, Contrabass (bowed basses under the chords and braams, Sawano's spiccato ostinato into a wave, a bowed tremolo on the charge) |
 
+## 2026-10-09 (in chat): Vee's motion, round 4 (the charge jump, the dive, the basic chain)
+
+| # | The user | Status |
+|---|---|---|
+| FB-503 | "Alright let's do charge jump. dive and dive landing now" | **open** CS-207; VEE_MOTION §7 (Pitou's coil, the dive alive, the wife's landing drawing) |
+| FB-504 | "I also want to talk about her basic attack chain, I also want something 2B inspired there, how 2B throws her sword around. And like Sephiroth we can also do more impaling forward thrusts and spin around with extended sword?? Or do flurry attacks by making it smaller and using it like a knife? Do u see the ideas here?" | **open** CS-207; VEE_MOTION §8 (2B's crossover attacks studied, Sephiroth researched); how the length is picked and which throw asked |
+
 ## 2026-10-09 (in chat): Vee's motion, round 3 (the slide)
 
 | # | The user | Status |

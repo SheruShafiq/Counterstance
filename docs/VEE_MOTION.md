@@ -386,6 +386,106 @@ air when `slideArmed`, and timed entry and exit layers; look with `dev/scenarios
    slides get the boost and a tap stands her up at any speed. **If the slide ever feels too strong,** the two Apex rules to bring in
    are: no boost on a landing slide, and no standing up above ~12 m/s (the slide carries on with extra drag).
 
+## 7. The charge jump, the dive, the dive landing (round 4)
+
+**The user, 2026-10-09:** "Alright let's do charge jump. dive and dive landing now". The sketches (sheets 3 and 4): the charge jump,
+a low coil, "check Nefer Pitou"; the dive from two angles (from the front and below, the legs split wide; from the side, knees drawn
+up); the dive landing (`dive-land-closeup.jpg`, the user's wife's drawing); "Dive recovery is all perfect".
+
+**What exists (GDD 1.4, 1.6):** hold Space on the ground and a jump leaves on the release; a free charge, then tiers bought with Weight;
+the crouch deepens with the charge (`PROC_CROUCH`). The dive (hold C in the air) is one frozen pose (`A.DIVE`: both hands on the hilt,
+the point straight down, both knees drawn up), its effects starting only once you dive. The landing kneels with the blade buried
+point-first (`A.HERO_BURIED`); holding C charges the second wave; the pull-out is approved.
+
+### The charge jump: Pitou's coil, Superman's launch
+**What Pitou does** (`docs/refs/vee/jump/ref-pitou-coil.jpg`): she drops into a **deep squat, the knees wide and high, the hands
+planted on the ground between the feet**, the head low between the knees (a cat's crouch, all of her folded into one compact shape);
+then the camera goes tight on the thighs as the ground cracks under them; then the launch.
+**On Vee:**
+- **The coil:** the Pitou squat, deeper with each tier; the free hand flat on the ground; drawn, the blade's point stabbed into the
+  ground beside her as a lever (the same planted blade as her wife's landing drawing); sheathed, both hands down, the scabbard up behind.
+- **The pressure:** the same language as the charged sprint's load (settled, §5: the clothes, the sound, the ground giving way, the
+  strain, the light), so every charge in her kit speaks one language.
+- **The launch:** Superman's rise (§5): straight, arms down, toes pointed, the ring of dust left on the ground; open out at the top.
+- **One thing to protect:** the two charges must read apart at a glance. **The sprint's load is a sprinter in the blocks** (one foot
+  back, the weight thrown forward, horizontal); **the jump's coil is the Pitou squat** (knees wide, hands down, vertical). Different
+  shapes, so you always know which you're charging.
+
+### The dive
+**The sketch:** from the front and below, the legs split wide (one down, one out); from the side, the knees drawn up, falling. The
+user can't draw it as they'd like; the wife's redraw is coming.
+**Now:** one frozen pose (the slide's problem again: §6). **Proposed:** a **drop into it** (the body pitches over, the blade swings
+point-down in ~0.1 s) and **a fall that's alive**: faster, tighter and more vertical, the hair, scarf and trousers streaming straight
+up, the blade's point leading. From the play camera (behind and above) the readable shape is the blade's line pointing down and the
+legs: the split from the sketch reads better from above than both knees up. The settled rule stays: the effects only start once she
+dives.
+
+### The dive landing
+**The wife's drawing:** on one knee, the other foot planted, a fist on the ground, the blade planted upright beside her, the head
+bowed, a ghost of the descent behind her (the arc she came down). That is what exists now (kneeling, the blade buried), sharpened:
+the line of the back bent over the knee, the fist planted, the blade the upright counterweight. **Proposed:** match the drawing's shape
+(the fist down, the head bowed, the blade vertical beside her rather than in front), keep the impact, the wave and the approved
+pull-out exactly as they are (rule 12).
+
+## 8. The basic attack chain (round 4)
+
+**The user, 2026-10-09:** "I also want to talk about her basic attack chain, I also want something 2B inspired there, how 2B throws
+her sword around. And like Sephiroth we can also do more impaling forward thrusts and spin around with extended sword?? Or do flurry
+attacks by making it smaller and using it like a knife? Do u see the ideas here?"
+
+**Yes, and they fit together:** the blade that grows (§1, settled: each move its own length) makes these three one system: **long**
+for Sephiroth's impaling thrusts and extended spins, **short, a knife,** for a flurry, **thrown** for 2B's flourish.
+
+**What exists (GDD 3.1):** one button; the string is 1 the draw (horizontal), 2 the return (a rising backhand), 3 the thrust (long and
+narrow, pierces a line), 4 the wheel (the body turns once, hits all round), 5 the fall (a hop and a slam, the ink frame). Out of a dash,
+a sprint, a slide and the air, each its own attack; holding attack is the charged attack (3.2); no heavy button (3.3). **The thrust
+and the wheel are already Sephiroth's two ideas:** they only need their lengths.
+
+**What 2B does** (`docs/refs/2b/NOTES.md` §5-6; the crossover attacks, `docs/refs/vee/attacks/`):
+- The rhythm: ~3 frames of wind-up, 6-7 of swing, 8-14 of follow-through; ~20 frames hit to hit; no dead holds in the string.
+- Each cut changes plane (flat, rising, falling): the string draws a sphere round her, never one line repeated.
+- **The weapon leaves her hand:** in her two-weapon combos the second sword flies out in wide arcs around her and cuts on its own
+  while her body poses; a weapon is thrown to stand planted in the ground, she swings round it and kicks off it, and it comes back;
+  her spins keep the blade at full stretch on a long radius; between swings the weapon is parked on her shoulder or back.
+- Heavy is a held top and a fast fall, the hips leading the blade by 10-15 frames.
+
+**What Sephiroth does** (FF7 Rebirth): played, square and triangle chain into branching finishers (Pierce, a thrust; Sword Dance);
+as the boss, Skewer (a stab), Zanshin (three waves off one swing), Octaslash (eight quick cuts). His character is economy: one hand,
+the body barely moving, the long blade doing the work. ([mp1st](https://mp1st.com/news/final-fantasy-7-rebirth-how-to-beat-sephiroth-in-3d-brawler),
+[esports.gg: the Nibelheim demo](https://esports.gg/news/gaming/ff7-rebirth-demo-fall-of-a-hero-in-nibelheim),
+[Game Guides: Sephiroth](https://gamerguides.com/final-fantasy-vii-rebirth/guide/walkthrough/chapter-14/sephiroth-boss-guide))
+
+**The question that decides it: how does she pick the length, with one button?** Options:
+- **A. Distance decides** (my recommendation): an enemy close, the blade shrinks and the string becomes a knife flurry (Octaslash's
+  eight quick cuts); at normal range, the string as now; far, the blade grows and she impales from out of reach (Skewer, Pierce);
+  surrounded, the wheel at full length. The player chooses by where they stand (rule 6 holds), nothing new to press, which matters on the
+  phone. (Clyde's aiming prototype picked the same idea, "distance decides", 2026-10-07.)
+- **B. Rhythm decides:** a pause in the string switches to the other branch (a pause combo, DMC and Bayonetta; GDD 3.2b's just-time
+  continuations are the start of it).
+- **C. Both:** distance picks the length, a pause picks the branch.
+
+**The throw, three kinds** (which is "2B throwing her sword around"?):
+- **a. Let go and catch:** in a spin she lets the hilt go, the blade turns in the air round her hand and she catches it, sometimes in a
+  reverse grip (her `reverse` flourish exists). Real, elegant, no new rule.
+- **b. Planted:** she throws it point-first into an enemy or the ground, dashes to it, swings round it and kicks off, and pulls it out
+  (2B's planted weapon). Physical, very 2B.
+- **c. A boomerang:** it spins out through a line of enemies and comes back to her hand. The most spectacular, but it needs a rule for
+  why it returns (the growing blade's own "organic" nature could be that rule).
+
+**Concerns:**
+- **Two blades' worth of 2B:** her flying second sword is half her look. Vee has one blade; the throw (a, b or c) is how one blade
+  gets that freedom.
+- **Reach is gameplay** (§1): a long thrust from out of reach is strong; it needs its wind-up (2B's held top) so it can be read and
+  parried in co-op and by enemies.
+- **The approved string:** the five cuts were built as "pass 1 ... details PROPOSED in play", so they can change, but anything the user
+  liked in play (the fall's slam, the ink frame) stays.
+
+## Open questions (round 4)
+
+1. **How the length is picked:** A (distance), B (rhythm) or C (both)?
+2. **The throw:** a (let go and catch), b (planted, swing round it), c (a boomerang), or a mix?
+3. **The dive's pose:** the legs split (your sketch, reads from above) instead of both knees up (now)?
+
 ## Open questions (round 2)
 
 1. ~~The standing charge~~: the backstep becomes the load (settled 2026-10-09).
