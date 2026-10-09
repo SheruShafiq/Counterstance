@@ -588,13 +588,57 @@ for the string. **It fits three things already settled:**
 reversed blade should look like it costs her (the strain, then the spin back). And the first attack out of reverse grip must not be
 slower than now (the spin back is fast, inside the first cut's wind-up).
 
-## Open questions (round 5)
+### Settled (2026-10-09)
+1. **The blade meets the blow,** as proposed ("Yeah love that").
+2. **The reverse grip** as her stance in combat: sheathed out of combat, reverse grip in combat, the forward grip once she attacks
+   ("Yeah I love that").
+3. **The rush is not the Wall's follow-up** ("No maybe that could be a potential counter or something, idk"): kept as an idea for a
+   Counter (CS-207 / the Counters' design), nothing tied to the Wall.
+4. **The split,** as proposed ("Yeah would love that").
 
-1. **The blade meets the blow** as proposed (planted feet, the pose from the blow's direction, no reset, the trail drawing the figure)?
-2. **The reverse grip as her drawn walk and ready stance** in combat (sheathed out of combat, reverse in combat, forward once she attacks)?
-3. **Send the longer Daki scene** (a file or a link), and **the wife's reverse-grip drawing** when it's ready.
-4. **The rush after a Wall:** a press in a short window after the Wall becomes the rush up its line to the source, the trail hanging behind her?
-5. **The split:** long straight blows met edge-on split along their line, the halves past her, the sparks streaming on with the blow?
+### The longer fight (2026-10-09)
+Two more recordings, 21 s and 30 s, a higher-quality cut of the same fight (`~/Movies/CounterstanceRefs/demonslayer/fight-*.mov`;
+`docs/refs/vee/parry/ref-fight-*.jpg`). New in them:
+- **The calm parry** (`ref-fight-calm.jpg`): with the lighter lashes he stands almost still, the blade low, and the sashes burst into
+  sparks off small turns of the blade; the effort grows only with the blow. For Vee: **light blows take the wrist and the blade, heavy
+  ones the whole body** (the texture from the blow's weight, rule 1); a fast light barrage should look effortless, which is mastery.
+- **The beat before the big move:** a still wide shot, her face, a white flash frame, then the flame rush: a silence before the
+  spectacle (the GDD's presentation grammar already has the silence before the clang).
+- **Running along her attack:** he runs up a sash itself to reach her; and a dodge leaves blue rings in the air where he was. Noted for
+  later (a movement idea and a dodge read), not this pass.
+
+## 10. The wife's pages (2026-10-09)
+
+**The user:** "my wife got tired bless her should couldnt redo all my sketches, so I guess we go with what we have. She did try to
+convey a very special idle we want, it's a dance she does all the time and she tried to explain it in the drawing, I'll also try to
+record her doing it to further help pulling it off and she tried to refine I think two of my poses." (`docs/refs/vee/wife/`)
+
+### Page 1: the idle and the walk, refined (`wife-1.jpg`)
+- **Idle ①, a sequence:** the blade upright by her head → the blade crossing down her body into the scabbard at her left hip (the
+  sheathe) → standing sheathed, the weight on the back leg, the hand at the hip → **breathing** (two figures, the chest falling and
+  rising). This is the start of the idle ladder (§3), in the order proposed.
+- **Idle ②, leaning on the sword:** "Slight lean back to portray putting weight on the sword. Head slightly bent forward. One arm
+  straight and on the sword handle. Other arm bent at the elbow with hand placed on the sheath." The blade is out and planted; the
+  free hand rests on the empty scabbard. (Her version replaces the sheathed lean proposed in §3.)
+- **The walk** (headed "Sheathed", but drawn with the blade out): ① the blade held up over her shoulder pointing forward, walking up a
+  slope; ② **the blade held behind her in reverse grip, standing up along the back of her forearm** (the close-up shows the grip), →
+  **the parry: the reversed blade brought across in front of her chest.** "Sword held behind VEE at all times while walking. ↳ Load of
+  the sword being carried by forearm muscles and triceps." That is the reverse-grip stance (§9, settled) and the drawn walk (§4): the
+  blade shows behind her from the play camera, and the weight is in the forearm and the back of the arm.
+
+### Page 2: her dance (`wife-2.jpg`)
+**The steps:** standing → the arms bent, hands up near the shoulders → swaying side to side; **the shoulders** alternating (one up and
+forward, the other back, then swap); **the torso** rocking left and right from the waist like a pendulum; **the neck** short: the head
+pushed slightly forward and the chin tucked down. Her notes: "Hips and shoulders move parallel to one another. Legs stay facing forward
+and barely sway with the hips. Head slightly extruded forward, while chin moves closer to chest. Making neck appear shorter. ↳ held
+constant while dance animation is active."
+**Why it will read:** it's the exact opposite of her elegance. Elegant Vee is contrapposto (the hips and shoulders tilting *against*
+each other, §0); dancing Vee tilts them *together*, the whole torso rocking as one block, the neck tucked: it reads as silly and cute
+at once, which is the goofy side the user asked for (§0). It reads from behind too (the shoulders and the rocking torso are big shapes;
+the play camera sees her back).
+**Where it lives:** the goofy end of the idle ladder (§3), rare (one in ten, §0). In co-op, a natural one to do near Clyde.
+**The recording:** the user will try to film her doing it; the rhythm and the size of the sway are what the drawing can't give.
+(The filming advice below applies: fitted clothes, a plain wall, from behind and the side, slow motion.)
 
 ## Recording the user (2026-10-09)
 
