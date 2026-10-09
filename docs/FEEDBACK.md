@@ -4,6 +4,12 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-09 (in chat): the trial options cleaned up
+
+| # | The user | Status |
+|---|---|---|
+| FB-473 | "Also cleanup trial options, none of Vee's new poses are great and Clyde's new shotgun build is fully approved soo.... yeah, clean it up.." | **built** (Vee's half, this session): the Charged sprint row and the sword-arm-back and Naruto versions deleted, the sprinter's form stays as the one rush, its pose open (CS-207); **handed to the CS-222 session** (Clyde's half): the shotgun is Clyde, the kit row and the gun kit's code to go; the Parry darkness row is the last Try row: asked whether "half as long" is the pick |
+
 ## 2026-10-08 (in chat, afternoon): Vee's sprint, the references
 
 | # | The user | Status |

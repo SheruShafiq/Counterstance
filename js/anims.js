@@ -364,7 +364,6 @@ const GAITS = [
   { v: 17, A: 0.3, duty: 0.17, lift: 0.46, over: 0.28, bob: -0.04, fly: 0.06, hy: -0.08, off: -0.24 },
   { v: 30, A: 0.4, duty: 0.17, lift: 0.5, over: 0.32, bob: -0.03, fly: 0.07, hy: -0.08, off: -0.26 },
 ];
-const rushStyle = () => (typeof Variant !== 'undefined' && Variant.defs.veeRush ? Variant.get('veeRush') : 'sprint'); // (Try options → Vee → Charged sprint)
 const _gait = {};
 function gaitAt(v) {
   const G = GAITS; let a = G[0], b = G[0], u = 0;
@@ -425,35 +424,26 @@ function procRun(e, out) {
 // extreme sprint": RESEARCH "Anime high-speed runs", the references). The torso one line from the push-off foot to the head, ~36°
 // forward, the head up and looking ahead; the rear leg straight behind at toe-off and the lead knee driven high and forward (the gait
 // table's rush rows); the arms bent at the elbow and pumping straight front and back, opposite the legs (each hand a point in the
-// chest's frame, so the pump is a line beside the body, not a swing round it); the toes pointed behind, the feet flat ahead; the
-// pelvis dropping on the swinging side; dust off the push-off foot; the fast steps the user loved; afterimages at speed.
-//   'sprint'  both arms pump; the blade carried streaming back from the fist as it swings
-//   'blade'   the sword arm trails straight back with the blade streaming (Naruto's arm), the free arm pumps
-//   'naruto'  the last pose (both arms and the blade straight back, the chest pitched 48°), kept to compare
+// chest's frame, so the pump is a line beside the body, not a swing round it), the back elbow up behind the shoulder; the blade
+// streaming back from the fist; the toes pointed behind, the feet flat ahead; the pelvis dropping on the swinging side; dust off the
+// push-off foot; the fast steps the user loved; afterimages at speed. (The Try row of 2026-10-08 went with the cleanup of 2026-10-09:
+// "none of Vee's new poses are great": the sword-arm-back and Naruto versions deleted; this one stays as the rush, its pose still open, CS-207.)
 function procRush(e, out) {
-  procRun(e, out); const st = rushStyle(), sp = Math.hypot(e.vx, e.vz), k = clamp01((sp - MV.SPRINT) / 5), sw = Math.cos(e.runPhase); // k: eased in as the rush builds; sw +1: the right foot forward, the left arm leads
-  const want = {};
-  if (st === 'naruto') Object.assign(want, { hy: -0.1, lean: d2r(48), cYaw: 0, rR: 0.52, aR: d2r(168), yR: -0.12, bY: d2r(180), bP: d2r(14), bR: d2r(90), grip: 0, rL: 0.52, aL: d2r(-168), yL: -0.12 });
-  else {
-    // a pumping arm: lead +1 forward (the fist before the chest at chin height, the elbow down), −1 back (the hand behind the hip, the elbow high)
-    // (e: the elbow's turn about the shoulder-to-hand line: the back-swinging arm's elbow up behind the shoulder, as the references', not hanging)
-    const pump = (lead, side) => { const f = 0.08 + 0.26 * lead, r = 0.16 * side, y = lerp(-0.46, -0.1, (lead + 1) / 2); return { r: Math.hypot(f, r), a: Math.atan2(r, f), y, e: side * 1.5 * clamp01(-lead) }; };
-    const L = pump(sw, -1); Object.assign(want, { hy: -0.14, lean: d2r(36), grip: 0, bR: d2r(90), rL: L.r, aL: L.a, yL: L.y, eL: L.e });
-    if (st === 'blade') Object.assign(want, { rR: 0.5, aR: d2r(168), yR: -0.14, bY: d2r(180), bP: d2r(12), eR: 0 });
-    else { const R = pump(-sw, 1); Object.assign(want, { rR: R.r, aR: R.a, yR: R.y, bY: d2r(180), bP: d2r(-12 + 14 * sw), eR: R.e }); } // the blade streams back from the fist: level behind her when the arm is back, dipping below the shoulder as the fist comes forward (never up past her head like a flag)
-  }
+  procRun(e, out); const sp = Math.hypot(e.vx, e.vz), k = clamp01((sp - MV.SPRINT) / 5), sw = Math.cos(e.runPhase); // k: eased in as the rush builds; sw +1: the right foot forward, the left arm leads
+  // a pumping arm: lead +1 forward (the fist before the chest at chin height, the elbow down), −1 back (the hand behind the hip, the elbow high:
+  // e turns the elbow about the shoulder-to-hand line)
+  const pump = (lead, side) => { const f = 0.08 + 0.26 * lead, r = 0.16 * side, y = lerp(-0.46, -0.1, (lead + 1) / 2); return { r: Math.hypot(f, r), a: Math.atan2(r, f), y, e: side * 1.5 * clamp01(-lead) }; };
+  const L = pump(sw, -1), R = pump(-sw, 1);
+  const want = { hy: -0.14, lean: d2r(36), grip: 0, bR: d2r(90), rL: L.r, aL: L.a, yL: L.y, eL: L.e, rR: R.r, aR: R.a, yR: R.y, eR: R.e, bY: d2r(180), bP: d2r(-12 + 14 * sw) }; // the blade streams back from the fist: level behind her when the arm is back, dipping below the shoulder as the fist comes forward (never up past her head like a flag)
   for (const c in want) out[c] = lerp(out[c], want[c], k);
-  if (st === 'naruto') out.cYaw = lerp(out.cYaw, 0, k) + out.yaw * -0.3 * (1 - k);
-  out.hdP = -out.lean * (st === 'naruto' ? 0.62 : 0.72); out.hdY = 0; // the head up, the eyes ahead
-  if (st !== 'naruto') { // the feet and the pelvis (Clyde's channels, CS-207): toes down behind, flat ahead; the swinging side's hip drops
-    out.tR = clamp(-out.fRz * 1.4, -0.25, 0.75) * k; out.tL = clamp(-out.fLz * 1.4, -0.25, 0.75) * k;
-    out.pR = -(out.fRy - out.fLy) * d2r(14) * k;
-  }
+  out.hdP = -out.lean * 0.72; out.hdY = 0; // the head up, the eyes ahead
+  out.tR = clamp(-out.fRz * 1.4, -0.25, 0.75) * k; out.tL = clamp(-out.fLz * 1.4, -0.25, 0.75) * k; // the feet (Clyde's channels, CS-207): toes down behind, flat ahead
+  out.pR = -(out.fRy - out.fLy) * d2r(14) * k; // the swinging side's hip drops
   if (k > 0.6 && e === Player && Settings.get('motionFx') > 0) {
     if (Time.real - (e.rushGhostAt ?? -9) > 0.05) { e.rushGhostAt = Time.real; FX.ghost(e, '#e8f2ff', 0.22 * Settings.get('motionFx'), 0.16); } // afterimages at speed
-    if (st !== 'naruto' && e.J) { // dust off the push-off foot, the moment it leaves the roof (the references' "pro tip 3")
-      const g = gaitAt(sp), R = footAt(e.runPhase, g), L = footAt(e.runPhase + Math.PI, g), was = e.rushDown || (e.rushDown = { R: true, L: true });
-      for (const [key, foot, j] of [['R', R, e.J.ftR], ['L', L, e.J.ftL]]) { const down = foot[2] >= 0; if (was[key] && !down && e.onGround) FX.dust(j.x, e.y, j.z, Math.round(3 * Settings.get('motionFx')), { dir: [-e.vx / sp, -e.vz / sp], speed: 2.5, size: [0.1, 0.24] }); was[key] = down; }
+    if (e.J) { // dust off the push-off foot, the moment it leaves the roof (the references' "pro tip 3")
+      const g = gaitAt(sp), Rf = footAt(e.runPhase, g), Lf = footAt(e.runPhase + Math.PI, g), was = e.rushDown || (e.rushDown = { R: true, L: true });
+      for (const [key, foot, j] of [['R', Rf, e.J.ftR], ['L', Lf, e.J.ftL]]) { const down = foot[2] >= 0; if (was[key] && !down && e.onGround) FX.dust(j.x, e.y, j.z, Math.round(3 * Settings.get('motionFx')), { dir: [-e.vx / sp, -e.vz / sp], speed: 2.5, size: [0.1, 0.24] }); was[key] = down; }
     }
   }
   return out;
