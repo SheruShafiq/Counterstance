@@ -14,6 +14,7 @@
   // (its modes' balance flattened, so no one mode rings on alone: a struck katana's lowest pair otherwise held its tail as one tone)
   const flat = (bank) => bank.map(([f, d, a]) => [f, d, Math.sqrt(a)]);
   const zing = (f0, damp, sec, ms = 0.2) => nrm(modes(contact({ ms, hard: 0.9, rough: 0.3 }), flat(MAT.blade(f0, damp)), sec));
+  const dark = (f0, damp, sec, ms = 0.3) => nrm(svf(modes(contact({ ms, hard: 0.6, rough: 0.2 }), MAT.blade(f0, damp).filter(([f]) => f < 4000), sec), { type: 'lp', f: 3500, q: 0.6 }));
 
   // ── bladeDrag: the tip scraping the roof, as a seamless loop (audio.js holds it while the slide calls it, its level and top following
   // the speed). Hot and gritty: steel chattering on stone (hundreds of micro-contacts, each a tiny damped ring of the blade and a chip),
@@ -39,13 +40,13 @@
           const v = b * ex[i] + c1 * y1 + c2 * y2; y2 = y1; y1 = v; y[i] += v; } } return nrm(y); };
     putPair(out, bow, 0, { gain: 0.45, common: 0.5 });
     // the light running up the edge: a bright band of air sweeping up with the growth
-    putPair(out, () => burst(dur + 0.1, (t) => 1800 + 7000 * clamp(t / dur, 0, 1), 1.2, dur * 0.7, 0.12), 0, { gain: 0.6, common: 0.3 });
+    putPair(out, () => burst(dur + 0.1, (t) => 1200 + 2600 * clamp(t / dur, 0, 1), 0.8, dur * 0.7, 0.12, 'pink'), 0, { gain: 0.6, common: 0.3 });
     // growth: a creak of tiny crystalline ticks, quickening
     putPair(out, () => { const y = new Float32Array(D.N(dur + 0.05)); let t = 0.02; while (t < dur) { const x = modes(contact({ ms: 0.06, hard: 0.95 }), MAT.trinket(rr(3200, 6500), 0.12), 0.05), o = D.N(t); for (let i = 0; i < x.length && o + i < y.length; i++) y[o + i] += x[i] * rr(0.3, 1); t += rr(0.012, 0.04) * (1 - 0.6 * t / dur); } return nrm(y); }, 0, { gain: 0.22, common: 0 });
     // the lock: it reaches its length (a clean strike of the full blade, damped, and a soft weight under it)
     put(out, zing(f0 * fall, 0.18, 0.6, 0.1), dur, { gain: 0.3, width: 0.4 });
     putPair(out, () => boom(0.4, { at: 0.02, d: 0.12, lo: 160, hi: 320 }), dur, { gain: 0.25 * g, common: 0.4 });
-    return finish(room(out, { amt: 0.18, tail: 0.5 }), -6); });
+    room(out, { amt: 0.18, tail: 0.5 }); out.L.set(svf(out.L, { type: 'lp', f: 7000, q: 0.6 })); out.R.set(svf(out.R, { type: 'lp', f: 7000, q: 0.6 })); return finish(out, -6); });
 
   // ── bladeThrow: the blade leaves her hand spinning. The flick of the release (cloth, the hand), then the spin: the blade's air pulsing
   // with each turn (an aeolian whose speed rises and falls with the rotation), pulling away (quieter, darker, off to one side) ──
@@ -84,22 +85,23 @@
 
   // ── vDraw: the draw from her hip. Steel sliding out of the lacquered mouth (a band rising as it speeds up, the edge chattering on the
   // wood), the blade clearing the scabbard (it rings, lightly: the "shing"), the air it cuts on the way out ──
+  // (2026-10-09, the user: "every like 10 seconds or so an extremely loud screeching sound is playing": her idle draws and sheathes,
+  // whose slide was a narrow band sweeping 2-6 kHz and whose ring was brightened. Now a soft, low hiss and a dark, short ring)
   D.def('vee_draw', () => { const sl = rr(0.09, 0.13), out = canvas(sl + 0.8), f0 = rr(500, 580);
-    putPair(out, () => burst(sl + 0.02, (t) => 2200 + 4200 * clamp(t / sl, 0, 1), 1.4, sl * 0.6, 0.05), 0, { gain: 0.45, common: 0.6 });
+    putPair(out, () => burst(sl + 0.02, (t) => 900 + 1300 * clamp(t / sl, 0, 1), 0.6, sl * 0.6, 0.05, 'pink'), 0, { gain: 0.4, common: 0.6 });
     putPair(out, () => nrm(grains(sl, 22, () => modes(contact({ ms: 0.08, hard: 0.9, rough: 0.3 }), MAT.wood(0.3, 0.3), 0.02).map((v) => v * rr(0.2, 1)), { decay: 0 })), 0, { gain: 0.25, common: 0.2 });
-    put(out, zing(f0, 0.15, 0.4, 0.06), sl, { gain: 0.24, width: 0.3 });
-    put(out, burst(0.04, rr(5000, 8000), 1.2, 0.001, 0.02), sl, { gain: 0.2 });
+    put(out, dark(f0, 0.12, 0.35, 0.3), sl, { gain: 0.18, width: 0.3 });
     putPair(out, () => nrm(aeolian({ dur: 0.16, vmax: 22, thick: 0.007, strips: 5, v: (u) => Math.pow(Math.sin(Math.PI * u), 1.4) })), sl, { gain: 0.3, common: 0.3 });
     return finish(room(out, { amt: 0.12, tail: 0.35 }), -6); });
 
   // ── vSheathe: the blade home at her hip. The slide in (the band falling as it slows, the wood's chatter) and the seat: the guard against
   // the scabbard's mouth, wood and metal at once, a click with a little weight; the blade's last ring choked by it ──
   D.def('vee_sheathe', () => { const sl = rr(0.1, 0.15), out = canvas(sl + 0.5), f0 = rr(500, 580);
-    putPair(out, () => burst(sl + 0.02, (t) => 5200 - 3000 * clamp(t / sl, 0, 1), 1.4, 0.004, sl * 0.9), 0, { gain: 0.38, common: 0.4 });
+    putPair(out, () => burst(sl + 0.02, (t) => 2000 - 900 * clamp(t / sl, 0, 1), 0.6, 0.004, sl * 0.9, 'pink'), 0, { gain: 0.35, common: 0.5 });
     putPair(out, () => nrm(grains(sl, 18, () => modes(contact({ ms: 0.08, hard: 0.9, rough: 0.3 }), MAT.wood(0.3, 0.3), 0.02).map((v) => v * rr(0.2, 1)), { decay: 0 })), 0, { gain: 0.22, common: 0.2 });
     put(out, nrm(strike('wood', { ms: 0.4, hard: 0.75, rough: 0.2, sec: 0.15, args: [0.6, 0.5] })), sl, { gain: 0.55 });
     put(out, nrm(strike('trinket', { ms: 0.1, hard: 0.95, rough: 0.1, sec: 0.2, args: [rr(2600, 3400), 0.35] })), sl + 0.001, { gain: 0.35 });
-    put(out, zing(f0, 0.1, 0.3, 0.2), sl, { gain: 0.12, width: 0.4 });
+    put(out, dark(f0, 0.08, 0.25, 0.3), sl, { gain: 0.1, width: 0.3 });
     putPair(out, () => boom(0.3, { at: 0.015, d: 0.06, lo: 220, hi: 420, slap: 0.8 }), sl, { gain: 0.3, common: 0.5 });
     return finish(room(out, { amt: 0.1, tail: 0.25 }), -6); });
 })();

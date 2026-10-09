@@ -2441,8 +2441,10 @@ const Sound = (() => {
     bladeThrow: { own: 'vee_throw', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.014 },
     bladeImpale: { own: 'vee_impale', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.03879 },
     bladeCatch: { own: 'vee_catch', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0134 },
-    vDraw: { own: 'vee_draw', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.008 },
-    vSheathe: { own: 'vee_sheathe', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0162 },
+    // (the draw and the sheathe brought well down, 2026-10-09: her idle draws them every ~8 s and the user heard "an extremely loud
+    // screeching sound"; `soft` (an idle one) a whisper)
+    vDraw: { own: 'vee_draw', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0045, k: (o) => (o.soft ? 0.35 : 1) },
+    vSheathe: { own: 'vee_sheathe', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.006, k: (o) => (o.soft ? 0.35 : 1) },
     bladeDrag: { own: 'vee_drag', vs: [{ o: {}, n: 1 }], pick: () => 0, ref: () => 0.014, loop: true }, // (held by dragTick, never played by deepPlay)
   };
   const DEEP_NAME = { swing: 'swing', hit: 'hit', land: 'land', enemyDeath: 'death' }, deepTakes = new Map(), deepLast = new Map(), deepN = {}, deepWant = new Set(); let deepQ = [], deepBusy = false;
@@ -2511,7 +2513,7 @@ const Sound = (() => {
       src.connect(lp); lp.connect(g); g.connect(out('sfx', 0)); src.start(t, crand(0, T[0].b.duration)); drag = { src, lp, g, base: DEEP.bladeDrag.ref() / Math.max(1e-6, T[0].loud), last: t };
       const watch = setInterval(() => { if (!drag || now() - drag.last > 1) { if (drag) { try { drag.src.stop(); } catch (e) { /* stopped */ } drag = null; } clearInterval(watch); } }, 500); }
     drag.last = t; const p = drag.g.gain; p.cancelScheduledValues(t); p.setTargetAtTime(drag.base * (0.25 + 0.75 * k), t, 0.03); p.setTargetAtTime(0, t + 0.16, 0.05);
-    drag.lp.frequency.setTargetAtTime(2500 + 9000 * k, t, 0.05); deepN.bladeDrag = (deepN.bladeDrag || 0) + 1;
+    drag.lp.frequency.setTargetAtTime(1800 + 4200 * k, t, 0.05); deepN.bladeDrag = (deepN.bladeDrag || 0) + 1;
   }
   function say(name, o = {}) {
     if (!ok()) return; if (name === 'bladeDrag') return dragTick(o); bedHook(name, o); if (deepPlay(name, o)) return; const e = SFX[name]; if (!e) return; const classic = classicOn() && !OWN.has(name);
