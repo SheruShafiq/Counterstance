@@ -2422,8 +2422,8 @@ const Sound = (() => {
   }
   const baking = () => !!bakeCap || Settings.get('bakeSfx') === false;
   // ── the deep kit's sounds (CS-228). The user, 2026-10-09, on the booth: "I love the new sounds, especially the sound through air,
-  // THIS, this is the depth I was looking for ... but I won't know until i play them in game". Pause → Try options → "Sounds": today's,
-  // or take A (deep-a.js) or B (Fable's, deep-b.js) in place of today's swing, hit, landing and enemy death. Each is rendered once into
+  // THIS, this is the depth I was looking for"; then, of takes A, B and C: "After extensive testing I like B the most". So take B
+  // (Fable's, js/deep-b.js) is the swing, the hit, the landing and the enemy's death (A and C deleted). Each is rendered once into
   // a few takes (js/deepkit.js computes the samples), one take per idle moment so no frame waits on it, and played as a buffer; until
   // a sound's takes exist, today's plays. Each is matched to how loud today's sounds (the loudest 400 ms, K-weighted, through this
   // chain: Deep.loudK, measured 2026-10-09), so a pick is about the sound, not the level; the swing then 5 dB over it (the user, trying
@@ -2450,7 +2450,7 @@ const Sound = (() => {
   const DEEP_NAME = { swing: 'swing', hit: 'hit', land: 'land', enemyDeath: 'death' }, deepTakes = new Map(), deepLast = new Map(), deepN = {}, deepWant = new Set(), deepVoices = new Map(), deepLastT = new Map(); let deepQ = [], deepBusy = false;
   // Vee's own are rendered ahead when her motion pass is on (Try options), otherwise on their first call (that one call silent)
   const veeOn = () => typeof Variant !== 'undefined' && !!Variant.defs.veeMotion && Variant.get('veeMotion') !== 'off';
-  const deepSet = () => (typeof Deep !== 'undefined' && typeof Variant !== 'undefined' ? { a: 'a', b: 'b', c: 'c' }[Variant.get('deepSfx')] || null : null);
+  const deepSet = () => (typeof Deep !== 'undefined' && Deep.DEFS.b_swing ? 'b' : null);
   // render the chosen set's takes, one per idle moment (a take is ~10-40 ms on a laptop)
   function deepPrepare(now = false) { // (now: render everything at once, for the checks: their clock is fixed, no idle moment comes)
     const set = deepSet(); if (!ctx || ctx instanceof OfflineAudioContext || typeof Deep === 'undefined') return;

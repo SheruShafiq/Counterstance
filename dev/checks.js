@@ -739,18 +739,18 @@ check('sfx', async () => {
   return { ok: !bad.length, data: { sounds: names.length }, detail: `${names.length} actions × New and Classic` + (bad.length ? ' · ' + bad.slice(0, 6).join(', ') : ', all play') };
 });
 
-// ── The rebuilt sounds (CS-228, 2026-10-09: "THIS, this is the depth I was looking for"): every recipe in both takes renders with
-// only finite samples, is heard, and isn't one clean tone's length of nothing; with Try options on A or B the game plays them ──
+// ── The rebuilt sounds (CS-228, 2026-10-09: "THIS, this is the depth I was looking for"; take B picked): every recipe renders with
+// only finite samples and is heard; the game plays take B; the fight bed starts on a hit ──
 check('deepSfx', async () => {
   const bad = [], names = Object.keys(Deep.DEFS), args = { swing: [{ cut: 0 }, { cut: 3, power: 2 }], hit: [{ power: 1 }, { power: 2.2 }], land: [{ v: 12 }, { v: 30 }], death: [{}] };
   for (const n of names) for (const o of args[n.split('_')[1]] || [{}]) { const c = Deep.render(n, 0, o); let pk = 0, nan = 0; for (const x of [c.L, c.R]) for (const v of x) { if (!Number.isFinite(v)) nan++; else if (Math.abs(v) > pk) pk = Math.abs(v); }
     if (nan) bad.push(`${n} ${nan} bad samples`); if (pk < 0.05) bad.push(`${n} silent`); }
-  const v0 = Variant.get('deepSfx'); Sound.init(); Variant.set('deepSfx', 'a'); Sound.deepPrepare(true);
-  const p0 = Sound.deepStats.played.hit || 0; Sound._force(true); Sound.say('hit', { power: 1 }); const played = (Sound.deepStats.played.hit || 0) - p0; Variant.set('deepSfx', v0); Sound._force(false);
-  if (!played && Sound.ctx && Sound.ctx.state === 'running') bad.push('the game did not play take A');
+  Sound.init(); Sound.deepPrepare(true);
+  const p0 = Sound.deepStats.played.hit || 0; Sound._force(true); Sound.say('hit', { power: 1 }); const played = (Sound.deepStats.played.hit || 0) - p0; Sound._force(false);
+  if (!played && Sound.ctx && Sound.ctx.state === 'running') bad.push('the game did not play take B');
   const b0 = Variant.get('fightBed'); Variant.set('fightBed', 'low'); Sound.bedPrepare(true); Sound._force(true); Sound.say('hit', { power: 1 }); const bed = Sound.bedStats; Sound._force(false); Variant.set('fightBed', b0);
   if (Sound.ctx && Sound.ctx.state === 'running' && !(bed.ready && bed.on && bed.energy > 0)) bad.push('the fight bed did not start on a hit');
-  return { ok: !bad.length, data: { recipes: names.length, ready: Sound.deepStats.ready }, detail: `${names.length} recipes render clean; takes ready ${Sound.deepStats.ready}; in game ${played ? 'plays take A' : 'not played (audio not running)'}; the fight bed ${bed.on ? 'starts on a hit' : 'not started'}` + (bad.length ? ' · ' + bad.join(', ') : '') };
+  return { ok: !bad.length, data: { recipes: names.length, ready: Sound.deepStats.ready }, detail: `${names.length} recipes render clean; takes ready ${Sound.deepStats.ready}; in game ${played ? 'plays take B' : 'not played (audio not running)'}; the fight bed ${bed.on ? 'starts on a hit' : 'not started'}` + (bad.length ? ' · ' + bad.join(', ') : '') };
 });
 
 // ── The dragon comes down where you ended up (CS-169, the user, 2026-10-02: "the dragon's final hit is always happening at my point

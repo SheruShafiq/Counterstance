@@ -13,10 +13,6 @@
 const Variant = {
   // id: { name, where (how to see it), opts: [[key, label, what it does]], coop: true if it changes the simulation (both players should match) }
   defs: {
-    // CS-228, 2026-10-09: the sounds rebuilt from the ground up (js/deepkit.js). The user, on the booth: "THIS, this is the depth I was
-    // looking for ... but I won't know until i play them in game". Today's stays the default until they pick
-    deepSfx: { name: 'Sounds: swing, hit, landing, enemy death', short: 'Sounds', group: 'both', onSet: () => Sound.deepPrepare(),
-      opts: [['off', 'Today\'s', 'the sounds as they are today'], ['a', 'New, take A', 'the rebuilt sounds, take A (Claude\'s): sharper, brighter hits'], ['b', 'New, take B', 'the rebuilt sounds, take B (Fable\'s): darker, weightier hits; landings in two beats'], ['c', 'New, take C', 'take B with what the four sound redesigns taught: the weight lands just after the crack, no hidden tone, wider, tails that overlap (the swing is B\'s)']] },
     // CS-228, 2026-10-09 ("Yeah go for it"): the redesigns never stop (a fight within 20 dB of its loudest 86-99% of the time; ours
     // 16-24%). A layer under the fight that rises with it and ducks under every tell (js/deep-bed.js)
     fightBed: { name: 'Fight bed: a layer under fights', short: 'Bed', group: 'both', onSet: () => Sound.bedPrepare(),

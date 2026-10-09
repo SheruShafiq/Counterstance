@@ -23,13 +23,8 @@ Turn it on: pause → Try options → Vee → **The motion pass** (off is today'
 - [ ] **The dive's landing:** your wife's pose (a knee down, a fist on the roof, the blade upright beside her). (The flash may hide it: say if it does.)
 - [ ] **Also in today's game, a fix:** the plummet (C in the air string) had ended in the knees' stumble since 10-05, so its ground pop never ran; it lands as itself again.
 
-## The sounds rebuilt: four everyday ones, two takes (2026-10-09; CS-228, FB-505, FB-506)
+## The fight bed (2026-10-09; CS-228)
 
-Run the dev server, open http://localhost:8765/dev/sound/booth.html, headphones on. Nothing in the game changed.
-- [ ] **Each row: Now, then A, then B** (each press is the next variation; tick ×6 to hear them in a run). Do A or B still sound like beeps? Which is closer, and what's missing?
-- [ ] **A few seconds of a fight** in each set: does it sound like a real fight now?
-- [ ] **The landing** is matched to today's, which is very quiet: should landings be louder?
-- [ ] **Take C** (pause → Try options → Sounds → New, take C): B with the four redesigns' lessons. Fight with B, then C: does C's hit land heavier (the weight just after the crack), does a fight feel fuller, does anything feel late?
 - [ ] **The fight bed** (Try options → Fight bed: Low, then Full): a layer under the fight that rises with it. Does it make fights feel bigger, or muddy? Can you still hear every enemy's glint before it strikes? Try it in co-op too.
 
 ## Clyde, only the shotgun now (2026-10-09; FB-480)

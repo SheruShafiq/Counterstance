@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sound Booth</title>
 <!-- CS-228, 2026-10-09: the deep kit's first four sounds against the game's. Now is the game today (its default, the classic set);
-     10-01 is the set rebuilt on 2026-10-01 (where it has the sound); A is deep-a.js, B is Fable's deep-b.js. Every take is
+     10-01 is the set rebuilt on 2026-10-01 (where it has the sound); B is Fable's deep-b.js, picked 2026-10-09 ("I like B the most"; A and C deleted). Every take is
      level-matched to Now (the loudest 400 ms), so the louder one never wins for being louder. Nothing here is in the game. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,11 +34,11 @@ button:disabled { opacity: 0.25; cursor: default; }
 <body>
 <main>
   <h1>Sound booth</h1>
-  <p class="sub">Four everyday sounds rebuilt from the ground up. <b>Now</b> is the game today, <b>10-01</b> the set rebuilt on 1 October, <b style="color:var(--amber)">A</b> and <b style="color:var(--amber)">B</b> the new takes (A mine, B Fable's). Every press plays the next variation; all are level-matched to Now. Headphones. Keys: 1–4 pick a row, Q W E R play Now, 10-01, A, B.</p>
+  <p class="sub">Four everyday sounds rebuilt from the ground up. <b>Now</b> is the game today, <b>10-01</b> the set rebuilt on 1 October, <b style="color:var(--amber)">B</b> the new take (Fable's), which the user picked on 2026-10-09 and the game now plays. Every press plays the next variation; all are level-matched to Now. Headphones. Keys: 1–4 pick a row, Q W E play Now, 10-01, B.</p>
   <div class="bar">
     <label class="lab"><input type="checkbox" id="rep"> ×6 at game pace</label>
     <span class="lab" style="margin-left:14px">A few seconds of a fight</span>
-    <button data-fight="now">Now</button><button data-fight="new">10-01</button><button data-fight="a" class="deep">A</button><button data-fight="b" class="deep">B</button>
+    <button data-fight="now">Now</button><button data-fight="new">10-01</button><button data-fight="b" class="deep">B</button>
   </div>
   <div id="status">Press anything to start (the takes render once, about a second).</div>
   <div id="rows"></div>
@@ -49,8 +49,7 @@ const Settings = { v: { volume: 0.85, rain: 0, sfxSpace: 0.3, bakeSfx: false, cl
 <script src="../../js/util.js"></script>
 <script src="../../js/audio.js"></script>
 <script src="../../js/deepkit.js"></script>
-<script src="../../js/deep-a.js"></script>
-<script src="../../js/deep-b.js" onerror="window.noB = true"></script>
+<script src="../../js/deep-b.js"></script>
 <script>'use strict';
 const TAKES = 6;
 // the four sounds: how the game plays each today (classic and the 10-01 set), the deep recipes' names and their arguments per take
@@ -73,27 +72,27 @@ async function prepare() {
   for (const r of ROWS) {
     // Now's loudness, through the game's chain offline (the mean over its takes)
     let ref = 0; for (let i = 0; i < TAKES; i++) { const b = await Sound._render(() => r.now(i), 2.5); ref += loud(b.getChannelData(0), b.getChannelData(1), b.sampleRate) / TAKES; }
-    for (const set of ['a', 'b']) { const name = `${set}_${r.k}`; if (!Deep.DEFS[name]) continue; bufs[name] = [];
+    for (const set of ['b']) { const name = `${set}_${r.k}`; if (!Deep.DEFS[name]) continue; bufs[name] = [];
       for (let i = 0; i < TAKES; i++) { const c = Deep.render(name, i, r.arg(i)); bufs[name].push(Deep.toBuffer(ctx, c)); gains[name + i] = ref / Math.max(1e-6, loud(c.L, c.R)); } }
   }
-  ready = true; status('ready · level-matched to Now' + (window.noB ? ' · B: Fable is still working on it' : ''));
+  ready = true; status('ready · level-matched to Now');
 }
 function playDeep(name, i, at = 0) { const ctx = Sound.ctx, s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = bufs[name][i % TAKES]; g.gain.value = gains[name + (i % TAKES)]; s.connect(g); g.connect(Sound.musicIn()); s.start(ctx.currentTime + 0.01 + at); }
 function play(r, set) { const n = document.getElementById('rep').checked ? 6 : 1;
   for (let j = 0; j < n; j++) { const i = (next[r.k + set] = ((next[r.k + set] ?? -1) + 1)) % TAKES, at = j * r.pace;
-    if (set === 'a' || set === 'b') playDeep(`${set}_${r.k}`, i, at); else setTimeout(() => r[set](i), at * 1000); } }
+    if (set === 'b') playDeep(`${set}_${r.k}`, i, at); else setTimeout(() => r[set](i), at * 1000); } }
 const rows = document.getElementById('rows'); let sel = 0;
 ROWS.forEach((r, ri) => { const d = document.createElement('div'); d.className = 'row';
-  d.innerHTML = `<h2>${ri + 1} · ${r.h}</h2><div class="btns"><button data-s="now">Now</button><button data-s="new"${r.new ? '' : ' disabled title="no 10-01 version of this one"'}>10-01</button><button data-s="a" class="deep">A</button><button data-s="b" class="deep"${window.noB ? ' disabled' : ''}>B</button></div><p>${r.p}</p>`;
+  d.innerHTML = `<h2>${ri + 1} · ${r.h}</h2><div class="btns"><button data-s="now">Now</button><button data-s="new"${r.new ? '' : ' disabled title="no 10-01 version of this one"'}>10-01</button><button data-s="b" class="deep">B</button></div><p>${r.p}</p>`;
   d.querySelectorAll('button').forEach((b) => b.onclick = async () => { sel = ri; await prepare(); play(r, b.dataset.s); }); rows.appendChild(d); });
 // a few seconds of a fight, in one set: cuts that land, a heavy one, a kill, a landing
-document.querySelectorAll('[data-fight]').forEach((b) => b.onclick = async () => { await prepare(); const set = b.dataset.fight, [S, H, L, Dd] = ROWS, deep = set === 'a' || set === 'b';
+document.querySelectorAll('[data-fight]').forEach((b) => b.onclick = async () => { await prepare(); const set = b.dataset.fight, [S, H, L, Dd] = ROWS, deep = set === 'b';
   if (deep && !bufs[`${set}_swing`]) return; let k = 0;
   const go = (r, i, at) => deep ? playDeep(`${set}_${r.k}`, i, at) : setTimeout(() => (r[set] || r.now)(i), at * 1000);
   const plan = [[S, 0, 0], [H, 0, 0.09], [S, 1, 0.42], [H, 1, 0.5], [S, 2, 0.86], [S, 3, 1.4], [H, 4, 1.52], [Dd, 0, 1.6], [S, 4, 2.6], [H, 2, 2.7], [L, 1, 3.6], [S, 0, 4.4], [H, 5, 4.52], [Dd, 1, 4.6]];
   for (const [r, i, at] of plan) go(r, i, at); });
-addEventListener('keydown', async (e) => { const n = +e.key; if (n >= 1 && n <= ROWS.length) { sel = n - 1; return; } const set = { q: 'now', w: 'new', e: 'a', r: 'b' }[e.key]; if (!set) return;
-  const r = ROWS[sel]; if ((set === 'new' && !r.new) || (set === 'b' && window.noB)) return; await prepare(); play(r, set); });
+addEventListener('keydown', async (e) => { const n = +e.key; if (n >= 1 && n <= ROWS.length) { sel = n - 1; return; } const set = { q: 'now', w: 'new', e: 'b' }[e.key]; if (!set) return;
+  const r = ROWS[sel]; if (set === 'new' && !r.new) return; await prepare(); play(r, set); });
 </script>
 </body>
 </html>
