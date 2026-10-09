@@ -196,7 +196,7 @@ const VeeMove = {
     if (P.J && bk > (m.lastBK ?? 1) + 0.004 && Settings.get('motionFx') > 0) { const J = P.J; FX.spark(J.tip.x, J.tip.y, J.tip.z, crand(-1, 1), crand(0, 1.5), crand(-1, 1), { color: COL.gold, life: 0.18 }); if (crand(0, 1) < 0.5) FX.slashLine(J.haR.x, J.haR.y, J.haR.z, J.tip.x, J.tip.y, J.tip.z, { color: '#ffd28a', width: 0.012, life: 0.08 }); }
     m.lastBK = bk;
     if (P.state !== 'dash') m.dashIn = false;
-    if (P.state !== 'slide') m.slideIn = 0;
+    if (P.state !== 'slide') { m.slideIn = 0; m.slX = undefined; }
   },
 
   // standing: the grip's arms over the stance, the breath, contrapposto when sheathed; the ladder's acts over everything
@@ -336,7 +336,9 @@ const VeeMove = {
       this.mixPose(p, { rR: 0.38, aR: d2r(108), yR: -0.48, bY: d2r(152), bP: -Math.asin(clamp((hy - 0.025) / len, 0, 0.95)), bR: P.vGrip === VG.REV ? d2r(90) : 0, eR: d2r(20) }, drop);
     }
     // the tip on the roof: sparks off the steel, a hot scrape line behind it (its own sound: Sound.say('bladeDrag'), when it exists)
-    if (P.vGrip !== VG.SHEATH && P.J && v > 3 && Settings.get('motionFx') > 0) {
+    // her real speed over the ground (not her velocity: blocked, it can read 4.5 m/s while she stands still: the drag then screeched for ever)
+    const real = dt > 0 && m.slX !== undefined ? Math.hypot(P.x - m.slX, P.z - m.slZ) / dt : 0; m.slX = P.x; m.slZ = P.z;
+    if (P.vGrip !== VG.SHEATH && P.J && v > 3 && real > 3 && Settings.get('motionFx') > 0) {
       const tp = P.J.tip, gy = World.groundAt(tp.x, tp.z, tp.y + 0.3);
       if (tp.y - gy < 0.12) {
         m.sparkT -= dt;

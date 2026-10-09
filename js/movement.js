@@ -792,7 +792,10 @@ Object.assign(Player, {
     // off an edge: the momentum goes with you, and you're still crouched, so you land sliding
     if (!this.onGround) { this.endSlide(); this.slideArmed = true; return; }
     const low = World.solidAt(this.x, this.y + 1.4, this.z) || World.solidAt(this.x + this.vx * 0.08, this.y + 1.4, this.z + this.vz * 0.08);
-    if (low) { if (s < 4.5) { const L = s || 1; this.vx = this.vx / L * 4.5; this.vz = this.vz / L * 4.5; } return; } // under something: keep going
+    // under something: keep going, unless it can't (blocked under a low slab: a smashed structure's rubble kept her in the slide for ever, pushed at
+    // 4.5 m/s into it; found 2026-10-09 through the motion pass's blade-drag sound: "every like 10 seconds or so an extremely loud screeching sound")
+    if (low) { const moved = Math.hypot(this.x - (this.slideLastX ?? this.x), this.z - (this.slideLastZ ?? this.z)); this.slideLastX = this.x; this.slideLastZ = this.z; this.slideStuckT = moved < 0.6 * dt ? (this.slideStuckT || 0) + dt : 0; if (this.slideStuckT > 0.3) { this.slideStuckT = 0; this.endSlide(); return; } if (s < 4.5) { const L = s || 1; this.vx = this.vx / L * 4.5; this.vz = this.vz / L * 4.5; } return; }
+    this.slideStuckT = 0; this.slideLastX = this.x; this.slideLastZ = this.z;
     if (s < MV.SLIDE_END && !downhill) this.endSlide(); // no timer: it ends when the speed does
   },
   endSlide(stand) { this.state = 'free'; this.scrapePt = null; if (stand) FX.dust(this.x, this.y, this.z, 3, { speed: 1 }); },

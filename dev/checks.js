@@ -977,6 +977,17 @@ check('plummetLands', () => {
   return { ok: !stumbled && popped, detail: `from 4 m: stumbled ${stumbled} · the one beside it popped up ${popped}` + errsOut() };
 });
 
+// ── A slide blocked under something low ends (2026-10-09): under a smashed structure's slab, pushed into rubble, the slide kept her at 4.5 m/s
+// for ever (and Vee's blade drag screeched). Faked here: a slab overhead, then she slides into a block ahead ──
+check('slideUnstuck', () => {
+  const P = fresh(), so = World.solidAt.bind(World), mv = P.move; let wasSlide = false;
+  World.solidAt = (x, y, z) => (y > P.y + 1.2 && y < P.y + 1.6 && Math.hypot(x - P.x, z - P.z) < 2) || so(x, y, z); // the slab overhead
+  try { P.vx = Math.sin(P.yaw) * 12; P.vz = Math.cos(P.yaw) * 12; P.startSlide([Math.sin(P.yaw), Math.cos(P.yaw)]); __run(0.1); P.move = function () {}; // then blocked: the rubble ahead
+    __run(2.5, () => { if (P.state === 'slide') wasSlide = true; }); }
+  finally { World.solidAt = so; P.move = mv; }
+  return { ok: wasSlide && P.state !== 'slide', detail: `slid ${wasSlide} · still sliding after 2.5 s blocked under a slab: ${P.state === 'slide'}` + errsOut() };
+});
+
 // ── The two finisher kills (GDD 3.5): townsfolk laid down, an alien torn apart; both run to the end without throwing ──
 check('kills', () => {
   fresh(); const a = spawnDummy('ronin', -2, 4, 10), b = spawnDummy('ronin', 2, 4, 10); b.faction = 'alien';
