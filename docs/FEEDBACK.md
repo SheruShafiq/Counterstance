@@ -21,6 +21,7 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-510 | "AS for 2B throwing her sword around I love all 3 a, b and c. if possible I want all of them." | **open** CS-207; VEE_MOTION §8: where each lives, proposed |
 | FB-511 | "And for dive, yeah focus on the drawing my wife made, it's close as I got with the vision in my head" | **noted** VEE_MOTION §8 settled |
 | FB-512 | "I was also considering recording my self in the future, I have a big broad sword like Cloud and a katana. Only problem is, my body figure doesn't match Vee at all and my clothing and background might make it impossible to actually track the intent and look." | **noted** VEE_MOTION "Recording the user": how to film it so it tracks |
+| FB-513 | "Yeah 6 cut string is perfectly fine by me, I hated how basic and one way our basic string was to begin with, very unfun and painfully static." | **noted** settled, VEE_MOTION §8 |
 | FB-506 | "Alright let's do charge jump. dive and dive landing now" | **open** CS-207; VEE_MOTION §7 (Pitou's coil, the dive alive, the wife's landing drawing) |
 | FB-507 | "I also want to talk about her basic attack chain, I also want something 2B inspired there, how 2B throws her sword around. And like Sephiroth we can also do more impaling forward thrusts and spin around with extended sword?? Or do flurry attacks by making it smaller and using it like a knife? Do u see the ideas here?" | **open** CS-207; VEE_MOTION §8 (2B's crossover attacks studied, Sephiroth researched); how the length is picked and which throw asked |
 

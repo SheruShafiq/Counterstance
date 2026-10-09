@@ -510,8 +510,9 @@ the body barely moving, the long blade doing the work. ([mp1st](https://mp1st.co
 
 ## Open questions (round 4)
 
-1. **The string as proposed** (six cuts, the flurry new at 3), and the throws where proposed (a in the wheel, b for far targets, c on a
-   hold after the last cut)?
+1. ~~The string as proposed~~: **settled 2026-10-09**, the six cuts with the throws where proposed. The user: "Yeah 6 cut string is
+   perfectly fine by me, I hated how basic and one way our basic string was to begin with, very unfun and painfully static." (So the
+   builder's brief is as much the *motion* as the moves: every cut changes plane, no dead holds, the body leading the blade.)
 
 ## Recording the user (2026-10-09)
 
