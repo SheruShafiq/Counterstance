@@ -3093,27 +3093,27 @@ const Sound = (() => {
   // THIS, this is the depth I was looking for ... but I won't know until i play them in game". Pause → Try options → "Sounds": today's,
   // or take A (deep-a.js) or B (Fable's, deep-b.js) in place of today's swing, hit, landing and enemy death. Each is rendered once into
   // a few takes (js/deepkit.js computes the samples), one take per idle moment so no frame waits on it, and played as a buffer; until
-  // a sound's takes exist, today's plays. Each is matched to today's loudness (the loudest 400 ms through this chain, measured
-  // 2026-10-09 in the booth's way), so a pick is about the sound, not the level.
+  // a sound's takes exist, today's plays. Each is matched to how loud today's sounds (the loudest 400 ms, K-weighted, through this
+  // chain: Deep.loudK, measured 2026-10-09), so a pick is about the sound, not the level; the swing then 5 dB over it (the user, trying
+  // it: "they are a bit too quite?": matched, its softer start, the air building, read quieter than today's crack)
   // name → the variants to render (each its arguments and takes), which one a call wants, today's loudness for it (linear)
   const DEEP = {
-    swing: { vs: [0, 1, 2, 3, 4].map((c) => ({ o: { cut: c, power: 1 }, n: 2 })), pick: (o) => (o.c || 0) % 5, ref: () => 0.00916, k: (o) => Math.sqrt(clamp(o.p || 1, 0.5, 2)) },
-    hit: { vs: [{ o: { power: 1 }, n: 4 }, { o: { power: 2.2 }, n: 3 }], pick: (o) => ((o.power || 1) >= 1.5 ? 1 : 0), ref: (v) => (v ? 0.04802 : 0.03021), k: (o) => (o.seq ? 0.5 : 1), at: (o) => (o.seq || 0) * 0.014 },
-    land: { vs: [12, 20, 30].map((v) => ({ o: { v }, n: 2 })), pick: (o) => (o.v < 16 ? 0 : o.v < 25 ? 1 : 2), ref: (v) => [0.00178, 0.00301, 0.00367][v] },
-    enemyDeath: { vs: [{ o: {}, n: 4 }], pick: () => 0, ref: () => 0.01846, world: true },
+    swing: { vs: [0, 1, 2, 3, 4].map((c) => ({ o: { cut: c, power: 1 }, n: 2 })), pick: (o) => (o.c || 0) % 5, ref: () => 0.00786 * 1.78, k: (o) => Math.sqrt(clamp(o.p || 1, 0.5, 2)) },
+    hit: { vs: [{ o: { power: 1 }, n: 4 }, { o: { power: 2.2 }, n: 3 }], pick: (o) => ((o.power || 1) >= 1.5 ? 1 : 0), ref: (v) => (v ? 0.03879 : 0.0224), k: (o) => (o.seq ? 0.5 : 1), at: (o) => (o.seq || 0) * 0.014 },
+    land: { vs: [12, 20, 30].map((v) => ({ o: { v }, n: 2 })), pick: (o) => (o.v < 16 ? 0 : o.v < 25 ? 1 : 2), ref: (v) => [0.00157, 0.00251, 0.00312][v] },
+    enemyDeath: { vs: [{ o: {}, n: 4 }], pick: () => 0, ref: () => 0.01601, world: true },
   };
   const DEEP_NAME = { swing: 'swing', hit: 'hit', land: 'land', enemyDeath: 'death' }, deepTakes = new Map(), deepLast = new Map(), deepN = {}; let deepQ = [], deepBusy = false;
   const deepSet = () => (typeof Deep !== 'undefined' && typeof Variant !== 'undefined' ? { a: 'a', b: 'b' }[Variant.get('deepSfx')] || null : null);
-  const loud400 = (L, R) => { const w = Math.round(0.4 * Deep.SR); let acc = 0, best = 0; for (let i = 0; i < L.length; i++) { const v = (L[i] + R[i]) * 0.5; acc += v * v; if (i >= w) { const u = (L[i - w] + R[i - w]) * 0.5; acc -= u * u; } if (acc > best) best = acc; } return Math.sqrt(best / w); };
   // render the chosen set's takes, one per idle moment (a take is ~10-40 ms on a laptop)
   function deepPrepare(now = false) { // (now: render everything at once, for the checks: their clock is fixed, no idle moment comes)
     const set = deepSet(); if (!set || !ctx || ctx instanceof OfflineAudioContext) return;
     for (const [name, D] of Object.entries(DEEP)) D.vs.forEach((V, vi) => { for (let i = 0; i < V.n; i++) { const key = `${set}|${name}|${vi}`; if (!deepTakes.has(key)) deepTakes.set(key, []); if (deepTakes.get(key).length + deepQ.filter((j) => j.key === key).length < V.n) deepQ.push({ key, recipe: `${set}_${DEEP_NAME[name]}`, o: V.o, take: i }); } });
-    if (now) { while (deepQ.length) { const j = deepQ.shift(); if (Deep.DEFS[j.recipe]) { const c = Deep.render(j.recipe, j.take, j.o, ctx.sampleRate); deepTakes.get(j.key).push({ b: Deep.toBuffer(ctx, c), loud: loud400(c.L, c.R) }); } } return; }
+    if (now) { while (deepQ.length) { const j = deepQ.shift(); if (Deep.DEFS[j.recipe]) { const c = Deep.render(j.recipe, j.take, j.o, ctx.sampleRate); deepTakes.get(j.key).push({ b: Deep.toBuffer(ctx, c), loud: Deep.loudK(c.L, c.R) }); } } return; }
     if (deepBusy || !deepQ.length) return; deepBusy = true;
     const idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 400 }) : setTimeout(f, 40));
     const step = () => { const j = deepQ.shift(); if (!j) { deepBusy = false; return; }
-      if (Deep.DEFS[j.recipe]) { const c = Deep.render(j.recipe, j.take, j.o, ctx.sampleRate), b = Deep.toBuffer(ctx, c); deepTakes.get(j.key).push({ b, loud: loud400(c.L, c.R) }); }
+      if (Deep.DEFS[j.recipe]) { const c = Deep.render(j.recipe, j.take, j.o, ctx.sampleRate), b = Deep.toBuffer(ctx, c); deepTakes.get(j.key).push({ b, loud: Deep.loudK(c.L, c.R) }); }
       idle(step); };
     idle(step);
   }
@@ -3335,6 +3335,13 @@ const Deep = (() => {
     for (let i = 0; i < out.L.length; i++) { out.L[i] *= g; out.R[i] *= g; } // (a soft fade on the last 20 ms: no click at the end)
     const f = N(0.02); for (let i = 0; i < f; i++) { const k = i / f, j = out.L.length - 1 - i; out.L[j] *= k; out.R[j] *= k; } return out; }
 
+  // ── how loud it sounds: the loudest 400 ms, K-weighted the way loudness meters hear (the lows below ~60 Hz count less, the presence
+  // above ~1.5 kHz about 4 dB more). 2026-10-09: matched by plain energy, the new swing (more low-mid weight) came out "a bit too quiet"
+  function loudK(L, R, sr = SR) { const n = L.length, m = new Float32Array(n); for (let i = 0; i < n; i++) m[i] = (L[i] + R[i]) * 0.5;
+    const saved = SR; SR = sr; const hp = svf(m, { type: 'hp', f: 60, q: 0.5 }), hi = svf(hp, { type: 'hp', f: 1500, q: 0.7 }); SR = saved;
+    const w = Math.round(0.4 * sr); let acc = 0, best = 0; for (let i = 0; i < n; i++) { const v = hp[i] + 0.58 * hi[i]; acc += v * v; if (i >= w) { const u = hp[i - w] + 0.58 * hi[i - w]; acc -= u * u; } if (acc > best) best = acc; }
+    return Math.sqrt(best / w); }
+
   // ── the sounds: recipes register here (`Deep.def(name, fn)`; fn(o) returns a finished canvas) and render into takes ──
   const DEFS = {};
   function def(name, fn) { DEFS[name] = fn; }
@@ -3343,7 +3350,7 @@ const Deep = (() => {
   function toBuffer(ctx, c) { const b = ctx.createBuffer(2, c.L.length, SR); b.copyToChannel(c.L, 0); b.copyToChannel(c.R, 1); return b; }
 
   return { get SR() { return SR; }, seed, rnd, rr, gauss, N, db, clamp, canvas, put, mix, scale, noise, wander, ad, shape, svf, onepole, sat, contact, MAT, modes, strike,
-    grains, pebble, crinkle, wet, aeolian, room, finish, def, DEFS, render, toBuffer };
+    grains, pebble, crinkle, wet, aeolian, room, finish, loudK, def, DEFS, render, toBuffer };
 })();
 if (typeof module !== 'undefined') module.exports = Deep;
 
