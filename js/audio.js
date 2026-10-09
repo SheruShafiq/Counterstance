@@ -83,7 +83,7 @@ const Sound = (() => {
     buildGraph();
     started = true;
     startAmbience();
-    deepPrepare(); // (the new sounds' takes, if Try options has them on: CS-228)
+    deepPrepare(); bedPrepare(); // (the new sounds' takes and the fight bed, if Try options has them on: CS-228)
   }
   function buildGraph() {
     master = ctx.createGain(); master.gain.value = muted ? 0 : Settings.get('volume');
@@ -572,14 +572,14 @@ const Sound = (() => {
     chirp({ t, f0: 2000, f1: 45, d: 0.4, gain: 0.4, dest: d });
     sub({ t, f: 70, f2: 30, d: 0.6, gain: 0.6, dest: d });
   }
-  function killConfirm({ pan = 0 } = {}) { // every kill: a short shing and a low drop, the world ducking under it
+  function killConfirm({ pan = 0 } = {}) { bedAdd(BED_ADD.killConfirm); // every kill: a short shing and a low drop, the world ducking under it
     if (!ok()) return; const t = now(); if (t - lastKC < 0.12) return; lastKC = t; const d = out('sfx', pan);
     noise({ t, a: 0.001, d: 0.06, gain: 0.3, dest: d, filter: 'bandpass', f: 3200, q: 4 });
     sub({ t, f: 80, f2: 28, d: 0.4, gain: 0.35, dest: d });
     duckWorld(0.5, 0.04, 0.15);
   }
   function lastKill() { // the room's last body: after the hush, a low swell that opens and closes
-    if (!ok()) return; const t = now() + 0.35, d = out('sfx', 0);
+    bedEnd(2); if (!ok()) return; const t = now() + 0.35, d = out('sfx', 0);
     const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(150, t); f.frequency.exponentialRampToValueAtTime(2500, t + 0.35); f.frequency.exponentialRampToValueAtTime(260, t + 2.8); f.connect(d);
     for (const [hz, c] of [[55, 0], [110, 8], [110, -8], [165, 5]]) tone({ type: 'sawtooth', f: hz * Math.pow(2, c / 1200), t, a: 0.06, d: 2.8, gain: 0.07, dest: f });
     sub({ t, f: 60, f2: 40, d: 1.2, gain: 0.5, dest: d });
@@ -733,7 +733,7 @@ const Sound = (() => {
     }
     return bus;
   }
-  function parry({ pan = 0, weight = 'light', tier = 0, at = null, body = false }) { // body: met with a hand, an arm, a knee (Clyde, FB-380): the ring and the mass, no shing and no scrape (blades sliding apart)
+  function parry({ pan = 0, weight = 'light', tier = 0, at = null, body = false }) { bedAdd(BED_ADD.parry); // body: met with a hand, an arm, a knee (Clyde, FB-380): the ring and the mass, no shing and no scrape (blades sliding apart)
     if (!ok()) return;
     const t = (at === null ? now() : at) + 0.001, heavy = weight === 'heavy';
     const d = out('sfx', pan * 0.6);
@@ -1148,7 +1148,7 @@ const Sound = (() => {
 
   // ── hurt ────────────────────────────────────────────────────────────────────
   function hurt({ pan = 0, big = false }) {
-    if (!ok()) return;
+    if (!ok()) return; bedAdd(BED_ADD.hurt);
     const t = now(); const d = out('sfx', pan);
     noise({ buf: brown, t, d: 0.3, gain: 1, dest: d, filter: 'lowpass', f: 700, f2: 120, shaper: softCurve });
     tone({ type: 'sawtooth', f: 90, f2: 40, t, a: 0.002, d: 0.22, gain: 0.25, dest: d });
@@ -1165,7 +1165,7 @@ const Sound = (() => {
     noise({ buf: brown, t, d: 0.5, gain: 0.8, dest: d, filter: 'lowpass', f: 400, f2: 80 });
   }
   function death() {
-    if (!ok()) return;
+    bedEnd(0.4); if (!ok()) return;
     const t = now(); const d = out('sfx', 0);
     hush(0.12);
     sub({ t: t + 0.13, f: 90, f2: 25, d: 1.5, gain: 1, dest: d });
@@ -2436,7 +2436,7 @@ const Sound = (() => {
     enemyDeath: { vs: [{ o: {}, n: 4 }], pick: () => 0, ref: () => 0.01601, world: true },
   };
   const DEEP_NAME = { swing: 'swing', hit: 'hit', land: 'land', enemyDeath: 'death' }, deepTakes = new Map(), deepLast = new Map(), deepN = {}; let deepQ = [], deepBusy = false;
-  const deepSet = () => (typeof Deep !== 'undefined' && typeof Variant !== 'undefined' ? { a: 'a', b: 'b' }[Variant.get('deepSfx')] || null : null);
+  const deepSet = () => (typeof Deep !== 'undefined' && typeof Variant !== 'undefined' ? { a: 'a', b: 'b', c: 'c' }[Variant.get('deepSfx')] || null : null);
   // render the chosen set's takes, one per idle moment (a take is ~10-40 ms on a laptop)
   function deepPrepare(now = false) { // (now: render everything at once, for the checks: their clock is fixed, no idle moment comes)
     const set = deepSet(); if (!set || !ctx || ctx instanceof OfflineAudioContext) return;
@@ -2457,8 +2457,38 @@ const Sound = (() => {
     const tk = T[i], src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = tk.b; g.gain.value = D.ref(vi) / Math.max(1e-6, tk.loud) * (D.k ? D.k(o) : 1);
     src.connect(g); g.connect(out(D.world ? 'world' : 'sfx', o.pan || 0)); src.start(now() + (D.at ? D.at(o) : 0)); deepN[name] = (deepN[name] || 0) + 1; return true;
   }
+  // ── the fight bed (CS-228, js/deep-bed.js): pause → Try options → "Fight bed" (off, low, full). The redesigns the user sent never
+  // stop (a fight within 20 dB of its loudest moment 86-99% of the time; ours 16-24%): this is the layer under the fight, the low field
+  // of thumps and the air with its embers. Every fight sound adds to an energy that holds 1.5 s and then falls away over a few; a tell
+  // (an enemy's glint, the sky's) ducks it so the tell stands clear; the room's last body and your death end it. It sits on the world
+  // bus, so the parry's dip, Flow's muffle and the hush before a big hit take it too. Its two loops render once, in idle moments.
+  const BED_ADD = { swing: 0.05, hit: 0.12, enemySwing: 0.08, enemyHit: 0.08, enemyDeath: 0.15, enemyBlock: 0.06, parry: 0.18, killConfirm: 0.1, hurt: 0.2 };
+  const BED_DB = { low: -16, full: -10 }; // at full energy, under a plain hit's loudness (today's, K-weighted: 0.0224)
+  let bed = null, bedE = 0, bedT = 0, bedLoops = null, bedBusy = false, bedTimer = 0;
+  const bedMode = () => (typeof Deep !== 'undefined' && typeof Variant !== 'undefined' && Deep.DEFS.bed_low ? Variant.get('fightBed') : 'off');
+  const bedNow = (t) => (t < bedT + 1.5 ? bedE : bedE * Math.exp(-(t - bedT - 1.5) / 1.2));
+  function bedPrepare(sync = false) {
+    if (bedLoops || (bedBusy && !sync) || bedMode() === 'off' || !ctx || ctx instanceof OfflineAudioContext) return; // (sync: the checks, whose clock never gives an idle moment, render it now even with one pending)
+    const mk = (n) => { const c = Deep.render(n, 0, {}, ctx.sampleRate); return { b: Deep.toBuffer(ctx, c), loud: Deep.loudK(c.L, c.R) }; };
+    if (sync) { bedLoops = [mk('bed_low'), mk('bed_air')]; return; }
+    const idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 600 }) : setTimeout(f, 60)); bedBusy = true;
+    idle(() => { const a = mk('bed_low'); idle(() => { if (!bedLoops) bedLoops = [a, mk('bed_air')]; bedBusy = false; }); });
+  }
+  function bedStop() { if (!bed) return; const t = now(); for (const s of bed.srcs) { try { s.stop(t + 0.05); } catch (e) { /* stopped */ } } bed = null; clearInterval(bedTimer); }
+  function bedAdd(k) {
+    const m = bedMode(); if (m === 'off') { bedStop(); return; } if (!ctx || ctx instanceof OfflineAudioContext || bakeCap) return; if (!bedLoops) { bedPrepare(); return; }
+    const t = now(); bedE = Math.min(1, bedNow(t) + k); bedT = t;
+    if (!bed) { // two loops, each matched to a hit's loudness (the air under the low), into the level and the duck, onto the world bus
+      const lvl = ctx.createGain(), duck = ctx.createGain(); lvl.gain.value = 0; lvl.connect(duck); duck.connect(out('world', 0));
+      const srcs = bedLoops.map((L, i) => { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = L.b; s.loop = true; g.gain.value = [1, 0.6][i] * 0.0224 / Math.max(1e-6, L.loud); s.connect(g); g.connect(lvl); s.start(t, crand(0, L.b.duration)); return s; });
+      bed = { lvl, duck, srcs }; clearInterval(bedTimer); bedTimer = setInterval(() => { if (!bed || bedNow(now()) < 0.01 || bedMode() === 'off') bedStop(); }, 3000); }
+    const p = bed.lvl.gain, top = Math.pow(10, BED_DB[m] / 20); p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(top * Math.pow(bedE, 0.7), t + 0.25); p.setTargetAtTime(0, t + 1.5, 1.2);
+  }
+  function bedTell() { if (!bed) return; const t = now(), d = bed.duck.gain; d.cancelScheduledValues(t); d.setValueAtTime(d.value, t); d.linearRampToValueAtTime(0.15, t + 0.04); d.setTargetAtTime(1, t + 0.6, 0.25); }
+  function bedEnd(sec = 1.5) { if (!bed) return; const t = now(), p = bed.lvl.gain; bedE = 0; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(0, t + sec); }
+  const bedHook = (name, o) => { if (name === 'glintEnemy' || name === 'glintSky') return bedTell(); const k = BED_ADD[name]; if (k) bedAdd(name === 'hit' && (o.power || 1) >= 1.5 ? 0.2 : k); };
   function say(name, o = {}) {
-    if (!ok()) return; if (deepPlay(name, o)) return; const e = SFX[name]; if (!e) return; const classic = classicOn() && !OWN.has(name);
+    if (!ok()) return; bedHook(name, o); if (deepPlay(name, o)) return; const e = SFX[name]; if (!e) return; const classic = classicOn() && !OWN.has(name);
     if (name in HOT && !baking()) return hot(name, classic ? 'c' : 'n', o, HOT[name]);
     if (classic) return e[0](o);
     trimDb = TRIM[name] || 0; wetK = Settings.get('sfxSpace'); try { e[1](o); } finally { trimDb = 0; wetK = 1; }
@@ -2466,7 +2496,7 @@ const Sound = (() => {
   // the plain calls a fight makes many times a second (the enemy's own hit, death, block, swing), through the same door
   const HOT_FN = { enemyHit: 0, enemyDeath: 0, enemyBlock: (o) => ({ n: Math.min(6, o.n || 0) }), enemySwing: (o) => ({ heavy: !!o.heavy }) };
   const HOT_FN_SRC = {};
-  function hotFn(name, fn) { HOT_FN_SRC[name] = fn; const norm = HOT_FN[name]; return function (o = {}) { if (!ok()) return; if (deepPlay(name, o || {})) return; if (baking()) return fn(o); return hot(name, 'f', o || {}, norm); }; }
+  function hotFn(name, fn) { HOT_FN_SRC[name] = fn; const norm = HOT_FN[name]; return function (o = {}) { if (!ok()) return; bedHook(name, o || {}); if (deepPlay(name, o || {})) return; if (baking()) return fn(o); return hot(name, 'f', o || {}, norm); }; }
   // Baked ahead (Clyde chosen, a fight starting), so even the first shots are cheap. Resolves when the queue is empty.
   function prebake(names) {
     if (!ctx || ctx instanceof OfflineAudioContext || Settings.get('bakeSfx') === false) return Promise.resolve();
@@ -2498,7 +2528,7 @@ const Sound = (() => {
   function musicIn() { if (!ctx || ctx instanceof OfflineAudioContext) return null; if (!musicBus) { musicBus = ctx.createGain(); musicBus.connect(master); } return musicBus; }
   return {
     get ctx() { return ctx; }, musicIn,
-    init, deepPrepare, get deepStats() { let ready = 0; for (const T of deepTakes.values()) ready += T.length; return { ready, queued: deepQ.length, played: { ...deepN } }; }, _force, _measure, _render, _renderTimeline, _kit, bakeStats, _bakeList, _takes, prebake, GUN_SOUNDS, FIGHT_SOUNDS, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, setVolume, now,
+    init, deepPrepare, bedPrepare, get bedStats() { return { ready: !!bedLoops, on: !!bed, energy: +bedNow(now()).toFixed(3) }; }, get deepStats() { let ready = 0; for (const T of deepTakes.values()) ready += T.length; return { ready, queued: deepQ.length, played: { ...deepN } }; }, _force, _measure, _render, _renderTimeline, _kit, bakeStats, _bakeList, _takes, prebake, GUN_SOUNDS, FIGHT_SOUNDS, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, setVolume, now,
     muffle, unmuffle, hush, tickAmbience, taiko, restoreMix, guard, get restores() { return restores; }, get stalls() { return stalls; }, get heals() { return heals; }, _healMaster: () => healMaster(),
     parry, whiff, rust, block, swing, slashHit, chargeTick, iaiRelease, delayedCut, mercyCut, mercyRelease, mercyFall, brutalTear, wheelGround, waveRoll,
     hurt, breakCharge, death, glint, enemySwing: hotFn('enemySwing', enemySwing), gunshot, barrageCharge, reflect, enemyHit: hotFn('enemyHit', enemyHit), stagger, enemyDeath: hotFn('enemyDeath', enemyDeath),

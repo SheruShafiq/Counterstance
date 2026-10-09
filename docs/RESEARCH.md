@@ -10,15 +10,14 @@ The user, 2026-10-09: "here's better videos to learns sfx from, music and dialog
 
 | | the four redesigns | our fight, today's | our fight, new A / B |
 |---|---|---|---|
-| one clean tone dominating (`clean`) | 18-49% | 69% | 47% / 62% |
-| clean tones gliding (`glide`, octaves a second) | 0.2-1.6 | 1.3 | 1.7 / 3.1 |
+| one clean tone dominating (`clean`) | 0-18% | 50% | 14% / 32% |
 | width (side against mid) | -3 to -10 dB | -10 dB | -19 / -11 dB |
 | energy below 200 Hz | 65-81% | 87% | 86% / 74% |
 | brightness (centroid) | 0.4-1.5 kHz | | |
 | time within 20 dB of the loudest moment | 86-99% | 24% | 16% / 18% |
 | half the time, below the loudest by | 4-11 dB | 38 dB | 46 / 41 dB |
 
-Single sounds: the new swings measure like the redesigns (clean 6-29%, no glide); the new hits (67-100%) and deaths (63-79%, gliding 6-10 octaves a second) still have a clean tone at their core (the body's resonance, made more of a tone by saturating it); today's strong hit, block and hurt 94-100%. Every new sound is narrower than the redesigns.
+Single sounds (the meter corrected the same day: a tone must now stand above both its sides; the band's lower edge, where a bass rumble's slope comes in, had read as one and inflated the first figures): today's strong hit, block and hurt 94-100%, gliding up to 2 octaves a second; the new swings 0-44%; B's hits 0-33% and landings 0-45%, near the redesigns; B's deaths 45-67%, gliding 2-7 (the bodies' resonances and the katana's ring). Every new sound was narrower than the redesigns. **Take C**, built on these the same day: hits 4-13%, landings 17-36%, deaths 19-31%, gliding at most 1.3, width -2 to -6 dB.
 
 **What the depth is made of:**
 1. **It never stops.** A redesigned fight is a wall: Tengen's sits within 10 dB of its loudest moment 95% of the time. Sounds overlap (each event has 2-3 more starting within its first 300 ms); every action's tail is still sounding when the next lands. The only drops are deliberate: near-silence for up to a second before the biggest hit (Benimaru 12.5-13.3 s). Ours is blips over silence.
@@ -30,7 +29,7 @@ Single sounds: the new swings measure like the redesigns (clean 6-29%, no glide)
 
 **Caveats:** these are cinematic set pieces, mixed for a film, not moment-to-moment play. In a game sound is also information (an enemy's glint before a strike, the parry's timing); a Tengen-style wall would bury the tells. The translation is beds and tails that duck under the tells, and the full wall for the set pieces (the Counters, level 3).
 
-**What it means for the deep kit** (proposals): keep the swing (approved; it already measures like the redesigns). Take the poom out of the hits and deaths (the body as a dense, noise-driven rumble; a fast dive into a fluttering sub where a boom is wanted; no saturated narrow resonance), the crack first and the weight 20-50 ms behind it, stereo textures that differ in each ear, tails of material and air (0.4-1.5 s, low) so a fight's sounds overlap into a texture. Separately, a fight bed (the seething low field, ember crackle, air) that swells with the fight, ducks under every tell and drops to near-silence before the big hits: the largest single gap, and a design decision because of readability, so an option to try.
+**What it means for the deep kit** (built 2026-10-09 as take C and the fight bed, pause → Try options): keep the swing (approved; it already measures like the redesigns). Take the tones out of the deaths (the body as a dense, noise-driven rumble; a fast dive into a fluttering sub where a boom is wanted; no saturated narrow resonance), the crack first and the weight 20-50 ms behind it, stereo textures that differ in each ear, tails of material and air (0.4-1.5 s, low) so a fight's sounds overlap into a texture. Separately, a fight bed (the seething low field, ember crackle, air) that swells with the fight, ducks under every tell and drops to near-silence before the big hits: the largest single gap, and a design decision because of readability, so an option to try.
 
 ## Demon Slayer's sound: Tanjiro against Daki (2026-10-09, CS-228)
 

@@ -3,18 +3,18 @@
 //   node dev/sound/measure.mjs a_swing b_hit --png   those, with spectrograms in dev/shots/deep/ (and WAVs, always)
 //   node dev/sound/measure.mjs a_swing --takes 4     the variation between takes
 // The numbers, with what four professional sound redesigns measure (RESEARCH "Four sound redesigns", 2026-10-09; the user's picks):
-//   `clean`: the share of moments where one clean tone (its skirt) holds over 40% of 200 Hz-10 kHz. The redesigns' events 18-49%
-//            (medians, each event's first 500 ms, measured with this function); today's strong hit, block and hurt 94-100%; the new
-//            swings 6-29%, hits 67-100%, deaths 63-79%. The beep's real fingerprint (2026-10-09: `tones`, below, scored the redesigns
-//            52-67%, as "tonal" as our old sounds: pitched material is fine when it's rich and embedded; a lone clean tone isn't).
-//   `glide`: octaves a second those clean tones travel (the "poom", the "pew"). The redesigns 0.2-1.6; the new deaths 6-10.
+//   `clean`: the share of moments where one clean tone (a peak standing above both sides, with its skirt) holds over 40% of
+//            200 Hz-10 kHz. The redesigns' events 0-18% (medians, each event's first 500 ms, measured with this function); today's
+//            strong hit, block and hurt 94-100%; take B's deaths 45-67%; take C 4-36%. The beep's real fingerprint (2026-10-09: `tones`,
+//            below, scored the redesigns 52-67%, as "tonal" as our old sounds: pitched material is fine when it's rich and embedded).
+//   `glide`: octaves a second those clean tones travel (the "poom", the "pew"). The redesigns 0; take B's deaths 2-7.
 //   `width`: side against mid, dB. The redesigns -3 to -10 (textures differ in each ear); the new ones -8 to -22 (near mono).
 //   `tones`: the share of the six strongest peaks (kept for comparison; read `clean`). `layers`: bands active at once.
 //   `phone`: dB a phone speaker loses (below ~200 Hz gone).
 import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath, pathToFileURL } from 'url';
 const require = createRequire(import.meta.url), HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE, '..', '..'), OUT = path.join(ROOT, 'dev', 'shots', 'deep');
 globalThis.Deep = require('../../js/deepkit.js');
-const FILES = { a: 'deep-a.js', b: 'deep-b.js' }, loaded = {};
+const FILES = { a: 'deep-a.js', b: 'deep-b.js', c: 'deep-c.js', bed: 'deep-bed.js' }, loaded = {};
 for (const [k, f] of Object.entries(FILES)) { const p = path.join(ROOT, 'js', f); if (!fs.existsSync(p)) continue; const before = new Set(Object.keys(Deep.DEFS)); require(p); loaded[k] = Object.keys(Deep.DEFS).filter((n) => !before.has(n)); }
 const MAIN = import.meta.url === pathToFileURL(process.argv[1] || '').href;
 const args = MAIN ? process.argv.slice(2) : [], png = args.includes('--png'), ti = args.indexOf('--takes'), takes = ti >= 0 ? +args[ti + 1] : 1;
@@ -41,7 +41,9 @@ export function analyse(L, R, sr) {
   const c0 = Math.ceil(200 * Nf / sr), c1 = Math.floor(10000 * Nf / sr); let cleanN = 0, liveN = 0, glideOct = 0, lastF = 0;
   for (const f of frames) { if (f.e < maxE * 1e-3) { lastF = 0; continue; } liveN++; let tot = 0, qb = c0; for (let b = c0; b <= c1; b++) { tot += f.raw[b]; if (f.raw[b] > f.raw[qb]) qb = b; }
     // (±8 bins of 11.7 Hz: a tone's skirt in the Hann window, ~200 Hz)
-    let s5 = 0; for (let d = -8; d <= 8; d++) s5 += f.raw[qb + d] || 0; if (tot > 0 && s5 / tot > 0.4) { cleanN++; const hz = qb * sr / Nf; if (lastF) glideOct += Math.abs(Math.log2(hz / lastF)); lastF = hz; } else lastF = 0; }
+    // (a tone is a peak standing above both sides: the band's lower edge, where a bass rumble's slope comes in, is not one)
+    const lm = qb > c0 + 2 && f.raw[qb] > (f.raw[qb - 3] || 0) * 2 && f.raw[qb] > (f.raw[qb + 3] || 0) * 2;
+    let s5 = 0; for (let d = -8; d <= 8; d++) s5 += f.raw[qb + d] || 0; if (lm && tot > 0 && s5 / tot > 0.4) { cleanN++; const hz = qb * sr / Nf; if (lastF) glideOct += Math.abs(Math.log2(hz / lastF)); lastF = hz; } else lastF = 0; }
   let sd = 0, md = 0; for (let i = 0; i < n; i++) { const a = (L[i] + R[i]) * 0.5, b = (L[i] - R[i]) * 0.5; md += a * a; sd += b * b; }
   const env = []; const w5 = Math.round(sr * 0.005); for (let i = 0; i < n; i += w5) { let s = 0; for (let j = i; j < Math.min(n, i + w5); j++) s += x[j] * x[j]; env.push(Math.sqrt(s / w5)); }
   const ep = Math.max(...env); let st = 0; while (env[st] < ep * 0.01) st++; let end = env.length - 1; while (end > st && env[end] < ep * 0.003) end--;

@@ -133,6 +133,37 @@ const Deep = (() => {
     return y;
   }
 
+  // ── what four professional redesigns are made of (RESEARCH "Four sound redesigns", 2026-10-09): textures that differ in each ear,
+  // lows that are a field of impacts rather than a note, a pitch dive that's fast and textured, and weight that lands just after the crack ──
+  // two takes of one layer, one per ear (each call of `gen` rolls its own randomness): width from difference, not from delay
+  function putPair(out, gen, at = 0, { gain = 1, common = 0.35 } = {}) { const a = gen(), b = gen(), c = common > 0 ? gen() : null, n = Math.min(a.length, b.length);
+    const L = new Float32Array(n), R = new Float32Array(n); for (let i = 0; i < n; i++) { const m = c && i < c.length ? c[i] * common : 0; L[i] = a[i] * (1 - common) + m; R[i] = b[i] * (1 - common) + m; }
+    const o = Math.round(at * SR), N_ = out.L.length; for (let i = 0; i < n; i++) { const j = o + i; if (j < 0) continue; if (j >= N_) break; out.L[j] += L[i] * gain; out.R[j] += R[i] * gain; } return out; }
+  // the low field: short low thumps of noise (20-60 ms, a broad band each, never a tone), `density` a second, fluttering (`flutter` Hz):
+  // under Tengen's fight the lows are hundreds of these, not one deep note. `env` shapes the whole (a function of t, 0..1)
+  function rumble(sec, { density = 45, lo = 40, hi = 160, flutter = 18, env = null } = {}) {
+    const n = N(sec), y = new Float32Array(n), count = Math.max(1, Math.round(density * sec));
+    for (let k = 0; k < count; k++) { const d = rr(0.02, 0.06), x = shape(svf(noise(d + 0.02), { type: 'bp', f: rr(lo, hi), q: rr(0.6, 1.2) }), ad(d + 0.02, 0.002, d)), o = Math.floor(rnd() * n), g = rr(0.3, 1);
+      for (let i = 0; i < x.length && o + i < n; i++) y[o + i] += x[i] * g; }
+    const w = wander(sec, 6); for (let i = 0; i < n; i++) { const t = i / SR, fl = 0.65 + 0.35 * Math.abs(Math.sin(2 * Math.PI * flutter * t + 2 * w[i])); y[i] *= fl * (env ? env(t) : 1); }
+    return y;
+  }
+  // a dive: dense noise through a band sweeping down fast (`f0` to `f1` in about `t` seconds), into a fluttering sub of noise. Rider's big
+  // hits: pitch, but textured and quick; the old `chirp` was a clean tone sliding down slowly, the "poom"
+  function dive(sec, { f0 = 320, f1 = 48, t = 0.09, flutter = 20, tail = 0.4 } = {}) {
+    const n = N(sec), tau = t / 3, sw = shape(svf(noise(sec, 'pink'), { type: 'bp', f: (x) => f1 + (f0 - f1) * Math.exp(-x / tau), q: 1.6 }), ad(sec, 0.003, t * 2.2));
+    const sub = shape(svf(svf(noise(sec, 'white'), { type: 'lp', f: f1 * 1.6, q: 0.7 }), { type: 'lp', f: f1 * 1.6, q: 0.7 }), ad(sec, t * 0.8, tail)), y = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const tt = i / SR; y[i] = sw[i] * 0.8 + sub[i] * 6 * (0.6 + 0.4 * Math.abs(Math.sin(2 * Math.PI * flutter * tt))); }
+    return y;
+  }
+  // the weight of a blow, landing just after the crack: broadband noise in the body's range (a pink band and a slap band, low Q) rising
+  // to its peak at `at` seconds (the redesigns peak 38-47 ms after the onset; the hit-stop is 45-60 ms) and falling over `d`
+  function boom(sec, { at = 0.035, d = 0.18, lo = 140, hi = 320, slap = 0.6, drive = 1.6 } = {}) {
+    const n = N(sec), a = svf(noise(sec, 'pink'), { type: 'bp', f: rr(lo, hi), q: 0.8 }), b = svf(noise(sec, 'white'), { type: 'bp', f: rr(380, 800), q: 0.9 }), e = ad(sec, at, d, 1.6), y = new Float32Array(n);
+    for (let i = 0; i < n; i++) y[i] = (a[i] + b[i] * slap * 0.5) * e[i]; let pk = 0; for (const v of y) pk = Math.max(pk, Math.abs(v)); if (pk > 0) for (let i = 0; i < n; i++) y[i] /= pk;
+    return sat(y, drive);
+  }
+
   // ── the rooftop space: early reflections off nearby walls (dark, alternating sides) and a short dark tail; `amt` 0..1, kept low ──
   function room(out, { amt = 0.25, size = 1, tail = 0.5 } = {}) {
     if (amt <= 0) return out; const n = out.L.length, M = new Float32Array(n); for (let i = 0; i < n; i++) M[i] = (out.L[i] + out.R[i]) * 0.5;
@@ -166,6 +197,6 @@ const Deep = (() => {
   function toBuffer(ctx, c) { const b = ctx.createBuffer(2, c.L.length, SR); b.copyToChannel(c.L, 0); b.copyToChannel(c.R, 1); return b; }
 
   return { get SR() { return SR; }, seed, rnd, rr, gauss, N, db, clamp, canvas, put, mix, scale, noise, wander, ad, shape, svf, onepole, sat, contact, MAT, modes, strike,
-    grains, pebble, crinkle, wet, aeolian, room, finish, loudK, def, DEFS, render, toBuffer };
+    grains, pebble, crinkle, wet, aeolian, putPair, rumble, dive, boom, room, finish, loudK, def, DEFS, render, toBuffer };
 })();
 if (typeof module !== 'undefined') module.exports = Deep;
