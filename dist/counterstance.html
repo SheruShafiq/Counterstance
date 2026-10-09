@@ -23586,7 +23586,7 @@ const VA = {
   // sheathed: her right arm loose at her side
   loose: vLayer({ rR: 0.1, aR: 96, yR: -0.62, bY: 20, bP: -60, bR: 0, grip: 0 }),
   // the wife's idle ②, leaning back on the sword, its point on the roof ahead of her right foot
-  lean: vLayer({ hy: -0.06, hx: 0.03, lean: -9, yaw: 8, cYaw: -4, roll: -3, pR: 5, hdP: 14, rR: 0.34, aR: 30, yR: -0.6, bY: 14, bP: -82, bR: 0, grip: 0, eR: 0, fRx: 0.15, fRz: 0.08, fLx: -0.13, fLz: -0.1, fRa: 10, fLa: -12 }),
+  lean: vLayer({ hy: -0.06, hx: 0.03, lean: -9, yaw: 8, cYaw: -4, roll: -3, pR: 5, hdP: 14, rR: 0.4, aR: 36, yR: -0.6, bY: 26, bP: -82, bR: 0, grip: 0, eR: 0, fRx: 0.15, fRz: 0.08, fLx: -0.13, fLz: -0.1, fRa: 10, fLa: -12 }),
 };
 // ── the six-cut string (§8, settled 2026-10-09: "Yeah 6 cut string is perfectly fine by me, I hated how basic and one way our basic string
 // was"): each cut its own fixed length (§1, B2: "the length is authored, never chosen"): 1 the draw and 2 the return at katana length; 3 the
@@ -23752,7 +23752,7 @@ const VeeMove = {
       p.fRx = 0.1; p.fRz = 0.14; p.fLx = -0.12; p.fLz = -0.12; p.fRa = d2r(14); p.fLa = -d2r(8);
       p.sR = p.sL = 0.006 + b * 0.007; p.hy += b * 0.006;
       this.mixPose(p, VA.loose, 1); p.aR += b * 0.02;
-      this.hip(P, p, _vmA, _vmB); this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.06, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.06, 1); p.grip = 0;
+      this.hip(P, p, _vmA, _vmB); this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.06, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.06, 1); p.grip = 0; p.eL = -d2r(60);
     } else {
       this.mixPose(p, VA.rev, 1); p.yR += b * 0.01;
       this.hip(P, p, _vmA, _vmB); this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.05, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.05, 0.85);
@@ -23804,17 +23804,17 @@ const VeeMove = {
     if (P.vGrip === VG.SHEATH) {
       this.hip(P, p, _vmA, _vmB);
       // the left hand pins the scabbard (walk, jog); running, the right comes over to the hilt too (the user: "the second hand also holds hilt")
-      this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.06, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.06, 1 - back);
+      this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.06, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.06, 1 - back); p.eL = lerp(p.eL || 0, -d2r(60), 1 - back); // (measured: −60° keeps the elbow in line with her shoulder; the elbow back along her side: out, it read as a hand on her hip from behind)
       const hx = _vmA.x - _vmB.x * 0.14, hy = _vmA.y - _vmB.y * 0.14 + 0.02, hz = _vmA.z - _vmB.z * 0.14; // the hilt, out of the mouth
-      this.mixPose(p, { rR: 0.2, aR: d2r(96 + 34 * sw), yR: -0.58 + 0.03 * Math.abs(sw), grip: 0 }, 1 - run);
-      if (run > 0) this.handTo(P, p, 'R', hx, hy, hz, run * (1 - back));
+      this.mixPose(p, { rR: 0.17, aR: d2r(100 + 34 * sw), yR: -0.6 + 0.03 * Math.abs(sw), grip: 0 }, 1 - run);
+      if (run > 0) { this.handTo(P, p, 'R', hx, hy, hz, run * (1 - back)); p.eR = lerp(p.eR || 0, -d2r(35), run * (1 - back)); }
       p.grip = 0;
     } else if (P.vGrip === VG.REV) {
       this.mixPose(p, VA.rev, 1); p.aR += d2r(8) * sw * (1 - run); p.yR += 0.02 * sw;
-      this.hip(P, p, _vmA, _vmB); this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.05, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.05, 1 - run);
+      this.hip(P, p, _vmA, _vmB); this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.05, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.05, 1 - run); p.eL = lerp(p.eL || 0, -d2r(60), 1 - run);
       if (run > 0) this.mixPose(p, { rL: 0.22 + 0.06 * Math.max(0, -sw), aL: d2r(-60 - 40 * sw), yL: -0.42 + 0.08 * sw }, run * (1 - back)); // the free arm pumps
       // fast: the blade streams back off the forearm, level behind her
-      this.mixPose(p, { bP: d2r(lerp(68, 8, back)), bY: d2r(182) }, back);
+      this.mixPose(p, { bP: d2r(lerp(68, 22, back)), bY: d2r(168) }, back);
     }
     // the top of it: both arms back, the reversed blade (or the sheath's hilt) trailing (the user's sketches: "arms extend further")
     if (back > 0) this.mixPose(p, { rR: 0.3 + 0.04 * sw, aR: d2r(148 + 8 * sw), yR: -0.42 - 0.06 * sw, rL: 0.3 - 0.04 * sw, aL: -d2r(148 - 8 * sw), yL: -0.42 + 0.06 * sw, eR: d2r(25), eL: -d2r(25), grip: 0, hdP: -d2r(30), bP: d2r(8 + 6 * sw) }, back);
@@ -23829,8 +23829,8 @@ const VeeMove = {
       hy: 0, lean: d2r(lerp(4, 10, stride)) - fall * d2r(6), hdP: fall * d2r(26) - rise * d2r(4), roll: 0,
       // the legs: trailing long and pointed on the way up, the knees up at the top, bent and a little apart coming down (out of a run, a stride)
       fRx: 0.11, fLx: -0.11,
-      fRz: lerp(0.02, 0.26, stride) * (1 - rise) - rise * 0.06 + top * 0.1, fRy: rise * 0.12 + top * 0.42 + fall * 0.16, tR: rise * 0.7 + fall * 0.2,
-      fLz: lerp(-0.04, -0.3, stride) - rise * 0.18 + top * 0.04, fLy: rise * 0.2 + top * 0.38 + fall * 0.22, tL: rise * 0.8 + fall * 0.25,
+      fRz: lerp(0.02, 0.26, stride) * (1 - rise) - rise * 0.06 + top * 0.1 + fall * 0.08, fRy: rise * 0.12 + top * 0.42 + fall * 0.2, tR: rise * 0.7 + fall * 0.2,
+      fLz: lerp(-0.04, -0.3, stride) - rise * 0.18 - top * 0.22, fLy: rise * 0.2 + top * 0.2 + fall * 0.22, tL: rise * 0.8 + fall * 0.25,
       // the arms: low on the way up, spreading at the top, out and rising as she falls
       rR: lerp(0.24, 0.44, top + fall), aR: d2r(lerp(70, 92, fall)), yR: lerp(-0.5, -0.18, top) + fall * 0.2,
       rL: lerp(0.24, 0.44, top + fall), aL: -d2r(lerp(70, 92, fall)), yL: lerp(-0.5, -0.18, top) + fall * 0.22, grip: 0,
@@ -23877,7 +23877,7 @@ const VeeMove = {
     if (P.vGrip === VG.SHEATH) { this.hip(P, p, _vmA, _vmB); this.handTo(P, p, 'R', _vmA.x - _vmB.x * 0.12, _vmA.y + 0.03, _vmA.z - _vmB.z * 0.12, drop); }
     else {
       const len = (P.build.blade || 1) * (p.bK ?? 1), hy = P.J ? P.J.haR.y - World.groundAt(P.J.haR.x, P.J.haR.z, P.J.haR.y) : 0.4; // the tip on the roof, never through it
-      this.mixPose(p, { rR: 0.36, aR: d2r(116), yR: -0.48, bY: d2r(170), bP: -Math.asin(clamp((hy - 0.025) / len, 0, 0.95)), bR: P.vGrip === VG.REV ? d2r(90) : 0, eR: d2r(20) }, drop);
+      this.mixPose(p, { rR: 0.38, aR: d2r(108), yR: -0.48, bY: d2r(152), bP: -Math.asin(clamp((hy - 0.025) / len, 0, 0.95)), bR: P.vGrip === VG.REV ? d2r(90) : 0, eR: d2r(20) }, drop);
     }
     // the tip on the roof: sparks off the steel, a hot scrape line behind it (its own sound: Sound.say('bladeDrag'), when it exists)
     if (P.vGrip !== VG.SHEATH && P.J && v > 3 && Settings.get('motionFx') > 0) {
@@ -23904,7 +23904,7 @@ const VeeMove = {
   dash(P, p, m) {
     const u = clamp01(P.stateT / 0.05), w = Ease.outCubic(u);
     if (!m.dashIn) { m.dashIn = true; if (P.onGround && !P.backstep && P.J) FX.dust(P.J.ftL.x, P.y, P.J.ftL.z, 4, { dir: [-P.vx * 0.05, -P.vz * 0.05], speed: 2.5, size: [0.15, 0.35] }); }
-    if (P.backstep) this.mixPose(p, { hy: 0.02, hz: 0.07, lean: -d2r(32), hdP: d2r(18), fRx: 0.1, fRz: 0.22, fRy: 0.05, fLx: -0.1, fLz: 0.12, fLy: 0.04, tR: -0.2, tL: -0.1, rR: 0.36, aR: d2r(40), yR: -0.32, rL: 0.34, aL: -d2r(40), yL: -0.3, grip: 0 }, w);
+    if (P.backstep) this.mixPose(p, { hy: 0.02, hz: 0.07, lean: -d2r(32), hdP: d2r(18), fRx: 0.12, fRz: 0.26, fRy: 0.05, fLx: -0.13, fLz: -0.1, fLy: 0.06, tR: -0.2, tL: 0.4, rR: 0.36, aR: d2r(40), yR: -0.32, rL: 0.34, aL: -d2r(40), yL: -0.3, grip: 0 }, w);
     else {
       this.mixPose(p, {
         hy: 0.03, hz: 0.05, lean: d2r(44), roll: 0, yaw: d2r(6), cYaw: -d2r(6), hdP: -d2r(30),
@@ -24052,7 +24052,7 @@ const VeeMove = {
   // in the blocks: the right foot ahead, the left knee near the roof behind, the hands down on the roof, low and leaning, the head down
   blocks(P, p, c, t) {
     const w = 0.7 + 0.3 * c;
-    this.mixPose(p, { hy: -0.42 - 0.08 * c + Math.sin(t * 40) * 0.004 * c, hz: 0.06, lean: d2r(52 + 8 * c), yaw: 0, cYaw: 0, roll: 0, hdP: d2r(18), hdY: 0,
+    this.mixPose(p, { hy: -0.36 + 0.06 * c + Math.sin(t * 40) * 0.004 * c, hz: 0.1, lean: d2r(62 + 10 * c), yaw: 0, cYaw: 0, roll: 0, hdP: d2r(18), hdY: 0,
       fRx: 0.12, fRz: 0.26, fRy: 0, tR: 0.2, fLx: -0.12, fLz: -0.46 - 0.04 * c, fLy: 0, tL: 0.95, kR: 0, kL: 0, grip: 0 }, w);
     if (!P.J) return; const F0 = Math.sin(P.yaw), F2 = Math.cos(P.yaw), R0 = -Math.cos(P.yaw), R2 = Math.sin(P.yaw), gy = World.groundAt(P.x, P.z, P.y + 0.3);
     this.handTo(P, p, 'L', P.x + F0 * 0.42 - R0 * 0.16, gy + 0.04, P.z + F2 * 0.42 - R2 * 0.16, w);
@@ -24074,7 +24074,7 @@ const VeeMove = {
     if (!this.on(P) || !s || !P.J) return null;
     const D = _vmA.set(P.x - s.fx, 0, P.z - s.fz); if (D.lengthSq() < 1e-4) return null; D.normalize();
     const nx = -D.z, nz = D.x, y = clamp(s.y, P.y + 0.6, P.y + 1.8), cx = P.x - D.x * 0.5, cz = P.z - D.z * 0.5;
-    for (const sd of [-1, 1]) FX.slashLine(cx + nx * 0.05 * sd, y, cz + nz * 0.05 * sd, cx + D.x * 3 + nx * 0.5 * sd, y - 0.05, cz + D.z * 3 + nz * 0.5 * sd, { color: '#fff3c8', width: 0.018, life: 0.22 });
+    for (const sd of [-1, 1]) FX.slashLine(cx + nx * 0.3 * sd, y, cz + nz * 0.3 * sd, cx + D.x * 3 + nx * 0.5 * sd, y - 0.05, cz + D.z * 3 + nz * 0.5 * sd, { color: '#fff3c8', width: 0.018, life: 0.22 });
     if (Settings.get('motionFx') > 0) for (let i = 0; i < 14; i++) { const sd = i % 2 ? 1 : -1, sp = crand(8, 18); FX.spark(cx, y, cz, D.x * sp + nx * sd * crand(1, 4), crand(-0.5, 1.5), D.z * sp + nz * sd * crand(1, 4), { color: i % 3 ? COL.gold : '#fff', life: crand(0.12, 0.3), grav: 4 }); }
     const strike = copyPose(P.anim.pose), bd = this.toChest(P, P.J.neck.x - D.x, P.J.neck.y, P.J.neck.z - D.z), hc = this.toChest(P, cx + D.x * 0.12, y - 0.05, cz + D.z * 0.12);
     strike.bY = bd[1]; strike.bP = 0; strike.bR = d2r(90); strike.rR = clamp(hc[0], 0.15, 0.5); strike.aR = hc[1]; strike.yR = clamp(hc[2], -0.7, 0.2); strike.grip = 0;
@@ -24198,6 +24198,7 @@ const VeeMove = {
     if (hand) hand.g.visible = !sheathedNow && hand.g.userData.hidden !== true;
     if (sheathedNow && ent.smear) ent.smear.hist.length = 0; // (no trail from a blade in its scabbard: drawn, it starts fresh, never a slab from the hip)
     const T = ent.vt; // a blade in flight (the throws): where it is, not in her hand
+    if (T && T.pos && (T.ph === 'fly' || T.ph === 'dash') && Settings.get('motionFx') > 0) { FX.spark(T.pos.x, T.pos.y, T.pos.z, crand(-0.5, 0.5), crand(-0.2, 0.6), crand(-0.5, 0.5), { color: '#fff3c8', life: 0.12, grav: 0 }); FX.keyLight && FX.keyLight(T.pos.x, T.pos.y, T.pos.z, 0.35, COL.gold); }
     if (hand && T && T.ph !== 'throw' && T.ph !== 'swing' && T.ph !== 'kick' && !(T.k === 'c' && T.ph === 'throw')) {
       hand.g.position.copy(T.pos);
       if (T.k === 'c') { _vmY.set(Math.cos(T.spin), 0, Math.sin(T.spin)); hand.g.quaternion.setFromUnitVectors(_vmZ.set(0, 1, 0), _vmY); hand.g.position.addScaledVector(_vmY, -0.45); }

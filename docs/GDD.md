@@ -472,7 +472,7 @@ The charged attack *is* the heavy attack (pillar 10), and every face button and 
   - They're stunned for a beat and pushed down a little.
   - Not the same enemy twice within 0.5 s. It's how a skilled player stays up.
 - **Kept from earlier passes:**
-  - C is the plummet and drags the juggled enemy down.
+  - C is the plummet and drags the juggled enemy down. **Fixed 2026-10-09:** it drives down at 30 m/s, and since the knees' stumble (2026-10-05) every plummet ended in it, so its ground pop never ran; it lands as itself again (the check `plummetLands`). In Vee's motion pass (docs/VEE_MOTION.md §11) it pins the juggled enemy to the roof.
   - The launcher's follow-up ("after whoever went up") keeps priority over the wheel.
   - The air lunge (two a trip) is the fallback when the wheel is spent.
   - A caster is cut where it floats and floats above where you stand.

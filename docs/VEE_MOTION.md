@@ -12,8 +12,17 @@ later session builds from, and the tool that checks it).
 recovery), `sprint-sword-back.jpg` (the sprint, the blade trailing back over her), `dive-land-closeup.jpg` (the dive's landing on
 one knee, the blade planted upright beside her).
 
-**Where it stands (2026-10-09, end of the info dump's first day):** every move on the user's sheets has been through its round and
-settled (§0-§11), each with **Settled** lines; nothing is built. Still to come from the user: a video of the wife's dance (§10) and,
+**Built (2026-10-09, evening; the user: "Alright let's start building what we can in whatever order you think is best"):** all of it,
+in `js/veemove.js`, behind pause → Try options → Vee → the motion pass (off by default, rule 15): the sword at her hip and the three grips (§2,
+§9), the idle ladder and the dance (§3, §10), walking and running per grip (§4, §11), the air and the fall that warns (§11), the slide (§6),
+the dash and the standing charge with the pressure in her legs (§5), the charged jump's coil and Superman's rise (§5, §7), the dive and the
+wife's landing (§7), the six-cut string with the blade's length per cut and the three throws (§1, §8), the parry where the blade meets the blow
+and the split (§9), the orbiting air string and the plunge's pin (§11). How each was checked: the commits 0027eb5, 125a658, 57798e6 and the
+next; the review scenarios `dev/scenarios/vee-motion.js`, `vee-parry.js`, `vee-string.js`, `vee-throws.js`, `vee-air.js`, `vee-charge.js`.
+Not built: the cloth's ripple under the pressure (§5); the flying blade sent to a co-op partner. To play: docs/TO_TEST.md.
+
+**Before that (end of the info dump's first day):** every move on the user's sheets had been through its round and settled (§0-§11), each
+with **Settled** lines. Still to come from the user: a video of the wife's dance (§10) and,
 maybe, recordings of the user with a katana and a broadsword (see the end). The builder's starting points the user was offered: the
 slide (§6) and the reverse-grip stance with the blade meeting the blow (§9).
 
