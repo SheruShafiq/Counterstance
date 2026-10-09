@@ -23,13 +23,15 @@ export function playwright() {
 }
 
 // Playwright's own Chromium is a separate download (`npx playwright install chromium`, or bash dev/tools/setup.sh). Where it
-// was never downloaded (the Mac, 2026-10-05: every check failed at boot), use the Chrome that's installed instead.
+// was never downloaded (the Mac, 2026-10-05: every check failed at boot), use the Chrome that's installed instead. Only as a
+// fallback: the full Chrome app takes the Mac's focus at every launch (the user, 2026-10-09: "I keep loosing control of my
+// cursor"), the headless shell doesn't.
 let fellBack = false;
 async function launchBrowser(pw, opts) {
   try { return await pw.chromium.launch(opts); }
   catch (e) {
     if (!/Executable doesn't exist|playwright install/i.test(String(e.message))) throw e;
-    try { const b = await pw.chromium.launch({ ...opts, channel: 'chrome' }); if (!fellBack) { fellBack = true; console.error("(headless: Playwright's Chromium isn't installed; using the installed Google Chrome. `npx playwright install chromium` gives the default back.)"); } return b; }
+    try { const b = await pw.chromium.launch({ ...opts, channel: 'chrome' }); if (!fellBack) { fellBack = true; console.error("(headless: Playwright's Chromium isn't installed; using the installed Google Chrome, which on a Mac flashes in the Dock and takes the focus at every launch. `npx playwright install --only-shell chromium` gives the default back.)"); } return b; }
     catch (e2) { throw new Error(`no browser to run the game in: Playwright's Chromium is missing and so is Google Chrome. Run: bash dev/tools/setup.sh  (${String(e2.message).split('\n')[0]})`); }
   }
 }
