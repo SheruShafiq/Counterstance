@@ -21,6 +21,7 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | # | The user | Status |
 |---|---|---|
 | FB-522 | "Yeah that's the drawn walk" | **noted** VEE_MOTION §10 |
+| FB-526 | "yea I like both those ideas" (the fall that warns; the air string that orbits, with the plunge-and-pin) | **noted** settled, VEE_MOTION §11 |
 | FB-523 | "Air string is essentially just the wheel for now, but that's more of a thing like a way she goes from one target to another, the attacks after that are still shit, more inspiration to draw from Nier??" | **open** CS-207; VEE_MOTION §11: 2B's aerial attacks studied; proposed, the string orbits the target, the plunge-and-pin |
 | FB-524 | "Air time is her being at height without necassarily diving, I think her pose for that is not great currently and needs to be more in vein of how you'd actually be in air, my drawing is shit but that's roughly the ida in mind" | **open** CS-207; VEE_MOTION §11: the real airborne body; the fall that warns, asked |
 | FB-525 | "For jog and run, for now just use my sketches" | **noted** VEE_MOTION §11 |

@@ -12,8 +12,10 @@ later session builds from, and the tool that checks it).
 recovery), `sprint-sword-back.jpg` (the sprint, the blade trailing back over her), `dive-land-closeup.jpg` (the dive's landing on
 one knee, the blade planted upright beside her).
 
-**Where it stands (2026-10-09):** round 1 is the direction, the two big ideas (the long blade, the sheath) and the idle. The rest of
-the sheets are transcribed below, waiting for their rounds.
+**Where it stands (2026-10-09, end of the info dump's first day):** every move on the user's sheets has been through its round and
+settled (§0-§11), each with **Settled** lines; nothing is built. Still to come from the user: a video of the wife's dance (§10) and,
+maybe, recordings of the user with a katana and a broadsword (see the end). The builder's starting points the user was offered: the
+slide (§6) and the reverse-grip stance with the blade meeting the blow (§9).
 
 **The sketches are being redrawn** (2026-10-09): the user's wife is redrawing every pose ("apparently my wife's WAY better than me at
 drawing"); `dive-land-closeup.jpg` is hers already. Her pages replace the user's as they arrive; both are kept.
@@ -690,10 +692,8 @@ shit".
   enemy, pinned to the ground, her landing on the hilt.
 - Each cut its own sound and effect (FB-508).
 
-## Open questions (round 6)
-
-1. **The fall that warns:** the windmilling arms past the knees' height?
-2. **The air string that orbits,** with the plunge-and-pin on C as its other ending?
+**Settled (2026-10-09):** both ("yea I like both those ideas"): the fall that warns (the windmilling arms past the knees' height,
+desperate past the dangerous one), and the air string that orbits the target, with the plunge-and-pin on C as its other ending.
 
 ## Recording the user (2026-10-09)
 
