@@ -480,11 +480,54 @@ the body barely moving, the long blade doing the work. ([mp1st](https://mp1st.co
 - **The approved string:** the five cuts were built as "pass 1 ... details PROPOSED in play", so they can change, but anything the user
   liked in play (the fall's slam, the ink frame) stays.
 
+### Settled (2026-10-09)
+- **The two charges read apart** (agreed), and more: "one of my biggest problems is that we re-use too many sfx and fx for all kinds of
+  things, it's very annoying." So every one of her new moves gets its own sound and its own effect (rule 9 already says it for sound);
+  the charge jump's pressure and the sprint's load share a *language* (cloth, ground, strain), never the same sound or effect.
+- **The length is authored, never chosen** ("I don't think length should be a player decision or something they can control, it seems
+  too crazy and risky"): not A, B or C. Each move in the string has its own fixed length (B2 as settled in §1), so a cut's reach is
+  always the same and can be learned.
+- **All three throws** ("I love all 3 a, b and c. if possible I want all of them").
+- **The dive and its landing follow the wife's drawing** ("focus on the drawing my wife made, it's close as I got with the vision in my
+  head"); her redraw of the dive itself is to come.
+
+### Proposed: the string with its lengths, and where the throws live
+- **The string** (each cut its own fixed length; planes changing every cut, 2B's sphere; 2B's rhythm):
+  1. **The draw:** horizontal, katana length.
+  2. **The return:** a rising backhand, katana length.
+  3. **The flurry (new):** the blade shrinks to a knife and she cuts close and fast, a burst of short cuts (Octaslash's idea).
+  4. **The thrust:** the blade grows long as it goes out: the impaling thrust, a long line (Sephiroth's Skewer and Pierce).
+  5. **The wheel:** at full length, the body turning once: the extended spin. **Throw a** lives here: at the end of the turn she lets
+     the hilt go, the blade turns once round her hand and she catches it.
+  6. **The fall:** the finisher as now (the slam, the ink frame), the blade back to katana length.
+- **Throw b, planted:** her reach past the lunge. With a target locked beyond the basic attack's lunge, she throws the blade point-first
+  into them, closes on it, swings round it and kicks off, and pulls it out (the lock's lunge is already "Cloud's gap-closer", GDD 3.1;
+  this is the same idea for far targets).
+- **Throw c, the boomerang:** proposed on a hold after the string's last cut (holding from the start is the charged attack, holding
+  mid-string the rising cut): she throws it spinning out through the line and catches it on its return. Its reason to come back: the
+  blade is organic and goes home to her hand (the growing blade's own rule, §1).
+- **Each with its own sound and effect** (above).
+
 ## Open questions (round 4)
 
-1. **How the length is picked:** A (distance), B (rhythm) or C (both)?
-2. **The throw:** a (let go and catch), b (planted, swing round it), c (a boomerang), or a mix?
-3. **The dive's pose:** the legs split (your sketch, reads from above) instead of both knees up (now)?
+1. **The string as proposed** (six cuts, the flurry new at 3), and the throws where proposed (a in the wheel, b for far targets, c on a
+   hold after the last cut)?
+
+## Recording the user (2026-10-09)
+
+**The user:** "I was also considering recording my self in the future, I have a big broad sword like Cloud and a katana. Only problem
+is, my body figure doesn't match Vee at all and my clothing and background might make it impossible to actually track the intent and
+look." **The answer: worth doing; the body doesn't matter,** because what we take is the timing, the line of action, the weight shifts
+and the joint angles, then stylise (2B's numbers are used the same way). Pose tracking works far better on a real person than it did
+on 2B. How to make it trackable:
+- **Fitted clothes that contrast with the wall** (dark on a light wall, or light on dark), no loose layers; a plain background.
+- **The whole body in frame**, the phone still on something at hip height, 3-4 m away; once **from the side** and once **from behind**
+  (the play camera's view).
+- **Slow motion** (120 or 240 fps) if the phone has it; each move at full speed, then once slowly.
+- **Bright tape on the sword's tip and pommel**, so the blade can be tracked by colour (pose tracking finds the body, not the sword).
+- **The katana** for Vee's normal-length moves, **the broadsword** for the long-blade moves (its weight shows how the body throws a
+  heavy blade, 2B's lesson). Clear space round you.
+- Drop the files anywhere and say so: frames, a skeleton and the angles come out with the tools installed.
 
 ## Open questions (round 2)
 
