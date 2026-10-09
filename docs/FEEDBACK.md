@@ -8,6 +8,7 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 
 | # | The user | Status |
 |---|---|---|
+| FB-502 | "I like all your suggestions, as for the questions: 1) My pose was the best I could portray it, but your research seems tighter, so go with that 2) Absolutely! With a sound! 3) Keep it noted somewhere, later if the sliding feels too much then we'll come back to it." | **noted** settled, VEE_MOTION §6 (the knee slide, the blade's sparks with a sound); the generosity noted in GDD 1.8 |
 | FB-500 | "I like all the suggestions, especially the clothes, sound and ground giving way." (the charge's pressure in her legs) | **noted** all as options, VEE_MOTION §5 |
 | FB-501 | "I think let's next talk about slide? It's not as smooth as I'd like, I want you to do deep research on what makes Apex slide so good and it works exactly, how you can cancel into it at any point, how it transitions in and out of crouching, how the character prematurely poses to visually confirm that you will be sliding when you hit the ground etc etc etc etc" | **open** CS-207; researched (Apex measured, Titanfall's designers, third-person Apex frame by frame), VEE_MOTION §6; three questions asked |
 

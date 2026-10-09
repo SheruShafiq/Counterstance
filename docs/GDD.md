@@ -250,6 +250,7 @@ The NieR dash: short, fast, in any direction, one in the air, cancelling ordinar
 - **Friction** grows with speed, Source-style, so a fast slide sheds quickly and then tails off (from a sprint: about 1.6 s and 11-12 m on the flat). Downhill gravity feeds it (the steep hill in the playground reaches about 23 m/s). **Steering** is very slight and costs speed; pushing against the slide costs a lot.
 - Its main job is the *feeling* of momentum. Levels are built with slopes.
 - Sliding gets you under some head-height attacks, but it isn't a defence system.
+- **Kept more generous than Apex, on purpose** (the user, 2026-10-09: "later if the sliding feels too much then we'll come back to it"): our landing slides get the boost (Apex's don't) and a tap stands you up at any speed (Apex keeps a slide above ~12 m/s going). The two dials if it ever feels too strong (docs/VEE_MOTION.md §6).
 
 ### 1.9 Grapple · SETTLED (from the Pathfinder research, see RESEARCH.md)
 **PROPOSED for Vee (2026-10-07, CS-186):** "I do wanna redo Vee's hook too, make it work more like the attack on titan games." Research the AoT games' ODM first, then versions beside this grapple (approved) behind Try options; the user picks. Clyde's is the meathook (3.7d).

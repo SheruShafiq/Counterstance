@@ -377,12 +377,14 @@ inside an attack's cutting frames, and a press there is forgotten after 0.12 s. 
 **For the builder:** the body procedurally (Clyde's `mvSlide` is the pattern: speed, bank, judder), with the tuck as a pose over the
 air when `slideArmed`, and timed entry and exit layers; look with `dev/scenarios/moves.js --arg xray=1` from the side and from behind.
 
-## Open questions (round 3)
-
-1. **The pose itself:** her sketch (on her back, feet first, a baseball slide) or the knee slide (Titanfall's John Woo slide, nearer
-   to what Apex's legends do)? As options to pick from.
-2. **The blade dragging** its tip along the ground in sparks: yes?
-3. **Exactly Apex:** no boost on landing slides, and a fast slide that won't stand up on a tap? Or keep ours more generous?
+**Settled (2026-10-09):** "I like all your suggestions" (the five parts and the waiting buffer).
+1. **The pose: the knee slide** (Apex and Titanfall: the lead leg out, the other folded under, an arm out). The user: "My pose was the
+   best I could portray it, but your research seems tighter, so go with that".
+2. **The blade drags its tip in sparks, with a sound of its own** ("Absolutely! With a sound!"; rule 9: synthesized, a level trim
+   against the slide's scrape).
+3. **Kept generous for now** ("Keep it noted somewhere, later if the sliding feels too much then we'll come back to it"): our landing
+   slides get the boost and a tap stands her up at any speed. **If the slide ever feels too strong,** the two Apex rules to bring in
+   are: no boost on a landing slide, and no standing up above ~12 m/s (the slide carries on with extra drag).
 
 ## Open questions (round 2)
 
