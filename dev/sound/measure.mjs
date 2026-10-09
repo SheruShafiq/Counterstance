@@ -14,7 +14,7 @@
 import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath, pathToFileURL } from 'url';
 const require = createRequire(import.meta.url), HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE, '..', '..'), OUT = path.join(ROOT, 'dev', 'shots', 'deep');
 globalThis.Deep = require('../../js/deepkit.js');
-const FILES = { a: 'deep-a.js', b: 'deep-b.js', c: 'deep-c.js', bed: 'deep-bed.js' }, loaded = {};
+const FILES = { a: 'deep-a.js', b: 'deep-b.js', c: 'deep-c.js', bed: 'deep-bed.js', vee: 'deep-vee.js' }, loaded = {};
 for (const [k, f] of Object.entries(FILES)) { const p = path.join(ROOT, 'js', f); if (!fs.existsSync(p)) continue; const before = new Set(Object.keys(Deep.DEFS)); require(p); loaded[k] = Object.keys(Deep.DEFS).filter((n) => !before.has(n)); }
 const MAIN = import.meta.url === pathToFileURL(process.argv[1] || '').href;
 const args = MAIN ? process.argv.slice(2) : [], png = args.includes('--png'), ti = args.indexOf('--takes'), takes = ti >= 0 ? +args[ti + 1] : 1;

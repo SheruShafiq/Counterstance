@@ -2434,13 +2434,26 @@ const Sound = (() => {
     hit: { vs: [{ o: { power: 1 }, n: 4 }, { o: { power: 2.2 }, n: 3 }], pick: (o) => ((o.power || 1) >= 1.5 ? 1 : 0), ref: (v) => (v ? 0.03879 : 0.0224), k: (o) => (o.seq ? 0.5 : 1), at: (o) => (o.seq || 0) * 0.014 },
     land: { vs: [12, 20, 30].map((v) => ({ o: { v }, n: 2 })), pick: (o) => (o.v < 16 ? 0 : o.v < 25 ? 1 : 2), ref: (v) => [0.00157, 0.00251, 0.00312][v] },
     enemyDeath: { vs: [{ o: {}, n: 4 }], pick: () => 0, ref: () => 0.01601, world: true },
+    // Vee's own, for her motion pass (js/deep-vee.js; the Vee motion session's request, CS-207): `own` plays whatever the Sounds option
+    // says (these had no sound before). Levels against their nearest kin today: the draw a sword flick's (0.0057) and a little over,
+    // the sheathe the sheath's (0.0162), the throw the swing's (with its 5 dB), the impale a strong hit's, the catch under a hit
+    bladeGrow: { own: 'vee_grow', vs: [{ o: { k: 0.4 }, n: 2 }, { o: { k: 1 }, n: 2 }], pick: (o) => ((o.k ?? 1) < 0.6 ? 0 : 1), ref: (v) => (v ? 0.018 : 0.0135) },
+    bladeThrow: { own: 'vee_throw', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.014 },
+    bladeImpale: { own: 'vee_impale', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.03879 },
+    bladeCatch: { own: 'vee_catch', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0134 },
+    vDraw: { own: 'vee_draw', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.008 },
+    vSheathe: { own: 'vee_sheathe', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0162 },
+    bladeDrag: { own: 'vee_drag', vs: [{ o: {}, n: 1 }], pick: () => 0, ref: () => 0.014, loop: true }, // (held by dragTick, never played by deepPlay)
   };
-  const DEEP_NAME = { swing: 'swing', hit: 'hit', land: 'land', enemyDeath: 'death' }, deepTakes = new Map(), deepLast = new Map(), deepN = {}; let deepQ = [], deepBusy = false;
+  const DEEP_NAME = { swing: 'swing', hit: 'hit', land: 'land', enemyDeath: 'death' }, deepTakes = new Map(), deepLast = new Map(), deepN = {}, deepWant = new Set(); let deepQ = [], deepBusy = false;
+  // Vee's own are rendered ahead when her motion pass is on (Try options), otherwise on their first call (that one call silent)
+  const veeOn = () => typeof Variant !== 'undefined' && !!Variant.defs.veeMotion && Variant.get('veeMotion') !== 'off';
   const deepSet = () => (typeof Deep !== 'undefined' && typeof Variant !== 'undefined' ? { a: 'a', b: 'b', c: 'c' }[Variant.get('deepSfx')] || null : null);
   // render the chosen set's takes, one per idle moment (a take is ~10-40 ms on a laptop)
   function deepPrepare(now = false) { // (now: render everything at once, for the checks: their clock is fixed, no idle moment comes)
-    const set = deepSet(); if (!set || !ctx || ctx instanceof OfflineAudioContext) return;
-    for (const [name, D] of Object.entries(DEEP)) D.vs.forEach((V, vi) => { for (let i = 0; i < V.n; i++) { const key = `${set}|${name}|${vi}`; if (!deepTakes.has(key)) deepTakes.set(key, []); if (deepTakes.get(key).length + deepQ.filter((j) => j.key === key).length < V.n) deepQ.push({ key, recipe: `${set}_${DEEP_NAME[name]}`, o: V.o, take: i }); } });
+    const set = deepSet(); if (!ctx || ctx instanceof OfflineAudioContext || typeof Deep === 'undefined') return;
+    for (const [name, D] of Object.entries(DEEP)) { const s = D.own ? (veeOn() || deepWant.has(name) ? 'own' : null) : set; if (!s) continue;
+      D.vs.forEach((V, vi) => { for (let i = 0; i < V.n; i++) { const key = `${s}|${name}|${vi}`; if (!deepTakes.has(key)) deepTakes.set(key, []); if (deepTakes.get(key).length + deepQ.filter((j) => j.key === key).length < V.n) deepQ.push({ key, recipe: D.own || `${s}_${DEEP_NAME[name]}`, o: V.o, take: i }); } }); }
     if (now) { while (deepQ.length) { const j = deepQ.shift(); if (Deep.DEFS[j.recipe]) { const c = Deep.render(j.recipe, j.take, j.o, ctx.sampleRate); deepTakes.get(j.key).push({ b: Deep.toBuffer(ctx, c), loud: Deep.loudK(c.L, c.R) }); } } return; }
     if (deepBusy || !deepQ.length) return; deepBusy = true;
     const idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 400 }) : setTimeout(f, 40));
@@ -2451,8 +2464,8 @@ const Sound = (() => {
   }
   // play one in place of today's sound; false when the option is off or its takes aren't ready (today's plays instead)
   function deepPlay(name, o = {}) {
-    const set = deepSet(); if (!set || bakeCap || !ctx || ctx instanceof OfflineAudioContext) return false; const D = DEEP[name]; if (!D) return false;
-    const vi = D.pick(o), T = deepTakes.get(`${set}|${name}|${vi}`); if (!T || !T.length) { deepPrepare(); return false; }
+    const D = DEEP[name]; if (!D || D.loop) return false; const set = D.own ? 'own' : deepSet(); if (!set || bakeCap || !ctx || ctx instanceof OfflineAudioContext) return false;
+    const vi = D.pick(o), T = deepTakes.get(`${set}|${name}|${vi}`); if (!T || !T.length) { if (D.own) deepWant.add(name); deepPrepare(); return false; }
     const key = `${set}|${name}|${vi}`; let i = Math.floor(crand(0, T.length)); if (T.length > 1 && i === deepLast.get(key)) i = (i + 1) % T.length; deepLast.set(key, i); // (never the same take twice running)
     const tk = T[i], src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = tk.b; g.gain.value = D.ref(vi) / Math.max(1e-6, tk.loud) * (D.k ? D.k(o) : 1);
     src.connect(g); g.connect(out(D.world ? 'world' : 'sfx', o.pan || 0)); src.start(now() + (D.at ? D.at(o) : 0)); deepN[name] = (deepN[name] || 0) + 1; return true;
@@ -2487,8 +2500,21 @@ const Sound = (() => {
   function bedTell() { if (!bed) return; const t = now(), d = bed.duck.gain; d.cancelScheduledValues(t); d.setValueAtTime(d.value, t); d.linearRampToValueAtTime(0.15, t + 0.04); d.setTargetAtTime(1, t + 0.6, 0.25); }
   function bedEnd(sec = 1.5) { if (!bed) return; const t = now(), p = bed.lvl.gain; bedE = 0; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(0, t + sec); }
   const bedHook = (name, o) => { if (name === 'glintEnemy' || name === 'glintSky') return bedTell(); const k = BED_ADD[name]; if (k) bedAdd(name === 'hit' && (o.power || 1) >= 1.5 ? 0.2 : k); };
+  // the blade's tip dragging on stone (Vee's knee slide; veemove.js calls it every ~0.1 s while it drags): a loop held while the calls
+  // come, its level and its top following the speed, let go 0.16 s after the last
+  let drag = null;
+  function dragTick(o) {
+    if (!ctx || ctx instanceof OfflineAudioContext || bakeCap || typeof Deep === 'undefined') return; const T = deepTakes.get('own|bladeDrag|0');
+    if (!T || !T.length) { deepWant.add('bladeDrag'); deepPrepare(); return; }
+    const t = now(), v = clamp(o.v || 8, 0, 30), k = Math.pow(clamp((v - 2) / 14, 0, 1), 0.8);
+    if (!drag) { const src = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = T[0].b; src.loop = true; lp.type = 'lowpass'; lp.Q.value = 0.5; g.gain.value = 0;
+      src.connect(lp); lp.connect(g); g.connect(out('sfx', 0)); src.start(t, crand(0, T[0].b.duration)); drag = { src, lp, g, base: DEEP.bladeDrag.ref() / Math.max(1e-6, T[0].loud), last: t };
+      const watch = setInterval(() => { if (!drag || now() - drag.last > 1) { if (drag) { try { drag.src.stop(); } catch (e) { /* stopped */ } drag = null; } clearInterval(watch); } }, 500); }
+    drag.last = t; const p = drag.g.gain; p.cancelScheduledValues(t); p.setTargetAtTime(drag.base * (0.25 + 0.75 * k), t, 0.03); p.setTargetAtTime(0, t + 0.16, 0.05);
+    drag.lp.frequency.setTargetAtTime(2500 + 9000 * k, t, 0.05); deepN.bladeDrag = (deepN.bladeDrag || 0) + 1;
+  }
   function say(name, o = {}) {
-    if (!ok()) return; bedHook(name, o); if (deepPlay(name, o)) return; const e = SFX[name]; if (!e) return; const classic = classicOn() && !OWN.has(name);
+    if (!ok()) return; if (name === 'bladeDrag') return dragTick(o); bedHook(name, o); if (deepPlay(name, o)) return; const e = SFX[name]; if (!e) return; const classic = classicOn() && !OWN.has(name);
     if (name in HOT && !baking()) return hot(name, classic ? 'c' : 'n', o, HOT[name]);
     if (classic) return e[0](o);
     trimDb = TRIM[name] || 0; wetK = Settings.get('sfxSpace'); try { e[1](o); } finally { trimDb = 0; wetK = 1; }

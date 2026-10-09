@@ -1,0 +1,105 @@
+// ─── Counterstance · Vee's own sounds for her motion pass (CS-228 for the sound, CS-207 for the moves; js/veemove.js calls them) ───
+// The Vee motion session's request, 2026-10-09: the blade dragging on stone in her knee slide (the user: "Absolutely! With a sound!"),
+// the blade that grows (VEE_MOTION §1: "light runs up the edge and the blade lengthens to full Masamune length"), the throw, the
+// impale, the catch, and her own draw and sheathe at the hip. Each its own (FB-508: no shared sounds), built the deep kit's way
+// (RESEARCH "Four sound redesigns": noise and dense materials, weight just after the crack, different in each ear, no lone tone).
+// Played by audio.js whatever the Sounds option says: these actions had no sound before.
+'use strict';
+
+(() => {
+  const D = Deep, { rr, rnd, clamp, canvas, put, putPair, noise, svf, sat, ad, shape, modes, contact, MAT, strike, grains, pebble, crinkle, wet, aeolian, wander, rumble, boom, room, finish } = D;
+  const nrm = (x, pk = 1) => { let m = 0; for (let i = 0; i < x.length; i++) m = Math.max(m, Math.abs(x[i])); if (m > 0) { const g = pk / m; for (let i = 0; i < x.length; i++) x[i] *= g; } return x; };
+  const burst = (sec, f, q, a, d, color = 'white') => nrm(shape(svf(noise(sec, color), { type: 'bp', f, q }), ad(sec, a, d, 0.6)));
+  // the blade's own ring, struck lightly: a damped katana (the held blade is never a free bell)
+  // (its modes' balance flattened, so no one mode rings on alone: a struck katana's lowest pair otherwise held its tail as one tone)
+  const flat = (bank) => bank.map(([f, d, a]) => [f, d, Math.sqrt(a)]);
+  const zing = (f0, damp, sec, ms = 0.2) => nrm(modes(contact({ ms, hard: 0.9, rough: 0.3 }), flat(MAT.blade(f0, damp)), sec));
+
+  // ── bladeDrag: the tip scraping the roof, as a seamless loop (audio.js holds it while the slide calls it, its level and top following
+  // the speed). Hot and gritty: steel chattering on stone (hundreds of micro-contacts, each a tiny damped ring of the blade and a chip),
+  // the hiss of the scrape, sparks crackling off, the stone's own low drag ──
+  D.def('vee_drag', () => { const sec = 1.6, xf = 0.25, all = sec + xf, c = canvas(all), f0 = rr(480, 560), chat = flat(MAT.blade(f0, 0.03)).filter((m, i) => i % 3 === 0); // (a dozen modes: chatter, not a bell)
+    putPair(c, () => nrm(grains(all, Math.round(200 * all), () => modes(contact({ ms: rr(0.05, 0.15), hard: 0.95, rough: 0.4 }), chat, 0.03).map((v) => v * rr(0.1, 1)), { decay: 0 })), 0, { gain: 0.5, common: 0.5 });
+    putPair(c, () => { const w = wander(all, 9), x = svf(noise(all), { type: 'bp', f: (t) => 3600 * Math.pow(2, 0.4 * w[Math.min(w.length - 1, Math.round(t * D.SR))]), q: 1.1 }); for (let i = 0; i < x.length; i++) x[i] *= 0.6 + 0.4 * Math.abs(w[i]); return nrm(x); }, 0, { gain: 0.55, common: 0.55 });
+    putPair(c, () => nrm(grains(all, Math.round(45 * all), () => crinkle(rr(0.3, 1), 5000, 11000), { decay: 0 })), 0, { gain: 0.35, common: 0 });
+    putPair(c, () => nrm(grains(all, Math.round(30 * all), () => pebble(rr(0.2, 0.8), rr(0.06, 0.12)), { decay: 0 })), 0, { gain: 0.3, common: 0 });
+    putPair(c, () => { const x = svf(noise(all, 'pink'), { type: 'bp', f: rr(260, 420), q: 0.8 }), w = wander(all, 5); for (let i = 0; i < x.length; i++) x[i] *= 0.7 + 0.3 * w[i]; return nrm(x); }, 0, { gain: 0.35, common: 0.4 });
+    // fold the end over the start (equal power): it loops without a seam
+    const n = D.N(sec), m = D.N(xf), out = canvas(sec); for (const ch of ['L', 'R']) { const s = c[ch], o = out[ch]; for (let i = 0; i < n; i++) o[i] = s[i]; for (let i = 0; i < m; i++) { const u = i / m; o[i] = s[i] * Math.sin(u * Math.PI / 2) + s[n + i] * Math.cos(u * Math.PI / 2); } }
+    return finish(out, -6); });
+
+  // ── bladeGrow: light running up the edge as the blade lengthens. Steel excited by friction (noise through the blade's modes, a bowed
+  // metal rather than a struck one), its modes settling lower as it grows (a longer blade rings lower: a fifth for the full growth), the
+  // whole rising in strength and brightness; a crystalline creak of growth quickening under it; a lock when it reaches its length ──
+  D.def('vee_grow', ({ k = 1 } = {}) => { const g = clamp(k, 0.15, 1), dur = 0.25 + 0.45 * g, sec = dur + 0.9, out = canvas(sec), f0 = rr(520, 600), fall = Math.pow(2, -7 / 12 * g);
+    // the bow: noise into the modes, the modes' frequencies gliding from f0 to f0·fall (each a resonator retuned every 64 samples)
+    const n = D.N(sec), ex = shape(noise(sec, 'pink'), ad(sec, dur * 0.85, 0.35, 1.4)), bank = flat(MAT.blade(f0, 0.3)).filter(([f]) => f < 9000);
+    const bow = () => { const y = new Float32Array(n), ph = rr(0, 1); for (const [f, dd, a] of bank) { let y1 = 0, y2 = 0, c1 = 0, c2 = 0, b = 0; const r = Math.exp(-6.91 / (Math.max(0.02, dd) * D.SR));
+        for (let i = 0; i < n; i++) { if ((i & 63) === 0) { const u = clamp(i / D.SR / dur, 0, 1), ff = f * (1 + (fall - 1) * u) * (1 + 0.002 * Math.sin(ph + i / D.SR * 31)), w = 2 * Math.PI * ff / D.SR; c1 = 2 * r * Math.cos(w); c2 = -r * r; b = a * Math.sin(w); }
+          const v = b * ex[i] + c1 * y1 + c2 * y2; y2 = y1; y1 = v; y[i] += v; } } return nrm(y); };
+    putPair(out, bow, 0, { gain: 0.45, common: 0.5 });
+    // the light running up the edge: a bright band of air sweeping up with the growth
+    putPair(out, () => burst(dur + 0.1, (t) => 1800 + 7000 * clamp(t / dur, 0, 1), 1.2, dur * 0.7, 0.12), 0, { gain: 0.6, common: 0.3 });
+    // growth: a creak of tiny crystalline ticks, quickening
+    putPair(out, () => { const y = new Float32Array(D.N(dur + 0.05)); let t = 0.02; while (t < dur) { const x = modes(contact({ ms: 0.06, hard: 0.95 }), MAT.trinket(rr(3200, 6500), 0.12), 0.05), o = D.N(t); for (let i = 0; i < x.length && o + i < y.length; i++) y[o + i] += x[i] * rr(0.3, 1); t += rr(0.012, 0.04) * (1 - 0.6 * t / dur); } return nrm(y); }, 0, { gain: 0.22, common: 0 });
+    // the lock: it reaches its length (a clean strike of the full blade, damped, and a soft weight under it)
+    put(out, zing(f0 * fall, 0.18, 0.6, 0.1), dur, { gain: 0.3, width: 0.4 });
+    putPair(out, () => boom(0.4, { at: 0.02, d: 0.12, lo: 160, hi: 320 }), dur, { gain: 0.25 * g, common: 0.4 });
+    return finish(room(out, { amt: 0.18, tail: 0.5 }), -6); });
+
+  // ── bladeThrow: the blade leaves her hand spinning. The flick of the release (cloth, the hand), then the spin: the blade's air pulsing
+  // with each turn (an aeolian whose speed rises and falls with the rotation), pulling away (quieter, darker, off to one side) ──
+  D.def('vee_throw', () => { const sec = 0.75, out = canvas(sec + 0.3), rev = rr(11, 15), side = rnd() < 0.5 ? -1 : 1;
+    putPair(out, () => nrm(grains(0.08, 12, () => crinkle(1, 1200, 5000), { decay: 3 })), 0, { gain: 0.25, common: 0.3 });
+    put(out, burst(0.05, rr(1500, 2600), 1.2, 0.001, 0.025), 0, { gain: 0.2 });
+    const spin = (u) => { const away = Math.pow(1 - u, 1.2), turn = 0.35 + 0.65 * Math.pow(Math.abs(Math.sin(Math.PI * rev * u * sec)), 2); return away * turn; };
+    const x = nrm(aeolian({ dur: sec, vmax: 30, thick: 0.007, strips: 6, v: spin, pass: 0.2 })); const d = svf(x, { type: 'lp', f: (t) => 9000 - 6500 * clamp(t / sec, 0, 1) });
+    for (let i = 0; i < d.length; i++) { const u = i / D.SR / sec, p = side * Math.min(1, 0.2 + u * 1.2); out.L[i] += d[i] * Math.cos((p + 1) * Math.PI / 4) * 0.9; out.R[i] += d[i] * Math.sin((p + 1) * Math.PI / 4) * 0.9; }
+    return finish(room(out, { amt: 0.15, tail: 0.4 }), -6); });
+
+  // ── bladeImpale: the thrown blade sticks into a body: the tip's crack, cloth and flesh parting deep (a long pierce, not a cut), the
+  // weight landing just after, and the blade left standing in them, quivering (a damped ring wobbling ~10 times a second) ──
+  D.def('vee_impale', () => { const out = canvas(1.1);
+    put(out, nrm(contact({ ms: 0.25, hard: 0.95, rough: 0.6, sec: 0.01 })), 0, { gain: 0.55 });
+    put(out, burst(0.014, rr(6000, 10000), 0.9, 0.0002, 0.004), 0, { gain: 0.35 });
+    putPair(out, () => burst(0.11, (t) => 500 + 2600 * Math.exp(-t * 30), 1.4, 0.0005, 0.06), 0.001, { gain: 0.6, common: 0.4 });
+    putPair(out, () => nrm(grains(0.16, 9, (i, u) => wet(1 - u * 0.5, 280, 1100), { decay: 3 })), 0.004, { gain: 0.45, common: 0.2 });
+    putPair(out, () => boom(0.6, { at: 0.035, d: 0.2, lo: 110, hi: 260 }), 0.001, { gain: 1, common: 0.45 });
+    putPair(out, () => nrm(rumble(0.6, { density: 50, env: (t) => (t < 0.04 ? Math.pow(t / 0.04, 1.5) : Math.exp(-(t - 0.04) / 0.12)) })), 0.001, { gain: 0.5, common: 0.1 });
+    // the quiver: the embedded blade rings, damped by what holds it, its level wobbling as it shakes
+    { const q = zing(rr(470, 560), 0.3, 0.7, 0.3), rate = rr(9, 12); for (let i = 0; i < q.length; i++) q[i] *= 0.5 + 0.5 * Math.cos(2 * Math.PI * rate * i / D.SR); put(out, q, 0.02, { gain: 0.16, width: 0.7 }); }
+    put(out, nrm(strike('trinket', { ms: 0.2, hard: 0.9, rough: 0.1, sec: 0.25, args: [rr(2200, 3400), 0.5] })), rr(0.01, 0.03), { gain: 0.08, pan: rr(-0.5, 0.5) });
+    return finish(room(out, { amt: 0.18, tail: 0.45 }), -6); });
+
+  // ── bladeCatch: the hilt slaps into her palm (skin on the wrapped grip: a soft contact through a small body and the wood beneath), the
+  // guard's crisp click, the wrap creaking as the hand closes, the spin's air dying around it ──
+  D.def('vee_catch', () => { const out = canvas(0.6);
+    put(out, nrm(modes(contact({ ms: 1.2, hard: 0.45, rough: 0.3 }), MAT.body(0.35, 0.5), 0.15)), 0, { gain: 0.6 });
+    put(out, nrm(strike('wood', { ms: 0.5, hard: 0.7, rough: 0.2, sec: 0.12, args: [0.45, 0.4] })), 0.001, { gain: 0.45 });
+    put(out, nrm(strike('trinket', { ms: 0.1, hard: 0.95, rough: 0.1, sec: 0.2, args: [rr(3800, 4600), 0.4] })), rr(0.004, 0.009), { gain: 0.3, pan: rr(-0.2, 0.2) });
+    put(out, zing(rr(500, 580), 0.06, 0.25, 0.3), 0.003, { gain: 0.1, width: 0.5 });
+    putPair(out, () => nrm(grains(0.12, 10, () => crinkle(1, 700, 2600), { decay: 2 })), 0.01, { gain: 0.25, common: 0.3 });
+    putPair(out, () => nrm(aeolian({ dur: 0.12, vmax: 12, thick: 0.007, strips: 4, v: (u) => Math.pow(1 - u, 1.6) })), 0, { gain: 0.25, common: 0.3 });
+    return finish(room(out, { amt: 0.1, tail: 0.25 }), -6); });
+
+  // ── vDraw: the draw from her hip. Steel sliding out of the lacquered mouth (a band rising as it speeds up, the edge chattering on the
+  // wood), the blade clearing the scabbard (it rings, lightly: the "shing"), the air it cuts on the way out ──
+  D.def('vee_draw', () => { const sl = rr(0.09, 0.13), out = canvas(sl + 0.8), f0 = rr(500, 580);
+    putPair(out, () => burst(sl + 0.02, (t) => 2200 + 4200 * clamp(t / sl, 0, 1), 1.4, sl * 0.6, 0.05), 0, { gain: 0.45, common: 0.6 });
+    putPair(out, () => nrm(grains(sl, 22, () => modes(contact({ ms: 0.08, hard: 0.9, rough: 0.3 }), MAT.wood(0.3, 0.3), 0.02).map((v) => v * rr(0.2, 1)), { decay: 0 })), 0, { gain: 0.25, common: 0.2 });
+    put(out, zing(f0, 0.15, 0.4, 0.06), sl, { gain: 0.24, width: 0.3 });
+    put(out, burst(0.04, rr(5000, 8000), 1.2, 0.001, 0.02), sl, { gain: 0.2 });
+    putPair(out, () => nrm(aeolian({ dur: 0.16, vmax: 22, thick: 0.007, strips: 5, v: (u) => Math.pow(Math.sin(Math.PI * u), 1.4) })), sl, { gain: 0.3, common: 0.3 });
+    return finish(room(out, { amt: 0.12, tail: 0.35 }), -6); });
+
+  // ── vSheathe: the blade home at her hip. The slide in (the band falling as it slows, the wood's chatter) and the seat: the guard against
+  // the scabbard's mouth, wood and metal at once, a click with a little weight; the blade's last ring choked by it ──
+  D.def('vee_sheathe', () => { const sl = rr(0.1, 0.15), out = canvas(sl + 0.5), f0 = rr(500, 580);
+    putPair(out, () => burst(sl + 0.02, (t) => 5200 - 3000 * clamp(t / sl, 0, 1), 1.4, 0.004, sl * 0.9), 0, { gain: 0.38, common: 0.4 });
+    putPair(out, () => nrm(grains(sl, 18, () => modes(contact({ ms: 0.08, hard: 0.9, rough: 0.3 }), MAT.wood(0.3, 0.3), 0.02).map((v) => v * rr(0.2, 1)), { decay: 0 })), 0, { gain: 0.22, common: 0.2 });
+    put(out, nrm(strike('wood', { ms: 0.4, hard: 0.75, rough: 0.2, sec: 0.15, args: [0.6, 0.5] })), sl, { gain: 0.55 });
+    put(out, nrm(strike('trinket', { ms: 0.1, hard: 0.95, rough: 0.1, sec: 0.2, args: [rr(2600, 3400), 0.35] })), sl + 0.001, { gain: 0.35 });
+    put(out, zing(f0, 0.1, 0.3, 0.2), sl, { gain: 0.12, width: 0.4 });
+    putPair(out, () => boom(0.3, { at: 0.015, d: 0.06, lo: 220, hi: 420, slap: 0.8 }), sl, { gain: 0.3, common: 0.5 });
+    return finish(room(out, { amt: 0.1, tail: 0.25 }), -6); });
+})();
