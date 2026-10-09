@@ -12,14 +12,15 @@ defineHero('vee', {
   manner: { lean: 1, head: 0, rate: 1.1, depth: 0.9, bank: 1.15, look: 1, stance: null }, // light and quick: her low charge of a run, a quick breath, sharp into a turn, eyes on them (anims.js)
   offence: (P, mv, canAct) => P.attackInput(mv, canAct),
   hold: (P, mv) => P.holdInput(mv),
-  render: (ent) => { const f = ent.fig; if (!f) return; for (const w of f.weaponParts) w.g.visible = w.g.userData.hidden !== true; if (f.guns) for (const k in f.guns) f.guns[k].visible = false; }, // the katana in her hands (and nobody's gun)
+  render: (ent) => { const f = ent.fig; if (!f) return; for (const w of f.weaponParts) w.g.visible = w.g.userData.hidden !== true; if (f.guns) for (const k in f.guns) f.guns[k].visible = false; VeeMove.render(ent); }, // the katana in her hands (and nobody's gun); the motion pass's scabbard at her hip (veemove.js)
   // the answer fits the blow: a bind for a sword, a cleave for a fireball or a wave, the blade raised for lightning
-  parryClip: (P, cls, dy, pickFrom) => (cls === 'medium' ? pickFrom(A.parryMediums)
+  parryFace: (P, s) => VeeMove.parryFace(P, s), // (the motion pass: planted, a part turn; veemove.js)
+  parryClip: (P, cls, dy, pickFrom, s) => VeeMove.parryClip(P, cls, dy, s) || (cls === 'medium' ? pickFrom(A.parryMediums)
     : cls === 'shell' ? A.parryCleave : cls === 'bolt' ? A.parryBolt : cls === 'wave' ? A.parryWave
     : pickFrom(dy > 0.4 ? A.parryHighs : dy < -0.45 ? A.parryLows : A.parryMids)),
-  pose: (P, p, dt) => VeeFlourish.apply(P, p, dt), // her flourishes, over whatever the body is doing
-  postUpdate: (P, dt) => VeeFlourish.watch(P, dt),
-  reset: (P) => { P.vfl = null; P.vflKill = null; P.vflRest = 0; P.vflRestK = null; P.vflSpinAt = -99; P.vflWas = null; }, // (a fresh start forgets her flourishes) // a heavy parry's strain ending, rest after a fight
+  pose: (P, p, dt) => { VeeMove.pose(P, p, dt); VeeFlourish.apply(P, p, dt); }, // the motion pass (veemove.js, Try options), then her flourishes, over whatever the body is doing
+  postUpdate: (P, dt) => { VeeFlourish.watch(P, dt); VeeMove.update(P, dt); },
+  reset: (P) => { P.vm = null; P.vGrip = 0; P.vfl = null; P.vflKill = null; P.vflRest = 0; P.vflRestK = null; P.vflSpinAt = -99; P.vflWas = null; }, // (a fresh start forgets her flourishes) // a heavy parry's strain ending, rest after a fight
   onKill: (P, e) => VeeFlourish.start(P, VeeFlourish.killOne(P)), // a kill: the blood flicked off, or the blade flipped to a reverse grip and back
   flowEnd: (P) => { VeeFlourish.start(P, 'noto', 0.6); FX.star(P.J.tip.x, P.J.tip.y, P.J.tip.z, 0.6, { color: '#fff', life: 0.3 }); }, // the Wall's end: half sheathed and drawn again (was the chiburi clip)
 });
@@ -39,7 +40,7 @@ const VeeFlourish = {
     if (P !== Player) return;
     if (P.vflWas === 'strain' && P.state === 'free' && P.time - (P.vflSpinAt ?? -99) > 15 && cchance(0.4)) { P.vflSpinAt = P.time; this.start(P, 'spin'); } // (now and then: not every heavy parry, as Clyde's neck taught)
     P.vflWas = P.state;
-    const rest = this.calm(P) && P.onGround && Math.hypot(P.vx, P.vz) < 0.5 && !nearestThreat(P, 14) && !P.vfl;
+    const rest = !VeeMove.on(P) && this.calm(P) && P.onGround && Math.hypot(P.vx, P.vz) < 0.5 && !nearestThreat(P, 14) && !P.vfl;
     P.vflRest = rest ? (P.vflRest || 0) + dt : Math.min(0, P.vflRest || 0); if (P.vflRest > 6) { P.vflRest = -10; this.start(P, P.vflRestK === 'shoulder' ? 'scarf' : 'shoulder'); P.vflRestK = P.vfl && P.vfl.k; }
   },
   calm(P) { return P.state === 'free' && !(P.parryWin > 0) && !P.guarding && !(P.rushCharge > 0) && !P.jumpCharging?.() && !Input.held('attack'); },

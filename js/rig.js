@@ -10,18 +10,21 @@
 'use strict';
 
 const d2r = (d) => (d * Math.PI) / 180;
-const CHANNELS = ['hx', 'hy', 'hz', 'yaw', 'lean', 'roll', 'cYaw', 'cLean', 'hdP', 'hdY', 'rR', 'aR', 'yR', 'bY', 'bP', 'bR', 'rL', 'aL', 'yL', 'grip', 'lY', 'lP', 'fRx', 'fRz', 'fRy', 'fLx', 'fLz', 'fLy', 'sq', 'flip', 'eR', 'eL', 'kR', 'kL', 'pR', 'tR', 'tL', 'fRa', 'fLa'];
+const CHANNELS = ['hx', 'hy', 'hz', 'yaw', 'lean', 'roll', 'cYaw', 'cLean', 'hdP', 'hdY', 'rR', 'aR', 'yR', 'bY', 'bP', 'bR', 'rL', 'aL', 'yL', 'grip', 'lY', 'lP', 'fRx', 'fRz', 'fRy', 'fLx', 'fLz', 'fLy', 'sq', 'flip', 'eR', 'eL', 'kR', 'kL', 'pR', 'tR', 'tL', 'fRa', 'fLa', 'sR', 'sL', 'bK'];
 // eR/eL, kR/kL (2026-10-01, for copying references 1:1): which way each elbow and knee points, as a turn of the IK pole about
 // the shoulder-to-hand (hip-to-foot) line. 0 is the old fixed direction, so every pose authored before keeps its look.
 // pR, tR/tL, fRa/fLa (2026-10-07, CS-207, Clyde's basics: feet that stay planted and push off): the pelvis's tilt (+ the right hip up, the
 // left down: the hip of a swinging leg drops), each foot's pitch (+ the heel up, the toes down: the push-off) and its turn off the body's
 // facing (+ to the right; a planted foot keeps its own while the body turns above it). 0 in every pose made before them.
+// sR/sL, bK (2026-10-09, CS-207, Vee's motion pass, docs/VEE_MOTION.md): each shoulder raised (m; the wife's dance: "shoulders" up and down
+// in turn) and the blade's length as a share of the build's (her blade that grows, each move its own length: §1, settled "B2"). 0, 0 and 1
+// in every pose made before them.
 const ANGLE_CH = new Set(['yaw', 'lean', 'roll', 'cYaw', 'cLean', 'hdP', 'hdY', 'aR', 'bY', 'bP', 'bR', 'aL', 'lY', 'lP', 'flip', 'eR', 'eL', 'kR', 'kL', 'pR', 'tR', 'tL', 'fRa', 'fLa']);
 const UPPER = new Set(['cYaw', 'cLean', 'hdP', 'hdY', 'rR', 'aR', 'yR', 'bY', 'bP', 'bR', 'rL', 'aL', 'yL', 'grip', 'lY', 'lP']);
-const CHAIN = { hx: 0, hy: 0, hz: 0, yaw: 0.02, lean: 0.06, roll: 0.06, cYaw: 0.12, cLean: 0.12, hdP: 0.2, hdY: 0.2, rR: 0.22, aR: 0.24, yR: 0.22, bY: 0.44, bP: 0.44, bR: 0.4, rL: 0.2, aL: 0.22, yL: 0.2, grip: 0.1, lY: 0.44, lP: 0.44, fRx: 0, fRz: 0, fRy: 0.04, fLx: 0, fLz: 0, fLy: 0.04, sq: 0, flip: 0, eR: 0.22, eL: 0.2, kR: 0, kL: 0, pR: 0, tR: 0, tL: 0, fRa: 0, fLa: 0 };
+const CHAIN = { hx: 0, hy: 0, hz: 0, yaw: 0.02, lean: 0.06, roll: 0.06, cYaw: 0.12, cLean: 0.12, hdP: 0.2, hdY: 0.2, rR: 0.22, aR: 0.24, yR: 0.22, bY: 0.44, bP: 0.44, bR: 0.4, rL: 0.2, aL: 0.22, yL: 0.2, grip: 0.1, lY: 0.44, lP: 0.44, fRx: 0, fRz: 0, fRy: 0.04, fLx: 0, fLz: 0, fLy: 0.04, sq: 0, flip: 0, eR: 0.22, eL: 0.2, kR: 0, kL: 0, pR: 0, tR: 0, tL: 0, fRa: 0, fLa: 0, sR: 0, sL: 0, bK: 0.3 };
 
 function basePose() {
-  return { hx: 0, hy: 0, hz: 0, yaw: 0, lean: 0, roll: 0, cYaw: 0, cLean: 0, hdP: 0, hdY: 0, rR: 0.3, aR: 0.5, yR: -0.35, bY: 0, bP: 0, bR: 0, rL: 0.3, aL: -0.5, yL: -0.4, grip: 0, lY: 0, lP: -0.5, fRx: 0.14, fRz: 0.05, fRy: 0, fLx: -0.14, fLz: -0.05, fLy: 0, sq: 1, flip: 0, eR: 0, eL: 0, kR: 0, kL: 0, pR: 0, tR: 0, tL: 0, fRa: 0, fLa: 0 };
+  return { hx: 0, hy: 0, hz: 0, yaw: 0, lean: 0, roll: 0, cYaw: 0, cLean: 0, hdP: 0, hdY: 0, rR: 0.3, aR: 0.5, yR: -0.35, bY: 0, bP: 0, bR: 0, rL: 0.3, aL: -0.5, yL: -0.4, grip: 0, lY: 0, lP: -0.5, fRx: 0.14, fRz: 0.05, fRy: 0, fLx: -0.14, fLz: -0.05, fLy: 0, sq: 1, flip: 0, eR: 0, eL: 0, kR: 0, kL: 0, pR: 0, tR: 0, tL: 0, fRa: 0, fLa: 0, sR: 0, sL: 0, bK: 1 };
 }
 function copyPose(p, out = {}) { for (const c of CHANNELS) out[c] = p[c]; return out; }
 function P(over, base) { const p = copyPose(base || basePose()); for (const k in over) p[k] = over[k]; return p; }
@@ -282,8 +285,8 @@ function solveRig(ent, J) {
   dirIn(J.cF, J.cRt, p.hdY, -p.hdP * 0.6, J.faceF);
   // shoulders (slightly below the neck point)
   _t1.copy(J.neck).addScaledVector(J.torsoUp, -0.05 * s);
-  J.shR.copy(_t1).addScaledVector(J.cRt, b.sw * s).addScaledVector(_U, -Math.sin(p.roll) * b.sw * s);
-  J.shL.copy(_t1).addScaledVector(J.cRt, -b.sw * s).addScaledVector(_U, Math.sin(p.roll) * b.sw * s);
+  J.shR.copy(_t1).addScaledVector(J.cRt, b.sw * s).addScaledVector(_U, (-Math.sin(p.roll) * b.sw + (p.sR || 0)) * s);
+  J.shL.copy(_t1).addScaledVector(J.cRt, -b.sw * s).addScaledVector(_U, (Math.sin(p.roll) * b.sw + (p.sL || 0)) * s);
   // blade direction & right hand
   dirIn(J.cF, J.cRt, p.bY, p.bP, J.bDir);
   dirIn(J.cF, J.cRt, p.aR, 0, _t2);
@@ -291,7 +294,7 @@ function solveRig(ent, J) {
   const poleR = new V3().copy(_U).multiplyScalar(-1).addScaledVector(J.cF, -0.35).addScaledVector(J.cRt, 0.55);
   if (p.eR) poleR.applyAxisAngle(_t1.subVectors(hR, J.shR).normalize(), p.eR);
   ik3(J.shR, hR, b.ua * s, b.fa * s, poleR, J.elR, J.haR);
-  J.tip.copy(J.haR).addScaledVector(J.bDir, b.blade * s);
+  J.tip.copy(J.haR).addScaledVector(J.bDir, b.blade * (p.bK ?? 1) * s);
   J.pom.copy(J.haR).addScaledVector(J.bDir, -b.hilt * s);
   // left hand: free target, blended onto the hilt by `grip`
   dirIn(J.cF, J.cRt, p.aL, 0, _t2);
@@ -523,6 +526,7 @@ class Figure {
       // edge faces away from the body a little: roll around the blade
       w.g.rotateY((ent.anim.pose.bR || 0) + Math.PI / 2);
       w.g.scale.setScalar(s);
+      if (w.key === 'R' && w.bm) { const k = ent.anim.pose.bK ?? 1; w.bm.scale.y = w.edge.scale.y = k; } // (the blade that grows: the steel, never the hilt)
       if (w.saya) { const sh = w.key === 'R' && ent.sheathed; w.saya.visible = w.kojiri.visible = !!sh; w.bm.visible = w.edge.visible = !sh; if (w.habaki) w.habaki.visible = !sh; }
     }
     // accessories

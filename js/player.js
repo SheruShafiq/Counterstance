@@ -634,7 +634,7 @@ const Player = {
     this.anim.overlay = null; this.anim.ovW = 0; // a pressed parry's whiff arms go: pressed and carried are the same pose
     this.rimPulse = 1; // the hero's rim carries the parry's energy for a beat
     const was = this.yaw;
-    this.faceTo(s.fx, s.fz);
+    if (!(this.def.parryFace && this.def.parryFace(this, s))) this.faceTo(s.fx, s.fz); // (a hero's own: Vee's motion pass turns only part of the way, planted)
     const turn = Math.abs(wrapAngle(this.yaw - was));
     const bx = -Math.sin(this.yaw), bz = -Math.cos(this.yaw);
     this.parrySide = this.time - this.lastParryAt < 0.6 ? 1 - this.parrySide : (chance(0.5) ? 1 : 0);

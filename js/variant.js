@@ -17,6 +17,10 @@ const Variant = {
     // looking for ... but I won't know until i play them in game". Today's stays the default until they pick
     deepSfx: { name: 'Sounds: swing, hit, landing, enemy death', short: 'Sounds', group: 'both', onSet: () => Sound.deepPrepare(),
       opts: [['off', 'Today\'s', 'the sounds as they are today'], ['a', 'New, take A', 'the rebuilt sounds, take A (Claude\'s): sharper, brighter hits'], ['b', 'New, take B', 'the rebuilt sounds, take B (Fable\'s): darker, weightier hits; landings in two beats']] },
+    // CS-207, 2026-10-09: Vee's motion pass (veemove.js; docs/VEE_MOTION.md, every move settled in the info dump): off by default until the
+    // user plays it (rule 15). The user: "Alright let's start building what we can in whatever order you think is best"
+    veeMotion: { name: 'Vee: the motion pass', short: 'Motion', group: 'vee',
+      opts: [['off', 'Today\'s', 'her moves as they are today'], ['on', 'The motion pass', 'the sword at her hip (sheathed, reversed along her forearm in a fight, forward when she cuts; R by hand), the idle ladder and her dance, the walk and run per grip, the air and the fall that warns, the knee slide, the dash glide, the dive, Pitou\'s coil']] },
     // (the cleanup of 2026-10-07, the user: "Go for it, clean up": the six hidden design rows and their losing code went (the old outfits,
     // the suit as tubes, Clyde's old bodies, the hit frame and the blade's path), and the two picked rows (Reactive everything, Speed hits:
     // on, their off paths gone). Clyde's kit went 2026-10-09 (the shotgun "fully approved"); the curves row went 2026-10-08, "Keep")
