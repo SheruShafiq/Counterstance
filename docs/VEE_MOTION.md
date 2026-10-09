@@ -15,6 +15,9 @@ one knee, the blade planted upright beside her).
 **Where it stands (2026-10-09):** round 1 is the direction, the two big ideas (the long blade, the sheath) and the idle. The rest of
 the sheets are transcribed below, waiting for their rounds.
 
+**The sketches are being redrawn** (2026-10-09): the user's wife is redrawing every pose ("apparently my wife's WAY better than me at
+drawing"); `dive-land-closeup.jpg` is hers already. Her pages replace the user's as they arrive; both are kept.
+
 ## 0. The direction: 2B's elegance, and her goofiness
 
 **The user, 2026-10-09:** "I want her to be as elegant as 2B, if possible I'd like to recreate someone as elegant and sexy as 2B.
@@ -51,6 +54,9 @@ stumble is a layer over a run that keeps its speed: arms windmilling, a skip); a
 near) and only after something the player chose (a very long drop taken without diving, a sprint into a wall); any input cancels
 it at once; rare enough to stay a treat (a pratfall every time is a bug report). The approved landings (§5: "Jump is perfected")
 stay the landings; a flop would be a rare variation, never a replacement.
+
+**Settled (2026-10-09):** "goofy should be once every 10 times or something, not an actual gameplay thing". About one in ten of the
+moments that qualify (a very long drop, a sprint stopped hard, a long idle), never in a fight, never costing control.
 
 ## 1. The blade: a Masamune?
 
@@ -93,7 +99,20 @@ bright highlights" on black; long arcs are elegant by nature; Rebirth is a big l
 - **C. On the back:** a true long blade carried diagonally and drawn over the shoulder (Ghost of Yōtei's ōdachi). The most
   realistic for a true Masamune, but it loses the Demon Slayer hip sheath, and it fights her ponytail and scarf.
 
-**Proposed trial (if the user says "trial"):** the length is one number, so a Try option could switch between 0.98, 1.3, 1.6 and 2.2 m,
+**Settled (2026-10-09): B, the blade that grows.** The user: "A blade that grows is also what I was thinking, and it can still go
+into the sheethe and we can be soo cool with it's experimentation." Sheathed it's katana length; out of the scabbard it can grow.
+
+**Open: when does it grow?** Its length is the reach, so it's gameplay, not only a look (no visible blade that passes through an
+enemy without a hit). Options:
+- **B1. Long whenever it's out:** grows on the draw, shrinks on the sheathe. Simplest; one length for every move.
+- **B2. Each move picks its length:** short and quick for the light string and close work, long for sweeps, heavy blows and the
+  Counters, and growing out of the scabbard on a draw-cut. The most expressive (Kokushibo's blade lengthens as his fight escalates;
+  Nomura's "lengthening and shortening as needed").
+- **B3. Speed decides:** the faster she runs, the longer it trails behind her ("procedurally extreme", the run sketch).
+- Recommended: B2, with B3 on the run. The growth itself: light running up the edge (her amber), a rising ring of its own (rule 9),
+  and a setting (rule 10).
+
+**Superseded proposal (lengths trial):** the length is one number, so a Try option could switch between 0.98, 1.3, 1.6 and 2.2 m,
 the hit reach unchanged, to see what reads from the play camera and on the phone before anything else is decided.
 
 ## 2. The sheath, and sheathed or drawn
@@ -109,6 +128,11 @@ has its own sound (`sheathClick`, js/audio.js).
 
 **For it:** two moods from one body (sheathed: calm and elegant; drawn: combat), the Demon Slayer look the user wants, and a real
 verb: **the draw-cut** (iai), the first strike out of the sheath.
+
+**Settled (2026-10-09):** "Sheethe has to be on her waist, it sounds great!" And the parry from the scabbard: "There's no risk with
+the sheete, if anything it's even cooler if she pulls her sword out of the sheethe and parries with it, wouldn't that be FANTASTIC!"
+Agreed: the draw-parry is the parry with the draw as its first frames (the same window, sound, freeze and darkness: rule 1's one
+parry, its texture from where the blade started). Still open: automatic, a key, or both (proposed: automatic, a style key).
 
 **Critique:**
 - **The scabbard must live on her hip,** empty when the blade is out, with its own swing. Her sketches already know why: samurai
@@ -148,7 +172,8 @@ settles her scarf (js/vee.js).
 - **A ladder of idles, elegant first and goofy last:** drawn guard → (calm a few seconds) the sheathe, Demon Slayer style →
   sheathed contrapposto, a hand on the scabbard → leaning on the sword → the hair → the goofy treats (a little dance, a stretch
   that goes too far). Any input cancels any of them at once.
-- **Ideas of mine:** **(1) The idle follows her state.** Hurt, she leans on the sword and breathes hard; after a big fight, a
+- **Ideas of mine** (both liked, 2026-10-09: "I love the idea of health deciding which idle it should be, good call. And yeah
+  animations with eachother would be soo cute."): **(1) The idle follows her state.** Hurt, she leans on the sword and breathes hard; after a big fight, a
   chiburi (the flick that clears the blade); in the dark, she looks round. **(2) In co-op she notices Clyde:** idle near him, a
   poke, leaning on his shoulder. The co-op moments are where the goofiness lands (the user and their wife).
 
@@ -176,7 +201,7 @@ settles her scarf (js/vee.js).
 
 ## Open questions (round 1)
 
-1. **The blade:** try the lengths (the Try option above), or decide between A, B and C first?
-2. **Is she allowed a blade that grows (B)?** That's a canon question as much as a look.
+1. ~~The blade~~: B, the blade that grows (settled 2026-10-09). **When it grows:** B1, B2 or B3 (§1)?
+2. ~~A blade that grows in her world~~: yes (the user, 2026-10-09).
 3. **The sheath:** automatic with a style key, as proposed, or should the key be the main way?
 4. **Base idle:** is the blade upright by her head (as read), or resting on her shoulder?
