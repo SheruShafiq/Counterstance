@@ -2441,6 +2441,11 @@ const Sound = (() => {
     bladeGrow: { own: 'vee_grow', vs: [{ o: { k: 0.4 }, n: 2 }, { o: { k: 1 }, n: 2 }], pick: (o) => ((o.k ?? 1) < 0.6 ? 0 : 1), ref: (v) => (v ? 0.018 : 0.0135) },
     // (the shrink, the grow's pair (the Vee session, 2026-10-09): under the swing (0.014), twice a six-cut string)
     bladeShrink: { own: 'vee_shrink', vs: [{ o: { k: 0.4 }, n: 2 }, { o: { k: 1 }, n: 2 }], pick: (o) => ((o.k ?? 1) < 0.6 ? 0 : 1), ref: (v) => (v ? 0.008 : 0.006) },
+    // (the zanshin, its burst, the launch: the Vee session, 2026-10-10. The zanshin sings under a hit, its burst under that; the launch
+    // sits on top of rushLevel and rushHum, bigger with the charge)
+    zanshin: { own: 'vee_zanshin', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.012 },
+    zanshinBurst: { own: 'vee_zanshinBurst', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.006 },
+    rushBurst: { own: 'vee_rushBurst', vs: [{ o: { k: 0.4 }, n: 2 }, { o: { k: 1 }, n: 2 }], pick: (o) => ((o.k ?? 1) < 0.6 ? 0 : 1), ref: (v) => (v ? 0.025 : 0.015) },
     bladeThrow: { own: 'vee_throw', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.014 },
     bladeImpale: { own: 'vee_impale', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.03879 },
     bladeCatch: { own: 'vee_catch', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0134 },

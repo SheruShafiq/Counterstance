@@ -66,6 +66,40 @@ Deep.recipe(function (Deep) {
     putPair(out, () => boom(0.2, { at: 0.01, d: 0.05, lo: 260, hi: 480, slap: 0.6 }), dur, { gain: 0.18, common: 0.5 });
     room(out, { amt: 0.12, tail: 0.3 }); out.L.set(svf(out.L, { type: 'lp', f: 7000, q: 0.6 })); out.R.set(svf(out.R, { type: 'lp', f: 7000, q: 0.6 })); return finish(out, -6); });
 
+  // ── zanshin: the string's last cut left hanging in the air as a bright line (the Vee session, 2026-10-10; the user: "not a fan of how
+  // the basic attack ends on a small implant explosion"). The world holding its breath after the cut: the blade singing, but as a real
+  // blade sings (its modes in beating pairs, bowed by the air it just cut, no one of them in charge), a shimmer of air over it, fading ──
+  D.def('vee_zanshin', () => { const sec = 1.4, out = canvas(sec), f0 = rr(560, 640), n = D.N(sec), ex = shape(noise(sec, 'pink'), ad(sec, 0.03, 0.9, 1)), bank = flat(MAT.blade(f0, 0.5)).filter(([f]) => f > f0 * 2 && f < 9000), bank2 = flat(MAT.blade(f0 * rr(1.15, 1.22), 0.4)).filter(([f]) => f > f0 * 2 && f < 9000); // (the edge and the spine don't ring alike: two sets, so no one mode sings alone)
+    putPair(out, () => nrm(modes(ex, bank, sec)), 0, { gain: 0.35, common: 0.5 });
+    putPair(out, () => nrm(modes(ex, bank2, sec)), 0, { gain: 0.3, common: 0.5 });
+    putPair(out, () => nrm(modes(contact({ ms: 0.15, hard: 0.95, rough: 0.2 }), bank, sec)), 0, { gain: 0.3, common: 0.6 });
+    putPair(out, () => { const w = wander(sec, 3), x = svf(noise(sec), { type: 'bp', f: (t) => 6500 * (1 + 0.15 * w[Math.min(w.length - 1, Math.round(t * D.SR))]), q: 1.4 }); const e = ad(sec, 0.05, 0.8); for (let i = 0; i < x.length; i++) x[i] *= e[i]; return nrm(x); }, 0, { gain: 0.42, common: 0.2 });
+    room(out, { amt: 0.2, tail: 0.5 }); out.L.set(svf(out.L, { type: 'hp', f: 500, q: 0.6 })); out.R.set(svf(out.R, { type: 'hp', f: 500, q: 0.6 })); return finish(out, -6); });
+
+  // ── zanshinBurst: 0.16 s on, sparks burst along the line and a hairline crack opens where the tip touched: a short crackle of sparks,
+  // a dry tick of stone splitting, a little release of air; it closes the zanshin and stays under the hit ──
+  D.def('vee_zanshinBurst', () => { const out = canvas(0.6);
+    putPair(out, () => nrm(grains(0.18, 34, () => crinkle(rr(0.3, 1), 3500, 10000), { decay: 3 })), 0, { gain: 0.45, common: 0.2 });
+    put(out, nrm(modes(contact({ ms: 0.2, hard: 0.9, rough: 0.5 }), MAT.stone(0.5, 0.5), 0.12)), 0.01, { gain: 0.35, pan: rr(-0.2, 0.2) });
+    put(out, nrm(grains(0.15, 7, () => pebble(rr(0.3, 0.8), rr(0.05, 0.1)), { decay: 4 })), 0.02, { gain: 0.2 });
+    putPair(out, () => burst(0.2, rr(1500, 2500), 0.9, 0.01, 0.12, 'pink'), 0, { gain: 0.2, common: 0.4 });
+    return finish(room(out, { amt: 0.12, tail: 0.3 }), -6); });
+
+  // ── rushBurst: the explosive launch out of the backstep's blocks into the charged sprint (the user: "the actual launch from it isn't as
+  // explosive"). Both feet driving into the roof (it cracks: stone breaking under them, chips thrown), the body's push deep in the low-mids
+  // with a fast dive under it, a ring of air blown out round her, the displaced air tearing past as she goes; bigger with `k` ──
+  D.def('vee_rushBurst', ({ k = 1 } = {}) => { const g = clamp(k, 0.2, 1), out = canvas(1.3);
+    for (const [t, p] of [[0, -0.2], [rr(0.004, 0.012), 0.2]]) put(out, nrm(modes(contact({ ms: 1.6, hard: 0.5, rough: 0.4 }), MAT.stone(rr(1.0, 1.4), 0.8), 0.3)), t, { gain: 0.6, pan: p });
+    put(out, nrm(modes(contact({ ms: 2.5, hard: 0.4, rough: 0.3 }), MAT.slab ? MAT.slab : MAT.stone(2.4, 1.4), 0.4)), 0.003, { gain: 0.35 * g });
+    putPair(out, () => boom(0.7, { at: 0.03, d: 0.25 + 0.15 * g, lo: 110, hi: 240 }), 0, { gain: 0.8 + 0.2 * g, common: 0.45 });
+    putPair(out, () => nrm(rumble(0.8, { density: 50, env: (t) => (t < 0.03 ? t / 0.03 : Math.exp(-(t - 0.03) / (0.15 + 0.1 * g))) })), 0, { gain: 0.45 * g, common: 0.1 });
+    if (g > 0.5) put(out, nrm(D.dive(0.7, { t: 0.08, tail: 0.25 })), 0.01, { gain: 0.35 * (g - 0.3), width: 0.5 });
+    putPair(out, () => nrm(grains(0.35, Math.round(20 + 40 * g), () => pebble(rr(0.3, 1), rr(0.06, 0.16)), { decay: 4 })), 0.004, { gain: 0.35, common: 0.15 });
+    putPair(out, () => burst(0.3, (t) => 300 + 1800 * Math.min(1, t * 8), 0.7, 0.003, 0.2, 'pink'), 0.004, { gain: 0.35 * g, common: 0.2 });
+    { const x = nrm(aeolian({ dur: 0.35, vmax: 18 + 10 * g, thick: 0.05, strips: 5, low: 0.5, v: (u) => Math.pow(1 - u, 1.2) })); for (let i = 0; i < x.length; i++) { const pn = -0.3 + 0.6 * i / x.length, j = i + D.N(0.02); out.L[j] += x[i] * 0.5 * Math.cos((pn + 1) * Math.PI / 4); out.R[j] += x[i] * 0.5 * Math.sin((pn + 1) * Math.PI / 4); } }
+    putPair(out, () => nrm(grains(0.3, 16, () => crinkle(0.8, 900, 4500), { decay: 2.5 })), 0.01, { gain: 0.2, common: 0.2 });
+    return finish(room(out, { amt: 0.18, tail: 0.45 }), -6); });
+
   // ── bladeThrow: the blade leaves her hand spinning. The flick of the release (cloth, the hand), then the spin: the blade's air pulsing
   // with each turn (an aeolian whose speed rises and falls with the rotation), pulling away (quieter, darker, off to one side) ──
   D.def('vee_throw', () => { const sec = 0.75, out = canvas(sec + 0.3), rev = rr(11, 15), side = rnd() < 0.5 ? -1 : 1;
