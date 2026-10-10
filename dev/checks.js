@@ -1018,6 +1018,21 @@ check('veeArms', () => {
   return { ok, detail: `frames: the empty two-hand hold ${bad.empty}, the scabbard elbow in her waist ${bad.waist}, a hand in her head ${bad.head}, the sword arm across her belly ${bad.across}; under the Wall her hips at worst ${low.toFixed(2)} m (was −0.53)` + errsOut() };
 });
 
+// ── Vee's parries of every kind with the motion pass, and her sword never left hidden (2026-10-10, the user: "her parrying the casters beam
+// now does nothing??"; "sometimes she just... has no sword?? ... she sheethed it and then parried with nothing") ──
+check('veeParryKinds', () => {
+  const keep = Variant.get('veeMotion'); const out = []; let ok = true;
+  try {
+    for (const v of ['off', 'on']) { Variant.set('veeMotion', v); const P = fresh(); P.setHero('vee', true); P.vm = null; P.vGrip = 2; __run(0.3);
+      for (const cls of ['beam', 'bullet', 'wave', 'light']) { P.beamHold = 0; P.anim.overlay = null; const s = { fx: P.x + Math.sin(P.yaw) * 3, fz: P.z + Math.cos(P.yaw) * 3, y: P.y + 1.2, kind: cls === 'wave' ? 'wave' : undefined };
+        let threw = null; try { P.onParry(s, false, cls); __run(0.05); } catch (e) { threw = e.message; }
+        const moved = !!(P.anim.overlay || (P.anim.clip && !P.anim.done)); if (threw || !moved) ok = false; out.push(`${v} ${cls} ${threw ? 'threw' : moved ? 'ok' : 'no pose'}`); __run(0.6); } }
+    Variant.set('veeMotion', 'on'); const P = fresh(); P.setHero('vee', true); P.vm = null; P.vGrip = 2; P.sheathed = true; P.flashDraw = null; __run(0.2);
+    if (P.sheathed) ok = false; out.push(`a stuck iai flag ${P.sheathed ? 'stays' : 'clears'}`);
+  } finally { Variant.set('veeMotion', keep); }
+  return { ok, detail: out.join(' · ') + errsOut() };
+});
+
 // ── The two finisher kills (GDD 3.5): townsfolk laid down, an alien torn apart; both run to the end without throwing ──
 check('kills', () => {
   fresh(); const a = spawnDummy('ronin', -2, 4, 10), b = spawnDummy('ronin', 2, 4, 10); b.faction = 'alien';

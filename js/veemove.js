@@ -27,7 +27,7 @@ const VM = {
   SHEATHE_AFTER: 5, // calm (s), and she puts the blade away
   REVERSE_AFTER: 1.6, // after her last cut (s), the blade back along her forearm
   THREAT: 14, // m: anyone this close and the blade is out
-  DRAW_T: 0.3, SHEATHE_T: 1.25, FLIP_T: 0.24,
+  DRAW_T: 0.4, SHEATHE_T: 1.25, FLIP_T: 0.24,
   LEAN_AT: 16, HAIR_AT: 34, GOOFY_AT: 52, LADDER: 75, // calm seconds, sheathed: the idle ladder's steps (then round again; the lean once per calm: 2026-10-09, the user: "every like 10 seconds or so an extremely loud screeching sound")
   KNEES: 5.5, DEADLY: 26, // m of fall: where the knees give, where it hurts (GDD 1.5)
 };
@@ -92,7 +92,7 @@ const VAIR = {}; // her take on the shared air cuts (attackDef)
   VAIR.airEnd = { ...ATTACKS.airEnd, clip: 'vAirSend', range: 4.2 };
 }
 const _veA = new THREE.Vector3(), _veB = new THREE.Vector3(), _veC = new THREE.Vector3(), _veD = new THREE.Vector3(); // (elbowTo's own: it runs between a hip() and the use of its result)
-const _vmP0 = [0, 0, 0], _vmP1 = [0, 0, 0], _vmA = new THREE.Vector3(), _vmB = new THREE.Vector3(), _vmM = new THREE.Matrix4(), _vmX = new THREE.Vector3(), _vmY = new THREE.Vector3(), _vmZ = new THREE.Vector3(), _vmO = [0, 0, 0];
+const _vmP0 = [0, 0, 0], _vmP1 = [0, 0, 0], _vmP2 = [0, 0, 0], _vmP3 = [0, 0, 0], _vmA = new THREE.Vector3(), _vmB = new THREE.Vector3(), _vmM = new THREE.Matrix4(), _vmX = new THREE.Vector3(), _vmY = new THREE.Vector3(), _vmZ = new THREE.Vector3(), _vmO = [0, 0, 0];
 
 const VeeMove = {
   on(e) { return !!e && e.hero === 'vee' && e === Player && Variant.is('veeMotion', 'on'); },
@@ -171,6 +171,10 @@ const VeeMove = {
   update(P, dt) {
     if (!this.on(P)) { if (P.vGrip) P.vGrip = 0; return; }
     const m = this.st(P); if (!P.vGrip) P.vGrip = VG.SHEATH;
+    // the old iai flag (the Flash's draw, a Counter's stance) hides the blade in her hand and the one at her hip: left set by a draw or a
+    // stance that never finished, she fought with no sword at all, through the title too (2026-10-10, the user: "sometimes she just... has no
+    // sword?? ... she sheethed it and then parried with nothing"); outside them it's never set
+    if (P.sheathed && !P.flashDraw && (P.state === 'free' || P.state === 'attack' || P.state === 'hurt' || P.state === 'dash' || P.state === 'slide' || P.parryWin > 0)) P.sheathed = false;
     const cutting = P.state === 'attack' || P.state === 'wheel' || P.state === 'wheelCharge' || P.state === 'iaiCharge' || P.state === 'iai' || P.state === 'gather' || P.state === 'release' || P.state === 'heroLand' || P.state === 'dive' || P.state === 'strain' || P.state === 'vThrowB' || P.state === 'vThrowC' || (P.parryWin > 0) || P.guarding || Input.held('attack');
     if (cutting) m.lastCut = P.time;
     const threat = typeof nearestThreat === 'function' && nearestThreat(P, VM.THREAT);
@@ -215,7 +219,7 @@ const VeeMove = {
     if (m.tr && m.tr.to === to && how !== 'snap' && how !== 'snapDraw') return; // (already on its way there: never restart it, nor its sound)
     if (how === 'snap' || how === 'snapDraw') { P.vGrip = to; m.tr = null; if (how === 'snapDraw') this.drawFx(P); return; }
     const T = how === 'draw' ? VM.DRAW_T : how === 'sheathe' ? VM.SHEATHE_T : VM.FLIP_T;
-    m.tr = { how, from, to, u: 0, T, swapAt: how === 'draw' ? 0.38 : how === 'sheathe' ? 0.82 : 0.5, swapped: false, soft };
+    m.tr = { how, from, to, u: 0, T, swapAt: how === 'draw' ? 0.3 : how === 'sheathe' ? 0.82 : 0.5, swapped: false, soft };
     if (how === 'flip') Sound.say('swordFlick');
   },
   swap(P, tr) {
@@ -483,9 +487,11 @@ const VeeMove = {
       const F0 = Math.sin(P.yaw), F2 = Math.cos(P.yaw), R0 = -Math.cos(P.yaw), R2 = Math.sin(P.yaw), gy = World.groundAt(P.x, P.z, P.y + 0.3);
       this.handTo(P, p, 'L', P.x + F0 * 0.2 - R0 * 0.04, gy + 0.05, P.z + F2 * 0.2 - R2 * 0.04, w); p.grip = 0;
       if (P.vGrip === VG.SHEATH) this.handTo(P, p, 'R', P.x + F0 * 0.2 + R0 * 0.06, gy + 0.05, P.z + F2 * 0.2 + R2 * 0.06, w);
-      else { // the hand beside her right knee, the blade's point down into the roof
-        this.handTo(P, p, 'R', P.x + F0 * 0.12 + R0 * 0.42, gy + 0.62, P.z + F2 * 0.12 + R2 * 0.42, w); this.elbowTo(P, p, 'R', [1, -0.3, -0.5], w); // (out and back over the knee: it had stuck up behind her, turned the wrong way, the arm audit)
-        const len = (P.build.blade || 1) * (p.bK ?? 1), hy = P.J.haR.y - gy; p.bY = lerp(p.bY, d2r(70), w); p.bP = lerp(p.bP, -Math.asin(clamp((hy - 0.0) / len, 0, 1)), w); p.bR = lerp(p.bR, 0, w);
+      else { // both hands on the roof as sheathed (that one reads; the user, 2026-10-10: "Charged jump when sword is sheethed is looking great ... But
+        // unsheethed her arms still looks 20 kinds of wrong"): the right flat beside the left, the blade lying along her forearm on the roof
+        // (reversed: back past her elbow; forward: out ahead along the roof)
+        this.handTo(P, p, 'R', P.x + F0 * 0.2 + R0 * 0.1, gy + 0.06, P.z + F2 * 0.2 + R2 * 0.1, w);
+        if (P.vGrip === VG.REV) this.mixPose(p, { bY: d2r(178), bP: d2r(4), bR: d2r(90) }, w); else this.mixPose(p, { bY: d2r(8), bP: d2r(-3), bR: 0 }, w);
       }
     }
   },
@@ -496,21 +502,31 @@ const VeeMove = {
   transition(P, p, m) {
     const T = m.tr, u = clamp01(T.u); this.hip(P, p, _vmA, _vmB);
     const hx = _vmA.x - _vmB.x * 0.14, hy = _vmA.y - _vmB.y * 0.14 + 0.02, hz = _vmA.z - _vmB.z * 0.14;
-    if (T.how === 'draw') {
-      if (u < 0.38) { const w = Ease.inOutSine(u / 0.38); this.handTo(P, p, 'R', hx, hy, hz, w); this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.05, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.05, w); }
-      else { const w = 1 - Ease.outCubic((u - 0.38) / 0.62); this.handTo(P, p, 'R', hx, hy, hz, w * 0.6); p.bY = lerp(p.bY, -d2r(150), w * 0.7); }
-    } else if (T.how === 'sheathe') {
-      const up = Ease.inOutSine(clamp01(u / 0.22)) * (1 - Ease.inOutSine(clamp01((u - 0.36) / 0.16)));
-      this.mixPose(p, { rR: 0.24, aR: d2r(34), yR: 0.08, bY: d2r(14), bP: d2r(84), bR: d2r(80), grip: 0, eR: d2r(10) }, up); // the blade upright beside her head, the fist at her ear
-      const across = Ease.inOutSine(clamp01((u - 0.4) / 0.24)) * (1 - Ease.inOutSine(clamp01((u - 0.9) / 0.1)));
-      if (across > 0) {
-        const slide = Ease.inOutSine(clamp01((u - 0.62) / 0.2)), back = 0.62 - 0.5 * slide; // the hilt runs back along the scabbard's line
-        this.handTo(P, p, 'R', _vmA.x - _vmB.x * back * 0.4, _vmA.y - _vmB.y * back * 0.4 + 0.02, _vmA.z - _vmB.z * back * 0.4, across);
-        this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.04, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.04, across);
-        const bd = this.toChest(P, P.J.neck.x + _vmB.x, P.J.neck.y + _vmB.y, P.J.neck.z + _vmB.z); // the blade along the scabbard's line
-        p.bY = lerp(p.bY, bd[1], across); p.bP = lerp(p.bP, Math.asin(clamp(_vmB.y, -1, 1)), across); p.bR = lerp(p.bR, 0, across); p.grip = lerp(p.grip, 0, across);
-        p.cYaw = lerp(p.cYaw, -d2r(12), across); p.hdP = lerp(p.hdP, d2r(14), across);
-      }
+    // the blade on the scabbard's line (tip back into it), the hilt out of the mouth (H2) and the arm out ahead along the line (H1): the tip
+    // is near the mouth there, the most a right arm reaches. Every frame of both is made of these, so the blade never leaves the line while it
+    // goes in or comes out (2026-10-10, the user: "her unsheething and sheeting back animation needs to make sense every frame, not just on key
+    // frames"; the old sheathe swung the blade from by her head to the scabbard's line in a tenth of a second, through her)
+    const len = (P.build.blade || 1) * (p.bK ?? 1), L1 = Math.min(len * 0.9, 0.62), dirP = Math.asin(clamp(_vmB.y, -1, 1));
+    const dirY = this.toChest(P, P.J.neck.x + _vmB.x, P.J.neck.y + _vmB.y, P.J.neck.z + _vmB.z)[1];
+    const H = (k, o) => { const c = this.toChest(P, _vmA.x - _vmB.x * k, _vmA.y - _vmB.y * k + 0.02, _vmA.z - _vmB.z * k); o[0] = c[0] * Math.sin(c[1]); o[1] = c[2]; o[2] = c[0] * Math.cos(c[1]); return o; };
+    const turn = (a, b, w) => a + wrapAngle(b - a) * w, onLine = (w) => { p.bY = turn(p.bY, dirY, w); p.bP = lerp(p.bP, dirP, w); p.bR = lerp(p.bR, 0, w); p.grip = lerp(p.grip, 0, w); };
+    const mouthL = (w) => this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.04, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.04, w);
+    if (T.how === 'draw') { // the hand to the hilt, the blade slid out along the line, then free into her grip
+      if (u < 0.3) { const w = Ease.inOutSine(u / 0.3); this.armPath(p, 'R', [null, H(0.14, _vmP2)], w); mouthL(w); onLine(w); }
+      else if (u < 0.65) { const s = Ease.outCubic((u - 0.3) / 0.35); this.armPath(p, 'R', [H(0.14, _vmP2), H(L1, _vmP3)], s); mouthL(1); onLine(1); }
+      else { const w = 1 - Ease.inOutSine((u - 0.65) / 0.35); this.armPath(p, 'R', [null, H(L1, _vmP3)], w); mouthL(w); onLine(w); }
+    } else if (T.how === 'sheathe') { // up by her head a beat (your wife's idle ①); down in front, the tip to the mouth; slid home; the hand off
+      const up = Ease.inOutSine(clamp01(u / 0.18));
+      if (u < 0.24) this.mixPose(p, { rR: 0.24, aR: d2r(34), yR: 0.08, bY: d2r(14), bP: d2r(84), bR: d2r(80), grip: 0, eR: d2r(10) }, up); // the blade upright beside her head, the fist at her ear
+      else if (u < 0.5) {
+        const s = Ease.inOutSine((u - 0.24) / 0.26), ear = _vmP2; ear[0] = 0.24 * Math.sin(d2r(34)); ear[1] = 0.08; ear[2] = 0.24 * Math.cos(d2r(34));
+        this.armPath(p, 'R', [ear, H(L1, _vmP3)], s); mouthL(Math.min(1, s * 2));
+        // the blade: from upright, over in front of her (the tip forward and left, never back past her head), onto the line
+        if (s < 0.5) { const k = s * 2; p.bY = turn(d2r(14), -d2r(60), k); p.bP = lerp(d2r(84), -d2r(25), k); p.bR = lerp(d2r(80), 0, k); }
+        else { const k = (s - 0.5) * 2; p.bY = turn(-d2r(60), dirY, k); p.bP = lerp(-d2r(25), dirP, k); p.bR = 0; }
+        p.grip = 0; p.cYaw = lerp(p.cYaw, -d2r(12), s); p.hdP = lerp(p.hdP, d2r(14), s);
+      } else if (u < 0.82) { const s = Ease.inOutSine((u - 0.5) / 0.32); this.armPath(p, 'R', [H(L1, _vmP3), H(0.14, _vmP2)], s); mouthL(1); onLine(1); p.cYaw = lerp(p.cYaw, -d2r(12), 1); p.hdP = lerp(p.hdP, d2r(14), 1); }
+      else { const w = 1 - Ease.inOutSine((u - 0.82) / 0.18); this.armPath(p, 'R', [null, H(0.14, _vmP2)], w); mouthL(w); p.cYaw = lerp(p.cYaw, -d2r(12), w); }
     } else if (T.how === 'flip') {
       const sp = Ease.inOutSine(u), w = Math.sin(Math.PI * u);
       p.bP = lerp(p.bP, p.bP + (T.to === VG.REV ? -TAU : TAU) * sp, 1); p.rR = lerp(p.rR, 0.38, w); p.aR = lerp(p.aR, d2r(84), w); p.yR = lerp(p.yR, -0.2, w); p.grip = lerp(p.grip, 0, w); // (out at her side, above the hip: the spin clears her legs)

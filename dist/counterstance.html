@@ -10970,7 +10970,7 @@ const Player = {
       this.state = 'strain'; this.stateT = 0; this.vx = bx * push; this.vz = bz * push;
       this.anim.play(c, 1);
     } else if (cls === 'bullet') this.anim.playOverlay((this.def.flick && this.def.flick(this, this.parrySide, s)) || A.parryFlicks[this.parrySide]); // only the wrist moves (Clyde: his open hand)
-    else if (cls === 'beam') { if (!(this.beamHold > 0)) this.anim.playOverlay(this.def.flick ? this.def.flick(this, this.parrySide) : A.parryFlicks[this.parrySide]); } // then the hold pose takes over
+    else if (cls === 'beam') { if (!(this.beamHold > 0)) this.anim.playOverlay((this.def.flick && this.def.flick(this, this.parrySide)) || A.parryFlicks[this.parrySide]); } // (a hook may answer null: Vee's split only reads bullets; an overlay of null threw and the beam parry did nothing, 2026-10-10: "her parrying the casters beam now does nothing??") // then the hold pose takes over
     else {
       const c = this.def.parryClip(this, cls, dy, pickFrom, s); // the hero's own answer (Vee's blade, Clyde's hand, forearm or foot)
       if (planted) { this.anim.play(c, 1); const k = cls === 'medium' ? 4 : cls === 'light' ? 2.2 : 1.5; this.vx = bx * k; this.vz = bz * k; }
@@ -14031,6 +14031,7 @@ const Deflect = {
         freeze(0.07); blackout(0.55); clash(x, y, z, 1.1, accent);
         P.groundCracks(x - ix * 0.5, P.y, z - iz * 0.5, 5, 2.4, { color: COL.gold, width: 0.045 });
         for (let i = 0; i < 10; i++) FX.shard(x, P.y + 0.1, z, rand(-4, 4), rand(3, 7), rand(-4, 4), { size: rand(0.06, 0.13), color: '#3a3042', life: 0.9 });
+        if (!own) FX.weld(x, y, z, 26, { dir: [-ix, 0.6, -iz], spread: 1.3, speed: [3, 9] }); // (steel on the stone it splits: the welding sparks every parry has, rule 3; 2026-10-10, the user: "parrying a shockwave, like the one from Brute should still have sparks no?")
         kick(1.4); Cam.addTrauma(0.28);
         if (own) Sound.parry({ pan, weight: 'light', tier, body }); else Sound.cleaveGround({ pan });
         break;
@@ -16331,7 +16332,6 @@ const Prompt = {
   draw(ctx, W, H) {
     const c = this.cur; if (!c || c.t < 0) return;
     const a = Math.min(1, c.t * 4, (c.dur - c.t) * 2), y = 250 * U;
-    if (HUD.imp) return HUD.iPrompt(ctx, c, W, a);
     if (HUD.code) return HUD.cPrompt(ctx, c, W, a);
     ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.font = `600 ${22 * U}px ${FONT.serif}`;
@@ -16381,8 +16381,7 @@ const HUD = {
     if (d > a.debtPrev) { for (let i = a.debtPrev; i < d; i++) a.births[i] = now + (i - a.debtPrev) * 0.025; } // each new mark slashes in, a stagger apart
     else if (d < a.debtPrev) { // spent: the marks fly off
       const lay = this.markLayout(a.debtPrev, W, H, s, cx);
-      const loss = now - (a.lossAt ?? -9) < 0.1 || (a.hurtChunk && now - a.hurtChunk[2] < 0.1); // lost to a hit, or to a broken charge: the implant breaks them off instead of streaming them into you
-      for (let i = d; i < a.debtPrev && a.fly.length < 60; i++) { const p = lay[i]; a.fly.push({ x: p[0], y: p[1], vx: crand(-80, 80) * s, vy: crand(-260, -120) * s, rot: 0.35, vr: crand(-12, 12), t: now, i, k: a.debtPrev - 1 - i, loss }); }
+      for (let i = d; i < a.debtPrev && a.fly.length < 60; i++) { const p = lay[i]; a.fly.push({ x: p[0], y: p[1], vx: crand(-80, 80) * s, vy: crand(-260, -120) * s, rot: 0.35, vr: crand(-12, 12), t: now }); }
       a.births.length = d;
     }
     if (a.debtPrev < Tune.get('costRelease') && d >= Tune.get('costRelease')) a.readyAt = now; // the Counter is ready: a gold sweep and a stamp
@@ -16399,7 +16398,7 @@ const HUD = {
   // a slanted bar, like a brush stroke laid down fast (square in the code styles: a terminal has no brush)
   slant(ctx, x, y, w, h, k = 0.45) { if (w <= 0) return; const sk = this.code ? 0 : h * k; ctx.beginPath(); ctx.moveTo(x + sk, y); ctx.lineTo(x + w + sk, y); ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath(); ctx.fill(); },
   streakBroken(n) { this.broken = { n, t: 0 }; },
-  debtLost(n, reason) { this.anim.lossAt = Time.real; if (n > 0) this.notes.push({ text: reason === 'broken' ? `CHARGE BROKEN  −${n} WEIGHT` : reason ? `WEIGHT ABANDONED  −${n}` : `−${n} WEIGHT`, t: 0, color: COL.red }); },
+  debtLost(n, reason) { if (n > 0) this.notes.push({ text: reason === 'broken' ? `CHARGE BROKEN  −${n} WEIGHT` : reason ? `WEIGHT ABANDONED  −${n}` : `−${n} WEIGHT`, t: 0, color: COL.red }); },
   notEnough() { this.notes.push({ text: `NEED ${Tune.get('costRelease')} WEIGHT — PARRY TO EARN IT`, t: 0, color: '#aaa' }); },
   gatherLevel() { this.gatherLT = 0; },
   edgeWarn(e, heavy) { this.edges.push({ e, t: 0, heavy }); },
@@ -16480,7 +16479,6 @@ const HUD = {
     for (const t of this.texts) {
       const p = proj(t.x, t.y, t.z); if (!p) continue;
       if (t.num) { this.drawNumber(ctx, t, p, s); continue; }
-      if (this.imp) { this.iWorldText(ctx, t, p, s, W); continue; }
       const a = clamp01(t.life / t.max * 3), u = 1 - t.life / t.max, sc = 1 + (t.pop - 1) * (1 - Ease.outCubic(Math.min(1, u * 6)));
       ctx.save(); ctx.translate(p[0], p[1] - t.rise); ctx.scale(sc, sc); ctx.globalAlpha = a; ctx.textAlign = 'center';
       if (this.code) { this.cWorldText(ctx, t, s); ctx.restore(); continue; }
@@ -16492,7 +16490,7 @@ const HUD = {
     const tg = Player.target;
     if (tg && tg.alive && Game.state === 'play') {
       const top = proj(tg.x, tg.y + tg.h + 0.15, tg.z), bot = proj(tg.x, tg.y - 0.05, tg.z);
-      if (top && bot && this.imp) { const ww = (bot[1] - top[1]) * 0.42, cx = (top[0] + bot[0]) / 2; this.iTarget(ctx, tg, cx - ww / 2, top[1], cx + ww / 2, bot[1], s); } else if (top && bot) {
+      if (top && bot) {
         const hh = bot[1] - top[1], ww = hh * 0.42, cx = (top[0] + bot[0]) / 2, L = Math.min(14 * s, hh * 0.18);
         ctx.strokeStyle = 'rgba(244,239,228,0.6)'; ctx.lineWidth = 1.5 * s; ctx.beginPath();
         const x0 = cx - ww / 2, x1 = cx + ww / 2, y0 = top[1], y1 = bot[1];
@@ -16526,12 +16524,12 @@ const HUD = {
     // rust: parry locked out
     if (Player.rust > 0 || Player.rustFlash > 0) {
       const p = proj(Player.x, Player.y + 2.25, Player.z);
-      if (p && this.imp) this.iOver(ctx, p, s, 'rust', Player.rust / PARRY_RUST); else if (p) { ctx.strokeStyle = `rgba(150,150,170,${0.4 + Player.rustFlash * 0.6})`; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.arc(p[0], p[1], 9 * s, -Math.PI / 2, -Math.PI / 2 + TAU * (Player.rust / PARRY_RUST)); ctx.stroke(); }
+      if (p) { ctx.strokeStyle = `rgba(150,150,170,${0.4 + Player.rustFlash * 0.6})`; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.arc(p[0], p[1], 9 * s, -Math.PI / 2, -Math.PI / 2 + TAU * (Player.rust / PARRY_RUST)); ctx.stroke(); }
     }
     // gather level numeral
     if (Player.state === 'gather' && Player.gatherLevel > 0) {
       const p = proj(Player.x, Player.y + 2.6, Player.z);
-      if (p && this.imp) this.iOver(ctx, p, s, 'gather', Player.gatherLevel); else if (p) {
+      if (p) {
         const Rn = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'], t = this.code ? `L${Player.gatherLevel}` : Rn[Player.gatherLevel - 1] || `${Player.gatherLevel}`; // (a level, as code writes it)
         ctx.textAlign = 'center'; ctx.font = `${(40 + Math.max(0, 1 - this.gatherLT * 4) * 12) * s}px ${FONT.num}`;
         ctx.lineWidth = 6 * s; ctx.strokeStyle = 'rgba(8,6,12,0.8)'; ctx.strokeText(t, p[0], p[1]); ctx.fillStyle = COL.gold; ctx.fillText(t, p[0], p[1]);
@@ -16552,7 +16550,6 @@ const HUD = {
       x = W / 2 + dx * k; y = H / 2 + dy * k;
       const a = 1 - w.t / 0.6, ang = Math.atan2(dy, dx);
       ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
-      if (this.imp) { this.iEdge(ctx, w.heavy, a, s); ctx.restore(); continue; }
       ctx.fillStyle = w.heavy ? rgba(COL.gold, a) : rgba(COL.red, a);
       ctx.beginPath(); ctx.moveTo(16 * s, 0); ctx.lineTo(-8 * s, -18 * s); ctx.lineTo(-8 * s, 18 * s); ctx.closePath(); ctx.fill();
       ctx.restore();
@@ -16626,7 +16623,7 @@ const HUD = {
         }
       }
     }
-    if (Combat.flow.active && Combat.flow.count > 0 && !imp) { // (the implant shows it on Vee's blade panel)
+    if (Combat.flow.active && Combat.flow.count > 0) {
       ctx.textAlign = 'center'; ctx.font = `${22 * s}px ${FONT.num}`; ctx.fillStyle = COL.cyan; ctx.globalAlpha = 0.9;
       ctx.fillText(this.lc(`THE WALL  ×${Combat.flow.count}`), cx, line ? 40 * s : cy + 96 * s); ctx.globalAlpha = 1;
     }
@@ -16673,8 +16670,7 @@ const HUD = {
       ctx.fillStyle = ready ? mixHex('#b08a3a', COL.gold, 0.55 + 0.45 * Math.sin(Time.real * 4)) : 'rgba(244,239,228,0.5)'; // it breathes, not blinks
       ctx.fillText(this.code ? (ready && !pg ? `weight ${d} · hold [${key}] → counter` : `weight ${d}`) : ready && !pg ? `WEIGHT ${d} · HOLD [${key}] · COUNTER` : `WEIGHT ${d}`, cx, by - rows * 12 * s - 8 * s);
     }
-    const heroP = imp ? proj(Player.x, Player.y + 1.2, Player.z) : null; // (proj is already in the safe area's frame)
-    if (imp) for (const f of this.anim.fly) this.iSpent(ctx, f, s, Time.real, heroP); else for (const f of this.anim.fly) { const u = (Time.real - f.t) / 0.7, tt = Time.real - f.t; ctx.save(); ctx.globalAlpha = 1 - u; ctx.fillStyle = COL.gold; ctx.translate(f.x + f.vx * tt, f.y + f.vy * tt + 600 * s * tt * tt); ctx.rotate(f.rot + f.vr * tt); ctx.fillRect(-1.5 * s, -6 * s, 3 * s, 12 * s); ctx.restore(); } // spent Weight flies off
+    for (const f of this.anim.fly) { const u = (Time.real - f.t) / 0.7, tt = Time.real - f.t; ctx.save(); ctx.globalAlpha = 1 - u; ctx.fillStyle = COL.gold; ctx.translate(f.x + f.vx * tt, f.y + f.vy * tt + 600 * s * tt * tt); ctx.rotate(f.rot + f.vr * tt); ctx.fillRect(-1.5 * s, -6 * s, 3 * s, 12 * s); ctx.restore(); } // spent Weight flies off
     ctx.textAlign = 'center';
     if (!imp) this.notes.forEach((n, i) => { const inK = Ease.outCubic(clamp01(n.t / 0.16)), y = Hb - 150 * s - i * 20 * s - n.t * 10 * s; ctx.globalAlpha = clamp01(2 - n.t) * inK; ctx.font = `${txs(13, s)}px ${FONT.mono}`; ctx.fillStyle = n.color; ctx.fillText(this.lc(n.text), cx + (1 - inK) * 26 * s, y);
       const w = ctx.measureText(n.text).width * Ease.outCubic(clamp01((n.t - 0.05) / 0.22)); ctx.fillRect(cx - w / 2, y + 9 * s, w, 1.5 * s); }); // slid in, and underlined in ink
@@ -17232,21 +17228,13 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
     ctx.save(); ctx.globalAlpha = boot; this.iFrame(ctx, x - 10 * s, y - 16 * s, w + 20 * s, 86 * s, s, tc);
     ctx.textBaseline = 'alphabetic'; this.iText(ctx, pal.blade, x + 4 * s, y, `700 ${11 * s}px ${RJ}`, pal.main, 'left', W); this.iText(ctx, 'PARRY STREAK', x + w, y, `600 ${10.5 * s}px ${RJ}`, 'rgba(246,236,232,0.6)', 'right', W);
     const pop = 1 + this.streakPop * 0.5, broken = this.broken && st === 0;
-    ctx.save(); ctx.translate(x + w, y + 38 * s); ctx.scale(pop, pop); if (broken) { const q = clamp01((this.broken.t - 0.6) / 0.4); ctx.globalAlpha = boot * (1 - q) * (q > 0 && Math.random() < 0.3 ? 0.3 : 1); ctx.translate((q > 0 ? (Math.random() - 0.5) * 10 * s : 0), 0); } this.iText(ctx, broken ? `${this.broken.n}` : `${st}`, 0, 0, `700 ${40 * s}px ${RJ}`, broken ? '#ff3048' : tier > 0 ? tierColor(tier, 80) : pal.text, 'right', W, 1.4); ctx.restore();
+    ctx.save(); ctx.translate(x + w, y + 38 * s); ctx.scale(pop, pop); this.iText(ctx, broken ? `${this.broken.n}` : `${st}`, 0, 0, `700 ${40 * s}px ${RJ}`, broken ? '#ff3048' : tier > 0 ? tierColor(tier, 80) : pal.text, 'right', W, 1.4); ctx.restore();
     if (broken) { ctx.globalAlpha = boot * (1 - this.broken.t); this.iChip(ctx, 'STREAK LOST', x + 4 * s, y + 24 * s, s, '#ff3048', '#000', 'left', 11); ctx.globalAlpha = boot; }
     else if (tier > 0) this.iChip(ctx, tierName(tier).toUpperCase(), x + 4 * s, y + 24 * s, s, tc, '#000', 'left', 11);
-    const c = this.cv; if (broken && !c.ibBroke) { c.ibBroke = 1; c.istf = 0; } else if (!broken) c.ibBroke = 0; // a lost streak doesn't drain: it shatters (below)
-    const next = tierThreshold(tier + 1), prev = tier > 0 ? tierThreshold(tier) : 0, f = this.tw('istf', clamp01((st - prev) / (next - prev)), dt, 10); if (st > 0) { c.ibLast = f; c.ibCol = tc; }
+    const next = tierThreshold(tier + 1), prev = tier > 0 ? tierThreshold(tier) : 0, f = this.tw('istf', clamp01((st - prev) / (next - prev)), dt, 10);
     this.iCellsRow(ctx, x + 4 * s, y + 48 * s, w - 4 * s, 6 * s, 15, s, (i) => ({ q: clamp01(f * 15 - i), t: 0, col: tc, trail: tc, back: 'rgba(255,255,255,0.08)' }));
-    if (broken && c.ibLast > 0) { // the cells it had break off the row, the last first, flicker red and fall apart (2026-10-10: "how the parry stacks fall off")
-      const cw = (w - 4 * s - 28 * s) / 15, n = Math.ceil(c.ibLast * 15), u = this.broken.t;
-      for (let i = 0; i < n; i++) { const ui = clamp01((u - (n - 1 - i) * 0.025) / 0.55); if (ui >= 1) continue; const cx = x + 4 * s + i * (cw + 2 * s), sd = Math.sin(i * 12.9898) * 0.5 + 0.5, dy = ui * ui * 34 * s, dx = (sd - 0.5) * 18 * s * ui;
-        ctx.save(); ctx.globalAlpha = boot * (1 - ui) * (ui > 0.15 && Math.random() < 0.25 ? 0.3 : 1); ctx.translate(cx + cw / 2 + dx, y + 51 * s + dy); ctx.rotate((sd - 0.5) * 1.6 * ui);
-        if (ui < 0.2) { ctx.fillStyle = i % 2 ? '#ffffff' : (c.ibCol || tc); this.iPara(ctx, -cw / 2, -3 * s, cw, 6 * s, 2 * s); ctx.fill(); } else { ctx.fillStyle = '#ff3048'; for (let b = 0; b < 3; b++) ctx.fillRect(-cw / 2 + b * cw / 3 + (b - 1) * ui * 5 * s, -2 * s + (b % 2) * ui * 4 * s, cw / 3 - 1 * s, 3 * s); }
-        ctx.restore(); }
-    }
     this.iText(ctx, `${next - st} TO ${(tier + 1 <= this.seenTiers ? tierName(tier + 1) : '???').toUpperCase()}`, x + w, y + 66 * s, `600 ${9.5 * s}px ${RJ}`, 'rgba(246,236,232,0.55)', 'right', W);
-    if (Combat.flow.active && Combat.flow.count > 0) { const wn = this.num('iwall', Combat.flow.count, dt, 18); ctx.save(); ctx.translate(x + 4 * s, y + 66 * s); ctx.scale(1 + wn.k * 0.22, 1 + wn.k * 0.22); this.iChip(ctx, `THE WALL ×${Combat.flow.count}`, 0, 0, s, wn.k > 0.4 ? '#ffffff' : '#8ff4ff', '#000', 'left', 10); ctx.restore(); }
+    if (Combat.flow.active && Combat.flow.count > 0) this.iChip(ctx, `THE WALL ×${Combat.flow.count}`, x + 4 * s, y + 66 * s, s, '#8ff4ff', '#000', 'left', 10);
     { const u = (now - this.anim.tierAt) / 0.5; if (u >= 0 && u < 1) { ctx.strokeStyle = tc; ctx.globalAlpha = boot * (1 - u); ctx.lineWidth = (3 - 2 * u) * s; const e = Ease.outCubic(u), cx = x + w / 2, cy = y + 30 * s, bw = w / 2 + e * 60 * s, bh = 44 * s + e * 30 * s, L = 14 * s; ctx.beginPath(); for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.moveTo(cx + sx * bw, cy + sy * (bh - L)); ctx.lineTo(cx + sx * bw, cy + sy * bh); ctx.lineTo(cx + sx * (bw - L), cy + sy * bh); } ctx.stroke(); } } // a tier: brackets burst out
     ctx.restore();
   },
@@ -17270,68 +17258,6 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
       if (G.rel > 0) { const u = 1 - G.rel / G.relDur, bx = x + 4 * s, bw = 130 * s, by = y + 56 * s; ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(bx, by, bw, 5 * s); if (!G.tried) { ctx.fillStyle = pal.weight; ctx.fillRect(bx + bw * GUN.SWEET[0], by, bw * (GUN.SWEET[1] - GUN.SWEET[0]), 5 * s); } ctx.fillStyle = '#ffffff'; ctx.fillRect(bx + bw * u - 1 * s, by - 4 * s, 2 * s, 13 * s); this.iText(ctx, `RELOADING · ${Input.label('reload')} IN THE GOLD`, bx, by - 4 * s, `600 ${9.5 * s}px ${RJ}`, pal.weight, 'left', W); }
     }
     const st = Combat.streak, tier = Combat.tier; this.iText(ctx, `STREAK ${st}${tier > 0 ? ' · ' + tierName(tier).toUpperCase() : ''}`, x + 4 * s, y + 76 * s, `600 ${10.5 * s}px ${RJ}`, tier > 0 ? tierColor(tier, 75) : 'rgba(230,246,255,0.6)', 'left', W);
-    ctx.restore();
-  },
-  // ── what still drew in the old styles under the implant (2026-10-10, the user: "I still do see remnants of the previous UI in some
-  // animations like how the parry stacks fall off or comeback, it's still not fully redone") ──
-  // a word over the fight (PAID, a tier's name, OPEN, THE WALL ×12): a chip on the lens that wipes open from its left, the letters decoding
-  // in behind a glitch character, the red and cyan settling; it lifts a little and holds; it leaves by collapsing into its right edge
-  iWorldText(ctx, t, p, s, W) {
-    const age = t.max - t.life, out = clamp01(t.life / 0.22), inK = Ease.outCubic(clamp01(age / 0.14)), px = Math.max(11, t.size * 0.78) * s, str = String(t.str).toUpperCase();
-    const n = Math.min(str.length, Math.floor(age * 75) + 1), G = '#%&01<>/|=+*', shown = n < str.length ? str.slice(0, n) + G[Math.floor(age * 40 + t.seed) % G.length] : str;
-    ctx.save(); ctx.font = `700 ${px}px ${RJ}`; if ('letterSpacing' in ctx) ctx.letterSpacing = `${px * 0.08}px`; ctx.textBaseline = 'middle';
-    const tw = ctx.measureText(str).width, w = tw + px * 0.9, h = px * 1.3, x0 = p[0] - w / 2, y = p[1] - Ease.outCubic(clamp01(age / 0.45)) * 16 * s, L = x0 + w * (1 - out), R = x0 + w * inK;
-    if (R - L < 1) { ctx.restore(); return; }
-    ctx.beginPath(); ctx.rect(L - 6 * s, y - h, R - L + 12 * s, h * 2); ctx.clip(); ctx.globalAlpha = age < 0.12 && Math.random() < 0.3 ? 0.55 : 1;
-    ctx.fillStyle = 'rgba(2,2,5,0.62)'; this.iPara(ctx, x0, y - h / 2, w, h, 4 * s); ctx.fill(); ctx.fillStyle = t.color; ctx.fillRect(L, y - h / 2, 2.5 * s, h);
-    const sp = (1 - clamp01(age / 0.25)) * 7 * s + this.anim.hurtT * 3 * s; ctx.textAlign = 'left'; const tx = x0 + px * 0.45;
-    if (sp > 0.4) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,40,72,0.55)'; ctx.fillText(shown, tx - sp, y + 1 * s); ctx.fillStyle = 'rgba(40,216,255,0.5)'; ctx.fillText(shown, tx + sp, y + 1 * s); ctx.globalCompositeOperation = 'source-over'; }
-    ctx.fillStyle = t.color; ctx.fillText(shown, tx, y + 1 * s); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'; ctx.restore();
-  },
-  // which Counter's stretch a Weight cell belongs to, in its colour
-  iBand(i) { for (const f of ['release', 'kagura', 'thunder', 'star']) if (i < COUNTER_FORMS[f].debt) return FORM_COL[f]; return FORM_COL.star; },
-  // Weight leaving the meter: spent, the cells stream back into you (they become the Counter), the last first; lost to a hit, they break
-  // off red and fall apart
-  iSpent(ctx, f, s, now, hero) {
-    const tt = now - f.t - Math.min(0.2, (f.k || 0) * 0.012); if (tt < 0) return; const u = tt / 0.48; if (u >= 1) return; ctx.save();
-    if (f.loss || !hero) {
-      const x = f.x + f.vx * tt * 0.5, y = f.y + f.vy * tt * 0.3 + 520 * s * tt * tt, a = 1 - u; ctx.globalAlpha = a * (Math.random() < 0.2 ? 0.35 : 1); ctx.translate(x, y); ctx.rotate(f.vr * tt * 0.4);
-      if (u < 0.25) { ctx.fillStyle = u < 0.08 ? '#ffffff' : '#ff3048'; this.iPara(ctx, -4.5 * s, -7.5 * s, 9 * s, 15 * s, 4 * s); ctx.fill(); }
-      else { ctx.fillStyle = '#ff3048'; for (let b = 0; b < 3; b++) ctx.fillRect((b - 1) * 4 * s * (1 + u * 3), (b % 2 ? 1 : -1) * 4 * s * u - 2 * s, 3 * s, 4 * s); }
-    } else {
-      const e = Ease.inOutCubic(u), o = 1 - e, mx = (f.x + hero[0]) / 2 + (f.vx / s) * 0.8 * s, my = Math.min(f.y, hero[1]) - 80 * s, col = this.iBand(f.i || 0);
-      for (let k = 0; k < 5; k++) { const q = Ease.inOutCubic(Math.max(0, u - k * 0.035)), r = 1 - q, px = r * r * f.x + 2 * r * q * mx + q * q * hero[0], py = r * r * f.y + 2 * r * q * my + q * q * hero[1]; ctx.globalAlpha = (1 - k / 5) * (1 - u * 0.5); ctx.fillStyle = k ? col : '#ffffff'; const rr = (3.6 - k * 0.55) * s; ctx.fillRect(px - rr / 2, py - rr / 2, rr, rr); }
-    }
-    ctx.restore();
-  },
-  // the tutorial's caption: a lens panel that opens from its middle, the words decoding in, the sub under them in the Weight's colour
-  iPrompt(ctx, c, W, a) {
-    const pal = this.pal(), y = 250 * U, n = Math.min(c.text.length, Math.floor(c.t * 80) + 1), G = '#%&01<>/|=+*', shown = n < c.text.length ? c.text.slice(0, n) + G[Math.floor(c.t * 40) % G.length] : c.text;
-    ctx.save(); ctx.globalAlpha = a; ctx.textBaseline = 'middle'; ctx.font = `600 ${20 * U}px ${RJ}`; const tw = ctx.measureText(c.text).width; ctx.font = `700 ${12 * U}px ${RJ}`; const sw = c.sub ? ctx.measureText(c.sub.toUpperCase()).width : 0;
-    const w = Math.max(tw, sw) + 56 * U, h = c.sub ? 62 * U : 40 * U, open = Ease.outCubic(clamp01(c.t / 0.22)), x = W / 2 - w / 2;
-    ctx.beginPath(); ctx.rect(W / 2 - (w / 2 + 12 * U) * open, y - 40 * U, (w + 24 * U) * open, h + 60 * U); ctx.clip();
-    this.iFrame(ctx, x, y - 20 * U, w, h, U, pal.main); this.iText(ctx, shown, W / 2, y, `600 ${20 * U}px ${RJ}`, pal.text, 'center', W);
-    if (c.sub && n >= c.text.length) this.iText(ctx, c.sub.toUpperCase(), W / 2, y + 24 * U, `700 ${12 * U}px ${RJ}`, pal.weight, 'center', W);
-    ctx.restore();
-  },
-  // who your blade is pointed at: corner brackets in your colour that snap in from wide when it changes, and breathe while held
-  iTarget(ctx, tg, x0, y0, x1, y1, s) {
-    const c = this.cv, now = Time.real; if (c.itg !== tg) { c.itg = tg; c.itgAt = now; } const u = Ease.outCubic(clamp01((now - c.itgAt) / 0.18)), g = (1 - u) * 22 * s + Math.sin(now * 4) * 1.5 * s, L = Math.min(14 * s, (y1 - y0) * 0.18);
-    ctx.save(); ctx.strokeStyle = this.pal().main; ctx.globalAlpha = 0.45 + 0.4 * u; ctx.lineWidth = 1.6 * s; ctx.beginPath(); x0 -= g; x1 += g; y0 -= g; y1 += g;
-    ctx.moveTo(x0, y0 + L); ctx.lineTo(x0, y0); ctx.lineTo(x0 + L, y0); ctx.moveTo(x1 - L, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1, y0 + L);
-    ctx.moveTo(x0, y1 - L); ctx.lineTo(x0, y1); ctx.lineTo(x0 + L, y1); ctx.moveTo(x1 - L, y1); ctx.lineTo(x1, y1); ctx.lineTo(x1, y1 - L); ctx.stroke(); ctx.restore();
-  },
-  // a threat off the screen: a double chevron on the edge (gold for a heavy blow), pulsing out toward it (drawn already turned toward it)
-  iEdge(ctx, heavy, a, s) {
-    const col = heavy ? '#ffcf5a' : this.pal().main, ph = (Time.real * 3) % 1; ctx.strokeStyle = col; ctx.lineWidth = 3 * s; ctx.lineJoin = 'miter';
-    for (let k = 0; k < 2; k++) { const o = (k * 9 + ph * 6) * s; ctx.globalAlpha = a * (k ? 1 - ph * 0.6 : 0.5); ctx.beginPath(); ctx.moveTo(-8 * s + o, -14 * s); ctx.lineTo(6 * s + o, 0); ctx.lineTo(-8 * s + o, 14 * s); ctx.stroke(); }
-    ctx.globalAlpha = 1;
-  },
-  // over you: the parry locked out (rust) as a ring of segments filling back; the gather's level as a chip that pops each level
-  iOver(ctx, p, s, kind, v) {
-    ctx.save();
-    if (kind === 'rust') { const n = 12, f = clamp01(v), fl = Player.rustFlash; for (let i = 0; i < n; i++) { const a0 = -Math.PI / 2 + i * TAU / n + 0.06, on = i / n < f; ctx.strokeStyle = on ? (fl > 0.2 ? '#ffffff' : '#9aa6c8') : 'rgba(255,255,255,0.12)'; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.arc(p[0], p[1], 11 * s, a0, a0 + TAU / n - 0.12); ctx.stroke(); } }
-    else { const pop = Math.max(0, 1 - this.gatherLT * 4), col = this.iBand(Math.max(0, Combat.debt - 1)); ctx.translate(p[0], p[1]); ctx.scale(1 + pop * 0.4, 1 + pop * 0.4); this.iChip(ctx, `LV ${v}`, 0, 0, s, pop > 0.5 ? '#ffffff' : col, '#000', 'center', 15); }
     ctx.restore();
   },
   // notifications (Weight lost, a charge broken, need more Weight): they slide in on the right, glitch in, and go
@@ -23477,7 +23403,7 @@ const VM = {
   SHEATHE_AFTER: 5, // calm (s), and she puts the blade away
   REVERSE_AFTER: 1.6, // after her last cut (s), the blade back along her forearm
   THREAT: 14, // m: anyone this close and the blade is out
-  DRAW_T: 0.3, SHEATHE_T: 1.25, FLIP_T: 0.24,
+  DRAW_T: 0.4, SHEATHE_T: 1.25, FLIP_T: 0.24,
   LEAN_AT: 16, HAIR_AT: 34, GOOFY_AT: 52, LADDER: 75, // calm seconds, sheathed: the idle ladder's steps (then round again; the lean once per calm: 2026-10-09, the user: "every like 10 seconds or so an extremely loud screeching sound")
   KNEES: 5.5, DEADLY: 26, // m of fall: where the knees give, where it hurts (GDD 1.5)
 };
@@ -23542,7 +23468,7 @@ const VAIR = {}; // her take on the shared air cuts (attackDef)
   VAIR.airEnd = { ...ATTACKS.airEnd, clip: 'vAirSend', range: 4.2 };
 }
 const _veA = new THREE.Vector3(), _veB = new THREE.Vector3(), _veC = new THREE.Vector3(), _veD = new THREE.Vector3(); // (elbowTo's own: it runs between a hip() and the use of its result)
-const _vmP0 = [0, 0, 0], _vmP1 = [0, 0, 0], _vmA = new THREE.Vector3(), _vmB = new THREE.Vector3(), _vmM = new THREE.Matrix4(), _vmX = new THREE.Vector3(), _vmY = new THREE.Vector3(), _vmZ = new THREE.Vector3(), _vmO = [0, 0, 0];
+const _vmP0 = [0, 0, 0], _vmP1 = [0, 0, 0], _vmP2 = [0, 0, 0], _vmP3 = [0, 0, 0], _vmA = new THREE.Vector3(), _vmB = new THREE.Vector3(), _vmM = new THREE.Matrix4(), _vmX = new THREE.Vector3(), _vmY = new THREE.Vector3(), _vmZ = new THREE.Vector3(), _vmO = [0, 0, 0];
 
 const VeeMove = {
   on(e) { return !!e && e.hero === 'vee' && e === Player && Variant.is('veeMotion', 'on'); },
@@ -23621,6 +23547,10 @@ const VeeMove = {
   update(P, dt) {
     if (!this.on(P)) { if (P.vGrip) P.vGrip = 0; return; }
     const m = this.st(P); if (!P.vGrip) P.vGrip = VG.SHEATH;
+    // the old iai flag (the Flash's draw, a Counter's stance) hides the blade in her hand and the one at her hip: left set by a draw or a
+    // stance that never finished, she fought with no sword at all, through the title too (2026-10-10, the user: "sometimes she just... has no
+    // sword?? ... she sheethed it and then parried with nothing"); outside them it's never set
+    if (P.sheathed && !P.flashDraw && (P.state === 'free' || P.state === 'attack' || P.state === 'hurt' || P.state === 'dash' || P.state === 'slide' || P.parryWin > 0)) P.sheathed = false;
     const cutting = P.state === 'attack' || P.state === 'wheel' || P.state === 'wheelCharge' || P.state === 'iaiCharge' || P.state === 'iai' || P.state === 'gather' || P.state === 'release' || P.state === 'heroLand' || P.state === 'dive' || P.state === 'strain' || P.state === 'vThrowB' || P.state === 'vThrowC' || (P.parryWin > 0) || P.guarding || Input.held('attack');
     if (cutting) m.lastCut = P.time;
     const threat = typeof nearestThreat === 'function' && nearestThreat(P, VM.THREAT);
@@ -23665,7 +23595,7 @@ const VeeMove = {
     if (m.tr && m.tr.to === to && how !== 'snap' && how !== 'snapDraw') return; // (already on its way there: never restart it, nor its sound)
     if (how === 'snap' || how === 'snapDraw') { P.vGrip = to; m.tr = null; if (how === 'snapDraw') this.drawFx(P); return; }
     const T = how === 'draw' ? VM.DRAW_T : how === 'sheathe' ? VM.SHEATHE_T : VM.FLIP_T;
-    m.tr = { how, from, to, u: 0, T, swapAt: how === 'draw' ? 0.38 : how === 'sheathe' ? 0.82 : 0.5, swapped: false, soft };
+    m.tr = { how, from, to, u: 0, T, swapAt: how === 'draw' ? 0.3 : how === 'sheathe' ? 0.82 : 0.5, swapped: false, soft };
     if (how === 'flip') Sound.say('swordFlick');
   },
   swap(P, tr) {
@@ -23933,9 +23863,11 @@ const VeeMove = {
       const F0 = Math.sin(P.yaw), F2 = Math.cos(P.yaw), R0 = -Math.cos(P.yaw), R2 = Math.sin(P.yaw), gy = World.groundAt(P.x, P.z, P.y + 0.3);
       this.handTo(P, p, 'L', P.x + F0 * 0.2 - R0 * 0.04, gy + 0.05, P.z + F2 * 0.2 - R2 * 0.04, w); p.grip = 0;
       if (P.vGrip === VG.SHEATH) this.handTo(P, p, 'R', P.x + F0 * 0.2 + R0 * 0.06, gy + 0.05, P.z + F2 * 0.2 + R2 * 0.06, w);
-      else { // the hand beside her right knee, the blade's point down into the roof
-        this.handTo(P, p, 'R', P.x + F0 * 0.12 + R0 * 0.42, gy + 0.62, P.z + F2 * 0.12 + R2 * 0.42, w); this.elbowTo(P, p, 'R', [1, -0.3, -0.5], w); // (out and back over the knee: it had stuck up behind her, turned the wrong way, the arm audit)
-        const len = (P.build.blade || 1) * (p.bK ?? 1), hy = P.J.haR.y - gy; p.bY = lerp(p.bY, d2r(70), w); p.bP = lerp(p.bP, -Math.asin(clamp((hy - 0.0) / len, 0, 1)), w); p.bR = lerp(p.bR, 0, w);
+      else { // both hands on the roof as sheathed (that one reads; the user, 2026-10-10: "Charged jump when sword is sheethed is looking great ... But
+        // unsheethed her arms still looks 20 kinds of wrong"): the right flat beside the left, the blade lying along her forearm on the roof
+        // (reversed: back past her elbow; forward: out ahead along the roof)
+        this.handTo(P, p, 'R', P.x + F0 * 0.2 + R0 * 0.1, gy + 0.06, P.z + F2 * 0.2 + R2 * 0.1, w);
+        if (P.vGrip === VG.REV) this.mixPose(p, { bY: d2r(178), bP: d2r(4), bR: d2r(90) }, w); else this.mixPose(p, { bY: d2r(8), bP: d2r(-3), bR: 0 }, w);
       }
     }
   },
@@ -23946,21 +23878,31 @@ const VeeMove = {
   transition(P, p, m) {
     const T = m.tr, u = clamp01(T.u); this.hip(P, p, _vmA, _vmB);
     const hx = _vmA.x - _vmB.x * 0.14, hy = _vmA.y - _vmB.y * 0.14 + 0.02, hz = _vmA.z - _vmB.z * 0.14;
-    if (T.how === 'draw') {
-      if (u < 0.38) { const w = Ease.inOutSine(u / 0.38); this.handTo(P, p, 'R', hx, hy, hz, w); this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.05, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.05, w); }
-      else { const w = 1 - Ease.outCubic((u - 0.38) / 0.62); this.handTo(P, p, 'R', hx, hy, hz, w * 0.6); p.bY = lerp(p.bY, -d2r(150), w * 0.7); }
-    } else if (T.how === 'sheathe') {
-      const up = Ease.inOutSine(clamp01(u / 0.22)) * (1 - Ease.inOutSine(clamp01((u - 0.36) / 0.16)));
-      this.mixPose(p, { rR: 0.24, aR: d2r(34), yR: 0.08, bY: d2r(14), bP: d2r(84), bR: d2r(80), grip: 0, eR: d2r(10) }, up); // the blade upright beside her head, the fist at her ear
-      const across = Ease.inOutSine(clamp01((u - 0.4) / 0.24)) * (1 - Ease.inOutSine(clamp01((u - 0.9) / 0.1)));
-      if (across > 0) {
-        const slide = Ease.inOutSine(clamp01((u - 0.62) / 0.2)), back = 0.62 - 0.5 * slide; // the hilt runs back along the scabbard's line
-        this.handTo(P, p, 'R', _vmA.x - _vmB.x * back * 0.4, _vmA.y - _vmB.y * back * 0.4 + 0.02, _vmA.z - _vmB.z * back * 0.4, across);
-        this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.04, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.04, across);
-        const bd = this.toChest(P, P.J.neck.x + _vmB.x, P.J.neck.y + _vmB.y, P.J.neck.z + _vmB.z); // the blade along the scabbard's line
-        p.bY = lerp(p.bY, bd[1], across); p.bP = lerp(p.bP, Math.asin(clamp(_vmB.y, -1, 1)), across); p.bR = lerp(p.bR, 0, across); p.grip = lerp(p.grip, 0, across);
-        p.cYaw = lerp(p.cYaw, -d2r(12), across); p.hdP = lerp(p.hdP, d2r(14), across);
-      }
+    // the blade on the scabbard's line (tip back into it), the hilt out of the mouth (H2) and the arm out ahead along the line (H1): the tip
+    // is near the mouth there, the most a right arm reaches. Every frame of both is made of these, so the blade never leaves the line while it
+    // goes in or comes out (2026-10-10, the user: "her unsheething and sheeting back animation needs to make sense every frame, not just on key
+    // frames"; the old sheathe swung the blade from by her head to the scabbard's line in a tenth of a second, through her)
+    const len = (P.build.blade || 1) * (p.bK ?? 1), L1 = Math.min(len * 0.9, 0.62), dirP = Math.asin(clamp(_vmB.y, -1, 1));
+    const dirY = this.toChest(P, P.J.neck.x + _vmB.x, P.J.neck.y + _vmB.y, P.J.neck.z + _vmB.z)[1];
+    const H = (k, o) => { const c = this.toChest(P, _vmA.x - _vmB.x * k, _vmA.y - _vmB.y * k + 0.02, _vmA.z - _vmB.z * k); o[0] = c[0] * Math.sin(c[1]); o[1] = c[2]; o[2] = c[0] * Math.cos(c[1]); return o; };
+    const turn = (a, b, w) => a + wrapAngle(b - a) * w, onLine = (w) => { p.bY = turn(p.bY, dirY, w); p.bP = lerp(p.bP, dirP, w); p.bR = lerp(p.bR, 0, w); p.grip = lerp(p.grip, 0, w); };
+    const mouthL = (w) => this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.04, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.04, w);
+    if (T.how === 'draw') { // the hand to the hilt, the blade slid out along the line, then free into her grip
+      if (u < 0.3) { const w = Ease.inOutSine(u / 0.3); this.armPath(p, 'R', [null, H(0.14, _vmP2)], w); mouthL(w); onLine(w); }
+      else if (u < 0.65) { const s = Ease.outCubic((u - 0.3) / 0.35); this.armPath(p, 'R', [H(0.14, _vmP2), H(L1, _vmP3)], s); mouthL(1); onLine(1); }
+      else { const w = 1 - Ease.inOutSine((u - 0.65) / 0.35); this.armPath(p, 'R', [null, H(L1, _vmP3)], w); mouthL(w); onLine(w); }
+    } else if (T.how === 'sheathe') { // up by her head a beat (your wife's idle ①); down in front, the tip to the mouth; slid home; the hand off
+      const up = Ease.inOutSine(clamp01(u / 0.18));
+      if (u < 0.24) this.mixPose(p, { rR: 0.24, aR: d2r(34), yR: 0.08, bY: d2r(14), bP: d2r(84), bR: d2r(80), grip: 0, eR: d2r(10) }, up); // the blade upright beside her head, the fist at her ear
+      else if (u < 0.5) {
+        const s = Ease.inOutSine((u - 0.24) / 0.26), ear = _vmP2; ear[0] = 0.24 * Math.sin(d2r(34)); ear[1] = 0.08; ear[2] = 0.24 * Math.cos(d2r(34));
+        this.armPath(p, 'R', [ear, H(L1, _vmP3)], s); mouthL(Math.min(1, s * 2));
+        // the blade: from upright, over in front of her (the tip forward and left, never back past her head), onto the line
+        if (s < 0.5) { const k = s * 2; p.bY = turn(d2r(14), -d2r(60), k); p.bP = lerp(d2r(84), -d2r(25), k); p.bR = lerp(d2r(80), 0, k); }
+        else { const k = (s - 0.5) * 2; p.bY = turn(-d2r(60), dirY, k); p.bP = lerp(-d2r(25), dirP, k); p.bR = 0; }
+        p.grip = 0; p.cYaw = lerp(p.cYaw, -d2r(12), s); p.hdP = lerp(p.hdP, d2r(14), s);
+      } else if (u < 0.82) { const s = Ease.inOutSine((u - 0.5) / 0.32); this.armPath(p, 'R', [H(L1, _vmP3), H(0.14, _vmP2)], s); mouthL(1); onLine(1); p.cYaw = lerp(p.cYaw, -d2r(12), 1); p.hdP = lerp(p.hdP, d2r(14), 1); }
+      else { const w = 1 - Ease.inOutSine((u - 0.82) / 0.18); this.armPath(p, 'R', [null, H(0.14, _vmP2)], w); mouthL(w); p.cYaw = lerp(p.cYaw, -d2r(12), w); }
     } else if (T.how === 'flip') {
       const sp = Ease.inOutSine(u), w = Math.sin(Math.PI * u);
       p.bP = lerp(p.bP, p.bP + (T.to === VG.REV ? -TAU : TAU) * sp, 1); p.rR = lerp(p.rR, 0.38, w); p.aR = lerp(p.aR, d2r(84), w); p.yR = lerp(p.yR, -0.2, w); p.grip = lerp(p.grip, 0, w); // (out at her side, above the hip: the spin clears her legs)

@@ -655,7 +655,7 @@ const Player = {
       this.state = 'strain'; this.stateT = 0; this.vx = bx * push; this.vz = bz * push;
       this.anim.play(c, 1);
     } else if (cls === 'bullet') this.anim.playOverlay((this.def.flick && this.def.flick(this, this.parrySide, s)) || A.parryFlicks[this.parrySide]); // only the wrist moves (Clyde: his open hand)
-    else if (cls === 'beam') { if (!(this.beamHold > 0)) this.anim.playOverlay(this.def.flick ? this.def.flick(this, this.parrySide) : A.parryFlicks[this.parrySide]); } // then the hold pose takes over
+    else if (cls === 'beam') { if (!(this.beamHold > 0)) this.anim.playOverlay((this.def.flick && this.def.flick(this, this.parrySide)) || A.parryFlicks[this.parrySide]); } // (a hook may answer null: Vee's split only reads bullets; an overlay of null threw and the beam parry did nothing, 2026-10-10: "her parrying the casters beam now does nothing??") // then the hold pose takes over
     else {
       const c = this.def.parryClip(this, cls, dy, pickFrom, s); // the hero's own answer (Vee's blade, Clyde's hand, forearm or foot)
       if (planted) { this.anim.play(c, 1); const k = cls === 'medium' ? 4 : cls === 'light' ? 2.2 : 1.5; this.vx = bx * k; this.vz = bz * k; }

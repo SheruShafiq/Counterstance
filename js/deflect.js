@@ -122,6 +122,7 @@ const Deflect = {
         freeze(0.07); blackout(0.55); clash(x, y, z, 1.1, accent);
         P.groundCracks(x - ix * 0.5, P.y, z - iz * 0.5, 5, 2.4, { color: COL.gold, width: 0.045 });
         for (let i = 0; i < 10; i++) FX.shard(x, P.y + 0.1, z, rand(-4, 4), rand(3, 7), rand(-4, 4), { size: rand(0.06, 0.13), color: '#3a3042', life: 0.9 });
+        if (!own) FX.weld(x, y, z, 26, { dir: [-ix, 0.6, -iz], spread: 1.3, speed: [3, 9] }); // (steel on the stone it splits: the welding sparks every parry has, rule 3; 2026-10-10, the user: "parrying a shockwave, like the one from Brute should still have sparks no?")
         kick(1.4); Cam.addTrauma(0.28);
         if (own) Sound.parry({ pan, weight: 'light', tier, body }); else Sound.cleaveGround({ pan });
         break;
