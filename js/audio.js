@@ -143,11 +143,11 @@ const Sound = (() => {
   // A whole stretch of play rendered offline (CS-183): `events` are [seconds, fn] pairs, each fn run at its time on an offline copy
   // of the graph (the render pauses at each moment, the sounds are made, it goes on). It returns the audio, how long the render
   // took (ms, the audio thread's cost) and any sample that wasn't a number. `events` empty measures the pauses alone.
-  async function _renderTimeline(events, seconds = 4) {
+  async function _renderTimeline(events, seconds = 4, { raw = false } = {}) { // (raw: the master's compressor and limiter left out, to measure what they take)
     const SWAP = () => ({ ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force });
     const put = (g) => ({ ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force } = g);
     const live = SWAP(), off = new OfflineAudioContext(2, Math.ceil(44100 * seconds), 44100);
-    ctx = off; buildGraph(); started = true; force = true; const offG = SWAP(); put(live);
+    ctx = off; buildGraph(); if (raw) { duck.disconnect(); duck.connect(ctx.destination); } started = true; force = true; const offG = SWAP(); put(live);
     const q = 128 / 44100, groups = new Map();
     for (const [t, fn] of events) { const k = Math.max(1, Math.round(t / q)); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(fn); }
     let made = 0, threw = 0;
@@ -574,8 +574,7 @@ const Sound = (() => {
   }
   function killConfirm({ pan = 0 } = {}) { bedAdd(BED_ADD.killConfirm); // every kill: a short shing and a low drop, the world ducking under it
     if (!ok()) return; const t = now(); if (t - lastKC < 0.12) return; lastKC = t; const d = out('sfx', pan);
-    noise({ t, a: 0.001, d: 0.06, gain: 0.3, dest: d, filter: 'bandpass', f: 3200, q: 4 });
-    sub({ t, f: 80, f2: 28, d: 0.4, gain: 0.35, dest: d });
+    if (!deepPlay('killConfirm', { pan })) { noise({ t, a: 0.001, d: 0.06, gain: 0.3, dest: d, filter: 'bandpass', f: 3200, q: 4 }); sub({ t, f: 80, f2: 28, d: 0.4, gain: 0.35, dest: d }); }
     duckWorld(0.5, 0.04, 0.15);
   }
   function lastKill() { // the room's last body: after the hush, a low swell that opens and closes
@@ -1076,13 +1075,13 @@ const Sound = (() => {
     noise({ t, a: 0.01, d: 0.1, gain: 0.18, dest: d, filter: 'bandpass', f: 900, f2: 2600, q: 1.2 });
   }
   function rust() { // pressing parry while locked out: a dull, wooden "no"
-    if (!ok()) return;
+    if (!ok()) return; if (deepPlay('rust', {})) return;
     const t = now(); const d = out('sfx', 0);
     tone({ type: 'triangle', f: 240, f2: 150, t, a: 0.002, d: 0.08, gain: 0.4, dest: d });
     noise({ t, d: 0.03, gain: 0.15, dest: d, filter: 'lowpass', f: 600 });
   }
   function block({ pan = 0, heavy = false }) {
-    if (!ok()) return;
+    if (!ok()) return; if (deepPlay('block', { pan, heavy })) return;
     const t = now(); const d = out('sfx', pan);
     ring({ f: 520, t, gain: 0.25, d: 0.35, dest: d, verbAmt: 0.2, partials: [1, 1.9, 3.1] });
     noise({ buf: brown, t, a: 0.002, d: heavy ? 0.4 : 0.15, gain: heavy ? 0.9 : 0.5, dest: d, filter: 'lowpass', f: 500 });
@@ -1150,10 +1149,12 @@ const Sound = (() => {
   function hurt({ pan = 0, big = false }) {
     if (!ok()) return; bedAdd(BED_ADD.hurt);
     const t = now(); const d = out('sfx', pan);
-    noise({ buf: brown, t, d: 0.3, gain: 1, dest: d, filter: 'lowpass', f: 700, f2: 120, shaper: softCurve });
-    tone({ type: 'sawtooth', f: 90, f2: 40, t, a: 0.002, d: 0.22, gain: 0.25, dest: d });
-    noise({ t, d: 0.05, gain: 0.5, dest: d, filter: 'bandpass', f: 1200, q: 2, shaper: hardCurve });
-    tone({ type: 'sine', f: 2600, t: t + 0.02, a: 0.01, d: big ? 1.2 : 0.6, gain: 0.04, dest: d }); // ear-ring
+    if (!deepPlay('hurt', { pan, big })) {
+      noise({ buf: brown, t, d: 0.3, gain: 1, dest: d, filter: 'lowpass', f: 700, f2: 120, shaper: softCurve });
+      tone({ type: 'sawtooth', f: 90, f2: 40, t, a: 0.002, d: 0.22, gain: 0.25, dest: d });
+      noise({ t, d: 0.05, gain: 0.5, dest: d, filter: 'bandpass', f: 1200, q: 2, shaper: hardCurve });
+      tone({ type: 'sine', f: 2600, t: t + 0.02, a: 0.01, d: big ? 1.2 : 0.6, gain: 0.04, dest: d }); // ear-ring
+    }
     muffle(420, 0.02);
     setTimeout(() => unmuffle(0.6), 180);
   }
@@ -1167,7 +1168,7 @@ const Sound = (() => {
   function death() {
     bedEnd(0.4); if (!ok()) return;
     const t = now(); const d = out('sfx', 0);
-    hush(0.12);
+    hush(0.12); if (deepPlay('death', {})) return;
     sub({ t: t + 0.13, f: 90, f2: 25, d: 1.5, gain: 1, dest: d });
     ring({ f: 220, t: t + 0.13, gain: 0.25, d: 2.5, dest: d, verbAmt: 1, partials: [1, 1.5, 2.01] });
   }
@@ -1223,7 +1224,7 @@ const Sound = (() => {
     sub({ t, f: 100, f2: 45, d: 0.1, gain: 0.4, dest: d });
   }
   function stagger({ pan = 0 }) {
-    if (!ok()) return;
+    if (!ok()) return; if (deepPlay('stagger', { pan })) return;
     const t = now(); const d = out('sfx', pan);
     ring({ f: 740, t, gain: 0.2, d: 0.9, dest: d, verbAmt: 0.6, partials: [1, 1.19, 1.5, 2] });
     noise({ buf: brown, t, d: 0.3, gain: 0.5, dest: d, filter: 'lowpass', f: 300 });
@@ -1291,14 +1292,14 @@ const Sound = (() => {
   // ── movement ────────────────────────────────────────────────────────────────
   // a footfall on a wet roof: the scuff, a thump that grows with pace, the splash
   function step(pan, heavy = 0) {
-    if (!ok()) return; const t = now(), d = out('sfx', pan);
+    if (!ok()) return; if (deepPlay('step', { pan, heavy })) return; const t = now(), d = out('sfx', pan);
     noise({ t, d: 0.03, gain: 0.22, dest: d, filter: 'lowpass', f: 900 });
     if (heavy > 0) tone({ type: 'sine', f: 130, f2: 50, t, a: 0.002, d: 0.09, gain: 0.12 + heavy * 0.12, dest: d });
     noise({ t: t + 0.005, d: 0.045, gain: 0.05 + heavy * 0.03, dest: d, filter: 'highpass', f: 4200 });
   }
   // the push-off: a thud under the feet and the air rushing up past you
   function jump() {
-    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    if (!ok()) return; if (deepPlay('jump', {})) return; const t = now(), d = out('sfx', 0);
     noise({ buf: brown, t, d: 0.08, gain: 1.1, dest: d, filter: 'lowpass', f: 480 });
     noise({ t, a: 0.002, d: 0.06, gain: 0.25, dest: d, filter: 'highpass', f: 2200 }); // cloth and grit
     tone({ type: 'sine', f: 140, f2: 55, t, a: 0.002, d: 0.1, gain: 0.7, dest: d });
@@ -2448,6 +2449,27 @@ const Sound = (() => {
     vDraw: { own: 'vee_draw', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0045, k: (o) => (o.soft ? 0.35 : 1) },
     vSheathe: { own: 'vee_sheathe', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.006, k: (o) => (o.soft ? 0.35 : 1) },
     bladeDrag: { own: 'vee_drag', vs: [{ o: {}, n: 1 }], pick: () => 0, ref: () => 0.014, loop: true }, // (held by dragTick, never played by deepPlay)
+    // the fight's everyday sounds, take B's way (js/deep-fight.js; the user, 2026-10-10: "rebuild as many sounds as you can in one pass in
+    // B style"): always on, each matched to today's version's loudness (K-weighted through this chain, measured 2026-10-10)
+    enemySwing: { own: 'f_enemySwing', always: true, world: true, vs: [{ o: { heavy: false }, n: 3 }, { o: { heavy: true }, n: 2 }], pick: (o) => (o.heavy ? 1 : 0), ref: (v) => (v ? 0.00397 : 0.00202) },
+    enemyHit: { own: 'f_enemyHit', always: true, world: true, vs: [{ o: {}, n: 4 }], pick: () => 0, ref: () => 0.00324 },
+    enemyBlock: { own: 'f_enemyBlock', always: true, world: true, vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0062, rate: (o) => Math.pow(1.12, Math.min(6, o.n || 0)) }, // (higher each block in a row: they're counting)
+    stagger: { own: 'f_stagger', always: true, vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.04776 },
+    glintEnemy: { own: 'f_glint', always: true, world: true, vs: [{ o: { heavy: false }, n: 3 }, { o: { heavy: true }, n: 2 }], pick: (o) => (o.heavy ? 1 : 0), ref: (v) => (v ? 0.03163 : 0.02143) },
+    step: { own: 'f_step', always: true, vs: [{ o: { heavy: 0 }, n: 6 }, { o: { heavy: 1 }, n: 4 }], pick: (o) => ((o.heavy || 0) > 0.5 ? 1 : 0), ref: (v) => (v ? 0.002 : 0.00026) },
+    jump: { own: 'f_jump', always: true, vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.00571 },
+    doubleJump: { own: 'f_airJump', always: true, vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0193 },
+    dash: { own: 'f_dash', always: true, vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.01697 },
+    wallKick: { own: 'f_wallKick', always: true, vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.02666 },
+    wallKickOff: { own: 'f_wallOff', always: true, vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.01978 },
+    kneeHurt: { own: 'f_knees', always: true, vs: [{ o: { k: 0.35 }, n: 2 }, { o: { k: 0.8 }, n: 2 }], pick: (o) => ((o.k ?? 0.3) < 0.55 ? 0 : 1), ref: () => 0.01307 },
+    block: { own: 'f_block', always: true, vs: [{ o: { heavy: false }, n: 3 }, { o: { heavy: true }, n: 2 }], pick: (o) => (o.heavy ? 1 : 0), ref: (v) => (v ? 0.02364 : 0.02171) },
+    rust: { own: 'f_refuse', always: true, vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.00252 },
+    hurt: { own: 'f_hurt', always: true, vs: [{ o: { big: false }, n: 3 }, { o: { big: true }, n: 2 }], pick: (o) => (o.big ? 1 : 0), ref: (v) => (v ? 0.03058 : 0.02368) },
+    death: { own: 'f_death', always: true, vs: [{ o: {}, n: 2 }], pick: () => 0, ref: () => 0.1973, at: () => 0.13 }, // (after the hush that comes before it)
+    killConfirm: { own: 'f_kill', always: true, vs: [{ o: {}, n: 4 }], pick: () => 0, ref: () => 0.00423 },
+    bodyLand: { own: 'f_bodyLand', always: true, world: true, vs: [{ o: { k: 0.3 }, n: 2 }, { o: { k: 0.8 }, n: 2 }], pick: (o) => ((o.k ?? 0.5) < 0.55 ? 0 : 1), ref: () => 0.04007 },
+    wheelHit: { own: 'f_wheelHit', always: true, vs: [{ o: { power: 0.8 }, n: 3 }, { o: { power: 2 }, n: 2 }], pick: (o) => ((o.power || 1) >= 1.5 ? 1 : 0), ref: (v) => (v ? 0.03972 : 0.01798) },
   };
   const DEEP_NAME = { swing: 'swing', hit: 'hit', land: 'land', enemyDeath: 'death' }, deepTakes = new Map(), deepLast = new Map(), deepN = {}, deepWant = new Set(), deepVoices = new Map(), deepLastT = new Map(); let deepQ = [], deepBusy = false;
   // Vee's own are rendered ahead when her motion pass is on (Try options), otherwise on their first call (that one call silent)
@@ -2472,7 +2494,7 @@ const Sound = (() => {
   const deepRender = (recipe, take, o, done, fail) => { const w = deepWorker(); if (!w) return false; const id = ++deepJobN; deepJobs.set(id, { done, fail, rate: ctx.sampleRate }); w.postMessage({ id, recipe, take, o, rate: ctx.sampleRate }); return true; };
   function deepPrepare(now = false) { // (now: render everything at once, for the checks: their clock is fixed, no idle moment comes)
     const set = deepSet(); if (!ctx || ctx instanceof OfflineAudioContext || typeof Deep === 'undefined') return;
-    for (const [name, D] of Object.entries(DEEP)) { const s = D.own ? (veeOn() || deepWant.has(name) ? 'own' : null) : set; if (!s) continue;
+    for (const [name, D] of Object.entries(DEEP)) { const s = D.own ? (D.always || veeOn() || deepWant.has(name) ? 'own' : null) : set; if (!s) continue;
       D.vs.forEach((V, vi) => { for (let i = 0; i < V.n; i++) { const key = `${s}|${name}|${vi}`; if (!deepTakes.has(key)) deepTakes.set(key, []); if (deepTakes.get(key).length + deepQ.filter((j) => j.key === key).length + (deepPend.get(key) || 0) < V.n) deepQ.push({ key, recipe: D.own || `${s}_${DEEP_NAME[name]}`, o: V.o, take: i }); } }); }
     if (now) { while (deepQ.length) { const j = deepQ.shift(); if (Deep.DEFS[j.recipe]) { const c = Deep.render(j.recipe, j.take, j.o, ctx.sampleRate); deepTakes.get(j.key).push({ b: Deep.toBuffer(ctx, c), loud: Deep.loudK(c.L, c.R) }); } } return; }
     if (deepWorker()) { while (deepQ.length) { const j = deepQ.shift(); if (!Deep.DEFS[j.recipe]) continue; deepPend.set(j.key, (deepPend.get(j.key) || 0) + 1);
@@ -2492,10 +2514,10 @@ const Sound = (() => {
   function deepPlay(name, o = {}) {
     const D = DEEP[name]; if (!D || D.loop) return false; const set = D.own ? 'own' : deepSet(); if (!set || bakeCap || !ctx || ctx instanceof OfflineAudioContext) return false;
     const vi = D.pick(o), T = deepTakes.get(`${set}|${name}|${vi}`); if (!T || !T.length) { if (D.own) deepWant.add(name); deepPrepare(); return false; }
-    { const t0 = now(), V = (deepVoices.get(name) || []).filter((e) => e > t0); if (V.length >= 6 || t0 - (deepLastT.get(name) ?? -9) < 0.04) return true; deepLastT.set(name, t0); deepVoices.set(name, V); }
+    { const t0 = now(), V = (deepVoices.get(name) || []).filter((e) => e > t0), R = (deepLastT.get(name) || []).filter((s) => t0 - s < 0.04); if (V.length >= 6 || R.length >= 3) return true; R.push(t0); deepLastT.set(name, R); deepVoices.set(name, V); } // (three of a name in any 40 ms: a wheel through three at once is three sounds)
     const key = `${set}|${name}|${vi}`; let i = Math.floor(crand(0, T.length)); if (T.length > 1 && i === deepLast.get(key)) i = (i + 1) % T.length; deepLast.set(key, i); // (never the same take twice running)
-    const tk = T[i], src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = tk.b; g.gain.value = D.ref(vi) / Math.max(1e-6, tk.loud) * (D.k ? D.k(o) : 1);
-    src.connect(g); g.connect(out(D.world ? 'world' : 'sfx', o.pan || 0)); src.start(now() + (D.at ? D.at(o) : 0)); deepVoices.get(name).push(now() + tk.b.duration); deepN[name] = (deepN[name] || 0) + 1; return true;
+    const tk = T[i], src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = tk.b; if (D.rate) src.playbackRate.value = D.rate(o); g.gain.value = D.ref(vi) / Math.max(1e-6, tk.loud) * (D.k ? D.k(o) : 1);
+    src.connect(g); g.connect(out(D.world ? 'world' : 'sfx', o.pan || 0)); src.start(now() + (D.at ? D.at(o) : 0)); deepVoices.get(name).push(now() + tk.b.duration / (D.rate ? D.rate(o) : 1)); deepN[name] = (deepN[name] || 0) + 1; return true;
   }
   // ── the fight bed (CS-228, js/deep-bed.js): pause → Try options → "Fight bed" (off, low, full). The redesigns the user sent never
   // stop (a fight within 20 dB of its loudest moment 86-99% of the time; ours 16-24%): this is the layer under the fight, the low field

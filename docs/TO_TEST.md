@@ -36,6 +36,14 @@ Turn it on: pause → Try options → Vee → **The motion pass** (off is today'
 - [ ] **The dive's landing:** your wife's pose (a knee down, a fist on the roof, the blade upright beside her). (The flash may hide it: say if it does.)
 - [ ] **Also in today's game, a fix:** the plummet (C in the air string) had ended in the knees' stumble since 10-05, so its ground pop never ran; it lands as itself again.
 
+## The fight's sounds rebuilt, B's way (2026-10-10; CS-228, FB-518, FB-519)
+
+Nothing to switch on: 19 more sounds are the new kind now (ready ~3 s after the game loads; until then the old ones play).
+- [ ] **A fight with eight of them:** their swings coming at you, their reaction when you hit them, their blocks (higher each block in a row), the stagger when their guard breaks, the glint before they strike (it must still cut through), a body landing, your kills. Anything still beep-like?
+- [ ] **Moving:** steps (matched to today's, which are nearly silent: should you hear them?), jump, air jump, dash, wall kick and off the wall, a hard landing in the knees.
+- [ ] **Taking it:** your guard catching a blow, a refused parry, getting hurt (small and big), dying.
+- [ ] **The cutouts:** does the audio still drop out when a lot happens? (The new sounds make about 6× fewer audio nodes; if it still cuts out, a screen recording of it, like the screech, would pin it down.)
+
 ## The fight bed (2026-10-09; CS-228)
 
 - [ ] **The fight bed** (Try options → Fight bed: Low, then Full): a layer under the fight that rises with it. Does it make fights feel bigger, or muddy? Can you still hear every enemy's glint before it strikes? Try it in co-op too.
