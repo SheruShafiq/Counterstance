@@ -100,6 +100,42 @@ Deep.recipe(function (Deep) {
     putPair(out, () => nrm(grains(0.3, 16, () => crinkle(0.8, 900, 4500), { decay: 2.5 })), 0.01, { gain: 0.2, common: 0.2 });
     return finish(room(out, { amt: 0.18, tail: 0.45 }), -6); });
 
+  // ── the impale (the Vee session, 2026-10-10: out of a dash or a sprint she lunges ~6.6 m in 0.4 s, both hands on the hilt, the blade
+  // flat; it grows on the way (bladeGrow speaks for that) and drills into the body three more times, Cloud's Focused Thrust) ──
+  // impaleLunge: the explosive drive forward: both soles driving and skidding, a long low push of the body, the air parting round her and
+  // round the flat blade's edge
+  D.def('vee_impaleLunge', () => { const out = canvas(0.9);
+    for (const [t, p] of [[0, -0.15], [rr(0.006, 0.015), 0.15]]) { put(out, nrm(modes(contact({ ms: 1.6, hard: 0.45, rough: 0.35 }), MAT.stone(rr(1.0, 1.3), 0.8), 0.25)), t, { gain: 0.5, pan: p }); }
+    put(out, burst(0.16, (t) => 2400 - 1100 * clamp(t / 0.16, 0, 1), 0.8, 0.004, 0.1, 'pink'), 0.006, { gain: 0.22 });
+    putPair(out, () => boom(0.6, { at: 0.04, d: 0.3, lo: 100, hi: 220, slap: 0.5 }), 0, { gain: 0.75, common: 0.45 });
+    { const x = nrm(aeolian({ dur: 0.42, vmax: 18, thick: 0.05, strips: 5, low: 0.5, v: (u) => Math.pow(Math.sin(Math.PI * Math.pow(u, 0.5)), 1.3) })); for (let i = 0; i < x.length; i++) { const j = i + D.N(0.01); out.L[j] += x[i] * 0.45; out.R[j] += x[i] * 0.45; } }
+    put(out, nrm(svf(aeolian({ dur: 0.38, vmax: 20, thick: 0.002, strips: 2, v: (u) => Math.pow(Math.sin(Math.PI * Math.pow(u, 0.5)), 1.5) }), { type: 'hp', f: 2500, q: 0.6 })), 0.02, { gain: 0.18, width: 0.3 });
+    putPair(out, () => nrm(grains(0.35, 24, () => crinkle(0.8, 900, 4500), { decay: 1.5 })), 0.01, { gain: 0.22, common: 0.2 });
+    return finish(room(out, { amt: 0.14, tail: 0.35 }), -6); });
+  // impaleDrill: steel boring into a body and grinding through: the tip's bite, a fast chatter of steel through bone and gear, cloth and
+  // flesh giving, a ring of sparks off the tip; rising a little with n, the last the heaviest (light on weight: the hit plays with it)
+  D.def('vee_impaleDrill', ({ n = 1 } = {}) => { const k = clamp(n, 1, 3), up = 1 + 0.06 * (k - 1), last = k >= 3, out = canvas(0.6);
+    put(out, nrm(contact({ ms: 0.2, hard: 0.95, rough: 0.6, sec: 0.01 })), 0, { gain: 0.45 });
+    putPair(out, () => { const d = last ? 0.16 : 0.1, x = burst(d + 0.02, (t) => 2600 * up * (1 - 0.3 * clamp(t / d, 0, 1)), 1.6, 0.002, d), r = rr(90, 140) * up; for (let i = 0; i < x.length; i++) x[i] *= 0.4 + 0.6 * Math.abs(Math.sin(2 * Math.PI * r * i / D.SR)); return nrm(x); }, 0.002, { gain: 0.45, common: 0.4 });
+    put(out, nrm(grains(0.1, Math.round(5 + 2 * k), (i, u) => wet(1 - u * 0.5, 300 * up, 1100 * up), { decay: 4 })), 0.004, { gain: 0.3 });
+    putPair(out, () => nrm(grains(0.12, Math.round(16 + 6 * k), () => crinkle(rr(0.4, 1), 3500, 10000), { decay: 3 })), 0.003, { gain: 0.3, common: 0.2 });
+    put(out, nrm(modes(contact({ ms: 0.4, hard: 0.85, rough: 0.4 }), MAT.blade(rr(520, 600) * up, 0.04).map(([f, d, a]) => [f, d, Math.sqrt(a)]), 0.15)), 0.002, { gain: 0.15 });
+    put(out, nrm(sat(burst(0.08, rr(320, 600), 0.8, 0.0005, 0.04, 'pink'), 3)), 0.002, { gain: last ? 0.5 : 0.3 });
+    if (last) put(out, nrm(strike('bone', { ms: 0.3, hard: 0.9, rough: 0.3, sec: 0.08 })), rr(0.01, 0.02), { gain: 0.35, pan: rr(-0.2, 0.2) });
+    return finish(room(out, { amt: 0.12, tail: 0.3 }), -6); });
+
+  // ── knifeCut: the blade shrunk to a knife (~0.4 m) in her reverse grip, five cuts in 0.56 s: short whips of a short, thin blade (a higher,
+  // quicker air than the katana's), close to her, light on body (each that connects gets the hit too). n: 0 a backhand left to right,
+  // 1 back the other way rising, 2 and 3 inside a full spin (the knife trailing round her), 4 a falling backhand, the heaviest ──
+  const KNIFE = [{ dur: 0.09, pan: (u) => -0.6 + 1.2 * u }, { dur: 0.09, pan: (u) => 0.6 - 1.2 * u }, { dur: 0.12, pan: (u) => Math.sin(u * Math.PI * 1.2) * 0.8 }, { dur: 0.12, pan: (u) => -Math.sin(u * Math.PI * 1.2) * 0.8 }, { dur: 0.14, pan: (u) => 0.15 * (1 - u) }];
+  D.def('vee_knifeCut', ({ n = 0 } = {}) => { const i0 = clamp(Math.round(n), 0, 4), K = KNIFE[i0], heavy = i0 === 4, dur = K.dur * rr(0.92, 1.08), out = canvas(dur + 0.35);
+    const x = nrm(aeolian({ dur, vmax: heavy ? 27 : 31, thick: 0.004, strips: 3, low: 0.15, v: (u) => Math.pow(Math.sin(Math.PI * Math.pow(u, 0.6)), 1.4) }));
+    const e = nrm(svf(aeolian({ dur, vmax: 31, thick: 0.0015, strips: 2, v: (u) => Math.pow(Math.sin(Math.PI * Math.pow(u, 0.6)), 1.6) }), { type: 'hp', f: 4000, q: 0.6 }));
+    for (let i = 0; i < x.length; i++) { const p = K.pan(i / x.length), a = (p + 1) * Math.PI / 4; out.L[i] += (x[i] * 0.8 + e[i] * 0.25) * Math.cos(a); out.R[i] += (x[i] * 0.8 + e[i] * 0.25) * Math.sin(a); }
+    putPair(out, () => nrm(grains(dur + 0.04, 8, () => crinkle(0.7, 1500, 6000), { decay: 0 })), 0, { gain: 0.15, common: 0.2 });
+    if (i0 === 0 || heavy) put(out, nrm(shape(svf(noise(0.12, 'pink'), { type: 'bp', f: rr(200, 320), q: 0.7 }), ad(0.12, 0.005, 0.07))), 0, { gain: heavy ? 0.25 : 0.12 });
+    return finish(room(out, { amt: 0.08, tail: 0.2 }), -6); });
+
   // ── bladeThrow: the blade leaves her hand spinning. The flick of the release (cloth, the hand), then the spin: the blade's air pulsing
   // with each turn (an aeolian whose speed rises and falls with the rotation), pulling away (quieter, darker, off to one side) ──
   D.def('vee_throw', () => { const sec = 0.75, out = canvas(sec + 0.3), rev = rr(11, 15), side = rnd() < 0.5 ? -1 : 1;

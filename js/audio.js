@@ -2446,6 +2446,11 @@ const Sound = (() => {
     zanshin: { own: 'vee_zanshin', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.012 },
     zanshinBurst: { own: 'vee_zanshinBurst', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.006 },
     rushBurst: { own: 'vee_rushBurst', vs: [{ o: { k: 0.4 }, n: 2 }, { o: { k: 1 }, n: 2 }], pick: (o) => ((o.k ?? 1) < 0.6 ? 0 : 1), ref: (v) => (v ? 0.025 : 0.015) },
+    // (the impale and the knife flurry, the Vee session 2026-10-10: the lunge a strong push; the drills under a hit, rising, the last the
+    // heaviest; the knife's whips under the katana's swing (0.014), the falling backhand the heaviest)
+    impaleLunge: { own: 'vee_impaleLunge', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.02 },
+    impaleDrill: { own: 'vee_impaleDrill', vs: [1, 2, 3].map((n) => ({ o: { n }, n: 2 })), pick: (o) => clamp(Math.round(o.n || 1), 1, 3) - 1, ref: (v) => [0.016, 0.018, 0.026][v] },
+    knifeCut: { own: 'vee_knifeCut', vs: [0, 1, 2, 3, 4].map((n) => ({ o: { n }, n: 2 })), pick: (o) => clamp(Math.round(o.n || 0), 0, 4), ref: (v) => (v === 4 ? 0.012 : 0.008) },
     bladeThrow: { own: 'vee_throw', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.014 },
     bladeImpale: { own: 'vee_impale', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.03879 },
     bladeCatch: { own: 'vee_catch', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0134 },
