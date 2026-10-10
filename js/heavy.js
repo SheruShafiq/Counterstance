@@ -53,7 +53,7 @@ const HV = {
   HEAD: 1.75,                                       // a head's share of a round
   AUTO_T: 0.12, AUTO_V: 42,                         // the drum held: a blast every AUTO_T; its flight never past AUTO_V (m/s)
   BOOM: 1.35,                                       // the howitzer: its blasts push this much harder
-  PB_T: 0.3,                                        // the meathook's point blank: a shot this soon after arriving
+  PB_T: 0.3, PB_EARLY: 0.25,                        // the meathook's point blank: a shot this soon after arriving; a click this soon before it waits for it
   METEOR_V: 26, METEOR_ADD: 10, METEOR_T: 0.15,     // the meteor: down at this off the first blast, each one more adds this, every METEOR_T held
   RUN_T: 3.5, FINALE: 8,                            // the run: how long a kill keeps it going; the points that make the finale
 };
@@ -140,7 +140,7 @@ const Heavy = {
       while (L.t >= L.next) { L.next += HV.LOAD_T; const s = this.shell(P, true); if (!s) break; L.n++; if (s === 'mag') L.mag++; this.loadFx(P, L, s === 'weight'); }
       return;
     }
-    L.go = true; if (L.key === 'attack' && P.gun.next > 0) return; // (the pump still cycling: it fires the moment it can)
+    L.go = true; if (L.key === 'attack' && (P.gun.next > 0 || (P.state === 'meathook' && P.meat && P.meat.armed))) return; // (the pump still cycling: it fires the moment it can; on the hook's last stretch it waits to arrive: the point blank)
     H.ld = null; this.fire(P, L);
   },
   fireNow(P) { const H = P.heavy, L = H.ld; H.ld = null; if (L.auto) return; if (L.key === 'attack' && P.gun.next > 0) { P.gun.ammo += L.mag; return; } this.fire(P, L); },
@@ -416,8 +416,11 @@ const Heavy = {
     const M = P.meat, e = M && M.e; if (!e || !(e === Partner ? Partner.here : e.alive) || P.stateT > HV.HOOK_T) { P.state = 'free'; P.meat = null; return; }
     const c = this.hookPt(e), dx = c[0] - P.x, dy = c[1] - (P.y + 1.1), dz = c[2] - P.z, d = Math.hypot(dx, dy, dz) || 1, flat = Math.hypot(dx, dz) || 1;
     if (Input.peek('jump', 0.1) && P.stateT > 0.08) { Input.take('jump'); P.state = 'free'; P.meat = null; P.vy = Math.max(P.vy, 8); P.jumpCut = true; P.flipT = 0.0001; Sound.say('grappleHop'); return; } // off the chain with the speed: over them, or past (Doom's swing)
-    if (flat - (e.r || 0.4) < 1.4) { P.state = 'free'; P.meat = null; P.vx *= 0.08; P.vz *= 0.08; P.vy = Math.min(P.vy, 2); Cam.addTrauma(0.1); P.heavy.arriveAt = P.time; FX.ring(c[0], c[1], c[2], 0.2, 1.2, { color: '#ffd28a', life: HV.PB_T, thick: 0.06 }); FX.ring(c[0], c[1], c[2], 0.45, 0.45, { color: '#ffffff', life: HV.PB_T, thick: 0.1 }); FX.glow(c[0], c[1], c[2], 0.9, '#ffd28a', HV.PB_T); Sound.say('pbCue'); return; } // there: point blank, at arm's length (fire now: twice the shot)
-    { const u = 1 - clamp01((flat - (e.r || 0.4) - 1.4) / M.d0), r = 0.45 + 1.6 * (1 - u) * (1 - u); FX.ring(c[0], c[1], c[2], r, r, { color: u > 0.8 ? '#ffd28a' : '#ff9a5a', life: 0.035, thick: 0.03 + 0.05 * u }); } // (closing on them as he comes: when it meets the gold one he's there; fire then, the user: "it needs to be conveyed better")
+    if (flat - (e.r || 0.4) < 1.4) { P.state = 'free'; P.meat = null; P.vx *= 0.08; P.vz *= 0.08; P.vy = Math.min(P.vy, 2); Cam.addTrauma(0.1); P.heavy.arriveAt = P.time; if (P.gun) P.gun.next = Math.min(P.gun.next, 0); FX.ring(c[0], c[1], c[2], 0.2, 1.2, { color: '#ffd28a', life: HV.PB_T, thick: 0.06 }); FX.ring(c[0], c[1], c[2], 0.45, 0.45, { color: '#ffffff', life: HV.PB_T, thick: 0.1 }); FX.glow(c[0], c[1], c[2], 0.9, '#ffd28a', HV.PB_T); Sound.say('pbCue'); return; } // there: point blank, at arm's length (fire now: twice the shot)
+    // a click in the last PB_EARLY before he's there waits and fires as he arrives (2026-10-10, the user: "the meathook perfect hit is very hard
+    // to nail": a click a hair early fired at range, and the pump's cycle, longer than the window, then shut it); the ring gold from then
+    { const gap = flat - (e.r || 0.4) - 1.4; M.armed = gap / Math.max(8, (P.vx * dx + P.vz * dz) / flat) < HV.PB_EARLY; }
+    { const u = 1 - clamp01((flat - (e.r || 0.4) - 1.4) / M.d0), r = 0.45 + 1.6 * (1 - u) * (1 - u); FX.ring(c[0], c[1], c[2], r, r, { color: M.armed ? '#ffd28a' : '#ff9a5a', life: 0.035, thick: 0.03 + 0.05 * u }); } // (closing on them as he comes: when it meets the gold one he's there; fire then, the user: "it needs to be conveyed better")
     if (!M.big) { e.freezeFor(0.06); e.vx = e.vz = 0; } // a small one held on the hook (a big one isn't: it can swing at him)
     // a chain, not a winch (2026-10-07, the user: "I could strafe him as well, in the air with movement keys, a bit more control and more chain
     // like feeling"): it reels in at HOOK; inside its length he's free (gravity swings him, his momentum carries), at its length it holds him

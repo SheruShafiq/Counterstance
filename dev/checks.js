@@ -520,10 +520,10 @@ check('heavy', () => {
   // the meathook pays: a shell on the bite; a shot as he arrives, point blank
   { clear(); P.gun.ammo = 5; const e = still(spawnDummy('ronin', 0, 12)); aimCross(e, 8); tap('KeyX'); let at = false; for (let i = 0; i < 80 && !at; i++) { __run(1 / 60); at = P.heavy.arriveAt > 0 && P.time - P.heavy.arriveAt < 0.05; } const a1 = P.gun.ammo, h0 = e.hp; aimCross(e, 1); tap('Mouse0'); __run(0.3);
     out.push(`the meathook's pay: a shell (5 → ${a1}), the point blank shot took ${Math.round(h0 - e.hp)}`); if (a1 !== 6 || !(h0 - e.hp > 120)) bad.push("the meathook's pay: no shell, or no point blank"); }
-  // the point blank, early (2026-10-10, the user: "the meathook perfect hit is very hard to nail"): a click just before he's there waits
+  // the point blank, early (2026-10-10, the user: "the meathook perfect hit is very hard to nail"): a click 3 m before he's there waits
   // and lands as the point blank; a pump still cycling from a shot on the reel doesn't shut the window (not early: next set to 0.9)
   for (const early of [true, false]) { clear(); P.gun.ammo = 5; const e = still(spawnDummy('ronin', 0, 14)); aimCross(e, 8); tap('KeyX'); let pb = 0; const orig = Heavy.pointBlank; Heavy.pointBlank = function (...a) { const r = orig.apply(this, a); if (r) pb++; return r; };
-    P.heavy.arriveAt = -9; let shot = false, at = false; for (let i = 0; i < 90 && !at; i++) { __run(1 / 60); if (!shot && P.state === 'meathook' && P.meat && P.meat.armed) { shot = true; if (early) tap('Mouse0'); else P.gun.next = 0.9; } at = P.heavy.arriveAt > 0; }
+    P.heavy.arriveAt = -9; let shot = false, at = false; for (let i = 0; i < 90 && !at; i++) { __run(1 / 60); if (!shot && P.state === 'meathook' && Math.hypot(e.x - P.x, e.z - P.z) - (e.r || 0.4) - 1.4 < 3) { shot = true; if (early) tap('Mouse0'); else P.gun.next = 0.9; } at = P.heavy.arriveAt > 0; }
     if (!early) { aimCross(e, 1); tap('Mouse0'); } __run(0.35); Heavy.pointBlank = orig;
     out.push(`the point blank, ${early ? 'a click just before arriving' : 'the pump still cycling, a click on arriving'}: ${pb ? 'landed' : 'MISSED'}`); if (!pb) bad.push(`the point blank: ${early ? 'a click just early' : 'a shot on the reel'} missed it`); }
   // the run: kills chained, in the air and varied, end in a finale (the magazine filled)
