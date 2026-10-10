@@ -22,7 +22,9 @@ The menu:
 2. **Settings**
 3. **Exit**
 
-New Game asks how to play: **with the AI** (the AI plays the partner) or **with a person** (create or join a room). Then the player chooses who to main, Clyde or Vee, and the playable introduction begins.
+New Game asks how to play: **with the AI** (the AI plays the partner) or **with a person** (create or join a room). Then the warp doesn't stop at Pluto. It keeps falling, through the dark over Tombaugh, down to one street at night and two lit windows across it: two homes, two mothers waiting, the Heart glowing over the roofs. Under each window a line in the terminal's voice: `/home/clyde`, `/home/vee`. **Choosing a window is choosing who you main.** In co-op each player takes one; a window already taken dims for the other. The camera goes in through the window you chose, and the introduction begins.
+
+**The first half hour** runs from that window to the end of Chapter 1, where they build the oath: the montage, the walk, the club, home.
 
 After the credits, the game returns to the title. The next time the player presses Continue, the camera doesn't warp down to Pluto. It warps out: past the broken Pluto, past the edge of the solar system, much, much further, to a world no human has seen. A man stands there, looking exactly like the priest. He has just watched it all happen. He turns. Behind him stand five more, identical.
 
@@ -34,11 +36,17 @@ Cut to black. After that, the title shows Pluto broken in half, for good.
 
 The montage stays on the two of them. If you main Vee, it's the same montage from her side, in her home with her parents, until the two of them first see each other.
 
+Every memory is played, never watched: about a minute or two each, the camera composed like a shot while you move your own child, and any moment that takes the controller away a few seconds long and skippable. Each opens on a date stamped in the corner the way a log stamps a line. In co-op each player is their own child in every memory, and the next memory starts when both are done.
+
+Under all of it, one melody: a lullaby at birth, the same tune at every age, and later the chorus of the club's song, which comes back for the Last Dance. By then the player has heard it as their childhood, their wedding night and their end.
+
 ### Birth
 
 Clyde comes out of a mechanical hatch connected to his mother, while his parents watch. Smooth, painless; everyone celebrates.
 
 Extremely brief and funny. The implant, fitted three months into the pregnancy, is starting up for the first time: the view is upside down, black and white, shaking violently, and every control is reversed.
+
+The screen is the implant's first boot log, typing itself out over what the baby sees: firmware, motor control calibrating, vision, the knowledge bank at a millionth of a percent, and one line nobody reads: **`FIRMWARE SIGNED · PLUTO REGIONAL · VALID`**. (It pays off on Day 2 at 21:30, when Clyde says "Signed by Pluto Regional.") The player has one small thing to do: find their mother's face and hold it. When they do, calibration passes, the picture turns upright, the colour floods in, the controls right themselves, and the log ends on `HELLO.` Ten seconds of reversed controls at most: funny, never a chore.
 
 ### First Steps
 
@@ -50,11 +58,15 @@ Vee is introduced: another baby, sitting on the floor, drawing on the wall with 
 
 Clyde is messing with a calculator-like device wired into a vending machine. Vee is in the background with a screwdriver, prying open the side of the same machine.
 
+Each player does their half: Clyde at the machine's port with his little console, Vee at its side panel with the screwdriver. When both halves give, the machine dumps everything it holds onto the pavement. A security drone whirs up out of the market; the two of them grab what they can and run, and the player runs for the first time.
+
 ### Ages 14-15
 
 By now both of them carry all of human knowledge in their implants. They know exactly how to build things. They build them by hand anyway.
 
-At the park they're putting together a bizarre machine, like the NieR: Automata robots. They switch it on and it attacks, arms spinning. Clyde tries to shut it down from his console. Before he can finish, Vee cuts it apart with her salvage cutter. They look at each other, worried at first, then they start laughing.
+At the scrapyard on the edge of town (the sandbox they'll keep all their lives, the Playground later) they're putting together a bizarre machine, like the NieR: Automata robots. They switch it on and it attacks, arms spinning. Clyde tries to shut it down from his console. Before he can finish, Vee cuts it apart with her salvage cutter. They look at each other, worried at first, then they start laughing.
+
+**This is the first parry in the game.** The arms are slow and obvious, and the first one that rings off a fist or a blade cuts the lights, sparks, and the world comes back: the first time the lights go out belongs to two kids in a scrapyard, and the laugh after it. The cups at the club bring it back for fun; at 00:17 it's frightening for the first time. One parry, three meanings.
 
 ### Ages 18-19
 
@@ -64,11 +76,13 @@ They both freeze, unable to let go or look each other in the eye. They stand bac
 
 ### Proposal
 
-Vee proposes, down on one knee. Clyde picks her up and spins her around. Foreheads together, noses crossed, about to kiss for the first time.
+On the old honeymoon strip, under the dead LOVE TOWN sign. Vee proposes, down on one knee. Clyde picks her up and spins her around. Foreheads together, noses crossed, about to kiss for the first time. Cut before the kiss.
 
 ### Wedding
 
 At the altar of the old chapel. The priest is a bald man in plain church robes. They exchange vows, and he says every word of the ceremony as if he means it.
+
+There is no cut after it. The chapel doors open onto Chapel Square at 23:57, and the player is already walking. The clock appears in the corner for the first time and counts toward 00:17, and nothing explains it.
 
 ### Walk to the Club
 
@@ -93,7 +107,7 @@ The long walk teaches movement: charged sprint, jump, double jump, wall-run and 
 
 The party is already wild. People dancing, the music unbelievably loud. Clyde and Vee switch off their motor functions and join in. It's beautiful and full of energy.
 
-Every so often a flying cup or can comes Clyde's way, and he parries it with his fist. The parry is taught in the middle of the dance.
+Every so often a flying cup or can comes Clyde's way, and he parries it with his fist. The parry, first learned on the robot at fourteen, comes back in the middle of the dance, for fun.
 
 ### Something Is Wrong
 
@@ -122,6 +136,8 @@ Running, they turn a corner straight into a few friends strolling through town, 
 At home they hold each other and finally fall apart: how scared they were, how they'll never be separated again, how they'll always hold each other's hand no matter how bad it gets.
 
 Clyde has an idea: a system in each other's bodies that is always ready to defend the other, in the most dire need, even if they're mentally or physically compromised, absent, unconscious or dead. Neither of them can live with being alive and not being there for the other. They build it that night.
+
+The introduction, the first half hour, ends here.
 
 
 ## Chapter 2: Morning
