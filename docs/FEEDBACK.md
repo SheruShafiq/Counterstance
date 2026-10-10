@@ -4,6 +4,20 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-10 (in chat): Clyde, the shot's direction; the meathook's point blank
+
+| # | The user | Status |
+|---|---|---|
+| FB-569 | "Shouldnt I be able to also move Clyde around based off of where I shoot, around not doing much I understand, but below him, if I aim and shoot surely that should make me jump right? Could we do more cool things with that idea?" | **dropped** by the user ("your worries are right, bin that") after the pitch: the shot moving him only against something near (point blank, the howitzer's own burst, a partner launched), with the worries: it doubles the jump-in-air blast, and moving the shooter fights the aim |
+| FB-570 | "the meathook perfect hit is very hard to nail..." | **fixed** (CS-222): a click a hair early fired at range, and the pump's cycle (0.38-0.62 s) then outlasted the 0.3 s window, so early always missed. Now a click in the last 0.25 s of the reel waits and fires as he arrives (the closing ring gold from then), and arriving clears the pump's cycle. A check in `heavy` |
+
+## 2026-10-10 (in chat): Vee's marks
+
+| # | The user | Status |
+|---|---|---|
+| FB-567 | "Initiate a seperate thread to giver her data patters on the boobs like Clyde has them on throat and one on her womb area like the typical Succubus one, but then with the datapattern shape" | **built as options** CS-229: three chest patterns and three crests in Clyde's trace language, behind Try options, off by default |
+| FB-568 | "Here's quick inspiration of what I meant by womb tattoo" (an image: a big V of two thorny arms rising from the waistband to under the ribs, a heart loop in each, a tiny heart low between) | **followed** CS-229: the three crests redrawn as that V (the first three were small badges); the arms end at her bust's underside, which on her is the ribs |
+
 ## 2026-10-10 (in chat): the implant HUD, played
 
 | # | The user | Status |
@@ -13,22 +27,29 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-563 | "plus it'd be nice to have some UI sounds I think." | **pitched** three families as options (in chat); with the sound session (audio.js is theirs) |
 | FB-564 | "Also hit me with some cool UI ideas, something unique we can do with our game." | **pitched** in chat; nothing built |
 
+## 2026-10-10 (in chat): Vee, the go-ahead on the proposals
+
+| # | The user | Status |
+|---|---|---|
+| FB-565 | "I like all the suggestions" (the consolidation: throw b cut, the Flash only from the charged sprint, the impale on the dash; the string's branches and its ending; the dive and the fall variants; three sprints and the launch; ink trails for the air; the AoT grapple) | **built** in order: the consolidation and the string (2026-10-10); the rest in progress |
+| FB-566 | "do your research in extreme death with the aot grapple hook, I have very high hopes for Vee's grapply hook" | **open** CS-186: the deep research running (the AoT games, the fan games, VR, the anime's ODM action, the swing physics), then versions beside today's grapple |
+
 ## 2026-10-10 (in chat): Vee's motion pass, the second playtest
 
 | # | The user | Status |
 |---|---|---|
 | FB-545 | "Iam really liking how some of the things are coming along, her moveset is making alot more sense, as to when she pulls out of her sheethe and when she puts it back in" | **approved** the grip machine (when she draws and sheathes) |
 | FB-546 | "Charged jump when sword is sheethed is looking great, small bug I noticed, her parrying the casters beam now does nothing?? But unsheethed her arms still looks 20 kinds of wrong." | **approved** the sheathed coil; **fixed** the beam: Vee's flick hook (added by the motion pass) answers null for a beam and the overlay of null threw, in today's game too (player.js falls back to the shared flick; check `veeParryKinds`); **fixed** the drawn coil: both hands on the roof like the sheathed one, the blade lying along her forearm |
-| FB-547 | "I see how roughly the throwing sword at enemy and appearing behind them works, it's cool but it's not very obvious what is happening and feels like a cheap copy of charged basic lvl 3, where she shoots an energy beam out and them appears form behind." | **open** throw b: my recommendation in chat (cut it into the consolidation) |
+| FB-547 | "I see how roughly the throwing sword at enemy and appearing behind them works, it's cool but it's not very obvious what is happening and feels like a cheap copy of charged basic lvl 3, where she shoots an energy beam out and them appears form behind." | **built** CS-207 (2026-10-10, FB-565): throw b cut, its code and state deleted; throw a (the wheel's spin) and c (the boomerang) stay |
 | FB-548 | "Also parrying a shockwave, like the one from Brute should still have sparks no?" | **fixed** deflect.js: a wave cleaved by a blade throws the welding sparks every parry has (rule 3); a hero with his own deflect layer (Clyde's foot) unchanged |
 | FB-549 | "Also sometimes she just... has no sword?? I was testing more with the brute, she sheethed it and then parried with nothing...?" | **fixed** (likely cause, not reproduced): the old iai flag `sheathed` (the Flash's draw, a Counter's stance) hides both her blades and nothing clears it if the draw or stance never finishes; under the pass it now clears outside them (check `veeParryKinds`). Not reproduced in a 4-minute scripted brute fight: say if it comes back |
 | FB-550 | "Even going to the title didn't fix it, I had to restart the dev server to get it back" | **noted** with FB-549: the flag lives on the player, which the title doesn't reset; that is what pointed at it |
-| FB-551 | "Iam quite happy with the basic attack chain, would like to have some variance in it though, the only bit of variance is that if I hold charge mid combo she shoots the guy up, that's about it..." | **approved** the chain; **open** variance: options in chat |
-| FB-552 | "I am also not a fan of how the basic attack ends on a small implant explosion, it's nice, but not great." | **open** with FB-551 |
+| FB-551 | "Iam quite happy with the basic attack chain, would like to have some variance in it though, the only bit of variance is that if I hold charge mid combo she shoots the guy up, that's about it..." | **approved** the chain; **built** (FB-565) the branches: after the second cut, push forward + attack: the long thrust, then the impale; pull back + attack: the rising launcher; wait a beat + attack: the pause, a big overhead cut, the blade nearly twice its length; the knife flurry rebuilt in her reverse grip, thrown by the hips with a turn |
+| FB-552 | "I am also not a fan of how the basic attack ends on a small implant explosion, it's nice, but not great." | **built** (FB-565): zanshin in place of the blast: the cut left hanging in the air as a bright line, then sparks along it and a hairline crack |
 | FB-553 | "Initiate a seperate thread to giver her data patters on the boobs like Clyde has them on throat and one on her womb area like the typical Succubus one, but then with the datapattern shape" | **offered** a new thread (the chip "Add Vee's data-pattern body markings") |
-| FB-554 | "We may have too many moves, like the speed sheethed attack? It triggers waay too often unintentionally" | **open** the Flash (approved 2026-10-07, CS-225): it fires on any attack while sprinting, rushing or 0.18 s after a dash; my recommendation in chat |
+| FB-554 | "We may have too many moves, like the speed sheethed attack? It triggers waay too often unintentionally" | **built** (FB-565), under the motion pass: the Flash only from the charged sprint; a dash's or a sprint's press is the impale |
 | FB-555 | "Nice animation on free fall, I like it, still haven't quite nailed the diving down pose though, she's still too much "standing" for a dive, does it make sense? I expected it to be more a crouch down preparing to impale the earth. And we need some variants of freefall, she's litteraly swinging her arms, all the damn time." | **approved** the fall's animation; **open** the dive (a crouch over the blade, to impale the earth) and fall variants: options |
-| FB-556 | "We need to consolidate some moves into one, and I need some kinda of forward impale/thrusting moves inspired by CLoud's focused thrust from the Remake series, if you want I have refrence video for you." | **open** the consolidation and the thrust: proposal in chat; the reference video asked for |
+| FB-556 | "We need to consolidate some moves into one, and I need some kinda of forward impale/thrusting moves inspired by CLoud's focused thrust from the Remake series, if you want I have refrence video for you." | **built** (FB-565) the impale: out of a dash or a sprint she drives ~6.6 m at the one ahead, both hands, the blade flat and 1.6× long, four drilling hits through any guard (Cloud's Focused Thrust: a long lunge, a multi-hit pierce, the stagger builder); it takes the dash cut's and the sprint lunge's place. The reference video still welcome for the pose |
 | FB-557 | "Back dash charging sprint pose is good, the actual launch from it isn't as explosive, and general charged sprint, her actual sprinting, the running animation and pose still doesn't look as cool as I was hoping for, BE MORE CREATIVE!" | **approved** the load pose; **open** the launch and the sprint: options |
 | FB-558 | "Further polish on her idles, her unsheething and sheeting back animation needs to make sense every frame, not just on key frames" | **fixed** both rebuilt on the scabbard's line: the draw slides the blade out along it, then free; the sheathe goes up by her head, over in front, the tip to the mouth, slid home (it had swung from her head to the scabbard in a tenth of a second); **open** further idle polish |
 | FB-559 | "Her air combos are extremely fun all be it a little chaotic and hard to understand imediately, some clarity would be nice, maybe maker a blur sometimes, and actual good blur, not whatever we had last time, stylised anime/paint brush like blur (I have been thinking the paint brush style or inky style in general is something we could adopt, considering out characters are fully black shadows)" | **open** clarity and an ink-brush trail: proposal in chat |

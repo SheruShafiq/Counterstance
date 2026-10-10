@@ -14,10 +14,11 @@ defineHero('vee', {
   hold: (P, mv) => P.holdInput(mv),
   render: (ent) => { const f = ent.fig; if (!f) return; for (const w of f.weaponParts) w.g.visible = w.g.userData.hidden !== true; if (f.guns) for (const k in f.guns) f.guns[k].visible = false; VeeMove.render(ent); }, // the katana in her hands (and nobody's gun); the motion pass's scabbard at her hip (veemove.js)
   // the answer fits the blow: a bind for a sword, a cleave for a fireball or a wave, the blade raised for lightning
-  groundString: (P) => VeeMove.on(P) ? VEE_STRING : null, // (the motion pass: the six cuts, §8)
+  groundString: (P) => VeeMove.on(P) ? VEE_GROUND : null, // (the motion pass: the six cuts, §8)
   flick: (P, side, s) => VeeMove.flick(P, side, s), // (the motion pass: a bullet met edge-on and split, §9; null: the shared flick)
-  attackDef: (P, key, def) => VeeMove.attackDef(P, key, def), // (the motion pass: the air string's lengths, §11)
-  states: { vThrowB: (P, dt) => VeeMove.stateThrowB(P, dt), vThrowC: (P, dt) => VeeMove.stateThrowC(P, dt) }, // (the motion pass's throws b and c, veemove.js)
+  attackDef: (P, key, def) => VeeMove.attackDef(P, key, def), // (the motion pass: the air string's lengths, §11; the string's last cut ends in zanshin)
+  zanshin: (P, at, def) => VeeMove.zanshin(P, at, def), // (the motion pass: the cut left hanging in the air, in place of the blast at the string's end)
+  states: { vThrowC: (P, dt) => VeeMove.stateThrowC(P, dt) }, // (the motion pass's boomerang, throw c, veemove.js)
   parryFace: (P, s) => VeeMove.parryFace(P, s), // (the motion pass: planted, a part turn; veemove.js)
   parryClip: (P, cls, dy, pickFrom, s) => VeeMove.parryClip(P, cls, dy, s) || (cls === 'medium' ? pickFrom(A.parryMediums)
     : cls === 'shell' ? A.parryCleave : cls === 'bolt' ? A.parryBolt : cls === 'wave' ? A.parryWave
@@ -119,19 +120,18 @@ Object.assign(Player, {
     else if ((this.state === 'grapple' || (this.state === 'free' && !this.onGround && this.time - (this.relAt ?? -9) < 0.6)) && Math.hypot(this.vx, this.vy, this.vz) > 12) { this.leaveMoveState(); this.startSpinCut(); } // the ODM spin
     else if (this.state === 'wallrun' || this.state === 'climb' || this.state === 'grapple') { this.leaveMoveState(); this.startAttack('air', mv); }
     else if (this.onGround && (this.state === 'dash' || this.rush || (this.sprint && Math.hypot(this.vx, this.vz) > MV.SPRINT - 0.5)) && (canAct || this.state === 'dash') && this.crowdAhead() >= 2) { this.leaveMoveState(); this.startSpinCut(); } // into a group at speed: the spin (the user, 2026-09-29: "like a spinning beyblade entering the fight")
-    else if (this.onGround && (this.state === 'dash' || (canAct && this.time - (this.lastDashAt ?? -9) < 0.18))) this.startAttack('dashCut', mv); // right out of a dash
-    else if (this.onGround && canAct && this.sprint && Math.hypot(this.vx, this.vz) > MV.RUN + 1) this.startAttack('sprintLunge', mv); // out of a sprint
+    else if (this.onGround && (this.state === 'dash' || (canAct && this.time - (this.lastDashAt ?? -9) < 0.18))) { if (VeeMove.on(this)) VeeMove.startImpale(this, mv); else this.startAttack('dashCut', mv); } // right out of a dash (the motion pass: the impale, Cloud's Focused Thrust)
+    else if (this.onGround && canAct && this.sprint && Math.hypot(this.vx, this.vz) > MV.RUN + 1) { if (VeeMove.on(this)) VeeMove.startImpale(this, mv); else this.startAttack('sprintLunge', mv); } // out of a sprint
     else if (canAct || atCancel || this.state === 'dash' || this.state === 'launch') {
-      const next = this.nextStringKey(), far = next === 's1' ? VeeMove.throwTarget(this) : null;
-      if (far) VeeMove.startThrowB(this, far); // (the motion pass: locked on past the lunge's reach, the planted throw, §8)
-      else if (next) this.startAttack(next, mv);
+      const next = this.nextStringKey();
+      if (next) this.startAttack(next, mv);
     } else if (this.state === 'attack') this.comboQueued = true;
   },
   // ── what holding it does: from the start of a string, the charge; held on a later cut of the string, a quick launcher
   // (GDD 3.1); held in the air, the wheel, down into the ground ──
   holdInput(mv) {
     if (this.attackHeld && this.onGround && this.attackDownAt >= 0) {
-      const midString = this.state === 'attack' && this.attack && this.groundString().includes(this.attack.key) && this.attack.key !== 's1';
+      const midString = this.state === 'attack' && this.attack && this.groundString().includes(this.attack.key) && this.attack.key !== 's1' && !(VeeMove.on(this) && VEE_ENDS.includes(this.attack.key));
       if (midString && this.attack.key === 's5' && VeeMove.on(this)) { /* (the motion pass: held on the last cut is the boomerang, veemove.js update) */ }
       else if (midString && this.time - this.attackDownAt > 0.2) { this.attackDownAt = -1; this.startAttack('riseCut', mv); }
       else if ((this.state === 'attack' || this.state === 'free') && !midString && !this.flashDraw && this.time - this.attackDownAt > 0.3) this.startIaiCharge(); // (at speed with Speed hits on, the hold is the Flash's draw: speed.js)
@@ -142,6 +142,7 @@ Object.assign(Player, {
   // ── the strings, the wheel, the catch cut, the spin cut ─────────────────────────────────────────────────────────────
   // the next cut of whichever string you're in (ground or air); null after a finisher
   nextStringKey() {
+    if (this.onGround && VeeMove.on(this)) { const k = VeeMove.nextKey(this); if (k !== undefined) return k; } // (the motion pass: the string's branches, veemove.js)
     const S = this.onGround ? this.groundString() : AIR_STRING, at = this.state === 'attack' && this.attack ? this.attack.key : null, i = S.indexOf(at);
     if (!this.onGround) { const j = AIR_SEQ.indexOf(at); return j < 0 || j === AIR_SEQ.length - 1 ? 'air' : AIR_SEQ[j + 1]; } // in the air it never ends by itself
     if (i < 0) return S[0];

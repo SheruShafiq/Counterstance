@@ -363,7 +363,7 @@ const Player = {
     }
     if (def.hop && !at.hopped && at.t >= def.hop) { at.hopped = true; this.vy = 5.5; this.onGround = false; }
     if (def.slam && at.hopped && at.t >= def.slam - 0.07 && !this.onGround) this.vy = Math.min(this.vy, -20); // driven down
-    if (def.slam && !at.slammed && at.t >= def.slam) { at.slammed = true; this.groundSlam(1, [Math.sin(this.yaw), Math.cos(this.yaw)]); }
+    if (def.slam && !at.slammed && at.t >= def.slam) { at.slammed = true; if (def.zanshin && this.def.zanshin) this.def.zanshin(this, at, def); else this.groundSlam(1, [Math.sin(this.yaw), Math.cos(this.yaw)]); } // (a hero's own finish in place of the blast: Vee's zanshin, veemove.js)
     if (def.spin && at.t >= def.spin[0] && at.t <= def.spin[1]) this.yaw += TAU * (def.spinN || 1) * dt / (def.spin[1] - def.spin[0]); // the whole body turns (once, or twice for the spin cut)
     if (def.rehit && !at.rehitDone && at.t >= def.rehit) { at.rehitDone = true; at.hits.clear(); } // the second turn cuts them again
     if (def.rehits) { let n = 0; for (const x of def.rehits) if (at.t >= x) n++; if (n > (at.rehitN || 0)) { at.rehitN = n; at.hits.clear(); } } // a flurry: each of its cuts cuts again (Vee's knife, veemove.js)

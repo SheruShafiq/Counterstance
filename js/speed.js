@@ -35,7 +35,9 @@ const Speed = {
   groundReady(P, canAct) {
     if (!P.onGround) return false;
     const v = this.hs(P), dashed = !P.backstep && (P.state === 'dash' || (canAct && P.time - (P.lastDashAt ?? -9) < 0.18)); // (never out of the backstep: that's the dodge, 2026-10-07: "why does the back dash also trigger it??")
-    const want = (this.chaining(P) && (P.state === 'through' || canAct)) || dashed || (canAct && (P.rush || P.sprint) && v > MV.RUN + 1);
+    // (the motion pass: only out of the charged sprint, never a plain sprint or a dash: 2026-10-10, the user: "the speed sheethed attack? It
+    // triggers waay too often unintentionally"; a dash or a sprint's press is the impale, veemove.js)
+    const only = VeeMove.on(P), want = (this.chaining(P) && (P.state === 'through' || canAct)) || (!only && dashed) || (canAct && (P.rush || (!only && P.sprint)) && v > MV.RUN + 1);
     if (!want || P.flashDraw) return false;
     if (this.chaining(P) && Combat.debt < SPD.COST) { this.broke(); P.flashC.until = 0; return false; } // can't pay: the chain ends here
     return true;

@@ -57,28 +57,55 @@ const VA = {
 // her waist (the arm audit, 2026-10-09: 7 cm from her spine); straight out, it read as a hand on her hip from behind (2026-10-09, earlier)
 const VE_PIN = [-0.3, -0.35, -0.88];
 const VEE_STRING = ['s1', 's2', 'sFl', 's3L', 's4L', 's5'];
+const VEE_ENDS = ['sPause', 'vImpale', 'riseCut'], VEE_GROUND = [...VEE_STRING, ...VEE_ENDS]; // the string's branches, each its end (nextKey); the ground string as the player reads it (a queued press only goes to a key in it)
 const VAIR = {}; // her take on the shared air cuts (attackDef)
+let VS5 = null; // the string's last cut with zanshin in place of the blast (attackDef)
 {
   const kn = (o) => PD(Object.assign({ bK: 0.42 }, o)); // a knife's length
   const cut = (yaw, cYaw, rR, aR, yR, bY, bP, bR, lean, hz) => kn({ hy: -0.16, hz, lean, yaw, cYaw, hdP: 8, rR, aR, yR, bY, bP, bR, rL: 0.28, aL: -60, yL: -0.34, grip: 0, fRx: 0.15, fRz: 0.3, fLx: -0.16, fLz: -0.22 });
-  A.vKnife = clip(0.62, [
-    K(0.05, cut(-24, -14, 0.28, 78, -0.2, 100, 30, 80, 10, 0.04), 'outQuad'), // the blade drawn in to a knife, cocked by her right ear
-    K(0.1, cut(18, 14, 0.4, -24, -0.18, -70, -8, 80, 16, 0.12), 'snap', 1), // 1 across, right to left
-    K(0.16, cut(-14, -10, 0.4, 40, -0.42, 70, 34, -60, 14, 0.14), 'linear'), // 2 rising back, left low to right high
-    K(0.22, cut(10, 8, 0.4, -10, 0.02, -20, -52, 0, 18, 0.16), 'linear'), // 3 down, a short chop
-    K(0.28, cut(-20, -16, 0.4, 52, -0.3, 96, -6, 80, 16, 0.16), 'linear'), // 4 across, left to right
-    K(0.35, cut(22, 18, 0.4, -30, -0.22, -84, 18, -60, 20, 0.18), 'linear'), // 5 the last, back across and up
-    K(0.47, PD({ bK: 0.6, hy: -0.15, hz: 0.16, lean: 16, yaw: 26, cYaw: 22, hdP: 6, rR: 0.36, aR: -46, yR: -0.3, bY: -120, bP: -4, bR: 0, rL: 0.3, aL: -80, yL: -0.35, grip: 0, fRx: 0.15, fRz: 0.3, fLx: -0.16, fLz: -0.22 }), 'outBackSoft'),
-    K(0.62, A.STANCE, 'inOutSine', 0.5),
+  // the flurry, rebuilt (2026-10-10, the user: "her little left to right swings that she does really fast with a short blade looks a bit silly"):
+  // the knife in her reverse grip (her own grip: the blade back along her forearm, a tanto's cuts), each cut thrown by the hips and a step,
+  // the arm sweeping wide, a whole turn in the middle (def.spin), the last one a falling backhand. Still five cuts at a knife's reach (§1)
+  const rc = (o) => kn(Object.assign({ hdP: 8, bR: 90, rL: 0.3, aL: -96, yL: -0.3, grip: 0, fRx: 0.15, fRz: 0.28, fLx: -0.16, fLz: -0.24 }, o));
+  A.vKnife = clip(0.8, [
+    K(0.06, rc({ hy: -0.18, hz: 0.02, lean: 12, yaw: 34, cYaw: 24, rR: 0.3, aR: -52, yR: -0.24, bY: 150, bP: -55 }), 'outQuad'), // coiled to her left, the knife back along her forearm
+    K(0.12, rc({ hy: -0.22, hz: 0.12, lean: 16, yaw: -30, cYaw: -26, rR: 0.4, aR: 68, yR: -0.2, bY: 210, bP: -50, fRz: 0.36, fLz: -0.28 }), 'snap', 1), // 1 the hips round, the backhand sweeps left to right
+    K(0.18, rc({ hy: -0.22, hz: 0.14, lean: 16, yaw: -36, cYaw: -30, rR: 0.4, aR: 104, yR: -0.28, bY: 230, bP: -55, fRz: 0.36, fLz: -0.28 }), 'linear'),
+    K(0.24, rc({ hy: -0.2, hz: 0.22, lean: 14, yaw: 30, cYaw: 26, rR: 0.4, aR: -28, yR: 0.0, bY: 120, bP: -35, fRz: 0.26, fLz: -0.34 }), 'snap', 1), // 2 back the other way, rising
+    K(0.32, rc({ hy: -0.24, hz: 0.24, lean: 14, yaw: 8, cYaw: 6, rR: 0.36, aR: 62, yR: -0.16, bY: 220, bP: -55 }), 'outQuad'), // gathered for the turn
+    K(0.42, rc({ hy: -0.27, hz: 0.24, lean: 16, yaw: 0, cYaw: 0, rR: 0.4, aR: 92, yR: -0.12, bY: 210, bP: -40 }), 'linear'), // 3 and 4 the turn, the arm out, the knife trailing (the body turns, player.js def.spin)
+    K(0.5, rc({ hy: -0.26, hz: 0.26, lean: 16, yaw: 0, cYaw: 0, rR: 0.4, aR: 88, yR: -0.14, bY: 210, bP: -42 }), 'linear'),
+    K(0.56, rc({ hy: -0.32, hz: 0.32, lean: 26, yaw: -20, cYaw: -16, rR: 0.4, aR: 18, yR: -0.44, bY: 170, bP: -60, fRz: 0.4, fLz: -0.3 }), 'snap', 1), // 5 the falling backhand
+    K(0.8, A.STANCE, 'inOutSine', 0.5),
   ]);
   // the thrust, grown: the same body as the string's thrust (A.thrust), the blade lengthening through the strike, back as she recovers
   const grow = (c, ks) => ({ ...c, keys: c.keys.map((k, i) => ({ ...k, p: ks[i] > 1.2 ? P({ bK: ks[i], rR: Math.min(k.p.rR, 0.5), fLz: Math.max(k.p.fLz, -0.4), hz: Math.min(k.p.hz || 0, 0.3) }, k.p) : P({ bK: ks[i] }, k.p) })) }); // (grown, the blade reaches: the arm and the lunge needn't over-reach)
   A.vThrustLong = grow(A.thrust, [1.05, 1.85, 1.8, 1]);
   A.vWheelLong = { ...grow(A.wheel, [1.15, 1.7, 1.7, 1]), dur: 0.62, keys: grow(A.wheel, [1.15, 1.7, 1.7, 1]).keys.map((k, i, a) => i === a.length - 1 ? { ...k, t: 0.62 } : k) };
   A.vWheelLong.spin = true; // (the lint: a full turn of the blade is meant)
-  ATTACKS.sFl = { clip: 'vKnife', active: [0.08, 0.37], rehits: [0.15, 0.21, 0.27, 0.33], range: 1.9, half: 85, dmg: 5, lunge: 4, cancel: 0.4, power: 0.7, stop: 0.02, cut: 0 };
+  ATTACKS.sFl = { clip: 'vKnife', active: [0.09, 0.6], rehits: [0.2, 0.34, 0.46, 0.55], spin: [0.34, 0.5], range: 1.9, half: 95, dmg: 5, lunge: 5, cancel: 0.62, power: 0.35, stop: 0.02, cut: 0 };
   ATTACKS.s3L = { ...ATTACKS.s3, clip: 'vThrustLong', range: 5.6, half: 18 };
   ATTACKS.s4L = { ...ATTACKS.s4, clip: 'vWheelLong', range: 3.9, cancel: 0.36 };
+  // the pause (a branch of the string, 2026-10-10, the user: "would like to have some variance in it though"): wait a beat after a cut and
+  // press: both hands up over her head, then down, the blade growing to nearly twice its length, through any guard. It ends the string
+  A.vPause = clip(0.85, [
+    K(0.14, PD({ hy: 0, hz: -0.05, lean: -6, yaw: -10, cYaw: -8, hdP: -6, rR: 0.12, aR: 10, yR: 0.36, bY: 180, bP: 40, bR: 0, rL: 0.3, aL: 0, yL: 0, grip: 1, fRx: 0.14, fRz: 0.2, fLx: -0.14, fLz: -0.2, tR: 0.3, tL: 0.3, bK: 1 }), 'outQuad'), // up on her toes, the blade back over her head
+    K(0.24, PD({ hy: -0.34, hz: 0.26, lean: 30, yaw: 4, cYaw: 2, hdP: 14, rR: 0.42, aR: 2, yR: -0.34, bY: 0, bP: -42, bR: 0, rL: 0.3, aL: 0, yL: 0, grip: 1, fRx: 0.14, fRz: 0.5, fLx: -0.16, fLz: -0.38, bK: 1.8 }), 'snap', 1), // down: the blade out to its length
+    K(0.55, PD({ hy: -0.35, hz: 0.27, lean: 31, yaw: 4, cYaw: 2, hdP: 16, rR: 0.42, aR: 2, yR: -0.36, bY: 0, bP: -46, bR: 0, rL: 0.3, aL: 0, yL: 0, grip: 1, fRx: 0.14, fRz: 0.5, fLx: -0.16, fLz: -0.38, bK: 1.8 }), 'linear'), // held: zanshin
+    K(0.85, A.STANCE, 'inOutSine', 0.5),
+  ]);
+  ATTACKS.sPause = { clip: 'vPause', active: [0.21, 0.3], range: 4.4, half: 34, dmg: 28, lunge: 5, cancel: 0.62, power: 2.3, stop: 0.12, cut: 4, guardBreak: true, slam: 0.25, zanshin: true };
+  // the impale (2026-10-10, the user: "I need some kinda of forward impale/thrusting moves inspired by CLoud's focused thrust from the Remake
+  // series"): out of a dash or a sprint, she drives at the one ahead, both hands on the hilt, the blade flat and growing long, and it goes in
+  // and drills: four hits as she carries through, light damage, through any guard (Cloud's thrust is the stagger builder: here, the guard
+  // breaker). It takes the dash cut's and the sprint lunge's place (the consolidation: one press at speed, one answer)
+  A.vImpale = clip(0.66, [
+    K(0.08, PD({ hy: -0.24, hz: -0.1, lean: 16, yaw: -50, cYaw: -30, hdP: 6, hdY: 40, rR: 0.24, aR: 96, yR: -0.38, bY: 4, bP: 0, bR: 90, rL: 0.3, aL: 60, yL: -0.4, grip: 1, fRx: 0.16, fRz: 0.3, fLx: -0.16, fLz: -0.3, bK: 1 }), 'outQuad'), // coiled, the hilt back at her right hip in both hands
+    K(0.13, PD({ hy: -0.3, hz: 0.34, lean: 32, yaw: 12, cYaw: 8, hdP: 10, hdY: -8, rR: 0.47, aR: 4, yR: -0.16, bY: 0, bP: -2, bR: 90, rL: 0.3, aL: 0, yL: -0.2, grip: 1, fRx: 0.14, fRz: 0.58, fLx: -0.16, fLz: -0.42, bK: 1.55 }), 'snap', 1), // in: arms long, the blade flat and out to its length
+    K(0.42, PD({ hy: -0.32, hz: 0.36, lean: 34, yaw: 10, cYaw: 6, hdP: 10, hdY: -6, rR: 0.46, aR: 4, yR: -0.18, bY: 0, bP: -3, bR: 90, rL: 0.3, aL: 0, yL: -0.22, grip: 1, fRx: 0.14, fRz: 0.6, fLx: -0.16, fLz: -0.43, bK: 1.6 }), 'linear'), // driving through it
+    K(0.66, A.STANCE, 'inOutSine', 0.5),
+  ]);
+  ATTACKS.vImpale = { clip: 'vImpale', active: [0.11, 0.44], rehits: [0.2, 0.28, 0.36], range: 4.2, half: 20, dmg: 6, lunge: 0, cancel: 0.5, power: 0.9, carry: true, boost: 20, ghosts: true, guardBreak: true, stop: 0.03, cut: 2 };
   // the air string (§11, settled: "the air string that orbits"): the rising cut at katana length, a knife flurry close in (the legs tucked), the
   // split over her head long, the send-off a long thrust; each cut a step round the target (VeeMove.orbit)
   const tuck = (c) => ({ ...c, keys: c.keys.map((k) => ({ ...k, p: P({ fRy: 0.32, fLy: 0.24, fRz: 0.12, fLz: -0.1, hy: Math.max(k.p.hy, -0.06) }, k.p) })) });
@@ -91,6 +118,7 @@ const VAIR = {}; // her take on the shared air cuts (attackDef)
   VAIR.air3 = { ...ATTACKS.air3, clip: 'vAirSplit', range: 3.6 };
   VAIR.airEnd = { ...ATTACKS.airEnd, clip: 'vAirSend', range: 4.2 };
 }
+// ── the end of the string's block (dev/tools/rig-node.mjs reads the clips and attacks from the six-cut string's mark to here) ──
 const _veA = new THREE.Vector3(), _veB = new THREE.Vector3(), _veC = new THREE.Vector3(), _veD = new THREE.Vector3(); // (elbowTo's own: it runs between a hip() and the use of its result)
 const _vmP0 = [0, 0, 0], _vmP1 = [0, 0, 0], _vmP2 = [0, 0, 0], _vmP3 = [0, 0, 0], _vmA = new THREE.Vector3(), _vmB = new THREE.Vector3(), _vmM = new THREE.Matrix4(), _vmX = new THREE.Vector3(), _vmY = new THREE.Vector3(), _vmZ = new THREE.Vector3(), _vmO = [0, 0, 0];
 
@@ -175,7 +203,7 @@ const VeeMove = {
     // stance that never finished, she fought with no sword at all, through the title too (2026-10-10, the user: "sometimes she just... has no
     // sword?? ... she sheethed it and then parried with nothing"); outside them it's never set
     if (P.sheathed && !P.flashDraw && (P.state === 'free' || P.state === 'attack' || P.state === 'hurt' || P.state === 'dash' || P.state === 'slide' || P.parryWin > 0)) P.sheathed = false;
-    const cutting = P.state === 'attack' || P.state === 'wheel' || P.state === 'wheelCharge' || P.state === 'iaiCharge' || P.state === 'iai' || P.state === 'gather' || P.state === 'release' || P.state === 'heroLand' || P.state === 'dive' || P.state === 'strain' || P.state === 'vThrowB' || P.state === 'vThrowC' || (P.parryWin > 0) || P.guarding || Input.held('attack');
+    const cutting = P.state === 'attack' || P.state === 'wheel' || P.state === 'wheelCharge' || P.state === 'iaiCharge' || P.state === 'iai' || P.state === 'gather' || P.state === 'release' || P.state === 'heroLand' || P.state === 'dive' || P.state === 'strain' || P.state === 'vThrowC' || (P.parryWin > 0) || P.guarding || Input.held('attack');
     if (cutting) m.lastCut = P.time;
     const threat = typeof nearestThreat === 'function' && nearestThreat(P, VM.THREAT);
     const calmNow = !cutting && !threat && P.state !== 'hurt', leaning = (m.act && m.act.k === 'lean') || P.time - (m.leanAt ?? -9) < 0.15;
@@ -197,7 +225,11 @@ const VeeMove = {
     // throw c (§8): a press during the string's last cut, held a fifth of a second (in the air of its hop too), and the blade goes out and home
     if (P.state === 'attack' && P.attack && P.attack.key === 's5' && Input.held('attack') && (P.attackDownAt ?? -9) >= P.time - P.attack.t && P.time - P.attackDownAt > 0.2) { P.attackDownAt = -1; this.startThrowC(P); }
     if (m.tr) { m.tr.u += dt / m.tr.T; if (m.tr.swapAt !== undefined && !m.tr.swapped && m.tr.u >= m.tr.swapAt) this.swap(P, m.tr); if (m.tr.u >= 1) { if (!m.tr.swapped) this.swap(P, m.tr); m.tr = null; } }
-    this.orbit(P, m, dt); this.pin(P, m, dt); this.load(P, m, dt);
+    this.orbit(P, m, dt); this.pin(P, m, dt); this.load(P, m, dt); this.zanshinTick(P, m, dt);
+    // for the string's branches: when the stick was last pushed forward or pulled back (a push, its rising edge), and the cut that last ended
+    { const st = Input.stick(), fw = st[1] > 0.6 && Math.abs(st[0]) < 0.7, bk = st[1] < -0.6 && Math.abs(st[0]) < 0.7; if (fw && !m.fwdHeld) m.fwdAt = Time.real; if (bk && !m.bkHeld) m.backAt = Time.real; m.fwdHeld = fw; m.bkHeld = bk; }
+    if (m.wasState === 'attack' && P.state !== 'attack' && m.lastAtk) { m.endKey = m.lastAtk; m.endAt = P.time; m.endMoved = Math.hypot(...Input.stick()) > 0.3; } // (ended by moving off: no pause, unless a push picks a branch)
+    m.lastAtk = P.state === 'attack' && P.attack ? P.attack.key : null;
     // the idle ladder's clock: standing still, sheathed and calm
     const still = P.state === 'free' && P.onGround && Math.hypot(P.vx, P.vz) < 0.5 && !(P.anim.clip && !P.anim.done);
     if (!(still && calmNow)) { m.ladder = 0; if (m.act) this.endAct(P, m); if (!calmNow) m.leaned = false; } else if (!m.tr) m.ladder += dt;
@@ -248,7 +280,7 @@ const VeeMove = {
     if (P.state === 'slide') this.slide(P, p, m, v, t, dt);
     else if (P.state === 'dash' && !own) this.dash(P, p, m);
     else if (P.state === 'dive' && !own) this.dive(P, p, m, v);
-    else if (P.state === 'vThrowB' || P.state === 'vThrowC') this.throwPose(P, p);
+    else if (P.state === 'vThrowC') this.throwPose(P, p);
     if (free && P.onGround && P.jumpCharging && P.jumpCharging() && v < 3) this.coil(P, p, m, t, dt);
     if (m.loadL && free) this.blocks(P, p, m.loadL.c, t);
     if (P.state === 'heroLand') this.heroLand(P, p);
@@ -260,7 +292,7 @@ const VeeMove = {
     if (m.tr) this.transition(P, p, m);
     // throw a (§8): at the end of the long wheel's turn she lets the hilt go, the blade turns once round her hand and she catches it
     if (P.state === 'attack' && P.attack && P.attack.key === 's4L') { const u = clamp01((P.attack.t - 0.3) / 0.16); if (u > 0 && u < 1) { p.bP += TAU * Ease.inOutSine(u); p.grip = 0; } if (u >= 1 && !P.attack.caught) { P.attack.caught = true; Sound.say('bladeCatch'); } }
-    this.bladeLength(P, p, m);
+    this.bladeLength(P, p, m); this.impaleFx(P, m);
     if (P.state !== 'dash') m.dashIn = false;
     if (P.state !== 'slide') { m.slideIn = 0; m.slX = undefined; }
     this.wrist(P, p, m, dt);
@@ -654,7 +686,41 @@ const VeeMove = {
   // 2B in the air: she stays with the enemy and cuts round it: each cut of the air string starts with a short step round the target (under it,
   // beside it, above it, the far side), the enemy the centre, her body upright (never tumbling: the user's 2026-09-28 dislike). The plummet
   // (C) becomes 2B's plunge: over the juggled enemy, it drags them down with her and pins them to the roof.
-  attackDef(P, key, def) { return this.on(P) && VAIR[key] ? VAIR[key] : null; },
+  attackDef(P, key, def) { if (!this.on(P)) return null; if (VAIR[key]) return VAIR[key]; if (key === 's5') return VS5 || (VS5 = { ...ATTACKS.s5, zanshin: true }); return null; },
+  // the string's branches (2026-10-10, the user: "would like to have some variance in it"): after the second cut, a push forward and attack
+  // (a push made for the press, not the run held through it) goes to the long thrust, then the impale; a pull back and attack, the rising
+  // launcher; a beat's wait after a cut and attack, the pause's big overhead cut. Each branch ends the string. Untouched, the six cuts
+  nextKey(P) {
+    const m = this.st(P), S = VEE_STRING, at = P.state === 'attack' && P.attack ? P.attack.key : null;
+    const recent = !at && P.state === 'free' && P.time - (m.endAt ?? -9) < 0.4 ? m.endKey : null, k = at || recent;
+    if (!k) return undefined;
+    if (k === 'sPause' || k === 'vImpale' || k === 'riseCut') return at ? null : undefined;
+    const i = S.indexOf(k); if (i < 0) return undefined;
+    const press = P.attackPressAt ?? -9, fwd = Math.abs(press - (m.fwdAt ?? -99)) < 0.3, back = Math.abs(press - (m.backAt ?? -99)) < 0.3; // (real time: attackDownAt is spent by the hold's launcher)
+    const pause = recent ? !m.endMoved : (P.attack && P.attack.t - P.attack.def.cancel >= 0.2);
+    if (i >= 1 && back) return 'riseCut';
+    if (i >= 1 && fwd) return k === 's3L' || k === 's4L' ? 'vImpale' : 's3L';
+    if (i >= 1 && pause && k !== 's5') return 'sPause';
+    if (recent) return undefined;
+    return i + 1 < S.length ? S[i + 1] : null;
+  },
+  // zanshin: the string's last cut and the pause end with the cut left hanging in the air where it went, a bright line that holds a moment;
+  // then the sparks burst along it and a hairline crack where the tip touched. In place of the blast (the user, 2026-10-10: "I am also not a fan
+  // of how the basic attack ends on a small implant explosion, it's nice, but not great")
+  zanshin(P, at, def) {
+    const f0 = Math.sin(P.yaw), f2 = Math.cos(P.yaw), r0 = -Math.cos(P.yaw), r2 = Math.sin(P.yaw), d = 1.3, cx = P.x + f0 * d, cz = P.z + f2 * d, cy = P.y + 1.0;
+    const a = [cx + r0 * 0.4, cy + 1.3, cz + r2 * 0.4], b = [cx - r0 * 0.4, cy - 0.95, cz - r2 * 0.4];
+    FX.slashLine(a[0], a[1], a[2], b[0], b[1], b[2], { color: '#ffffff', width: 0.03, life: 0.75 }); FX.slashLine(a[0], a[1], a[2], b[0], b[1], b[2], { color: COL.gold, width: 0.09, life: 0.45 });
+    Cam.punchZoom(0.03); this.st(P).zan = { t: 0, a, b, done: false }; Sound.say('zanshin');
+  },
+  zanshinTick(P, m, dt) {
+    const Z = m.zan; if (!Z) return; Z.t += dt;
+    if (!Z.done && Z.t >= 0.16) { Z.done = true; const { a, b } = Z, gy = World.groundAt(b[0], b[2], b[1] + 1);
+      if (Settings.get('motionFx') > 0) for (let i = 0; i < 18; i++) { const u = crand(0, 1), x = lerp(a[0], b[0], u), y = lerp(a[1], b[1], u), z = lerp(a[2], b[2], u); FX.spark(x, y, z, crand(-3, 3), crand(-1, 3), crand(-3, 3), { color: i % 3 ? COL.gold : '#fff', life: crand(0.15, 0.35), grav: 4 }); }
+      P.groundCracks(b[0], gy, b[2], 2, 0.9, { color: COL.gold, width: 0.02, life: 1.6 }); Sound.say('zanshinBurst'); }
+    if (Z.t > 0.5) m.zan = null;
+  },
+
   airTarget(P) {
     let best = null, bd = 4.5; for (const e of Enemies.list) { if (!e.alive || e.state === 'spawn' || e.onGround) continue; const d = Math.hypot(e.x - P.x, e.y - P.y, e.z - P.z); if (d < bd) { bd = d; best = e; } }
     return best;
@@ -687,44 +753,23 @@ const VeeMove = {
     }
   },
 
-  // ── the throws (§8, settled: "I love all 3 a, b and c") ──
-  // b, planted: locked on someone past the lunge's reach, she throws the blade point-first into them, closes on it, swings round them on its
-  // hilt, kicks off and pulls it out. c, the boomerang: held after the string's last cut, the blade spins out through the line and comes home
-  // to her hand (its reason: the blade is organic, it goes home, §1). (a, let go and caught, is the long wheel's end, above.)
-  throwTarget(P) {
-    if (!this.on(P) || !P.onGround) return null;
-    for (const e of [P.hardLock, P.target]) { if (!e || !e.alive || e.state === 'spawn') continue; const d = Math.hypot(e.x - P.x, e.z - P.z); if (d > 7.5 && d < 16 && Math.abs(e.y - P.y) < 3) return e; }
-    return null;
+  // ── the throws (§8, settled: "I love all 3 a, b and c"; b cut 2026-10-10, the user: "it's not very obvious what is happening and feels like
+  // a cheap copy of charged basic lvl 3"): c, the boomerang: held after the string's last cut, the blade spins out through the line and comes
+  // home to her hand (its reason: the blade is organic, it goes home, §1). (a, let go and caught, is the long wheel's end, above.)
+  // the impale's start: aimed at the one ahead (locked within 10 m, else the nearest in front within 9 m), the carry pointed at them
+  startImpale(P, mv) {
+    let e = P.target && P.target.alive && Math.hypot(P.target.x - P.x, P.target.z - P.z) < 10 ? P.target : null;
+    if (!e) { let bd = 9; const f0 = Math.sin(P.yaw), f2 = Math.cos(P.yaw); for (const q of Enemies.list) { if (!q.alive || q.state === 'spawn') continue; const dx = q.x - P.x, dz = q.z - P.z, d = Math.hypot(dx, dz); if (d < bd && (dx * f0 + dz * f2) / (d || 1) > 0.55) { bd = d; e = q; } } }
+    if (e) { const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz) || 1, v = Math.max(1.5, Math.hypot(P.vx, P.vz)); P.vx = dx / d * v; P.vz = dz / d * v; }
+    P.leaveMoveState && P.leaveMoveState(); P.startAttack('vImpale', mv); this.st(P).impN = 0;
   },
-  startThrowB(P, e) {
-    P.leaveMoveState && P.leaveMoveState(); P.state = 'vThrowB'; P.stateT = 0; P.attack = null; P.vGrip = VG.FWD; P.faceTo(e.x, e.z);
-    P.vx = P.vz = 0; P.vt = { k: 'b', e, ph: 'throw', t: 0, pos: new THREE.Vector3(), dir: new THREE.Vector3(), spin: 0, hit: false, a0: 0 };
-    Sound.say('bladeThrow');
-  },
-  stateThrowB(P, dt) {
-    const T = P.vt; if (!T || !T.e) { P.state = 'free'; return; } T.t += dt; const e = T.e, c = e.center;
-    if (T.ph === 'throw') { // the arm whips forward; the blade leaves at 0.1 s
-      if (T.t >= 0.1) { T.ph = 'fly'; T.t = 0; const J = P.J; T.pos.copy(J.haR); T.dir.set(c[0] - J.haR.x, c[1] + 0.1 - J.haR.y, c[2] - J.haR.z).normalize(); }
-    } else if (T.ph === 'fly') { // point first at 70 m/s
-      const to = _vmA.set(c[0], c[1] + 0.1, c[2]).sub(T.pos), d = to.length(), step = 70 * dt;
-      if (d <= step || !e.alive) { T.pos.set(c[0], c[1] + 0.1, c[2]).addScaledVector(T.dir, -0.35); T.ph = 'dash'; T.t = 0;
-        if (e.alive) { e.takeHit({ dmg: 18, dir: [e.x - P.x, e.z - P.z], power: 1.4, kind: 'pierce', y: c[1] }); P.onHitEnemy(e, 1.4, { stop: 0.07, cut: 2 }, null); e.freezeFor && e.freezeFor(0.25); }
-        FX.burst(T.pos.x, T.pos.y, T.pos.z, 14, { dir: [-T.dir.x, 0.2, -T.dir.z], spread: 0.8, speed: [3, 8], colors: ['#fff', COL.gold], life: [0.1, 0.3] }); Sound.say('bladeImpale');
-      } else T.pos.addScaledVector(to.normalize(), step);
-    } else if (T.ph === 'dash') { // after it, fast and low
-      const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz);
-      if (d < 1.25 || T.t > 0.45) { T.ph = 'swing'; T.t = 0; T.a0 = Math.atan2(P.x - e.x, P.z - e.z); P.vx = P.vz = 0; }
-      else { P.vx = dx / d * 26; P.vz = dz / d * 26; P.yaw = Math.atan2(dx, dz); if (crand(0, 1) < 0.5) FX.ghost(P, '#e8f6ff', 0.2, 0.14); }
-      if (e.alive) T.pos.set(c[0], c[1] + 0.1, c[2]).addScaledVector(T.dir, -0.35); // (it stays in them)
-    } else if (T.ph === 'swing') { // round them on the hilt, half a turn, then the kick and the pull
-      const u = clamp01(T.t / 0.26), a = T.a0 + Math.PI * Ease.inOutSine(u), r = 1.05;
-      if (e.alive) { P.x = e.x + Math.sin(a) * r; P.z = e.z + Math.cos(a) * r; T.pos.set(c[0], c[1] + 0.1, c[2]).addScaledVector(T.dir, -0.35); }
-      P.yaw = a + Math.PI + 0.9; P.vx = P.vz = 0;
-      if (u >= 1) { T.ph = 'kick'; T.t = 0;
-        if (e.alive) { const kx = Math.sin(a + Math.PI), kz = Math.cos(a + Math.PI); e.vx += -kx * 9; e.vz += -kz * 9; e.takeHit({ dmg: 8, dir: [-kx, -kz], power: 1.2, kind: 'blunt' }); P.onHitEnemy(e, 1.2, { stop: 0.05, blunt: true }, null); }
-        P.vy = 4.5; P.onGround = false; Sound.say('swing', { c: 0, p: 1 }); }
-    } else if (T.ph === 'kick') { if (T.t > 0.22) { P.vt = null; P.state = 'free'; P.anim.setProc(procIdle, 0.1); } }
-    if (T.ph !== 'swing') { P.gravity(dt); P.move(dt); }
+  // its drilling, every frame it's in them: the blade turns in its line, sparks off the tip in a ring, a hot streak along the steel
+  impaleFx(P, m) {
+    const at = P.attack; if (!at || at.key !== 'vImpale' || !P.J || !(Settings.get('motionFx') > 0)) return;
+    const n = at.rehitN || 0; if (n === (m.impN || 0) || at.t < 0.11) return; m.impN = n;
+    const J = P.J, t = J.tip, b = J.bDir; FX.slashLine(J.haR.x, J.haR.y, J.haR.z, t.x, t.y, t.z, { color: '#fff3c8', width: 0.03, life: 0.08 });
+    for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + n; FX.spark(t.x, t.y, t.z, b.x * 3 + Math.cos(a) * 4, b.y * 3 + Math.sin(a) * 4, b.z * 3 - Math.cos(a) * 4 * b.x, { color: i % 3 ? COL.gold : '#fff', life: 0.18, grav: 2 }); }
+    FX.star(t.x, t.y, t.z, 0.4, { color: '#fff', life: 0.09 }); Cam.kickDir(b.x, 0, b.z, 0.12);
   },
   startThrowC(P) {
     P.state = 'vThrowC'; P.stateT = 0; P.attack = null; P.vGrip = VG.FWD; P.vx *= 0.2; P.vz *= 0.2;
@@ -745,13 +790,11 @@ const VeeMove = {
     }
     P.vx *= Math.exp(-6 * dt); P.vz *= Math.exp(-6 * dt); P.gravity(dt); P.move(dt);
   },
-  // the throws' bodies (the pose hook): the throw's whip, her reach after it, the swing round them, the catch
+  // the boomerang's body (the pose hook): the throw's whip, her reach after it
   throwPose(P, p) {
     const T = P.vt; if (!T) return;
     if (T.ph === 'throw') this.mixPose(p, { hy: -0.1, lean: d2r(18), yaw: d2r(20), cYaw: d2r(24), rR: 0.6, aR: d2r(lerp(120, 8, clamp01(T.t / 0.1))), yR: lerp(0.1, -0.12, clamp01(T.t / 0.1)), bY: 0, bP: 0, grip: 0, rL: 0.3, aL: -d2r(110), yL: -0.3, fRz: 0.4, fLz: -0.38, fRx: 0.15, fLx: -0.15 }, 1);
-    else if (T.ph === 'fly' || T.ph === 'dash' || T.ph === 'kick') this.mixPose(p, { hy: -0.12, lean: d2r(T.ph === 'dash' ? 40 : 14), rR: 0.56, aR: d2r(6), yR: -0.16, grip: 0, rL: 0.3, aL: -d2r(110), yL: -0.32 }, 1);
-    else if (T.ph === 'swing') { const J = P.J; this.handTo(P, p, 'R', T.pos.x - T.dir.x * 0.2, T.pos.y, T.pos.z - T.dir.z * 0.2, 1); this.mixPose(p, { hy: -0.1, lean: d2r(24), fRy: 0.3, fLy: 0.2, fRz: 0.2, fLz: -0.2, grip: 0, rL: 0.34, aL: -d2r(90), yL: -0.2 }, 1); }
-    if (T.ph === 'kick') this.mixPose(p, { fRz: 0.6, fRy: 0.55, lean: -d2r(12), tR: 0.6 }, Math.sin(Math.PI * clamp01(T.t / 0.22)));
+    else if (T.ph === 'fly') this.mixPose(p, { hy: -0.12, lean: d2r(14), rR: 0.56, aR: d2r(6), yR: -0.16, grip: 0, rL: 0.3, aL: -d2r(110), yL: -0.32 }, 1);
   },
 
   // ── what's in her hands and at her hip, every frame (her definition's render hook): the scabbard on her left hip always; the sword in it
@@ -768,7 +811,7 @@ const VeeMove = {
     if (sheathedNow && ent.smear) ent.smear.hist.length = 0; // (no trail from a blade in its scabbard: drawn, it starts fresh, never a slab from the hip)
     const T = ent.vt; // a blade in flight (the throws): where it is, not in her hand
     if (T && T.pos && (T.ph === 'fly' || T.ph === 'dash') && Settings.get('motionFx') > 0) { FX.spark(T.pos.x, T.pos.y, T.pos.z, crand(-0.5, 0.5), crand(-0.2, 0.6), crand(-0.5, 0.5), { color: '#fff3c8', life: 0.12, grav: 0 }); FX.keyLight && FX.keyLight(T.pos.x, T.pos.y, T.pos.z, 0.35, COL.gold); }
-    if (hand && T && T.ph !== 'throw' && T.ph !== 'swing' && T.ph !== 'kick' && !(T.k === 'c' && T.ph === 'throw')) {
+    if (hand && T && T.ph !== 'throw') {
       hand.g.position.copy(T.pos);
       if (T.k === 'c') { _vmY.set(Math.cos(T.spin), 0, Math.sin(T.spin)); hand.g.quaternion.setFromUnitVectors(_vmZ.set(0, 1, 0), _vmY); hand.g.position.addScaledVector(_vmY, -0.45); }
       else hand.g.quaternion.setFromUnitVectors(_vmZ.set(0, 1, 0), T.dir);
