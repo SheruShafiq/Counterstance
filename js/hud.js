@@ -58,6 +58,7 @@ const Prompt = {
   draw(ctx, W, H) {
     const c = this.cur; if (!c || c.t < 0) return;
     const a = Math.min(1, c.t * 4, (c.dur - c.t) * 2), y = 250 * U;
+    if (HUD.imp) return HUD.iPrompt(ctx, c, W, a);
     if (HUD.code) return HUD.cPrompt(ctx, c, W, a);
     ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.font = `600 ${22 * U}px ${FONT.serif}`;
@@ -107,7 +108,8 @@ const HUD = {
     if (d > a.debtPrev) { for (let i = a.debtPrev; i < d; i++) a.births[i] = now + (i - a.debtPrev) * 0.025; } // each new mark slashes in, a stagger apart
     else if (d < a.debtPrev) { // spent: the marks fly off
       const lay = this.markLayout(a.debtPrev, W, H, s, cx);
-      for (let i = d; i < a.debtPrev && a.fly.length < 60; i++) { const p = lay[i]; a.fly.push({ x: p[0], y: p[1], vx: crand(-80, 80) * s, vy: crand(-260, -120) * s, rot: 0.35, vr: crand(-12, 12), t: now }); }
+      const loss = now - (a.lossAt ?? -9) < 0.1 || (a.hurtChunk && now - a.hurtChunk[2] < 0.1); // lost to a hit, or to a broken charge: the implant breaks them off instead of streaming them into you
+      for (let i = d; i < a.debtPrev && a.fly.length < 60; i++) { const p = lay[i]; a.fly.push({ x: p[0], y: p[1], vx: crand(-80, 80) * s, vy: crand(-260, -120) * s, rot: 0.35, vr: crand(-12, 12), t: now, i, k: a.debtPrev - 1 - i, loss }); }
       a.births.length = d;
     }
     if (a.debtPrev < Tune.get('costRelease') && d >= Tune.get('costRelease')) a.readyAt = now; // the Counter is ready: a gold sweep and a stamp
@@ -124,7 +126,7 @@ const HUD = {
   // a slanted bar, like a brush stroke laid down fast (square in the code styles: a terminal has no brush)
   slant(ctx, x, y, w, h, k = 0.45) { if (w <= 0) return; const sk = this.code ? 0 : h * k; ctx.beginPath(); ctx.moveTo(x + sk, y); ctx.lineTo(x + w + sk, y); ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath(); ctx.fill(); },
   streakBroken(n) { this.broken = { n, t: 0 }; },
-  debtLost(n, reason) { if (n > 0) this.notes.push({ text: reason === 'broken' ? `CHARGE BROKEN  −${n} WEIGHT` : reason ? `WEIGHT ABANDONED  −${n}` : `−${n} WEIGHT`, t: 0, color: COL.red }); },
+  debtLost(n, reason) { this.anim.lossAt = Time.real; if (n > 0) this.notes.push({ text: reason === 'broken' ? `CHARGE BROKEN  −${n} WEIGHT` : reason ? `WEIGHT ABANDONED  −${n}` : `−${n} WEIGHT`, t: 0, color: COL.red }); },
   notEnough() { this.notes.push({ text: `NEED ${Tune.get('costRelease')} WEIGHT — PARRY TO EARN IT`, t: 0, color: '#aaa' }); },
   gatherLevel() { this.gatherLT = 0; },
   edgeWarn(e, heavy) { this.edges.push({ e, t: 0, heavy }); },
@@ -205,6 +207,7 @@ const HUD = {
     for (const t of this.texts) {
       const p = proj(t.x, t.y, t.z); if (!p) continue;
       if (t.num) { this.drawNumber(ctx, t, p, s); continue; }
+      if (this.imp) { this.iWorldText(ctx, t, p, s, W); continue; }
       const a = clamp01(t.life / t.max * 3), u = 1 - t.life / t.max, sc = 1 + (t.pop - 1) * (1 - Ease.outCubic(Math.min(1, u * 6)));
       ctx.save(); ctx.translate(p[0], p[1] - t.rise); ctx.scale(sc, sc); ctx.globalAlpha = a; ctx.textAlign = 'center';
       if (this.code) { this.cWorldText(ctx, t, s); ctx.restore(); continue; }
@@ -216,7 +219,7 @@ const HUD = {
     const tg = Player.target;
     if (tg && tg.alive && Game.state === 'play') {
       const top = proj(tg.x, tg.y + tg.h + 0.15, tg.z), bot = proj(tg.x, tg.y - 0.05, tg.z);
-      if (top && bot) {
+      if (top && bot && this.imp) { const ww = (bot[1] - top[1]) * 0.42, cx = (top[0] + bot[0]) / 2; this.iTarget(ctx, tg, cx - ww / 2, top[1], cx + ww / 2, bot[1], s); } else if (top && bot) {
         const hh = bot[1] - top[1], ww = hh * 0.42, cx = (top[0] + bot[0]) / 2, L = Math.min(14 * s, hh * 0.18);
         ctx.strokeStyle = 'rgba(244,239,228,0.6)'; ctx.lineWidth = 1.5 * s; ctx.beginPath();
         const x0 = cx - ww / 2, x1 = cx + ww / 2, y0 = top[1], y1 = bot[1];
@@ -250,12 +253,12 @@ const HUD = {
     // rust: parry locked out
     if (Player.rust > 0 || Player.rustFlash > 0) {
       const p = proj(Player.x, Player.y + 2.25, Player.z);
-      if (p) { ctx.strokeStyle = `rgba(150,150,170,${0.4 + Player.rustFlash * 0.6})`; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.arc(p[0], p[1], 9 * s, -Math.PI / 2, -Math.PI / 2 + TAU * (Player.rust / PARRY_RUST)); ctx.stroke(); }
+      if (p && this.imp) this.iOver(ctx, p, s, 'rust', Player.rust / PARRY_RUST); else if (p) { ctx.strokeStyle = `rgba(150,150,170,${0.4 + Player.rustFlash * 0.6})`; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.arc(p[0], p[1], 9 * s, -Math.PI / 2, -Math.PI / 2 + TAU * (Player.rust / PARRY_RUST)); ctx.stroke(); }
     }
     // gather level numeral
     if (Player.state === 'gather' && Player.gatherLevel > 0) {
       const p = proj(Player.x, Player.y + 2.6, Player.z);
-      if (p) {
+      if (p && this.imp) this.iOver(ctx, p, s, 'gather', Player.gatherLevel); else if (p) {
         const Rn = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'], t = this.code ? `L${Player.gatherLevel}` : Rn[Player.gatherLevel - 1] || `${Player.gatherLevel}`; // (a level, as code writes it)
         ctx.textAlign = 'center'; ctx.font = `${(40 + Math.max(0, 1 - this.gatherLT * 4) * 12) * s}px ${FONT.num}`;
         ctx.lineWidth = 6 * s; ctx.strokeStyle = 'rgba(8,6,12,0.8)'; ctx.strokeText(t, p[0], p[1]); ctx.fillStyle = COL.gold; ctx.fillText(t, p[0], p[1]);
@@ -276,6 +279,7 @@ const HUD = {
       x = W / 2 + dx * k; y = H / 2 + dy * k;
       const a = 1 - w.t / 0.6, ang = Math.atan2(dy, dx);
       ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+      if (this.imp) { this.iEdge(ctx, w.heavy, a, s); ctx.restore(); continue; }
       ctx.fillStyle = w.heavy ? rgba(COL.gold, a) : rgba(COL.red, a);
       ctx.beginPath(); ctx.moveTo(16 * s, 0); ctx.lineTo(-8 * s, -18 * s); ctx.lineTo(-8 * s, 18 * s); ctx.closePath(); ctx.fill();
       ctx.restore();
@@ -349,7 +353,7 @@ const HUD = {
         }
       }
     }
-    if (Combat.flow.active && Combat.flow.count > 0) {
+    if (Combat.flow.active && Combat.flow.count > 0 && !imp) { // (the implant shows it on Vee's blade panel)
       ctx.textAlign = 'center'; ctx.font = `${22 * s}px ${FONT.num}`; ctx.fillStyle = COL.cyan; ctx.globalAlpha = 0.9;
       ctx.fillText(this.lc(`THE WALL  ×${Combat.flow.count}`), cx, line ? 40 * s : cy + 96 * s); ctx.globalAlpha = 1;
     }
@@ -396,7 +400,8 @@ const HUD = {
       ctx.fillStyle = ready ? mixHex('#b08a3a', COL.gold, 0.55 + 0.45 * Math.sin(Time.real * 4)) : 'rgba(244,239,228,0.5)'; // it breathes, not blinks
       ctx.fillText(this.code ? (ready && !pg ? `weight ${d} · hold [${key}] → counter` : `weight ${d}`) : ready && !pg ? `WEIGHT ${d} · HOLD [${key}] · COUNTER` : `WEIGHT ${d}`, cx, by - rows * 12 * s - 8 * s);
     }
-    for (const f of this.anim.fly) { const u = (Time.real - f.t) / 0.7, tt = Time.real - f.t; ctx.save(); ctx.globalAlpha = 1 - u; ctx.fillStyle = COL.gold; ctx.translate(f.x + f.vx * tt, f.y + f.vy * tt + 600 * s * tt * tt); ctx.rotate(f.rot + f.vr * tt); ctx.fillRect(-1.5 * s, -6 * s, 3 * s, 12 * s); ctx.restore(); } // spent Weight flies off
+    const heroP = imp ? proj(Player.x, Player.y + 1.2, Player.z) : null; // (proj is already in the safe area's frame)
+    if (imp) for (const f of this.anim.fly) this.iSpent(ctx, f, s, Time.real, heroP); else for (const f of this.anim.fly) { const u = (Time.real - f.t) / 0.7, tt = Time.real - f.t; ctx.save(); ctx.globalAlpha = 1 - u; ctx.fillStyle = COL.gold; ctx.translate(f.x + f.vx * tt, f.y + f.vy * tt + 600 * s * tt * tt); ctx.rotate(f.rot + f.vr * tt); ctx.fillRect(-1.5 * s, -6 * s, 3 * s, 12 * s); ctx.restore(); } // spent Weight flies off
     ctx.textAlign = 'center';
     if (!imp) this.notes.forEach((n, i) => { const inK = Ease.outCubic(clamp01(n.t / 0.16)), y = Hb - 150 * s - i * 20 * s - n.t * 10 * s; ctx.globalAlpha = clamp01(2 - n.t) * inK; ctx.font = `${txs(13, s)}px ${FONT.mono}`; ctx.fillStyle = n.color; ctx.fillText(this.lc(n.text), cx + (1 - inK) * 26 * s, y);
       const w = ctx.measureText(n.text).width * Ease.outCubic(clamp01((n.t - 0.05) / 0.22)); ctx.fillRect(cx - w / 2, y + 9 * s, w, 1.5 * s); }); // slid in, and underlined in ink

@@ -165,13 +165,21 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
     ctx.save(); ctx.globalAlpha = boot; this.iFrame(ctx, x - 10 * s, y - 16 * s, w + 20 * s, 86 * s, s, tc);
     ctx.textBaseline = 'alphabetic'; this.iText(ctx, pal.blade, x + 4 * s, y, `700 ${11 * s}px ${RJ}`, pal.main, 'left', W); this.iText(ctx, 'PARRY STREAK', x + w, y, `600 ${10.5 * s}px ${RJ}`, 'rgba(246,236,232,0.6)', 'right', W);
     const pop = 1 + this.streakPop * 0.5, broken = this.broken && st === 0;
-    ctx.save(); ctx.translate(x + w, y + 38 * s); ctx.scale(pop, pop); this.iText(ctx, broken ? `${this.broken.n}` : `${st}`, 0, 0, `700 ${40 * s}px ${RJ}`, broken ? '#ff3048' : tier > 0 ? tierColor(tier, 80) : pal.text, 'right', W, 1.4); ctx.restore();
+    ctx.save(); ctx.translate(x + w, y + 38 * s); ctx.scale(pop, pop); if (broken) { const q = clamp01((this.broken.t - 0.6) / 0.4); ctx.globalAlpha = boot * (1 - q) * (q > 0 && Math.random() < 0.3 ? 0.3 : 1); ctx.translate((q > 0 ? (Math.random() - 0.5) * 10 * s : 0), 0); } this.iText(ctx, broken ? `${this.broken.n}` : `${st}`, 0, 0, `700 ${40 * s}px ${RJ}`, broken ? '#ff3048' : tier > 0 ? tierColor(tier, 80) : pal.text, 'right', W, 1.4); ctx.restore();
     if (broken) { ctx.globalAlpha = boot * (1 - this.broken.t); this.iChip(ctx, 'STREAK LOST', x + 4 * s, y + 24 * s, s, '#ff3048', '#000', 'left', 11); ctx.globalAlpha = boot; }
     else if (tier > 0) this.iChip(ctx, tierName(tier).toUpperCase(), x + 4 * s, y + 24 * s, s, tc, '#000', 'left', 11);
-    const next = tierThreshold(tier + 1), prev = tier > 0 ? tierThreshold(tier) : 0, f = this.tw('istf', clamp01((st - prev) / (next - prev)), dt, 10);
+    const c = this.cv; if (broken && !c.ibBroke) { c.ibBroke = 1; c.istf = 0; } else if (!broken) c.ibBroke = 0; // a lost streak doesn't drain: it shatters (below)
+    const next = tierThreshold(tier + 1), prev = tier > 0 ? tierThreshold(tier) : 0, f = this.tw('istf', clamp01((st - prev) / (next - prev)), dt, 10); if (st > 0) { c.ibLast = f; c.ibCol = tc; }
     this.iCellsRow(ctx, x + 4 * s, y + 48 * s, w - 4 * s, 6 * s, 15, s, (i) => ({ q: clamp01(f * 15 - i), t: 0, col: tc, trail: tc, back: 'rgba(255,255,255,0.08)' }));
+    if (broken && c.ibLast > 0) { // the cells it had break off the row, the last first, flicker red and fall apart (2026-10-10: "how the parry stacks fall off")
+      const cw = (w - 4 * s - 28 * s) / 15, n = Math.ceil(c.ibLast * 15), u = this.broken.t;
+      for (let i = 0; i < n; i++) { const ui = clamp01((u - (n - 1 - i) * 0.025) / 0.55); if (ui >= 1) continue; const cx = x + 4 * s + i * (cw + 2 * s), sd = Math.sin(i * 12.9898) * 0.5 + 0.5, dy = ui * ui * 34 * s, dx = (sd - 0.5) * 18 * s * ui;
+        ctx.save(); ctx.globalAlpha = boot * (1 - ui) * (ui > 0.15 && Math.random() < 0.25 ? 0.3 : 1); ctx.translate(cx + cw / 2 + dx, y + 51 * s + dy); ctx.rotate((sd - 0.5) * 1.6 * ui);
+        if (ui < 0.2) { ctx.fillStyle = i % 2 ? '#ffffff' : (c.ibCol || tc); this.iPara(ctx, -cw / 2, -3 * s, cw, 6 * s, 2 * s); ctx.fill(); } else { ctx.fillStyle = '#ff3048'; for (let b = 0; b < 3; b++) ctx.fillRect(-cw / 2 + b * cw / 3 + (b - 1) * ui * 5 * s, -2 * s + (b % 2) * ui * 4 * s, cw / 3 - 1 * s, 3 * s); }
+        ctx.restore(); }
+    }
     this.iText(ctx, `${next - st} TO ${(tier + 1 <= this.seenTiers ? tierName(tier + 1) : '???').toUpperCase()}`, x + w, y + 66 * s, `600 ${9.5 * s}px ${RJ}`, 'rgba(246,236,232,0.55)', 'right', W);
-    if (Combat.flow.active && Combat.flow.count > 0) this.iChip(ctx, `THE WALL ×${Combat.flow.count}`, x + 4 * s, y + 66 * s, s, '#8ff4ff', '#000', 'left', 10);
+    if (Combat.flow.active && Combat.flow.count > 0) { const wn = this.num('iwall', Combat.flow.count, dt, 18); ctx.save(); ctx.translate(x + 4 * s, y + 66 * s); ctx.scale(1 + wn.k * 0.22, 1 + wn.k * 0.22); this.iChip(ctx, `THE WALL ×${Combat.flow.count}`, 0, 0, s, wn.k > 0.4 ? '#ffffff' : '#8ff4ff', '#000', 'left', 10); ctx.restore(); }
     { const u = (now - this.anim.tierAt) / 0.5; if (u >= 0 && u < 1) { ctx.strokeStyle = tc; ctx.globalAlpha = boot * (1 - u); ctx.lineWidth = (3 - 2 * u) * s; const e = Ease.outCubic(u), cx = x + w / 2, cy = y + 30 * s, bw = w / 2 + e * 60 * s, bh = 44 * s + e * 30 * s, L = 14 * s; ctx.beginPath(); for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.moveTo(cx + sx * bw, cy + sy * (bh - L)); ctx.lineTo(cx + sx * bw, cy + sy * bh); ctx.lineTo(cx + sx * (bw - L), cy + sy * bh); } ctx.stroke(); } } // a tier: brackets burst out
     ctx.restore();
   },
@@ -195,6 +203,68 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
       if (G.rel > 0) { const u = 1 - G.rel / G.relDur, bx = x + 4 * s, bw = 130 * s, by = y + 56 * s; ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(bx, by, bw, 5 * s); if (!G.tried) { ctx.fillStyle = pal.weight; ctx.fillRect(bx + bw * GUN.SWEET[0], by, bw * (GUN.SWEET[1] - GUN.SWEET[0]), 5 * s); } ctx.fillStyle = '#ffffff'; ctx.fillRect(bx + bw * u - 1 * s, by - 4 * s, 2 * s, 13 * s); this.iText(ctx, `RELOADING · ${Input.label('reload')} IN THE GOLD`, bx, by - 4 * s, `600 ${9.5 * s}px ${RJ}`, pal.weight, 'left', W); }
     }
     const st = Combat.streak, tier = Combat.tier; this.iText(ctx, `STREAK ${st}${tier > 0 ? ' · ' + tierName(tier).toUpperCase() : ''}`, x + 4 * s, y + 76 * s, `600 ${10.5 * s}px ${RJ}`, tier > 0 ? tierColor(tier, 75) : 'rgba(230,246,255,0.6)', 'left', W);
+    ctx.restore();
+  },
+  // ── what still drew in the old styles under the implant (2026-10-10, the user: "I still do see remnants of the previous UI in some
+  // animations like how the parry stacks fall off or comeback, it's still not fully redone") ──
+  // a word over the fight (PAID, a tier's name, OPEN, THE WALL ×12): a chip on the lens that wipes open from its left, the letters decoding
+  // in behind a glitch character, the red and cyan settling; it lifts a little and holds; it leaves by collapsing into its right edge
+  iWorldText(ctx, t, p, s, W) {
+    const age = t.max - t.life, out = clamp01(t.life / 0.22), inK = Ease.outCubic(clamp01(age / 0.14)), px = Math.max(11, t.size * 0.78) * s, str = String(t.str).toUpperCase();
+    const n = Math.min(str.length, Math.floor(age * 75) + 1), G = '#%&01<>/|=+*', shown = n < str.length ? str.slice(0, n) + G[Math.floor(age * 40 + t.seed) % G.length] : str;
+    ctx.save(); ctx.font = `700 ${px}px ${RJ}`; if ('letterSpacing' in ctx) ctx.letterSpacing = `${px * 0.08}px`; ctx.textBaseline = 'middle';
+    const tw = ctx.measureText(str).width, w = tw + px * 0.9, h = px * 1.3, x0 = p[0] - w / 2, y = p[1] - Ease.outCubic(clamp01(age / 0.45)) * 16 * s, L = x0 + w * (1 - out), R = x0 + w * inK;
+    if (R - L < 1) { ctx.restore(); return; }
+    ctx.beginPath(); ctx.rect(L - 6 * s, y - h, R - L + 12 * s, h * 2); ctx.clip(); ctx.globalAlpha = age < 0.12 && Math.random() < 0.3 ? 0.55 : 1;
+    ctx.fillStyle = 'rgba(2,2,5,0.62)'; this.iPara(ctx, x0, y - h / 2, w, h, 4 * s); ctx.fill(); ctx.fillStyle = t.color; ctx.fillRect(L, y - h / 2, 2.5 * s, h);
+    const sp = (1 - clamp01(age / 0.25)) * 7 * s + this.anim.hurtT * 3 * s; ctx.textAlign = 'left'; const tx = x0 + px * 0.45;
+    if (sp > 0.4) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,40,72,0.55)'; ctx.fillText(shown, tx - sp, y + 1 * s); ctx.fillStyle = 'rgba(40,216,255,0.5)'; ctx.fillText(shown, tx + sp, y + 1 * s); ctx.globalCompositeOperation = 'source-over'; }
+    ctx.fillStyle = t.color; ctx.fillText(shown, tx, y + 1 * s); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'; ctx.restore();
+  },
+  // which Counter's stretch a Weight cell belongs to, in its colour
+  iBand(i) { for (const f of ['release', 'kagura', 'thunder', 'star']) if (i < COUNTER_FORMS[f].debt) return FORM_COL[f]; return FORM_COL.star; },
+  // Weight leaving the meter: spent, the cells stream back into you (they become the Counter), the last first; lost to a hit, they break
+  // off red and fall apart
+  iSpent(ctx, f, s, now, hero) {
+    const tt = now - f.t - Math.min(0.2, (f.k || 0) * 0.012); if (tt < 0) return; const u = tt / 0.48; if (u >= 1) return; ctx.save();
+    if (f.loss || !hero) {
+      const x = f.x + f.vx * tt * 0.5, y = f.y + f.vy * tt * 0.3 + 520 * s * tt * tt, a = 1 - u; ctx.globalAlpha = a * (Math.random() < 0.2 ? 0.35 : 1); ctx.translate(x, y); ctx.rotate(f.vr * tt * 0.4);
+      if (u < 0.25) { ctx.fillStyle = u < 0.08 ? '#ffffff' : '#ff3048'; this.iPara(ctx, -4.5 * s, -7.5 * s, 9 * s, 15 * s, 4 * s); ctx.fill(); }
+      else { ctx.fillStyle = '#ff3048'; for (let b = 0; b < 3; b++) ctx.fillRect((b - 1) * 4 * s * (1 + u * 3), (b % 2 ? 1 : -1) * 4 * s * u - 2 * s, 3 * s, 4 * s); }
+    } else {
+      const e = Ease.inOutCubic(u), o = 1 - e, mx = (f.x + hero[0]) / 2 + (f.vx / s) * 0.8 * s, my = Math.min(f.y, hero[1]) - 80 * s, col = this.iBand(f.i || 0);
+      for (let k = 0; k < 5; k++) { const q = Ease.inOutCubic(Math.max(0, u - k * 0.035)), r = 1 - q, px = r * r * f.x + 2 * r * q * mx + q * q * hero[0], py = r * r * f.y + 2 * r * q * my + q * q * hero[1]; ctx.globalAlpha = (1 - k / 5) * (1 - u * 0.5); ctx.fillStyle = k ? col : '#ffffff'; const rr = (3.6 - k * 0.55) * s; ctx.fillRect(px - rr / 2, py - rr / 2, rr, rr); }
+    }
+    ctx.restore();
+  },
+  // the tutorial's caption: a lens panel that opens from its middle, the words decoding in, the sub under them in the Weight's colour
+  iPrompt(ctx, c, W, a) {
+    const pal = this.pal(), y = 250 * U, n = Math.min(c.text.length, Math.floor(c.t * 80) + 1), G = '#%&01<>/|=+*', shown = n < c.text.length ? c.text.slice(0, n) + G[Math.floor(c.t * 40) % G.length] : c.text;
+    ctx.save(); ctx.globalAlpha = a; ctx.textBaseline = 'middle'; ctx.font = `600 ${20 * U}px ${RJ}`; const tw = ctx.measureText(c.text).width; ctx.font = `700 ${12 * U}px ${RJ}`; const sw = c.sub ? ctx.measureText(c.sub.toUpperCase()).width : 0;
+    const w = Math.max(tw, sw) + 56 * U, h = c.sub ? 62 * U : 40 * U, open = Ease.outCubic(clamp01(c.t / 0.22)), x = W / 2 - w / 2;
+    ctx.beginPath(); ctx.rect(W / 2 - (w / 2 + 12 * U) * open, y - 40 * U, (w + 24 * U) * open, h + 60 * U); ctx.clip();
+    this.iFrame(ctx, x, y - 20 * U, w, h, U, pal.main); this.iText(ctx, shown, W / 2, y, `600 ${20 * U}px ${RJ}`, pal.text, 'center', W);
+    if (c.sub && n >= c.text.length) this.iText(ctx, c.sub.toUpperCase(), W / 2, y + 24 * U, `700 ${12 * U}px ${RJ}`, pal.weight, 'center', W);
+    ctx.restore();
+  },
+  // who your blade is pointed at: corner brackets in your colour that snap in from wide when it changes, and breathe while held
+  iTarget(ctx, tg, x0, y0, x1, y1, s) {
+    const c = this.cv, now = Time.real; if (c.itg !== tg) { c.itg = tg; c.itgAt = now; } const u = Ease.outCubic(clamp01((now - c.itgAt) / 0.18)), g = (1 - u) * 22 * s + Math.sin(now * 4) * 1.5 * s, L = Math.min(14 * s, (y1 - y0) * 0.18);
+    ctx.save(); ctx.strokeStyle = this.pal().main; ctx.globalAlpha = 0.45 + 0.4 * u; ctx.lineWidth = 1.6 * s; ctx.beginPath(); x0 -= g; x1 += g; y0 -= g; y1 += g;
+    ctx.moveTo(x0, y0 + L); ctx.lineTo(x0, y0); ctx.lineTo(x0 + L, y0); ctx.moveTo(x1 - L, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1, y0 + L);
+    ctx.moveTo(x0, y1 - L); ctx.lineTo(x0, y1); ctx.lineTo(x0 + L, y1); ctx.moveTo(x1 - L, y1); ctx.lineTo(x1, y1); ctx.lineTo(x1, y1 - L); ctx.stroke(); ctx.restore();
+  },
+  // a threat off the screen: a double chevron on the edge (gold for a heavy blow), pulsing out toward it (drawn already turned toward it)
+  iEdge(ctx, heavy, a, s) {
+    const col = heavy ? '#ffcf5a' : this.pal().main, ph = (Time.real * 3) % 1; ctx.strokeStyle = col; ctx.lineWidth = 3 * s; ctx.lineJoin = 'miter';
+    for (let k = 0; k < 2; k++) { const o = (k * 9 + ph * 6) * s; ctx.globalAlpha = a * (k ? 1 - ph * 0.6 : 0.5); ctx.beginPath(); ctx.moveTo(-8 * s + o, -14 * s); ctx.lineTo(6 * s + o, 0); ctx.lineTo(-8 * s + o, 14 * s); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  },
+  // over you: the parry locked out (rust) as a ring of segments filling back; the gather's level as a chip that pops each level
+  iOver(ctx, p, s, kind, v) {
+    ctx.save();
+    if (kind === 'rust') { const n = 12, f = clamp01(v), fl = Player.rustFlash; for (let i = 0; i < n; i++) { const a0 = -Math.PI / 2 + i * TAU / n + 0.06, on = i / n < f; ctx.strokeStyle = on ? (fl > 0.2 ? '#ffffff' : '#9aa6c8') : 'rgba(255,255,255,0.12)'; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.arc(p[0], p[1], 11 * s, a0, a0 + TAU / n - 0.12); ctx.stroke(); } }
+    else { const pop = Math.max(0, 1 - this.gatherLT * 4), col = this.iBand(Math.max(0, Combat.debt - 1)); ctx.translate(p[0], p[1]); ctx.scale(1 + pop * 0.4, 1 + pop * 0.4); this.iChip(ctx, `LV ${v}`, 0, 0, s, pop > 0.5 ? '#ffffff' : col, '#000', 'center', 15); }
     ctx.restore();
   },
   // notifications (Weight lost, a charge broken, need more Weight): they slide in on the right, glitch in, and go

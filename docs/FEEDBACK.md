@@ -4,6 +4,15 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-10 (in chat): the implant HUD, played
+
+| # | The user | Status |
+|---|---|---|
+| FB-561 | "Iam exceedingly happy with the in game HUD, great work!" | **approved** the implant HUD (CS-202): protect it |
+| FB-562 | "I still do see remnants of the previous UI in some animations like how the parry stacks fall off or comeback, it's still not fully redone from the looks of it" | **fixed** the old pieces still drawing under the implant, each given an implant version: a lost streak's cells shatter off the row (they used to drain) and its number glitches out; spent Weight streams back into you as cells, Weight lost to a hit breaks off red (both were the classic gold slashes falling); words over the fight (tier names, PAID, OPEN, THE WALL ×N) as lens chips that wipe in and decode; the centre "the wall ×N" gone (Vee's panel has it, and it collided with the tier names); the caption, the target brackets, the off-screen arrows, the parry lock and the gather level |
+| FB-563 | "plus it'd be nice to have some UI sounds I think." | **pitched** three families as options (in chat); with the sound session (audio.js is theirs) |
+| FB-564 | "Also hit me with some cool UI ideas, something unique we can do with our game." | **pitched** in chat; nothing built |
+
 ## 2026-10-09 (in chat): Vee's motion pass, the first playtest
 
 | # | The user | Status |
