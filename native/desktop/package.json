@@ -1,0 +1,57 @@
+{
+  "name": "counterstance-desktop",
+  "productName": "Counterstance",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Counterstance's own desktop shell (CS-204): a pinned Chromium that runs the game the same way on every Mac and PC.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --url=http://localhost:8765/",
+    "pack:mac": "electron-builder --mac",
+    "pack:win": "electron-builder --win",
+    "pack": "electron-builder --mac --win"
+  },
+  "build": {
+    "appId": "app.counterstance.game",
+    "productName": "Counterstance",
+    "directories": {
+      "output": "out"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "offline.html",
+      "package.json"
+    ],
+    "icon": "../../icons/icon-512.png",
+    "mac": {
+      "category": "public.app-category.action-games",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ]
+    },
+    "win": {
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    }
+  },
+  "devDependencies": {
+    "electron": "44.7.0",
+    "electron-builder": "26.15.3"
+  },
+  "allowScripts": {
+    "electron@44.7.0": true
+  }
+}

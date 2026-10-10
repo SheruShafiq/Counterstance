@@ -13,3 +13,5 @@ node_modules/
 music/
 *.mp3
 *.wav
+# the native shells (CS-204): their own projects, never served
+native/

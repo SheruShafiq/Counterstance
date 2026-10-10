@@ -1,0 +1,4 @@
+# the shells build here (CS-204): packaged apps and the Xcode/Gradle outputs never go in git
+desktop/out/
+mobile/android/app/build/
+mobile/android/.gradle/

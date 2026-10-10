@@ -1,0 +1,14 @@
+{
+  "name": "counterstance-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Counterstance's own phone shells (CS-204): an iOS app and an Android app around the live game, with what Safari and the browsers can't give it.",
+  "dependencies": {
+    "@capacitor/android": "8.5.3",
+    "@capacitor/core": "8.5.3",
+    "@capacitor/ios": "8.5.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.5.3"
+  }
+}
