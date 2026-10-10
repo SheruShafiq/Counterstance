@@ -134,7 +134,7 @@ const Game = {
     this.lastParryAt = Time.real;
     if (!s.friendly) Net.onParry(); // co-op: answering together (IN STEP)
     Touch.buzz(14);
-    if (this.mode === 'playground' || this.mode === 'campaign') return;
+    if (this.mode === 'playground' || this.mode === 'campaign' || this.mode === 'prologue') return;
     if (!s.friendly) Arcade.onParry();
     if ((this.mode === 'arcade' ? this.wave === 1 : Level.cleared === 0) && manual) Prompt.show('Answered.', { dur: 1.6, key: 'answered' });
     if (Combat.debt >= Tune.get('costRelease') && !this.firstDebtShown) {
@@ -344,6 +344,7 @@ const Game = {
       else if (this.state === 'viewer') Viewer.tick(dtReal); // the model viewer (viewer.js): the hero posed, the camera the user's
       else this.idle(dtReal);
       if (typeof Campaign !== 'undefined') Campaign.tick(dtReal);
+      if (typeof Prologue !== 'undefined') Prologue.tick(dtReal); // the montage (prologue.js): its memories run in 'cutscene' (no HUD) or, the fight at 14, in 'play'
       Net.tick(dtReal); // co-op: the link runs whatever the screen (title, menus, death)
       Touch.tick(dtReal); // phone controls: shown only while playing
       this.draw(dtReal);
@@ -397,7 +398,7 @@ const Game = {
     Threats.update(dt); Breakables.update(dt);
     FX.update(dt);
     if (this.mode === 'story') { if (this.state === 'play') Level.update(dt); return; }
-    if (this.mode === 'playground' || this.mode === 'campaign') return;
+    if (this.mode === 'playground' || this.mode === 'campaign' || this.mode === 'prologue') return;
     for (let i = this.queue.length - 1; i >= 0; i--) { const q = this.queue[i]; if (this.waveT >= q.t && Enemies.list.length < 7) { this.queue.splice(i, 1); this.spawnEnemy(q); } }
     const live = this.state === 'play' || (this.state === 'paused' && Net.connected);
     const hzK = [0, 0.55, 1, 1.6][Settings.get('hazards')] ?? 1; // Settings → Hazards: off, calm, normal, wild

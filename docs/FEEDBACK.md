@@ -4,6 +4,13 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-10 (in chat): the intro, the first half hour
+
+| # | The user | Status |
+|---|---|---|
+| FB-573 | "I want to begin setting up the intro section, the first half an hour of the story mode. You click new game, what then? Where do we go?" | **answered, then built** (CS-030): the route from the storyboard with times; challenged (ten minutes of childhood before a fight, the first parry at the club, three menus before a picture, reversed controls past ten seconds, the child bodies as the hidden cost); four ideas (the boot-log birth with a Pluto Regional line, one melody, no cut from the wedding, the intro ends at the oath) |
+| FB-574 | "I like all your suggestions, let's get building, I am very curious how we pull these cutscenes off" | **built** (CS-030, js/prologue.js, behind Settings → Story prologue): the two windows, birth, first steps, 6-8, the robot at 14 (the first parry, the real one), 18-19, the proposal, the wedding, then Chapel Square at 23:57; every memory played, co-op each your own child; the street, home and the oath (the intro's end) next |
+
 ## 2026-10-10 (in chat): the implant's life, and its sounds
 
 | # | The user | Status |

@@ -364,7 +364,7 @@ const Touch = {
   // every frame: show the controls only while playing (menus take taps themselves), and keep them honest
   meter(a, k) { const b = this.btn[a]; if (!b) return; const fg = b.querySelector('.mt .fg'); if (fg) { const v = (116.2 * (1 - clamp01(k))).toFixed(1); if (fg.getAttribute('stroke-dashoffset') !== v) fg.setAttribute('stroke-dashoffset', v); } },
   tick(dt) {
-    const live = this.on && (Game.state === 'play' || Game.state === 'dead') && !Menu.cur && !(typeof CoopUI !== 'undefined' && CoopUI.el && !CoopUI.el.hidden);
+    const live = this.on && (Game.state === 'play' || Game.state === 'dead' || (Game.state === 'cutscene' && typeof Prologue !== 'undefined' && Prologue.live && !!Prologue.M)) && !Menu.cur && !(typeof CoopUI !== 'undefined' && CoopUI.el && !CoopUI.el.hidden);
     if (live !== this.shown) {
       this.shown = live; this.el.classList.toggle('live', live);
       if (!live) { Input.touchHeld.clear(); Input.touchStick = [0, 0]; this.stick = null; this.look = null; this.combo = null; this.autoCounter = 0; for (const b of this.el.querySelectorAll('.on')) b.classList.remove('on'); this.base.classList.remove('on'); this.knob.classList.remove('on'); }

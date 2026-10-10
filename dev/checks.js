@@ -1083,6 +1083,17 @@ check('cutscene', () => {
   return { ok: seen === 'cutscene' && ended !== 'cutscene' && skipped, detail: `${len} s, played to the end → ${ended}; Esc skips: ${skipped}` + errsOut() };
 });
 
+// ── The prologue (prologue.js, CS-030): off, New Game goes straight to Chapel Square; on, the windows, every memory (Esc skips each,
+// the robot's fight swaps the teenage body in and back), and the chapel doors open on Chapel Square at 23:57 with the grown hero ──
+check('prologue', () => {
+  fresh(); const was = Settings.get('storyPrologue'); Settings.set('storyPrologue', false); Campaign.start(); __run(0.3); const off = Game.mode === 'campaign' && !Prologue.live;
+  Settings.set('storyPrologue', true); Campaign.start(); __run(5); const ids = []; let fig0 = null, teen = false, g = 0;
+  while (Prologue.live && g++ < 20) { const M = Prologue.M; if (M) { if (!ids.includes(M.def.id)) ids.push(M.def.id); if (M.def.id === 'robot') { __run(1.5); teen = Player.scale < 1 && Player.fig === Player.figs[Player.hero]; fig0 = M.f.oldFig; } } window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); __run(3); }
+  Settings.set('storyPrologue', !!was);
+  const end = Game.mode === 'campaign' && Campaign.place === 'chapel' && Campaign.clockText() === '23:57' && Player.scale === 1 && Player.fig === fig0 && Player.visible;
+  return { ok: off && end && teen && ids.length === MEMORIES.length, detail: `off: ${off ? 'straight in' : 'NOT straight in'}; memories ${ids.join(' → ')}; the teen at the robot: ${teen}; ends in ${Game.mode} at ${Campaign.place} ${Campaign.clockText()}, scale ${Player.scale}, the grown body back: ${Player.fig === fig0}` + errsOut() };
+});
+
 // ── A picture of the dojo fight, to look at (only with --shots) ───────────────────────────────────────────────────
 check('shot', async () => {
   const P = fresh(); for (let i = 0; i < 3; i++) Enemies.spawn('ronin', P.x + i * 2 - 2, P.z + 4, { spawn: 'none' });

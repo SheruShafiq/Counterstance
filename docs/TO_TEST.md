@@ -6,6 +6,19 @@
 
 
 
+## The montage: New Game to the chapel doors (2026-10-10; CS-030, js/prologue.js)
+
+Settings → **Story prologue** on (off by default until the whole first half hour is in), then New Game. Esc skips a memory. Play it once as each, and once in co-op.
+- [ ] **The windows:** the fall over Tombaugh to one street; left and right pick a window, click goes in. Does choosing a window feel like choosing who you main?
+- [ ] **Birth:** the room and the pod (any key skips to your part), then you are the baby: grey, upside down, shaking, the boot log typing (one line says PLUTO REGIONAL). Find her face and hold it: does it right itself in a satisfying way? Too long, too short?
+- [ ] **First steps:** as Clyde, walk to her (too fast or too sharp and you sit down) and fall just short; as Vee, draw on the wall while he comes. Funny?
+- [ ] **6-8:** walk to your half of the machine and hold F; it dumps; a drone; run. The first run.
+- [ ] **14-15:** the robot in the scrapyard: the first parry. Does it land as a moment (the lights out, the laugh after)?
+- [ ] **18-19:** walking home: the hands; he trips, she catches him (as Vee, press F); back to back, the sky.
+- [ ] **The proposal and the wedding:** she kneels under LOVE TOWN (as Vee, F), he lifts and spins her (as Clyde, F); the aisle, "I do" (F), out of the doors, and Chapel Square at 23:57.
+- [ ] **The melody:** a music box, then piano, then strings, the same tune. A guide until your own tracks.
+- [ ] **What's missing on purpose:** the parents and the priest are stand-in bodies (QUESTIONS 155); the street, home and the oath come next.
+
 ## The implant's life, and its sounds (2026-10-10; CS-202)
 
 Settings → HUD style: implant (the default). Each has its own switch in Settings (HUD damage, HUD on the beat, Counters clear the HUD, UI sounds).

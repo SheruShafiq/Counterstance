@@ -150,6 +150,30 @@ const Music = (() => {
   // the user is bringing produced tracks (Suno) for the menu and combat. The engine above stays for CS-020.
   // A song is mk.name = () => { const S = Song(bpm, seconds); S.add(...) / S.play(...); S.levels = [...]; return S; }.
 
+  // The prologue's one melody (prologue.js, CS-030; Storyboard, "Opening Montage": "a lullaby at birth, the same tune at every age, and
+  // later the chorus of the club's song, which comes back for the Last Dance"). A guide in the synth until the user's own tracks come:
+  // eight bars in G, the fourth chord in the seventh bar borrowed minor (C minor) for the ache. Three ages: a music box, a piano with
+  // strings under it, the strings carrying it with a choir. The club's chorus and the Last Dance should carry this tune.
+  const LULL = { mel: 'B4:1 A4:.5 G4:.5 D5:2 | C5:1 B4:.5 A4:.5 G4:2 | E4:1 G4:1 B4:1 A4:1 | A4:3 r:1 | B4:1 A4:.5 G4:.5 D5:2 | E5:1 D5:.5 C5:.5 B4:2 | C5:1 Eb5:1 D5:1 F#4:1 | G4:3 r:1',
+    ch: [['G', 'G'], ['C', 'C'], ['Em', 'Em'], ['D', 'D'], ['G', 'G'], ['Em', 'C'], ['Cm', 'D'], ['G', 'G']] };
+  const CHORD = { G: [43, 55, 59, 62], C: [48, 55, 60, 64], Em: [40, 55, 59, 64], D: [50, 57, 62, 66], Cm: [48, 55, 60, 63] };
+  function lullaby(age) {
+    const S = Song(72, 8 * 3 * 4 * (60 / 72) + 4), mel = line(LULL.mel);
+    for (let pass = 0; pass < 3; pass++) {
+      const b0 = pass * 8, last = pass === 2;
+      if (age === 0) S.play('bell', b0, mel, last ? 0.4 : 0.5, 12);
+      else if (age === 1) S.play('piano', b0, mel, 0.6, 12);
+      else { S.play('strings', b0, mel, 0.9, 0, { a: 0.25, r: 1.1, bright: 3000 }); if (pass > 0) S.play('piano', b0, mel, 0.3, 12); }
+      LULL.ch.forEach(([a, b], i) => { for (const [h, name] of [[0, a], [2, b]]) { const [r, ...up] = CHORD[name];
+        if (age === 0) up.forEach((m, j) => S.add('piano', b0 + i, h + j * 0.33, m + 12, 1.6, 0.22));
+        else if (age === 1) { S.add('bass', b0 + i, h, r - 12, 1.9, 0.3); up.forEach((m) => S.add('strings', b0 + i, h, m, 1.95, 0.32, { a: 0.6, r: 0.8, bright: 1800 })); up.forEach((m, j) => S.add('piano', b0 + i, h + 0.5 + j * 0.5, m + 12, 0.5, 0.2)); }
+        else { S.add('bass', b0 + i, h, r - 12, 1.9, 0.4); up.forEach((m) => S.add('choir', b0 + i, h, m, 1.95, 0.22, { a: 0.8, r: 1 })); [0, 1, 2, 3].forEach((j) => S.add('piano', b0 + i, h + j * 0.5, up[j % up.length] + 12, 0.5, 0.22)); } } });
+    }
+    S.levels = [[0, -30], [2, 0], [S.len - 6, 0], [S.len, -40]];
+    return S;
+  }
+  mk.lullaby = () => lullaby(0); mk.lullaby_teen = () => lullaby(1); mk.lullaby_adult = () => lullaby(2);
+
   // ── playing ────────────────────────────────────────────────────────────────
   const db = (x) => Math.pow(10, x / 20);
   function shape(S, lvl, cut, t0, from = 0) { // the song's volume shape and its silences, on the context's clock (t0 = song time 0)

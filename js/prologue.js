@@ -1,0 +1,785 @@
+// ─── Counterstance · the prologue: from New Game to the chapel doors (CS-030, 2026-10-10) ─────────────────────────────────────────────
+// The user, 2026-10-10: "I want to begin setting up the intro section, the first half an hour of the story mode. You click new game, what
+// then?"; then, of the plan (Storyboard.md, "Title Screen" and "Opening Montage"): "I like all your suggestions, let's get building, I am
+// very curious how we pull these cutscenes off".
+// How they're pulled off: a memory is a short scene you play, never one you watch. You move your own child; the camera is a composed shot
+// that follows (rule 5 is about the player's view in a fight: there is none here, and the fight at 14 keeps the game's own camera); a moment
+// that takes the controller is a few seconds and Esc skips the whole memory. The robot at 14 is a real fight on the real Player, so the
+// first parry is the one parry (rule 1). Co-op: each player is their own child in every memory, the children's places cross the link, and
+// the next memory starts when both are done.
+// The order: the two windows (who you main) → birth → first steps → ages 6-8 → 14-15 → 18-19 → the proposal → the wedding → the chapel
+// doors open on Chapel Square at 23:57 and the campaign takes over (campaign.js). Behind Settings → Story prologue until it's whole (rule 15).
+'use strict';
+
+// ── the children: the heroes' own bodies (dress.js), younger ───────────────────────────────────────────────────────────────────────────
+// k: how young (1 a toddler, 0 grown): shorter legs and arms, narrower shoulders, a bigger head, and none of the grown body's shape (her bust
+// and hips, his chest: the forms and the rows' lobes scaled out); s: the whole body's size. Heads into height: ~5.4 at 1, ~6 at 7, ~7 at 15
+const KID_AGES = {
+  baby: { k: 1, s: 0.36, walk: 0 }, toddler: { k: 1, s: 0.5, walk: 0.55 }, child: { k: 0.8, s: 0.7, walk: 1.5, run: 3.4 },
+  teen: { k: 0.4, s: 0.93, walk: 1.6, run: 5 }, adult: { k: 0, s: 1, walk: 1.5, run: 5 },
+};
+function kidBuild(base, k) {
+  if (!k) return base;
+  const L = 1 - 0.2 * k, A = 1 - 0.12 * k;
+  return { ...base, hipH: base.hipH * L, th: base.th * L, sh: base.sh * L, torso: base.torso * (1 - 0.06 * k), ua: base.ua * A, fa: base.fa * A, sw: base.sw * (1 - 0.18 * k), headR: base.headR * (1 + 0.55 * k), neck: base.neck * (1 - 0.3 * k), hipW: (base.hipW || 0.1) * (1 - 0.15 * k), r: { ...base.r } };
+}
+function kidShape(S, k) { // the suit's torso (suitShape's rows): a child's, straight from the hips to the chest
+  const R0 = S.torsoRows, waist = (R0.find((r) => r[0] >= 0.3) || R0[0])[1];
+  const rows = R0.map((r) => { const q = r.slice(); q[4] *= 1 - k; q[5] *= 1 - 0.8 * k; if (q[0] < 0.3 && q[0] > -0.15) q[1] = lerp(q[1], Math.min(q[1], waist * 1.1), 0.7 * k); return q; });
+  if (R0.form) { const F = R0.form; rows.form = { ...F, bust: { ...F.bust, d: F.bust.d * (1 - k) }, glutes: { ...F.glutes, d: F.glutes.d * (1 - 0.8 * k) } }; }
+  return { ...S, torsoRows: rows };
+}
+function kidFigure(hero, k) { // (suitShape wrapped for this one build, so dress.js stays as approved: the grown bodies never see it)
+  const H = HEROES[hero] || HEROES.vee, b = kidBuild(H.build || BUILD.player, k), real = suitShape;
+  if (k > 0) suitShape = (who, bb, L) => kidShape(real(who, bb, L), k);
+  try { return { fig: H.look ? new HeroFigure(b, H.look, { rim: H.rim, weapon: 'none', accessories: [] }) : new Figure(b, { rim: H.rim, weapon: 'none' }), build: b }; } finally { suitShape = real; }
+}
+
+// a child's body at rest and walking: arms that hang and swing (no sword stance), a toddler's arms up for balance, the head turned to look
+const _kp = basePose();
+function kidPose(e, out) {
+  copyPose(_kp, out);
+  if (e.act && e.act(e, out) !== false) return out; // a memory's own pose (sitting, drawing, prying, kneeling, the fall)
+  const b = e.build, s = e.scale, legK = (b.th + b.sh) / 0.96, v = Math.hypot(e.vx, e.vz) / (s * legK), mv = clamp01(v / 0.6), tod = e.age === 'toddler';
+  const hang = -0.05 - (b.ua + b.fa) * 0.93, sw = Math.cos(e.runPhase), run = clamp01((v - 2) / 4);
+  if (v > 0.05) { const g = gaitAt(v), R = footAt(e.runPhase, g), L = footAt(e.runPhase + Math.PI, g); out.fRz = R[0] * legK; out.fRy = R[1] * legK; out.fLz = L[0] * legK; out.fLy = L[1] * legK; out.hy = g.hy * legK + g.bob * legK * Math.abs(Math.sin(e.runPhase)); out.yaw = Math.sin(e.runPhase) * 0.12 * mv; out.cYaw = -out.yaw * 1.2; }
+  else { out.fRz = 0.02; out.fLz = -0.02; out.hy = -0.005 * Math.sin(e.time * 1.7); }
+  out.fRx = (tod ? 0.13 : 0.1) * legK; out.fLx = -out.fRx;
+  out.rR = b.sw + 0.04; out.aR = 1.38 + (0.42 + 0.5 * run) * sw * mv; out.yR = hang + 0.1 * run; out.rL = b.sw + 0.04; out.aL = -1.38 + (0.42 + 0.5 * run) * sw * mv; out.yL = hang + 0.1 * run;
+  out.lean = 0.04 + 0.22 * run;
+  if (tod) { // a toddler: arms up and out for balance, a wide stance, the whole body rocking over each foot, leaning into the walk
+    out.rR = out.rL = b.sw + (b.ua + b.fa) * 0.72; out.aR = 1.3; out.aL = -1.3; out.yR = out.yL = -0.14 + 0.04 * Math.sin(e.time * 5); out.roll = Math.sin(e.runPhase) * 0.16 * mv + e.sway; out.lean = 0.1 + 0.16 * mv + e.sway * 0.5; out.hy -= 0.03;
+  }
+  if (e.post) e.post(e, out); // a hold that keeps the walk's legs and takes only the arms or the head (a hand reaching, a tool carried)
+  if (e.lookAt) { const L = e.lookAt, dy = L.y - (e.y + (b.hipH + b.torso + b.neck) * s), dh = Math.hypot(L.x - e.x, L.z - e.z); out.hdY = clamp(wrapAngle(Math.atan2(L.x - e.x, L.z - e.z) - e.yaw - out.yaw - out.cYaw), -1.1, 1.1); out.hdP = clamp(-Math.atan2(dy, dh), -0.7, 0.7); }
+  return out;
+}
+
+class Kid {
+  constructor(hero, age, o = {}) {
+    const A = KID_AGES[age]; Object.assign(this, { hero, age, k: A.k, scale: A.s, walk: A.walk, run: A.run || A.walk, x: o.x || 0, y: o.y || 0, z: o.z || 0, yaw: o.yaw || 0, vx: 0, vz: 0, time: 0, runPhase: 0, sway: 0, act: null, post: null, lookAt: null, bounds: o.bounds || null, world: !!o.world, net: null });
+    const { fig, build } = kidFigure(hero, A.k); this.fig = fig; this.build = build;
+    this.anim = new Animator(); this.J = newJoints(); this.anim.setProc(kidPose, 0.001); this.anim.update(0, this); solveRig(this, this.J);
+  }
+  // move toward a wanted velocity (world xz, m/s), with the body's own acceleration; collide with the set's bounds or the town
+  step(dt, wx, wz, acc = 6) {
+    this.vx = damp(this.vx, wx, acc, dt); this.vz = damp(this.vz, wz, acc, dt);
+    let nx = this.x + this.vx * dt, nz = this.z + this.vz * dt;
+    if (this.bounds) { const B = this.bounds; nx = clamp(nx, B[0], B[1]); nz = clamp(nz, B[2], B[3]); }
+    if (this.world) {
+      const hy = this.y + 0.35;
+      if (World.solidAt(nx, hy, this.z)) { nx = this.x; this.vx = 0; }
+      if (World.solidAt(nx, hy, nz)) { nz = this.z; this.vz = 0; }
+      const g = World.groundAt(nx, nz, this.y + 0.45); this.y = g > -50 ? g : this.y;
+    }
+    this.x = nx; this.z = nz;
+    const v = Math.hypot(this.vx, this.vz);
+    if (v > 0.08) this.yaw += wrapAngle(Math.atan2(this.vx, this.vz) - this.yaw) * (1 - Math.exp(-10 * dt));
+    if (v > 0.03) this.runPhase += gaitRate(v / (this.scale * (this.build.th + this.build.sh) / 0.96)) * dt;
+  }
+  face(x, z, dt, k = 8) { this.yaw += wrapAngle(Math.atan2(x - this.x, z - this.z) - this.yaw) * (1 - Math.exp(-k * dt)); }
+  update(dt) {
+    this.time += dt; this.anim.update(dt, this); solveRig(this, this.J); this.fig.update(this.J, this);
+    if (this.k > 0 && this.fig.ropes) for (const r of this.fig.ropes) if (r.band || r.strap) { r.tube.mesh.visible = false; if (r.clip) r.clip.visible = false; if (r.tab) r.tab.visible = false; } // (a child's clothes: no grown straps and ties trailing on the floor)
+  }
+  head() { return this.J.head; }
+  dispose() { this.fig.dispose(); }
+}
+
+// a grown figure for the parents, the priest and the townsfolk in a memory (the old ink bodies: lit from behind, they read as silhouettes)
+class Extra {
+  constructor(build, o = {}) {
+    Object.assign(this, { x: o.x || 0, y: o.y || 0, z: o.z || 0, yaw: o.yaw || 0, scale: o.scale || 1, time: 0, build: BUILD[build] || BUILD.player });
+    this.anim = new Animator(); this.J = newJoints(); this.fig = new Figure(this.build, { rim: o.rim || '#efe8d8', weapon: 'none', accessories: o.acc || [] });
+    this.hold(o.pose || PD({ rR: 0.24, aR: 80, yR: -0.52, rL: 0.24, aL: -80, yL: -0.52 }));
+  }
+  hold(p, blend = 0.001) { this.anim.setProc((e, out) => copyPose(p, out), blend); }
+  update(dt) { this.time += dt; this.anim.update(dt, this); solveRig(this, this.J); this.fig.update(this.J, this); }
+  dispose() { this.fig.dispose(); }
+}
+
+// ── the overlay: the date stamped like a log line, the implant's boot log, a prompt, a line of dialogue, the fade ──────────────────────
+const ProUI = {
+  el: null,
+  make() {
+    if (this.el) return this.el;
+    const el = document.createElement('div'); el.id = 'pro-ui';
+    el.innerHTML = '<div class="pu-fade"></div><div class="pu-bar t"></div><div class="pu-bar b"></div><pre class="pu-boot"></pre><div class="pu-stamp"></div><div class="pu-line"></div><div class="pu-prompt"></div><div class="pu-pick"><span class="l"></span><span class="r"></span></div><div class="pu-wait"></div><div class="pu-skip"></div>';
+    const st = document.createElement('style');
+    st.textContent = `#pro-ui{position:fixed;inset:0;pointer-events:none;z-index:6;display:none;color:#f4efe4;font:13px/1.6 "Chivo Mono",ui-monospace,Menlo,monospace;letter-spacing:.05em}#pro-ui.on{display:block}
+      #pro-ui .pu-fade{position:absolute;inset:0;background:#000;opacity:1;transition:opacity .9s}
+      #pro-ui .pu-bar{position:absolute;left:0;right:0;height:0;background:#000;transition:height .7s}#pro-ui .pu-bar.t{top:0}#pro-ui .pu-bar.b{bottom:0}#pro-ui.lb .pu-bar{height:9vh}
+      #pro-ui .pu-boot{position:absolute;left:max(6vw,16px);top:14vh;margin:0;white-space:pre;font-size:12px;text-shadow:0 0 6px rgba(255,255,255,.4)}
+      #pro-ui .pu-stamp{position:absolute;left:max(4vw,16px);bottom:12vh;color:#ffb65c;opacity:0;transition:opacity .8s;font-size:12px;letter-spacing:.14em}#pro-ui .pu-stamp.on{opacity:.9}
+      #pro-ui .pu-line{position:absolute;left:50%;bottom:16vh;transform:translateX(-50%);width:min(640px,88vw);text-align:center;font-size:15px;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .4s}#pro-ui .pu-line.on{opacity:1}
+      #pro-ui .pu-prompt{position:absolute;left:50%;bottom:9vh;transform:translateX(-50%);color:#ffd9a0;font-size:12px;letter-spacing:.16em;opacity:0;transition:opacity .3s}#pro-ui .pu-prompt.on{opacity:.95}
+      #pro-ui .pu-pick{position:absolute;left:0;right:0;top:66vh;display:flex;justify-content:space-around;font-size:14px;letter-spacing:.12em;opacity:0;transition:opacity .6s}#pro-ui .pu-pick.on{opacity:1}
+      #pro-ui .pu-pick span{padding:4px 10px;color:rgba(244,239,228,.45);transition:color .2s}#pro-ui .pu-pick span.sel{color:#ffd9a0;text-shadow:0 0 8px rgba(255,182,92,.6)}#pro-ui .pu-pick span.taken{color:rgba(244,239,228,.18);text-decoration:line-through}
+      #pro-ui .pu-wait{position:absolute;right:max(4vw,16px);top:4vh;font-size:11px;color:rgba(244,239,228,.55)}
+      #pro-ui .pu-skip{position:absolute;right:max(3vw,16px);bottom:3vh;font-size:11px;color:rgba(244,239,228,.3);letter-spacing:.12em}`;
+    document.head.appendChild(st); document.body.appendChild(el); this.el = el; return el;
+  },
+  q(c) { return this.make().querySelector(c); },
+  show(on) { this.make().classList.toggle('on', on); },
+  fade(k) { this.q('.pu-fade').style.opacity = k; },
+  letterbox(on) { this.make().classList.toggle('lb', on); },
+  set(c, text, on = !!text) { const e = this.q(c); if (e.textContent !== text) e.textContent = text || ''; e.classList.toggle('on', on); },
+  boot(text) { const e = this.q('.pu-boot'); if (e.textContent !== text) e.textContent = text; },
+};
+
+// ── the sets: rooms built far above the town, closed, so nothing outside shows; the rest are the town's own places (TOMBAUGH) ──────────
+const SetKit = {
+  mat: {}, lit(color) { return this.mat[color] || (this.mat[color] = Lit.track(new THREE.MeshBasicMaterial({ color }), 'color')); },
+  solid(color) { return this.mat['s' + color] || (this.mat['s' + color] = new THREE.MeshLambertMaterial({ color })); },
+  box(M, w, h, d, mat, x, y, z, ry = 0) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(M.O.x + x, M.O.y + y, M.O.z + z); m.rotation.y = ry; M.root.add(m); return m; },
+  room(M, w, h, d, wall = '#0b090d', floor = '#120f14') { const r = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: wall, side: THREE.BackSide })); r.position.set(M.O.x, M.O.y + h / 2, M.O.z); M.root.add(r); this.box(M, w, 0.02, d, new THREE.MeshBasicMaterial({ color: floor }), 0, 0.001, 0); },
+};
+
+// ── the flow ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+const Prologue = {
+  live: false, i: -1, M: null, hero: null, partnerHero: null, waitOther: false, otherDone: -1, sendT: 0, other: null, skipHeld: 0,
+  on() { return !!Settings.get('storyPrologue'); },
+  // New Game: the windows first. In co-op the host starts it for both; a guest asks the host
+  begin() {
+    if (Net.guest_ && !Net.applying) { Net.send('ev', { t: 'pro', k: 'req' }); return; }
+    if (Net.host_) Net.send('ev', { t: 'pro', k: 'begin' });
+    this.start();
+  },
+  start() {
+    Menu.close(); Sound.init(); this.live = true; this.i = -1; this.hero = null; this.partnerHero = null; this.otherDone = -1;
+    Game.mode = 'prologue'; Game.state = 'cutscene'; Player.visible = false; Enemies.reset(); Threats.reset(); FX.reset();
+    ProUI.show(true); ProUI.fade(1); ProUI.set('.pu-skip', 'ESC · SKIP THIS MEMORY', true);
+    this.keys = (e) => { if (!this.live) return; if (e.code === 'Escape' && Game.state === 'cutscene') { e.preventDefault(); e.stopPropagation(); this.skip(); } };
+    addEventListener('keydown', this.keys, true);
+    this.go(0);
+  },
+  // a memory's start: under black, the set built, the date stamped, then the picture fades up
+  go(i) {
+    this.leave(); this.i = i; const def = MEMORIES[i]; if (!def) return this.finish();
+    const M = this.M = { def, t: 0, root: new THREE.Group(), O: new V3(0, 400, 0), kids: [], extras: [], done: false, doneT: 0, f: {} };
+    R.scene.add(M.root); ProUI.fade(1); ProUI.set('.pu-line', ''); ProUI.set('.pu-prompt', ''); ProUI.boot(''); ProUI.set('.pu-stamp', '');
+    Cam.cine = null; Game.state = 'cutscene'; Player.visible = false; Input.clear();
+    if (def.place) { World.load(TOMBAUGH.find((p) => p.id === def.place)); }
+    def.enter(M, this);
+    if (def.stamp) setTimeout(() => { if (this.M === M) ProUI.set('.pu-stamp', def.stamp(this.hero || 'vee'), true); }, 400);
+    setTimeout(() => { if (this.M === M) ProUI.fade(0); }, def.fadeIn ?? 500);
+    if (def.song && Music.playing !== def.song) Music.play(def.song); // (the same tune carries on between memories of one age)
+  },
+  leave() {
+    const M = this.M; if (!M) return; this.M = null;
+    if (M.def.leave) M.def.leave(M, this);
+    for (const k of M.kids) k.dispose(); for (const x of M.extras) x.dispose(); R.scene.remove(M.root);
+    M.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+    const gl = document.getElementById('gl'); gl.style.filter = ''; gl.style.transform = '';
+    ProUI.letterbox(false);
+  },
+  kid(M, hero, age, o) { const k = new Kid(hero, age, o); M.kids.push(k); return k; },
+  extra(M, build, o) { const x = new Extra(build, o); M.extras.push(x); return x; },
+  // the other child: the partner's, driven by the link in co-op; the memory's own script in solo
+  get coop() { return Net.connected; },
+  otherHero() { return this.hero === 'clyde' ? 'vee' : 'clyde'; },
+  // done: this player's part of the memory is over. Solo: on to the next. Co-op: wait for the partner, then the host moves both on
+  done() {
+    const M = this.M; if (!M || M.done) return; M.done = true; M.doneT = 0;
+    if (!this.coop) return;
+    Net.send('ev', { t: 'pro', k: 'done', i: this.i });
+  },
+  tick(dt) {
+    if (!this.live) return;
+    const M = this.M; if (!M) return;
+    M.t += dt; if (Game.state === 'cutscene') Time.real += dt; // (the bodies' cloth and hair run on Time.real, which only a fight's tick moves)
+    M.def.tick(M, dt, this);
+    for (const k of M.kids) k.update(dt);
+    for (const x of M.extras) x.update(dt);
+    if (Game.state === 'cutscene') { World.update(dt, 0.3); FX.update(dt, dt); FX.realTick(dt); Cam.update(dt, null); Music.update(); }
+    if (M.def.song && !Music.playing) Music.play(M.def.song);
+    if (typeof TownArt !== 'undefined' && World.layout && World.layout.kind === 'campaign') TownArt.tick(M.def.clock || 0);
+    // the link: my child's place, ~15 times a second
+    if (this.coop && M.me) { this.sendT -= dt; if (this.sendT <= 0) { this.sendT = 1 / 15; const k = M.me; Net.send('ev', { t: 'pro', k: 'kid', i: this.i, p: [+k.x.toFixed(3), +k.y.toFixed(3), +k.z.toFixed(3), +k.yaw.toFixed(3), +k.vx.toFixed(2), +k.vz.toFixed(2)], a: M.myAct || '' }); } }
+    if (this.coop && M.other && M.other.net) { const n = M.other.net, o = M.other, kk = 1 - Math.exp(-12 * dt); o.x = lerp(o.x, n[0], kk); o.y = lerp(o.y, n[1], kk); o.z = lerp(o.z, n[2], kk); o.yaw += wrapAngle(n[3] - o.yaw) * kk; o.vx = n[4]; o.vz = n[5]; const v = Math.hypot(o.vx, o.vz); if (v > 0.03) o.runPhase += gaitRate(v / (o.scale * (o.build.th + o.build.sh) / 0.96)) * dt; }
+    if (M.done) {
+      M.doneT += dt;
+      const both = !this.coop || this.otherDone >= this.i;
+      ProUI.set('.pu-wait', this.coop && !both ? 'waiting for your partner…' : '', this.coop && !both);
+      if (both && M.doneT > (M.def.tail ?? 1.2)) { ProUI.fade(1); if (M.doneT > (M.def.tail ?? 1.2) + 1) { if (!this.coop || Net.host_) { this.next(); } } }
+    }
+  },
+  next() { const i = this.i + 1; if (this.coop && Net.host_) Net.send('ev', { t: 'pro', k: 'go', i }); this.go(i); },
+  skip() { const M = this.M; if (!M) return; if (M.def.skip) M.def.skip(M, this); if (!M.done) this.done(); M.doneT = 99; },
+  // the end of the montage: the chapel doors open on Chapel Square at 23:57, and the campaign takes over (no loading, the same set)
+  finish() {
+    this.leave(); this.live = false; removeEventListener('keydown', this.keys, true); ProUI.set('.pu-wait', ''); ProUI.set('.pu-skip', '', false);
+    Player.visible = true; Player.scale = 1; if (this.hero) Player.setHero(this.hero, true);
+    Campaign.start(null, null, true);
+    const P = Player; P.x = -19.5; P.z = 44.5; P.yaw = 1.9; Cam.yaw = P.yaw - Math.PI; Cam.look.set(P.x, 1.3, P.z); Cam.pos.set(P.x - Math.sin(P.yaw) * 4, 2.6, P.z - Math.cos(P.yaw) * 4);
+    setTimeout(() => { ProUI.fade(0); setTimeout(() => ProUI.show(false), 1000); }, 60);
+    Music.stop(4);
+  },
+  // the link (net.js hands every 'pro' message here)
+  net(m) {
+    switch (m.k) {
+      case 'req': if (Net.host_) this.begin(); break;
+      case 'begin': if (Net.guest_) this.start(); break;
+      case 'pick': this.partnerHero = m.h; if (this.M && this.M.def.onPick) this.M.def.onPick(this.M, m.h); break;
+      case 'kid': if (this.M && m.i === this.i && this.M.other) this.M.other.net = m.p, this.M.otherAct = m.a; break;
+      case 'ev': if (this.M && m.i === this.i && this.M.def.onEv) this.M.def.onEv(this.M, m.n, m); break;
+      case 'done': this.otherDone = Math.max(this.otherDone, m.i); break;
+      case 'go': if (Net.guest_) this.go(m.i); break;
+    }
+  },
+  ev(name, o = {}) { if (this.coop) Net.send('ev', { t: 'pro', k: 'ev', i: this.i, n: name, ...o }); },
+};
+
+
+// ── the prologue's own sounds (rule 9: a sound for every action, all synthesized): small, soft, a child's world ───────────────────────
+// Played into the sfx bus (Sound.uiOut, so volume and mute apply), or the music's if that hook isn't there.
+const ProSound = {
+  nz: null,
+  out() { const c = Sound.ctx; if (!c || c instanceof OfflineAudioContext || !Sound.started) return null; return Sound.uiOut ? Sound.uiOut() : Sound.musicIn(); },
+  noise(c) { if (this.nz && this.nz.c === c) return this.nz.b; const b = c.createBuffer(1, c.sampleRate, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.nz = { c, b }; return b; },
+  env(c, dest, t, a, peak, d) { const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); g.connect(dest); return g; },
+  tone(c, dest, t, f, d, peak, type = 'sine', f2 = 0, a = 0.004) { const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); o.connect(this.env(c, dest, t, a, peak, d)); o.start(t); o.stop(t + a + d + 0.05); },
+  hiss(c, dest, t, d, peak, type, f, q = 1, f2 = 0, a = 0.004) { const s = c.createBufferSource(), fl = c.createBiquadFilter(); s.buffer = this.noise(c); fl.type = type; fl.frequency.setValueAtTime(f, t); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + d); fl.Q.value = q; s.connect(fl); fl.connect(this.env(c, dest, t, a, peak, d)); s.start(t, Math.random() * 0.5); s.stop(t + a + d + 0.05); },
+  S: {
+    heart(c, o, t) { for (const [dt, k] of [[0, 1], [0.21, 0.7]]) { ProSound.tone(c, o, t + dt, 62, 0.16, 0.5 * k, 'sine', 40); ProSound.hiss(c, o, t + dt, 0.05, 0.05 * k, 'lowpass', 300); } },
+    boot(c, o, t, n) { ProSound.tone(c, o, t, 1500 + 90 * n, 0.03, 0.05, 'square'); ProSound.tone(c, o, t + 0.035, 2200 + 90 * n, 0.02, 0.025, 'square'); },
+    calib(c, o, t) { ProSound.tone(c, o, t, 523, 1.6, 0.09, 'sine', 0, 0.03); ProSound.tone(c, o, t + 0.12, 784, 1.8, 0.08, 'sine', 0, 0.03); ProSound.tone(c, o, t + 0.24, 1046, 2.2, 0.05, 'triangle', 0, 0.05); },
+    pat(c, o, t, k) { ProSound.hiss(c, o, t, 0.035, 0.05 * k, 'lowpass', 900); ProSound.tone(c, o, t, 140, 0.05, 0.08 * k, 'sine', 90); },
+    plop(c, o, t) { ProSound.tone(c, o, t, 110, 0.14, 0.22, 'sine', 55); ProSound.hiss(c, o, t, 0.09, 0.08, 'lowpass', 700); },
+    thud(c, o, t) { ProSound.tone(c, o, t, 90, 0.22, 0.32, 'sine', 42); ProSound.hiss(c, o, t, 0.12, 0.12, 'lowpass', 600); ProSound.hiss(c, o, t + 0.02, 0.06, 0.04, 'bandpass', 1800, 2); },
+    scribble(c, o, t) { ProSound.hiss(c, o, t, 0.05 + Math.random() * 0.04, 0.035, 'bandpass', 2400 + Math.random() * 1400, 3, 0, 0.01); },
+    bleep(c, o, t) { const f = [880, 1175, 1318, 1568][Math.floor(Math.random() * 4)]; ProSound.tone(c, o, t, f, 0.05, 0.04, 'square'); },
+    rattle(c, o, t) { ProSound.hiss(c, o, t, 0.05, 0.08, 'bandpass', 3400, 8); ProSound.tone(c, o, t, 2100 + Math.random() * 600, 0.06, 0.03, 'sine'); },
+    dump(c, o, t) { ProSound.tone(c, o, t, 70, 0.3, 0.35, 'sine', 38); ProSound.hiss(c, o, t, 0.25, 0.15, 'lowpass', 900); for (let i = 0; i < 16; i++) { const tt = t + 0.04 + i * 0.04 + Math.random() * 0.05, f = 1400 + Math.random() * 2600; ProSound.tone(c, o, tt, f, 0.12, 0.035, 'sine'); ProSound.tone(c, o, tt, f * 2.76, 0.06, 0.012, 'sine'); ProSound.hiss(c, o, tt, 0.03, 0.03, 'highpass', 3000); } },
+    alarm(c, o, t) { for (let i = 0; i < 4; i++) ProSound.tone(c, o, t + i * 0.3, i % 2 ? 660 : 880, 0.26, 0.05, 'triangle'); },
+    whir(c, o, t) { const s = c.createOscillator(), l = c.createOscillator(), lg = c.createGain(), fl = c.createBiquadFilter(); s.type = 'sawtooth'; s.frequency.value = 170; l.frequency.value = 38; lg.gain.value = 26; l.connect(lg); lg.connect(s.frequency); fl.type = 'lowpass'; fl.frequency.value = 900; s.connect(fl); fl.connect(ProSound.env(c, o, t, 0.08, 0.035, 0.5)); s.start(t); l.start(t); s.stop(t + 0.7); l.stop(t + 0.7); },
+    brush(c, o, t) { ProSound.hiss(c, o, t, 0.16, 0.03, 'bandpass', 1300, 1.5, 0, 0.06); },
+    catch(c, o, t) { ProSound.hiss(c, o, t, 0.12, 0.08, 'bandpass', 1600, 1, 600, 0.01); ProSound.tone(c, o, t + 0.03, 150, 0.12, 0.18, 'sine', 90); ProSound.tone(c, o, t + 0.05, 523, 0.9, 0.05, 'sine', 0, 0.02); },
+    ring(c, o, t) { ProSound.tone(c, o, t, 2637, 1.4, 0.05, 'sine', 0, 0.002); ProSound.tone(c, o, t, 3951, 0.7, 0.02, 'sine', 0, 0.002); ProSound.tone(c, o, t + 0.09, 3136, 1.2, 0.025, 'sine', 0, 0.002); },
+    spin(c, o, t) { ProSound.hiss(c, o, t, 1.6, 0.06, 'bandpass', 380, 1.2, 1800, 0.4); },
+    pick(c, o, t) { for (const f of [98, 147, 196]) ProSound.tone(c, o, t, f, 1.8, 0.07, 'triangle', 0, 0.35); ProSound.tone(c, o, t + 0.2, 587, 1.6, 0.03, 'sine', 0, 0.2); },
+    ido(c, o, t) { ProSound.tone(c, o, t, 392, 2.2, 0.05, 'sine', 0, 0.3); ProSound.tone(c, o, t, 587, 2.4, 0.04, 'sine', 0, 0.4); },
+  },
+  last: {},
+  play(name, k = 1, gap = 0.03) {
+    const now = performance.now() / 1000; if (now - (this.last[name] || -9) < gap) return; this.last[name] = now;
+    const fn = this.S[name], o = fn && this.out(); if (!o) return; const c = Sound.ctx;
+    try { fn(c, o, c.currentTime + 0.005, k); } catch (e) { /* a sound that fails stays silent */ }
+    if (Sound.uiOut) setTimeout(() => { try { o.disconnect(); } catch (e) { /* gone */ } }, 3500);
+  },
+};
+
+// ── the camera: a composed shot that follows a point, gliding (no cut whip: cuts happen under black) ─────────────────────────────────────
+function shot(pos, look, k = 2.5, fov = 0, roll = 0) { Cam.cine = { menu: true, k, pos, look, fovAdd: fov, roll }; }
+function cutTo(pos, look) { Cam.pos.copy(pos); Cam.look.copy(look); }
+// the stick, in the shot's own frame: right on screen is right, up is away from the camera
+function stickWorld(scale = 1) { const s = Input.stick(), f = new V3().subVectors(Cam.look, Cam.pos); f.y = 0; f.normalize(); const r = new V3(-f.z, 0, f.x); return [(r.x * s[0] + f.x * s[1]) * scale, (r.z * s[0] + f.z * s[1]) * scale]; }
+// or along a fixed way (a street): up is along (fx, fz), right is its right, whatever the shot's angle
+function stickAxis(fx, fz, scale = 1) { const s = Input.stick(); return [(-fz * s[0] + fx * s[1]) * scale, (fx * s[0] + fz * s[1]) * scale]; }
+const pressed = (...a) => a.some((x) => Input.take(x, 0.2));
+const holding = (...a) => a.some((x) => Input.held(x));
+
+// ── props ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+function glowSprite(color, size, opacity = 1) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.25, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), color, opacity, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); s.scale.setScalar(size); return s; }
+// a wall to draw on (first steps): a canvas the crayon paints, its lines glowing
+function drawWall(M, w, h, x, y, z) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * h / w); const g = c.getContext('2d'); g.lineCap = 'round'; g.lineJoin = 'round';
+  const tex = new THREE.CanvasTexture(c), m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), Lit.track(new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }), 'color'));
+  m.position.set(M.O.x + x, M.O.y + y, M.O.z + z); M.root.add(m);
+  const W = { m, w, h, last: null, col: '#ffb65c', draw(u, v, col = this.col) { const px = u * c.width, py = (1 - v) * c.height; if (this.last) { g.strokeStyle = col; g.lineWidth = 5; g.shadowColor = col; g.shadowBlur = 8; g.beginPath(); g.moveTo(this.last[0], this.last[1]); g.lineTo(px, py); g.stroke(); tex.needsUpdate = true; } this.last = [px, py]; }, lift() { this.last = null; }, at(u, v) { return new V3(M.O.x + x + (u - 0.5) * w, M.O.y + y + (v - 0.5) * h, M.O.z + z + 0.02); } };
+  // a few of hers already there, from before he arrived: a sun, a house, two figures
+  W.col = '#f18b9a'; for (let a = 0; a <= TAU + 0.1; a += 0.3) W.draw(0.18 + 0.06 * Math.cos(a), 0.72 + 0.12 * Math.sin(a)); W.lift(); W.col = '#ffb65c';
+  for (const [u, v] of [[0.62, 0.2], [0.62, 0.45], [0.72, 0.6], [0.82, 0.45], [0.82, 0.2], [0.62, 0.2]]) W.draw(u, v); W.lift();
+  return W;
+}
+// a lit window with the mother in it: her silhouette against the light, in profile, a hand under her belly (sx: which home)
+function windowMat(sx) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 204; const g = c.getContext('2d'), gr = g.createRadialGradient(128, 90, 10, 128, 102, 170);
+  gr.addColorStop(0, '#ffe2b0'); gr.addColorStop(0.6, '#ffb65c'); gr.addColorStop(1, '#a8582a'); g.fillStyle = gr; g.fillRect(0, 0, 256, 204);
+  g.fillStyle = '#120c0c'; g.save(); g.translate(sx < 0 ? 150 : 106, 0); g.scale(sx < 0 ? 1 : -1, 1); // she faces into the room, toward the other home
+  g.beginPath(); g.arc(0, 52, 17, 0, TAU); g.fill(); // the head
+  g.beginPath(); g.moveTo(-8, 66); g.quadraticCurveTo(-24, 74, -24, 110); g.lineTo(-22, 204); g.lineTo(26, 204); g.quadraticCurveTo(30, 170, 44, 150); g.quadraticCurveTo(52, 128, 30, 104); g.quadraticCurveTo(14, 92, 10, 66); g.closePath(); g.fill(); // the body, the belly round
+  g.lineWidth = 9; g.lineCap = 'round'; g.strokeStyle = '#120c0c'; g.beginPath(); g.moveTo(-14, 78); g.quadraticCurveTo(0, 128, 34, 148); g.stroke(); // her arm, the hand under the belly
+  g.restore(); g.fillStyle = 'rgba(20,10,8,.85)'; g.fillRect(126, 0, 4, 204); g.fillRect(0, 100, 256, 4); // the window's cross
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return Lit.track(new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(0.55, 0.55, 0.55) }), 'color');
+}
+// the vending machine (ages 6-8): a lit front of rows, a port at a child's height, a side panel that comes away
+function vendingMachine(M, x, z, yaw) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = yaw; M.root.add(g);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.95, 0.85), SetKit.solid('#2b3644')); body.position.y = 0.975; g.add(body);
+  const front = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.3), SetKit.lit('#7adae6')); front.position.set(-0.05, 1.2, 0.43); g.add(front);
+  for (let r = 0; r < 5; r++) for (let q = 0; q < 4; q++) { const can = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.14, 8), SetKit.lit(['#ffb65c', '#f18b9a', '#ffe8c4', '#ff6a3a'][(r + q) % 4])); can.position.set(-0.32 + q * 0.18, 0.7 + r * 0.24, 0.45); g.add(can); }
+  const port = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.02), SetKit.lit('#ffb65c')); port.position.set(0.38, 0.85, 0.44); g.add(port);
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(0.02, 1.6, 0.75), SetKit.solid('#37465a')); panel.position.set(0.535, 0.95, 0); g.add(panel);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.18), SetKit.lit('#ffe8c4')); sign.position.set(0, 1.82, 0.431); g.add(sign);
+  return { g, panel, front, port, at: (lx, lz) => new V3(x + Math.cos(yaw) * lx + Math.sin(yaw) * lz, 0, z - Math.sin(yaw) * lx + Math.cos(yaw) * lz) };
+}
+// the security drone: a disc with a light under it, a cone on the ground
+function drone(M) {
+  const g = new THREE.Group(); M.root.add(g);
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.12, 16), SetKit.solid('#3a4252')); g.add(disc);
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), SetKit.lit('#ff4a3a')); eye.position.y = -0.08; g.add(eye);
+  for (const s of [-1, 1]) { const rot = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.01, 0.05), SetKit.solid('#8a93a3')); rot.position.set(s * 0.42, 0.08, 0); g.add(rot); }
+  const halo = glowSprite('#ff6a4a', 1.4, 0.8); halo.position.y = -0.1; g.add(halo);
+  return { g, eye, x: 0, y: 0, z: 0 };
+}
+// their robot (14-15): a NieR-ish machine on the brute's own skeleton and swings, so its blows are the brute's, parried the one way
+function robotBody(M) {
+  const metal = SetKit.solid('#59616e'), dark = SetKit.solid('#2a2e36'), g = new THREE.Group(); M.root.add(g);
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 0.8, 14), metal); g.add(torso);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 10, 0, TAU, 0, Math.PI / 2), metal); g.add(head);
+  const eyeM = SetKit.lit('#ffb65c').clone(); const eye = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), eyeM); g.add(eye); Lit.track(eyeM, 'color');
+  const seg = (r, mat) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 8), mat); g.add(m); return m; };
+  const arms = [seg(0.07, dark), seg(0.06, dark), seg(0.07, dark), seg(0.06, dark)], legs = [seg(0.09, dark), seg(0.08, dark), seg(0.09, dark), seg(0.08, dark)];
+  const blades = [0, 1].map(() => { const b = new THREE.Group(); for (let i = 0; i < 3; i++) { const v = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.02, 0.07), metal); v.rotation.y = i * TAU / 3; v.position.set(0, 0, 0); b.add(v); } g.add(b); return b; });
+  const put = (m, a, b) => { placeBetween(m, a, b); m.scale.set(1, a.distanceTo(b), 1); };
+  return { g, eye, update(e, dt) {
+    const J = e.J; torso.position.copy(J.hip).lerp(J.neck, 0.55); torso.quaternion.setFromUnitVectors(new V3(0, 1, 0), J.torsoUp); head.position.copy(J.neck).addScaledVector(J.torsoUp, 0.12); head.quaternion.copy(torso.quaternion);
+    eye.position.copy(head.position).addScaledVector(J.cF, 0.27).addScaledVector(J.torsoUp, 0.1);
+    put(arms[0], J.shR, J.elR); put(arms[1], J.elR, J.haR); put(arms[2], J.shL, J.elL); put(arms[3], J.elL, J.haL);
+    put(legs[0], J.hpR, J.knR); put(legs[1], J.knR, J.ftR); put(legs[2], J.hpL, J.knL); put(legs[3], J.knL, J.ftL);
+    const spin = e.state === 'attack' || e.state === 'windup' ? 26 : 5; blades[0].position.copy(J.haR); blades[1].position.copy(J.haL); blades[0].rotation.y += spin * dt; blades[1].rotation.y -= spin * dt;
+  } };
+}
+
+// ── poses the memories hold ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+const KP = {
+  sit(e, out) { const b = e.build; out.hy = -b.hipH + 0.08; out.fRz = 0.32; out.fLz = 0.3; out.fRy = 0.02; out.fLy = 0.02; out.fRx = 0.16; out.fLx = -0.16; out.lean = 0.05; out.rR = out.rL = b.sw + 0.1; out.aR = 0.9; out.aL = -0.9; out.yR = out.yL = -0.35; },
+  plop(e, out, k) { KP.sit(e, out); out.lean = -0.25 * (1 - k); out.roll = 0.1 * Math.sin(e.time * 9) * (1 - k); },
+  facedown(e, out, k) { const b = e.build; const u = Ease.inCubic(clamp01(k)); out.lean = 1.45 * u; out.hy = -b.hipH * 0.72 * u; out.fRz = -0.15 * u; out.fLz = -0.25 * u; out.fRy = out.fLy = 0.05 * u; out.rR = out.rL = b.sw + 0.2; out.aR = 0.5; out.aL = -0.5; out.yR = out.yL = -0.2 + 0.1 * u; },
+  kneel(e, out) { const b = e.build; out.hy = -b.hipH * 0.45; out.fRz = 0.42; out.fRy = 0; out.fLz = -0.5; out.fLy = 0.02; out.lean = 0.05; out.hdP = -0.25; out.rR = 0.42; out.aR = 0.15; out.yR = -0.28; out.rL = 0.36; out.aL = -0.25; out.yL = -0.3; },
+  carried(e, out) { const b = e.build; out.hy = -b.hipH * 0.12; out.fRz = -0.28; out.fLz = -0.18; out.fRy = 0.42; out.fLy = 0.3; out.lean = -0.1; out.rR = out.rL = 0.22; out.aR = 0.25; out.aL = -0.25; out.yR = out.yL = 0.12; out.hdP = -0.2; },
+  pry(e, out) { const b = e.build; out.lean = 0.25; out.hy = -0.06; out.rR = b.sw + 0.32; out.aR = 0.35 + 0.08 * Math.sin(e.time * 22); out.yR = -0.15; out.rL = b.sw + 0.3; out.aL = 0.05; out.yL = -0.12; out.hdP = 0.2; },
+  type(e, out) { const b = e.build; out.lean = 0.12; out.rR = 0.3; out.aR = 0.35; out.yR = -0.3 + 0.025 * Math.sin(e.time * 17); out.rL = 0.3; out.aL = -0.35; out.yL = -0.3 + 0.025 * Math.sin(e.time * 15 + 1); out.hdP = 0.35; },
+  laugh(e, out) { const b = e.build, k = Math.abs(Math.sin(e.time * 9)); out.lean = 0.18 + 0.1 * k; out.hdP = -0.15 + 0.1 * k; out.hy = -0.02 - 0.02 * k; out.rR = out.rL = b.sw + 0.12; out.aR = 0.8; out.aL = -0.8; out.yR = out.yL = -0.3; },
+  stars(e, out) { out.hdP = -0.75; out.lean = -0.08; },
+};
+
+// ── the memories ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+const DAY = (h, m) => (h * 3600 + m * 60); // a clock on the town's signs (TownArt.tick)
+const MEMORIES = [
+  // ── 0 · the two windows: choosing a window is choosing who you main (Storyboard, "Title Screen") ──
+  { id: 'windows', fadeIn: 200, tail: 0.6,
+    enter(M, Pro) {
+      const O = M.O, K = SetKit; M.f.sel = 0; M.f.picked = null; M.f.T = 0;
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshBasicMaterial({ color: '#0a0b10' })); ground.rotation.x = -Math.PI / 2; ground.position.copy(O); M.root.add(ground);
+      for (const [sx, h] of [[-1, 7.5], [1, 8.2]]) { // two homes across the street: dark faces, one lit window each
+        K.box(M, 6, h, 4, K.solid('#171a22'), sx * 3.6, h / 2, -8); K.box(M, 6.4, 0.3, 4.4, K.solid('#0e1016'), sx * 3.6, h + 0.15, -8);
+        const win = K.box(M, 1.7, 1.35, 0.05, windowMat(sx), sx * 3.6, 4.4, -5.97); M.f[sx < 0 ? 'winL' : 'winR'] = win;
+        const glow = glowSprite('#ffb65c', 5, 0.35); glow.position.set(O.x + sx * 3.6, O.y + 4.4, O.z - 5.8); M.root.add(glow); M.f[sx < 0 ? 'glowL' : 'glowR'] = glow;
+        K.box(M, 1.9, 0.08, 0.2, K.solid('#0e1016'), sx * 3.6, 3.68, -5.9); K.box(M, 0.9, 2.1, 0.05, K.solid('#0c0d12'), sx * 3.6 + sx * -1.6, 1.05, -5.97);
+      }
+      for (let i = 0; i < 18; i++) { const sx = i % 2 ? 1 : -1, h = 10 + (i * 37 % 22); K.box(M, 7, h, 7, K.solid('#0d0f15'), sx * (11 + (i % 3) * 8), h / 2, -14 - Math.floor(i / 2) * 9); if (i % 3 === 0) K.box(M, 0.8, 0.5, 0.05, K.lit(i % 2 ? '#7adae6' : '#ffb65c'), sx * (11 + (i % 3) * 8) - sx * 2, h * 0.6, -10.4 - Math.floor(i / 2) * 9); }
+      const heart = glowSprite('#ffb65c', 46, 0.5); heart.position.set(O.x, O.y + 13, O.z - 140); M.root.add(heart);
+      const core = new THREE.Mesh(new THREE.SphereGeometry(5, 24, 16), K.lit('#ffe8c4')); core.position.copy(heart.position); M.root.add(core);
+      for (const x of [-7, 7]) { K.box(M, 0.12, 5, 0.12, K.solid('#20232c'), x, 2.5, -3); const l = glowSprite('#ffcf86', 2.2, 0.6); l.position.set(O.x + x, O.y + 5.1, O.z - 3); M.root.add(l); }
+      cutTo(new V3(O.x, O.y + 42, O.z + 30), new V3(O.x, O.y + 4, O.z - 8)); ProUI.letterbox(true);
+      try { Input.lock(document.getElementById('gl')); } catch (e) { /* the mouse waits for a click */ }
+    },
+    tick(M, dt, Pro) {
+      const O = M.O, f = M.f, u = Ease.inOutSine(clamp01(M.t / 5.5));
+      // the fall through the dark over Tombaugh, down to one street and two lit windows
+      const pick = f.picked; let pos = new V3(O.x + 0.5 * Math.sin(M.t * 0.3), O.y + lerp(42, 2.2, u), O.z + lerp(30, 9, u)), look = new V3(O.x, O.y + lerp(4, 4.2, u), O.z - 8);
+      if (pick) { f.T += dt; const sx = pick === 'clyde' ? -1 : 1, k = Ease.inCubic(clamp01(f.T / 1.6)); pos = new V3(O.x + sx * 3.6 * k, O.y + lerp(2.2, 4.4, k), O.z + lerp(9, -5.2, k)); look = new V3(O.x + sx * 3.6, O.y + 4.4, O.z - 8); if (f.T > 1.1) ProUI.fade(1); if (f.T > 1.2 && !M.done) Pro.done(); }
+      shot(pos, look, pick ? 6 : 3, -6);
+      if (M.t > 4.6 && !pick) {
+        const st = Input.stick(); if (Math.abs(st[0]) > 0.5 && !f.stickHeld) { f.sel = st[0] < 0 ? 0 : 1; f.stickHeld = true; ProSound.play('boot', 2); } if (Math.abs(st[0]) < 0.3) f.stickHeld = false;
+        if (Input.take('camL', 0.3)) f.sel = 0; if (Input.take('camR', 0.3)) f.sel = 1;
+        const want = f.sel ? 'vee' : 'clyde', taken = Pro.partnerHero;
+        if (taken === want) f.sel = 1 - f.sel;
+        const ch = f.sel ? 'vee' : 'clyde';
+        ProUI.q('.pu-pick').classList.add('on'); const L = ProUI.q('.pu-pick .l'), Rr = ProUI.q('.pu-pick .r'); L.textContent = '/home/clyde'; Rr.textContent = '/home/vee';
+        L.className = 'l' + (ch === 'clyde' ? ' sel' : '') + (taken === 'clyde' ? ' taken' : ''); Rr.className = 'r' + (ch === 'vee' ? ' sel' : '') + (taken === 'vee' ? ' taken' : '');
+        ProUI.set('.pu-prompt', Touch.on ? 'STICK · TAP · CHOOSE' : `${Input.label('left')} ${Input.label('right')} · ${Input.label('attack')} · CHOOSE`);
+        f.winL.material.color.setScalar(ch === 'clyde' ? 1.25 : 0.55); f.winR.material.color.setScalar(ch === 'vee' ? 1.25 : 0.55); f.glowL.material.opacity = ch === 'clyde' ? 0.6 : 0.2; f.glowR.material.opacity = ch === 'vee' ? 0.6 : 0.2;
+        if (pressed('attack', 'jump', 'use', 'parry') || (Touch.on && Input.take('attack', 0.3))) {
+          if (Pro.coop && taken === ch) return; f.picked = ch; Pro.hero = ch; Player.setHero(ch, true); Net.send('ev', { t: 'pro', k: 'pick', h: ch }); ProUI.q('.pu-pick').classList.remove('on'); ProUI.set('.pu-prompt', ''); ProSound.play('pick');
+        }
+      }
+    },
+    onPick(M, h) { if (M.f.picked === h && Net.guest_) { const o = h === 'clyde' ? 'vee' : 'clyde'; M.f.picked = o; Prologue.hero = o; Player.setHero(o, true); Net.send('ev', { t: 'pro', k: 'pick', h: o }); } },
+    skip(M, Pro) { if (!M.f.picked) { const ch = Pro.partnerHero === 'clyde' ? 'vee' : Pro.partnerHero === 'vee' ? 'clyde' : (Settings.get('hero') || 'vee'); M.f.picked = ch; Pro.hero = ch; Player.setHero(ch, true); Net.send('ev', { t: 'pro', k: 'pick', h: ch }); } },
+  },
+  // ── 1 · birth: the implant's first boot, upside down and grey; find her face and hold it (Storyboard, "Birth") ──
+  { id: 'birth', fadeIn: 700, tail: 1.6, song: 'lullaby',
+    stamp: (h) => (h === 'clyde' ? '7735-09-14 03:12:07' : '7735-06-30 22:47:51') + ' · TOMBAUGH · BIRTH',
+    enter(M, Pro) {
+      const O = M.O, K = SetKit, he = Pro.hero === 'clyde', f = M.f;
+      K.room(M, 9, 4, 9, he ? '#08070a' : '#07080b');
+      K.box(M, 2.2, 0.08, 0.06, K.lit(he ? '#ffb060' : '#f18b9a'), -1.2, 3.2, -4.45); K.box(M, 0.06, 1.4, 0.06, K.lit(he ? '#ff8a3a' : '#7adae6'), 3.6, 2.2, -4.45);
+      K.box(M, 2.0, 0.5, 0.8, K.solid('#121016'), -0.6, 0.25, 0); // the bench she sits on
+      const pod = new THREE.Group(); pod.position.set(O.x + 1.0, O.y + 0.55, O.z + 0.15); M.root.add(pod);
+      const shell = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.55, 6, 14), K.solid('#1a1820')); shell.rotation.z = Math.PI / 2; pod.add(shell);
+      const seam = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.012, 6, 32), new THREE.MeshBasicMaterial({ color: '#ffb060' })); seam.rotation.y = Math.PI / 2; seam.position.x = 0.12; pod.add(seam);
+      const lid = new THREE.Group(); lid.position.set(0, 0.32, 0); pod.add(lid);
+      const lidM = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.9, 16, 1, true, 0, Math.PI), new THREE.MeshBasicMaterial({ color: '#24212c', side: THREE.DoubleSide })); lidM.rotation.z = Math.PI / 2; lidM.position.y = -0.32; lid.add(lidM);
+      const glow = glowSprite('#ffd9a0', 1.6, 0); pod.add(glow);
+      const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.9, 6), K.solid('#2a2630')); cable.rotation.z = Math.PI / 2 - 0.25; cable.position.set(O.x + 0.4, O.y + 0.75, O.z + 0.15); M.root.add(cable);
+      Object.assign(f, { pod, seam, lid, glow, vy: 0, vp: 0, gaze: 0, cal: 0, pov: false, nLines: 0 });
+      f.mom = Pro.extra(M, he ? 'player' : 'dancer', { x: O.x - 0.6, y: O.y + 0.05, z: O.z - 0.05, yaw: Math.PI / 2 + 0.2, rim: he ? '#ffd9c0' : '#ffc8d0' });
+      f.dad = Pro.extra(M, he ? 'ronin' : 'gunner', { x: O.x - 0.9, y: O.y, z: O.z - 0.9, yaw: Math.PI / 2 + 0.5, rim: he ? '#cfe0ff' : '#d8f0e0' });
+      f.mom.hold(PD({ hy: -0.5, lean: -24, hdP: 8, rR: 0.32, aR: 40, yR: -0.2, rL: 0.3, aL: -30, yL: -0.25, fRx: 0.16, fRz: 0.5, fLx: -0.16, fLz: 0.45 }));
+      f.dad.hold(PD({ hy: -0.02, lean: 10, hdP: 22, rR: 0.42, aR: 10, yR: 0.05, rL: 0.22, aL: -20, yL: -0.3, fRx: 0.14, fRz: 0.1, fLx: -0.14, fLz: -0.1 }));
+      f.baby = M.me = Pro.kid(M, Pro.hero, 'baby', { x: O.x + 1.0, y: O.y + 0.3, z: O.z + 0.15, yaw: -Math.PI / 2 });
+      f.baby.act = (e, out) => { const b = e.build; out.hy = -b.hipH * 0.55; out.lean = 0.7; out.hdP = 0.4; out.fRz = 0.25; out.fLz = 0.22; out.fRy = out.fLy = 0.12; out.rR = out.rL = 0.12; out.aR = 0.4; out.aL = -0.4; out.yR = out.yL = -0.15; };
+      f.baby.fig.setVisible(false);
+      cutTo(new V3(O.x - 2.0, O.y + 1.25, O.z + 2.6), new V3(O.x + 0.1, O.y + 0.8, O.z)); ProUI.letterbox(true);
+    },
+    tick(M, dt, Pro) {
+      const O = M.O, f = M.f, t = M.t, gl = document.getElementById('gl');
+      if (!f.pov && t > 1.2 && t < 13.5 && pressed('attack', 'jump', 'use', 'parry')) { M.t = 13.5; } // any key: on to the part you play
+      FX.keyLight(O.x - 0.4, O.y + 2.6, O.z + 1.2, 0.9, Pro.hero === 'clyde' ? '#ffb060' : '#ffc0a8');
+      if (t < 6.6 && Math.floor(t * 1.15) !== Math.floor((t - dt) * 1.15)) ProSound.play('heart'); // her heartbeat
+      f.seam.material.color.set(mixHex('#7a4a20', '#ffd27a', 0.5 + 0.5 * Math.sin(t * (t < 8 ? 3 : 9))));
+      if (t < 1.6) shot(new V3(O.x - 2.0, O.y + 1.25, O.z + 2.6), new V3(O.x + 0.1, O.y + 0.8, O.z), 1);
+      else if (t < 6.6) { const u = (t - 1.6) / 5; shot(new V3(O.x - 2.0 + u * 0.5, O.y + 1.25, O.z + 2.6 - u * 0.5), new V3(O.x + 0.1, O.y + 0.8, O.z), 1.2, -6); }
+      else if (t < 9.8) { if (!f.c1) { f.c1 = 1; cutTo(new V3(O.x + 1.6, O.y + 1.45, O.z + 2.3), new V3(O.x + 1.0, O.y + 0.6, O.z + 0.15)); } shot(new V3(O.x + 1.4, O.y + 1.45, O.z + 2.0), new V3(O.x + 1.0, O.y + 0.6, O.z + 0.15), 2, -10);
+        if (!f.hissed && t > 8.0) { f.hissed = true; Sound.say('podHiss'); for (let i = 0; i < 12; i++) FX.dust(f.pod.position.x + crand(-0.3, 0.3), f.pod.position.y + 0.3, f.pod.position.z + crand(-0.2, 0.2), 1, { speed: 1.5, up: 1.2, color: '#d8d0c8' }); }
+        if (t > 8.0) { const k = Ease.outCubic(clamp01((t - 8.0) / 1.2)); f.lid.rotation.x = 1.9 * k; f.glow.material.opacity = 0.9 * k; FX.keyLight(f.pod.position.x, f.pod.position.y + 0.6, f.pod.position.z, 1.6 * k, '#ffd9a0'); }
+        if (!f.shown && t > 8.9) { f.shown = true; f.baby.fig.setVisible(true); ProSound.play('calib', 0.5); } }
+      else if (t < 14) { if (!f.c2) { f.c2 = 1; f.lid.rotation.x = 1.9; f.glow.material.opacity = 0.9; f.baby.fig.setVisible(true); cutTo(new V3(O.x + 1.3, O.y + 1.45, O.z + 1.5), new V3(O.x - 0.5, O.y + 1.3, O.z - 0.5)); }
+        shot(new V3(O.x + 1.0, O.y + 1.45, O.z + 1.5), new V3(O.x - 0.5, O.y + 1.3, O.z - 0.5), 1.5, -4);
+        const lift = Ease.inOutSine(clamp01((t - 10.2) / 1.6));
+        if (!f.lifted && t > 10.2) { f.lifted = true; f.dad.hold(PD({ hy: -0.08, lean: 24, hdP: 30, rR: 0.36, aR: 0, yR: 0.05, rL: 0.36, aL: 0, yL: 0.05, fRx: 0.16, fRz: 0.3, fLx: -0.16, fLz: -0.1 }), 0.6); f.mom.hold(PD({ hy: -0.45, lean: 18, hdP: 20, rR: 0.4, aR: 20, yR: 0.1, rL: 0.4, aL: -20, yL: 0.1, fRx: 0.16, fRz: 0.5, fLx: -0.16, fLz: 0.45 }), 0.8); }
+        if (!f.raised && t > 12.2) { f.raised = true; f.dad.hold(PD({ hy: 0.02, lean: -6, hdP: -24, rR: 0.12, aR: 0, yR: 0.55, rL: 0.12, aL: 0, yL: 0.55, fRx: 0.16, fRz: 0.1, fLx: -0.16, fLz: -0.1 }), 0.5); ProSound.play('pick'); }
+        const dJ = f.dad.J, hx = (dJ.haR.x + dJ.haL.x) / 2, hy = (dJ.haR.y + dJ.haL.y) / 2, hz = (dJ.haR.z + dJ.haL.z) / 2;
+        f.baby.x = lerp(f.pod.position.x, hx, lift); f.baby.z = lerp(f.pod.position.z, hz, lift); f.baby.y = lerp(f.pod.position.y - 0.25, hy - 0.2, lift); f.baby.yaw = Math.atan2(f.dad.x - f.baby.x, f.dad.z - f.baby.z);
+        if (t > 12.2 && cchance(dt * 20)) FX.ember(hx + crand(-0.4, 0.4), hy + crand(-0.2, 0.4), hz + crand(-0.4, 0.4), { vy: crand(0.3, 1), life: crand(0.6, 1.4), color: '#ffe2b0' });
+      } else { // ── the baby's eyes: you are the baby. Grey, upside down, shaking: find her face and hold it ──
+        if (!f.pov) { f.pov = true; f.lid.rotation.x = 1.9; f.glow.material.opacity = 0.9; f.dad.hold(PD({ hy: -0.06, lean: 34, hdP: 40, rR: 0.3, aR: 0, yR: -0.05, rL: 0.3, aL: 0, yL: -0.05, fRx: 0.16, fRz: 0.25, fLx: -0.16, fLz: -0.1 }), 0.4); f.mom.hold(PD({ hy: -0.15, lean: 20, hdP: 28, rR: 0.3, aR: 40, yR: 0, rL: 0.3, aL: -40, yL: 0, fRx: 0.16, fRz: 0.3, fLx: -0.16, fLz: 0.1 }), 0.8); f.mom.x = O.x + 0.55; f.mom.z = O.z + 0.75; f.mom.yaw = Math.PI * 1.15; f.baby.fig.setVisible(false); f.povT = 0; }
+        f.povT += dt; const dJ = f.dad.J; f.baby.x = (dJ.haR.x + dJ.haL.x) / 2; f.baby.y = (dJ.haR.y + dJ.haL.y) / 2 - 0.2; f.baby.z = (dJ.haR.z + dJ.haL.z) / 2;
+        const eye = new V3(f.baby.x, f.baby.y + 0.16, f.baby.z), toDad = new V3().subVectors(f.dad.J.head, eye);
+        if (f.povT < dt * 1.5) { f.vy = Math.atan2(toDad.x, toDad.z); f.vp = Math.atan2(toDad.y, Math.hypot(toDad.x, toDad.z)); }
+        const cal = f.cal, lk = Input.look(dt), st = Input.stick(), free = cal <= 0;
+        if (free) { f.vy += lk[0] - st[0] * 1.6 * dt; f.vp = clamp(f.vp + lk[1] + st[1] * 1.2 * dt, -1.2, 1.3); }
+        const dir = new V3(Math.sin(f.vy) * Math.cos(f.vp), Math.sin(f.vp), Math.cos(f.vy) * Math.cos(f.vp)), toMom = new V3().subVectors(f.mom.J.head, eye).normalize();
+        const on = dir.angleTo(toMom) < 0.2; if (free) f.gaze = clamp(f.gaze + (on ? dt : -dt * 0.4), 0, 1.3);
+        if (free && (f.gaze >= 1.25 || f.povT > 28)) { f.cal = 0.0001; ProSound.play('calib'); }
+        if (!free) f.cal += dt;
+        const k = clamp01(f.cal / 0.9), sh = (1 - k) * (6 - 4 * clamp01(f.gaze)), calK = Ease.inOutSine(k);
+        const look = free ? eye.clone().add(dir) : eye.clone().add(dir.lerp(toMom, calK));
+        Cam.cine = { menu: true, k: 30, pos: eye, look, fovAdd: 12, roll: 0 };
+        FX.keyLight(eye.x, eye.y + 0.4, eye.z, 2.2, '#fff4e8');
+        gl.style.filter = `grayscale(${1 - calK}) contrast(${lerp(1.35 + 0.3 * Math.sin(t * 7), 1, calK)}) brightness(${lerp(1.2, 1, calK)}) blur(${(1 - clamp01(f.povT / 4)) * 2.5 * (1 - calK)}px)`;
+        gl.style.transform = `rotate(${180 * (1 - calK)}deg) translate(${crand(-sh, sh)}px, ${crand(-sh, sh)}px)`;
+        if (free && f.povT > 4 && f.gaze < 0.1) ProUI.set('.pu-prompt', `${Touch.on ? 'DRAG' : 'MOUSE · ' + Input.label('fwd') + Input.label('left') + Input.label('back') + Input.label('right')} · LOOK AROUND`); else ProUI.set('.pu-prompt', '');
+        const bar = Math.round(clamp01(f.gaze / 1.3) * 8), lines = ['NEURAL IMPLANT · FIRMWARE 1.0.0', 'FIRMWARE SIGNED · PLUTO REGIONAL · VALID', 'MOTOR CONTROL ······ CALIBRATING', 'VESTIBULAR ········· ' + (free ? '▓'.repeat(bar) + '░'.repeat(8 - bar) : 'OK'), 'VISION ············· ' + (free ? 'GREYSCALE' : 'COLOUR'), 'HEARING ············ OK', 'KNOWLEDGE BANK ····· 0.0000001 %'];
+        const n = Math.min(lines.length, Math.floor(f.povT / 0.55) + 1); if (n > f.nLines) { f.nLines = n; ProSound.play('boot', n); }
+        ProUI.boot(lines.slice(0, n).join('\n') + (f.cal > 1.1 ? '\n\nHELLO.' : ''));
+        if (f.cal > 3.4) Pro.done();
+      }
+    },
+    leave(M) { ProUI.boot(''); },
+    skip(M) { ProUI.boot(''); },
+  },
+  // ── 2 · first steps: he toddles to her and falls head-first just short; she looks at him, confused (Storyboard, "First Steps") ──
+  // As Clyde you walk (too fast or too sharp a turn and you sit down); as Vee you draw on the wall while he comes. Co-op: each your own.
+  { id: 'steps', fadeIn: 600, tail: 1.4, song: 'lullaby',
+    stamp: () => '7736-10-02 16:20:33 · FIRST STEPS',
+    enter(M, Pro) {
+      const O = M.O, K = SetKit, f = M.f;
+      K.room(M, 10, 3.2, 7, '#0c0a0d', '#141016');
+      const back = new THREE.Mesh(new THREE.PlaneGeometry(10, 3.2), new THREE.MeshBasicMaterial({ color: '#2a1c17' })); back.position.set(O.x, O.y + 1.6, O.z - 3.49); M.root.add(back); // the wall they're seen against: warm, so the children read as shapes
+      const rug = new THREE.Mesh(new THREE.CircleGeometry(1.8, 32), new THREE.MeshBasicMaterial({ color: '#24171a' })); rug.rotation.x = -Math.PI / 2; rug.position.set(O.x - 0.5, O.y + 0.005, O.z + 0.2); M.root.add(rug);
+      K.box(M, 3.2, 0.06, 0.06, K.lit('#ffb060'), -2.2, 2.9, -3.45); K.box(M, 0.9, 1.6, 0.5, K.solid('#18141a'), -4.2, 0.8, -2.9); K.box(M, 0.4, 0.04, 0.3, K.lit('#ffe8c4'), -4.2, 1.62, -2.9);
+      f.wall = drawWall(M, 2.6, 1.05, 1.5, 0.7, -3.48); f.u = 0.4; f.v = 0.4; f.wob = 0; f.fallT = -1; f.turnT = -1; f.plopT = -1;
+      const he = Pro.hero === 'clyde';
+      f.clyde = Pro.kid(M, 'clyde', 'toddler', { x: O.x - 3.2, y: O.y, z: O.z + 1.6, yaw: 1.2, bounds: [O.x - 4.6, O.x + 4.6, O.z - 3.1, O.z + 3.1] });
+      f.vee = Pro.kid(M, 'vee', 'toddler', { x: O.x + 1.5, y: O.y, z: O.z - 2.85, yaw: Math.PI });
+      M.me = he ? f.clyde : f.vee; M.other = he ? f.vee : f.clyde;
+      f.vee.act = (e, out) => { KP.sit(e, out); const T = f.wall.at(f.u, f.v), N = e.J.neck, s = e.scale, ya = e.yaw; let a = wrapAngle(Math.atan2(T.x - N.x, T.z - N.z) - ya); out.aR = clamp(a, -0.6, 1.2); out.rR = Math.min(Math.hypot(T.x - N.x, T.z - N.z) / s, 0.42); out.yR = clamp((T.y - N.y) / s, -0.5, 0.25); out.hdP = 0.15; if (f.turnT >= 0) { const k = Ease.outCubic(clamp01(f.turnT / 0.7)); out.hdY = -1.1 * k; out.cYaw = -0.45 * k; out.roll = 0.18 * k * Math.sin(Math.min(f.turnT, 2.2) * 1.4); out.aR = lerp(out.aR, 0.9, k); out.yR = lerp(out.yR, -0.3, k); } };
+      f.clyde.lookAt = new V3(f.vee.x, f.vee.y + 0.5, f.vee.z);
+      cutTo(new V3(O.x - 1, O.y + 0.8, O.z + 3.6), new V3(O.x - 0.5, O.y + 0.4, O.z - 0.5)); ProUI.letterbox(true);
+    },
+    tick(M, dt, Pro) {
+      const O = M.O, f = M.f, C = f.clyde, V = f.vee, he = Pro.hero === 'clyde', coop = Pro.coop;
+      FX.keyLight(O.x - 0.5, O.y + 2.4, O.z + 0.8, 1.1, '#ffc890'); FX.keyLight(V.x, O.y + 1.2, V.z + 0.3, 0.7, '#ffb65c'); // the room's lamp; the wall's glow on her
+      // the camera: low, at their height, between them; closer when he falls
+      const w = he ? 0.4 : 0.72, mx = lerp(C.x, V.x, w), mz = lerp(C.z, V.z, w), close = f.fallT >= 0 ? Ease.inOutSine(clamp01(f.fallT / 1.2)) : 0; // (the shot leans toward the player's own child)
+      const sep = Math.hypot(C.x - V.x, C.z - V.z);
+      shot(new V3(lerp(mx + 0.2, V.x - 0.7, close), O.y + lerp(0.7, 0.5, close), lerp(mz + 1.5 + Math.min(sep, 4) * 0.45, V.z + 1.6, close)), new V3(lerp(mx, V.x - 0.4, close), O.y + 0.38, mz - 0.4), 2.2, -4);
+      // her crayon: the player's stick (Vee), or a scribble of her own (Clyde's side), or the link (co-op)
+      if (!he) { const st = Input.stick(), mv = Math.hypot(st[0], st[1]) > 0.15; f.u = clamp(f.u + st[0] * 0.4 * dt, 0.05, 0.95); f.v = clamp(f.v + st[1] * 0.4 * dt, 0.08, 0.92); if (f.turnT < 0 && (mv || holding('attack'))) { f.wall.draw(f.u, f.v); ProSound.play('scribble', 1, 0.07); } else f.wall.lift(); M.myAct = `${f.u.toFixed(3)},${f.v.toFixed(3)},${mv || holding('attack') ? 1 : 0}`; if (M.t > 2 && M.t < 7) ProUI.set('.pu-prompt', `${Touch.on ? 'STICK' : 'MOVE'} · DRAW`); else ProUI.set('.pu-prompt', ''); }
+      else if (coop && M.otherAct) { const [u, v, d] = M.otherAct.split(',').map(Number); f.u = u; f.v = v; if (d) f.wall.draw(u, v); else f.wall.lift(); }
+      else if (f.turnT < 0) { const t = M.t * 0.9; f.u = 0.3 + 0.2 * Math.sin(t * 1.3) + 0.08 * Math.sin(t * 4.1); f.v = 0.45 + 0.25 * Math.sin(t * 2.1 + 1); f.wall.draw(f.u, f.v); }
+      // his walk: the player's (Clyde), his own (Vee's side), or the link
+      if (f.fallT < 0) {
+        let wx = 0, wz = 0;
+        if (he) { [wx, wz] = stickWorld(C.walk); if (M.t > 1.5 && M.t < 6 && Math.hypot(wx, wz) < 0.05) ProUI.set('.pu-prompt', `${Touch.on ? 'STICK' : 'MOVE'} · WALK TO HER`); else ProUI.set('.pu-prompt', ''); }
+        else if (!coop && M.t > 2.5) { const to = new V3(V.x - 0.2 - C.x, 0, V.z + 0.5 - C.z), d = to.length(), wig = Math.sin(M.t * 1.7) * 0.5; if (d > 0.01) { to.normalize(); wx = (to.x + to.z * wig) * C.walk * 0.85; wz = (to.z - to.x * wig) * C.walk * 0.85; } if (!f.aiPlop && d < 2.4) { f.aiPlop = true; f.plopT = 0; } }
+        if (!he && coop) { /* the link moves him */ }
+        else if (f.plopT >= 0) { f.plopT += dt; C.step(dt, 0, 0, 10); C.act = (e, out) => KP.plop(e, out, clamp01(f.plopT / 1.3)); if (f.plopT > 1.4) { f.plopT = -1; C.act = null; f.wob = 0; } }
+        else {
+          const v0 = Math.hypot(C.vx, C.vz), y0 = C.yaw; C.step(dt, wx, wz, 3);
+          const v = Math.hypot(C.vx, C.vz), turn = Math.abs(wrapAngle(C.yaw - y0)) / Math.max(dt, 1e-4);
+          if (he) { f.wob = Math.max(0, f.wob + ((v / C.walk) ** 3 * 0.22 + Math.min(turn, 6) * 0.03 + Math.abs(v - v0) / Math.max(dt, 1e-4) * 0.01 - 0.16) * dt); if (f.wob > 1) { f.plopT = 0; ProSound.play('plop'); } }
+          C.sway = Math.sin(C.time * 6.3) * 0.1 * Math.min(1, f.wob + 0.3);
+          if (Math.floor(C.runPhase / Math.PI) !== Math.floor((C.runPhase - 0.3) / Math.PI) && v > 0.1) ProSound.play('pat', 0.8, 0.12);
+        }
+        // the fall: a step from her, he goes head-first (always: the falls are on purpose, a thread through the game)
+        if ((he || !coop) && Math.hypot(V.x - C.x, V.z - C.z) < 0.9 && f.plopT < 0) { f.fallT = 0; C.vx = C.vz = 0; Pro.ev('fall'); }
+      }
+      if (f.fallT >= 0) {
+        f.fallT += dt; const k = clamp01(f.fallT / 0.55); C.act = (e, out) => KP.facedown(e, out, k);
+        if (f.fallT < 0.55) { C.x += Math.sin(C.yaw) * 0.5 * dt; C.z += Math.cos(C.yaw) * 0.5 * dt; }
+        if (!f.thud && f.fallT > 0.5) { f.thud = true; ProSound.play('thud'); Cam.addTrauma && Cam.addTrauma(0.08); }
+        if (f.turnT < 0 && f.fallT > 0.9) { f.turnT = 0; }
+      }
+      if (f.turnT >= 0) { f.turnT += dt; V.lookAt = null; if (f.turnT > 2.8) Pro.done(); }
+      C.lookAt = f.fallT < 0 ? new V3(V.x, V.y + 0.5, V.z) : null;
+    },
+    onEv(M, n) { if (n === 'fall' && M.f.fallT < 0) { M.f.fallT = 0; } },
+  },
+  // ── 3 · ages 6-8: the vending machine. Each does their half; it dumps everything; a drone; the first run (Storyboard, "Ages 6-8") ──
+  { id: 'vending', place: 'ring', fadeIn: 700, tail: 1.4, song: 'lullaby', clock: DAY(19, 40),
+    stamp: () => '7742-03-21 19:40:12 · THE LOWER RING',
+    enter(M, Pro) {
+      const f = M.f, he = Pro.hero === 'clyde';
+      f.vm = vendingMachine(M, 8.6, 58, -Math.PI / 2); // against the stalls, facing the street
+      f.portAt = f.vm.at(0.38, 0.75); f.sideAt = f.vm.at(0.95, 0); f.prog = { clyde: 0, vee: 0 }; f.phase = 'work'; f.cans = []; f.dr = drone(M); f.dr.x = 15; f.dr.y = 6; f.dr.z = 48;
+      f.clyde = Pro.kid(M, 'clyde', 'child', { x: 4.2, z: 62.5, yaw: 2.4, world: true }); f.vee = Pro.kid(M, 'vee', 'child', { x: 5.2, z: 63.4, yaw: 2.2, world: true });
+      M.me = he ? f.clyde : f.vee; M.other = he ? f.vee : f.clyde;
+      // his console: a little lit slab in his hand; her screwdriver
+      const con = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, 0.08), SetKit.lit('#7adae6')); M.root.add(con); f.con = con;
+      const drv = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.16, 6), SetKit.lit('#ffe8c4')); M.root.add(drv); f.drv = drv;
+      cutTo(new V3(1.2, 1.6, 66), new V3(7.2, 0.8, 59)); ProUI.letterbox(false);
+    },
+    tick(M, dt, Pro) {
+      const f = M.f, C = f.clyde, V = f.vee, he = Pro.hero === 'clyde', me = M.me, mine = he ? 'clyde' : 'vee', theirs = he ? 'vee' : 'clyde', coop = Pro.coop;
+      FX.keyLight(8.1, 1.4, 58, 1.2, '#7adae6');
+      f.con.position.copy(C.J.haR).addScaledVector(C.J.cF, 0.04); f.con.quaternion.setFromAxisAngle(new V3(0, 1, 0), C.yaw); f.drv.position.copy(V.J.haR); f.drv.quaternion.setFromUnitVectors(new V3(0, 1, 0), V.J.cF);
+      if (f.phase === 'work') {
+        const spot = (who) => (who === 'clyde' ? f.portAt : f.sideAt), k = he ? C : V, sp = spot(mine), d = Math.hypot(k.x - sp.x, k.z - sp.z);
+        // mine: walk to my place, then hold to do my half
+        if (d > 0.45 || f.prog[mine] >= 1) { const [wx, wz] = stickWorld(me.walk); me.step(dt, wx, wz); me.act = null; ProUI.set('.pu-prompt', f.prog[mine] >= 1 ? '' : (he ? 'THE PORT' : 'THE SIDE PANEL') + ' · WALK OVER'); }
+        else { me.step(dt, 0, 0); me.face(f.vm.g.position.x, f.vm.g.position.z, dt); const act = holding('use', 'attack'); me.act = act ? (he ? KP.type : KP.pry) : null; if (act) { f.prog[mine] = Math.min(1, f.prog[mine] + dt / 3.2); if (cchance(dt * (he ? 9 : 14))) ProSound.play(he ? 'bleep' : 'rattle'); } M.myAct = String(f.prog[mine].toFixed(2));
+          ProUI.set('.pu-prompt', `${Touch.on ? 'HOLD' : 'HOLD ' + Input.label('use')} · ${he ? 'BYPASS ' : 'PRY '}${Math.round(f.prog[mine] * 100)}%`); }
+        // theirs: the link, or their own (they walk over and do their half, a little slower)
+        const o = M.other, osp = spot(theirs);
+        if (coop) { f.prog[theirs] = Math.max(f.prog[theirs], +(M.otherAct || 0)); o.act = f.prog[theirs] > 0 && f.prog[theirs] < 1 && Math.hypot(o.x - osp.x, o.z - osp.z) < 0.6 ? (he ? KP.pry : KP.type) : null; }
+        else { const od = Math.hypot(o.x - osp.x, o.z - osp.z); if (od > 0.35 && f.prog[theirs] < 1) { const tx = (osp.x - o.x) / od, tz = (osp.z - o.z) / od; o.step(dt, tx * o.walk * 0.8, tz * o.walk * 0.8); o.act = null; } else { o.step(dt, 0, 0); o.face(f.vm.g.position.x, f.vm.g.position.z, dt); if (M.t > 3 && f.prog[theirs] < 1) { o.act = he ? KP.pry : KP.type; f.prog[theirs] = Math.min(1, f.prog[theirs] + dt / 4.5); } else o.act = null; } }
+        f.vm.panel.position.x = 0.535 + 0.06 * f.prog.vee; f.vm.panel.rotation.y = 0.4 * f.prog.vee * f.prog.vee; f.vm.port.material = SetKit.lit(f.prog.clyde >= 1 ? '#7adae6' : '#ffb65c');
+        shot(new V3(me.x - 3.6, 1.5, me.z + 3.4), new V3((me.x + 8.4) / 2, 0.8, (me.z + 58) / 2), 2.4, -6);
+        if (f.prog.clyde >= 1 && f.prog.vee >= 1) { // it gives: everything onto the pavement, an alarm, a drone out of the market
+          f.phase = 'run'; f.runT = 0; ProUI.set('.pu-prompt', ''); ProSound.play('dump'); ProSound.play('alarm'); Cam.addTrauma && Cam.addTrauma(0.15);
+          for (let i = 0; i < 26; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.14, 8), SetKit.lit(['#ffb65c', '#f18b9a', '#ffe8c4', '#ff6a3a'][i % 4])); m.position.set(8.0, 0.9 + Math.random() * 0.8, 58 + crand(-0.3, 0.3)); M.root.add(m); f.cans.push({ m, vx: crand(-3.5, -1), vy: crand(1, 3.5), vz: crand(-1.5, 1.5), spin: crand(-12, 12) }); }
+          f.vm.front.material = SetKit.lit('#ff4a3a'); C.act = V.act = null;
+        }
+      } else { // the run: down the street, away from the drone, to the arch
+        f.runT += dt; const [wx, wz] = stickWorld(me.run); me.step(dt, wx, wz, 5);
+        const o = M.other; if (!coop) { const tx = me.x + (he ? 1.1 : -1.1), tz = me.z + 0.6, dx = tx - o.x, dz = tz - o.z, dd = Math.hypot(dx, dz); o.step(dt, dd > 0.1 ? dx / dd * Math.min(o.run, dd * 3) : 0, dd > 0.1 ? dz / dd * Math.min(o.run, dd * 3) : 0, 5); }
+        const away = f.runT > 1.6 ? 1 : 0, lead = Math.min(me.z, M.other.z), gone = lead < 14;
+        if (f.runT > 0.8) { const tx = (C.x + V.x) / 2, tz = (C.z + V.z) / 2 + 3.2, sp = gone ? -2 : 2.6; f.dr.x += clamp(tx - f.dr.x, -sp * dt * 2, sp * dt * 2); f.dr.z += gone ? 3 * dt : clamp(tz - f.dr.z, -sp * dt, sp * dt); f.dr.y = damp(f.dr.y, gone ? 7 : 2.6, 2, dt); }
+        f.dr.g.position.set(f.dr.x, f.dr.y + Math.sin(M.t * 3) * 0.08, f.dr.z); FX.keyLight(f.dr.x, f.dr.y - 0.4, f.dr.z, 1.1, Math.sin(M.t * 14) > 0 ? '#ff3a3a' : '#5ab0ff'); f.dr.eye.material.color.set(Math.sin(M.t * 14) > 0 ? '#ff3a3a' : '#5ab0ff'); if (f.runT > 0.8 && !gone) ProSound.play('whir', 1, 0.9);
+        if (away && f.runT < 4.5) ProUI.set('.pu-prompt', `${Touch.on ? 'STICK' : Input.label('fwd')} · RUN`); else ProUI.set('.pu-prompt', '');
+        shot(new V3(me.x + 3.2, 2.3, me.z + 5.2), new V3(me.x - 0.3, 0.7, me.z - 3.5), 3, -2);
+        if (gone && !f.slow) { f.slow = true; f.slowT = 0; }
+        if (f.slow) { f.slowT += dt; if (f.slowT > 1) { C.act = V.act = KP.laugh; } if (f.slowT > 3.2) Pro.done(); }
+      }
+      for (const c of f.cans) { if (c.m.position.y > 0.05 || c.vy > 0) { c.vy -= 9.8 * dt; c.m.position.x += c.vx * dt; c.m.position.y = Math.max(0.045, c.m.position.y + c.vy * dt); c.m.position.z += c.vz * dt; c.m.rotation.z += c.spin * dt; if (c.m.position.y <= 0.046 && c.vy < 0) { c.vy = -c.vy * 0.3; c.vx *= 0.6; c.vz *= 0.6; c.spin *= 0.5; if (Math.abs(c.vy) < 0.4) c.vy = 0; } } }
+    },
+    onEv(M, n) { },
+  },
+
+  // ── 4 · ages 14-15: their robot. The first parry in the game, on the real Player and the one parry (Storyboard, "Ages 14-15") ──
+  // The arms are the brute's swings (slow, obvious). Clyde tries to shut it down from his console; Vee cuts it apart. Then they laugh.
+  { id: 'robot', place: 'yard', fadeIn: 700, tail: 1.6, song: 'lullaby_teen', clock: DAY(21, 5),
+    stamp: () => '7749-08-09 21:05:44 · THE SCRAPYARD',
+    enter(M, Pro) {
+      const f = M.f, he = Pro.hero === 'clyde', other = Pro.otherHero();
+      Game.begin(true); Game.mode = 'prologue'; Player.setHero(Pro.hero, true); Player.init(-2.5, 14); Player.y = 0; Player.onGround = true; Player.yaw = Math.PI; Player.visible = true; Cam.yaw = 0; Cam.look.set(-2.5, 1.3, 14); Cam.pos.set(-2.5, 3, 19);
+      // the teenager: a younger body on the real Player for this fight (prologue.js only; the grown one comes back after)
+      f.H = Pro.hero; f.oldFig = Player.fig; const T = kidFigure(Pro.hero, KID_AGES.teen.k); f.teen = T; Player.figs[f.H] = T.fig; Player.fig = T.fig; Player.build = T.build; Player.scale = KID_AGES.teen.s; f.oldFig.setVisible(false);
+      if (Pro.coop && Partner.fig) { f.pOld = Partner.fig; const PT = kidFigure(other, KID_AGES.teen.k); f.pTeen = PT; if (Partner.figs) Partner.figs[other] = PT.fig; Partner.fig = PT.fig; Partner.build = PT.build; Partner.scale = KID_AGES.teen.s; f.pOld.setVisible(false); }
+      else { f.pal = Pro.kid(M, other, 'teen', { x: other === 'clyde' ? -6.5 : 4.5, z: 15, yaw: 2.6, world: true }); M.other = f.pal; }
+      // his console on its stand, at the edge of the clearing
+      f.desk = new THREE.Group(); f.desk.position.set(-6.5, 0, 16.2); M.root.add(f.desk); const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.95, 0.08), SetKit.solid('#3a4252')); leg.position.y = 0.47; f.desk.add(leg); const top = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.04, 0.4), SetKit.solid('#2a2e36')); top.position.y = 0.97; f.desk.add(top); const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.3), SetKit.lit('#7adae6')); scr.position.set(0, 1.2, -0.12); scr.rotation.x = -0.3; f.desk.add(scr); f.scr = scr;
+      f.robot = robotBody(M); f.wake = 0; f.shut = 0; f.parries = Combat.stats.parries; f.hint = 0; f.end = -1;
+      if (!Net.guest_) { const e = Enemies.spawn('brute', 0, 8, { spawn: 'walk', hpMult: 0.5, leash: World.area }); e.cooldown = 3.2; f.eId = e.netId; }
+      ProUI.letterbox(false);
+    },
+    tick(M, dt, Pro) {
+      const f = M.f, he = Pro.hero === 'clyde';
+      if (Player.hp < 25) Player.hp = 25; // a memory isn't a test: nobody dies at fourteen
+      const e = Enemies.list.find((q) => q.type === 'brute') || null;
+      if (e && !e.robot) { e.robot = f.robot; const r0 = e.render; e.render = function () { r0.call(this); this.fig.setVisible(false); }; }
+      if (e) { f.robot.g.visible = true; f.robot.update(e, dt); f.robot.eye.material.color.set(e.state === 'attack' ? '#ff4a2a' : '#ffb65c'); }
+      // the first wind-ups: the parry, named once (the arms are slow and obvious; the first one that rings off is the first parry of the game)
+      if (e && e.alive && e.state === 'attack' && f.hint < 2 && !f.hinting) { f.hinting = true; f.hint++; Prompt.show(`${Touch.on ? 'PARRY' : Input.label('parry')} · PARRY`, { dur: 1.4 }); }
+      if (e && e.state !== 'attack') f.hinting = false;
+      if (Combat.stats.parries > f.parries && !f.firstParry) { f.firstParry = true; setTimeout(() => Prompt.show('That was a parry.', { dur: 2.4 }), 500); }
+      // the other teen: at his console (Vee's side), or circling it, then the cut (Clyde's side)
+      const pal = f.pal;
+      if (pal) {
+        if (pal.hero === 'clyde') { const sp = new V3(-6.5, 0, 16.75), d = Math.hypot(pal.x - sp.x, pal.z - sp.z); if (d > 0.3) { pal.step(dt, (sp.x - pal.x) / d * 1.6, (sp.z - pal.z) / d * 1.6); pal.act = null; } else { pal.step(dt, 0, 0); pal.face(-6.5, 15.8, dt); pal.act = KP.type; } f.shut = Math.min(1, f.shut + dt / 40); }
+        else if (e && e.alive) { const a = M.t * 0.5, tx = e.x + Math.sin(a) * 4.5, tz = e.z + Math.cos(a) * 4.5, dx = tx - pal.x, dz = tz - pal.z, dd = Math.hypot(dx, dz); pal.step(dt, dd > 0.2 ? dx / dd * 2.5 : 0, dd > 0.2 ? dz / dd * 2.5 : 0); pal.lookAt = new V3(e.x, 1.2, e.z);
+          if (e.hp < e.maxHp * 0.4 && !f.cut) { f.cut = 0; } }
+        if (f.cut !== undefined && e && e.alive) { f.cut += dt; const dx = e.x - pal.x, dz = e.z - pal.z, dd = Math.hypot(dx, dz); pal.step(dt, dd > 1.2 ? dx / dd * 9 : 0, dd > 1.2 ? dz / dd * 9 : 0, 12); if (dd < 1.4 && !f.cutDone) { f.cutDone = true; e.takeHit({ dmg: 9999, dir: [dx / dd, dz / dd], power: 2, kind: 'cut' }); } }
+      }
+      f.scr.material.color.set(mixHex('#7adae6', '#ff6a3a', f.shut));
+      if (pal && pal.hero === 'clyde' && f.shut >= 1 && e && e.alive && !Net.guest_) e.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'cut' }); // his shutdown got there first: it powers down
+      // the end: it's in pieces; they look at each other, worried, then laugh
+      if (f.end < 0 && f.eId !== undefined && !e && M.t > 3) f.end = 0;
+      if (f.end < 0 && Net.guest_ && f.seen && !e) f.end = 0; if (e) f.seen = true;
+      if (f.end >= 0) { f.end += dt; if (f.end > 1.2 && pal) { pal.act = KP.laugh; pal.lookAt = new V3(Player.x, 1.4, Player.z); } if (f.end > 4.2) Pro.done(); }
+    },
+    leave(M, Pro) {
+      const f = M.f; for (const e of Enemies.list) if (e.robot) e.alive = false; Enemies.reset();
+      Player.figs[f.H] = f.oldFig; Player.fig = f.oldFig; Player.build = (HEROES[f.H] && HEROES[f.H].build) || BUILD.player; Player.scale = 1; f.teen.fig.dispose();
+      if (f.pOld) { const o = Pro.otherHero(); if (Partner.figs) Partner.figs[o] = f.pOld; Partner.fig = f.pOld; Partner.build = (HEROES[o] && HEROES[o].build) || BUILD.player; Partner.scale = 1; f.pTeen.fig.dispose(); }
+      Game.state = 'cutscene'; Player.visible = false;
+    },
+    skip(M) { },
+  },
+  // ── 5 · ages 18-19: the walk home. Hands that keep touching and pulling apart; he tumbles, she catches his hand; back to back, the stars ──
+  { id: 'walk', place: 'approach', fadeIn: 700, tail: 1.8, song: 'lullaby_teen', clock: DAY(22, 30),
+    stamp: () => '7753-11-30 22:31:05 · THE LONG STREETS',
+    enter(M, Pro) {
+      const f = M.f, he = Pro.hero === 'clyde';
+      f.clyde = Pro.kid(M, 'clyde', 'adult', { x: -0.4, z: 64, yaw: Math.PI, world: true }); f.vee = Pro.kid(M, 'vee', 'adult', { x: 0.4, z: 64, yaw: Math.PI, world: true });
+      M.me = he ? f.clyde : f.vee; M.other = he ? f.vee : f.clyde; f.phase = 'walk'; f.brush = 0; f.nextBrush = 2.5; f.tripZ = 42; f.catch = -1;
+      // their tools: his toolbox, her salvage cutter
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.16), SetKit.solid('#5a3a26')); M.root.add(box); f.box = box;
+      const cut = new THREE.Group(); const h = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.28, 6), SetKit.solid('#2a2630')); h.position.y = -0.1; cut.add(h); const bl = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.62, 0.008), SetKit.lit('#ffcf86')); bl.position.y = -0.55; cut.add(bl); M.root.add(cut); f.cut = cut;
+      // inner hands: his left, her right, reaching out and pulling back (f.brush), then held
+      f.clyde.post = (e, out) => { const k = f.brush; out.aR = lerp(out.aR, 1.85, k); out.rR = lerp(out.rR, e.build.sw + 0.2, k); out.yR = lerp(out.yR, -0.45, k); out.hdY = -0.55 * f.shy; };
+      f.vee.post = (e, out) => { const k = f.brush; out.aL = lerp(out.aL, -1.85, k); out.rL = lerp(out.rL, e.build.sw + 0.2, k); out.yL = lerp(out.yL, -0.45, k); out.hdY = 0.55 * f.shy; };
+      f.shy = 0; cutTo(new V3(2.4, 1.9, 69), new V3(0, 1.2, 62)); ProUI.letterbox(true);
+    },
+    tick(M, dt, Pro) {
+      const f = M.f, C = f.clyde, V = f.vee, he = Pro.hero === 'clyde', me = M.me, o = M.other, coop = Pro.coop;
+      f.box.position.copy(C.J.haL).addScaledVector(new V3(0, -1, 0), 0.12); f.box.quaternion.setFromAxisAngle(new V3(0, 1, 0), C.yaw);
+      f.cut.position.copy(V.J.haR); f.cut.quaternion.setFromAxisAngle(new V3(0, 1, 0), V.yaw); f.cut.rotation.x = 0.25;
+      if (f.phase === 'walk') {
+        const [wx, wz] = stickAxis(0, -1, me.walk); me.step(dt, wx * 0.5 + ((he ? -0.35 : 0.35) - me.x) * 0.8, wz, 4); // (down the middle of the street; the stick only leans)
+        if (!coop) { const side = he ? -0.56 : 0.56, rx = -Math.cos(me.yaw), rz = Math.sin(me.yaw), tx = me.x - rx * side, tz = me.z - rz * side, dx = tx - o.x, dz = tz - o.z, dd = Math.hypot(dx, dz); o.step(dt, dd > 0.05 ? dx / dd * Math.min(o.walk * 1.3, dd * 3) : 0, dd > 0.05 ? dz / dd * Math.min(o.walk * 1.3, dd * 3) : 0, 5); }
+        if (M.t > 1.5 && M.t < 5 && Math.hypot(wx, wz) < 0.05) ProUI.set('.pu-prompt', `${Touch.on ? 'STICK' : Input.label('fwd')} · WALK HOME`); else ProUI.set('.pu-prompt', '');
+        // the hands: every few metres they drift together, touch, and snap apart
+        const moving = Math.hypot(me.vx, me.vz) > 0.4, near = Math.hypot(C.x - V.x, C.z - V.z) < 1.0;
+        f.nextBrush -= moving ? dt : 0; if (f.nextBrush <= 0 && near) { f.brushT = 0; f.nextBrush = 3.5 + Math.random() * 2; }
+        if (f.brushT !== undefined) { f.brushT += dt; const t = f.brushT; f.brush = t < 0.9 ? Ease.inOutSine(t / 0.9) : t < 1.05 ? 1 : Math.max(0, 1 - (t - 1.05) / 0.18); f.shy = t > 1.05 ? Math.max(0, 1 - (t - 1.3) / 1.2) : 0; if (t > 1.0 && !f.touched) { f.touched = true; ProSound.play('brush'); } if (t > 2.6) { f.brushT = undefined; f.touched = false; } }
+        shot(new V3((C.x + V.x) / 2 + 2.2, 1.85, (C.z + V.z) / 2 + 4.4), new V3((C.x + V.x) / 2, 1.15, (C.z + V.z) / 2 - 1.5), 2.2, -4);
+        // the curb: he tumbles. Vee catches his hand: the player's press on her side (late is still a catch, a little clumsier), her own on his
+        if ((he || !coop) && Math.min(C.z, V.z) < f.tripZ && f.catch < 0) { f.phase = 'trip'; f.tripT = 0; f.catch = he || coop ? -1 : 0; Pro.ev('trip'); ProSound.play('pat', 1.6); }
+      } else if (f.phase === 'trip') {
+        f.tripT += dt; const k = clamp01(f.tripT / 0.7), caught = f.catch >= 0;
+        C.act = (e, out) => { kidPose(Object.assign(e, { act: null }), out); e.act = C.act; out.lean = (caught ? lerp(0.9, 0.35, clamp01((f.tripT - f.catch) / 0.5)) : 1.2 * k); out.fRz = 0.45 * k; out.hy = -0.12 * k; out.aR = 0.4; out.rR = 0.45; out.yR = -0.1; };
+        C.step(dt, Math.sin(C.yaw) * 1.4 * (1 - k), Math.cos(C.yaw) * 1.4 * (1 - k)); { const tx = C.x - Math.cos(C.yaw) * 0.55, tz = C.z + Math.sin(C.yaw) * 0.55; if (!coop || !he) V.step(dt, (tx - V.x) * 4, (tz - V.z) * 4, 8); } // (she lunges in beside him for his hand)
+        if (!he && f.catch < 0) { ProUI.set('.pu-prompt', `${Touch.on ? 'TAP' : Input.label('use')} · CATCH HIM`); if (pressed('use', 'attack', 'parry', 'jump')) { f.catch = f.tripT; Pro.ev('catch'); ProUI.set('.pu-prompt', ''); } }
+        if (f.catch < 0 && f.tripT > (he || !coop ? (he && !coop ? 0.35 : 1.2) : 9)) { f.catch = f.tripT; if (!he) Pro.ev('catch'); ProUI.set('.pu-prompt', ''); } // (she always gets him: on his side her own hands; on hers, late is still a catch)
+        if (f.catch >= 0) { f.brush = 1; if (!f.caughtFx) { f.caughtFx = true; ProSound.play('catch'); } }
+        shot(new V3((C.x + V.x) / 2 + 2.4, 1.4, (C.z + V.z) / 2 + 2.8), new V3((C.x + V.x) / 2, 1.0, (C.z + V.z) / 2), 3, -10);
+        if (f.catch >= 0 && f.tripT - f.catch > 1.2) { f.phase = 'freeze'; f.fT = 0; C.act = null; }
+      } else { // they freeze: can't let go, can't look at each other; then back to back, still holding hands, looking at the stars
+        f.fT += dt; f.brush = 1; C.step(dt, 0, 0); V.step(dt, 0, 0);
+        if (f.phase === 'freeze') { f.shy = Math.min(1, f.fT / 0.6); if (f.fT > 2.2) { f.phase = 'stars'; f.sT = 0; f.yaw0 = C.yaw; } }
+        if (f.phase === 'stars') { f.sT += dt; const k = Ease.inOutSine(clamp01(f.sT / 1.4)); C.yaw = f.yaw0 + Math.PI / 2 * k; V.yaw = f.yaw0 - Math.PI / 2 * k; C.post2 = true; for (const K of [C, V]) K.lookAt = new V3(K.x, K.y + 30, K.z - 6); if (f.sT > 6.5) Pro.done(); }
+        const mx = (C.x + V.x) / 2, mz = (C.z + V.z) / 2, up = f.phase === 'stars' ? Ease.inOutSine(clamp01((f.sT - 1.2) / 4.5)) : 0;
+        shot(new V3(mx + lerp(2.6, 0.8, up), lerp(1.5, 0.6, up), mz + lerp(3.2, 3.6, up)), new V3(mx, lerp(1.2, 6.5, up), mz - lerp(0, 6, up)), 1.4, lerp(-6, 4, up)); // (low, looking up past them at the sky)
+      }
+    },
+    onEv(M, n) { const f = M.f; if (n === 'trip' && f.phase === 'walk') { f.phase = 'trip'; f.tripT = 0; f.catch = -1; } if (n === 'catch' && f.catch < 0) f.catch = f.tripT || 0; },
+  },
+
+  // ── 6 · the proposal: on the old honeymoon strip, under the dead LOVE TOWN sign. She kneels; he lifts her and spins her; cut before the kiss ──
+  { id: 'proposal', place: 'strip', fadeIn: 700, tail: 1.2, song: 'lullaby_adult', clock: DAY(23, 10),
+    stamp: () => '7755-01-17 23:10:40 · THE OLD HONEYMOON STRIP',
+    enter(M, Pro) {
+      const f = M.f, he = Pro.hero === 'clyde';
+      f.mark = new V3(0, 0, 57); f.clyde = Pro.kid(M, 'clyde', 'adult', { x: -0.6, z: he ? 44 : 60, yaw: he ? 0 : Math.PI, world: true }); f.vee = Pro.kid(M, 'vee', 'adult', { x: 0.3, z: he ? 57 : 46, yaw: he ? Math.PI : 0, world: true });
+      M.me = he ? f.clyde : f.vee; M.other = he ? f.vee : f.clyde; f.phase = 'come'; f.kneel = -1; f.lift = -1;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.012, 0.003, 6, 16), SetKit.lit('#ffe8c4')); M.root.add(ring); f.ring = ring; const rg = glowSprite('#ffe8c4', 0.18, 0.7); M.root.add(rg); f.rg = rg;
+      const glow = new THREE.Mesh(new THREE.CircleGeometry(0.6, 24), new THREE.MeshBasicMaterial({ color: '#f1b29c', transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false })); glow.rotation.x = -Math.PI / 2; glow.position.set(0, 0.03, 57); M.root.add(glow); f.glow = glow;
+      cutTo(new V3(4, 2.2, 40), new V3(0, 6, 64)); ProUI.letterbox(true);
+    },
+    tick(M, dt, Pro) {
+      const f = M.f, C = f.clyde, V = f.vee, he = Pro.hero === 'clyde', me = M.me, o = M.other, coop = Pro.coop;
+      f.ring.position.copy(V.J.haR).addScaledVector(V.J.cF, 0.03); f.rg.position.copy(f.ring.position); f.rg.visible = f.ring.visible = f.kneel >= 0 && f.lift < 0;
+      f.glow.material.opacity = f.phase === 'come' ? 0.15 + 0.1 * Math.sin(M.t * 3) : 0;
+      if (f.phase === 'come') {
+        const [wx, wz] = stickAxis(0, 1, me.walk); me.step(dt, wx * 0.6, wz, 4);
+        if (!coop) { // the other waits at the mark, facing whoever comes
+          const sp = he ? f.mark : new V3(0, 0, 58.2); const d = Math.hypot(o.x - sp.x, o.z - sp.z); if (d > 0.2) o.step(dt, (sp.x - o.x) / d * o.walk, (sp.z - o.z) / d * o.walk); else { o.step(dt, 0, 0); o.face(me.x, me.z, dt); }
+        }
+        const d = Math.hypot(C.x - V.x, C.z - V.z);
+        shot(new V3((C.x + V.x) / 2 + 3.8, 2.0, Math.min(C.z, V.z) - 5.5), new V3((C.x + V.x) / 2, 4.5, (C.z + V.z) / 2 + 4), 1.8, -2);
+        if (M.t > 1.5 && d > 2.6) ProUI.set('.pu-prompt', `${Touch.on ? 'STICK' : Input.label('fwd')} · ${he ? 'TO HER' : 'TO HIM'}`); else ProUI.set('.pu-prompt', '');
+        if (d < 1.5) { // close: she kneels (her press, or her own on his side)
+          me.step(dt, 0, 0); C.face(V.x, V.z, dt); V.face(C.x, C.z, dt);
+          if (!he) { ProUI.set('.pu-prompt', `${Touch.on ? 'TAP' : Input.label('use')} · KNEEL`); if (pressed('use', 'attack', 'jump')) { f.kneel = 0; f.phase = 'kneel'; Pro.ev('kneel'); ProUI.set('.pu-prompt', ''); } }
+          else if (!coop) { f.wait = (f.wait || 0) + dt; if (f.wait > 0.8) { f.kneel = 0; f.phase = 'kneel'; } }
+        }
+      } else if (f.phase === 'kneel') {
+        f.kneel += dt; C.step(dt, 0, 0); V.step(dt, 0, 0); C.face(V.x, V.z, dt, 4); V.face(C.x, C.z, dt, 4); V.act = KP.kneel; C.lookAt = new V3(V.x, V.y + 0.9, V.z); V.lookAt = new V3(C.x, C.y + 1.6, C.z);
+        if (f.kneel > 0.6 && !f.chimed) { f.chimed = true; ProSound.play('ring'); }
+        shot(new V3((C.x + V.x) / 2 + 2.6, 1.2, (C.z + V.z) / 2 - 2.2), new V3((C.x + V.x) / 2, 1.1, (C.z + V.z) / 2), 2.4, -10);
+        if (he) { if (f.kneel > 1.4) { ProUI.set('.pu-prompt', `${Touch.on ? 'TAP' : Input.label('use')} · LIFT HER`); if (pressed('use', 'attack', 'jump')) { f.lift = 0; f.phase = 'lift'; Pro.ev('lift'); ProUI.set('.pu-prompt', ''); ProSound.play('spin'); } } }
+        else if (!coop && f.kneel > 2.4) { f.lift = 0; f.phase = 'lift'; ProSound.play('spin'); }
+      } else { // lifted and spun, then set down, foreheads together, noses crossed, about to kiss for the first time: cut
+        f.lift += dt; const L = f.lift, spin = L < 3.2 ? Ease.inOutSine(clamp01(L / 3.2)) * TAU * 1.5 : TAU * 1.5, up = L < 0.4 ? L / 0.4 : L < 3 ? 1 : Math.max(0, 1 - (L - 3) / 0.4);
+        if (f.yaw0 === undefined) { f.yaw0 = C.yaw; }
+        C.step(dt, 0, 0); C.yaw = f.yaw0 + spin; V.act = up > 0.05 ? KP.carried : null; C.act = up > 0.05 ? (e, out) => { const b = e.build; out.rR = out.rL = 0.24; out.aR = 0.35; out.aL = -0.35; out.yR = out.yL = -0.12; out.lean = -0.1; out.hdP = -0.3; } : null;
+        const fx = Math.sin(C.yaw), fz = Math.cos(C.yaw); V.x = C.x + fx * lerp(0.42, 0.3, up); V.z = C.z + fz * lerp(0.42, 0.3, up); V.y = C.y + 0.42 * up; V.yaw = C.yaw + Math.PI; V.vx = V.vz = 0;
+        if (L > 3.4) { C.lookAt = new V3(V.x, V.y + 1.62, V.z); V.lookAt = new V3(C.x, C.y + 1.66, C.z); C.act = (e, out) => { out.lean = 0.18; out.hdP = 0.35; out.rR = out.rL = 0.22; out.aR = 0.3; out.aL = -0.3; out.yR = out.yL = -0.3; }; V.act = (e, out) => { out.lean = 0.12; out.hdP = 0.2; out.rR = out.rL = 0.25; out.aR = 0.4; out.aL = -0.4; out.yR = out.yL = 0.05; }; }
+        shot(new V3(C.x + 2.6, 1.7, C.z - 1.6), new V3(C.x, 1.55, C.z), L > 3.4 ? 1.2 : 2.5, L > 3.4 ? -14 : -6);
+        if (L > 5.2) { ProUI.fade(1); Pro.done(); }
+      }
+    },
+    onEv(M, n) { const f = M.f; if (n === 'kneel' && f.phase === 'come') { f.kneel = 0; f.phase = 'kneel'; } if (n === 'lift' && f.phase !== 'lift') { f.lift = 0; f.phase = 'lift'; } },
+  },
+
+  // ── 7 · the wedding: the aisle, the vows, the priest saying every word as if he means it; out of the doors, and the game begins ──
+  { id: 'wedding', place: 'chapel', fadeIn: 700, tail: 0.01, song: 'lullaby_adult', clock: DAY(23, 41),
+    stamp: () => '7755-04-26 23:41:02 · THE CHAPEL',
+    enter(M, Pro) {
+      const f = M.f, he = Pro.hero === 'clyde', X = -21;
+      f.clyde = Pro.kid(M, 'clyde', 'adult', { x: X - 0.45, z: 38.5, yaw: Math.PI, world: true }); f.vee = Pro.kid(M, 'vee', 'adult', { x: X + 0.45, z: 38.5, yaw: Math.PI, world: true });
+      M.me = he ? f.clyde : f.vee; M.other = he ? f.vee : f.clyde; f.phase = 'aisle'; f.line = -1;
+      f.priest = Pro.extra(M, 'caster', { x: X, z: 13.7, yaw: 0, rim: '#f2e6d0', acc: ['robe'] }); f.priest.hold(PD({ hdP: 8, rR: 0.3, aR: 30, yR: -0.25, rL: 0.3, aL: -30, yL: -0.25 }));
+      for (const [x, z, b, rim] of [[X - 5, 22, 'player', '#ffd9c0'], [X - 6.2, 22, 'ronin', '#cfe0ff'], [X + 5, 22, 'dancer', '#ffc8d0'], [X + 6.2, 22, 'gunner', '#d8f0e0']]) { const p = Pro.extra(M, b, { x, z, yaw: Math.PI, rim }); p.hold(PD({ hy: -0.45, lean: -6, fRz: 0.42, fLz: 0.42, fRx: 0.14, fLx: -0.14, rR: 0.25, aR: 30, yR: -0.42, rL: 0.25, aL: -30, yL: -0.42 })); } // their parents, in the pews
+      // the chapel's end wall for the ceremony (the town's chapel stands open at the altar end): warm stone, a round window, candles
+      { const wall = new THREE.Mesh(new THREE.PlaneGeometry(19.4, 10.6), new THREE.MeshBasicMaterial({ color: '#2b1d16' })); wall.position.set(X, 5.3, 9.9); M.root.add(wall);
+        const rose = new THREE.Mesh(new THREE.CircleGeometry(1.5, 40), SetKit.lit('#ffb65c')); rose.position.set(X, 6.6, 9.92); M.root.add(rose); const rg = glowSprite('#ffb65c', 7, 0.35); rg.position.set(X, 6.6, 10.1); M.root.add(rg);
+        for (let i = 0; i < 8; i++) { const a = i * TAU / 8, bar = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 3), new THREE.MeshBasicMaterial({ color: '#2b1d16' })); bar.position.set(X, 6.6, 9.94); bar.rotation.z = a; M.root.add(bar); }
+        for (const dx of [-1.6, -1.2, 1.2, 1.6]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.3, 8), SetKit.solid('#e8dcc0')); c.position.set(X + dx, 2.15, 12.2); M.root.add(c); const fl = glowSprite('#ffcf86', 0.35, 0.9); fl.position.set(X + dx, 2.36, 12.2); M.root.add(fl); } }
+      f.lines = [['THE PRIEST', 'We are gathered in this house, before God, for Clyde and Vee.'], ['THE PRIEST', 'Do you take each other, in the dark and in the light, for as long as you both shall live?'], ['', ''], ['THE PRIEST', 'Then what God has joined together, let no one put asunder.']];
+      cutTo(new V3(X + 2.2, 2.0, 45), new V3(X, 1.4, 30)); ProUI.letterbox(true);
+    },
+    tick(M, dt, Pro) {
+      const f = M.f, C = f.clyde, V = f.vee, he = Pro.hero === 'clyde', me = M.me, o = M.other, coop = Pro.coop, X = -21;
+      FX.keyLight(X, 3.2, 15.5, 1.4, '#ffc890');
+      const side = (k, sd) => { if (coop && k === o) return; const tx = X + sd * 0.45, dz = me.z - k.z; k.step(dt, (tx - k.x) * 2, k === me ? 0 : clamp(dz * 3, -1.6, 1.6), 5); };
+      if (f.phase === 'aisle') { // down the aisle, side by side
+        const [, wz] = stickWorld(me.walk); me.step(dt, (X + (he ? -0.45 : 0.45) - me.x) * 2, Math.min(0, wz) * (me.z > 16.4 ? 1 : 0), 4); if (me.z < 16.4) { me.z = Math.max(me.z, 16.3); }
+        if (!coop) side(o, he ? 0.45 : -0.45);
+        if (M.t > 1.5 && me.z > 30 && Math.abs(wz) < 0.05) ProUI.set('.pu-prompt', `${Touch.on ? 'STICK' : Input.label('fwd')} · THE AISLE`); else ProUI.set('.pu-prompt', '');
+        shot(new V3(X + 1.6, 1.9, me.z + 5.5), new V3(X, 1.5, me.z - 4), 2, -4);
+        if (me.z <= 16.5 && (coop ? o.z <= 17 : true)) { f.phase = 'vows'; f.vT = 0; f.line = 0; for (const k of [C, V]) { k.vx = k.vz = 0; } }
+      } else if (f.phase === 'vows') {
+        f.vT += dt; C.step(dt, 0, 0); V.step(dt, 0, 0); C.face(X, 13.7, dt, 3); V.face(X, 13.7, dt, 3); C.lookAt = V.lookAt = f.priest.J.head;
+        const L = f.lines[f.line] || null;
+        if (f.line === 2) { // "I do": the player's own words, then the other's
+          ProUI.set('.pu-line', f.said ? (f.said2 ? 'CLYDE · VEE: I do.' : (he ? 'CLYDE' : 'VEE') + ': I do.') : '', !!f.said);
+          if (!f.said) { ProUI.set('.pu-prompt', `${Touch.on ? 'TAP' : Input.label('use')} · I DO`); if (pressed('use', 'attack', 'jump')) { f.said = true; f.saidT = 0; if (f.otherSaid) f.said2 = true; Pro.ev('ido'); ProSound.play('ido'); ProUI.set('.pu-prompt', ''); } }
+          else { f.saidT += dt; if (!coop && f.saidT > 1.1) f.said2 = true; if (f.said2 && f.saidT > 2.6) { f.line = 3; f.vT = 0; } }
+        } else if (L) { ProUI.set('.pu-line', `${L[0]}: ${L[1]}`); if (f.vT > 3.6 + L[1].length * 0.025) { f.line++; f.vT = 0; if (f.line > 3) { f.phase = 'out'; f.oT = 0; ProUI.set('.pu-line', ''); } } }
+        f.priest.hold(PD({ hdP: 4 + 4 * Math.sin(M.t * 2), rR: 0.32, aR: 30 + 8 * Math.sin(M.t * 1.3), yR: -0.18, rL: 0.32, aL: -30, yL: -0.2 }), 0.3);
+        shot(new V3(X + 2.6, 1.7, 19.4), new V3(X - 0.2, 1.5, 14.6), 1.6, -10);
+      } else { // they turn to each other, then back up the aisle; out of the doors, and the game begins
+        f.oT += dt; ProUI.letterbox(false);
+        if (f.oT < 1.6) { C.step(dt, 0, 0); V.step(dt, 0, 0); C.face(V.x, V.z, dt, 4); V.face(C.x, C.z, dt, 4); C.lookAt = new V3(V.x, V.y + 1.6, V.z); V.lookAt = new V3(C.x, C.y + 1.65, C.z); }
+        else { C.lookAt = V.lookAt = null; const [, wz] = stickWorld(me.walk); me.step(dt, (X + (he ? -0.45 : 0.45) - me.x) * 2, Math.max(0, wz), 4); if (!coop) side(o, he ? 0.45 : -0.45);
+          if (f.oT > 2.6 && Math.hypot(me.vx, me.vz) < 0.1) ProUI.set('.pu-prompt', `${Touch.on ? 'STICK' : 'MOVE'} · THE DOORS`); else ProUI.set('.pu-prompt', ''); }
+        shot(new V3(X - 1.4, 1.8, me.z - 4.5), new V3(X, 1.5, me.z + 4), 2, -4);
+        if (me.z > 39.2) { ProUI.set('.pu-prompt', ''); Pro.done(); }
+      }
+    },
+    onEv(M, n) { const f = M.f; if (n === 'ido' && f.said) { f.said2 = true; } else if (n === 'ido') { f.otherSaid = true; } },
+  },
+];
+
+// New Game runs the prologue while its setting is on (menu.js presses Campaign.start(); a save, a checkpoint or exploring goes straight in)
+{ const start0 = Campaign.start; Campaign.start = function (saved = null, exploreId = null, fromPrologue = false) { if (!saved && !exploreId && !fromPrologue && Prologue.on() && !Prologue.live) return Prologue.begin(); return start0.call(this, saved, exploreId); }; }
+// Settings → Story prologue (rule 15: off until it's whole): its row, put in beside "Skip the intro" (index.html stays as it is)
+{ const near = document.getElementById('s-skipintro'), row = near && near.closest('.set');
+  if (row && !document.getElementById('s-prologue')) { const r = document.createElement('div'); r.className = 'set'; r.innerHTML = '<label for="s-prologue">Story prologue</label><div class="ctl"><input type="checkbox" id="s-prologue"></div><p class="d">New Game opens on the two windows and plays the montage, birth to the wedding, before Chapel Square. Work in progress: Esc skips a memory.</p>'; row.after(r); const cb = r.querySelector('input'); cb.checked = !!Settings.get('storyPrologue'); cb.addEventListener('change', () => Settings.set('storyPrologue', cb.checked)); } }
