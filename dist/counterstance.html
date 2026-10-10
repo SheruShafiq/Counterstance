@@ -24215,7 +24215,7 @@ let VS5 = null; // the string's last cut with zanshin in place of the blast (att
   A.vThrustLong = grow(A.thrust, [1.05, 1.85, 1.8, 1]);
   A.vWheelLong = { ...grow(A.wheel, [1.15, 1.7, 1.7, 1]), dur: 0.62, keys: grow(A.wheel, [1.15, 1.7, 1.7, 1]).keys.map((k, i, a) => i === a.length - 1 ? { ...k, t: 0.62 } : k) };
   A.vWheelLong.spin = true; // (the lint: a full turn of the blade is meant)
-  ATTACKS.sFl = { clip: 'vKnife', active: [0.09, 0.6], rehits: [0.2, 0.34, 0.46, 0.55], spin: [0.34, 0.5], range: 1.9, half: 95, dmg: 5, lunge: 5, cancel: 0.62, power: 0.35, stop: 0.02, cut: 0 };
+  ATTACKS.sFl = { snd: 'knifeCut', clip: 'vKnife', active: [0.09, 0.6], rehits: [0.2, 0.34, 0.46, 0.55], spin: [0.34, 0.5], range: 1.9, half: 95, dmg: 5, lunge: 5, cancel: 0.62, power: 0.35, stop: 0.02, cut: 0 };
   ATTACKS.s3L = { ...ATTACKS.s3, clip: 'vThrustLong', range: 5.6, half: 18 };
   ATTACKS.s4L = { ...ATTACKS.s4, clip: 'vWheelLong', range: 3.9, cancel: 0.36 };
   // the pause (a branch of the string, 2026-10-10, the user: "would like to have some variance in it though"): wait a beat after a cut and
@@ -24237,7 +24237,7 @@ let VS5 = null; // the string's last cut with zanshin in place of the blast (att
     K(0.42, PD({ hy: -0.32, hz: 0.36, lean: 34, yaw: 10, cYaw: 6, hdP: 10, hdY: -6, rR: 0.46, aR: 4, yR: -0.18, bY: 0, bP: -3, bR: 90, rL: 0.3, aL: 0, yL: -0.22, grip: 1, fRx: 0.14, fRz: 0.6, fLx: -0.16, fLz: -0.43, bK: 1.6 }), 'linear'), // driving through it
     K(0.66, A.STANCE, 'inOutSine', 0.5),
   ]);
-  ATTACKS.vImpale = { clip: 'vImpale', active: [0.11, 0.44], rehits: [0.2, 0.28, 0.36], range: 4.2, half: 20, dmg: 6, lunge: 0, cancel: 0.5, power: 0.9, carry: true, boost: 20, ghosts: true, guardBreak: true, stop: 0.03, cut: 2 };
+  ATTACKS.vImpale = { snd: 'impaleLunge', clip: 'vImpale', active: [0.11, 0.44], rehits: [0.2, 0.28, 0.36], range: 4.2, half: 20, dmg: 6, lunge: 0, cancel: 0.5, power: 0.9, carry: true, boost: 20, ghosts: true, guardBreak: true, stop: 0.03, cut: 2 };
   // the air string (§11, settled: "the air string that orbits"): the rising cut at katana length, a knife flurry close in (the legs tucked), the
   // split over her head long, the send-off a long thrust; each cut a step round the target (VeeMove.orbit)
   const tuck = (c) => ({ ...c, keys: c.keys.map((k) => ({ ...k, p: P({ fRy: 0.32, fLy: 0.24, fRz: 0.12, fLz: -0.1, hy: Math.max(k.p.hy, -0.06) }, k.p) })) });
@@ -25008,11 +25008,12 @@ const VeeMove = {
   },
   // its drilling, every frame it's in them: the blade turns in its line, sparks off the tip in a ring, a hot streak along the steel
   impaleFx(P, m) {
-    const at = P.attack; if (!at || at.key !== 'vImpale' || !P.J || !(Settings.get('motionFx') > 0)) return;
+    const at = P.attack; if (at && at.key === 'sFl' && (at.rehitN || 0) !== (m.knN || 0)) { m.knN = at.rehitN; Sound.say('knifeCut', { n: m.knN }); } else if (!at || at.key !== 'sFl') m.knN = 0; // (each of the flurry's cuts its own sound)
+    if (!at || at.key !== 'vImpale' || !P.J || !(Settings.get('motionFx') > 0)) return;
     const n = at.rehitN || 0; if (n === (m.impN || 0) || at.t < 0.11) return; m.impN = n;
     const J = P.J, t = J.tip, b = J.bDir; FX.slashLine(J.haR.x, J.haR.y, J.haR.z, t.x, t.y, t.z, { color: '#fff3c8', width: 0.03, life: 0.08 });
     for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + n; FX.spark(t.x, t.y, t.z, b.x * 3 + Math.cos(a) * 4, b.y * 3 + Math.sin(a) * 4, b.z * 3 - Math.cos(a) * 4 * b.x, { color: i % 3 ? COL.gold : '#fff', life: 0.18, grav: 2 }); }
-    FX.star(t.x, t.y, t.z, 0.4, { color: '#fff', life: 0.09 }); Cam.kickDir(b.x, 0, b.z, 0.12);
+    FX.star(t.x, t.y, t.z, 0.4, { color: '#fff', life: 0.09 }); Cam.kickDir(b.x, 0, b.z, 0.12); Sound.say('impaleDrill', { n }); // (its own, the sound session's: FB-508, no shared sounds)
   },
   startThrowC(P) {
     P.state = 'vThrowC'; P.stateT = 0; P.attack = null; P.vGrip = VG.FWD; P.vx *= 0.2; P.vz *= 0.2;
