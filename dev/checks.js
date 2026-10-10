@@ -520,6 +520,12 @@ check('heavy', () => {
   // the meathook pays: a shell on the bite; a shot as he arrives, point blank
   { clear(); P.gun.ammo = 5; const e = still(spawnDummy('ronin', 0, 12)); aimCross(e, 8); tap('KeyX'); let at = false; for (let i = 0; i < 80 && !at; i++) { __run(1 / 60); at = P.heavy.arriveAt > 0 && P.time - P.heavy.arriveAt < 0.05; } const a1 = P.gun.ammo, h0 = e.hp; aimCross(e, 1); tap('Mouse0'); __run(0.3);
     out.push(`the meathook's pay: a shell (5 → ${a1}), the point blank shot took ${Math.round(h0 - e.hp)}`); if (a1 !== 6 || !(h0 - e.hp > 120)) bad.push("the meathook's pay: no shell, or no point blank"); }
+  // the point blank, early (2026-10-10, the user: "the meathook perfect hit is very hard to nail"): a click just before he's there waits
+  // and lands as the point blank; a pump still cycling from a shot on the reel doesn't shut the window (not early: next set to 0.9)
+  for (const early of [true, false]) { clear(); P.gun.ammo = 5; const e = still(spawnDummy('ronin', 0, 14)); aimCross(e, 8); tap('KeyX'); let pb = 0; const orig = Heavy.pointBlank; Heavy.pointBlank = function (...a) { const r = orig.apply(this, a); if (r) pb++; return r; };
+    P.heavy.arriveAt = -9; let shot = false, at = false; for (let i = 0; i < 90 && !at; i++) { __run(1 / 60); if (!shot && P.state === 'meathook' && P.meat && P.meat.armed) { shot = true; if (early) tap('Mouse0'); else P.gun.next = 0.9; } at = P.heavy.arriveAt > 0; }
+    if (!early) { aimCross(e, 1); tap('Mouse0'); } __run(0.35); Heavy.pointBlank = orig;
+    out.push(`the point blank, ${early ? 'a click just before arriving' : 'the pump still cycling, a click on arriving'}: ${pb ? 'landed' : 'MISSED'}`); if (!pb) bad.push(`the point blank: ${early ? 'a click just early' : 'a shot on the reel'} missed it`); }
   // the run: kills chained, in the air and varied, end in a finale (the magazine filled)
   { clear(); let fin = 0; const orig = Heavy.finale; Heavy.finale = function (...a) { fin++; return orig.apply(this, a); };
     for (let i = 0; i < 5; i++) { const e = still(spawnDummy('ronin', 0, 4, 5)); aimCross(e, 4); P.gun.next = 0; if (i % 2) { tap('Space'); __run(0.2); aimCross(e, 2); } tap('Mouse0'); __run(0.4); }
@@ -737,6 +743,32 @@ check('sfx', async () => {
   }
   Settings.v.classicSfx = c0;
   return { ok: !bad.length, data: { sounds: names.length }, detail: `${names.length} actions × New and Classic` + (bad.length ? ' · ' + bad.slice(0, 6).join(', ') : ', all play') };
+});
+
+// ── No sound spam (CS-228, 2026-10-10; the user: "yes do a spam check, cuz audio still cuts out quite often when too much is happening";
+// 2026-10-09 a grip flip fired 'swordFlick' ~30 times a second, an evening's screech). A busy fight, enemies attacking, as Vee, as Vee
+// with her motion pass, as Clyde: no one-shot sound more than 20 times in any second of game time (the busiest on 2026-10-10: 14), and
+// the deliberate hushes reported (silence that would sound like a cutout) ──
+check('soundSpam', () => {
+  const SET = new Set(['init', 'now', 'guard', 'tickAmbience', 'setMuted', 'setVolume', 'setPulse', 'musicIn', 'strainHold', 'slideScrape', 'rushHum', 'diveDrone', 'lift', 'wind', 'grappleReel', 'thunderHum', 'starHum', 'flameBed', 'beamGrind', 'abilityTick', 'gatherStop', 'setAmbience', 'deepPrepare', 'bedPrepare', 'prebake', 'muffle', 'unmuffle', 'restoreMix', 'uiOut', 'pulseClock']);
+  const bad = [], rep = [], m0 = Variant.get('veeMotion');
+  for (const [hero, motion] of [['vee', 'off'], ['vee', 'on'], ['clyde', 'off']]) {
+    if (Variant.defs.veeMotion) Variant.set('veeMotion', motion); else if (motion === 'on') continue;
+    const win = {}, orig = {}; let gt = 0, hush = 0;
+    for (const k of Object.keys(Sound)) { const d = Object.getOwnPropertyDescriptor(Sound, k); if (!d || typeof d.value !== 'function' || k.startsWith('_') || SET.has(k)) continue; const f = orig[k] = d.value;
+      Sound[k] = function (...a) { const n = k === 'say' ? a[0] : k, w = Math.floor(gt); (win[n] ||= {})[w] = (win[n][w] || 0) + 1; if (k === 'hush') hush += a[0] || 0; return f.apply(this, a); }; }
+    try {
+      const P = fresh(); P.setHero(hero, true); __run(0.3);
+      for (let i = 0; i < 8; i++) { const e = Enemies.spawn(['ronin', 'brute', 'dancer', 'ronin'][i % 4], P.x + (i - 4) * 1.6, P.z - 3 - (i % 3) * 2.5, { spawn: 'none' }); e.hp = e.maxHp = 300; }
+      __run(0.3);
+      __run(8, (i) => { gt = i / 60; if (i % 9 === 0) tap('Mouse0'); if (i % 13 === 5) tap('Mouse2'); if (i % 47 === 0) tap('Space'); if (i % 61 === 30) tap('ShiftLeft'); });
+    } finally { for (const k in orig) Sound[k] = orig[k]; }
+    const peaks = Object.entries(win).map(([n, w]) => [n, Math.max(...Object.values(w))]).sort((a, b) => b[1] - a[1]), top = peaks[0] || ['none', 0];
+    for (const [n, pk] of peaks) if (pk > 20) bad.push(`${hero}${motion === 'on' ? '+motion' : ''}: ${n} ${pk}/s`);
+    rep.push(`${hero}${motion === 'on' ? '+motion' : ''} busiest ${top[0]} ${top[1]}/s, hushes ${hush.toFixed(2)} s`);
+  }
+  if (Variant.defs.veeMotion) Variant.set('veeMotion', m0); fresh().setHero('vee', true);
+  return { ok: !bad.length, detail: rep.join(' · ') + (bad.length ? ' · SPAM ' + bad.join(', ') : '') };
 });
 
 // ── The rebuilt sounds (CS-228, 2026-10-09: "THIS, this is the depth I was looking for"; take B picked): every recipe renders with
