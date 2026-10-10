@@ -470,6 +470,10 @@
       <div class="set"><label for="s-dmg">Damage numbers</label><div class="ctl"><input type="checkbox" id="s-dmg"></div></div>
       <div class="set"><label for="s-dmgs">Damage number size</label><div class="ctl"><input type="range" id="s-dmgs" min="0.6" max="2" step="0.05"><output id="o-dmgs"></output></div></div>
       <div class="set"><label for="s-pnum">Damage you take</label><div class="ctl"><input type="checkbox" id="s-pnum"></div><p class="d">A red number over your hero when you're hit.</p></div>
+      <div class="set"><label for="s-huddmg">HUD damage</label><div class="ctl"><input type="checkbox" id="s-huddmg"></div><p class="d">Implant HUD: under 40% health its frames, labels and radar break up; a heal repairs it. Numbers always stay readable.</p></div>
+      <div class="set"><label for="s-hudbeat">HUD on the beat</label><div class="ctl"><input type="checkbox" id="s-hudbeat"></div><p class="d">Implant HUD: panel edges, the radar's sweep and the Weight cells keep the combat pulse's time. Only light moves, never a number.</p></div>
+      <div class="set"><label for="s-hudclear">Counters clear the HUD</label><div class="ctl"><input type="checkbox" id="s-hudclear"></div><p class="d">Implant HUD: for a Counter the panels slide off and its name types out; a hit brings your health straight back.</p></div>
+      <div class="set"><label for="s-uisnd">UI sounds</label><div class="ctl"><input type="checkbox" id="s-uisnd"></div><p class="d">The implant's sounds: menu ticks, a Counter ready, a streak lost, the flatline, a reboot. Per hero: Vee's steel, Clyde's gun.</p></div>
       <div class="set"><label for="s-hints">Control hints</label><div class="ctl"><input type="checkbox" id="s-hints"></div><p class="d">The key reminders along the bottom.</p></div>
       <h4 class="sgrp">Sound</h4>
       <div class="set"><label for="s-vol">Volume</label><div class="ctl"><input type="range" id="s-vol" min="0" max="1" step="0.05"><output id="o-vol"></output></div></div>
@@ -3794,6 +3798,74 @@ Deep.recipe(function (Deep) {
     return finish(room(out, { amt: 0.1, tail: 0.25 }), -6); });
 });
 
+// ── js/deep-ui.js ──
+// ─── Counterstance · the implant's sounds (CS-202, 2026-10-10; js/uisound.js plays them) ──────────────────────────────────────────────────
+// The user: "it'd be nice to have some UI sounds I think"; the family picked with the five implant ideas ("Go for it!"): per hero, on a
+// shared implant base. The menus' base is glass and data (a tiny high tick and a cluster of data grains); in a fight Vee's are her steel
+// (a blade touched, cracked steel crumbling) and Clyde's his gun (the pump racked, a dry click and shells rattling off). The run's end is a
+// flatline: two last heartbeats and a held, beating steel tone; a partner down is static; a reboot is data climbing to a tick. Built the
+// deep kit's way (the sound session's note, 2026-10-10: the user hates "early 2000s nintendo beeps and boops"; no lone clean tone, every
+// layer a material or a texture, different in each ear). All quiet, under the parry.
+
+
+Deep.recipe(function (Deep) {
+  const D = Deep, { rr, canvas, put, putPair, noise, svf, ad, shape, modes, contact, MAT, grains, pebble, crinkle, aeolian, wander, dive, finish } = D;
+  const nrm = (x, pk = 1) => { let m = 0; for (let i = 0; i < x.length; i++) m = Math.max(m, Math.abs(x[i])); if (m > 0) { const g = pk / m; for (let i = 0; i < x.length; i++) x[i] *= g; } return x; };
+  const flat = (bank) => bank.map(([f, d, a]) => [f, d, Math.sqrt(a)]);
+  // the implant's data: a few grains of bright noise, close together (lo..hi the band they sit in)
+  const data = (sec, n, lo, hi) => nrm(grains(sec, n, () => crinkle(rr(0.4, 1), lo, hi), { decay: 2 }));
+  // glass: a tiny hard tick on small, high, short modes
+  const glass = (f0, sec = 0.06) => nrm(modes(contact({ ms: 0.04, hard: 1, rough: 0.5 }), MAT.trinket(f0, 0.22), sec));
+  const thump = (sec, size = 0.5) => nrm(svf(modes(contact({ ms: 3, hard: 0.3, rough: 0.1 }), MAT.body(size, 0.5), sec), { type: 'lp', f: 900, q: 0.6 }));
+
+  // ── the menus: a move and a confirm ──
+  D.def('ui_move', () => { const c = canvas(0.09); putPair(c, () => data(0.05, 6, 6000, 11500), 0, { gain: 0.6, common: 0.3 }); put(c, glass(rr(4400, 5200)), 0.004, { gain: 0.45, pan: rr(-0.2, 0.2) }); return finish(c, -6); });
+  D.def('ui_ok', () => { const c = canvas(0.16); putPair(c, () => data(0.05, 8, 5000, 11000), 0, { gain: 0.55, common: 0.3 }); put(c, glass(rr(4400, 5000)), 0.003, { gain: 0.45 }); put(c, glass(rr(2500, 2900), 0.09), 0.026, { gain: 0.5 }); put(c, thump(0.12, 0.35), 0.024, { gain: 0.3 }); return finish(c, -6); });
+
+  // ── a Counter ready ──
+  // Vee: her blade touched: a flick of air, a light, damped ring of steel, a sparkle on its edge
+  const scrape = (sec, lo, hi) => nrm(shape(svf(noise(sec), { type: 'bp', f: (t) => lo + (hi - lo) * Math.min(1, t / sec), q: 2.2 }), ad(sec, sec * 0.3, sec * 0.6)));
+  const chatter = (sec, f0, n, damp) => nrm(grains(sec, n, () => modes(contact({ ms: rr(0.05, 0.12), hard: 0.95, rough: 0.6 }), flat(MAT.blade(f0 * rr(0.97, 1.03), damp)).filter((m, i) => i % 2 === 0), 0.04).map((v) => v * rr(0.2, 1)), { decay: 1 }));
+  D.def('ui_ready_vee', () => { const c = canvas(0.55); put(c, nrm(aeolian({ dur: 0.1, vmax: 14, low: 0.1 })), 0, { gain: 0.3 });
+    putPair(c, () => scrape(0.12, 4000, 7500), 0.05, { gain: 0.55, common: 0.3 }); putPair(c, () => chatter(0.1, rr(1300, 1500), 14, 0.02), 0.05, { gain: 0.5, common: 0.2 });
+    putPair(c, () => nrm(modes(contact({ ms: 0.06, hard: 0.95, rough: 0.6 }), flat(MAT.blade(rr(950, 1100), 0.05)), 0.3)), 0.15, { gain: 0.35, common: 0.4 });
+    putPair(c, () => data(0.06, 5, 7000, 12000), 0.072, { gain: 0.25, common: 0 }); return finish(c, -6); });
+  // Clyde: the pump racked: back (a slide and a latch), forward (a heavier clack into the receiver)
+  const clack = (f0, w) => nrm(D.mix(D.N(0.1), [modes(contact({ ms: 0.15, hard: 0.85, rough: 0.9 }), MAT.trinket(f0, 0.12), 0.05), 0.55], [modes(contact({ ms: 0.6, hard: 0.6, rough: 0.5 }), MAT.wood(0.35, 0.35), 0.1), w], [nrm(grains(0.03, 8, () => pebble(rr(0.4, 1), 0.05), { decay: 3 })), 0.6]));
+  const slide = (sec) => nrm(shape(svf(noise(sec, 'pink'), { type: 'bp', f: rr(2200, 3200), q: 1.4 }), ad(sec, sec * 0.4, sec * 0.5)));
+  D.def('ui_ready_clyde', () => { const c = canvas(0.32); put(c, slide(0.06), 0, { gain: 0.25, pan: -0.15 }); put(c, clack(rr(1900, 2300), 0.4), 0.05, { gain: 0.6, pan: -0.1 }); put(c, slide(0.05), 0.1, { gain: 0.2, pan: 0.1 }); put(c, clack(rr(1500, 1800), 0.8), 0.15, { gain: 0.85, pan: 0.1 }); return finish(c, -6); });
+
+  // ── a streak lost ──
+  // Vee: cracked steel: a dull, choked tick of the blade, grit crumbling off it, a short fall under it
+  D.def('ui_lost_vee', () => { const c = canvas(0.45); putPair(c, () => nrm(modes(contact({ ms: 0.2, hard: 0.8, rough: 0.6 }), flat(MAT.blade(rr(700, 820), 0.04)), 0.12)), 0, { gain: 0.7, common: 0.4 });
+    putPair(c, () => nrm(grains(0.32, 22, () => pebble(rr(0.3, 1), 0.08), { decay: 4 })), 0.02, { gain: 0.45, common: 0 }); put(c, nrm(dive(0.3, { f0: 900, f1: 180, t: 0.1, tail: 0.15 })), 0.01, { gain: 0.25 }); return finish(c, -6); });
+  // Clyde: the dry click of a dead trigger, then spent shells rattling off
+  D.def('ui_lost_clyde', () => { const c = canvas(0.5); put(c, nrm(modes(contact({ ms: 0.1, hard: 0.9, rough: 0.3 }), MAT.trinket(rr(2600, 3000), 0.12), 0.05)), 0, { gain: 0.7 });
+    putPair(c, () => nrm(grains(0.42, 9, () => D.mix(D.N(0.06), [modes(contact({ ms: 0.08, hard: 0.9, rough: 0.8 }), MAT.trinket(rr(2800, 3600), 0.12), 0.06), rr(0.3, 1)], [pebble(rr(0.5, 1), 0.04), 0.7]), { decay: 3 })), 0.05, { gain: 0.5, common: 0 });
+    put(c, nrm(dive(0.25, { f0: 700, f1: 160, t: 0.08, tail: 0.12 })), 0.01, { gain: 0.2 }); return finish(c, -6); });
+
+  // ── the run's end: two last heartbeats (dark thumps, a tick on each, as the trace draws them), then a held tone that isn't one:
+  // a few close steel modes bowed by noise, beating against each other, fading out ──
+  D.def('ui_flat', () => { const sec = 2.6, c = canvas(sec);
+    for (const [t, g] of [[0.2, 1], [0.46, 0.65]]) { put(c, thump(0.3, 0.6), t, { gain: 0.8 * g }); put(c, glass(rr(3000, 3400), 0.05), t + 0.004, { gain: 0.2 * g }); }
+    const n = D.N(sec), ex = shape(noise(sec, 'pink'), ad(sec, 0.04, 1.7, 0.8)); for (let i = 0; i < D.N(0.75); i++) ex[i] = 0;
+    const bank = []; for (let k = 0; k < 9; k++) bank.push([rr(920, 1090), rr(0.012, 0.03), rr(0.5, 1)]); for (let k = 0; k < 4; k++) bank.push([rr(1900, 2150), 0.012, 0.25]); // (wide bands: a held, buzzing signal, not a sine)
+    putPair(c, () => { const x = shape(svf(noise(sec, 'pink'), { type: 'bp', f: 1000, q: 2.5 }), ad(sec, 0.04, 1.7, 0.8)); for (let i = 0; i < D.N(0.75); i++) x[i] = 0; return nrm(x); }, 0, { gain: 0.35, common: 0.2 });
+    putPair(c, () => { const y = new Float32Array(n); for (const [f, dd, a] of bank) { const w = 2 * Math.PI * f * rr(0.999, 1.001) / D.SR, r = Math.exp(-6.91 / (dd * D.SR)), c1 = 2 * r * Math.cos(w), c2 = -r * r; let y1 = 0, y2 = 0; for (let i = 0; i < n; i++) { const v = a * Math.sin(w) * ex[i] + c1 * y1 + c2 * y2; y2 = y1; y1 = v; y[i] += v; } } for (let i = 0; i < n; i++) y[i] *= 0.7 + 0.3 * Math.abs(Math.sin(Math.PI * 55 * i / D.SR)); return nrm(y); }, 0, { gain: 0.5, common: 0.25 }); // (a mains buzz through it)
+    return finish(c, -6); });
+
+  // ── a partner down: their signal's static, crackle and a breathing hiss (uisound.js repeats it while they're down) ──
+  D.def('ui_static', () => { const sec = 0.9, c = canvas(sec); putPair(c, () => nrm(grains(sec, 70, () => crinkle(rr(0.2, 1), 2000, 9000), { decay: 0 })), 0, { gain: 0.6, common: 0.2 });
+    putPair(c, () => { const w = wander(sec, 11), x = svf(noise(sec), { type: 'bp', f: rr(2600, 3400), q: 0.7 }); for (let i = 0; i < x.length; i++) x[i] *= 0.4 + 0.6 * Math.max(0, w[i]); return nrm(shape(x, ad(sec, 0.08, 0.6, 1))); }, 0, { gain: 0.4, common: 0.3 }); return finish(c, -6); });
+
+  // ── a reboot: data climbing in five clusters, then the base's two ticks and a soft weight ──
+  D.def('ui_reboot', () => { const c = canvas(0.7); for (let k = 0; k < 5; k++) putPair(c, () => data(0.05, 5 + k, 2500 + k * 1600, 4500 + k * 1700), k * 0.075, { gain: 0.35 + k * 0.06, common: 0.3 });
+    put(c, glass(rr(4400, 5000)), 0.42, { gain: 0.5 }); put(c, glass(rr(2500, 2900), 0.1), 0.445, { gain: 0.5 }); put(c, thump(0.2, 0.4), 0.44, { gain: 0.4 }); return finish(c, -6); });
+
+  // ── a repair: data sweeping up, quiet ──
+  D.def('ui_repair', () => { const c = canvas(0.45); putPair(c, () => nrm(grains(0.4, 26, (i, u) => crinkle(rr(0.3, 1), 1800 + u * 7000, 3000 + u * 8000), { decay: 0 })), 0, { gain: 0.6, common: 0.3 }); return finish(c, -6); });
+});
+
 // ── js/music.js ──
 // ─── Counterstance 3D · music ────────────────────────────────────────────────
 // A small synthesised orchestra and a sequencer. It holds no songs right now: the two
@@ -4208,7 +4280,7 @@ const Input = {
 const Settings = {
   DEFAULTS: {
     sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
-    dmgSize: 1, hudScale: 1, hudStyle: 3, hints: true, flashes: 1, inkFrames: true, killFinale: true, strainFx: true, motionFx: 1, posePolish: false, chargeFocus: false, grade: 0.5, parryGlow: 0, parryDarkVee: 0.5, parryDarkClyde: 0, grain: 0, shafts: 1, breakables: true, townLight: 1.2, townGlow: 1, townDestructionFx: 1, rubble: 900, classicSfx: true, bakeSfx: true, silentMutes: false, sfxSpace: 0.3, hero: 'vee', clothSim: true, bodies: 12, speckle: true, decals: 1, perfHud: false, skipIntro: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
+    dmgSize: 1, hudScale: 1, hudStyle: 3, hudDamage: true, hudBeat: true, hudClear: true, uiSounds: true, hints: true, flashes: 1, inkFrames: true, killFinale: true, strainFx: true, motionFx: 1, posePolish: false, chargeFocus: false, grade: 0.5, parryGlow: 0, parryDarkVee: 0.5, parryDarkClyde: 0, grain: 0, shafts: 1, breakables: true, townLight: 1.2, townGlow: 1, townDestructionFx: 1, rubble: 900, classicSfx: true, bakeSfx: true, silentMutes: false, sfxSpace: 0.3, hero: 'vee', clothSim: true, bodies: 12, speckle: true, bodyMarks: 1, decals: 1, perfHud: false, skipIntro: false, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
     touchMode: 0, tScheme: 0, tSize: 1, tOpacity: 0.8, tLook: 1.15, tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true, tVibe: true, renderScale: 0, // touch (touch.js): tScheme 0 modern · 1 classic; renderScale 0 = auto
   },
   v: null,
@@ -16419,6 +16491,7 @@ const HUD = {
   worldKanji(x, y, z, ch, { size = 48, life = 0.3 } = {}) { this.kanjis.push({ x, y, z, ch, size, life, max: life, rot: crand(-0.2, 0.2) }); },
 
   update(dt) {
+    if (typeof UISound !== 'undefined') UISound.watch(); // the implant's sounds, each once (uisound.js)
     this.hpShown = damp(this.hpShown, Player.hp, 20, dt);
     this.hpTrail = this.hpTrail > this.hpShown ? Math.max(this.hpShown, this.hpTrail - dt * 40) : this.hpShown;
     this.streakPop = Math.max(0, this.streakPop - dt * 5);
@@ -16687,7 +16760,7 @@ const HUD = {
       const w = ctx.measureText(n.text).width * Ease.outCubic(clamp01((n.t - 0.05) / 0.22)); ctx.fillRect(cx - w / 2, y + 9 * s, w, 1.5 * s); }); // slid in, and underlined in ink
     ctx.globalAlpha = 1;
     if (Settings.get('hints') && !Touch.on && (pg || (story ? Level.cleared <= 1 : Game.wave <= 3 || Net.connected)) && Game.state === 'play') {
-      ctx.textAlign = 'left'; ctx.font = `${txs(11, s)}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.42)';
+      ctx.textAlign = 'left'; ctx.font = imp ? `600 ${txs(11.5, s)}px ${RJ}` : `${txs(11, s)}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.42)'; // (the implant's face: hudimplant.js)
       const L = (a) => Input.label(a), pad = Input.lastDevice === 'pad';
       const mv = pad ? 'STICKS move · look' : `${L('fwd')}${L('left')}${L('back')}${L('right')} move · mouse look${Input.locked ? '' : ' (click to capture)'}`;
       const lines = pg // short lines, kept in the left column clear of the Weight tally
@@ -16696,7 +16769,7 @@ const HUD = {
         : [`${mv} · ${L('jump')} jump ×2 · ${L('dash')} dash (hold: sprint) · ${L('slide')} slide`, `${L('attack')} attack (hold: draw-cut; beside an opened enemy: finish) · ${L('parry')} parry (hold: guard) · ${L('release')} collect · ${L('lock')} lock`];
       lines.push(`${L('ability')} tap: ability · hold: choose · ${L('use')} hold: pour more`);
       if (this.code) { const out = [], maxW = W * 0.3; for (const ln of lines) { let cur = ''; for (const part of ln.split(' · ')) { const t = cur ? cur + ' · ' + part : part; if (cur && ctx.measureText(t).width > maxW) { out.push(cur); cur = part; } else cur = t; } out.push(cur); } lines.length = 0; lines.push(...out); } // kept to the left third, clear of the Weight meter
-      lines.forEach((ln, i) => ctx.fillText(ln, 34 * s, imp ? 152 * s + i * 17 * s : Hb - 24 * s - (lines.length - 1 - i) * 17 * s)); // (under the vitals in the implant: Weight has the bottom left)
+      lines.forEach((ln, i) => ctx.fillText(ln, 34 * s, imp ? (Net.connected ? 196 : 152) * s + i * 17 * s : Hb - 24 * s - (lines.length - 1 - i) * 17 * s)); // (under the vitals in the implant: Weight has the bottom left)
     }
     // the duel: his resolve along the bottom
     const boss = story && Level.boss;
@@ -16726,7 +16799,7 @@ const HUD = {
     this.drawAltimeter(ctx, W, H, s);
     const hd = Player.def; if (hd.hud) hd.hud(ctx, W, Hb, s, proj); // the hero's own (Clyde's rounds and reload)
     if (line && Game.state === 'play') this.cStatus(ctx, W, H, s);
-    if (imp && Game.state === 'play') this.iDraw(ctx, W, H, s, proj);
+    if (imp && Game.state === 'play') this.iDraw(ctx, W, H, s, proj); else if (imp && (Game.state === 'dead' || Game.state === 'deadmenu')) { this.cv.lwasDead = true; this.iFlat(ctx, W, H, s); } // the run's end: a flatline (hudlife.js)
     ctx.restore(); ox = oy = 0; W = W0; H = H0; // back to the whole screen: the crosshair sits at its true middle
     Perf.draw(ctx, s);
     this.drawMove(ctx, W, H, s);
@@ -17098,12 +17171,16 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
   // the frame: skewed, its top right corner cut; a thin edge and a dark glass
   iFrame(ctx, x, y, w, h, s, col, a = 1) {
     const k = h * 0.14, c = 9 * s; ctx.save(); ctx.globalAlpha *= a; ctx.beginPath(); ctx.moveTo(x + k, y); ctx.lineTo(x + w - c, y); ctx.lineTo(x + w, y + c); ctx.lineTo(x + w - k, y + h); ctx.lineTo(x, y + h); ctx.closePath();
-    ctx.fillStyle = 'rgba(2,2,5,0.4)'; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, s); ctx.globalAlpha *= 0.5; ctx.stroke();
-    ctx.globalAlpha /= 0.5; ctx.fillStyle = col; ctx.fillRect(x + k, y - 1 * s, 18 * s, 2 * s); ctx.restore(); // a tab on its top edge
+    const L = this.life, dm = L ? L.dmg : 0, bt = L ? L.beat : 0, f = Math.floor(Time.real * 7 + x * 0.01);
+    ctx.fillStyle = dm > 0.05 && Math.sin(f * 17.3 + y) > 1 - dm * 0.5 ? 'rgba(2,2,5,0.15)' : 'rgba(2,2,5,0.4)'; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, s) * (1 + bt * 0.6);
+    if (dm > 0.05) { const r = (i) => 4 + Math.abs(Math.sin(f * 3.1 + i * 7.7 + y) * 60); ctx.setLineDash([r(1) * s, r(2) * dm * 0.6 * s, r(3) * s, r(4) * dm * s]); }
+    ctx.globalAlpha *= 0.5 + bt * 0.35; ctx.stroke(); ctx.setLineDash([]);
+    ctx.globalAlpha /= 0.5 + bt * 0.35; ctx.fillStyle = col; ctx.fillRect(x + k, y - 1 * s, 18 * s * (1 + bt * 0.5), 2 * s); ctx.restore(); // a tab on its top edge, stretching on the beat
   },
   // text on the lens: red and cyan ghosts, split further toward the screen's edges (the Kiroshi optics) and more when hurt
   iText(ctx, str, x, y, font, col, align, W, k = 1) {
     if (this.tMin) font = font.replace(/([\d.]+)px/, (m, v) => Math.max(+v, this.tMin) + 'px'); // on a phone, no word under the floor
+    if (this.life && this.life.dmg > 0.05) str = this.iCorrupt(str); // broken, its words corrupt (never one with a number in it)
     ctx.font = font; ctx.textAlign = align || 'left'; const d = ((x - W / 2) / W) * 3.4 * k * (1 + this.anim.hurtT * 1.6);
     if (Math.abs(d) > 0.35) { const a0 = ctx.globalAlpha; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a0 * 0.42; ctx.fillStyle = '#ff2848'; ctx.fillText(str, x - d, y); ctx.fillStyle = '#28d8ff'; ctx.fillText(str, x + d, y); ctx.globalAlpha = a0; ctx.globalCompositeOperation = 'source-over'; }
     ctx.fillStyle = col; ctx.fillText(str, x, y); return ctx.measureText(str).width;
@@ -17112,15 +17189,20 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
 
   // ── the whole of it, after the world's marks (hud.js calls it in the fixed HUD) ──
   iDraw(ctx, W, H, s, proj) {
-    const dt = this.step(), boot = this.vis('iboot', Game.state === 'play', dt, 3.5), an = this.anim;
+    const dt = this.step(), boot = this.vis('iboot', Game.state === 'play', dt, 3.5), an = this.anim; this.iLife(dt); // (hudlife.js: damage, the link, the beat, a Counter's clearing)
     ctx.save(); ctx.textBaseline = 'alphabetic';
     if (an.shake > 0.05) ctx.translate((Math.random() - 0.5) * 8 * s * an.shake, (Math.random() - 0.5) * 4 * s * an.shake); // a hit shakes the lens
-    const gun = () => (Player.def && Player.def.name === 'Clyde' ? this.iGun(ctx, W, H, s, dt, boot) : this.iBlade(ctx, W, H, s, dt, boot));
+    // each panel booted one after another (flickering on), and slid off its edge for a Counter: vitals and radar up, Weight and the blade down
+    const bk = (i) => { const b = clamp01(boot * 1.8 - i * 0.2); return b > 0 && b < 1 && Math.random() < 0.25 ? b * 0.35 : b; };
+    const pan = (i, dy, fn) => { const c = this.iClearK(i), b = bk(i) * (1 - c); if (b <= 0.01) return; ctx.save(); if (c > 0) ctx.translate(0, dy * c * 150 * s); fn(b); ctx.restore(); };
+    const gun = (b) => (Player.def && Player.def.name === 'Clyde' ? this.iGun(ctx, W, H, s, dt, b) : this.iBlade(ctx, W, H, s, dt, b));
+    const coop = typeof Partner !== 'undefined' && Partner.net && typeof Net !== 'undefined' && Net.connected;
     if (typeof Touch !== 'undefined' && Touch.on) { // a phone: each panel moved off the thumbs and scaled up (iTouchLay)
       const L = this.iTouchLay(W, H, s);
-      this.iPanel(ctx, L.vitals, () => this.iVitals(ctx, W, H, s, dt, boot)); this.iPanel(ctx, L.radar, () => this.iRadar(ctx, W, H, s, dt, boot));
-      this.iPanel(ctx, L.weight, () => this.iWeight(ctx, W, H, s, dt, boot, proj)); this.iPanel(ctx, L.blade, gun); this.iPanel(ctx, L.notes, () => this.iNotes(ctx, W, H, s, dt));
-    } else { this.iVitals(ctx, W, H, s, dt, boot); this.iRadar(ctx, W, H, s, dt, boot); this.iWeight(ctx, W, H, s, dt, boot, proj); gun(); this.iNotes(ctx, W, H, s, dt); }
+      pan(0, -1, (b) => this.iPanel(ctx, L.vitals, () => this.iVitals(ctx, W, H, s, dt, b))); pan(1, -1, (b) => this.iPanel(ctx, L.radar, () => this.iRadar(ctx, W, H, s, dt, b)));
+      pan(2, 1, (b) => this.iPanel(ctx, L.weight, () => this.iWeight(ctx, W, H, s, dt, b, proj))); pan(3, -1, (b) => this.iPanel(ctx, L.blade, () => gun(b))); pan(4, 0, () => this.iPanel(ctx, L.notes, () => this.iNotes(ctx, W, H, s, dt)));
+    } else { pan(0, -1, (b) => this.iVitals(ctx, W, H, s, dt, b)); if (coop) pan(0, -1, (b) => this.iPartner(ctx, W, H, s, dt, b)); pan(1, -1, (b) => this.iRadar(ctx, W, H, s, dt, b)); pan(2, 1, (b) => this.iWeight(ctx, W, H, s, dt, b, proj)); pan(3, 1, gun); pan(4, 0, () => this.iNotes(ctx, W, H, s, dt)); }
+    this.iLifeOver(ctx, W, H, s); this.iReboot(ctx, W, H, s, boot);
     if (an.hurtT > 0.02) { ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++) { const y = Math.random() * H, h = (2 + Math.random() * 10) * s; ctx.fillStyle = `rgba(255,40,72,${0.12 * an.hurtT})`; ctx.fillRect(0, y, W, h); } ctx.globalCompositeOperation = 'source-over'; } // and tears it with a few bands
     ctx.restore();
   },
@@ -17172,12 +17254,13 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
     const P = Player, pal = this.pal(), now = Time.real, r = 52 * s, cx = W - 34 * s - r + (1 - Ease.outCubic(boot)) * 70 * s, cy = 34 * s + r, RANGE = 32;
     ctx.save(); ctx.globalAlpha = boot;
     ctx.fillStyle = 'rgba(2,2,5,0.42)'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill(); ctx.strokeStyle = pal.main; ctx.lineWidth = Math.max(1, s); ctx.globalAlpha = boot * 0.45; ctx.stroke(); ctx.beginPath(); ctx.arc(cx, cy, r * 0.5, 0, TAU); ctx.stroke(); ctx.globalAlpha = boot;
-    const sw = (now * 1.4) % TAU; { const g = ctx.createConicGradient ? ctx.createConicGradient(sw - 1.1, cx, cy) : null; if (g) { g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.17, pal.back.replace('0.16', '0.5')); g.addColorStop(0.175, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill(); } } // the sweep
+    const Lf = this.life, sw = Settings.get('hudBeat') ? (((Lf.beatN + Lf.phase) / 8) % 1) * TAU : (now * 1.4) % TAU, drop = Lf.dmg > 0.25 && (Math.abs(Math.sin(Math.floor(now * 2.3) * 7919.1)) % 1) < Lf.dmg * 0.7; { const g = ctx.createConicGradient ? ctx.createConicGradient(sw - 1.1, cx, cy) : null; if (g) { g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.17, pal.back.replace('0.16', '0.5')); g.addColorStop(0.175, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill(); } } // the sweep (on the beat: two bars a turn)
     R.camera.getWorldDirection(_iv); const fl = Math.hypot(_iv.x, _iv.z) || 1, fx = _iv.x / fl, fz = _iv.z / fl;
     const dot = (wx, wz, col, size, shape) => { const dx = wx - P.x, dz = wz - P.z, sx = dx * -fz + dz * fx, sy = dx * fx + dz * fz, d = Math.hypot(sx, sy), k = Math.min(1, d / RANGE), a = Math.atan2(sx, sy); const px = cx + Math.sin(a) * k * r * 0.94, py = cy - Math.cos(a) * k * r * 0.94;
       let ang = ((Math.atan2(px - cx, -(py - cy)) - sw) % TAU + TAU) % TAU; const lit = 0.45 + 0.55 * Math.exp(-(TAU - ang) * 1.4); ctx.globalAlpha = boot * (d > RANGE ? 0.5 : lit); ctx.fillStyle = col;
       if (shape) { ctx.beginPath(); ctx.moveTo(px, py - size); ctx.lineTo(px + size, py); ctx.lineTo(px, py + size); ctx.lineTo(px - size, py); ctx.closePath(); ctx.fill(); } else { ctx.beginPath(); ctx.arc(px, py, size, 0, TAU); ctx.fill(); } };
-    for (const e of Enemies.list) if (e.alive) dot(e.x, e.z, e.state === 'attack' ? '#ffffff' : '#ff4f5e', (e.elite ? 3.6 : 2.6) * s * (e.scale || 1), e.boss || (Arcade.boss === e));
+    if (drop) { for (let i = 0; i < 40; i++) { const a = Math.random() * TAU, rr = Math.sqrt(Math.random()) * r; ctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.4})`; ctx.fillRect(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 2 * s, 2 * s); } ctx.globalAlpha = boot; ctx.textBaseline = 'middle'; this.iText(ctx, 'NO SIGNAL', cx, cy, `700 ${10 * s}px ${RJ}`, pal.main, 'center', W); ctx.textBaseline = 'alphabetic'; } // broken: the radar drops out
+    else for (const e of Enemies.list) if (e.alive) dot(e.x, e.z, e.state === 'attack' ? '#ffffff' : '#ff4f5e', (e.elite ? 3.6 : 2.6) * s * (e.scale || 1), e.boss || (Arcade.boss === e));
     if (typeof Partner !== 'undefined' && Partner.here) dot(Partner.x, Partner.z, '#ff8fb0', 3 * s, true);
     ctx.globalAlpha = boot; ctx.fillStyle = pal.text; ctx.beginPath(); ctx.moveTo(cx, cy - 5 * s); ctx.lineTo(cx + 3.5 * s, cy + 4 * s); ctx.lineTo(cx - 3.5 * s, cy + 4 * s); ctx.closePath(); ctx.fill(); // you
     const story = Game.mode === 'story', pg = Game.mode === 'playground', camp = Game.mode === 'campaign', f = story && Level.fight, tx = cx - r - 14 * s;
@@ -17207,7 +17290,7 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
     for (let i = 0; i < Math.max(d, G.top); i++) { // the cells: empty ones dim in their band's colour, full ones lit, a new one flashes in
       const row = i < G.top ? 0 : 1 + Math.floor((i - G.top) / G.top), col = i < G.top ? i : (i - G.top) % G.top, cx = x + col * (G.cw + G.gap), cy = G.y - row * (G.ch + 5 * s), b = FORM_COL[bandOf(i)], full = i < d;
       const age = now - (an.births[i] ?? -9), k = !full ? 1 : age < 0 ? 0 : age < 0.18 ? Ease.outBack(age / 0.18) : 1;
-      ctx.fillStyle = full ? (age < 0.08 ? '#ffffff' : row > 0 ? '#fffbe8' : mixHex(b, '#ffffff', pulse * 0.6)) : 'rgba(255,255,255,0.07)'; if (!full) { ctx.strokeStyle = b; ctx.globalAlpha = v * 0.35; this.iPara(ctx, cx, cy, G.cw, G.ch, 4 * s); ctx.stroke(); ctx.globalAlpha = v; continue; }
+      ctx.fillStyle = full ? (age < 0.08 ? '#ffffff' : row > 0 ? '#fffbe8' : mixHex(b, '#ffffff', Math.max(pulse * 0.6, this.life.beat * 0.3 * Math.exp(-Math.abs(i / G.top - this.life.phase * 2) * 3)))) : 'rgba(255,255,255,0.07)'; if (!full) { ctx.strokeStyle = b; ctx.globalAlpha = v * 0.35; this.iPara(ctx, cx, cy, G.cw, G.ch, 4 * s); ctx.stroke(); ctx.globalAlpha = v; continue; }
       ctx.save(); ctx.translate(cx + G.cw / 2, cy + G.ch); ctx.scale(1, k); ctx.translate(-(cx + G.cw / 2), -(cy + G.ch)); this.iPara(ctx, cx, cy, G.cw, G.ch, 4 * s); ctx.fill(); ctx.restore();
     }
     ctx.textBaseline = 'alphabetic'; forms.forEach((f, i) => { const fx = x + (COUNTER_FORMS[f].debt - 1) * (G.cw + G.gap) + G.cw, on = i === cur, nxt = i === cur + 1, past = i < cur; ctx.fillStyle = FORM_COL[f]; ctx.globalAlpha = v * (on || past ? 1 : nxt ? 0.75 : 0.35); ctx.fillRect(fx + 1 * s, G.y - 3 * s, 1.5 * s, G.ch + 6 * s); }); ctx.globalAlpha = v; // where each Counter begins
@@ -17313,7 +17396,7 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
   },
   // the tutorial's caption: a lens panel that opens from its middle, the words decoding in, the sub under them in the Weight's colour
   iPrompt(ctx, c, W, a) {
-    const pal = this.pal(), y = 250 * U, n = Math.min(c.text.length, Math.floor(c.t * 80) + 1), G = '#%&01<>/|=+*', shown = n < c.text.length ? c.text.slice(0, n) + G[Math.floor(c.t * 40) % G.length] : c.text;
+    const pal = this.pal(), y = Game.banner ? Math.max(250 * U, ctx.canvas.height * 0.33 + 64 * U) : 250 * U, n = Math.min(c.text.length, Math.floor(c.t * 80) + 1), G = '#%&01<>/|=+*', shown = n < c.text.length ? c.text.slice(0, n) + G[Math.floor(c.t * 40) % G.length] : c.text;
     ctx.save(); ctx.globalAlpha = a; ctx.textBaseline = 'middle'; ctx.font = `600 ${20 * U}px ${RJ}`; const tw = ctx.measureText(c.text).width; ctx.font = `700 ${12 * U}px ${RJ}`; const sw = c.sub ? ctx.measureText(c.sub.toUpperCase()).width : 0;
     const w = Math.max(tw, sw) + 56 * U, h = c.sub ? 62 * U : 40 * U, open = Ease.outCubic(clamp01(c.t / 0.22)), x = W / 2 - w / 2;
     ctx.beginPath(); ctx.rect(W / 2 - (w / 2 + 12 * U) * open, y - 40 * U, (w + 24 * U) * open, h + 60 * U); ctx.clip();
@@ -17354,6 +17437,23 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
     if (split > 0.5) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,40,72,0.6)'; ctx.fillText(String(b.text).toUpperCase(), W / 2 - split, y + 6 * s); ctx.fillStyle = 'rgba(40,216,255,0.55)'; ctx.fillText(String(b.text).toUpperCase(), W / 2 + split, y + 6 * s); ctx.globalCompositeOperation = 'source-over'; }
     ctx.fillStyle = pal.text; ctx.fillText(String(b.text).toUpperCase(), W / 2, y + 6 * s); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'; ctx.restore();
   },
+  // the arcade's boss: its name on a chip, a long skewed bar of cells (white where it just lost), the cells it has left counted down
+  iBoss(ctx, b, name, W, s) {
+    const n = 40, bw = Math.min(W * 0.46, 460 * s), bx = W / 2 - bw / 2, by = 64 * s, f = clamp01(b.hp / b.maxHp), sh = b.iBoss ?? f; b.iBoss = sh + (f - sh) * 0.06; const low = f < 0.3;
+    ctx.save(); this.iChip(ctx, String(name).toUpperCase(), bx, by - 14 * s, s, low && Math.sin(Time.real * 10) > 0 ? '#ffffff' : '#ff3a50', '#000', 'left', 11);
+    this.iText(ctx, `${Math.ceil(f * 100)}%`, bx + bw, by - 12 * s, `700 ${12 * s}px ${RJ}`, low ? '#ff3a50' : '#f4e2b0', 'right', W);
+    this.iCellsRow(ctx, bx, by, bw, 7 * s, n, s, (i) => ({ q: clamp01(f * n - i), t: clamp01(b.iBoss * n - i), col: low ? '#ff3a50' : '#f4e2b0', trail: 'rgba(255,255,255,0.8)', back: 'rgba(255,58,80,0.12)' })); ctx.restore();
+  },
+  // the arcade's tally at a wave's end: a lens panel sliding in, its lines printing one by one, the bonus counting up and landing on a chip
+  iTally(ctx, c, W, H, s) {
+    const pal = this.pal(), a = Math.min(1, (2.6 - c.t) * 2), inK = Ease.outCubic(clamp01(c.t / 0.25)), w = 300 * s, h = (40 + c.lines.length * 18) * s, x = W - 34 * s - w + (1 - inK) * 120 * s, y = H * 0.55; // (under the notes, which sit at 0.42)
+    ctx.save(); ctx.globalAlpha = a * inK; this.iFrame(ctx, x - 10 * s, y - 20 * s, w + 20 * s, h + 18 * s, s, '#ffcf5a'); ctx.textBaseline = 'middle';
+    c.lines.forEach(([k, v], i) => { const u = clamp01((c.t - 0.2 - i * 0.09) / 0.12); if (u <= 0) return; ctx.globalAlpha = a * u; const gold = k === 'UNTOUCHED' || k === 'SWIFT';
+      this.iText(ctx, String(k).toUpperCase(), x, y + i * 18 * s, `600 ${11.5 * s}px ${RJ}`, gold ? '#ffcf5a' : 'rgba(246,236,232,0.75)', 'left', W); this.iText(ctx, String(v), x + w, y + i * 18 * s, `700 ${12 * s}px ${RJ}`, gold ? '#ffcf5a' : pal.text, 'right', W); });
+    const u = clamp01((c.t - 0.3 - c.lines.length * 0.09) / 0.5), v = Math.round(c.bonus * Ease.outCubic(u)), land = u >= 1 ? Math.max(0, 1 - (c.t - 0.8 - c.lines.length * 0.09) * 4) : 0;
+    if (u > 0) { ctx.globalAlpha = a; ctx.save(); ctx.translate(x + w, y + (c.lines.length * 18 + 8) * s); ctx.scale(1 + land * 0.25, 1 + land * 0.25); this.iChip(ctx, `+${v.toLocaleString('en-US')}`, 0, 0, s, land > 0.4 ? '#ffffff' : '#ffcf5a', '#000', 'right', 15); ctx.restore(); }
+    ctx.restore();
+  },
   // an enemy's bar, over its head: its kind, a skewed bar (white where it just lost), its posture as pips
   iEnemy(ctx, e, p, s) {
     const w = 52 * s * e.scale, x = p[0] - w / 2, y = p[1], a = clamp01(e.shownHpT); ctx.save(); ctx.globalAlpha = a; ctx.textBaseline = 'alphabetic';
@@ -17364,6 +17464,179 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
     ctx.restore();
   },
 }));
+
+// ── js/hudlife.js ──
+
+// ─── Counterstance · the implant's life (CS-202, 2026-10-10) ────────────────────────────────────────────────────────────────────────────────
+// The user picked five of the pitched ideas ("I like ideas 2, 3, 5, 6, 7"; "Go for it!"): the HUD is the implant, so it lives what you live.
+//   2 it takes damage: under 40% health its decoration breaks (frames lose edges, labels corrupt, the radar drops out); a heal repairs it
+//     with a scan. What you need to read (your health, Weight, the ready Counter, every number) never corrupts. Settings → HUD damage.
+//   3 two implants linked (co-op): your partner's panel under yours, a cable between them carrying data each way, and both heartbeats on
+//     one strip; close together they fall into step, and IN STEP runs a pulse down the cable. When they're down the cable breaks and their
+//     static bleeds into your HUD until they're up; when you're down your trace goes flat while theirs keeps beating.
+//   5 it breathes on the beat: the frames' edges, the radar's sweep and the Weight's cells keep the combat pulse's time (96 BPM, locked to
+//     audio.js's pulse when it reports it). Only light moves; never a number, never input (rule 6). Settings → HUD on the beat.
+//   6 a Counter clears the screen: the panels slide off for it, its name types out big, a hair of health stays; a hit brings your health
+//     panel straight back; after, the HUD reboots panel by panel. Settings → Counters clear the HUD.
+//   7 death is a flatline: the trace across the screen, two last beats and then flat, SIGNAL LOST; the crash log reads as the implant's
+//     (shell.js) and the next run boots the panels one by one.
+const PINK_L = '#ff8fb0';
+Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
+  life: { dmg: 0, beat: 0, beatN: 0, phase: 0, clearAt: -9, endAt: -9, clearing: false, form: null, repairAt: -9, hpPrev: 100, stepSeen: 0, stepAt: -9, hbMe: 0, hbThem: 0.4, downK: 0 },
+  get iDmg() { return this.life.dmg; },
+  // the beat: the pulse's own clock when audio.js reports it (pulseClock) and it's running (it only schedules in a fight), else 96 BPM
+  // on the real clock
+  iBeatClock() {
+    const pc = typeof Sound !== 'undefined' && Sound.pulseClock && Sound.ctx ? Sound.pulseClock() : null;
+    if (pc && pc.beat > 0 && pc.at > Sound.ctx.currentTime - 0.5) { const q = pc.beat / 4, T = Sound.ctx.currentTime, j = Math.max(0, Math.ceil((pc.at - T) / q)), idx = pc.step - j, ts = pc.at - j * q, b0 = ts - (((idx % 4) + 4) % 4) * q; return { n: Math.floor(idx / 4), ph: clamp01((T - b0) / pc.beat) }; }
+    const B = 60 / 96, t = Time.real / B; return { n: Math.floor(t), ph: t % 1 };
+  },
+  // everything the panels read, once a frame (iDraw calls it)
+  iLife(dt) {
+    const L = this.life, P = Player, now = Time.real, mh = P.maxHp || 100, hp = Math.max(0, P.hp);
+    L.dmg = this.tw('ldmg', Settings.get('hudDamage') && P.state !== 'dead' ? clamp01((0.4 - hp / mh) / 0.4) : 0, dt, 4);
+    if (hp > L.hpPrev + 0.5 && L.dmg > 0.03) L.repairAt = now; L.hpPrev = hp;
+    const b = this.iBeatClock(); L.beatN = b.n; L.phase = b.ph; L.beat = Settings.get('hudBeat') ? Math.exp(-b.ph * 5) : 0;
+    const on = Settings.get('hudClear') && !!(Game.release || P.state === 'release');
+    if (on && !L.clearing) { L.clearing = true; L.clearAt = now; L.form = (Game.release && Game.release.form) || 'release'; } else if (!on && L.clearing) { L.clearing = false; L.endAt = now; }
+    // the heartbeats: yours quickens with the fight and with what you've lost; theirs from their health; close together they fall into step
+    const net = typeof Partner !== 'undefined' && Partner.here ? Partner.net : null, theirHp = net ? clamp01((net.hp ?? 100) / (net.mhp || 100)) : 1, down = !!(net && Partner.state === 'dead');
+    const bpmMe = P.state === 'dead' ? 0 : 66 + 46 * (1 - hp / mh) + 4 * Combat.tier, bpmThem = down ? 0 : 66 + 46 * (1 - theirHp), linked = this.iLinked();
+    L.hbMe = (L.hbMe + dt * bpmMe / 60) % 1;
+    if (linked) { let d = L.hbMe - L.hbThem; d -= Math.round(d); L.hbThem += d * Math.min(1, dt * 1.6); }
+    L.hbThem = (((L.hbThem + dt * (linked ? bpmMe : bpmThem) / 60) % 1) + 1) % 1;
+    L.downK = this.tw('ldown', down ? 1 : 0, dt, 5);
+    if (typeof Net !== 'undefined' && Net.stepAt && Net.stepAt !== L.stepSeen) { L.stepSeen = Net.stepAt; L.stepAt = now; }
+  },
+  iLinked() { if (typeof Partner === 'undefined' || !Partner.here || Partner.state === 'dead' || Player.state === 'dead') return false; return Math.hypot(Partner.x - Player.x, Partner.z - Player.z) < 12; },
+  // how far a panel has gone for a Counter (0 here, 1 gone): they leave a breath apart, come back slower, one by one; a hit brings the
+  // vitals (i 0) straight back
+  iClearK(i) {
+    const L = this.life, now = Time.real;
+    if (i === 0 && this.anim.hurtChunk && now - this.anim.hurtChunk[2] < 1.6) return 0;
+    if (L.clearing) return Ease.inCubic(clamp01((now - L.clearAt - i * 0.05) / 0.22));
+    return 1 - Ease.outCubic(clamp01((now - L.endAt - 0.1 - i * 0.12) / 0.3));
+  },
+  // a label, corrupted as the implant breaks (only words: anything with a digit in it is something you read, and stays whole)
+  iCorrupt(str) {
+    const k = this.life.dmg; if (k < 0.05 || /\d/.test(str)) return str; const G = '#%&01<>/|=+*▓░', f = Math.floor(Time.real * 12); let out = '';
+    for (let i = 0; i < str.length; i++) { const r = Math.abs(Math.sin((i + 1) * 12.9898 + f * 78.233 + str.length) * 43758.5453) % 1; out += str[i] !== ' ' && r < k * 0.32 ? G[Math.floor(r * 997) % G.length] : str[i]; }
+    return out;
+  },
+  // ── over the panels, after them: the damage, the repair, the partner's static, the Counter's name, the reboot ──
+  iLifeOver(ctx, W, H, s) {
+    const L = this.life, now = Time.real, pal = this.pal(), fl = Math.min(1, Settings.get('flashes') + 0.3);
+    if (L.dmg > 0.03) { // dead blocks over the panels, a slice of the lens shoved sideways now and then
+      const k = L.dmg, f = Math.floor(now * 9), rnd = (i) => Math.abs(Math.sin(i * 91.7 + f * 12.3) * 9973.1) % 1, zones = [[24, 20, 360, 92], [W / s - 300, 20, 280, 120], [24, H / s - 120, 300, 110], [W / s - 280, H / s - 130, 260, 120]];
+      for (let i = 0; i < Math.round(k * 10); i++) { const z = zones[i % 4], x = (z[0] + rnd(i) * z[2]) * s, y = (z[1] + rnd(i + 50) * z[3]) * s, w = (6 + rnd(i + 9) * 40) * s, h = (2 + rnd(i + 3) * 7) * s; ctx.fillStyle = rnd(i + 7) < 0.6 ? 'rgba(0,0,0,0.75)' : `rgba(255,40,72,${0.35 * fl})`; ctx.fillRect(x, y, w, h); }
+      if (rnd(999) < k * 0.35) { const y = rnd(5) * H, h = (8 + rnd(6) * 30) * s, dx = (rnd(8) - 0.5) * 30 * s; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(ctx.canvas, 0, y, ctx.canvas.width, h, dx, y, ctx.canvas.width, h); ctx.restore(); }
+    }
+    { const u = (now - L.repairAt) / 0.55; if (u >= 0 && u < 1) { const y = H * Ease.inOutCubic(u), g = ctx.createLinearGradient(0, y - 60 * s, 0, y); g.addColorStop(0, 'rgba(159,255,200,0)'); g.addColorStop(1, `rgba(159,255,200,${0.16 * (1 - u)})`); ctx.fillStyle = g; ctx.fillRect(0, y - 60 * s, W, 60 * s); ctx.fillStyle = `rgba(200,255,225,${0.7 * (1 - u)})`; ctx.fillRect(0, y, W, 1.5 * s); } } // a heal repairs it: a scan down the lens
+    if (L.downK > 0.02) { // your partner's down: their signal's static bleeds into yours, breathing with their revive
+      const k = L.downK * fl, f = Math.floor(now * 20); ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 26; i++) { const r = (j) => Math.abs(Math.sin((i + 1) * 37.1 + f * 7.7 + j * 3.1) * 4373.3) % 1, y = r(1) * H, x = r(2) < 0.5 ? r(3) * W * 0.22 : W - r(3) * W * 0.22; ctx.fillStyle = `rgba(255,143,176,${(0.05 + 0.12 * r(4)) * k})`; ctx.fillRect(x, y, (10 + r(5) * 80) * s, (1 + r(6) * 3) * s); }
+      ctx.restore();
+    }
+    // a Counter: its name, typed out big in its colour, a rule shooting out under it
+    const ck = L.clearing ? clamp01((now - L.clearAt) / 0.2) : 1 - clamp01((now - L.endAt) / 0.3);
+    if (ck > 0.01 && L.form) {
+      const nm = this.formName(L.form) || 'COUNTER', col = FORM_COL[L.form] || pal.main, age = now - L.clearAt, n = Math.min(nm.length, Math.floor(age * 34) + 1), G = '#%&01<>/|=+*', shown = n < nm.length ? nm.slice(0, n) + G[Math.floor(age * 40) % G.length] : nm, y = H * 0.2;
+      ctx.save(); ctx.globalAlpha = ck; ctx.textBaseline = 'middle'; this.iText(ctx, 'COUNTER', W / 2, y - 36 * s, `700 ${12 * s}px ${RJ}`, col, 'center', W);
+      ctx.font = `700 ${46 * s}px ${RJ}`; if ('letterSpacing' in ctx) ctx.letterSpacing = `${8 * s}px`; const sp = Math.max(0, 1 - age / 0.35) * 12 * s; ctx.textAlign = 'center';
+      if (sp > 0.5) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,40,72,0.6)'; ctx.fillText(shown, W / 2 - sp, y); ctx.fillStyle = 'rgba(40,216,255,0.55)'; ctx.fillText(shown, W / 2 + sp, y); ctx.globalCompositeOperation = 'source-over'; }
+      ctx.fillStyle = '#ffffff'; ctx.fillText(shown, W / 2, y); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+      const rw = Math.min(W * 0.3, 300 * s) * Ease.outCubic(clamp01((age - 0.1) / 0.3)); ctx.fillStyle = col; ctx.fillRect(W / 2 - rw, y + 30 * s, rw * 2, 2 * s); ctx.restore();
+      const c0 = this.iClearK(0); if (c0 > 0.05) { ctx.fillStyle = pal.main; ctx.globalAlpha = c0 * 0.85; ctx.fillRect(34 * s, H * 0.12 * (this.lb || 0) + 8 * s, 280 * s * clamp01(Player.hp / Player.maxHp), 2 * s); ctx.globalAlpha = 1; } // a hair of health stays (under the letterbox's top bar)
+    }
+  },
+  // ── co-op: your partner's panel under yours, the cable between them, both heartbeats on one strip ──
+  iPartner(ctx, W, H, s, dt, boot) {
+    if (typeof Partner === 'undefined' || !Partner.net) return; const n = Partner.net, L = this.life, now = Time.real, pal = this.pal(), here = Partner.here, down = here && Partner.state === 'dead', linked = this.iLinked();
+    const x = 34 * s + (1 - Ease.outCubic(boot)) * -60 * s, y = 132 * s, w = 280 * s, hp = clamp01((n.hp ?? 100) / (n.mhp || 100)), stepK = Math.max(0, 1 - (now - L.stepAt) / 0.6);
+    ctx.save(); ctx.globalAlpha = boot; this.iFrame(ctx, x - 10 * s, y - 14 * s, w + 76 * s, 50 * s, s, PINK_L);
+    const nw = this.iChip(ctx, Partner.label, x, y, s, stepK > 0.3 ? '#ffffff' : PINK_L, '#000', 'left', 11);
+    const state = !here ? (n.gs === 'title' ? 'IN THE MENU' : 'ELSEWHERE') : down ? 'DOWN · STAND BESIDE THEM' : n.gs === 'paused' ? 'PAUSED' : linked ? 'LINKED' : `LINK WEAK · ${Math.round(Math.hypot(Partner.x - Player.x, Partner.z - Player.z))} M`;
+    ctx.textBaseline = 'middle'; this.iText(ctx, state, x + nw + 8 * s, y + 1 * s, `600 ${10 * s}px ${RJ}`, down ? (Math.sin(now * 8) > 0 ? '#ffffff' : PINK_L) : 'rgba(255,214,226,0.75)', 'left', W);
+    this.iCellsRow(ctx, x, y + 14 * s, 150 * s, 7 * s, 12, s, (i) => ({ q: down ? 0 : clamp01(hp * 12 - i), t: 0, col: hp < 0.3 ? '#ff3048' : PINK_L, trail: PINK_L, back: down && Math.sin(now * 8 + i) > 0 ? 'rgba(255,255,255,0.3)' : 'rgba(255,143,176,0.12)' }));
+    if (here && !down) this.iText(ctx, `${n.hp ?? 100}${n.ov > 0 ? ' +' + n.ov : ''} · WEIGHT ${n.w ?? 0}`, x, y + 31 * s, `600 ${9.5 * s}px ${RJ}`, 'rgba(255,214,226,0.7)', 'left', W);
+    { // the heartbeats, one strip: theirs pink, yours in your colour; in step they lie on each other
+      const ex = x + 170 * s, ew = w + 50 * s - 170 * s, ey = y + 20 * s, eh = 18 * s, ecg = (u) => { u = ((u % 1) + 1) % 1; return u < 0.06 ? Math.sin(u / 0.06 * Math.PI) * 0.12 : u < 0.1 ? 0 : u < 0.12 ? -0.2 : u < 0.15 ? 1 : u < 0.18 ? -0.35 : u < 0.3 ? 0 : u < 0.42 ? Math.sin((u - 0.3) / 0.12 * Math.PI) * 0.22 : 0; };
+      const trace = (ph, col, flat, a) => { ctx.strokeStyle = col; ctx.globalAlpha = boot * a; ctx.lineWidth = 1.4 * s; ctx.beginPath(); for (let k = 0; k <= 48; k++) { const u = k / 48, v = flat ? 0 : ecg(ph - (1 - u) * 1.6); const px = ex + u * ew, py = ey - v * eh * 0.8; k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); };
+      trace(L.hbThem, stepK > 0.2 ? '#ffffff' : PINK_L, !here || down, 0.9); trace(L.hbMe, stepK > 0.2 ? '#ffffff' : pal.main, Player.state === 'dead', linked ? 0.55 : 0.75); ctx.globalAlpha = boot;
+    }
+    { // the cable: from your panel down to theirs along the left edge; data each way while linked, dim and slow apart, broken while they're down
+      const cx = x - 18 * s, y0 = 40 * s, y1 = y + 22 * s, len = y1 - y0; ctx.strokeStyle = linked ? pal.main : 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1.2 * s; ctx.globalAlpha = boot * (linked ? 0.6 : 0.35);
+      if (down) { const mid = y0 + len * 0.5, j = (Math.random() - 0.5) * 3 * s; ctx.beginPath(); ctx.moveTo(cx, y0); ctx.lineTo(cx, mid - 8 * s); ctx.moveTo(cx + j, mid + 8 * s); ctx.lineTo(cx, y1); ctx.stroke(); if (Math.random() < 0.4) { ctx.fillStyle = PINK_L; ctx.globalAlpha = boot; for (let k = 0; k < 3; k++) ctx.fillRect(cx + (Math.random() - 0.5) * 10 * s, mid + (Math.random() - 0.5) * 12 * s, 1.5 * s, 1.5 * s); } }
+      else { if (!linked) ctx.setLineDash([3 * s, 4 * s]); ctx.beginPath(); ctx.moveTo(cx, y0); ctx.lineTo(cx, y1); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = boot;
+        const sp = linked ? 0.9 : 0.25; for (let k = 0; k < 3; k++) { const a = ((now * sp + k / 3) % 1), b = ((now * sp * 0.8 + k / 3 + 0.17) % 1); ctx.fillStyle = pal.main; ctx.fillRect(cx - 1.5 * s, y0 + a * len, 3 * s, 5 * s); ctx.fillStyle = PINK_L; ctx.fillRect(cx - 1.5 * s, y1 - b * len, 3 * s, 5 * s); }
+        if (stepK > 0) { const u = 1 - stepK; ctx.fillStyle = '#ffffff'; ctx.globalAlpha = boot * stepK; ctx.fillRect(cx - 2.5 * s, y0 + u * len - 10 * s, 5 * s, 20 * s); } } // IN STEP: a pulse down it
+    }
+    ctx.restore();
+  },
+  // ── the end of a run: the trace across the screen, two last beats, then flat; SIGNAL LOST ──
+  iFlat(ctx, W, H, s) {
+    const pal = this.pal(), t = Time.real - (Game.deathAt || 0), y = H * 0.52, x0 = W * 0.08, x1 = W * 0.92, head = clamp01(t / 1.1), hx = x0 + (x1 - x0) * head;
+    const beatAt = [0.18, 0.42], ecg = (u) => u < 0.02 ? -0.25 * Math.sin(u / 0.02 * Math.PI) : u < 0.045 ? Math.sin((u - 0.02) / 0.025 * Math.PI) : u < 0.06 ? -0.4 * Math.sin((u - 0.045) / 0.015 * Math.PI) : 0;
+    ctx.save(); ctx.lineJoin = 'round'; ctx.strokeStyle = pal.main; ctx.shadowColor = pal.main; ctx.shadowBlur = 10 * s; ctx.lineWidth = 2 * s; ctx.beginPath();
+    for (let k = 0; k <= 240; k++) { const u = k / 240; if (u > head) break; let v = 0; for (const b of beatAt) if (u >= b) v += ecg(u - b) * (b === beatAt[1] ? 0.6 : 1); const px = x0 + (x1 - x0) * u, py = y - v * 70 * s; k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+    ctx.stroke(); ctx.shadowBlur = 0; if (head < 1) { ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(hx, y, 3 * s, 0, TAU); ctx.fill(); }
+    const a = clamp01((t - 0.75) / 0.25); if (a > 0) { ctx.globalAlpha = a * (t < 1.1 && Math.random() < 0.3 ? 0.4 : 1); ctx.textBaseline = 'middle'; const sp = Math.max(0, 1 - (t - 0.75) / 0.4) * 14 * s; ctx.font = `700 ${44 * s}px ${RJ}`; if ('letterSpacing' in ctx) ctx.letterSpacing = `${10 * s}px`; ctx.textAlign = 'center';
+      if (sp > 0.5) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,40,72,0.6)'; ctx.fillText('SIGNAL LOST', W / 2 - sp, y - 70 * s); ctx.fillStyle = 'rgba(40,216,255,0.55)'; ctx.fillText('SIGNAL LOST', W / 2 + sp, y - 70 * s); ctx.globalCompositeOperation = 'source-over'; }
+      ctx.fillStyle = '#ffffff'; ctx.fillText('SIGNAL LOST', W / 2, y - 70 * s); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'; this.iText(ctx, 'RESOLVE 0 · VITALS FLAT', W / 2, y + 40 * s, `600 ${12 * s}px ${RJ}`, pal.main, 'center', W); }
+    ctx.restore();
+  },
+  // the run after: the panels boot one by one (iDraw staggers them); this is the word over it
+  iReboot(ctx, W, H, s, boot) {
+    if (!this.cv.lwasDead || boot >= 1) { if (boot >= 1) this.cv.lwasDead = false; return; } const pal = this.pal();
+    ctx.save(); ctx.globalAlpha = 1 - Ease.inCubic(boot); ctx.textBaseline = 'middle'; this.iText(ctx, 'REBOOT · NEURAL LINK ONLINE', W / 2, H * 0.3, `700 ${14 * s}px ${RJ}`, pal.main, 'center', W);
+    ctx.fillStyle = pal.main; ctx.fillRect(W / 2 - 90 * s, H * 0.3 + 14 * s, 180 * s * boot, 2 * s); ctx.restore();
+  },
+}));
+
+// ── js/uisound.js ──
+
+// ─── Counterstance · the implant's sounds, played (CS-202, 2026-10-10) ──────────────────────────────────────────────────────────────────────
+// The recipes are js/deep-ui.js (the deep kit); this renders each into two takes once, the first time the sound is on, and plays them
+// through Sound.uiOut() (the sound session's hook: the sfx bus, so the master, volume, mute and hush all apply). Each event fires once:
+// a sound can't repeat inside its own `gap` (the sound session's rule, 2026-10-10: one sound a frame for an evening was "a screech").
+// Settings → UI sounds. Sound.ui() (the old clean 1320 Hz blip on every menu click: exactly the "beeps and boops" the user hates) plays
+// the implant's confirm instead.
+const UISound = {
+  // name: [recipe, gain, gap (s)]; a hero's own takes its hero's recipe
+  SET: {
+    move: ['ui_move', 0.35, 0.03], ok: ['ui_ok', 0.45, 0.05], ready: ['ui_ready_*', 0.5, 0.4], lost: ['ui_lost_*', 0.5, 0.4],
+    flat: ['ui_flat', 0.4, 2], static: ['ui_static', 0.22, 0.8], reboot: ['ui_reboot', 0.45, 1], repair: ['ui_repair', 0.25, 0.6],
+  },
+  takes: new Map(), last: {},
+  hero() { return Player.def && Player.def.name === 'Clyde' ? 'clyde' : 'vee'; },
+  buf(recipe) {
+    const ctx = Sound.ctx; if (!ctx || typeof Deep === 'undefined' || !Deep.DEFS[recipe]) return null; let T = this.takes.get(recipe);
+    if (!T) { T = []; for (let k = 0; k < 2; k++) { try { T.push(Deep.toBuffer(ctx, Deep.render(recipe, k, {}, ctx.sampleRate))); } catch (e) { /* a recipe that fails stays silent */ } } this.takes.set(recipe, T); }
+    return T.length ? T[Math.floor(Math.random() * T.length)] : null;
+  },
+  play(name, { gain = 1, pan = 0 } = {}) {
+    if (!Settings.get('uiSounds') || !Sound.started || !Sound.uiOut) return; const d = this.SET[name]; if (!d) return;
+    const now = performance.now() / 1000; if (now - (this.last[name] || -9) < d[2]) return; this.last[name] = now;
+    const b = this.buf(d[0].replace('*', this.hero())), out = b && Sound.uiOut(); if (!out) return;
+    const ctx = Sound.ctx, src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b; g.gain.value = d[1] * gain; if (out.pan) out.pan.value = pan;
+    src.connect(g); g.connect(out); src.start(); src.onended = () => { try { g.disconnect(); out.disconnect(); } catch (e) { /* gone */ } };
+  },
+  // rendered ahead in idle moments once the sound is on, so the first of each never costs a frame
+  warm() { if (this.warmed || !Sound.ctx) return; this.warmed = true; const q = ['ui_move', 'ui_ok', 'ui_ready_vee', 'ui_ready_clyde', 'ui_lost_vee', 'ui_lost_clyde', 'ui_reboot', 'ui_repair', 'ui_static', 'ui_flat'];
+    const next = () => { const r = q.shift(); if (!r) return; this.buf(r); (window.requestIdleCallback || ((f) => setTimeout(f, 60)))(next); }; next(); },
+  // the fight's events, once a frame (HUD.update calls it): read the HUD's own edges, so each sounds once
+  watch() {
+    if (!Sound.started) return; this.warm(); const L = HUD.life, a = HUD.anim, now = Time.real, w = this.w || (this.w = { ready: a.readyAt, broken: null, repair: L.repairAt, dead: false, boot: false, stat: 0 });
+    if (!HUD.imp) { w.ready = a.readyAt; w.repair = L.repairAt; return; } // (the implant's sounds go with the implant HUD)
+    if (a.readyAt !== w.ready) { w.ready = a.readyAt; if (Game.state === 'play') this.play('ready'); }
+    if (HUD.broken && HUD.broken !== w.broken) { w.broken = HUD.broken; this.play('lost'); } else if (!HUD.broken) w.broken = null;
+    if (L.repairAt !== w.repair) { w.repair = L.repairAt; this.play('repair'); }
+    const dead = Game.state === 'dead'; if (dead && !w.dead) setTimeout(() => this.play('flat'), 250); w.dead = dead || (Game.state === 'deadmenu' && w.dead);
+    if (Game.state === 'play' && HUD.cv.lwasDead && !w.boot) { w.boot = true; this.play('reboot'); } else if (!HUD.cv.lwasDead) w.boot = false;
+    if (L.downK > 0.5 && now - w.stat > 1.3) { w.stat = now; this.play('static', { pan: -0.3 }); }
+  },
+};
+if (typeof Sound !== 'undefined') Sound.ui = () => UISound.play('ok');
 
 // ── js/title.js ──
 
@@ -18153,7 +18426,7 @@ const UIShell = {
   .sh-ln:hover { background: rgba(242,241,236,0.05); } .sh-ln:hover .arrow { color: var(--sk-dim); } .sh-ln .arrow b { font-weight: 400; padding: 0 5px; cursor: pointer; } .sh-ln .arrow b:hover { color: var(--paper); background: rgba(242,241,236,0.16); }
   .sh-ln span.v[data-c] { cursor: pointer; } .sh-ln span.v[data-c]:hover { box-shadow: inset 0 -1px 0 currentColor; } .sh-x { cursor: pointer; } .sh-x:hover { color: var(--paper) !important; }
   .sh-doc { font-size: 13px; color: var(--sk-dim); min-height: 2.6em; white-space: normal; border-top: 1px solid var(--sk-faint); padding-top: 8px; }
-  .sh-log { white-space: pre-wrap; font-size: 15px; line-height: 1.7; }
+  .sh-log { white-space: pre-wrap; font-size: 15px; line-height: 1.7; } .sh-log .ln { opacity: 0; animation: shPrint 0.01s steps(1) forwards; } @keyframes shPrint { to { opacity: 1; } }
   .sh-log .fatal { color: #ff8f8f; font-weight: 700; } .sh-log .ok { color: #b7f0c0; font-weight: 700; } .sh-log .big { font: 600 clamp(34px, 6vw, 56px)/1 "Saira Condensed", sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: var(--paper); display: block; margin: 4px 0 10px; }
   .sh-man { max-height: min(62vh, 560px); overflow: auto; font-size: 14px; line-height: 1.65; white-space: pre-wrap; }
   .sh-man h4 { margin: 14px 0 4px; font: 700 13px/1 var(--mono); letter-spacing: 0.06em; } .sh-man .r { padding-left: 4ch; color: var(--paper-dim); } .sh-man .r b { color: var(--paper); }
@@ -18293,8 +18566,15 @@ const UIShell = {
   log(v, id) { // death: a crash log; victory: a clean exit
     const t = (s) => (document.getElementById(s) || {}).textContent || '', dead = id === 'dead';
     const acts = dead ? [['r', 'd-retry', t('d-retry-k').toLowerCase() || 'retry', t('d-retry-s')], ['q', 'd-top', t('d-top-k').toLowerCase() || 'quit to title', '']] : [['t', 'v-title', 'back to the title', ''], ['a', 'v-arcade', 'arcade', 'endless waves on one rooftop']];
+    // the implant's version (2026-10-10, the user picked "death is a flatline"): SIGNAL LOST, the stats printed line by line as the
+    // implant's log, and retrying is a reboot. It's all there at once to act on: the lines only print in, no key waits for them
+    const imp = typeof HUD !== 'undefined' && HUD.imp; if (imp && dead) acts[0][2] = 'reboot · ' + acts[0][2];
     v.acts = acts; v.sel = Math.max(0, Math.min(v.sel, acts.length - 1));
-    const body = dead
+    const ln = (i, h) => `<span class="ln" style="animation-delay:${0.15 + i * 0.07}s">${h}</span>`;
+    const stat = (i, id) => { const el = document.getElementById(id), lb = el && el.nextElementSibling ? el.nextElementSibling.textContent.toLowerCase() : id; return ln(i, `› ${this.esc(lb.padEnd(14))} <b>${this.esc(t(id))}</b>`); }; // (arcade relabels them: score, wave reached, best streak)
+    const body = imp && dead
+      ? `<span class="fatal">SIGNAL LOST</span> resolve 0 · vitals flat<span class="big">You fell.</span>${stat(0, 'd-streak')}\n${stat(1, 'd-wall')}\n${stat(2, 'd-rel')}\n${t('d-best') ? ln(3, `<span class="sh-dim">› ${this.esc(t('d-best'))}</span>`) + '\n' : ''}\n${ln(4, '<span class="sh-dim">neural link: waiting to reboot</span>')}`
+      : dead
       ? `<span class="fatal">FATAL</span> resolve reached 0<span class="big">You fell.</span>    at <b>parry_streak</b>   <span class="sh-dim">best ${this.esc(t('d-streak'))}</span>\n    at <b>the_wall</b>       <span class="sh-dim">biggest ${this.esc(t('d-wall'))}</span>\n    at <b>counters</b>       <span class="sh-dim">${this.esc(t('d-rel'))}</span>\n${t('d-best') ? `<span class="sh-dim">    ${this.esc(t('d-best'))}</span>\n` : ''}\n<span class="sh-dim">process exited with code 1</span>`
       : `<span class="ok">✓</span> ${this.esc(document.querySelector('#victory .eyebrow') ? document.querySelector('#victory .eyebrow').textContent : 'cleared')}<span class="big">Cleared.</span><span class="sh-dim">${this.esc((document.querySelector('#victory .sub') || {}).textContent || '')}</span>\n\n    time          <b>${this.esc(t('v-time'))}</b>\n    best streak   <b>${this.esc(t('v-streak'))}</b>\n    biggest wall  <b>${this.esc(t('v-wall'))}</b>\n    counters      <b>${this.esc(t('v-rel'))}</b>\n\n<span class="sh-dim">exit 0</span>`;
     v.el.innerHTML = `<div class="sh-log">${body}</div><div>${acts.map(([k, , w, d], i) => `<div class="sh-row${i === v.sel ? ' on' : ''}" data-i="${i}"><span>${i === v.sel ? '›' : ''}</span><b>[${k}] ${this.esc(w)}</b><span class="d">${this.esc(d)}</span><span class="s"></span></div>`).join('')}</div>`;
@@ -18320,7 +18600,9 @@ const UIShell = {
   },
   pickOpt(row, dir) { const opts = [...row.querySelectorAll('.try-opt')], i = opts.findIndex((b) => b.getAttribute('aria-pressed') === 'true'); const b = opts[(i + dir + opts.length) % opts.length]; if (b) b.click(); },
   enter(v) { const l = v.lines[v.pick[v.sel]]; if (!l) return; if (l.t === 'set') { this.nudge(l.inp, 1); this.config(v); } else if (l.t === 'opt') { this.pickOpt(l.row, 1); this.config(v); } else if (l.t === 'act') { const b = document.getElementById(l.btn); if (b) b.click(); setTimeout(() => this.config(v), 0); } else if (l.t === 'bind') { const b = l.bs[v.col || 0]; if (b && !b.classList.contains('fixed')) b.click(); setTimeout(() => this.config(v), 0); } },
-  key(id, code) {
+  // a move through a list ticks (the implant's sounds, uisound.js); a choice sounds through the buttons' own click (menu.js, Sound.ui)
+  key(id, code) { const v = this.views[id], s0 = v && v.sel, r = this.keyIn(id, code); if (r && v && v.sel !== s0 && typeof UISound !== 'undefined') UISound.play('move'); return r; },
+  keyIn(id, code) {
     if (!this.views[id] || id !== this.cur) return false;
     const v = this.views[id], up = code === 'ArrowUp' || code === 'pad:12', down = code === 'ArrowDown' || code === 'pad:13', left = code === 'ArrowLeft' || code === 'pad:14', right = code === 'ArrowRight' || code === 'pad:15', ok = code === 'Enter' || code === 'NumpadEnter' || code === 'pad:0';
     if (code === 'Escape' || code === 'pad:1') return false; // menu.js goes back
@@ -18627,7 +18909,8 @@ const Menu = {
     const pct = (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`);
     range('flash', 'flashes', pct); range('motion', 'motionFx', pct); range('stop', 'hitstop', pct); range('grade', 'grade', pct); range('pglow', 'parryGlow', (v) => ['Swell', 'Steady', 'Tight'][v] || 'Swell'); range('pdv', 'parryDarkVee', (v) => (v <= 0 ? 'none' : `${Math.round(v * 100)}%`)); range('pdc', 'parryDarkClyde', (v) => (v <= 0 ? 'none' : `${Math.round(v * 100)}%`)); range('grain', 'grain', pct);
     range('hud', 'hudScale', (v) => `${Math.round(v * 100)}%`); range('hudstyle', 'hudStyle', (v) => ['classic', 'readouts', 'status line', 'implant'][Math.round(v)] || ''); range('dmgs', 'dmgSize', (v) => `${Math.round(v * 100)}%`);
-    check('pose', 'posePolish'); check('chargefocus', 'chargeFocus'); check('ink', 'inkFrames'); check('finale', 'killFinale'); check('strainfx', 'strainFx'); check('speckle', 'speckle'); check('perfhud', 'perfHud'); check('skipintro', 'skipIntro'); check('csfx', 'classicSfx'); check('silent', 'silentMutes'); check('bake', 'bakeSfx'); { const el = $('s-hero'); if (el) { el.checked = Settings.get('hero') === 'clyde'; el.addEventListener('change', () => Player.setHero(el.checked ? 'clyde' : 'vee', true)); } } range('sspace', 'sfxSpace', pct); range('shafts', 'shafts', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('townlight', 'townLight', pct); range('townglow', 'townGlow', pct); range('townfx', 'townDestructionFx', pct); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
+    check('huddmg', 'hudDamage'); check('hudbeat', 'hudBeat'); check('hudclear', 'hudClear'); check('uisnd', 'uiSounds'); // the implant's life (hudlife.js, uisound.js)
+    check('pose', 'posePolish'); check('chargefocus', 'chargeFocus'); check('ink', 'inkFrames'); check('finale', 'killFinale'); check('strainfx', 'strainFx'); check('speckle', 'speckle'); check('perfhud', 'perfHud'); check('skipintro', 'skipIntro'); check('csfx', 'classicSfx'); check('silent', 'silentMutes'); check('bake', 'bakeSfx'); { const el = $('s-hero'); if (el) { el.checked = Settings.get('hero') === 'clyde'; el.addEventListener('change', () => Player.setHero(el.checked ? 'clyde' : 'vee', true)); } } range('sspace', 'sfxSpace', pct); range('shafts', 'shafts', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('townlight', 'townLight', pct); range('townglow', 'townGlow', pct); range('townfx', 'townDestructionFx', pct); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); range('bodymarks', 'bodyMarks', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
     range('astart', 'arcadeStart', (v) => `WAVE ${v}${v % 5 === 0 ? ' · BOSS' : ''}`, (v) => { Settings.set('arcadeStart', v); this.refreshTitle(); });
     range('acount', 'arcadeCount', (v) => ['FEWER', 'NORMAL', 'MORE'][v]);
     range('haz', 'hazards', (v) => ['OFF', 'CALM', 'NORMAL', 'WILD'][v]);
@@ -20041,7 +20324,8 @@ const Arcade = {
     }
     // the boss's bar
     const b = this.boss;
-    if (b && b.alive) {
+    if (b && b.alive && HUD.imp) HUD.iBoss(ctx, b, this.bossName ? this.bossName[0] : 'BOSS', W, s); // (the implant's: hudimplant.js)
+    else if (b && b.alive) {
       const bw = 420 * s, bx = W / 2 - bw / 2, by = 60 * s;
       ctx.textAlign = 'center'; ctx.font = `${txs(13, s)}px ${FONT.mono}`; ctx.fillStyle = COL.red; ctx.fillText(this.bossName ? this.bossName[0] : 'BOSS', W / 2, by - 14 * s);
       ctx.fillStyle = 'rgba(8,6,12,0.7)'; ctx.fillRect(bx - 3 * s, by - 5 * s, bw + 6 * s, 10 * s);
@@ -20049,7 +20333,8 @@ const Arcade = {
     }
     // the tally
     const c = this.card;
-    if (c && c.t < 2.6) {
+    if (c && c.t < 2.6 && HUD.imp) HUD.iTally(ctx, c, W, H, s);
+    else if (c && c.t < 2.6) {
       const a = Math.min(1, c.t * 4, (2.6 - c.t) * 2), cx = W / 2, cy = H * 0.5;
       ctx.globalAlpha = a; ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(8,6,12,0.55)'; ctx.fillRect(cx - 170 * s, cy - 20 * s, 340 * s, (46 + c.lines.length * 20) * s);
@@ -20091,7 +20376,7 @@ Object.assign(Game, {
 //    come through a quieter bus (a setting): side by side, you hear their laptop too.
 
 
-const NET_PROTO = 15; // 15 (2026-10-09): three pose channels at the end (each shoulder's raise, the blade's length: Vee's motion pass, CS-207) and her grip. 14 (2026-10-07): five pose channels at the end (the pelvis's tilt, each foot's pitch and turn: Clyde's basics, CS-207). 13 (2026-10-05): 12 twice, merged: the campaign sandbox summons' height and material destruction (main), and 'sk', the streak, so a partner's blade and rig glow with it (heroes-models-pass, 2026-10-04).  // 11: host-owned architectural damage and reconnect snapshot. // 10: campaign locations, checkpoints, clock and objectives. // 9 (2026-10-02): 'hero', 'gform' (Clyde). 8 // 8 (2026-10-02): 'dst', 'dsl', 'crt' (walls carved, craters). 7 (2026-10-02): 'brk', a prop broken (CS-121). 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
+const NET_PROTO = 16; // 16 (2026-10-10): 'pro', the prologue's messages (prologue.js). 15 (2026-10-09): three pose channels at the end (each shoulder's raise, the blade's length: Vee's motion pass, CS-207) and her grip. 14 (2026-10-07): five pose channels at the end (the pelvis's tilt, each foot's pitch and turn: Clyde's basics, CS-207). 13 (2026-10-05): 12 twice, merged: the campaign sandbox summons' height and material destruction (main), and 'sk', the streak, so a partner's blade and rig glow with it (heroes-models-pass, 2026-10-04).  // 11: host-owned architectural damage and reconnect snapshot. // 10: campaign locations, checkpoints, clock and objectives. // 9 (2026-10-02): 'hero', 'gform' (Clyde). 8 // 8 (2026-10-02): 'dst', 'dsl', 'crt' (walls carved, craters). 7 (2026-10-02): 'brk', a prop broken (CS-121). 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
 const NET_PROTO_OLD = 4; // bumped when the messages change: two different builds warn instead of misbehaving
 
 const b64u = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -20633,6 +20918,7 @@ const Net = {
       case 'shapeHit': if(this.host_&&m.place===(Game.mode==='campaign'?Campaign.place:Game.mode))Destruct.damage(m.shape); break;
       case 'scar': if(Array.isArray(m.p)&&m.p.length===11&&m.p.every(Number.isFinite)&&m.place===(Game.mode==='campaign'?Campaign.place:Game.mode)){const [x,y,z,nx,ny,nz,w,h,k,a,heat]=m.p;const hit=World.raycast(x+nx*.12,y+ny*.12,z+nz*.12,-nx,-ny,-nz,.25);Destruct.marks.add(x,y,z,nx,ny,nz,w,h,clamp(Math.round(k),0,2),hit?.box?.town||hit?.box||null,a,heat);} break;
       case 'townHit': case 'townBreak': case 'townSnapshot': TownStructure.onNet(m); break;
+      case 'pro': if (typeof Prologue !== 'undefined') Prologue.net(m); break; // the montage (prologue.js): who picked which window, each child's place, a memory's events, both done
       case 'brk': Breakables.onNet(m); break;
       case 'hero': Partner.hero = m.h; if (Partner.fig) Partner.useFig(m.h); break; // who they're playing (CS-005): Gun.place shows their gun
       case 'gform': Partner.gunForm = m.f; break;
@@ -20777,11 +21063,13 @@ const Net = {
     const n = Partner.net; if (!n) return;
     const here = Partner.here, down = here && Partner.state === 'dead', name = Partner.label;
     const hx = 34 * s, hy = 76 * s, hw = 180 * s, hp = clamp01((n.hp ?? 100) / (n.mhp || 100));
+    if (!HUD.imp) { // (the implant HUD draws their panel under yours: hudlife.js iPartner)
     ctx.fillStyle = 'rgba(8,6,12,0.6)'; ctx.fillRect(hx - 4 * s, hy - 5 * s, hw + 8 * s, 10 * s);
     ctx.fillStyle = !here ? 'rgba(255,143,176,0.3)' : down ? (Math.sin(Time.real * 8) > 0 ? '#fff' : PINK) : PINK; ctx.fillRect(hx, hy - 2.5 * s, hw * (down ? 1 : hp), 5 * s);
     ctx.font = `${11 * s}px ${FONT.mono}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(255,143,176,0.85)';
     if (here && !down && n.ov > 0) { ctx.fillStyle = COL.gold; ctx.fillRect(hx, hy - 6.5 * s, hw * clamp01(n.ov / (n.mhp || 100)), 2.5 * s); ctx.fillStyle = 'rgba(255,143,176,0.85)'; }
     ctx.fillText(!here ? `${name} · ${n.gs === 'title' ? 'IN THE MENU' : 'ELSEWHERE'}` : down ? `${name} · DOWN` : `${name} · ${n.hp ?? 100}${n.ov > 0 ? ' +' + n.ov : ''} · WEIGHT ${n.w ?? 0}${n.gs === 'paused' ? ' · PAUSED' : ''}`, hx, hy + 14 * s);
+    }
     if (!here) return;
     // where they are
     const p = proj(Partner.x, Partner.y + 2.2, Partner.z), m = 60 * s;
