@@ -1610,3 +1610,20 @@ The user: "I want more cooler poses, like naruto run or something similar from D
 - What we took: the cadence sells the speed (the user: "I like her accelerated steps"), so both keep her fast steps; Naruto's trailing arms and blade; Thunderclap's crouch with both hands at the hilt and feet barely leaving the ground; afterimages at top speed (Settings → motion effects scales them).
 
 **The references (2026-10-08, afternoon; FB-472: "Still not a fan of Vee's pose during any of the new extreme sprint, here's some references").** Three images: an anime girl sprinting, seen from the side, with "pro tips" marked on the torso and hair, the rear leg and the push-off foot; a boy sprinting straight at the camera with speed lines; a woman sprinting, seen from the side (a stock illustration). What all three share, read off them: the torso pitched 30-40° forward in one line of action from the rear foot to the head, the head up and the eyes ahead; the rear leg straight behind with the toe pushing off (the stock one's leg ~45° behind the hip, the anime one's a little less); the lead knee driven high and forward, the thigh about level; the arms bent at the elbow, about 90°, pumping straight front and back opposite the legs, the front fist at chin height, the back elbow high behind the shoulder; the hands open or loosely closed; hair and skirt streaming straight back; dust kicked off the push-off foot (the "pro tip 3"). None of the three is a Naruto run; none crouches. What was built from them (anims.js procRush, 'sprint' and 'blade'; the gait table's rush rows): the lean 36°, the stance set back under the hips so the planted leg leaves straight at 33° behind, the lead thigh level (89°) at its highest, the elbows at 80-100°, the front fist 10 cm below the neck, the back elbow turned up behind the shoulder, the toes pointed behind and flat ahead, the pelvis dropping on the swinging side, dust off the push-off foot, afterimages at speed; her fast steps kept (9.8 a second at 17 m/s, 12 at 26, under gaitRate's cap). Measured by `dev/scenarios/vee-rush.js` (pushLegDeg, kneeDeg, elbowDeg, handUp), the x-ray sheet `dev/shots/vee_rush.png`.
+
+## The Attack on Titan games' ODM gear, for Vee's hook (2026-10-10, CS-186, FB-566)
+
+The user, 2026-10-10: "do your research in extreme depth with the aot grapple hook, I have very high hopes for Vee's grapple hook". The
+full report, with every source marked verified or not: `docs/refs/vee/aot-grapple-research.md`. In short:
+- **Three physics models hide behind "ODM":** pull (Koei Tecmo's games, Titanfall, our Pathfinder grapple), pendulum (Spider-Man: Insomniac's
+  GDC 2019 talk lists ~8 hidden assists: a pivot that moves and rises, a swing floor, upswing gravity tuned), and **orbit**, the fan game's
+  secret (Attack on Titan Tribute Game, read in its decompiled and open-source code): with gas held, speed is never lost, only turned, the
+  velocity set ~88° from the line each tick at |v| + a little; reeling in aims it at the anchor; nape damage 10 × closing speed, only from
+  within 70° of behind. Its "Levi" skill is the user's catch: a fast hook, an impulse into the target, a spin cut.
+- **Koei Tecmo (official manual):** holding the wire button re-fires it by itself (travel without aiming); a strike fails too close or too
+  slow; a boost just before it adds damage; reviewers loved the feel, hated the camera in tight streets, the refill pauses and the repetition.
+- **The anime:** S3 ep. 2 "Pain": Levi hooks one of Kenny's men, uses him as a shield, cuts the others down before they reload.
+- **Our problems:** the playground tops out at 5.2 m (a swing needs height; the levels' towers are good); Spider-Man's camera turns by
+  itself, which rule 5 forbids (FOV, roll, follow distance and screen position instead).
+- **Proposals:** B "Wings" (the orbit, one line; the first pick), C "Flight" (hold to travel, an assisted pendulum, two lines), D "Hunt"
+  (lock-on circling, one button on touch), and the catch cut as Levi's pass (a separate row). Today's grapple stays (approved).
