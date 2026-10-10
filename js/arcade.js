@@ -172,7 +172,8 @@ const Arcade = {
     }
     // the boss's bar
     const b = this.boss;
-    if (b && b.alive) {
+    if (b && b.alive && HUD.imp) HUD.iBoss(ctx, b, this.bossName ? this.bossName[0] : 'BOSS', W, s); // (the implant's: hudimplant.js)
+    else if (b && b.alive) {
       const bw = 420 * s, bx = W / 2 - bw / 2, by = 60 * s;
       ctx.textAlign = 'center'; ctx.font = `${txs(13, s)}px ${FONT.mono}`; ctx.fillStyle = COL.red; ctx.fillText(this.bossName ? this.bossName[0] : 'BOSS', W / 2, by - 14 * s);
       ctx.fillStyle = 'rgba(8,6,12,0.7)'; ctx.fillRect(bx - 3 * s, by - 5 * s, bw + 6 * s, 10 * s);
@@ -180,7 +181,8 @@ const Arcade = {
     }
     // the tally
     const c = this.card;
-    if (c && c.t < 2.6) {
+    if (c && c.t < 2.6 && HUD.imp) HUD.iTally(ctx, c, W, H, s);
+    else if (c && c.t < 2.6) {
       const a = Math.min(1, c.t * 4, (2.6 - c.t) * 2), cx = W / 2, cy = H * 0.5;
       ctx.globalAlpha = a; ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(8,6,12,0.55)'; ctx.fillRect(cx - 170 * s, cy - 20 * s, 340 * s, (46 + c.lines.length * 20) * s);

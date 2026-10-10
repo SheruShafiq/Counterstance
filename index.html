@@ -486,6 +486,10 @@
       <div class="set"><label for="s-dmg">Damage numbers</label><div class="ctl"><input type="checkbox" id="s-dmg"></div></div>
       <div class="set"><label for="s-dmgs">Damage number size</label><div class="ctl"><input type="range" id="s-dmgs" min="0.6" max="2" step="0.05"><output id="o-dmgs"></output></div></div>
       <div class="set"><label for="s-pnum">Damage you take</label><div class="ctl"><input type="checkbox" id="s-pnum"></div><p class="d">A red number over your hero when you're hit.</p></div>
+      <div class="set"><label for="s-huddmg">HUD damage</label><div class="ctl"><input type="checkbox" id="s-huddmg"></div><p class="d">Implant HUD: under 40% health its frames, labels and radar break up; a heal repairs it. Numbers always stay readable.</p></div>
+      <div class="set"><label for="s-hudbeat">HUD on the beat</label><div class="ctl"><input type="checkbox" id="s-hudbeat"></div><p class="d">Implant HUD: panel edges, the radar's sweep and the Weight cells keep the combat pulse's time. Only light moves, never a number.</p></div>
+      <div class="set"><label for="s-hudclear">Counters clear the HUD</label><div class="ctl"><input type="checkbox" id="s-hudclear"></div><p class="d">Implant HUD: for a Counter the panels slide off and its name types out; a hit brings your health straight back.</p></div>
+      <div class="set"><label for="s-uisnd">UI sounds</label><div class="ctl"><input type="checkbox" id="s-uisnd"></div><p class="d">The implant's sounds: menu ticks, a Counter ready, a streak lost, the flatline, a reboot. Per hero: Vee's steel, Clyde's gun.</p></div>
       <div class="set"><label for="s-hints">Control hints</label><div class="ctl"><input type="checkbox" id="s-hints"></div><p class="d">The key reminders along the bottom.</p></div>
       <h4 class="sgrp">Sound</h4>
       <div class="set"><label for="s-vol">Volume</label><div class="ctl"><input type="range" id="s-vol" min="0" max="1" step="0.05"><output id="o-vol"></output></div></div>
@@ -537,7 +541,7 @@
   import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
   Object.assign(window, { THREE, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass });
-  const files = ['util', 'audio', 'deepkit', 'deep-b', 'deep-bed', 'deep-vee', 'music', 'input', 'variant', 'time', 'render', 'fx', 'rig', 'dress', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'heroes', 'vee', 'speed', 'deflect', 'enemies', 'bodies', 'hazards', 'breakables', 'hud', 'hudcode', 'hudimplant', 'title', 'skin', 'shell', 'menu', 'game', 'counters', 'arcade', 'net', 'abilities', 'clyde', 'heavy', 'moves', 'veemove', 'cutscene', 'touch', 'town', 'campaign', 'viewer', 'main'];
+  const files = ['util', 'audio', 'deepkit', 'deep-b', 'deep-bed', 'deep-vee', 'deep-ui', 'music', 'input', 'variant', 'time', 'render', 'fx', 'rig', 'dress', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'heroes', 'vee', 'speed', 'deflect', 'enemies', 'bodies', 'hazards', 'breakables', 'hud', 'hudcode', 'hudimplant', 'hudlife', 'uisound', 'title', 'skin', 'shell', 'menu', 'game', 'counters', 'arcade', 'net', 'abilities', 'clyde', 'heavy', 'moves', 'veemove', 'cutscene', 'touch', 'town', 'campaign', 'viewer', 'main'];
   const load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = `js/${f}.js`; s.onload = res; s.onerror = () => rej(new Error('failed to load ' + f)); document.body.appendChild(s); });
   try { for (const f of files) await load(f); }
   catch (e) { const el = document.getElementById('boot-err'); el.hidden = false; el.textContent = e.message; }

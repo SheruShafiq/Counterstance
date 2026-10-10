@@ -4,6 +4,13 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-10 (in chat): the implant's life, and its sounds
+
+| # | The user | Status |
+|---|---|---|
+| FB-571 | "I like ideas 2, 3, 5, 6, 7" | **built** (CS-202, js/hudlife.js): 2 the HUD takes damage under 40% health and a heal repairs it; 3 co-op, your partner's panel under yours with a cable and both heartbeats on one strip (in step close together, static when they're down); 5 the HUD breathes on the combat pulse's beat; 6 a Counter clears the HUD and types its name; 7 death a flatline, SIGNAL LOST, the log as the implant's and the run after reboots the panels one by one. Each effect a setting (HUD damage, HUD on the beat, Counters clear the HUD) |
+| FB-572 | "Go for it!" (with the UI sounds in the per-hero family) | **built** js/deep-ui.js and js/uisound.js: deep-kit sounds (no lone tones), Vee's steel and Clyde's gun on a glass-and-data base for the menus; a Counter ready, a streak lost, the flatline, static, the reboot, a repair, menu moves and confirms; the old 1320 Hz menu blip replaced. Settings → UI sounds. Levels sent to the sound session to trim |
+
 ## 2026-10-10 (in chat): Clyde, the shot's direction; the meathook's point blank
 
 | # | The user | Status |

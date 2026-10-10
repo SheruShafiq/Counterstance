@@ -139,6 +139,7 @@ const HUD = {
   worldKanji(x, y, z, ch, { size = 48, life = 0.3 } = {}) { this.kanjis.push({ x, y, z, ch, size, life, max: life, rot: crand(-0.2, 0.2) }); },
 
   update(dt) {
+    if (typeof UISound !== 'undefined') UISound.watch(); // the implant's sounds, each once (uisound.js)
     this.hpShown = damp(this.hpShown, Player.hp, 20, dt);
     this.hpTrail = this.hpTrail > this.hpShown ? Math.max(this.hpShown, this.hpTrail - dt * 40) : this.hpShown;
     this.streakPop = Math.max(0, this.streakPop - dt * 5);
@@ -407,7 +408,7 @@ const HUD = {
       const w = ctx.measureText(n.text).width * Ease.outCubic(clamp01((n.t - 0.05) / 0.22)); ctx.fillRect(cx - w / 2, y + 9 * s, w, 1.5 * s); }); // slid in, and underlined in ink
     ctx.globalAlpha = 1;
     if (Settings.get('hints') && !Touch.on && (pg || (story ? Level.cleared <= 1 : Game.wave <= 3 || Net.connected)) && Game.state === 'play') {
-      ctx.textAlign = 'left'; ctx.font = `${txs(11, s)}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.42)';
+      ctx.textAlign = 'left'; ctx.font = imp ? `600 ${txs(11.5, s)}px ${RJ}` : `${txs(11, s)}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.42)'; // (the implant's face: hudimplant.js)
       const L = (a) => Input.label(a), pad = Input.lastDevice === 'pad';
       const mv = pad ? 'STICKS move · look' : `${L('fwd')}${L('left')}${L('back')}${L('right')} move · mouse look${Input.locked ? '' : ' (click to capture)'}`;
       const lines = pg // short lines, kept in the left column clear of the Weight tally
@@ -416,7 +417,7 @@ const HUD = {
         : [`${mv} · ${L('jump')} jump ×2 · ${L('dash')} dash (hold: sprint) · ${L('slide')} slide`, `${L('attack')} attack (hold: draw-cut; beside an opened enemy: finish) · ${L('parry')} parry (hold: guard) · ${L('release')} collect · ${L('lock')} lock`];
       lines.push(`${L('ability')} tap: ability · hold: choose · ${L('use')} hold: pour more`);
       if (this.code) { const out = [], maxW = W * 0.3; for (const ln of lines) { let cur = ''; for (const part of ln.split(' · ')) { const t = cur ? cur + ' · ' + part : part; if (cur && ctx.measureText(t).width > maxW) { out.push(cur); cur = part; } else cur = t; } out.push(cur); } lines.length = 0; lines.push(...out); } // kept to the left third, clear of the Weight meter
-      lines.forEach((ln, i) => ctx.fillText(ln, 34 * s, imp ? 152 * s + i * 17 * s : Hb - 24 * s - (lines.length - 1 - i) * 17 * s)); // (under the vitals in the implant: Weight has the bottom left)
+      lines.forEach((ln, i) => ctx.fillText(ln, 34 * s, imp ? (Net.connected ? 196 : 152) * s + i * 17 * s : Hb - 24 * s - (lines.length - 1 - i) * 17 * s)); // (under the vitals in the implant: Weight has the bottom left)
     }
     // the duel: his resolve along the bottom
     const boss = story && Level.boss;
@@ -446,7 +447,7 @@ const HUD = {
     this.drawAltimeter(ctx, W, H, s);
     const hd = Player.def; if (hd.hud) hd.hud(ctx, W, Hb, s, proj); // the hero's own (Clyde's rounds and reload)
     if (line && Game.state === 'play') this.cStatus(ctx, W, H, s);
-    if (imp && Game.state === 'play') this.iDraw(ctx, W, H, s, proj);
+    if (imp && Game.state === 'play') this.iDraw(ctx, W, H, s, proj); else if (imp && (Game.state === 'dead' || Game.state === 'deadmenu')) { this.cv.lwasDead = true; this.iFlat(ctx, W, H, s); } // the run's end: a flatline (hudlife.js)
     ctx.restore(); ox = oy = 0; W = W0; H = H0; // back to the whole screen: the crosshair sits at its true middle
     Perf.draw(ctx, s);
     this.drawMove(ctx, W, H, s);

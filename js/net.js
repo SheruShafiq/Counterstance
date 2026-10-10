@@ -22,7 +22,7 @@
 //    come through a quieter bus (a setting): side by side, you hear their laptop too.
 'use strict';
 
-const NET_PROTO = 15; // 15 (2026-10-09): three pose channels at the end (each shoulder's raise, the blade's length: Vee's motion pass, CS-207) and her grip. 14 (2026-10-07): five pose channels at the end (the pelvis's tilt, each foot's pitch and turn: Clyde's basics, CS-207). 13 (2026-10-05): 12 twice, merged: the campaign sandbox summons' height and material destruction (main), and 'sk', the streak, so a partner's blade and rig glow with it (heroes-models-pass, 2026-10-04).  // 11: host-owned architectural damage and reconnect snapshot. // 10: campaign locations, checkpoints, clock and objectives. // 9 (2026-10-02): 'hero', 'gform' (Clyde). 8 // 8 (2026-10-02): 'dst', 'dsl', 'crt' (walls carved, craters). 7 (2026-10-02): 'brk', a prop broken (CS-121). 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
+const NET_PROTO = 16; // 16 (2026-10-10): 'pro', the prologue's messages (prologue.js). 15 (2026-10-09): three pose channels at the end (each shoulder's raise, the blade's length: Vee's motion pass, CS-207) and her grip. 14 (2026-10-07): five pose channels at the end (the pelvis's tilt, each foot's pitch and turn: Clyde's basics, CS-207). 13 (2026-10-05): 12 twice, merged: the campaign sandbox summons' height and material destruction (main), and 'sk', the streak, so a partner's blade and rig glow with it (heroes-models-pass, 2026-10-04).  // 11: host-owned architectural damage and reconnect snapshot. // 10: campaign locations, checkpoints, clock and objectives. // 9 (2026-10-02): 'hero', 'gform' (Clyde). 8 // 8 (2026-10-02): 'dst', 'dsl', 'crt' (walls carved, craters). 7 (2026-10-02): 'brk', a prop broken (CS-121). 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
 const NET_PROTO_OLD = 4; // bumped when the messages change: two different builds warn instead of misbehaving
 
 const b64u = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -564,6 +564,7 @@ const Net = {
       case 'shapeHit': if(this.host_&&m.place===(Game.mode==='campaign'?Campaign.place:Game.mode))Destruct.damage(m.shape); break;
       case 'scar': if(Array.isArray(m.p)&&m.p.length===11&&m.p.every(Number.isFinite)&&m.place===(Game.mode==='campaign'?Campaign.place:Game.mode)){const [x,y,z,nx,ny,nz,w,h,k,a,heat]=m.p;const hit=World.raycast(x+nx*.12,y+ny*.12,z+nz*.12,-nx,-ny,-nz,.25);Destruct.marks.add(x,y,z,nx,ny,nz,w,h,clamp(Math.round(k),0,2),hit?.box?.town||hit?.box||null,a,heat);} break;
       case 'townHit': case 'townBreak': case 'townSnapshot': TownStructure.onNet(m); break;
+      case 'pro': if (typeof Prologue !== 'undefined') Prologue.net(m); break; // the montage (prologue.js): who picked which window, each child's place, a memory's events, both done
       case 'brk': Breakables.onNet(m); break;
       case 'hero': Partner.hero = m.h; if (Partner.fig) Partner.useFig(m.h); break; // who they're playing (CS-005): Gun.place shows their gun
       case 'gform': Partner.gunForm = m.f; break;
@@ -708,11 +709,13 @@ const Net = {
     const n = Partner.net; if (!n) return;
     const here = Partner.here, down = here && Partner.state === 'dead', name = Partner.label;
     const hx = 34 * s, hy = 76 * s, hw = 180 * s, hp = clamp01((n.hp ?? 100) / (n.mhp || 100));
+    if (!HUD.imp) { // (the implant HUD draws their panel under yours: hudlife.js iPartner)
     ctx.fillStyle = 'rgba(8,6,12,0.6)'; ctx.fillRect(hx - 4 * s, hy - 5 * s, hw + 8 * s, 10 * s);
     ctx.fillStyle = !here ? 'rgba(255,143,176,0.3)' : down ? (Math.sin(Time.real * 8) > 0 ? '#fff' : PINK) : PINK; ctx.fillRect(hx, hy - 2.5 * s, hw * (down ? 1 : hp), 5 * s);
     ctx.font = `${11 * s}px ${FONT.mono}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(255,143,176,0.85)';
     if (here && !down && n.ov > 0) { ctx.fillStyle = COL.gold; ctx.fillRect(hx, hy - 6.5 * s, hw * clamp01(n.ov / (n.mhp || 100)), 2.5 * s); ctx.fillStyle = 'rgba(255,143,176,0.85)'; }
     ctx.fillText(!here ? `${name} · ${n.gs === 'title' ? 'IN THE MENU' : 'ELSEWHERE'}` : down ? `${name} · DOWN` : `${name} · ${n.hp ?? 100}${n.ov > 0 ? ' +' + n.ov : ''} · WEIGHT ${n.w ?? 0}${n.gs === 'paused' ? ' · PAUSED' : ''}`, hx, hy + 14 * s);
+    }
     if (!here) return;
     // where they are
     const p = proj(Partner.x, Partner.y + 2.2, Partner.z), m = 60 * s;

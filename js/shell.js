@@ -33,7 +33,7 @@ const UIShell = {
   .sh-ln:hover { background: rgba(242,241,236,0.05); } .sh-ln:hover .arrow { color: var(--sk-dim); } .sh-ln .arrow b { font-weight: 400; padding: 0 5px; cursor: pointer; } .sh-ln .arrow b:hover { color: var(--paper); background: rgba(242,241,236,0.16); }
   .sh-ln span.v[data-c] { cursor: pointer; } .sh-ln span.v[data-c]:hover { box-shadow: inset 0 -1px 0 currentColor; } .sh-x { cursor: pointer; } .sh-x:hover { color: var(--paper) !important; }
   .sh-doc { font-size: 13px; color: var(--sk-dim); min-height: 2.6em; white-space: normal; border-top: 1px solid var(--sk-faint); padding-top: 8px; }
-  .sh-log { white-space: pre-wrap; font-size: 15px; line-height: 1.7; }
+  .sh-log { white-space: pre-wrap; font-size: 15px; line-height: 1.7; } .sh-log .ln { opacity: 0; animation: shPrint 0.01s steps(1) forwards; } @keyframes shPrint { to { opacity: 1; } }
   .sh-log .fatal { color: #ff8f8f; font-weight: 700; } .sh-log .ok { color: #b7f0c0; font-weight: 700; } .sh-log .big { font: 600 clamp(34px, 6vw, 56px)/1 "Saira Condensed", sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: var(--paper); display: block; margin: 4px 0 10px; }
   .sh-man { max-height: min(62vh, 560px); overflow: auto; font-size: 14px; line-height: 1.65; white-space: pre-wrap; }
   .sh-man h4 { margin: 14px 0 4px; font: 700 13px/1 var(--mono); letter-spacing: 0.06em; } .sh-man .r { padding-left: 4ch; color: var(--paper-dim); } .sh-man .r b { color: var(--paper); }
@@ -173,8 +173,15 @@ const UIShell = {
   log(v, id) { // death: a crash log; victory: a clean exit
     const t = (s) => (document.getElementById(s) || {}).textContent || '', dead = id === 'dead';
     const acts = dead ? [['r', 'd-retry', t('d-retry-k').toLowerCase() || 'retry', t('d-retry-s')], ['q', 'd-top', t('d-top-k').toLowerCase() || 'quit to title', '']] : [['t', 'v-title', 'back to the title', ''], ['a', 'v-arcade', 'arcade', 'endless waves on one rooftop']];
+    // the implant's version (2026-10-10, the user picked "death is a flatline"): SIGNAL LOST, the stats printed line by line as the
+    // implant's log, and retrying is a reboot. It's all there at once to act on: the lines only print in, no key waits for them
+    const imp = typeof HUD !== 'undefined' && HUD.imp; if (imp && dead) acts[0][2] = 'reboot · ' + acts[0][2];
     v.acts = acts; v.sel = Math.max(0, Math.min(v.sel, acts.length - 1));
-    const body = dead
+    const ln = (i, h) => `<span class="ln" style="animation-delay:${0.15 + i * 0.07}s">${h}</span>`;
+    const stat = (i, id) => { const el = document.getElementById(id), lb = el && el.nextElementSibling ? el.nextElementSibling.textContent.toLowerCase() : id; return ln(i, `› ${this.esc(lb.padEnd(14))} <b>${this.esc(t(id))}</b>`); }; // (arcade relabels them: score, wave reached, best streak)
+    const body = imp && dead
+      ? `<span class="fatal">SIGNAL LOST</span> resolve 0 · vitals flat<span class="big">You fell.</span>${stat(0, 'd-streak')}\n${stat(1, 'd-wall')}\n${stat(2, 'd-rel')}\n${t('d-best') ? ln(3, `<span class="sh-dim">› ${this.esc(t('d-best'))}</span>`) + '\n' : ''}\n${ln(4, '<span class="sh-dim">neural link: waiting to reboot</span>')}`
+      : dead
       ? `<span class="fatal">FATAL</span> resolve reached 0<span class="big">You fell.</span>    at <b>parry_streak</b>   <span class="sh-dim">best ${this.esc(t('d-streak'))}</span>\n    at <b>the_wall</b>       <span class="sh-dim">biggest ${this.esc(t('d-wall'))}</span>\n    at <b>counters</b>       <span class="sh-dim">${this.esc(t('d-rel'))}</span>\n${t('d-best') ? `<span class="sh-dim">    ${this.esc(t('d-best'))}</span>\n` : ''}\n<span class="sh-dim">process exited with code 1</span>`
       : `<span class="ok">✓</span> ${this.esc(document.querySelector('#victory .eyebrow') ? document.querySelector('#victory .eyebrow').textContent : 'cleared')}<span class="big">Cleared.</span><span class="sh-dim">${this.esc((document.querySelector('#victory .sub') || {}).textContent || '')}</span>\n\n    time          <b>${this.esc(t('v-time'))}</b>\n    best streak   <b>${this.esc(t('v-streak'))}</b>\n    biggest wall  <b>${this.esc(t('v-wall'))}</b>\n    counters      <b>${this.esc(t('v-rel'))}</b>\n\n<span class="sh-dim">exit 0</span>`;
     v.el.innerHTML = `<div class="sh-log">${body}</div><div>${acts.map(([k, , w, d], i) => `<div class="sh-row${i === v.sel ? ' on' : ''}" data-i="${i}"><span>${i === v.sel ? '›' : ''}</span><b>[${k}] ${this.esc(w)}</b><span class="d">${this.esc(d)}</span><span class="s"></span></div>`).join('')}</div>`;
@@ -200,7 +207,9 @@ const UIShell = {
   },
   pickOpt(row, dir) { const opts = [...row.querySelectorAll('.try-opt')], i = opts.findIndex((b) => b.getAttribute('aria-pressed') === 'true'); const b = opts[(i + dir + opts.length) % opts.length]; if (b) b.click(); },
   enter(v) { const l = v.lines[v.pick[v.sel]]; if (!l) return; if (l.t === 'set') { this.nudge(l.inp, 1); this.config(v); } else if (l.t === 'opt') { this.pickOpt(l.row, 1); this.config(v); } else if (l.t === 'act') { const b = document.getElementById(l.btn); if (b) b.click(); setTimeout(() => this.config(v), 0); } else if (l.t === 'bind') { const b = l.bs[v.col || 0]; if (b && !b.classList.contains('fixed')) b.click(); setTimeout(() => this.config(v), 0); } },
-  key(id, code) {
+  // a move through a list ticks (the implant's sounds, uisound.js); a choice sounds through the buttons' own click (menu.js, Sound.ui)
+  key(id, code) { const v = this.views[id], s0 = v && v.sel, r = this.keyIn(id, code); if (r && v && v.sel !== s0 && typeof UISound !== 'undefined') UISound.play('move'); return r; },
+  keyIn(id, code) {
     if (!this.views[id] || id !== this.cur) return false;
     const v = this.views[id], up = code === 'ArrowUp' || code === 'pad:12', down = code === 'ArrowDown' || code === 'pad:13', left = code === 'ArrowLeft' || code === 'pad:14', right = code === 'ArrowRight' || code === 'pad:15', ok = code === 'Enter' || code === 'NumpadEnter' || code === 'pad:0';
     if (code === 'Escape' || code === 'pad:1') return false; // menu.js goes back

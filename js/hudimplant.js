@@ -24,12 +24,16 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
   // the frame: skewed, its top right corner cut; a thin edge and a dark glass
   iFrame(ctx, x, y, w, h, s, col, a = 1) {
     const k = h * 0.14, c = 9 * s; ctx.save(); ctx.globalAlpha *= a; ctx.beginPath(); ctx.moveTo(x + k, y); ctx.lineTo(x + w - c, y); ctx.lineTo(x + w, y + c); ctx.lineTo(x + w - k, y + h); ctx.lineTo(x, y + h); ctx.closePath();
-    ctx.fillStyle = 'rgba(2,2,5,0.4)'; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, s); ctx.globalAlpha *= 0.5; ctx.stroke();
-    ctx.globalAlpha /= 0.5; ctx.fillStyle = col; ctx.fillRect(x + k, y - 1 * s, 18 * s, 2 * s); ctx.restore(); // a tab on its top edge
+    const L = this.life, dm = L ? L.dmg : 0, bt = L ? L.beat : 0, f = Math.floor(Time.real * 7 + x * 0.01);
+    ctx.fillStyle = dm > 0.05 && Math.sin(f * 17.3 + y) > 1 - dm * 0.5 ? 'rgba(2,2,5,0.15)' : 'rgba(2,2,5,0.4)'; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, s) * (1 + bt * 0.6);
+    if (dm > 0.05) { const r = (i) => 4 + Math.abs(Math.sin(f * 3.1 + i * 7.7 + y) * 60); ctx.setLineDash([r(1) * s, r(2) * dm * 0.6 * s, r(3) * s, r(4) * dm * s]); }
+    ctx.globalAlpha *= 0.5 + bt * 0.35; ctx.stroke(); ctx.setLineDash([]);
+    ctx.globalAlpha /= 0.5 + bt * 0.35; ctx.fillStyle = col; ctx.fillRect(x + k, y - 1 * s, 18 * s * (1 + bt * 0.5), 2 * s); ctx.restore(); // a tab on its top edge, stretching on the beat
   },
   // text on the lens: red and cyan ghosts, split further toward the screen's edges (the Kiroshi optics) and more when hurt
   iText(ctx, str, x, y, font, col, align, W, k = 1) {
     if (this.tMin) font = font.replace(/([\d.]+)px/, (m, v) => Math.max(+v, this.tMin) + 'px'); // on a phone, no word under the floor
+    if (this.life && this.life.dmg > 0.05) str = this.iCorrupt(str); // broken, its words corrupt (never one with a number in it)
     ctx.font = font; ctx.textAlign = align || 'left'; const d = ((x - W / 2) / W) * 3.4 * k * (1 + this.anim.hurtT * 1.6);
     if (Math.abs(d) > 0.35) { const a0 = ctx.globalAlpha; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a0 * 0.42; ctx.fillStyle = '#ff2848'; ctx.fillText(str, x - d, y); ctx.fillStyle = '#28d8ff'; ctx.fillText(str, x + d, y); ctx.globalAlpha = a0; ctx.globalCompositeOperation = 'source-over'; }
     ctx.fillStyle = col; ctx.fillText(str, x, y); return ctx.measureText(str).width;
@@ -38,15 +42,20 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
 
   // ── the whole of it, after the world's marks (hud.js calls it in the fixed HUD) ──
   iDraw(ctx, W, H, s, proj) {
-    const dt = this.step(), boot = this.vis('iboot', Game.state === 'play', dt, 3.5), an = this.anim;
+    const dt = this.step(), boot = this.vis('iboot', Game.state === 'play', dt, 3.5), an = this.anim; this.iLife(dt); // (hudlife.js: damage, the link, the beat, a Counter's clearing)
     ctx.save(); ctx.textBaseline = 'alphabetic';
     if (an.shake > 0.05) ctx.translate((Math.random() - 0.5) * 8 * s * an.shake, (Math.random() - 0.5) * 4 * s * an.shake); // a hit shakes the lens
-    const gun = () => (Player.def && Player.def.name === 'Clyde' ? this.iGun(ctx, W, H, s, dt, boot) : this.iBlade(ctx, W, H, s, dt, boot));
+    // each panel booted one after another (flickering on), and slid off its edge for a Counter: vitals and radar up, Weight and the blade down
+    const bk = (i) => { const b = clamp01(boot * 1.8 - i * 0.2); return b > 0 && b < 1 && Math.random() < 0.25 ? b * 0.35 : b; };
+    const pan = (i, dy, fn) => { const c = this.iClearK(i), b = bk(i) * (1 - c); if (b <= 0.01) return; ctx.save(); if (c > 0) ctx.translate(0, dy * c * 150 * s); fn(b); ctx.restore(); };
+    const gun = (b) => (Player.def && Player.def.name === 'Clyde' ? this.iGun(ctx, W, H, s, dt, b) : this.iBlade(ctx, W, H, s, dt, b));
+    const coop = typeof Partner !== 'undefined' && Partner.net && typeof Net !== 'undefined' && Net.connected;
     if (typeof Touch !== 'undefined' && Touch.on) { // a phone: each panel moved off the thumbs and scaled up (iTouchLay)
       const L = this.iTouchLay(W, H, s);
-      this.iPanel(ctx, L.vitals, () => this.iVitals(ctx, W, H, s, dt, boot)); this.iPanel(ctx, L.radar, () => this.iRadar(ctx, W, H, s, dt, boot));
-      this.iPanel(ctx, L.weight, () => this.iWeight(ctx, W, H, s, dt, boot, proj)); this.iPanel(ctx, L.blade, gun); this.iPanel(ctx, L.notes, () => this.iNotes(ctx, W, H, s, dt));
-    } else { this.iVitals(ctx, W, H, s, dt, boot); this.iRadar(ctx, W, H, s, dt, boot); this.iWeight(ctx, W, H, s, dt, boot, proj); gun(); this.iNotes(ctx, W, H, s, dt); }
+      pan(0, -1, (b) => this.iPanel(ctx, L.vitals, () => this.iVitals(ctx, W, H, s, dt, b))); pan(1, -1, (b) => this.iPanel(ctx, L.radar, () => this.iRadar(ctx, W, H, s, dt, b)));
+      pan(2, 1, (b) => this.iPanel(ctx, L.weight, () => this.iWeight(ctx, W, H, s, dt, b, proj))); pan(3, -1, (b) => this.iPanel(ctx, L.blade, () => gun(b))); pan(4, 0, () => this.iPanel(ctx, L.notes, () => this.iNotes(ctx, W, H, s, dt)));
+    } else { pan(0, -1, (b) => this.iVitals(ctx, W, H, s, dt, b)); if (coop) pan(0, -1, (b) => this.iPartner(ctx, W, H, s, dt, b)); pan(1, -1, (b) => this.iRadar(ctx, W, H, s, dt, b)); pan(2, 1, (b) => this.iWeight(ctx, W, H, s, dt, b, proj)); pan(3, 1, gun); pan(4, 0, () => this.iNotes(ctx, W, H, s, dt)); }
+    this.iLifeOver(ctx, W, H, s); this.iReboot(ctx, W, H, s, boot);
     if (an.hurtT > 0.02) { ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++) { const y = Math.random() * H, h = (2 + Math.random() * 10) * s; ctx.fillStyle = `rgba(255,40,72,${0.12 * an.hurtT})`; ctx.fillRect(0, y, W, h); } ctx.globalCompositeOperation = 'source-over'; } // and tears it with a few bands
     ctx.restore();
   },
@@ -98,12 +107,13 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
     const P = Player, pal = this.pal(), now = Time.real, r = 52 * s, cx = W - 34 * s - r + (1 - Ease.outCubic(boot)) * 70 * s, cy = 34 * s + r, RANGE = 32;
     ctx.save(); ctx.globalAlpha = boot;
     ctx.fillStyle = 'rgba(2,2,5,0.42)'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill(); ctx.strokeStyle = pal.main; ctx.lineWidth = Math.max(1, s); ctx.globalAlpha = boot * 0.45; ctx.stroke(); ctx.beginPath(); ctx.arc(cx, cy, r * 0.5, 0, TAU); ctx.stroke(); ctx.globalAlpha = boot;
-    const sw = (now * 1.4) % TAU; { const g = ctx.createConicGradient ? ctx.createConicGradient(sw - 1.1, cx, cy) : null; if (g) { g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.17, pal.back.replace('0.16', '0.5')); g.addColorStop(0.175, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill(); } } // the sweep
+    const Lf = this.life, sw = Settings.get('hudBeat') ? (((Lf.beatN + Lf.phase) / 8) % 1) * TAU : (now * 1.4) % TAU, drop = Lf.dmg > 0.25 && (Math.abs(Math.sin(Math.floor(now * 2.3) * 7919.1)) % 1) < Lf.dmg * 0.7; { const g = ctx.createConicGradient ? ctx.createConicGradient(sw - 1.1, cx, cy) : null; if (g) { g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.17, pal.back.replace('0.16', '0.5')); g.addColorStop(0.175, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill(); } } // the sweep (on the beat: two bars a turn)
     R.camera.getWorldDirection(_iv); const fl = Math.hypot(_iv.x, _iv.z) || 1, fx = _iv.x / fl, fz = _iv.z / fl;
     const dot = (wx, wz, col, size, shape) => { const dx = wx - P.x, dz = wz - P.z, sx = dx * -fz + dz * fx, sy = dx * fx + dz * fz, d = Math.hypot(sx, sy), k = Math.min(1, d / RANGE), a = Math.atan2(sx, sy); const px = cx + Math.sin(a) * k * r * 0.94, py = cy - Math.cos(a) * k * r * 0.94;
       let ang = ((Math.atan2(px - cx, -(py - cy)) - sw) % TAU + TAU) % TAU; const lit = 0.45 + 0.55 * Math.exp(-(TAU - ang) * 1.4); ctx.globalAlpha = boot * (d > RANGE ? 0.5 : lit); ctx.fillStyle = col;
       if (shape) { ctx.beginPath(); ctx.moveTo(px, py - size); ctx.lineTo(px + size, py); ctx.lineTo(px, py + size); ctx.lineTo(px - size, py); ctx.closePath(); ctx.fill(); } else { ctx.beginPath(); ctx.arc(px, py, size, 0, TAU); ctx.fill(); } };
-    for (const e of Enemies.list) if (e.alive) dot(e.x, e.z, e.state === 'attack' ? '#ffffff' : '#ff4f5e', (e.elite ? 3.6 : 2.6) * s * (e.scale || 1), e.boss || (Arcade.boss === e));
+    if (drop) { for (let i = 0; i < 40; i++) { const a = Math.random() * TAU, rr = Math.sqrt(Math.random()) * r; ctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.4})`; ctx.fillRect(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 2 * s, 2 * s); } ctx.globalAlpha = boot; ctx.textBaseline = 'middle'; this.iText(ctx, 'NO SIGNAL', cx, cy, `700 ${10 * s}px ${RJ}`, pal.main, 'center', W); ctx.textBaseline = 'alphabetic'; } // broken: the radar drops out
+    else for (const e of Enemies.list) if (e.alive) dot(e.x, e.z, e.state === 'attack' ? '#ffffff' : '#ff4f5e', (e.elite ? 3.6 : 2.6) * s * (e.scale || 1), e.boss || (Arcade.boss === e));
     if (typeof Partner !== 'undefined' && Partner.here) dot(Partner.x, Partner.z, '#ff8fb0', 3 * s, true);
     ctx.globalAlpha = boot; ctx.fillStyle = pal.text; ctx.beginPath(); ctx.moveTo(cx, cy - 5 * s); ctx.lineTo(cx + 3.5 * s, cy + 4 * s); ctx.lineTo(cx - 3.5 * s, cy + 4 * s); ctx.closePath(); ctx.fill(); // you
     const story = Game.mode === 'story', pg = Game.mode === 'playground', camp = Game.mode === 'campaign', f = story && Level.fight, tx = cx - r - 14 * s;
@@ -133,7 +143,7 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
     for (let i = 0; i < Math.max(d, G.top); i++) { // the cells: empty ones dim in their band's colour, full ones lit, a new one flashes in
       const row = i < G.top ? 0 : 1 + Math.floor((i - G.top) / G.top), col = i < G.top ? i : (i - G.top) % G.top, cx = x + col * (G.cw + G.gap), cy = G.y - row * (G.ch + 5 * s), b = FORM_COL[bandOf(i)], full = i < d;
       const age = now - (an.births[i] ?? -9), k = !full ? 1 : age < 0 ? 0 : age < 0.18 ? Ease.outBack(age / 0.18) : 1;
-      ctx.fillStyle = full ? (age < 0.08 ? '#ffffff' : row > 0 ? '#fffbe8' : mixHex(b, '#ffffff', pulse * 0.6)) : 'rgba(255,255,255,0.07)'; if (!full) { ctx.strokeStyle = b; ctx.globalAlpha = v * 0.35; this.iPara(ctx, cx, cy, G.cw, G.ch, 4 * s); ctx.stroke(); ctx.globalAlpha = v; continue; }
+      ctx.fillStyle = full ? (age < 0.08 ? '#ffffff' : row > 0 ? '#fffbe8' : mixHex(b, '#ffffff', Math.max(pulse * 0.6, this.life.beat * 0.3 * Math.exp(-Math.abs(i / G.top - this.life.phase * 2) * 3)))) : 'rgba(255,255,255,0.07)'; if (!full) { ctx.strokeStyle = b; ctx.globalAlpha = v * 0.35; this.iPara(ctx, cx, cy, G.cw, G.ch, 4 * s); ctx.stroke(); ctx.globalAlpha = v; continue; }
       ctx.save(); ctx.translate(cx + G.cw / 2, cy + G.ch); ctx.scale(1, k); ctx.translate(-(cx + G.cw / 2), -(cy + G.ch)); this.iPara(ctx, cx, cy, G.cw, G.ch, 4 * s); ctx.fill(); ctx.restore();
     }
     ctx.textBaseline = 'alphabetic'; forms.forEach((f, i) => { const fx = x + (COUNTER_FORMS[f].debt - 1) * (G.cw + G.gap) + G.cw, on = i === cur, nxt = i === cur + 1, past = i < cur; ctx.fillStyle = FORM_COL[f]; ctx.globalAlpha = v * (on || past ? 1 : nxt ? 0.75 : 0.35); ctx.fillRect(fx + 1 * s, G.y - 3 * s, 1.5 * s, G.ch + 6 * s); }); ctx.globalAlpha = v; // where each Counter begins
@@ -239,7 +249,7 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
   },
   // the tutorial's caption: a lens panel that opens from its middle, the words decoding in, the sub under them in the Weight's colour
   iPrompt(ctx, c, W, a) {
-    const pal = this.pal(), y = 250 * U, n = Math.min(c.text.length, Math.floor(c.t * 80) + 1), G = '#%&01<>/|=+*', shown = n < c.text.length ? c.text.slice(0, n) + G[Math.floor(c.t * 40) % G.length] : c.text;
+    const pal = this.pal(), y = Game.banner ? Math.max(250 * U, ctx.canvas.height * 0.33 + 64 * U) : 250 * U, n = Math.min(c.text.length, Math.floor(c.t * 80) + 1), G = '#%&01<>/|=+*', shown = n < c.text.length ? c.text.slice(0, n) + G[Math.floor(c.t * 40) % G.length] : c.text;
     ctx.save(); ctx.globalAlpha = a; ctx.textBaseline = 'middle'; ctx.font = `600 ${20 * U}px ${RJ}`; const tw = ctx.measureText(c.text).width; ctx.font = `700 ${12 * U}px ${RJ}`; const sw = c.sub ? ctx.measureText(c.sub.toUpperCase()).width : 0;
     const w = Math.max(tw, sw) + 56 * U, h = c.sub ? 62 * U : 40 * U, open = Ease.outCubic(clamp01(c.t / 0.22)), x = W / 2 - w / 2;
     ctx.beginPath(); ctx.rect(W / 2 - (w / 2 + 12 * U) * open, y - 40 * U, (w + 24 * U) * open, h + 60 * U); ctx.clip();
@@ -279,6 +289,23 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
     const split = Math.max(0, 1 - b.t / 0.4) * 14 * s; ctx.font = `700 ${50 * s}px ${RJ}`; if ('letterSpacing' in ctx) ctx.letterSpacing = `${6 * s}px`; ctx.textAlign = 'center';
     if (split > 0.5) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,40,72,0.6)'; ctx.fillText(String(b.text).toUpperCase(), W / 2 - split, y + 6 * s); ctx.fillStyle = 'rgba(40,216,255,0.55)'; ctx.fillText(String(b.text).toUpperCase(), W / 2 + split, y + 6 * s); ctx.globalCompositeOperation = 'source-over'; }
     ctx.fillStyle = pal.text; ctx.fillText(String(b.text).toUpperCase(), W / 2, y + 6 * s); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'; ctx.restore();
+  },
+  // the arcade's boss: its name on a chip, a long skewed bar of cells (white where it just lost), the cells it has left counted down
+  iBoss(ctx, b, name, W, s) {
+    const n = 40, bw = Math.min(W * 0.46, 460 * s), bx = W / 2 - bw / 2, by = 64 * s, f = clamp01(b.hp / b.maxHp), sh = b.iBoss ?? f; b.iBoss = sh + (f - sh) * 0.06; const low = f < 0.3;
+    ctx.save(); this.iChip(ctx, String(name).toUpperCase(), bx, by - 14 * s, s, low && Math.sin(Time.real * 10) > 0 ? '#ffffff' : '#ff3a50', '#000', 'left', 11);
+    this.iText(ctx, `${Math.ceil(f * 100)}%`, bx + bw, by - 12 * s, `700 ${12 * s}px ${RJ}`, low ? '#ff3a50' : '#f4e2b0', 'right', W);
+    this.iCellsRow(ctx, bx, by, bw, 7 * s, n, s, (i) => ({ q: clamp01(f * n - i), t: clamp01(b.iBoss * n - i), col: low ? '#ff3a50' : '#f4e2b0', trail: 'rgba(255,255,255,0.8)', back: 'rgba(255,58,80,0.12)' })); ctx.restore();
+  },
+  // the arcade's tally at a wave's end: a lens panel sliding in, its lines printing one by one, the bonus counting up and landing on a chip
+  iTally(ctx, c, W, H, s) {
+    const pal = this.pal(), a = Math.min(1, (2.6 - c.t) * 2), inK = Ease.outCubic(clamp01(c.t / 0.25)), w = 300 * s, h = (40 + c.lines.length * 18) * s, x = W - 34 * s - w + (1 - inK) * 120 * s, y = H * 0.55; // (under the notes, which sit at 0.42)
+    ctx.save(); ctx.globalAlpha = a * inK; this.iFrame(ctx, x - 10 * s, y - 20 * s, w + 20 * s, h + 18 * s, s, '#ffcf5a'); ctx.textBaseline = 'middle';
+    c.lines.forEach(([k, v], i) => { const u = clamp01((c.t - 0.2 - i * 0.09) / 0.12); if (u <= 0) return; ctx.globalAlpha = a * u; const gold = k === 'UNTOUCHED' || k === 'SWIFT';
+      this.iText(ctx, String(k).toUpperCase(), x, y + i * 18 * s, `600 ${11.5 * s}px ${RJ}`, gold ? '#ffcf5a' : 'rgba(246,236,232,0.75)', 'left', W); this.iText(ctx, String(v), x + w, y + i * 18 * s, `700 ${12 * s}px ${RJ}`, gold ? '#ffcf5a' : pal.text, 'right', W); });
+    const u = clamp01((c.t - 0.3 - c.lines.length * 0.09) / 0.5), v = Math.round(c.bonus * Ease.outCubic(u)), land = u >= 1 ? Math.max(0, 1 - (c.t - 0.8 - c.lines.length * 0.09) * 4) : 0;
+    if (u > 0) { ctx.globalAlpha = a; ctx.save(); ctx.translate(x + w, y + (c.lines.length * 18 + 8) * s); ctx.scale(1 + land * 0.25, 1 + land * 0.25); this.iChip(ctx, `+${v.toLocaleString('en-US')}`, 0, 0, s, land > 0.4 ? '#ffffff' : '#ffcf5a', '#000', 'right', 15); ctx.restore(); }
+    ctx.restore();
   },
   // an enemy's bar, over its head: its kind, a skewed bar (white where it just lost), its posture as pips
   iEnemy(ctx, e, p, s) {
