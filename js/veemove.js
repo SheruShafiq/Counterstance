@@ -122,6 +122,48 @@ let VS5 = null; // the string's last cut with zanshin in place of the blast (att
 const _veA = new THREE.Vector3(), _veB = new THREE.Vector3(), _veC = new THREE.Vector3(), _veD = new THREE.Vector3(); // (elbowTo's own: it runs between a hip() and the use of its result)
 const _vmP0 = [0, 0, 0], _vmP1 = [0, 0, 0], _vmP2 = [0, 0, 0], _vmP3 = [0, 0, 0], _vmA = new THREE.Vector3(), _vmB = new THREE.Vector3(), _vmM = new THREE.Matrix4(), _vmX = new THREE.Vector3(), _vmY = new THREE.Vector3(), _vmZ = new THREE.Vector3(), _vmO = [0, 0, 0];
 
+// ── the ink brush (2026-10-10, the user: "maybe maker a blur sometimes, and actual good blur, not whatever we had last time, stylised anime/paint
+// brush like blur (I have been thinking the paint brush style or inky style in general is something we could adopt, considering out characters
+// are fully black shadows)"): a stroke of black ink where the blade went, dry at its inner edge and broken toward its tail, an amber rim along
+// the edge the tip drew, fading in a quarter of a second. Its texture is drawn once (a canvas), one draw call per stroke. Try options → Vee: ink ──
+const VInkTex = { t: null, get() {
+  if (this.t) return this.t; const W = 256, H = 64, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), img = g.createImageData(W, H), d = img.data;
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; // (its own little stream: drawn once, looks only)
+  const rows = []; for (let y = 0; y < H; y++) rows.push({ gap: rnd(), len: 0.15 + rnd() * 0.5, a: 0.55 + rnd() * 0.45 });
+  for (let y = 0; y < H; y++) { const v = y / (H - 1), R = rows[y];
+    for (let x = 0; x < W; x++) { const u = x / (W - 1), i = (y * W + x) * 4;
+      const dry = sstep(0.04, 0.45, v), brk = ((u * (3 + R.len * 9) + R.gap) % 1) < lerp(0.45, 0.97, sstep(0.0, 0.6, u)) ? 1 : 0.15; // the bristles' streaks, broken toward the tail (u 0)
+      const rim = sstep(0.74, 0.95, v) * (1 - sstep(0.985, 1, v)); let a = dry * brk * R.a * sstep(0, 0.12, u);
+      if (rim > 0) { d[i] = 255; d[i + 1] = 179; d[i + 2] = 90; a = Math.max(a, rim * sstep(0.1, 0.5, u)); } else { d[i] = 34; d[i + 1] = 26; d[i + 2] = 40; } // (charcoal, a breath of violet: pure black vanished on the night roof)
+      d[i + 3] = Math.round(255 * clamp01(a)); } }
+  g.putImageData(img, 0, 0); this.t = new THREE.CanvasTexture(c); this.t.colorSpace = THREE.SRGBColorSpace; return this.t; } };
+class VInk {
+  constructor(life = 0.26, max = 30) {
+    this.life = life; this.max = max; this.hist = [];
+    const g = new THREE.BufferGeometry(); this.pos = new Float32Array(max * 6); this.col = new Float32Array(max * 8); this.uv = new Float32Array(max * 4);
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', new THREE.BufferAttribute(this.col, 4).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('uv', new THREE.BufferAttribute(this.uv, 2).setUsage(THREE.DynamicDrawUsage));
+    const idx = []; for (let i = 0; i < max - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(idx);
+    this.mat = new THREE.MeshBasicMaterial({ map: VInkTex.get(), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.visible = false; this.g = g; R.actors.add(this.mesh);
+  }
+  push(a, b, t) { const H = this.hist, l = H[H.length - 1]; if (l && Math.hypot(b.x - l.bx, b.y - l.by, b.z - l.bz) < 0.02) { l.t = t; return; } H.push({ ax: a.x, ay: a.y, az: a.z, bx: b.x, by: b.y, bz: b.z, t }); while (H.length > this.max) H.shift(); }
+  update(t) {
+    const H = this.hist; while (H.length && t - H[0].t > this.life) H.shift();
+    const n = H.length, P = this.pos, C = this.col, U = this.uv;
+    for (let i = 0; i < this.max; i++) {
+      const h = H[Math.min(n - 1, Math.max(0, i - (this.max - n)))], k = i * 6, c = i * 8, q = i * 4;
+      if (!h) { P.fill(0, k, k + 6); C.fill(0, c, c + 8); continue; }
+      const u = n > 1 ? clamp01((i - (this.max - n)) / (n - 1)) : 0, age = clamp01((t - h.t) / this.life), a = Math.pow(1 - age, 1.3) * (n > 1 ? 1 : 0);
+      P[k] = h.ax; P[k + 1] = h.ay; P[k + 2] = h.az; P[k + 3] = h.bx; P[k + 4] = h.by; P[k + 5] = h.bz;
+      C[c] = C[c + 1] = C[c + 2] = C[c + 4] = C[c + 5] = C[c + 6] = 1; C[c + 3] = C[c + 7] = a;
+      U[q] = u; U[q + 1] = 0; U[q + 2] = u; U[q + 3] = 1;
+    }
+    for (const k of ['position', 'color', 'uv']) this.g.attributes[k].needsUpdate = true;
+    this.mesh.visible = n > 2;
+  }
+}
+
 const VeeMove = {
   on(e) { return !!e && e.hero === 'vee' && e === Player && Variant.is('veeMotion', 'on'); },
   st(e) { return e.vm || (e.vm = { calm: 0, lastCut: -9, tr: null, ladder: 0, act: null, acts: 0, wasState: '', exit: null, apex: 0, wind: 0, dashIn: false, slideIn: 0, breath: 0, sparkT: 0, w: { idle: 0, loco: 0, air: 0 } }); },
@@ -868,8 +910,23 @@ const VeeMove = {
 
   // ── what's in her hands and at her hip, every frame (her definition's render hook): the scabbard on her left hip always; the sword in it
   // (its hilt out of the mouth) when sheathed, else in her hands ──
+  // the ink, every frame (render): the blade's stroke while a cut it covers runs (air: her air string, the plunge, the wheel in the air; all:
+  // every cut), the white smear hidden under it; her body's own stroke along an orbit's step round the target
+  ink(P) {
+    const mode = this.on(P) ? Variant.get('veeInk') : 'off', m = this.st(P), J = P.J; if (!J) return;
+    if (mode === 'off' || !(Settings.get('motionFx') > 0)) { if (m.inkB) m.inkB.mesh.visible = m.inkS.mesh.visible = false; return; }
+    if (!m.inkB) { m.inkB = new VInk(0.32, 34); m.inkS = new VInk(0.32, 24); }
+    const cutting = P.state === 'attack' || P.state === 'wheel' || P.state === 'wheelCharge' || P.state === 'vThrowC', air = !P.onGround || (P.attack && (AIR_STRING.includes(P.attack.key) || P.attack.key === 'plummet'));
+    const t = P.time, blade = cutting && (mode === 'all' || air) && P.vGrip !== VG.SHEATH;
+    if (blade) { _vmA.copy(J.haR).lerp(J.tip, 0.2); _vmB.copy(J.haR).lerp(J.tip, 1.12); m.inkB.push(_vmA, _vmB, t); // (wider than the blade, a little past its tip: a brush's stroke, not the steel's)
+      if (P.smear) P.smear.mesh.visible = false; }
+    m.inkB.update(t);
+    if (m.orb) { _vmA.copy(J.neck).addScaledVector(J.torsoUp, 0.12); m.inkS.push(J.hip, _vmA, t); }
+    m.inkS.update(t);
+  },
   render(ent) {
     const f = ent.fig; if (!f) return;
+    if (ent === Player) this.ink(ent);
     const on = ent.vGrip > 0 && !ent.sheathed && ent.visible !== false;
     if (!f.vHip && on && f.weaponParts[0]) { const g = f.weaponParts[0].g.clone(true); f.vHip = g; f.group.add(g); g.children.forEach((c, i) => { c.visible = i >= 3; }); }
     if (!f.vHip) return;
