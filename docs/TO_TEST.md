@@ -6,6 +6,17 @@
 
 
 
+## The implant's life, and its sounds (2026-10-10; CS-202)
+
+Settings → HUD style: implant (the default). Each has its own switch in Settings (HUD damage, HUD on the beat, Counters clear the HUD, UI sounds).
+- [ ] **Damage:** drop under 40% health: the frames break, labels corrupt, the radar drops to NO SIGNAL now and then; your numbers stay readable. Heal: a scan repairs it.
+- [ ] **On the beat:** in a fight, the panel edges, the radar's sweep and the Weight cells keep the pulse's time. Subtle enough? Too much?
+- [ ] **A Counter:** the HUD slides off, its name types out; get hit during one and your health comes straight back; after, the panels return one by one.
+- [ ] **Death (solo or arcade):** the flatline, SIGNAL LOST, the log; retry reboots the HUD panel by panel.
+- [ ] **Co-op with your wife:** her panel under yours; stand close and the two heartbeats fall into step (LINKED); parry together for the pulse down the cable; when one of you is down, the other's HUD gets the static.
+- [ ] **The sounds:** menu moves and clicks (the old beep is gone); a Counter ready, a streak lost (Vee's steel, Clyde's gun), the flatline, the reboot. Too quiet, too loud, too much?
+- [ ] **Also redone:** the arcade's wave tally and boss bar, the control hints.
+
 ## Vee's motion pass: everything you settled in the info dump (2026-10-09; CS-207, docs/VEE_MOTION.md)
 
 Turn it on: pause → Try options → Vee → **The motion pass** (off is today's). Play as Vee; the Playground's dojo is the easiest place.
