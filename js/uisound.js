@@ -13,9 +13,14 @@ const UISound = {
   },
   takes: new Map(), last: {},
   hero() { return Player.def && Player.def.name === 'Clyde' ? 'clyde' : 'vee'; },
+  // the takes render in the sound session's Web Worker (Sound.renderTake, 2026-10-10: the flatline cost 84 ms on the main thread); the
+  // menus' two are small and must exist the moment a menu opens, so they render here at once if the worker hasn't delivered yet
+  NOW: ['ui_move', 'ui_ok'],
   buf(recipe) {
     const ctx = Sound.ctx; if (!ctx || typeof Deep === 'undefined' || !Deep.DEFS[recipe]) return null; let T = this.takes.get(recipe);
-    if (!T) { T = []; for (let k = 0; k < 2; k++) { try { T.push(Deep.toBuffer(ctx, Deep.render(recipe, k, {}, ctx.sampleRate))); } catch (e) { /* a recipe that fails stays silent */ } } this.takes.set(recipe, T); }
+    if (!T) { T = []; this.takes.set(recipe, T);
+      if (Sound.renderTake) for (let k = 0; k < 2; k++) Sound.renderTake(recipe, k).then((r) => { if (r && r.b) T.push(r.b); }).catch(() => { /* a recipe that fails stays silent */ });
+      if (!Sound.renderTake || this.NOW.includes(recipe)) { try { T.push(Deep.toBuffer(ctx, Deep.render(recipe, 0, {}, ctx.sampleRate))); } catch (e) { /* silent */ } } }
     return T.length ? T[Math.floor(Math.random() * T.length)] : null;
   },
   play(name, { gain = 1, pan = 0 } = {}) {
@@ -25,9 +30,8 @@ const UISound = {
     const ctx = Sound.ctx, src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b; g.gain.value = d[1] * gain; if (out.pan) out.pan.value = pan;
     src.connect(g); g.connect(out); src.start(); src.onended = () => { try { g.disconnect(); out.disconnect(); } catch (e) { /* gone */ } };
   },
-  // rendered ahead in idle moments once the sound is on, so the first of each never costs a frame
-  warm() { if (this.warmed || !Sound.ctx) return; this.warmed = true; const q = ['ui_move', 'ui_ok', 'ui_ready_vee', 'ui_ready_clyde', 'ui_lost_vee', 'ui_lost_clyde', 'ui_reboot', 'ui_repair', 'ui_static', 'ui_flat'];
-    const next = () => { const r = q.shift(); if (!r) return; this.buf(r); (window.requestIdleCallback || ((f) => setTimeout(f, 60)))(next); }; next(); },
+  // asked for ahead, once the sound is on, so each is there before its first event
+  warm() { if (this.warmed || !Sound.ctx) return; this.warmed = true; for (const r of ['ui_move', 'ui_ok', 'ui_ready_vee', 'ui_ready_clyde', 'ui_lost_vee', 'ui_lost_clyde', 'ui_reboot', 'ui_repair', 'ui_static', 'ui_flat']) this.buf(r); },
   // the fight's events, once a frame (HUD.update calls it): read the HUD's own edges, so each sounds once
   watch() {
     if (!Sound.started) return; this.warm(); const L = HUD.life, a = HUD.anim, now = Time.real, w = this.w || (this.w = { ready: a.readyAt, broken: null, repair: L.repairAt, dead: false, boot: false, stat: 0 });
