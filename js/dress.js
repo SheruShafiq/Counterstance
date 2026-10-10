@@ -72,27 +72,27 @@ const ShadowShader = {
 // parry, with the world (uLit) ──
 const SUIT_VS = InkShader.vertexShader.replace('varying vec3 vN; varying vec3 vW; varying vec3 vV;', 'varying vec3 vN; varying vec3 vW; varying vec3 vV; attribute vec4 aPar; varying vec4 vPar; attribute vec4 aRest; varying vec4 vRest;').replace('gl_Position = projectionMatrix * mvPosition;', 'gl_Position = projectionMatrix * mvPosition; vPar = aPar; vRest = aRest;');
 const SUIT_FS = ShadowShader.fragmentShader.replace('void main() {', `uniform vec4 uL0[16]; uniform vec4 uL1[16]; uniform int uLN; uniform vec4 uLen; uniform vec3 uLineCol; uniform float uLineI, uLineT; varying vec4 vPar;
-    uniform vec4 uT0[40]; uniform vec4 uT1[40]; uniform int uTN; uniform vec4 uTP[24]; uniform int uTPN; uniform float uTK; varying vec4 vRest;
+    uniform vec4 uT0[64]; uniform vec4 uT1[64]; uniform int uTN; uniform vec4 uTP[40]; uniform int uTPN; uniform float uTK, uTI; varying vec4 vRest;
     // (Clyde's lines, 2026-10-06, night: "not like shaky rounded lines, like tech patterns": segments on his bind pose seen flat from the
     // front or behind, so they run straight and bend sharp however the body curves under them; round pads at their ends; the light runs
     // along them from the core, s metres along each path)
     float traces() {
       if (uTN == 0 || vRest.w < 0.5) return 0.0;
       vec2 p = vRest.xy; float sd = vRest.z, acc = 0.0, pc = max(length(fwidth(p)) * 0.75, 1e-5);
-      for (int i = 0; i < 40; i++) {
+      for (int i = 0; i < 64; i++) {
         if (i >= uTN) break;
         vec4 a = uT0[i], b = uT1[i]; if (b.x * sd <= 0.0) continue;
         vec2 q = a.zw - a.xy; float L = length(q), h = clamp(dot(p - a.xy, q) / max(L * L, 1e-10), 0.0, 1.0), d = length(p - a.xy - q * h), w = b.y * 0.0005;
         float k = (1.0 - smoothstep(w, w + pc, d)) * min(1.0, 2.0 * w / pc), run = 1.0 + 1.8 * exp(-pow((fract((b.z + h * L) * uTK - uLineT) - 0.5) * 9.0, 2.0));
         acc = max(acc, k * run * b.w);
       }
-      for (int i = 0; i < 24; i++) {
+      for (int i = 0; i < 40; i++) {
         if (i >= uTPN) break;
         vec4 c = uTP[i]; if (c.w * sd <= 0.0) continue;
         float r = abs(c.z), d = length(p - c.xy), w = 0.00055;
         acc = max(acc, 1.25 * (c.z > 0.0 ? (1.0 - smoothstep(w, w + pc, abs(d - r))) * min(1.0, 2.0 * w / pc) : 1.0 - smoothstep(r, r + pc, d)));
       }
-      return acc;
+      return acc * uTI;
     }
     float dataLines(float px) {
       float part = vPar.x, s = vPar.y, r = max(length(vPar.zw), 0.01), th = atan(vPar.w, vPar.z), acc = 0.0;
@@ -141,7 +141,7 @@ const CONSOLE_UI = {
 function makeShadow(albedo, { gloss = 0, side = THREE.FrontSide, rimK = 1, keep = 0, lines = false } = {}) {
   const m = new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.clone(ShadowShader.uniforms), vertexShader: lines ? SUIT_VS : ShadowShader.vertexShader, fragmentShader: lines ? SUIT_FS : ShadowShader.fragmentShader, fog: true, clipping: true, side });
   if (lines) Object.assign(m.uniforms, { uL0: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, uL1: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, uLN: { value: 0 }, uLen: { value: new THREE.Vector4(0.5, 0.55, 0.95, 0.2) }, uLineCol: { value: new THREE.Color('#fff') }, uLineI: { value: 0.6 }, uLineT: { value: 0 },
-    uT0: { value: Array.from({ length: 40 }, () => new THREE.Vector4()) }, uT1: { value: Array.from({ length: 40 }, () => new THREE.Vector4()) }, uTN: { value: 0 }, uTP: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) }, uTPN: { value: 0 }, uTK: { value: 2.5 } });
+    uT0: { value: Array.from({ length: 64 }, () => new THREE.Vector4()) }, uT1: { value: Array.from({ length: 64 }, () => new THREE.Vector4()) }, uTN: { value: 0 }, uTP: { value: Array.from({ length: 40 }, () => new THREE.Vector4()) }, uTPN: { value: 0 }, uTK: { value: 2.5 }, uTI: { value: 1 } });
   m.uniforms.uAlbedo.value.set(albedo); m.uniforms.uGloss.value = gloss; m.uniforms.uKeep.value = keep; m._rimK = rimK; Object.assign(m.uniforms, SHADE); // (the shared numbers, by reference)
   m.uniforms.uMoonDir.value = LightRig.moonDir; m.uniforms.uFireDir.value = LightRig.fireDir; m.uniforms.uFlashPos.value = LightRig.flashPos; m.uniforms.uFlashColor.value = LightRig.flashColor;
   Lit.shader(m); inkMats.push(m); // (the ink frames flatten it like every figure)
@@ -1309,16 +1309,78 @@ const CLYDE_TRACES = {
   ],
 };
 // the paths as the shader takes them: segments [x0, y0, x1, y1] and [side, width, s at their start, brightness]; pads [x, y, radius (a
-// ring; below 0 a dot), side]
+// ring; below 0 a dot), side]. A path may also have pr (its pads' radius), k (its brightness) and o (pads of their own, [x, y, r])
 function traceSet(paths) {
   const seg = [], pad = [];
   for (const q of paths) for (const sg of q.m ? [1, -1] : [1]) {
-    const P = q.pts; let at = q.s;
-    for (let i = 0; i + 3 < P.length; i += 2) { const x0 = P[i] * sg, y0 = P[i + 1], x1 = P[i + 2] * sg, y1 = P[i + 3]; seg.push([x0, y0, x1, y1, q.f, q.w, at, 1]); at += Math.hypot(x1 - x0, y1 - y0); }
-    if (q.p.includes('a')) pad.push([P[0] * sg, P[1], 0.0022, q.f]); if (q.p.includes('b')) pad.push([P[P.length - 2] * sg, P[P.length - 1], 0.0022, q.f]);
+    const P = q.pts || [], pr = q.pr || 0.0022; let at = q.s;
+    for (let i = 0; i + 3 < P.length; i += 2) { const x0 = P[i] * sg, y0 = P[i + 1], x1 = P[i + 2] * sg, y1 = P[i + 3]; seg.push([x0, y0, x1, y1, q.f, q.w, at, q.k || 1]); at += Math.hypot(x1 - x0, y1 - y0); }
+    if (q.p.includes('a')) pad.push([P[0] * sg, P[1], pr, q.f]); if (q.p.includes('b')) pad.push([P[P.length - 2] * sg, P[P.length - 1], pr, q.f]);
+    for (const o of q.o || []) if (sg > 0 || o[0] !== 0) pad.push([o[0] * sg, o[1], o[2], q.f]);
   }
   return { seg, pad };
 }
+// Vee's marks (the user, 2026-10-10: "giver her data patters on the boobs like Clyde has them on throat and one on her womb area like the
+// typical Succubus one, but then with the datapattern shape"): Clyde's traces in her warm white, on her bind seen flat from the front
+// (her landmarks there: the neck's base 1.50, the sternal notch 1.48, the bust fullest at y 1.32, x ±0.074, its underside 1.25; the waist
+// narrowest at 1.18, her trousers' waistband top at 1.15 in front, so the crest sits on the 8 cm of belly above it, its tail running on
+// under the cloth). Three of each behind pause → Try options (veeChest, veeCrest), off by default until the user picks; the light runs
+// down from the throat over the chest, out of the crest's middle
+const VEE_MARKS = {
+  chest: {
+    // the bus: Clyde's own, down from her throat in three, 45° out over the collarbones and down onto each breast, one down the sternum
+    bus: [
+      { f: 1, w: 0.9, m: true, p: 'ab', s: 0, pts: [0.018, 1.55, 0.018, 1.485, 0.05, 1.453, 0.05, 1.35] },
+      { f: 1, w: 0.9, m: true, p: 'ab', s: 0, pts: [0.027, 1.545, 0.027, 1.4887, 0.059, 1.4567, 0.059, 1.385, 0.078, 1.366] },
+      { f: 1, w: 0.9, m: true, p: 'ab', s: 0, pts: [0.036, 1.54, 0.036, 1.4925, 0.068, 1.4605, 0.068, 1.415] },
+      { f: 1, w: 0.9, p: 'ab', s: 0.06, pts: [0, 1.47, 0, 1.3] },
+    ],
+    // the frame: an octagon's lower half under each breast, from the sternum round to its outer side; a line from the notch, and one out
+    // along each collarbone
+    frame: [
+      { f: 1, w: 0.9, m: true, p: 'b', s: 0.17, pts: [0, 1.3, 0.012, 1.288, 0.012, 1.275, 0.034, 1.253, 0.098, 1.253, 0.128, 1.283, 0.128, 1.33] },
+      { f: 1, w: 0.9, p: 'a', s: 0, pts: [0, 1.47, 0, 1.3] },
+      { f: 1, w: 0.9, m: true, p: 'b', s: 0.03, pts: [0, 1.44, 0.03, 1.41, 0.1, 1.41] },
+    ],
+    // the chip: a ring on the sternum between the breasts, its traces fanning out: up to each collarbone, across each breast's top, down
+    // inside and under each, one up to the notch
+    chip: [
+      { f: 1, w: 0.9, m: true, p: 'b', s: 0, pts: [0.0075, 1.37, 0.1, 1.37, 0.115, 1.355] },
+      { f: 1, w: 0.9, m: true, p: 'b', s: 0, pts: [0.0053, 1.3753, 0.025, 1.395, 0.025, 1.45, 0.045, 1.47] },
+      { f: 1, w: 0.9, m: true, p: 'b', s: 0, pts: [0.0053, 1.3647, 0.03, 1.34, 0.03, 1.29, 0.05, 1.27, 0.09, 1.27] },
+      { f: 1, w: 0.9, p: 'b', s: 0, pts: [0, 1.3775, 0, 1.47], o: [[0, 1.37, 0.0075], [0, 1.37, -0.0025]] },
+    ],
+  },
+  crest: {
+    // (the user's reference, 2026-10-10, a womb tattoo: one big V, two thorny arms rising from the waistband's middle up and out to under
+    // the ribs (on her the ribs end at the bust's underside, 1.25, so the arms do too: higher, they crossed the frame's line), a heart-shaped loop in each, a tiny heart low between them. Here every arm is a trace in straight runs and 45° bends, its
+    // foot running on under the cloth, the tiny heart a diamond with a point in it)
+    // the thorns: each arm a staircase, barbs off its outer corners ending in points, a prong forking up at its top
+    thorns: [
+      { f: 1, w: 1.0, m: true, p: 'b', s: 0, pts: [0.012, 1.14, 0.012, 1.156, 0.038, 1.182, 0.038, 1.196, 0.062, 1.22, 0.062, 1.23, 0.078, 1.246] },
+      { f: 1, w: 0.9, m: true, p: 'b', pr: -0.0017, s: 0.07, pts: [0.038, 1.19, 0.052, 1.19, 0.058, 1.184] },
+      { f: 1, w: 0.9, m: true, p: 'b', pr: -0.0017, s: 0.13, pts: [0.062, 1.225, 0.076, 1.225, 0.081, 1.22] },
+      { f: 1, w: 0.9, m: true, p: 'b', pr: -0.0017, s: 0.05, pts: [0.025, 1.169, 0.025, 1.184] },
+      { f: 1, w: 0.9, m: true, p: 'b', s: 0.15, pts: [0.062, 1.23, 0.062, 1.246] },
+      { f: 1, w: 0.9, m: true, p: '', s: 0, pts: [0, 1.174, 0.009, 1.165, 0, 1.156], o: [[0, 1.165, -0.0022]] },
+    ],
+    // the hearts: each arm in three runs, a closed loop on its outer side (the reference's heart), a prong in from its middle, a barb at its top
+    hearts: [
+      { f: 1, w: 1.0, m: true, p: 'b', s: 0, pts: [0.012, 1.14, 0.012, 1.158, 0.048, 1.194, 0.048, 1.228, 0.066, 1.246] },
+      { f: 1, w: 0.9, m: true, p: '', s: 0.08, pts: [0.048, 1.198, 0.064, 1.214, 0.064, 1.226, 0.057, 1.233, 0.048, 1.224] },
+      { f: 1, w: 0.9, m: true, p: 'b', s: 0.1, pts: [0.048, 1.215, 0.034, 1.229, 0.034, 1.244] },
+      { f: 1, w: 0.9, m: true, p: 'b', pr: -0.0017, s: 0.16, pts: [0.06, 1.24, 0.074, 1.24] },
+      { f: 1, w: 0.9, m: true, p: '', s: 0, pts: [0, 1.174, 0.009, 1.165, 0, 1.156], o: [[0, 1.165, -0.0022]] },
+    ],
+    // the bus: each arm three traces side by side, as Clyde's are down his neck, peeling off into pads one after another as they climb
+    bus: [
+      { f: 1, w: 0.9, m: true, p: 'b', s: 0, pts: [0.01, 1.14, 0.01, 1.158, 0.054, 1.202, 0.054, 1.232, 0.068, 1.246] },
+      { f: 1, w: 0.9, m: true, p: 'b', s: 0, pts: [0.018, 1.14, 0.018, 1.1547, 0.062, 1.1987, 0.062, 1.226] },
+      { f: 1, w: 0.9, m: true, p: 'b', s: 0, pts: [0.026, 1.14, 0.026, 1.1513, 0.07, 1.1953, 0.07, 1.21] },
+      { f: 1, w: 0.9, m: true, p: '', s: 0, pts: [0, 1.182, 0.009, 1.173, 0, 1.164], o: [[0, 1.173, -0.0022]] },
+    ],
+  },
+};
 const SUIT_WHITE = { vee: '#ffeedd', clyde: '#d8e8ff' }, SUIT_CORE_V = { vee: 0.31, clyde: 0.285 }; // (the two whites: hers warm, his cool)
 
 // (under her trousers, 2026-10-06, night, the user: "Unlike a human's butt that gets like flattened a little by their pants and more
@@ -1539,8 +1601,9 @@ class HeroFigure extends Figure {
     // trousers' waistband; both brighten with the Weight and go out with every parry, with the world
     { const SL = SUIT_LINES[who], U = suit.uniforms; U.uLN.value = SL.length; SL.forEach((l, i) => { U.uL0.value[i].set(l[1], l[2], l[3], l[4]); U.uL1.value[i].set(l[0], l[5] / 1000, l[7], l[6]); });
       U.uLen.value.set(b.torso, b.ua + b.fa, b.th + b.sh, (b.neck + b.headR) * 0.8); U.uLineCol.value.set(SUIT_WHITE[who]);
-      if (who === 'clyde') { const TS = traceSet(CLYDE_TRACES.circuit); U.uTN.value = Math.min(40, TS.seg.length); U.uTPN.value = Math.min(24, TS.pad.length);
-        TS.seg.slice(0, 40).forEach((q, i) => { U.uT0.value[i].set(q[0], q[1], q[2], q[3]); U.uT1.value[i].set(q[4], q[5], q[6], q[7]); }); TS.pad.slice(0, 24).forEach((q, i) => U.uTP.value[i].set(q[0], q[1], q[2], q[3])); }
+      const TP = who === 'clyde' ? CLYDE_TRACES.circuit : [...(VEE_MARKS.chest[Variant.get('veeChest')] || []), ...(VEE_MARKS.crest[Variant.get('veeCrest')] || [])];
+      if (TP.length) { const TS = traceSet(TP); U.uTN.value = Math.min(64, TS.seg.length); U.uTPN.value = Math.min(40, TS.pad.length);
+        TS.seg.slice(0, 64).forEach((q, i) => { U.uT0.value[i].set(q[0], q[1], q[2], q[3]); U.uT1.value[i].set(q[4], q[5], q[6], q[7]); }); TS.pad.slice(0, 40).forEach((q, i) => U.uTP.value[i].set(q[0], q[1], q[2], q[3])); }
       const g = this.coreM = new THREE.Group(), mk = (geo, z) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: SUIT_WHITE[who], fog: true, polygonOffset: true, polygonOffsetFactor: -2 })); m.frustumCulled = false; m.position.z = z; g.add(m); return m; };
       this.core = { v: SUIT_CORE_V[who], col: new THREE.Color(SUIT_WHITE[who]), disc: mk(new THREE.CircleGeometry(0.0195, 32), 0), ring: mk(new THREE.RingGeometry(0.0195, 0.0238, 40), 0.0004), dot: mk(new THREE.CircleGeometry(0.0062, 20), 0.0008) }; this.dress.add(g);
       // (on the one skin, the surface's own point: the vertex nearest the core's place on the back's middle line, read every frame; on the
@@ -1932,7 +1995,7 @@ class HeroFigure extends Figure {
       _m4.makeBasis(cx, cr, cz); this.coreM.quaternion.setFromRotationMatrix(_m4); this.coreM.scale.setScalar(s);
       const wt = ent === Player ? 1 - Math.exp(-(Combat.debt || 0) / 12) : streakGlow(ent.net && ent.net.sk), L = FX.lit, U = this.mSuit.uniforms;
       c.ring.material.color.copy(c.col).multiplyScalar(L * (1.3 + 1.7 * wt)); c.dot.material.color.copy(c.col).multiplyScalar(L * (1.8 + 2.2 * wt)); c.disc.material.color.copy(c.col).multiplyScalar(L * (0.16 + 0.4 * wt));
-      U.uLineI.value = 0.55 + 1.2 * wt; this.lineT = (this.lineT || 0) + dt * (0.22 + 0.9 * wt); U.uLineT.value = this.lineT % 1000;
+      U.uLineI.value = 0.55 + 1.2 * wt; U.uTI.value = Settings.get('bodyMarks'); this.lineT = (this.lineT || 0) + dt * (0.22 + 0.9 * wt); U.uLineT.value = this.lineT % 1000;
     }
     else if (!this.neckIn) {
       for (let i = 0; i < 4; i++) { const at = this.chains.neck.at(this.chains.neck.L * i / 3); limbFrame(at.t, J.faceF, X, Z); const r = b.r.neck * s * (i === 0 ? 1.18 : 1) * (this.neckK || 1), nx = this.neckXZ; this.neck.ring(i, at.p, X, at.t, Z, nx ? (th) => { nx(i / 3, th, _XZ); _LV[0] = _XZ[0] * s; _LV[1] = 0; _LV[2] = _XZ[1] * s; return _LV; } : (th) => { _LV[0] = Math.cos(th) * r; _LV[1] = 0; _LV[2] = Math.sin(th) * r * 1.05; return _LV; }); }
