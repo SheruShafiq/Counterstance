@@ -285,6 +285,7 @@ const VeeMove = {
     if (m.loadL && free) this.blocks(P, p, m.loadL.c, t);
     if (P.state === 'heroLand') this.heroLand(P, p);
     if (m.exit && free) this.exitSlide(P, p, m);
+    if (m.burst) { m.burst.t += dt; const u = m.burst.t / 0.3; if (u >= 1) m.burst = null; else this.mixPose(p, { hy: -0.3, lean: d2r(54), hdP: -d2r(30), fRx: 0.12, fRz: 0.32, fRy: 0.24, tR: 0.3, fLx: -0.12, fLz: -0.62, fLy: 0.06, tL: 0.95, rR: 0.36, aR: d2r(150), yR: -0.4, rL: 0.3, aL: -d2r(20), yL: -0.22, grip: 0 }, 1 - Ease.inQuad(u)); } // the first step: the back leg long, the body one line
     if (!(P.jumpCharging && P.jumpCharging())) m.coilL = null;
     // sheathed under a clip (a landing, a hit): the clip's arms hold a blade that's in its scabbard, so the arms are hers (2026-10-09, the user:
     // "sometimes she's holding the two hand hold pose but there's no sword in that hand")
@@ -396,8 +397,37 @@ const VeeMove = {
       // fast: the blade streams back off the forearm, level behind her
       if (P.vGrip === VG.REV) this.mixPose(p, { bP: d2r(lerp(68, 22, back)), bY: d2r(168) }, back);
     }
-    // the top of it: both arms back, the reversed blade (or the sheath's hilt) trailing (the user's sketches: "arms extend further")
-    if (back > 0) this.mixPose(p, { rR: 0.3 + 0.04 * sw, aR: d2r(148 + 8 * sw), yR: -0.42 - 0.06 * sw, rL: 0.3 - 0.04 * sw, aL: -d2r(148 - 8 * sw), yL: -0.42 + 0.06 * sw, eR: d2r(25), eL: -d2r(25), grip: 0, hdP: -d2r(30), bP: d2r(8 + 6 * sw) }, back);
+    // the top of it: three sprints to pick from (Try options → Vee: the sprint; 2026-10-10, the user: "her actual sprinting, the running animation
+    // and pose still doesn't look as cool as I was hoping for, BE MORE CREATIVE!"). The old top (both arms frozen back) read stiff: measured,
+    // a 55° lean over legs that stayed under her hips, as if seated
+    if (back > 0) this.sprint(P, p, m, v, back, Variant.get('veeSprint'));
+  },
+
+  // the sprints: bound (Ninja Gaiden: long leaping strides, a real flight between them, the knee driven high, the back leg long, the arms
+  // pumping big), skim (low and fast, short quick steps, the reversed blade trailing as a rudder, its tip scraping sparks off the roof), glide
+  // (almost no bob, the upper body still and the arms swept back, afterimages left along her path). Legs from the gait's own feet, rescaled
+  sprint(P, p, m, v, w, vs) {
+    const ph = P.runPhase || 0, sw = Math.cos(ph), g = Object.assign({}, gaitAt(v));
+    if (vs === 'skim') { g.A *= 0.85; g.lift *= 0.45; } else if (vs === 'glide') { g.A *= 1.1; g.lift *= 0.7; } else { g.A *= 1.3; g.lift *= 1.7; g.duty *= 0.78; }
+    const R = footAt(ph, g), L = footAt(ph + Math.PI, g), flight = R[2] < 0 && L[2] < 0 ? 1 : 0;
+    const q = { fRz: R[0], fRy: R[1], fLz: L[0], fLy: L[1], tR: clamp(-R[0] * 1.4, -0.25, 0.75), tL: clamp(-L[0] * 1.4, -0.25, 0.75) };
+    const pump = (lead, side, big) => { const f = 0.08 + big * lead, r = 0.16 * side, y = lerp(-0.48, -0.06, (lead + 1) / 2); return [Math.hypot(f, r), Math.atan2(r, f), y]; };
+    if (vs === 'skim') {
+      const fl = pump(sw, -1, 0.2);
+      Object.assign(q, { hy: -0.24, lean: d2r(26), hdP: -d2r(18), rL: fl[0], aL: fl[1], yL: fl[2], grip: 0 });
+      if (P.vGrip !== VG.SHEATH) Object.assign(q, { rR: 0.36, aR: d2r(150), yR: -0.56, bY: d2r(180), bP: d2r(-28), bR: d2r(90), eR: d2r(20) }); // the arm long behind, the blade trailing low
+    } else if (vs === 'glide') {
+      Object.assign(q, { hy: -0.1, lean: d2r(30), hdP: -d2r(22), yaw: (p.yaw || 0) * 0.3, cYaw: 0, rR: 0.3, aR: d2r(140), yR: -0.46, rL: 0.3, aL: -d2r(140), yL: -0.46, eR: d2r(20), eL: -d2r(20), grip: 0 });
+      if (P.vGrip !== VG.SHEATH) Object.assign(q, { bY: d2r(180), bP: d2r(10), bR: d2r(90) });
+      if (w > 0.6 && P === Player && Settings.get('motionFx') > 0 && Time.real - (m.glideAt ?? -9) > 0.04) { m.glideAt = Time.real; FX.ghost(P, '#e8f2ff', 0.28 * Settings.get('motionFx'), 0.22); }
+    } else {
+      const fl = pump(sw, -1, 0.3), fr = pump(-sw, 1, 0.3);
+      Object.assign(q, { hy: -0.08 + 0.11 * flight * Math.sin(Math.PI * clamp01(((ph % Math.PI) + Math.PI) % Math.PI / Math.PI)), lean: d2r(20), hdP: -d2r(14), rL: fl[0], aL: fl[1], yL: fl[2], grip: 0 });
+      if (P.vGrip !== VG.SHEATH) Object.assign(q, { rR: fr[0], aR: fr[1], yR: fr[2], bY: d2r(180), bP: d2r(lerp(12, -72, (1 - sw) / 2)), bR: d2r(90) }); // the reversed blade pumping with her arm: level behind when the arm is back, hanging down when it comes forward (back along it, it went through her)
+    }
+    this.mixPose(p, q, w);
+    // the rudder's sparks: the skim's tip on the roof
+    if (vs === 'skim' && P.vGrip !== VG.SHEATH && P.J && w > 0.6 && Settings.get('motionFx') > 0) { const tp = P.J.tip, gy = World.groundAt(tp.x, tp.z, tp.y + 0.3); if (tp.y - gy < 0.15 && crand(0, 1) < 0.6) FX.spark(tp.x, gy + 0.02, tp.z, -P.vx * crand(0.2, 0.5), crand(1, 3), -P.vz * crand(0.2, 0.5), { color: COL.gold, life: crand(0.12, 0.3) }); }
   },
 
   // the air: rising long, a float at the top, falling open, the arms up for balance; past the knees' height the arms windmill (the fall that
@@ -424,7 +454,16 @@ const VeeMove = {
     const sup = m.sup ? sstep(1, 6, vy) : 0;
     if (sup > 0) this.mixPose(p, { lean: 0, hdP: -d2r(6), rR: 0.11, aR: d2r(96), yR: -0.64, rL: 0.11, aL: -d2r(96), yL: -0.64, fRz: 0.0, fLz: 0.0, fRx: 0.05, fLx: -0.05, fRy: 0.02, fLy: 0.02, tR: 0.9, tL: 0.9, bY: d2r(180), bP: d2r(-84) }, sup);
     // the fall that warns: falling past the knees' height, the arms windmill; past the deadly height, faster, the legs kicking
-    const warn = fall * sstep(VM.KNEES - 0.5, VM.KNEES + 1.5, drop) * (P.slideArmed ? 0 : 1), dead = sstep(VM.DEADLY - 3, VM.DEADLY + 3, drop);
+    // (2026-10-10, the user: "we need some variants of freefall, she's litteraly swinging her arms, all the damn time": every charged jump comes
+    // down past the knees' height, so the windmill only where it will really hurt; below it, one of three calmer falls, picked per fall)
+    if (rise > 0.5) m.fallVar = (m.fallVar ?? 0) + (m.rose ? 0 : 1), m.rose = true; else if (fall > 0.5) m.rose = false;
+    const calm = fall * sstep(2.5, 4.5, drop) * (P.slideArmed ? 0 : 1) * (1 - sstep(VM.DEADLY - 9, VM.DEADLY - 5, drop)), fv = (m.fallVar || 0) % 3, sw = Math.sin(t * 2.2);
+    if (calm > 0) {
+      if (fv === 0) this.mixPose(p, { rR: 0.46, aR: d2r(96), yR: 0.02 + 0.05 * sw, rL: 0.46, aL: -d2r(96), yL: 0.02 - 0.05 * sw, roll: d2r(5) * sw, hdP: d2r(22) }, calm); // the balance: arms out wide, a slow tilt
+      else if (fv === 1) { this.mixPose(p, { rR: 0.2, aR: d2r(20), yR: 0.34, rL: 0.44, aL: -d2r(80), yL: -0.04, hdP: d2r(26), lean: -d2r(4) }, calm); if (P.vGrip !== VG.SHEATH) this.mixPose(p, { bY: d2r(180), bP: d2r(40), bR: d2r(90) }, calm); } // the blade up over her, reversed; the free arm out
+      else this.mixPose(p, { fRy: 0.42, fLy: 0.3, fRz: 0.14, fLz: -0.02, tR: 0.3, tL: 0.5, rR: 0.34, aR: d2r(70), yR: -0.3, rL: 0.34, aL: -d2r(70), yL: -0.3, hdP: d2r(36), lean: d2r(10) }, calm); // the brace: knees up, looking down for the landing
+    }
+    const warn = fall * sstep(VM.DEADLY - 9, VM.DEADLY - 5, drop) * (P.slideArmed ? 0 : 1), dead = sstep(VM.DEADLY - 3, VM.DEADLY + 3, drop);
     if (warn > 0) {
       m.wind += (9 + 9 * dead) * dt;
       const th = m.wind, r = 0.5, fz = r * Math.cos(th), fy = r * Math.sin(th) - 0.05, fz2 = r * Math.cos(th + Math.PI), fy2 = r * Math.sin(th + Math.PI) - 0.05; // (round her shoulder, the arm long: at 0.36 the hand came in to the shoulder and the elbow turned backwards, the arm audit)
@@ -501,11 +540,26 @@ const VeeMove = {
     }
   },
 
-  // the dive: pitched over in a tenth of a second, then alive: the legs split (the user's sketch from below: one down, the other's knee out),
-  // tighter and longer the faster she falls, the blade point-down in both hands
+  // the dive, three to pick from (Try options → Vee: the dive; 2026-10-10, the user: "she's still too much "standing" for a dive ... I expected it to
+  // be more a crouch down preparing to impale the earth"). No squash anywhere (§7):
+  //   coil   curled over the blade: the knees tucked to her chest, both hands on the hilt at her chest, the point straight down under her
+  //   stoop  head first like a falcon, the blade back along her forearm; the last third of a second she flips feet first into the coil
+  //   kneel  one knee drawn up, the other leg long beneath her, the blade reversed point-down at her side, the free hand reaching for the roof
   dive(P, p, m, v) {
-    const u = clamp01(P.stateT / 0.1), w = Ease.outCubic(u), k = clamp01(-P.vy / 40);
-    this.mixPose(p, { lean: d2r(16 - 6 * k), rR: 0.36, rL: 0.3, aR: d2r(16), bY: d2r(14), fRx: 0.08, fRz: 0.0, fRy: -0.02, tR: 0.9, fLx: -0.34 + 0.08 * k, fLz: 0.08, fLy: 0.44 - 0.1 * k, tL: 0.5, kL: -d2r(70), hdP: d2r(28) }, w);
+    const u = clamp01(P.stateT / 0.1), w = Ease.outCubic(u), k = clamp01(-P.vy / 40), t = P.time, sh = Math.sin(t * 47) * 0.012 * k, vr = Variant.get('veeDive');
+    const coil = { hy: 0.14 + 0.03 * k, lean: d2r(26 + 10 * k), roll: 0, hdP: d2r(34), hdY: 0, rR: 0.2, aR: 0, yR: -0.24 + sh, bY: 0, bP: d2r(-88), bR: 0, grip: 1,
+      fRx: 0.12, fRz: 0.14, fRy: 0.42 + 0.05 * k, tR: 0.65, fLx: -0.12, fLz: 0.02, fLy: 0.38 + 0.05 * k, tL: 0.65, kR: d2r(18), kL: -d2r(18) };
+    if (vr === 'stoop') {
+      const g = World.groundAt(P.x, P.z, P.y), h = P.y - g, vv = Math.max(1, -P.vy), tHit = h / vv, turn = 1 - sstep(0.22, 0.4, tHit); // (the flip in the last ~third of a second)
+      this.mixPose(p, { hy: 0.1, lean: d2r(8), hdP: -d2r(20), rR: 0.3, aR: d2r(150), yR: -0.1, bY: d2r(176), bP: d2r(20), bR: d2r(90), grip: 0, rL: 0.3, aL: -d2r(150), yL: -0.1,
+        fRx: 0.06, fRz: -0.02, fRy: 0.06, tR: 0.95, fLx: -0.06, fLz: -0.02, fLy: 0.06, tL: 0.95 }, w); // arms back along her sides, legs long: a falcon's stoop
+      p.flip = lerp(p.flip || 0, -1.75 * (1 - turn), w); // (head down: the somersault channel, set by hand: mixPose leaves it alone)
+      if (turn > 0) this.mixPose(p, coil, turn);
+    } else if (vr === 'kneel') {
+      this.mixPose(p, { hy: 0.06, lean: d2r(12), hdP: d2r(30), fRx: 0.13, fRz: 0.2, fRy: 0.5, tR: 0.4, kR: d2r(10), fLx: -0.1, fLz: -0.04, fLy: -0.02, tL: 0.95, grip: 0, rL: 0.4, aL: -d2r(30), yL: -0.66 + sh }, w);
+      if (P.J) { this.hip(P, p, _vmA, _vmB); const R0 = -Math.cos(P.yaw), R2 = Math.sin(P.yaw); this.handTo(P, p, 'R', P.J.hip.x + R0 * 0.24, P.J.hip.y + 0.12, P.J.hip.z + R2 * 0.24, w); }
+      this.mixPose(p, { bY: d2r(180), bP: d2r(-80), bR: d2r(90) }, w); this.elbowTo(P, p, 'R', [1, 0.1, -0.6], w);
+    } else this.mixPose(p, coil, w);
   },
 
   // Pitou's coil (§7): a deep squat, the knees wide and high, the free hand flat on the roof between her feet, the head low; the blade's point
@@ -630,7 +684,7 @@ const VeeMove = {
     const L = m.loadL; if (!L) return;
     if (!Input.held('dash') || P.state !== 'free' || !P.onGround) { // let go: the burst (a charge that never built is just the step back it was)
       const c = L.c; m.loadL = null; P.rushCharge = 0;
-      if (P.state === 'free' && P.onGround && c > 0.12) { P.sprint = true; P.walkToggle = false; P.lostT = 0; P.launchRush(P.worldMove(Input.stick()), c); }
+      if (P.state === 'free' && P.onGround && c > 0.12) { P.sprint = true; P.walkToggle = false; P.lostT = 0; P.launchRush(P.worldMove(Input.stick()), c); this.burst(P, m, c); }
       return;
     }
     L.t += dt; P.vx *= Math.exp(-14 * dt); P.vz *= Math.exp(-14 * dt);
@@ -640,6 +694,14 @@ const VeeMove = {
     }
     P.rushCharge = L.c; Sound.rushHum(L.c, P.rushBonus);
     this.pressure(P, m, L.c, L, dt);
+  },
+  // the launch out of the blocks, made explosive (2026-10-10, the user: "the actual launch from it isn't as explosive"): the roof breaks under the
+  // push, a ring of air off her, the camera punched in, an afterimage left in the blocks; her first step a full-length drive (pose: m.burst)
+  burst(P, m, c) {
+    m.burst = { t: 0, c }; const k = Settings.get('motionFx') || 0, gy = World.groundAt(P.x, P.z, P.y + 0.3), F0 = Math.sin(P.yaw), F2 = Math.cos(P.yaw);
+    this.crack(P, 1.2 + c); FX.ring(P.x, P.y + 1, P.z, 0.3, 2.2 + c, { color: '#ffffff', life: 0.28, thick: 0.07 }); Cam.punchZoom(-0.07 - 0.04 * c); Cam.kickDir(-F0, 0, -F2, 0.5 + 0.5 * c);
+    if (k > 0) { FX.ghost(P, '#e8f2ff', 0.5, 0.3); FX.dust(P.x, gy, P.z, Math.round(10 + 10 * c), { dir: [-F0, -F2], speed: 7 + 4 * c, size: [0.25, 0.6] }); FX.chips(P.x, gy, P.z, { dir: [-F0, 0.6, -F2], n: 8, speed: [4, 9], size: [0.02, 0.06] }); }
+    Sound.say('rushBurst', { k: c });
   },
   // the pressure in her legs (§5, settled: "I like all the suggestions, especially the clothes, sound and ground giving way"): the ground cracking
   // in stages round her feet, grit hopping, the light climbing her legs; the strain is in her pose (a tremor, the knees sinking)
@@ -664,10 +726,17 @@ const VeeMove = {
   // upright beside her, the head bowed; the wave and the pull-out as they are (approved)
   heroLand(P, p) {
     if (P.landPhase !== 'buried' && P.landPhase !== 'charge') return;
-    const w = clamp01(P.stateT / 0.06);
+    const w = clamp01(P.stateT / 0.06), F0 = Math.sin(P.yaw), F2 = Math.cos(P.yaw), R0 = -Math.cos(P.yaw), R2 = Math.sin(P.yaw), gy = World.groundAt(P.x, P.z, P.y + 0.3);
+    if (Variant.get('veeDive') !== 'kneel') { // the coil and the stoop land as the impale: crouched over the blade driven into the roof between her feet, both hands on it, the head bowed
+      this.mixPose(p, { hy: -0.6, hz: 0.02, lean: d2r(36), yaw: 0, cYaw: 0, roll: 0, hdP: d2r(30), hdY: 0, bY: 0, bP: d2r(-88), bR: 0, grip: 1,
+        fRx: 0.3, fRz: 0.06, fRy: 0, tR: 0.3, fLx: -0.3, fLz: -0.06, fLy: 0, tL: 0.3, fRa: d2r(28), fLa: -d2r(28), kR: d2r(40), kL: -d2r(40) }, w);
+      if (P.J) this.handTo(P, p, 'R', P.x + F0 * 0.28, gy + 0.36, P.z + F2 * 0.28, w);
+      return;
+    }
+    // the kneel: your wife's landing (§7): on one knee, the other foot planted, a fist on the roof, the blade planted upright beside her, the head bowed
     this.mixPose(p, { hy: -0.56, hz: 0.04, lean: d2r(40), yaw: d2r(6), cYaw: d2r(10), roll: 0, hdP: d2r(32), hdY: 0, rR: 0.42, aR: d2r(62), yR: -0.78, bY: d2r(40), bP: d2r(-86), bR: 0, grip: 0,
       fRx: 0.16, fRz: 0.34, fRy: 0, tR: 0, fLx: -0.14, fLz: -0.3, fLy: 0, tL: 0.95 }, w);
-    if (P.J) { const F0 = Math.sin(P.yaw), F2 = Math.cos(P.yaw), R0 = -Math.cos(P.yaw), R2 = Math.sin(P.yaw), gy = World.groundAt(P.x, P.z, P.y + 0.3); this.handTo(P, p, 'L', P.x + F0 * 0.34 - R0 * 0.22, gy + 0.06, P.z + F2 * 0.34 - R2 * 0.22, w); }
+    if (P.J) this.handTo(P, p, 'L', P.x + F0 * 0.34 - R0 * 0.22, gy + 0.06, P.z + F2 * 0.34 - R2 * 0.22, w);
   },
   // the split (§9, settled 2026-10-09: "Yeah would love that"): a bullet met edge-on, her blade's line pointed straight back down its path; it
   // splits in two, the halves going on past her either side, the sparks carried on with them (Tanjiro and the sash)
