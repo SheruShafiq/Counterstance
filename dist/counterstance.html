@@ -475,7 +475,6 @@
       <h4 class="sgrp">Sound</h4>
       <div class="set"><label for="s-vol">Volume</label><div class="ctl"><input type="range" id="s-vol" min="0" max="1" step="0.05"><output id="o-vol"></output></div></div>
       <div class="set"><label for="s-sspace">Echo</label><div class="ctl"><input type="range" id="s-sspace" min="0" max="1" step="0.05"><output id="o-sspace"></output></div><p class="d">How much the rooftops ring after the new sounds (reverb and the echo off the buildings). Lower is drier and punchier.</p></div>
-      <div class="set"><label for="s-csfx">Classic sounds</label><div class="ctl"><input type="checkbox" id="s-csfx"></div><p class="d">On (the default): the original sounds. Off: the rebuilt set (every action its own sound). Level 3's sounds and Clyde's gun are the same either way.</p></div>
       <div class="set"><label for="s-silent">Mute with the silent switch</label><div class="ctl"><input type="checkbox" id="s-silent"></div><p class="d">iPhone. Off (the default): the game plays its sound with the phone on silent, and pauses other apps' music while you play. On: the silent switch mutes the game, and your own music can play under it.</p></div>
       <div class="set"><label for="s-muteaway">Mute when not focused</label><div class="ctl"><input type="checkbox" id="s-muteaway"></div><p class="d">On (the default): the game goes quiet while another window has the focus, and comes back when you click into it. Off: it keeps playing behind other windows.</p></div>
       <div class="set"><label for="s-rain">Rain and wind</label><div class="ctl"><input type="range" id="s-rain" min="0" max="1" step="0.05"><output id="o-rain"></output></div><p class="d">The storm's constant hiss. All the way down turns it off.</p></div>
@@ -2721,7 +2720,12 @@ const Sound = (() => {
   // system ... give me a toggle to switch back and forth between the two". Each entry is [classic, new]: classic is exactly what
   // that action played before (often a sound shared with other actions); new is its own recipe on the kit above. A call site asks
   // for its ACTION (Sound.say('blink')), and Settings → Audio → "Classic sounds" picks which one plays.
-  const classicOn = () => !!Settings.get('classicSfx');
+  // (2026-10-12, FB-614 to FB-623: the user, after playing the deep kit: "I want all the old sounds back ... at least they feel and sound
+  // matching to the visual on screen"; "classic sounds is a try option... why is it in settings!?". The choice is pause → Try options →
+  // "Sounds": classic (the default), new, the deep kit. A pick there wins; untouched, the old setting decides (the dev tools set it))
+  const soundSet = () => (typeof Variant !== 'undefined' && Variant.defs.sounds && Variant.v.sounds ? Variant.get('sounds') : Settings.get('classicSfx') ? 'classic' : 'new');
+  const classicOn = () => soundSet() === 'classic';
+  const deepOn = () => soundSet() === 'deep';
   // Architecture has its own contact, material and falling-weight voices (CS-192). These also play in Classic.
   // Short middles carry on a phone; cached takes keep a whole facade from building hundreds of live synth chains.
   function townGlass(o) {
@@ -3169,6 +3173,13 @@ const Sound = (() => {
     bodyLand: { own: 'f_bodyLand', always: true, world: true, vs: [{ o: { k: 0.3 }, n: 2 }, { o: { k: 0.8 }, n: 2 }], pick: (o) => ((o.k ?? 0.5) < 0.55 ? 0 : 1), ref: () => 0.04007 },
     wheelHit: { own: 'f_wheelHit', always: true, vs: [{ o: { power: 0.8 }, n: 3 }, { o: { power: 2 }, n: 2 }], pick: (o) => ((o.power || 1) >= 1.5 ? 1 : 0), ref: (v) => (v ? 0.03972 : 0.01798) },
   };
+  // (the levels, re-matched 2026-10-12, CS-230 ("definitely sounds better and more balanced across the board"). The refs above were matched on offline renders that
+  // shaved a sound's start, up to 26 dB off its first 20 ms, so the shorter the sound the quieter it came out against the one it
+  // replaced (the steps 19 dB, the hit 6). dB per variant, measured by `node dev/lab/report.mjs levels` (each against the sound it
+  // replaced, through the chain on a settled compressor; the swing 5 dB over its old one, as meant). Vee's own aren't in it (nothing
+  // came before them); the fight bed follows the hit, its level being set against a hit's)
+  const LEVEL_FIX = { swing: [6.4, 6.2, 6.4, 6.4, 6.7], hit: [5.9, 3.2], land: [14.6, 14.5, 14.1], enemyDeath: [-2.5], enemySwing: [10.3, 6.4], enemyHit: [17.9], enemyBlock: [12.1], stagger: [1.7], glintEnemy: [9.6, 3.2], step: [19.6, 19], jump: [14.9], doubleJump: [9.7], dash: [7.9], wallKick: [6.2], wallKickOff: [7], kneeHurt: [9, 10.1], block: [6.9, 5.9], rust: [19.7], hurt: [4.3, 2.8], death: [3.3], killConfirm: [18.9], bodyLand: [2.4, 2.3], wheelHit: [8, 2.4] };
+  const levelFix = (name, vi) => { const f = LEVEL_FIX[name]; return f ? Math.pow(10, (f[vi] ?? f[0]) / 20) : 1; }; // (always, since 2026-10-12: "definitely sounds better and more balanced")
   const DEEP_NAME = { swing: 'swing', hit: 'hit', land: 'land', enemyDeath: 'death' }, deepTakes = new Map(), deepLast = new Map(), deepN = {}, deepWant = new Set(), deepVoices = new Map(), deepLastT = new Map(); let deepQ = [], deepBusy = false;
   // Vee's own are rendered ahead when her motion pass is on (Try options), otherwise on their first call (that one call silent)
   const veeOn = () => typeof Variant !== 'undefined' && !!Variant.defs.veeMotion && Variant.get('veeMotion') !== 'off';
@@ -3192,7 +3203,7 @@ const Sound = (() => {
   const deepRender = (recipe, take, o, done, fail) => { const w = deepWorker(); if (!w) return false; const id = ++deepJobN; deepJobs.set(id, { done, fail, rate: ctx.sampleRate }); w.postMessage({ id, recipe, take, o, rate: ctx.sampleRate }); return true; };
   function deepPrepare(now = false) { // (now: render everything at once, for the checks: their clock is fixed, no idle moment comes)
     const set = deepSet(); if (!ctx || ctx instanceof OfflineAudioContext || typeof Deep === 'undefined') return;
-    for (const [name, D] of Object.entries(DEEP)) { const s = D.own ? (D.always || veeOn() || deepWant.has(name) ? 'own' : null) : set; if (!s) continue;
+    for (const [name, D] of Object.entries(DEEP)) { const s = D.own ? (D.always ? (deepOn() ? 'own' : null) : veeOn() || deepWant.has(name) ? 'own' : null) : deepOn() ? set : null; if (!s) continue;
       D.vs.forEach((V, vi) => { for (let i = 0; i < V.n; i++) { const key = `${s}|${name}|${vi}`; if (!deepTakes.has(key)) deepTakes.set(key, []); if (deepTakes.get(key).length + deepQ.filter((j) => j.key === key).length + (deepPend.get(key) || 0) < V.n) deepQ.push({ key, recipe: D.own || `${s}_${DEEP_NAME[name]}`, o: V.o, take: i }); } }); }
     if (now) { while (deepQ.length) { const j = deepQ.shift(); if (Deep.DEFS[j.recipe]) { const c = Deep.render(j.recipe, j.take, j.o, ctx.sampleRate); deepTakes.get(j.key).push({ b: Deep.toBuffer(ctx, c), loud: Deep.loudK(c.L, c.R) }); } } return; }
     if (deepWorker()) { while (deepQ.length) { const j = deepQ.shift(); if (!Deep.DEFS[j.recipe]) continue; deepPend.set(j.key, (deepPend.get(j.key) || 0) + 1);
@@ -3210,11 +3221,11 @@ const Sound = (() => {
   }
   // play one in place of today's sound; false when the option is off or its takes aren't ready (today's plays instead)
   function deepPlay(name, o = {}) {
-    const D = DEEP[name]; if (!D || D.loop) return false; const set = D.own ? 'own' : deepSet(); if (!set || bakeCap || !ctx || ctx instanceof OfflineAudioContext) return false;
+    const D = DEEP[name]; if (!D || D.loop) return false; if ((!D.own || D.always) && !deepOn()) return false; const set = D.own ? 'own' : deepSet(); if (!set || bakeCap || !ctx || ctx instanceof OfflineAudioContext) return false;
     const vi = D.pick(o), T = deepTakes.get(`${set}|${name}|${vi}`); if (!T || !T.length) { if (D.own) deepWant.add(name); deepPrepare(); return false; }
     { const t0 = now(), V = (deepVoices.get(name) || []).filter((e) => e > t0), R = (deepLastT.get(name) || []).filter((s) => t0 - s < 0.04); if (V.length >= 6 || R.length >= 3) return true; R.push(t0); deepLastT.set(name, R); deepVoices.set(name, V); } // (three of a name in any 40 ms: a wheel through three at once is three sounds)
     const key = `${set}|${name}|${vi}`; let i = Math.floor(crand(0, T.length)); if (T.length > 1 && i === deepLast.get(key)) i = (i + 1) % T.length; deepLast.set(key, i); // (never the same take twice running)
-    const tk = T[i], src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = tk.b; if (D.rate) src.playbackRate.value = D.rate(o); g.gain.value = D.ref(vi) / Math.max(1e-6, tk.loud) * (D.k ? D.k(o) : 1);
+    const tk = T[i], src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = tk.b; if (D.rate) src.playbackRate.value = D.rate(o); g.gain.value = D.ref(vi) / Math.max(1e-6, tk.loud) * (D.k ? D.k(o) : 1) * levelFix(name, vi);
     src.connect(g); g.connect(out(D.world ? 'world' : 'sfx', o.pan || 0)); src.start(now() + (D.at ? D.at(o) : 0)); deepVoices.get(name).push(now() + tk.b.duration / (D.rate ? D.rate(o) : 1)); deepN[name] = (deepN[name] || 0) + 1; return true;
   }
   // ── the fight bed (CS-228, js/deep-bed.js): pause → Try options → "Fight bed" (off, low, full). The redesigns the user sent never
@@ -3240,15 +3251,15 @@ const Sound = (() => {
   // (test hooks, 2026-10-12, for dev/lab/mask.js: a deep take, and the fight bed at a mode and an energy, played into whatever context is
   // current (an offline render's too) at the level deepPlay and bedAdd give them. They change no sound; nothing in the game calls them)
   const offTakes = new Map(), offTake = (recipe, take, o) => { const k = `${recipe}|${take}|${JSON.stringify(o)}|${ctx.sampleRate}`; let c = offTakes.get(k); if (!c) offTakes.set(k, (c = Deep.render(recipe, take, o, ctx.sampleRate))); return c; };
-  function _deepOff(name, o = {}, take = 0) {
-    const D = DEEP[name]; if (!D || D.loop || typeof Deep === 'undefined') return false; const vi = D.pick(o), V = D.vs[vi], recipe = D.own || `${deepSet()}_${DEEP_NAME[name]}`; if (!Deep.DEFS[recipe]) return false;
+  function _deepOff(name, o = {}, take = 0, force = false) { // (force: whatever the Sounds option says, as the levels tool measures it)
+    const D = DEEP[name]; if (!D || D.loop || typeof Deep === 'undefined' || (!force && (!D.own || D.always) && !deepOn())) return false; const vi = D.pick(o), V = D.vs[vi], recipe = D.own || `${deepSet()}_${DEEP_NAME[name]}`; if (!Deep.DEFS[recipe]) return false;
     const c = offTake(recipe, take % V.n, V.o), src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = Deep.toBuffer(ctx, c); if (D.rate) src.playbackRate.value = D.rate(o);
-    g.gain.value = D.ref(vi) / Math.max(1e-6, Deep.loudK(c.L, c.R)) * (D.k ? D.k(o) : 1); src.connect(g); g.connect(out(D.world ? 'world' : 'sfx', o.pan || 0)); src.start(now() + (D.at ? D.at(o) : 0)); return true;
+    g.gain.value = D.ref(vi) / Math.max(1e-6, Deep.loudK(c.L, c.R)) * (D.k ? D.k(o) : 1) * levelFix(name, vi); src.connect(g); g.connect(out(D.world ? 'world' : 'sfx', o.pan || 0)); src.start(now() + (D.at ? D.at(o) : 0)); return true;
   }
   function _bedOff(mode, E = 1) {
     if (!BED_DB[mode] || typeof Deep === 'undefined' || !Deep.DEFS.bed_low) return false; const top = Math.pow(10, BED_DB[mode] / 20) * Math.pow(E, 0.7);
     ['bed_low', 'bed_air'].forEach((n, i) => { const c = offTake(n, 0, {}), s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = Deep.toBuffer(ctx, c); s.loop = true;
-      g.gain.value = [1, 0.6][i] * 0.0224 / Math.max(1e-6, Deep.loudK(c.L, c.R)) * top; s.connect(g); g.connect(out('world', 0)); s.start(now(), 0); }); return true;
+      g.gain.value = [1, 0.6][i] * 0.0224 * levelFix('hit', 0) / Math.max(1e-6, Deep.loudK(c.L, c.R)) * top; s.connect(g); g.connect(out('world', 0)); s.start(now(), 0); }); return true;
   }
   function bedStop() { if (!bed) return; const t = now(); for (const s of bed.srcs) { try { s.stop(t + 0.05); } catch (e) { /* stopped */ } } bed = null; clearInterval(bedTimer); }
   function bedAdd(k) {
@@ -3256,7 +3267,7 @@ const Sound = (() => {
     const t = now(); bedE = Math.min(1, bedNow(t) + k); bedT = t;
     if (!bed) { // two loops, each matched to a hit's loudness (the air under the low), into the level and the duck, onto the world bus
       const lvl = ctx.createGain(), duck = ctx.createGain(); lvl.gain.value = 0; lvl.connect(duck); duck.connect(out('world', 0));
-      const srcs = bedLoops.map((L, i) => { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = L.b; s.loop = true; g.gain.value = [1, 0.6][i] * 0.0224 / Math.max(1e-6, L.loud); s.connect(g); g.connect(lvl); s.start(t, crand(0, L.b.duration)); return s; });
+      const srcs = bedLoops.map((L, i) => { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = L.b; s.loop = true; g.gain.value = [1, 0.6][i] * 0.0224 * levelFix('hit', 0) / Math.max(1e-6, L.loud); s.connect(g); g.connect(lvl); s.start(t, crand(0, L.b.duration)); return s; });
       bed = { lvl, duck, srcs }; clearInterval(bedTimer); bedTimer = setInterval(() => { if (!bed || bedNow(now()) < 0.01 || bedMode() === 'off') bedStop(); }, 3000); }
     const p = bed.lvl.gain, top = Math.pow(10, BED_DB[m] / 20); p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(top * Math.pow(bedE, 0.7), t + 0.25); p.setTargetAtTime(0, t + 1.5, 1.2);
   }
@@ -4730,6 +4741,11 @@ const Variant = {
     // 16-24%). A layer under the fight that rises with it and ducks under every tell (js/deep-bed.js)
     fightBed: { name: 'Fight bed: a layer under fights', short: 'Bed', group: 'both', onSet: () => Sound.bedPrepare(),
       opts: [['off', 'Off', 'no bed: a fight is its own sounds, as today'], ['low', 'Low', 'a low rumble, embers and air under the fight, rising with it, ducking under every enemy\'s glint; quiet'], ['full', 'Full', 'the same bed, louder: closer to the redesigns\' wall of sound']] },
+    // FB-614 to FB-623, 2026-10-12, the user: "I want all the old sounds back, none of these sounds are great... at least they feel and
+    // sound matching to the visual on screen"; "classic sounds is a try option... why is it in settings!?". The Settings row went; the
+    // deep kit (CS-228, at the levels re-matched by CS-230) stays here to try. Vee's own sounds play in every set (nothing came before them)
+    sounds: { name: 'Sounds: the fight and movement', short: 'Sounds', group: 'both', onSet: (k) => { Settings.set('classicSfx', k === 'classic'); Sound.deepPrepare(); },
+      opts: [['classic', 'Classic', 'the original sounds, as before the rebuild: the ones that match what you see'], ['new', 'New', 'the redesigned set of 2026-10-02 (what "Classic sounds" off gave)'], ['deep', 'Deep kit', 'the rebuild of 10-09 and 10-10: the swing\'s air, the hit, the landing, the enemy\'s sounds, steps, jumps, dash, block, hurt, the kill; at the re-matched levels']] },
     // FB-597 to 599, 2026-10-12 (@yablochyizombie's bird; the user: "understand the idea beneath it ... Extreme moments ... figure out
     // the rest on your own"): the ink phrase (FX.phrase) on extreme moments only: a Counter's biggest hit (level 3 and up; the Release
     // when it collects 12+), a dive or Clyde's meteor that costs health, a jump or sprint charged past its ceiling
@@ -18581,7 +18597,7 @@ const UIShell = {
   },
   esc: (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'),
   snake: (t) => String(t).trim().toLowerCase().replace(/[·&/]+/g, ' ').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''),
-  opened(id) { this.ensure(id); this.cur = this.views[id] ? id : null; if (!this.cur) return; const v = this.views[id]; v.sel = 0; v.q = ''; if (id === 'options') this.file = document.getElementById('tab-controls').getAttribute('aria-selected') === 'true' ? 'keys' : 'settings'; this.render(); },
+  opened(id) { this.ensure(id); this.cur = this.views[id] ? id : null; if (!this.cur) return; const v = this.views[id]; v.sel = 0; v.q = ''; if (id === 'options') { this.file = 'settings'; Menu.tab('settings'); } this.render(); }, // (Settings first, always: the user, 2026-10-12: "why would I ever rebind my keys so often that it needs to be the default..?")
   // ── the views ──
   render() {
     const id = this.cur, v = this.views[id]; if (!v) return;
@@ -18784,7 +18800,7 @@ const Menu = {
     on('m-settings', () => this.options('settings'));
     on('p-resume', () => Game.resume());
     on('p-restart', () => Game.retry());
-    on('p-options', () => this.options('controls'));
+    on('p-options', () => this.options('settings')); // (Settings first: FB-620)
     on('p-coop', () => CoopUI.open());
     on('p-quit', () => Game.toTitle());
     on('p-pg', () => PG.active ? PG.open() : Campaign.openLocations());
@@ -19030,7 +19046,7 @@ const Menu = {
     range('flash', 'flashes', pct); range('motion', 'motionFx', pct); range('stop', 'hitstop', pct); range('grade', 'grade', pct); range('pglow', 'parryGlow', (v) => ['Swell', 'Steady', 'Tight'][v] || 'Swell'); range('pdv', 'parryDarkVee', (v) => (v <= 0 ? 'none' : `${Math.round(v * 100)}%`)); range('pdc', 'parryDarkClyde', (v) => (v <= 0 ? 'none' : `${Math.round(v * 100)}%`)); range('grain', 'grain', pct);
     range('hud', 'hudScale', (v) => `${Math.round(v * 100)}%`); range('dmgs', 'dmgSize', (v) => `${Math.round(v * 100)}%`);
     check('huddmg', 'hudDamage'); check('hudbeat', 'hudBeat'); check('hudclear', 'hudClear'); check('uisnd', 'uiSounds'); // the implant's life (hudlife.js, uisound.js)
-    check('ink', 'inkFrames'); check('finale', 'killFinale'); check('strainfx', 'strainFx'); check('speckle', 'speckle'); check('perfhud', 'perfHud'); check('skipintro', 'skipIntro'); check('newsl', 'newsAtLaunch'); check('csfx', 'classicSfx'); check('silent', 'silentMutes'); check('muteaway', 'muteAway'); check('bake', 'bakeSfx'); range('sspace', 'sfxSpace', pct); range('shafts', 'shafts', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('townlight', 'townLight', pct); range('townglow', 'townGlow', pct); range('townfx', 'townDestructionFx', pct); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); range('bodymarks', 'bodyMarks', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
+    check('ink', 'inkFrames'); check('finale', 'killFinale'); check('strainfx', 'strainFx'); check('speckle', 'speckle'); check('perfhud', 'perfHud'); check('skipintro', 'skipIntro'); check('newsl', 'newsAtLaunch'); check('silent', 'silentMutes'); check('muteaway', 'muteAway'); check('bake', 'bakeSfx'); range('sspace', 'sfxSpace', pct); range('shafts', 'shafts', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('townlight', 'townLight', pct); range('townglow', 'townGlow', pct); range('townfx', 'townDestructionFx', pct); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); range('bodymarks', 'bodyMarks', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
     range('astart', 'arcadeStart', (v) => `WAVE ${v}${v % 5 === 0 ? ' · BOSS' : ''}`, (v) => { Settings.set('arcadeStart', v); this.refreshTitle(); });
     range('acount', 'arcadeCount', (v) => ['FEWER', 'NORMAL', 'MORE'][v]);
     range('haz', 'hazards', (v) => ['OFF', 'CALM', 'NORMAL', 'WILD'][v]);
