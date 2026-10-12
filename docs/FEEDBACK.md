@@ -17,6 +17,10 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-584 | "I thought i already approved the hair and straps working fine and that issue being completed?" | **approved** (CS-208, BOARD §5): the approval was never logged; maybe on the other MacBook |
 | FB-585 | "his meathook needs work and so does his kit but for now where he stands his latest iteration is approved and he's not a trial character anymore, but a full fledged second protagonist in his own right" | **approved** (CS-222, BOARD §5); the meathook and the kit stay open |
 | FB-586 | "Oke cool concept, so far I fail to hear it, I'll try later with headphones on" (the fight bed) | **waiting** (QUESTIONS 154), the sound-check session is measuring it |
+| FB-587 | "I am happy to story board first, so if that's the idea, current visual fidelity is good" | **decided** (CS-030): the montage's storyboard first, the visual pass (light, shots as data, bodies by age) after |
+| FB-588 | "last I remember was you saying it isn't sensible to have our shell wrapper and we should just use electron instead, what did we end up using? And is it optimised first hand for our game? Cuz our game currently is suffering from quite a bit of performance issues on chrome" | **answered** in chat (CS-204): Electron is the shell on desktop; it fixes the browser's settings, not the game's own cost; a performance pass proposed (CS-139) |
+| FB-589 | "Sure I guess keep the hud, it does look sick" (the newborn's boot log) | **kept** as it is (CS-030); the learning HUD and the Day 2 flash back go to the storyboard |
+| FB-590 | "Iam technically in the middle of Vee's animation pass, but if I can work parallel then why not? Or will it collide?" | **answered** in chat: what collides and what runs alongside |
 
 ## 2026-10-10 (in chat): the intro, the first half hour
 
