@@ -4,6 +4,7 @@ would love to see them all visualised!"): the cliff town on its frozen sea, the 
 a floating block, the spaceport on the upland, the honest sky. Shapes and sizes, not the art: rough boxes and domes, lit by the
 town at night. 1 unit = 10 m; x east (the plain), z north; the shore's edge at x = 0. Rendered by dev/tools/scene.mjs; ?view=N. -->
 <style>html,body{margin:0;background:#000}canvas{display:block}</style>
+<script src="tombaugh-places.js"></script>
 <script type="importmap">{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/" } }</script>
 </head><body>
 <script type="module">
@@ -39,61 +40,76 @@ const sprite = (c, s, o = 1, x = 0, y = 0, z = 0) => { const m = new THREE.Sprit
   for (let i = 0; i < 70; i++) { const z = rr(-9000, 9000), x = rr(-900, -40), h = rr(80, 460) * (Math.abs(z) < 2500 ? 0.7 : 1), w = rr(120, 520);
     const b = new THREE.Mesh(new THREE.BoxGeometry(w, h + 300, w * rr(0.6, 1.4)), mat('#4a4e58')); b.position.set(x, -300 + (h + 300) / 2 - 20, z); b.rotation.set(rr(-0.25, 0.25), rr(0, 3), rr(-0.25, 0.25)); scene.add(b); }
   const cliff = new THREE.Mesh(new THREE.BoxGeometry(600, 300, 30000), mat('#42464f')); cliff.position.set(-300, -150, 0); scene.add(cliff); }
-// ── the town: domes stepping down the blocks to the shore, every window turned east to the white heart (B) ──
+// ── the town, from the plan (tombaugh-places.js: metres, x east, y north → here x/10, z = -y/10): domes on the rim, every window turned
+// east to the white heart (B) ──
+const MAP = window.TOMBAUGH_MAP, PL = Object.fromEntries(MAP.places.map((p) => [p.id, p])), U = (p) => [p.x / 10, -p.y / 10];
 const domes = [];
-function dome(x, y, z, r, n = 260, col = '#ffb65c') {
+function dome(x, y, z, r, n = 260, col = '#ffb65c', mix = 0.8) {
   const g = new THREE.Mesh(new THREE.SphereGeometry(r, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: '#9fb4d0', transparent: true, opacity: 0.12, roughness: 0.1, metalness: 0, side: THREE.DoubleSide, depthWrite: false }));
   g.position.set(x, y, z); scene.add(g); domes.push(g);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(r, r * 0.012, 6, 96), glow('#ffcf86', 0.9)); ring.rotation.x = Math.PI / 2; ring.position.set(x, y + 1, z); scene.add(ring);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(r, Math.max(0.5, r * 0.012), 6, 96), glow('#ffcf86', 0.9)); ring.rotation.x = Math.PI / 2; ring.position.set(x, y + 0.5, z); scene.add(ring);
   const pos = [], cols = [], cc = new THREE.Color();
-  for (let i = 0; i < n; i++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * r * 0.92, h = rnd() ** 2 * r * 0.45; pos.push(x + Math.cos(a) * d, y + 2 + h, z + Math.sin(a) * d); cc.set(rnd() < 0.8 ? col : (rnd() < 0.5 ? '#7adae6' : '#ff5a8a')); cols.push(cc.r, cc.g, cc.b); }
+  for (let i = 0; i < n; i++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * r * 0.92, h = rnd() ** 2 * r * 0.45; pos.push(x + Math.cos(a) * d, y + 0.5 + h, z + Math.sin(a) * d); cc.set(rnd() < mix ? col : (rnd() < 0.5 ? '#7adae6' : '#ff5a8a')); cols.push(cc.r, cc.g, cc.b); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-  scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ size: 3.2, vertexColors: true, sizeAttenuation: true })));
-  for (let i = 0; i < Math.round(n / 12); i++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * r * 0.8, h = rr(10, r * 0.4), w = rr(8, 26); const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), mat('#1d2028')); b.position.set(x + Math.cos(a) * d, y + h / 2, z + Math.sin(a) * d); scene.add(b); }
+  scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ size: 1.4, vertexColors: true, sizeAttenuation: true })));
+  for (let i = 0; i < Math.round(n / 10); i++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * r * 0.8, h = rr(1, r * 0.4), w = rr(1, 3.5); const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), mat('#1d2028')); b.position.set(x + Math.cos(a) * d, y + h / 2, z + Math.sin(a) * d); scene.add(b); }
   const l = new THREE.PointLight(col, 1.2, r * 4, 1.6); l.position.set(x, y + r * 0.3, z); scene.add(l);
 }
-dome(-560, 15, -260, 210); dome(-330, 35, 260, 170); dome(-760, 0, 380, 190); dome(-150, 60, -720, 150);
-// the strip: a long vaulted promenade along the cliff's edge, its glass wall facing the plain (B); the old resort's dead north end dark
-{ const len = 2600, vg = new THREE.CylinderGeometry(55, 55, len, 32, 1, true, Math.PI / 2, Math.PI); vg.rotateX(Math.PI / 2); // (the upper half, its axis north-south)
-  const g = new THREE.Mesh(vg, new THREE.MeshPhysicalMaterial({ color: '#9fb4d0', transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })); g.position.set(-40, 0, 300); scene.add(g);
-  for (let i = 0; i < 120; i++) { const z = 300 - len / 2 + i / 120 * len, lit = z < 900; const w = new THREE.Mesh(new THREE.PlaneGeometry(14, 9), glow(lit ? (i % 7 ? '#ffd9a0' : '#ff7aa0') : '#22252c', lit ? 1.2 : 1)); w.position.set(10, 18 + (i % 3) * 12, z); w.rotation.y = Math.PI / 2; scene.add(w); }
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(160, 26), glow('#ff4f86', 0.35)); sign.position.set(14, 92, 1350); sign.rotation.y = Math.PI / 2; scene.add(sign); }
-// ── the Heart on the biggest block, right at the shore (C): shielding, radiators facing the plain, its light ──
-const HX = -120, HZ = -120, HY = 140;
-{ const rock = new THREE.Mesh(new THREE.BoxGeometry(420, 440, 420), mat('#4a4e58')); rock.position.set(HX, HY - 220, HZ); rock.rotation.y = 0.3; scene.add(rock);
-  const core = new THREE.Mesh(new THREE.CylinderGeometry(70, 90, 160, 32), mat('#2a2c33', { metalness: 0.4, roughness: 0.5 })); core.position.set(HX, HY + 80, HZ); scene.add(core);
-  const eye = new THREE.Mesh(new THREE.SphereGeometry(42, 32, 16), glow('#ffd9a0', 3.2)); eye.position.set(HX, HY + 190, HZ); scene.add(eye);
-  for (let i = 0; i < 12; i++) { const fin = new THREE.Mesh(new THREE.BoxGeometry(150, 110, 4), glow('#ff8a3a', 0.5)); fin.position.set(HX + 150, HY + 30, HZ - 200 + i * 36); scene.add(fin); }
-  sprite('#ffb65c', 900, 0.55, HX, HY + 190, HZ); sprite('#ffd9a0', 260, 0.9, HX, HY + 190, HZ);
-  const l = new THREE.PointLight('#ffb060', 6, 9000, 1.2); l.position.set(HX + 60, HY + 200, HZ); scene.add(l); }
+{ const D = (id, n, col, mix) => { const [x, z] = U(PL[id]); dome(x, 0, z, PL[id].r / 10, n, col, mix); };
+  D('chapel', 160, '#ffd9a0'); D('club', 260, '#ff5a8a', 0.5); D('home', 320, '#ffb65c'); D('yard', 140, '#ffcf86'); D('hub', 120, '#cfe8ff'); D('depot', 60, '#7adae6');
+  // the Lower Ring's market round the Heart's inland side, the Long Streets up to the Lanterns (lamps)
+  { const p = PL.ring; for (let i = 0; i < 160; i++) { const a = (p.arc[0] + (p.arc[1] - p.arc[0]) * i / 160) * Math.PI / 180; sprite(i % 9 ? '#ffcf86' : '#ff7aa0', 4, 0.9, (p.x + p.r * Math.cos(a)) / 10, 1.5, -(p.y + p.r * Math.sin(a)) / 10); } }
+  { const pts = [[PL.chapel.x, PL.chapel.y], ...PL.streets.path, [PL.club.x, PL.club.y]]; for (let i = 0; i < pts.length - 1; i++) for (let k = 0; k < 14; k++) { const u = k / 14, x = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u, y = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u; sprite(k % 3 ? '#ff5a8a' : '#7adae6', 3.5, 0.9, x / 10, 1.5, -y / 10); } }
+  // the scrapyard's crane
+  { const [x, z] = U(PL.yard), m = new THREE.Mesh(new THREE.BoxGeometry(1, 24, 1), mat('#2a2c33')); m.position.set(x, 12, z); scene.add(m); const j = new THREE.Mesh(new THREE.BoxGeometry(18, 0.8, 0.8), mat('#2a2c33')); j.position.set(x + 6, 24, z); scene.add(j); sprite('#ff3030', 3, 1, x, 24.5, z); } }
+// the strip: a long glass vault along the cliff's edge, its windows facing the plain (B); alive in the south, dead to the north
+{ const P = PL.strip.path.map(([x, y]) => [x / 10, -y / 10]), z0 = P[0][1], z1 = P[P.length - 1][1], len = Math.abs(z1 - z0), vg = new THREE.CylinderGeometry(6, 6, len, 24, 1, true, Math.PI / 2, Math.PI); vg.rotateX(Math.PI / 2);
+  const g = new THREE.Mesh(vg, new THREE.MeshPhysicalMaterial({ color: '#9fb4d0', transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })); g.position.set(-5, 0, (z0 + z1) / 2); scene.add(g);
+  for (let i = 0; i < 140; i++) { const u = i / 140, z = z0 + (z1 - z0) * u, lit = u < PL.strip.live; const w = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.1), glow(lit ? (i % 7 ? '#ffd9a0' : '#ff7aa0') : '#22252c', lit ? 1.2 : 1)); w.position.set(0.8, 1.6 + (i % 3) * 1.4, z); w.rotation.y = Math.PI / 2; scene.add(w); }
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(22, 3.4), glow('#ff4f86', 0.35)); sign.position.set(1.2, 9, z1 + 20); sign.rotation.y = Math.PI / 2; scene.add(sign); }
+// ── the Heart on the biggest block at the shore (C): its rock, shielding, radiators facing the plain, its light; the Outer Works round it ──
+const [HX, HZ] = U(PL.heart), HY = 0;
+{ const rock = new THREE.Mesh(new THREE.BoxGeometry(70, 340, 70), mat('#4a4e58')); rock.position.set(HX, -300 + 170 + 60, HZ); rock.rotation.y = 0.3; scene.add(rock);
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(13, 17, 46, 32), mat('#2a2c33', { metalness: 0.4, roughness: 0.5 })); core.position.set(HX, HY + 60 + 23, HZ); scene.add(core);
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(8, 32, 16), glow('#ffd9a0', 3.2)); eye.position.set(HX, HY + 60 + 54, HZ); scene.add(eye);
+  for (let i = 0; i < 12; i++) { const fin = new THREE.Mesh(new THREE.BoxGeometry(24, 18, 0.6), glow('#ff8a3a', 0.5)); fin.position.set(HX + 30, HY + 66, HZ - 22 + i * 4); scene.add(fin); }
+  sprite('#ffb65c', 180, 0.55, HX, HY + 60 + 54, HZ); sprite('#ffd9a0', 50, 0.9, HX, HY + 60 + 54, HZ);
+  const l = new THREE.PointLight('#ffb060', 6, 9000, 1.2); l.position.set(HX + 10, HY + 120, HZ); scene.add(l);
+  for (let i = 0; i < 90; i++) { const a = i / 90 * 6.283, r = PL.works.r / 10, b = new THREE.Mesh(new THREE.BoxGeometry(0.6, 6, 0.6), mat('#3a3d46')); b.position.set(HX + r * Math.cos(a), 3, HZ + r * Math.sin(a)); if (HX + r * Math.cos(a) < 0) scene.add(b); } }
 // the steaming bay: the Heart's heat has boiled a bite out of the ice below; amber fog over it (C)
-{ const bay = new THREE.Mesh(new THREE.CircleGeometry(900, 48), mat('#2c2a2a', { roughness: 0.3 })); bay.rotation.x = -Math.PI / 2; bay.scale.set(1, 0.7, 1); bay.position.set(600, -298, -150); scene.add(bay);
-  for (let i = 0; i < 140; i++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * 900, sz = rr(160, 520); sprite(rnd() < 0.7 ? '#ff9a4a' : '#c9b8a8', sz, rr(0.04, 0.12), 600 + Math.cos(a) * d, -300 + sz * 0.5 + rr(0, 60), -150 + Math.sin(a) * d * 0.7); } } // (each puff above the ice: cut by it, they banded)
-// ── the gate on a floating block of water ice, 25 km out (D): a ring under cranes, work lights; the power line across the ice ──
-const GX = 2500, GZ = 0; // (25 km; 1 unit = 10 m)
-{ const blk = new THREE.Mesh(new THREE.BoxGeometry(900, 120, 700), mat('#7d8494')); blk.position.set(GX, -300 + 30, GZ); blk.rotation.y = 0.15; scene.add(blk);
-  const R = 200, ring = new THREE.Mesh(new THREE.TorusGeometry(R, 14, 12, 96, Math.PI * 1.55), mat('#3a3d46', { metalness: 0.6, roughness: 0.4 })); ring.position.set(GX, -210 + R, GZ); ring.rotation.set(0, Math.PI / 2, Math.PI * 0.5 - Math.PI * 0.775 + Math.PI); scene.add(ring);
-  for (let i = 0; i < 40; i++) { const a = -Math.PI / 2 + i / 40 * Math.PI * 1.55 - Math.PI * 0.775 + Math.PI / 2; sprite(i % 5 ? '#ffd9a0' : '#ff4040', 22, 0.9, GX, -210 + R + Math.sin(a) * R, GZ + Math.cos(a) * R); }
-  for (const [dz, h] of [[-330, 560], [330, 520], [0, 640]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(10, h, 10), mat('#2a2c33')); m.position.set(GX + (dz ? 120 : -180), -240 + h / 2, GZ + dz); scene.add(m);
-    const jib = new THREE.Mesh(new THREE.BoxGeometry(8, 8, 300), mat('#2a2c33')); jib.position.set(GX + (dz ? 120 : -180), -240 + h, GZ + dz - Math.sign(dz || 1) * 120); scene.add(jib); sprite('#ff3030', 30, 1, GX + (dz ? 120 : -180), -236 + h, GZ + dz); }
-  for (let i = 0; i < 18; i++) sprite('#ffe2b0', 60, 0.5, GX + rr(-400, 400), -230, GZ + rr(-300, 300));
-  for (let i = 0; i <= 24; i++) { const u = i / 24, x = 120 + (GX - 520 - 120) * u, pole = new THREE.Mesh(new THREE.BoxGeometry(3, 26, 3), mat('#222')); pole.position.set(x, -287, -60 + 40 * u); scene.add(pole); sprite('#ffcf86', 16, 0.9, x, -273, -60 + 40 * u); } }
-// ── the spaceport behind, on the flat upland (E) ──
-{ for (let i = 0; i < 5; i++) { const x = -2600 - (i % 3) * 260, z = -500 + Math.floor(i / 3) * 420 + i * 30, pad = new THREE.Mesh(new THREE.CylinderGeometry(70, 70, 3, 32), mat('#2a2c33')); pad.position.set(x, 1, z); scene.add(pad);
-    for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283; sprite(i === 1 ? '#7adae6' : '#ffcf86', 10, 1, x + Math.cos(a) * 70, 4, z + Math.sin(a) * 70); } }
-  const ship = new THREE.Mesh(new THREE.ConeGeometry(18, 90, 12), mat('#555a66', { metalness: 0.5 })); ship.position.set(-2860, 48, -60 + 420 + 120); scene.add(ship);
-  dome(-2500, 0, 420, 140, 120, '#cfe8ff');
-  for (let i = 0; i <= 30; i++) { const u = i / 30; sprite('#ffcf86', 10, 0.8, -2300 + 1600 * u, 3, 200 - 300 * u); } } // (the old road in)
+{ const BX = 50, bay = new THREE.Mesh(new THREE.CircleGeometry(45, 48), mat('#2c2a2a', { roughness: 0.3 })); bay.rotation.x = -Math.PI / 2; bay.scale.set(1, 0.75, 1); bay.position.set(BX, -298, HZ); scene.add(bay);
+  for (let i = 0; i < 120; i++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * 45, sz = rr(10, 32); sprite(rnd() < 0.7 ? '#ff9a4a' : '#c9b8a8', sz, rr(0.05, 0.13), BX + Math.cos(a) * d, -300 + sz * 0.5 + rr(0, 6), HZ + Math.sin(a) * d * 0.75); } }
+// ── the gate (D): colossal and far (the user, 2026-10-12: "Enormous and far, despite being so far it should be clossal in size, humanity
+// will be relying on it for massive transport"): 40 km out, 16 km across, half built on a raft of water-ice blocks, gantries over it ──
+const G = MAP.gate, GX = G.x / 10, GZ = -G.y / 10, GR = G.r / 10;
+{ const raft = new THREE.Mesh(new THREE.BoxGeometry(G.raft[0] / 10, 150, G.raft[1] / 10), mat('#7d8494')); raft.position.set(GX, -300 + 40, GZ); raft.rotation.y = 0.1; scene.add(raft);
+  for (let i = 0; i < 30; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(rr(150, 500), rr(80, 260), rr(150, 500)), mat('#747b8a')); b.position.set(GX + rr(-1400, 1400), -250, GZ + rr(-1000, 1000)); b.rotation.set(rr(-0.2, 0.2), rr(0, 3), rr(-0.2, 0.2)); scene.add(b); }
+  const arc = Math.PI * 1.6, ring = new THREE.Mesh(new THREE.TorusGeometry(GR, 60, 16, 160, arc), mat('#4a4f5c', { metalness: 0.5, roughness: 0.5, emissive: '#3a3226' })); // (floodlit from the raft: black on black, it vanished) ring.position.set(GX, -160 + GR, GZ); ring.rotation.set(0, Math.PI / 2, -Math.PI / 2 - arc / 2); scene.add(ring);
+  for (let i = 0; i <= 220; i++) { const a = -Math.PI / 2 - arc / 2 + i / 220 * arc; sprite(i % 9 ? '#ffd9a0' : '#ff4040', 50, 0.7, GX, -160 + GR + Math.sin(a) * GR, GZ + Math.cos(a) * GR); }
+  for (const [dz, h] of [[-GR * 0.75, 1500], [GR * 0.75, 1400], [-GR * 0.3, 1950], [GR * 0.3, 1900]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(30, h, 30), mat('#2a2c33')); m.position.set(GX - 120, -200 + h / 2, GZ + dz); scene.add(m);
+    const jib = new THREE.Mesh(new THREE.BoxGeometry(20, 20, 700), mat('#2a2c33')); jib.position.set(GX - 120, -200 + h, GZ + dz - Math.sign(dz) * 260); scene.add(jib); sprite('#ff3030', 90, 1, GX - 120, -190 + h, GZ + dz); }
+  for (let i = 0; i < 60; i++) sprite('#ffe2b0', 160, 0.45, GX + rr(-1300, 1300), -200, GZ + rr(-900, 900));
+  const gl = new THREE.PointLight('#ffe2b0', 3, 40000, 1); gl.position.set(GX - 600, 600, GZ); scene.add(gl);
+  // the power line from the Hub, across 40 km of ice, a lamp on every pylon
+  const [hx, hz] = U(PL.hub); for (let i = 0; i <= 40; i++) { const u = i / 40, x = hx + 20 + (GX - G.raft[0] / 20 - hx - 20) * u, z = hz + (GZ - hz) * u, pole = new THREE.Mesh(new THREE.BoxGeometry(1.2, 14, 1.2), mat('#222')); pole.position.set(x, -293, z); scene.add(pole); sprite('#ffcf86', 6 + u * 10, 0.9, x, -285, z); } }
+// ── the spaceport behind, on the flat upland (E), and the old road in past the depot ──
+{ const [px, pz] = U(PL.port), r = PL.port.r / 10; dome(px, 0, pz, r, 140, '#cfe8ff');
+  for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283, x = px + Math.cos(a) * r * 1.8, z = pz + Math.sin(a) * r * 1.8, pad = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, 0.6, 32), mat('#2a2c33')); pad.position.set(x, 0.4, z); scene.add(pad);
+    for (let k = 0; k < 12; k++) { const b = k / 12 * 6.283; sprite(i === 1 ? '#7adae6' : '#ffcf86', 2, 1, x + Math.cos(b) * 9, 1, z + Math.sin(b) * 9); } }
+  const ship = new THREE.Mesh(new THREE.ConeGeometry(3, 14, 12), mat('#555a66', { metalness: 0.5 })); ship.position.set(px + r * 1.8, 7.5, pz); scene.add(ship);
+  const [dx, dz] = U(PL.depot), [cx, cz] = U(PL.chapel); for (let i = 0; i <= 50; i++) { const u = i / 50, x = px + (cx - px) * u, z = pz + (cz - pz) * u; sprite('#ffcf86', 2.2, 0.8, x, 1, z + Math.sin(u * 3) * 6); } }
 // ── the honest sky (A): black, stars, the Milky Way's band; the Sun set (it's night); no Charon over the heart ──
 { const pos = []; for (let i = 0; i < 9000; i++) { const u = rnd() * 2 - 1, a = rnd() * 6.283, s = Math.sqrt(1 - u * u), band = rnd() < 0.5; const v = band ? new THREE.Vector3(Math.cos(a), (rnd() - 0.5) * 0.25, Math.sin(a)).normalize() : new THREE.Vector3(s * Math.cos(a), Math.abs(u), s * Math.sin(a));
     v.applyAxisAngle(new THREE.Vector3(1, 0, 0), band ? 0.9 : 0); pos.push(v.x * 50000, Math.abs(v.y) * 50000 - 2000, v.z * 50000); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: '#b8c2dc', size: 1, sizeAttenuation: false }))); }
 
 const VIEWS = {
-  1: { name: 'the descent: over the plain, the town on its cliff', pos: [3400, 1500, 1900], look: [-400, 0, -100], fov: 42 },
-  2: { name: 'from the strip\'s glass: the bay, the line, the gate on the white sea', pos: [-10, 22, 700], look: [2500, -170, -60], fov: 50 },
-  3: { name: 'from the ice by the gate: the cliff town and the Heart', pos: [1700, -280, 520], look: [-300, 60, -60], fov: 46 },
-  4: { name: 'from the spaceport: the old road in, the domes, the Heart beyond', pos: [-3150, 70, -320], look: [-300, 90, 0], fov: 40 },
+  1: { name: 'the descent: 4 km up over the bay, the town on its cliff', pos: [520, 380, 260], look: [-90, 0, -90], fov: 44 },
+  2: { name: 'from the strip\'s glass: the bay below, the line across the ice, the gate 40 km out', pos: [-3, 6, -110], look: [4000, 400, -100], fov: 58 },
+  3: { name: 'from the ice by the bay: the cliff, the strip, the Heart', pos: [240, -294, 40], look: [-20, 40, -10], fov: 50 },
+  4: { name: 'from the spaceport road: the domes, the Heart beyond', pos: [-520, 10, 120], look: [-40, 40, -20], fov: 40 },
+  5: { name: 'the gate from the ice, 15 km off', pos: [2500, -280, -1400], look: [4000, 500, 0], fov: 62 },
+  6: { name: 'high over the town, looking out: the shore, the line, the gate on the white heart', pos: [-700, 2200, 900], look: [3000, -300, -50], fov: 50 },
 };
 const comp = new EffectComposer(renderer); comp.addPass(new RenderPass(scene, cam)); comp.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), 0.9, 0.6, 0.55)); comp.addPass(new OutputPass());
 window.draw = (k) => { const v = VIEWS[k]; cam.position.set(...v.pos); cam.fov = v.fov; cam.updateProjectionMatrix(); cam.lookAt(...v.look); comp.render(); return v.name; };

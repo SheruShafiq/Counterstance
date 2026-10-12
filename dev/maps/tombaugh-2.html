@@ -1,0 +1,90 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Tombaugh · the town</title>
+<!-- The map of Tombaugh, section 2: the town on its shore, its places, the walking times, the story's routes against the clock (CS-030,
+CS-123, 2026-10-12; the user: "lets coninue building the whole landscape first, then the descent"). The places: tombaugh-places.js.
+node dev/tools/sheet.mjs dev/maps/tombaugh-2.html -->
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap" rel="stylesheet">
+<script src="tombaugh-places.js"></script>
+<style>
+body{margin:0;background:#c9c4b8;font-family:Kalam,cursive;color:#222}
+.page{width:1700px;margin:24px auto;background:#f6f3ec;padding:44px 50px 46px;box-sizing:border-box;box-shadow:0 4px 24px rgba(0,0,0,.25)}
+h1{font:900 40px 'Zen Kaku Gothic New',sans-serif;margin:0}.sub{font-size:19px;color:#555;margin:2px 0 14px}
+.row{display:flex;gap:26px}.side{flex:1;font-size:17px;line-height:1.28}.side p{margin:0 0 10px}.red{color:#c8102e;font-weight:700}
+h2{font:700 19px 'Zen Kaku Gothic New',sans-serif;letter-spacing:.06em;margin:16px 0 6px}
+table{border-collapse:collapse;font-size:16px;width:100%}td{border-bottom:1px solid #bbb;padding:3px 4px}td.n{text-align:right;white-space:nowrap}
+svg text{font-family:Kalam,cursive}.lab{font-size:16px;fill:#222;font-weight:700}.sm{font-size:13px;fill:#444}.redt{fill:#c8102e;font-weight:700}
+</style></head><body>
+<div class="page">
+<h1>TOMBAUGH · 2 · THE TOWN</h1>
+<p class="sub">the town on its shore, from above · north up · the places are proposals · walking at 5 km/h (the domes keep Earth's gravity) · the story's routes in red, against its clock</p>
+<div class="row">
+<svg id="plan" width="1040" height="1480" viewBox="0 0 1040 1480" style="overflow:hidden"></svg>
+<div class="side">
+<h2>THE SHAPE</h2>
+<p>A ribbon along the cliff, about <b>7 km</b> from the Hub in the south to the Scrapyard in the north, and <b>2 km</b> inland, with the spaceport 5 km back on the upland. Everything faces the white heart.</p>
+<p><b>The Heart</b> is the centre, on its block at the shore; the town grew round it in rings: the Outer Works (the plant's old shielding), Chapel Square at its feet, the Lower Ring's market round its inland side. The night quarter (<b>the Lanterns</b>, the club) up the Long Streets; housing behind; the honeymoon strip north along the cliff, dying as it goes.</p>
+<h2>WALKING TIMES</h2>
+<table id="times"></table>
+<h2>THE CLOCK, CHECKED</h2>
+<p id="checks"></p>
+<p class="red">A · Pod Row: they were born across one street, and their garage is on it, between the two family homes. The window scene's street is the street they still live on.</p>
+<p class="red">B · The Hub: the gate line's terminal at the shore, south of the Heart, where Hal's crews ride out across the ice. "The road to the hub" ends here.</p>
+<p class="red">C · The Lanterns: a name for the night quarter round the club.</p>
+</div></div>
+</div>
+<script>
+const M = window.TOMBAUGH_MAP, X0 = -2750, Y0 = -1500, S = 0.27, H = 1480, WD = 1040; // (one scale both ways: 1 km = 270 px)
+const px = (x) => (x - X0) * S, py = (y) => H - (y - Y0) * S, sy = S;
+let seed = 5; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+const NS = 'http://www.w3.org/2000/svg', svg = document.getElementById('plan');
+function el(tag, a, txt) { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (txt) e.textContent = txt; svg.appendChild(e); return e; }
+function line(pts, o = {}) { const sub = []; for (let i = 0; i < pts.length - 1; i++) { const [a, b] = [pts[i], pts[i + 1]], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 10)); for (let k = 0; k < n; k++) sub.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } sub.push(pts[pts.length - 1]);
+  for (let r = 0; r < (o.once ? 1 : 2); r++) el('path', { d: 'M' + sub.map(([x, y]) => `${(x + (rnd() - .5) * (o.j || 1.4)).toFixed(1)} ${(y + (rnd() - .5) * (o.j || 1.4)).toFixed(1)}`).join(' L') + (o.close ? ' Z' : ''), fill: !r && o.fill ? o.fill : 'none', stroke: o.stroke || '#2a2a2a', 'stroke-width': o.w || 1.3, 'stroke-opacity': r ? .45 : .9, 'stroke-dasharray': o.dash || '', 'stroke-linecap': 'round' }); }
+const circ = (x, y, r, o) => line(Array.from({ length: 41 }, (_, i) => [px(x) + r * S * Math.cos(i / 40 * 6.283), py(y) + r * sy * Math.sin(i / 40 * 6.283)]), o);
+// the plain east of the shore: its cells; the land west of it, hatched
+const shore = M.shore.map(([x, y]) => [px(x), py(y)]);
+line([...shore, [WD, py(M.shore[M.shore.length - 1][1])], [WD, H], [shore[0][0], H]], { fill: '#eef0f3', once: true, stroke: 'none' });
+line([[shore[shore.length - 1][0], 0], ...shore.slice().reverse(), [shore[0][0], H]], { w: 2.4 });
+for (let i = 0; i < 46; i++) { const x = 300 + rnd() * 1400, y = -2000 + rnd() * 6300, sx = px(x); if (sx < 30 + px(200)) continue; const r = 40 + rnd() * 60; line(Array.from({ length: 7 }, (_, k) => [sx + r * Math.cos(k / 6 * 6.283 + i), py(y) + r * .8 * Math.sin(k / 6 * 6.283 + i)]), { w: .5, stroke: '#b7bcc6', once: true, j: 3 }); }
+for (let x = 0; x < 1080; x += 9) { for (let y = 0; y < 1010; y += 9) { /* the land: a light stipple */ } }
+el('text', { x: 960, y: 260, class: 'lab', 'text-anchor': 'middle', fill: '#556' }, 'SPUTNIK'); el('text', { x: 960, y: 278, class: 'lab', 'text-anchor': 'middle', fill: '#556' }, 'PLANITIA'); el('text', { x: 960, y: 296, class: 'sm', 'text-anchor': 'middle' }, 'the white heart,'); el('text', { x: 960, y: 311, class: 'sm', 'text-anchor': 'middle' }, '3 km below');
+el('text', { x: 1030, y: py(0) - 40, class: 'sm redt', 'text-anchor': 'end' }, 'the gate, 40 km →'); el('text', { x: 1030, y: py(0) - 25, class: 'sm', 'text-anchor': 'end' }, '16 km across');
+line([[px(-60), py(-950)], [WD - 5, py(-1000)]], { w: 1, stroke: '#c8102e', dash: '6 5', once: true }); el('text', { x: WD - 8, y: py(-1000) + 18, class: 'sm redt', 'text-anchor': 'end' }, 'the gate line →');
+el('text', { x: 20, y: H - 20, class: 'lab', fill: '#555' }, 'VIKING TERRA · the upland'); el('text', { x: 12, y: py(-460), class: 'lab' }, '← the implant depot (2.9 km W)'); el('text', { x: 12, y: py(-460) + 18, class: 'lab' }, '← Tombaugh Spaceport (5 km W)');
+// the places
+for (const p of M.places) {
+  if (p.path) { const pts = p.path.map(([x, y]) => [px(x), py(y)]); line(pts, { w: p.id === 'strip' ? 7 : p.id === 'line' ? 1.6 : 4, stroke: p.id === 'line' ? '#c8102e' : p.id === 'strip' ? '#555' : '#333', dash: p.id === 'line' ? '10 6' : '' });
+    if (p.id === 'strip') { const k = Math.floor(pts.length * (p.live || 0.5)); line(pts.slice(k), { w: 7, stroke: '#bbb' }); }
+    const m = pts[Math.floor(pts.length / 2)]; el('text', { x: m[0] + (p.id === 'strip' ? 14 : 10), y: m[1] + (p.id === 'line' ? 16 : 0), class: 'lab' + (p.id === 'line' ? ' redt' : '') }, p.name); continue; }
+  if (p.arc) { const a0 = p.arc[0] * Math.PI / 180, a1 = p.arc[1] * Math.PI / 180; line(Array.from({ length: 31 }, (_, i) => { const a = a0 + (a1 - a0) * i / 30; return [px(p.x + p.r * Math.cos(a)), py(p.y + p.r * Math.sin(a))]; }), { w: 4, stroke: '#333' });
+    el('text', { x: px(p.x - p.r) - 8, y: py(p.y) + 4, class: 'lab', 'text-anchor': 'end' }, p.name); continue; }
+  if (p.ring) { circ(p.x, p.y, p.r, { w: .8, dash: '3 4', once: true }); el('text', { x: px(p.x) - 4, y: py(p.y + p.r) - 6, class: 'sm', 'text-anchor': 'middle' }, p.name); continue; }
+  circ(p.x, p.y, p.r, { w: 1.5 });
+  if (p.id === 'heart') { for (let i = 1; i < 6; i++) circ(p.x, p.y, p.r * i / 6, { w: .5, stroke: '#c87a2e', once: true }); el('circle', { cx: px(p.x), cy: py(p.y), r: 6, fill: '#c87a2e' }); }
+  if (p.x < X0) continue; const left = (p.x < -1500 && p.id !== 'home') || p.id === 'chapel' || p.id === 'club';
+  el('text', { x: px(p.x) + (left ? -p.r * S - 6 : p.r * S + 6), y: py(p.y) + 5, class: 'lab', 'text-anchor': left ? 'end' : 'start' }, p.name);
+}
+// the bay, steaming
+for (let i = 0; i < 26; i++) { const x = px(200 + rnd() * 700), y = py(-300 + rnd() * 500); line(Array.from({ length: 5 }, (_, k) => [x + k * 6, y + Math.sin(k + i) * 2]), { w: .7, stroke: '#c87a2e', once: true, j: 2 }); }
+el('text', { x: px(500), y: py(-420), class: 'sm', fill: '#a35a1e' }, 'the steaming bay');
+// the story's routes against the clock (red), with times worked from the distances
+const P = Object.fromEntries(M.places.map((p) => [p.id, p])), dist = (pts) => pts.reduce((s, q, i) => i ? s + Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) : 0, 0), mins = (m) => Math.round(m / 1.4 / 60);
+const ROUTES = [
+  { t: '23:57 → club', pts: [[P.chapel.x, P.chapel.y], ...P.streets.path, [P.club.x, P.club.y]], note: 'leave the chapel at 23:57, the wave at 00:17' },
+  { t: '00:17 the street home', pts: [[P.club.x, P.club.y], [-1500, 1100], [P.home.x, P.home.y]] },
+  { t: 'Day 2 06:40 the Playground', pts: [[P.home.x, P.home.y], [-1400, 2600], [P.yard.x, P.yard.y]] },
+  { t: 'Day 3 00:50 the flight', pts: [[P.home.x, P.home.y], [-1300, 900], [-600, 350], [P.works.x - 500, P.works.y + 250]] },
+  { t: 'Day 3 03:00 the strip', pts: [[P.works.x + 120, P.works.y + 600], [-60, 1600], [-40, 2400]] },
+  { t: 'Day 3 10:30 the port', pts: [[-40, 2400], [-1500, 1300], [-2900, -420], [P.port.x, P.port.y]] },
+  { t: 'Day 3 15:00 the road to the hub', pts: [[P.port.x, P.port.y], [-2900, -420], [-1300, -900], [-500, -950], [P.hub.x, P.hub.y]] },
+];
+ROUTES.forEach((r, i) => { const pts = r.pts.map(([x, y]) => [px(x), py(y)]); line(pts, { w: 1.8, stroke: '#c8102e', dash: '2 5', once: true, j: .6 }); const e = pts[pts.length - 1]; el('circle', { cx: e[0], cy: e[1], r: 3.5, fill: '#c8102e' });
+  const m = pts[Math.max(1, Math.floor(pts.length / 2))]; el('text', { x: m[0] + 6, y: m[1] - 6 - (i === 3 ? 14 : 0), class: 'sm redt' }, `${i + 1}`); r.m = dist(r.pts); });
+// the scale
+line([[40, 40], [40 + 1000 * S, 40]], { w: 2.2 }); el('text', { x: 40, y: 32, class: 'sm' }, '1 km · 12 min on foot');
+el('path', { d: `M700 70 L700 30 M692 44 L700 30 L708 44`, stroke: '#222', fill: 'none', 'stroke-width': 1.6 }); el('text', { x: 700, y: 86, class: 'sm', 'text-anchor': 'middle' }, 'N');
+// the side: walking times, the clock's checks
+const T = [['chapel', 'club'], ['club', 'home'], ['home', 'yard'], ['home', 'ring'], ['chapel', 'heart'], ['heart', 'yard'], ['home', 'port'], ['port', 'hub'], ['yard', 'strip']];
+const at = (id) => { const p = P[id]; if (p.path) return p.path[Math.floor(p.path.length / 2)]; if (p.arc) return [p.x - p.r, p.y]; return [p.x, p.y]; };
+document.getElementById('times').innerHTML = T.map(([a, b]) => { const d = dist([at(a), at(b)]) * 1.25; return `<tr><td>${P[a].name} → ${P[b].name}</td><td class="n">${(d / 1000).toFixed(1)} km</td><td class="n">${mins(d)} min</td></tr>`; }).join('') + '<tr><td colspan="3" class="sm">(as the crow flies × 1.25 for the streets)</td></tr>';
+document.getElementById('checks').innerHTML = ROUTES.map((r, i) => `<b>${i + 1}</b> ${r.t}: ${(r.m / 1000).toFixed(1)} km, ${mins(r.m)} min${i === 0 ? ` (arrive ~00:${String(57 + mins(r.m) - 60).padStart(2, '0')}: ${17 - (57 + mins(r.m) - 60)} min in the club before the wave)` : ''}`).join(' · ');
+</script></body></html>
