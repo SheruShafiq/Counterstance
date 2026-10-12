@@ -1,0 +1,32 @@
+{
+  // F5: the game in Chrome with breakpoints in js/ (its own server on 8771, so a running `npm run dev` on 8770 isn't touched).
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Game in Chrome (debug)",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:8771",
+      "webRoot": "${workspaceFolder}",
+      "preLaunchTask": "serve: debug 8771",
+      "userDataDir": true
+    },
+    {
+      "name": "Lab in Chrome (debug)",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:8771/lab",
+      "webRoot": "${workspaceFolder}",
+      "preLaunchTask": "serve: debug 8771",
+      "userDataDir": true
+    },
+    {
+      "name": "Current dev script (Node)",
+      "type": "node",
+      "request": "launch",
+      "program": "${file}",
+      "cwd": "${workspaceFolder}",
+      "skipFiles": ["<node_internals>/**"]
+    }
+  ]
+}
