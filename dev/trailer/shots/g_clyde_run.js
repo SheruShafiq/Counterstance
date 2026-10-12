@@ -8,6 +8,7 @@ window.SHOT = { pre: 0.6, dur: 7,
     if (t > 0.6 && ph % 50 === 0) press('Space'); if (ph % 50 === 18) up('Space');           // jump, then blast mid-air (jumps that never run out)
     if (t > 0.6 && ph % 50 === 28) press('ShiftLeft'); if (ph % 50 === 30) up('ShiftLeft');
     if (t > 6.2 && t < 6.25) press('KeyC'); if (t > 6.9 && t < 6.95) { up('KeyC'); press('Space'); } if (t > 7.0 && t < 7.05) up('Space');
-    Cam.cine = { pos: new THREE.Vector3(P.x + 6.5, Math.max(1.4, P.y * 0.6 + 1.6), P.z + 5.5), look: new THREE.Vector3(P.x, P.y + 1.1, P.z - 2), k: 7, fovAdd: 2 }; // beside him, a fixed offset: no turn to chase, no sign to clip },
+    // beside him, a fixed offset: no turn to chase, no sign to clip
+    Cam.cine = { pos: new THREE.Vector3(P.x + 6.5, Math.max(1.4, P.y * 0.6 + 1.6), P.z + 5.5), look: new THREE.Vector3(P.x, P.y + 1.1, P.z - 2), k: 7, fovAdd: 2 }; },
   log(k) { return k % 20 === 0 ? `${k} ${Player.state} y=${Player.y.toFixed(1)} z=${Player.z.toFixed(0)} v=${Math.hypot(Player.vx, Player.vz).toFixed(1)}` : null; },
 };

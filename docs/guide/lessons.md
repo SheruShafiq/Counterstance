@@ -4,6 +4,8 @@ Moved here from AGENTS.md §11 on 2026-10-05; read it before a big change, and a
 
 ## Things that have gone wrong before (don't repeat them)
 
+- **Killed recordings left their browsers running** (2026-10-12, the trailer: "there's 30 something headless browsers, my whole macbook is unusable"). A `timeout` killed `node capture.mjs` but not the headless Chromium it had launched, which kept rendering; parallel recordings piled on. A tool that launches a browser closes it on every exit (signals, crashes, a watchdog) and holds a lock so only one runs (`dev/trailer/capture.mjs`).
+- **A shell chain that kept going in the wrong folder** (2026-10-12, the trailer). `cd <scratch>/snap && ... ; git checkout --detach ... && rm -rf dev/trailer`: the scratch folder had been wiped, the `cd` failed, and everything after the `;` ran in the real repo (detached HEAD, `dev/trailer` deleted; the tracked files came back from git, the recordings didn't). Anything that deletes or checks out runs in a script with `set -euo pipefail` that checks `git rev-parse --show-toplevel` first (`dev/trailer/snap.sh`); never `;` after a `cd`.
 - **Rotating a group about the world origin:** `group.rotation.y += twist` every frame made hit enemies vanish. Rotate absolutely and compensate the pivot (see `Enemy.render`).
 - **A comment placed on the same line as code** in a replacement swallowed the code after it. Put comments on their own line when splicing.
 - **A moved line took the first line of a neighbouring multi-line definition** and broke anims.js. Check the surrounding lines of any block you move.

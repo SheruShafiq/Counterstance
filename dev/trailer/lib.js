@@ -77,7 +77,7 @@ window.tough = (e, hp = 5000) => { e.hp = e.maxHp = hp; e.guards = () => false; 
 
 const cap = document.createElement('canvas'), g = cap.getContext('2d');
 // the implant HUD (2026-10-12, hudStyle 3): the four corner panels, the centre's prompts and crosshair; the town's clock (top centre) stays
-const MASKS = [[0, 0, 780, 270], [1460, 40, 1920, 225], [0, 880, 520, 1070], [1450, 860, 1920, 1050], [860, 470, 1060, 670]];
+const MASKS = [[0, 0, 780, 270], [1460, 40, 1920, 225], [0, 820, 560, 1070], [1450, 860, 1920, 1050], [860, 470, 1060, 670]];
 async function grab(mode, extraMask) {
   if (mode === 'screen') return null; // the whole page (canvas and HTML), taken by capture.mjs
   const gl = document.getElementById('gl'), hud = document.getElementById('hud');

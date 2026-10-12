@@ -84,7 +84,9 @@ if (await page.evaluate(() => !!(window.SHOT && window.SHOT.coop))) {
   await guest.addScriptTag({ content: fs.readFileSync(shotFile, 'utf8') });
   for (const p of [page, guest]) await p.evaluate(() => { Net.ICE = []; });
   const offer = await page.evaluate(() => Net.host()); const answer = await guest.evaluate((o) => Net.join(o), offer); await page.evaluate((a) => Net.accept(a), answer);
-  await Promise.all([page.waitForFunction(() => Net.connected, null, { timeout: 30000 }), guest.waitForFunction(() => Net.connected, null, { timeout: 30000 })]);
+  // polled from here, not waitForFunction (its rAF polling never fires: the page's requestAnimationFrame is the recorder's queue)
+  const st = (p) => p.evaluate(() => [Net.connected, Net.pc && Net.pc.connectionState, Net.status]);
+  for (let i = 0; ; i++) { const s = [await st(page), await st(guest)]; if (s[0][0] && s[1][0]) break; if (i > 60) { console.log('link', JSON.stringify(s)); throw new Error('co-op link timed out'); } await new Promise((r) => setTimeout(r, 500)); }
   console.log('co-op linked');
   await page.exposeFunction('__guestSetup', () => guest.evaluate(() => { SHOT.guestSetup && SHOT.guestSetup(); }));
   await page.exposeFunction('__guestStep', (k, t) => guest.evaluate(([k, t]) => { try { SHOT.guestEach && SHOT.guestEach(k, t); } catch (e) { __errs.push('guest ' + e); } window.__step(); }, [k, t]));
