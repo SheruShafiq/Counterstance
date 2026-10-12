@@ -13,7 +13,10 @@ Sound.setPulse = () => {}; // the streak's drum pulse would fight the trailer's 
 Prompt.show = () => {}; // no tutorial lines in a trailer
 window.cam = (o) => { for (const k in o) Settings.v[k] = o[k]; }; // per-shot settings, never saved (camDist, fov, shake...)
 // timers run on the game's clock, not the wall clock (the sound's unmuffles, the boss's thunder)
-const timers = [];
+// a wall-clock timer (dev/harness.js puts the page's own timers on the fixed clock): one from a fresh frame's window
+const _rf = document.createElement('iframe'); _rf.style.display = 'none'; document.body.appendChild(_rf);
+const timers = [], realTimeout = (f, ms) => _rf.contentWindow.setTimeout(f, ms); window.__realTimeout = realTimeout;
+const prof = { step: 0, grab: 0, send: 0, audio: 0, n: 0 }; window.__prof = prof;
 window.setTimeout = (fn, ms = 0, ...a) => { timers.push({ at: window.__t + ms, fn, a }); return timers.length; };
 const fire = () => { for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= window.__t) { const q = timers.splice(i, 1)[0]; try { q.fn(...q.a); } catch (e) { __errs.push(String(e)); } } };
 window.__step = () => { window.__t += 1000 / 60; if (window.__clean) HUD.notes.length = 0; Game.frame(window.__t); fire(); };
@@ -83,18 +86,26 @@ window.__record = async (S) => {
   const actx = new OfflineAudioContext(2, Math.ceil(SR * (N / 60 + 0.05)), SR);
   const resume = actx.resume.bind(actx); actx.resume = () => Promise.resolve(); // only the recorder moves this clock
   window.AudioContext = function () { return actx; }; window.webkitAudioContext = window.AudioContext;
+  // the deep kit (CS-228) and the fight bed skip any OfflineAudioContext (they're live-only), so a recording would carry the classic
+  // sounds: this one context passes as live (the game's own offline renders, its bakes and test hooks, are untouched)
+  const _isOff = Function.prototype[Symbol.hasInstance];
+  Object.defineProperty(OfflineAudioContext, Symbol.hasInstance, { configurable: true, value: (o) => o !== actx && _isOff.call(OfflineAudioContext, o) });
   window.__clean = (S.hud || 'clean') === 'clean';
   S.setup && S.setup();
   Sound.init(); Sound._force(true); // a suspended offline clock still takes sounds
+  if (Sound.ctx !== actx) __errs.push('Sound.ctx is not the recording context (initialised before the recorder)');
+  // every deep take rendered before the first frame (the worker answers in real time; the stepped clock has no idle moments)
+  if (Sound.deepPrepare) { const t0 = performance.now(); Sound.deepPrepare(); for (let i = 0; i < 600 && Sound.deepStats.queued > 0; i++) { await new Promise((r) => realTimeout(r, 50)); } console.log('deep takes', JSON.stringify({ ready: Sound.deepStats.ready, queued: Sound.deepStats.queued }), ((performance.now() - t0) | 0) + ' ms'); }
+  if (Sound.bedPrepare) { const t1 = performance.now(); Sound.bedPrepare(); console.log('bed', ((performance.now() - t1) | 0) + ' ms'); }
   window.__frameK = 0;
   const log = [];
   const one = async (k) => {
     window.__frameK = k;
     try { S.each && S.each(k, (k - P) / 60); } catch (e) { __errs.push('each ' + e.stack); }
-    window.__step();
+    let q = performance.now(); window.__step(); prof.step += performance.now() - q; prof.n++;
     if (k >= P) {
-      const blob = await grab(S.hud || 'clean', S.mask);
-      await fetch(__CAP + '/frame', { method: 'POST', body: blob });
+      q = performance.now(); const blob = await grab(S.hud || 'clean', S.mask); prof.grab += performance.now() - q;
+      q = performance.now(); await fetch(__CAP + '/frame', { method: 'POST', body: blob }); prof.send += performance.now() - q;
       if (S.stills && S.stills.includes(k - P)) await fetch(__CAP + '/still?n=' + (k - P), { method: 'POST', body: blob });
     }
     if (S.log) { const l = S.log(k); if (l) log.push(l); }
@@ -102,10 +113,12 @@ window.__record = async (S) => {
   await one(0);
   let k = 1;
   const done = new Promise((resolve) => {
+    let qa = performance.now();
     const tick = async () => {
+      prof.audio += performance.now() - qa;
       await one(k); k++;
       if (k < N) actx.suspend(k / 60).then(tick);
-      resume();
+      qa = performance.now(); resume();
       if (k >= N) resolve();
     };
     actx.suspend(1 / 60).then(tick);
@@ -117,6 +130,7 @@ window.__record = async (S) => {
   for (let i = 0; i < n; i++) { f[2 * i] = L[s0 + i] || 0; f[2 * i + 1] = Rr[s0 + i] || 0; }
   await fetch(__CAP + '/audio', { method: 'POST', body: f.buffer });
   let peak = 0; for (let i = 0; i < f.length; i++) peak = Math.max(peak, Math.abs(f[i]));
-  return { errs: __errs.slice(0, 5), peak: +peak.toFixed(3), log };
+  const pr = Object.fromEntries(Object.entries(prof).map(([a, b]) => [a, a === 'n' ? b : +(b / Math.max(1, prof.n)).toFixed(1)]));
+  return { errs: __errs.slice(0, 5), peak: +peak.toFixed(3), prof: pr, log };
 };
 export default true;

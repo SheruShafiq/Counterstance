@@ -21,8 +21,9 @@ const W = +(process.env.W || 1920), H = +(process.env.H || 1080), PORT = 8790 + 
 
 let ff = null, frames = 0, audio = null;
 const startFF = () => {
+  // the Mac's hardware encoder (2026-10-12: libx264 here ran ~16 fps and held every frame up); X264=1 for the software one
   ff = spawn(FFMPEG, ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', '60', '-i', '-',
-    '-c:v', 'libx264', '-preset', 'medium', '-crf', '12', '-pix_fmt', 'yuv420p', path.join(outDir, name + '.mp4')], { stdio: ['pipe', 'inherit', 'inherit'] });
+    ...(process.env.X264 ? ['-c:v', 'libx264', '-preset', 'medium', '-crf', '12'] : ['-c:v', 'h264_videotoolbox', '-b:v', '45M']), '-pix_fmt', 'yuv420p', path.join(outDir, name + '.mp4')], { stdio: ['pipe', 'inherit', 'inherit'] });
 };
 const server = http.createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
