@@ -743,10 +743,10 @@ check('sfx', async () => {
 // that way. _render now pre-rolls: the deep hit through it must match the same hit half a second into a render, its start included ──
 check('renderStart', async () => {
   const K = (b, from, n) => { const L = b.getChannelData(0), R = b.getChannelData(1), a = Math.round(from * b.sampleRate); let s = 0; for (let i = a; i < a + Math.round(n * b.sampleRate); i++) s += ((L[i] + R[i]) / 2) ** 2; return 10 * Math.log10(s + 1e-20); };
-  const a = await Sound._render(() => Sound._deepOff('hit', {}), 1), b = (await Sound._renderTimeline([[0.5, () => Sound._deepOff('hit', {})]], 1.5)).buf;
+  const a = await Sound._render(() => Sound._deepOff('hit', {}, 0, true), 1), b = (await Sound._renderTimeline([[0.5, () => Sound._deepOff('hit', {}, 0, true)]], 1.5)).buf;
   const t0 = 128 * Math.round(0.5 * 44100 / 128) / 44100, // (the timeline's moments fall on 128-sample steps)
      all = K(a, 0, 0.8) - K(b, t0, 0.8), start = K(a, 0, 0.02) - K(b, t0, 0.02), bed = await Sound._render(() => Sound._bedOff('low', 1), 0.5);
-  const ok = Math.abs(all) < 1 && Math.abs(start) < 1.5 && K(bed, 0.1, 0.3) > -90;
+  const ok = Math.abs(all) < 1 && Math.abs(start) < 1.5 && K(a, 0, 0.8) > -90 && K(bed, 0.1, 0.3) > -90; // (and not silent: two silences match too)
   return { ok, detail: `the deep hit through _render against the same hit 0.5 s in: whole ${all.toFixed(2)} dB, first 20 ms ${start.toFixed(2)} dB; the fight bed hook ${K(bed, 0.1, 0.3) > -90 ? 'plays' : 'SILENT'}` };
 });
 
@@ -782,12 +782,17 @@ check('deepSfx', async () => {
   const bad = [], names = Object.keys(Deep.DEFS), args = { swing: [{ cut: 0 }, { cut: 3, power: 2 }], hit: [{ power: 1 }, { power: 2.2 }], land: [{ v: 12 }, { v: 30 }], death: [{}] };
   for (const n of names) for (const o of args[n.split('_')[1]] || [{}]) { const c = Deep.render(n, 0, o); let pk = 0, nan = 0; for (const x of [c.L, c.R]) for (const v of x) { if (!Number.isFinite(v)) nan++; else if (Math.abs(v) > pk) pk = Math.abs(v); }
     if (nan) bad.push(`${n} ${nan} bad samples`); if (pk < 0.05) bad.push(`${n} silent`); }
-  Sound.init(); Sound.deepPrepare(true);
-  const p0 = Sound.deepStats.played.hit || 0; Sound._force(true); Sound.say('hit', { power: 1 }); const played = (Sound.deepStats.played.hit || 0) - p0; Sound._force(false);
-  if (!played && Sound.ctx && Sound.ctx.state === 'running') bad.push('the game did not play take B');
+  // (since 2026-10-12, FB-614 to FB-623: the old sounds are the default and the deep kit a pick in Try options → Sounds. Under Classic
+  // not one deep take may play: the user found "the slashes and hit sfx is still the new trial one" with Classic sounds on)
+  const v0 = Variant.v.sounds, run = Sound.ctx && Sound.ctx.state === 'running', plays = (n, f) => { const p0 = Sound.deepStats.played[n] || 0; Sound._force(true); f(); Sound._force(false); return (Sound.deepStats.played[n] || 0) - p0; };
+  Variant.v.sounds = 'classic'; Sound.init(); Sound.deepPrepare(true);
+  const leak = ['hit', 'swing', 'block', 'step'].filter((n) => plays(n, () => (n === 'block' ? Sound.block({}) : n === 'step' ? Sound.step(0, 0) : Sound.say(n, { power: 1 }))));
+  if (leak.length) bad.push('under Classic the deep kit played: ' + leak.join(', '));
+  Variant.v.sounds = 'deep'; Sound.deepPrepare(true); const played = plays('hit', () => Sound.say('hit', { power: 1 })); Variant.v.sounds = v0;
+  if (!played && run) bad.push('the deep kit did not play its hit when picked');
   const b0 = Variant.get('fightBed'); Variant.set('fightBed', 'low'); Sound.bedPrepare(true); Sound._force(true); Sound.say('hit', { power: 1 }); const bed = Sound.bedStats; Sound._force(false); Variant.set('fightBed', b0);
   if (Sound.ctx && Sound.ctx.state === 'running' && !(bed.ready && bed.on && bed.energy > 0)) bad.push('the fight bed did not start on a hit');
-  return { ok: !bad.length, data: { recipes: names.length, ready: Sound.deepStats.ready }, detail: `${names.length} recipes render clean; takes ready ${Sound.deepStats.ready}; in game ${played ? 'plays take B' : 'not played (audio not running)'}; the fight bed ${bed.on ? 'starts on a hit' : 'not started'}` + (bad.length ? ' · ' + bad.join(', ') : '') };
+  return { ok: !bad.length, data: { recipes: names.length, ready: Sound.deepStats.ready }, detail: `${names.length} recipes render clean; takes ready ${Sound.deepStats.ready}; under Classic ${leak.length ? 'LEAKS' : 'none of it plays'}; picked, ${played ? 'it plays' : 'not played (audio not running)'}; the fight bed ${bed.on ? 'starts on a hit' : 'not started'}` + (bad.length ? ' · ' + bad.join(', ') : '') };
 });
 
 // ── The dragon comes down where you ended up (CS-169, the user, 2026-10-02: "the dragon's final hit is always happening at my point

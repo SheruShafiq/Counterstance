@@ -71,7 +71,7 @@ const UIShell = {
   },
   esc: (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'),
   snake: (t) => String(t).trim().toLowerCase().replace(/[·&/]+/g, ' ').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''),
-  opened(id) { this.ensure(id); this.cur = this.views[id] ? id : null; if (!this.cur) return; const v = this.views[id]; v.sel = 0; v.q = ''; if (id === 'options') this.file = document.getElementById('tab-controls').getAttribute('aria-selected') === 'true' ? 'keys' : 'settings'; this.render(); },
+  opened(id) { this.ensure(id); this.cur = this.views[id] ? id : null; if (!this.cur) return; const v = this.views[id]; v.sel = 0; v.q = ''; if (id === 'options') { this.file = 'settings'; Menu.tab('settings'); } this.render(); }, // (Settings first, always: the user, 2026-10-12: "why would I ever rebind my keys so often that it needs to be the default..?")
   // ── the views ──
   render() {
     const id = this.cur, v = this.views[id]; if (!v) return;

@@ -17,10 +17,11 @@ const Variant = {
     // 16-24%). A layer under the fight that rises with it and ducks under every tell (js/deep-bed.js)
     fightBed: { name: 'Fight bed: a layer under fights', short: 'Bed', group: 'both', onSet: () => Sound.bedPrepare(),
       opts: [['off', 'Off', 'no bed: a fight is its own sounds, as today'], ['low', 'Low', 'a low rumble, embers and air under the fight, rising with it, ducking under every enemy\'s glint; quiet'], ['full', 'Full', 'the same bed, louder: closer to the redesigns\' wall of sound']] },
-    // CS-230, 2026-10-12 (Q157 a; the user: "All the fixes sound great", "Go for it"): the deep sounds' levels as they were matched on
-    // 10-09 and 10-10 (on renders that shaved every sound's start), or re-matched to the sounds they replaced (audio.js LEVEL_FIX)
-    soundLevels: { name: 'Sound levels: the fight\'s sounds', short: 'Levels', group: 'both',
-      opts: [['today', 'Today\'s', 'the levels you have been playing: the new sounds as matched on 10-09 and 10-10, most of them quieter than meant'], ['fixed', 'Fixed', 'each new sound as loud as the one it replaced (the swing 5 dB over, as meant): the steps, the jump, the landing, the refusal, the kill and the enemy being hit come up 15-20 dB; the hit, the block and the swing about 6; the fight bed with the hit']] },
+    // FB-614 to FB-623, 2026-10-12, the user: "I want all the old sounds back, none of these sounds are great... at least they feel and
+    // sound matching to the visual on screen"; "classic sounds is a try option... why is it in settings!?". The Settings row went; the
+    // deep kit (CS-228, at the levels re-matched by CS-230) stays here to try. Vee's own sounds play in every set (nothing came before them)
+    sounds: { name: 'Sounds: the fight and movement', short: 'Sounds', group: 'both', onSet: (k) => { Settings.set('classicSfx', k === 'classic'); Sound.deepPrepare(); },
+      opts: [['classic', 'Classic', 'the original sounds, as before the rebuild: the ones that match what you see'], ['new', 'New', 'the redesigned set of 2026-10-02 (what "Classic sounds" off gave)'], ['deep', 'Deep kit', 'the rebuild of 10-09 and 10-10: the swing\'s air, the hit, the landing, the enemy\'s sounds, steps, jumps, dash, block, hurt, the kill; at the re-matched levels']] },
     // FB-597 to 599, 2026-10-12 (@yablochyizombie's bird; the user: "understand the idea beneath it ... Extreme moments ... figure out
     // the rest on your own"): the ink phrase (FX.phrase) on extreme moments only: a Counter's biggest hit (level 3 and up; the Release
     // when it collects 12+), a dive or Clyde's meteor that costs health, a jump or sprint charged past its ceiling

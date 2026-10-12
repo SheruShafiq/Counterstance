@@ -117,7 +117,7 @@ try {
       const OVER = { swing: 5 }, K = (b) => 20 * Math.log10(Deep.loudK(b.getChannelData(0), b.getChannelData(1), b.sampleRate) + 1e-9), rows = [];
       for (const [name, D] of Object.entries(Sound.DEEP)) { if (!OLD[name]) continue;
         for (let vi = 0; vi < D.vs.length; vi++) { const V = D.vs[vi]; let d = 0, o = 0; const N = 4;
-          for (let t = 0; t < V.n; t++) d += K(await Sound._render(() => Sound._deepOff(name, { ...V.o }, t), 3)) / V.n;
+          for (let t = 0; t < V.n; t++) d += K(await Sound._render(() => Sound._deepOff(name, { ...V.o }, t, true), 3)) / V.n;
           // (each at a later moment: some old sounds ignore a call too soon after their last, and every offline render's clock starts at 0)
           for (let t = 0; t < N; t++) o += K((await Sound._renderTimeline([[0.5 + 0.25 * (vi * N + t), () => OLD[name]({ ...V.o })]], 3.5 + 0.25 * (vi * N + t))).buf) / N;
           rows.push({ name, vi, o: JSON.stringify(V.o), ref: D.ref(vi), deep: d, old: o, fix: o + (OVER[name] || 0) - d }); } }

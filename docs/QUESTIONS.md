@@ -43,6 +43,9 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
     first (it's what was intended), then (b) for the hit and the block, one at a time, in the booth. Which?
     **The user, 2026-10-12: (a) to (c)** ("All the fixes sound great"); **(d) dropped** ("all sounds that work on mac work on my iPhone").
     Built as options, (a) first and measured before (b); waiting on a go.
+    **(a) built and kept** ("definitely sounds better and more balanced across the board"); **then, the same day, the old sounds back as
+    the default** ("I want all the old sounds back ... at least they feel and sound matching to the visual on screen"): (b) and (c) are
+    on hold with the deep kit (Try options → Sounds), and so are the fight bed's versions (154).
 
 155. **The prologue's grown-ups: proper bodies?** (2026-10-10, CS-030) The parents (birth, the pews) and the priest are the old ink stand-ins: lit from behind they read as silhouettes, but beside the heroes' bodies they look like mannequins. Make them real bodies in the heroes' style (four parents and the priest: a body pass of its own), or keep them as silhouettes? My pick: real bodies, after you've played the montage once and the scenes are settled.
 156. **Clyde at fourteen fights with his shotgun** (2026-10-10, CS-030): the robot fight runs on the real Player, so the teenage Clyde has his whole kit. Keep it ("a rig he built", started early), or give him a smaller first version of it for this one fight? My pick: keep it for now; a younger gun is a model and a moveset of its own.

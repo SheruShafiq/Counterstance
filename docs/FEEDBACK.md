@@ -4,6 +4,21 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-12 (in chat): the sounds played, the old ones back
+
+| # | The user | Status |
+|---|---|---|
+| FB-614 | "The audio definitely sounds better and more balanced across the board" | **built** (CS-230): the re-matched levels always on for the deep kit, the Sound levels row gone |
+| FB-615 | "the sword hitting someone, the sfx isn't great and very unsatisfying, swinging around is louder than getting a hit in, similarly, I am missing the very obvious audio cues of being blocked by the enemies." | **built** the old sounds back as the default (FB-619) |
+| FB-616 | "The UI sounds a very nice, the HUD as a whole also looks awesome!  Love it!" | **approved** the UI sounds and the HUD (BOARD §5) |
+| FB-617 | "Vee's blade having streaks in air looks cool but only when she's teleporting about in those cool ass moves in her air combos, specifically when she glides in from a direction and leave a brush stroke streak behind." | **noted** for CS-207: the streak only on the glide-ins of her air string; not yet built |
+| FB-618 | "Jump sound isn't satisfying, neither is double jump, landing is too quite. Running sound also SUCKs." | **built** the old sounds back as the default (FB-619) |
+| FB-619 | "All in all this whole SFX pass for combat/movement etc sucks and I want all the old sounds back, none of these sounds are great... Yes the old sounds sound nintendo and beeps and boops, but at least they feel and sound matching to the visual on screen. Most of the new sounds are soo faar off of the actual visuals, it's so bad." | **built** (CS-230): Try options → Sounds: Classic (the default), New, Deep kit; the deep kit kept to try, Vee's own sounds in every set. QUESTIONS 157 (b to d) and the fight bed's versions on hold |
+| FB-620 | "Also why the fuck does control and settings always default to opening keybinds first, why would I ever rebind my keys so often that it needs to be the default..?" | **built** Settings opens first (the pause menu's Options too); Controls is one Tab away |
+| FB-621 | "Also classic sounds is a try option... why is it in settings!?" | **built** the Settings row went; it's Try options → Sounds |
+| FB-622 | "Also Vee's air combos are awesome but her ground combo, the new one, it's final slash rarely ever hits... I have never landed it." | **approved** her air combos (BOARD §5); **bug** the ground combo's last cut's reach, open on CS-207 |
+| FB-623 | "And also the classic sounds button also doesnt revert the original sounds back fully? The slashes and hit sfx is still the new trial one???" | **fixed** the deep kit played over Classic (deepPlay came first); now it plays only when picked; the check deepSfx asserts it |
+
 ## 2026-10-12 (in chat): settings that make no sense any more
 
 | # | The user | Status |

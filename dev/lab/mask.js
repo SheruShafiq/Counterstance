@@ -59,7 +59,8 @@ function play(label, o = {}, classic = true) {
 // does a label sound different with Classic sounds on and off? (a deep take, an own sound or a call plays the same either way)
 export function hasClassic(label) {
   const x = EXTRA[label]; if (typeof x === 'function') return false; const name = Array.isArray(x) ? x[0] : label;
-  return !(Sound.DEEP[name] && !Sound.DEEP[name].loop) && !!Sound.SFX[name] && Sound.SFX[name][0] !== Sound.SFX[name][1];
+  const D = Sound.DEEP[name], deep = D && !D.loop && (D.own && !D.always || Variant.get('sounds') === 'deep'); // (the deep kit only when Try options → Sounds picks it)
+  return !deep && !!Sound.SFX[name] && Sound.SFX[name][0] !== Sound.SFX[name][1];
 }
 export async function target(label, { classic = true, secs = 3 } = {}) { const b0 = Settings.v.bakeSfx; Settings.v.bakeSfx = false; try { return await Sound._render(() => play(label, {}, classic), secs); } finally { Settings.v.bakeSfx = b0; } }
 export function names() {

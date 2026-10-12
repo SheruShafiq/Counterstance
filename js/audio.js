@@ -2048,7 +2048,12 @@ const Sound = (() => {
   // system ... give me a toggle to switch back and forth between the two". Each entry is [classic, new]: classic is exactly what
   // that action played before (often a sound shared with other actions); new is its own recipe on the kit above. A call site asks
   // for its ACTION (Sound.say('blink')), and Settings → Audio → "Classic sounds" picks which one plays.
-  const classicOn = () => !!Settings.get('classicSfx');
+  // (2026-10-12, FB-614 to FB-623: the user, after playing the deep kit: "I want all the old sounds back ... at least they feel and sound
+  // matching to the visual on screen"; "classic sounds is a try option... why is it in settings!?". The choice is pause → Try options →
+  // "Sounds": classic (the default), new, the deep kit. A pick there wins; untouched, the old setting decides (the dev tools set it))
+  const soundSet = () => (typeof Variant !== 'undefined' && Variant.defs.sounds && Variant.v.sounds ? Variant.get('sounds') : Settings.get('classicSfx') ? 'classic' : 'new');
+  const classicOn = () => soundSet() === 'classic';
+  const deepOn = () => soundSet() === 'deep';
   // Architecture has its own contact, material and falling-weight voices (CS-192). These also play in Classic.
   // Short middles carry on a phone; cached takes keep a whole facade from building hundreds of live synth chains.
   function townGlass(o) {
@@ -2496,13 +2501,13 @@ const Sound = (() => {
     bodyLand: { own: 'f_bodyLand', always: true, world: true, vs: [{ o: { k: 0.3 }, n: 2 }, { o: { k: 0.8 }, n: 2 }], pick: (o) => ((o.k ?? 0.5) < 0.55 ? 0 : 1), ref: () => 0.04007 },
     wheelHit: { own: 'f_wheelHit', always: true, vs: [{ o: { power: 0.8 }, n: 3 }, { o: { power: 2 }, n: 2 }], pick: (o) => ((o.power || 1) >= 1.5 ? 1 : 0), ref: (v) => (v ? 0.03972 : 0.01798) },
   };
-  // (the levels, re-matched 2026-10-12, CS-230: pause → Try options → "Sound levels". The refs above were matched on offline renders that
+  // (the levels, re-matched 2026-10-12, CS-230 ("definitely sounds better and more balanced across the board"). The refs above were matched on offline renders that
   // shaved a sound's start, up to 26 dB off its first 20 ms, so the shorter the sound the quieter it came out against the one it
   // replaced (the steps 19 dB, the hit 6). dB per variant, measured by `node dev/lab/report.mjs levels` (each against the sound it
   // replaced, through the chain on a settled compressor; the swing 5 dB over its old one, as meant). Vee's own aren't in it (nothing
   // came before them); the fight bed follows the hit, its level being set against a hit's)
   const LEVEL_FIX = { swing: [6.4, 6.2, 6.4, 6.4, 6.7], hit: [5.9, 3.2], land: [14.6, 14.5, 14.1], enemyDeath: [-2.5], enemySwing: [10.3, 6.4], enemyHit: [17.9], enemyBlock: [12.1], stagger: [1.7], glintEnemy: [9.6, 3.2], step: [19.6, 19], jump: [14.9], doubleJump: [9.7], dash: [7.9], wallKick: [6.2], wallKickOff: [7], kneeHurt: [9, 10.1], block: [6.9, 5.9], rust: [19.7], hurt: [4.3, 2.8], death: [3.3], killConfirm: [18.9], bodyLand: [2.4, 2.3], wheelHit: [8, 2.4] };
-  const levelFix = (name, vi) => { const f = typeof Variant !== 'undefined' && Variant.defs.soundLevels && Variant.get('soundLevels') === 'fixed' && LEVEL_FIX[name]; return f ? Math.pow(10, (f[vi] ?? f[0]) / 20) : 1; };
+  const levelFix = (name, vi) => { const f = LEVEL_FIX[name]; return f ? Math.pow(10, (f[vi] ?? f[0]) / 20) : 1; }; // (always, since 2026-10-12: "definitely sounds better and more balanced")
   const DEEP_NAME = { swing: 'swing', hit: 'hit', land: 'land', enemyDeath: 'death' }, deepTakes = new Map(), deepLast = new Map(), deepN = {}, deepWant = new Set(), deepVoices = new Map(), deepLastT = new Map(); let deepQ = [], deepBusy = false;
   // Vee's own are rendered ahead when her motion pass is on (Try options), otherwise on their first call (that one call silent)
   const veeOn = () => typeof Variant !== 'undefined' && !!Variant.defs.veeMotion && Variant.get('veeMotion') !== 'off';
@@ -2526,7 +2531,7 @@ const Sound = (() => {
   const deepRender = (recipe, take, o, done, fail) => { const w = deepWorker(); if (!w) return false; const id = ++deepJobN; deepJobs.set(id, { done, fail, rate: ctx.sampleRate }); w.postMessage({ id, recipe, take, o, rate: ctx.sampleRate }); return true; };
   function deepPrepare(now = false) { // (now: render everything at once, for the checks: their clock is fixed, no idle moment comes)
     const set = deepSet(); if (!ctx || ctx instanceof OfflineAudioContext || typeof Deep === 'undefined') return;
-    for (const [name, D] of Object.entries(DEEP)) { const s = D.own ? (D.always || veeOn() || deepWant.has(name) ? 'own' : null) : set; if (!s) continue;
+    for (const [name, D] of Object.entries(DEEP)) { const s = D.own ? (D.always ? (deepOn() ? 'own' : null) : veeOn() || deepWant.has(name) ? 'own' : null) : deepOn() ? set : null; if (!s) continue;
       D.vs.forEach((V, vi) => { for (let i = 0; i < V.n; i++) { const key = `${s}|${name}|${vi}`; if (!deepTakes.has(key)) deepTakes.set(key, []); if (deepTakes.get(key).length + deepQ.filter((j) => j.key === key).length + (deepPend.get(key) || 0) < V.n) deepQ.push({ key, recipe: D.own || `${s}_${DEEP_NAME[name]}`, o: V.o, take: i }); } }); }
     if (now) { while (deepQ.length) { const j = deepQ.shift(); if (Deep.DEFS[j.recipe]) { const c = Deep.render(j.recipe, j.take, j.o, ctx.sampleRate); deepTakes.get(j.key).push({ b: Deep.toBuffer(ctx, c), loud: Deep.loudK(c.L, c.R) }); } } return; }
     if (deepWorker()) { while (deepQ.length) { const j = deepQ.shift(); if (!Deep.DEFS[j.recipe]) continue; deepPend.set(j.key, (deepPend.get(j.key) || 0) + 1);
@@ -2544,7 +2549,7 @@ const Sound = (() => {
   }
   // play one in place of today's sound; false when the option is off or its takes aren't ready (today's plays instead)
   function deepPlay(name, o = {}) {
-    const D = DEEP[name]; if (!D || D.loop) return false; const set = D.own ? 'own' : deepSet(); if (!set || bakeCap || !ctx || ctx instanceof OfflineAudioContext) return false;
+    const D = DEEP[name]; if (!D || D.loop) return false; if ((!D.own || D.always) && !deepOn()) return false; const set = D.own ? 'own' : deepSet(); if (!set || bakeCap || !ctx || ctx instanceof OfflineAudioContext) return false;
     const vi = D.pick(o), T = deepTakes.get(`${set}|${name}|${vi}`); if (!T || !T.length) { if (D.own) deepWant.add(name); deepPrepare(); return false; }
     { const t0 = now(), V = (deepVoices.get(name) || []).filter((e) => e > t0), R = (deepLastT.get(name) || []).filter((s) => t0 - s < 0.04); if (V.length >= 6 || R.length >= 3) return true; R.push(t0); deepLastT.set(name, R); deepVoices.set(name, V); } // (three of a name in any 40 ms: a wheel through three at once is three sounds)
     const key = `${set}|${name}|${vi}`; let i = Math.floor(crand(0, T.length)); if (T.length > 1 && i === deepLast.get(key)) i = (i + 1) % T.length; deepLast.set(key, i); // (never the same take twice running)
@@ -2574,8 +2579,8 @@ const Sound = (() => {
   // (test hooks, 2026-10-12, for dev/lab/mask.js: a deep take, and the fight bed at a mode and an energy, played into whatever context is
   // current (an offline render's too) at the level deepPlay and bedAdd give them. They change no sound; nothing in the game calls them)
   const offTakes = new Map(), offTake = (recipe, take, o) => { const k = `${recipe}|${take}|${JSON.stringify(o)}|${ctx.sampleRate}`; let c = offTakes.get(k); if (!c) offTakes.set(k, (c = Deep.render(recipe, take, o, ctx.sampleRate))); return c; };
-  function _deepOff(name, o = {}, take = 0) {
-    const D = DEEP[name]; if (!D || D.loop || typeof Deep === 'undefined') return false; const vi = D.pick(o), V = D.vs[vi], recipe = D.own || `${deepSet()}_${DEEP_NAME[name]}`; if (!Deep.DEFS[recipe]) return false;
+  function _deepOff(name, o = {}, take = 0, force = false) { // (force: whatever the Sounds option says, as the levels tool measures it)
+    const D = DEEP[name]; if (!D || D.loop || typeof Deep === 'undefined' || (!force && (!D.own || D.always) && !deepOn())) return false; const vi = D.pick(o), V = D.vs[vi], recipe = D.own || `${deepSet()}_${DEEP_NAME[name]}`; if (!Deep.DEFS[recipe]) return false;
     const c = offTake(recipe, take % V.n, V.o), src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = Deep.toBuffer(ctx, c); if (D.rate) src.playbackRate.value = D.rate(o);
     g.gain.value = D.ref(vi) / Math.max(1e-6, Deep.loudK(c.L, c.R)) * (D.k ? D.k(o) : 1) * levelFix(name, vi); src.connect(g); g.connect(out(D.world ? 'world' : 'sfx', o.pan || 0)); src.start(now() + (D.at ? D.at(o) : 0)); return true;
   }
