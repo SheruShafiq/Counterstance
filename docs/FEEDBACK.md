@@ -4,6 +4,20 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-12 (in chat): Vee's marks, the montage played, the shells, the approvals
+
+| # | The user | Status |
+|---|---|---|
+| FB-578 | "For Vee's patterns good work, on her chest/throat I like \"The bus\" keep that, for her belly/womb I like the hearts" | **built** (CS-229): both always on, the other four and the two Try options rows deleted |
+| FB-579 | "I took a look at the cutscene, it's a good start, especially the little scene from the baby's POV on birth, but other than that the visual quality is very bad" | **noted** (CS-030): the birth POV kept; research into cutscene craft under way (FF7 Remake, Expedition 33, The Last of Us) |
+| FB-580 | "why would english text be shown to a baby in their HUD? They can't understand shit." | **challenged** (CS-030): the boot log is the implant's, not addressed to her; options proposed (a wordless boot, or a HUD that learns language as she grows) |
+| FB-581 | "why are their children models just the same as adult ones just scaled down!? It looks awful, we need dedicated children models and eventually kid, teenage, young adults etc with their own sets of clothing appropriate to the setting, I am okay with the parents being a much simpler look" | **proposed** (CS-030, CS-191): bodies by age, proportions first |
+| FB-582 | "Maybe some research into cinematography/cutscening is in order? My favourite Cutscene work is fro the FF7 Remake series and Expedition 33, also the The last of us." | **researching** (RESEARCH, CS-030) |
+| FB-583 | "How does \"our own apps\" work!? What is it exactly that we did?" | **answered** in chat (CS-204) |
+| FB-584 | "I thought i already approved the hair and straps working fine and that issue being completed?" | **approved** (CS-208, BOARD §5): the approval was never logged; maybe on the other MacBook |
+| FB-585 | "his meathook needs work and so does his kit but for now where he stands his latest iteration is approved and he's not a trial character anymore, but a full fledged second protagonist in his own right" | **approved** (CS-222, BOARD §5); the meathook and the kit stay open |
+| FB-586 | "Oke cool concept, so far I fail to hear it, I'll try later with headphones on" (the fight bed) | **waiting** (QUESTIONS 154), the sound-check session is measuring it |
+
 ## 2026-10-10 (in chat): the intro, the first half hour
 
 | # | The user | Status |

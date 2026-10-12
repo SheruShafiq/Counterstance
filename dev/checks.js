@@ -436,7 +436,7 @@ check('clothes', () => {
     if (!(U.uTN.value >= 20 && U.uTPN.value >= 10) || !f.skin || !f.skin.geo.getAttribute('aRest')) bad.push('his circuit lines');
     { const c = f.con, g = f.consoleM, geo = g && g.children[0].geometry; if (geo) geo.computeBoundingBox(); const L = geo ? geo.boundingBox.getSize(new THREE.Vector3()).z : 0; // (its own length, along the forearm)
       out.push(`his console ${g ? g.children.length : 0} parts, ${(L * 100).toFixed(1)} cm long`); if (!g || !c || c.ui.length !== 1 || !(c.ui[0].uniforms.uLit.value > 0) || !(L > 0.105)) bad.push('his console: the deck, 11 cm, lit'); }
-    P.setHero('vee', true); __run(0.2); const V = P.fig.mSuit.uniforms; if (V.uTN.value !== 0 || V.uLN.value !== SUIT_LINES.vee.length) bad.push("her lines changed (her design is final)"); }
+    P.setHero('vee', true); __run(0.2); const V = P.fig.mSuit.uniforms; if (!(V.uTN.value >= 10 && V.uTPN.value >= 4) || V.uLN.value !== SUIT_LINES.vee.length) bad.push("her lines changed (her design is final; her marks, the bus and the hearts, picked 2026-10-12)"); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
 });
 
