@@ -129,6 +129,14 @@ else if (!ONLY && !flag('--no-coop')) for (const f of ['campaign-coop.mjs', 'tow
   catch (e) { say(false, 'coop ' + f.replace('-coop.mjs', ''), (String(e.stderr || '').split('\n').find((l) => /Error|assert|fail/i.test(l)) || String(e.message).split('\n')[0]).slice(0, 200), Date.now() - tc); }
 }
 
+// 6. the moment (CS-232), --moment-pages: a fight recorded in one page replays in another, the same every second (js/replay.js).
+// If it splits, a moment the user saves won't show what they saw.
+if (flag('--moment-pages')) { const tm = Date.now(); // (30 s, so only asked for: the page check 'moment' replays in the same page)
+  try { const j = JSON.parse(execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'moment.mjs'), 'selftest'], { stdio: 'pipe', timeout: 120000 }).toString().trim().split('\n').pop());
+    say(j.ok, 'moment pages', j.ok ? `${j.frames} frames replayed, ${j.checked} of ${j.checked} hashes the same` : `split: ${j.drift ? 'at ' + j.drift.sec + ' s' : j.errs[0] || 'frames ' + j.frames + ' of ' + j.recorded}`, Date.now() - tm); }
+  catch (e) { say(false, 'moment pages', (String(e.stdout || '') + String(e.stderr || '')).split('\n').filter(Boolean).pop()?.slice(0, 200) || String(e.message).split('\n')[0], Date.now() - tm); }
+}
+
 // Approval baselines (the motion manual's idea, for AGENTS rule 12: never dull what the user approved). --save-baseline keeps
 // every check's numbers in dev/baseline.json (commit it when the user approves a build); a full run then lists any number
 // that moved more than 15%. A drift is a question, not a failure: tuning moves numbers on purpose. Subset runs (--only)

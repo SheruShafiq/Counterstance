@@ -21,6 +21,10 @@ http.createServer((req, res) => {
       fs.writeFileSync(path.join(SHOTS, name + '.png'), Buffer.from(body.slice(body.indexOf(',') + 1), 'base64')); res.end('ok');
     }); return;
   }
+  if (req.method === 'POST' && url.pathname === '/moment') { // a moment saved from the game on localhost (js/replay.js, CS-232): straight into dev/moments/
+    const ch = []; req.on('data', (c) => ch.push(c)); req.on('end', () => { const dir = path.join(ROOT, 'dev', 'moments'); fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, path.basename(url.searchParams.get('name') || 'cs-moment') + '.json'), Buffer.concat(ch)); res.end('ok'); }); return;
+  }
   if (url.pathname === '/lab' || url.pathname === '/lab/') { res.setHeader('Content-Type', TYPES['.html']); res.setHeader('Cache-Control', 'no-store'); res.end(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').replace('</body>', LAB_TAG + '\n</body>')); return; }
   let p = path.join(ROOT, decodeURIComponent(url.pathname)); if (p.endsWith(path.sep) || p.endsWith('/')) p = path.join(p, 'index.html');
   if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.statusCode = 404; res.end(); return; }

@@ -6,7 +6,16 @@
 
 
 
+## Save a moment, and what's new (2026-10-12; CS-232, js/replay.js, js/whatsnew.js)
+<!-- go: playground 10 -->
+
+Any fight: press **`** (the key left of 1) or Pause → **Save this moment**, say what happened, Enter. The fight so far is saved as a file (Downloads; on the iPhone, the share sheet: AirDrop it to the Mac), and I replay it exactly.
+- [ ] **Mid-fight, something feels wrong:** press `, type a line, Enter. Did it get in your way? Is ` easy to reach, or should it be another key?
+- [ ] **On the iPhone:** Pause → Save this moment: does the share sheet come up, and does AirDrop to the Mac work?
+- [ ] **This panel:** it opens the first time a new build loads, with what to try and a button straight there. Useful, or noise? (Settings → What's new at launch turns it off.)
+
 ## The ink phrase on extreme moments (2026-10-12; CS-231, FX.phrase)
+<!-- go: try -->
 
 Pause → **Try options → Ink phrase**: try Crackle, Crackle + ring and The whole phrase (Off is today's game).
 - [ ] **A Counter's biggest hit:** a Release that collects 12+ Weight, or the Kagura, Thunderclap or Star charged to level 3+. Three frames break into black and colour, then the bright things ring through the Counter's colours. An event, or noise on top of what's already there?
@@ -28,6 +37,7 @@ Settings → **Story prologue** on (off by default until the whole first half ho
 - [ ] **What's missing on purpose:** the parents and the priest are stand-in bodies (QUESTIONS 155); the street, home and the oath come next.
 
 ## The implant's life, and its sounds (2026-10-10; CS-202)
+<!-- go: playground 10 -->
 
 Settings → HUD style: implant (the default). Each has its own switch in Settings (HUD damage, HUD on the beat, Counters clear the HUD, UI sounds).
 - [ ] **Damage:** drop under 40% health: the frames break, labels corrupt, the radar drops to NO SIGNAL now and then; your numbers stay readable. Heal: a scan repairs it.

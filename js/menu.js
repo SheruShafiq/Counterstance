@@ -29,6 +29,8 @@ const Menu = {
     on('p-coop', () => CoopUI.open());
     on('p-quit', () => Game.toTitle());
     on('p-pg', () => PG.active ? PG.open() : Campaign.openLocations());
+    on('p-news', () => WhatsNew.open()); // (whatsnew.js, CS-232)
+    on('p-moment', () => Replay.mark()); // the fight so far, to replay exactly (replay.js, CS-232)
     on('p-try', () => { Variant.build(); this.open('try'); }); // options to switch between and pick (CS-199)
     on('m-viewer', () => Viewer.open('title')); on('p-viewer', () => Viewer.open('pause')); // the model viewer (viewer.js)
     on('d-retry', () => Game.retry());
@@ -55,6 +57,7 @@ const Menu = {
     for (const b of document.querySelectorAll('#title .mi')) b.disabled = false;
     this.refreshTitle();
     if (this.cur === 'title') this.focusFirst();
+    setTimeout(() => WhatsNew.atLaunch(), 1200); // what changed since this browser last played (whatsnew.js, CS-232)
     if (/viewer/.test(location.hash) && !Net.invited) setTimeout(() => { this.unsplash(); Viewer.open('title'); }, 200); // counterstance.vercel.app/#viewer: straight to the model viewer
   },
   refreshTitle() {
@@ -267,7 +270,7 @@ const Menu = {
     range('flash', 'flashes', pct); range('motion', 'motionFx', pct); range('stop', 'hitstop', pct); range('grade', 'grade', pct); range('pglow', 'parryGlow', (v) => ['Swell', 'Steady', 'Tight'][v] || 'Swell'); range('pdv', 'parryDarkVee', (v) => (v <= 0 ? 'none' : `${Math.round(v * 100)}%`)); range('pdc', 'parryDarkClyde', (v) => (v <= 0 ? 'none' : `${Math.round(v * 100)}%`)); range('grain', 'grain', pct);
     range('hud', 'hudScale', (v) => `${Math.round(v * 100)}%`); range('hudstyle', 'hudStyle', (v) => ['classic', 'readouts', 'status line', 'implant'][Math.round(v)] || ''); range('dmgs', 'dmgSize', (v) => `${Math.round(v * 100)}%`);
     check('huddmg', 'hudDamage'); check('hudbeat', 'hudBeat'); check('hudclear', 'hudClear'); check('uisnd', 'uiSounds'); // the implant's life (hudlife.js, uisound.js)
-    check('pose', 'posePolish'); check('chargefocus', 'chargeFocus'); check('ink', 'inkFrames'); check('finale', 'killFinale'); check('strainfx', 'strainFx'); check('speckle', 'speckle'); check('perfhud', 'perfHud'); check('skipintro', 'skipIntro'); check('csfx', 'classicSfx'); check('silent', 'silentMutes'); check('muteaway', 'muteAway'); check('bake', 'bakeSfx'); { const el = $('s-hero'); if (el) { el.checked = Settings.get('hero') === 'clyde'; el.addEventListener('change', () => Player.setHero(el.checked ? 'clyde' : 'vee', true)); } } range('sspace', 'sfxSpace', pct); range('shafts', 'shafts', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('townlight', 'townLight', pct); range('townglow', 'townGlow', pct); range('townfx', 'townDestructionFx', pct); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); range('bodymarks', 'bodyMarks', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
+    check('pose', 'posePolish'); check('chargefocus', 'chargeFocus'); check('ink', 'inkFrames'); check('finale', 'killFinale'); check('strainfx', 'strainFx'); check('speckle', 'speckle'); check('perfhud', 'perfHud'); check('skipintro', 'skipIntro'); check('newsl', 'newsAtLaunch'); check('csfx', 'classicSfx'); check('silent', 'silentMutes'); check('muteaway', 'muteAway'); check('bake', 'bakeSfx'); { const el = $('s-hero'); if (el) { el.checked = Settings.get('hero') === 'clyde'; el.addEventListener('change', () => Player.setHero(el.checked ? 'clyde' : 'vee', true)); } } range('sspace', 'sfxSpace', pct); range('shafts', 'shafts', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('townlight', 'townLight', pct); range('townglow', 'townGlow', pct); range('townfx', 'townDestructionFx', pct); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); range('bodymarks', 'bodyMarks', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
     range('astart', 'arcadeStart', (v) => `WAVE ${v}${v % 5 === 0 ? ' · BOSS' : ''}`, (v) => { Settings.set('arcadeStart', v); this.refreshTitle(); });
     range('acount', 'arcadeCount', (v) => ['FEWER', 'NORMAL', 'MORE'][v]);
     range('haz', 'hazards', (v) => ['OFF', 'CALM', 'NORMAL', 'WILD'][v]);

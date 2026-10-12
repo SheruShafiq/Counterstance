@@ -348,7 +348,7 @@ const Game = {
       if (typeof Prologue !== 'undefined') Prologue.tick(dtReal); // the montage (prologue.js): its memories run in 'cutscene' (no HUD) or, the fight at 14, in 'play'
       Net.tick(dtReal); // co-op: the link runs whatever the screen (title, menus, death)
       Touch.tick(dtReal); // phone controls: shown only while playing
-      this.draw(dtReal);
+      if (!this.noDraw) this.draw(dtReal); // (a replay running ahead draws nothing: replay.js)
     } catch (e) { if (!this.errAt || now - this.errAt > 3000) { this.errAt = now; console.error('frame', e); } }
   },
   idle(dtReal) { // title / pause: the world keeps breathing

@@ -69,6 +69,22 @@ so none of its code or samples: rule 9).
 
 **The browser pane (2026-10-06):** look at the game there through the local server, never the deployed site (the user: "Test it local my guy"): `preview_start` with `counterstance-node` (`node dev/serve.mjs 8765`, dev/serve.py's twin: no cache, `/shot`, `/lab`). The python3 config can't start from the pane (Xcode's python3 may not read ~/Documents); the first Node launch waits on macOS's Documents prompt. `#viewer` in the address opens the model viewer.
 
+## The moment: the user's play, replayed exactly (2026-10-12, CS-232)
+
+Every fight is recorded (`js/replay.js`): its start (the mode's entry, the seed, the leftovers of the last fight, the settings), then
+every frame's clock and devices and whatever arrived between frames (presses, and calls from menus and keys: a summon, a station, a
+setting, a pause). The user presses **`** (or Pause → Save this moment), types what happened, and the fight so far is saved: on
+localhost straight into `dev/moments/`, anywhere else as a download (`cs-moment-<date>-<hero>.json.gz`; on a phone, the share sheet).
+- `node dev/tools/moment.mjs import` brings them in from ~/Downloads, the notes into TEST_FEEDBACK.md with the file's name.
+- `node dev/tools/moment.mjs latest --sheet` replays the newest one headless and shows the 10 s before the mark (`--before`,
+  `--after`, `--every`); `--video` makes an MP4 (ffmpeg); `--frames` keeps every frame. It always says whether the replay held: a hash
+  of the fight (the hero, Weight, every enemy, the dice) every 60 frames, against the one the game wrote.
+- **What it can't replay exactly:** co-op (the partner and the link aren't recorded: it plays without them), touch's own helpers (tap
+  to lock), and anything that reaches the fight from a menu that isn't in `Replay.CMDS`. **A new menu button or key that changes the
+  fight goes through a named call listed there** (playground.js's `PG.addWeight` is the pattern), or a moment that used it drifts.
+- The check `moment` records a fight and replays it in the same page; `node dev/tools/moment.mjs selftest` (or `check.mjs
+  --moment-pages`, 30 s) replays in a second page, the way a saved moment is.
+
 ## Testing: the harness
 
 **The quick way: `node dev/check.mjs`** (or `npm run check`). One command, no browser tab, the same answer on every machine, and it works in a cloud session too:

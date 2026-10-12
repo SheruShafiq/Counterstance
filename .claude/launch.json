@@ -11,6 +11,15 @@
       "port": 8765
     },
     {
+      "name": "counterstance-node-alt",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "dev/serve.mjs",
+        "8772"
+      ],
+      "port": 8772
+    },
+    {
       "name": "counterstance",
       "runtimeExecutable": "python3",
       "runtimeArgs": [

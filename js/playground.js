@@ -184,6 +184,10 @@ const PG = {
     }
     return null;
   },
+  // what a key or a button does to the fight, as named calls, so a recorded moment can replay them (replay.js, CS-232)
+  addWeight() { Combat.debt += Tune.get('gWeight'); HUD.notes.push({ text: `+${Tune.get('gWeight')} WEIGHT`, t: 0, color: COL.gold }); },
+  addParries() { Combat.gain(10, 0); HUD.notes.push({ text: `+10 PARRIES · ${Gun.held(Player.gun).toUpperCase()} · RUNG ${Player.gun.level}`, t: 0, color: '#ffb070' }); },
+  callDojo(who) { this.last = { k: 'enemy', id: who }; Dojo.call(who); },
   ready(weight) { Combat.debt=weight; Abilities.cd=0; HUD.notes.push({text:`${weight} WEIGHT · HOLD ${Input.label('release')} FOR A COUNTER · HOLD ${Input.label('ability')} FOR ABILITIES`,t:0,color:COL.gold}); this.sync(); },
   encounter(types) { this.last={k:'squad',types}; if(Game.state==='paused')Game.resume(); this.again(); },
   rebuild() { if(Game.mode==='campaign'&&Campaign.explore) { Game.resume(); Loading.run(()=>Campaign.start(null,Campaign.place)); } },
@@ -203,7 +207,7 @@ const PG = {
     document.getElementById('pg-elite').addEventListener('change', (e) => { this.elite = e.target.checked; });
     document.getElementById('pg-alien').addEventListener('change', (e) => { this.alien = e.target.checked; });
     document.getElementById('pg-clear').addEventListener('click', () => { Dojo.clear(); this.sync(); });
-    document.getElementById('pg-weight').addEventListener('click', () => { Combat.debt += Tune.get('gWeight'); HUD.notes.push({ text: `+${Tune.get('gWeight')} WEIGHT`, t: 0, color: COL.gold }); });
+    document.getElementById('pg-weight').addEventListener('click', () => this.addWeight());
     document.getElementById('pg-back').addEventListener('click', () => Game.resume());
     document.getElementById('pg-kready').addEventListener('click', () => this.kaguraReady());
     document.getElementById('pg-tune').addEventListener('click', () => this.openTune());
@@ -315,10 +319,10 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyH') Dojo.clear();
   if (Game.mode === 'playground' && Game.pgStation === 9) { // the dojo's old keys
     const who = { KeyY: 'brute', KeyU: 'gunner', KeyI: 'caster', KeyO: 'dancer', KeyP: 'duelist', KeyK: 'herald' }[e.code];
-    if (who) { PG.last = { k: 'enemy', id: who }; Dojo.call(who); }
+    if (who) PG.callDojo(who);
   }
   if (e.code === 'KeyB') PG.kaguraReady();
-  if (e.code === 'KeyN' && Player.hero === 'clyde') { Combat.gain(10, 0); HUD.notes.push({ text: `+10 PARRIES · ${Gun.held(Player.gun).toUpperCase()} · RUNG ${Player.gun.level}`, t: 0, color: '#ffb070' }); } // Clyde's ladder: ten parries' worth (no Weight)
-  if (e.code === 'KeyG') { Combat.debt += Tune.get('gWeight'); HUD.notes.push({ text: `+${Tune.get('gWeight')} WEIGHT`, t: 0, color: COL.gold }); }
+  if (e.code === 'KeyN' && Player.hero === 'clyde') PG.addParries(); // Clyde's ladder: ten parries' worth (no Weight)
+  if (e.code === 'KeyG') PG.addWeight();
   if (e.code === 'F3') { Game.moveDebug = !Game.moveDebug; e.preventDefault(); }
 });

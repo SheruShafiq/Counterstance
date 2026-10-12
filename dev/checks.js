@@ -1217,3 +1217,19 @@ check('phoneLayout', () => {
   Player.setHero(hero0); Settings.set('touchMode', tm); Touch.apply();
   return { ok: !bad.length, detail: bad.length ? bad.slice(0, 6).join(' · ') + (bad.length > 6 ? ` (+${bad.length - 6})` : '') : `${n} panels against every button, 3 iPhones × 2 schemes × 2 heroes; touch text 11 px and up` };
 });
+
+// ── The moment (CS-232): a fight recorded, then played again from its start, the same at every second's hash (js/replay.js). In
+// this page, so it's cheap; `node dev/tools/moment.mjs selftest` replays in a second page, the way a saved moment is ──────────
+check('moment', () => {
+  fresh(); Game.startPlayground(9); PG.callDojo('ronin'); __run(0.2); PG.callDojo('brute');
+  for (let i = 0; i < 6; i++) { tap('Mouse0'); __run(0.2); }
+  Input.mouse.dx += 120; __run(0.3); hold('KeyW', true); __run(0.6); tap('Space'); __run(0.5); hold('KeyW', false);
+  hold('Mouse2', true); Input.mouse.b[2] = true; __run(0.4); hold('Mouse2', false); Input.mouse.b[2] = false;
+  PG.addWeight(); Game.pause(); __run(0.2); Game.resume(); for (let i = 0; i < 4; i++) { tap('Mouse0'); __run(0.25); } __run(1.2);
+  const m = JSON.parse(JSON.stringify(Replay.pack({ mark: Replay.rec.f.length, rec: Replay.rec, prev: null, hero: Player.hero, mode: Game.mode, state: Game.state, note: 'check' })));
+  Game.startPlayground(0); __run(0.5); // somewhere else first: the replay must put back what it needs
+  Replay.begin(m); const p = Replay.playing; while (p.i < p.s.f.length) { window.__t = p.s.f[p.i][0]; Replay.step(true); window.__fireTimers(); }
+  const r = { frames: p.i, checked: p.checked, drift: p.drift }; Replay.stop(); Game.toTitle(); __run(0.2);
+  const ok = !r.drift && r.frames === m.mark && r.checked >= 5 && !window.__errs.length;
+  return { ok, detail: ok ? `${r.frames} frames (summons, a pause, the camera turned) replayed; ${r.checked} of ${r.checked} hashes the same` : r.drift ? `split at ${r.drift.sec} s (frame ${r.drift.frame})` : `${r.frames} of ${m.mark} frames, ${r.checked} checks` + errsOut() };
+});

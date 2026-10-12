@@ -4,6 +4,13 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-12 (in chat): tools in the game for making it
+
+| # | The user | Status |
+|---|---|---|
+| FB-609 | "we are doing everything very raw, and maybe somethings we don't need to, maybe somethings we can just you know, reuse." | **answered** in chat: raw where it's feel and taste, reuse the plumbing (three.js, PeerJS, the shells); a sweep for hand-rolled plumbing offered, not asked for |
+| FB-610 | "1 and 2 both sounds great, and 3 too! Also come up with more ideas!" then "All of these sound great go for it!" (the moment replay, blind A/B, approved shots locked; the feedback note, what's new, the replay theatre, the co-op stand-in, the desync alarm, the stutter recorder, the session report, the live mixer) | **building** CS-232, the replay first |
+
 ## 2026-10-12 (in chat): the masking check's findings
 
 | # | The user | Status |
