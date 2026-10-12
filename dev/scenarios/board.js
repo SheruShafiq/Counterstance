@@ -9,7 +9,7 @@ let t = 0;
 for (const f of frames) {
   if (f.setup) (0, eval)(f.setup);
   __run(Math.max(0.02, f.at - t)); t = f.at;
-  const name = `board_${ARGS.board || 'birth'}_${hero}_c${f.ci + 1}${f.tag || ''}`; await __shot(name);
+  const name = `board_${ARGS.board || 'birth'}_${hero}_c${f.ci + 1}${f.tag || ''}`; { const hud = document.getElementById('hud'); hud.getContext('2d').clearRect(0, 0, hud.width, hud.height); } await __shot(name); // (no HUD on a board: the story's frame, not the game's readouts)
   out.push({ name, at: f.at, mem: Prologue.M ? Prologue.M.def.id : null });
 }
 await Promise.all(window.__shots);
