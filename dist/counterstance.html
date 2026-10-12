@@ -4658,6 +4658,11 @@ const Variant = {
     // 16-24%). A layer under the fight that rises with it and ducks under every tell (js/deep-bed.js)
     fightBed: { name: 'Fight bed: a layer under fights', short: 'Bed', group: 'both', onSet: () => Sound.bedPrepare(),
       opts: [['off', 'Off', 'no bed: a fight is its own sounds, as today'], ['low', 'Low', 'a low rumble, embers and air under the fight, rising with it, ducking under every enemy\'s glint; quiet'], ['full', 'Full', 'the same bed, louder: closer to the redesigns\' wall of sound']] },
+    // FB-597 to 599, 2026-10-12 (@yablochyizombie's bird; the user: "understand the idea beneath it ... Extreme moments ... figure out
+    // the rest on your own"): the ink phrase (FX.phrase) on extreme moments only: a Counter's biggest hit (level 3 and up; the Release
+    // when it collects 12+), a dive or Clyde's meteor that costs health, a jump or sprint charged past its ceiling
+    inkPhrase: { name: 'Ink phrase on extreme moments', short: 'Phrase', group: 'both',
+      opts: [['off', 'Off', 'as today'], ['crackle', 'Crackle', 'only the break: three frames, each a new drawing; the world black, the bodies in the moment\'s colour, white brush chunks thrown along the blow'], ['ring', 'Crackle + ring', 'the break, then everything bright in the frame walks through the moment\'s colours a frame at a time, with a hot core where it hit'], ['phrase', 'The whole phrase', 'the break and the ring, then the energy collapsing into one line of light through the contact, and your outline left behind, fading; a sprint leaves dry-brush streaks']] },
     // CS-207, 2026-10-09: Vee's motion pass (veemove.js; docs/VEE_MOTION.md, every move settled in the info dump): off by default until the
     // user plays it (rule 15). The user: "Alright let's start building what we can in whatever order you think is best"
     veeMotion: { name: 'Vee: the motion pass', short: 'Motion', group: 'vee',
@@ -4667,11 +4672,6 @@ const Variant = {
       opts: [['bound', 'The bound', 'Ninja Gaiden: long leaping strides with a real flight between them, the knee driven high, the back leg long, both arms pumping big, the reversed blade pumping with hers'], ['skim', 'The skim', 'low and fast, short quick steps, the free arm pumping low, the reversed blade trailing behind as a rudder, its tip scraping sparks off the roof'], ['glide', 'The glide', 'almost no bob, the upper body still, both arms swept back, afterimages left along her path']] },
     veeDive: { name: 'Vee: the dive (with the motion pass)', short: 'Dive', group: 'vee',
       opts: [['coil', 'The coil', 'curled over the blade, knees to her chest, both hands on the hilt, the point straight down; lands crouched, the blade driven into the roof between her feet'], ['stoop', 'The stoop', 'head first like a falcon, arms back along her sides; flips feet first into the coil in the last third of a second; lands the same'], ['kneel', 'The kneel', 'one knee drawn up, the other leg long, the blade reversed point-down at her side, the free hand reaching for the roof; lands in your wife\'s pose']] },
-    // CS-229, 2026-10-10 (FB-567, FB-568): Vee's marks, Clyde's traces on her chest and a data crest on her lower belly (dress.js, VEE_MARKS); off until picked
-    veeChest: { name: 'Vee: marks on her chest', short: 'Chest', group: 'vee', onSet: () => Variant.rebuild('vee'),
-      opts: [['off', 'None', 'her suit as today'], ['bus', 'The bus', 'Clyde\'s pattern on her: three traces down each side of her throat, out over the collarbones and down onto each breast; one down the sternum'], ['frame', 'The frame', 'a trace under each breast, round it in straight cuts like a board\'s edge, one down the sternum and out along each collarbone'], ['chip', 'The chip', 'a ring on her sternum between the breasts, traces fanning out from it: across each breast\'s top, up to the collarbones, down and under']] },
-    veeCrest: { name: 'Vee: the crest on her belly', short: 'Crest', group: 'vee', onSet: () => Variant.rebuild('vee'),
-      opts: [['off', 'None', 'her suit as today'], ['thorns', 'Thorns', 'your reference\'s big V in traces: each arm a staircase from under her waistband up and out to under her ribs, barbs off its corners, a prong at its top; a tiny diamond heart low between them'], ['hearts', 'Hearts', 'the same V, each arm with a closed loop on its outer side (the reference\'s heart), a prong in from its middle'], ['bus', 'Bus', 'the V as three traces side by side, as Clyde\'s run down his neck, peeling off into pads as they climb']] },
     // (the cleanup of 2026-10-07, the user: "Go for it, clean up": the six hidden design rows and their losing code went (the old outfits,
     // the suit as tubes, Clyde's old bodies, the hit frame and the blade's path), and the two picked rows (Reactive everything, Speed hits:
     // on, their off paths gone). Clyde's kit went 2026-10-09 (the shotgun "fully approved"); the curves row went 2026-10-08, "Keep")
@@ -4943,6 +4943,7 @@ const PostShader = {
     uWhip: { value: new THREE.Vector2(1, 0) }, uWhipA: { value: 0 }, uRes: { value: new THREE.Vector2(1280, 720) }, uGrain: { value: 0 },
     uShaft: { value: 0 }, uShaftC: { value: new THREE.Vector2(0.5, 0.5) }, uShaftCol: { value: new THREE.Color('#fff2dc') }, uSpeckle: { value: 1 },
     uLine: { value: 0 }, uLineY: { value: 0.5 }, uLineCol: { value: new THREE.Color('#ffe6b0') },
+    uCyc: { value: 0 }, uCycC: { value: new THREE.Vector2(0.5, 0.5) }, uCycCol: { value: new THREE.Color('#fff') },
   },
   vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
   fragmentShader: /* glsl */`
@@ -4951,6 +4952,7 @@ const PostShader = {
     uniform float uMurk, uFlood, uWhipA, uGrain; uniform vec3 uFloodCol; uniform vec2 uWhip, uRes;
     uniform float uShaft, uSpeckle; uniform vec2 uShaftC; uniform vec3 uShaftCol;
     uniform float uLine, uLineY; uniform vec3 uLineCol;
+    uniform float uCyc; uniform vec2 uCycC; uniform vec3 uCycCol;
     float h2(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     varying vec2 vUv;
     // a line of light across the whole frame (the Kagura strike, 2026-09-28): a hot core a couple of pixels thick and a soft glow
@@ -5048,11 +5050,27 @@ const PostShader = {
         // a parry puts the lights out, so there was almost nothing bright left for the gather to find
         col += uShaftCol * (acc / 28.0 * 3.0 + 0.32 * exp(-r * 2.2) + 0.06 * exp(-r * 9.0)) * beams * reach * uShaft;
       }
+      // the ink phrase's ring (FX.phrase): the bright things take the moment's colour, a held frame at a time, a hot core where it hit
+      if (uCyc > 0.0) { float rc = length((vUv - uCycC) * vec2(uAspect, 1.0));
+        col = mix(col, uCycCol * (0.35 + 1.3 * l), uCyc * smoothstep(0.25, 0.75, l));
+        col += uCycCol * (exp(-rc * 9.0) * 0.9 + exp(-rc * 2.5) * 0.12) * uCyc; }
       // a read dodge drains the colour for the beat it buys
       col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))) * 1.1, uGrey);
       // speed lines
       if (uSpeed > 0.0) col = mix(col, vec3(1.0), speedLines(vUv, uSpeedC, uSpeedInner, 90.0) * uSpeed * 0.55);
       // impact frames: ink or paper, speed lines, one accent stroke
+      if (uImpact > 4.5) { // the ink phrase's break (FX.phrase): the world black, the bodies one hot colour, white brush chunks thrown
+        // along the blow, broken like a dry brush; every held frame is a new drawing (its own seed and angle)
+        vec3 a = uImpactCol * step(0.5, 1.0 - l) * 1.2;
+        vec2 d = (vUv - uImpactC) * vec2(uAspect, 1.0); float r = length(d), an = atan(d.y, d.x), axis = abs(cos(an - uAccentAng));
+        float wedge = smoothstep(0.7, 0.74, vnoise(an * 9.0 + uSeed) + 0.22 * axis * axis - 0.08); // a few strokes, mostly along the blow
+        float inner = 0.04 + 0.08 * vnoise(an * 5.0 + uSeed * 3.1), reach = (0.08 + 0.4 * vnoise(an * 3.0 + uSeed * 1.7) * (0.35 + 0.65 * axis)) * (0.9 + 0.2 * vnoise(an * 40.0 + uSeed));
+        float chunk = wedge * smoothstep(inner, inner + 0.015, r) * (1.0 - smoothstep(reach, reach + 0.02, r)) * step(0.35, vnoise(r * 26.0 + an * 2.0 + uSeed * 5.0));
+        a = mix(a, mix(uImpactCol, vec3(1.0, 0.97, 0.92), 1.0 - smoothstep(0.04, 0.16, r)), chunk); // white-hot only near the contact
+        if (uSpeckle > 0.5) a = mix(a, vec3(1.0), speckle(vUv, uImpactC, 16.0, 0.975, 0.0));
+        a = mix(a, vec3(1.0), (1.0 - smoothstep(0.003, 0.007, abs(dot(d, vec2(-sin(uAccentAng), cos(uAccentAng)))))) * (1.0 - smoothstep(0.0, 0.7, r)));
+        gl_FragColor = vec4(a * 1.5, 1.0); return;
+      }
       if (uImpact > 3.5) { gl_FragColor = vec4(lineLight() * 2.0, 1.0); return; } // a black card: nothing but the line
       if (uImpact > 0.5) {
         vec3 paper = vec3(0.957, 0.937, 0.894), ink = vec3(0.0);
@@ -5148,7 +5166,7 @@ const R = {
     const im = FX.impact;
     if (im) {
       const phase = im.t / im.dur;
-      const mode = im.mode === 'black' ? 4 : im.mode === 'color' ? 3 : im.mode === 'release' ? 2 : im.mode === 'due' ? (phase < 0.5 ? 2 : 1) : (phase < 0.5 ? 1 : 2);
+      const mode = im.mode === 'shard' ? 5 : im.mode === 'black' ? 4 : im.mode === 'color' ? 3 : im.mode === 'release' ? 2 : im.mode === 'due' ? (phase < 0.5 ? 2 : 1) : (phase < 0.5 ? 1 : 2);
       this.world.visible = false; this.fxGroup.visible = false;
       this.scene.background.set('#f4efe4'); this.scene.fog.density = 0;
       for (const m of inkMats) { m.uniforms.uFlat.value = 1; m.uniforms.uFlatColor.value.set('#050407'); }
@@ -5188,6 +5206,8 @@ const R = {
     P.uFlood.value = FX.flood; if (FX.flood > 0) P.uFloodCol.value.set(FX.floodCol);
     P.uSpeckle.value = Settings.get('speckle') ? 1 : 0;
     P.uShaft.value = 0;
+    { const cy = FX.cyc; P.uCyc.value = 0; // the ink phrase's ring: the colour steps a held frame (42 ms) at a time
+      if (cy && cy.t >= cy.delay) { const t = cy.t - cy.delay, u = t / cy.dur; P.uCyc.value = cy.a * (1 - u) * (1 - u); P.uCycCol.value.copy(cy.cols[Math.floor(t / 0.042) % cy.cols.length]); const uv = this.toUV(cy.x, cy.y, cy.z); P.uCycC.value.set(uv[0], uv[1]); } }
     P.uLine.value = 0;
     if (FX.line) { // the line: red on the black card, then white-gold, fading; it follows its world point up and down the screen
       const L = FX.line, u = L.t / L.dur; _v1.set(L.x, L.y, L.z).project(this.camera);
@@ -5436,7 +5456,7 @@ const FX = {
     this.ghostMesh.count = 0; this.ghostMesh.frustumCulled = false;
     R.fxGroup.add(this.ghostMesh);
   },
-  reset() { Decals.clear(); this.list.length = 0; this.ghosts.length = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.line = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.arcs.length = 0; this.blur = 0; this.chroma = 0; this.dark = 0; this.lit = 1; this.sparkI = 0; LightRig.flashI = 0; },
+  reset() { Decals.clear(); this.list.length = 0; this.ghosts.length = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.impactQ.length = 0; this.cyc = null; this.line = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.arcs.length = 0; this.blur = 0; this.chroma = 0; this.dark = 0; this.lit = 1; this.sparkI = 0; LightRig.flashI = 0; },
 
   // ── emitters ────────────────────────────────────────────────────────────
   p(o) { this.list.push(o); return o; },
@@ -5635,6 +5655,38 @@ const FX = {
     }
   },
   shockwave(x, y, z, strength = 1, speed = 1.4) { this.shock = { x, y, z, r: 0, a: strength, speed }; },
+  // The ink phrase (FB-597 to 599, 2026-10-12: @yablochyizombie's bird putting its foot down; the user: "understand the idea beneath
+  // it ... Extreme moments ... figure out the rest on your own"). An extreme moment told as one phrase in order, not everything at
+  // once: the BREAK (three held frames, each a new drawing: the world black, the bodies one hot colour, white brush chunks thrown
+  // along the blow), the RING (the bright things walk through the moment's colours a held frame at a time, a hot core where it hit),
+  // the WIRE (the energy collapsing into one line of light through the contact) and the ECHO (the body's outline left behind, fading).
+  // kind: counter · land (a contact: the whole phrase) · launch · rush (the body leaving: no break, you still see where you go).
+  // k 0..1 how extreme; col the moment's colour; dx, dz its direction. Pause → Try options → Ink phrase (off by default).
+  // The screen is each machine's own: a partner's copy (Net.replaying) draws only the wire and the echo.
+  phraseAt: -9, cyc: null,
+  phrase(x, y, z, kind, k = 1, col = '#ffcf5a', dx = 0, dz = 1) {
+    const V = Variant.get('inkPhrase'); if (V === 'off') return;
+    const contact = kind === 'counter' || kind === 'land', mine = !Net.replaying, fl = Settings.get('flashes');
+    const c0 = new THREE.Color(col), hsl = c0.getHSL({}), hue = (d, s, l) => new THREE.Color().setHSL((hsl.h + d + 1) % 1, s, l);
+    if (mine && contact && Settings.get('inkFrames') && fl >= 0.5 && Time.real - this.phraseAt > 0.8) { // the break: never more than one a second (flashes)
+      this.phraseAt = Time.real; const a = crand(-0.5, 0.5);
+      for (const [i, c] of [col, '#ffffff', '#' + hue(-0.04, 1, 0.45).getHexString()].entries()) this.impactFrame(x, y, z, { dur: 0.042, mode: 'shard', color: c, ang: a + i * crand(0.5, 1.2), chain: true });
+    }
+    if (mine && V !== 'crackle' && fl > 0) // the ring: the moment's colour, its neighbours, white-hot, back
+      this.cyc = { t: 0, delay: contact ? 0.13 : 0, dur: contact ? 0.38 : 0.2, a: (contact ? 1 : 0.5) * (0.6 + 0.4 * k) * fl, x, y, z,
+        cols: [c0, hue(0.05, 1, 0.6), new THREE.Color('#fff4e0'), hue(-0.05, 1, 0.55), c0, hue(0, 1, 0.35)] };
+    if (V !== 'phrase') return;
+    const L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, gy = contact ? World.groundAt(x, z, y + 1) : y, g = Number.isFinite(gy) ? gy + 0.04 : y;
+    if (kind === 'rush') { // dry brush left behind: streaks along the way you came
+      for (let i = 0; i < 5; i++) { const s = crand(-0.5, 0.5), b = crand(0.3, 1), l = crand(2, 4) * (0.7 + 0.5 * k); this.slashLine(x - uz * s - ux * b, y + crand(0.2, 1.6), z + ux * s - uz * b, x - uz * s - ux * (b + l), y + crand(0.2, 1.6), z + ux * s - uz * (b + l), { color: i % 2 ? col : '#ffffff', width: 0.025, life: crand(0.2, 0.32) }); }
+    } else { // the wire: one line of light through the contact, across the blow
+      const w = (contact ? 4 : 2) + 6 * k, d = contact ? 0.12 : 0;
+      this.slashLine(x - uz * w, g, z + ux * w, x + uz * w, g, z - ux * w, { color: col, width: 0.16, life: 0.3, delay: d });
+      this.slashLine(x - uz * w * 0.8, g, z + ux * w * 0.8, x + uz * w * 0.8, g, z - ux * w * 0.8, { color: '#ffffff', width: 0.04, life: 0.5, delay: d });
+    }
+    const ent = mine ? (typeof Player !== 'undefined' ? Player : null) : (typeof Partner !== 'undefined' ? Partner : null);
+    if (ent) this.ghost(ent, col, 0.55, contact ? 0.5 : 0.4); // the echo: where the body was at the moment
+  },
   ghost(ent, color, alpha = 0.5, life = 0.25) {
     if (!ent.fig || !ent.fig.segs) return;
     this.ghosts.push({ segs: ent.fig.segs.map((s) => [s[0].clone(), s[1].clone(), s[2]]), color: new THREE.Color(color), a0: alpha, alpha, life, max: life });
@@ -5703,6 +5755,7 @@ const FX = {
     this.blur = Math.max(0, this.blur - dtReal * 3.5);
     this.skyTear = Math.max(0, this.skyTear - dtReal * 0.45);
     if (this.impact) { this.impact.t += dtReal; if (this.impact.t >= this.impact.dur) this.impact = this.impactQ.length ? this.impactQ.shift() : null; }
+    if (this.cyc) { this.cyc.t += dtReal; if (this.cyc.t >= this.cyc.delay + this.cyc.dur) this.cyc = null; }
     this.flood = Math.max(0, this.flood - dtReal * 4); this.shaftA = Math.max(0, this.shaftA - dtReal * 1.6); this.whipA = Math.max(0, this.whipA - dtReal * 12);
     if (this.line) { this.line.t += dtReal; if (this.line.t >= this.line.dur) this.line = null; }
     if (this.split) { this.split.t += dtReal; if (this.split.t >= this.split.dur) this.split = null; }
@@ -7917,63 +7970,24 @@ function traceSet(paths) {
 // typical Succubus one, but then with the datapattern shape"): Clyde's traces in her warm white, on her bind seen flat from the front
 // (her landmarks there: the neck's base 1.50, the sternal notch 1.48, the bust fullest at y 1.32, x ±0.074, its underside 1.25; the waist
 // narrowest at 1.18, her trousers' waistband top at 1.15 in front, so the crest sits on the 8 cm of belly above it, its tail running on
-// under the cloth). Three of each behind pause → Try options (veeChest, veeCrest), off by default until the user picks; the light runs
+// under the cloth). The bus on her chest and the hearts on her belly, always on (picked 2026-10-12); the light runs
 // down from the throat over the chest, out of the crest's middle
-const VEE_MARKS = {
-  chest: {
-    // the bus: Clyde's own, down from her throat in three, 45° out over the collarbones and down onto each breast, one down the sternum
-    bus: [
-      { f: 1, w: 0.9, m: true, p: 'ab', s: 0, pts: [0.018, 1.55, 0.018, 1.485, 0.05, 1.453, 0.05, 1.35] },
-      { f: 1, w: 0.9, m: true, p: 'ab', s: 0, pts: [0.027, 1.545, 0.027, 1.4887, 0.059, 1.4567, 0.059, 1.385, 0.078, 1.366] },
-      { f: 1, w: 0.9, m: true, p: 'ab', s: 0, pts: [0.036, 1.54, 0.036, 1.4925, 0.068, 1.4605, 0.068, 1.415] },
-      { f: 1, w: 0.9, p: 'ab', s: 0.06, pts: [0, 1.47, 0, 1.3] },
-    ],
-    // the frame: an octagon's lower half under each breast, from the sternum round to its outer side; a line from the notch, and one out
-    // along each collarbone
-    frame: [
-      { f: 1, w: 0.9, m: true, p: 'b', s: 0.17, pts: [0, 1.3, 0.012, 1.288, 0.012, 1.275, 0.034, 1.253, 0.098, 1.253, 0.128, 1.283, 0.128, 1.33] },
-      { f: 1, w: 0.9, p: 'a', s: 0, pts: [0, 1.47, 0, 1.3] },
-      { f: 1, w: 0.9, m: true, p: 'b', s: 0.03, pts: [0, 1.44, 0.03, 1.41, 0.1, 1.41] },
-    ],
-    // the chip: a ring on the sternum between the breasts, its traces fanning out: up to each collarbone, across each breast's top, down
-    // inside and under each, one up to the notch
-    chip: [
-      { f: 1, w: 0.9, m: true, p: 'b', s: 0, pts: [0.0075, 1.37, 0.1, 1.37, 0.115, 1.355] },
-      { f: 1, w: 0.9, m: true, p: 'b', s: 0, pts: [0.0053, 1.3753, 0.025, 1.395, 0.025, 1.45, 0.045, 1.47] },
-      { f: 1, w: 0.9, m: true, p: 'b', s: 0, pts: [0.0053, 1.3647, 0.03, 1.34, 0.03, 1.29, 0.05, 1.27, 0.09, 1.27] },
-      { f: 1, w: 0.9, p: 'b', s: 0, pts: [0, 1.3775, 0, 1.47], o: [[0, 1.37, 0.0075], [0, 1.37, -0.0025]] },
-    ],
-  },
-  crest: {
-    // (the user's reference, 2026-10-10, a womb tattoo: one big V, two thorny arms rising from the waistband's middle up and out to under
-    // the ribs (on her the ribs end at the bust's underside, 1.25, so the arms do too: higher, they crossed the frame's line), a heart-shaped loop in each, a tiny heart low between them. Here every arm is a trace in straight runs and 45° bends, its
-    // foot running on under the cloth, the tiny heart a diamond with a point in it)
-    // the thorns: each arm a staircase, barbs off its outer corners ending in points, a prong forking up at its top
-    thorns: [
-      { f: 1, w: 1.0, m: true, p: 'b', s: 0, pts: [0.012, 1.14, 0.012, 1.156, 0.038, 1.182, 0.038, 1.196, 0.062, 1.22, 0.062, 1.23, 0.078, 1.246] },
-      { f: 1, w: 0.9, m: true, p: 'b', pr: -0.0017, s: 0.07, pts: [0.038, 1.19, 0.052, 1.19, 0.058, 1.184] },
-      { f: 1, w: 0.9, m: true, p: 'b', pr: -0.0017, s: 0.13, pts: [0.062, 1.225, 0.076, 1.225, 0.081, 1.22] },
-      { f: 1, w: 0.9, m: true, p: 'b', pr: -0.0017, s: 0.05, pts: [0.025, 1.169, 0.025, 1.184] },
-      { f: 1, w: 0.9, m: true, p: 'b', s: 0.15, pts: [0.062, 1.23, 0.062, 1.246] },
-      { f: 1, w: 0.9, m: true, p: '', s: 0, pts: [0, 1.174, 0.009, 1.165, 0, 1.156], o: [[0, 1.165, -0.0022]] },
-    ],
-    // the hearts: each arm in three runs, a closed loop on its outer side (the reference's heart), a prong in from its middle, a barb at its top
-    hearts: [
-      { f: 1, w: 1.0, m: true, p: 'b', s: 0, pts: [0.012, 1.14, 0.012, 1.158, 0.048, 1.194, 0.048, 1.228, 0.066, 1.246] },
-      { f: 1, w: 0.9, m: true, p: '', s: 0.08, pts: [0.048, 1.198, 0.064, 1.214, 0.064, 1.226, 0.057, 1.233, 0.048, 1.224] },
-      { f: 1, w: 0.9, m: true, p: 'b', s: 0.1, pts: [0.048, 1.215, 0.034, 1.229, 0.034, 1.244] },
-      { f: 1, w: 0.9, m: true, p: 'b', pr: -0.0017, s: 0.16, pts: [0.06, 1.24, 0.074, 1.24] },
-      { f: 1, w: 0.9, m: true, p: '', s: 0, pts: [0, 1.174, 0.009, 1.165, 0, 1.156], o: [[0, 1.165, -0.0022]] },
-    ],
-    // the bus: each arm three traces side by side, as Clyde's are down his neck, peeling off into pads one after another as they climb
-    bus: [
-      { f: 1, w: 0.9, m: true, p: 'b', s: 0, pts: [0.01, 1.14, 0.01, 1.158, 0.054, 1.202, 0.054, 1.232, 0.068, 1.246] },
-      { f: 1, w: 0.9, m: true, p: 'b', s: 0, pts: [0.018, 1.14, 0.018, 1.1547, 0.062, 1.1987, 0.062, 1.226] },
-      { f: 1, w: 0.9, m: true, p: 'b', s: 0, pts: [0.026, 1.14, 0.026, 1.1513, 0.07, 1.1953, 0.07, 1.21] },
-      { f: 1, w: 0.9, m: true, p: '', s: 0, pts: [0, 1.182, 0.009, 1.173, 0, 1.164], o: [[0, 1.173, -0.0022]] },
-    ],
-  },
-};
+// (picked 2026-10-12, the user: on her chest "I like 'The bus' keep that, for her belly/womb I like the hearts": the frame, the chip,
+// the thorns and the crest's bus deleted with their Try options rows)
+const VEE_MARKS = [
+  // the bus: Clyde's own, down from her throat in three, 45° out over the collarbones and down onto each breast, one down the sternum
+  { f: 1, w: 0.9, m: true, p: 'ab', s: 0, pts: [0.018, 1.55, 0.018, 1.485, 0.05, 1.453, 0.05, 1.35] },
+  { f: 1, w: 0.9, m: true, p: 'ab', s: 0, pts: [0.027, 1.545, 0.027, 1.4887, 0.059, 1.4567, 0.059, 1.385, 0.078, 1.366] },
+  { f: 1, w: 0.9, m: true, p: 'ab', s: 0, pts: [0.036, 1.54, 0.036, 1.4925, 0.068, 1.4605, 0.068, 1.415] },
+  { f: 1, w: 0.9, p: 'ab', s: 0.06, pts: [0, 1.47, 0, 1.3] },
+  // the hearts: each arm of the crest in three runs, a closed loop on its outer side (the reference's heart), a prong in from its middle,
+  // a barb at its top
+  { f: 1, w: 1.0, m: true, p: 'b', s: 0, pts: [0.012, 1.14, 0.012, 1.158, 0.048, 1.194, 0.048, 1.228, 0.066, 1.246] },
+  { f: 1, w: 0.9, m: true, p: '', s: 0.08, pts: [0.048, 1.198, 0.064, 1.214, 0.064, 1.226, 0.057, 1.233, 0.048, 1.224] },
+  { f: 1, w: 0.9, m: true, p: 'b', s: 0.1, pts: [0.048, 1.215, 0.034, 1.229, 0.034, 1.244] },
+  { f: 1, w: 0.9, m: true, p: 'b', pr: -0.0017, s: 0.16, pts: [0.06, 1.24, 0.074, 1.24] },
+  { f: 1, w: 0.9, m: true, p: '', s: 0, pts: [0, 1.174, 0.009, 1.165, 0, 1.156], o: [[0, 1.165, -0.0022]] },
+];
 const SUIT_WHITE = { vee: '#ffeedd', clyde: '#d8e8ff' }, SUIT_CORE_V = { vee: 0.31, clyde: 0.285 }; // (the two whites: hers warm, his cool)
 
 // (under her trousers, 2026-10-06, night, the user: "Unlike a human's butt that gets like flattened a little by their pants and more
@@ -8194,7 +8208,7 @@ class HeroFigure extends Figure {
     // trousers' waistband; both brighten with the Weight and go out with every parry, with the world
     { const SL = SUIT_LINES[who], U = suit.uniforms; U.uLN.value = SL.length; SL.forEach((l, i) => { U.uL0.value[i].set(l[1], l[2], l[3], l[4]); U.uL1.value[i].set(l[0], l[5] / 1000, l[7], l[6]); });
       U.uLen.value.set(b.torso, b.ua + b.fa, b.th + b.sh, (b.neck + b.headR) * 0.8); U.uLineCol.value.set(SUIT_WHITE[who]);
-      const TP = who === 'clyde' ? CLYDE_TRACES.circuit : [...(VEE_MARKS.chest[Variant.get('veeChest')] || []), ...(VEE_MARKS.crest[Variant.get('veeCrest')] || [])];
+      const TP = who === 'clyde' ? CLYDE_TRACES.circuit : VEE_MARKS;
       if (TP.length) { const TS = traceSet(TP); U.uTN.value = Math.min(64, TS.seg.length); U.uTPN.value = Math.min(40, TS.pad.length);
         TS.seg.slice(0, 64).forEach((q, i) => { U.uT0.value[i].set(q[0], q[1], q[2], q[3]); U.uT1.value[i].set(q[4], q[5], q[6], q[7]); }); TS.pad.slice(0, 40).forEach((q, i) => U.uTP.value[i].set(q[0], q[1], q[2], q[3])); }
       const g = this.coreM = new THREE.Group(), mk = (geo, z) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: SUIT_WHITE[who], fog: true, polygonOffset: true, polygonOffsetFactor: -2 })); m.frustumCulled = false; m.position.z = z; g.add(m); return m; };
@@ -12487,6 +12501,7 @@ Object.assign(Player, {
     FX.burst(this.x, this.y + 0.2, this.z, 16, { dir: [-dx, 0.4, -dz], spread: 1, speed: [3, 9], colors: ['#ffffff', '#cfefff'], life: [0.1, 0.3] });
     Cam.kickDir(-dx, 0, -dz, 1.2); Cam.addTrauma(0.15 + 0.2 * charge);
     Sound.rushLaunch(this.rushBonus);
+    if (this.rushBonus / MV.RUSH_GAIN > 3) FX.phrase(this.x, this.y + 1, this.z, 'rush', Math.min(1, (this.rushBonus / MV.RUSH_GAIN - 3) / 4), '#bfe9ff', dx, dz); // extreme: charged past the strain's ceiling
   },
   stateLaunch(dt) { // the step itself: a beat of full commitment
     this.gravity(dt); this.move(dt);
@@ -12829,6 +12844,7 @@ Object.assign(Player, {
     const pct = clamp01((v - 35) / 160); // small dives nearly free; the biggest leave exactly 1 HP
     if (pct > 0) { this.hp = Math.max(1, this.hp - this.maxHp * pct); FX.redFlash = Math.max(FX.redFlash, pct); }
     Sound.diveImpact(v); this.swelled = false;
+    if (v > 35) FX.phrase(x, y + 0.6, z, 'land', clamp01((v - 35) / 60), heat > 0 ? COL.ember : COL.gold, Math.sin(this.yaw), Math.cos(this.yaw)); // extreme: a dive that costs health
     this.squash(Math.max(0.55, 0.8 - v * 0.004));
     FX.impactLines(x, y + 0.2, z, { n: 14 + Math.floor(v * 0.2), len: [1.5, 3 + v * 0.05], flat: true, life: 0.16, r0: 0.8, color: heat > 0 ? '#ffd2a0' : '#ffffff', width: 0.035 });
     FX.impactLines(x, y + 0.5, z, { n: 8, len: [1, 2.5], dir: [0, 1, 0], spread: 0.5, life: 0.14, r0: 0.3 });
@@ -13031,6 +13047,7 @@ Object.assign(Player, {
     Cam.kickDir(0, -1, 0, 0.6 + k * 0.5); Cam.punchZoom(-0.015 * (1 + tier)); Cam.addTrauma(0.08 + tier * 0.06);
     this.squash(1.16 + c * 0.06 + tier * 0.05);
     if (tier >= 1) { FX.impactLines(x, y + 0.1, z, { n: 8 + tier * 3, len: [1, 2.2 + tier * 0.4], flat: true, life: 0.15, r0: 0.5, color: tier >= 3 ? '#ffe7a8' : '#ffffff' }); FX.zoomBlur(x, y + 0.5, z, 0.1 + tier * 0.07); Time.freeze(0.02 + tier * 0.012); }
+    if (T > 3) FX.phrase(x, y + 0.3, z, 'launch', Math.min(1, (T - 3) / 4), COL.gold, Math.sin(this.yaw), Math.cos(this.yaw)); // extreme: charged past the strain's ceiling
     if (tier >= 2) this.groundCracks(x, y, z, 3 + tier * 2, 1.5 + tier * 0.6, { color: tier >= 4 ? '#ff6a2a' : COL.gold, width: 0.04 + tier * 0.006 });
     if (tier >= 2) this.ink(x, y + 1, z, (tier - 1) / 4, COL.gold);
     if (tier >= 3) for (let i = 0; i < 12 + tier * 4; i++) FX.ember(x + rand(-1.5, 1.5), y + 0.1, z + rand(-1.5, 1.5), { vy: rand(1, 4), life: rand(0.6, 1.4), color: chance(0.4) ? '#ffe28a' : '#ff8a3a' });
@@ -18501,8 +18518,11 @@ const flyDist = (u, d0) => { const f = Math.pow(sm(0, 1, u), 1.6), k = 1 - (1 - 
 // the whole sequence play out at the perfect pace ... with an option to skip if any other key is pressed"; a key used to start the flight
 // from wherever the camera was, and the sounds piled up). A cut to black, the clock run forward as the opening would have, the arrival.
 let cutting = false;
-function skip() {
-  if (cutting || !['pull', 'wide', 'fly'].includes(state)) return; cutting = true; Snd.skip(); ui.cut.classList.add('on'); ui.skip.style.opacity = 0;
+// the first time, the opening plays through, no skip (the user, 2026-10-12: "our opening title card, which shouldnt be skippable first
+// time around btw, only on subsequent visits"); seen once to the end, any key skips it from then on (Settings → Skip the intro still does)
+const seen = { get() { try { return localStorage.getItem('cs3_titleSeen') === '1'; } catch (e) { return true; } }, set() { try { localStorage.setItem('cs3_titleSeen', '1'); } catch (e) { /* storage blocked: fine */ } } };
+function skip(force) {
+  if (cutting || !['pull', 'wide', 'fly'].includes(state) || (!force && !seen.get())) return; cutting = true; Snd.skip(); ui.cut.classList.add('on'); ui.skip.style.opacity = 0;
   setTimeout(() => {
     const step = 1 / 30, d0 = state === 'fly' ? flight.d0 : new V3().copy(wideLook).addScaledVector(wideDir, WIDE[2]).distanceTo(P.pluto.g.position);
     if (state !== 'fly') { for (let t = T; t < PULL; t += step) YEAR += pullRate(t / PULL) * step; YEAR += 0.1 * Math.max(0, PULL + HOLD - Math.max(T, PULL)); }
@@ -18518,7 +18538,7 @@ function go(quiet) {
   for (const k of ['press', 'foot']) ui[k].style.opacity = 0; ui.logo.style.opacity = 0; // the readouts stay through the flight, counting down
 }
 function arrive() { // in steps: the logo, then the prompt typing, then the output printed line by line, then where you are
-  state = 'menu'; ui.skip.style.opacity = 0; ui.logo.classList.add('small'); Snd.arrive(); ui.stamp.style.opacity = 0;
+  seen.set(); state = 'menu'; ui.skip.style.opacity = 0; ui.logo.classList.add('small'); Snd.arrive(); ui.stamp.style.opacity = 0;
   { const pe = P.pluto.g.position.distanceTo(P.earth.g.position); ui.wr.textContent = `r = ${P.pluto.g.position.length().toFixed(1)} au · light from earth ${(pe * 499.005 / 3600).toFixed(1)} h`; }
   buildRows(); const outLines = [...ui.term.querySelectorAll('.dim, .row, .ps2')]; outLines.forEach((l) => l.classList.add('hid'));
   setTimeout(() => { ui.logo.style.opacity = 1; }, 200);
@@ -18528,7 +18548,7 @@ function arrive() { // in steps: the logo, then the prompt typing, then the outp
   setTimeout(() => { ui.where.classList.add('on'); ui.again.classList.add('on'); }, 2600);
 }
 function reset() { state = 'pull'; T = 0; active = 1; Snd.reset(); flight = null; cam.fov = cam2.fov = 36; cam.updateProjectionMatrix(); cam2.updateProjectionMatrix(); ui.stamp.style.opacity = 1; cam.up.set(0, 1, 0); ui.logo.classList.remove('small'); ui.logo.style.opacity = 1; ui.term.classList.remove('on'); ui.where.classList.remove('on'); ui.again.classList.remove('on'); for (const k of ['stamp', 'foot', 'skip']) ui[k].style.opacity = 1; }
-function boot() { if (state !== 'boot') return; Snd.init(); state = 'pull'; T = 0; ui.boot.classList.add('gone'); ui.press.style.opacity = 0; for (const k of ['stamp', 'foot']) ui[k].style.opacity = 1; ui.skip.style.opacity = 1; Snd.key(1); }
+function boot() { if (state !== 'boot') return; Snd.init(); state = 'pull'; T = 0; ui.boot.classList.add('gone'); ui.press.style.opacity = 0; for (const k of ['stamp', 'foot']) ui[k].style.opacity = 1; ui.skip.style.opacity = seen.get() ? 1 : 0; Snd.key(1); }
 ui.again.addEventListener('pointerdown', (e) => { e.stopPropagation(); reset(); });
 
 // everything but the sky in one group, moved each frame so the camera sits at the origin: Earth is 1 AU out and the camera a few Earth
@@ -18625,7 +18645,7 @@ function frame(now) {
     }
     function select(i) { if (!rows.length) return; sel = (i + rows.length) % rows.length; root.querySelectorAll('#rows .row').forEach((el, j) => { el.classList.toggle('on', j === sel); el.firstChild.textContent = j === sel ? '›' : ' '; }); }
     function activate(i) { const r = rows[i]; if (!r || r.b.disabled) { Snd.tick(320, 0.6); return; } Snd.select(); r.b.click(); }
-    function fromGame() { if (state !== 'boot') return; boot(); Menu.unsplash(); if (typeof Touch !== 'undefined' && Touch.on && Touch.fullscreen) Touch.fullscreen(); if (Settings.get('skipIntro')) skip(); } // Settings → Skip the intro (for testing: "its quite a hassle waiting for the whole thing")
+    function fromGame() { if (state !== 'boot') return; boot(); Menu.unsplash(); if (typeof Touch !== 'undefined' && Touch.on && Touch.fullscreen) Touch.fullscreen(); if (Settings.get('skipIntro')) skip(true); } // Settings → Skip the intro (for testing: "its quite a hassle waiting for the whole thing")
     function key(code) {
       if (!Menu.ready) return true;
       const arrow = code.startsWith('Arrow') || /^pad:1[2-5]$/.test(code);
@@ -19648,6 +19668,7 @@ const Game = {
     for (const p of Threats.projs) if (!p.reflected && Math.hypot(p.x - P.x, p.z - P.z) < r.R + 4) { Threats.kill(p); FX.burst(p.x, p.y, p.z, 6, { colors: [COL.gold, '#fff'], speed: [1, 5], life: [0.2, 0.5] }); }
     for (const b of Threats.beams) b.dead = true;
     // the world bends
+    if (big) FX.phrase(P.x, P.y + 1.2, P.z, 'counter', huge ? 1 : 0.6, COL.gold, Math.sin(P.yaw), Math.cos(P.yaw));
     FX.split = { t: 0, dur: 0.75 + Math.min(1, r.debt / 30) * 0.5, ang: rand(-0.35, 0.35), x: P.x, y: P.y + 1.2, z: P.z, count: huge ? 3 : big ? 2 : 1 };
     FX.shockwave(P.x, P.y + 1, P.z, 2.2, 1.1);
     FX.screenFlash(0.5, '#fff8e8'); FX.chroma = 1.4;
@@ -20036,6 +20057,7 @@ Object.assign(Game, {
     const P = Player, [x, y, z] = r.hit, R = 7 + r.debt * 0.25;
     r.phase = 'after'; r.t = 0; r.shot = { pos: new V3(x + r.side2[0] * 16, y + 5, z + r.side2[1] * 16), look: new V3(x, y + 3, z), fovAdd: 10 };
     FX.impactFrame(x, y + 1, z, { dur: 0.16, mode: 'color', color: '#ff2a3a' }); FX.screenFlash(0.6, '#ffb070'); FX.zoomBlur(x, y + 1, z, 0.8); FX.shafts(x, y + 1, z, 1.3, '#ffb070');
+    if (r.L >= 3) FX.phrase(x, y + 1, z, 'counter', Math.min(1, (r.L - 2) / 6), '#ff5a3c', r.side2[0], r.side2[1]);
     FX.slashLine(x, y, z, x, y + 16, z, { color: '#ff8a2a', width: 3, life: 1.1 }); FX.slashLine(x, y, z, x, y + 14, z, { color: '#fff3c8', width: 0.9, life: 0.9 }); // a pillar of fire
     FX.shockwave(x, y + 1, z, 2, 1.2); FX.ring(x, y + 0.05, z, 0.5, R * 1.3, { color: '#ff8a2a', life: 0.7, thick: 0.14, ground: true }); FX.ring(x, y + 0.05, z, 0.5, R * 0.8, { color: '#fff3c8', life: 0.5, thick: 0.08, ground: true });
     FX.burst(x, y + 0.5, z, 140, { dir: [0, 1, 0], spread: 1.4, speed: [6, 22], colors: ['#fff3c8', '#ffb050', '#ff8a2a', '#ff2a55'], life: [0.4, 1.2], width: [0.04, 0.09], grav: 7 });
@@ -20369,7 +20391,7 @@ Object.assign(Game, {
     }
     if (r.phase === 'lull') { // they haven't noticed yet: everything still, the lines hanging
       FX.blackout(0.2);
-      if (r.t >= 0.3) { r.phase = 'land'; r.t = 0; r.landed = 0; Sound.thunderRoll(Math.min(1.5, 0.6 + r.cut.length * 0.15)); Cam.addTrauma(0.8); if (r.cut.length) { const c = r.cut[0].center; FX.impactFrame(c[0], c[1], c[2], { dur: 0.12, mode: 'color', color: '#bfe8ff' }); } }
+      if (r.t >= 0.3) { r.phase = 'land'; r.t = 0; r.landed = 0; Sound.thunderRoll(Math.min(1.5, 0.6 + r.cut.length * 0.15)); Cam.addTrauma(0.8); if (r.cut.length) { const c = r.cut[0].center; FX.impactFrame(c[0], c[1], c[2], { dur: 0.12, mode: 'color', color: '#bfe8ff' }); if (r.L >= 3) FX.phrase(c[0], c[1], c[2], 'counter', Math.min(1, (r.L - 2) / 6), '#8fd8ff', c[0] - Player.x, c[2] - Player.z); } }
       return;
     }
     if (r.phase === 'land') { // now they have
@@ -20518,6 +20540,7 @@ Object.assign(Game, {
     r.aoe = 6 + r.width * 2 + (r.g || 0) * 12; // how far either side the blast reaches, with the charge
     FX.ring(P.x + dx * r.len * 0.5, y, P.z + dz * r.len * 0.5, 1, r.len * 0.5 + r.aoe, { color: '#ffe7a8', life: 0.7, thick: 0.08, ground: true }); FX.shockwave(P.x, P.y + 0.5, P.z, 1.2, 1.6);
     FX.impactFrame(P.x + dx * 3, P.y + 0.5, P.z + dz * 3, { dur: 0.16, mode: 'color', color: '#ffe7a8' });
+    if (r.L >= 3) FX.phrase(P.x + dx * 3, P.y + 0.5, P.z + dz * 3, 'counter', Math.min(1, (r.L - 2) / 6), '#ffe7a8', dx, dz);
     FX.screenFlash(0.55, '#fff8e8'); FX.zoomBlur(P.x + dx * 12, P.y, P.z + dz * 12, 0.8);
     Cam.addTrauma(1.2); Cam.punchZoom(-0.1); Cam.kickDir(0, -1, 0, 3);
     Sound.starBeam(r.vol); Sound.cleaveGround({});
@@ -23461,6 +23484,7 @@ const Heavy = {
     }
     // the roof: the clutter gone, a hole where he hit (the dive's crater), broken further out
     Breakables.blast(x, y + 0.3, z, R + 1, 5 + v * 0.05); Destruct.hit(x, y + 0.6, z, 1.5 + v * 0.05, 6 + v / 9); if (v > 20) Destruct.crater(x, y, z, 1 + v * 0.04); if (TownStructure.active) TownStructure.hit(x, y, z, R * 0.4, 6);
+    if (v > 35) FX.phrase(x, y + 0.6, z, 'land', clamp01((v - 35) / 60), heat > 0 ? COL.ember : '#ffd28a', Math.sin(P.yaw), Math.cos(P.yaw)); // extreme: a meteor that costs health
     // the moment: a freeze by the speed, the camera driven down, solo a beat of slow motion past the fastest (the dive's; never in co-op)
     Time.freeze(Math.min(0.3, 0.06 + v * 0.002) * Settings.get('hitstop')); if (!Time.coop && v > 45) Time.slowmo(0.3, 0.1, 0.3);
     Cam.addTrauma(Math.min(0.9, 0.4 + v * 0.01)); Cam.punchZoom(0.03 + v * 0.0006); Cam.kickDir(0, -1, 0, 1.4 + v * 0.04); Touch.haptic('finisher');

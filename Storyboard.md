@@ -2,6 +2,8 @@
 
 The one living storyboard for Counterstance. We keep editing it until we're happy. Questions that are still open live in `docs/QUESTIONS.md`, not here.
 
+**A playable movie: the story first, the game second.** The story is told in order, from birth, and played. Ideally neither the story nor the play gives anything up; when one must, the story wins.
+
 **The story in one breath.** Tombaugh, Pluto, about 7755. Humanity is building its first gate out of the solar system, powered by the black-hole reactor at the heart of town. Someone at the implant maker's local depot sells Pluto's signing key for two tickets off the rock. The buyer turns the town's cheap implants against their owners on a clock, every six hours, to stall the gate. Clyde and Vee, two ordinary newlyweds, live through it. It takes Clyde. Vee traces the signal to the chapel where they married, learns that the priest isn't human, and cuts the reactor open. Half of Pluto is gone, and she with it. Very far away, the ones who sent the priest draw their conclusion.
 
 **The clock.** A real clock runs through the whole game, on the HUD and on clocks around town (colony time, 24 hours; Pluto's own day is six Earth days long and always dark). Everything happens by it. The waves come at 17 past every sixth hour: 00:17, 06:17, 12:17, 18:17.

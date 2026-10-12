@@ -250,6 +250,7 @@ Object.assign(Game, {
     const P = Player, [x, y, z] = r.hit, R = 7 + r.debt * 0.25;
     r.phase = 'after'; r.t = 0; r.shot = { pos: new V3(x + r.side2[0] * 16, y + 5, z + r.side2[1] * 16), look: new V3(x, y + 3, z), fovAdd: 10 };
     FX.impactFrame(x, y + 1, z, { dur: 0.16, mode: 'color', color: '#ff2a3a' }); FX.screenFlash(0.6, '#ffb070'); FX.zoomBlur(x, y + 1, z, 0.8); FX.shafts(x, y + 1, z, 1.3, '#ffb070');
+    if (r.L >= 3) FX.phrase(x, y + 1, z, 'counter', Math.min(1, (r.L - 2) / 6), '#ff5a3c', r.side2[0], r.side2[1]);
     FX.slashLine(x, y, z, x, y + 16, z, { color: '#ff8a2a', width: 3, life: 1.1 }); FX.slashLine(x, y, z, x, y + 14, z, { color: '#fff3c8', width: 0.9, life: 0.9 }); // a pillar of fire
     FX.shockwave(x, y + 1, z, 2, 1.2); FX.ring(x, y + 0.05, z, 0.5, R * 1.3, { color: '#ff8a2a', life: 0.7, thick: 0.14, ground: true }); FX.ring(x, y + 0.05, z, 0.5, R * 0.8, { color: '#fff3c8', life: 0.5, thick: 0.08, ground: true });
     FX.burst(x, y + 0.5, z, 140, { dir: [0, 1, 0], spread: 1.4, speed: [6, 22], colors: ['#fff3c8', '#ffb050', '#ff8a2a', '#ff2a55'], life: [0.4, 1.2], width: [0.04, 0.09], grav: 7 });
@@ -583,7 +584,7 @@ Object.assign(Game, {
     }
     if (r.phase === 'lull') { // they haven't noticed yet: everything still, the lines hanging
       FX.blackout(0.2);
-      if (r.t >= 0.3) { r.phase = 'land'; r.t = 0; r.landed = 0; Sound.thunderRoll(Math.min(1.5, 0.6 + r.cut.length * 0.15)); Cam.addTrauma(0.8); if (r.cut.length) { const c = r.cut[0].center; FX.impactFrame(c[0], c[1], c[2], { dur: 0.12, mode: 'color', color: '#bfe8ff' }); } }
+      if (r.t >= 0.3) { r.phase = 'land'; r.t = 0; r.landed = 0; Sound.thunderRoll(Math.min(1.5, 0.6 + r.cut.length * 0.15)); Cam.addTrauma(0.8); if (r.cut.length) { const c = r.cut[0].center; FX.impactFrame(c[0], c[1], c[2], { dur: 0.12, mode: 'color', color: '#bfe8ff' }); if (r.L >= 3) FX.phrase(c[0], c[1], c[2], 'counter', Math.min(1, (r.L - 2) / 6), '#8fd8ff', c[0] - Player.x, c[2] - Player.z); } }
       return;
     }
     if (r.phase === 'land') { // now they have
@@ -732,6 +733,7 @@ Object.assign(Game, {
     r.aoe = 6 + r.width * 2 + (r.g || 0) * 12; // how far either side the blast reaches, with the charge
     FX.ring(P.x + dx * r.len * 0.5, y, P.z + dz * r.len * 0.5, 1, r.len * 0.5 + r.aoe, { color: '#ffe7a8', life: 0.7, thick: 0.08, ground: true }); FX.shockwave(P.x, P.y + 0.5, P.z, 1.2, 1.6);
     FX.impactFrame(P.x + dx * 3, P.y + 0.5, P.z + dz * 3, { dur: 0.16, mode: 'color', color: '#ffe7a8' });
+    if (r.L >= 3) FX.phrase(P.x + dx * 3, P.y + 0.5, P.z + dz * 3, 'counter', Math.min(1, (r.L - 2) / 6), '#ffe7a8', dx, dz);
     FX.screenFlash(0.55, '#fff8e8'); FX.zoomBlur(P.x + dx * 12, P.y, P.z + dz * 12, 0.8);
     Cam.addTrauma(1.2); Cam.punchZoom(-0.1); Cam.kickDir(0, -1, 0, 3);
     Sound.starBeam(r.vol); Sound.cleaveGround({});
