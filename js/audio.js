@@ -11,7 +11,7 @@ const Sound = (() => {
   let white, pink, brown, verbBuf = null, exciter = null, probe = null, probeBuf = null;
   let rainNode = null, rainGain = null, droneGain = null;
   let started = false;
-  let muted = false;
+  let muted = false, away = false;
 
   function makeNoise(type, seconds = 2) {
     const len = Math.floor(ctx.sampleRate * seconds);
@@ -86,7 +86,7 @@ const Sound = (() => {
     deepPrepare(); bedPrepare(); // (the new sounds' takes and the fight bed, if Try options has them on: CS-228)
   }
   function buildGraph() {
-    master = ctx.createGain(); master.gain.value = muted ? 0 : Settings.get('volume');
+    master = ctx.createGain(); master.gain.value = muted || away ? 0 : Settings.get('volume');
     duck = ctx.createGain(); duck.gain.value = 1;
     comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -12; comp.knee.value = 8; comp.ratio.value = 4;
@@ -381,6 +381,11 @@ const Sound = (() => {
   function guard(dt, playing, quietOk) {
     if (!ctx || ctx instanceof OfflineAudioContext) return;
     if ((ctx.state === 'suspended' || ctx.state === 'interrupted') && started && !muted) ctx.resume().catch(() => {});
+    // Silent while another window has the focus (the user, 2026-10-12: "Everytime you are working in the bg on the game I keep
+    // hearing the rain/ambience in my headphones": the game open in an agent's browser pane, never focused, played the rain and
+    // the parries into theirs). A glide, not a cut; Settings → Audio → "Mute when not focused" turns it off.
+    const a = Settings.get('muteAway') && !document.hasFocus();
+    if (a !== away) { away = a; if (master && !muted) master.gain.setTargetAtTime(a ? 0 : Settings.get('volume'), ctx.currentTime, 0.06); }
     if (started && !muted) watch();
     if (!playing) { lowT = lpT = 0; return; }
     lowT = duck.gain.value < 0.5 ? lowT + dt : 0; lpT = !quietOk && worldLP.frequency.value < 5000 ? lpT + dt : 0;
@@ -2628,8 +2633,8 @@ const Sound = (() => {
   function bakeStats() { let ready = 0, live = 0, bytes = 0; for (const B of baked.values()) { if (B.state === 'ready') { ready++; for (const T of B.takes) for (const p of T.parts) bytes += p.buf ? p.buf.length * 8 : 0; } else if (B.state === 'live') live++; } return { ready, live, queued: bakeQ.length, bakes, ms: Math.round(bakeMs), mb: +(bytes / 1048576).toFixed(1) }; }
 
   function _force(v) { force = v; }
-  function setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : Settings.get('volume'); }
-  function setVolume(v) { Settings.set('volume', v); if (master && !muted) master.gain.value = v; }
+  function setMuted(m) { muted = m; if (master) master.gain.value = m || away ? 0 : Settings.get('volume'); }
+  function setVolume(v) { Settings.set('volume', v); if (master && !muted && !away) master.gain.value = v; }
 
   // The building blocks, for the Sound Lab (dev/lab/sound.js): it runs a copy of any sound, or a new one, against these
   // so what it makes pastes straight into this file. Read-only; nothing here changes a sound (Q44).
