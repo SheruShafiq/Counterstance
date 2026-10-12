@@ -19,7 +19,10 @@ const timers = [], realTimeout = (f, ms) => _rf.contentWindow.setTimeout(f, ms);
 const prof = { step: 0, grab: 0, send: 0, audio: 0, n: 0 }; window.__prof = prof;
 window.setTimeout = (fn, ms = 0, ...a) => { timers.push({ at: window.__t + ms, fn, a }); return timers.length; };
 const fire = () => { for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= window.__t) { const q = timers.splice(i, 1)[0]; try { q.fn(...q.a); } catch (e) { __errs.push(String(e)); } } };
-window.__step = () => { window.__t += 1000 / 60; if (window.__clean) HUD.notes.length = 0; Game.frame(window.__t); fire(); };
+// other loops on requestAnimationFrame (the title's own, CS-202) run on the recorder's clock too: queued, then called after the game's frame
+window.__gameRaf = '(t) => this.frame(t)'; // the game's own loop re-queues itself every frame: the recorder already calls it
+const rafQ = window.__rafQ || []; window.requestAnimationFrame = (f) => { rafQ.push(f); return rafQ.length; };
+window.__step = () => { window.__t += 1000 / 60; if (window.__clean) HUD.notes.length = 0; Game.frame(window.__t); fire(); const q = rafQ.splice(0); for (const f of q) { if (window.__gameRaf && f.toString() === window.__gameRaf) continue; try { f(window.__t); } catch (e) { __errs.push('raf ' + e); } } };
 window.__run = (sec, each) => { const n = Math.max(1, Math.round(sec * 60)); for (let i = 0; i < n; i++) { window.__step(); if (each && each(i)) break; } };
 
 // input helpers (on top of drive.js's hold/tap)
@@ -61,11 +64,22 @@ window.timeline = (list) => { const L = list.map((e) => ({ t: e[0], w: e[1], c: 
 }; };
 window.arena = (yaw = Math.PI, x = 0, z = 6) => { Game.start(1); __run(0.3); clearEnemies(); Game.banner = null; Game.hz = {}; Arcade.onCleared = () => {}; place(x, z, yaw); }; // the rooftop, empty, no wave card, no hazards
 window.ring = (type, n, r, cx = 0, cz = 0, a0 = 0, opts = {}) => { const out = []; for (let i = 0; i < n; i++) { const a = a0 + i / n * Math.PI * 2; out.push(Enemies.spawn(type, cx + Math.sin(a) * r, cz + Math.cos(a) * r, opts)); } return out; };
+// a shot as a script: SHOT.script = function* () { press('KeyW'); yield 30; yield () => cond(); ... } — a number waits that many frames,
+// a function waits until it returns true (each() runs the script once a frame when SHOT.script is set)
+window.__runScript = (S) => { if (!S.__gen) S.__gen = S.script(); const g = S.__gen; if (S.__done) return;
+  if (S.__wait) { if (typeof S.__wait === 'number') { if (--S.__wait > 0) return; } else if (!S.__wait()) return; S.__wait = null; }
+  const r = g.next(); if (r.done) { S.__done = true; return; } S.__wait = r.value ?? 1; };
+// Tombaugh (js/campaign.js): a place in explore mode (no story triggers), the hero placed; blue(e): a turned townsperson's eyes
+window.town = (place, x, z, yaw = Math.PI, hero = 'vee', clock = 87300) => { Player.setHero(hero, true); Campaign.explore = true; Campaign.start({ v: 1, place, stage: 0, clock, explore: true, serial: 1 }); __run(0.2); Game.banner = null; if (x !== undefined) place2(x, z, yaw); };
+window.place2 = (x, z, yaw) => { const P = Player; P.x = x; P.z = z; P.y = World.groundAt(x, z, 50); P.vx = P.vy = P.vz = 0; P.state = 'free'; P.onGround = true; P.yaw = yaw; Cam.yaw = yaw + Math.PI; Cam.look.set(x, P.y + 1.3, z); P.hp = P.maxHp; };
+window.blue = (e) => { try { e.fig.eye.material.color.set('#58bfff'); } catch (x) {} return e; };
 window.tough = (e, hp = 5000) => { e.hp = e.maxHp = hp; e.guards = () => false; e.cooldown = 99; return e; }; // a sparring dummy: takes every cut, never attacks
 
 const cap = document.createElement('canvas'), g = cap.getContext('2d');
-const MASKS = [[0, 0, 600, 120], [1640, 0, 1920, 240], [1180, 0, 1920, 90], [1700, 420, 1920, 660], [640, 930, 1280, 1080], [1560, 940, 1920, 1080], [560, 860, 1360, 930]]; // at 1920×1080: resolve bar, wave/score, Weight, ability, notes
+// the implant HUD (2026-10-12, hudStyle 3): the four corner panels, the centre's prompts and crosshair; the town's clock (top centre) stays
+const MASKS = [[0, 0, 780, 270], [1460, 40, 1920, 225], [0, 880, 520, 1070], [1450, 860, 1920, 1050], [860, 470, 1060, 670]];
 async function grab(mode, extraMask) {
+  if (mode === 'screen') return null; // the whole page (canvas and HTML), taken by capture.mjs
   const gl = document.getElementById('gl'), hud = document.getElementById('hud');
   cap.width = gl.width; cap.height = gl.height;
   g.drawImage(gl, 0, 0, cap.width, cap.height);
@@ -92,6 +106,7 @@ window.__record = async (S) => {
   Object.defineProperty(OfflineAudioContext, Symbol.hasInstance, { configurable: true, value: (o) => o !== actx && _isOff.call(OfflineAudioContext, o) });
   window.__clean = (S.hud || 'clean') === 'clean';
   S.setup && S.setup();
+  if (S.coop && window.__guestSetup) await window.__guestSetup();
   Sound.init(); Sound._force(true); // a suspended offline clock still takes sounds
   if (Sound.ctx !== actx) __errs.push('Sound.ctx is not the recording context (initialised before the recorder)');
   // every deep take rendered before the first frame (the worker answers in real time; the stepped clock has no idle moments)
@@ -101,11 +116,11 @@ window.__record = async (S) => {
   const log = [];
   const one = async (k) => {
     window.__frameK = k;
-    try { S.each && S.each(k, (k - P) / 60); } catch (e) { __errs.push('each ' + e.stack); }
-    let q = performance.now(); window.__step(); prof.step += performance.now() - q; prof.n++;
+    try { if (S.script) __runScript(S); S.each && S.each(k, (k - P) / 60); } catch (e) { __errs.push('each ' + e.stack); }
+    let q = performance.now(); if (S.coop && window.__guestStep) await window.__guestStep(k, (k - P) / 60); window.__step(); prof.step += performance.now() - q; prof.n++; // (the guest first: an await between the draw and the grab lets the canvas clear)
     if (k >= P) {
       q = performance.now(); const blob = await grab(S.hud || 'clean', S.mask); prof.grab += performance.now() - q;
-      q = performance.now(); await fetch(__CAP + '/frame', { method: 'POST', body: blob }); prof.send += performance.now() - q;
+      q = performance.now(); if (blob) await fetch(__CAP + '/frame', { method: 'POST', body: blob }); else await window.__screen(); prof.send += performance.now() - q;
       if (S.stills && S.stills.includes(k - P)) await fetch(__CAP + '/still?n=' + (k - P), { method: 'POST', body: blob });
     }
     if (S.log) { const l = S.log(k); if (l) log.push(l); }
