@@ -16,7 +16,21 @@ const name = args.find((a, i) => !a.startsWith('--') && (i === 0 || !args[i - 1]
 const B = (0, eval)(fs.readFileSync(path.join(ROOT, 'dev', 'boards', name + '.js'), 'utf8')), hero = opt('--hero', B.hero || 'clyde');
 const looks = { both: ['pencil', 'lit'], pencil: ['pencil'], lit: ['lit'] }[opt('--look', 'both')];
 
+// the title's cuts run on its own real clock (its own renderer, in a shadow root): the page itself, captured as the player sees it,
+// a key pressed at 0 (every run is a first visit: the harness clears storage, so the opening plays through unskipped)
+async function titleFrames() {
+  const cuts = B.cuts.map((c, ci) => ({ c, ci })).filter(({ c }) => c.title); if (!cuts.length) return;
+  const { open } = await import(path.join(ROOT, 'dev', 'headless.mjs')), H = await open({ w: 1280, h: 720, gpu: true });
+  try {
+    await H.page.waitForFunction(() => typeof Menu !== 'undefined' && Menu.ready, null, { timeout: 60000 });
+    const all = cuts.flatMap(({ c, ci }) => c.frames.map((f) => ({ ...f, ci }))).sort((a, b) => a.at - b.at);
+    for (const f of all.filter((f) => f.at < 0)) await H.page.screenshot({ path: path.join(SHOTS, `board_${name}_${hero}_c${f.ci + 1}${f.tag || ''}.png`) });
+    await H.page.keyboard.press('KeyK'); const t0 = Date.now();
+    for (const f of all.filter((f) => f.at >= 0)) { const wait = f.at * 1000 - (Date.now() - t0); if (wait > 0) await new Promise((r) => setTimeout(r, wait)); await H.page.screenshot({ path: path.join(SHOTS, `board_${name}_${hero}_c${f.ci + 1}${f.tag || ''}.png`) }); }
+  } finally { await H.close(); }
+}
 if (!args.includes('--skip-render')) {
+  await titleFrames();
   const r = spawnSync('node', [path.join(ROOT, 'dev/tools/run.mjs'), path.join(ROOT, 'dev/scenarios/board.js'), '--arg', 'board=' + name, '--arg', 'hero=' + hero], { encoding: 'utf8', cwd: ROOT });
   const j = (() => { try { return JSON.parse(r.stdout); } catch { return null; } })();
   if (!j || j.threw || (j.errs && j.errs.length)) { console.error('the frames failed:', r.stdout.slice(0, 1500), r.stderr.slice(0, 500)); process.exit(1); }
@@ -32,7 +46,7 @@ const total = B.cuts.reduce((s, c) => s + (c.to - c.from), 0);
 
 const cell = (r) => `<tr class="${r.last ? 'end' : ''}">
   <td class="cut">${r.first ? `<span class="no">${r.ci + 1}</span>` : ''}</td>
-  <td class="pic"><div class="fr"><canvas data-src="${img(r.ci, r.f)}" data-css="${r.f.css || ''}" data-rot="${r.f.rot || 0}"></canvas>
+  <td class="pic"><div class="fr"><canvas data-src="${img(r.ci, r.f)}" data-css="${r.f.css || ''}" data-rot="${r.f.rot || 0}" data-lit="${r.c.lit ? 1 : 0}"></canvas>
     ${r.f.tag ? `<b class="tag">${r.f.tag}</b>` : ''}${r.first && r.c.move ? `<i class="move">${esc(r.c.move)}</i>` : ''}${r.first && r.c.played ? '<i class="played">PLAYED</i>' : ''}
     ${!r.last ? '<span class="arrow">↓</span>' : ''}</div></td>
   <td class="act">${r.first ? `<p>${esc(r.c.action)}</p>${r.c.note ? `<p class="red">${esc(r.c.note)}</p>` : ''}` : ''}</td>
@@ -93,7 +107,7 @@ const ims = new Map();
 async function setLook(k) {
   for (const cv of document.querySelectorAll('canvas[data-src]')) {
     let im = ims.get(cv); if (!im) { im = new Image(); im.src = cv.dataset.src; await im.decode(); ims.set(cv, im); }
-    (k === 'lit' ? lit : pencil)(cv, im, cv.dataset.css, +cv.dataset.rot);
+    (k === 'lit' || cv.dataset.lit === '1' ? lit : pencil)(cv, im, cv.dataset.css, +cv.dataset.rot); // (a cut marked lit stays lit: the title is the present, not a memory)
   }
   window.__look = k;
 }
