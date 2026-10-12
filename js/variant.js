@@ -17,6 +17,11 @@ const Variant = {
     // 16-24%). A layer under the fight that rises with it and ducks under every tell (js/deep-bed.js)
     fightBed: { name: 'Fight bed: a layer under fights', short: 'Bed', group: 'both', onSet: () => Sound.bedPrepare(),
       opts: [['off', 'Off', 'no bed: a fight is its own sounds, as today'], ['low', 'Low', 'a low rumble, embers and air under the fight, rising with it, ducking under every enemy\'s glint; quiet'], ['full', 'Full', 'the same bed, louder: closer to the redesigns\' wall of sound']] },
+    // FB-597 to 599, 2026-10-12 (@yablochyizombie's bird; the user: "understand the idea beneath it ... Extreme moments ... figure out
+    // the rest on your own"): the ink phrase (FX.phrase) on extreme moments only: a Counter's biggest hit (level 3 and up; the Release
+    // when it collects 12+), a dive or Clyde's meteor that costs health, a jump or sprint charged past its ceiling
+    inkPhrase: { name: 'Ink phrase on extreme moments', short: 'Phrase', group: 'both',
+      opts: [['off', 'Off', 'as today'], ['crackle', 'Crackle', 'only the break: three frames, each a new drawing; the world black, the bodies in the moment\'s colour, white brush chunks thrown along the blow'], ['ring', 'Crackle + ring', 'the break, then everything bright in the frame walks through the moment\'s colours a frame at a time, with a hot core where it hit'], ['phrase', 'The whole phrase', 'the break and the ring, then the energy collapsing into one line of light through the contact, and your outline left behind, fading; a sprint leaves dry-brush streaks']] },
     // CS-207, 2026-10-09: Vee's motion pass (veemove.js; docs/VEE_MOTION.md, every move settled in the info dump): off by default until the
     // user plays it (rule 15). The user: "Alright let's start building what we can in whatever order you think is best"
     veeMotion: { name: 'Vee: the motion pass', short: 'Motion', group: 'vee',

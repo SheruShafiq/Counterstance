@@ -479,6 +479,7 @@ const Heavy = {
     }
     // the roof: the clutter gone, a hole where he hit (the dive's crater), broken further out
     Breakables.blast(x, y + 0.3, z, R + 1, 5 + v * 0.05); Destruct.hit(x, y + 0.6, z, 1.5 + v * 0.05, 6 + v / 9); if (v > 20) Destruct.crater(x, y, z, 1 + v * 0.04); if (TownStructure.active) TownStructure.hit(x, y, z, R * 0.4, 6);
+    if (v > 35) FX.phrase(x, y + 0.6, z, 'land', clamp01((v - 35) / 60), heat > 0 ? COL.ember : '#ffd28a', Math.sin(P.yaw), Math.cos(P.yaw)); // extreme: a meteor that costs health
     // the moment: a freeze by the speed, the camera driven down, solo a beat of slow motion past the fastest (the dive's; never in co-op)
     Time.freeze(Math.min(0.3, 0.06 + v * 0.002) * Settings.get('hitstop')); if (!Time.coop && v > 45) Time.slowmo(0.3, 0.1, 0.3);
     Cam.addTrauma(Math.min(0.9, 0.4 + v * 0.01)); Cam.punchZoom(0.03 + v * 0.0006); Cam.kickDir(0, -1, 0, 1.4 + v * 0.04); Touch.haptic('finisher');

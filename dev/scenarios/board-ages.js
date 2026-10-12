@@ -6,7 +6,7 @@ Settings.set('storyPrologue', true); Player.setHero(hero, true); Prologue.start(
 const out = [];
 for (const id of Object.keys(AT)) {
   Prologue.go(MEMORIES.findIndex((m) => m.id === id)); __run(AT[id]);
-  const name = `ages_${hero}_${id}`; { const hud = document.getElementById('hud'); hud.getContext('2d').clearRect(0, 0, hud.width, hud.height); } await __shot(name); // (no HUD on a board: the story's frame, not the game's readouts) out.push({ id, name, mem: Prologue.M ? Prologue.M.def.id : null });
+  const name = `ages_${hero}_${id}`; { const hud = document.getElementById('hud'); hud.getContext('2d').clearRect(0, 0, hud.width, hud.height); } await __shot(name); out.push({ id, name, mem: Prologue.M ? Prologue.M.def.id : null });
 }
 await Promise.all(window.__shots);
 return { out, errs: __errs.slice(0, 3) };

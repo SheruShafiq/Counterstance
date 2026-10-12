@@ -6,6 +6,14 @@
 
 
 
+## The ink phrase on extreme moments (2026-10-12; CS-231, FX.phrase)
+
+Pause → **Try options → Ink phrase**: try Crackle, Crackle + ring and The whole phrase (Off is today's game).
+- [ ] **A Counter's biggest hit:** a Release that collects 12+ Weight, or the Kagura, Thunderclap or Star charged to level 3+. Three frames break into black and colour, then the bright things ring through the Counter's colours. An event, or noise on top of what's already there?
+- [ ] **A dive from real height** (high enough to cost health), and Clyde's meteor the same. Does the break land with the ground?
+- [ ] **A jump or a sprint held past the ceiling** (her legs smoke / the rig arcs): no break, just the ring, the echo of you left behind and (sprint) dry-brush streaks. Can you still see where you're going?
+- [ ] **In co-op:** your partner's big moments show only the line and the echo on your screen. Right, or should their Counter break your screen too?
+
 ## The montage: New Game to the chapel doors (2026-10-10; CS-030, js/prologue.js)
 
 Settings → **Story prologue** on (off by default until the whole first half hour is in), then New Game. Esc skips a memory. Play it once as each, and once in co-op.

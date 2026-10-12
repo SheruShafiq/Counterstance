@@ -1631,3 +1631,38 @@ full report, with every source marked verified or not: `docs/refs/vee/aot-grappl
   itself, which rule 5 forbids (FOV, roll, follow distance and screen position instead).
 - **Proposals:** B "Wings" (the orbit, one line; the first pick), C "Flight" (hold to travel, an assisted pendulum, two lines), D "Hunt"
   (lock-on circling, one button on touch), and the catch cut as Levi's pass (a separate row). Today's grapple stays (approved).
+
+## The ink phrase: @yablochyizombie's bird, and the tricks around it (2026-10-12, FB-597 to 599)
+
+- **The source:** https://x.com/i/status/2105025570975138209 (a 3.4 s loop, 82 frames at 24 fps; `docs/refs/x/`). A bird puts its
+  foot down on a wire. The user: "it's a simple bird putting his foot down, but the way it's animated is soo cool"; then "understand
+  the idea beneath it and what makes it look so cool and other similar tricks".
+- **Frame by frame:** heavy ink scribbles draw the head in (0.2 s) · thin boiling pencil while the foot rises at the lens (1.2 s) ·
+  the paper drains white to black in six steps (0.25 s) · six frames of inverted brush chunks, each a new drawing (0.25 s) · the claw
+  glowing on a grid of wires, its hue stepping through the whole rainbow a frame at a time (0.4 s) · the light collapsing into one
+  thin electric wire with a spark at the contact (0.15 s) · back to paper, a thick line thinning frame by frame to pencil (0.8 s).
+- **What makes it work:** (1) an ordinary act told as one phrase in order, not everything at once: calm, a total break, calm again,
+  about one second of event in 3.4 (contrast, not size); (2) for a few frames the picture stops being a picture (abstraction at the
+  peak: the eye fills in the force); (3) the light leaves before the hit (anticipation by value, our parry's lights out); (4) every
+  frame a new drawing at the peak (no tweening: crackle reads as energy); (5) a stepped colour cycle with a white-hot core keeps the
+  hit ringing after it; (6) the energy collapses to the point of contact (a line, a spark); (7) the settle is authored as carefully as
+  the hit (line weight thinning: energy decaying).
+- **The same family elsewhere:** impact frames and inverted frames (the Kanada school; Jujutsu Kaisen, Chainsaw Man, Mob Psycho 100);
+  Kanada light (flat geometric flash shapes); Into the Spider-Verse (held frames, Kirby krackle, misregistered colour, line effects
+  drawn over 3D); fighting games' super flash (the background dropped to black or one colour for a beat, Street Fighter, Guilty
+  Gear Strive's counter hit); hit-stop with the victim shaking (Smash, Street Fighter); the screen split along the cut (Metal Gear
+  Rising, Zenless Zone Zero); afterimages and echo outlines; Sekiro's and Okami's ink splashes. **Ours already has much of it:** the
+  ink and colour frames, the cut, drop and ring shapes, spatter, the world split, the shockwave, light shafts, the Kagura's black card
+  with one line of light (point 6 exactly), the Star's strobe.
+- **What we lacked:** the order (our big moments fire every layer in the same frame), the frame-by-frame crackle, the colour ring and
+  the authored settle. **Built** behind a flag (pause → Try options → Ink phrase, `FX.phrase`): a BREAK (three 42 ms frames, each a new
+  drawing: the world black, the bodies in the moment's colour, then white, then a deeper hue; dry-brush chunks thrown along the blow,
+  white-hot only near the contact), a RING (the bright things step through the moment's colour, its neighbours and white-hot, 42 ms a
+  step, with a hot core), a WIRE (one line of light through the contact on the ground) and an ECHO (the body's outline left behind).
+  Kept dark: no paper (the user: "Paper white on a very dark lit game isn't a great call"); colours are each moment's own (the
+  Counter forms' colours, the jump's gold, the sprint's ice, a hot dive's ember).
+- **Only extreme moments** ("Ink impact frames on flow moves" is REJECTED): a Counter's biggest hit (the Release collecting 12+ Weight;
+  the Kagura's crash, the Thunderclap's landing and the Star's strike at level 3 and up), a dive or Clyde's meteor that costs health
+  (over 35 m/s), a jump or sprint charged past the strain's ceiling. A launch gets no break (you need to see where you're going). At
+  most one break a second; Flashes under half turns the break and the ring off; Ink frames off turns the break off. In co-op the
+  partner sees the wire and the echo, never your screen effects.
