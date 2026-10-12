@@ -24,6 +24,8 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | # | The user | Status |
 |---|---|---|
 | FB-611 | "Why is there still a setting called play as clyde?? Same for cloth that moves???? Why can I still choose different hud styles despite settling on one?" | **built**: the HUD styles deleted (missed cleanup of FB-461), the hero a title row, Cloth that moves kept as a performance switch (rule 10) under Settings → Performance |
+| FB-612 | "1) Yes 2) Yes" (the Lower Ring closed over the bay on a bridge; Pluto's own 0.063 g outside the domes) | **decided** (dev/maps): the bay bridge; low gravity outside the domes, a movement mode for a few story beats (to design and build) |
+| FB-613 | "since we have the basics down let's try the descent shot now?" | **building**: the descent as a previs (dev/maps/shore.html, a 24 fps video and a board) |
 | FB-612 | "Yes please, fix this shit, and check for more settings like these and other options that make no goddamn sense no more" | **built**: Codex's two pose experiments deleted; Performance grouped; stale "Implant HUD:" labels, TO_TEST and the board's settle line cleaned. Asked: Colour grade's warm-dusk end, Classic sounds |
 | FB-613 | "when I skip the intro, why don't the menu options render immediately, skip that whole transition too or animate it a bit faster, the wait is very annoying for testing." | **built**: a skip shows the menu at once (it was 3.3 s of typing after the cut), js/title.js arrive(quick) |
 

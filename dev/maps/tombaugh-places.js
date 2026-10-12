@@ -7,7 +7,7 @@ window.TOMBAUGH_MAP = {
     { id: 'heart', name: 'The Heart', x: -100, y: 0, r: 330, what: 'the reactor on the biggest block at the shore; its radiators face the plain; the bay steams below it' },
     { id: 'works', name: 'The Outer Works', x: -100, y: 0, r: 620, ring: true, what: 'the plant\'s old shielding round the Heart: braces every two metres, where they salvaged as children' },
     { id: 'chapel', name: 'Chapel Square', x: -620, y: -180, r: 230, what: 'the old chapel at the Heart\'s feet: the Heart above the square, the wedding' },
-    { id: 'ring', name: 'The Lower Ring', x: -100, y: 0, r: 1000, arc: [110, 250], what: 'the ring street round the Heart\'s inland side: the market, the stalls, Hal\'s beat' },
+    { id: 'ring', name: 'The Lower Ring', x: -100, y: 0, r: 1000, arc: [110, 250], loop: true, what: 'the ring street round the Heart: the market, the stalls, Hal\'s beat; closed into a loop over the steaming bay on a bridge (2026-10-12: "Yes"), a track for the rush' },
     { id: 'streets', name: 'The Long Streets', path: [[-700, -50], [-950, 250], [-1150, 480]], what: 'the neon streets from Chapel Square up to the Lanterns' },
     { id: 'club', name: 'The Club', x: -1240, y: 560, r: 210, what: 'in the Lanterns, the night quarter: motor-off dancing' },
     { id: 'home', name: 'Pod Row: home & the garage', x: -1900, y: 1850, r: 300, what: 'the cheap housing dome where they were born across one street; their garage is on it, between the two family homes' },
@@ -18,5 +18,6 @@ window.TOMBAUGH_MAP = {
     { id: 'port', name: 'Tombaugh Spaceport', x: -5000, y: -500, r: 420, what: 'on the flat upland, bedrock and room to land; the old road in' },
     { id: 'line', name: 'The Quarantine Line', path: [[-1500, -1500], [-1100, -400], [-400, -500], [-250, -1300]], what: 'drawn later, round the south: the road to the Hub runs through it' },
   ],
+  lowG: 'outside the domes, Pluto\'s own 0.063 g (2026-10-12: "Yes"): a movement mode for a few story beats on the ice',
   gate: { x: 40000, y: 0, r: 8000, raft: [30000, 22000], what: 'the gate, 40 km out on a raft of water-ice blocks, 16 km across, half built: humanity\'s door out' },
 };
