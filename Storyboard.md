@@ -44,6 +44,8 @@ Under all of it, one melody: a lullaby at birth, the same tune at every age, and
 
 ### Birth
 
+They are born the same night, 14 September 7735, in two homes across one street: Vee at 02:51, Clyde at 03:12. She is twenty-one minutes older, and never lets him forget it.
+
 Clyde comes out of a mechanical hatch connected to his mother, while his parents watch. Smooth, painless; everyone celebrates.
 
 Extremely brief and funny. The implant, fitted three months into the pregnancy, is starting up for the first time: the view is upside down, black and white, shaking violently, and every control is reversed.

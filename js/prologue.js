@@ -402,7 +402,8 @@ const MEMORIES = [
   },
   // ── 1 · birth: the implant's first boot, upside down and grey; find her face and hold it (Storyboard, "Birth") ──
   { id: 'birth', fadeIn: 700, tail: 1.6, song: 'lullaby',
-    stamp: (h) => (h === 'clyde' ? '7735-09-14 03:12:07' : '7735-06-30 22:47:51') + ' · TOMBAUGH · BIRTH',
+    // (born the same night, 2026-10-12, the user: "make them be born on the same day why not": she is 21 minutes older)
+    stamp: (h) => (h === 'clyde' ? '7735-09-14 03:12:07' : '7735-09-14 02:51:30') + ' · TOMBAUGH · BIRTH',
     enter(M, Pro) {
       const O = M.O, K = SetKit, he = Pro.hero === 'clyde', f = M.f;
       K.room(M, 9, 4, 9, he ? '#08070a' : '#07080b');

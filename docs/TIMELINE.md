@@ -12,7 +12,7 @@ One line per event, oldest first. **[AGREED]** the user decided it; **[P0]** fro
 | [OPEN] | Pluto settled at the edge of the solar system. Its black-hole plant comes first, for the heat; the town grows around it | [AGREED] the plant is at the centre of town |
 | [OPEN] | The golden age: the honeymoon destination on Pluto's heart-shaped glacier, sold as "Love Town" | LORE 21 |
 | [OPEN] | The decline: the honeymoon trade fades; the poor stay, living on cheap repaired tech | LORE 1, 11 |
-| ~7730s [PROPOSED] | Clyde and Vee born in Tombaugh (the montage) | |
+| 7735-09-14 | Clyde and Vee born in Tombaugh the same night, across one street: Vee 02:51, Clyde 03:12 (the user, 2026-10-12) | |
 | [OPEN] | Humanity begins its first gate out of the solar system at Pluto, powered by the plant | [AGREED] |
 | [OPEN] | The aliens see the gate as the line humanity must not cross. A human sells them the implant maker's private signing key, for money. Their agent arrives as the town's priest | [AGREED] |
 | Before the wedding | The priest is already in place; he marries Clyde and Vee | LORE |

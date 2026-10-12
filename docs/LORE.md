@@ -246,3 +246,8 @@ The user has carried this one "for a long time". It's used once, to kill the ali
 - **Charon never rises over the heart** (Sputnik Planitia faces away from it).
 - **Earth, the jewel** (2026-10-07: "humanity's prized possesion, their absolute kingdom center, and the most decorated, followed closely by Mars"): thousands of stations in every orbital shell, a glittering setting round the planet; one orbital ring on the equator hung with space elevators; the Sun's power beamed to its day side. Mars the same, smaller (not shown in the title).
 - **Light from Earth takes ~5-6 hours** (6.0 h in 7755): "Sure why not".
+
+## Added 2026-10-12 (with the user)
+
+- **Birth pods and pregnancy both exist** ("B sounds good, the pods can be mounted on the belly still so, the imagery should be fine"): a cheap colony like Tombaugh carries its babies in pods mounted on the mother's belly, connected to her; pregnancy survives elsewhere (Earth, Project_0's army in 7765). Project_0 unchanged.
+- **Clyde and Vee are born the same night** ("make them be born on the same day why not"): 14 September 7735, two homes across one street, Vee at 02:51 and Clyde at 03:12. They are twenty in 7755.
