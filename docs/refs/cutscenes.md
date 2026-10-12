@@ -1,0 +1,57 @@
+# Cutscene quality: what FF7R/Rebirth, E33 and TLOU do, and what Counterstance can do in code
+
+(Research 2026-10-12. Read: js/prologue.js, Storyboard.md "Opening Montage", dress.js header, hudimplant.js, render.js post stack. PROJECT0.md not opened.)
+
+## 1. What the three actually do
+
+**FF7 Remake / Rebirth.** Lighting is authored per scene: the lighting director lit the Cloud/Sephiroth flames scene so they "did not look too flat"; one scene's lighting (Cloud off the train) was redone until Nomura approved it, and then set the rule for the rest. Depth of field only in cutscenes where camera and assets hold still; motion blur is tuned for gameplay and blended into the cinematic blur at every cut in or out. Faces: pre-made expressions placed on emotion axes (smile opposite disgust, glad between surprise and smile) and blended, plus automatic lip sync. The warning sign: Rebirth's outdoor faces were widely criticised as flat, washed out, "plastic" (a community shader mod fixed mostly the faces). Flat fill light kills a cutscene faster than anything else.
+
+**The Last of Us Part I/II.** A dedicated lead cinematic lighter; the SIGGRAPH Asia 2020 talk is about lighting skin, hair and shadows *per shot* against each shot's performance cost, and taming depth of field. Eyes: small saccades layered on top of the look-at aim, so the character looks like it is thinking; about 20 emotional states driving face plus body. Residual emotion carries over into gameplay (textures of someone who just cried). Flashbacks: the museum one is *played*, entered as Ellie falls asleep, its tension made from silence and a fight that never comes. Its optional bits let the player set the pacing (Evan Hill, GDC 2022). The single-shot guitar flash during the Abby fight is a memory as a hint, not an explanation. Long held takes (the shuttle).
+
+**Clair Obscur: Expedition 33.** A small team made 4.5 hours of cinematics, so they had to "be smart and be quick": Unreal Sequencer for every scene and every combat skill, Xsens suits, phones for face capture, a water bottle for an eyeline. The aim was cinema, "not a typical video game cinematic". The prologue (Lumière before the Gommage) is a walk you *play* through the farewells before the loss, which is Counterstance's own idea ("a memory is a scene you play"). The warning sign: players complained the cutscenes were blurry, with heavy DOF they wanted turned off.
+
+**Children's proportions** (drawing references agree to within half a head): newborn about 4 heads tall, toddler 4.5-5, age 6-8 about 6, age 12 about 6.5, age 14-15 about 7, adult 7.5-8. A child's legs are short against the torso (a newborn's midpoint is near the navel, an adult's at the crotch). Children have big foreheads and almost no neck, a small soft chin, shoulders about as wide as the head, and soft, thick limbs. Counterstance now (rough sums from BUILD.player and kidBuild, head counted as a sphere, check on the model sheet): baby and toddler are the *same* build (k=1, about 4.8 heads), the child about 5.2, the teen about 6.3. The head counts are roughly right. What says "a scaled adult" is the rest: the limb radii aren't thickened, there's an adult neck and adult hands, the toddler is the baby's build, and above all the heroes' grown suits shrunk down. The parents are the old ink `Extra` figures, a step below the approved hero bodies, in a scene the camera lingers on.
+
+## 2. What Counterstance can do in code, by gain per cost
+
+1. **Light every shot like a cinematic lighter (biggest gain, nearly free, fits the OLED look).** By rule (dress.js) the bodies have no faces, so light on the silhouette is the performance. Give each shot one key, one strong rim from behind, and one practical in frame (pod seam, lamp, crayon wall). Nothing gets ambient fill: pitch black around a bright edge is exactly the look. Make it a per-shot table with a light count, the way ND budgets cost per shot.
+2. **A shot list instead of `if (t < 9.8)` chains** (E33's Sequencer lesson: quality comes from fast iteration). Each shot is data: start time, camera pos/look/FOV/roll, lights, held poses, sounds. Add a dev scrubber to jump to any shot. This is what makes the next ten fixes cheap.
+3. **Child bodies made, not scaled.** A table per age (heads, leg share, limb-radius gain, neck, hand and foot size, shoulder width), with baby and toddler split. Then clothes for each age: a swaddle or wrap for the baby, a romper for the toddler, an oversized hand-me-down top with rolled sleeves at 6-8, workwear with a tool belt at 14. Not the grown suit shrunk. Check with `model-sheet.js`. Give the parents decent bodies too.
+4. **A procedural acting layer.** Eyes lead, the head follows about 0.15 s later and the chest about 0.3 s later. Add TLOU-style saccade darts on the head's aim (no eyes, so the head carries them) and breathing. FF7R's emotion axes work for posture: a 2D blend of valence and energy (slump to lift, head pitch, hand tension, stillness). Add **held beats**: 1-2 s of nothing after a line or a fall. Silence costs no frames.
+5. **Shot language.** Lenses tight for close and medium shots (narrow FOV, which flattens and isolates); wide only for the POV. The camera low, at the child's height (first steps already does this). Faint handheld drift from noise and slow push-ins on held beats. Use **real hard cuts and match cuts** inside a memory; today all cuts happen under black, which makes the montage slow and samey. My idea: **one recurring composition at every age**, the same frame of a small hand reaching (the pod lid, the wall, the vending panel, the robot, the ring), so growth is told by the cut.
+6. **Focus without a bokeh pass.** In a black world, light is focus. Add a post uniform that darkens and softens by distance from the subject (from depth, or the fog that's already there), on phones too. Real DOF only as a desktop setting, kept mild (the E33 complaint).
+7. **A grade for each age, and sound bridges.** Birth goes grey to colour (keep it). Childhood: warmer, more bloom, a soft vignette. The teen: sharper. Start the next memory's sound under the black, a J-cut, as TLOU2 enters its flashback through falling asleep. Phone note: the POV uses a CSS `filter` and `transform` on the WebGL canvas, which is costly on iOS; `render.js` already has `uGrey` and friends in the post shader.
+
+## 3. The newborn HUD
+
+Context: the boot log is diegetic (the implant boots in the womb). But the player *is* the baby, so readable English breaks the POV.
+
+- **A. A HUD that learns language (recommended).** At birth the log is wordless: glyph strings that look like text but aren't, bars, a heartbeat ring, a reticle hunting for the face. First steps: single words flicker (names, "UP"). At 6-8: short labels, a child's misspellings corrected live. At 14: full sentences. At 18: the game's implant HUD (hudimplant.js) arrives whole. It's the KNOWLEDGE BANK % made visible, and it shows growth through the interface. **Its payoff:** the birth line `FIRMWARE SIGNED · PLUTO REGIONAL · VALID` stays glyphs. On Day 2 at 21:30, when Clyde says "Signed by Pluto Regional", flash that birth frame back for a beat, now legible (TLOU's guitar flash). That's better than the line nobody reads now.
+- **B. No HUD before about age 3** (infants don't keep memories); the stamp exists because the implant kept the record. Clean, but it loses the boot log the user liked.
+- **C. The text on the parents' devices** (a monitor on the pod) instead of the baby's view. Readable and diegetic, but it breaks the POV.
+- **D. The player's layer apart from the baby's:** prompts (`MOUSE · WASD · LOOK AROUND`, `ESC · SKIP`) as icons, or inside the letterbox bars, so the bars read as the player's frame and the picture as the child's. Combine with A.
+
+Recommendation: A + D. Ask the user before the Day 2 flash goes in (it touches Storyboard).
+
+## 4. What doesn't translate, and the cheapest stand-in
+
+- **Mocap facial performance:** impossible, and ruled out anyway (NO FACES). Stand-ins: silhouette plus rim, head saccades, timing, the existing eye CutIn at the big beats.
+- **Mocap bodies:** stand-in is held key poses with anticipation and settle, eased (the pose-read and pose-sheet tools check them).
+- **Voice acting:** the text lines need more held silence around them, not more words.
+- **Raytraced and skin shading, film DOF:** stand-ins are light-as-focus and the post grade. Grain stays off; the user rejected it.
+
+## Links
+
+- Unreal Engine, FF7 Remake developer interview (lighting, DOF, motion blur): https://www.unrealengine.com/en-US/developer-interviews/how-square-enix-leveraged-unreal-engine-to-modernize-final-fantasy-vii-remake
+- Niche Gamer, FF7R dev diary 5 (emotion-axis faces, auto lip sync, cutscene director Miyake): https://nichegamer.com/2020/04/17/final-fantasy-vii-remake-dev-diary-episode-5-graphics-and-visual-effects/
+- Game Anim, FF7R animation tech (CEDEC 2020, procedural face, look-ats): https://www.gameanim.com/2020/11/14/final-fantasy-vii-remake-animation-tech/
+- FF7 Rebirth face-lighting criticism and mod (via Digital Foundry): https://games.gg/news/ff7-rebirth-lighting-fix-shader-mod/ , https://www.actugaming.net/un-mod-impressionnant-pour-final-fantasy-vii-rebirth-vient-corriger-lun-des-plus-gros-defauts-du-jeu-812747/
+- Naughty Dog at SIGGRAPH Asia 2020, "Advances in Real-time Cinematics in TLOU2" (slides): https://naughtydog.com/blog/naughty_dog_at_siggraph_asia_2020
+- 80.lv, TLOU2 facial animation (saccades, about 20 emotional states, carry-over): https://80.lv/articles/realistic-character-facial-animation-in-the-last-of-us-part-ii/
+- GDC Vault, Evan Hill, museum flashback design and interactive pacing: https://gdcvault.com/play/1027683/Level-Design-Summit-Designing-the , https://gdcvault.com/play/1027629/Game-Narrative-Summit-Interactive-Pacing
+- Druckmann and Gross on the guitar flash (Script Apart): https://www.scriptapart.com/episodes/episode-25-last-of-us-part-2-neil-druckmann-interview
+- Flicks, TLOU2 cinematography (long takes, firelight): https://www.flicks.com.au/features/a-deep-dive-into-the-cinematic-beauty-of-the-last-of-us-part-2/
+- E33: Wevolver interview (Sequencer, 4.5 h): https://www.wevolver.com/article/from-indie-vision-to-game-of-the-year-sandfall-interactive-on-building-expedition-33 ; Unreal interview: https://www.unrealengine.com/en-US/developer-interviews/clair-obscur-expedition-33-autonomy-creativity-and-community-key-to-sandfall-interactives-success ; Xsens case: https://www.xsens.com/resources/how-xsens-motion-capture-brought-clair-obscur-expedition-33-to-life ; phone face capture (IGN making-of report): https://ixbt.games/en/news/2025/06/07/pro-clair-obscur-expedition-33-vyidet-dokumentalnyi-film-pokazali-proizvodstvo-katscen.amp.html ; water-bottle eyeline: https://automaton-media.com/en/news/clair-obscur-expedition-33-actor-reveals-a-not-so-surprising-secret-behind-francois-the-turtles-motion-capture-performance/ ; player DOF complaint: https://steamcommunity.com/app/1903340/discussions/0/592895445665132325
+- Child proportions: https://fiveable.me/drawing-foundations/unit-10/proportions-human-body/study-guide/bVYcw96jRRpCUZJk , https://anatomy4sculptors.com/?p=15 , https://design.tutsplus.com/tutorials/cartoon-fundamentals-how-to-draw-children--cms-21954
+
+Not sourced (from watching, not cited): E33's framing and lens choices, and the details of TLOU's handheld camera. Searches found no primary source for either.
