@@ -35,7 +35,6 @@ const UISound = {
   // the fight's events, once a frame (HUD.update calls it): read the HUD's own edges, so each sounds once
   watch() {
     if (!Sound.started) return; this.warm(); const L = HUD.life, a = HUD.anim, now = Time.real, w = this.w || (this.w = { ready: a.readyAt, broken: null, repair: L.repairAt, dead: false, boot: false, stat: 0 });
-    if (!HUD.imp) { w.ready = a.readyAt; w.repair = L.repairAt; return; } // (the implant's sounds go with the implant HUD)
     if (a.readyAt !== w.ready) { w.ready = a.readyAt; if (Game.state === 'play') this.play('ready'); }
     if (HUD.broken && HUD.broken !== w.broken) { w.broken = HUD.broken; this.play('lost'); } else if (!HUD.broken) w.broken = null;
     if (L.repairAt !== w.repair) { w.repair = L.repairAt; this.play('repair'); }

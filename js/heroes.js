@@ -38,7 +38,7 @@ Player.hero = 'vee';
 // approved"; the gun kit and its Try row went the same day)
 function heroDef(h) { const d = HEROES[h] || HEROES.vee; return d.id === 'clyde' && HEROES.clydeHeavy ? HEROES.clydeHeavy : d; }
 Object.defineProperty(Player, 'def', { get() { return heroDef(this.hero); }, configurable: true });
-// Take up a hero (V in the Playground, Settings → Combat → Play as Clyde): the one put down lets go of whatever it held.
+// Take up a hero (V in the Playground, the title's hero row): the one put down lets go of whatever it held.
 Player.setHero = function (h, quiet = false) {
   const was = this.def, now = heroDef(h);
   if (was !== now && was.leave) was.leave(this);

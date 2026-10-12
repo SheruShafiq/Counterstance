@@ -708,14 +708,7 @@ const Net = {
   drawHUD(ctx, s, proj, W, H) {
     const n = Partner.net; if (!n) return;
     const here = Partner.here, down = here && Partner.state === 'dead', name = Partner.label;
-    const hx = 34 * s, hy = 76 * s, hw = 180 * s, hp = clamp01((n.hp ?? 100) / (n.mhp || 100));
-    if (!HUD.imp) { // (the implant HUD draws their panel under yours: hudlife.js iPartner)
-    ctx.fillStyle = 'rgba(8,6,12,0.6)'; ctx.fillRect(hx - 4 * s, hy - 5 * s, hw + 8 * s, 10 * s);
-    ctx.fillStyle = !here ? 'rgba(255,143,176,0.3)' : down ? (Math.sin(Time.real * 8) > 0 ? '#fff' : PINK) : PINK; ctx.fillRect(hx, hy - 2.5 * s, hw * (down ? 1 : hp), 5 * s);
-    ctx.font = `${11 * s}px ${FONT.mono}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(255,143,176,0.85)';
-    if (here && !down && n.ov > 0) { ctx.fillStyle = COL.gold; ctx.fillRect(hx, hy - 6.5 * s, hw * clamp01(n.ov / (n.mhp || 100)), 2.5 * s); ctx.fillStyle = 'rgba(255,143,176,0.85)'; }
-    ctx.fillText(!here ? `${name} · ${n.gs === 'title' ? 'IN THE MENU' : 'ELSEWHERE'}` : down ? `${name} · DOWN` : `${name} · ${n.hp ?? 100}${n.ov > 0 ? ' +' + n.ov : ''} · WEIGHT ${n.w ?? 0}${n.gs === 'paused' ? ' · PAUSED' : ''}`, hx, hy + 14 * s);
-    }
+    const hp = clamp01((n.hp ?? 100) / (n.mhp || 100)); // (their panel is the implant's, under yours: hudlife.js iPartner)
     if (!here) return;
     // where they are
     const p = proj(Partner.x, Partner.y + 2.2, Partner.z), m = 60 * s;

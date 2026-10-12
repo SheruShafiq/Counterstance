@@ -1,5 +1,12 @@
 # To test
 
+## The settings cleaned up, the skip made instant (2026-10-12)
+
+- [ ] **Hero:** the title has a `hero` row (Enter switches Vee ↔ Clyde, remembered); Settings → Play as Clyde is gone. Arcade, Explore, the Playground start as the one picked (V in the Playground still switches).
+- [ ] **The HUD:** only the implant now (readouts, status line and classic deleted). Fight a few waves as each hero: nothing should look different.
+- [ ] **Settings → Performance:** Cloth that moves, Render resolution, Cached sounds, the performance overlay, together. The Poses rows are gone.
+- [ ] **Skip the intro** (or any key on a later visit): the menu is there the moment the cut ends, no typing.
+
 
 
 
@@ -39,7 +46,7 @@ Settings → **Story prologue** on (off by default until the whole first half ho
 ## The implant's life, and its sounds (2026-10-10; CS-202)
 <!-- go: playground 10 -->
 
-Settings → HUD style: implant (the default). Each has its own switch in Settings (HUD damage, HUD on the beat, Counters clear the HUD, UI sounds).
+The implant HUD (since 2026-10-12 the only one). Each part has its own switch in Settings (HUD damage, HUD on the beat, Counters clear the HUD, UI sounds).
 - [ ] **Damage:** drop under 40% health: the frames break, labels corrupt, the radar drops to NO SIGNAL now and then; your numbers stay readable. Heal: a scan repairs it.
 - [ ] **On the beat:** in a fight, the panel edges, the radar's sweep and the Weight cells keep the pulse's time. Subtle enough? Too much?
 - [ ] **A Counter:** the HUD slides off, its name types out; get hit during one and your health comes straight back; after, the panels return one by one.
@@ -140,7 +147,6 @@ Nothing to switch on: 19 more sounds are the new kind now (ready ~3 s after the 
 
 ## The HUD, the intro skip, the menus by mouse, the ring (2026-10-07; CS-202)
 
-- [ ] **The HUD:** Settings → HUD style: readouts (the default), status line, classic. Fight a few waves in each: does it read at a glance, do the hits, heals, READY and a tier still feel like events? Which one?
 - [ ] **The skip:** press a key on the title, then any key while it flies: a cut to black, the arrival. Settings → Skip the intro: the first key goes straight to Pluto.
 - [ ] **Menus by mouse:** pause (click a command), settings (click a switch, ‹ › on a value, a key's name to rebind), close.
 - [ ] **The ring:** Settings → Earth's ring on the equator, reload: the real orbital ring with its elevators, Earth's tilt showing. Better than the station? Does the opening's sweep still land?
@@ -251,11 +257,6 @@ Nothing to switch on: 19 more sounds are the new kind now (ready ~3 s after the 
 ## Merged from the 10-04 branches (2026-10-05)
 
 - [ ] Your 10-04 models pass is now in the game: Clyde's slicked-back hair, the head and ears, the slimmer clothes, no blue on his shins, Vee without the scarf and her blade warming gold with the streak, Clyde's gun keeping its rung when you change station.
-- [ ] Codex's pose polish, off by default: Settings → Poses → "Refined crouches and landings" and "Charge sparks follow the sword". Try them; say keep or drop.
-
-## Clyde's body (2026-10-05, CS-208, GDD 16.1)
-
-- [ ] Play as Clyde (V in the Playground), pause → Try options → "Clyde's body": A as he was, B lean, C athletic, D sturdy. It rebuilds him at once. Mark the one you like (or tell me what to mix: "C's shoulders with B's legs").
 
 ## The strain, the streak's perks (2026-10-05, GDD 6.1)
 

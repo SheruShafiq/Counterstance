@@ -17,6 +17,7 @@ const Menu = {
     on('m-town', () => Campaign.openLocations());
     on('m-arcade', () => Loading.run(() => Game.start(Settings.get('arcadeStart'))));
     on('m-playground', () => Loading.run(() => Game.startPlayground(0)));
+    on('m-hero', () => { Player.setHero(Settings.get('hero') === 'clyde' ? 'vee' : 'clyde', true); this.refreshTitle(); }); // who you play, on the title (the user, 2026-10-12: "Why is there still a setting called play as clyde??"); V in the Playground
     on('m-coop', () => CoopUI.open());
     on('m-controls', () => this.options('controls'));
     on('m-howto', () => this.open('howto'));
@@ -75,6 +76,7 @@ const Menu = {
       $('m-story-s').textContent = 'Chapter 1 · play together · both meet at area exits';
       $('m-arcade-s').textContent = Net.role === 'guest' ? 'Together · join your partner, or start a run' : 'Together · waves scale for two';
     }
+    $('m-hero-s').textContent = Settings.get('hero') === 'clyde' ? 'Clyde · the shotgun, his limbs parry · Enter: play as Vee' : 'Vee · the blade · Enter: play as Clyde';
     $('m-coop').querySelector('.mi-s').textContent = co ? `Connected${Partner.name ? ' with ' + titleCase(Partner.name) : ''} · F2` : 'Two computers, one room name (F2 any time)';
     Title.refresh();
   },
@@ -268,9 +270,9 @@ const Menu = {
     range('sens', 'sens', (v) => `×${v.toFixed(2)}`);
     const pct = (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`);
     range('flash', 'flashes', pct); range('motion', 'motionFx', pct); range('stop', 'hitstop', pct); range('grade', 'grade', pct); range('pglow', 'parryGlow', (v) => ['Swell', 'Steady', 'Tight'][v] || 'Swell'); range('pdv', 'parryDarkVee', (v) => (v <= 0 ? 'none' : `${Math.round(v * 100)}%`)); range('pdc', 'parryDarkClyde', (v) => (v <= 0 ? 'none' : `${Math.round(v * 100)}%`)); range('grain', 'grain', pct);
-    range('hud', 'hudScale', (v) => `${Math.round(v * 100)}%`); range('hudstyle', 'hudStyle', (v) => ['classic', 'readouts', 'status line', 'implant'][Math.round(v)] || ''); range('dmgs', 'dmgSize', (v) => `${Math.round(v * 100)}%`);
+    range('hud', 'hudScale', (v) => `${Math.round(v * 100)}%`); range('dmgs', 'dmgSize', (v) => `${Math.round(v * 100)}%`);
     check('huddmg', 'hudDamage'); check('hudbeat', 'hudBeat'); check('hudclear', 'hudClear'); check('uisnd', 'uiSounds'); // the implant's life (hudlife.js, uisound.js)
-    check('pose', 'posePolish'); check('chargefocus', 'chargeFocus'); check('ink', 'inkFrames'); check('finale', 'killFinale'); check('strainfx', 'strainFx'); check('speckle', 'speckle'); check('perfhud', 'perfHud'); check('skipintro', 'skipIntro'); check('newsl', 'newsAtLaunch'); check('csfx', 'classicSfx'); check('silent', 'silentMutes'); check('muteaway', 'muteAway'); check('bake', 'bakeSfx'); { const el = $('s-hero'); if (el) { el.checked = Settings.get('hero') === 'clyde'; el.addEventListener('change', () => Player.setHero(el.checked ? 'clyde' : 'vee', true)); } } range('sspace', 'sfxSpace', pct); range('shafts', 'shafts', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('townlight', 'townLight', pct); range('townglow', 'townGlow', pct); range('townfx', 'townDestructionFx', pct); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); range('bodymarks', 'bodyMarks', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
+    check('ink', 'inkFrames'); check('finale', 'killFinale'); check('strainfx', 'strainFx'); check('speckle', 'speckle'); check('perfhud', 'perfHud'); check('skipintro', 'skipIntro'); check('newsl', 'newsAtLaunch'); check('csfx', 'classicSfx'); check('silent', 'silentMutes'); check('muteaway', 'muteAway'); check('bake', 'bakeSfx'); range('sspace', 'sfxSpace', pct); range('shafts', 'shafts', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('townlight', 'townLight', pct); range('townglow', 'townGlow', pct); range('townfx', 'townDestructionFx', pct); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); range('bodymarks', 'bodyMarks', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
     range('astart', 'arcadeStart', (v) => `WAVE ${v}${v % 5 === 0 ? ' · BOSS' : ''}`, (v) => { Settings.set('arcadeStart', v); this.refreshTitle(); });
     range('acount', 'arcadeCount', (v) => ['FEWER', 'NORMAL', 'MORE'][v]);
     range('haz', 'hazards', (v) => ['OFF', 'CALM', 'NORMAL', 'WILD'][v]);

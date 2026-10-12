@@ -11,7 +11,7 @@ const Title = (() => {
   let host = null, root = null, api = null;
   // the terminal's commands: the plain word anyone reads, the flag a developer smiles at (2026-10-07: "I love the flags in the ui options")
   const MENU = [['m-continue', 'continue', '--from checkpoint'], ['m-story', 'new', '--campaign'], ['m-town', 'explore', 'cd ~/tombaugh'], ['m-arcade', 'arcade', '--waves'],
-    ['m-playground', 'playground', '--every-move'], ['m-coop', 'coop', '--room <name>'], ['m-howto', 'man', 'counterstance(6)'], ['m-settings', 'settings', '~/.config/counterstance'],
+    ['m-playground', 'playground', '--every-move'], ['m-hero', 'hero', () => '--' + (Settings.get('hero') || 'vee')], ['m-coop', 'coop', '--room <name>'], ['m-howto', 'man', 'counterstance(6)'], ['m-settings', 'settings', '~/.config/counterstance'],
     ['m-controls', 'controls', '--bind'], ['m-viewer', 'viewer', '--models']];
   function setup() {
     const { THREE, EffectComposer, RenderPass, UnrealBloomPass, OutputPass } = window;
@@ -490,7 +490,7 @@ function skip(force) {
     if (state !== 'fly') { for (let t = T; t < PULL; t += step) YEAR += pullRate(t / PULL) * step; YEAR += 0.1 * Math.max(0, PULL + HOLD - Math.max(T, PULL)); }
     for (let t = state === 'fly' ? fT : 0; t < FLY * 0.88; t += step) YEAR += flyRate(sm(Math.log(0.25), Math.log(5), Math.log(flyDist(t / FLY, d0)))) * step;
     if (state !== 'fly') { state = 'wide'; T = PULL + HOLD; camPos.copy(wideLook).addScaledVector(wideDir, WIDE[2]); camLook.copy(wideLook); cam.position.copy(camPos); go(true); }
-    fT = FLY * 0.88; vis = 0; tailK = 0; Snd.bloomed = Snd.labelled = true; arrive(); cutting = false; // the last second of the approach plays under the fade-in
+    fT = FLY * 0.88; vis = 0; tailK = 0; Snd.bloomed = Snd.labelled = true; arrive(true); cutting = false; // the last second of the approach plays under the fade-in
     requestAnimationFrame(() => ui.cut.classList.remove('on'));
   }, 200);
 }
@@ -499,10 +499,14 @@ function go(quiet) {
   const pp = P.pluto.g.position; flight = { from: cam.position.clone(), look0: camLook.clone(), d0: cam.position.distanceTo(pp), dir0: cam.position.clone().sub(pp).normalize(), visT: 1 }; setPluto(flight.dir0);
   for (const k of ['press', 'foot']) ui[k].style.opacity = 0; ui.logo.style.opacity = 0; // the readouts stay through the flight, counting down
 }
-function arrive() { // in steps: the logo, then the prompt typing, then the output printed line by line, then where you are
+// quick (a skip): all of it at once (the user, 2026-10-12: "when I skip the intro, why don't the menu options render immediately ... the wait is very
+// annoying for testing"; it was 3.3 s of typing and printing after the cut)
+function arrive(quick) { // in steps: the logo, then the prompt typing, then the output printed line by line, then where you are
   seen.set(); state = 'menu'; ui.skip.style.opacity = 0; ui.logo.classList.add('small'); Snd.arrive(); ui.stamp.style.opacity = 0;
   { const pe = P.pluto.g.position.distanceTo(P.earth.g.position); ui.wr.textContent = `r = ${P.pluto.g.position.length().toFixed(1)} au · light from earth ${(pe * 499.005 / 3600).toFixed(1)} h`; }
-  buildRows(); const outLines = [...ui.term.querySelectorAll('.dim, .row, .ps2')]; outLines.forEach((l) => l.classList.add('hid'));
+  buildRows(); const outLines = [...ui.term.querySelectorAll('.dim, .row, .ps2')];
+  if (quick) { ui.logo.style.opacity = 1; ui.term.classList.add('on'); ui.typed.textContent = 'counterstance --help'; outLines.forEach((l) => l.classList.remove('hid')); ui.where.classList.add('on'); ui.again.classList.add('on'); Snd.key(0.9); return; }
+  outLines.forEach((l) => l.classList.add('hid'));
   setTimeout(() => { ui.logo.style.opacity = 1; }, 200);
   setTimeout(() => { ui.term.classList.add('on'); const s = 'counterstance --help'; let i = 0; ui.typed.textContent = '';
     const iv = setInterval(() => { ui.typed.textContent = s.slice(0, ++i); Snd.key(0.5); if (i >= s.length) { clearInterval(iv);
@@ -599,7 +603,7 @@ function frame(now) {
       const box = root.getElementById('rows'); if (!box) return;
       const keep = rows[sel] && rows[sel].id;
       rows = MENU.map(([id, cmd, flag]) => ({ id, cmd, flag, b: document.getElementById(id) })).filter((r) => r.b && !r.b.hidden);
-      box.innerHTML = rows.map((r, i) => { const d = r.b.querySelector('.mi-s'), k = r.b.querySelector('.mi-k'); return `<div class="row${r.b.disabled ? ' off' : ''}" data-i="${i}"><span> </span><b>${r.cmd}</b><span class="d">${(d && d.textContent || k && k.textContent || '').replace(/</g, '&lt;')}</span><span class="f">${r.flag.replace(/</g, '&lt;')}</span></div>`; }).join('');
+      box.innerHTML = rows.map((r, i) => { const d = r.b.querySelector('.mi-s'), k = r.b.querySelector('.mi-k'); return `<div class="row${r.b.disabled ? ' off' : ''}" data-i="${i}"><span> </span><b>${r.cmd}</b><span class="d">${(d && d.textContent || k && k.textContent || '').replace(/</g, '&lt;')}</span><span class="f">${(typeof r.flag === 'function' ? r.flag() : r.flag).replace(/</g, '&lt;')}</span></div>`; }).join('');
       box.querySelectorAll('.row').forEach((el) => { const i = +el.dataset.i;
         el.addEventListener('pointerenter', () => { if (i !== sel) { select(i); Snd.tick(1400, 0.4); } });
         el.addEventListener('pointerdown', (e) => { e.stopPropagation(); select(i); activate(i); }); });

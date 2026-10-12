@@ -175,14 +175,12 @@ const UIShell = {
     const acts = dead ? [['r', 'd-retry', t('d-retry-k').toLowerCase() || 'retry', t('d-retry-s')], ['q', 'd-top', t('d-top-k').toLowerCase() || 'quit to title', '']] : [['t', 'v-title', 'back to the title', ''], ['a', 'v-arcade', 'arcade', 'endless waves on one rooftop']];
     // the implant's version (2026-10-10, the user picked "death is a flatline"): SIGNAL LOST, the stats printed line by line as the
     // implant's log, and retrying is a reboot. It's all there at once to act on: the lines only print in, no key waits for them
-    const imp = typeof HUD !== 'undefined' && HUD.imp; if (imp && dead) acts[0][2] = 'reboot · ' + acts[0][2];
+    if (dead) acts[0][2] = 'reboot · ' + acts[0][2];
     v.acts = acts; v.sel = Math.max(0, Math.min(v.sel, acts.length - 1));
     const ln = (i, h) => `<span class="ln" style="animation-delay:${0.15 + i * 0.07}s">${h}</span>`;
     const stat = (i, id) => { const el = document.getElementById(id), lb = el && el.nextElementSibling ? el.nextElementSibling.textContent.toLowerCase() : id; return ln(i, `› ${this.esc(lb.padEnd(14))} <b>${this.esc(t(id))}</b>`); }; // (arcade relabels them: score, wave reached, best streak)
-    const body = imp && dead
+    const body = dead
       ? `<span class="fatal">SIGNAL LOST</span> resolve 0 · vitals flat<span class="big">You fell.</span>${stat(0, 'd-streak')}\n${stat(1, 'd-wall')}\n${stat(2, 'd-rel')}\n${t('d-best') ? ln(3, `<span class="sh-dim">› ${this.esc(t('d-best'))}</span>`) + '\n' : ''}\n${ln(4, '<span class="sh-dim">neural link: waiting to reboot</span>')}`
-      : dead
-      ? `<span class="fatal">FATAL</span> resolve reached 0<span class="big">You fell.</span>    at <b>parry_streak</b>   <span class="sh-dim">best ${this.esc(t('d-streak'))}</span>\n    at <b>the_wall</b>       <span class="sh-dim">biggest ${this.esc(t('d-wall'))}</span>\n    at <b>counters</b>       <span class="sh-dim">${this.esc(t('d-rel'))}</span>\n${t('d-best') ? `<span class="sh-dim">    ${this.esc(t('d-best'))}</span>\n` : ''}\n<span class="sh-dim">process exited with code 1</span>`
       : `<span class="ok">✓</span> ${this.esc(document.querySelector('#victory .eyebrow') ? document.querySelector('#victory .eyebrow').textContent : 'cleared')}<span class="big">Cleared.</span><span class="sh-dim">${this.esc((document.querySelector('#victory .sub') || {}).textContent || '')}</span>\n\n    time          <b>${this.esc(t('v-time'))}</b>\n    best streak   <b>${this.esc(t('v-streak'))}</b>\n    biggest wall  <b>${this.esc(t('v-wall'))}</b>\n    counters      <b>${this.esc(t('v-rel'))}</b>\n\n<span class="sh-dim">exit 0</span>`;
     v.el.innerHTML = `<div class="sh-log">${body}</div><div>${acts.map(([k, , w, d], i) => `<div class="sh-row${i === v.sel ? ' on' : ''}" data-i="${i}"><span>${i === v.sel ? '›' : ''}</span><b>[${k}] ${this.esc(w)}</b><span class="d">${this.esc(d)}</span><span class="s"></span></div>`).join('')}</div>`;
     this.clicks(v, () => this.run(v));

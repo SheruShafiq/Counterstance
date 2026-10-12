@@ -3,7 +3,7 @@
 //   node dev/tools/run.mjs dev/scenarios/ui-sounds.js
 const P = Player, log = [], keep = UISound.play.bind(UISound); let errs = 0;
 UISound.play = (name, o) => { const before = UISound.last[name]; keep(name, o); if (UISound.last[name] !== before) log.push([name, +Time.real.toFixed(2)]); };
-Sound.init(); Settings.v.hudStyle = 3; __reseed(3); Game.start(1); __run(0.6); P.setHero('vee', true);
+Sound.init(); __reseed(3); Game.start(1); __run(0.6); P.setHero('vee', true);
 for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; Game.queue.length = 0;
 __run(0.5); Combat.debt = 0; __run(0.2); Combat.debt = Tune.get('costRelease'); __run(0.5);
 Combat.streak = 6; __run(0.2); Combat.breakStreak(); __run(0.5);

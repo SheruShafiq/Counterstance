@@ -4,6 +4,14 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-12 (in chat): settings that make no sense any more
+
+| # | The user | Status |
+|---|---|---|
+| FB-611 | "Why is there still a setting called play as clyde?? Same for cloth that moves???? Why can I still choose different hud styles despite settling on one?" | **built**: the HUD styles deleted (missed cleanup of FB-461), the hero a title row, Cloth that moves kept as a performance switch (rule 10) under Settings → Performance |
+| FB-612 | "Yes please, fix this shit, and check for more settings like these and other options that make no goddamn sense no more" | **built**: Codex's two pose experiments deleted; Performance grouped; stale "Implant HUD:" labels, TO_TEST and the board's settle line cleaned. Asked: Colour grade's warm-dusk end, Classic sounds |
+| FB-613 | "when I skip the intro, why don't the menu options render immediately, skip that whole transition too or animate it a bit faster, the wait is very annoying for testing." | **built**: a skip shows the menu at once (it was 3.3 s of typing after the cut), js/title.js arrive(quick) |
+
 ## 2026-10-12 (in chat): tools in the game for making it
 
 | # | The user | Status |

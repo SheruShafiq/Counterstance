@@ -201,7 +201,7 @@ const Abilities = {
 
   // ── the radial ──
   drawHUD(ctx, s, W, H, proj) {
-    if (!this.open) { this.drawReady(ctx, s, W, H, proj); return; }
+    if (!this.open) return; // (closed, the ready ability is the implant's, over Weight: hudimplant.js)
     const cx = W / 2, cy = H * 0.5, R = 118 * s, n = ABILITIES.length, now = Time.real;
     ctx.save();
     ctx.fillStyle = 'rgba(6,5,9,0.45)'; ctx.beginPath(); ctx.arc(cx, cy, R + 52 * s, 0, TAU); ctx.fill();
@@ -210,7 +210,7 @@ const Abilities = {
       ctx.globalAlpha = ok ? 1 : 0.35;
       ctx.fillStyle = on ? 'rgba(20,16,26,0.95)' : 'rgba(12,10,16,0.8)'; ctx.beginPath(); ctx.arc(x, y, (on ? 34 : 27) * s, 0, TAU); ctx.fill();
       ctx.lineWidth = (on ? 3 : 1.5) * s; ctx.strokeStyle = on ? ab.color : 'rgba(244,239,228,0.3)'; ctx.stroke();
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = ab.color; ctx.font = `${HUD.code ? 700 : 400} ${(on ? 26 : 20) * (HUD.code ? 0.8 : 1) * s}px ${FONT.num}`; ctx.fillText(HUD.glyph(ab), x, y - 2 * s);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = ab.color; ctx.font = `700 ${(on ? 26 : 20) * 0.8 * s}px ${FONT.num}`; ctx.fillText(HUD.glyph(ab), x, y - 2 * s);
       ctx.font = `${10 * s}px ${FONT.mono}`; ctx.fillStyle = on ? '#f4efe4' : 'rgba(244,239,228,0.6)'; ctx.fillText(HUD.lc(`${ab.name} · ${ab.cost}${ab.charge ? '+' : ''}`), x, y + (on ? 48 : 40) * s);
     });
     ctx.globalAlpha = 1;
@@ -221,7 +221,7 @@ const Abilities = {
     }
     // the middle: what it does, who it's for, what's in it
     const ab = this.ab, T = this.target, c = this.cast;
-    ctx.textAlign = 'center'; ctx.fillStyle = ab.color; ctx.font = `${HUD.code ? 600 : 400} ${22 * s}px ${FONT.num}`; ctx.fillText(HUD.lc(ab.name), cx, cy - 16 * s);
+    ctx.textAlign = 'center'; ctx.fillStyle = ab.color; ctx.font = `600 ${22 * s}px ${FONT.num}`; ctx.fillText(HUD.lc(ab.name), cx, cy - 16 * s);
     const tname = !T ? 'NO ONE IN REACH' : T === Player ? 'YOU' : T === Partner ? Partner.label : `${T.type.toUpperCase()}${T.elite ? ' · ELITE' : ''} · ${Math.round(this.dist(T))} M`;
     const nT = this.targetsFor(ab).length;
     ctx.font = `${11 * s}px ${FONT.mono}`; ctx.fillStyle = '#f4efe4'; ctx.fillText(HUD.lc(nT > 1 ? `◂ ${tname} ▸` : tname), cx, cy + 6 * s);
@@ -232,27 +232,13 @@ const Abilities = {
     } else {
       ctx.fillStyle = 'rgba(244,239,228,0.55)'; ctx.font = `${10 * s}px ${FONT.mono}`;
       const lines = wrapWords(ab.desc, 34); lines.forEach((l, i) => ctx.fillText(l, cx, cy + (26 + i * 13) * s));
-      ctx.fillStyle = COL.gold; ctx.fillText(HUD.code ? `mouse: point · scroll: target · let go: ready · tap [${Input.label('ability')}]: use · [${Input.label('use')}]${ab.charge ? ' hold: pour more' : ': use'}` : `MOUSE: POINT · SCROLL: TARGET · LET GO: READY · TAP ${Input.label('ability')}: USE · ${Input.label('use')}${ab.charge ? ' HOLD: POUR MORE' : ': USE'}`, cx, cy + R + 66 * s);
+      ctx.fillStyle = COL.gold; ctx.fillText(`mouse: point · scroll: target · let go: ready · tap [${Input.label('ability')}]: use · [${Input.label('use')}]${ab.charge ? ' hold: pour more' : ': use'}`, cx, cy + R + 66 * s);
     }
     // the target, in the world
     if (T && T !== Player) {
       const tp = T === Partner ? [Partner.x, Partner.y + 1.1, Partner.z] : T.center, p = proj(tp[0], tp[1], tp[2]);
       if (p) { const r = (20 + 4 * Math.sin(now * 8)) * s; ctx.lineWidth = 2.5 * s; ctx.strokeStyle = ab.color; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.moveTo(p[0] - r - 6 * s, p[1]); ctx.lineTo(p[0] - r + 4 * s, p[1]); ctx.moveTo(p[0] + r - 4 * s, p[1]); ctx.lineTo(p[0] + r + 6 * s, p[1]); ctx.stroke(); }
     }
-    ctx.restore();
-  },
-  // closed: the ready ability, bottom right, with the key and who it would go to
-  drawReady(ctx, s, W, H, proj) {
-    if (HUD.imp) return; // (the implant HUD draws it over Weight)
-    if (Game.state !== 'play' || Game.mode === 'story' && !Settings.get('hints') || (typeof Touch !== 'undefined' && Touch.on)) return;
-    const ab = this.ab, ok = this.usable(ab), x = W - 34 * s, y = H - 34 * s, r = 17 * s;
-    ctx.save(); ctx.globalAlpha = ok ? 1 : 0.45;
-    ctx.fillStyle = 'rgba(12,10,16,0.75)'; ctx.beginPath(); ctx.arc(x - r, y - r, r, 0, TAU); ctx.fill();
-    ctx.lineWidth = 1.5 * s; ctx.strokeStyle = ab.color; ctx.stroke();
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = ab.color; ctx.font = `${HUD.code ? 700 : 400} ${(HUD.code ? 13 : 16) * s}px ${FONT.num}`; ctx.fillText(HUD.glyph(ab), x - r, y - r);
-    ctx.textAlign = 'right'; ctx.font = `${10 * s}px ${FONT.mono}`; ctx.fillStyle = '#f4efe4';
-    ctx.fillText(HUD.lc(`${ab.name} · ${ab.cost}${ab.charge ? '+' : ''}`), x - 2 * r - 8 * s, y - r - 6 * s);
-    ctx.fillStyle = 'rgba(244,239,228,0.55)'; ctx.fillText(HUD.code ? `tap [${Input.label('ability')}] · hold: choose` : `TAP ${Input.label('ability')} · HOLD: CHOOSE`, x - 2 * r - 8 * s, y - r + 8 * s);
     ctx.restore();
   },
   init() {

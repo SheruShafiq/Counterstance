@@ -41,11 +41,9 @@ const Perf = {
   },
 };
 addEventListener('keydown', (e) => { if (e.code === 'F3') { e.preventDefault(); Settings.set('perfHud', !Settings.get('perfHud')); } });
-// the fonts, by HUD style (Settings → HUD style; CS-202): classic is the samurai prototype's (Anton, Chivo Mono, Shippori Mincho), the code
-// styles the title's (JetBrains Mono, Saira Condensed). Everything that draws on the HUD reads them here, so it all switches together
-const FONT_CLASSIC = { num: '"Anton", Impact, "Arial Narrow", sans-serif', mono: '"Chivo Mono", Consolas, monospace', serif: '"Shippori Mincho B1", "Yu Mincho", Georgia, serif' };
-const FONT_CODE = { num: '"JetBrains Mono", "SFMono-Regular", Consolas, monospace', mono: '"JetBrains Mono", "SFMono-Regular", Consolas, monospace', serif: '"Saira Condensed", "Arial Narrow", sans-serif' };
-const FONT = { get num() { return (HUD.code ? FONT_CODE : FONT_CLASSIC).num; }, get mono() { return (HUD.code ? FONT_CODE : FONT_CLASSIC).mono; }, get serif() { return (HUD.code ? FONT_CODE : FONT_CLASSIC).serif; } };
+// the fonts (CS-202): the title's, JetBrains Mono for data and Saira Condensed for words that shout (the implant's own face, Rajdhani, is
+// hudimplant.js's RJ). Everything that draws on the HUD reads them here
+const FONT = { num: '"JetBrains Mono", "SFMono-Regular", Consolas, monospace', mono: '"JetBrains Mono", "SFMono-Regular", Consolas, monospace', serif: '"Saira Condensed", "Arial Narrow", sans-serif' };
 
 const Prompt = {
   cur: null, seen: new Set(),
@@ -57,17 +55,7 @@ const Prompt = {
   update(dt) { if (this.cur) { this.cur.t += dt; if (this.cur.t > this.cur.dur) this.cur = null; } },
   draw(ctx, W, H) {
     const c = this.cur; if (!c || c.t < 0) return;
-    const a = Math.min(1, c.t * 4, (c.dur - c.t) * 2), y = 250 * U;
-    if (HUD.imp) return HUD.iPrompt(ctx, c, W, a);
-    if (HUD.code) return HUD.cPrompt(ctx, c, W, a);
-    ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = `600 ${22 * U}px ${FONT.serif}`;
-    const tw = ctx.measureText(c.text).width, h = c.sub ? 76 * U : 44 * U;
-    ctx.fillStyle = 'rgba(8,6,12,0.72)'; ctx.fillRect(W / 2 - tw / 2 - 26 * U, y - 22 * U, tw + 52 * U, h);
-    ctx.fillStyle = COL.red; ctx.fillRect(W / 2 - tw / 2 - 26 * U, y - 22 * U, 3 * U, h);
-    ctx.fillStyle = '#f4efe4'; ctx.fillText(c.text, W / 2, y);
-    if (c.sub) { ctx.font = `${15 * U}px ${FONT.mono}`; ctx.fillStyle = COL.gold; ctx.fillText(c.sub, W / 2, y + 32 * U); }
-    ctx.restore();
+    HUD.iPrompt(ctx, c, W, Math.min(1, c.t * 4, (c.dur - c.t) * 2)); // (the implant's: hudimplant.js)
   },
 };
 
@@ -93,11 +81,11 @@ const HUD = {
   bumpStreak() { this.streakPop = 1; if (Combat.streak <= 1) this.anim.streakAt = Time.real; },
   // ── the HUD's own motion: it watches health, Weight and the streak, and animates every change ──
   anim: { t: 0, hpPrev: null, hurtT: 0, hurtChunk: null, splats: [], healT: 0, debtPrev: 0, births: [], fly: [], readyAt: -9, tierPrev: 0, tierAt: -9, shake: 0 },
-  watch(W, H, s, cx) {
+  watch(W, H, s) {
     const a = this.anim, now = Time.real, dt = Math.min(0.1, now - (a.t || now)); a.t = now;
     const hp = Player.hp, mh = Player.maxHp;
     if (a.hpPrev === null) a.hpPrev = hp;
-    if (hp < a.hpPrev - 0.5) { // hurt: the bar jolts and cracks where it lost, ink spatters the edges
+    if (hp < a.hpPrev - 0.5) { // hurt: the panel shakes, the cells that were lost fall out, the edges tear
       const lost = (a.hpPrev - hp) / mh; a.hurtT = 1; a.hurtChunk = [hp / mh, a.hpPrev / mh, now]; a.shake = Math.min(1, 0.4 + lost * 4);
       for (let i = 0; i < 3 + Math.min(4, Math.round(lost * 20)); i++) { const edge = Math.random() < 0.5; a.splats.push({ x: edge ? crand(0, W * 0.3) : crand(0, W), y: edge ? crand(0, H * 0.25) : H - crand(0, H * 0.12), r: crand(10, 34) * s, t: now, n: 5 + Math.floor(crand(0, 5)), seed: Math.random() * 10 }); }
       if (a.splats.length > 14) a.splats.splice(0, a.splats.length - 14);
@@ -107,7 +95,7 @@ const HUD = {
     const d = Combat.debt;
     if (d > a.debtPrev) { for (let i = a.debtPrev; i < d; i++) a.births[i] = now + (i - a.debtPrev) * 0.025; } // each new mark slashes in, a stagger apart
     else if (d < a.debtPrev) { // spent: the marks fly off
-      const lay = this.markLayout(a.debtPrev, W, H, s, cx);
+      const lay = this.iMarkLayout(a.debtPrev, W, H, s);
       const loss = now - (a.lossAt ?? -9) < 0.1 || (a.hurtChunk && now - a.hurtChunk[2] < 0.1); // lost to a hit, or to a broken charge: the implant breaks them off instead of streaming them into you
       for (let i = d; i < a.debtPrev && a.fly.length < 60; i++) { const p = lay[i]; a.fly.push({ x: p[0], y: p[1], vx: crand(-80, 80) * s, vy: crand(-260, -120) * s, rot: 0.35, vr: crand(-12, 12), t: now, i, k: a.debtPrev - 1 - i, loss }); }
       a.births.length = d;
@@ -117,14 +105,6 @@ const HUD = {
     if (Combat.tier > a.tierPrev) a.tierAt = now; a.tierPrev = Combat.tier;
     a.fly = a.fly.filter((f) => now - f.t < 0.7); a.splats = a.splats.filter((q) => now - q.t < 0.9);
   },
-  markLayout(d, W, H, s, cx) {
-    if (this.imp) return this.iMarkLayout(d, W, H, s);
-    const by = H - 40 * s, per = 30, rows = Math.ceil(d / per), out = [];
-    for (let i = 0; i < d; i++) { const row = Math.floor(i / per), col = i % per, inRow = row === rows - 1 ? d - row * per : per; out.push([cx + (col - (inRow - 1) / 2) * 9 * s, by - row * 12 * s]); }
-    return out;
-  },
-  // a slanted bar, like a brush stroke laid down fast (square in the code styles: a terminal has no brush)
-  slant(ctx, x, y, w, h, k = 0.45) { if (w <= 0) return; const sk = this.code ? 0 : h * k; ctx.beginPath(); ctx.moveTo(x + sk, y); ctx.lineTo(x + w + sk, y); ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath(); ctx.fill(); },
   streakBroken(n) { this.broken = { n, t: 0 }; },
   debtLost(n, reason) { this.anim.lossAt = Time.real; if (n > 0) this.notes.push({ text: reason === 'broken' ? `CHARGE BROKEN  −${n} WEIGHT` : reason ? `WEIGHT ABANDONED  −${n}` : `−${n} WEIGHT`, t: 0, color: COL.red }); },
   notEnough() { this.notes.push({ text: `NEED ${Tune.get('costRelease')} WEIGHT — PARRY TO EARN IT`, t: 0, color: '#aaa' }); },
@@ -207,27 +187,14 @@ const HUD = {
     }
     for (const t of this.texts) {
       const p = proj(t.x, t.y, t.z); if (!p) continue;
-      if (t.num) { this.drawNumber(ctx, t, p, s); continue; }
-      if (this.imp) { this.iWorldText(ctx, t, p, s, W); continue; }
-      const a = clamp01(t.life / t.max * 3), u = 1 - t.life / t.max, sc = 1 + (t.pop - 1) * (1 - Ease.outCubic(Math.min(1, u * 6)));
-      ctx.save(); ctx.translate(p[0], p[1] - t.rise); ctx.scale(sc, sc); ctx.globalAlpha = a; ctx.textAlign = 'center';
-      if (this.code) { this.cWorldText(ctx, t, s); ctx.restore(); continue; }
-      ctx.font = `${t.size * s}px ${FONT.num}`; ctx.lineJoin = 'round'; ctx.lineWidth = t.size * s * 0.16; ctx.strokeStyle = '#0b0a10';
-      ctx.strokeText(t.str, 0, 0); ctx.fillStyle = t.color; ctx.fillText(t.str, 0, 0); ctx.restore();
+      if (t.num) this.drawNumber(ctx, t, p, s); else this.iWorldText(ctx, t, p, s, W);
     }
     ctx.globalAlpha = 1;
     // target brackets — who your blade is pointed at
     const tg = Player.target;
     if (tg && tg.alive && Game.state === 'play') {
       const top = proj(tg.x, tg.y + tg.h + 0.15, tg.z), bot = proj(tg.x, tg.y - 0.05, tg.z);
-      if (top && bot && this.imp) { const ww = (bot[1] - top[1]) * 0.42, cx = (top[0] + bot[0]) / 2; this.iTarget(ctx, tg, cx - ww / 2, top[1], cx + ww / 2, bot[1], s); } else if (top && bot) {
-        const hh = bot[1] - top[1], ww = hh * 0.42, cx = (top[0] + bot[0]) / 2, L = Math.min(14 * s, hh * 0.18);
-        ctx.strokeStyle = 'rgba(244,239,228,0.6)'; ctx.lineWidth = 1.5 * s; ctx.beginPath();
-        const x0 = cx - ww / 2, x1 = cx + ww / 2, y0 = top[1], y1 = bot[1];
-        ctx.moveTo(x0, y0 + L); ctx.lineTo(x0, y0); ctx.lineTo(x0 + L, y0); ctx.moveTo(x1 - L, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1, y0 + L);
-        ctx.moveTo(x0, y1 - L); ctx.lineTo(x0, y1); ctx.lineTo(x0 + L, y1); ctx.moveTo(x1 - L, y1); ctx.lineTo(x1, y1); ctx.lineTo(x1, y1 - L);
-        ctx.stroke();
-      }
+      if (top && bot) { const ww = (bot[1] - top[1]) * 0.42, cx = (top[0] + bot[0]) / 2; this.iTarget(ctx, tg, cx - ww / 2, top[1], cx + ww / 2, bot[1], s); }
     }
     // the hard lock: a turning red diamond on it
     const hl = Player.hardLock;
@@ -244,26 +211,18 @@ const HUD = {
     for (const e of Enemies.list) {
       if (!e.alive || e.shownHpT <= 0) continue;
       const p = proj(e.x, e.y + e.h + 0.35, e.z); if (!p) continue;
-      if (this.imp) { this.iEnemy(ctx, e, p, s); continue; }
-      const w = 46 * s * e.scale; ctx.globalAlpha = clamp01(e.shownHpT);
-      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(p[0] - w / 2 - 1, p[1] - 1, w + 2, 5 * s);
-      ctx.fillStyle = e.cfg.rim; ctx.fillRect(p[0] - w / 2, p[1], w * clamp01(e.hp / e.maxHp), 3 * s);
-      for (let i = 0; i < e.postureMax; i++) { ctx.fillStyle = i < Math.floor(e.posture) ? COL.gold : 'rgba(255,255,255,0.2)'; ctx.fillRect(p[0] - w / 2 + i * 8 * s, p[1] + 6 * s, 6 * s, 2.5 * s); }
+      this.iEnemy(ctx, e, p, s);
     }
     ctx.globalAlpha = 1;
     // rust: parry locked out
     if (Player.rust > 0 || Player.rustFlash > 0) {
       const p = proj(Player.x, Player.y + 2.25, Player.z);
-      if (p && this.imp) this.iOver(ctx, p, s, 'rust', Player.rust / PARRY_RUST); else if (p) { ctx.strokeStyle = `rgba(150,150,170,${0.4 + Player.rustFlash * 0.6})`; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.arc(p[0], p[1], 9 * s, -Math.PI / 2, -Math.PI / 2 + TAU * (Player.rust / PARRY_RUST)); ctx.stroke(); }
+      if (p) this.iOver(ctx, p, s, 'rust', Player.rust / PARRY_RUST);
     }
     // gather level numeral
     if (Player.state === 'gather' && Player.gatherLevel > 0) {
       const p = proj(Player.x, Player.y + 2.6, Player.z);
-      if (p && this.imp) this.iOver(ctx, p, s, 'gather', Player.gatherLevel); else if (p) {
-        const Rn = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'], t = this.code ? `L${Player.gatherLevel}` : Rn[Player.gatherLevel - 1] || `${Player.gatherLevel}`; // (a level, as code writes it)
-        ctx.textAlign = 'center'; ctx.font = `${(40 + Math.max(0, 1 - this.gatherLT * 4) * 12) * s}px ${FONT.num}`;
-        ctx.lineWidth = 6 * s; ctx.strokeStyle = 'rgba(8,6,12,0.8)'; ctx.strokeText(t, p[0], p[1]); ctx.fillStyle = COL.gold; ctx.fillText(t, p[0], p[1]);
-      }
+      if (p) this.iOver(ctx, p, s, 'gather', Player.gatherLevel);
     }
     // off-screen / behind-you threat chevrons
     for (const w of this.edges) {
@@ -280,135 +239,20 @@ const HUD = {
       x = W / 2 + dx * k; y = H / 2 + dy * k;
       const a = 1 - w.t / 0.6, ang = Math.atan2(dy, dx);
       ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
-      if (this.imp) { this.iEdge(ctx, w.heavy, a, s); ctx.restore(); continue; }
-      ctx.fillStyle = w.heavy ? rgba(COL.gold, a) : rgba(COL.red, a);
-      ctx.beginPath(); ctx.moveTo(16 * s, 0); ctx.lineTo(-8 * s, -18 * s); ctx.lineTo(-8 * s, 18 * s); ctx.closePath(); ctx.fill();
-      ctx.restore();
+      this.iEdge(ctx, w.heavy, a, s); ctx.restore();
     }
     // ── fixed HUD (inside the safe area)
     const sf = this.safe; ctx.save(); ctx.translate(sf.l, sf.t); ox = sf.l; oy = sf.t; W = W0 - sf.l - sf.r; H = H0 - sf.t - sf.b;
-    const cxw = W / 2; this.watch(W, H, s, cxw); const an = this.anim, now = Time.real, shk = Settings.get('shake');
-    const line = this.line, imp = this.imp, Hb = line ? H - 26 * s : H; // the status line takes the bottom; what sat there moves up over it
-    // ink spatter at the edges when you're hurt (a torn signal in the code styles)
-    if (this.code) this.cTear(ctx, W, H, s); else for (const q of an.splats) { const u = (now - q.t) / 0.9, al = (1 - u) * 0.55 * Math.min(1, Settings.get('flashes') + 0.3); ctx.fillStyle = `rgba(90,4,16,${al})`; for (let k = 0; k < q.n; k++) { const a2 = q.seed + k * 2.39, rr = q.r * (k ? 0.35 + 0.3 * Math.sin(q.seed * 3 + k) : 1), dd = k ? q.r * (0.9 + 0.5 * Math.sin(q.seed + k * 5)) * Math.min(1, u * 6) : 0; ctx.beginPath(); ctx.arc(q.x + Math.cos(a2) * dd, q.y + Math.sin(a2) * dd, Math.max(1, rr), 0, TAU); ctx.fill(); } }
-    const jx = (Math.random() - 0.5) * 10 * s * an.shake * shk, jy = (Math.random() - 0.5) * 5 * s * an.shake * shk;
-    const hx = 34 * s + jx, hy = 36 * s + jy, hw = 280 * s;
-    if (line || imp) { /* (the status line or the implant draws it) */ } else if (this.code) this.cResolve(ctx, hx, hy + 26 * s, hw, s); else {
-    ctx.fillStyle = 'rgba(8,6,12,0.6)'; this.slant(ctx, hx - 5 * s, hy - 7 * s, hw + 10 * s, 14 * s);
-    ctx.fillStyle = COL.red; this.slant(ctx, hx, hy - 3 * s, hw * clamp01(this.hpTrail / Player.maxHp), 6 * s);
-    ctx.fillStyle = Player.hp < 30 ? mixHex('#b0102a', COL.red, heartbeat() * Math.min(1, Settings.get('flashes'))) : COL.paper; this.slant(ctx, hx, hy - 3 * s, hw * clamp01(this.hpShown / Player.maxHp), 6 * s);
-    if (an.hurtChunk && now - an.hurtChunk[2] < 0.5) { // the chunk that was lost: white, then cracking away
-      const [a0, a1, t0] = an.hurtChunk, u = (now - t0) / 0.5, x0 = hx + hw * a0, x1 = hx + hw * a1;
-      ctx.fillStyle = `rgba(255,255,255,${(1 - u) * 0.9})`; this.slant(ctx, x0, hy - 3 * s - u * 4 * s, (x1 - x0) * (1 - u * 0.3), 6 * s);
-      ctx.strokeStyle = `rgba(20,4,8,${1 - u})`; ctx.lineWidth = 1.5 * s; ctx.beginPath();
-      for (let k = 0; k < 3; k++) { const px = x0 + (x1 - x0) * (0.2 + k * 0.3); ctx.moveTo(px + 3 * s, hy - 5 * s); ctx.lineTo(px - 2 * s, hy); ctx.lineTo(px + 2 * s, hy + 5 * s); }
-      ctx.stroke();
-    }
-    if (an.healT > 0) { const u = 1 - an.healT, gx = hx + hw * clamp01(this.hpShown / Player.maxHp) * u; const g = ctx.createLinearGradient(gx - 40 * s, 0, gx + 10 * s, 0); g.addColorStop(0, 'rgba(143,255,200,0)'); g.addColorStop(1, `rgba(143,255,200,${an.healT})`); ctx.fillStyle = g; this.slant(ctx, gx - 40 * s, hy - 4 * s, 50 * s, 8 * s); } // a heal sweeps light along it
-    if (Player.over > 0.5) { ctx.fillStyle = COL.gold; ctx.fillRect(hx, hy - 8 * s, hw * clamp01(Player.over / Player.maxHp), 3 * s); } // overflow: a gold line above the bar
-    if (Abilities.surgeT > 0) { ctx.font = `${txs(11, s)}px ${FONT.mono}`; ctx.textAlign = 'left'; ctx.fillStyle = COL.gold; ctx.fillText(`SURGE ×2 WEIGHT · ${Math.ceil(Abilities.surgeT)}`, hx + hw + 14 * s, hy); }
-    ctx.font = `${txs(11, s)}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.6)'; ctx.textAlign = 'left'; ctx.fillText('RESOLVE', hx, hy + 18 * s);
-    }
-    if (typeof Net !== 'undefined' && Net.connected) { ctx.save(); try { Net.drawHUD(ctx, s, proj, W, H); } finally { ctx.restore(); } } // co-op: your partner's bar, where they are, who's down
-    ctx.textAlign = 'right'; ctx.font = `${txs(13, s)}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.7)';
+    this.watch(W, H, s);
+    this.cTear(ctx, W, H, s); // hurt: the edges tear like a bad signal (hudcode.js)
+    if (typeof Net !== 'undefined' && Net.connected) { ctx.save(); try { Net.drawHUD(ctx, s, proj, W, H); } finally { ctx.restore(); } } // co-op: where your partner is, who's down (their panel is hudlife.js's)
     const story = Game.mode === 'story', pg = Game.mode === 'playground';
-    const f = story && Level.fight, left = Game.mode === 'campaign' ? Campaign.queue.length + Enemies.list.filter((e) => e.alive).length : story || pg ? (f ? f.queue.length + Enemies.list.length : 0) : Game.remaining();
-    if (this.code && !line && !imp) this.cWave(ctx, W, s);
-    if (!line && !this.code) ctx.fillText(this.lc(Game.mode === 'campaign' ? Campaign.def.name.toUpperCase() : pg ? `PLAYGROUND · ${PLAYGROUND.stations[Game.pgStation].name}` : story ? (f ? NIGHT_ONE.rooms[f.i].name : `${NIGHT_ONE.title} · ${Level.cleared}/${NIGHT_ONE.rooms.length}`) : `WAVE ${Game.wave}`), W - 34 * s, 34 * s);
-    ctx.fillStyle = 'rgba(244,239,228,0.45)';
-    ctx.fillText(left > 0 && !line && !this.code ? this.lc(`${left} REMAIN`) : '', W - 34 * s, 54 * s);
-    const trying = Variant.active(); if (trying.length && !(this.code && !line)) { ctx.fillStyle = 'rgba(255,207,90,0.75)'; ctx.fillText(this.lc(`TRYING · ${trying.join(' · ')}`), W - 34 * s, 72 * s); } // pause → Try options (CS-199)
-    ctx.fillText(Sound.muted && !(this.code && !line) ? this.lc('SOUND OFF') : '', W - 34 * s, 74 * s);
-    // streak
-    const st = Combat.streak, tier = Combat.tier, cx = W / 2, cy = 62 * s;
-    if (line || imp) { /* (the status line or the implant draws it) */ } else if (this.code) this.cStreak(ctx, cx, cy, s); else if (st > 0 || this.broken) {
-      const pop = 1 + this.streakPop * 0.35;
-      if (st > 0) { ctx.save(); ctx.translate(cx, cy - 4 * s); ctx.fillStyle = 'rgba(8,6,12,0.55)'; const sw = (90 + this.streakPop * 40) * s; this.slant(ctx, -sw / 2, -24 * s, sw, 40 * s, 0.35); ctx.fillStyle = tier > 0 ? tierColor(tier, 60) : 'rgba(244,239,228,0.5)'; this.slant(ctx, -sw / 2, 16 * s, sw * (0.4 + 0.6 * clamp01((Time.real - (this.anim.streakAt || 0)) * 6)), 2 * s, 0.35); ctx.restore(); } // an ink swipe under the number
-      { const u = (Time.real - this.anim.tierAt) / 0.45; if (u >= 0 && u < 1) { ctx.save(); ctx.translate(cx, cy - 6 * s); ctx.globalAlpha = 1 - u; ctx.strokeStyle = tierColor(tier, 70); ctx.lineWidth = (6 - u * 5) * s; ctx.beginPath(); ctx.arc(0, 0, (30 + u * 110) * s, 0, TAU); ctx.stroke(); for (let k = 0; k < 10; k++) { const a2 = k / 10 * TAU + 0.2; ctx.beginPath(); ctx.moveTo(Math.cos(a2) * (40 + u * 90) * s, Math.sin(a2) * (40 + u * 90) * s); ctx.lineTo(Math.cos(a2) * (60 + u * 150) * s, Math.sin(a2) * (60 + u * 150) * s); ctx.stroke(); } ctx.restore(); } } // a tier: a ring and rays burst out of it
-      ctx.save(); ctx.translate(cx, cy); ctx.scale(pop, pop); ctx.textAlign = 'center';
-      ctx.font = `${54 * s}px ${FONT.num}`; ctx.lineWidth = 7 * s; ctx.strokeStyle = 'rgba(8,6,12,0.85)'; ctx.lineJoin = 'round';
-      if (this.broken && st === 0) {
-        const u = this.broken.t, txt = `${this.broken.n}`; ctx.globalAlpha = 1 - u;
-        for (const [y0, sg] of [[-80, -1], [0, 1]]) { ctx.save(); ctx.beginPath(); ctx.rect(-200 * s, y0 * s, 400 * s, 80 * s); ctx.clip(); ctx.translate(sg * u * 30 * s, sg * u * 16 * s); ctx.rotate(sg * u * 0.2); ctx.strokeText(txt, 0, 0); ctx.fillStyle = COL.red; ctx.fillText(txt, 0, 0); ctx.restore(); }
-      } else {
-        const txt = `${st}`; ctx.strokeText(txt, 0, 0); ctx.fillStyle = tier > 0 ? tierColor(tier, 78) : COL.paper; ctx.fillText(txt, 0, 0);
-        if (this.streakPop > 0.3) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = this.streakPop - 0.3; ctx.fillStyle = '#fff'; ctx.fillText(txt, 0, 0); }
-      }
-      ctx.restore();
-      if (st > 0) {
-        ctx.textAlign = 'center';
-        const next = tierThreshold(tier + 1), prev = tier > 0 ? tierThreshold(tier) : 0;
-        const nextName = tier + 1 <= this.seenTiers ? tierName(tier + 1) : '? ? ?';
-        ctx.font = `${txs(12, s)}px ${FONT.mono}`; ctx.fillStyle = tier > 0 ? tierColor(tier, 75) : 'rgba(244,239,228,0.6)';
-        ctx.fillText(tier > 0 ? `PARRY STREAK · ${tierName(tier)}` : 'PARRY STREAK', cx, cy + 42 * s); // parries in a row without being hit; each tier adds to the score and the music
-        const bw = 150 * s;
-        ctx.fillStyle = 'rgba(244,239,228,0.15)'; ctx.fillRect(cx - bw / 2, cy + 56 * s, bw, 2 * s);
-        ctx.fillStyle = tier > 0 ? tierColor(tier, 70) : COL.paper; ctx.fillRect(cx - bw / 2, cy + 56 * s, bw * clamp01((st - prev) / (next - prev)), 2 * s);
-        { // what it gives now, and what to hunt next: on a dark plate so it reads over the city (and two lines apart by the font, for the phone)
-          const fs = txs(10, s), l1 = tier > 0 ? `WEIGHT +${10 * tier}% · DAMAGE +${5 * tier}% · ${Array.from({ length: tier }, (_, i) => perkAt(i + 1).short).filter((x, i) => i < 7 || i === tier - 1).join(' · ')}${Combat.halo ? ' · HALO READY' : ''}` : 'EVERY TIER: MORE WEIGHT, MORE DAMAGE, AND A PERK';
-          const l2 = `NEXT ${nextName} AT ${next}: ${perkAt(tier + 1).text.toUpperCase()}`, y1 = cy + 64 * s + fs * 0.6, y2 = y1 + fs * 1.45;
-          ctx.font = `${fs}px ${FONT.mono}`; const w = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width) + 16 * s;
-          ctx.fillStyle = 'rgba(8,6,12,0.62)'; ctx.fillRect(cx - w / 2, y1 - fs * 0.95, w, fs * 2.9);
-          ctx.fillStyle = tier > 0 ? tierColor(tier, 82) : 'rgba(244,239,228,0.85)'; ctx.fillText(l1, cx, y1);
-          ctx.fillStyle = 'rgba(244,239,228,0.85)'; ctx.fillText(l2, cx, y2);
-        }
-      }
-    }
-    if (Combat.flow.active && Combat.flow.count > 0 && !imp) { // (the implant shows it on Vee's blade panel)
-      ctx.textAlign = 'center'; ctx.font = `${22 * s}px ${FONT.num}`; ctx.fillStyle = COL.cyan; ctx.globalAlpha = 0.9;
-      ctx.fillText(this.lc(`THE WALL  ×${Combat.flow.count}`), cx, line ? 40 * s : cy + 96 * s); ctx.globalAlpha = 1;
-    }
-    // debt marks
-    const d = Combat.debt;
-    if (imp) { /* (the implant draws it) */ } else if (this.code && !line) this.cWeight(ctx, cx, H, s, proj, pg); else if (d > 0 && !line) {
-      const by = H - 40 * s, per = 30, rows = Math.ceil(d / per);
-      const sweepU = (Time.real - this.anim.readyAt) / 0.35, sweepX = cx + (sweepU - 0.5) * per * 9 * s * 1.2;
-      for (let i = 0; i < d; i++) {
-        const row = Math.floor(i / per), col = i % per, inRow = row === rows - 1 ? d - row * per : per;
-        const x = cx + (col - (inRow - 1) / 2) * 9 * s, y = by - row * 12 * s;
-        const age = Time.real - (this.anim.births[i] ?? -9), k = age < 0 ? 0 : age < 0.18 ? Ease.outBack(age / 0.18) : 1; // each new mark slashes in
-        if (k <= 0) continue;
-        const lit = sweepU >= 0 && sweepU < 1 && Math.abs(x - sweepX) < 18 * s;
-        ctx.fillStyle = age < 0.08 || lit ? '#ffffff' : d >= Tune.get('costRelease') ? COL.gold : 'rgba(255,207,90,0.5)';
-        ctx.save(); ctx.translate(x, y - (1 - k) * 8 * s); ctx.rotate(0.35 + (1 - k) * 0.8); ctx.scale(1, k); ctx.fillRect(-1.5 * s, -6 * s, 3 * s, 12 * s); ctx.restore();
-      }
-      { // the Counter ladder under the marks (the user, 2026-10-01: the bar should show "which counter am I on right now, with some kinda rough indicator how long until the next one, previous one")
-        const forms = ['release', 'kagura', 'thunder', 'star'], top = COUNTER_FORMS.star.debt, lw = Math.min(380 * s, W * 0.6), x0 = cx - lw / 2, ly = by - rows * 12 * s - 30 * s, X = (v) => x0 + lw * clamp01(v / top);
-        let cur = -1; forms.forEach((f, i) => { if (d >= COUNTER_FORMS[f].debt) cur = i; });
-        ctx.fillStyle = 'rgba(244,239,228,0.14)'; ctx.fillRect(x0, ly, lw, 2 * s);
-        ctx.fillStyle = cur >= 0 ? COUNTER_FORMS[forms[cur]].color : 'rgba(255,207,90,0.5)'; ctx.fillRect(x0, ly, X(d) - x0, 2 * s);
-        ctx.font = `${txs(9, s)}px ${FONT.mono}`; ctx.textAlign = 'center';
-        const SHORT = this.code ? { release: 'release', kagura: 'flame dance', thunder: 'thunderclap', star: 'the star' } : { release: 'RELEASE', kagura: 'FLAME DANCE', thunder: 'THUNDERCLAP', star: 'THE STAR' };
-        // labels that would overlap one already drawn on their row are left out, the current and the next first: on a phone the
-        // ladder is narrow and all four names ran into each other (2026-10-05, the sweep's phone capture)
-        const placed = [], order = [cur + 1, cur, ...forms.map((_, i) => i)].filter((i, k, a) => i >= 0 && i < forms.length && a.indexOf(i) === k);
-        for (const i of order) {
-          const f = forms[i], c = COUNTER_FORMS[f], x = X(c.debt), on = i === cur, next = i === cur + 1;
-          ctx.fillStyle = on ? c.color : next ? 'rgba(244,239,228,0.55)' : i < cur ? 'rgba(244,239,228,0.22)' : 'rgba(244,239,228,0.3)';
-          ctx.fillRect(x - 1 * s, ly - (on ? 5 : 3) * s, 2 * s, (on ? 12 : 8) * s);
-          const label = next ? `${SHORT[f]} · ${c.debt - d} ${this.lc('MORE')}` : SHORT[f], row = i % 2, w = ctx.measureText(label).width, lx = Math.max(x0 + w / 2, Math.min(x0 + lw - w / 2, x));
-          if (placed.some((p) => p.row === row && Math.abs(p.x - lx) < (p.w + w) / 2 + 6 * s)) continue;
-          placed.push({ row, x: lx, w });
-          // (the rows sit a line of text apart: on a phone the old 8 and 18 px, scaled, were closer than the text is tall)
-          const fpx = txs(9, s), y0 = ly - Math.max(8 * s, 4 * s + 4), y1 = y0 - Math.max(10 * s, fpx + 2);
-          ctx.globalAlpha = on ? 1 : next ? 0.85 : 0.6; ctx.fillText(label, lx, row ? y1 : y0); ctx.globalAlpha = 1;
-        }
-        if (d > top) { ctx.textAlign = 'left'; ctx.fillStyle = COUNTER_FORMS.star.color; ctx.fillText(`+${d - top}`, x0 + lw + 6 * s, ly + 4 * s); }
-      }
-      if (this.code) this.cReady(ctx, cx, by - rows * 12 * s - 66 * s, s, sweepU); else if (sweepU >= 0 && sweepU < 1.6) { const u = Math.min(1, sweepU / 1.6); ctx.save(); ctx.textAlign = 'center'; ctx.globalAlpha = 1 - u; ctx.font = `${(26 + (1 - Math.min(1, sweepU * 5)) * 14) * s}px ${FONT.num}`; ctx.fillStyle = COL.gold; ctx.fillText('READY', cx, by - rows * 12 * s - 66 * s); ctx.restore(); } // the Counter is live
-      ctx.textAlign = 'center'; ctx.font = `${txs(12, s)}px ${FONT.mono}`;
-      const ready = d >= Tune.get('costRelease'), key = Input.label('release');
-      ctx.fillStyle = ready ? mixHex('#b08a3a', COL.gold, 0.55 + 0.45 * Math.sin(Time.real * 4)) : 'rgba(244,239,228,0.5)'; // it breathes, not blinks
-      ctx.fillText(this.code ? (ready && !pg ? `weight ${d} · hold [${key}] → counter` : `weight ${d}`) : ready && !pg ? `WEIGHT ${d} · HOLD [${key}] · COUNTER` : `WEIGHT ${d}`, cx, by - rows * 12 * s - 8 * s);
-    }
-    const heroP = imp ? proj(Player.x, Player.y + 1.2, Player.z) : null; // (proj is already in the safe area's frame)
-    if (imp) for (const f of this.anim.fly) this.iSpent(ctx, f, s, Time.real, heroP); else for (const f of this.anim.fly) { const u = (Time.real - f.t) / 0.7, tt = Time.real - f.t; ctx.save(); ctx.globalAlpha = 1 - u; ctx.fillStyle = COL.gold; ctx.translate(f.x + f.vx * tt, f.y + f.vy * tt + 600 * s * tt * tt); ctx.rotate(f.rot + f.vr * tt); ctx.fillRect(-1.5 * s, -6 * s, 3 * s, 12 * s); ctx.restore(); } // spent Weight flies off
-    ctx.textAlign = 'center';
-    if (!imp) this.notes.forEach((n, i) => { const inK = Ease.outCubic(clamp01(n.t / 0.16)), y = Hb - 150 * s - i * 20 * s - n.t * 10 * s; ctx.globalAlpha = clamp01(2 - n.t) * inK; ctx.font = `${txs(13, s)}px ${FONT.mono}`; ctx.fillStyle = n.color; ctx.fillText(this.lc(n.text), cx + (1 - inK) * 26 * s, y);
-      const w = ctx.measureText(n.text).width * Ease.outCubic(clamp01((n.t - 0.05) / 0.22)); ctx.fillRect(cx - w / 2, y + 9 * s, w, 1.5 * s); }); // slid in, and underlined in ink
-    ctx.globalAlpha = 1;
+    // resolve, the streak, Weight and the notes are the implant's panels (iDraw, below); what's spent flies from its cells into you
+    const heroP = proj(Player.x, Player.y + 1.2, Player.z); // (proj is already in the safe area's frame)
+    for (const f of this.anim.fly) this.iSpent(ctx, f, s, Time.real, heroP);
+    ctx.textAlign = 'center'; ctx.globalAlpha = 1;
     if (Settings.get('hints') && !Touch.on && (pg || (story ? Level.cleared <= 1 : Game.wave <= 3 || Net.connected)) && Game.state === 'play') {
-      ctx.textAlign = 'left'; ctx.font = imp ? `600 ${txs(11.5, s)}px ${RJ}` : `${txs(11, s)}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.42)'; // (the implant's face: hudimplant.js)
+      ctx.textAlign = 'left'; ctx.font = `600 ${txs(11.5, s)}px ${RJ}`; ctx.fillStyle = 'rgba(244,239,228,0.42)'; // (the implant's face: hudimplant.js)
       const L = (a) => Input.label(a), pad = Input.lastDevice === 'pad';
       const mv = pad ? 'STICKS move · look' : `${L('fwd')}${L('left')}${L('back')}${L('right')} move · mouse look${Input.locked ? '' : ' (click to capture)'}`;
       const lines = pg // short lines, kept in the left column clear of the Weight tally
@@ -416,8 +260,8 @@ const HUD = {
         : [mv, `${L('jump')} jump ×2 · hold: charge · into a wall, hold: climb`, `${L('dash')} sprint · sprinting: tap dash, hold charge`, `${L('slide')} slide / stand · air: tap slide, hold dive`, `${L('grapple')} grapple (hold: aim) · ${L('walk')} walk`, 'TAB go anywhere, summon anything · T again · 1–9 stations · G +10 weight · F3 readout']
         : [`${mv} · ${L('jump')} jump ×2 · ${L('dash')} dash (hold: sprint) · ${L('slide')} slide`, `${L('attack')} attack (hold: draw-cut; beside an opened enemy: finish) · ${L('parry')} parry (hold: guard) · ${L('release')} collect · ${L('lock')} lock`];
       lines.push(`${L('ability')} tap: ability · hold: choose · ${L('use')} hold: pour more`);
-      if (this.code) { const out = [], maxW = W * 0.3; for (const ln of lines) { let cur = ''; for (const part of ln.split(' · ')) { const t = cur ? cur + ' · ' + part : part; if (cur && ctx.measureText(t).width > maxW) { out.push(cur); cur = part; } else cur = t; } out.push(cur); } lines.length = 0; lines.push(...out); } // kept to the left third, clear of the Weight meter
-      lines.forEach((ln, i) => ctx.fillText(ln, 34 * s, imp ? (Net.connected ? 196 : 152) * s + i * 17 * s : Hb - 24 * s - (lines.length - 1 - i) * 17 * s)); // (under the vitals in the implant: Weight has the bottom left)
+      { const out = [], maxW = W * 0.3; for (const ln of lines) { let cur = ''; for (const part of ln.split(' · ')) { const t = cur ? cur + ' · ' + part : part; if (cur && ctx.measureText(t).width > maxW) { out.push(cur); cur = part; } else cur = t; } out.push(cur); } lines.length = 0; lines.push(...out); } // kept to the left third, clear of the Weight meter
+      lines.forEach((ln, i) => ctx.fillText(ln, 34 * s, (Net.connected ? 196 : 152) * s + i * 17 * s)); // (under the vitals: Weight has the bottom left)
     }
     // the duel: his resolve along the bottom
     const boss = story && Level.boss;
@@ -429,25 +273,14 @@ const HUD = {
       ctx.fillStyle = boss.hp < boss.maxHp * 0.5 ? COL.red : '#f4e2b0'; ctx.fillRect(bx, by - 1 * s, bw * clamp01(boss.hp / boss.maxHp), 5 * s);
       for (let i = 0; i < boss.postureMax; i++) { ctx.fillStyle = i < Math.floor(boss.posture) ? COL.gold : 'rgba(255,255,255,0.18)'; ctx.fillRect(bx + i * 14 * s, by + 9 * s, 11 * s, 3 * s); }
     }
-    ctx.save(); try { Arcade.drawHUD(ctx, s, W, Hb); } finally { ctx.restore(); }
-    ctx.save(); try { Abilities.drawHUD(ctx, s, W, Hb, proj); } finally { ctx.restore(); }
+    ctx.save(); try { Arcade.drawHUD(ctx, s, W, H); } finally { ctx.restore(); }
+    ctx.save(); try { Abilities.drawHUD(ctx, s, W, H, proj); } finally { ctx.restore(); }
     // wave banner
     const b = Game.banner;
-    if (b && Game.state === 'play' && imp) this.iBanner(ctx, b, W, H, s);
-    else if (b && Game.state === 'play' && this.code) this.cBanner(ctx, b, W, H, s);
-    else if (b && Game.state === 'play') {
-      const a = b.hold ? Math.min(1, b.t * 2) : Math.min(1, b.t * 3, (2.4 - b.t) * 2);
-      ctx.globalAlpha = a; ctx.textAlign = 'center';
-      ctx.font = `${txs(13, s)}px ${FONT.mono}`; ctx.fillStyle = COL.red; ctx.fillText(b.over || `WAVE ${b.n}`, W / 2, H * 0.34 - 36 * s);
-      const slam = 1 + (1 - Ease.outCubic(Math.min(1, b.t * 8))) * 0.25; ctx.save(); ctx.translate(W / 2 + (1 - Ease.outCubic(Math.min(1, b.t * 2))) * 40 * s, H * 0.34); ctx.scale(slam, slam);
-      ctx.font = `800 ${46 * s}px ${FONT.serif}`; ctx.fillStyle = COL.paper; ctx.fillText(b.text, 0, 0); ctx.restore();
-      { const tw = Math.min(W * 0.6, 420 * s) * Ease.outCubic(clamp01((b.t - 0.1) / 0.25)); ctx.fillStyle = COL.red; this.slant(ctx, W / 2 - tw / 2, H * 0.34 + 26 * s, tw, 3 * s, 1.5); } // a red brush rule draws itself under it
-      ctx.globalAlpha = 1;
-    }
+    if (b && Game.state === 'play') this.iBanner(ctx, b, W, H, s);
     this.drawAltimeter(ctx, W, H, s);
-    const hd = Player.def; if (hd.hud) hd.hud(ctx, W, Hb, s, proj); // the hero's own (Clyde's rounds and reload)
-    if (line && Game.state === 'play') this.cStatus(ctx, W, H, s);
-    if (imp && Game.state === 'play') this.iDraw(ctx, W, H, s, proj); else if (imp && (Game.state === 'dead' || Game.state === 'deadmenu')) { this.cv.lwasDead = true; this.iFlat(ctx, W, H, s); } // the run's end: a flatline (hudlife.js)
+    const hd = Player.def; if (hd.hud) hd.hud(ctx, W, H, s, proj); // the hero's own (Clyde's rounds and reload)
+    if (Game.state === 'play') this.iDraw(ctx, W, H, s, proj); else if (Game.state === 'dead' || Game.state === 'deadmenu') { this.cv.lwasDead = true; this.iFlat(ctx, W, H, s); } // the run's end: a flatline (hudlife.js)
     ctx.restore(); ox = oy = 0; W = W0; H = H0; // back to the whole screen: the crosshair sits at its true middle
     Perf.draw(ctx, s);
     this.drawMove(ctx, W, H, s);

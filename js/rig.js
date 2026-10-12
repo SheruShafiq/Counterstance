@@ -29,8 +29,6 @@ function basePose() {
 function copyPose(p, out = {}) { for (const c of CHANNELS) out[c] = p[c]; return out; }
 function P(over, base) { const p = copyPose(base || basePose()); for (const k in over) p[k] = over[k]; return p; }
 function PD(over, base) { const o = {}; for (const k in over) o[k] = ANGLE_CH.has(k) ? d2r(over[k]) : over[k]; return P(o, base); }
-// Only explicitly registered art variants opt in (Settings → Poses); gameplay clips keep their identity and timing (Codex, 2026-09-30)
-function poseArt(p) { return p.polish && typeof Settings !== 'undefined' && Settings.get('posePolish') ? p.polish : p; } // (the offline pose tools have no Settings: the approved poses)
 function lerpPose(a, b, t, out = {}, mask = null) { for (const c of CHANNELS) out[c] = mask && !mask.has(c) ? a[c] : a[c] + (b[c] - a[c]) * t; return out; }
 
 // ─── Motion curves (CS-207, 2026-10-07; RESEARCH "Animation, from the engine up"; the user: "fix the animation evaluator asap", then
@@ -45,7 +43,6 @@ function lerpPose(a, b, t, out = {}, mask = null) { for (const c of CHANNELS) ou
 // at 5% of its peak at slash1's contact, a cancel dropping the body's speed for a frame.)
 const NC = CHANNELS.length, CV_EPS = 1e-7, CV_VS = 12, CV_IX = {}; CHANNELS.forEach((c, j) => (CV_IX[c] = j));
 const CV_VT = [['bY', 'bP', 'bY'], ['rR', 'aR', 'rR'], ['rL', 'aL', 'rL']]; // the vector tracks: their two channels, and the channel whose chain delay they keep
-const cvPolish = () => !!(typeof Settings !== 'undefined' && Settings.get('posePolish'));
 const herm = (u, a, b) => (u * u * u - 2 * u * u + u) * a + (3 * u * u - 2 * u * u * u) + (u * u * u - u * u) * b; // 0 → 1 with end slopes a, b (per unit of u)
 // the slope at a key between two stretches of one track that move the same way (track units a second): Fritsch-Butland's weighted
 // harmonic mean keeps the curve monotone (never past a key, never back); the contact keeps the cut's pace into the follow-through
@@ -101,10 +98,10 @@ function cvKeySlopeV(C, i, v, d0, o0, T0) {
 }
 // what a clip holds that no play changes (cached on it): its keys' values, each stretch's length and way, the slopes at keys 1..n-1
 function cvBuild(clip) {
-  const keys = clip.keys, n = keys.length, polish = cvPolish();
-  let C = clip._cv; if (C && C.polish === polish) return C;
-  C = clip._cv = { polish, n, t: new Float64Array(n), chain: new Float64Array(n), snap: new Uint8Array(n), v: new Float64Array(n * NC), len: new Float64Array(n * NC), sgn: new Int8Array(n * NC), m: new Float64Array(n * NC), vs: new Float64Array(n * 3 * CV_VS), vm: new Float64Array(n * 3) };
-  for (let i = 0; i < n; i++) { const k = keys[i], p = poseArt(k.p); C.t[i] = k.t; C.chain[i] = k.chain || 0; C.snap[i] = k.e === 'snap' ? 1 : 0; for (let j = 0; j < NC; j++) C.v[i * NC + j] = p[CHANNELS[j]]; }
+  const keys = clip.keys, n = keys.length;
+  let C = clip._cv; if (C) return C;
+  C = clip._cv = { n, t: new Float64Array(n), chain: new Float64Array(n), snap: new Uint8Array(n), v: new Float64Array(n * NC), len: new Float64Array(n * NC), sgn: new Int8Array(n * NC), m: new Float64Array(n * NC), vs: new Float64Array(n * 3 * CV_VS), vm: new Float64Array(n * 3) };
+  for (let i = 0; i < n; i++) { const k = keys[i], p = k.p; C.t[i] = k.t; C.chain[i] = k.chain || 0; C.snap[i] = k.e === 'snap' ? 1 : 0; for (let j = 0; j < NC; j++) C.v[i * NC + j] = p[CHANNELS[j]]; }
   for (let i = 1; i < n; i++) {
     const p0 = C.v.subarray((i - 1) * NC, i * NC), p1 = C.v.subarray(i * NC, (i + 1) * NC);
     for (let j = 0; j < NC; j++) { const d = p1[j] - p0[j]; C.len[i * NC + j] = Math.abs(d); C.sgn[i * NC + j] = d > CV_EPS ? 1 : d < -CV_EPS ? -1 : 0; }
@@ -168,8 +165,8 @@ class Animator {
   // the pose of a clip at t, from the pose it started in. st: what this play adds (an Animator's); without one, a start from rest
   static evalClip(clip, t, start, out, st) {
     const keys = clip.keys, n = keys.length;
-    if (t >= keys[n - 1].t) return copyPose(poseArt(keys[n - 1].p), out);
-    if (!st || st.clip !== clip || st.C !== clip._cv || st.C.polish !== cvPolish()) st = cvBegin(_cvTmp, clip, start, _cvZero);
+    if (t >= keys[n - 1].t) return copyPose(keys[n - 1].p, out);
+    if (!st || st.clip !== clip || st.C !== clip._cv) st = cvBegin(_cvTmp, clip, start, _cvZero);
     const C = st.C; let i = 0; while (i < n && C.t[i] <= t) i++; // the stretch keys[i-1] → keys[i]; i = 0: from the start pose
     const tPrev = i ? C.t[i - 1] : 0, span = C.t[i] - tPrev || 1e-4, u = clamp01((t - tPrev) / span), chain = C.chain[i], last = i === n - 1;
     for (let j = 0; j < NC; j++) {

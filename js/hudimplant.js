@@ -7,7 +7,7 @@
 // is drawn as light on a lens: skewed, cut-cornered panels; a square face (Rajdhani); every word split red and cyan, further toward the
 // screen's edges and more when you're hurt. Each hero has a palette and a panel of their own: Vee's is her blade (the streak, its tiers,
 // her four Counters), Clyde's his gun (its form, the ladder of forms, the shells, the reload). Weight is cells, one a point, each Counter's
-// stretch in its colour; overheal is gold cells past the bar's end, shimmering. Settings → HUD style: implant (the default).
+// stretch in its colour; overheal is gold cells past the bar's end, shimmering. It is the HUD: the other three styles went on 2026-10-12.
 const RJ = '"Rajdhani", "Saira Condensed", "Arial Narrow", sans-serif';
 const IMP = {
   vee: { name: 'VEE', main: '#ff4f5e', back: 'rgba(255,79,94,0.16)', weight: '#ffcf5a', alert: '#5fe3ff', text: '#f6ece8', blade: 'KATANA' },
@@ -16,7 +16,6 @@ const IMP = {
 const FORM_COL = { release: '#ffcf5a', kagura: '#ff5a3c', thunder: '#8fd8ff', star: '#fff0b8' }, FORM_NAME = { release: 'RELEASE', kagura: 'FLAME DANCE', thunder: 'THUNDERCLAP', star: 'THE STAR' };
 const _iv = new THREE.Vector3();
 Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
-  get imp() { return Settings.get('hudStyle') === 3; },
   pal() { return IMP[String(Player.def && Player.def.name || 'vee').toLowerCase()] || IMP.vee; },
   // what a Counter is called for this hero (Clyde's rungs pick one of his three: clyde.js GUN_COUNTERS)
   formName(f) { if (Player.def && Player.def.name === 'Clyde' && typeof GUN_COUNTERS !== 'undefined') { const g = GUN_SPECIALS[GUN_COUNTERS[f]]; if (g) return g.name; } return FORM_NAME[f]; },

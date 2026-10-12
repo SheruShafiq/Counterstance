@@ -3,7 +3,7 @@
 // brackets, the off-screen arrow, the gather level. Frames every few hundredths, dev/shots/hud_rem_<hero>_<n>.png.
 //   node dev/tools/run.mjs dev/scenarios/hud-remnants.js [--arg hero=clyde]
 const P = Player, frames = [], sheets = []; let n = 0;
-Settings.v.hudStyle = 3; __reseed(3); Game.start(1); __run(0.6); P.setHero(ARGS.hero || 'vee', true);
+__reseed(3); Game.start(1); __run(0.6); P.setHero(ARGS.hero || 'vee', true);
 for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; Game.queue.length = 0; Game.banner = null;
 place(0, 5, 0); P.yaw = Math.PI; Cam.pitch = 0.16; const e = Enemies.spawn('ronin', -1.2, 1, { spawn: 'drop' }); __run(1.2); e.state = 'idle'; e.cooldown = 99; P.target = e;
 const grab = (label) => { const gl = document.getElementById('gl'), hud = document.getElementById('hud'), c = document.createElement('canvas'); c.width = 640; c.height = 360; const g = c.getContext('2d'); g.drawImage(gl, 0, 0, 640, 360); g.drawImage(hud, 0, 0, 640, 360); g.fillStyle = '#ff0'; g.font = '12px monospace'; g.fillText(label, 6, 354); frames.push(c); };
@@ -21,4 +21,4 @@ beat('caption', () => Prompt.show('Read the front of it.', { sub: 'the first blo
 beat('new target', () => { P.target = null; __run(0.05); P.target = e; }, [0.02, 0.06, 0.12, 0.3]);
 beat('edge + gather', () => { HUD.edgeWarnAt(P.x + 6, P.y + 1, P.z + 8); P.state = 'gather'; P.gatherLevel = 3; HUD.gatherLevel(); }, [0.03, 0.1, 0.25, 0.4]);
 await flush();
-Settings.v.hudStyle = 1; return { sheets, errs: __errs.slice(0, 5) };
+return { sheets, errs: __errs.slice(0, 5) };

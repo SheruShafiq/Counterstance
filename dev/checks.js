@@ -289,7 +289,7 @@ check('curves', () => {
   const clips = Object.entries(A).filter(([, c]) => c && c.keys && c.dur);
   let worst = 0, nan = 0;
   for (const [, c] of clips) {
-    for (const key of c.keys) { Animator.evalClip(c, key.t, start, p); const kp = poseArt(key.p); for (const ch of CHANNELS) { if (!Number.isFinite(p[ch])) { nan++; continue; } worst = Math.max(worst, Math.abs(p[ch] - kp[ch])); } }
+    for (const key of c.keys) { Animator.evalClip(c, key.t, start, p); const kp = key.p; for (const ch of CHANNELS) { if (!Number.isFinite(p[ch])) { nan++; continue; } worst = Math.max(worst, Math.abs(p[ch] - kp[ch])); } }
     for (let t = 0; t <= c.dur; t += 1 / 120) { Animator.evalClip(c, t, start, p); for (const ch of CHANNELS) if (!Number.isFinite(p[ch])) { nan++; break; } }
   }
   out.push(`${clips.length} clips: every key reached (worst ${(worst * 1e3).toFixed(3)} milli-units off), NaN frames ${nan}`); if (worst > 1e-6 || nan) bad.push('a key missed or a NaN frame');
@@ -687,13 +687,6 @@ check('weightRules', () => {
   if (!(mended >= 2 && rate > 1 && halo && kept && ended && arced > 0)) bad.push('the perks'); out.push(`perks: a parry at tier 1 mends ${mended} · charges ×${rate} · tier ${tierHi}: halo ${halo}, the first hit keeps the streak ${kept}, the second ends it ${ended} · static arc ${arced} dmg`);
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
 });
-// ── Codex's pose polish (merged 2026-10-05 from its branch, behind Settings → Poses, off): off it is the approved pose exactly; on, the polish ──
-check('posePolish', () => {
-  const was = Settings.get('posePolish'), at = (on) => { Settings.set('posePolish', on); return Animator.evalClip(A.landFirm, 0.1, A.STANCE, {}); };
-  const off = at(false), on = at(true), plain = Animator.evalClip(A.landFirm, 0.1, A.STANCE, {}); Settings.set('posePolish', was);
-  const same = CHANNELS.every((c) => off[c] === Animator.evalClip(A.landFirm, 0.1, A.STANCE, {})[c]), moved = CHANNELS.some((c) => Math.abs(on[c] - off[c]) > 1e-6);
-  return { ok: !Settings.DEFAULTS.posePolish && !Settings.DEFAULTS.chargeFocus && same && moved, detail: `off by default (${Settings.DEFAULTS.posePolish}, sparks ${Settings.DEFAULTS.chargeFocus}); off = the approved landing: ${same}; on changes it: ${moved}` + errsOut() };
-});
 // ── The wheel's charge cuts what it touches (the user, 2026-10-05: "when charging the wheel, am spinning already, yet if there are
 // enemies in physical range they dont take any damage from me while am charging") ──
 check('wheelChargeCuts', () => {
@@ -961,14 +954,16 @@ check('soundLoad', async () => {
 
 // ── Nothing fills the lens (the audit, 2026-10-02): a lamp's head beside the camera filled a fifth of the screen as a flat orange
 // disc, and a body the camera came to rest beside filled a corner; both step out of the picture there, and come back ──
-// the code-language HUD (CS-202, 2026-10-07): the style follows the setting (its getters were once copied as values, so classic never came
-// back), each style draws a fight without an error, and the pause palette's rows survive a hover (a re-render under the pointer ate clicks)
-check('hudStyles', () => {
-  const P = fresh(), out = [], bad = [], was = Settings.get('hudStyle');
-  const e = spawnDummy('ronin', 2, -2, 1); e.shownHpT = 2; Combat.streak = 6; Combat.debt = 9; Game.banner = { text: 'check', t: 0.4, n: 2 };
-  for (const st of [0, 1, 2, 3]) { Settings.v.hudStyle = st; const n0 = __errs.length; let threw = null; try { HUD.draw(); } catch (x) { threw = x.message; }
-    const ok = HUD.code === st > 0 && HUD.line === (st === 2) && HUD.imp === (st === 3) && FONT.num.includes(st ? 'JetBrains' : 'Anton') && !threw && __errs.length === n0; out.push(`${['classic', 'readouts', 'status line', 'implant'][st]} ${ok ? 'ok' : 'WRONG' + (threw ? ' ' + threw : '')}`); if (!ok) bad.push('style ' + st); }
-  Settings.v.hudStyle = was; Game.banner = null; Combat.streak = 0; Combat.debt = 0;
+// the HUD (CS-202): the implant, the one HUD since 2026-10-12 (the readouts, the status line and classic are gone), draws a fight (a target,
+// a streak, Weight, a banner, a word and a number over the fight, the off-screen arrow) without an error, in the code fonts; and the pause
+// palette's rows survive a hover (a re-render under the pointer ate clicks)
+check('hudDraws', () => {
+  const P = fresh(), out = [], bad = [];
+  const e = spawnDummy('ronin', 2, -2, 1); e.shownHpT = 2; P.target = e; Combat.streak = 6; Combat.debt = 9; Game.banner = { text: 'check', t: 0.4, n: 2 };
+  HUD.worldText(e.x, e.y + 2.2, e.z, 'GUARDED', { size: 13 }); HUD.worldText(e.x, e.y + 2.4, e.z, '37', { size: 22, num: true, code: 'CTR' }); HUD.edgeWarnAt(e.x, e.y + 1, e.z - 40);
+  { const n0 = __errs.length; let threw = null; for (let i = 0; i < 3; i++) { try { HUD.update(0.05); HUD.draw(); } catch (x) { threw = x.message; break; } }
+    const ok = !threw && __errs.length === n0 && FONT.num.includes('JetBrains'); out.push(`implant ${ok ? 'ok' : 'WRONG' + (threw ? ' ' + threw : '')}`); if (!ok) bad.push('implant'); }
+  Game.banner = null; Combat.streak = 0; Combat.debt = 0; HUD.texts.length = 0; HUD.edges.length = 0;
   const v = UIShell.views.pause; if (v) { const keep = UIShell.cur; UIShell.cur = 'pause'; v.q = ''; v.sel = 0; UIShell.palette(v); const r = v.el.querySelectorAll('.sh-row')[1]; if (r) { r.onpointerenter(); const same = v.el.querySelectorAll('.sh-row')[1] === r && v.sel === 1; out.push(`palette hover keeps the row: ${same}`); if (!same) bad.push('palette'); } UIShell.cur = keep; }
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
 });

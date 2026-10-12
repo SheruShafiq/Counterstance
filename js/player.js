@@ -781,9 +781,7 @@ const Player = {
     }
     Sound.gatherTick(this.gatherT);
     const pull = 3 + this.gatherLevel * 3 + Combat.debt * 0.3; // the world is pulled toward the blade
-    // (Settings → Charge sparks follow the sword, off by default: toward the low iai grip as it settles; same sparks, same random calls)
-    const focus = Settings.get('chargeFocus') && (this.gatherForm === 'release' || this.gatherForm === 'thunder') ? clamp01(Settings.get('motionFx')) * Ease.outCubic(clamp01(this.gatherT / 0.3)) : 0;
-    const pullX = lerp(this.x, this.J.haR.x, focus), pullY = lerp(this.y + 1.1, this.J.haR.y, focus), pullZ = lerp(this.z, this.J.haR.z, focus);
+    const pullX = this.x, pullY = this.y + 1.1, pullZ = this.z;
     for (let i = 0; i < pull * dtReal * 20; i++) {
       const a = rand(0, TAU), b = rand(-0.6, 0.9), rr = rand(2.5, 6 + this.gatherLevel);
       const px = this.x + Math.cos(a) * rr, py = this.y + 1.1 + b * rr * 0.5, pz = this.z + Math.sin(a) * rr;
