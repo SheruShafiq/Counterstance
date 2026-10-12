@@ -12,7 +12,7 @@ const out = process.argv[2] || path.join(HERE, 'out', 'music.wav'), SR = 48000, 
 let src = fs.readFileSync(JS('music.js'), 'utf8');
 if (src.split('  const mk = {};').length !== 2) throw new Error('music.js changed: update the hook');
 src = src.replace('  const mk = {};', '  const mk = {};\n' + fs.readFileSync(path.join(HERE, 'music_trailer.js'), 'utf8'));
-const browser = await pw.chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+const browser = await pw.chromium.launch({ args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
 const page = await browser.newPage(); page.on('pageerror', (e) => console.log('pageerror', e.message));
 await page.setContent('<!doctype html><title>m</title>');
 await page.addScriptTag({ path: JS('util.js') }); await page.addScriptTag({ content: src });

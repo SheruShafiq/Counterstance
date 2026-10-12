@@ -21,7 +21,7 @@ if (audio.includes('_render,')) { /* audio.js has its own _render since 2026-10-
 else if (audio.split('  async function _measure(fn, seconds = 2) {').length !== 2 || audio.split('    init, _force, _measure,').length !== 2) throw new Error('audio.js changed: update the hook');
 else audio = audio.replace('  async function _measure(fn, seconds = 2) {', hook + '  async function _measure(fn, seconds = 2) {').replace('    init, _force, _measure,', '    init, _force, _measure, _render,');
 const list = JSON.parse(fs.readFileSync(process.argv[2] || 'sounds.json', 'utf8')); // [[name, code, seconds], ...]
-const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+const browser = await chromium.launch({ args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
 const page = await browser.newPage(); page.on('pageerror', (e) => console.log('pageerror', e.message)); page.on('console', (m) => { if (m.type() === 'error') console.log('console', m.text()); });
 await page.setContent('<!doctype html><title>s</title>');
 await page.addScriptTag({ content: "window.Settings = { get: (k) => ({ volume: 1, sfxVol: 1, musicVol: 1 }[k] ?? 1), set() {} };" });

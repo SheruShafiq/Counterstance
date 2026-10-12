@@ -14,7 +14,7 @@ const server = http.createServer((req, res) => { const p = path.join(ROOT, decod
   res.setHeader('Content-Type', TYPES[path.extname(p)] || 'application/octet-stream'); fs.createReadStream(p).pipe(res); });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const pw = await import(path.join(ROOT, 'node_modules', 'playwright', 'index.mjs')).catch(() => import('playwright'));
-const br = await pw.chromium.launch({ headless: true, args: ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=metal'] }), pg = await br.newPage({ viewport: { width: 1600, height: 900 } });
+const br = await pw.chromium.launch({ headless: true, args: ['--mute-audio', '--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=metal'] }), pg = await br.newPage({ viewport: { width: 1600, height: 900 } });
 const errs = []; pg.on('pageerror', (e) => errs.push(e.message)); pg.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
 await pg.goto(`http://127.0.0.1:${server.address().port}/${rel}`); await pg.waitForFunction(() => window.__ready, null, { timeout: 60000 });
 const views = await pg.evaluate(() => Object.keys(window.VIEWS)), out = [];

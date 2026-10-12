@@ -28,6 +28,10 @@ export function playwright() {
 // cursor"), the headless shell doesn't.
 let fellBack = false;
 async function launchBrowser(pw, opts) {
+  // Muted: a headless run played the game's rain and ambience through the user's headphones while they worked (the user,
+  // 2026-10-12: "Everytime you are working in the bg on the game I keep hearing the rain/ambience in my headphones"). Only the
+  // speakers go quiet: the AudioContext still runs, and the sound lab renders offline. HEAR=1 to listen on purpose.
+  if (!process.env.HEAR) opts = { ...opts, args: [...(opts.args || []), '--mute-audio'] };
   try { return await pw.chromium.launch(opts); }
   catch (e) {
     if (!/Executable doesn't exist|playwright install/i.test(String(e.message))) throw e;

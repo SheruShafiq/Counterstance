@@ -6,7 +6,7 @@ import fs from 'fs';
 const req = createRequire(import.meta.url); let pw; try { pw = req('playwright'); } catch { pw = createRequire(process.env.PLAYWRIGHT_DIR || '/opt/node22/lib/node_modules/')('playwright'); }
 const { chromium } = pw, JS = (f) => fileURLToPath(new URL(`../../js/${f}`, import.meta.url));
 const name = process.argv[2] || 'theEnd', out = process.argv[3] || `${name}.f32`, STEP = +(process.argv[4] || 12), PRE = 5, SR = 44100;
-const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+const browser = await chromium.launch({ args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
 const page = await browser.newPage();
 page.on('pageerror', (e) => console.log('pageerror', e.message));
 await page.setContent('<!doctype html><title>m</title>');
