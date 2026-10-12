@@ -21,11 +21,50 @@ motion between frames). These show the same things as text and plain pictures. U
 | An effect | `node dev/tools/run.mjs dev/scenarios/fx-booth.js --arg fx=heavy` (or `--arg code="FX.burst(...)"`) | the effect alone on black, every frame in one time-coded image, a 1 m bar; the screen in numbers every 4 frames | ~5 s, ~700 image tokens |
 | What a frame shows | `node dev/tools/frame-metrics.mjs dev/shots/x.png` | mean light, % lit, % clipped, % near black, the tint of the darks, the hues of the brights | instant |
 | A sound | `node dev/lab/report.mjs sound "Sound.parry({})"` | loudness in LUFS (and on a phone model), the start at 1 ms (click, then build), energy by band, a spectrogram | ~2 s, ~400 tokens |
+| Can you hear it in a fight | `node dev/lab/report.mjs mask "hit;;parry"`, `... bed`, `... sheet [regex]` (2026-10-12, below) | each sound's margin over a busy fight in its own band, laptop and a simulated phone, with the fight bed off, low and full; the flags (mostly bass, nothing above 150 Hz, a soft-starting hit, a riser that doesn't build); the fight bed's own audibility and how alike the fight's sounds are; a contact sheet of every sound, classic beside new | ~1 s a sound; the sheet ~5 min |
 | The camera | `node dev/tools/run.mjs dev/scenarios/cam-trace.js --swiftshader` | one line per moment of a fight: yaw drift with no input (rule 5), shake, punch, FOV, distance, who covers whom | ~10 s, <1k tokens |
 | The phone | `node dev/tools/run.mjs dev/scenarios/phone.js --size 852x393 --screenshot phone` | the whole page as the player sees it, touch buttons included (`__shot` can't see HTML) | ~5 s |
 | Safari's engine (the iPhone's) | add `--webkit` to `dev/check.mjs` or any `run.mjs` scenario (once: `npx playwright install webkit`) | the same checks and frames in desktop WebKit, for what Chromium hides; co-op is skipped there (no local link without STUN) | as Chromium |
 | A refactor changed nothing | `node dev/tools/run.mjs dev/scenarios/fingerprint.js` before and after | one hash per segment of a fixed script for both heroes | ~10 s |
 | Everything works | `node dev/check.mjs` | syntax, the boot list, the build, the clips, code hidden in comments, the feedback ledger, ~35 game checks headless, both co-op scripts over a real link, the baseline | ~30 s |
+
+## Can you hear it: masking, the phone, the contact sheet (2026-10-12, CS-230)
+
+The user, 2026-10-10 (FB-517): "I don't know what fight bed is doing, I can't tell... It's all the same." A sound measured alone says
+nothing about whether it reads in a fight. `dev/lab/mask.js` (driven by `dev/lab/report.mjs`) renders a sound through the game's whole
+chain and puts it over a **bed**: a seeded, busy fight of our own sounds (`FIGHT`: the hero swinging, hitting, stepping, dashing, three
+enemies stepping, swinging, being hit, blocking, a tell, a parry, a kill; about two hero actions and one enemy action a second; `--busy`
+scales it), the fight bed at off, low or full, and music if one is given (`--music file.mp3 --music-db -14`: a fight has none today;
+Music holds only the prologue's lullabies). The method is borrowed from opus-sound-layer (MIT, a video-SFX tool built on recorded samples,
+so none of its code or samples: rule 9).
+
+- **The margin**: per octave band (63 Hz to 16 kHz), the sound's loudest 100 ms against the bed's typical moment (its 75th percentile
+  frame), in dB. Its own bands are those within 12 dB of its strongest; the margin is the best of them ("it pokes out somewhere").
+- **The bar** (`BAR`): +3 dB for an everyday sound, +6 for a big hit (`KIND` sorts the names), and a detail (steps, cloth, ticks) is
+  flagged only past 10 dB under the fight. Why: opus-sound-layer uses 1.5 dB a band and 3 for big hits. An octave is wider than the ear's
+  critical band, so a sound narrower than its octave is clearer than our figure (the numbers are conservative), but a fight sound has to
+  read, not just be detectable. Calibrated on what the user said: the approved parry, the dive and the level-one Counter clear the
+  fight by +23 to +25 dB; the swing the user approved but called "a bit too quite?" in game sits at +1.4. The bar sits between.
+- **The phone**: a 4th-order high-pass at 400 Hz and a roll-off from 10 kHz (`PHONE`), applied to the sound and the bed, and the
+  margins again; on the phone a sound's own bands are still judged against its laptop strongest, so the crumbs of a bass sound don't
+  count ("gone on a phone"). The game's own phone help (the exciter in `buildGraph`: the subs near 70 Hz driven into
+  160-900 Hz harmonics, on touch screens only) is added before the speaker. A model, not a measured iPhone; stricter than audio-analysis's 200 Hz `lufsPhone`, which stays as it was.
+- **The flags**: mostly bass (over 50% under 150 Hz), no body above 150 Hz (under 10%), a phone loses more than 10 dB, a hit with a
+  soft start (no click within 5 ms and over 15 ms to its peak), a riser that doesn't build (its last third under 3 dB over its first).
+- **Commands**: `mask "a;;b"` (each sound with the fight bed off, low, full; classic and new where they differ); `bed` (Q154: the fight
+  bed's typical moment against the fight's, per band, what it adds, and how alike the fight's sounds are in shape); `sheet [regex]`
+  (every name in the `SFX` registry, the deep takes and `EXTRA`, one tile each set: envelope over spectrogram, the margins and flags,
+  green, amber (flagged) or red (under its bar) → `dev/shots/mask_sheet_N.png` and `dev/shots/mask_table.md`).
+- **Extending it**: everything is a table at the top of mask.js: `BAR`, `KIND`, `FIGHT` (the bed's events), `EXTRA` (calls the registry
+  doesn't name, heavier versions, a registry name's arguments), `PHONE`, `BANDS`.
+- **Two hooks in js/audio.js**: `Sound._deepOff(name, o)` and `Sound._bedOff(mode, E)` play a deep take and the fight bed into an offline
+  render at the levels the game gives them (the game's own `deepPlay` and `bedAdd` refuse offline contexts).
+- **The pre-roll (a bug this found)**: an offline render's master compressor starts clamped; a sound made on the render's first sample
+  lost up to 26 dB in its first 20 ms. `Sound._render` now starts the sound 0.25 s in and returns the buffer from there (`preroll: 0`
+  is the old way). Every number measured through `_render` before 2026-10-12 understated a sharp sound's start, including the deep
+  sounds' level matching of 2026-10-09 (dev/sound/booth.html measured the refs that way): QUESTIONS 157.
+- **Not modelled**: the rain and the ambience under a fight, the partner's sounds in co-op, the parry's dip and the hush ducking the
+  bed (each piece is rendered through the chain on its own and summed, so the compressor never reacts to both at once).
 
 **The browser pane (2026-10-06):** look at the game there through the local server, never the deployed site (the user: "Test it local my guy"): `preview_start` with `counterstance-node` (`node dev/serve.mjs 8765`, dev/serve.py's twin: no cache, `/shot`, `/lab`). The python3 config can't start from the pane (Xcode's python3 may not read ~/Documents); the first Node launch waits on macOS's Documents prompt. `#viewer` in the address opens the model viewer.
 

@@ -34,7 +34,7 @@ const RECIPES = {
   ],
   'empty': [],
 };
-const INTERNAL = new Set(['init', '_force', '_measure', '_render', '_kit', 'setPulse', 'setMuted', 'setVolume', 'now', 'muffle', 'unmuffle', 'hush', 'tickAmbience', 'musicIn', 'setAmbience', 'dip']);
+const INTERNAL = new Set(['init', '_force', '_measure', '_render', '_renderTimeline', '_deepOff', '_bedOff', '_kit', 'setPulse', 'setMuted', 'setVolume', 'now', 'muffle', 'unmuffle', 'hush', 'tickAmbience', 'musicIn', 'setAmbience', 'dip']);
 // arguments worth trying first for sounds that want them (anything else: type your own)
 const ARGS = { parry: '{ heavy: false }', block: '{ heavy: true }', swing: '{ power: 1 }', slashHit: '{ power: 1 }', cut: '0, 1', thunder: '{ near: true }', land: '{ h: 6 }', dragonCrash: '1', releaseLevel: '3', tierUp: '2' };
 

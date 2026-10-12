@@ -114,7 +114,7 @@ too. Look with these first; the beauty frame is the last check, not the first. (
 | a body or an outfit | `node dev/tools/run.mjs dev/scenarios/model-sheet.js --arg hero=vee` | ~10 s |
 | an effect | `node dev/tools/run.mjs dev/scenarios/fx-booth.js --arg fx=heavy` | ~5 s |
 | the look of a frame | `node dev/tools/frame-metrics.mjs dev/shots/<file>.png` | instant |
-| a sound | `node dev/lab/report.mjs sound "Sound.parry({})"` (loudness in LUFS, the start at 1 ms, a spectrogram) | ~2 s |
+| a sound | `node dev/lab/report.mjs sound "Sound.parry({})"` (LUFS, the start at 1 ms, a spectrogram); `... mask "hit"` (heard in a fight? on a phone?) | ~2 s |
 | a gait, a stance, a jump (procedural moves) | `node dev/tools/run.mjs dev/scenarios/moves.js --arg hero=clyde --arg xray=1` (sticks of live play from the side, the front and above, the feet's trails; frames of each move) | ~30 s |
 | the camera | `node dev/tools/run.mjs dev/scenarios/cam-trace.js --swiftshader` | ~10 s |
 | the phone | `node dev/tools/run.mjs dev/scenarios/phone.js --size 852x393 --screenshot phone` | ~5 s |

@@ -19,10 +19,40 @@ Everything not yet decided, after the answers of 2026-09-25. Answered questions 
 150. **The heroes, redesigned from the canon** (2026-10-06, the user: "he needs to look like how he's presented in the story, same for Vee ... neither of their attires, look and feel match whatever Humanity is upto in the Seven thousandth era"). What the canon gives: 7755, Tombaugh on Pluto (a faded honeymoon town, always night, neon over bare buildings); everyone in a suit with a fusion micro-reactor and thrusters; their trade (Clyde the tech man: firmware, rigs, firearms, hand-made rounds, an implant garage; Vee the salvage cutter: strips dead resorts, hauls, her sword was her cutting tool); implants (red eyes in combat, blue when hacked); a VR overlay painting the world. Four directions, pitched in chat: **(a) the suit and the trade**: a fitted powered undersuit (the reactor on the spine, thruster vents) with their work gear on top; **(b) the wedding night**: their going-out clothes over the suits, burned and torn away chapter by chapter until the suit is all that's left; **(c) the overlay and the real thing**: what everyone sees is a VR-painted outfit, and on every parry's lights-out the overlay drops to show the bare suit; **(d) Pluto workwear**: heavy, insulated, practical layers for the coldest place people live. They combine (a is the base the others dress). Which, and any references you love for the far future?
 
 
+157. **The fight's sounds all sit in one band, and some don't come through** (2026-10-12, CS-230, FB-517: "It's all the same.")
+    Measured with the new masking check (`node dev/lab/report.mjs mask`, `... sheet`: each sound over a busy fight, laptop and a
+    simulated phone; docs/guide/testing.md, "Can you hear it"). Nothing changed yet: these are options.
+    - **Why it's all the same:** 11 of the fight's 16 sounds put their weight at 63 Hz with nearly the same shape (alike 0.94-0.99 out
+      of 1: the hit and the block 0.99, the enemy's death and the landing 0.99). Only the swings (1 kHz), the parry and the tell (4 kHz)
+      and the enemies' steps (500 Hz) stand apart, and those are the ones you can tell apart. On a phone the 63 Hz band is gone, so the
+      hit, the block, the kill and the enemy's death all shrink into the same leftover.
+    - **Buried in a fight on a laptop:** the enemy's swing (14 dB under the fight: you hear an attack coming only by its glint, +9),
+      the enemy being hit (-1), the landing (-0.6), the kill (+2.5, gone on a phone), the enemy's block (+2.7), and the sword's swing
+      (+1.5; you approved its air and called it "a bit too quite?" in game).
+    - **Why the swing is quiet (a measuring bug, fixed):** the offline render the Lab and the booth use started every sound on a
+      compressor that hadn't settled, which shaved up to 26 dB off a sound's first 20 ms. The new sounds of 2026-10-09 were level-matched
+      on those numbers: in game today the deep hit plays 6 dB under the hit it replaced (meant: equal) and the swing 1.4 dB under
+      today's (meant: 5 dB over). The measuring is fixed; the levels aren't touched.
+    - **Lost on a phone:** every big blast (the shotgun's boost and jump, the howitzer, the cannon, the Sun Gun, the God thunder and
+      landing, the collapse, the dive's impact) is 92-98% under 150 Hz and nothing of its main body survives a phone speaker (CS-112).
+    Options, any mix: **(a)** re-match the deep sounds' levels with the fixed measuring (the swing and the hit up about 6 dB; your
+    approved sounds, only louder, as meant); **(b)** give each of the 63 Hz family its own band on top of its low end (the block a
+    steel ring at 2-3 kHz, the kill a bright tick, the death a long tail, the landing a scuff at 500 Hz-1 kHz), so they differ in shape,
+    not just level; **(c)** the enemy's swing up 10-14 dB, or brighter, so an attack is heard coming (or keep the glint as the only
+    tell, on purpose); **(d)** for phones, a mid "body" (400 Hz-2 kHz) under every big blast, louder on a touch screen. My pick: (a)
+    first (it's what was intended), then (b) for the hit and the block, one at a time, in the booth. Which?
+
 155. **The prologue's grown-ups: proper bodies?** (2026-10-10, CS-030) The parents (birth, the pews) and the priest are the old ink stand-ins: lit from behind they read as silhouettes, but beside the heroes' bodies they look like mannequins. Make them real bodies in the heroes' style (four parents and the priest: a body pass of its own), or keep them as silhouettes? My pick: real bodies, after you've played the montage once and the scenes are settled.
 156. **Clyde at fourteen fights with his shotgun** (2026-10-10, CS-030): the robot fight runs on the real Player, so the teenage Clyde has his whole kit. Keep it ("a rig he built", started early), or give him a smaller first version of it for this one fight? My pick: keep it for now; a younger gun is a model and a moveset of its own.
 
 154. **The fight bed: remove it, or a version you can hear?** (2026-10-10, CS-228, FB-517: "I don't know what fight bed is doing, I can't tell... It's all the same.") It's a quiet layer under fights (a low rumble, embers, air), rising with the fight and ducking under every glint. On laptop speakers most of its low end is gone, and at Low and Full it sits 16 and 10 dB under a hit. Either (a) **remove it** (recommended: if you can't tell, it isn't earning its place, and every extra layer is more for the audio thread when a fight is busy), or (b) a clearly audible version (brighter, louder) to judge in a fight.
+    **Measured 2026-10-12 (CS-230, `node dev/lab/report.mjs bed`): you can't hear it in a fight, on any speaker.** Over a busy fight
+    (the hero and three enemies, about three actions a second), the bed's typical moment sits under the fight's typical moment in
+    every band: at Low by 14 to 31 dB, at Full by 8 to 25 dB (its loudest band 63 Hz, the one every hit already fills). Switched on,
+    it changes the fight by at most 0.9 dB in any band; on the simulated phone the same. Your ear was right. **My recommendation is
+    still (a), remove it.** A version you could hear would have to come up about 15 dB at Full, into the band where the hits live,
+    and would mask them more (see 157: they already share it). If you want what it was for (the fight never dropping to silence),
+    the better tool is the fight's own sounds holding on longer, not a layer under them.
 
 153. **Answered 2026-10-09: (a), with Fable as a second designer** ("Yes please, a, rebuild it, and I request to involve a Fable instance of sub agent"). **The sounds are beeps: how to rebuild them** (2026-10-09, CS-228, FB-505). Measured (each sound rendered, the energy the ear hears above 150 Hz): half of each set is mostly a handful of clean tones (the classic set 56 of 164 sounds, the rebuilt set 75), about 40 of them a tone sliding over an octave (the "poom", the "pew"); the everyday ones (`ui`, `stagger`, `block`, `chargeTick`, `death`, `tierUp`, `hurt`) are 83-100%. The cause is the kit: every sound is three to six calls to the same ten primitives; a material is 4-6 modes (struck steel has dozens, stone is dense enough to be noise); every contact is the same 96-sample click; weight is a sine sub sliding down. Two ways: **(a)** rebuild the kit as deep synthesis, rendered offline into the takes the cache already plays (dense modal bodies, contact-shaped excitation, granular debris and cloth, weight from dense low-mids and air instead of sliding sines, five or six layers each changing over time), proven first on four everyday sounds (a sword through air, a blade into a body, a heavy landing, an enemy dying) against both sets; **(b)** loosen rule 9 for raw material (recorded CC0 or generated), designed and layered here: the highest ceiling, but the game stops being all code. Recommended: (a), with (b) only if (a) can't get there.
 

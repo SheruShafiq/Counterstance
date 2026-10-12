@@ -745,6 +745,18 @@ check('sfx', async () => {
   return { ok: !bad.length, data: { sounds: names.length }, detail: `${names.length} actions × New and Classic` + (bad.length ? ' · ' + bad.slice(0, 6).join(', ') : ', all play') };
 });
 
+// ── An offline render hears a sound's start (CS-230, 2026-10-12): the master compressor of an offline render starts clamped, and a sound
+// made on its first sample lost up to 26 dB in its first 20 ms; every Lab number and the deep sounds' level matching of 10-09 were taken
+// that way. _render now pre-rolls: the deep hit through it must match the same hit half a second into a render, its start included ──
+check('renderStart', async () => {
+  const K = (b, from, n) => { const L = b.getChannelData(0), R = b.getChannelData(1), a = Math.round(from * b.sampleRate); let s = 0; for (let i = a; i < a + Math.round(n * b.sampleRate); i++) s += ((L[i] + R[i]) / 2) ** 2; return 10 * Math.log10(s + 1e-20); };
+  const a = await Sound._render(() => Sound._deepOff('hit', {}), 1), b = (await Sound._renderTimeline([[0.5, () => Sound._deepOff('hit', {})]], 1.5)).buf;
+  const t0 = 128 * Math.round(0.5 * 44100 / 128) / 44100, // (the timeline's moments fall on 128-sample steps)
+     all = K(a, 0, 0.8) - K(b, t0, 0.8), start = K(a, 0, 0.02) - K(b, t0, 0.02), bed = await Sound._render(() => Sound._bedOff('low', 1), 0.5);
+  const ok = Math.abs(all) < 1 && Math.abs(start) < 1.5 && K(bed, 0.1, 0.3) > -90;
+  return { ok, detail: `the deep hit through _render against the same hit 0.5 s in: whole ${all.toFixed(2)} dB, first 20 ms ${start.toFixed(2)} dB; the fight bed hook ${K(bed, 0.1, 0.3) > -90 ? 'plays' : 'SILENT'}` };
+});
+
 // ── No sound spam (CS-228, 2026-10-10; the user: "yes do a spam check, cuz audio still cuts out quite often when too much is happening";
 // 2026-10-09 a grip flip fired 'swordFlick' ~30 times a second, an evening's screech). A busy fight, enemies attacking, as Vee, as Vee
 // with her motion pass, as Clyde: no one-shot sound more than 20 times in any second of game time (the busiest on 2026-10-10: 14), and

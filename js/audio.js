@@ -122,14 +122,24 @@ const Sound = (() => {
   // Test hook: render a sound offline and report its level (peak / RMS in dBFS)
   // Test hooks: render a sound offline through the whole chain. _render returns the AudioBuffer (the Sound Lab, dev/lab/,
   // draws and plays it; dev/refs-analysis/render_sounds.mjs saves it); _measure returns its levels. Neither changes a sound.
-  async function _render(fn, seconds = 2, { rate = 44100, raw = false } = {}) { // raw: the master's compressor and limiter left out
+  // (the pre-roll, 2026-10-12, CS-230: an offline render's master compressor starts clamped, so a sound made on the render's first sample
+  // lost up to 26 dB in its first 20 ms: through this hook today's swing measured 20 dB under itself and the deep hit 6 dB under today's,
+  // and the new sounds of 2026-10-09 were level-matched on those numbers. The sound now starts `preroll` seconds in, on a settled chain,
+  // and the buffer returned starts there; preroll 0 is the old behaviour)
+  async function _render(fn, seconds = 2, { rate = 44100, raw = false, preroll = 0.25 } = {}) { // raw: the master's compressor and limiter left out
     const saved = { ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force };
-    ctx = new OfflineAudioContext(2, Math.ceil(rate * seconds), rate);
-    buildGraph(); started = true; force = true;
+    const k = Math.round(preroll * rate / 128) * 128, off = new OfflineAudioContext(2, Math.ceil(rate * seconds) + k, rate);
+    ctx = off; buildGraph(); started = true; force = true;
     if (raw) { duck.disconnect(); duck.connect(ctx.destination); }
-    const off = ctx;
-    try { fn(); } finally { ({ ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force } = saved); }
-    return off.startRendering(); // the game's own graph is back before the render runs, so a live sound can't land in it
+    const offG = { ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force };
+    const put = (g) => ({ ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force } = g);
+    put(saved); // the game's own graph is back while the render runs, so a live sound can't land in it
+    const go = () => { put(offG); try { fn(); } finally { put(saved); } };
+    if (!k) { go(); return off.startRendering(); }
+    let err = null; off.suspend(k / rate).then(() => { try { go(); } catch (e) { err = e; } off.resume(); }); // (a sound that throws still lets the render finish; the error is thrown after)
+    const full = await off.startRendering(); if (err) throw err; const b = new AudioBuffer({ numberOfChannels: 2, length: full.length - k, sampleRate: rate });
+    for (let ch = 0; ch < 2; ch++) b.copyToChannel(full.getChannelData(ch).subarray(k), ch);
+    return b;
   }
   async function _measure(fn, seconds = 2) {
     const buf = await _render(fn, seconds);
@@ -2549,6 +2559,19 @@ const Sound = (() => {
     const idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 600 }) : setTimeout(f, 60)); bedBusy = true;
     idle(() => { const a = mk('bed_low'); idle(() => { if (!bedLoops) bedLoops = [a, mk('bed_air')]; bedBusy = false; }); });
   }
+  // (test hooks, 2026-10-12, for dev/lab/mask.js: a deep take, and the fight bed at a mode and an energy, played into whatever context is
+  // current (an offline render's too) at the level deepPlay and bedAdd give them. They change no sound; nothing in the game calls them)
+  const offTakes = new Map(), offTake = (recipe, take, o) => { const k = `${recipe}|${take}|${JSON.stringify(o)}|${ctx.sampleRate}`; let c = offTakes.get(k); if (!c) offTakes.set(k, (c = Deep.render(recipe, take, o, ctx.sampleRate))); return c; };
+  function _deepOff(name, o = {}, take = 0) {
+    const D = DEEP[name]; if (!D || D.loop || typeof Deep === 'undefined') return false; const vi = D.pick(o), V = D.vs[vi], recipe = D.own || `${deepSet()}_${DEEP_NAME[name]}`; if (!Deep.DEFS[recipe]) return false;
+    const c = offTake(recipe, take % V.n, V.o), src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = Deep.toBuffer(ctx, c); if (D.rate) src.playbackRate.value = D.rate(o);
+    g.gain.value = D.ref(vi) / Math.max(1e-6, Deep.loudK(c.L, c.R)) * (D.k ? D.k(o) : 1); src.connect(g); g.connect(out(D.world ? 'world' : 'sfx', o.pan || 0)); src.start(now() + (D.at ? D.at(o) : 0)); return true;
+  }
+  function _bedOff(mode, E = 1) {
+    if (!BED_DB[mode] || typeof Deep === 'undefined' || !Deep.DEFS.bed_low) return false; const top = Math.pow(10, BED_DB[mode] / 20) * Math.pow(E, 0.7);
+    ['bed_low', 'bed_air'].forEach((n, i) => { const c = offTake(n, 0, {}), s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = Deep.toBuffer(ctx, c); s.loop = true;
+      g.gain.value = [1, 0.6][i] * 0.0224 / Math.max(1e-6, Deep.loudK(c.L, c.R)) * top; s.connect(g); g.connect(out('world', 0)); s.start(now(), 0); }); return true;
+  }
   function bedStop() { if (!bed) return; const t = now(); for (const s of bed.srcs) { try { s.stop(t + 0.05); } catch (e) { /* stopped */ } } bed = null; clearInterval(bedTimer); }
   function bedAdd(k) {
     const m = bedMode(); if (m === 'off') { bedStop(); return; } if (!ctx || ctx instanceof OfflineAudioContext || bakeCap) return; if (!bedLoops) { bedPrepare(); return; }
@@ -2626,7 +2649,7 @@ const Sound = (() => {
     renderTake: (recipe, take = 0, o = {}) => new Promise((res, rej) => { if (!ctx || typeof Deep === 'undefined' || !Deep.DEFS[recipe]) return rej(new Error('no such take: ' + recipe));
       if (!deepRender(recipe, take, o, res, () => rej(new Error('render failed: ' + recipe)))) { const c = Deep.render(recipe, take, o, ctx.sampleRate); res({ b: Deep.toBuffer(ctx, c), loud: Deep.loudK(c.L, c.R) }); } }),
     uiOut: () => (ctx ? out('sfx', 0) : null), pulseClock: () => ({ beat: BEAT, step: stepN, at: nextStep, tier: pulseTier }),
-    init, deepPrepare, bedPrepare, get bedStats() { return { ready: !!bedLoops, on: !!bed, energy: +bedNow(now()).toFixed(3) }; }, get deepStats() { let ready = 0; for (const T of deepTakes.values()) ready += T.length; return { ready, queued: deepQ.length + [...deepPend.values()].reduce((a, b) => a + b, 0), worker: !!deepW, played: { ...deepN } }; }, _force, _measure, _render, _renderTimeline, _kit, bakeStats, _bakeList, _takes, prebake, GUN_SOUNDS, FIGHT_SOUNDS, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, setVolume, now,
+    init, deepPrepare, bedPrepare, get bedStats() { return { ready: !!bedLoops, on: !!bed, energy: +bedNow(now()).toFixed(3) }; }, get deepStats() { let ready = 0; for (const T of deepTakes.values()) ready += T.length; return { ready, queued: deepQ.length + [...deepPend.values()].reduce((a, b) => a + b, 0), worker: !!deepW, played: { ...deepN } }; }, _force, _measure, _render, _renderTimeline, _kit, _deepOff, _bedOff, get DEEP() { return DEEP; }, bakeStats, _bakeList, _takes, prebake, GUN_SOUNDS, FIGHT_SOUNDS, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, setVolume, now,
     muffle, unmuffle, hush, tickAmbience, taiko, restoreMix, guard, get restores() { return restores; }, get stalls() { return stalls; }, get heals() { return heals; }, _healMaster: () => healMaster(),
     parry, whiff, rust, block, swing, slashHit, chargeTick, iaiRelease, delayedCut, mercyCut, mercyRelease, mercyFall, brutalTear, wheelGround, waveRoll,
     hurt, breakCharge, death, glint, enemySwing: hotFn('enemySwing', enemySwing), gunshot, barrageCharge, reflect, enemyHit: hotFn('enemyHit', enemyHit), stagger, enemyDeath: hotFn('enemyDeath', enemyDeath),
