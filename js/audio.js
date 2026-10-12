@@ -2496,6 +2496,13 @@ const Sound = (() => {
     bodyLand: { own: 'f_bodyLand', always: true, world: true, vs: [{ o: { k: 0.3 }, n: 2 }, { o: { k: 0.8 }, n: 2 }], pick: (o) => ((o.k ?? 0.5) < 0.55 ? 0 : 1), ref: () => 0.04007 },
     wheelHit: { own: 'f_wheelHit', always: true, vs: [{ o: { power: 0.8 }, n: 3 }, { o: { power: 2 }, n: 2 }], pick: (o) => ((o.power || 1) >= 1.5 ? 1 : 0), ref: (v) => (v ? 0.03972 : 0.01798) },
   };
+  // (the levels, re-matched 2026-10-12, CS-230: pause → Try options → "Sound levels". The refs above were matched on offline renders that
+  // shaved a sound's start, up to 26 dB off its first 20 ms, so the shorter the sound the quieter it came out against the one it
+  // replaced (the steps 19 dB, the hit 6). dB per variant, measured by `node dev/lab/report.mjs levels` (each against the sound it
+  // replaced, through the chain on a settled compressor; the swing 5 dB over its old one, as meant). Vee's own aren't in it (nothing
+  // came before them); the fight bed follows the hit, its level being set against a hit's)
+  const LEVEL_FIX = { swing: [6.4, 6.2, 6.4, 6.4, 6.7], hit: [5.9, 3.2], land: [14.6, 14.5, 14.1], enemyDeath: [-2.5], enemySwing: [10.3, 6.4], enemyHit: [17.9], enemyBlock: [12.1], stagger: [1.7], glintEnemy: [9.6, 3.2], step: [19.6, 19], jump: [14.9], doubleJump: [9.7], dash: [7.9], wallKick: [6.2], wallKickOff: [7], kneeHurt: [9, 10.1], block: [6.9, 5.9], rust: [19.7], hurt: [4.3, 2.8], death: [3.3], killConfirm: [18.9], bodyLand: [2.4, 2.3], wheelHit: [8, 2.4] };
+  const levelFix = (name, vi) => { const f = typeof Variant !== 'undefined' && Variant.defs.soundLevels && Variant.get('soundLevels') === 'fixed' && LEVEL_FIX[name]; return f ? Math.pow(10, (f[vi] ?? f[0]) / 20) : 1; };
   const DEEP_NAME = { swing: 'swing', hit: 'hit', land: 'land', enemyDeath: 'death' }, deepTakes = new Map(), deepLast = new Map(), deepN = {}, deepWant = new Set(), deepVoices = new Map(), deepLastT = new Map(); let deepQ = [], deepBusy = false;
   // Vee's own are rendered ahead when her motion pass is on (Try options), otherwise on their first call (that one call silent)
   const veeOn = () => typeof Variant !== 'undefined' && !!Variant.defs.veeMotion && Variant.get('veeMotion') !== 'off';
@@ -2541,7 +2548,7 @@ const Sound = (() => {
     const vi = D.pick(o), T = deepTakes.get(`${set}|${name}|${vi}`); if (!T || !T.length) { if (D.own) deepWant.add(name); deepPrepare(); return false; }
     { const t0 = now(), V = (deepVoices.get(name) || []).filter((e) => e > t0), R = (deepLastT.get(name) || []).filter((s) => t0 - s < 0.04); if (V.length >= 6 || R.length >= 3) return true; R.push(t0); deepLastT.set(name, R); deepVoices.set(name, V); } // (three of a name in any 40 ms: a wheel through three at once is three sounds)
     const key = `${set}|${name}|${vi}`; let i = Math.floor(crand(0, T.length)); if (T.length > 1 && i === deepLast.get(key)) i = (i + 1) % T.length; deepLast.set(key, i); // (never the same take twice running)
-    const tk = T[i], src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = tk.b; if (D.rate) src.playbackRate.value = D.rate(o); g.gain.value = D.ref(vi) / Math.max(1e-6, tk.loud) * (D.k ? D.k(o) : 1);
+    const tk = T[i], src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = tk.b; if (D.rate) src.playbackRate.value = D.rate(o); g.gain.value = D.ref(vi) / Math.max(1e-6, tk.loud) * (D.k ? D.k(o) : 1) * levelFix(name, vi);
     src.connect(g); g.connect(out(D.world ? 'world' : 'sfx', o.pan || 0)); src.start(now() + (D.at ? D.at(o) : 0)); deepVoices.get(name).push(now() + tk.b.duration / (D.rate ? D.rate(o) : 1)); deepN[name] = (deepN[name] || 0) + 1; return true;
   }
   // ── the fight bed (CS-228, js/deep-bed.js): pause → Try options → "Fight bed" (off, low, full). The redesigns the user sent never
@@ -2570,12 +2577,12 @@ const Sound = (() => {
   function _deepOff(name, o = {}, take = 0) {
     const D = DEEP[name]; if (!D || D.loop || typeof Deep === 'undefined') return false; const vi = D.pick(o), V = D.vs[vi], recipe = D.own || `${deepSet()}_${DEEP_NAME[name]}`; if (!Deep.DEFS[recipe]) return false;
     const c = offTake(recipe, take % V.n, V.o), src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = Deep.toBuffer(ctx, c); if (D.rate) src.playbackRate.value = D.rate(o);
-    g.gain.value = D.ref(vi) / Math.max(1e-6, Deep.loudK(c.L, c.R)) * (D.k ? D.k(o) : 1); src.connect(g); g.connect(out(D.world ? 'world' : 'sfx', o.pan || 0)); src.start(now() + (D.at ? D.at(o) : 0)); return true;
+    g.gain.value = D.ref(vi) / Math.max(1e-6, Deep.loudK(c.L, c.R)) * (D.k ? D.k(o) : 1) * levelFix(name, vi); src.connect(g); g.connect(out(D.world ? 'world' : 'sfx', o.pan || 0)); src.start(now() + (D.at ? D.at(o) : 0)); return true;
   }
   function _bedOff(mode, E = 1) {
     if (!BED_DB[mode] || typeof Deep === 'undefined' || !Deep.DEFS.bed_low) return false; const top = Math.pow(10, BED_DB[mode] / 20) * Math.pow(E, 0.7);
     ['bed_low', 'bed_air'].forEach((n, i) => { const c = offTake(n, 0, {}), s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = Deep.toBuffer(ctx, c); s.loop = true;
-      g.gain.value = [1, 0.6][i] * 0.0224 / Math.max(1e-6, Deep.loudK(c.L, c.R)) * top; s.connect(g); g.connect(out('world', 0)); s.start(now(), 0); }); return true;
+      g.gain.value = [1, 0.6][i] * 0.0224 * levelFix('hit', 0) / Math.max(1e-6, Deep.loudK(c.L, c.R)) * top; s.connect(g); g.connect(out('world', 0)); s.start(now(), 0); }); return true;
   }
   function bedStop() { if (!bed) return; const t = now(); for (const s of bed.srcs) { try { s.stop(t + 0.05); } catch (e) { /* stopped */ } } bed = null; clearInterval(bedTimer); }
   function bedAdd(k) {
@@ -2583,7 +2590,7 @@ const Sound = (() => {
     const t = now(); bedE = Math.min(1, bedNow(t) + k); bedT = t;
     if (!bed) { // two loops, each matched to a hit's loudness (the air under the low), into the level and the duck, onto the world bus
       const lvl = ctx.createGain(), duck = ctx.createGain(); lvl.gain.value = 0; lvl.connect(duck); duck.connect(out('world', 0));
-      const srcs = bedLoops.map((L, i) => { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = L.b; s.loop = true; g.gain.value = [1, 0.6][i] * 0.0224 / Math.max(1e-6, L.loud); s.connect(g); g.connect(lvl); s.start(t, crand(0, L.b.duration)); return s; });
+      const srcs = bedLoops.map((L, i) => { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = L.b; s.loop = true; g.gain.value = [1, 0.6][i] * 0.0224 * levelFix('hit', 0) / Math.max(1e-6, L.loud); s.connect(g); g.connect(lvl); s.start(t, crand(0, L.b.duration)); return s; });
       bed = { lvl, duck, srcs }; clearInterval(bedTimer); bedTimer = setInterval(() => { if (!bed || bedNow(now()) < 0.01 || bedMode() === 'off') bedStop(); }, 3000); }
     const p = bed.lvl.gain, top = Math.pow(10, BED_DB[m] / 20); p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(top * Math.pow(bedE, 0.7), t + 0.25); p.setTargetAtTime(0, t + 1.5, 1.2);
   }

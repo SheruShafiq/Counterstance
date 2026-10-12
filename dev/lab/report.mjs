@@ -8,6 +8,8 @@
 //   node dev/lab/report.mjs sheet [regex] [opts]              every sound (or those matching): a contact sheet, classic beside new, and a table
 //     opts: --bed off|low|full (the fight bed in the bed, default low) · --busy 1 (the fight's density) · --music file.mp3 [--music-db -14]
 //           · --phone (the phone's numbers raise flags too; off by default since 2026-10-12)
+//           · --try soundLevels=fixed (a Try options row set first; repeat for more)
+//   node dev/lab/report.mjs levels                            every deep sound against the sound it replaced, both settled: the correction each needs
 //   node dev/lab/report.mjs smoke                             every tab driven once (run it after changing the Lab)
 // Several sounds: separate them with ';;'.
 import fs from 'fs';
@@ -43,6 +45,9 @@ try {
     }
   } else if (cmd === 'mask' || cmd === 'bed' || cmd === 'sheet') { // can you hear it (dev/lab/mask.js; docs/guide/testing.md, "Can you hear it")
     const opt = (k, d) => { const i = rest.indexOf('--' + k); return i >= 0 ? rest[i + 1] : d; }, pos = rest.filter((a, i) => !a.startsWith('--') && !(i && rest[i - 1].startsWith('--')));
+    await page.evaluate(() => { if (window.R && R.render) R.render = () => {}; }); // (no drawing: the game's frame in software WebGL starved the renders, ~10 min for a dozen sounds)
+    const tries = rest.flatMap((a, i) => (rest[i - 1] === '--try' ? [a.split('=')] : []));
+    if (tries.length) await page.evaluate((t) => { for (const [id, k] of t) Variant.v[id] = k; }, tries);
     const o = { bed: opt('bed', 'low'), busy: +opt('busy', 1), musicDb: +opt('music-db', -14), phone: rest.includes('--phone') }, mf = opt('music', null);
     const music = mf ? fs.readFileSync(mf).toString('base64') : null;
     const r = await page.evaluate(async ([cmd, pos, o, music]) => {
@@ -99,6 +104,26 @@ try {
       console.log('buried in a fight, the worst:'); for (const x of bad.slice(0, 15)) console.log(say(x));
       if (o.phone) console.log('clear on a laptop, lost on a phone, the worst:'); for (const x of gone.slice(0, 10)) console.log(say(x));
     }
+  } else if (cmd === 'levels') {
+    await page.evaluate(() => { if (window.R && R.render) R.render = () => {}; }); // (CS-230, 2026-10-12: the deep sounds were level-matched on renders that shaved a sound's start; this
+    // measures each against the sound it replaced, both through the whole chain on a settled compressor, and prints the correction.
+    // `OLD` is how the replaced sound is played (classic, the default set); the swing is meant 5 dB over its old one (FB-507))
+    const r = await page.evaluate(async () => {
+      Settings.v.bakeSfx = false; Settings.v.classicSfx = true; Sound._force(true);
+      const say = (n) => (o) => Sound.say(n, o), OLD = { swing: say('swing'), hit: say('hit'), land: (o) => Sound.land(o.v >= 25, o.v), enemyDeath: (o) => Sound.enemyDeath(o),
+        enemySwing: (o) => Sound.enemySwing(o), enemyHit: (o) => Sound.enemyHit(o), enemyBlock: (o) => Sound.enemyBlock({ n: 0, ...o }), stagger: (o) => Sound.stagger(o), glintEnemy: say('glintEnemy'),
+        step: (o) => Sound.step(0, o.heavy || 0), jump: () => Sound.jump(), doubleJump: say('doubleJump'), dash: say('dash'), wallKick: say('wallKick'), wallKickOff: say('wallKickOff'), kneeHurt: say('kneeHurt'),
+        block: (o) => Sound.block(o), rust: () => Sound.rust(), hurt: (o) => Sound.hurt(o), death: () => Sound.death(), killConfirm: (o) => Sound.killConfirm(o), bodyLand: say('bodyLand'), wheelHit: say('wheelHit') };
+      const OVER = { swing: 5 }, K = (b) => 20 * Math.log10(Deep.loudK(b.getChannelData(0), b.getChannelData(1), b.sampleRate) + 1e-9), rows = [];
+      for (const [name, D] of Object.entries(Sound.DEEP)) { if (!OLD[name]) continue;
+        for (let vi = 0; vi < D.vs.length; vi++) { const V = D.vs[vi]; let d = 0, o = 0; const N = 4;
+          for (let t = 0; t < V.n; t++) d += K(await Sound._render(() => Sound._deepOff(name, { ...V.o }, t), 3)) / V.n;
+          // (each at a later moment: some old sounds ignore a call too soon after their last, and every offline render's clock starts at 0)
+          for (let t = 0; t < N; t++) o += K((await Sound._renderTimeline([[0.5 + 0.25 * (vi * N + t), () => OLD[name]({ ...V.o })]], 3.5 + 0.25 * (vi * N + t))).buf) / N;
+          rows.push({ name, vi, o: JSON.stringify(V.o), ref: D.ref(vi), deep: d, old: o, fix: o + (OVER[name] || 0) - d }); } }
+      Sound._force(false); return rows; });
+    for (const x of r) console.log(`${(x.name + ' ' + x.vi).padEnd(15)} ${x.o.padEnd(20)} deep ${x.deep.toFixed(1)} · replaced ${x.old.toFixed(1)} dB → ${x.fix >= 0 ? '+' : ''}${x.fix.toFixed(1)} dB`);
+    console.log('\nas a table (dB per variant):\n' + Object.entries(r.reduce((a, x) => ((a[x.name] ||= []).push(+x.fix.toFixed(1)), a), {})).map(([k, v]) => `${k}: [${v.join(', ')}]`).join(', '));
   } else if (cmd === 'motion') {
     for (const atk of rest.length ? rest : ['s1']) {
       const r = await page.evaluate(async (atk) => { Lab.show('motion'); return LabMotion.report(atk); }, atk);
