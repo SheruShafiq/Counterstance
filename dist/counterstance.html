@@ -795,14 +795,24 @@ const Sound = (() => {
   // Test hook: render a sound offline and report its level (peak / RMS in dBFS)
   // Test hooks: render a sound offline through the whole chain. _render returns the AudioBuffer (the Sound Lab, dev/lab/,
   // draws and plays it; dev/refs-analysis/render_sounds.mjs saves it); _measure returns its levels. Neither changes a sound.
-  async function _render(fn, seconds = 2, { rate = 44100, raw = false } = {}) { // raw: the master's compressor and limiter left out
+  // (the pre-roll, 2026-10-12, CS-230: an offline render's master compressor starts clamped, so a sound made on the render's first sample
+  // lost up to 26 dB in its first 20 ms: through this hook today's swing measured 20 dB under itself and the deep hit 6 dB under today's,
+  // and the new sounds of 2026-10-09 were level-matched on those numbers. The sound now starts `preroll` seconds in, on a settled chain,
+  // and the buffer returned starts there; preroll 0 is the old behaviour)
+  async function _render(fn, seconds = 2, { rate = 44100, raw = false, preroll = 0.25 } = {}) { // raw: the master's compressor and limiter left out
     const saved = { ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force };
-    ctx = new OfflineAudioContext(2, Math.ceil(rate * seconds), rate);
-    buildGraph(); started = true; force = true;
+    const k = Math.round(preroll * rate / 128) * 128, off = new OfflineAudioContext(2, Math.ceil(rate * seconds) + k, rate);
+    ctx = off; buildGraph(); started = true; force = true;
     if (raw) { duck.disconnect(); duck.connect(ctx.destination); }
-    const off = ctx;
-    try { fn(); } finally { ({ ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force } = saved); }
-    return off.startRendering(); // the game's own graph is back before the render runs, so a live sound can't land in it
+    const offG = { ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force };
+    const put = (g) => ({ ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force } = g);
+    put(saved); // the game's own graph is back while the render runs, so a live sound can't land in it
+    const go = () => { put(offG); try { fn(); } finally { put(saved); } };
+    if (!k) { go(); return off.startRendering(); }
+    let err = null; off.suspend(k / rate).then(() => { try { go(); } catch (e) { err = e; } off.resume(); }); // (a sound that throws still lets the render finish; the error is thrown after)
+    const full = await off.startRendering(); if (err) throw err; const b = new AudioBuffer({ numberOfChannels: 2, length: full.length - k, sampleRate: rate });
+    for (let ch = 0; ch < 2; ch++) b.copyToChannel(full.getChannelData(ch).subarray(k), ch);
+    return b;
   }
   async function _measure(fn, seconds = 2) {
     const buf = await _render(fn, seconds);
@@ -3119,6 +3129,11 @@ const Sound = (() => {
     zanshin: { own: 'vee_zanshin', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.012 },
     zanshinBurst: { own: 'vee_zanshinBurst', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.006 },
     rushBurst: { own: 'vee_rushBurst', vs: [{ o: { k: 0.4 }, n: 2 }, { o: { k: 1 }, n: 2 }], pick: (o) => ((o.k ?? 1) < 0.6 ? 0 : 1), ref: (v) => (v ? 0.025 : 0.015) },
+    // (the impale and the knife flurry, the Vee session 2026-10-10: the lunge a strong push; the drills under a hit, rising, the last the
+    // heaviest; the knife's whips under the katana's swing (0.014), the falling backhand the heaviest)
+    impaleLunge: { own: 'vee_impaleLunge', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.02 },
+    impaleDrill: { own: 'vee_impaleDrill', vs: [1, 2, 3].map((n) => ({ o: { n }, n: 2 })), pick: (o) => clamp(Math.round(o.n || 1), 1, 3) - 1, ref: (v) => [0.016, 0.018, 0.026][v] },
+    knifeCut: { own: 'vee_knifeCut', vs: [0, 1, 2, 3, 4].map((n) => ({ o: { n }, n: 2 })), pick: (o) => clamp(Math.round(o.n || 0), 0, 4), ref: (v) => (v === 4 ? 0.012 : 0.008) },
     bladeThrow: { own: 'vee_throw', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.014 },
     bladeImpale: { own: 'vee_impale', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.03879 },
     bladeCatch: { own: 'vee_catch', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0134 },
@@ -3217,6 +3232,19 @@ const Sound = (() => {
     const idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 600 }) : setTimeout(f, 60)); bedBusy = true;
     idle(() => { const a = mk('bed_low'); idle(() => { if (!bedLoops) bedLoops = [a, mk('bed_air')]; bedBusy = false; }); });
   }
+  // (test hooks, 2026-10-12, for dev/lab/mask.js: a deep take, and the fight bed at a mode and an energy, played into whatever context is
+  // current (an offline render's too) at the level deepPlay and bedAdd give them. They change no sound; nothing in the game calls them)
+  const offTakes = new Map(), offTake = (recipe, take, o) => { const k = `${recipe}|${take}|${JSON.stringify(o)}|${ctx.sampleRate}`; let c = offTakes.get(k); if (!c) offTakes.set(k, (c = Deep.render(recipe, take, o, ctx.sampleRate))); return c; };
+  function _deepOff(name, o = {}, take = 0) {
+    const D = DEEP[name]; if (!D || D.loop || typeof Deep === 'undefined') return false; const vi = D.pick(o), V = D.vs[vi], recipe = D.own || `${deepSet()}_${DEEP_NAME[name]}`; if (!Deep.DEFS[recipe]) return false;
+    const c = offTake(recipe, take % V.n, V.o), src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = Deep.toBuffer(ctx, c); if (D.rate) src.playbackRate.value = D.rate(o);
+    g.gain.value = D.ref(vi) / Math.max(1e-6, Deep.loudK(c.L, c.R)) * (D.k ? D.k(o) : 1); src.connect(g); g.connect(out(D.world ? 'world' : 'sfx', o.pan || 0)); src.start(now() + (D.at ? D.at(o) : 0)); return true;
+  }
+  function _bedOff(mode, E = 1) {
+    if (!BED_DB[mode] || typeof Deep === 'undefined' || !Deep.DEFS.bed_low) return false; const top = Math.pow(10, BED_DB[mode] / 20) * Math.pow(E, 0.7);
+    ['bed_low', 'bed_air'].forEach((n, i) => { const c = offTake(n, 0, {}), s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = Deep.toBuffer(ctx, c); s.loop = true;
+      g.gain.value = [1, 0.6][i] * 0.0224 / Math.max(1e-6, Deep.loudK(c.L, c.R)) * top; s.connect(g); g.connect(out('world', 0)); s.start(now(), 0); }); return true;
+  }
   function bedStop() { if (!bed) return; const t = now(); for (const s of bed.srcs) { try { s.stop(t + 0.05); } catch (e) { /* stopped */ } } bed = null; clearInterval(bedTimer); }
   function bedAdd(k) {
     const m = bedMode(); if (m === 'off') { bedStop(); return; } if (!ctx || ctx instanceof OfflineAudioContext || bakeCap) return; if (!bedLoops) { bedPrepare(); return; }
@@ -3290,8 +3318,11 @@ const Sound = (() => {
     get ctx() { return ctx; }, musicIn,
     // (for the UI session's js/uisound.js, 2026-10-10: its sounds through the same master, volume, mute and duck; and the combat pulse's
     // clock for a HUD that breathes on the beat, visual only, never input)
+    // any deep recipe's take, rendered in the worker (or here, if there's none): resolves { b: AudioBuffer, loud } (the UI session's sounds)
+    renderTake: (recipe, take = 0, o = {}) => new Promise((res, rej) => { if (!ctx || typeof Deep === 'undefined' || !Deep.DEFS[recipe]) return rej(new Error('no such take: ' + recipe));
+      if (!deepRender(recipe, take, o, res, () => rej(new Error('render failed: ' + recipe)))) { const c = Deep.render(recipe, take, o, ctx.sampleRate); res({ b: Deep.toBuffer(ctx, c), loud: Deep.loudK(c.L, c.R) }); } }),
     uiOut: () => (ctx ? out('sfx', 0) : null), pulseClock: () => ({ beat: BEAT, step: stepN, at: nextStep, tier: pulseTier }),
-    init, deepPrepare, bedPrepare, get bedStats() { return { ready: !!bedLoops, on: !!bed, energy: +bedNow(now()).toFixed(3) }; }, get deepStats() { let ready = 0; for (const T of deepTakes.values()) ready += T.length; return { ready, queued: deepQ.length + [...deepPend.values()].reduce((a, b) => a + b, 0), worker: !!deepW, played: { ...deepN } }; }, _force, _measure, _render, _renderTimeline, _kit, bakeStats, _bakeList, _takes, prebake, GUN_SOUNDS, FIGHT_SOUNDS, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, setVolume, now,
+    init, deepPrepare, bedPrepare, get bedStats() { return { ready: !!bedLoops, on: !!bed, energy: +bedNow(now()).toFixed(3) }; }, get deepStats() { let ready = 0; for (const T of deepTakes.values()) ready += T.length; return { ready, queued: deepQ.length + [...deepPend.values()].reduce((a, b) => a + b, 0), worker: !!deepW, played: { ...deepN } }; }, _force, _measure, _render, _renderTimeline, _kit, _deepOff, _bedOff, get DEEP() { return DEEP; }, bakeStats, _bakeList, _takes, prebake, GUN_SOUNDS, FIGHT_SOUNDS, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, setVolume, now,
     muffle, unmuffle, hush, tickAmbience, taiko, restoreMix, guard, get restores() { return restores; }, get stalls() { return stalls; }, get heals() { return heals; }, _healMaster: () => healMaster(),
     parry, whiff, rust, block, swing, slashHit, chargeTick, iaiRelease, delayedCut, mercyCut, mercyRelease, mercyFall, brutalTear, wheelGround, waveRoll,
     hurt, breakCharge, death, glint, enemySwing: hotFn('enemySwing', enemySwing), gunshot, barrageCharge, reflect, enemyHit: hotFn('enemyHit', enemyHit), stagger, enemyDeath: hotFn('enemyDeath', enemyDeath),
@@ -3801,6 +3832,42 @@ Deep.recipe(function (Deep) {
     { const x = nrm(aeolian({ dur: 0.35, vmax: 18 + 10 * g, thick: 0.05, strips: 5, low: 0.5, v: (u) => Math.pow(1 - u, 1.2) })); for (let i = 0; i < x.length; i++) { const pn = -0.3 + 0.6 * i / x.length, j = i + D.N(0.02); out.L[j] += x[i] * 0.5 * Math.cos((pn + 1) * Math.PI / 4); out.R[j] += x[i] * 0.5 * Math.sin((pn + 1) * Math.PI / 4); } }
     putPair(out, () => nrm(grains(0.3, 16, () => crinkle(0.8, 900, 4500), { decay: 2.5 })), 0.01, { gain: 0.2, common: 0.2 });
     return finish(room(out, { amt: 0.18, tail: 0.45 }), -6); });
+
+  // ── the impale (the Vee session, 2026-10-10: out of a dash or a sprint she lunges ~6.6 m in 0.4 s, both hands on the hilt, the blade
+  // flat; it grows on the way (bladeGrow speaks for that) and drills into the body three more times, Cloud's Focused Thrust) ──
+  // impaleLunge: the explosive drive forward: both soles driving and skidding, a long low push of the body, the air parting round her and
+  // round the flat blade's edge
+  D.def('vee_impaleLunge', () => { const out = canvas(0.9);
+    for (const [t, p] of [[0, -0.15], [rr(0.006, 0.015), 0.15]]) { put(out, nrm(modes(contact({ ms: 1.6, hard: 0.45, rough: 0.35 }), MAT.stone(rr(1.0, 1.3), 0.8), 0.25)), t, { gain: 0.5, pan: p }); }
+    put(out, burst(0.16, (t) => 2400 - 1100 * clamp(t / 0.16, 0, 1), 0.8, 0.004, 0.1, 'pink'), 0.006, { gain: 0.22 });
+    putPair(out, () => boom(0.6, { at: 0.04, d: 0.3, lo: 100, hi: 220, slap: 0.5 }), 0, { gain: 0.75, common: 0.45 });
+    { const x = nrm(aeolian({ dur: 0.42, vmax: 18, thick: 0.05, strips: 5, low: 0.5, v: (u) => Math.pow(Math.sin(Math.PI * Math.pow(u, 0.5)), 1.3) })); for (let i = 0; i < x.length; i++) { const j = i + D.N(0.01); out.L[j] += x[i] * 0.45; out.R[j] += x[i] * 0.45; } }
+    put(out, nrm(svf(aeolian({ dur: 0.38, vmax: 20, thick: 0.002, strips: 2, v: (u) => Math.pow(Math.sin(Math.PI * Math.pow(u, 0.5)), 1.5) }), { type: 'hp', f: 2500, q: 0.6 })), 0.02, { gain: 0.18, width: 0.3 });
+    putPair(out, () => nrm(grains(0.35, 24, () => crinkle(0.8, 900, 4500), { decay: 1.5 })), 0.01, { gain: 0.22, common: 0.2 });
+    return finish(room(out, { amt: 0.14, tail: 0.35 }), -6); });
+  // impaleDrill: steel boring into a body and grinding through: the tip's bite, a fast chatter of steel through bone and gear, cloth and
+  // flesh giving, a ring of sparks off the tip; rising a little with n, the last the heaviest (light on weight: the hit plays with it)
+  D.def('vee_impaleDrill', ({ n = 1 } = {}) => { const k = clamp(n, 1, 3), up = 1 + 0.06 * (k - 1), last = k >= 3, out = canvas(0.6);
+    put(out, nrm(contact({ ms: 0.2, hard: 0.95, rough: 0.6, sec: 0.01 })), 0, { gain: 0.45 });
+    putPair(out, () => { const d = last ? 0.16 : 0.1, x = burst(d + 0.02, (t) => 2600 * up * (1 - 0.3 * clamp(t / d, 0, 1)), 1.6, 0.002, d), r = rr(90, 140) * up; for (let i = 0; i < x.length; i++) x[i] *= 0.4 + 0.6 * Math.abs(Math.sin(2 * Math.PI * r * i / D.SR)); return nrm(x); }, 0.002, { gain: 0.45, common: 0.4 });
+    put(out, nrm(grains(0.1, Math.round(5 + 2 * k), (i, u) => wet(1 - u * 0.5, 300 * up, 1100 * up), { decay: 4 })), 0.004, { gain: 0.3 });
+    putPair(out, () => nrm(grains(0.12, Math.round(16 + 6 * k), () => crinkle(rr(0.4, 1), 3500, 10000), { decay: 3 })), 0.003, { gain: 0.3, common: 0.2 });
+    put(out, nrm(modes(contact({ ms: 0.4, hard: 0.85, rough: 0.4 }), MAT.blade(rr(520, 600) * up, 0.04).map(([f, d, a]) => [f, d, Math.sqrt(a)]), 0.15)), 0.002, { gain: 0.15 });
+    put(out, nrm(sat(burst(0.08, rr(320, 600), 0.8, 0.0005, 0.04, 'pink'), 3)), 0.002, { gain: last ? 0.5 : 0.3 });
+    if (last) put(out, nrm(strike('bone', { ms: 0.3, hard: 0.9, rough: 0.3, sec: 0.08 })), rr(0.01, 0.02), { gain: 0.35, pan: rr(-0.2, 0.2) });
+    return finish(room(out, { amt: 0.12, tail: 0.3 }), -6); });
+
+  // ── knifeCut: the blade shrunk to a knife (~0.4 m) in her reverse grip, five cuts in 0.56 s: short whips of a short, thin blade (a higher,
+  // quicker air than the katana's), close to her, light on body (each that connects gets the hit too). n: 0 a backhand left to right,
+  // 1 back the other way rising, 2 and 3 inside a full spin (the knife trailing round her), 4 a falling backhand, the heaviest ──
+  const KNIFE = [{ dur: 0.09, pan: (u) => -0.6 + 1.2 * u }, { dur: 0.09, pan: (u) => 0.6 - 1.2 * u }, { dur: 0.12, pan: (u) => Math.sin(u * Math.PI * 1.2) * 0.8 }, { dur: 0.12, pan: (u) => -Math.sin(u * Math.PI * 1.2) * 0.8 }, { dur: 0.14, pan: (u) => 0.15 * (1 - u) }];
+  D.def('vee_knifeCut', ({ n = 0 } = {}) => { const i0 = clamp(Math.round(n), 0, 4), K = KNIFE[i0], heavy = i0 === 4, dur = K.dur * rr(0.92, 1.08), out = canvas(dur + 0.35);
+    const x = nrm(aeolian({ dur, vmax: heavy ? 27 : 31, thick: 0.004, strips: 3, low: 0.15, v: (u) => Math.pow(Math.sin(Math.PI * Math.pow(u, 0.6)), 1.4) }));
+    const e = nrm(svf(aeolian({ dur, vmax: 31, thick: 0.0015, strips: 2, v: (u) => Math.pow(Math.sin(Math.PI * Math.pow(u, 0.6)), 1.6) }), { type: 'hp', f: 4000, q: 0.6 }));
+    for (let i = 0; i < x.length; i++) { const p = K.pan(i / x.length), a = (p + 1) * Math.PI / 4; out.L[i] += (x[i] * 0.8 + e[i] * 0.25) * Math.cos(a); out.R[i] += (x[i] * 0.8 + e[i] * 0.25) * Math.sin(a); }
+    putPair(out, () => nrm(grains(dur + 0.04, 8, () => crinkle(0.7, 1500, 6000), { decay: 0 })), 0, { gain: 0.15, common: 0.2 });
+    if (i0 === 0 || heavy) put(out, nrm(shape(svf(noise(0.12, 'pink'), { type: 'bp', f: rr(200, 320), q: 0.7 }), ad(0.12, 0.005, 0.07))), 0, { gain: heavy ? 0.25 : 0.12 });
+    return finish(room(out, { amt: 0.08, tail: 0.2 }), -6); });
 
   // ── bladeThrow: the blade leaves her hand spinning. The flick of the release (cloth, the hand), then the spin: the blade's air pulsing
   // with each turn (an aeolian whose speed rises and falls with the rotation), pulling away (quieter, darker, off to one side) ──
@@ -4668,6 +4735,8 @@ const Variant = {
     veeMotion: { name: 'Vee: the motion pass', short: 'Motion', group: 'vee',
       opts: [['off', 'Today\'s', 'her moves as they are today'], ['on', 'The motion pass', 'the sword at her hip (sheathed, reversed along her forearm in a fight, forward when she cuts; R by hand), the idle ladder and her dance, the walk and run per grip, the air and the fall that warns, the knee slide, the dash glide, the dive, Pitou\'s coil']] },
     // CS-207, 2026-10-10 (FB-555, FB-565): Vee's dive with the motion pass, three to pick from (veemove.js dive, heroLand); each its own landing
+    veeInk: { name: 'Vee: ink brush trails (with the motion pass)', short: 'Ink', group: 'vee',
+      opts: [['off', 'Off', 'the white smear as today'], ['air', 'In the air', 'her air string, the plunge and the wheel leave strokes of black ink with an amber rim (the white smear hidden under them), and each step round the target leaves her body\'s stroke'], ['all', 'Every cut', 'the same ink on every cut, the ground string too']] },
     veeSprint: { name: 'Vee: the sprint (with the motion pass)', short: 'Sprint', group: 'vee',
       opts: [['bound', 'The bound', 'Ninja Gaiden: long leaping strides with a real flight between them, the knee driven high, the back leg long, both arms pumping big, the reversed blade pumping with hers'], ['skim', 'The skim', 'low and fast, short quick steps, the free arm pumping low, the reversed blade trailing behind as a rudder, its tip scraping sparks off the roof'], ['glide', 'The glide', 'almost no bob, the upper body still, both arms swept back, afterimages left along her path']] },
     veeDive: { name: 'Vee: the dive (with the motion pass)', short: 'Dive', group: 'vee',
@@ -18006,9 +18075,14 @@ const UISound = {
   },
   takes: new Map(), last: {},
   hero() { return Player.def && Player.def.name === 'Clyde' ? 'clyde' : 'vee'; },
+  // the takes render in the sound session's Web Worker (Sound.renderTake, 2026-10-10: the flatline cost 84 ms on the main thread); the
+  // menus' two are small and must exist the moment a menu opens, so they render here at once if the worker hasn't delivered yet
+  NOW: ['ui_move', 'ui_ok'],
   buf(recipe) {
     const ctx = Sound.ctx; if (!ctx || typeof Deep === 'undefined' || !Deep.DEFS[recipe]) return null; let T = this.takes.get(recipe);
-    if (!T) { T = []; for (let k = 0; k < 2; k++) { try { T.push(Deep.toBuffer(ctx, Deep.render(recipe, k, {}, ctx.sampleRate))); } catch (e) { /* a recipe that fails stays silent */ } } this.takes.set(recipe, T); }
+    if (!T) { T = []; this.takes.set(recipe, T);
+      if (Sound.renderTake) for (let k = 0; k < 2; k++) Sound.renderTake(recipe, k).then((r) => { if (r && r.b) T.push(r.b); }).catch(() => { /* a recipe that fails stays silent */ });
+      if (!Sound.renderTake || this.NOW.includes(recipe)) { try { T.push(Deep.toBuffer(ctx, Deep.render(recipe, 0, {}, ctx.sampleRate))); } catch (e) { /* silent */ } } }
     return T.length ? T[Math.floor(Math.random() * T.length)] : null;
   },
   play(name, { gain = 1, pan = 0 } = {}) {
@@ -18018,9 +18092,8 @@ const UISound = {
     const ctx = Sound.ctx, src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b; g.gain.value = d[1] * gain; if (out.pan) out.pan.value = pan;
     src.connect(g); g.connect(out); src.start(); src.onended = () => { try { g.disconnect(); out.disconnect(); } catch (e) { /* gone */ } };
   },
-  // rendered ahead in idle moments once the sound is on, so the first of each never costs a frame
-  warm() { if (this.warmed || !Sound.ctx) return; this.warmed = true; const q = ['ui_move', 'ui_ok', 'ui_ready_vee', 'ui_ready_clyde', 'ui_lost_vee', 'ui_lost_clyde', 'ui_reboot', 'ui_repair', 'ui_static', 'ui_flat'];
-    const next = () => { const r = q.shift(); if (!r) return; this.buf(r); (window.requestIdleCallback || ((f) => setTimeout(f, 60)))(next); }; next(); },
+  // asked for ahead, once the sound is on, so each is there before its first event
+  warm() { if (this.warmed || !Sound.ctx) return; this.warmed = true; for (const r of ['ui_move', 'ui_ok', 'ui_ready_vee', 'ui_ready_clyde', 'ui_lost_vee', 'ui_lost_clyde', 'ui_reboot', 'ui_repair', 'ui_static', 'ui_flat']) this.buf(r); },
   // the fight's events, once a frame (HUD.update calls it): read the HUD's own edges, so each sounds once
   watch() {
     if (!Sound.started) return; this.warm(); const L = HUD.life, a = HUD.anim, now = Time.real, w = this.w || (this.w = { ready: a.readyAt, broken: null, repair: L.repairAt, dead: false, boot: false, stat: 0 });
@@ -24236,7 +24309,7 @@ let VS5 = null; // the string's last cut with zanshin in place of the blast (att
   A.vThrustLong = grow(A.thrust, [1.05, 1.85, 1.8, 1]);
   A.vWheelLong = { ...grow(A.wheel, [1.15, 1.7, 1.7, 1]), dur: 0.62, keys: grow(A.wheel, [1.15, 1.7, 1.7, 1]).keys.map((k, i, a) => i === a.length - 1 ? { ...k, t: 0.62 } : k) };
   A.vWheelLong.spin = true; // (the lint: a full turn of the blade is meant)
-  ATTACKS.sFl = { clip: 'vKnife', active: [0.09, 0.6], rehits: [0.2, 0.34, 0.46, 0.55], spin: [0.34, 0.5], range: 1.9, half: 95, dmg: 5, lunge: 5, cancel: 0.62, power: 0.35, stop: 0.02, cut: 0 };
+  ATTACKS.sFl = { snd: 'knifeCut', clip: 'vKnife', active: [0.09, 0.6], rehits: [0.2, 0.34, 0.46, 0.55], spin: [0.34, 0.5], range: 1.9, half: 95, dmg: 5, lunge: 5, cancel: 0.62, power: 0.35, stop: 0.02, cut: 0 };
   ATTACKS.s3L = { ...ATTACKS.s3, clip: 'vThrustLong', range: 5.6, half: 18 };
   ATTACKS.s4L = { ...ATTACKS.s4, clip: 'vWheelLong', range: 3.9, cancel: 0.36 };
   // the pause (a branch of the string, 2026-10-10, the user: "would like to have some variance in it though"): wait a beat after a cut and
@@ -24258,7 +24331,7 @@ let VS5 = null; // the string's last cut with zanshin in place of the blast (att
     K(0.42, PD({ hy: -0.32, hz: 0.36, lean: 34, yaw: 10, cYaw: 6, hdP: 10, hdY: -6, rR: 0.46, aR: 4, yR: -0.18, bY: 0, bP: -3, bR: 90, rL: 0.3, aL: 0, yL: -0.22, grip: 1, fRx: 0.14, fRz: 0.6, fLx: -0.16, fLz: -0.43, bK: 1.6 }), 'linear'), // driving through it
     K(0.66, A.STANCE, 'inOutSine', 0.5),
   ]);
-  ATTACKS.vImpale = { clip: 'vImpale', active: [0.11, 0.44], rehits: [0.2, 0.28, 0.36], range: 4.2, half: 20, dmg: 6, lunge: 0, cancel: 0.5, power: 0.9, carry: true, boost: 20, ghosts: true, guardBreak: true, stop: 0.03, cut: 2 };
+  ATTACKS.vImpale = { snd: 'impaleLunge', clip: 'vImpale', active: [0.11, 0.44], rehits: [0.2, 0.28, 0.36], range: 4.2, half: 20, dmg: 6, lunge: 0, cancel: 0.5, power: 0.9, carry: true, boost: 20, ghosts: true, guardBreak: true, stop: 0.03, cut: 2 };
   // the air string (§11, settled: "the air string that orbits"): the rising cut at katana length, a knife flurry close in (the legs tucked), the
   // split over her head long, the send-off a long thrust; each cut a step round the target (VeeMove.orbit)
   const tuck = (c) => ({ ...c, keys: c.keys.map((k) => ({ ...k, p: P({ fRy: 0.32, fLy: 0.24, fRz: 0.12, fLz: -0.1, hy: Math.max(k.p.hy, -0.06) }, k.p) })) });
@@ -25029,11 +25102,12 @@ const VeeMove = {
   },
   // its drilling, every frame it's in them: the blade turns in its line, sparks off the tip in a ring, a hot streak along the steel
   impaleFx(P, m) {
-    const at = P.attack; if (!at || at.key !== 'vImpale' || !P.J || !(Settings.get('motionFx') > 0)) return;
+    const at = P.attack; if (at && at.key === 'sFl' && (at.rehitN || 0) !== (m.knN || 0)) { m.knN = at.rehitN; Sound.say('knifeCut', { n: m.knN }); } else if (!at || at.key !== 'sFl') m.knN = 0; // (each of the flurry's cuts its own sound)
+    if (!at || at.key !== 'vImpale' || !P.J || !(Settings.get('motionFx') > 0)) return;
     const n = at.rehitN || 0; if (n === (m.impN || 0) || at.t < 0.11) return; m.impN = n;
     const J = P.J, t = J.tip, b = J.bDir; FX.slashLine(J.haR.x, J.haR.y, J.haR.z, t.x, t.y, t.z, { color: '#fff3c8', width: 0.03, life: 0.08 });
     for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + n; FX.spark(t.x, t.y, t.z, b.x * 3 + Math.cos(a) * 4, b.y * 3 + Math.sin(a) * 4, b.z * 3 - Math.cos(a) * 4 * b.x, { color: i % 3 ? COL.gold : '#fff', life: 0.18, grav: 2 }); }
-    FX.star(t.x, t.y, t.z, 0.4, { color: '#fff', life: 0.09 }); Cam.kickDir(b.x, 0, b.z, 0.12);
+    FX.star(t.x, t.y, t.z, 0.4, { color: '#fff', life: 0.09 }); Cam.kickDir(b.x, 0, b.z, 0.12); Sound.say('impaleDrill', { n }); // (its own, the sound session's: FB-508, no shared sounds)
   },
   startThrowC(P) {
     P.state = 'vThrowC'; P.stateT = 0; P.attack = null; P.vGrip = VG.FWD; P.vx *= 0.2; P.vz *= 0.2;
