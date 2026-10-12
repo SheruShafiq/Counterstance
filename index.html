@@ -320,6 +320,8 @@
       <button class="mi" id="p-options" type="button"><span class="mi-k">Controls &amp; settings</span></button>
       <button class="mi" id="p-try" type="button"><span class="mi-k">Try options</span><span class="mi-s">Versions to switch between and pick from</span></button>
       <button class="mi" id="p-news" type="button"><span class="mi-k">What's new</span><span class="mi-s">What changed lately, and what to try</span></button>
+      <button class="mi" id="p-watch" type="button"><span class="mi-k">Watch the last 10 seconds</span><span class="mi-s">Any speed, frame by frame, a free camera; then back to this fight</span></button>
+      <button class="mi" id="p-watchfile" type="button"><span class="mi-k">Watch a moment file</span><span class="mi-s">A moment saved here or on another device</span></button>
       <button class="mi" id="p-moment" type="button"><span class="mi-k">Save this moment</span><span class="mi-s">The fight so far and a note, to replay exactly (`)</span></button>
       <button class="mi" id="p-viewer" type="button"><span class="mi-k">Model viewer</span><span class="mi-s" id="p-viewer-s">The hero from every side; your game waits</span></button>
       <button class="mi" id="p-pg" type="button" hidden><span class="mi-k">Go to · summon</span><span class="mi-s">Any station, any enemy, any hazard (Tab)</span></button>
@@ -541,7 +543,7 @@
   import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
   Object.assign(window, { THREE, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass });
-  const files = ['util', 'audio', 'deepkit', 'deep-b', 'deep-bed', 'deep-vee', 'deep-fight', 'deep-ui', 'music', 'input', 'variant', 'time', 'render', 'fx', 'rig', 'dress', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'heroes', 'vee', 'speed', 'deflect', 'enemies', 'bodies', 'hazards', 'breakables', 'hud', 'hudcode', 'hudimplant', 'hudlife', 'uisound', 'title', 'skin', 'shell', 'menu', 'game', 'counters', 'arcade', 'net', 'abilities', 'clyde', 'heavy', 'moves', 'veemove', 'cutscene', 'touch', 'town', 'campaign', 'prologue', 'viewer', 'news', 'whatsnew', 'replay', 'main'];
+  const files = ['util', 'audio', 'deepkit', 'deep-b', 'deep-bed', 'deep-vee', 'deep-fight', 'deep-ui', 'music', 'input', 'variant', 'time', 'render', 'fx', 'rig', 'dress', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'heroes', 'vee', 'speed', 'deflect', 'enemies', 'bodies', 'hazards', 'breakables', 'hud', 'hudcode', 'hudimplant', 'hudlife', 'uisound', 'title', 'skin', 'shell', 'menu', 'game', 'counters', 'arcade', 'net', 'abilities', 'clyde', 'heavy', 'moves', 'veemove', 'cutscene', 'touch', 'town', 'campaign', 'prologue', 'viewer', 'news', 'whatsnew', 'replay', 'theatre', 'main'];
   const load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = `js/${f}.js`; s.onload = res; s.onerror = () => rej(new Error('failed to load ' + f)); document.body.appendChild(s); });
   try { for (const f of files) await load(f); }
   catch (e) { const el = document.getElementById('boot-err'); el.hidden = false; el.textContent = e.message; }

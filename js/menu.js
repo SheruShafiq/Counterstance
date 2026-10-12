@@ -31,6 +31,7 @@ const Menu = {
     on('p-quit', () => Game.toTitle());
     on('p-pg', () => PG.active ? PG.open() : Campaign.openLocations());
     on('p-news', () => WhatsNew.open()); // (whatsnew.js, CS-232)
+    on('p-watch', () => Theatre.watchLive(10)); on('p-watchfile', () => Theatre.pickFile()); // the replay theatre (theatre.js, CS-232)
     on('p-moment', () => Replay.mark()); // the fight so far, to replay exactly (replay.js, CS-232)
     on('p-try', () => { Variant.build(); this.open('try'); }); // options to switch between and pick (CS-199)
     on('m-viewer', () => Viewer.open('title')); on('p-viewer', () => Viewer.open('pause')); // the model viewer (viewer.js)

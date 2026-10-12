@@ -1233,3 +1233,24 @@ check('moment', () => {
   const ok = !r.drift && r.frames === m.mark && r.checked >= 5 && !window.__errs.length;
   return { ok, detail: ok ? `${r.frames} frames (summons, a pause, the camera turned) replayed; ${r.checked} of ${r.checked} hashes the same` : r.drift ? `split at ${r.drift.sec} s (frame ${r.drift.frame})` : `${r.frames} of ${m.mark} frames, ${r.checked} checks` + errsOut() };
 });
+
+// ── The replay theatre (CS-232): the last seconds watched again (played, a frame back, a frame on, the free camera drawn), then back
+// in the fight exactly where it was left, still recording: the whole fight then replays with every hash the same (js/theatre.js) ──
+check('theatre', () => {
+  fresh(); Game.startPlayground(9); PG.callDojo('ronin'); __run(0.3); PG.callDojo('brute');
+  for (let i = 0; i < 8; i++) { tap('Mouse0'); __run(0.25); } hold('KeyW', true); __run(0.8); hold('KeyW', false); __run(1);
+  const at = [Player.x, Player.z, Player.hp, Enemies.list.map((e) => e.hp).join('/')].join(' '); Game.pause(); __run(0.1);
+  const bad = []; Theatre.watchLive(3); if (!Theatre.on) bad.push("didn't open");
+  __run(4, () => !Theatre.busy); if (Theatre.busy) bad.push('never reached the window');
+  __run(4); if (Replay.playing.i !== Theatre.win.to) bad.push(`played to ${Replay.playing.i} of ${Theatre.win.to}`);
+  Theatre.freeCam(); __run(0.1); Theatre.step(-1); __run(4, () => !Theatre.busy); const back = Replay.playing.i; Theatre.step(1);
+  if (back !== Theatre.win.to - 1 || Replay.playing.i !== Theatre.win.to) bad.push(`a frame back ${back}, on ${Replay.playing.i}`);
+  Theatre.leave(); __run(6, () => !Theatre.on);
+  const now = [Player.x, Player.z, Player.hp, Enemies.list.map((e) => e.hp).join('/')].join(' ');
+  if (Theatre.on || Game.state !== 'paused' || !Replay.rec || now !== at) bad.push(`back in the fight: ${Game.state}, ${now === at ? 'the same' : at + ' → ' + now}`);
+  Game.resume(); for (let i = 0; i < 3; i++) { tap('Mouse0'); __run(0.25); }
+  const m = JSON.parse(JSON.stringify(Replay.pack({ mark: Replay.rec.f.length, rec: Replay.rec, prev: null, hero: Player.hero, mode: Game.mode, state: Game.state, note: '' })));
+  Replay.begin(m); const p = Replay.playing; while (p.i < p.s.f.length) { window.__t = p.s.f[p.i][0]; Replay.step(true); window.__fireTimers(); }
+  if (p.drift) bad.push(`the fight after split at ${p.drift.sec} s`); Replay.stop(); Game.toTitle(); __run(0.2);
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : `watched ${Theatre.win.to - Theatre.win.from} frames, a frame back and on, the free camera; back in the fight exactly; the whole fight replays the same${errsOut()}` };
+});

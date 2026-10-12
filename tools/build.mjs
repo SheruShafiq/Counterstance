@@ -20,7 +20,7 @@ const files = JSON.parse(boot.match(/const files = (\[[^\]]*\])/)[1].replace(/'/
 const code = files.map((f) => `// ── js/${f}.js ──\n` + readFileSync(join(root, 'js', f + '.js'), 'utf8').replace(/^'use strict';$/m, '')).join('\n');
 
 // debug handles: the bundle is one module, so its bindings aren't globals otherwise
-const expose = '\nObject.assign(window, { Campaign, TOMBAUGH, TownArt, TownStructure, Breakables, Destruct, Gun, GUN_LADDER, HEROES, defineHero, HeroFigure, DRESS, Touch, Net, Partner, Arcade, CoopUI, Dojo, Abilities, ABILITIES, HERALD, Game, Player, Combat, Enemies, Threats, FX, R, Cam, Input, Time, World, Level, NIGHT_ONE, Menu, Settings, Tune, Decals, Cutscene, CS_BIRTH, Perf, RigDebug, Replay, WhatsNew, NEWS, Sound, V3, T_GLOW, T_STREAK, T_STAR, T_RING, PARRY_WINDOW, tierFor, wrapAngle });\n';
+const expose = '\nObject.assign(window, { Campaign, TOMBAUGH, TownArt, TownStructure, Breakables, Destruct, Gun, GUN_LADDER, HEROES, defineHero, HeroFigure, DRESS, Touch, Net, Partner, Arcade, CoopUI, Dojo, Abilities, ABILITIES, HERALD, Game, Player, Combat, Enemies, Threats, FX, R, Cam, Input, Time, World, Level, NIGHT_ONE, Menu, Settings, Tune, Decals, Cutscene, CS_BIRTH, Perf, RigDebug, Replay, WhatsNew, NEWS, Theatre, Sound, V3, T_GLOW, T_STREAK, T_STAR, T_RING, PARRY_WINDOW, tierFor, wrapAngle });\n';
 const out = `${head.trim()}\n${body.trim()}\n<script type="module">\n${imports}\n${code}${expose}</script>\n`;
 const dest = process.env.CS_BUILD_OUT || join(root, 'dist', 'counterstance.html'); // CS_BUILD_OUT: dev/check.mjs builds into a scratch file
 mkdirSync(dirname(dest), { recursive: true });

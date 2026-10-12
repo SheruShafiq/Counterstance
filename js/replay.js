@@ -14,6 +14,7 @@
 // (tap to lock) aren't either, so a touch replay can drift: the hashes say where.
 const Replay = {
   rec: null, prev: null, inFrame: false, depth: 0, playing: null, dispatching: false, on: true,
+  EVERY: 60, // a hash every 60 frames (a test can ask for every frame)
   MAX: 216000, // 30 min at 120 Hz: past it the fight stops recording (the moment says so)
   // what a menu or a key can call between frames that changes the fight
   CMDS: ['Game.pause', 'Game.resume', 'Game.toStation', 'Game.retry', 'Player.setHero', 'Settings.set', 'Tune.set', 'Tune.reset', 'Variant.set',
@@ -62,6 +63,7 @@ const Replay = {
     const o = { hero: Player.hero, settings: { ...Settings.v }, tune: { ...(Tune.v || {}) }, variant: { ...(Variant.v || {}) }, binds: JSON.parse(JSON.stringify(Input.binds)) };
     for (const [n, obj] of [['Player', Player], ['Cam', Cam], ['Combat', Combat], ['Abilities', Abilities], ['Time', Time], ['Game', Game]]) {
       const s = o[n] = {}; for (const k of Object.keys(obj)) { const d = Object.getOwnPropertyDescriptor(obj, k); if (!d || !('value' in d) || !d.writable) continue; const v = d.value; if (typeof v === 'string' || typeof v === 'boolean' || v === null || (typeof v === 'number' && isFinite(v))) s[k] = v; else if (v && v.isVector3) s[k] = { v3: [v.x, v.y, v.z] }; }
+      s.__keys = Object.keys(obj);
     }
     delete o.Game.seed; return o;
   },
@@ -70,7 +72,10 @@ const Replay = {
     Input.binds = JSON.parse(JSON.stringify(pre.binds));
     if (Player.hero !== pre.hero) Player.setHero(pre.hero, true);
     for (const [n, obj] of [['Player', Player], ['Cam', Cam], ['Combat', Combat], ['Abilities', Abilities], ['Time', Time], ['Game', Game]]) {
-      const s = pre[n]; if (!s) continue; for (const k in s) { const v = s[k]; if (v && v.v3) { if (obj[k] && obj[k].isVector3) obj[k].set(...v.v3); } else obj[k] = v; }
+      const s = pre[n]; if (!s) continue;
+      // a field the game makes on first use (Game.acc, the fixed steps' leftover time) didn't exist when the fight began: it mustn't now either
+      if (s.__keys) { const had = new Set(s.__keys); for (const k of Object.keys(obj)) { const d = Object.getOwnPropertyDescriptor(obj, k); if (!had.has(k) && d && 'value' in d && d.configurable && (d.value === null || typeof d.value !== 'object' && typeof d.value !== 'function')) delete obj[k]; } }
+      for (const k in s) { if (k === '__keys') continue; const v = s[k]; if (v && v.v3) { if (obj[k] && obj[k].isVector3) obj[k].set(...v.v3); } else obj[k] = v; }
     }
   },
   pad() { const ps = navigator.getGamepads ? navigator.getGamepads() : []; for (const p of ps) if (p && p.connected) return p; return null; },
@@ -78,7 +83,7 @@ const Replay = {
     const I = Input, p = this.pad();
     return { k: [...I.keys].sort().join(','), mb: I.mouse.b.map(Number).join(''), dx: I.mouse.dx, dy: I.mouse.dy,
       pa: p ? [...p.axes].join(',') : '', pb: p ? p.buttons.map((b) => (b.pressed ? 1 : 0)).join('') : '', pid: p ? p.id : '',
-      th: [...I.touchHeld].sort().join(','), ts: I.touchStick.join(','), tl: I.touchLook.join(',') };
+      th: [...I.touchHeld].sort().join(','), ts: I.touchStick.join(','), tl: I.touchLook.join(','), u: I.ui ? 1 : 0 }; // (u: a menu has the keys and the pad)
   },
   capture(now) {
     const r = this.rec, d = this.devices(), dd = {}; let any = false;
@@ -86,7 +91,7 @@ const Replay = {
     const row = [now, Game.lastT ?? null]; if (r.ev || any) row.push(r.ev || 0); if (any) row.push(dd);
     r.f.push(row); r.ev = null;
   },
-  after() { const r = this.rec; if (r.f.length % 60 === 0) r.h.push([r.f.length, this.hash()]); if (r.f.length >= this.MAX) r.full = true; },
+  after() { const r = this.rec; if (r.f.length % this.EVERY === 0) r.h.push([r.f.length, this.hash()]); if (r.f.length >= this.MAX) r.full = true; },
   hash() {
     let h = 0x811c9dc5; const mix = (v) => { const s = String(v); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } };
     const P = Player; mix(P.x); mix(P.y); mix(P.z); mix(P.yaw); mix(P.state); mix(P.hp); mix(Combat.debt); mix(Sim.s); mix(Game.state);
@@ -119,7 +124,7 @@ const Replay = {
   pack(m) {
     const segs = []; if (m.prev && m.mark < 900) segs.push(m.prev); segs.push(m.rec); // a fight only seconds old takes the one before with it
     const strip = (s) => ({ entry: s.entry, args: s.args, seed: s.seed, pre: s.pre, f: s.f.slice(0, s === m.rec ? m.mark : s.f.length), h: s.h.filter((x) => s !== m.rec || x[0] <= m.mark), at: s.at, coop: s.coop, full: !!s.full });
-    return { kind: 'counterstance-moment', v: 1, saved: new Date().toISOString(), news: (typeof NEWS !== 'undefined' && NEWS.id) || null, url: location.href, ua: navigator.userAgent,
+    return { kind: 'counterstance-moment', v: 1, saved: new Date().toISOString(), news: (typeof NEWS !== 'undefined' && NEWS.id) || null, build: (typeof NEWS !== 'undefined' && NEWS.build) || null, url: location.href, ua: navigator.userAgent,
       screen: [innerWidth, innerHeight, devicePixelRatio], touch: !!(typeof Touch !== 'undefined' && Touch.on), note: m.note, hero: m.hero, mode: m.mode, state: m.state, mark: m.mark, segs: segs.map(strip) };
   },
   async save(m) {
@@ -141,7 +146,7 @@ const Replay = {
   begin(m, segIdx) {
     const s = m.segs[segIdx ?? m.segs.length - 1]; this.playing = { m, s, i: 0, drift: null, checked: 0 };
     this.restore(s.pre); const [o, f] = s.entry.split('.'), s0 = Game.seed; Game.seed = s.seed;
-    this.dispatching = true; try { this.obj(o)[f](...(s.args || [])); } finally { this.dispatching = false; Game.seed = s0; }
+    this.dispatching = true; this.hush(true); try { this.obj(o)[f](...(s.args || [])); } finally { this.dispatching = false; this.hush(false); Game.seed = s0; }
     this.cur = {};
     return this.playing;
   },
@@ -149,6 +154,7 @@ const Replay = {
   step(noDraw) {
     const p = this.playing, row = p && p.s.f[p.i]; if (!row) return false;
     const [now, lastT, ev, dd] = row;
+    this.hush(true);
     if (ev) { this.dispatching = true; try { for (const e of ev) { if (e[0] === 'p') Input.press(e[1]); else if (e[0] === 'r') Input.release(e[1]); else { const [o, f] = e[1].split('.'), obj = this.obj(o); if (obj && obj[f]) obj[f](...(e[2] || [])); } } } finally { this.dispatching = false; } }
     if (dd) Object.assign(this.cur, dd);
     const c = this.cur, I = Input;
@@ -159,14 +165,21 @@ const Replay = {
       if ('ts' in dd) I.touchStick = c.ts.split(',').map(Number);
       if ('pa' in dd || 'pb' in dd) this.fake = c.pb ? { connected: true, id: c.pid || '', axes: (c.pa ? c.pa.split(',') : []).map(Number), buttons: c.pb.split('').map((x) => ({ pressed: x === '1', value: +x })) } : null;
     }
+    if ('u' in (dd || {})) I.ui = c.u ? () => true : null;
     I.mouse.dx = c.dx || 0; I.mouse.dy = c.dy || 0; const tl = (c.tl || '0,0').split(','); I.touchLook[0] = +tl[0]; I.touchLook[1] = +tl[1];
     const gp = navigator.getGamepads, raf = window.requestAnimationFrame; navigator.getGamepads = () => (this.fake ? [this.fake] : []); window.requestAnimationFrame = () => 0;
     Game.lastT = lastT ?? undefined; Game.noDraw = !!noDraw; this.inFrame = true;
-    try { this.frame0.call(Game, now); } finally { this.inFrame = false; Game.noDraw = false; navigator.getGamepads = gp; window.requestAnimationFrame = raf; }
+    try { this.frame0.call(Game, now); } finally { this.inFrame = false; Game.noDraw = false; navigator.getGamepads = gp; window.requestAnimationFrame = raf; this.hush(false); }
     p.i++;
     const want = p.s.h.find((x) => x[0] === p.i); if (want) { p.checked++; const got = this.hash(); if (got !== want[1] && !p.drift) p.drift = { frame: p.i, sec: +(p.i / 60).toFixed(1), want: want[1], got }; }
     return true;
   },
-  stop() { this.playing = null; this.fake = null; Input.keys.clear(); Input.mouse.b = [false, false, false]; Input.touchHeld.clear(); Input.clear(); },
-  live(now) { if (this.theatre && this.theatre.tick) this.theatre.tick(now); },
+  // what a replayed pause or start would show or grab (the pause menu, the pointer, the loading veil) stays quiet while it plays
+  hush(on) {
+    const H = this.hushed || (this.hushed = { n: 0, saved: [] });
+    if (on) { if (H.n++) return; for (const [o, f] of [[Menu, 'open'], [Menu, 'close'], [Input, 'lock'], [Input, 'unlock'], [PG, 'open']]) { H.saved.push([o, f, o[f]]); o[f] = () => {}; } }
+    else if (H.n && !--H.n) { for (const [o, f, fn] of H.saved.reverse()) o[f] = fn; H.saved = []; }
+  },
+  stop() { this.playing = null; this.fake = null; Input.ui = null; Input.keys.clear(); Input.mouse.b = [false, false, false]; Input.touchHeld.clear(); Input.clear(); },
+  live(now) { if (typeof Theatre !== 'undefined') Theatre.tick(now); }, // (the theatre plays it in time: theatre.js)
 };

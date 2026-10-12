@@ -82,6 +82,7 @@ localhost straight into `dev/moments/`, anywhere else as a download (`cs-moment-
 - **What it can't replay exactly:** co-op (the partner and the link aren't recorded: it plays without them), touch's own helpers (tap
   to lock), and anything that reaches the fight from a menu that isn't in `Replay.CMDS`. **A new menu button or key that changes the
   fight goes through a named call listed there** (playground.js's `PG.addWeight` is the pattern), or a moment that used it drifts.
+- **The replay theatre** (`js/theatre.js`, Pause → Watch the last 10 seconds / Watch a moment file): the user's view of the same thing, in the game; it plays the fight again from its start (a frame back re-runs it), draws the free camera without touching the game's (`R.render` wrapped), and leaving plays the fight you were in to where you left it. The check `theatre` proves you come back exactly.
 - The check `moment` records a fight and replays it in the same page; `node dev/tools/moment.mjs selftest` (or `check.mjs
   --moment-pages`, 30 s) replays in a second page, the way a saved moment is.
 
