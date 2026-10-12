@@ -420,7 +420,7 @@ const Touch = {
         const avg = pf.t / pf.n; pf.t = 0; pf.n = 0;
         const cur = this.dynScale ?? 0.85; pf.hold = Math.max(0, (pf.hold || 0) - 2);
         if (avg > 0.024 && cur > 0.46) { this.dynScale = Math.max(0.45, cur - 0.08); pf.hold = 12; this.applyScale(); } // slow: fewer pixels, and no climbing back for a while
-        else if (avg < 0.019 && !pf.hold && cur < 1) { this.dynScale = Math.min(1, cur + 0.05); this.applyScale(); } // holding 60: sharper (a 60 Hz screen never reads faster than 16.7 ms)
+        else if (avg < 0.019 && !pf.hold && cur < 1) { this.dynScale = Math.min(1, cur + 0.05); this.applyScale(); } // holding the frame: sharper. These are 60 Hz numbers (24 and 19 ms); the phone runs at 120 (QUESTIONS 141), so this only reacts once a frame averages 24 ms, about 42 fps: retune from the F3 overlay's raw numbers on the phone (CS-139), not from a desk
       }
     }
   },

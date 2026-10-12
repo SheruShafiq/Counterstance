@@ -10,7 +10,8 @@ const store = {
 };
 // The performance overlay (CS-139, the first step of the performance pass: "measure first"). F3, or Settings → HUD.
 // Frame time (average, 95th percentile, worst over the last 2 s), the draw calls and triangles of the whole frame (all
-// post passes summed), what the GPU holds, the render scale, and the simulation steps run this frame.
+// post passes summed), what the GPU holds, the render scale, and the simulation steps run this frame. The frame time is the raw
+// interval between frames (Game.dtRaw), not the simulation's clamped one: a 300 ms stall reads as 300 ms (2026-10-12), and stalls past 50 ms are counted.
 const Perf = {
   ms: new Float32Array(240), n: 0, i: 0, calls: 0, tris: 0, steps: 0,
   get on() { return !!Settings.get('perfHud'); },
@@ -24,7 +25,7 @@ const Perf = {
     if (!this.on || !this.n) return;
     const a = Array.from(this.ms.subarray(0, this.n)).sort((x, y) => x - y), avg = a.reduce((x, y) => x + y, 0) / a.length, p95 = a[Math.floor(a.length * 0.95)], worst = a[a.length - 1];
     const inf = R.renderer.info, pr = R.renderer.getPixelRatio(), lines = [
-      `${(1000 / avg).toFixed(0)} FPS · ${avg.toFixed(1)} ms avg · ${p95.toFixed(1)} p95 · ${worst.toFixed(1)} worst`,
+      `${(1000 / avg).toFixed(0)} FPS · ${avg.toFixed(1)} ms avg · ${p95.toFixed(1)} p95 · ${worst.toFixed(1)} worst${(() => { const n = a.filter((v) => v > 50).length; return n ? ` · ${n} stall${n > 1 ? 's' : ''} over 50 ms` : ''; })()}`,
       `${this.calls} draw calls · ${(this.tris / 1000).toFixed(0)}k triangles`,
       `${inf.memory.geometries} geometries · ${inf.memory.textures} textures · ${inf.programs ? inf.programs.length : '?'} shaders`,
       `render scale ${pr.toFixed(2)}${typeof Touch !== 'undefined' && Touch.on ? ` · auto ${(Touch.dynScale ?? 1).toFixed(2)}` : ''} · ${this.steps} sim steps`,
@@ -34,6 +35,7 @@ const Perf = {
     const ac = Sound.ctx; if (ac && ac.baseLatency !== undefined) lines.push(`audio ${(ac.baseLatency * 1000).toFixed(0)} ms base · ${ac.outputLatency ? (ac.outputLatency * 1000).toFixed(0) + ' ms output' : 'output not reported'}`);
     // the sound's own health (CS-183): cached sounds ready, the mix put back, the clock restarted, the master rebuilt
     if (ac) { const b = Sound.bakeStats(); lines.push(`sound ${b.ready} cached (${b.mb} MB)${b.queued ? ' · ' + b.queued + ' baking' : ''} · restores ${Sound.restores} · stalls ${Sound.stalls} · heals ${Sound.heals}`); }
+    lines.push(`build ${buildId()}`); // which code this is (util.js buildId; a reviewer, 2026-10-12: the title showed a hash from weeks ago)
     ctx.save(); ctx.textAlign = 'left'; ctx.font = `${txs(11, s)}px ${FONT.mono}`;
     const x = 12 * s, y0 = 16 * s, lh = 15 * s; ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(x - 6 * s, y0 - 12 * s, 360 * s, lh * lines.length + 8 * s);
     lines.forEach((l, i) => { ctx.fillStyle = i === 0 ? (p95 > 17 ? '#ff8a5a' : p95 > 9 ? '#ffd27a' : '#9fffc8') : '#e8e0d8'; ctx.fillText(l, x, y0 + i * lh); });

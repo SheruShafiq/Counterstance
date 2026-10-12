@@ -1,5 +1,11 @@
 # To test
 
+## The reviews' fixes: What's New closes, an honest F3, a build id (2026-10-12)
+
+- [ ] **What's New:** Got it closes it. It used to stay over the game until a reload.
+- [ ] **F3:** the frame line is the real interval between frames now, and stalls over 50 ms are counted. On the phone (Settings → HUD → performance overlay) play a few waves as each hero and read the p95 and the stall count: that is the number CS-139 wants.
+- [ ] **The build:** the title's foot and the F3 overlay show an id like `r404 9990042` (the commit before the one you're playing); a saved moment carries it, so an old moment says which code it came from.
+
 ## The settings cleaned up, the skip made instant (2026-10-12)
 
 - [ ] **Hero:** the title has a `hero` row (Enter switches Vee ↔ Clyde, remembered); Settings → Play as Clyde is gone. Arcade, Explore, the Playground start as the one picked (V in the Playground still switches).

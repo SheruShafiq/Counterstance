@@ -972,6 +972,20 @@ check('hudDraws', () => {
   const v = UIShell.views.pause; if (v) { const keep = UIShell.cur; UIShell.cur = 'pause'; v.q = ''; v.sel = 0; UIShell.palette(v); const r = v.el.querySelectorAll('.sh-row')[1]; if (r) { r.onpointerenter(); const same = v.el.querySelectorAll('.sh-row')[1] === r && v.sel === 1; out.push(`palette hover keeps the row: ${same}`); if (!same) bad.push('palette'); } UIShell.cur = keep; }
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
 });
+// What's New closes (2026-10-12, a reviewer's launch bug: 'Got it' set hidden, but #news's own display:flex beat the attribute and the panel sat
+// over the game until a reload). Opened, it covers the page; closed, the rendered page has no trace of it: display none, no box. The DOM's
+// hidden flag alone proves nothing, so this reads the computed style and the rectangle. And the build id is a real one, not a typed hash.
+check('whatsNew', () => {
+  const out = [], bad = [], seen = store.get('newsSeen');
+  WhatsNew.open(); const el = document.getElementById('news');
+  const r0 = el && el.getBoundingClientRect(), shown = !!el && !el.hidden && getComputedStyle(el).display !== 'none' && r0.width > 0 && r0.height > 0;
+  out.push(`open: ${shown ? 'covers the page' : 'NOT SHOWN'}`); if (!shown) bad.push('open');
+  WhatsNew.close(); const r1 = el && el.getBoundingClientRect(), gone = !!el && el.hidden && getComputedStyle(el).display === 'none' && r1.width === 0 && r1.height === 0;
+  out.push(`closed: ${gone ? 'gone from the page' : `STILL THERE (display ${el && getComputedStyle(el).display}, ${r1 && Math.round(r1.width)}×${r1 && Math.round(r1.height)})`}`); if (!gone) bad.push('close');
+  if (seen) store.set('newsSeen', seen); // the check's open+close must not mark the user's news as seen
+  const id = buildId(); out.push(`build ${id}`); if (!/^r\d+ [0-9a-f]{7,}$/.test(id)) bad.push('build id');
+  return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') };
+});
 check('nearLens', () => {
   const P = fresh(), out = [], bad = [];
   const e = spawnDummy('ronin', 2, -2, 1); e.takeHit({ dmg: 50, dir: [1, 0], power: 1, kind: 'slash' }); __run(2.5);

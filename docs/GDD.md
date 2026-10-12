@@ -78,7 +78,7 @@ An outside review (another Claude Code session, 2026-09-28) found places where t
 | Healing | **Parries heal nothing. The story heals nothing** (only the heal ability, with Weight). **Arcade:** a cleared wave brings you up to **at least 40%** (never down, never past what you had). The user, 2026-09-28 | 5, and the code's old +1 per parry and +35 per wave |
 | The dodge | **Only the standing backstep dodges**; a dash in any direction (or in the air) has no dodge in it, so dashing into a blow takes it. A backstep that dodges nothing leaves you **winded** for 1.2 s: another backstep then is a quarter-speed stumble with no dodge, and re-arms the winded state. A backstep that reads a blow costs nothing and keeps the reward (the slow beat and the riposte). The user, 2026-09-28: "a one off here and there life saver", never "an actual good way out" | 4.7 "every dash opens the dodge window" |
 | Controls | **E** Counter (hold), **Q** abilities (hold to choose, tap to use), **F** use and pour, **arrow keys** turn the camera. There is no hero switching. Gamepad: X attack, Y Counter, LB abilities, **L3 use and pour** (moved off X on 2026-09-28: it made every cut cast the ready ability) | 7's keyboard table (Q Counter, E abilities, arrows switch heroes) |
-| Solo | Your partner is on **autopilot**, always present, no switching (STORY v2) | Pillar 9 ("an AI you can take control of"), OVERVIEW (archived) |
+| Solo | Your partner is on **autopilot**, always present; **V swaps** you between the two (CS-033; the user, 2026-10-02: "on V you just swap the character like FF7 remake series"; not built) | Pillar 9, CS-033 (STORY v2's "no switching" was superseded 2026-10-02) |
 | Weapons | Vee: one sword. Clyde: ranged (gun combat still to design) | 3.7 "one sword per hero" |
 | Tone | Much less edgy than before (STORY v2) | LORE 8 "Yoko Taro all the way" |
 | Revive | Any of: the Revive ability (12 Weight, from 40 m), standing beside a downed partner (about 1.6 s), getting up alone after 15 s, and a cleared Arcade wave (co-op passes 2-3, at the user's request) | 6.3 "only the revive ability" |
@@ -102,7 +102,7 @@ An outside review (another Claude Code session, 2026-09-28) found places where t
 6. **Maximum player control.** The camera is always yours. Every automatic assist (cinematic cameras, soft lock) can be switched off.
 7. **One difficulty.** Plus an optional one-hit-death setting. There are no difficulty levels, no assist mode and no New Game+. (The phone's touch assists are optional controls, not a mode: see the table above.) **PROPOSED (2026-10-07, CS-227):** the arcade scales to its players and to how the fight goes ("dynamic difficulty"); scaling is not a mode, but this line must say so once the arcade's pitch is settled.
 8. **Time effects are solo-only.** Slow motion, freezes and time-stops all exist in solo. In co-op they're switched off and replaced by co-op alternatives (see 18.2).
-9. **Together.** Two heroes, always both present. In solo, the other hero is on autopilot, with no switching (STORY v2, 2026-09-28).
+9. **Together.** Two heroes, always both present. In solo, the other hero is on autopilot and **V swaps** you between them (the user, 2026-10-02, CS-033; STORY v2's "no switching" of 2026-09-28 is superseded).
 10. **Everything can be charged.** Attacks, sprints, Counters (there will be several), abilities: holding makes it bigger, with no ceiling.
 11. **Numbers are impact.** Damage numbers are on by default, and they're allowed to become absurd (a big enough Counter can deal 1.2e13).
 
@@ -991,7 +991,7 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
   | Q | Abilities: hold to choose, tap to use |
   | Mouse scroll | Choose an ability, then choose a target |
   | F | Interact. In the menu: tap to use now, hold to charge |
-  | Arrow keys | Turn the camera (there's no hero switching: solo's partner is on autopilot) |
+  | Arrow keys | Turn the camera (in solo, V will swap the hero: CS-033, not built) |
 
   Every mouse input also gets a secondary keyboard binding.
   - **Choosing a target** is FF7 Remake's model: pick an ability, and you get a list of the targets it can currently reach (yourself, your partner, enemies). Scroll to choose. **Tap F** to use it at once, or **hold F** to charge it. While the menu is open, F never interacts with the world.

@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Board · the descent</title>
+<!-- The descent as a board (CS-030, 2026-10-12, the user: "let's try the descent shot now?"): one continuous move, its frames from the
+previs (node dev/tools/previs.mjs dev/maps/shore.html --stills 0,3,6,8.5,11,13,15,16.5,19.5), then node dev/tools/sheet.mjs dev/maps/descent-board.html -->
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#c9c4b8;font-family:Kalam,cursive;color:#222}
+.page{width:1700px;margin:24px auto;background:#f6f3ec;padding:44px 50px 46px;box-sizing:border-box;box-shadow:0 4px 24px rgba(0,0,0,.25)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:12px}.scene{font:900 44px 'Zen Kaku Gothic New',sans-serif}.rev{font-size:20px;color:#555;margin-left:18px}.title{font:900 30px 'Zen Kaku Gothic New',sans-serif;letter-spacing:.06em}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 18px}.f{position:relative}.f img{width:100%;display:block;border:3px solid #111}.tag{position:absolute;left:8px;top:4px;color:#c8102e;font:700 24px Kalam;text-shadow:0 0 3px #000}
+.t{position:absolute;right:8px;top:6px;color:#f6f3ec;font:700 17px Kalam;text-shadow:0 0 4px #000}.cap{font-size:16px;line-height:1.25;margin-top:4px}.red{color:#c8102e;font-weight:700}
+.notes{margin-top:18px;font-size:18px;line-height:1.3;columns:2;column-gap:40px}.notes p{margin:0 0 10px}</style></head><body>
+<div class="page"><div class="head"><div><span class="scene">S#00b THE DESCENT</span><span class="rev">previs 10/12 · one cut, 19+12 · the blockout, not the art</span></div><div class="title">COUNTERSTANCE · PROLOGUE</div></div>
+<div class="grid" id="g"></div>
+<div class="notes">
+<p><b>The move:</b> one continuous shot, no cuts. New Game at the title's end, over Pluto's night side: the camera falls toward the colony's light on the heart's rim, through the blue haze layers (bright only at the limb: inside them the sky stays black), past the colossal gate on the ice, over the steaming bay and the Heart on its rock, down into Pod Row's dome and along the street to the two lit windows facing each other.</p>
+<p><b>The year rolls back</b> in the title's readouts all the way down: t = 7755.42 y counting to 7735.70, the altitude falling with it; at the street it becomes the stamp: <b>7735-09-14 02:40:12 · TOMBAUGH · POD ROW</b>, eleven minutes before Vee is born, thirty-two before Clyde; /home/clyde, /home/vee under the windows.</p>
+<p class="red">For you: the pacing (19.5 s: slower at the top, faster through the town?), the haze (more or less), whether the gate should be passed closer, and the end framing (down the street, both windows at once, as here; or turned square to them, one each side).</p>
+<p class="red">Not yet: the mothers in the windows (a silhouette with her pod is there, too small to read), the town's real art, the hand-off from the title's own renderer, and Vee's side (the same fall, the stamp reading her home first?).</p>
+</div></div>
+<script>
+const F = [[0, 'A', 'over Pluto\'s night side, the colony\'s light on the heart\'s rim'], [3, 'B', '165 km: the haze layers at the limb; the year starts back'], [6, 'C', '61 km: the gate on the ice, the shore\'s blocks'],
+  [8.5, 'D', '20 km: past the gate, colossal, its gantries\' red lights'], [11, 'E', '7 km: the Heart on its rock, the bay\'s fog, the Lower Ring'], [13, 'F', '5 km: over the Heart, the domes, the bay bridge'],
+  [15, 'G', '3.7 km: into Pod Row\'s dome; 7735'], [16.5, 'H', 'the stamp: 7735-09-14 02:40; down into the street'], [19.5, 'I', 'the two windows, facing across one street']];
+const tc = (s) => { const f = Math.round(s * 24); return `${Math.floor(f / 24)}+${f % 24}`; };
+document.getElementById('g').innerHTML = F.map(([t, k, c]) => `<div class="f"><img src="../shots/shore_descent_t${t}.png"><b class="tag">${k}</b><span class="t">${tc(t)}</span><div class="cap">${c}</div></div>`).join('');
+</script></body></html>

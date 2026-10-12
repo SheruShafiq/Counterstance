@@ -27,6 +27,7 @@ motion between frames). These show the same things as text and plain pictures. U
 | Safari's engine (the iPhone's) | add `--webkit` to `dev/check.mjs` or any `run.mjs` scenario (once: `npx playwright install webkit`) | the same checks and frames in desktop WebKit, for what Chromium hides; co-op is skipped there (no local link without STUN) | as Chromium |
 | A refactor changed nothing | `node dev/tools/run.mjs dev/scenarios/fingerprint.js` before and after | one hash per segment of a fixed script for both heroes | ~10 s |
 | Everything works | `node dev/check.mjs` | syntax, the boot list, the build, the clips, code hidden in comments, the feedback ledger, ~35 game checks headless, both co-op scripts over a real link, the baseline | ~30 s |
+| Everything works, while another session is editing the tree | `node dev/check.mjs --snapshot` | the same check on a frozen copy of the index (HEAD plus what you staged): stage your files, run it, commit. Another session's half-written files can't change the tree under the check, and never again excuse skipping it (2026-10-12) | ~30 s + the copy |
 
 ## Can you hear it: masking, the phone, the contact sheet (2026-10-12, CS-230)
 

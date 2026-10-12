@@ -3,10 +3,10 @@
 would love to see them all visualised!"): the cliff town on its frozen sea, the Heart on the shore and its steaming bay, the gate on
 a floating block, the spaceport on the upland, the honest sky. Shapes and sizes, not the art: rough boxes and domes, lit by the
 town at night. 1 unit = 10 m; x east (the plain), z north; the shore's edge at x = 0. Rendered by dev/tools/scene.mjs; ?view=N. -->
-<style>html,body{margin:0;background:#000}canvas{display:block}</style>
+<style>html,body{margin:0;background:#000}canvas{display:block}#ro{position:fixed;left:34px;top:28px;font:15px/1.55 ui-monospace,Menlo,monospace;color:#f2f1ec;letter-spacing:.06em;text-shadow:0 0 6px rgba(255,255,255,.35);white-space:pre;opacity:0}#ro b{color:#ffd9a0;font-weight:400}</style>
 <script src="tombaugh-places.js"></script>
 <script type="importmap">{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/" } }</script>
-</head><body>
+</head><body><div id="ro"></div>
 <script type="module">
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -18,7 +18,7 @@ let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return se
 const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true, preserveDrawingBuffer: true });
 renderer.setSize(W, H); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1; document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#000');
-const cam = new THREE.PerspectiveCamera(40, W / H, 1, 60000);
+const cam = new THREE.PerspectiveCamera(40, W / H, 0.05, 4e6); // (near 0.5 m: the descent ends in a street; far 40,000 km: it starts in orbit)
 scene.add(new THREE.AmbientLight('#5a6478', 0.55)); // (starlight and the town's spill, so the shapes read at all)
 const hemi = new THREE.HemisphereLight('#28324a', '#0a0a0c', 0.6); scene.add(hemi);
 const sky = new THREE.DirectionalLight('#7f8db0', 0.5); sky.position.set(0.3, 1, 0.2); scene.add(sky); // (the starlit sky on the white ice: the sea has to read white at night)
@@ -33,13 +33,13 @@ const sprite = (c, s, o = 1, x = 0, y = 0, z = 0) => { const m = new THREE.Sprit
   for (let y = 0; y < 2048; y += 2) for (let x = 0; x < 2048; x += 2) { let a = 1e9, b = 1e9; for (const p of P) { const q = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (q < a) { b = a; a = q; } else if (q < b) b = q; } const e = Math.sqrt(b) - Math.sqrt(a); const k = e < 6 ? 0.55 + e / 6 * 0.45 : 1 - Math.min(0.08, Math.sqrt(a) / 4000);
     for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) { const i = ((y + dy) * 2048 + x + dx) * 4; d[i] *= k; d[i + 1] *= k; d[i + 2] *= k; } }
   g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3); t.colorSpace = THREE.SRGBColorSpace;
-  const plain = new THREE.Mesh(new THREE.PlaneGeometry(40000, 40000), mat('#ffffff', { map: t, roughness: 0.6, emissive: '#1c2232', emissiveMap: t })); plain.rotation.x = -Math.PI / 2; plain.position.set(18000, -300, 0); scene.add(plain);
+  const plain = new THREE.Mesh(new THREE.PlaneGeometry(40000, 40000), mat('#ffffff', { map: t, roughness: 0.6, emissive: '#1c2232', emissiveMap: t })); plain.rotation.x = -Math.PI / 2; plain.position.set(18000, -300, 0); plain.userData.local = true; scene.add(plain);
   for (let i = 0; i < 40; i++) { const s = rr(30, 160), b = new THREE.Mesh(new THREE.BoxGeometry(s, s * rr(0.3, 0.7), s * rr(0.6, 1.2)), mat('#7d8494')); b.position.set(rr(600, 9000), -300 + s * 0.12, rr(-6000, 6000)); b.rotation.set(rr(-0.4, 0.4), rr(0, 3), rr(-0.4, 0.4)); scene.add(b); } }
 // ── the land: Viking Terra's upland at the rim's height, west of x = -200; the shore's chaos of tilted water-ice blocks between ──
-{ const up = new THREE.Mesh(new THREE.BoxGeometry(20000, 400, 30000), mat('#3a3d45')); up.position.set(-10200 - 600, -200, 0); scene.add(up);
+{ const up = new THREE.Mesh(new THREE.BoxGeometry(20000, 400, 30000), mat('#3a3d45')); up.position.set(-10200 - 600, -200, 0); up.userData.local = true; scene.add(up);
   for (let i = 0; i < 70; i++) { const z = rr(-9000, 9000), x = rr(-900, -40), h = rr(80, 460) * (Math.abs(z) < 2500 ? 0.7 : 1), w = rr(120, 520);
     const b = new THREE.Mesh(new THREE.BoxGeometry(w, h + 300, w * rr(0.6, 1.4)), mat('#4a4e58')); b.position.set(x, -300 + (h + 300) / 2 - 20, z); b.rotation.set(rr(-0.25, 0.25), rr(0, 3), rr(-0.25, 0.25)); scene.add(b); }
-  const cliff = new THREE.Mesh(new THREE.BoxGeometry(600, 300, 30000), mat('#42464f')); cliff.position.set(-300, -150, 0); scene.add(cliff); }
+  const cliff = new THREE.Mesh(new THREE.BoxGeometry(600, 300, 30000), mat('#42464f')); cliff.position.set(-300, -150, 0); cliff.userData.local = true; scene.add(cliff); }
 // ── the town, from the plan (tombaugh-places.js: metres, x east, y north → here x/10, z = -y/10): domes on the rim, every window turned
 // east to the white heart (B) ──
 const MAP = window.TOMBAUGH_MAP, PL = Object.fromEntries(MAP.places.map((p) => [p.id, p])), U = (p) => [p.x / 10, -p.y / 10];
@@ -51,7 +51,7 @@ function dome(x, y, z, r, n = 260, col = '#ffb65c', mix = 0.8) {
   const pos = [], cols = [], cc = new THREE.Color();
   for (let i = 0; i < n; i++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * r * 0.92, h = rnd() ** 2 * r * 0.45; pos.push(x + Math.cos(a) * d, y + 0.5 + h, z + Math.sin(a) * d); cc.set(rnd() < mix ? col : (rnd() < 0.5 ? '#7adae6' : '#ff5a8a')); cols.push(cc.r, cc.g, cc.b); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-  scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ size: 1.4, vertexColors: true, sizeAttenuation: true })));
+  scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.3, map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true, sizeAttenuation: true }))); // (3 m lights, round: square 14 m ones filled the street)
   for (let i = 0; i < Math.round(n / 10); i++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * r * 0.8, h = rr(1, r * 0.4), w = rr(1, 3.5); const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), mat('#1d2028')); b.position.set(x + Math.cos(a) * d, y + h / 2, z + Math.sin(a) * d); scene.add(b); }
   const l = new THREE.PointLight(col, 1.2, r * 4, 1.6); l.position.set(x, y + r * 0.3, z); scene.add(l);
 }
@@ -101,8 +101,56 @@ const G = MAP.gate, GX = G.x / 10, GZ = -G.y / 10, GR = G.r / 10;
 // ── the honest sky (A): black, stars, the Milky Way's band; the Sun set (it's night); no Charon over the heart ──
 { const pos = []; for (let i = 0; i < 9000; i++) { const u = rnd() * 2 - 1, a = rnd() * 6.283, s = Math.sqrt(1 - u * u), band = rnd() < 0.5; const v = band ? new THREE.Vector3(Math.cos(a), (rnd() - 0.5) * 0.25, Math.sin(a)).normalize() : new THREE.Vector3(s * Math.cos(a), Math.abs(u), s * Math.sin(a));
     v.applyAxisAngle(new THREE.Vector3(1, 0, 0), band ? 0.9 : 0); pos.push(v.x * 50000, Math.abs(v.y) * 50000 - 2000, v.z * 50000); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: '#b8c2dc', size: 1, sizeAttenuation: false }))); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); const stars = new THREE.Points(g, new THREE.PointsMaterial({ color: '#b8c2dc', size: 1, sizeAttenuation: false, depthWrite: false })); stars.renderOrder = -1; scene.add(stars); window.__stars = stars; } // (they follow the camera: from orbit a fixed shell showed as a ball of dots)
 
+// ── Pluto itself, for the descent from orbit (radius 1188 km = 118,800 units, its top at the plain): the heart's white nitrogen to
+// the east of town, the dark tholin land elsewhere; hidden near the ground, where the flat local land takes over ──
+const RP = 118800, pluto = (() => { const g = new THREE.SphereGeometry(RP, 720, 360), pos = g.attributes.position, col = [], c = new THREE.Color();
+  const n = (x, y) => Math.sin(x * 0.00011 + Math.sin(y * 0.00007) * 2) * 0.5 + Math.sin(y * 0.00013 - x * 0.00005) * 0.5;
+  for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    if (y < 0) { c.set('#2a201c'); col.push(c.r, c.g, c.b); continue; }
+    const ex = (x - 40000) / 40000, ez = (z + 17600) / 65000, w = n(x, z) * 0.18, inHeart = ex * ex + ez * ez < 1 + w;
+    if (inHeart) c.set('#aeb6c4').multiplyScalar(0.85 + 0.1 * n(z, x)); else c.set('#4a3328').lerp(new THREE.Color('#1c1614'), 0.5 + 0.5 * n(x * 2, z * 2));
+    col.push(c.r, c.g, c.b); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, emissive: '#0a0c12' })); m.position.set(0, -300 - RP - 2, 0); scene.add(m); return m; })();
+// the blue haze, about twenty layers from 10 to 200 km up (New Horizons): bright only where you look along them, at the limb
+const haze = []; for (let i = 0; i < 20; i++) { const h = 1000 + i * 1000, m = new THREE.Mesh(new THREE.SphereGeometry(RP + h, 256, 128), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+  uniforms: { k: { value: 0.012 * (1 - i / 24) } }, vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 w = modelMatrix * vec4(position,1.); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
+  fragmentShader: 'uniform float k; varying vec3 vN; varying vec3 vV; void main(){ float g = pow(1. - abs(dot(vN, vV)), 14.); gl_FragColor = vec4(vec3(.35,.55,1.) * g * k * 6., 1.); }' }));
+  m.position.copy(pluto.position); scene.add(m); haze.push(m); }
+// the Lower Ring closed into a loop: its bridge over the steaming bay (2026-10-12: "Yes"), lamps along the deck
+{ const p = PL.ring; for (let i = 0; i < 120; i++) { const a = (-110 + 220 * i / 120) * Math.PI / 180, x = (p.x + p.r * Math.cos(a)) / 10, z = -(p.y + p.r * Math.sin(a)) / 10; sprite(i % 8 ? '#ffcf86' : '#7adae6', 4, 0.9, x, x > 2 ? 1.2 : 1.5, z); }
+  const deck = new THREE.Mesh(new THREE.TorusGeometry(p.r / 10, 0.8, 4, 120, Math.PI * 220 / 180), mat('#2a2c33')); deck.rotation.x = -Math.PI / 2; deck.rotation.z = -110 * Math.PI / 180; deck.position.set(p.x / 10, 0.5, -p.y / 10); scene.add(deck); }
+// Pod Row's street, where it ends: two homes across one street, a lit window each, a mother in each with her pod (the windows scene)
+const STREET = (() => { const [x, z] = U(PL.home); const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
+  for (const s of [-1, 1]) { for (let k = -3; k <= 3; k++) { const h = 0.9 + ((k * 7 + s * 3) % 4 + 4) % 4 * 0.25, b = new THREE.Mesh(new THREE.BoxGeometry(1.4, h, 1.2), mat('#1a1d24')); b.position.set(k * 1.5, h / 2, s * 1.4); g.add(b);
+      if (k === 0) { const w = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.26), glow('#ffcf86', 1.5)); w.position.set(0, 0.62, s * 0.79); w.rotation.y = s > 0 ? Math.PI : 0; g.add(w);
+        const fig = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.1, 4, 8), mat('#050505')); fig.position.set(s * 0.04, 0.6, s * 0.86); g.add(fig); const pod = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), glow('#ffb060', 1.2)); pod.position.set(s * 0.04 + 0.03, 0.58, s * 0.84); g.add(pod);
+        const l = new THREE.PointLight('#ffcf86', 0.6, 3, 2); l.position.set(0, 0.62, s * 0.4); g.add(l); }
+      else if ((k + s) % 2) { const w = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.15), glow('#3a2c1c', 1)); w.position.set(k * 1.5, 0.55, s * 0.79); w.rotation.y = s > 0 ? Math.PI : 0; g.add(w); } }
+    for (let k = -5; k <= 5; k++) sprite('#ffcf86', 0.12, 0.8, x + k * 1.0, 0.45, z + s * 0.55); }
+  return { x, z }; })();
+// ── the descent (2026-10-12, the user: "let's try the descent shot now?"): one move, from orbit where the title ends to the two windows;
+// the year rolls back as it falls (7755 → 7735), the readouts in the title's code ──
+const KEYS = [ // [t s, pos, look]
+  [0, [-150000, 45000, 95000], [30000, -300, -10000]], [4.5, [-30000, 9000, 35000], [8000, -300, 0]], [8.5, [6200, 1700, 4600], [-100, 0, -40]],
+  [11.5, [900, 320, 640], [-120, 20, -100]], [14.5, [-150, 70, -140], [STREET.x, 2, STREET.z]], [17.5, [STREET.x + 4.5, 0.5, STREET.z], [STREET.x, 0.6, STREET.z]], [19.5, [STREET.x + 2.1, 0.5, STREET.z], [STREET.x, 0.6, STREET.z]]];
+const curve = (i) => new THREE.CatmullRomCurve3(KEYS.map((k) => new THREE.Vector3(...k[i])), false, 'centripetal');
+const CP = curve(1), CL = curve(2), TT = KEYS.map((k) => k[0]), DUR = TT[TT.length - 1];
+const ease = (u) => u * u * (3 - 2 * u), ro = document.getElementById('ro');
+window.frame = (t) => { // the curve's parameter from the keys' times, eased between them
+  let i = 0; while (i < TT.length - 2 && t > TT[i + 1]) i++; const u = ease(Math.min(1, Math.max(0, (t - TT[i]) / (TT[i + 1] - TT[i])))), q = (i + u) / (TT.length - 1);
+  cam.position.copy(CP.getPoint(q)); cam.fov = 40 + 8 * Math.min(1, Math.max(0, (t - 9) / 5)); cam.updateProjectionMatrix(); cam.lookAt(CL.getPoint(q));
+  const alt = cam.position.y + 300; pluto.visible = alt > 1500; haze.forEach((h, i) => { h.visible = alt > 1000 + i * 1000 + 200; }); // (a layer seen only from above it: from inside, the sky stays black, as the canon has it)
+  if (window.__stars) window.__stars.position.copy(cam.position);
+  // (the flat local land is square at its edges: from high up only the sphere)
+  scene.children.forEach((o) => { if (o.userData.local) o.visible = alt < 3000; });
+  const yr = 7755.42 - 19.72 * ease(Math.min(1, Math.max(0, (t - 3) / 12))), km = alt / 100;
+  ro.style.opacity = Math.min(1, t / 1.2);
+  ro.innerHTML = t < 15.4 ? `t   = ${yr.toFixed(4)} y\nalt = ${km >= 10 ? km.toFixed(0) : km.toFixed(2)} km\nlat = 11.02 N  lon = 163.40 E` : `<b>7735-09-14 02:40:12</b>\nTOMBAUGH · POD ROW\n/home/clyde    /home/vee`;
+  comp.render(); };
+window.DUR = DUR;
 const VIEWS = {
   1: { name: 'the descent: 4 km up over the bay, the town on its cliff', pos: [520, 380, 260], look: [-90, 0, -90], fov: 44 },
   2: { name: 'from the strip\'s glass: the bay below, the line across the ice, the gate 40 km out', pos: [-3, 6, -110], look: [4000, 400, -100], fov: 58 },

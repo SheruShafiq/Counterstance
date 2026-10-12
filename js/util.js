@@ -142,3 +142,7 @@ function mixHex(a, b, t) {
   return `rgb(${r},${g},${bl})`;
 }
 function hsl(h, s, l, a = 1) { return `hsla(${h},${s}%,${l}%,${a})`; }
+// Which code this is (2026-10-12; a reviewer found the title showing a hash typed weeks before): dev/tools/news.mjs writes git's HEAD into
+// NEWS.build at build time, so the id is the parent of the commit it ships in ("r312 6628cd0": the commit after 6628cd0). The title's
+// foot, the F3 overlay and every saved moment show it; '?' when the game runs from a tree without news.js rebuilt.
+function buildId() { const b = typeof NEWS !== 'undefined' && NEWS.build; return b ? `r${b.n} ${b.hash}` : '?'; }

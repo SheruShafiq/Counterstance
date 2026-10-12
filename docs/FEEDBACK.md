@@ -4,6 +4,13 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-12 (in chat): three outside reviews (Grok, GPT Astra, Gemini)
+
+| # | The user | Status |
+|---|---|---|
+| FB-624 | "I have had multiple LLMs anlyse our codebase and have returned with the following findings" (the three reviews, pasted) | **examined** in chat, every concrete claim checked against the code: What's New's close, the overlay's 50 ms clamp, the 60 Hz resolution thresholds, the typed build hash, GDD pillar 9 vs CS-033, STORY's Agreed 20 vs 25, the skipped checks: all real. Gemini's netcode premise (lockstep, so cap Arcade at 2–3) wrong: net.js is host-owned. Fixes: CS-233. Ideas: QUESTIONS 158 (play) and 159 (story). The order after the animation pass: CS-051 → CS-033 → CS-227 (BOARD §2) |
+| FB-625 | "Alright go for it, fix it in whatever way you think best" | **built** CS-233 |
+
 ## 2026-10-12 (in chat): the sounds played, the old ones back
 
 | # | The user | Status |

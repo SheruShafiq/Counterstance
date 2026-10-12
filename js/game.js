@@ -334,7 +334,7 @@ const Game = {
   frame(now) {
     requestAnimationFrame((t) => this.frame(t)); // first: one bad frame must never stop the game (it froze once in co-op)
     try {
-      const dtReal = clamp((now - (this.lastT || now)) / 1000, 0, 0.05);
+      const raw = (now - (this.lastT || now)) / 1000, dtReal = clamp(raw, 0, 0.05); this.dtRaw = raw; // the clamp protects the simulation; the F3 overlay reads raw (2026-10-12: clamped, it hid every stall past 50 ms)
       this.lastT = now;
       if (R.sizeKey !== window.innerWidth + 'x' + window.innerHeight) { R.resize(); HUD.resize(); }
       Input.pollPad();
@@ -443,7 +443,7 @@ const Game = {
     Threats.render();
     FX.sync();
     R.render();
-    Perf.end(dtReal);
+    Perf.end(this.dtRaw ?? dtReal);
     HUD.draw();
     if (this.state === 'viewer') Viewer.afterDraw();
   },

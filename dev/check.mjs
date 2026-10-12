@@ -5,6 +5,7 @@
 //           --shots   save frames to dev/shots/check_*.png · --bench   add the defence benchmark (slow) · --seed N   the seed
 //           for Math.random (default 1) · --headed   show the browser · --save-baseline   keep this run's numbers (below)
 //           --webkit   in WebKit, Safari's engine (the iPhone's), instead of Chromium (dev/headless.mjs)
+//           --snapshot   run on a frozen copy of the index (HEAD + staged), so other sessions' edits can't change the tree under the check
 // Writes dev/shots/check.json (every result, the performance numbers) and exits 1 if anything failed.
 // Why it exists (2026-10-01): every check used to need a browser tab and a hand pasting into its console, and a cloud
 // session can't reach jsDelivr at all, so the game never booted there. This serves three from node_modules instead,
@@ -20,6 +21,24 @@ const SHOTS = path.join(ROOT, 'dev', 'shots');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : (process.argv[i + 1] ?? true); };
 const flag = (k) => process.argv.includes(k);
 const ONLY = arg('--only', null), SEED = +arg('--seed', 1);
+// 0. --snapshot (2026-10-12): the check on a frozen copy of the index (HEAD plus what's staged), in a temp directory, never on a tree another
+// session is editing (two passes on 10-12 skipped the check for that reason; a reviewer ran it in a copy and it passed). Stage what the pass
+// changed, run this, commit. The copy borrows node_modules and the baselines; its check.json comes back here for the digest.
+if (flag('--snapshot')) {
+  const os = await import('os'); const { spawnSync } = await import('child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cs-snapshot-'));
+  const tree = execFileSync('git', ['write-tree'], { cwd: ROOT }).toString().trim();
+  execFileSync('sh', ['-c', `git archive ${tree} | tar -x -C "${dir}"`], { cwd: ROOT });
+  fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules'));
+  fs.writeFileSync(path.join(dir, '.git'), 'gitdir: ' + path.join(ROOT, '.git') + '\n'); // git reads HEAD from here (news.mjs's build id and commits); nothing writes
+  fs.mkdirSync(path.join(dir, 'dev', 'shots'), { recursive: true });
+  for (const f of ['baseline.json']) if (fs.existsSync(path.join(ROOT, 'dev', f))) fs.copyFileSync(path.join(ROOT, 'dev', f), path.join(dir, 'dev', f));
+  console.log(`snapshot: the index (tree ${tree.slice(0, 7)}) in ${dir}`);
+  const r = spawnSync(process.execPath, [path.join(dir, 'dev', 'check.mjs'), ...process.argv.slice(2).filter((a) => a !== '--snapshot')], { cwd: dir, stdio: 'inherit', env: { ...process.env, CS_SNAPSHOT_OF: ROOT } });
+  try { fs.mkdirSync(SHOTS, { recursive: true }); fs.copyFileSync(path.join(dir, 'dev', 'shots', 'check.json'), path.join(SHOTS, 'check.json')); } catch (e) { /* no result to bring back */ }
+  fs.rmSync(dir, { recursive: true, force: true });
+  process.exit(r.status ?? 1);
+}
 const t0 = Date.now(), results = [];
 const say = (ok, name, detail = '', ms = 0) => { results.push({ name, ok, detail, ms }); console.log(`${ok === true ? 'PASS' : ok === 'warn' ? 'WARN' : 'FAIL'}  ${name.padEnd(26)} ${detail}${ms ? `  (${(ms / 1000).toFixed(1)} s)` : ''}`); };
 
