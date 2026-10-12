@@ -4711,11 +4711,6 @@ const Variant = {
       opts: [['bound', 'The bound', 'Ninja Gaiden: long leaping strides with a real flight between them, the knee driven high, the back leg long, both arms pumping big, the reversed blade pumping with hers'], ['skim', 'The skim', 'low and fast, short quick steps, the free arm pumping low, the reversed blade trailing behind as a rudder, its tip scraping sparks off the roof'], ['glide', 'The glide', 'almost no bob, the upper body still, both arms swept back, afterimages left along her path']] },
     veeDive: { name: 'Vee: the dive (with the motion pass)', short: 'Dive', group: 'vee',
       opts: [['coil', 'The coil', 'curled over the blade, knees to her chest, both hands on the hilt, the point straight down; lands crouched, the blade driven into the roof between her feet'], ['stoop', 'The stoop', 'head first like a falcon, arms back along her sides; flips feet first into the coil in the last third of a second; lands the same'], ['kneel', 'The kneel', 'one knee drawn up, the other leg long, the blade reversed point-down at her side, the free hand reaching for the roof; lands in your wife\'s pose']] },
-    // CS-229, 2026-10-10 (FB-567, FB-568): Vee's marks, Clyde's traces on her chest and a data crest on her lower belly (dress.js, VEE_MARKS); off until picked
-    veeChest: { name: 'Vee: marks on her chest', short: 'Chest', group: 'vee', onSet: () => Variant.rebuild('vee'),
-      opts: [['off', 'None', 'her suit as today'], ['bus', 'The bus', 'Clyde\'s pattern on her: three traces down each side of her throat, out over the collarbones and down onto each breast; one down the sternum'], ['frame', 'The frame', 'a trace under each breast, round it in straight cuts like a board\'s edge, one down the sternum and out along each collarbone'], ['chip', 'The chip', 'a ring on her sternum between the breasts, traces fanning out from it: across each breast\'s top, up to the collarbones, down and under']] },
-    veeCrest: { name: 'Vee: the crest on her belly', short: 'Crest', group: 'vee', onSet: () => Variant.rebuild('vee'),
-      opts: [['off', 'None', 'her suit as today'], ['thorns', 'Thorns', 'your reference\'s big V in traces: each arm a staircase from under her waistband up and out to under her ribs, barbs off its corners, a prong at its top; a tiny diamond heart low between them'], ['hearts', 'Hearts', 'the same V, each arm with a closed loop on its outer side (the reference\'s heart), a prong in from its middle'], ['bus', 'Bus', 'the V as three traces side by side, as Clyde\'s run down his neck, peeling off into pads as they climb']] },
     // (the cleanup of 2026-10-07, the user: "Go for it, clean up": the six hidden design rows and their losing code went (the old outfits,
     // the suit as tubes, Clyde's old bodies, the hit frame and the blade's path), and the two picked rows (Reactive everything, Speed hits:
     // on, their off paths gone). Clyde's kit went 2026-10-09 (the shotgun "fully approved"); the curves row went 2026-10-08, "Keep")
@@ -7961,63 +7956,24 @@ function traceSet(paths) {
 // typical Succubus one, but then with the datapattern shape"): Clyde's traces in her warm white, on her bind seen flat from the front
 // (her landmarks there: the neck's base 1.50, the sternal notch 1.48, the bust fullest at y 1.32, x ±0.074, its underside 1.25; the waist
 // narrowest at 1.18, her trousers' waistband top at 1.15 in front, so the crest sits on the 8 cm of belly above it, its tail running on
-// under the cloth). Three of each behind pause → Try options (veeChest, veeCrest), off by default until the user picks; the light runs
+// under the cloth). The bus on her chest and the hearts on her belly, always on (picked 2026-10-12); the light runs
 // down from the throat over the chest, out of the crest's middle
-const VEE_MARKS = {
-  chest: {
-    // the bus: Clyde's own, down from her throat in three, 45° out over the collarbones and down onto each breast, one down the sternum
-    bus: [
-      { f: 1, w: 0.9, m: true, p: 'ab', s: 0, pts: [0.018, 1.55, 0.018, 1.485, 0.05, 1.453, 0.05, 1.35] },
-      { f: 1, w: 0.9, m: true, p: 'ab', s: 0, pts: [0.027, 1.545, 0.027, 1.4887, 0.059, 1.4567, 0.059, 1.385, 0.078, 1.366] },
-      { f: 1, w: 0.9, m: true, p: 'ab', s: 0, pts: [0.036, 1.54, 0.036, 1.4925, 0.068, 1.4605, 0.068, 1.415] },
-      { f: 1, w: 0.9, p: 'ab', s: 0.06, pts: [0, 1.47, 0, 1.3] },
-    ],
-    // the frame: an octagon's lower half under each breast, from the sternum round to its outer side; a line from the notch, and one out
-    // along each collarbone
-    frame: [
-      { f: 1, w: 0.9, m: true, p: 'b', s: 0.17, pts: [0, 1.3, 0.012, 1.288, 0.012, 1.275, 0.034, 1.253, 0.098, 1.253, 0.128, 1.283, 0.128, 1.33] },
-      { f: 1, w: 0.9, p: 'a', s: 0, pts: [0, 1.47, 0, 1.3] },
-      { f: 1, w: 0.9, m: true, p: 'b', s: 0.03, pts: [0, 1.44, 0.03, 1.41, 0.1, 1.41] },
-    ],
-    // the chip: a ring on the sternum between the breasts, its traces fanning out: up to each collarbone, across each breast's top, down
-    // inside and under each, one up to the notch
-    chip: [
-      { f: 1, w: 0.9, m: true, p: 'b', s: 0, pts: [0.0075, 1.37, 0.1, 1.37, 0.115, 1.355] },
-      { f: 1, w: 0.9, m: true, p: 'b', s: 0, pts: [0.0053, 1.3753, 0.025, 1.395, 0.025, 1.45, 0.045, 1.47] },
-      { f: 1, w: 0.9, m: true, p: 'b', s: 0, pts: [0.0053, 1.3647, 0.03, 1.34, 0.03, 1.29, 0.05, 1.27, 0.09, 1.27] },
-      { f: 1, w: 0.9, p: 'b', s: 0, pts: [0, 1.3775, 0, 1.47], o: [[0, 1.37, 0.0075], [0, 1.37, -0.0025]] },
-    ],
-  },
-  crest: {
-    // (the user's reference, 2026-10-10, a womb tattoo: one big V, two thorny arms rising from the waistband's middle up and out to under
-    // the ribs (on her the ribs end at the bust's underside, 1.25, so the arms do too: higher, they crossed the frame's line), a heart-shaped loop in each, a tiny heart low between them. Here every arm is a trace in straight runs and 45° bends, its
-    // foot running on under the cloth, the tiny heart a diamond with a point in it)
-    // the thorns: each arm a staircase, barbs off its outer corners ending in points, a prong forking up at its top
-    thorns: [
-      { f: 1, w: 1.0, m: true, p: 'b', s: 0, pts: [0.012, 1.14, 0.012, 1.156, 0.038, 1.182, 0.038, 1.196, 0.062, 1.22, 0.062, 1.23, 0.078, 1.246] },
-      { f: 1, w: 0.9, m: true, p: 'b', pr: -0.0017, s: 0.07, pts: [0.038, 1.19, 0.052, 1.19, 0.058, 1.184] },
-      { f: 1, w: 0.9, m: true, p: 'b', pr: -0.0017, s: 0.13, pts: [0.062, 1.225, 0.076, 1.225, 0.081, 1.22] },
-      { f: 1, w: 0.9, m: true, p: 'b', pr: -0.0017, s: 0.05, pts: [0.025, 1.169, 0.025, 1.184] },
-      { f: 1, w: 0.9, m: true, p: 'b', s: 0.15, pts: [0.062, 1.23, 0.062, 1.246] },
-      { f: 1, w: 0.9, m: true, p: '', s: 0, pts: [0, 1.174, 0.009, 1.165, 0, 1.156], o: [[0, 1.165, -0.0022]] },
-    ],
-    // the hearts: each arm in three runs, a closed loop on its outer side (the reference's heart), a prong in from its middle, a barb at its top
-    hearts: [
-      { f: 1, w: 1.0, m: true, p: 'b', s: 0, pts: [0.012, 1.14, 0.012, 1.158, 0.048, 1.194, 0.048, 1.228, 0.066, 1.246] },
-      { f: 1, w: 0.9, m: true, p: '', s: 0.08, pts: [0.048, 1.198, 0.064, 1.214, 0.064, 1.226, 0.057, 1.233, 0.048, 1.224] },
-      { f: 1, w: 0.9, m: true, p: 'b', s: 0.1, pts: [0.048, 1.215, 0.034, 1.229, 0.034, 1.244] },
-      { f: 1, w: 0.9, m: true, p: 'b', pr: -0.0017, s: 0.16, pts: [0.06, 1.24, 0.074, 1.24] },
-      { f: 1, w: 0.9, m: true, p: '', s: 0, pts: [0, 1.174, 0.009, 1.165, 0, 1.156], o: [[0, 1.165, -0.0022]] },
-    ],
-    // the bus: each arm three traces side by side, as Clyde's are down his neck, peeling off into pads one after another as they climb
-    bus: [
-      { f: 1, w: 0.9, m: true, p: 'b', s: 0, pts: [0.01, 1.14, 0.01, 1.158, 0.054, 1.202, 0.054, 1.232, 0.068, 1.246] },
-      { f: 1, w: 0.9, m: true, p: 'b', s: 0, pts: [0.018, 1.14, 0.018, 1.1547, 0.062, 1.1987, 0.062, 1.226] },
-      { f: 1, w: 0.9, m: true, p: 'b', s: 0, pts: [0.026, 1.14, 0.026, 1.1513, 0.07, 1.1953, 0.07, 1.21] },
-      { f: 1, w: 0.9, m: true, p: '', s: 0, pts: [0, 1.182, 0.009, 1.173, 0, 1.164], o: [[0, 1.173, -0.0022]] },
-    ],
-  },
-};
+// (picked 2026-10-12, the user: on her chest "I like 'The bus' keep that, for her belly/womb I like the hearts": the frame, the chip,
+// the thorns and the crest's bus deleted with their Try options rows)
+const VEE_MARKS = [
+  // the bus: Clyde's own, down from her throat in three, 45° out over the collarbones and down onto each breast, one down the sternum
+  { f: 1, w: 0.9, m: true, p: 'ab', s: 0, pts: [0.018, 1.55, 0.018, 1.485, 0.05, 1.453, 0.05, 1.35] },
+  { f: 1, w: 0.9, m: true, p: 'ab', s: 0, pts: [0.027, 1.545, 0.027, 1.4887, 0.059, 1.4567, 0.059, 1.385, 0.078, 1.366] },
+  { f: 1, w: 0.9, m: true, p: 'ab', s: 0, pts: [0.036, 1.54, 0.036, 1.4925, 0.068, 1.4605, 0.068, 1.415] },
+  { f: 1, w: 0.9, p: 'ab', s: 0.06, pts: [0, 1.47, 0, 1.3] },
+  // the hearts: each arm of the crest in three runs, a closed loop on its outer side (the reference's heart), a prong in from its middle,
+  // a barb at its top
+  { f: 1, w: 1.0, m: true, p: 'b', s: 0, pts: [0.012, 1.14, 0.012, 1.158, 0.048, 1.194, 0.048, 1.228, 0.066, 1.246] },
+  { f: 1, w: 0.9, m: true, p: '', s: 0.08, pts: [0.048, 1.198, 0.064, 1.214, 0.064, 1.226, 0.057, 1.233, 0.048, 1.224] },
+  { f: 1, w: 0.9, m: true, p: 'b', s: 0.1, pts: [0.048, 1.215, 0.034, 1.229, 0.034, 1.244] },
+  { f: 1, w: 0.9, m: true, p: 'b', pr: -0.0017, s: 0.16, pts: [0.06, 1.24, 0.074, 1.24] },
+  { f: 1, w: 0.9, m: true, p: '', s: 0, pts: [0, 1.174, 0.009, 1.165, 0, 1.156], o: [[0, 1.165, -0.0022]] },
+];
 const SUIT_WHITE = { vee: '#ffeedd', clyde: '#d8e8ff' }, SUIT_CORE_V = { vee: 0.31, clyde: 0.285 }; // (the two whites: hers warm, his cool)
 
 // (under her trousers, 2026-10-06, night, the user: "Unlike a human's butt that gets like flattened a little by their pants and more
@@ -8238,7 +8194,7 @@ class HeroFigure extends Figure {
     // trousers' waistband; both brighten with the Weight and go out with every parry, with the world
     { const SL = SUIT_LINES[who], U = suit.uniforms; U.uLN.value = SL.length; SL.forEach((l, i) => { U.uL0.value[i].set(l[1], l[2], l[3], l[4]); U.uL1.value[i].set(l[0], l[5] / 1000, l[7], l[6]); });
       U.uLen.value.set(b.torso, b.ua + b.fa, b.th + b.sh, (b.neck + b.headR) * 0.8); U.uLineCol.value.set(SUIT_WHITE[who]);
-      const TP = who === 'clyde' ? CLYDE_TRACES.circuit : [...(VEE_MARKS.chest[Variant.get('veeChest')] || []), ...(VEE_MARKS.crest[Variant.get('veeCrest')] || [])];
+      const TP = who === 'clyde' ? CLYDE_TRACES.circuit : VEE_MARKS;
       if (TP.length) { const TS = traceSet(TP); U.uTN.value = Math.min(64, TS.seg.length); U.uTPN.value = Math.min(40, TS.pad.length);
         TS.seg.slice(0, 64).forEach((q, i) => { U.uT0.value[i].set(q[0], q[1], q[2], q[3]); U.uT1.value[i].set(q[4], q[5], q[6], q[7]); }); TS.pad.slice(0, 40).forEach((q, i) => U.uTP.value[i].set(q[0], q[1], q[2], q[3])); }
       const g = this.coreM = new THREE.Group(), mk = (geo, z) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: SUIT_WHITE[who], fog: true, polygonOffset: true, polygonOffsetFactor: -2 })); m.frustumCulled = false; m.position.z = z; g.add(m); return m; };
