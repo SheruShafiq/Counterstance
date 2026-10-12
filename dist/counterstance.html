@@ -268,9 +268,10 @@
       <button class="mi" id="m-town" type="button"><span class="mi-n">↗</span><span class="mi-k">Explore Tombaugh</span><span class="mi-s">Breakable architecture · rooftop routes</span></button>
       <button class="mi" id="m-arcade" type="button" disabled><span class="mi-n">02</span><span class="mi-k">Arcade</span><span class="mi-s" id="m-arcade-s">Endless waves on one rooftop</span></button>
       <button class="mi" id="m-playground" type="button" disabled><span class="mi-n">03</span><span class="mi-k">Playground</span><span class="mi-s">Every move, a place to try it</span></button>
+      <button class="mi" id="m-hero" type="button" disabled><span class="mi-n">↔</span><span class="mi-k">Hero</span><span class="mi-s" id="m-hero-s">Vee</span></button>
       <button class="mi" id="m-coop" type="button" disabled><span class="mi-n">04</span><span class="mi-k">Co-op</span><span class="mi-s">Two computers, one room name (F2 any time)</span></button>
       <button class="mi" id="m-howto" type="button" disabled><span class="mi-n">05</span><span class="mi-k">How it plays</span><span class="mi-s">The glint, the Wall, Weight, the dodge</span></button>
-      <button class="mi" id="m-settings" type="button" disabled><span class="mi-n">06</span><span class="mi-k">Settings</span><span class="mi-s">Camera, effects, HUD, sound, Arcade, co-op</span></button>
+      <button class="mi" id="m-settings" type="button" disabled><span class="mi-n">06</span><span class="mi-k">Settings</span><span class="mi-s">Camera, effects, HUD, sound, Arcade, performance, co-op</span></button>
       <button class="mi" id="m-controls" type="button" disabled><span class="mi-n">07</span><span class="mi-k">Controls</span><span class="mi-s">Remap every key and button</span></button>
       <button class="mi" id="m-viewer" type="button" disabled><span class="mi-n">08</span><span class="mi-k">Model viewer</span><span class="mi-s" id="m-viewer-s">The heroes from every side, still or moving</span></button>
     </nav>
@@ -429,8 +430,6 @@
     </div>
     <div id="pane-settings" role="tabpanel" hidden>
       <div class="opt-scroll">
-      <h4 class="sgrp">Combat</h4>
-      <div class="set"><label for="s-hero">Play as Clyde</label><div class="ctl"><input type="checkbox" id="s-hero"></div><p class="d">Clyde fights with his modular gun instead of the blade: tap to shoot, close in for gun-fu, hold for a breaker round, R to reload (again in the gold: fast). His Counters transform the gun. In the Playground, V switches.</p></div>
       <h4 class="sgrp">Look and camera</h4>
       <div class="set"><label for="s-sens">Look sensitivity</label><div class="ctl"><input type="range" id="s-sens" min="0.3" max="2.5" step="0.05"><output id="o-sens"></output></div></div>
       <div class="set"><label for="s-inv">Invert vertical look</label><div class="ctl"><input type="checkbox" id="s-inv"></div></div>
@@ -439,12 +438,8 @@
       <div class="set"><label for="s-soft">Soft lock</label><div class="ctl"><input type="checkbox" id="s-soft"></div><p class="d">Cuts turn toward the enemy you're pushing at. Off: they go exactly where you face. The hard lock (middle mouse) works either way.</p></div>
       <div class="set"><label for="s-cine">Cinematic cameras</label><div class="ctl"><input type="checkbox" id="s-cine"></div><p class="d">The composed shots in Counters. Off: the camera stays behind you.</p></div>
       <div class="set"><label for="s-shake">Screen shake</label><div class="ctl"><input type="range" id="s-shake" min="0" max="1.5" step="0.05"><output id="o-shake"></output></div></div>
-      <h4 class="sgrp">Characters</h4>
-      <div class="set"><label for="s-clothsim">Cloth that moves</label><div class="ctl"><input type="checkbox" id="s-clothsim"></div><p class="d">The heroes' trousers move in the air and settle (about a third of a millisecond a frame for each hero on a Mac). Off: they follow the legs as drawn, for a slower phone.</p></div>
       <h4 class="sgrp">Effects</h4>
       <div class="set"><label for="s-flash">Flashes</label><div class="ctl"><input type="range" id="s-flash" min="0" max="1.5" step="0.05"><output id="o-flash"></output></div><p class="d">Full-screen flashes (lightning, big hits). Turn down if they're uncomfortable.</p></div>
-      <div class="set"><label for="s-pose">Refined crouches and landings</label><div class="ctl"><input type="checkbox" id="s-pose"></div><p class="d">An experiment (off): Release and Thunderclap hold the sword at the hip, feet planted; firm landings catch their balance, heavy ones plant a hand.</p></div>
-      <div class="set"><label for="s-chargefocus">Charge sparks follow the sword</label><div class="ctl"><input type="checkbox" id="s-chargefocus"></div><p class="d">An experiment (off): the Release and Thunderclap charge pull their sparks toward the sword hand, not your centre.</p></div>
       <div class="set"><label for="s-ink">Ink impact frames</label><div class="ctl"><input type="checkbox" id="s-ink"></div><p class="d">The black-and-white frames on the heaviest moments.</p></div>
       <div class="set"><label for="s-finale">Finale kills</label><div class="ctl"><input type="checkbox" id="s-finale"></div><p class="d">Clyde's shotgun: the kill that ends a big run dies as the duelist does (the blackout, the flash, the world split). Off: only its word.</p></div>
       <div class="set"><label for="s-strainfx">Strain effects</label><div class="ctl"><input type="checkbox" id="s-strainfx"></div><p class="d">Sparks, arcs and smoke off the body when a charge goes past its old limit.</p></div>
@@ -466,18 +461,16 @@
       <div class="set"><label for="s-grain">Film grain</label><div class="ctl"><input type="range" id="s-grain" min="0" max="1" step="0.05"><output id="o-grain"></output></div><p class="d">A fine moving noise over the dark parts of the picture. Off by default.</p></div>
       <div class="set"><label for="s-stop">Hit-stop</label><div class="ctl"><input type="range" id="s-stop" min="0" max="1.5" step="0.05"><output id="o-stop"></output></div><p class="d">How long everything holds on a hit.</p></div>
       <h4 class="sgrp">HUD</h4>
-      <div class="set"><label for="s-perfhud">Performance overlay</label><div class="ctl"><input type="checkbox" id="s-perfhud"></div><p class="d">Frame time, draw calls, triangles and render scale in the top left. F3 toggles it.</p></div>
       <div class="set"><label for="s-newsl">What's new at launch</label><div class="ctl"><input type="checkbox" id="s-newsl"></div><p class="d">A new build opens with what changed and what to try, each with a way straight there. Pause → What's new any time.</p></div>
       <div class="set"><label for="s-skipintro">Skip the intro</label><div class="ctl"><input type="checkbox" id="s-skipintro"></div><p class="d">The first key goes straight to Pluto and the menu. For testing; any key skips it anyway once it starts.</p></div>
-      <div class="set"><label for="s-hudstyle">HUD style</label><div class="ctl"><input type="range" id="s-hudstyle" min="0" max="3" step="1"><output id="o-hudstyle"></output></div><p class="d">Implant: Cyberpunk-like, each hero's own (the default). Readouts: the code look, where everything was. Status line: everything along the bottom like an editor's, the middle clear. Classic: the old one, to compare.</p></div>
       <div class="set"><label for="s-hud">HUD size</label><div class="ctl"><input type="range" id="s-hud" min="0.75" max="1.4" step="0.05"><output id="o-hud"></output></div></div>
       <div class="set"><label for="s-dmg">Damage numbers</label><div class="ctl"><input type="checkbox" id="s-dmg"></div></div>
       <div class="set"><label for="s-dmgs">Damage number size</label><div class="ctl"><input type="range" id="s-dmgs" min="0.6" max="2" step="0.05"><output id="o-dmgs"></output></div></div>
       <div class="set"><label for="s-pnum">Damage you take</label><div class="ctl"><input type="checkbox" id="s-pnum"></div><p class="d">A red number over your hero when you're hit.</p></div>
-      <div class="set"><label for="s-huddmg">HUD damage</label><div class="ctl"><input type="checkbox" id="s-huddmg"></div><p class="d">Implant HUD: under 40% health its frames, labels and radar break up; a heal repairs it. Numbers always stay readable.</p></div>
-      <div class="set"><label for="s-hudbeat">HUD on the beat</label><div class="ctl"><input type="checkbox" id="s-hudbeat"></div><p class="d">Implant HUD: panel edges, the radar's sweep and the Weight cells keep the combat pulse's time. Only light moves, never a number.</p></div>
-      <div class="set"><label for="s-hudclear">Counters clear the HUD</label><div class="ctl"><input type="checkbox" id="s-hudclear"></div><p class="d">Implant HUD: for a Counter the panels slide off and its name types out; a hit brings your health straight back.</p></div>
-      <div class="set"><label for="s-uisnd">UI sounds</label><div class="ctl"><input type="checkbox" id="s-uisnd"></div><p class="d">The implant's sounds: menu ticks, a Counter ready, a streak lost, the flatline, a reboot. Per hero: Vee's steel, Clyde's gun.</p></div>
+      <div class="set"><label for="s-huddmg">HUD damage</label><div class="ctl"><input type="checkbox" id="s-huddmg"></div><p class="d">Under 40% health its frames, labels and radar break up; a heal repairs it. Numbers always stay readable.</p></div>
+      <div class="set"><label for="s-hudbeat">HUD on the beat</label><div class="ctl"><input type="checkbox" id="s-hudbeat"></div><p class="d">Panel edges, the radar's sweep and the Weight cells keep the combat pulse's time. Only light moves, never a number.</p></div>
+      <div class="set"><label for="s-hudclear">Counters clear the HUD</label><div class="ctl"><input type="checkbox" id="s-hudclear"></div><p class="d">For a Counter the panels slide off and its name types out; a hit brings your health straight back.</p></div>
+      <div class="set"><label for="s-uisnd">UI sounds</label><div class="ctl"><input type="checkbox" id="s-uisnd"></div><p class="d">The HUD's sounds: menu ticks, a Counter ready, a streak lost, the flatline, a reboot. Per hero: Vee's steel, Clyde's gun.</p></div>
       <div class="set"><label for="s-hints">Control hints</label><div class="ctl"><input type="checkbox" id="s-hints"></div><p class="d">The key reminders along the bottom.</p></div>
       <h4 class="sgrp">Sound</h4>
       <div class="set"><label for="s-vol">Volume</label><div class="ctl"><input type="range" id="s-vol" min="0" max="1" step="0.05"><output id="o-vol"></output></div></div>
@@ -485,7 +478,6 @@
       <div class="set"><label for="s-csfx">Classic sounds</label><div class="ctl"><input type="checkbox" id="s-csfx"></div><p class="d">On (the default): the original sounds. Off: the rebuilt set (every action its own sound). Level 3's sounds and Clyde's gun are the same either way.</p></div>
       <div class="set"><label for="s-silent">Mute with the silent switch</label><div class="ctl"><input type="checkbox" id="s-silent"></div><p class="d">iPhone. Off (the default): the game plays its sound with the phone on silent, and pauses other apps' music while you play. On: the silent switch mutes the game, and your own music can play under it.</p></div>
       <div class="set"><label for="s-muteaway">Mute when not focused</label><div class="ctl"><input type="checkbox" id="s-muteaway"></div><p class="d">On (the default): the game goes quiet while another window has the focus, and comes back when you click into it. Off: it keeps playing behind other windows.</p></div>
-      <div class="set"><label for="s-bake">Cached sounds</label><div class="ctl"><input type="checkbox" id="s-bake"></div><p class="d">On (the default): sounds that come many times a second (gunfire, impacts, breaking things) are rendered once in a few takes and replayed, so a storm of them can't overload the audio and cut it out. Off: every one made live, as before.</p></div>
       <div class="set"><label for="s-rain">Rain and wind</label><div class="ctl"><input type="range" id="s-rain" min="0" max="1" step="0.05"><output id="o-rain"></output></div><p class="d">The storm's constant hiss. All the way down turns it off.</p></div>
       <h4 class="sgrp">Arcade</h4>
       <div class="set"><label for="s-astart">Start at wave</label><div class="ctl"><input type="range" id="s-astart" min="1" max="60" step="1"><output id="o-astart"></output></div><p class="d">Where a new run begins. Every fifth wave is a boss.</p></div>
@@ -506,7 +498,11 @@
       <div class="set"><label for="s-tlock">Lock on when you attack</label><div class="ctl"><input type="checkbox" id="s-tlock"></div></div>
       <div class="set"><label for="s-tsprint">Sprint at full tilt</label><div class="ctl"><input type="checkbox" id="s-tsprint"></div></div>
       <div class="set"><label for="s-tgrap">One-tap grapple</label><div class="ctl"><input type="checkbox" id="s-tgrap"></div><p class="d">Tap Hook and it bites the best thing ahead (an enemy, your partner, a ledge). Off: hold to aim with the view.</p></div>
+      <h4 class="sgrp">Performance</h4>
       <div class="set"><label for="s-rscale">Render resolution</label><div class="ctl"><input type="range" id="s-rscale" min="0" max="1" step="0.05"><output id="o-rscale"></output></div><p class="d">Lower for smoother frames on a phone. Auto: phones start sharp (up to 2× pixels, with antialiasing) and step down only if frames run long.</p></div>
+      <div class="set"><label for="s-clothsim">Cloth that moves</label><div class="ctl"><input type="checkbox" id="s-clothsim"></div><p class="d">The heroes' trousers move in the air and settle (about a third of a millisecond a frame for each hero on a Mac). Off: they follow the legs as drawn, for a slower phone.</p></div>
+      <div class="set"><label for="s-bake">Cached sounds</label><div class="ctl"><input type="checkbox" id="s-bake"></div><p class="d">On (the default): sounds that come many times a second (gunfire, impacts, breaking things) are rendered once in a few takes and replayed, so a storm of them can't overload the audio and cut it out. Off: every one made live, as before.</p></div>
+      <div class="set"><label for="s-perfhud">Performance overlay</label><div class="ctl"><input type="checkbox" id="s-perfhud"></div><p class="d">Frame time, draw calls, triangles and render scale in the top left. F3 toggles it.</p></div>
       <h4 class="sgrp">Co-op</h4>
       <div class="set"><label for="s-ff">Friendly fire</label><div class="ctl"><input type="checkbox" id="s-ff"></div><p class="d">Your basic attacks can hit your partner (at half damage). The host's setting counts. Also in the co-op panel (F2).</p></div>
       <div class="set"><label for="s-pvol">Partner's sounds</label><div class="ctl"><input type="range" id="s-pvol" min="0" max="1" step="0.05"><output id="o-pvol"></output></div><p class="d">How loud your partner's moves are on your machine. Sitting side by side you hear their laptop too.</p></div>
@@ -4663,15 +4659,15 @@ const Input = {
 const Settings = {
   DEFAULTS: {
     sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
-    dmgSize: 1, hudScale: 1, hudStyle: 3, hudDamage: true, hudBeat: true, hudClear: true, uiSounds: true, hints: true, flashes: 1, inkFrames: true, killFinale: true, strainFx: true, motionFx: 1, posePolish: false, chargeFocus: false, grade: 0.5, parryGlow: 0, parryDarkVee: 0.5, parryDarkClyde: 0, grain: 0, shafts: 1, breakables: true, townLight: 1.2, townGlow: 1, townDestructionFx: 1, rubble: 900, classicSfx: true, bakeSfx: true, silentMutes: false, muteAway: true, sfxSpace: 0.3, hero: 'vee', clothSim: true, bodies: 12, speckle: true, bodyMarks: 1, decals: 1, perfHud: false, skipIntro: false, newsAtLaunch: true, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
+    dmgSize: 1, hudScale: 1, hudDamage: true, hudBeat: true, hudClear: true, uiSounds: true, hints: true, flashes: 1, inkFrames: true, killFinale: true, strainFx: true, motionFx: 1, grade: 0.5, parryGlow: 0, parryDarkVee: 0.5, parryDarkClyde: 0, grain: 0, shafts: 1, breakables: true, townLight: 1.2, townGlow: 1, townDestructionFx: 1, rubble: 900, classicSfx: true, bakeSfx: true, silentMutes: false, muteAway: true, sfxSpace: 0.3, hero: 'vee', clothSim: true, bodies: 12, speckle: true, bodyMarks: 1, decals: 1, perfHud: false, skipIntro: false, newsAtLaunch: true, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
     touchMode: 0, tScheme: 0, tSize: 1, tOpacity: 0.8, tLook: 1.15, tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true, tVibe: true, renderScale: 0, // touch (touch.js): tScheme 0 modern · 1 classic; renderScale 0 = auto
   },
   v: null,
   load() {
     const saved = store.get('settings_v1', {});
     if (!saved._m2) { saved.friendlyFire = false; saved._m2 = 1; } // 2026-09-26: friendly fire is off unless you turn it on ("far too much chaos")
-    if (!saved._m3) { saved.classicSfx = true; saved._m3 = 1; }
-    if (!saved._m4) { saved.hudStyle = 3; saved._m4 = 1; } // 2026-10-08: the implant HUD for everyone once ("let's go with Cyberpunk 2077's HUD"); after that, your pick stays // 2026-10-02: the original sounds back (the user: "Can u take away the new sfx except charge basic lvl 3?")
+    if (!saved._m3) { saved.classicSfx = true; saved._m3 = 1; } // 2026-10-02: the original sounds back (the user: "Can u take away the new sfx except charge basic lvl 3?")
+    delete saved.hudStyle; delete saved._m4; // (the HUD styles went 2026-10-12: the implant is the HUD)
     this.v = { ...this.DEFAULTS, ...saved };
   },
   get(k) { if (!this.v) this.load(); return this.v[k]; },
@@ -6073,8 +6069,6 @@ function basePose() {
 function copyPose(p, out = {}) { for (const c of CHANNELS) out[c] = p[c]; return out; }
 function P(over, base) { const p = copyPose(base || basePose()); for (const k in over) p[k] = over[k]; return p; }
 function PD(over, base) { const o = {}; for (const k in over) o[k] = ANGLE_CH.has(k) ? d2r(over[k]) : over[k]; return P(o, base); }
-// Only explicitly registered art variants opt in (Settings → Poses); gameplay clips keep their identity and timing (Codex, 2026-09-30)
-function poseArt(p) { return p.polish && typeof Settings !== 'undefined' && Settings.get('posePolish') ? p.polish : p; } // (the offline pose tools have no Settings: the approved poses)
 function lerpPose(a, b, t, out = {}, mask = null) { for (const c of CHANNELS) out[c] = mask && !mask.has(c) ? a[c] : a[c] + (b[c] - a[c]) * t; return out; }
 
 // ─── Motion curves (CS-207, 2026-10-07; RESEARCH "Animation, from the engine up"; the user: "fix the animation evaluator asap", then
@@ -6089,7 +6083,6 @@ function lerpPose(a, b, t, out = {}, mask = null) { for (const c of CHANNELS) ou
 // at 5% of its peak at slash1's contact, a cancel dropping the body's speed for a frame.)
 const NC = CHANNELS.length, CV_EPS = 1e-7, CV_VS = 12, CV_IX = {}; CHANNELS.forEach((c, j) => (CV_IX[c] = j));
 const CV_VT = [['bY', 'bP', 'bY'], ['rR', 'aR', 'rR'], ['rL', 'aL', 'rL']]; // the vector tracks: their two channels, and the channel whose chain delay they keep
-const cvPolish = () => !!(typeof Settings !== 'undefined' && Settings.get('posePolish'));
 const herm = (u, a, b) => (u * u * u - 2 * u * u + u) * a + (3 * u * u - 2 * u * u * u) + (u * u * u - u * u) * b; // 0 → 1 with end slopes a, b (per unit of u)
 // the slope at a key between two stretches of one track that move the same way (track units a second): Fritsch-Butland's weighted
 // harmonic mean keeps the curve monotone (never past a key, never back); the contact keeps the cut's pace into the follow-through
@@ -6145,10 +6138,10 @@ function cvKeySlopeV(C, i, v, d0, o0, T0) {
 }
 // what a clip holds that no play changes (cached on it): its keys' values, each stretch's length and way, the slopes at keys 1..n-1
 function cvBuild(clip) {
-  const keys = clip.keys, n = keys.length, polish = cvPolish();
-  let C = clip._cv; if (C && C.polish === polish) return C;
-  C = clip._cv = { polish, n, t: new Float64Array(n), chain: new Float64Array(n), snap: new Uint8Array(n), v: new Float64Array(n * NC), len: new Float64Array(n * NC), sgn: new Int8Array(n * NC), m: new Float64Array(n * NC), vs: new Float64Array(n * 3 * CV_VS), vm: new Float64Array(n * 3) };
-  for (let i = 0; i < n; i++) { const k = keys[i], p = poseArt(k.p); C.t[i] = k.t; C.chain[i] = k.chain || 0; C.snap[i] = k.e === 'snap' ? 1 : 0; for (let j = 0; j < NC; j++) C.v[i * NC + j] = p[CHANNELS[j]]; }
+  const keys = clip.keys, n = keys.length;
+  let C = clip._cv; if (C) return C;
+  C = clip._cv = { n, t: new Float64Array(n), chain: new Float64Array(n), snap: new Uint8Array(n), v: new Float64Array(n * NC), len: new Float64Array(n * NC), sgn: new Int8Array(n * NC), m: new Float64Array(n * NC), vs: new Float64Array(n * 3 * CV_VS), vm: new Float64Array(n * 3) };
+  for (let i = 0; i < n; i++) { const k = keys[i], p = k.p; C.t[i] = k.t; C.chain[i] = k.chain || 0; C.snap[i] = k.e === 'snap' ? 1 : 0; for (let j = 0; j < NC; j++) C.v[i * NC + j] = p[CHANNELS[j]]; }
   for (let i = 1; i < n; i++) {
     const p0 = C.v.subarray((i - 1) * NC, i * NC), p1 = C.v.subarray(i * NC, (i + 1) * NC);
     for (let j = 0; j < NC; j++) { const d = p1[j] - p0[j]; C.len[i * NC + j] = Math.abs(d); C.sgn[i * NC + j] = d > CV_EPS ? 1 : d < -CV_EPS ? -1 : 0; }
@@ -6212,8 +6205,8 @@ class Animator {
   // the pose of a clip at t, from the pose it started in. st: what this play adds (an Animator's); without one, a start from rest
   static evalClip(clip, t, start, out, st) {
     const keys = clip.keys, n = keys.length;
-    if (t >= keys[n - 1].t) return copyPose(poseArt(keys[n - 1].p), out);
-    if (!st || st.clip !== clip || st.C !== clip._cv || st.C.polish !== cvPolish()) st = cvBegin(_cvTmp, clip, start, _cvZero);
+    if (t >= keys[n - 1].t) return copyPose(keys[n - 1].p, out);
+    if (!st || st.clip !== clip || st.C !== clip._cv) st = cvBegin(_cvTmp, clip, start, _cvZero);
     const C = st.C; let i = 0; while (i < n && C.t[i] <= t) i++; // the stretch keys[i-1] → keys[i]; i = 0: from the start pose
     const tPrev = i ? C.t[i - 1] : 0, span = C.t[i] - tPrev || 1e-4, u = clamp01((t - tPrev) / span), chain = C.chain[i], last = i === n - 1;
     for (let j = 0; j < NC; j++) {
@@ -9396,7 +9389,7 @@ A.zenSheath = clip(0.9, [ // hold the cut a breath, then the blade goes home wit
 A.zenSheath.spin = true; // (the lint: the blade swinging home round the back, 248°, is meant)
 function procGatherStance(e, out, pose) {
   const k = Ease.outCubic(clamp01((e.gatherT || 0) / 0.3)), t = e.time;
-  lerpPose(A.GATHER, poseArt(pose), k, out);
+  lerpPose(A.GATHER, pose, k, out);
   out.hy += Math.sin(t * 2.2) * 0.012 * k; out.lean += Math.sin(t * 2.2) * d2r(1.2) * k; // it breathes
   const tr = (0.002 + (e.gatherLevel || 0) * 0.002) * k; out.bP += Math.sin(t * 61) * tr; out.bY += Math.sin(t * 47) * tr;
   return out;
@@ -9404,7 +9397,7 @@ function procGatherStance(e, out, pose) {
 // Thunderclap's crouch held while you draw the points on the map (the user, 2026-09-29: "when am drawing the points
 // on the map the pose is back to default, which is a little immersion breaking"): the breath, and the sheath shaking
 function procThunderHold(e, out) {
-  copyPose(poseArt(A.ZEN_DEEP), out); const t = e.time, L = Game.release ? Game.release.L || 1 : 1;
+  copyPose(A.ZEN_DEEP, out); const t = e.time, L = Game.release ? Game.release.L || 1 : 1;
   out.hy += Math.sin(t * 2.6) * 0.01; out.lean += Math.sin(t * 2.6) * d2r(1);
   const tr = 0.006 + Math.min(10, L) * 0.0025; out.bP += Math.sin(t * 61) * tr; out.bY += Math.sin(t * 47) * tr;
   return out;
@@ -9508,17 +9501,6 @@ function procEnemyIdle(e, out) {
 // front, to the other); marked so that a new, accidental wrap stands out. (spin is read by dev/tools/clip-lint.mjs only.)
 for (const k of ['slash1', 'slash2', 'airSlash', 'airRise', 'airTurn', 'airSlash2', 'releaseOut']) if (A[k]) A[k].spin = true;
 
-// Codex's pose polish (2026-09-30: "Poses, not movement itself." Reachable hands, planted feet, a loaded silhouette), saved on a
-// branch on 2026-10-04 and merged 2026-10-05 behind Settings → Poses, OFF by default: the landings were approved since ("Jump is
-// perfected"), so nothing changes until the user tries it and says. These are art targets only: no new channels or clip timings.
-A.ZEN.polish = PD({ hy: -0.36, hz: 0.02, lean: 62, hdP: 10, hdY: 12, rR: 0.34, aR: -142, yR: -0.17, bY: -182, bP: 8, rL: 0.41, aL: -149, yL: -0.16, grip: 0, fRz: 0.52, fLz: -0.65 }, A.ZEN);
-A.ZEN_DEEP.polish = PD({ hy: -0.43, hz: 0.03, lean: 70, hdP: 10, hdY: 12, rR: 0.36, aR: -142, yR: -0.12, bY: -182, bP: 8, rL: 0.43, aL: -149, yL: -0.11, grip: 0, fRz: 0.55, fLz: -0.68 }, A.ZEN_DEEP);
-// The free left hand cups the scabbard at the guard; grip=1 would put it on the rear of the hilt.
-A.LAND_FIRM.polish = PD({ hy: -0.34, hz: -0.05, lean: 34, yaw: -16, cYaw: 22, roll: -5, hdP: -18, hdY: -6, rR: 0.38, aR: 76, yR: -0.22, bY: 155, bP: -9, rL: 0.46, aL: -105, yL: -0.24, fRx: 0.2, fRz: 0.35, fLx: -0.24, fLz: -0.26, sq: 0.9 }, A.LAND_FIRM);
-A.LAND_HEAVY.polish = PD({ hy: -0.55, hz: -0.06, lean: 70, yaw: 10, cYaw: -20, roll: -4, hdP: -32, hdY: 10, rR: 0.43, aR: 100, yR: -0.05, bY: 168, bP: 5, rL: 0.18, aL: -45, yL: -0.52, fRx: 0.23, fRz: 0.43, fLx: -0.23, fLz: -0.26, sq: 0.88 }, A.LAND_HEAVY);
-// A little recovery in the shoulders and gaze; the heavy landing's support hand stays planted.
-A.landFirm.keys[1].p.polish = PD({ hy: -0.3, lean: 30, hdP: -20, aL: -98, yL: -0.22 }, A.LAND_FIRM.polish);
-A.landHeavy.keys[1].p.polish = PD({ hdP: -38, rR: 0.45, yR: -0.03 }, A.LAND_HEAVY.polish);
 
 // ── js/world.js ──
 // ─── Counterstance 3D · rooftops of a burning city ──────────────────────────
@@ -11647,9 +11629,7 @@ const Player = {
     }
     Sound.gatherTick(this.gatherT);
     const pull = 3 + this.gatherLevel * 3 + Combat.debt * 0.3; // the world is pulled toward the blade
-    // (Settings → Charge sparks follow the sword, off by default: toward the low iai grip as it settles; same sparks, same random calls)
-    const focus = Settings.get('chargeFocus') && (this.gatherForm === 'release' || this.gatherForm === 'thunder') ? clamp01(Settings.get('motionFx')) * Ease.outCubic(clamp01(this.gatherT / 0.3)) : 0;
-    const pullX = lerp(this.x, this.J.haR.x, focus), pullY = lerp(this.y + 1.1, this.J.haR.y, focus), pullZ = lerp(this.z, this.J.haR.z, focus);
+    const pullX = this.x, pullY = this.y + 1.1, pullZ = this.z;
     for (let i = 0; i < pull * dtReal * 20; i++) {
       const a = rand(0, TAU), b = rand(-0.6, 0.9), rr = rand(2.5, 6 + this.gatherLevel);
       const px = this.x + Math.cos(a) * rr, py = this.y + 1.1 + b * rr * 0.5, pz = this.z + Math.sin(a) * rr;
@@ -13280,7 +13260,7 @@ Player.hero = 'vee';
 // approved"; the gun kit and its Try row went the same day)
 function heroDef(h) { const d = HEROES[h] || HEROES.vee; return d.id === 'clyde' && HEROES.clydeHeavy ? HEROES.clydeHeavy : d; }
 Object.defineProperty(Player, 'def', { get() { return heroDef(this.hero); }, configurable: true });
-// Take up a hero (V in the Playground, Settings → Combat → Play as Clyde): the one put down lets go of whatever it held.
+// Take up a hero (V in the Playground, the title's hero row): the one put down lets go of whatever it held.
 Player.setHero = function (h, quiet = false) {
   const was = this.def, now = heroDef(h);
   if (was !== now && was.leave) was.leave(this);
@@ -16872,11 +16852,9 @@ const Perf = {
   },
 };
 addEventListener('keydown', (e) => { if (e.code === 'F3') { e.preventDefault(); Settings.set('perfHud', !Settings.get('perfHud')); } });
-// the fonts, by HUD style (Settings → HUD style; CS-202): classic is the samurai prototype's (Anton, Chivo Mono, Shippori Mincho), the code
-// styles the title's (JetBrains Mono, Saira Condensed). Everything that draws on the HUD reads them here, so it all switches together
-const FONT_CLASSIC = { num: '"Anton", Impact, "Arial Narrow", sans-serif', mono: '"Chivo Mono", Consolas, monospace', serif: '"Shippori Mincho B1", "Yu Mincho", Georgia, serif' };
-const FONT_CODE = { num: '"JetBrains Mono", "SFMono-Regular", Consolas, monospace', mono: '"JetBrains Mono", "SFMono-Regular", Consolas, monospace', serif: '"Saira Condensed", "Arial Narrow", sans-serif' };
-const FONT = { get num() { return (HUD.code ? FONT_CODE : FONT_CLASSIC).num; }, get mono() { return (HUD.code ? FONT_CODE : FONT_CLASSIC).mono; }, get serif() { return (HUD.code ? FONT_CODE : FONT_CLASSIC).serif; } };
+// the fonts (CS-202): the title's, JetBrains Mono for data and Saira Condensed for words that shout (the implant's own face, Rajdhani, is
+// hudimplant.js's RJ). Everything that draws on the HUD reads them here
+const FONT = { num: '"JetBrains Mono", "SFMono-Regular", Consolas, monospace', mono: '"JetBrains Mono", "SFMono-Regular", Consolas, monospace', serif: '"Saira Condensed", "Arial Narrow", sans-serif' };
 
 const Prompt = {
   cur: null, seen: new Set(),
@@ -16888,17 +16866,7 @@ const Prompt = {
   update(dt) { if (this.cur) { this.cur.t += dt; if (this.cur.t > this.cur.dur) this.cur = null; } },
   draw(ctx, W, H) {
     const c = this.cur; if (!c || c.t < 0) return;
-    const a = Math.min(1, c.t * 4, (c.dur - c.t) * 2), y = 250 * U;
-    if (HUD.imp) return HUD.iPrompt(ctx, c, W, a);
-    if (HUD.code) return HUD.cPrompt(ctx, c, W, a);
-    ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = `600 ${22 * U}px ${FONT.serif}`;
-    const tw = ctx.measureText(c.text).width, h = c.sub ? 76 * U : 44 * U;
-    ctx.fillStyle = 'rgba(8,6,12,0.72)'; ctx.fillRect(W / 2 - tw / 2 - 26 * U, y - 22 * U, tw + 52 * U, h);
-    ctx.fillStyle = COL.red; ctx.fillRect(W / 2 - tw / 2 - 26 * U, y - 22 * U, 3 * U, h);
-    ctx.fillStyle = '#f4efe4'; ctx.fillText(c.text, W / 2, y);
-    if (c.sub) { ctx.font = `${15 * U}px ${FONT.mono}`; ctx.fillStyle = COL.gold; ctx.fillText(c.sub, W / 2, y + 32 * U); }
-    ctx.restore();
+    HUD.iPrompt(ctx, c, W, Math.min(1, c.t * 4, (c.dur - c.t) * 2)); // (the implant's: hudimplant.js)
   },
 };
 
@@ -16924,11 +16892,11 @@ const HUD = {
   bumpStreak() { this.streakPop = 1; if (Combat.streak <= 1) this.anim.streakAt = Time.real; },
   // ── the HUD's own motion: it watches health, Weight and the streak, and animates every change ──
   anim: { t: 0, hpPrev: null, hurtT: 0, hurtChunk: null, splats: [], healT: 0, debtPrev: 0, births: [], fly: [], readyAt: -9, tierPrev: 0, tierAt: -9, shake: 0 },
-  watch(W, H, s, cx) {
+  watch(W, H, s) {
     const a = this.anim, now = Time.real, dt = Math.min(0.1, now - (a.t || now)); a.t = now;
     const hp = Player.hp, mh = Player.maxHp;
     if (a.hpPrev === null) a.hpPrev = hp;
-    if (hp < a.hpPrev - 0.5) { // hurt: the bar jolts and cracks where it lost, ink spatters the edges
+    if (hp < a.hpPrev - 0.5) { // hurt: the panel shakes, the cells that were lost fall out, the edges tear
       const lost = (a.hpPrev - hp) / mh; a.hurtT = 1; a.hurtChunk = [hp / mh, a.hpPrev / mh, now]; a.shake = Math.min(1, 0.4 + lost * 4);
       for (let i = 0; i < 3 + Math.min(4, Math.round(lost * 20)); i++) { const edge = Math.random() < 0.5; a.splats.push({ x: edge ? crand(0, W * 0.3) : crand(0, W), y: edge ? crand(0, H * 0.25) : H - crand(0, H * 0.12), r: crand(10, 34) * s, t: now, n: 5 + Math.floor(crand(0, 5)), seed: Math.random() * 10 }); }
       if (a.splats.length > 14) a.splats.splice(0, a.splats.length - 14);
@@ -16938,7 +16906,7 @@ const HUD = {
     const d = Combat.debt;
     if (d > a.debtPrev) { for (let i = a.debtPrev; i < d; i++) a.births[i] = now + (i - a.debtPrev) * 0.025; } // each new mark slashes in, a stagger apart
     else if (d < a.debtPrev) { // spent: the marks fly off
-      const lay = this.markLayout(a.debtPrev, W, H, s, cx);
+      const lay = this.iMarkLayout(a.debtPrev, W, H, s);
       const loss = now - (a.lossAt ?? -9) < 0.1 || (a.hurtChunk && now - a.hurtChunk[2] < 0.1); // lost to a hit, or to a broken charge: the implant breaks them off instead of streaming them into you
       for (let i = d; i < a.debtPrev && a.fly.length < 60; i++) { const p = lay[i]; a.fly.push({ x: p[0], y: p[1], vx: crand(-80, 80) * s, vy: crand(-260, -120) * s, rot: 0.35, vr: crand(-12, 12), t: now, i, k: a.debtPrev - 1 - i, loss }); }
       a.births.length = d;
@@ -16948,14 +16916,6 @@ const HUD = {
     if (Combat.tier > a.tierPrev) a.tierAt = now; a.tierPrev = Combat.tier;
     a.fly = a.fly.filter((f) => now - f.t < 0.7); a.splats = a.splats.filter((q) => now - q.t < 0.9);
   },
-  markLayout(d, W, H, s, cx) {
-    if (this.imp) return this.iMarkLayout(d, W, H, s);
-    const by = H - 40 * s, per = 30, rows = Math.ceil(d / per), out = [];
-    for (let i = 0; i < d; i++) { const row = Math.floor(i / per), col = i % per, inRow = row === rows - 1 ? d - row * per : per; out.push([cx + (col - (inRow - 1) / 2) * 9 * s, by - row * 12 * s]); }
-    return out;
-  },
-  // a slanted bar, like a brush stroke laid down fast (square in the code styles: a terminal has no brush)
-  slant(ctx, x, y, w, h, k = 0.45) { if (w <= 0) return; const sk = this.code ? 0 : h * k; ctx.beginPath(); ctx.moveTo(x + sk, y); ctx.lineTo(x + w + sk, y); ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath(); ctx.fill(); },
   streakBroken(n) { this.broken = { n, t: 0 }; },
   debtLost(n, reason) { this.anim.lossAt = Time.real; if (n > 0) this.notes.push({ text: reason === 'broken' ? `CHARGE BROKEN  −${n} WEIGHT` : reason ? `WEIGHT ABANDONED  −${n}` : `−${n} WEIGHT`, t: 0, color: COL.red }); },
   notEnough() { this.notes.push({ text: `NEED ${Tune.get('costRelease')} WEIGHT — PARRY TO EARN IT`, t: 0, color: '#aaa' }); },
@@ -17038,27 +16998,14 @@ const HUD = {
     }
     for (const t of this.texts) {
       const p = proj(t.x, t.y, t.z); if (!p) continue;
-      if (t.num) { this.drawNumber(ctx, t, p, s); continue; }
-      if (this.imp) { this.iWorldText(ctx, t, p, s, W); continue; }
-      const a = clamp01(t.life / t.max * 3), u = 1 - t.life / t.max, sc = 1 + (t.pop - 1) * (1 - Ease.outCubic(Math.min(1, u * 6)));
-      ctx.save(); ctx.translate(p[0], p[1] - t.rise); ctx.scale(sc, sc); ctx.globalAlpha = a; ctx.textAlign = 'center';
-      if (this.code) { this.cWorldText(ctx, t, s); ctx.restore(); continue; }
-      ctx.font = `${t.size * s}px ${FONT.num}`; ctx.lineJoin = 'round'; ctx.lineWidth = t.size * s * 0.16; ctx.strokeStyle = '#0b0a10';
-      ctx.strokeText(t.str, 0, 0); ctx.fillStyle = t.color; ctx.fillText(t.str, 0, 0); ctx.restore();
+      if (t.num) this.drawNumber(ctx, t, p, s); else this.iWorldText(ctx, t, p, s, W);
     }
     ctx.globalAlpha = 1;
     // target brackets — who your blade is pointed at
     const tg = Player.target;
     if (tg && tg.alive && Game.state === 'play') {
       const top = proj(tg.x, tg.y + tg.h + 0.15, tg.z), bot = proj(tg.x, tg.y - 0.05, tg.z);
-      if (top && bot && this.imp) { const ww = (bot[1] - top[1]) * 0.42, cx = (top[0] + bot[0]) / 2; this.iTarget(ctx, tg, cx - ww / 2, top[1], cx + ww / 2, bot[1], s); } else if (top && bot) {
-        const hh = bot[1] - top[1], ww = hh * 0.42, cx = (top[0] + bot[0]) / 2, L = Math.min(14 * s, hh * 0.18);
-        ctx.strokeStyle = 'rgba(244,239,228,0.6)'; ctx.lineWidth = 1.5 * s; ctx.beginPath();
-        const x0 = cx - ww / 2, x1 = cx + ww / 2, y0 = top[1], y1 = bot[1];
-        ctx.moveTo(x0, y0 + L); ctx.lineTo(x0, y0); ctx.lineTo(x0 + L, y0); ctx.moveTo(x1 - L, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1, y0 + L);
-        ctx.moveTo(x0, y1 - L); ctx.lineTo(x0, y1); ctx.lineTo(x0 + L, y1); ctx.moveTo(x1 - L, y1); ctx.lineTo(x1, y1); ctx.lineTo(x1, y1 - L);
-        ctx.stroke();
-      }
+      if (top && bot) { const ww = (bot[1] - top[1]) * 0.42, cx = (top[0] + bot[0]) / 2; this.iTarget(ctx, tg, cx - ww / 2, top[1], cx + ww / 2, bot[1], s); }
     }
     // the hard lock: a turning red diamond on it
     const hl = Player.hardLock;
@@ -17075,26 +17022,18 @@ const HUD = {
     for (const e of Enemies.list) {
       if (!e.alive || e.shownHpT <= 0) continue;
       const p = proj(e.x, e.y + e.h + 0.35, e.z); if (!p) continue;
-      if (this.imp) { this.iEnemy(ctx, e, p, s); continue; }
-      const w = 46 * s * e.scale; ctx.globalAlpha = clamp01(e.shownHpT);
-      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(p[0] - w / 2 - 1, p[1] - 1, w + 2, 5 * s);
-      ctx.fillStyle = e.cfg.rim; ctx.fillRect(p[0] - w / 2, p[1], w * clamp01(e.hp / e.maxHp), 3 * s);
-      for (let i = 0; i < e.postureMax; i++) { ctx.fillStyle = i < Math.floor(e.posture) ? COL.gold : 'rgba(255,255,255,0.2)'; ctx.fillRect(p[0] - w / 2 + i * 8 * s, p[1] + 6 * s, 6 * s, 2.5 * s); }
+      this.iEnemy(ctx, e, p, s);
     }
     ctx.globalAlpha = 1;
     // rust: parry locked out
     if (Player.rust > 0 || Player.rustFlash > 0) {
       const p = proj(Player.x, Player.y + 2.25, Player.z);
-      if (p && this.imp) this.iOver(ctx, p, s, 'rust', Player.rust / PARRY_RUST); else if (p) { ctx.strokeStyle = `rgba(150,150,170,${0.4 + Player.rustFlash * 0.6})`; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.arc(p[0], p[1], 9 * s, -Math.PI / 2, -Math.PI / 2 + TAU * (Player.rust / PARRY_RUST)); ctx.stroke(); }
+      if (p) this.iOver(ctx, p, s, 'rust', Player.rust / PARRY_RUST);
     }
     // gather level numeral
     if (Player.state === 'gather' && Player.gatherLevel > 0) {
       const p = proj(Player.x, Player.y + 2.6, Player.z);
-      if (p && this.imp) this.iOver(ctx, p, s, 'gather', Player.gatherLevel); else if (p) {
-        const Rn = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'], t = this.code ? `L${Player.gatherLevel}` : Rn[Player.gatherLevel - 1] || `${Player.gatherLevel}`; // (a level, as code writes it)
-        ctx.textAlign = 'center'; ctx.font = `${(40 + Math.max(0, 1 - this.gatherLT * 4) * 12) * s}px ${FONT.num}`;
-        ctx.lineWidth = 6 * s; ctx.strokeStyle = 'rgba(8,6,12,0.8)'; ctx.strokeText(t, p[0], p[1]); ctx.fillStyle = COL.gold; ctx.fillText(t, p[0], p[1]);
-      }
+      if (p) this.iOver(ctx, p, s, 'gather', Player.gatherLevel);
     }
     // off-screen / behind-you threat chevrons
     for (const w of this.edges) {
@@ -17111,135 +17050,20 @@ const HUD = {
       x = W / 2 + dx * k; y = H / 2 + dy * k;
       const a = 1 - w.t / 0.6, ang = Math.atan2(dy, dx);
       ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
-      if (this.imp) { this.iEdge(ctx, w.heavy, a, s); ctx.restore(); continue; }
-      ctx.fillStyle = w.heavy ? rgba(COL.gold, a) : rgba(COL.red, a);
-      ctx.beginPath(); ctx.moveTo(16 * s, 0); ctx.lineTo(-8 * s, -18 * s); ctx.lineTo(-8 * s, 18 * s); ctx.closePath(); ctx.fill();
-      ctx.restore();
+      this.iEdge(ctx, w.heavy, a, s); ctx.restore();
     }
     // ── fixed HUD (inside the safe area)
     const sf = this.safe; ctx.save(); ctx.translate(sf.l, sf.t); ox = sf.l; oy = sf.t; W = W0 - sf.l - sf.r; H = H0 - sf.t - sf.b;
-    const cxw = W / 2; this.watch(W, H, s, cxw); const an = this.anim, now = Time.real, shk = Settings.get('shake');
-    const line = this.line, imp = this.imp, Hb = line ? H - 26 * s : H; // the status line takes the bottom; what sat there moves up over it
-    // ink spatter at the edges when you're hurt (a torn signal in the code styles)
-    if (this.code) this.cTear(ctx, W, H, s); else for (const q of an.splats) { const u = (now - q.t) / 0.9, al = (1 - u) * 0.55 * Math.min(1, Settings.get('flashes') + 0.3); ctx.fillStyle = `rgba(90,4,16,${al})`; for (let k = 0; k < q.n; k++) { const a2 = q.seed + k * 2.39, rr = q.r * (k ? 0.35 + 0.3 * Math.sin(q.seed * 3 + k) : 1), dd = k ? q.r * (0.9 + 0.5 * Math.sin(q.seed + k * 5)) * Math.min(1, u * 6) : 0; ctx.beginPath(); ctx.arc(q.x + Math.cos(a2) * dd, q.y + Math.sin(a2) * dd, Math.max(1, rr), 0, TAU); ctx.fill(); } }
-    const jx = (Math.random() - 0.5) * 10 * s * an.shake * shk, jy = (Math.random() - 0.5) * 5 * s * an.shake * shk;
-    const hx = 34 * s + jx, hy = 36 * s + jy, hw = 280 * s;
-    if (line || imp) { /* (the status line or the implant draws it) */ } else if (this.code) this.cResolve(ctx, hx, hy + 26 * s, hw, s); else {
-    ctx.fillStyle = 'rgba(8,6,12,0.6)'; this.slant(ctx, hx - 5 * s, hy - 7 * s, hw + 10 * s, 14 * s);
-    ctx.fillStyle = COL.red; this.slant(ctx, hx, hy - 3 * s, hw * clamp01(this.hpTrail / Player.maxHp), 6 * s);
-    ctx.fillStyle = Player.hp < 30 ? mixHex('#b0102a', COL.red, heartbeat() * Math.min(1, Settings.get('flashes'))) : COL.paper; this.slant(ctx, hx, hy - 3 * s, hw * clamp01(this.hpShown / Player.maxHp), 6 * s);
-    if (an.hurtChunk && now - an.hurtChunk[2] < 0.5) { // the chunk that was lost: white, then cracking away
-      const [a0, a1, t0] = an.hurtChunk, u = (now - t0) / 0.5, x0 = hx + hw * a0, x1 = hx + hw * a1;
-      ctx.fillStyle = `rgba(255,255,255,${(1 - u) * 0.9})`; this.slant(ctx, x0, hy - 3 * s - u * 4 * s, (x1 - x0) * (1 - u * 0.3), 6 * s);
-      ctx.strokeStyle = `rgba(20,4,8,${1 - u})`; ctx.lineWidth = 1.5 * s; ctx.beginPath();
-      for (let k = 0; k < 3; k++) { const px = x0 + (x1 - x0) * (0.2 + k * 0.3); ctx.moveTo(px + 3 * s, hy - 5 * s); ctx.lineTo(px - 2 * s, hy); ctx.lineTo(px + 2 * s, hy + 5 * s); }
-      ctx.stroke();
-    }
-    if (an.healT > 0) { const u = 1 - an.healT, gx = hx + hw * clamp01(this.hpShown / Player.maxHp) * u; const g = ctx.createLinearGradient(gx - 40 * s, 0, gx + 10 * s, 0); g.addColorStop(0, 'rgba(143,255,200,0)'); g.addColorStop(1, `rgba(143,255,200,${an.healT})`); ctx.fillStyle = g; this.slant(ctx, gx - 40 * s, hy - 4 * s, 50 * s, 8 * s); } // a heal sweeps light along it
-    if (Player.over > 0.5) { ctx.fillStyle = COL.gold; ctx.fillRect(hx, hy - 8 * s, hw * clamp01(Player.over / Player.maxHp), 3 * s); } // overflow: a gold line above the bar
-    if (Abilities.surgeT > 0) { ctx.font = `${txs(11, s)}px ${FONT.mono}`; ctx.textAlign = 'left'; ctx.fillStyle = COL.gold; ctx.fillText(`SURGE ×2 WEIGHT · ${Math.ceil(Abilities.surgeT)}`, hx + hw + 14 * s, hy); }
-    ctx.font = `${txs(11, s)}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.6)'; ctx.textAlign = 'left'; ctx.fillText('RESOLVE', hx, hy + 18 * s);
-    }
-    if (typeof Net !== 'undefined' && Net.connected) { ctx.save(); try { Net.drawHUD(ctx, s, proj, W, H); } finally { ctx.restore(); } } // co-op: your partner's bar, where they are, who's down
-    ctx.textAlign = 'right'; ctx.font = `${txs(13, s)}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.7)';
+    this.watch(W, H, s);
+    this.cTear(ctx, W, H, s); // hurt: the edges tear like a bad signal (hudcode.js)
+    if (typeof Net !== 'undefined' && Net.connected) { ctx.save(); try { Net.drawHUD(ctx, s, proj, W, H); } finally { ctx.restore(); } } // co-op: where your partner is, who's down (their panel is hudlife.js's)
     const story = Game.mode === 'story', pg = Game.mode === 'playground';
-    const f = story && Level.fight, left = Game.mode === 'campaign' ? Campaign.queue.length + Enemies.list.filter((e) => e.alive).length : story || pg ? (f ? f.queue.length + Enemies.list.length : 0) : Game.remaining();
-    if (this.code && !line && !imp) this.cWave(ctx, W, s);
-    if (!line && !this.code) ctx.fillText(this.lc(Game.mode === 'campaign' ? Campaign.def.name.toUpperCase() : pg ? `PLAYGROUND · ${PLAYGROUND.stations[Game.pgStation].name}` : story ? (f ? NIGHT_ONE.rooms[f.i].name : `${NIGHT_ONE.title} · ${Level.cleared}/${NIGHT_ONE.rooms.length}`) : `WAVE ${Game.wave}`), W - 34 * s, 34 * s);
-    ctx.fillStyle = 'rgba(244,239,228,0.45)';
-    ctx.fillText(left > 0 && !line && !this.code ? this.lc(`${left} REMAIN`) : '', W - 34 * s, 54 * s);
-    const trying = Variant.active(); if (trying.length && !(this.code && !line)) { ctx.fillStyle = 'rgba(255,207,90,0.75)'; ctx.fillText(this.lc(`TRYING · ${trying.join(' · ')}`), W - 34 * s, 72 * s); } // pause → Try options (CS-199)
-    ctx.fillText(Sound.muted && !(this.code && !line) ? this.lc('SOUND OFF') : '', W - 34 * s, 74 * s);
-    // streak
-    const st = Combat.streak, tier = Combat.tier, cx = W / 2, cy = 62 * s;
-    if (line || imp) { /* (the status line or the implant draws it) */ } else if (this.code) this.cStreak(ctx, cx, cy, s); else if (st > 0 || this.broken) {
-      const pop = 1 + this.streakPop * 0.35;
-      if (st > 0) { ctx.save(); ctx.translate(cx, cy - 4 * s); ctx.fillStyle = 'rgba(8,6,12,0.55)'; const sw = (90 + this.streakPop * 40) * s; this.slant(ctx, -sw / 2, -24 * s, sw, 40 * s, 0.35); ctx.fillStyle = tier > 0 ? tierColor(tier, 60) : 'rgba(244,239,228,0.5)'; this.slant(ctx, -sw / 2, 16 * s, sw * (0.4 + 0.6 * clamp01((Time.real - (this.anim.streakAt || 0)) * 6)), 2 * s, 0.35); ctx.restore(); } // an ink swipe under the number
-      { const u = (Time.real - this.anim.tierAt) / 0.45; if (u >= 0 && u < 1) { ctx.save(); ctx.translate(cx, cy - 6 * s); ctx.globalAlpha = 1 - u; ctx.strokeStyle = tierColor(tier, 70); ctx.lineWidth = (6 - u * 5) * s; ctx.beginPath(); ctx.arc(0, 0, (30 + u * 110) * s, 0, TAU); ctx.stroke(); for (let k = 0; k < 10; k++) { const a2 = k / 10 * TAU + 0.2; ctx.beginPath(); ctx.moveTo(Math.cos(a2) * (40 + u * 90) * s, Math.sin(a2) * (40 + u * 90) * s); ctx.lineTo(Math.cos(a2) * (60 + u * 150) * s, Math.sin(a2) * (60 + u * 150) * s); ctx.stroke(); } ctx.restore(); } } // a tier: a ring and rays burst out of it
-      ctx.save(); ctx.translate(cx, cy); ctx.scale(pop, pop); ctx.textAlign = 'center';
-      ctx.font = `${54 * s}px ${FONT.num}`; ctx.lineWidth = 7 * s; ctx.strokeStyle = 'rgba(8,6,12,0.85)'; ctx.lineJoin = 'round';
-      if (this.broken && st === 0) {
-        const u = this.broken.t, txt = `${this.broken.n}`; ctx.globalAlpha = 1 - u;
-        for (const [y0, sg] of [[-80, -1], [0, 1]]) { ctx.save(); ctx.beginPath(); ctx.rect(-200 * s, y0 * s, 400 * s, 80 * s); ctx.clip(); ctx.translate(sg * u * 30 * s, sg * u * 16 * s); ctx.rotate(sg * u * 0.2); ctx.strokeText(txt, 0, 0); ctx.fillStyle = COL.red; ctx.fillText(txt, 0, 0); ctx.restore(); }
-      } else {
-        const txt = `${st}`; ctx.strokeText(txt, 0, 0); ctx.fillStyle = tier > 0 ? tierColor(tier, 78) : COL.paper; ctx.fillText(txt, 0, 0);
-        if (this.streakPop > 0.3) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = this.streakPop - 0.3; ctx.fillStyle = '#fff'; ctx.fillText(txt, 0, 0); }
-      }
-      ctx.restore();
-      if (st > 0) {
-        ctx.textAlign = 'center';
-        const next = tierThreshold(tier + 1), prev = tier > 0 ? tierThreshold(tier) : 0;
-        const nextName = tier + 1 <= this.seenTiers ? tierName(tier + 1) : '? ? ?';
-        ctx.font = `${txs(12, s)}px ${FONT.mono}`; ctx.fillStyle = tier > 0 ? tierColor(tier, 75) : 'rgba(244,239,228,0.6)';
-        ctx.fillText(tier > 0 ? `PARRY STREAK · ${tierName(tier)}` : 'PARRY STREAK', cx, cy + 42 * s); // parries in a row without being hit; each tier adds to the score and the music
-        const bw = 150 * s;
-        ctx.fillStyle = 'rgba(244,239,228,0.15)'; ctx.fillRect(cx - bw / 2, cy + 56 * s, bw, 2 * s);
-        ctx.fillStyle = tier > 0 ? tierColor(tier, 70) : COL.paper; ctx.fillRect(cx - bw / 2, cy + 56 * s, bw * clamp01((st - prev) / (next - prev)), 2 * s);
-        { // what it gives now, and what to hunt next: on a dark plate so it reads over the city (and two lines apart by the font, for the phone)
-          const fs = txs(10, s), l1 = tier > 0 ? `WEIGHT +${10 * tier}% · DAMAGE +${5 * tier}% · ${Array.from({ length: tier }, (_, i) => perkAt(i + 1).short).filter((x, i) => i < 7 || i === tier - 1).join(' · ')}${Combat.halo ? ' · HALO READY' : ''}` : 'EVERY TIER: MORE WEIGHT, MORE DAMAGE, AND A PERK';
-          const l2 = `NEXT ${nextName} AT ${next}: ${perkAt(tier + 1).text.toUpperCase()}`, y1 = cy + 64 * s + fs * 0.6, y2 = y1 + fs * 1.45;
-          ctx.font = `${fs}px ${FONT.mono}`; const w = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width) + 16 * s;
-          ctx.fillStyle = 'rgba(8,6,12,0.62)'; ctx.fillRect(cx - w / 2, y1 - fs * 0.95, w, fs * 2.9);
-          ctx.fillStyle = tier > 0 ? tierColor(tier, 82) : 'rgba(244,239,228,0.85)'; ctx.fillText(l1, cx, y1);
-          ctx.fillStyle = 'rgba(244,239,228,0.85)'; ctx.fillText(l2, cx, y2);
-        }
-      }
-    }
-    if (Combat.flow.active && Combat.flow.count > 0 && !imp) { // (the implant shows it on Vee's blade panel)
-      ctx.textAlign = 'center'; ctx.font = `${22 * s}px ${FONT.num}`; ctx.fillStyle = COL.cyan; ctx.globalAlpha = 0.9;
-      ctx.fillText(this.lc(`THE WALL  ×${Combat.flow.count}`), cx, line ? 40 * s : cy + 96 * s); ctx.globalAlpha = 1;
-    }
-    // debt marks
-    const d = Combat.debt;
-    if (imp) { /* (the implant draws it) */ } else if (this.code && !line) this.cWeight(ctx, cx, H, s, proj, pg); else if (d > 0 && !line) {
-      const by = H - 40 * s, per = 30, rows = Math.ceil(d / per);
-      const sweepU = (Time.real - this.anim.readyAt) / 0.35, sweepX = cx + (sweepU - 0.5) * per * 9 * s * 1.2;
-      for (let i = 0; i < d; i++) {
-        const row = Math.floor(i / per), col = i % per, inRow = row === rows - 1 ? d - row * per : per;
-        const x = cx + (col - (inRow - 1) / 2) * 9 * s, y = by - row * 12 * s;
-        const age = Time.real - (this.anim.births[i] ?? -9), k = age < 0 ? 0 : age < 0.18 ? Ease.outBack(age / 0.18) : 1; // each new mark slashes in
-        if (k <= 0) continue;
-        const lit = sweepU >= 0 && sweepU < 1 && Math.abs(x - sweepX) < 18 * s;
-        ctx.fillStyle = age < 0.08 || lit ? '#ffffff' : d >= Tune.get('costRelease') ? COL.gold : 'rgba(255,207,90,0.5)';
-        ctx.save(); ctx.translate(x, y - (1 - k) * 8 * s); ctx.rotate(0.35 + (1 - k) * 0.8); ctx.scale(1, k); ctx.fillRect(-1.5 * s, -6 * s, 3 * s, 12 * s); ctx.restore();
-      }
-      { // the Counter ladder under the marks (the user, 2026-10-01: the bar should show "which counter am I on right now, with some kinda rough indicator how long until the next one, previous one")
-        const forms = ['release', 'kagura', 'thunder', 'star'], top = COUNTER_FORMS.star.debt, lw = Math.min(380 * s, W * 0.6), x0 = cx - lw / 2, ly = by - rows * 12 * s - 30 * s, X = (v) => x0 + lw * clamp01(v / top);
-        let cur = -1; forms.forEach((f, i) => { if (d >= COUNTER_FORMS[f].debt) cur = i; });
-        ctx.fillStyle = 'rgba(244,239,228,0.14)'; ctx.fillRect(x0, ly, lw, 2 * s);
-        ctx.fillStyle = cur >= 0 ? COUNTER_FORMS[forms[cur]].color : 'rgba(255,207,90,0.5)'; ctx.fillRect(x0, ly, X(d) - x0, 2 * s);
-        ctx.font = `${txs(9, s)}px ${FONT.mono}`; ctx.textAlign = 'center';
-        const SHORT = this.code ? { release: 'release', kagura: 'flame dance', thunder: 'thunderclap', star: 'the star' } : { release: 'RELEASE', kagura: 'FLAME DANCE', thunder: 'THUNDERCLAP', star: 'THE STAR' };
-        // labels that would overlap one already drawn on their row are left out, the current and the next first: on a phone the
-        // ladder is narrow and all four names ran into each other (2026-10-05, the sweep's phone capture)
-        const placed = [], order = [cur + 1, cur, ...forms.map((_, i) => i)].filter((i, k, a) => i >= 0 && i < forms.length && a.indexOf(i) === k);
-        for (const i of order) {
-          const f = forms[i], c = COUNTER_FORMS[f], x = X(c.debt), on = i === cur, next = i === cur + 1;
-          ctx.fillStyle = on ? c.color : next ? 'rgba(244,239,228,0.55)' : i < cur ? 'rgba(244,239,228,0.22)' : 'rgba(244,239,228,0.3)';
-          ctx.fillRect(x - 1 * s, ly - (on ? 5 : 3) * s, 2 * s, (on ? 12 : 8) * s);
-          const label = next ? `${SHORT[f]} · ${c.debt - d} ${this.lc('MORE')}` : SHORT[f], row = i % 2, w = ctx.measureText(label).width, lx = Math.max(x0 + w / 2, Math.min(x0 + lw - w / 2, x));
-          if (placed.some((p) => p.row === row && Math.abs(p.x - lx) < (p.w + w) / 2 + 6 * s)) continue;
-          placed.push({ row, x: lx, w });
-          // (the rows sit a line of text apart: on a phone the old 8 and 18 px, scaled, were closer than the text is tall)
-          const fpx = txs(9, s), y0 = ly - Math.max(8 * s, 4 * s + 4), y1 = y0 - Math.max(10 * s, fpx + 2);
-          ctx.globalAlpha = on ? 1 : next ? 0.85 : 0.6; ctx.fillText(label, lx, row ? y1 : y0); ctx.globalAlpha = 1;
-        }
-        if (d > top) { ctx.textAlign = 'left'; ctx.fillStyle = COUNTER_FORMS.star.color; ctx.fillText(`+${d - top}`, x0 + lw + 6 * s, ly + 4 * s); }
-      }
-      if (this.code) this.cReady(ctx, cx, by - rows * 12 * s - 66 * s, s, sweepU); else if (sweepU >= 0 && sweepU < 1.6) { const u = Math.min(1, sweepU / 1.6); ctx.save(); ctx.textAlign = 'center'; ctx.globalAlpha = 1 - u; ctx.font = `${(26 + (1 - Math.min(1, sweepU * 5)) * 14) * s}px ${FONT.num}`; ctx.fillStyle = COL.gold; ctx.fillText('READY', cx, by - rows * 12 * s - 66 * s); ctx.restore(); } // the Counter is live
-      ctx.textAlign = 'center'; ctx.font = `${txs(12, s)}px ${FONT.mono}`;
-      const ready = d >= Tune.get('costRelease'), key = Input.label('release');
-      ctx.fillStyle = ready ? mixHex('#b08a3a', COL.gold, 0.55 + 0.45 * Math.sin(Time.real * 4)) : 'rgba(244,239,228,0.5)'; // it breathes, not blinks
-      ctx.fillText(this.code ? (ready && !pg ? `weight ${d} · hold [${key}] → counter` : `weight ${d}`) : ready && !pg ? `WEIGHT ${d} · HOLD [${key}] · COUNTER` : `WEIGHT ${d}`, cx, by - rows * 12 * s - 8 * s);
-    }
-    const heroP = imp ? proj(Player.x, Player.y + 1.2, Player.z) : null; // (proj is already in the safe area's frame)
-    if (imp) for (const f of this.anim.fly) this.iSpent(ctx, f, s, Time.real, heroP); else for (const f of this.anim.fly) { const u = (Time.real - f.t) / 0.7, tt = Time.real - f.t; ctx.save(); ctx.globalAlpha = 1 - u; ctx.fillStyle = COL.gold; ctx.translate(f.x + f.vx * tt, f.y + f.vy * tt + 600 * s * tt * tt); ctx.rotate(f.rot + f.vr * tt); ctx.fillRect(-1.5 * s, -6 * s, 3 * s, 12 * s); ctx.restore(); } // spent Weight flies off
-    ctx.textAlign = 'center';
-    if (!imp) this.notes.forEach((n, i) => { const inK = Ease.outCubic(clamp01(n.t / 0.16)), y = Hb - 150 * s - i * 20 * s - n.t * 10 * s; ctx.globalAlpha = clamp01(2 - n.t) * inK; ctx.font = `${txs(13, s)}px ${FONT.mono}`; ctx.fillStyle = n.color; ctx.fillText(this.lc(n.text), cx + (1 - inK) * 26 * s, y);
-      const w = ctx.measureText(n.text).width * Ease.outCubic(clamp01((n.t - 0.05) / 0.22)); ctx.fillRect(cx - w / 2, y + 9 * s, w, 1.5 * s); }); // slid in, and underlined in ink
-    ctx.globalAlpha = 1;
+    // resolve, the streak, Weight and the notes are the implant's panels (iDraw, below); what's spent flies from its cells into you
+    const heroP = proj(Player.x, Player.y + 1.2, Player.z); // (proj is already in the safe area's frame)
+    for (const f of this.anim.fly) this.iSpent(ctx, f, s, Time.real, heroP);
+    ctx.textAlign = 'center'; ctx.globalAlpha = 1;
     if (Settings.get('hints') && !Touch.on && (pg || (story ? Level.cleared <= 1 : Game.wave <= 3 || Net.connected)) && Game.state === 'play') {
-      ctx.textAlign = 'left'; ctx.font = imp ? `600 ${txs(11.5, s)}px ${RJ}` : `${txs(11, s)}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.42)'; // (the implant's face: hudimplant.js)
+      ctx.textAlign = 'left'; ctx.font = `600 ${txs(11.5, s)}px ${RJ}`; ctx.fillStyle = 'rgba(244,239,228,0.42)'; // (the implant's face: hudimplant.js)
       const L = (a) => Input.label(a), pad = Input.lastDevice === 'pad';
       const mv = pad ? 'STICKS move · look' : `${L('fwd')}${L('left')}${L('back')}${L('right')} move · mouse look${Input.locked ? '' : ' (click to capture)'}`;
       const lines = pg // short lines, kept in the left column clear of the Weight tally
@@ -17247,8 +17071,8 @@ const HUD = {
         : [mv, `${L('jump')} jump ×2 · hold: charge · into a wall, hold: climb`, `${L('dash')} sprint · sprinting: tap dash, hold charge`, `${L('slide')} slide / stand · air: tap slide, hold dive`, `${L('grapple')} grapple (hold: aim) · ${L('walk')} walk`, 'TAB go anywhere, summon anything · T again · 1–9 stations · G +10 weight · F3 readout']
         : [`${mv} · ${L('jump')} jump ×2 · ${L('dash')} dash (hold: sprint) · ${L('slide')} slide`, `${L('attack')} attack (hold: draw-cut; beside an opened enemy: finish) · ${L('parry')} parry (hold: guard) · ${L('release')} collect · ${L('lock')} lock`];
       lines.push(`${L('ability')} tap: ability · hold: choose · ${L('use')} hold: pour more`);
-      if (this.code) { const out = [], maxW = W * 0.3; for (const ln of lines) { let cur = ''; for (const part of ln.split(' · ')) { const t = cur ? cur + ' · ' + part : part; if (cur && ctx.measureText(t).width > maxW) { out.push(cur); cur = part; } else cur = t; } out.push(cur); } lines.length = 0; lines.push(...out); } // kept to the left third, clear of the Weight meter
-      lines.forEach((ln, i) => ctx.fillText(ln, 34 * s, imp ? (Net.connected ? 196 : 152) * s + i * 17 * s : Hb - 24 * s - (lines.length - 1 - i) * 17 * s)); // (under the vitals in the implant: Weight has the bottom left)
+      { const out = [], maxW = W * 0.3; for (const ln of lines) { let cur = ''; for (const part of ln.split(' · ')) { const t = cur ? cur + ' · ' + part : part; if (cur && ctx.measureText(t).width > maxW) { out.push(cur); cur = part; } else cur = t; } out.push(cur); } lines.length = 0; lines.push(...out); } // kept to the left third, clear of the Weight meter
+      lines.forEach((ln, i) => ctx.fillText(ln, 34 * s, (Net.connected ? 196 : 152) * s + i * 17 * s)); // (under the vitals: Weight has the bottom left)
     }
     // the duel: his resolve along the bottom
     const boss = story && Level.boss;
@@ -17260,25 +17084,14 @@ const HUD = {
       ctx.fillStyle = boss.hp < boss.maxHp * 0.5 ? COL.red : '#f4e2b0'; ctx.fillRect(bx, by - 1 * s, bw * clamp01(boss.hp / boss.maxHp), 5 * s);
       for (let i = 0; i < boss.postureMax; i++) { ctx.fillStyle = i < Math.floor(boss.posture) ? COL.gold : 'rgba(255,255,255,0.18)'; ctx.fillRect(bx + i * 14 * s, by + 9 * s, 11 * s, 3 * s); }
     }
-    ctx.save(); try { Arcade.drawHUD(ctx, s, W, Hb); } finally { ctx.restore(); }
-    ctx.save(); try { Abilities.drawHUD(ctx, s, W, Hb, proj); } finally { ctx.restore(); }
+    ctx.save(); try { Arcade.drawHUD(ctx, s, W, H); } finally { ctx.restore(); }
+    ctx.save(); try { Abilities.drawHUD(ctx, s, W, H, proj); } finally { ctx.restore(); }
     // wave banner
     const b = Game.banner;
-    if (b && Game.state === 'play' && imp) this.iBanner(ctx, b, W, H, s);
-    else if (b && Game.state === 'play' && this.code) this.cBanner(ctx, b, W, H, s);
-    else if (b && Game.state === 'play') {
-      const a = b.hold ? Math.min(1, b.t * 2) : Math.min(1, b.t * 3, (2.4 - b.t) * 2);
-      ctx.globalAlpha = a; ctx.textAlign = 'center';
-      ctx.font = `${txs(13, s)}px ${FONT.mono}`; ctx.fillStyle = COL.red; ctx.fillText(b.over || `WAVE ${b.n}`, W / 2, H * 0.34 - 36 * s);
-      const slam = 1 + (1 - Ease.outCubic(Math.min(1, b.t * 8))) * 0.25; ctx.save(); ctx.translate(W / 2 + (1 - Ease.outCubic(Math.min(1, b.t * 2))) * 40 * s, H * 0.34); ctx.scale(slam, slam);
-      ctx.font = `800 ${46 * s}px ${FONT.serif}`; ctx.fillStyle = COL.paper; ctx.fillText(b.text, 0, 0); ctx.restore();
-      { const tw = Math.min(W * 0.6, 420 * s) * Ease.outCubic(clamp01((b.t - 0.1) / 0.25)); ctx.fillStyle = COL.red; this.slant(ctx, W / 2 - tw / 2, H * 0.34 + 26 * s, tw, 3 * s, 1.5); } // a red brush rule draws itself under it
-      ctx.globalAlpha = 1;
-    }
+    if (b && Game.state === 'play') this.iBanner(ctx, b, W, H, s);
     this.drawAltimeter(ctx, W, H, s);
-    const hd = Player.def; if (hd.hud) hd.hud(ctx, W, Hb, s, proj); // the hero's own (Clyde's rounds and reload)
-    if (line && Game.state === 'play') this.cStatus(ctx, W, H, s);
-    if (imp && Game.state === 'play') this.iDraw(ctx, W, H, s, proj); else if (imp && (Game.state === 'dead' || Game.state === 'deadmenu')) { this.cv.lwasDead = true; this.iFlat(ctx, W, H, s); } // the run's end: a flatline (hudlife.js)
+    const hd = Player.def; if (hd.hud) hd.hud(ctx, W, H, s, proj); // the hero's own (Clyde's rounds and reload)
+    if (Game.state === 'play') this.iDraw(ctx, W, H, s, proj); else if (Game.state === 'dead' || Game.state === 'deadmenu') { this.cv.lwasDead = true; this.iFlat(ctx, W, H, s); } // the run's end: a flatline (hudlife.js)
     ctx.restore(); ox = oy = 0; W = W0; H = H0; // back to the whole screen: the crosshair sits at its true middle
     Perf.draw(ctx, s);
     this.drawMove(ctx, W, H, s);
@@ -17340,17 +17153,15 @@ const HUD = {
 
 // ── js/hudcode.js ──
 
-// ─── Counterstance · the HUD in the code language (CS-202, 2026-10-07) ─────────────────────────────────────────────────────────────────
+// ─── Counterstance · the HUD's code language: what the implant HUD shares (CS-202, 2026-10-07) ─────────────────────────────────────────────
 // The user: "Yeah revamp all the HUD, battle too, and retain if not upgrade the hud animations and visuals"; the language, from the title
 // and the menus: "everything should be represented in a coding/software developent like theme with small hints and refrences for any actual
-// developers, but be still legible enough for anyone to play the game". Settings → HUD style: readouts (the default), status line, classic.
-// The fonts are the title's (JetBrains Mono for data, Saira Condensed for words that shout); the ink and brush shapes of the samurai
-// prototype become a terminal's: cells, rules, brackets, inverse video, a block cursor. Every animation the old HUD had is kept, translated:
-// the hurt chunk falls out of the bar cell by cell, a heal scans along it, the edges tear like a bad signal instead of spattering ink, each
-// Weight mark still slashes in and flies off when spent, READY flashes in inverse video, a tier bursts out in brackets, a broken streak
-// still splits. hud.js draws the rest and asks HUD.code where the two differ.
-const MONO = '"JetBrains Mono", "SFMono-Regular", Consolas, monospace', DISP = '"Saira Condensed", "Arial Narrow", sans-serif';
-const CK = { ink: '#f2f1ec', dim: 'rgba(242,241,236,0.55)', faint: 'rgba(242,241,236,0.14)', plate: 'rgba(3,3,5,0.66)', red: '#ff4a5e', mint: '#9fffc8' };
+// developers, but be still legible enough for anyone to play the game". The implant (hudimplant.js, hudlife.js; picked 2026-10-08, FB-461)
+// is the only HUD since 2026-10-12; the readouts, the status line and the samurai prototype's classic HUD it grew from are gone. What's
+// left here is what it still draws with: the fonts, the motion clock (tw, vis, num), the edges tearing like a bad signal when you're hurt,
+// READY in inverse video, and the damage callouts.
+const MONO = '"JetBrains Mono", "SFMono-Regular", Consolas, monospace';
+const CK = { ink: '#f2f1ec', dim: 'rgba(242,241,236,0.55)', red: '#ff4a5e' };
 // what the hero is doing, as an editor's mode (vim's NORMAL is the nod): legible to anyone, a wink to anyone who's used one
 function heroMode(P) {
   const st = P.state;
@@ -17363,14 +17174,12 @@ function heroMode(P) {
   if (/dash|blink|slide|dive|grapple|wallrun|climb|mantle|heroLand/.test(st)) return ['MOVE', CK.ink];
   return [P.onGround === false ? 'AIR' : 'NORMAL', CK.dim];
 }
-Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({ // (descriptors, not assign: assign would freeze the getters into values)
-  get code() { return Settings.get('hudStyle') > 0; },
-  get line() { return Settings.get('hudStyle') === 2; },
-  lc(t) { return this.code ? String(t).toLowerCase() : t; },
+Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
+  lc(t) { return String(t).toLowerCase(); },
   // the abilities' marks as a programmer would write them (the old ✚ ✦ ◈ ➶ ⇡ ✺ read as kanji: 2026-10-07, "alot of moves with some kinda
   // kanji or katakana in them, revamp those to match the theme too")
   GLYPH: { heal: '+', revive: '<3', shield: '[ ]', lance: '->', launch: '^', surge: 'x2' },
-  glyph(ab) { return this.code ? this.GLYPH[ab.id] || ab.glyph : ab.glyph; },
+  glyph(ab) { return this.GLYPH[ab.id] || ab.glyph; },
   font(w, px, fam = MONO) { return `${w} ${px}px ${fam}`; },
   spaced(ctx, em) { if ('letterSpacing' in ctx) ctx.letterSpacing = em ? `${em}px` : '0px'; },
 
@@ -17385,41 +17194,7 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({ // (descriptors,
   num(k, v, dt, rate = 14) { const c = this.cv, p = c['n_' + k]; if (p !== undefined && v !== p) { c['dir_' + k] = v > p ? 1 : -1; c['at_' + k] = Time.real; } c['n_' + k] = v;
     const r = this.tw('r_' + k, v, dt, rate), shown = Math.round(r), age = Time.real - (c['at_' + k] ?? -9); let str = `${shown}`;
     return { str, dir: c['dir_' + k] || 0, k: Math.max(0, 1 - age / 0.45) }; },
-  label(ctx, t, x, y, s, col = 'rgba(242,241,236,0.72)', align = 'left') { ctx.font = this.font(600, txs(11, s) * 1.05, DISP); this.spaced(ctx, 1.6 * s); ctx.textAlign = align; ctx.fillStyle = col; ctx.fillText(t, x, y); this.spaced(ctx, 0); },
-  chip(ctx, t, x, y, s, bg, fg = '#000', align = 'left', px = 10) { ctx.font = this.font(700, txs(px, s)); const w = ctx.measureText(t).width + 10 * s, h = (px + 6) * s, x0 = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x; ctx.fillStyle = bg; ctx.fillRect(x0, y - h / 2, w, h); ctx.fillStyle = fg; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(t, x0 + 5 * s, y + 0.5 * s); return w; },
 
-  // ── resolve: RESOLVE, the number rolling, 25 cells gliding (the lost ones flash white and fall out; a heal scans; low, they pulse red) ──
-  cResolve(ctx, x, y, w, s) {
-    const P = Player, an = this.anim, now = Time.real, dt = this.step(), mh = P.maxHp, n = 25, gap = 2 * s, cw = (w - gap * (n - 1)) / n, ch = 9 * s, ty = y - 8 * s; // the label, the number, then the cells
-    const shown = clamp01(this.hpShown / mh), trail = clamp01(this.hpTrail / mh), low = P.hp < 30, beat = heartbeat() * Math.min(1, Settings.get('flashes'));
-    const intro = this.vis('res', Game.state === 'play', dt, 5), sx = (1 - Ease.outCubic(intro)) * -40 * s; ctx.save(); ctx.globalAlpha = intro; ctx.translate(sx, 0); // slides in as the fight starts
-    ctx.textBaseline = 'alphabetic'; this.label(ctx, 'RESOLVE', x, ty - 28 * s, s, low ? mixHex(CK.red, '#ffffff', beat * 0.3) : undefined);
-    const hv = this.num('hp', Math.max(0, Math.ceil(P.hp)), dt, 12), hit = hv.dir < 0 ? hv.k : 0, heal = hv.dir > 0 ? hv.k : 0;
-    ctx.save(); ctx.translate(x, ty); ctx.scale(1 + hit * 0.25, 1 + hit * 0.25); ctx.font = this.font(600, 26 * s); ctx.textAlign = 'left';
-    ctx.fillStyle = hit > 0.05 ? mixHex(CK.ink, CK.red, Math.min(1, hit * 1.6)) : heal > 0.05 ? mixHex(CK.ink, CK.mint, heal) : low ? mixHex('#ff8090', CK.red, beat) : CK.ink;
-    ctx.fillText(hv.str, (Math.random() - 0.5) * hit * 6 * s, 0); const vw = ctx.measureText(hv.str).width; ctx.restore();
-    ctx.font = this.font(400, txs(11, s)); ctx.fillStyle = CK.dim; ctx.textAlign = 'left'; ctx.fillText(`/ ${mh}`, x + vw + 8 * s, ty - 1 * s);
-    { // the state, only when it means something (the old tag said NORMAL most of the time and read as noise): slides in, typed
-      const [mode, mc] = heroMode(P), on = !['NORMAL', 'MOVE', 'ATTACK', 'AIR'].includes(mode); if (on) this.cv.modeTxt = mode, this.cv.modeCol = mc;
-      const mv = this.vis('mode', on, dt, 12); if (mv > 0.02 && this.cv.modeTxt) { ctx.globalAlpha = intro * mv; const t = this.cv.modeTxt.slice(0, Math.ceil(this.cv.modeTxt.length * Math.min(1, mv * 1.4))); this.chip(ctx, t, x + w + (1 - mv) * 20 * s, ty - 8 * s, s, this.cv.modeCol, '#000', 'right'); ctx.globalAlpha = intro; }
-    }
-    const fShown = this.tw('hpf', shown, dt, 9); // the cells glide to the value, a wave along the row
-    for (let i = 0; i < n; i++) {
-      const a = i / n, cx = x + i * (cw + gap), f = clamp01((fShown - a) * n), tf = clamp01((trail - a) * n), edge = Math.abs(fShown * n - i - 0.5) < 1.2;
-      ctx.fillStyle = CK.faint; ctx.fillRect(cx, y, cw, ch);
-      if (tf > f) { ctx.fillStyle = 'rgba(255,74,94,0.55)'; ctx.fillRect(cx, y, cw * tf, ch); } // what was just lost, draining
-      if (f > 0) { ctx.fillStyle = low ? mixHex('#b0102a', CK.red, beat) : CK.ink; const lift = edge && hv.k > 0 ? hv.k * 3 * s : 0; ctx.fillRect(cx, y - lift, cw * f, ch + lift); }
-    }
-    if (an.hurtChunk && now - an.hurtChunk[2] < 0.55) { // the cells that were lost: white for a beat, then they drop out of the row
-      const [a0, a1, t0] = an.hurtChunk, u = (now - t0) / 0.55, i0 = Math.floor(a0 * n), i1 = Math.min(n, Math.ceil(a1 * n));
-      for (let i = i0; i < i1; i++) { const k = (i - i0 + 1) * 0.37, dy = Math.max(0, u - 0.12) * (22 + 12 * Math.sin(k * 7)) * s, dx = Math.sin(k * 13) * u * 8 * s;
-        ctx.save(); ctx.globalAlpha = (1 - u) * intro; ctx.translate(x + i * (cw + gap) + cw / 2 + dx, y + ch / 2 + dy); ctx.rotate(Math.sin(k * 5) * u * 1.2); ctx.fillStyle = u < 0.12 ? '#ffffff' : CK.red; ctx.fillRect(-cw / 2, -ch / 2, cw, ch); ctx.restore(); }
-    }
-    if (an.healT > 0) { const u = 1 - an.healT, hi = Math.floor(shown * n * u); for (let i = Math.max(0, hi - 3); i <= hi && i < n; i++) { ctx.globalAlpha = an.healT * (1 - (hi - i) / 4) * intro; ctx.fillStyle = CK.mint; ctx.fillRect(x + i * (cw + gap), y, cw, ch); } ctx.globalAlpha = intro; } // a heal scans along it
-    if (P.over > 0.5) { ctx.fillStyle = COL.gold; ctx.fillRect(x, y - 4 * s, w * clamp01(P.over / mh), 2 * s); } // overflow: a gold line over the cells
-    if (Abilities.surgeT > 0) { ctx.font = this.font(500, txs(11, s)); ctx.fillStyle = COL.gold; ctx.textAlign = 'left'; ctx.fillText(`SURGE ×2 WEIGHT · ${Math.ceil(Abilities.surgeT)}s`, x, y + ch + 18 * s); }
-    ctx.restore();
-  },
   // hurt: the screen's edges tear like a bad signal (it was ink spattering in): bands slip sideways, split red and cyan
   cTear(ctx, W, H, s) {
     const an = this.anim, now = Time.real, k = Math.min(1, Settings.get('flashes') + 0.3);
@@ -17429,87 +17204,6 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({ // (descriptors,
       ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(0,0,0,${a * 0.9})`; ctx.fillRect(q.x - bw / 2 + sh * 1.6, q.y + bh * 1.4, bw * 0.6, Math.max(1, bh * 0.4));
     }
   },
-  // ── the wave, top right: WAVE and its number; how many are left, ticking down with a flash as each falls ──
-  cWave(ctx, W, s) {
-    const dt = this.step(), story = Game.mode === 'story', pg = Game.mode === 'playground', camp = Game.mode === 'campaign', f = story && Level.fight;
-    const left = camp ? Campaign.queue.length + Enemies.list.filter((e) => e.alive).length : story || pg ? (f ? f.queue.length + Enemies.list.length : 0) : Game.remaining();
-    const x = W - 34 * s, intro = this.vis('wave', Game.state === 'play', dt, 5); ctx.save(); ctx.globalAlpha = intro; ctx.translate((1 - Ease.outCubic(intro)) * 40 * s, 0); ctx.textBaseline = 'alphabetic';
-    if (camp || pg || story) { this.label(ctx, camp ? 'CHAPTER' : pg ? 'PLAYGROUND' : 'NIGHT ONE', x, 30 * s, s, undefined, 'right'); ctx.font = this.font(600, txs(15, s), DISP); this.spaced(ctx, 1 * s); ctx.fillStyle = CK.ink; ctx.textAlign = 'right';
-      ctx.fillText(String(camp ? Campaign.def.name : pg ? PLAYGROUND.stations[Game.pgStation].name : f ? NIGHT_ONE.rooms[f.i].name : NIGHT_ONE.title).toUpperCase(), x, 50 * s); this.spaced(ctx, 0); }
-    else { const wv = this.num('wave', Game.wave, dt, 20); this.label(ctx, 'WAVE', x - 40 * s, 30 * s, s, undefined, 'right'); ctx.save(); ctx.translate(x, 34 * s); ctx.scale(1 + wv.k * 0.4, 1 + wv.k * 0.4); ctx.font = this.font(600, 26 * s); ctx.fillStyle = CK.ink; ctx.textAlign = 'right'; ctx.fillText(wv.str.padStart(2, '0'), 0, 0); ctx.restore(); }
-    if (left > 0) { const lv = this.num('left', left, dt, 20); ctx.font = this.font(500, txs(12, s)); ctx.textAlign = 'right'; ctx.fillStyle = lv.dir < 0 && lv.k > 0 ? mixHex(CK.dim, '#ffffff', lv.k) : CK.dim; ctx.fillText(`${lv.str} LEFT`, x + lv.k * -4 * s, 66 * s); }
-    const trying = Variant.active(); ctx.font = this.font(400, txs(10, s)); ctx.fillStyle = 'rgba(255,207,90,0.75)'; if (trying.length) ctx.fillText(`TRYING · ${trying.join(' · ')}`.toLowerCase(), x, 164 * s);
-    ctx.fillStyle = CK.dim; if (Sound.muted) ctx.fillText('sound off', x, trying.length ? 178 * s : 164 * s);
-    ctx.restore();
-  },
-  // the streak: the count, its tier as a chip, the way to the next tier in cells; what the tier gives only for a few seconds after it lands
-  cStreak(ctx, cx, cy, s) {
-    const dt = this.step(), st = Combat.streak, tier = Combat.tier, col = tier > 0 ? tierColor(tier, 78) : CK.ink, now = Time.real;
-    const v = this.vis('streak', st > 0 || !!this.broken, dt, 8); if (v < 0.01) return; const drop = (1 - Ease.outBack(Math.min(1, v))) * -26 * s;
-    ctx.save(); ctx.globalAlpha = Math.min(1, v); ctx.translate(0, drop);
-    { const u = (now - this.anim.tierAt) / 0.5; if (u >= 0 && u < 1) { // a tier: selection brackets burst out of it, a scanline across
-      ctx.save(); ctx.translate(cx, cy - 8 * s); ctx.globalAlpha = 1 - u; ctx.strokeStyle = tierColor(tier, 70); ctx.lineWidth = (3 - u * 2) * s; const e = Ease.outCubic(u), bw = (40 + e * 150) * s, bh = (26 + e * 70) * s, L = 14 * s;
-      ctx.beginPath(); for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.moveTo(sx * bw, sy * (bh - L)); ctx.lineTo(sx * bw, sy * bh); ctx.lineTo(sx * (bw - L), sy * bh); } ctx.stroke();
-      ctx.globalAlpha = (1 - u) * 0.6; ctx.fillStyle = tierColor(tier, 70); ctx.fillRect(-bw * 1.4, -1 * s, bw * 2.8, 2 * s); ctx.restore(); } }
-    ctx.textBaseline = 'alphabetic'; this.label(ctx, 'PARRY STREAK', cx, cy - 34 * s, s, undefined, 'center');
-    const pop = 1 + this.streakPop * 0.45; ctx.save(); ctx.translate(cx, cy); ctx.scale(pop, pop); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = this.font(600, 50 * s); ctx.lineJoin = 'round'; ctx.lineWidth = 6 * s; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-    if (this.broken && st === 0) { // broken: it splits, red
-      const u = this.broken.t, txt = `${this.broken.n}`; ctx.globalAlpha = Math.min(1, v) * (1 - u);
-      for (const [y0, sg] of [[-80, -1], [0, 1]]) { ctx.save(); ctx.beginPath(); ctx.rect(-200 * s, y0 * s, 400 * s, 80 * s); ctx.clip(); ctx.translate(sg * u * 30 * s, sg * u * 16 * s); ctx.strokeText(txt, 0, 0); ctx.fillStyle = CK.red; ctx.fillText(txt, 0, 0); ctx.restore(); }
-      ctx.restore(); ctx.textBaseline = 'alphabetic'; this.label(ctx, 'LOST', cx, cy + 40 * s, s, CK.red, 'center'); ctx.restore(); return;
-    }
-    const txt = `${st}`; ctx.strokeText(txt, 0, 0); ctx.fillStyle = col; ctx.fillText(txt, 0, 0);
-    if (this.streakPop > 0.2) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (this.streakPop - 0.2) * Math.min(1, v); ctx.fillStyle = '#fff'; ctx.fillText(txt, 0, 0); }
-    ctx.restore();
-    const next = tierThreshold(tier + 1), prev = tier > 0 ? tierThreshold(tier) : 0, nextName = tier + 1 <= this.seenTiers ? tierName(tier + 1) : '???';
-    if (tier > 0) this.chip(ctx, tierName(tier).toUpperCase(), cx, cy + 36 * s, s, tierColor(tier, 70), '#000', 'center');
-    const bw = 150 * s, n = 15, cw = (bw - (n - 1) * 2 * s) / n, f = this.tw('stf', clamp01((st - prev) / (next - prev)), dt, 10); // the way to the next tier, in cells
-    for (let i = 0; i < n; i++) { ctx.fillStyle = i / n < f ? (tier > 0 ? tierColor(tier, 70) : CK.ink) : CK.faint; ctx.fillRect(cx - bw / 2 + i * (cw + 2 * s), cy + 50 * s, cw, 3 * s); }
-    ctx.font = this.font(400, txs(10, s)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = CK.dim; ctx.fillText(`${next - st} to ${nextName.toLowerCase()}`, cx, cy + 62 * s);
-    const pk = this.vis('perk', now - this.anim.tierAt < 4 || now - (this.anim.streakAt || -9) < 3, dt, 6); // less is more: the perks show as a tier lands, then go
-    if (pk > 0.02) { const fs = txs(10, s), l1 = tier > 0 ? `// weight +${10 * tier}% · damage +${5 * tier}% · ${perkAt(tier).short.toLowerCase()}${Combat.halo ? ' · halo ready' : ''}` : '// every tier: more weight, more damage, a perk';
-      const l2 = `// next: ${perkAt(tier + 1).text.toLowerCase()}`, y1 = cy + 80 * s + (1 - pk) * 8 * s; ctx.globalAlpha = pk * Math.min(1, v); ctx.font = this.font(400, fs); const w = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width) + 16 * s;
-      ctx.fillStyle = CK.plate; ctx.fillRect(cx - w / 2, y1 - fs * 0.95, w, fs * 2.9); ctx.fillStyle = tier > 0 ? tierColor(tier, 82) : CK.dim; ctx.fillText(l1, cx, y1); ctx.fillStyle = CK.dim; ctx.fillText(l2, cx, y1 + fs * 1.45); }
-    ctx.restore();
-  },
-  // ── Weight, bottom middle: WEIGHT and its number; a meter to the next Counter with each one's mark on it; READY as a key to press. Every
-  // parry's Weight flies from you into it; the marks still slash in under it and fly off when spent ──
-  cWeight(ctx, cx, H, s, proj, pg) {
-    const dt = this.step(), d = Combat.debt, an = this.anim, now = Time.real, v = this.vis('w', d > 0, dt, 7), c = this.cv;
-    if (d > (c.dPrev ?? d) && Game.state === 'play') { const p = proj(Player.x, Player.y + 1.4, Player.z); if (p) for (let i = 0; i < Math.min(6, d - c.dPrev); i++) this.flyers.push({ x: p[0], y: p[1], t: now + i * 0.04, a: crand(-1, 1) }); }
-    c.dPrev = d; if (this.flyers.length > 24) this.flyers.splice(0, this.flyers.length - 24);
-    const by = H - 40 * s, per = 30, rows = Math.max(1, Math.ceil(d / per)), forms = ['release', 'kagura', 'thunder', 'star'], NAME = { release: 'RELEASE', kagura: 'FLAME DANCE', thunder: 'THUNDERCLAP', star: 'THE STAR' };
-    let cur = -1; forms.forEach((f, i) => { if (d >= COUNTER_FORMS[f].debt) cur = i; }); const nx = forms[cur + 1], top = COUNTER_FORMS.star.debt;
-    const lw = Math.min(320 * s, ctx.canvas.width * 0.5), x0 = cx - lw / 2, ly = by - rows * 12 * s - 14 * s, hy = ly - 18 * s, tx = x0, valX = x0 + 64 * s;
-    if (v > 0.01) {
-      ctx.save(); ctx.globalAlpha = Math.min(1, v); ctx.translate(0, (1 - Ease.outCubic(Math.min(1, v))) * 28 * s);
-      for (let i = 0; i < d; i++) { // the marks, as before: each slashes in
-        const row = Math.floor(i / per), col = i % per, inRow = row === rows - 1 ? d - row * per : per, x = cx + (col - (inRow - 1) / 2) * 9 * s, y = by - row * 12 * s;
-        const age = now - (an.births[i] ?? -9), k = age < 0 ? 0 : age < 0.18 ? Ease.outBack(age / 0.18) : 1; if (k <= 0) continue;
-        ctx.fillStyle = age < 0.08 ? '#ffffff' : cur >= 0 ? COL.gold : 'rgba(255,207,90,0.5)'; ctx.save(); ctx.translate(x, y - (1 - k) * 8 * s); ctx.rotate(0.35 + (1 - k) * 0.8); ctx.scale(1, k); ctx.fillRect(-1.5 * s, -6 * s, 3 * s, 12 * s); ctx.restore();
-      }
-      const f = this.tw('wf', clamp01(d / top), dt, 8), fc = cur >= 0 ? COUNTER_FORMS[forms[cur]].color : 'rgba(255,207,90,0.6)'; // the meter glides; each Counter's mark on it
-      ctx.fillStyle = CK.faint; ctx.fillRect(x0, ly, lw, 3 * s); ctx.fillStyle = fc; ctx.fillRect(x0, ly, lw * f, 3 * s);
-      ctx.fillStyle = '#fff'; ctx.globalAlpha = Math.min(1, v) * (0.5 + 0.5 * Math.sin(now * 6)); ctx.fillRect(x0 + lw * f - 1 * s, ly - 2 * s, 2 * s, 7 * s); ctx.globalAlpha = Math.min(1, v);
-      forms.forEach((fm, i) => { const x = x0 + lw * COUNTER_FORMS[fm].debt / top, on = i <= cur; ctx.fillStyle = on ? COUNTER_FORMS[fm].color : 'rgba(242,241,236,0.35)'; ctx.fillRect(x - 1 * s, ly - (on ? 4 : 2) * s, 2 * s, (on ? 11 : 7) * s); });
-      ctx.textBaseline = 'alphabetic'; this.label(ctx, 'WEIGHT', tx, hy, s);
-      const wv = this.num('w', d, dt, 16), pulse = Math.max(c.wPulse || 0, wv.dir > 0 ? wv.k * 0.6 : 0); c.wPulse = Math.max(0, (c.wPulse || 0) - dt * 4);
-      ctx.save(); ctx.translate(valX, hy + 1 * s); ctx.scale(1 + pulse * 0.3, 1 + pulse * 0.3); ctx.font = this.font(600, 22 * s); ctx.textAlign = 'left'; ctx.fillStyle = pulse > 0.05 ? mixHex(COL.gold, '#ffffff', pulse) : cur >= 0 ? COL.gold : CK.ink; ctx.fillText(wv.str, 0, 0); ctx.restore();
-      c.wValX = valX + 10 * s; c.wValY = hy - 8 * s;
-      const key = Input.label('release'), rx = x0 + lw;
-      if (cur >= 0 && !pg) { const br = 0.75 + 0.25 * Math.sin(now * 5); ctx.globalAlpha = Math.min(1, v) * br; this.chip(ctx, `HOLD ${key} · ${NAME[forms[cur]]}`, rx, hy - 6 * s, s, COUNTER_FORMS[forms[cur]].color, '#000', 'right', 11); ctx.globalAlpha = Math.min(1, v); }
-      if (nx) { ctx.font = this.font(400, txs(10, s)); ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = CK.dim; ctx.fillText(`${COUNTER_FORMS[nx].debt - d} more to ${NAME[nx].toLowerCase()}`, rx, ly + 18 * s); }
-      ctx.restore();
-    }
-    this.cReady(ctx, cx, hy - 40 * s, s, (now - an.readyAt) / 0.35);
-    for (let i = this.flyers.length - 1; i >= 0; i--) { // the Weight a parry earned, flying from you into the meter: a curve, a short trail, a pulse where it lands
-      const q = this.flyers[i], u = (now - q.t) / 0.42; if (u < 0) continue; if (u >= 1) { c.wPulse = 1; this.flyers.splice(i, 1); continue; }
-      const ex = c.wValX ?? cx, ey = c.wValY ?? H - 80 * s, mx = (q.x + ex) / 2 + q.a * 120 * s, my = Math.min(q.y, ey) - 90 * s;
-      for (let k = 0; k < 5; k++) { const e = Ease.inOutCubic ? Ease.inOutCubic(Math.max(0, u - k * 0.03)) : Math.max(0, u - k * 0.03), o = 1 - e; const px = o * o * q.x + 2 * o * e * mx + e * e * ex, py = o * o * q.y + 2 * o * e * my + e * e * ey;
-        ctx.globalAlpha = (1 - k / 5) * (0.4 + 0.6 * u); ctx.fillStyle = k ? COL.gold : '#fff'; const r = (3.2 - k * 0.5) * s; ctx.fillRect(px - r / 2, py - r / 2, r, r); }
-      ctx.globalAlpha = 1;
-    }
-  },
   // READY: the word flashes in inverse video, then breathes amber
   cReady(ctx, cx, y, s, sweepU) {
     if (!(sweepU >= 0 && sweepU < 1.6)) return; const u = Math.min(1, sweepU / 1.6);
@@ -17517,71 +17211,6 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({ // (descriptors,
     const w = ctx.measureText('READY').width + 22 * s, h = 30 * s, inv = sweepU < 0.5 && Math.floor(sweepU * 14) % 2 === 0;
     ctx.globalAlpha = 1 - u; if (inv) { ctx.fillStyle = COL.gold; ctx.fillRect(cx - w / 2, y - h / 2, w, h); } else { ctx.strokeStyle = COL.gold; ctx.lineWidth = 1.5 * s; ctx.strokeRect(cx - w / 2, y - h / 2, w, h); }
     ctx.fillStyle = inv ? '#000' : COL.gold; ctx.fillText('READY', cx + 2 * s, y + 1 * s); this.spaced(ctx, 0); ctx.restore();
-  },
-  // the wave banner: a prompt types the command, the word lands, a rule draws itself out behind a block cursor
-  cBanner(ctx, b, W, H, s) {
-    const a = b.hold ? Math.min(1, b.t * 2) : Math.min(1, b.t * 3, (2.4 - b.t) * 2), y = H * 0.34; ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const cmd = `$ ${(b.over || `wave ${b.n}`).toLowerCase()}`, typed = cmd.slice(0, Math.max(2, Math.floor(b.t * 60)));
-    ctx.font = this.font(500, txs(13, s)); ctx.fillStyle = CK.dim; ctx.fillText(typed, W / 2, y - 40 * s);
-    const slam = 1 + (1 - Ease.outCubic(Math.min(1, b.t * 8))) * 0.25; ctx.save(); ctx.translate(W / 2 + (1 - Ease.outCubic(Math.min(1, b.t * 2))) * 40 * s, y); ctx.scale(slam, slam);
-    ctx.font = this.font(600, 50 * s, DISP); this.spaced(ctx, 7 * s); ctx.fillStyle = CK.ink; ctx.fillText(String(b.text).toUpperCase(), 0, 0); this.spaced(ctx, 0); ctx.restore();
-    const tw = Math.min(W * 0.6, 420 * s) * Ease.outCubic(clamp01((b.t - 0.1) / 0.35)), ry = y + 30 * s; ctx.fillStyle = CK.dim; ctx.fillRect(W / 2 - tw / 2, ry, tw, 1.5 * s);
-    if (tw > 0 && b.t < 0.45) { ctx.fillStyle = CK.ink; ctx.fillRect(W / 2 + tw / 2 + 2 * s, ry - 6 * s, 7 * s, 13 * s); } // the cursor at the rule's head
-    ctx.restore();
-  },
-  // a caption (the tutorial's): a line printed in a terminal, its sub as a comment
-  cPrompt(ctx, c, W, a) {
-    const y = 250 * U; ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    const main = `› ${c.text}`, n = Math.min(main.length, Math.floor(c.t * 90) + 1), shown = main.slice(0, n);
-    ctx.font = this.font(500, 19 * U); const tw = ctx.measureText(main).width; ctx.font = this.font(400, 13 * U); const sw = c.sub ? ctx.measureText('// ' + c.sub.toLowerCase()).width : 0;
-    const w = Math.max(tw, sw) + 44 * U, h = c.sub ? 70 * U : 42 * U, x = W / 2 - w / 2;
-    ctx.fillStyle = CK.plate; ctx.fillRect(x, y - 21 * U, w, h); ctx.fillStyle = CK.ink; ctx.fillRect(x, y - 21 * U, 2 * U, h);
-    ctx.font = this.font(500, 19 * U); ctx.fillStyle = CK.ink; ctx.fillText(shown, x + 22 * U, y);
-    if (n < main.length) { ctx.fillRect(x + 22 * U + ctx.measureText(shown).width + 3 * U, y - 10 * U, 9 * U, 20 * U); } // the cursor while it types, then gone (one cursor a screen: "less is more")
-    if (c.sub && n >= main.length) { ctx.font = this.font(400, 13 * U); ctx.fillStyle = COL.gold; ctx.fillText('// ' + c.sub.toLowerCase(), x + 22 * U, y + 30 * U); }
-    ctx.restore();
-  },
-  // a word over the fight (GUARDED, PAID, a Counter's name): condensed caps, spaced, on a dark stroke
-  cWorldText(ctx, t, s) {
-    ctx.font = this.font(600, t.size * s, DISP); this.spaced(ctx, t.size * s * 0.08); ctx.lineJoin = 'round'; ctx.lineWidth = t.size * s * 0.2; ctx.strokeStyle = 'rgba(0,0,0,0.88)';
-    const str = String(t.str).toUpperCase(); ctx.strokeText(str, 0, 0); ctx.fillStyle = t.color; ctx.fillText(str, 0, 0); this.spaced(ctx, 0);
-  },
-
-  // ── the status line (HUD style 2): everything you track, along the bottom like an editor's (vim's, tmux's), the middle left clear ──
-  cStatus(ctx, W, H, s) {
-    const P = Player, h = 26 * s, y = H - h, mh = P.maxHp, [mode, mc] = heroMode(P), d = Combat.debt, ready = d >= Tune.get('costRelease'), an = this.anim, now = Time.real;
-    ctx.save(); ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(3,3,5,0.78)'; ctx.fillRect(0, y, W, h); ctx.fillStyle = CK.faint; ctx.fillRect(0, y, W, 1);
-    let x = 0; const seg = (txt, fg, bg, w0) => { ctx.font = this.font(600, txs(12, s)); const w = w0 || ctx.measureText(txt).width + 22 * s; if (bg) { ctx.fillStyle = bg; ctx.fillRect(x, y, w, h); } ctx.fillStyle = fg; ctx.textAlign = 'left'; ctx.fillText(txt, x + 11 * s, y + h / 2 + 1); x += w; ctx.fillStyle = CK.faint; ctx.fillRect(x, y + 5 * s, 1, h - 10 * s); return w; };
-    seg(` ${mode} `, mc === CK.dim ? '#000' : '#000', mc === CK.dim ? CK.ink : mc);
-    seg((P.def && P.def.name || 'you').toLowerCase(), CK.ink);
-    { // resolve, as cells inside the line
-      const low = P.hp < 30, n = 20, cw = 5 * s, gap = 2 * s, x0 = x + 11 * s; ctx.font = this.font(400, txs(11, s)); ctx.fillStyle = CK.dim; ctx.textAlign = 'left'; ctx.fillText('resolve', x0, y + h / 2 + 1); const bx = x0 + ctx.measureText('resolve ').width;
-      const f0 = clamp01(this.hpShown / mh), tr = clamp01(this.hpTrail / mh), beat = heartbeat() * Math.min(1, Settings.get('flashes'));
-      for (let i = 0; i < n; i++) { const a = i / n, f = clamp01((f0 - a) * n), tf = clamp01((tr - a) * n), cx = bx + i * (cw + gap); ctx.fillStyle = CK.faint; ctx.fillRect(cx, y + 8 * s, cw, h - 16 * s); if (tf > f) { ctx.fillStyle = 'rgba(255,74,94,0.6)'; ctx.fillRect(cx, y + 8 * s, cw * tf, h - 16 * s); } if (f > 0) { ctx.fillStyle = low ? mixHex('#b0102a', CK.red, beat) : CK.ink; ctx.fillRect(cx, y + 8 * s, cw * f, h - 16 * s); } }
-      if (an.hurtChunk && now - an.hurtChunk[2] < 0.5) { const u = (now - an.hurtChunk[2]) / 0.5; ctx.fillStyle = `rgba(255,255,255,${1 - u})`; const i0 = Math.floor(an.hurtChunk[0] * n), i1 = Math.ceil(an.hurtChunk[1] * n); ctx.fillRect(bx + i0 * (cw + gap), y + 8 * s - u * 6 * s, (i1 - i0) * (cw + gap), h - 16 * s); }
-      ctx.font = this.font(600, txs(12, s)); ctx.fillStyle = low ? CK.red : CK.ink; const vx = bx + n * (cw + gap) + 6 * s; ctx.fillText(`${Math.max(0, Math.ceil(P.hp))}`, vx, y + h / 2 + 1);
-      x = vx + ctx.measureText('000').width + 12 * s; ctx.fillStyle = CK.faint; ctx.fillRect(x, y + 5 * s, 1, h - 10 * s);
-    }
-    { // Weight: the count, its marks in miniature, the next Counter and how far
-      const forms = ['release', 'kagura', 'thunder', 'star'], SHORT = { release: 'release', kagura: 'flame dance', thunder: 'thunderclap', star: 'the star' }; let cur = -1; forms.forEach((f, i) => { if (d >= COUNTER_FORMS[f].debt) cur = i; });
-      const nx = forms[cur + 1], key = Input.label('release'), x0 = x + 11 * s; ctx.font = this.font(400, txs(11, s)); ctx.fillStyle = CK.dim; ctx.textAlign = 'left'; ctx.fillText('weight', x0, y + h / 2 + 1);
-      let tx = x0 + ctx.measureText('weight ').width; ctx.font = this.font(600, txs(12, s)); ctx.fillStyle = ready ? COL.gold : CK.ink; ctx.fillText(`${d}`, tx, y + h / 2 + 1); tx += ctx.measureText(`${d} `).width + 2 * s;
-      const shownMarks = Math.min(d, 24); for (let i = 0; i < shownMarks; i++) { const age = now - (an.births[i] ?? -9), k = age < 0 ? 0 : age < 0.18 ? Ease.outBack(age / 0.18) : 1; if (k <= 0) continue; ctx.save(); ctx.translate(tx + i * 4 * s, y + h / 2); ctx.rotate(0.35); ctx.scale(1, k); ctx.fillStyle = age < 0.08 ? '#fff' : ready ? COL.gold : 'rgba(255,207,90,0.55)'; ctx.fillRect(-0.8 * s, -5 * s, 1.6 * s, 10 * s); ctx.restore(); }
-      tx += shownMarks * 4 * s + 10 * s; ctx.font = this.font(400, txs(11, s));
-      const msg = cur >= 0 ? `${SHORT[forms[cur]]} ready · hold [${key}]${nx ? ` · ${SHORT[nx]} in ${COUNTER_FORMS[nx].debt - d}` : ''}` : `release in ${Tune.get('costRelease') - d}`;
-      ctx.fillStyle = cur >= 0 ? COUNTER_FORMS[forms[cur]].color : CK.dim; ctx.fillText(msg, tx, y + h / 2 + 1); x = tx + ctx.measureText(msg).width + 12 * s;
-      const sweepU = (now - an.readyAt) / 0.35; if (sweepU >= 0 && sweepU < 1) { ctx.globalAlpha = 1 - sweepU; ctx.fillStyle = COL.gold; ctx.fillRect(x0 - 11 * s, y, x - x0 + 11 * s, h); ctx.globalAlpha = 1; }
-    }
-    { // the right end: the streak, then where you are
-      const st = Combat.streak, tier = Combat.tier; ctx.textAlign = 'right'; let rx = W - 14 * s;
-      const story = Game.mode === 'story', pg = Game.mode === 'playground', where = Game.mode === 'campaign' ? Campaign.def.name : pg ? `playground/${PLAYGROUND.stations[Game.pgStation].name}` : story ? (Level.fight ? NIGHT_ONE.rooms[Level.fight.i].name : NIGHT_ONE.title) : `wave ${Game.wave}`, left = Game.mode === 'arcade' ? Game.remaining() : 0;
-      if (left > 0) { ctx.font = this.font(400, txs(11, s)); ctx.fillStyle = CK.dim; ctx.fillText(`${left} remain`, rx, y + h / 2 + 1); rx -= ctx.measureText(`${left} remain`).width + 10 * s; ctx.fillStyle = CK.faint; ctx.fillRect(rx + 4 * s, y + 5 * s, 1, h - 10 * s); rx -= 6 * s; }
-      ctx.font = this.font(400, txs(11, s)); ctx.fillStyle = CK.dim; ctx.fillText(String(where).toLowerCase(), rx, y + h / 2 + 1); rx -= ctx.measureText(String(where)).width + 14 * s;
-      ctx.fillStyle = CK.faint; ctx.fillRect(rx + 6 * s, y + 5 * s, 1, h - 10 * s);
-      ctx.font = this.font(600, txs(12, s)); const pop = this.streakPop; ctx.fillStyle = this.broken && st === 0 ? CK.red : tier > 0 ? tierColor(tier, 78) : CK.ink; const sv = this.broken && st === 0 ? `${this.broken.n} lost` : `${st}`; ctx.fillText(sv, rx, y + h / 2 + 1 - pop * 3 * s);
-      rx -= ctx.measureText(sv).width + 6 * s; ctx.font = this.font(400, txs(11, s)); ctx.fillStyle = CK.dim; ctx.fillText(tier > 0 ? `streak [${tierName(tier).toLowerCase()}]` : 'streak', rx, y + h / 2 + 1);
-    }
-    ctx.restore();
   },
 }));
 // ── damage numbers: callouts (2026-10-07, the user: "the damage numbers on hitting enemies could be cooler"; of strike, callout, data and
@@ -17633,7 +17262,7 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
 // is drawn as light on a lens: skewed, cut-cornered panels; a square face (Rajdhani); every word split red and cyan, further toward the
 // screen's edges and more when you're hurt. Each hero has a palette and a panel of their own: Vee's is her blade (the streak, its tiers,
 // her four Counters), Clyde's his gun (its form, the ladder of forms, the shells, the reload). Weight is cells, one a point, each Counter's
-// stretch in its colour; overheal is gold cells past the bar's end, shimmering. Settings → HUD style: implant (the default).
+// stretch in its colour; overheal is gold cells past the bar's end, shimmering. It is the HUD: the other three styles went on 2026-10-12.
 const RJ = '"Rajdhani", "Saira Condensed", "Arial Narrow", sans-serif';
 const IMP = {
   vee: { name: 'VEE', main: '#ff4f5e', back: 'rgba(255,79,94,0.16)', weight: '#ffcf5a', alert: '#5fe3ff', text: '#f6ece8', blade: 'KATANA' },
@@ -17642,7 +17271,6 @@ const IMP = {
 const FORM_COL = { release: '#ffcf5a', kagura: '#ff5a3c', thunder: '#8fd8ff', star: '#fff0b8' }, FORM_NAME = { release: 'RELEASE', kagura: 'FLAME DANCE', thunder: 'THUNDERCLAP', star: 'THE STAR' };
 const _iv = new THREE.Vector3();
 Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
-  get imp() { return Settings.get('hudStyle') === 3; },
   pal() { return IMP[String(Player.def && Player.def.name || 'vee').toLowerCase()] || IMP.vee; },
   // what a Counter is called for this hero (Clyde's rungs pick one of his three: clyde.js GUN_COUNTERS)
   formName(f) { if (Player.def && Player.def.name === 'Clyde' && typeof GUN_COUNTERS !== 'undefined') { const g = GUN_SPECIALS[GUN_COUNTERS[f]]; if (g) return g.name; } return FORM_NAME[f]; },
@@ -18110,7 +17738,6 @@ const UISound = {
   // the fight's events, once a frame (HUD.update calls it): read the HUD's own edges, so each sounds once
   watch() {
     if (!Sound.started) return; this.warm(); const L = HUD.life, a = HUD.anim, now = Time.real, w = this.w || (this.w = { ready: a.readyAt, broken: null, repair: L.repairAt, dead: false, boot: false, stat: 0 });
-    if (!HUD.imp) { w.ready = a.readyAt; w.repair = L.repairAt; return; } // (the implant's sounds go with the implant HUD)
     if (a.readyAt !== w.ready) { w.ready = a.readyAt; if (Game.state === 'play') this.play('ready'); }
     if (HUD.broken && HUD.broken !== w.broken) { w.broken = HUD.broken; this.play('lost'); } else if (!HUD.broken) w.broken = null;
     if (L.repairAt !== w.repair) { w.repair = L.repairAt; this.play('repair'); }
@@ -18135,7 +17762,7 @@ const Title = (() => {
   let host = null, root = null, api = null;
   // the terminal's commands: the plain word anyone reads, the flag a developer smiles at (2026-10-07: "I love the flags in the ui options")
   const MENU = [['m-continue', 'continue', '--from checkpoint'], ['m-story', 'new', '--campaign'], ['m-town', 'explore', 'cd ~/tombaugh'], ['m-arcade', 'arcade', '--waves'],
-    ['m-playground', 'playground', '--every-move'], ['m-coop', 'coop', '--room <name>'], ['m-howto', 'man', 'counterstance(6)'], ['m-settings', 'settings', '~/.config/counterstance'],
+    ['m-playground', 'playground', '--every-move'], ['m-hero', 'hero', () => '--' + (Settings.get('hero') || 'vee')], ['m-coop', 'coop', '--room <name>'], ['m-howto', 'man', 'counterstance(6)'], ['m-settings', 'settings', '~/.config/counterstance'],
     ['m-controls', 'controls', '--bind'], ['m-viewer', 'viewer', '--models']];
   function setup() {
     const { THREE, EffectComposer, RenderPass, UnrealBloomPass, OutputPass } = window;
@@ -18614,7 +18241,7 @@ function skip(force) {
     if (state !== 'fly') { for (let t = T; t < PULL; t += step) YEAR += pullRate(t / PULL) * step; YEAR += 0.1 * Math.max(0, PULL + HOLD - Math.max(T, PULL)); }
     for (let t = state === 'fly' ? fT : 0; t < FLY * 0.88; t += step) YEAR += flyRate(sm(Math.log(0.25), Math.log(5), Math.log(flyDist(t / FLY, d0)))) * step;
     if (state !== 'fly') { state = 'wide'; T = PULL + HOLD; camPos.copy(wideLook).addScaledVector(wideDir, WIDE[2]); camLook.copy(wideLook); cam.position.copy(camPos); go(true); }
-    fT = FLY * 0.88; vis = 0; tailK = 0; Snd.bloomed = Snd.labelled = true; arrive(); cutting = false; // the last second of the approach plays under the fade-in
+    fT = FLY * 0.88; vis = 0; tailK = 0; Snd.bloomed = Snd.labelled = true; arrive(true); cutting = false; // the last second of the approach plays under the fade-in
     requestAnimationFrame(() => ui.cut.classList.remove('on'));
   }, 200);
 }
@@ -18623,10 +18250,14 @@ function go(quiet) {
   const pp = P.pluto.g.position; flight = { from: cam.position.clone(), look0: camLook.clone(), d0: cam.position.distanceTo(pp), dir0: cam.position.clone().sub(pp).normalize(), visT: 1 }; setPluto(flight.dir0);
   for (const k of ['press', 'foot']) ui[k].style.opacity = 0; ui.logo.style.opacity = 0; // the readouts stay through the flight, counting down
 }
-function arrive() { // in steps: the logo, then the prompt typing, then the output printed line by line, then where you are
+// quick (a skip): all of it at once (the user, 2026-10-12: "when I skip the intro, why don't the menu options render immediately ... the wait is very
+// annoying for testing"; it was 3.3 s of typing and printing after the cut)
+function arrive(quick) { // in steps: the logo, then the prompt typing, then the output printed line by line, then where you are
   seen.set(); state = 'menu'; ui.skip.style.opacity = 0; ui.logo.classList.add('small'); Snd.arrive(); ui.stamp.style.opacity = 0;
   { const pe = P.pluto.g.position.distanceTo(P.earth.g.position); ui.wr.textContent = `r = ${P.pluto.g.position.length().toFixed(1)} au · light from earth ${(pe * 499.005 / 3600).toFixed(1)} h`; }
-  buildRows(); const outLines = [...ui.term.querySelectorAll('.dim, .row, .ps2')]; outLines.forEach((l) => l.classList.add('hid'));
+  buildRows(); const outLines = [...ui.term.querySelectorAll('.dim, .row, .ps2')];
+  if (quick) { ui.logo.style.opacity = 1; ui.term.classList.add('on'); ui.typed.textContent = 'counterstance --help'; outLines.forEach((l) => l.classList.remove('hid')); ui.where.classList.add('on'); ui.again.classList.add('on'); Snd.key(0.9); return; }
+  outLines.forEach((l) => l.classList.add('hid'));
   setTimeout(() => { ui.logo.style.opacity = 1; }, 200);
   setTimeout(() => { ui.term.classList.add('on'); const s = 'counterstance --help'; let i = 0; ui.typed.textContent = '';
     const iv = setInterval(() => { ui.typed.textContent = s.slice(0, ++i); Snd.key(0.5); if (i >= s.length) { clearInterval(iv);
@@ -18723,7 +18354,7 @@ function frame(now) {
       const box = root.getElementById('rows'); if (!box) return;
       const keep = rows[sel] && rows[sel].id;
       rows = MENU.map(([id, cmd, flag]) => ({ id, cmd, flag, b: document.getElementById(id) })).filter((r) => r.b && !r.b.hidden);
-      box.innerHTML = rows.map((r, i) => { const d = r.b.querySelector('.mi-s'), k = r.b.querySelector('.mi-k'); return `<div class="row${r.b.disabled ? ' off' : ''}" data-i="${i}"><span> </span><b>${r.cmd}</b><span class="d">${(d && d.textContent || k && k.textContent || '').replace(/</g, '&lt;')}</span><span class="f">${r.flag.replace(/</g, '&lt;')}</span></div>`; }).join('');
+      box.innerHTML = rows.map((r, i) => { const d = r.b.querySelector('.mi-s'), k = r.b.querySelector('.mi-k'); return `<div class="row${r.b.disabled ? ' off' : ''}" data-i="${i}"><span> </span><b>${r.cmd}</b><span class="d">${(d && d.textContent || k && k.textContent || '').replace(/</g, '&lt;')}</span><span class="f">${(typeof r.flag === 'function' ? r.flag() : r.flag).replace(/</g, '&lt;')}</span></div>`; }).join('');
       box.querySelectorAll('.row').forEach((el) => { const i = +el.dataset.i;
         el.addEventListener('pointerenter', () => { if (i !== sel) { select(i); Snd.tick(1400, 0.4); } });
         el.addEventListener('pointerdown', (e) => { e.stopPropagation(); select(i); activate(i); }); });
@@ -19054,14 +18685,12 @@ const UIShell = {
     const acts = dead ? [['r', 'd-retry', t('d-retry-k').toLowerCase() || 'retry', t('d-retry-s')], ['q', 'd-top', t('d-top-k').toLowerCase() || 'quit to title', '']] : [['t', 'v-title', 'back to the title', ''], ['a', 'v-arcade', 'arcade', 'endless waves on one rooftop']];
     // the implant's version (2026-10-10, the user picked "death is a flatline"): SIGNAL LOST, the stats printed line by line as the
     // implant's log, and retrying is a reboot. It's all there at once to act on: the lines only print in, no key waits for them
-    const imp = typeof HUD !== 'undefined' && HUD.imp; if (imp && dead) acts[0][2] = 'reboot · ' + acts[0][2];
+    if (dead) acts[0][2] = 'reboot · ' + acts[0][2];
     v.acts = acts; v.sel = Math.max(0, Math.min(v.sel, acts.length - 1));
     const ln = (i, h) => `<span class="ln" style="animation-delay:${0.15 + i * 0.07}s">${h}</span>`;
     const stat = (i, id) => { const el = document.getElementById(id), lb = el && el.nextElementSibling ? el.nextElementSibling.textContent.toLowerCase() : id; return ln(i, `› ${this.esc(lb.padEnd(14))} <b>${this.esc(t(id))}</b>`); }; // (arcade relabels them: score, wave reached, best streak)
-    const body = imp && dead
+    const body = dead
       ? `<span class="fatal">SIGNAL LOST</span> resolve 0 · vitals flat<span class="big">You fell.</span>${stat(0, 'd-streak')}\n${stat(1, 'd-wall')}\n${stat(2, 'd-rel')}\n${t('d-best') ? ln(3, `<span class="sh-dim">› ${this.esc(t('d-best'))}</span>`) + '\n' : ''}\n${ln(4, '<span class="sh-dim">neural link: waiting to reboot</span>')}`
-      : dead
-      ? `<span class="fatal">FATAL</span> resolve reached 0<span class="big">You fell.</span>    at <b>parry_streak</b>   <span class="sh-dim">best ${this.esc(t('d-streak'))}</span>\n    at <b>the_wall</b>       <span class="sh-dim">biggest ${this.esc(t('d-wall'))}</span>\n    at <b>counters</b>       <span class="sh-dim">${this.esc(t('d-rel'))}</span>\n${t('d-best') ? `<span class="sh-dim">    ${this.esc(t('d-best'))}</span>\n` : ''}\n<span class="sh-dim">process exited with code 1</span>`
       : `<span class="ok">✓</span> ${this.esc(document.querySelector('#victory .eyebrow') ? document.querySelector('#victory .eyebrow').textContent : 'cleared')}<span class="big">Cleared.</span><span class="sh-dim">${this.esc((document.querySelector('#victory .sub') || {}).textContent || '')}</span>\n\n    time          <b>${this.esc(t('v-time'))}</b>\n    best streak   <b>${this.esc(t('v-streak'))}</b>\n    biggest wall  <b>${this.esc(t('v-wall'))}</b>\n    counters      <b>${this.esc(t('v-rel'))}</b>\n\n<span class="sh-dim">exit 0</span>`;
     v.el.innerHTML = `<div class="sh-log">${body}</div><div>${acts.map(([k, , w, d], i) => `<div class="sh-row${i === v.sel ? ' on' : ''}" data-i="${i}"><span>${i === v.sel ? '›' : ''}</span><b>[${k}] ${this.esc(w)}</b><span class="d">${this.esc(d)}</span><span class="s"></span></div>`).join('')}</div>`;
     this.clicks(v, () => this.run(v));
@@ -19146,6 +18775,7 @@ const Menu = {
     on('m-town', () => Campaign.openLocations());
     on('m-arcade', () => Loading.run(() => Game.start(Settings.get('arcadeStart'))));
     on('m-playground', () => Loading.run(() => Game.startPlayground(0)));
+    on('m-hero', () => { Player.setHero(Settings.get('hero') === 'clyde' ? 'vee' : 'clyde', true); this.refreshTitle(); }); // who you play, on the title (the user, 2026-10-12: "Why is there still a setting called play as clyde??"); V in the Playground
     on('m-coop', () => CoopUI.open());
     on('m-controls', () => this.options('controls'));
     on('m-howto', () => this.open('howto'));
@@ -19204,6 +18834,7 @@ const Menu = {
       $('m-story-s').textContent = 'Chapter 1 · play together · both meet at area exits';
       $('m-arcade-s').textContent = Net.role === 'guest' ? 'Together · join your partner, or start a run' : 'Together · waves scale for two';
     }
+    $('m-hero-s').textContent = Settings.get('hero') === 'clyde' ? 'Clyde · the shotgun, his limbs parry · Enter: play as Vee' : 'Vee · the blade · Enter: play as Clyde';
     $('m-coop').querySelector('.mi-s').textContent = co ? `Connected${Partner.name ? ' with ' + titleCase(Partner.name) : ''} · F2` : 'Two computers, one room name (F2 any time)';
     Title.refresh();
   },
@@ -19397,9 +19028,9 @@ const Menu = {
     range('sens', 'sens', (v) => `×${v.toFixed(2)}`);
     const pct = (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`);
     range('flash', 'flashes', pct); range('motion', 'motionFx', pct); range('stop', 'hitstop', pct); range('grade', 'grade', pct); range('pglow', 'parryGlow', (v) => ['Swell', 'Steady', 'Tight'][v] || 'Swell'); range('pdv', 'parryDarkVee', (v) => (v <= 0 ? 'none' : `${Math.round(v * 100)}%`)); range('pdc', 'parryDarkClyde', (v) => (v <= 0 ? 'none' : `${Math.round(v * 100)}%`)); range('grain', 'grain', pct);
-    range('hud', 'hudScale', (v) => `${Math.round(v * 100)}%`); range('hudstyle', 'hudStyle', (v) => ['classic', 'readouts', 'status line', 'implant'][Math.round(v)] || ''); range('dmgs', 'dmgSize', (v) => `${Math.round(v * 100)}%`);
+    range('hud', 'hudScale', (v) => `${Math.round(v * 100)}%`); range('dmgs', 'dmgSize', (v) => `${Math.round(v * 100)}%`);
     check('huddmg', 'hudDamage'); check('hudbeat', 'hudBeat'); check('hudclear', 'hudClear'); check('uisnd', 'uiSounds'); // the implant's life (hudlife.js, uisound.js)
-    check('pose', 'posePolish'); check('chargefocus', 'chargeFocus'); check('ink', 'inkFrames'); check('finale', 'killFinale'); check('strainfx', 'strainFx'); check('speckle', 'speckle'); check('perfhud', 'perfHud'); check('skipintro', 'skipIntro'); check('newsl', 'newsAtLaunch'); check('csfx', 'classicSfx'); check('silent', 'silentMutes'); check('muteaway', 'muteAway'); check('bake', 'bakeSfx'); { const el = $('s-hero'); if (el) { el.checked = Settings.get('hero') === 'clyde'; el.addEventListener('change', () => Player.setHero(el.checked ? 'clyde' : 'vee', true)); } } range('sspace', 'sfxSpace', pct); range('shafts', 'shafts', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('townlight', 'townLight', pct); range('townglow', 'townGlow', pct); range('townfx', 'townDestructionFx', pct); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); range('bodymarks', 'bodyMarks', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
+    check('ink', 'inkFrames'); check('finale', 'killFinale'); check('strainfx', 'strainFx'); check('speckle', 'speckle'); check('perfhud', 'perfHud'); check('skipintro', 'skipIntro'); check('newsl', 'newsAtLaunch'); check('csfx', 'classicSfx'); check('silent', 'silentMutes'); check('muteaway', 'muteAway'); check('bake', 'bakeSfx'); range('sspace', 'sfxSpace', pct); range('shafts', 'shafts', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('townlight', 'townLight', pct); range('townglow', 'townGlow', pct); range('townfx', 'townDestructionFx', pct); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); range('bodymarks', 'bodyMarks', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
     range('astart', 'arcadeStart', (v) => `WAVE ${v}${v % 5 === 0 ? ' · BOSS' : ''}`, (v) => { Settings.set('arcadeStart', v); this.refreshTitle(); });
     range('acount', 'arcadeCount', (v) => ['FEWER', 'NORMAL', 'MORE'][v]);
     range('haz', 'hazards', (v) => ['OFF', 'CALM', 'NORMAL', 'WILD'][v]);
@@ -20807,34 +20438,9 @@ const Arcade = {
 
   drawHUD(ctx, s, W, H) {
     if (Game.mode !== 'arcade') return;
-    // the score, top right (the implant HUD draws its own under the radar)
-    if (!HUD.imp) {
-    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-    ctx.font = `${30 * s}px ${FONT.num}`; ctx.fillStyle = COL.paper; ctx.fillText(Math.round(this.shown).toLocaleString('en-US'), W - 34 * s, 98 * s);
-    const m = this.mult();
-    ctx.font = `${txs(12, s)}px ${FONT.mono}`; ctx.fillStyle = m > 1.4 ? COL.gold : 'rgba(244,239,228,0.6)'; ctx.fillText(HUD.lc(`SCORE ×${m.toFixed(2)}${Net.connected ? ' · TOGETHER' : ''}`), W - 34 * s, 122 * s);
-    ctx.fillStyle = 'rgba(244,239,228,0.4)'; ctx.fillText(HUD.lc(`BEST ${this.best.toLocaleString('en-US')}`), W - 34 * s, 140 * s);
-    }
-    // the boss's bar
-    const b = this.boss;
-    if (b && b.alive && HUD.imp) HUD.iBoss(ctx, b, this.bossName ? this.bossName[0] : 'BOSS', W, s); // (the implant's: hudimplant.js)
-    else if (b && b.alive) {
-      const bw = 420 * s, bx = W / 2 - bw / 2, by = 60 * s;
-      ctx.textAlign = 'center'; ctx.font = `${txs(13, s)}px ${FONT.mono}`; ctx.fillStyle = COL.red; ctx.fillText(this.bossName ? this.bossName[0] : 'BOSS', W / 2, by - 14 * s);
-      ctx.fillStyle = 'rgba(8,6,12,0.7)'; ctx.fillRect(bx - 3 * s, by - 5 * s, bw + 6 * s, 10 * s);
-      ctx.fillStyle = b.hp < b.maxHp * 0.3 ? COL.red : '#f4e2b0'; ctx.fillRect(bx, by - 2 * s, bw * clamp01(b.hp / b.maxHp), 4 * s);
-    }
-    // the tally
-    const c = this.card;
-    if (c && c.t < 2.6 && HUD.imp) HUD.iTally(ctx, c, W, H, s);
-    else if (c && c.t < 2.6) {
-      const a = Math.min(1, c.t * 4, (2.6 - c.t) * 2), cx = W / 2, cy = H * 0.5;
-      ctx.globalAlpha = a; ctx.textAlign = 'center';
-      ctx.fillStyle = 'rgba(8,6,12,0.55)'; ctx.fillRect(cx - 170 * s, cy - 20 * s, 340 * s, (46 + c.lines.length * 20) * s);
-      c.lines.forEach(([k, v], i) => { ctx.font = `${txs(13, s)}px ${FONT.mono}`; ctx.textAlign = 'left'; ctx.fillStyle = k === 'UNTOUCHED' || k === 'SWIFT' ? COL.gold : 'rgba(244,239,228,0.75)'; ctx.fillText(k, cx - 150 * s, cy + i * 20 * s); ctx.textAlign = 'right'; ctx.fillText(String(v), cx + 150 * s, cy + i * 20 * s); });
-      ctx.textAlign = 'center'; ctx.font = `${22 * s}px ${FONT.num}`; ctx.fillStyle = COL.gold; ctx.fillText(`+${c.bonus.toLocaleString('en-US')}`, cx, cy + (c.lines.length * 20 + 8) * s);
-      ctx.globalAlpha = 1;
-    }
+    // the score is the implant's, under the radar; the boss's bar and the tally are drawn by it too (hudimplant.js)
+    const b = this.boss; if (b && b.alive) HUD.iBoss(ctx, b, this.bossName ? this.bossName[0] : 'BOSS', W, s);
+    const c = this.card; if (c && c.t < 2.6) HUD.iTally(ctx, c, W, H, s);
   },
 };
 
@@ -21555,14 +21161,7 @@ const Net = {
   drawHUD(ctx, s, proj, W, H) {
     const n = Partner.net; if (!n) return;
     const here = Partner.here, down = here && Partner.state === 'dead', name = Partner.label;
-    const hx = 34 * s, hy = 76 * s, hw = 180 * s, hp = clamp01((n.hp ?? 100) / (n.mhp || 100));
-    if (!HUD.imp) { // (the implant HUD draws their panel under yours: hudlife.js iPartner)
-    ctx.fillStyle = 'rgba(8,6,12,0.6)'; ctx.fillRect(hx - 4 * s, hy - 5 * s, hw + 8 * s, 10 * s);
-    ctx.fillStyle = !here ? 'rgba(255,143,176,0.3)' : down ? (Math.sin(Time.real * 8) > 0 ? '#fff' : PINK) : PINK; ctx.fillRect(hx, hy - 2.5 * s, hw * (down ? 1 : hp), 5 * s);
-    ctx.font = `${11 * s}px ${FONT.mono}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(255,143,176,0.85)';
-    if (here && !down && n.ov > 0) { ctx.fillStyle = COL.gold; ctx.fillRect(hx, hy - 6.5 * s, hw * clamp01(n.ov / (n.mhp || 100)), 2.5 * s); ctx.fillStyle = 'rgba(255,143,176,0.85)'; }
-    ctx.fillText(!here ? `${name} · ${n.gs === 'title' ? 'IN THE MENU' : 'ELSEWHERE'}` : down ? `${name} · DOWN` : `${name} · ${n.hp ?? 100}${n.ov > 0 ? ' +' + n.ov : ''} · WEIGHT ${n.w ?? 0}${n.gs === 'paused' ? ' · PAUSED' : ''}`, hx, hy + 14 * s);
-    }
+    const hp = clamp01((n.hp ?? 100) / (n.mhp || 100)); // (their panel is the implant's, under yours: hudlife.js iPartner)
     if (!here) return;
     // where they are
     const p = proj(Partner.x, Partner.y + 2.2, Partner.z), m = 60 * s;
@@ -22006,7 +21605,7 @@ const Abilities = {
 
   // ── the radial ──
   drawHUD(ctx, s, W, H, proj) {
-    if (!this.open) { this.drawReady(ctx, s, W, H, proj); return; }
+    if (!this.open) return; // (closed, the ready ability is the implant's, over Weight: hudimplant.js)
     const cx = W / 2, cy = H * 0.5, R = 118 * s, n = ABILITIES.length, now = Time.real;
     ctx.save();
     ctx.fillStyle = 'rgba(6,5,9,0.45)'; ctx.beginPath(); ctx.arc(cx, cy, R + 52 * s, 0, TAU); ctx.fill();
@@ -22015,7 +21614,7 @@ const Abilities = {
       ctx.globalAlpha = ok ? 1 : 0.35;
       ctx.fillStyle = on ? 'rgba(20,16,26,0.95)' : 'rgba(12,10,16,0.8)'; ctx.beginPath(); ctx.arc(x, y, (on ? 34 : 27) * s, 0, TAU); ctx.fill();
       ctx.lineWidth = (on ? 3 : 1.5) * s; ctx.strokeStyle = on ? ab.color : 'rgba(244,239,228,0.3)'; ctx.stroke();
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = ab.color; ctx.font = `${HUD.code ? 700 : 400} ${(on ? 26 : 20) * (HUD.code ? 0.8 : 1) * s}px ${FONT.num}`; ctx.fillText(HUD.glyph(ab), x, y - 2 * s);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = ab.color; ctx.font = `700 ${(on ? 26 : 20) * 0.8 * s}px ${FONT.num}`; ctx.fillText(HUD.glyph(ab), x, y - 2 * s);
       ctx.font = `${10 * s}px ${FONT.mono}`; ctx.fillStyle = on ? '#f4efe4' : 'rgba(244,239,228,0.6)'; ctx.fillText(HUD.lc(`${ab.name} · ${ab.cost}${ab.charge ? '+' : ''}`), x, y + (on ? 48 : 40) * s);
     });
     ctx.globalAlpha = 1;
@@ -22026,7 +21625,7 @@ const Abilities = {
     }
     // the middle: what it does, who it's for, what's in it
     const ab = this.ab, T = this.target, c = this.cast;
-    ctx.textAlign = 'center'; ctx.fillStyle = ab.color; ctx.font = `${HUD.code ? 600 : 400} ${22 * s}px ${FONT.num}`; ctx.fillText(HUD.lc(ab.name), cx, cy - 16 * s);
+    ctx.textAlign = 'center'; ctx.fillStyle = ab.color; ctx.font = `600 ${22 * s}px ${FONT.num}`; ctx.fillText(HUD.lc(ab.name), cx, cy - 16 * s);
     const tname = !T ? 'NO ONE IN REACH' : T === Player ? 'YOU' : T === Partner ? Partner.label : `${T.type.toUpperCase()}${T.elite ? ' · ELITE' : ''} · ${Math.round(this.dist(T))} M`;
     const nT = this.targetsFor(ab).length;
     ctx.font = `${11 * s}px ${FONT.mono}`; ctx.fillStyle = '#f4efe4'; ctx.fillText(HUD.lc(nT > 1 ? `◂ ${tname} ▸` : tname), cx, cy + 6 * s);
@@ -22037,27 +21636,13 @@ const Abilities = {
     } else {
       ctx.fillStyle = 'rgba(244,239,228,0.55)'; ctx.font = `${10 * s}px ${FONT.mono}`;
       const lines = wrapWords(ab.desc, 34); lines.forEach((l, i) => ctx.fillText(l, cx, cy + (26 + i * 13) * s));
-      ctx.fillStyle = COL.gold; ctx.fillText(HUD.code ? `mouse: point · scroll: target · let go: ready · tap [${Input.label('ability')}]: use · [${Input.label('use')}]${ab.charge ? ' hold: pour more' : ': use'}` : `MOUSE: POINT · SCROLL: TARGET · LET GO: READY · TAP ${Input.label('ability')}: USE · ${Input.label('use')}${ab.charge ? ' HOLD: POUR MORE' : ': USE'}`, cx, cy + R + 66 * s);
+      ctx.fillStyle = COL.gold; ctx.fillText(`mouse: point · scroll: target · let go: ready · tap [${Input.label('ability')}]: use · [${Input.label('use')}]${ab.charge ? ' hold: pour more' : ': use'}`, cx, cy + R + 66 * s);
     }
     // the target, in the world
     if (T && T !== Player) {
       const tp = T === Partner ? [Partner.x, Partner.y + 1.1, Partner.z] : T.center, p = proj(tp[0], tp[1], tp[2]);
       if (p) { const r = (20 + 4 * Math.sin(now * 8)) * s; ctx.lineWidth = 2.5 * s; ctx.strokeStyle = ab.color; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.moveTo(p[0] - r - 6 * s, p[1]); ctx.lineTo(p[0] - r + 4 * s, p[1]); ctx.moveTo(p[0] + r - 4 * s, p[1]); ctx.lineTo(p[0] + r + 6 * s, p[1]); ctx.stroke(); }
     }
-    ctx.restore();
-  },
-  // closed: the ready ability, bottom right, with the key and who it would go to
-  drawReady(ctx, s, W, H, proj) {
-    if (HUD.imp) return; // (the implant HUD draws it over Weight)
-    if (Game.state !== 'play' || Game.mode === 'story' && !Settings.get('hints') || (typeof Touch !== 'undefined' && Touch.on)) return;
-    const ab = this.ab, ok = this.usable(ab), x = W - 34 * s, y = H - 34 * s, r = 17 * s;
-    ctx.save(); ctx.globalAlpha = ok ? 1 : 0.45;
-    ctx.fillStyle = 'rgba(12,10,16,0.75)'; ctx.beginPath(); ctx.arc(x - r, y - r, r, 0, TAU); ctx.fill();
-    ctx.lineWidth = 1.5 * s; ctx.strokeStyle = ab.color; ctx.stroke();
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = ab.color; ctx.font = `${HUD.code ? 700 : 400} ${(HUD.code ? 13 : 16) * s}px ${FONT.num}`; ctx.fillText(HUD.glyph(ab), x - r, y - r);
-    ctx.textAlign = 'right'; ctx.font = `${10 * s}px ${FONT.mono}`; ctx.fillStyle = '#f4efe4';
-    ctx.fillText(HUD.lc(`${ab.name} · ${ab.cost}${ab.charge ? '+' : ''}`), x - 2 * r - 8 * s, y - r - 6 * s);
-    ctx.fillStyle = 'rgba(244,239,228,0.55)'; ctx.fillText(HUD.code ? `tap [${Input.label('ability')}] · hold: choose` : `TAP ${Input.label('ability')} · HOLD: CHOOSE`, x - 2 * r - 8 * s, y - r + 8 * s);
     ctx.restore();
   },
   init() {
@@ -27384,7 +26969,7 @@ const Viewer = {
 // ── js/news.js ──
 // ─── Counterstance 3D · what's new: generated by dev/tools/news.mjs from docs/TO_TEST.md and git (never by hand) ───
 
-const NEWS = {"id":"mr6le8","sections":[{"title":"Save a moment, and what's new","date":"2026-10-12","how":"Any fight: press **`** (the key left of 1) or Pause → **Save this moment**, say what happened, Enter. The fight so far is saved as a file (Downloads; on the iPhone, the share sheet: AirDrop it to the Mac), and I replay it exactly.","items":["**Mid-fight, something feels wrong:** press `, type a line, Enter. Did it get in your way? Is ` easy to reach, or should it be another key?","**On the iPhone:** Pause → Save this moment: does the share sheet come up, and does AirDrop to the Mac work?","**This panel:** it opens the first time a new build loads, with what to try and a button straight there. Useful, or noise? (Settings → What's new at launch turns it off.)"],"go":"playground 10"},{"title":"The ink phrase on extreme moments","date":"2026-10-12","how":"Pause → **Try options → Ink phrase**: try Crackle, Crackle + ring and The whole phrase (Off is today's game).","items":["**A Counter's biggest hit:** a Release that collects 12+ Weight, or the Kagura, Thunderclap or Star charged to level 3+. Three frames break into black and colour, then the bright things ring through the Counter's colours. An event, or noise on top of what's already there?","**A dive from real height** (high enough to cost health), and Clyde's meteor the same. Does the break land with the ground?","**A jump or a sprint held past the ceiling** (her legs smoke / the rig arcs): no break, just the ring, the echo of you left behind and (sprint) dry-brush streaks. Can you still see where you're going?","**In co-op:** your partner's big moments show only the line and the echo on your screen. Right, or should their Counter break your screen too?"],"go":"try"},{"title":"The montage: New Game to the chapel doors","date":"2026-10-10","how":"Settings → **Story prologue** on (off by default until the whole first half hour is in), then New Game. Esc skips a memory. Play it once as each, and once in co-op.","items":["**The windows:** the fall over Tombaugh to one street; left and right pick a window, click goes in. Does choosing a window feel like choosing who you main?","**Birth:** the room and the pod (any key skips to your part), then you are the baby: grey, upside down, shaking, the boot log typing (one line says PLUTO REGIONAL). Find her face and hold it: does it right itself in a satisfying way? Too long, too short?","**First steps:** as Clyde, walk to her (too fast or too sharp and you sit down) and fall just short; as Vee, draw on the wall while he comes. Funny?","**6-8:** walk to your half of the machine and hold F; it dumps; a drone; run. The first run.","**14-15:** the robot in the scrapyard: the first parry. Does it land as a moment (the lights out, the laugh after)?","**18-19:** walking home: the hands; he trips, she catches him (as Vee, press F); back to back, the sky.","**The proposal and the wedding:** she kneels under LOVE TOWN (as Vee, F), he lifts and spins her (as Clyde, F); the aisle, \"I do\" (F), out of the doors, and Chapel Square at 23:57.","**The melody:** a music box, then piano, then strings, the same tune. A guide until your own tracks.","**What's missing on purpose:** the parents and the priest are stand-in bodies (QUESTIONS 155); the street, home and the oath come next."],"go":""},{"title":"The implant's life, and its sounds","date":"2026-10-10","how":"Settings → HUD style: implant (the default). Each has its own switch in Settings (HUD damage, HUD on the beat, Counters clear the HUD, UI sounds).","items":["**Damage:** drop under 40% health: the frames break, labels corrupt, the radar drops to NO SIGNAL now and then; your numbers stay readable. Heal: a scan repairs it.","**On the beat:** in a fight, the panel edges, the radar's sweep and the Weight cells keep the pulse's time. Subtle enough? Too much?","**A Counter:** the HUD slides off, its name types out; get hit during one and your health comes straight back; after, the panels return one by one.","**Death (solo or arcade):** the flatline, SIGNAL LOST, the log; retry reboots the HUD panel by panel.","**Co-op with your wife:** her panel under yours; stand close and the two heartbeats fall into step (LINKED); parry together for the pulse down the cable; when one of you is down, the other's HUD gets the static.","**The sounds:** menu moves and clicks (the old beep is gone); a Counter ready, a streak lost (Vee's steel, Clyde's gun), the flatline, the reboot. Too quiet, too loud, too much?","**Also redone:** the arcade's wave tally and boss bar, the control hints."],"go":"playground 10"},{"title":"Vee's motion pass: everything you settled in the info dump","date":"2026-10-09","how":"Turn it on: pause → Try options → Vee → **The motion pass** (off is today's). Play as Vee; the Playground's dojo is the easiest place.","items":["**New (2026-10-10):** the impale (dash or sprint, then attack); the string's branches (after the second cut: push forward + attack, pull back + attack, or wait a beat + attack); the reverse-grip flurry; zanshin at the string's end; the Flash only from the charged sprint. **Pick in Try options:** the dive (coil, stoop, kneel; each lands differently) and the sprint (bound, skim, glide); and the launch out of the backstep's blocks. Falls under ~20 m no longer windmill.","**Fixed after your first play (2026-10-09, night):** stand a minute sheathed: the hair (hands behind her head, elbows out), the stretch (arms up out at her sides), never a two-hand hold round nothing; run sheathed (the hilt comes to her belly, both hands on it); the dancer's Wall with a few dancers (no more sinking to the roof; low blows met with the blade hung down); cut, then stand (the blade held low and forward until it flips back). **The blade's length:** the string's knife and the long thrust and wheel: gold light running out as it grows, a pale ghost as it shrinks. Obvious enough? The chart of everything she does: https://claude.ai/artifact/AmLAtcF6iComHf7fPpothG","**The sword at her hip:** standing alone she sheathes after ~5 calm seconds (the blade up by her head a beat, then home with a click); an enemy near and it comes out reversed along her forearm (your wife's walk); cut and it's forward, then back along the forearm 1.6 s later. **R** puts it away or takes it out by hand. Does the reversed blade read from behind?","**Stand still for a minute, sheathed:** contrapposto and breath, then (16 s) leaning on the sword, (34 s) her hair, (52 s) a stretch, or once in ten her dance (your wife's). Hurt (under 30 HP) she leans on the sword and breathes hard.","**Walk and run in each grip:** a hand on the scabbard; running sheathed, both hands on the hilt; faster, she leans more and the arms reach back.","**The parry:** her blade meets each blow ACROSS the attacker's blade where it arrives, planted, turning only part of the way; it stays near where it met instead of resetting. From reverse grip she takes it on the reversed blade, then spins it into two hands; from the scabbard the draw is the parry. Try the dancer's Wall. Does it look like Tanjiro?","**The split:** a gunner's bullet met edge-on splits in two past her.","**The six-cut string:** draw, return, the knife flurry (the blade shrinks), the long thrust (it grows: 5.6 m), the long wheel (grows; at the end she lets it go and catches it), the fall.","**Throw b:** lock on (middle mouse) someone 8-16 m off and attack: she throws the blade into them, dashes to it, swings round them and kicks off. **Throw c:** press attack again during the last cut (the fall) and hold: the blade spins out 12 m and comes home.","**The air:** a long rise, a float, falling with the arms up; jump off something high (6 m+): her arms windmill (the warning; tap C to land sliding: she tucks). The air string after a launch: each cut steps her round them; C plunges and pins them.","**The slide:** a knee slide that drops in, lowers with speed, rises as it slows; the blade's tip drags sparks with its own sound.","**The dash:** a sprinter's drive and a glide; standing, tap Shift: the backstep; **hold Shift standing**: she sinks into the blocks, the roof cracks, let go and she bursts into the charged sprint.","**The charged jump:** Pitou's coil (a hand on the roof, the blade planted), the roof cracking; out of it, straight up like Superman.","**The dive's landing:** your wife's pose (a knee down, a fist on the roof, the blade upright beside her). (The flash may hide it: say if it does.)","**Also in today's game, a fix:** the plummet (C in the air string) had ended in the knees' stumble since 10-05, so its ground pop never ran; it lands as itself again."],"go":""},{"title":"The fight's sounds rebuilt, B's way","date":"2026-10-10","how":"Nothing to switch on: 19 more sounds are the new kind now (ready ~3 s after the game loads; until then the old ones play).","items":["**A fight with eight of them:** their swings coming at you, their reaction when you hit them, their blocks (higher each block in a row), the stagger when their guard breaks, the glint before they strike (it must still cut through), a body landing, your kills. Anything still beep-like?","**Moving:** steps (matched to today's, which are nearly silent: should you hear them?), jump, air jump, dash, wall kick and off the wall, a hard landing in the knees.","**Taking it:** your guard catching a blow, a refused parry, getting hurt (small and big), dying.","**The cutouts:** does the audio still drop out when a lot happens? (The new sounds make about 6× fewer audio nodes; if it still cuts out, a screen recording of it, like the screech, would pin it down.)"],"go":""},{"title":"The fight bed","date":"2026-10-09","how":"","items":["**The fight bed** (Try options → Fight bed: Low, then Full): a layer under the fight that rises with it. Does it make fights feel bigger, or muddy? Can you still hear every enemy's glint before it strikes? Try it in co-op too."],"go":""},{"title":"Clyde, only the shotgun now","date":"2026-10-09","how":"","items":["**Play Clyde as you did the shotgun build:** nothing should be different, except Try options is empty and the old gun kit can't be chosen.","**Run dry and press R:** the reload no longer jams on its own (it did every time); press again in the gold for the breaker shell."],"go":""},{"title":"Vee's charged sprint","date":"2026-10-09","how":"","items":["The one rush now (the sprinter's form). You said none of the new poses are great: from the play camera, with the references beside it, what's off: the push-off leg's reach, the arm swing's size, the lean, the head, the blade? One line per thing."],"go":""},{"title":"The parry's darkness per hero, the brute's kick, livelier chops","date":"2026-10-08","how":"","items":["**Settings → Vee's / Clyde's parry darkness:** Clyde none, Vee 50% to start. Can you read his parries now? Where do you want Vee's?","**The brute's sweep:** Clyde meets it with a big push-kick and shoves him back; the slam from above still takes the arm.","**A dancer's flurry:** his body in each chop now (the sink, the turn, the arm whipping past and springing back). Cooler?"],"go":""},{"title":"Vee's flourishes","date":"2026-10-08","how":"","items":["**A kill:** the blood flicked off the blade in one snap; the next kill, the blade flipped to a reverse grip along her forearm and back. Alternating.","**The end of a Wall:** half sheathed at her left hip, a click, drawn again (in place of the old flick).","**A heavy parry, now and then:** the katana spun once round her hand at her side.","**At rest after a fight** (6 s still, nobody near): the blade on her shoulder; the next time, her hand to her scarf.","Any press cuts one; moving doesn't. Too often, too rare?"],"go":""},{"title":"The parry's darkness, Clyde's hands, his twirl","date":"2026-10-08","how":"","items":["**Try options → Both → Parry darkness:** half as long is on now; also try \"not as deep\" (the world stays a third lit) and \"as it was\". Can you read Clyde's parries in one of them? Which for Vee?","**His hands:** loosely curled at rest, closed running, flat for a chop, a fist behind a forearm block, round the pump to rack.","**After a kill:** the gun twirled flat at his side, twice round, then racked. Different enough from the gold reload's flip?"],"go":""}],"commits":[{"date":"2026-10-12","s":"The game goes quiet when its window isn't focused: agents' browser panes no longer play the rain and the parries into the user's headphones"},{"date":"2026-10-12","s":"Tombaugh, section 2, the town: the plan, its walking times checked against the story's clock; the shore rebuilt from it with the gate colossal"},{"date":"2026-10-12","s":"Headless runs are muted: the dev browser no longer plays the game's rain through the user's headphones"},{"date":"2026-10-12","s":"dev/scenarios/meteor-cost.js: a big landing's cost from the dive's start to six seconds after, by system, first run beside second"},{"date":"2026-10-12","s":"Tombaugh's shore, seen: a true-scale blockout of section 1's proposals, four views headless"},{"date":"2026-10-12","s":"Tombaugh's map, section 1, the land: the real Pluto round the heart's western shore, and the town's shapes proposed on it"},{"date":"2026-10-12","s":"Born the same night: Clyde and Vee on 7735-09-14, across one street (Vee 02:51, Clyde 03:12); Tombaugh's babies in belly pods"},{"date":"2026-10-12","s":"The masking check's phone numbers become information, not flags; Q154 and Q157 answered"},{"date":"2026-10-12","s":"Can you hear it: a masking check over a busy fight, a phone speaker model and a contact sheet of every sound; the Lab's renders now hear a sound's start"},{"date":"2026-10-12","s":"push"},{"date":"2026-10-12","s":"The title plays through unskipped the first time, skippable from the next visit; the board from the top: the title and the two windows"},{"date":"2026-10-12","s":"The story first, in the rules: rule 6 bends for a better story in the story's scenes"},{"date":"2026-10-12","s":"The ink phrase on extreme moments, behind a flag: break, ring, wire, echo"},{"date":"2026-10-12","s":"A playable movie, the story first: the cold open rejected"},{"date":"2026-10-12","s":"dev/tools/styles.mjs: the looks a flashback could take, one frame of each memory in five, and the drawing growing up"},{"date":"2026-10-12","s":"dev/tools/board.mjs: a storyboard sheet from the game's own frames, laid out as an anime board; the first, Birth as built"},{"date":"2026-10-12","s":"RESEARCH: cutscene craft (FF7 Remake, Expedition 33, The Last of Us) and children's bodies by age, the full report in docs/refs/cutscenes.md"},{"date":"2026-10-12","s":"Vee's marks picked: the bus on her chest, the hearts on her belly, always on; the other four and both Try options rows deleted"},{"date":"2026-10-10","s":"Our own shells: Electron on Mac and Windows (its own Chromium), an iOS app testing 120 Hz in WebKit"},{"date":"2026-10-10","s":"UI sounds render in the sound session's worker (Sound.renderTake): no 84 ms frame for the flatline; the menus' two keep an instant main-thread take"},{"date":"2026-10-10","s":"Vee's impale (the lunge, three drills) and her knife flurry, each its own"},{"date":"2026-10-10","s":"Vee: the impale and the knife flurry call their own sounds (impaleLunge, impaleDrill, knifeCut; the sound session builds them)"},{"date":"2026-10-10","s":"Sound.renderTake(recipe, take, o): any deep recipe rendered in the worker, for the UI session's sounds"},{"date":"2026-10-10","s":"The montage built: New Game to the chapel doors, every memory played (js/prologue.js, behind Settings → Story prologue)"}]};
+const NEWS = {"id":"158b0gs","sections":[{"title":"The settings cleaned up, the skip made instant","date":"2026-10-12","how":"","items":["**Hero:** the title has a `hero` row (Enter switches Vee ↔ Clyde, remembered); Settings → Play as Clyde is gone. Arcade, Explore, the Playground start as the one picked (V in the Playground still switches).","**The HUD:** only the implant now (readouts, status line and classic deleted). Fight a few waves as each hero: nothing should look different.","**Settings → Performance:** Cloth that moves, Render resolution, Cached sounds, the performance overlay, together. The Poses rows are gone.","**Skip the intro** (or any key on a later visit): the menu is there the moment the cut ends, no typing."],"go":""},{"title":"Save a moment, and what's new","date":"2026-10-12","how":"Any fight: press **`** (the key left of 1) or Pause → **Save this moment**, say what happened, Enter. The fight so far is saved as a file (Downloads; on the iPhone, the share sheet: AirDrop it to the Mac), and I replay it exactly.","items":["**Mid-fight, something feels wrong:** press `, type a line, Enter. Did it get in your way? Is ` easy to reach, or should it be another key?","**On the iPhone:** Pause → Save this moment: does the share sheet come up, and does AirDrop to the Mac work?","**This panel:** it opens the first time a new build loads, with what to try and a button straight there. Useful, or noise? (Settings → What's new at launch turns it off.)"],"go":"playground 10"},{"title":"The ink phrase on extreme moments","date":"2026-10-12","how":"Pause → **Try options → Ink phrase**: try Crackle, Crackle + ring and The whole phrase (Off is today's game).","items":["**A Counter's biggest hit:** a Release that collects 12+ Weight, or the Kagura, Thunderclap or Star charged to level 3+. Three frames break into black and colour, then the bright things ring through the Counter's colours. An event, or noise on top of what's already there?","**A dive from real height** (high enough to cost health), and Clyde's meteor the same. Does the break land with the ground?","**A jump or a sprint held past the ceiling** (her legs smoke / the rig arcs): no break, just the ring, the echo of you left behind and (sprint) dry-brush streaks. Can you still see where you're going?","**In co-op:** your partner's big moments show only the line and the echo on your screen. Right, or should their Counter break your screen too?"],"go":"try"},{"title":"The montage: New Game to the chapel doors","date":"2026-10-10","how":"Settings → **Story prologue** on (off by default until the whole first half hour is in), then New Game. Esc skips a memory. Play it once as each, and once in co-op.","items":["**The windows:** the fall over Tombaugh to one street; left and right pick a window, click goes in. Does choosing a window feel like choosing who you main?","**Birth:** the room and the pod (any key skips to your part), then you are the baby: grey, upside down, shaking, the boot log typing (one line says PLUTO REGIONAL). Find her face and hold it: does it right itself in a satisfying way? Too long, too short?","**First steps:** as Clyde, walk to her (too fast or too sharp and you sit down) and fall just short; as Vee, draw on the wall while he comes. Funny?","**6-8:** walk to your half of the machine and hold F; it dumps; a drone; run. The first run.","**14-15:** the robot in the scrapyard: the first parry. Does it land as a moment (the lights out, the laugh after)?","**18-19:** walking home: the hands; he trips, she catches him (as Vee, press F); back to back, the sky.","**The proposal and the wedding:** she kneels under LOVE TOWN (as Vee, F), he lifts and spins her (as Clyde, F); the aisle, \"I do\" (F), out of the doors, and Chapel Square at 23:57.","**The melody:** a music box, then piano, then strings, the same tune. A guide until your own tracks.","**What's missing on purpose:** the parents and the priest are stand-in bodies (QUESTIONS 155); the street, home and the oath come next."],"go":""},{"title":"The implant's life, and its sounds","date":"2026-10-10","how":"The implant HUD (since 2026-10-12 the only one). Each part has its own switch in Settings (HUD damage, HUD on the beat, Counters clear the HUD, UI sounds).","items":["**Damage:** drop under 40% health: the frames break, labels corrupt, the radar drops to NO SIGNAL now and then; your numbers stay readable. Heal: a scan repairs it.","**On the beat:** in a fight, the panel edges, the radar's sweep and the Weight cells keep the pulse's time. Subtle enough? Too much?","**A Counter:** the HUD slides off, its name types out; get hit during one and your health comes straight back; after, the panels return one by one.","**Death (solo or arcade):** the flatline, SIGNAL LOST, the log; retry reboots the HUD panel by panel.","**Co-op with your wife:** her panel under yours; stand close and the two heartbeats fall into step (LINKED); parry together for the pulse down the cable; when one of you is down, the other's HUD gets the static.","**The sounds:** menu moves and clicks (the old beep is gone); a Counter ready, a streak lost (Vee's steel, Clyde's gun), the flatline, the reboot. Too quiet, too loud, too much?","**Also redone:** the arcade's wave tally and boss bar, the control hints."],"go":"playground 10"},{"title":"Vee's motion pass: everything you settled in the info dump","date":"2026-10-09","how":"Turn it on: pause → Try options → Vee → **The motion pass** (off is today's). Play as Vee; the Playground's dojo is the easiest place.","items":["**New (2026-10-10):** the impale (dash or sprint, then attack); the string's branches (after the second cut: push forward + attack, pull back + attack, or wait a beat + attack); the reverse-grip flurry; zanshin at the string's end; the Flash only from the charged sprint. **Pick in Try options:** the dive (coil, stoop, kneel; each lands differently) and the sprint (bound, skim, glide); and the launch out of the backstep's blocks. Falls under ~20 m no longer windmill.","**Fixed after your first play (2026-10-09, night):** stand a minute sheathed: the hair (hands behind her head, elbows out), the stretch (arms up out at her sides), never a two-hand hold round nothing; run sheathed (the hilt comes to her belly, both hands on it); the dancer's Wall with a few dancers (no more sinking to the roof; low blows met with the blade hung down); cut, then stand (the blade held low and forward until it flips back). **The blade's length:** the string's knife and the long thrust and wheel: gold light running out as it grows, a pale ghost as it shrinks. Obvious enough? The chart of everything she does: https://claude.ai/artifact/AmLAtcF6iComHf7fPpothG","**The sword at her hip:** standing alone she sheathes after ~5 calm seconds (the blade up by her head a beat, then home with a click); an enemy near and it comes out reversed along her forearm (your wife's walk); cut and it's forward, then back along the forearm 1.6 s later. **R** puts it away or takes it out by hand. Does the reversed blade read from behind?","**Stand still for a minute, sheathed:** contrapposto and breath, then (16 s) leaning on the sword, (34 s) her hair, (52 s) a stretch, or once in ten her dance (your wife's). Hurt (under 30 HP) she leans on the sword and breathes hard.","**Walk and run in each grip:** a hand on the scabbard; running sheathed, both hands on the hilt; faster, she leans more and the arms reach back.","**The parry:** her blade meets each blow ACROSS the attacker's blade where it arrives, planted, turning only part of the way; it stays near where it met instead of resetting. From reverse grip she takes it on the reversed blade, then spins it into two hands; from the scabbard the draw is the parry. Try the dancer's Wall. Does it look like Tanjiro?","**The split:** a gunner's bullet met edge-on splits in two past her.","**The six-cut string:** draw, return, the knife flurry (the blade shrinks), the long thrust (it grows: 5.6 m), the long wheel (grows; at the end she lets it go and catches it), the fall.","**Throw b:** lock on (middle mouse) someone 8-16 m off and attack: she throws the blade into them, dashes to it, swings round them and kicks off. **Throw c:** press attack again during the last cut (the fall) and hold: the blade spins out 12 m and comes home.","**The air:** a long rise, a float, falling with the arms up; jump off something high (6 m+): her arms windmill (the warning; tap C to land sliding: she tucks). The air string after a launch: each cut steps her round them; C plunges and pins them.","**The slide:** a knee slide that drops in, lowers with speed, rises as it slows; the blade's tip drags sparks with its own sound.","**The dash:** a sprinter's drive and a glide; standing, tap Shift: the backstep; **hold Shift standing**: she sinks into the blocks, the roof cracks, let go and she bursts into the charged sprint.","**The charged jump:** Pitou's coil (a hand on the roof, the blade planted), the roof cracking; out of it, straight up like Superman.","**The dive's landing:** your wife's pose (a knee down, a fist on the roof, the blade upright beside her). (The flash may hide it: say if it does.)","**Also in today's game, a fix:** the plummet (C in the air string) had ended in the knees' stumble since 10-05, so its ground pop never ran; it lands as itself again."],"go":""},{"title":"The fight's sounds rebuilt, B's way","date":"2026-10-10","how":"Nothing to switch on: 19 more sounds are the new kind now (ready ~3 s after the game loads; until then the old ones play).","items":["**A fight with eight of them:** their swings coming at you, their reaction when you hit them, their blocks (higher each block in a row), the stagger when their guard breaks, the glint before they strike (it must still cut through), a body landing, your kills. Anything still beep-like?","**Moving:** steps (matched to today's, which are nearly silent: should you hear them?), jump, air jump, dash, wall kick and off the wall, a hard landing in the knees.","**Taking it:** your guard catching a blow, a refused parry, getting hurt (small and big), dying.","**The cutouts:** does the audio still drop out when a lot happens? (The new sounds make about 6× fewer audio nodes; if it still cuts out, a screen recording of it, like the screech, would pin it down.)"],"go":""},{"title":"The fight bed","date":"2026-10-09","how":"","items":["**The fight bed** (Try options → Fight bed: Low, then Full): a layer under the fight that rises with it. Does it make fights feel bigger, or muddy? Can you still hear every enemy's glint before it strikes? Try it in co-op too."],"go":""},{"title":"Clyde, only the shotgun now","date":"2026-10-09","how":"","items":["**Play Clyde as you did the shotgun build:** nothing should be different, except Try options is empty and the old gun kit can't be chosen.","**Run dry and press R:** the reload no longer jams on its own (it did every time); press again in the gold for the breaker shell."],"go":""},{"title":"Vee's charged sprint","date":"2026-10-09","how":"","items":["The one rush now (the sprinter's form). You said none of the new poses are great: from the play camera, with the references beside it, what's off: the push-off leg's reach, the arm swing's size, the lean, the head, the blade? One line per thing."],"go":""},{"title":"The parry's darkness per hero, the brute's kick, livelier chops","date":"2026-10-08","how":"","items":["**Settings → Vee's / Clyde's parry darkness:** Clyde none, Vee 50% to start. Can you read his parries now? Where do you want Vee's?","**The brute's sweep:** Clyde meets it with a big push-kick and shoves him back; the slam from above still takes the arm.","**A dancer's flurry:** his body in each chop now (the sink, the turn, the arm whipping past and springing back). Cooler?"],"go":""},{"title":"Vee's flourishes","date":"2026-10-08","how":"","items":["**A kill:** the blood flicked off the blade in one snap; the next kill, the blade flipped to a reverse grip along her forearm and back. Alternating.","**The end of a Wall:** half sheathed at her left hip, a click, drawn again (in place of the old flick).","**A heavy parry, now and then:** the katana spun once round her hand at her side.","**At rest after a fight** (6 s still, nobody near): the blade on her shoulder; the next time, her hand to her scarf.","Any press cuts one; moving doesn't. Too often, too rare?"],"go":""}],"commits":[]};
 
 // ── js/whatsnew.js ──
 // ─── Counterstance 3D · what's new since you last played (CS-232) ───────────
