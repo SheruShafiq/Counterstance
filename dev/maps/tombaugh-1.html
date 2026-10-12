@@ -1,0 +1,105 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Tombaugh · the land</title>
+<!-- The map of Tombaugh, section 1: the land (CS-030, CS-123; the user, 2026-10-12: "it has to make sense with the actual layout of
+pluto and what we know about it alongside the canon"). Real coordinates from docs/refs/pluto-geo.md; the town's shapes are proposals.
+node dev/tools/sheet.mjs dev/maps/tombaugh-1.html -->
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#c9c4b8;font-family:Kalam,cursive;color:#222}
+.page{width:1700px;margin:24px auto;background:#f6f3ec;padding:44px 50px 50px;box-sizing:border-box;box-shadow:0 4px 24px rgba(0,0,0,.25)}
+h1{font:900 40px 'Zen Kaku Gothic New',sans-serif;margin:0}.sub{font-size:19px;color:#555;margin:2px 0 18px}
+.row{display:flex;gap:28px}.notes{font-size:18px;line-height:1.32;flex:1}.notes p{margin:0 0 12px}.red{color:#c8102e;font-weight:700}
+svg text{font-family:Kalam,cursive}.lab{font-size:17px;fill:#222}.sm{font-size:14px;fill:#444}.big{font-size:22px;font-weight:700}.redt{fill:#c8102e;font-weight:700}
+h2{font:700 20px 'Zen Kaku Gothic New',sans-serif;letter-spacing:.06em;margin:22px 0 8px}
+</style></head><body>
+<div class="page">
+<h1>TOMBAUGH · 1 · THE LAND</h1>
+<p class="sub">where the town sits on the real Pluto · real names and places from the IAU/USGS gazetteer and New Horizons · the town's shapes are my proposals (red)</p>
+<div class="row">
+<svg id="region" width="1000" height="760" viewBox="0 0 1000 760"></svg>
+<div class="notes">
+<h2>THE PLACE (real)</h2>
+<p>The heart's left lobe is <b>Sputnik Planitia</b>: a basin of nitrogen ice about a thousand km across, 2.5-3.5 km below the land around it. Its surface churns in cells 10-40 km wide, a few cm a year; blocks of water ice drift on it like icebergs.</p>
+<p>Tombaugh sits on its <b>western shore at about 11°N</b> (canon), on the edge of the cratered upland <b>Viking Terra</b>. Here the shore is a chaos of tilted water-ice blocks, up to 40 km across and 5 km high, ending in a level white "beach" of nitrogen ice.</p>
+<p>Nearest names: <b>Baret Montes</b> 129 km NW, <b>Hillary Montes</b> 210 km SE, the dark pits of <b>Hekla Cavus</b> 191 km WSW, <b>Wright Mons</b> (an ice volcano) 703 km S.</p>
+<p><b>Build on water ice</b> (the blocks, the upland: it's bedrock); never on the plain (nitrogen ice flows and boils off).</p>
+<h2>THE CATCH</h2>
+<p>Pluto is small: standing, <b>the horizon is 2.2 km away</b>. None of those names can be seen from town. From the shore's edge, though, 3 km up, the white plain runs <b>84 km</b> out.</p>
+<p class="red">A · Keep the sky honest: from town, the white sea, the black sky, the blinding star of the Sun, ice mountains drifting. The far names only on maps and from orbit (my pick). Or stretch the skyline to show Wright Mons?</p>
+</div></div>
+<h2>THE SHORE, IN SECTION (west → east, about 30 km; heights not to scale)</h2>
+<svg id="section" width="1600" height="340" viewBox="0 0 1600 340"></svg>
+<div class="notes" style="columns:2;column-gap:40px;margin-top:10px">
+<p class="red">B · A cliff town on a frozen sea. The domes step down the ice blocks to the shore, every window turned to the white heart: that view is why it was a honeymoon town.</p>
+<p class="red">C · The Heart on the biggest block, right at the shore. Its waste heat boils the nitrogen below into a steaming bay: a bite out of the heart, a fog lit amber, seen from the whole town.</p>
+<p class="red">D · The gate out on the plain, on a floating block of water ice, 20-30 km out, cranes over it: the only way to stand something that big on ice that flows. Seen from the shore above the horizon; powered from the Heart by a line across the ice.</p>
+<p class="red">E · The spaceport behind, on the flat upland (bedrock, room to land); the old road in.</p>
+<p>Next, section 2: the domes and the ten places on this ground, with walking times.</p>
+</div>
+</div>
+<script>
+// ── a pencil hand: every line wobbles a little, drawn twice (seeded, so the page draws the same every time) ──
+let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+const NS = 'http://www.w3.org/2000/svg';
+function el(svg, tag, a, txt) { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (txt) e.textContent = txt; svg.appendChild(e); return e; }
+function wob(pts, j = 1.6) { return pts.map(([x, y]) => [x + (rnd() - 0.5) * j, y + (rnd() - 0.5) * j]); }
+function path(pts, close) { return 'M' + pts.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join(' L') + (close ? ' Z' : ''); }
+function line(svg, pts, o = {}) { const sub = []; for (let i = 0; i < pts.length - 1; i++) { const [a, b] = [pts[i], pts[i + 1]], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 12)); for (let k = 0; k < n; k++) sub.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } sub.push(pts[pts.length - 1]);
+  for (let r = 0; r < (o.twice === false ? 1 : 2); r++) el(svg, 'path', { d: path(wob(sub, o.j || 1.6), o.close), fill: r === 0 && o.fill ? o.fill : 'none', stroke: o.stroke || '#2a2a2a', 'stroke-width': o.w || 1.4, 'stroke-opacity': r ? 0.45 : 0.9, 'stroke-linecap': 'round', 'stroke-dasharray': o.dash || '' }); }
+function hatch(svg, x0, y0, x1, y1, inside, gap = 7, col = '#555') { for (let x = x0 - (y1 - y0); x < x1; x += gap) { const pts = []; for (let t = 0; t <= 1; t += 0.02) { const px = x + t * (y1 - y0), py = y1 - t * (y1 - y0); pts.push([px, py, inside(px, py)]); }
+  let run = []; for (const p of pts) { if (p[2]) run.push([p[0], p[1]]); else { if (run.length > 1) line(svg, run, { w: 0.6, stroke: col, twice: false, j: 0.8 }); run = []; } } if (run.length > 1) line(svg, run, { w: 0.6, stroke: col, twice: false, j: 0.8 }); } }
+
+// ── the region: lon 130-210 E, lat -40-55 N ──
+{ const S = document.getElementById('region'), X = (lon) => 20 + (lon - 130) / 80 * 960, Y = (lat) => 20 + (55 - lat) / 95 * 720;
+  for (let lat = -30; lat <= 50; lat += 10) { line(S, [[X(130), Y(lat)], [X(210), Y(lat)]], { w: 0.5, stroke: '#9a958a', twice: false, dash: '3 6' }); el(S, 'text', { x: 24, y: Y(lat) - 3, class: 'sm' }, `${Math.abs(lat)}°${lat >= 0 ? 'N' : 'S'}`); }
+  for (let lon = 140; lon <= 200; lon += 20) { line(S, [[X(lon), Y(55)], [X(lon), Y(-40)]], { w: 0.5, stroke: '#9a958a', twice: false, dash: '3 6' }); el(S, 'text', { x: X(lon) + 3, y: 750, class: 'sm' }, `${lon}°E`); }
+  // Sputnik Planitia (the outline approximate: the west margin through the named shore ranges, the south tip near 25°S)
+  const SP = [[47, 168], [44, 160], [36, 157.5], [28, 159.5], [20, 161.5], [11, 164], [3, 168.5], [-6, 171.5], [-15, 175], [-24, 180], [-20, 186], [-8, 191], [6, 195], [20, 197], [33, 194], [42, 186], [47, 176]];
+  const spPts = SP.map(([la, lo]) => [X(lo), Y(la)]); line(S, [...spPts, spPts[0]], { w: 2.2 });
+  const inSP = (() => { const P = spPts; return (x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; }; })();
+  for (let k = 0; k < 70; k++) { const lo = 165 + rnd() * 30, la = -15 + rnd() * 58, x = X(lo), y = Y(la); if (inSP(x, y)) { const r = 9 + rnd() * 9; line(S, Array.from({ length: 7 }, (_, i) => [x + r * Math.cos(i / 6 * 6.283 + k), y + r * 0.8 * Math.sin(i / 6 * 6.283 + k)]), { w: 0.5, stroke: '#b3ada0', twice: false, j: 3 }); } } // (its cells)
+  el(S, 'text', { x: X(181), y: Y(22), class: 'lab big', 'text-anchor': 'middle' }, 'SPUTNIK PLANITIA'); el(S, 'text', { x: X(181), y: Y(22) + 22, class: 'sm', 'text-anchor': 'middle' }, 'the heart\'s left lobe · nitrogen ice, 2.5-3.5 km down');
+  // the shore's blocky ranges and the land around
+  const range = (la, lo, n, len, ang) => { for (let i = 0; i < n; i++) { const t = i / Math.max(1, n - 1) - 0.5, x = X(lo) + Math.cos(ang) * len * t + (rnd() - 0.5) * 8, y = Y(la) + Math.sin(ang) * len * t + (rnd() - 0.5) * 8, s = 5 + rnd() * 6; line(S, [[x - s, y + s * 0.6], [x - s * 0.2, y - s], [x + s, y + s * 0.6]], { w: 1, j: 1 }); } };
+  range(14.6, 157.8, 9, 90, -0.9); range(19, 160.6, 5, 50, -1.2); range(3.3, 169.6, 10, 110, -1.1); range(34, 156, 10, 110, -1.4); range(-15.6, 177.4, 6, 60, -0.8);
+  const name = (la, lo, t, d, dx = 10, dy = -8, cls = 'lab') => { el(S, 'circle', { cx: X(lo), cy: Y(la), r: 3, fill: '#222' }); el(S, 'text', { x: X(lo) + dx, y: Y(la) + dy, class: cls }, t); if (d) el(S, 'text', { x: X(lo) + dx, y: Y(la) + dy + 16, class: 'sm' }, d); };
+  name(14.6, 157.8, 'Baret Montes', '129 km NW', 10, 6); name(19.0, 160.6, 'Zheng He Montes', '173 km', -160, -18); name(3.3, 169.6, 'Hillary Montes', '210 km SE'); name(34, 156, 'Al-Idrisi Montes', '495 km N', -170, -10);
+  name(6.9, 154.7, 'Hekla Cavus', 'a 98 km pit', -120, 22); name(15.2, 150.5, 'Coughlin', 'crater', -40, 24); name(-15.6, 177.4, 'Tenzing Montes', ''); name(-21.4, 173.2, 'Wright Mons', 'ice volcano · 703 km S', -190, 6);
+  el(S, 'circle', { cx: X(173.2), cy: Y(-21.4), r: 16, fill: 'none', stroke: '#2a2a2a', 'stroke-width': 1.2 }); el(S, 'circle', { cx: X(173.2), cy: Y(-21.4), r: 6, fill: 'none', stroke: '#2a2a2a' });
+  el(S, 'text', { x: X(142), y: Y(26), class: 'lab big', 'text-anchor': 'middle', fill: '#555' }, 'VIKING TERRA'); el(S, 'text', { x: X(142), y: Y(26) + 18, class: 'sm', 'text-anchor': 'middle' }, 'cratered upland · water-ice bedrock');
+  hatch(S, X(130), Y(2), X(150), Y(-30), (x, y) => ((x - X(130)) / (X(150) - X(130))) + ((y - Y(2)) / (Y(-30) - Y(2))) * 0.4 < 0.9, 6, '#777'); el(S, 'text', { x: X(131), y: Y(-33), class: 'sm' }, 'the dark Belton Regio (once "Cthulhu")');
+  el(S, 'text', { x: X(203), y: Y(-5), class: 'lab', 'text-anchor': 'middle' }, 'the heart\'s'); el(S, 'text', { x: X(203), y: Y(-5) + 18, class: 'lab', 'text-anchor': 'middle' }, 'east lobe →');
+  for (const [la, lo] of [[37, 148], [-8, 160], [44, 140], [-25, 158]]) { const r = 8 + rnd() * 8; line(S, Array.from({ length: 12 }, (_, i) => [X(lo) + r * Math.cos(i / 11 * 6.283), Y(la) + r * Math.sin(i / 11 * 6.283)]), { w: 0.9 }); }
+  // the site
+  const sx = X(163), sy = Y(11); el(S, 'path', { d: Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 6 : 15, a = -Math.PI / 2 + i * Math.PI / 5; return (i ? 'L' : 'M') + (sx + r * Math.cos(a)).toFixed(1) + ' ' + (sy + r * Math.sin(a)).toFixed(1); }).join(' ') + 'Z', fill: '#c8102e' });
+  el(S, 'text', { x: sx + 20, y: sy + 6, class: 'lab big redt' }, 'TOMBAUGH'); el(S, 'text', { x: sx + 20, y: sy + 26, class: 'sm' }, '~11°N 163°E · the western shore');
+  line(S, [[X(185), Y(-34)], [X(185) + 200 / 19.5 / 80 * 960, Y(-34)]], { w: 2.2 }); el(S, 'text', { x: X(185), y: Y(-34) - 8, class: 'sm' }, '200 km');
+  el(S, 'text', { x: 990, y: 744, class: 'sm', 'text-anchor': 'end' }, 'outline approximate');
+}
+// ── the section: 0-30 km west → east; heights not to scale (22 px a km up, 51 across) ──
+{ const S = document.getElementById('section'), W = 1600, X = (km) => 30 + km / 30 * 1540, Y = (h) => 250 - h * 22 * 3 / 3; // (h in km above the plain's top: the rim at +3)
+  const ground = [[0, 3.4], [3, 3.5], [6, 3.3], [7.5, 3.6], [8.5, 4.9], [9.6, 5.6], [10.3, 4.2], [11, 4.6], [11.8, 6.3], [12.6, 5.9], [13.2, 4.0], [13.6, 3.2], [14.1, 0.25], [14.4, 0.05], [30, 0.05]];
+  const gp = ground.map(([k, h]) => [X(k), Y(h)]); line(S, gp, { w: 2.2 }); hatch(S, X(0), Y(6.5), X(14.3), 300, (x, y) => { for (let i = 0; i < gp.length - 1; i++) if (x >= gp[i][0] && x <= gp[i + 1][0]) return y > gp[i][1] + (gp[i + 1][1] - gp[i][1]) * (x - gp[i][0]) / (gp[i + 1][0] - gp[i][0]) + 3; return false; }, 9, '#888');
+  for (let k = 14.4; k < 30; k += 0.5) line(S, [[X(k), Y(0.05) + 2], [X(k + 0.25), Y(0.05) + 5 + rnd() * 3], [X(k + 0.5), Y(0.05) + 2]], { w: 0.5, stroke: '#aaa', twice: false });
+  el(S, 'text', { x: X(22), y: Y(0) + 40, class: 'lab', 'text-anchor': 'middle' }, 'SPUTNIK PLANITIA · nitrogen ice, flowing in cells · never build here');
+  el(S, 'text', { x: X(2.5), y: Y(3.5) + 40, class: 'lab' }, 'VIKING TERRA · upland, water-ice bedrock');
+  el(S, 'text', { x: X(9.6), y: Y(6.4), class: 'sm', 'text-anchor': 'middle' }, 'tilted water-ice blocks · the shore\'s chaos');
+  // the domes (proposals, red)
+  const dome = (k, h, r, lab) => { const pts = Array.from({ length: 17 }, (_, i) => { const a = Math.PI - i / 16 * Math.PI; return [X(k) + r * Math.cos(a), Y(h) - r * 0.62 * Math.sin(a)]; }); line(S, pts, { stroke: '#c8102e', w: 1.8 }); if (lab) el(S, 'text', { x: X(k), y: Y(h) - r * 0.62 - 8, class: 'sm redt', 'text-anchor': 'middle' }, lab); };
+  dome(3, 3.5, 40, 'E · spaceport'); dome(7, 3.4, 42, 'town'); dome(10.4, 4.25, 30, 'town'); dome(12.9, 4.6, 42, 'C · THE HEART');
+  dome(13.55, 3.25, 22, ''); el(S, 'text', { x: X(13.3), y: Y(2.3), class: 'sm redt', 'text-anchor': 'end' }, 'B · the strip, along the cliff →');
+  // the heart's light and the bay's fog
+  for (let i = 0; i < 9; i++) el(S, 'circle', { cx: X(12.9), cy: Y(4.6) - 14, r: 4 + i * 5, fill: 'none', stroke: '#c8102e', 'stroke-opacity': 0.12 + 0.02 * (9 - i) });
+  for (let i = 0; i < 26; i++) { const k = 14.3 + rnd() * 3.2, h = 0.15 + rnd() * 1.1; line(S, Array.from({ length: 6 }, (_, j) => [X(k) + j * 7, Y(h) + Math.sin(j + i) * 2]), { w: 0.7, stroke: '#c8102e', twice: false, j: 2.4 }); }
+  el(S, 'text', { x: X(15.8), y: Y(1.7), class: 'sm redt' }, 'C · the steaming bay (the Heart\'s heat)');
+  // the gate on its floating block
+  const gk = 24; line(S, [[X(gk - 1.4), Y(0.05)], [X(gk - 1.1), Y(0.9)], [X(gk + 1.2), Y(0.85)], [X(gk + 1.5), Y(0.05)]], { w: 1.6 });
+  hatch(S, X(gk - 1.4), Y(0.95), X(gk + 1.5), Y(0.05), (x, y) => y > Y(0.85) && x > X(gk - 1.15) && x < X(gk + 1.25), 6, '#888');
+  line(S, Array.from({ length: 33 }, (_, i) => { const a = i / 32 * Math.PI * 2; return [X(gk) + 60 * Math.cos(a) * 0.35, Y(0.9) - 62 - 60 * Math.sin(a)]; }), { w: 2, stroke: '#c8102e' });
+  for (const d of [-1, 1]) line(S, [[X(gk + d * 0.9), Y(0.9)], [X(gk + d * 0.9), Y(0.9) - 150], [X(gk + d * 0.2), Y(0.9) - 150]], { w: 1, stroke: '#c8102e' });
+  el(S, 'text', { x: X(gk), y: Y(0.9) - 162, class: 'sm redt', 'text-anchor': 'middle' }, 'D · the gate, cranes over it, on a floating block');
+  line(S, [[X(13.4), Y(3.6)], [X(gk - 1.2), Y(0.9)]], { w: 0.9, stroke: '#c8102e', dash: '6 5' }); el(S, 'text', { x: X(19), y: Y(2.6), class: 'sm redt' }, 'the power line across the ice');
+  // the views
+  line(S, [[X(13.6), Y(3.4)], [X(30), Y(3.4) + 26]], { w: 0.8, stroke: '#555', dash: '2 6' }); el(S, 'text', { x: X(29.6), y: Y(3.4) + 18, class: 'sm', 'text-anchor': 'end' }, 'from the shore\'s edge the plain runs 84 km out');
+  el(S, 'text', { x: X(0.2), y: 330, class: 'sm' }, '0 km'); el(S, 'text', { x: X(30), y: 330, class: 'sm', 'text-anchor': 'end' }, '30 km'); el(S, 'text', { x: X(15), y: 330, class: 'sm', 'text-anchor': 'middle' }, 'west → east · heights not to scale');
+}
+</script></body></html>
