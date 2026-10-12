@@ -4,6 +4,14 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-12 (Codex chat): embodied combat (CS-234)
+
+| # | The user | Status |
+|---|---|---|
+| FB-633 | "Surprisingly laid back ideas, I expected much more sweeping changes, like redoing the physics, or maybe the way FX or SFX are done, or maybe some animation." | **examined**: three substantial proposals; animation/contact first, impact orchestration, environmental physics. |
+| FB-634 | "I like the idea of an encounter lab, also stutter analysis, but another session is busy right now with exactly that so worry not." | **noted**: outside CS-234; left with the other session. |
+| FB-635 | "I love all 3, especially 1. I'd say create a branch of your own and go for it, add to the current documentation a headsup that a feature set of this scale is in the works so that Claude doesnt build something too deep into a similar direction and let's see how far u get!" | **open**, building CS-234 on `codex/embodied-combat`; explicit branch exception recorded in AGENTS and BOARD. |
+
 ## 2026-10-12 (in chat): the performance pass (CS-139)
 
 | # | The user | Status |

@@ -4,6 +4,8 @@ The core every session loads (Claude Code through CLAUDE.md; any other agent rea
 owns the whole project: Codex is no longer involved (the user: "you are in charge of EVERYTHING!"). It is short on purpose (the docs diet, 2026-10-05:
 "its also getting enormous and a drag to keep up with"): the detail lives in `docs/guide/` and is read when the work needs it.
 
+**Active exception, 2026-10-12 — CS-234:** the user explicitly brought Codex back for a separate branch, `codex/embodied-combat`: animation/contact, coordinated FX/SFX and environmental reactions. Claude continues on `main`. See `docs/EMBODIED_COMBAT.md` before deep work in those systems; this branch is not to be auto-merged under rule 15. Performance/stutter work stays with Claude.
+
 **Counterstance** is a stylised 3D samurai parry-action game in raw three.js r170 and classic-script JS, where everything is
 code: animation, bodies, effects, sound, music. Co-op first, desktop and iPhone (a PWA from https://counterstance.vercel.app).
 The user has rebuilt it about five times with different models; this build is the first that "feels and looks right". The
