@@ -1670,3 +1670,39 @@ full report, with every source marked verified or not: `docs/refs/vee/aot-grappl
   (over 35 m/s), a jump or sprint charged past the strain's ceiling. A launch gets no break (you need to see where you're going). At
   most one break a second; Flashes under half turns the break and the ring off; Ink frames off turns the break off. In co-op the
   partner sees the wire and the echo, never your screen effects.
+
+## Graphics menus, and workers, a service worker and WebGPU for us (2026-10-12, CS-139, FB-629, FB-631)
+
+**The Last of Us Part I on PC** (the user: "match the last of us levels of configurations with A|B preivews"): a VRAM meter at the
+top of the Graphics menu (an estimate; patch 1.0.2.0 corrected its readings), presets, and dozens of per-category settings
+(textures per category, LOD per category, shadows by light type, effects density, volumetrics, post), each with a description and
+a preview of what it changes (the previews from memory: the sources found don't show them). Sources:
+[Steam, the VRAM meter](https://steamcommunity.com/app/1888930/discussions/0/4141690215241981458),
+[DSOGaming, patch 1.0.2.0](https://www.dsogaming.com/patches/the-last-of-us-part-i-update-1-0-2-0-released-promises-to-reduce-cpu-usage-full-patch-notes/),
+[TechSpot's benchmark](https://www.techspot.com/review/2656-the-last-of-us-gpu-benchmark/).
+**For us:** their meter answers "will it fit"; our limit is time, not memory, so the bar is **milliseconds**: each option shows its
+measured cost on this machine (a benchmark fight fills the numbers), and an A/B preview (the same frozen frame, both values, a
+wipe between them). Only settings that change something (we have no shadow maps: no Shadows row).
+
+**What a browser lets us use, against what we measured** (the CPU spends 7.5 to 10 ms a frame on an M4: the loft 2 to 4, the scene's
+submission 3 to 4, the HUD 1.2 to 1.9; the simulation under 1):
+- **A service worker:** loading and offline only (the game from the cache, instant reloads, the PWA offline on the phone); no frames.
+  Its risk is a stale build (a push is a deploy the user plays): it must take a new build on the next load.
+- **Web workers:** could take the loft and cloth (the biggest CPU cost, doubled in co-op), and the HUD through an OffscreenCanvas
+  (Safari 16.4+). Shared memory needs cross-origin isolation (COOP/COEP headers: fine on Vercel and in the Electron shell, but every
+  subresource must be same-origin or opt in); without it, arrays are posted each frame and the body arrives a frame late (a blade a
+  frame ahead of its arm). The whole renderer in a worker is a rewrite: our singletons share state with input, sound and the DOM.
+  Sources: [web.dev, OffscreenCanvas](https://web.dev/articles/offscreen-canvas),
+  [ITNEXT, rendering in workers](https://itnext.io/rendering-3d-offscreen-getting-max-performance-using-canvas-workers-88c207cbcdc2),
+  [cross-origin isolation](https://developer.chrome.com/docs/extensions/mv3/cross-origin-isolation).
+- **WebGPU:** on by default in Safari on iOS 26 and macOS 26, and in Chrome. three.js's WebGPURenderer needs node materials (TSL):
+  every ShaderMaterial we have (the ink, the clothes, FX, the post) rewritten; the GLSL to TSL transpiler is partial. The gains:
+  render bundles (cheaper submission) and compute shaders (the loft, cloth and particles on the GPU). With ~130 draw calls the
+  submission win is a few ms; compute is the big one. The rewrite risks every approved look. Sources:
+  [web.dev, WebGPU in all major browsers](https://web.dev/blog/webgpu-supported-major-browsers),
+  [WebGPU in iOS 26](https://appdevelopermagazine.com/webgpu-in-ios-26/),
+  [three.js Transpiler](https://threejs.org/docs/pages/Transpiler.html),
+  [three.js forum, WebGL2 or WebGPU](https://discourse.threejs.org/t/whats-going-on-with-webgl2-webgpu/13115).
+- **The order this gives:** first what costs nothing in risk (garbage, the town's culling, the HUD, the shader burn, the submission),
+  then the loft (made cheaper in place, then a worker if it still costs), WebGPU last as a measured spike (one ink material ported,
+  its frame time compared) before any commitment.

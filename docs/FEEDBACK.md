@@ -4,6 +4,18 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-12 (in chat): the performance pass (CS-139)
+
+| # | The user | Status |
+|---|---|---|
+| FB-626 | "There are some serious performance issues in this game as we continue building, on this very handsomely specced Macbook Air, Iam getting about 30 something FPS... I want to do the performance pass we have been talking about." | **measured** (CS-139): at the 5K monitor's size the scene draws in 27 to 30 ms (a 4× MSAA half-float target of 3840×2160); every frame allocates ~350 KB (stutters: 1 town frame in 20 over 50 ms); 7.5 to 10 ms of CPU in an empty dojo (the hero's loft 2 to 4, the scene's submission 3 to 4, the HUD 1.2 to 1.9); the town draws its ~16,000 instances every frame |
+| FB-627 | "Not automated, I hate it when games auto scale me, have an auto option but make all these options like resolution and all the typical graphics configurations that AAA titles allow to be configurable." | **planned** (CS-139): Auto is an option, never the default; a graphics menu of real settings only |
+| FB-628 | "can't the game itself be optimized? Is there anything we could be doing better???" | **answered** in chat: yes, the list in CS-139 (garbage, the loft, the submission, the HUD, the town's culling, the shader burn) |
+| FB-629 | "I like that, I want state of the art configurations, match the last of us levels of configurations with A\|B preivews" (each option showing its measured cost on your machine) | **planned** (CS-139): researched (RESEARCH, "Graphics menus"); A/B previews and a measured cost per option |
+| FB-630 | "okay good, to know, add that tot he electron shell ticket, that we'll be doing much crazier things later to whatever extent possible" (V-sync, exclusive fullscreen) | **done** (CS-204) |
+| FB-631 | "Also look into service workers, web workers, web gpu etc, see if that can help us" | **researched** (RESEARCH, "Workers and WebGPU"); answered in chat |
+| FB-632 | "Also shader burn? Maybe we should have a round of shader burn?" | **planned** (CS-139, was CS-148): every shader compiled up front behind a progress line |
+
 ## 2026-10-12 (in chat): three outside reviews (Grok, GPT Astra, Gemini)
 
 | # | The user | Status |
