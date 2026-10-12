@@ -4,6 +4,14 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-12 (in chat): the masking check's findings
+
+| # | The user | Status |
+|---|---|---|
+| FB-606 | "The fight bed doesnt sound like a bad idea, I just can't test it, cuz I don't hear it" | **question** QUESTIONS 154: not removed; versions you can hear proposed, waiting on a go (CS-230) |
+| FB-607 | "All the fixes sound great" | **question** QUESTIONS 157: (a) to (c) taken, as switchable options, (a) first; (d) dropped (FB-608); waiting on a go |
+| FB-608 | "also low key, all sounds that work on mac work on my iPhone I don't know whats your obsession with making it work on iPhone separately or whatever" | **built** the masking check's phone numbers are information, not flags (`--phone` turns them back on); (d) dropped; CS-112 stays parked |
+
 ## 2026-10-12 (in chat): Vee's marks, the montage played, the shells, the approvals
 
 | # | The user | Status |

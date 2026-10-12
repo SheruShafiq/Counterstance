@@ -7,6 +7,7 @@
 //   node dev/lab/report.mjs bed [opts]                        the fight bed (Q154): audible at Low and Full, laptop and phone?
 //   node dev/lab/report.mjs sheet [regex] [opts]              every sound (or those matching): a contact sheet, classic beside new, and a table
 //     opts: --bed off|low|full (the fight bed in the bed, default low) · --busy 1 (the fight's density) · --music file.mp3 [--music-db -14]
+//           · --phone (the phone's numbers raise flags too; off by default since 2026-10-12)
 //   node dev/lab/report.mjs smoke                             every tab driven once (run it after changing the Lab)
 // Several sounds: separate them with ';;'.
 import fs from 'fs';
@@ -42,10 +43,10 @@ try {
     }
   } else if (cmd === 'mask' || cmd === 'bed' || cmd === 'sheet') { // can you hear it (dev/lab/mask.js; docs/guide/testing.md, "Can you hear it")
     const opt = (k, d) => { const i = rest.indexOf('--' + k); return i >= 0 ? rest[i + 1] : d; }, pos = rest.filter((a, i) => !a.startsWith('--') && !(i && rest[i - 1].startsWith('--')));
-    const o = { bed: opt('bed', 'low'), busy: +opt('busy', 1), musicDb: +opt('music-db', -14) }, mf = opt('music', null);
+    const o = { bed: opt('bed', 'low'), busy: +opt('busy', 1), musicDb: +opt('music-db', -14), phone: rest.includes('--phone') }, mf = opt('music', null);
     const music = mf ? fs.readFileSync(mf).toString('base64') : null;
     const r = await page.evaluate(async ([cmd, pos, o, music]) => {
-      const M = await import('/dev/lab/mask.js'), out = [], S = Sound._kit.ctx || new AudioContext();
+      const M = await import('/dev/lab/mask.js'), out = [], S = Sound._kit.ctx || new AudioContext(); M.PHONE.flag = !!o.phone;
       if (music) { const bin = Uint8Array.from(atob(music), (ch) => ch.charCodeAt(0)); o.music = await new OfflineAudioContext(2, 1, 44100).decodeAudioData(bin.buffer); }
       void S; const beds = new Map(), bedFor = async (label, extra = {}) => { const k = JSON.stringify([label, extra]); if (!beds.has(k)) beds.set(k, M.bedStats(await M.bedOf({ ...o, without: label, ...extra }))); return beds.get(k); };
       // the bed only changes for the sounds the fight itself plays; every other sound shares one
@@ -90,13 +91,13 @@ try {
     if (r.text) console.log(r.text);
     if (r.pages) {
       r.pages.forEach((p, i) => fs.writeFileSync(path.join(SHOTS, `mask_sheet_${i + 1}.png`), Buffer.from(p.split(',')[1], 'base64')));
-      const ok = r.rows.filter((x) => !x.err), bad = ok.filter((x) => x.laptop < x.bar).sort((a, b) => a.laptop - a.bar - (b.laptop - b.bar)), gone = ok.filter((x) => x.laptop >= x.bar && x.phone < x.bar).sort((a, b) => a.phone - b.phone);
+      const ok = r.rows.filter((x) => !x.err), bad = ok.filter((x) => x.laptop < x.bar).sort((a, b) => a.laptop - a.bar - (b.laptop - b.bar)), gone = !o.phone ? [] : ok.filter((x) => x.laptop >= x.bar && x.phone < x.bar).sort((a, b) => a.phone - b.phone);
       const md = ['| sound | set | kind (bar) | laptop dB | phone dB | LUFS | bass % | flags |', '|---|---|---|---|---|---|---|---|', ...r.rows.map((x) => x.err ? `| ${x.label} | ${x.set} | error: ${x.err} | | | | | |` : `| ${x.label} | ${x.set} | ${x.kind} (${x.bar}) | ${x.laptop} @${x.at} | ${x.phone} | ${x.lufs} | ${x.bass} | ${x.flags.join('; ')} |`)];
       fs.writeFileSync(path.join(SHOTS, 'mask_table.md'), md.join('\n') + '\n');
       const say = (x) => `  ${x.label}${x.set ? ' · ' + x.set : ''} [${x.kind}, bar ${x.bar}]: laptop ${x.laptop}, phone ${x.phone <= -90 ? 'gone' : x.phone}${x.flags.length > 1 ? ' · ' + x.flags.slice(1).join('; ') : ''}`;
       console.log(`${r.rows.length} renders: ${bad.length} buried in a fight on a laptop, ${gone.length} more only on a phone; ${r.rows.filter((x) => x.err).length} errors · dev/shots/mask_sheet_1..${r.pages.length}.png, dev/shots/mask_table.md`);
       console.log('buried in a fight, the worst:'); for (const x of bad.slice(0, 15)) console.log(say(x));
-      console.log('clear on a laptop, lost on a phone, the worst:'); for (const x of gone.slice(0, 10)) console.log(say(x));
+      if (o.phone) console.log('clear on a laptop, lost on a phone, the worst:'); for (const x of gone.slice(0, 10)) console.log(say(x));
     }
   } else if (cmd === 'motion') {
     for (const atk of rest.length ? rest : ['s1']) {

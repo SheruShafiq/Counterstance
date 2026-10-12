@@ -47,7 +47,8 @@ so none of its code or samples: rule 9).
   fight by +23 to +25 dB; the swing the user approved but called "a bit too quite?" in game sits at +1.4. The bar sits between.
 - **The phone**: a 4th-order high-pass at 400 Hz and a roll-off from 10 kHz (`PHONE`), applied to the sound and the bed, and the
   margins again; on the phone a sound's own bands are still judged against its laptop strongest, so the crumbs of a bass sound don't
-  count ("gone on a phone"). The game's own phone help (the exciter in `buildGraph`: the subs near 70 Hz driven into
+  count ("gone on a phone"). Since 2026-10-12 the phone's numbers are information, not flags (the user: "all sounds that work on mac
+  work on my iPhone"); `--phone` makes them flag again. The game's own phone help (the exciter in `buildGraph`: the subs near 70 Hz driven into
   160-900 Hz harmonics, on touch screens only) is added before the speaker. A model, not a measured iPhone; stricter than audio-analysis's 200 Hz `lufsPhone`, which stays as it was.
 - **The flags**: mostly bass (over 50% under 150 Hz), no body above 150 Hz (under 10%), a phone loses more than 10 dB, a hit with a
   soft start (no click within 5 ms and over 15 ms to its peak), a riser that doesn't build (its last third under 3 dB over its first).

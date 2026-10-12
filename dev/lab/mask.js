@@ -87,7 +87,10 @@ const lp = (fc, Q = 0.7071) => { const w = 2 * Math.PI * fc / SR, al = Math.sin(
 // a phone speaker, simulated: the ~11 mm drivers of a phone give almost nothing under 300-500 Hz and fall off past ~10 kHz. A model
 // (a 4th-order high-pass at 400 Hz, a 2nd-order low-pass at 10 kHz), not a measurement of an iPhone; stricter than audio-analysis's
 // lufsPhone (a 200 Hz cut), which stays as it was so its old numbers still compare
-export const PHONE = { hp: 400, lp: 10000 };
+// (flag: whether a phone's numbers raise flags. Off since 2026-10-12, the user: "all sounds that work on mac work on my iPhone I don't
+// know whats your obsession with making it work on iPhone separately": the phone numbers are still measured and shown, as information;
+// `--phone` on report.mjs turns the flags back on)
+export const PHONE = { hp: 400, lp: 10000, flag: false };
 const bp = (fc, Q) => { const w = 2 * Math.PI * fc / SR, al = Math.sin(w) / (2 * Q), c = Math.cos(w); return [al, 0, -al, 1 + al, -2 * c, 1 - al]; };
 // the game's own help on a phone (audio.js buildGraph, on a touch screen only, so never in an offline render): the subs around 70 Hz
 // driven into harmonics, 160-900 Hz, mixed in at 0.35, for the ear to fill the fundamental back in. Added here before the speaker
@@ -127,8 +130,8 @@ export function flagsOf(buf, kind) {
   const x = mono(buf), A = analyse(buf).m, E = ear(buf), { fr, bass } = bandFrames(x), ph = toPhone(x); let pe = 0, le = 0; for (let i = 0; i < x.length; i++) { le += x[i] * x[i]; pe += ph[i] * ph[i]; }
   const phoneLoss = dB(le) - dB(pe), f = [];
   if (bass > 0.5) f.push(`mostly bass (${Math.round(bass * 100)}% under 150 Hz)`);
-  if (1 - bass < 0.1) f.push('no body above 150 Hz: silent on a phone');
-  if (phoneLoss > 10) f.push(`a phone loses ${phoneLoss.toFixed(0)} dB of it`);
+  if (PHONE.flag && 1 - bass < 0.1) f.push('no body above 150 Hz: silent on a phone');
+  if (PHONE.flag && phoneLoss > 10) f.push(`a phone loses ${phoneLoss.toFixed(0)} dB of it`);
   if ((kind === 'hit' || kind === 'big') && E.clickRiseMs > 5 && A.attackMs > 15) f.push(`a hit with a soft start (${A.attackMs} ms to its peak)`);
   if (kind === 'riser') { const s = Math.max(0, Math.round(A.onsetMs / 1000 * SR / HOP)), e = Math.max(s + 3, Math.min(fr.length, s + Math.round(A.lengthS * SR / HOP))), third = Math.max(1, Math.floor((e - s) / 3)), sum = (a, b) => { let v = 0; for (let k = a; k < b; k++) for (const p of fr[k]) v += p; return v / Math.max(1, b - a); };
     const grow = dB(sum(e - third, e)) - dB(sum(s, s + third)); if (grow < 3 && A.peakAtMs < A.lengthS * 1000 * 0.5) f.push(`a riser that doesn't build (its last third ${grow.toFixed(0)} dB against its first; loudest at ${A.peakAtMs} ms)`); }
@@ -138,7 +141,7 @@ export function flagsOf(buf, kind) {
 export function judge(label, buf, bed) {
   const kind = kindOf(label), F = flagsOf(buf, kind), bar = BAR[kind] ?? BAR.other;
   const TL = peakBands(F.fr), L = margin(TL, bed.laptop), P = margin(peakBands(bandFrames(F.ph).fr), bed.phone, Math.max(...TL));
-  const flags = F.flags.slice(); if (L.best < bar) flags.unshift(`buried in a fight (${L.best.toFixed(1)} dB at ${L.bestBand} Hz, bar ${bar})`); else if (P.best < bar) flags.unshift(P.best <= -90 ? 'gone on a phone (nothing of it within 12 dB of its strongest band survives)' : `buried on a phone (${P.best.toFixed(1)} dB at ${P.bestBand} Hz, bar ${bar})`);
+  const flags = F.flags.slice(); if (L.best < bar) flags.unshift(`buried in a fight (${L.best.toFixed(1)} dB at ${L.bestBand} Hz, bar ${bar})`); else if (PHONE.flag && P.best < bar) flags.unshift(P.best <= -90 ? 'gone on a phone (nothing of it within 12 dB of its strongest band survives)' : `buried on a phone (${P.best.toFixed(1)} dB at ${P.bestBand} Hz, bar ${bar})`);
   return { label, kind, bar, laptop: L, phone: P, flags, bass: F.bass, phoneLoss: F.phoneLoss, lufs: F.lufs, attackMs: F.attackMs, lengthS: F.lengthS };
 }
 // "It's all the same" (FB-517), in a number: each sound's shape across the bands (its loudest 100 ms per octave, in dB under its strongest,
@@ -151,10 +154,10 @@ export const line = (j) => `${j.label} [${j.kind}, bar ${j.bar}]: laptop ${j.lap
 export function tile(buf, j, { w = 300, h = 170, set = '' } = {}) {
   const sp = document.createElement('canvas'); sp.width = w; sp.height = h - 30; const A = analyse(buf); // (the time axis fits the sound: a 40 ms tick isn't a sliver of 3 s)
   draw(sp, A, { label: `${j.label}${set ? ' · ' + set : ''}`, range: 70, secs: Math.min(A.m.seconds, Math.max(0.4, (A.m.onsetMs / 1000 + A.m.lengthS) * 1.15)) });
-  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), ok = j.laptop.best >= j.bar && j.phone.best >= j.bar, warn = j.flags.length > 0;
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), ok = j.laptop.best >= j.bar && (!PHONE.flag || j.phone.best >= j.bar), warn = j.flags.length > 0;
   g.fillStyle = '#050407'; g.fillRect(0, 0, w, h); g.drawImage(sp, 0, 0); g.font = '10px Consolas, monospace'; // (the labels in a strip under the spectrogram, so they never cover the lows)
   g.fillStyle = j.laptop.best >= j.bar ? '#9fe0a0' : '#ff7a6a'; g.fillText(`laptop ${j.laptop.best >= 0 ? '+' : ''}${j.laptop.best.toFixed(1)} dB @${j.laptop.bestBand}`, 6, h - 18);
-  g.fillStyle = j.phone.best >= j.bar ? '#9fe0a0' : '#ff7a6a'; g.fillText(j.phone.best <= -90 ? 'phone: gone' : `phone ${j.phone.best >= 0 ? '+' : ''}${j.phone.best.toFixed(1)} @${j.phone.bestBand}`, 150, h - 18);
+  g.fillStyle = !PHONE.flag ? 'rgba(232,224,216,0.6)' : j.phone.best >= j.bar ? '#9fe0a0' : '#ff7a6a'; g.fillText(j.phone.best <= -90 ? 'phone: gone' : `phone ${j.phone.best >= 0 ? '+' : ''}${j.phone.best.toFixed(1)} @${j.phone.bestBand}`, 150, h - 18);
   g.fillStyle = warn ? '#ffb45a' : 'rgba(232,224,216,0.6)'; g.fillText((j.flags.map((s) => s.split(' (')[0]).join(' · ') || `${j.kind}, bar ${j.bar}: clear`).slice(0, 52), 6, h - 5);
   g.strokeStyle = ok && !warn ? '#2e5a34' : ok ? '#7a5a20' : '#7a2a24'; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2);
   return c;
