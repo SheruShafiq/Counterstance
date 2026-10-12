@@ -1,0 +1,87 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Tombaugh · the town to move and fight in</title>
+<!-- The map of Tombaugh, section 3: the town built for the movement, the fights and the story (CS-030, CS-123; the user, 2026-10-12:
+"Level design, we have a very fun movement and combat system, the surroundings need to account for that ... there should be a need
+to wall run, high jump, double jump, dash, charged sprint etc etc"; "it needs to make sense and destructible"; "It needs to compliment
+the story, we can take creative liberties"). The numbers are the game's own (js/movement.js MV, GDD 1.3-1.11).
+node dev/tools/sheet.mjs dev/maps/tombaugh-3.html -->
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap" rel="stylesheet">
+<script src="tombaugh-places.js"></script>
+<style>
+body{margin:0;background:#c9c4b8;font-family:Kalam,cursive;color:#222}
+.page{width:1700px;margin:24px auto;background:#f6f3ec;padding:44px 50px 46px;box-sizing:border-box;box-shadow:0 4px 24px rgba(0,0,0,.25)}
+h1{font:900 40px 'Zen Kaku Gothic New',sans-serif;margin:0}.sub{font-size:19px;color:#555;margin:2px 0 14px}
+.row{display:flex;gap:26px}.side{flex:1;font-size:16px;line-height:1.26}.side p{margin:0 0 8px}.red{color:#c8102e;font-weight:700}
+h2{font:700 19px 'Zen Kaku Gothic New',sans-serif;letter-spacing:.06em;margin:14px 0 6px}
+table{border-collapse:collapse;width:100%}td{border-bottom:1px solid #bbb;padding:4px 5px;vertical-align:top}td.v{font-weight:700;white-space:nowrap}
+svg text{font-family:Kalam,cursive}.lab{font-size:16px;fill:#222;font-weight:700}.sm{font-size:13px;fill:#444}.redt{fill:#c8102e;font-weight:700}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.card{border:2px solid #222;padding:10px 12px;font-size:15.5px;line-height:1.24;background:#faf8f2}
+.card h3{margin:0 0 4px;font:700 18px 'Zen Kaku Gothic New',sans-serif}.card .n{display:inline-block;width:26px;height:26px;border:2px solid #c8102e;border-radius:50%;text-align:center;line-height:24px;color:#c8102e;font:700 15px Kalam;margin-right:6px}
+.card p{margin:4px 0}.k{font-weight:700}
+</style></head><body>
+<div class="page">
+<h1>TOMBAUGH · 3 · A TOWN TO MOVE AND FIGHT IN</h1>
+<p class="sub">every district earns a verb · the numbers are the game's own · red: what to build where · the cards overleaf: each district's movement, fights and story</p>
+<div class="row">
+<svg id="plan" width="1040" height="1480" viewBox="0 0 1040 1480" style="overflow:hidden"></svg>
+<div class="side">
+<h2>THE GRAMMAR: THE MOVES' NUMBERS → THE TOWN'S</h2>
+<table>
+<tr><td class="v">Sprint / the rush</td><td>10.5 m/s, faster with burnt Weight; a wall, a stop or a climb spends the Weight → <b>long lines with no hard stops</b>: the Long Streets (1 km), the Lower Ring as a loop (curves hold a rush), the gate line (40 km of ice). Corners rounded, kerbs vaultable.</td></tr>
+<tr><td class="v">Wall-run</td><td>from 8.5 m/s, 1.75 s a wall, chains build speed, the kick out 9.5 m/s → <b>facades of 18 m and more without a break</b>; alleys <b>6-10 m</b> wide for wall to wall; the domes' ribs and the strip's vault as curved walls.</td></tr>
+<tr><td class="v">Climb</td><td>about 6 m of wall, then a mantle → <b>a ledge, sill or terrace every 6 m or less</b> up anything we want climbed.</td></tr>
+<tr><td class="v">Jump · double · charged</td><td>1.6 m, +2.3 m doubled, 3.0-4.3 m charged (and up by tiers) → <b>roofs stepping by 4 m or less</b> on the routes; 6-8 m gaps at a sprint; charged-jump-only shortcuts up to the next terrace.</td></tr>
+<tr><td class="v">Grapple</td><td>25 m, two hooks a flight → <b>anchors every 15-25 m</b> along the air routes: signs, cables, cranes, bells, the domes' ribs, the Heart's radiators.</td></tr>
+<tr><td class="v">Falls · the dive</td><td>5.5-26 m the knees give (a slide-landing saves the speed); past 26 m it hurts unless you dive; a dive grows with height → <b>most roofs 6-24 m</b> (the slide-landing is the skill); <b>dive towers of 30 m and up</b> in every district; the summit: the Heart, 600 m over the town.</td></tr>
+<tr><td class="v">Slide</td><td>needs slopes, gravity feeds it → <b>the town runs downhill to the sea</b>: the terraces step down the cliff's blocks, ramps between them.</td></tr>
+<tr><td class="v">Dash · vault</td><td>short, any way, one in the air; vault under 1.3 m → low walls, rails and stalls everywhere you run.</td></tr>
+<tr><td class="v">Destruction</td><td>TownStructure: frames, infill panels, glass, supports that drop what they carry, pressure vessels throwing parryable fragments; paving opens to the service bed → <b>every district built of the kit</b>, its weak and strong parts readable.</td></tr>
+<tr><td class="v">Co-op</td><td><b>every route twinned</b>: two parallel lines (both sides of a street, two alleys, two crane jibs), so two players race, never queue.</td></tr>
+</table>
+<h2>IN RED ON THE PLAN</h2>
+<p><span class="red">═</span> the rush lines · <span class="red">↓</span> dive towers (30 m+) · <span class="red">⋯</span> grapple runs · <span class="red">①-⑫</span> the districts (overleaf)</p>
+<p class="red">One new piece: the Lower Ring closed into a loop round the Heart, crossing the steaming bay on a bridge: an endless track for the rush, through the fog.</p>
+<p class="red">One big idea: outside the domes it's Pluto's own gravity, 0.063 g. On the ice (the gate line, the cliff below the strip) a jump is sixteen times higher and a fall lasts a minute. A few story beats there could move like nothing else in the game. A new mode, so: yes or no?</p>
+</div></div></div>
+
+<div class="page">
+<h1>TOMBAUGH · 3 · THE DISTRICTS</h1>
+<p class="sub">for each: <span class="k">move</span> (the verb it's built for), <span class="k">fight</span> (the arena, what breaks), <span class="k">story</span> (what happens there) · proposals</p>
+<div class="cards" id="cards"></div>
+</div>
+<script src="plan.js"></script>
+<script>
+const P = Object.fromEntries(M.places.map((p) => [p.id, p]));
+// the Lower Ring closed into a loop: the bay bridge (proposal)
+{ const p = P.ring; line(Array.from({ length: 21 }, (_, i) => { const a = (-110 + 220 * i / 20) * Math.PI / 180; return [px(p.x + p.r * Math.cos(a)), py(p.y + p.r * Math.sin(a))]; }), { w: 3, stroke: '#c8102e', dash: '8 5' });
+  el('text', { x: px(p.x + p.r) + 8, y: py(p.y) - 6, class: 'sm redt' }, 'the bay bridge'); }
+// the rush lines (double), the dive towers (arrows), the grapple runs (dots)
+const dbl = (pts) => { const P2 = pts.map(([x, y]) => [px(x), py(y)]); for (const o of [-3.5, 3.5]) line(P2.map(([x, y], i) => { const q = P2[Math.min(i + 1, P2.length - 1)], r = P2[Math.max(i - 1, 0)], dx = q[0] - r[0], dy = q[1] - r[1], L = Math.hypot(dx, dy) || 1; return [x - dy / L * o, y + dx / L * o]; }), { w: 1.4, stroke: '#c8102e', once: true }); };
+dbl([[P.chapel.x, P.chapel.y], ...P.streets.path, [P.club.x, P.club.y]]);
+{ const p = P.ring; dbl(Array.from({ length: 41 }, (_, i) => { const a = (-110 + 360 * i / 40) * Math.PI / 180; return [p.x + (p.r + 60) * Math.cos(a), p.y + (p.r + 60) * Math.sin(a)]; })); }
+dbl([[P.hub.x + 150, P.hub.y], [1500, -1000]]);
+const tower = (x, y, lab) => { const X = px(x), Y = py(y); el('path', { d: `M${X} ${Y - 16} L${X} ${Y + 6} M${X - 6} ${Y} L${X} ${Y + 7} L${X + 6} ${Y}`, stroke: '#c8102e', 'stroke-width': 2.4, fill: 'none' }); if (lab) el('text', { x: X + 8, y: Y - 6, class: 'sm redt' }, lab); };
+tower(P.heart.x, P.heart.y + 60, 'the summit · 600 m'); tower(P.yard.x + 120, P.yard.y, 'the crane · 24 m'); tower(P.chapel.x - 120, P.chapel.y + 90, 'the bell tower'); tower(P.club.x - 60, P.club.y + 120, '40 m'); tower(-60, 2900, 'the cliff · 3 km'); tower(P.home.x + 80, P.home.y - 120, '30 m'); tower(P.port.x, P.port.y, '');
+const dots = (pts) => { for (let i = 0; i < pts.length - 1; i++) for (let k = 0; k < 8; k++) { const u = k / 8; el('circle', { cx: px(pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u), cy: py(pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u), r: 2.4, fill: '#c8102e' }); } };
+dots([[P.club.x, P.club.y], [-1500, 1100], [P.home.x, P.home.y]]); dots([[P.home.x, P.home.y], [-1300, 900], [-600, 350], [-400, 150]]); dots([[-60, 700], [-80, 1700], [-60, 2600], [P.yard.x, P.yard.y]]);
+// the districts, numbered
+const N = [['ring', 1], ['streets', 2], ['club', 3], ['chapel', 4], ['home', 5], ['yard', 6], ['strip', 7], ['works', 8], ['heart', 9], ['hub', 10], ['port', 11]];
+for (const [id, n] of N) { const p = P[id]; let x, y; if (p.path) [x, y] = p.path[Math.floor(p.path.length / 2)]; else if (p.arc) [x, y] = [p.x - p.r, p.y - 200]; else if (p.ring) [x, y] = [p.x + p.r * 0.7, p.y + p.r * 0.7]; else [x, y] = [p.x, p.y]; if (x < X0) [x, y] = [X0 + 120, y - 300];
+  el('circle', { cx: px(x), cy: py(y), r: 13, fill: '#f6f3ec', stroke: '#c8102e', 'stroke-width': 2 }); el('text', { x: px(x), y: py(y) + 5, class: 'lab redt', 'text-anchor': 'middle' }, String(n)); }
+el('circle', { cx: 990, cy: 90, r: 13, fill: '#f6f3ec', stroke: '#c8102e', 'stroke-width': 2 }); el('text', { x: 990, y: 95, class: 'lab redt', 'text-anchor': 'middle' }, '12'); el('text', { x: 970, y: 120, class: 'sm redt', 'text-anchor': 'end' }, 'the domes');
+// the cards
+const C = [
+  [1, 'The Lower Ring', 'the racetrack: a loop round the Heart (closed over the bay on a bridge), so the charged rush never meets a wall; market canopies as stepping stones, upper crossings at 8.4 m every 60 m.', 'a broad street, stalls and canopies that break, carts, lamps; a crowd to move through (and, later, turn).', 'the market; Hal\'s beat; Day 2 18:17, the first wave on the clock.'],
+  [2, 'The Long Streets', 'the sprint line: 1 km of neon, straight and gently downhill to Chapel Square (slides); facades of 18-40 m for wall-run chains; side alleys 6-10 m; terraces at 4.2 m, crossings at 8.4 m.', 'long and narrow: glass shopfronts, falling signs, a fight that moves down the street.', 'the walk to the club, "officially the start of the game": it teaches the movement; Day 2 12:17, the walk home.'],
+  [3, 'The Lanterns · the Club', 'vertical and dense: signs and cables strung across (grapple every 15-20 m), towers of 20-40 m, roofs in the knees\' band (slide-land or stumble).', 'the club: an open floor, columns, a mezzanine, two stairs; cut the service wall and escape through it.', 'Chapter 1: the dance, something wrong, the attack at 00:17.'],
+  [4, 'Chapel Square', 'an open square under the Heart for Counters; the bell tower to grapple and dive from; the ribbed nave\'s walls.', 'room to fight wide; pews, glazing, lamps and the bell break; the antennas nobody notices.', 'the wedding; 23:57 the doors open and the game begins; the finale\'s square.'],
+  [5, 'Pod Row', 'low and stacked: pod housing 3-5 storeys (roofs 6-15 m), low walls, washing lines, vaults; a 30 m water tower to dive from. The montage teaches the verbs here, one an age: walk, run, vault, climb.', 'tight streets, breakable roofs (the roof comes off at 00:17 on Day 3), the garage\'s clutter.', 'born across one street; home and the garage; the oath.'],
+  [6, 'The Scrapyard', 'the sandbox: junk stacks, the 24 m crane gantry and its swinging load, hull plates to wall-run, everything at once.', 'pressure vessels that throw parryable fragments; stacks that topple; the Playground\'s stations.', 'the robot at 14; Day 2 06:40, the Playground.'],
+  [7, 'The Old Strip', 'the glass vault along the cliff\'s edge (its ribs a curved wall-run); hollow dead hotels with shafts of 20-60 m; and the edge itself: 3 km down to the ice.', 'heart-shaped ice pools, glass, roof plant, terraces; a second Playground made of ruins.', 'Day 3 03:00; the honeymoon town that was; LOVE TOWN on the last sign.'],
+  [8, 'The Outer Works', 'a lattice: braces every 2 m, corridors to wall-run end to end, pipes overhead to grapple, decks to the side.', 'tight; retired panels weak, strong braces strong; fragments to parry.', 'where they salvaged as children; Day 3 01:40.'],
+  [9, 'The Heart', 'the summit: 600 m over the town on its 3.4 km rock; up by its service spine, down by the dive of the game; its radiators an anchor ladder.', 'inside the reactor\'s shielding: rings and gantries; never the core (the finale\'s alone).', 'Chapter 4, inside the Heart; the end: Vee cuts it open.'],
+  [10, 'The Hub · the gate line', 'the longest rush there is: 40 km of pylons across the white ice. Outside a dome: Pluto\'s own 0.063 g, if we want it (a jump 16× higher).', 'the terminal\'s halls and platforms; the line\'s cars; the ice.', 'Hal\'s crews ride out; Day 3 15:00 the road to the hub; the gate, if the story goes there.'],
+  [11, 'The Spaceport', 'wide pads and hangars: the long run in, hangar walls to wall-run, ships to climb.', 'vehicle-scale arenas, cargo to break, gantries.', 'Rafe\'s two tickets; Day 3 10:30, the port.'],
+  [12, 'The domes', 'each an indoor sky 100-400 m high: ribs to wall-run and hook, apex lights to dive from; the town moves between them through locks and covered bridges.', 'the glass never breaks in play: only the story breaches a dome (the canon\'s weapon, and the end\'s).', 'Tombaugh under glass; the breach.'],
+];
+document.getElementById('cards').innerHTML = C.map(([n, t, m, f, s]) => `<div class="card"><h3><span class="n">${n}</span>${t}</h3><p><span class="k">move</span> ${m}</p><p><span class="k">fight</span> ${f}</p><p><span class="k">story</span> ${s}</p></div>`).join('');
+</script></body></html>

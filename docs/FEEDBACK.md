@@ -25,6 +25,10 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 |---|---|---|
 | FB-606 | "The fight bed doesnt sound like a bad idea, I just can't test it, cuz I don't hear it" | **question** QUESTIONS 154: not removed; versions you can hear proposed, waiting on a go (CS-230) |
 | FB-607 | "All the fixes sound great" | **question** QUESTIONS 157: (a) to (c) taken, as switchable options, (a) first; (d) dropped (FB-608); waiting on a go |
+| FB-608 | "I like all the proposals, and would love to see them all visualised!" | **built**: dev/maps/shore.html, a true-scale blockout (dev/tools/scene.mjs) |
+| FB-609 | "Enormous and far, despite being so far it should be clossal in size, humanity will be relying on it for massive transport" (the gate) · "lets coninue building the whole landscape first, then the descent" | **built**: the gate 40 km out, 16 km across; section 2, the town plan (dev/maps/tombaugh-2.html) |
+| FB-610 | "Yes, and yeah sure keep the tower looking rock." (Pod Row, the Hub, the Lanterns, the Heart's rock) | **approved** (dev/maps/tombaugh-places.js) |
+| FB-611 | "You need account for these things when designing the map 1) Level design, we have a very fun movement and combat system, the surroundings need to account for that and should compliment those systems, there should be a need to wall run, high jump, double jump, dash, charged sprint etc etc 2) Similarly for combat, it needs to make sense and destructible. 3) It needs to compliment the story, we can take creative liberties wherever we feel like" | **built**: section 3 (dev/maps/tombaugh-3.html): the moves' numbers turned into the town's, a card per district (move, fight, story); asked: the bay bridge, low gravity outside |
 | FB-608 | "also low key, all sounds that work on mac work on my iPhone I don't know whats your obsession with making it work on iPhone separately or whatever" | **built** the masking check's phone numbers are information, not flags (`--phone` turns them back on); (d) dropped; CS-112 stays parked |
 
 ## 2026-10-12 (in chat): Vee's marks, the montage played, the shells, the approvals
