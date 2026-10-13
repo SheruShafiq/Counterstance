@@ -119,7 +119,7 @@ const Descent = {
     const add = (m, x, y, z, rx = 0, ry = 0, rz = 0) => { m.position.set(O.x + x, O.y + y, O.z + z); m.rotation.set(rx, ry, rz); M.root.add(m); return m; };
     const pod = (x, y, z, len, r, ry = 0, m = dark) => add(new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 6, 20), m), x, y, z, 0, ry, Math.PI / 2);
     const port = (x, y, z, r, col, k = 1) => { add(new THREE.Mesh(new THREE.CircleGeometry(r, 32), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(k) })), x, y, z); add(new THREE.Mesh(new THREE.TorusGeometry(r, r * 0.08, 6, 32), darker), x, y, z + 0.02); };
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(26, 48), new THREE.MeshLambertMaterial({ color: '#0b0c11' })); ground.rotation.x = -Math.PI / 2; // (a 90 m square read as a black hole in the town from above) ground.position.copy(O); M.root.add(ground);
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(26, 48), new THREE.MeshLambertMaterial({ color: '#0b0c11' })); ground.rotation.x = -Math.PI / 2; ground.position.copy(O); M.root.add(ground); // (a disk: a 90 m square read as a black hole in the town from above)
     // the two homes: a stack of three pods, the middle one hers (a big round window, the curtain, the shadow), a door below, a porch light
     for (const sx of [-1, 1]) { const x0 = sx * 3.8, z0 = -8;
       pod(x0, 1.7, z0, 3.4, 1.6, 0); pod(x0 + sx * 0.4, 4.6, z0 + 0.1, 3.8, 1.55, 0); pod(x0 - sx * 0.3, 7.4, z0 - 0.2, 2.8, 1.35, 0);
