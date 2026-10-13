@@ -28,7 +28,7 @@ const Replay = {
 
   init() {
     const R = this; this.on = DEV_TOOLS;
-    if (!DEV_TOOLS) for (const id of ['p-moment', 'p-watch', 'p-watchfile', 'p-mixer', 'p-report']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; }
+    if (!DEV_TOOLS) for (const id of ['p-moment', 'p-watch', 'p-watchfile', 'p-mixer', 'p-report', 'p-bot']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; }
     for (const name of this.STARTS) { const [o, f] = name.split('.'), obj = this.obj(o), orig = obj[f]; obj[f] = function (...a) {
       if (R.playing && !R.dispatching && !R.inFrame && !R.depth) return; // a menu's start mid-replay (the replay's own goes through begin())
       const rec = !R.depth && !R.playing && R.start(name, a), s0 = Game.seed; if (rec) Game.seed = R.rec.seed; // the fight's dice, written down
@@ -130,7 +130,7 @@ const Replay = {
     const segs = []; if (m.prev && m.mark < 900) segs.push(m.prev); segs.push(m.rec); // a fight only seconds old takes the one before with it
     const strip = (s) => ({ entry: s.entry, args: s.args, seed: s.seed, pre: s.pre, f: s.f.slice(0, s === m.rec ? m.mark : s.f.length), h: s.h.filter((x) => s !== m.rec || x[0] <= m.mark), at: s.at, coop: s.coop, full: !!s.full });
     return { kind: 'counterstance-moment', v: 1, saved: new Date().toISOString(), news: (typeof NEWS !== 'undefined' && NEWS.id) || null, build: (typeof NEWS !== 'undefined' && NEWS.build) || null, url: location.href, ua: navigator.userAgent,
-      stutter: typeof Stutter !== 'undefined' ? Stutter.log.slice(-200) : null, screen: [innerWidth, innerHeight, devicePixelRatio], touch: !!(typeof Touch !== 'undefined' && Touch.on), note: m.note, hero: m.hero, mode: m.mode, state: m.state, mark: m.mark, segs: segs.map(strip) };
+      stutter: typeof Stutter !== 'undefined' ? Stutter.log.slice(-200) : null, desync: typeof Desync !== 'undefined' && Desync.log.length ? Desync.log.slice() : null, coop: typeof Net !== 'undefined' && Net.connected ? Net.role : null, screen: [innerWidth, innerHeight, devicePixelRatio], touch: !!(typeof Touch !== 'undefined' && Touch.on), note: m.note, hero: m.hero, mode: m.mode, state: m.state, mark: m.mark, segs: segs.map(strip) };
   },
   async save(m) {
     const data = this.pack(m), json = JSON.stringify(data), d = new Date(), z = (n) => String(n).padStart(2, '0'), stamp = `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`, name = `cs-moment-${stamp}-${data.hero}`;
