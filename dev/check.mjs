@@ -148,6 +148,11 @@ else if (!ONLY && !flag('--no-coop')) for (const f of ['campaign-coop.mjs', 'tow
   catch (e) { say(false, 'coop ' + f.replace('-coop.mjs', ''), (String(e.stderr || '').split('\n').find((l) => /Error|assert|fail/i.test(l)) || String(e.message).split('\n')[0]).slice(0, 200), Date.now() - tc); }
 }
 
+// 7. approved, locked (CS-232), --approved: every look the user approved, drawn again and compared (dev/tools/approved.mjs, ~3 min)
+if (flag('--approved')) { const ta = Date.now();
+  try { const out = execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'approved.mjs')], { stdio: 'pipe', timeout: 900000 }).toString(); const n = (out.match(/^same /gm) || []).length; say(true, 'approved', `${n} approved looks drawn the same`, Date.now() - ta); }
+  catch (e) { say(false, 'approved', (String(e.stdout || '').split('\n').filter((l) => /^MOVED|^new|failed|threw/.test(l)).join(' · ') || String(e.message).split('\n')[0]).slice(0, 300), Date.now() - ta); }
+}
 // 6. the moment (CS-232), --moment-pages: a fight recorded in one page replays in another, the same every second (js/replay.js).
 // If it splits, a moment the user saves won't show what they saw.
 if (flag('--moment-pages')) { const tm = Date.now(); // (30 s, so only asked for: the page check 'moment' replays in the same page)

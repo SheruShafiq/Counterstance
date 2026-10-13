@@ -70,6 +70,16 @@ so none of its code or samples: rule 9).
 
 **The browser pane (2026-10-06):** look at the game there through the local server, never the deployed site (the user: "Test it local my guy"): `preview_start` with `counterstance-node` (`node dev/serve.mjs 8765`, dev/serve.py's twin: no cache, `/shot`, `/lab`). The python3 config can't start from the pane (Xcode's python3 may not read ~/Documents); the first Node launch waits on macOS's Documents prompt. `#viewer` in the address opens the model viewer.
 
+## Approved, locked (2026-10-13, CS-232; AGENTS rule 12)
+
+`node dev/tools/approved.mjs` draws every look the user approved (`dev/approved/manifest.json`, with their words) and compares it with
+the frame kept when they approved it (`dev/approved/<name>.png`). A look that moved gets `dev/shots/approved-diff-<name>.png` (approved |
+now | where it moved) and the exit code 1. **It's a question for the user, never a silent re-approval:** show them before and after;
+only their yes runs `node dev/tools/approved.mjs approve <name>`. SwiftShader and seed 1, so the same build draws the same pixels; a new
+shot goes in only once it draws the same twice (through the title or the model viewer it didn't; the HUD isn't in the shots while
+CS-202 changes it). About 3 minutes; `node dev/check.mjs --approved` runs it too. Run it after touching a body, an outfit, the parry's
+look or the renderer. Locked: both heroes' model sheets, Clyde's lit limb on a parry.
+
 ## The moment: the user's play, replayed exactly (2026-10-12, CS-232)
 
 Every fight is recorded (`js/replay.js`): its start (the mode's entry, the seed, the leftovers of the last fight, the settings), then

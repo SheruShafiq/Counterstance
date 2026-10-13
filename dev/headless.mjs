@@ -126,7 +126,7 @@ export async function open({ path: at = '/', seed = 1, w = 960, h = 540, headed 
     let s = seed * 7919; Math.random = () => { s |= 0; s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     window.__checkSeed = seed;
   }, seed);
-  await page.goto(`http://127.0.0.1:${port}${at}`);
+  await page.goto(`http://127.0.0.1:${port}${at}`, { timeout: 120000 }); // (30 s, Playwright's default, failed whenever other sessions loaded the Mac: 2026-10-12)
   await page.waitForFunction(() => typeof Game !== 'undefined' && typeof Touch !== 'undefined' && typeof R !== 'undefined' && R.renderer, null, { timeout: 60000 });
   return { page, browser, server, port, errs, async close() { await browser.close(); server.close(); } };
 }
