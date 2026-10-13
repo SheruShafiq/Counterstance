@@ -24,6 +24,9 @@ class NoCache(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
     def do_POST(self):
         n = int(self.headers.get('Content-Length', 0))
+        if self.path.split('?')[0] == '/defaults':
+            # js/defaults.js is written by dev/serve.mjs only: the game keeps the setting in the browser instead (js/input.js DefaultsSync)
+            self.rfile.read(n); self.send_response(404); self.end_headers(); return
         body = self.rfile.read(n).decode()
         name = self.path.split('name=')[-1] or 'shot'
         data = body.split(',', 1)[1] if ',' in body else body

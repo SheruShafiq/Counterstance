@@ -4,6 +4,13 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-13 (chat): settings made on localhost become the defaults (CS-235)
+
+| # | The user | Status |
+|---|---|---|
+| FB-664 | "I keep having to override some default settings ... whatever settings I configure in localhost, things like light shafts intensity, parry darkness etc, they should all write directly to global defaults, so that next time we push to production it goes with whatever defaults I put down during development in game and they are hence also synced across devices when I git pull" | **built** (CS-235): js/defaults.js, written by the dev server as you play; examined first: a device saved every key, so a new default reached nobody; the machine's own settings (graphics, touch, volumes) stay local |
+| FB-665 | "Auto write" · "Yes" (Tuning too) · "Sure" (the one-time reset) | **built** as picked: every change writes at once (not a button), the Tuning numbers too, each device's old shared values reset once |
+
 ## 2026-10-13 (chat): where everything stands (the reconciliation)
 
 | # | The user | Status |

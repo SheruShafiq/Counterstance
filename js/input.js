@@ -198,8 +198,54 @@ const Input = {
   },
 };
 
+// ─── the defaults, shared through git ────────────────────────────────────────
+// The user, 2026-10-13: "whatever settings I configure in localhost, things like light shafts intensity, parry darkness etc, they should all
+// write directly to global defaults, so that next time we push to production it goes with whatever defaults I put down during development in
+// game and they are hence also synced across devices when I git pull". So on the dev server every change to a shared setting or a Tuning
+// number is written straight into js/defaults.js (auto, the user's pick over a button: a stray tweak ships with the next push, so read
+// `git diff js/defaults.js` before one), and on localhost that file is the truth (a second Mac gets the defaults by git pull). Everywhere a
+// browser keeps only what its player changed, so a new default reaches every device that hasn't set that key itself. What belongs to one
+// machine never travels (SETTINGS_LOCAL: the graphics, the touch layout, the volumes, the dev overlay). Off: the harness (navigator.webdriver),
+// ?public, ?nowrite (an agent trying settings in a browser pane on localhost), the public site and the shells (no dev server to write to).
+const SETTINGS_LOCAL = ['sens', 'invertY', 'volume', 'partnerVol', 'hudScale', 'hero', 'perfHud', 'skipIntro', 'newsAtLaunch', 'silentMutes', 'muteAway', 'shaderBurn', 'workers',
+  'gfxPreset', 'resH', 'dynRes', 'fpsCap', 'aa', 'bloomQ', 'clothSim', 'bodies', 'rubble', 'decals', // (gfx.js: GFX_KEYS and the resolution)
+  'touchMode', 'tScheme', 'tSize', 'tOpacity', 'tLook', 'tParry', 'tCamera', 'tLock', 'tSprint', 'tGrapple', 'tAutoCombo', 'tAutoCounter', 'tVibe'];
+const DefaultsSync = {
+  on: null, // (a check forces it: true or false)
+  writer() {
+    if (this.on != null) return this.on;
+    if (typeof location === 'undefined' || typeof fetch === 'undefined' || !/^https?:$/.test(location.protocol) || /[?&](public|nowrite)\b/.test(location.search) || (typeof navigator !== 'undefined' && navigator.webdriver)) return false;
+    return /^(localhost|127\.0\.0\.1|\[::1\]|.+\.local|.+\.localhost)$/.test(location.hostname);
+  },
+  // o: Settings or Tune. code: the numbers in input.js; file: code + js/defaults.js as loaded; def: file + what this page has written since
+  init(o) { o.file = { ...o.DEFAULTS, ...((typeof SHARED_DEFAULTS !== 'undefined' && SHARED_DEFAULTS[o.ns]) || {}) }; o.def = { ...o.file }; },
+  shared(o, k) { return k in o.DEFAULTS && !(o.local || []).includes(k); },
+  save(o) { const mine = {}; for (const k in o.v) if (!(k in o.def) || o.v[k] !== o.def[k]) mine[k] = o.v[k]; store.set(o.key, mine); }, // only what differs (and the migration marks)
+  pending: [], timer: 0,
+  // the new default, at once in this page; fill: only where js/defaults.js has nothing yet (the first launch after this shipped)
+  write(o, k, val, fill) { o.def[k] = val; this.pending.push({ o, k, val, fill }); clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), 250); }, // (a slider sends a burst)
+  flush() {
+    clearTimeout(this.timer); const batch = this.pending; this.pending = []; if (!batch.length) return Promise.resolve(); // (a promise: the check awaits it)
+    const body = { set: { settings: {}, tune: {} }, fill: { settings: {}, tune: {} } };
+    for (const { o, k, val, fill } of batch) body[fill ? 'fill' : 'set'][o.ns][k] = val === o.DEFAULTS[k] ? null : val; // (back to the code's number: out of the file)
+    const lost = () => { for (const { o, k } of batch) o.def[k] = o.file[k]; for (const o of new Set(batch.map((b) => b.o))) this.save(o); this.on = false; console.warn('Counterstance: js/defaults.js could not be written (dev/serve.mjs not running?); your settings stay in this browser'); };
+    return fetch('/defaults', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then((f) => { for (const { o, k } of batch) o.file[k] = k in (f[o.ns] || {}) ? f[o.ns][k] : o.DEFAULTS[k]; }).catch(lost);
+  },
+  // load: the defaults, then this browser's own values; on the writer the shared keys are the file's (what it kept before is offered to the
+  // file once, migrate); elsewhere, once (2026-10-13, the user: yes), the shared keys saved before go so the defaults reach this device
+  load(o, saved, mark) {
+    this.init(o);
+    if (!saved[mark]) { saved[mark] = 1; for (const k of Object.keys(saved)) if (this.shared(o, k)) { if (this.writer() && saved[k] !== o.DEFAULTS[k] && !(k in ((typeof SHARED_DEFAULTS !== 'undefined' && SHARED_DEFAULTS[o.ns]) || {}))) this.write(o, k, saved[k], true); delete saved[k]; } }
+    if (this.writer()) for (const k of Object.keys(saved)) if (this.shared(o, k)) delete saved[k];
+    o.v = { ...o.def, ...saved }; this.save(o);
+  },
+  set(o, k, val) { o.v[k] = val; if (this.writer() && this.shared(o, k)) this.write(o, k, val); this.save(o); },
+};
+
 // ─── player settings (persisted) ─────────────────────────────────────────────
 const Settings = {
+  ns: 'settings', key: 'settings_v1', local: SETTINGS_LOCAL, file: null, def: null, // (DefaultsSync; DEFAULTS are the code's own)
   DEFAULTS: {
     sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
     dmgSize: 1, hudScale: 1, hudDamage: true, hudBeat: true, hudClear: true, uiSounds: true, hints: true, flashes: 1, inkFrames: true, killFinale: true, strainFx: true, motionFx: 1, grade: 0.5, parryGlow: 0, parryDarkVee: 0.5, parryDarkClyde: 0, grain: 0, shafts: 1, breakables: true, townLight: 1.2, townGlow: 1, townDestructionFx: 1, rubble: 900, classicSfx: true, bakeSfx: true, silentMutes: false, muteAway: true, sfxSpace: 0.3, hero: 'vee', clothSim: true, shaderBurn: 'ask', workers: true, bodies: 12, speckle: true, bodyMarks: 1, decals: 1, perfHud: false, skipIntro: false, newsAtLaunch: true, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
@@ -211,10 +257,10 @@ const Settings = {
     if (!saved._m2) { saved.friendlyFire = false; saved._m2 = 1; } // 2026-09-26: friendly fire is off unless you turn it on ("far too much chaos")
     if (!saved._m3) { saved.classicSfx = true; saved._m3 = 1; } // 2026-10-02: the original sounds back (the user: "Can u take away the new sfx except charge basic lvl 3?")
     delete saved.hudStyle; delete saved._m4; // (the HUD styles went 2026-10-12: the implant is the HUD)
-    this.v = { ...this.DEFAULTS, ...saved };
+    DefaultsSync.load(this, saved, '_m5'); // (2026-10-13: the defaults shared through git)
   },
   get(k) { if (!this.v) this.load(); return k === 'perfHud' && !DEV_HOST ? false : this.v[k]; }, // (the performance overlay and F3 are the developer's: util.js DevGate)
-  set(k, val) { if (!this.v) this.load(); const was = typeof Gfx !== 'undefined' && Gfx.AB_KEYS.includes(k) && this.v[k] !== val ? Gfx.knobs() : null; this.v[k] = val; store.set('settings_v1', this.v); if (typeof Gfx !== 'undefined') { if (GFX_KEYS.includes(k)) Gfx.touched(); if (GFX_KEYS.includes(k) || k === 'resH' || k === 'dynRes') Gfx.apply(); if (was) Gfx.queueAB(was, Gfx.knobs()); } }, // (the graphics: Custom when a knob moves, applied at once, A and B drawn: gfx.js)
+  set(k, val) { if (!this.v) this.load(); const was = typeof Gfx !== 'undefined' && Gfx.AB_KEYS.includes(k) && this.v[k] !== val ? Gfx.knobs() : null; DefaultsSync.set(this, k, val); if (typeof Gfx !== 'undefined') { if (GFX_KEYS.includes(k)) Gfx.touched(); if (GFX_KEYS.includes(k) || k === 'resH' || k === 'dynRes') Gfx.apply(); if (was) Gfx.queueAB(was, Gfx.knobs()); } }, // (the graphics: Custom when a knob moves, applied at once, A and B drawn: gfx.js)
 };
 
 // ─── tuning (the user, 2026-09-29: "I need some tweaking pannel, like a place where I can assign how much weight G alots,
@@ -246,9 +292,9 @@ const Tune = {
     // shell"); the reload, long on purpose ("Make the reload a punishment"), the pump's in seconds (the others a little longer)
     shellWeight: 4, shellReload: 3.6,
   },
-  v: null,
-  load() { this.v = { ...this.DEFAULTS, ...store.get('tune_v1', {}) }; },
+  v: null, ns: 'tune', key: 'tune_v1', file: null, def: null, // (DefaultsSync: every number is shared)
+  load() { DefaultsSync.load(this, store.get('tune_v1', {}), '_m1'); },
   get(k) { if (!this.v) this.load(); return this.v[k]; },
-  set(k, val) { if (!this.v) this.load(); this.v[k] = val; store.set('tune_v1', this.v); },
-  reset() { this.v = { ...this.DEFAULTS }; store.set('tune_v1', this.v); },
+  set(k, val) { if (!this.v) this.load(); DefaultsSync.set(this, k, val); },
+  reset() { if (!this.v) this.load(); for (const k in this.DEFAULTS) if (DefaultsSync.writer()) DefaultsSync.set(this, k, this.DEFAULTS[k]); else this.v[k] = this.def[k]; DefaultsSync.save(this); }, // (on the dev server: the code's numbers, written; elsewhere: the shared defaults)
 };

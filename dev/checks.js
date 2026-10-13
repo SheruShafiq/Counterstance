@@ -1412,3 +1412,23 @@ check('jobs', () => {
   Player.setHero('vee', true); // (the next check expects the hero the checks start with)
   return { ok: !bad.length && compared > 0 && inWorker > 0, detail: bad.length ? `worker and main thread differ: ${bad.slice(0, 3).join(', ')}` : `${n} workers · ${compared} cloth steps, ${inWorker} of them in a worker, each equal to the main thread's bit for bit` };
 });
+
+// ── the defaults shared through git (input.js DefaultsSync, 2026-10-13): a device keeps only what its player changed, its old shared values go
+// once (so a new default reaches it) and its own ones stay; on the dev server a shared change is written (fetch stubbed here), a local one never;
+// a failed write keeps the value in the browser (flushed by hand: the harness's clock never runs setTimeout) ──
+check('shared defaults', async () => {
+  const bad = [], f0 = window.fetch, s0 = localStorage.getItem('cs3_settings_v1'), posts = [];
+  try {
+    DefaultsSync.on = false; localStorage.setItem('cs3_settings_v1', JSON.stringify({ ...Settings.DEFAULTS, shafts: 0.2, volume: 0.4, _m2: 1, _m3: 1 })); Settings.load();
+    const mine = JSON.parse(localStorage.getItem('cs3_settings_v1'));
+    if (Settings.get('shafts') !== Settings.def.shafts) bad.push('an old saved shaft value beat the default'); if (Settings.get('volume') !== 0.4) bad.push('the device lost its own volume');
+    if ('shafts' in mine || 'grain' in mine) bad.push('a device saved shared keys it never changed');
+    window.fetch = (u, o) => { posts.push(JSON.parse(o.body)); return Promise.resolve(new Response(JSON.stringify(SHARED_DEFAULTS))); };
+    DefaultsSync.on = true; Settings.set('grain', 0.37); Settings.set('volume', 0.3); await DefaultsSync.flush();
+    if (posts.length !== 1 || posts[0].set.settings.grain !== 0.37 || 'volume' in posts[0].set.settings) bad.push('the write: ' + JSON.stringify(posts));
+    if ('grain' in JSON.parse(localStorage.getItem('cs3_settings_v1'))) bad.push('the dev server kept a shared key in the browser too');
+    window.fetch = () => Promise.resolve(new Response('', { status: 404 })); Settings.set('grain', 0.41); await DefaultsSync.flush();
+    if (JSON.parse(localStorage.getItem('cs3_settings_v1')).grain !== 0.41 || DefaultsSync.on !== false) bad.push('a failed write lost the value');
+  } finally { window.fetch = f0; DefaultsSync.on = null; if (s0 == null) localStorage.removeItem('cs3_settings_v1'); else localStorage.setItem('cs3_settings_v1', s0); Settings.load(); }
+  return { ok: !bad.length, detail: bad.length ? bad.join(' · ') : 'old shared values reset once, own values kept, one write per burst, local keys never written, a failed write stays in the browser' };
+});
