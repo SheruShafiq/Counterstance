@@ -27,6 +27,9 @@ const Variant = {
     // when it collects 12+), a dive or Clyde's meteor that costs health, a jump or sprint charged past its ceiling
     inkPhrase: { name: 'Ink phrase on extreme moments', short: 'Phrase', group: 'both',
       opts: [['off', 'Off', 'as today'], ['crackle', 'Crackle', 'only the break: three frames, each a new drawing; the world black, the bodies in the moment\'s colour, white brush chunks thrown along the blow'], ['ring', 'Crackle + ring', 'the break, then everything bright in the frame walks through the moment\'s colours a frame at a time, with a hot core where it hit'], ['phrase', 'The whole phrase', 'the break and the ring, then the energy collapsing into one line of light through the contact, and your outline left behind, fading; a sprint leaves dry-brush streaks']] },
+    // FB-669, 2026-10-13 ("C sounds best to me too!"): Clyde's meteor upright while he fires, then over (heavy.js PROC_METEOR)
+    clydeMeteor: { name: 'Clyde: the meteor\'s pose', short: 'Meteor', group: 'clyde',
+      opts: [['over', 'Head first', 'as today: pitched over head first, the gun up behind him, flatter the faster he falls'], ['upright', 'Upright, then over', 'upright while the blasts come, the gun straight up over him and the knees tucked; a breath after the last blast he pitches over head first']] },
     // CS-207, 2026-10-09: Vee's motion pass (veemove.js; docs/VEE_MOTION.md, every move settled in the info dump): off by default until the
     // user plays it (rule 15). The user: "Alright let's start building what we can in whatever order you think is best"
     veeMotion: { name: 'Vee: the motion pass', short: 'Motion', group: 'vee',

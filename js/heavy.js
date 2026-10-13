@@ -450,7 +450,7 @@ const Heavy = {
     return true;
   },
   meteorBlast(P) {
-    const M = P.met; M.n++; P.vy = Math.min(P.vy, 0) - (M.n === 1 ? HV.METEOR_V : HV.METEOR_ADD) * this.boom(P); P.vx *= 0.5; P.vz *= 0.5;
+    const M = P.met; M.n++; M.lastAt = P.stateT; P.vy = Math.min(P.vy, 0) - (M.n === 1 ? HV.METEOR_V : HV.METEOR_ADD) * this.boom(P); P.vx *= 0.5; P.vz *= 0.5;
     this.blastFx(P, 0, 1, 0, 'blastJump', 1); Cam.kickDir(0, 1, 0, 0.9); Cam.addTrauma(0.12); FX.ghost(P, '#ffb070', 0.3, 0.2);
   },
   stateMeteor(P, dt, mv) {
@@ -715,10 +715,16 @@ const PROC_RECOIL = procStatic(A.H_RECOIL);
 // last fifth of a second he swings his feet under him for the landing (the time left to the roof). The gun arm: up over him (Heavy.pose)
 A.H_METEOR = PD({ hy: 0, lean: 52, cLean: 8, hdP: 34, rR: 0.3, aR: 20, yR: 0.3, bY: 0, bP: 88, bR: 90, rL: 0.36, aL: -120, yL: -0.05, grip: 0, fRx: 0.15, fRz: -0.42, fRy: 0.62, fLx: -0.14, fLz: -0.2, fLy: 0.3, tR: 50, tL: 35 });
 A.H_METEOR_LAND = PD({ hy: -0.16, lean: 26, hdP: 20, rR: 0.3, aR: 20, yR: 0.3, bY: 0, bP: 88, bR: 90, rL: 0.36, aL: -70, yL: -0.3, grip: 0, fRx: 0.17, fRz: 0.12, fRy: 0.16, fLx: -0.16, fLz: -0.14, fLy: 0.2, tR: 20, tL: 20 });
+// Upright, then over (FB-669, 2026-10-13, the user: "his original pose was him shooting the shot gun above him to propell him down
+// faster, now he's kinda laying down"; C picked: "C sounds best to me too!"): upright while the blasts come, the gun straight up, the
+// knees tucked under him; a breath after the last one he pitches over into the head-first dive. Try options → Clyde: the meteor
+A.H_METEOR_UP = PD({ hy: 0, lean: 10, cLean: 4, hdP: 30, rR: 0.3, aR: 20, yR: 0.3, bY: 0, bP: 88, bR: 90, rL: 0.4, aL: -80, yL: -0.35, grip: 0, fRx: 0.16, fRz: 0.14, fRy: 0.32, fLx: -0.15, fLz: 0.04, fLy: 0.62, tR: 30, tL: 70 });
 function PROC_METEOR(e, out) {
-  const v = Math.max(0, -e.vy), h = Math.max(0, e.y - World.groundAt(e.x, e.z, e.y + 0.1)), g = MV.GRAV * 1.4, tg = (-v + Math.sqrt(v * v + 2 * g * h)) / g;
-  lerpPose(A.H_METEOR, A.H_METEOR_LAND, sstep(0.24, 0.08, tg), out);
-  const k = clamp01((v - 20) / 50); out.lean += 0.3 * k * (1 - sstep(0.24, 0.08, tg)); out.fRz -= 0.1 * k; out.fRy += 0.1 * k; // (faster: further over, stretched out)
+  const v = Math.max(0, -e.vy), h = Math.max(0, e.y - World.groundAt(e.x, e.z, e.y + 0.1)), g = MV.GRAV * 1.4, tg = (-v + Math.sqrt(v * v + 2 * g * h)) / g, land = sstep(0.24, 0.08, tg);
+  lerpPose(A.H_METEOR, A.H_METEOR_LAND, land, out);
+  const up = e.met && Variant.is('clydeMeteor', 'upright') ? (1 - sstep(HV.METEOR_T * 1.3, HV.METEOR_T * 2.4, e.stateT - (e.met.lastAt || 0))) * (1 - land) : 0;
+  if (up > 0) lerpPose(out, A.H_METEOR_UP, up, out);
+  const k = clamp01((v - 20) / 50) * (1 - up); out.lean += 0.3 * k * (1 - land); out.fRz -= 0.1 * k; out.fRy += 0.1 * k; // (faster: further over, stretched out)
   out.hdY += Math.sin(e.time * 31) * 0.02 * k; return out; // (the air tearing at him)
 }
 // the point blank, landed (2026-10-07): the shot kicks the gun up out of their chest while he drives on into them; one hand, the arm out, the

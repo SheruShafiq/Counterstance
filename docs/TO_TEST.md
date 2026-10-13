@@ -91,6 +91,12 @@ Any fight: press **`** (the key left of 1) or Pause → **Save this moment**, sa
 - [ ] **On the iPhone and the other MacBook:** the making tools are hidden on the public site; unlock each device once (tap the title's build id 7 times, or open the address with #dev, and give the developer password; the installed iPhone app needs it once inside the app).
 - [ ] **This panel:** it opens the first time a new build loads, with what to try and a button straight there. Useful, or noise? (Settings → What's new at launch turns it off.)
 
+## Clyde's meteor: upright, then over (2026-10-13; CS-222, FB-669)
+
+Pause → **Try options → Clyde: the meteor's pose → Upright, then over**. As Clyde, in the air, hold C.
+- [ ] **While the blasts come:** upright, knees tucked, the gun straight up over him. Does it read as shooting himself down?
+- [ ] **A breath after the last blast:** he pitches over head first. Does the turn read, or does it look like a glitch?
+
 ## The ink phrase on extreme moments (2026-10-12; CS-231, FX.phrase)
 <!-- go: try -->
 
