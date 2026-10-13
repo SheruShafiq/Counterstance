@@ -183,8 +183,9 @@ const E = P.earth, RE = E.r;
 const EPOLE = new V3(0, Math.cos(23.4393 * d2r), Math.sin(23.4393 * d2r)); // ecliptic (0, -sin ε, cos ε) in this frame
 const earthMaps = { day: new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 2048, height: 1024 })), night: new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 2048, height: 1024 })) };
 for (const t of Object.values(earthMaps)) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; }
-function earthWorker() { onmessage = () => {
-  const W = 2048, H = 1024, MW = 1024, MH = 512;
+{ const g = earthMaps.day.image.getContext('2d'); g.fillStyle = 'rgb(9,30,60)'; g.fillRect(0, 0, 2048, 1024); earthMaps.day.needsUpdate = true; } // the ocean until the first map lands: a blue world, never a black hole
+function earthWorker() { onmessage = (ev) => {
+  const W = ev.data.W, H = ev.data.H, MW = W / 2, MH = H / 2; // (the map at any size: a small one first, then the full)
   const POLY = { // [lon, lat], coarse
     na: [[-168,66],[-162,70],[-156,71],[-140,70],[-128,70],[-115,68],[-95,72],[-82,73],[-75,68],[-64,60],[-58,54],[-55,50],[-66,45],[-70,43],[-75,38],[-76,35],[-81,31],[-80,26],[-82,25],[-84,30],[-90,30],[-97,27],[-97,22],[-92,18],[-87,21],[-88,16],[-83,10],[-79,9],[-82,8],[-86,12],[-92,14],[-96,16],[-105,20],[-106,24],[-110,24],[-112,31],[-117,32],[-121,35],[-124,40],[-124,48],[-130,54],[-136,58],[-145,60],[-152,60],[-158,57],[-165,60]],
     gl: [[-55,60],[-45,60],[-40,65],[-22,70],[-18,77],[-22,82],[-35,83.5],[-60,82],[-68,77],[-60,75],[-55,70],[-52,65]],
@@ -213,7 +214,7 @@ function earthWorker() { onmessage = () => {
   const POP = [[-10, 40, 36, 60, 1], [-100, -70, 25, 48, 1], [-125, -115, 32, 49, 0.8], [100, 145, 20, 45, 1], [68, 90, 8, 32, 1], [30, 60, 15, 38, 0.6], [95, 125, -8, 20, 0.7], [-60, -35, -35, -5, 0.6], [-17, 40, -35, 37, 0.32], [30, 33, 22, 31, 0.9], [30, 60, 50, 60, 0.5], [140, 153, -38, -25, 0.6], [-105, -95, 18, 25, 0.6]];
   const day = new Uint8ClampedArray(W * H * 4), night = new Uint8ClampedArray(W * H * 4);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const L0 = x / W * 360 - 180, B0 = 90 - (y + 0.5) / H * 180, X = x / 2, Y = y / 2;
+    const L0 = x / W * 360 - 180, B0 = 90 - (y + 0.5) / H * 180, X = x * 1024 / W, Y = y * 512 / H;
     const L = L0 + (fbm(X / 40, Y / 40, 4) - 0.5) * 2.2, B = B0 + (fbm(X / 40 + 7, Y / 40 + 3, 4) - 0.5) * 1.6, m = samp(mask, L, B), land = m > 0.5, near = samp(blur, L0, B0), n = fbm(X / 26, Y / 26), a = Math.abs(B0);
     let c;
     if (land) {
@@ -231,11 +232,22 @@ function earthWorker() { onmessage = () => {
       night[k] = 255 * Math.min(1, v * 1.15); night[k + 1] = 200 * Math.min(1, v); night[k + 2] = 120 * Math.min(1, v * 0.9); }
     night[k + 3] = 255;
   }
-  postMessage([day.buffer, night.buffer], [day.buffer, night.buffer]);
+  postMessage([day.buffer, night.buffer, W, H], [day.buffer, night.buffer]);
 }; }
-{ const w = new Worker(URL.createObjectURL(new Blob([`(${earthWorker})()`], { type: 'text/javascript' })));
-  w.onmessage = (e) => { for (const [k, buf] of [['day', e.data[0]], ['night', e.data[1]]]) { earthMaps[k].image.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(buf), 2048, 1024), 0, 0); earthMaps[k].needsUpdate = true; renderer.initTexture(earthMaps[k]); } w.terminate(); };
-  w.postMessage(0); }
+// Painted in a worker: every pixel a stack of noise, 5.7 s for the full maps on a Mac (the user, 2026-10-13, FB-695: "why does earth's map
+// takes soo long to load in, if you are in a hurry you more or less never see it"). Now a small map first (a sixteenth of the pixels: Earth
+// is there in a moment, soft), then the full one over it; the full one is kept on the device (IndexedDB), so every launch after the first
+// shows it at once. The key is the painter's own text: change it and the maps are painted again
+{ const KEY = 'earth-' + (() => { let h = 0; const t = String(earthWorker); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); })();
+  const put = (day, night, W, H) => { for (const [k, buf] of [['day', day], ['night', night]]) { const t = earthMaps[k], c = t.image; if (c.width !== W) { c.width = W; c.height = H; t.dispose(); }
+    c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(buf), W, H), 0, 0); t.needsUpdate = true; renderer.initTexture(t); } };
+  const db = (fn) => new Promise((res) => { try { const q = indexedDB.open('cs-title', 1); q.onupgradeneeded = () => q.result.createObjectStore('maps'); q.onerror = () => res(null); q.onsuccess = () => { try { fn(q.result.transaction('maps', fn.length > 1 ? 'readwrite' : 'readonly').objectStore('maps'), res); } catch (e) { res(null); } }; } catch (e) { res(null); } });
+  const paint = () => { const w = new Worker(URL.createObjectURL(new Blob([`(${earthWorker})()`], { type: 'text/javascript' }))); let n = 0;
+    w.onmessage = (e) => { const [day, night, W, H] = e.data; put(day, night, W, H); if (++n < 2) return; w.terminate();
+      db((st, done) => { const req = st.put({ day, night, W, H }, KEY); req.onsuccess = () => done(true); req.onerror = () => done(false); }); };
+    w.postMessage({ W: 512, H: 256 }); w.postMessage({ W: 2048, H: 1024 }); };
+  db((st, done) => { const r = st.get(KEY); r.onsuccess = () => done(r.result || null); r.onerror = () => done(null); }).then((m) => { if (m && m.day && m.W) put(m.day, m.night, m.W, m.H); else paint(); });
+}
 E.m.material = new THREE.ShaderMaterial({ uniforms: { day: { value: earthMaps.day }, night: { value: earthMaps.night }, sun: { value: new V3(1, 0, 0) }, lights: { value: 1 } },
   vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vW = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#include <logdepthbuf_vertex>\n}',
   fragmentShader: '#include <logdepthbuf_pars_fragment>\nuniform sampler2D day; uniform sampler2D night; uniform vec3 sun; uniform float lights; varying vec2 vUv; varying vec3 vW; void main(){\n#include <logdepthbuf_fragment>\nfloat l = dot(normalize(vW), sun); vec3 d = texture2D(day, vUv).rgb, n = texture2D(night, vUv).rgb;\n vec3 c = d * (0.015 + 1.05 * max(l, 0.0)) + vec3(1.0, 0.42, 0.18) * 0.1 * exp(-l * l / 0.006) * step(-0.12, l);\n c += n * (1.0 - smoothstep(-0.1, 0.12, l)) * 1.25 * lights;\n gl_FragColor = vec4(c, 1.0); }' });
@@ -650,7 +662,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 // ── New Game's dive (CS-030, localhost until approved: Descent.on): the camera off the menu's view and onto Tombaugh's light, the long
-// lens punching in as it goes, speed streaks out of the middle, and a flash the game's descent
+// lens punching in as it goes, and a flash the game's descent
 // (js/descent.js) opens out of. A trick, not a journey (2026-10-13: "most games and movies imply alot of tricks to convey the scale"):
 // 2.1 s from the menu to a few hundred km, the zoom doing most of the work
 // (no score of its own: 2026-10-13, "don't bother with your own track transitioning into mine, remove your track period")
@@ -658,9 +670,7 @@ let dive = null, diveEnd = -1e9;
 function startDive(done) { const F = new V3(); cam2.getWorldDirection(F);
   dive = { t: 0, T: 2.1, done, dir: cam2.position.clone().normalize(), a0: cam2.position.length() - 1, F, up: cam2.up.clone(), fov: cam2.fov, ui: {} };
   for (const k in ui) if (ui[k] && ui[k].style) dive.ui[k] = ui[k].style.opacity;
-  const cv = document.createElement('canvas'); cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none'; cv.width = innerWidth * DPR; cv.height = innerHeight * DPR; root.appendChild(cv); dive.cv = cv;
   const fl = document.createElement('div'); fl.style.cssText = 'position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#eef3ff 0%,#cfdcf5 55%,#9fb4dc 100%);opacity:0'; root.appendChild(fl); dive.fl = fl;
-  dive.streaks = Array.from({ length: 140 }, () => ({ a: Math.random() * Math.PI * 2, r: Math.random(), v: 0.6 + Math.random() * 0.9 }));
   }
 function diveFrame(dt) { const D = dive; D.t += dt; const u = Math.min(1, D.t / D.T), s = u * u, A1 = 320 / 1188;
   const LL = (L, B) => new V3(Math.cos(B * d2r) * Math.cos(L * d2r), Math.sin(B * d2r), -Math.cos(B * d2r) * Math.sin(L * d2r));
@@ -671,12 +681,10 @@ function diveFrame(dt) { const D = dive; D.t += dt; const u = Math.min(1, D.t / 
   cam2.lookAt(cam2.position.clone().add(D.F.clone().lerp(town.clone().negate(), sm(0.05, 0.85, u)).normalize())); sky2.position.copy(cam2.position);
   cam2.fov = D.fov + (18 - D.fov) * sm(0.15, 1, u); cam2.updateProjectionMatrix(); townMat.uniforms.fade.value = 1; rp.scene = scene2; rp.camera = cam2;
   for (const k in D.ui) ui[k].style.opacity = String(Math.min(+(D.ui[k] || 1), Math.max(0, 1 - D.t / 0.5)));
-  { const g = D.cv.getContext('2d'), W = D.cv.width, H = D.cv.height, cx = W / 2, cy = H / 2, R0 = Math.hypot(W, H) / 2; g.clearRect(0, 0, W, H); g.lineCap = 'round';
-    for (const st of D.streaks) { st.r += dt * st.v * (0.3 + 3 * s); if (st.r > 1) { st.r -= 1; st.a = Math.random() * Math.PI * 2; } const r0 = st.r * R0, r1 = r0 + R0 * (0.02 + 0.22 * s) * st.v, al = 0.5 * s * Math.min(1, st.r * 3);
-      g.strokeStyle = `rgba(220,232,255,${al.toFixed(3)})`; g.lineWidth = DPR * (0.6 + 1.2 * st.r); g.beginPath(); g.moveTo(cx + Math.cos(st.a) * r0, cy + Math.sin(st.a) * r0); g.lineTo(cx + Math.cos(st.a) * r1, cy + Math.sin(st.a) * r1); g.stroke(); } }
+  // (no speed lines: 2026-10-13, "The speed lines are ugly")
   D.fl.style.opacity = String(sm(0.8, 1, u));
   if (u >= 1 && !D.fired) { D.fired = true; diveEnd = performance.now(); const done = D.done;
-    setTimeout(() => { D.cv.remove(); D.fl.remove(); for (const k in D.ui) ui[k].style.opacity = D.ui[k]; dive = null; }, 400); done(); } }
+    setTimeout(() => { D.fl.remove(); for (const k in D.ui) ui[k].style.opacity = D.ui[k]; dive = null; }, 400); done(); } }
 // the descent's previs only (?devdescent; CS-030, 2026-10-13, the user: "the beginning has to transition from Pluto's position during the
 // title screen, so you click new game and the transition begins right into the background"): the title's own camera, frame by frame, off
 // the menu's view and down onto Tombaugh's light, to 200 km straight down (screen-top toward the heart's middle), where the descent's

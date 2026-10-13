@@ -82,20 +82,68 @@ const Descent = {
     // the gate, 40 km out on the ice, its half ring of lights against the black
     { const [gx, gz] = toS(40000, 0), pts = []; for (let i = 0; i <= 220; i++) { const a = -Math.PI / 2 - 0.8 * Math.PI + i / 220 * 1.6 * Math.PI; pts.push(gx, O.y + 8000 + Math.sin(a) * 8000, gz + Math.cos(a) * 8000); }
       const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); M.root.add(new THREE.Points(gg, new THREE.PointsMaterial({ color: '#ffd9a0', size: 3, sizeAttenuation: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))); }
-    // Pod Row itself, the last few hundred metres in real depth: some five hundred houses round the street, their walls windowed (a lit
-    // window in three), their roofs dark; heights in the knees' band (6-24 m: the town's grammar), on a 30 m street grid, the set's own
-    // street left clear
+    // Pod Row itself, the last few hundred metres in real depth: stacks of pods round the street, windowed (a lit window in three), on a
+    // 30 m street grid, the set's own street left clear
     { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#0a0b0f'; g.fillRect(0, 0, 128, 128); let sd = 11; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
       for (let y = 0; y < 6; y++) for (let x = 0; x < 4; x++) { const lit = r() < 0.34; g.fillStyle = lit ? (r() < 0.8 ? '#ffc888' : '#ffe8c8') : '#15171d'; g.fillRect(8 + x * 30, 6 + y * 20, 16, 11); }
       const wt = new THREE.CanvasTexture(c); wt.colorSpace = THREE.SRGBColorSpace; const wall = new THREE.MeshBasicMaterial({ map: wt }), roof = new THREE.MeshBasicMaterial({ color: '#07080a' });
-      const geo = new THREE.BoxGeometry(1, 1, 1), inst = new THREE.InstancedMesh(geo, [wall, wall, roof, roof, wall, wall], 620), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3(); let n = 0; let sd2 = 5; const r2 = () => { sd2 = (sd2 * 16807) % 2147483647; return sd2 / 2147483647; };
+      const geo = new THREE.CapsuleGeometry(0.5, 1, 4, 14), inst = new THREE.InstancedMesh(geo, wall, 1800), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3(); let n = 0; let sd2 = 5; const r2 = () => { sd2 = (sd2 * 16807) % 2147483647; return sd2 / 2147483647; };
+      // (pods like the two homes, stacked one to five high: a lot's height in the knees' band; lying along the street, a few turned)
       for (let gx = -270; gx <= 270; gx += 30) for (let gz = -270; gz <= 270; gz += 30) { if (gx * gx + gz * gz > 280 * 280 || (Math.abs(gx) < 50 && Math.abs(gz) < 60)) continue;
-        for (let k = 0; k < 2 && n < 620; k++) { const w = 8 + r2() * 7, d = 8 + r2() * 7, h = 6 + Math.pow(r2(), 1.6) * 18; pv.set(O.x + gx + (k ? 9 : -6) + r2() * 4, O.y + h / 2, O.z + gz + (r2() - 0.5) * 8); sv.set(w, h, d); m4.compose(pv, q4, sv); inst.setMatrixAt(n++, m4); } }
+        for (let k = 0; k < 2; k++) { const rad = 1.4 + r2() * 0.5, len = 6 + r2() * 6, stack = 1 + Math.floor(Math.pow(r2(), 1.4) * 5), turn = r2() < 0.3 ? Math.PI / 2 : 0, bx = O.x + gx + (k ? 9 : -6) + r2() * 4, bz = O.z + gz + (r2() - 0.5) * 8;
+          for (let h = 0; h < stack && n < 1800; h++) { q4.setFromEuler(new THREE.Euler(0, turn + (r2() - 0.5) * 0.25, Math.PI / 2)); pv.set(bx + (r2() - 0.5) * 1.2, O.y + rad + h * rad * 1.85, bz); sv.set(rad * 2, len, rad * 2); m4.compose(pv, q4, sv); inst.setMatrixAt(n++, m4); } } }
       inst.count = n; inst.frustumCulled = false; M.root.add(inst); }
     const flash = document.createElement('div'); flash.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:40;background:radial-gradient(ellipse at center,#eef3ff 0%,#cfdcf5 55%,#9fb4dc 100%);opacity:1'; document.body.appendChild(flash);
     M.f.dv = { cards, flash, far: R.camera.far, fog: [World.fogDensity, World.fogDensityTarget], ticks: 0, glass: false };
     R.camera.far = 60000; R.camera.updateProjectionMatrix(); World.fogDensity = World.fogDensityTarget = 0; // (the world's fog would hide the painting: off for the fall, back after)
   },
+  // ── Pod Row's street, the present (2026-10-13, the user: "The actual final houses are not that pretty neither is the representation of
+  // the mothers ... the visualisation needs an upgrade ... either by you putting in much more detail or putting a stylistic spin on it"):
+  // the homes as what the name says, pod modules (rounded capsule units stacked two and three high, round windows, pipes between them,
+  // a round door and its porch light); the mothers as shadow play, each a shadow on a sheer curtain, lit from inside the room, her hand on
+  // the pod on her belly, its glow beating with the baby's heart. Replaces the windows set's boxes (prologue.js keeps the same handles:
+  // winL/winR for the chosen light, glowL/glowR its glow) ──
+  curtain(sx) { // the curtain's picture: the room's warm light through sheer cloth (folds), and her shadow on it, soft at its edges
+    const c = document.createElement('canvas'), W = 512; c.width = c.height = W; const g = c.getContext('2d'), gr = g.createRadialGradient(W * 0.5, W * 0.45, 20, W * 0.5, W * 0.5, W * 0.62);
+    gr.addColorStop(0, '#fff0d6'); gr.addColorStop(0.45, '#ffcc8a'); gr.addColorStop(1, '#8a4a22'); g.fillStyle = gr; g.fillRect(0, 0, W, W);
+    for (let x = 0; x < W; x += 6) { const k = 0.5 + 0.5 * Math.sin(x * 0.09) * Math.sin(x * 0.023 + 1.3); g.fillStyle = `rgba(90,40,10,${(0.05 + 0.1 * k).toFixed(3)})`; g.fillRect(x, 0, 3, W); } // (the folds)
+    g.save(); g.translate(sx < 0 ? W * 0.56 : W * 0.44, 0); g.scale(sx < 0 ? 1 : -1, 1); g.filter = 'blur(7px)'; g.fillStyle = 'rgba(28,12,8,0.9)';
+    g.beginPath(); g.ellipse(0, 150, 34, 40, -0.15, 0, Math.PI * 2); g.fill(); // her head, a little bowed
+    g.beginPath(); g.moveTo(-14, 186); g.bezierCurveTo(-30, 200, -60, 214, -66, 250); g.bezierCurveTo(-74, 300, -70, 380, -66, W); g.lineTo(70, W); g.bezierCurveTo(66, 440, 92, 410, 104, 372);
+    g.bezierCurveTo(116, 334, 96, 300, 60, 284); g.bezierCurveTo(40, 268, 30, 230, 18, 188); g.closePath(); g.fill(); // shoulders, back, the belly round under the pod
+    g.lineWidth = 22; g.lineCap = 'round'; g.strokeStyle = 'rgba(28,12,8,0.9)'; g.beginPath(); g.moveTo(-40, 236); g.bezierCurveTo(-20, 320, 40, 360, 92, 352); g.stroke(); // her arm, the hand on the pod
+    g.restore(); g.filter = 'none';
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; },
+  street(M) {
+    const O = M.O, f = M.f; f.winK = 0.55; const mat = (c) => new THREE.MeshLambertMaterial({ color: c }), dark = mat('#14161c'), darker = mat('#0d0f14'), trim = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffcf86').multiplyScalar(0.7) });
+    const add = (m, x, y, z, rx = 0, ry = 0, rz = 0) => { m.position.set(O.x + x, O.y + y, O.z + z); m.rotation.set(rx, ry, rz); M.root.add(m); return m; };
+    const pod = (x, y, z, len, r, ry = 0, m = dark) => add(new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 6, 20), m), x, y, z, 0, ry, Math.PI / 2);
+    const port = (x, y, z, r, col, k = 1) => { add(new THREE.Mesh(new THREE.CircleGeometry(r, 32), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(k) })), x, y, z); add(new THREE.Mesh(new THREE.TorusGeometry(r, r * 0.08, 6, 32), darker), x, y, z + 0.02); };
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(26, 48), new THREE.MeshLambertMaterial({ color: '#0b0c11' })); ground.rotation.x = -Math.PI / 2; // (a 90 m square read as a black hole in the town from above) ground.position.copy(O); M.root.add(ground);
+    // the two homes: a stack of three pods, the middle one hers (a big round window, the curtain, the shadow), a door below, a porch light
+    for (const sx of [-1, 1]) { const x0 = sx * 3.8, z0 = -8;
+      pod(x0, 1.7, z0, 3.4, 1.6, 0); pod(x0 + sx * 0.4, 4.6, z0 + 0.1, 3.8, 1.55, 0); pod(x0 - sx * 0.3, 7.4, z0 - 0.2, 2.8, 1.35, 0);
+      for (const y of [3.15, 6.05]) add(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 4.2, 12), darker), x0, y, z0 + 1.0, 0, 0, Math.PI / 2); // (the seams between the pods)
+      // (the window stands in front of the pod's curve, which cut a bar across it)
+      const cm = new THREE.MeshBasicMaterial({ map: this.curtain(sx), color: new THREE.Color(0.42, 0.42, 0.42) }), win = add(new THREE.Mesh(new THREE.CircleGeometry(1.0, 48), cm), x0 + sx * 0.4, 4.6, z0 + 1.8);
+      add(new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.09, 8, 48), trim), x0 + sx * 0.4, 4.6, z0 + 1.82); f[sx < 0 ? 'winL' : 'winR'] = win;
+      const glow = glowSprite('#ffb65c', 5, 0.35); glow.position.set(O.x + x0 + sx * 0.4, O.y + 4.6, O.z + z0 + 2.1); M.root.add(glow); f[sx < 0 ? 'glowL' : 'glowR'] = glow;
+      const beat = glowSprite('#ffa040', 0.7, 0.8); beat.position.set(O.x + x0 + sx * 0.4 + (sx < 0 ? 0.18 : -0.18), O.y + 4.25, O.z + z0 + 1.9); M.root.add(beat); f[sx < 0 ? 'beatL' : 'beatR'] = beat; // (the pod's glow, through the curtain)
+      port(x0 - sx * 1.1, 1.5, z0 + 1.62, 0.55, '#3a2a1c'); port(x0 - sx * 0.3, 7.5, z0 + 1.4, 0.4, '#ffd9a0', 0.7); port(x0 + sx * 1.4, 1.9, z0 + 1.6, 0.35, '#ffd9a0', 0.4);
+      add(new THREE.Mesh(new THREE.CircleGeometry(0.75, 32), new THREE.MeshBasicMaterial({ color: '#07080b' })), x0 + sx * 0.6, 1.05, z0 + 1.63); // (the round door)
+      const porch = glowSprite('#ffcf86', 1.6, 0.8); porch.position.set(O.x + x0 + sx * 0.6, O.y + 2.2, O.z + z0 + 1.9); M.root.add(porch);
+      add(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 9, 8), darker), x0 + sx * 2.2, 4.5, z0 + 1.2); } // (a downpipe)
+    // the rest of Pod Row: stacks of pods down the street, a lit porthole in some
+    let sd = 9; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+    for (let i = 0; i < 22; i++) { const sx = i % 2 ? 1 : -1, x0 = sx * (11 + (i % 3) * 7.5), z0 = -12 - Math.floor(i / 2) * 7, n = 2 + ((i * 7) % 3);
+      for (let k = 0; k < n; k++) { const rr = 1.5 - k * 0.1, len = 3 + r() * 1.6, y = 1.6 + k * 2.9; pod(x0 + (r() - 0.5) * 0.8, y, z0, len, rr, (r() - 0.5) * 0.3, r() < 0.5 ? dark : darker);
+        if (r() < 0.45) port(x0 + (r() - 0.5) * 1.6, y, z0 + rr + 0.02, 0.35 + r() * 0.2, r() < 0.85 ? '#ffc888' : '#7adae6', 0.5 + r() * 0.5); } }
+    // cables strung across the street, small lamps hung on them
+    for (const z of [-2, -14, -26]) { const pts = []; for (let i = 0; i <= 24; i++) { const u = i / 24, x = -10 + 20 * u; pts.push(new THREE.Vector3(O.x + x, O.y + 7.5 - 1.4 * Math.sin(Math.PI * u), O.z + z)); }
+      M.root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#2a2c33' }))); for (const u of [0.25, 0.5, 0.75]) { const l = glowSprite('#ffcf86', 0.9, 0.85); l.position.copy(pts[Math.round(u * 24)]).add(new THREE.Vector3(0, -0.25, 0)); M.root.add(l); } }
+    const lamp = new THREE.PointLight('#ffb66a', 2.2, 18, 1.6); lamp.position.set(O.x, O.y + 6, O.z - 3); M.root.add(lamp); // (the street's warm light on the pods' curves)
+  },
+  tickStreet(M, t) { for (const k of ['beatL', 'beatR']) { const b = M.f[k]; if (!b) continue; const ph = (t * (k === 'beatL' ? 1.08 : 1.15)) % 1, p = Math.exp(-ph * 9) + 0.6 * Math.exp(-Math.max(0, ph - 0.18) * 11) * (ph > 0.18 ? 1 : 0); b.material.opacity = 0.35 + 0.6 * p; } },
   // ── the move: out of the flash, falling through the haze, the lens widening, down onto the street, then the tilt up to the windows ──
   tick(M, t) {
     const O = M.O, D = M.f.dv, end = new THREE.Vector3(O.x, O.y + 2.2, O.z + 9), endLook = new THREE.Vector3(O.x, O.y + 4.2, O.z - 8);
