@@ -3,6 +3,8 @@
 ## The phone: Modern does the hard parts, the layout is yours, it looks like the game (2026-10-13; CS-119, js/touch.js)
 <!-- go: playground 5 vee -->
 
+**Live on counterstance.vercel.app since 2026-10-13 13:45: play it on the iPhone from there, as you asked.**
+
 - [ ] **The look:** every button, the stick and the ability wheel are the implant's cut-cornered glass in the hero's colours (Vee red with a cyan parry, Clyde cyan with a pink one); a press flashes the lens's red and cyan split. Does it read as one game with the HUD?
 - [ ] **Climbing by the stick:** in Modern, push the stick into THE CLIMB's wall (station 5) and keep pushing: up and over, no jump. THE HURDLES: push into them, over each. Does it ever grab a wall you only brushed?
 - [ ] **Your layout:** Settings → Touch → Edit layout: drag a button, size − / +, stick: fixed or floating, done. Play: is it where you put it? Cancel and reset do what they say.
@@ -12,6 +14,8 @@
 
 ## The performance pass: shaders at launch, Settings → Graphics, A/B, worker threads (2026-10-13; CS-139, js/gfx.js, js/jobs.js)
 <!-- go: settings -->
+
+**Live on the deployment too (2026-10-13). The phone's numbers are what CS-139 wants: F3's p95 and stall count over a few waves as each hero.**
 
 - [ ] **The question, once:** on the first launch the title asks "Prepare shaders at launch?" with what each answer costs. Yes: at every launch, behind the title, every shader the dojo, the town's ten districts, both heroes and every enemy need is compiled (0.3-0.8 s on the M4; never before a fight). No: the row in Settings → Graphics reads "⚠ off: hitches the first time things appear".
 - [ ] **No first-use freezes:** with it on, start the Playground and every Explore district: nothing should hitch the first time (measured: 0 new shaders entering a district, 1 in the dojo).
@@ -39,6 +43,8 @@
 
 
 ## Save a moment, and what's new (2026-10-12; CS-232, js/replay.js, js/whatsnew.js)
+
+**Live on the deployment (2026-10-13). On the iPhone unlock once: tap the title's build id 7 times (or open the address with #dev), then the developer password.**
 <!-- go: playground 10 -->
 
 Any fight: press **`** (the key left of 1) or Pause → **Save this moment**, say what happened, Enter. The fight so far is saved as a file (Downloads; on the iPhone, the share sheet: AirDrop it to the Mac), and I replay it exactly.
@@ -90,6 +96,8 @@ The implant HUD (since 2026-10-12 the only one). Each part has its own switch in
 
 ## Vee's motion pass: everything you settled in the info dump (2026-10-09; CS-207, docs/VEE_MOTION.md)
 
+**Work in progress again (2026-10-13, the user: "Vee's motion pass is work in progress"): don't judge it yet; the list below is what it was when it was last played.**
+
 Turn it on: pause → Try options → Vee → **The motion pass** (off is today's). Play as Vee; the Playground's dojo is the easiest place.
 - [ ] **New (2026-10-10):** the impale (dash or sprint, then attack); the string's branches (after the second cut: push forward + attack, pull back + attack, or wait a beat + attack); the reverse-grip flurry; zanshin at the string's end; the Flash only from the charged sprint. **Pick in Try options:** the dive (coil, stoop, kneel; each lands differently) and the sprint (bound, skim, glide); and the launch out of the backstep's blocks. Falls under ~20 m no longer windmill.
 - [ ] **Fixed after your first play (2026-10-09, night):** stand a minute sheathed: the hair (hands behind her head, elbows out), the stretch (arms up out at her sides), never a two-hand hold round nothing; run sheathed (the hilt comes to her belly, both hands on it); the dancer's Wall with a few dancers (no more sinking to the roof; low blows met with the blade hung down); cut, then stand (the blade held low and forward until it flips back). **The blade's length:** the string's knife and the long thrust and wheel: gold light running out as it grows, a pale ghost as it shrinks. Obvious enough? The chart of everything she does: https://claude.ai/artifact/AmLAtcF6iComHf7fPpothG
@@ -106,18 +114,6 @@ Turn it on: pause → Try options → Vee → **The motion pass** (off is today'
 - [ ] **The charged jump:** Pitou's coil (a hand on the roof, the blade planted), the roof cracking; out of it, straight up like Superman.
 - [ ] **The dive's landing:** your wife's pose (a knee down, a fist on the roof, the blade upright beside her). (The flash may hide it: say if it does.)
 - [ ] **Also in today's game, a fix:** the plummet (C in the air string) had ended in the knees' stumble since 10-05, so its ground pop never ran; it lands as itself again.
-
-## The fight's sounds rebuilt, B's way (2026-10-10; CS-228, FB-518, FB-519)
-
-Nothing to switch on: 19 more sounds are the new kind now (ready ~3 s after the game loads; until then the old ones play).
-- [ ] **A fight with eight of them:** their swings coming at you, their reaction when you hit them, their blocks (higher each block in a row), the stagger when their guard breaks, the glint before they strike (it must still cut through), a body landing, your kills. Anything still beep-like?
-- [ ] **Moving:** steps (matched to today's, which are nearly silent: should you hear them?), jump, air jump, dash, wall kick and off the wall, a hard landing in the knees.
-- [ ] **Taking it:** your guard catching a blow, a refused parry, getting hurt (small and big), dying.
-- [ ] **The cutouts:** does the audio still drop out when a lot happens? (The new sounds make about 6× fewer audio nodes; if it still cuts out, a screen recording of it, like the screech, would pin it down.)
-
-## The fight bed (2026-10-09; CS-228)
-
-- [ ] **The fight bed** (Try options → Fight bed: Low, then Full): a layer under the fight that rises with it. Does it make fights feel bigger, or muddy? Can you still hear every enemy's glint before it strikes? Try it in co-op too.
 
 ## Clyde, only the shotgun now (2026-10-09; FB-480)
 

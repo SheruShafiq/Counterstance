@@ -4,6 +4,20 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-13 (chat): where everything stands (the reconciliation)
+
+| # | The user | Status |
+|---|---|---|
+| FB-653 | "There's been alot of work across many threads on this game, and Iam loosing track a bit, as to where everything stands and what's going on." | **done**: the state read from the digest, the board, two days of commits (65 on 10-12 and 10-13), the sessions and Codex's worktree, and reported; found on the way: seven files of this checkout's working tree one commit behind HEAD (two sessions writing the same files in turn), restored |
+| FB-654 | "V3 is rejected, V4 is being actively worked on but my PC died so tryna recover that." | **recorded**: v3 to REJECTED, v4 to IN PROGRESS (CS-144). Nothing to recover from git: the v4 shots, set and edit scripts are committed (f7ad0a6), the renders of 10:17 to 10:20 are on disk (dev/trailer/out/v4_rough*.mp4); the open part is the words (text5.json is a draft) |
+| FB-655 | "Phone pass can go to production, I need to test that on my phone from the vercel deployment" | **already there**: a push to main is the deploy (rule 15); counterstance.vercel.app serves the last commit. CS-119's batch to TO TEST |
+| FB-656 | "Same for performance pas" | **already there**; CS-139's batch to TO TEST |
+| FB-657 | "The new tools too" | **already there**, behind the developer password on the phone (tap the title's build id 7 times, or #dev); CS-232's row says so |
+| FB-658 | "Vee's motion pass is work in progress" | **recorded**: CS-207's row and TO_TEST's section say so; its Try options row stays while it's built |
+| FB-659 | "SFX pass is rejected" | **recorded**: CS-228 to REJECTED, CS-230 closed, QUESTIONS 154 and 157 answered, the two TO_TEST sections removed. The code's removal is the next pass; one question first: the sword's air approved on 10-09 (QUESTIONS 160) |
+| FB-660 | "Codex can remain untouched in his own branch, that's a long one and a bit of an experiment really" | **recorded** on CS-234: left alone, not merged, not built on |
+| FB-661 | "And yeah I need everything merged properly, all the heads are not heading well together right now..." | **done**: the seven stale files restored to HEAD (nothing in them that HEAD lacked), the docs reconciled in one commit, the empty remote branch `copilot/find-previous-iterations` deleted (no commits of its own; rule 15). Codex's branch stays by the line above; the trailer recorder's snapshot worktree is its own and stays |
+
 ## 2026-10-13 (chat): the phone falling behind, Modern (CS-119)
 
 | # | The user | Status |
