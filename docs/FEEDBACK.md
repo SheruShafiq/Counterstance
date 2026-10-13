@@ -16,6 +16,8 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-658 | "Vee's motion pass is work in progress" | **recorded**: CS-207's row and TO_TEST's section say so; its Try options row stays while it's built |
 | FB-659 | "SFX pass is rejected" | **recorded**: CS-228 to REJECTED, CS-230 closed, QUESTIONS 154 and 157 answered, the two TO_TEST sections removed. The code's removal is the next pass; one question first: the sword's air approved on 10-09 (QUESTIONS 160) |
 | FB-660 | "Codex can remain untouched in his own branch, that's a long one and a bit of an experiment really" | **recorded** on CS-234: left alone, not merged, not built on |
+| FB-662 | "Yes I understand what rejecting the sfx pass means." | **recorded**: QUESTIONS 160 answered, the sword's air goes with the rest; the code's removal is the next pass, after tonight's play (not an hour before it) |
+| FB-663 | "give me a full list of everything that needs testing and review" | **done**: docs/TO_TEST.md, the first section (A the iPhone, B the Mac, C co-op, D to watch and read, and what is not for now); the same list in chat |
 | FB-661 | "And yeah I need everything merged properly, all the heads are not heading well together right now..." | **done**: the seven stale files restored to HEAD (nothing in them that HEAD lacked), the docs reconciled in one commit, the empty remote branch `copilot/find-previous-iterations` deleted (no commits of its own; rule 15). Codex's branch stays by the line above; the trailer recorder's snapshot worktree is its own and stays |
 
 ## 2026-10-13 (chat): the phone falling behind, Modern (CS-119)

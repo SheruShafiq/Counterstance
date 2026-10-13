@@ -1,5 +1,36 @@
 # To test
 
+## Everything open to play and review (2026-10-13; the user: "give me a full list of everything that needs testing and review")
+
+Tonight's order, by what has never been played. Every section below this one is the detail; the ones dated before 2026-10-06
+belong to cards the board closed as "played without a note" (§5) and are kept only as history.
+
+**A. On the iPhone, from counterstance.vercel.app** (all live since 13:45 today)
+- [ ] **The phone pass** (CS-119): the controls' look beside the HUD; climbing by the stick at THE CLIMB (station 5) and THE HURDLES; Settings → Touch → Edit layout (drag, size, fixed or floating stick; cancel and reset); Assisted damage; Clyde's Kick; the prologue's skip button; Tap to start.
+- [ ] **The performance pass** (CS-139): the "Prepare shaders at launch?" question, once; no first-use hitch in the Playground and each Explore district; Settings → Graphics (preset, resolution, frame cap, antialiasing, bloom, worker threads); the A/B wipe while paused in a fight; the cloth looking exactly as before. **The number I need:** F3's p95 and stall count over a few waves as each hero.
+- [ ] **The making tools** (CS-232; unlock once: tap the build id 7 times, then the password): Pause → Save this moment (the share sheet, AirDrop to the Mac); Watch the last 10 seconds; any Try row's "…, blind"; the stutters line in F3; This fight's report; the Sound mixer; the Co-op stand-in.
+- [ ] **The reviews' fixes** (CS-233): What's New closes on Got it (localhost only now); the build id on the title's foot; F3's honest frame line.
+- [ ] **The settings cleanup** (2026-10-12): the title's `hero` row (Enter switches); the implant the only HUD; Settings → Performance; the skip instant.
+
+**B. On the Mac, as both heroes**
+- [ ] **The ink phrase** (CS-231): Try options → Ink phrase: Crackle, Crackle + ring, The whole phrase. On a Release of 12+ Weight, a level 3+ Kagura, Thunderclap or Star, a dive from real height, Clyde's meteor, a sprint or jump held past the ceiling. Pick one, or none.
+- [ ] **The montage** (CS-030): Settings → Story prologue on, New Game: the windows, the birth, first steps, the vending machine and the run, the robot and the first parry, the walk home, the proposal and the wedding, the melody. Then **the descent previs** (orbit to Pod Row's two windows, the year rolling back).
+- [ ] **Clyde's meathook, point blank made forgiving** (FB-570): a click just early waits for the gold. Easier, or still fiddly?
+- [ ] **Clyde's basics, the parts never played** (CS-207): stopping at a run, turning on the spot, the slide, the wall run; the meteor leaves 1 HP.
+- [ ] **The small animation batches of 10-07 and 10-08:** Vee's flourishes (the blood flick, the half-sheathe at the Wall's end, the spin after a heavy parry, the rest pose); Clyde's (the neck crack, the gun spun after a kill, the flip-cock, the gun on his shoulder out of the crater, his rest); his parries by limb and facing the blow; the brute's kick; the livelier chops; the varied blasts; the drum's shake. The one question for all of them: too often, too rare, any to cut?
+- [ ] **The parry's darkness per hero:** approved, default undecided ("I havent decided what's default tough"). Play Vee at 50% and Clyde at none: is that the default?
+- [ ] **Settings → Sound → Cached sounds** (on): does it sound the same as off in the same fight?
+
+**C. With your wife (co-op, two MacBooks)**
+- [ ] The desync alarm (both machines say when they stop agreeing) against the Co-op stand-in; the ink phrase's partner view (only the line and the echo on your screen: right?); the phone's Assisted damage beside a keyboard; the performance pass's cloth in co-op.
+
+**D. To watch and read, not play**
+- [ ] **Trailer v4, the rough cut** (`dev/trailer/out/v4_rough.mp4`, 107 s; `_phone.mp4` for the phone) and the eight draft lines in `dev/trailer/text5.json`: approve or rewrite them; a word on why v3 was rejected steers v4.
+- [ ] **The story since 10-12:** Storyboard.md; Tombaugh section 3 (the town to move and fight in, a card per district); "Born the same night" (7735-09-14, across one street).
+- [ ] **Decisions, docs/QUESTIONS.md:** 155 the prologue's grown-ups, proper bodies?; 156 Clyde at fourteen with his shotgun?; 158 which of the reviews' ideas go on the board; 159 the reviews' six story notes; 151 two settled rules lifted for Clyde (pickups and throws); 139 the 55 ms cap, parries only or every freeze?; 140 the phone's "Camera follows you" assist (it turns the camera by itself: keep, opt-in, remove?).
+
+**Not for now:** Vee's motion pass and its three rows (work in progress, your word); the Sounds and Fight bed rows (the SFX pass is rejected, they come out next); Codex's branch (untouched, your word).
+
 ## The phone: Modern does the hard parts, the layout is yours, it looks like the game (2026-10-13; CS-119, js/touch.js)
 <!-- go: playground 5 vee -->
 
