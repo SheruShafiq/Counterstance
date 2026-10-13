@@ -94,6 +94,7 @@ localhost straight into `dev/moments/`, anywhere else as a download (`cs-moment-
   to lock), and anything that reaches the fight from a menu that isn't in `Replay.CMDS`. **A new menu button or key that changes the
   fight goes through a named call listed there** (playground.js's `PG.addWeight` is the pattern), or a moment that used it drifts.
 - **The replay theatre** (`js/theatre.js`, Pause → Watch the last 10 seconds / Watch a moment file): the user's view of the same thing, in the game; it plays the fight again from its start (a frame back re-runs it), draws the free camera without touching the game's (`R.render` wrapped), and leaving plays the fight you were in to where you left it. The check `theatre` proves you come back exactly.
+- **Stutters** (`js/stutter.js`): every frame timed; one past 25 ms and twice the recent median is kept with its tags (shaders, meshes, textures compiled or uploaded on it; a GC in Chrome; sounds rendered on the main thread; the sim's catch-up; our code or outside it) and what the fight held. F3 shows the ranked causes, a moment carries the log, `node dev/tools/stutter.mjs <moment>` ranks it (older moments: their long frames, from the frame times). The check `stutter`.
 - The check `moment` records a fight and replays it in the same page; `node dev/tools/moment.mjs selftest` (or `check.mjs
   --moment-pages`, 30 s) replays in a second page, the way a saved moment is.
 

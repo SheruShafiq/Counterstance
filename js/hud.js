@@ -35,6 +35,7 @@ const Perf = {
     const ac = Sound.ctx; if (ac && ac.baseLatency !== undefined) lines.push(`audio ${(ac.baseLatency * 1000).toFixed(0)} ms base · ${ac.outputLatency ? (ac.outputLatency * 1000).toFixed(0) + ' ms output' : 'output not reported'}`);
     // the sound's own health (CS-183): cached sounds ready, the mix put back, the clock restarted, the master rebuilt
     if (ac) { const b = Sound.bakeStats(); lines.push(`sound ${b.ready} cached (${b.mb} MB)${b.queued ? ' · ' + b.queued + ' baking' : ''} · restores ${Sound.restores} · stalls ${Sound.stalls} · heals ${Sound.heals}`); }
+    if (typeof Stutter !== 'undefined') lines.push(Stutter.line()); // every long frame kept with its cause (stutter.js, CS-232)
     lines.push(`build ${buildId()}`); // which code this is (util.js buildId; a reviewer, 2026-10-12: the title showed a hash from weeks ago)
     ctx.save(); ctx.textAlign = 'left'; ctx.font = `${txs(11, s)}px ${FONT.mono}`;
     const x = 12 * s, y0 = 16 * s, lh = 15 * s; ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(x - 6 * s, y0 - 12 * s, 360 * s, lh * lines.length + 8 * s);

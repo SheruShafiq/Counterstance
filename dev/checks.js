@@ -1299,3 +1299,17 @@ check('blindTest', () => {
   Variant.set(id, was); Variant.votes = JSON.parse(votes0); Variant.revealed = null; Variant.save(); Variant.sync(); Game.resume(); Game.toTitle(); __run(0.2);
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : `${b.order.length} versions unnamed, \\ swapped, the theatre's next version replayed, back in the last watched, a blind pick revealed and kept${errsOut()}` };
 });
+
+// ── The stutter recorder (CS-232): a frame far longer than the ones around it is kept with its tags (a shader compiled on it: "shaders");
+// a pause isn't one; a saved moment carries the log (js/stutter.js) ──
+check('stutter', () => {
+  fresh(); __draw(true); Game.startPlayground(9); __run(1); Stutter.clear(); const bad = []; // (drawn: a shader compiles only when something is drawn)
+  __run(0.6); if (Stutter.log.length) bad.push(`${Stutter.log.length} at an even 60`);
+  window.__t += 70; const mat = new THREE.ShaderMaterial({ vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: `void main() { gl_FragColor = vec4(${(0.1 + crand() * 0.5).toFixed(4)}, 0.2, 0.3, 1.0); }` }), mesh = new THREE.Mesh(new THREE.TorusKnotGeometry(0.2, 0.05, 31, 7), mat); mesh.position.set(Player.x, Player.y + 1, Player.z); mesh.frustumCulled = false; R.scene.add(mesh); // a stall with a new shader on it
+  __run(1 / 60); const e = Stutter.log[0];
+  if (!e || e.ms < 80) bad.push('the 87 ms frame not kept'); else if (!e.tags.some((t) => /^shaders/.test(t))) bad.push('no shader tag: ' + e.tags.join(','));
+  Game.pause(); window.__t += 2000; __run(0.1); Game.resume(); __run(0.3); if (Stutter.log.length !== 1) bad.push(`a pause counted (${Stutter.log.length})`);
+  const m = Replay.pack({ mark: Replay.rec.f.length, rec: Replay.rec, prev: null, hero: Player.hero, mode: Game.mode, state: Game.state, note: '' }); if (!m.stutter || m.stutter.length !== 1) bad.push('not in the moment');
+  R.scene.remove(mesh); mesh.geometry.dispose(); mat.dispose(); __draw(false); Game.toTitle(); __run(0.2);
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : `an 87 ms frame kept as "${e.tags.join(', ')}", none at an even 60, a pause not counted, the log in a saved moment · F3: ${Stutter.line()}${errsOut()}` };
+});
