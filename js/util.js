@@ -30,6 +30,15 @@ const DevGate = {
   init() { this.apply(); if (typeof location === 'undefined') return; const h = () => { if (location.hash === '#dev') setTimeout(() => this.ask(), 300); }; addEventListener('hashchange', h); h(); },
 };
 if (typeof document !== 'undefined') DevGate.init();
+// Every audio context in the page, woken by a finger lifting or a key. iOS starts audio only from those (a finger landing doesn't count:
+// pointerdown on a touch isn't a user activation), so a context made on a press stays suspended until asked again. The title's score made
+// its own on the press and never asked again: silent on an iPhone while the game's rain played (the user, 2026-10-13, FB-682, FB-683)
+const AudioWake = {
+  list: [],
+  add(ac) { if (!ac || this.list.includes(ac)) return; this.list.push(ac); if (this.on || typeof addEventListener === 'undefined') return; this.on = true;
+    const wake = () => { for (const c of this.list) if (c.state !== 'running' && c.state !== 'closed' && !c.asleep) c.resume().catch(() => {}); };
+    for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, wake, { capture: true, passive: true }); },
+};
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 // A level for what's only seen or heard, once charges have no ceiling (2026-10-05): as it is up to k, then it grows by its logarithm,
