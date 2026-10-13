@@ -14,6 +14,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 const LAB_TAG = '<script type="module" src="/dev/lab/lab.js"></script>';
 fs.mkdirSync(SHOTS, { recursive: true });
 http.createServer((req, res) => {
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin'); res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp'); // isolated, as the live site (vercel.json): shared memory for the worker threads (js/jobs.js)
   const url = new URL(req.url, 'http://x');
   if (req.method === 'POST' && url.pathname === '/shot') {
     const ch = []; req.on('data', (c) => ch.push(c)); req.on('end', () => {

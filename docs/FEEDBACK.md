@@ -21,6 +21,14 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-634 | "I like the idea of an encounter lab, also stutter analysis, but another session is busy right now with exactly that so worry not." | **noted**: outside CS-234; left with the other session. |
 | FB-635 | "I love all 3, especially 1. I'd say create a branch of your own and go for it, add to the current documentation a headsup that a feature set of this scale is in the works so that Claude doesnt build something too deep into a similar direction and let's see how far u get!" | **open**, building CS-234 on `codex/embodied-combat`; explicit branch exception recorded in AGENTS and BOARD. |
 
+## 2026-10-13 (in chat): the performance pass, the shader burn redone, the worker system (CS-139)
+
+| # | The user | Status |
+|---|---|---|
+| FB-650 | "Why are shaders being pepped before a fight... do it once when the game is fist started and even then don't force it, let user know what the up and downsides are of doing it vs not and if they don't always have it as an option in the menu with a performance warning next to it." | **built**: the first launch asks, with the costs; yes prepares at every launch behind the title (a browser keeps compiled shaders only while the page is open); no leaves the row with its ⚠; the before-a-fight version deleted |
+| FB-651 | "Go on, get the worker up and working, and don't just build it for one isolated case but as a reusable system that we can easily scale with as many things as we feel like." | **built**: js/jobs.js (Jobs.run/join in-frame, Jobs.async in the background) and js/kernels.js (one function a job); the page cross-origin isolated (vercel.json, the dev servers); the cloth the first job, bit for bit the same |
+| FB-652 | "Web GPU can hold off until we have the looks finalised, what's the point of writing shaders of things that might get scraped later, as a side note do mention that all new things should be built with WebGPU in mind so less work for the future." | **noted**: WebGPU parked until the looks are final; the rule for new work in docs/guide/architecture.md ("Built with WebGPU in mind") |
+
 ## 2026-10-12 (in chat): the performance pass (CS-139)
 
 | # | The user | Status |

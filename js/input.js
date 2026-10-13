@@ -202,8 +202,8 @@ const Input = {
 const Settings = {
   DEFAULTS: {
     sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
-    dmgSize: 1, hudScale: 1, hudDamage: true, hudBeat: true, hudClear: true, uiSounds: true, hints: true, flashes: 1, inkFrames: true, killFinale: true, strainFx: true, motionFx: 1, grade: 0.5, parryGlow: 0, parryDarkVee: 0.5, parryDarkClyde: 0, grain: 0, shafts: 1, breakables: true, townLight: 1.2, townGlow: 1, townDestructionFx: 1, rubble: 900, classicSfx: true, bakeSfx: true, silentMutes: false, muteAway: true, sfxSpace: 0.3, hero: 'vee', clothSim: true, shaderBurn: true, bodies: 12, speckle: true, bodyMarks: 1, decals: 1, perfHud: false, skipIntro: false, newsAtLaunch: true, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
-    touchMode: 0, tScheme: 0, tSize: 1, tOpacity: 0.8, tLook: 1.15, tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true, tVibe: true, renderScale: 0, // touch (touch.js): tScheme 0 modern · 1 classic; renderScale 0 = auto
+    dmgSize: 1, hudScale: 1, hudDamage: true, hudBeat: true, hudClear: true, uiSounds: true, hints: true, flashes: 1, inkFrames: true, killFinale: true, strainFx: true, motionFx: 1, grade: 0.5, parryGlow: 0, parryDarkVee: 0.5, parryDarkClyde: 0, grain: 0, shafts: 1, breakables: true, townLight: 1.2, townGlow: 1, townDestructionFx: 1, rubble: 900, classicSfx: true, bakeSfx: true, silentMutes: false, muteAway: true, sfxSpace: 0.3, hero: 'vee', clothSim: true, shaderBurn: 'ask', workers: true, bodies: 12, speckle: true, bodyMarks: 1, decals: 1, perfHud: false, skipIntro: false, newsAtLaunch: true, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
+    touchMode: 0, tScheme: 0, tSize: 1, tOpacity: 0.8, tLook: 1.15, tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true, tVibe: true, gfxPreset: -1, resH: 4, dynRes: false, fpsCap: 0, aa: 2, bloomQ: 2, // the graphics settings (gfx.js; gfxPreset -1: not chosen yet, the first launch detects it; touch.js: tScheme 0 modern · 1 classic)
   },
   v: null,
   load() {
@@ -214,7 +214,7 @@ const Settings = {
     this.v = { ...this.DEFAULTS, ...saved };
   },
   get(k) { if (!this.v) this.load(); return k === 'perfHud' && !DEV_HOST ? false : this.v[k]; }, // (the performance overlay and F3 are the developer's: util.js DevGate)
-  set(k, val) { if (!this.v) this.load(); this.v[k] = val; store.set('settings_v1', this.v); },
+  set(k, val) { if (!this.v) this.load(); const was = typeof Gfx !== 'undefined' && Gfx.AB_KEYS.includes(k) && this.v[k] !== val ? Gfx.knobs() : null; this.v[k] = val; store.set('settings_v1', this.v); if (typeof Gfx !== 'undefined') { if (GFX_KEYS.includes(k)) Gfx.touched(); if (GFX_KEYS.includes(k) || k === 'resH' || k === 'dynRes') Gfx.apply(); if (was) Gfx.queueAB(was, Gfx.knobs()); } }, // (the graphics: Custom when a knob moves, applied at once, A and B drawn: gfx.js)
 };
 
 // ─── tuning (the user, 2026-09-29: "I need some tweaking pannel, like a place where I can assign how much weight G alots,

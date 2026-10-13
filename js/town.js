@@ -181,7 +181,8 @@ const TownArt = {
     const owned=new Set(this.mats);
     if(World.G)World.G.traverse(o=>{if(o.isInstancedMesh && owned.has(o.material))o.dispose();});
     Lit.items=Lit.items.filter(it=>!owned.has(it.o));
-    for(const m of this.mats)m.dispose();for(const t of this.textures)t.dispose();
+    for(const t of this.textures)t.dispose(); // (the materials aren't disposed, CS-139, 2026-10-13: that deleted their compiled shaders, so every district
+    // recompiled them on each visit, and the launch's shader burn couldn't keep them; three.js shares a program by key, so this keeps ~13, not one a visit)
     this.mats=[];this.textures=[];this.clocks=[];this.lights=[];this.minute=-1;TownStructure.clear();
   },
   material(key) {

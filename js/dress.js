@@ -1747,69 +1747,21 @@ class HeroFigure extends Figure {
   // through the air along its normal: the front of a trouser leg is pressed to the shin and the back billows, as running in wide
   // trousers does; a little drag along it; and a flap that runs round and down the cloth, growing with its speed (cloth.flap). The
   // shape is held only near the waist, so the rest moves)
+  // The cloth runs as a job (js/kernels.js KERNELS.cloth, the same Verlet as before, moved there unchanged; js/jobs.js, CS-139, 2026-10-13): this
+  // hands it the drawn shape and the leg's capsules and starts it (in a worker when the page is isolated, else at once, here); clothFinish,
+  // after the rest of the body is built, waits for it and draws it. Its memory is the jobs' (shared, so the worker writes it in place).
   clothStep(p, dt, caps, floorY) {
     const l = p.l, R = l.R, C = l.C, S = l.closed ? C - 1 : C, T = l.pos, cf = p.cloth, n = R * C * 3;
-    if (!p.cx) { p.cx = new Float32Array(n); p.cxp = new Float32Array(n); p.cn = new Float32Array(n); p.ct = 0; p.cw = new Float32Array(R); p.rv = new Float32Array(R * S); p.ra = new Float32Array(R * S); p.rb2 = new Float32Array(R * S); p.rc2 = new Float32Array(R * S); for (let i = 0; i < R; i++) p.cw[i] = cf.w(lerp(p.u0, p.u1, i / (R - 1))); }
-    const X = p.cx, Xp = p.cxp, W = p.cw, RV = p.rv, RA = p.ra, L3 = (a, b) => { const x = T[a] - T[b], y = T[a + 1] - T[b + 1], z = T[a + 2] - T[b + 2]; return Math.sqrt(x * x + y * y + z * z); };
-    const RB = p.rb2, RC = p.rc2, bend = cf.bend || 0;
-    for (let i = 0; i < R; i++) for (let j = 0; j < S; j++) { const k = (i * C + j) * 3; RA[i * S + j] = L3(k, (i * C + (j + 1) % S) * 3); RV[i * S + j] = i ? L3(k, k - C * 3) : 0; if (bend) { RB[i * S + j] = i > 1 ? L3(k, k - C * 6) : 0; RC[i * S + j] = L3(k, (i * C + (j + 2) % S) * 3); } } // the drawn lengths, once a frame (and two apart, for the bend)
-    if (!p.cwarm || Math.abs(X[0] - T[0]) + Math.abs(X[1] - T[1]) + Math.abs(X[2] - T[2]) > 1.5) { X.set(T); Xp.set(T); p.cwarm = true; }
+    if (!p.cx) { const F = (k) => Jobs.f32(k); p.cx = F(n); p.cxp = F(n); p.cn = F(n); p.cT = F(n); p.ccap = F(8 * 4); p.cst = Jobs.f64(1); p.cw = F(R); p.rv = F(R * S); p.ra = F(R * S); p.rb2 = F(R * S); p.rc2 = F(R * S); for (let i = 0; i < R; i++) p.cw[i] = cf.w(lerp(p.u0, p.u1, i / (R - 1))); p.cargs = null; }
     if (p.keepT) (p.tg || (p.tg = new Float32Array(n))).set(T); // (the drawn shape kept for a tool to measure the cloth against: cloth-motion.js)
-    const steps = Math.max(1, Math.min(4, Math.round(dt * 120))), h = dt / steps, g = 9.8 * (cf.grav ?? 1) * h * h, kd = Math.min(1, (cf.drag ?? 3) * h), ax = (World.wind || 0) * h, tether = cf.max ?? 0.2, shape = cf.shape ?? 0.03;
-    const dmp = 1 - (cf.damp ?? 0.002), air = cf.air || 0, kn = air * h * h, kt = air * 0.12 * h * h, fk = (cf.flap || 0) * h * h, wx = this.air[0], wz = this.air[1], N = p.cn;
-    for (let st = 0; st < steps; st++) {
-      if (air) { p.ct += h; this.clothNormals(X, N, R, C, S, l.closed); }
-      for (let i = 0; i < R; i++) { // integrate: the air (above), gravity, the drawn shape remembered near the top
-        const w = W[i], a = shape + (cf.hold ? (1 - w) ** 3 * cf.hold : (1 - w) * (1 - w) * 0.6);
-        for (let j = 0; j < C; j++) {
-          const k = (i * C + j) * 3;
-          if (w < 0.002) { Xp[k] = X[k] = T[k]; Xp[k + 1] = X[k + 1] = T[k + 1]; Xp[k + 2] = X[k + 2] = T[k + 2]; continue; }
-          let vx = X[k] - Xp[k], vy = X[k + 1] - Xp[k + 1], vz = X[k + 2] - Xp[k + 2];
-          if (air) {
-            const rx = vx / h - wx, ry = vy / h, rz = vz / h - wz, nx = N[k], ny = N[k + 1], nz = N[k + 2], vn = rx * nx + ry * ny + rz * nz, sp = Math.sqrt(rx * rx + ry * ry + rz * rz);
-            const f = -kn * vn + fk * sp * w * Math.sin(p.ct * 15 - j * 0.85 - i * 0.55), tx = rx - vn * nx, ty = ry - vn * ny, tz = rz - vn * nz;
-            vx += nx * f - tx * kt; vy += ny * f - ty * kt; vz += nz * f - tz * kt;
-          } else { vx += (ax - vx) * kd; vy -= vy * kd; vz -= vz * kd; }
-          Xp[k] = X[k]; Xp[k + 1] = X[k + 1]; Xp[k + 2] = X[k + 2];
-          X[k] += vx * dmp + (T[k] - X[k]) * a; X[k + 1] += vy * dmp - g * w + (T[k + 1] - X[k + 1]) * a; X[k + 2] += vz * dmp + (T[k + 2] - X[k + 2]) * a;
-        }
-      }
-      for (let it = 0; it < 2; it++) {
-        for (let i = 1; i < R; i++) { const wa = W[i - 1], wb = W[i]; if (wa + wb < 0.004) continue; for (let j = 0; j < S; j++) this.dist(X, ((i - 1) * C + j) * 3, (i * C + j) * 3, RV[i * S + j], wa, wb); } // down the garment
-        for (let i = 0; i < R; i++) { const w = W[i]; if (w < 0.002) continue; for (let j = 0; j < S; j++) this.dist(X, (i * C + j) * 3, (i * C + (j + 1) % S) * 3, RA[i * S + j], w, w); } // round it
-        // (cloth.bend, 2026-10-06, night: points two apart held part of the way to their drawn distance, down it and round it, so it folds in
-        // soft waves; free, it buckled into crumples whose insides caught the rim as specks)
-        if (bend) { for (let i = 2; i < R; i++) { const wa = W[i - 2] * bend, wb = W[i] * bend; if (wa + wb < 0.004) continue; for (let j = 0; j < S; j++) this.dist(X, ((i - 2) * C + j) * 3, (i * C + j) * 3, RB[i * S + j], wa, wb); }
-          for (let i = 0; i < R; i++) { const w = W[i] * bend * (cf.bendU ?? 1); if (w < 0.002) continue; for (let j = 0; j < S; j++) this.dist(X, (i * C + j) * 3, (i * C + (j + 2) % S) * 3, RC[i * S + j], w, w); } }
-        for (let i = 0; i < R; i++) { // the leg inside it, the floor, the tether
-          const w = W[i]; if (w < 0.002) continue; const mx = tether * w;
-          for (let j = 0; j < S; j++) {
-            const k = (i * C + j) * 3; for (const c of caps) this.pushOut(X, k, c); if (X[k + 1] < floorY) X[k + 1] = floorY;
-            const dx = X[k] - T[k], dy = X[k + 1] - T[k + 1], dz = X[k + 2] - T[k + 2], d2 = dx * dx + dy * dy + dz * dz; if (d2 > mx * mx) { const d = Math.sqrt(d2); const f = mx / d; X[k] = T[k] + dx * f; X[k + 1] = T[k + 1] + dy * f; X[k + 2] = T[k + 2] + dz * f; }
-          }
-        }
-      }
-    }
-    if (l.closed) for (let i = 0; i < R; i++) { const a = i * C * 3, b = (i * C + S) * 3; X[b] = X[a]; X[b + 1] = X[a + 1]; X[b + 2] = X[a + 2]; }
-    T.set(X); // the loft draws the cloth
+    p.cT.set(T); let nc = 0; for (const c of caps) { if (nc >= 4) break; p.ccap.set(c, nc * 8); nc++; }
+    const a = p.cargs || (p.cargs = { R, C, S, closed: l.closed, X: p.cx, Xp: p.cxp, N: p.cn, W: p.cw, RV: p.rv, RA: p.ra, RB: p.rb2, RC: p.rc2, T: p.cT, caps: p.ccap, st: p.cst });
+    a.ncaps = nc; a.floorY = floorY; a.dt = dt; a.warm = !!p.cwarm; a.wind = World.wind || 0; a.airX = this.air[0]; a.airZ = this.air[1];
+    a.grav = cf.grav ?? 1; a.drag = cf.drag ?? 3; a.max = cf.max ?? 0.2; a.shape = cf.shape ?? 0.03; a.damp = cf.damp ?? 0.002; a.air = cf.air || 0; a.flap = cf.flap || 0; a.hold = cf.hold || 0; a.bend = cf.bend || 0; a.bendU = cf.bendU ?? 1;
+    p.cwarm = true; p.job = Jobs.run('cloth', a); return true;
   }
-  // the cloth's normal at each particle, from its neighbours round the ring and down the garment (only its line matters to the air)
-  clothNormals(X, N, R, C, S, closed) {
-    for (let i = 0; i < R; i++) {
-      const im = Math.max(0, i - 1) * C, ip = Math.min(R - 1, i + 1) * C;
-      for (let j = 0; j < C; j++) {
-        const k = (i * C + j) * 3; if (closed && j === S) { N[k] = N[i * C * 3]; N[k + 1] = N[i * C * 3 + 1]; N[k + 2] = N[i * C * 3 + 2]; continue; }
-        const jm = closed ? (j + S - 1) % S : Math.max(0, j - 1), jp = closed ? (j + 1) % S : Math.min(C - 1, j + 1), a = (i * C + jm) * 3, b = (i * C + jp) * 3, c = (im + j) * 3, d = (ip + j) * 3;
-        const ux = X[b] - X[a], uy = X[b + 1] - X[a + 1], uz = X[b + 2] - X[a + 2], vx = X[d] - X[c], vy = X[d + 1] - X[c + 1], vz = X[d + 2] - X[c + 2];
-        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, L = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; N[k] = nx / L; N[k + 1] = ny / L; N[k + 2] = nz / L;
-      }
-    }
-  }
-  dist(X, a, b, rest, wa, wb) { // two particles at their drawn distance (the inverse masses wa, wb: a pinned one doesn't move)
-    const dx = X[b] - X[a], dy = X[b + 1] - X[a + 1], dz = X[b + 2] - X[a + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, c = (d - rest) / (d * (wa + wb));
-    X[a] += dx * c * wa; X[a + 1] += dy * c * wa; X[a + 2] += dz * c * wa; X[b] -= dx * c * wb; X[b + 1] -= dy * c * wb; X[b + 2] -= dz * c * wb;
-  }
-  pushOut(X, k, c) { // out of a tapered capsule (a bone and its flesh): [ax, ay, az, bx, by, bz, ra, rb]
+  clothFinish(p) { Jobs.join(p.job); p.job = -1; p.l.pos.set(p.cx); p.l.commit(); } // (the loft draws the cloth)
+  pushOut(X, k, c) { // out of a tapered capsule (a bone and its flesh): [ax, ay, az, bx, by, bz, ra, rb] (the ropes' points use it: below; the cloth has its own in its kernel)
     const abx = c[3] - c[0], aby = c[4] - c[1], abz = c[5] - c[2], t = clamp01(((X[k] - c[0]) * abx + (X[k + 1] - c[1]) * aby + (X[k + 2] - c[2]) * abz) / (abx * abx + aby * aby + abz * abz || 1e-9));
     const qx = c[0] + abx * t, qy = c[1] + aby * t, qz = c[2] + abz * t, dx = X[k] - qx, dy = X[k + 1] - qy, dz = X[k + 2] - qz, d2 = dx * dx + dy * dy + dz * dz, r = c[6] + (c[7] - c[6]) * t;
     if (d2 < r * r && d2 > 1e-12) { const f = r / Math.sqrt(d2); X[k] = qx + dx * f; X[k + 1] = qy + dy * f; X[k + 2] = qz + dz * f; }
@@ -1877,11 +1829,11 @@ class HeroFigure extends Figure {
           const fl = p.flare ? 1 + p.flare * sk * sstep(0.5, 1, u) : 1, rip = p.flare ? 0.02 * (0.3 + sk) * w : 0, flut = p.flutter ? p.flutter * sk : 0;
           p.l.ring(i, C, X, Tn, Z, (th) => { const r = p.r(u, th) * s * fl * (1 + rip * Math.sin(th * 3 - tt * 13 + u * 7) + flut * Math.sin(tt * 30 + th * 5)); _LV[0] = Math.cos(th) * r; _LV[1] = 0; _LV[2] = Math.sin(th) * r; return _LV; });
         }
-        if (p.cloth && p.caps) { if (Settings.get('clothSim') !== false) this.clothStep(p, dt, this.clothCaps(p, J, s), ent.y + 0.006); else p.cx = null; } // (Settings → Cloth that moves: rule 10)
+        if (p.cloth && p.caps) { if (Settings.get('clothSim') !== false) (this._cloth || (this._cloth = [])).push(p), this.clothStep(p, dt, this.clothCaps(p, J, s), ent.y + 0.006); else p.cx = null; } // (Settings → Cloth that moves: rule 10)
         else if (p.cloth) { const L = p.ch === 'legR', a = L ? J.hpR : J.hpL, k = L ? J.knR : J.knL, f = L ? J.ftR : J.ftL, cp = p.cp0 || (p.cp0 = [new Float32Array(8), new Float32Array(8)]);
           cp[0].set([a.x, a.y, a.z, k.x, k.y, k.z, 0.084 * s, 0.062 * s]); cp[1].set([k.x, k.y, k.z, f.x, f.y + 0.03 * s, f.z, 0.06 * s, 0.047 * s]); // the leg inside it: thigh, knee, calf
-          this.clothStep(p, dt, cp, ent.y + 0.006); }
-        p.l.commit();
+          (this._cloth || (this._cloth = [])).push(p); this.clothStep(p, dt, cp, ent.y + 0.006); }
+        if (!(this._cloth && this._cloth[this._cloth.length - 1] === p)) p.l.commit(); // (a cloth part is drawn when its job is joined, below)
       } else if (p.k === 'skin') {
         // the one skin: its rings' frames now (the neck's, and the move itself, wait for the neck below)
         this.skin.torso(torsoFrame, C, Tn, X, Z); this.skin.limbs(this.chains, torsoFrame, C, Tn, X, Z, Rp, Up);
@@ -1921,6 +1873,7 @@ class HeroFigure extends Figure {
         p.studs.forEach((m, i) => { m.position.copy(p.m.position).addScaledVector(Tn, (0.045 - i * 0.045) * s).addScaledVector(Z, 0.008 * s); m.scale.setScalar(s); });
       }
     }
+    if (this._cloth && this._cloth.length) { for (const p of this._cloth) this.clothFinish(p); this._cloth.length = 0; } // the cloth jobs, joined after the rest of the body was built (they ran meanwhile)
     for (const p of this.parts) if (p.sim) p.warm = true;
     // (in the suits the afterimages and the blur take the suit's own girths, from the body's: the clothes' were up to three times a
     // suited limb's, and stood off it as translucent blocks, 2026-10-06)

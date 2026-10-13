@@ -289,13 +289,17 @@ const Menu = {
     range('tlook', 'tLook', (v) => `×${v.toFixed(2)}`);
     range('tparry', 'tParry', (v) => ['OFF', 'WIDER TIMING', 'AUTOMATIC'][v]);
     check('tcam', 'tCamera'); check('tlock', 'tLock'); check('tsprint', 'tSprint'); check('tgrap', 'tGrapple');
-    range('rscale', 'renderScale', (v) => (v <= 0 ? 'AUTO' : `${Math.round(v * 100)}%`), (v) => { Settings.set('renderScale', v); tApply(); });
+    // the graphics settings (gfx.js, CS-139): a preset, then every knob by hand (moving one makes the preset Custom)
+    range('gpreset', 'gfxPreset', (v) => ['LOW', 'MEDIUM', 'HIGH', 'ULTRA', 'CUSTOM'][v] || 'CUSTOM', (v) => { if (v < 4) Gfx.applyPreset(v); else Settings.set('gfxPreset', 4); });
+    range('resh', 'resH', (v) => RES_NAMES[v] + (RES_H[v] && RES_H[v] > (window.innerHeight || 0) * (window.devicePixelRatio || 1) ? ' (SCREEN)' : ''), (v) => { Settings.set('resH', v); Gfx.applyRes(); });
+    check('dynres', 'dynRes'); range('fpscap', 'fpsCap', (v) => (FPS_CAPS[v] ? `${FPS_CAPS[v]} FPS` : 'OFF'));
+    range('aa', 'aa', (v) => ['OFF', 'MSAA 2×', 'MSAA 4×'][v]); range('bloomq', 'bloomQ', (v) => ['OFF', 'HALF RES', 'FULL RES'][v]);
     range('vol', 'volume', (v) => `${Math.round(v * 100)}%`, (v) => Sound.setVolume(v));
     range('shake', 'shake', pct);
     range('rain', 'rain', (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`), (v) => { Settings.set('rain', v); Sound.setAmbience(v); });
     range('fov', 'fov', (v) => `${Math.round(v)}°`);
     range('camd', 'camDist', (v) => `×${v.toFixed(2)}`);
-    check('soft', 'softLock'); check('cine', 'cinematic'); check('clothsim', 'clothSim'); check('burn', 'shaderBurn');
+    check('soft', 'softLock'); check('cine', 'cinematic'); check('clothsim', 'clothSim'); { const b = $('s-burn'); b.checked = Settings.get('shaderBurn') === true; b.addEventListener('change', () => { Settings.set('shaderBurn', b.checked); Gfx.burnLabel(); if (b.checked && Game.state === 'title') Gfx.burn().catch((e) => console.error('shader burn', e)); }); this.syncers.push(() => { b.checked = Settings.get('shaderBurn') === true; Gfx.burnLabel(); }); } // (the shader burn: true, false, or 'ask' until the first launch's question is answered) check('workers', 'workers');
     range('pvol', 'partnerVol', (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`));
     check('inv', 'invertY'); check('one', 'oneHit'); check('dmg', 'dmgNumbers');
     check('ff', 'friendlyFire'); $('s-ff').addEventListener('change', () => CoopUI.syncFF());

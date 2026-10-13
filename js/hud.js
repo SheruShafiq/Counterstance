@@ -28,7 +28,7 @@ const Perf = {
       `${(1000 / avg).toFixed(0)} FPS · ${avg.toFixed(1)} ms avg · ${p95.toFixed(1)} p95 · ${worst.toFixed(1)} worst${(() => { const n = a.filter((v) => v > 50).length; return n ? ` · ${n} stall${n > 1 ? 's' : ''} over 50 ms` : ''; })()}`,
       `${this.calls} draw calls · ${(this.tris / 1000).toFixed(0)}k triangles`,
       `${inf.memory.geometries} geometries · ${inf.memory.textures} textures · ${inf.programs ? inf.programs.length : '?'} shaders`,
-      `render scale ${pr.toFixed(2)}${typeof Touch !== 'undefined' && Touch.on ? ` · auto ${(Touch.dynScale ?? 1).toFixed(2)}` : ''} · ${this.steps} sim steps`,
+      `render ${R.renderer.domElement.width}×${R.renderer.domElement.height} (pixel ratio ${pr.toFixed(2)}${Settings.get('dynRes') ? ` · dynamic ${Gfx.dyn.toFixed(2)}` : ''}) · ${this.steps} sim steps`,
     ];
     // what the browser says sound adds after the picture (the motion manual: "audio needs its own timeline"; for CS-056's
     // calibration). Bluetooth headphones show up here as a big output figure. Safari may not report outputLatency (0).

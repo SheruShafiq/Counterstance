@@ -1205,7 +1205,7 @@ check('campaign', () => {
   Campaign.start(cp); __run(0.1); if (Campaign.place !== 'home') bad.push('continue');
   const t = Campaign.clock; Game.pause(); __run(1); if (Campaign.clock !== t || !Campaign.el.hidden) bad.push('pause clock/HUD');
   Game.startPlayground(9); __run(0.1); if (!World.sky.visible || !World.rain.visible || !Campaign.el.hidden) bad.push('mode cleanup');
-  const perf = Settings.get('perfHud'), touch = Settings.get('touchMode'); Settings.set('perfHud',true); Settings.set('touchMode',1); Touch.dynScale=null; Touch.apply(); __run(0.05); Settings.set('perfHud',perf); Settings.set('touchMode',touch); Touch.apply();
+  const perf = Settings.get('perfHud'), touch = Settings.get('touchMode'); Settings.set('perfHud',true); Settings.set('touchMode',1); Touch.apply(); __run(0.05); Settings.set('perfHud',perf); Settings.set('touchMode',touch); Touch.apply();
   store.set(Campaign.SAVE, previous);
   return { ok: !bad.length, detail: bad.length ? bad.join(', ') : `${out.length} districts · 14 enemies · two waves · home · retry/continue · exploration preserves save · pause/cleanup` };
 });
@@ -1389,4 +1389,26 @@ check('public', () => {
   if (back.length) bad.push('still hidden on the dev host: ' + back.join(', '));
   Game.toTitle(); __run(0.2);
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : `${DEV.length} tools and ${ROWS.length} settings hidden, none offered, \` and F3 dead, no overlay, Explore no sandbox; all back on the dev host${errsOut()}` };
+});
+
+// ── The worker threads (CS-139, 2026-10-13: js/jobs.js, js/kernels.js): the page is isolated (the dev servers and vercel.json send COOP/COEP),
+// the workers start, and a job a worker does gives exactly what the main thread gives. Each frame of a fight with both heroes' cloth, the
+// same cloth step is run on copies here (the kernel inline) and in a worker on the real arrays, and the two must match bit for bit ──
+check('jobs', () => {
+  Jobs.broken = false; // (an earlier check on a starved machine may have turned the workers off: this one measures them)
+  const iso = !!self.crossOriginIsolated, n = Jobs.workers.length, bad = []; let frames = 0, compared = 0, inWorker = 0;
+  if (!iso) return { ok: false, detail: 'the page is not cross-origin isolated (COOP/COEP headers missing): workers would run nothing' };
+  if (!n) return { ok: false, detail: 'no worker threads started' };
+  for (const hero of ['vee', 'clyde']) {
+    const P = fresh(); Player.setHero(hero, true); __run(0.3);
+    const parts = Player.fig.parts.filter((p) => p.cloth); if (!parts.length) continue;
+    // wrap the cloth step: before the real (worker) job, the same step on copies, inline
+    const F = Player.fig, fin = F.clothFinish, run0 = Jobs.run, ref = new Map();
+    Jobs.run = ((run) => function (name, args) { if (name === 'cloth') { const c = {}; for (const k in args) c[k] = ArrayBuffer.isView(args[k]) ? args[k].slice() : args[k]; ref.set(args.X, c); } const h = run.call(this, name, args); if (h >= 0) inWorker++; return h; })(Jobs.run);
+    F.clothFinish = function (p) { const c = ref.get(p.cx); Jobs.join(p.job); if (c) { KERNELS.cloth(c); compared++; for (let i = 0; i < c.X.length; i++) if (c.X[i] !== p.cx[i]) { bad.push(`${hero} frame ${frames} index ${i}`); break; } } p.job = -1; p.l.pos.set(p.cx); p.l.commit(); };
+    hold('KeyW', true); __run(1.2, () => { frames++; }); hold('KeyW', false); __run(0.5, () => { frames++; });
+    F.clothFinish = fin; Jobs.run = run0;
+  }
+  Player.setHero('vee', true); // (the next check expects the hero the checks start with)
+  return { ok: !bad.length && compared > 0 && inWorker > 0, detail: bad.length ? `worker and main thread differ: ${bad.slice(0, 3).join(', ')}` : `${n} workers · ${compared} cloth steps, ${inWorker} of them in a worker, each equal to the main thread's bit for bit` };
 });

@@ -10,11 +10,14 @@
 - [ ] **New buttons:** Clyde's Kick (a tap kicks, beside a prop a hold lifts it); a skip button top right during the prologue's memories; the title says Tap to start.
 - [ ] **What's New** is gone from counterstance.vercel.app (and its pause row and setting); on localhost it's as before.
 
-## The performance pass, part 1: the shader burn, the town and the particles (2026-10-13; CS-139, js/gfx.js)
+## The performance pass: shaders at launch, Settings → Graphics, A/B, worker threads (2026-10-13; CS-139, js/gfx.js, js/jobs.js)
+<!-- go: settings -->
 
-- [ ] **No freeze on the first fight:** start the Playground, Arcade or Explore: a short "Preparing shaders" line, then the fight starts smooth (the first frame was ~4 s on a cold browser, 206 ms on a warm one; now ~26 ms). Settings → Performance → Prepare shaders turns it off to compare.
-- [ ] **Still left mid-play (5 of 66):** the first ronin, the first gunner, the first Release and Clyde's first appearance may still hitch once. Tell me if any do.
-- [ ] **Nothing looks different:** the particles, the town's signs and the decals should look exactly as before (only how they reach the GPU changed).
+- [ ] **The question, once:** on the first launch the title asks "Prepare shaders at launch?" with what each answer costs. Yes: at every launch, behind the title, every shader the dojo, the town's ten districts, both heroes and every enemy need is compiled (0.3-0.8 s on the M4; never before a fight). No: the row in Settings → Graphics reads "⚠ off: hitches the first time things appear".
+- [ ] **No first-use freezes:** with it on, start the Playground and every Explore district: nothing should hitch the first time (measured: 0 new shaders entering a district, 1 in the dojo).
+- [ ] **Settings → Graphics:** a preset (Low/Medium/High/Ultra; moving any knob makes it Custom), Resolution (540p-2160p or Native: 1440p is what the laptop drew before; on the 5K it now draws 2560×1440, not 3840×2160), Dynamic resolution (off), a Frame-rate cap, Antialiasing, Bloom, Worker threads. The first launch picked High and 1440p on the M4; the iPhone draws 720p fixed (no more automatic resolution).
+- [ ] **A and B:** pause in a fight, Settings → Graphics, change Resolution, Antialiasing, Bloom, Cloth or the preset: the top shows the paused frame before and after, zoomed on your hero; move the mouse across it to wipe. Each side's frame time is under it ("about the same" inside the noise); **Measure every option** writes every choice's cost under its row.
+- [ ] **Worker threads:** the heroes' trousers' cloth is worked out on other cores now (on by default). It must look and move exactly as before (checked: the same vertices, bit for bit); in co-op too.
 
 ## The reviews' fixes: What's New closes, an honest F3, a build id (2026-10-12)
 

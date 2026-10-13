@@ -120,13 +120,7 @@ const Touch = {
     store.set('tSchemeChosen', 1); this.apply(); if (this.syncRows) this.syncRows();
     if (typeof Menu !== 'undefined' && Menu.syncSettings) Menu.syncSettings();
   },
-  dynScale: null, perf: { t: 0, n: 0 },
-  applyScale() {
-    if (!R.renderer) return;
-    const set = Settings.get('renderScale'), q = set > 0 ? set : this.on ? (this.dynScale ?? 0.85) : 1; // phones: as sharp as the frames allow
-    const pr = Math.min(window.devicePixelRatio || 1, this.on ? 2 : 1.5) * q;
-    if (Math.abs(R.renderer.getPixelRatio() - pr) > 0.01) { R.renderer.setPixelRatio(pr); if (R.composer && R.composer.setPixelRatio) R.composer.setPixelRatio(pr); R.resize(); }
-  },
+  applyScale() { Gfx.applyRes(); }, // the resolution is the graphics settings' now, the same on every device (gfx.js, 2026-10-13: the phone's auto scaling off, "Switch auto resolution on phone to off as well")
   refreshHint() {
     const h = document.getElementById('t-fs'); if (!h) return;
     h.hidden = !(this.on && !this.standalone() && !(document.fullscreenElement || document.webkitFullscreenElement));
@@ -519,16 +513,6 @@ const Touch = {
         b.style.setProperty('--acc', `var(--${{ revive: 'alert', finish: 'weight', dive: 'main', slide: 'ink', stand: 'ink', grapple: 'main' }[k]})`);
       }
       this.btn.context.classList.toggle('dim', k === 'grapple' && (P.grappleCharge <= 0 || P.state === 'grapple'));
-    }
-    // performance: when frames run long on a phone, fewer pixels, until they don't (auto only)
-    if (Settings.get('renderScale') <= 0) {
-      const pf = this.perf; pf.t += dt; pf.n++;
-      if (pf.t >= 2) {
-        const avg = pf.t / pf.n; pf.t = 0; pf.n = 0;
-        const cur = this.dynScale ?? 0.85; pf.hold = Math.max(0, (pf.hold || 0) - 2);
-        if (avg > 0.024 && cur > 0.46) { this.dynScale = Math.max(0.45, cur - 0.08); pf.hold = 12; this.applyScale(); } // slow: fewer pixels, and no climbing back for a while
-        else if (avg < 0.019 && !pf.hold && cur < 1) { this.dynScale = Math.min(1, cur + 0.05); this.applyScale(); } // holding the frame: sharper. These are 60 Hz numbers (24 and 19 ms); the phone runs at 120 (QUESTIONS 141), so this only reacts once a frame averages 24 ms, about 42 fps: retune from the F3 overlay's raw numbers on the phone (CS-139), not from a desk
-      }
     }
   },
   threat() { // a blow on its way to you (the same read as the glint, made louder)

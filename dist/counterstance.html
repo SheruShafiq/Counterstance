@@ -503,10 +503,16 @@
       <div class="set"><label for="s-tlock">Lock on when you attack</label><div class="ctl"><input type="checkbox" id="s-tlock"></div></div>
       <div class="set"><label for="s-tsprint">Sprint at full tilt</label><div class="ctl"><input type="checkbox" id="s-tsprint"></div></div>
       <div class="set"><label for="s-tgrap">One-tap grapple</label><div class="ctl"><input type="checkbox" id="s-tgrap"></div><p class="d">Tap Hook and it bites the best thing ahead (an enemy, your partner, a ledge). Off: hold to aim with the view.</p></div>
-      <h4 class="sgrp">Performance</h4>
-      <div class="set"><label for="s-rscale">Render resolution</label><div class="ctl"><input type="range" id="s-rscale" min="0" max="1" step="0.05"><output id="o-rscale"></output></div><p class="d">Lower for smoother frames on a phone. Auto: phones start sharp (up to 2× pixels, with antialiasing) and step down only if frames run long.</p></div>
+      <h4 class="sgrp">Graphics</h4>
+      <div class="set"><label for="s-gpreset">Graphics preset</label><div class="ctl"><input type="range" id="s-gpreset" min="0" max="4" step="1"><output id="o-gpreset"></output></div><p class="d">Sets antialiasing, bloom, moving cloth, and how many bodies, how much rubble and how many marks stay. Picked once from this device the first time the game runs; nothing changes by itself after that. Move any of them and it reads Custom.</p></div>
+      <div class="set"><label for="s-resh">Resolution</label><div class="ctl"><input type="range" id="s-resh" min="0" max="7" step="1"><output id="o-resh"></output></div><p class="d">How many lines the 3D is drawn with, whatever the screen: the same picture on a laptop and a 5K monitor. Native: the screen's own. Fewer lines, smoother frames (a 5K monitor at Native costs about six times 1440p).</p></div>
+      <div class="set"><label for="s-dynres">Dynamic resolution</label><div class="ctl"><input type="checkbox" id="s-dynres"></div><p class="d">Off (the default): the resolution stays what you set. On: it drops while frames run long (down to half) and climbs back while they hold the frame-rate cap (60 if there's none).</p></div>
+      <div class="set"><label for="s-fpscap">Frame-rate cap</label><div class="ctl"><input type="range" id="s-fpscap" min="0" max="4" step="1"><output id="o-fpscap"></output></div><p class="d">Off: as fast as the display. A cap keeps the frames even and the machine cooler. (V-sync and true fullscreen aren't a browser's to give: the desktop app, later.)</p></div>
+      <div class="set"><label for="s-aa">Antialiasing</label><div class="ctl"><input type="range" id="s-aa" min="0" max="2" step="1"><output id="o-aa"></output></div><p class="d">Smooths the edges of the 3D. MSAA 4× (High) is the game as it was; 2× costs about half as much; Off is jagged but the cheapest on a big screen.</p></div>
+      <div class="set"><label for="s-bloomq">Bloom</label><div class="ctl"><input type="range" id="s-bloomq" min="0" max="2" step="1"><output id="o-bloomq"></output></div><p class="d">The glow round bright light (the sparks, the blade, the lamps). Full is the game as it was; Half is softer and cheaper; Off loses the glow (most of the look).</p></div>
       <div class="set"><label for="s-clothsim">Cloth that moves</label><div class="ctl"><input type="checkbox" id="s-clothsim"></div><p class="d">The heroes' trousers move in the air and settle (about a third of a millisecond a frame for each hero on a Mac). Off: they follow the legs as drawn, for a slower phone.</p></div>
-      <div class="set"><label for="s-burn">Prepare shaders</label><div class="ctl"><input type="checkbox" id="s-burn"></div><p class="d">On (the default): when a fight or the town starts, every shader it needs is prepared first, behind a moment of "Preparing shaders", so nothing freezes the first time it's drawn. Off: shaders are prepared the first time they're needed, mid-play.</p></div>
+      <div class="set"><label for="s-workers">Worker threads</label><div class="ctl"><input type="checkbox" id="s-workers"></div><p class="d">On (the default): work that can run beside the game (the heroes' cloth, more to come) runs on other cores while the frame is built. Needs the page isolated (the live site and the dev servers are); where it isn't, the same work runs on the main thread as before. Off: everything on the main thread.</p></div>
+      <div class="set"><label for="s-burn">Prepare shaders at launch</label><div class="ctl"><input type="checkbox" id="s-burn"></div><p class="d">On: at each launch, behind the title, every shader the dojo, the town, both heroes and every enemy need is compiled (a few seconds; on some browsers the title may stutter meanwhile), so fights and new places start without a hitch. Off: nothing at launch, but the first time each thing appears in play the game can freeze for a moment (a fraction of a second on a Mac, up to a few seconds on a phone or a fresh browser). Asked once at the first launch.</p></div>
       <div class="set" data-dev><label for="s-bake">Cached sounds</label><div class="ctl"><input type="checkbox" id="s-bake"></div><p class="d">On (the default): sounds that come many times a second (gunfire, impacts, breaking things) are rendered once in a few takes and replayed, so a storm of them can't overload the audio and cut it out. Off: every one made live, as before.</p></div>
       <div class="set" data-dev><label for="s-perfhud">Performance overlay</label><div class="ctl"><input type="checkbox" id="s-perfhud"></div><p class="d">Frame time, draw calls, triangles and render scale in the top left. F3 toggles it.</p></div>
       <h4 class="sgrp">Co-op</h4>
@@ -4709,8 +4715,8 @@ const Input = {
 const Settings = {
   DEFAULTS: {
     sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
-    dmgSize: 1, hudScale: 1, hudDamage: true, hudBeat: true, hudClear: true, uiSounds: true, hints: true, flashes: 1, inkFrames: true, killFinale: true, strainFx: true, motionFx: 1, grade: 0.5, parryGlow: 0, parryDarkVee: 0.5, parryDarkClyde: 0, grain: 0, shafts: 1, breakables: true, townLight: 1.2, townGlow: 1, townDestructionFx: 1, rubble: 900, classicSfx: true, bakeSfx: true, silentMutes: false, muteAway: true, sfxSpace: 0.3, hero: 'vee', clothSim: true, shaderBurn: true, bodies: 12, speckle: true, bodyMarks: 1, decals: 1, perfHud: false, skipIntro: false, newsAtLaunch: true, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
-    touchMode: 0, tScheme: 0, tSize: 1, tOpacity: 0.8, tLook: 1.15, tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true, tVibe: true, renderScale: 0, // touch (touch.js): tScheme 0 modern · 1 classic; renderScale 0 = auto
+    dmgSize: 1, hudScale: 1, hudDamage: true, hudBeat: true, hudClear: true, uiSounds: true, hints: true, flashes: 1, inkFrames: true, killFinale: true, strainFx: true, motionFx: 1, grade: 0.5, parryGlow: 0, parryDarkVee: 0.5, parryDarkClyde: 0, grain: 0, shafts: 1, breakables: true, townLight: 1.2, townGlow: 1, townDestructionFx: 1, rubble: 900, classicSfx: true, bakeSfx: true, silentMutes: false, muteAway: true, sfxSpace: 0.3, hero: 'vee', clothSim: true, shaderBurn: 'ask', workers: true, bodies: 12, speckle: true, bodyMarks: 1, decals: 1, perfHud: false, skipIntro: false, newsAtLaunch: true, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
+    touchMode: 0, tScheme: 0, tSize: 1, tOpacity: 0.8, tLook: 1.15, tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true, tVibe: true, gfxPreset: -1, resH: 4, dynRes: false, fpsCap: 0, aa: 2, bloomQ: 2, // the graphics settings (gfx.js; gfxPreset -1: not chosen yet, the first launch detects it; touch.js: tScheme 0 modern · 1 classic)
   },
   v: null,
   load() {
@@ -4721,7 +4727,7 @@ const Settings = {
     this.v = { ...this.DEFAULTS, ...saved };
   },
   get(k) { if (!this.v) this.load(); return k === 'perfHud' && !DEV_HOST ? false : this.v[k]; }, // (the performance overlay and F3 are the developer's: util.js DevGate)
-  set(k, val) { if (!this.v) this.load(); this.v[k] = val; store.set('settings_v1', this.v); },
+  set(k, val) { if (!this.v) this.load(); const was = typeof Gfx !== 'undefined' && Gfx.AB_KEYS.includes(k) && this.v[k] !== val ? Gfx.knobs() : null; this.v[k] = val; store.set('settings_v1', this.v); if (typeof Gfx !== 'undefined') { if (GFX_KEYS.includes(k)) Gfx.touched(); if (GFX_KEYS.includes(k) || k === 'resH' || k === 'dynRes') Gfx.apply(); if (was) Gfx.queueAB(was, Gfx.knobs()); } }, // (the graphics: Custom when a knob moves, applied at once, A and B drawn: gfx.js)
 };
 
 // ─── tuning (the user, 2026-09-29: "I need some tweaking pannel, like a place where I can assign how much weight G alots,
@@ -4758,6 +4764,142 @@ const Tune = {
   get(k) { if (!this.v) this.load(); return this.v[k]; },
   set(k, val) { if (!this.v) this.load(); this.v[k] = val; store.set('tune_v1', this.v); },
   reset() { this.v = { ...this.DEFAULTS }; store.set('tune_v1', this.v); },
+};
+
+// ── js/kernels.js ──
+
+// ─── Kernels: the work a worker can do (CS-139, 2026-10-13; js/jobs.js runs them) ───────────────────────────────────────────────────────
+// The user: "get the worker up and working, and don't just build it for one isolated case but as a reusable system that we can easily scale
+// with as many things as we feel like". A kernel is plain math on numbers and typed arrays: KERNELS.name = function name(a) { ... }. The same
+// function runs on the main thread (no workers, or a job too small to send) or in a worker (Jobs builds each worker from these functions'
+// own source), so the result is the same either way. The rules that make that true:
+//   · self-contained: nothing from outside but its argument a and Math (no THREE, no Settings, no game state; helpers go inside it);
+//   · it writes only into arrays it was given; the arrays a worker writes must be Jobs.f32 / Jobs.i32 (shared memory when isolated);
+//   · a kernel returns nothing for Jobs.run (it fills arrays), and a value (cloned back) for Jobs.async.
+// A new job: add a kernel here, then Jobs.run('name', args) where the work was. Nothing else to wire.
+self.KERNELS = self.KERNELS || {};
+
+// The cloth (the heroes' trousers, dress.js; was Fig.clothStep, moved here unchanged). A Verlet garment: integrate (the air, gravity, the
+// drawn shape remembered near the top), then twice: distances down and round it (and two apart for the bend), out of the leg's capsules,
+// above the floor, within its tether of the drawn shape. a: { R, C, S, closed, X, Xp, N, W, RV, RA, RB, RC, T (the drawn shape this frame),
+// caps (8 floats a capsule), ncaps, floorY, dt, st (Float64Array [ct]: its flutter clock), warm, the cloth's numbers, wind, airX, airZ }
+KERNELS.cloth = function cloth(a) {
+  const R = a.R, C = a.C, S = a.S, T = a.T, X = a.X, Xp = a.Xp, W = a.W, RV = a.RV, RA = a.RA, RB = a.RB, RC = a.RC, N = a.N, caps = a.caps, nc = a.ncaps, bend = a.bend;
+  const L3 = (p, q) => { const x = T[p] - T[q], y = T[p + 1] - T[q + 1], z = T[p + 2] - T[q + 2]; return Math.sqrt(x * x + y * y + z * z); };
+  const dist = (p, q, rest, wa, wb) => { // two particles at their drawn distance (the inverse masses wa, wb: a pinned one doesn't move)
+    const dx = X[q] - X[p], dy = X[q + 1] - X[p + 1], dz = X[q + 2] - X[p + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, c = (d - rest) / (d * (wa + wb));
+    X[p] += dx * c * wa; X[p + 1] += dy * c * wa; X[p + 2] += dz * c * wa; X[q] -= dx * c * wb; X[q + 1] -= dy * c * wb; X[q + 2] -= dz * c * wb;
+  };
+  const pushOut = (k, o) => { // out of a tapered capsule (a bone and its flesh): caps[o..o+7] = ax, ay, az, bx, by, bz, ra, rb
+    const abx = caps[o + 3] - caps[o], aby = caps[o + 4] - caps[o + 1], abz = caps[o + 5] - caps[o + 2], t = Math.min(1, Math.max(0, ((X[k] - caps[o]) * abx + (X[k + 1] - caps[o + 1]) * aby + (X[k + 2] - caps[o + 2]) * abz) / (abx * abx + aby * aby + abz * abz || 1e-9)));
+    const qx = caps[o] + abx * t, qy = caps[o + 1] + aby * t, qz = caps[o + 2] + abz * t, dx = X[k] - qx, dy = X[k + 1] - qy, dz = X[k + 2] - qz, d2 = dx * dx + dy * dy + dz * dz, r = caps[o + 6] + (caps[o + 7] - caps[o + 6]) * t;
+    if (d2 < r * r && d2 > 1e-12) { const f = r / Math.sqrt(d2); X[k] = qx + dx * f; X[k + 1] = qy + dy * f; X[k + 2] = qz + dz * f; }
+  };
+  const normals = () => { // the cloth's normal at each particle, from its neighbours round the ring and down the garment (only its line matters to the air)
+    for (let i = 0; i < R; i++) {
+      const im = Math.max(0, i - 1) * C, ip = Math.min(R - 1, i + 1) * C;
+      for (let j = 0; j < C; j++) {
+        const k = (i * C + j) * 3; if (a.closed && j === S) { N[k] = N[i * C * 3]; N[k + 1] = N[i * C * 3 + 1]; N[k + 2] = N[i * C * 3 + 2]; continue; }
+        const jm = a.closed ? (j + S - 1) % S : Math.max(0, j - 1), jp = a.closed ? (j + 1) % S : Math.min(C - 1, j + 1), p = (i * C + jm) * 3, q = (i * C + jp) * 3, c = (im + j) * 3, d = (ip + j) * 3;
+        const ux = X[q] - X[p], uy = X[q + 1] - X[p + 1], uz = X[q + 2] - X[p + 2], vx = X[d] - X[c], vy = X[d + 1] - X[c + 1], vz = X[d + 2] - X[c + 2];
+        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, L = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; N[k] = nx / L; N[k + 1] = ny / L; N[k + 2] = nz / L;
+      }
+    }
+  };
+  for (let i = 0; i < R; i++) for (let j = 0; j < S; j++) { const k = (i * C + j) * 3; RA[i * S + j] = L3(k, (i * C + (j + 1) % S) * 3); RV[i * S + j] = i ? L3(k, k - C * 3) : 0; if (bend) { RB[i * S + j] = i > 1 ? L3(k, k - C * 6) : 0; RC[i * S + j] = L3(k, (i * C + (j + 2) % S) * 3); } } // the drawn lengths, once a frame (and two apart, for the bend)
+  if (!a.warm || Math.abs(X[0] - T[0]) + Math.abs(X[1] - T[1]) + Math.abs(X[2] - T[2]) > 1.5) { X.set(T); Xp.set(T); }
+  const dt = a.dt, steps = Math.max(1, Math.min(4, Math.round(dt * 120))), h = dt / steps, g = 9.8 * a.grav * h * h, kd = Math.min(1, a.drag * h), ax = a.wind * h, tether = a.max, shape = a.shape;
+  const dmp = 1 - a.damp, air = a.air, kn = air * h * h, kt = air * 0.12 * h * h, fk = a.flap * h * h, wx = a.airX, wz = a.airZ, st = a.st;
+  for (let s = 0; s < steps; s++) {
+    if (air) { st[0] += h; normals(); }
+    for (let i = 0; i < R; i++) { // integrate: the air (above), gravity, the drawn shape remembered near the top
+      const w = W[i], hold = a.hold ? (1 - w) ** 3 * a.hold : (1 - w) * (1 - w) * 0.6, k0 = shape + hold;
+      for (let j = 0; j < C; j++) {
+        const k = (i * C + j) * 3;
+        if (w < 0.002) { Xp[k] = X[k] = T[k]; Xp[k + 1] = X[k + 1] = T[k + 1]; Xp[k + 2] = X[k + 2] = T[k + 2]; continue; }
+        let vx = X[k] - Xp[k], vy = X[k + 1] - Xp[k + 1], vz = X[k + 2] - Xp[k + 2];
+        if (air) {
+          const rx = vx / h - wx, ry = vy / h, rz = vz / h - wz, nx = N[k], ny = N[k + 1], nz = N[k + 2], vn = rx * nx + ry * ny + rz * nz, sp = Math.sqrt(rx * rx + ry * ry + rz * rz);
+          const f = -kn * vn + fk * sp * w * Math.sin(st[0] * 15 - j * 0.85 - i * 0.55), tx = rx - vn * nx, ty = ry - vn * ny, tz = rz - vn * nz;
+          vx += nx * f - tx * kt; vy += ny * f - ty * kt; vz += nz * f - tz * kt;
+        } else { vx += (ax - vx) * kd; vy -= vy * kd; vz -= vz * kd; }
+        Xp[k] = X[k]; Xp[k + 1] = X[k + 1]; Xp[k + 2] = X[k + 2];
+        X[k] += vx * dmp + (T[k] - X[k]) * k0; X[k + 1] += vy * dmp - g * w + (T[k + 1] - X[k + 1]) * k0; X[k + 2] += vz * dmp + (T[k + 2] - X[k + 2]) * k0;
+      }
+    }
+    for (let it = 0; it < 2; it++) {
+      for (let i = 1; i < R; i++) { const wa = W[i - 1], wb = W[i]; if (wa + wb < 0.004) continue; for (let j = 0; j < S; j++) dist(((i - 1) * C + j) * 3, (i * C + j) * 3, RV[i * S + j], wa, wb); } // down the garment
+      for (let i = 0; i < R; i++) { const w = W[i]; if (w < 0.002) continue; for (let j = 0; j < S; j++) dist((i * C + j) * 3, (i * C + (j + 1) % S) * 3, RA[i * S + j], w, w); } // round it
+      // (cloth.bend, 2026-10-06, night: points two apart held part of the way to their drawn distance, down it and round it, so it folds in
+      // soft waves; free, it buckled into crumples whose insides caught the rim as specks)
+      if (bend) { for (let i = 2; i < R; i++) { const wa = W[i - 2] * bend, wb = W[i] * bend; if (wa + wb < 0.004) continue; for (let j = 0; j < S; j++) dist(((i - 2) * C + j) * 3, (i * C + j) * 3, RB[i * S + j], wa, wb); }
+        for (let i = 0; i < R; i++) { const w = W[i] * bend * a.bendU; if (w < 0.002) continue; for (let j = 0; j < S; j++) dist((i * C + j) * 3, (i * C + (j + 2) % S) * 3, RC[i * S + j], w, w); } }
+      for (let i = 0; i < R; i++) { // the leg inside it, the floor, the tether
+        const w = W[i]; if (w < 0.002) continue; const mx = tether * w;
+        for (let j = 0; j < S; j++) {
+          const k = (i * C + j) * 3; for (let c = 0; c < nc; c++) pushOut(k, c * 8); if (X[k + 1] < a.floorY) X[k + 1] = a.floorY;
+          const dx = X[k] - T[k], dy = X[k + 1] - T[k + 1], dz = X[k + 2] - T[k + 2], d2 = dx * dx + dy * dy + dz * dz; if (d2 > mx * mx) { const d = Math.sqrt(d2); const f = mx / d; X[k] = T[k] + dx * f; X[k + 1] = T[k + 1] + dy * f; X[k + 2] = T[k + 2] + dz * f; }
+        }
+      }
+    }
+  }
+  if (a.closed) for (let i = 0; i < R; i++) { const p = i * C * 3, q = (i * C + S) * 3; X[q] = X[p]; X[q + 1] = X[p + 1]; X[q + 2] = X[p + 2]; }
+};
+
+// ── js/jobs.js ──
+
+// ─── Jobs: the game's worker threads, for any kernel (CS-139, 2026-10-13; the kernels are js/kernels.js) ──────────────────────────────────
+// The user: "get the worker up and working, and don't just build it for one isolated case but as a reusable system that we can easily scale
+// with as many things as we feel like". Two ways to use it:
+//   const h = Jobs.run('cloth', args); ...other work...; Jobs.join(h);   in-frame work: started early, its result needed before the draw.
+//       With shared memory (the page cross-origin isolated: vercel.json and the dev servers send COOP/COEP), a worker does it while the main
+//       thread carries on, and join() waits for its flag. Without it, run() does the work right there (the same kernel), and join() is free.
+//   await Jobs.async('name', args)   background work (a bake, a build): a promise; in a worker by message, else at once on the main thread.
+// The arrays an in-frame job writes must come from Jobs.f32 / Jobs.i32 (shared when isolated, plain otherwise): a plain array would be
+// copied into the worker and the result lost, so run() keeps such a job on the main thread. Workers are made from the kernels' own source
+// (a blob), so they work on the live site, in the one-file build and in the harness alike. Settings → Graphics → Worker threads (rule 10).
+const Jobs = {
+  workers: [], next: 0, flags: null, slot: 0, asyncN: 0, waiting: new Map(), broken: false, stats: { run: 0, inline: 0, waitMs: 0 },
+  get shared() { return typeof SharedArrayBuffer !== 'undefined' && !!self.crossOriginIsolated; },
+  get on() { return !this.broken && this.workers.length > 0 && Settings.get('workers') !== false; },
+  init() {
+    if (this.workers.length || typeof Worker === 'undefined') return;
+    const n = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 2)); // (the main thread, the audio thread and the GPU's keep theirs)
+    if (this.shared) this.flags = new Int32Array(new SharedArrayBuffer(4 * 256));
+    const src = `'use strict'; self.KERNELS = {};\n${Object.keys(KERNELS).map((k) => `KERNELS[${JSON.stringify(k)}] = ${KERNELS[k].toString()};`).join('\n')}
+let flags = null;
+onmessage = (e) => { const m = e.data; if (m.init) { flags = m.flags; return; }
+  let r, err; try { r = KERNELS[m.name](m.args); } catch (x) { err = String(x && x.stack || x); }
+  if (m.slot >= 0) { if (err) console.error('job ' + m.name, err); Atomics.store(flags, m.slot, err ? 2 : 1); } else postMessage({ id: m.id, r, err }); };`;
+    const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+    try { for (let i = 0; i < n; i++) { const w = new Worker(url); w.onmessage = (e) => this.reply(e.data); w.onerror = (e) => { console.error('worker', e.message); this.broken = true; }; w.postMessage({ init: true, flags: this.flags }); this.workers.push(w); } }
+    catch (e) { console.error('workers', e); this.workers.length = 0; }
+  },
+  // memory a worker can write: shared when isolated, plain otherwise (the same code either way)
+  f32(n) { return this.shared ? new Float32Array(new SharedArrayBuffer(4 * n)) : new Float32Array(n); },
+  f64(n) { return this.shared ? new Float64Array(new SharedArrayBuffer(8 * n)) : new Float64Array(n); },
+  i32(n) { return this.shared ? new Int32Array(new SharedArrayBuffer(4 * n)) : new Int32Array(n); },
+  sharable(args) { for (const k in args) { const v = args[k]; if (ArrayBuffer.isView(v) && !(v.buffer instanceof SharedArrayBuffer)) return false; } return true; },
+  // in-frame: start it (a worker if one can, else here and now); join before using what it wrote
+  run(name, args) {
+    this.stats.run++;
+    if (!this.on || !this.shared || !this.sharable(args)) { this.stats.inline++; KERNELS[name](args); return -1; }
+    const s = this.slot; this.slot = (this.slot + 1) & 255; Atomics.store(this.flags, s, 0);
+    this.workers[this.next].postMessage({ name, args, slot: s }); this.next = (this.next + 1) % this.workers.length;
+    return s;
+  },
+  join(h) {
+    if (h < 0) return; const F = this.flags, t0 = performance.now();
+    while (Atomics.load(F, h) === 0) { if (performance.now() - t0 > 1000) { console.warn('a worker job took over a second (the machine is overloaded?): worker threads off for this session, the work stays on the main thread'); this.broken = true; break; } } // (spin: the main thread can't sleep on a flag; a worker the OS starved, 2026-10-13 at load 260, mustn't hang the game)
+    this.stats.waitMs += performance.now() - t0;
+  },
+  // background: a promise (by message, so plain arrays are fine: transfer them for speed)
+  async(name, args, transfer = []) {
+    if (!this.on) { try { return Promise.resolve(KERNELS[name](args)); } catch (e) { return Promise.reject(e); } }
+    const id = ++this.asyncN, w = this.workers[this.next]; this.next = (this.next + 1) % this.workers.length;
+    return new Promise((res, rej) => { this.waiting.set(id, [res, rej]); w.postMessage({ name, args, slot: -1, id }, transfer); });
+  },
+  reply(m) { const p = this.waiting.get(m.id); if (!p) return; this.waiting.delete(m.id); if (m.err) p[1](new Error(m.err)); else p[0](m.r); },
 };
 
 // ── js/variant.js ──
@@ -5327,7 +5469,7 @@ const R = {
       this.scene.fog.color.copy(World.fogColor).multiplyScalar(FX.lit);
       for (const m of inkMats) m.uniforms.uFlat.value = 0;
       P.uImpact.value = 0;
-      this.bloom.enabled = true;
+      this.bloom.enabled = Gfx.bloomOn(); // (Settings → Graphics → Bloom)
     }
     Lit.apply(FX.lit);
     // transient flash light
@@ -8546,69 +8688,21 @@ class HeroFigure extends Figure {
   // through the air along its normal: the front of a trouser leg is pressed to the shin and the back billows, as running in wide
   // trousers does; a little drag along it; and a flap that runs round and down the cloth, growing with its speed (cloth.flap). The
   // shape is held only near the waist, so the rest moves)
+  // The cloth runs as a job (js/kernels.js KERNELS.cloth, the same Verlet as before, moved there unchanged; js/jobs.js, CS-139, 2026-10-13): this
+  // hands it the drawn shape and the leg's capsules and starts it (in a worker when the page is isolated, else at once, here); clothFinish,
+  // after the rest of the body is built, waits for it and draws it. Its memory is the jobs' (shared, so the worker writes it in place).
   clothStep(p, dt, caps, floorY) {
     const l = p.l, R = l.R, C = l.C, S = l.closed ? C - 1 : C, T = l.pos, cf = p.cloth, n = R * C * 3;
-    if (!p.cx) { p.cx = new Float32Array(n); p.cxp = new Float32Array(n); p.cn = new Float32Array(n); p.ct = 0; p.cw = new Float32Array(R); p.rv = new Float32Array(R * S); p.ra = new Float32Array(R * S); p.rb2 = new Float32Array(R * S); p.rc2 = new Float32Array(R * S); for (let i = 0; i < R; i++) p.cw[i] = cf.w(lerp(p.u0, p.u1, i / (R - 1))); }
-    const X = p.cx, Xp = p.cxp, W = p.cw, RV = p.rv, RA = p.ra, L3 = (a, b) => { const x = T[a] - T[b], y = T[a + 1] - T[b + 1], z = T[a + 2] - T[b + 2]; return Math.sqrt(x * x + y * y + z * z); };
-    const RB = p.rb2, RC = p.rc2, bend = cf.bend || 0;
-    for (let i = 0; i < R; i++) for (let j = 0; j < S; j++) { const k = (i * C + j) * 3; RA[i * S + j] = L3(k, (i * C + (j + 1) % S) * 3); RV[i * S + j] = i ? L3(k, k - C * 3) : 0; if (bend) { RB[i * S + j] = i > 1 ? L3(k, k - C * 6) : 0; RC[i * S + j] = L3(k, (i * C + (j + 2) % S) * 3); } } // the drawn lengths, once a frame (and two apart, for the bend)
-    if (!p.cwarm || Math.abs(X[0] - T[0]) + Math.abs(X[1] - T[1]) + Math.abs(X[2] - T[2]) > 1.5) { X.set(T); Xp.set(T); p.cwarm = true; }
+    if (!p.cx) { const F = (k) => Jobs.f32(k); p.cx = F(n); p.cxp = F(n); p.cn = F(n); p.cT = F(n); p.ccap = F(8 * 4); p.cst = Jobs.f64(1); p.cw = F(R); p.rv = F(R * S); p.ra = F(R * S); p.rb2 = F(R * S); p.rc2 = F(R * S); for (let i = 0; i < R; i++) p.cw[i] = cf.w(lerp(p.u0, p.u1, i / (R - 1))); p.cargs = null; }
     if (p.keepT) (p.tg || (p.tg = new Float32Array(n))).set(T); // (the drawn shape kept for a tool to measure the cloth against: cloth-motion.js)
-    const steps = Math.max(1, Math.min(4, Math.round(dt * 120))), h = dt / steps, g = 9.8 * (cf.grav ?? 1) * h * h, kd = Math.min(1, (cf.drag ?? 3) * h), ax = (World.wind || 0) * h, tether = cf.max ?? 0.2, shape = cf.shape ?? 0.03;
-    const dmp = 1 - (cf.damp ?? 0.002), air = cf.air || 0, kn = air * h * h, kt = air * 0.12 * h * h, fk = (cf.flap || 0) * h * h, wx = this.air[0], wz = this.air[1], N = p.cn;
-    for (let st = 0; st < steps; st++) {
-      if (air) { p.ct += h; this.clothNormals(X, N, R, C, S, l.closed); }
-      for (let i = 0; i < R; i++) { // integrate: the air (above), gravity, the drawn shape remembered near the top
-        const w = W[i], a = shape + (cf.hold ? (1 - w) ** 3 * cf.hold : (1 - w) * (1 - w) * 0.6);
-        for (let j = 0; j < C; j++) {
-          const k = (i * C + j) * 3;
-          if (w < 0.002) { Xp[k] = X[k] = T[k]; Xp[k + 1] = X[k + 1] = T[k + 1]; Xp[k + 2] = X[k + 2] = T[k + 2]; continue; }
-          let vx = X[k] - Xp[k], vy = X[k + 1] - Xp[k + 1], vz = X[k + 2] - Xp[k + 2];
-          if (air) {
-            const rx = vx / h - wx, ry = vy / h, rz = vz / h - wz, nx = N[k], ny = N[k + 1], nz = N[k + 2], vn = rx * nx + ry * ny + rz * nz, sp = Math.sqrt(rx * rx + ry * ry + rz * rz);
-            const f = -kn * vn + fk * sp * w * Math.sin(p.ct * 15 - j * 0.85 - i * 0.55), tx = rx - vn * nx, ty = ry - vn * ny, tz = rz - vn * nz;
-            vx += nx * f - tx * kt; vy += ny * f - ty * kt; vz += nz * f - tz * kt;
-          } else { vx += (ax - vx) * kd; vy -= vy * kd; vz -= vz * kd; }
-          Xp[k] = X[k]; Xp[k + 1] = X[k + 1]; Xp[k + 2] = X[k + 2];
-          X[k] += vx * dmp + (T[k] - X[k]) * a; X[k + 1] += vy * dmp - g * w + (T[k + 1] - X[k + 1]) * a; X[k + 2] += vz * dmp + (T[k + 2] - X[k + 2]) * a;
-        }
-      }
-      for (let it = 0; it < 2; it++) {
-        for (let i = 1; i < R; i++) { const wa = W[i - 1], wb = W[i]; if (wa + wb < 0.004) continue; for (let j = 0; j < S; j++) this.dist(X, ((i - 1) * C + j) * 3, (i * C + j) * 3, RV[i * S + j], wa, wb); } // down the garment
-        for (let i = 0; i < R; i++) { const w = W[i]; if (w < 0.002) continue; for (let j = 0; j < S; j++) this.dist(X, (i * C + j) * 3, (i * C + (j + 1) % S) * 3, RA[i * S + j], w, w); } // round it
-        // (cloth.bend, 2026-10-06, night: points two apart held part of the way to their drawn distance, down it and round it, so it folds in
-        // soft waves; free, it buckled into crumples whose insides caught the rim as specks)
-        if (bend) { for (let i = 2; i < R; i++) { const wa = W[i - 2] * bend, wb = W[i] * bend; if (wa + wb < 0.004) continue; for (let j = 0; j < S; j++) this.dist(X, ((i - 2) * C + j) * 3, (i * C + j) * 3, RB[i * S + j], wa, wb); }
-          for (let i = 0; i < R; i++) { const w = W[i] * bend * (cf.bendU ?? 1); if (w < 0.002) continue; for (let j = 0; j < S; j++) this.dist(X, (i * C + j) * 3, (i * C + (j + 2) % S) * 3, RC[i * S + j], w, w); } }
-        for (let i = 0; i < R; i++) { // the leg inside it, the floor, the tether
-          const w = W[i]; if (w < 0.002) continue; const mx = tether * w;
-          for (let j = 0; j < S; j++) {
-            const k = (i * C + j) * 3; for (const c of caps) this.pushOut(X, k, c); if (X[k + 1] < floorY) X[k + 1] = floorY;
-            const dx = X[k] - T[k], dy = X[k + 1] - T[k + 1], dz = X[k + 2] - T[k + 2], d2 = dx * dx + dy * dy + dz * dz; if (d2 > mx * mx) { const d = Math.sqrt(d2); const f = mx / d; X[k] = T[k] + dx * f; X[k + 1] = T[k + 1] + dy * f; X[k + 2] = T[k + 2] + dz * f; }
-          }
-        }
-      }
-    }
-    if (l.closed) for (let i = 0; i < R; i++) { const a = i * C * 3, b = (i * C + S) * 3; X[b] = X[a]; X[b + 1] = X[a + 1]; X[b + 2] = X[a + 2]; }
-    T.set(X); // the loft draws the cloth
+    p.cT.set(T); let nc = 0; for (const c of caps) { if (nc >= 4) break; p.ccap.set(c, nc * 8); nc++; }
+    const a = p.cargs || (p.cargs = { R, C, S, closed: l.closed, X: p.cx, Xp: p.cxp, N: p.cn, W: p.cw, RV: p.rv, RA: p.ra, RB: p.rb2, RC: p.rc2, T: p.cT, caps: p.ccap, st: p.cst });
+    a.ncaps = nc; a.floorY = floorY; a.dt = dt; a.warm = !!p.cwarm; a.wind = World.wind || 0; a.airX = this.air[0]; a.airZ = this.air[1];
+    a.grav = cf.grav ?? 1; a.drag = cf.drag ?? 3; a.max = cf.max ?? 0.2; a.shape = cf.shape ?? 0.03; a.damp = cf.damp ?? 0.002; a.air = cf.air || 0; a.flap = cf.flap || 0; a.hold = cf.hold || 0; a.bend = cf.bend || 0; a.bendU = cf.bendU ?? 1;
+    p.cwarm = true; p.job = Jobs.run('cloth', a); return true;
   }
-  // the cloth's normal at each particle, from its neighbours round the ring and down the garment (only its line matters to the air)
-  clothNormals(X, N, R, C, S, closed) {
-    for (let i = 0; i < R; i++) {
-      const im = Math.max(0, i - 1) * C, ip = Math.min(R - 1, i + 1) * C;
-      for (let j = 0; j < C; j++) {
-        const k = (i * C + j) * 3; if (closed && j === S) { N[k] = N[i * C * 3]; N[k + 1] = N[i * C * 3 + 1]; N[k + 2] = N[i * C * 3 + 2]; continue; }
-        const jm = closed ? (j + S - 1) % S : Math.max(0, j - 1), jp = closed ? (j + 1) % S : Math.min(C - 1, j + 1), a = (i * C + jm) * 3, b = (i * C + jp) * 3, c = (im + j) * 3, d = (ip + j) * 3;
-        const ux = X[b] - X[a], uy = X[b + 1] - X[a + 1], uz = X[b + 2] - X[a + 2], vx = X[d] - X[c], vy = X[d + 1] - X[c + 1], vz = X[d + 2] - X[c + 2];
-        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, L = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; N[k] = nx / L; N[k + 1] = ny / L; N[k + 2] = nz / L;
-      }
-    }
-  }
-  dist(X, a, b, rest, wa, wb) { // two particles at their drawn distance (the inverse masses wa, wb: a pinned one doesn't move)
-    const dx = X[b] - X[a], dy = X[b + 1] - X[a + 1], dz = X[b + 2] - X[a + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, c = (d - rest) / (d * (wa + wb));
-    X[a] += dx * c * wa; X[a + 1] += dy * c * wa; X[a + 2] += dz * c * wa; X[b] -= dx * c * wb; X[b + 1] -= dy * c * wb; X[b + 2] -= dz * c * wb;
-  }
-  pushOut(X, k, c) { // out of a tapered capsule (a bone and its flesh): [ax, ay, az, bx, by, bz, ra, rb]
+  clothFinish(p) { Jobs.join(p.job); p.job = -1; p.l.pos.set(p.cx); p.l.commit(); } // (the loft draws the cloth)
+  pushOut(X, k, c) { // out of a tapered capsule (a bone and its flesh): [ax, ay, az, bx, by, bz, ra, rb] (the ropes' points use it: below; the cloth has its own in its kernel)
     const abx = c[3] - c[0], aby = c[4] - c[1], abz = c[5] - c[2], t = clamp01(((X[k] - c[0]) * abx + (X[k + 1] - c[1]) * aby + (X[k + 2] - c[2]) * abz) / (abx * abx + aby * aby + abz * abz || 1e-9));
     const qx = c[0] + abx * t, qy = c[1] + aby * t, qz = c[2] + abz * t, dx = X[k] - qx, dy = X[k + 1] - qy, dz = X[k + 2] - qz, d2 = dx * dx + dy * dy + dz * dz, r = c[6] + (c[7] - c[6]) * t;
     if (d2 < r * r && d2 > 1e-12) { const f = r / Math.sqrt(d2); X[k] = qx + dx * f; X[k + 1] = qy + dy * f; X[k + 2] = qz + dz * f; }
@@ -8676,11 +8770,11 @@ class HeroFigure extends Figure {
           const fl = p.flare ? 1 + p.flare * sk * sstep(0.5, 1, u) : 1, rip = p.flare ? 0.02 * (0.3 + sk) * w : 0, flut = p.flutter ? p.flutter * sk : 0;
           p.l.ring(i, C, X, Tn, Z, (th) => { const r = p.r(u, th) * s * fl * (1 + rip * Math.sin(th * 3 - tt * 13 + u * 7) + flut * Math.sin(tt * 30 + th * 5)); _LV[0] = Math.cos(th) * r; _LV[1] = 0; _LV[2] = Math.sin(th) * r; return _LV; });
         }
-        if (p.cloth && p.caps) { if (Settings.get('clothSim') !== false) this.clothStep(p, dt, this.clothCaps(p, J, s), ent.y + 0.006); else p.cx = null; } // (Settings → Cloth that moves: rule 10)
+        if (p.cloth && p.caps) { if (Settings.get('clothSim') !== false) (this._cloth || (this._cloth = [])).push(p), this.clothStep(p, dt, this.clothCaps(p, J, s), ent.y + 0.006); else p.cx = null; } // (Settings → Cloth that moves: rule 10)
         else if (p.cloth) { const L = p.ch === 'legR', a = L ? J.hpR : J.hpL, k = L ? J.knR : J.knL, f = L ? J.ftR : J.ftL, cp = p.cp0 || (p.cp0 = [new Float32Array(8), new Float32Array(8)]);
           cp[0].set([a.x, a.y, a.z, k.x, k.y, k.z, 0.084 * s, 0.062 * s]); cp[1].set([k.x, k.y, k.z, f.x, f.y + 0.03 * s, f.z, 0.06 * s, 0.047 * s]); // the leg inside it: thigh, knee, calf
-          this.clothStep(p, dt, cp, ent.y + 0.006); }
-        p.l.commit();
+          (this._cloth || (this._cloth = [])).push(p); this.clothStep(p, dt, cp, ent.y + 0.006); }
+        if (!(this._cloth && this._cloth[this._cloth.length - 1] === p)) p.l.commit(); // (a cloth part is drawn when its job is joined, below)
       } else if (p.k === 'skin') {
         // the one skin: its rings' frames now (the neck's, and the move itself, wait for the neck below)
         this.skin.torso(torsoFrame, C, Tn, X, Z); this.skin.limbs(this.chains, torsoFrame, C, Tn, X, Z, Rp, Up);
@@ -8720,6 +8814,7 @@ class HeroFigure extends Figure {
         p.studs.forEach((m, i) => { m.position.copy(p.m.position).addScaledVector(Tn, (0.045 - i * 0.045) * s).addScaledVector(Z, 0.008 * s); m.scale.setScalar(s); });
       }
     }
+    if (this._cloth && this._cloth.length) { for (const p of this._cloth) this.clothFinish(p); this._cloth.length = 0; } // the cloth jobs, joined after the rest of the body was built (they ran meanwhile)
     for (const p of this.parts) if (p.sim) p.warm = true;
     // (in the suits the afterimages and the blur take the suit's own girths, from the body's: the clothes' were up to three times a
     // suited limb's, and stood off it as translucent blocks, 2026-10-06)
@@ -16921,7 +17016,7 @@ const Perf = {
       `${(1000 / avg).toFixed(0)} FPS · ${avg.toFixed(1)} ms avg · ${p95.toFixed(1)} p95 · ${worst.toFixed(1)} worst${(() => { const n = a.filter((v) => v > 50).length; return n ? ` · ${n} stall${n > 1 ? 's' : ''} over 50 ms` : ''; })()}`,
       `${this.calls} draw calls · ${(this.tris / 1000).toFixed(0)}k triangles`,
       `${inf.memory.geometries} geometries · ${inf.memory.textures} textures · ${inf.programs ? inf.programs.length : '?'} shaders`,
-      `render scale ${pr.toFixed(2)}${typeof Touch !== 'undefined' && Touch.on ? ` · auto ${(Touch.dynScale ?? 1).toFixed(2)}` : ''} · ${this.steps} sim steps`,
+      `render ${R.renderer.domElement.width}×${R.renderer.domElement.height} (pixel ratio ${pr.toFixed(2)}${Settings.get('dynRes') ? ` · dynamic ${Gfx.dyn.toFixed(2)}` : ''}) · ${this.steps} sim steps`,
     ];
     // what the browser says sound adds after the picture (the motion manual: "audio needs its own timeline"; for CS-056's
     // calibration). Bluetooth headphones show up here as a big output figure. Safari may not report outputLatency (0).
@@ -18757,7 +18852,7 @@ const UIShell = {
     const tabs = id === 'options' ? `<span data-f="settings" class="${file === 'settings' ? 'on' : ''}">Settings</span><span data-f="keys" class="${file === 'keys' ? 'on' : ''}">Controls</span>` : `<span class="on">${id === 'tune' ? 'Tuning' : 'Try options'}</span>`;
     const msg = file === 'keys' ? ((document.getElementById('bind-msg') || {}).textContent || '') : '';
     { const l0 = v.el.querySelector('.st-list'); if (l0) v.scroll = l0.scrollTop; }
-    let n = 0; const list = shown.map((x) => `${q || shown.length > 1 ? `<div class="st-h">${this.esc(x.name)}</div>` : `<div class="st-h big">${this.esc(x.name)}</div>`}${x.rows.map((r) => { const i = n++, on = i === v.sel; return `<div class="st-row${on ? ' on' : ''}" data-i="${i}"><div class="st-l"><b>${this.esc(r.label)}</b>${r.desc && r.kind !== 'act' ? `<span>${this.esc(r.desc)}</span>` : ''}</div><div class="st-c">${this.control(r, i, on)}</div></div>`; }).join('')}`).join('');
+    let n = 0; const list = shown.map((x) => `${q || shown.length > 1 ? `<div class="st-h">${this.esc(x.name)}</div>` : `<div class="st-h big">${this.esc(x.name)}</div>`}${!q && file === 'settings' && x.name === 'Graphics' && typeof Gfx !== 'undefined' ? Gfx.html() : ''}${x.rows.map((r) => { const i = n++, on = i === v.sel; return `<div class="st-row${on ? ' on' : ''}" data-i="${i}"><div class="st-l"><b>${this.esc(r.label)}</b>${r.desc && r.kind !== 'act' ? `<span>${this.esc(r.desc)}</span>` : ''}</div><div class="st-c">${this.control(r, i, on)}</div></div>`; }).join('')}`).join('');
     v.el.innerHTML = `<div class="st-top"><div class="sh-tabs st-tabs">${tabs}</div><div class="st-q"><span class="p">⌕</span>${v.q ? this.esc(v.q) : '<span class="sh-ph">type to search</span>'}<span class="sh-cur"></span></div><span class="sh-x st-close" data-close>✕</span></div>
       <div class="st-body"><nav class="st-nav">${secs.map((x, k) => `<span data-s="${k}" class="${!q && k === v.sec ? 'on' : ''}">${this.esc(x.name)}<i>${x.rows.length}</i></span>`).join('')}</nav><div class="st-list">${list || '<div class="sh-dim" style="padding:12px">nothing matches</div>'}</div></div>
       <div class="sh-hint">${msg ? `<span style="color:var(--paper)">${this.esc(msg)}</span> · ` : ''}↑↓ choose · ←→ change · enter toggle${id === 'options' ? ' · tab: settings / controls' : ''} · [ ] section · type to search · esc saves and closes</div>`;
@@ -18770,6 +18865,7 @@ const UIShell = {
       const sl = el.querySelector('.st-sl'); if (sl && r.inp) sl.onpointerdown = (e) => { e.stopPropagation(); e.preventDefault(); v.sel = i; const set = (ev) => { const b = sl.getBoundingClientRect(), f = clamp01((ev.clientX - b.left) / b.width), mn = +r.inp.min, mx = +r.inp.max, st = +r.inp.step || 1; r.inp.value = (Math.round((mn + f * (mx - mn)) / st) * st).toFixed(6); r.inp.dispatchEvent(new Event('input', { bubbles: true })); r.inp.dispatchEvent(new Event('change', { bubbles: true })); const fill = sl.firstElementChild; if (fill) fill.style.width = (f * 100).toFixed(1) + '%'; const val = el.querySelector('.st-v'); if (val) val.textContent = r.out && r.out.textContent || r.inp.value; };
         set(e); const mv = (ev) => set(ev), up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); if (typeof Sound !== 'undefined' && Sound.ui) Sound.ui(); this.config(v); }; addEventListener('pointermove', mv); addEventListener('pointerup', up); }; // click or drag along the bar
     });
+    if (typeof Gfx !== 'undefined') Gfx.mount(v.el); // the graphics' A/B (gfx.js)
     const box = v.el.querySelector('.st-list'); if (box) { box.scrollTop = v.scroll || 0; box.onscroll = () => { v.scroll = box.scrollTop; }; }
     const onEl = v.el.querySelector('.st-row.on'); if (onEl && v.keyed) { onEl.scrollIntoView({ block: 'nearest' }); v.keyed = false; if (box) v.scroll = box.scrollTop; }
   },
@@ -19141,13 +19237,17 @@ const Menu = {
     range('tlook', 'tLook', (v) => `×${v.toFixed(2)}`);
     range('tparry', 'tParry', (v) => ['OFF', 'WIDER TIMING', 'AUTOMATIC'][v]);
     check('tcam', 'tCamera'); check('tlock', 'tLock'); check('tsprint', 'tSprint'); check('tgrap', 'tGrapple');
-    range('rscale', 'renderScale', (v) => (v <= 0 ? 'AUTO' : `${Math.round(v * 100)}%`), (v) => { Settings.set('renderScale', v); tApply(); });
+    // the graphics settings (gfx.js, CS-139): a preset, then every knob by hand (moving one makes the preset Custom)
+    range('gpreset', 'gfxPreset', (v) => ['LOW', 'MEDIUM', 'HIGH', 'ULTRA', 'CUSTOM'][v] || 'CUSTOM', (v) => { if (v < 4) Gfx.applyPreset(v); else Settings.set('gfxPreset', 4); });
+    range('resh', 'resH', (v) => RES_NAMES[v] + (RES_H[v] && RES_H[v] > (window.innerHeight || 0) * (window.devicePixelRatio || 1) ? ' (SCREEN)' : ''), (v) => { Settings.set('resH', v); Gfx.applyRes(); });
+    check('dynres', 'dynRes'); range('fpscap', 'fpsCap', (v) => (FPS_CAPS[v] ? `${FPS_CAPS[v]} FPS` : 'OFF'));
+    range('aa', 'aa', (v) => ['OFF', 'MSAA 2×', 'MSAA 4×'][v]); range('bloomq', 'bloomQ', (v) => ['OFF', 'HALF RES', 'FULL RES'][v]);
     range('vol', 'volume', (v) => `${Math.round(v * 100)}%`, (v) => Sound.setVolume(v));
     range('shake', 'shake', pct);
     range('rain', 'rain', (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`), (v) => { Settings.set('rain', v); Sound.setAmbience(v); });
     range('fov', 'fov', (v) => `${Math.round(v)}°`);
     range('camd', 'camDist', (v) => `×${v.toFixed(2)}`);
-    check('soft', 'softLock'); check('cine', 'cinematic'); check('clothsim', 'clothSim'); check('burn', 'shaderBurn');
+    check('soft', 'softLock'); check('cine', 'cinematic'); check('clothsim', 'clothSim'); { const b = $('s-burn'); b.checked = Settings.get('shaderBurn') === true; b.addEventListener('change', () => { Settings.set('shaderBurn', b.checked); Gfx.burnLabel(); if (b.checked && Game.state === 'title') Gfx.burn().catch((e) => console.error('shader burn', e)); }); this.syncers.push(() => { b.checked = Settings.get('shaderBurn') === true; Gfx.burnLabel(); }); } // (the shader burn: true, false, or 'ask' until the first launch's question is answered) check('workers', 'workers');
     range('pvol', 'partnerVol', (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`));
     check('inv', 'invertY'); check('one', 'oneHit'); check('dmg', 'dmgNumbers');
     check('ff', 'friendlyFire'); $('s-ff').addEventListener('change', () => CoopUI.syncFF());
@@ -19172,15 +19272,16 @@ function titleCase(s) { return s.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toU
 
 // ── js/gfx.js ──
 
-// ─── Gfx: the shader burn (CS-139, the performance pass) ────────────────────────────────────────────────────────────────────────────
-// The user, 2026-10-12: "Also shader burn? Maybe we should have a round of shader burn?" (FB-632; was CS-148: "the first Counter of a session
-// compiles 2-7 shaders mid-play"). Measured the same day (dev/scenarios/shaders.js): 66 shader programs compiled in the middle of play, 33 on a
-// fight's first frame (a ~4 s freeze on a cold browser), 13 on entering the town, 2-5 at each first enemy type, first Counter, Clyde's
-// first shots. three.js compiles a program the first time a material is drawn, and the draw waits for it.
-// So: whenever a mode starts (Game.begin), before its first frame, every material in the scene is compiled at once, in parallel where the
-// browser can (KHR_parallel_shader_compile: compileAsync doesn't block), the game held still behind a line of text until they're ready.
-// Settings → Performance → "Prepare shaders" (rule 10). Automated runs (navigator.webdriver: the checks and the harness, which drive frames
-// by hand) skip it unless they ask for it (dev/scenarios/shaders.js calls Gfx.warm itself).
+// ─── Gfx: the graphics settings, the shader burn, the A/B ────────────────────────────────────────────────────────────────────────────────
+// The shader burn (CS-139; was CS-148). The user, 2026-10-12: "Also shader burn? Maybe we should have a round of shader burn?"; then, 2026-10-13,
+// of the first version (it compiled each fight's shaders behind a "Preparing shaders" line before the fight): "Why are shaders being pepped before
+// a fight... do it once when the game is fist started and even then don't force it, let user know what the up and downsides are of doing it vs
+// not and if they don't always have it as an option in the menu with a performance warning next to it." So: the first launch asks (Gfx.ask),
+// with what it costs and what it saves; a yes prepares them at every launch, behind the title, never before a fight; a no leaves the row in
+// Settings → Graphics with its warning. Measured 2026-10-12 (dev/scenarios/shaders.js): 66 shader programs compiled in the middle of play, 33 on
+// a fight's first frame (~4 s on a cold browser, ~0.2 s on a warm one), 13 entering the town, 2-5 at each first enemy type and first Counter.
+// "Once" is once a launch: a browser keeps compiled shaders only while the page is open (Chrome and the desktop shell also keep a disk cache,
+// which makes the next launch's compiling quicker; Safari keeps less).
 // ─── Graphics settings (CS-139, 2026-10-12/13) ──────────────────────────────────────────────────────────────────────────────────────────
 // The user: "Not automated, I hate it when games auto scale me, have an auto option but make all these options like resolution and all
 // the typical graphics configurations that AAA titles allow to be configurable"; "You can auto apply a preset setting based off of detected
@@ -19199,7 +19300,7 @@ const GFX_PRESETS = [ // Low, Medium, High (the game as it was), Ultra
 ];
 const GFX_KEYS = Object.keys(GFX_PRESETS[0]);
 const Gfx = {
-  pending: false, warming: null, last: null, dyn: 1, dynAcc: { t: 0, n: 0, hold: 0 },
+  last: null, dyn: 1, dynAcc: { t: 0, n: 0, hold: 0 },
   // ── the first launch: a preset and a resolution from the device, once ──
   detect() {
     let gpu = ''; try { const gl = R.renderer.getContext(), d = gl.getExtension('WEBGL_debug_renderer_info'); gpu = d ? String(gl.getParameter(d.UNMASKED_RENDERER_WEBGL)) : ''; } catch (e) { /* unknown */ }
@@ -19212,7 +19313,7 @@ const Gfx = {
     const d = this.detect(); this.detected = d;
     Settings.set('resH', d.resH); this.applyPreset(d.preset);
   },
-  applyPreset(i) { const P = GFX_PRESETS[i]; if (!P) return; this.quiet = true; for (const k of GFX_KEYS) Settings.set(k, P[k]); this.quiet = false; Settings.set('gfxPreset', i); this.apply(); if (typeof Menu !== 'undefined' && Menu.syncSettings) Menu.syncSettings(); },
+  applyPreset(i) { const P = GFX_PRESETS[i]; if (!P) return; const before = this.knobs(); this.quiet = true; for (const k of GFX_KEYS) Settings.set(k, P[k]); this.quiet = false; Settings.set('gfxPreset', i); this.apply(); this.queueAB(before, this.knobs()); if (typeof Menu !== 'undefined' && Menu.syncSettings) Menu.syncSettings(); },
   // a knob moved by hand: the preset becomes Custom (unless it still matches one)
   touched() { if (this.quiet) return; const v = {}; for (const k of GFX_KEYS) v[k] = Settings.get(k); const i = GFX_PRESETS.findIndex((P) => GFX_KEYS.every((k) => P[k] === v[k])); Settings.set('gfxPreset', i >= 0 ? i : 4); },
   // ── applying ──
@@ -19244,33 +19345,111 @@ const Gfx = {
     if (avg > goal * 1.25 && this.dyn > 0.5) { this.dyn = Math.max(0.5, this.dyn - 0.1); Q.hold = 10; this.applyRes(); }
     else if (avg < goal * 1.08 && !Q.hold && this.dyn < 1) { this.dyn = Math.min(1, this.dyn + 0.05); this.applyRes(); }
   },
-  // Game.begin calls this: warm before the next frame
-  warmSoon() { if (Settings.get('shaderBurn') === false || navigator.webdriver) return; this.pending = true; },
-  // Every material in the scene compiled as the scene pass will draw it (into the composer's target: no tone mapping, linear output; the
-  // program keys differ from the screen's), then the post passes (one frame of the composer, drawn and thrown away).
-  async warm() {
-    const r = R.renderer, t0 = performance.now(), n0 = (r.info.programs || []).length, rt = r.getRenderTarget();
+  // ── A and B, and what each costs (the user, 2026-10-12: "I want state of the art configurations, match the last of us levels of
+  // configurations with A|B preivews"; and the idea they liked: "every option shows its measured cost on your machine"). Better than a
+  // picture taken once: the frame you paused on, drawn both ways, zoomed on your hero, a wipe between them (drag across it), each side's
+  // frame time measured here (the scene and the hero's body, 8 frames each, waited for: gl.finish). Settings from the title have no fight
+  // to draw, so the block says to pause in one. "Measure every option" times every value of every row and writes it under the row.
+  AB_KEYS: ['resH', 'aa', 'bloomQ', 'clothSim'],
+  ab: null, split: 0.5, costs: {},
+  canAB() { return R.renderer && (Game.state === 'paused' || Game.state === 'play') && !(typeof Title !== 'undefined' && Title.on && Game.state === 'title'); },
+  knobs() { const o = {}; for (const k of [...GFX_KEYS, 'resH']) o[k] = Settings.get(k); return o; },
+  setKnobs(o) { for (const k in o) Settings.v[k] = o[k]; this.apply(); }, // (straight into the values: no Custom, no new A/B)
+  frameMs(n = 6) { // one batch of n frames, waited for (gl.finish), after 3 untimed ones (a switch reallocates the targets; their first use isn't the cost)
+    const gl = R.renderer.getContext(), one = () => { Player.render(); R.render(); }; for (let i = 0; i < 3; i++) one(); gl.finish();
+    const t0 = performance.now(); for (let i = 0; i < n; i++) one(); gl.finish(); return (performance.now() - t0) / n;
+  },
+  // Values timed in turns (A, B, A, B...), the median of each: a fanless Air's GPU speeds up and slows down with heat and with whatever else
+  // runs (2026-10-13: the same 4K frame read 12 ms one hour and 6 the next), and turns put the drift on every value alike
+  timeIn(states, rounds = 5) { const t = states.map(() => []); for (let r = 0; r < rounds; r++) states.forEach((st, k) => { this.setKnobs(st); t[k].push(this.frameMs()); }); return t.map((a) => { a.sort((x, y) => x - y); return { ms: a[a.length >> 1], spread: a[a.length - 1] - a[0] }; }); },
+  grab(cv) { // the hero's part of the frame just drawn, into cv (640x360)
+    const gl = R.renderer.domElement, pr = R.renderer.getPixelRatio(), p = R.toScreen(Player.x, Player.y + 1.0, Player.z), w = Math.min(innerWidth, innerHeight * 16 / 9) * 0.42, h = w * 9 / 16;
+    const x = clamp(p[0] - w / 2, 0, innerWidth - w), y = clamp(p[1] - h / 2, 0, innerHeight - h), g = cv.getContext('2d');
+    g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(gl, x * pr, y * pr, w * pr, h * pr, 0, 0, cv.width, cv.height);
+  },
+  label(o) { return `${RES_NAMES[o.resH]} · ${['no AA', 'MSAA 2×', 'MSAA 4×'][o.aa]} · bloom ${['off', 'half', 'full'][o.bloomQ]}${o.clothSim ? '' : ' · cloth off'}`; },
+  queueAB(a, b) { if (this.quiet || this.measuring || !this.canAB()) return; clearTimeout(this.abT); this.abFrom = this.abFrom || a; this.abT = setTimeout(() => { const A = this.abFrom; this.abFrom = null; this.runAB(A, b); }, 220); },
+  runAB(A, B) {
+    if (!this.canAB()) return; const mk = () => { const c = document.createElement('canvas'); c.width = 640; c.height = 360; return c; };
+    const ca = (this.ab && this.ab.ca) || mk(), cb = (this.ab && this.ab.cb) || mk(), now = this.knobs();
+    const [ta, tb] = this.timeIn([A, B]);
+    this.setKnobs(A); R.render(); this.grab(ca); this.setKnobs(B); R.render(); this.grab(cb);
+    this.setKnobs(now); R.render();
+    this.ab = { ca, cb, ma: ta.ms, mb: tb.ms, noise: Math.max(ta.spread, tb.spread) / 2, la: this.label(A), lb: this.label(B) }; this.paintAB();
+  },
+  html() { return `<div class="gx-ab" style="margin:6px 0 10px;border:1px solid var(--sk-faint);padding:8px"><canvas id="gx-cv" width="640" height="360" style="width:100%;aspect-ratio:16/9;display:block;background:#000;cursor:ew-resize"></canvas><div id="gx-cap" class="sh-dim" style="font-size:12px;padding-top:6px"></div><div style="padding-top:6px"><span class="st-btn" id="gx-meas" data-gx>Measure every option</span> <span id="gx-st" class="sh-dim" style="font-size:12px"></span></div></div>`; },
+  mount(root) { // the shell drew the Graphics section: put the A/B back into its fresh canvas
+    const cv = root.querySelector('#gx-cv'); if (!cv) return;
+    cv.onpointermove = (e) => { const b = cv.getBoundingClientRect(); this.split = clamp01((e.clientX - b.left) / b.width); this.paintAB(); };
+    const m = root.querySelector('#gx-meas'); if (m) m.onclick = (e) => { e.stopPropagation(); this.measureAll(); };
+    this.paintAB();
+  },
+  paintAB() {
+    const cv = document.getElementById('gx-cv'), cap = document.getElementById('gx-cap'); if (!cv) return; const g = cv.getContext('2d'), W = cv.width, H = cv.height;
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+    if (!this.ab) { g.fillStyle = 'rgba(242,241,236,0.5)'; g.font = '14px monospace'; g.textAlign = 'center'; g.fillText(this.canAB() ? 'Change a setting below: A (before) and B (after) appear here' : 'Pause in a fight to compare A and B here', W / 2, H / 2); if (cap) cap.textContent = ''; return; }
+    const A = this.ab, x = Math.round(W * this.split);
+    g.drawImage(A.ca, 0, 0, x, H, 0, 0, x, H); g.drawImage(A.cb, x, 0, W - x, H, x, 0, W - x, H);
+    g.fillStyle = '#f2f1ec'; g.fillRect(x - 1, 0, 2, H); g.font = '600 13px monospace'; g.textAlign = 'left'; g.fillText('A', 10, 20); g.textAlign = 'right'; g.fillText('B', W - 10, 20);
+    const d = A.mb - A.ma; if (cap) cap.textContent = `A: ${A.la}, ${A.ma.toFixed(1)} ms · B: ${A.lb}, ${A.mb.toFixed(1)} ms · ${Math.abs(d) <= A.noise ? `about the same (±${A.noise.toFixed(1)} ms of noise)` : `B ${d > 0 ? 'costs' : 'saves'} ${Math.abs(d).toFixed(1)} ms`} · this frame, this machine, now`;
+  },
+  tick() { return new Promise((r) => { const ch = new MessageChannel(); ch.port1.onmessage = () => r(); ch.port2.postMessage(0); }); }, // a yield that lets the status line paint (a MessageChannel: the harness's setTimeout runs on the game's clock)
+  async measureAll() {
+    if (this.measuring) return; const st = document.getElementById('gx-st'); if (!this.canAB()) { if (st) st.textContent = 'pause in a fight first'; return; }
+    this.measuring = true; const now = this.knobs(), vals = { resH: [0, 1, 2, 3, 4, 5, 6, 7], aa: [0, 1, 2], bloomQ: [0, 1, 2], clothSim: [false, true] }, names = { resH: RES_NAMES, aa: ['Off', '2×', '4×'], bloomQ: ['Off', 'Half', 'Full'], clothSim: ['Off', 'On'] };
     try {
-      r.setRenderTarget(R.composer.renderTarget1);
-      await r.compileAsync(R.scene, R.camera);
-    } finally { r.setRenderTarget(rt); }
-    R.render(); // the post passes (bloom's 7, the grade, the output: 10 programs) compile on the composer's first frame; this one is drawn over
+      for (const k of this.AB_KEYS) { if (st) st.textContent = `measuring ${k}…`; await this.tick(); this.costs[k] = this.timeIn(vals[k].map((v) => ({ ...now, [k]: v }))).map((x) => x.ms); }
+    } finally { this.setKnobs(now); R.render(); this.measuring = false; }
+    if (st) st.textContent = 'done: each row says what its choices cost here';
+    const rowOf = { resH: 's-resh', aa: 's-aa', bloomQ: 's-bloomq', clothSim: 's-clothsim' };
+    for (const k in this.costs) { const el = document.getElementById(rowOf[k]), d = el && el.closest('.set') && el.closest('.set').querySelector('.d'); if (!d) continue; d.dataset.base = d.dataset.base || d.textContent;
+      d.textContent = `${d.dataset.base} Measured here: ${this.costs[k].map((ms, i) => `${names[k][i]} ${ms.toFixed(1)}`).join(' · ')} ms a frame.`; }
+    if (typeof UIShell !== 'undefined' && UIShell.cur === 'options') UIShell.render();
+  },
+  // ── the burn ──
+  // At launch, behind the title, if the player said yes: the dojo with both heroes and every kind of enemy in it, then the town (the title's
+  // own world, put back), each compiled as the scene pass draws it (into the composer's target), all started in one go so a Play press can't land
+  // between a swap and its undoing; then the post passes (one composer frame). With KHR_parallel_shader_compile the compiling runs off the main
+  // thread and the title keeps moving; without it (some Safaris) the title may stall while it compiles: the downside the question names.
+  async burn() {
+    const r = R.renderer, t0 = performance.now(), n0 = (r.info.programs || []).length, hero = Settings.get('hero') || 'vee', home = World.layout;
+    const mats = new Set(), still = () => Game.state === 'title';
+    // one stage: build it, compile what's in the scene, undo it, all in one task (a Play press can't land in between)
+    const stage = (build) => { const rt = r.getRenderTarget(); r.setRenderTarget(R.composer.renderTarget1);
+      try { build(); for (const m of r.compile(R.scene, R.camera)) mats.add(m); } finally { r.setRenderTarget(rt); Enemies.reset(); Player.setHero(hero, true); } };
+    const frame = () => this.tick(); // (a yield between stages: the title draws in between; not requestAnimationFrame, which a hidden tab never fires)
+    // the dojo with every kind of enemy, each hero; then every district of the town (each lights itself, so its shaders differ)
+    for (const h of ['vee', 'clyde']) { if (!still()) return null; stage(() => { World.load(PLAYGROUND); let x = -6; for (const type of Object.keys(ETYPES)) { Enemies.spawn(type, x, -10, { spawn: 'none' }); x += 2; } Player.setHero(h, true); }); await frame(); }
+    for (const d of TOMBAUGH) { if (!still()) return null; stage(() => World.load(d)); await frame(); }
+    if (!still()) return null;
+    World.load(home); R.render(); // the title's own world back, and the post passes (bloom's 7, the grade, the output) compiled by one composer frame
+    // wait until every program is linked (three.js's compileAsync threw on a material disposed while it waited: the stand-in enemies' ropes are)
+    await new Promise((res) => { const t1 = performance.now(), tick = () => { for (const m of mats) { const pg = r.properties.get(m).currentProgram; if (!pg || pg.isReady()) mats.delete(m); } if (!mats.size || performance.now() - t1 > 30000) res(); else setTimeout(tick, 10); }; tick(); });
     this.last = { ms: Math.round(performance.now() - t0), programs: (r.info.programs || []).length - n0 };
     return this.last;
   },
-  // Game.frame asks this first: while shaders compile, nothing moves (the simulation would run blind); a line says why
-  hold() {
-    if (this.pending && !this.warming) {
-      this.pending = false; this.note(true);
-      this.warming = this.warm().catch((e) => console.error('shader burn', e)).finally(() => { this.warming = null; this.note(false); Game.lastT = performance.now(); });
-    }
-    return !!this.warming;
+  launch() { // main.js, once the title is up: ask the first time; burn when the answer is yes (never under automation: the harness drives frames itself)
+    if (navigator.webdriver) return;
+    const v = Settings.get('shaderBurn');
+    if (v === 'ask') { setTimeout(() => this.ask(), 2500); return; }
+    if (v === true) setTimeout(() => { if (Game.state === 'title') this.burn().catch((e) => console.error('shader burn', e)); }, 1500);
   },
-  note(on) {
-    let el = this.el; if (!el && on) { el = this.el = document.createElement('div'); el.id = 'gfx-note'; el.textContent = 'Preparing shaders';
-      el.style.cssText = 'position:fixed;left:50%;bottom:12%;transform:translateX(-50%);font:600 12px/1 system-ui,sans-serif;letter-spacing:.32em;text-transform:uppercase;color:#ffc779;opacity:.8;pointer-events:none;z-index:50'; document.body.appendChild(el); }
-    if (el) el.hidden = !on;
+  // the question, once: what it costs, what it saves, and where the switch lives
+  ask() {
+    if (document.getElementById('gfx-ask')) return; const el = document.createElement('div'); el.id = 'gfx-ask';
+    el.style.cssText = 'position:fixed;inset:0;display:grid;place-items:center;z-index:60;background:rgba(0,0,0,0.55)';
+    el.innerHTML = `<div style="max-width:560px;margin:16px;padding:20px 22px;background:#050505;border:1px solid rgba(242,241,236,0.18);font:400 13px/1.6 var(--mono,monospace);color:#f2f1ec">
+      <div style="font:600 12px/1 var(--mono,monospace);letter-spacing:.22em;text-transform:uppercase;color:#ffc779;padding-bottom:12px">Prepare shaders at launch?</div>
+      <div>Every look in the game (each place, enemy, hero and effect) is a small program the graphics card compiles the first time it's drawn. Compiling takes a moment, and the frame waits for it.</div>
+      <div style="padding-top:10px"><b>Yes:</b> they're compiled now and at each launch, behind the title, while you're in the menus. Fights and new places start without a hitch. It costs a few seconds of the title (on some browsers the title may stutter while it works) and a little memory.</div>
+      <div style="padding-top:8px"><b>No:</b> nothing at launch. The first time each thing appears in play, the game can freeze for a moment (a fraction of a second on this Mac, up to a few seconds on a phone or a fresh browser), once per launch.</div>
+      <div style="padding-top:8px;color:rgba(242,241,236,0.55)">You can change this any time: Settings → Graphics → Prepare shaders at launch.</div>
+      <div style="display:flex;gap:10px;padding-top:16px;justify-content:flex-end"><span class="st-btn" data-a="0" style="cursor:pointer">Not now</span><span class="st-btn" data-a="1" style="cursor:pointer;box-shadow:inset 0 0 0 1px #ffc779;color:#ffc779">Prepare at launch</span></div></div>`;
+    el.querySelectorAll('[data-a]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const yes = b.dataset.a === '1'; Settings.set('shaderBurn', yes); el.remove(); if (typeof Menu !== 'undefined' && Menu.syncSettings) Menu.syncSettings(); this.burnLabel(); if (yes && Game.state === 'title') this.burn().catch((x) => console.error('shader burn', x)); }; });
+    document.body.appendChild(el);
   },
+  // the row's warning while it's off (the user: "a performance warning next to it")
+  burnLabel() { const l = document.querySelector('label[for="s-burn"]'); if (l) l.textContent = Settings.get('shaderBurn') === true ? 'Prepare shaders at launch' : 'Prepare shaders at launch ⚠ off: hitches the first time things appear'; },
 };
 
 // ── js/game.js ──
@@ -19325,7 +19504,6 @@ const Game = {
   begin(fullReset) {
     Sim.seed(this.seed ?? Math.random() * 4294967296); // the simulation's own dice (util.js, CS-170): a fixed Game.seed replays a fight exactly
     Sound.init();
-    Gfx.warmSoon(); // compile the new scene's shaders before its first frame (gfx.js, the shader burn)
     this.state = 'play';
     Combat.reset(fullReset);
     Enemies.reset(); Threats.reset(); FX.reset(); Time.reset(); Input.clear(); Breakables.reset(); // a fight begins whole (CS-121)
@@ -19611,9 +19789,9 @@ const Game = {
   frame(now) {
     requestAnimationFrame((t) => this.frame(t)); // first: one bad frame must never stop the game (it froze once in co-op)
     try {
-      if (Gfx.hold()) { this.lastT = now; Net.tick(0); return; } // the shader burn (gfx.js): a mode just started, its shaders compile before its first frame
+      if (Gfx.skip(now)) return; // the frame-rate cap (Settings → Graphics): this display frame comes too soon
       const raw = (now - (this.lastT || now)) / 1000, dtReal = clamp(raw, 0, 0.05); this.dtRaw = raw; // the clamp protects the simulation; the F3 overlay reads raw (2026-10-12: clamped, it hid every stall past 50 ms)
-      this.lastT = now;
+      this.lastT = now; Gfx.dynTick(raw); // (dynamic resolution, if it's on)
       if (R.sizeKey !== window.innerWidth + 'x' + window.innerHeight) { R.resize(); HUD.resize(); }
       Input.pollPad();
       if (Input.take('mute', 1)) Sound.setMuted(!Sound.muted);
@@ -25260,13 +25438,7 @@ const Touch = {
     store.set('tSchemeChosen', 1); this.apply(); if (this.syncRows) this.syncRows();
     if (typeof Menu !== 'undefined' && Menu.syncSettings) Menu.syncSettings();
   },
-  dynScale: null, perf: { t: 0, n: 0 },
-  applyScale() {
-    if (!R.renderer) return;
-    const set = Settings.get('renderScale'), q = set > 0 ? set : this.on ? (this.dynScale ?? 0.85) : 1; // phones: as sharp as the frames allow
-    const pr = Math.min(window.devicePixelRatio || 1, this.on ? 2 : 1.5) * q;
-    if (Math.abs(R.renderer.getPixelRatio() - pr) > 0.01) { R.renderer.setPixelRatio(pr); if (R.composer && R.composer.setPixelRatio) R.composer.setPixelRatio(pr); R.resize(); }
-  },
+  applyScale() { Gfx.applyRes(); }, // the resolution is the graphics settings' now, the same on every device (gfx.js, 2026-10-13: the phone's auto scaling off, "Switch auto resolution on phone to off as well")
   refreshHint() {
     const h = document.getElementById('t-fs'); if (!h) return;
     h.hidden = !(this.on && !this.standalone() && !(document.fullscreenElement || document.webkitFullscreenElement));
@@ -25660,16 +25832,6 @@ const Touch = {
       }
       this.btn.context.classList.toggle('dim', k === 'grapple' && (P.grappleCharge <= 0 || P.state === 'grapple'));
     }
-    // performance: when frames run long on a phone, fewer pixels, until they don't (auto only)
-    if (Settings.get('renderScale') <= 0) {
-      const pf = this.perf; pf.t += dt; pf.n++;
-      if (pf.t >= 2) {
-        const avg = pf.t / pf.n; pf.t = 0; pf.n = 0;
-        const cur = this.dynScale ?? 0.85; pf.hold = Math.max(0, (pf.hold || 0) - 2);
-        if (avg > 0.024 && cur > 0.46) { this.dynScale = Math.max(0.45, cur - 0.08); pf.hold = 12; this.applyScale(); } // slow: fewer pixels, and no climbing back for a while
-        else if (avg < 0.019 && !pf.hold && cur < 1) { this.dynScale = Math.min(1, cur + 0.05); this.applyScale(); } // holding the frame: sharper. These are 60 Hz numbers (24 and 19 ms); the phone runs at 120 (QUESTIONS 141), so this only reacts once a frame averages 24 ms, about 42 fps: retune from the F3 overlay's raw numbers on the phone (CS-139), not from a desk
-      }
-    }
   },
   threat() { // a blow on its way to you (the same read as the glint, made louder)
     const P = Player;
@@ -25913,7 +26075,8 @@ const TownArt = {
     const owned=new Set(this.mats);
     if(World.G)World.G.traverse(o=>{if(o.isInstancedMesh && owned.has(o.material))o.dispose();});
     Lit.items=Lit.items.filter(it=>!owned.has(it.o));
-    for(const m of this.mats)m.dispose();for(const t of this.textures)t.dispose();
+    for(const t of this.textures)t.dispose(); // (the materials aren't disposed, CS-139, 2026-10-13: that deleted their compiled shaders, so every district
+    // recompiled them on each visit, and the launch's shader burn couldn't keep them; three.js shares a program by key, so this keeps ~13, not one a visit)
     this.mats=[];this.textures=[];this.clocks=[];this.lights=[];this.minute=-1;TownStructure.clear();
   },
   material(key) {
@@ -27305,7 +27468,7 @@ const Viewer = {
 // ── js/news.js ──
 // ─── Counterstance 3D · what's new: generated by dev/tools/news.mjs from docs/TO_TEST.md and git (never by hand) ───
 
-const NEWS = {"id":"1kta9jp","build":{"hash":"4230935","date":"2026-10-13","n":417},"sections":[{"title":"The graphics settings: a preset, a resolution, every knob yours","date":"2026-10-13","how":"","items":["**Settings → Graphics:** a preset (Low, Medium, High, Ultra; moving any knob makes it Custom), Resolution (540p to 2160p, or Native), Dynamic resolution (off), a Frame-rate cap, Antialiasing (Off, MSAA 2×, 4×) and Bloom (Off, Half, Full). The first launch picked High and 1440p on the M4; nothing changes by itself after that.","**The 5K monitor:** 1440p there now draws 2560×1440, not 3840×2160 (27-30 ms of GPU a frame before, about 3-9 ms measured). Play a fight on it and read F3: does it hold 60? Then try Native to feel the difference.","**The laptop screen:** 1440p is what it drew before (1434 lines), so nothing should look different there.","**The iPhone:** no more automatic resolution. It draws 720p fixed (it was ~670 lines on auto). If it runs worse, try 540p or Antialiasing 2×, and tell me which."],"go":"settings"},{"title":"The performance pass, part 1: the shader burn, the town and the particles","date":"2026-10-13","how":"","items":["**No freeze on the first fight:** start the Playground, Arcade or Explore: a short \"Preparing shaders\" line, then the fight starts smooth (the first frame was ~4 s on a cold browser, 206 ms on a warm one; now ~26 ms). Settings → Performance → Prepare shaders turns it off to compare.","**Still left mid-play (5 of 66):** the first ronin, the first gunner, the first Release and Clyde's first appearance may still hitch once. Tell me if any do.","**Nothing looks different:** the particles, the town's signs and the decals should look exactly as before (only how they reach the GPU changed)."],"go":""},{"title":"The reviews' fixes: What's New closes, an honest F3, a build id","date":"2026-10-12","how":"","items":["**What's New:** Got it closes it. It used to stay over the game until a reload.","**F3:** the frame line is the real interval between frames now, and stalls over 50 ms are counted. On the phone (Settings → HUD → performance overlay) play a few waves as each hero and read the p95 and the stall count: that is the number CS-139 wants.","**The build:** the title's foot and the F3 overlay show an id like `r404 9990042` (the commit before the one you're playing); a saved moment carries it, so an old moment says which code it came from."],"go":""},{"title":"The settings cleaned up, the skip made instant","date":"2026-10-12","how":"","items":["**Hero:** the title has a `hero` row (Enter switches Vee ↔ Clyde, remembered); Settings → Play as Clyde is gone. Arcade, Explore, the Playground start as the one picked (V in the Playground still switches).","**The HUD:** only the implant now (readouts, status line and classic deleted). Fight a few waves as each hero: nothing should look different.","**Settings → Performance:** Cloth that moves, Render resolution, Cached sounds, the performance overlay, together. The Poses rows are gone.","**Skip the intro** (or any key on a later visit): the menu is there the moment the cut ends, no typing."],"go":""},{"title":"Save a moment, and what's new","date":"2026-10-12","how":"Any fight: press **`** (the key left of 1) or Pause → **Save this moment**, say what happened, Enter. The fight so far is saved as a file (Downloads; on the iPhone, the share sheet: AirDrop it to the Mac), and I replay it exactly.","items":["**Mid-fight, something feels wrong:** press `, type a line, Enter. Did it get in your way? Is ` easy to reach, or should it be another key?","**On the iPhone:** Pause → Save this moment: does the share sheet come up, and does AirDrop to the Mac work?","**Watch it again:** Pause → **Watch the last 10 seconds** (or Watch a moment file). Space plays, `,` `.` step a frame, `[` `]` the speed, C a free camera (drag, wheel), H the HUD, R records a clip, Esc goes back into your fight exactly where you left it. Does stepping through a parry show you what you wanted to see?","**This panel:** it opens the first time a new build loads, with what to try and a button straight there. Useful, or noise? (Settings → What's new at launch turns it off.)"],"go":"playground 10"},{"title":"The ink phrase on extreme moments","date":"2026-10-12","how":"Pause → **Try options → Ink phrase**: try Crackle, Crackle + ring and The whole phrase (Off is today's game).","items":["**A Counter's biggest hit:** a Release that collects 12+ Weight, or the Kagura, Thunderclap or Star charged to level 3+. Three frames break into black and colour, then the bright things ring through the Counter's colours. An event, or noise on top of what's already there?","**A dive from real height** (high enough to cost health), and Clyde's meteor the same. Does the break land with the ground?","**A jump or a sprint held past the ceiling** (her legs smoke / the rig arcs): no break, just the ring, the echo of you left behind and (sprint) dry-brush streaks. Can you still see where you're going?","**In co-op:** your partner's big moments show only the line and the echo on your screen. Right, or should their Counter break your screen too?"],"go":"try"},{"title":"The montage: New Game to the chapel doors","date":"2026-10-10","how":"Settings → **Story prologue** on (off by default until the whole first half hour is in), then New Game. Esc skips a memory. Play it once as each, and once in co-op.","items":["**The windows:** the fall over Tombaugh to one street; left and right pick a window, click goes in. Does choosing a window feel like choosing who you main?","**Birth:** the room and the pod (any key skips to your part), then you are the baby: grey, upside down, shaking, the boot log typing (one line says PLUTO REGIONAL). Find her face and hold it: does it right itself in a satisfying way? Too long, too short?","**First steps:** as Clyde, walk to her (too fast or too sharp and you sit down) and fall just short; as Vee, draw on the wall while he comes. Funny?","**6-8:** walk to your half of the machine and hold F; it dumps; a drone; run. The first run.","**14-15:** the robot in the scrapyard: the first parry. Does it land as a moment (the lights out, the laugh after)?","**18-19:** walking home: the hands; he trips, she catches him (as Vee, press F); back to back, the sky.","**The proposal and the wedding:** she kneels under LOVE TOWN (as Vee, F), he lifts and spins her (as Clyde, F); the aisle, \"I do\" (F), out of the doors, and Chapel Square at 23:57.","**The melody:** a music box, then piano, then strings, the same tune. A guide until your own tracks.","**What's missing on purpose:** the parents and the priest are stand-in bodies (QUESTIONS 155); the street, home and the oath come next."],"go":""},{"title":"The implant's life, and its sounds","date":"2026-10-10","how":"The implant HUD (since 2026-10-12 the only one). Each part has its own switch in Settings (HUD damage, HUD on the beat, Counters clear the HUD, UI sounds).","items":["**Damage:** drop under 40% health: the frames break, labels corrupt, the radar drops to NO SIGNAL now and then; your numbers stay readable. Heal: a scan repairs it.","**On the beat:** in a fight, the panel edges, the radar's sweep and the Weight cells keep the pulse's time. Subtle enough? Too much?","**A Counter:** the HUD slides off, its name types out; get hit during one and your health comes straight back; after, the panels return one by one.","**Death (solo or arcade):** the flatline, SIGNAL LOST, the log; retry reboots the HUD panel by panel.","**Co-op with your wife:** her panel under yours; stand close and the two heartbeats fall into step (LINKED); parry together for the pulse down the cable; when one of you is down, the other's HUD gets the static.","**The sounds:** menu moves and clicks (the old beep is gone); a Counter ready, a streak lost (Vee's steel, Clyde's gun), the flatline, the reboot. Too quiet, too loud, too much?","**Also redone:** the arcade's wave tally and boss bar, the control hints."],"go":"playground 10"},{"title":"Vee's motion pass: everything you settled in the info dump","date":"2026-10-09","how":"Turn it on: pause → Try options → Vee → **The motion pass** (off is today's). Play as Vee; the Playground's dojo is the easiest place.","items":["**New (2026-10-10):** the impale (dash or sprint, then attack); the string's branches (after the second cut: push forward + attack, pull back + attack, or wait a beat + attack); the reverse-grip flurry; zanshin at the string's end; the Flash only from the charged sprint. **Pick in Try options:** the dive (coil, stoop, kneel; each lands differently) and the sprint (bound, skim, glide); and the launch out of the backstep's blocks. Falls under ~20 m no longer windmill.","**Fixed after your first play (2026-10-09, night):** stand a minute sheathed: the hair (hands behind her head, elbows out), the stretch (arms up out at her sides), never a two-hand hold round nothing; run sheathed (the hilt comes to her belly, both hands on it); the dancer's Wall with a few dancers (no more sinking to the roof; low blows met with the blade hung down); cut, then stand (the blade held low and forward until it flips back). **The blade's length:** the string's knife and the long thrust and wheel: gold light running out as it grows, a pale ghost as it shrinks. Obvious enough? The chart of everything she does: https://claude.ai/artifact/AmLAtcF6iComHf7fPpothG","**The sword at her hip:** standing alone she sheathes after ~5 calm seconds (the blade up by her head a beat, then home with a click); an enemy near and it comes out reversed along her forearm (your wife's walk); cut and it's forward, then back along the forearm 1.6 s later. **R** puts it away or takes it out by hand. Does the reversed blade read from behind?","**Stand still for a minute, sheathed:** contrapposto and breath, then (16 s) leaning on the sword, (34 s) her hair, (52 s) a stretch, or once in ten her dance (your wife's). Hurt (under 30 HP) she leans on the sword and breathes hard.","**Walk and run in each grip:** a hand on the scabbard; running sheathed, both hands on the hilt; faster, she leans more and the arms reach back.","**The parry:** her blade meets each blow ACROSS the attacker's blade where it arrives, planted, turning only part of the way; it stays near where it met instead of resetting. From reverse grip she takes it on the reversed blade, then spins it into two hands; from the scabbard the draw is the parry. Try the dancer's Wall. Does it look like Tanjiro?","**The split:** a gunner's bullet met edge-on splits in two past her.","**The six-cut string:** draw, return, the knife flurry (the blade shrinks), the long thrust (it grows: 5.6 m), the long wheel (grows; at the end she lets it go and catches it), the fall.","**Throw b:** lock on (middle mouse) someone 8-16 m off and attack: she throws the blade into them, dashes to it, swings round them and kicks off. **Throw c:** press attack again during the last cut (the fall) and hold: the blade spins out 12 m and comes home.","**The air:** a long rise, a float, falling with the arms up; jump off something high (6 m+): her arms windmill (the warning; tap C to land sliding: she tucks). The air string after a launch: each cut steps her round them; C plunges and pins them.","**The slide:** a knee slide that drops in, lowers with speed, rises as it slows; the blade's tip drags sparks with its own sound.","**The dash:** a sprinter's drive and a glide; standing, tap Shift: the backstep; **hold Shift standing**: she sinks into the blocks, the roof cracks, let go and she bursts into the charged sprint.","**The charged jump:** Pitou's coil (a hand on the roof, the blade planted), the roof cracking; out of it, straight up like Superman.","**The dive's landing:** your wife's pose (a knee down, a fist on the roof, the blade upright beside her). (The flash may hide it: say if it does.)","**Also in today's game, a fix:** the plummet (C in the air string) had ended in the knees' stumble since 10-05, so its ground pop never ran; it lands as itself again."],"go":""},{"title":"The fight's sounds rebuilt, B's way","date":"2026-10-10","how":"Nothing to switch on: 19 more sounds are the new kind now (ready ~3 s after the game loads; until then the old ones play).","items":["**A fight with eight of them:** their swings coming at you, their reaction when you hit them, their blocks (higher each block in a row), the stagger when their guard breaks, the glint before they strike (it must still cut through), a body landing, your kills. Anything still beep-like?","**Moving:** steps (matched to today's, which are nearly silent: should you hear them?), jump, air jump, dash, wall kick and off the wall, a hard landing in the knees.","**Taking it:** your guard catching a blow, a refused parry, getting hurt (small and big), dying.","**The cutouts:** does the audio still drop out when a lot happens? (The new sounds make about 6× fewer audio nodes; if it still cuts out, a screen recording of it, like the screech, would pin it down.)"],"go":""},{"title":"The fight bed","date":"2026-10-09","how":"","items":["**The fight bed** (Try options → Fight bed: Low, then Full): a layer under the fight that rises with it. Does it make fights feel bigger, or muddy? Can you still hear every enemy's glint before it strikes? Try it in co-op too."],"go":""},{"title":"Clyde, only the shotgun now","date":"2026-10-09","how":"","items":["**Play Clyde as you did the shotgun build:** nothing should be different, except Try options is empty and the old gun kit can't be chosen.","**Run dry and press R:** the reload no longer jams on its own (it did every time); press again in the gold for the breaker shell."],"go":""}],"commits":[{"date":"2026-10-13","s":"Multi-agent runs: Opus 5.5 orchestrates, every subagent is Haiku, enforced by a hook (rule 13)"},{"date":"2026-10-13","s":"The shader burn: every shader a fight or the town needs compiled before its first frame (66 mid-play compiles down to 5); the town's signs and the particles stop wasting the CPU"},{"date":"2026-10-13","s":"Trailer v4 in progress: ten takes on the game's own camera in a trailer-only night, slow motion in the recorder, a rough cut"},{"date":"2026-10-12","s":"VS Code for Counterstance: F5 debugs the game in Chrome, Cmd+Shift+B runs the check, node --check errors land in Problems"},{"date":"2026-10-12","s":"Trailer v3 cut: both heroes, the implant's memories, the club counting to 00:17, a blue eye up close, the Star into the title and a status card"},{"date":"2026-10-12","s":"A machine-wide browser queue: every session's headless runs take one of two slots, at a lower CPU priority"},{"date":"2026-10-12","s":"Trailer recorder: one recording at a time, its browser closed on any exit, the lowest CPU priority; the new trailer's shots and edit in progress"},{"date":"2026-10-12","s":"dev/tools/profile.mjs: where the frame goes, the parts of a frame, the GPU per pass, Chrome's sampling profiler and the garbage's sources"},{"date":"2026-10-12","s":"CS-234: reserve embodied combat work on the user-authorized Codex branch"},{"date":"2026-10-12","s":"The performance pass measured and planned: where the frame goes on the M4, a graphics menu at The Last of Us's level, workers and WebGPU researched"},{"date":"2026-10-12","s":"The outside reviews' fixes: What's New closes, the F3 overlay tells the truth, a build id, the check in a snapshot"},{"date":"2026-10-12","s":"The descent, a previs: one move from orbit to Pod Row's two windows, the year rolling back to 7735-09-14"},{"date":"2026-10-12","s":"The replay theatre: the last 10 seconds watched again, any speed, frame by frame, a free camera, then back in the fight"},{"date":"2026-10-12","s":"Tombaugh: the Lower Ring a loop over the bay; low gravity outside the domes"},{"date":"2026-10-12","s":"The old sounds back as the default; the choice moves to Try options → Sounds (Classic, New, Deep kit); Settings opens first"},{"date":"2026-10-12","s":"Tombaugh, section 3: a town to move and fight in; the moves' numbers turned into the town's, a card per district"},{"date":"2026-10-12","s":"The fight's sounds re-matched to the ones they replaced, behind Try options → \"Sound levels\" (today's, the default; fixed)"},{"date":"2026-10-12","s":"Trailer recorder repaired for today's game (CS-144): the deep kit recorded, not the classic sounds; the Mac's hardware encoder"},{"date":"2026-10-12","s":"Settings cleaned up: one HUD (the implant), the hero a title row, the pose experiments gone, a Performance group; a skip shows the menu at once"},{"date":"2026-10-12","s":"The moment: ` saves the fight so far with a note, replayed exactly; what's new at launch"},{"date":"2026-10-12","s":"The game goes quiet when its window isn't focused: agents' browser panes no longer play the rain and the parries into the user's headphones"},{"date":"2026-10-12","s":"Tombaugh, section 2, the town: the plan, its walking times checked against the story's clock; the shore rebuilt from it with the gate colossal"},{"date":"2026-10-12","s":"Headless runs are muted: the dev browser no longer plays the game's rain through the user's headphones"},{"date":"2026-10-12","s":"dev/scenarios/meteor-cost.js: a big landing's cost from the dive's start to six seconds after, by system, first run beside second"},{"date":"2026-10-12","s":"Tombaugh's shore, seen: a true-scale blockout of section 1's proposals, four views headless"},{"date":"2026-10-12","s":"Tombaugh's map, section 1, the land: the real Pluto round the heart's western shore, and the town's shapes proposed on it"},{"date":"2026-10-12","s":"Born the same night: Clyde and Vee on 7735-09-14, across one street (Vee 02:51, Clyde 03:12); Tombaugh's babies in belly pods"},{"date":"2026-10-12","s":"The masking check's phone numbers become information, not flags; Q154 and Q157 answered"},{"date":"2026-10-12","s":"Can you hear it: a masking check over a busy fight, a phone speaker model and a contact sheet of every sound; the Lab's renders now hear a sound's start"},{"date":"2026-10-12","s":"push"},{"date":"2026-10-12","s":"The title plays through unskipped the first time, skippable from the next visit; the board from the top: the title and the two windows"},{"date":"2026-10-12","s":"The story first, in the rules: rule 6 bends for a better story in the story's scenes"}]};
+const NEWS = {"id":"1giti0d","build":{"hash":"ca57dcb","date":"2026-10-13","n":430},"sections":[{"title":"The phone: Modern does the hard parts, the layout is yours, it looks like the game","date":"2026-10-13","how":"","items":["**The look:** every button, the stick and the ability wheel are the implant's cut-cornered glass in the hero's colours (Vee red with a cyan parry, Clyde cyan with a pink one); a press flashes the lens's red and cyan split. Does it read as one game with the HUD?","**Climbing by the stick:** in Modern, push the stick into THE CLIMB's wall (station 5) and keep pushing: up and over, no jump. THE HURDLES: push into them, over each. Does it ever grab a wall you only brushed?","**Your layout:** Settings → Touch → Edit layout: drag a button, size − / +, stick: fixed or floating, done. Play: is it where you put it? Cancel and reset do what they say.","**Assisted damage:** the auto combo's own cuts hit at 85% (Settings → Touch → Assisted damage). Feel the difference in co-op beside a keyboard?","**New buttons:** Clyde's Kick (a tap kicks, beside a prop a hold lifts it); a skip button top right during the prologue's memories; the title says Tap to start.","**What's New** is gone from counterstance.vercel.app (and its pause row and setting); on localhost it's as before."],"go":"playground 5 vee"},{"title":"The performance pass: shaders at launch, Settings → Graphics, A/B, worker threads","date":"2026-10-13","how":"","items":["**The question, once:** on the first launch the title asks \"Prepare shaders at launch?\" with what each answer costs. Yes: at every launch, behind the title, every shader the dojo, the town's ten districts, both heroes and every enemy need is compiled (0.3-0.8 s on the M4; never before a fight). No: the row in Settings → Graphics reads \"⚠ off: hitches the first time things appear\".","**No first-use freezes:** with it on, start the Playground and every Explore district: nothing should hitch the first time (measured: 0 new shaders entering a district, 1 in the dojo).","**Settings → Graphics:** a preset (Low/Medium/High/Ultra; moving any knob makes it Custom), Resolution (540p-2160p or Native: 1440p is what the laptop drew before; on the 5K it now draws 2560×1440, not 3840×2160), Dynamic resolution (off), a Frame-rate cap, Antialiasing, Bloom, Worker threads. The first launch picked High and 1440p on the M4; the iPhone draws 720p fixed (no more automatic resolution).","**A and B:** pause in a fight, Settings → Graphics, change Resolution, Antialiasing, Bloom, Cloth or the preset: the top shows the paused frame before and after, zoomed on your hero; move the mouse across it to wipe. Each side's frame time is under it (\"about the same\" inside the noise); **Measure every option** writes every choice's cost under its row.","**Worker threads:** the heroes' trousers' cloth is worked out on other cores now (on by default). It must look and move exactly as before (checked: the same vertices, bit for bit); in co-op too."],"go":"settings"},{"title":"The reviews' fixes: What's New closes, an honest F3, a build id","date":"2026-10-12","how":"","items":["**What's New:** Got it closes it. It used to stay over the game until a reload.","**F3:** the frame line is the real interval between frames now, and stalls over 50 ms are counted. On the phone (Settings → HUD → performance overlay) play a few waves as each hero and read the p95 and the stall count: that is the number CS-139 wants.","**The build:** the title's foot and the F3 overlay show an id like `r404 9990042` (the commit before the one you're playing); a saved moment carries it, so an old moment says which code it came from."],"go":""},{"title":"The settings cleaned up, the skip made instant","date":"2026-10-12","how":"","items":["**Hero:** the title has a `hero` row (Enter switches Vee ↔ Clyde, remembered); Settings → Play as Clyde is gone. Arcade, Explore, the Playground start as the one picked (V in the Playground still switches).","**The HUD:** only the implant now (readouts, status line and classic deleted). Fight a few waves as each hero: nothing should look different.","**Settings → Performance:** Cloth that moves, Render resolution, Cached sounds, the performance overlay, together. The Poses rows are gone.","**Skip the intro** (or any key on a later visit): the menu is there the moment the cut ends, no typing."],"go":""},{"title":"Save a moment, and what's new","date":"2026-10-12","how":"Any fight: press **`** (the key left of 1) or Pause → **Save this moment**, say what happened, Enter. The fight so far is saved as a file (Downloads; on the iPhone, the share sheet: AirDrop it to the Mac), and I replay it exactly.","items":["**Mid-fight, something feels wrong:** press `, type a line, Enter. Did it get in your way? Is ` easy to reach, or should it be another key?","**On the iPhone:** Pause → Save this moment: does the share sheet come up, and does AirDrop to the Mac work?","**Watch it again:** Pause → **Watch the last 10 seconds** (or Watch a moment file). Space plays, `,` `.` step a frame, `[` `]` the speed, C a free camera (drag, wheel), H the HUD, R records a clip, Esc goes back into your fight exactly where you left it. Does stepping through a parry show you what you wanted to see?","**Blind A/B:** Pause → Try options → any row's **…, blind**: the versions shuffled and called Version 1, 2, 3. Play; `\\` swaps to the next (or in Watch the last 10 seconds, \"next version, again\" replays the same seconds in it). Pick the one that feels better: the names come back and Copy my picks says it was blind. Useful for close calls, or too slow?","**Stutters:** F3 now has a line `stutters N · shaders 3× (120 ms) · …`: every long frame, put down to what caused it. When the game hitches (on the iPhone above all), press ` (or Pause → Save this moment) and say so: the moment carries the log and I can rank the causes.","**Co-op alone:** Pause → Co-op stand-in: a second player (the other hero) joins in about 10 s over the real co-op link and fights beside you; pick it again to send it away. Does co-op feel like co-op with it there (no slow motion, the partner's HUD)?","**Out of step:** in co-op, if the two machines stop agreeing (no word from the partner, different modes, an enemy stuck far from where the host has it) for 2 s, a line says so and the moment saves itself on that machine. Tell me when you see one.","**This fight's report:** after a fight, Pause → This fight's report: your parries' timing against the window as a chart (white early, gold caught in the grace, red outside), every hit and why (no press, a press just too late, one too early). Does the picture match how the timing feels? Is the window right?","**The sound mixer:** Pause → Sound mixer, then play with it open: M mutes a kind of sound, S plays only that kind, and the bottom lists the last sounds by name (tell me a sound by its name). Does it help say what's buried?","**On the iPhone and the other MacBook:** the making tools are hidden on the public site; unlock each device once (tap the title's build id 7 times, or open the address with #dev, and give the developer password; the installed iPhone app needs it once inside the app).","**This panel:** it opens the first time a new build loads, with what to try and a button straight there. Useful, or noise? (Settings → What's new at launch turns it off.)"],"go":"playground 10"},{"title":"The ink phrase on extreme moments","date":"2026-10-12","how":"Pause → **Try options → Ink phrase**: try Crackle, Crackle + ring and The whole phrase (Off is today's game).","items":["**A Counter's biggest hit:** a Release that collects 12+ Weight, or the Kagura, Thunderclap or Star charged to level 3+. Three frames break into black and colour, then the bright things ring through the Counter's colours. An event, or noise on top of what's already there?","**A dive from real height** (high enough to cost health), and Clyde's meteor the same. Does the break land with the ground?","**A jump or a sprint held past the ceiling** (her legs smoke / the rig arcs): no break, just the ring, the echo of you left behind and (sprint) dry-brush streaks. Can you still see where you're going?","**In co-op:** your partner's big moments show only the line and the echo on your screen. Right, or should their Counter break your screen too?"],"go":"try"},{"title":"The montage: New Game to the chapel doors","date":"2026-10-10","how":"Settings → **Story prologue** on (off by default until the whole first half hour is in), then New Game. Esc skips a memory. Play it once as each, and once in co-op.","items":["**The windows:** the fall over Tombaugh to one street; left and right pick a window, click goes in. Does choosing a window feel like choosing who you main?","**Birth:** the room and the pod (any key skips to your part), then you are the baby: grey, upside down, shaking, the boot log typing (one line says PLUTO REGIONAL). Find her face and hold it: does it right itself in a satisfying way? Too long, too short?","**First steps:** as Clyde, walk to her (too fast or too sharp and you sit down) and fall just short; as Vee, draw on the wall while he comes. Funny?","**6-8:** walk to your half of the machine and hold F; it dumps; a drone; run. The first run.","**14-15:** the robot in the scrapyard: the first parry. Does it land as a moment (the lights out, the laugh after)?","**18-19:** walking home: the hands; he trips, she catches him (as Vee, press F); back to back, the sky.","**The proposal and the wedding:** she kneels under LOVE TOWN (as Vee, F), he lifts and spins her (as Clyde, F); the aisle, \"I do\" (F), out of the doors, and Chapel Square at 23:57.","**The melody:** a music box, then piano, then strings, the same tune. A guide until your own tracks.","**What's missing on purpose:** the parents and the priest are stand-in bodies (QUESTIONS 155); the street, home and the oath come next."],"go":""},{"title":"The implant's life, and its sounds","date":"2026-10-10","how":"The implant HUD (since 2026-10-12 the only one). Each part has its own switch in Settings (HUD damage, HUD on the beat, Counters clear the HUD, UI sounds).","items":["**Damage:** drop under 40% health: the frames break, labels corrupt, the radar drops to NO SIGNAL now and then; your numbers stay readable. Heal: a scan repairs it.","**On the beat:** in a fight, the panel edges, the radar's sweep and the Weight cells keep the pulse's time. Subtle enough? Too much?","**A Counter:** the HUD slides off, its name types out; get hit during one and your health comes straight back; after, the panels return one by one.","**Death (solo or arcade):** the flatline, SIGNAL LOST, the log; retry reboots the HUD panel by panel.","**Co-op with your wife:** her panel under yours; stand close and the two heartbeats fall into step (LINKED); parry together for the pulse down the cable; when one of you is down, the other's HUD gets the static.","**The sounds:** menu moves and clicks (the old beep is gone); a Counter ready, a streak lost (Vee's steel, Clyde's gun), the flatline, the reboot. Too quiet, too loud, too much?","**Also redone:** the arcade's wave tally and boss bar, the control hints."],"go":"playground 10"},{"title":"Vee's motion pass: everything you settled in the info dump","date":"2026-10-09","how":"Turn it on: pause → Try options → Vee → **The motion pass** (off is today's). Play as Vee; the Playground's dojo is the easiest place.","items":["**New (2026-10-10):** the impale (dash or sprint, then attack); the string's branches (after the second cut: push forward + attack, pull back + attack, or wait a beat + attack); the reverse-grip flurry; zanshin at the string's end; the Flash only from the charged sprint. **Pick in Try options:** the dive (coil, stoop, kneel; each lands differently) and the sprint (bound, skim, glide); and the launch out of the backstep's blocks. Falls under ~20 m no longer windmill.","**Fixed after your first play (2026-10-09, night):** stand a minute sheathed: the hair (hands behind her head, elbows out), the stretch (arms up out at her sides), never a two-hand hold round nothing; run sheathed (the hilt comes to her belly, both hands on it); the dancer's Wall with a few dancers (no more sinking to the roof; low blows met with the blade hung down); cut, then stand (the blade held low and forward until it flips back). **The blade's length:** the string's knife and the long thrust and wheel: gold light running out as it grows, a pale ghost as it shrinks. Obvious enough? The chart of everything she does: https://claude.ai/artifact/AmLAtcF6iComHf7fPpothG","**The sword at her hip:** standing alone she sheathes after ~5 calm seconds (the blade up by her head a beat, then home with a click); an enemy near and it comes out reversed along her forearm (your wife's walk); cut and it's forward, then back along the forearm 1.6 s later. **R** puts it away or takes it out by hand. Does the reversed blade read from behind?","**Stand still for a minute, sheathed:** contrapposto and breath, then (16 s) leaning on the sword, (34 s) her hair, (52 s) a stretch, or once in ten her dance (your wife's). Hurt (under 30 HP) she leans on the sword and breathes hard.","**Walk and run in each grip:** a hand on the scabbard; running sheathed, both hands on the hilt; faster, she leans more and the arms reach back.","**The parry:** her blade meets each blow ACROSS the attacker's blade where it arrives, planted, turning only part of the way; it stays near where it met instead of resetting. From reverse grip she takes it on the reversed blade, then spins it into two hands; from the scabbard the draw is the parry. Try the dancer's Wall. Does it look like Tanjiro?","**The split:** a gunner's bullet met edge-on splits in two past her.","**The six-cut string:** draw, return, the knife flurry (the blade shrinks), the long thrust (it grows: 5.6 m), the long wheel (grows; at the end she lets it go and catches it), the fall.","**Throw b:** lock on (middle mouse) someone 8-16 m off and attack: she throws the blade into them, dashes to it, swings round them and kicks off. **Throw c:** press attack again during the last cut (the fall) and hold: the blade spins out 12 m and comes home.","**The air:** a long rise, a float, falling with the arms up; jump off something high (6 m+): her arms windmill (the warning; tap C to land sliding: she tucks). The air string after a launch: each cut steps her round them; C plunges and pins them.","**The slide:** a knee slide that drops in, lowers with speed, rises as it slows; the blade's tip drags sparks with its own sound.","**The dash:** a sprinter's drive and a glide; standing, tap Shift: the backstep; **hold Shift standing**: she sinks into the blocks, the roof cracks, let go and she bursts into the charged sprint.","**The charged jump:** Pitou's coil (a hand on the roof, the blade planted), the roof cracking; out of it, straight up like Superman.","**The dive's landing:** your wife's pose (a knee down, a fist on the roof, the blade upright beside her). (The flash may hide it: say if it does.)","**Also in today's game, a fix:** the plummet (C in the air string) had ended in the knees' stumble since 10-05, so its ground pop never ran; it lands as itself again."],"go":""},{"title":"The fight's sounds rebuilt, B's way","date":"2026-10-10","how":"Nothing to switch on: 19 more sounds are the new kind now (ready ~3 s after the game loads; until then the old ones play).","items":["**A fight with eight of them:** their swings coming at you, their reaction when you hit them, their blocks (higher each block in a row), the stagger when their guard breaks, the glint before they strike (it must still cut through), a body landing, your kills. Anything still beep-like?","**Moving:** steps (matched to today's, which are nearly silent: should you hear them?), jump, air jump, dash, wall kick and off the wall, a hard landing in the knees.","**Taking it:** your guard catching a blow, a refused parry, getting hurt (small and big), dying.","**The cutouts:** does the audio still drop out when a lot happens? (The new sounds make about 6× fewer audio nodes; if it still cuts out, a screen recording of it, like the screech, would pin it down.)"],"go":""},{"title":"The fight bed","date":"2026-10-09","how":"","items":["**The fight bed** (Try options → Fight bed: Low, then Full): a layer under the fight that rises with it. Does it make fights feel bigger, or muddy? Can you still hear every enemy's glint before it strikes? Try it in co-op too."],"go":""},{"title":"Clyde, only the shotgun now","date":"2026-10-09","how":"","items":["**Play Clyde as you did the shotgun build:** nothing should be different, except Try options is empty and the old gun kit can't be chosen.","**Run dry and press R:** the reload no longer jams on its own (it did every time); press again in the gold for the breaker shell."],"go":""}],"commits":[{"date":"2026-10-13","s":"BOARD: CS-232 to TO TEST, all eleven tools built"},{"date":"2026-10-13","s":"TO_TEST and the testing guide: the making tools unlock with the developer password, not #dev"},{"date":"2026-10-13","s":"dev/tools/devpass.mjs: change the developer password (its SHA-256 into js/util.js)"},{"date":"2026-10-13","s":"A clean public build: every making tool hidden on counterstance.vercel.app, all of it back on a device unlocked with a password"},{"date":"2026-10-13","s":"The co-op stand-in and the desync alarm: a second player for testing co-op alone; both machines say when they stop agreeing"},{"date":"2026-10-13","s":"The phone: controls in the implant's style, a layout editor, Modern climbs and vaults by the stick, Clyde's Kick, the prologue's skip, Tap to start"},{"date":"2026-10-13","s":"The fight report: each parry's timing against the window as a chart, every hit taken and why"},{"date":"2026-10-13","s":"The live sound mixer: mute or solo kinds of sound while playing, the last sounds by name; the making tools hidden on the public site unless #dev"},{"date":"2026-10-13","s":"The stutter recorder: every long frame kept with what caused it, in F3 and in a saved moment"},{"date":"2026-10-13","s":"Graphics A/B: change a graphics setting while paused in a fight and see the frame both ways, zoomed on the hero with a wipe, each side's cost measured; Measure every option"},{"date":"2026-10-13","s":"Blind A/B in Try options: a row's versions shuffled and unnamed, \\ swaps while playing, a pick revealed and kept as blind; the theatre replays the same seconds in the next version"},{"date":"2026-10-13","s":"Settings → Graphics: a preset detected once, Resolution as a height (540p-2160p, Native), Dynamic resolution off everywhere, a frame-rate cap, Antialiasing, Bloom"},{"date":"2026-10-13","s":"Approved, locked: the heroes' model sheets and Clyde's lit parry limb drawn again and compared, a move shown to the user before it's re-approved"},{"date":"2026-10-13","s":"Multi-agent runs: Opus 5.5 orchestrates, every subagent is Haiku, enforced by a hook (rule 13)"},{"date":"2026-10-13","s":"The shader burn: every shader a fight or the town needs compiled before its first frame (66 mid-play compiles down to 5); the town's signs and the particles stop wasting the CPU"},{"date":"2026-10-13","s":"Trailer v4 in progress: ten takes on the game's own camera in a trailer-only night, slow motion in the recorder, a rough cut"},{"date":"2026-10-12","s":"VS Code for Counterstance: F5 debugs the game in Chrome, Cmd+Shift+B runs the check, node --check errors land in Problems"},{"date":"2026-10-12","s":"Trailer v3 cut: both heroes, the implant's memories, the club counting to 00:17, a blue eye up close, the Star into the title and a status card"},{"date":"2026-10-12","s":"A machine-wide browser queue: every session's headless runs take one of two slots, at a lower CPU priority"},{"date":"2026-10-12","s":"Trailer recorder: one recording at a time, its browser closed on any exit, the lowest CPU priority; the new trailer's shots and edit in progress"},{"date":"2026-10-12","s":"dev/tools/profile.mjs: where the frame goes, the parts of a frame, the GPU per pass, Chrome's sampling profiler and the garbage's sources"},{"date":"2026-10-12","s":"CS-234: reserve embodied combat work on the user-authorized Codex branch"},{"date":"2026-10-12","s":"The performance pass measured and planned: where the frame goes on the M4, a graphics menu at The Last of Us's level, workers and WebGPU researched"},{"date":"2026-10-12","s":"The outside reviews' fixes: What's New closes, the F3 overlay tells the truth, a build id, the check in a snapshot"},{"date":"2026-10-12","s":"The descent, a previs: one move from orbit to Pod Row's two windows, the year rolling back to 7735-09-14"},{"date":"2026-10-12","s":"The replay theatre: the last 10 seconds watched again, any speed, frame by frame, a free camera, then back in the fight"},{"date":"2026-10-12","s":"Tombaugh: the Lower Ring a loop over the bay; low gravity outside the domes"},{"date":"2026-10-12","s":"The old sounds back as the default; the choice moves to Try options → Sounds (Classic, New, Deep kit); Settings opens first"},{"date":"2026-10-12","s":"Tombaugh, section 3: a town to move and fight in; the moves' numbers turned into the town's, a card per district"},{"date":"2026-10-12","s":"The fight's sounds re-matched to the ones they replaced, behind Try options → \"Sound levels\" (today's, the default; fixed)"},{"date":"2026-10-12","s":"Trailer recorder repaired for today's game (CS-144): the deep kit recorded, not the classic sounds; the Mac's hardware encoder"},{"date":"2026-10-12","s":"Settings cleaned up: one HUD (the implant), the hero a title row, the pose experiments gone, a Performance group; a skip shows the menu at once"},{"date":"2026-10-12","s":"The moment: ` saves the fight so far with a note, replayed exactly; what's new at launch"},{"date":"2026-10-12","s":"The game goes quiet when its window isn't focused: agents' browser panes no longer play the rain and the parries into the user's headphones"},{"date":"2026-10-12","s":"Tombaugh, section 2, the town: the plan, its walking times checked against the story's clock; the shore rebuilt from it with the gate colossal"},{"date":"2026-10-12","s":"Headless runs are muted: the dev browser no longer plays the game's rain through the user's headphones"},{"date":"2026-10-12","s":"dev/scenarios/meteor-cost.js: a big landing's cost from the dive's start to six seconds after, by system, first run beside second"},{"date":"2026-10-12","s":"Tombaugh's shore, seen: a true-scale blockout of section 1's proposals, four views headless"}]};
 
 // ── js/whatsnew.js ──
 // ─── Counterstance 3D · what's new since you last played (CS-232) ───────────
@@ -28009,7 +28172,7 @@ const Desync = {
 (function boot() {
   window.addEventListener('pointerdown', () => Sound.init());
   window.addEventListener('keydown', () => Sound.init());
-  try { Game.init(); Menu.init(); Net.init(); Abilities.init(); Touch.init(); Replay.init(); Theatre.init(); Stutter.init(); Report.init(); Desync.init(); }
+  try { Jobs.init(); Game.init(); Menu.init(); Net.init(); Abilities.init(); Gfx.firstRun(); Gfx.apply(); setTimeout(() => { Gfx.burnLabel(); Gfx.launch(); }, 0); Touch.init(); Replay.init(); Theatre.init(); Stutter.init(); Report.init(); Desync.init(); }
   catch (e) { Loading.hide(); const el = document.getElementById('boot-err'); el.hidden = false; el.textContent = 'WebGL failed to start: ' + e.message; console.error(e); return; }
   // the installable app (manifest.webmanifest): on an iPhone, the only way to a truly full screen
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

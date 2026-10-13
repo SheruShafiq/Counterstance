@@ -407,7 +407,7 @@ const R = {
       this.scene.fog.color.copy(World.fogColor).multiplyScalar(FX.lit);
       for (const m of inkMats) m.uniforms.uFlat.value = 0;
       P.uImpact.value = 0;
-      this.bloom.enabled = true;
+      this.bloom.enabled = Gfx.bloomOn(); // (Settings → Graphics → Bloom)
     }
     Lit.apply(FX.lit);
     // transient flash light

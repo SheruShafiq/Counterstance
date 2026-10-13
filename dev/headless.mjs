@@ -97,6 +97,7 @@ export async function open({ path: at = '/', seed = 1, w = 960, h = 540, headed 
   const pw = playwright(); if (!pw) throw new Error('Playwright not found: npm i -g playwright, or set PLAYWRIGHT_DIR to the node_modules holding it');
   fs.mkdirSync(SHOTS, { recursive: true });
   const server = http.createServer((req, res) => {
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin'); res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp'); // isolated, as the live site (vercel.json): the worker threads' shared memory (js/jobs.js)
     const url = new URL(req.url, 'http://x');
     if (req.method === 'POST') { const ch = []; req.on('data', (c) => ch.push(c)); req.on('end', () => { const body = Buffer.concat(ch).toString(), name = path.basename(url.searchParams.get('name') || 'shot'); fs.writeFileSync(path.join(SHOTS, name + (name.includes('.') ? '' : '.png')), Buffer.from(body.split(',')[1] || body, 'base64')); res.end('ok'); }); return; }
     if (url.pathname === '/lab' || url.pathname === '/lab/') { res.setHeader('Content-Type', 'text/html'); res.end(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').replace('</body>', LAB_TAG + '\n</body>')); return; }

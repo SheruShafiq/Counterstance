@@ -49,7 +49,6 @@ const Game = {
   begin(fullReset) {
     Sim.seed(this.seed ?? Math.random() * 4294967296); // the simulation's own dice (util.js, CS-170): a fixed Game.seed replays a fight exactly
     Sound.init();
-    Gfx.warmSoon(); // compile the new scene's shaders before its first frame (gfx.js, the shader burn)
     this.state = 'play';
     Combat.reset(fullReset);
     Enemies.reset(); Threats.reset(); FX.reset(); Time.reset(); Input.clear(); Breakables.reset(); // a fight begins whole (CS-121)
@@ -335,9 +334,9 @@ const Game = {
   frame(now) {
     requestAnimationFrame((t) => this.frame(t)); // first: one bad frame must never stop the game (it froze once in co-op)
     try {
-      if (Gfx.hold()) { this.lastT = now; Net.tick(0); return; } // the shader burn (gfx.js): a mode just started, its shaders compile before its first frame
+      if (Gfx.skip(now)) return; // the frame-rate cap (Settings → Graphics): this display frame comes too soon
       const raw = (now - (this.lastT || now)) / 1000, dtReal = clamp(raw, 0, 0.05); this.dtRaw = raw; // the clamp protects the simulation; the F3 overlay reads raw (2026-10-12: clamped, it hid every stall past 50 ms)
-      this.lastT = now;
+      this.lastT = now; Gfx.dynTick(raw); // (dynamic resolution, if it's on)
       if (R.sizeKey !== window.innerWidth + 'x' + window.innerHeight) { R.resize(); HUD.resize(); }
       Input.pollPad();
       if (Input.take('mute', 1)) Sound.setMuted(!Sound.muted);
