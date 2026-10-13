@@ -11,7 +11,11 @@ const Sound = (() => {
   let white, pink, brown, verbBuf = null, exciter = null, probe = null, probeBuf = null;
   let rainNode = null, rainGain = null, droneGain = null;
   let started = false;
-  let muted = false, away = false;
+  // Claude's own browser pane (its user agent says "Claude/"): always silent, focused or not (the user, 2026-10-13: "the Claude in
+  // built browsers blast volume at max ... I don't need to hear it, keep it all to yourself"). ?sound=1 in the address to hear it
+  // there. The agents' own listening (dev/lab, the checks) runs in headless Chromium, which this doesn't touch.
+  const AGENT_PANE = /\bClaude\//.test(navigator.userAgent) && !/[?&]sound=1\b/.test(location.search);
+  let muted = false, away = AGENT_PANE;
 
   function makeNoise(type, seconds = 2) {
     const len = Math.floor(ctx.sampleRate * seconds);
@@ -384,7 +388,7 @@ const Sound = (() => {
     // Silent while another window has the focus (the user, 2026-10-12: "Everytime you are working in the bg on the game I keep
     // hearing the rain/ambience in my headphones": the game open in an agent's browser pane, never focused, played the rain and
     // the parries into theirs). A glide, not a cut; Settings → Audio → "Mute when not focused" turns it off.
-    const a = Settings.get('muteAway') && !document.hasFocus();
+    const a = AGENT_PANE || (Settings.get('muteAway') && !document.hasFocus());
     if (a !== away) { away = a; if (master && !muted) master.gain.setTargetAtTime(a ? 0 : Settings.get('volume'), ctx.currentTime, 0.06); }
     if (started && !muted) watch();
     if (!playing) { lowT = lpT = 0; return; }
