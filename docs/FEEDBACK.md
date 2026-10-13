@@ -4,6 +4,15 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-13 (chat): the colour grade, the sound choice, a profile for the agents, routes
+
+| # | The user | Status |
+|---|---|---|
+| FB-671 | "Yeah it's a bit uncertain, on one hand I love the black and wite terminal look on the other hand the new teal murk is also nice in places, but yeah thanks to it, my UI remains inconsisstent." | **pitched**: a neutral-black grade (no teal lift, only energy and flame in colour) as a third option beside teal murk and warm dusk |
+| FB-672 | "Yeah the choice is good, because the new sounds are not yet approved" | **asked**: the SFX pass was rejected 2026-10-13 and Try options → Sounds (New, Deep kit) is listed to delete; keep New as a choice, or delete as planned? |
+| FB-673 | "the since you last played, dk who made it but its great, also maybe we should have a profile just for you, while u r working in your headless browsers or claude browsers? ... no intro skipping the first time, or showing what was last played and muting audio etc etc are all in that profile" | **built** the part that was a bug: Claude's pane never writes js/defaults.js (it relied on ?nowrite); the rest of the agent profile **pitched** |
+| FB-674 | "maybe we should make use of routing? Like counterstance/playground counterstance/story etc? Skip around faster??" | **pitched**: hash routes (#playground/3, #arcade/20, #town/<district>, #story), straight past the title; paths would break the coming Mac and iPhone shells |
+
 ## 2026-10-13 (chat): settings made on localhost become the defaults (CS-235)
 
 | # | The user | Status |
