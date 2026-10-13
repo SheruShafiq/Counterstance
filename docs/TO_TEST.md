@@ -48,7 +48,7 @@ Any fight: press **`** (the key left of 1) or Pause → **Save this moment**, sa
 - [ ] **Out of step:** in co-op, if the two machines stop agreeing (no word from the partner, different modes, an enemy stuck far from where the host has it) for 2 s, a line says so and the moment saves itself on that machine. Tell me when you see one.
 - [ ] **This fight's report:** after a fight, Pause → This fight's report: your parries' timing against the window as a chart (white early, gold caught in the grace, red outside), every hit and why (no press, a press just too late, one too early). Does the picture match how the timing feels? Is the window right?
 - [ ] **The sound mixer:** Pause → Sound mixer, then play with it open: M mutes a kind of sound, S plays only that kind, and the bottom lists the last sounds by name (tell me a sound by its name). Does it help say what's buried?
-- [ ] **On the iPhone and the other MacBook:** these tools are hidden on the public site now; open https://counterstance.vercel.app/#dev once on each of your devices to turn them on there.
+- [ ] **On the iPhone and the other MacBook:** the making tools are hidden on the public site; unlock each device once (tap the title's build id 7 times, or open the address with #dev, and give the developer password; the installed iPhone app needs it once inside the app).
 - [ ] **This panel:** it opens the first time a new build loads, with what to try and a button straight there. Useful, or noise? (Settings → What's new at launch turns it off.)
 
 ## The ink phrase on extreme moments (2026-10-12; CS-231, FX.phrase)
