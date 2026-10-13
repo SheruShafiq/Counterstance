@@ -15,7 +15,7 @@ const pw = createRequire((process.env.PLAYWRIGHT_DIR || '') + '/')('playwright')
 const FFMPEG = process.env.FFMPEG || 'ffmpeg';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const shotFile = process.argv[2], name = path.basename(shotFile, '.js');
-const outDir = process.argv[3] || path.join(HERE, 'out', 'raw');
+const outDir = process.argv[3] || path.join(HERE, 'out', process.env.DRY ? 'dry' : 'raw'); // a dry run never touches the takes
 fs.mkdirSync(outDir, { recursive: true });
 const W = +(process.env.W || 1920), H = +(process.env.H || 1080), PORT = 8790 + Math.floor(Math.random() * 100);
 
@@ -89,9 +89,10 @@ if (await page.evaluate(() => !!(window.SHOT && window.SHOT.coop))) {
   for (let i = 0; ; i++) { const s = [await st(page), await st(guest)]; if (s[0][0] && s[1][0]) break; if (i > 60) { console.log('link', JSON.stringify(s)); throw new Error('co-op link timed out'); } await new Promise((r) => setTimeout(r, 500)); }
   console.log('co-op linked');
   await page.exposeFunction('__guestSetup', () => guest.evaluate(() => { SHOT.guestSetup && SHOT.guestSetup(); }));
-  await page.exposeFunction('__guestStep', (k, t) => guest.evaluate(([k, t]) => { try { SHOT.guestEach && SHOT.guestEach(k, t); } catch (e) { __errs.push('guest ' + e); } window.__step(); }, [k, t]));
+  await page.exposeFunction('__guestStep', (k, t, rate) => guest.evaluate(([k, t, rate]) => { window.__rate = rate || 1; try { SHOT.guestEach && SHOT.guestEach(k, t); } catch (e) { __errs.push('guest ' + e); } window.__step(); }, [k, t, rate]));
 }
 const t0 = Date.now();
+await page.evaluate(([d, n]) => { window.__dry = d; window.__stillEvery = n; }, [!!process.env.DRY, +(process.env.STILLS || 0)]);
 const res = await page.evaluate(() => window.__record(window.SHOT));
 console.log(name, JSON.stringify(res), `${frames} frames in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 if (guest) console.log('guest errs', JSON.stringify(await guest.evaluate(() => __errs.slice(0, 5))));

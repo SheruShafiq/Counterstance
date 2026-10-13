@@ -121,7 +121,7 @@ function plutoSky() {
 }
 
 // ── the colony around the route: dead resort towers, a few lit windows, neon tubes (some dead), the ice below ──
-function decorate(G) {
+function decorate(G, o = {}) { // o.words false: no signs to read (v4, 2026-10-12: every word on screen is the user's to see); o.wall: the boulevard's right tubes on its wall
   // the burning city's street glow and fires don't belong here
   for (const o of G.children.slice()) if (o.material && o.material.color && o.material.opacity === 0.35 && o.geometry && o.geometry.type === 'PlaneGeometry') G.remove(o);
   for (const o of G.children.slice()) if (o.material === World.flameMat) G.remove(o);
@@ -134,13 +134,13 @@ function decorate(G) {
   const pink = '#ff3a7a', amber = '#ffb040';
   // neon (no hearts: the user, 2026-10-02, "I do not like the hearts"): tubes on the dead towers, some lit, some dead
   for (const [x, y, z, h, col, dead] of [[-17, 10, -40, 9, pink, false], [19, 8, -96, 7, amber, false], [-24, 14, -150, 10, pink, true], [21, 12, -200, 8, amber, false], [-21, 6, -232, 6, pink, true]]) neonBar(G, x, y, z, h, col, dead);
-  for (let i = 0; i < 12; i++) { const z = -30 - i * 20; neonBar(G, 55.2, 2.2, z, 3.2, i % 3 ? amber : pink, i % 5 === 3); neonBar(G, 64.8, 2.2, z - 10, 3.2, i % 2 ? pink : amber, i % 4 === 2); } // the boulevard's tubes, for the speed to read against
+  for (let i = 0; i < 12; i++) { const z = -30 - i * 20; neonBar(G, 55.2, 2.2, z, 3.2, i % 3 ? amber : pink, i % 5 === 3); if (!o.wall) neonBar(G, 64.8, 2.2, z - 10, 3.2, i % 2 ? pink : amber, i % 4 === 2); } // the boulevard's tubes, for the speed to read against
   // the plaza's backdrop: the colony's own name, one letter dead, over a lit rule
-  neonWord(G, 'LOVE TOWN', 0, 7.6, -334, 3.4, pink, 0, [6]);
+  if (o.words !== false) neonWord(G, 'LOVE TOWN', 0, 7.6, -334, 3.4, pink, 0, [6]);
   neonBar(G, 0, 5.1, -334, 22, amber, false, true);
   for (const [x, y, z, h, col] of [[-2.75, 4.5, -80, 4, amber], [2.75, 4, -90, 5, pink], [-2.75, 5, -93, 3, amber]]) neonBar(G, x, y, z, h, col, false); // in the alley
-  neonWord(G, 'LOVE TOWN', 0, 40, -271.1, 1.9, pink, 0, [6]);           // the O of TOWN is dead
-  neonWord(G, 'HONEYMOON SUITES', 0, 37.2, -271.1, 0.8, amber, 0, [3, 11]);
+  if (o.words !== false) neonWord(G, 'LOVE TOWN', 0, 40, -271.1, 1.9, pink, 0, [6]);           // the O of TOWN is dead
+  if (o.words !== false) neonWord(G, 'HONEYMOON SUITES', 0, 37.2, -271.1, 0.8, amber, 0, [3, 11]);
   // the plaza's light: neon practicals (they go out with every parry, like all light), neon strips along its edges
   const plz = { x: 0, z: -312, h: 20 };
   for (const [x, y, z, col, I] of [[0, 8, -332, '#ff3a7a', 190], [-15, 3.4, -296, '#ffb040', 70], [15, 3.4, -296, '#ffb040', 70], [-15, 3.4, -328, '#ff6a8a', 70], [15, 3.4, -328, '#ffb040', 70], [0, 6, -300, '#8a7aff', 60]]) {
@@ -158,6 +158,18 @@ function decorate(G) {
   }
 }
 
+// v4's night (2026-10-12, the user: "feel free to just make a custom environment up tailor made for the trailer"): Love Town's roofs (solid
+// boxes: nothing crumbles under a fight, v3's spaceport and strip did), no words on any sign, and a 180 m wall along the boulevard's right
+// edge to run on at speed (both heroes' wall runs), lit by a strip at its foot and tubes on its face
+const NIGHT = { ...LOVETOWN, id: 'night', roofs: LOVETOWN.roofs.map((r) => r.z === -107 ? { ...r, z: -117, d: 42 } : r), props: LOVETOWN.props.map((q) => q.k === 'sign' ? { ...q, z: -106 } : q), walls: [...LOVETOWN.walls, { x: 65.1, z: -130, w: 1.2, d: 180, y0: -60, y1: 8, trim: true }] };
+window.night = () => {
+  World.load(NIGHT); decorate(World.G, { words: false, wall: true }); plutoSky();
+  for (let i = 0; i < 9; i++) neonBar(World.G, 64.45, 4.2, -50 - i * 20, 2.6, i % 2 ? '#ff3a7a' : '#ffb040', i === 3);
+  World.area = { x0: -19, x1: 19, z0: -331, z1: -293 };
+  // the implant HUD names the mode and the station (PLAYGROUND, THE SQUARE): in the trailer it says where we are, PLUTO, and when, NIGHT
+  if (!HUD.__v4) { HUD.__v4 = 1; const it = HUD.iText; HUD.iText = function (ctx, str, ...a) { return it.call(this, ctx, str === 'PLAYGROUND' ? 'PLUTO' : /^THE SQUARE$/.test(str) ? 'NIGHT' : str, ...a); }; }
+  return LT;
+};
 window.loveTown = () => {
   World.load(LOVETOWN); decorate(World.G); plutoSky();
   World.area = { x0: -19, x1: 19, z0: -331, z1: -293 }; // enemies, blinks and Counters keep to the plaza
@@ -166,6 +178,7 @@ window.loveTown = () => {
 // the hero at a spot, in a quiet mode: the playground's rules (no waves, no hazards), nothing announced
 window.pad = (x, z, h) => World.pad(World.G, { x, z, r: 1.6, h, label: `${h} m` }); // a launch pad (the playground's), anywhere
 window.plaza = (x = 0, z = -306, yaw = Math.PI) => { loveTown(); startSet(x, z, yaw); };
+window.nightAt = (x = 0, z = -306, yaw = Math.PI, hero = 'vee') => { Player.setHero(hero, true); night(); startSet(x, z, yaw); }; // v4: the night, the hero at a spot
 window.startSet = (x, z, yaw = Math.PI, y = null) => {
   Game.mode = 'playground'; Game.pgStation = 0; Game.begin(true); Game.banner = null; Prompt.cur = null;
   Player.init(x, z); Player.y = y ?? World.groundAt(x, z); Player.yaw = yaw; Player.apexY = Player.y; Player.fig.setVisible(true);

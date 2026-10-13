@@ -22,7 +22,11 @@ const fire = () => { for (let i = timers.length - 1; i >= 0; i--) if (timers[i].
 // other loops on requestAnimationFrame (the title's own, CS-202) run on the recorder's clock too: queued, then called after the game's frame
 window.__gameRaf = '(t) => this.frame(t)'; // the game's own loop re-queues itself every frame: the recorder already calls it
 const rafQ = window.__rafQ || []; window.requestAnimationFrame = (f) => { rafQ.push(f); return rafQ.length; };
-window.__step = () => { window.__t += 1000 / 60; if (window.__clean) HUD.notes.length = 0; Game.frame(window.__t); fire(); const q = rafQ.splice(0); for (const f of q) { if (window.__gameRaf && f.toString() === window.__gameRaf) continue; try { f(window.__t); } catch (e) { __errs.push('raf ' + e); } } };
+// slow motion (v4, the user, 2026-10-12: "feel free to use some cool slow mo moments"): the game's clock steps rate/60 a frame, so every
+// frame is a fresh one (no blended frames); SHOT.rate(t) sets it per recorded frame, window.__gt is the game's seconds since recording began
+window.__rate = 1; window.__gt = 0;
+window.sm01 = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }; // a smoothstep for speed ramps
+window.__step = () => { window.__t += 1000 / 60 * window.__rate; if (window.__clean) HUD.notes.length = 0; Game.frame(window.__t); fire(); const q = rafQ.splice(0); for (const f of q) { if (window.__gameRaf && f.toString() === window.__gameRaf) continue; try { f(window.__t); } catch (e) { __errs.push('raf ' + e); } } };
 window.__run = (sec, each) => { const n = Math.max(1, Math.round(sec * 60)); for (let i = 0; i < n; i++) { window.__step(); if (each && each(i)) break; } };
 
 // input helpers (on top of drive.js's hold/tap)
@@ -52,6 +56,10 @@ window.operator = (bodies, o = {}) => {
   const a = o.yaw ?? 0, d = o.dist ?? 7, pos = new THREE.Vector3(x + Math.sin(a) * d, (o.floor ?? 0) + (o.up ?? 1.6) + (y - (o.floor ?? 0)) * (o.follow ?? 0.7), z + Math.cos(a) * d);
   Cam.cine = { pos, look: new THREE.Vector3(x, y + (o.lookUp ?? 1.2), z), k: o.k ?? 4, fovAdd: o.fov ?? 0 };
 };
+// the player's mouse (v4, the user, 2026-10-12: "I prefer having shots from the actual gameplay camera"): turn the game's own camera onto
+// a point or an enemy by up to k of the way each frame, yaw and pitch, as a hand on a mouse would; the crosshair (Clyde's aim) follows
+window.look = (t, k = 0.25, dy = 1.1) => { if (!t) return; const P = Player, ty = (t.y || 0) + dy; Cam.yaw += wrapAngle(Math.atan2(P.x - t.x, P.z - t.z) - Cam.yaw) * k;
+  const want = clamp(Math.atan2(ty - (P.y + 1.6), Math.hypot(t.x - P.x, t.z - P.z)) * -1, -0.6, 0.9); Cam.pitch += (want - Cam.pitch) * k; };
 window.yawTo = (x, z, k = 1) => { const a = Math.atan2(Player.x - x, Player.z - z); Cam.yaw += wrapAngle(a - Cam.yaw) * k; }; // look at a point, as a mouse would turn you
 window.nearest = (pred = () => true) => { let b = null, bd = 1e9; for (const e of Enemies.list) { if (!e.alive || !pred(e)) continue; const d = Math.hypot(e.x - Player.x, e.z - Player.z); if (d < bd) { bd = d; b = e; } } return b; };
 window.clearEnemies = () => { for (const e of Enemies.list.slice()) { e.alive = false; e.dispose && e.dispose(); } Enemies.list.length = 0; Game.queue.length = 0; };
@@ -116,12 +124,15 @@ window.__record = async (S) => {
   const log = [];
   const one = async (k) => {
     window.__frameK = k;
+    try { if (S.rate) window.__rate = k >= P ? Math.max(0.02, S.rate((k - P) / 60)) : 1; } catch (e) { __errs.push('rate ' + e); window.__rate = 1; } // (a throw here would stall the recorder until its watchdog) window.__gt = k <= P ? (k - P) / 60 : window.__gt + window.__rate / 60;
     try { if (S.script) __runScript(S); S.each && S.each(k, (k - P) / 60); } catch (e) { __errs.push('each ' + e.stack); }
-    let q = performance.now(); if (S.coop && window.__guestStep) await window.__guestStep(k, (k - P) / 60); window.__step(); prof.step += performance.now() - q; prof.n++; // (the guest first: an await between the draw and the grab lets the canvas clear)
-    if (k >= P) {
+    let q = performance.now(); if (S.coop && window.__guestStep) await window.__guestStep(k, (k - P) / 60, window.__rate); window.__step(); prof.step += performance.now() - q; prof.n++; // (the guest first: an await between the draw and the grab lets the canvas clear)
+    // a dry run (DRY=1): no video, only the log and a still every __stillEvery frames (v4: try a take's script in a fraction of the time)
+    const still = (S.stills && S.stills.includes(k - P)) || (window.__stillEvery && (k - P) % window.__stillEvery === 0);
+    if (k >= P && (!window.__dry || still)) {
       q = performance.now(); const blob = await grab(S.hud || 'clean', S.mask); prof.grab += performance.now() - q;
-      q = performance.now(); if (blob) await fetch(__CAP + '/frame', { method: 'POST', body: blob }); else await window.__screen(); prof.send += performance.now() - q;
-      if (S.stills && S.stills.includes(k - P)) await fetch(__CAP + '/still?n=' + (k - P), { method: 'POST', body: blob });
+      q = performance.now(); if (!window.__dry) { if (blob) await fetch(__CAP + '/frame', { method: 'POST', body: blob }); else await window.__screen(); } prof.send += performance.now() - q;
+      if (still && blob) await fetch(__CAP + '/still?n=' + (k - P), { method: 'POST', body: blob });
     }
     if (S.log) { const l = S.log(k); if (l) log.push(l); }
   };
