@@ -213,7 +213,7 @@ const Settings = {
     delete saved.hudStyle; delete saved._m4; // (the HUD styles went 2026-10-12: the implant is the HUD)
     this.v = { ...this.DEFAULTS, ...saved };
   },
-  get(k) { if (!this.v) this.load(); return this.v[k]; },
+  get(k) { if (!this.v) this.load(); return k === 'perfHud' && !DEV_HOST ? false : this.v[k]; }, // (the performance overlay and F3 are the developer's: util.js DevGate)
   set(k, val) { if (!this.v) this.load(); this.v[k] = val; store.set('settings_v1', this.v); },
 };
 

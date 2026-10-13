@@ -625,6 +625,7 @@ function frame(now) {
       return false;
     }
     root.host.addEventListener('pointerdown', () => key('pointer'));
+    { const f = root.getElementById('foot'); if (f) { f.style.pointerEvents = 'auto'; f.addEventListener('pointerdown', (e) => { e.stopPropagation(); DevGate.tap(); }); } } // developer mode on the public site: the build id tapped 7 times asks the password (util.js DevGate, 2026-10-13)
     if (typeof Touch !== 'undefined' && Touch.detect()) { const pr = root.getElementById('press'), sk = root.getElementById('skip'); if (pr) pr.lastChild.textContent = 'Tap to start'; if (sk) sk.textContent = 'tap to skip'; } // a phone has no keys (2026-10-13, CS-119)
     return {
       show() { root.host.hidden = false; shown = true; Snd.duck(false); if (state === 'menu') buildRows(); if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } },

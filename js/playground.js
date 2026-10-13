@@ -171,7 +171,7 @@ const stationNote = (st) => {
 const PG = {
   last: { k: 'enemy', id: 'ronin' }, n: 1, elite: false, alien: false, built: false,
   invulnerable: false,
-  get active() { return Game.mode === 'playground' || (Game.mode === 'campaign' && Campaign.explore); },
+  get active() { return Game.mode === 'playground' || (Game.mode === 'campaign' && Campaign.explore && DEV_HOST); }, // (Explore as a sandbox is the developer's: off the public site it's just the town, 2026-10-13)
   spawnSpot(P, a, r) {
     // Search the actual surviving floor at the summoner's height, including roofs and opened service beds.
     for (let i=0;i<40;i++) {
@@ -232,7 +232,7 @@ const PG = {
     }
     document.getElementById('pg-h').textContent=town?`${Campaign.def.name} · Sandbox`:'Playground';
     document.getElementById('pg-rebuild').hidden=!town;
-    document.getElementById('pg-cs').hidden=town;
+    document.getElementById('pg-cs').hidden=town||!DEV_HOST;
     document.getElementById('pg-safe').checked=this.invulnerable;
     document.getElementById('pg-hero').querySelector('.mi-k').textContent=`Hero: ${Player.def.name} · switch`;
     document.getElementById('pg-power-state').textContent=`${Math.floor(Combat.debt)} Weight · ${Math.ceil(Player.hp)} health`;
@@ -324,5 +324,5 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyB') PG.kaguraReady();
   if (e.code === 'KeyN' && Player.hero === 'clyde') PG.addParries(); // Clyde's ladder: ten parries' worth (no Weight)
   if (e.code === 'KeyG') PG.addWeight();
-  if (e.code === 'F3') { Game.moveDebug = !Game.moveDebug; e.preventDefault(); }
+  if (e.code === 'F3' && DEV_HOST) { Game.moveDebug = !Game.moveDebug; e.preventDefault(); }
 });

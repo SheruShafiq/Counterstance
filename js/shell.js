@@ -80,7 +80,7 @@ const UIShell = {
   items(id) { // a palette's commands: the old panel's buttons, their words, and (in the Playground) the column they sat in
     const k = (b) => (b.querySelector('.mi-k') || b).textContent.trim().toLowerCase(), d = (b) => (b.querySelector('.mi-s') || {}).textContent || '';
     // Try options only while there's something to try (2026-10-09: every row was picked and removed; rows come back with the next experiment)
-    if (id === 'pause') { const t = document.getElementById('p-try'); if (t && typeof Variant !== 'undefined') t.hidden = !Object.values(Variant.defs).some((q) => !q.hide); }
+    if (id === 'pause') { const t = document.getElementById('p-try'); if (t && typeof Variant !== 'undefined') t.hidden = !DEV_HOST || !Object.values(Variant.defs).some((q) => !q.hide); }
     if (id === 'pause') return [...document.querySelectorAll('#pause .menu .mi')].filter((b) => !b.hidden).map((b) => ({ b, k: k(b), d: d(b) }));
     if (id === 'townmenu') return [...document.querySelectorAll('#townmenu [data-town], #townmenu [data-back]')].map((b) => b.dataset.town ? { b, k: 'cd ' + this.snake(k(b)).replace(/_/g, '-'), d: d(b) } : { b, k: 'back', d: '' });
     const out = []; for (const nav of document.querySelectorAll('#pgmenu nav.menu')) { const h = nav.previousElementSibling, g = h && h.matches('.sgrp') ? h.textContent.trim().toLowerCase() : 'playground'; for (const b of nav.querySelectorAll('.mi')) if (!b.hidden) out.push({ b, k: k(b).replace(/^\d+ · /, ''), d: d(b), g }); }

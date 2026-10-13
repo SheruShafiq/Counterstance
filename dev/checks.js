@@ -1360,3 +1360,33 @@ check('report', () => {
   Game.toTitle(); __run(0.2);
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : `a parry ${p.ms} ms before the blow; hits told apart: ${why.join(' · ')}${errsOut()}` };
 });
+
+// ── The public site (the user, 2026-10-13: "too many dev tools are exposed at the Vercel deployment we need a clean build for anyone to
+// check out"): with DEV_HOST false, as on counterstance.vercel.app without the password, every [data-dev] row is hidden, none is offered by
+// the pause palette, the Playground's menu or the settings screen, the dev keys do nothing, the performance overlay reads off and Explore
+// isn't a sandbox. Then DEV_HOST back on and everything returns (the user's own tools, util.js DevGate) ──
+check('public', () => {
+  const bad = [], was = DEV_HOST, key = (code, k) => dispatchEvent(new KeyboardEvent('keydown', { code, key: k || '', bubbles: true }));
+  const mark0 = Replay.mark, perf0 = Settings.v.perfHud, dbg0 = Game.moveDebug; let marks = 0;
+  const DEV = ['p-try', 'p-news', 'p-watchfile', 'p-moment', 'p-viewer', 'p-mixer', 'p-report', 'p-bot', 'm-viewer', 'pg-tune', 'pg-cs'], ROWS = ['Performance overlay', 'Cached sounds', "What's new at launch"];
+  try {
+    DEV_HOST = false; DevGate.apply();
+    const marked = [...document.querySelectorAll('[data-dev=""]')]; if (marked.length < DEV.length + ROWS.length) bad.push(`only ${marked.length} marked`);
+    for (const e of marked) if (!e.hidden) bad.push('shown: ' + (e.id || (e.querySelector('label') || e).textContent.trim()));
+    fresh(); Game.pause(); __run(0.1);
+    const pause = UIShell.items('pause').map((r) => r.b.id); for (const id of DEV) if (pause.includes(id)) bad.push('pause offers ' + id);
+    if (!pause.includes('p-watch')) bad.push('Watch the last 10 seconds is gone (players keep it)');
+    PG.open(); __run(0.05); const pg = UIShell.items('pgmenu').map((r) => r.b.id); for (const id of ['pg-tune', 'pg-cs']) if (pg.includes(id)) bad.push('Playground offers ' + id);
+    const rows = UIShell.model('settings').flatMap((s) => s.rows.map((r) => r.label)); for (const l of ROWS) if (rows.includes(l)) bad.push('settings show ' + l);
+    if (!rows.includes('Volume')) bad.push('the settings screen lost its rows');
+    Game.resume(); __run(0.05);
+    Replay.mark = () => { marks++; }; key('Backquote', '`'); if (marks) bad.push('` saved a moment');
+    Settings.v.perfHud = true; if (Settings.get('perfHud')) bad.push('the performance overlay reads on');
+    Game.moveDebug = false; key('F3'); if (Game.moveDebug) bad.push('F3 turned the move readout on');
+    const m0 = Game.mode, ex0 = Campaign.explore; Game.mode = 'campaign'; Campaign.explore = true; const sand = PG.active; Game.mode = m0; Campaign.explore = ex0; if (sand) bad.push('Explore is a sandbox');
+  } finally { DEV_HOST = was; DevGate.apply(); Replay.mark = mark0; Settings.v.perfHud = perf0; Game.moveDebug = dbg0; }
+  const back = [...document.querySelectorAll('[data-dev=""]')].filter((e) => e.hidden && !['p-try', 'pg-cs'].includes(e.id)).map((e) => e.id || 'a settings row'); // (p-try and pg-cs also hide for their own reasons)
+  if (back.length) bad.push('still hidden on the dev host: ' + back.join(', '));
+  Game.toTitle(); __run(0.2);
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : `${DEV.length} tools and ${ROWS.length} settings hidden, none offered, \` and F3 dead, no overlay, Explore no sandbox; all back on the dev host${errsOut()}` };
+});

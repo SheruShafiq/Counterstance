@@ -63,7 +63,7 @@ const Menu = {
     this.refreshTitle();
     if (this.cur === 'title') this.focusFirst();
     setTimeout(() => WhatsNew.atLaunch(), 1200); // what changed since this browser last played (whatsnew.js, CS-232)
-    if (/viewer/.test(location.hash) && !Net.invited) setTimeout(() => { this.unsplash(); Viewer.open('title'); }, 200); // counterstance.vercel.app/#viewer: straight to the model viewer
+    if (/viewer/.test(location.hash) && DEV_HOST && !Net.invited) setTimeout(() => { this.unsplash(); Viewer.open('title'); }, 200); // counterstance.vercel.app/#viewer: straight to the model viewer
   },
   refreshTitle() {
     const save = Campaign.clean(store.get(Campaign.SAVE, null));

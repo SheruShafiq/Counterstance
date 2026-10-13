@@ -4,8 +4,32 @@
 const TAU = Math.PI * 2;
 // Running on the user's own machine (a dev server, the harness, the built file opened from disk), not the public site: what's only for making
 // the game shows here alone (the user, 2026-10-13: What's new "should be only shown if the current domain is localhost ... we need a clean build
-// for anyone to check out")
-const DEV_HOST = typeof location === 'undefined' || location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\]|.+\.local|.+\.localhost)$/.test(location.hostname);
+// for anyone to check out"). On the public site the user still gets it all on a device they've unlocked ("let me enable dev access through some
+// hidden route or password, so that I can still check things in production"): the title's build id tapped 7 times, or the address with #dev,
+// asks a password (DevGate.ask). A curtain, not a lock: the page is all code in the browser. ?public on localhost shows the public site.
+// let, not const: the check 'public' (dev/checks.js) plays the public site by setting it false. Read it when it's needed, never cached.
+const DEV_PASS = 'db4088416bd01083b030f26a6962382a15e00f54c58555837d9dfe5a0edb00db'; // the password's SHA-256 (dev/tools/devpass.mjs sets a new one)
+const devUnlocked = () => { try { return localStorage.getItem('cs-dev') === DEV_PASS; } catch (e) { return false; } };
+let DEV_HOST = typeof location === 'undefined' || (!/[?&]public\b/.test(location.search) && (location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\]|.+\.local|.+\.localhost)$/.test(location.hostname))) || devUnlocked(); // (no location: the node tools)
+// Everything marked data-dev (bare: the key bindings' data-dev="kb"/"pad" is their device) in index.html (pause rows, settings rows, Playground buttons, the title's viewer) hidden off the dev host, and put
+// back when it returns (the check). Rows that hide themselves for their own reasons also ask DEV_HOST (shell.js p-try, playground.js pg-cs)
+const DevGate = {
+  apply() { if (typeof document === 'undefined') return; for (const e of document.querySelectorAll('[data-dev=""]')) { if (!DEV_HOST && !e.hidden) { e.hidden = true; e.dataset.devHid = '1'; } else if (DEV_HOST && e.dataset.devHid) { e.hidden = false; delete e.dataset.devHid; } } },
+  taps: 0, tapT: 0,
+  tap() { const t = performance.now(); this.taps = t - this.tapT < 1500 ? this.taps + 1 : 1; this.tapT = t; if (this.taps >= 7) { this.taps = 0; this.ask(); } }, // the title's build id: 7 quick taps
+  async ask() {
+    if (location.hash === '#dev') history.replaceState(null, '', location.pathname + location.search);
+    if (devUnlocked()) { if (confirm('Developer mode is on for this device. Turn it off?')) { try { localStorage.removeItem('cs-dev'); } catch (e) {} location.reload(); } return; }
+    if (DEV_HOST) { alert('This is a dev host: everything is already on.'); return; }
+    const p = prompt('Developer password'); if (!p) return;
+    const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(p)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    if (h !== DEV_PASS) { alert('Not that.'); return; }
+    try { localStorage.setItem('cs-dev', DEV_PASS); } catch (e) { alert('This browser keeps nothing (private mode?): developer mode can\'t stay on.'); return; }
+    location.reload();
+  },
+  init() { this.apply(); if (typeof location === 'undefined') return; const h = () => { if (location.hash === '#dev') setTimeout(() => this.ask(), 300); }; addEventListener('hashchange', h); h(); },
+};
+if (typeof document !== 'undefined') DevGate.init();
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 // A level for what's only seen or heard, once charges have no ceiling (2026-10-05): as it is up to k, then it grows by its logarithm,

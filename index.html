@@ -79,6 +79,7 @@
   .menu { display: grid; gap: 2px; max-width: 460px; }
   .mi { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 1fr; gap: 3px; padding: 11px 14px 11px 18px; cursor: pointer; border-left: 3px solid transparent; transition: background 0.12s ease, border-color 0.12s ease; }
   .mi[hidden] { display: none; }
+  [data-dev=""][hidden] { display: none !important; } /* the developer's tools, off the public site (util.js DevGate) */
   .mi .mi-k { font: 800 clamp(22px, 2.6vw, 28px)/1.05 var(--serif); color: var(--paper); }
   .mi .mi-s { font: 400 12px/1.3 var(--mono); color: var(--paper-dim); letter-spacing: 0.04em; }
   .mi:hover, .mi:focus, .mi.focus { background: rgba(244, 239, 228, 0.07); border-left-color: var(--red); outline: none; }
@@ -289,7 +290,7 @@
       <button class="mi" id="m-howto" type="button" disabled><span class="mi-n">05</span><span class="mi-k">How it plays</span><span class="mi-s">The glint, the Wall, Weight, the dodge</span></button>
       <button class="mi" id="m-settings" type="button" disabled><span class="mi-n">06</span><span class="mi-k">Settings</span><span class="mi-s">Camera, effects, HUD, sound, Arcade, performance, co-op</span></button>
       <button class="mi" id="m-controls" type="button" disabled><span class="mi-n">07</span><span class="mi-k">Controls</span><span class="mi-s">Remap every key and button</span></button>
-      <button class="mi" id="m-viewer" type="button" disabled><span class="mi-n">08</span><span class="mi-k">Model viewer</span><span class="mi-s" id="m-viewer-s">The heroes from every side, still or moving</span></button>
+      <button class="mi" id="m-viewer" data-dev type="button" disabled><span class="mi-n">08</span><span class="mi-k">Model viewer</span><span class="mi-s" id="m-viewer-s">The heroes from every side, still or moving</span></button>
     </nav>
     <div id="boot-err" hidden></div>
   </div>
@@ -318,15 +319,15 @@
       <button class="mi" id="p-resume" type="button"><span class="mi-k">Resume</span></button>
       <button class="mi" id="p-restart" type="button"><span class="mi-k" id="p-restart-k">Restart room</span><span class="mi-s" id="p-restart-s"></span></button>
       <button class="mi" id="p-options" type="button"><span class="mi-k">Controls &amp; settings</span></button>
-      <button class="mi" id="p-try" type="button"><span class="mi-k">Try options</span><span class="mi-s">Versions to switch between and pick from</span></button>
-      <button class="mi" id="p-news" type="button"><span class="mi-k">What's new</span><span class="mi-s">What changed lately, and what to try</span></button>
+      <button class="mi" id="p-try" data-dev type="button"><span class="mi-k">Try options</span><span class="mi-s">Versions to switch between and pick from</span></button>
+      <button class="mi" id="p-news" data-dev type="button"><span class="mi-k">What's new</span><span class="mi-s">What changed lately, and what to try</span></button>
       <button class="mi" id="p-watch" type="button"><span class="mi-k">Watch the last 10 seconds</span><span class="mi-s">Any speed, frame by frame, a free camera; then back to this fight</span></button>
-      <button class="mi" id="p-watchfile" type="button"><span class="mi-k">Watch a moment file</span><span class="mi-s">A moment saved here or on another device</span></button>
-      <button class="mi" id="p-bot" type="button"><span class="mi-k">Co-op stand-in</span><span class="mi-s">A second player joins this game, so co-op runs without a partner (again: it leaves)</span></button>
-      <button class="mi" id="p-report" type="button"><span class="mi-k">This fight's report</span><span class="mi-s">Your parries' timing against the window, what hit you and why</span></button>
-      <button class="mi" id="p-mixer" type="button"><span class="mi-k">Sound mixer</span><span class="mi-s">Mute or solo kinds of sound while you play; the last sounds by name</span></button>
-      <button class="mi" id="p-moment" type="button"><span class="mi-k">Save this moment</span><span class="mi-s">The fight so far and a note, to replay exactly (`)</span></button>
-      <button class="mi" id="p-viewer" type="button"><span class="mi-k">Model viewer</span><span class="mi-s" id="p-viewer-s">The hero from every side; your game waits</span></button>
+      <button class="mi" id="p-watchfile" data-dev type="button"><span class="mi-k">Watch a moment file</span><span class="mi-s">A moment saved here or on another device</span></button>
+      <button class="mi" id="p-bot" data-dev type="button"><span class="mi-k">Co-op stand-in</span><span class="mi-s">A second player joins this game, so co-op runs without a partner (again: it leaves)</span></button>
+      <button class="mi" id="p-report" data-dev type="button"><span class="mi-k">This fight's report</span><span class="mi-s">Your parries' timing against the window, what hit you and why</span></button>
+      <button class="mi" id="p-mixer" data-dev type="button"><span class="mi-k">Sound mixer</span><span class="mi-s">Mute or solo kinds of sound while you play; the last sounds by name</span></button>
+      <button class="mi" id="p-moment" data-dev type="button"><span class="mi-k">Save this moment</span><span class="mi-s">The fight so far and a note, to replay exactly (`)</span></button>
+      <button class="mi" id="p-viewer" data-dev type="button"><span class="mi-k">Model viewer</span><span class="mi-s" id="p-viewer-s">The hero from every side; your game waits</span></button>
       <button class="mi" id="p-pg" type="button" hidden><span class="mi-k">Go to · summon</span><span class="mi-s">Any station, any enemy, any hazard (Tab)</span></button>
       <button class="mi" id="p-coop" type="button"><span class="mi-k">Co-op</span></button>
       <button class="mi" id="p-quit" type="button"><span class="mi-k">Quit to title</span></button>
@@ -349,8 +350,8 @@
       <button class="mi" id="pg-clear" type="button"><span class="mi-k">Clear the floor</span></button>
       <button class="mi" id="pg-weight" type="button"><span class="mi-k">+10 Weight</span></button>
       <button class="mi" id="pg-kready" type="button"><span class="mi-k">Flame Dance ready (B)</span></button>
-      <button class="mi" id="pg-tune" type="button"><span class="mi-k">Tuning</span><span class="mi-s">Weight, costs, enemies</span></button>
-      <button class="mi" id="pg-cs" type="button"><span class="mi-k">Cutscene test</span><span class="mi-s">the prologue: a birth</span></button>
+      <button class="mi" id="pg-tune" data-dev type="button"><span class="mi-k">Tuning</span><span class="mi-s">Weight, costs, enemies</span></button>
+      <button class="mi" id="pg-cs" data-dev type="button"><span class="mi-k">Cutscene test</span><span class="mi-s">the prologue: a birth</span></button>
       <button class="mi" id="pg-back" type="button"><span class="mi-k">Back</span></button>
     </nav>
   </div>
@@ -482,7 +483,7 @@
       <div class="set"><label for="s-grain">Film grain</label><div class="ctl"><input type="range" id="s-grain" min="0" max="1" step="0.05"><output id="o-grain"></output></div><p class="d">A fine moving noise over the dark parts of the picture. Off by default.</p></div>
       <div class="set"><label for="s-stop">Hit-stop</label><div class="ctl"><input type="range" id="s-stop" min="0" max="1.5" step="0.05"><output id="o-stop"></output></div><p class="d">How long everything holds on a hit.</p></div>
       <h4 class="sgrp">HUD</h4>
-      <div class="set"><label for="s-newsl">What's new at launch</label><div class="ctl"><input type="checkbox" id="s-newsl"></div><p class="d">A new build opens with what changed and what to try, each with a way straight there. Pause → What's new any time.</p></div>
+      <div class="set" data-dev><label for="s-newsl">What's new at launch</label><div class="ctl"><input type="checkbox" id="s-newsl"></div><p class="d">A new build opens with what changed and what to try, each with a way straight there. Pause → What's new any time.</p></div>
       <div class="set"><label for="s-skipintro">Skip the intro</label><div class="ctl"><input type="checkbox" id="s-skipintro"></div><p class="d">The first key goes straight to Pluto and the menu. For testing; any key skips it anyway once it starts.</p></div>
       <div class="set"><label for="s-hud">HUD size</label><div class="ctl"><input type="range" id="s-hud" min="0.75" max="1.4" step="0.05"><output id="o-hud"></output></div></div>
       <div class="set"><label for="s-dmg">Damage numbers</label><div class="ctl"><input type="checkbox" id="s-dmg"></div></div>
@@ -522,8 +523,8 @@
       <div class="set"><label for="s-rscale">Render resolution</label><div class="ctl"><input type="range" id="s-rscale" min="0" max="1" step="0.05"><output id="o-rscale"></output></div><p class="d">Lower for smoother frames on a phone. Auto: phones start sharp (up to 2× pixels, with antialiasing) and step down only if frames run long.</p></div>
       <div class="set"><label for="s-clothsim">Cloth that moves</label><div class="ctl"><input type="checkbox" id="s-clothsim"></div><p class="d">The heroes' trousers move in the air and settle (about a third of a millisecond a frame for each hero on a Mac). Off: they follow the legs as drawn, for a slower phone.</p></div>
       <div class="set"><label for="s-burn">Prepare shaders</label><div class="ctl"><input type="checkbox" id="s-burn"></div><p class="d">On (the default): when a fight or the town starts, every shader it needs is prepared first, behind a moment of "Preparing shaders", so nothing freezes the first time it's drawn. Off: shaders are prepared the first time they're needed, mid-play.</p></div>
-      <div class="set"><label for="s-bake">Cached sounds</label><div class="ctl"><input type="checkbox" id="s-bake"></div><p class="d">On (the default): sounds that come many times a second (gunfire, impacts, breaking things) are rendered once in a few takes and replayed, so a storm of them can't overload the audio and cut it out. Off: every one made live, as before.</p></div>
-      <div class="set"><label for="s-perfhud">Performance overlay</label><div class="ctl"><input type="checkbox" id="s-perfhud"></div><p class="d">Frame time, draw calls, triangles and render scale in the top left. F3 toggles it.</p></div>
+      <div class="set" data-dev><label for="s-bake">Cached sounds</label><div class="ctl"><input type="checkbox" id="s-bake"></div><p class="d">On (the default): sounds that come many times a second (gunfire, impacts, breaking things) are rendered once in a few takes and replayed, so a storm of them can't overload the audio and cut it out. Off: every one made live, as before.</p></div>
+      <div class="set" data-dev><label for="s-perfhud">Performance overlay</label><div class="ctl"><input type="checkbox" id="s-perfhud"></div><p class="d">Frame time, draw calls, triangles and render scale in the top left. F3 toggles it.</p></div>
       <h4 class="sgrp">Co-op</h4>
       <div class="set"><label for="s-ff">Friendly fire</label><div class="ctl"><input type="checkbox" id="s-ff"></div><p class="d">Your basic attacks can hit your partner (at half damage). The host's setting counts. Also in the co-op panel (F2).</p></div>
       <div class="set"><label for="s-pvol">Partner's sounds</label><div class="ctl"><input type="range" id="s-pvol" min="0" max="1" step="0.05"><output id="o-pvol"></output></div><p class="d">How loud your partner's moves are on your machine. Sitting side by side you hear their laptop too.</p></div>

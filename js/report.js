@@ -4,7 +4,7 @@
 // how often you got hit, the longest Wall: whether the timing windows feel right, measured instead of guessed"). Every parry pressed is
 // kept with when it was pressed against the blow (the window opens 150 ms before contact, the grace runs 70 ms after: combat.js), and
 // every blow that landed with what you did about it: nothing, a press just too late, or one too early (its window had closed). Pause →
-// This fight's report (a tool for making the game: DEV_TOOLS, replay.js). It reads what the fight did; it changes nothing in it.
+// This fight's report (a tool for making the game: DEV_HOST, util.js DevGate). It reads what the fight did; it changes nothing in it.
 const Report = {
   f: null,
   init() {

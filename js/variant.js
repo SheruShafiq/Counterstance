@@ -114,4 +114,4 @@ const Variant = {
 };
 Variant.load();
 // \ while playing: the blind test's next version (CS-232)
-addEventListener('keydown', (e) => { if (e.code === 'Backslash' && !e.repeat && Variant.blind && typeof Game !== 'undefined' && Game.state === 'play' && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) { e.preventDefault(); Variant.blindNext(1); } });
+addEventListener('keydown', (e) => { if (e.code === 'Backslash' && DEV_HOST && !e.repeat && Variant.blind && typeof Game !== 'undefined' && Game.state === 'play' && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) { e.preventDefault(); Variant.blindNext(1); } });
