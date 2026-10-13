@@ -13,7 +13,7 @@ const Menu = {
   init() {
     const on = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', (e) => { e.stopPropagation(); if (performance.now() < this.swallowUntil) return; Sound.ui(); fn(); }); };
     on('m-continue', () => Loading.run(() => Campaign.start(store.get(Campaign.SAVE, null))));
-    on('m-story', () => Loading.run(() => Campaign.start()));
+    on('m-story', () => (typeof Descent !== 'undefined' && Descent.on() ? setTimeout(() => { Campaign.start(); try { R.renderer.compile(R.scene, R.camera); } catch (e) { /* compiled on the first frame */ } }, 30) : Loading.run(() => Campaign.start()))); // (the descent: no loading veil, the work done under the title's flash; 2026-10-13: "why's there a loading screen")
     on('m-town', () => Campaign.openLocations());
     on('m-arcade', () => Loading.run(() => Game.start(Settings.get('arcadeStart'))));
     on('m-playground', () => Loading.run(() => Game.startPlayground(0)));
