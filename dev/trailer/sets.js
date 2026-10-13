@@ -170,6 +170,21 @@ window.night = () => {
   if (!HUD.__v4) { HUD.__v4 = 1; const it = HUD.iText; HUD.iText = function (ctx, str, ...a) { return it.call(this, ctx, str === 'PLAYGROUND' ? 'PLUTO' : /^THE SQUARE$/.test(str) ? 'NIGHT' : str, ...a); }; }
   return LT;
 };
+
+// Your own set (2026-10-13): customSet({ roofs, walls, planks, props, path, area }, { pluto: true, ice: true }) loads a layout in World's own format
+// (see LOVETOWN above; js/world.js buildLevel), optionally the Pluto sky and the glacier below; returns the layout. Then startSet(x, z, yaw).
+//   roofs  [{x,z,w,d,y, eave?}]  walkable tops (w along x, d along z; y = surface height; the body drops to -60)
+//   walls  [{x,z,w,d,y0,y1, trim?, plain?}]  solid blocks and pillars (grapple them: any solid face or lip is a hook point)
+//   planks [{x,z,w,d,y}] boards;  props [{k:'lantern'|'tank'|'sign'|'fire', ...}];  pads: pad(x, z, h) after loading
+window.customSet = (layout, o = {}) => {
+  const L = Object.assign({ id: 'custom' + (window.__customN = (window.__customN || 0) + 1), title: 'SET', name: 'Set', start: { x: 0, z: 0 }, roofs: [], walls: [], props: [], path: [[0, 0], [0, -1]] }, layout);
+  World.load(L);
+  for (const c of World.G.children.slice()) if (c.material && c.material.opacity === 0.35 && c.geometry && c.geometry.type === 'PlaneGeometry') World.G.remove(c); // the burning city's street glow
+  if (o.pluto !== false) plutoSky();
+  if (o.ice !== false) { const ice = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), Lit.track(new THREE.MeshBasicMaterial({ map: (() => { const t = iceTexture(); t.repeat.set(5, 5); return t; })(), color: '#9ab0ff', fog: true }), 'color')); ice.rotation.x = -Math.PI / 2; ice.position.set(L.start.x, -40, L.start.z); World.G.add(ice); }
+  if (L.area) World.area = L.area; // enemies, blinks and Counters stay inside {x0,x1,z0,z1}
+  return L;
+};
 window.loveTown = () => {
   World.load(LOVETOWN); decorate(World.G); plutoSky();
   World.area = { x0: -19, x1: 19, z0: -331, z1: -293 }; // enemies, blinks and Counters keep to the plaza

@@ -1,0 +1,68 @@
+[
+ {
+  "name": "intro",
+  "type": "card",
+  "kanji": "応",
+  "title": "Counterstance",
+  "line": true,
+  "sub": "The Evolution",
+  "small": ""
+ },
+ {
+  "name": "lt01",
+  "type": "lower",
+  "idx": "01",
+  "title": "The Capsule",
+  "meta": "Unity &middot; Scene 0.1",
+  "mech": "sprint &middot; slide &middot; boost &middot; parry &middot; counter"
+ },
+ {
+  "name": "lt02",
+  "type": "lower",
+  "idx": "02",
+  "title": "The Ronin",
+  "meta": "Unity &middot; Scene 0.2",
+  "mech": "humanoid rig &middot; locomotion"
+ },
+ {
+  "name": "lt03",
+  "type": "lower",
+  "idx": "03",
+  "title": "Meta",
+  "meta": "Unity &middot; Scene 0.3",
+  "mech": "dash &middot; slide &middot; air dash &middot; the blade"
+ },
+ {
+  "name": "lt04",
+  "type": "lower",
+  "idx": "04",
+  "title": "Ashina",
+  "meta": "Web &middot; Three.js",
+  "mech": "deflect &middot; riposte &middot; rampage &middot; sweep"
+ },
+ {
+  "name": "lt05",
+  "type": "lower",
+  "idx": "05",
+  "title": "Counterstance 2D",
+  "meta": "Web &middot; Canvas",
+  "mech": "glint parries &middot; flow &middot; debt"
+ },
+ {
+  "name": "lt06",
+  "type": "lower",
+  "idx": "06",
+  "title": "Counterstance",
+  "meta": "Web &middot; Three.js &middot; Latest",
+  "mech": "forms &middot; wall-run &middot; grapple &middot; the star"
+ },
+ {
+  "name": "outro",
+  "type": "card",
+  "kanji": "応",
+  "title": "Counterstance",
+  "line": true,
+  "sub": "Everything that can hurt you can be answered",
+  "small": "counterstance.vercel.app"
+ }
+]

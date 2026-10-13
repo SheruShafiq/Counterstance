@@ -5,6 +5,12 @@
 //   setup  builds the scene (Game.start..., spawns); runs once, before frame 0
 //   each   called before every frame: k the frame index from the start of pre, t seconds from the
 //          start of the recording (negative during pre). Press keys, steer the camera, here.
+//   timescale  optional slow motion (2026-10-13): a number, or a function of t (recording seconds) returning one; 1 = normal, 0.25 = four
+//          times slower. The game's whole clock (sim, camera, FX, timers) is fed 1/60 s x scale per recorded frame. Pre-roll is always 1.
+//          Not in co-op (the game forbids it: Time.coop). each(k, t, gt) gets gt, game seconds since the recording began.
+//          slowAudio 'mute' (default; the sounds are placed on the recorded frames but play at full speed, wrong for a slowed picture)
+//          or 'keep': the WAV is silenced over every frame with scale < 1. `smooth: false` turns off the sim-step alignment below.
+//   masks  optional replacement for the default HUD mask rectangles (e.g. a narrower top-left one so a centred Counter banner survives)
 //   hud    'clean' (default): the fixed HUD is masked (bars, score, ability, Weight) and only world
 //          text, the streak and the letterbox remain · 'full': everything · 'none': no HUD at all
 await import('/dev/drive.js');
@@ -27,6 +33,14 @@ const rafQ = window.__rafQ || []; window.requestAnimationFrame = (f) => { rafQ.p
 window.__rate = 1; window.__gt = 0;
 window.sm01 = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }; // a smoothstep for speed ramps
 window.__step = () => { window.__t += 1000 / 60 * window.__rate; if (window.__clean) HUD.notes.length = 0; Game.frame(window.__t); fire(); const q = rafQ.splice(0); for (const f of q) { if (window.__gameRaf && f.toString() === window.__gameRaf) continue; try { f(window.__t); } catch (e) { __errs.push('raf ' + e); } } };
+// SHOT.timescale (2026-10-13, the evolution trailer) drives the same clock (__rate); while it slows, each frame runs exactly ONE 120 Hz sim
+// step shortened to that frame's share of game time (a 1/240 s frame would otherwise step every OTHER frame: positions 0, 9, 0, 9 cm, a
+// judder). Only for timescale shots (window.__smooth); SHOT.rate shots are untouched.
+window.__ts = 1; window.__smooth = false; window.__simK = 0;
+{ const _tu = Time.update, _sim = Game.simulate;
+  Time.update = function (d) { _tu.call(this, d); window.__simK = 0;
+    if (window.__smooth && window.__ts < 0.999) { const sc = this.scale; if (sc > 0 && !(Game.release && !this.coop)) { Game.acc = STEP - d * sc + 1e-9; window.__simK = d * sc / STEP; } } };
+  Game.simulate = function (dt) { return _sim.call(this, window.__simK ? dt * window.__simK : dt); }; }
 window.__run = (sec, each) => { const n = Math.max(1, Math.round(sec * 60)); for (let i = 0; i < n; i++) { window.__step(); if (each && each(i)) break; } };
 
 // input helpers (on top of drive.js's hold/tap)
@@ -95,7 +109,7 @@ async function grab(mode, extraMask) {
     if (mode === 'full') g.drawImage(hud, 0, 0, cap.width, cap.height);
     else {
       const k = cap.width / 1920; g.drawImage(hud, 0, 0, cap.width, cap.height);
-      for (const [x0, y0, x1, y1] of MASKS.concat(extraMask || [])) { const sx = x0 * k, sy = y0 * k, w = (x1 - x0) * k, h = (y1 - y0) * k; g.drawImage(gl, sx * gl.width / cap.width, sy * gl.height / cap.height, w * gl.width / cap.width, h * gl.height / cap.height, sx, sy, w, h); } // the game's picture painted back over the masked HUD
+      for (const [x0, y0, x1, y1] of ((window.SHOT && SHOT.masks) || MASKS).concat(extraMask || [])) { const sx = x0 * k, sy = y0 * k, w = (x1 - x0) * k, h = (y1 - y0) * k; g.drawImage(gl, sx * gl.width / cap.width, sy * gl.height / cap.height, w * gl.width / cap.width, h * gl.height / cap.height, sx, sy, w, h); } // the game's picture painted back over the masked HUD
       if (HUD.lb > 0) { const want = Settings.get('cinematic') && ((Game.release && Cam.cine) || Game.tableauT > 0), h = cap.height * 0.12 * (want ? Ease.outCubic(HUD.lb) : HUD.lb); g.fillStyle = '#07060a'; g.fillRect(0, 0, cap.width, h); g.fillRect(0, cap.height - h, cap.width, h); }
     }
   }
@@ -112,7 +126,7 @@ window.__record = async (S) => {
   // sounds: this one context passes as live (the game's own offline renders, its bakes and test hooks, are untouched)
   const _isOff = Function.prototype[Symbol.hasInstance];
   Object.defineProperty(OfflineAudioContext, Symbol.hasInstance, { configurable: true, value: (o) => o !== actx && _isOff.call(OfflineAudioContext, o) });
-  window.__clean = (S.hud || 'clean') === 'clean';
+  window.__clean = (S.hud || 'clean') === 'clean'; window.__smooth = S.smooth !== false && !!S.timescale && !S.coop;
   S.setup && S.setup();
   if (S.coop && window.__guestSetup) await window.__guestSetup();
   Sound.init(); Sound._force(true); // a suspended offline clock still takes sounds
@@ -121,11 +135,15 @@ window.__record = async (S) => {
   if (Sound.deepPrepare) { const t0 = performance.now(); Sound.deepPrepare(); for (let i = 0; i < 600 && Sound.deepStats.queued > 0; i++) { await new Promise((r) => realTimeout(r, 50)); } console.log('deep takes', JSON.stringify({ ready: Sound.deepStats.ready, queued: Sound.deepStats.queued }), ((performance.now() - t0) | 0) + ' ms'); }
   if (Sound.bedPrepare) { const t1 = performance.now(); Sound.bedPrepare(); console.log('bed', ((performance.now() - t1) | 0) + ' ms'); }
   window.__frameK = 0;
-  const log = [];
+  const log = [], slowAt = []; // slowAt[i]: the clock scale of recorded frame i (for muting its sound)
+  let gt = 0;
+  const scaleAt = (k, t) => { if (k < P || !S.timescale || S.coop) return 1; const v = typeof S.timescale === 'function' ? S.timescale(t) : S.timescale; return Math.max(0.02, Math.min(8, +v || 1)); };
   const one = async (k) => {
     window.__frameK = k;
     try { if (S.rate) window.__rate = k >= P ? Math.max(0.02, S.rate((k - P) / 60)) : 1; } catch (e) { __errs.push('rate ' + e); window.__rate = 1; } // (a throw here would stall the recorder until its watchdog) window.__gt = k <= P ? (k - P) / 60 : window.__gt + window.__rate / 60;
-    try { if (S.script) __runScript(S); S.each && S.each(k, (k - P) / 60); } catch (e) { __errs.push('each ' + e.stack); }
+    window.__ts = scaleAt(k, (k - P) / 60); if (S.timescale) window.__rate = window.__ts; // SHOT.timescale rides the same clock
+    if (k >= P) { slowAt.push(window.__ts); if (k > P) gt += window.__ts / 60; } else gt = 0;
+    try { if (S.script) __runScript(S); S.each && S.each(k, (k - P) / 60, S.timescale ? gt : window.__gt); } catch (e) { __errs.push('each ' + e.stack); }
     let q = performance.now(); if (S.coop && window.__guestStep) await window.__guestStep(k, (k - P) / 60, window.__rate); window.__step(); prof.step += performance.now() - q; prof.n++; // (the guest first: an await between the draw and the grab lets the canvas clear)
     // a dry run (DRY=1): no video, only the log and a still every __stillEvery frames (v4: try a take's script in a fraction of the time)
     const still = (S.stills && S.stills.includes(k - P)) || (window.__stillEvery && (k - P) % window.__stillEvery === 0);
@@ -154,6 +172,13 @@ window.__record = async (S) => {
   const buf = await rendered;
   const s0 = Math.round(pre * SR), n = Math.round(dur * SR), L = buf.getChannelData(0), Rr = buf.getChannelData(1), f = new Float32Array(n * 2);
   for (let i = 0; i < n; i++) { f[2 * i] = L[s0 + i] || 0; f[2 * i + 1] = Rr[s0 + i] || 0; }
+  if (S.timescale && !S.coop && S.slowAudio !== 'keep') { // slow motion: the sounds can't stretch, so the slowed frames go silent (a 5 ms fade at each edge)
+    const F = Math.round(SR / 60), W = Math.round(SR * 0.005), m = new Float32Array(n).fill(1);
+    for (let i = 0; i < slowAt.length; i++) if (slowAt[i] < 0.999) m.fill(0, Math.min(n, i * F), Math.min(n, (i + 1) * F));
+    const sm = new Float32Array(n); let acc = 0; for (let i = 0; i < n + W; i++) { if (i < n) acc += m[i]; if (i >= W) acc -= m[i - W]; if (i - (W >> 1) >= 0 && i - (W >> 1) < n) sm[i - (W >> 1)] = acc / W; } // a 5 ms box blur: no clicks at the edges
+    m.set(sm);
+    for (let i = 0; i < n; i++) { f[2 * i] *= m[i]; f[2 * i + 1] *= m[i]; }
+  }
   await fetch(__CAP + '/audio', { method: 'POST', body: f.buffer });
   let peak = 0; for (let i = 0; i < f.length; i++) peak = Math.max(peak, Math.abs(f[i]));
   const pr = Object.fromEntries(Object.entries(prof).map(([a, b]) => [a, a === 'n' ? b : +(b / Math.max(1, prof.n)).toFixed(1)]));

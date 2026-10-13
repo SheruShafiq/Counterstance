@@ -19,11 +19,13 @@ const outDir = process.argv[3] || path.join(HERE, 'out', process.env.DRY ? 'dry'
 fs.mkdirSync(outDir, { recursive: true });
 const W = +(process.env.W || 1920), H = +(process.env.H || 1080), PORT = 8790 + Math.floor(Math.random() * 100);
 
+const WIN = process.platform === 'win32', NICE = !WIN, ENC = process.env.ENC || (WIN ? 'h264_nvenc' : 'h264_videotoolbox');
 let ff = null, frames = 0, audio = null;
 const startFF = () => {
   // the Mac's hardware encoder (2026-10-12: libx264 here ran ~16 fps and held every frame up); X264=1 for the software one
-  ff = spawn('nice', ['-n', '19', FFMPEG,'-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', '60', '-i', '-',
-    ...(process.env.X264 ? ['-c:v', 'libx264', '-preset', 'medium', '-crf', '12'] : ['-c:v', 'h264_videotoolbox', '-b:v', '45M']), '-pix_fmt', 'yuv420p', path.join(outDir, name + '.mp4')], { stdio: ['pipe', 'inherit', 'inherit'] });
+  // (Windows: ENC=h264_nvenc by default, no nice; env.sh sets none of this on the Mac, where the defaults are unchanged)
+  ff = spawn(NICE ? 'nice' : FFMPEG, [...(NICE ? ['-n', '19', FFMPEG] : []), '-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', '60', '-i', '-',
+    ...(process.env.X264 ? ['-c:v', 'libx264', '-preset', 'medium', '-crf', '12'] : ['-c:v', ENC, '-b:v', '45M']), '-pix_fmt', 'yuv420p', path.join(outDir, name + '.mp4')], { stdio: ['pipe', 'inherit', 'inherit'] });
 };
 const server = http.createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -45,7 +47,7 @@ await new Promise((r) => server.listen(PORT, '127.0.0.1', r));
 const LOCK = path.join(HERE, 'out', '.capture.lock');
 try { const old = +fs.readFileSync(LOCK, 'utf8'); if (old && old !== process.pid) { try { process.kill(old, 0); console.log(`another recording is running (pid ${old}); not starting`); process.exit(2); } catch (e) { /* stale */ } } } catch (e) { /* no lock */ }
 fs.writeFileSync(LOCK, String(process.pid));
-const browser = await pw.chromium.launch({ args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const browser = await pw.chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required', '--use-angle=' + (process.env.ANGLE || (WIN ? 'd3d11' : 'metal')), '--enable-gpu', '--ignore-gpu-blocklist'] });
 // the browser never outlives this process: closed on any exit, a kill, a timeout's SIGTERM, or a crash; a watchdog ends a run that hangs
 let closing = false;
 const shutdown = async (code = 1) => { if (closing) return; closing = true; try { fs.unlinkSync(LOCK); } catch (e) {} try { await browser.close(); } catch (e) {} try { browser.process && browser.process() && browser.process().kill('SIGKILL'); } catch (e) {} if (ff) try { ff.kill('SIGKILL'); } catch (e) {} process.exit(code); };

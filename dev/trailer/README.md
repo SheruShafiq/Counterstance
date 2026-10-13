@@ -10,6 +10,15 @@ A 60-second gameplay trailer for LinkedIn, X and Reddit, cut from footage record
 
 **Everything in it is real gameplay**, driven by scripted input the way a player would press it: the parries, the Wall, the strings, the Counters. The only help is the harness's auto-parry (every blow read on time), a few composed camera angles (the cold open), and the Thunderclap's map points placed by script instead of by mouse.
 
+**The evolution trailer (2026-10-13):** every iteration of Counterstance, Unity to now; its tools and notes are in
+`evolution/` (README there), its shots of this game are `shots/e_*.js`.
+
+**New in the recorder (2026-10-13), all opt-in:** `timescale` (native slow motion, a number or `(t) => scale`; each slowed frame runs one
+sim step so it doesn't judder; the WAV is silenced under slowed frames; not in co-op), `masks` (replace the default HUD mask rectangles,
+e.g. a narrower top-left one so a long Counter banner like FLAME DANCE isn't clipped), and `customSet(layout)` in `sets.js` (a bespoke
+stage in World's own layout format). On Windows: `env.sh` sets `PLAYWRIGHT_DIR`, `FFMPEG`, `CHROME` (an executablePath) and `S`;
+`capture.mjs` picks `h264_nvenc` and ANGLE `d3d11` there (`ENC`, `ANGLE` override); `snap.sh` and `run.sh` are still Mac-only.
+
 ## How it works
 
 1. **Record** a shot: `node capture.mjs shots/<shot>.js` → `out/raw/<shot>.mp4` + `.wav`.
