@@ -146,7 +146,7 @@ const Prologue = {
     this.start();
   },
   start() {
-    Menu.close(); Sound.init(); this.live = true; this.i = -1; this.hero = null; this.partnerHero = null; this.otherDone = -1;
+    Menu.close(); Sound.init(); this.live = true; this.i = -1; this.montage = Descent.on(); this.hero = null; this.partnerHero = null; this.otherDone = -1;
     Game.mode = 'prologue'; Game.state = 'cutscene'; Player.visible = false; Enemies.reset(); Threats.reset(); FX.reset();
     ProUI.show(true); ProUI.fade(1); ProUI.set('.pu-skip', 'ESC · SKIP THIS MEMORY', true);
     this.keys = (e) => { if (!this.live) return; if (e.code === 'Escape' && Game.state === 'cutscene') { e.preventDefault(); e.stopPropagation(); this.skip(); } };
@@ -160,14 +160,14 @@ const Prologue = {
     R.scene.add(M.root); ProUI.fade(1); ProUI.set('.pu-line', ''); ProUI.set('.pu-prompt', ''); ProUI.boot(''); ProUI.set('.pu-stamp', '');
     Cam.cine = null; Game.state = 'cutscene'; Player.visible = false; Input.clear();
     if (def.place) { World.load(TOMBAUGH.find((p) => p.id === def.place)); }
-    def.enter(M, this);
+    def.enter(M, this); if (this.montage) Descent.join(M, this); // (the montage: each memory joined at its key moment)
     if (def.stamp) setTimeout(() => { if (this.M === M) ProUI.set('.pu-stamp', def.stamp(this.hero || 'vee'), true); }, 400);
-    setTimeout(() => { if (this.M === M) ProUI.fade(0); }, def.fadeIn ?? 500);
+    setTimeout(() => { if (this.M === M) ProUI.fade(0); }, this.montage && Descent.SLOTS[def.id] ? 160 : def.fadeIn ?? 500);
     if (def.id === 'birth' && Descent.on()) { Music.stop(0.5); Descent.song(true); } // (localhost: the opening's own song, js/descent.js)
     if (def.song && Music.playing !== def.song && !Descent.playing()) Music.play(def.song); // (the same tune carries on between memories of one age)
   },
   leave() {
-    const M = this.M; if (!M) return; this.M = null;
+    const M = this.M; if (!M) return; this.M = null; Descent.release(M);
     if (M.def.leave) M.def.leave(M, this);
     for (const k of M.kids) k.dispose(); for (const x of M.extras) x.dispose(); R.scene.remove(M.root);
     M.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
@@ -189,7 +189,10 @@ const Prologue = {
     if (!this.live) return;
     const M = this.M; if (!M) return;
     M.t += dt; if (Game.state === 'cutscene') Time.real += dt; // (the bodies' cloth and hair run on Time.real, which only a fight's tick moves)
+    const mont = this.montage && Descent.SLOTS[M.def.id]; if (mont) Descent.drive(M);
     M.def.tick(M, dt, this);
+    { const hud = document.getElementById('hud'); if (hud) hud.style.visibility = mont ? 'hidden' : ''; } // (a watched montage shows no HUD)
+    if (mont) { ProUI.set('.pu-prompt', ''); if (Descent.due(M)) { if (M.def.id === 'wedding') this.finish(); else { ProUI.fade(1); this.next(); } return; } }
     for (const k of M.kids) k.update(dt);
     for (const x of M.extras) x.update(dt);
     if (Game.state === 'cutscene') { World.update(dt, 0.3); FX.update(dt, dt); FX.realTick(dt); Cam.update(dt, null); Music.update(); }
@@ -198,18 +201,20 @@ const Prologue = {
     // the link: my child's place, ~15 times a second
     if (this.coop && M.me) { this.sendT -= dt; if (this.sendT <= 0) { this.sendT = 1 / 15; const k = M.me; Net.send('ev', { t: 'pro', k: 'kid', i: this.i, p: [+k.x.toFixed(3), +k.y.toFixed(3), +k.z.toFixed(3), +k.yaw.toFixed(3), +k.vx.toFixed(2), +k.vz.toFixed(2)], a: M.myAct || '' }); } }
     if (this.coop && M.other && M.other.net) { const n = M.other.net, o = M.other, kk = 1 - Math.exp(-12 * dt); o.x = lerp(o.x, n[0], kk); o.y = lerp(o.y, n[1], kk); o.z = lerp(o.z, n[2], kk); o.yaw += wrapAngle(n[3] - o.yaw) * kk; o.vx = n[4]; o.vz = n[5]; const v = Math.hypot(o.vx, o.vz); if (v > 0.03) o.runPhase += gaitRate(v / (o.scale * (o.build.th + o.build.sh) / 0.96)) * dt; }
-    if (M.done) {
+    if (M.done && !mont) {
       M.doneT += dt;
       const both = !this.coop || this.otherDone >= this.i;
       ProUI.set('.pu-wait', this.coop && !both ? 'waiting for your partner…' : '', this.coop && !both);
       if (both && M.doneT > (M.def.tail ?? 1.2)) { ProUI.fade(1); if (M.doneT > (M.def.tail ?? 1.2) + 1) { if (!this.coop || Net.host_) { this.next(); } } }
     }
   },
+  sim(M, dt) { M.t += dt; Time.real += dt; M.def.tick(M, dt, this); for (const k of M.kids) k.update(dt); for (const x of M.extras) x.update(dt); }, // (a memory's own clock, fast-forwarded under black: Descent.join)
   next() { const i = this.i + 1; if (this.coop && Net.host_) Net.send('ev', { t: 'pro', k: 'go', i }); this.go(i); },
-  skip() { const M = this.M; if (!M) return; if (M.def.skip) M.def.skip(M, this); if (!M.done) this.done(); M.doneT = 99; },
+  // (in the montage, a skip skips the whole of it)
+  skip() { const M = this.M; if (!M) return; if (this.montage && Descent.SLOTS[M.def.id]) { this.finish(); return; } if (M.def.skip) M.def.skip(M, this); if (!M.done) this.done(); M.doneT = 99; },
   // the end of the montage: the chapel doors open on Chapel Square at 23:57, and the campaign takes over (no loading, the same set)
   finish() {
-    Descent.song(false);
+    Descent.song(false); { const hud = document.getElementById('hud'); if (hud) hud.style.visibility = ''; }
     this.leave(); this.live = false; removeEventListener('keydown', this.keys, true); ProUI.set('.pu-wait', ''); ProUI.set('.pu-skip', '', false);
     Player.visible = true; Player.scale = 1; if (this.hero) Player.setHero(this.hero, true);
     Campaign.start(null, null, true);

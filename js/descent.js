@@ -11,7 +11,7 @@
 'use strict';
 
 const Descent = {
-  on() { return DEV_HOST && typeof Prologue !== 'undefined' && Prologue.on(); },
+  on() { return DEV_HOST && (!navigator.webdriver || !!window.__descent) && typeof Prologue !== 'undefined' && Prologue.on(); }, // (not under the harness, its scripts time the windows as they were, unless a scenario asks: window.__descent)
   T: 7.4, LAND: 5.6, // (the whole move; the fall's part, the rest the tilt up to the windows)
   PLACES: { heart: [-100, 0, 330], chapel: [-620, -180, 230], club: [-1240, 560, 210], home: [-1900, 1850, 300], yard: [-900, 3200, 380], hub: [-60, -950, 200], depot: [-2900, -420, 160], port: [-5000, -500, 420] },
   SHORE: [[60, -4200], [10, -2600], [-60, -1500], [40, -700], [180, -200], [200, 250], [40, 700], [-40, 1600], [-20, 2600], [-80, 3600], [-30, 4600]],
@@ -107,8 +107,7 @@ const Descent = {
     if (t > this.LAND) { const w = Math.min(1, (t - this.LAND) / (this.T - this.LAND)), we = 1 - (1 - w) * (1 - w); pos.lerp(end, we); look.lerp(endLook, we); fov = fov * (1 - we) - 6 * we; }
     Cam.cine = { menu: true, k: 60, pos, look, fovAdd: fov, roll: Math.sin(t * 0.9) * 0.03 * (1 - u) };
     for (const c of D.cards) { const d = Math.abs(pos.y - O.y - c.h); c.m.material.opacity = c.op * Math.min(1, d / (c.h * 0.35)) * Math.min(1, t / 0.4); if (!c.passed && pos.y - O.y < c.h) { c.passed = true; D.flash.style.opacity = String(Math.max(+D.flash.style.opacity, 0.18)); } }
-    if (t > D.ticks * 0.42 + 0.3 && t < this.LAND) { D.ticks++; ProSound.play('boot', 1 + (D.ticks % 4)); }
-    if (!D.glass && pos.y - O.y < this.PLACES.home[2] * 0.7) { D.glass = true; ProSound.play('calib', 0.4); }
+    // (silent: no score of its own, 2026-10-13: "remove your track period. It doesn't work"; the song comes in at the birth)
   },
   // ── the opening's song (the user's pick, 2026-10-12: "Juvenile affection plays during the opening cutscene"; 2026-10-13: "give player like
   // 1 second to settle in and realise they are looking at a child birth and the track slowly builds in"): a second into the birth, six
@@ -116,10 +115,40 @@ const Descent = {
   track: null,
   song(on) { const c = Sound.ctx, dest = Sound.musicIn && Sound.musicIn();
     if (!on) { const T = this.track; this.track = null; if (T && T.g && c) { T.g.gain.cancelScheduledValues(c.currentTime); T.g.gain.setValueAtTime(T.g.gain.value, c.currentTime); T.g.gain.linearRampToValueAtTime(0, c.currentTime + 2); setTimeout(() => { try { T.s.stop(); } catch (e) { /* done */ } }, 2200); } return; }
-    if (this.track || !c || !dest) return; const T = this.track = { s: null, g: null };
+    if (this.track || !c || !dest || window.__nosong) return; const T = this.track = { s: null, g: null, t0: c.currentTime + 1.0, asked: c.currentTime };
     fetch('music/' + encodeURIComponent('juvenile affection.mp3')).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((b) => c.decodeAudioData(b)).then((buf) => {
-      if (this.track !== T) return; const s = c.createBufferSource(), g = c.createGain(), t0 = c.currentTime + 1.0; s.buffer = buf; g.gain.setValueAtTime(0, c.currentTime); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(0.9, t0 + 6);
+      if (this.track !== T) return; const s = c.createBufferSource(), g = c.createGain(), t0 = c.currentTime + 1.0; T.t0 = t0; s.buffer = buf; g.gain.setValueAtTime(0, c.currentTime); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(0.9, t0 + 6);
       s.connect(g); g.connect(dest); s.start(t0); s.onended = () => { if (this.track === T) this.track = null; }; T.s = s; T.g = g; }).catch(() => { this.track = null; }); },
   playing() { return !!this.track; },
+  songT() { const T = this.track, c = Sound.ctx; return T && c ? c.currentTime - T.t0 : null; },
+  // ── the montage, birth to marriage, the length of the song (2026-10-13, the user: "The whole cutscene from birth to marriage needs to
+  // be the length of the song juvenile affection, screw it being playable ... The tutorial will begin inside the club fight"; earlier:
+  // "When juvenile affection reaches it's peak, it's supposed to be their wedding"). The song lifts at 0:47.1 (measured: the short-term
+  // loudness climbs from -20 to -15 LUFS there and holds to 1:26), so the wedding begins on it; before it, each memory gets a few seconds,
+  // joined at its key moment like a film montage: fast-forwarded under black to there, then played by an autopilot holding the keys a
+  // player would, and cut on the song's clock (song time; the song starts a second into the birth) ──
+  SLOTS: { birth: [-1, 10], steps: [10, 17], vending: [17, 24], robot: [24, 31], walk: [31, 39], proposal: [39, 47.1], wedding: [47.1, 93.1] },
+  AUTO: {
+    birth: { from: (M) => M.t >= 6.4, drive: (M) => { const f = M.f; if (f.pov && f.cal <= 0 && f.povT > 1.6) f.gaze = 1.3; } },
+    steps: { from: (M) => M.t >= 6.5, drive: (M, k) => { const he = Prologue.hero === 'clyde', f = M.f; if (he) { k.hold('KeyW', f.fallT < 0); k.hold('KeyD', f.fallT < 0); } else k.hold('KeyD', M.t < 3); } },
+    vending: { from: (M) => M.f.phase === 'run' || M.t > 30, drive: (M, k) => { const f = M.f, me = M.me; if (!me) return;
+      if (f.phase !== 'run' && !f.slow) { const sp = Prologue.hero === 'clyde' ? f.portAt : f.sideAt, d = Math.hypot(me.x - sp.x, me.z - sp.z);
+        if (d > 0.4) { const fw = new V3().subVectors(Cam.look, Cam.pos); fw.y = 0; fw.normalize(); const r = new V3(-fw.z, 0, fw.x), dx = sp.x - me.x, dz = sp.z - me.z; Input.touchStick = [(dx * r.x + dz * r.z) / d, (dx * fw.x + dz * fw.z) / d]; k.hold('KeyF', false); }
+        else { Input.touchStick = [0, 0]; k.hold('KeyF', true); } k.hold('KeyW', false); }
+      else { Input.touchStick = [0, 0]; k.hold('KeyF', false); k.hold('KeyW', !f.slow); } } },
+    robot: { from: (M) => M.t >= 1.2, drive: (M) => { for (const e of Enemies.list) if (e.alive && e.state === 'attack' && !M.f.apParried) { M.f.apParried = true; Input.press('parry'); }
+      if (M.t > 4.5 && !M.f.apKill) { const e = Enemies.list.find((q) => q.type === 'brute'); if (e) { M.f.apKill = true; e.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'cut' }); } } } },
+    walk: { from: (M) => M.t >= 14, drive: (M, k) => { const f = M.f; k.hold('KeyW', f.phase === 'walk'); if (Prologue.hero === 'vee' && f.phase !== 'walk' && !f.apF) { f.apF = true; Input.press('use'); } } },
+    proposal: { from: (M) => !M.f.clyde || Math.hypot(M.f.clyde.x - M.f.vee.x, M.f.clyde.z - M.f.vee.z) < 3.2, drive: (M, k) => { const f = M.f; if (!f.clyde) return; const d = Math.hypot(f.clyde.x - f.vee.x, f.clyde.z - f.vee.z);
+      k.hold('KeyW', d >= 1.5 && !f.apNear); if (d < 1.5 && !f.apNear) { f.apNear = true; f.apT = M.t; } const he = Prologue.hero === 'clyde';
+      if (f.apNear && !he && M.t - f.apT > 1 && !f.apF1) { f.apF1 = true; Input.press('use'); } if (f.apNear && he && M.t - f.apT > 3 && !f.apF2) { f.apF2 = true; Input.press('use'); } } },
+    wedding: { from: (M) => M.t >= 2.5, drive: (M, k) => { const f = M.f; k.hold('KeyW', f.phase === 'aisle' || f.phase === 'out'); if (f.line === 2 && !f.apF) { f.apF = true; Input.press('use'); } } },
+  },
+  join(M, Pro) { const A = this.AUTO[M.def.id]; if (!A) return; M.f.auto = new Set(); let n = 0; while (n++ < 60 * 40 && !A.from(M)) { this.drive(M); Pro.sim(M, 1 / 60); } M.f.joinT = M.t; },
+  drive(M) { const A = this.AUTO[M.def.id]; if (!A || !M.f.auto) return; const keys = M.f.auto;
+    A.drive(M, { hold: (code, on) => { if (on && !keys.has(code)) { keys.add(code); Input.keys.add(code); for (const a of Input.actionsFor(code)) Input.press(a); } else if (!on && keys.has(code)) { keys.delete(code); Input.keys.delete(code); } } }); },
+  release(M) { if (!M || !M.f.auto) return; for (const c of M.f.auto) Input.keys.delete(c); M.f.auto.clear(); Input.touchStick = [0, 0]; },
+  // the cut: when the song's clock passes the memory's slot (or, if the song failed, its own clock past the slot's length)
+  due(M) { const S = this.SLOTS[M.def.id]; if (!S) return false; const st = this.songT(); return st != null && this.track ? st >= S[1] : M.t - (M.f.joinT || 0) >= S[1] - S[0]; },
   leave(M) { const D = M.f && M.f.dv; if (!D) return; D.flash.remove(); R.camera.far = D.far; R.camera.updateProjectionMatrix(); [World.fogDensity, World.fogDensityTarget] = D.fog; M.f.dv = null; },
 };

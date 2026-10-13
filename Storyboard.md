@@ -38,7 +38,7 @@ Cut to black. After that, the title shows Pluto broken in half, for good.
 
 The montage stays on the two of them. If you main Vee, it's the same montage from her side, in her home with her parents, until the two of them first see each other.
 
-Every memory is played, never watched: about a minute or two each, the camera composed like a shot while you move your own child, and any moment that takes the controller away a few seconds long and skippable. Each opens on a date stamped in the corner the way a log stamps a line. In co-op each player is their own child in every memory, and the next memory starts when both are done.
+From the birth to the wedding the montage is one cutscene, exactly the length of the song *Juvenile Affection* (1:33): it starts a second into the birth and builds; each memory gets a few seconds, joined at its key moment; the song's lift at 0:47 is the wedding, and its last notes are the chapel doors. It is watched, not played. The game, and its tutorial, begin inside the club fight. Each opens on a date stamped in the corner the way a log stamps a line. In co-op each player is their own child in every memory, and the next memory starts when both are done.
 
 Under all of it, one melody: a lullaby at birth, the same tune at every age, and later the chorus of the club's song, which comes back for the Last Dance. By then the player has heard it as their childhood, their wedding night and their end.
 

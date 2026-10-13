@@ -396,6 +396,7 @@ function setPluto(dir0) {
 const Snd = (() => {
   let ac = null, master, dry, wet, white, brown, shaper, set = Q.get('sfx') === 'abyss' ? 'abyss' : 'organ', muted = false;
   let chord = null, sub = null, beam = null, flightV = null, near = 0, wide = 0, phase = 0;
+  const LVL = /\bClaude\//.test(navigator.userAgent) && !/[?&]sound=1\b/.test(location.search) ? 0 : 0.7; // silent in an agent's browser pane, as the game is (audio.js AGENT_PANE): now that it wakes, it would play there
   const N = (n) => 27.5 * Math.pow(2, n / 12); // semitones above A0
   const CH = { open: [12, 19, 24, 27, 31], whole: [8, 15, 20, 24, 27, 32, 36], flight: [10, 17, 22, 26, 29, 34], cold: [27, 34, 39, 43] }; // the cold chord now C3-E4 (it was C5-E6) // Am, F(add9), G, C high
   const lin = (g, v, t, d = 0.05) => g.gain.setTargetAtTime(v, t, d);
@@ -403,8 +404,10 @@ const Snd = (() => {
   function init() {
     if (ac) { ac.resume(); return; }
     ac = new (window.AudioContext || window.webkitAudioContext)();
+    AudioWake.add(ac); // (made on a press, it waits for the finger to lift on an iPhone: util.js)
+    document.addEventListener('visibilitychange', () => { if (document.hidden) ac.suspend().catch(() => {}); else ac.resume().catch(() => {}); }); // put away, the score sleeps too (the game's sound does: audio.js)
     const lim = ac.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.003; lim.release.value = 0.3; lim.connect(ac.destination);
-    master = ac.createGain(); master.gain.value = 0.7; master.connect(lim);
+    master = ac.createGain(); master.gain.value = LVL; master.connect(lim);
     if (PROF) { const an = ac.createAnalyser(); an.fftSize = 2048; lim.connect(an); const buf = new Float32Array(2048); let pk = 0, ss = 0, n = 0; setInterval(() => { an.getFloatTimeDomainData(buf); for (const x of buf) { pk = Math.max(pk, Math.abs(x)); ss += x * x; n++; } }, 50); setInterval(() => { console.log('level', (performance.now() / 1000).toFixed(1), (20 * Math.log10(Math.sqrt(ss / Math.max(1, n)) + 1e-9)).toFixed(1), 'dB rms, peak', (20 * Math.log10(pk + 1e-9)).toFixed(1)); pk = ss = n = 0; }, 500); }
     // a dark hall: 9 s, highs dying faster than lows, a little pre-delay
     const len = ac.sampleRate * 9, ir = ac.createBuffer(2, len, ac.sampleRate);
@@ -464,8 +467,8 @@ const Snd = (() => {
   const env = (g, t0, a, peak, d) => { g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + d); };
   return {
     init() { init(); braam(ac.currentTime + 0.15, N(12), 0.16, 8); }, bloomed: false, labelled: false,
-    mute() { if (!ac) return; muted = !muted; master.gain.setTargetAtTime(muted ? 0 : 0.7, ac.currentTime, 0.05); },
-    duck(d) { if (!ac) return; master.gain.setTargetAtTime(d || muted ? 0 : 0.7, ac.currentTime, d ? 0.25 : 0.8); }, // the game's title: quiet while you play, back when you return
+    mute() { if (!ac) return; muted = !muted; master.gain.setTargetAtTime(muted ? 0 : LVL, ac.currentTime, 0.05); },
+    duck(d) { if (!ac) return; master.gain.setTargetAtTime(d || muted ? 0 : LVL, ac.currentTime, d ? 0.25 : 0.8); }, // the game's title: quiet while you play, back when you return
     toggle() { if (!ac) return; set = set === 'organ' ? 'abyss' : 'organ'; if (chord) setChord(chord.name, 2, chord.out.gain.value || 0.2); return set; },
     reset() { this.bloomed = false; this.labelled = false; if (ac) setChord('open', 3, 0.05); },
     // the opening: the chord grows and brightens as the view widens; the beam's cluster while near Earth
@@ -647,9 +650,10 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 // ── New Game's dive (CS-030, localhost until approved: Descent.on): the camera off the menu's view and onto Tombaugh's light, the long
-// lens punching in as it goes, speed streaks out of the middle, the title's own jump in the score, and a flash the game's descent
+// lens punching in as it goes, speed streaks out of the middle, and a flash the game's descent
 // (js/descent.js) opens out of. A trick, not a journey (2026-10-13: "most games and movies imply alot of tricks to convey the scale"):
 // 2.1 s from the menu to a few hundred km, the zoom doing most of the work
+// (no score of its own: 2026-10-13, "don't bother with your own track transitioning into mine, remove your track period")
 let dive = null, diveEnd = -1e9;
 function startDive(done) { const F = new V3(); cam2.getWorldDirection(F);
   dive = { t: 0, T: 2.1, done, dir: cam2.position.clone().normalize(), a0: cam2.position.length() - 1, F, up: cam2.up.clone(), fov: cam2.fov, ui: {} };
@@ -657,7 +661,7 @@ function startDive(done) { const F = new V3(); cam2.getWorldDirection(F);
   const cv = document.createElement('canvas'); cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none'; cv.width = innerWidth * DPR; cv.height = innerHeight * DPR; root.appendChild(cv); dive.cv = cv;
   const fl = document.createElement('div'); fl.style.cssText = 'position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#eef3ff 0%,#cfdcf5 55%,#9fb4dc 100%);opacity:0'; root.appendChild(fl); dive.fl = fl;
   dive.streaks = Array.from({ length: 140 }, () => ({ a: Math.random() * Math.PI * 2, r: Math.random(), v: 0.6 + Math.random() * 0.9 }));
-  Snd.go(); }
+  }
 function diveFrame(dt) { const D = dive; D.t += dt; const u = Math.min(1, D.t / D.T), s = u * u, A1 = 320 / 1188;
   const LL = (L, B) => new V3(Math.cos(B * d2r) * Math.cos(L * d2r), Math.sin(B * d2r), -Math.cos(B * d2r) * Math.sin(L * d2r));
   const town = TOWN_L.clone().applyQuaternion(plutoMesh.quaternion).normalize(), hc = LL(-8, 14).applyQuaternion(plutoMesh.quaternion), up1 = hc.clone().addScaledVector(town, -hc.dot(town)).normalize();
@@ -670,7 +674,7 @@ function diveFrame(dt) { const D = dive; D.t += dt; const u = Math.min(1, D.t / 
   { const g = D.cv.getContext('2d'), W = D.cv.width, H = D.cv.height, cx = W / 2, cy = H / 2, R0 = Math.hypot(W, H) / 2; g.clearRect(0, 0, W, H); g.lineCap = 'round';
     for (const st of D.streaks) { st.r += dt * st.v * (0.3 + 3 * s); if (st.r > 1) { st.r -= 1; st.a = Math.random() * Math.PI * 2; } const r0 = st.r * R0, r1 = r0 + R0 * (0.02 + 0.22 * s) * st.v, al = 0.5 * s * Math.min(1, st.r * 3);
       g.strokeStyle = `rgba(220,232,255,${al.toFixed(3)})`; g.lineWidth = DPR * (0.6 + 1.2 * st.r); g.beginPath(); g.moveTo(cx + Math.cos(st.a) * r0, cy + Math.sin(st.a) * r0); g.lineTo(cx + Math.cos(st.a) * r1, cy + Math.sin(st.a) * r1); g.stroke(); } }
-  D.fl.style.opacity = String(sm(0.8, 1, u)); Snd.flight(0.25 + 1.2 * s);
+  D.fl.style.opacity = String(sm(0.8, 1, u));
   if (u >= 1 && !D.fired) { D.fired = true; diveEnd = performance.now(); const done = D.done;
     setTimeout(() => { D.cv.remove(); D.fl.remove(); for (const k in D.ui) ui[k].style.opacity = D.ui[k]; dive = null; }, 400); done(); } }
 // the descent's previs only (?devdescent; CS-030, 2026-10-13, the user: "the beginning has to transition from Pluto's position during the
@@ -725,7 +729,7 @@ if (new URLSearchParams(location.search).has('devdescent')) { let p0 = null; con
     if (typeof Touch !== 'undefined' && Touch.detect()) { const pr = root.getElementById('press'), sk = root.getElementById('skip'); if (pr) pr.lastChild.textContent = 'Tap to start'; if (sk) sk.textContent = 'tap to skip'; } // a phone has no keys (2026-10-13, CS-119)
     return {
       show() { root.host.hidden = false; shown = true; Snd.duck(false); if (state === 'menu') buildRows(); if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } },
-      hide() { root.host.hidden = true; shown = false; if (performance.now() - diveEnd < 800) setTimeout(() => { if (!shown) Snd.duck(true); }, 6000); else Snd.duck(true); }, // (out of the dive the title's score rings on under the fall)
+      hide() { root.host.hidden = true; shown = false; Snd.duck(true); },
       key, boot: fromGame, refresh() { if (state === 'menu') buildRows(); }, covers: () => shown,
     };
   }
