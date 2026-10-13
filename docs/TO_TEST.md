@@ -4,6 +4,22 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+## The phone, rebuilt on Genshin and PUBG (2026-10-13, night; CS-119, FB-685 to FB-688, FB-708)
+
+On the iPhone, from counterstance.vercel.app. Classic and Modern are gone; each hero has a scheme from the games you named (RESEARCH
+"Phone controls"), and Settings → Touch gives either hero either one.
+- [ ] **Vee, Genshin's way:** Parry in the corner (the biggest), Attack beside it (tap: the combo, hold: the charge), Dash above (the
+      sprint and the dodge), Jump, Crouch (held in the air: the dive), Hook, the Counter (its ring is your Weight; it glows when you can
+      afford one), the Ability. Walk into a wall to climb it.
+- [ ] **Clyde, PUBG's way:** a big Fire where your aiming thumb sits, a second Fire on the left by the stick, Crouch in the corner (at a
+      sprint a slide, held in the air the meteor), Jump on the edge, Reload by the fire, Blast, Kick, the Meathook, the Counter, the Ability.
+- [ ] **The swing (Vee):** hold Hook. It picks a rooftop beside your line and swings you past it; let go to fly on; keep holding and it
+      bites the next one by itself. Does it feel like Spider-Man?
+- [ ] **The sprint lock:** stick to full tilt, keep pushing up onto the lock that appears, lift your thumb: the run keeps going. Touch the
+      stick to take it back.
+- [ ] **The swap:** in the Playground, the other hero's letter under the radar.
+- [ ] **The HUD:** one strip along the top, nothing under your thumbs.
+
 ## The phone at launch (2026-10-13, night; CS-119, FB-681 to FB-683)
 
 On the iPhone, from counterstance.vercel.app (the agent can't hear iOS Safari, so this one is yours):

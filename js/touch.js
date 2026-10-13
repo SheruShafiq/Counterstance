@@ -1,21 +1,17 @@
-// ─── Counterstance 3D · touch: phone controls, two schemes, and the assists ─────
-// The user, 2026-09-26: phone controls "don't look visually great and aren't very responsive", and "there's
-// no simplification on phones ... yk how fighting games have a classic mode and modern mode, or even cod
-// mobile has certain things simplified ... obviously with a fully available option to play it with full raw
-// control like our kbm setup, but it needs to be more intuitive." (RESEARCH.md: SF6 Modern, CoD Mobile.)
-//
-// MODERN (the default on a phone):
-//  - Seven buttons: PARRY, ATTACK, JUMP, DASH, COUNTER, ABILITY, and a CONTEXT button that becomes whatever
-//    you need: REVIVE a partner, FINISH an opened enemy, DIVE from high up, SLIDE out of a sprint, or HOOK.
-//  - Hold ATTACK beside an enemy: an auto combo (SF6's assist combo). It waits while they guard, and the
-//    PARRY button flashes when a blow is coming: that's how you open them. Held with no one near: the charge.
-//  - Tap COUNTER: it gathers for you and lets go. Hold it: yours to charge, as ever.
-//  - The camera follows you, attacking locks on, full tilt sprints, the hook finds its own anchor, and
-//    the parry timing is wider. (Each of these is also its own switch in Settings → Touch.)
-// CLASSIC: all nine buttons (SLIDE, HOOK and LOCK too), and no help unless you switch it on: the keyboard,
-// by thumb.
-// Either way: tap an enemy to lock onto it (tap empty ground to let go), and the resolution drops by itself
-// when the frame rate does.
+// ─── Counterstance 3D · touch: phone controls, two schemes from the games that set the standard ─────────────────────────────────
+// The user, 2026-10-13, night, after playing the deployment on an iPhone: "Ditch both Classic and Modern. You are failing at both. Just
+// recreate PUBG/Fortnite mobile and Genshin's/Hoyoverse action rpg game's control schemes for Vee and Clyde respectively" (FB-708); "why dont
+// I have a seperate crouch/dive button? ... this smart button that switches around makes no sense" (FB-685); "There's no way for me to switch
+// to Clyde" (FB-686). Researched first (RESEARCH "Phone controls: Genshin and PUBG"):
+//   ACTION (Genshin Impact, Zenless Zone Zero): the thumb's arc round the bottom-right corner. Attack is one button with three meanings (tap a
+//     combo, hold a charge, in the air the air string or the plunge); the dash is the sprint and the dodge; jump on the edge; the Counter is the
+//     burst, its ring the Weight; climbing is walking into a wall. Vee's, by default (the sword).
+//   SHOOTER (PUBG Mobile, Fortnite, Call of Duty Mobile): a big Fire on the right where the aiming thumb already is, a second Fire on the left
+//     ("pretty much essential when aiming", PUBG), crouch in the corner (a tap at a sprint slides, held in the air the dive: CoD's kneel), jump on
+//     the edge, reload by the fire. Clyde's, by default (the gun).
+// Both: every action its own button, as on the keyboard (no context button); the stick floats where the thumb lands, full tilt sprints, and
+// pushed on up into the lock it keeps running with the thumb off (PUBG's sprint lock); a drag anywhere else is the camera, a tap on an enemy
+// locks onto it; the other hero is a tap away in the Playground (Genshin's party portrait). Settings → Touch picks either scheme for either hero.
 'use strict';
 
 const TOUCH_ICONS = { // 24×24, stroked
@@ -37,29 +33,34 @@ const TOUCH_ICONS = { // 24×24, stroked
   melee: '<path d="M7 3v9l-3 5v3h11l5-3v-2l-6-1-2-3V3z"/>',
   skip: '<path d="M5 6l6 6-6 6"/><path d="M12 6l6 6-6 6"/><path d="M20 5v14"/>',
   fs: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  fire: '<circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/><circle cx="12" cy="12" r="1.3"/>', // Clyde's attack: the crosshair
+  blast: '<path d="M4 12h7"/><path d="M11 7l6 5-6 5"/><path d="M18 6v12"/><path d="M20.5 9v6"/>', // his Shift: a blast that throws him
+  hook: '<path d="M8 3v8a4 4 0 0 0 8 0V9"/><path d="M14 11l2-2 2 2"/><path d="M8 3h3"/>', // the meathook
+  swap: '<path d="M7 7h11l-3-3M17 17H6l3 3"/>',
+  lockrun: '<rect x="6" y="11" width="12" height="9" rx="1.5"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/>',
 };
-// [action, label, right, bottom, size, colour]; positions in px at scale 1 from the bottom-right corner. The colour is a role in the hero's
-// palette (the implant's: hudimplant.js IMP): ink the plain moves, alert the parry, weight what spends Weight, main the hero's own
+// [action, label, right, bottom, size, colour, only] in px at scale 1 from the bottom-right corner (from the bottom-left with left: true in
+// only's place: { left: true }); only: the hero the button is for. The colour is a role in the hero's palette (the implant's: hudimplant.js
+// IMP): ink the plain moves, alert the parry, weight what spends Weight, main the hero's own. Every pair of buttons is at least their two radii
+// apart, nothing above ~110 px from the top on the right (the radar), nothing in the bottom-left (the stick's): the phoneLayout check
 const TOUCH_LAYOUT = {
-  modern: [['parry', 'Parry', 72, 80, 100, 'alert'], ['attack', 'Attack', 192, 58, 90, 'ink'], ['jump', 'Jump', 64, 204, 70, 'ink'], ['dash', 'Dash', 172, 176, 64, 'ink'],
-    ['context', 'Hook', 282, 128, 66, 'main'], ['release', 'Counter', 296, 40, 58, 'weight'], ['ability', 'Ability', 158, 276, 54, 'weight']],
-  classic: [['parry', 'Parry', 72, 80, 100, 'alert'], ['attack', 'Attack', 192, 58, 90, 'ink'], ['jump', 'Jump', 64, 204, 70, 'ink'], ['dash', 'Dash', 172, 176, 64, 'ink'],
-    ['slide', 'Slide', 296, 40, 58, 'ink'], ['release', 'Counter', 282, 126, 58, 'weight'], ['ability', 'Ability', 158, 276, 54, 'weight'], ['grapple', 'Hook', 64, 306, 54, 'main'], ['lock', 'Lock', 260, 236, 50, 'main']],
+  action: [['parry', 'Parry', 78, 86, 104, 'alert'], ['attack', 'Attack', 196, 62, 92, 'ink'], ['dash', 'Dash', 70, 206, 70, 'ink'], ['jump', 'Jump', 176, 180, 74, 'ink'],
+    ['slide', 'Crouch', 300, 50, 60, 'ink'], ['grapple', 'Hook', 292, 140, 64, 'main'], ['release', 'Counter', 272, 236, 68, 'weight'], ['ability', 'Ability', 166, 272, 58, 'weight'],
+    ['reload', 'Reload', 392, 116, 54, 'weight', 'clyde'], ['melee', 'Kick', 396, 34, 54, 'main', 'clyde']],
+  shooter: [['attack', 'Fire', 160, 168, 96, 'main'], ['attack2', 'Fire', 186, 236, 72, 'main', { left: true }], ['parry', 'Parry', 176, 56, 88, 'alert'], ['jump', 'Jump', 60, 206, 70, 'ink'],
+    ['slide', 'Crouch', 64, 84, 66, 'ink'], ['dash', 'Blast', 282, 70, 62, 'ink'], ['reload', 'Reload', 268, 182, 56, 'weight', 'clyde'], ['melee', 'Kick', 370, 56, 56, 'main', 'clyde'],
+    ['grapple', 'Hook', 360, 150, 58, 'main'], ['release', 'Counter', 262, 270, 64, 'weight'], ['ability', 'Ability', 366, 250, 54, 'weight']],
 };
-// a hero's own buttons, added to the scheme's (Clyde's active reload had no button on a phone: 2026-10-08, CS-119)
-const TOUCH_EXTRA = { Clyde: { // (his boot had no button either: kick, or by a prop a tap kicks it and a hold lifts it, heavy.js melee; 2026-10-13)
-  modern: [['reload', 'Reload', 270, 236, 56, 'weight'], ['melee', 'Kick', 376, 120, 56, 'main']], classic: [['reload', 'Reload', 360, 190, 56, 'weight'], ['melee', 'Kick', 370, 96, 54, 'main']] } };
+// each hero's look for a shared button (Clyde's attack is his gun, his Shift a blast, his X the meathook)
+const TOUCH_HERO_ICON = { Clyde: { attack: 'fire', attack2: 'fire', dash: 'blast', grapple: 'hook' }, Vee: { attack2: 'attack' } };
+const TOUCH_HERO_LABEL = { Clyde: { attack: 'Fire', attack2: 'Fire', dash: 'Blast', grapple: 'Meathook' }, Vee: { attack: 'Attack', attack2: 'Attack', dash: 'Dash' } };
 // the implant's frame (hudimplant.js iFrame) as a button: skewed, the top right corner cut, a tab on the top edge
 const TFRAME = '<svg class="fr" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon class="gl" points="10,0 80,0 100,20 90,100 0,100"/><rect class="tab" x="10" y="-2" width="24" height="4"/></svg>';
-const TOUCH_PRESETS = { // what each scheme switches on (each stays its own switch after)
-  modern: { tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true, tTraverse: true },
-  classic: { tParry: 0, tCamera: false, tLock: false, tSprint: false, tGrapple: false, tAutoCombo: false, tAutoCounter: false, tTraverse: false },
-};
 
 const Touch = {
-  on: false, el: null, stick: null, look: null, abilityEl: null, shown: false, btn: {}, scheme: 'modern',
-  a(k) { return this.on && Settings.get(k); }, // an assist, only while playing by touch
-  get modern() { return this.scheme === 'modern'; },
+  on: false, el: null, stick: null, look: null, abilityEl: null, shown: false, btn: {}, scheme: 'action', held: {},
+  // the scheme a hero plays: Settings → Touch, per hero (tVee 0 action · 1 shooter; tClyde 0 shooter · 1 action)
+  schemeFor(hero = Player.def && Player.def.name) { return hero === 'Clyde' ? (Settings.get('tClyde') === 1 ? 'action' : 'shooter') : (Settings.get('tVee') === 1 ? 'shooter' : 'action'); },
 
   detect() {
     const m = Settings.get('touchMode'); // 0 auto · 1 on · 2 off
@@ -106,19 +107,11 @@ const Touch = {
   apply() { // (again whenever a setting changes)
     this.on = this.detect();
     document.body.classList.toggle('touch', this.on);
-    const scheme = Settings.get('tScheme') === 1 ? 'classic' : 'modern';
-    if (scheme !== this.scheme || !this.el.querySelector('.tb')) { this.scheme = scheme; this.layout(); }
+    if (this.schemeFor() !== this.scheme || !this.el.querySelector('.tb')) this.layout();
     this.applyScale();
     const size = Settings.get('tSize') * clamp(Math.min(window.innerHeight, window.innerWidth) / 430, 0.72, 1.15); // a small phone gets smaller buttons
     this.el.style.setProperty('--ts', size); this.el.style.setProperty('--to', Settings.get('tOpacity'));
     this.refreshHint();
-  },
-  // Pick a control scheme: its assists switch on (or off) together.
-  setScheme(s) {
-    Settings.set('tScheme', s === 'classic' ? 1 : 0);
-    for (const [k, v] of Object.entries(TOUCH_PRESETS[s])) Settings.set(k, v);
-    store.set('tSchemeChosen', 1); this.apply(); if (this.syncRows) this.syncRows();
-    if (typeof Menu !== 'undefined' && Menu.syncSettings) Menu.syncSettings();
   },
   applyScale() { Gfx.applyRes(); }, // the resolution is the graphics settings' now, the same on every device (gfx.js, 2026-10-13: the phone's auto scaling off, "Switch auto resolution on phone to off as well")
   refreshHint() {
@@ -146,6 +139,7 @@ const Touch = {
       #touch .tb .bar { position: absolute; left: 14%; right: 14%; bottom: -8px; height: 4px; background: rgba(242,241,236,0.12); -webkit-mask: repeating-linear-gradient(90deg, #000 0 7px, transparent 7px 9px); mask: repeating-linear-gradient(90deg, #000 0 7px, transparent 7px 9px); pointer-events: none; }
       #touch .tb .bar b { display: block; height: 100%; background: var(--acc); transform-origin: left; transform: scaleX(0); transition: transform 0.15s ease; }
       #touch .tb.on { transform: translate(50%, 50%) scale(0.9); transition: none; opacity: 1; color: #fff; filter: drop-shadow(0 0 12px color-mix(in srgb, var(--acc) 60%, transparent)); }
+      #touch .tb.lf { transform: translate(-50%, 50%); } #touch .tb.lf.on { transform: translate(-50%, 50%) scale(0.9); } /* (a button measured from the left: Clyde's second Fire) */
       #touch .tb.on .fr .gl { fill: color-mix(in srgb, var(--acc) 40%, rgba(2,2,5,0.6)); stroke-opacity: 1; }
       #touch .tb.on svg.ic { filter: drop-shadow(-1.5px 0 rgba(255,40,72,0.85)) drop-shadow(1.5px 0 rgba(40,216,255,0.85)); } /* the lens's red and cyan split, on a press */
       #touch .tb.dim { opacity: calc(0.18 + 0.3 * var(--to)); }
@@ -157,6 +151,8 @@ const Touch = {
       #touch .tb.flip .ic { animation: t-flip 0.22s ease; }
       @keyframes t-flip { from { transform: scale(0.4) rotate(-40deg); opacity: 0; } to { transform: none; opacity: 1; } }
       #touch .tb .wt { position: absolute; top: 6%; right: 16%; font: 700 max(12px, calc(14px * var(--ts)))/1 var(--rj); color: var(--acc); }
+      #touch .tb.ready { opacity: 1; filter: drop-shadow(0 0 12px color-mix(in srgb, var(--acc) 65%, transparent)); } #touch .tb.ready .fr .gl { stroke-opacity: 1; animation: t-ready 1.1s ease-in-out infinite alternate; } /* a Counter to be had: the burst's glow (Genshin) */
+      @keyframes t-ready { from { fill: rgba(2,2,5,0.42); } to { fill: color-mix(in srgb, var(--acc) 28%, rgba(2,2,5,0.5)); } }
       #touch .sm { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 96px); width: 42px; height: 42px; display: grid; place-items: center; color: var(--ink); --acc: var(--ink); opacity: calc(0.4 + 0.6 * var(--to)); }
       #touch .sm svg.si { position: relative; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
       #touch .sm.on { --acc: var(--main); color: #fff; } #touch .sm.on .fr .gl { fill: color-mix(in srgb, var(--main) 45%, rgba(2,2,5,0.6)); }
@@ -185,19 +181,16 @@ const Touch = {
       #t-abil .ab.sel { transform: scale(1.12); filter: drop-shadow(0 0 14px var(--c)); } #t-abil .ab.sel .fr .gl { stroke-opacity: 1; fill: color-mix(in srgb, var(--c) 25%, rgba(2,2,5,0.7)); }
       #t-abil .arr { position: absolute; top: 50%; width: 56px; height: 56px; margin-top: -28px; pointer-events: auto; display: grid; place-items: center; --acc: #f2f1ec; color: #f2f1ec; font: 500 20px/1 var(--mono, monospace); touch-action: none; }
       #t-abil .arr span { position: relative; }
-      /* the first time on a phone: the choice as a command in the title's terminal (title.js: JetBrains Mono, white, a flag a developer smiles at) */
-      #t-scheme { position: fixed; inset: 0; z-index: 55; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.86); padding: max(12px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px)); font: 400 13px/1.5 var(--mono, monospace); color: #f2f1ec; }
-      #t-scheme.on { display: flex; }
-      #t-scheme .wrap { width: min(720px, 100%); }
-      #t-scheme .ps { color: rgba(242,241,236,0.45); } #t-scheme .ps b { color: #f2f1ec; font-weight: 500; }
-      #t-scheme .out { color: rgba(242,241,236,0.55); margin: 4px 0 10px; }
-      #t-scheme .card { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 1.2em 7.5em 1fr; gap: 0 10px; align-items: baseline; width: 100%; padding: 12px 10px; min-height: 52px; cursor: pointer; border-left: 2px solid transparent; }
-      #t-scheme .card + .card { margin-top: 4px; }
-      #t-scheme .card b { font-weight: 700; font-size: 15px; } #t-scheme .card .f { color: rgba(242,241,236,0.45); } #t-scheme .card span { grid-column: 3; color: rgba(242,241,236,0.74); }
-      #t-scheme .card i { font-style: normal; color: rgba(242,241,236,0.45); } #t-scheme .card.rec i { color: #fff; }
-      #t-scheme .card.rec { background: rgba(242,241,236,0.06); border-left-color: #fff; }
-      #t-scheme .card:active { background: rgba(242,241,236,0.14); }
-      #t-scheme p { margin: 10px 0 0; color: rgba(242,241,236,0.45); } #t-scheme p::after { content: "_"; animation: t-blink 1s steps(1) infinite; } @keyframes t-blink { 50% { opacity: 0; } }
+      /* PUBG's sprint lock: pushed on past the ring, a lock above the stick; let go there and the run keeps going */
+      #touch .run-lock { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; display: grid; place-items: center; pointer-events: none; opacity: 0; color: var(--weight); --acc: var(--weight); transition: opacity 0.1s ease, transform 0.1s ease; }
+      #touch .run-lock.on { opacity: 0.85; } #touch .run-lock.hot { opacity: 1; transform: scale(1.25); filter: drop-shadow(0 0 10px color-mix(in srgb, var(--weight) 70%, transparent)); }
+      #touch .run-lock svg.si { position: relative; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+      #touch .locked { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 22px); bottom: 22px; font: 700 12px/1 var(--rj); letter-spacing: 0.14em; color: var(--weight); text-transform: uppercase; pointer-events: none; display: none; }
+      #touch .locked.on { display: block; }
+      /* the other hero, a tap away (Genshin's party portrait): their initial in their own colour */
+      #touch .swap { position: absolute; right: calc(env(safe-area-inset-right, 0px) + 14px); top: calc(env(safe-area-inset-top, 0px) + 118px); width: 46px; height: 46px; display: none; place-items: center; --acc: var(--other, #fff); color: var(--other, #fff); }
+      #touch .swap b { position: relative; font: 700 19px/1 var(--rj); } #touch .swap svg.si { position: absolute; right: -6px; bottom: -6px; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+      #touch .swap.on { transform: scale(0.9); }
       /* the layout editor (Settings → Touch → Edit layout): every button named, the picked one outlined, a terminal's bar of tools on top */
       #touch.edit .tb { opacity: 1; } #touch.edit .tb::after { content: attr(aria-label); position: absolute; top: calc(100% + 10px); left: 50%; transform: translateX(-50%); font: 400 11px/1 var(--mono, monospace); color: rgba(242,241,236,0.7); white-space: nowrap; text-transform: lowercase; pointer-events: none; }
       #touch.edit .tb.pick { outline: 1.5px dashed #fff; outline-offset: 6px; } #touch.edit .stick-hint { opacity: 1; box-shadow: inset 0 0 0 1.5px rgba(242,241,236,0.5); } #touch.edit .stick-hint.pick { outline: 1.5px dashed #fff; outline-offset: 6px; }
@@ -216,26 +209,20 @@ const Touch = {
     const rot = document.createElement('div'); rot.id = 'rotate'; rot.innerHTML = '<div><b>⟳</b>Turn your phone sideways</div>'; document.body.appendChild(rot);
     const ab = document.createElement('div'); ab.id = 't-abil'; document.body.appendChild(ab); this.abilityEl = ab;
     const press = document.getElementById('t-press'); if (press) { const h = document.createElement('div'); h.id = 't-fs'; h.hidden = true; h.addEventListener('click', (e) => { e.stopPropagation(); this.fullscreen(); }); press.after(h); }
-    // the first time on a phone: which scheme?
-    const sc = document.createElement('div'); sc.id = 't-scheme';
-    sc.innerHTML = `<div class="wrap"><div class="ps">tombaugh@pluto:~$ <b>counterstance --controls</b></div><div class="out">how do you want to play? tap one.</div>
-      <button class="card rec" data-s="modern" type="button"><i>›</i><b>modern</b><span><span class="f">--assist</span> the game does the hard parts: moving, climbing, locking on, combos. the parry is yours, with a wider window. <i>[recommended]</i></span></button>
-      <button class="card" data-s="classic" type="button"><i> </i><b>classic</b><span><span class="f">--raw</span> every button, like the keyboard. no help unless you switch it on.</span></button>
-      <p>change it any time: settings → touch</p></div>`;
-    document.body.appendChild(sc); this.schemeEl = sc;
-    for (const c of sc.querySelectorAll('.card')) c.addEventListener('click', (e) => { e.stopPropagation(); this.setScheme(c.dataset.s); sc.classList.remove('on'); Sound.ui(); });
     // Settings → Touch: the layout editor and the stick (rows of their own, after the scheme)
-    const row0 = document.getElementById('s-tscheme') && document.getElementById('s-tscheme').closest('.set');
+    const row0 = document.getElementById('s-tmode') && document.getElementById('s-tmode').closest('.set');
     if (row0) {
-      row0.insertAdjacentHTML('afterend', '<div class="set"><label for="s-tedit">Button layout</label><div class="ctl"><button type="button" class="mi" id="s-tedit"><span class="mi-k">Edit layout</span></button></div><p class="d">Drag every button where your thumbs want it, size each one, and put the stick where you like. Kept for each scheme.</p></div>'
+      row0.insertAdjacentHTML('afterend', '<div class="set"><label for="s-tvee">Vee on a phone</label><div class="ctl"><input type="range" id="s-tvee" min="0" max="1" step="1"><output id="o-tvee"></output></div><p class="d">Action is Genshin Impact\'s: the thumb\'s arc round the corner, Attack tap or hold. Shooter is PUBG\'s: a big Fire where your aiming thumb is, a second one on the left.</p></div>'
+        + '<div class="set"><label for="s-tclyde">Clyde on a phone</label><div class="ctl"><input type="range" id="s-tclyde" min="0" max="1" step="1"><output id="o-tclyde"></output></div><p class="d">Shooter (PUBG, Fortnite) or Action (Genshin Impact), as for Vee.</p></div>'
+        + '<div class="set"><label for="s-tedit">Button layout</label><div class="ctl"><button type="button" class="mi" id="s-tedit"><span class="mi-k">Edit layout</span></button></div><p class="d">Drag every button where your thumbs want it, size each one, and put the stick where you like. Kept for each scheme.</p></div>'
         + '<div class="set"><label for="s-tstick">Stick</label><div class="ctl"><input type="range" id="s-tstick" min="0" max="1" step="1"><output id="o-tstick"></output></div><p class="d">Floating: it starts wherever your thumb lands on the left half. Fixed: always where you put it.</p></div>'
-        + '<div class="set"><label for="s-ttrav">Climb and vault for you</label><div class="ctl"><input type="checkbox" id="s-ttrav"></div><p class="d">Push into a wall and you are over it: a low ledge vaults, a tall wall climbs while you keep pushing. No jump to time.</p></div>'
-        + '<div class="set"><label for="s-tadmg">Assisted damage</label><div class="ctl"><input type="range" id="s-tadmg" min="0.5" max="1" step="0.05"><output id="o-tadmg"></output></div><p class="d">The auto combo\'s own cuts hit this hard (your own presses are always full), so the easy way is never the strong one.</p></div>');
+        + '<div class="set"><label for="s-ttrav">Climb by walking into walls</label><div class="ctl"><input type="checkbox" id="s-ttrav"></div><p class="d">As in Genshin Impact: push into a wall and you are over it, a low ledge vaulted, a tall wall climbed while you keep pushing. Jump still works as on the keyboard.</p></div>');
       document.getElementById('s-tedit').addEventListener('click', (e) => { e.stopPropagation(); this.editLayout(); });
       const rs = document.getElementById('s-tstick'), os = document.getElementById('o-tstick'), show = () => { rs.value = Settings.get('tStick') === 1 ? 1 : 0; os.textContent = rs.value === '1' ? 'FIXED' : 'FLOATING'; };
-      const tv = document.getElementById('s-ttrav'), ad = document.getElementById('s-tadmg'), oa = document.getElementById('o-tadmg');
-      this.syncRows = () => { show(); tv.checked = this.traverseOn() || (!this.on && (Settings.get('tTraverse') ?? this.modern)); ad.value = Settings.get('tAssistDmg') ?? 0.85; oa.textContent = Math.round(ad.value * 100) + '%'; };
-      rs.addEventListener('input', () => { Settings.set('tStick', +rs.value); show(); }); tv.addEventListener('change', () => Settings.set('tTraverse', tv.checked)); ad.addEventListener('input', () => { Settings.set('tAssistDmg', +ad.value); this.syncRows(); });
+      const tv = document.getElementById('s-ttrav'), sv = document.getElementById('s-tvee'), ov = document.getElementById('o-tvee'), sc = document.getElementById('s-tclyde'), oc = document.getElementById('o-tclyde');
+      this.syncRows = () => { show(); tv.checked = Settings.get('tTraverse') !== false; sv.value = Settings.get('tVee') === 1 ? 1 : 0; ov.textContent = sv.value === '1' ? 'SHOOTER' : 'ACTION'; sc.value = Settings.get('tClyde') === 1 ? 1 : 0; oc.textContent = sc.value === '1' ? 'ACTION' : 'SHOOTER'; };
+      rs.addEventListener('input', () => { Settings.set('tStick', +rs.value); show(); }); tv.addEventListener('change', () => Settings.set('tTraverse', tv.checked));
+      sv.addEventListener('input', () => { Settings.set('tVee', +sv.value); this.syncRows(); this.apply(); }); sc.addEventListener('input', () => { Settings.set('tClyde', +sc.value); this.syncRows(); this.apply(); });
       this.syncStick = show; this.syncRows();
     }
     // the stick (the left half) and looking (anywhere else); a quick tap on an enemy locks onto it
@@ -244,8 +231,9 @@ const Touch = {
       e.preventDefault(); Sound.init();
       if (this.editing) { const h = this.hint.getBoundingClientRect(); if (Math.hypot(e.clientX - h.left - h.width / 2, e.clientY - h.top - h.height / 2) < h.width * 0.8) this.editDrag(e, this.hint, 'stick'); else { this.mark(null); this.drawEditBar(); } return; }
       if (e.clientX < window.innerWidth * 0.48 && !this.stick) {
+        if (this.runLock) this.unlockRun(); // a thumb back on the stick takes the run back
         const fix = Settings.get('tStick') === 1, h = fix && this.hint.getBoundingClientRect(), ox = fix ? h.left + h.width / 2 : e.clientX, oy = fix ? h.top + h.height / 2 : e.clientY; // Fixed: the stick is where you put it; Floating: where your thumb lands
-        this.stick = { id: e.pointerId, ox, oy, x: 0, y: 0 };
+        this.stick = { id: e.pointerId, ox, oy, ox0: ox, oy0: oy, x: 0, y: 0 };
         this.place(this.base, ox, oy); this.place(this.knob, ox, oy); if (fix) el.dispatchEvent(new PointerEvent('pointermove', { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY }));
         this.base.classList.add('on'); this.knob.classList.add('on'); this.hint.classList.add('off');
       } else if (!this.look) this.look = { id: e.pointerId, lx: e.clientX, ly: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), moved: 0 };
@@ -260,7 +248,10 @@ const Touch = {
         const m = Math.min(1, LL / R0), dead = 0.12, mm = m < dead ? 0 : (m - dead) / (1 - dead); // a small dead zone, then the full range
         s.x = LL ? ddx / LL * mm : 0; s.y = LL ? -ddy / LL * mm : 0;
         this.place(this.knob, s.ox + ddx * k, s.oy + ddy * k);
-        const run = mm > 0.92 && !!this.a('tSprint'); this.knob.classList.toggle('run', run); this.base.classList.toggle('run', run);
+        const run = mm > 0.92; this.knob.classList.toggle('run', run); this.base.classList.toggle('run', run);
+        // the sprint lock (PUBG): full tilt forward shows it above the stick; the thumb on it, let go, and the run keeps going
+        const lx = s.ox0, ly = s.oy0 - R0 * 2.4, near = Math.hypot(e.clientX - lx, e.clientY - ly) < 38, fwd = run && s.y > 0.75;
+        if (fwd || near) this.place(this.lockEl, lx, ly); this.lockEl.classList.toggle('on', fwd || near); this.lockEl.classList.toggle('hot', near); if (near && !s.lockHot) this.buzz(8); s.lockHot = near;
         Input.touchStick = [s.x, s.y];
       } else if (l && e.pointerId === l.id) {
         const dx = e.clientX - l.lx, dy = e.clientY - l.ly;
@@ -268,20 +259,22 @@ const Touch = {
       }
     });
     const end = (e) => {
-      if (this.stick && e.pointerId === this.stick.id) { this.stick = null; Input.touchStick = [0, 0]; this.base.classList.remove('on'); this.knob.classList.remove('on', 'run'); this.base.classList.remove('run'); this.hint.classList.remove('off'); }
+      if (this.stick && e.pointerId === this.stick.id) { const hot = this.stick.lockHot; this.stick = null; Input.touchStick = [0, 0]; this.base.classList.remove('on'); this.knob.classList.remove('on', 'run'); this.base.classList.remove('run'); this.hint.classList.remove('off'); this.lockEl.classList.remove('on', 'hot');
+        if (hot) { this.runLock = true; Input.touchStick = [0, 1]; this.lockedEl.classList.add('on'); this.buzz(12); } } // locked: straight ahead, wherever you look
       if (this.look && e.pointerId === this.look.id) { const l = this.look; this.look = null; if (l.moved < 12 && performance.now() - l.t < 260) this.tapLock(l.sx, l.sy); }
     };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
     this.layout();
   },
   place(n, x, y) { n.style.left = x + 'px'; n.style.top = y + 'px'; },
+  unlockRun() { this.runLock = false; Input.touchStick = [0, 0]; if (this.lockedEl) this.lockedEl.classList.remove('on'); },
   buttons(scheme = this.scheme, hero = Player.def && Player.def.name) {
-    const x = TOUCH_EXTRA[hero], base = x ? TOUCH_LAYOUT[scheme].concat(x[scheme]) : TOUCH_LAYOUT[scheme], c = this.custom(scheme); // (where you put them: the layout editor)
-    return base.map((q) => (c[q[0]] ? [q[0], q[1], c[q[0]][0], c[q[0]][1], q[4] * (c[q[0]][2] || 1), q[5]] : q));
+    const c = this.custom(scheme), h = String(hero || 'Vee').toLowerCase(), names = TOUCH_HERO_LABEL[hero] || {};
+    return TOUCH_LAYOUT[scheme].filter((q) => typeof q[6] !== 'string' || q[6] === h).map((q) => { const n = names[q[0]] || q[1]; return c[q[0]] ? [q[0], n, c[q[0]][0], c[q[0]][1], q[4] * (c[q[0]][2] || 1), q[5], q[6]] : [q[0], n, q[2], q[3], q[4], q[5], q[6]]; });
   },
   // ── the layout, yours (the user, 2026-10-13: "the layout should be configurable, the whole experience should be configurable (see cod
   // mobile)"): every button dragged where your thumbs want it and sized one by one, the stick fixed where you put it or floating where you
-  // touch. Kept per scheme: store tLayout_v1 = { modern: { parry: [right, bottom, size ×], stick: [left, bottom] }, classic: { ... } } ──
+  // touch. Kept per scheme: store tLayout_v1 = { action: { parry: [right, bottom, size ×], stick: [left, bottom] }, shooter: { ... } } ──
   custom(scheme = this.scheme) { const L = store.get('tLayout_v1', null); return (L && L[scheme]) || {}; },
   saveCustom(c, scheme = this.scheme) { const L = store.get('tLayout_v1', null) || {}; L[scheme] = c; store.set('tLayout_v1', L); },
   editLayout() {
@@ -305,7 +298,7 @@ const Touch = {
         if (k === 'cancel') return this.endEdit(false);
         if (k === 'reset') { E.c = {}; E.pick = null; }
         if (k === 'stick') { Settings.set('tStick', Settings.get('tStick') === 1 ? 0 : 1); if (this.syncStick) this.syncStick(); }
-        if ((k === 'minus' || k === 'plus') && E.pick && E.pick !== 'stick') { const q = this.buttons().find((b) => b[0] === E.pick), base = (TOUCH_LAYOUT[this.scheme].concat((TOUCH_EXTRA[this.hero] || {})[this.scheme] || [])).find((b) => b[0] === E.pick);
+        if ((k === 'minus' || k === 'plus') && E.pick && E.pick !== 'stick') { const q = this.buttons().find((b) => b[0] === E.pick), base = TOUCH_LAYOUT[this.scheme].find((b) => b[0] === E.pick);
           const cur = E.c[E.pick] || [q[2], q[3], 1]; cur[2] = clamp(+((cur[2] || 1) * (k === 'plus' ? 1.1 : 1 / 1.1)).toFixed(3), 0.6, 1.8); E.c[E.pick] = cur; if (!base) delete E.c[E.pick]; }
         this.saveCustomLive(); this.drawEditBar();
       });
@@ -332,7 +325,7 @@ const Touch = {
     node.addEventListener('pointermove', move); node.addEventListener('pointerup', up); node.addEventListener('pointercancel', up);
   },
   // where each button sits on a screen of vw × vh CSS px (no safe area): [action, cx, cy, radius]. The layout check reads it
-  rects(vw, vh, scheme = this.scheme, hero) { const ts = Settings.get('tSize') * clamp(Math.min(vh, vw) / 430, 0.72, 1.15); return this.buttons(scheme, hero).map(([a, , r, b, sz]) => [a, vw - r * ts, vh - b * ts, Math.max(44, sz * ts) / 2]); },
+  rects(vw, vh, scheme = this.scheme, hero) { const ts = Settings.get('tSize') * clamp(Math.min(vh, vw) / 430, 0.72, 1.15); return this.buttons(scheme, hero).map(([a, , r, b, sz, , o]) => [a, o && o.left ? r * ts : vw - r * ts, vh - b * ts, Math.max(44, sz * ts) / 2]); },
   // (re)build the buttons for the scheme
   layout() {
     const el = this.el; el.textContent = ''; this.btn = {};
@@ -340,17 +333,26 @@ const Touch = {
     el.insertAdjacentHTML('beforeend', `<div class="stick-hint"><span>drag to move</span></div><div class="stick-base"><svg viewBox="0 0 140 140"><circle class="r0" cx="70" cy="70" r="62"/>${ticks}<circle class="run" cx="70" cy="70" r="68"/></svg></div><div class="stick-knob">${TFRAME}</div>`);
     this.hint = el.querySelector('.stick-hint'); this.base = el.querySelector('.stick-base'); this.knob = el.querySelector('.stick-knob');
     const sp = this.custom().stick; if (sp) { this.hint.style.left = `calc(env(safe-area-inset-left, 0px) + ${sp[0]}px)`; this.hint.style.bottom = `${sp[1]}px`; } // (where you put the stick)
-    this.hero = Player.def && Player.def.name;
+    this.hero = Player.def && Player.def.name; this.scheme = this.schemeFor(this.hero);
     const pal = typeof HUD !== 'undefined' && HUD.pal ? HUD.pal() : null; // the hero's colours, the implant HUD's own
     if (pal) for (const n of [el, this.abilityEl]) { n.style.setProperty('--main', pal.main); n.style.setProperty('--alert', pal.alert); n.style.setProperty('--weight', pal.weight); n.style.setProperty('--ink', pal.text); }
-    for (const [a, label, r, b, s, acc] of this.buttons()) {
-      const d = document.createElement('div'); d.className = 'tb'; d.dataset.a = a;
-      d.style.cssText = `right:calc(env(safe-area-inset-right, 0px) + ${r}px * var(--ts));bottom:calc(env(safe-area-inset-bottom, 0px) + ${b}px * var(--ts));--s:${s}px;--acc:var(--${acc})`;
+    const icons = TOUCH_HERO_ICON[this.hero] || {};
+    for (const [a, label, r, b, s, acc, o] of this.buttons()) {
+      const left = !!(o && o.left), d = document.createElement('div'); d.className = left ? 'tb lf' : 'tb'; d.dataset.a = a;
+      d.style.cssText = `${left ? 'left:calc(env(safe-area-inset-left, 0px) + ' : 'right:calc(env(safe-area-inset-right, 0px) + '}${r}px * var(--ts));bottom:calc(env(safe-area-inset-bottom, 0px) + ${b}px * var(--ts));--s:${s}px;--acc:var(--${acc})`;
       const meter = a === 'release' || a === 'dash' || a === 'ability' || a === 'reload' ? '<i class="bar"><b></b></i>' : ''; // a meter in the implant's cells
       d.setAttribute('aria-label', label);
-      d.innerHTML = `${TFRAME}${meter}<svg class="ic" viewBox="0 0 24 24">${TOUCH_ICONS[a === 'context' ? 'grapple' : a]}</svg>${a === 'context' ? '<span class="lb"></span>' : ''}${a === 'ability' ? '<span class="wt"></span>' : ''}`;
+      d.innerHTML = `${TFRAME}${meter}<svg class="ic" viewBox="0 0 24 24">${TOUCH_ICONS[icons[a] || a]}</svg>${a === 'ability' || a === 'release' ? '<span class="wt"></span>' : ''}`; // (the Counter shows the Weight it has, Genshin's burst ring)
       el.appendChild(d); this.btn[a] = d; this.wireButton(d, a);
     }
+    // the sprint lock above the stick, and what it says while it holds
+    el.insertAdjacentHTML('beforeend', `<div class="run-lock">${TFRAME}<svg class="si" viewBox="0 0 24 24">${TOUCH_ICONS.lockrun}</svg></div><div class="locked">run locked · touch the stick to take it back</div>`);
+    this.lockEl = el.querySelector('.run-lock'); this.lockedEl = el.querySelector('.locked'); if (this.runLock) this.lockedEl.classList.add('on');
+    { // the other hero, a tap away where the keyboard's V works (the Playground)
+      const w = document.createElement('div'); w.className = 'sm swap'; w.setAttribute('aria-label', 'Swap hero'); const other = this.hero === 'Clyde' ? 'vee' : 'clyde', op = typeof IMP !== 'undefined' && IMP[other];
+      w.innerHTML = `${TFRAME}<b>${other === 'vee' ? 'V' : 'C'}</b><svg class="si" viewBox="0 0 24 24">${TOUCH_ICONS.swap}</svg>`; if (op) w.style.setProperty('--other', op.main);
+      w.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); w.classList.add('on'); this.buzz(10); if (Game.state === 'play' && typeof PG !== 'undefined' && PG.active) Player.setHero(Player.hero === 'clyde' ? 'vee' : 'clyde'); });
+      w.addEventListener('pointerup', () => w.classList.remove('on')); el.appendChild(w); this.swapEl = w; }
     { const s = document.createElement('div'); s.className = 'sm'; s.style.cssText = 'left:auto;right:calc(env(safe-area-inset-right, 0px) + 14px);top:calc(env(safe-area-inset-top, 0px) + 14px);display:none'; s.innerHTML = `${TFRAME}<svg class="si" viewBox="0 0 24 24">${TOUCH_ICONS.skip}</svg>`; s.setAttribute('aria-label', 'Skip');
       s.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (typeof Prologue !== 'undefined' && Prologue.live && Game.state === 'cutscene') Prologue.skip(); }); el.appendChild(s); this.skipEl = s; } // the prologue's memories skip on Escape: a phone has none (2026-10-13)
     for (const [k, left] of [['pause', 14], ['fs', 62]]) {
@@ -359,35 +361,27 @@ const Touch = {
       s.addEventListener('pointerup', () => s.classList.remove('on'));
       el.appendChild(s);
     }
-    this.ctxKind = null;
   },
   wireButton(d, a) {
+    const act = a === 'attack2' ? 'attack' : a; // (Clyde's second Fire is the same trigger: both down is one press, the last up lets go)
     const down = (e) => {
       if (this.editing) { this.editDrag(e, d, a); return; } // the editor moves it instead
       e.preventDefault(); e.stopPropagation(); try { d.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
       d.classList.add('on'); Sound.init(); this.buzz(7); Input.lastDevice = 'touch';
       d.downAt = performance.now();
       if (a === 'ability') { this.toggleAbilities(); return; }
-      if (a === 'context') { this.useContext(true); return; }
-      if (a === 'grapple' && this.a('tGrapple')) { Player.autoGrapple(); return; } // one tap: it finds something
-      if (a === 'attack' && this.a('tAutoCombo')) { // Modern: beside an enemy, holding is the auto combo; on your own, the charge
-        const near = Enemies.list.some((q) => q.alive && q.state !== 'spawn' && Math.hypot(q.x - Player.x, q.z - Player.z) < 4.5);
-        this.combo = near ? { t: 0.14 } : null;
-        Input.press('attack'); if (!near) Input.touchHeld.add('attack');
-        return;
-      }
-      Input.touchHeld.add(a); Input.press(a);
+      if (a === 'grapple') { Player.swingStart(); return; } // held: the swing, rooftop to rooftop (movement.js); Clyde: his meathook
+      if ((this.held[act] = (this.held[act] || 0) + 1) > 1) return;
+      Input.touchHeld.add(act); Input.press(act);
     };
     const up = (e) => {
       if (e && e.preventDefault) e.preventDefault();
       if (this.editing || !d.classList.contains('on')) return;
       d.classList.remove('on');
-      const held = performance.now() - (d.downAt || 0);
-      if (a === 'ability' || (a === 'grapple' && this.a('tGrapple'))) return;
-      if (a === 'context') { this.useContext(false); return; }
-      if (a === 'attack') this.combo = null;
-      if (a === 'release' && this.a('tAutoCounter') && held < 260 && Combat.debt >= Tune.get('costRelease')) { this.autoCounter = 0.95; return; } // Modern: a tap gathers for you, then lets go
-      Input.touchHeld.delete(a); Input.release(a);
+      if (a === 'ability') return;
+      if (a === 'grapple') { Player.swingEnd(); return; }
+      if ((this.held[act] = Math.max(0, (this.held[act] || 0) - 1)) > 0) return;
+      Input.touchHeld.delete(act); Input.release(act);
     };
     d.addEventListener('pointerdown', down); d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up); d.addEventListener('lostpointercapture', up);
   },
@@ -401,30 +395,6 @@ const Touch = {
     }
     if (best) { Player.hardLock = best; Player.target = best; Sound.lockOn(true); this.buzz(10); }
     else if (Player.hardLock) { Player.hardLock = null; Sound.lockOn(false); }
-  },
-
-  // ── Modern's context button: whatever you need right now ──
-  context() {
-    const P = Player;
-    if (Partner.here && Partner.state === 'dead' && Math.hypot(Partner.x - P.x, Partner.z - P.z) < 40 && Combat.debt >= 12) return ['revive', 'Revive'];
-    if (P.onGround && P.finishTarget && P.finishTarget()) return ['finish', 'Finish'];
-    if (!P.onGround && P.canDive() && P.y - World.groundAt(P.x, P.z, P.y) > 3) return ['dive', 'Dive'];
-    if (P.state === 'slide') return ['stand', 'Stand'];
-    if (P.onGround && P.sprint && Math.hypot(P.vx, P.vz) > MV.RUN) return ['slide', 'Slide'];
-    return ['grapple', 'Hook'];
-  },
-  useContext(down) {
-    // the release answers the press it belongs to, not whatever the button shows by then (the user, 2026-09-27:
-    // pressed as DIVE, the button turned back into HOOK mid-dive, so letting go never let go of C, and the wave
-    // after the landing charged forever)
-    const P = Player, k = down ? (this.ctxKind || 'grapple') : this.ctxDown;
-    if (down) this.ctxDown = k;
-    if (!down) { this.ctxDown = null; if (k === 'dive') { Input.touchHeld.delete('slide'); Input.release('slide'); } return; }
-    if (k === 'revive') { Abilities.quick('revive', Partner); return; }
-    if (k === 'finish') { const t = P.finishTarget(); if (t) P.startFinisher(t); return; }
-    if (k === 'dive') { Input.touchHeld.add('slide'); Input.press('slide'); return; } // held: the dive
-    if (k === 'slide' || k === 'stand') { Input.press('slide'); return; }
-    P.autoGrapple();
   },
 
   // ── abilities, by touch: tap the button to open the radial, then tap an ability (hold it to pour) ──
@@ -466,53 +436,30 @@ const Touch = {
     const live = this.on && !!this.editing || this.on && (Game.state === 'play' || Game.state === 'dead' || (Game.state === 'cutscene' && typeof Prologue !== 'undefined' && Prologue.live && !!Prologue.M)) && !Menu.cur && !(typeof CoopUI !== 'undefined' && CoopUI.el && !CoopUI.el.hidden);
     if (live !== this.shown) {
       this.shown = live; this.el.classList.toggle('live', live);
-      if (!live) { Input.touchHeld.clear(); Input.touchStick = [0, 0]; this.stick = null; this.look = null; this.combo = null; this.autoCounter = 0; for (const b of this.el.querySelectorAll('.on')) b.classList.remove('on'); this.base.classList.remove('on'); this.knob.classList.remove('on'); }
+      if (!live) { Input.touchHeld.clear(); Input.touchStick = [0, 0]; this.stick = null; this.look = null; this.held = {}; if (this.runLock) this.unlockRun(); for (const b of this.el.querySelectorAll('.on')) b.classList.remove('on'); this.base.classList.remove('on'); this.knob.classList.remove('on'); }
     }
-    if (this.on && Menu.cur === 'title' && !store.get('tSchemeChosen') && !document.getElementById('title').classList.contains('splash')) this.schemeEl.classList.add('on'); // once
     if (!this.on) return;
     this.drawAbilities();
     if (!live || this.editing) return;
     const P = Player;
     if (this.skipEl) { const sk = Game.state === 'cutscene' && typeof Prologue !== 'undefined' && Prologue.live ? 'grid' : 'none'; if (this.skipEl.style.display !== sk) this.skipEl.style.display = sk; }
     if (Game.state === 'play') this.assistTraversal(P, dt);
-    // Modern's auto combo: keep cutting while it's open, and wait while it's guarding
-    if (this.combo) {
-      this.combo.t -= dt;
-      const t = P.target && P.target.alive ? P.target : null, guarded = !!(t && t.guards && t.guards(P));
-      if (this.btn.attack) this.btn.attack.classList.toggle('dim', guarded);
-      if (guarded && !this.combo.told) { this.combo.told = true; Prompt.show('Guarded: the auto combo waits.', { sub: 'PARRY WHEN THE PARRY BUTTON FLASHES · THEN IT CUTS', dur: 3.5, key: 'modernGuard' }); }
-      if (!guarded && this.combo.t <= 0 && ['free', 'attack'].includes(P.state)) { Input.press('attack'); this.combo.t = 0.14; this.combo.auto = true; } // (auto: its cuts cost a little, dmgK)
-    } else if (this.btn.attack) this.btn.attack.classList.remove('dim');
-    // Modern's tap on Counter: gathering for you, then letting go
+    if (this.swapEl) { const sw = typeof PG !== 'undefined' && PG.active && !Net.connected ? 'grid' : 'none'; if (this.swapEl.style.display !== sw) this.swapEl.style.display = sw; } // (V's rule: the Playground, solo)
+    if (this.runLock && (P.state === 'dead' || Abilities.open)) this.unlockRun();
     // a failsafe: a held move with no thumb on any button (a lost pointer-up) is let go after a moment
-    if (!this.el.querySelector('.tb.on')) { this.idleHeldT = (this.idleHeldT || 0) + dt; if (this.idleHeldT > 0.25) for (const k of ['slide', 'attack', 'parry', 'dash', 'jump', 'grapple', 'lock', 'reload', 'melee']) if (Input.touchHeld.has(k) && !(k === 'jump' && this.trav)) { Input.touchHeld.delete(k); Input.release(k); } } else this.idleHeldT = 0; // (the climb's own held jump is Modern's, not a lost thumb)
-    if (this.autoCounter > 0) { this.autoCounter -= dt; if (this.autoCounter <= 0 || (P.state !== 'gather' && this.autoCounter < 0.8)) { this.autoCounter = 0; Input.touchHeld.delete('release'); Input.release('release'); } }
+    if (!this.el.querySelector('.tb.on')) { this.idleHeldT = (this.idleHeldT || 0) + dt; if (this.idleHeldT > 0.25) { for (const k of ['slide', 'attack', 'parry', 'dash', 'jump', 'release', 'reload', 'melee']) if (Input.touchHeld.has(k) && !(k === 'jump' && this.trav)) { Input.touchHeld.delete(k); Input.release(k); } this.held = {}; if (P.swingHeld) Player.swingEnd(); } } else this.idleHeldT = 0; // (the climb's own held jump is Modern's, not a lost thumb)
     // the parry button flashes when a blow is on its way to you
     if (this.btn.parry) { const k = this.threat(), b = this.btn.parry; b.classList.toggle('warn', !!k); b.classList.toggle('w-heavy', k === 'heavy'); b.classList.toggle('w-pierce', k === 'pierce'); if (k === 'pierce' && this.lastThreat !== 'pierce') this.buzz(12); this.lastThreat = k; }
     // meters: Weight toward a Counter, the dash coming back, Weight for abilities
-    this.meter('release', Combat.debt / Tune.get('costRelease')); if (this.btn.release) this.btn.release.classList.toggle('dim', Combat.debt < Tune.get('costRelease'));
+    this.meter('release', Combat.debt / Tune.get('costRelease')); if (this.btn.release) { const b = this.btn.release, ready = Combat.debt >= Tune.get('costRelease'); b.classList.toggle('dim', !ready); b.classList.toggle('ready', ready); const w = b.querySelector('.wt'), t = String(Combat.debt); if (w && w.textContent !== t) w.textContent = t; } // the Counter's ring is the Weight (Genshin's burst)
     this.meter('dash', 1 - (P.dashCD || 0) / MV.DASH_CD);
     this.meter('ability', Math.min(1, Combat.debt / 12)); const wt = this.btn.ability && this.btn.ability.querySelector('.wt'); if (wt) { const s = String(Combat.debt); if (wt.textContent !== s) wt.textContent = s; }
-    if (this.btn.lock) this.btn.lock.classList.toggle('on', !!P.hardLock);
     if ((P.def && P.def.name) !== this.hero) this.layout();
     if (this.btn.reload) { // Clyde's reload: the ring is the reload's progress, and the button glows gold in its window (press it then)
       const G = P.gun, S = G && typeof GUN_LADDER !== 'undefined' && GUN_LADDER[G.ladder], b = this.btn.reload, rel = G && G.rel > 0, u = rel ? 1 - G.rel / G.relDur : 0;
       const gold = rel && !G.tried && u >= GUN.SWEET[0] && u <= GUN.SWEET[1]; b.classList.toggle('warn', gold); b.classList.toggle('w-heavy', gold);
       if (gold && !this.goldWas) this.buzz(10); this.goldWas = gold;
       this.meter('reload', rel ? u : 0); b.classList.toggle('dim', !rel && !!(G && S && G.ammo >= (S.mag || 1)));
-    }
-    // the context button
-    if (this.btn.context && (this.ctxT = (this.ctxT || 0) - dt) <= 0) {
-      this.ctxT = 0.12;
-      const [k, label] = this.context();
-      if (k !== this.ctxKind) {
-        this.ctxKind = k; const b = this.btn.context;
-        b.querySelector('.ic').innerHTML = TOUCH_ICONS[k]; const lb = b.querySelector('.lb'); lb.textContent = label;
-        b.classList.remove('flip'); void b.offsetWidth; b.classList.add('flip');
-        if (k !== 'grapple') { lb.classList.add('show'); clearTimeout(this.lbT); this.lbT = setTimeout(() => lb.classList.remove('show'), 1600); } else lb.classList.remove('show'); // the word, only while it's new
-        b.style.setProperty('--acc', `var(--${{ revive: 'alert', finish: 'weight', dive: 'main', slide: 'ink', stand: 'ink', grapple: 'main' }[k]})`);
-      }
-      this.btn.context.classList.toggle('dim', k === 'grapple' && (P.grappleCharge <= 0 || P.state === 'grapple'));
     }
   },
   threat() { // a blow on its way to you (the same read as the glint, made louder)
@@ -536,7 +483,7 @@ const Touch = {
   // you're over it. A low ledge vaults, a tall wall is climbed for as long as you keep pushing (movement.js: the climb is a held jump into
   // the wall), a ledge in the air is the mantle it always was. Nothing to time, no second button ──
   trav: null, pushT: 0,
-  traverseOn() { const v = Settings.get('tTraverse'); return this.on && (v === undefined ? this.modern : !!v); },
+  traverseOn() { return this.on && Settings.get('tTraverse') !== false; }, // (on unless switched off: Genshin's climbing)
   assistTraversal(P, dt) {
     if (!this.traverseOn()) { if (this.trav) this.travEnd(); return; }
     const st = Input.stick(), m = Math.hypot(st[0], st[1]), mv = m > 0.3 ? P.worldMove(st) : null, into = mv && P.wall ? P.intoWall(mv) : 0, T = this.trav;
@@ -552,23 +499,12 @@ const Touch = {
     this.pushT = 0; this.trav = { t: 0 }; Input.press('jump'); Input.release('jump'); // a tap: the vault at a ledge, or the hop the climb leaves from
   },
   travEnd() { this.trav = null; if (Input.touchHeld.has('jump') && !(this.btn.jump && this.btn.jump.classList.contains('on'))) { Input.touchHeld.delete('jump'); Input.release('jump'); } },
-  // the help costs something, as SF6's Modern does (its assisted specials hit softer): the auto combo's own cuts land at 85%, so Modern is the
-  // easy way to play and never the strong one (in co-op, a phone beside a keyboard). Settings → Touch → Assisted damage; your own presses are full
-  dmgK() { return this.on && this.combo && this.combo.auto ? clamp(Settings.get('tAssistDmg') ?? 0.85, 0.5, 1) : 1; },
-
-  // ── the assists that live in the sim (called from player.js / render.js) ──
+  // ── full tilt sprints (PUBG, CoD: the stick pushed to its edge), from player.js ──
   sprintT: 0,
   assistSprint(P, st, dt) { // full tilt for a moment: sprinting, no dash needed
-    if (!this.a('tSprint')) return;
+    if (!this.on) return;
     const full = Math.hypot(st[0], st[1]) > 0.92 && P.onGround && P.state === 'free' && !P.guarding;
     this.sprintT = full ? this.sprintT + dt : 0;
     if (this.sprintT > 0.3 && !P.sprint) { P.sprint = true; P.walkToggle = false; P.lostT = 0; }
-  },
-  camFollow(Cam, P, dt) { // the camera eases in behind you while you move and aren't looking yourself
-    if (!this.a('tCamera') || Cam.idleT < 0.6 || P.hardLock) return;
-    const sp = Math.hypot(P.vx, P.vz); if (sp < 1.5) return;
-    const want = Math.atan2(-P.vx, -P.vz);
-    Cam.yaw += wrapAngle(want - Cam.yaw) * Math.min(1, dt * 1.4 * Math.min(1, sp / 7));
-    Cam.pitch += (0.2 - Cam.pitch) * Math.min(1, dt * 0.8);
   },
 };

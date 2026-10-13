@@ -105,10 +105,9 @@ const Combat = {
     if (P.parryActive()) { this.parry(s); return 'parry'; }
     if (P.dodgeWin > 0) { this.dodge(s); return 'dodge'; }
     if (P.dashIframes > 0) { s.onDodge && s.onDodge(); return 'dodge'; }
-    if (Touch.a('tParry') === 2 && P.rust <= 0 && !['gather', 'release', 'iaiCharge'].includes(P.state) && !s.friendly) { P.parryWin = PARRY_WINDOW * Tune.get('parryWindow'); P.caught = false; this.parry(s); return 'parry'; } // touch assist, automatic: it's parried for you
     if (s.hazard && Time.real - (P.parryPressAt ?? -9) < HAZARD_EARLY) { P.rust = 0; P.caught = true; this.parry(s); return 'parry'; } // pressed a little early for the sky: still a read
     if (s.proj) s.proj.held = true;
-    this.pending.push({ s, t: s.hazard ? HAZARD_GRACE : PARRY_GRACE * Tune.get('parryWindow') * (Touch.a('tParry') ? 3 : 1) }); // touch assist: a late press still counts
+    this.pending.push({ s, t: s.hazard ? HAZARD_GRACE : PARRY_GRACE * Tune.get('parryWindow') });
     return 'pending';
   },
   // The roof, met by the one parry (CS-157, the user, 2026-10-01: "why can't I parry fall damage??"). A hard landing is a blow
@@ -119,7 +118,7 @@ const Combat = {
     const P = Player; s.friendly = true; s.ground = true;
     if (this.flow.active && P.state !== 'gather') { this.autoParry(s); return true; }
     if (P.parryActive() || Time.real - (P.parryPressAt ?? -9) < HAZARD_EARLY) { /* pressed early on the way down: a read, as for the sky's hazards (its whiff's rust forgiven) */ P.caught = false; P.rust = 0; P.parryWin = Math.max(P.parryWin, 0.02); this.parry(s); return true; }
-    this.pending.push({ s, t: PARRY_GRACE * Tune.get('parryWindow') * (Touch.a('tParry') ? 3 : 1), miss }); return false;
+    this.pending.push({ s, t: PARRY_GRACE * Tune.get('parryWindow'), miss }); return false;
   },
   onParryOpened() { if (!this.pending.length) return; const list = this.pending.splice(0); for (const p of list) { p.s.lateBy = PARRY_GRACE * Tune.get('parryWindow') - p.t; this.parry(p.s); } }, // lateBy: how far after the blow the press came
   // the same grace as the parry: a dash pressed a hair after contact still reads it

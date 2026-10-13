@@ -998,22 +998,34 @@ check('phoneStart', () => {
   Touch.sawTouch = was; Settings.set('touchMode', tm); Touch.apply();
   return { ok: !bad.length, detail: bad.length ? bad.join(', ') : `no news over play · touch ${before ? 'already on' : 'off'} → on after a touch` };
 });
-// Modern on a phone (CS-119, 2026-10-13: "Modern mode needs to do alot of things for the user ... make movement easier"; "the layout should
-// be configurable"): the stick alone climbs THE CLIMB's wall and mantles THE HURDLES (off: it stops at them); a layout saved in the editor is
-// where the button is drawn; and the auto combo's own cuts land at 85% while a press of your own is full.
-check('touchModern', () => {
-  const bad = [], out = [], tm = Settings.get('touchMode'), spr = Settings.get('tSprint'), cam = Settings.get('tCamera'); Settings.set('touchMode', 1); Settings.set('tSprint', false); Settings.set('tCamera', false); Touch.apply(); // (a sprint vaults by itself: the stick's push alone is measured)
+// The phone's two schemes (CS-119, 2026-10-13, night: "Just recreate PUBG/Fortnite mobile and Genshin's/Hoyoverse action rpg game's control
+// schemes"): walking into THE CLIMB's wall climbs it and THE HURDLES vault (Genshin's climbing; off: it stops at them); a layout saved in the editor
+// is where the button is drawn; every action its own button (no context button: "this smart button that switches around makes no sense"), Clyde's
+// second Fire one press with the first; the sprint lock keeps the run going with the thumb off the stick; in the Playground the swap button swaps;
+// and held, Hook swings off a rooftop (the pendulum keeps its rope, no reel) and lets go with the speed.
+check('touchSchemes', () => {
+  const bad = [], out = [], tm = Settings.get('touchMode'); Settings.set('touchMode', 1); Touch.apply();
   for (const [st, nm, need] of [[4, 'climb', 3], [5, 'hurdles', 1]]) for (const on of [false, true]) {
-    Settings.set('tTraverse', on); Game.startPlayground(st); __run(0.6); const y0 = Player.y; let top = y0; Input.touchStick = [0, 1];
+    Settings.set('tTraverse', on); Game.startPlayground(st); __run(0.6); Player.sprint = false; const y0 = Player.y; let top = y0; Input.touchStick = [0, 0.9]; // (under full tilt: a sprint vaults by itself, so the push alone is measured)
     for (let i = 0; i < 160; i++) { __run(1 / 40); top = Math.max(top, Player.y); } Input.touchStick = [0, 0];
     const up = top - y0; if (on ? up < need : up > 0.3) bad.push(`${nm} ${on ? 'on' : 'off'} rose ${up.toFixed(1)} m`); if (on) out.push(`${nm} +${up.toFixed(1)} m`);
   }
   Settings.set('tTraverse', undefined);
   const L0 = store.get('tLayout_v1', null); store.set('tLayout_v1', { [Touch.scheme]: { parry: [300, 200, 1.2] } }); Touch.layout();
-  const q = Touch.buttons().find((b) => b[0] === 'parry'); if (!q || q[2] !== 300 || q[3] !== 200 || Math.abs(q[4] - 120) > 0.5) bad.push('layout not applied'); store.set('tLayout_v1', L0); Touch.layout();
-  Touch.combo = { t: 1, auto: true }; const k1 = Touch.dmgK(); Touch.combo = { t: 1 }; const k0 = Touch.dmgK(); Touch.combo = null; if (Math.abs(k1 - 0.85) > 1e-6 || k0 !== 1) bad.push(`dmgK ${k1}/${k0}`);
-  Settings.set('touchMode', tm); Settings.set('tSprint', spr); Settings.set('tCamera', cam); Touch.apply();
-  return { ok: !bad.length, detail: bad.length ? bad.join(', ') : `${out.join(' · ')} by the stick alone (off: no rise) · a saved layout drawn · auto cuts ×${k1}` };
+  const q = Touch.buttons().find((b) => b[0] === 'parry'); if (!q || q[2] !== 300 || q[3] !== 200 || Math.abs(q[4] - (TOUCH_LAYOUT[Touch.scheme].find((b) => b[0] === 'parry')[4] * 1.2)) > 0.5) bad.push('layout not applied'); store.set('tLayout_v1', L0); Touch.layout();
+  fresh(); Game.startPlayground(9); __run(0.4);
+  for (const hero of ['vee', 'clyde']) { Player.setHero(hero, true); __run(0.05); Touch.layout(); const want = hero === 'clyde' ? 'shooter' : 'action', a = Object.keys(Touch.btn);
+    if (Touch.scheme !== want) bad.push(`${hero} plays ${Touch.scheme}`); if (a.includes('context')) bad.push('a context button');
+    for (const k of ['parry', 'attack', 'jump', 'dash', 'slide', 'grapple', 'release', 'ability']) if (!a.includes(k)) bad.push(`${hero}: no ${k}`); if (hero === 'clyde' && !a.includes('attack2')) bad.push('clyde: no second Fire'); }
+  { const f1 = Touch.btn.attack, f2 = Touch.btn.attack2, ev = (t, n) => n.dispatchEvent(new PointerEvent(t, { pointerId: 7, bubbles: true }));
+    ev('pointerdown', f1); ev('pointerdown', f2); ev('pointerup', f1); const still = Input.touchHeld.has('attack'); ev('pointerup', f2); if (!still || Input.touchHeld.has('attack')) bad.push('two Fires: one lifted let go of both'); }
+  { const sw = Touch.swapEl; __run(0.05); Touch.tick(0.016); if (!sw || sw.style.display === 'none') bad.push('no swap in the Playground'); else { sw.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); if (Player.hero !== 'vee') bad.push('the swap did not swap'); } }
+  { Touch.runLock = true; Input.touchStick = [0, 1]; const x0 = Player.x, z0 = Player.z; __run(1); const ran = Math.hypot(Player.x - x0, Player.z - z0); Touch.unlockRun(); if (ran < 5) bad.push(`the run lock ran ${ran.toFixed(1)} m`); else out.push(`locked run ${ran.toFixed(1)} m in 1 s`); }
+  { fresh(); Game.startPlayground(1); __run(0.5); Player.setHero('vee', true); const a = Player.swingAnchor();
+    if (!a) out.push('no rooftop to swing from at station 2'); else { Player.swingStart(); let L = null, rose = 0, y0 = Player.y, maxSp = 0; __run(1.2, () => { const g = Player.grapple; if (g && g.swing && L == null) L = g.L; maxSp = Math.max(maxSp, Math.hypot(Player.vx, Player.vy, Player.vz)); return false; }); Player.swingEnd(); __run(0.3);
+      if (L == null) bad.push('the swing never bit'); else out.push(`a swing on a ${L.toFixed(1)} m rope, ${maxSp.toFixed(0)} m/s at its fastest`); } }
+  Settings.set('touchMode', tm); Touch.apply();
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(', ') : `${out.join(' · ')} · a saved layout drawn · each hero's own scheme, no context button, two Fires one press, the swap swaps${errsOut()}` };
 });
 check('nearLens', () => {
   const P = fresh(), out = [], bad = [];
@@ -1247,7 +1259,7 @@ check('phoneLayout', () => {
   let n = 0;
   for (const hero of ['vee', 'clyde']) {
     Player.setHero(hero); __run(0.05);
-    for (const [vw, vh] of [[667, 375], [852, 393], [932, 430]]) for (const scheme of ['modern', 'classic']) {
+    for (const [vw, vh] of [[667, 375], [852, 393], [932, 430]]) for (const scheme of ['action', 'shooter']) {
       const at = `${hero} ${scheme} ${vw}×${vh}`, B = Touch.rects(vw, vh, scheme, Player.def.name), d = DPR, W = vw * d, H = vh * d, s = Math.min(H / 720, W / 1100) * Settings.get('hudScale');
       const L = HUD.iTouchLay(W, H, s), P = Object.entries(L).map(([k, l]) => [k, HUD.iRect(l).map((v) => v / d)]);
       for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) if (Math.hypot(B[i][1] - B[j][1], B[i][2] - B[j][2]) < B[i][3] + B[j][3]) bad.push(`${at}: ${B[i][0]} on ${B[j][0]}`);
@@ -1255,7 +1267,7 @@ check('phoneLayout', () => {
       for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) if (over(P[i][1], P[j][1])) bad.push(`${at}: ${P[i][0]} on ${P[j][0]}`);
     }
   }
-  const small = [...document.querySelectorAll('#touch *, #t-abil *, #t-scheme *')].filter((e) => [...e.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 11).map((e) => e.className || e.tagName);
+  const small = [...document.querySelectorAll('#touch *, #t-abil *')].filter((e) => [...e.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 11).map((e) => e.className || e.tagName);
   if (small.length) bad.push(`text under 11 px: ${[...new Set(small)].join(', ')}`);
   Player.setHero(hero0); Settings.set('touchMode', tm); Touch.apply();
   return { ok: !bad.length, detail: bad.length ? bad.slice(0, 6).join(' · ') + (bad.length > 6 ? ` (+${bad.length - 6})` : '') : `${n} panels against every button, 3 iPhones × 2 schemes × 2 heroes; touch text 11 px and up` };

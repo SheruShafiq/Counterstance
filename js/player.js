@@ -174,10 +174,6 @@ const Player = {
     const mv = this.worldMove(st);
     const canAct = this.state === 'free';
     this.guarding = Input.held('parry') && this.parryWin <= 0 && canAct;
-    if (Touch.a('tLock') && this.def.lock !== false && !this.hardLock && Input.peek('attack', 0.05)) { // touch assist: attacking locks on to the nearest enemy
-      let best = null, bd = 14; for (const e of Enemies.list) { if (!e.alive || e.state === 'spawn') continue; const d = Math.hypot(e.x - this.x, e.z - this.z); if (d < bd) { bd = d; best = e; } }
-      if (best) { this.hardLock = best; this.target = best; }
-    }
     this.updateLock(dt);
     this.pickTarget(mv);
 
@@ -620,7 +616,7 @@ const Player = {
     if (this.rust > 0) { this.rustFlash = 1; Sound.rust(); return; }
     // pressing again while an unanswered window is still open is a guess, not a read
     if (this.parryWin > 0 && !this.caught) { this.parryWin = 0; this.rust = PARRY_RUST; this.rustFlash = 1; Sound.rust(); return; }
-    this.parryWin = PARRY_WINDOW * Tune.get('parryWindow') * (Touch.a('tParry') ? 2 : 1); this.caught = false; this.parryPressAt = Time.real; // touch assist: twice the window
+    this.parryWin = PARRY_WINDOW * Tune.get('parryWindow'); this.caught = false; this.parryPressAt = Time.real;
     if (this.state === 'attack' || this.state === 'iaiCharge' || this.state === 'slide') { this.state = 'free'; this.attack = null; this.anim.setProc(procIdle, 0.05); }
     this.stopSprint();
     if (this.state === 'free' || this.state === 'hurt') this.anim.playOverlay(A.whiff);

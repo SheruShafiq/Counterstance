@@ -210,7 +210,7 @@ const Input = {
 // agent remembering ?nowrite), the public site and the shells (no dev server to write to).
 const SETTINGS_LOCAL = ['sens', 'invertY', 'volume', 'partnerVol', 'hudScale', 'hero', 'perfHud', 'skipIntro', 'newsAtLaunch', 'silentMutes', 'muteAway', 'shaderBurn', 'workers',
   'gfxPreset', 'resH', 'dynRes', 'fpsCap', 'aa', 'bloomQ', 'clothSim', 'bodies', 'rubble', 'decals', // (gfx.js: GFX_KEYS and the resolution)
-  'touchMode', 'tScheme', 'tSize', 'tOpacity', 'tLook', 'tParry', 'tCamera', 'tLock', 'tSprint', 'tGrapple', 'tAutoCombo', 'tAutoCounter', 'tVibe'];
+  'touchMode', 'tVee', 'tClyde', 'tTraverse', 'tStick', 'tSize', 'tOpacity', 'tLook', 'tVibe'];
 const DefaultsSync = {
   on: null, // (a check forces it: true or false)
   writer() {
@@ -252,7 +252,7 @@ const Settings = {
   DEFAULTS: {
     sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
     dmgSize: 1, hudScale: 1, hudDamage: true, hudBeat: true, hudClear: true, uiSounds: true, hints: true, flashes: 1, inkFrames: true, killFinale: true, strainFx: true, motionFx: 1, grade: 0.5, parryGlow: 0, parryDarkVee: 0.5, parryDarkClyde: 0, grain: 0, shafts: 1, breakables: true, townLight: 1.2, townGlow: 1, townDestructionFx: 1, rubble: 900, classicSfx: true, bakeSfx: true, silentMutes: false, muteAway: true, sfxSpace: 0.3, hero: 'vee', clothSim: true, shaderBurn: 'ask', workers: true, bodies: 12, speckle: true, bodyMarks: 1, decals: 1, perfHud: false, skipIntro: false, newsAtLaunch: true, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
-    touchMode: 0, tScheme: 0, tSize: 1, tOpacity: 0.8, tLook: 1.15, tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true, tVibe: true, gfxPreset: -1, resH: 4, dynRes: false, fpsCap: 0, aa: 2, bloomQ: 2, // the graphics settings (gfx.js; gfxPreset -1: not chosen yet, the first launch detects it; touch.js: tScheme 0 modern · 1 classic)
+    touchMode: 0, tVee: 0, tClyde: 0, tSize: 1, tOpacity: 0.8, tLook: 1.15, tVibe: true, gfxPreset: -1, resH: 4, dynRes: false, fpsCap: 0, aa: 2, bloomQ: 2, // the graphics settings (gfx.js; gfxPreset -1: not chosen yet, the first launch detects it; touch.js: tScheme 0 modern · 1 classic)
   },
   v: null,
   load() {

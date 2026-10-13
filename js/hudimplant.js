@@ -65,13 +65,17 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
   // which corner 'to' is (right, bottom). The layout check (dev/checks.js, phoneLayout) reads it against the buttons
   iTouchLay(W, H, s) {
     const d = DPR, f = Math.min(1, W / (852 * d)), top = 8 * d, gun = Player.def && Player.def.name === 'Clyde' && Player.gun && typeof GUN_LADDER !== 'undefined', bw = (gun ? 270 : 250) * s, bh = (gun ? 96 : 86) * s, gw = this.iWeightGeo(W, H, s).w + 40 * s;
-    const kV = 1.3 * f, kR = 1.1 * f, kB = 1.25 * f, kW = 1.1 * f; // (f: an iPhone SE is narrower than a 15 Pro, so the panels shrink with it; their words don't)
+    // (2026-10-13, night, the user on an iPhone 18 Pro Max: "The menus and UI or HUD, nothing is optimised for the phone"; "half the buttons
+    // are blocking UI itself": the panels stood at 1.1 to 1.3 times their desktop size and Weight sat between the thumbs, under Clyde's
+    // Counter and Kick. Now the whole HUD is one strip along the top, a little under desktop size, Weight under the vitals, and the bottom
+    // is the thumbs' alone; the Counter button wears the Weight as its ring, Genshin's burst)
+    const kV = 0.95 * f, kR = 0.85 * f, kB = 0.92 * f, kW = 0.82 * f; // (f: an iPhone SE is narrower than a 15 Pro, so the panels shrink with it; their words don't)
     return {
       vitals: { from: [24 * s, 20 * s], to: [10 * d, top], k: kV, w: 356 * s, h: 78 * s },
       radar: { from: [W - 34 * s, 34 * s], to: [W - 10 * d, top + 4 * d], k: kR, w: 250 * s, h: 104 * s, right: true },
       blade: { from: [W - 24 * s, H - (gun ? 128 : 120) * s], to: [W / 2 + bw * kB / 2, top], k: kB, w: bw, h: bh, right: true },
-      weight: { from: [24 * s, H - 18 * s], to: [W * 0.44 - gw * kW / 2, H - 10 * d], k: kW, w: gw, h: 66 * s, bottom: true }, // between the thumbs, a little left of centre (the Counter button)
-      notes: { from: [W - 34 * s, H * 0.42], to: [W * 0.64, H * 0.25], k: 1.1 * f, w: 260 * s, h: 22 * s, right: true },
+      weight: { from: [24 * s, H - 84 * s], to: [10 * d, top + 78 * s * kV + 6 * d], k: kW, w: gw, h: 66 * s }, // under the vitals (from: its frame's top left)
+      notes: { from: [W - 34 * s, H * 0.42], to: [W * 0.64, H * 0.25], k: 1.0 * f, w: 260 * s, h: 22 * s, right: true },
     };
   },
   iRect(L) { return [L.to[0] - (L.right ? L.w * L.k : 0), L.to[1] - (L.bottom ? L.h * L.k : 0), L.w * L.k, L.h * L.k]; }, // on screen
@@ -151,7 +155,7 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
     const hy = G.y - rowsUp * (G.ch + 5 * s) - 10 * s, lw = this.iText(ctx, 'WEIGHT', x, hy, `600 ${11 * s}px ${RJ}`, pal.weight, 'left', W), nx0 = x + Math.max(54 * s, lw + 8 * s); // (past the word, however big the phone's floor made it)
     ctx.save(); ctx.translate(nx0, hy + 2 * s); ctx.scale(1 + pul * 0.3, 1 + pul * 0.3); this.iText(ctx, wv.str, 0, 0, `700 ${22 * s}px ${RJ}`, pul > 0.05 ? mixHex(pal.weight, '#ffffff', pul) : cur >= 0 ? pal.weight : pal.text, 'left', W); ctx.restore();
     c.wValX = nx0 + 10 * s; c.wValY = hy - 8 * s;
-    if (cur >= 0) { const br = 0.75 + 0.25 * Math.sin(now * 5); ctx.globalAlpha = v * br; this.iChip(ctx, `HOLD ${Input.label('release')} · ${this.formName(forms[cur])}`, x + G.w + 20 * s, hy - 4 * s - (this.tMin ? 22 * s : 0), s, FORM_COL[forms[cur]], '#000', 'right', 11); ctx.globalAlpha = v; }
+    if (cur >= 0 && !(typeof Touch !== 'undefined' && Touch.on)) { const br = 0.75 + 0.25 * Math.sin(now * 5); ctx.globalAlpha = v * br; this.iChip(ctx, `HOLD ${Input.label('release')} · ${this.formName(forms[cur])}`, x + G.w + 20 * s, hy - 4 * s - (this.tMin ? 22 * s : 0), s, FORM_COL[forms[cur]], '#000', 'right', 11); ctx.globalAlpha = v; }
     ctx.restore();
     this.cReady(ctx, x + G.w - 40 * s, hy - 4 * s, s, (now - an.readyAt) / 0.35);
     for (let i = this.flyers.length - 1; i >= 0; i--) { const q = this.flyers[i], u = (now - q.t) / 0.42; if (u < 0) continue; if (u >= 1) { c.iwPulse = 1; this.flyers.splice(i, 1); continue; } const T = this.tL, qx = T ? (q.x - T.to[0]) / T.k + T.from[0] : q.x, qy = T ? (q.y - T.to[1]) / T.k + T.from[1] : q.y; const ex = c.wValX, ey = c.wValY, mx = (qx + ex) / 2 + q.a * 120 * s, my = Math.min(qy, ey) - 90 * s; for (let k = 0; k < 5; k++) { const e = Ease.inOutCubic(Math.max(0, u - k * 0.03)), o = 1 - e, px = o * o * qx + 2 * o * e * mx + e * e * ex, py = o * o * qy + 2 * o * e * my + e * e * ey; ctx.globalAlpha = (1 - k / 5) * (0.4 + 0.6 * u); ctx.fillStyle = k ? pal.weight : '#fff'; const rr = (3.2 - k * 0.5) * s; ctx.fillRect(px - rr / 2, py - rr / 2, rr, rr); } ctx.globalAlpha = 1; } // a parry's Weight, flying in

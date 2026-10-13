@@ -1706,3 +1706,65 @@ submission 3 to 4, the HUD 1.2 to 1.9; the simulation under 1):
 - **The order this gives:** first what costs nothing in risk (garbage, the town's culling, the HUD, the shader burn, the submission),
   then the loft (made cheaper in place, then a worker if it still costs), WebGPU last as a measured spike (one ink material ported,
   its frame time compared) before any commitment.
+
+## Phone controls: Genshin Impact and Zenless Zone Zero, PUBG Mobile, Fortnite and Call of Duty Mobile (2026-10-13, night, CS-119, FB-708)
+
+The user: "use PUBG/Fortnite mobile and Genshin's control scheme as your standard. Ditch both Classic and Modern ... Just recreate" them.
+Researched before building (two research passes; most sources are guides from 2019 to 2024, no source gives button sizes in pixels).
+
+**Genshin Impact** ([GameWith](https://gamewith.net/genshin-impact/article/show/40478), [TouchTapPlay](https://www.touchtapplay.com/genshin-impact-mobile-controls-and-settings/),
+[GuruGamer on gliding](https://gurugamer.com/mobile-games/how-to-glide-upwards-in-genshin-impact-19085/amp), [BlueStacks on climbing](https://www.bluestacks.com/blog/game-guides/genshin-impact/gi-exploration-guide-en.html)):
+a fixed stick on the left; Normal Attack in the bottom-right (tap: the combo; hold: the charged attack); the Elemental Skill to its left
+(tap or hold), the Burst further left, its energy shown on the button and glowing when ready; Sprint in the corner (a press at the right
+moment dodges); Jump on the right edge (pressed again in the air: the glider); the party's portraits on the right edge, a tap swaps (a
+portrait whose burst is ready glows); attack in the air from height is the plunge; climbing is walking into a wall; a second finger turns
+the camera. A critique after launch wanted a floating stick ([Destructoid](https://vip-develop.destructoid.com/?p=260491)).
+**Zenless Zone Zero** ([GamesFuze](https://gamesfuze.com/guides/complete-combat-guide-for-zenless-zone-zero/), [HostedGG](https://hostedgg.com/blog/zenless-zone-zero-assist-dodge-parry-guide),
+[Siliconera](https://www.siliconera.com/hoyoverse-explains-how-zenless-zone-zero-combat-gameplay-works/)): the buttons in a bottom-right
+cluster; the perfect dodge in the last ~0.2 s before contact; a flash of colour on the thing that answers (yellow: swap in for the parry
+assist; red: dodge); the ultimate gated by a meter on its button.
+**PUBG Mobile** ([PocketGamer](https://www.pocketgamer.com/pubg-mobile/pubg-mobile-cheats-and-tips-everything-you-need-to-adjust-to-mobile-pubg/),
+[Gfinity](https://www.gfinityesports.com/article/pubg-mobile-how-to-lean-leaning-guide-tutorial-player-unknowns-battlegrounds), [GuruGamer](https://gurugamer.com/mobile-games/firing-modes-in-pubg-and-how-to-use-them-6346/amp)):
+the stick on the left; a fire button on the right edge, and a second one on the left ("pretty much essential when aiming"); aim with the
+right thumb's drag; at a full push a lock appears over the stick, drag onto it and lift, and the run keeps going (the sprint lock); the
+free-look eye; drag, resize, transparency and three saved layouts in the editor.
+**Fortnite** ([Epic, touch controls](https://dev.epicgames.com/documentation/en-us/fortnite/developer-customizable-touchscreen-controls-in-fortnite),
+[accessible.games on its HUD tool](https://accessible.games/accessible-player-experiences/access-patterns/personal-interface/)): Auto Fire,
+Tap Anywhere or a dedicated button; touch area and icon size set apart; Combat and Build layouts; never hide a control the game needs.
+**Call of Duty Mobile** ([Activision](https://blog.activision.com/call-of-duty/2019-10/Getting-a-Grip-on-the-Call-of-Duty-Mobile-Controls),
+[Outsider Gaming](https://outsidergaming.com/call-of-duty-mobile-complete-controls-guide/)): Simple (auto-fire) or Advanced; the
+bottom-right kneel button slides when tapped at a sprint and goes prone when held; the jump button mantles by a ledge; a full push sprints.
+
+**What we built from it** (js/touch.js; the user's "respectively" read as the shooter for Clyde and the action game for Vee, and either
+scheme can be picked for either hero in Settings → Touch): ACTION for Vee (the thumb's arc: Parry in the corner, the biggest, since
+our core is the parry; Attack beside it, tap or hold, in the air the air string or the plunge; Dash the sprint and the dodge; Jump;
+Crouch its own button, held in the air the dive; Hook; the Counter wearing the Weight as the burst's ring, glowing when it's affordable;
+the Ability); SHOOTER for Clyde (a big Fire where the aiming thumb is, a second Fire on the left by the stick, Crouch in the corner
+(CoD's kneel: at a sprint a slide, held in the air his meteor), Jump on the edge, Reload by the fire, Blast, Kick, the Meathook, the
+Counter, the Ability). Both: a floating stick, full tilt sprints, PUBG's sprint lock, a drag anywhere else is the camera (it never turns
+by itself: rule 5), a tap on an enemy locks on, Genshin's swap portrait in the Playground, climbing by walking into walls; no context
+button and no auto-play (Modern's auto combo, auto Counter, wider parry and the camera that followed were rejected with it). Left for
+later, if asked: auto-fire as an option for Clyde (Fortnite's default for newcomers), ZZZ's coloured flash on the button that answers.
+
+## The web swing: Insomniac's Spider-Man, for the phone's grapple (2026-10-13, night, CS-119, FB-685)
+
+The user: "its supposed to auto aim me to the ideal point always to get me a full spiderman swing". Insomniac hasn't published its anchor
+logic (the GDC 2019 talk "Concrete Jungle Gym" is behind a login); what's public: holding the trigger, the game "looks for an object
+nearby to shoot a web at" ([Game Developer](https://gamedeveloper.com/design/making-insomniac-s-i-spider-man-i-do-what-a-spider-can));
+the engine "maps the whole building", and the point comes from the heading, the steering and the buildings round you
+([The Ringer](https://www.theringer.com/2018/9/24/video-games/marvels-spider-man-swing-success)); webs attach to buildings, never the sky
+([PlayStation Blog](https://blog.playstation.com/?p=191925)); near the street the web shortens, facades push you out, no input bends the
+arc to a straight line ([Game Developer's analysis](https://www.gamedeveloper.com/design/marvel-s-spider-man-design-analysis)); players
+"don't need to time when the web sticks" but do time the release ([NME](https://www.nme.com/features/how-the-web-swinging-of-marvels-spider-man-makes-its-superhero-fantasy-soar-3287136)).
+Spider-Man 2: a steering assist and a launch boost ([GamingBolt](https://gamingbolt.com/marvels-spider-man-2-developer-confirms-fall-damage-and-swing-steering-assist-settings),
+[EGMNow](https://egmnow.com/marvels-spider-man-2-with-great-power-comes-way-faster-swinging/)). A devlog that weighed auto-picking the
+point ([Shutdown](https://thesenate2002.itch.io/shutdown/devlog/503831/grapple-hook-swing-optimal-attach-point)).
+
+**What we built** (js/movement.js `swingAnchor`, `stateSwing`; the desktop's Pathfinder hook on X untouched, approved): hold Hook on a
+phone. The anchor is the game's: every rooftop edge in reach (World's 8 m bands, the high boxes only), the heading and a little either
+side of it tried so the line you swing along passes the building instead of running into it (a pendulum goes under its anchor: the first
+build swung Vee into the tower), scored by how far ahead, how high, how far to the side; the rope keeps its length (no reel) and is
+shortened so the arc clears the street (from a roof, the bite hauls you up to it first). Gravity carries you through the bottom, each
+drop adds a little speed up to ~30 m/s, the stick steers, and letting go keeps every bit of it (rising, a little lift). Held through the
+arc's forward end, it lets go and bites the next rooftop by itself, and held off the rope (a wall run, a jump, back on a roof) it looks
+again every 0.2 s: in Tombaugh, held from Chapel Square, four rooftops in a row, 106 m. No charges for the swing: the hold is its cost.

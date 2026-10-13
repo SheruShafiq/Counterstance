@@ -282,13 +282,10 @@ const Menu = {
     range('haz', 'hazards', (v) => ['OFF', 'CALM', 'NORMAL', 'WILD'][v]);
     const tApply = () => Touch.apply();
     range('tmode', 'touchMode', (v) => ['AUTO', 'ON', 'OFF'][v], (v) => { Settings.set('touchMode', v); tApply(); });
-    range('tscheme', 'tScheme', (v) => ['MODERN', 'CLASSIC'][v], (v) => Touch.setScheme(v === 1 ? 'classic' : 'modern'));
-    check('tcombo', 'tAutoCombo'); check('tctr', 'tAutoCounter'); check('tvibe', 'tVibe');
+    check('tvibe', 'tVibe');
     range('tsize', 'tSize', (v) => `${Math.round(v * 100)}%`, (v) => { Settings.set('tSize', v); tApply(); });
     range('topa', 'tOpacity', (v) => `${Math.round(v * 100)}%`, (v) => { Settings.set('tOpacity', v); tApply(); });
     range('tlook', 'tLook', (v) => `×${v.toFixed(2)}`);
-    range('tparry', 'tParry', (v) => ['OFF', 'WIDER TIMING', 'AUTOMATIC'][v]);
-    check('tcam', 'tCamera'); check('tlock', 'tLock'); check('tsprint', 'tSprint'); check('tgrap', 'tGrapple');
     // the graphics settings (gfx.js, CS-139): a preset, then every knob by hand (moving one makes the preset Custom)
     range('gpreset', 'gfxPreset', (v) => ['LOW', 'MEDIUM', 'HIGH', 'ULTRA', 'CUSTOM'][v] || 'CUSTOM', (v) => { if (v < 4) Gfx.applyPreset(v); else Settings.set('gfxPreset', 4); });
     range('resh', 'resH', (v) => RES_NAMES[v] + (RES_H[v] && RES_H[v] > (window.innerHeight || 0) * (window.devicePixelRatio || 1) ? ' (SCREEN)' : ''), (v) => { Settings.set('resH', v); Gfx.applyRes(); });

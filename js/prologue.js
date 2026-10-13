@@ -163,8 +163,8 @@ const Prologue = {
     def.enter(M, this); if (this.montage) Descent.join(M, this); // (the montage: each memory joined at its key moment)
     if (def.stamp) setTimeout(() => { if (this.M === M) ProUI.set('.pu-stamp', def.stamp(this.hero || 'vee'), true); }, 400);
     setTimeout(() => { if (this.M === M) ProUI.fade(0); }, this.montage && Descent.SLOTS[def.id] ? 160 : def.fadeIn ?? 500);
-    if (this.montage) Music.stop(0.3); if (def.id === 'birth' && this.montage) Descent.song(true); // (localhost: the opening's own song, js/descent.js)
-    if (def.song && Music.playing !== def.song && !this.montage) Music.play(def.song); // (the same tune carries on between memories of one age)
+    if (def.id === 'birth' && Descent.on()) { Music.stop(0.5); Descent.song(true); } // (localhost: the opening's own song, js/descent.js)
+    if (def.song && Music.playing !== def.song && !Descent.playing()) Music.play(def.song); // (the same tune carries on between memories of one age)
   },
   leave() {
     const M = this.M; if (!M) return; this.M = null; Descent.release(M);
@@ -196,7 +196,7 @@ const Prologue = {
     for (const k of M.kids) k.update(dt);
     for (const x of M.extras) x.update(dt);
     if (Game.state === 'cutscene') { World.update(dt, 0.3); FX.update(dt, dt); FX.realTick(dt); Cam.update(dt, null); Music.update(); }
-    if (M.def.song && !Music.playing && !this.montage) Music.play(M.def.song); // (the montage plays the song alone: this restarted the lullaby under it, 2026-10-13: "i still hear two sound tracks")
+    if (M.def.song && !Music.playing) Music.play(M.def.song);
     if (typeof TownArt !== 'undefined' && World.layout && World.layout.kind === 'campaign') TownArt.tick(M.def.clock || 0);
     // the link: my child's place, ~15 times a second
     if (this.coop && M.me) { this.sendT -= dt; if (this.sendT <= 0) { this.sendT = 1 / 15; const k = M.me; Net.send('ev', { t: 'pro', k: 'kid', i: this.i, p: [+k.x.toFixed(3), +k.y.toFixed(3), +k.z.toFixed(3), +k.yaw.toFixed(3), +k.vx.toFixed(2), +k.vz.toFixed(2)], a: M.myAct || '' }); } }
@@ -449,7 +449,7 @@ const MEMORIES = [
       if (t < 1.6) shot(new V3(O.x - 2.0, O.y + 1.25, O.z + 2.6), new V3(O.x + 0.1, O.y + 0.8, O.z), 1);
       else if (t < 6.6) { const u = (t - 1.6) / 5; shot(new V3(O.x - 2.0 + u * 0.5, O.y + 1.25, O.z + 2.6 - u * 0.5), new V3(O.x + 0.1, O.y + 0.8, O.z), 1.2, -6); }
       else if (t < 9.8) { if (!f.c1) { f.c1 = 1; cutTo(new V3(O.x + 1.6, O.y + 1.45, O.z + 2.3), new V3(O.x + 1.0, O.y + 0.6, O.z + 0.15)); } shot(new V3(O.x + 1.4, O.y + 1.45, O.z + 2.0), new V3(O.x + 1.0, O.y + 0.6, O.z + 0.15), 2, -10);
-        if (!f.hissed && t > 8.0) { f.hissed = true; if (!Pro.montage) Sound.say('podHiss'); for (let i = 0; i < 12; i++) FX.dust(f.pod.position.x + crand(-0.3, 0.3), f.pod.position.y + 0.3, f.pod.position.z + crand(-0.2, 0.2), 1, { speed: 1.5, up: 1.2, color: '#d8d0c8' }); }
+        if (!f.hissed && t > 8.0) { f.hissed = true; Sound.say('podHiss'); for (let i = 0; i < 12; i++) FX.dust(f.pod.position.x + crand(-0.3, 0.3), f.pod.position.y + 0.3, f.pod.position.z + crand(-0.2, 0.2), 1, { speed: 1.5, up: 1.2, color: '#d8d0c8' }); }
         if (t > 8.0) { const k = Ease.outCubic(clamp01((t - 8.0) / 1.2)); f.lid.rotation.x = 1.9 * k; f.glow.material.opacity = 0.9 * k; FX.keyLight(f.pod.position.x, f.pod.position.y + 0.6, f.pod.position.z, 1.6 * k, '#ffd9a0'); }
         if (!f.shown && t > 8.9) { f.shown = true; f.baby.fig.setVisible(true); ProSound.play('calib', 0.5); } }
       else if (t < 14) { if (!f.c2) { f.c2 = 1; f.lid.rotation.x = 1.9; f.glow.material.opacity = 0.9; f.baby.fig.setVisible(true); cutTo(new V3(O.x + 1.3, O.y + 1.45, O.z + 1.5), new V3(O.x - 0.5, O.y + 1.3, O.z - 0.5)); }

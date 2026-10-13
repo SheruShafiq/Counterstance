@@ -103,7 +103,7 @@ Object.assign(Player, {
     Sound.strainHold('wheel', this.state === 'wheelCharge' && this.wc ? this.wc.L : 0, 4); Sound.strainHold('wave', this.state === 'heroLand' && this.landPhase === 'charge' ? this.waveLevel || 0 : 0, 6);
     const diving = this.state === 'dive' || !!(this.def.diving && this.def.diving(this)); // (a hero's own dive sounds as the dive does: the heavy's meteor)
     Sound.diveDrone(diving ? Math.max(1, -this.vy) : this.state === 'heroLand' && this.landPhase === 'charge' ? 18 + this.waveCharge * 22 : 0);
-    this.updateHook(dt);
+    this.updateHook(dt); this.updateSwingHold(dt);
     if (this.pendingWave) { this.pendingWave.t -= dt; if (this.pendingWave.t <= 0) this.secondWave(); }
     if (!this.onGround) this.apexY = Math.max(this.apexY, this.y); else this.apexY = this.y;
     // launch pads (the playground's stand-in for being thrown skyward)
@@ -851,6 +851,81 @@ Object.assign(Player, {
     best.dist = Math.hypot(best.x - this.x, best.y - (this.y + 1.3), best.z - this.z); best.ok = best.dist <= MV.GRAPPLE_RANGE;
     this.aim = best; this.fireHook();
   },
+  // ── the swing (on a phone, the user, 2026-10-13: "its supposed to auto aim me to the ideal point always to get me a full spiderman swing";
+  // RESEARCH "The web swing"): Insomniac's split, the anchor is the game's and the release is yours. Hold Hook: the best point on a rooftop's
+  // edge ahead and above is picked (where you're heading, a little to the side so the arc clears the wall, high enough for a real pendulum,
+  // low enough to swing under), the rope keeps its length (no reel), gravity carries you through the bottom, and you fly on with every bit of
+  // speed when you let go. Held through the arc's forward end, it lets go and bites the next one by itself: rooftops in a chain. No charges:
+  // the hold is the cost. The desktop's Pathfinder hook (X) is untouched (approved: "soo good, it's beautiful") ──
+  swingAnchor() {
+    const st = Input.stick(), mv = Math.hypot(st[0], st[1]) > 0.3 ? this.worldMove(st) : null, sp = Math.hypot(this.vx, this.vz);
+    let hx0, hz0; if (mv) { hx0 = mv[0]; hz0 = mv[1]; } else if (sp > 3) { hx0 = this.vx; hz0 = this.vz; } else { const f = Cam.forward(_v1); hx0 = f.x; hz0 = f.z; }
+    { const L = Math.hypot(hx0, hz0) || 1; hx0 /= L; hz0 /= L; }
+    const py = this.y + 1.2, side = this.swingSide || 1, pad = 0.8; let best = null;
+    // the line you'll swing along must pass the building, not run into it (a pendulum goes under its anchor): so the heading, and a little
+    // either side of it, each tried; the one that bends you least wins (the auto-aim is in the line, not only the point)
+    const clear = (hx, hz, len, b) => { let t0 = 0, t1 = len; for (const [o, d, lo, hi] of [[this.x, hx, b.x0 - pad, b.x1 + pad], [this.z, hz, b.z0 - pad, b.z1 + pad]]) { if (Math.abs(d) < 1e-6) { if (o < lo || o > hi) return true; continue; } let a = (lo - o) / d, c = (hi - o) / d; if (a > c) [a, c] = [c, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, c); if (t0 > t1) return true; } return false; };
+    const boxes = [], stamp = (this.swingStamp = (this.swingStamp || 0) + 1); // the town has ten thousand boxes: only those within reach (World's 8 m bands of z)
+    for (let c = Math.floor((this.z - 26) / 8); c <= Math.floor((this.z + 26) / 8); c++) for (const b of World.near(c * 8 + 4)) if (b._sw !== stamp) { b._sw = stamp; if (!b.off && b.y1 >= py + 4 && b.y1 <= py + 26 && Math.abs((b.x0 + b.x1) / 2 - this.x) < 30) boxes.push(b); } // (high enough, and not a cliff of a wall to swing under)
+    for (const turn of [0, -0.26, 0.26, -0.52, 0.52]) {
+      const cs = Math.cos(turn), sn = Math.sin(turn), hx = hx0 * cs - hz0 * sn, hz = hx0 * sn + hz0 * cs;
+      for (const b of boxes) {
+        const ahead = ((b.x0 + b.x1) / 2 - this.x) * hx + ((b.z0 + b.z1) / 2 - this.z) * hz; if (ahead < 2) continue;
+        const t = clamp(ahead, 4, 20), ex = clamp(this.x + hx * t, b.x0, b.x1), ez = clamp(this.z + hz * t, b.z0, b.z1); // its top edge nearest your line
+        if (!clear(hx, hz, t * 2 + 4, b)) continue;
+        const dx = ex - this.x, dz = ez - this.z, h = Math.hypot(dx, dz), dy = b.y1 - py; if (h < 3 || h > 24) continue;
+        const latS = dx * -hz + dz * hx, lat = Math.abs(latS), L = Math.hypot(h, dy), tilt = Math.atan2(h, dy);
+        if (L < 7 || L > 30 || tilt < 0.25 || tilt > 1.3 || lat > 9) continue;
+        const score = ((dx * hx + dz * hz) / h) * 2 - Math.abs(h - 11) * 0.1 - Math.abs(dy - 11) * 0.08 - Math.abs(lat - 2.5) * 0.3 - Math.abs(turn) * 2.5 + (Math.sign(latS) === side ? 0.3 : 0);
+        if (!best || score > best.score) best = { x: ex, y: b.y1 + 0.1, z: ez, score, b, hx, hz, along: dx * hx + dz * hz };
+      }
+    }
+    if (!best) return null;
+    const J = this.J, ox = J ? J.haL.x : this.x, oy = J ? J.haL.y : py, oz = J ? J.haL.z : this.z, rx = best.x - ox, ry = best.y - oy, rz = best.z - oz, rl = Math.hypot(rx, ry, rz);
+    const hit = World.raycast(ox, oy, oz, rx / rl, ry / rl, rz / rl, rl + 1); if (hit && hit.d < rl - (hit.box === best.b ? 2.5 : 1.2)) return null; // something in the way (its own wall, just under the lip, is fine)
+    best.dist = rl; best.ok = true; best.swing = true; best.side = Math.sign((best.x - this.x) * -best.hz + (best.z - this.z) * best.hx); return best;
+  },
+  swingStart() {
+    if (this.def.hook) return this.def.hook(this); // (Clyde: his meathook finds its own)
+    this.swingHeld = true;
+    if (this.hook || this.state === 'grapple' || ['dead', 'release', 'gather', 'strain', 'iai', 'mantle'].includes(this.state)) return;
+    const a = this.swingAnchor(); if (!a) return this.autoGrapple(); // no rooftop to swing from: the hook as ever (a wall's lip, or it comes back)
+    this.aim = a; this.fireHook();
+  },
+  // held and off the rope (a wall run, a jump, back on the roof): the next rooftop, as Spider-Man keeps swinging while the trigger's held
+  updateSwingHold(dt) {
+    if (!this.swingHeld || this.hook || this.state === 'grapple' || this.def.hook) return;
+    if ((this.swingWait = (this.swingWait || 0) - dt) > 0 || ['dead', 'release', 'gather', 'strain', 'iai', 'mantle', 'hurt', 'climb'].includes(this.state)) return;
+    this.swingWait = 0.2; const a = this.swingAnchor(); if (a) { this.aim = a; this.fireHook(); }
+  },
+  swingEnd() { this.swingHeld = false; if (this.state === 'grapple' && this.grapple && this.grapple.swing && this.stateT > 0.05) this.releaseSwing(true); },
+  stateSwing(dt, mv) {
+    const g = this.grapple, m = Math.hypot(mv[0], mv[1]);
+    this.vy -= MV.GRAV * 1.1 * dt; // a full pendulum: gravity does the work
+    if (m > 0.2) { this.vx += mv[0] / m * 9 * dt; this.vz += mv[1] / m * 9 * dt; } // you steer it
+    let dx = this.x - g.x, dy = this.y + 1.2 - g.y, dz = this.z - g.z, d = Math.hypot(dx, dy, dz) || 1e-4; dx /= d; dy /= d; dz /= d;
+    const sp = Math.hypot(this.vx, this.vy, this.vz), down = dy < -0.2 && this.vy < 0;
+    if (down && sp > 1 && sp < 30) { const k = 7 * dt / sp; this.vx += this.vx * k; this.vz += this.vz * k; } // the pump: every drop through the bottom adds a little, as a swing does, up to Spider-Man's ~30 m/s
+    const gnd = World.groundAt(this.x, this.z, this.y + 1), clear = this.y - gnd; if (clear < 1.6 && this.vy < 0) g.L = Math.max(4, g.L - 14 * dt); // the street comes up: the rope shortens
+    if (d > g.L + 0.3) { this.vx -= dx * 70 * dt; this.vy -= dy * 70 * dt; this.vz -= dz * 70 * dt; g.reel = true; } else g.reel = false; // still longer than its rope: hauled up to it (the bite from a roof)
+    this.move(dt); if (this.state !== 'grapple') return;
+    dx = this.x - g.x; dy = this.y + 1.2 - g.y; dz = this.z - g.z; d = Math.hypot(dx, dy, dz) || 1e-4;
+    if (d > g.L && !g.reel) { const k = g.L / d; this.x = g.x + dx * k; this.z = g.z + dz * k; this.y = g.y + dy * k - 1.2; dx /= d; dy /= d; dz /= d; const vr = this.vx * dx + this.vy * dy + this.vz * dz; if (vr > 0) { this.vx -= dx * vr; this.vy -= dy * vr; this.vz -= dz * vr; } } // the rope at its length takes away what pulls off it
+    Sound.grappleReel(Math.min(1, sp / 40) * 0.6);
+    if (sp > 14 && (g.ghostT -= dt) <= 0) { g.ghostT = 0.05; FX.ghost(this, '#8ff4ff', 0.24, 0.16); }
+    // through the forward end of the arc (past the anchor and rising slower): held, the next rooftop; let go of, you fly
+    const ahead = (this.x - g.x) * g.hx + (this.z - g.z) * g.hz, ended = this.stateT > 0.35 && ahead > g.L * 0.35 && this.vy < 4;
+    if (ended) { this.releaseSwing(false); if (this.swingHeld) { this.swingSide = -(g.side || this.swingSide || 1); const a = this.swingAnchor(); if (a) { this.aim = a; this.fireHook(); } } return; }
+    if ((this.onGround && !g.reel && this.stateT > 0.3) || this.stateT > 4) return this.releaseSwing(false);
+    g.stall = sp < 3 && this.stateT > 0.3 ? (g.stall || 0) + dt : 0; if (g.stall > 0.25) return this.releaseSwing(false); // stuck on a wall: let go
+  },
+  releaseSwing(byHand) { // you let go: every bit of speed goes with you; rising when you let go, a little lift (Spider-Man's release at the top)
+    const g = this.grapple; this.grapple = null; this.relAt = this.time; if (this.state === 'grapple') this.state = 'free';
+    Sound.grappleReel(0); this.jumpCut = true; const sp = Math.hypot(this.vx, this.vy, this.vz);
+    if (byHand && this.vy > 0) { this.vy += 2.5; this.vx *= 1.06; this.vz *= 1.06; }
+    if (sp > 14) { FX.ring(this.x, this.y + 1, this.z, 0.2, 1.4, { color: '#dff8ff', life: 0.22, thick: 0.05 }); Cam.punchZoom(0.03); }
+    Sound.grappleRelease(Math.min(1, sp / 30));
+  },
   grappleHeavy(e) { return e === Partner || e.type === 'brute' || !!e.cfg.boss || !!(e.opts && e.opts.boss); }, // a flyer is light: it's pulled out of the air
   // Pathfinder's hook (the user, 2026-09-26: "I wish the grapple shot like path finder, and if it failed then
   // it simply returned"): a press always throws it. Something to bite, it bites; otherwise it flies out along
@@ -859,9 +934,9 @@ Object.assign(Player, {
     const a = this.aim; this.aim = null;
     if (this.hook || ['dead', 'release', 'gather'].includes(this.state)) return; // one line out at a time
     if (!a || !a.ok) return this.missHook(a);
-    this.grappleCharge = Math.max(0, this.grappleCharge - 1);
+    if (!a.swing) this.grappleCharge = Math.max(0, this.grappleCharge - 1); // (a swing costs none: the hold is its cost)
     const J = this.J;
-    this.hook = { x0: J.haL.x, y0: J.haL.y, z0: J.haL.z, tx: a.x, ty: a.y, tz: a.z, t: 0, T: a.dist / MV.HOOK_SPEED, actor: a.actor || null, ledge: a.ledge || null };
+    this.hook = { x0: J.haL.x, y0: J.haL.y, z0: J.haL.z, tx: a.x, ty: a.y, tz: a.z, t: 0, T: a.dist / MV.HOOK_SPEED, actor: a.actor || null, ledge: a.ledge || null, swing: !!a.swing, hx: a.hx, hz: a.hz, along: a.along, side: a.side };
     Sound.grappleFire(a.dist / MV.HOOK_SPEED);
     FX.burst(J.haL.x, J.haL.y, J.haL.z, 6, { dir: norm3(a.x - J.haL.x, a.y - J.haL.y, a.z - J.haL.z), spread: 0.4, speed: [4, 10], colors: ['#ffffff', '#8ff4ff'], life: [0.05, 0.15] }); // the launcher's puff
   },
@@ -916,6 +991,14 @@ Object.assign(Player, {
     if (this.state === 'attack') this.attack = null;
     const d = Math.hypot(h.tx - this.x, h.ty - (this.y + 1.2), h.tz - this.z);
     this.grapple = { x: h.tx, y: h.ty, z: h.tz, L: d, arc: false, actor: h.actor || null, ledge: h.ledge, ghostT: 0 };
+    if (h.swing) { // the swing: the rope at its length, the speed along it gone, the rest kept; from a standstill, a start forward
+      const g = this.grapple, ux = (this.x - h.tx) / d, uy = (this.y + 1.2 - h.ty) / d, uz = (this.z - h.tz) / d, vr = this.vx * ux + this.vy * uy + this.vz * uz; this.vx -= ux * vr; this.vy -= uy * vr; this.vz -= uz * vr;
+      g.swing = true; g.hx = h.hx; g.hz = h.hz; g.side = h.side; // (the line it picked: past the building)
+      const qx = this.x + g.hx * (h.along || 0), qz = this.z + g.hz * (h.along || 0); g.L = Math.min(d, Math.max(5, h.ty - World.groundAt(qx, qz, h.ty) - 1.8)); // a rope whose arc clears the street under your line (from the roof, the bite hauls you up to it first)
+      if (this.onGround) this.vy = Math.max(this.vy, 7);
+      const along = this.vx * g.hx + this.vz * g.hz; if (along < 8) { this.vx += g.hx * (8 - along); this.vz += g.hz * (8 - along); }
+      this.state = 'grapple'; this.stateT = 0; this.onGround = false; this.anim.setProc(procGrapple, 0.06); Sound.grappleAttach(); FX.star(h.tx, h.ty, h.tz, 0.5, { color: '#8ff4ff', life: 0.18 }); return;
+    }
     Cam.punchZoom(-0.05); Cam.addTrauma(0.12);
     if (!h.actor) { FX.dust(h.tx, h.ty, h.tz, 8, { speed: 3 }); for (let i = 0; i < 8; i++) FX.shard(h.tx, h.ty, h.tz, rand(-3, 3), rand(0, 4), rand(-3, 3), { size: rand(0.03, 0.08), color: '#3a3040', life: 0.6 }); } // the hook bites stone
     if (this.onGround) this.vy = Math.max(this.vy, 4); // the bite lifts you off your feet
@@ -931,6 +1014,7 @@ Object.assign(Player, {
   grappleArc() { this.vy = Math.max(this.vy, 0) + MV.GRAPPLE_JUMP; this.grapple.arc = true; Sound.say('grappleArc'); this.gasPuff(0.8); FX.ring(this.x, this.y + 0.2, this.z, 0.1, 1, { color: '#8ff4ff', life: 0.2, thick: 0.08 }); },
   stateGrapple(dt, mv) {
     const g = this.grapple;
+    if (g.swing) return this.stateSwing(dt, mv); // (the phone's swing: above)
     if (g.actor) { // a moving anchor: an enemy that pulls you in, or your partner
       const e = g.actor;
       if (e === Partner ? !Partner.here : !e.alive) return this.releaseGrapple(false);

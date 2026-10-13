@@ -31,7 +31,7 @@ const Report = {
   },
   landed(s) {
     // a blow lands once the grace after contact has run out (combat.js update): the contact was that long ago
-    const f = this.f; if (!f) return; const P = Player, at = Time.real - (s.hazard ? 0 : PARRY_GRACE * Tune.get('parryWindow') * (Touch.a('tParry') ? 3 : 1)), since = at - (P.parryPressAt ?? -9), win = PARRY_WINDOW * Tune.get('parryWindow');
+    const f = this.f; if (!f) return; const P = Player, at = Time.real - (s.hazard ? 0 : PARRY_GRACE * Tune.get('parryWindow')), since = at - (P.parryPressAt ?? -9), win = PARRY_WINDOW * Tune.get('parryWindow');
     f.hits.push({ at, who: this.name(s), dmg: s.dmg, why: since < 0.6 && since > win ? `pressed ${Math.round((since - win) * 1000)} ms too early (the window had closed)` : null });
   },
   summary(f = this.f) {
