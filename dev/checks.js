@@ -1326,3 +1326,20 @@ check('mixer', () => {
   Mixer.reset(); Mixer.close(); Game.toTitle(); __run(0.2);
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : `kinds sorted by name; mute, solo and a stop through a solo; the last sounds heard by name (swing, blink)${errsOut()}` };
 });
+
+// ── The fight report (CS-232): a parry pressed 50 ms before the blow reads -50; a blow with no press, one pressed 100 ms after it landed
+// and one pressed too early (its window closed) are each told apart (js/report.js) ──
+check('report', () => {
+  const bad = [], P = fresh(); Game.startPlayground(9); __run(0.3); const e = spawnDummy('ronin', 0, -2, 1), blow = () => Combat.strike({ src: e, kind: 'melee', weight: 'light', dmg: 5, x: P.x, y: P.y + 1.2, z: P.z, fx: e.x, fy: 1.2, fz: e.z });
+  Report.reset(); P.hp = P.maxHp;
+  P.tryParry(); __run(0.05); blow(); __run(0.6);
+  blow(); __run(0.1); P.tryParry(); __run(0.8);
+  P.tryParry(); __run(0.3); blow(); __run(0.8);
+  blow(); __run(0.9);
+  const S = Report.summary(), p = Report.f.parries[0], why = Report.f.hits.map((h) => h.why || 'no press');
+  if (!p || p.carried || Math.abs(p.ms + 50) > 20) bad.push('the parry: ' + JSON.stringify(p));
+  if (S.hits !== 3) bad.push(`${S.hits} hits`); if (!/pressed (8\d|9\d|1[01]\d) ms after it landed/.test(why[0] || '')) bad.push('late: ' + why[0]); if (!/too early/.test(why[1] || '')) bad.push('early: ' + why[1]); if (why[2] !== 'no press') bad.push('none: ' + why[2]);
+  Report.open(); const shown = !document.getElementById('report').hidden; Report.close(); if (!shown) bad.push('the panel');
+  Game.toTitle(); __run(0.2);
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : `a parry ${p.ms} ms before the blow; hits told apart: ${why.join(' · ')}${errsOut()}` };
+});

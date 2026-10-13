@@ -28,7 +28,7 @@ const Replay = {
 
   init() {
     const R = this; this.on = DEV_TOOLS;
-    if (!DEV_TOOLS) for (const id of ['p-moment', 'p-watch', 'p-watchfile', 'p-mixer']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; }
+    if (!DEV_TOOLS) for (const id of ['p-moment', 'p-watch', 'p-watchfile', 'p-mixer', 'p-report']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; }
     for (const name of this.STARTS) { const [o, f] = name.split('.'), obj = this.obj(o), orig = obj[f]; obj[f] = function (...a) {
       if (R.playing && !R.dispatching && !R.inFrame && !R.depth) return; // a menu's start mid-replay (the replay's own goes through begin())
       const rec = !R.depth && !R.playing && R.start(name, a), s0 = Game.seed; if (rec) Game.seed = R.rec.seed; // the fight's dice, written down

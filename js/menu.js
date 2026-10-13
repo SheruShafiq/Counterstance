@@ -32,6 +32,7 @@ const Menu = {
     on('p-pg', () => PG.active ? PG.open() : Campaign.openLocations());
     on('p-news', () => WhatsNew.open()); // (whatsnew.js, CS-232)
     on('p-watch', () => Theatre.watchLive(10)); on('p-watchfile', () => Theatre.pickFile()); // the replay theatre (theatre.js, CS-232)
+    on('p-report', () => Report.open()); // the fight in numbers (report.js, CS-232)
     on('p-mixer', () => { Mixer.open(); Game.resume(); }); // the live mixer stays over the game (mixer.js, CS-232)
     on('p-moment', () => Replay.mark()); // the fight so far, to replay exactly (replay.js, CS-232)
     on('p-try', () => { Variant.build(); this.open('try'); }); // options to switch between and pick (CS-199)
