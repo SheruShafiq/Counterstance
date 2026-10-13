@@ -70,6 +70,14 @@ try {
   say(!gone.length, 'build', gone.length ? `the build exposes names that no longer exist: ${gone.join(', ')} (tools/build.mjs)` : out);
 } catch (e) { say(false, 'build', String(e.stderr || e.message).split('\n')[0]); }
 
+// Compilation cannot catch missing document boundaries or renderer globals in the packaged page.
+if (!ONLY || ONLY.split(',').includes('bundle')) {
+  const tb = Date.now();
+  try { const { checkBundle } = await import('./bundle-check.mjs'); const r = await checkBundle('/dev/shots/check_build.html');
+    say(true, 'bundle', `standalone boots; ${r.options} options work; ${r.hero} body active`, Date.now() - tb); }
+  catch (e) { say(false, 'bundle', String(e.message).split('\n')[0], Date.now() - tb); }
+}
+
 // 3b. the clips, through the game's own solver in Node (dev/tools/clip-lint.mjs: limbs the pose can't reach, blade angles
 // that wrap, strikes with no contact). A warning, not a failure: the existing findings are known (35 clamps on 2026-10-01);
 // the counts go into the baseline, so a new one shows as drift.
@@ -138,7 +146,7 @@ if (H) {
 // In WebKit they're skipped: WebKit gives a page no host ICE candidates without a camera grant, so two pages on one machine with
 // no STUN never link (both timed out at 120 s, 2026-10-09); a harness limit, not the game's.
 if (ENGINE === 'webkit' && !ONLY && !flag('--no-coop')) say('warn', 'coop', 'skipped in WebKit (no local link without STUN): run the check without --webkit for co-op');
-else if (!ONLY && !flag('--no-coop')) for (const f of ['campaign-coop.mjs', 'town-coop.mjs', 'prologue-coop.mjs']) {
+else if (!ONLY && !flag('--no-coop')) for (const f of ['campaign-coop.mjs', 'town-coop.mjs', 'prologue-coop.mjs', 'embodied-coop.mjs']) {
   const tc = Date.now();
   try { const out = execFileSync(process.execPath, [path.join(ROOT, 'dev', f)], { stdio: 'pipe', timeout: 120000 }).toString(); const j = JSON.parse(out.slice(out.indexOf('{')));
     // (the two scripts report differently: { ok, checks: [...] }, or one true/false per step plus { errors: [[], []] })

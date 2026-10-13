@@ -8,6 +8,7 @@ import { createRequire } from 'module';
 import { execFileSync } from 'child_process';
 import http from 'http';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -18,8 +19,43 @@ const LAB_TAG = '<script type="module" src="/dev/lab/lab.js"></script>';
 
 export function playwright() {
   const require = createRequire(import.meta.url);
-  try { return require('playwright'); } catch (e) { /* not local */ }
-  try { return createRequire((process.env.PLAYWRIGHT_DIR || execFileSync('npm', ['root', '-g']).toString().trim()) + '/')('playwright'); } catch (e) { return null; }
+  let pw = null;
+  try { pw = require('playwright'); } catch (e) { /* not local */ }
+  if (!pw) try { pw = createRequire((process.env.PLAYWRIGHT_DIR || execFileSync('npm', ['root', '-g']).toString().trim()) + '/')('playwright'); } catch (e) { return null; }
+  if (!pw.__slotted) { pw.__slotted = true; for (const t of [pw.chromium, pw.webkit]) { const launch = t.launch.bind(t); t.launch = async (...a) => { await browserSlot(); return launch(...a); }; } }
+  return pw;
+}
+
+// One machine, a few browsers: every session's runs used to launch headless Chrome at once, and the user's MacBook Air (16 GB, no
+// fan) ground to a halt, load 19 on 10 cores and 30 s page loads timing out (2026-10-12: "My macbook has been struggling alot with
+// intensive agentic work"). So a run takes one of CS_BROWSER_JOBS slots (2 by default; 0 turns the queue off) before its first
+// launch and holds it until it exits; its child processes share it (the co-op scripts check.mjs starts can't deadlock on their
+// parent). A slot whose process is gone is taken over. Runs also drop to a lower CPU priority, which the browsers inherit, so the
+// user's own apps stay smooth.
+const SLOTS = path.join(os.tmpdir(), 'counterstance-browsers');
+let slotHeld = null;
+export async function browserSlot() {
+  const jobs = +(process.env.CS_BROWSER_JOBS ?? 2);
+  if (slotHeld || !jobs || process.env.CS_BROWSER_SLOT) return;
+  try { os.setPriority(10); } catch (e) { /* not allowed: fine */ }
+  fs.mkdirSync(SLOTS, { recursive: true });
+  const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+  const start = Date.now(); let told = false;
+  for (;;) {
+    for (let i = 0; i < jobs; i++) {
+      const f = path.join(SLOTS, 'slot' + i);
+      try { fs.writeFileSync(f, String(process.pid), { flag: 'wx' }); slotHeld = f; }
+      catch (e) { const pid = +fs.readFileSync(f, 'utf8') || 0; if (pid && alive(pid)) continue; try { if ((+fs.readFileSync(f, 'utf8') || 0) === pid) fs.rmSync(f); } catch (e2) { /* another run took it over first */ } continue; }
+      process.env.CS_BROWSER_SLOT = String(process.pid);
+      process.on('exit', () => { try { if (+fs.readFileSync(f, 'utf8') === process.pid) fs.rmSync(f); } catch (e) { /* gone already */ } });
+      if (told) console.error(`(browser slot free after ${((Date.now() - start) / 1000).toFixed(0)} s)`);
+      return;
+    }
+    // (never forever: after 20 minutes a run goes ahead anyway, rather than a stuck slot blocking every session)
+    if (Date.now() - start > 20 * 60e3) { console.error('(browser queue: waited 20 min, starting anyway)'); return; }
+    if (!told) { told = true; console.error(`(waiting for a browser slot: ${jobs} runs on this machine already have one; CS_BROWSER_JOBS=${jobs + 1} to allow more)`); }
+    await new Promise((r) => setTimeout(r, 500));
+  }
 }
 
 // Playwright's own Chromium is a separate download (`npx playwright install chromium`, or bash dev/tools/setup.sh). Where it
@@ -55,9 +91,10 @@ export async function renderHTML(html, out, { w = 1200, h = 800 } = {}) {
 export const ENGINE = process.env.ENGINE || (process.argv.includes('--webkit') ? 'webkit' : 'chromium');
 process.env.ENGINE = ENGINE;
 
+// CS_GPU=1 also lets the full check and its co-op children use the real GPU when software WebGL cannot boot.
 // gpu: draw with the machine's real GPU (macOS: Metal through ANGLE) instead of SwiftShader, for captures that must look
 // like the game (dev/tools/run.mjs scenarios, reference comparisons). The checks don't draw, so they keep the default.
-export async function open({ path: at = '/', seed = 1, w = 960, h = 540, headed = false, gpu = false } = {}) {
+export async function open({ path: at = '/', seed = 1, w = 960, h = 540, headed = false, gpu = process.env.CS_GPU === '1' } = {}) {
   const pw = playwright(); if (!pw) throw new Error('Playwright not found: npm i -g playwright, or set PLAYWRIGHT_DIR to the node_modules holding it');
   fs.mkdirSync(SHOTS, { recursive: true });
   const server = http.createServer((req, res) => {
@@ -90,7 +127,9 @@ export async function open({ path: at = '/', seed = 1, w = 960, h = 540, headed 
     let s = seed * 7919; Math.random = () => { s |= 0; s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     window.__checkSeed = seed;
   }, seed);
-  await page.goto(`http://127.0.0.1:${port}${at}`);
-  await page.waitForFunction(() => typeof Game !== 'undefined' && typeof Touch !== 'undefined' && typeof R !== 'undefined' && R.renderer, null, { timeout: 60000 });
+  try {
+    await page.goto(`http://127.0.0.1:${port}${at}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+    await page.waitForFunction(() => typeof Game !== 'undefined' && typeof Touch !== 'undefined' && typeof R !== 'undefined' && R.renderer, null, { timeout: 90000 });
+  } catch (e) { await browser.close(); server.close(); throw e; } // a failed boot must not leave a browser/server running
   return { page, browser, server, port, errs, async close() { await browser.close(); server.close(); } };
 }

@@ -263,8 +263,8 @@ function newJoints() {
   return J;
 }
 // ent: { x, y, z, yaw, build, anim.pose }
-function solveRig(ent, J) {
-  const b = ent.build, p = ent.anim.pose, s = ent.scale || 1;
+function solveRig(ent, J, pose = ent.anim.pose, work = null) {
+  const b = ent.build, p = pose, s = ent.scale || 1;
   const F = J.F, Rt = J.Rt;
   frame(ent.yaw, F, Rt);
   J.root.set(ent.x, ent.y, ent.z);
@@ -288,16 +288,16 @@ function solveRig(ent, J) {
   dirIn(J.cF, J.cRt, p.bY, p.bP, J.bDir);
   dirIn(J.cF, J.cRt, p.aR, 0, _t2);
   const hR = _t3.copy(J.neck).addScaledVector(_t2, p.rR * s).addScaledVector(_U, p.yR * s);
-  const poleR = new V3().copy(_U).multiplyScalar(-1).addScaledVector(J.cF, -0.35).addScaledVector(J.cRt, 0.55);
+  const poleR = (work ? work.poleR : new V3()).copy(_U).multiplyScalar(-1).addScaledVector(J.cF, -0.35).addScaledVector(J.cRt, 0.55);
   if (p.eR) poleR.applyAxisAngle(_t1.subVectors(hR, J.shR).normalize(), p.eR);
   ik3(J.shR, hR, b.ua * s, b.fa * s, poleR, J.elR, J.haR);
   J.tip.copy(J.haR).addScaledVector(J.bDir, b.blade * (p.bK ?? 1) * s);
   J.pom.copy(J.haR).addScaledVector(J.bDir, -b.hilt * s);
   // left hand: free target, blended onto the hilt by `grip`
   dirIn(J.cF, J.cRt, p.aL, 0, _t2);
-  const hL = new V3().copy(J.neck).addScaledVector(_t2, p.rL * s).addScaledVector(_U, p.yL * s);
+  const hL = (work ? work.hL : new V3()).copy(J.neck).addScaledVector(_t2, p.rL * s).addScaledVector(_U, p.yL * s);
   if (p.grip > 0) { const off = b.gripOff !== undefined ? b.gripOff : -Math.min(0.16, b.hilt * 0.6); _t2.copy(J.haR).addScaledVector(J.bDir, off * s); hL.lerp(_t2, clamp01(p.grip)); }
-  const poleL = new V3().copy(_U).multiplyScalar(-1).addScaledVector(J.cF, -0.35).addScaledVector(J.cRt, -0.55);
+  const poleL = (work ? work.poleL : new V3()).copy(_U).multiplyScalar(-1).addScaledVector(J.cF, -0.35).addScaledVector(J.cRt, -0.55);
   if (p.eL) poleL.applyAxisAngle(_t1.subVectors(hL, J.shL).normalize(), p.eL);
   ik3(J.shL, hL, b.ua * s, b.fa * s, poleL, J.elL, J.haL);
   dirIn(J.cF, J.cRt, p.lY, p.lP, J.lDir);
@@ -309,9 +309,9 @@ function solveRig(ent, J) {
   const pl = Math.sin(p.pR || 0) * (b.hipW || 0.1); // (the pelvis's tilt: one hip joint up, the other down)
   J.hpR.copy(J.hip).addScaledVector(_t2, (b.hipW || 0.1) * s).addScaledVector(_U, (-0.04 + pl) * s);
   J.hpL.copy(J.hip).addScaledVector(_t2, -(b.hipW || 0.1) * s).addScaledVector(_U, (-0.04 - pl) * s);
-  const fR = new V3().copy(J.root).addScaledVector(Rt, p.fRx * s).addScaledVector(F, p.fRz * s).addScaledVector(_U, p.fRy * s);
-  const fL = new V3().copy(J.root).addScaledVector(Rt, p.fLx * s).addScaledVector(F, p.fLz * s).addScaledVector(_U, p.fLy * s);
-  const pkR = new V3().copy(F).addScaledVector(Rt, 0.25), pkL = new V3().copy(F).addScaledVector(Rt, -0.25);
+  const fR = (work ? work.fR : new V3()).copy(J.root).addScaledVector(Rt, p.fRx * s).addScaledVector(F, p.fRz * s).addScaledVector(_U, p.fRy * s);
+  const fL = (work ? work.fL : new V3()).copy(J.root).addScaledVector(Rt, p.fLx * s).addScaledVector(F, p.fLz * s).addScaledVector(_U, p.fLy * s);
+  const pkR = (work ? work.pkR : new V3()).copy(F).addScaledVector(Rt, 0.25), pkL = (work ? work.pkL : new V3()).copy(F).addScaledVector(Rt, -0.25);
   if (p.kR) pkR.applyAxisAngle(_t1.subVectors(fR, J.hpR).normalize(), p.kR);
   if (p.kL) pkL.applyAxisAngle(_t1.subVectors(fL, J.hpL).normalize(), p.kL);
   ik3(J.hpR, fR, b.th * s, b.sh * s, pkR, J.knR, J.ftR);

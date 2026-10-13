@@ -17,3 +17,30 @@ Prefer new `js/embodied.js` with narrow hooks in `rig.js`, `player.js`, `combat.
 The existing game remains option A. Experiments must be playable options, off by default. No changed hit windows, input timing, hitboxes, hero velocity, parry freeze, shared co-op clock or automatic camera yaw. Preserve approved body tumbling, Vee's air combos, Clyde's locomotion and all selected sounds. No full ragdoll. New sound must be synthesized and level checked.
 
 Measure an unchanged-default fingerprint before and after; test enabled behavior numerically, resets, options and co-op. Inspect motion in x-ray and ordinary play from multiple sides. Run the full check and build before publishing the branch. Document what is actually built and unverified; taste belongs to the user.
+
+## First playable branch pass — 2026-10-13
+
+**The larger feature set is still in progress.** This pass establishes three optional systems; it is not a replacement physics engine or a finished rewrite of every animation and sound.
+
+Pause → **Try options → Both**:
+
+- **Body and contact:** A Today's; B Grounded; C Elastic. Selected grounded hero and enemy attacks keep a support foot in world space, load the torso from incoming movement, and compensate the weapon hand near authored contact. Hits, parries and shotgun recoil drive bounded pose springs. Reactions begin from the interrupted posture. The approved airborne movement and fallen-body animation keep ownership.
+- **Impact composition:** A Today's; B Directed. A pool of 24 contacts selects up to four accents each frame, merges nearby pellet/chip events, puts parries first and reserves 140 ms before secondary material sounds. Original parry/attack tells and sounds remain. Existing trimmed, synthesized material voices are reused, at most one per 90 ms. The new accents have a separate synchronous cosmetic random stream: extra particles must not change the gun's existing random flourish or its muzzle direction.
+- **Rubble contacts:** A Today's; B By material. Wood, clay, metal, tile and stone have different bounce, grip and angular damping. Oriented fragments sweep against wall faces and settle onto a face; removed walls stop colliding. These are cosmetic fragments, not damage-dealing projectiles. Existing prop throws, structural support/destruction and host authority remain the gameplay systems.
+
+Integration is concentrated in `js/embodied.js`. `solveRig` accepts an optional pose and reusable scratch space; only rendering sees the corrected joints. Authored pose, gameplay joints, root, velocity and clocks remain separate. The host sends the finished visual pose through the existing pose slot; the guest does not solve it again. Protocol 17 identifies this experimental branch. Directed impact messages are replayed locally without echo. Material fragments remain local cosmetic simulations, as existing rubble was; their transforms are not network-synchronized.
+
+### Evidence and limits
+
+- `node dev/embodied-verify.mjs`: exports ancestor `43cd409` into a temporary directory, then compares the ancestor, current A and all B options. All 12 combat segments match, including pose hashes and gameplay fields across 2,322 frames. This is the fixed script's coverage, not proof of every possible fight.
+- `node dev/embodied-coop.mjs`: two Chromium clients over real local WebRTC; transmitted visual pose, separate gameplay pose, no duplicate correction/event echo, unchanged co-op clock.
+- Focused checks: bones retain their lengths; a held frame does not accumulate corrections; a transition does not double a hit; option-off and teleports reset; cosmetic RNG/network scopes restore even after an effect error. Thin-wall sweeps tested at 12 and 240 m/s; removed wall stops blocking.
+- Controlled moving Vee slash: authored support-foot travel 35.9 cm versus 8.5 cm with the layer; near-contact hand error at most 1.95 cm in that probe. Some foot slip remains where the fixed bone lengths cannot reach the anchor. No claim of perfect foot locking.
+- Same initial drop: metal's first rebound 3.77 m/s versus stone's 1.31 m/s; travel 1.89 m versus 1.03 m. All five material probes settle.
+- Viewed side-by-side authored/visual skeletons, ordinary fights from two angles (guards/AI/cooldowns active), both heroes receiving real enemy hits, Clyde's idle/run/jump/landing, and fragments from all five prop materials. Captures and machine-readable results are in `dev/shots/embodied*` and `dev/shots/moves_clyde_embodied*` (generated, not committed).
+- Full check: **77 passed, 3 warnings, 0 failures** (90.0 s), including campaign, town, prologue and embodied co-op. Warnings are the existing clip reach baseline, documentation size and sound-count baseline drift. The single-file build boots and its three options work. Its smoke check caught two existing packaging omissions: the document body and renderer globals used by the title. Both are fixed, with packaged-page startup now part of the full check. Audio lab: reused material voices measured −29.3 to −31.4 LUFS, versus the parry at −10.2 LUFS (default sound selection); no new trim or voice. This does not establish audibility in a full fight on a physical phone. The branch adopts main's committed browser queue (`6069a2c`) for development runs so sessions share the machine; it does not change game performance systems.
+- **Not checked:** physical iPhone, sustained mobile cost, Safari, WAN co-op, two-human play, or the user's judgment of weight/readability. No new audio voice was authored. Frame sheets are not a verdict on animation feel.
+
+### Next work in this feature set
+
+Expand authored support/contact contracts only after playing Grounded versus Elastic. Actual target-aware contact beyond preserving the authored weapon hand is still to build. Stronger coordination of the primary impact voices/effects, material scrape/roll sound, prop-to-prop impulse transfer and synchronized environmental mechanisms are also unfinished. Keep these under CS-234 rather than building competing foundations on main. Do not replace the approved tumble with a full ragdoll.

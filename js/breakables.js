@@ -128,7 +128,7 @@ const Breakables = {
       const flat = b.K.mat === 'wood' || b.K.mat === 'tile', sz = flat ? [s * rand(0.35, 0.7), s * rand(0.05, 0.1), s * rand(0.12, 0.25)] : [s * rand(0.15, 0.35), s * rand(0.12, 0.3), s * rand(0.15, 0.32)];
       const sp = rand(2, 7) * k;
       this.chunks.push({ x: b.x + rand(-w, w) * 0.4, y: b.y + rand(0.1, h), z: b.z + rand(-d, d) * 0.4, vx: ux * sp + rand(-2.5, 2.5), vy: rand(2, 6) * k, vz: uz * sp + rand(-2.5, 2.5),
-        q: new THREE.Quaternion().setFromEuler(new THREE.Euler(rand(0, TAU), rand(0, TAU), rand(0, TAU))), w: [rand(-12, 12), rand(-12, 12), rand(-12, 12)], s: sz, col: pick(b.K.col), rest: false });
+        q: new THREE.Quaternion().setFromEuler(new THREE.Euler(rand(0, TAU), rand(0, TAU), rand(0, TAU))), w: [rand(-12, 12), rand(-12, 12), rand(-12, 12)], s: sz, col: pick(b.K.col), material: b.K.mat, rest: false });
     }
   },
   update(dt) {
@@ -137,6 +137,7 @@ const Breakables = {
     let moving = false;
     for (const c of this.chunks) {
       if (c.rest) continue; moving = true;
+      if (Variant.is('embodiedMaterials', 'B')) { MaterialMotion.tick(c, dt); continue; }
       c.vy -= 24 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt;
       _bkE.set(c.w[0] * dt, c.w[1] * dt, c.w[2] * dt); _bkQ.setFromEuler(_bkE); c.q.premultiply(_bkQ);
       const gy = World.groundAt(c.x, c.z, c.y + 0.4), floor = (Number.isFinite(gy) ? gy : -60) + c.s[1] * 0.5;

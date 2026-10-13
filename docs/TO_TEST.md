@@ -1,5 +1,16 @@
 # To test
 
+## Embodied combat — experimental branch only (2026-10-13, CS-234)
+
+Use the build from `codex/embodied-combat` on both machines. Pause → **Try options → Both**; all three rows start at **Today's**.
+
+- [ ] **Body and contact → Grounded**, then **Elastic**: running into a cut, chaining cuts, taking a hit, parrying, Clyde's shotgun and boot. Does the body carry the force, or feel held back? Compare Today's immediately.
+- [ ] **Impact composition → Directed:** a parry during several hits and breaking props. Does the direction read better, and can the steel still lead the sound?
+- [ ] **Rubble contacts → By material:** break wood, pots, vents, tiles and pillars. Metal should rebound farther; stone should grip; pieces should settle onto faces and bounce off walls.
+- [ ] **Co-op:** the partner's body/reactions, simultaneous parries, restarted fight and hero switch. **Phone:** ordinary play and a busy rubble scene. These still need human play.
+
+The scope and measured evidence are in `docs/EMBODIED_COMBAT.md`. This is a playable foundation; the larger feature set is unfinished and must not auto-merge into main.
+
 ## The reviews' fixes: What's New closes, an honest F3, a build id (2026-10-12)
 
 - [ ] **What's New:** Got it closes it. It used to stay over the game until a reload.

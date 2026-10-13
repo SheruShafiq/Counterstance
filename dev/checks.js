@@ -50,6 +50,13 @@ window.__runCheck = async (name, shots) => {
   return r;
 };
 
+// The standalone title also needs these globals; compilation alone missed its broken startup (CS-234).
+check('bootAdapters', () => {
+  const names = ['THREE', 'EffectComposer', 'RenderPass', 'UnrealBloomPass', 'ShaderPass', 'OutputPass'];
+  const missing = names.filter((n) => !window[n]);
+  return { ok: !missing.length && document.compatMode === 'CSS1Compat', detail: missing.length ? 'missing: ' + missing.join(', ') : 'renderer adapters available; standards mode' };
+});
+
 // ── Modes: each one starts and runs without throwing ─────────────────────────────────────────────────────────────
 check('modes', () => {
   const out = [];
@@ -1267,4 +1274,99 @@ check('theatre', () => {
   Replay.begin(m); const p = Replay.playing; while (p.i < p.s.f.length) { window.__t = p.s.f[p.i][0]; Replay.step(true); window.__fireTimers(); }
   if (p.drift) bad.push(`the fight after split at ${p.drift.sec} s`); Replay.stop(); Game.toTitle(); __run(0.2);
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : `watched ${Theatre.win.to - Theatre.win.from} frames, a frame back and on, the free camera; back in the fight exactly; the whole fight replays the same${errsOut()}` };
+});
+
+// CS-234: optional visual motion cannot move the game, stretch bones, accumulate on a held frame, or contaminate a render caller.
+check('embodied', () => {
+  const saved = { ...Variant.v }, bad = [], out = {}; const need = (v, why) => { if (!v) bad.push(why); };
+  try {
+    Variant.v.embodiedMotion = 'B'; const P = fresh(); P.setHero('vee', true);
+    const e = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0, onGround: true, scale: 1, hero: 'vee', build: BUILD.vee, state: 'attack', anim: new Animator(), J: newJoints() };
+    copyPose(A.STANCE, e.anim.pose); solveRig(e, e.J); Embodied.step(e, 1 / 120); e.anim.play(A.slash1);
+    let rawSlip = 0, visualSlip = 0, n = 0, rawStart, visualStart, maxBone = 0, maxContact = 0;
+    for (let i = 0; i < 60; i++) {
+      const dt = 1 / 120; e.vz = i < 22 ? 2.4 : 0; e.z += e.vz * dt; e.anim.update(dt, e); solveRig(e, e.J);
+      const authored = JSON.stringify(e.anim.pose), state = [e.x, e.y, e.z, e.vx, e.vy, e.vz, e.anim.clipT].join(); Embodied.step(e, dt);
+      need(JSON.stringify(e.anim.pose) === authored && state === [e.x, e.y, e.z, e.vx, e.vy, e.vz, e.anim.clipT].join(), 'visual solver changed gameplay');
+      const s = e.embodied, J = s.joints, F = s.foot;
+      if (F && s.support > 0.999) { const a = e.J['ft' + F], b = J['ft' + F]; if (!rawStart) { rawStart = a.clone(); visualStart = b.clone(); } rawSlip = Math.max(rawSlip, a.distanceTo(rawStart)); visualSlip = Math.max(visualSlip, b.distanceTo(visualStart)); n++; }
+      maxBone = Math.max(maxBone, Math.abs(J.shR.distanceTo(J.elR) - e.build.ua), Math.abs(J.elR.distanceTo(J.haR) - e.build.fa), Math.abs(J.hpL.distanceTo(J.knL) - e.build.th), Math.abs(J.knL.distanceTo(J.ftL) - e.build.sh));
+      if (Math.abs(e.anim.clipT - strikeT(A.slash1)) < 1 / 120) maxContact = Math.max(maxContact, s.contactError);
+    }
+    out.support = { frames: n, rawSlip, visualSlip, maxBone, maxContact };
+    need(n >= 3 && visualSlip < rawSlip * 0.55, 'support did not reduce slip'); need(maxBone < 1e-5, 'bone lengths changed'); need(maxContact < 0.035, 'contact moved');
+    const pose = e.anim.pose, joints = e.J; let threw = false; try { Embodied.draw(e, () => { throw Error('probe'); }, []); } catch (_) { threw = true; }
+    need(threw && e.anim.pose === pose && e.J === joints, 'render failed to restore gameplay rig');
+    Embodied.receive(e, 1, 0, 2, 0.9); Embodied.step(e, 1 / 120); const f = Array.from(e.embodied.force), p = JSON.stringify(e.embodied.pose);
+    for (let i = 0; i < 12; i++) Embodied.step(e, 0);
+    need(JSON.stringify(f) === JSON.stringify(Array.from(e.embodied.force)) && JSON.stringify(e.embodied.pose) === p, 'frozen frame drifted');
+    const side = e.embodied.pose.roll - e.anim.pose.roll; need(Math.abs(side) > 0.005, 'incoming force not visible');
+    const beforeChange = e.embodied.pose.roll; e.anim.proc = () => {}; Embodied.step(e, 0); need(Math.abs(e.embodied.pose.roll - beforeChange) < 1e-9, 'action change doubled the impact');
+    for (let i = 0; i < 180; i++) Embodied.step(e, 1 / 120); need(Math.abs(e.embodied.force[2]) < 1e-8, 'reaction never settled');
+    const B = Math.abs(side); Embodied.reset(); Embodied.receive(e, 1, 0, 2, 0.9); Embodied.step(e, 1 / 120);
+    Variant.v.embodiedMotion = 'C'; Embodied.step(e, 0); need(Math.abs(e.embodied.pose.roll - e.anim.pose.roll) > B * 1.3, 'Elastic is not stronger');
+    Variant.v.embodiedMotion = 'A'; need(Embodied.pose(e) === e.anim.pose && Embodied.joints(e) === e.J, 'off retained corrections');
+    Variant.v.embodiedMotion = 'B'; e.z += 10; Embodied.step(e, 1 / 120); need(e.embodied.foot === '' && e.embodied.force.every(v => v === 0), 'teleport retained support/force');
+    const a = new Float64Array([0.1, 2]), b = new Float64Array(a); Embodied.spring(a, 0, 1 / 30); for (let i = 0; i < 4; i++) Embodied.spring(b, 0, 1 / 120); need(Math.abs(a[0] - b[0]) < 1e-12, 'spring depends on step size');
+    const enemyJoints = [];
+    for (const mode of ['A', 'B']) {
+      Variant.v.embodiedMotion = mode;
+      const q = Object.assign(Object.create(Enemy.prototype), { ...e, x: 0, y: 0, z: 0, h: 1.8, spr: null, embodied: null, J: newJoints(), anim: new Animator() });
+      copyPose(A.R_STANCE, q.anim.pose); q.hitSpring({ power: 2, y: 1.7 }, 1, 0); q.bodyJoints(1 / 120);
+      enemyJoints.push(JSON.stringify(q.J)); if (mode === 'B') need(q.embodied.force.some(v => v !== 0), 'visual enemy force missing');
+    }
+    need(enemyJoints[0] === enemyJoints[1], 'enabled reaction changed enemy gameplay joints');
+    out.direction = side; out.bad = bad;
+    return { ok: !bad.length, detail: JSON.stringify(out), data: out };
+  } finally { Variant.v = saved; Embodied.reset(); }
+});
+
+check('embodiedImpact', () => {
+  const saved = { ...Variant.v }, bad = [], out = {}, say = Sound.say, muted = Net.muted;
+  try {
+    fresh(); Variant.v.embodiedImpact = 'B'; ImpactScore.reset(); let n = 0; Sound.say = () => { n++; };
+    for (let i = 0; i < 50; i++) ImpactScore.emit('debris', Player.x + (i % 8) * 0.6, Player.y, Player.z + Math.floor(i / 8) * 0.6, 1, 0, 0, 1, 'stone');
+    ImpactScore.emit('parry', Player.x, Player.y + 1, Player.z, 0, 0, 1, 2); ImpactScore.flush(1 / 60);
+    if (n !== 0 || ImpactScore.stats.shown !== 4 || ImpactScore.pool.some(e => e.active)) bad.push('priority/cap/parry reserve');
+    for (let i = 0; i < 20; i++) { ImpactScore.emit('debris', Player.x, Player.y, Player.z, 1, 0, 0, 1, 'stone'); ImpactScore.flush(1 / 60); }
+    if (n < 1 || n > 3) bad.push('material sound budget'); out.sounds = n;
+    const before = ImpactScore.stats.received; ImpactScore.receive({ k: 'hit', p: [NaN, 0, 0], d: [1, 0, 0], w: 1 }); if (ImpactScore.stats.received !== before) bad.push('malformed peer event');
+    Variant.v.embodiedImpact = 'A'; ImpactScore.emit('hit', Player.x, Player.y, Player.z, 1, 0, 0); ImpactScore.flush(1 / 60); if (ImpactScore.stats.received !== before) bad.push('disabled event');
+    if (Net.muted !== muted) bad.push('network mute leaked'); out.stats = { ...ImpactScore.stats };
+    const random = Math.random, lines = FX.impactLines; let draws = 0;
+    Math.random = () => { draws++; return 0.5; };
+    try {
+      Variant.v.embodiedImpact = 'B'; ImpactScore.emit('hit', Player.x, Player.y + 1, Player.z, 1, 0, 0); ImpactScore.flush(1 / 60);
+      if (draws) bad.push('accent consumed existing cosmetic dice');
+      const scope = Math.random; FX.impactLines = () => { throw Error('render probe'); };
+      ImpactScore.emit('hit', Player.x, Player.y + 1, Player.z, 1, 0, 0); try { ImpactScore.flush(1 / 60); } catch (_) { /* expected */ }
+      if (Math.random !== scope || Net.muted !== muted) bad.push('failed accent leaked scope');
+    } finally { Math.random = random; FX.impactLines = lines; }
+    return { ok: !bad.length, detail: JSON.stringify({ ...out, bad }), data: out };
+  } finally { Sound.say = say; Variant.v = saved; Embodied.reset(); }
+});
+
+check('embodiedMaterials', () => {
+  const saved = { ...Variant.v }, ground = World.groundAt, near = World.near, out = {}, bad = [];
+  try {
+    fresh(); Variant.v.embodiedImpact = 'A'; World.groundAt = () => 0;
+    for (const material of ['wood', 'clay', 'metal', 'tile', 'stone']) {
+      const c = { x: 0, y: 1.5, z: 0, vx: 4, vy: -2, vz: 0, q: new THREE.Quaternion(), w: [3, 1, -2], s: [0.3, 0.12, 0.2], material };
+      let firstBounce = 0, frames = 0;
+      for (; frames < 1440 && !c.rest; frames++) { const vy = c.vy; MaterialMotion.tick(c, 1 / 120); if (vy < 0 && c.vy > 0 && !firstBounce) firstBounce = c.vy; if (![c.x, c.y, c.z, c.vx, c.vy, c.vz, c.q.w].every(Number.isFinite)) { bad.push(material + ' nonfinite'); break; } }
+      if (!c.rest || c.y < 0) bad.push(material + ' failed to settle'); out[material] = { distance: c.x, bounce: firstBounce, frames };
+    }
+    if (!(out.metal.bounce > out.stone.bounce * 1.5 && out.metal.distance > out.stone.distance)) bad.push('materials not distinct');
+    const wall = { x0: 1, x1: 1.02, y0: 0, y1: 4, z0: -2, z1: 2 };
+    World.near = () => [wall];
+    for (const speed of [12, 240]) {
+      const c = { x: 0, y: 1, z: 0, vx: speed, vy: 0, vz: 0, q: new THREE.Quaternion(), w: [0, 0, 0], s: [0.2, 0.2, 0.2], material: 'metal' };
+      for (let i = 0; i < 12; i++) MaterialMotion.tick(c, 1 / 120);
+      if (c.x > 0.91 || c.vx >= 0) bad.push('tunnel through thin wall at ' + speed);
+    }
+    wall.off = true;
+    const c = { x: 0, y: 1, z: 0, vx: 240, vy: 0, vz: 0, q: new THREE.Quaternion(), w: [0, 0, 0], s: [0.2, 0.2, 0.2], material: 'metal' };
+    MaterialMotion.tick(c, 1 / 120); if (c.x < 1.5) bad.push('destroyed wall still blocks debris');
+    return { ok: !bad.length, detail: JSON.stringify({ out, bad }), data: out };
+  } finally { World.groundAt = ground; World.near = near; Variant.v = saved; Embodied.reset(); }
 });

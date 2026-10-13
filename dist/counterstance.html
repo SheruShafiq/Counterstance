@@ -1,3 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Counterstance">
 <title>Counterstance</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -247,6 +257,8 @@
   .lv-t::before { content: "$ "; color: rgba(242,241,236,0.3); }
   @media (prefers-reduced-motion: reduce) { button { transition: none; } }
 </style>
+</head>
+<body>
 <script>document.body.classList.add('loading');</script>
 <div id="loadveil"><div class="lv-in"><div class="lv-seal"><span style="opacity:.45">&gt;</span>counterstance</div><div class="lv-bar"></div><div class="lv-t" id="lv-t">Loading</div></div></div>
 <canvas id="gl" aria-label="Counterstance"></canvas>
@@ -525,6 +537,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+Object.assign(window, { THREE, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass });
 // ── js/util.js ──
 // ─── Counterstance · shared math & helpers ───────────────────────────────────
 
@@ -4743,6 +4756,12 @@ const Tune = {
 const Variant = {
   // id: { name, where (how to see it), opts: [[key, label, what it does]], coop: true if it changes the simulation (both players should match) }
   defs: {
+    embodiedMotion: { name: 'Body and contact', short: 'Body', group: 'both', onSet: () => Embodied.reset(),
+      opts: [['A', "Today's", 'the approved motion'], ['B', 'Grounded', 'a supporting foot through ground attacks; running weight and directional reactions; the weapon keeps its contact'], ['C', 'Elastic', 'the same support, with stronger compression and follow-through in the torso and head']] },
+    embodiedImpact: { name: 'Impact composition', short: 'Impact', group: 'both', onSet: () => ImpactScore.reset(),
+      opts: [['A', "Today's", 'the approved effects and sound'], ['B', 'Directed', 'narrow accents along the force; material contacts share a sound budget and leave room for a parry']] },
+    embodiedMaterials: { name: 'Rubble contacts', short: 'Rubble', group: 'both',
+      opts: [['A', "Today's", 'the current debris bounce'], ['B', 'By material', 'metal skips, wood slides, stone grips; fragments settle onto a face. Cosmetic rubble only']] },
     // CS-228, 2026-10-09 ("Yeah go for it"): the redesigns never stop (a fight within 20 dB of its loudest 86-99% of the time; ours
     // 16-24%). A layer under the fight that rises with it and ducks under every tell (js/deep-bed.js)
     fightBed: { name: 'Fight bed: a layer under fights', short: 'Bed', group: 'both', onSet: () => Sound.bedPrepare(),
@@ -6325,8 +6344,8 @@ function newJoints() {
   return J;
 }
 // ent: { x, y, z, yaw, build, anim.pose }
-function solveRig(ent, J) {
-  const b = ent.build, p = ent.anim.pose, s = ent.scale || 1;
+function solveRig(ent, J, pose = ent.anim.pose, work = null) {
+  const b = ent.build, p = pose, s = ent.scale || 1;
   const F = J.F, Rt = J.Rt;
   frame(ent.yaw, F, Rt);
   J.root.set(ent.x, ent.y, ent.z);
@@ -6350,16 +6369,16 @@ function solveRig(ent, J) {
   dirIn(J.cF, J.cRt, p.bY, p.bP, J.bDir);
   dirIn(J.cF, J.cRt, p.aR, 0, _t2);
   const hR = _t3.copy(J.neck).addScaledVector(_t2, p.rR * s).addScaledVector(_U, p.yR * s);
-  const poleR = new V3().copy(_U).multiplyScalar(-1).addScaledVector(J.cF, -0.35).addScaledVector(J.cRt, 0.55);
+  const poleR = (work ? work.poleR : new V3()).copy(_U).multiplyScalar(-1).addScaledVector(J.cF, -0.35).addScaledVector(J.cRt, 0.55);
   if (p.eR) poleR.applyAxisAngle(_t1.subVectors(hR, J.shR).normalize(), p.eR);
   ik3(J.shR, hR, b.ua * s, b.fa * s, poleR, J.elR, J.haR);
   J.tip.copy(J.haR).addScaledVector(J.bDir, b.blade * (p.bK ?? 1) * s);
   J.pom.copy(J.haR).addScaledVector(J.bDir, -b.hilt * s);
   // left hand: free target, blended onto the hilt by `grip`
   dirIn(J.cF, J.cRt, p.aL, 0, _t2);
-  const hL = new V3().copy(J.neck).addScaledVector(_t2, p.rL * s).addScaledVector(_U, p.yL * s);
+  const hL = (work ? work.hL : new V3()).copy(J.neck).addScaledVector(_t2, p.rL * s).addScaledVector(_U, p.yL * s);
   if (p.grip > 0) { const off = b.gripOff !== undefined ? b.gripOff : -Math.min(0.16, b.hilt * 0.6); _t2.copy(J.haR).addScaledVector(J.bDir, off * s); hL.lerp(_t2, clamp01(p.grip)); }
-  const poleL = new V3().copy(_U).multiplyScalar(-1).addScaledVector(J.cF, -0.35).addScaledVector(J.cRt, -0.55);
+  const poleL = (work ? work.poleL : new V3()).copy(_U).multiplyScalar(-1).addScaledVector(J.cF, -0.35).addScaledVector(J.cRt, -0.55);
   if (p.eL) poleL.applyAxisAngle(_t1.subVectors(hL, J.shL).normalize(), p.eL);
   ik3(J.shL, hL, b.ua * s, b.fa * s, poleL, J.elL, J.haL);
   dirIn(J.cF, J.cRt, p.lY, p.lP, J.lDir);
@@ -6371,9 +6390,9 @@ function solveRig(ent, J) {
   const pl = Math.sin(p.pR || 0) * (b.hipW || 0.1); // (the pelvis's tilt: one hip joint up, the other down)
   J.hpR.copy(J.hip).addScaledVector(_t2, (b.hipW || 0.1) * s).addScaledVector(_U, (-0.04 + pl) * s);
   J.hpL.copy(J.hip).addScaledVector(_t2, -(b.hipW || 0.1) * s).addScaledVector(_U, (-0.04 - pl) * s);
-  const fR = new V3().copy(J.root).addScaledVector(Rt, p.fRx * s).addScaledVector(F, p.fRz * s).addScaledVector(_U, p.fRy * s);
-  const fL = new V3().copy(J.root).addScaledVector(Rt, p.fLx * s).addScaledVector(F, p.fLz * s).addScaledVector(_U, p.fLy * s);
-  const pkR = new V3().copy(F).addScaledVector(Rt, 0.25), pkL = new V3().copy(F).addScaledVector(Rt, -0.25);
+  const fR = (work ? work.fR : new V3()).copy(J.root).addScaledVector(Rt, p.fRx * s).addScaledVector(F, p.fRz * s).addScaledVector(_U, p.fRy * s);
+  const fL = (work ? work.fL : new V3()).copy(J.root).addScaledVector(Rt, p.fLx * s).addScaledVector(F, p.fLz * s).addScaledVector(_U, p.fLy * s);
+  const pkR = (work ? work.pkR : new V3()).copy(F).addScaledVector(Rt, 0.25), pkL = (work ? work.pkL : new V3()).copy(F).addScaledVector(Rt, -0.25);
   if (p.kR) pkR.applyAxisAngle(_t1.subVectors(fR, J.hpR).normalize(), p.kR);
   if (p.kL) pkL.applyAxisAngle(_t1.subVectors(fL, J.hpL).normalize(), p.kL);
   ik3(J.hpR, fR, b.th * s, b.sh * s, pkR, J.knR, J.ftR);
@@ -16578,7 +16597,7 @@ const Breakables = {
       const flat = b.K.mat === 'wood' || b.K.mat === 'tile', sz = flat ? [s * rand(0.35, 0.7), s * rand(0.05, 0.1), s * rand(0.12, 0.25)] : [s * rand(0.15, 0.35), s * rand(0.12, 0.3), s * rand(0.15, 0.32)];
       const sp = rand(2, 7) * k;
       this.chunks.push({ x: b.x + rand(-w, w) * 0.4, y: b.y + rand(0.1, h), z: b.z + rand(-d, d) * 0.4, vx: ux * sp + rand(-2.5, 2.5), vy: rand(2, 6) * k, vz: uz * sp + rand(-2.5, 2.5),
-        q: new THREE.Quaternion().setFromEuler(new THREE.Euler(rand(0, TAU), rand(0, TAU), rand(0, TAU))), w: [rand(-12, 12), rand(-12, 12), rand(-12, 12)], s: sz, col: pick(b.K.col), rest: false });
+        q: new THREE.Quaternion().setFromEuler(new THREE.Euler(rand(0, TAU), rand(0, TAU), rand(0, TAU))), w: [rand(-12, 12), rand(-12, 12), rand(-12, 12)], s: sz, col: pick(b.K.col), material: b.K.mat, rest: false });
     }
   },
   update(dt) {
@@ -16587,6 +16606,7 @@ const Breakables = {
     let moving = false;
     for (const c of this.chunks) {
       if (c.rest) continue; moving = true;
+      if (Variant.is('embodiedMaterials', 'B')) { MaterialMotion.tick(c, dt); continue; }
       c.vy -= 24 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt;
       _bkE.set(c.w[0] * dt, c.w[1] * dt, c.w[2] * dt); _bkQ.setFromEuler(_bkE); c.q.premultiply(_bkQ);
       const gy = World.groundAt(c.x, c.z, c.y + 0.4), floor = (Number.isFinite(gy) ? gy : -60) + c.s[1] * 0.5;
@@ -20501,7 +20521,8 @@ Object.assign(Game, {
 //    come through a quieter bus (a setting): side by side, you hear their laptop too.
 
 
-const NET_PROTO = 16; // 16 (2026-10-10): 'pro', the prologue's messages (prologue.js). 15 (2026-10-09): three pose channels at the end (each shoulder's raise, the blade's length: Vee's motion pass, CS-207) and her grip. 14 (2026-10-07): five pose channels at the end (the pelvis's tilt, each foot's pitch and turn: Clyde's basics, CS-207). 13 (2026-10-05): 12 twice, merged: the campaign sandbox summons' height and material destruction (main), and 'sk', the streak, so a partner's blade and rig glow with it (heroes-models-pass, 2026-10-04).  // 11: host-owned architectural damage and reconnect snapshot. // 10: campaign locations, checkpoints, clock and objectives. // 9 (2026-10-02): 'hero', 'gform' (Clyde). 8 // 8 (2026-10-02): 'dst', 'dsl', 'crt' (walls carved, craters). 7 (2026-10-02): 'brk', a prop broken (CS-121). 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
+const NET_PROTO = 17; // 17 (CS-234 experimental branch): directed impact events and transmitted visual poses.
+// Previous versions: 16 (2026-10-10): 'pro', the prologue's messages (prologue.js). 15 (2026-10-09): three pose channels at the end (each shoulder's raise, the blade's length: Vee's motion pass, CS-207) and her grip. 14 (2026-10-07): five pose channels at the end (the pelvis's tilt, each foot's pitch and turn: Clyde's basics, CS-207). 13 (2026-10-05): 12 twice, merged: the campaign sandbox summons' height and material destruction (main), and 'sk', the streak, so a partner's blade and rig glow with it (heroes-models-pass, 2026-10-04).  // 11: host-owned architectural damage and reconnect snapshot. // 10: campaign locations, checkpoints, clock and objectives. // 9 (2026-10-02): 'hero', 'gform' (Clyde). 8 // 8 (2026-10-02): 'dst', 'dsl', 'crt' (walls carved, craters). 7 (2026-10-02): 'brk', a prop broken (CS-121). 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
 const NET_PROTO_OLD = 4; // bumped when the messages change: two different builds warn instead of misbehaving
 
 const b64u = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -20986,11 +21007,11 @@ const Net = {
     const P = Player;
     if ((this.sendT -= dtReal) <= 0) {
       this.sendT = 1 / 30;
-      this.send('st', { t: 's', q: ++this.seqS, hp: Math.round(P.hp), mhp: P.maxHp, ov: Math.round(P.over), rv: r3(this.reviveT), dn: r3(this.downT), x: r3(P.x), y: r3(P.y), z: r3(P.z), yaw: r3(P.yaw), p: poseArr(P.anim.pose), v: P.visible ? 1 : 0, sh: P.sheathed ? 1 : 0, vg: P.vGrip || 0, bf: r3(P.parryWin > 0 ? 1 : P.bladeFlash), vx: r3(P.vx), vy: r3(P.vy), vz: r3(P.vz), st: Game.release ? 'release' : P.state, og: P.onGround ? 1 : 0, m: Game.mode, gs: Game.state, w: Combat.debt, sk: Combat.streak, ff: Settings.get('friendlyFire') ? 1 : 0, fl: this.canCover() ? 1 : 0 });
+      this.send('st', { t: 's', q: ++this.seqS, hp: Math.round(P.hp), mhp: P.maxHp, ov: Math.round(P.over), rv: r3(this.reviveT), dn: r3(this.downT), x: r3(P.x), y: r3(P.y), z: r3(P.z), yaw: r3(P.yaw), p: poseArr(Embodied.pose(P)), v: P.visible ? 1 : 0, sh: P.sheathed ? 1 : 0, vg: P.vGrip || 0, bf: r3(P.parryWin > 0 ? 1 : P.bladeFlash), vx: r3(P.vx), vy: r3(P.vy), vz: r3(P.vz), st: Game.release ? 'release' : P.state, og: P.onGround ? 1 : 0, m: Game.mode, gs: Game.state, w: Combat.debt, sk: Combat.streak, ff: Settings.get('friendlyFire') ? 1 : 0, fl: this.canCover() ? 1 : 0 });
     }
     if (this.role === 'host' && (this.enT -= dtReal) <= 0) {
       this.enT = 1 / 20;
-      this.send('st', { t: 'e', q: ++this.seqE, rem: Game.mode === 'arcade' ? Game.queue.length : 0, sc: Arcade.score, l: Enemies.list.filter((e) => e.alive && e.netId).map((e) => [e.netId, e.type, r3(e.x), r3(e.y), r3(e.z), r3(e.yaw), Math.round(e.hp), Math.round(e.maxHp), r3(e.glintT), e.glintHeavy ? 1 : 0, r3(e.hitFlash), e.state === 'broken' ? 1 : 0, e.onGround ? 1 : 0, poseArr(e.anim.pose), (e.elite ? 1 : 0) + (e.opts && e.opts.boss ? 2 : 0) + (e.guardUp() ? 4 : 0) + (e.faction === 'alien' ? 8 : 0)]) });
+      this.send('st', { t: 'e', q: ++this.seqE, rem: Game.mode === 'arcade' ? Game.queue.length : 0, sc: Arcade.score, l: Enemies.list.filter((e) => e.alive && e.netId).map((e) => [e.netId, e.type, r3(e.x), r3(e.y), r3(e.z), r3(e.yaw), Math.round(e.hp), Math.round(e.maxHp), r3(e.glintT), e.glintHeavy ? 1 : 0, r3(e.hitFlash), e.state === 'broken' ? 1 : 0, e.onGround ? 1 : 0, poseArr(Embodied.pose(e)), (e.elite ? 1 : 0) + (e.opts && e.opts.boss ? 2 : 0) + (e.guardUp() ? 4 : 0) + (e.faction === 'alien' ? 8 : 0)]) });
     }
     if (this.role === 'guest') for (const b of Threats.beams) if (b.owner && b.owner.remote && b.owner.alive) b.p = b.owner.hands(); // a mirrored beam stays in the caster's hands
     Partner.update(dtReal);
@@ -21023,6 +21044,7 @@ const Net = {
       case 'skip': if (this.role === 'host' && Game.interT > 0.9) Game.skipBreak(); break; // the guest is ready for the next wave
       case 'solo': if (this.role === 'guest') HUD.notes.push({ text: 'YOUR PARTNER IS IN THE NIGHT (ONE PLAYER) · ARCADE OR THE PLAYGROUND ARE FOR TWO', t: 0, color: PINK }); break;
       case 'fx': this.replay(m.q); break;
+      case 'embImpact': ImpactScore.receive(m); break;
       case 'hit': if (this.role === 'host') { const e = Enemies.list.find((q) => q.netId === m.id && q.alive); if (e) { this.muted++; try { e.takeHit(m.h); } finally { this.muted--; } } } break;
       case 'die': if (this.role === 'guest') { const e = this.remote.get(m.id); if (e) { this.remote.delete(m.id); if (e.alive) { Arcade.bossDown(e); e.remote = false; this.silent = true; try { if (m.soft) e.putDown(m.dir); else e.die({ dir: m.dir, brutal: !!m.b }); } finally { this.silent = false; } } } } break; // the host's death effects arrive as effects: here, only the body
       case 'mode': if (this.role === 'guest') this.applyMode(m); break;
@@ -24807,6 +24829,291 @@ const VeeMove = {
   },
 };
 
+// ── js/embodied.js ──
+// CS-234, 2026-10-12: "I love all 3, especially 1 ... create a branch of your own and go for it".
+// An experimental performance on a separate pose. Gameplay keeps its own joints, clocks and authored contact.
+// A = today's game; B = grounded; C = more elastic. No full ragdoll; the approved tumble still owns fallen bodies.
+
+
+const Embodied = {
+  rev: 0,
+  contracts: new WeakMap(),
+  brace: { support: 'auto', weight: 0.6, contact: 0, release: 0.22, reach: 0.38 },
+  specialStates: new Set(['elim', 'release', 'dead', 'dive', 'heroLand', 'wheel', 'mantle']),
+  channels: ['hx', 'hy', 'hz', 'lean', 'roll', 'cLean', 'cYaw', 'hdP', 'pR'],
+  on(e) { return Variant.get('embodiedMotion') !== 'A' && !e.remote; },
+  reset() { this.rev++; ImpactScore.reset(); },
+  intent(name, support = 'auto', weight = 1) {
+    const c = typeof name === 'string' ? A[name] : name; if (!c || !c.keys) return;
+    const contact = strikeT(c); if (contact == null) return;
+    this.contracts.set(c, { support, weight, contact, release: Math.min(c.dur, contact + 0.14), reach: 0.48 });
+  },
+  state(e) {
+    let s = e.embodied;
+    if (s && s.rev === this.rev && s.anim === e.anim && s.hero === e.hero) return s;
+    s = e.embodied = { rev: this.rev, anim: e.anim, hero: e.hero, pose: basePose(), joints: newJoints(), work: { poleR: new V3(), hL: new V3(), poleL: new V3(), fR: new V3(), fL: new V3(), pkR: new V3(), pkL: new V3() }, hitPose: basePose(),
+      force: new Float64Array(8), carry: new Float64Array(this.channels.length * 2), load: new Float64Array(this.channels.length), loadBase: new Float64Array(this.channels.length),
+      x: e.x, y: e.y, z: e.z, vx: e.vx || 0, vz: e.vz || 0, clip: null, clipT: -1, proc: null, age: 9, hitAge: 9, braceAge: 9, contract: null, phase: 9,
+      foot: '', anchor: new V3(), footYaw: 0, support: 0, active: false, began: false, maxCorrection: 0, contactError: 0 };
+    copyPose(e.anim.pose, s.pose); return s;
+  },
+  // Exact critically damped decay, including velocity. No Euler instability when frames are uneven (Holden, Spring-It-On).
+  spring(a, i, dt, rate = 22) {
+    const x = a[i], v = a[i + 1], j = v + rate * x, d = Math.exp(-rate * dt);
+    a[i] = (x + j * dt) * d; a[i + 1] = (v - rate * j * dt) * d;
+  },
+  receive(e, dx, dz, power = 1, height = 0.6, parry = false) {
+    if (!this.on(e)) return;
+    if (!Number.isFinite(dx) || !Number.isFinite(dz)) { dx = -Math.sin(e.yaw); dz = -Math.cos(e.yaw); }
+    const s = this.state(e), l = Math.hypot(dx, dz) || 1, sn = Math.sin(e.yaw), cs = Math.cos(e.yaw);
+    const forward = (dx * sn + dz * cs) / l, side = (-dx * cs + dz * sn) / l;
+    const k = clamp(power, 0.2, 3) * (parry ? 0.6 : 1), high = clamp01(height);
+    s.force[1] = clamp(s.force[1] + forward * k * (1.8 + high), -8, 8);
+    s.force[3] = clamp(s.force[3] + side * k * 2.1, -7, 7);
+    s.force[5] = clamp(s.force[5] + forward * k * (high > 0.8 ? 3.5 : 0.8), -8, 8);
+    s.force[7] = clamp(s.force[7] - k * (high < 0.4 ? 1.0 : 0.32), -2.5, 0);
+    if (parry) s.braceAge = 0;
+    if (!parry) { copyPose(s.active ? s.pose : e.anim.pose, s.hitPose); s.hitAge = 0; }
+  },
+  pose(e) { const s = e.embodied; return this.on(e) && s && s.active && s.rev === this.rev ? s.pose : e.anim.pose; },
+  joints(e) { const s = e.embodied; return this.on(e) && s && s.active && s.rev === this.rev ? s.joints : e.J; },
+  step(e, dt) {
+    if (!this.on(e)) { if (e.embodied) e.embodied.active = false; return; }
+    let s = this.state(e);
+    if (Math.hypot(e.x - s.x, e.y - s.y, e.z - s.z) > 3) { e.embodied = null; s = this.state(e); }
+    const p = s.pose, a = e.anim, raw = a.pose, k = Variant.is('embodiedMotion', 'C') ? 1.55 : 1;
+    copyPose(raw, p); s.active = true; dt = Math.max(0, Math.min(dt, 0.05));
+    const fallen = !!(e.inBody && (e.inBody() || e.dead)), special = fallen || Math.abs(raw.flip) > 0.05 || this.specialStates.has(e.state);
+    const braced = !special && e.onGround && s.braceAge < this.brace.release && Math.hypot(e.vx || 0, e.vz || 0) < 3;
+    const c = !special && (braced ? this.brace : this.contracts.get(a.clip)), phase = braced ? s.braceAge : a.clipT;
+    const changed = a.clip !== s.clip || a.proc !== s.proc || c !== s.contract || phase < s.phase;
+    if (changed) {
+      s.age = 0; s.foot = ''; s.support = 0;
+      for (let i = 0; i < this.channels.length; i++) { s.carry[i * 2] = clamp(s.carry[i * 2] + s.load[i], -0.15, 0.15); s.carry[i * 2 + 1] = 0; }
+      if (c && e.onGround && s.began) {
+        const foot = c.support === 'auto' ? (raw.fRy > raw.fLy + 0.04 ? 'L' : raw.fLy > raw.fRy + 0.04 ? 'R' : raw.fRz < raw.fLz ? 'R' : 'L') : c.support;
+        s.foot = foot; s.anchor.copy(s.joints['ft' + foot]); s.footYaw = e.yaw + raw['f' + foot + 'a'];
+      }
+    }
+    s.clip = a.clip; s.proc = a.proc; s.clipT = a.clipT; s.age += dt; s.hitAge += dt; s.braceAge += dt; s.contract = c; s.phase = phase;
+    for (let i = 0; i < 8; i += 2) this.spring(s.force, i, dt, i === 4 ? 28 : 20);
+    for (let i = 0; i < this.channels.length; i++) { this.spring(s.carry, i * 2, dt, 28); if (!special) p[this.channels[i]] += s.carry[i * 2]; }
+    s.load.fill(0);
+    if (!special) {
+      // Receive from the posture the blow interrupted, then let the authored recovery take over.
+      const h = Math.max(0, 1 - s.hitAge / 0.16); if (h > 0) lerpPose(p, s.hitPose, h * h * 0.75, p);
+      p.cLean += clamp(s.force[0] * k, -0.25, 0.25); p.roll += clamp(s.force[2] * k, -0.22, 0.22);
+      p.hdP += clamp(s.force[4] * k, -0.22, 0.22); p.hy += clamp(s.force[6] * k, -0.1, 0);
+      for (let i = 0; i < this.channels.length; i++) s.loadBase[i] = p[this.channels[i]];
+      // The incoming running speed loads the supporting leg. This is visual only: the lunge never changes.
+      if (c && e.onGround) {
+        const t = phase, drive = Math.sin(Math.PI * clamp01(t / Math.max(0.06, c.release))), v = Math.hypot(e.vx, e.vz);
+        const load = Math.min(1, v / 9) * drive * c.weight * k;
+        p.hy -= 0.045 * load; p.lean += 0.075 * load; p.cLean -= 0.025 * load;
+        const side = (-(e.vx || 0) * Math.cos(e.yaw) + (e.vz || 0) * Math.sin(e.yaw)) / 9;
+        p.roll += clamp(side, -1, 1) * drive * 0.05 * k;
+      }
+    }
+    s.support = 0;
+    if (s.foot && c && e.onGround && !special) {
+      const t = phase, F = s.foot, sc = e.scale || 1, dx = s.anchor.x - e.x, dz = s.anchor.z - e.z, sn = Math.sin(e.yaw), cs = Math.cos(e.yaw);
+      const x = (-dx * cs + dz * sn) / sc, z = (dx * sn + dz * cs) / sc, y = (s.anchor.y - e.y) / sc;
+      const d = Math.hypot(x - raw['f' + F + 'x'], z - raw['f' + F + 'z']);
+      const w = Math.min(1, s.age / 0.025) * clamp01((c.release - t) / 0.08) * clamp01((c.reach + 0.12 - d) / 0.12);
+      if (Math.abs(y) < 0.2 && raw['f' + F + 'y'] < 0.15) {
+        p['f' + F + 'x'] = lerp(p['f' + F + 'x'], x, w); p['f' + F + 'z'] = lerp(p['f' + F + 'z'], z, w);
+        p['f' + F + 'y'] = lerp(p['f' + F + 'y'], y, w); p['f' + F + 'a'] = lerp(p['f' + F + 'a'], wrapAngle(s.footYaw - e.yaw), w);
+        p.hx += clamp(x - p.hx, -0.18, 0.18) * 0.18 * w; s.support = w;
+      }
+    }
+    // Only support/load offsets carry between actions. A force already has its own spring: carrying it too doubles the hit.
+    if (!special) for (let i = 0; i < this.channels.length; i++) s.load[i] = p[this.channels[i]] - s.loadBase[i];
+    solveRig(e, s.joints, p, s.work);
+    // Near authored contact, compensate the arm for the body's new support. The steel keeps its authored destination.
+    s.contactError = 0;
+    if (c && Math.abs(phase - c.contact) < 0.055 && !special) {
+      const w = 1 - Math.abs(phase - c.contact) / 0.055, J = s.joints, goal = e.J.haR, sc = e.scale || 1;
+      const dx = (goal.x - J.neck.x) / sc, dz = (goal.z - J.neck.z) / sc;
+      const f = dx * J.cF.x + dz * J.cF.z, r = dx * J.cRt.x + dz * J.cRt.z;
+      p.rR = lerp(p.rR, Math.hypot(f, r), w); p.aR += wrapAngle(Math.atan2(r, f) - p.aR) * w;
+      p.yR = lerp(p.yR, (goal.y - J.neck.y) / sc, w);
+      p.bY -= ((p.yaw + p.cYaw) - (raw.yaw + raw.cYaw)) * w;
+      solveRig(e, J, p, s.work); s.contactError = J.haR.distanceTo(goal);
+    }
+    s.maxCorrection = Math.max(s.maxCorrection, s.joints.hip.distanceTo(e.J.hip));
+    s.x = e.x; s.y = e.y; s.z = e.z; s.began = true;
+  },
+  draw(e, fn) {
+    const s = e.embodied; if (!this.on(e) || !s || !s.active || s.rev !== this.rev) return fn.call(e);
+    const j = e.J, p = e.anim.pose; e.J = s.joints; e.anim.pose = s.pose;
+    try { return fn.call(e); } finally { e.J = j; e.anim.pose = p; }
+  },
+};
+for (const name of ['slash1', 'slash2', 'slash3', 'thrust', 'vKnife', 'vThrustLong', 'vPause', 'vImpale', 'hPointBlank']) Embodied.intent(name);
+Embodied.intent('hKick', 'L', 1.25);
+for (const name of ['H', 'S', 'T', 'BSLAM', 'BSWEEP']) Embodied.intent(E_CLIPS[name], 'auto', name[0] === 'B' ? 1.3 : 0.8);
+
+// A bounded score of simultaneous contacts. This composes the optional accents; it never drops an existing tell or parry.
+const ImpactScore = {
+  pool: Array.from({ length: 24 }, () => ({ active: false })), serial: 0, clock: 0, quietUntil: 0, soundsAt: -9,
+  seed: 234,
+  random() { let s = ImpactScore.seed = (ImpactScore.seed + 0x6d2b79f5) | 0; s = Math.imul(s ^ s >>> 15, 1 | s); s ^= s + Math.imul(s ^ s >>> 7, 61 | s); return ((s ^ s >>> 14) >>> 0) / 4294967296; },
+  stats: { received: 0, shown: 0, merged: 0, sounds: 0 },
+  reset() { for (const e of this.pool) e.active = false; this.serial = 0; this.clock = 0; this.quietUntil = 0; this.soundsAt = -9; for (const k in this.stats) this.stats[k] = 0; },
+  emit(kind, x, y, z, dx, dy, dz, weight = 1, material = 'stone', remote = false) {
+    if (Variant.is('embodiedImpact', 'A') || ![x, y, z, dx, dy, dz, weight].every(Number.isFinite)) return;
+    const priority = kind === 'parry' ? 5 : kind === 'hit' ? 3 : 1, dist = Math.hypot(x - Player.x, z - Player.z);
+    if (dist > 32) return;
+    const score = priority * 10 + Math.min(weight, 5) - dist * 0.2;
+    // Pellets in one chest and chips at one contact are one accent, not four stacked flashes.
+    for (const e of this.pool) if (e.active && kind !== 'parry' && e.kind === kind && e.material === material && e.remote === remote && Math.hypot(e.x - x, e.y - y, e.z - z) < 0.45) {
+      e.weight = Math.min(5, e.weight + weight * 0.35); e.score = Math.max(e.score, score); this.stats.received++; this.stats.merged++; return;
+    }
+    let slot = null;
+    for (const e of this.pool) { if (!e.active) { slot = e; break; } if (!slot || e.score < slot.score) slot = e; }
+    if (slot.active && slot.score > score) return;
+    const l = Math.hypot(dx, dy, dz) || 1;
+    Object.assign(slot, { active: true, kind, x, y, z, dx: dx / l, dy: dy / l, dz: dz / l, weight: clamp(weight, 0.1, 5), material, score, remote, id: ++this.serial });
+    this.stats.received++; if (kind === 'parry') this.quietUntil = this.clock + 0.14;
+  },
+  flush(dt) {
+    this.clock += Math.max(0, dt);
+    if (Variant.is('embodiedImpact', 'A')) { for (const e of this.pool) e.active = false; return; }
+    for (let i = 0; i < 4; i++) {
+      let e = null; for (const q of this.pool) if (q.active && (!e || q.score > e.score || (q.score === e.score && q.id < e.id))) e = q;
+      if (!e) break; e.active = false;
+      if (!e.remote && e.kind !== 'debris' && Net.connected) Net.send('ev', { t: 'embImpact', k: e.kind, p: [e.x, e.y, e.z], d: [e.dx, e.dy, e.dz], w: e.weight });
+      // A synchronous cosmetic stream, like Sound's bake scope. Existing gun flourishes share Math.random and feed the
+      // muzzle: consuming their dice changed two combat fingerprints. Never hold this scope across a timer or an await.
+      const random = Math.random; this.seed = e.id; Math.random = this.random; Net.muted++;
+      try {
+        const scale = clamp(Settings.get('motionFx'), 0, 1.5), k = Math.sqrt(e.weight) * scale;
+        if (k > 0) {
+          if (e.kind === 'debris') {
+            FX.dust(e.x, e.y + 0.03, e.z, Math.ceil(2 * k), { dir: [e.dx, e.dz], speed: 0.5 + k, size: [0.06, 0.18] });
+            if (e.material === 'metal') FX.spark(e.x, e.y + 0.03, e.z, e.dx * 2, 1, e.dz * 2, { color: '#ffb070', life: 0.12, width: 0.015, len: 0.05 });
+          } else {
+            FX.impactLines(e.x, e.y, e.z, { n: Math.ceil(3 * k), dir: [e.dx, e.dy, e.dz], spread: 0.32, len: [0.15, 0.55 + k * 0.2], color: '#ffbd75', life: 0.1, width: 0.018 });
+          }
+        }
+        // One existing, trimmed material voice per 90 ms; a local parry reserves the foreground first.
+        if (e.kind === 'debris' && this.clock >= this.quietUntil && this.clock - this.soundsAt >= 0.09) {
+          Sound.say('chip_' + (MaterialMotion.materials[e.material] ? e.material : 'stone'), { pan: panOf(e.x, e.z) }); this.soundsAt = this.clock; this.stats.sounds++;
+        }
+      } finally { Net.muted--; Math.random = random; }
+      this.stats.shown++;
+    }
+    for (const e of this.pool) if (e.active) { e.active = false; this.stats.merged++; }
+  },
+  receive(m) {
+    if (!m || !['hit', 'parry'].includes(m.k) || !Array.isArray(m.p) || !Array.isArray(m.d) || m.p.length !== 3 || m.d.length !== 3) return;
+    this.emit(m.k, ...m.p, ...m.d, m.w, 'stone', true);
+  },
+};
+
+// Cosmetic rubble only. Collision, support destruction and propelled props keep their gameplay rules on both peers.
+const MaterialMotion = {
+  materials: { wood: [0.18, 0.5, 12], clay: [0.12, 0.7, 16], metal: [0.46, 0.24, 6], tile: [0.25, 0.38, 10], stone: [0.16, 0.72, 18] },
+  euler: new THREE.Euler(), q: new THREE.Quaternion(), axis: new V3(), target: new THREE.Quaternion(), up: new V3(),
+  origin: new Float64Array(3), delta: new Float64Array(3), extent: new Float64Array(3),
+  walls(c, x, y, z, m) {
+    const O = this.origin, D = this.delta, E = this.extent, q = c.q;
+    O[0] = x; O[1] = y; O[2] = z; D[0] = c.x - x; D[1] = c.y - y; D[2] = c.z - z;
+    E[0] = (Math.abs(1 - 2 * (q.y * q.y + q.z * q.z)) * c.s[0] + Math.abs(2 * (q.x * q.y - q.w * q.z)) * c.s[1] + Math.abs(2 * (q.x * q.z + q.w * q.y)) * c.s[2]) * 0.5;
+    E[1] = (Math.abs(2 * (q.x * q.y + q.w * q.z)) * c.s[0] + Math.abs(1 - 2 * (q.x * q.x + q.z * q.z)) * c.s[1] + Math.abs(2 * (q.y * q.z - q.w * q.x)) * c.s[2]) * 0.5;
+    E[2] = (Math.abs(2 * (q.x * q.z - q.w * q.y)) * c.s[0] + Math.abs(2 * (q.y * q.z + q.w * q.x)) * c.s[1] + Math.abs(1 - 2 * (q.x * q.x + q.y * q.y)) * c.s[2]) * 0.5;
+    let first = 2, axis = -1, normal = 0;
+    const loCell = Math.floor((Math.min(z, c.z) - E[2]) / 8), hiCell = Math.floor((Math.max(z, c.z) + E[2]) / 8);
+    for (let cell = loCell; cell <= hiCell; cell++) for (const b of World.near(cell * 8 + 4)) {
+      if (b.off) continue; let enter = -Infinity, exit = Infinity, ax = -1;
+      for (let i = 0; i < 3; i++) {
+        const lo = (i === 0 ? b.x0 : i === 1 ? b.y0 : b.z0) - E[i], hi = (i === 0 ? b.x1 : i === 1 ? b.y1 : b.z1) + E[i];
+        if (Math.abs(D[i]) < 1e-9) { if (O[i] < lo || O[i] > hi) { exit = -Infinity; break; } continue; }
+        let a = (lo - O[i]) / D[i], d = (hi - O[i]) / D[i]; if (a > d) { const t = a; a = d; d = t; }
+        if (a > enter) { enter = a; ax = i; } exit = Math.min(exit, d);
+      }
+      // Floor/roof support is resolved below. Pieces born inside a prop are allowed to leave it.
+      if (enter >= 0 && enter <= 1 && enter <= exit && enter < first && ax !== 1) { first = enter; axis = ax; normal = -Math.sign(D[ax]); }
+    }
+    if (axis < 0) return;
+    c.x = x + D[0] * first; c.y = y + D[1] * first; c.z = z + D[2] * first;
+    const key = axis === 0 ? 'vx' : 'vz', speed = Math.abs(c[key]); c[key] *= -m[0];
+    if (axis === 0) { c.x += normal * 0.002; c.vz *= 1 - m[1] * 0.3; } else { c.z += normal * 0.002; c.vx *= 1 - m[1] * 0.3; }
+    for (let i = 0; i < 3; i++) c.w[i] *= 0.75;
+    if (speed > 1.8 && c.age - (c.contactAt ?? -9) > 0.07) {
+      c.contactAt = c.age; ImpactScore.emit('debris', c.x, c.y, c.z, axis === 0 ? normal : 0, 0.15, axis === 2 ? normal : 0, Math.min(2, speed / 6), c.material || 'stone');
+    }
+  },
+  tick(c, dt) {
+    const m = this.materials[c.material] || this.materials.stone;
+    c.age = (c.age || 0) + dt;
+    // Substeps keep a fast fragment from skipping a narrow roof. No simulation random draws here.
+    const steps = Math.min(8, Math.max(1, Math.ceil(Math.hypot(c.vx, c.vy, c.vz) * dt / 0.18))), h = dt / steps;
+    for (let i = 0; i < steps; i++) {
+      const oldX = c.x, oldY = c.y, oldZ = c.z, vin = c.vy; c.vy -= 24 * h; c.x += c.vx * h; c.y += c.vy * h; c.z += c.vz * h;
+      this.euler.set(c.w[0] * h, c.w[1] * h, c.w[2] * h); this.q.setFromEuler(this.euler); c.q.premultiply(this.q).normalize();
+      const a = c.q, xx = a.x * a.x, zz = a.z * a.z;
+      const extent = (Math.abs(2 * (a.x * a.y + a.w * a.z)) * c.s[0] + Math.abs(1 - 2 * (xx + zz)) * c.s[1] + Math.abs(2 * (a.y * a.z - a.w * a.x)) * c.s[2]) * 0.5;
+      this.walls(c, oldX, oldY, oldZ, m);
+      const gy = World.groundAt(c.x, c.z, oldY - extent + 0.06), floor = (Number.isFinite(gy) ? gy : -60) + extent;
+      if (c.y <= floor) {
+        c.y = floor; const speed = Math.hypot(c.vx, c.vz), impact = Math.max(0, -vin);
+        if (impact > 1.8 && c.age - (c.contactAt || -9) > 0.07) { c.contactAt = c.age; ImpactScore.emit('debris', c.x, floor - extent, c.z, c.vx, 0.15, c.vz, Math.min(2, impact / 6), c.material || 'stone'); }
+        c.vy = impact > 1.5 ? Math.max(0, -c.vy * m[0]) : 0;
+        const ns = Math.max(0, speed - m[1] * (impact + 24 * h)); if (speed) { c.vx *= ns / speed; c.vz *= ns / speed; }
+        const damp = Math.exp(-m[2] * h); for (let n = 0; n < 3; n++) c.w[n] *= damp;
+        if (c.vy < 0.55 && ns < 0.45) {
+          // Find the nearest face and settle onto it, instead of freezing a corner in mid-air.
+          let best = 0; for (let n = 0; n < 3; n++) { this.axis.set(n === 0 ? 1 : 0, n === 1 ? 1 : 0, n === 2 ? 1 : 0).applyQuaternion(c.q); if (Math.abs(this.axis.y) > best) { best = Math.abs(this.axis.y); this.up.copy(this.axis).multiplyScalar(this.axis.y < 0 ? -1 : 1); } }
+          this.target.setFromUnitVectors(this.up, _U).multiply(c.q); c.q.slerp(this.target, 1 - Math.exp(-16 * h));
+          if (best > 0.9995) { c.q.copy(this.target); const q = c.q; c.y = (Number.isFinite(gy) ? gy : -60) + (Math.abs(2 * (q.x * q.y + q.w * q.z)) * c.s[0] + Math.abs(1 - 2 * (q.x * q.x + q.z * q.z)) * c.s[1] + Math.abs(2 * (q.y * q.z - q.w * q.x)) * c.s[2]) * 0.5; c.rest = true; c.vx = c.vy = c.vz = 0; c.w[0] = c.w[1] = c.w[2] = 0; }
+        }
+      }
+    }
+    if (c.age > 12 || c.y < -80) c.rest = true;
+  },
+};
+
+// Narrow integration points. No patches to the approved clips or their evaluator.
+{
+  const animate = Player.animate, render = Player.render, eAnimate = Enemy.prototype.animate, eRender = Enemy.prototype.render, springHit = Enemy.prototype.hitSpring;
+  Player.animate = function (dt) { animate.call(this, dt); Embodied.step(this, dt); };
+  Player.render = function () { return Embodied.draw(this, render); };
+  Enemy.prototype.animate = function (dt) { eAnimate.call(this, dt); if (!this.remote) Embodied.step(this, dt); };
+  Enemy.prototype.render = function () { return Embodied.draw(this, eRender); };
+  Enemy.prototype.hitSpring = function (h, x, z) {
+    // Keep the original gameplay joints too: a caster's projectile origin reads them after a hit.
+    const r = springHit.call(this, h, x, z);
+    Embodied.receive(this, x, z, h.power || 1, ((h.y ?? this.y + this.h * 0.65) - this.y) / this.h); return r;
+  };
+  const answer = Combat.answer;
+  Combat.answer = function (s, carried) {
+    const result = answer.call(this, s, carried);
+    Embodied.receive(Player, s.x - s.fx, s.z - s.fz, s.weight === 'heavy' ? 2.5 : 1, 0.65, true);
+    ImpactScore.emit('parry', s.x, s.y, s.z, s.x - s.fx, s.y - s.fy, s.z - s.fz, s.weight === 'heavy' ? 2 : 1);
+    return result;
+  };
+  const hurt = Player.takeHit, blast = Gun.blast;
+  Player.takeHit = function (s) {
+    const hp = this.hp, over = this.over, r = hurt.call(this, s);
+    if (this.hp < hp || this.over < over) Embodied.receive(this, this.x - s.fx, this.z - s.fz, s.weight === 'heavy' ? 2.5 : 1, 0.65);
+    return r;
+  };
+  Gun.blast = function (P, form, breaker, damage, shells = 0) {
+    const r = blast.call(this, P, form, breaker, damage, shells);
+    Embodied.receive(P, -Math.sin(P.yaw), -Math.cos(P.yaw), 0.8 + Math.min(1.5, Math.sqrt(shells || 1) * 0.4), 0.65, true); return r;
+  };
+  const takeHit = Enemy.prototype.takeHit;
+  Enemy.prototype.takeHit = function (h) {
+    const hp = this.hp; const result = takeHit.call(this, h);
+    if (!this.remote && this.hp < hp) ImpactScore.emit('hit', this.x, h.y ?? this.y + this.h * 0.6, this.z, h.dir ? h.dir[0] : 0, 0.15, h.dir ? h.dir[1] : 1, h.power || 1);
+    return result;
+  };
+  const realTick = FX.realTick, reset = FX.reset;
+  FX.realTick = function (dt) { const r = realTick.call(this, dt); ImpactScore.flush(dt); return r; };
+  FX.reset = function (...a) { Embodied.reset(); return reset.apply(this, a); };
+}
+
 // ── js/cutscene.js ──
 // ─── Counterstance 3D · cutscenes (a test, 2026-10-01) ──────────────────────
 // The user: "I also want to test making cutscenes, for example the prologue of the game, I am very curious how that'd come out."
@@ -26995,7 +27302,7 @@ const Viewer = {
 // ── js/news.js ──
 // ─── Counterstance 3D · what's new: generated by dev/tools/news.mjs from docs/TO_TEST.md and git (never by hand) ───
 
-const NEWS = {"id":"nnzhdh","build":{"hash":"1e0be1d","date":"2026-10-12","n":406},"sections":[{"title":"The reviews' fixes: What's New closes, an honest F3, a build id","date":"2026-10-12","how":"","items":["**What's New:** Got it closes it. It used to stay over the game until a reload.","**F3:** the frame line is the real interval between frames now, and stalls over 50 ms are counted. On the phone (Settings → HUD → performance overlay) play a few waves as each hero and read the p95 and the stall count: that is the number CS-139 wants.","**The build:** the title's foot and the F3 overlay show an id like `r404 9990042` (the commit before the one you're playing); a saved moment carries it, so an old moment says which code it came from."],"go":""},{"title":"The settings cleaned up, the skip made instant","date":"2026-10-12","how":"","items":["**Hero:** the title has a `hero` row (Enter switches Vee ↔ Clyde, remembered); Settings → Play as Clyde is gone. Arcade, Explore, the Playground start as the one picked (V in the Playground still switches).","**The HUD:** only the implant now (readouts, status line and classic deleted). Fight a few waves as each hero: nothing should look different.","**Settings → Performance:** Cloth that moves, Render resolution, Cached sounds, the performance overlay, together. The Poses rows are gone.","**Skip the intro** (or any key on a later visit): the menu is there the moment the cut ends, no typing."],"go":""},{"title":"Save a moment, and what's new","date":"2026-10-12","how":"Any fight: press **`** (the key left of 1) or Pause → **Save this moment**, say what happened, Enter. The fight so far is saved as a file (Downloads; on the iPhone, the share sheet: AirDrop it to the Mac), and I replay it exactly.","items":["**Mid-fight, something feels wrong:** press `, type a line, Enter. Did it get in your way? Is ` easy to reach, or should it be another key?","**On the iPhone:** Pause → Save this moment: does the share sheet come up, and does AirDrop to the Mac work?","**Watch it again:** Pause → **Watch the last 10 seconds** (or Watch a moment file). Space plays, `,` `.` step a frame, `[` `]` the speed, C a free camera (drag, wheel), H the HUD, R records a clip, Esc goes back into your fight exactly where you left it. Does stepping through a parry show you what you wanted to see?","**This panel:** it opens the first time a new build loads, with what to try and a button straight there. Useful, or noise? (Settings → What's new at launch turns it off.)"],"go":"playground 10"},{"title":"The ink phrase on extreme moments","date":"2026-10-12","how":"Pause → **Try options → Ink phrase**: try Crackle, Crackle + ring and The whole phrase (Off is today's game).","items":["**A Counter's biggest hit:** a Release that collects 12+ Weight, or the Kagura, Thunderclap or Star charged to level 3+. Three frames break into black and colour, then the bright things ring through the Counter's colours. An event, or noise on top of what's already there?","**A dive from real height** (high enough to cost health), and Clyde's meteor the same. Does the break land with the ground?","**A jump or a sprint held past the ceiling** (her legs smoke / the rig arcs): no break, just the ring, the echo of you left behind and (sprint) dry-brush streaks. Can you still see where you're going?","**In co-op:** your partner's big moments show only the line and the echo on your screen. Right, or should their Counter break your screen too?"],"go":"try"},{"title":"The montage: New Game to the chapel doors","date":"2026-10-10","how":"Settings → **Story prologue** on (off by default until the whole first half hour is in), then New Game. Esc skips a memory. Play it once as each, and once in co-op.","items":["**The windows:** the fall over Tombaugh to one street; left and right pick a window, click goes in. Does choosing a window feel like choosing who you main?","**Birth:** the room and the pod (any key skips to your part), then you are the baby: grey, upside down, shaking, the boot log typing (one line says PLUTO REGIONAL). Find her face and hold it: does it right itself in a satisfying way? Too long, too short?","**First steps:** as Clyde, walk to her (too fast or too sharp and you sit down) and fall just short; as Vee, draw on the wall while he comes. Funny?","**6-8:** walk to your half of the machine and hold F; it dumps; a drone; run. The first run.","**14-15:** the robot in the scrapyard: the first parry. Does it land as a moment (the lights out, the laugh after)?","**18-19:** walking home: the hands; he trips, she catches him (as Vee, press F); back to back, the sky.","**The proposal and the wedding:** she kneels under LOVE TOWN (as Vee, F), he lifts and spins her (as Clyde, F); the aisle, \"I do\" (F), out of the doors, and Chapel Square at 23:57.","**The melody:** a music box, then piano, then strings, the same tune. A guide until your own tracks.","**What's missing on purpose:** the parents and the priest are stand-in bodies (QUESTIONS 155); the street, home and the oath come next."],"go":""},{"title":"The implant's life, and its sounds","date":"2026-10-10","how":"The implant HUD (since 2026-10-12 the only one). Each part has its own switch in Settings (HUD damage, HUD on the beat, Counters clear the HUD, UI sounds).","items":["**Damage:** drop under 40% health: the frames break, labels corrupt, the radar drops to NO SIGNAL now and then; your numbers stay readable. Heal: a scan repairs it.","**On the beat:** in a fight, the panel edges, the radar's sweep and the Weight cells keep the pulse's time. Subtle enough? Too much?","**A Counter:** the HUD slides off, its name types out; get hit during one and your health comes straight back; after, the panels return one by one.","**Death (solo or arcade):** the flatline, SIGNAL LOST, the log; retry reboots the HUD panel by panel.","**Co-op with your wife:** her panel under yours; stand close and the two heartbeats fall into step (LINKED); parry together for the pulse down the cable; when one of you is down, the other's HUD gets the static.","**The sounds:** menu moves and clicks (the old beep is gone); a Counter ready, a streak lost (Vee's steel, Clyde's gun), the flatline, the reboot. Too quiet, too loud, too much?","**Also redone:** the arcade's wave tally and boss bar, the control hints."],"go":"playground 10"},{"title":"Vee's motion pass: everything you settled in the info dump","date":"2026-10-09","how":"Turn it on: pause → Try options → Vee → **The motion pass** (off is today's). Play as Vee; the Playground's dojo is the easiest place.","items":["**New (2026-10-10):** the impale (dash or sprint, then attack); the string's branches (after the second cut: push forward + attack, pull back + attack, or wait a beat + attack); the reverse-grip flurry; zanshin at the string's end; the Flash only from the charged sprint. **Pick in Try options:** the dive (coil, stoop, kneel; each lands differently) and the sprint (bound, skim, glide); and the launch out of the backstep's blocks. Falls under ~20 m no longer windmill.","**Fixed after your first play (2026-10-09, night):** stand a minute sheathed: the hair (hands behind her head, elbows out), the stretch (arms up out at her sides), never a two-hand hold round nothing; run sheathed (the hilt comes to her belly, both hands on it); the dancer's Wall with a few dancers (no more sinking to the roof; low blows met with the blade hung down); cut, then stand (the blade held low and forward until it flips back). **The blade's length:** the string's knife and the long thrust and wheel: gold light running out as it grows, a pale ghost as it shrinks. Obvious enough? The chart of everything she does: https://claude.ai/artifact/AmLAtcF6iComHf7fPpothG","**The sword at her hip:** standing alone she sheathes after ~5 calm seconds (the blade up by her head a beat, then home with a click); an enemy near and it comes out reversed along her forearm (your wife's walk); cut and it's forward, then back along the forearm 1.6 s later. **R** puts it away or takes it out by hand. Does the reversed blade read from behind?","**Stand still for a minute, sheathed:** contrapposto and breath, then (16 s) leaning on the sword, (34 s) her hair, (52 s) a stretch, or once in ten her dance (your wife's). Hurt (under 30 HP) she leans on the sword and breathes hard.","**Walk and run in each grip:** a hand on the scabbard; running sheathed, both hands on the hilt; faster, she leans more and the arms reach back.","**The parry:** her blade meets each blow ACROSS the attacker's blade where it arrives, planted, turning only part of the way; it stays near where it met instead of resetting. From reverse grip she takes it on the reversed blade, then spins it into two hands; from the scabbard the draw is the parry. Try the dancer's Wall. Does it look like Tanjiro?","**The split:** a gunner's bullet met edge-on splits in two past her.","**The six-cut string:** draw, return, the knife flurry (the blade shrinks), the long thrust (it grows: 5.6 m), the long wheel (grows; at the end she lets it go and catches it), the fall.","**Throw b:** lock on (middle mouse) someone 8-16 m off and attack: she throws the blade into them, dashes to it, swings round them and kicks off. **Throw c:** press attack again during the last cut (the fall) and hold: the blade spins out 12 m and comes home.","**The air:** a long rise, a float, falling with the arms up; jump off something high (6 m+): her arms windmill (the warning; tap C to land sliding: she tucks). The air string after a launch: each cut steps her round them; C plunges and pins them.","**The slide:** a knee slide that drops in, lowers with speed, rises as it slows; the blade's tip drags sparks with its own sound.","**The dash:** a sprinter's drive and a glide; standing, tap Shift: the backstep; **hold Shift standing**: she sinks into the blocks, the roof cracks, let go and she bursts into the charged sprint.","**The charged jump:** Pitou's coil (a hand on the roof, the blade planted), the roof cracking; out of it, straight up like Superman.","**The dive's landing:** your wife's pose (a knee down, a fist on the roof, the blade upright beside her). (The flash may hide it: say if it does.)","**Also in today's game, a fix:** the plummet (C in the air string) had ended in the knees' stumble since 10-05, so its ground pop never ran; it lands as itself again."],"go":""},{"title":"The fight's sounds rebuilt, B's way","date":"2026-10-10","how":"Nothing to switch on: 19 more sounds are the new kind now (ready ~3 s after the game loads; until then the old ones play).","items":["**A fight with eight of them:** their swings coming at you, their reaction when you hit them, their blocks (higher each block in a row), the stagger when their guard breaks, the glint before they strike (it must still cut through), a body landing, your kills. Anything still beep-like?","**Moving:** steps (matched to today's, which are nearly silent: should you hear them?), jump, air jump, dash, wall kick and off the wall, a hard landing in the knees.","**Taking it:** your guard catching a blow, a refused parry, getting hurt (small and big), dying.","**The cutouts:** does the audio still drop out when a lot happens? (The new sounds make about 6× fewer audio nodes; if it still cuts out, a screen recording of it, like the screech, would pin it down.)"],"go":""},{"title":"The fight bed","date":"2026-10-09","how":"","items":["**The fight bed** (Try options → Fight bed: Low, then Full): a layer under the fight that rises with it. Does it make fights feel bigger, or muddy? Can you still hear every enemy's glint before it strikes? Try it in co-op too."],"go":""},{"title":"Clyde, only the shotgun now","date":"2026-10-09","how":"","items":["**Play Clyde as you did the shotgun build:** nothing should be different, except Try options is empty and the old gun kit can't be chosen.","**Run dry and press R:** the reload no longer jams on its own (it did every time); press again in the gold for the breaker shell."],"go":""},{"title":"Vee's charged sprint","date":"2026-10-09","how":"","items":["The one rush now (the sprinter's form). You said none of the new poses are great: from the play camera, with the references beside it, what's off: the push-off leg's reach, the arm swing's size, the lean, the head, the blade? One line per thing."],"go":""},{"title":"The parry's darkness per hero, the brute's kick, livelier chops","date":"2026-10-08","how":"","items":["**Settings → Vee's / Clyde's parry darkness:** Clyde none, Vee 50% to start. Can you read his parries now? Where do you want Vee's?","**The brute's sweep:** Clyde meets it with a big push-kick and shoves him back; the slam from above still takes the arm.","**A dancer's flurry:** his body in each chop now (the sink, the turn, the arm whipping past and springing back). Cooler?"],"go":""}],"commits":[{"date":"2026-10-12","s":"The descent, a previs: one move from orbit to Pod Row's two windows, the year rolling back to 7735-09-14"},{"date":"2026-10-12","s":"The replay theatre: the last 10 seconds watched again, any speed, frame by frame, a free camera, then back in the fight"},{"date":"2026-10-12","s":"Tombaugh: the Lower Ring a loop over the bay; low gravity outside the domes"},{"date":"2026-10-12","s":"The old sounds back as the default; the choice moves to Try options → Sounds (Classic, New, Deep kit); Settings opens first"},{"date":"2026-10-12","s":"Tombaugh, section 3: a town to move and fight in; the moves' numbers turned into the town's, a card per district"},{"date":"2026-10-12","s":"The fight's sounds re-matched to the ones they replaced, behind Try options → \"Sound levels\" (today's, the default; fixed)"},{"date":"2026-10-12","s":"Trailer recorder repaired for today's game (CS-144): the deep kit recorded, not the classic sounds; the Mac's hardware encoder"},{"date":"2026-10-12","s":"Settings cleaned up: one HUD (the implant), the hero a title row, the pose experiments gone, a Performance group; a skip shows the menu at once"},{"date":"2026-10-12","s":"The moment: ` saves the fight so far with a note, replayed exactly; what's new at launch"},{"date":"2026-10-12","s":"The game goes quiet when its window isn't focused: agents' browser panes no longer play the rain and the parries into the user's headphones"},{"date":"2026-10-12","s":"Tombaugh, section 2, the town: the plan, its walking times checked against the story's clock; the shore rebuilt from it with the gate colossal"},{"date":"2026-10-12","s":"Headless runs are muted: the dev browser no longer plays the game's rain through the user's headphones"},{"date":"2026-10-12","s":"dev/scenarios/meteor-cost.js: a big landing's cost from the dive's start to six seconds after, by system, first run beside second"},{"date":"2026-10-12","s":"Tombaugh's shore, seen: a true-scale blockout of section 1's proposals, four views headless"},{"date":"2026-10-12","s":"Tombaugh's map, section 1, the land: the real Pluto round the heart's western shore, and the town's shapes proposed on it"},{"date":"2026-10-12","s":"Born the same night: Clyde and Vee on 7735-09-14, across one street (Vee 02:51, Clyde 03:12); Tombaugh's babies in belly pods"},{"date":"2026-10-12","s":"The masking check's phone numbers become information, not flags; Q154 and Q157 answered"},{"date":"2026-10-12","s":"Can you hear it: a masking check over a busy fight, a phone speaker model and a contact sheet of every sound; the Lab's renders now hear a sound's start"},{"date":"2026-10-12","s":"push"},{"date":"2026-10-12","s":"The title plays through unskipped the first time, skippable from the next visit; the board from the top: the title and the two windows"},{"date":"2026-10-12","s":"The story first, in the rules: rule 6 bends for a better story in the story's scenes"},{"date":"2026-10-12","s":"The ink phrase on extreme moments, behind a flag: break, ring, wire, echo"},{"date":"2026-10-12","s":"A playable movie, the story first: the cold open rejected"},{"date":"2026-10-12","s":"dev/tools/styles.mjs: the looks a flashback could take, one frame of each memory in five, and the drawing growing up"},{"date":"2026-10-12","s":"dev/tools/board.mjs: a storyboard sheet from the game's own frames, laid out as an anime board; the first, Birth as built"},{"date":"2026-10-12","s":"RESEARCH: cutscene craft (FF7 Remake, Expedition 33, The Last of Us) and children's bodies by age, the full report in docs/refs/cutscenes.md"},{"date":"2026-10-12","s":"Vee's marks picked: the bus on her chest, the hearts on her belly, always on; the other four and both Try options rows deleted"}]};
+const NEWS = {"id":"1v8lini","build":{"hash":"43cd409","date":"2026-10-12","n":410},"sections":[{"title":"Embodied combat — experimental branch only","date":"2026-10-13","how":"Use the build from `codex/embodied-combat` on both machines. Pause → **Try options → Both**; all three rows start at **Today's**. The scope and measured evidence are in `docs/EMBODIED_COMBAT.md`. This is a playable foundation; the larger feature set is unfinished and must not auto-merge into main.","items":["**Body and contact → Grounded**, then **Elastic**: running into a cut, chaining cuts, taking a hit, parrying, Clyde's shotgun and boot. Does the body carry the force, or feel held back? Compare Today's immediately.","**Impact composition → Directed:** a parry during several hits and breaking props. Does the direction read better, and can the steel still lead the sound?","**Rubble contacts → By material:** break wood, pots, vents, tiles and pillars. Metal should rebound farther; stone should grip; pieces should settle onto faces and bounce off walls.","**Co-op:** the partner's body/reactions, simultaneous parries, restarted fight and hero switch. **Phone:** ordinary play and a busy rubble scene. These still need human play."],"go":""},{"title":"The reviews' fixes: What's New closes, an honest F3, a build id","date":"2026-10-12","how":"","items":["**What's New:** Got it closes it. It used to stay over the game until a reload.","**F3:** the frame line is the real interval between frames now, and stalls over 50 ms are counted. On the phone (Settings → HUD → performance overlay) play a few waves as each hero and read the p95 and the stall count: that is the number CS-139 wants.","**The build:** the title's foot and the F3 overlay show an id like `r404 9990042` (the commit before the one you're playing); a saved moment carries it, so an old moment says which code it came from."],"go":""},{"title":"The settings cleaned up, the skip made instant","date":"2026-10-12","how":"","items":["**Hero:** the title has a `hero` row (Enter switches Vee ↔ Clyde, remembered); Settings → Play as Clyde is gone. Arcade, Explore, the Playground start as the one picked (V in the Playground still switches).","**The HUD:** only the implant now (readouts, status line and classic deleted). Fight a few waves as each hero: nothing should look different.","**Settings → Performance:** Cloth that moves, Render resolution, Cached sounds, the performance overlay, together. The Poses rows are gone.","**Skip the intro** (or any key on a later visit): the menu is there the moment the cut ends, no typing."],"go":""},{"title":"Save a moment, and what's new","date":"2026-10-12","how":"Any fight: press **`** (the key left of 1) or Pause → **Save this moment**, say what happened, Enter. The fight so far is saved as a file (Downloads; on the iPhone, the share sheet: AirDrop it to the Mac), and I replay it exactly.","items":["**Mid-fight, something feels wrong:** press `, type a line, Enter. Did it get in your way? Is ` easy to reach, or should it be another key?","**On the iPhone:** Pause → Save this moment: does the share sheet come up, and does AirDrop to the Mac work?","**Watch it again:** Pause → **Watch the last 10 seconds** (or Watch a moment file). Space plays, `,` `.` step a frame, `[` `]` the speed, C a free camera (drag, wheel), H the HUD, R records a clip, Esc goes back into your fight exactly where you left it. Does stepping through a parry show you what you wanted to see?","**This panel:** it opens the first time a new build loads, with what to try and a button straight there. Useful, or noise? (Settings → What's new at launch turns it off.)"],"go":"playground 10"},{"title":"The ink phrase on extreme moments","date":"2026-10-12","how":"Pause → **Try options → Ink phrase**: try Crackle, Crackle + ring and The whole phrase (Off is today's game).","items":["**A Counter's biggest hit:** a Release that collects 12+ Weight, or the Kagura, Thunderclap or Star charged to level 3+. Three frames break into black and colour, then the bright things ring through the Counter's colours. An event, or noise on top of what's already there?","**A dive from real height** (high enough to cost health), and Clyde's meteor the same. Does the break land with the ground?","**A jump or a sprint held past the ceiling** (her legs smoke / the rig arcs): no break, just the ring, the echo of you left behind and (sprint) dry-brush streaks. Can you still see where you're going?","**In co-op:** your partner's big moments show only the line and the echo on your screen. Right, or should their Counter break your screen too?"],"go":"try"},{"title":"The montage: New Game to the chapel doors","date":"2026-10-10","how":"Settings → **Story prologue** on (off by default until the whole first half hour is in), then New Game. Esc skips a memory. Play it once as each, and once in co-op.","items":["**The windows:** the fall over Tombaugh to one street; left and right pick a window, click goes in. Does choosing a window feel like choosing who you main?","**Birth:** the room and the pod (any key skips to your part), then you are the baby: grey, upside down, shaking, the boot log typing (one line says PLUTO REGIONAL). Find her face and hold it: does it right itself in a satisfying way? Too long, too short?","**First steps:** as Clyde, walk to her (too fast or too sharp and you sit down) and fall just short; as Vee, draw on the wall while he comes. Funny?","**6-8:** walk to your half of the machine and hold F; it dumps; a drone; run. The first run.","**14-15:** the robot in the scrapyard: the first parry. Does it land as a moment (the lights out, the laugh after)?","**18-19:** walking home: the hands; he trips, she catches him (as Vee, press F); back to back, the sky.","**The proposal and the wedding:** she kneels under LOVE TOWN (as Vee, F), he lifts and spins her (as Clyde, F); the aisle, \"I do\" (F), out of the doors, and Chapel Square at 23:57.","**The melody:** a music box, then piano, then strings, the same tune. A guide until your own tracks.","**What's missing on purpose:** the parents and the priest are stand-in bodies (QUESTIONS 155); the street, home and the oath come next."],"go":""},{"title":"The implant's life, and its sounds","date":"2026-10-10","how":"The implant HUD (since 2026-10-12 the only one). Each part has its own switch in Settings (HUD damage, HUD on the beat, Counters clear the HUD, UI sounds).","items":["**Damage:** drop under 40% health: the frames break, labels corrupt, the radar drops to NO SIGNAL now and then; your numbers stay readable. Heal: a scan repairs it.","**On the beat:** in a fight, the panel edges, the radar's sweep and the Weight cells keep the pulse's time. Subtle enough? Too much?","**A Counter:** the HUD slides off, its name types out; get hit during one and your health comes straight back; after, the panels return one by one.","**Death (solo or arcade):** the flatline, SIGNAL LOST, the log; retry reboots the HUD panel by panel.","**Co-op with your wife:** her panel under yours; stand close and the two heartbeats fall into step (LINKED); parry together for the pulse down the cable; when one of you is down, the other's HUD gets the static.","**The sounds:** menu moves and clicks (the old beep is gone); a Counter ready, a streak lost (Vee's steel, Clyde's gun), the flatline, the reboot. Too quiet, too loud, too much?","**Also redone:** the arcade's wave tally and boss bar, the control hints."],"go":"playground 10"},{"title":"Vee's motion pass: everything you settled in the info dump","date":"2026-10-09","how":"Turn it on: pause → Try options → Vee → **The motion pass** (off is today's). Play as Vee; the Playground's dojo is the easiest place.","items":["**New (2026-10-10):** the impale (dash or sprint, then attack); the string's branches (after the second cut: push forward + attack, pull back + attack, or wait a beat + attack); the reverse-grip flurry; zanshin at the string's end; the Flash only from the charged sprint. **Pick in Try options:** the dive (coil, stoop, kneel; each lands differently) and the sprint (bound, skim, glide); and the launch out of the backstep's blocks. Falls under ~20 m no longer windmill.","**Fixed after your first play (2026-10-09, night):** stand a minute sheathed: the hair (hands behind her head, elbows out), the stretch (arms up out at her sides), never a two-hand hold round nothing; run sheathed (the hilt comes to her belly, both hands on it); the dancer's Wall with a few dancers (no more sinking to the roof; low blows met with the blade hung down); cut, then stand (the blade held low and forward until it flips back). **The blade's length:** the string's knife and the long thrust and wheel: gold light running out as it grows, a pale ghost as it shrinks. Obvious enough? The chart of everything she does: https://claude.ai/artifact/AmLAtcF6iComHf7fPpothG","**The sword at her hip:** standing alone she sheathes after ~5 calm seconds (the blade up by her head a beat, then home with a click); an enemy near and it comes out reversed along her forearm (your wife's walk); cut and it's forward, then back along the forearm 1.6 s later. **R** puts it away or takes it out by hand. Does the reversed blade read from behind?","**Stand still for a minute, sheathed:** contrapposto and breath, then (16 s) leaning on the sword, (34 s) her hair, (52 s) a stretch, or once in ten her dance (your wife's). Hurt (under 30 HP) she leans on the sword and breathes hard.","**Walk and run in each grip:** a hand on the scabbard; running sheathed, both hands on the hilt; faster, she leans more and the arms reach back.","**The parry:** her blade meets each blow ACROSS the attacker's blade where it arrives, planted, turning only part of the way; it stays near where it met instead of resetting. From reverse grip she takes it on the reversed blade, then spins it into two hands; from the scabbard the draw is the parry. Try the dancer's Wall. Does it look like Tanjiro?","**The split:** a gunner's bullet met edge-on splits in two past her.","**The six-cut string:** draw, return, the knife flurry (the blade shrinks), the long thrust (it grows: 5.6 m), the long wheel (grows; at the end she lets it go and catches it), the fall.","**Throw b:** lock on (middle mouse) someone 8-16 m off and attack: she throws the blade into them, dashes to it, swings round them and kicks off. **Throw c:** press attack again during the last cut (the fall) and hold: the blade spins out 12 m and comes home.","**The air:** a long rise, a float, falling with the arms up; jump off something high (6 m+): her arms windmill (the warning; tap C to land sliding: she tucks). The air string after a launch: each cut steps her round them; C plunges and pins them.","**The slide:** a knee slide that drops in, lowers with speed, rises as it slows; the blade's tip drags sparks with its own sound.","**The dash:** a sprinter's drive and a glide; standing, tap Shift: the backstep; **hold Shift standing**: she sinks into the blocks, the roof cracks, let go and she bursts into the charged sprint.","**The charged jump:** Pitou's coil (a hand on the roof, the blade planted), the roof cracking; out of it, straight up like Superman.","**The dive's landing:** your wife's pose (a knee down, a fist on the roof, the blade upright beside her). (The flash may hide it: say if it does.)","**Also in today's game, a fix:** the plummet (C in the air string) had ended in the knees' stumble since 10-05, so its ground pop never ran; it lands as itself again."],"go":""},{"title":"The fight's sounds rebuilt, B's way","date":"2026-10-10","how":"Nothing to switch on: 19 more sounds are the new kind now (ready ~3 s after the game loads; until then the old ones play).","items":["**A fight with eight of them:** their swings coming at you, their reaction when you hit them, their blocks (higher each block in a row), the stagger when their guard breaks, the glint before they strike (it must still cut through), a body landing, your kills. Anything still beep-like?","**Moving:** steps (matched to today's, which are nearly silent: should you hear them?), jump, air jump, dash, wall kick and off the wall, a hard landing in the knees.","**Taking it:** your guard catching a blow, a refused parry, getting hurt (small and big), dying.","**The cutouts:** does the audio still drop out when a lot happens? (The new sounds make about 6× fewer audio nodes; if it still cuts out, a screen recording of it, like the screech, would pin it down.)"],"go":""},{"title":"The fight bed","date":"2026-10-09","how":"","items":["**The fight bed** (Try options → Fight bed: Low, then Full): a layer under the fight that rises with it. Does it make fights feel bigger, or muddy? Can you still hear every enemy's glint before it strikes? Try it in co-op too."],"go":""},{"title":"Clyde, only the shotgun now","date":"2026-10-09","how":"","items":["**Play Clyde as you did the shotgun build:** nothing should be different, except Try options is empty and the old gun kit can't be chosen.","**Run dry and press R:** the reload no longer jams on its own (it did every time); press again in the gold for the breaker shell."],"go":""},{"title":"Vee's charged sprint","date":"2026-10-09","how":"","items":["The one rush now (the sprinter's form). You said none of the new poses are great: from the play camera, with the references beside it, what's off: the push-off leg's reach, the arm swing's size, the lean, the head, the blade? One line per thing."],"go":""}],"commits":[{"date":"2026-10-12","s":"dev/tools/profile.mjs: where the frame goes, the parts of a frame, the GPU per pass, Chrome's sampling profiler and the garbage's sources"},{"date":"2026-10-12","s":"CS-234: reserve embodied combat work on the user-authorized Codex branch"},{"date":"2026-10-12","s":"The performance pass measured and planned: where the frame goes on the M4, a graphics menu at The Last of Us's level, workers and WebGPU researched"},{"date":"2026-10-12","s":"The outside reviews' fixes: What's New closes, the F3 overlay tells the truth, a build id, the check in a snapshot"},{"date":"2026-10-12","s":"The descent, a previs: one move from orbit to Pod Row's two windows, the year rolling back to 7735-09-14"},{"date":"2026-10-12","s":"The replay theatre: the last 10 seconds watched again, any speed, frame by frame, a free camera, then back in the fight"},{"date":"2026-10-12","s":"Tombaugh: the Lower Ring a loop over the bay; low gravity outside the domes"},{"date":"2026-10-12","s":"The old sounds back as the default; the choice moves to Try options → Sounds (Classic, New, Deep kit); Settings opens first"},{"date":"2026-10-12","s":"Tombaugh, section 3: a town to move and fight in; the moves' numbers turned into the town's, a card per district"},{"date":"2026-10-12","s":"The fight's sounds re-matched to the ones they replaced, behind Try options → \"Sound levels\" (today's, the default; fixed)"},{"date":"2026-10-12","s":"Trailer recorder repaired for today's game (CS-144): the deep kit recorded, not the classic sounds; the Mac's hardware encoder"},{"date":"2026-10-12","s":"Settings cleaned up: one HUD (the implant), the hero a title row, the pose experiments gone, a Performance group; a skip shows the menu at once"},{"date":"2026-10-12","s":"The moment: ` saves the fight so far with a note, replayed exactly; what's new at launch"},{"date":"2026-10-12","s":"The game goes quiet when its window isn't focused: agents' browser panes no longer play the rain and the parries into the user's headphones"},{"date":"2026-10-12","s":"Tombaugh, section 2, the town: the plan, its walking times checked against the story's clock; the shore rebuilt from it with the gate colossal"},{"date":"2026-10-12","s":"Headless runs are muted: the dev browser no longer plays the game's rain through the user's headphones"},{"date":"2026-10-12","s":"dev/scenarios/meteor-cost.js: a big landing's cost from the dive's start to six seconds after, by system, first run beside second"},{"date":"2026-10-12","s":"Tombaugh's shore, seen: a true-scale blockout of section 1's proposals, four views headless"},{"date":"2026-10-12","s":"Tombaugh's map, section 1, the land: the real Pluto round the heart's western shore, and the town's shapes proposed on it"},{"date":"2026-10-12","s":"Born the same night: Clyde and Vee on 7735-09-14, across one street (Vee 02:51, Clyde 03:12); Tombaugh's babies in belly pods"},{"date":"2026-10-12","s":"The masking check's phone numbers become information, not flags; Q154 and Q157 answered"},{"date":"2026-10-12","s":"Can you hear it: a masking check over a busy fight, a phone speaker model and a contact sheet of every sound; the Lab's renders now hear a sound's start"},{"date":"2026-10-12","s":"push"},{"date":"2026-10-12","s":"The title plays through unskipped the first time, skippable from the next visit; the board from the top: the title and the two windows"},{"date":"2026-10-12","s":"The story first, in the rules: rule 6 bends for a better story in the story's scenes"},{"date":"2026-10-12","s":"The ink phrase on extreme moments, behind a flag: break, ring, wire, echo"},{"date":"2026-10-12","s":"A playable movie, the story first: the cold open rejected"},{"date":"2026-10-12","s":"dev/tools/styles.mjs: the looks a flashback could take, one frame of each memory in five, and the drawing growing up"},{"date":"2026-10-12","s":"dev/tools/board.mjs: a storyboard sheet from the game's own frames, laid out as an anime board; the first, Birth as built"}]};
 
 // ── js/whatsnew.js ──
 // ─── Counterstance 3D · what's new since you last played (CS-232) ───────────
@@ -27410,5 +27717,7 @@ const Theatre = {
   Promise.race([fontsReady, new Promise((r) => setTimeout(r, 1500))]).then(() => Menu.setReady());
 })();
 
-Object.assign(window, { Campaign, TOMBAUGH, TownArt, TownStructure, Breakables, Destruct, Gun, GUN_LADDER, HEROES, defineHero, HeroFigure, DRESS, Touch, Net, Partner, Arcade, CoopUI, Dojo, Abilities, ABILITIES, HERALD, Game, Player, Combat, Enemies, Threats, FX, R, Cam, Input, Time, World, Level, NIGHT_ONE, Menu, Settings, Tune, Decals, Cutscene, CS_BIRTH, Perf, RigDebug, Replay, WhatsNew, NEWS, Theatre, Sound, V3, T_GLOW, T_STREAK, T_STAR, T_RING, PARRY_WINDOW, tierFor, wrapAngle });
+Object.assign(window, { Embodied, ImpactScore, MaterialMotion, Campaign, TOMBAUGH, TownArt, TownStructure, Breakables, Destruct, Gun, GUN_LADDER, HEROES, defineHero, HeroFigure, DRESS, Touch, Net, Partner, Arcade, CoopUI, Dojo, Abilities, ABILITIES, HERALD, Game, Player, Combat, Enemies, Threats, FX, R, Cam, Input, Time, World, Level, NIGHT_ONE, Menu, Settings, Tune, Decals, Cutscene, CS_BIRTH, Perf, RigDebug, Replay, WhatsNew, NEWS, Theatre, Sound, V3, T_GLOW, T_STREAK, T_STAR, T_RING, PARRY_WINDOW, tierFor, wrapAngle });
 </script>
+</body>
+</html>

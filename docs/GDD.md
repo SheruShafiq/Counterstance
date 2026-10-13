@@ -1281,3 +1281,8 @@ The user: "physics based chaos"; "every little player's move leaves a visible im
 The user: "did the guy really just squeeze vertically!? ... don't bother... just let the body be there"; the brutal kill "still suffers the same 'Squeezing away into nothing problem'".
 - The mercy body lies where it fell, and a kill's pieces lie where they landed. Neither fades or shrinks any more.
 - Settings → "Bodies that stay" (12): past that, the one farthest from you is cleared. A settled body costs nothing to update.
+
+
+### Experimental embodied combat (2026-10-13, CS-234; separate branch)
+
+User-authorized branch `codex/embodied-combat`, not a settled change to the live design. Three independent, default-off options: contextual support and force response on a separate visual pose (Grounded/Elastic); directed impact accents with a secondary-sound budget; material-aware cosmetic rubble contacts. Authored combat timing, hero movement, parry rules, approved tumbling and existing sounds remain. The precise implementation, measured evidence and unfinished scope are in `docs/EMBODIED_COMBAT.md`; play instructions in `docs/TO_TEST.md`. Claude owns main and the performance work; avoid parallel foundational rewrites in this scope.

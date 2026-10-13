@@ -1706,3 +1706,8 @@ submission 3 to 4, the HUD 1.2 to 1.9; the simulation under 1):
 - **The order this gives:** first what costs nothing in risk (garbage, the town's culling, the HUD, the shader burn, the submission),
   then the loft (made cheaper in place, then a worker if it still costs), WebGPU last as a measured spike (one ink material ported,
   its frame time compared) before any commitment.
+
+
+## Supplemental pose springs (2026-10-13, CS-234)
+
+Implementation references: Daniel Holden's [Spring-It-On](https://theorangeduck.com/page/spring-roll-call) for the exact critically damped spring update, and [Inertialization transition cost](https://theorangeduck.com/page/inertialization-transition-cost) for thinking about continuity of motion at a transition. Our existing authored evaluator already carries clip velocity; this experiment adds bounded support/load offsets and force response on a separate visual pose, not a replacement evaluator. A transition must not carry the same force twice. The step-size and transition regression checks are in `dev/checks.js`; no claim of motion matching or a full physical character simulation.
