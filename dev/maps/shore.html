@@ -13,12 +13,13 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 const W = 1600, H = 900, Q = new URLSearchParams(location.search);
 let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, rr = (a, b) => a + (b - a) * rnd();
 const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true, preserveDrawingBuffer: true });
 renderer.setSize(W, H); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1; document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#000');
-const cam = new THREE.PerspectiveCamera(40, W / H, 0.05, 4e6); // (near 0.5 m: the descent ends in a street; far 40,000 km: it starts in orbit)
+const cam = new THREE.PerspectiveCamera(40, W / H, 0.05, 4e6); window.__cam = cam; // (near 0.5 m: the descent ends in a street; far 40,000 km: it starts in orbit)
 scene.add(new THREE.AmbientLight('#5a6478', 0.55)); // (starlight and the town's spill, so the shapes read at all)
 const hemi = new THREE.HemisphereLight('#28324a', '#0a0a0c', 0.6); scene.add(hemi);
 const sky = new THREE.DirectionalLight('#7f8db0', 0.5); sky.position.set(0.3, 1, 0.2); scene.add(sky); // (the starlit sky on the white ice: the sea has to read white at night)
@@ -84,7 +85,8 @@ const [HX, HZ] = U(PL.heart), HY = 0;
 const G = MAP.gate, GX = G.x / 10, GZ = -G.y / 10, GR = G.r / 10;
 { const raft = new THREE.Mesh(new THREE.BoxGeometry(G.raft[0] / 10, 150, G.raft[1] / 10), mat('#7d8494')); raft.position.set(GX, -300 + 40, GZ); raft.rotation.y = 0.1; scene.add(raft);
   for (let i = 0; i < 30; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(rr(150, 500), rr(80, 260), rr(150, 500)), mat('#747b8a')); b.position.set(GX + rr(-1400, 1400), -250, GZ + rr(-1000, 1000)); b.rotation.set(rr(-0.2, 0.2), rr(0, 3), rr(-0.2, 0.2)); scene.add(b); }
-  const arc = Math.PI * 1.6, ring = new THREE.Mesh(new THREE.TorusGeometry(GR, 60, 16, 160, arc), mat('#4a4f5c', { metalness: 0.5, roughness: 0.5, emissive: '#3a3226' })); // (floodlit from the raft: black on black, it vanished) ring.position.set(GX, -160 + GR, GZ); ring.rotation.set(0, Math.PI / 2, -Math.PI / 2 - arc / 2); scene.add(ring);
+  // (the ring floodlit from the raft: black on black, it vanished)
+  const arc = Math.PI * 1.6, ring = new THREE.Mesh(new THREE.TorusGeometry(GR, 60, 16, 160, arc), mat('#4a4f5c', { metalness: 0.5, roughness: 0.5, emissive: '#3a3226' })); ring.position.set(GX, -160 + GR, GZ); ring.rotation.set(0, Math.PI / 2, -Math.PI / 2 - arc / 2); scene.add(ring);
   for (let i = 0; i <= 220; i++) { const a = -Math.PI / 2 - arc / 2 + i / 220 * arc; sprite(i % 9 ? '#ffd9a0' : '#ff4040', 50, 0.7, GX, -160 + GR + Math.sin(a) * GR, GZ + Math.cos(a) * GR); }
   for (const [dz, h] of [[-GR * 0.75, 1500], [GR * 0.75, 1400], [-GR * 0.3, 1950], [GR * 0.3, 1900]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(30, h, 30), mat('#2a2c33')); m.position.set(GX - 120, -200 + h / 2, GZ + dz); scene.add(m);
     const jib = new THREE.Mesh(new THREE.BoxGeometry(20, 20, 700), mat('#2a2c33')); jib.position.set(GX - 120, -200 + h, GZ + dz - Math.sign(dz) * 260); scene.add(jib); sprite('#ff3030', 90, 1, GX - 120, -190 + h, GZ + dz); }
@@ -161,5 +163,105 @@ const VIEWS = {
 };
 const comp = new EffectComposer(renderer); comp.addPass(new RenderPass(scene, cam)); comp.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), 0.9, 0.6, 0.55)); comp.addPass(new OutputPass());
 window.draw = (k) => { const v = VIEWS[k]; cam.position.set(...v.pos); cam.fov = v.fov; cam.updateProjectionMatrix(); cam.lookAt(...v.look); comp.render(); return v.name; };
+// ══ the descent, take 2 (?v=2; the user, 2026-10-13: "would prefer one smooth shot straight down and we are gonna need to use alot of
+// camera fx and sfx tricks to sell the scale, the planet looks and feels comically small"): one fall straight down at a constant ratio
+// a second (Powers of Ten: 2,000 km to 30 m in 19 s, never a pause), a ladder of known sizes handing over one to the next (the limb,
+// the heart, the gate, the Heart's rock, a dome, a window), the day-night line across the heart, a long lens high and a wide one low,
+// the haze punched through, ice dust past the lens, a zoom blur with the speed; silence outside, the town's sound at the dome's glass ══
+const V2 = Q.get('v') === '2';
+// Pluto, procedural (the heart's cells and drifting blocks, the tholin land's craters, the shore's chaos), lit by a Sun just under the
+// eastern horizon: the terminator lies 150 km east of town, so the heart glows and Tombaugh is still in its night
+const SUN = new THREE.Vector3(Math.cos(-7.2 * Math.PI / 180), Math.sin(-7.2 * Math.PI / 180), 0).normalize();
+const pluto2 = new THREE.Mesh(new THREE.SphereGeometry(RP, 1024, 512), new THREE.ShaderMaterial({
+  uniforms: { C: { value: new THREE.Vector3(0, -300 - RP - 2, 0) }, sun: { value: SUN } },
+  vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+  fragmentShader: `uniform vec3 C; uniform vec3 sun; varying vec3 vW;
+    float h3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+    float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+    float fbm(vec3 p){ float a = .5, s = 0.; for (int i = 0; i < 6; i++) { s += a * n3(p); p *= 2.03; a *= .5; } return s; }
+    vec2 h2(vec2 p){ p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
+    vec2 vor(vec2 p){ vec2 i = floor(p), f = fract(p); float a = 8., b = 8.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y), o = h2(i + g); float d = length(g + o - f); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return vec2(a, b); }
+    // the surface's height (km) and colour at a point, in the local plane round the town (x east, z south, km)
+    void surf(vec3 d, out float H, out vec3 col){ float xk = d.x * 1188., zk = d.z * 1188.;
+      float ex = (xk - 400.) / 400., ez = (zk + 176.) / 650., edge = ex * ex + ez * ez - 1. + (fbm(d * 9.) - .5) * .5;
+      vec2 cel = vor(vec2(xk, zk) / 30.), crat = vor(vec2(xk, zk) / 46. + 7.);
+      float cells = smoothstep(.0, .09, cel.y - cel.x), blocks = step(.92, h2(floor(vec2(xk, zk) / 3.)).x) * (1. - cells);
+      vec3 ice = mix(vec3(.62, .66, .74), vec3(.93, .95, .99), cells) - blocks * .25, land = mix(vec3(.30, .18, .13), vec3(.12, .08, .07), fbm(d * 40.));
+      float rim = smoothstep(.34, .30, crat.x) * smoothstep(.22, .30, crat.x), bowl = smoothstep(.30, .1, crat.x) * step(.6, h2(floor(vec2(xk, zk) / 46. + 7.)).y);
+      land = land * (1. - bowl * .45) + rim * vec3(.12, .09, .08); float chaos = smoothstep(.25, -.05, abs(edge)) * step(xk, 400.);
+      land = mix(land, vec3(.45, .46, .5) * (.6 + .6 * n3(d * 2600.)), chaos * .8);
+      float inh = smoothstep(.04, -.04, edge) * step(0., d.y); col = mix(land, ice, inh);
+      H = mix(fbm(d * 60.) * 2.5 + rim * 1.2 - bowl * 1.5 + chaos * n3(d * 2600.) * 4., -3. + (cel.y - cel.x) * .3, inh); }
+    void main(){ vec3 d = normalize(vW - C), N = d; float H0, Hx, Hz; vec3 col, c2;
+      vec3 T = normalize(cross(vec3(0,0,1), N)), B = cross(N, T); float e = .0004;
+      surf(d, H0, col); surf(normalize(d + T * e), Hx, c2); surf(normalize(d + B * e), Hz, c2);
+      vec3 n = normalize(N - (T * (Hx - H0) + B * (Hz - H0)) / (e * 1188.) * .25);
+      float lit = max(dot(n, sun), 0.) * smoothstep(-.02, .03, dot(N, sun)), amb = .015;
+      vec3 c = col * (lit * 0.85 + amb); float town = exp(-dot(d.xz * 1188., d.xz * 1188.) / 6.) * step(0., d.y);
+      c += vec3(1., .7, .35) * town * .9; gl_FragColor = vec4(c, 1.); }` }));
+pluto2.position.set(0, -300 - RP - 2, 0); pluto2.visible = false; scene.add(pluto2);
+const sunL = new THREE.DirectionalLight('#fff4e8', V2 ? 0 : 0); sunL.position.copy(SUN); scene.add(sunL);
+// ice dust past the lens (low down), drawn as streaks along the fall
+const DUST = 260, dustP = new Float32Array(DUST * 3), dustG = new THREE.BufferGeometry(), dustV = new Float32Array(DUST * 6);
+dustG.setAttribute('position', new THREE.BufferAttribute(dustV, 3)); const dust = new THREE.LineSegments(dustG, new THREE.LineBasicMaterial({ color: '#c9d6ea', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); dust.frustumCulled = false; scene.add(dust);
+for (let i = 0; i < DUST; i++) { dustP[i * 3] = (rnd() - .5) * 60; dustP[i * 3 + 1] = (rnd() - .5) * 60; dustP[i * 3 + 2] = (rnd() - .5) * 60; }
+// the zoom blur, with the speed
+const ZB = new ShaderPass({ uniforms: { tDiffuse: { value: null }, k: { value: 0 } }, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+  fragmentShader: 'uniform sampler2D tDiffuse; uniform float k; varying vec2 vU; void main(){ vec2 d = (vU - .5); vec4 s = vec4(0.); for (int i = 0; i < 10; i++) { s += texture2D(tDiffuse, vU - d * k * float(i) / 10.); } gl_FragColor = s / 10.; }' });
+const flash = document.createElement('div'); flash.style.cssText = 'position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(150,190,255,.0),rgba(150,190,255,.55));opacity:0'; document.body.appendChild(flash);
+// the fall: altitude 2,000 km → 30 m by a constant ratio a second, then the tilt into the street (velocity carried, no stop)
+const H0 = 450000, H1 = 3, TF = 19, TT2 = 3.2, DUR2 = TF + TT2 + 1.3, LR = Math.log(H1 / H0);
+const altAt = (t) => H0 * Math.exp(LR * Math.min(t, TF) / TF);
+const tAtAlt = (h) => TF * Math.log(h / H0) / LR, T_DOME = tAtAlt(30), HAZE_T = Array.from({ length: 20 }, (_, i) => tAtAlt(1000 + i * 1000));
+const END = new THREE.Vector3(STREET.x - 2.2, 0.5, STREET.z), END_LOOK = new THREE.Vector3(STREET.x + 3, 0.6, STREET.z);
+window.frame2 = (t) => {
+  const fall = Math.min(1, t / TF), u = Math.max(0, Math.min(1, (t - TF) / TT2)), su = 1 - (1 - u) * (1 - u); // (eased out only: the fall's speed carries into the tilt, no stop)
+  const alt = t < TF ? altAt(t) : H1 * (1 - su) + 0.05 * su, x = STREET.x - 2.2 * su, z = STREET.z;
+  cam.position.set(x, alt + 0.5 * su, z);
+  // looking down, a few degrees forward (east, where the street will open), then up into the street
+  const pitch = (-84 + 4 * Math.sin(fall * Math.PI)) * (1 - su) + (-2) * su, yaw = 0;
+  const dir = new THREE.Vector3(Math.cos(pitch * Math.PI / 180), Math.sin(pitch * Math.PI / 180), 0);
+  // (the screen's top is east, ahead, all the way down: no roll in the tilt)
+  cam.up.set(1, 0, 0).lerp(new THREE.Vector3(0, 1, 0), su).normalize(); cam.lookAt(cam.position.clone().add(dir));
+  cam.rotateZ(Math.sin(t * 0.7) * 0.02 * (1 - su));
+  // the lens: long up high (22°), wide low (78°), easing back to 58° in the street
+  const lg = Math.log(Math.max(alt, 1)) / Math.log(H0); cam.fov = (30 + (1 - lg) * 48) * (1 - su) + 58 * su; cam.updateProjectionMatrix();
+  const realAlt = cam.position.y + 300; pluto.visible = false; pluto2.visible = realAlt > 1500;
+  haze.forEach((h, i) => { h.visible = realAlt > 1000 + i * 1000 + 200; });
+  scene.children.forEach((o) => { if (o.userData.local) o.visible = realAlt < 2500; });
+  if (window.__stars) { window.__stars.position.copy(cam.position); window.__stars.material.opacity = t > T_DOME ? 0.35 : 0; window.__stars.material.transparent = true; }
+  // the haze layers punched through: a pale flash each
+  let fl = 0; for (const ht of HAZE_T) { const dt = t - ht; if (dt > 0 && dt < 0.5) fl = Math.max(fl, (1 - dt / 0.5) * 0.5); } flash.style.opacity = fl.toFixed(3);
+  // the speed: the zoom blur and the dust, strongest low down where the ground rushes up
+  const speed = t < TF ? Math.abs(LR / TF) : 0, low = Math.max(0, Math.min(1, (3.6 - Math.log10(Math.max(alt, 1))) / 2)) * (1 - su);
+  ZB.uniforms.k.value = 0.012 + 0.05 * low;
+  const dv = speed * alt * (1 / 24) * 2.2; for (let i = 0; i < DUST; i++) { let k = i * 3; dustP[k + 1] += dv; if (dustP[k + 1] > 30) dustP[k + 1] -= 60;
+    const px = cam.position.x + dustP[k], py = cam.position.y - 30 + dustP[k + 1] + 30, pz = cam.position.z + dustP[k + 2];
+    dustV.set([px, py, pz, px, py - Math.min(8, dv * 0.8), pz], i * 6); }
+  dustG.attributes.position.needsUpdate = true; dust.material.opacity = 0.55 * low;
+  // the readouts: the title's code, the year rolling back with the altitude, the stamp at the street
+  const yr = 7755.42 - 19.72 * Math.min(1, t / (TF - 1.5)), km = (cam.position.y + 300) / 100;
+  ro.style.opacity = Math.min(1, t / 1.0);
+  ro.innerHTML = t < TF - 1.5 ? `t   = ${yr.toFixed(4)} y\nalt = ${km >= 10 ? km.toFixed(0) : km.toFixed(2)} km\nlat = 11.02 N  lon = 163.40 E` : `<b>7735-09-14 02:40:12</b>\nTOMBAUGH · POD ROW\n/home/clyde    /home/vee`;
+  comp.render(); };
+// the sound (synthesized here, rule 9): near silence outside (no air: the HUD's ticks, a felt pressure at each haze layer); at the dome's
+// glass a shimmer and the town's air floods in; in the street, two heartbeats from the two windows, a little out of step
+window.soundtrack = async () => { const SR = 44100, N = Math.ceil(DUR2 * SR), ac = new OfflineAudioContext(2, N, SR), out = ac.createGain(); out.gain.value = 0.9; out.connect(ac.destination);
+  const noise = (sec) => { const b = ac.createBuffer(1, Math.ceil(sec * SR), SR), d = b.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { l = (l + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = l * 3.5; } return b; };
+  const tick = (t, f, g) => { const o = ac.createOscillator(), e = ac.createGain(); o.type = 'square'; o.frequency.value = f; e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + 0.002); e.gain.exponentialRampToValueAtTime(1e-4, t + 0.04); const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 4; o.connect(bp).connect(e).connect(out); o.start(t); o.stop(t + 0.06); };
+  for (let t = 0.6, i = 0; t < TF - 1.5; t += 0.42, i++) tick(t, 1900 + (i % 4) * 140, 0.035);
+  for (const ht of HAZE_T) { const o = ac.createOscillator(), e = ac.createGain(); o.frequency.setValueAtTime(70, ht); o.frequency.exponentialRampToValueAtTime(32, ht + 0.4); e.gain.setValueAtTime(0, ht); e.gain.linearRampToValueAtTime(0.16, ht + 0.03); e.gain.exponentialRampToValueAtTime(1e-4, ht + 0.6); o.connect(e).connect(out); o.start(ht); o.stop(ht + 0.7); }
+  { const s = ac.createBufferSource(), lp = ac.createBiquadFilter(), e = ac.createGain(); s.buffer = noise(DUR2); lp.type = 'lowpass'; lp.frequency.value = 180; e.gain.setValueAtTime(0.0, 0); e.gain.linearRampToValueAtTime(0.05, TF * 0.6); e.gain.linearRampToValueAtTime(0.0, T_DOME); s.connect(lp).connect(e).connect(out); s.start(0); }
+  { const t = T_DOME; for (const [f, g] of [[3520, 0.05], [2637, 0.06], [1760, 0.05]]) { const o = ac.createOscillator(), e = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.86, t + 1.6); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + 0.01); e.gain.exponentialRampToValueAtTime(1e-4, t + 1.8); o.connect(e).connect(out); o.start(t); o.stop(t + 2); }
+    const s = ac.createBufferSource(), bp = ac.createBiquadFilter(), e = ac.createGain(); s.buffer = noise(DUR2 - t); bp.type = 'lowpass'; bp.frequency.setValueAtTime(400, t); bp.frequency.linearRampToValueAtTime(2200, t + 1.2); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(0.22, t + 0.35); e.gain.linearRampToValueAtTime(0.14, t + 3); s.connect(bp).connect(e).connect(out); s.start(t);
+    for (const f of [50, 100, 150]) { const o = ac.createOscillator(), e2 = ac.createGain(); o.frequency.value = f; e2.gain.setValueAtTime(0, t); e2.gain.linearRampToValueAtTime(0.03 / (f / 50), t + 0.5); o.connect(e2).connect(out); o.start(t); }
+    for (let k = 0; k < 6; k++) { const ct = t + 0.8 + k * 1.1 + Math.random() * 0.5, o = ac.createOscillator(), e3 = ac.createGain(), pan = ac.createStereoPanner(); o.type = 'triangle'; o.frequency.value = 600 + Math.random() * 900; pan.pan.value = Math.random() * 2 - 1; e3.gain.setValueAtTime(0, ct); e3.gain.linearRampToValueAtTime(0.012, ct + 0.003); e3.gain.exponentialRampToValueAtTime(1e-4, ct + 0.3); o.connect(e3).connect(pan).connect(out); o.start(ct); o.stop(ct + 0.35); } }
+  for (const [side, rate, off] of [[-0.7, 1.05, 0], [0.7, 1.12, 0.27]]) for (let t = TF - 1 + off; t < DUR2; t += 1 / rate) for (const [dt, g] of [[0, 0.22], [0.16, 0.13]]) { const o = ac.createOscillator(), e = ac.createGain(), p = ac.createStereoPanner(); p.pan.value = side; o.frequency.setValueAtTime(58, t + dt); o.frequency.exponentialRampToValueAtTime(38, t + dt + 0.12); e.gain.setValueAtTime(0, t + dt); e.gain.linearRampToValueAtTime(g * Math.min(1, (t - TF + 1.5) / 1.5), t + dt + 0.01); e.gain.exponentialRampToValueAtTime(1e-4, t + dt + 0.2); o.connect(e).connect(p).connect(out); o.start(t + dt); o.stop(t + dt + 0.25); }
+  const b = await ac.startRendering(), L = b.getChannelData(0), R = b.getChannelData(1), pcm = new Int16Array(N * 2); let pk = 0; for (let i = 0; i < N; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i])); const g = pk > 0.89 ? 0.89 / pk : 1;
+  for (let i = 0; i < N; i++) { pcm[i * 2] = Math.max(-1, Math.min(1, L[i] * g)) * 32767; pcm[i * 2 + 1] = Math.max(-1, Math.min(1, R[i] * g)) * 32767; }
+  let s = ''; const u8 = new Uint8Array(pcm.buffer); for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return { sr: SR, b64: btoa(s), T_DOME }; };
+if (V2) { window.frame = window.frame2; window.DUR = DUR2; window.SOUND = true; }
+
+comp.passes.splice(1, 0, ZB);
 window.VIEWS = VIEWS; window.__ready = true;
 </script></body></html>
